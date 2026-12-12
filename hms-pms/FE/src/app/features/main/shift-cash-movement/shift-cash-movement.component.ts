@@ -2,6 +2,7 @@
 // Khoản của ca CHƯA ĐÓNG của chính người dùng, mới nhất trước. Nút trang: Nộp két · Chi tiền mặt (mở M2; khoá + tooltip khi chưa có ca Open / ca chờ duyệt đóng) · «Chi chờ xác nhận (n)» (sang tab 2, route
 // `shift-cash-movement/pending`) · Làm mới. Hành động dòng: Xem (M5) · Huỷ khoản (M3). KHÔNG Xuất / Nhập Excel, KHÔNG chọn dòng / hàng loạt (UI-10-08-7). ĐẾM MÙ: không hàng tổng (R-10-08-9).
 import { ChangeDetectionStrategy, Component, Injector, OnDestroy } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
@@ -11,6 +12,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { SCM_PAGE_SIZE, SCM_ROLE_ACTIONS, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementDTO } from './shift-cash-movement.model';
 import { ShiftCashMovementService } from './shift-cash-movement.service';
+import { systemAt } from '../shift/shift.util';
 import { addState, approvalKey, canVoid, dateRangeInvalid, failClosedRoleKeys, sameHotelTurn, typeKey } from './shift-cash-movement.util';
 import { ShiftCashMovementAddFormComponent } from './add/shift-cash-movement-add-form.component';
 import { ShiftCashMovementNoteDialogComponent } from './note/shift-cash-movement-note-dialog.component';
@@ -19,7 +21,7 @@ import { ShiftCashMovementDetailComponent } from './detail/shift-cash-movement-d
 @Component({
   selector: 'app-shift-cash-movement',
   templateUrl: './shift-cash-movement.component.html',
-  imports: [SharedModule, GEmptyStateComponent],
+  imports: [SharedModule, GEmptyStateComponent, DatePipe],
   providers: [ShiftCashMovementService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -151,6 +153,9 @@ export class ShiftCashMovementComponent extends BaseMainModuleComponent<ShiftCas
 
   /** Trạng thái hai nút ghi khoản theo ca (R-10-08-2). */
   get addButtons() { return addState(this.context); }
+
+  /** Ngày hệ thống + giờ trong ngày của giờ ghi (decisions #43). */
+  readonly at = systemAt;
 
   /** Số tiền VND nguyên có dấu phân cách hàng nghìn. */
   money(value: number | null | undefined): string { return value === null || value === undefined ? '—' : formatMoneyVi(value, { maxDecimals: 0 }); }

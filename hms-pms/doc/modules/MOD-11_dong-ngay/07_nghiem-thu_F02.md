@@ -6,6 +6,8 @@ function: M11-F02
 read_first: 00_index.md
 also_read: [04_F02_dong-ngay.md]
 ---
+
+> **Điều chỉnh sau SRS — decisions Shift #47 (2026-12-12).** MOD-10 đổi hai kiểm ca của GATE-05 theo mô hình OPERA «đóng hết ca rồi mới sang ngày»: NA-08 (`CA_CON_MO`, ca của người khác) và NA-14 (`CA_CUA_MINH_CON_MO`, ca của chính người bấm Đóng ngày) đều mức CHẶN khi còn ca đang mở; CF-24 đã bỏ, không còn Cảnh báo «kéo qua ngày mới» và không còn điều kiện quá CF-45 giờ. MOD-11 không đổi mã: vẫn chỉ nhận mức của vướng. Mọi dòng bên dưới nói NA-08 mức Cảnh báo, CF-24 hoặc ca của người bấm «giữ nguyên và kéo qua ngày mới» hiểu theo điều chỉnh này (quy tắc hiện hành: `_contracts/_architecture/features/F-10-07` R-10-07-24, 25, 31). Hai tiêu chí AC-M11-031 và AC-M11-083 (CF-24 bật / tắt, ca của người bấm giữ nguyên) KHÔNG còn hiệu lực; thay bằng: còn ca đang mở của người khác ⇒ NA-08 Chặn; còn ca đang mở của chính người bấm ⇒ NA-14 Chặn; chỉ khi đóng hết ca thì Đóng ngày thành công.
 # MOD-11 Nghiệm thu M11-F02 Đóng ngày
 
 | Mã | Cho trước | Khi | Thì | Quy tắc liên quan |

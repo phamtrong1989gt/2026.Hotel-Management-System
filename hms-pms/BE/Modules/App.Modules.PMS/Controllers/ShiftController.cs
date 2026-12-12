@@ -3,13 +3,14 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using Microsoft.AspNetCore.Mvc;
+using PTCore.Application;
 using PTCore.AspNetCore;
 using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Ca làm việc (<see cref="Shift"/>; MOD-10 · F-10-01…06, module #26) — route <c>api/main/Shift</c>, 18 endpoint (≤ 25): đọc ×8 (Index / Detail) · ghi ×10 (quyền RIÊNG theo tệp luồng §3: Open · Close · WithdrawClose · Approve · Reject · ForceClose; Edit cho tham số F-10-06).
+/// Ca làm việc (<see cref="Shift"/>; MOD-10 · F-10-01…06, module #26) — route <c>api/main/Shift</c>, 20 endpoint (≤ 25): đọc ×10 (Index / Detail) · ghi ×10 (quyền RIÊNG theo tệp luồng §3: Open · Close · WithdrawClose · Approve · Reject · ForceClose; Edit cho tham số F-10-06).
 /// KHÔNG Xuất / Nhập Excel, KHÔNG Delete (SRS «không xuất file»; ca Closed bất biến). Mọi lệnh ghi mang <c>RequestId</c> (DC-08).
 /// </summary>
 [Route("api/main/[controller]")]
@@ -24,11 +25,28 @@ public class ShiftController : BaseController<Shift, IShiftService>
 
     // ── READ ──
 
-    /// <summary>«Ca của tôi» (M1 / M4 / M5; R-10-01-29, đếm mù).</summary>
+    /// <summary>«Ca của tôi» (M1 / M4 / M5; R-10-01-29; không kèm số tiền mặt phải có trong két).</summary>
     [AuthorizePermission("Index")]
     [HttpGet("GetCurrent")]
     public async Task<APIResponse<ShiftCurrentDTO>> GetCurrent(CancellationToken ct)
         => await Service.GetCurrent(ct);
+
+    /// <summary>Phiếu đóng ca của ca đang mở của người đăng nhập (M4 / M5; R-10-02-8) — cùng quyền với đóng ca.</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phiếu đóng ca.</returns>
+    [AuthorizePermission("Close")]
+    [HttpGet("GetCloseSheet")]
+    public async Task<APIResponse<ShiftCloseSheetDTO>> GetCloseSheet(CancellationToken ct)
+        => await Service.GetCloseSheet(ct);
+
+    /// <summary>Chi tiết một khoản của «Tiền trong ca» (thu / hoàn / nộp két / chi) của ca đang mở của người đăng nhập (decisions #41) — cùng quyền với phiếu đóng ca.</summary>
+    /// <param name="model">Loại khoản + phân trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Trang dòng chi tiết.</returns>
+    [AuthorizePermission("Close")]
+    [HttpGet("GetCashLines")]
+    public async Task<APIResponse<List<ShiftCashLineDTO>>> GetCashLines([FromQuery] ShiftCashLinesCommand model, CancellationToken ct)
+        => await Service.GetCashLines(model, ct);
 
     /// <summary>Ngữ cảnh hộp Mở ca (M2; số bàn giao, ca chọn sẵn, lý do chặn).</summary>
     [AuthorizePermission("Index")]
@@ -41,6 +59,15 @@ public class ShiftController : BaseController<Shift, IShiftService>
     [HttpGet("SearchPaged")]
     public async Task<APIResponse<List<ShiftDTO>>> SearchPaged([FromQuery] ShiftSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
+
+    /// <summary>Số ca theo từng trạng thái cho hàng chip của «Tất cả ca» (cùng quyền và bộ lọc với SearchPaged, trừ trạng thái).</summary>
+    /// <param name="model">Bộ lọc (bỏ qua trạng thái).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Chip.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("Count")]
+    public async Task<APIResponse<List<StatusCountDTO<EShiftStatus>>>> Count([FromQuery] ShiftSearchPagedCommand model, CancellationToken ct)
+        => await Service.Count(model, ct);
 
     /// <summary>Báo cáo bàn giao ca (M15) — quyền RIÊNG Detail.</summary>
     [AuthorizePermission("Detail")]

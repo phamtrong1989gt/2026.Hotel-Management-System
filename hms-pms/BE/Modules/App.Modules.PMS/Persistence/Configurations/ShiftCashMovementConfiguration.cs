@@ -15,6 +15,9 @@ public sealed class ShiftCashMovementConfiguration : IEntityTypeConfiguration<Sh
 
         builder.Property(x => x.Type).HasConversion<byte>();
         builder.Property(x => x.ApprovalStatus).HasConversion<byte?>();
+        builder.Property(x => x.BusinessDate).HasColumnType("date");
+        builder.Property(x => x.DecidedBusinessDate).HasColumnType("date");
+        builder.Property(x => x.VoidedBusinessDate).HasColumnType("date");
 
         builder.HasIndex(x => new { x.ShiftId, x.Type }).HasDatabaseName("IX_ShiftCashMovement_ShiftId");
         builder.HasIndex(x => new { x.HotelId, x.ApprovalStatus }).HasDatabaseName("IX_ShiftCashMovement_HotelId_ApprovalStatus");

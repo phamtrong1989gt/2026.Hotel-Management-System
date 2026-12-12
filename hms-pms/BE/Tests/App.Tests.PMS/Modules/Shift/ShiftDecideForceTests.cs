@@ -72,6 +72,36 @@ public sealed class ShiftDecideForceTests : IDisposable
     }
 
     [Fact]
+    public async Task NgayHeThong_YeuCauChoDuyet_GhiLucGuiVaLucDuyet_MocGioThatGiuNguyen()
+    {
+        _rig.SetSystemDate("2026-12-01");
+        var (shiftId, requestId) = await PendingAsync();
+        _rig.Base.Rows("SELECT substr(BusinessDate, 1, 10), DecidedBusinessDate IS NULL FROM \"ShiftCloseRequest\"").Should().Equal("2026-12-01|1");
+        _rig.Base.Rows($"SELECT substr(FirstCountedBusinessDate, 1, 10) FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("2026-12-01");
+        (await _rig.Request(ShiftRig.Owner).Service.GetCurrent()).Data.RequestBusinessDate.Should().Be(new DateTime(2026, 12, 1), "phiếu chờ của chủ ca trả ngày hệ thống lúc gửi");
+
+        _rig.SetSystemDate("2026-12-02");
+        (await _rig.Request(ShiftRig.Manager).Service.Approve(Decide(requestId))).Status.Should().BeTrue();
+
+        _rig.Base.Rows("SELECT substr(BusinessDate, 1, 10), substr(DecidedBusinessDate, 1, 10) FROM \"ShiftCloseRequest\"").Should().Equal("2026-12-01|2026-12-02");
+        _rig.Base.Rows($"SELECT substr(ClosedBusinessDate, 1, 10), substr(FirstCountedBusinessDate, 1, 10) FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("2026-12-02|2026-12-01");
+        var dto = (await _rig.Request(ShiftRig.Manager).Service.GetCloseRequestById(requestId)).Data;
+        (dto.BusinessDate, dto.DecidedBusinessDate, dto.OpenedBusinessDate).Should().Be((new DateTime(2026, 12, 1), new DateTime(2026, 12, 2), new DateTime(2026, 12, 1)));
+    }
+
+    [Fact]
+    public async Task NgayHeThong_TuChoiYeuCau_GhiNgayQuyetDinh()
+    {
+        _rig.SetSystemDate("2026-12-01");
+        var (_, requestId) = await PendingAsync();
+        _rig.SetSystemDate("2026-12-03");
+
+        (await _rig.Request(ShiftRig.Manager).Service.Reject(Decide(requestId, "Đếm lại"))).Status.Should().BeTrue();
+
+        _rig.Base.Rows("SELECT substr(BusinessDate, 1, 10), substr(DecidedBusinessDate, 1, 10) FROM \"ShiftCloseRequest\"").Should().Equal("2026-12-01|2026-12-03");
+    }
+
+    [Fact]
     public async Task TuChoi_CaVeOpen_YeuCauRejected_KhongEV14_VaDuyetLaiErrState()
     {
         var (shiftId, requestId) = await PendingAsync();

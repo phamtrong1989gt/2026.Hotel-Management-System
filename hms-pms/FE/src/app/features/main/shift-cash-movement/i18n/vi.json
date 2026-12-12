@@ -80,8 +80,8 @@
       "unknown": "—"
     },
     "form": {
-      "amount": "Số tiền *",
-      "reason": "Lý do *",
+      "amount": "Số tiền",
+      "reason": "Lý do",
       "recipient": "Người nhận"
     },
     "err": {
@@ -91,7 +91,7 @@
       "range": "Đến ngày phải bằng hoặc sau Từ ngày."
     },
     "note": {
-      "label": "Ghi chú *"
+      "label": "Ghi chú"
     },
     "void": {
       "open": "Huỷ khoản",

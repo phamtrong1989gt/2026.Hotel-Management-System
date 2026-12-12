@@ -50,6 +50,7 @@ public partial class ShiftService
             return ShiftAttempt<ShiftSaveResultDTO>.State(ShiftRules.ReasonStateChanged, ShiftRules.MsgStateFallback);
 
         var now = AppClock.Now;
+        var businessDate = (await _timeSystem.GetAsync(ct))?.Date;   // ngày hệ thống để HIỂN THỊ (decisions #45)
         var note = ShiftRules.Clean(model.DecisionNote)!;
         ShiftSaveResultDTO result;
         var closedNow = false;
@@ -59,10 +60,11 @@ public partial class ShiftService
             if (cash.Expected != request.ExpectedCash)
                 return ShiftAttempt<ShiftSaveResultDTO>.State(ShiftRules.ReasonStateChanged, ShiftRules.MsgRequestDataChanged);
 
-            ApplyClose(shift, cash, request.CountedCash, EShiftCloseKind.Normal, me, me, request.DifferenceReason, null, request.CloseNote, request.ThresholdAtRequest, now);
+            ApplyClose(shift, cash, request.CountedCash, EShiftCloseKind.Normal, me, me, request.DifferenceReason, null, request.CloseNote, request.ThresholdAtRequest, now, businessDate);
             request.Status = EShiftCloseRequestStatus.Approved;
             request.DecisionNote = note;
             request.UpdatedDate = now;
+            request.DecidedBusinessDate = businessDate;
             request.UpdatedUser = me;
             _closeRequests.Update(request);
             _shifts.Update(shift);
@@ -79,6 +81,7 @@ public partial class ShiftService
             request.Status = EShiftCloseRequestStatus.Rejected;
             request.DecisionNote = note;
             request.UpdatedDate = now;
+            request.DecidedBusinessDate = businessDate;
             request.UpdatedUser = me;
             shift.Status = EShiftStatus.Open;
             _closeRequests.Update(request);

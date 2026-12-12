@@ -94,7 +94,7 @@ public sealed class NightAuditCloseRig : IDisposable
             new FolioClosedOrderBalanceNightAuditCheck(reservationRooms, reservations, balanceView),
             new FolioSealNightAuditCheck(transactions),
             new FolioNewDayReopenCheck(transactions, new PartnerReceiptRepository(db, _cache, hotel)),
-            new ShiftOpenNightAuditCheck(new ShiftRepository(db, _cache, hotel), new ShiftSettingRepository(db, _cache, hotel), users),
+            new ShiftOpenNightAuditCheck(new ShiftRepository(db, _cache, hotel), users),
         };
         if (declaration)
             checks.Add(new DeclarationSetDateCheck(new StayDeclarationRepository(db, _cache, hotel), reservations));

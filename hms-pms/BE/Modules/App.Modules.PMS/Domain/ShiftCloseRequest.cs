@@ -54,11 +54,17 @@ public class ShiftCloseRequest : IAggregateRoot, IHotelScoped
     /// <summary>Thời điểm gửi yêu cầu (UTC+7).</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc gửi yêu cầu (VW-01, để HIỂN THỊ «ngày hệ thống + giờ trong ngày» — decisions #45); KHÔNG so, KHÔNG chặn. Trống = yêu cầu có từ trước khi có cột / khách sạn chưa có ngày hệ thống.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Chủ ca gửi yêu cầu.</summary>
     public int CreatedUser { get; set; }
 
     /// <summary>Thời điểm duyệt, từ chối hoặc rút; trống khi Pending.</summary>
     public DateTime? UpdatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc duyệt / từ chối / rút (đi cùng <see cref="UpdatedDate"/>); chỉ để hiển thị, trống khi Pending.</summary>
+    public DateTime? DecidedBusinessDate { get; set; }
 
     /// <summary>Người duyệt, từ chối hoặc (chủ ca khi) rút.</summary>
     public int? UpdatedUser { get; set; }

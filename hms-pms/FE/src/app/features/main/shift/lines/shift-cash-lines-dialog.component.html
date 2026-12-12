@@ -1,0 +1,36 @@
+<!-- lines/shift-cash-lines-dialog.component.html — «Chi tiết» một khoản của «Tiền trong ca» (dialog-lg, chỉ đọc; ux/kinds/detail-dialog). Bảng gọn g-simple-table; không SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="shift.lines.loadError" description="shift.lines.loadErrorHint" (retry)="reload()" /> }
+      @default {
+        <p class="g-m-0 g-text--muted" role="status">
+          {{ 'shift.movement.count' | translate: { count: total } }}
+          @if (total > rows.length) {
+            · {{ 'shift.movement.truncated' | translate: { shown: rows.length, total: total } }}
+          }
+        </p>
+        <g-simple-table dense fixed stickyHeader class="pms-table-bordered" [columns]="columns" [rows]="rows" caption="shift.lines.title" emptyText="shift.lines.empty">
+          <!-- ngày hệ thống + giờ trong ngày; rê chuột xem giờ máy thật -->
+          <ng-template gSimpleCell="time" let-row><span class="g-num" [attr.title]="row.createdDate | date: 'dd/MM/yyyy HH:mm'">{{ at(row.dateSystem, row.createdDate) | date: 'dd/MM/yyyy HH:mm' }}</span></ng-template>
+          <ng-template gSimpleCell="content" let-row><div class="g-text--truncate" [attr.title]="row.content">{{ row.content }}</div></ng-template>
+          <ng-template gSimpleCell="note" let-row>
+            <div class="g-text--truncate" [attr.title]="row.note">
+              @if (isTransaction) {
+                {{ 'shift.lines.reservation' | translate: { id: row.reservationId } }}@if (row.note) { · {{ row.note }} }
+              } @else {
+                {{ row.note }}
+              }
+            </div>
+          </ng-template>
+          <ng-template gSimpleCell="amount" let-row><span class="g-num">{{ money(row.amount) }}</span></ng-template>
+        </g-simple-table>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
+</mat-dialog-actions>

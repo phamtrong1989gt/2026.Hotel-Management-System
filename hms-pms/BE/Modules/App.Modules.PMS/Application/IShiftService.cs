@@ -7,15 +7,20 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Hợp đồng dịch vụ Ca làm việc (<see cref="Shift"/>; module <c>Shift</c> #26, MOD-10 · F-10-01…06) — đúng các hàm mà <c>api.yaml</c> khai: đọc ×8, ghi ×10. KHÔNG Xuất / Nhập Excel (SRS «không xuất file»; A-104 mục 5).
+/// Hợp đồng dịch vụ Ca làm việc (<see cref="Shift"/>; module <c>Shift</c> #26, MOD-10 · F-10-01…06) — đúng các hàm mà <c>api.yaml</c> khai: đọc ×9, ghi ×10. KHÔNG Xuất / Nhập Excel (SRS «không xuất file»; A-104 mục 5).
 /// Mọi lệnh ghi chạy trong giao dịch TX-14 (khoá chia sẻ <c>TimeSystem</c> → khoá độc quyền <c>Shift</c>), mang <c>RequestId</c> (DC-08) và lùi cả lượt khi lõi từ chối ghi nhật ký.
 /// </summary>
 public interface IShiftService : IService<Shift>
 {
-    /// <summary>Hàm làm gì: «Ca của tôi» — ca chưa đóng của người đăng nhập (M1 / M4 / M5; R-10-01-29 / 30, đếm mù R-10-01-31). Trả về: <see cref="ShiftCurrentDTO"/> (<c>HasShift</c> = false khi chưa mở ca). Tác dụng phụ: chỉ đọc.</summary>
+    /// <summary>Hàm làm gì: «Ca của tôi» — ca chưa đóng của người đăng nhập (M1 / M4 / M5; R-10-01-29 / 30; ca đang mở kèm tiền mặt kỳ vọng). Trả về: <see cref="ShiftCurrentDTO"/> (<c>HasShift</c> = false khi chưa mở ca). Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Ca của tôi.</returns>
     Task<APIResponse<ShiftCurrentDTO>> GetCurrent(CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: đọc phiếu đóng ca của ca đang mở của người đăng nhập (các số cộng thành tiền mặt phải có trong két, ngưỡng chênh lệch). Trả về: phiếu, hoặc báo không có ca đang mở. Tác dụng phụ: không.</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phiếu đóng ca.</returns>
+    Task<APIResponse<ShiftCloseSheetDTO>> GetCloseSheet(CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: ngữ cảnh hộp Mở ca (số bàn giao, ca chọn sẵn, lý do chặn; R-10-01-9…16). Trả về: <see cref="ShiftOpenContextDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -28,11 +33,23 @@ public interface IShiftService : IService<Shift>
     /// <returns>Trang ca.</returns>
     Task<APIResponse<List<ShiftDTO>>> SearchPagedAsync(ShiftSearchPagedCommand command, CancellationToken ct = default);
 
+    /// <summary>Hàm làm gì: đếm cho hàng chip trạng thái của «Tất cả ca» theo mọi bộ lọc TRỪ trạng thái. Tham số: <paramref name="command"/>; <paramref name="ct"/>. Trả về: chip «Tất cả» + ba trạng thái. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="command">Bộ lọc.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách chip.</returns>
+    Task<APIResponse<List<StatusCountDTO<EShiftStatus>>>> Count(ShiftSearchPagedCommand command, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: báo cáo bàn giao ca (M15; R-10-05-12…27). Trả về: <see cref="ShiftReportDTO"/>. Tác dụng phụ: chỉ đọc, KHÔNG nhật ký (R-10-05-31).</summary>
     /// <param name="id">Mã ca.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Báo cáo bàn giao.</returns>
     Task<APIResponse<ShiftReportDTO>> GetById(int id, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: dòng chi tiết của một khoản trong «Tiền trong ca» của ca đang mở của CHÍNH người gọi (decisions #41). Trả về: trang <see cref="ShiftCashLineDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="command">Loại khoản + phân trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Trang dòng chi tiết.</returns>
+    Task<APIResponse<List<ShiftCashLineDTO>>> GetCashLines(ShiftCashLinesCommand command, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: bảng giao dịch của ca (R-10-05-28). Trả về: trang <see cref="ShiftTransactionDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="command">Mã ca + phân trang.</param>

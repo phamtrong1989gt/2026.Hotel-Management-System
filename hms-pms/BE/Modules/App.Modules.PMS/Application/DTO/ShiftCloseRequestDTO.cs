@@ -21,6 +21,9 @@ public class ShiftCloseRequestDTO
     /// <summary>Giờ gửi.</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc gửi (hiển thị «ngày hệ thống + giờ trong ngày»); trống với yêu cầu cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Chủ ca (người gửi).</summary>
     public int CreatedUser { get; set; }
 
@@ -29,6 +32,9 @@ public class ShiftCloseRequestDTO
 
     /// <summary>Giờ mở ca.</summary>
     public DateTime OpenedAt { get; set; }
+
+    /// <summary>Ngày hệ thống lúc mở ca (chép từ ca); trống với ca cũ.</summary>
+    public DateTime? OpenedBusinessDate { get; set; }
 
     /// <summary>Tiền đầu ca.</summary>
     public decimal OpeningCash { get; set; }
@@ -56,6 +62,9 @@ public class ShiftCloseRequestDTO
 
     /// <summary>Giờ quyết định.</summary>
     public DateTime? UpdatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc quyết định; trống khi chưa quyết định hoặc yêu cầu cũ.</summary>
+    public DateTime? DecidedBusinessDate { get; set; }
 
     /// <summary>Người quyết định.</summary>
     public int? UpdatedUser { get; set; }

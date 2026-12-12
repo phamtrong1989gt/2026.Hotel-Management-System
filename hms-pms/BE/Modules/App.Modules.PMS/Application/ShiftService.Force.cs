@@ -67,7 +67,7 @@ public partial class ShiftService
 
         var setting = await GetSettingRowAsync(false, ct);
         var reason = ShiftRules.Clean(model.ForceReason)!;
-        ApplyClose(shift!, cash, counted, EShiftCloseKind.Forced, _currentUser.UserId, null, reason, reason, null, setting?.DifferenceThreshold, AppClock.Now);
+        ApplyClose(shift!, cash, counted, EShiftCloseKind.Forced, _currentUser.UserId, null, reason, reason, null, setting?.DifferenceThreshold, AppClock.Now, (await _timeSystem.GetAsync(ct))?.Date);
         _shifts.Update(shift!);
         await _shifts.SaveChangesAsync(ct);
         await WriteLogAsync(shift!, $"ForceCloseShift: đóng cưỡng bức ca {shift!.Id}, đếm {ShiftRules.FormatMoney(counted)}, lý do {ChangeLogText.Quote(reason)}", ClosedFieldLines(shift, EShiftStatus.Open));

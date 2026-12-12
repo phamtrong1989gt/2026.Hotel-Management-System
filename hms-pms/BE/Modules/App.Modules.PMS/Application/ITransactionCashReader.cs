@@ -28,4 +28,16 @@ public interface ITransactionCashReader
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang giao dịch.</returns>
     Task<APIResponse<List<ShiftTransactionDTO>>> ListAsync(int shiftId, int pageIndex, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: một trang dòng thu HOẶC hoàn tiền mặt của ca, mới nhất trước (decisions #41) — CÙNG điều kiện với <see cref="AggregateAsync"/> (tiền mặt thật, bỏ cặp chết của lệnh chia) nên tổng các dòng = <c>CashIn</c> / <c>CashOut</c>.
+    /// Tham số: <paramref name="shiftId"/> — mã ca; <paramref name="receipts"/> — true = thu (Total âm), false = hoàn (Total dương); trang và cỡ trang đã chuẩn hoá. Trả về: trang kèm tổng số dòng; số tiền dương. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="shiftId">Mã ca.</param>
+    /// <param name="receipts">true = thu của khách; false = hoàn cho khách.</param>
+    /// <param name="pageIndex">Trang (từ 1).</param>
+    /// <param name="pageSize">Cỡ trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Một trang dòng chi tiết.</returns>
+    Task<APIResponse<List<ShiftCashLineDTO>>> ListCashLinesAsync(int shiftId, bool receipts, int pageIndex, int pageSize, CancellationToken ct = default);
 }

@@ -729,7 +729,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 - **Ba trạng thái ca:** Đang mở (`Open`), Chờ duyệt đóng (`PendingClose`), Đã đóng (`Closed`). **Ca đã đóng bất biến** (INV-18): sai thì sửa bằng giao dịch mới ở ca đang mở, không mở lại ca.
 - **K27 Đóng ca** gồm hai kết cục do **hệ thống** quyết theo ngưỡng CF-05 (không phải hai key): không vượt ngưỡng hoặc khách sạn không đặt ngưỡng thì Đã đóng ngay; vượt ngưỡng thì Chờ duyệt đóng. Chủ ca nhập tiền đếm thực tế (đếm mù); chênh lệch khác 0 cần lý do; không đóng được khi còn khoản chi Chờ xác nhận; đếm lại bị giới hạn bởi CF-20 (lần xem chênh lệch đầu ghi `FirstCountedCash`, `FirstCountedAt`, `RecountCount`).
 - **Chờ duyệt đóng:** ca không nhận giao dịch tiền mặt. Duyệt (K29) phải do người **khác** chủ ca; từ chối (K30) hoặc chủ ca rút (K28) đưa ca về Đang mở để đếm lại.
-- **K31 Đóng ca cưỡng bức** là hành động nhạy cảm: quản lý bắt buộc đếm tiền và nhập lý do; dùng cho ca quên đóng vì ca đang mở chặn đóng ngày (luồng 4) khi CF-24 tắt hoặc ca mở quá CF-45 giờ.
+- **K31 Đóng ca cưỡng bức** là hành động nhạy cảm: quản lý bắt buộc đếm tiền và nhập lý do; dùng cho ca quên đóng vì ca đang mở chặn đóng ngày (luồng 4) (từ decisions Shift #47: mọi ca còn mở của người khác đều chặn đóng ngày; CF-24 đã bỏ).
 - **Khoản nộp két / chi tiền mặt (K32…K35)** chỉ phục vụ đối soát tiền mặt của ca, **không phải sổ chi phí**. Khoản chi vượt hạn mức CF-19 vẫn ghi được nhưng ở Chờ xác nhận và vẫn tính vào tiền kỳ vọng; người xác nhận khác người chi; bị từ chối thì không còn tính vào tiền kỳ vọng (BR-M10-081). Chưa đặt CF-19 thì mọi khoản chi ghi thẳng, không cần xác nhận. Huỷ khoản chỉ làm được ở ca đang mở của chính người ghi, và ca Chờ duyệt đóng khoá việc này.
 - **Dữ liệu phụ, không là key (§4):** sửa tiền đầu ca (`M10-F01-EDIT_OPENING`, thuộc F-10-01), danh sách ca và báo cáo bàn giao (F-10-05), ngưỡng và tham số (F-10-06), danh mục ca (F-10-09).
 - **Bốn key K32…K35 cùng chung chức năng F-10-08**, như K08, K09 cùng F-06-08 và K16, K18 cùng F-08-04.
@@ -908,7 +908,7 @@ Mọi chức năng trong `features/` phải nằm **hoặc ở §3 hoặc ở đ
 | F-11-04 | KE_TOAN | Nhật ký đóng ngày: xem, lọc | Đọc (`Index`, `Detail`) |
 | F-11-06 | QUAN_LY | Rà soát dữ liệu: chạy lại các kiểm NA theo ngày ở chế độ Scan, xem, xuất kết quả | Chỉ đọc: không ghi, không khoá `TimeSystem`, không đổi dữ liệu (XF-33); xuất file chỉ ghi nhật ký người chạy |
 | F-10-05 | THU_NGAN | Danh sách ca và báo cáo bàn giao ca: xem, lọc, xem chi tiết, in | Đọc / in |
-| F-10-06 | QUAN_LY | Ngưỡng chênh lệch CF-05 và tham số kiểm soát ca (CF-19, CF-20, CF-24, CF-44, CF-45) | Cấu hình khách sạn, không phải thao tác quy trình |
+| F-10-06 | QUAN_LY | Ngưỡng chênh lệch CF-05 và tham số kiểm soát ca (CF-19, CF-20, CF-44, CF-45) | Cấu hình khách sạn, không phải thao tác quy trình |
 | F-10-09 | QUAN_LY | Danh mục ca (`ShiftDefinition`): thêm, sửa, ngừng, dùng lại | Danh mục có cờ Sử dụng, không phải trạng thái của hồ sơ quy trình |
 | F-09-04 | QUAN_TRI | Cấu hình nhà cung cấp hoá đơn điện tử và thiết lập: thêm, sửa, thử kết nối | Cấu hình khách sạn, không phải thao tác quy trình |
 | F-09-05 | KE_TOAN | Ánh xạ mức thuế: thêm, sửa, xoá, nạp mặc định | Danh mục / cấu hình |

@@ -10,9 +10,9 @@ public sealed class ShiftSettingTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _rig.Dispose();
 
-    private static SaveShiftSettingCommand Save(DateTime? expected = null, string requestId = "s1", decimal? threshold = 100_000m, int? recount = 2, bool carry = true, bool shared = false, int? hours = 12) => new()
+    private static SaveShiftSettingCommand Save(DateTime? expected = null, string requestId = "s1", decimal? threshold = 100_000m, int? recount = 2, bool shared = false, int? hours = 12) => new()
     {
-        DifferenceThreshold = threshold, MaxRecountCount = recount, AllowOtherShiftCarryOver = carry, SharedCashDrawer = shared, MaxShiftHours = hours, ExpectedUpdatedDate = expected, RequestId = requestId,
+        DifferenceThreshold = threshold, MaxRecountCount = recount, SharedCashDrawer = shared, MaxShiftHours = hours, ExpectedUpdatedDate = expected, RequestId = requestId,
     };
 
     [Fact]
@@ -22,7 +22,7 @@ public sealed class ShiftSettingTests : IDisposable
 
         response.Data.HasRow.Should().BeFalse();
         (response.Data.DifferenceThreshold, response.Data.PayoutApprovalLimit, response.Data.MaxRecountCount, response.Data.MaxShiftHours).Should().Be((null, null, null, null));
-        (response.Data.AllowOtherShiftCarryOver, response.Data.SharedCashDrawer, response.Data.UpdatedDate).Should().Be((true, false, null));
+        (response.Data.SharedCashDrawer, response.Data.UpdatedDate).Should().Be((false, null));
         _rig.Settings().Should().Be(0);
     }
 
@@ -36,8 +36,8 @@ public sealed class ShiftSettingTests : IDisposable
         response.Status.Should().BeTrue(response.Message + request.Errors);
         response.Data.Changed.Should().BeTrue();
         response.Data.Setting!.UpdatedDate.Should().NotBeNull();
-        _rig.Base.Rows("SELECT HotelId, CAST(DifferenceThreshold AS REAL), MaxRecountCount, AllowOtherShiftCarryOver, SharedCashDrawer, MaxShiftHours, CreatedDate = UpdatedDate, UpdatedUser IS NULL FROM \"ShiftSetting\"")
-            .Should().Equal("1|100000|2|1|0|12|1|1");
+        _rig.Base.Rows("SELECT HotelId, CAST(DifferenceThreshold AS REAL), MaxRecountCount, SharedCashDrawer, MaxShiftHours, CreatedDate = UpdatedDate, UpdatedUser IS NULL FROM \"ShiftSetting\"")
+            .Should().Equal("1|100000|2|0|12|1|1");
         _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo("DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "MaxShiftHours: (trống) → 12");
     }
 

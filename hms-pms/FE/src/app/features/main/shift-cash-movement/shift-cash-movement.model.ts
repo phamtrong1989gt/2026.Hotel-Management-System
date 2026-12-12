@@ -49,6 +49,8 @@ export interface ShiftCashMovementContextDTO {
   shiftId: number | null;
   shiftStatus: number | null;
   openedAt: string | null;
+  /** Ngày hệ thống lúc Mở ca (hiện «ngày hệ thống + giờ»; trống với ca cũ). */
+  businessDate?: string | null;
   firstCountedAt: string | null;
   pendingCount: number;
 }
@@ -67,11 +69,17 @@ export interface ShiftCashMovementDTO {
   decidedByUserId: number | null;
   decidedByName: string | null;
   decidedAt: string | null;
+  /** Ngày hệ thống lúc xác nhận / từ chối (hiện «ngày hệ thống + giờ»; trống với khoản cũ). */
+  decidedBusinessDate?: string | null;
   decisionNote: string | null;
   createdDate: string;
+  /** Ngày hệ thống lúc ghi khoản (hiện «ngày hệ thống + giờ»; trống với khoản cũ). */
+  businessDate?: string | null;
   createdUser: number;
   createdUserObject?: MinUserRef | null;
   updatedDate: string | null;
+  /** Ngày hệ thống lúc huỷ khoản (hiện «ngày hệ thống + giờ»; trống với khoản cũ). */
+  voidedBusinessDate?: string | null;
   updatedUser: number | null;
   voidedByName: string | null;
   writtenAfterFirstCount: boolean;

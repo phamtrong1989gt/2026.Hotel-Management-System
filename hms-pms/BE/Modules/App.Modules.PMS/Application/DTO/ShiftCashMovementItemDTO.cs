@@ -45,11 +45,17 @@ public class ShiftCashMovementItemDTO
     /// <summary>Giờ xác nhận / từ chối.</summary>
     public DateTime? DecidedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc xác nhận / từ chối (hiển thị «ngày hệ thống + giờ trong ngày»); trống với khoản cũ.</summary>
+    public DateTime? DecidedBusinessDate { get; set; }
+
     /// <summary>Ghi chú xác nhận / từ chối.</summary>
     public string? DecisionNote { get; set; }
 
     /// <summary>Giờ ghi.</summary>
     public DateTime CreatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc ghi khoản (hiển thị «ngày hệ thống + giờ»); trống với khoản cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
 
     /// <summary>Người chi (= chủ ca).</summary>
     public int CreatedUser { get; set; }
@@ -59,6 +65,9 @@ public class ShiftCashMovementItemDTO
 
     /// <summary>Giờ huỷ.</summary>
     public DateTime? UpdatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc huỷ (hiển thị); trống với khoản cũ hoặc chưa huỷ.</summary>
+    public DateTime? VoidedBusinessDate { get; set; }
 
     /// <summary>Người huỷ.</summary>
     public int? UpdatedUser { get; set; }

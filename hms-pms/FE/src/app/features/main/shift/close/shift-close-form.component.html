@@ -1,0 +1,72 @@
+<!-- close/shift-close-form.component.html — «Hộp Đóng ca» (form-dialog, dialog-md; F-10-02 M4). Một cột: tiền phải có trong két (một dòng) → tiền đếm → chênh lệch gõ tới đâu thấy tới đó → lý do (khi lệch) → ghi chú gấp.
+     Footer: «Đóng ca» / «Gửi duyệt» (vượt ngưỡng) + Đóng. Không SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="'shift.section.close' | translate" icon="lock" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (data.pendingPayoutCount) {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon>warning</mat-icon>
+        <span class="g-note__body">{{ 'shift.pendingPayout' | translate: { count: data.pendingPayoutCount } }} {{ 'shift.pendingPayoutHint' | translate }}</span>
+      </div>
+    }
+    @switch (sheetState) {
+      @case ('loading') { <g-skeleton [rows]="4" height="28px" /> }
+      @case ('failed') {
+        <div class="g-note g-note--warn" role="alert">
+          <mat-icon>warning</mat-icon>
+          <span class="g-note__body">{{ 'shift.calc.loadError' | translate }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="loadSheet()">{{ 'base.retry' | translate }}</g-button>
+        </div>
+      }
+      @default {
+        <p class="g-m-0">{{ 'shift.calc.expected' | translate }}: <strong class="g-num">{{ money(sheet?.expectedCash) }}</strong></p>
+        <section class="g-fg">
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="money" [options]="controlOptions.countedCash" [maxDecimals]="0" />
+          </div>
+          <div class="g-cluster" role="status">
+            @if (difference === null) {
+              <span class="g-text--sm g-text--muted">{{ 'shift.calc.enterCount' | translate }}</span>
+            } @else if (difference === 0) {
+              <span class="g-status g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'shift.diffWord.match' | translate }}</span>
+            } @else if (difference < 0) {
+              <span class="g-status g-status--error"><mat-icon aria-hidden="true">remove_circle</mat-icon>{{ 'shift.diffWord.short' | translate: { amount: abs(difference) } }}</span>
+            } @else {
+              <span class="g-status g-status--warn"><mat-icon aria-hidden="true">add_circle</mat-icon>{{ 'shift.diffWord.over' | translate: { amount: abs(difference) } }}</span>
+            }
+          </div>
+          @if (overThreshold) {
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon>warning</mat-icon>
+              <span class="g-note__body">{{ 'shift.thresholdAhead' | translate: { threshold: money(sheet?.differenceThreshold) } }}</span>
+            </div>
+          }
+          @if (difference) {
+            <div class="g-form-row g-form-row--1">
+              <ct-field type="textarea" [options]="controlOptions.differenceReason" [rows]="2" />
+            </div>
+          }
+          @if (noteOpen) {
+            <div class="g-form-row g-form-row--1">
+              <ct-field type="textarea" [options]="controlOptions.closeNote" [rows]="2" />
+            </div>
+          } @else {
+            <div class="g-cluster">
+              <g-button type="text" size="sm" icon="add" (click)="noteOpen = true">{{ 'shift.addNote' | translate }}</g-button>
+            </div>
+          }
+        </section>
+        @if (!overThreshold) {
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'shift.end.after' | translate }}</p>
+        }
+      }
+    }
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Close" [saveApi]="saveApi" [saveLabel]="(overThreshold ? 'shift.sendApproval' : 'shift.closeShift') | translate" [saveIcon]="overThreshold ? 'send' : 'lock'" [hideSaveNew]="true" [closeAction]="close.bind(this)" [jumpToInvalid]="true" />

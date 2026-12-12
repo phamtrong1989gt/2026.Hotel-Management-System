@@ -35,6 +35,9 @@ public class ShiftOpeningEdit : IAggregateRoot, IHotelScoped
     /// <summary>Giờ sửa (giờ Việt Nam UTC+7).</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc sửa (VW-01, để HIỂN THỊ «ngày hệ thống + giờ trong ngày» — decisions #45); KHÔNG so, KHÔNG chặn. Trống = lần sửa có từ trước khi có cột.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Người sửa (mã người dùng của lõi).</summary>
     public int CreatedUser { get; set; }
 }

@@ -60,18 +60,15 @@ test('Mở ca: lý do chỉ bắt khi CÓ số bàn giao và tiền nhập KHÁC
 });
 
 // ── (2) nút của «Ca của tôi» ───────────────────────────────────────────────
-test('mineActions: chưa có ca ⇒ chỉ Mở ca (bị chặn thì khoá); Open ⇒ sửa / xem, Đóng CHỈ sau khi đã Xem; PendingClose ⇒ chỉ Rút', () => {
+test('mineActions: chưa có ca ⇒ chỉ Mở ca (bị chặn thì khoá); Open ⇒ sửa / đóng; PendingClose ⇒ chỉ Rút', () => {
   assert.equal(u.mineActions(null, false).canOpen, false);
-  assert.deepEqual({ ...u.mineActions(current({ hasShift: false }), false) }, { canOpen: true, canEditOpening: false, canViewDifference: false, canClose: false, canWithdraw: false, pendingNote: false });
+  assert.deepEqual({ ...u.mineActions(current({ hasShift: false }), false) }, { canOpen: true, canEditOpening: false, canClose: false, canWithdraw: false, pendingNote: false });
   assert.equal(u.mineActions(current({ hasShift: false }), true).canOpen, false);
   const open = u.mineActions(current(), false);
-  assert.equal(open.canEditOpening && open.canViewDifference, true);
-  assert.equal(open.canClose, false, 'đếm mù: chưa Xem ⇒ chưa Đóng');
-  assert.equal(u.mineActions(current({ hasViewedDifference: true }), false).canClose, true);
+  assert.equal(open.canEditOpening && open.canClose, true, 'đóng thẳng, không đòi «Xem chênh lệch» trước');
   const pending = u.mineActions(current({ status: 2 }), false);
-  assert.deepEqual([pending.canWithdraw, pending.canEditOpening, pending.canViewDifference, pending.canClose], [true, false, false, false]);
-  const blockedPayout = u.mineActions(current({ pendingPayoutCount: 2, hasViewedDifference: true }), false);
-  assert.deepEqual([blockedPayout.canViewDifference, blockedPayout.canClose], [false, false], 'còn khoản chi chờ ⇒ khoá Xem / Đóng (R-10-02-15)');
+  assert.deepEqual([pending.canWithdraw, pending.canEditOpening, pending.canClose], [true, false, false]);
+  assert.equal(u.mineActions(current({ pendingPayoutCount: 2 }), false).canClose, false, 'còn khoản chi chờ ⇒ khoá Đóng (R-10-02-15)');
 });
 
 test('thời gian đã mở dạng Hh Mm', () => {
@@ -89,12 +86,12 @@ test('thân lệnh: mọi trường có mặt kể cả null (client bỏ trư�
   assert.deepEqual(Object.keys(u.buildForcePayload(1, 2, 3, 'x', 'r')).sort(), ['countedCash', 'expectedCashSeen', 'forceReason', 'requestId', 'shiftId']);
   assert.deepEqual(Object.keys(u.buildWithdrawPayload(' x ', 'r')).sort(), ['requestId', 'withdrawReason']);
   assert.deepEqual(u.buildDecidePayload(5, '  ghi chú ', 'r'), { closeRequestId: 5, decisionNote: 'ghi chú', requestId: 'r' });
-  const setting = u.buildSettingPayload({ useThreshold: false, differenceThreshold: 9, useLimit: false, payoutApprovalLimit: 9, useRecount: false, maxRecountCount: 9, allowOtherShiftCarryOver: true, sharedCashDrawer: false, maxShiftHours: null }, null, 'r');
-  assert.deepEqual(Object.keys(setting).sort(), ['allowOtherShiftCarryOver', 'differenceThreshold', 'expectedUpdatedDate', 'maxRecountCount', 'maxShiftHours', 'payoutApprovalLimit', 'requestId', 'sharedCashDrawer']);
+  const setting = u.buildSettingPayload({ useThreshold: false, differenceThreshold: 9, useLimit: false, payoutApprovalLimit: 9, useRecount: false, maxRecountCount: 9, sharedCashDrawer: false, maxShiftHours: null }, null, 'r');
+  assert.deepEqual(Object.keys(setting).sort(), ['differenceThreshold', 'expectedUpdatedDate', 'maxRecountCount', 'maxShiftHours', 'payoutApprovalLimit', 'requestId', 'sharedCashDrawer']);
   assert.deepEqual([setting.differenceThreshold, setting.payoutApprovalLimit, setting.maxRecountCount], [null, null, null], 'công tắc tắt ⇒ giá trị trống (R-10-06-10)');
 });
 
-test('tiền đếm của lệnh Đóng lấy từ KẾT QUẢ đã Xem, không từ ô đã khoá', () => {
+test('thân lệnh Đóng: số đếm đang gõ, số phải có trong két của phiếu, chữ đã cắt khoảng trắng', () => {
   const p = u.buildClosePayload({ countedCash: 1_200_000, differenceReason: ' lẻ ', closeNote: '  ' }, 1_250_000, 'r1');
   assert.deepEqual(p, { countedCash: 1_200_000, expectedCashSeen: 1_250_000, differenceReason: 'lẻ', closeNote: null, requestId: 'r1' });
 });
@@ -117,13 +114,6 @@ test('kết cục: ok / dup / state / busy / field / blocked / other', () => {
   assert.equal(u.openBlocked('ALREADY_OPEN'), true);
   assert.equal(u.openBlocked('SHARED_DRAWER_BUSY'), true);
   assert.equal(u.openBlocked('ERR-BUSY'), false);
-});
-
-test('Xem lại sau ERR-STATE: miễn đếm lại CHỈ khi số đếm giữ nguyên (R-10-02-14)', () => {
-  const last = { requestId: 'close-9', countedCash: 100 };
-  assert.equal(u.rejectedIdFor(last, 100), 'close-9');
-  assert.equal(u.rejectedIdFor(last, 101), null);
-  assert.equal(u.rejectedIdFor(null, 100), null);
 });
 
 // ── (5) lần chờ RequestId với RequestIntent THẬT ───────────────────────────
@@ -166,7 +156,7 @@ test('RequestId: bị từ chối RÕ (mã chặn) thì trừ lần gửi; mã v
 });
 
 // ── (6) gộp bản đọc lại tham số ────────────────────────────────────────────
-const dto = (over = {}) => ({ hasRow: true, differenceThreshold: 100, payoutApprovalLimit: null, maxRecountCount: 2, allowOtherShiftCarryOver: true, sharedCashDrawer: false, maxShiftHours: 12, updatedDate: '2026-11-29T10:00:00.1234567', updatedUser: 1, knownUserCount: 3, ...over });
+const dto = (over = {}) => ({ hasRow: true, differenceThreshold: 100, payoutApprovalLimit: null, maxRecountCount: 2, sharedCashDrawer: false, maxShiftHours: 12, updatedDate: '2026-11-29T10:00:00.1234567', updatedUser: 1, knownUserCount: 3, ...over });
 
 test('tham số: công tắc «Dùng …» suy từ cột không trống; công tắc tắt ⇒ giá trị trống khi gửi', () => {
   const form = u.settingFormOf(dto());
@@ -174,6 +164,9 @@ test('tham số: công tắc «Dùng …» suy từ cột không trống; công 
   assert.equal(u.settingUnchanged(form, dto()), true);
   assert.equal(u.settingUnchanged({ ...form, differenceThreshold: 200 }, dto()), false);
   assert.equal(u.settingUnchanged({ ...form, useRecount: false }, dto()), false);
+  // Chưa có dòng tham số: máy chủ có thể bỏ hẳn cột trống (undefined) — công tắc vẫn TẮT, không bật với ô giá trị trống.
+  const bare = u.settingFormOf({ hasRow: false, sharedCashDrawer: false });
+  assert.deepEqual([bare.useThreshold, bare.useLimit, bare.useRecount], [false, false, false]);
 });
 
 test('tham số: lỗi theo ô chỉ khi công tắc BẬT (câu khoá i18n khớp máy chủ)', () => {
@@ -219,17 +212,28 @@ test('ngày lọc mặc định 6 ngày trước → hôm nay; khoảng ngày sa
   assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-11-29' }), false);
 });
 
-test('ô lọc trạng thái ⇄ tham số BE (Chưa đóng bỏ lọc ngày ở máy chủ)', () => {
-  assert.deepEqual(u.statusParams('unclosed'), { status: null, unclosed: true });
-  assert.deepEqual(u.statusParams('pending'), { status: 2, unclosed: null });
-  assert.deepEqual(u.statusParams('all'), { status: null, unclosed: null });
-  for (const f of ['all', 'unclosed', 'open', 'pending', 'closed']) {
-    const p = u.statusParams(f);
-    const params = {};
-    if (p.status !== null) params.status = p.status;
-    if (p.unclosed !== null) params.unclosed = p.unclosed;
-    assert.equal(u.statusFilterOf(params), f, f);
-  }
+test('một trang ba tab: ?view= hợp lệ thắng; mở sâu ?shiftId= vào «Tất cả ca»; còn lại «Ca của tôi»', () => {
+  for (const view of ['mine', 'list', 'requests']) assert.equal(u.shiftViewOf(view, null), view);
+  assert.equal(u.shiftViewOf(null, null), 'mine');
+  assert.equal(u.shiftViewOf('la', null), 'mine');
+  assert.equal(u.shiftViewOf(null, '12'), 'list');
+  assert.equal(u.shiftViewOf('requests', '12'), 'requests');
+});
+
+test('đường dẫn cũ «yêu cầu đóng ca» → tab «Chờ duyệt», giữ shiftId (Đóng ngày NA-08)', () => {
+  assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests'), '/manage/r/shift?view=requests');
+  assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests?shiftId=12'), '/manage/r/shift?view=requests&shiftId=12');
+  assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests?x=1'), '/manage/r/shift?view=requests');
+});
+
+test('vượt ngưỡng chênh lệch (D3): |chênh| > ngưỡng; bằng ngưỡng hoặc không đặt ngưỡng thì không — cùng luật NeedsApproval của máy chủ', () => {
+  assert.equal(u.needsApproval(-60000, 50000), true);
+  assert.equal(u.needsApproval(60000, 50000), true);
+  assert.equal(u.needsApproval(50000, 50000), false);
+  assert.equal(u.needsApproval(-1, 0), true);
+  assert.equal(u.needsApproval(0, 0), false);
+  assert.equal(u.needsApproval(999999, null), false);
+  assert.equal(u.needsApproval(999999, undefined), false);
 });
 
 test('hành động dòng: Đóng cưỡng bức CHỈ ca Open của người KHÁC; Duyệt / Từ chối CHỈ yêu cầu Pending không phải của mình', () => {
@@ -261,4 +265,29 @@ test('chú thích khối 5c: chỉ khi tổng số lần sửa thật LỚN HƠN
   assert.equal(u.editsTruncation(200, 200), null);
   assert.equal(u.editsTruncation(3, 3), null);
   assert.equal(u.editsTruncation(undefined, 0), null);
+});
+
+// ── (11) ngày hệ thống + giờ trong ngày (decisions #43) ─────────────────
+test('systemAt: ngày của ngày hệ thống ghép với giờ của mốc thật; thiếu ngày hệ thống ⇒ nguyên mốc thật; thiếu mốc thật ⇒ null', () => {
+  assert.equal(u.systemAt('2026-12-01T00:00:00', '2026-12-11T16:23:05.123'), '2026-12-01T16:23:05.123');
+  assert.equal(u.systemAt('2026-12-01', '2026-12-11T16:23:05'), '2026-12-01T16:23:05', 'ngày hệ thống kiểu date (không giờ)');
+  assert.equal(u.systemAt(null, '2026-12-11T16:23:05'), '2026-12-11T16:23:05', 'ca / khoản cũ chưa có ngày hệ thống');
+  assert.equal(u.systemAt(undefined, '2026-12-11T16:23:05'), '2026-12-11T16:23:05');
+  assert.equal(u.systemAt('2026-12-01', null), null);
+  assert.equal(u.systemAt('2026-12-01', ''), null);
+  assert.equal(u.systemAt('2026-12-01', '2026-12-11'), '2026-12-01T00:00:00', 'mốc thật chỉ có ngày ⇒ giờ 00:00');
+});
+
+// ── (12) «hôm nay» của khoảng lọc mặc định = Ngày HT (decisions #44) ─────
+test('systemDayToDate: «dd/MM/yyyy» của thanh trên cùng → Date 00:00; thiếu / sai dạng / ngày không có thật ⇒ null', () => {
+  const d = u.systemDayToDate('01/12/2026');
+  assert.equal(d.getFullYear(), 2026);
+  assert.equal(d.getMonth(), 11);
+  assert.equal(d.getDate(), 1);
+  assert.equal(d.getHours(), 0);
+  assert.equal(u.systemDayToDate(null), null);
+  assert.equal(u.systemDayToDate(undefined), null);
+  assert.equal(u.systemDayToDate('2026-12-01'), null, 'sai dạng');
+  assert.equal(u.systemDayToDate('31/02/2026'), null, 'ngày không có thật');
+  assert.deepEqual(u.defaultDateRange(u.systemDayToDate('01/12/2026')), { from: '2026-11-25', to: '2026-12-01' }, 'khoảng 6 ngày kết thúc ở Ngày HT');
 });

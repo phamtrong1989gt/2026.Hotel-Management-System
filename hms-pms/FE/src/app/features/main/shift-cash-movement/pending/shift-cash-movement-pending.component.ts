@@ -2,6 +2,7 @@
 // Khoản Chi Chờ xác nhận chưa huỷ của MỌI ca chưa đóng trong khách sạn, cũ nhất trước (máy chủ sắp). Dòng do CHÍNH người xem chi: nút Xác nhận / Từ chối ẩn (R-10-08-15; máy chủ vẫn chặn SAME_USER).
 // Hành động dòng: Xem (M5) · Xác nhận / Từ chối (M4). KHÔNG lọc, KHÔNG chọn dòng / hàng loạt / Excel.
 import { ChangeDetectionStrategy, Component, Injector } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
@@ -11,6 +12,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { SCM_PAGE_SIZE, SCM_ROLE_ACTIONS, ShiftCashMovementDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
+import { systemAt } from '../../shift/shift.util';
 import { canDecide, failClosedRoleKeys } from '../shift-cash-movement.util';
 import { ShiftCashMovementNoteDialogComponent, CashNoteKind } from '../note/shift-cash-movement-note-dialog.component';
 import { ShiftCashMovementDetailComponent } from '../detail/shift-cash-movement-detail.component';
@@ -18,7 +20,7 @@ import { ShiftCashMovementDetailComponent } from '../detail/shift-cash-movement-
 @Component({
   selector: 'app-shift-cash-movement-pending',
   templateUrl: './shift-cash-movement-pending.component.html',
-  imports: [SharedModule, GEmptyStateComponent],
+  imports: [SharedModule, GEmptyStateComponent, DatePipe],
   providers: [ShiftCashMovementService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -69,6 +71,9 @@ export class ShiftCashMovementPendingComponent extends BaseMainModuleComponent<S
     if (change.kind === 'account') this.setDefaultFind();
     else this.search();
   }
+
+  /** Ngày hệ thống + giờ trong ngày của giờ ghi (decisions #43). */
+  readonly at = systemAt;
 
   /** Số tiền VND nguyên có dấu phân cách hàng nghìn. */
   money(value: number | null | undefined): string { return value === null || value === undefined ? '—' : formatMoneyVi(value, { maxDecimals: 0 }); }

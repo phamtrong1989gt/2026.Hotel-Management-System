@@ -12,6 +12,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { SCM_APPROVAL, SCM_TYPE, ShiftCashMovementDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { approvalKey, typeKey } from '../shift-cash-movement.util';
+import { systemAt } from '../../shift/shift.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -104,7 +105,7 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
       row('amount', formatMoneyVi(dto.amount, { maxDecimals: 0 }), { valueClass: 'g-text--strong' }),
       row('reason', dto.reason),
       ...(dto.type === SCM_TYPE.NopKet ? [row('recipient', dto.recipient ?? null)] : []),
-      row('createdDate', dto.createdDate, { type: 'datetime' }),
+      row('createdDate', systemAt(dto.businessDate, dto.createdDate), { type: 'datetime' }),
       row('createdUser', dto.createdUserObject?.displayName ?? dto.createdUser),
     ];
     this.statusInfo = [
@@ -114,11 +115,11 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
     ];
     const decided = dto.approvalStatus === SCM_APPROVAL.Confirmed || dto.approvalStatus === SCM_APPROVAL.Rejected;
     this.decisionInfo = decided
-      ? [row('decidedByName', dto.decidedByName), row('decidedAt', dto.decidedAt ?? null, { type: 'datetime' }), row('decisionNote', dto.decisionNote)]
+      ? [row('decidedByName', dto.decidedByName), row('decidedAt', systemAt(dto.decidedBusinessDate, dto.decidedAt), { type: 'datetime' }), row('decisionNote', dto.decisionNote)]
       : [];
     this.voidInfo = dto.isVoided
       ? [
-        row('voidReason', dto.voidReason), row('voidedByName', dto.voidedByName), row('updatedDate', dto.updatedDate ?? null, { type: 'datetime' }),
+        row('voidReason', dto.voidReason), row('voidedByName', dto.voidedByName), row('updatedDate', systemAt(dto.voidedBusinessDate, dto.updatedDate), { type: 'datetime' }),
         ...(dto.voidedAfterFirstCount ? [row('marks', this.translate.instant('shift-cash-movement.voidedAfterFirstCount'))] : []),
       ]
       : [];

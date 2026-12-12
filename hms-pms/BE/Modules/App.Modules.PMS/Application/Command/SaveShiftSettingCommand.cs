@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace App.Modules.PMS.Application.Command;
 
 /// <summary>
-/// Lệnh Lưu tham số kiểm soát ca (POST SaveSetting; F-10-06, không là key): sáu giá trị lưu CHUNG một lượt (R-10-06-11). Ba công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG gửi — giá trị trống = tắt (R-10-06-10).
-/// CF-24 và CF-44 là bool BẮT BUỘC (nullable + <c>[Required]</c> — bài học #13: client bỏ trường không được lặng lẽ tắt cờ).
+/// Lệnh Lưu tham số kiểm soát ca (POST SaveSetting; F-10-06, không là key): năm giá trị lưu CHUNG một lượt (R-10-06-11; CF-24 đã bỏ ở #47). Ba công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG gửi — giá trị trống = tắt (R-10-06-10).
+/// CF-44 là bool BẮT BUỘC (nullable + <c>[Required]</c> — bài học #13: client bỏ trường không được lặng lẽ tắt cờ).
 /// </summary>
 public class SaveShiftSettingCommand
 {
@@ -16,10 +16,6 @@ public class SaveShiftSettingCommand
 
     /// <summary>CF-20: 0..99; trống = không giới hạn (R-10-06-6).</summary>
     public int? MaxRecountCount { get; set; }
-
-    /// <summary>CF-24 (bắt buộc).</summary>
-    [Required(ErrorMessage = "Vui lòng chọn cho phép ca của người khác kéo qua đóng ngày hay không.")]
-    public bool? AllowOtherShiftCarryOver { get; set; }
 
     /// <summary>CF-44 (bắt buộc).</summary>
     [Required(ErrorMessage = "Vui lòng chọn dùng một két chung hay không.")]

@@ -1,0 +1,31 @@
+<!-- parts/shift-pending-block — ghép từ doc-v3: cards/cards-note · table/table-action-approve-reject (nút có chữ). -->
+<section class="g-card g-stack g-stack--md" aria-labelledby="sw-pending-title">
+  <h2 class="g-h6 g-m-0" id="sw-pending-title">{{ 'shift.section.request' | translate }}</h2>
+  <div class="g-note g-note--info" role="status">
+    <mat-icon>hourglass_top</mat-icon>
+    <span class="g-note__body">{{ 'shift.needsApproval' | translate }}</span>
+  </div>
+  <div class="g-stack g-stack--sm">
+    <div class="g-cluster g-cluster--between">
+      <span class="g-text--muted">{{ 'shift.request.createdDate' | translate }}</span>
+      <span class="g-num" [attr.title]="current().requestCreatedDate | date: 'dd/MM/yyyy HH:mm'">{{ at(current().requestBusinessDate, current().requestCreatedDate) | date: 'dd/MM/yyyy HH:mm' }}</span>
+    </div>
+    <div class="g-cluster g-cluster--between">
+      <span class="g-text--muted">{{ 'shift.request.countedCash' | translate }}</span>
+      <span class="g-num g-text--strong g-text--lg">{{ money(current().requestCountedCash) }}</span>
+    </div>
+    <div class="g-cluster g-cluster--between">
+      <span class="g-text--muted">{{ 'shift.request.differenceReason' | translate }}</span>
+      <span>{{ current().requestDifferenceReason || '—' }}</span>
+    </div>
+    <div class="g-cluster g-cluster--between">
+      <span class="g-text--muted">{{ 'shift.request.closeNote' | translate }}</span>
+      <span>{{ current().requestCloseNote || '—' }}</span>
+    </div>
+  </div>
+  @if (canWithdraw()) {
+    <div class="g-cluster g-cluster--end">
+      <g-button type="outlined" icon="undo" (click)="withdraw.emit()">{{ 'shift.withdraw' | translate }}</g-button>
+    </div>
+  }
+</section>

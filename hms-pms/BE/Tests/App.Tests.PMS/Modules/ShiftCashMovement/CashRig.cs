@@ -58,7 +58,7 @@ public sealed class CashRig : IDisposable
         IShiftRowLock rowLock = beforeShiftLock is null ? locks : new HookedShiftRowLock(locks, () => db.Database.ExecuteSqlRawAsync(beforeShiftLock));
         var service = new ShiftCashMovementService(
             serviceLog, new ShiftCashMovementRepository(db, _cache, hotel), shifts, rowLock, new ShiftSettingRepository(db, _cache, hotel),
-            new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel, logService, user, transaction, users);
+            new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel, logService, user, transaction, users, new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel));
         return new CashRequest(db, hotel, service, locks, transaction, journal, serviceLog);
     }
 

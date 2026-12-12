@@ -61,7 +61,7 @@ public partial class ShiftService
             var names = await UserNamesAsync(userIds.Concat(cuts.Where(x => x.CutByUserId.HasValue).Select(x => x.CutByUserId!.Value)), ct);
             report.OpeningEdits = edits.Select(x => new ShiftOpeningEditDTO
             {
-                Id = x.Id, CreatedDate = x.CreatedDate, EditedByName = NameOf(names, x.CreatedUser), OldOpeningCash = x.OldOpeningCash, NewOpeningCash = x.NewOpeningCash,
+                Id = x.Id, CreatedDate = x.CreatedDate, BusinessDate = x.BusinessDate, EditedByName = NameOf(names, x.CreatedUser), OldOpeningCash = x.OldOpeningCash, NewOpeningCash = x.NewOpeningCash,
                 EditReason = x.EditReason, WrittenAfterFirstCount = shift.FirstCountedAt is { } at && x.CreatedDate > at,
             }).ToList();
             report.DropCount = dropCount;
@@ -96,6 +96,7 @@ public partial class ShiftService
         report.ExpectedCash = closed ? shift.ExpectedCash : ShiftRules.Expected(shift.OpeningCash, aggregate.CashIn, aggregate.CashOut, drop, payout);
         report.FirstCountedCash = shift.FirstCountedCash;
         report.FirstCountedAt = shift.FirstCountedAt;
+        report.FirstCountedBusinessDate = shift.FirstCountedBusinessDate;
         report.DifferenceReason = shift.DifferenceReason;
         if (closed)
         {

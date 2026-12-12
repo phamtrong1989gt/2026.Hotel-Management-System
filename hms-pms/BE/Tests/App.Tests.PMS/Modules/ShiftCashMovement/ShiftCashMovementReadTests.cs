@@ -85,6 +85,18 @@ public sealed class ShiftCashMovementReadTests : IDisposable
     }
 
     [Fact]
+    public async Task KhoanCuaCa_LocKhoangNgay_TheoNgayHeThongLucGhi_KhoanCuChuaCoThiTheoNgayThat()
+    {
+        var shiftId = await _rig.OpenAsync();
+        var seededOnSystemDay = _rig.Shift.Movement(shiftId, 0, 10m, "a", businessDate: "2026-12-01 00:00:00");   // giờ thật seed = 2026-01-01; ngày hệ thống 01/12
+        var legacy = _rig.Shift.Movement(shiftId, 0, 20m, "b");                                          // chưa có ngày hệ thống ⇒ theo ngày thật 01/01
+        var service = _rig.Request().Service;
+
+        (await service.SearchPagedAsync(new() { CreatedDateFrom = new DateOnly(2026, 12, 1), CreatedDateTo = new DateOnly(2026, 12, 1) })).Data.Select(x => x.Id).Should().Contain(seededOnSystemDay).And.NotContain(legacy);
+        (await service.SearchPagedAsync(new() { CreatedDateFrom = new DateOnly(2026, 1, 1), CreatedDateTo = new DateOnly(2026, 1, 1) })).Data.Select(x => x.Id).Should().Contain(legacy).And.NotContain(seededOnSystemDay, "ngày thật 01/01 không còn là ngày của khoản có ngày hệ thống 01/12");
+    }
+
+    [Fact]
     public async Task KhoanCuaCa_ChuaCoCa_DanhSachRong()
     {
         var page = await _rig.Request().Service.SearchPagedAsync(new());

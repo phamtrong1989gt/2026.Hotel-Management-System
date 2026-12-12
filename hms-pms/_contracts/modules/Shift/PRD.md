@@ -10,13 +10,13 @@ nguon: F-10-01…07 · prep-prompt.md (A-104) · prep-prompt-f1007.md (A-126) ·
 > Quy tắc chuẩn nằm ở `_architecture/features/F-10-0n-*.md` (mã `R-10-0n-*`); tệp này CHỈ trỏ và chốt phạm vi đợt 1, không chép nguyên văn quy tắc.
 
 ## 0. Executive Summary
-Thu ngân (hoặc lễ tân — luồng phẳng) mở ca với tiền mặt đầu ca để mọi giao dịch tiền mặt của người đó được gắn vào ca và đối soát lúc đóng ca. Đóng ca theo hai bước ĐẾM MÙ (nhập số đếm → Xem chênh lệch → Đóng); chênh lệch lớn hơn ngưỡng CF-05 cần người thứ hai duyệt hoặc từ chối; quản lý đóng cưỡng bức ca quên đóng; mọi người xem danh sách ca và in báo cáo bàn giao; quản lý đặt sáu tham số kiểm soát ca. Một người dùng chỉ có TỐI ĐA một ca chưa đóng mỗi khách sạn.
+Thu ngân (hoặc lễ tân — luồng phẳng) mở ca với tiền mặt đầu ca để mọi giao dịch tiền mặt của người đó được gắn vào ca và đối soát lúc đóng ca. Đóng ca MỘT bước (decisions #39 / #40: «Ca của tôi» luôn hiện bảng tiền phải có trong két, gõ số đếm thấy chênh lệch ngay rồi đóng); chênh lệch lớn hơn ngưỡng CF-05 cần người thứ hai duyệt hoặc từ chối; quản lý đóng cưỡng bức ca quên đóng; mọi người xem danh sách ca và in báo cáo bàn giao; quản lý đặt sáu tham số kiểm soát ca. Một người dùng chỉ có TỐI ĐA một ca chưa đóng mỗi khách sạn.
 
 ## 1. Mục đích và phạm vi đợt 1 (A-104)
 | Mã | Chức năng | Key / quyền | Đợt 1 |
 |---|---|---|---|
 | F-10-01 | Mở ca · Sửa tiền đầu ca | K26 `Shift/Open` | CÓ (M1, M2, M3) |
-| F-10-02 | Đóng ca · Xem chênh lệch · Rút yêu cầu | K27 `Shift/Close`, K28 `Shift/WithdrawClose` | CÓ (M4–M7) |
+| F-10-02 | Đóng ca (phiếu một bước, decisions #39) · Rút yêu cầu | K27 `Shift/Close`, K28 `Shift/WithdrawClose` | CÓ (M4–M7) |
 | F-10-03 | Duyệt chênh lệch ca | K29 `Shift/Approve`, K30 `Shift/Reject` | CÓ (M8–M11) |
 | F-10-04 | Đóng cưỡng bức | K31 `Shift/ForceClose` | CÓ (M12, M13) |
 | F-10-05 | Danh sách ca và báo cáo bàn giao | đọc / in — `Index`, `Detail` | CÓ (M14, M15) |
@@ -30,16 +30,16 @@ DEV CHỐT (A-126, đợt 2 — chép ở `_session/decisions.md` #17…22): (1)
 ## 2. Schema (tóm tắt — DDL ở `_architecture/sql-table/` là nguồn chuẩn)
 5 entity sở hữu (R33): `Shift` (30 cột) · `ShiftOpeningEdit` (8) · `ShiftCloseRequest` (15) · `ShiftSetting` (12) · `ShiftDayCut` (9; CHỈ ghi thêm bởi bên nhận EV-10 / EV-11 — R-10-07-2…7). Bảng ngoài: `ShiftCashMovement` (#27, chỉ model + repository đọc) · `Transaction` · `ShiftDefinition` · `TimeSystem` · `Hotel` · `CommandRequest`. Chi tiết: `model.yaml`.
 
-## 5. Functions / Endpoints (18 action) — `api.yaml`
-Đọc ×8: GetCurrent · GetOpenContext · SearchPaged · GetById · SearchTransactions · SearchCloseRequests · GetCloseRequestById · GetSetting. Ghi ×10: Open · EditOpening · ViewDifference · Close · WithdrawClose · Approve · Reject · ForceViewDifference · ForceClose · SaveSetting.
+## 5. Functions / Endpoints (20 action) — `api.yaml`
+Đọc ×11: GetCurrent · GetCloseSheet · GetCashLines · Count · GetOpenContext · SearchPaged · GetById · SearchTransactions · SearchCloseRequests · GetCloseRequestById · GetSetting. Ghi ×10: Open · EditOpening · ViewDifference · Close · WithdrawClose · Approve · Reject · ForceViewDifference · ForceClose · SaveSetting.
 
-F-10-07 KHÔNG thêm endpoint / quyền: hai bên nhận sự kiện (`ShiftDayClosedHandler` EV-10, `ShiftDayReopenedHandler` EV-11 → `ShiftDayCutRecorder`) và năm kiểm `INightAuditCheck` (NA-11 `ShiftCashNoShiftNightAuditCheck`, NA-12 `ShiftTransactionLinkNightAuditCheck`, NA-13 `ShiftClosedAuditNightAuditCheck`, NA-14 `ShiftOwnOverdueNightAuditCheck`, GATE-06 `ShiftDayCutReopenCheck`) chạy trong lệnh của MOD-11.
+F-10-07 KHÔNG thêm endpoint / quyền: hai bên nhận sự kiện (`ShiftDayClosedHandler` EV-10, `ShiftDayReopenedHandler` EV-11 → `ShiftDayCutRecorder`) và năm kiểm `INightAuditCheck` (NA-11 `ShiftCashNoShiftNightAuditCheck`, NA-12 `ShiftTransactionLinkNightAuditCheck`, NA-13 `ShiftClosedAuditNightAuditCheck`, NA-14 `ShiftOwnOpenNightAuditCheck`, GATE-06 `ShiftDayCutReopenCheck`) chạy trong lệnh của MOD-11.
 
 ## 6. Validation / 9. Edge cases (trỏ quy tắc)
 - Số tiền: số nguyên đồng 0..13 chữ số (R-10-01-8, R-10-02-6, R-10-04-6, R-10-06-4/5); lý do / ghi chú 1–500 sau khi cắt (R-10-01-22…).
-- Đếm mù (R-10-01-31, R-10-02-8, R-10-05-9): sáu số kỳ vọng của ca chưa đóng chỉ có trong kết quả Xem chênh lệch.
+- Số két của ca chưa đóng (decisions #39, thay đếm mù ở màn chủ ca): chỉ đọc qua phiếu đóng ca (quyền Close); danh sách ca vẫn để trống (R-10-05-9).
 - Hai lệnh cùng lúc: chỉ mục duy nhất lọc là chốt cuối (R-10-01-7); khoá TX-14 chặn đóng ca xen giao dịch tiền (R-10-02-32).
-- ERR-STATE khi `ExpectedCash` đổi (R-10-02-22), số đếm khác lần xem (R-10-02-23), yêu cầu đã được quyết (R-10-03-7).
+- ERR-STATE khi `ExpectedCash` đổi (R-10-02-22), yêu cầu đã được quyết (R-10-03-7).
 - Ca ĐỘC LẬP ngày kinh doanh: không so ngày hệ thống, không `ERR-DAY` (R-10-01-4).
 - F-10-07: phong bì thiếu `NightAuditLogId` / `CutAt` ⇒ không ghi, log lỗi kèm `EventId` (R-10-07-6); gặp lại `EventId` hoặc (`HotelId`, `NightAuditLogId`) ⇒ bỏ qua (R-10-07-3); «mốc mới nhất» = `NightAuditLogId` lớn nhất (R-10-07-4); mốc bị Mở lại ngày SAU khi ca đóng vẫn biến khỏi báo cáo (R-10-05-21).
 - Báo cáo bàn giao khối 5c trả tối đa 200 lần Sửa tiền đầu ca MỚI NHẤT (sắp tăng dần) kèm `OpeningEditCount` = tổng thật (R88, R-10-05-23).
@@ -50,7 +50,7 @@ F-10-07 KHÔNG thêm endpoint / quyền: hai bên nhận sự kiện (`ShiftDayC
 | GetCurrent · GetOpenContext · SearchPaged · SearchCloseRequests · GetSetting | Index | đọc |
 | GetById · SearchTransactions · GetCloseRequestById | Detail | báo cáo bàn giao, phụ lục, xem yêu cầu |
 | Open · EditOpening | Open | K26; Sửa tiền đầu ca chung quyền (bài học #28) |
-| ViewDifference · Close | Close | K27 |
+| GetCloseSheet · GetCashLines · ViewDifference · Close | Close | K27; GetCashLines = chi tiết khoản của «Tiền trong ca» (decisions #41) |
 | WithdrawClose | WithdrawClose | K28 |
 | Approve · Reject | Approve · Reject | K29 · K30 |
 | ForceViewDifference · ForceClose | ForceClose | K31 |

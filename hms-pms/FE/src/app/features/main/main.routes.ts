@@ -9,8 +9,10 @@
 //   • Khi nhiều module sinh SONG SONG: mỗi module một khối bao bằng hai dòng chú thích `// ── module NN <Tên> ──` … `// ── hết module NN ──`, chỉ sửa BÊN TRONG khối của mình, cách khối kề ≥ 2 dòng
 //     không đổi để gộp nhánh không xung đột.
 // Đứng TRƯỚC route '**' của pages.routes.ts (đã đảm bảo ở nơi mount).
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, Routes } from '@angular/router';
 import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import { shiftRequestsUrl } from './shift/shift.util';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -317,9 +319,9 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'shift/close-requests',   // M8 «Yêu cầu đóng ca» — cùng controller Shift (quyền Index / Detail / Approve / Reject), vào từ nút trang của màn Ca làm việc
-    loadComponent: () => import('./shift/close-request/shift-close-request.component').then(c => c.ShiftCloseRequestComponent),
-    data: { breadcrumb: '' }
+    path: 'shift/close-requests',   // đường dẫn cũ của «Yêu cầu đóng ca» (Đóng ngày NA-08) → tab «Chờ duyệt» của trang Ca làm việc, giữ ?shiftId=
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(shiftRequestsUrl(state.url))],
+    children: []
   },
   // ── hết module 26 ──
 

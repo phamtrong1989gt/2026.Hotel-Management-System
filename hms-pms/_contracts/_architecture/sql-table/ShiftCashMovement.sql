@@ -16,10 +16,13 @@ CREATE TABLE dbo.ShiftCashMovement (
     ApprovalStatus                tinyint         NULL,     -- EShiftCashApprovalStatus: trống = không cần xác nhận (Nộp két, Chi không vượt hạn mức CF-19); 0 Pending (chờ xác nhận), 1 Confirmed (đã xác nhận), 2 Rejected (bị từ chối); chỉ khoản Chi (BR-M10-079)
     DecidedByUserId               int             NULL,     -- người thứ hai xác nhận hoặc từ chối, khác CreatedUser (BR-M10-080)
     DecidedAt                     datetime2       NULL,     -- giờ Việt Nam UTC+7
+    DecidedBusinessDate           date            NULL,     -- ngày hệ thống lúc xác nhận / từ chối, đi cùng DecidedAt; CHỈ để hiển thị; trống = khoản cũ hoặc chưa quyết định (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     DecisionNote                  nvarchar(500)   NULL,     -- bắt buộc khi xác nhận hoặc từ chối (BR-M10-080)
     CreatedDate                   datetime2       NOT NULL, -- giờ máy chủ lúc ghi, giờ Việt Nam UTC+7
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc ghi khoản (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; trống = khoản cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong.sql, decisions #43)
     CreatedUser                   int             NOT NULL, -- chủ ca (BR-M10-066)
     UpdatedDate                   datetime2       NULL,     -- thời điểm huỷ khoản
+    VoidedBusinessDate            date            NULL,     -- ngày hệ thống lúc huỷ khoản, đi cùng UpdatedDate khi IsVoided; CHỈ để hiển thị; trống = khoản cũ hoặc chưa huỷ (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     UpdatedUser                   int             NULL,     -- người huỷ khoản
     CONSTRAINT PK_ShiftCashMovement PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftCashMovement_Type CHECK (Type IN (0, 1)),

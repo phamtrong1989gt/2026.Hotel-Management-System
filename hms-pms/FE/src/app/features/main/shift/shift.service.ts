@@ -1,4 +1,4 @@
-// shift.service.ts — gọi 18 endpoint của `api/main/Shift` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId); KHÔNG create / edit / delete / export của khung (BE không có).
+// shift.service.ts — gọi 21 endpoint của `api/main/Shift` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId); KHÔNG create / edit / delete / export của khung (BE không có).
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -7,7 +7,7 @@ import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  ClosePayload, DecidePayload, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SaveSettingPayload, ShiftCloseRequestDTO, ShiftCurrentDTO, ShiftDTO, ShiftDifferenceResultDTO,
+  ClosePayload, DecidePayload, ShiftCashLineDTO, ShiftCloseSheetDTO, ShiftLineKind, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SaveSettingPayload, ShiftCloseRequestDTO, ShiftCurrentDTO, ShiftDTO, ShiftDifferenceResultDTO,
   ShiftOpenContextDTO, ShiftReportDTO, ShiftSaveResultDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO, ShiftTransactionDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
 
@@ -23,9 +23,24 @@ export class ShiftService extends BaseCrudService<ShiftDTO, OpenShiftPayload> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCurrentDTO>>(this.url + '/GetCurrent'));
   }
 
+  /** Gọi API phiếu đóng ca của ca đang mở (quyền Close). */
+  closeSheet(): Observable<ApiResponseData<ShiftCloseSheetDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCloseSheetDTO>>(this.url + '/GetCloseSheet'));
+  }
+
+  /** Gọi API chi tiết một khoản của «Tiền trong ca» (quyền Close, ca đang mở của chính mình): mới nhất trước, tối đa 100 dòng. */
+  cashLines(kind: ShiftLineKind): Observable<ApiResponseData<ShiftCashLineDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashLineDTO[]>>(this.url + '/GetCashLines', this.appCommon.getHeaders({ kind, pageIndex: 1, pageSize: 100 })));
+  }
+
   /** Gọi API ngữ cảnh hộp Mở ca. */
   openContext(): Observable<ApiResponseData<ShiftOpenContextDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftOpenContextDTO>>(this.url + '/GetOpenContext'));
+  }
+
+  /** Số ca theo trạng thái cho hàng chip của «Tất cả ca» (cùng bộ lọc với lưới, bỏ trạng thái). */
+  count(params: Record<string, unknown>): Observable<ApiResponseData<{ status: number | null; count: number }[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<{ status: number | null; count: number }[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
   }
 
   /** Báo cáo bàn giao ca (M15). */

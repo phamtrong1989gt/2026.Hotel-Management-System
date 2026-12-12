@@ -37,8 +37,8 @@ public static class ShiftDayCutRules
     /// <summary>NA-13 (c) — ghi sau lần đếm đầu (Cảnh báo).</summary>
     public const string AfterFirstCount = "CA_GHI_SAU_DEM_DAU";
 
-    /// <summary>NA-14 — ca của chính người đóng ngày quá <c>MaxShiftHours</c> giờ (Cảnh báo; tên mã giữ «24H» theo SRS — CR-03).</summary>
-    public const string OwnOverdue = "CA_NGUOI_DONG_QUA_24H";
+    /// <summary>NA-14 — ca còn mở của chính người đóng ngày (Chặn từ decisions #47; trước đó Cảnh báo khi quá <c>MaxShiftHours</c> giờ; từ #48 đổi tên mã từ <c>CA_NGUOI_DONG_QUA_24H</c> cho khớp nghĩa).</summary>
+    public const string OwnOpen = "CA_CUA_MINH_CON_MO";
 
     /// <summary>GATE-06 — ca mở sau thời điểm đóng ngày (Chặn).</summary>
     public const string AfterDayCut = "CA_SAU_DONG_NGAY";

@@ -1,5 +1,5 @@
 // setting/shift-setting-form.component.ts — M16 «Hộp tham số kiểm soát ca» (form-dialog, dialog-lg, hai cột; F-10-06, R-10-06-3…22) + M17 cảnh báo mềm «khách sạn ít người» (confirm). UI/UX HOÃN (ui-debt.md).
-// Ba công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG lưu cột: tắt ⇒ ô giá trị khoá và gửi trống (R-10-06-10). Sáu giá trị lưu CHUNG một lượt, `requestId` theo ý định, `expectedUpdatedDate` = NGUYÊN CHUỖI máy chủ trả.
+// Ba công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG lưu cột: tắt ⇒ ô giá trị khoá và gửi trống (R-10-06-10). Năm giá trị lưu CHUNG một lượt (CF-24 đã bỏ ở #47), `requestId` theo ý định, `expectedUpdatedDate` = NGUYÊN CHUỖI máy chủ trả.
 // Trước Lưu: ĐỌC LẠI, gộp ô chưa chạm (lessons #20), so khách sạn trước khi gộp, dừng sau await khi hộp đóng / khách sạn đổi / hộp «bỏ thay đổi» mở (lessons #25).
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,8 +21,11 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 const CONTROL_OF_FIELD: Record<string, string> = {
   differenceThreshold: 'differenceThreshold', payoutApprovalLimit: 'payoutApprovalLimit', maxRecountCount: 'maxRecountCount',
-  allowOtherShiftCarryOver: 'allowOtherShiftCarryOver', sharedCashDrawer: 'sharedCashDrawer', maxShiftHours: 'maxShiftHours',
+  sharedCashDrawer: 'sharedCashDrawer', maxShiftHours: 'maxShiftHours',
 };
+
+/** Bốn công tắc của hộp: nhãn do lõi tự nối «-label» vào options.label (khoá phẳng shift.<ô>-label). */
+const TOGGLES = new Set(['useThreshold', 'useLimit', 'useRecount', 'sharedCashDrawer']);
 
 @Component({
   selector: 'app-shift-setting-form',
@@ -46,7 +49,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
   private destroyed = false;
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Dựng form sáu tham số + công tắc «Dùng …», luật cấp hộp «y nguyên ⇒ khoá Lưu» và bộ giữ mã RequestIntent của lệnh Lưu. */
+  /** Dựng form năm tham số + công tắc «Dùng …», luật cấp hộp «y nguyên ⇒ khoá Lưu» và bộ giữ mã RequestIntent của lệnh Lưu. */
   constructor(
     dialogRef: MatDialogRef<ShiftSettingFormComponent>,
     @Inject(MAT_DIALOG_DATA) public override data: { dto: ShiftDTO | null; modulePrefix: string; roleKey: any; moduleName?: string },
@@ -61,10 +64,9 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
       payoutApprovalLimit: [null, [(c: AbstractControl) => this.moneyRule(c, 'shift.err.limit')]],
       useRecount: [false],
       maxRecountCount: [null, [(c: AbstractControl) => this.rangeRule(c, 0, 99, 'shift.err.recount')]],
-      allowOtherShiftCarryOver: [true],
       sharedCashDrawer: [false],
       maxShiftHours: [null, [(c: AbstractControl) => (c.value === null || c.value === undefined || c.value === '' ? null : this.rangeRule(c, 1, 168, 'shift.err.hours'))]],
-    }, { validators: [() => (this.unchanged ? { unchanged: true } : null)] });   // FORM-REQ-NA: luật cấp hộp «sáu giá trị y nguyên so với bản đã đọc» chỉ khoá nút Lưu (R-10-06-22), không phải ô bắt buộc
+    }, { validators: [() => (this.unchanged ? { unchanged: true } : null)] });   // FORM-REQ-NA: luật cấp hộp «năm giá trị y nguyên so với bản đã đọc» chỉ khoá nút Lưu (R-10-06-22), không phải ô bắt buộc
   }
 
   /** Gắn nhãn, đăng ký ba công tắc «Dùng …» (tắt ⇒ khoá và xoá ô giá trị) rồi nạp tham số. */
@@ -72,7 +74,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
     this.initFormWithDto();
     for (const name of Object.keys(this.form.controls)) {
       const options = this.controlOptions?.[name];
-      if (options) options.label = `shift.setting.${name}`;   // nhãn dài của hộp; khoá phẳng shift.<ô> / shift.<ô>-label có sẵn cho cổng UI-11
+      if (options && !TOGGLES.has(name)) options.label = `shift.setting.${name}`;   // nhãn dài của hộp cho ô nhập; công tắc GIỮ khoá phẳng shift.<ô> vì lõi tự nối «-label» (shift.<ô>-label) — ghi đè sang shift.setting.<ô> làm nhãn công tắc hiện khoá thô
     }
     for (const [toggle, value] of [['useThreshold', 'differenceThreshold'], ['useLimit', 'payoutApprovalLimit'], ['useRecount', 'maxRecountCount']] as const) {
       this.form.get(toggle)!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((on) => this.syncValue(value, !!on));
@@ -97,7 +99,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
   /** Có quyền sửa tham số (Edit) hay không. */
   get canEdit(): boolean { return this.hasRole(this.data.roleKey.Edit); }
 
-  /** Sáu giá trị y nguyên so với bản đã đọc ⇒ nút Lưu khoá. */
+  /** Năm giá trị y nguyên so với bản đã đọc ⇒ nút Lưu khoá. */
   get unchanged(): boolean { return !!this.base && settingUnchanged(this.values, this.base); }
 
   /** Giá trị hiện tại của form tham số dưới dạng SettingForm. */
@@ -169,7 +171,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
     if (dirty('useThreshold') || dirty('differenceThreshold')) touched.add('differenceThreshold');
     if (dirty('useLimit') || dirty('payoutApprovalLimit')) touched.add('payoutApprovalLimit');
     if (dirty('useRecount') || dirty('maxRecountCount')) touched.add('maxRecountCount');
-    for (const name of ['allowOtherShiftCarryOver', 'sharedCashDrawer', 'maxShiftHours']) if (dirty(name)) touched.add(name);
+    for (const name of ['sharedCashDrawer', 'maxShiftHours']) if (dirty(name)) touched.add(name);
     return touched;
   }
 

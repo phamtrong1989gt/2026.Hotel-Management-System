@@ -53,7 +53,11 @@ export interface ShiftDTO {
   userObject?: MinUserRef | null;
   status: number;
   openedAt: string;
+  /** Ngày hệ thống lúc Mở ca (hiện «ngày hệ thống + giờ»; trống với ca cũ). */
+  businessDate?: string | null;
   closedAt: string | null;
+  /** Ngày hệ thống lúc đóng ca; trống khi chưa đóng / ca cũ. */
+  closedBusinessDate?: string | null;
   openingCash: number;
   expectedCash: number | null;
   countedCash: number | null;
@@ -81,6 +85,8 @@ export interface ShiftCurrentDTO {
   shiftId: number;
   status: number;
   openedAt: string;
+  /** Ngày hệ thống lúc Mở ca (hiện «ngày hệ thống + giờ»; trống với ca cũ). */
+  businessDate?: string | null;
   openMinutes: number;
   openingCash: number;
   shiftDefinitionId: number | null;
@@ -96,6 +102,36 @@ export interface ShiftCurrentDTO {
   requestDifferenceReason: string | null;
   requestCloseNote: string | null;
   requestCreatedDate: string | null;
+  /** Ngày hệ thống lúc gửi yêu cầu (hiện «ngày hệ thống + giờ»; trống với yêu cầu cũ). */
+  requestBusinessDate?: string | null;
+}
+
+/** Phiếu đóng ca của ca đang mở (quyền Close): các số cộng thành tiền mặt phải có trong két. API bỏ thuộc tính null nên ngưỡng có thể vắng. */
+export interface ShiftCloseSheetDTO {
+  shiftId: number;
+  openingCash: number;
+  totalCashIn: number;
+  totalCashOut: number;
+  totalDrop: number;
+  totalPayout: number;
+  expectedCash: number;
+  differenceThreshold?: number | null;
+}
+
+/** Loại khoản của «Tiền trong ca» có chi tiết (khớp `ShiftCashLinesCommand.Kind` ở máy chủ). */
+export const SHIFT_LINE_KIND = { Receipt: 0, Refund: 1, Drop: 2, Payout: 3 } as const;
+export type ShiftLineKind = (typeof SHIFT_LINE_KIND)[keyof typeof SHIFT_LINE_KIND];
+
+/** Một dòng chi tiết của một khoản trong «Tiền trong ca» (số tiền luôn dương). API bỏ thuộc tính null nên `note` có thể vắng. */
+export interface ShiftCashLineDTO {
+  id: number;
+  createdDate: string;
+  /** Ngày hệ thống của dòng (giao dịch: DateSystem; nộp két / chi: BusinessDate); trống với khoản cũ ⇒ rơi về giờ thật. */
+  dateSystem?: string | null;
+  content: string;
+  note?: string | null;
+  reservationId?: number;
+  amount: number;
 }
 
 export interface ShiftOpenContextDTO {
@@ -148,6 +184,8 @@ export interface ShiftCashMovementDTO {
   id: number;
   type: number;
   createdDate: string;
+  /** Ngày hệ thống lúc ghi khoản (hiện «ngày hệ thống + giờ»; trống với khoản cũ). */
+  businessDate?: string | null;
   amount: number;
   reason: string;
   recipient: string | null;
@@ -163,6 +201,8 @@ export interface ShiftCashMovementDTO {
 export interface ShiftOpeningEditDTO {
   id: number;
   createdDate: string;
+  /** Ngày hệ thống lúc sửa (hiện «ngày hệ thống + giờ»; trống với lần sửa cũ). */
+  businessDate?: string | null;
   editedByName: string | null;
   oldOpeningCash: number;
   newOpeningCash: number;
@@ -193,6 +233,8 @@ export interface ShiftReportDTO {
   expectedCash: number | null;
   firstCountedCash: number | null;
   firstCountedAt: string | null;
+  /** Ngày hệ thống lúc đếm lần đầu (hiện «ngày hệ thống + giờ»; trống với ca cũ). */
+  firstCountedBusinessDate?: string | null;
   recountCount: number;
   differenceReason: string | null;
   approverName: string | null;
@@ -230,9 +272,13 @@ export interface ShiftCloseRequestDTO {
   shiftId: number;
   status: number;
   createdDate: string;
+  /** Ngày hệ thống lúc gửi yêu cầu (hiện «ngày hệ thống + giờ»; trống với yêu cầu cũ). */
+  businessDate?: string | null;
   createdUser: number;
   createdUserObject?: MinUserRef | null;
   openedAt: string;
+  /** Ngày hệ thống lúc mở ca (chép từ ca; trống với ca cũ). */
+  openedBusinessDate?: string | null;
   openingCash: number;
   countedCash: number;
   expectedCash: number | null;
@@ -242,6 +288,8 @@ export interface ShiftCloseRequestDTO {
   closeNote: string | null;
   decisionNote: string | null;
   updatedDate: string | null;
+  /** Ngày hệ thống lúc quyết định (hiện «ngày hệ thống + giờ»; trống khi chưa quyết định / yêu cầu cũ). */
+  decidedBusinessDate?: string | null;
   updatedUser: number | null;
   updatedUserObject?: MinUserRef | null;
   isMine: boolean;
@@ -252,7 +300,6 @@ export interface ShiftSettingDTO {
   differenceThreshold: number | null;
   payoutApprovalLimit: number | null;
   maxRecountCount: number | null;
-  allowOtherShiftCarryOver: boolean;
   sharedCashDrawer: boolean;
   maxShiftHours: number | null;
   /** Nguyên chuỗi máy chủ trả — gửi lại NGUYÊN VĂN làm `expectedUpdatedDate` (không qua Date: mất độ chính xác). */
@@ -288,6 +335,8 @@ export interface ShiftDifferenceResultDTO {
   expectedCash: number;
   difference: number;
   recountCount: number;
+  /** Ngưỡng cần người thứ hai duyệt tại lúc xem (D3); null = không đặt ngưỡng, hoặc lệnh Xem của quản lý. Chỉ có SAU lệnh Xem (đếm mù). */
+  differenceThreshold: number | null;
   methods: ShiftMethodRowDTO[];
   settles: ShiftSettleRowDTO[];
 }
@@ -352,7 +401,6 @@ export interface SaveSettingPayload {
   differenceThreshold: number | null;
   payoutApprovalLimit: number | null;
   maxRecountCount: number | null;
-  allowOtherShiftCarryOver: boolean;
   sharedCashDrawer: boolean;
   maxShiftHours: number | null;
   expectedUpdatedDate: string | null;

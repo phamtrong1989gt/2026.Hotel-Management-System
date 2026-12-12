@@ -14,6 +14,7 @@ import { SCM_TEXT_MAX, ShiftCashMovementDTO } from '../shift-cash-movement.model
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { buildDecidePayload, buildVoidPayload, cleanText, fingerprintOf, formatDateTime, mustStop, outcomeKind, trimmedMaxLength, typeKey } from '../shift-cash-movement.util';
 import { dupIsSame, newCashIntent, sendWithIntent } from '../shift-cash-movement.intent';
+import { systemAt } from '../../shift/shift.util';
 
 export type CashNoteKind = 'void' | 'confirm' | 'reject';
 
@@ -102,7 +103,7 @@ export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleCompon
     rows.push(
       { label: this.translate.instant('shift-cash-movement.columns.amount'), value: this.amountText, isTranslate: false } as CtInfoOption,
       { label: this.translate.instant('shift-cash-movement.columns.reason'), value: dto?.reason ?? '', isTranslate: false } as CtInfoOption,
-      { label: this.translate.instant('shift-cash-movement.columns.createdDate'), value: formatDateTime(dto?.createdDate), isTranslate: false } as CtInfoOption,
+      { label: this.translate.instant('shift-cash-movement.columns.createdDate'), value: formatDateTime(systemAt(dto?.businessDate, dto?.createdDate)), isTranslate: false } as CtInfoOption,
     );
     return rows;
   }

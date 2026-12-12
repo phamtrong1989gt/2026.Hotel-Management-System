@@ -26,6 +26,9 @@ public class Shift : IAggregateRoot, IHotelScoped
     /// <summary>Giờ máy chủ lúc Mở ca (UTC+7; BR-M10-006).</summary>
     public DateTime OpenedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc Mở ca (VW-01, ghi để HIỂN THỊ «ngày hệ thống + giờ trong ngày» — decisions #43); KHÔNG so, KHÔNG chặn Mở ca. Trống = ca có từ trước khi có cột / khách sạn chưa có ngày hệ thống.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Tiền đầu ca (số nguyên từ 0); đổi bằng Sửa tiền đầu ca (mỗi lần một dòng <see cref="ShiftOpeningEdit"/>).</summary>
     [Precision(15, 2)]
     public decimal OpeningCash { get; set; }
@@ -40,6 +43,9 @@ public class Shift : IAggregateRoot, IHotelScoped
 
     /// <summary>Giờ đóng (UTC+7) — chỉ khi Closed.</summary>
     public DateTime? ClosedAt { get; set; }
+
+    /// <summary>Ngày hệ thống lúc đóng ca (cùng ý nghĩa với <see cref="BusinessDate"/>); chỉ khi Closed. Khác ngày mở khi ca băng qua Đóng ngày.</summary>
+    public DateTime? ClosedBusinessDate { get; set; }
 
     /// <summary>Loại đóng — chỉ khi Closed.</summary>
     public EShiftCloseKind? CloseKind { get; set; }
@@ -80,6 +86,9 @@ public class Shift : IAggregateRoot, IHotelScoped
 
     /// <summary>Thời điểm ghi <see cref="FirstCountedCash"/>; ca cũ trống.</summary>
     public DateTime? FirstCountedAt { get; set; }
+
+    /// <summary>Ngày hệ thống lúc ghi <see cref="FirstCountedAt"/> (chỉ để hiển thị — decisions #45); ca cũ trống.</summary>
+    public DateTime? FirstCountedBusinessDate { get; set; }
 
     /// <summary>Số lần Xem chênh lệch của chủ ca sau lần đầu (R-10-02-10).</summary>
     public int RecountCount { get; set; }

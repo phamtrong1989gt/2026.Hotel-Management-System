@@ -1,4 +1,5 @@
-<!-- close-request/shift-close-request.component.html — M8 «Danh sách yêu cầu đóng ca» (list). #cellTpl: tiền + Trạng thái; #findTpl: ô Trạng thái = chọn một (mặc định Chờ duyệt), ô Mã ca = số. -->
+<!-- close-request/shift-close-request.component.html — tab «Chờ duyệt» (M8). #cellTpl: tiền (dòng của mình để «—») + Trạng thái = pill, câu «yêu cầu của bạn», hoặc hai nút chữ «Từ chối» · «Duyệt».
+     #findTpl: ô Trạng thái = chọn một (mặc định Chờ duyệt), ô Mã ca = số. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="shift.request.emptyFiltered" actionLabel="shift.emptyClear" (action)="setDefaultFind()" />
@@ -8,37 +9,45 @@
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
-    @case ('openingCash') { <span>{{ money(element.openingCash) }}</span> }
-    @case ('expectedCash') { <span>{{ money(element.expectedCash) }}</span> }
-    @case ('countedCash') { <span>{{ money(element.countedCash) }}</span> }
-    @case ('difference') { <span>{{ money(element.difference) }}</span> }
-    @case ('thresholdAtRequest') { <span>{{ money(element.thresholdAtRequest) }}</span> }
-    @case ('status') { <span class="g-text--strong">{{ statusText(element) }}</span> }
+    @case ('createdDate') { <span class="g-num" [attr.title]="element.createdDate | date: 'dd/MM/yyyy HH:mm'">{{ at(element.businessDate, element.createdDate) | date: 'dd/MM/yyyy HH:mm' }}</span> }
+    @case ('openedAt') { <span class="g-num" [attr.title]="element.openedAt | date: 'dd/MM/yyyy HH:mm'">{{ at(element.openedBusinessDate, element.openedAt) | date: 'dd/MM/yyyy HH:mm' }}</span> }
+    @case ('openingCash') { <span class="g-num">{{ money(element.openingCash) }}</span> }
+    @case ('expectedCash') { <span class="g-num">{{ money(element.expectedCash) }}</span> }
+    @case ('countedCash') { <span class="g-num">{{ money(element.countedCash) }}</span> }
+    @case ('difference') { <span class="g-num" [class.g-text--error]="!!element.difference">{{ money(element.difference) }}</span> }
+    @case ('thresholdAtRequest') { <span class="g-num">{{ money(element.thresholdAtRequest) }}</span> }
+    @case ('differenceReason') { <div class="g-text--truncate" [attr.title]="element.differenceReason">{{ element.differenceReason }}</div> }
+    @case ('status') {
+      @if (element.status === 0 && element.isMine) {
+        <span class="g-text--xs g-text--muted">{{ 'shift.request.ownHint' | translate }}</span>
+      } @else if (mayApprove(element) || mayReject(element)) {
+        <div class="g-cluster">
+          @if (mayReject(element)) { <g-button type="outlined" color="danger" size="sm" (click)="decide(element, 'reject'); $event.stopPropagation()">{{ 'shift.request.reject' | translate }}</g-button> }
+          @if (mayApprove(element)) { <g-button type="outlined" size="sm" (click)="decide(element, 'approve'); $event.stopPropagation()">{{ 'shift.request.approve' | translate }}</g-button> }
+        </div>
+      } @else {
+        <span class="g-status" [class.g-status--warn]="element.status === 0" [class.g-status--success]="element.status === 1" [class.g-status--error]="element.status === 2"
+          ><mat-icon aria-hidden="true">{{ element.status === 0 ? 'hourglass_top' : element.status === 1 ? 'check_circle' : element.status === 2 ? 'cancel' : 'undo' }}</mat-icon>{{ 'shift.requestStatus.' + statusKeyOf(element) | translate }}</span>
+      }
+    }
     @default {
       <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
     }
   }
 </ng-template>
 <ng-template #findTpl let-col="col">
-  @switch (col.key) {
-    @case ('status_find') {
-      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="statusOptions"
-        [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" (enter)="runSearch()"></ct-select-for-storage>
-    }
-    @default {
-      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
-        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-    }
-  }
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
 </ng-template>
-<div class="fix-page">
-  <div class="box-sh">
-    <g-header [host]="this" [icon]="'fact_check'" />
-    <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="shift.loadError.title" errorDescription="shift.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
-      <g-table-footer [host]="this">
-        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
-      </g-table-footer>
-    </div>
+@if (oneShiftId !== null) {
+  <div class="g-cluster" role="status">
+    <span class="g-text--sm">{{ 'shift.oneShift' | translate: { id: oneShiftId } }}</span>
+    <g-button type="text" size="sm" (click)="setDefaultFind()">{{ 'shift.showAll' | translate }}</g-button>
   </div>
+}
+<div class="tParentLoading g-fill">
+  <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="shift.loadError.title" errorDescription="shift.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+  <g-table-footer [host]="this">
+    <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+  </g-table-footer>
 </div>

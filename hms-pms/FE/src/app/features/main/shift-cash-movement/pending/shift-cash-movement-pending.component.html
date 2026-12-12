@@ -4,6 +4,9 @@
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
+    @case ('createdDate') {
+      <span class="g-num" [attr.title]="element.createdDate | date: 'dd/MM/yyyy HH:mm'">{{ at(element.businessDate, element.createdDate) | date: 'dd/MM/yyyy HH:mm' }}</span>
+    }
     @case ('amount') { <span>{{ money(element.amount) }}</span> }
     @case ('reason') { <span [title]="element.reason">{{ element.reason }}</span> }
     @default {

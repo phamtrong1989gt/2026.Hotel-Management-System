@@ -5,7 +5,7 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Cấu hình ca của khách sạn (MOD-10 · F-10-06): CF-05 ngưỡng chênh lệch, CF-19 hạn mức chi, CF-20 số lần đếm lại, CF-24 ca người khác kéo qua đóng ngày, CF-44 két chung, CF-45 số giờ tối đa của ca.
+/// Cấu hình ca của khách sạn (MOD-10 · F-10-06): CF-05 ngưỡng chênh lệch, CF-19 hạn mức chi, CF-20 số lần đếm lại, CF-44 két chung, CF-45 số giờ tối đa của ca (CF-24 đã bỏ ở #47).
 /// Tối đa MỘT dòng mỗi khách sạn (<c>UX_ShiftSetting_HotelId</c>); <see cref="UpdatedDate"/> NOT NULL (= <see cref="CreatedDate"/> khi tạo) làm phiên bản so sánh <c>ExpectedUpdatedDate</c> (R-10-06-13). THEO KHÁCH SẠN (H1).
 /// </summary>
 public class ShiftSetting : IAggregateRoot, IHotelScoped
@@ -27,7 +27,7 @@ public class ShiftSetting : IAggregateRoot, IHotelScoped
     /// <summary>CF-20: số lần đếm lại tối đa 0..99; trống = không giới hạn (R-10-06-6).</summary>
     public int? MaxRecountCount { get; set; }
 
-    /// <summary>CF-24: true = ca người khác kéo qua đóng ngày chỉ cảnh báo; false = chặn (R-10-06-7). Mặc định true.</summary>
+    /// <summary>CF-24 (BỎ ở decisions #47 — còn ca đang mở thì luôn CHẶN Đóng ngày, không còn «kéo qua ngày mới»): KHÔNG còn đọc / ghi / hiển thị; giữ cột để khỏi đổi CSDL. Mặc định true.</summary>
     public bool AllowOtherShiftCarryOver { get; set; } = true;
 
     /// <summary>CF-44: true = két chung, số bàn giao theo ca Closed gần nhất của khách sạn (R-10-06-8). Mặc định false.</summary>

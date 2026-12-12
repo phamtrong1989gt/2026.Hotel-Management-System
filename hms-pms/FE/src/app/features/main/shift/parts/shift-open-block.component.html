@@ -1,0 +1,48 @@
+<!-- parts/shift-open-block — ghép từ doc-v3: cards/cards-note · screens/screens-entry-form (ô chính trước, ô hiếm gấp lại). -->
+<section class="g-card g-card-w-xl g-stack g-stack--lg" aria-labelledby="sw-open-title">
+  <h2 class="g-h6 g-m-0" id="sw-open-title">{{ 'shift.noShift' | translate }}</h2>
+  @if (blocked()) {
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span class="g-note__body">{{ context().blockedMessage }}</span>
+    </div>
+    <div class="g-cluster g-cluster--between">
+      <g-button type="text" icon="manage_search" (click)="viewUnclosed.emit()">{{ 'shift.viewUnclosed' | translate }}</g-button>
+      <g-button icon="login" disabled>{{ 'shift.open' | translate }}</g-button>
+    </div>
+  } @else {
+    @if (context().sharedCashDrawer && context().suggestedOpeningCash != null) {
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>info</mat-icon>
+        <span class="g-note__body">{{ 'shift.sharedFrom' | translate: { cash: money(context().suggestedOpeningCash), user: context().suggestedFromUserName, at: (context().suggestedFromClosedAt | date: 'dd/MM HH:mm') } }}</span>
+      </div>
+    }
+    <form [formGroup]="form()" class="g-form" autocomplete="off">
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="money" [options]="options()['openingCash']" [maxDecimals]="0" />
+        @if (reasonShown) {
+          <ct-field type="textarea" [options]="options()['openingReason']" [rows]="2" />
+        }
+        @if (context().definitions.length) {
+          <ct-field type="select" [options]="options()['shiftDefinitionId']" [dataSource]="context().definitions" valueField="id" nameField="name" [isNumber]="true" />
+        } @else {
+          <p class="g-m-0 g-text--muted">{{ 'shift.noDefinitions' | translate }}</p>
+        }
+        @if (noteOpen()) {
+          <ct-field type="textarea" [options]="options()['openNote']" [rows]="2" />
+        }
+      </div>
+    </form>
+    <div class="g-cluster g-cluster--between">
+      <div class="g-cluster">
+        @if (context().suggestedOpeningCash != null && reasonShown) {
+          <g-button type="text" size="sm" icon="undo" (click)="useSuggested.emit()">{{ 'shift.useSuggested' | translate }}</g-button>
+        }
+        @if (!noteOpen()) {
+          <g-button type="text" size="sm" icon="add" (click)="addNote.emit()">{{ 'shift.addNote' | translate }}</g-button>
+        }
+      </div>
+      <g-button icon="login" [disabled]="!canOpen()" (click)="open.emit()">{{ 'shift.open' | translate }}</g-button>
+    </div>
+  }
+</section>

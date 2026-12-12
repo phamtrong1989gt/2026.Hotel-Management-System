@@ -20,6 +20,9 @@ public class ShiftCashMovementContextDTO
     /// <summary>Giờ mở ca (dải «Ca của bạn mở lúc …» của M2).</summary>
     public DateTime? OpenedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc Mở ca (hiển thị «ngày hệ thống + giờ»); trống với ca cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Mốc đếm lần đầu (dấu «Ghi / Huỷ sau lần đếm đầu» — R-10-08-27); chỉ là mốc giờ, không số tiền.</summary>
     public DateTime? FirstCountedAt { get; set; }
 

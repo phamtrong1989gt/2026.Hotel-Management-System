@@ -43,11 +43,12 @@ public partial class ShiftService
         => await _cashMovements.CountAsync(x => x.ShiftId == shiftId && !x.IsVoided && x.Type == EShiftCashMovementType.ChiTienMat && x.ApprovalStatus == EShiftCashApprovalStatus.Pending, ct);
 
     /// <summary>Đổi ca sang Closed (LF-M10-02 bước 6; R-10-02-24, R-10-03-9, R-10-04-22): ghi cột đóng ca, ngưỡng đã áp, dấu đếm lần đầu (chỉ khi còn trống) và bốn cột kiểm toán.</summary>
-    private void ApplyClose(Shift shift, ShiftCashNumbers cash, decimal counted, EShiftCloseKind kind, int closedBy, int? approvedBy, string? differenceReason, string? forceReason, string? closeNote, decimal? threshold, DateTime now)
+    private void ApplyClose(Shift shift, ShiftCashNumbers cash, decimal counted, EShiftCloseKind kind, int closedBy, int? approvedBy, string? differenceReason, string? forceReason, string? closeNote, decimal? threshold, DateTime now, DateTime? businessDate = null)
     {
         var difference = counted - cash.Expected;
         shift.Status = EShiftStatus.Closed;
         shift.ClosedAt = now;
+        shift.ClosedBusinessDate = businessDate;
         shift.CloseKind = kind;
         shift.ClosedByUserId = closedBy;
         shift.ApprovedByUserId = approvedBy;
@@ -63,6 +64,7 @@ public partial class ShiftService
         {
             shift.FirstCountedCash = counted;
             shift.FirstCountedAt = now;
+            shift.FirstCountedBusinessDate = businessDate;
         }
 
         shift.UpdatedDate = now;

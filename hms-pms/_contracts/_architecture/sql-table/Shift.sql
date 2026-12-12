@@ -9,10 +9,12 @@ CREATE TABLE dbo.Shift (
     UserId                        int             NOT NULL, -- chủ ca: mã người dùng của core; bất biến (BR-M10-004, BR-M10-019)
     Status                        tinyint         NOT NULL CONSTRAINT DF_Shift_Status DEFAULT (0), -- EShiftStatus: 0 Open (đang mở), 1 Closed (đã đóng), 2 PendingClose (chờ duyệt đóng); giá trị mới chỉ thêm ở cuối (CR-02)
     OpenedAt                      datetime2       NOT NULL, -- giờ máy chủ lúc Mở ca, giờ Việt Nam UTC+7 (BR-M10-006)
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc Mở ca (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; không so, không chặn; trống = ca cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong.sql, decisions #43)
     OpeningCash                   decimal(15,2)   NOT NULL, -- tiền đầu ca, số nguyên từ 0; đổi bằng Sửa tiền đầu ca (mỗi lần có một dòng ở bảng lịch sử sửa tiền đầu ca)
     OpeningReason                 nvarchar(500)   NULL,     -- lý do khi tiền đầu ca khác số bàn giao lúc Mở ca (BR-M10-022, BR-M10-104)
     OpenNote                      nvarchar(500)   NULL,
     ClosedAt                      datetime2       NULL,     -- chỉ khi Closed; giờ Việt Nam UTC+7
+    ClosedBusinessDate            date            NULL,     -- ngày hệ thống lúc đóng ca (khác BusinessDate khi ca băng qua Đóng ngày); chỉ khi Closed, cùng ý nghĩa với BusinessDate
     CloseKind                     tinyint         NULL,     -- EShiftCloseKind: 0 Normal (đóng thường, kể cả qua duyệt), 1 Forced (đóng cưỡng bức); trống khi ca chưa đóng
     ClosedByUserId                int             NULL,     -- người bấm lệnh làm ca sang Closed: chủ ca (đóng thường), người duyệt (đóng qua duyệt), quản lý (đóng cưỡng bức) (BR-M10-035, BR-M10-043)
     ApprovedByUserId              int             NULL,     -- người duyệt chênh lệch, khác chủ ca; trống khi không cần duyệt (BR-M10-033)
@@ -24,6 +26,7 @@ CREATE TABLE dbo.Shift (
     CloseNote                     nvarchar(500)   NULL,
     FirstCountedCash              decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch đầu của chủ ca (hoặc của lệnh đóng khi còn trống); ghi một lần, không sửa (BR-M10-073)
     FirstCountedAt                datetime2       NULL,     -- thời điểm ghi FirstCountedCash; mốc đánh dấu khoản ghi sau lần đếm đầu (BR-M10-094, BR-M10-095); ca cũ trống (CR-14)
+    FirstCountedBusinessDate      date            NULL,     -- ngày hệ thống lúc ghi FirstCountedAt, CHỈ để hiển thị «ngày hệ thống + giờ»; không so, không chặn; trống = ca cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     RecountCount                  int             NOT NULL CONSTRAINT DF_Shift_RecountCount DEFAULT (0), -- số lần Xem chênh lệch của chủ ca sau lần đầu (BR-M10-073, CF-20)
     LastViewedCountedCash         decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch thành công gần nhất của chủ ca; nội bộ (BR-M10-102)
     SuggestedOpeningCash          decimal(15,2)   NULL,     -- số bàn giao máy chủ tính lúc Mở ca; trống khi chưa có số bàn giao (BR-M10-104)

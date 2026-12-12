@@ -48,6 +48,7 @@ public partial class ShiftService
         {
             shift.FirstCountedCash = counted;
             shift.FirstCountedAt = now;
+            shift.FirstCountedBusinessDate = (await _timeSystem.GetAsync(ct))?.Date;
         }
         else if (!exempt)
         {
@@ -60,6 +61,7 @@ public partial class ShiftService
         await WriteLogAsync(shift, $"ViewDifference: xem chênh lệch ca {shift.Id}, số đã nhập {ShiftRules.FormatMoney(counted)}", []);
 
         var result = ToDifference(shift, cash, counted);
+        result.DifferenceThreshold = setting?.DifferenceThreshold;   // D3: chỉ lộ SAU khi đã gửi số đếm; lưu cùng kết quả nên gửi lại trả đúng như cũ
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
         return ShiftAttempt<ShiftDifferenceResultDTO>.Done(APIResponseWith<ShiftDifferenceResultDTO>.StatusOk(result));
     }
@@ -113,8 +115,8 @@ public partial class ShiftService
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] R-10-02-2 / 7 / 15 / 21…27: TX-14 (khoá chia sẻ TimeSystem → khoá độc quyền Shift); tính lại số kỳ vọng và so <c>ExpectedCashSeen</c> (khác ⇒ ERR-STATE <c>EXPECTED_CASH_DOI</c>), so <c>CountedCash</c> với <c>LastViewedCountedCash</c> (khác ⇒ ERR-STATE <c>SO_DEM_KHAC_LAN_XEM</c>).
-    /// |chênh lệch| LỚN HƠN ngưỡng CF-05 ⇒ ghi <c>ShiftCloseRequest</c> Pending + ca → PendingClose (KHÔNG EV-14); ngược lại ca → Closed + <c>ThresholdAtClose</c> + EV-14. [Side-effect] Một giao dịch; lõi từ chối nhật ký ⇒ lùi cả lượt.
+    /// [Rule] R-10-02-2 / 7 / 15 / 21…27: TX-14 (khoá chia sẻ TimeSystem → khoá độc quyền Shift); tính lại số kỳ vọng và so <c>ExpectedCashSeen</c> (khác ⇒ ERR-STATE <c>EXPECTED_CASH_DOI</c>), KHÔNG đòi lệnh Xem trước (dev 2026-12-11): chủ ca thấy phiếu ở <c>GetCloseSheet</c> rồi đóng thẳng.
+    /// |chênh lệch| LỚN HƠN ngưỡng CF-05 ⇒ ghi <c>ShiftCloseRequest</c> Pending + ca → PendingClose (KHÔNG EV-14); ngược lại ca → Closed + <c>ThresholdAtClose</c> + EV-14. Cả hai nhánh ghi <c>FirstCountedCash</c> / <c>FirstCountedAt</c> nếu còn trống (yêu cầu bị từ chối / rút rồi đếm lại vẫn so được với lần đầu). [Side-effect] Một giao dịch; lõi từ chối nhật ký ⇒ lùi cả lượt.
     /// </remarks>
     public Task<APIResponse<ShiftSaveResultDTO>> Close(CloseShiftCommand model, CancellationToken ct = default)
         => ExecuteAsync<ShiftSaveResultDTO>(model.RequestId, () => ValidateClose(model), (requestId, timeout) => RunCloseAsync(requestId, model, timeout, ct), ct);
@@ -124,7 +126,7 @@ public partial class ShiftService
         if (!ShiftRules.IsWholeMoney(model.CountedCash))
             return RejectField<ShiftSaveResultDTO>(nameof(model.CountedCash), ShiftRules.MsgCountedCashInvalid);
         if (model.ExpectedCashSeen is null)
-            return RejectField<ShiftSaveResultDTO>(nameof(model.ExpectedCashSeen), "Vui lòng bấm Xem chênh lệch trước khi đóng ca.");
+            return RejectField<ShiftSaveResultDTO>(nameof(model.ExpectedCashSeen), "Thiếu số tiền mặt phải có trong két, vui lòng tải lại rồi đóng ca.");
         if (ShiftRules.Clean(model.DifferenceReason) is { Length: > ShiftRules.TextMaxLength })
             return RejectField<ShiftSaveResultDTO>(nameof(model.DifferenceReason), ShiftRules.MsgReasonTooLong);
         if (ShiftRules.Clean(model.CloseNote) is { Length: > ShiftRules.TextMaxLength })
@@ -151,8 +153,6 @@ public partial class ShiftService
         var cash = await ComputeCashAsync(shift, ct);
         if (cash.Expected != model.ExpectedCashSeen)
             return await StateExpectedChangedAsync<ShiftSaveResultDTO>(requestId, shift.Id, counted, ct);
-        if (shift.LastViewedCountedCash is { } viewed && viewed != counted)
-            return ShiftAttempt<ShiftSaveResultDTO>.State(ShiftRules.ReasonCountedDiffers, ShiftRules.MsgCountedDiffers);
 
         var difference = counted - cash.Expected;
         var reason = ShiftRules.Clean(model.DifferenceReason);
@@ -162,6 +162,7 @@ public partial class ShiftService
         var setting = await GetSettingRowAsync(false, ct);
         var threshold = setting?.DifferenceThreshold;
         var now = AppClock.Now;
+        var businessDate = (await _timeSystem.GetAsync(ct))?.Date;   // ngày hệ thống để HIỂN THỊ (decisions #43 / #45); không so, không chặn
         var me = _currentUser.UserId;
         var closeNote = ShiftRules.Clean(model.CloseNote);
         ShiftSaveResultDTO result;
@@ -171,10 +172,17 @@ public partial class ShiftService
             var request = new ShiftCloseRequest
             {
                 ShiftId = shift.Id, Status = EShiftCloseRequestStatus.Pending, CountedCash = counted, ExpectedCash = cash.Expected, Difference = difference,
-                DifferenceReason = reason!, CloseNote = closeNote, ThresholdAtRequest = threshold!.Value, CreatedDate = now, CreatedUser = me,
+                DifferenceReason = reason!, CloseNote = closeNote, ThresholdAtRequest = threshold!.Value, CreatedDate = now, BusinessDate = businessDate, CreatedUser = me,
             };
             await _closeRequests.AddAsync(request, ct);
             shift.Status = EShiftStatus.PendingClose;
+            if (shift.FirstCountedCash is null)
+            {
+                shift.FirstCountedCash = counted;
+                shift.FirstCountedAt = now;
+                shift.FirstCountedBusinessDate = businessDate;
+            }
+
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
             await WriteLogAsync(shift, $"CloseShift: ca {shift.Id} vượt ngưỡng, gửi yêu cầu duyệt đóng ca", ["Status: 0 → 2"]);
@@ -186,7 +194,7 @@ public partial class ShiftService
         }
         else
         {
-            ApplyClose(shift, cash, counted, EShiftCloseKind.Normal, me, null, reason, null, closeNote, threshold, now);
+            ApplyClose(shift, cash, counted, EShiftCloseKind.Normal, me, null, reason, null, closeNote, threshold, now, businessDate);
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
             await WriteLogAsync(shift, $"CloseShift: đóng ca {shift.Id}, đếm {ShiftRules.FormatMoney(counted)}, chênh lệch {ShiftRules.FormatMoney(difference)}", ClosedFieldLines(shift, EShiftStatus.Open));
@@ -237,6 +245,7 @@ public partial class ShiftService
         request.Status = EShiftCloseRequestStatus.Withdrawn;
         request.DecisionNote = reason;
         request.UpdatedDate = now;
+        request.DecidedBusinessDate = (await _timeSystem.GetAsync(ct))?.Date;
         request.UpdatedUser = _currentUser.UserId;
         shift.Status = EShiftStatus.Open;
         _closeRequests.Update(request);

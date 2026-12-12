@@ -4,6 +4,8 @@ file: 09_truy-vet.md
 kind: trace
 read_first: 00_index.md
 ---
+
+> **Điều chỉnh sau SRS — decisions Shift #47 (2026-12-12).** Dòng truy vết nhắc CF-24 là lịch sử của hợp đồng; CF-24 đã bỏ (xem 04_F06 BR-M10-078, 04_F07 BR-M10-059 và BR-M10-088).
 ## 9. Truy vết nguồn
 
 | Mục nguồn | Nội dung | Mã đáp ứng |

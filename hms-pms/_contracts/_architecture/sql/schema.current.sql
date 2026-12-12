@@ -1517,10 +1517,12 @@ CREATE TABLE dbo.Shift (
     UserId                        int             NOT NULL, -- chủ ca: mã người dùng của core; bất biến (BR-M10-004, BR-M10-019)
     Status                        tinyint         NOT NULL CONSTRAINT DF_Shift_Status DEFAULT (0), -- EShiftStatus: 0 Open (đang mở), 1 Closed (đã đóng), 2 PendingClose (chờ duyệt đóng); giá trị mới chỉ thêm ở cuối (CR-02)
     OpenedAt                      datetime2       NOT NULL, -- giờ máy chủ lúc Mở ca, giờ Việt Nam UTC+7 (BR-M10-006)
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc Mở ca (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; không so, không chặn; trống = ca cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong.sql, decisions #43)
     OpeningCash                   decimal(15,2)   NOT NULL, -- tiền đầu ca, số nguyên từ 0; đổi bằng Sửa tiền đầu ca (mỗi lần có một dòng ở bảng lịch sử sửa tiền đầu ca)
     OpeningReason                 nvarchar(500)   NULL,     -- lý do khi tiền đầu ca khác số bàn giao lúc Mở ca (BR-M10-022, BR-M10-104)
     OpenNote                      nvarchar(500)   NULL,
     ClosedAt                      datetime2       NULL,     -- chỉ khi Closed; giờ Việt Nam UTC+7
+    ClosedBusinessDate            date            NULL,     -- ngày hệ thống lúc đóng ca (khác BusinessDate khi ca băng qua Đóng ngày); chỉ khi Closed, cùng ý nghĩa với BusinessDate
     CloseKind                     tinyint         NULL,     -- EShiftCloseKind: 0 Normal (đóng thường, kể cả qua duyệt), 1 Forced (đóng cưỡng bức); trống khi ca chưa đóng
     ClosedByUserId                int             NULL,     -- người bấm lệnh làm ca sang Closed: chủ ca (đóng thường), người duyệt (đóng qua duyệt), quản lý (đóng cưỡng bức) (BR-M10-035, BR-M10-043)
     ApprovedByUserId              int             NULL,     -- người duyệt chênh lệch, khác chủ ca; trống khi không cần duyệt (BR-M10-033)
@@ -1532,6 +1534,7 @@ CREATE TABLE dbo.Shift (
     CloseNote                     nvarchar(500)   NULL,
     FirstCountedCash              decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch đầu của chủ ca (hoặc của lệnh đóng khi còn trống); ghi một lần, không sửa (BR-M10-073)
     FirstCountedAt                datetime2       NULL,     -- thời điểm ghi FirstCountedCash; mốc đánh dấu khoản ghi sau lần đếm đầu (BR-M10-094, BR-M10-095); ca cũ trống (CR-14)
+    FirstCountedBusinessDate      date            NULL,     -- ngày hệ thống lúc ghi FirstCountedAt, CHỈ để hiển thị «ngày hệ thống + giờ»; không so, không chặn; trống = ca cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     RecountCount                  int             NOT NULL CONSTRAINT DF_Shift_RecountCount DEFAULT (0), -- số lần Xem chênh lệch của chủ ca sau lần đầu (BR-M10-073, CF-20)
     LastViewedCountedCash         decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch thành công gần nhất của chủ ca; nội bộ (BR-M10-102)
     SuggestedOpeningCash          decimal(15,2)   NULL,     -- số bàn giao máy chủ tính lúc Mở ca; trống khi chưa có số bàn giao (BR-M10-104)
@@ -1580,6 +1583,7 @@ CREATE TABLE dbo.ShiftOpeningEdit (
     NewOpeningCash                decimal(15,2)   NOT NULL, -- số nguyên từ 0, tối đa 13 chữ số, khác số cũ (BR-M10-020, BR-M10-024)
     EditReason                    nvarchar(500)   NOT NULL, -- từ 1 đến 500 ký tự (BR-M10-024, BR-M10-103)
     CreatedDate                   datetime2       NOT NULL, -- giờ Việt Nam UTC+7 (BR-M10-006)
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc sửa (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; trống = lần sửa cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     CreatedUser                   int             NOT NULL, -- người sửa (mã người dùng của core)
     CONSTRAINT PK_ShiftOpeningEdit PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftOpeningEdit_Cash CHECK (OldOpeningCash >= 0 AND OldOpeningCash = FLOOR(OldOpeningCash) AND NewOpeningCash >= 0 AND NewOpeningCash = FLOOR(NewOpeningCash)),
@@ -1607,8 +1611,10 @@ CREATE TABLE dbo.ShiftCloseRequest (
     ThresholdAtRequest            decimal(15,2)   NOT NULL, -- ngưỡng CF-05 tại lúc gửi (BR-M10-030, BR-M10-037)
     DecisionNote                  nvarchar(500)   NULL,     -- ghi chú duyệt, lý do từ chối hoặc lý do rút; bắt buộc khi Status khác 0 (BR-M10-034)
     CreatedDate                   datetime2       NOT NULL, -- thời điểm gửi yêu cầu, giờ Việt Nam UTC+7
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc gửi yêu cầu (VW-01), CHỈ để hiển thị; trống = yêu cầu cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     CreatedUser                   int             NOT NULL, -- chủ ca gửi yêu cầu (BR-M10-033)
     UpdatedDate                   datetime2       NULL,     -- thời điểm duyệt, từ chối hoặc rút; trống khi Pending
+    DecidedBusinessDate           date            NULL,     -- ngày hệ thống lúc duyệt / từ chối / rút, đi cùng UpdatedDate; CHỈ để hiển thị; trống khi Pending hoặc yêu cầu cũ (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_ShiftCloseRequest PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftCloseRequest_Status CHECK (Status IN (0, 1, 2, 3)),
@@ -1636,7 +1642,7 @@ CREATE TABLE dbo.ShiftSetting (
     DifferenceThreshold           decimal(15,2)   NULL,     -- CF-05: số nguyên từ 0; trống là không có ngưỡng; |chênh lệch| lớn hơn ngưỡng thì cần người thứ hai duyệt (BR-M10-030, BR-M10-052)
     PayoutApprovalLimit           decimal(15,2)   NULL,     -- CF-19: số nguyên từ 0; trống là không đặt hạn mức; khoản Chi lớn hơn hạn mức thì chờ xác nhận (BR-M10-076, BR-M10-079)
     MaxRecountCount               int             NULL,     -- CF-20: 0..99; 0 = không cho đếm lại; trống là không giới hạn (BR-M10-077)
-    AllowOtherShiftCarryOver      bit             NOT NULL CONSTRAINT DF_ShiftSetting_AllowOtherShiftCarryOver DEFAULT (1), -- CF-24: true = ca của người khác kéo qua đóng ngày với cảnh báo; false = chặn (BR-M10-078)
+    AllowOtherShiftCarryOver      bit             NOT NULL CONSTRAINT DF_ShiftSetting_AllowOtherShiftCarryOver DEFAULT (1), -- CF-24 — BỎ ở decisions Shift #47 (2026-12-12): không còn đọc / ghi / hiển thị, giữ cột để khỏi đổi CSDL (trước đó: true = ca người khác kéo qua đóng ngày với cảnh báo; false = chặn, BR-M10-078)
     SharedCashDrawer              bit             NOT NULL CONSTRAINT DF_ShiftSetting_SharedCashDrawer DEFAULT (0), -- CF-44: true = số bàn giao đầu ca theo ca Closed gần nhất của khách sạn (BR-M10-092, BR-M10-097)
     MaxShiftHours                 int             NULL,     -- CF-45: 1..168 giờ; trống hoặc chưa có dòng đọc là 24 (BR-M10-064, BR-M10-097)
     CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo dòng, giờ Việt Nam UTC+7
@@ -1694,10 +1700,13 @@ CREATE TABLE dbo.ShiftCashMovement (
     ApprovalStatus                tinyint         NULL,     -- EShiftCashApprovalStatus: trống = không cần xác nhận (Nộp két, Chi không vượt hạn mức CF-19); 0 Pending (chờ xác nhận), 1 Confirmed (đã xác nhận), 2 Rejected (bị từ chối); chỉ khoản Chi (BR-M10-079)
     DecidedByUserId               int             NULL,     -- người thứ hai xác nhận hoặc từ chối, khác CreatedUser (BR-M10-080)
     DecidedAt                     datetime2       NULL,     -- giờ Việt Nam UTC+7
+    DecidedBusinessDate           date            NULL,     -- ngày hệ thống lúc xác nhận / từ chối, đi cùng DecidedAt; CHỈ để hiển thị; trống = khoản cũ hoặc chưa quyết định (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     DecisionNote                  nvarchar(500)   NULL,     -- bắt buộc khi xác nhận hoặc từ chối (BR-M10-080)
     CreatedDate                   datetime2       NOT NULL, -- giờ máy chủ lúc ghi, giờ Việt Nam UTC+7
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc ghi khoản (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; trống = khoản cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong.sql, decisions #43)
     CreatedUser                   int             NOT NULL, -- chủ ca (BR-M10-066)
     UpdatedDate                   datetime2       NULL,     -- thời điểm huỷ khoản
+    VoidedBusinessDate            date            NULL,     -- ngày hệ thống lúc huỷ khoản, đi cùng UpdatedDate khi IsVoided; CHỈ để hiển thị; trống = khoản cũ hoặc chưa huỷ (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     UpdatedUser                   int             NULL,     -- người huỷ khoản
     CONSTRAINT PK_ShiftCashMovement PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftCashMovement_Type CHECK (Type IN (0, 1)),

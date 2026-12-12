@@ -177,7 +177,7 @@ public sealed class ShiftReviewTests : IDisposable
     {
         var first = await _rig.Request(ShiftRig.Owner, ShiftRig.Dept1, namedUsers: true).Service.SaveSetting(new SaveShiftSettingCommand
         {
-            DifferenceThreshold = 100m, AllowOtherShiftCarryOver = true, SharedCashDrawer = false, RequestId = "s1",
+            DifferenceThreshold = 100m, SharedCashDrawer = false, RequestId = "s1",
         });
 
         first.Status.Should().BeTrue();
@@ -187,7 +187,7 @@ public sealed class ShiftReviewTests : IDisposable
 
         var replay = await _rig.Request(ShiftRig.Owner, ShiftRig.Dept1, namedUsers: true).Service.SaveSetting(new SaveShiftSettingCommand
         {
-            DifferenceThreshold = 100m, AllowOtherShiftCarryOver = true, SharedCashDrawer = false, RequestId = "s1",
+            DifferenceThreshold = 100m, SharedCashDrawer = false, RequestId = "s1",
         });
         replay.Data.IsDuplicate.Should().BeTrue();
         replay.Data.Setting!.UpdatedUserObject.Should().NotBeNull("phát lại dựng lại tên từ id");

@@ -24,8 +24,14 @@ public class ShiftDTO
     /// <summary>Giờ mở.</summary>
     public DateTime OpenedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc Mở ca (hiển thị «ngày hệ thống + giờ»); trống với ca cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Giờ đóng (trống khi chưa đóng).</summary>
     public DateTime? ClosedAt { get; set; }
+
+    /// <summary>Ngày hệ thống lúc đóng ca; trống khi chưa đóng / ca cũ.</summary>
+    public DateTime? ClosedBusinessDate { get; set; }
 
     /// <summary>Tiền đầu ca.</summary>
     public decimal OpeningCash { get; set; }

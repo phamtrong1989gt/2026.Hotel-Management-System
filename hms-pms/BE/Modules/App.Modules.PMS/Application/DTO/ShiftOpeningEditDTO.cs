@@ -9,6 +9,9 @@ public class ShiftOpeningEditDTO
     /// <summary>Giờ sửa.</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc sửa (hiển thị «ngày hệ thống + giờ trong ngày»); trống với lần sửa cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Người sửa (tên theo lõi).</summary>
     public string? EditedByName { get; set; }
 

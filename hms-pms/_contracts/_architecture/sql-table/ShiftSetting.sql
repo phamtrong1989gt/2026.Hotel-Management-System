@@ -9,7 +9,7 @@ CREATE TABLE dbo.ShiftSetting (
     DifferenceThreshold           decimal(15,2)   NULL,     -- CF-05: số nguyên từ 0; trống là không có ngưỡng; |chênh lệch| lớn hơn ngưỡng thì cần người thứ hai duyệt (BR-M10-030, BR-M10-052)
     PayoutApprovalLimit           decimal(15,2)   NULL,     -- CF-19: số nguyên từ 0; trống là không đặt hạn mức; khoản Chi lớn hơn hạn mức thì chờ xác nhận (BR-M10-076, BR-M10-079)
     MaxRecountCount               int             NULL,     -- CF-20: 0..99; 0 = không cho đếm lại; trống là không giới hạn (BR-M10-077)
-    AllowOtherShiftCarryOver      bit             NOT NULL CONSTRAINT DF_ShiftSetting_AllowOtherShiftCarryOver DEFAULT (1), -- CF-24: true = ca của người khác kéo qua đóng ngày với cảnh báo; false = chặn (BR-M10-078)
+    AllowOtherShiftCarryOver      bit             NOT NULL CONSTRAINT DF_ShiftSetting_AllowOtherShiftCarryOver DEFAULT (1), -- CF-24 — BỎ ở decisions Shift #47 (2026-12-12): không còn đọc / ghi / hiển thị, giữ cột để khỏi đổi CSDL (trước đó: true = ca người khác kéo qua đóng ngày với cảnh báo; false = chặn, BR-M10-078)
     SharedCashDrawer              bit             NOT NULL CONSTRAINT DF_ShiftSetting_SharedCashDrawer DEFAULT (0), -- CF-44: true = số bàn giao đầu ca theo ca Closed gần nhất của khách sạn (BR-M10-092, BR-M10-097)
     MaxShiftHours                 int             NULL,     -- CF-45: 1..168 giờ; trống hoặc chưa có dòng đọc là 24 (BR-M10-064, BR-M10-097)
     CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo dòng, giờ Việt Nam UTC+7

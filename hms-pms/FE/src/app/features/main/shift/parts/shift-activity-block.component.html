@@ -1,0 +1,64 @@
+<!-- parts/shift-activity-block — ghép từ doc-v3: table/simple-table-custom (ô tuỳ biến) · form/form-group-action (nút ở đầu khối). -->
+<section class="g-card g-stack g-stack--md" aria-labelledby="sw-activity-title">
+  <div class="g-cluster g-cluster--between">
+    <h2 class="g-h6 g-m-0" id="sw-activity-title">{{ 'shift.section.activity' | translate }}
+      @if (listShown() && !listFailed()) {
+        <span class="g-text--muted">· {{ 'shift.movement.count' | translate: { count: count() } }}</span>
+      }
+    </h2>
+    @if (!readOnly() && canAdd()) {
+      <div class="g-cluster">
+        <g-button type="outlined" size="sm" icon="savings" (click)="drop.emit()">{{ 'shift-cash-movement.addDrop' | translate }}</g-button>
+        <g-button type="outlined" size="sm" icon="payments" (click)="payout.emit()">{{ 'shift-cash-movement.addPayout' | translate }}</g-button>
+      </div>
+    }
+  </div>
+  @if (listFailed()) {
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span class="g-note__body">{{ 'shift.movement.loadError' | translate }}</span>
+      <g-button type="text" size="sm" icon="refresh" (click)="retry.emit()">{{ 'base.retry' | translate }}</g-button>
+    </div>
+  } @else if (listShown()) {
+    @if (total() > movements().length) {
+      <p class="g-m-0 g-text--xs g-text--muted">{{ 'shift.movement.truncated' | translate: { shown: movements().length, total: total() } }}</p>
+    }
+    <g-simple-table dense fixed stickyHeader class="sw-moves" [columns]="columns()" [rows]="movements()" caption="shift.section.activity" emptyText="shift-cash-movement.empty">
+      <ng-template gSimpleCell="time" let-row><span class="g-inline-flex"><span class="g-num">{{ at(row.businessDate, row.createdDate) | date: 'dd/MM/yyyy HH:mm' }}</span>
+        @if (row.writtenAfterFirstCount || row.voidedAfterFirstCount) {
+          @let mark = (row.voidedAfterFirstCount ? 'shift-cash-movement.voidedAfterFirstCount' : 'shift-cash-movement.writtenAfterFirstCount') | translate;
+          <mat-icon class="g-icon-baseline g-text--warn" [matTooltip]="mark" [attr.aria-label]="mark" aria-hidden="false">history</mat-icon>
+        }
+      </span></ng-template>
+      <ng-template gSimpleCell="type" let-row>{{ (row.type === 0 ? 'shift.movement.typeDrop' : 'shift.movement.typePayout') | translate }}</ng-template>
+      <ng-template gSimpleCell="reason" let-row>
+        <!-- người nhận đi cùng nội dung (cột trái hẹp): dài thì «…», rê chuột xem đủ -->
+        <div class="g-text--truncate" [attr.title]="row.reason + (row.recipient ? ' · ' + ('shift.movement.recipient' | translate) + ': ' + row.recipient : '')">{{ row.reason }}
+          @if (row.recipient) {
+            <span class="g-text--muted">· {{ row.recipient }}</span>
+          }
+        </div>
+      </ng-template>
+      <ng-template gSimpleCell="amount" let-row><span class="g-num" [class.g-text--muted]="row.isVoided">{{ money(row.amount) }}</span></ng-template>
+      <ng-template gSimpleCell="approvalStatus" let-row>
+        @if (row.isVoided) {
+          <span class="g-status"><mat-icon aria-hidden="true">block</mat-icon>{{ 'shift-cash-movement.voided' | translate }}</span>
+        } @else if (row.approvalStatus === 0) {
+          <span class="g-status g-status--warn"><mat-icon aria-hidden="true">hourglass_top</mat-icon>{{ 'shift-cash-movement.approvalValue.pending' | translate }}</span>
+        } @else if (row.approvalStatus === 1) {
+          <span class="g-status g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'shift-cash-movement.approvalValue.confirmed' | translate }}</span>
+        } @else if (row.approvalStatus === 2) {
+          <span class="g-status g-status--error"><mat-icon aria-hidden="true">cancel</mat-icon>{{ 'shift-cash-movement.approvalValue.rejected' | translate }}</span>
+        } @else {
+          <span class="g-status"><mat-icon aria-hidden="true">check</mat-icon>{{ 'shift-cash-movement.active' | translate }}</span>
+        }
+      </ng-template>
+      <ng-template gSimpleCell="action" let-row>
+        @if (voidable(row)) {
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="cancel" [ariaLabel]="'shift-cash-movement.void.open' | translate"
+            [matTooltip]="'shift-cash-movement.void.open' | translate" (click)="voidMovement.emit(row)" />
+        }
+      </ng-template>
+    </g-simple-table>
+  }
+</section>

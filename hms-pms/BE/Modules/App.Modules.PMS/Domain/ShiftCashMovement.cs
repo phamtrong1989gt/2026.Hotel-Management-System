@@ -51,6 +51,9 @@ public class ShiftCashMovement : IAggregateRoot, IHotelScoped
     /// <summary>Giờ xác nhận / từ chối (UTC+7).</summary>
     public DateTime? DecidedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc xác nhận / từ chối (đi cùng <see cref="DecidedAt"/>, chỉ để hiển thị — decisions #45); khoản cũ trống.</summary>
+    public DateTime? DecidedBusinessDate { get; set; }
+
     /// <summary>Ghi chú xác nhận / từ chối.</summary>
     [MaxLength(500)]
     public string? DecisionNote { get; set; }
@@ -58,11 +61,17 @@ public class ShiftCashMovement : IAggregateRoot, IHotelScoped
     /// <summary>Giờ ghi (UTC+7).</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc ghi khoản (VW-01, để HIỂN THỊ «ngày hệ thống + giờ trong ngày» — decisions #43); trống với khoản có từ trước khi có cột.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Chủ ca ghi.</summary>
     public int CreatedUser { get; set; }
 
     /// <summary>Thời điểm huỷ khoản.</summary>
     public DateTime? UpdatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc huỷ khoản (đi cùng <see cref="UpdatedDate"/>, chỉ để hiển thị — decisions #45); khoản cũ hoặc chưa huỷ trống.</summary>
+    public DateTime? VoidedBusinessDate { get; set; }
 
     /// <summary>Người huỷ khoản.</summary>
     public int? UpdatedUser { get; set; }

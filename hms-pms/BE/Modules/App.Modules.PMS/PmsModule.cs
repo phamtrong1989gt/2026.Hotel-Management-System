@@ -396,7 +396,7 @@ public static class PmsModule
         services.AddScoped<INightAuditCheck, ShiftCashNoShiftNightAuditCheck>();
         services.AddScoped<INightAuditCheck, ShiftTransactionLinkNightAuditCheck>();
         services.AddScoped<INightAuditCheck, ShiftClosedAuditNightAuditCheck>();
-        services.AddScoped<INightAuditCheck, ShiftOwnOverdueNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ShiftOwnOpenNightAuditCheck>();
         services.AddScoped<INightAuditCheck, ShiftDayCutReopenCheck>();
 
         // ── MOD-10 · F-10-08 Nộp két và chi tiền mặt trong ca (ShiftCashMovement; module #27, A-112) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IShiftCashMovementRepository / IShiftSettingRepository / IShiftRowLock (#26),

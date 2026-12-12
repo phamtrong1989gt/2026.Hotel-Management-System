@@ -22,18 +22,27 @@ CA.Dong: bất biến.   CA.ChoDuyet KHÔNG đóng cưỡng bức được.
 5. `ERR-STATE` lưu `CommandRequest` ở giao dịch RIÊNG sau khi giao dịch chính kết thúc không ghi gì.
 
 ## Open (K26)
+_Ngày hệ thống (decisions #43):_ Mở ca và đóng ca đọc VW-01 (`ITimeSystemView`, không khoá) và chép ngày vào `Shift.BusinessDate` / `Shift.ClosedBusinessDate` CHỈ để hiển thị «ngày hệ thống + giờ»; KHÔNG so, KHÔNG chặn (R-10-01-4 vẫn «không ERR-DAY»); khách sạn chưa có ngày hệ thống ⇒ để trống.
 Kiểm `OpeningCash` → khoá chia sẻ `TimeSystem` → (CF-44) khoá mọi ca → còn ca chưa đóng của mình? `ALREADY_OPEN` → (CF-44) ca chưa đóng của người khác? `SHARED_DRAWER_BUSY` → số bàn giao (CF-44 tắt: ca Closed gần nhất của CHÍNH mình; bật: của khách sạn) → khác số bàn giao ⇒ cần `OpeningReason` → ca định nghĩa cùng khách sạn và đang dùng → INSERT `Shift` (Status 0, `SuggestedOpeningCash`) → nhật ký `OpenShift`. Hai lệnh cùng lúc: chỉ mục `UX_Shift_HotelId_UserId_Open` ⇒ lệnh thua nhận `ERR-STATE`.
 
 ## EditOpening
+_Ngày hệ thống (decisions #45):_ dòng `ShiftOpeningEdit` chép thêm `BusinessDate` (VW-01) CHỈ để hiển thị; khách sạn chưa có ngày hệ thống ⇒ trống.
 Khoá `Shift` → ca còn `Open`? (không ⇒ `ERR-STATE`) → số mới ≠ số cũ → UPDATE `OpeningCash` + INSERT đúng MỘT `ShiftOpeningEdit` → nhật ký số cũ → mới + lý do.
 
-## ViewDifference (bước một K27) · ForceViewDifference (bước một K31)
-Khoá `Shift` → `Open`? → không còn khoản chi chờ xác nhận → (chủ ca) CF-20: `FirstCountedCash` đã có và `RecountCount ≥ N` ⇒ `RECOUNT_LIMIT` (trừ lượt miễn `RejectedCloseRequestId`) → tính `TotalCashIn/Out`, `TotalDrop/Payout`, `ExpectedCash`, `Difference` → (chủ ca) ghi dấu đếm; (quản lý) KHÔNG ghi vào ca → nhật ký → lưu kết quả theo `RequestId`.
+## GetCloseSheet (phiếu đóng ca của chủ ca) — decisions #39
+Chỉ đọc, quyền Close: ca chưa đóng của mình còn `Open` → tính thu / hoàn / nộp / chi / tiền mặt phải có trong két + ngưỡng CF-05. Không ghi dấu đếm, không nhật ký. Màn của chủ ca gọi mỗi lần nạp ca đang mở (vào trang, làm mới, sau mỗi thay đổi khoản / tiền đầu ca) và khi bấm «Đóng ca» (decisions #40); lệnh Close gửi lại số này ở `ExpectedCashSeen`. Ngày giờ (decisions #43, thay #42): mọi dòng trả `DateSystem` (ngày hệ thống) cạnh `CreatedDate` (giờ thật) — thu / hoàn từ `Transaction.DateSystem`, nộp két / chi từ `ShiftCashMovement.BusinessDate` (trống với khoản cũ). Màn hiện «ngày hệ thống + giờ trong ngày».
+
+## GetCashLines (chi tiết một khoản của «Tiền trong ca») — decisions #41
+Chỉ đọc, quyền Close: ca chưa đóng của mình còn `Open` (không có ⇒ «Bạn chưa mở ca»; chờ duyệt ⇒ từ chối) → `Kind` 0…3 (khác ⇒ «Bộ lọc không hợp lệ») → thu / hoàn: giao dịch của ca qua `ITransactionCashReader.ListCashLinesAsync` (cùng điều kiện với `AggregateAsync`); nộp két / chi: khoản qua `ShiftMovementTotals.Drop / Payout` (cùng luật với tổng) → mới nhất trước, phân trang 50 / 100. Màn của chủ ca gọi khi bấm số của một khoản; không ghi, không nhật ký.
+
+## ViewDifference (màn chủ ca không còn gọi, #39) · ForceViewDifference (bước một K31)
+Khoá `Shift` → `Open`? → không còn khoản chi chờ xác nhận → (chủ ca) CF-20: `FirstCountedCash` đã có và `RecountCount ≥ N` ⇒ `RECOUNT_LIMIT` (trừ lượt miễn `RejectedCloseRequestId`) → tính `TotalCashIn/Out`, `TotalDrop/Payout`, `ExpectedCash`, `Difference` → (chủ ca) ghi dấu đếm; (quản lý) KHÔNG ghi vào ca → nhật ký → lưu kết quả theo `RequestId`. Chủ ca nhận thêm `DifferenceThreshold` (ngưỡng CF-05 đang dùng, D3 — decisions #32); quản lý (Force) không nhận.
 
 ## Close (K27)
-Khoá `Shift` → `Open`? → khoản chi chờ? → tính lại `ExpectedCash`: khác `ExpectedCashSeen` ⇒ `ERR-STATE` (`EXPECTED_CASH_DOI`, lưu thêm `ShiftId` + `CountedCash`) → `CountedCash` khác `LastViewedCountedCash` ⇒ `ERR-STATE` (`SO_DEM_KHAC_LAN_XEM`) → `Difference` ≠ 0 mà thiếu lý do ⇒ lỗi ô → so ngưỡng CF-05:
+_Ngày hệ thống (decisions #45):_ nhánh chờ duyệt chép `ShiftCloseRequest.BusinessDate`; lần đếm đầu chép `Shift.FirstCountedBusinessDate` (cũng ở `ViewDifference`); Approve / Reject / WithdrawClose chép `ShiftCloseRequest.DecidedBusinessDate`. Chỉ để hiển thị — không so, không chặn; mốc «sau lần đếm đầu» vẫn so giờ thật.
+Khoá `Shift` → `Open`? → khoản chi chờ? → tính lại `ExpectedCash`: khác `ExpectedCashSeen` ⇒ `ERR-STATE` (`EXPECTED_CASH_DOI`, lưu thêm `ShiftId` + `CountedCash`) (không đòi Xem trước, decisions #39) → `Difference` ≠ 0 mà thiếu lý do ⇒ lỗi ô → so ngưỡng CF-05:
 - ≤ ngưỡng (hoặc không ngưỡng): ca → Closed (`CloseKind` 0, `ThresholdAtClose(Set)`), EV-14, nhật ký `CloseShift`.
-- > ngưỡng: INSERT `ShiftCloseRequest` Pending + ca → `CA.ChoDuyet`, KHÔNG EV-14.
+- > ngưỡng: INSERT `ShiftCloseRequest` Pending + ca → `CA.ChoDuyet` (ghi `FirstCountedCash` / `FirstCountedAt` nếu còn trống), KHÔNG EV-14.
 
 ## WithdrawClose (K28) · Approve (K29) · Reject (K30)
 Khoá `Shift` → ca còn `CA.ChoDuyet` và yêu cầu còn Pending (không ⇒ `ERR-STATE`). Approve/Reject: người quyết định ≠ chủ ca (`SAME_USER`). Approve tính lại `ExpectedCash` và so với yêu cầu (khác ⇒ `ERR-STATE`, yêu cầu giữ Pending) rồi đóng ca (`ClosedBy = ApprovedBy`, `ThresholdAtClose = ThresholdAtRequest`) + EV-14. Reject / Withdraw: yêu cầu → Rejected / Withdrawn, ca → `CA.Mo`.
@@ -42,15 +51,18 @@ Khoá `Shift` → ca còn `CA.ChoDuyet` và yêu cầu còn Pending (không ⇒ 
 Ca của NGƯỜI KHÁC, `Open` (`OWN_SHIFT_BLOCKED` · `PENDING_CLOSE_BLOCKED` · `ERR-STATE`) → khoản chi chờ? → so `ExpectedCashSeen` → đóng ngay (không CF-05, không người duyệt): `CloseKind` 1, `ForceReason`, `DifferenceReason` = lý do khi chênh lệch ≠ 0, `FirstCountedCash` chỉ khi còn trống → EV-14.
 
 ## SaveSetting (F-10-06) — KHÔNG TX-14
-Kiểm sáu giá trị → tra `RequestId` → so `ExpectedUpdatedDate` (lệch ⇒ `ERR-STATE`) → tạo dòng (`UpdatedDate` = `CreatedDate`) hoặc cập nhật cả sáu giá trị → y nguyên ⇒ OK không nhật ký → nhật ký một dòng mỗi trường.
+Kiểm năm giá trị → tra `RequestId` → so `ExpectedUpdatedDate` (lệch ⇒ `ERR-STATE`) → tạo dòng (`UpdatedDate` = `CreatedDate`) hoặc cập nhật cả năm giá trị → y nguyên ⇒ OK không nhật ký → nhật ký một dòng mỗi trường.
+
+## Đọc: «Tất cả ca» (SearchPaged · Count) — decisions #32 (D1, D6)
+Điều kiện = bộ lọc theo cột + «Bộ lọc nâng cao» (chỉ Id, OpenedAt, ClosedAt, Status, OpeningCash, RecountCount; trường khác ⇒ HTTP 400) VÀ chủ ca / «Chưa đóng» VÀ (ca chưa đóng HOẶC `COALESCE(BusinessDate, OpenedAt)` trong khoảng ngày — ngày hệ thống lúc mở ca, ca cũ chưa có thì ngày thật; decisions #44; mở đúng một ca bằng `Id` thì bỏ khoảng ngày). Sắp: chưa đóng trước, rồi cột người dùng chọn (mặc định `OpenedAt` giảm dần), `Id` giảm dần. `Count` dùng cùng điều kiện, bỏ trạng thái. Cột «Mở ca» / «Đóng ca» hiện ngày hệ thống + giờ (`systemAt`); khoảng lọc mặc định kết thúc ở Ngày HT của thanh trên cùng (chưa nạp xong ⇒ ngày máy). «Bộ lọc nâng cao» theo `OpenedAt` / `ClosedAt` vẫn là giờ thật.
 
 ## K36 — nhận mốc đóng ngày (F-10-07, A-126) — HỆ THỐNG, không quyền, không nhật ký, giữ `CA.Mo` (R-10-07-1, 38)
 MOD-11 commit TX-08 (Đóng ngày / Mở lại ngày) → phát EV-10 `NightAuditClosedEvent` / EV-11 `NightAuditReopenedEvent` SAU commit (A-123) → `ShiftDayClosedHandler` / `ShiftDayReopenedHandler` → `ShiftDayCutRecorder`:
 kiểm phong bì (thiếu `NightAuditLogId` / `CutAt` ⇒ log lỗi kèm `EventId`, dừng — R-10-07-6) → khách sạn sự kiện ≠ khách sạn request ⇒ log, dừng (R-10-07-39) → giao dịch RIÊNG { đã có `EventId` hoặc (`HotelId`, `NightAuditLogId`) ⇒ bỏ qua; chưa có ⇒ INSERT đúng MỘT `ShiftDayCut` (`Action` 0/1, `BusinessDate`, `CutAt`, `CutByUserId`, `EventId`, `CreatedDate` = giờ nhận) } → vỡ chỉ mục duy nhất ⇒ coi như đã ghi; lỗi khác ⇒ log, KHÔNG ném. KHÔNG sửa `Shift` nào (R-10-07-5).
 
 ## Kiểm cổng MOD-11 (F-10-07) — CHỈ ĐỌC, không khoá ghi, không sự kiện (R-10-07-11)
-- GATE-05 (Đóng ngày): NA-08 (#24) · NA-11 tiền mặt ngày D không gắn ca (Chặn) · NA-12 gắn ca sai (Cảnh báo cần lý do) / khác chủ ca (Cảnh báo) · NA-13 ca đóng trong (`DayStartAt`, `DayEndAt`] lệch số liệu (cần lý do) / thiếu giải trình / ghi sau lần đếm đầu · NA-14 ca của chính người đóng ngày quá CF-45 giờ (Cảnh báo).
+- GATE-05 (Đóng ngày): NA-08 (#24; từ #47 luôn Chặn khi còn ca đang mở của người khác — mô hình OPERA «đóng hết ca rồi mới sang ngày», không còn CF-24 / «kéo qua ngày mới») · NA-11 tiền mặt ngày D không gắn ca (Chặn) · NA-12 gắn ca sai (Cảnh báo cần lý do) / khác chủ ca (Cảnh báo) · NA-13 ca đóng trong (`DayStartAt`, `DayEndAt`] lệch số liệu (cần lý do) / thiếu giải trình / ghi sau lần đếm đầu · NA-14 ca đang mở của chính người đóng ngày (Chặn từ #47, trước đó Cảnh báo khi quá CF-45 giờ).
 - GATE-06 (Mở lại ngày): T = `CutAt` của `ShiftDayCut` có `NightAuditLogId` lớn nhất → chưa có dòng nào ⇒ Cảnh báo `CA_CHUA_NHAN_SU_KIEN` (A-126, OQ-M10-043) · dòng mới nhất Reopen ⇒ Chặn `CA_CHUA_NHAN_SU_KIEN` · ngược lại mỗi ca `OpenedAt` > T ⇒ Chặn `CA_SAU_DONG_NGAY`. Sửa ngày hệ thống (`SetDate`, khi MOD-11 có): ca mở / đóng từ 00:00 `FromDate` ⇒ Chặn `CA_TU_NGAY_SUA`.
 
-## Giao diện (M1…M17)
-Xem `screens.yaml`; hộp xác nhận / cờ xác nhận và `RequestId` theo ý định (`features/shared/request-intent.util.ts`); dừng sau mỗi `await` khi trang bị huỷ hoặc hộp «bỏ thay đổi» lõi đang mở (bài học #25).
+## Giao diện (M1…M18)
+Một trang ba tab (Ca của tôi · Tất cả ca · Chờ duyệt) — xem `screens.yaml`, `ui-design.md`; hộp xác nhận / cờ xác nhận và `RequestId` theo ý định (`features/shared/request-intent.util.ts`); dừng sau mỗi `await` khi trang bị huỷ hoặc hộp «bỏ thay đổi» lõi đang mở (bài học #25).

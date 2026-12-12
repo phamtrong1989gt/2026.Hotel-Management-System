@@ -53,7 +53,7 @@ public sealed class ShiftDayCutRig : IDisposable
             new ShiftCashNoShiftNightAuditCheck(transactions, users),
             new ShiftTransactionLinkNightAuditCheck(shifts, users),   // ShiftRepository cài IShiftAuditQueries (cùng thể hiện — như đăng ký DI)
             new ShiftClosedAuditNightAuditCheck(shifts, shifts, settings, users),
-            new ShiftOwnOverdueNightAuditCheck(shifts, settings, users),
+            new ShiftOwnOpenNightAuditCheck(shifts),
             new ShiftDayCutReopenCheck(new ShiftDayCutRepository(r.Db, _cache, r.Hotel), shifts, users));
     }
 

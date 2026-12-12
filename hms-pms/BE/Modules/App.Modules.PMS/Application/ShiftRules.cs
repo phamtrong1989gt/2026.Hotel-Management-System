@@ -63,9 +63,6 @@ public static class ShiftRules
     /// <summary>Mã nguyên nhân ERR-STATE: <c>ExpectedCash</c> đổi giữa lúc Xem và lúc Đóng (R-10-02-22).</summary>
     public const string ReasonExpectedCashChanged = "EXPECTED_CASH_DOI";
 
-    /// <summary>Mã nguyên nhân ERR-STATE: số đếm của lệnh Đóng khác số đã Xem (R-10-02-23).</summary>
-    public const string ReasonCountedDiffers = "SO_DEM_KHAC_LAN_XEM";
-
     /// <summary>Mã nguyên nhân ERR-STATE chung (trạng thái ca / yêu cầu đã đổi).</summary>
     public const string ReasonStateChanged = "STATE_CHANGED";
 
@@ -83,9 +80,6 @@ public static class ShiftRules
 
     /// <summary>Thông điệp ERR-STATE khi số liệu đổi giữa lúc gửi yêu cầu và lúc duyệt (R-10-03-8) [AI-PROPOSED].</summary>
     public const string MsgRequestDataChanged = "Số liệu của ca đã thay đổi so với yêu cầu; chủ ca cần rút yêu cầu và đếm lại.";
-
-    /// <summary>Thông điệp khi số đếm khác số đã xem (R-10-02-23).</summary>
-    public const string MsgCountedDiffers = "Số đếm khác số bạn đã xem chênh lệch, vui lòng bấm Xem chênh lệch lại.";
 
     /// <summary>Thông điệp khi chưa mở ca.</summary>
     public const string MsgNoOpenShift = "Bạn chưa mở ca";
@@ -254,4 +248,11 @@ public static class ShiftRules
     /// <param name="value">Thời điểm.</param>
     /// <returns>Chuỗi đã định dạng.</returns>
     public static string FormatTime(DateTime value) => value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Hàm làm gì: «ngày hệ thống + giờ trong ngày» của một mốc ca (decisions #43): ngày lấy từ <paramref name="businessDate"/>, giờ lấy từ mốc thật; ca cũ chưa có ngày hệ thống ⇒ như <see cref="FormatTime"/>. Trả về: <c>dd/MM/yyyy HH:mm</c>. Tác dụng phụ: không.</summary>
+    /// <param name="businessDate">Ngày hệ thống lúc xảy ra mốc (trống = chưa có).</param>
+    /// <param name="real">Mốc thật.</param>
+    /// <returns>Chuỗi đã định dạng.</returns>
+    public static string FormatAt(DateTime? businessDate, DateTime real)
+        => businessDate is { } day ? day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " " + real.ToString("HH:mm", CultureInfo.InvariantCulture) : FormatTime(real);
 }

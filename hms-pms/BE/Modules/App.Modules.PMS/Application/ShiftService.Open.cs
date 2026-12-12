@@ -86,9 +86,10 @@ public partial class ShiftService
         }
 
         var now = AppClock.Now;
+        var businessDate = (await _timeSystem.GetAsync(ct))?.Date;   // chỉ để hiển thị, KHÔNG so / chặn (R-10-01-4; decisions #43)
         var shift = new Shift
         {
-            UserId = me, Status = EShiftStatus.Open, OpenedAt = now, OpeningCash = opening, OpeningReason = reason, OpenNote = ShiftRules.Clean(model.OpenNote),
+            UserId = me, Status = EShiftStatus.Open, OpenedAt = now, BusinessDate = businessDate, OpeningCash = opening, OpeningReason = reason, OpenNote = ShiftRules.Clean(model.OpenNote),
             SuggestedOpeningCash = suggested, ShiftDefinitionId = model.ShiftDefinitionId, CreatedDate = now, CreatedUser = me,
         };
         await _shifts.AddAsync(shift, ct);   // HotelId do repository có phạm vi đóng dấu (A-83)
@@ -149,7 +150,7 @@ public partial class ShiftService
         shift.UpdatedDate = now;
         shift.UpdatedUser = me;
         _shifts.Update(shift);
-        await _openingEdits.AddAsync(new ShiftOpeningEdit { ShiftId = shift.Id, OldOpeningCash = oldCash, NewOpeningCash = newCash, EditReason = reason, CreatedDate = now, CreatedUser = me }, ct);
+        await _openingEdits.AddAsync(new ShiftOpeningEdit { ShiftId = shift.Id, OldOpeningCash = oldCash, NewOpeningCash = newCash, EditReason = reason, CreatedDate = now, BusinessDate = (await _timeSystem.GetAsync(ct))?.Date, CreatedUser = me }, ct);
         await _shifts.SaveChangesAsync(ct);
 
         await WriteLogAsync(shift, $"EditOpening: sửa tiền đầu ca của ca {shift.Id}, lý do {ChangeLogText.Quote(reason)}", [$"OpeningCash: {ShiftRules.FormatMoney(oldCash)} → {ShiftRules.FormatMoney(newCash)}"]);

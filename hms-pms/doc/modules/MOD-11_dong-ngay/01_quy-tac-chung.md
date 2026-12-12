@@ -43,13 +43,13 @@ Danh mục kiểm Đóng ngày (NA) theo module (GATE-05, hợp đồng 0.4.10 m
 | NA-05 | MOD-07 | Cảnh báo | `KHAI_BAO_QUA_HAN` | Hồ sơ khai báo lưu trú quá hạn | Trống | Không | Có |
 | NA-06 | MOD-08 | Chặn | `THIEU_TIEN_PHONG` | Phòng-đơn Checkin thuê ngày chưa có tiền phòng của D | Trống | Theo ngày | Có |
 | NA-07 | MOD-08 | Chặn | `SO_DU_DON_KHAC_0` | Đơn đã vào trạng thái Cuối trong D không thoả DC-16 | Người ghi | Theo ngày | Có |
-| NA-08 | MOD-10 | (a) Chặn; (b) Cảnh báo | `CA_CON_MO` | Ca chưa đóng của người dùng khác theo CF-24 và CF-45 (ca mở quá CF-45 giờ, mặc định 24, thì Chặn) | Chủ ca | Không | Có |
+| NA-08 | MOD-10 | Chặn (từ decisions Shift #47; trước đó (a) Chặn, (b) Cảnh báo) | `CA_CON_MO` | Ca chưa đóng của người dùng khác: luôn Chặn, không còn CF-24 hay ngưỡng giờ | Chủ ca | Không | Có |
 | NA-09 | MOD-11 (kiểm sẵn) | Chặn | `KIEM_TRA_LOI` | Một kiểm không trả được kết quả | Trống | Không | Không |
 | NA-10 | MOD-11 (kiểm sẵn) | Chặn | `QUA_THOI_GIAN` | Một kiểm vượt CF-12 giây hoặc chưa trả lời khi hết CF-31 giây | Trống | Không | Không |
 | NA-11 | MOD-10 | Chặn | `TIEN_MAT_KHONG_CA` | Giao dịch tiền mặt ngày D không có `ShiftId` | Người ghi | Theo ngày | Có |
 | NA-12 | MOD-10 | (a) Cảnh báo cần lý do; (b) Cảnh báo | (a) `GIAO_DICH_GAN_CA_SAI`; (b) `GIAO_DICH_KHAC_CHU_CA` | Giao dịch ngày D gắn ca đã đóng trước thời điểm ghi hoặc ca khác khách sạn; giao dịch gắn ca của người khác | Người ghi | Theo ngày | Có |
 | NA-13 | MOD-10 | (a) Cảnh báo cần lý do; (b), (c) Cảnh báo | (a) `CA_DONG_LECH_SO_LIEU`; (b) `CA_THIEU_GIAI_TRINH`; (c) `CA_GHI_SAU_DEM_DAU` | Ca có `ClosedAt` trong (`DayStartAt`, `DayEndAt`] (khoảng nửa mở, BR-M11-099): (a) số liệu lưu lệch số tính lại (bỏ dòng sửa sổ không có tiền thật); (b) ca đóng thường thiếu giải trình chênh lệch; (c) (c1) ca đóng thường có khoản Nộp két, Chi hoặc Sửa tiền đầu ca ghi sau lần đếm đầu, (c2) mọi ca đóng kể cả đóng cưỡng bức có số đếm lần đầu khác số đếm cuối (số đếm lần đầu chỉ có khi chủ ca đã Xem chênh lệch; dấu vết đếm lại, D89, D91) | Chủ ca | Theo ngày | Có |
-| NA-14 | MOD-10 | Cảnh báo | `CA_NGUOI_DONG_QUA_24H` | Ca của chính người đóng ngày đã mở quá CF-45 giờ (mặc định 24; tên mã vướng giữ nguyên) | Chủ ca | Không | Có |
+| NA-14 | MOD-10 | Chặn (từ decisions Shift #47; trước đó Cảnh báo) | `CA_CUA_MINH_CON_MO` | Ca chưa đóng của chính người đóng ngày: luôn Chặn, không còn điều kiện quá giờ (mã vướng đổi từ `CA_NGUOI_DONG_QUA_24H` ở decisions Shift #48) | Chủ ca | Không | Có |
 | NA-15 | MOD-08 | Chặn | `TIEN_PHONG_TRUNG` | Tiền phòng ghi trùng (INV-28); không tính dòng điều chỉnh một phần và dòng đảo dấu của nó (D91) | Người ghi | Theo ngày | Có |
 | NA-16 | MOD-08 | Chặn | `GIAO_DICH_SAI_SO` | Giao dịch sai số học, sai dấu (Revenue và Refund không âm, Payment, Deposit và Receivable không dương; `Total` bằng 0 hợp lệ; Revenue âm chỉ ở các trường hợp hợp đồng nêu) hoặc số lượng bằng 0 (D91) | Người ghi | Theo ngày | Có |
 | NA-17 | MOD-08 | Chặn | `TRANG_100_KHONG_CAN` | Giao dịch ở trang 100 không cân hoặc thiếu cặp | Người ghi | Theo ngày | Có |

@@ -15,6 +15,9 @@ public sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
 
         builder.Property(x => x.Status).HasConversion<byte>();
         builder.Property(x => x.CloseKind).HasConversion<byte?>();
+        builder.Property(x => x.BusinessDate).HasColumnType("date");
+        builder.Property(x => x.ClosedBusinessDate).HasColumnType("date");
+        builder.Property(x => x.FirstCountedBusinessDate).HasColumnType("date");
 
         builder.HasIndex(x => new { x.HotelId, x.UserId }).IsUnique().HasFilter("[Status] <> 1").HasDatabaseName("UX_Shift_HotelId_UserId_Open");
         builder.HasIndex(x => new { x.HotelId, x.OpenedAt }).HasDatabaseName("IX_Shift_HotelId_OpenedAt");

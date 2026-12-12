@@ -10,6 +10,7 @@ CREATE TABLE dbo.ShiftOpeningEdit (
     NewOpeningCash                decimal(15,2)   NOT NULL, -- số nguyên từ 0, tối đa 13 chữ số, khác số cũ (BR-M10-020, BR-M10-024)
     EditReason                    nvarchar(500)   NOT NULL, -- từ 1 đến 500 ký tự (BR-M10-024, BR-M10-103)
     CreatedDate                   datetime2       NOT NULL, -- giờ Việt Nam UTC+7 (BR-M10-006)
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc sửa (VW-01), CHỈ để hiển thị «ngày hệ thống + giờ»; trống = lần sửa cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     CreatedUser                   int             NOT NULL, -- người sửa (mã người dùng của core)
     CONSTRAINT PK_ShiftOpeningEdit PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftOpeningEdit_Cash CHECK (OldOpeningCash >= 0 AND OldOpeningCash = FLOOR(OldOpeningCash) AND NewOpeningCash >= 0 AND NewOpeningCash = FLOOR(NewOpeningCash)),

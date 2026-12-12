@@ -13,7 +13,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { SHIFT_CLOSE_KIND, SHIFT_PAGE_SIZE, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO, ShiftTransactionDTO } from '../shift.model';
 import { formatDmy } from '../../room-block/room-block.util';
 import { ShiftService } from '../shift.service';
-import { dayCutRow, editsTruncation, statusKey } from '../shift.util';
+import { dayCutRow, editsTruncation, statusKey, systemAt } from '../shift.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -168,8 +168,8 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
       row('hotel', r.hotelName),
       row('shiftId', r.shift.id, { valueClass: 'g-text--strong' }),
       row('owner', r.shift.userObject?.displayName ?? r.shift.userId),
-      row('openedAt', r.shift.openedAt, { type: 'datetime' }),
-      row('closedAt', r.shift.closedAt, { type: 'datetime' }),
+      row('openedAt', systemAt(r.shift.businessDate, r.shift.openedAt), { type: 'datetime' }),
+      row('closedAt', systemAt(r.shift.closedBusinessDate, r.shift.closedAt), { type: 'datetime' }),
       row('closeKind', r.shift.closeKind === null ? '' : this.translate.instant(r.shift.closeKind === SHIFT_CLOSE_KIND.Forced ? 'shift.closeKindValue.forced' : 'shift.closeKindValue.normal')),
       row('status', this.translate.instant(`shift.statusValue.${statusKey(r.status)}`)),
     ];
@@ -185,7 +185,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
       row('expectedCash', num(r.expectedCash), { valueClass: 'g-text--strong' }),
       row('countedCash', r.numbersHidden ? hidden : this.money(r.shift.countedCash)),
       row('firstCountedCash', r.numbersHidden ? hidden : this.money(r.firstCountedCash)),
-      row('firstCountedAt', r.numbersHidden ? '' : (r.firstCountedAt ?? ''), { type: 'datetime' }),
+      row('firstCountedAt', r.numbersHidden ? '' : (systemAt(r.firstCountedBusinessDate, r.firstCountedAt) ?? ''), { type: 'datetime' }),
       row('recountCount', r.recountCount),
       row('difference', r.numbersHidden ? hidden : this.money(r.shift.difference), { valueClass: 'g-text--strong' }),
       row('differenceReason', r.numbersHidden ? '' : (r.differenceReason ?? '')),
@@ -228,7 +228,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     const list = this.report?.[kind] ?? [];
     return list.map((m) => ({
       ...m,
-      createdText: this.fmtDateTime(m.createdDate),
+      createdText: this.fmtDateTime(systemAt(m.businessDate, m.createdDate)),
       stateText: m.isVoided ? `${this.translate.instant('shift.movement.voided')}${m.voidReason ? ': ' + m.voidReason : ''}`
         : m.approvalStatus === null ? this.translate.instant('shift.movement.effective') : this.translate.instant(`shift.movement.approval.${m.approvalStatus}`),
       markText: [m.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '', m.voidedAfterFirstCount ? this.translate.instant('shift.movement.voidAfterCount') : ''].filter(Boolean).join(' · '),
@@ -250,7 +250,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
 
   /** Dòng lịch sử sửa tiền đầu ca kèm nhãn «ghi sau lần đếm đầu». */
   get editRows() {
-    return (this.report?.openingEdits ?? []).map((e) => ({ ...e, createdText: this.fmtDateTime(e.createdDate), markText: e.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '' }));
+    return (this.report?.openingEdits ?? []).map((e) => ({ ...e, createdText: this.fmtDateTime(systemAt(e.businessDate, e.createdDate)), markText: e.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '' }));
   }
 
   /** In: nạp phụ lục (nếu bật) theo trang; lỗi giữa chừng ⇒ KHÔNG mở hộp in (PRINT_APPENDIX_FAILED). Hộp in là của trình duyệt (R-10-05-29). */

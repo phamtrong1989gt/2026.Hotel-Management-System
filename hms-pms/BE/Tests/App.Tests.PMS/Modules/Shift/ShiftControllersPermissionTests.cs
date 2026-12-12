@@ -9,9 +9,10 @@ public sealed class ShiftControllersPermissionTests
     [Fact]
     public void BangQuyen_Shift() => ControllerPermissionMap.AssertMatches(typeof(ShiftController), new()
     {
-        ["GetCurrent"] = "Index",
+        ["GetCurrent"] = "Index", ["GetCloseSheet"] = "Close", ["GetCashLines"] = "Close",
         ["GetOpenContext"] = "Index",
         ["SearchPaged"] = "Index",
+        ["Count"] = "Index",                    // hàng chip «Tất cả ca»
         ["GetById"] = "Detail",                 // báo cáo bàn giao ca
         ["SearchTransactions"] = "Detail",
         ["SearchCloseRequests"] = "Index",

@@ -16,6 +16,7 @@ import { SCM_RECIPIENT_MAX, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO,
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { addState, buildAddPayload, cleanText, fingerprintOf, formFieldOf, formatDateTime, isValidAmount, mustStop, outcomeKind, sameHotelTurn, trimmedMaxLength } from '../shift-cash-movement.util';
 import { dupIsSame, newCashIntent, sendWithIntent } from '../shift-cash-movement.intent';
+import { systemAt } from '../../shift/shift.util';
 
 interface TopNote {
   tone: 'warn' | 'error';
@@ -92,7 +93,7 @@ export class ShiftCashMovementAddFormComponent extends BaseDialogModuleComponent
   get titleText(): string { return this.translate.instant(this.isDrop ? 'shift-cash-movement.addDrop' : 'shift-cash-movement.addPayout'); }
 
   /** Dải «Ca của bạn mở lúc …». */
-  get openedText(): string { return this.translate.instant('shift-cash-movement.openedAt', { at: formatDateTime(this.context?.openedAt) }); }
+  get openedText(): string { return this.translate.instant('shift-cash-movement.openedAt', { at: formatDateTime(systemAt(this.context?.businessDate, this.context?.openedAt)) }); }
 
   /** Ca không còn Open (chưa có ca / chờ duyệt đóng) ⇒ khoá nút ghi. */
   get blocked(): boolean { return !addState(this.context).enabled; }

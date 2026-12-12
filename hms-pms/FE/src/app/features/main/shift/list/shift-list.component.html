@@ -1,0 +1,54 @@
+<!-- list/shift-list.component.html — «Tất cả ca» (list; ux/kinds/list). Hàng chip trạng thái + «Bộ lọc nâng cao» do g-table-template [host] vẽ (lõi).
+     #cellTpl (`[content]`): Trạng thái (pill + «quá giờ») · tiền · Loại đóng. Số kỳ vọng / đếm / chênh lệch CHỈ có ở ca đã đóng (đếm mù — R-10-05-9): ca chưa đóng để «—».
+     #findTpl: ô khoảng ngày của lõi (không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="shift.emptyFiltered" actionLabel="shift.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="schedule" title="shift.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('status') {
+      <span class="g-status" [class.g-status--info]="element.status === 0" [class.g-status--warn]="element.status === 2"
+        ><mat-icon aria-hidden="true">{{ element.status === 0 ? 'lock_open' : element.status === 2 ? 'hourglass_top' : 'check_circle' }}</mat-icon>{{ statusText(element) }}</span>
+      @if (element.isOverdue) {
+        <span class="g-text--xs g-text--warn"> {{ 'shift.overdueShort' | translate }}</span>
+      }
+    }
+    @case ('openedAt') {
+      <span class="g-num" [attr.title]="element.openedAt | date: 'dd/MM/yyyy HH:mm'">{{ at(element.businessDate, element.openedAt) | date: 'dd/MM/yyyy HH:mm' }}</span>
+    }
+    @case ('closedAt') {
+      <span class="g-num" [attr.title]="element.closedAt | date: 'dd/MM/yyyy HH:mm'">{{ (at(element.closedBusinessDate, element.closedAt) | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
+    }
+    @case ('userId') { <div class="g-text--truncate" [attr.title]="element.userObject?.displayName">{{ element.userObject?.displayName || '—' }}</div> }
+    @case ('difference') { <span class="g-num" [class.g-text--error]="!!element.difference">{{ money(element.difference) }}</span> }
+    @case ('closeKind') { <span>{{ closeKindText(element) }}</span> }
+    @case ('openingCash') { <span class="g-num">{{ money(element.openingCash) }}</span> }
+    @case ('expectedCash') { <span class="g-num">{{ money(element.expectedCash) }}</span> }
+    @case ('countedCash') { <span class="g-num">{{ money(element.countedCash) }}</span> }
+    @case ('approvedByUserId') { <span>{{ element.approvedByName || '—' }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+@if (oneShiftId !== null) {
+  <div class="g-cluster" role="status">
+    <span class="g-text--sm">{{ 'shift.oneShift' | translate: { id: oneShiftId } }}</span>
+    <g-button type="text" size="sm" (click)="setDefaultFind()">{{ 'shift.showAll' | translate }}</g-button>
+  </div>
+}
+<div class="g-text--xs g-text--muted">{{ 'shift.unclosedAlwaysShown' | translate }}</div>
+<div class="tParentLoading g-fill">
+  <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="shift.loadError.title" errorDescription="shift.loadError.hint" (rowDblClick)="openReport($event)"></g-table-template>
+  <g-table-footer [host]="this">
+    <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+  </g-table-footer>
+</div>

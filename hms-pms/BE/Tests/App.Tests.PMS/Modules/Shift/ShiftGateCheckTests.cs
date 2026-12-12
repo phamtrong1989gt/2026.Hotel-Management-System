@@ -125,21 +125,35 @@ public sealed class ShiftGateCheckTests : IDisposable
     }
 
     [Fact]
-    public async Task NA14_CaCuaChinhNguoiDongNgayQuaGio_CanhBao_DungBangChuaVuong_CaNguoiKhacKhongXet()
+    public async Task NA14_CaCuaChinhNguoiDongNgayConMo_LuonChan_KhongCanQuaGio_CaNguoiKhacVaKhachSanKhacKhongXet()
     {
-        _rig.SeedShift(ShiftDayCutRig.Manager, EShiftStatus.PendingClose, "2026-01-01 23:59:00");   // 24 giờ 1 phút trước 03/01 00:00
-        _rig.SeedShift(ShiftDayCutRig.Owner, EShiftStatus.Open, "2025-12-30 00:00:00");            // người khác — thuộc NA-08
+        _rig.SeedShift(ShiftDayCutRig.Owner, EShiftStatus.Open, "2025-12-30 00:00:00");                  // người khác — thuộc NA-08
         _rig.SeedShift(ShiftDayCutRig.Manager, EShiftStatus.Open, "2025-12-25 00:00:00", hotelId: 2);   // chính người đóng ngày nhưng ở khách sạn khác — không xét
+        var none = await _rig.GateChecks().Na14.RunAsync(ShiftDayCutRig.Context(), default);
 
-        var over = await _rig.GateChecks().Na14.RunAsync(ShiftDayCutRig.Context(), default);
-        var exact = await _rig.GateChecks().Na14.RunAsync(ShiftDayCutRig.Context(now: new DateTime(2026, 1, 2, 23, 59, 0)), default);
+        var mine = _rig.SeedShift(ShiftDayCutRig.Manager, EShiftStatus.Open, "2026-01-02 23:59:00");     // mới mở 1 phút — vẫn chặn (#47: không còn ngưỡng giờ)
+        var result = await _rig.GateChecks().Na14.RunAsync(ShiftDayCutRig.Context(), default);
 
-        over.Issues.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        none.Issues.Should().BeEmpty();
+        result.Issues.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            IssueCode = ShiftDayCutRules.OwnOverdue, Level = NightAuditIssueLevel.Warning, ActorUser = (int?)ShiftDayCutRig.Manager,
-            Message = "Ca của 502 mở từ 01/01/2026 23:59 đã quá 24 giờ, đang chờ duyệt đóng và sẽ kéo qua ngày mới. Hãy nhờ quản lý duyệt hoặc rút yêu cầu đóng ca.",
+            IssueCode = "CA_CUA_MINH_CON_MO", Level = NightAuditIssueLevel.Block, ActorUser = (int?)ShiftDayCutRig.Manager, GroupKey = $"Ca {mine}",   // mã đổi ở #48 (cũ CA_NGUOI_DONG_QUA_24H)
+            Message = "Bạn còn ca đang mở. Hãy đóng ca trước khi đóng ngày.",
         });
-        exact.Issues.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task NA14_CaCuaChinhNguoiDongNgayChoDuyetDong_Chan_NoiRoNhoQuanLyDuyetHoacRutYeuCau()
+    {
+        _rig.SeedShift(ShiftDayCutRig.Manager, EShiftStatus.PendingClose, "2026-01-02 08:00:00");
+
+        var result = await _rig.GateChecks().Na14.RunAsync(ShiftDayCutRig.Context(), default);
+
+        result.Issues.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            IssueCode = ShiftDayCutRules.OwnOpen, Level = NightAuditIssueLevel.Block,
+            Message = "Ca của bạn đang chờ duyệt đóng. Hãy nhờ quản lý duyệt hoặc rút yêu cầu đóng ca trước khi đóng ngày.",
+        });
     }
 
     [Fact]
@@ -203,7 +217,7 @@ public sealed class ShiftGateCheckTests : IDisposable
         var descriptors = new[]
         {
             typeof(ShiftOpenNightAuditCheck), typeof(ShiftCashNoShiftNightAuditCheck), typeof(ShiftTransactionLinkNightAuditCheck), typeof(ShiftClosedAuditNightAuditCheck),
-            typeof(ShiftOwnOverdueNightAuditCheck), typeof(ShiftDayCutReopenCheck),
+            typeof(ShiftOwnOpenNightAuditCheck), typeof(ShiftDayCutReopenCheck),
         };
         types.Should().Contain(descriptors);
 

@@ -60,7 +60,7 @@ public partial class ShiftCashMovementService
         {
             ShiftId = shift.Id, Type = type, Amount = amount, Reason = ShiftRules.Clean(model.Reason)!,
             Recipient = type == EShiftCashMovementType.NopKet ? ShiftRules.Clean(model.Recipient) : null,
-            IsVoided = false, ApprovalStatus = overLimit ? EShiftCashApprovalStatus.Pending : null, CreatedDate = now, CreatedUser = me,
+            IsVoided = false, ApprovalStatus = overLimit ? EShiftCashApprovalStatus.Pending : null, CreatedDate = now, BusinessDate = (await _timeSystem.GetAsync(ct))?.Date, CreatedUser = me,
         };
         await _movements.AddAsync(movement, ct);   // HotelId do repository có phạm vi đóng dấu (A-83)
         await _movements.SaveChangesAsync(ct);
@@ -129,6 +129,7 @@ public partial class ShiftCashMovementService
         movement.IsVoided = true;
         movement.VoidReason = reason;
         movement.UpdatedDate = now;
+        movement.VoidedBusinessDate = (await _timeSystem.GetAsync(ct))?.Date;
         movement.UpdatedUser = me;
         _movements.Update(movement);
         await _movements.SaveChangesAsync(ct);
@@ -186,6 +187,7 @@ public partial class ShiftCashMovementService
         movement.ApprovalStatus = decision;
         movement.DecidedByUserId = me;
         movement.DecidedAt = AppClock.Now;
+        movement.DecidedBusinessDate = (await _timeSystem.GetAsync(ct))?.Date;
         movement.DecisionNote = note;
         _movements.Update(movement);
         await _movements.SaveChangesAsync(ct);

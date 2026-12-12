@@ -6,6 +6,8 @@ function: M10-F06
 read_first: 00_index.md
 also_read: [04_F06_nguong-chenh-lech-va-tham-so-kiem-soat.md]
 ---
+
+> **Điều chỉnh sau SRS — decisions Shift #47 (2026-12-12).** Theo mô hình OPERA «đóng hết ca rồi mới sang ngày»: CF-24 (`AllowOtherShiftCarryOver`) đã BỎ khỏi «Tham số ca»; Đóng ngày luôn CHẶN khi còn ca đang mở — ca của người khác là `CA_CON_MO` (NA-08), ca của chính người đóng ngày là `CA_CUA_MINH_CON_MO` (NA-14), cả hai mức Chặn, không còn Cảnh báo «kéo qua ngày mới» và không còn điều kiện quá `MaxShiftHours` giờ. Mọi dòng bên dưới nhắc CF-24, «kéo qua ngày mới» hoặc NA-14 mức Cảnh báo hiểu theo điều chỉnh này; quy tắc hiện hành ở `_contracts/_architecture/features/F-10-07` (R-10-07-24, 25, 31) và F-10-06 (R-10-06-7). Các tiêu chí nghiệm thu bên dưới về CF-24 (bật cảnh báo / tắt chặn) và NA-14 mức Cảnh báo KHÔNG còn hiệu lực; thay bằng: (1) còn ca của người khác ⇒ `CA_CON_MO` mức Chặn dù ca mới mở; (2) còn ca của chính người Đóng ngày ⇒ `CA_CUA_MINH_CON_MO` mức Chặn dù ca mới mở; (3) «Tham số ca» chỉ còn năm giá trị.
 # MOD-10 Nghiệm thu M10-F06 Ngưỡng chênh lệch và tham số kiểm soát ca
 
 | Mã | Cho trước | Khi | Thì | Quy tắc liên quan |

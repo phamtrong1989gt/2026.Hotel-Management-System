@@ -15,6 +15,19 @@ public sealed class ShiftCashMovementAddTests : IDisposable
     public void Dispose() => _rig.Dispose();
 
     [Fact]
+    public async Task NgayHeThong_GhiLucGhiKhoan_ChepVaoBusinessDate_KhongChanKhiChuaCoNgay()
+    {
+        await _rig.OpenAsync(opening: 1_000_000m);
+        (await _rig.Request().Service.Add(CashRig.Drop(100_000m, "bd-1"))).Status.Should().BeTrue("chưa có ngày hệ thống vẫn ghi được");
+        _rig.Shift.Base.Count("SELECT COUNT(*) FROM \"ShiftCashMovement\" WHERE BusinessDate IS NULL").Should().Be(1);
+
+        _rig.Shift.SetSystemDate("2026-12-01");
+        (await _rig.Request().Service.Add(CashRig.Payout(50_000m, "bd-2"))).Status.Should().BeTrue();
+        _rig.Shift.Base.Count("SELECT COUNT(*) FROM \"ShiftCashMovement\" WHERE BusinessDate LIKE '2026-12-01%'").Should().Be(1, "khoản ghi sau khi có ngày hệ thống mang ngày đó");
+        _rig.Shift.Base.Count("SELECT COUNT(*) FROM \"ShiftCashMovement\" WHERE BusinessDate IS NULL").Should().Be(1, "khoản cũ giữ cột trống");
+    }
+
+    [Fact]
     public async Task NopKet_GhiThang_TienKyVongGiamDungSoTien_QuaHaiDuongCuaShift()
     {
         var shiftId = await _rig.OpenAsync(opening: 1_000_000m);

@@ -13,6 +13,8 @@ public sealed class ShiftOpeningEditConfiguration : IEntityTypeConfiguration<Shi
     {
         builder.ToTable("ShiftOpeningEdit", "dbo");
 
+        builder.Property(x => x.BusinessDate).HasColumnType("date");
+
         builder.HasIndex(x => new { x.ShiftId, x.CreatedDate }).HasDatabaseName("IX_ShiftOpeningEdit_ShiftId");
     }
 }

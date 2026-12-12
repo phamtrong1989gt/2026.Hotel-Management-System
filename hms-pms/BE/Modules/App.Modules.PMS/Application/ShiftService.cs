@@ -41,6 +41,7 @@ public partial class ShiftService : IShiftService
     private readonly ICurrentUserService _currentUser;
     private readonly ITransactionExecutor _transaction;
     private readonly IUserMappingService _userMapping;
+    private readonly ITimeSystemView _timeSystem;
     private readonly CommandRequestGuard _guard;
 
     /// <summary>Khởi tạo dịch vụ; <c>CommandRequestGuard</c> dựng từ repository <c>CommandRequest</c> + bộ thực thi giao dịch (lớp dùng chung, không đăng ký DI).</summary>
@@ -82,7 +83,8 @@ public partial class ShiftService : IShiftService
         IResponseService response,
         ICurrentUserService currentUser,
         ITransactionExecutor transaction,
-        IUserMappingService userMapping)
+        IUserMappingService userMapping,
+        ITimeSystemView timeSystem)
     {
         _logger = logger;
         _shifts = shifts;
@@ -103,6 +105,7 @@ public partial class ShiftService : IShiftService
         _currentUser = currentUser;
         _transaction = transaction;
         _userMapping = userMapping;
+        _timeSystem = timeSystem;
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
     }
 

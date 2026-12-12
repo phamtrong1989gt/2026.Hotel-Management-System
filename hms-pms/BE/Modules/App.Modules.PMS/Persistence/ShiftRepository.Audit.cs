@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public partial class ShiftRepository : IShiftAuditQueries
         var shifts = (await ScopedQueryAsync(ct)).AsNoTracking();
         var from = day.Date;
         var next = from.AddDays(1);
-        var transactions = _context.Set<Transaction>().AsNoTracking().Where(t => t.HotelId == hotelId && t.DateSystem >= from && t.DateSystem < next && t.ShiftId != null);   // hotel-scope-ok: bộ lọc H1 của Transaction + HotelId tường minh; chỉ đọc (NA-12)
+        var transactions = _context.Set<Transaction>().AsNoTracking().Where(t => t.HotelId == hotelId && t.DateSystem >= from && t.DateSystem < next && t.ShiftId != null && t.PostMode != FolioRules.PostModeSplit);   // hotel-scope-ok: bộ lọc H1 của Transaction + HotelId tường minh; chỉ đọc (NA-12)
 
         var query =
             from t in transactions
@@ -43,7 +44,7 @@ public partial class ShiftRepository : IShiftAuditQueries
         if (shiftIds.Length == 0) return [];
         // Cùng luật TransactionCashReader (R-10-05-17): chỉ IsCash + HasRealCash; thu = |Σ Total âm| (= Σ −Total của dòng âm), chi = Σ Total dương.
         var rows = await _context.Set<Transaction>().AsNoTracking()   // hotel-scope-ok: bộ lọc H1 của Transaction + HotelId tường minh; chỉ đọc (NA-13)
-            .Where(t => t.HotelId == hotelId && t.ShiftId != null && shiftIds.Contains(t.ShiftId.Value) && t.IsCash && t.HasRealCash)
+            .Where(t => t.HotelId == hotelId && t.ShiftId != null && shiftIds.Contains(t.ShiftId.Value) && t.IsCash && t.HasRealCash && t.ReferentType != FolioRules.ReferentSplit)
             .GroupBy(t => t.ShiftId!.Value)
             .Select(g => new { ShiftId = g.Key, CashIn = g.Sum(t => t.Total < 0 ? -t.Total : 0m), CashOut = g.Sum(t => t.Total > 0 ? t.Total : 0m) })
             .ToListAsync(ct);

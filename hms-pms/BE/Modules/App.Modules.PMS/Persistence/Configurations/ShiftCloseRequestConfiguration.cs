@@ -14,6 +14,8 @@ public sealed class ShiftCloseRequestConfiguration : IEntityTypeConfiguration<Sh
         builder.ToTable("ShiftCloseRequest", "dbo");
 
         builder.Property(x => x.Status).HasConversion<byte>();
+        builder.Property(x => x.BusinessDate).HasColumnType("date");
+        builder.Property(x => x.DecidedBusinessDate).HasColumnType("date");
 
         builder.HasIndex(x => x.ShiftId).IsUnique().HasFilter("[Status] = 0").HasDatabaseName("UX_ShiftCloseRequest_ShiftId_Pending");
         builder.HasIndex(x => x.ShiftId).HasDatabaseName("IX_ShiftCloseRequest_ShiftId");

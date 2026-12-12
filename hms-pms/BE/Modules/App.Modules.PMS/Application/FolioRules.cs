@@ -27,6 +27,12 @@ public static partial class FolioRules
     /// <summary>Tối đa giao dịch cho một lệnh huỷ (R-08-04-4).</summary>
     public const int MaxCancelCount = 200;
 
+    /// <summary><c>EReferentType</c> Split — cặp CHẾT của lệnh chia (phiếu gốc và dòng đảo, cùng trang 100): tổng bằng 0, báo cáo thu / chi KHÔNG tính.</summary>
+    public const byte ReferentSplit = 4;
+
+    /// <summary><c>EPostMode</c> Split — dòng do lệnh chia sinh ra (dòng đảo và các phần): niêm phong ngày KHÔNG đếm thêm.</summary>
+    public const byte PostModeSplit = 2;
+
     /// <summary>Độ dài tối đa lý do / ghi chú (R-08-02-10, R-08-04-17).</summary>
     public const int ReasonMaxLength = 500;
 

@@ -1,0 +1,7 @@
+// shift.component.scss — chỉ BỐ CỤC hàng đầu trang (tab + nút trang cùng hàng, U21; chuyển từ bản mẫu đã duyệt); không màu / cỡ cứng, không !important, không ::ng-deep.
+.sw-head { margin-block-end: var(--g-space-4); }
+.sw-head > g-header {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-block-end: calc(-1 * var(--g-space-3)); // bù lề dưới của đầu màn lõi để nút thẳng tâm với tab
+}

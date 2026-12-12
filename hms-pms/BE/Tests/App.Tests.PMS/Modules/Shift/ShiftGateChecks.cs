@@ -7,5 +7,5 @@ public sealed record ShiftGateChecks(
     ShiftCashNoShiftNightAuditCheck Na11,
     ShiftTransactionLinkNightAuditCheck Na12,
     ShiftClosedAuditNightAuditCheck Na13,
-    ShiftOwnOverdueNightAuditCheck Na14,
+    ShiftOwnOpenNightAuditCheck Na14,
     ShiftDayCutReopenCheck Gate06);

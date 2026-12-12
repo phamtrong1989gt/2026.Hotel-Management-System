@@ -1,5 +1,5 @@
 <!-- setting/shift-setting-form.component.html — M16 «Hộp tham số kiểm soát ca» (form-dialog, dialog-lg, 2 cột; F-10-06). UI/UX HOÃN — control có sẵn, không SCSS riêng.
-     Hai nhóm: «Ngưỡng và hạn mức» (ba công tắc «Dùng …» + ô giá trị) và «Kiểm soát» (CF-24, CF-44, CF-45). Không quyền sửa ⇒ chỉ xem (ô khoá, không nút Lưu). Footer: Lưu (khoá khi y nguyên) + Đóng. -->
+     Hai nhóm: «Ngưỡng và hạn mức» (ba công tắc «Dùng …» + ô giá trị) và «Kiểm soát» (CF-44, CF-45; CF-24 đã bỏ ở #47). Không quyền sửa ⇒ chỉ xem (ô khoá, không nút Lưu). Footer: Lưu (khoá khi y nguyên) + Đóng. -->
 <g-dialog-header [data]="data" [title]="'shift.modal-setting' | translate" icon="tune" [close]="close.bind(this)" />
 <mat-dialog-content>
   @if (state === 'loading') {
@@ -27,15 +27,11 @@
           <ct-field type="toggle" [options]="controlOptions.useLimit" />
           <ct-field type="money" [options]="controlOptions.payoutApprovalLimit" [maxDecimals]="0" />
         </div>
-        <div class="g-form-row">
-          <ct-field type="toggle" [options]="controlOptions.useRecount" />
-          <ct-field type="number" [options]="controlOptions.maxRecountCount" />
-        </div>
+        <!-- Ô «Số lần đếm lại tối đa» ẩn (dev 2026-12-11 bỏ bước «Xem chênh lệch»): ô vẫn nằm trong form nên giá trị đã lưu được giữ nguyên khi bấm Lưu. -->
       </section>
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">security</mat-icon><span>{{ 'shift.setting.sectionControl' | translate }}</span></h3>
         <div class="g-form-row">
-          <ct-field type="toggle" [options]="controlOptions.allowOtherShiftCarryOver" />
           <ct-field type="toggle" [options]="controlOptions.sharedCashDrawer" />
         </div>
         <div class="g-form-row">

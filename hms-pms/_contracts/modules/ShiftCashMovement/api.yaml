@@ -73,7 +73,7 @@ commandVariants:
     fields: [MovementId, DecisionNote, RequestId]
     reason: "DÙNG CHUNG Confirm / Reject — hướng do endpoint quyết."
   ShiftCashMovementSearchPagedCommand:
-    fields: [Type, ApprovalStatus, CreatedDateFrom, CreatedDateTo]
+    fields: [Type, ApprovalStatus, CreatedDateFrom, CreatedDateTo]   # khoảng ngày tính theo ngày hệ thống lúc ghi (BusinessDate; khoản cũ ⇒ ngày thật của CreatedDate) — Shift decisions #44
   ShiftCashMovementPendingSearchPagedCommand:
     fields: []
     reason: "Chỉ phân trang (PageIndex / PageSize của BaseSearchPagedCommand); không lọc (R-10-08-25)."
@@ -81,10 +81,10 @@ commandVariants:
 dtoVariants:
   ShiftCashMovementContextDTO:
     purpose: "Ngữ cảnh M1 / M2 (đếm mù: không số tiền)"
-    fields: [HasShift, ShiftId, ShiftStatus, OpenedAt, FirstCountedAt, PendingCount]
+    fields: [HasShift, ShiftId, ShiftStatus, OpenedAt, BusinessDate, FirstCountedAt, PendingCount]
   ShiftCashMovementItemDTO:
     purpose: "Một khoản (M1 hai bảng, M5)"
-    fields: [Id, ShiftId, Type, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByUserId, DecidedByName, DecidedAt, DecisionNote, CreatedDate, CreatedUser, CreatedUserObject, UpdatedDate, UpdatedUser, VoidedByName, WrittenAfterFirstCount, VoidedAfterFirstCount, IsMine, ShiftStatus]
+    fields: [Id, ShiftId, Type, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByUserId, DecidedByName, DecidedAt, DecidedBusinessDate, DecisionNote, CreatedDate, BusinessDate, CreatedUser, CreatedUserObject, UpdatedDate, VoidedBusinessDate, UpdatedUser, VoidedByName, WrittenAfterFirstCount, VoidedAfterFirstCount, IsMine, ShiftStatus]
   ShiftCashMovementSaveResultDTO:
     purpose: "Kết quả lệnh ghi: ResultCode (OK · ERR-DUP · ERR-STATE · mã từ chối) · IsDuplicate · MovementId · ShiftId · ApprovalStatus · IsVoided · PayoutApprovalLimit (chỉ khi Chờ xác nhận) · OverLimit"
     fields: [IsDuplicate, ResultCode, MovementId, ShiftId, ApprovalStatus, IsVoided, OverLimit, PayoutApprovalLimit]

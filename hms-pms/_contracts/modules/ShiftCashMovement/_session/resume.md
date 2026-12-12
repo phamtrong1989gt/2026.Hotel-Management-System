@@ -19,7 +19,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `29f91c57b7e9dbad`
+- Lần kiểm cuối: 2026-12-12 (VIBE) · `fp` = `72b245ec343ff05c`
 - Đã sinh (2026-12-01, gen-module #27): spec 6 tệp · BE 15 tệp + điểm nối Shift · FE 13 tệp + i18n · test BE 64 ca + node 25 ca · script SSO sso-100
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
@@ -27,6 +27,7 @@
 ## Việc kế tiếp
 
 - Review độc lập (điều phối); chạy sso-100 (`@ConfirmDb`, `@DryRun = 1` trước); kiểm khoá TX-14 trên SQL Server thật.
+- 2026-12-12: thêm `ShiftCashMovement.BusinessDate` (script `2026-12-12_ca-ngay-he-thong.sql` đã chạy trên HMS.OPER dev) — hiển thị «ngày hệ thống + giờ» ở hộp ghi / chi tiết / ghi chú; danh sách khoản chưa đổi (decisions #18, Shift #43). Sau đó (decisions #20, Shift #45): thêm `DecidedBusinessDate` · `VoidedBusinessDate` (script `2026-12-12_ca-ngay-he-thong-dot-2.sql` đã chạy trên HMS.OPER dev) — hộp chi tiết hiện Giờ xác nhận / từ chối và Giờ huỷ theo ngày hệ thống.
 
 ## Không đụng
 

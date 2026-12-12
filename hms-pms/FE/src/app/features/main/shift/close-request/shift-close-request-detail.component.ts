@@ -9,7 +9,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { formatMoneyVi } from '@core/utils/money.util';
 import { ShiftCloseRequestDTO, ShiftDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
-import { requestStatusKey } from '../shift.util';
+import { requestStatusKey, systemAt } from '../shift.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -86,22 +86,22 @@ export class ShiftCloseRequestDetailComponent extends BaseDialogModuleComponent<
 
   /** Dựng các hàng ct-info của hộp từ bản ghi vừa đọc. */
   private show(dto: ShiftCloseRequestDTO): void {
-    const money = (n: number | null) => (n === null ? '' : formatMoneyVi(n, { maxDecimals: 0 }));
+    const money = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatMoneyVi(n, { maxDecimals: 0 }));
     const row = (key: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption =>
       ({ label: this.translate.instant(`shift.request.${key}`), isTranslate: false, value: value === '' ? null : value, ...extra });
     this.info = [
       row('shiftId', dto.shiftId, { valueClass: 'g-text--strong' }),
       row('status', this.translate.instant(`shift.requestStatus.${requestStatusKey(dto.status)}`)),
       row('createdUser', dto.createdUserObject?.displayName ?? dto.createdUser),
-      row('createdDate', dto.createdDate, { type: 'datetime' }),
-      row('openedAt', dto.openedAt, { type: 'datetime' }),
+      row('createdDate', systemAt(dto.businessDate, dto.createdDate), { type: 'datetime' }),
+      row('openedAt', systemAt(dto.openedBusinessDate, dto.openedAt), { type: 'datetime' }),
       row('openingCash', money(dto.openingCash)),
       row('expectedCash', money(dto.expectedCash)),
       row('countedCash', money(dto.countedCash)),
       row('difference', money(dto.difference), { valueClass: 'g-text--strong' }),
       row('thresholdAtRequest', money(dto.thresholdAtRequest)),
       row('updatedUser', dto.updatedUserObject?.displayName ?? dto.updatedUser ?? ''),
-      row('updatedDate', dto.updatedDate ?? '', { type: 'datetime' }),
+      row('updatedDate', systemAt(dto.decidedBusinessDate, dto.updatedDate) ?? '', { type: 'datetime' }),
     ];
     this.noteInfo = [row('differenceReason', dto.differenceReason), row('closeNote', dto.closeNote ?? ''), row('decisionNote', dto.decisionNote ?? '')];
   }

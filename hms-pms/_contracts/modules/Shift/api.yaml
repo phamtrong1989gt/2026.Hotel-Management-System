@@ -1,7 +1,7 @@
 # API CONTRACT — Shift (Ca làm việc) — MOD-10 · F-10-01…06 (module #26 ĐỢT 1) · F-10-07 ĐỢT 2 (A-126) KHÔNG thêm endpoint: bên nhận EV-10 / EV-11 + kiểm cổng MOD-11 (xem module.yaml notes.dayCut / gateChecks)
 # Nguồn: _architecture/features/F-10-01…06 (R-10-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-29, A-104) · conventions §3 (H1, A-83/84).
-# 18 endpoint: đọc ×8 (Index ×5 · Detail ×3) · ghi ×10. KHÔNG Export / Import / Delete / Batch (SRS «không xuất file»; ca Closed bất biến).
-# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 6): Open (K26 + Sửa tiền đầu ca, bài học #28) · Close (K27 + Xem chênh lệch) · WithdrawClose (K28) · Approve (K29) · Reject (K30) · ForceClose (K31 + Xem của quản lý); lưu tham số F-10-06 ⇒ Edit (R67).
+# 21 endpoint: đọc ×11 (Index ×6 · Detail ×3 · Close ×2) · ghi ×10. KHÔNG Export / Import / Delete / Batch (SRS «không xuất file»; ca Closed bất biến).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail (riêng GetCloseSheet · GetCashLines ⇒ Close); ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 6): Open (K26 + Sửa tiền đầu ca, bài học #28) · Close (K27 + phiếu đóng ca + Xem chênh lệch) · WithdrawClose (K28) · Approve (K29) · Reject (K30) · ForceClose (K31 + Xem của quản lý); lưu tham số F-10-06 ⇒ Edit (R67).
 
 baseRoute: api/main/Shift
 
@@ -11,7 +11,20 @@ root:
     route: GetCurrent
     permission: Index
     response: ShiftCurrentDTO
-    note: "M1 / M4 / M5. Ca chưa đóng của CHÍNH người đăng nhập (R-10-01-29 / 30). ĐẾM MÙ: không ExpectedCash / tổng / Difference (R-10-01-31). Ca PendingClose mang nội dung yêu cầu (số đếm, lý do, ghi chú) nhưng KHÔNG tiền kỳ vọng / chênh lệch."
+    note: "M1 / M4 / M5. Ca chưa đóng của CHÍNH người đăng nhập (R-10-01-29 / 30). KHÔNG số tiền mặt phải có trong két, tổng thu chi, Difference (đọc ở GetCloseSheet — decisions #39). Ca PendingClose mang nội dung yêu cầu (số đếm, lý do, ghi chú) nhưng KHÔNG tiền kỳ vọng / chênh lệch."
+  - action: GetCloseSheet
+    method: GET
+    route: GetCloseSheet
+    permission: Close
+    response: ShiftCloseSheetDTO
+    note: "Phiếu đóng ca (M4 / M5; decisions #39). Ca ĐANG MỞ của CHÍNH người đăng nhập (không nhận mã ca): tiền đầu ca, thu, hoàn, nộp két, chi, tiền mặt phải có trong két và DifferenceThreshold. Chỉ đọc, không ghi dấu đếm. Màn của chủ ca đọc mỗi lần nạp ca đang mở (decisions #40). Không có ca / ca không còn Open ⇒ báo lỗi, không dữ liệu."
+  - action: GetCashLines
+    method: GET
+    route: GetCashLines
+    permission: Close
+    query: "ShiftCashLinesCommand"
+    response: List<ShiftCashLineDTO>
+    note: "Chi tiết một khoản của «Tiền trong ca» (hộp «Chi tiết»; decisions #41). Ca ĐANG MỞ của CHÍNH người đăng nhập (không nhận mã ca; không có ca ⇒ «Bạn chưa mở ca», ca chờ duyệt ⇒ từ chối). Kind: 0 thu tiền mặt · 1 hoàn · 2 nộp két · 3 chi (ngoài 0…3 ⇒ «Bộ lọc không hợp lệ»). Giao dịch lọc CÙNG điều kiện với tổng thu / hoàn (IsCash + HasRealCash, bỏ cặp chết của lệnh chia); nộp két / chi lọc bằng ShiftMovementTotals (chưa huỷ; chi không Bị từ chối) nên cộng dòng = số trên phiếu. Số tiền luôn dương; mới nhất trước, 50 / tối đa 100. Chỉ đọc, không nhật ký. Khác SearchTransactions (Detail, ca của người khác, chặn chủ ca của ca chưa đóng — A-108): đây là đường đọc riêng của chủ ca vì số tổng đã cho xem ở GetCloseSheet. Ngày giờ (decisions #43, thay #42): mọi dòng mang DateSystem = ngày hệ thống BÊN CẠNH CreatedDate (giờ thật) — thu / hoàn lấy Transaction.DateSystem, nộp két / chi lấy ShiftCashMovement.BusinessDate (trống với khoản cũ ⇒ màn rơi về giờ thật). Màn hiện «DateSystem + giờ của CreatedDate»."
   - action: GetOpenContext
     method: GET
     route: GetOpenContext
@@ -24,7 +37,14 @@ root:
     permission: Index
     query: "ShiftSearchPagedCommand"
     response: List<ShiftDTO>
-    note: "M14 danh sách ca + M12 ca chưa đóng (Unclosed = true). R-10-05-3…11. Lọc OpenedAtFrom / OpenedAtTo (hậu tố From / To của SearchBuilder, theo OpenedAt, gồm hai đầu; BỎ QUA khi Chưa đóng / Đang mở / Chờ duyệt — R-10-05-4), UserId, Status. ToDate < FromDate ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field OpenedAtTo). Số tiền kỳ vọng / đếm / chênh lệch chỉ có ở ca Closed; FirstCountedCash của ca chưa đóng bị ẩn với chính chủ ca (R-10-05-9). Sắp mặc định OpenedAt giảm dần; 50 / tối đa 100."
+    note: "M14 danh sách ca + M12 ca chưa đóng (tab «Tất cả ca»). R-10-05-3…11 và decisions Shift #32 (D1): khoảng OpenedAtFrom / OpenedAtTo (theo NGÀY HỆ THỐNG lúc mở ca = BusinessDate, ca cũ chưa có thì theo ngày thật của OpenedAt; gồm hai đầu; decisions #44) CHỈ áp cho ca ĐÃ ĐÓNG — ca đang mở / chờ duyệt LUÔN trả dù ngoài khoảng và LUÔN đứng trước ca đã đóng (kể cả khi người dùng chọn cột sắp); trong mỗi nhóm mặc định OpenedAt giảm dần, rồi Id giảm dần. Cột sắp được: Id, OpenedAt, ClosedAt, OpeningCash, Status. Id = đúng một ca (FE nhận ?shiftId= của Đóng ngày), bỏ khoảng ngày. Unclosed = true còn nhận (FE không gửi nữa). «Bộ lọc nâng cao» (filter + filterMeta): CHỈ Id, OpenedAt, ClosedAt, Status, OpeningCash, RecountCount — không bao giờ Expected / Counted / Difference (đếm mù); trường ngoài danh sách ⇒ HTTP 400. ToDate < FromDate ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field OpenedAtTo). Số tiền kỳ vọng / đếm / chênh lệch chỉ có ở ca Closed; FirstCountedCash của ca chưa đóng bị ẩn với chính chủ ca (R-10-05-9). 50 / tối đa 100."
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ShiftSearchPagedCommand"
+    response: List<StatusCountDTO>
+    note: "Số trên hàng chip trạng thái của «Tất cả ca»: cùng bộ lọc với SearchPaged TRỪ Status / Unclosed (nên ca chưa đóng đếm cả ngoài khoảng ngày). Luôn đủ ba nhóm theo thứ tự Open · PendingClose · Closed. Dùng lại quyền Index (không thêm quyền, không script SSO)."
   - action: GetById
     method: GET
     route: GetById/{id}
@@ -78,14 +98,14 @@ root:
     permission: Close
     body: ShiftViewDifferenceCommand
     response: ShiftDifferenceResultDTO
-    note: "Xem chênh lệch của chủ ca (bước một K27; R-10-02-6…15). Nơi DUY NHẤT trả sáu số kỳ vọng của ca chưa đóng. Ghi dấu đếm (FirstCountedCash / FirstCountedAt lần đầu; RecountCount++ các lần sau; LastViewedCountedCash). Chặn: CA_CHUA_MO · ERR-STATE (không Open) · PENDING_PAYOUT · RECOUNT_LIMIT (CF-20) — không lưu. RejectedCloseRequestId miễn một lượt đếm lại (R-10-02-14). Gửi lại cùng RequestId trả đúng kết quả cũ, không tăng RecountCount."
+    note: "Xem chênh lệch của chủ ca (bước một K27; R-10-02-6…15). Từ decisions #39 màn của chủ ca KHÔNG còn gọi (số đọc ở GetCloseSheet); endpoint giữ nguyên hành vi: trả sáu số, kèm DifferenceThreshold (ngưỡng CF-05 đang dùng; trống = không đặt) để FE báo trước «sẽ phải gửi duyệt» (D3, decisions Shift #32); ForceViewDifference KHÔNG trả ngưỡng (đóng cưỡng bức không áp CF-05). Ghi dấu đếm (FirstCountedCash / FirstCountedAt lần đầu; RecountCount++ các lần sau; LastViewedCountedCash). Chặn: CA_CHUA_MO · ERR-STATE (không Open) · PENDING_PAYOUT · RECOUNT_LIMIT (CF-20) — không lưu. RejectedCloseRequestId miễn một lượt đếm lại (R-10-02-14). Gửi lại cùng RequestId trả đúng kết quả cũ, không tăng RecountCount."
   - action: Close
     method: POST
     route: Close
     permission: Close
     body: CloseShiftCommand
     response: ShiftSaveResultDTO
-    note: "K27 CloseShift (R-10-02-2 / 7 / 21…27). Tính lại ExpectedCash, khác ExpectedCashSeen ⇒ ERR-STATE (EXPECTED_CASH_DOI); CountedCash khác LastViewedCountedCash ⇒ ERR-STATE (SO_DEM_KHAC_LAN_XEM). |chênh lệch| > ngưỡng CF-05 ⇒ ShiftCloseRequest Pending + ca PendingClose (NeedsApproval, KHÔNG EV-14); ngược lại ca Closed + ThresholdAtClose + EV-14. Difference ≠ 0 mà thiếu lý do ⇒ field DifferenceReason (không lưu)."
+    note: "K27 CloseShift (R-10-02-2 / 7 / 21…27). Tính lại ExpectedCash, khác ExpectedCashSeen ⇒ ERR-STATE (EXPECTED_CASH_DOI); KHÔNG đòi Xem trước và không so với lần xem (decisions #39). Nhánh chờ duyệt ghi FirstCountedCash / FirstCountedAt nếu còn trống. |chênh lệch| > ngưỡng CF-05 ⇒ ShiftCloseRequest Pending + ca PendingClose (NeedsApproval, KHÔNG EV-14); ngược lại ca Closed + ThresholdAtClose + EV-14. Difference ≠ 0 mà thiếu lý do ⇒ field DifferenceReason (không lưu)."
   - action: WithdrawClose
     method: POST
     route: WithdrawClose
@@ -148,22 +168,31 @@ commandVariants:
   ForceCloseShiftCommand:
     fields: [ShiftId, CountedCash, ExpectedCashSeen, ForceReason, RequestId]
   SaveShiftSettingCommand:
-    fields: [DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount, AllowOtherShiftCarryOver, SharedCashDrawer, MaxShiftHours, ExpectedUpdatedDate, RequestId]
-    reason: "AllowOtherShiftCarryOver / SharedCashDrawer là bool? + [Required] (bài học #13). Công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG gửi: giá trị trống = tắt (R-10-06-10)."
+    fields: [DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount, SharedCashDrawer, MaxShiftHours, ExpectedUpdatedDate, RequestId]
+    reason: "SharedCashDrawer là bool? + [Required] (bài học #13); CF-24 AllowOtherShiftCarryOver đã BỎ ở #47 (Đóng ngày luôn chặn khi còn ca đang mở). Công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG gửi: giá trị trống = tắt (R-10-06-10)."
   ShiftSearchPagedCommand:
-    fields: [OpenedAtFrom, OpenedAtTo, UserId, Status, Unclosed]
+    fields: [Id, OpenedAtFrom, OpenedAtTo, UserId, Status, Unclosed, ClosedAt, OpeningCash, RecountCount]
+    reason: "Thuộc tính trùng cột thực thể (bỏ hậu tố From / To) = trường của «Bộ lọc nâng cao»; UserId đánh dấu SearchIgnore. KHÔNG thêm cột tiền kỳ vọng / đếm / chênh lệch (đếm mù)."
   ShiftCloseRequestSearchPagedCommand:
     fields: [Status, ShiftId]
   ShiftTransactionSearchPagedCommand:
     fields: [ShiftId]
+  ShiftCashLinesCommand:
+    fields: [Kind]
 
 dtoVariants:
   ShiftDTO:
     purpose: "Một dòng danh sách ca (R-10-05-8)"
-    fields: [Id, UserId, UserObject, Status, OpenedAt, ClosedAt, OpeningCash, ExpectedCash, CountedCash, Difference, FirstCountedCash, RecountCount, CloseKind, ApprovedByUserId, ApprovedByName, ClosedByUserId, ClosedByName, IsOverdue]
+    fields: [Id, UserId, UserObject, Status, OpenedAt, BusinessDate, ClosedAt, ClosedBusinessDate, OpeningCash, ExpectedCash, CountedCash, Difference, FirstCountedCash, RecountCount, CloseKind, ApprovedByUserId, ApprovedByName, ClosedByUserId, ClosedByName, IsOverdue]
   ShiftCurrentDTO:
-    purpose: "Ca của tôi (đếm mù)"
-    fields: [HasShift, ShiftId, Status, OpenedAt, OpenMinutes, OpeningCash, ShiftDefinitionId, ShiftDefinitionName, IsOverdue, MaxShiftHours, RecountCount, MaxRecountCount, HasViewedDifference, PendingPayoutCount, CloseRequestId, RequestCountedCash, RequestDifferenceReason, RequestCloseNote, RequestCreatedDate]
+    purpose: "Ca của tôi"
+    fields: [HasShift, ShiftId, Status, OpenedAt, BusinessDate, OpenMinutes, OpeningCash, ShiftDefinitionId, ShiftDefinitionName, IsOverdue, MaxShiftHours, RecountCount, MaxRecountCount, HasViewedDifference, PendingPayoutCount, CloseRequestId, RequestCountedCash, RequestDifferenceReason, RequestCloseNote, RequestCreatedDate, RequestBusinessDate]
+  ShiftCloseSheetDTO:
+    purpose: "Phiếu đóng ca của chủ ca"
+    fields: [ShiftId, OpeningCash, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, DifferenceThreshold]
+  ShiftCashLineDTO:
+    purpose: "Một dòng chi tiết của một khoản trong «Tiền trong ca» (số tiền dương)"
+    fields: [Id, CreatedDate, DateSystem, Content, Note, ReservationId, Amount]
   ShiftOpenContextDTO:
     purpose: "Ngữ cảnh hộp Mở ca"
     fields: [SharedCashDrawer, SuggestedOpeningCash, SuggestedFromUserName, SuggestedFromClosedAt, BlockedCode, BlockedMessage, Definitions, PreselectedDefinitionId, ServerTime]
@@ -174,14 +203,14 @@ dtoVariants:
     fields: [IsDuplicate, ResultCode, ShiftId, Status, CloseRequestId, NeedsApproval, Message, ExpectedCash, CountedCash, Difference]
   ShiftDifferenceResultDTO:
     purpose: "Kết quả Xem chênh lệch — sáu số kỳ vọng + bảng theo phương thức"
-    fields: [IsDuplicate, ResultCode, ShiftId, CountedCash, OpeningCash, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, Difference, RecountCount, Methods, Settles]
+    fields: [IsDuplicate, ResultCode, ShiftId, CountedCash, OpeningCash, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, Difference, RecountCount, Methods, Settles, DifferenceThreshold]
   ShiftMethodRowDTO:
     fields: [ServiceId, ServiceName, IsCash, ReceiptCount, ReceiptTotal, PaymentCount, PaymentTotal, Net]
   ShiftSettleRowDTO:
     fields: [TransactionId, DateSystem, ServiceName, Total]
   ShiftReportDTO:
     purpose: "Báo cáo bàn giao ca (sáu khối)"
-    fields: [Shift, HotelName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, OpeningEditCount, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
+    fields: [Shift, HotelName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, OpeningEditCount, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, FirstCountedBusinessDate, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
   ShiftDayRowDTO:
     fields: [Date, CashIn, CashOut, Settle, NonCashIn, NonCashOut]
   ShiftDayCutDTO:
@@ -189,15 +218,15 @@ dtoVariants:
   ShiftCashMovementDTO:
     fields: [Id, Type, CreatedDate, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByName, DecisionNote, WrittenAfterFirstCount, VoidedAfterFirstCount]
   ShiftOpeningEditDTO:
-    fields: [Id, CreatedDate, EditedByName, OldOpeningCash, NewOpeningCash, EditReason, WrittenAfterFirstCount]
+    fields: [Id, CreatedDate, BusinessDate, EditedByName, OldOpeningCash, NewOpeningCash, EditReason, WrittenAfterFirstCount]   # BusinessDate = ngày hệ thống lúc sửa (decisions #45), chỉ để hiển thị
   ShiftReversalDTO:
     fields: [RealCount, RealTotal, Settles]
   ShiftTransactionDTO:
     fields: [Id, CreatedDate, DateSystem, ReservationId, ServiceName, IsCash, HasRealCash, PaymentRef, Total]
   ShiftCloseRequestDTO:
     purpose: "Yêu cầu đóng ca (M8 / M11)"
-    fields: [Id, ShiftId, Status, CreatedDate, CreatedUser, CreatedUserObject, OpenedAt, OpeningCash, CountedCash, ExpectedCash, Difference, ThresholdAtRequest, DifferenceReason, CloseNote, DecisionNote, UpdatedDate, UpdatedUser, UpdatedUserObject, IsMine]
+    fields: [Id, ShiftId, Status, CreatedDate, BusinessDate, CreatedUser, CreatedUserObject, OpenedAt, OpenedBusinessDate, OpeningCash, CountedCash, ExpectedCash, Difference, ThresholdAtRequest, DifferenceReason, CloseNote, DecisionNote, UpdatedDate, DecidedBusinessDate, UpdatedUser, UpdatedUserObject, IsMine]   # BusinessDate / OpenedBusinessDate / DecidedBusinessDate = ngày hệ thống lúc gửi / lúc mở ca / lúc quyết định (decisions #45), chỉ để hiển thị
   ShiftSettingDTO:
-    fields: [HasRow, DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount, AllowOtherShiftCarryOver, SharedCashDrawer, MaxShiftHours, UpdatedDate, UpdatedUser, UpdatedUserObject, KnownUserCount]
+    fields: [HasRow, DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount, SharedCashDrawer, MaxShiftHours, UpdatedDate, UpdatedUser, UpdatedUserObject, KnownUserCount]
   ShiftSettingSaveResultDTO:
     fields: [IsDuplicate, ResultCode, Changed, Setting]

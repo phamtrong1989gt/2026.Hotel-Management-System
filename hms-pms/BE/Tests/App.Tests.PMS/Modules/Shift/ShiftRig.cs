@@ -77,7 +77,7 @@ public sealed class ShiftRig : IDisposable
             serviceLog, new ShiftRepository(db, _cache, hotel), locks, new ShiftOpeningEditRepository(db, _cache, hotel), new ShiftCloseRequestRepository(db, _cache, hotel),
             new ShiftSettingRepository(db, _cache, hotel), new ShiftCashMovementRepository(db, _cache, hotel), new ShiftDayCutRepository(db, _cache, hotel),
             new ShiftDefinitionRepository(db, _cache, hotel), new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel,
-            new TransactionCashReader(new TransactionRepository(db, _cache, hotel)), events, logService, response, user, transaction, users);
+            new TransactionCashReader(new TransactionRepository(db, _cache, hotel)), events, logService, response, user, transaction, users, new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel));
         return new ShiftRequest(db, hotel, service, locks, events, transaction, journal, serviceLog);
     }
 
@@ -94,11 +94,11 @@ public sealed class ShiftRig : IDisposable
     }
 
     /// <summary>Thêm một giao dịch của ca (Total âm = thu, dương = chi).</summary>
-    public int Transaction(int shiftId, decimal total, bool isCash = true, bool hasRealCash = true, int serviceId = 1, string serviceName = "Tiền mặt", int hotelId = 1)
+    public int Transaction(int shiftId, decimal total, bool isCash = true, bool hasRealCash = true, int serviceId = 1, string serviceName = "Tiền mặt", int hotelId = 1, string? dateSystem = null)
         => Base.SeedRaw("Transaction",
             ("HotelId", hotelId), ("ReservationId", 1), ("ServiceId", serviceId), ("ServiceName", serviceName), ("IsDiscountTrans", 0), ("Nature", 2), ("IsCash", isCash ? 1 : 0), ("BillType", 0),
             ("Page", 1), ("Price", "0.0"), ("Quantity", "1.0"), ("TaxRate", "0.0"), ("ServiceRate", "0.0"), ("TotalDiscount", "0.0"), ("TotalFirstTax", "0.0"), ("TotalService", "0.0"),
-            ("TotalTax", "0.0"), ("Total", Number(total)), ("IsNET", 0), ("DateSystem", Stamp), ("ShiftId", shiftId), ("HasRealCash", hasRealCash ? 1 : 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
+            ("TotalTax", "0.0"), ("Total", Number(total)), ("IsNET", 0), ("DateSystem", dateSystem ?? Stamp), ("ShiftId", shiftId), ("HasRealCash", hasRealCash ? 1 : 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
 
     public int ShiftDefinition(int hotelId, string name, string start, string end, bool active = true, int order = 1)
         => Base.SeedRaw("ShiftDefinition",
@@ -112,9 +112,27 @@ public sealed class ShiftRig : IDisposable
     public void SetSettingThreshold(int hotelId, decimal threshold)
         => Base.Execute($"UPDATE \"ShiftSetting\" SET DifferenceThreshold = {Number(threshold)} WHERE HotelId = {hotelId}");
 
+    /// <summary>Thêm một khoản nộp két (type 0) / chi (type 1) của ca; <paramref name="approval"/>: null · 0 chờ · 1 đã xác nhận · 2 bị từ chối.</summary>
+    public int Movement(int shiftId, int type, decimal amount, string reason, bool voided = false, int? approval = null, string? recipient = null, string? businessDate = null)
+        => Base.SeedRaw("ShiftCashMovement",
+            ("HotelId", 1), ("ShiftId", shiftId), ("Type", type), ("Amount", Number(amount)), ("Reason", reason), ("Recipient", recipient), ("IsVoided", voided ? 1 : 0), ("ApprovalStatus", approval), ("CreatedDate", Stamp), ("BusinessDate", businessDate), ("CreatedUser", Owner));
+
     public void PendingPayout(int shiftId, decimal amount)
         => Base.SeedRaw("ShiftCashMovement",
             ("HotelId", 1), ("ShiftId", shiftId), ("Type", 1), ("Amount", Number(amount)), ("Reason", "chi"), ("IsVoided", 0), ("ApprovalStatus", 0), ("CreatedDate", Stamp), ("CreatedUser", Owner));
+
+    /// <summary>Đặt ngày hệ thống (<c>TimeSystem</c>) của khách sạn: Mở ca / Đóng ca / ghi khoản chép ngày này vào cột <c>BusinessDate</c> (decisions #43).</summary>
+    public void SetSystemDate(string date, int hotelId = 1)
+    {
+        if (Base.Count($"SELECT COUNT(*) FROM \"TimeSystem\" WHERE HotelId = {hotelId}") == 0)
+            Base.SeedRaw("TimeSystem", ("HotelId", hotelId), ("Date", date));
+        else
+            Base.Execute($"UPDATE \"TimeSystem\" SET Date = '{date}' WHERE HotelId = {hotelId}");
+    }
+
+    /// <summary>Đếm ca có <c>column</c> (BusinessDate / ClosedBusinessDate) khớp ngày <paramref name="date"/> (<c>yyyy-MM-dd</c>); null = đếm ca có cột trống.</summary>
+    public long ShiftsWithDate(string column, string? date)
+        => Base.Count(date is null ? $"SELECT COUNT(*) FROM \"Shift\" WHERE {column} IS NULL" : $"SELECT COUNT(*) FROM \"Shift\" WHERE {column} LIKE '{date}%'");
 
     public long Shifts() => Base.Count("SELECT COUNT(*) FROM \"Shift\"");
 

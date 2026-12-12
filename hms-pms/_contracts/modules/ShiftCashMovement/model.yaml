@@ -26,10 +26,13 @@ root:
     - { name: ApprovalStatus, type: "EShiftCashApprovalStatus?", sqlType: tinyint, serverComputed: true, stateMachine: true }   # trống · 0 Pending · 1 Confirmed · 2 Rejected (R-10-08-10 / 17)
     - { name: DecidedByUserId, type: "int?", serverComputed: true }                             # K34 / K35
     - { name: DecidedAt, type: "DateTime?", serverComputed: true, sqlType: datetime2 }
+    - { name: DecidedBusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }   # Shift decisions #45: ngày hệ thống lúc xác nhận / từ chối; chỉ để hiển thị
     - { name: DecisionNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", commandOnly: true }
     - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: BusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }      # Shift decisions #43: ngày hệ thống lúc ghi khoản (VW-01), chỉ để hiển thị
     - { name: CreatedUser, type: int, audit: true }                                             # chủ ca
     - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }                 # = lúc HUỶ (R-10-08-32)
+    - { name: VoidedBusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }    # Shift decisions #45: ngày hệ thống lúc HUỶ (đi cùng UpdatedDate); chỉ để hiển thị
     - { name: UpdatedUser, type: "int?", audit: true }                                          # = người HUỶ
 
   stateMachine:
@@ -56,7 +59,7 @@ root:
     filters:
       - { field: Type, multiValue: false }
       - { field: ApprovalStatus, multiValue: false }
-      - { field: CreatedDate, mode: range }      # Giờ ghi (khoảng ngày)
+      - { field: CreatedDate, mode: range }      # Giờ ghi (khoảng ngày) — tính theo ngày hệ thống lúc ghi (BusinessDate; khoản cũ ⇒ ngày thật), Shift decisions #44
     defaultSort:
       - { field: CreatedDate, direction: desc, order: 1 }   # R-10-08-26
       - { field: Id, direction: desc, order: 2 }

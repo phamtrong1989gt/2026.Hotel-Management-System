@@ -159,21 +159,140 @@ public sealed class ShiftCloseTests : IDisposable
     }
 
     [Fact]
-    public async Task DongCa_SoDemKhacLanXem_ErrState_VaThieuLyDoKhiLech_LoiODuoiO()
+    public async Task DongCa_SoDemKhacLanXemTruocDay_VanDong_VaThieuLyDoKhiLech_LoiODuoiO()
     {
-        await OpenWithCashAsync();
-        await _rig.Request().Service.ViewDifference(View(1_200_000m));
+        var shiftId = await OpenWithCashAsync();
+        await _rig.Request().Service.ViewDifference(View(1_200_000m));   // ca đã từng «Xem chênh lệch» ở bản cũ không bị kẹt
 
-        var differs = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_100_000m, ExpectedCashSeen = Expected, DifferenceReason = "x", RequestId = "c1" });
-        differs.Data.ResultCode.Should().Be("ERR-STATE");
-        differs.Message.Should().Be("Số đếm khác số bạn đã xem chênh lệch, vui lòng bấm Xem chênh lệch lại.");
-        _rig.Base.Rows("SELECT ReasonCode FROM \"CommandRequest\" WHERE RequestId = 'c1'").Should().Equal("SO_DEM_KHAC_LAN_XEM");
-
-        var noReason = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_200_000m, ExpectedCashSeen = Expected, RequestId = "c2" });
+        var noReason = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_100_000m, ExpectedCashSeen = Expected, RequestId = "c1" });
         noReason.Status.Should().BeFalse();
         noReason.Field.Should().Be("DifferenceReason");
-        noReason.Message.Should().Be("Chênh lệch -50,000 khác 0, vui lòng nhập lý do.");
+        noReason.Message.Should().Be("Chênh lệch -150,000 khác 0, vui lòng nhập lý do.");
         _rig.ShiftsWithStatus(0).Should().Be(1);
+
+        var closed = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_100_000m, ExpectedCashSeen = Expected, DifferenceReason = "x", RequestId = "c2" });
+        closed.Status.Should().BeTrue(closed.Message);
+        _rig.Base.Rows($"SELECT Status, CAST(CountedCash AS REAL), CAST(FirstCountedCash AS REAL) FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("1|1100000|1200000");
+    }
+
+    [Fact]
+    public async Task DongCa_KhongCanXem_VuotNguong_GhiSoDemLanDau_RutRoiDemLaiVanGiu()
+    {
+        var shiftId = await OpenWithCashAsync();
+        _rig.SetSetting(1, threshold: 10_000m);
+
+        var sent = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_200_000m, ExpectedCashSeen = Expected, DifferenceReason = "Thiếu", RequestId = "c1" });
+
+        sent.Status.Should().BeTrue(sent.Message);
+        sent.Data.NeedsApproval.Should().BeTrue();
+        _rig.Base.Rows($"SELECT Status, CAST(FirstCountedCash AS REAL), FirstCountedAt IS NOT NULL FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("2|1200000|1");
+
+        await _rig.Request().Service.WithdrawClose(new WithdrawShiftCloseCommand { WithdrawReason = "Đếm nhầm", RequestId = "w1" });
+        var again = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = Expected, ExpectedCashSeen = Expected, RequestId = "c2" });
+
+        again.Status.Should().BeTrue(again.Message);
+        _rig.Base.Rows($"SELECT Status, CAST(CountedCash AS REAL), CAST(FirstCountedCash AS REAL) FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("1|1250000|1200000");
+    }
+
+    [Fact]
+    public async Task PhieuDongCa_CaDangMoTraDuSo_KhongCoCaHoacChoDuyetThiTuChoi_KhongGhi()
+    {
+        var none = await _rig.Request().Service.GetCloseSheet();
+        none.Status.Should().BeFalse();
+        none.Message.Should().Be("Bạn chưa mở ca");
+
+        var shiftId = await OpenWithCashAsync();
+        _rig.SetSetting(1, threshold: 10_000m);
+
+        var sheet = await _rig.Request().Service.GetCloseSheet();
+
+        sheet.Status.Should().BeTrue(sheet.Message);
+        var data = sheet.Data;
+        (data.ShiftId, data.OpeningCash, data.TotalCashIn, data.TotalCashOut, data.TotalDrop, data.TotalPayout).Should().Be((shiftId, 1_000_000m, 300_000m, 50_000m, 0m, 0m));
+        (data.ExpectedCash, data.DifferenceThreshold).Should().Be((Expected, 10_000m));
+        _rig.Base.Rows($"SELECT FirstCountedCash IS NULL, LastViewedCountedCash IS NULL FROM \"Shift\" WHERE Id = {shiftId}").Should().Equal("1|1");
+
+        await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_200_000m, ExpectedCashSeen = Expected, DifferenceReason = "Thiếu", RequestId = "c1" });
+        (await _rig.Request().Service.GetCloseSheet()).Status.Should().BeFalse("ca chờ duyệt: không còn phiếu đóng ca");
+    }
+
+    [Fact]
+    public async Task ChiTietKhoan_CongDongBangSoTrenPhieu_ChiLayKhoanDuocTinh_DungQuyenVaCa()
+    {
+        (await _rig.Request().Service.GetCashLines(new Lines(0))).Message.Should().Be("Bạn chưa mở ca");
+
+        var shiftId = await OpenWithCashAsync();
+        _rig.Transaction(shiftId, -120_000m, dateSystem: "2025-12-01 00:00:00");       // thu thứ hai, ngày hệ thống lệch giờ thật
+        _rig.Transaction(shiftId, 30_000m, serviceName: "Hoàn tiền mặt");              // hoàn thứ hai
+        _rig.Transaction(shiftId + 99, -999_000m);                                     // ca khác: không vào
+        _rig.Movement(shiftId, 0, 500_000m, "Nộp két sáng", businessDate: "2025-12-01");
+        _rig.Movement(shiftId, 0, 70_000m, "Nộp nhầm", voided: true);                  // đã huỷ: không vào
+        _rig.Movement(shiftId, 1, 40_000m, "Mua nước", approval: 1, recipient: "Anh Nam");
+        _rig.Movement(shiftId, 1, 25_000m, "Bị từ chối", approval: 2);                 // bị từ chối: không vào
+        var sheet = (await _rig.Request().Service.GetCloseSheet()).Data;
+
+        var receipts = (await _rig.Request().Service.GetCashLines(new Lines(0))).Data;
+        var refunds = (await _rig.Request().Service.GetCashLines(new Lines(1))).Data;
+        var drops = (await _rig.Request().Service.GetCashLines(new Lines(2))).Data;
+        var payouts = (await _rig.Request().Service.GetCashLines(new Lines(3))).Data;
+
+        receipts.Sum(x => x.Amount).Should().Be(sheet.TotalCashIn);
+        refunds.Sum(x => x.Amount).Should().Be(sheet.TotalCashOut);
+        drops.Sum(x => x.Amount).Should().Be(sheet.TotalDrop);
+        payouts.Sum(x => x.Amount).Should().Be(sheet.TotalPayout);
+        (receipts.Count, refunds.Count, drops.Count, payouts.Count).Should().Be((2, 2, 1, 1));
+        payouts.Single().Should().Match<App.Modules.PMS.Application.DTO.ShiftCashLineDTO>(x => x.Content == "Mua nước" && x.Note == "Anh Nam" && x.Amount == 40_000m);
+        receipts.Select(x => x.Id).Should().BeInDescendingOrder("mới nhất trước");
+        receipts.Should().Contain(x => x.DateSystem == new DateTime(2025, 12, 1) && x.CreatedDate.Year == 2026, "dòng thu / hoàn mang ngày hệ thống của giao dịch, tách khỏi giờ thật");
+        receipts.Concat(refunds).Should().OnlyContain(x => x.DateSystem != null, "giao dịch luôn có ngày hệ thống");
+        drops.Single().DateSystem.Should().Be(new DateTime(2025, 12, 1), "khoản nộp két mang ngày hệ thống lúc ghi (decisions #43)");
+        payouts.Single().DateSystem.Should().BeNull("khoản có từ trước khi có cột: trống, màn rơi về giờ thật");
+
+        (await _rig.Request().Service.GetCashLines(new Lines(4))).Status.Should().BeFalse("loại khoản ngoài 0…3");
+        (await _rig.Request().Service.GetCashLines(new Lines(-1))).Status.Should().BeFalse();
+        (await _rig.Request(ShiftRig.Owner + 1).Service.GetCashLines(new Lines(0))).Message.Should().Be("Bạn chưa mở ca", "người khác không đọc được ca của chủ ca");
+
+        _rig.SetSetting(1, threshold: 10_000m);
+        await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_200_000m, ExpectedCashSeen = sheet.ExpectedCash, DifferenceReason = "Thiếu", RequestId = "c-lines" });
+        (await _rig.Request().Service.GetCashLines(new Lines(0))).Status.Should().BeFalse("ca chờ duyệt: số két không hiện");
+    }
+
+    [Fact]
+    public async Task NgayHeThong_GhiLucMoCa_VaLucDongCa_KhongChanMoCaKhiChuaCoNgay()
+    {
+        await _rig.OpenAsync(ShiftRig.Owner, 100m);                                      // chưa có TimeSystem: vẫn mở được, cột trống
+        _rig.ShiftsWithDate("BusinessDate", null).Should().Be(1, "khách sạn chưa có ngày hệ thống ⇒ không chặn, chỉ để trống");
+
+        _rig.SetSystemDate("2026-12-01");
+        (await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 100m, ExpectedCashSeen = 100m, RequestId = "bd-close-0" })).Status.Should().BeTrue();
+        _rig.ShiftsWithDate("ClosedBusinessDate", "2026-12-01").Should().Be(1, "đóng ca chép ngày hệ thống lúc đóng");
+        _rig.ShiftsWithDate("BusinessDate", null).Should().Be(1, "ca mở trước khi có ngày hệ thống giữ cột trống");
+
+        (await _rig.Request().Service.Open(_rig.OpenCommand(100m, "bd-open-2"))).Status.Should().BeTrue();   // ca mới mở lúc ngày hệ thống 01/12 (RequestId mới: lệnh cũ trả lại kết quả đã lưu)
+        _rig.ShiftsWithDate("BusinessDate", "2026-12-01").Should().Be(1, "Mở ca chép ngày hệ thống lúc mở");
+        var current = (await _rig.Request().Service.GetCurrent()).Data;
+        current.BusinessDate.Should().Be(new DateTime(2026, 12, 1));
+    }
+
+    private sealed class Lines : ShiftCashLinesCommand
+    {
+        public Lines(int kind) { Kind = kind; PageIndex = 1; PageSize = 100; }
+    }
+
+    [Fact]
+    public async Task NgayHeThong_RutYeuCau_GhiNgayQuyetDinhVaKhongChanKhiChuaCoNgay()
+    {
+        await _rig.OpenAsync(ShiftRig.Owner, 100m);
+        _rig.SetSetting(1, threshold: 10m);
+        await _rig.Request().Service.ViewDifference(View(40m));
+        await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 40m, ExpectedCashSeen = 100m, DifferenceReason = "Mất", RequestId = "c1" });   // chưa có ngày hệ thống: vẫn gửi được, cột trống
+        _rig.Base.Rows("SELECT BusinessDate IS NULL FROM \"ShiftCloseRequest\"").Should().Equal("1");
+        _rig.Base.Rows("SELECT FirstCountedBusinessDate IS NULL FROM \"Shift\"").Should().Equal("1");
+
+        _rig.SetSystemDate("2026-12-04");
+        (await _rig.Request().Service.WithdrawClose(new WithdrawShiftCloseCommand { WithdrawReason = "Đếm nhầm", RequestId = "w1" })).Status.Should().BeTrue();
+
+        _rig.Base.Rows("SELECT BusinessDate IS NULL, substr(DecidedBusinessDate, 1, 10) FROM \"ShiftCloseRequest\"").Should().Equal("1|2026-12-04");
     }
 
     [Fact]
@@ -198,14 +317,14 @@ public sealed class ShiftCloseTests : IDisposable
     }
 
     [Fact]
-    public async Task DemMu_GetCurrentVaDanhSach_KhongTraSoKyVong_ChinhChuCaKhongThayDemLanDau()
+    public async Task GetCurrent_KhongTraSoKet_DanhSachVanAn()
     {
         var shiftId = await OpenWithCashAsync();
         await _rig.Request().Service.ViewDifference(View(1_200_000m));
 
         var current = await _rig.Request().Service.GetCurrent();
         current.Data.HasViewedDifference.Should().BeTrue();
-        typeof(App.Modules.PMS.Application.DTO.ShiftCurrentDTO).GetProperties().Select(x => x.Name).Should().NotContain(["ExpectedCash", "Difference", "TotalCashIn", "LastViewedCountedCash"]);
+        typeof(App.Modules.PMS.Application.DTO.ShiftCurrentDTO).GetProperties().Select(x => x.Name).Should().NotContain(["Difference", "ExpectedCash", "TotalCashIn", "DifferenceThreshold", "LastViewedCountedCash"], "số két chỉ đọc qua GetCloseSheet (quyền Close)");
 
         var mine = await _rig.Request().Service.SearchPagedAsync(new ShiftSearchPagedCommand { Unclosed = true });
         var row = mine.Data.Single(x => x.Id == shiftId);
@@ -213,5 +332,19 @@ public sealed class ShiftCloseTests : IDisposable
 
         var manager = await _rig.Request(ShiftRig.Manager).Service.SearchPagedAsync(new ShiftSearchPagedCommand { Unclosed = true });
         manager.Data.Single(x => x.Id == shiftId).FirstCountedCash.Should().Be(1_200_000m, "người khác thấy số đếm lần đầu (R-10-05-9)");
+    }
+
+    [Fact]
+    public async Task GetCurrent_CaChoDuyet_TraNoiDungYeuCau()
+    {
+        await OpenWithCashAsync();
+        _rig.SetSetting(1, threshold: 10_000m);
+        await _rig.Request().Service.ViewDifference(View(1_200_000m));
+        await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_200_000m, ExpectedCashSeen = Expected, DifferenceReason = "Thiếu", RequestId = "c-pending" });
+
+        var current = await _rig.Request().Service.GetCurrent();
+
+        current.Data.Status.Should().Be(EShiftStatus.PendingClose);
+        current.Data.RequestCountedCash.Should().Be(1_200_000m);
     }
 }

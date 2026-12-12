@@ -39,4 +39,4 @@
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Add" [saveApi]="saveApi" [saveLabel]="'shift-cash-movement.confirmAdd' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Add" [saveApi]="saveApi" [saveLabel]="'shift-cash-movement.confirmAdd' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="state === 'loading'" [closeAction]="close.bind(this)" [jumpToInvalid]="true" />

@@ -10,9 +10,9 @@
 ##   Open          → [tra RequestId] → kiểm đầu vào → TX-14 { (CF-44: khoá mọi ca khách sạn) → kiểm chưa có ca chưa đóng → số bàn giao → ca định nghĩa → INSERT Shift → nhật ký OpenShift → CommandRequest }
 ##   EditOpening   → TX-14 { khoá Shift → kiểm Open → UPDATE OpeningCash + INSERT ShiftOpeningEdit → nhật ký → CommandRequest }
 ##   ViewDifference→ TX-14 { khoá Shift → kiểm Open / không khoản chi chờ / CF-20 → ghi dấu đếm → nhật ký → CommandRequest }
-##   Close         → TX-14 { khoá Shift → tính lại ExpectedCash, so ExpectedCashSeen / LastViewed → ≤ ngưỡng: Closed + EV-14 · > ngưỡng: ShiftCloseRequest Pending + PendingClose → nhật ký → CommandRequest }
+##   Close         → TX-14 { khoá Shift → tính lại ExpectedCash, so ExpectedCashSeen → ≤ ngưỡng: Closed + EV-14 · > ngưỡng: ShiftCloseRequest Pending + PendingClose → nhật ký → CommandRequest }
 ##   WithdrawClose / Approve / Reject / ForceClose: TX-14 tương tự (xem flow.md)
-##   SaveSetting   → [tra RequestId] → kiểm sáu giá trị → { so ExpectedUpdatedDate → INSERT / UPDATE ShiftSetting → nhật ký } — KHÔNG TX-14 (R-10-06-17)
+##   SaveSetting   → [tra RequestId] → kiểm năm giá trị → { so ExpectedUpdatedDate → INSERT / UPDATE ShiftSetting → nhật ký } — KHÔNG TX-14 (R-10-06-17)
 ##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG; ERR-BUSY và mọi từ chối khác không lưu.
 ## ════════════════════════════════════════════════════════════════════════
 
@@ -29,7 +29,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN
   dbSchema: dbo
   dbTable: Shift
-  description: "Ca làm việc (MOD-10 · F-10-01…06, ĐỢT 1; K26 OpenShift · K27 CloseShift · K28 WithdrawClose · K29 ApproveShift · K30 RejectShift · K31 ForceCloseShift): thu ngân mở ca với tiền mặt đầu ca, đóng ca theo hai bước đếm mù (Xem chênh lệch → Đóng), chênh lệch vượt ngưỡng cần người thứ hai duyệt; quản lý đóng cưỡng bức ca quên đóng; danh sách ca và báo cáo bàn giao in được; tham số kiểm soát ca (CF-05/19/20/24/44/45). ĐỢT 2 F-10-07 (A-126; K36 hệ thống, không quyền): bên nhận EV-10 / EV-11 ghi ShiftDayCut; kiểm ca GATE-05 NA-11…14 (NA-08 của #24) + GATE-06; báo cáo bàn giao chia theo ngày kinh doanh."
+  description: "Ca làm việc (MOD-10 · F-10-01…06, ĐỢT 1; K26 OpenShift · K27 CloseShift · K28 WithdrawClose · K29 ApproveShift · K30 RejectShift · K31 ForceCloseShift): thu ngân mở ca với tiền mặt đầu ca, đóng ca một bước (bảng tiền phải có trong két luôn hiện; gõ số đếm rồi đóng; decisions #39 / #40), chênh lệch vượt ngưỡng cần người thứ hai duyệt; quản lý đóng cưỡng bức ca quên đóng; danh sách ca và báo cáo bàn giao in được; tham số kiểm soát ca (CF-05/19/20/24/44/45). ĐỢT 2 F-10-07 (A-126; K36 hệ thống, không quyền): bên nhận EV-10 / EV-11 ghi ShiftDayCut; kiểm ca GATE-05 NA-11…14 (NA-08 của #24) + GATE-06; báo cáo bàn giao chia theo ngày kinh doanh."
 
 rootFeatures:
   - searchPaged
@@ -59,7 +59,7 @@ notes:
     TX-14: interface IShiftRowLock (ShiftRepository.Locks.cs, cùng thể hiện): (1) LockSystemTimeSharedAsync = TimeSystem WITH (HOLDLOCK, ROWLOCK) WHERE HotelId = {p}; (2) LockShiftAsync = Shift WITH (XLOCK, HOLDLOCK, ROWLOCK) WHERE Id AND HotelId; (3) LockHotelShiftsAsync = mọi ca khách sạn khi CF-44 bật (Mở ca).
     SET LOCK_TIMEOUT = CF-31 + 5 giây ⇒ ShiftLockTimeoutException ⇒ ERR-BUSY (không lưu RequestId). Ca ĐỘC LẬP ngày kinh doanh: không so ngày hệ thống, không ERR-DAY.
   blindCount: |
-    Đếm mù (R-10-01-31, R-10-02-8, R-10-05-9): ExpectedCash / TotalCashIn / TotalCashOut / TotalDrop / TotalPayout / Difference của ca chưa đóng CHỈ có trong kết quả lệnh ViewDifference; mọi DTO khác để trống (máy chủ không trả). LastViewedCountedCash / ThresholdAtClose(Set) nội bộ — không DTO nào có.
+    Số két của ca chưa đóng (dev 2026-12-11, decisions #39 thay đếm mù ở màn chủ ca): ExpectedCash / TotalCashIn / TotalCashOut / TotalDrop / TotalPayout / ngưỡng đọc ở GetCloseSheet (quyền Close) và kết quả ViewDifference; GetCurrent và danh sách KHÔNG trả (R-10-05-9 giữ). Difference chỉ do FE tính khi đang gõ và máy chủ tính lúc đóng. LastViewedCountedCash / ThresholdAtClose(Set) nội bộ — không DTO nào có.
   cashReader: |
     ITransactionCashReader (A-104 mục 2): hiện thực TransactionCashReader đọc thẳng bảng Transaction (ShiftId, IsCash, HasRealCash, Total…) — bằng 0 tới khi #31 Folio ghi ShiftId; #31 thay hiện thực. MOD-10 không ghi Transaction.ShiftId (R-10-01-32).
   cashMovements: |
@@ -72,12 +72,12 @@ notes:
     EventId tất định "EV-10|EV-11:{HotelId}:{NightAuditLogId}" (decisions #23 — H3 chưa có EventId, A-55). Phong bì thiếu mã dòng / thời điểm ⇒ không ghi + log lỗi (R-10-07-6); thiếu người / ngày ⇒ ghi cột trống.
     Khách sạn của sự kiện khác khách sạn của request ⇒ không ghi + log (R-10-07-39). MỌI lỗi chỉ log, KHÔNG ném (đóng / mở lại ngày đã commit; bên nhận đứng sau vẫn chạy). Không nhật ký adm.Log, không CommandRequest (R-10-07-38).
   gateChecks: |
-    INightAuditCheck do MOD-10 đăng ký (CHỈ ĐỌC, dạng tập, trần 200 dòng + 20 người do NightAuditCheckResult.From): NA-08 ShiftOpenNightAuditCheck (#24, không đổi) ·
+    INightAuditCheck do MOD-10 đăng ký (CHỈ ĐỌC, dạng tập, trần 200 dòng + 20 người do NightAuditCheckResult.From): NA-08 ShiftOpenNightAuditCheck (#24; từ #47 CA_CON_MO luôn Chặn, không đọc ShiftSetting) ·
     NA-11 ShiftCashNoShiftNightAuditCheck (TIEN_MAT_KHONG_CA, Chặn — R-10-07-26) · NA-12 ShiftTransactionLinkNightAuditCheck (GIAO_DICH_GAN_CA_SAI Cảnh báo cần lý do / GIAO_DICH_KHAC_CHU_CA Cảnh báo — R-10-07-27) ·
     NA-13 ShiftClosedAuditNightAuditCheck (CA_DONG_LECH_SO_LIEU cần lý do / CA_THIEU_GIAI_TRINH / CA_GHI_SAU_DEM_DAU — R-10-07-28…30; khoảng (DayStartAt, DayEndAt]) ·
-    NA-14 ShiftOwnOverdueNightAuditCheck (CA_NGUOI_DONG_QUA_24H, Cảnh báo — R-10-07-31) · GATE-06 ShiftDayCutReopenCheck (Reopen: CA_SAU_DONG_NGAY Chặn / CA_CHUA_NHAN_SU_KIEN — chưa có mốc nào ⇒ Cảnh báo A-126, mốc mới nhất Reopen ⇒ Chặn; SetDate: CA_TU_NGAY_SUA Chặn — R-10-07-33, 34).
+    NA-14 ShiftOwnOpenNightAuditCheck (CA_CUA_MINH_CON_MO, Chặn từ #47 — R-10-07-31) · GATE-06 ShiftDayCutReopenCheck (Reopen: CA_SAU_DONG_NGAY Chặn / CA_CHUA_NHAN_SU_KIEN — chưa có mốc nào ⇒ Cảnh báo A-126, mốc mới nhất Reopen ⇒ Chặn; SetDate: CA_TU_NGAY_SUA Chặn — R-10-07-33, 34).
     NA-12 / NA-13 gom ở CSDL (A-123(3); decisions #30): IShiftAuditQueries (ShiftRepository.Audit.cs, cùng thể hiện IShiftRepository) — NA-12 một truy vấn nối trái Transaction ⟕ Shift chỉ trả dòng vướng; NA-13 Sum thu / chi tiền mặt thật (IsCash + HasRealCash, cùng luật TransactionCashReader) và Sum Nộp két / Chi theo CÙNG luật Domain/ShiftMovementTotals với MovementTotalsAsync, Count khoản / lần sửa sau FirstCountedAt.
   idempotency: |
-    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Lệnh Xem chênh lệch có RequestId riêng (sinh mới khi đổi số đếm). Chỉ OK và ERR-STATE lưu theo RequestId; ERR-STATE do ExpectedCash đổi lưu thêm ShiftId + CountedCash trong ResultJson (thay cột phụ CommandRequest chưa có — DEVIATION D3).
+    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Lệnh Xem chênh lệch (chỉ còn đóng cưỡng bức) có RequestId riêng (sinh mới khi đổi số đếm). Chỉ OK và ERR-STATE lưu theo RequestId; ERR-STATE do ExpectedCash đổi lưu thêm ShiftId + CountedCash trong ResultJson (thay cột phụ CommandRequest chưa có — DEVIATION D3).
   repositoryAdditions: |
     MỚI: IShiftRowLock (ShiftRepository.Locks.cs) · 5 repository (ShiftOpeningEdit, ShiftCloseRequest, ShiftSetting, ShiftDayCut, ShiftCashMovement) · ITransactionCashReader. ĐÃ CÓ dùng nguyên: IShiftRepository (#25), ICommandRequestRepository, ITransactionRepository, IHotelRepository, IShiftDefinitionRepository.

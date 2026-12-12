@@ -25,6 +25,23 @@ public sealed class ShiftCashMovementVoidDecideTests : IDisposable
         return (shiftId, id);
     }
 
+    [Fact]
+    public async Task NgayHeThong_QuyetDinhVaHuy_GhiNgayHeThongTungLan()
+    {
+        _rig.Shift.SetSystemDate("2026-12-01");
+        var (_, pendingId) = await PendingAsync();
+        _rig.Shift.SetSystemDate("2026-12-02");
+        (await _rig.Request(ShiftRig.Manager).Service.Confirm(CashRig.Decide(pendingId))).Status.Should().BeTrue();
+        _rig.Row(pendingId, "substr(BusinessDate, 1, 10), substr(DecidedBusinessDate, 1, 10), VoidedBusinessDate IS NULL").Should().Equal("2026-12-01|2026-12-02|1");
+
+        _rig.Shift.SetSystemDate("2026-12-05");
+        (await _rig.Request().Service.Void(CashRig.Void(pendingId, "Ghi nhầm"))).Status.Should().BeTrue();
+        _rig.Row(pendingId, "substr(VoidedBusinessDate, 1, 10)").Should().Equal("2026-12-05");
+
+        var dto = (await _rig.Request().Service.GetById(pendingId)).Data;
+        (dto.BusinessDate, dto.DecidedBusinessDate, dto.VoidedBusinessDate).Should().Be((new DateTime(2026, 12, 1), new DateTime(2026, 12, 2), new DateTime(2026, 12, 5)));
+    }
+
     // ── K33 Huỷ ──
 
     [Fact]

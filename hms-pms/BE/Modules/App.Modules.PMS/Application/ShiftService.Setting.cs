@@ -31,14 +31,14 @@ public partial class ShiftService
         : new ShiftSettingDTO
         {
             HasRow = true, DifferenceThreshold = row.DifferenceThreshold, PayoutApprovalLimit = row.PayoutApprovalLimit, MaxRecountCount = row.MaxRecountCount,
-            AllowOtherShiftCarryOver = row.AllowOtherShiftCarryOver, SharedCashDrawer = row.SharedCashDrawer, MaxShiftHours = row.MaxShiftHours,
+            SharedCashDrawer = row.SharedCashDrawer, MaxShiftHours = row.MaxShiftHours,
             UpdatedDate = row.UpdatedDate, UpdatedUser = row.UpdatedUser,
         };
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] R-10-06-11…22: kiểm sáu giá trị độc lập giao diện (sai ⇒ từ chối theo ô, không ghi, không lưu theo RequestId); tra RequestId; so <c>ExpectedUpdatedDate</c> với dòng hiện có (lệch hoặc chưa có dòng lúc mở mà nay đã có ⇒ ERR-STATE);
-    /// chưa có dòng thì tạo (<c>UpdatedDate</c> = <c>CreatedDate</c>), có thì cập nhật cả sáu giá trị một lượt; sáu giá trị y nguyên ⇒ thành công, KHÔNG nhật ký, KHÔNG đổi <c>UpdatedDate</c>. KHÔNG thuộc TX-14 (không khoá <c>TimeSystem</c>).
+    /// [Rule] R-10-06-11…22: kiểm năm giá trị độc lập giao diện (sai ⇒ từ chối theo ô, không ghi, không lưu theo RequestId); tra RequestId; so <c>ExpectedUpdatedDate</c> với dòng hiện có (lệch hoặc chưa có dòng lúc mở mà nay đã có ⇒ ERR-STATE);
+    /// chưa có dòng thì tạo (<c>UpdatedDate</c> = <c>CreatedDate</c>), có thì cập nhật cả năm giá trị một lượt (CF-24 đã bỏ ở #47, cột giữ nguyên không đụng); năm giá trị y nguyên ⇒ thành công, KHÔNG nhật ký, KHÔNG đổi <c>UpdatedDate</c>. KHÔNG thuộc TX-14 (không khoá <c>TimeSystem</c>).
     /// [Side-effect] INSERT / UPDATE ShiftSetting, nhật ký MỘT dòng mỗi trường đổi, CommandRequest — một giao dịch.
     /// </remarks>
     public Task<APIResponse<ShiftSettingSaveResultDTO>> SaveSetting(SaveShiftSettingCommand model, CancellationToken ct = default)
@@ -120,7 +120,6 @@ public partial class ShiftService
         row.DifferenceThreshold = model.DifferenceThreshold;
         row.PayoutApprovalLimit = model.PayoutApprovalLimit;
         row.MaxRecountCount = model.MaxRecountCount;
-        row.AllowOtherShiftCarryOver = model.AllowOtherShiftCarryOver!.Value;
         row.SharedCashDrawer = model.SharedCashDrawer!.Value;
         row.MaxShiftHours = model.MaxShiftHours;
     }
@@ -128,6 +127,6 @@ public partial class ShiftService
     private static ShiftSetting Clone(ShiftSetting row) => new()
     {
         DifferenceThreshold = row.DifferenceThreshold, PayoutApprovalLimit = row.PayoutApprovalLimit, MaxRecountCount = row.MaxRecountCount,
-        AllowOtherShiftCarryOver = row.AllowOtherShiftCarryOver, SharedCashDrawer = row.SharedCashDrawer, MaxShiftHours = row.MaxShiftHours,
+        SharedCashDrawer = row.SharedCashDrawer, MaxShiftHours = row.MaxShiftHours,
     };
 }

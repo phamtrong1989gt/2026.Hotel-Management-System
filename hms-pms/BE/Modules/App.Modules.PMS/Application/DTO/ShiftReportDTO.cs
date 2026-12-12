@@ -53,6 +53,9 @@ public class ShiftReportDTO
     /// <summary>Thời điểm đếm lần đầu.</summary>
     public DateTime? FirstCountedAt { get; set; }
 
+    /// <summary>Ngày hệ thống lúc đếm lần đầu (hiển thị); trống với ca cũ.</summary>
+    public DateTime? FirstCountedBusinessDate { get; set; }
+
     /// <summary>Số lần đếm lại.</summary>
     public int RecountCount { get; set; }
 

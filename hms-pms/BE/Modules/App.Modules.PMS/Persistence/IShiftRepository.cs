@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
@@ -27,4 +28,13 @@ public interface IShiftRepository : IEntityBaseRepository<Shift>, IRoutedReposit
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số người dùng khác nhau có ca.</returns>
     Task<int> CountDistinctUsersAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm ca CÙNG khách sạn theo trạng thái cho hàng chip của «Tất cả ca» bằng MỘT câu GROUP BY. Tham số: <paramref name="predicate"/> — điều kiện lọc (đã gồm mọi bộ lọc trừ trạng thái); <paramref name="ct"/> — token huỷ.
+    /// Trả về: từ điển «trạng thái → số ca» chỉ gồm trạng thái có ca. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ ném (fail-closed).
+    /// </summary>
+    /// <param name="predicate">Điều kiện lọc.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số ca theo trạng thái.</returns>
+    Task<Dictionary<EShiftStatus, int>> CountByStatusAsync(Expression<Func<Shift, bool>> predicate, CancellationToken ct = default);
 }

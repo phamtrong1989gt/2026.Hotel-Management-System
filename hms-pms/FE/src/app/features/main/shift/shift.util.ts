@@ -1,6 +1,6 @@
 // shift.util.ts — HÀM THUẦN của module Ca làm việc (MOD-10 · F-10-01…06; không Angular / DOM; test node `scripts/tests/shift-util.test.mjs`).
 // Nội dung: kiểm số tiền / lý do (câu KHỚP máy chủ — ShiftRules), trạng thái nút của «Ca của tôi», thân lệnh ĐỦ trường (lessons #13), «dấu» nội dung cho RequestIntent (lessons #22),
-// gộp bản đọc lại tham số (lessons #20), dừng sau await (lessons #25), bộ lọc ngày mặc định, đếm mù (không bao giờ đọc số kỳ vọng ngoài kết quả Xem chênh lệch).
+// gộp bản đọc lại tham số (lessons #20), dừng sau await (lessons #25), bộ lọc ngày mặc định, số tiền phải có trong két chỉ đến từ phiếu đóng ca / kết quả Xem của quản lý.
 
 import { toDateOnlyString } from '../room-block/room-block.util';
 import {
@@ -49,26 +49,24 @@ export function newEqualsOld(newCash: unknown, current: number): boolean {
 export interface MineActions {
   canOpen: boolean;
   canEditOpening: boolean;
-  canViewDifference: boolean;
   canClose: boolean;
   canWithdraw: boolean;
   pendingNote: boolean;
 }
 
-/** Nút theo trạng thái ca: chưa có ca ⇒ chỉ Mở ca (và bị chặn khi `blocked`); Open ⇒ sửa / xem / đóng; PendingClose ⇒ chỉ Rút; khoản chi chờ ⇒ khoá Xem / Đóng. */
+/** Nút theo trạng thái ca: chưa có ca ⇒ chỉ Mở ca (và bị chặn khi `blocked`); Open ⇒ sửa / đóng; PendingClose ⇒ chỉ Rút; khoản chi chờ ⇒ khoá Đóng. */
 export function mineActions(current: ShiftCurrentDTO | null, blocked: boolean): MineActions {
-  const none: MineActions = { canOpen: false, canEditOpening: false, canViewDifference: false, canClose: false, canWithdraw: false, pendingNote: false };
+  const none: MineActions = { canOpen: false, canEditOpening: false, canClose: false, canWithdraw: false, pendingNote: false };
   if (!current) return none;
   if (!current.hasShift) return { ...none, canOpen: !blocked };
   if (current.status === SHIFT_STATUS.Open) {
-    const noPending = current.pendingPayoutCount === 0;
-    return { ...none, canEditOpening: true, canViewDifference: noPending, canClose: noPending && current.hasViewedDifference };
+    return { ...none, canEditOpening: true, canClose: current.pendingPayoutCount === 0 };
   }
   if (current.status === SHIFT_STATUS.PendingClose) return { ...none, canWithdraw: true, pendingNote: true };
   return none;
 }
 
-/** Chênh lệch thấy được SAU khi Xem: `counted − expected`. */
+/** Chênh lệch của số đếm so với tiền mặt phải có trong két: `counted − expected`. */
 export function differenceOf(counted: number, expected: number): number {
   return counted - expected;
 }
@@ -106,7 +104,7 @@ export function buildViewPayload(shiftId: number | null, countedCash: number | n
   return { shiftId, countedCash, rejectedCloseRequestId, requestId };
 }
 
-/** Thân lệnh Đóng ca: số đếm, ExpectedCashSeen của lần Xem cuối, lý do và ghi chú đã cắt khoảng trắng. */
+/** Thân lệnh Đóng ca: số đếm, ExpectedCashSeen của phiếu đang xem, lý do và ghi chú đã cắt khoảng trắng. */
 export function buildClosePayload(raw: Record<string, unknown>, expectedCashSeen: number | null, requestId: string): ClosePayload {
   return {
     countedCash: typeof raw['countedCash'] === 'number' ? raw['countedCash'] : null,
@@ -158,11 +156,6 @@ export function openBlocked(code: string | null | undefined): boolean {
   return code === SHIFT_CODES.AlreadyOpen || code === SHIFT_CODES.SharedDrawerBusy;
 }
 
-/** Lệnh Xem sau ERR-STATE do `ExpectedCash` đổi mang `RejectedCloseRequestId` = mã lệnh Đóng bị từ chối, CHỈ khi số đếm giữ nguyên (R-10-02-14). */
-export function rejectedIdFor(lastRejected: { requestId: string; countedCash: number } | null, countedCash: number | null): string | null {
-  return lastRejected && countedCash !== null && lastRejected.countedCash === countedCash ? lastRejected.requestId : null;
-}
-
 // ── Dừng sau await (lessons #25) ──
 
 /** Trang đã huỷ, khách sạn đã đổi giữa lượt, hoặc hộp «bỏ thay đổi» của lõi đang mở ⇒ KHÔNG gửi / KHÔNG gộp. */
@@ -179,7 +172,6 @@ export interface SettingForm {
   payoutApprovalLimit: number | null;
   useRecount: boolean;
   maxRecountCount: number | null;
-  allowOtherShiftCarryOver: boolean;
   sharedCashDrawer: boolean;
   maxShiftHours: number | null;
 }
@@ -187,10 +179,10 @@ export interface SettingForm {
 /** Công tắc «Dùng …» KHÔNG lưu cột: mặc định bật khi cột tương ứng không trống (R-10-06-10). */
 export function settingFormOf(dto: ShiftSettingDTO): SettingForm {
   return {
-    useThreshold: dto.differenceThreshold !== null, differenceThreshold: dto.differenceThreshold,
-    useLimit: dto.payoutApprovalLimit !== null, payoutApprovalLimit: dto.payoutApprovalLimit,
-    useRecount: dto.maxRecountCount !== null, maxRecountCount: dto.maxRecountCount,
-    allowOtherShiftCarryOver: dto.allowOtherShiftCarryOver, sharedCashDrawer: dto.sharedCashDrawer, maxShiftHours: dto.maxShiftHours,
+    useThreshold: dto.differenceThreshold !== null && dto.differenceThreshold !== undefined, differenceThreshold: dto.differenceThreshold,
+    useLimit: dto.payoutApprovalLimit !== null && dto.payoutApprovalLimit !== undefined, payoutApprovalLimit: dto.payoutApprovalLimit,
+    useRecount: dto.maxRecountCount !== null && dto.maxRecountCount !== undefined, maxRecountCount: dto.maxRecountCount,
+    sharedCashDrawer: dto.sharedCashDrawer, maxShiftHours: dto.maxShiftHours,
   };
 }
 
@@ -210,7 +202,6 @@ export function buildSettingPayload(form: SettingForm, expectedUpdatedDate: stri
     differenceThreshold: form.useThreshold ? form.differenceThreshold : null,
     payoutApprovalLimit: form.useLimit ? form.payoutApprovalLimit : null,
     maxRecountCount: form.useRecount ? form.maxRecountCount : null,
-    allowOtherShiftCarryOver: form.allowOtherShiftCarryOver,
     sharedCashDrawer: form.sharedCashDrawer,
     maxShiftHours: form.maxShiftHours,
     expectedUpdatedDate,
@@ -218,7 +209,7 @@ export function buildSettingPayload(form: SettingForm, expectedUpdatedDate: stri
   };
 }
 
-/** Sáu giá trị y nguyên so với bản đã đọc ⇒ nút Lưu khoá (R-10-06-22). */
+/** Năm giá trị y nguyên so với bản đã đọc ⇒ nút Lưu khoá (R-10-06-22). */
 export function settingUnchanged(form: SettingForm, base: ShiftSettingDTO): boolean {
   const a = buildSettingPayload(form, null, '');
   const b = buildSettingPayload(settingFormOf(base), null, '');
@@ -233,7 +224,6 @@ export function mergeSetting(current: SettingForm, fresh: ShiftSettingDTO, touch
     differenceThreshold: ['useThreshold', 'differenceThreshold'],
     payoutApprovalLimit: ['useLimit', 'payoutApprovalLimit'],
     maxRecountCount: ['useRecount', 'maxRecountCount'],
-    allowOtherShiftCarryOver: ['allowOtherShiftCarryOver'],
     sharedCashDrawer: ['sharedCashDrawer'],
     maxShiftHours: ['maxShiftHours'],
   };
@@ -264,26 +254,25 @@ export function dateRangeInvalid(params: Record<string, unknown>): boolean {
   return from !== null && to !== null && to < from;
 }
 
-export type StatusFilter = 'all' | 'unclosed' | 'open' | 'pending' | 'closed';
+/** Ba tab của trang Ca làm việc. */
+export type ShiftView = 'mine' | 'list' | 'requests';
 
-/** Ô lọc trạng thái ⇒ tham số BE: `unclosed` (bỏ lọc ngày ở máy chủ) hoặc `status`. */
-export function statusParams(filter: StatusFilter): { status: number | null; unclosed: boolean | null } {
-  switch (filter) {
-    case 'unclosed': return { status: null, unclosed: true };
-    case 'open': return { status: SHIFT_STATUS.Open, unclosed: null };
-    case 'pending': return { status: SHIFT_STATUS.PendingClose, unclosed: null };
-    case 'closed': return { status: SHIFT_STATUS.Closed, unclosed: null };
-    default: return { status: null, unclosed: null };
-  }
+/** Tab theo `?view=`; vắng / lạ ⇒ «Ca của tôi», trừ khi mở sâu bằng `?shiftId=` (Đóng ngày — FixLink `/main/shift?shiftId=`) thì vào «Tất cả ca». */
+export function shiftViewOf(view: unknown, shiftId: unknown): ShiftView {
+  if (view === 'mine' || view === 'list' || view === 'requests') return view;
+  return shiftId ? 'list' : 'mine';
 }
 
-/** Đọc ngược tham số hiện có thành giá trị ô lọc trạng thái. */
-export function statusFilterOf(params: Record<string, unknown>): StatusFilter {
-  if (params['unclosed'] === true || params['unclosed'] === 'true') return 'unclosed';
-  const status = params['status'];
-  if (status === undefined || status === null || status === '') return 'all';
-  const n = Number(status);
-  return n === SHIFT_STATUS.Open ? 'open' : n === SHIFT_STATUS.PendingClose ? 'pending' : n === SHIFT_STATUS.Closed ? 'closed' : 'all';
+/** Đường dẫn cũ «…/shift/close-requests» → tab «Chờ duyệt» của trang Ca làm việc, giữ `shiftId` (mở từ vướng Đóng ngày). */
+export function shiftRequestsUrl(url: string): string {
+  const [path, query = ''] = url.split('?');
+  const shiftId = new URLSearchParams(query).get('shiftId');
+  return `${path.replace(/\/close-requests\/?$/, '')}?view=requests${shiftId ? `&shiftId=${encodeURIComponent(shiftId)}` : ''}`;
+}
+
+/** Ca này đóng phải chờ người thứ hai duyệt: |chênh lệch| lớn hơn ngưỡng (ngưỡng trống ⇒ không) — cùng công thức với `ShiftRules.NeedsApproval` của máy chủ. */
+export function needsApproval(difference: number, threshold: number | null | undefined): boolean {
+  return typeof threshold === 'number' && Math.abs(difference) > threshold;
 }
 
 /** Khoá i18n của trạng thái ca. */
@@ -327,4 +316,25 @@ export function dayCutRow(
 ): ShiftDayCutDTO & { dateText: string; cutText: string; byText: string } {
   const dateText = cut.businessDate ? fmtDate(cut.businessDate) : '';
   return { ...cut, dateText: dateText || unknown, cutText: fmtDateTime(cut.cutAt), byText: cleanText(cut.cutByName) ?? unknown };
+}
+
+// ── Ngày hệ thống + giờ trong ngày (decisions #43) ──
+
+/**
+ * Mốc hiển thị của sổ ca: NGÀY của `businessDate` (ngày hệ thống lúc ghi) ghép với GIỜ của mốc thật `real` — cùng nếp check-in thực tế (ngày hệ thống + giờ hiện tại).
+ * Thiếu ngày hệ thống (ca / khoản có từ trước khi có cột, hoặc khách sạn chưa có ngày hệ thống) ⇒ trả nguyên mốc thật. Thiếu mốc thật ⇒ null. Giờ thật vẫn lưu ở máy chủ làm nhật ký.
+ */
+export function systemAt(businessDate: string | null | undefined, real: string | null | undefined): string | null {
+  if (!real) return null;
+  if (!businessDate) return real;
+  const time = real.length > 10 ? real.slice(10) : 'T00:00:00';
+  return `${businessDate.slice(0, 10)}${time}`;
+}
+
+/** Ngày hệ thống dạng «dd/MM/yyyy» (thanh trên cùng) → Date 00:00 theo giờ máy, làm «hôm nay» của khoảng lọc mặc định (decisions #44); thiếu / sai dạng ⇒ null. */
+export function systemDayToDate(day: string | null | undefined): Date | null {
+  const match = typeof day === 'string' ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(day) : null;
+  if (!match) return null;
+  const date = new Date(+match[3], +match[2] - 1, +match[1]);
+  return date.getFullYear() === +match[3] && date.getMonth() === +match[2] - 1 && date.getDate() === +match[1] ? date : null;
 }

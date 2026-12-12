@@ -6,7 +6,7 @@ using FluentAssertions;
 namespace App.Tests.PMS.Modules.NightAudit;
 
 /// <summary>
-/// Kiểm do module CHỦ dữ liệu cài và đăng ký vào GATE-05 (A-114 mục 2), chạy qua dịch vụ MOD-11 thật: NA-08 (MOD-10) theo CF-24 / CF-45 và bỏ ca của chính người đóng; NA-03 / NA-04 (MOD-06);
+/// Kiểm do module CHỦ dữ liệu cài và đăng ký vào GATE-05 (A-114 mục 2), chạy qua dịch vụ MOD-11 thật: NA-08 (MOD-10) luôn chặn khi còn ca của người khác (#47) và bỏ ca của chính người đóng; NA-03 / NA-04 (MOD-06);
 /// NA-34 (MOD-08) niêm phong của D ghi vào dòng Close và lệch ⇒ Cảnh báo cao ở lần sau; đăng ký THẬT ở <c>AddPmsModule</c> có đủ 9 kiểm (bỏ một dòng ⇒ đỏ).
 /// </summary>
 public sealed class NightAuditOwnerChecksTests : IDisposable
@@ -20,18 +20,35 @@ public sealed class NightAuditOwnerChecksTests : IDisposable
         => (await _rig.Request(userId).Service.PreviewClose(new NightAuditIssueQuery { PageSize = 100 })).Data.Issues;
 
     [Fact]
-    public async Task NA08_CaNguoiKhac_CF24Bat_CanhBao_CF24Tat_Chan_CaCuaChinhMinhKhongVuong()
+    public async Task NA08_CaNguoiKhacConMo_LuonChan_KhongPhuThuocThamSo_CaCuaChinhMinhKhongVuong()
     {
         await _rig.Folio.Shift.OpenAsync(ShiftRig.Manager);
         await _rig.Folio.Shift.OpenAsync(NightAuditCloseRig.Owner);
 
-        var on = await IssuesAsync();
-        on.Should().ContainSingle(x => x.IssueCode == "CA_CON_MO").Which.Level.Should().Be("WARN");
-        on.Single(x => x.IssueCode == "CA_CON_MO").ActorUser.Should().Be(ShiftRig.Manager);
+        var issue = (await IssuesAsync()).Should().ContainSingle(x => x.IssueCode == "CA_CON_MO").Subject;
 
-        _rig.Folio.Shift.SetSetting(1);
-        _rig.Base.Execute("UPDATE \"ShiftSetting\" SET AllowOtherShiftCarryOver = 0 WHERE HotelId = 1");
+        issue.Level.Should().Be("BLOCK", "#47: còn ca đang mở thì luôn chặn Đóng ngày, không còn mức cảnh báo kéo qua ngày mới");
+        issue.ActorUser.Should().Be(ShiftRig.Manager);
+        issue.Message.Should().MatchRegex(@"^Còn ca đang mở của \S+ từ \d{2}/\d{2}/\d{4} \d{2}:\d{2}\. Hãy đóng ca đó trước khi đóng ngày\.$");
+
+        _rig.Folio.Shift.SetSetting(1);   // có dòng tham số hay không cũng không đổi mức (CF-24 đã bỏ)
         (await IssuesAsync()).Single(x => x.IssueCode == "CA_CON_MO").Level.Should().Be("BLOCK");
+    }
+
+    [Fact]
+    public async Task NA08_HienNgayHeThongCuaCa_ChoDuyetDongThiNoiRoDuyetHoacTuChoi()
+    {
+        var shiftId = await _rig.Folio.Shift.OpenAsync(ShiftRig.Manager);
+        _rig.Base.Execute($"UPDATE \"Shift\" SET BusinessDate = '2026-11-20 00:00:00' WHERE Id = {shiftId}");
+
+        var open = (await IssuesAsync()).Single(x => x.IssueCode == "CA_CON_MO");
+        open.Message.Should().Contain("từ 20/11/2026 ", "giờ trong ngày giữ giờ thật, ngày lấy theo ngày hệ thống lúc mở ca (#43)");
+
+        _rig.Base.Execute($"UPDATE \"Shift\" SET Status = 2 WHERE Id = {shiftId}");   // PendingClose
+        var pending = (await IssuesAsync()).Single(x => x.IssueCode == "CA_CON_MO");
+        pending.Level.Should().Be("BLOCK");
+        pending.Message.Should().EndWith("đang chờ duyệt đóng. Hãy duyệt hoặc từ chối yêu cầu trước khi đóng ngày.");
+        pending.FixLink.Should().Be($"/main/shift?closeRequestShiftId={shiftId}");
     }
 
     [Fact]

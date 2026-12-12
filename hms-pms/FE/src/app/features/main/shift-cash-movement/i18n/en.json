@@ -80,8 +80,8 @@
       "unknown": "—"
     },
     "form": {
-      "amount": "Amount *",
-      "reason": "Reason *",
+      "amount": "Amount",
+      "reason": "Reason",
       "recipient": "Recipient"
     },
     "err": {
@@ -91,7 +91,7 @@
       "range": "The end date must be on or after the start date."
     },
     "note": {
-      "label": "Note *"
+      "label": "Note"
     },
     "void": {
       "open": "Void",

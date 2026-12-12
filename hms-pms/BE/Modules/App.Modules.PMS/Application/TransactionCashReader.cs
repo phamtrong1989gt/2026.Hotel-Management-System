@@ -25,7 +25,7 @@ public class TransactionCashReader : ITransactionCashReader
     /// <remarks>[Rule] Thu tiền mặt = |Σ Total âm|, chi = Σ Total dương, chỉ nhóm <c>IsCash</c> + <c>HasRealCash</c>; dòng sửa sổ (<c>HasRealCash</c> = 0) tách riêng, KHÔNG vào thu / chi (R-10-02-17 / 19). [Side-effect] Chỉ đọc.</remarks>
     public async Task<ShiftCashAggregateDTO> AggregateAsync(int shiftId, CancellationToken ct = default)
     {
-        var rows = await _transactions.GetAllAsync(x => x.ShiftId == shiftId, ct);
+        var rows = await _transactions.GetAllAsync(x => x.ShiftId == shiftId && x.ReferentType != FolioRules.ReferentSplit, ct);   // cặp chết của lệnh chia: các phần đã mang số tiền
         var real = rows.Where(x => x.IsCash && x.HasRealCash).ToList();
         var settles = rows.Where(x => x.IsCash && !x.HasRealCash).ToList();
 
@@ -71,13 +71,29 @@ public class TransactionCashReader : ITransactionCashReader
     public async Task<APIResponse<List<ShiftTransactionDTO>>> ListAsync(int shiftId, int pageIndex, int pageSize, CancellationToken ct = default)
     {
         var page = Math.Max(pageIndex, 1);
-        var data = await _transactions.SearchPagedAsync(page, pageSize, x => x.ShiftId == shiftId, q => q.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id), cancellationToken: ct);
+        var data = await _transactions.SearchPagedAsync(page, pageSize, x => x.ShiftId == shiftId && x.ReferentType != FolioRules.ReferentSplit, q => q.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id), cancellationToken: ct);
         var rows = (data.Data ?? []).Select(x => new ShiftTransactionDTO
         {
             Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.DateSystem, ReservationId = x.ReservationId, ServiceName = x.ServiceName,
             IsCash = x.IsCash, HasRealCash = x.HasRealCash, PaymentRef = x.PaymentRef, Total = x.Total,
         }).ToList();
         return APIResponse<List<ShiftTransactionDTO>>.CreatePaged(rows, data.Total ?? rows.Count, pageSize, page);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Điều kiện lọc = điều kiện của <see cref="AggregateAsync"/> (<c>IsCash</c> + <c>HasRealCash</c>, bỏ <c>ReferentSplit</c>), thu = Total &lt; 0, hoàn = Total &gt; 0; sắp mới nhất trước. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<APIResponse<List<ShiftCashLineDTO>>> ListCashLinesAsync(int shiftId, bool receipts, int pageIndex, int pageSize, CancellationToken ct = default)
+    {
+        var page = Math.Max(pageIndex, 1);
+        var data = await _transactions.SearchPagedAsync(
+            page, pageSize,
+            x => x.ShiftId == shiftId && x.ReferentType != FolioRules.ReferentSplit && x.IsCash && x.HasRealCash && (receipts ? x.Total < 0 : x.Total > 0),
+            q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
+        var rows = (data.Data ?? []).Select(x => new ShiftCashLineDTO
+        {
+            Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.DateSystem, Content = x.ServiceName, Note = x.PaymentRef, ReservationId = x.ReservationId, Amount = Math.Abs(x.Total),
+        }).ToList();
+        return APIResponse<List<ShiftCashLineDTO>>.CreatePaged(rows, data.Total ?? rows.Count, pageSize, page);
     }
 
     private static ShiftMethodRowDTO ToMethod(int serviceId, string serviceName, bool isCash, List<Transaction> group)

@@ -4,7 +4,7 @@
 ## Shift (root, IAggregateRoot, IHotelScoped) — ca làm việc của MỘT người dùng ở MỘT khách sạn; ba cột Id / HotelId / ShiftDefinitionId do #25 tạo trước, #26 bổ sung đủ 30 cột
 ##   ├─ ShiftOpeningEdit   (con, chỉ ghi thêm)      — lịch sử Sửa tiền đầu ca (R-10-01-27)
 ##   ├─ ShiftCloseRequest  (con, một Pending mỗi ca) — yêu cầu đóng ca chờ duyệt (R-10-02-27)
-##   ├─ ShiftSetting       (liên kết, một dòng mỗi khách sạn) — sáu tham số kiểm soát ca (F-10-06)
+##   ├─ ShiftSetting       (liên kết, một dòng mỗi khách sạn) — năm tham số kiểm soát ca (F-10-06; CF-24 đã bỏ — decisions #47)
 ##   └─ ShiftDayCut        (con, chỉ ghi thêm)      — ghi bởi bên nhận EV-10 / EV-11 (F-10-07, A-126)
 ## (đọc ngoài) ShiftCashMovement (#27 sở hữu; ở #26 chỉ model + repository, chỉ đọc) · Transaction · ShiftDefinition · TimeSystem · Hotel · CommandRequest
 ## ═══════════════════════════════════════════════════════════════════════════
@@ -23,10 +23,12 @@ root:
     - { name: UserId, type: int, serverComputed: true, immutable: true }                     # chủ ca = người đăng nhập (R-10-01-4)
     - { name: Status, type: EShiftStatus, sqlType: tinyint, default: 0 }                     # 0 Open · 1 Closed · 2 PendingClose (R-10-01-1)
     - { name: OpenedAt, type: DateTime, serverComputed: true, sqlType: datetime2 }           # R-10-01-5
+    - { name: BusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }          # decisions #43: ngày hệ thống lúc Mở ca (VW-01), chỉ để hiển thị, không so / không chặn
     - { name: OpeningCash, type: decimal, required: true, sqlType: "decimal(15,2)" }         # R-10-01-8, số nguyên ≥ 0
     - { name: OpeningReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }     # R-10-01-12
     - { name: OpenNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
     - { name: ClosedAt, type: "DateTime?", sqlType: datetime2 }
+    - { name: ClosedBusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }    # decisions #43: ngày hệ thống lúc đóng ca; chỉ khi Closed
     - { name: CloseKind, type: "EShiftCloseKind?", sqlType: tinyint }                        # 0 Normal · 1 Forced
     - { name: ClosedByUserId, type: "int?" }
     - { name: ApprovedByUserId, type: "int?" }
@@ -38,6 +40,7 @@ root:
     - { name: CloseNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
     - { name: FirstCountedCash, type: "decimal?", sqlType: "decimal(15,2)" }                 # ghi một lần (R-10-02-10)
     - { name: FirstCountedAt, type: "DateTime?", sqlType: datetime2 }
+    - { name: FirstCountedBusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }   # decisions #45: ngày hệ thống lúc ghi FirstCountedAt; chỉ để hiển thị
     - { name: RecountCount, type: int, default: 0 }
     - { name: LastViewedCountedCash, type: "decimal?", sqlType: "decimal(15,2)", internal: true }   # NỘI BỘ, không bao giờ trả ra DTO (R-10-02-23)
     - { name: SuggestedOpeningCash, type: "decimal?", sqlType: "decimal(15,2)", serverComputed: true }
@@ -70,9 +73,19 @@ root:
 
   search:
     filters:
-      - { field: OpenedAt, mode: range }          # Từ ngày / Đến ngày (bỏ qua khi lọc Chưa đóng — R-10-05-4)
+      - { field: OpenedAt, mode: range }          # Từ ngày / Đến ngày — tính theo ngày hệ thống lúc mở ca (BusinessDate; ca cũ ⇒ ngày thật), decisions #44 — CHỈ áp cho ca đã đóng; ca chưa đóng luôn hiện (decisions Shift #32, D1)
       - { field: UserId, multiValue: false }
-      - { field: Status, multiValue: false }
+      - { field: Status, multiValue: false }      # hàng chip trạng thái của «Tất cả ca»
+    advancedFields: [Id, ClosedAt, OpeningCash, RecountCount]   # «Bộ lọc nâng cao» (D6): thuộc tính cùng tên trong ShiftSearchPagedCommand, cùng OpenedAt và Status
+    advancedExclude:
+      - { field: ExpectedCash, reason: "Đếm mù: lọc theo số kỳ vọng dò được số qua số dòng (D6)" }
+      - { field: CountedCash, reason: "Đếm mù: lọc theo tiền đếm dò được số qua số dòng (D6)" }
+      - { field: Difference, reason: "Đếm mù: lọc theo chênh lệch dò được số kỳ vọng (D6)" }
+      - { field: CloseKind, reason: "Chưa mở lọc nâng cao ở đợt này (backlog Shift)" }
+      - { field: CreatedUser, reason: "Chỉ hiện ở tab Chờ duyệt, tab đó lọc theo trạng thái và mã ca (R-10-03-17, R-10-03-20)" }
+      - { field: CreatedDate, reason: "Chỉ hiện ở tab Chờ duyệt, tab đó lọc theo trạng thái và mã ca (R-10-03-17, R-10-03-20)" }
+      - { field: DifferenceReason, reason: "Chữ tự do, chỉ hiện ở tab Chờ duyệt; tab đó không có bộ lọc nâng cao" }
+    # thứ tự: ca CHƯA ĐÓNG luôn đứng trước ca đã đóng (D1), trong mỗi nhóm theo defaultSort / cột người dùng chọn
     defaultSort:
       - { field: OpenedAt, direction: desc, order: 1 }   # R-10-05-3
       - { field: Id, direction: desc, order: 2 }
@@ -100,6 +113,7 @@ children:
       - { name: NewOpeningCash, type: decimal, sqlType: "decimal(15,2)" }
       - { name: EditReason, type: string, maxLength: 500, sqlType: "nvarchar(500)" }
       - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: BusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }          # decisions #45: ngày hệ thống lúc sửa; chỉ để hiển thị
       - { name: CreatedUser, type: int, audit: true }
     indexes:
       - { name: IX_ShiftOpeningEdit_ShiftId, pattern: compositeIndex, columns: [ShiftId, CreatedDate] }
@@ -120,8 +134,10 @@ children:
       - { name: ThresholdAtRequest, type: decimal, sqlType: "decimal(15,2)" }
       - { name: DecisionNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
       - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: BusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }          # decisions #45: ngày hệ thống lúc gửi yêu cầu; chỉ để hiển thị
       - { name: CreatedUser, type: int, audit: true }
       - { name: UpdatedDate, type: "DateTime?", audit: true }
+      - { name: DecidedBusinessDate, type: "DateTime?", serverComputed: true, sqlType: date }   # decisions #45: ngày hệ thống lúc duyệt / từ chối / rút; chỉ để hiển thị
       - { name: UpdatedUser, type: "int?", audit: true }
     indexes:
       - { name: UX_ShiftCloseRequest_ShiftId_Pending, pattern: uniqueIndex, columns: [ShiftId], filter: "Status = 0" }
@@ -137,7 +153,7 @@ children:
       - { name: DifferenceThreshold, type: "decimal?", sqlType: "decimal(15,2)" }          # CF-05
       - { name: PayoutApprovalLimit, type: "decimal?", sqlType: "decimal(15,2)" }          # CF-19
       - { name: MaxRecountCount, type: "int?" }                                             # CF-20, 0..99
-      - { name: AllowOtherShiftCarryOver, type: bool, default: true }                       # CF-24
+      - { name: AllowOtherShiftCarryOver, type: bool, default: true }                       # CF-24 — BỎ ở #47: không còn đọc / ghi / hiển thị, giữ cột để khỏi đổi CSDL
       - { name: SharedCashDrawer, type: bool, default: false }                              # CF-44
       - { name: MaxShiftHours, type: "int?" }                                               # CF-45, 1..168
       - { name: CreatedDate, type: DateTime, audit: true }

@@ -16,8 +16,10 @@ CREATE TABLE dbo.ShiftCloseRequest (
     ThresholdAtRequest            decimal(15,2)   NOT NULL, -- ngưỡng CF-05 tại lúc gửi (BR-M10-030, BR-M10-037)
     DecisionNote                  nvarchar(500)   NULL,     -- ghi chú duyệt, lý do từ chối hoặc lý do rút; bắt buộc khi Status khác 0 (BR-M10-034)
     CreatedDate                   datetime2       NOT NULL, -- thời điểm gửi yêu cầu, giờ Việt Nam UTC+7
+    BusinessDate                  date            NULL,     -- ngày hệ thống lúc gửi yêu cầu (VW-01), CHỈ để hiển thị; trống = yêu cầu cũ / chưa có ngày hệ thống (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     CreatedUser                   int             NOT NULL, -- chủ ca gửi yêu cầu (BR-M10-033)
     UpdatedDate                   datetime2       NULL,     -- thời điểm duyệt, từ chối hoặc rút; trống khi Pending
+    DecidedBusinessDate           date            NULL,     -- ngày hệ thống lúc duyệt / từ chối / rút, đi cùng UpdatedDate; CHỈ để hiển thị; trống khi Pending hoặc yêu cầu cũ (script 2026-12-12_ca-ngay-he-thong-dot-2.sql, decisions #45)
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_ShiftCloseRequest PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ShiftCloseRequest_Status CHECK (Status IN (0, 1, 2, 3)),

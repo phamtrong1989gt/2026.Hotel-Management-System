@@ -3,7 +3,7 @@ using App.Modules.PMS.Domain;
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// «Ca của tôi» (M1 Mở ca, M4 / M5 Đóng ca; R-10-01-29 / 30, R-10-02 Xem ca): ca chưa đóng của người đang đăng nhập ở khách sạn đang mở. ĐẾM MÙ (R-10-01-31): KHÔNG có <c>ExpectedCash</c>, tổng thu / chi / nộp / chi tiền mặt, <c>Difference</c>.
+/// «Ca của tôi» (M1 Mở ca, M4 / M5 Đóng ca; R-10-01-29 / 30, R-10-02 Xem ca): ca chưa đóng của người đang đăng nhập ở khách sạn đang mở. KHÔNG có tiền mặt phải có trong két, tổng thu / chi / nộp / chi tiền mặt, <c>Difference</c>: các số đó chỉ đọc qua <c>GetCloseSheet</c> (quyền Close).
 /// Ca PendingClose mang NỘI DUNG yêu cầu của chính chủ ca (số đếm, lý do, ghi chú) nhưng KHÔNG mang tiền kỳ vọng / chênh lệch.
 /// </summary>
 public class ShiftCurrentDTO
@@ -19,6 +19,9 @@ public class ShiftCurrentDTO
 
     /// <summary>Giờ mở.</summary>
     public DateTime OpenedAt { get; set; }
+
+    /// <summary>Ngày hệ thống lúc Mở ca (hiển thị «ngày hệ thống + giờ»); trống với ca cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
 
     /// <summary>Thời gian đã mở (phút).</summary>
     public int OpenMinutes { get; set; }
@@ -64,4 +67,7 @@ public class ShiftCurrentDTO
 
     /// <summary>Giờ gửi yêu cầu.</summary>
     public DateTime? RequestCreatedDate { get; set; }
+
+    /// <summary>Ngày hệ thống lúc gửi yêu cầu (hiển thị); trống với yêu cầu cũ.</summary>
+    public DateTime? RequestBusinessDate { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -50,5 +51,18 @@ public partial class ShiftRepository : HotelScopedRepository<Shift, IShiftReposi
     {
         var query = await ScopedQueryAsync(ct);
         return await query.AsNoTracking().Select(x => x.UserId).Distinct().CountAsync(ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc khách sạn của request); GROUP BY một lần.</remarks>
+    public async Task<Dictionary<EShiftStatus, int>> CountByStatusAsync(Expression<Func<Shift, bool>> predicate, CancellationToken ct = default)
+    {
+        var query = await ScopedQueryAsync(ct);
+        var rows = await query.AsNoTracking()
+            .Where(predicate)
+            .GroupBy(x => x.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        return rows.ToDictionary(x => x.Status, x => x.Count);
     }
 }

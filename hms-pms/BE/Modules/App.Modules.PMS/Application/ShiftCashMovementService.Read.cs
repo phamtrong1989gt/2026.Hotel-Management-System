@@ -22,7 +22,7 @@ public partial class ShiftCashMovementService
             var shift = await FindMyUnclosedAsync(ct);
             var dto = new ShiftCashMovementContextDTO
             {
-                HasShift = shift is not null, ShiftId = shift?.Id, ShiftStatus = shift?.Status, OpenedAt = shift?.OpenedAt, FirstCountedAt = shift?.FirstCountedAt,
+                HasShift = shift is not null, ShiftId = shift?.Id, ShiftStatus = shift?.Status, OpenedAt = shift?.OpenedAt, BusinessDate = shift?.BusinessDate, FirstCountedAt = shift?.FirstCountedAt,
             };
             var unclosed = await UnclosedShiftIdsAsync(ct);
             dto.PendingCount = unclosed.Count == 0 ? 0 : await _movements.CountAsync(PendingPredicate(unclosed), ct);
@@ -61,8 +61,8 @@ public partial class ShiftCashMovementService
                 x => x.ShiftId == shiftId
                      && (type == null || x.Type == type)
                      && (approval == null || x.ApprovalStatus == approval)
-                     && (fromAt == null || x.CreatedDate >= fromAt)
-                     && (beforeAt == null || x.CreatedDate < beforeAt),
+                     && (fromAt == null || (x.BusinessDate ?? x.CreatedDate) >= fromAt)   // ngày hệ thống lúc ghi (Shift decisions #44); khoản cũ chưa có ⇒ ngày thật
+                     && (beforeAt == null || (x.BusinessDate ?? x.CreatedDate) < beforeAt),
                 q => string.IsNullOrEmpty(sortBy) ? q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id) : q.OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id),
                 cancellationToken: ct);
             return await ToPageAsync(data, pageSize, pageIndex, new Dictionary<int, Shift> { [shift.Id] = shift }, ct);
@@ -139,8 +139,8 @@ public partial class ShiftCashMovementService
             return new ShiftCashMovementItemDTO
             {
                 Id = x.Id, ShiftId = x.ShiftId, Type = x.Type, Amount = x.Amount, Reason = x.Reason, Recipient = x.Recipient, IsVoided = x.IsVoided, VoidReason = x.VoidReason,
-                ApprovalStatus = x.ApprovalStatus, DecidedByUserId = x.DecidedByUserId, DecidedAt = x.DecidedAt, DecisionNote = x.DecisionNote,
-                CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser, UpdatedDate = x.UpdatedDate, UpdatedUser = x.UpdatedUser,
+                ApprovalStatus = x.ApprovalStatus, DecidedByUserId = x.DecidedByUserId, DecidedAt = x.DecidedAt, DecidedBusinessDate = x.DecidedBusinessDate, DecisionNote = x.DecisionNote,
+                CreatedDate = x.CreatedDate, BusinessDate = x.BusinessDate, CreatedUser = x.CreatedUser, UpdatedDate = x.UpdatedDate, VoidedBusinessDate = x.VoidedBusinessDate, UpdatedUser = x.UpdatedUser,
                 WrittenAfterFirstCount = firstCount is { } at && x.CreatedDate > at,
                 VoidedAfterFirstCount = x.IsVoided && firstCount is { } at2 && x.UpdatedDate is { } voided && voided > at2,
                 IsMine = x.CreatedUser == me, ShiftStatus = shift?.Status ?? EShiftStatus.Closed,
