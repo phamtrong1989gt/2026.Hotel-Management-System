@@ -58,7 +58,7 @@
           </ng-template>
           <ng-template gSimpleCell="room" let-row>
             @if (row.tx) {
-              @if (attachedRoom(row.tx); as room) { <span>{{ room }}</span> } @else { <span class="g-text--warn">{{ 'reservation.tx.noRoom' | translate }}</span> }
+              @if (attachedRoom(row.tx); as room) { <span>{{ room }}</span> } @else { <span class="g-text--warn g-text--truncate" [attr.title]="'reservation.tx.noRoom' | translate">{{ 'reservation.tx.noRoomShort' | translate }}</span> }
             }
           </ng-template>
           <!-- Dòng thanh toán để trống SL / Đơn giá / Giảm giá / Thuế & phí như màn Folio. -->

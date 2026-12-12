@@ -191,6 +191,24 @@ public static partial class FolioRules
     /// <returns>Tên Folio.</returns>
     public static string FolioName(int? folioReservationRoomId) => folioReservationRoomId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "MAIN";
 
+    /// <summary>Tên bill trong câu gợi ý: «sổ quỹ chung» (MAIN) hoặc «Folio {tên}, trang {n}» (R-08-03-13, R-08-09-34; dev 2026-12-12).</summary>
+    /// <param name="folioReservationRoomId">Phòng-đơn của Folio; null = sổ quỹ chung.</param>
+    /// <param name="page">Trang của bill.</param>
+    /// <returns>Tên bill.</returns>
+    public static string BillName(int? folioReservationRoomId, int page)
+        => folioReservationRoomId is null ? "sổ quỹ chung" : $"Folio {FolioName(folioReservationRoomId)}, trang {page}";
+
+    /// <summary>Gợi ý NỐI THÊM sau câu «Hoàn tiền vượt số khách đang thừa [X]» khi bill đích không thừa nhưng bill khác của đơn đang thừa (R-08-03-13, dev 2026-12-12; chỉ chữ, mã lỗi và điều kiện chặn không đổi).</summary>
+    /// <param name="folioReservationRoomId">Phòng-đơn của Folio đang thừa; null = sổ quỹ chung.</param>
+    /// <param name="page">Trang của bill đang thừa.</param>
+    /// <param name="surplus">Số thừa (dương).</param>
+    /// <returns>Câu gợi ý (không có dấu chấm cuối).</returns>
+    public static string MsgRefundElsewhere(int? folioReservationRoomId, int page, decimal surplus)
+        => $"Tiền thừa đang ở {BillName(folioReservationRoomId, page)} ({FormatMoney(surplus)}), hãy hoàn ở đó";
+
+    /// <summary>Gợi ý NỐI THÊM sau câu «Trang [n] của Folio [tên] còn [số dư]» của Folio phòng-đơn khi bill còn dương và sổ quỹ chung đang âm (R-08-09-34, dev 2026-12-12; chỉ chữ, mức Chặn và mã không đổi).</summary>
+    public const string HintCollectedInMain = "Tiền đã thu đang ở sổ quỹ chung: thu ở Folio của phòng, hoặc dùng «Chia cho các phòng»";
+
     /// <summary>Thông điệp «Folio đã đóng sổ» của lệnh ghi (R-08-02-8).</summary>
     /// <param name="folioReservationRoomId">Phòng-đơn của Folio; null = sổ quỹ chung.</param>
     /// <returns>Câu thông điệp.</returns>

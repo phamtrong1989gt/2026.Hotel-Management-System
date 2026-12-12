@@ -148,7 +148,7 @@ public partial class FolioService
         var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
         var balance = BillBalance(bills, m.FolioRoomId, page);
         if (kind == KindRefund && balance + signed > 0)
-            return Stop(FolioRules.CodeRefundCap, $"Hoàn tiền vượt số khách đang thừa {FolioRules.FormatMoney(Math.Max(-balance, 0))}");
+            return Stop(FolioRules.CodeRefundCap, $"Hoàn tiền vượt số khách đang thừa {FolioRules.FormatMoney(Math.Max(-balance, 0))}" + RefundElsewhereHint(ctx, bills, balance, maxPage));
         if (kind == KindReceivable && balance + signed < 0)
             return Stop(FolioRules.CodeReceivableCap, $"Công nợ đối tác vượt số khách còn nợ {FolioRules.FormatMoney(Math.Max(balance, 0))}");
         if (m.OnBehalf)
@@ -179,6 +179,20 @@ public partial class FolioService
         }
 
         return new PaymentWrite(rows, balance + signed, null);
+    }
+
+    /// <summary>
+    /// Gợi ý nối sau câu chặn hoàn tiền (R-08-03-13, dev 2026-12-12; chỉ chữ — mã <c>REFUND_CAP</c> và điều kiện chặn không đổi): bill đích KHÔNG thừa (<paramref name="balance"/> ≥ 0)
+    /// nhưng bill khác của cùng đơn đang thừa (số dư âm) VÀ còn ghi được (cùng kiểm <see cref="CheckTarget"/>) ⇒ chỉ bill thừa nhiều nhất. Dùng số <c>SumByBillAsync</c> đã đọc dưới khoá, không thêm truy vấn.
+    /// </summary>
+    /// <returns>«. Tiền thừa đang ở [tên bill] ([số tiền]), hãy hoàn ở đó» hoặc chuỗi rỗng.</returns>
+    private string RefundElsewhereHint(FolioContext ctx, IReadOnlyList<FolioBillTotal> bills, decimal balance, int maxPage)
+    {
+        if (balance < 0)
+            return string.Empty;
+        var surplus = bills.Where(x => x.Total < 0 && CheckTarget(ctx, x.FolioReservationRoomId, x.Page, maxPage) is null)
+            .OrderBy(x => x.Total).ThenBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page).FirstOrDefault();
+        return surplus is null ? string.Empty : ". " + FolioRules.MsgRefundElsewhere(surplus.FolioReservationRoomId, surplus.Page, 0m - surplus.Total);
     }
 
     /// <summary>Loại dịch vụ ghi được giao dịch loại <paramref name="kind"/> (R-08-03-4): đang Sử dụng, <c>Nature</c> Payment, <c>PaymentKind</c> (trống = Payment) bằng loại. Dùng chung cho K15 và danh sách «Phương thức cọc» của form Tạo đơn.</summary>

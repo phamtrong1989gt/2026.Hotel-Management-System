@@ -1451,6 +1451,7 @@
       "filterFolio": "Folio",
       "filterRoom": "Phòng",
       "noRoom": "Không đính phòng",
+      "noRoomShort": "Chưa đính",
       "unassigned": "Chưa gán phòng",
       "unassignedRef": "Chưa gán · Folio {{id}}",
       "mainFund": "Sổ quỹ chung",

@@ -103,3 +103,17 @@ test('Màn: một lần đọc theo đơn, CHỈ XEM (không nút ghi, không ô
   for (const key of ['qty', 'price', 'discount', 'taxFee']) assert.match(html, new RegExp(`gSimpleCell="${key}" let-row>@if \\(row\\.tx && row\\.tx\\.nature === 0\\)`), key);
   assert.match(html, /@if \(list\?\.truncated\)/, 'quá giới hạn thì nói rõ số cộng chỉ tính phần đang có');
 });
+
+test('Cột «Phòng» của dòng không đính phòng: ô bảng hiện «Chưa đính» (không xuống dòng, title đủ «Không đính phòng»); ô lọc «Phòng» giữ nhãn đầy đủ', () => {
+  const raw = (f) => readFileSync(join(DIR, f), 'utf8');
+  const html = raw(join('detail', 'reservation-transactions-tab.component.html')).replace(/<!--[\s\S]*?-->/g, '');
+  const ts = raw(join('detail', 'reservation-transactions-tab.component.ts'));
+  assert.match(html, /class="g-text--warn g-text--truncate" \[attr\.title\]="'reservation\.tx\.noRoom' \| translate">\{\{ 'reservation\.tx\.noRoomShort' \| translate \}\}/, 'ô bảng: chữ ngắn + title đủ, giữ màu cảnh báo');
+  assert.ok(!/\{\{ 'reservation\.tx\.noRoom' \| translate \}\}/.test(html), 'ô bảng không còn in nhãn đầy đủ');
+  assert.match(ts, /name: this\.translate\.instant\('reservation\.tx\.noRoom'\)/, 'ô lọc Phòng giữ nhãn đầy đủ');
+  const vi = JSON.parse(raw(join('i18n', 'vi.json'))).reservation.tx;
+  const en = JSON.parse(raw(join('i18n', 'en.json'))).reservation.tx;
+  assert.equal(vi.noRoom, 'Không đính phòng');
+  assert.equal(vi.noRoomShort, 'Chưa đính');
+  assert.ok(typeof en.noRoom === 'string' && typeof en.noRoomShort === 'string', 'en có đủ hai khoá');
+});

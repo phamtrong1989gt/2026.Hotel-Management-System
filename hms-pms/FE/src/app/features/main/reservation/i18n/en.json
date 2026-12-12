@@ -1451,6 +1451,7 @@
       "filterFolio": "Folio",
       "filterRoom": "Room",
       "noRoom": "No room attached",
+      "noRoomShort": "Not attached",
       "unassigned": "Unassigned room",
       "unassignedRef": "Unassigned · Folio {{id}}",
       "mainFund": "Main fund",

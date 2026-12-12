@@ -49,7 +49,7 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
 
         var rooms = await _reservationRooms.GetAllAsync(x => x.ReservationId == request.ReservationId, ct);
         var bills = (await _transactions.SumByBillAsync(request.ReservationId, ct)).Where(x => x.Page != FolioRules.CancelledPage).ToList();
-        issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId == room.Id)));
+        issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId == room.Id), CollectedInMain(bills) ? FolioRules.HintCollectedInMain : null));
 
         // R-08-09-35: phòng-đơn là phòng cuối còn Booked / Checkin của đơn ⇒ đơn phải thoả DC-16 SAU thao tác: mọi bill của mọi Folio còn lại, kể cả MAIN, bằng 0.
         if (!rooms.Any(x => x.Id != room.Id && FolioRules.IsOpenGroup(x.Status)))
@@ -79,16 +79,28 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
                 .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Sum(x => x.Total), g.Sum(x => x.Count)))
                 .ToList();
         var issues = new List<FolioGateIssue>();
-        issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId is { } folio && selected.Contains(folio))));
+        issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId is { } folio && selected.Contains(folio)), CollectedInMain(bills) ? FolioRules.HintCollectedInMain : null));   // cùng gợi ý như check-out (R-08-09-34): phí huỷ ở Folio phòng còn dương, cọc nằm sổ quỹ chung
         if (!rooms.Any(x => !selected.Contains(x.Id) && FolioRules.IsOpenGroup(x.Status)))
             issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId is not { } folio || !selected.Contains(folio))));
         return issues;
     }
 
-    /// <summary>Mỗi bill khác 0 là MỘT vướng Chặn <c>SO_DU_BILL</c> «Trang [n] của Folio [tên] còn [số dư]» (R-08-09-34; [tên] là mã Folio hoặc MAIN, số dư có dấu).</summary>
-    private static IEnumerable<FolioGateIssue> BillIssues(IEnumerable<FolioBillTotal> bills)
+    /// <summary>
+    /// Mỗi bill khác 0 là MỘT vướng Chặn <c>SO_DU_BILL</c> «Trang [n] của Folio [tên] còn [số dư]» (R-08-09-34; [tên] là mã Folio hoặc MAIN, số dư có dấu).
+    /// <paramref name="hintWhenOwing"/> (dev 2026-12-12) chỉ được NỐI sau câu gốc ở bill còn DƯƠNG (khách còn nợ); câu gốc, mức Chặn, mã, Folio / Trang / Số dư không đổi.
+    /// </summary>
+    private static IEnumerable<FolioGateIssue> BillIssues(IEnumerable<FolioBillTotal> bills, string? hintWhenOwing = null)
         => bills.Where(x => x.Total != 0).OrderBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page)
-            .Select(x => new FolioGateIssue(CodeBillBalance, $"Trang {x.Page} của Folio {FolioRules.FolioName(x.FolioReservationRoomId)} còn {FolioRules.FormatMoney(x.Total)}", FolioGateLevel.Block, x.FolioReservationRoomId, x.Page, x.Total));
+            .Select(x => new FolioGateIssue(CodeBillBalance,
+                $"Trang {x.Page} của Folio {FolioRules.FolioName(x.FolioReservationRoomId)} còn {FolioRules.FormatMoney(x.Total)}" + (x.Total > 0 && hintWhenOwing is not null ? ". " + hintWhenOwing : string.Empty),
+                FolioGateLevel.Block, x.FolioReservationRoomId, x.Page, x.Total));
+
+    /// <summary>
+    /// Tiền đã thu đang nằm ở sổ quỹ chung (R-08-09-34, dev 2026-12-12): bill sổ quỹ chung đang ÂM. CHỈ điều kiện này: tiền đính phòng (<see cref="FolioOrderBalance.RoomMoney"/>.Paid &lt; 0)
+    /// có thể đang nằm ngay Folio phòng (thu thiếu), khi đó nói «ở sổ quỹ chung» là sai. Dùng số bill đã đọc, không thêm truy vấn.
+    /// </summary>
+    private static bool CollectedInMain(IEnumerable<FolioBillTotal> bills)
+        => bills.Any(x => x.FolioReservationRoomId is null && x.Total < 0);
 
     /// <summary>
     /// Reservation decisions #148 (dev 2026-12-11): trả phòng chỉ khi tiền dịch vụ và tiền thanh toán ĐÍNH phòng đó (<c>UseReservationRoomId</c>) khớp nhau — thiếu hay thừa đều Chặn, kể cả khi mọi Folio đã bằng 0.
