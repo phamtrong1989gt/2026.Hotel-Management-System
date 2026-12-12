@@ -13,7 +13,8 @@ import { FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FOLIO_TEXT_MAX, FolioMoveMod
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { folioMoney, folioOptionName, hash53, numOrNull } from '../folio.util';
-import { MovePlan, buildMovePayload, isBlockedRow, moveFolioChoices, movePageIssue } from '../folio.dot2.util';
+import { MovePlan, buildMovePayload, moveFolioChoices, movePageIssue } from '../folio.dot2.util';
+import { folioTxColumns } from '../folio.table.util';
 
 export interface FolioMoveData extends FolioWriteData {
   /** `page` = chuyển trang trong cùng Folio (M15); `folio` = chuyển sang Folio khác (M16). */
@@ -34,6 +35,7 @@ export interface FolioMoveData extends FolioWriteData {
 })
 export class FolioMoveFormComponent extends FolioWriteBase implements OnInit {
   folioOptions: { id: number; name: string }[] = [];
+  readonly columns = folioTxColumns(() => this.translate.instant('folio.card.noRoomShort'));
   readonly maxSelected = FOLIO_MAX_SELECTED;
   private readonly destroyRef = inject(DestroyRef);
 
@@ -88,9 +90,6 @@ export class FolioMoveFormComponent extends FolioWriteBase implements OnInit {
 
   /** Dòng điều chỉnh một phần (đi kèm giao dịch gốc) ⇒ gắn nhãn «Điều chỉnh». */
   isAdjust(row: FolioTransactionDTO): boolean { return row.referentType === FOLIO_REFERENT_ADJUST; }
-
-  /** Dòng vướng GATE-07 (mã máy chủ trả ở `blockedIds`) ⇒ tô đỏ. */
-  isBlocked(row: FolioTransactionDTO): boolean { return isBlockedRow(this.blockedIds, row.id); }
 
   /** Nạp ngữ cảnh (ngày hệ thống làm ExpectedDate, trang tối đa, Folio của đơn) và dựng danh sách Folio đích. */
   load(): void {

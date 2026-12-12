@@ -1,5 +1,6 @@
 using System.Data;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using PTCore.Domain.Core;
 
@@ -27,6 +28,9 @@ public partial class ReservationBatchService
                 return new RowPrep(new RowCall(false, ReservationBatchRules.CodeForbidden, ReservationBatchRules.MsgFeeForbidden));
             // Bill đích mặc định của phí huỷ theo F-06-08 (DC-17: bill của cọc, số dư nhỏ nhất) — đọc từ hàm xem trước CÓ SẴN, không tự chọn bill.
             var bill = await _single.GetCancelPrecheck((int)item.TargetId, ct);
+            // Kiểm TRƯỚC khi ghi phí: phí commit riêng, không tự lùi khi lệnh huỷ bị từ chối (bill có thể đã đổi sau bước xem trước).
+            if (bill.Data is { } precheck && await RefusedBeforeFeeAsync(type, (int)item.TargetId, precheck, fee, ct) is { } refused)
+                return new RowPrep(refused);
             var posted = await _single.ChargeCancelFee(new ChargeCancelFeeCommand
             {
                 ReservationRoomId = (int)item.TargetId, FeeAmount = fee, ExpectedDate = batch.ExpectedDate,
@@ -50,6 +54,23 @@ public partial class ReservationBatchService
         if (type == EReservationBatchOperation.ImportGuests)
             return await PrepareImportRowAsync(batch, item, parameters, import, ct);
         return new RowPrep();
+    }
+
+    /// <summary>
+    /// Hàm làm gì: lệnh huỷ của dòng có chắc bị từ chối không (chưa đến ngày nhận khi NoShow; số dư cộng phí khác 0). Phòng đã có phí còn hiệu lực ⇒ bỏ qua: để lệnh ghi phí tự trả
+    /// kết quả cũ (cùng mã) hoặc từ chối (R-06-11-16). Chỉ đọc.
+    /// </summary>
+    private async Task<RowCall?> RefusedBeforeFeeAsync(EReservationBatchOperation type, int roomId, ReservationCancelPrecheckDTO precheck, decimal fee, CancellationToken ct)
+    {
+        if (precheck.BlockCode is { } code)
+            return new RowCall(false, code, precheck.BlockMessage);
+        if (type == EReservationBatchOperation.NoShow && !precheck.NoShowAllowed)
+            return new RowCall(false, ReservationBatchRules.CodeNotArrived, ReservationBatchRules.MsgNotArrived);
+        var room = await _reservationRooms.FirstOrDefaultAsync(x => x.Id == roomId, cancellationToken: ct);
+        if (room is null || (await _folioBalance.GetRoomFactsAsync(roomId, null, false, ct))?.CancelFeeTotal is not null)
+            return null;
+        var check = await CheckFeeCancelAsync(room, precheck, fee, ct);
+        return check.Code is null ? null : new RowCall(false, check.Code, check.Message);
     }
 
     /// <summary>Gọi lệnh đơn lẻ của loại (trong giao dịch của dòng — giao dịch lồng của lệnh con NHẬP vào giao dịch này).</summary>

@@ -37,6 +37,16 @@ public class PostFolioPaymentCommand
     /// <summary>Ghi chú (≤ 500).</summary>
     public string? Note { get; set; }
 
+    /// <summary>
+    /// «Trả cho phòng» (R-08-03-41, dev 2026-12-11) — phòng được tính khoản này, ĐỘC LẬP với Folio chịu ghi. Trống = theo Folio (như cũ);
+    /// <c>ROOM</c> = phòng <see cref="PayForRoomId"/>; <c>DUE_ROOMS</c> = mỗi phòng còn thiếu một dòng (phần dư một dòng không gắn); <c>NONE</c> = không gắn.
+    /// </summary>
+    [MaxLength(12)]
+    public string? PayFor { get; set; }
+
+    /// <summary>Phòng-đơn được tính khi <see cref="PayFor"/> = <c>ROOM</c>.</summary>
+    public int? PayForRoomId { get; set; }
+
     /// <summary>Người dùng đã xác nhận cảnh báo mềm «trùng mã tham chiếu» (R-08-03-19).</summary>
     public bool ConfirmDuplicateRef { get; set; }
 

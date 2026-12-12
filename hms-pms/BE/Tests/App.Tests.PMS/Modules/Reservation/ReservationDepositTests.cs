@@ -37,8 +37,9 @@ public sealed class ReservationDepositTests : IDisposable
         _rig.Reservations().Should().Be(1);
         var reservation = result.Data.ReservationId;
         result.Data.DepositTransactionId.Should().NotBeNull();
+        var room = _rig.Base.Count($"SELECT Id FROM \"ReservationRoom\" WHERE ReservationId = {reservation}");
         _rig.Base.Rows($"SELECT ReservationId, IFNULL(FolioReservationRoomId, 'chung'), IFNULL(UseReservationRoomId, '-'), Page, Nature, PaymentKind, CAST(Total AS REAL), CAST(Price AS REAL), ServiceId, PaymentRef, IsCash, IFNULL(BindingCode, '-'), substr(DateSystem, 1, 10) FROM \"Transaction\"")
-            .Should().Equal($"{reservation}|chung|-|1|1|1|-500000|-500000|{bank}|FT123|0|-|2026-11-21");
+            .Should().Equal($"{reservation}|chung|{room}|1|1|1|-500000|-500000|{bank}|FT123|0|-|2026-11-21");   // đơn một phòng: cọc đính phòng đó (dev 2026-12-11, «Trả cho phòng»)
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'PostPayment'").Should().Be(1, "Folio ghi nhật ký PostPayment trên Transaction");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Create: tạo đơn % đặt cọc 500.000 vào sổ quỹ chung trang 1 (giao dịch %'").Should().Be(1, "dòng nhật ký tạo đơn nêu cọc — dạng vi «500.000» (review Tạo đơn #27)");
         _rig.Requests().Should().Be(1, "idempotent theo RequestId của lệnh tạo đơn — KHÔNG RequestId thứ hai");

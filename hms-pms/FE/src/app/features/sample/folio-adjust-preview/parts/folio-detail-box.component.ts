@@ -1,6 +1,6 @@
 // parts/folio-detail-box.component.ts — HỘP «CHI TIẾT GIAO DỊCH» (detail-dialog, `dialog-xl`, CHỈ ĐỌC), dữ liệu = FolioTransactionDetailDTO giả.
 // Vẽ lại 2026-12-08 (dev: «Chi tiết dịch vụ chưa được UI UX lắm»): theo SRS F-08-01 M2 (tiêu đề «Giao dịch [Id] · [Dịch vụ]»), thay ba bảng ct-info bằng cột «Tiền» đọc như phiếu tính + cột «Phát sinh» / «Liên kết»; ô trống không hiện.
-// Mọi số tiền lấy NGUYÊN từ DTO (không tự tính). Folio KHÔNG có điều chỉnh (dev 2026-12-08): ghi sai thì huỷ rồi ghi lại.
+// Mọi số tiền lấy NGUYÊN từ DTO (không tự tính). Folio KHÔNG có điều chỉnh (dev 2026-12-08): ghi sai thì huỷ rồi ghi mới.
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';

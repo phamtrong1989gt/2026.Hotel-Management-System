@@ -4,7 +4,7 @@ namespace App.Modules.PMS.Application.Command;
 
 /// <summary>
 /// Lệnh Huỷ giao dịch (POST CancelTransaction; K16, F-08-04 R-08-04-4…25, M13): MỘT hoặc nhiều giao dịch hiệu lực (tối đa 200) của cùng MỘT Folio và MỘT trang; huỷ = ghi giao dịch đảo dấu, KHÔNG xoá gốc. Hành động nhạy cảm (<c>default: deny</c>).
-/// Chỉ HUỶ — «Huỷ và ghi lại» (K18, M14) để đợt 2 (A-110). Mang <c>ExpectedDate</c> BẮT BUỘC (R-08-04-23).
+/// Chỉ HUỶ: ghi sai thì huỷ rồi ghi mới (dev 2026-12-11 bỏ «Huỷ và ghi lại»). Mang <c>ExpectedDate</c> BẮT BUỘC (R-08-04-23).
 /// </summary>
 public class CancelFolioTransactionCommand
 {

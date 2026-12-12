@@ -40,7 +40,7 @@ public partial class FolioService
 
     private Task<FolioAttempt<FolioPostResultDTO>> RunOnBehalfAsync(PostFolioPaymentOnBehalfCommand m, TimeSpan timeout, CancellationToken ct)
         => RunPaymentCoreAsync(new PaymentArgs(CommandRequestGuard.Normalize(m.RequestId), m.ReservationId!.Value, KindPayment, m.ServiceId!.Value, m.FolioReservationRoomId, m.Page!.Value, m.Amount!.Value,
-            m.PaymentRef, null, m.ConfirmDuplicateRef, m.ExpectedDate, OnBehalf: true, Reason: m.Reason), timeout, ct);
+            m.PaymentRef, null, m.ConfirmDuplicateRef, m.ExpectedDate, OnBehalf: true, Reason: m.Reason, m.PayFor, m.PayForRoomId), timeout, ct);
 
     /// <inheritdoc />
     /// <remarks>
@@ -132,17 +132,33 @@ public partial class FolioService
                 return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgBillChanged(bill.FolioReservationRoomId, bill.Page, bill.Balance, actual));
         }
 
+        // «Trả cho phòng» của bill chính (R-08-03-41): còn lại mỗi phòng sau khi trừ các bill Folio phòng thu / hoàn ngay trong lệnh này.
+        var due = await RoomDuesAsync(ctx.Reservation.Id, ct);
+        foreach (var bill in expected)
+            if (bill.FolioReservationRoomId is { } roomKey)
+                due[roomKey] = due.GetValueOrDefault(roomKey) - bill.Balance;
+        var openRooms = ctx.Rooms.Where(x => FolioRules.IsOpenGroup(x.Status)).ToList();
+        var onlyOpen = openRooms.Count == 1 ? openRooms[0] : null;
+
         var rows = new List<Transaction>();
         foreach (var bill in expected)
         {
             var kind = bill.Balance > 0 ? KindPayment : KindRefund;
             var service = bill.Balance > 0 ? paymentService.Service! : refundService.Service!;
             var cash = service.IsCash;
-            var row = NewPaymentRow(ctx, service, kind, cash, bill.FolioReservationRoomId, bill.Page, -bill.Balance, paymentRef, null, date, shift.ShiftId);
-            await InsertAsync(row, null, ct);
-            rows.Add(row);
-            await LogAsync("Transaction", row.Id, "PostPayment",
-                [$"Thanh toán các bill còn số dư: loại {kind}: {FolioRules.FormatMoney(row.Total)}, Folio {FolioRules.FolioName(bill.FolioReservationRoomId)} trang {bill.Page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty)]);
+            var onMain = bill.FolioReservationRoomId is null;
+            var parts = onMain ? SplitByDue(ctx, due, Math.Abs(bill.Balance), Math.Sign(bill.Balance), onlyOpen) : [new PayPart(null, Math.Abs(bill.Balance))];
+            foreach (var part in parts)
+            {
+                var row = NewPaymentRow(ctx, service, kind, cash, bill.FolioReservationRoomId, bill.Page, bill.Balance > 0 ? -part.Amount : part.Amount, paymentRef, null, date, shift.ShiftId);
+                if (onMain)
+                    Attribute(row, part.Room);
+                await InsertAsync(row, null, ct);
+                rows.Add(row);
+                await LogAsync("Transaction", row.Id, "PostPayment",
+                    [$"Thanh toán các bill còn số dư: loại {kind}: {FolioRules.FormatMoney(row.Total)}, Folio {FolioRules.FolioName(bill.FolioReservationRoomId)} trang {bill.Page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty)
+                        + (row.UseReservationRoomId is { } payRoom ? $", tính cho phòng-đơn {payRoom}" : string.Empty)]);
+            }
         }
 
         // Lưới an toàn: mọi bill đã đưa về ĐÚNG 0 — lệch thì ném để cả giao dịch hoàn lại.

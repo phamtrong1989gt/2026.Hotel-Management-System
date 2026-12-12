@@ -121,6 +121,9 @@ public interface IFolioService : IService<Transaction>
     /// <returns>Kết quả chuyển.</returns>
     Task<APIResponse<FolioPostResultDTO>> MoveTransaction(MoveFolioTransactionCommand model, CancellationToken ct = default);
 
+    /// <summary>Chia một phiếu Thanh toán / Đặt cọc cho các bill khác của đơn (R-08-05-27…36).</summary>
+    Task<APIResponse<FolioPostResultDTO>> SplitPayment(SplitFolioPaymentCommand model, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: Phiếu thanh toán Folio xem trước (F-08-07): danh sách Folio kèm trang có giao dịch và — khi chọn Folio — nội dung phiếu. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="query">Đơn, Folio, trang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -150,12 +153,6 @@ public interface IFolioService : IService<Transaction>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả ghi.</returns>
     Task<APIResponse<FolioPostResultDTO>> PostPaymentAllBills(PostFolioPaymentAllBillsCommand model, CancellationToken ct = default);
-
-    /// <summary>Hàm làm gì: huỷ và ghi lại MỘT giao dịch (K18, F-08-04): đảo dấu giao dịch cũ rồi ghi giao dịch mới trong MỘT giao dịch cơ sở dữ liệu. Tác dụng phụ: INSERT <c>Transaction</c> × 2, UPDATE gốc, nhật ký, <c>CommandRequest</c>.</summary>
-    /// <param name="model">Lệnh huỷ và ghi lại.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Kết quả ghi.</returns>
-    Task<APIResponse<FolioPostResultDTO>> ReplaceTransaction(ReplaceFolioTransactionCommand model, CancellationToken ct = default);
 
     // ── ĐỢT 3 (A-136) ──
 

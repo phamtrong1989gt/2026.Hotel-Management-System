@@ -190,9 +190,9 @@ export class ReservationHistoryTabComponent implements OnChanges, OnDestroy {
   /** Pill trạng thái lô cạnh tiêu đề mục HÀNG LOẠT (`batchStatus` của DTO); mục khác / không có trạng thái ⇒ null. */
   batchBadge(item: ReservationHistoryItemDTO): ReturnType<typeof batchStatusPill> { return item.kind === 'BATCH' ? batchStatusPill(item.batchStatus) : null; }
   /** Icon theo loại (màu theo loại, luôn kèm chữ tiêu đề). */
-  iconOf(kind: string): string { return ({ LOG: 'edit_note', PRICE: 'price_change', MOVE: 'swap_horiz', BATCH: 'auto_awesome' } as Record<string, string>)[kind] ?? 'history'; }
+  iconOf(kind: string): string { return ({ LOG: 'edit_note', MONEY: 'payments', PRICE: 'price_change', MOVE: 'swap_horiz', BATCH: 'auto_awesome' } as Record<string, string>)[kind] ?? 'history'; }
   /** Màu icon theo loại (luôn kèm chữ tiêu đề + tên loại cho trình đọc màn hình). */
-  toneOf(kind: string): string { return ({ LOG: 'g-text--primary', PRICE: 'g-text--warn', MOVE: 'g-text--info', BATCH: 'g-text--warn' } as Record<string, string>)[kind] ?? 'g-text--muted'; }
+  toneOf(kind: string): string { return ({ LOG: 'g-text--primary', MONEY: 'g-text--success', PRICE: 'g-text--warn', MOVE: 'g-text--info', BATCH: 'g-text--warn' } as Record<string, string>)[kind] ?? 'g-text--muted'; }
   /** Mục hàng loạt mở được kết quả lô (có quyền + biết loại lô). */
   batchOp(item: ReservationHistoryItemDTO): number | null { return this.batchAllowed && item.kind === 'BATCH' && item.batchId ? batchOpOfAction(item.action) : null; }
   /** Mở hộp kết quả lô hiện có. */

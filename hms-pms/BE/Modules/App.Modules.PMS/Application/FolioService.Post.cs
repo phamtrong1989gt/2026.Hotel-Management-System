@@ -136,7 +136,7 @@ public partial class FolioService
         return await FinishAsync(requestId, [row], BillBalance(bills, m.FolioReservationRoomId, page), date, [], ct);
     }
 
-    /// <summary>Dựng các dòng sản phẩm của dịch vụ <c>BillType</c> 1 (R-08-02-14, R-08-02-25): sản phẩm Sử dụng đã liên kết với dịch vụ; số lượng dương ≤ CF-43, ≤ 3 chữ số lẻ; giá mặc định <c>Product.Price</c> (sửa chỉ khi dịch vụ cho sửa giá); kho = kho của dịch vụ hoặc Kho chính.</summary>
+    /// <summary>Dựng các dòng sản phẩm của dịch vụ <c>BillType</c> 1 (R-08-02-14, R-08-02-25): sản phẩm Sử dụng đã liên kết với dịch vụ; số lượng dương ≤ CF-43, ≤ 3 chữ số lẻ; giá LUÔN là <c>Product.Price</c> (giá gửi lên bị bỏ qua, kể cả khi dịch vụ cho sửa giá — dev 2026-12-11); kho = kho của dịch vụ hoặc Kho chính.</summary>
     private async Task<(List<TransactionItem>? Items, string? Error)> BuildItemsAsync(Service service, List<FolioProductLine>? lines, decimal maxQuantity, CancellationToken ct)
     {
         var linked = (await _productsServices.GetAllAsync(x => x.ServiceId == service.Id, ct)).Select(x => x.ProductId).ToHashSet();
@@ -165,7 +165,7 @@ public partial class FolioService
                 return (null, FolioRules.MsgQuantityNegative);
             if (FolioRules.Scale(line.Quantity) > 3 || line.Quantity > maxQuantity)
                 return (null, $"Số lượng vượt giới hạn {FolioRules.Num(maxQuantity)} (tối đa 3 chữ số thập phân)");
-            var price = service.IsAllowEditPrice && line.Price is { } typed ? typed : product.Price;
+            var price = product.Price;
             if (price < 0)
                 return (null, FolioRules.MsgPriceNegative);
             if (price > FolioRules.MaxPrice)

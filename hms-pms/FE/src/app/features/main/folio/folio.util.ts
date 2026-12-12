@@ -4,11 +4,16 @@
 import {
   AdjustPartialPayload, CancelTransactionPayload, ClearPageInfoPayload, FOLIO_ADJUST_MODES, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
   FOLIO_PERCENT_REASON_MAX, FOLIO_REFRESH, FOLIO_TEXT_MAX, FolioAdjustMode, FolioBillDTO, FolioCardDTO, FolioPageInfoDTO, FolioPageTabDTO, FolioPaymentKind, FolioProductLinePayload,
-  FolioServiceOptionDTO, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
+  FolioOverviewDTO, FolioServiceOptionDTO, FolioServiceType, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
 } from './folio.model';
 import { formatMoneyVi } from '@core/utils/money.util';
 
 // ───────────────────────────── Chữ và số ─────────────────────────────
+
+/** «Tiền dịch vụ» của đơn trên dải đầu Folio: MỌI khoản tính cho khách (tiền phòng, phí huỷ, đền bù, dịch vụ còn lại đã trừ giảm giá) — dev 2026-12-11: không tách tiền phòng. */
+export function orderCharges(o: Pick<FolioOverviewDTO, 'totalRoom' | 'totalCancelFee' | 'totalCompensation' | 'totalService'>): number {
+  return o.totalRoom + o.totalCancelFee + o.totalCompensation + o.totalService;
+}
 
 /** Tiền VND MỘT kiểu «2.000.000» ở MỌI chỗ của module (vòng 4 R4-4 — thay `money()` chép tay và `Intl.NumberFormat`): helper tiền của lõi, số nguyên; trống ⇒ `empty` («—»). */
 export function folioMoney(value: number | null | undefined, empty = '—'): string {
@@ -416,11 +421,21 @@ export function numOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+/** Giá trị của ô «Trả cho phòng» (R-08-03-41): mã phòng-đơn (chữ), `DUE_ROOMS` hoặc `NONE`. */
+export const PAY_FOR = { Room: 'ROOM', DueRooms: 'DUE_ROOMS', None: 'NONE' } as const;
+
+/** Giá trị ô ⇒ hai trường của thân lệnh; ô trống (đơn không có phòng) ⇒ để máy chủ giữ cách cũ. */
+export function payForPayload(value: unknown): { payFor: string | null; payForRoomId: number | null } {
+  if (value === PAY_FOR.DueRooms || value === PAY_FOR.None) return { payFor: value, payForRoomId: null };
+  const id = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0;
+  return id > 0 ? { payFor: PAY_FOR.Room, payForRoomId: id } : { payFor: null, payForRoomId: null };
+}
+
 /** Dựng thân lệnh Thanh toán / Đặt cọc / Hoàn tiền / Công nợ: LUÔN đủ trường, số tiền luôn dương (máy chủ gán dấu). */
 export function buildPaymentPayload(raw: Record<string, unknown>, reservationId: number, kind: FolioPaymentKind, confirmDuplicateRef: boolean, expectedDate: string | null, requestId: string): PostPaymentPayload {
   return {
     reservationId, kind, serviceId: numOrNull(raw['serviceId']), folioReservationRoomId: roomIdOf(raw['folioReservationRoomId']), page: numOrNull(raw['page']),
-    amount: numOrNull(raw['amount']), paymentRef: cleanText(raw['paymentRef']), note: cleanText(raw['note']), confirmDuplicateRef, expectedDate, requestId,
+    amount: numOrNull(raw['amount']), paymentRef: cleanText(raw['paymentRef']), note: cleanText(raw['note']), confirmDuplicateRef, expectedDate, requestId, ...payForPayload(raw['payFor']),
   };
 }
 
@@ -708,11 +723,11 @@ export function defaultUseRoom(viewedKey: number | null | undefined, rooms: read
 }
 
 /** Một món của lưới sản phẩm (dịch vụ BillType 1): số lượng mặc định 0, giá mặc định giá sản phẩm. */
-export interface ProductRowVm { productId: number; name: string; defaultPrice: number; quantity: number | null; price: number | null; stock?: number | null }
+export interface ProductRowVm { productId: number; name: string; defaultPrice: number; quantity: number | null; price: number | null; stock?: number | null; unitName?: string | null }
 
 /** Lưới món của một dịch vụ (số lượng 0). */
 export function productRowsOf(service: Pick<FolioServiceOptionDTO, 'products'> | null | undefined): ProductRowVm[] {
-  return (service?.products ?? []).map((p) => ({ productId: p.productId, name: p.name, defaultPrice: p.price, quantity: 0, price: p.price, stock: p.stock ?? null }));
+  return (service?.products ?? []).map((p) => ({ productId: p.productId, name: p.name, defaultPrice: p.price, quantity: 0, price: p.price, stock: p.stock ?? null, unitName: p.unitName ?? null }));
 }
 
 /** Phần người ghi đã nhập cho MỘT dịch vụ ở hộp Thêm dịch vụ: đổi qua dịch vụ khác rồi quay lại không mất, và KHÔNG mang sang dịch vụ khác. */
@@ -834,4 +849,61 @@ export function tabKeyTarget(key: string, at: number, length: number, axis: 'x' 
   if (key === prev) return (at - 1 + length) % length;
   if (key === 'Home') return 0;
   return key === 'End' ? length - 1 : null;
+}
+
+// ───────────────────────────── Thanh ghi theo LOẠI dịch vụ · hộp Thêm dịch vụ một / hai / ba cột (v2.8, dev 2026-12-10, dòng 41 – 44) ─────────────────────────────
+
+/** Số nút loại dịch vụ tối đa hiện THẲNG ở thanh ghi. Nhiều loại hơn ⇒ (số này − 1) nút + «Khác (n) ▾»: một menu chỉ có một mục là thừa nên chỉ gom khi dư từ HAI loại trở lên. */
+export const FOLIO_TYPE_BUTTONS_MAX = 5;
+
+/** Các LOẠI dịch vụ ghi được, theo thứ tự xuất hiện đầu tiên trong danh sách dịch vụ. Không có dịch vụ nào ⇒ không có loại nào ⇒ thanh ghi không có nút. */
+export function serviceTypesOf(services: readonly Pick<FolioServiceOptionDTO, 'serviceTypeId' | 'serviceTypeName'>[]): FolioServiceType[] {
+  const map = new Map<number, FolioServiceType>();
+  for (const s of services) {
+    const type = map.get(s.serviceTypeId) ?? { id: s.serviceTypeId, name: s.serviceTypeName, count: 0 };
+    map.set(s.serviceTypeId, { ...type, count: type.count + 1 });
+  }
+  return [...map.values()];
+}
+
+/**
+ * Tách TIỀN PHÒNG khỏi dãy nút loại (dev 2026-12-11: «tiền phòng hệ thống nên để lên trên … tiền phòng kia ko cần nữa»): loại tiền phòng = loại chứa dịch vụ gán ROOM_DAY / ROOM_HOUR
+ * (ngữ cảnh trả chúng ở `elsewhereServices`). `types` = các loại còn lại (mỗi loại một nút) · `manual` = dịch vụ ghi tay của loại tiền phòng (vd «Phụ thu thêm người») — nằm trong «Tiền phòng ▾».
+ */
+export function splitRoomType<T extends Pick<FolioServiceOptionDTO, 'serviceTypeId'>>(
+  services: readonly T[], elsewhere: readonly { serviceTypeId: number; bindingCode?: string | null }[], types: readonly FolioServiceType[],
+): { types: FolioServiceType[]; manual: T[] } {
+  const room = new Set(elsewhere.filter((e) => e.bindingCode === 'ROOM_DAY' || e.bindingCode === 'ROOM_HOUR').map((e) => e.serviceTypeId));
+  return { types: types.filter((t) => !room.has(t.id)), manual: services.filter((s) => room.has(s.serviceTypeId)) };
+}
+
+/** Nút loại hiện thẳng và phần gom vào «Khác (n) ▾»: ≤ `max` loại ⇒ tất cả là nút; nhiều hơn ⇒ (`max` − 1) nút đầu, còn lại vào menu. */
+export function splitTypeButtons(types: readonly FolioServiceType[], max = FOLIO_TYPE_BUTTONS_MAX): { buttons: FolioServiceType[]; more: FolioServiceType[] } {
+  return types.length <= max ? { buttons: [...types], more: [] } : { buttons: types.slice(0, max - 1), more: types.slice(max - 1) };
+}
+
+/** Kiểu hộp Thêm dịch vụ: `double` = mở từ nút loại (dịch vụ của loại → nhập; loại MỘT dịch vụ vẫn có cột danh sách, dịch vụ đó chọn sẵn) · `triple` = không khoá loại (loại → dịch vụ → nhập). */
+export type PostBoxMode = 'double' | 'triple';
+
+/** Loại đã bấm ở thanh ghi, nếu còn dịch vụ ghi được; không có mã loại / loại không còn dịch vụ nào ⇒ null (hộp không khoá loại). */
+export function lockedTypeOf(types: readonly FolioServiceType[], typeId: number | null | undefined): FolioServiceType | null {
+  const type = typeId === null || typeId === undefined ? undefined : types.find((t) => t.id === typeId);
+  return type && type.count >= 1 ? type : null;
+}
+
+/** Kiểu hộp theo loại đã bấm: không có loại / loại không còn dịch vụ ghi được ⇒ ba cột (vẫn chọn được); có ⇒ hai cột. */
+export function postBoxModeOf(types: readonly FolioServiceType[], typeId: number | null | undefined): PostBoxMode {
+  return lockedTypeOf(types, typeId) ? 'double' : 'triple';
+}
+
+/** Cỡ hộp theo kiểu: hai cột `dialog-xl` 960 px · ba cột `dialog-2xl` 1200 px (lõi chỉ có sm 360 · md 480 · lg 720 · xl 960 · 2xl 1200). */
+export function postBoxPanelOf(mode: PostBoxMode): 'dialog-xl' | 'dialog-2xl' {
+  return mode === 'double' ? 'dialog-xl' : 'dialog-2xl';
+}
+
+/** Dịch vụ duy nhất của loại (hộp TỰ CHỌN SẴN nó); loại không có hoặc có nhiều dịch vụ ⇒ null. */
+export function singleServiceOfType<T extends Pick<FolioServiceOptionDTO, 'serviceTypeId'>>(services: readonly T[], typeId: number | null | undefined): T | null {
+  if (typeId === null || typeId === undefined) return null;
+  const list = services.filter((s) => s.serviceTypeId === typeId);
+  return list.length === 1 ? list[0] : null;
 }

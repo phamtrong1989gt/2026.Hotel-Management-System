@@ -26,26 +26,7 @@
     "action": {
       "update": "Đổi trạng thái buồng phòng",
       "batch": "Đặt trạng thái buồng phòng",
-      "selectAllFiltered": "Đặt trạng thái cho mọi phòng theo bộ lọc",
-      "compactMode": "Chế độ gọn",
-      "tableMode": "Chế độ bảng"
-    },
-    "quickLabel": {
-      "0": "Bẩn",
-      "1": "Đang dọn",
-      "2": "Sạch",
-      "3": "Đã kiểm",
-      "4": "Không làm phiền"
-    },
-    "quickAria": "Đổi nhanh trạng thái buồng phòng phòng {{code}}",
-    "quick": {
-      "ok": "Đã cập nhật",
-      "noChange": "Không có thay đổi",
-      "errState": "Trạng thái buồng phòng đã bị thay đổi bởi người khác hoặc hệ thống. Hãy tải lại rồi cập nhật lại.",
-      "busy": "Hệ thống đang đóng ngày, thử lại sau ít phút",
-      "inactive": "Phòng đã ngừng sử dụng, không cập nhật được",
-      "notFound": "Dữ liệu không tồn tại",
-      "error": "Không cập nhật được, hãy thử lại"
+      "batchSelected": "Đặt trạng thái ({{n}} phòng)"
     },
     "roomTitle": "Phòng {{code}}",
     "saved": "Đã cập nhật buồng phòng {{code}}",
@@ -59,16 +40,12 @@
       "advancedHint": "Gắn hoặc gỡ nhãn ở màn Phòng"
     },
     "advancedNotes": "Nhãn ghi chú nâng cao",
-    "noAdvancedNotes": "Chưa gắn nhãn",
     "lastUpdated": "Cập nhật lần cuối lúc {{at}}",
     "batch": {
       "title": "Đặt trạng thái cho {{n}} phòng",
       "titleResult": "Đặt trạng thái cho {{n}} phòng — Kết quả",
-      "selected": "Đã chọn {{n}} phòng; hệ thống tự chia lô tối đa {{size}} phòng",
-      "noteKept": "Ghi chú buồng phòng của từng phòng không đổi",
       "noSystemDate": "Khách sạn chưa có ngày hệ thống nên chưa đặt được trạng thái hàng loạt (ngày của lô lấy theo ngày hệ thống).",
       "systemDate": "Ngày hệ thống: {{date}}",
-      "nothingSelected": "Không có phòng nào khớp bộ lọc",
       "running": "Đang xử lý lô…",
       "summary": "Đã xử lý {{processed}} · Bỏ qua {{skipped}} · Lỗi {{error}} · Chưa xử lý {{waiting}}",
       "tableCaption": "Kết quả từng phòng",
@@ -115,7 +92,7 @@
       "resumeRanBefore": "Lần tiếp tục trước đã chạy, còn {{n}} dòng lỗi — bấm «Thử lại» để chạy lại các dòng đó",
       "refused": "Máy chủ từ chối yêu cầu (mã {{status}})",
       "changedSince": "{{n}} phòng đã đổi trạng thái sau khi lô xử lý (xem «Trạng thái hiện tại»). Hệ thống không tự đặt lại — nếu vẫn cần, đóng hộp rồi chọn lại các phòng đó.",
-      "truncated": "Có hơn 1000 phòng khớp bộ lọc — chỉ {{n}} phòng đầu (theo mã) được đặt trạng thái; hãy lọc hẹp hơn để đặt phần còn lại"
+      "hint": "Tự chia lô tối đa {{size}} phòng, giữ nguyên ghi chú"
     },
     "resume": {
       "title": "Tiếp tục đặt trạng thái cho {{n}} phòng?",
@@ -135,6 +112,15 @@
       "ITEMS_INCOMPLETE": "Thiếu trạng thái đang hiện — tải lại kết quả",
       "REQUEST_ID_CONFLICT": "Mã yêu cầu đã dùng cho thao tác khác"
     },
-    "helpBody": "Xem trạng thái buồng phòng của mọi phòng đang sử dụng; bấm đúp một phòng (hoặc nút «Đổi trạng thái buồng phòng») để đổi trạng thái và ghi chú; chọn nhiều phòng rồi «Đặt trạng thái buồng phòng» để đặt một trạng thái cho cả nhóm và xem kết quả từng phòng. Trên điện thoại bật «Chế độ gọn» để đổi nhanh bằng năm nút trên mỗi hàng."
+    "helpBody": "Xem trạng thái buồng phòng của mọi phòng đang sử dụng; lọc ngay ở từng cột hoặc bằng «Bộ lọc». Bấm đúp một phòng (hoặc nút «Đổi trạng thái buồng phòng») để đổi trạng thái và ghi chú; chọn nhiều phòng rồi bấm «Đặt trạng thái» ở chân bảng để đặt một trạng thái cho cả nhóm và xem kết quả từng phòng.",
+    "quick": {
+      "ok": "Đã cập nhật",
+      "noChange": "Không có thay đổi",
+      "errState": "Trạng thái buồng phòng đã bị thay đổi bởi người khác hoặc hệ thống. Hãy tải lại rồi cập nhật lại.",
+      "busy": "Hệ thống đang đóng ngày, thử lại sau ít phút",
+      "inactive": "Phòng đã ngừng sử dụng, không cập nhật được",
+      "notFound": "Dữ liệu không tồn tại",
+      "error": "Không cập nhật được, hãy thử lại"
+    }
   }
 }

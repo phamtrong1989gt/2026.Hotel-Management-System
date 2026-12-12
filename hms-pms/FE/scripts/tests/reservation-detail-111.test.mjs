@@ -79,14 +79,13 @@ test('Ô 4 thuê GIỜ: chính «05/12 14:00 → 17:00» (khác ngày ⇒ thêm 
   assert.deepEqual(u.stayBand({}, null, x), { main: '—', sub: '', tip: '' });
 });
 
-test('Ô 6: «Tổng tiền dịch vụ» = balance + paidNet (cùng ServiceAmount của danh sách: Tổng = dịch vụ + đã thu có dấu); dòng phụ tiền phòng đã ghi khi ≠ 0', () => {
+test('Ô 6: «Tổng tiền dịch vụ» = balance + paidNet (cùng ServiceAmount của danh sách: Tổng = dịch vụ + đã thu có dấu), GỒM tiền phòng — không tách (dev 2026-12-11)', () => {
   // BK-2026-00004 trên danh sách: dịch vụ 0 · đã thu −2.000.000 · Tổng −2.000.000 ⇒ GetMoneySummary: balance −2.000.000, paidNet 2.000.000
-  assert.deepEqual(u.serviceBand({ balance: -2_000_000, paidNet: 2_000_000, roomPosted: 0 }), { total: 0, roomPosted: null });
-  assert.deepEqual(u.serviceBand({ balance: 500_000, paidNet: 1_000_000, roomPosted: 1_200_000 }), { total: 1_500_000, roomPosted: 1_200_000 });
-  assert.deepEqual(u.serviceBand({ balance: -300_000, paidNet: 0, roomPosted: 0 }), { total: -300_000, roomPosted: null }, 'giảm giá / điều chỉnh âm giữ dấu');
-  assert.deepEqual(u.serviceBand({ balance: 0, paidNet: 0, roomPosted: -100_000 }), { total: 0, roomPosted: -100_000 }, 'tiền phòng đã ghi âm (điều chỉnh) vẫn hiện');
-  assert.equal(u.serviceBand(null), null);
-  assert.equal(u.serviceBand(undefined), null);
+  assert.equal(u.serviceTotal({ balance: -2_000_000, paidNet: 2_000_000 }), 0);
+  assert.equal(u.serviceTotal({ balance: 500_000, paidNet: 1_000_000, roomPosted: 1_200_000 }), 1_500_000, 'tiền phòng nằm TRONG tổng, không trừ ra');
+  assert.equal(u.serviceTotal({ balance: -300_000, paidNet: 0 }), -300_000, 'giảm giá / điều chỉnh âm giữ dấu');
+  assert.equal(u.serviceTotal(null), null);
+  assert.equal(u.serviceTotal(undefined), null);
 });
 
 test('Mục 9: tông cột «Số dư Folio» — phân loại theo balanceTone (cùng bảng điều khiển): > 0 warn · < 0 info · 0 muted · không số ⇒ null', () => {
@@ -97,16 +96,16 @@ test('Mục 9: tông cột «Số dư Folio» — phân loại theo balanceTone 
   for (const v of [1, -1, 0]) assert.equal(u.folioColumnTone(v), { error: 'warn', warn: 'info', success: 'muted' }[u.balanceTone(v)], 'cùng phân loại balanceTone');
 });
 
-test('Mục 9 → #113: «Số dư Folio» RỜI khối trái sang nhóm dính PHẢI (Tổng → Tiền DV → Đã TT → Số dư Folio 112 px); khối trái 5 cột; Loại phòng vẫn nhận phần dư; nhiều đêm ⇒ tối thiểu', () => {
+test('Mục 9 → #113: «Số dư Folio» RỜI khối trái sang nhóm dính PHẢI (Tiền DV → Tiền thanh toán → Số dư Folio 112 px, #145); khối trái 5 cột; Loại phòng vẫn nhận phần dư; nhiều đêm ⇒ tối thiểu', () => {
   assert.deepEqual(u.GRID_LEFT_COLS.map((c) => c.key), ['sel', 'room', 'status', 'type', 'guests']);
   assert.equal(u.GRID_ROOM_WIDTH, 500, '#114b: cột Phòng 132 (ô lọc cột đọc được) ⇒ khối trái 500');
-  assert.deepEqual(u.GRID_END_COLS.map((c) => c.key), ['total', 'service', 'paid', 'folio']);
-  assert.equal(u.GRID_END_COLS[3].width, 112, 'Số dư Folio giữ 112 px');
+  assert.deepEqual(u.GRID_END_COLS.map((c) => c.key), ['service', 'paid', 'folio']);
+  assert.equal(u.GRID_END_COLS[2].width, 112, 'Số dư Folio giữ 112 px');
   assert.equal(u.gridWidth(4), 500 + u.GRID_TIMES_WIDTH + 4 * 110 + u.GRID_END_WIDTH, '#121: + cột «Nhận / Trả» 116 px (không thuộc khối dính)');
-  // khung lưới ở 1920 (bảng điều khiển 340 px bên phải) ≈ 1480 px. #121: cột «Nhận / Trả» ăn 116 px ⇒ 3 đêm còn dư cho Loại phòng; 4 đêm rộng hơn khung 10 px (cuộn ngang)
+  // khung lưới ở 1920 (bảng điều khiển 340 px bên phải) ≈ 1480 px. #121: cột «Nhận / Trả» ăn 116 px; #145: bỏ cột «Tổng» ⇒ 3 hay 4 đêm đều còn dư cho Loại phòng
   assert.equal(u.typeColumnWidth(1480, 3), 1480 - (u.gridWidth(3) - 116));
   assert.equal(u.gridWidth(3) - 116 + u.typeColumnWidth(1480, 3), 1480, 'Số dư Folio sát mép phải');
-  assert.deepEqual([u.typeColumnWidth(1480, 4), u.gridWidth(4)], [116, 1490]);
+  assert.deepEqual([u.typeColumnWidth(1480, 4), u.gridWidth(4)], [196, 1400]);
   assert.equal(u.typeColumnWidth(1480, 30), 116, 'nhiều đêm ⇒ tối thiểu 116, cuộn ngang');
 });
 
@@ -117,53 +116,52 @@ const tsRaw = () => raw(DIR, 'detail', 'reservation-detail.component.ts');
 const bandOf = (html) => html.slice(html.indexOf('summary-band'), html.indexOf('} @else if (loadState'));
 const cssOf = (ts) => (ts.match(/styles: \[`([\s\S]*?)`\]/) ?? [])[1] ?? '';
 
-test('Dải 8 ô theo thứ tự chốt; ô Trạng thái «Lập …» + đếm vào tooltip pill; Đối tác CHỈ nhóm; Lưu trú chính / phụ / tooltip; ô MỚI Tổng tiền dịch vụ có STAT-NA', () => {
+test('Dải đầu BA khối (v3.12): trạng thái đếm phòng ở tooltip pill; «Người đặt · Lập …»; đối tác + nhóm; Lưu trú chính / thứ / phụ; ô Tổng tiền dịch vụ có STAT-NA', () => {
   const band = bandOf(code(rawHtml()));
-  assert.deepEqual([...band.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]), ['status', 'partner', 'orderer', 'stay', 'planned', 'service', 'paid', 'balance']);
-  assert.match(band, /<span class="g-status" \[ngClass\]="statusTone\(reservation\.status\)" \[attr\.title\]="statusCountText \|\| null">/, 'câu đếm phòng-đơn ở tooltip pill');
-  assert.match(band, /@if \(createdSub\) \{ <span class="rv-band__sub" \[attr\.title\]="createdSub">\{\{ createdSub \}\}<\/span> \}/);
+  assert.deepEqual([...band.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]), ['orderer', 'status', 'partner', 'stay', 'service', 'paid', 'balance']);
+  assert.match(band, /<span class="g-status g-status--sm" data-band="status" \[ngClass\]="statusTone\(reservation\.status\)" \[attr\.title\]="statusCountText \|\| null">/, 'câu đếm phòng-đơn ở tooltip pill');
+  assert.match(band, /<span class="rv-band__sub" \[attr\.title\]="createdSub \|\| null">\{\{ 'reservation\.band\.orderer' \| translate \}\}@if \(createdSub\) \{ · \{\{ createdSub \}\} \}<\/span>/);
   assert.ok(!/statusCountText; as sc/.test(band), 'dòng phụ ô Trạng thái không còn là câu đếm');
-  assert.match(band, /@if \(partnerSub\) \{ <span class="rv-band__sub" \[attr\.title\]="partnerSub">\{\{ partnerSub \}\}<\/span> \}/);
+  assert.match(band, /data-band="partner" \[attr\.title\]="partnerSub \? reservation\.partnerName \+ ' · ' \+ partnerSub : reservation\.partnerName"/, 'tooltip đủ tên + nhóm (chữ dài cắt «…» vẫn đọc được)');
+  assert.match(band, /<span class="rv-band__clip">\{\{ reservation\.partnerName \|\| '—' \}\}@if \(partnerSub\) \{ · \{\{ partnerSub \}\} \}<\/span>/);
+  assert.match(band, /@if \(stayDow\) \{ <span class="rv-band__line">\{\{ stayDow \}\}<\/span> \}/);
   assert.match(band, /@let stay = stayCell;/);
   assert.match(band, /<span class="rv-band__value" \[attr\.title\]="stay\.tip \|\| null">\{\{ stay\.main \}\}<\/span>/);
   assert.match(band, /@if \(stay\.sub\) \{ <span class="rv-band__sub" \[attr\.title\]="stay\.tip \|\| stay\.sub">\{\{ stay\.sub \}\}<\/span> \}/);
   const service = band.slice(band.indexOf('data-band="service"'), band.indexOf('data-band="paid"'));
   assert.match(service, /data-money \[attr\.aria-busy\]="moneyLoading \? 'true' : null"/);
   assert.match(service, /'reservation\.band\.service' \| translate/);
-  assert.match(service, /@if \(service\.text === null\) \{\s*<span class="rv-band__value g-num">—<\/span>\s*\} @else \{\s*<span class="rv-band__value g-num">\{\{ service\.text \}\}<\/span>\s*\}/);
-  assert.match(service, /@if \(service\.sub\) \{ <span class="rv-band__sub" \[attr\.title\]="service\.sub">/);
+  assert.match(service, /@if \(service === null\) \{\s*<span class="rv-band__value g-num">—<\/span>\s*\} @else \{\s*<span class="rv-band__value g-num">\{\{ service \}\}<\/span>\s*\}/);
+  assert.ok(!/rv-band__sub/.test(service), 'ô tổng dịch vụ không dòng phụ «gồm tiền phòng»');
   const rawService = rawHtml().slice(rawHtml().indexOf('data-band="service"'), rawHtml().indexOf('data-band="paid"'));
   assert.match(rawService, /<!-- STAT-NA/, 'ô tiền mới lỗi «—» có chú thích STAT-NA');
   // mọi dòng phụ có title (chữ dài cắt «…» vẫn đọc được)
   for (const m of band.matchAll(/<span class="rv-band__sub[^"]*"([^>]*)>/g)) assert.match(m[1], /\[attr\.title\]=/, `dòng phụ có title: ${m[0]}`);
 });
 
-test('Nối dây getter: createdBandSub (dd/MM/yyyy HH:mm) · partnerBandSub · stayBand · serviceBand + signedMoneyText; bỏ «nguồn …» ở mã và i18n', () => {
+test('Nối dây getter: createdBandSub (dd/MM/yyyy HH:mm) · partnerBandSub · stayBand · serviceTotal + signedMoneyText; bỏ «nguồn …» ở mã và i18n', () => {
   const ts = code(tsRaw());
   assert.match(ts, /stamp: \(value\) => \(value \? formatDateTime\(value, 'dd\/MM\/yyyy HH:mm'\) \|\| null : null\)/);
   assert.match(ts, /get createdSub\(\): string \{ return this\.reservation \? createdBandSub\(this\.reservation\.createdDate, this\.bandText\) : ''; \}/);
   assert.match(ts, /get partnerSub\(\): string \{ return this\.reservation \? partnerBandSub\(this\.reservation\.partnerName, this\.reservation\.partnerGroupName\) : ''; \}/);
-  assert.match(ts, /if \(this\.moneyFailed\) return \{ text: null, sub: '' \};\s*const s = serviceBand\(this\.moneySummary\);/);
-  assert.match(ts, /text: signedMoneyText\(s\?\.total \?\? 0\)/);
-  assert.match(ts, /this\.translate\.instant\('reservation\.band\.serviceSub', \{ v: signedMoneyText\(s\.roomPosted\) \}\)/);
+  assert.match(ts, /if \(this\.moneyFailed\) return null;\s*return signedMoneyText\(serviceTotal\(this\.moneySummary\) \?\? 0\);/);
+  assert.ok(!/band\.serviceSub|band\.plannedSub/.test(ts), 'không dòng phụ tách tiền phòng');
   assert.ok(!/reservation\.band\.source|bookingStatusName \}\)/.test(ts), 'ô Đối tác không còn «nguồn …»');
   assert.ok(!/get guestText|dayLabel\(/.test(ts), 'bỏ getter cũ của ô Lưu trú');
 });
 
-test('CSS dải: 8 × 1fr bằng nhau, subgrid 3 hàng thẳng nhau, chữ «…» (block, không flex), 2 × 4 khi < 1600 px (chọn theo data-band); không ::ng-deep / !important mới', () => {
+test('CSS dải (v3.12): BA khối co theo nội dung, tiền = 2 số + ô Số dư nổi theo tông; chữ dài «…»; không ::ng-deep / !important mới', () => {
   const css = cssOf(tsRaw());
   for (const rule of [
-    '.rv-band { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 0; row-gap: 2px; }',
-    '.rv-band__cell { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: center; min-width: 0; padding: 0 var(--g-space-4); }',
-    '.rv-band__cell + .rv-band__cell { border-inline-start: 1px solid var(--g-color-outline-variant); }',
+    '.rv-band { display: flex; flex-flow: row wrap; align-items: stretch; column-gap: var(--g-space-5); row-gap: var(--g-space-2); }',
+    '.rv-band__sums { display: grid; flex: 1 1 520px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(max-content, 1.2fr); column-gap: var(--g-space-3); min-width: 0; }',
+    '.rv-band__clip { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }',
     '.rv-band__sub { display: block; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '@media (max-width: 1599px) {',
-    '.rv-band { grid-template-columns: repeat(4, minmax(0, 1fr)); }',
-    '.rv-band__cell + .rv-band__cell[data-band="planned"] { padding-inline-start: 0; border-inline-start: 0; }',
-    '.rv-band__cell[data-money] { margin-block-start: var(--g-space-2); }',
-  ]) assert.ok(css.includes(rule), `style có ${rule}`);
+    '.rv-band__bal--warn { background: var(--g-color-warn-bg); }',
+    '.rv-band__bal--success { background: var(--g-color-success-bg); }',
+  ]) assert.ok(css.includes(rule), 'style có ' + rule);
   assert.match(css, /\.rv-band__value \{ display: block;[^}]*white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
-  assert.ok(!/minmax\(0, 0\.8fr\)|minmax\(0, 1\.5fr\)/.test(css), 'hết tỉ lệ ô khác nhau');
+  assert.ok(!/repeat\(8,|subgrid/.test(css), 'hết dải 8 ô bằng nhau');
   assert.ok(!/\.rv-band__sub \{ display: flex/.test(css), 'dòng phụ không flex (ellipsis không chạy trên flex)');
   assert.equal((code(css).match(/::ng-deep/g) ?? []).length, 3, 'không ::ng-deep mới (giữ 3 dòng cũ của g-tabs)');
   assert.ok(!/!important|nth-child/.test(code(css)));
@@ -172,16 +170,17 @@ test('CSS dải: 8 × 1fr bằng nhau, subgrid 3 hàng thẳng nhau, chữ «…
 test('Mục 9 → #113 lưới: cột «folio» CUỐI nhóm dính phải (sau total · service · paid), [stickyStart]=5 [stickyEnd]=4; ô chỉ đọc (không nhánh Sửa giá, không click); hàng tổng ô trống; cùng nguồn bảng điều khiển', () => {
   const ts = code(tsRaw());
   const html = code(rawHtml());
-  assert.match(ts, /\{ key: 'paid', [^\n]*\n\s*\{ key: 'folio', label: 'reservation\.grid\.colFolio', width: `\$\{GRID_END_COLS\[3\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colFolioTip' \},/);
-  assert.match(html, /\[stickyStart\]="5" \[stickyEnd\]="gridStickyEnd"/, '#114: dính phải theo khung');
+  assert.match(ts, /\{ key: 'paid', [^\n]*\n\s*\{ key: 'folio', label: 'reservation\.grid\.colDue', width: `\$\{GRID_END_COLS\[2\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colDueTip' \},/);
+  assert.match(html, /\[stickyStart\]="\(editing \? 5 : 6\) - \(groupedByType \? 1 : 0\)" \[stickyEnd\]="gridStickyEnd"/, '#114: dính phải theo khung');
   const tpl = html.slice(html.indexOf('<ng-template gSimpleCell="folio"'), html.indexOf('</ng-template>', html.indexOf('<ng-template gSimpleCell="folio"')));
   assert.match(tpl, /@if \(!row\.filler\) \{ <span class="g-num" \[ngClass\]="row\.folioClass">\{\{ row\.folioText \}\}<\/span> \}/);
   assert.ok(!/\(click\)|editing|ct-money|matTooltip/.test(tpl), 'chỉ đọc: không bấm, không ô nhập khi Sửa giá');
-  assert.ok(html.indexOf('gSimpleCell="total"') < html.indexOf('gSimpleCell="service"') && html.indexOf('gSimpleCell="service"') < html.indexOf('gSimpleCell="paid"') && html.indexOf('gSimpleCell="paid"') < html.indexOf('gSimpleCell="folio"'), '#113: mẫu ô theo thứ tự nhóm dính phải');
-  assert.match(ts, /const folio = row\.folioBalance \?\? room\?\.folioBalance \?\? null;\s*const folioTone = folioColumnTone\(folio\);/);
+  assert.ok(!html.includes('gSimpleCell="total"'), '#145: bỏ mẫu ô «Tổng»');
+  assert.ok(html.indexOf('gSimpleCell="service"') < html.indexOf('gSimpleCell="paid"') && html.indexOf('gSimpleCell="paid"') < html.indexOf('gSimpleCell="folio"'), '#113: mẫu ô theo thứ tự nhóm dính phải');
+  assert.match(ts, /const folio = money\.balance;\s*const folioTone = folioColumnTone\(folio\);/, '#147: cột = DV − đã trả theo phòng, không phải số dư Folio');
   assert.match(ts, /const balance = view\?\.grid\.folioBalance \?\? r\.folioBalance \?\? null;/, 'bảng điều khiển: cùng thứ tự nguồn (lưới trước, phòng-đơn sau)');
   assert.match(ts, /folioText: this\.money\(folio\), folioClass: folioTone \? `g-text--\$\{folioTone\}` : 'g-text--muted',/);
-  assert.match(ts, /const footer: Record<string, number \| null> = \{ total: foot\.total \};\s*for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng «Tổng theo đêm» không có khoá folio ⇒ ô trống (lõi)');
+  assert.match(ts, /const footer: Record<string, number \| null> = \{\};\s*for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng «Tổng theo đêm» không có khoá folio ⇒ ô trống (lõi)');
   assert.ok(!/footer\['folio'\]|footer\.folio/.test(ts));
   assert.match(ts, /typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioClass: '',/, 'hàng đệm vẽ rỗng');
   // W1 (#109) vẫn đúng: bỏ đo đặt lại typePx; khối dính khi cuộn tới hôm nay tính theo GRID_ROOM_WIDTH (#113: không còn cột Folio)
@@ -189,18 +188,18 @@ test('Mục 9 → #113 lưới: cột «folio» CUỐI nhóm dính phải (sau t
   assert.match(ts, /const block = GRID_ROOM_WIDTH - GRID_LEFT_COLS\[3\]\.width \+ this\.typePx;/);
 });
 
-test('i18n vi / en: band.created ({{at}}) · band.service · band.serviceSub ({{v}}) · grid.colFolio; bỏ band.source', () => {
+test('i18n vi / en: band.created ({{at}}) · band.service (không band.serviceSub / planned) · grid.colFolio; bỏ band.source', () => {
   const vi = i18n('vi');
   const en = i18n('en');
   assert.equal(vi.band.created, 'Lập {{at}}');
   assert.equal(vi.band.service, 'Tổng tiền dịch vụ');
-  assert.equal(vi.band.serviceSub, 'gồm tiền phòng đã ghi {{v}}');
-  assert.equal(vi.grid.colFolio, 'Số dư Folio');
+  assert.equal(vi.grid.colDue, 'Còn thiếu');   // #150: cột lưới là DV − đã trả theo phòng, không phải số dư Folio
+  assert.equal(vi.grid.colFolio, 'Số dư Folio', 'cột của danh sách đơn giữ tên: số dư Folio thật');
   for (const [lang, r] of [['vi', vi], ['en', en]]) {
     assert.ok(r.band.created?.includes('{{at}}'), `${lang}: band.created`);
     assert.ok(r.band.service?.trim(), `${lang}: band.service`);
-    assert.ok(r.band.serviceSub?.includes('{{v}}'), `${lang}: band.serviceSub`);
-    assert.ok(r.grid.colFolio?.trim(), `${lang}: grid.colFolio`);
+    for (const k of ['planned', 'plannedSub', 'serviceSub']) assert.equal(r.band[k], undefined, `${lang}: bỏ band.${k} (không tách tiền phòng)`);
+    assert.ok(r.grid.colFolio?.trim() && r.grid.colDue?.trim(), `${lang}: grid.colFolio / colDue`);
     assert.equal(r.band.source, undefined, `${lang}: bỏ band.source`);
     for (const k of ['checkin', 'booked', 'checkout', 'cancel']) assert.ok(r.band.statusCount[k]?.includes('{{n}}'), `${lang}: giữ band.statusCount.${k} (tooltip pill)`);
   }

@@ -50,6 +50,10 @@ public partial class FolioService : IFolioDepositPoster
                 return DepositBlocked(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound);
             var args = new PaymentArgs(string.Empty, request.ReservationId, KindDeposit, request.ServiceId, FolioRoomId: null, DepositPage, request.Amount, request.PaymentRef, Note: null,
                 ConfirmDuplicateRef: false, request.SystemDate.Date, OnBehalf: false, Reason: null);
+            // Đơn MỘT phòng ⇒ cọc tính cho phòng đó (dev 2026-12-11); nhiều phòng ⇒ chưa gắn, chia sau bằng «Chia cho các phòng».
+            var live = ctx.Rooms.Where(x => x.Status is not (EReservationRoomStatus.Cancel or EReservationRoomStatus.NoShow)).ToList();
+            if (live.Count == 1)
+                args = args with { PayFor = FolioRules.PayForRoom, PayForRoomId = live[0].Id };
             var written = await WritePaymentAsync(ctx, request.SystemDate.Date, args, timeout, ct);
             if (written.Halt is { } halt)
                 return halt.Response is { } response

@@ -2,7 +2,7 @@
      hàng lọc .g-cluster (nút phân đoạn loại KHÔNG số · ô Phòng cỡ sm · «Nhật ký đầy đủ» phải hàng) → dòng giải thích khi vai trò không xem được nhật ký đơn / giá (V2-18)
      → BẢNG g-simple-table dense «Thời điểm · Phòng · Việc · Người làm» (mới nhất trên cùng; mục lô kèm pill trạng thái lô — dev chốt 2026-12-09 Đ2-2: nhật ký lô nằm trong tab này) → Tải thêm. -->
 <div class="g-stack">
-  <div class="g-cluster rv-hfilter" role="toolbar" [attr.aria-label]="'reservation.history.toolbar' | translate">
+  <div class="g-cluster rv-hfilter" [class.g-mb-2]="!hiddenByRole" role="toolbar" [attr.aria-label]="'reservation.history.toolbar' | translate">
     @if (kindOptions.length) {
       <ct-choice-group size="sm" [stretch]="false" [hideLabel]="true" [ariaLabel]="'reservation.history.kindAria' | translate" [dataSource]="kindOptions"
         [ngModel]="kind ?? 'all'" (ngModelChange)="selectKind($event)" [disabled]="frozen" />

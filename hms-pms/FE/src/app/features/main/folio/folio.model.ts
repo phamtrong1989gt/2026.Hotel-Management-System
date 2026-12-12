@@ -28,10 +28,10 @@ export const FOLIO_REFRESH = { list: 20, totals: 5, bigList: 60, bigTotals: 30, 
 /** Số ngày hệ thống trễ từ mức này trở lên mới hiện dải cảnh báo (R-08-01-16). */
 export const FOLIO_DELAY_WARN_DAYS = 2;
 
-/** Hành động của controller `Folio` ở SSO (sso-098 đợt 1 + sso-099 đợt 2 + sso-116 đợt 3): mười một quyền đợt 1 (DEV CHỐT 8) + bảy quyền đợt 2 (A-111 · 5) + hai quyền đợt 3 (A-136: PostRoomCharge, Adjust); KHÔNG Export / Import / Delete. */
+/** Hành động của controller `Folio` ở SSO (sso-098 đợt 1 + sso-099 đợt 2 + sso-116 đợt 3): mười một quyền đợt 1 (DEV CHỐT 8) + sáu quyền đợt 2 (A-111 · 5; «Huỷ và ghi lại» đã bỏ, dev 2026-12-11) + hai quyền đợt 3 (A-136: PostRoomCharge, Adjust); KHÔNG Export / Import / Delete. */
 export const FOLIO_ROLE_ACTIONS = [
   'Index', 'Detail', 'SavePageInfo', 'ClearPageInfo', 'PostService', 'AdjustPartial', 'PostCompensation', 'PostDiscount', 'PostPayment', 'CancelTransaction', 'Edit',
-  'MoveTransaction', 'ReceiptView', 'ReceiptPrint', 'CheckoutCondition', 'PostPaymentOnBehalf', 'PostPaymentAllBills', 'ReplaceTransaction',
+  'MoveTransaction', 'ReceiptView', 'ReceiptPrint', 'CheckoutCondition', 'PostPaymentOnBehalf', 'PostPaymentAllBills',
   'PostRoomCharge', 'Adjust',
 ] as const;
 
@@ -68,6 +68,8 @@ export type FolioContextKind = 'service' | 'compensation' | 'discount' | 'paymen
 /** Kiểu chuyển của `MoveTransaction` (Mode): đổi trang trong cùng Folio hoặc sang Folio khác (api.yaml). */
 export type FolioMoveMode = 'page' | 'folio';
 
+/** `EReferentType` Split: phiếu đã chia và dòng đảo của nó (trang Huỷ). */
+export const FOLIO_REFERENT_SPLIT = 4;
 /** Loại liên kết của giao dịch (`ReferentType`): 2 = dòng điều chỉnh một phần của giao dịch gốc (`ReferentId`). */
 export const FOLIO_REFERENT_ADJUST = 2;
 
@@ -82,7 +84,11 @@ export const FOLIO_ROOM_STATUS_KEYS = ['noShow', 'booked', 'cancel', 'checkin', 
 
 export interface FolioServiceTypeTotalDTO { serviceTypeId: number; serviceTypeName: string; count: number; total: number }
 
-export interface FolioCardDTO { folioKey: number; code: string; roomCode?: string | null; roomStatus?: number | null; balance: number; isClosed: boolean }
+export interface FolioCardDTO {
+  folioKey: number; code: string; roomCode?: string | null; roomStatus?: number | null; balance: number; isClosed: boolean;
+  /** Tiền dịch vụ trừ tiền đã trả ĐÍNH phòng (dương = còn thiếu, âm = thu thừa; sổ quỹ chung = 0) — ô «Trả cho phòng» (R-08-03-41). */
+  roomDue?: number;
+}
 
 export interface FolioPageTabDTO { page: number; balance: number; count: number; hasInfo: boolean }
 
@@ -106,7 +112,7 @@ export interface FolioItemDTO { id: number; productId: number; productName: stri
 
 export interface FolioTransactionDetailDTO extends FolioTransactionDTO {
   items: FolioItemDTO[]; relatedIds: number[]; replacedById?: number | null; folioName: string; remainingQuantity?: number | null; remainingTotal?: number | null;
-  discountRate?: number | null; discountPrice?: number | null; replaceBlockCode?: string | null; replaceBlockMessage?: string | null;
+  discountRate?: number | null; discountPrice?: number | null;
 }
 
 /** Kết quả SearchTransactions: KHÔNG phải phân trang chuẩn — mang cả dòng nhóm theo loại dịch vụ (D3). */
@@ -122,6 +128,13 @@ export interface FolioProductOptionDTO {
   productId: number; name: string; price: number;
   /** Tồn ở kho mà dịch vụ bán từ đó; null = sản phẩm không theo dõi kho. */
   stock?: number | null;
+  /** Tên đơn vị tính; null = sản phẩm chưa khai đơn vị. */
+  unitName?: string | null;
+}
+
+/** Dịch vụ doanh thu KHÔNG ghi được ở hộp «Thêm dịch vụ» — hộp chỉ hiện mờ kèm nơi ghi được (dev «2b»); không bao giờ gửi từ hộp này. */
+export interface FolioElsewhereServiceDTO {
+  id: number; name: string; serviceTypeId: number; serviceTypeName: string; route: 'compensation' | 'roomCharge' | 'cancelFee' | 'discount'; bindingCode?: string | null;
 }
 
 export interface FolioServiceOptionDTO {
@@ -130,9 +143,16 @@ export interface FolioServiceOptionDTO {
   products: FolioProductOptionDTO[];
 }
 
+/**
+ * Một LOẠI dịch vụ ghi được (v2.8, dev 2026-12-10): gom từ `FolioPostContextDTO.services` theo `serviceTypeId` / `serviceTypeName` — KHÔNG có API riêng, không đổi hợp đồng.
+ * Mỗi loại là một nút ở thanh ghi của M1; `count` = số dịch vụ ghi được của loại (quyết định hộp M5 một cột / hai cột).
+ */
+export interface FolioServiceType { id: number; name: string; count: number }
+
 export interface FolioPostContextDTO {
   systemDate?: string | null; maxPage: number; maxQuantity: number; services: FolioServiceOptionDTO[]; rooms: FolioCardDTO[]; bills: FolioBillDTO[];
   canOpen: boolean; blockedReason?: string | null; compensationServiceId?: number | null; hasNonDefaultPartner: boolean;
+  elsewhereServices?: FolioElsewhereServiceDTO[];
 }
 
 export interface FolioPageInfoDTO {
@@ -145,7 +165,7 @@ export interface FolioPageInfoSaveResultDTO { isDuplicate: boolean; resultCode: 
 export interface FolioClearResultDTO { deleted: number }
 
 export interface FolioPostResultDTO {
-  isDuplicate: boolean; resultCode: string; transactionIds: number[]; cancelledIds: number[]; billBalance: number; dateSystem: string; warnings: string[]; blockedIds: number[]; recomputedTotal?: number | null; replacementId?: number | null;
+  isDuplicate: boolean; resultCode: string; transactionIds: number[]; cancelledIds: number[]; billBalance: number; dateSystem: string; warnings: string[]; blockedIds: number[]; recomputedTotal?: number | null;
 }
 
 export interface FolioSettingDTO { hasRow: boolean; maxPage: number; maxQuantity: number; allowManualHourPrice: boolean; version?: string | null; updatedUser?: number | null; hotelName?: string | null }
@@ -257,6 +277,8 @@ export interface PostDiscountPayload {
 export interface PostPaymentPayload {
   reservationId: number; kind: FolioPaymentKind; serviceId: number | null; folioReservationRoomId: number | null; page: number | null; amount: number | null;
   paymentRef: string | null; note: string | null; confirmDuplicateRef: boolean; expectedDate: string | null; requestId: string;
+  /** «Trả cho phòng» (R-08-03-41): `ROOM` kèm `payForRoomId` · `DUE_ROOMS` · `NONE`; null = máy chủ giữ cách cũ. */
+  payFor: string | null; payForRoomId: number | null;
 }
 
 export interface CancelTransactionPayload {
@@ -264,6 +286,14 @@ export interface CancelTransactionPayload {
 }
 
 // ── Đợt 2: thân lệnh ghi (LUÔN đủ trường — lessons #13) ──
+/** «Chia cho các phòng» (`SplitPayment`): tách một phiếu thu / đặt cọc sang các bill khác; phần không chia ở lại bill cũ. */
+export interface SplitPaymentPayload {
+  reservationId: number; transactionId: number;
+  /** `useRoomKey` = phòng được TÍNH phần này (R-08-05-38): dùng cho phần ở lại bill đang giữ phiếu. */
+  parts: { folioKey: number; page: number; amount: number; useRoomKey?: number }[];
+  expectedFolioKey: number; expectedPage: number; expectedDate: string | null; requestId: string;
+}
+
 export interface MoveTransactionPayload {
   reservationId: number; transactionIds: number[]; mode: FolioMoveMode; targetPage: number | null; targetFolioKey: number | null; expectedFolioKey: number | null; expectedPage: number | null;
   note: string | null; expectedDate: string | null; requestId: string;
@@ -274,6 +304,7 @@ export interface ReceiptPrintPayload { reservationId: number; folioKey: number |
 export interface PostPaymentOnBehalfPayload {
   reservationId: number; serviceId: number | null; folioReservationRoomId: number | null; page: number | null; amount: number | null; paymentRef: string | null; reason: string | null;
   confirmDuplicateRef: boolean; expectedDate: string | null; requestId: string;
+  payFor: string | null; payForRoomId: number | null;
 }
 
 export interface ExpectedBillPayload { folioReservationRoomId: number | null; page: number; balance: number }
@@ -281,14 +312,6 @@ export interface ExpectedBillPayload { folioReservationRoomId: number | null; pa
 export interface PostPaymentAllBillsPayload {
   reservationId: number; paymentServiceId: number | null; refundServiceId: number | null; paymentRef: string | null; confirmDuplicateRef: boolean; expectedBillBalances: ExpectedBillPayload[];
   expectedDate: string | null; requestId: string;
-}
-
-export interface ExpectedStatePayload { page: number; folioReservationRoomId: number | null; referentId: number | null; referentType: number | null }
-
-export interface ReplaceTransactionPayload {
-  reservationId: number; transactionId: number | null; reason: string | null; serviceId: number | null; useReservationRoomId: number | null; folioReservationRoomId: number | null; page: number | null;
-  quantity: number | null; price: number | null; discountRate: number | null; discountPrice: number | null; amount: number | null; products: FolioProductLinePayload[] | null; note: string | null;
-  paymentRef: string | null; expectedUpdated: ExpectedStatePayload | null; expectedDate: string | null; requestId: string;
 }
 
 export interface SaveSettingPayload { maxPage: number | null; maxQuantity: number | null; allowManualHourPrice: boolean | null; expectedUpdatedDate: string | null; requestId: string }
@@ -320,6 +343,8 @@ export interface FolioRoomChargePreviewDTO {
   bindingCode: string; title: string; systemDate?: string | null; serviceId?: number | null; serviceName?: string | null; notConfiguredMessage?: string | null; taxRate?: number; serviceRate?: number; rows: FolioRoomChargeRowDTO[];
   totalCount: number; countAll: number; countValid: number; countError: number; countDuplicate: number; countViewOnly: number; canCommit: boolean; selection: FolioRoomChargeRowDTO[];
   selectionTotal: number; selectionBatchCount: number; maxRowsPerBatch: number;
+  /** ROOM_HOUR / EAL_OUT: phòng-đơn DUY NHẤT còn thiếu giờ ra và mốc mặc định của ô «Giờ ra» (R-08-06-10). */
+  checkoutRoomId?: number | null; defaultCheckoutTime?: string | null;
 }
 
 export interface FolioRoomChargeParams {
@@ -392,7 +417,7 @@ export const FOLIO_AMOUNT_KIND = { charge: 0, reduce: 1, percent: 2 } as const;
 
 /** Tham số GET AmountPreview (khớp FolioAmountPreviewQuery của máy chủ). */
 export interface FolioAmountQuery {
-  kind: number; serviceId: number | null; bindingCode: string | null; transactionId: number | null; price: number | null; quantity: number | null; discountRate: number | null;
+  kind: number; serviceId: number | null; bindingCode: string | null; price: number | null; quantity: number | null; discountRate: number | null;
   discountPrice: number | null; products: FolioProductLinePayload[] | null; amount: number | null; percent: number | null; reservationId: number | null; folioReservationRoomId: number | null; page: number | null;
 }
 

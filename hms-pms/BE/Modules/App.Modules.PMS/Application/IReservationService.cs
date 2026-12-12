@@ -150,6 +150,9 @@ public interface IReservationService : IService<Reservation>
     /// <summary>Ghi phí huỷ qua Folio (M06-F08-CHARGE_CANCEL_FEE).</summary>
     Task<APIResponse<FolioPostResultDTO>> ChargeCancelFee(ChargeCancelFeeCommand model, CancellationToken ct = default);
 
+    /// <summary>Số tiền sẽ vào bill khi ghi phí huỷ này (thuế / phí của dịch vụ gán <c>CANCEL_FEE</c>). Chỉ đọc.</summary>
+    Task<decimal> QuoteCancelFee(decimal fee, CancellationToken ct = default);
+
     /// <summary>Dữ liệu hộp hoàn tác một phòng-đơn (ĐỢT 3, A-127; F-06-10 / 14 / 15) — chỉ đọc.</summary>
     Task<APIResponse<ReservationUndoPrecheckDTO>> GetUndoPrecheck(int reservationRoomId, CancellationToken ct = default);
 

@@ -1,0 +1,42 @@
+<!-- split/folio-split-form.component.html — hộp «Chia cho các phòng»: phiếu đang chia → bảng nơi nhận (còn nợ · ô số tiền, điền sẵn) → hàng chân «ở lại bill cũ». g-table + ct-money có sẵn, KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="call_split" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="5" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <p class="g-m-0" data-fo="split-source">
+        {{ 'folio.split.source' | translate: { service: row.serviceName, date: (row.dateSystem | date: 'dd/MM/yyyy'), where: sourceName } }}
+        <strong class="g-num">{{ money(amount) }}</strong>
+      </p>
+      @if (lines.length === 0) {
+        <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.split.noTarget' | translate }}</span></div>
+      } @else {
+        <g-simple-table [columns]="columns" [rows]="lines" caption="folio.split.title" dense [footer]="stayFooter" [footerLabel]="stayLabel">
+          <ng-template gSimpleCell="amount" let-line>
+            <ct-money class="input-sm" [ngModel]="line.amount" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setAmount(line, $event)" [maxDecimals]="0" [currency]="''" [attr.aria-label]="('folio.split.col.amount' | translate) + ' ' + lineName(line)" />
+          </ng-template>
+        </g-simple-table>
+        @if (summary.issue === 'over' || summary.issue === 'invalid') {
+          <!-- NOFIELD-OK: luật của cả bảng (tổng các ô) -->
+          <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.split.issue.' + summary.issue | translate: { amount: money(amount) } }}</span></div>
+        }
+      }
+      <p class="g-text--muted g-m-0">{{ 'folio.split.consequence' | translate }}</p>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.MoveTransaction" [saveApi]="saveApi" [saveLabel]="'folio.split.ok' | translate" saveIcon="call_split" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

@@ -1,18 +1,26 @@
+:host { display: block; }
 // folio-post-body.component.scss — khung BA CỘT của hộp Thêm dịch vụ (lõi chưa có lớp «ba cột chọn dần, mỗi cột tự cuộn»). Token lõi, không màu / cỡ cứng, không !important, không ::ng-deep.
 // Hai cột chọn: nền nhạt, không viền, dòng chọn tô màu. Cột nhập: thẻ trắng nổi nhẹ để mắt dừng ở đó. Bo vừa phải như tab của lõi.
 .fpc__cols {
   display: grid;
-  grid-template-columns: 12rem 17rem minmax(0, 1fr);
+  grid-template-columns: 12rem var(--fpc-svc-w, 20rem) minmax(0, 1fr);
   gap: var(--g-space-3);
-  block-size: clamp(22rem, calc(100vh - var(--fpc-offset, 16.5rem)), 38rem);
+  // Cao theo khung nhìn trừ khoảng neo đỉnh của hộp (`--g-dialog-top`) và phần đầu / chân / dải số dư (`--fpc-offset`).
+  block-size: clamp(20rem, calc(100vh - var(--g-dialog-top, 8vh) - var(--fpc-offset, 16.375rem)), 44rem);
 }
+// Hộp mở từ nút loại (v2.8): bỏ cột «Loại dịch vụ» ⇒ còn dịch vụ → phần nhập, vừa `dialog-xl` 960 px. Cột dịch vụ 20rem = 320 px (v2.8.7, dev «form trái hơi ngắn»; trước 17rem = 272 px) ⇒ cột nhập 588 px (trước 636 px).
+// Đo ở 1366: 20rem để tên dịch vụ dài nhất của mẫu chỉ xuống 2 dòng, cột nhập còn đủ chỗ cho tên sản phẩm (cột tên 184 px, tên mẫu dài nhất 135 px) và ba ô giảm giá / ghi chú (174 px mỗi ô).
+// Hộp ba cột (`dialog-2xl`) dùng CHUNG biến này.
+.fpc__cols--locked { grid-template-columns: var(--fpc-svc-w, 20rem) minmax(0, 1fr); }
 .fpc__types, .fpc__services, .fpc__entry { box-sizing: border-box; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; overflow: hidden; border-radius: var(--g-radius-lg); }
-.fpc__types, .fpc__services { background: var(--g-color-surface-container); }
-.fpc__entry { background: var(--g-color-surface); border: 1px solid var(--g-color-outline-variant); box-shadow: var(--g-shadow-md); }
+.fpc__types { background: var(--g-color-surface-container); }
+// Cột dịch vụ và cột nhập cùng một kiểu thẻ trắng viền (dev 2026-12-10, dòng 49).
+.fpc__services, .fpc__entry { background: var(--g-color-surface); border: 1px solid var(--g-color-outline-variant); }
+.fpc__entry { box-shadow: var(--g-shadow-md); }
 .fpc__scroll { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-block-size: 0; overflow-y: auto; padding: 0 var(--g-space-2) var(--g-space-2); scrollbar-width: thin; }
 .fpc__head { margin: 0; padding: var(--g-space-4) var(--g-space-4) var(--g-space-3); font-size: var(--g-text-xs); font-weight: var(--g-weight-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--g-color-on-surface-muted); }
 
-.fpc__type, .fpc__svc {
+.fpc__type {
   box-sizing: border-box;
   display: flex;
   flex: 0 0 auto;
@@ -32,54 +40,52 @@
   transition: background var(--g-dur-fast) var(--g-ease-out);
 }
 .fpc__typename { flex: 1 1 auto; min-inline-size: 0; }
-.fpc__svc { justify-content: space-between; }
-.fpc__svcname { display: flex; flex-direction: column; min-inline-size: 0; }
-.fpc__svcprice { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; }
 // Chấm đứng trước loại của dịch vụ đang nhập, kể cả khi đang xem loại khác.
 .fpc__typename.is-current::before { content: ''; display: inline-block; inline-size: 0.4rem; block-size: 0.4rem; margin-inline-end: var(--g-space-2); border-radius: 50%; background: var(--g-color-primary); vertical-align: middle; }
 .fpc__left { padding: 0 var(--g-space-2); border-radius: var(--g-radius-lg); border: 1px solid currentcolor; color: var(--g-color-warn); }
-.fpc__type:hover:not(.is-on), .fpc__svc:hover:not(.is-on) { background: color-mix(in srgb, var(--g-color-primary) 6%, transparent); }
-.fpc__type.is-on, .fpc__svc.is-on { background: var(--g-color-primary-container); color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
-.fpc__type:focus-visible, .fpc__svc:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: -2px; }
+.fpc__type:hover:not(.is-on) { background: color-mix(in srgb, var(--g-color-primary) 6%, transparent); }
+.fpc__type.is-on { background: var(--g-color-primary-container); color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
+.fpc__type:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: -2px; }
 
-.fpc__search { display: flex; align-items: center; gap: var(--g-space-2); margin: var(--g-space-2); padding: var(--g-space-2) var(--g-space-3); background: var(--g-color-surface); border: 1px solid transparent; border-radius: var(--g-radius-md); color: var(--g-color-on-surface-muted); box-shadow: var(--g-shadow-sm); }
-.fpc__search:focus-within { border-color: var(--g-color-primary); }
-.fpc__search input { flex: 1 1 auto; min-inline-size: 0; padding: 0; font: inherit; color: var(--g-color-on-surface); background: transparent; border: 0; outline: 0; }
+// Ô tìm của cột dịch vụ đứng yên trên danh sách (danh sách chạy sát mép thẻ).
+.fpc__find { flex: 0 0 auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-3); }
+.fpc__scroll--list { gap: 0; padding: 0; border-block-start: 1px solid var(--g-color-outline-variant); }
+.fpc__svclist { flex: 0 0 auto; padding-block: 0; }
+.fpc__svc:last-of-type { border-block-end: 1px solid var(--g-color-outline-variant); }
+// Vạch trái của mục đang chọn vẽ bằng bóng trong: vạch «.is-active» của lõi dùng ::before, mà Material cũng dùng ::before làm lớp phủ khi rê / giữ con trỏ (độ mờ 0) nên vạch không hiện. TẠM, CHỜ LÕI.
+.fpc__svc.is-active { box-shadow: inset 3px 0 0 var(--g-color-primary); }
 .fpc__missing, .fpc__none { margin: 0; padding: var(--g-space-1) var(--g-space-3); }
 
 // Cột nhập: ô (trên, tự cuộn) + dải tiền ghim đáy.
-.fpc__inputs { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; overflow-y: auto; padding: var(--g-space-3) var(--g-space-5); scrollbar-width: thin; }
-// Dịch vụ theo sản phẩm: chỉ danh sách món cuộn; tên, phòng, ô tìm, giảm giá đứng yên.
+.fpc__inputs { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; overflow-y: auto; padding: var(--g-space-4) var(--g-space-4) 0; scrollbar-width: thin; }
+// Dịch vụ theo sản phẩm: chỉ danh sách món cuộn; ô tìm và dải tiền đứng yên.
 .fpc__form { flex: 1 1 auto; gap: var(--g-space-4); min-block-size: 0; }
-.fpc__pbar { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-3); }
-.fpc__search--line { flex: 1 1 auto; margin: 0; border-color: var(--g-color-outline-variant); box-shadow: none; }
-.fpc__plist { flex: 1 1 0; min-block-size: 7rem; overflow-y: auto; scrollbar-width: thin; }
-// Ca theo sản phẩm siết khoảng trống để danh sách món được cao nhất (1280×720 thấy trọn ba hàng).
-.fpc__inputs.is-products { padding-block: var(--g-space-2); }
-.fpc__inputs.is-products .fpc__title, .fpc__inputs.is-products .fpc__form { gap: var(--g-space-3); }
-.fpc__inputs.is-products .fpc__title { margin-block-end: var(--g-space-3); }
-.fpc__inputs.is-products + .fpc__tx { margin-block: var(--g-space-2); }
-.fpc__done { display: flex; align-items: flex-start; gap: var(--g-space-2); margin: 0 0 var(--g-space-3); }
-.fpc__title { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--g-space-4); margin-block-end: var(--g-space-4); }
-.fpc__heading { min-inline-size: 0; }
-.fpc__room { flex: 0 0 13rem; }
+// Hàng «ô tìm sản phẩm | Đã chọn n» = 3+1 trên LƯỚI 4 PHẦN của lõi (`.g-form-row--4`); chỉ `g-col-2` có sẵn ở lõi, KHÔNG có `g-col-3` ⇒ `.fpc__span-3` bên dưới là GIẢI PHÁP TẠM, chờ lõi (đề xuất lớp `g-col-3`).
+.fpc__pbar { flex: 0 0 auto; align-items: center; }
+// TẠM, CHỜ LÕI: lõi có `.g-col-2` (span 2) và `.g-col-full` nhưng chưa có span 3 cho lưới 4 phần. Cùng luật màn hẹp với `.g-col-2` của lõi (≤ 960px: một cột).
+.fpc__span-3 { grid-column: span 3; }
+@media (max-width: 960px) { .fpc__span-3 { grid-column: 1 / -1; } }
+// Bảng sản phẩm gọn (dòng 60): khung bảng tự cuộn dưới đầu cột đứng yên; đệm dọc 2px để dòng thấp bằng nút «− n +».
+.fpc__plist { display: flex; flex: 1 1 0; flex-direction: column; min-block-size: 7rem; --g-table-lite-pad-y: 2px; scrollbar-color: var(--g-color-neutral-300) transparent; }
+.fpc__picked { color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
+.fpc__warn { vertical-align: middle; }
+// Ca theo sản phẩm siết khoảng trống để danh sách món được cao nhất.
+.fpc__inputs.is-products .fpc__form { gap: var(--g-space-3); }
+// Chiết khấu ghim ngay trên dải tiền (dòng 59), thẳng lề với phần nhập.
+.fpc__disc { flex: 0 0 auto; padding: var(--g-space-3) var(--g-space-4) 0; }
+// Tiêu đề dịch vụ đứng riêng, ngăn với phần nhập bằng một đường kẻ (dev 2026-12-10, dòng 51).
+.fpc__title { flex: 0 0 auto; margin-block-end: var(--g-space-3); padding-block-end: var(--g-space-2); border-block-end: 1px solid var(--g-color-outline-variant); }
 .fpc__name { margin: 0; font-size: var(--g-text-xl); font-weight: var(--g-weight-medium); }
-.fpc__tx { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-4); margin: var(--g-space-3); padding: var(--g-space-3) var(--g-space-4); border-radius: var(--g-radius-lg); background: var(--g-surface-primary-subtle); }
-.fpc__calc { display: flex; flex-direction: column; gap: var(--g-space-1); min-inline-size: 0; }
-.fpc__sum { display: flex; flex-wrap: wrap; column-gap: var(--g-space-2); }
-.fpc__total { display: flex; flex: 0 0 auto; align-items: baseline; gap: var(--g-space-3); }
-.fpc__big { font-size: var(--g-text-2xl); font-weight: var(--g-weight-medium); color: var(--g-color-primary); }
+// Nhịp đệm của thẻ cột phải (dòng 62): 16px bốn phía, dải tiền thẳng mép với các ô; các khối cách nhau 12px.
+.fpc__tx { flex: 0 0 auto; display: block; margin: var(--g-space-3) var(--g-space-4) var(--g-space-4); }
 
-// Sản phẩm: mỗi món một dòng — tên · tồn · giá · «− n +».
-.fpc__products { display: flex; flex-direction: column; margin: 0; padding: 0 var(--g-space-2) 0 0; list-style: none; }
-.fpc__product { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 6rem auto; align-items: center; column-gap: var(--g-space-4); min-block-size: 2.5rem; border-block-end: 1px solid var(--g-color-outline-variant); }
-.fpc__product.is-picked .fpc__pname { color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
-.fpc__pstock, .fpc__pprice { text-align: end; }
+// Dịch vụ ghi ở chỗ khác: cùng danh sách nhưng chữ mờ (lớp `g-text--muted` trên chữ — kiểu của mat-list đè màu đặt ở mục).
+.fpc__elsehead { margin: 0; padding: var(--g-space-3) var(--g-space-4) var(--g-space-1); border-block-start: 1px solid var(--g-color-outline-variant); }
+.fpc__else { flex: 0 0 auto; }
 
 @media (max-width: 900px) {
-  .fpc__cols { grid-template-columns: minmax(0, 1fr); block-size: auto; }
+  .fpc__cols, .fpc__cols--locked { grid-template-columns: minmax(0, 1fr); block-size: auto; }
   .fpc__types .fpc__scroll { flex-direction: row; flex-wrap: wrap; }
   .fpc__type { inline-size: auto; }
   .fpc__services .fpc__scroll { max-block-size: 14rem; }
-  .fpc__product { grid-template-columns: minmax(0, 1fr) auto; }
 }

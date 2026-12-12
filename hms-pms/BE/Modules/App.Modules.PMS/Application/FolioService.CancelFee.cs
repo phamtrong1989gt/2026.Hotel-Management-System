@@ -25,6 +25,14 @@ public partial class FolioService : IFolioCancelFeePoster
     public Task<APIResponse<FolioPostResultDTO>> PostCancelFeeAsync(FolioCancelFeeRequest request, CancellationToken ct = default)
         => ExecuteAsync<FolioPostResultDTO>(request.RequestId, () => ValidateCancelFee(request), timeout => RunPostCancelFeeAsync(request, timeout, ct), ct);
 
+    /// <inheritdoc />
+    public async Task<decimal> QuoteCancelFeeTotalAsync(decimal fee, CancellationToken ct = default)
+    {
+        var binding = await _bindings.FirstOrDefaultAsync(x => x.BindingCode == FolioRules.BindingCancelFee, cancellationToken: ct);
+        var service = binding is null ? null : await _services.FirstOrDefaultAsync(x => x.Id == binding.ServiceId, cancellationToken: ct);
+        return service is null ? fee : FolioMath.Compute(fee, 1, 0, 0, service.TaxRate, service.ServiceCharge, service.IsNET).Total;
+    }
+
     private static APIResponse<FolioPostResultDTO>? ValidateCancelFee(FolioCancelFeeRequest r)
     {
         if (ValidateExpectedDate<FolioPostResultDTO>(r.ExpectedDate) is { } input)
@@ -39,7 +47,8 @@ public partial class FolioService : IFolioCancelFeePoster
     private async Task<FolioAttempt<FolioPostResultDTO>> RunPostCancelFeeAsync(FolioCancelFeeRequest r, TimeSpan timeout, CancellationToken ct)
     {
         var requestId = CommandRequestGuard.Normalize(r.RequestId);
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, exclusive: false, timeout, ct);
+        // Khoá đơn ĐỘC QUYỀN: đọc phí đã ghi rồi mới ghi, hai mã gửi khác nhau không cùng lọt (R-06-11-16).
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, exclusive: true, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;
@@ -51,6 +60,11 @@ public partial class FolioService : IFolioCancelFeePoster
             return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);   // R-06-08-11: phòng-đơn đã thuộc nhóm Cuối ⇒ chỉ XF-22
         if (ctx.Reservation.IsHold)
             return Stop(CodeHoldNoFee, MsgHoldNoFee);   // R-06-08-28
+
+        var charged = (await _transactions.SearchAsync(x => x.ReservationId == ctx.Reservation.Id && x.UseReservationRoomId == room.Id && x.BindingCode == FolioRules.BindingCancelFee
+            && x.Page != FolioRules.CancelledPage, null, x => x.Total, ct)).Sum();
+        if (charged != 0)
+            return Stop(FolioRules.CodeFeeAlreadyCharged, FolioRules.MsgFeeAlreadyCharged(charged));   // R-06-11-16: một phòng-đơn một phí còn hiệu lực
 
         var binding = await _bindings.FirstOrDefaultAsync(x => x.BindingCode == FolioRules.BindingCancelFee, cancellationToken: ct);
         var service = binding is null ? null : await _services.FirstOrDefaultAsync(x => x.Id == binding.ServiceId, cancellationToken: ct);

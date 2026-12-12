@@ -105,6 +105,14 @@ test('A1 (B-1 / B-1b): KHÔNG còn URL `api/…` TƯƠNG ĐỐI cấp cho ô tì
   assert.match(code(raw(RP, 'create', 'room-plan-create.component.html')), /\[dataSource\]="partnerApiUrl"/);
 });
 
+test('#133: gợi ý hồ sơ của «Khách mới» gửi từ khoá (số giấy tờ) trong thân POST, không lên URL', () => {
+  const svc = code(raw(DIR, 'reservation.service.ts'));
+  const method = svc.slice(svc.indexOf('searchGuestCustomers(key: string)'));
+  const body = method.slice(0, method.indexOf('\n  }'));
+  assert.match(body, /this\.http\.post<[^(]*>\(this\.guestSearchUrl, \{ key \}\)/);
+  assert.doesNotMatch(body, /http\.get|getHeaders|\?key=/);
+});
+
 test('A2 (G-2 · G-3→#112 · G-4): g-errors-inline cả 4 chế độ; Giới tính là Ô CHỌN (lỗi dưới ô do lõi vẽ — #112 thay dòng cảnh báo G-3); lỗi máy chủ có field ⇒ placeServerFieldError đúng ô, không field ⇒ g-note CUỐI thân', () => {
   const html = code(raw(DIR, 'guest', 'reservation-guest-form.component.html'));
   const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));

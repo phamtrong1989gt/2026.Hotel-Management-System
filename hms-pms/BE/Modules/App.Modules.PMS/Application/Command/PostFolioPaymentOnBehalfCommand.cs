@@ -34,6 +34,13 @@ public class PostFolioPaymentOnBehalfCommand
     [Required(ErrorMessage = "Hãy nhập lý do")]
     public string? Reason { get; set; }
 
+    /// <summary>«Trả cho phòng» (R-08-03-41): trống = theo Folio; <c>ROOM</c> / <c>DUE_ROOMS</c> / <c>NONE</c> như <see cref="PostFolioPaymentCommand.PayFor"/>.</summary>
+    [MaxLength(12)]
+    public string? PayFor { get; set; }
+
+    /// <summary>Phòng-đơn được tính khi <see cref="PayFor"/> = <c>ROOM</c>.</summary>
+    public int? PayForRoomId { get; set; }
+
     /// <summary>Người dùng đã xác nhận cảnh báo mềm «trùng mã tham chiếu» (R-08-03-19).</summary>
     public bool ConfirmDuplicateRef { get; set; }
 

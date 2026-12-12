@@ -74,6 +74,7 @@ public sealed class FolioCashContractTests : IDisposable
     [Fact]
     public async Task Huy_GiaoDichCuaCaDaDong_DongDaoDauVaoCaNguoiHuy_CaDaDongKhongDoi()
     {
+        _rig.Shift.SetSetting(1, shared: false);   // mỗi người một két (CF-44 mặc định BẬT — decisions Shift #49): ca B mở với tiền đầu ca riêng, không bắt khớp số bàn giao của ca A
         var (shiftA, transactionId) = await PayCashAndCloseAsync(300_000m);
         var shiftB = await _rig.Shift.OpenAsync(FolioRig.Manager, 500_000m);
         var request = _rig.Request(FolioRig.Manager);
@@ -107,6 +108,7 @@ public sealed class FolioCashContractTests : IDisposable
     [Fact]
     public async Task Huy_KhongCoTienMatThat_CaDaDong_DongDaoDauSangKhoiSuaSo()
     {
+        _rig.Shift.SetSetting(1, shared: false);   // mỗi người một két (CF-44 mặc định BẬT — decisions Shift #49)
         var (_, transactionId) = await PayCashAndCloseAsync(300_000m);
         var shiftB = await _rig.Shift.OpenAsync(FolioRig.Manager, 500_000m);
         var request = _rig.Request(FolioRig.Manager);

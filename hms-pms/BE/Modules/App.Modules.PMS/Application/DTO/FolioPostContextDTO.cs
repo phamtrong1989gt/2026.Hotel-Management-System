@@ -16,6 +16,10 @@ public class FolioPostContextDTO
     // R88-OK: dịch vụ Sử dụng của khách sạn theo một loại hộp — danh sách chọn / số dư của hộp ghi, số lượng nhỏ do cấu hình hoặc một đơn, không phải con 1-N tăng theo thời gian.
     public List<FolioServiceOptionDTO> Services { get; set; } = [];
 
+    /// <summary>Dịch vụ ghi ở chỗ khác — chỉ điền cho hộp «Thêm dịch vụ» (loại <c>service</c>); không nằm trong <see cref="Services"/> và không ghi được từ hộp này.</summary>
+    // R88-OK: dịch vụ Sử dụng của khách sạn mang mã gán riêng / giảm giá — vài dòng do cấu hình, không phải con 1-N tăng theo thời gian.
+    public List<FolioElsewhereServiceDTO> ElsewhereServices { get; set; } = [];
+
     /// <summary>Phòng-đơn của đơn (chọn phòng phát sinh / Folio đích).</summary>
     // R88-OK: phòng-đơn của MỘT đơn — danh sách chọn / số dư của hộp ghi, số lượng nhỏ do cấu hình hoặc một đơn, không phải con 1-N tăng theo thời gian.
     public List<FolioCardDTO> Rooms { get; set; } = [];

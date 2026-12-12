@@ -14,7 +14,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Xem trước tiền của MỘT dòng sắp ghi (dev 2026-12-03: mọi hộp chọn dịch vụ hiện Trước thuế phí · Phí · Thuế suất · Tiền thuế · Tổng như dòng bill). KHÔNG có công thức riêng: chọn đơn giá / thuế suất / phí / IsNET
-/// theo ĐÚNG luật của đường ghi tương ứng (K13 <see cref="PostService"/>, K18 <see cref="ReplaceTransaction"/>, M8 đền bù, M9 giảm giá) rồi gọi <see cref="FolioMath.Compute"/> — MỘT hàm cho mọi đường ghi (DEV CHỐT 5, R-08-02-15).
+/// theo ĐÚNG luật của đường ghi tương ứng (K13 <see cref="PostService"/>, M8 đền bù, M9 giảm giá) rồi gọi <see cref="FolioMath.Compute"/> — MỘT hàm cho mọi đường ghi (DEV CHỐT 5, R-08-02-15).
 /// Chỉ đọc, không khoá, không nhật ký; không thay các kiểm của lệnh ghi.
 /// </summary>
 public partial class FolioService
@@ -41,15 +41,8 @@ public partial class FolioService
                     ? APIResponseWith<FolioAmountPreviewDTO>.WithMessage(false, "Khách sạn chưa cấu hình dịch vụ đền bù", nameof(query.BindingCode))   // cùng câu lệnh ghi đền bù (M8)
                     : APIResponseWith<FolioAmountPreviewDTO>.WithMessage(false, FolioRules.MsgNotFound, nameof(query.ServiceId));
 
-            // Thuế suất / phí / IsNET / giá niêm yết: theo dịch vụ; M14 cùng dịch vụ ⇒ snapshot của giao dịch cũ (R-08-04-33, như FolioService.Replace).
+            // Thuế suất / phí / IsNET / giá niêm yết: theo dịch vụ.
             var (taxRate, serviceRate, isNet, listPrice) = (service.TaxRate, service.ServiceCharge, service.IsNET, service.Price);
-            if (query.TransactionId is { } oldId)
-            {
-                await _transactions.RequireSameHotelAsync(oldId, ct);
-                var old = await _transactions.FirstOrDefaultAsync(x => x.Id == oldId, cancellationToken: ct);
-                if (old is not null && old.ServiceId == service.Id)
-                    (taxRate, serviceRate, isNet, listPrice) = (old.TaxRate, old.ServiceRate, old.IsNET, old.Price);
-            }
 
             var dto = new FolioAmountPreviewDTO { ServiceId = service.Id, ServiceName = service.Name, TaxRate = taxRate, ServiceRate = serviceRate, IsNET = isNet };
             var line = query.Kind switch

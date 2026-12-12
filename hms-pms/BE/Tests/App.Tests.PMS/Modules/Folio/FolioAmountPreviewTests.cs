@@ -6,7 +6,7 @@ namespace App.Tests.PMS.Modules.Folio;
 
 /// <summary>
 /// HÀNH VI xem trước tiền MỘT dòng (GET AmountPreview — dev 2026-12-03: mọi hộp chọn dịch vụ hiện Trước thuế phí · Phí · Thuế suất · Tiền thuế · Tổng giống dòng bill). Khoá chính: số xem trước PHẢI BẰNG số lệnh ghi
-/// thật lưu xuống (cùng FolioMath.Compute, cùng luật chọn giá / thuế suất) — IsNET tách ngược · không IsNET cộng thêm · phí phục vụ · làm tròn nửa xa số 0 · bán theo sản phẩm · snapshot khi Huỷ và ghi lại ·
+/// thật lưu xuống (cùng FolioMath.Compute, cùng luật chọn giá / thuế suất) — IsNET tách ngược · không IsNET cộng thêm · phí phục vụ · làm tròn nửa xa số 0 · bán theo sản phẩm ·
 /// khoản giảm (đền bù / giảm giá số tiền / %) · chưa đủ dữ liệu · cô lập khách sạn · chỉ đọc. Đột biến đã chạy: xem báo cáo vòng vibe 2026-12-03.
 /// </summary>
 public sealed class FolioAmountPreviewTests : IDisposable
@@ -145,25 +145,6 @@ public sealed class FolioAmountPreviewTests : IDisposable
         (ok.TotalFirstTax + ok.TotalService + ok.TotalTax).Should().Be(ok.Total);
         blocked.Ready.Should().BeFalse();
         blocked.Message.Should().Be(FolioRules.MsgDiscountNotNet);
-    }
-
-    [Fact]
-    public async Task HuyVaGhiLai_CungDichVu_DungSnapshotThueCuaGiaoDichCu_DoiDichVuThiTheoDichVuMoi()
-    {
-        var service = _rig.SeedService(_rig.RevenueType, "SPA", "Spa", price: 100_000m, tax: 10m);
-        var request = _rig.Request(FolioRig.Owner);
-        var old = await _rig.PostAsync(request, service, 1m, "amt-old");
-        using (var cmd = _rig.Base.Connection.CreateCommand())
-        {
-            cmd.CommandText = $"UPDATE \"Service\" SET \"TaxRate\" = '8.0', \"Price\" = '120000.0' WHERE \"Id\" = {service}";
-            cmd.ExecuteNonQuery();
-        }
-
-        var replace = await PreviewAsync(new FolioAmountPreviewQuery { ServiceId = service, TransactionId = old, Quantity = 1m });
-        var fresh = await PreviewAsync(new FolioAmountPreviewQuery { ServiceId = service, Quantity = 1m });
-
-        (replace.TaxRate, replace.Price, replace.Total).Should().Be((10m, 100_000m, 110_000m), "cùng dịch vụ ⇒ snapshot của giao dịch cũ (R-08-04-33)");
-        (fresh.TaxRate, fresh.Price, fresh.Total).Should().Be((8m, 120_000m, 129_600m));
     }
 
     [Fact]

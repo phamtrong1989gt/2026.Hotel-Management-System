@@ -1,0 +1,84 @@
+<!-- batch/reservation-all-rooms-form.component.html — «Check-in / Check-out toàn đơn» (dev CHỐT 2026-12-11, ui-design v3.12): chip «Tất cả · … được · từng lý do» → MỘT bảng (phòng làm được tick sẵn, phòng chưa được
+     khoá ô tick + lý do + nút gỡ) → giờ chung (+ lý do khi trả sớm) → «đã đọc cảnh báo». CHỈ bảng cuộn. Chạy xong ⇒ bảng kết quả lô dùng chung. -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="isIn ? 'login' : 'logout'" [close]="close.bind(this)">
+  <span class="g-cluster" title-suffix>
+    @if (data.bookingReference) { <span class="g-badge">{{ data.bookingReference }}</span> }
+    @if (systemDay; as d) { <span class="g-badge" [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  </span>
+</g-dialog-header>
+<mat-dialog-content class="pms-lock-content" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+  @if (topNote) {
+    <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+      <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+    </div>
+  }
+  @if (loading || (resultLoading && !result)) {
+    <g-skeleton [class.is-invisible]="!loadGate.shown && !resultGate.shown" [rows]="6" height="28px" />
+  } @else if (step === 'result') {
+    <div class="g-stack g-stack--sm pms-table-m3 pms-lock-content__scroll">
+      <app-reservation-batch-result [result]="result" [class.is-loading]="resultGate.shown" [attr.aria-busy]="resultLoading" />
+      @if (retryNeedsAck) {
+        <ct-checkbox [ngModel]="retryAcknowledged" (ngModelChange)="retryAcknowledged = $event" [label]="'reservation.batch.ackNew' | translate" />
+      }
+    </div>
+  } @else if (loadFailed) {
+    <g-error-state compact title="reservation.allRooms.loadFailed" retryLabel="reservation.retry" (retry)="load()" />
+  } @else {
+    @if (listShown) {
+    <g-status-chips [chips]="chips" [isActive]="isChipActive" (chipSelect)="pick($event)" />
+
+    <g-simple-table class="pms-table-m3" [columns]="columns" [rows]="rows" [trackBy]="trackRow" caption="reservation.allRooms.caption" emptyText="reservation.allRooms.empty" dense stickyHeader [class.is-loading]="previewing">
+      <ng-template gSimpleHead="sel">
+        <ct-checkbox [ngModel]="allSelected" [indeterminate]="!allSelected && count > 0" [disabled]="readyCount === 0" (ngModelChange)="toggleAll($event)" [label]="''" [attr.aria-label]="'reservation.allRooms.selectAll' | translate" />
+      </ng-template>
+      <ng-template gSimpleCell="sel" [gSimpleCellRows]="rows" let-row>
+        <ct-checkbox [ngModel]="selection.has(row.id)" [disabled]="!row.ok" (ngModelChange)="toggle(row, $event)" [label]="''" [attr.aria-label]="'reservation.batch.pick' | translate: { id: roomText(row) }" />
+      </ng-template>
+      <ng-template gSimpleCell="room" [gSimpleCellRows]="rows" let-row>
+        <span class="pms-cell-stack"><span class="g-text--strong">{{ roomText(row) }}</span><span class="g-text--xs g-text--muted">{{ roomInfo(row) }}</span></span>
+      </ng-template>
+      <ng-template gSimpleCell="result" [gSimpleCellRows]="rows" let-row>
+        <span class="pms-cell-stack">
+          @if (row.ok) {
+            <span class="g-text--success g-text--strong"><mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">check_circle</mat-icon> {{ groupName(row.group) }}</span>
+            @for (line of row.warnings; track $index) { <span class="g-text--xs g-text--warn"><mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">warning</mat-icon> {{ line }}</span> }
+            @if (row.allOut) { <span class="g-text--xs g-text--muted">{{ 'reservation.allRooms.allOutRow' | translate }} {{ row.allOut }}</span> }
+          } @else {
+            <span class="g-text--error g-text--strong"><mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">block</mat-icon> {{ groupName(row.group) }}</span>
+            @if (reasonText(row); as why) { <span class="g-text--xs g-text--muted">{{ why }}</span> }
+          }
+        </span>
+      </ng-template>
+      <ng-template gSimpleCell="fix" [gSimpleCellRows]="rows" let-row>
+        @if (row.fix && canFix(row)) { <g-button type="outlined" size="sm" [icon]="fixIcon(row.fix)" (click)="fix(row)">{{ ('reservation.allRooms.fix.' + row.fix) | translate }}</g-button> }
+      </ng-template>
+    </g-simple-table>
+
+    @if (excludedText) { <span class="g-text--xs g-text--muted">{{ excludedText }}</span> }
+    }
+
+    @if (allOutText) {
+      <div class="g-note g-note--warn" role="status"><mat-icon>receipt_long</mat-icon><span class="g-note__body">{{ allOutNote }}</span></div>
+    }
+
+    @if (hasInput) {
+      <form [formGroup]="form" class="body-modal g-w-100 g-mt-2" autocomplete="off">
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="time" [options]="controlOptions[timeKey]" [labelTooltip]="(isIn ? 'reservation.batch.actualInNote' : 'reservation.batch.actualNote') | translate: { day: actualDayText }" />
+          @if (needsReason) { <ct-field type="textarea" [options]="controlOptions.reason" [rows]="1" [labelTooltip]="'reservation.batch.reasonRequired' | translate" /> }
+        </div>
+      </form>
+      @if (warned > 0) { <ct-checkbox [ngModel]="acknowledged" (ngModelChange)="acknowledged = $event" [label]="ackLabel" /> }
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  @if (step === 'result') {
+    <g-button type="text" icon="refresh" [disabled]="busy || resultLoading" (click)="refreshResult()">{{ 'reservation.dlg.refresh' | translate }}</g-button>
+    @if (canResume) { <g-button shape="pill" raised color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
+    @if (canRetry) { <g-button shape="pill" raised icon="replay" [disabled]="hotelChanged || busy || (retryNeedsAck && !retryAcknowledged)" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
+  } @else {
+    <g-button shape="pill" raised [icon]="isIn ? 'login' : 'logout'" [disabled]="hotelChanged || runLocked" (click)="run()">{{ runText }}</g-button>
+  }
+</mat-dialog-actions>

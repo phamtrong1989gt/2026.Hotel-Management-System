@@ -71,6 +71,33 @@ public class HousekeepingController : BaseController<Room, IHousekeepingService>
     public async Task<APIResponse<HousekeepingSelectAllDTO>> SelectAll([FromQuery] HousekeepingSearchPagedCommand model, CancellationToken ct)
         => await Service.SelectAll(model, ct);
 
+    /// <summary>Danh sách chọn Khu vực cho ô lọc cột.</summary>
+    /// <param name="model">Từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Khu vực.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchZones")]
+    public async Task<APIResponse<List<HousekeepingOptionDTO>>> SearchZones([FromQuery] HousekeepingLookupCommand model, CancellationToken ct)
+        => await Service.SearchZones(model, ct);
+
+    /// <summary>Danh sách chọn Tầng cho ô lọc cột.</summary>
+    /// <param name="model">Từ khoá + khu vực.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tầng.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchFloors")]
+    public async Task<APIResponse<List<HousekeepingOptionDTO>>> SearchFloors([FromQuery] HousekeepingLookupCommand model, CancellationToken ct)
+        => await Service.SearchFloors(model, ct);
+
+    /// <summary>Danh sách chọn Loại phòng cho ô lọc cột.</summary>
+    /// <param name="model">Từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Loại phòng.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchRoomTypes")]
+    public async Task<APIResponse<List<HousekeepingOptionDTO>>> SearchRoomTypes([FromQuery] HousekeepingLookupCommand model, CancellationToken ct)
+        => await Service.SearchRoomTypes(model, ct);
+
     /// <summary>Bảng kết quả gộp của một ý định lô.</summary>
     /// <param name="model">Mã ý định gốc.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

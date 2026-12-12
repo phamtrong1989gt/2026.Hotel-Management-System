@@ -2,7 +2,7 @@
 // folio-dot2.test.mjs — canh HÀM THUẦN của module Folio ĐỢT 2 (src/app/features/main/folio/folio.dot2.util.ts, #31, A-111):
 //   (1) dọn nợ đợt 1: khoá mục xoá thông tin khách theo số bill có thông tin khách, dòng vướng GATE-07, số lượng CÒN LẠI; (2) chuyển trang / Folio (M15, M16): kế hoạch kèm dòng điều chỉnh, dòng điều chỉnh lẻ,
 //   trần 200, trang đích, thân lệnh; (3) phiếu thanh toán (M20): trang, nút In, chỉ mở hộp in khi đã ghi nhận lần in; (4) điều kiện trả phòng (M24); (5) thanh toán thay khách bỏ đi (M11);
-//   (6) thanh toán các bill còn số dư (M12): bill, dấu, trần 200, thân lệnh; (7) huỷ và ghi lại (M14): giá trị cũ, ô đã đổi, thân lệnh giá trị CUỐI, số dư bill; (8) RequestId của lệnh mới (lessons #22).
+//   (6) thanh toán các bill còn số dư (M12): bill, dấu, trần 200, thân lệnh; (8) RequestId của lệnh mới (lessons #22).
 //   Mọi nhánh tiền / cộng dồn / biên có kiểm biên hai phía (lessons #29) để đột biến (đổi > thành >=, bỏ một nhánh) làm test ĐỎ.
 //   Giới hạn nói thẳng: KHÔNG dựng component / gọi BE / xem trình duyệt. Đột biến thử trên BẢN SAO: đặt `FOLIO_FE_DIR` (thư mục module).
 //   Chạy: `node --test scripts/tests/folio-dot2.test.mjs`.
@@ -267,7 +267,7 @@ test('M11: số tiền bằng số còn nợ được, hơn 1 đồng thì vư�
 
 test('Thân lệnh M11: LUÔN đủ trường; lý do cắt khoảng trắng; MAIN (0) ⇒ null', () => {
   const p = d.buildOnBehalfPayload({ serviceId: 3, folioReservationRoomId: 0, page: 1, amount: 500, paymentRef: ' ', reason: '  khách bỏ đi  ' }, 9, false, '2026-12-01', 'rid');
-  assert.deepEqual(Object.keys(p).sort(), ['amount', 'confirmDuplicateRef', 'expectedDate', 'folioReservationRoomId', 'page', 'paymentRef', 'reason', 'requestId', 'reservationId', 'serviceId'].sort());
+  assert.deepEqual(Object.keys(p).sort(), ['amount', 'confirmDuplicateRef', 'expectedDate', 'folioReservationRoomId', 'page', 'payFor', 'payForRoomId', 'paymentRef', 'reason', 'requestId', 'reservationId', 'serviceId'].sort());
   assert.equal(p.folioReservationRoomId, null);
   assert.equal(p.paymentRef, null);
   assert.equal(p.reason, 'khách bỏ đi');
@@ -326,131 +326,6 @@ test('Liên kết «Thanh toán chung các bill còn số dư» ở hộp THANH 
   assert.equal(d.payAllLinkVisible([bill({ page: 1, balance: 5 })]), false);
   assert.equal(d.payAllLinkVisible([bill({ page: 1, balance: 5 }), bill({ page: 2, balance: -5 })]), true);
   assert.equal(d.payAllLinkVisible([bill({ page: 1, balance: 5 }), bill({ page: 2, balance: 0 })]), false);
-});
-
-// ── (7) huỷ và ghi lại ─────────────────────────────────────────────────────
-const detail = (over = {}) => tx({ billType: 0, paymentRef: null, note: 'ghi chú', items: [], paymentKind: null, ...over });
-
-test('M14 mở bằng GIÁ TRỊ CŨ: doanh thu có số lượng / giá, thanh toán có số tiền (tuyệt đối) / mã; phòng và Folio trống ⇒ 0', () => {
-  const rev = d.replaceBase(detail({ useReservationRoomId: null, folioReservationRoomId: null }));
-  assert.deepEqual(rev, { serviceId: 5, useReservationRoomId: 0, folioReservationRoomId: 0, page: 1, quantity: 2, price: 10000, discountRate: null, discountPrice: null, amount: null, paymentRef: null, note: 'ghi chú' });
-  const pay = d.replaceBase(detail({ nature: 1, total: -150000, paymentRef: ' CK9 ', paymentKind: 0 }));
-  assert.equal(pay.amount, 150000);
-  assert.equal(pay.paymentRef, 'CK9');
-  assert.equal(pay.quantity, null);
-  assert.equal(pay.price, null);
-  assert.equal(d.replaceBase(detail({ nature: 1, total: 80000, paymentKind: 2 })).amount, 80000);   // Refund dương ⇒ vẫn là số dương
-  assert.equal(d.replaceBase(detail({ billType: 1 })).quantity, null);   // bán theo sản phẩm: không có số lượng / giá
-});
-
-test('M14: ô ĐÃ ĐỔI so với giá trị cũ — cùng giá trị / chữ cắt khoảng trắng / null ≡ trống thì KHÔNG đổi', () => {
-  const base = d.replaceBase(detail());
-  assert.deepEqual(d.replaceChangedFields(base, { ...base }), []);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, note: '  ghi chú  ' }), []);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, quantity: 3 }), ['quantity']);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, quantity: 2.001 }), ['quantity']);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, serviceId: 6, page: 2 }).sort(), ['page', 'serviceId']);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, note: '' }), ['note']);
-  assert.deepEqual(d.replaceChangedFields({ ...base, note: null }, { ...base, note: '   ' }), []);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, discountRate: 10 }), ['discountRate']);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, useReservationRoomId: 7, folioReservationRoomId: 102 }).sort(), ['folioReservationRoomId', 'useReservationRoomId']);
-});
-
-test('M14: dòng sản phẩm đổi — gộp theo ProductId, so số lượng VÀ giá, sản phẩm mới / bỏ cũng tính; không đổi thì không báo', () => {
-  const before = [{ productId: 1, quantity: 2, price: 5 }, { productId: 2, quantity: 1, price: 3 }];
-  assert.equal(d.productLinesChanged(before, [{ productId: 2, quantity: 1, price: 3 }, { productId: 1, quantity: 2, price: 5 }]), false);   // đổi thứ tự không phải thay đổi
-  assert.equal(d.productLinesChanged(before, [{ productId: 1, quantity: 1, price: 5 }, { productId: 1, quantity: 1, price: 5 }, { productId: 2, quantity: 1, price: 3 }]), false);   // dòng trùng được gộp
-  assert.equal(d.productLinesChanged(before, [{ productId: 1, quantity: 3, price: 5 }, { productId: 2, quantity: 1, price: 3 }]), true);
-  assert.equal(d.productLinesChanged(before, [{ productId: 1, quantity: 2, price: 6 }, { productId: 2, quantity: 1, price: 3 }]), true);
-  assert.equal(d.productLinesChanged(before, [{ productId: 1, quantity: 2, price: 5 }]), true);   // bỏ sản phẩm 2
-  assert.equal(d.productLinesChanged(before, [...before, { productId: 3, quantity: 1, price: 1 }]), true);   // thêm sản phẩm 3
-  assert.equal(d.productLinesChanged(before, [...before, { productId: 3, quantity: 0, price: 1 }]), false);   // dòng số lượng 0 không phải sản phẩm
-});
-
-test('M14: KHÔNG còn khoá chiết khấu — hộp mở với chiết khấu CŨ (0 ⇒ trống) và lệnh LUÔN gửi đủ discountRate / discountPrice (thiếu ô ⇒ 0, không null)', () => {
-  assert.equal(d.replaceBlockedLocally, undefined, 'đã bỏ hàm khoá');
-  const discounted = detail({ nature: 0, billType: 0, discountRate: 10, discountPrice: 0, totalDiscount: 4000 });
-  const base = d.replaceBase(discounted);
-  assert.equal(base.discountRate, 10);
-  assert.equal(base.discountPrice, null, '0 ⇒ trống để so với ô trống của hộp');
-  const byPrice = d.replaceBase(detail({ nature: 0, billType: 0, discountRate: 0, discountPrice: 5000, totalDiscount: 5000 }));
-  assert.equal(byPrice.discountRate, null);
-  assert.equal(byPrice.discountPrice, 5000);
-  const none = d.replaceBase(detail({ nature: 0, billType: 0, discountRate: null, discountPrice: undefined }));
-  assert.equal(none.discountRate, null);
-  assert.equal(none.discountPrice, null);
-  assert.deepEqual(d.replaceChangedFields(base, { ...base }), [], 'mở hộp chưa đổi ô nào ⇒ không có thay đổi (kể cả chiết khấu)');
-  assert.deepEqual(d.replaceChangedFields(base, { ...base, discountRate: 20 }), ['discountRate']);
-  assert.equal(d.replaceBase(detail({ nature: 1, discountRate: 10, discountPrice: 5 })).discountRate, null, 'giao dịch thanh toán không có chiết khấu');
-
-  const old = detail({ id: 412, nature: 0 });
-  const common = { reason: 'x', serviceId: 6, page: 1, quantity: 1, price: 10, folioReservationRoomId: 0 };
-  const kept = d.buildReplacePayload({ ...common, discountRate: 10, discountPrice: null }, old, 9, { billType: 0, isAllowEditPrice: false }, [], '2026-12-01', 'rid');
-  assert.deepEqual([kept.discountRate, kept.discountPrice], [10, 0], 'giữ chiết khấu cũ: gửi đủ hai trường');
-  const cleared = d.buildReplacePayload({ ...common, discountRate: null, discountPrice: null }, old, 9, { billType: 0, isAllowEditPrice: false }, [], '2026-12-01', 'rid');
-  assert.deepEqual([cleared.discountRate, cleared.discountPrice], [0, 0], 'cố ý bỏ chiết khấu: gửi 0, KHÔNG null (BE fail-closed khi thiếu cả hai)');
-  const missingKeys = d.buildReplacePayload({ ...common }, old, 9, { billType: 0, isAllowEditPrice: false }, [], '2026-12-01', 'rid');
-  assert.deepEqual([missingKeys.discountRate, missingKeys.discountPrice], [0, 0]);
-  const pay = d.buildReplacePayload({ ...common, amount: 5 }, detail({ nature: 1 }), 9, null, [], '2026-12-01', 'rid');
-  assert.deepEqual([pay.discountRate, pay.discountPrice], [null, null], 'thanh toán không mang chiết khấu');
-});
-
-test('M14: mục menu cần ĐÚNG MỘT dòng + Folio mở sổ + quyền; loại ngữ cảnh theo giao dịch (không đổi loại)', () => {
-  const open = { isClosed: false };
-  assert.deepEqual(d.replaceAction(open, 1, true), { enabled: true, reasonKey: null });
-  assert.equal(d.replaceAction(open, 0, true).reasonKey, 'folio.lock.oneRow');
-  assert.equal(d.replaceAction(open, 2, true).reasonKey, 'folio.lock.oneRow');
-  assert.equal(d.replaceAction(open, 1, false).reasonKey, 'folio.lock.noRole');
-  assert.equal(d.replaceAction({ isClosed: true }, 1, true).reasonKey, 'folio.lock.closed');
-  assert.deepEqual(d.replaceContextOf({ nature: 0, paymentKind: null }), { kind: 'service', paymentKind: null });
-  assert.deepEqual(d.replaceContextOf({ nature: 1, paymentKind: 2 }), { kind: 'payment', paymentKind: 2 });
-  assert.deepEqual(d.replaceContextOf({ nature: 1, paymentKind: 0 }), { kind: 'payment', paymentKind: 0 });
-});
-
-test('Thân lệnh M14: mang GIÁ TRỊ CUỐI; doanh thu thường gửi số lượng + giá (giá chỉ khi dịch vụ cho sửa giá); bán theo sản phẩm gửi bảng sản phẩm; thanh toán gửi số tiền + mã', () => {
-  const old = detail({ id: 412, page: 2, folioReservationRoomId: 101, referentId: 77, referentType: 2 });
-  const raw = { reason: ' nhập nhầm ', serviceId: 6, useReservationRoomId: 55, folioReservationRoomId: 0, page: 3, quantity: 4, price: 12000, discountRate: 5, discountPrice: null, amount: 999, paymentRef: 'X', note: ' n ' };
-  const plain = d.buildReplacePayload(raw, old, 9, { billType: 0, isAllowEditPrice: true }, [], '2026-12-01', 'rid');
-  assert.deepEqual(Object.keys(plain).sort(), ['amount', 'discountPrice', 'discountRate', 'expectedDate', 'expectedUpdated', 'folioReservationRoomId', 'note', 'page', 'paymentRef', 'price', 'products', 'quantity', 'reason', 'requestId', 'reservationId', 'serviceId', 'transactionId', 'useReservationRoomId'].sort());
-  assert.equal(plain.transactionId, 412);
-  assert.equal(plain.reason, 'nhập nhầm');
-  assert.equal(plain.quantity, 4);
-  assert.equal(plain.price, 12000);
-  assert.equal(plain.discountRate, 5);
-  assert.equal(plain.amount, null);       // doanh thu không có số tiền
-  assert.equal(plain.paymentRef, null);   // doanh thu KHÔNG mang mã tham chiếu (máy chủ từ chối)
-  assert.equal(plain.products, null);
-  assert.equal(plain.folioReservationRoomId, null);   // MAIN
-  assert.equal(plain.useReservationRoomId, 55);
-  assert.equal(plain.note, 'n');
-  assert.deepEqual(plain.expectedUpdated, { page: 2, folioReservationRoomId: 101, referentId: 77, referentType: 2 });
-  assert.equal(d.buildReplacePayload(raw, old, 9, { billType: 0, isAllowEditPrice: false }, [], 'd', '').price, null);   // giá cố định ⇒ máy chủ dùng giá niêm yết / giá cũ
-  const prod = d.buildReplacePayload(raw, old, 9, { billType: 1, isAllowEditPrice: true }, [{ productId: 1, quantity: 2, price: 5 }, { productId: 2, quantity: 0, price: 7 }], 'd', '');
-  assert.deepEqual(prod.products, [{ productId: 1, quantity: 2, price: 5 }]);
-  assert.equal(prod.quantity, null);
-  assert.equal(prod.price, null);
-  const pay = d.buildReplacePayload(raw, detail({ nature: 1, id: 9, folioReservationRoomId: null, referentId: null, referentType: null }), 9, null, [], 'd', '');
-  assert.equal(pay.amount, 999);
-  assert.equal(pay.paymentRef, 'X');
-  assert.equal(pay.quantity, null);
-  assert.equal(pay.price, null);
-  assert.equal(pay.useReservationRoomId, null);
-  assert.equal(pay.discountRate, null);
-  assert.deepEqual(pay.expectedUpdated, { page: 1, folioReservationRoomId: null, referentId: null, referentType: null });
-});
-
-test('Số dư bill khi sửa giao dịch thanh toán: cùng bill ⇒ bỏ giao dịch cũ rồi cộng giao dịch mới; khác bill ⇒ hai bill; không đổi ⇒ rỗng', () => {
-  const bills = [bill({ page: 1, balance: 300 }), bill({ page: 2, balance: 50 })];
-  const oldBill = { folioRoomId: 101, page: 1 };
-  // thanh toán cũ −100 (đã trừ vào số dư 300), sửa thành −150 cùng bill: 300 + 100 − 150 = 250
-  assert.deepEqual(d.replaceBalanceChanges(bills, oldBill, -100, oldBill, -150), [{ folioRoomId: 101, page: 1, before: 300, after: 250 }]);
-  assert.deepEqual(d.replaceBalanceChanges(bills, oldBill, -100, oldBill, -100), []);
-  // sang bill khác: bill cũ 300 + 100 = 400; bill mới 50 − 150 = −100
-  assert.deepEqual(d.replaceBalanceChanges(bills, oldBill, -100, { folioRoomId: 101, page: 2 }, -150), [{ folioRoomId: 101, page: 1, before: 300, after: 400 }, { folioRoomId: 101, page: 2, before: 50, after: -100 }]);
-  // bill đích chưa có giao dịch ⇒ số dư 0
-  assert.equal(d.replaceBalanceChanges(bills, oldBill, -100, { folioRoomId: 102, page: 1 }, -10)[1].before, 0);
-  // Hoàn tiền (+): đổi từ +40 sang +60 cùng bill
-  assert.deepEqual(d.replaceBalanceChanges([bill({ balance: -60 })], oldBill, 40, oldBill, 60), [{ folioRoomId: 101, page: 1, before: -60, after: -40 }]);
 });
 
 // ── (8) RequestId của lệnh mới (lessons #22) ───────────────────────────────

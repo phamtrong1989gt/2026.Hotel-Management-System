@@ -221,7 +221,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         noFee[1].Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 20,000");
         noFee[2].Message.Should().Be($"Trang 2 của Folio {_rig.Room} còn -20,000", "số dư có dấu; tổng Folio bằng 0 vẫn vướng vì kiểm theo TỪNG bill");
         (noFee[1].FolioReservationRoomId, noFee[1].Page, noFee[1].Balance).Should().Be((_rig.Room, 1, 20_000m));
-        feePaid.Select(x => x.Code).Should().Equal(["SO_DU_BILL", "SO_DU_BILL"], "tiền phòng ghi 500,000 vào bill trang 1 ⇒ hai bill khác 0 (trang 1 còn 520,000; trang 2 −20,000)");
+        feePaid.Select(x => x.Code).Should().Equal(["SO_DU_BILL", "SO_DU_BILL", "LECH_THANH_TOAN_PHONG"], "tiền phòng ghi 500,000 vào bill trang 1 ⇒ hai bill khác 0 (trang 1 còn 520,000; trang 2 −20,000) và phòng chưa được trả (#148)");
         otherRoomFolio.Where(x => x.Code == "SO_DU_BILL").Should().BeEmpty("Folio của phòng khác chưa có giao dịch ⇒ hợp lệ; MAIN chưa bị kiểm vì chưa phải phòng cuối");
     }
 
@@ -230,7 +230,7 @@ public sealed class FolioBalanceViewTests : IDisposable
     {
         var request = _rig.Request(FolioRig.Owner);
         await PayRoomFeeAsync();
-        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0);   // bill phòng về 0
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);   // bill phòng về 0
         var closedRoom = _rig.SeedRoom(_rig.Reservation, status: 4);
         _rig.SeedTransaction(_rig.Reservation, closedRoom, _rig.WaterService, 3_000m);   // Folio phòng đã Checkout còn dư
         _rig.SeedTransaction(_rig.Reservation, null, _rig.WaterService, 7_000m);         // MAIN còn dư
@@ -245,11 +245,46 @@ public sealed class FolioBalanceViewTests : IDisposable
     }
 
     [Fact]
+    public async Task Gate03_ThuKhongDinhPhong_MoiFolioBangKhongVanChan_PhongConThieu()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        await PayRoomFeeAsync();
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0);   // thu KHÔNG đính phòng (như ở sổ quỹ chung): Folio về 0 nhưng phòng chưa được trả
+
+        var issues = await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, _rig.Room));
+
+        var only = issues.Should().ContainSingle().Which;
+        (only.Code, only.Level).Should().Be(("LECH_THANH_TOAN_PHONG", FolioGateLevel.Block));
+        only.Message.Should().Be("Phòng còn thiếu 500,000 tiền thanh toán (Tiền DV 500,000, đã thanh toán cho phòng này 0). Cách gỡ: thu thêm và chọn «Trả cho phòng» là phòng này, hoặc dùng «Chia cho các phòng» với khoản đã thu");
+    }
+
+    [Fact]
+    public async Task Gate03_TinhTheoPhongDinhKhongTheoFolio_ThuTrenFolioKhacVanDat_ThuThuaThiChan()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        var other = _rig.SeedRoom(_rig.Reservation);
+        // tiền phòng của _rig.Room đẩy sang Folio phòng khác và trả ở đó, khoản thu đính ĐÚNG phòng ⇒ đạt
+        _rig.SeedTransaction(_rig.Reservation, other, _rig.WaterService, 500_000m, dateSystem: "2026-11-21 00:00:00", useRoom: _rig.Room, bindingCode: "ROOM_DAY");
+        _rig.SeedTransaction(_rig.Reservation, other, _rig.CardService, -500_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);
+        var paidElsewhere = await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, _rig.Room));
+        var payer = await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, other));
+
+        _rig.SeedTransaction(_rig.Reservation, other, _rig.WaterService, 50_000m);   // phí không đính phòng nào
+        _rig.SeedTransaction(_rig.Reservation, other, _rig.CardService, -50_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);
+        var over = await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, _rig.Room));
+
+        paidElsewhere.Should().BeEmpty("khoản thu đính phòng này, dù ghi ở Folio khác");
+        payer.Should().NotContain(x => x.Code == "LECH_THANH_TOAN_PHONG", "phòng trả hộ không mang số của phòng được trả");
+        over.Should().ContainSingle(x => x.Code == "LECH_THANH_TOAN_PHONG").Which.Message
+            .Should().Be("Phòng đang thu thừa 50,000 tiền thanh toán (Tiền DV 500,000, đã thanh toán cho phòng này 550,000). Cách gỡ: hoàn tiền và chọn «Trả cho phòng» là phòng này, hoặc dùng «Chia cho các phòng» với khoản đã thu");
+    }
+
+    [Fact]
     public async Task Gate03_CanhBaoVeMuon_ChiKhiDaGanEAL_OUT_ChuaCoPhuPhi_QuaGioChuanCongAnHan()
     {
         var request = _rig.Request(FolioRig.Owner);
         await PayRoomFeeAsync();
-        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0);
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);
         _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET StdCheckOutTime = '12:00:00' WHERE Id = {_rig.Room}");
         _rig.Base.Execute("UPDATE \"Hotel\" SET MinutesBlock = 10 WHERE Id = 1");
         var late = new DateTime(2026, 11, 23, 12, 30, 0);
@@ -341,7 +376,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         var (_, otherRoom) = _rig.SeedOtherBooking(1, "BK-2");
         var request = _rig.Request(FolioRig.Owner);
         await PayRoomFeeAsync();
-        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0);
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);
 
         var foreign = await request.Service.CheckoutCondition(new FolioCheckoutConditionQuery { ReservationId = foreignOrder, FolioKey = foreignRoom });
         var otherOrder = await request.Service.CheckoutCondition(new FolioCheckoutConditionQuery { ReservationId = _rig.Reservation, FolioKey = otherRoom });

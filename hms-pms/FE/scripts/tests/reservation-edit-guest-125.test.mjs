@@ -307,7 +307,7 @@ function guestHarness(mode = 'new', over = {}) {
   const x = box('guest', GUEST_MEMBERS, {
     GUEST_OPEN_NEW: /export const GUEST_OPEN_NEW = '([^']+)'/.exec(raw('guest', 'reservation-guest-form.component.ts'))[1],
     cleaned: real.cleaned, autoIdType: real.autoIdType, defaultNationalityId: real.defaultNationalityId, withDisabled: real.withDisabled, dateKey: real.dateKey, timeKey: real.timeKey,
-    guestTimeError: real.guestTimeError, isLastGuest: real.isLastGuest, toStamp: real.toStamp, businessNow: real.businessNow, mustStop: real.mustStop, outcomeKind: real.outcomeKind,
+    guestTimeError: real.guestTimeError, isLastGuest: real.isLastGuest, toStamp: real.toStamp, actualNow: real.actualNow, mustStop: real.mustStop, outcomeKind: real.outcomeKind,
     dupAccepted: real.dupAccepted, fingerprintOf: real.fingerprintOf, buildAddGuest: real.buildAddGuest, buildAddNewGuest: real.buildAddNewGuest, buildRemove: real.buildRemove, buildUpdateTime: real.buildUpdateTime,
     firstInvalidField: real.firstInvalidField, GUEST_MODE_FIELDS: real.GUEST_MODE_FIELDS, guestSaveBlock: real.guestSaveBlock, newGuestLanded: real.newGuestLanded, UNSAVED_CHANGES_DIALOG_ID: 'unsaved',
     newReservationIntent: () => ({ tag: 'use' }), placeServerFieldError: (f, field, message) => { calls.placed.push([field, message]); f.get(field)?.setErrors({ server: message }); return !!f.get(field); },

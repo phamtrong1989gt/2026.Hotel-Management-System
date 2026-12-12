@@ -17,14 +17,14 @@ public interface IReservationDetailService
     /// <returns>Số tiền của đơn.</returns>
     Task<APIResponse<ReservationMoneySummaryDTO>> GetMoneySummary(int reservationId, CancellationToken ct = default);
 
-    /// <summary>B4 — giao dịch thanh toán / đặt cọc / hoàn tiền / công nợ của MỌI Folio của đơn (Nature 1), tổng theo loại, kèm dòng đã huỷ khi yêu cầu (quyền Detail).</summary>
-    /// <param name="command">Truy vấn.</param>
+    /// <summary>B4 — mọi giao dịch (dịch vụ và thanh toán) của MỌI Folio, mọi trang của đơn, kèm danh sách Folio (quyền Detail).</summary>
+    /// <param name="reservationId">Đơn.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Trang giao dịch thanh toán.</returns>
-    Task<APIResponse<ReservationPaymentListDTO>> SearchPayments(ReservationPaymentSearchCommand command, CancellationToken ct = default);
+    /// <returns>Folio và giao dịch của đơn.</returns>
+    Task<APIResponse<ReservationTransactionListDTO>> GetTransactions(int reservationId, CancellationToken ct = default);
 
     /// <summary>
-    /// B5 — dòng thời gian Lịch sử gộp: nhật ký <c>adm.Log</c> của đơn (LOG / PRICE — cần <paramref name="canReadLog"/>), đổi phòng (MOVE), lô hàng loạt (BATCH — cần <paramref name="canReadBatch"/>);
+    /// B5 — dòng thời gian Lịch sử gộp: nhật ký <c>adm.Log</c> của đơn (LOG / PRICE — cần <paramref name="canReadLog"/>), thao tác tiền (MONEY), đổi phòng (MOVE), lô hàng loạt (BATCH — cần <paramref name="canReadBatch"/>);
     /// lọc loại / phòng-đơn, «tải thêm» theo con trỏ.
     /// </summary>
     /// <param name="query">Truy vấn.</param>

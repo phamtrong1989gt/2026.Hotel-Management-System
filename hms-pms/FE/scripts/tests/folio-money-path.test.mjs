@@ -22,14 +22,16 @@ const STUBS = { '@core/utils/money.util': readFileSync(join(CORE, 'core', 'utils
 let u;
 let m;
 let chips;
+let payFor;
 const cleanups = [];
 
 before(async () => {
   const util = await loadTs(join(DIR, 'folio.util.ts'), { stubs: STUBS });
   const model = await loadTs(join(DIR, 'folio.model.ts'));
   const state = await loadTs(join(CORE, 'ui', 'status-chips', 'status-chips.state.ts'));
-  [u, m, chips] = [util.mod, model.mod, state.mod];
-  cleanups.push(util.cleanup, model.cleanup, state.cleanup);
+  const payForUtil = await loadTs(join(DIR, 'folio.payfor.util.ts'), { stubs: STUBS });
+  [u, m, chips, payFor] = [util.mod, model.mod, state.mod, payForUtil.mod];
+  cleanups.push(util.cleanup, model.cleanup, state.cleanup, payForUtil.cleanup);
 });
 
 after(() => cleanups.forEach((fn) => fn()));
@@ -51,7 +53,7 @@ function probe(file, names, scope = {}) {
 
 const control = (value) => ({
   value, pristine: true, errors: null,
-  setValue(next) { this.value = next; }, updateValueAndValidity() {}, markAsDirty() { this.pristine = false; },
+  setValue(next) { this.value = next; }, updateValueAndValidity() {}, markAsDirty() { this.pristine = false; }, markAsPristine() { this.pristine = true; },
 });
 const fakeForm = (values) => {
   const controls = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, control(v)]));
@@ -75,10 +77,10 @@ const WRITE_CASES = [
 
 /** Hộp thu chi thử: nạp ngữ cảnh `ctx` rồi trả hộp cùng bộ đổi ngữ cảnh (lượt nạp sau thấy số dư mới). */
 function paymentBox(data, ctx) {
-  const Payment = probe('payment/folio-payment-form.component.ts', ['load', 'prefill', 'fixedTarget', 'target', 'kind', 'balanceNow', 'afterResetForNext'], { lastMethodId: () => null });
+  const Payment = probe('payment/folio-payment-form.component.ts', ['load', 'prefill', 'syncPayFor', 'fixedTarget', 'target', 'kind', 'balanceNow', 'afterResetForNext'], { lastMethodId: () => null, ...payFor });
   const box = Object.assign(new Payment(), {
     data, context: ctx, memoryScope: '1:1', prefilled: false,
-    form: fakeForm({ serviceId: null, folioReservationRoomId: null, page: null, amount: null, paymentRef: null, note: null }),
+    form: fakeForm({ serviceId: null, folioReservationRoomId: null, page: null, amount: null, payFor: null, paymentRef: null, note: null }), payForChoices: [],
     translate: { instant: (k) => k }, cdr: { markForCheck() {} }, loadContext(_kind, _payment, then) { then(this.context); },
   });
   box.load();
@@ -119,7 +121,7 @@ test('Thu chi: đích chốt lúc mở — bill về 0 sau lệnh đã ghi, «L�
 });
 
 test('Thêm dịch vụ: thân lệnh mang đúng Folio + trang đang xem (tự chuyển ghi ⇒ sổ quỹ chung)', () => {
-  const Post = probe('post-service/folio-post-service-form.component.ts', ['load', 'target']);
+  const Post = probe('post-service/folio-post-service-form.component.ts', ['load', 'target', 'preselectSingle']);   // v2.8: nạp xong ngữ cảnh thì tự chọn dịch vụ khi loại chỉ có một (không loại ⇒ không làm gì)
   for (const c of WRITE_CASES) {
     const box = Object.assign(new Post(), {
       data: c.data, context, form: fakeForm({ serviceId: 4, useReservationRoomId: 10, folioReservationRoomId: null, page: null, quantity: 1, price: 1000, discountRate: null, discountPrice: null, note: null }),
@@ -140,7 +142,7 @@ test('Thu chi: màn còn hiện nợ nhưng máy khác vừa thu xong ⇒ vẫn 
 
 // ── (2) M1: chốt bill vừa đổi ──────────────────────────────────────────────
 const MAIN_MEMBERS = ['loadOverview', 'apply', 'loadTransactions', 'selectCard', 'selectTab', 'dropStaleRows', 'billPending', 'refresh', 'openChild', 'writeData', 'openPostService', 'openPayment',
-  'openCompensation', 'openDiscount', 'openOnBehalf', 'currentTab'];
+  'openCompensation', 'openDiscount', 'openOnBehalf', 'currentTab', 'elsewhereRoutes', 'openElsewhere'];
 const pageTab = (page, count) => ({ page, count, balance: count * 1000, hasInfo: false });
 /** Folio 10 có giao dịch ở Trang 2; Folio 11 chỉ có ở Trang 1 (nhưng cũng trả thẻ Trang 2 trống). */
 const overviewOf = (key, auto = false) => ({
@@ -164,11 +166,11 @@ function mainScreen() {
     txPage: { rows: [{ id: 7 }] }, txState: 'ready', form: { getRawValue: () => ({ useReservationRoomId: -1, serviceId: -1, dateFrom: null, dateTo: null }) },
     service: { overview: request(overview), transactions: request(rows) },
     responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data },
-    dialog: { open: (component, config) => { opened.push({ component, data: config.data }); return { afterClosed: () => ({ subscribe() {} }) }; } },
+    dialog: { open: (component, config) => { opened.push({ component, data: config.data, panel: config.panelClass?.[0] }); return { afterClosed: () => ({ subscribe() {} }) }; } },
     listGate: gate(), txGate: gate(), loadGate: gate(), cdr: { markForCheck() {} }, gSnack: { warn() {} }, translate: { instant: (k) => k }, close() {},
     overviewParams() { return { folioKey: this.selectedKey }; }, setPickLocked(on) { this.pickLocked = on; }, resetSelection() { this.selectedIds = []; },
     syncOverviewView() {}, syncSelection() {}, syncRail() {}, syncBill() {}, syncFooter() {}, schedule() {}, showRangeError() {},
-    postState: () => ({ enabled: true }), refundState: () => ({ enabled: true }),
+    postState: () => ({ enabled: true }), refundState: () => ({ enabled: true }), hasRole: () => true,
   });
   return { screen, overview, rows, opened };
 }
@@ -232,10 +234,10 @@ test('M1: nạp lỗi sau khi đổi Folio ⇒ bỏ dòng Folio cũ; mọi hộp
 
 // ── (3) chờ số dư mới sau lệnh ghi ─────────────────────────────────────────
 test('Thu chi: số dư mới chưa về thì «Tính số dư về 0» và Lưu không làm gì; ERR-STATE tính lại ô chưa sửa, sau lệnh ĐÃ ghi giữ trống', () => {
-  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'saveApi', 'onContextReloaded', 'kind', 'balanceNow']);
+  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'saveApi', 'onContextReloaded', 'syncPayFor', 'kind', 'balanceNow'], payFor);
   const make = (reloading) => Object.assign(new Payment(), {
     data: { kind: 0 }, context, reloading, asking: false, canSend: true, partnerBlocked: false, cdr: { markForCheck() {} }, save: () => 'sent',
-    form: Object.assign(fakeForm({ folioReservationRoomId: 10, page: 2, amount: null }), { valid: true }),
+    form: Object.assign(fakeForm({ folioReservationRoomId: 10, page: 2, amount: null, payFor: null }), { valid: true }), translate: { instant: (k) => k }, payForChoices: [],
   });
   const waiting = make(true);
   waiting.zeroBalance();
@@ -299,7 +301,7 @@ test('Chip màn chọn đơn: Count trả năm lối tắt nhưng chỉ còn «T
 test('Lưới món: số lượng vượt trần là lỗi của ĐÚNG ô món đó (form không hợp lệ); khối chung chỉ còn «chưa chọn món»', async () => {
   await import('@angular/compiler');
   const forms = await import('@angular/forms');
-  const Post = probe('post-service/folio-post-service-form.component.ts', ['bindProductRows', 'productPriceRule', 'setRow', 'step', 'productsError'], {
+  const Post = probe('post-service/folio-post-service-form.component.ts', ['bindProductRows', 'setRow', 'step', 'productsError'], {
     FormGroup: forms.FormGroup, FormControl: forms.FormControl, takeUntilDestroyed: () => (source) => source, ControlOptions: class { constructor(data) { Object.assign(this, data); } },
   });
   const box = Object.assign(new Post(), {
@@ -316,21 +318,60 @@ test('Lưới món: số lượng vượt trần là lỗi của ĐÚNG ô món 
   assert.equal(box.form.valid, true);
   box.step(box.productRows[0], 1);
   assert.deepEqual([box.productRows[0].quantity, field(1).value, field(1).dirty], [1, 1, true]);
-  // Giá từng món cũng nằm trong form: món đã lấy mà xoá giá thì «Lưu» bị chặn; sửa đúng lại thì hết lỗi; món chưa lấy không bị đòi giá.
-  const price = (id) => box.priceOptions[id].form.get(String(id));
-  price(1).setValue(null);
-  assert.deepEqual([box.form.valid, price(1).errors, box.productRows[0].price], [false, { required: true }, null]);
-  price(1).setValue(25000);
-  assert.deepEqual([box.form.valid, price(1).errors, box.productRows[0].price], [true, null, 25000]);
-  box.step(box.productRows[0], -1);
-  price(1).setValue(null);
-  assert.equal(box.form.valid, true);
-  box.step(box.productRows[0], 1);
-  assert.equal(box.form.valid, false);
-  // Dịch vụ không cho sửa giá: không có ô giá nào.
-  box.selectedService = { isAllowEditPrice: false };
-  box.bindProductRows(u.productRowsOf({ products: [{ productId: 1, name: 'Bia', price: 1 }] }));
-  assert.deepEqual(box.priceOptions, {});
+  // Giá món không sửa được kể cả khi dịch vụ cho sửa giá: không có ô giá, form không giữ nhóm giá, bảng chỉ hiện số.
+  assert.deepEqual([box.priceOptions, box.form.get('productPrices'), box.productRows.map((r) => r.price)], [undefined, null, [1, 1]]);
+  assert.equal(/ct-money/.test(readFileSync(join(DIR, 'post-service', 'folio-post-body.component.html'), 'utf8')), false);
   // Ô số lượng là bộ «− n +» của lõi, gắn đúng control của món (một món một dòng).
   assert.match(readFileSync(join(DIR, 'post-service', 'folio-post-body.component.html'), 'utf8'), /<ct-stepper [^>]*\[options\]="quantityOptions\(\)\[p\.productId\]"/);
+});
+
+// ── (6) v2.8 (dev 2026-12-10): nút theo LOẠI dịch vụ ⇒ hộp đã chốt loại; một dịch vụ ⇒ tự chọn ─────────────────
+test('v2.8: bấm nút loại ⇒ hộp mang typeId, hộp hai cột dialog-xl kể cả loại một dịch vụ; không loại / loại đã mất ⇒ ba cột dialog-2xl; bill khoá ⇒ không mở', () => {
+  const { screen, opened } = mainScreen();
+  screen.serviceTypes = [{ id: 7, name: 'A', count: 3 }, { id: 3, name: 'B', count: 1 }];
+  for (const typeId of [7, 3, undefined, 99]) screen.openPostService(typeId);
+  assert.deepEqual(opened.map((o) => [o.data.typeId, o.panel]), [[7, 'dialog-xl'], [3, 'dialog-xl'], [undefined, 'dialog-2xl'], [undefined, 'dialog-2xl']]);
+  screen.postState = () => ({ enabled: false });
+  screen.openPostService(7);
+  assert.equal(opened.length, 4);
+});
+
+test('v2.8: loại dịch vụ gom từ ngữ cảnh «service» đã gọi; lỗi nạp ⇒ pha «error», «Tải lại» nạp lại; > 5 loại ⇒ 4 nút + phần «Khác»', () => {
+  const Main = probe('main/folio-main.component.ts', ['loadFilterContext', 'retryTypes'], { ALL: -1 });
+  const calls = [];
+  const screen = Object.assign(new Main(), {
+    data: { reservationId: 9 }, roleContext: { currentDepartment: 1 }, destroyed: false, subscriptions: [], serviceTypes: [], typeButtons: [], typeMore: [], typesPhase: 'loading',
+    service: { postContext: (...args) => ({ subscribe: (handlers) => { calls.push({ args, ...handlers }); return {}; } }) },
+    responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data },
+    translate: { instant: (k) => k }, cdr: { markForCheck() {} }, overview: null,
+  });
+  screen.loadFilterContext();
+  assert.deepEqual(calls[0].args, [9, 'service'], 'không API mới: cùng cuộc gọi của ô lọc «Dịch vụ»');
+  calls[0].next({ ok: false });
+  assert.equal(screen.typesPhase, 'error');
+  screen.retryTypes();
+  assert.equal(screen.typesPhase, 'loading');
+  calls[1].error();
+  assert.equal(screen.typesPhase, 'error');
+  screen.retryTypes();
+  const services = [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, name: 'S' + n, serviceTypeId: n, serviceTypeName: 'L' + n }));
+  calls[2].next({ ok: true, data: { rooms: [], services } });
+  assert.deepEqual([screen.typesPhase, screen.serviceTypes.length, screen.typeButtons.map((t) => t.id), screen.typeMore.map((t) => t.id)], ['ready', 6, [1, 2, 3, 4], [5, 6]]);
+});
+
+test('v2.8: loại chỉ có MỘT dịch vụ ⇒ tự chọn đúng dịch vụ đó (không đánh dấu đã chạm); loại nhiều dịch vụ / không loại / đã có dịch vụ ⇒ không đụng', () => {
+  const Post = probe('post-service/folio-post-service-form.component.ts', ['preselectSingle']);
+  const run = (lockedType, selectedService = null, serviceId = undefined) => {
+    const box = Object.assign(new Post(), {
+      data: { serviceId }, lockedType, selectedService, context: { services: [{ id: 1, serviceTypeId: 7 }, { id: 2, serviceTypeId: 3 }, { id: 3, serviceTypeId: 7 }] }, form: fakeForm({ serviceId: null }),
+    });
+    box.preselectSingle();
+    return box.form.get('serviceId');
+  };
+  assert.deepEqual([run({ id: 3 }).value, run({ id: 3 }).pristine], [2, true]);
+  assert.equal(run({ id: 7 }).value, null);
+  assert.equal(run(null).value, null);
+  assert.equal(run({ id: 3 }, { id: 2 }).value, null);
+  assert.equal(run({ id: 7 }, null, 3).value, 3, 'mục của «Tiền phòng ▾» ⇒ chọn sẵn đúng dịch vụ đã bấm');
+  assert.equal(run({ id: 7 }, null, 2).value, null, 'dịch vụ không thuộc loại đã chốt ⇒ bỏ qua');
 });

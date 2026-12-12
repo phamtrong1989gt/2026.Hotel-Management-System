@@ -150,8 +150,8 @@ test('11: cột / hàng «Tổng theo đêm» / chú giải / đo / cuộn / ô 
   assert.match(t, /this\.shownCols = this\.nightCols\.filter\(\(n\) => pick\.days\.includes\(n\.day\)\);/);
   assert.match(t, /this\.nightNote = pick\.outside;/);
   assert.match(t, /\.\.\.this\.shownCols\.map\(\(n\): SimpleTableColumn<PriceRowView> => \(\{/, 'cột đêm của bảng');
-  assert.match(t, /for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng tổng theo đêm: chỉ ô đêm đang vẽ + «Tổng»');
-  assert.match(t, /footer: Record<string, number \| null> = \{ total: foot\.total \}/, '«Tổng» là cả kỳ lưu trú (footerWith theo MỌI đêm)');
+  assert.match(t, /for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng tổng theo đêm: chỉ ô đêm đang vẽ');
+  assert.match(t, /const footer: Record<string, number \| null> = \{\};/, '#145: hàng tổng không còn ô «Tổng» cả kỳ');
   assert.match(t, /this\.legend = legendKeys\(grid\.rows, shownDays, this\.allNights \? undefined : shownDays\);/);
   assert.match(t, /typeColumnWidth\(frame\.clientWidth, this\.shownCols\.length, this\.nightWidth, end, this\.timesWidth\)/, '#121: + số cột dính phải đang áp');
   assert.match(t, /width: `\$\{this\.nightWidth\}px`,/, 'cột đêm theo bề rộng của chế độ');
@@ -165,12 +165,12 @@ test('11: cột / hàng «Tổng theo đêm» / chú giải / đo / cuộn / ô 
 
 test('11b: cột đêm DUY NHẤT của chế độ «hôm nay» rộng hơn 110 (nhãn «Hôm nay · T3 01/12» không bị cắt «…»); phần dư của «Loại phòng» tính theo bề rộng đó; bỏ tham số ⇒ như trước', () => {
   assert.ok(u.GRID_TODAY_WIDTH > u.GRID_NIGHT_WIDTH && u.GRID_NIGHT_WIDTH === 110, 'chế độ tất cả giữ 110');
-  assert.equal(u.gridWidth(4), 500 + 116 + 4 * 110 + 434, 'không truyền bề rộng đêm ⇒ 110 (#121: + cột «Nhận / Trả»)');
-  assert.equal(u.gridWidth(1, u.GRID_TODAY_WIDTH), 500 + 116 + u.GRID_TODAY_WIDTH + 434);
+  assert.equal(u.gridWidth(4), 500 + 116 + 4 * 110 + 344, 'không truyền bề rộng đêm ⇒ 110 (#121: + cột «Nhận / Trả»)');
+  assert.equal(u.gridWidth(1, u.GRID_TODAY_WIDTH), 500 + 116 + u.GRID_TODAY_WIDTH + 344);
   assert.equal(u.typeColumnWidth(1920, 1, u.GRID_TODAY_WIDTH), 116 + (1920 - u.gridWidth(1, u.GRID_TODAY_WIDTH)), 'khung rộng ⇒ Loại phòng nhận phần dư (bảng đúng bề ngang khung, không mảng trắng)');
   assert.equal(u.typeColumnWidth(1920, 4), 116 + (1920 - u.gridWidth(4)), 'chế độ tất cả không đổi');
   assert.equal(u.typeColumnWidth(926, 1, u.GRID_TODAY_WIDTH), 116, '1366: khung hẹp hơn bảng ⇒ giữ tối thiểu (cuộn ngang phần nhóm tiền)');
-  assert.equal(u.typeColumnWidth(926, 1, u.GRID_TODAY_WIDTH, 1), 122, '#121: 1366 chỉ «Tổng» dính ⇒ phần lẻ (6 px) cho Loại phòng — không cột tiền nào bị «Tổng» che dở');
+  assert.equal(u.typeColumnWidth(926, 1, u.GRID_TODAY_WIDTH, 1), 140, '#121: 1366 chỉ «Số dư Folio» dính ⇒ phần lẻ (24 px) cho Loại phòng — không cột tiền nào bị che dở');
 });
 
 test('11c: thuê giờ khi chỉ còn MỘT cột đêm — hourlySpan không trải (một ô đã đủ), ô đêm duy nhất vẫn hiện «Theo giờ · n giờ»; nhiều cột (chế độ tất cả) vẫn trải hết dải', () => {

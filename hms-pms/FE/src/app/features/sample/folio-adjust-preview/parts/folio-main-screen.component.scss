@@ -1,13 +1,8 @@
 // parts/folio-main-screen.component.scss — SAO NGUYÊN khối `styles` của màn thật `main/folio/main/folio-main.component.ts` (tiền tố `.fo-*`; chỉ token `--g-*`, không !important, không ::ng-deep).
 // Chỉ khác màn thật: thân hộp chừa chỗ cho thanh dev mỏng ở chân hộp (flex cột — thanh không co).
 mat-dialog-content.fo-content { display: flex; flex-direction: column; overflow: hidden; }
-.fo-band { grid-auto-flow: row; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--g-space-2); }
+.fo-band { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--g-space-2); }
 .fo-band--busy { opacity: 0.6; }
-@media (max-width: 1279px) {
-  .fo-band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .fo-band > [data-band="compensation"] { padding-inline-start: 0; border-inline-start: 0; }
-  .fo-band > [data-band="cancelFee"] { padding-inline-end: 0; }
-}
 .fo-link { padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; font-size: inherit; color: var(--g-color-primary); text-decoration: underline; text-align: start; }
 .fo-link:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; border-radius: var(--g-radius-md); }
 .fo-split { grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
@@ -70,65 +65,79 @@ mat-dialog-content.fo-content { display: flex; flex-direction: column; overflow:
 .fo-selbar { background: var(--g-surface-primary-subtle); }
 .fo-selbar__count { color: var(--g-color-primary); }
 
-// ── TAB LIỀN KHỐI: T1 = cột Folio (dọc) · T2 = hàng «Trang» (ngang) — hình phác dev 2026-12-06 + góp ý «Làm rõ viền lên, border right bỏ». `?layout=cards` giữ dãy thẻ rời để so.
-// Dựng bằng danh sách role="tablist" (button role="tab") của bản mẫu: `g-tabs vertical` của lõi vẽ vạch nhấn primary 3px bên phải + kẻ dọc bên phải cột bằng quy tắc ép buộc, không ghi đè được nếu không ép lại ⇒ không đạt kiểu «tab chọn hở về phía panel» (GAP + NÂNG LÊN LÕI ở ui-design.md v2.6.12).
-// LUẬT NÉT chung T1 / T2 (chỉ token `--g-*`; không ép quy tắc, không chọc vào ruột Material):
-//  · tab thường: nền trũng nhạt + viền MẢNH trung tính đủ bốn cạnh; viền hai tab kề nhau chồng 1px nên giữa hai tab chỉ còn MỘT nét;
-//  · tab đang chọn + khung nội dung của nó = MỘT HÌNH, viền primary chạy LIỀN NÉT quanh cả hình (dev: «phải tô cả viền chứ đây chỉ tô mỗi chỗ tab»): T1 dày 2px (tab + panel), T2 dày 1px (tab Trang + khung bảng) để giữ thứ bậc; cạnh tiếp giáp để HỞ — tab chọn phủ đúng đoạn viền của khung;
-//  · chiều cao không đổi khi đổi tab: nét thứ hai của viền chọn là `inset box-shadow`, bề dày viền thật vẫn 1px.
+// ── TAB LIỀN KHỐI: T1 = cột Folio (dọc) · T2 = hàng «Trang» (ngang). ĐỒNG BỘ VỚI MÀN THẬT (2026-12-10): bản mẫu cũ còn viền primary 42 % / cột Folio 281 px / hàng Trang tự thu gọn — màn thật đã đổi sang
+// tab kiểu folder của lõi (viền outline-variant 1 px, bo md; tab không chọn không viền không nền; tab chọn nền surface chữ primary liền khung — dev 2026-12-08 «border như tab core thôi», «thêm đường kẻ mảnh giữa các tab»)
+// và cột Folio 328 px (bốn chip dư nợ một hàng). Phải đúng như vậy thì số đo bề rộng cột phải (≈ 946 px trong khung ở 1366) mới là số của màn thật. `?layout=cards` giữ dãy thẻ rời để so.
 .fo-ah { display: flex; flex-direction: column; gap: var(--g-space-2); }
-// Màu viền chọn = primary pha dịu (dev 2026-12-08 «chọn màu cho đỡ phô, hài hoà»): đủ thấy khối đang chọn mà không gắt; đổi theme vẫn theo token.
-.fo-split--tabs { --fo-bd: var(--g-color-outline-variant); --fo-bd-on: color-mix(in srgb, var(--g-color-primary) 42%, var(--g-color-outline-variant)); grid-template-columns: 281px minmax(0, 1fr); gap: 0; }
-// Cột trái KHÔNG còn là thẻ có viền (không kẻ dọc bên phải); nó đè lên viền trái 2px của panel — CHỈ tab chọn rộng hết cỡ để phủ đoạn viền đó, tab thường dừng ngay trước viền.
-.fo-split--tabs > .fo-rail { position: relative; z-index: 1; margin-inline-end: -2px; padding: 0; gap: var(--g-space-2); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.fo-split--tabs > .fo-main { border-start-start-radius: 0; border-end-start-radius: 0; border-color: var(--fo-bd-on); box-shadow: inset 0 0 0 1px var(--fo-bd-on); }
+.fo-split--tabs { grid-template-columns: 328px minmax(0, 1fr); gap: 0; }
+// Cột Folio không phải thẻ có viền: đè 1px lên viền trái của khung phải để chỉ tab đang chọn phủ đoạn viền đó.
+.fo-split--tabs > .fo-rail { position: relative; z-index: 1; margin-inline-end: -1px; padding: 0; gap: var(--g-space-2); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.fo-split--tabs > .fo-main { border-radius: var(--g-radius-md); border-color: var(--g-color-outline-variant); box-shadow: none; }
 .fo-ah--rail { padding-inline-end: var(--g-space-3); }
 .fo-rail__foot { margin-inline-end: var(--g-space-3); }
-// Vùng cuộn của cột tab: thanh cuộn nằm bên TRÁI (direction: rtl ở vùng cuộn, ltr ở danh sách) để mép phải của tab chọn luôn chạm panel.
+// Thanh cuộn của cột tab nằm bên trái để mép phải của tab đang chọn luôn chạm khung phải.
 .fo-tabscroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; direction: rtl; scrollbar-width: thin; scrollbar-color: var(--g-color-outline-variant) transparent; }
 .fo-vtabs { display: flex; flex-direction: column; direction: ltr; }
-.fo-tab, .fo-t2tab { position: relative; box-sizing: border-box; margin: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: 0;
-  background: var(--g-color-surface-container-low); border: 1px solid var(--fo-bd); transition: background var(--g-dur-fast) var(--g-ease-out); }
+.fo-tab, .fo-t2tab { position: relative; box-sizing: border-box; margin: 0; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: 0;
+  background: transparent; border: 1px solid transparent; transition: background var(--g-dur-fast) var(--g-ease-out); }
 .fo-tab:hover:not(.is-sel), .fo-t2tab:hover:not(.is-sel) { background: var(--g-surface-primary-subtle); }
-// Tiêu điểm bàn phím: vòng TRONG (cách viền 2px) để không bị vùng cuộn cắt.
 .fo-tab:focus-visible, .fo-t2tab:focus-visible { z-index: 2; outline: 2px solid var(--g-color-primary); outline-offset: -4px; }
-// Nhãn tab 2 dòng: dòng 1 icon + «P.103 · Folio 10»; dòng 2 chip trạng thái phòng + chip dư nợ.
-.fo-tab { display: flex; flex-direction: column; align-items: flex-start; gap: var(--g-space-1); inline-size: 100%; min-inline-size: 0; padding: var(--g-space-2) var(--g-space-4); overflow: hidden; }
+.fo-tab { display: flex; flex-direction: column; align-items: flex-start; gap: var(--g-space-1); inline-size: 100%; min-inline-size: 0; padding: var(--g-space-2) var(--g-space-4); overflow: hidden; contain: inline-size; }
+// Cùng kiểu tab folder của lõi, xoay đứng.
+.fo-tab { border-radius: var(--g-radius-md) 0 0 var(--g-radius-md); border-inline-end-width: 0; }
 .fo-tab + .fo-tab { margin-block-start: -1px; }
-.fo-tab:not(.is-sel) { inline-size: calc(100% - 2px); border-inline-end-width: 0; }
-.fo-tab.is-sel { z-index: 1; background: var(--g-color-surface); border-color: var(--fo-bd-on); border-inline-end-width: 0;
-  box-shadow: inset 1px 0 0 var(--fo-bd-on), inset 0 1px 0 var(--fo-bd-on), inset 0 -1px 0 var(--fo-bd-on); }
-.fo-tab__l1 { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; max-inline-size: 100%; }
-.fo-tab__l1 > .mat-icon { flex: 0 0 auto; inline-size: var(--g-space-5); block-size: var(--g-space-5); font-size: var(--g-space-5); color: var(--g-color-on-surface-muted); }
-.fo-tab.is-sel .fo-tab__l1 > .mat-icon, .fo-tab.is-sel .fo-tab__name { color: var(--g-color-primary); }
-.fo-tab__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--g-text-sm); font-weight: 500; line-height: var(--g-leading-snug); }
-// Chữ dài (tên phòng dài / nhiều phòng nối thông): tên cắt «…» trong ô; chip dòng 2 xuống hàng khi không đủ chỗ (không cắt giữa chữ). `contain: inline-size` = bề ngang nội tại của nhãn bằng 0 nên nhãn dài không đẩy cột rộng ra.
-.fo-tab { contain: inline-size; }
-.fo-tab__l2 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-space-1); min-inline-size: 0; max-inline-size: 100%; padding-inline-start: calc(var(--g-space-5) + var(--g-space-2)); white-space: nowrap; overflow: hidden; }
-.fo-tab__l2 { font-size: var(--g-text-xs); line-height: var(--g-leading-snug); }
-.fo-tab__l2 > span { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-.fo-tab__amt { margin-inline-start: var(--g-space-1); }
+// Đường kẻ mảnh ngăn các Folio; góc vuông để nét kẻ thẳng, không cong ở đầu trái.
+.fo-tab:not(.is-sel) { inline-size: calc(100% - 1px); border-radius: 0; border-block-end-color: var(--g-color-outline-variant); }
+.fo-tab.is-sel { z-index: 1; background: var(--g-color-surface); border-color: var(--g-color-outline-variant); }
+.fo-tab__l1 { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; max-inline-size: 100%; color: var(--g-color-on-surface-muted); }
+.fo-tab__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
 .fo-tab.is-muted .fo-tab__name { color: var(--g-color-on-surface-muted); }
-// Tiêu đề panel = đường dẫn «P.103 › Folio 10 › Trang 1»: đoạn cuối (bill đang xem) là điểm nhấn; dấu › và các đoạn cha dùng chữ phụ.
+.fo-tab.is-sel .fo-tab__l1, .fo-tab.is-sel .fo-tab__name { color: var(--g-color-primary); }
+.fo-tab__l2 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-space-1); min-inline-size: 0; max-inline-size: 100%; font-size: var(--g-text-xs); white-space: nowrap; overflow: hidden; }
+.fo-tab__l2 > span { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+// Đường dẫn «phòng › Folio › Trang».
 .fo-path { display: inline-flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
-.fo-path__seg { color: var(--g-color-on-surface-muted); }
-.fo-path__seg.is-last { color: var(--g-color-on-surface); }
 .fo-path__sep { color: var(--g-color-on-surface-muted); }
-.fo-path__seg:nth-last-child(n + 3) { color: var(--g-color-on-surface); }
-// T2 «Trang»: hàng tab ngang liền khối với khung thân. Hàng đè lên nét viền TRÊN của khung thân đúng 1px; tab chọn phủ nét đó (hở xuống khung thân), tab thường chính là nét đó.
-.fo-t2row { position: relative; z-index: 1; margin-block-end: calc(-1 * var(--g-space-2) - 1px); }
+// T2 «Trang»: hàng tab đè 1px lên viền trên của khung bảng; tab đang chọn hở xuống khung.
+.fo-t2row { position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: flex-start; gap: var(--g-space-1); margin-block-end: calc(-1 * var(--g-space-2) - 1px); }
+.fo-t2 { display: flex; align-items: stretch; min-inline-size: 0; overflow-x: auto; }
+.fo-t2tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-4); white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); }
+.fo-t2tab { border-radius: var(--g-radius-md) var(--g-radius-md) 0 0; }
+.fo-t2tab + .fo-t2tab { margin-inline-start: var(--g-space-1); }
 .fo-t2tab:not(.is-sel) { margin-block-end: 1px; border-block-end-width: 0; }
-.fo-t2row > g-button { position: absolute; inset-block-start: 50%; inset-inline-end: 0; transform: translateY(-50%); }
-.fo-t2 { display: flex; align-items: stretch; }
-.fo-t2tab { display: inline-flex; align-items: center; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-4); white-space: nowrap; font-size: var(--g-text-sm); font-weight: 500; line-height: var(--g-leading-snug); }
-.fo-t2tab + .fo-t2tab { margin-inline-start: -1px; }
-.fo-t2tab > .mat-icon { flex: 0 0 auto; inline-size: var(--g-space-5); block-size: var(--g-space-5); font-size: var(--g-space-5); }
-.fo-t2tab.is-sel { z-index: 1; color: var(--g-color-primary); background: var(--g-color-surface); border-color: var(--fo-bd-on); border-block-end-width: 0; padding-block-end: calc(var(--g-space-2) + 1px); }
-.fo-t2body { display: contents; }
-.fo-t2body--joined { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--g-space-2); min-height: 0; padding: var(--g-space-2) var(--g-space-3); border: 1px solid var(--fo-bd-on);
-  border-radius: 0 var(--g-radius-md) var(--g-radius-md) var(--g-radius-md); }
-// Cột tab hẹp (280 px): ô tìm «Tìm theo Folio, phòng» nằm riêng một hàng cho đọc được cả gợi ý; ô trạng thái phòng + chip xuống dưới.
+.fo-t2tab.is-sel { z-index: 1; color: var(--g-color-primary); background: var(--g-color-surface); border-color: var(--g-color-outline-variant);
+  border-block-end-width: 0; padding-block-end: calc(var(--g-space-2) + 1px); }
+// v2.8 (A) — TAB GIẢ «+ Trang mới»: cùng khuôn với tab Trang (cùng bo, cùng chiều cao, cùng chỗ đè lên viền khung) nhưng là tab CHỜ: viền NÉT ĐỨT, chữ / dấu «+» nhạt, không nền; rê chuột / bàn phím sáng lên như tab thật.
+// Chỉ có dấu «+» ⇒ hẹp hơn tab thật (đệm ngang space-3 thay space-4). Không role=tab ⇒ ngoài `.fo-t2` (tablist), nhưng đứng LIỀN sau tab cuối, cách đúng một khe tab–tab (gap của hàng = space-1).
+.fo-t2tab--new { padding-inline: var(--g-space-3); color: var(--g-color-on-surface-muted); border-style: dashed; border-color: var(--g-color-outline-variant); }
+.fo-t2tab--new:hover { color: var(--g-color-primary); }
+// v2.8 (D) — CHIỀU CAO DẢI TAB «TRANG» KHÔNG ĐỔI theo Folio (dev 2026-12-10: «tab đã hủy style lại icon … Folio nào có tab đã hủy thì tab nó cao hơn các folio khác ko có hủy»).
+// Nguyên nhân: `.icon-sm` của lõi nằm trong `@layer base` nên THUA `.mat-icon` của Material (không layer) ⇒ hộp icon vẫn 24×24 (glyph 18) cao hơn dòng chữ 20px ⇒ tab «Đã huỷ» cao 42, tab chỉ chữ cao 38,
+// và `.fo-t2 { align-items: stretch }` kéo MỌI tab lên 42 khi có tab huỷ. Sửa: hộp icon trong tab = cỡ glyph 16px (≤ dòng chữ) ⇒ chiều cao tab do dòng chữ quyết (38) dù có hay không có icon.
+// Hàng `.fo-t2row` đặt `align-items: stretch` để tab giả «+» (chỉ có icon) luôn cao bằng dải chữ.
+.fo-t2tab > .fo-t2ic.mat-icon { flex: 0 0 auto; font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; }
+// Tab «Đã huỷ» là tab PHỤ (chỉ xem): chữ + icon NHẠT hơn các tab Trang khi chưa chọn; chọn rồi thì ăn màu primary của tab đang chọn ⇒ vẫn đọc rõ.
+// Đo trong hộp: chữ tab thường = `--g-color-on-surface-variant` (69,70,82) = đúng `--g-color-on-surface-muted` ⇒ dùng muted KHÔNG nhạt hơn được; dùng `--g-color-outline` (117,118,132, tương phản ≈ 4,6 : 1 trên nền bề mặt, đạt AA).
+.fo-t2tab--cancelled:not(.is-sel) { color: var(--g-color-outline); }
+.fo-t2tab--cancelled:not(.is-sel):hover { color: var(--g-color-on-surface-muted); }
+.fo-t2body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--g-space-2); min-height: 0; padding: var(--g-space-2);
+  border: 1px solid var(--g-color-outline-variant); border-radius: 0 var(--g-radius-md) var(--g-radius-md) var(--g-radius-md); }
+.fo-t2body:not(.fo-t2body--joined) { display: contents; }
+// Cột tab hẹp: ô tìm «Tìm theo Folio, phòng» nằm riêng một hàng.
 .fo-ah--rail .fo-listhead { grid-template-columns: minmax(0, 1fr); }
+
+// ── v2.8 (B) — THANH NÚT GHI TÁCH HAI HÀNG (dev 2026-12-10: «Phân chia ra nhiều button mỗi button là 1 loại dịch vụ»).
+// Hàng 1: một nút RỜI mỗi loại dịch vụ, không nhãn đứng trước (g-cluster ⇒ tự xuống hàng nếu tên loại quá dài, KHÔNG cắt, KHÔNG che nút nào). Hàng 2: Thanh toán · Đặt cọc · «Thu chi khác ▾» | «Ghi khác ▾» (như màn thật).
+// Số đo ở 1366 (cột phải 997 px, khung bảng trong 946 px): nút sm = 46 px đệm / icon + ≈ 6,1 px mỗi ký tự ⇒ bốn loại của CSDL dev ≈ 599 px (63 %); hai hàng gộp một sẽ cần ≈ 1050 px ⇒ không vừa.
+.fo-write { display: flex; flex-direction: column; gap: var(--g-space-2); }
+.fo-wsvc { min-inline-size: 0; }
+// Khung xương của nút loại lúc nạp: đúng cao nút sm (30 px), rộng gần bằng nút thật.
+.fo-skel { display: block; flex: 0 0 auto; inline-size: 7.5rem; }
+
+// v2.8 (E) — MŨI TÊN CUỐI NÚT MENU (dev 2026-12-10: «icon lệch ko vào giữa»). g-button chỉ nhận MỘT icon (đầu) nên màn tự đặt `mat-icon` cuối; trước dùng `icon-sm g-ml-1` ⇒ hộp 24×24, glyph 18 nằm lệch trên hộp, cách chữ xa.
+// Khuôn của lõi (g-button.component.scss): `.g-btn__icon { font-size / width / height / line-height: var(--_icon) }` — thiếu line-height = cỡ icon thì glyph lệch. Lấy lại đúng `--_icon` của nút (sm 16 · md 18; biến tự kế thừa qua DOM, kể cả nội dung chiếu).
+// Khe chữ–mũi tên: dấu v của glyph chừa sẵn 4px mỗi bên trong hộp 16px (icon đầu chỉ chừa ≈ 1,3px) ⇒ KHÔNG thêm lề: khe NHÌN THẤY ≈ 4px, ngang khe chữ–icon đầu (4px + 1,3px) — đo bằng ảnh phóng ×4, không chỉ bằng hộp.
+.fo-menuic.mat-icon { font-size: var(--_icon, 16px); inline-size: var(--_icon, 16px); block-size: var(--_icon, 16px); line-height: var(--_icon, 16px); margin-inline-start: 0; vertical-align: middle; }
 
 .fo-chips { display: flex; flex-wrap: wrap; gap: var(--g-space-1); }
 .fo-filterbtn { display: none; }
@@ -140,13 +149,13 @@ mat-dialog-content.fo-content { display: flex; flex-direction: column; overflow:
   .fo-aside { max-block-size: 320px; overflow: auto; }
   .fo-main { min-block-size: 520px; }
   .fo-split--tabs > .fo-rail { margin-inline-end: 0; }
-  .fo-split--tabs > .fo-main { border-radius: var(--g-radius-lg); }
+  .fo-split--tabs > .fo-main { border-radius: var(--g-radius-md); }
   .fo-ah--rail, .fo-rail__foot { padding-inline-end: 0; margin-inline-end: 0; }
   .fo-tabscroll { flex: 0 0 auto; direction: ltr; overflow: visible; }
   .fo-vtabs { flex-direction: row; flex-wrap: wrap; gap: var(--g-space-2); }
   .fo-tab, .fo-tab:not(.is-sel), .fo-tab.is-sel { inline-size: 200px; border-inline-end-width: 1px; border-radius: var(--g-radius-md); }
+  .fo-tab:not(.is-sel) { border-color: var(--g-color-outline-variant); }
   .fo-tab + .fo-tab { margin-block-start: 0; }
-  .fo-tab.is-sel { box-shadow: inset 0 0 0 1px var(--fo-bd-on); }
   .fo-ah--rail .fo-listhead { grid-template-columns: minmax(0, 1fr) 160px; }
 }
 

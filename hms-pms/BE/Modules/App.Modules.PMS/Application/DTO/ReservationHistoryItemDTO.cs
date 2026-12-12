@@ -11,7 +11,7 @@ public class ReservationHistoryItemDTO
     /// <summary>Thời điểm (giờ máy chủ UTC+7).</summary>
     public DateTime At { get; set; }
 
-    /// <summary>Loại: LOG (thao tác đơn) · PRICE (giá) · MOVE (đổi phòng) · BATCH (hàng loạt).</summary>
+    /// <summary>Loại: LOG (thao tác đơn) · MONEY (tiền) · PRICE (giá) · MOVE (đổi phòng) · BATCH (hàng loạt).</summary>
     public string Kind { get; set; } = string.Empty;
 
     /// <summary>Mã hành động (vd EditRoomPrice, ChangePriceGroup, CheckIn, ChangeRoom, M06-BATCH_CHECKIN…).</summary>

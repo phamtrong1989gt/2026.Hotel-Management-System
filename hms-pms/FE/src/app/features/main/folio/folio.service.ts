@@ -10,8 +10,8 @@ import { ApiResponseData } from '@core/models/app.model';
 import {
   AdjustPartialPayload, CancelTransactionPayload, ClearPageInfoPayload, FolioBillDTO, FolioBillParams, FolioCheckoutConditionDTO, FolioClearResultDTO, FolioContextKind, FolioOverviewDTO,
   FolioOrderSummaryDTO, FolioOverviewParams, FolioPageInfoDTO, FolioPageInfoSaveResultDTO, FolioPostContextDTO, FolioPostResultDTO, FolioPrintResultDTO, FolioReceiptDTO, FolioReceiptParams, FolioReservationRow,
-  FolioSettingDTO, FolioSettingSaveResultDTO, FolioTransactionDetailDTO, FolioTransactionPageDTO, FolioTransactionParams, MoveTransactionPayload, PostCompensationPayload, PostDiscountPayload,
-  PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, FolioAmountPreviewDTO, FolioShortcutCountDTO, AdjustAfterPayload, FolioAdjustResultDTO, FolioBatchResultDTO, FolioRoomChargeParams, FolioRoomChargePreviewDTO, PostRoomChargePayload, PostServiceByRoomPayload, PostPaymentPayload, PostServicePayload, ReceiptPrintPayload, ReplaceTransactionPayload, SavePageInfoPayload, SaveSettingPayload,
+  FolioSettingDTO, FolioSettingSaveResultDTO, FolioTransactionDetailDTO, FolioTransactionPageDTO, FolioTransactionParams, MoveTransactionPayload, SplitPaymentPayload, PostCompensationPayload, PostDiscountPayload,
+  PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, FolioAmountPreviewDTO, FolioShortcutCountDTO, AdjustAfterPayload, FolioAdjustResultDTO, FolioBatchResultDTO, FolioRoomChargeParams, FolioRoomChargePreviewDTO, PostRoomChargePayload, PostServiceByRoomPayload, PostPaymentPayload, PostServicePayload, ReceiptPrintPayload, SavePageInfoPayload, SaveSettingPayload,
 } from './folio.model';
 
 @Injectable()
@@ -112,6 +112,11 @@ export class FolioService extends BaseCrudService<FolioTransactionDetailDTO, nev
     return this.applyMutationPipe(this.http.post<ApiResponseData<FolioPostResultDTO>>(this.url + '/MoveTransaction', payload));
   }
 
+  /** «Chia cho các phòng» (dùng chung quyền `MoveTransaction`). */
+  splitPayment(payload: SplitPaymentPayload): Observable<ApiResponseData<FolioPostResultDTO>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<FolioPostResultDTO>>(this.url + '/SplitPayment', payload));
+  }
+
   /** M20: ghi nhận MỘT lần in phiếu (chỉ nhật ký); FE gọi RỒI mới mở hộp in của trình duyệt. */
   receiptPrint(payload: ReceiptPrintPayload): Observable<ApiResponseData<FolioPrintResultDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<FolioPrintResultDTO>>(this.url + '/ReceiptPrint', payload));
@@ -125,11 +130,6 @@ export class FolioService extends BaseCrudService<FolioTransactionDetailDTO, nev
   /** M12: thanh toán các bill còn số dư (một lệnh nguyên tử). */
   postPaymentAllBills(payload: PostPaymentAllBillsPayload): Observable<ApiResponseData<FolioPostResultDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<FolioPostResultDTO>>(this.url + '/PostPaymentAllBills', payload));
-  }
-
-  /** M14: huỷ và ghi lại một giao dịch cùng ngày (K18). */
-  replaceTransaction(payload: ReplaceTransactionPayload): Observable<ApiResponseData<FolioPostResultDTO>> {
-    return this.applyMutationPipe(this.http.post<ApiResponseData<FolioPostResultDTO>>(this.url + '/ReplaceTransaction', payload));
   }
 
   /** M25: lưu cấu hình Folio (quyền Edit). */

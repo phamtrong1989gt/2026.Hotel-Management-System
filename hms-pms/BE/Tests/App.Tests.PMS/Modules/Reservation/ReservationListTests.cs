@@ -222,7 +222,7 @@ public sealed class ReservationListTests : IDisposable
         (await r.Service.SearchPagedAsync(new ReservationSearchPagedCommand { PageSize = 1000 })).Status.Should().BeFalse("lưới chỉ nhận 20 / 50 / 100 (R-06-01-3)");
         var page = await r.Service.ExportReader.SearchPagedAsync(new ReservationSearchPagedCommand { PageSize = 1000, PageIndex = 1 });
         page.Status.Should().BeTrue(r.Errors + page.Message);
-        page.Data.Single().StatusName.Should().Be("Đã đặt", "tên trạng thái SRS cho tệp xuất");
+        page.Data.Single().StatusName.Should().Be("Booked", "tên trạng thái cho tệp xuất");
 
         var controller = new App.Modules.PMS.Controllers.ReservationController(r.Service);
         var refused = await controller.Export(new PTCore.Domain.Core.ExportRequest<ReservationSearchPagedCommand> { SelectedIds = [1] }, null!, CancellationToken.None);

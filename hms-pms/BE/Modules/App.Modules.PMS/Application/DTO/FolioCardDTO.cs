@@ -20,4 +20,7 @@ public class FolioCardDTO
 
     /// <summary>Folio đã đóng sổ (R-08-01-38) — nút ghi khoá.</summary>
     public bool IsClosed { get; set; }
+
+    /// <summary>Tiền dịch vụ trừ tiền đã trả ĐÍNH phòng này (dương = còn thiếu, âm = thu thừa; sổ quỹ chung = 0) — mặc định của ô «Trả cho phòng» (R-08-03-41).</summary>
+    public decimal RoomDue { get; set; }
 }

@@ -53,7 +53,8 @@ public sealed class FolioSealNightAuditCheck : INightAuditCheck
         var from = date.Date;
         var to = from.AddDays(1);
         // A-123(3): đếm / cộng trong CSDL (không nạp dòng).
-        var count = await _transactions.CountAsync(x => x.DateSystem >= from && x.DateSystem < to, ct);
+        // Lệnh chia ghi thêm dòng vào NGÀY của phiếu gốc (tổng bằng 0) — không đếm, để chia phiếu của ngày đã đóng không làm lệch niêm phong.
+        var count = await _transactions.CountAsync(x => x.DateSystem >= from && x.DateSystem < to && x.PostMode != FolioRules.PostModeSplit, ct);
         if (count == 0)
             return new NightAuditSeal(0, 0, 0, 0);
         var revenue = await _transactions.SumAsync(x => x.DateSystem >= from && x.DateSystem < to && x.Nature == NatureRevenue, x => x.Total, ct);

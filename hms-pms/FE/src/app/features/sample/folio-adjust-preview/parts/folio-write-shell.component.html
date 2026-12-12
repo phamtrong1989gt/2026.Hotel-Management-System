@@ -1,0 +1,53 @@
+<!-- parts/folio-write-shell.component.html — khuôn hộp ghi. Ghép từ doc-v3: dialog-parts (đầu / chân hộp, title-suffix) · dialog-parts-size · form-errors (chặn cả hộp) · states-lifecycle (khung xương, lỗi tải). -->
+<g-dialog-header [data]="data()" [title]="title()" [icon]="icon()" [close]="closeFn()" [canClose]="canClose()">
+  <span title-suffix class="g-cluster g-text--sm g-ml-3" [matTooltip]="(ctx().autoMoved ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate">
+    <span class="g-text--muted">{{ 'folio.post.reservationLine' | translate: { ref: bookingRef() } }}</span>
+    <span class="g-text--muted">· {{ 'folio.ctx.writeTo' | translate }}</span>
+    <strong>{{ path() }}</strong>
+    @if (ctx().autoMoved) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+  </span>
+</g-dialog-header>
+<mat-dialog-content>
+  @switch (phase()) {
+    @case ('loading') { <div class="body-modal g-w-100"><g-skeleton [rows]="4" /></div> }
+    @case ('error') { <div class="body-modal g-w-100"><g-error-state title="folio.post.loadError" (retry)="retry.emit()" /></div> }
+    @default {
+      <div class="body-modal g-w-100">
+        @if (blocked(); as reason) {
+          <!-- NOFIELD-OK: điều kiện của cả hộp (không ghi được), không thuộc một ô -->
+          <div class="g-note g-note--warn" role="alert"><mat-icon aria-hidden="true">block</mat-icon><span class="g-note__body">{{ reason }}</span></div>
+        } @else {
+          @if (autoBills(); as bills) {
+            <div class="g-note g-note--info fwh__auto" role="status">
+              <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+              <span class="g-note__body">{{ 'folio.write.autoBill' | translate }}</span>
+              @if (bills.length > 1) {
+                <g-button type="outlined" size="sm" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="billMenu">{{ 'folio.write.changeBill' | translate }}</g-button>
+                <mat-menu #billMenu="matMenu" class="g-action-menu">
+                  @for (bill of bills; track bill.folioKey + '-' + bill.page) {
+                    <button mat-menu-item type="button" (click)="pickBill.emit(bill)"><mat-icon aria-hidden="true">{{ isPicked(bill) ? 'check' : 'receipt_long' }}</mat-icon><span>{{ billName(bill) }}</span></button>
+                  }
+                </mat-menu>
+              }
+            </div>
+          }
+          <ng-content />
+          @if (balance() !== null) {
+            <div class="fwh__balance">
+              <!-- Câu «Đã ghi …» đứng NGAY trong dải số dư (thay dòng số dư, không thêm hàng ⇒ hộp không cuộn, không nhảy sau «Lưu và thêm mới»); hộp xoá `done` khi người ghi gõ tiếp. -->
+              @if (done(); as line) {
+                <p class="g-m-0 g-cluster g-text--success" role="status"><mat-icon aria-hidden="true" class="icon-sm">check_circle</mat-icon><span>{{ line }}</span></p>
+              } @else {
+                <p class="g-m-0" role="status">{{ 'folio.pay.balanceWords' | translate: { now: words(balance()), after: words(after()) } }}</p>
+              }
+              <ng-content select="[strip-action]" />
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+</mat-dialog-content>
+<!-- SAVENEW-NA: đền bù · giảm giá · thu thay là hộp thao tác tiền, màn thật không có «Lưu và thêm mới»; Thêm dịch vụ và Thanh toán bật `saveNew`. -->
+<g-dialog-footer [form]="form()" [data]="data()" [saveApi]="saveApi()" [saveLabel]="saveLabel()" [saveIcon]="saveIcon()" [hideSaveNew]="!saveNew()" [readonly]="!!blocked() || phase() === 'error'" [jumpToInvalid]="true"
+                 [loading]="loading() || phase() === 'loading'" [afterResetForNext]="afterResetForNext()" [closeAction]="footerClose()" />

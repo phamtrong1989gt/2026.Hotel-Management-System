@@ -1,0 +1,27 @@
+<!-- parts/folio-discount-box.component.html — khuôn hộp ghi + lưới 4 phần. Ghép từ doc-v3: ct-field (radio, select, money, textarea) · form-groups. Thứ tự: kiểu giảm (như khối Chiết khấu, dòng 55) · giá trị → dịch vụ · phòng (thường đã chọn sẵn) → lý do → tiền → số dư. -->
+<app-folio-write-shell [data]="data" [title]="'folio.write.discountTitle' | translate" icon="percent" [closeFn]="closeFn" [canClose]="confirmClose" [ctx]="ctx" [blocked]="blocked"
+                       [balance]="balance" [after]="after" [form]="form" [saveApi]="saveApi" [saveLabel]="'folio.write.action.discount' | translate" [footerClose]="footerClose">
+  <form [formGroup]="form" class="g-form" autocomplete="off">
+    <div class="g-form-row g-form-row--4">
+      <ct-field class="g-col-2" type="radio" [options]="options['isPercent']" [dataSource]="kinds" valueField="id" nameField="name" [note]="percentLocked ? ('folio.post.discount.percentLocked' | translate) : null" />
+      @if (isPercent) {
+        <ct-field class="g-col-2" type="money" [options]="options['percent']" [maxDecimals]="3" [currency]="'%'" />
+      } @else {
+        <ct-field class="g-col-2" type="money" [options]="options['amount']" [maxDecimals]="0" />
+      }
+    </div>
+    <div class="g-form-row g-form-row--4">
+      <ct-field class="g-col-2" type="select" [options]="options['serviceId']" [dataSource]="services" valueField="id" nameField="name" [isNumber]="true" />
+      <ct-field class="g-col-2" type="select" [options]="options['useReservationRoomId']" [dataSource]="rooms" valueField="id" nameField="name" [isNumber]="true" />
+    </div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="textarea" [options]="options['reason']" [rows]="2" />
+    </div>
+    <app-folio-money-block [amount]="amount" />
+    @if (softWarn) {
+      <!-- NOFIELD-OK: cảnh báo mềm (vẫn ghi được), không phải lỗi của ô -->
+      <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">warning</mat-icon><span class="g-note__body">{{ 'folio.post.discount.exceedsDebt' | translate: { balance: money(balance) } }}</span></div>
+    }
+  </form>
+</app-folio-write-shell>
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

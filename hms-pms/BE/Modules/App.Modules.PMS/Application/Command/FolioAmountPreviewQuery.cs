@@ -15,9 +15,6 @@ public class FolioAmountPreviewQuery
     /// <summary>Mã gán khi hộp KHÔNG cho chọn dịch vụ — chỉ nhận <c>COMPENSATION</c> (M8: máy chủ tự lấy dịch vụ đền bù — R-08-02-37).</summary>
     public string? BindingCode { get; set; }
 
-    /// <summary>M14 Huỷ và ghi lại: giao dịch cũ — cùng dịch vụ ⇒ thuế suất, phí, IsNET và giá niêm yết lấy theo snapshot của giao dịch cũ (R-08-04-33).</summary>
-    public int? TransactionId { get; set; }
-
     /// <summary>Đơn giá người dùng nhập (chỉ dùng khi dịch vụ cho sửa giá — R-08-02-10).</summary>
     public decimal? Price { get; set; }
 

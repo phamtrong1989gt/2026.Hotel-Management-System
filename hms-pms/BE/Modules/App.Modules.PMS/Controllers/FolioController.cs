@@ -137,6 +137,12 @@ public partial class FolioController : BaseController<Transaction, IFolioService
     public async Task<APIResponse<FolioPostResultDTO>> MoveTransaction([FromBody] MoveFolioTransactionCommand value, CancellationToken ct)
         => await Service.MoveTransaction(value, ct);
 
+    /// <summary>«Chia cho các phòng»: tách một phiếu Thanh toán / Đặt cọc sang các bill khác (F-08-05). Dùng chung quyền chuyển giao dịch.</summary>
+    [AuthorizePermission("MoveTransaction")]
+    [HttpPost("SplitPayment")]
+    public async Task<APIResponse<FolioPostResultDTO>> SplitPayment([FromBody] SplitFolioPaymentCommand value, CancellationToken ct)
+        => await Service.SplitPayment(value, ct);
+
     /// <summary>Phiếu thanh toán Folio xem trước (M20; F-08-07): danh sách Folio kèm trang có giao dịch và nội dung phiếu. Chỉ đọc.</summary>
     [AuthorizePermission("ReceiptView")]
     [HttpGet("ReceiptView")]
@@ -166,10 +172,4 @@ public partial class FolioController : BaseController<Transaction, IFolioService
     [HttpPost("PostPaymentAllBills")]
     public async Task<APIResponse<FolioPostResultDTO>> PostPaymentAllBills([FromBody] PostFolioPaymentAllBillsCommand value, CancellationToken ct)
         => await Service.PostPaymentAllBills(value, ct);
-
-    /// <summary>Huỷ và ghi lại một giao dịch (M14; K18, F-08-04). Hành động nhạy cảm.</summary>
-    [AuthorizePermission("ReplaceTransaction")]
-    [HttpPost("ReplaceTransaction")]
-    public async Task<APIResponse<FolioPostResultDTO>> ReplaceTransaction([FromBody] ReplaceFolioTransactionCommand value, CancellationToken ct)
-        => await Service.ReplaceTransaction(value, ct);
 }

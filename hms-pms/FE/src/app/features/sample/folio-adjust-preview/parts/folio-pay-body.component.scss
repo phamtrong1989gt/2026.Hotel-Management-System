@@ -1,7 +1,3 @@
-@use './folio-visual' as fv;
-
-@include fv.group-head;
-
-// folio-pay-body.component.scss — chỗ xếp «dải số dư + nút điền lại» trên một hàng. Token lõi, không màu / cỡ cứng, không !important.
-.fpy__balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-3); border-radius: var(--g-radius-md); background: var(--g-color-surface-container-low); }
-.fpy__more { padding-block-start: var(--g-space-2); }
+// folio-pay-body.component.scss — chữ «Phương thức: …» khi chỉ có một phương thức đứng giữa hàng, ngang tâm ô số tiền.
+.fpy__method { align-self: center; }
+:host { display: block; }

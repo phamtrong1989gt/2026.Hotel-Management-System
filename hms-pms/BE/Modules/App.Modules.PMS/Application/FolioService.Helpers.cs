@@ -78,12 +78,12 @@ public partial class FolioService
     }
 
     /// <summary>Kết thúc một lệnh ghi thành công: dựng kết quả MỎNG (chỉ Id và số), lưu <c>CommandRequest</c> OK CÙNG giao dịch, trả phản hồi (R-08-02-18).</summary>
-    private async Task<FolioAttempt<FolioPostResultDTO>> FinishAsync(string requestId, List<Transaction> created, decimal billBalance, DateTime date, List<string> warnings, CancellationToken ct, List<int>? cancelled = null, int? replacementId = null)
+    private async Task<FolioAttempt<FolioPostResultDTO>> FinishAsync(string requestId, List<Transaction> created, decimal billBalance, DateTime date, List<string> warnings, CancellationToken ct, List<int>? cancelled = null)
     {
         var result = new FolioPostResultDTO
         {
             ResultCode = CommandRequestGuard.CodeOk, TransactionIds = created.Select(x => x.Id).ToList(), CancelledIds = cancelled ?? [],
-            BillBalance = billBalance, DateSystem = date, Warnings = warnings, ReplacementId = replacementId,
+            BillBalance = billBalance, DateSystem = date, Warnings = warnings,
         };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
         return FolioAttempt<FolioPostResultDTO>.Done(APIResponseWith<FolioPostResultDTO>.StatusOk(result));

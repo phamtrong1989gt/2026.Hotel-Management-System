@@ -135,7 +135,7 @@ export function shortDays(days: readonly string[] | null | undefined, max = 5): 
 
 /**
  * G2 (R-06-09-18): giờ rời MẶC ĐỊNH của hộp Gỡ khách — giờ vào của dòng khách còn SAU «bây giờ» ⇒ giờ vào của dòng; còn lại ⇒ bây giờ.
- * ĐỔI 2026-12-04 theo dev (decisions #102 mục 5): «bây giờ» = NGÀY HỆ THỐNG + giờ hiện tại (`businessStamp`) — ngày hệ thống trễ ngày đồng hồ thì mốc này có thể TRƯỚC giờ vào của khách
+ * ĐỔI 2026-12-04 theo dev (decisions #102 mục 5): «bây giờ» = NGÀY HỆ THỐNG + giờ hiện tại; ĐỔI 2026-12-11: đồng hồ chưa tới ngày hệ thống thì = giờ thật (`actualDefaultStamp`) — ngày hệ thống trễ ngày đồng hồ thì mốc này có thể TRƯỚC giờ vào của khách
  * ĐANG Ở ⇒ áp «không trước giờ vào» cho MỌI trạng thái (trước: chỉ Booked) — cùng máy chủ `NotBefore` [AI-PROPOSED]. Tham số dạng «yyyy-MM-ddTHH:mm». Trả về: mốc mặc định.
  */
 export function removeDefaultOut(_roomStatus: unknown, guestCheckIn: string | null | undefined, now: string): string {

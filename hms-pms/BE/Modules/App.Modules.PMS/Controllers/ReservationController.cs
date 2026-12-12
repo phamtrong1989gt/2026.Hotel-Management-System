@@ -410,15 +410,15 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     public async Task<APIResponse<ReservationMoneySummaryDTO>> GetMoneySummary(int reservationId, [FromServices] IReservationDetailService detail, CancellationToken ct)
         => await detail.GetMoneySummary(reservationId, ct);
 
-    /// <summary>B4 — tab Thanh toán CHỈ XEM (Nature 1 của mọi Folio của đơn). Trả về: trang + tổng theo loại. Tác dụng phụ: chỉ đọc.</summary>
-    /// <param name="model">Truy vấn.</param>
+    /// <summary>B4 — tab «Giao dịch» CHỈ XEM (mọi giao dịch của mọi Folio của đơn). Trả về: danh sách Folio + giao dịch. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="reservationId">Đơn.</param>
     /// <param name="detail">Dịch vụ đọc hộp chi tiết.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Trang giao dịch thanh toán.</returns>
+    /// <returns>Folio và giao dịch của đơn.</returns>
     [AuthorizePermission("Detail")]
-    [HttpGet("SearchPayments")]
-    public async Task<APIResponse<ReservationPaymentListDTO>> SearchPayments([FromQuery] ReservationPaymentSearchCommand model, [FromServices] IReservationDetailService detail, CancellationToken ct)
-        => await detail.SearchPayments(model, ct);
+    [HttpGet("GetTransactions/{reservationId}")]
+    public async Task<APIResponse<ReservationTransactionListDTO>> GetTransactions(int reservationId, [FromServices] IReservationDetailService detail, CancellationToken ct)
+        => await detail.GetTransactions(reservationId, ct);
 
     /// <summary>B5 — tab Lịch sử gộp (adm.Log của đơn cần ActivityLogs/Index; lô cần BatchLog — kiểm bằng PermissionFilter.Holds). Trả về: một lượt dòng thời gian. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="model">Truy vấn.</param>
@@ -447,6 +447,15 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     [AuthorizePermission("ManageGuest")]
     [HttpGet("SearchGuestCustomers")]
     public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomers([FromQuery] ReservationLookupCommand model, CancellationToken ct)
+        => await Service.SearchGuestCustomers(model, ct);
+
+    /// <summary>Như <see cref="SearchGuestCustomers"/> nhưng từ khoá đi trong THÂN yêu cầu: số giấy tờ không nằm trên URL (log IIS / proxy ghi cả chuỗi truy vấn). Gợi ý hồ sơ của hộp «Khách mới» dùng đường này. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="model">Từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách khách.</returns>
+    [AuthorizePermission("ManageGuest")]
+    [HttpPost("SearchGuestCustomers")]
+    public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomersByBody([FromBody] ReservationLookupCommand model, CancellationToken ct)
         => await Service.SearchGuestCustomers(model, ct);
 
     private ReservationBatchPermissions BatchPermissions(IAuthorizedUserResolver users)

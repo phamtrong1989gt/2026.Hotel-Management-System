@@ -28,12 +28,12 @@ public sealed class FolioControllerPermissionTests
         ["SaveSetting"] = "Edit",                       // F-08-10 (R67)
         // ── ĐỢT 2 (A-111): quyền RIÊNG, nhạy cảm khai default: deny ở script SSO ──
         ["MoveTransaction"] = "MoveTransaction",        // K17 (chuyển trang / chuyển Folio: MỘT quyền)
+        ["SplitPayment"] = "MoveTransaction",           // «Chia cho các phòng»: tiền không vào / ra, dùng chung quyền chuyển
         ["ReceiptView"] = "ReceiptView",                // F-08-07 xem phiếu
         ["ReceiptPrint"] = "ReceiptPrint",              // F-08-07 ghi nhận lần in (một dòng nhật ký)
         ["CheckoutCondition"] = "CheckoutCondition",    // F-08-09 khối Điều kiện trả phòng
         ["PostPaymentOnBehalf"] = "PostPaymentOnBehalf",
         ["PostPaymentAllBills"] = "PostPaymentAllBills",
-        ["ReplaceTransaction"] = "ReplaceTransaction",  // K18
         // ── ĐỢT 3 (A-136): tệp partial FolioController.Ops.cs ──
         ["AmountPreview"] = "Index",                  // xem trước tiền MỘT dòng (chỉ đọc) — khối tóm tắt tiền của hộp chọn dịch vụ (dev 2026-12-03)
         ["RoomChargePreview"] = "PostRoomCharge",       // K14 xem trước (chỉ đọc) dùng chung quyền K14

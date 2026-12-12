@@ -73,12 +73,13 @@ public partial class ReservationService
                     // ĐỔI 2026-12-04 theo dev (#107 mục 2, 3): khoảng kiểm = khoảng phòng-đơn SẼ chiếm sau hoàn tác (quá hạn theo giờ nghiệp vụ ⇒ tới hết ngày hệ thống); + Tồn (HET_PHONG)
                     // SỬA 2026-12-05 (review lần 4, decisions #109 W5): giờ nghiệp vụ đọc MỘT lần, dùng CHUNG cho khoảng sẽ chiếm và quét Tồn (như lệnh UndoCheckOut)
                     var precheckNow = _availability.BusinessNow(system.Date);
-                    var undoTo = UndoCheckOutHeldTo(room, precheckNow, hotel);
+                    var plannedOut = (await UndoCheckOutPlanAsync(room, hotel, ct)).CheckOutTime;   // ngày trả khôi phục (dev 2026-12-11) — kiểm trên khoảng này
+                    var undoTo = UndoCheckOutHeldTo(plannedOut, precheckNow, hotel);
                     if (await HolderOfRoomAsync(room, hotel, undoTo, precheckNow, ct) is { } holder)   // #116 W3: INV-15 cùng mốc precheckNow (không đọc đồng hồ lần hai)
                         (dto.BlockCode, dto.BlockMessage) = (ReservationUndoRules.CodeGateBlocked, ReservationUndoRules.MsgRoomHeld(physical?.Code, holder));
                     else if (await InvoiceIssueAsync(reservation, ct) is { } invoiceIssue)   // (4) R-06-14-6 (A-146)
                         (dto.BlockCode, dto.BlockMessage) = invoiceIssue;
-                    else if (await UndoCheckOutStockAsync(room, physical, hotel, undoTo, precheckNow, ct) is { } checkoutShortage)   // (5) Tồn THẬT (#107 mục 3)
+                    else if (await UndoCheckOutStockAsync(room, physical, hotel, plannedOut, undoTo, precheckNow, ct) is { } checkoutShortage)   // (5) Tồn THẬT (#107 mục 3)
                         (dto.BlockCode, dto.BlockMessage) = (ReservationRules.CodeNoRooms, checkoutShortage.Message);
                     if (facts is { HasRoomHour: true } or { HasEalOut: true })
                         dto.Warnings.Add(ReservationUndoRules.MsgHourChargeReminder);
@@ -248,14 +249,15 @@ public partial class ReservationService
         // SỬA 2026-12-05 (review lần 4 đợt #108 — decisions #109 W5): đọc giờ nghiệp vụ MỘT lần, dùng CHUNG cho khoảng SẼ chiếm (undoTo) và quét Tồn (StockCheckAsync bản nhận businessNow);
         // trước: quét Tồn đọc đồng hồ LẦN HAI ⇒ đồng hồ nhảy qua giờ trả của phòng-đơn khác giữa hai lần ⇒ quyết định trên hai mốc khác nhau (như EditRoom trước #108 B1).
         var businessNow = _availability.BusinessNow(systemDate);
-        var undoTo = UndoCheckOutHeldTo(room, businessNow, hotel);
+        var restore = await UndoCheckOutPlanAsync(room, hotel, ct);   // ngày trả dự kiến + đêm lấy lại (dev 2026-12-11) — mọi kiểm dưới đây dùng khoảng SAU khôi phục
+        var undoTo = UndoCheckOutHeldTo(restore.CheckOutTime, businessNow, hotel);
         if (await HolderOfRoomAsync(room, hotel, undoTo, businessNow, ct) is { } holder)   // #116 W3 (review lần 6): INV-15 cùng mốc businessNow — trước: FindConflictAsync đọc đồng hồ LẦN HAI
             return Stop<ReservationRoomSaveResultDTO>(ReservationUndoRules.CodeGateBlocked, ReservationUndoRules.MsgRoomHeld(physical?.Code, holder));
         // (4) hoá đơn MOD-09 (R-06-14-6): bill trong hoá đơn còn hiệu lực ⇒ GATE_BLOCKED, câu nguyên văn của MOD-09 (A-146 — thay decisions #41)
         if (await InvoiceBlockAsync(reservation, ct) is { } invoiceBlock)
             return invoiceBlock;
         // (5) THÊM 2026-12-04 theo dev (#107 mục 3): Tồn THẬT của loại trên khoảng SẼ chiếm (dưới applock tồn, TRƯỚC lần ghi đầu — lessons #26); thiếu ⇒ HET_PHONG, không ghi, không lưu theo RequestId
-        if (await UndoCheckOutStockAsync(room, physical, hotel, undoTo, businessNow, ct) is { } shortage)
+        if (await UndoCheckOutStockAsync(room, physical, hotel, restore.CheckOutTime, undoTo, businessNow, ct) is { } shortage)
             return NoRooms<ReservationRoomSaveResultDTO>(shortage);
         var facts = await _folioBalance.GetRoomFactsAsync(room.Id, null, false, ct);
         var warnings = facts is { HasRoomHour: true } or { HasEalOut: true } ? new List<string> { ReservationUndoRules.MsgHourChargeReminder } : [];
@@ -264,6 +266,7 @@ public partial class ReservationService
         var now = AppClock.Now;
         var oldActual = room.ActualCheckOutTime;
         var oldHousekeeping = room.PrevHousekeepingStatus;
+        var checkedOutAt = room.StatusChangedAt;   // giờ máy lúc ghi lần trả bị hoàn tác — Buồng phòng so trên cùng đồng hồ (R-05-03-26)
         var head = $"{ReservationUndoRules.KindUndoCheckOut}: phòng-đơn {room.Id} (phòng {physical?.Code}) của đơn {reservation.BookingReference}";
         await LogAsync(reservation.Id, $"{head}: Status: {EReservationRoomStatus.Checkout} → {EReservationRoomStatus.Checkin}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
         await LogAsync(reservation.Id, $"{head}: StatusDateSystem: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))}");
@@ -272,6 +275,14 @@ public partial class ReservationService
         await LogAsync(reservation.Id, $"{head}: StatusChangedAt: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(UndoStamp(now))}");
         await LogAsync(reservation.Id, $"{head}: PrevHousekeepingStatus: {ChangeLogText.Quote(oldHousekeeping?.ToString())} → {ChangeLogText.Quote(string.Empty)}");
         await LogAsync(reservation.Id, $"{head}: dòng giá: Status: {EReservationRoomStatus.Checkout} → {EReservationRoomStatus.Checkin}");
+        if (restore.CheckOutTime != room.CheckOutTime)
+        {
+            await LogAsync(reservation.Id, $"{head}: CheckOutTime: {ChangeLogText.Quote(UndoStamp(room.CheckOutTime))} → {ChangeLogText.Quote(UndoStamp(restore.CheckOutTime))}");
+            room.CheckOutTime = restore.CheckOutTime;
+        }
+
+        foreach (var night in restore.CutNights)
+            await LogAsync(reservation.Id, $"{head}: giá đêm {ReservationRules.ShowDate(night)}: IsEffective: False → True");
         room.Status = EReservationRoomStatus.Checkin;
         room.StatusDateSystem = room.PrevStatusDateSystem;
         room.PrevStatusDateSystem = null;
@@ -282,9 +293,9 @@ public partial class ReservationService
         room.UpdatedUser = _currentUser.UserId;
         _reservationRooms.Update(room);
         await _reservationRooms.SaveChangesAsync(ct);
-        await SyncPriceStatusAsync(room.Id, EReservationRoomStatus.Checkin, null, ct);   // đêm đã cắt GIỮ IsEffective false (R-06-14-11)
+        await SyncPriceStatusAsync(room.Id, EReservationRoomStatus.Checkin, null, ct, restore.CutRowIds);   // chỉ đêm do lần trả này cắt được lấy lại (R-06-14-11)
         await RederiveReservationAsync(reservation, ReservationUndoRules.KindUndoCheckOut, ct);
-        await _events.PublishAsync(new ReservationRoomCheckOutUndoneEvent(reservation.HotelId, reservation.Id, room.Id, room.RoomId ?? 0, systemDate, oldActual, oldHousekeeping, reason, requestId), ct);
+        await _events.PublishAsync(new ReservationRoomCheckOutUndoneEvent(reservation.HotelId, reservation.Id, room.Id, room.RoomId ?? 0, systemDate, oldActual, oldHousekeeping, reason, requestId) { CheckedOutAt = checkedOutAt }, ct);
 
         var result = new ReservationRoomSaveResultDTO { ReservationRoomId = room.Id, ReservationId = reservation.Id, Status = room.Status, RoomId = room.RoomId, SystemDate = systemDate, Warnings = warnings };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);   // cảnh báo gắn TRƯỚC khi lưu (A-146)
@@ -415,10 +426,26 @@ public partial class ReservationService
     /// hiện tại ⇒ giữ tới 0:00 sau ngày hệ thống (nếu muộn hơn giờ trả + đệm), không thì giờ trả dự kiến (<see cref="ReservationStockTimeline.HeldUntil(DateTime, bool, DateTime, TimeSpan)"/>).
     /// Trả mốc KHÔNG gồm đệm (INV-15 / Tồn tự cộng đệm CF-17). Thuần.
     /// </summary>
-    private static DateTime UndoCheckOutHeldTo(ReservationRoom room, DateTime businessNow, Hotel hotel)
+    private static DateTime UndoCheckOutHeldTo(DateTime plannedOut, DateTime businessNow, Hotel hotel)
     {
         var buffer = ReservationStockSettings.Of(hotel).Buffer;
-        return ReservationStockTimeline.HeldUntil(room.CheckOutTime, true, businessNow, buffer) - buffer;
+        return ReservationStockTimeline.HeldUntil(plannedOut, true, businessNow, buffer) - buffer;
+    }
+
+    /// <summary>
+    /// Ngày trả dự kiến có sau hoàn tác Check-out (dev chốt 2026-12-11 — thay phần «không khôi phục» của R-06-14-11 / decisions #40): lần trả sớm / ra trong ngày đã rút ngày trả và bỏ đêm
+    /// ⇒ lấy lại đúng các đêm lần đó bỏ (dòng giá «không hiệu lực + Checkout» từ ngày trả hiện tại), ngày trả = đêm cuối + 1, giữ giờ trả; vẫn không sau giờ nhận ⇒ ngày nhận + 1 theo
+    /// giờ trả chuẩn. Chỉ đọc.
+    /// </summary>
+    private async Task<(DateTime CheckOutTime, HashSet<int> CutRowIds, List<DateTime> CutNights)> UndoCheckOutPlanAsync(ReservationRoom room, Hotel hotel, CancellationToken ct)
+    {
+        var from = room.CheckOutTime.Date;
+        var cut = (await _prices.GetAllAsync(x => x.ReservationRoomId == room.Id && !x.IsEffective && x.Status == EReservationRoomStatus.Checkout, ct))
+            .Where(x => x.Date.Date >= from).OrderBy(x => x.Date).ToList();
+        var restored = cut.Count > 0 ? ReservationEditRules.WithDate(room.CheckOutTime, cut[^1].Date.Date.AddDays(1)) : room.CheckOutTime;
+        if (restored <= room.CheckInTime)
+            restored = room.CheckInTime.Date.AddDays(1).Add((room.StdCheckOutTime ?? FolioRules.ParseTime(hotel.SettingCheckOutTime, new TimeOnly(12, 0))).ToTimeSpan());
+        return (restored, cut.Select(x => x.Id).ToHashSet(), cut.Select(x => x.Date.Date).ToList());
     }
 
     /// <summary>
@@ -427,7 +454,7 @@ public partial class ReservationService
     /// phòng — R-06-03-15), không có phòng ⇒ loại đã đặt. Chính phòng-đơn đang Checkout nên KHÔNG nằm trong tập đã giữ (không đếm hai lần). Trả mục thiếu (không field) hoặc null. Chỉ đọc.
     /// <paramref name="businessNow"/> = giờ nghiệp vụ nơi gọi ĐÃ đọc để tính <paramref name="to"/> — quét Tồn dùng CÙNG mốc, không đọc đồng hồ lần hai (decisions #109 W5).
     /// </summary>
-    private async Task<ReservationStockShortageDTO?> UndoCheckOutStockAsync(ReservationRoom room, Room? physical, Hotel hotel, DateTime to, DateTime businessNow, CancellationToken ct)
+    private async Task<ReservationStockShortageDTO?> UndoCheckOutStockAsync(ReservationRoom room, Room? physical, Hotel hotel, DateTime plannedOut, DateTime to, DateTime businessNow, CancellationToken ct)
     {
         var settings = ReservationStockSettings.Of(hotel);
         var spans = StockSpans(room.RentalType, room.CheckInTime, to, settings);
@@ -435,7 +462,7 @@ public partial class ReservationService
             return null;
         var typeId = physical?.RoomTypeId ?? room.RoomTypeId;
         var type = await _roomTypes.FirstOrDefaultAsync(x => x.Id == typeId, cancellationToken: ct);
-        var shownTo = to > room.CheckOutTime ? (to + settings.Buffer).Date : room.CheckOutTime;   // quá hạn ⇒ «đến» ngày sau ngày hệ thống (giữ đêm ngày hệ thống)
+        var shownTo = to > plannedOut ? (to + settings.Buffer).Date : plannedOut;   // quá hạn ⇒ «đến» ngày sau ngày hệ thống (giữ đêm ngày hệ thống)
         return await StockCheckAsync(typeId, type?.Name, spans, room.CheckInTime, shownTo, null, settings, businessNow, ct);
     }
 
@@ -457,12 +484,14 @@ public partial class ReservationService
     }
 
     /// <summary>Đồng bộ <c>ReservationRoomPrice.Status</c> theo phòng-đơn; <paramref name="releaseFrom"/> có giá trị ⇒ dòng HIỆU LỰC có <c>Date</c> ≥ ngày đó đặt <c>RoomId</c> trống. KHÔNG đổi giá / <c>IsEffective</c>, không xoá dòng.</summary>
-    private async Task SyncPriceStatusAsync(int reservationRoomId, EReservationRoomStatus status, DateTime? releaseFrom, CancellationToken ct)
+    private async Task SyncPriceStatusAsync(int reservationRoomId, EReservationRoomStatus status, DateTime? releaseFrom, CancellationToken ct, IReadOnlySet<int>? restoreIds = null)
     {
         var rows = await _prices.GetAllAsync(x => x.ReservationRoomId == reservationRoomId, ct);
         foreach (var row in rows)
         {
             row.Status = status;
+            if (restoreIds?.Contains(row.Id) == true)
+                row.IsEffective = true;
             if (releaseFrom is { } from && row.IsEffective && row.Date.Date >= from)
                 row.RoomId = null;
             _prices.Update(row);

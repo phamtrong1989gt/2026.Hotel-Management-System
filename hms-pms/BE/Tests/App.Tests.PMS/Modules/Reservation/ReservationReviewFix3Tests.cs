@@ -137,7 +137,9 @@ public sealed class ReservationReviewFix3Tests : IDisposable
     public async Task UndoCheckOut_Ev27_BuongPhongTraVeTrangThaiTruocCheckOut_TrongCungGiaoDich()
     {
         var (_, room) = Seed(EReservationRoomStatus.Checkout, _rig.Room101, housekeeping: (int)EHousekeepingStatus.Inspected);
-        _rig.Base.Execute($"UPDATE \"Room\" SET HousekeepingStatus = 0, HousekeepingUpdatedAt = '{ReservationRig.Text(ReservationRig.Today.AddHours(10))}' WHERE Id = {_rig.Room101}");   // Check-out đã đặt Dirty đúng giờ rời thực
+        var checkedOutAt = AppClock.Now.AddMinutes(-30);   // giờ MÁY lúc ghi Check-out (R-05-03-24): phòng-đơn và dấu buồng phòng cùng một đồng hồ
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET StatusChangedAt = '{ReservationRig.Text(checkedOutAt)}' WHERE Id = {room}");
+        _rig.Base.Execute($"UPDATE \"Room\" SET HousekeepingStatus = 0, HousekeepingUpdatedAt = '{ReservationRig.Text(checkedOutAt)}' WHERE Id = {_rig.Room101}");   // Check-out đã đặt Dirty đúng mốc đó
         var r = _rig.Request();
         var handler = new HousekeepingCheckOutUndoneHandler(new RoomRepository(r.Db, _cache, r.Hotel), new LogService(new LogRepository(r.Db, _cache), r.User), r.Events,
             NullLogger<HousekeepingCheckOutUndoneHandler>.Instance);
@@ -156,7 +158,7 @@ public sealed class ReservationReviewFix3Tests : IDisposable
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
         inTransaction.Should().BeTrue("bên nhận chạy ĐỒNG BỘ trong giao dịch hoàn tác (R-05-03-26)");
-        _rig.Base.Rows($"SELECT HousekeepingStatus, HousekeepingUpdatedAt FROM \"Room\" WHERE Id = {_rig.Room101}").Should().Equal($"{(int)EHousekeepingStatus.Inspected}|{ReservationRig.Text(ReservationRig.Today.AddHours(10))}");
+        _rig.Base.Rows($"SELECT HousekeepingStatus, HousekeepingUpdatedAt FROM \"Room\" WHERE Id = {_rig.Room101}").Should().Equal($"{(int)EHousekeepingStatus.Inspected}|{ReservationRig.Text(checkedOutAt)}");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Hoàn tác Check-out: phòng 101: HousekeepingStatus:%'").Should().Be(1);
         r.Events.Published.Should().Contain(x => x.Event is HousekeepingStatusChangedEvent, "EV-16 khi trả trạng thái (R-05-03-11)");
     }

@@ -4,6 +4,13 @@
 /** Cỡ trang mặc định của lưới (DC-14). */
 export const HOUSEKEEPING_PAGE_SIZE = 50;
 
+/** Một mục của ô lọc Khu vực / Tầng / Loại phòng (GET SearchZones · SearchFloors · SearchRoomTypes, quyền Housekeeping/Index — decisions #25); `zoneId` chỉ có ở tầng. */
+export interface HousekeepingOptionDTO {
+  id: number;
+  displayName: string;
+  zoneId?: number | null;
+}
+
 /** Độ dài tối đa của ghi chú buồng phòng SAU khi cắt đầu cuối (R-05-03-7). */
 export const HOUSEKEEPING_NOTE_MAX = 500;
 
@@ -17,7 +24,7 @@ export const HK_CLEAN = 2;
 export const HK_INSPECTED = 3;
 export const HK_DND = 4;
 
-/** Thứ tự năm nút đổi nhanh (M2 — R-05-03-14). Thêm giá trị mới PHẢI thêm đồng thời ở đây (R-05-03-34). */
+/** Thứ tự năm nút đổi nhanh (Sơ đồ phòng — R-05-03-14, -40). Thêm giá trị mới PHẢI thêm đồng thời ở đây (R-05-03-34). */
 export const HK_QUICK_ORDER: readonly number[] = [HK_DIRTY, HK_CLEANING, HK_CLEAN, HK_INSPECTED, HK_DND];
 
 /** Biểu tượng theo trạng thái (pill ở lưới + nút đổi nhanh) [AI-PROPOSED]. */
@@ -115,17 +122,11 @@ export interface HousekeepingContextDTO {
   chunkSize: number;
 }
 
-/** Một phòng của «Chọn tất cả theo bộ lọc» (GET SelectAll). */
+/** Một phòng đưa vào lệnh lô: Id, mã và trạng thái đang hiện (giá trị mong đợi — R-05-03-16). */
 export interface HousekeepingSelectionDTO {
   roomId: number;
   code: string;
   housekeepingStatus: number;
-}
-
-/** Kết quả «Chọn tất cả theo bộ lọc»: tối đa 1000 phòng + cờ «bị cắt» (máy chủ cắt ở CSDL). */
-export interface HousekeepingSelectAllDTO {
-  rooms: HousekeepingSelectionDTO[];
-  truncated: boolean;
 }
 
 /** Một phòng của lệnh lô. */

@@ -24,7 +24,7 @@ namespace App.Tests.PMS.Modules.Stock;
 
 /// <summary>
 /// ĐIỂM NỐI Folio → Kho (A-118 DEV CHỐT 2) chạy bằng <see cref="FolioService"/> THẬT (giàn <see cref="FolioRig"/>) có tiêm <see cref="StockFolioSink"/>: ghi dịch vụ bán sản phẩm theo dõi kho ⇒ dòng Export trong CÙNG giao dịch;
-/// huỷ ⇒ dòng Import đối ứng; bên nhận lỗi ⇒ giao dịch tiền KHÔNG được ghi; Replace / Adjust qua Folio thật; khoá Product do FOLIO lấy TRƯỚC (hợp sản phẩm, Id tăng dần, một lần, sau khoá Transaction — R-12-05-16 / 19).
+/// huỷ ⇒ dòng Import đối ứng; bên nhận lỗi ⇒ giao dịch tiền KHÔNG được ghi; Adjust qua Folio thật; khoá Product do FOLIO lấy TRƯỚC (hợp sản phẩm, Id tăng dần, một lần, sau khoá Transaction — R-12-05-16 / 19).
 /// Đột biến: bỏ lời gọi trong <c>FolioService.InsertAsync</c> / bỏ <c>LockStockProductsAsync</c> / bên nhận tự khoá thêm ⇒ đỏ.
 /// </summary>
 public sealed class StockFolioWiringTests : IDisposable
@@ -128,29 +128,6 @@ public sealed class StockFolioWiringTests : IDisposable
         AssertProductsAfterFolioLocks(journal1);
         AssertProductsAfterFolioLocks(journal2);
         Assert.Equal(4, Count("SELECT COUNT(*) FROM \"StockMovement\" WHERE Type = 1"));
-    }
-
-    [Fact]
-    public async Task ThayThe_P5SangP3_KhoaHopMotLan_TangDan_SoGiuCaDongDaoVaDongMoi()
-    {
-        var (folio, _, _) = Build();
-        var sale = await folio.PostService(_rig.Service(_service, 0m, "s-1", products: [new FolioProductLine { ProductId = _product2, Quantity = 2m }]));
-        Assert.True(sale.Status, sale.Message);
-        var (replaceFolio, _, journal) = Build();
-        var command = _rig.ReplaceService(sale.Data.TransactionIds[0], "r-1", _service);
-        command.Products = [new FolioProductLine { ProductId = _product, Quantity = 3m }];
-
-        var replaced = await replaceFolio.ReplaceTransaction(command);
-
-        Assert.True(replaced.Status, replaced.Message);
-        Assert.Equal(new[] { _product, _product2 }.Order().ToList(), ProductLocks(journal));   // {P3, P5} một lần, tăng dần
-        AssertProductsAfterFolioLocks(journal);
-        Assert.Contains(journal, x => x.StartsWith("transactions:", StringComparison.Ordinal));
-        // Sổ giữ CẢ dòng đảo (Import P5) và dòng mới (Export P3) — không gộp chênh lệch (R-12-05-19)
-        Assert.Equal(1, Count($"SELECT COUNT(*) FROM \"StockMovement\" WHERE Type = 1 AND ProductId = {_product2}"));
-        Assert.Equal(1, Count($"SELECT COUNT(*) FROM \"StockMovement\" WHERE Type = 0 AND ProductId = {_product2} AND CAST(Quantity AS REAL) = 2"));
-        Assert.Equal(1, Count($"SELECT COUNT(*) FROM \"StockMovement\" WHERE Type = 1 AND ProductId = {_product} AND CAST(Quantity AS REAL) = 3"));
-        Assert.True(Count($"SELECT MAX(Id) FROM \"StockMovement\" WHERE ProductId = {_product2}") < Count($"SELECT MAX(Id) FROM \"StockMovement\" WHERE ProductId = {_product}"), "Import ghi trước Export");
     }
 
     [Fact]

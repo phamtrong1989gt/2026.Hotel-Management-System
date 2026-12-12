@@ -36,6 +36,15 @@
         }
       </mat-menu>
     }
+    <!-- v2.8 — kịch bản «Nhiều loại»: 9 loại, có tên rất dài ⇒ xem thanh nút ghi tràn thế nào (4 nút + «Khác (n) ▾») -->
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="typesMenu" data-fo="bar-types">
+      {{ 'folio.adjustPreview.sample.bar.types' | translate }}: {{ 'folio.adjustPreview.sample.types.' + nav().types | translate }}
+    </g-button>
+    <mat-menu #typesMenu="matMenu" class="g-action-menu">
+      @for (t of typeSets; track t) {
+        <button mat-menu-item type="button" (click)="nav().setTypes(t)"><span>{{ 'folio.adjustPreview.sample.types.' + t | translate }}</span></button>
+      }
+    </mat-menu>
   }
   <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="nav().reset()">{{ 'folio.adjustPreview.sample.bar.reset' | translate }}</g-button>
   <g-button type="text" color="neutral" size="sm" shape="pill" icon="sticky_note_2" iconOnly [ariaLabel]="'folio.adjustPreview.sample.bar.notes' | translate" [matTooltip]="'folio.adjustPreview.sample.bar.notes' | translate" [gPopover]="noteTpl" [gPopoverLabel]="'folio.adjustPreview.sample.bar.notes' | translate" gPopoverWidth="460px" />

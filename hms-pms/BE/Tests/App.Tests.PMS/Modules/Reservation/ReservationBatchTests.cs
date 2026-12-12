@@ -94,6 +94,7 @@ public sealed class ReservationBatchTests : IDisposable
     {
         Rig.SeedBoundService("PHIHUY", "CANCEL_FEE");
         var (reservation, r1, r2) = TwoRooms();
+        Rig.SeedTransaction(reservation, r1, r1, -100_000m, nature: 1, paymentKind: 1);   // cọc đúng bằng phí: cổng huỷ chỉ qua khi số dư sau phí bằng 0 (R-06-11-17)
         var (r, batch, claim, log) = _rig.Request();
         r.Locks.TimeoutOnSystemDate = true;   // TX-06 chờ khoá quá hạn ⇒ ERR-BUSY (phí đã ghi ở TX-05 riêng của Folio TRƯỚC đó)
         var command = Command(reservation, EReservationBatchOperation.Cancel, "lo-huy-1", r1, r2);
@@ -122,6 +123,7 @@ public sealed class ReservationBatchTests : IDisposable
     {
         Rig.SeedBoundService("PHIHUY", "CANCEL_FEE");
         var (reservation, r1) = Rig.SeedBooking("BK-2026-00009");
+        Rig.SeedTransaction(reservation, r1, r1, -50_000m, nature: 1, paymentKind: 1);   // cọc đúng bằng phí
         var (r, batch, claim, _) = _rig.Request();
         claim.OnClaim = (batchId, n) => { if (n == 1) claim.BusyBatches.Add(batchId); };   // lần chạy khác giữ lô ngay sau khi phí đã ghi
         var command = Command(reservation, EReservationBatchOperation.Cancel, "lo-huy-2", r1);

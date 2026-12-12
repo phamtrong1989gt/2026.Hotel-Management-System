@@ -137,4 +137,52 @@ public sealed class FolioListSummaryTests : IDisposable
         products.Single(x => x.ProductId == snack).Stock.Should().BeNull();
         response.Data.Services.Single(x => x.Id == atBar).Products.Single().Stock.Should().Be(2m);
     }
+
+    [Fact]
+    public async Task PostContext_DonViTinh_TheoDanhMuc_SanPhamChuaKhaiDeTrong()
+    {
+        var minibar = _rig.SeedService(_rig.RevenueType, "MINI", "Minibar", billItems: true);
+        var beer = _rig.SeedProduct("BIA", "Bia", 20_000m, minibar);
+        var snack = _rig.SeedProduct("SNACK", "Snack", 15_000m, minibar);
+        var can = _rig.Base.SeedRaw("Unit", ("HotelId", 1), ("Code", "LON"), ("Name", "Lon"), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        _rig.Base.Execute($"UPDATE \"Product\" SET \"UnitId\" = {can} WHERE \"Id\" = {beer}");
+
+        var response = await _rig.Request().Service.GetPostContext(new FolioPostContextQuery { ReservationId = _rig.Reservation, Kind = "service" });
+
+        response.Status.Should().BeTrue(response.Message);
+        var products = response.Data.Services.Single(x => x.Id == minibar).Products;
+        products.Single(x => x.ProductId == beer).UnitName.Should().Be("Lon");
+        products.Single(x => x.ProductId == snack).UnitName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PostContext_DichVuGhiOChoKhac_ChiHienKemNoiGhi_VanKhongGhiDuocTuHopDichVu()
+    {
+        var compensation = _rig.SeedService(_rig.RevenueType, "DENBU", "Đền bù", binding: "COMPENSATION");
+        var nights = _rig.SeedService(_rig.RevenueType, "TIENPHONG", "Tiền phòng", binding: "ROOM_DAY");
+        var cancelFee = _rig.SeedService(_rig.RevenueType, "PHIHUY", "Phí huỷ", binding: "CANCEL_FEE");
+        var discount = _rig.SeedService(_rig.RevenueType, "GIAM", "Giảm giá", discount: true);
+
+        var response = await _rig.Request().Service.GetPostContext(new FolioPostContextQuery { ReservationId = _rig.Reservation, Kind = "service" });
+
+        response.Status.Should().BeTrue(response.Message);
+        response.Data.ElsewhereServices.Select(x => (x.Id, x.Route, x.BindingCode)).Should().BeEquivalentTo(new (int, string, string?)[]
+        {
+            (compensation, "compensation", "COMPENSATION"), (nights, "roomCharge", "ROOM_DAY"), (cancelFee, "cancelFee", "CANCEL_FEE"), (discount, "discount", null),
+        });
+        response.Data.ElsewhereServices.Should().OnlyContain(x => x.ServiceTypeId == _rig.RevenueType && x.ServiceTypeName == "Dịch vụ");
+        var ids = new[] { compensation, nights, cancelFee, discount };
+        response.Data.Services.Select(x => x.Id).Should().Contain(_rig.WaterService).And.NotContain(ids, "hiện mờ không có nghĩa là ghi được (R-08-02-5)");
+
+        var posted = 0;
+        foreach (var id in ids)
+        {
+            var request = _rig.Request(FolioRig.Owner);
+            var rejected = await request.Service.PostService(_rig.Service(id, 1m, $"elsewhere-{++posted}"));
+            await _rig.AssertRejectedAsync(request, rejected, "SERVICE_ROUTE", 0);
+        }
+
+        var payment = await _rig.Request().Service.GetPostContext(new FolioPostContextQuery { ReservationId = _rig.Reservation, Kind = "payment", PaymentKind = 0 });
+        payment.Data.ElsewhereServices.Should().BeEmpty("chỉ hộp Thêm dịch vụ cần danh sách này");
+    }
 }

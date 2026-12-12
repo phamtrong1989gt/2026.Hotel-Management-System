@@ -1,4 +1,4 @@
-<!-- receipt/folio-receipt-dialog.component.html — M20 «Hộp Phiếu thanh toán Folio» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-07). UI/UX HOÃN (ui-debt.md UI-08-07-1): g-card + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+<!-- receipt/folio-receipt-dialog.component.html — M20 «Hộp Phiếu thanh toán Folio» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-07). UI/UX HOÃN (ui-debt.md UI-08-07-1): g-card + g-simple-table + ct-field có sẵn, KHÔNG SCSS riêng.
      Đầu hộp: «Thông tin khách» + «In phiếu». Thân: lỗi ghi nhận in (đầu thân) → hàng chọn (Folio · Trang) → khung xem trước (tiêu đề, «không có giá trị hoá đơn», đầu phiếu, từng trang bill, tổng cộng). Footer chỉ «Đóng». -->
 <g-dialog-header [data]="data" [title]="titleText" icon="print" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" />
 <mat-dialog-content>
@@ -55,26 +55,10 @@
                   }
                   @for (group of section.groups; track group.serviceTypeName) {
                     <p class="g-text--strong g-m-0">{{ group.serviceTypeName }}</p>
-                    <table class="g-table" role="grid">
-                      <thead>
-                        <tr>
-                          <th>{{ 'folio.col.dateSystem' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.quantity' | translate }}</th><th>{{ 'folio.col.price' | translate }}</th>
-                          <th>{{ 'folio.col.totalDiscount' | translate }}</th><th>{{ 'folio.col.totalService' | translate }}</th><th>{{ 'folio.col.totalTax' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (line of group.lines; track line.id) {
-                          <tr>
-                            <td>{{ line.dateSystem | date: 'dd/MM/yyyy' }}</td><td>{{ line.serviceName }}</td><td>{{ line.quantity }}</td><td>{{ money(line.price) }}</td>
-                            <td>{{ money(line.totalDiscount) }}</td><td>{{ money(line.totalService) }}</td><td>{{ money(line.totalTax) }}</td><td [class.g-text--error]="line.total < 0">{{ money(line.total) }}</td>
-                          </tr>
-                          @for (item of line.items; track $index) {
-                            <tr class="g-text--muted"><td></td><td>— {{ item.productName }}</td><td>{{ item.quantity }}</td><td>{{ money(item.price) }}</td><td colspan="3"></td><td>{{ money(item.total) }}</td></tr>
-                          }
-                        }
-                      </tbody>
-                      <tfoot><tr><td colspan="7" class="g-text--strong">{{ 'folio.receipt.groupTotal' | translate }}</td><td class="g-text--strong">{{ money(group.total) }}</td></tr></tfoot>
-                    </table>
+                    <g-simple-table [columns]="lineColumns" [rows]="groupTable(group).rows" [ariaLabel]="group.serviceTypeName" dense [rowTone]="subTone"
+                                    [footer]="groupTable(group).footer" footerLabel="folio.receipt.groupTotal" footerLabelColumn="name">
+                      <ng-template gSimpleCell="total" let-line><span [class.g-text--error]="line.total < 0">{{ money(line.total) }}</span></ng-template>
+                    </g-simple-table>
                   }
                   @if (body.sections.length > 1) {
                     <p class="g-m-0 g-cluster">

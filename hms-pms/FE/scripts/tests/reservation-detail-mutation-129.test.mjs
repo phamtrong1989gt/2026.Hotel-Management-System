@@ -83,7 +83,7 @@ test('B2 stayTimeLines: có giờ thực ⇒ actual=true + dòng phụ «Thực 
   const x = { t, stamp };
   const booked = u.stayTimeLines(room(), x);
   assert.deepEqual(booked.map((l) => [l.actual, l.hint]), [[false, ''], [false, '']], 'đơn Booked: cả hai dòng là giờ dự kiến — không đậm, không dòng phụ');
-  assert.ok(booked.every((l) => l.value.includes('reservation.panel.timePlanned')), 'giờ dự kiến kèm nhãn «dự kiến»');
+  assert.ok(booked.every((l) => l.label.includes('reservation.panel.timePlanned')), 'giờ dự kiến kèm nhãn «dự kiến»');
   const inHouse = u.stayTimeLines(room({ actualCheckInTime: '2026-12-01T15:10:00' }), x);
   assert.deepEqual(inHouse.map((l) => l.actual), [true, false], 'đang ở: Nhận = giờ thực (đậm), Trả vẫn dự kiến (không đậm)');
   assert.equal(inHouse[0].value, 'S[2026-12-01T15:10:00]', 'giờ thực thay giá trị, không kèm «dự kiến»');
@@ -158,7 +158,7 @@ test('B4 moneySubs.expected: đúng CHỈ khi còn đêm chưa ghi Folio (roomNo
   }
   assert.equal(subsBox(null).moneySubs.expected, false, 'chưa nạp tiền ⇒ không đậm');
   const failed = subsBox(money({ roomNotPosted: 600_000, expectedToCollect: 800_000 }), true).moneySubs;
-  assert.deepEqual([failed.planned, failed.paid, failed.balance, failed.expected], ['', '', '', false], 'lỗi tải tiền ⇒ không dòng phụ, không đậm');
+  assert.deepEqual([failed.paid, failed.balance, failed.expected], ['', '', false], 'lỗi tải tiền ⇒ không dòng phụ, không đậm');
 });
 
 test('B4 mẫu: lớp in đậm `rv-band__sub--strong` gắn cho ĐÚNG MỘT dòng phụ — dòng của Số dư Folio, theo `subs.expected` (regex chặt: lớp này chỉ có trong mẫu HTML, không có hàm để chạy)', () => {
@@ -166,5 +166,5 @@ test('B4 mẫu: lớp in đậm `rv-band__sub--strong` gắn cho ĐÚNG MỘT d�
   const uses = [...h.matchAll(/rv-band__sub--strong/g)];
   assert.equal(uses.length, 1, 'đúng một nơi dùng lớp đậm — thêm nơi thứ hai (vd dòng phụ khác luôn đậm) ⇒ đỏ');
   assert.match(h, /<span class="rv-band__sub" \[class\.rv-band__sub--strong\]="subs\.expected" \[attr\.title\]="subs\.balance">\{\{ subs\.balance \}\}<\/span>/, 'gắn ĐIỀU KIỆN theo subs.expected trên dòng subs.balance (không `="true"`, không lớp tĩnh)');
-  for (const plain of ['subs.planned', 'subs.paid']) assert.match(h, new RegExp(`<span class="rv-band__sub" \\[attr\\.title\\]="${plain.replace('.', '\\.')}">`), `${plain}: dòng phụ thường, không đậm`);
+  for (const plain of ['subs.paid']) assert.match(h, new RegExp(`<span class="rv-band__sub" \\[attr\\.title\\]="${plain.replace('.', '\\.')}">`), `${plain}: dòng phụ thường, không đậm`);
 });

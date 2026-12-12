@@ -10,12 +10,12 @@ using PTCore.Modules.Identity.Application.DTO;
 
 namespace App.Modules.PMS.Application;
 
-/// <summary>B5 — tab Lịch sử gộp ba nguồn của hộp chi tiết đơn (ui-design-detail 2.6; DT-6).</summary>
+/// <summary>B5 — tab Lịch sử gộp các nguồn của hộp chi tiết đơn (ui-design-detail 2.6; DT-6; thao tác tiền #157).</summary>
 public partial class ReservationDetailService
 {
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] Nguồn: <c>adm.Log</c> Object Reservation / ObjectId = đơn (A-67 — LOG + PRICE, cần ActivityLogs/Index), RoomMoveHistory của mọi phòng-đơn của đơn (MOVE, quyền Detail), BatchOperation của đơn
+    /// [Rule] Nguồn: <c>adm.Log</c> Object Reservation / ObjectId = đơn (A-67 — LOG + PRICE, cần ActivityLogs/Index), nhật ký Folio của các giao dịch của đơn (MONEY, quyền Detail), RoomMoveHistory của mọi phòng-đơn của đơn (MOVE, quyền Detail), BatchOperation của đơn
     /// tiền tố M06-BATCH_ (BATCH, cần BatchLog). Thứ tự (thời điểm ↓, nguồn ↓, Id ↓); mỗi nguồn đọc tối đa take + 1 dòng SAU con trỏ, gộp, cắt take.
     /// [Side-effect] Chỉ đọc: tối đa một truy vấn mỗi nguồn + nhãn phòng + đếm dòng lô (GROUP BY) — không N+1.
     /// </remarks>
@@ -25,7 +25,10 @@ public partial class ReservationDetailService
         {
             var allowed = new List<string>();
             if (canReadLog)
-                allowed.AddRange([ReservationHistoryRules.KindLog, ReservationHistoryRules.KindPrice]);
+                allowed.Add(ReservationHistoryRules.KindLog);
+            allowed.Add(ReservationHistoryRules.KindMoney);   // quyền xem đơn là đủ — cùng mức tab «Giao dịch» (dev 2026-12-11, #157)
+            if (canReadLog)
+                allowed.Add(ReservationHistoryRules.KindPrice);
             allowed.Add(ReservationHistoryRules.KindMove);
             if (canReadBatch)
                 allowed.Add(ReservationHistoryRules.KindBatch);
@@ -52,6 +55,8 @@ public partial class ReservationDetailService
 
             var merged = new List<(ReservationHistoryItemDTO Item, int Rank, int Id)>();
             merged.AddRange(await LogItemsAsync(reservation.Id, kinds, query.ReservationRoomId, cursor, take, labels, ct));
+            if (kinds.Contains(ReservationHistoryRules.KindMoney))
+                merged.AddRange(await MoneyItemsAsync(reservation.Id, query.ReservationRoomId, cursor, take, labels, ct));
             if (kinds.Contains(ReservationHistoryRules.KindMove))
                 merged.AddRange(await MoveItemsAsync(rooms, query.ReservationRoomId, cursor, codes, labels, ct));
             if (kinds.Contains(ReservationHistoryRules.KindBatch))
@@ -97,6 +102,28 @@ public partial class ReservationDetailService
                 Detail = detail, Changes = changes, Reason = reason, CreatedUser = log.SystemUserId,
             }, ReservationHistoryRules.RankLog, log.Id);
         }).ToList();
+    }
+
+    /// <summary>
+    /// Mục MONEY từ nhật ký Folio: một lần đọc giao dịch của đơn + một lần đọc nhật ký (có trần), gom thành thao tác rồi lọc phòng / con trỏ trong bộ nhớ. Cùng bảng <c>adm.Log</c> với mục LOG nên dùng chung hạng và Id.
+    /// </summary>
+    private async Task<List<(ReservationHistoryItemDTO, int, int)>> MoneyItemsAsync(int reservationId, int? roomId, (DateTime At, int Rank, int Id)? cursor, int take,
+        IReadOnlyDictionary<int, string> labels, CancellationToken ct)
+    {
+        var rows = (await _folioTransactions.ListAllAsync(reservationId, ct)).ToDictionary(x => x.Id);
+        if (rows.Count == 0)
+            return [];
+        var lines = await _logs.ListMoneyLinesAsync(reservationId, rows.Keys, ReservationHistoryRules.MaxMoneyLines, ct);
+        return ReservationMoneyHistory.Build(lines, rows)
+            .Where(x => (roomId is not { } only || x.Rooms.Contains(only)) && (cursor is not { } c || ReservationHistoryRules.IsAfter(x.At, ReservationHistoryRules.RankLog, x.Id, c)))
+            .OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(take + 1)
+            .Select(x => (new ReservationHistoryItemDTO
+            {
+                Key = "MONEY-" + x.Id.ToString(CultureInfo.InvariantCulture), At = x.At, Kind = ReservationHistoryRules.KindMoney, Action = x.Action, Title = x.Title,
+                ReservationRoomId = x.ReservationRoomId, RoomLabel = x.ReservationRoomId is { } id ? labels.GetValueOrDefault(id, $"#{id}") : null,
+                Detail = x.Detail, Reason = x.Reason, CreatedUser = x.UserId,
+            }, ReservationHistoryRules.RankLog, x.Id))
+            .ToList();
     }
 
     /// <summary>Mục MOVE từ RoomMoveHistory của các phòng-đơn của đơn (một truy vấn; ít dòng ⇒ lọc con trỏ trong bộ nhớ).</summary>

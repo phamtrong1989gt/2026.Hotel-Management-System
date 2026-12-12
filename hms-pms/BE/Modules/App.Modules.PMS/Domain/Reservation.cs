@@ -99,27 +99,27 @@ public class Reservation : IAggregateRoot, IHotelScoped
     public int? UpdatedUser { get; set; }
 }
 
-/// <summary>Trạng thái đơn / phòng-đơn (<c>tinyint</c>; MOD-06, BR-M06-003, SM-01, enums.md ◐ tên giá trị theo SRS; giá trị mới chỉ thêm ở cuối, không đổi số — CR-02).</summary>
+/// <summary>Trạng thái đơn / phòng-đơn (<c>tinyint</c>; MOD-06, BR-M06-003, SM-01; tên hiển thị tiếng Anh chuẩn khách sạn — dev 2026-12-11; giá trị mới chỉ thêm ở cuối, không đổi số — CR-02).</summary>
 public enum EReservationRoomStatus : byte
 {
     /// <summary>Khách không đến.</summary>
-    [Display(Name = "Khách không đến")]
+    [Display(Name = "No-show")]
     NoShow = 0,
 
     /// <summary>Đã đặt.</summary>
-    [Display(Name = "Đã đặt")]
+    [Display(Name = "Booked")]
     Booked = 1,
 
     /// <summary>Hủy phòng.</summary>
-    [Display(Name = "Hủy phòng")]
+    [Display(Name = "Cancelled")]
     Cancel = 2,
 
     /// <summary>Khách đã Check-in.</summary>
-    [Display(Name = "Khách đã Check-in")]
+    [Display(Name = "In-house")]
     Checkin = 3,
 
     /// <summary>Khách đã Check-out.</summary>
-    [Display(Name = "Khách đã Check-out")]
+    [Display(Name = "Checked out")]
     Checkout = 4,
 }
 

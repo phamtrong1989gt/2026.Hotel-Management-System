@@ -1,0 +1,5 @@
+// folio-write-shell.component.scss — khuôn hộp ghi: vỏ không tạo hộp riêng; dải số dư chỉ là TRẠNG THÁI (nền trung tính). Token lõi, không màu / cỡ cứng.
+:host { display: contents; }
+.fwh__auto { align-items: center; }
+.fwh__auto .g-note__body { flex: 1 1 auto; }
+.fwh__balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-3); border-radius: var(--g-radius-md); background: var(--g-color-surface-container-low); }

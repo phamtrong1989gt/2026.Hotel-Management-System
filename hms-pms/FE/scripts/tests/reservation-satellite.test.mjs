@@ -193,11 +193,11 @@ test('Dev chốt 2026-12-04 (decisions #100 B): ô «Trạng thái đơn» ở d
   assert.deepEqual(u.roomStatusCounts(null), []);
   const html = code(raw('detail', 'reservation-detail.component.html'));
   const band = html.slice(html.indexOf('rv-band"'));
-  assert.ok(band.indexOf('data-band="status"') >= 0 && band.indexOf('data-band="status"') < band.indexOf("'reservation.band.partner'"), 'ô Trạng thái là ô ĐẦU của dải');
-  assert.match(band, /<span class="g-status" \[ngClass\]="statusTone\(reservation\.status\)"[^>]*>[^<]*<mat-icon[^>]*>\{\{ statusIcon\(reservation\.status\) \}\}<\/mat-icon>\{\{ statusPillText \}\}/);
+  assert.ok(band.indexOf('data-band="status"') >= 0 && band.indexOf('data-band="status"') < band.indexOf("'reservation.band.partner'"), 'trạng thái ở khối ĐẦU của dải (cạnh tên người đặt), trước đối tác');
+  assert.match(band, /<span class="g-status g-status--sm" data-band="status" \[ngClass\]="statusTone\(reservation\.status\)"[^>]*>[^<]*<mat-icon[^>]*>\{\{ statusIcon\(reservation\.status\) \}\}<\/mat-icon>\{\{ statusPillText \}\}/);
   const head = html.slice(0, html.indexOf('header-actions'));
   assert.ok(!/statusTone\(reservation\.status\)/.test(head), 'đầu hộp không lặp pill trạng thái');
   const ts = code(raw('detail', 'reservation-detail.component.ts'));
   assert.match(ts, /RESERVATION_STATUS_PILL\[this\.reservation\?\.status \?\? -1\]/, 'nhãn ngắn cùng bảng danh sách');
-  assert.match(ts, /grid-template-columns: repeat\(8, minmax\(0, 1fr\)\)/, '#111: 8 ô dải đầu RỘNG BẰNG NHAU (thay 7 ô tỉ lệ V2-1)');
+  assert.match(ts, /\.rv-band \{ display: flex; flex-flow: row wrap;/, 'v3.12: dải đầu ba khối');
 });

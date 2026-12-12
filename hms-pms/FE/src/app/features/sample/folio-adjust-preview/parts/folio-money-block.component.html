@@ -1,0 +1,17 @@
+<!-- parts/folio-money-block.component.html — khối tiền gọn. Ghép từ doc-v3: ct-money (định dạng) · card phẳng. -->
+<div class="fmb" aria-live="polite">
+  <div class="fmb__calc g-text--sm g-text--muted">
+    @if (amount()?.totalDiscount) {
+      <span class="g-text--success"><span class="g-num">{{ money(gross()) }}</span> − {{ 'folio.col.discount' | translate }} <span class="g-num">{{ money(amount()!.totalDiscount) }}</span></span>
+    }
+    <span class="fmb__sum">
+      <span>{{ 'folio.amountBox.col.firstTax' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalFirstTax) : '—' }}</span></span>
+      <span>+ {{ 'folio.detail.calc.service' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalService) : '—' }}</span></span>
+      <span>+ {{ 'folio.detail.calc.tax' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalTax) : '—' }}</span></span>
+    </span>
+  </div>
+  <div class="fmb__total">
+    <span class="g-text--sm g-text--muted">{{ 'folio.col.total' | translate }}</span>
+    <span class="fmb__big g-num">{{ amount() ? money(amount()!.total) : '—' }}</span>
+  </div>
+</div>

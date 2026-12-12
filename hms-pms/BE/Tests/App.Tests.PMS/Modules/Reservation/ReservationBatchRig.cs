@@ -65,7 +65,7 @@ public sealed class ReservationBatchRig : IDisposable
             new FloorRepository(db, _cache, hotel), new RoomConnectionRepository(db, _cache), new RoomTypeRepository(db, _cache, hotel),
             new BatchOperationRepository(db, _cache, hotel), new BatchOperationItemRepository(db, _cache), claim, new ReservationRepository(db, _cache, hotel), r.Locks, new HotelRepository(db, _cache), hotel, timeView,
             r.CustomerCommands, nationalities.Object, Files, new ExcelImportService(NullLogger<ExcelImportService>.Instance), r.Events, new LogService(new LogRepository(db, _cache), r.User), r.User,
-            new TransactionExecutor(db), new CommandRequestRepository(db, _cache, hotel), _cache, r.BalanceView, r.Customers);   // VW-06 THẬT (cờ tiền giờ / phụ phí của dòng Check-out — decisions #106 mục 2)
+            new TransactionExecutor(db), new CommandRequestRepository(db, _cache, hotel), _cache, r.BalanceView, r.Gate, r.Customers);   // VW-06 THẬT (cờ tiền giờ / phụ phí của dòng Check-out — decisions #106 mục 2)
         return (r, service, claim, log);
     }
 

@@ -47,45 +47,38 @@ after(() => cleanups.forEach((c) => c?.()));
 
 // ───────────── (1) HÀNH VI ─────────────
 
-test('6: dính phải theo KHUNG — 1920 (khung ~1480) dính 4; 1366 (khung ~926–950) chỉ «Tổng»; ngưỡng đúng 2 đêm trọn khi dính 4 (#121 cột «Nhận / Trả» ⇒ 1270 px)', () => {
+test('6: dính phải theo KHUNG — 1920 (khung ~1480) dính cả ba; 1366 (khung ~926–950) chỉ «Số dư Folio»; ngưỡng đúng 2 đêm trọn khi dính cả ba (#121 · #145 ⇒ 1180 px)', () => {
   assert.equal(u.GRID_STICKY_MIN_NIGHTS, 2);
-  assert.equal(u.gridStickyEnd(1480), 4);
+  assert.equal(u.gridStickyEnd(1480), 3);
   assert.equal(u.gridStickyEnd(926), 1);
   assert.equal(u.gridStickyEnd(950), 1);
-  assert.equal(u.visibleNights(1270), 2);
-  assert.equal(u.gridStickyEnd(1270), 4, 'đúng 2 đêm trọn ⇒ vẫn dính 4');
-  assert.equal(u.gridStickyEnd(1269), 1, 'thiếu 1 px ⇒ chỉ «Tổng»');
-  assert.equal(u.gridStickyEnd(0), 1, 'chưa đo (0) ⇒ an toàn: chỉ «Tổng»');
-  assert.equal(u.stickyEndWidth(4), u.GRID_END_WIDTH);
-  assert.equal(u.stickyEndWidth(4), 434);
-  assert.equal(u.stickyEndWidth(1), u.GRID_END_COLS[0].width);
-  assert.equal(u.stickyEndWidth(1), 130);
+  assert.equal(u.visibleNights(1180), 2);
+  assert.equal(u.gridStickyEnd(1180), 3, 'đúng 2 đêm trọn ⇒ vẫn dính cả ba');
+  assert.equal(u.gridStickyEnd(1179), 1, 'thiếu 1 px ⇒ chỉ «Số dư Folio»');
+  assert.equal(u.gridStickyEnd(0), 1, 'chưa đo (0) ⇒ an toàn: chỉ «Số dư Folio»');
+  assert.equal(u.stickyEndWidth(3), u.GRID_END_WIDTH);
+  assert.equal(u.stickyEndWidth(3), 344);
+  assert.equal(u.stickyEndWidth(1), u.GRID_END_COLS.at(-1).width);
+  assert.equal(u.stickyEndWidth(1), 112);
 });
 
-test('6: số đêm thấy TRỌN khi áp số cột dính của khung — #121: 1366 chưa cuộn 1 đêm (cột «Nhận / Trả» còn trên màn), tự cuộn qua nó ⇒ 2 đêm; 1920 = 3', () => {
+test('6: số đêm thấy TRỌN khi áp số cột dính của khung — #121: 1366 chưa cuộn 1–2 đêm (cột «Nhận / Trả» còn trên màn), tự cuộn qua nó ⇒ 2–3 đêm; 1920 = 4', () => {
   const nights = (w) => u.visibleNights(w, u.stickyEndWidth(u.gridStickyEnd(w)));
   const scrolled = (w) => Math.floor((w - u.GRID_ROOM_WIDTH - u.stickyEndWidth(u.gridStickyEnd(w))) / u.GRID_NIGHT_WIDTH);
-  assert.equal(u.visibleNights(926), 0, '#113 (dính 4) ở 1366: 0 đêm — lý do của #114');
+  assert.equal(u.visibleNights(926), 0, '#113 (dính cả nhóm tiền) ở 1366: 0 đêm — lý do của #114');
   assert.equal(nights(926), 1, '#121: cột «Nhận / Trả» ăn 116 px ở vị trí đầu (như bản mẫu dev đã duyệt)');
-  assert.equal(nights(950), 1);
+  assert.equal(nights(950), 2);
   assert.equal(scrolled(926), 2, 'dev #114 «2–3 đêm trở lên»: đạt sau khi cuộn qua «Nhận / Trả» (hôm nay từ đêm thứ hai ⇒ lưới tự cuộn)');
-  assert.equal(scrolled(950), 2);
-  assert.equal(nights(1480), 3, '1920: dính 4 như #113');
+  assert.equal(scrolled(950), 3);
+  assert.equal(nights(1480), 4, '1920: dính cả ba');
   const end = u.stickyEndWidth(1);
-  assert.ok(u.todayVisible(u.todayScrollLeft(15, 30, 926, undefined, end), 15, 926, undefined, end), '1366 chỉ «Tổng» dính ⇒ tự cuộn hiện HẲN cột hôm nay');
+  assert.ok(u.todayVisible(u.todayScrollLeft(15, 30, 926, undefined, end), 15, 926, undefined, end), '1366 chỉ «Số dư Folio» dính ⇒ tự cuộn hiện HẲN cột hôm nay');
 });
 
-test('6: thứ tự nhóm cuối — dính 4: Tổng → Tiền DV → Đã TT → Số dư Folio (#113); dính 1: ba cột tiền đi trước, «Tổng» CUỐI (lõi dính N cột cuối)', () => {
-  assert.deepEqual(u.gridEndKeys(4), ['total', 'service', 'paid', 'folio']);
-  assert.deepEqual(u.gridEndKeys(1), ['service', 'paid', 'folio', 'total']);
-  const cols = ['sel', 'room', 'status', 'type', 'guests', 'n1', 'n2', 'total', 'service', 'paid', 'folio'].map((key) => ({ key }));
-  const frozen = Object.freeze([...cols]);
-  assert.deepEqual(u.arrangeGridEnd(frozen, 4).map((c) => c.key), ['sel', 'room', 'status', 'type', 'guests', 'n1', 'n2', 'total', 'service', 'paid', 'folio']);
-  const narrow = u.arrangeGridEnd(frozen, 1);
-  assert.deepEqual(narrow.map((c) => c.key), ['sel', 'room', 'status', 'type', 'guests', 'n1', 'n2', 'service', 'paid', 'folio', 'total']);
-  assert.notEqual(narrow, frozen, 'mảng MỚI (không sửa đầu vào)');
-  assert.equal(narrow.at(-1), cols[7], 'giữ NGUYÊN đối tượng cột (chỉ đổi chỗ)');
-  assert.deepEqual(u.arrangeGridEnd([{ key: 'room' }, { key: 'total' }], 1).map((c) => c.key), ['room', 'total'], 'thiếu cột tiền ⇒ không bịa cột');
+test('6 (#145): nhóm cuối cố định Tiền DV → Tiền thanh toán → Số dư Folio — khung hẹp KHÔNG đổi chỗ cột; lõi dính cột CUỐI = «Số dư Folio»', () => {
+  assert.deepEqual(u.GRID_END_COLS.map((c) => c.key), ['service', 'paid', 'folio']);
+  assert.equal(u.gridEndKeys, undefined);
+  assert.equal(u.arrangeGridEnd, undefined);
 });
 
 test('7: gridFindStep — ô chữ cùng luật máy chủ (cắt trắng · < 2 ký tự = không lọc · > 100 lỗi ĐÚNG ô) · ô Loại phòng id dương · không đổi ⇒ không gọi lại · xoá ⇒ bỏ lọc', () => {
@@ -187,20 +180,20 @@ function fitBox({ width, sticky = 4, shown = 3, typePx = 0, fillerPx = 0 } = {})
   return { x, log };
 }
 
-test('6 (hành vi): fitGrid — đổi ngưỡng dính theo bề ngang khung ⇒ dựng lại cột TRONG vùng Angular (zone.run) + markForCheck; không đổi ⇒ không dựng lại (không vòng lặp đo); khung hẹp dính «Tổng»', () => {
-  const wide = fitBox({ width: 1480, sticky: 4 });
+test('6 (hành vi): fitGrid — đổi ngưỡng dính theo bề ngang khung ⇒ dựng lại cột TRONG vùng Angular (zone.run) + markForCheck; không đổi ⇒ không dựng lại (không vòng lặp đo); khung hẹp dính «Số dư Folio»', () => {
+  const wide = fitBox({ width: 1480, sticky: 3 });
   wide.x.fitGrid();
-  assert.deepEqual([wide.log.zone, wide.log.rebuilt, wide.log.marks, wide.x.gridStickyEnd], [0, 0, 0, 4], '1920: vẫn dính 4 ⇒ không đụng cột');
-  const narrow = fitBox({ width: 1000, sticky: 4, shown: 1 });
+  assert.deepEqual([wide.log.zone, wide.log.rebuilt, wide.log.marks, wide.x.gridStickyEnd], [0, 0, 0, 3], '1920: vẫn dính cả ba ⇒ không đụng cột');
+  const narrow = fitBox({ width: 1000, sticky: 3, shown: 1 });
   narrow.x.fitGrid();
-  assert.deepEqual([narrow.log.zone, narrow.log.rebuilt, narrow.log.marks, narrow.x.gridStickyEnd], [1, 1, 1, 1], 'khung hẹp: chỉ «Tổng» dính ⇒ dựng lại cột đúng MỘT lần trong zone');
+  assert.deepEqual([narrow.log.zone, narrow.log.rebuilt, narrow.log.marks, narrow.x.gridStickyEnd], [1, 1, 1, 1], 'khung hẹp: chỉ «Số dư Folio» dính ⇒ dựng lại cột đúng MỘT lần trong zone');
   narrow.x.fitGrid();
   assert.equal(narrow.log.rebuilt, 1, 'đo lại cùng khung ⇒ không dựng lại thêm');
   const grow = fitBox({ width: 1480, sticky: 1 });
   grow.x.fitGrid();
-  assert.deepEqual([grow.x.gridStickyEnd, grow.log.rebuilt], [4, 1], 'khung giãn ra ⇒ trả lại dính 4');
+  assert.deepEqual([grow.x.gridStickyEnd, grow.log.rebuilt], [3, 1], 'khung giãn ra ⇒ trả lại dính cả ba');
   const type = u.typeColumnWidth(1000, 1, u.GRID_NIGHT_WIDTH, 1, u.GRID_TIMES_WIDTH);
-  assert.notEqual(type, u.typeColumnWidth(1000, 1, u.GRID_NIGHT_WIDTH, 4, u.GRID_TIMES_WIDTH), 'ca này phân biệt được nhóm dính 1 với 4 (nếu không, không bắt được đo sai nhóm)');
+  assert.notEqual(type, u.typeColumnWidth(1000, 1, u.GRID_NIGHT_WIDTH, 3, u.GRID_TIMES_WIDTH), 'ca này phân biệt được nhóm dính 1 với 3 (nếu không, không bắt được đo sai nhóm)');
   assert.equal(narrow.log.css['--rv-type-w'], `${type}px`, 'cột «Loại phòng» đo theo nhóm dính ĐANG áp (end = 1 sau khi đổi)');
   assert.equal(narrow.log.css['--rv-filler-h'], '180px', 'hàng đệm = chiều cao host − thanh cuộn − (bảng − hàng đệm cũ) = 600 − 20 − 400');
   const calm = fitBox({ width: 1000, sticky: 1, shown: 1, typePx: type, fillerPx: 180 });
@@ -223,11 +216,12 @@ test('6 (hành vi): scrollToToday — cuộn theo nhóm dính PHẢI ĐANG áp (
     return { left: frame.scrollLeft, pending: x.scrollPending };
   };
   const expect = (sticky, width) => u.todayScrollLeft(7, 12, width, u.GRID_ROOM_WIDTH - u.GRID_LEFT_COLS[3].width + 180, u.stickyEndWidth(sticky), u.GRID_TIMES_WIDTH);
-  assert.deepEqual(scroll(4, 926), { left: expect(4, 926), pending: false });
+  assert.deepEqual(scroll(3, 926), { left: expect(3, 926), pending: false });
   assert.deepEqual(scroll(1, 926), { left: expect(1, 926), pending: false });
-  assert.deepEqual(scroll(1, 880), { left: expect(1, 880), pending: false });
-  assert.notEqual(expect(1, 880), u.todayScrollLeft(7, 12, 880, u.GRID_ROOM_WIDTH, u.stickyEndWidth(1), u.GRID_TIMES_WIDTH), 'ca 880 px phân biệt khối dính ĐO THẬT (Loại phòng nhận phần dư) với bề rộng tối thiểu');
-  assert.notEqual(expect(4, 926), expect(1, 926), 'hai nhóm dính cho hai vị trí cuộn KHÁC nhau (nếu không, ca này không phân biệt được)');
+  assert.deepEqual(scroll(1, 980), { left: expect(1, 980), pending: false });
+  assert.notEqual(expect(1, 980), u.todayScrollLeft(7, 12, 980, u.GRID_ROOM_WIDTH, u.stickyEndWidth(1), u.GRID_TIMES_WIDTH), 'ca 980 px phân biệt khối dính ĐO THẬT (Loại phòng nhận phần dư) với bề rộng tối thiểu');
+  assert.deepEqual([scroll(3, 1100).left, scroll(1, 1100).left], [expect(3, 1100), expect(1, 1100)]);
+  assert.notEqual(expect(3, 1100), expect(1, 1100), 'hai nhóm dính cho hai vị trí cuộn KHÁC nhau (nếu không, ca này không phân biệt được)');
   const none = detailBox(mods, ['private scrollToToday('], { gridFrame: null, scrollPending: true });
   none.scrollToToday();
   assert.equal(none.scrollPending, false, 'chưa có khung ⇒ chỉ tắt cờ chờ cuộn');

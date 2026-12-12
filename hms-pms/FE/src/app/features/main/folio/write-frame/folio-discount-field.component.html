@@ -1,0 +1,13 @@
+<!-- write-frame/folio-discount-field.component.html — «Chiết khấu» CHUẨN CHUNG (dev 2026-12-10, ui-design dòng 55 · 58): MỘT nút ở MỘT chỗ «Thêm chiết khấu» ⇄ «Bỏ chiết khấu» (bỏ = xoá số rồi thu lại); mở ra «Theo % · Số tiền» + MỘT ô.
+     `inline` (dòng 59): một hàng trên lưới 4 phần — nút (1) · kiểu (2) · ô (1); không thì nút một hàng, dưới là kiểu (2) · ô (2). -->
+<div class="g-form-row g-form-row--4 g-items-center">
+  <div [class.g-col-full]="!inline()"><g-button type="text" size="sm" [icon]="shown ? 'close' : 'percent'" (click)="shown ? remove() : open()">{{ (shown ? 'folio.write.discountField.remove' : 'folio.write.discountField.add') | translate }}</g-button></div>
+  @if (shown) {
+    <ct-field class="g-col-2 mb-0" type="radio" [options]="options()['discountKind']" [dataSource]="kinds" valueField="id" nameField="name" />
+    @if (isPercent) {
+      <ct-field class="mb-0" [class.g-col-2]="!inline()" type="money" [size]="inline() ? 'sm' : undefined" [options]="options()['discountRate']" [maxDecimals]="3" [currency]="'%'" />
+    } @else {
+      <ct-field class="mb-0" [class.g-col-2]="!inline()" type="money" [size]="inline() ? 'sm' : undefined" [options]="options()['discountPrice']" [maxDecimals]="0" />
+    }
+  }
+</div>

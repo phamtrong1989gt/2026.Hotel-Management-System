@@ -158,6 +158,15 @@ public partial class ReservationService
             : (now, now);
     }
 
+    /// <summary>Như <see cref="BusinessClockAsync"/> nhưng cho giờ THỰC TẾ của khách (vào / rời): đồng hồ chưa tới ngày hệ thống ⇒ giờ đồng hồ thật (dev 2026-12-11).</summary>
+    private async Task<(DateTime Stamp, DateTime Now)> ActualClockAsync(CancellationToken ct)
+    {
+        var now = AppClock.Now;
+        return await _timeSystem.GetAsync(ct) is { } system
+            ? (ReservationActualTimeRules.ActualStamp(now, system.Date), ReservationActualTimeRules.ActualNow(now, system.Date))
+            : (now, now);
+    }
+
     private static APIResponse<TResult> Reject<TResult>(string code, string message) where TResult : class, ICommandRequestResult, new()
     {
         var response = APIResponseWith<TResult>.WithMessage(false, message);

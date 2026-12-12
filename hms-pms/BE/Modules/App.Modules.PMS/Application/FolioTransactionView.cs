@@ -56,26 +56,31 @@ public sealed class FolioTransactionView : IFolioTransactionView
         decimal Total, DateTime DateSystem, DateTime CreatedDate, int CreatedUser, string? Note, byte? ReferentType);
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-08-01-3 / R-06-01-27 (chỉ xem), R-08-03-5 (dấu theo loại), R-08-01-13 (đã thu ròng = TotalPaid). [Side-effect] Một lần đọc, phân trang trong bộ nhớ (giao dịch thanh toán của MỘT đơn).</remarks>
-    public async Task<FolioPaymentPage> ListPaymentsAsync(FolioPaymentQuery query, CancellationToken ct = default)
+    /// <remarks>[Rule] R-08-01-3 / R-06-01-27 (chỉ xem). [Side-effect] Một lần đọc, có trần.</remarks>
+    public async Task<IReadOnlyList<FolioLedgerRow>> ListLedgerAsync(int reservationId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(query);
-        var rows = await PaymentRowsAsync(query.ReservationId, ct);
-        var visible = rows.Where(x => x.ReferentType != ReferentCreateCancel && (query.IncludeCancelled || x.Page != FolioRules.CancelledPage) && (query.Kind is not { } kind || x.PaymentKind == kind))
-            .OrderByDescending(x => x.DateSystem).ThenByDescending(x => x.Id).ToList();
-        var size = Math.Clamp(query.PageSize <= 0 ? 50 : query.PageSize, 1, IFolioTransactionView.MaxCandidates);
-        var index = Math.Max(query.PageIndex, 1);
-        return new FolioPaymentPage
-        {
-            Items = visible.Skip((index - 1) * size).Take(size)
-                .Select(x => new FolioPaymentRow(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.Page, x.PaymentKind ?? 0, x.ServiceName, x.PaymentRef, PositiveAmount(x.PaymentKind, x.Total), x.Total,
-                    x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note, x.Page == FolioRules.CancelledPage))
-                .ToList(),
-            Total = visible.Count,
-            ByKind = KindTotals(rows),
-            PaidNet = -rows.Sum(x => x.Total),
-        };
+        var rows = await _transactions.SearchTopAsync(
+            IFolioTransactionView.MaxLedger + 1,
+            x => x.ReservationId == reservationId && (x.ReferentType == null || (x.ReferentType != ReferentCreateCancel && x.ReferentType != FolioRules.ReferentSplit)),
+            q => q.OrderBy(x => x.FolioReservationRoomId).ThenBy(x => x.Page).ThenBy(x => x.DateSystem).ThenBy(x => x.Id),
+            cancellationToken: ct);
+        return rows.Select(ToLedgerRow).ToList();
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FolioLedgerRow>> ListAllAsync(int reservationId, CancellationToken ct = default)
+    {
+        var rows = await _transactions.SearchTopAsync(
+            IFolioTransactionView.MaxLedger,
+            x => x.ReservationId == reservationId,
+            q => q.OrderByDescending(x => x.Id),
+            cancellationToken: ct);
+        return rows.Select(ToLedgerRow).ToList();
+    }
+
+    private static FolioLedgerRow ToLedgerRow(Transaction x)
+        => new(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.ServiceName, x.PaymentRef, x.Quantity, x.Price,
+            x.TotalDiscount, x.TotalService + x.TotalTax, x.Total, x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note);
 
     /// <inheritdoc />
     /// <remarks>[Rule] R-08-01-13: đã thu ròng = −Σ Total <c>Nature</c> 1; tiền phòng = Σ Total <c>Nature</c> 0 mã gán ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT (cặp huỷ trang 100 tự triệt tiêu). [Side-effect] Một lần đọc.</remarks>
@@ -86,10 +91,6 @@ public sealed class FolioTransactionView : IFolioTransactionView
         var payments = rows.Where(x => x.Nature == 1).ToList();
         return new FolioMoneyTotals(reservationId, -payments.Sum(x => x.Total), rows.Where(x => x.Nature == 0).Sum(x => x.Total), KindTotals(payments));
     }
-
-    private Task<List<MoneyRow>> PaymentRowsAsync(int reservationId, CancellationToken ct)
-        => _transactions.SearchAsync(x => x.ReservationId == reservationId && x.Nature == 1, null,
-            x => new MoneyRow(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.BindingCode, x.ServiceName, x.PaymentRef, x.Total, x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note, x.ReferentType), ct);
 
     /// <summary>Tổng HIỆU LỰC (không trang 100, không dòng đảo dấu) theo loại 0..3 — luôn đủ bốn phần tử.</summary>
     private static List<FolioPaymentKindTotal> KindTotals(IReadOnlyCollection<MoneyRow> payments)
@@ -104,7 +105,7 @@ public sealed class FolioTransactionView : IFolioTransactionView
     private static decimal PositiveAmount(byte? kind, decimal total) => kind == KindRefund ? total : -total;
 
     private static bool IsCancelled(Transaction row, HashSet<int> reversed)
-        => row.ReferentType == ReferentCreateCancel || (row.Page == FolioRules.CancelledPage && reversed.Contains(row.Id));
+        => row.ReferentType is ReferentCreateCancel or FolioRules.ReferentSplit || (row.Page == FolioRules.CancelledPage && reversed.Contains(row.Id));
 
     private static FolioTransactionRef ToRef(Transaction x, bool cancelled)
         => new(x.Id, x.HotelId, x.ReservationId, x.UseReservationRoomId, x.FolioReservationRoomId, x.ServiceName, x.BindingCode, x.PaymentKind, x.PostMode, x.Page, x.Total, x.DateSystem, x.Note, x.CreatedUser, cancelled);

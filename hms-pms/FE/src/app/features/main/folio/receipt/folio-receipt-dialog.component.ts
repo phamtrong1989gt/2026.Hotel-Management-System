@@ -6,13 +6,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn, SimpleTableRowTone } from '@ui/simple-table';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { DialogHeaderAction } from '@ui/dialogs/dialog-header/dialog-header.component';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
-import { FolioPrintResultDTO, FolioReceiptBodyDTO, FolioReceiptDTO, FolioReceiptFolioDTO, FolioReceiptSectionDTO } from '../folio.model';
+import { FolioPrintResultDTO, FolioReceiptBodyDTO, FolioReceiptDTO, FolioReceiptFolioDTO, FolioReceiptGroupDTO, FolioReceiptSectionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { folioMoney, mustStop, numOrNull } from '../folio.util';
-import { RECEIPT_ALL_PAGES, buildReceiptParams, buildReceiptPrintPayload, mayOpenPrint, receiptInfoLines, receiptPrintAction } from '../folio.dot2.util';
+import { folioDate, folioMoney, folioNumber, mustStop, numOrNull } from '../folio.util';
+import { ReceiptRow, receiptRows, RECEIPT_ALL_PAGES, buildReceiptParams, buildReceiptPrintPayload, mayOpenPrint, receiptInfoLines, receiptPrintAction } from '../folio.dot2.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -36,6 +37,29 @@ export interface FolioReceiptData {
 })
 export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<FolioReceiptDTO, never, FolioService> implements OnInit {
   override moduleName = 'Folio';
+  readonly lineColumns: SimpleTableColumn<ReceiptRow>[] = [
+    { key: 'dateSystem', label: 'folio.col.dateSystem', width: '7rem', format: (v) => folioDate(v as string) },
+    { key: 'name', label: 'folio.col.service' },
+    { key: 'quantity', label: 'folio.col.quantity', type: 'number', format: (v) => folioNumber(v as number) },
+    { key: 'price', label: 'folio.col.price', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'totalDiscount', label: 'folio.col.totalDiscount', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'totalService', label: 'folio.col.totalService', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'totalTax', label: 'folio.col.totalTax', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'total', label: 'folio.col.total', type: 'number', format: (v) => folioMoney(v as number), footerClass: 'g-text--strong' },
+  ];
+  /** Dòng sản phẩm con tô nền nhạt để tách khỏi dòng dịch vụ. */
+  readonly subTone: SimpleTableRowTone<ReceiptRow> = (row) => (row.sub ? 'muted' : null);
+  private readonly groupTables = new WeakMap<FolioReceiptGroupDTO, { rows: ReceiptRow[]; footer: { total: number } }>();
+
+  /** Hàng + dòng tổng của một nhóm dịch vụ; giữ một bản cho mỗi nhóm để bảng không vẽ lại mỗi lượt. */
+  groupTable(group: FolioReceiptGroupDTO): { rows: ReceiptRow[]; footer: { total: number } } {
+    let table = this.groupTables.get(group);
+    if (!table) {
+      table = { rows: receiptRows(group.lines), footer: { total: group.total } };
+      this.groupTables.set(group, table);
+    }
+    return table;
+  }
   override modulePrefix = 'folio';
 
   /** Trạng thái nạp danh sách Folio (lỗi ⇒ «Thử lại»). */

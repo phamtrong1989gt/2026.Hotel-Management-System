@@ -17,7 +17,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { ReservationRoomDTO } from '../reservation.model';
 import { ReservationAvailabilityDTO, ReservationFormContextDTO } from '../reservation.command.model';
 import { defaultStay, statusKey } from '../reservation.util';
-import { DIALOG_DAY, businessStamp, composeActual } from '../reservation.dialog.util';
+import { DIALOG_DAY, actualDefaultStamp, composeActual } from '../reservation.dialog.util';
 import { batchRunColor, previewFallbackCode, stayShortText } from '../reservation.band.util';
 import { BAND_FORMAT } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
@@ -205,13 +205,13 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   get actualSet(): boolean { return !!this.form.get('actualCheckOutTime')?.value; }
 
   /** Ngày của giờ thực tế chung = NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4 — trước: ngày đồng hồ); chưa nạp ngày hệ thống ⇒ ngày máy khách (máy chủ kiểm lại). */
-  private get actualDay(): string { return businessStamp(this.context?.systemDate ?? null, new Date()).slice(0, 10); }
+  private get actualDay(): string { return actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(0, 10); }
 
   /** Ngày hệ thống dd/MM/yyyy hiện cạnh ô giờ thực tế chung (#102 mục 4). */
-  get actualDayText(): string { return this.context?.systemDate ? formatDateTime(this.context.systemDate, DIALOG_DAY) || '' : ''; }
+  get actualDayText(): string { return this.context?.systemDate ? formatDateTime(actualDefaultStamp(this.context.systemDate, new Date()), DIALOG_DAY) || '' : ''; }
 
   /** Giờ «HH:mm» hiện tại — mặc định của ô giờ nhận / trả thực tế chung (sửa được). */
-  private get nowTime(): string { return businessStamp(this.context?.systemDate ?? null, new Date()).slice(11, 16); }
+  private get nowTime(): string { return actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(11, 16); }
 
   /** Ngày trả mới tối thiểu = ngày HT + 1 (Y8). */
   get minCheckOutDate(): Date | undefined {

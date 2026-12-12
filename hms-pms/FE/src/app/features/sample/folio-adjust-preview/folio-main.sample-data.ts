@@ -9,7 +9,7 @@ import { FOLIO_CANCELLED_PAGE } from '../../main/folio/folio.model';
 // ───────────────────────────── Ca (?state=) của «Màn Folio» ─────────────────────────────
 
 /** Mười một ca của M1: mặc định · Sổ quỹ chung · bill rỗng · bill đã huỷ · nạp · lỗi nạp · đang chọn dòng · đã đổi Folio ghi · nhiều Folio (16: cuộn + phân trang + tìm) · tên phòng dài / nhiều phòng · lồng sâu (Folio 3 trang + HỦY, đang ở Trang 2). Folio KHÔNG có điều chỉnh (dev 2026-12-08): ghi sai thì huỷ rồi ghi lại. */
-export const MAIN_STATES = ['default', 'main', 'empty', 'cancelled', 'loading', 'error', 'selection', 'switched', 'many', 'long', 'deep', 'auto-move'] as const;
+export const MAIN_STATES = ['default', 'main', 'empty', 'cancelled', 'no-post-role', 'types-loading', 'types-error', 'loading', 'error', 'selection', 'switched', 'many', 'long', 'deep', 'auto-move'] as const;
 export type MainState = (typeof MAIN_STATES)[number];
 
 /** Đọc `?state=` của khung nhìn «Màn Folio»; lạ ⇒ `default`. */
@@ -31,6 +31,10 @@ export interface MainCase {
   selected: number[];
   /** Bộ Folio của đơn: 5 (mặc định) · 16 (phân trang) · tên dài. */
   cards: CardSet;
+  /** v2.8: người dùng KHÔNG có quyền PostService ⇒ cả dãy nút loại dịch vụ ẨN (mục thiếu quyền ẨN, không khoá). */
+  noPostRole?: boolean;
+  /** v2.8: loại dịch vụ (nạp riêng bằng `postContext(…, 'service')` — đã có ở màn thật) đang nạp hoặc lỗi nạp; phần còn lại của màn đã sẵn sàng. */
+  types?: 'loading' | 'error';
 }
 
 /** Bộ Folio của đơn mẫu. */
@@ -41,6 +45,9 @@ export const MAIN_CASES: Record<MainState, MainCase> = {
   main: { phase: 'ready', folioKey: 0, page: 1, selected: [], cards: 'few' },
   empty: { phase: 'ready', folioKey: 12, page: 1, selected: [], cards: 'few' },
   cancelled: { phase: 'ready', folioKey: 10, page: FOLIO_CANCELLED_PAGE, selected: [], cards: 'few' },
+  'no-post-role': { phase: 'ready', folioKey: 10, page: 1, selected: [], cards: 'few', noPostRole: true },
+  'types-loading': { phase: 'ready', folioKey: 10, page: 1, selected: [], cards: 'few', types: 'loading' },
+  'types-error': { phase: 'ready', folioKey: 10, page: 1, selected: [], cards: 'few', types: 'error' },
   loading: { phase: 'loading', folioKey: 10, page: 1, selected: [], cards: 'few' },
   error: { phase: 'error', folioKey: 10, page: 1, selected: [], cards: 'few' },
   selection: { phase: 'ready', folioKey: 10, page: 1, selected: [3101, 3102, 3103], cards: 'few' },
@@ -52,7 +59,7 @@ export const MAIN_CASES: Record<MainState, MainCase> = {
   'auto-move': { phase: 'ready', folioKey: 10, page: 1, selected: [], cards: 'few' },
 };
 
-/** Giao dịch ghi lại → giao dịch đã huỷ mà nó thay thế («Huỷ và ghi lại»). */
+/** Giao dịch ghi lại → giao dịch đã huỷ mà nó thay thế (chỉ còn ở dữ liệu cũ). */
 export const REPLACES: Record<number, number> = { 3101: 3105 };
 
 // ───────────────────────────── Giao dịch ─────────────────────────────
@@ -74,9 +81,9 @@ function tx(id: number, p: Partial<FolioTransactionDTO> & Pick<FolioTransactionD
 /** Bill P.103 trang 1 — ba giao dịch đầu cùng số với hộp Điều chỉnh (R = 1.100.000 / 550.000 / 330.000). */
 const P103_PAGE1: FolioTransactionDTO[] = [
   tx(3101, { serviceName: 'Ăn sáng buffet', serviceTypeId: 2, serviceTypeName: 'Ăn uống', quantity: 2, price: 625_000, totalDiscount: 250_000, totalFirstTax: 1_000_000, taxRate: 10, totalTax: 100_000, total: 1_100_000, dateSystem: '2026-12-04' }),
-  tx(3102, { serviceName: 'Giặt ủi', serviceTypeId: 3, serviceTypeName: 'Giặt ủi', quantity: 5, price: 110_000, totalDiscount: 50_000, totalFirstTax: 500_000, taxRate: 10, totalTax: 50_000, total: 550_000, dateSystem: '2026-12-03', note: 'Giặt gấp trong ngày' }),
-  tx(3103, { serviceName: 'Minibar', billType: 1, serviceTypeId: 4, serviceTypeName: 'Minibar', quantity: 1, price: 300_000, totalFirstTax: 300_000, taxRate: 10, totalTax: 30_000, total: 330_000, dateSystem: '2026-12-03' }),
-  tx(3104, { serviceName: 'Nước suối (giá đã gồm phí, thuế)', serviceTypeId: 4, serviceTypeName: 'Minibar', quantity: 4, price: 25_000, totalDiscount: 10_000, totalFirstTax: 79_365, taxRate: 8, totalTax: 6_667, serviceRate: 5, totalService: 3_968, total: 90_000, dateSystem: '2026-12-03' }),
+  tx(3102, { serviceName: 'Giặt ủi', serviceTypeId: 3, serviceTypeName: 'Tiện ích và vận chuyển', quantity: 5, price: 110_000, totalDiscount: 50_000, totalFirstTax: 500_000, taxRate: 10, totalTax: 50_000, total: 550_000, dateSystem: '2026-12-03', note: 'Giặt gấp trong ngày' }),
+  tx(3103, { serviceName: 'Minibar', billType: 1, serviceTypeId: 4, serviceTypeName: 'Minibar và đồ uống', quantity: 1, price: 300_000, totalFirstTax: 300_000, taxRate: 10, totalTax: 30_000, total: 330_000, dateSystem: '2026-12-03' }),
+  tx(3104, { serviceName: 'Nước suối (giá đã gồm phí, thuế)', serviceTypeId: 4, serviceTypeName: 'Minibar và đồ uống', quantity: 4, price: 25_000, totalDiscount: 10_000, totalFirstTax: 79_365, taxRate: 8, totalTax: 6_667, serviceRate: 5, totalService: 3_968, total: 90_000, dateSystem: '2026-12-03' }),
   tx(3110, { serviceName: 'Tiền phòng đêm', serviceTypeId: 1, serviceTypeName: 'Tiền phòng', bindingCode: 'ROOM_DAY', quantity: 1, price: 800_000, totalFirstTax: 800_000, taxRate: 10, totalTax: 80_000, total: 880_000, dateSystem: '2026-12-02' }),
   tx(3111, { serviceName: 'Tiền phòng đêm', serviceTypeId: 1, serviceTypeName: 'Tiền phòng', bindingCode: 'ROOM_DAY', quantity: 1, price: 800_000, totalFirstTax: 800_000, taxRate: 10, totalTax: 80_000, total: 880_000, dateSystem: '2026-12-03' }),
   tx(3120, { serviceName: 'Thanh toán tiền mặt', serviceTypeId: 9, serviceTypeName: 'Thanh toán', nature: 1, paymentKind: 0, isCash: true, hasRealCash: true, quantity: 1, price: -2_000_000, totalFirstTax: -2_000_000, total: -2_000_000, dateSystem: '2026-12-04', paymentRef: 'PT-0001' }),
@@ -84,11 +91,11 @@ const P103_PAGE1: FolioTransactionDTO[] = [
 
 const P103_PAGE2: FolioTransactionDTO[] = [
   tx(3130, { serviceName: 'Cà phê sáng', serviceTypeId: 2, serviceTypeName: 'Ăn uống', quantity: 2, price: 45_000, totalFirstTax: 90_000, taxRate: 10, totalTax: 9_000, total: 99_000, page: 2, dateSystem: '2026-12-04' }),
-  tx(3131, { serviceName: 'Đưa đón sân bay', serviceTypeId: 5, serviceTypeName: 'Vận chuyển', quantity: 1, price: 50_000, totalFirstTax: 50_000, taxRate: 10, totalTax: 5_000, total: 55_000, page: 2, dateSystem: '2026-12-04' }),
+  tx(3131, { serviceName: 'Đưa đón sân bay', serviceTypeId: 3, serviceTypeName: 'Tiện ích và vận chuyển', quantity: 1, price: 50_000, totalFirstTax: 50_000, taxRate: 10, totalTax: 5_000, total: 55_000, page: 2, dateSystem: '2026-12-04' }),
 ];
 
 const P103_PAGE3: FolioTransactionDTO[] = [
-  tx(3160, { serviceName: 'Spa thư giãn', serviceTypeId: 6, serviceTypeName: 'Spa', quantity: 1, price: 600_000, totalFirstTax: 600_000, taxRate: 10, totalTax: 60_000, total: 660_000, page: 3, dateSystem: '2026-12-04' }),
+  tx(3160, { serviceName: 'Spa thư giãn', serviceTypeId: 6, serviceTypeName: 'Spa & giải trí', quantity: 1, price: 600_000, totalFirstTax: 600_000, taxRate: 10, totalTax: 60_000, total: 660_000, page: 3, dateSystem: '2026-12-04' }),
   tx(3161, { serviceName: 'Thanh toán thẻ', serviceTypeId: 9, serviceTypeName: 'Thanh toán', nature: 1, paymentKind: 0, quantity: 1, price: -660_000, totalFirstTax: -660_000, total: -660_000, page: 3, paymentRef: 'POS-5521', dateSystem: '2026-12-04' }),
 ];
 
@@ -222,7 +229,7 @@ export function detailOf(id: number): FolioTransactionDetailDTO | null {
   const own = OWN[id] ?? {};
   return {
     ...row, items: id === 3103 ? [{ id: 1, productId: 1, productName: 'Bia lon 330ml', warehouseId: 1, quantity: 2, price: 100_000, total: 200_000 }, { id: 2, productId: 2, productName: 'Snack khoai tây', warehouseId: 1, quantity: 1, price: 100_000, total: 100_000 }] : [], relatedIds: [], replacedById: id === 3105 ? 3101 : null, folioName: row.folioReservationRoomId === 0 ? 'MAIN' : `Folio ${row.folioReservationRoomId}`,
-    remainingQuantity: null, remainingTotal: null, discountRate: own.rate ?? null, discountPrice: own.price ?? null, replaceBlockCode: null, replaceBlockMessage: null,
+    remainingQuantity: null, remainingTotal: null, discountRate: own.rate ?? null, discountPrice: own.price ?? null,
   };
 }
 

@@ -55,7 +55,7 @@ function tsFields(model, name) {
 const sortUniq = (a) => [...new Set(a)].sort();
 
 // ── Service ⇔ Controller ───────────────────────────────────────────────────
-test('Service: mọi đường dẫn có thật ở FolioController và ngược lại (29 endpoint: 16 + 7 + 4 + AmountPreview dev 2026-12-03 + GetOrderSummaries dev 2026-12-09); lệnh ghi qua mutation pipe', () => {
+test('Service: mọi đường dẫn có thật ở FolioController và ngược lại (29 endpoint: 16 + 6 + 4 + AmountPreview dev 2026-12-03 + GetOrderSummaries dev 2026-12-09 + SplitPayment dev 2026-12-11); lệnh ghi qua mutation pipe', () => {
   const svc = code(raw(DIR, 'folio.service.ts'));
   // `FolioPickerService` (cuối tệp) trỏ route của Đặt phòng — soi riêng ở ca «Màn chọn đơn»; riêng lời gọi `folioUrl` của nó là endpoint của Folio.
   const [own, picker] = svc.split('export class FolioPickerService');
@@ -179,8 +179,7 @@ test('Thân lệnh ghi LUÔN đủ trường và tên khớp từng thuộc tín
     ['FolioProductLinePayload', 'FolioProductLine'],
     // đợt 2
     ['MoveTransactionPayload', 'MoveFolioTransactionCommand'], ['ReceiptPrintPayload', 'LogFolioReceiptPrintCommand'], ['PostPaymentOnBehalfPayload', 'PostFolioPaymentOnBehalfCommand'],
-    ['PostPaymentAllBillsPayload', 'PostFolioPaymentAllBillsCommand'], ['ExpectedBillPayload', 'FolioExpectedBill'], ['ReplaceTransactionPayload', 'ReplaceFolioTransactionCommand'],
-    ['ExpectedStatePayload', 'FolioExpectedState'],
+    ['PostPaymentAllBillsPayload', 'PostFolioPaymentAllBillsCommand'], ['ExpectedBillPayload', 'FolioExpectedBill'],
   ];
   for (const [ts, cs] of pairs) assert.deepEqual(sortUniq(tsFields(model, ts)), sortUniq(cmd(cs)), `${ts} ⇔ ${cs}`);
   assert.match(model, /transactionId: number; hasRealCash: boolean/);
@@ -232,7 +231,6 @@ test('Mọi lệnh ghi tiền / thông tin khách / cấu hình đi qua sendWith
     ['post-service/folio-post-service-form.component.ts', 'postService'], ['adjust/folio-adjust-form.component.ts', 'adjustPartial'], ['compensation/folio-compensation-form.component.ts', 'postCompensation'],
     ['discount/folio-discount-form.component.ts', 'postDiscount'], ['payment/folio-payment-form.component.ts', 'postPayment'], ['cancel/folio-cancel-form.component.ts', 'cancelTransaction'],
     ['move/folio-move-form.component.ts', 'moveTransaction'], ['on-behalf/folio-on-behalf-form.component.ts', 'postPaymentOnBehalf'], ['pay-all/folio-pay-all-form.component.ts', 'postPaymentAllBills'],
-    ['replace/folio-replace-form.component.ts', 'replaceTransaction'],
   ]) {
     const text = code(raw(DIR, file));
     assert.match(text, new RegExp(`this\\.submit\\(draft, \\(requestId\\) => this\\.service\\.${call}\\(\\{ \\.\\.\\.draft, requestId \\}\\)`), `${file} gửi ${call} qua submit`);
@@ -245,7 +243,7 @@ test('Mọi lệnh ghi tiền / thông tin khách / cấu hình đi qua sendWith
   // không nơi nào khác gọi lệnh ghi trực tiếp
   for (const f of tsFiles().filter((x) => !x.endsWith('folio.service.ts'))) {
     const text = code(readFileSync(f, 'utf8'));
-    for (const call of ['postService', 'adjustPartial', 'postCompensation', 'postDiscount', 'postPayment', 'cancelTransaction', 'savePageInfo', 'saveSetting', 'moveTransaction', 'postPaymentOnBehalf', 'postPaymentAllBills', 'replaceTransaction']) {
+    for (const call of ['postService', 'adjustPartial', 'postCompensation', 'postDiscount', 'postPayment', 'cancelTransaction', 'savePageInfo', 'saveSetting', 'moveTransaction', 'postPaymentOnBehalf', 'postPaymentAllBills']) {
       for (const hit of text.matchAll(new RegExp(`this\\.service\\.${call}\\(`, 'g'))) {
         const before = text.slice(Math.max(0, hit.index - 160), hit.index);
         assert.match(before, /requestId\) =>\s*$/, `${f}: ${call} chỉ gọi trong closure nhận requestId của sendWithIntent`);
@@ -268,7 +266,7 @@ test('RequestId: mã chờ riêng theo (việc, đơn) — kho theo người dù
     ['post-service/folio-post-service-form.component.ts', '`service:${data.reservationId}`'], ['payment/folio-payment-form.component.ts', '`pay:${data.kind}:${data.reservationId}`'],
     ['compensation/folio-compensation-form.component.ts', '`compensation:${data.reservationId}`'], ['discount/folio-discount-form.component.ts', '`discount:${data.reservationId}`'],
     ['move/folio-move-form.component.ts', '`move:${data.mode}:${data.reservationId}:${hash53(data.plan.ids.join(\'-\'))}`'], ['on-behalf/folio-on-behalf-form.component.ts', '`onbehalf:${data.reservationId}`'],
-    ['pay-all/folio-pay-all-form.component.ts', '`payall:${data.reservationId}`'], ['replace/folio-replace-form.component.ts', '`replace:${data.reservationId}:${data.tx.id}`'],
+    ['pay-all/folio-pay-all-form.component.ts', '`payall:${data.reservationId}`'],
   ]) assert.ok(code(raw(DIR, file)).includes(scope), `${file} có phạm vi mã chờ riêng`);
 });
 
@@ -301,10 +299,10 @@ test('Bản đọc cấu hình / thông tin khách: chặn Lưu tới khi tải 
 });
 
 // ── Quyền · route ──────────────────────────────────────────────────────────
-test('Quyền FE ⇔ [AuthorizePermission] của FolioController (hai mươi quyền: 11 đợt 1 + 7 đợt 2 + 2 đợt 3, fail-closed)', () => {
+test('Quyền FE ⇔ [AuthorizePermission] của FolioController (mười chín quyền: 11 đợt 1 + 6 đợt 2 + 2 đợt 3, fail-closed)', () => {
   const model = code(raw(DIR, 'folio.model.ts'));
   const list = [...(/FOLIO_ROLE_ACTIONS = \[([\s\S]*?)\] as const/.exec(model)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  assert.equal(list.length, 20);
+  assert.equal(list.length, 19);
   const be = [...controller().matchAll(/AuthorizePermission\("(\w+)"\)/g)].map((m) => m[1]);
   assert.deepEqual(sortUniq(list), sortUniq(be));
   assert.match(code(raw(DIR, 'folio.component.ts')), /for \(const a of FOLIO_ROLE_ACTIONS\) keys\[a\] \?\?= `__no-role-\$\{a\}__`/);
@@ -354,7 +352,7 @@ test('M1 toàn màn hình KHÔNG footer; mở bằng dialog-fullscreen; hộp th
   assert.equal(htmlOf('main/folio-main.component.html').includes('g-dialog-footer'), false);
   assert.match(code(raw(DIR, 'folio.component.ts')), /panelClass: \['dialog-fullscreen'\]/);
   for (const f of ['compensation/folio-compensation-form.component.html', 'discount/folio-discount-form.component.html', 'adjust/folio-adjust-form.component.html', 'cancel/folio-cancel-form.component.html', 'page-info/folio-page-info-form.component.html', 'setting/folio-setting-form.component.html',
-    'move/folio-move-form.component.html', 'on-behalf/folio-on-behalf-form.component.html', 'pay-all/folio-pay-all-form.component.html', 'replace/folio-replace-form.component.html']) {
+    'move/folio-move-form.component.html', 'on-behalf/folio-on-behalf-form.component.html', 'pay-all/folio-pay-all-form.component.html']) {
     assert.match(htmlOf(f), /<g-dialog-footer[^>]*\[hideSaveNew\]="true"/, `${f} ẩn Lưu & thêm mới`);
   }
   for (const f of ['post-service/folio-post-service-form.component.html', 'payment/folio-payment-form.component.html']) {
@@ -372,7 +370,7 @@ test('Tiêu đề nhóm có icon (UL24) và mọi hộp có ghi chú lỗi ở �
     const text = code(readFileSync(f, 'utf8'));
     for (const h of text.matchAll(/<h3 class="g-h6[^>]*>([\s\S]*?)<\/h3>/g)) assert.match(h[1], /<mat-icon/, `${f}: tiêu đề nhóm thiếu icon`);
   }
-  for (const f of ['post-service', 'payment', 'compensation', 'discount', 'adjust', 'cancel', 'move', 'on-behalf', 'pay-all', 'replace'].map((d) => `${d}/folio-${d}-form.component.html`)) {
+  for (const f of ['post-service', 'payment', 'compensation', 'discount', 'adjust', 'cancel', 'move', 'on-behalf', 'pay-all'].map((d) => `${d}/folio-${d}-form.component.html`)) {
     assert.match(htmlOf(f), /@if \(topNote\)/, `${f}: topNote`);
   }
 });
@@ -409,7 +407,7 @@ test('KHÔNG SCSS riêng, KHÔNG style nội tuyến; CHỈ M1, thân M5 và kh�
 });
 
 test('Ô tiền PMS: luật kiểm đọc GIÁ TRỊ, không trả lại control.errors (lỗi lượt trước — ô đỏ mãi); lỗi moneyInput do ct-money tự gắn (lessons #18)', () => {
-  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'setting/folio-setting-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'replace/folio-replace-form.component.ts']) {
+  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'setting/folio-setting-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts']) {
     const text = code(raw(DIR, f));
     assert.match(text, /moneyValueOf\(control\.value\)/, `${f}: moneyValueOf`);
   }
@@ -437,7 +435,7 @@ test('Chặn bấm đúp lúc hỏi xác nhận: cờ `asking` bật TRƯỚC kh
   assert.ok(ask.indexOf('this.asking = true;') > 0 && ask.indexOf('this.asking = true;') < ask.indexOf('this.dialog.open('), 'cờ bật TRƯỚC dialog.open');
   assert.match(ask, /finally \{\s*this\.asking = false;/);
   assert.match(base, /this\.context\.canOpen && !this\.saving && !this\.asking/);
-  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'pay-all/folio-pay-all-form.component.ts', 'replace/folio-replace-form.component.ts']) {
+  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'pay-all/folio-pay-all-form.component.ts']) {
     assert.match(code(raw(DIR, f)), /override saveApi = \(_isEdit: boolean\): any => \{\s*if \(this\.asking\) return null;/, `${f}: saveApi bỏ lần bấm thừa`);
   }
 });
@@ -453,7 +451,8 @@ test('Hộp điều chỉnh: nạp sản phẩm có xử lý lỗi + «Nạp l�
 
 test('Hộp huỷ: cột «tiền mặt thật» chỉ hiện khi có dòng tiền mặt của ca đã chốt (sourceShiftClosed, R-08-04-18)', () => {
   const html = htmlOf('cancel/folio-cancel-form.component.html');
-  assert.equal((html.match(/@if \(anyFlag\)/g) ?? []).length >= 3, true);
+  assert.match(code(raw(DIR, 'cancel/folio-cancel-form.component.ts')), /\.\.\.\(this\.anyFlag \? \[\{ key: 'realCash'/, 'cột chỉ dựng khi có dòng thuộc diện hỏi');
+  assert.match(html, /@if \(anyFlag\) \{ <p [^>]*>\{\{ 'folio\.cancel\.realCashHint'/, 'câu giải thích ẩn cùng cột');
   assert.match(code(raw(DIR, 'folio.util.ts')), /row\.isCash && row\.sourceShiftClosed === true/);
   assert.ok(csProps(join(BE, 'Application', 'DTO', 'FolioTransactionDTO.cs')).includes('sourceShiftClosed'));
 });
@@ -475,14 +474,14 @@ test('v2.2 / v2.3: mọi footer form có [jumpToInvalid]="true" (validate = lõi
     }
     for (const pipe of text.matchAll(/([\w.?]+)\s*\|\s*number\b/g)) assert.match(pipe[1], /(taxRate|serviceRate|percent|quantity)$/i, `${f}: «${pipe[1]} | number» — tiền phải qua money()`);
   }
-  assert.ok(footers >= 15, `đếm được footer (${footers})`);
+  assert.ok(footers >= 14, `đếm được footer (${footers})`);
   for (const f of tsFiles()) assert.equal(/formatNumber\(/.test(code(readFileSync(f, 'utf8'))), false, `${f}: không formatNumber cho tiền`);
   const main = code(raw(DIR, 'main', 'folio-main.component.ts'));
   const header = /get headerActions\(\): DialogHeaderAction\[\] \{[\s\S]*?\n  \}\n/.exec(main)?.[0] ?? '';
   assert.ok(header.length > 100, 'có headerActions');
   for (const row of ['openMove', 'openAdjust()', 'openReplace', 'openCancel', 'openDetail', 'selectedIds', 'chosenRows', 'withRows', 'moveState']) assert.equal(header.includes(row), false, `⋮ đầu hộp không có ${row}`);
   const sel = /private buildSelectionActions\(\)[\s\S]*?\n  \}\n/.exec(main)?.[0] ?? '';
-  for (const call of ["openMove('page')", "openMove('folio')", 'openReplace()', 'openCancel()']) assert.ok(sel.includes(call), `dải chọn có ${call}`);
+  for (const call of ["openMove('page')", "openMove('folio')", 'openCancel()']) assert.ok(sel.includes(call), `dải chọn có ${call}`);
   assert.equal(/openAdjust\(|FolioAdjustFormComponent\b/.test(main + htmlOf('main/folio-main.component.html')), false, 'dev 2026-12-08: gỡ lối vào «Điều chỉnh một phần»');
   const html = htmlOf('main/folio-main.component.html');
   assert.match(html, /@if \(selectedIds\.length > 0\) \{\s*<div class="fo-selbar"[\s\S]*?\} @else \{\s*<div class="fo-toolbar"/, 'dải chọn THAY hàng công cụ cùng chỗ');
@@ -552,7 +551,7 @@ test('vòng 3: cột Phòng ≥ 64 px · chân bảng «Cộng n dòng» ngắn 
   const html = htmlOf('checkout-condition/folio-checkout-condition.component.html');
   assert.match(html, /\{\{ noIssueKey \| translate \}\}/, 'r3-3: chọn câu theo loại');
   assert.equal(html.includes("'folio.condition.noIssue' |"), false, 'r3-3: không còn câu Check-out cứng');
-  assert.match(html, /@if \(dto\.bills\.length > 0\) \{\s*<table[\s\S]*?<\/table>\s*\} @else \{\s*<p class="[^"]*g-text--muted[^"]*"[^>]*>\{\{ 'folio\.condition\.noBills' \| translate \}\}<\/p>/, 'r3-4: rỗng ⇒ ẩn bảng, chỉ câu chữ phụ');
+  assert.match(html, /@if \(dto\.bills\.length > 0\) \{\s*<g-simple-table[\s\S]*?<\/g-simple-table>\s*\} @else \{\s*<p class="[^"]*g-text--muted[^"]*"[^>]*>\{\{ 'folio\.condition\.noBills' \| translate \}\}<\/p>/, 'r3-4: rỗng ⇒ ẩn bảng, chỉ câu chữ phụ');
   assert.equal(/<td colspan="4"[^>]*>\{\{ 'folio\.condition\.noBills'/.test(html), false, 'r3-4: bỏ dòng rỗng trong bảng');
 });
 
@@ -642,15 +641,125 @@ test('vòng 4 R4-11 / R4-12: mọi hộp g-note--error có NOFIELD-OK kèm lý d
   assert.equal((ts.match(/from '\.\.\/folio\.model';/g) ?? []).length, 1, 'R4-12: một import từ folio.model');
 });
 
-test('Hộp Thêm dịch vụ: ô khoá khớp ControlOptions, đang gửi thì × không đóng, giá từng món nằm trong form, phần nhập dở của dịch vụ khác được giữ', () => {
+test('Hộp Thêm dịch vụ: ô khoá khớp ControlOptions, đang gửi thì × không đóng, giá món chỉ hiện số, phần nhập dở của dịch vụ khác được giữ', () => {
   const ts = code(raw(DIR, 'post-service/folio-post-service-form.component.ts'));
   assert.match(ts, /updateControlOptionsValueByName\(name\)/, 'bật / khoá ô cập nhật cả options (ct-* bật lại theo options khi được dựng)');
   assert.equal(/\.get\('price'\)!?\.(enable|disable)\(/.test(ts), false, 'không bật / khoá ô giá ngoài setEnabled');
   assert.match(ts, /confirmClose = async \(\): Promise<boolean> => !this\.saving &&/);
-  assert.match(ts, /setControl\('productPrices'/);
+  assert.equal(/productPrices|priceOptions/.test(ts), false, 'giá món không sửa được (dev 2026-12-11)');
   assert.equal(/drafts\.clear\(\)/.test(ts), false, 'ghi xong chỉ bỏ phần của dịch vụ vừa ghi');
   const body = htmlOf('post-service/folio-post-body.component.html');
-  assert.match(body, /<ct-money class="input-sm" \[options\]="price"/);
-  assert.equal(/ct-money[^>]*standalone/.test(body), false, 'giá món không là ô rời ngoài form');
+  assert.equal(/<ct-money/.test(body), false, 'bảng món không có ô nhập giá');
   assert.match(code(raw(DIR, 'post-service/folio-post-body.component.ts')), /if \(!\(event instanceof Event\)\) return;/, 'nút ✕ ô tìm phát (enter) với chuỗi');
+});
+
+// ── v2.8 (dev 2026-12-10 «áp vào thật đi»): tab giả «+» · nút theo LOẠI · hộp hai / ba cột · lưới 4 phần · dải tab cao đều · mũi tên menu ──
+test('v2.8: «+ Trang mới» là TAB GIẢ liền sau dải tab (nét đứt, ngoài role=tablist), tab «Đã huỷ» nhạt, dải tab cao đều', () => {
+  const html = htmlOf('main/folio-main.component.html');
+  const ts = code(raw(DIR, 'main', 'folio-main.component.ts'));
+  const ghost = /<button type="button" class="fo-t2tab fo-t2tab--new"[^>]*>/.exec(html)?.[0] ?? '';
+  assert.match(ghost, /\[attr\.aria-label\]="'folio\.pageTab\.new' \| translate"/, 'tên đọc «Trang mới»');
+  assert.match(ghost, /\[matTooltip\]="'folio\.pageTab\.new' \| translate"/);
+  assert.match(ghost, /\(click\)="selectTab\(newTab\)"/, 'bấm = như nút cũ');
+  assert.equal(/role="tab"/.test(ghost), false, 'tab giả không điều khiển panel');
+  assert.equal(/<g-button[^>]*>\{\{ 'folio\.pageTab\.new'/.test(html), false, 'bỏ chữ lơ lửng ngoài dải tab');
+  const strip = html.slice(html.indexOf('<div class="fo-t2" role="tablist"'), html.indexOf('fo-t2tab--new'));
+  assert.ok(strip.includes('</div>'), 'đứng NGOÀI .fo-t2 (tablist), trong cùng hàng');
+  assert.match(html, /\[class\.fo-t2tab--cancelled\]="tab\.kind === 'cancelled'"/);
+  assert.match(html, /<mat-icon class="fo-t2ic" aria-hidden="true">block<\/mat-icon>/);
+  assert.equal(/class="icon-sm"[^>]*>block</.test(html), false, 'tab Trang không dùng hộp icon 24 px');
+  assert.match(ts, /\.fo-t2row \{[^}]*align-items: stretch;[^}]*gap: var\(--g-space-1\)/);
+  assert.match(ts, /\.fo-t2tab > \.fo-t2ic \{[^}]*font-size: var\(--g-text-lg\); inline-size: 1em; block-size: 1em; line-height: 1;/);
+  assert.match(ts, /\.fo-t2tab--new \{[^}]*border-style: dashed/);
+  assert.match(ts, /\.fo-t2tab--cancelled:not\(\.is-sel\) \{ color: var\(--g-color-outline\); \}/);
+});
+
+test('v2.8: thanh ghi = MỘT nút mỗi loại (thiếu quyền ẨN, bill huỷ khoá), «Khác (n)», khung rỗng MỘT menu loại; mũi tên menu theo cỡ icon nút', () => {
+  const html = htmlOf('main/folio-main.component.html');
+  const ts = code(raw(DIR, 'main', 'folio-main.component.ts'));
+  assert.match(html, /@if \(canPostService \|\| roomButtonShown \|\| moreWriteShown\) \{\s*<div class="g-cluster fo-wsvc" role="group"/, 'hàng 1 = tiền dịch vụ; không có mục nào được thấy thì ẨN cả hàng');
+  assert.match(html, /@if \(canPostService\) \{\s*@switch \(typesPhase\) \{/, 'thiếu quyền PostService ⇒ nút loại ẨN');
+  assert.match(html, /@for \(t of typeButtons; track t\.id\) \{\s*<span \[matTooltip\]="why\(postState\(data\.roleKey\.PostService\)\)"><g-button type="tonal" size="sm" icon="add"[^>]*\[disabled\]="!postState\(data\.roleKey\.PostService\)\.enabled" \(click\)="openPostService\(t\.id\)">/, 'nút loại tonal; khoá kèm lý do khi bill huỷ / đóng sổ');
+  assert.match(html, /@if \(typeMore\.length > 0\)[\s\S]*?folio\.btn\.moreTypes' \| translate: \{ n: typeMore\.length \}/);
+  assert.match(html, /@case \('loading'\)[\s\S]*?g-skeleton[\s\S]*?@case \('error'\)[\s\S]*?\(click\)="retryTypes\(\)"/, 'nạp loại: khung xương đúng chỗ / «Tải lại»');
+  assert.match(html, /@if \(addServiceShown\) \{\s*<g-button type="outlined" icon="add" data-fo="svc-empty" \[matMenuTriggerFor\]="emptyTypesMenu">/, 'khung rỗng: MỘT nút menu');
+  assert.equal(/\(click\)="openPostService\(\)"/.test(html), false, 'không còn một nút «Thêm dịch vụ» mở hộp không loại');
+  assert.match(ts, /serviceTypes = serviceTypesOf\(ctx\.services\)|this\.serviceTypes = serviceTypesOf\(ctx\.services\)/);
+  assert.match(ts, /splitRoomType\(ctx\.services, ctx\.elsewhereServices \?\? \[\], this\.serviceTypes\)/);
+  assert.match(ts, /splitTypeButtons\(this\.otherTypes, this\.roomButtonShown \? FOLIO_TYPE_BUTTONS_MAX - 1 : FOLIO_TYPE_BUTTONS_MAX\)/, '«Tiền phòng ▾» chiếm một chỗ');
+  assert.equal(/'dialog-2xl'\);\s*\}\s*\n\s*openCompensation/.test(ts), false);
+  // dòng 47: mũi tên cuối nút menu dùng lớp riêng theo cỡ icon của nút, không còn icon-sm g-ml-1
+  assert.equal(/icon-sm g-ml-1/.test(html), false);
+  assert.equal((html.match(/<mat-icon class="fo-menuic[^"]*" aria-hidden="true">expand_more<\/mat-icon>/g) ?? []).length, 5, 'tiền phòng · «Khác (n)» · ghi khác · thu chi khác · khung rỗng');
+  assert.equal(/<g-button[^>]*>(?:(?!<\/g-button>)[\s\S])*?icon-sm/.test(html), false, 'không icon-sm trong g-button');
+  assert.match(ts, /\.fo-menuic \{[^}]*font-size: var\(--g-text-lg\); inline-size: 1em; block-size: 1em; line-height: 1;/);
+});
+
+test('v2.8: hộp mở từ nút loại — tiêu đề nêu loại, bỏ cột loại; loại một dịch vụ vẫn có cột danh sách; ô tìm luôn có; cỡ hộp xl / 2xl', () => {
+  const body = htmlOf('post-service/folio-post-body.component.html');
+  const bodyTs = code(raw(DIR, 'post-service', 'folio-post-body.component.ts'));
+  const form = code(raw(DIR, 'post-service', 'folio-post-service-form.component.ts'));
+  const formHtml = htmlOf('post-service/folio-post-service-form.component.html');
+  const main = code(raw(DIR, 'main', 'folio-main.component.ts'));
+  assert.match(body, /@if \(!locked\(\)\) \{\s*<nav class="fo-pc__types"/, 'khoá loại ⇒ không cột «Loại dịch vụ»');
+  assert.doesNotMatch(body, /single\(\)|showSearch\(\)/, 'không còn nhánh một cột hay ngưỡng ẩn ô tìm');
+  assert.match(body, /<section class="fo-pc__services"[^>]*>\s*<div class="fo-pc__search">\s*<ct-textbox plain clearable prefixIcon="search" label="folio\.postCols\.search" class="input-sm mb-0"/, 'cột dịch vụ LUÔN có, mở đầu bằng ô tìm cỡ sm');
+  assert.match(body, /label="folio\.postCols\.searchProductLabel" class="input-sm mb-0"/, 'ô tìm sản phẩm cỡ sm');
+  assert.match(body, /<mat-action-list class="list-hoverable list-divided fo-pc__svclist">[\s\S]*?<button mat-list-item type="button" class="fo-pc__svc" \[class\.is-active\]="selected\(\)\?\.id === hit\.service\.id"/, 'danh sách chọn của lõi, mục đang chọn .is-active');
+  assert.match(body, /ct-textbox plain clearable prefixIcon="search" label="folio\.postCols\.searchProductLabel"/, 'ô tìm SẢN PHẨM ở khối nhập');
+  assert.match(body, /\[class\.fo-pc--locked\]="locked\(\)"/);
+  assert.match(bodyTs, /imports: \[SharedModule, MatListModule, GEmptyStateComponent, FolioDiscountFieldComponent\]/);
+  assert.match(bodyTs, /if \(src\.locked !== null\) return src\.locked;/, 'khoá loại: loại đang mở luôn là loại đã chốt (không «Gần đây»)');
+  assert.match(bodyTs, /const pool = this\.locked\(\) \? this\.typeServices\(\) : this\.services\(\);/, 'tìm chỉ trong loại đã chốt');
+  assert.match(bodyTs, /\.fo-pc__span-3 \{ grid-column: span 3; \}/);
+  assert.match(form, /this\.lockedType = lockedTypeOf\(serviceTypesOf\(ctx\.services\), this\.data\.typeId\);\s*this\.preselectSingle\(\);/);
+  assert.match(form, /this\.translate\.instant\('folio\.post\.service\.titleType', \{ type: this\.lockedType\.name \}\)/);
+  assert.match(formHtml, /\[lockedType\]="lockedType"/);
+  assert.match(main, /openPostService\(typeId\?: number, serviceId\?: number\)[\s\S]*?postBoxModeOf\(this\.serviceTypes, typeId\)[\s\S]*?postBoxPanelOf\(mode\), 'pms-dialog-tall'\)/);
+  const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
+  const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
+  for (const doc of [vi, en]) for (const v of [doc.folio.post.service.titleType, doc.folio.btn.addServiceType, doc.folio.btn.moreTypes, doc.folio.main.typesLoading, doc.folio.main.typesError, doc.folio.main.typesRetry, doc.folio.postCols.pickServiceLeft]) assert.ok(v, 'khoá vi / en đủ');
+});
+
+test('v2.8 dòng 45: bốn hộp D14 theo lưới 4 phần — không còn hàng chia 2 đều lẫn 3 đều; ô chiếm 2 phần dùng .g-col-2 của lõi', () => {
+  for (const f of ['post-service/folio-post-body.component.html', 'discount/folio-discount-form.component.html', 'on-behalf/folio-on-behalf-form.component.html']) {
+    const html = htmlOf(f);
+    assert.equal(/g-form-row--[23]\b/.test(html), false, `${f}: không g-form-row--2 / --3`);
+    assert.match(html, /g-form-row--4/, f);
+    assert.match(html, /g-col-2/, f);
+  }
+  const body = htmlOf('post-service/folio-post-body.component.html');
+  assert.match(body, /<div class="fo-pc__title">\s*<p class="fo-pc__name">[\s\S]*?<ct-field class="g-col-2" type="select" \[options\]="options\(\)\['useReservationRoomId'\]"/, 'tiêu đề dịch vụ đứng riêng; Phòng phát sinh ở hàng ô của nó');
+  assert.match(body, /<ct-field class="g-col-2" type="money" \[options\]="options\(\)\['price'\]"[\s\S]*?<ct-field class="g-col-2" type="money" \[options\]="options\(\)\['quantity'\]"/, 'giá | số lượng = 2+2');
+  // [dòng 59 · 61] Chiết khấu là khối chuẩn chung ghim trên dải tiền; dịch vụ thường ghi chú cả hàng, theo sản phẩm «Phòng · Ghi chú» 2+2 ở đầu cột phải.
+  assert.match(body, /<app-folio-discount-field \[options\]="options\(\)" \[resetKey\]="discountResetKey\(\)" inline \/>[\s\S]*?<div class="fo-pc__money">/, 'chiết khấu ngay trên dải tiền');
+  assert.match(body, /class="g-col-full" type="textarea" \[options\]="options\(\)\['note'\]"/, 'dịch vụ thường: ghi chú cả hàng');
+  assert.match(body, /options\(\)\['useReservationRoomId'\][^\n]*\s*@if \(byProduct\(\)\) \{ <ct-field class="g-col-2 mb-0" type="textarea" \[options\]="options\(\)\['note'\]"/, 'theo sản phẩm: phòng · ghi chú 2+2');
+  assert.match(body, /<div class="g-form-row--4 fo-pc__pbar">\s*<div class="fo-pc__psearch fo-pc__span-3">/, 'ô tìm món | «Đã chọn» = 3+1');
+});
+
+test('Danh sách dòng trong hộp dùng bảng gọn CÓ VIỀN của lõi (dev 2026-12-11): không còn bảng trần g-table, không tắt khung', () => {
+  const files = ['adjust/folio-adjust-form', 'adjust-after/folio-adjust-after-form', 'cancel/folio-cancel-form', 'checkout-condition/folio-checkout-condition', 'detail/folio-transaction-detail',
+    'move/folio-move-form', 'receipt/folio-receipt-dialog', 'room-charge/folio-room-charge-dialog', 'service-by-room/folio-service-by-room-form'];
+  for (const f of files) {
+    const html = code(readFileSync(join(DIR, ...`${f}.component.html`.split('/')), 'utf8'));
+    assert.equal(/<table/.test(html), false, `${f}: không bảng viết tay`);
+    const tables = [...html.matchAll(/<g-simple-table [^>]*>/g)].map((m) => m[0]);
+    assert.ok(tables.length > 0 && tables.every((x) => /\sdense\b/.test(x) && !/framed/.test(x)), `${f}: bảng gọn có viền`);
+  }
+});
+
+test('dev 2026-12-11: hàng trên = tiền dịch vụ (Tiền phòng ▾ · nút loại · Ghi khác ▾), hàng dưới = tiền thanh toán; hộp ghi không liệt kê tiền phòng', () => {
+  const html = htmlOf('main/folio-main.component.html');
+  const bar = html.slice(html.indexOf('class="fo-write"'), html.indexOf('class="fo-filterbtn"'));
+  const cut = bar.indexOf('@if (hasRole(data.roleKey.PostPayment))');
+  const [top, bottom] = [bar.slice(0, cut), bar.slice(cut)];
+  const at = (needle) => top.indexOf(needle);
+  assert.ok(at('data-fo="svc-room"') >= 0 && at('data-fo="svc-room"') < at('data-fo="svc-type"') && at('data-fo="svc-type"') < at('data-fo="moreWrite"'), 'thứ tự hàng trên');
+  assert.match(top, /@for \(b of roomChargeBindings; track b\)[\s\S]*?@for \(s of roomManual; track s\.id\)[\s\S]*?\(click\)="openPostService\(s\.serviceTypeId, s\.id\)"/, 'bốn biến thể rồi tới dịch vụ ghi tay của loại tiền phòng');
+  assert.doesNotMatch(bottom, /moreWrite|roomChargeBindings|openCompensation|openDiscount|openServiceByRoom|openAdjustAfter/, 'hàng dưới chỉ còn tiền thanh toán');
+  assert.match(bottom, /openPayment\(paymentKind\.Payment\)/);
+  const form = code(raw(DIR, 'post-service', 'folio-post-service-form.component.ts'));
+  assert.match(form, /this\.elsewhere = \(ctx\.elsewhereServices \?\? \[\]\)\.filter\(\(e\) => e\.route !== 'roomCharge'\);/);
+  assert.match(htmlOf('post-service/folio-post-service-form.component.html'), /\[elsewhere\]="elsewhere"/);
 });

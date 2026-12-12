@@ -1,9 +1,9 @@
-<!-- parts/folio-pay-box.component.html — hộp Thanh toán / Đặt cọc / Hoàn tiền THẬT: g-dialog-header · mat-dialog-content (thân = app-folio-pay-body) · g-dialog-footer. Thanh dev mỏng ở chân. -->
-<g-dialog-header [data]="data" [title]="title" icon="payments" [close]="closeFn" />
-<mat-dialog-content>
-  <app-folio-pay-body [phase]="payCase.phase" [kind]="payCase.kind" [ctx]="payCase.ctx" [form]="form" [options]="options" [methods]="payCase.methods" [balance]="balance"
-                      [prefill]="prefill" [done]="done" [moreOpen]="moreOpen" (moreChange)="moreOpen = $event" (refill)="refill()" (retry)="retry()" />
-</mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [hideSaveNew]="false" [jumpToInvalid]="true"
-                 [loading]="payCase.phase !== 'ready'" [afterResetForNext]="afterResetForNext" [closeAction]="closeFn" />
+<!-- parts/folio-pay-box.component.html — hộp Thanh toán / Đặt cọc / Hoàn tiền / Công nợ trong khuôn hộp ghi (thân = app-folio-pay-body); nút «Tính số dư về 0» nằm ở dải số dư. -->
+<app-folio-write-shell [data]="data" [title]="title" [icon]="icon" [closeFn]="closeFn" [canClose]="confirmClose" [ctx]="payCase.ctx" [phase]="payCase.phase" [blocked]="blocked" [done]="done" [balance]="balance" [after]="after"
+                       [form]="form" [saveApi]="saveApi" [saveLabel]="'folio.write.action.payment.' + payCase.kind | translate" saveNew [afterResetForNext]="afterResetForNext" [footerClose]="footerClose" (retry)="retry()">
+  <app-folio-pay-body [form]="form" [options]="options" [methods]="payCase.methods" [moreOpen]="moreOpen" (moreChange)="moreOpen = $event" />
+  @if (showRefill) {
+    <g-button strip-action type="text" size="sm" icon="exposure_zero" [matTooltip]="'folio.post.payment.zeroTip' | translate" (click)="refill()">{{ 'folio.post.payment.zero' | translate }}</g-button>
+  }
+</app-folio-write-shell>
 @if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

@@ -69,14 +69,7 @@
   <ng-template #itemsTpl>
     <section class="g-card g-card--compact">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'folio.detail.items' | translate }}</span></h3>
-      <table class="g-table" role="grid">
-        <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.detail.warehouse' | translate }}</th><th class="g-text--right">{{ 'folio.product.quantity' | translate }}</th><th class="g-text--right">{{ 'folio.product.price' | translate }}</th><th class="g-text--right">{{ 'folio.col.total' | translate }}</th></tr></thead>
-        <tbody>
-          @for (item of tx?.items ?? []; track item.id) {
-            <tr><td>{{ item.productName }}</td><td>{{ item.warehouseId ?? '—' }}</td><td class="g-num g-text--right">{{ item.quantity }}</td><td class="g-num g-text--right">{{ money(item.price) }}</td><td class="g-num g-text--right">{{ money(item.total) }}</td></tr>
-          }
-        </tbody>
-      </table>
+      <g-simple-table [columns]="itemColumns" [rows]="tx!.items" caption="folio.detail.items" dense />
     </section>
   </ng-template>
 </mat-dialog-content>

@@ -27,7 +27,7 @@ import { takeReady } from '../../../shared/stable-load.util';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
 import { formatDateTime } from '@core/utils/date.util';
 import {
-  DIALOG_DAY, DIALOG_STAMP, actualIssue, billTotal, businessNow, checkOutEligible, checkOutKind, composeActual, durationText, timeOfStamp, vsStandard,
+  DIALOG_DAY, DIALOG_STAMP, actualIssue, actualNow, billTotal, checkOutEligible, checkOutKind, composeActual, durationText, timeOfStamp, vsStandard,
 } from '../reservation.dialog.util';
 
 export interface ReservationCheckOutData extends ReservationWriteData {
@@ -135,7 +135,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
    * lấy lớn hơn với mốc mặc định của máy chủ (= ngày hệ thống + giờ máy chủ).
    */
   private get nowStamp(): string | null {
-    const client = businessNow(this.precheck?.systemDate, new Date());
+    const client = actualNow(this.precheck?.systemDate, new Date());
     return this.defaultActual && this.defaultActual > client ? this.defaultActual : client;
   }
 

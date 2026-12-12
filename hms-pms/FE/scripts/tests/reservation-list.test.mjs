@@ -52,15 +52,16 @@ const colOf = (key) => ts().match(new RegExp(`col\\('${key}', \\{[\\s\\S]*?\\}\\
 
 // ───────────────────────────── (1) hàm thuần ─────────────────────────────
 
-test('Pill trạng thái map ĐỦ 5 giá trị (icon + chữ + tông); hộp chi tiết dùng CÙNG bảng; ô chọn Trạng thái ở cột theo thứ tự Đã đặt · Đang ở · Đã trả · Huỷ · Không đến', () => {
+test('Pill trạng thái map ĐỦ 5 giá trị (icon + chữ + tông); hộp chi tiết dùng CÙNG bảng; ô chọn Trạng thái ở cột theo thứ tự Booked · In-house · Checked out · Cancelled · No-show (tiếng Anh ở mọi ngôn ngữ — dev 2026-12-11)', () => {
   const pill = u.RESERVATION_STATUS_PILL;
   assert.deepEqual(Object.keys(pill).map(Number).sort(), [0, 1, 2, 3, 4]);
-  assert.deepEqual(pill[BOOKED], { icon: 'event_available', text: 'Đã đặt', textKey: 'reservation.chip.booked', color: 'info' });
-  assert.deepEqual(pill[CHECKIN], { icon: 'hotel', text: 'Đang ở', textKey: 'reservation.chip.checkin', color: 'success' });
-  assert.deepEqual(pill[CHECKOUT], { icon: 'logout', text: 'Đã trả', textKey: 'reservation.chip.checkout', color: '' });
-  assert.deepEqual(pill[CANCEL], { icon: 'cancel', text: 'Huỷ', textKey: 'reservation.chip.cancel', color: 'error' });
-  assert.deepEqual(pill[NOSHOW], { icon: 'person_off', text: 'Không đến', textKey: 'reservation.chip.noShow', color: 'error' });
+  assert.deepEqual(pill[BOOKED], { icon: 'event_available', text: 'Booked', textKey: 'reservation.chip.booked', color: 'info' });
+  assert.deepEqual(pill[CHECKIN], { icon: 'hotel', text: 'In-house', textKey: 'reservation.chip.checkin', color: 'success' });
+  assert.deepEqual(pill[CHECKOUT], { icon: 'logout', text: 'Checked out', textKey: 'reservation.chip.checkout', color: '' });
+  assert.deepEqual(pill[CANCEL], { icon: 'cancel', text: 'Cancelled', textKey: 'reservation.chip.cancel', color: 'error' });
+  assert.deepEqual(pill[NOSHOW], { icon: 'person_off', text: 'No-show', textKey: 'reservation.chip.noShow', color: 'error' });
   for (const entry of Object.values(pill)) assert.equal(tVi(entry.textKey), entry.text, `${entry.textKey}: chữ mặc định = bản dịch vi`);
+  for (const entry of Object.values(pill)) assert.equal(lookup(en, entry.textKey), entry.text, `${entry.textKey}: vi = en`);
   assert.deepEqual(u.statusOptions(tVi).map((o) => o.id), [BOOKED, CHECKIN, CHECKOUT, CANCEL, NOSHOW]);
   assert.equal(u.statusToneClass(CHECKIN), 'g-status--success');
   assert.equal(u.statusToneClass(CHECKOUT), '');
@@ -73,7 +74,7 @@ test('Lối tắt: 6 mã khớp EReservationShortcut của BE (đợt #130 thêm
   assert.deepEqual(u.RESERVATION_SHORTCUTS.map((s) => s.id), [1, 2, 3, 4, 5, 6]);
   const be = raw(BE, 'Application', 'DTO', 'EReservationShortcut.cs');
   for (const [name, id] of [['ArrivalToday', 1], ['DepartureToday', 2], ['InHouse', 3], ['OverdueHold', 4], ['Owing', 5], ['Unassigned', 6]]) assert.match(be, new RegExp(`${name} = ${id},`));
-  assert.deepEqual(u.shortcutOptions(tVi).map((o) => o.name), ['Đến hôm nay', 'Đi hôm nay', 'Đang ở', 'Tạm giữ quá hạn', 'Còn nợ', 'Chưa xếp hôm nay']);
+  assert.deepEqual(u.shortcutOptions(tVi).map((o) => o.name), ['Đến hôm nay', 'Đi hôm nay', 'In-house', 'Tạm giữ quá hạn', 'Còn nợ', 'Chưa xếp hôm nay']);
   for (const s of u.RESERVATION_SHORTCUTS) assert.ok(lookup(en, `reservation.list.shortcut.${s.key}`)?.trim(), `en shortcut.${s.key}`);
   assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: true, folio: true }), 'checkIn', 'đến hôm nay ⇒ Check-in trước');
   assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: false, folio: true }), 'collect', 'không quyền Check-in ⇒ còn nợ thì Thu tiền');
@@ -91,29 +92,26 @@ test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền 
   assert.deepEqual(u.totalView(0), { text: '0', cls: 'g-text--muted', tipKey: null });
   const h = html();
   assert.match(h, /@case \('serviceAmount'\) \{[\s\S]*?'reservation\.list\.serviceTip' \| translate: \{ room: signedMoneyText\(element\.roomPostedAmount\) \}[\s\S]*?\{\{ signedMoneyText\(element\.serviceAmount\) \}\}/);
-  assert.match(h, /@case \('paidAmount'\) \{[\s\S]*?'reservation\.list\.paidTip' \| translate: \{ deposit: signedMoneyText\(element\.depositAmount \?\? 0\), receivable: signedMoneyText\(element\.receivableAmount \?\? 0\) \}[\s\S]*?\{\{ signedMoneyText\(element\.paidAmount\) \}\}/);
-  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount\);\s*<span class="g-stack">\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
+  assert.match(h, /@case \('paidAmount'\) \{[\s\S]*?'reservation\.list\.paidTip' \| translate: \{ deposit: collectedText\(element\.depositAmount \?\? 0\), receivable: collectedText\(element\.receivableAmount \?\? 0\) \}[\s\S]*?\{\{ collectedText\(element\.paidAmount\) \}\}/, 'Đã thu hiện số dương (#134)');
+  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount\);\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
   assert.doesNotMatch(h, /element\.(serviceAmount|paidAmount|totalAmount) *[+-]/, 'FE không tự cộng trừ tiền');
   assert.doesNotMatch(h, /roomAmount|remainingAmount/, 'tiền phòng dự kiến / Còn lại đã bỏ');
   assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{ return totalView\(this\.moneyFailed \? null : this\.moneySummary\?\.balance \?\? 0\); \}/, 'dải đầu hộp chi tiết = cột Tổng');
   // Dev 2026-12-04: tiêu đề ngắt dòng có chủ ý «Tổng tiền / dịch vụ» — khoảng trắng KHÔNG ngắt (U+00A0) trong từng cụm.
   for (const [k, v] of [['colService', 'Tổng tiền dịch vụ'], ['colPaid', 'Tổng tiền đã thu'], ['colTotal', 'Tổng']]) assert.equal(tVi(`reservation.list.${k}`), v);
-  assert.equal(u.ordererLine({ ordererFullName: 'A', bookingName: 'Đoàn B', ordererPhone: '0987' }), '0987 · Đoàn B');
 });
 
-test('«Lưu trú»: thuê ngày «01/12 → 31/12 · 30 đêm» (đêm = chênh phần ngày); thuê giờ «01/12 13:00 · 3 giờ» (làm tròn lên); thiếu ngày ⇒ null', () => {
+test('«Lưu trú»: thuê ngày «01/12/2026 → 31/12/2026 · 30 đêm» (đủ năm — dev 2026-12-10; đêm = chênh phần ngày); thuê giờ «01/12/2026 13:00 · 3 giờ» (làm tròn lên); thiếu ngày ⇒ null', () => {
   const day = u.stayParams({ arrival: '2026-12-01T14:00:00', departure: '2026-12-31T12:00:00', rentalType: 0 });
-  assert.deepEqual(day, { key: 'reservation.list.stayDay', params: { from: '01/12', to: '31/12', n: 30 } });
-  assert.equal(tVi(day.key).replace('{{from}}', '01/12').replace('{{to}}', '31/12').replace('{{n}}', '30'), '01/12 → 31/12 · 30 đêm');
-  assert.deepEqual(u.stayParams({ arrival: '2026-12-01T13:00:00', departure: '2026-12-01T15:30:00', rentalType: 1 }), { key: 'reservation.list.stayHour', params: { from: '01/12 13:00', n: 3 } });
+  assert.deepEqual(day, { key: 'reservation.list.stayDay', params: { from: '01/12/2026', to: '31/12/2026', n: 30 } });
+  assert.equal(tVi(day.key).replace('{{from}}', '01/12/2026').replace('{{to}}', '31/12/2026').replace('{{n}}', '30'), '01/12/2026 → 31/12/2026 · 30 đêm');
+  assert.deepEqual(u.stayParams({ arrival: '2026-12-01T13:00:00', departure: '2026-12-01T15:30:00', rentalType: 1 }), { key: 'reservation.list.stayHour', params: { from: '01/12/2026 13:00', n: 3 } });
   assert.equal(u.stayParams({ arrival: null, departure: '2026-12-02T12:00:00', rentalType: 0 }), null);
 });
 
-test('Cột gộp chỉ hiện dòng phụ khi KHÁC tên; «Phòng · Khách»; tiền theo bộ định dạng LÕI (vi, dấu chấm); tham số Count chuẩn hoá như lượt tìm', () => {
+test('Tên đặt phòng chỉ hiện khi KHÁC tên người đặt; «Phòng · Khách» (danh sách Folio); tiền theo bộ định dạng LÕI (vi, dấu chấm); tham số Count chuẩn hoá như lượt tìm', () => {
   assert.equal(u.bookingNameLine({ ordererFullName: 'Nguyễn Văn A', bookingName: ' nguyễn  văn a ' }), null);
   assert.equal(u.bookingNameLine({ ordererFullName: 'Nguyễn Văn A', bookingName: 'Đoàn ABC' }), 'Đoàn ABC');
-  assert.equal(u.partnerGroupLine({ partnerName: 'Khách lẻ', partnerGroupName: 'Khách lẻ' }), null);
-  assert.equal(u.partnerGroupLine({ partnerName: 'Agoda', partnerGroupName: ' OTA ' }), 'OTA');
   assert.deepEqual(u.roomsGuestsParams({ roomCount: 2, guestCount: 4 }), { rooms: 2, guests: 4 });
   assert.equal(u.roomsGuestsParams({}), null);
   assert.equal(u.moneyText(31_200_000.4), '31.200.000');
@@ -131,14 +129,14 @@ test('Chuẩn danh sách của lõi: ô lọc ở cột Mã / Trạng thái (ch�
   assert.match(colOf('bookingReference'), /find: findText\(\)/);
   assert.match(colOf('ordererFullName'), /find: findText\(\)/);
   assert.match(colOf('status'), /cell: cellPill\(RESERVATION_STATUS_PILL\), find: \{ type: 'select', items: \(\) => this\.statusFindOptions, isNumber: true, multi: true, param: 'status' \}/, 'Trạng thái chọn NHIỀU (BE List — IN)');
-  assert.match(colOf('isVisitors'), /find: findBool\(\{ trueLabel: 'reservation\.list\.visitorsTrue', falseLabel: 'reservation\.list\.visitorsFalse' \}\)/);
+  assert.match(colOf('isVisitors'), /find: \{ type: 'select', items: \(\) => this\.guestTypeOptions, isNumber: false, param: 'isVisitors' \}/);
+  assert.match(t, /\{ id: 'true', name: this\.translate\.instant\('reservation\.list\.visitorsTrue'\) \}, \{ id: 'false', name: this\.translate\.instant\('reservation\.list\.visitorsFalse'\) \}/);
   assert.match(colOf('partnerGroupName'), /findSelectApi\('api\/main\/Reservation\/SearchPartnerGroups', \{ value: 'id', label: 'name', param: 'partnerGroupId', multi: true \}\)/, 'Nhóm đối tác: cột riêng, chọn nhiều');
   assert.match(colOf('partnerName'), /findSelectApi\('api\/main\/Reservation\/SearchPartners', \{ value: 'id', label: 'name', param: 'partnerId', multi: true \}\)/, 'Đối tác chọn nhiều');
-  for (const key of ['isVisitors', 'partnerGroupName']) assert.match(colOf(key), /hidden: true/, `${key}: ẩn nhưng giữ ô lọc cho «Tra cứu nâng cao»`);
-  assert.match(colOf('arrival'), /label: 'reservation\.list\.colStay', width: '168px'[^\n]*find: findDateRange\(\{ compact: true \}\)/);
+  assert.doesNotMatch(colOf('isVisitors'), /hidden: true/, '«Loại khách» là cột hiện, có ô lọc đoàn / khách lẻ (dev 2026-12-11)');
+  assert.match(colOf('arrival'), /label: 'reservation\.list\.colStay', width: '248px'[^\n]*find: findDateRange\(\{ compact: true \}\)/);
   assert.match(t, /this\.initStatusChips\(\{ param: 'shortcut', multi: true, highlightMulti: true, order: RESERVATION_SHORTCUTS\.map\(\(s\) => s\.id\) \},\s*\(\) => shortcutOptions\(\(key\) => this\.translate\.instant\(key\)\),\s*\(p\) => this\.service\.count\(this\.convertArrayParamsToString\(countQuery\(p\) as any\)\)\);/);
   assert.doesNotMatch(html(), /role="search"|onKeywordInput|applyKeyword/);
-  assert.match(html(), /partnerGroupLine\(element\); as group/, 'dòng phụ «nhóm» ở cột Đối tác (#119)');
   assert.match(html(), /\(rowClick\)="onRowClick\(\$event\)"/);
   assert.match(t, /onRowClick\(row: ReservationDTO\): void \{\s*if \(Date\.now\(\) - this\.actionAt < 400\) return;\s*this\.openDetail\(row\);/);
   const cmd = raw(BE, 'Application', 'Command', 'ReservationSearchPagedCommand.cs');
@@ -152,31 +150,42 @@ test('Tra cứu nâng cao của lõi: lượt tìm mang filterMeta / filter (d�
   assert.match(t, /override otherSearchKeys = \['keyword', 'roomCode', 'guestName', 'departureFrom', 'departureTo'\];/);
   assert.match(t, /@ViewChild\('otherSearch', \{ static: true \}\) set otherTpl\(tpl: TemplateRef<unknown>\) \{ this\.otherSearchTemplate = tpl; \}/);
   for (const hook of ['openOtherSearch(): void', 'applyOtherSearch(): void', 'resetOtherSearch(): void', 'otherSearchTags(): { text: string; params: string[] }[]']) assert.ok(t.includes(hook), hook);
-  for (const key of ['bookingStatusName', 'rentalType', 'ordererPhone']) assert.match(colOf(key), /hidden: true/, `${key}: cột ẩn có ô lọc cho trường nâng cao`);
+  assert.match(colOf('ordererPhone'), /find: findText()/);
+  for (const key of ['bookingStatusName', 'rentalType']) assert.match(colOf(key), /hidden: true/, `${key}: cột ẩn có ô lọc cho trường nâng cao`);
   assert.match(colOf('bookingStatusName'), /param: 'bookingStatusId'/);
   assert.match(raw(BE, 'Application', 'ReservationService.Read.cs'), /predicate = SearchBuilder\.BuildPredicate<Reservation, ReservationSearchPagedCommand>\(command\);/);
   const cmd = raw(BE, 'Application', 'Command', 'ReservationSearchPagedCommand.cs');
   for (const prop of ['Keyword', 'RoomCode', 'GuestName', 'ArrivalFrom', 'DepartureTo', 'Shortcut']) assert.match(cmd, new RegExp(`\\[SearchIgnore\\]\\s*(?:\\[[^\\n]+\\]\\s*)*public [^\\n]* ${prop} \\{`), `${prop} trải bảng con ⇒ SearchIgnore`);
 });
 
-test('Bộ cột GỌN (decisions #119, thay bộ cột 2026-12-04): 6 cột hiện, cột đã gộp ẩn mặc định, bảng ≤ 1072 px vừa khổ 1366 (độ rộng THẬT bằng hàm lõi)', () => {
-  const t = ts();
-  const shown = [...t.matchAll(/col\('(\w+)', \{([\s\S]*?)\}\),\n/g)].filter((m) => !/hidden: true/.test(m[2])).map((m) => m[1]);
-  assert.deepEqual(shown, ['bookingReference', 'status', 'ordererFullName', 'partnerName', 'arrival', 'totalAmount'], 'thứ tự cột hiện');
-  assert.match(colOf('createdDate'), /label: 'reservation\.list\.colCreated', width: '105px', cell: cellCreatedDate\(\)/);
+/** Khai báo cột theo thứ tự trong mã: [khoá, phần tuỳ chọn]. */
+const columns = () => [...ts().matchAll(/col\('(\w+)', \{([\s\S]*?)\}\),\n/g)].map((m) => [m[1], m[2]]);
+
+test('Bộ cột MỘT DÒNG (decisions #134, thay bộ gọn #119): đủ cột hiện đúng thứ tự, ghim trái Mã · Người đặt, ghim phải Số dư Folio, cột ẩn đứng trước cột ghim phải', () => {
+  const all = columns();
+  const shown = all.filter(([, o]) => !/hidden: true/.test(o)).map(([k]) => k);
+  assert.deepEqual(shown, ['bookingReference', 'ordererFullName', 'isVisitors', 'status', 'arrival', 'isArrivalToday', 'roomCodes', 'guestCount', 'ordererPhone', 'partnerName', 'partnerGroupName', 'serviceAmount', 'paidAmount', 'createdDate', 'totalAmount']);
+  assert.deepEqual(all.filter(([, o]) => /sticky: true/.test(o)).map(([k]) => k), ['bookingReference', 'ordererFullName'], 'ghim trái (STT do colStt ghim sẵn)');
+  assert.deepEqual(all.filter(([, o]) => /stickyEnd: true/.test(o)).map(([k]) => k), ['totalAmount']);
+  assert.equal(all.at(-1)[0], 'totalAmount', 'bật cột ẩn không chen vào giữa Số dư Folio và nút tác vụ');
+  assert.deepEqual(all.filter(([, o]) => /hidden: true/.test(o)).map(([k]) => k), ['bookingStatusName', 'rentalType', 'createdUser', 'note', 'updatedDate']);
+  assert.match(colOf('roomCodes'), /find: \{ \.\.\.findText\(\{ placeholder: 'reservation\.list\.roomCode', maxLength: 100 \}\), param: 'roomCode' \}/, 'cột Phòng có ô tìm, gửi cùng tham số roomCode của ngăn «Bộ lọc»');
+  assert.match(colOf('createdDate'), /label: 'reservation\.list\.colCreated', width: '112px', cell: cellCreatedDate\(\)/);
   assert.match(colOf('isArrivalToday'), /find: \{ type: 'select', items: \(\) => this\.todayOptions, isNumber: true, param: 'todayKind' \}/);
-  for (const key of ['createdDate', 'isVisitors', 'partnerGroupName', 'isArrivalToday', 'serviceAmount', 'paidAmount', 'ordererPhone', 'bookingStatusName', 'rentalType', 'createdUser', 'note', 'updatedDate']) assert.match(colOf(key), /hidden: true/, `${key} ẩn mặc định`);
-  assert.match(colOf('totalAmount'), /label: 'reservation\.grid\.colFolio', width: '216px', sortable: false, align: 'right'/);
+  assert.match(colOf('totalAmount'), /label: 'reservation\.grid\.colFolio', width: '132px', sortable: false, align: 'right', stickyEnd: true/);
   for (const gone of ['roomAmount', 'remainingAmount', 'roomCount', 'folioBalance']) assert.equal(colOf(gone), '', `${gone} đã bỏ`);
-  let total = 50;
-  for (const key of shown.filter((k) => k !== 'bookingReference')) total += Number(colOf(key).match(/width: '(\d+)px'/)[1]);
-  total += parseInt(codeCol.codeColumnWidth({ width: '148px', codeLength: 13, cell: { type: 'text' } }), 10);
-  total += parseInt(widths.actionColumnWidth({ key: 'action', width: widths.ACTION_COL_WIDTH, autoWidth: true }, { actions: [{ out: true }], label: '', headerButtons: 1 }), 10);
-  assert.ok(total <= 1072, `tổng cột hiện ${total} px ≤ 1072 px (khung nội dung ở 1366 có menu trái)`);
-  assert.equal([...t.matchAll(/out: true/g)].length, 1, 'MỘT nút ngoài trên dòng, không ⋮');
+  assert.equal([...ts().matchAll(/out: true/g)].length, 1, 'MỘT nút ngoài trên dòng, không ⋮');
 });
 
-test('Dòng phụ của bộ cột gọn (#119): ngày đặt · Đến / Đi hôm nay · icon đoàn · nhóm đối tác · «DV · Đã thu» (Đã thu hiện số DƯƠNG); chữ hướng dẫn (?) ở reservation.helpBody', () => {
+test('Phần ghim chừa đủ chỗ cho vùng cuộn ở khổ 1366 (độ rộng THẬT bằng hàm lõi)', () => {
+  let pinned = 50;   // STT
+  pinned += parseInt(codeCol.codeColumnWidth({ width: '148px', codeLength: 13, cell: { type: 'text' } }), 10);
+  for (const key of ['ordererFullName', 'totalAmount']) pinned += Number(colOf(key).match(/width: '(\d+)px'/)[1]);
+  pinned += parseInt(widths.actionColumnWidth({ key: 'action', width: widths.ACTION_COL_WIDTH, autoWidth: true }, { actions: [{ out: true }], label: '', headerButtons: 1 }), 10);
+  assert.ok(pinned <= 1072 - 400, `phần ghim ${pinned} px phải chừa ≥ 400 px để cuộn (khung nội dung 1072 px ở 1366)`);
+});
+
+test('Một đơn MỘT dòng (#134): không ô xếp tầng; Đến / Đi hôm nay ở cột riêng «Hôm nay»; đơn nào cũng có icon khách lẻ / đoàn; chữ hướng dẫn (?)', () => {
   assert.equal(u.collectedText(-2_000_000), '2.000.000');
   assert.equal(u.collectedText(500), '−500', 'hoàn nhiều hơn thu');
   assert.equal(u.collectedText(0), '0');
@@ -189,21 +198,48 @@ test('Dòng phụ của bộ cột gọn (#119): ngày đặt · Đến / Đi h�
     const next = h.indexOf('@case (', start + 8);
     return h.slice(start, next < 0 ? h.length : next);
   };
-  assert.match(cellOf('bookingReference'), /'reservation\.list\.bookedAt' \| translate: \{ at: \(element\.createdDate \| date: 'dd\/MM HH:mm'\) \}/);
-  const status = cellOf('status');
-  assert.match(status, /<g-cell [^\n]*\(quickFilter\)="quickFilterByCol\(col, \$event\)"><\/g-cell>/);
-  assert.match(status, /@if \(element\.isArrivalToday\) \{[^\n]*'reservation\.list\.badgeArrival'/);
-  assert.match(status, /@if \(element\.isDepartureToday\) \{[^\n]*'reservation\.list\.badgeDeparture'/);
-  assert.match(cellOf('ordererFullName'), /@if \(element\.isVisitors\) \{\s*<mat-icon [^>]*title=""[^>]*'reservation\.list\.visitorsTip'[^>]*>groups<\/mat-icon>/);
-  assert.match(cellOf('partnerName'), /@if \(partnerGroupLine\(element\); as group\)/);
-  const money = cellOf('totalAmount');
-  assert.match(money, /'reservation\.list\.serviceTip' \| translate: \{ room: signedMoneyText\(element\.roomPostedAmount\) \}/);
-  assert.match(money, /'reservation\.list\.paidTip' \| translate: \{ deposit: collectedText\(element\.depositAmount \?\? 0\), receivable: collectedText\(element\.receivableAmount \?\? 0\) \}/);
-  assert.match(money, /'reservation\.list\.moneySubService' \| translate: \{ v: signedMoneyText\(element\.serviceAmount\) \}/);
-  assert.match(money, /'reservation\.list\.moneySubPaid' \| translate: \{ v: collectedText\(element\.paidAmount\) \}/);
-  for (const dict of [vi, en]) {
-    for (const key of ['helpTitle', 'helpBody', 'grid.colFolio', 'list.bookedAt', 'list.moneySubService', 'list.moneySubPaid']) assert.ok(lookup(dict, `reservation.${key}`)?.trim(), key);
+  const cells = h.slice(h.indexOf('<ng-template #cellTpl'), h.indexOf('<ng-template #findTpl'));
+  assert.doesNotMatch(cells, /g-text--xs g-text--muted|<div|<br/, 'không còn dòng phụ trong ô');
+  assert.doesNotMatch(cells, /class="g-stack[^"]*">\s*<span[^>]*>[^<]*<\/span>\s*(@if[^\n]*)?<span/, 'g-stack chỉ bọc MỘT phần tử cắt «…»');
+  assert.doesNotMatch(cells, /@case \('status'\)/, 'ô Trạng thái dùng pill mặc định của lõi, không chữ kèm');
+  // «Hôm nay» = nhãn pill của lõi như cột Trạng thái (dev 2026-12-10)
+  const today = cellOf('isArrivalToday');
+  assert.match(today, /@if \(todayPillValue\(element\); as kind\) \{ <g-cell \[col\]="col" \[value\]="kind" \[type\]="col\.cell_type" \[element\]="element"><\/g-cell> \}/);
+  assert.match(today, /@else \{ <span class="g-text--muted">—<\/span> \}/, 'không đến / đi hôm nay ⇒ «—»');
+  assert.match(colOf('isArrivalToday'), /cell: cellPill\(RESERVATION_TODAY_PILL\)/);
+  assert.equal(u.todayPillValue({ isArrivalToday: true, isDepartureToday: false }), 1);
+  assert.equal(u.todayPillValue({ isArrivalToday: false, isDepartureToday: true }), 2);
+  assert.equal(u.todayPillValue({ isArrivalToday: true, isDepartureToday: true }), 3, 'thuê giờ đến và đi cùng ngày');
+  assert.equal(u.todayPillValue({ isArrivalToday: false, isDepartureToday: false }), null);
+  for (const pill of Object.values(u.RESERVATION_TODAY_PILL)) {
+    assert.ok(pill.icon && pill.color, pill.textKey);
+    for (const dict of [vi, en]) assert.ok(pill.textKey.split('.').reduce((o, k) => o?.[k], dict), pill.textKey);
+    assert.equal(tVi(pill.textKey), pill.text, 'chữ mặc định khớp bản dịch');
   }
+  // Ô chọn tìm-qua-API của lõi chưa có chế độ ô lọc ⇒ hàng lọc ép cỡ sm (lớp lõi g-fields-sm) + nền như các ô lọc khác (pms-find-sm)
+  assert.match(h, /<g-cell-find class="g-fields-sm pms-find-sm" \[col\]="col"/);
+  const scss = raw(APP, '..', 'styles.scss');
+  assert.match(scss, /\.pms-find-sm \.mat-mdc-form-field-subscript-wrapper \{ display: none; \}/);
+  const booker = cellOf('ordererFullName');
+  assert.doesNotMatch(booker, /mat-icon/, 'loại khách đã ra cột riêng');
+  const guestType = cellOf('isVisitors');
+  assert.match(guestType, /class="pms-card-dot" \[class\.pms-card-dot--info\]="element\.isVisitors" \[class\.pms-card-dot--neutral\]="!element\.isVisitors"/);
+  assert.match(guestType, /<mat-icon>\{\{ element\.isVisitors \? 'groups' : 'person' \}\}<\/mat-icon>/);
+  assert.match(guestType, /'reservation\.list\.visitorsTrue' : 'reservation\.list\.visitorsFalse'/);
+  assert.match(booker, /\[attr\.title\]="bookingName \? element\.ordererFullName \+ ' · ' \+ bookingName : element\.ordererFullName"/);
+  assert.match(cellOf('serviceAmount'), /'reservation\.list\.serviceTip' \| translate: \{ room: signedMoneyText\(element\.roomPostedAmount\) \}/);
+  assert.match(cellOf('createdDate'), /element\.createdDate \| date: 'dd\/MM HH:mm'/);
+  assert.match(cellOf('guestCount'), /element\.guestCount \?\? '—'/);
+  for (const dict of [vi, en]) {
+    for (const key of ['helpTitle', 'helpBody', 'grid.colFolio', 'list.colVisitors', 'list.visitorsTrue', 'list.visitorsFalse', 'list.colRooms', 'list.colGuests', 'list.badgeBoth', 'list.roomsOnly']) assert.ok(lookup(dict, `reservation.${key}`)?.trim(), key);
+    for (const key of ['bookedAt', 'moneySubService', 'moneySubPaid', 'guestsOnly']) assert.equal(lookup(dict, `reservation.list.${key}`), undefined, `khoá hết dùng: ${key}`);
+  }
+});
+
+test('«Ngày HT» lên thanh trên cùng (#137): danh sách không còn nhãn riêng, hàng tiêu đề trở về mặc định', () => {
+  assert.match(html(), /<g-header \[host\]="this" \[icon\]="'hotel'" \/>/);
+  assert.doesNotMatch(html(), /sysDate|systemDay|toolbar-actions/);
+  assert.doesNotMatch(ts(), /systemDate|systemDay|loadFormContext/);
 });
 
 test('Xuất Excel danh sách: menu ⋮ đầu trang theo quyền Export, POST /Export { search }; tệp xuất CÙNG 3 cột tiền, không điện thoại / email / giấy tờ', () => {
@@ -219,15 +255,14 @@ test('Xuất Excel danh sách: menu ⋮ đầu trang theo quyền Export, POST /
 });
 
 test('i18n vi / en đủ khoá mới; DTO danh sách BE ↔ model FE', () => {
-  const keys = ['colCreated', 'colVisitors', 'colStay', 'visitorsTip', 'visitorsTrue', 'visitorsFalse', 'stayDay', 'stayHour', 'roomsGuests', 'hourlyTip', 'balanceOwing', 'balanceCredit', 'badgeArrival', 'badgeDeparture',
-    'primary.checkIn', 'primary.collect', 'primary.view', 'folio', 'export', 'keyword', 'keywordHint', 'keywordMin', 'roomCode', 'guestName', 'departure', 'tag.keyword', 'tag.roomCode', 'tag.guestName', 'tag.departure'];
+  const keys = ['colCreated', 'colVisitors', 'colStay', 'visitorsTrue', 'visitorsFalse', 'stayDay', 'stayHour', 'roomsGuests', 'hourlyTip', 'balanceOwing', 'balanceCredit', 'badgeArrival', 'badgeDeparture',
+    'primary.checkIn', 'primary.collect', 'primary.view', 'folio', 'export', 'keyword', 'keywordHint', 'keywordMin', 'roomCode', 'guestName', 'departure', 'tag.keyword', 'tag.guestName', 'tag.departure'];
   for (const dict of [vi, en]) for (const key of keys) assert.ok(lookup(dict, `reservation.list.${key}`)?.trim(), `list.${key}`);
   const dto = raw(BE, 'Application', 'DTO', 'ReservationDTO.cs');
   for (const [cs, fe] of [['bool IsArrivalToday', 'isArrivalToday'], ['bool IsDepartureToday', 'isDepartureToday'], ['string\\? StatusName', 'statusName'], ['decimal FolioBalance', 'folioBalance'], ['int RoomCount', 'roomCount']]) {
     assert.match(dto, new RegExp(`public ${cs} \\{ get; set; \\}`), cs);
     assert.match(raw(DIR, 'reservation.model.ts'), new RegExp(`${fe}\\?: `), fe);
   }
-  assert.match(html(), /@if \(element\.isArrivalToday\) \{ <span class="g-badge g-badge--info">\{\{ 'reservation\.list\.badgeArrival' \| translate \}\}<\/span> \}/, 'nhãn «Đến hôm nay» dưới mã');
 });
 
 test('Gợi ý ô lọc NGẮN vừa ô (Mã đơn · Tên / SĐT) bằng ct-textbox lõi, CÙNG khoá tham số của cột', () => {

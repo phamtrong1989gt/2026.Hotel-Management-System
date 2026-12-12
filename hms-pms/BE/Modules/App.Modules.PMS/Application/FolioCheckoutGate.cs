@@ -12,6 +12,7 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
     private const string CodeBillBalance = "SO_DU_BILL";
     private const string CodeLateFee = "THIEU_PHU_PHI_EAL_OUT";
     private const string CodeNotFound = "NOT_FOUND";
+    private const string CodeRoomPayment = "LECH_THANH_TOAN_PHONG";
 
     private readonly ITransactionRepository _transactions;
     private readonly IReservationRoomRepository _reservationRooms;
@@ -35,7 +36,7 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-08-09-33…37: thiếu tiền phòng (Chặn) · mỗi bill khác 0 của Folio phòng-đơn (Chặn) · PHÒNG CUỐI của đơn ⇒ mọi bill của mọi Folio còn lại kể cả MAIN bằng 0 · cảnh báo về muộn khi đã gán <c>EAL_OUT</c>. [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] R-08-09-33…37: thiếu tiền phòng (Chặn) · mỗi bill khác 0 của Folio phòng-đơn (Chặn) · PHÒNG CUỐI của đơn ⇒ mọi bill của mọi Folio còn lại kể cả MAIN bằng 0 · Reservation #148: Tiền DV ≠ Tiền thanh toán đính phòng (Chặn) · cảnh báo về muộn khi đã gán <c>EAL_OUT</c>. [Side-effect] Chỉ đọc.</remarks>
     public async Task<IReadOnlyList<FolioGateIssue>> CheckCheckoutAsync(FolioCheckoutGateRequest request, CancellationToken ct = default)
     {
         var room = await _reservationRooms.FirstOrDefaultAsync(x => x.Id == request.ReservationRoomId && x.ReservationId == request.ReservationId, cancellationToken: ct);
@@ -54,6 +55,9 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
         if (!rooms.Any(x => x.Id != room.Id && FolioRules.IsOpenGroup(x.Status)))
             issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId != room.Id)));
 
+        if (await RoomPaymentIssueAsync(request.ReservationId, room.Id, ct) is { } mismatch)
+            issues.Add(mismatch);
+
         if (await LateFeeIssueAsync(room, request, facts, ct) is { } late)
             issues.Add(late);
         return issues;
@@ -69,6 +73,11 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
             return [new FolioGateIssue(CodeNotFound, FolioRules.MsgNotFound, FolioGateLevel.Block)];
 
         var bills = (await _transactions.SumByBillAsync(request.ReservationId, ct)).Where(x => x.Page != FolioRules.CancelledPage).ToList();
+        if (request.PlannedAmounts.Count > 0)
+            bills = bills.Concat(request.PlannedAmounts.Select(x => new FolioBillTotal(x.FolioReservationRoomId, x.Page, x.Total, 0)))
+                .GroupBy(x => (x.FolioReservationRoomId, x.Page))
+                .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Sum(x => x.Total), g.Sum(x => x.Count)))
+                .ToList();
         var issues = new List<FolioGateIssue>();
         issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId is { } folio && selected.Contains(folio))));
         if (!rooms.Any(x => !selected.Contains(x.Id) && FolioRules.IsOpenGroup(x.Status)))
@@ -80,6 +89,25 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
     private static IEnumerable<FolioGateIssue> BillIssues(IEnumerable<FolioBillTotal> bills)
         => bills.Where(x => x.Total != 0).OrderBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page)
             .Select(x => new FolioGateIssue(CodeBillBalance, $"Trang {x.Page} của Folio {FolioRules.FolioName(x.FolioReservationRoomId)} còn {FolioRules.FormatMoney(x.Total)}", FolioGateLevel.Block, x.FolioReservationRoomId, x.Page, x.Total));
+
+    /// <summary>
+    /// Reservation decisions #148 (dev 2026-12-11): trả phòng chỉ khi tiền dịch vụ và tiền thanh toán ĐÍNH phòng đó (<c>UseReservationRoomId</c>) khớp nhau — thiếu hay thừa đều Chặn, kể cả khi mọi Folio đã bằng 0.
+    /// Số lấy từ <see cref="FolioOrderBalance.RoomMoney"/> (CÙNG số của lưới «Phòng &amp; giá»): khoản thu không đính phòng (vd ở sổ quỹ chung) không được tính cho phòng.
+    /// </summary>
+    private async Task<FolioGateIssue?> RoomPaymentIssueAsync(int reservationId, int reservationRoomId, CancellationToken ct)
+    {
+        var order = await _view.GetOrderBalanceAsync(reservationId, null, ct);
+        if (order is null || !order.RoomMoney.TryGetValue(reservationRoomId, out var money))
+            return null;
+        var paid = 0m - money.Paid;   // khoản thu ghi âm trong sổ
+        var due = Math.Round(money.Charges - paid, 2, MidpointRounding.AwayFromZero);
+        if (due == 0)
+            return null;
+        var head = due > 0 ? $"Phòng còn thiếu {FolioRules.FormatMoney(due)} tiền thanh toán" : $"Phòng đang thu thừa {FolioRules.FormatMoney(0m - due)} tiền thanh toán";
+        var hint = due > 0 ? "thu thêm và chọn «Trả cho phòng» là phòng này" : "hoàn tiền và chọn «Trả cho phòng» là phòng này";
+        return new FolioGateIssue(CodeRoomPayment,
+            $"{head} (Tiền DV {FolioRules.FormatMoney(money.Charges)}, đã thanh toán cho phòng này {FolioRules.FormatMoney(paid)}). Cách gỡ: {hint}, hoặc dùng «Chia cho các phòng» với khoản đã thu", FolioGateLevel.Block);
+    }
 
     /// <summary>
     /// Cảnh báo về muộn (R-08-09-36): phòng-đơn thuê NGÀY, giờ rời thực muộn hơn giờ chuẩn trả phòng (<c>StdCheckOutTime</c>, trống thì giờ chuẩn khách sạn) quá <c>MinutesBlock</c> phút, chưa có <c>EAL_OUT</c> hiệu lực VÀ khách sạn đã gán <c>EAL_OUT</c>.

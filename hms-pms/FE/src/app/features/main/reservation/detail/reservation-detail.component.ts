@@ -1,6 +1,6 @@
 // detail/reservation-detail.component.ts — M2 «Hộp chi tiết đơn» (F-06-01; THIẾT KẾ LẠI 2026-12-03 theo ui-design-detail.md, dev duyệt bản vẽ + chốt UI-06-01-10…15):
 // dialog-fullscreen KHÔNG footer · đầu hộp (pill trạng thái, badge VIP / tạm giữ / chỉ xem, nút Folio · Thêm phòng · Sửa đơn + menu ⋮) · dải đầu 4 ô (đối tác · người đặt · lưu trú · tiền B3)
-// · 4 tab Phòng & giá · Thanh toán · Thông tin đơn · Lịch sử. Tab 1 = lưới phòng-đơn × đêm (B1, cột đầu dính, cột / hàng tổng) + bảng điều khiển phòng đang chọn (MỘT nút chính theo trạng thái
+// · 4 tab Phòng & giá · Giao dịch · Thông tin đơn · Lịch sử. Tab 1 = lưới phòng-đơn × đêm (B1, cột đầu dính, cột / hàng tổng) + bảng điều khiển phòng đang chọn (MỘT nút chính theo trạng thái
 // + ≤ 2 nút phụ + menu ⋮) + chế độ «Sửa giá» bật / tắt cho cả lưới (chọn ô / dòng / cột, «Áp cho n đêm», «Tra lại bảng giá», ô khoá có lý do, thanh lưu có chênh lệch, hộp lưu có lý do — B2).
 // GIỮ mọi hành động cũ (xếp phòng, Check-in, đổi phòng, Check-out, huỷ, NoShow, hoàn tác, sửa phòng, đổi loại phòng, thêm phòng, sửa đơn, đổi nhóm giá / đối tác, lô, xuất, khách, giấy tờ) —
 // chỉ đổi chỗ; mỗi nút một quyền riêng (thiếu quyền ⇒ ẩn). Đổi khách sạn khi hộp mở ⇒ GIỮ hộp, chỉ xem, ẩn mọi nút ghi, không nạp lại (A-146, lessons #14). Mọi lượt nạp dừng khi hộp
@@ -64,25 +64,27 @@ import type { ReservationFormContextDTO } from '../reservation.command.model';
 import { BATCH_OP, BATCH_OP_KEYS, BATCH_SELECTION_OPS, BatchOp } from '../reservation.batch.model';
 import { batchOpAllowed, eligibleIds, pageSelectionState, selectableRoom, togglePageSelection, toggleSelection } from '../reservation.batch.util';
 import { ReservationBatchFormComponent } from '../batch/reservation-batch-form.component';
+import { ReservationAllRoomsFormComponent } from '../batch/reservation-all-rooms-form.component';
+import type { AllRoomsFix } from '../reservation.all-rooms.util';
 import { ReservationAutoAssignFormComponent } from '../auto-assign/reservation-auto-assign-form.component';
 import { ReservationImportGuestsFormComponent } from '../import-guests/reservation-import-guests-form.component';
 import { ReloadView, dialogContextReaction, ordererPrefillAllowed, pageCount, reloadView, rememberRooms } from '../reservation.ui.util';
 import { ReservationMoneySummaryDTO, ReservationPriceGridDTO, ReservationPriceGridRowDTO, ReservationRoomPricesResultDTO } from '../reservation.detail.model';
 import {
-  DETAIL_PAGE_SIZE, DETAIL_PAGE_SIZES, GRID_LEFT_COLS, GRID_NIGHT_WIDTH, GRID_ROOM_WIDTH, GRID_TODAY_WIDTH, GRID_TOTAL_WIDTH, floorLabel, todayScrollLeft, PRICE_INLINE_MAX, PRICE_MAX, PickResult, PriceDraft, ROOM_CHIP_KEYS, RoomActionPlan, RoomChipKey, RoomOp, applyPrice, applyRateChanges,
+  DETAIL_PAGE_SIZE, DETAIL_PAGE_SIZES, GRID_LEFT_COLS, GRID_NIGHT_WIDTH, GRID_ROOM_WIDTH, GRID_TODAY_WIDTH, floorLabel, todayScrollLeft, PRICE_INLINE_MAX, PRICE_MAX, PickResult, PriceDraft, ROOM_CHIP_KEYS, RoomActionPlan, RoomChipKey, RoomOp, applyPrice, applyRateChanges,
   balanceTone, capacityFacts, cellKey, cellOf, CHECK_IN_FIX, checkInBlock, dayKey, dayShort, draftSummary, editableKeys, fitPanelActions, footerWith, lockOf, lockText, parseCellKey,
-  pickCell, pickColumn, pickRow, priceEditAllowed, priceValid, pruneDrafts, ratePreviewPayload, roomActionPlan, roomChipCount, RoomOpBlock, rowTotalWith, setCellPrice, systemDayText,
+  pickCell, pickColumn, pickRow, priceEditAllowed, priceValid, pruneDrafts, ratePreviewPayload, roomActionPlan, roomChipCount, RoomOpBlock, setCellPrice, systemDayText,
   hourlySpan, legendKeys, moneySubLines, nightsView, roomToolbarPlan, shownNights, statusLineShown, typeColumnWidth, visibleChips,
   GridLoadCause, autoScrollToday, infoLines, ordererBandSub,
-  BandText, StayBand, createdBandSub, folioColumnTone, partnerBandSub, serviceBand, stayBand,
+  BandText, StayBand, createdBandSub, folioColumnTone, partnerBandSub, serviceTotal, stayBand,
   GRID_END_COLS, roomMoneyColumns,
   GRID_TIMES_WIDTH, GridTimeCell, gridTimeCell, guestGhosts, infoColumns, stayTimeLines,
-  GridFind, NO_GRID_FIND, arrangeGridEnd, gridFindActive, gridFindStep, gridStickyEnd, guestSearchStep, roomListFilter, roomTypeFindItems, roomTypeFindSource, stickyEndWidth, tableFindValue,
+  GridFind, NO_GRID_FIND, gridFindActive, gridFindStep, gridStickyEnd, groupByRoomType, guestSearchStep, roomListFilter, roomTypeFindItems, roomTypeFindSource, stickyEndWidth, tableFindValue,
 } from '../reservation.detail.util';
 import type { SimpleTableFindValue } from '@ui/simple-table/simple-table-find';
 import { findText } from '@ui/table/g-cell-find/find.model';
 import type { FindDef } from '@ui/table/g-cell-find/find.model';
-import { ReservationPaymentsTabComponent } from './reservation-payments-tab.component';
+import { ReservationTransactionsTabComponent } from './reservation-transactions-tab.component';
 import { ReservationHistoryTabComponent } from './reservation-history-tab.component';
 import { ReservationPriceSaveComponent, ReservationPriceSaveResult } from './reservation-price-save.component';
 import { LoadGate, loadAll, openWhenReady } from '../../../shared/stable-load.util';
@@ -103,20 +105,22 @@ export interface PriceCellView {
 
 /** Một dòng lưới phòng-đơn × đêm (dữ liệu giá B1 + dòng SearchRooms cùng trang). */
 export interface PriceRowView {
-  id: number; grid: ReservationPriceGridRowDTO; room: ReservationRoomDTO | null; cells: Record<string, PriceCellView>; total: number; diff: number;
+  id: number; grid: ReservationPriceGridRowDTO; room: ReservationRoomDTO | null; cells: Record<string, PriceCellView>;
   label: string; statusText: string; statusTone: string; statusIcon: string; hourly: boolean; hourlyText: string; selected: boolean; typeName: string;
   /** Phần chữ sau pill của ô Phòng-đơn MỘT dòng («Standard đơn · 0/2») và chữ đủ cho tooltip khi bị cắt «…». */
   subText: string; roomTip: string; noGuest: boolean;
   /** «0/2» khách / sức chứa (0 khách ⇒ tông warn + tooltip «Chưa có khách» — không chữ dài bị cắt giữa từ). */
   guestsText: string;
-  /** #111 mục 9: cột «Số dư Folio» — chữ tiền (null ⇒ «—») + lớp tông chữ (folioColumnTone: &gt; 0 warn · &lt; 0 info · 0 / không số muted). */
+  /** #111 mục 9: cột «Còn thiếu» — chữ tiền (null ⇒ «—») + lớp tông chữ (folioColumnTone: &gt; 0 warn · &lt; 0 info · 0 / không số muted). */
   folioText: string; folioClass: string;
-  /** #113 mục 3: «Tiền DV» (chữ · tông: 0 / không số mờ · tooltip «Tiền phòng đã ghi x · Dịch vụ, phụ thu y») và «Đã TT» (chữ · tông) — roomMoneyColumns. */
-  serviceText: string; serviceClass: string; serviceTip: string; paidText: string; paidClass: string;
+  /** #113 mục 3 · #145: «Tiền DV» và «Tiền thanh toán» (chữ · tông: 0 / không số mờ) — roomMoneyColumns. */
+  serviceText: string; serviceClass: string; paidText: string; paidClass: string;
   /** #121: cột «Nhận / Trả» — giờ thực (đậm) hoặc dự kiến (mờ). */
   timeIn: GridTimeCell; timeOut: GridTimeCell;
-  /** Hàng ĐỆM cuối thân bảng (không phải dữ liệu): cao = phần trống của khung ⇒ hàng «Tổng theo đêm» luôn ở đáy khung. */
+  /** Hàng KHÔNG phải phòng-đơn (ô vẽ rỗng, không bấm được): hàng ĐỆM cuối thân bảng — cao = phần trống của khung ⇒ hàng «Tổng theo đêm» luôn ở đáy khung — hoặc dòng nhóm (có `group`). */
   filler?: boolean;
+  /** #151: dòng nhóm loại phòng — tên loại, chữ «loại · n phòng» và các phòng-đơn của nhóm (ô chọn cả nhóm). */
+  group?: { type: string; title: string; rooms: (ReservationRoomDTO | null)[] };
 }
 
 /** Ô Trạng thái của tab Thông tin đơn (#109) — CÙNG builder pill với cột Trạng thái danh sách (một đối tượng dùng chung). */
@@ -124,9 +128,9 @@ const INFO_STATUS_CELL = cellPill(RESERVATION_STATUS_PILL);
 
 /** Hàng đệm cuối thân lưới (một đối tượng dùng chung — ô vẽ rỗng, không bấm được). */
 const FILLER_ROW: PriceRowView = {
-  id: -1, filler: true, room: null, cells: {}, total: 0, diff: 0, label: '', statusText: '', statusTone: '', statusIcon: '', hourly: false, hourlyText: '', selected: false,
+  id: -1, filler: true, room: null, cells: {}, label: '', statusText: '', statusTone: '', statusIcon: '', hourly: false, hourlyText: '', selected: false,
   typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioClass: '',
-  serviceText: '', serviceClass: '', serviceTip: '', paidText: '', paidClass: '', timeIn: { text: '', actual: false, tip: '' }, timeOut: { text: '', actual: false, tip: '' },
+  serviceText: '', serviceClass: '', paidText: '', paidClass: '', timeIn: { day: '', hour: '', actual: false, tip: '' }, timeOut: { day: '', hour: '', actual: false, tip: '' },
   grid: { reservationRoomId: -1, roomTypeId: 0, status: -1, rentalType: 0, checkInTime: '', checkOutTime: '', isDefaultPrice: true, hasManualNights: false, rowLockReason: 'NONE', editable: false, cells: [], rowTotal: 0 },
 };
 
@@ -154,7 +158,7 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
 @Component({
   selector: 'app-reservation-detail',
   templateUrl: './reservation-detail.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, GTabDirective, GListToolbarComponent, ReservationPaymentsTabComponent, ReservationHistoryTabComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, GTabDirective, GListToolbarComponent, ReservationTransactionsTabComponent, ReservationHistoryTabComponent],
   providers: [ReservationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -163,29 +167,31 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
   // dính = [stickyStart] [stickyEnd] stickyHeader stickyFooter của g-simple-table (V2-8) — HẾT ::ng-deep vào bảng lõi; chỉ còn 3 dòng ::ng-deep cũ cho thân tab giãn tới đáy (g-tabs).
   // Chỉ token --g-*; không !important; không ghi đè cỡ icon.
   styles: [`
-    /* #111 (dev CHỐT 2026-12-05 — thay V2-1 7 ô tỉ lệ khác nhau): dải 8 ô RỘNG BẰNG NHAU (8 × 1fr) ⇒ vạch ngăn cách đều, lề trong như nhau (--g-space-4 hai bên vạch; ô đầu / cuối
-       sát lề dải để thẳng biểu tượng tiêu đề). Mỗi ô = subgrid 3 hàng [nhãn / giá trị / dòng phụ] ⇒ ba hàng THẲNG giữa các ô (nhãn có ⓘ không đẩy lệch giá trị ô khác).
-       Chữ dài: cắt «…» (block + nowrap + ellipsis) + title, không xuống dòng, không đẩy ô khác. Phiếu lõi P-3 còn chờ. */
-    .rv-band { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 0; row-gap: 2px; }
-    .rv-band__cell { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: center; min-width: 0; padding: 0 var(--g-space-4); }
-    .rv-band__cell + .rv-band__cell { border-inline-start: 1px solid var(--g-color-outline-variant); }
-    .rv-band__cell:first-child { padding-inline-start: 0; }
-    .rv-band__cell:last-child { padding-inline-end: 0; }
-    .rv-band__cell > * { min-width: 0; }
-    .rv-band__cell > .g-status { justify-self: start; max-width: 100%; }
+    /* Dải đầu (dev CHỐT 2026-12-11, ui-design v3.12): BA khối «Khách · Lưu trú · Tiền» trên một hàng, vạch ngăn giữa khối; tiền = lưới 3 số + ô Số dư Folio nổi theo tông. Chữ dài cắt «…» + title.
+       Khung hẹp không đủ chỗ ⇒ khối tiền xuống hàng dưới (flex-wrap), không bóp chữ. */
+    .rv-band { display: flex; flex-flow: row wrap; align-items: stretch; column-gap: var(--g-space-5); row-gap: var(--g-space-2); }
+    .rv-band__block { display: flex; align-items: center; gap: var(--g-space-3); min-width: 0; }
+    .rv-band__block + .rv-band__block, .rv-band__sums { border-inline-start: 1px solid var(--g-color-outline-variant); padding-inline-start: var(--g-space-5); }
+    .rv-band__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .rv-band__head, .rv-band__line, .rv-band__item { display: flex; align-items: center; gap: var(--g-space-2); min-width: 0; white-space: nowrap; }
+    .rv-band__line { font-size: var(--g-text-sm); color: var(--g-color-on-surface); gap: var(--g-space-3); }
+    .rv-band__item { gap: var(--g-space-1); }
+    .rv-band__item > mat-icon { color: var(--g-color-on-surface-muted); }
+    .rv-band__name { min-width: 0; max-width: 22ch; }
+    .rv-band__clip { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
+    .rv-band__sums { display: grid; flex: 1 1 520px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(max-content, 1.2fr); column-gap: var(--g-space-3); min-width: 0; }
+    .rv-band__cell { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; min-width: 0; padding-block: var(--g-space-1); }
+    .rv-band__cell > * { min-width: 0; max-width: 100%; }
     .rv-band__label { display: flex; align-items: center; gap: var(--g-space-1); min-width: 0; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; }
     .rv-band__value { display: block; font-size: var(--g-text-base); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rv-band__sums .rv-band__value { font-size: var(--g-text-lg); }
     .rv-band__value.g-num { text-align: start; }
     .rv-band__value.g-cluster { display: flex; }
     .rv-band__sub { display: block; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* Màn hẹp (< 1600 px, gồm 1366): 2 hàng × 4 ô bằng nhau — hàng 1 = đơn (Trạng thái · Đối tác · Người đặt · Lưu trú), hàng 2 = 4 ô TIỀN ([data-money]);
-       đầu hàng 2 (Tiền phòng) không vạch, sát lề; cuối hàng 1 (Lưu trú) sát lề phải. Chọn theo data-band (không chọn theo thứ tự con — luật V2-8). */
-    @media (max-width: 1599px) {
-      .rv-band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .rv-band__cell + .rv-band__cell[data-band="planned"] { padding-inline-start: 0; border-inline-start: 0; }
-      .rv-band__cell[data-band="stay"] { padding-inline-end: 0; }
-      .rv-band__cell[data-money] { margin-block-start: var(--g-space-2); }
-    }
+    .rv-band__bal { padding-inline: var(--g-space-3); border-radius: var(--g-radius-lg); background: var(--g-color-surface-container-low); }
+    .rv-band__bal--warn { background: var(--g-color-warn-bg); }
+    .rv-band__bal--success { background: var(--g-color-success-bg); }
+    .rv-band__bal .rv-band__value { font-size: var(--g-text-xl); }
     /* #121: chỉ dòng «Dự kiến còn thu» (dòng phụ của ô Số dư Folio) in đậm. */
     .rv-band__sub--strong { font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
     .rv-band--busy .rv-band__cell[data-money] { opacity: 0.6; }
@@ -199,13 +205,18 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
     .rv-scroll { height: 100%; min-height: 0; overflow: auto; box-sizing: border-box; }
     .g-sidebar.rv-split { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); align-items: stretch; height: 100%; }
     @media (max-width: 1180px) { .g-sidebar.rv-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } }
+    /* Trái = thẻ chứa bảng + chân trang, phải = thẻ phòng: cùng mép trên và dưới (lưới hai cột stretch, cao 100%) — dev CHỐT 2026-12-11. */
     .rv-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--g-space-2); }
+    .rv-main.g-card { gap: 0; padding: 0; overflow: hidden; }
+    .rv-main > g-skeleton, .rv-main > g-error-state, .rv-main > g-empty-state { padding: var(--g-space-4); }
     /* V2-5: khung bảng con = .g-table-wrap của lõi chứa g-list-toolbar (không [host]) + g-simple-table [framed]=false — MỘT đường kẻ dưới hàng chip do lõi lo (DT-24).
        Khung giãn tới đáy, cuộn trong khung cuộn dính của lõi; rãnh thanh cuộn cùng nền hàng tổng (scrollbar-color DI TRUYỀN — DT-23). */
     .rv-grid { --mat-checkbox-state-layer-size: 24px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
       scrollbar-color: var(--g-color-outline-variant) var(--g-color-surface-container-low); }
     .rv-grid > g-simple-table { flex: 1 1 auto; min-height: 0; }
     .rv-grid > g-list-toolbar { flex: 0 0 auto; }
+    /* Khung bảng nằm TRONG thẻ trái ⇒ bỏ viền + bo góc riêng (tránh hai lớp khung). */
+    .rv-main > .rv-grid { border: 0; border-radius: 0; }
     /* Chế độ Sửa giá: dải hướng dẫn THAY hàng công cụ, cùng chỗ, cùng cao (khuôn hàng .lt của g-list-toolbar). */
     .rv-guide { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); box-sizing: border-box; min-height: calc(30px + 2 * var(--g-space-2) + 1px);
       padding: var(--g-space-2) var(--g-space-3); border-bottom: 1px solid var(--g-color-outline-variant); background: var(--g-color-surface-container-low); }
@@ -215,12 +226,18 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
     /* #116 (N4): cột «Tổng» là cột flex dọc ⇒ justify-content: center (kế thừa flex-end của .rv-cell đẩy số xuống ĐÁY ô 27 px, thấp hơn số đêm ~3 px) — cùng đường chân chữ với ô đêm. */
     .rv-cell--stack { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; }
     .rv-cell--span { justify-content: flex-start; }
-    .rv-total { font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
-    /* #121: số phòng có đệm CỐ ĐỊNH ở mọi dòng (đổi dòng chọn không nhảy chữ); dòng đang chọn = nhãn nền đậm + «›» trỏ sang bảng phòng. */
-    .rv-code { display: inline-flex; align-items: center; gap: var(--g-space-1); margin-inline-start: calc(-1 * var(--g-space-2)); padding: var(--g-space-1) var(--g-space-2); border: 0; border-radius: var(--g-radius-md); background: none; cursor: pointer; font-family: inherit; font-size: var(--g-text-base); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
-    .rv-code--on { background: var(--app-brand, var(--g-color-primary)); color: var(--g-color-on-primary); }
+    /* #151: phòng nằm trong nhóm loại phòng thụt vào so với dòng nhóm. */
+    .rv-indent { padding-inline-start: var(--g-space-5); }
+    /* Số phòng = nhãn nhạt có icon cửa (dev CHỐT 2026-12-11), đệm CỐ ĐỊNH ở mọi dòng (đổi dòng chọn không nhảy chữ); dòng đang chọn thêm viền (nền dòng của lõi đã nói «đang chọn»). */
+    .rv-code { display: inline-flex; align-items: center; gap: var(--g-space-1); margin-inline-start: calc(-1 * var(--g-space-2)); padding: var(--g-space-1) var(--g-space-2); border: 1px solid transparent; border-radius: var(--g-radius-md); cursor: pointer;
+      font-family: inherit; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); white-space: nowrap; background: color-mix(in srgb, var(--g-color-primary) 10%, var(--g-color-surface)); color: var(--g-color-primary); }
+    .rv-code--on { border-color: var(--g-color-primary); }
+    .rv-code--none { background: var(--g-color-warn-bg); color: var(--g-color-warn); }
+    .rv-code--none.rv-code--on { border-color: var(--g-color-warn); }
     .rv-code:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; }
-    .rv-times { display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
+    /* Nhận → trả MỘT dòng (#144); bù đệm ô để «dd/MM → dd/MM» nằm trọn cột 116 px. */
+    .rv-times { display: flex; align-items: center; gap: var(--g-space-1); margin-inline: calc(-1 * var(--g-space-2)); white-space: nowrap; }
+    .rv-times mat-icon { color: var(--g-color-on-surface-muted); }
     /* Ô tick (tiêu đề + từng dòng): trải trọn cột 40px (bù đệm ô) rồi canh giữa ⇒ thẳng hàng. Vùng chạm vô hình 48px của Material rộng hơn cột ⇒ cắt theo chiều ngang. Khối, không inline — tiêu đề cắt «…» sẽ vẽ dấu chấm. */
     .rv-all { display: flex; justify-content: center; margin-inline: calc(var(--g-space-3) * -1); overflow-x: clip; }
     .rv-gridbar { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-3); min-height: 36px; }
@@ -248,8 +265,12 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
     .rv-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--g-space-3); row-gap: 2px; margin: 0; font-size: var(--g-text-sm); }
     .rv-kv > dt { color: var(--g-color-on-surface-muted); white-space: nowrap; }
     .rv-kv > dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--g-space-2); color: var(--g-color-on-surface); }
-    .rv-guest { display: flex; flex: 0 0 auto; align-items: flex-start; gap: var(--g-space-2); box-sizing: border-box; min-block-size: calc(var(--g-space-6) * 3 + var(--g-space-1)); padding: var(--g-space-2); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-lg); }
-    .rv-guest:hover { background: var(--g-color-surface-container-low); }
+    .rv-guest { display: flex; flex: 0 0 auto; align-items: flex-start; gap: var(--g-space-2); box-sizing: border-box; min-block-size: calc(var(--g-space-6) * 3 + var(--g-space-1)); padding: var(--g-space-2); border-radius: var(--g-radius-lg); background: var(--g-color-surface-container-low); }
+    /* Mục Lưu trú: «Nhận → Trả» CẠNH NHAU một hàng (#144); icon nhãn xanh khi đã có giờ thực. */
+    .rv-time { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; column-gap: var(--g-space-2); }
+    .rv-time > mat-icon { align-self: center; color: var(--g-color-on-surface-muted); }
+    .rv-when { display: flex; flex-direction: column; min-width: 0; }
+    .rv-when > .g-num { text-align: start; }
     .rv-ghost-avatar { flex: 0 0 auto; inline-size: var(--g-space-7); block-size: var(--g-space-7); border-radius: 50%; }
   `],
 })
@@ -343,7 +364,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   guestSearch = '';
   /** Danh mục ô lọc «Loại phòng» = MỌI loại phòng của đơn (#114b: GetRoomCounts.roomTypes; máy chủ cũ ⇒ phòng-đơn đã nạp — roomTypeFindSource; cùng mảng tới khi đổi). */
   roomTypeItems: { id: number; name: string }[] = [];
-  /** #114 mục 6: số cột dính PHẢI theo bề rộng khung lưới (gridStickyEnd — 4 khi còn thấy ≥ 2 đêm trọn, ngược lại 1: chỉ «Tổng»); đo trong fitGrid (CÙNG ResizeObserver của lưới). */
+  /** #114 mục 6: số cột dính PHẢI theo bề rộng khung lưới (gridStickyEnd — cả ba cột tiền khi còn thấy ≥ 2 đêm trọn, ngược lại 1: chỉ «Còn thiếu»); đo trong fitGrid (CÙNG ResizeObserver của lưới). */
   gridStickyEnd: number = GRID_END_COLS.length;
   private readonly zone = inject(NgZone);
   /** #114: ô lọc cột «Loại phòng» — danh mục do màn nạp (`items` trả CÙNG mảng roomTypeItems tới khi đổi), id số ⇒ tham số `roomTypeId`. #114b: KHÔNG `placeholder` riêng ⇒ chữ chuẩn «Tất cả» của lõi (chữ cũ «Mọi loại phòng» bị cắt ở 1366). */
@@ -367,8 +388,10 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** Lọc phòng của tab Lịch sử (bảng điều khiển «xem Lịch sử»). */
   historyRoomId: number | null = null;
   readonly isRoomChipActive = (chip: StatusChip): boolean => chip.key === this.roomFilter;
-  readonly rowToneOf: SimpleTableRowTone<PriceRowView> = (row) => (row.selected ? 'primary' : null);
+  readonly rowToneOf: SimpleTableRowTone<PriceRowView> = (row) => (row.group ? 'muted' : row.selected ? 'primary' : null);
   readonly trackRow = (_: number, row: PriceRowView): number => row.id;
+  /** #151: đơn có từ 2 loại phòng ⇒ lưới nhóm theo loại (cột «Loại phòng» gộp vào cột «Phòng»); một loại ⇒ như cũ. */
+  get groupedByType(): boolean { return this.roomTypeItems.length >= 2; }
   /** V2-8: dòng thuê giờ — ô đêm đầu trải hết dải cột đêm (`[cellSpan]` lõi dừng trước khối dính «Tổng»), thay «—» từng ô. */
   readonly cellSpanOf: SimpleTableCellSpan<PriceRowView> = (row, column) => hourlySpan(row.hourly && !row.filler, column.key, this.shownCols[0]?.key ?? null, this.shownCols.length);
   /** Mục chú giải của trang đang xem (V2-9 — chỉ mục CÓ trên trang). */
@@ -816,7 +839,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const total = this.counts?.total ?? this.roomsTotal;
     this.tabs = [
       { id: 'rooms', label: total ? this.translate.instant('reservation.tab.roomsCount', { n: total }) : t('reservation.tab.rooms'), icon: 'bed', ariaLabel: this.translate.instant('reservation.tab.roomsAria', { n: total }) },
-      { id: 'payments', label: t('reservation.tab.payments'), icon: 'payments' },
+      { id: 'transactions', label: t('reservation.tab.transactions'), icon: 'receipt_long' },
       { id: 'info', label: t('reservation.tab.info'), icon: 'description' },
       { id: 'history', label: t('reservation.tab.history'), icon: 'history' },
     ];
@@ -856,6 +879,52 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return actions;
   }
 
+  /** Nút «Check-in toàn đơn»: đủ quyền lô (Xem trước + Chạy + Check-in), đơn không chỉ đọc, còn phòng-đơn Booked (dev CHỐT 2026-12-11). */
+  get checkInAllShown(): boolean { return batchOpAllowed(BATCH_OP.CheckIn, this.readOnly, (a) => this.can(a)) && (this.counts?.booked ?? 0) > 0; }
+  /** Nút «Check-out toàn đơn»: đủ quyền lô, đơn không chỉ đọc, còn phòng-đơn In-house. */
+  get checkOutAllShown(): boolean { return batchOpAllowed(BATCH_OP.CheckOut, this.readOnly, (a) => this.can(a)) && (this.counts?.checkin ?? 0) > 0; }
+
+  /** Mở cửa sổ toàn đơn (đang Sửa giá ⇒ không — `openWrite`). */
+  openAll(op: BatchOp): void {
+    if (op === BATCH_OP.CheckIn ? !this.checkInAllShown : !this.checkOutAllShown) return;
+    this.openWrite(ReservationAllRoomsFormComponent, {
+      ...this.batchData(), op,
+      canFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => this.canFixRoom(fix, room),
+      onFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => this.fixRoom(fix, room),
+    }, 'dialog-xl');
+  }
+
+  /** Quyền + trạng thái cho nút gỡ vướng của cửa sổ toàn đơn — CÙNG điều kiện với thao tác ở bảng phòng / đầu hộp. */
+  canFixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): boolean {
+    switch (fix) {
+      case 'guest': return this.roomOpAllowed('guestNew', room);
+      case 'doc': return true;
+      case 'assign': return this.roomOpAllowed('assign', room);
+      case 'reassign': return this.roomOpAllowed('reassign', room);
+      case 'folio': return this.folioAllowed;
+      case 'date': return this.roomOpAllowed('editRoom', room);
+      case 'hold': return this.editAllowed;
+    }
+  }
+
+  /** Gỡ vướng: về tab Phòng, chọn đúng phòng-đơn rồi mở thao tác («Xem khách» chỉ chọn phòng — khách ở bảng phòng). */
+  fixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): void {
+    if (!this.canFixRoom(fix, room)) return;
+    const live = room;   // cửa sổ vừa đọc mới — không lấy bản đã nhớ lúc mở hộp (có thể đã được xếp / đổi phòng ở máy khác)
+    this.knownRooms.set(live.id, live);
+    this.tabIndex = 0;
+    this.select(live);
+    switch (fix) {
+      case 'guest': this.runRoomOp('guestNew', live); break;
+      case 'assign': this.runRoomOp('assign', live); break;
+      case 'reassign': this.runRoomOp('reassign', live); break;
+      case 'folio': this.openFolio(); break;
+      case 'date': this.runRoomOp('editRoom', live); break;
+      case 'hold': this.openEdit(); break;
+    }
+    this.cdr.markForCheck();
+  }
+
   /** Số mục ĐANG HIỆN của menu ⋮ đầu hộp (0 ⇒ không vẽ nút ⋮). */
   get headerMenuCount(): number { return this.headerActions.filter((a) => a.out === false && a.show !== false).length; }
 
@@ -886,6 +955,13 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
    * Arrival / Departure của GetById (BE đã điền, vòng 4); số phòng / khách từ GetRoomCounts (chưa có ⇒ chỉ «n đêm»).
    */
   get stayCell(): StayBand { return stayBand(this.reservation ?? {}, this.counts, this.bandText); }
+
+  /** Khối «Lưu trú» — «thứ nhận → thứ trả» («T3 → T5»); thiếu ngày ⇒ rỗng. */
+  get stayDow(): string {
+    const days = [dayKey(this.reservation?.arrival), dayKey(this.reservation?.departure)];
+    if (!days[0] || !days[1]) return '';
+    return days.map((day) => this.bandText.dow(new Date(+day!.slice(0, 4), +day!.slice(5, 7) - 1, +day!.slice(8, 10)).getDay())).join(' → ');
+  }
 
   /** Ô 2 «Đối tác» — dòng phụ CHỈ nhóm đối tác (#111 ô 2 — bỏ «nguồn …»); nhóm trùng tên đối tác ⇒ không dòng phụ. */
   get partnerSub(): string { return this.reservation ? partnerBandSub(this.reservation.partnerName, this.reservation.partnerGroupName) : ''; }
@@ -1001,15 +1077,14 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   get balanceClass(): string { return this.balanceShown.cls; }
 
   /**
-   * Dòng phụ của ba ô tiền (V2-4 — CHỈ khi có nghĩa, moneySubLines): Tiền phòng «đã ghi Folio x» khi x &gt; 0 · Đã thu «gồm cọc y» khi y &gt; 0 · Số dư Folio «Dự kiến còn thu x»
+   * Dòng phụ của hai ô tiền (V2-4 — CHỈ khi có nghĩa, moneySubLines): Đã thu «gồm cọc y» khi y &gt; 0 · Số dư Folio «Dự kiến còn thu x»
    * khi còn đêm CHƯA ghi Folio (UI-06-01-16 dev chốt CÓ) hoặc câu tình trạng. Lỗi tải tiền ⇒ không dòng phụ (giá trị «—» + ⟳ cuối dải).
    */
-  get moneySubs(): { planned: string; paid: string; balance: string; expected: boolean } {
-    if (this.moneyFailed) return { planned: '', paid: '', balance: '', expected: false };
+  get moneySubs(): { paid: string; balance: string; expected: boolean } {
+    if (this.moneyFailed) return { paid: '', balance: '', expected: false };
     const m = moneySubLines(this.moneySummary);
     const b = m.balance;
     return {
-      planned: m.planned !== null ? this.translate.instant('reservation.band.plannedSub', { v: this.money(m.planned) }) : '',
       paid: m.deposit !== null ? this.translate.instant('reservation.band.paidSub', { v: this.money(m.deposit) }) : '',
       balance: !b ? '' : b.key === 'expected' ? this.translate.instant('reservation.band.balance.expected', { v: this.money(b.v) }) : this.translate.instant(`reservation.band.balance.${b.key}`),
       expected: b?.key === 'expected',   // #121: chỉ dòng «Dự kiến còn thu» in đậm
@@ -1017,16 +1092,12 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   }
 
   /**
-   * Ô 6 «Tổng tiền dịch vụ» (#111 ô 6 — dev: «tổng tiền giao dịch»): Σ phí đã ghi Folio = `balance + paidNet` của GetMoneySummary (serviceBand — CÙNG số cột danh sách
-   * `ServiceAmount`, decisions #94.6), giữ dấu «−» như danh sách; dòng phụ «gồm tiền phòng đã ghi x» khi ≠ 0. Lỗi tải tiền ⇒ `text` null (ô «—» + STAT-NA).
+   * Ô 6 «Tổng tiền dịch vụ» (#111 ô 6 — dev: «tổng tiền giao dịch»): Σ phí đã ghi Folio, gồm tiền phòng ({@link serviceTotal} — CÙNG số cột danh sách `ServiceAmount`,
+   * decisions #94.6), giữ dấu «−» như danh sách. Lỗi tải tiền ⇒ null (ô «—» + STAT-NA).
    */
-  get serviceCell(): { text: string | null; sub: string } {
-    if (this.moneyFailed) return { text: null, sub: '' };
-    const s = serviceBand(this.moneySummary);
-    return {
-      text: signedMoneyText(s?.total ?? 0),   // «0» rồi điền (như ba ô tiền còn lại — U22 / L6)
-      sub: s && s.roomPosted !== null ? this.translate.instant('reservation.band.serviceSub', { v: signedMoneyText(s.roomPosted) }) : '',
-    };
+  get serviceText(): string | null {
+    if (this.moneyFailed) return null;
+    return signedMoneyText(serviceTotal(this.moneySummary) ?? 0);   // «0» rồi điền (như hai ô tiền còn lại — U22 / L6)
   }
 
   // ───────────── Lưới phòng-đơn × đêm (2.4.2) ─────────────
@@ -1048,14 +1119,17 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       return { key: `n:${day}`, day, today: day === sys, label: { key: head, params: { dow: this.translate.instant(`reservation.grid.dow.${dow}`), day: dayShort(day) } } };
     });
     this.shownCols = this.nightCols.filter((n) => pick.days.includes(n.day));
-    this.gridColumns = arrangeGridEnd([
-      // Vòng 6 (dev): thuộc tính phòng-đơn là CỘT riêng thẳng hàng; V2-8: dính trái thành MỘT khối bằng [stickyStart] của lõi (5 cột — #113 chuyển «Số dư Folio» sang phải) (lõi đo bề rộng lúc chạy)
+    // Đơn MỘT phòng-đơn: không hàng lọc trong cột (không có gì để lọc — dev CHỐT 2026-12-11); chưa biết tổng ⇒ giữ
+    const single = (this.counts?.total ?? this.roomsTotal) === 1 && !this.gridFindOn;
+    const grouped = !!this.groupedByType;
+    this.gridColumns = [
+      // Vòng 6 (dev): thuộc tính phòng-đơn là CỘT riêng thẳng hàng; V2-8: dính trái thành MỘT khối bằng [stickyStart] của lõi (5 cột — #113 chuyển «Còn thiếu» sang phải) (lõi đo bề rộng lúc chạy)
       { key: 'sel', label: 'reservation.grid.colSelect', hideLabel: true, width: `${GRID_LEFT_COLS[0].width}px`, align: 'center' },
-      { key: 'room', label: 'reservation.grid.colRoom', width: `${GRID_LEFT_COLS[1].width}px`, find: { ...findText({ placeholder: 'reservation.grid.findRoom', maxLength: RESERVATION_KEYWORD_MAX }), param: 'roomCode' } },   // #114: lọc trong cột
+      { key: 'room', label: 'reservation.grid.colRoom', width: grouped ? `calc(${GRID_LEFT_COLS[1].width}px + var(--rv-type-w, ${GRID_LEFT_COLS[3].width}px))` : `${GRID_LEFT_COLS[1].width}px`, find: single ? undefined : { ...findText({ placeholder: 'reservation.grid.findRoom', maxLength: RESERVATION_KEYWORD_MAX }), param: 'roomCode' } },   // #114: lọc trong cột
       { key: 'status', label: 'reservation.grid.colStatus', width: `${GRID_LEFT_COLS[2].width}px` },
-      { key: 'type', label: 'reservation.grid.colType', width: `var(--rv-type-w, ${GRID_LEFT_COLS[3].width}px)`, ellipsis: true, value: (row) => row.typeName || null, find: this.typeFind },   // V2-7: nhận phần dư · #114 ô chọn
+      ...(grouped ? [] : [{ key: 'type', label: 'reservation.grid.colType', width: `var(--rv-type-w, ${GRID_LEFT_COLS[3].width}px)`, ellipsis: true, value: (row) => row.typeName || null, find: single ? undefined : this.typeFind } as SimpleTableColumn<PriceRowView>]),   // V2-7: nhận phần dư · #114 ô chọn · #151: đơn nhiều loại ⇒ bỏ, cột «Phòng» nhận phần dư
       { key: 'guests', label: 'reservation.grid.colGuests', width: `${GRID_LEFT_COLS[4].width}px`, align: 'end' },   // số «0/2» ⇒ canh phải · #114b: KHÔNG ô lọc (cột hiện số) — tên khách tìm ở hàng công cụ
-      ...(this.editing ? [] : [{ key: 'times', label: 'reservation.grid.colTimes', width: `${GRID_TIMES_WIDTH}px` }]),   // #121: ngoài khối dính trái (stickyStart vẫn 5) · #121c: ẩn khi Sửa giá để nhường chỗ cho các đêm
+      ...(this.editing ? [] : [{ key: 'times', label: 'reservation.grid.colTimes', width: `${GRID_TIMES_WIDTH}px` }]),   // #149: DÍNH cùng khối trái (stickyStart 6) ⇒ vạch mép nằm trước các cột giá · #121c: ẩn khi Sửa giá để nhường chỗ cho các đêm
       ...this.shownCols.map((n): SimpleTableColumn<PriceRowView> => ({
         key: n.key, label: n.label, type: 'number', decimals: 0, width: `${this.nightWidth}px`,
         ...(n.today ? { headerClass: 'g-simple-table__tone--muted', headerTooltip: 'reservation.grid.todayTip' } : {}),
@@ -1063,12 +1137,11 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
         // #121: cột HÔM NAY nền trung tính ở chế độ xem (dòng đang chọn để trống cho tông primary của dòng hiện qua; đã ghi / giá tay còn icon); đang Sửa giá giữ tông của ô (khoá / nháp / đã chọn).
         cellTone: (_v, row) => (row.filler ? null : n.today && !this.editing ? (row.selected ? null : 'muted') : row.cells[n.day] ? row.cells[n.day].tone : row.hourly ? null : 'muted'),   // #121c: đêm CÓ ở mà giá bảng ⇒ trắng; xám chỉ cho ngày ngoài lưu trú
       })),
-      // #113 (dev CHỐT 2026-12-05): nhóm dính PHẢI ([stickyEnd]=4) «Tổng → Tiền DV → Đã TT → Số dư Folio»; ba cột tiền căn phải, chỉ đọc (cả khi Sửa giá), hàng «Tổng theo đêm» không có khoá ⇒ ô trống (lõi)
-      { key: 'total', label: 'reservation.grid.total', type: 'number', decimals: 0, width: `${GRID_TOTAL_WIDTH}px`, headerTooltip: 'reservation.grid.totalTip', value: (row) => row.total },   // V2-7: 130 px, sát đêm cuối
-      { key: 'service', label: 'reservation.grid.colService', width: `${GRID_END_COLS[1].width}px`, align: 'end', headerTooltip: 'reservation.grid.colServiceTip' },
-      { key: 'paid', label: 'reservation.grid.colPaid', width: `${GRID_END_COLS[2].width}px`, align: 'end', headerTooltip: 'reservation.grid.colPaidTip' },
-      { key: 'folio', label: 'reservation.grid.colFolio', width: `${GRID_END_COLS[3].width}px`, align: 'end', headerTooltip: 'reservation.grid.colFolioTip' },   // #111 mục 9 — chuyển từ khối trái
-    ], this.gridStickyEnd);   // #114 mục 6: khung hẹp ([stickyEnd]=1) ⇒ ba cột tiền đi TRƯỚC (cuộn cùng đêm), «Tổng» CUỐI dính — arrangeGridEnd
+      // Nhóm dính PHẢI «Tiền DV → Tiền thanh toán → Còn thiếu» (#145: bỏ cột «Tổng»); ba cột căn phải, chỉ đọc (cả khi Sửa giá), hàng «Tổng theo đêm» không có khoá ⇒ ô trống (lõi)
+      { key: 'service', label: 'reservation.grid.colService', width: `${GRID_END_COLS[0].width}px`, align: 'end', headerTooltip: 'reservation.grid.colServiceTip' },
+      { key: 'paid', label: 'reservation.grid.colPaid', width: `${GRID_END_COLS[1].width}px`, align: 'end', headerTooltip: 'reservation.grid.colPaidTip' },
+      { key: 'folio', label: 'reservation.grid.colDue', width: `${GRID_END_COLS[2].width}px`, align: 'end', headerTooltip: 'reservation.grid.colDueTip' },   // #111 mục 9 — chuyển từ khối trái
+    ];
     this.refreshGrid();
   }
 
@@ -1079,10 +1152,15 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const sys = dayKey(grid.systemDate ?? this.systemDate);
     const byId = new Map(this.rooms.map((r) => [r.id, r] as const));
     this.rowViews = grid.rows.map((row) => this.rowView(row, byId.get(row.reservationRoomId) ?? this.knownRooms.get(row.reservationRoomId) ?? null, sys));
-    this.gridRows = this.rowViews.length ? [...this.rowViews, FILLER_ROW] : [];
+    const typeIds = this.groupedByType ? this.roomTypeItems.map((x) => x.id) : [];
+    const shown = groupByRoomType(this.rowViews, typeIds, (typeId, members): PriceRowView => {
+      const type = members[0].typeName || '—';
+      return { ...FILLER_ROW, id: -1000 - typeId, group: { type, title: this.translate.instant('reservation.grid.groupTitle', { type, n: members.length }), rooms: members.map((x) => x.room) } };
+    });
+    this.gridRows = shown.length ? [...shown, FILLER_ROW] : [];
     const foot = footerWith(grid, this.drafts);
-    const footer: Record<string, number | null> = { total: foot.total };
-    for (const n of this.shownCols) footer[n.key] = foot.byDay[n.day] ?? 0;   // #118: hàng «Tổng theo đêm» chỉ còn ô của cột ĐANG VẼ + «Tổng» (cả kỳ)
+    const footer: Record<string, number | null> = {};
+    for (const n of this.shownCols) footer[n.key] = foot.byDay[n.day] ?? 0;   // #118: hàng «Tổng theo đêm» chỉ còn ô của cột ĐANG VẼ
     this.gridFooter = grid.rows.length ? footer : null;
     const shownDays = this.shownCols.map((n) => n.day);
     this.legend = legendKeys(grid.rows, shownDays, this.allNights ? undefined : shownDays);   // #118: «hôm nay» ⇒ chú giải chỉ nói về cột đang vẽ
@@ -1093,7 +1171,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** Một dòng lưới đã dựng. */
   private rowView(row: ReservationPriceGridRowDTO, room: ReservationRoomDTO | null, sys: string | null): PriceRowView {
     const cells: Record<string, PriceCellView> = {};
-    let saved = 0;
     for (const cell of row.cells) {
       const day = dayKey(cell.date);
       if (!day) continue;
@@ -1122,27 +1199,25 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       const sr = [picked ? this.translate.instant('reservation.price.sr.picked') : '', draft ? this.translate.instant('reservation.price.sr.draft') : '',
         this.editing && lock !== null ? this.translate.instant('reservation.price.sr.locked') : '', cell.isPosted ? this.translate.instant('reservation.price.sr.posted') : '',
         manual && !cell.isPosted ? this.translate.instant('reservation.price.sr.manual') : ''].filter((x) => x).join(', ');
-      saved += cell.price;
       cells[day] = {
         key, day, price: draft ? draft.price : cell.price, savedPrice: cell.price, tone, icon, tip: tipParts.join(' · '), srText: sr,
         editable, lockCode: lock, draft, picked, past,
       };
     }
-    const total = rowTotalWith(row, this.drafts);
     const hourly = row.rentalType === 1;
-    // #111 mục 9: CÙNG nguồn với dòng «Folio» của bảng điều khiển phải (lưới giá trước, phòng-đơn sau); chỉ đọc — bấm số không mở gì (bấm dòng vẫn chọn phòng-đơn như mọi ô)
-    const folio = row.folioBalance ?? room?.folioBalance ?? null;
+    // #113 mục 3: «Tiền DV» / «Tiền thanh toán» — thứ tự nguồn: lưới giá trước, phòng-đơn sau; số 0 / không số mờ; chỉ đọc, bấm số không mở gì (bấm dòng vẫn chọn phòng-đơn như mọi ô)
+    const money = roomMoneyColumns(row, room, { money: (v) => this.money(v) });
+    // #147: cột «Còn thiếu» = DV − đã trả THEO PHÒNG (phòng đính vào dịch vụ và khoản trả); dòng «Folio» của bảng điều khiển phải vẫn là số dư Folio thật
+    const folio = money.balance;
     const folioTone = folioColumnTone(folio);
-    // #113 mục 3: «Tiền DV» / «Đã TT» — CÙNG thứ tự nguồn (lưới giá trước, phòng-đơn sau); số 0 / không số mờ; chỉ đọc, bấm số không mở gì
-    const money = roomMoneyColumns(row, room, { money: (v) => this.money(v), t: (key, params) => this.translate.instant(key, params) });
     const hours = Math.max(0, Math.round((Date.parse(row.checkOutTime) - Date.parse(row.checkInTime)) / 3_600_000));
     return {
-      id: row.reservationRoomId, grid: row, room, cells, total, diff: row.cells.length ? total - saved : 0,
+      id: row.reservationRoomId, grid: row, room, cells,
       label: row.roomCode ? this.roomCodeText(row.roomCode) : this.translate.instant('reservation.room.unassigned'), statusText: this.statusText(row.status), statusTone: this.statusTone(row.status),
       statusIcon: this.statusIcon(row.status), hourly, hourlyText: hourly ? this.translate.instant('reservation.grid.hourly', { n: hours }) : '', selected: !this.editing && this.selected?.id === row.reservationRoomId,
       typeName: row.roomTypeName ?? room?.roomTypeName ?? '',
       folioText: this.money(folio), folioClass: folioTone ? `g-text--${folioTone}` : 'g-text--muted',
-      serviceText: money.service.text, serviceClass: money.service.cls, serviceTip: money.service.tip, paidText: money.paid.text, paidClass: money.paid.cls,
+      serviceText: money.service.text, serviceClass: money.service.cls, paidText: money.paid.text, paidClass: money.paid.cls,
       timeIn: this.timeCell('In', room?.checkInTime ?? row.checkInTime, room?.actualCheckInTime),
       timeOut: this.timeCell('Out', room?.checkOutTime ?? row.checkOutTime, room?.actualCheckOutTime),
       ...this.roomTexts(row, room, hourly ? this.translate.instant('reservation.grid.hourly', { n: hours }) : ''),
@@ -1591,12 +1666,19 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       : this.translate.instant('reservation.band.nights', { n: r.nights });
   }
 
+  /** Số «Folio phòng» của bảng phải — CÙNG nguồn với {@link buildStayInfo} (lưới giá trước, phòng-đơn sau); nút «Mở Folio» đứng riêng cạnh số. */
+  get panelFolioText(): string {
+    const r = this.selected;
+    return r ? this.money(this.rowViews.find((x) => x.id === r.id)?.grid.folioBalance ?? r.folioBalance ?? null) : '';
+  }
+
   /** #121: thẻ khung xương phần Khách — đúng số khách của phòng-đơn đang chọn (không vẽ khách của phòng cũ). */
   ghostsOf(room: ReservationRoomDTO): number[] { return guestGhosts(room.guestCount); }
 
   /**
    * #121 (thay V2-10): (1)(2) «Nhận» / «Trả» đủ năm, giờ thực in đậm + dòng phụ (stayTimeLines); (3) «4 người lớn · không ăn sáng»;
-   * (4) «Folio phòng» = số dư Folio của phòng-đơn (tông theo balanceTone) — có quyền Folio ⇒ giá trị là liên kết «… · Mở Folio» (ct-info `click`, chevron của lõi).
+   * (4) «Folio phòng» = số dư Folio của phòng-đơn (tông theo balanceTone). Template tự vẽ trục Nhận → Trả + hai dòng + nút «Mở Folio» (theo quyền), số lấy ở {@link panelFolioText};
+   * `value` / `click` của dòng Folio không còn được vẽ (dev CHỐT 2026-12-11).
    * Bỏ «Tiền phòng» (= cột Tổng cùng dòng của lưới — B-6).
    */
   private buildStayInfo(): CtInfoOption[] {
@@ -1840,13 +1922,13 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return !this.readOnly && !!key && this.hasRole(key);
   }
 
-  /** Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem; quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed). */
-  openFolio(): void {
+  /** Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem, ở đúng Folio khi có `folioKey` (0 = sổ quỹ chung); quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed). */
+  openFolio(folioKey: number | null = null): void {
     if (!this.folioAllowed) return;
     const roleKey: Record<string, string> = {};
     for (const action of FOLIO_ROLE_ACTIONS) roleKey[action] = roleKeyOf(this.roleContext, 'Folio', action) ?? `__no-role-${action}__`;
     this.dialog.open(FolioMainComponent, {
-      data: { reservationId: this.data.id, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: () => this.changed() }, autoFocus: false, panelClass: ['dialog-fullscreen'],
+      data: { reservationId: this.data.id, folioKey, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: () => this.changed() }, autoFocus: false, panelClass: ['dialog-fullscreen'],
     });
   }
 
@@ -1921,6 +2003,23 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   }
   /** Trạng thái Material vừa tự đặt khi bấm (chỉ trong lượt vẽ của {@link togglePage}). */
   pageClick: { all: boolean; some: boolean } | null = null;
+
+  /** #151: phòng-đơn CHỌN ĐƯỢC của một dòng nhóm — cùng điều kiện với ô tick từng dòng. */
+  groupIds(row: PriceRowView): number[] { return (row.group?.rooms ?? []).filter((r) => this.batchSelectable(r)).map((r) => r!.id); }
+  /** Trạng thái ô chọn của dòng nhóm. */
+  groupSelection(ids: number[]): { shown: boolean; all: boolean; some: boolean } { return pageSelectionState(ids, this.batchSelected); }
+  /** #151: ô chọn ở dòng nhóm — chọn / bỏ mọi phòng chọn được của nhóm (cùng trần CF-10 và cùng cách vẽ lại như ô «chọn tất cả»). */
+  toggleGroup(row: PriceRowView, on: boolean): void {
+    const next = togglePageSelection(this.batchSelected, this.groupIds(row), on, this.maxRooms);
+    this.groupClick = { id: row.id, all: on, some: false };
+    this.cdr.detectChanges();
+    this.groupClick = null;
+    this.batchSelected = next.selected;
+    this.batchLimitHit = next.error === 'limit';
+    this.syncBatchModel();
+    this.cdr.markForCheck();
+  }
+  groupClick: { id: number; all: boolean; some: boolean } | null = null;
 
   /** «Bỏ chọn» (✕ của g-table-footer xoá SelectionModel ⇒ cũng về đây). */
   clearBatch(): void { this.batchSelected = new Set<number>(); this.batchLimitHit = false; this.syncBatchModel(); }

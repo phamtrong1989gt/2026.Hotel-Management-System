@@ -9,13 +9,14 @@ import { Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
-import { FOLIO_TEXT_MAX, FolioAdjustAfterStart, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO, FolioPostContextDTO, FolioTransactionDTO } from '../folio.model';
+import { FOLIO_TEXT_MAX, FolioAdjustAfterStart, FolioAdjustBillDTO, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO, FolioPostContextDTO, FolioTransactionDTO } from '../folio.model';
 import { takeReady } from '../../../shared/stable-load.util';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { fingerprintOf, folioRate, mustStop } from '../folio.util';
+import { fingerprintOf, folioMoney, folioRate, mustStop } from '../folio.util';
 import { dupIsSame, sendWithIntent } from '../folio.intent';
 import { adjustCanConfirm, adjustLinesFromRows, adjustSignature, buildAdjustPayload, suggestBalances } from '../folio.dot3.util';
 
@@ -60,6 +61,24 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
   revenueOptions: { id: number; name: string }[] = [];
   /** Kiểu nhập của dòng điều chỉnh có gốc (R-08-08-9) — nhãn đã dịch khi dựng hộp. */
   modeOptions: { id: string; name: string }[] = [];
+  readonly lineColumns: SimpleTableColumn<FolioAdjustLinePayload>[] = [
+    { key: 'kind', label: 'folio.adjustAfter.col.kind' },
+    { key: 'source', label: 'folio.adjustAfter.col.source' },
+    { key: 'input', label: 'folio.adjustAfter.col.input' },
+    { key: 'totalFirstTax', label: 'folio.col.totalFirstTax', type: 'number' },
+    { key: 'totalService', label: 'folio.col.totalService', type: 'number' },
+    { key: 'taxRate', label: 'folio.amountBox.col.taxRate', type: 'number' },
+    { key: 'totalTax', label: 'folio.col.totalTax', type: 'number' },
+    { key: 'total', label: 'folio.adjustAfter.col.total', type: 'number' },
+    { key: 'remove', label: 'folio.adjustAfter.removeLine', hideLabel: true, width: '3.5rem' },
+  ];
+  readonly billColumns: SimpleTableColumn<FolioAdjustBillDTO>[] = [
+    { key: 'page', label: 'folio.col.page', value: (b) => `MAIN · ${b.page}` },
+    { key: 'balanceBefore', label: 'folio.adjustAfter.col.before', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'sum', label: 'folio.adjustAfter.col.sum', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'balancingTotal', label: 'folio.adjustAfter.col.balancing', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'balanceAfter', label: 'folio.adjustAfter.col.after', type: 'number' },
+  ];
   /** Dịch vụ phương thức theo loại dòng cân: 0 thanh toán · 2 hoàn tiền · 3 công nợ đối tác. */
   paymentOptions: Record<number, { id: number; name: string }[]> = { 0: [], 2: [], 3: [] };
   private previewSignature: string | null = null;

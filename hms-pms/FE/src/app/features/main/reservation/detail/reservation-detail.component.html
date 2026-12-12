@@ -26,6 +26,9 @@
   }
   <!-- A. Nút đầu hộp: nút phụ (viền) · ⋮ (mọi thao tác ít dùng) · Sửa đơn (chính, CUỐI cụm — E3). Dữ liệu từ headerActions (lọc quyền bằng show). -->
   <span class="g-cluster rv-head-actions" header-actions>
+    <!-- «Check-in / Check-out toàn đơn» (dev CHỐT 2026-12-11): chỉ khi còn phòng ở đúng trạng thái đầu vào + đủ quyền lô -->
+    @if (checkInAllShown) { <g-button type="outlined" color="primary" size="sm" shape="pill" icon="login" [disabled]="editing" (click)="openAll(BATCH_OP.CheckIn)">{{ 'reservation.header.checkInAll' | translate }}</g-button> }
+    @if (checkOutAllShown) { <g-button type="outlined" color="primary" size="sm" shape="pill" icon="logout" [disabled]="editing" (click)="openAll(BATCH_OP.CheckOut)">{{ 'reservation.header.checkOutAll' | translate }}</g-button> }
     @for (a of headerActions; track a.icon) {
       @if (a.out && !a.primary && a.show !== false) {
         <g-button type="outlined" color="neutral" size="sm" shape="pill" [icon]="a.icon ?? ''" [disabled]="a.disabled ?? false" [loading]="a.loading ?? false" (click)="a.click()">{{ a.label }}</g-button>
@@ -48,62 +51,56 @@
       }
     }
   </span>
-  <!-- B. DẢI ĐẦU ĐƠN (V2-1…4; #111 dev CHỐT 2026-12-05): khe [summary-band] của lõi + g-card g-card--band; 8 ô RỘNG BẰNG NHAU (lưới 8 × 1fr; màn hẹp 2 hàng × 4), CÙNG khuôn
-       [nhãn nhỏ / giá trị đậm / dòng phụ] thẳng hàng giữa các ô (subgrid), chữ dài cắt «…» + title, không icon nhãn (B-1); số ĐÃ LƯU (nháp giá không đổi dải).
+  <!-- B. DẢI ĐẦU ĐƠN (dev CHỐT 2026-12-11, ui-design v3.12 — thay 8 ô bằng nhau của #111): khe [summary-band] của lõi + g-card g-card--band; BA khối có thứ bậc «Khách · Lưu trú · Tiền», số dư Folio nổi riêng
+       theo tông. Đủ thông tin cũ: trạng thái (tooltip đếm phòng) · người đặt + SĐT (ẩn danh thì giấu) · đối tác + nhóm · ngày lập · lưu trú · bốn số tiền. Số ĐÃ LƯU (nháp giá không đổi dải).
        Tiền luôn vẽ («0» rồi điền), mờ + aria-busy khi nạp lại; lỗi ⇒ «—» + ⟳ (U22 / L6). Lượt nạp đầu: khung xương CÙNG cao giữ chỗ. -->
   @if (reservation) {
     <div class="g-card g-card--band rv-band" summary-band role="group" [class.rv-band--busy]="moneyLoading" [attr.aria-label]="'reservation.band.aria' | translate">
-      <!-- #111 ô 1: pill trạng thái + «Lập dd/MM/yyyy HH:mm» (CreatedDate); câu đếm phòng-đơn theo trạng thái (khi ≥ 2 trạng thái) chuyển vào tooltip của pill -->
-      <div class="rv-band__cell" data-band="status">
-        <span class="rv-band__label">{{ 'reservation.band.status' | translate }}</span>
-        <span class="g-status" [ngClass]="statusTone(reservation.status)" [attr.title]="statusCountText || null"><mat-icon aria-hidden="true">{{ statusIcon(reservation.status) }}</mat-icon>{{ statusPillText }}</span>
-        @if (createdSub) { <span class="rv-band__sub" [attr.title]="createdSub">{{ createdSub }}</span> }
+      <div class="rv-band__block">
+        <span class="rv-dot" aria-hidden="true"><mat-icon>{{ reservation.isVisitors ? 'groups' : 'person' }}</mat-icon></span>
+        <div class="rv-band__text">
+          <span class="rv-band__head">
+            <span class="rv-band__name" data-band="orderer">
+              @if (reservation.ordererAnonymized) {
+                <span class="rv-band__value g-text--muted">{{ 'reservation.band.anonymized' | translate }}</span>
+              } @else {
+                <span class="rv-band__value" [attr.title]="reservation.ordererFullName">{{ reservation.ordererFullName || '—' }}</span>
+              }
+            </span>
+            <span class="g-status g-status--sm" data-band="status" [ngClass]="statusTone(reservation.status)" [attr.title]="statusCountText || null"><mat-icon aria-hidden="true">{{ statusIcon(reservation.status) }}</mat-icon>{{ statusPillText }}</span>
+          </span>
+          <span class="rv-band__line">
+            <!-- chỉ SĐT (V2-1); đã ẩn danh ⇒ ordererSub rỗng (không lộ SĐT / email) -->
+            @if (ordererSub) { <span class="rv-band__item g-num" [attr.title]="ordererSub"><mat-icon class="pms-icon-inline" aria-hidden="true">call</mat-icon>{{ ordererSub }}</span> }
+            <span class="rv-band__item" data-band="partner" [attr.title]="partnerSub ? reservation.partnerName + ' · ' + partnerSub : reservation.partnerName">
+              <mat-icon class="pms-icon-inline" [matTooltip]="'reservation.band.partner' | translate" [attr.aria-label]="'reservation.band.partner' | translate">handshake</mat-icon><span class="rv-band__clip">{{ reservation.partnerName || '—' }}@if (partnerSub) { · {{ partnerSub }} }</span>
+            </span>
+          </span>
+          <span class="rv-band__sub" [attr.title]="createdSub || null">{{ 'reservation.band.orderer' | translate }}@if (createdSub) { · {{ createdSub }} }</span>
+        </div>
       </div>
-      <!-- #111 ô 2: tên + CHỈ nhóm đối tác (bỏ «nguồn …» — Nguồn đặt phòng ở tab Thông tin đơn) -->
-      <div class="rv-band__cell" data-band="partner">
-        <span class="rv-band__label">{{ 'reservation.band.partner' | translate }}</span>
-        <span class="rv-band__value" [attr.title]="reservation.partnerName">{{ reservation.partnerName || '—' }}</span>
-        @if (partnerSub) { <span class="rv-band__sub" [attr.title]="partnerSub">{{ partnerSub }}</span> }
-      </div>
-      <div class="rv-band__cell" data-band="orderer">
-        <span class="rv-band__label">{{ 'reservation.band.orderer' | translate }}</span>
-        @if (reservation.ordererAnonymized) {
-          <span class="rv-band__value g-text--muted">{{ 'reservation.band.anonymized' | translate }}</span>
-        } @else {
-          <span class="rv-band__value" [attr.title]="reservation.ordererFullName">{{ reservation.ordererFullName || '—' }}</span>
-        }
-        <!-- W2 (#109): dòng phụ CHỈ SĐT (V2-1); đã ẩn danh ⇒ ordererSub rỗng (không lộ SĐT / email) -->
-        @if (ordererSub) { <span class="rv-band__sub" [attr.title]="ordererSub">{{ ordererSub }}</span> }
-      </div>
-      <!-- #111 ô 4: chính «dd/MM → dd/MM/yyyy», phụ «n đêm · n phòng · n khách»; thứ trong tuần + NL / TE / EB ở tooltip -->
+      <!-- chính «dd/MM → dd/MM/yyyy», giữa «thứ → thứ», phụ «n đêm · n phòng · n khách»; NL / TE / EB ở tooltip -->
       @let stay = stayCell;
-      <div class="rv-band__cell" data-band="stay">
-        <span class="rv-band__label">{{ 'reservation.band.stayLabel' | translate }}</span>
-        <span class="rv-band__value" [attr.title]="stay.tip || null">{{ stay.main }}</span>
-        @if (stay.sub) { <span class="rv-band__sub" [attr.title]="stay.tip || stay.sub">{{ stay.sub }}</span> }
+      <div class="rv-band__block" data-band="stay">
+        <span class="rv-dot" aria-hidden="true"><mat-icon>calendar_month</mat-icon></span>
+        <div class="rv-band__text">
+          <span class="rv-band__value" [attr.title]="stay.tip || null">{{ stay.main }}</span>
+          @if (stayDow) { <span class="rv-band__line">{{ stayDow }}</span> }
+          @if (stay.sub) { <span class="rv-band__sub" [attr.title]="stay.tip || stay.sub">{{ stay.sub }}</span> }
+        </div>
       </div>
+      <div class="rv-band__sums">
       @let subs = moneySubs;
-      <div class="rv-band__cell" data-band="planned" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
-        <span class="rv-band__label">{{ 'reservation.band.planned' | translate }}</span>
-        @if (moneyFailed) {
-          <!-- STAT-NA: lỗi tải tiền ⇒ «—» (KHÔNG «0» — hiểu nhầm không nợ, U22); ⟳ ở ô cuối dải -->
-          <span class="rv-band__value g-num">—</span>
-        } @else {
-          <span class="rv-band__value g-num">{{ money(moneySummary?.roomPlanned ?? 0) }}</span>
-        }
-        @if (subs.planned) { <span class="rv-band__sub" [attr.title]="subs.planned">{{ subs.planned }}</span> }
-      </div>
-      <!-- #111 ô 6 MỚI: Tổng tiền dịch vụ = Σ phí đã ghi Folio (CÙNG số cột danh sách — serviceBand), phụ «gồm tiền phòng đã ghi x» -->
-      @let service = serviceCell;
+      <!-- #111 ô 6: Tổng tiền dịch vụ = Σ phí đã ghi Folio, GỒM tiền phòng (CÙNG số cột danh sách — serviceTotal); dev 2026-12-11: không tách ô «Tiền phòng», không dòng phụ -->
+      @let service = serviceText;
       <div class="rv-band__cell" data-band="service" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
         <span class="rv-band__label">{{ 'reservation.band.service' | translate }}</span>
-        @if (service.text === null) {
+        @if (service === null) {
           <!-- STAT-NA: lỗi tải tiền ⇒ «—» -->
           <span class="rv-band__value g-num">—</span>
         } @else {
-          <span class="rv-band__value g-num">{{ service.text }}</span>
+          <span class="rv-band__value g-num">{{ service }}</span>
         }
-        @if (service.sub) { <span class="rv-band__sub" [attr.title]="service.sub">{{ service.sub }}</span> }
       </div>
       <div class="rv-band__cell" data-band="paid" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
         <span class="rv-band__label">{{ 'reservation.band.paid' | translate }}</span>
@@ -115,7 +112,7 @@
         }
         @if (subs.paid) { <span class="rv-band__sub" [attr.title]="subs.paid">{{ subs.paid }}</span> }
       </div>
-      <div class="rv-band__cell" data-band="balance" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
+      <div class="rv-band__cell rv-band__bal" [class.rv-band__bal--warn]="balanceClass === 'g-text--warn'" [class.rv-band__bal--success]="balanceClass === 'g-text--success'" data-band="balance" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
         <span class="rv-band__label">{{ 'reservation.band.balance.label' | translate }}<mat-icon class="g-icon-baseline pms-icon-inline" #rvBalTip="matTooltip" [matTooltip]="'reservation.band.balanceTip' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button"
           [attr.aria-label]="'reservation.band.balanceTip' | translate" (click)="rvBalTip.toggle()" (keydown.enter)="rvBalTip.toggle()">info</mat-icon></span>
         @if (moneyFailed) {
@@ -126,6 +123,7 @@
           <span class="rv-band__value g-num" [ngClass]="balanceClass" [matTooltip]="balanceShown.tipKey ? (balanceShown.tipKey | translate) : ''">{{ balanceShown.text }}</span>
         }
         @if (subs.balance) { <span class="rv-band__sub" [class.rv-band__sub--strong]="subs.expected" [attr.title]="subs.balance">{{ subs.balance }}</span> }
+      </div>
       </div>
     </div>
   } @else if (loadState === 'loading') {
@@ -154,7 +152,8 @@
             <!-- ===== TAB 1: PHÒNG & GIÁ (2.4) ===== -->
             <ng-template gTab="rooms">
               <div class="g-sidebar rv-split">
-                <div class="rv-main">
+                <!-- Trái và phải là HAI thẻ cùng mép trên / dưới (dev CHỐT 2026-12-11): bảng + chân trang nằm trong thẻ trái; chân bảng không kẻ vạch trên -->
+                <div class="g-card rv-main pms-card-raised pms-footer-plain">
                   @if (roomsFailed) {
                     <g-error-state title="reservation.room.loadError" (retry)="reload()" />
                   } @else if (!grid) {
@@ -191,15 +190,15 @@
                       @if (rowViews.length === 0 && !gridFindOn) {
                         <g-empty-state [class.is-loading]="gridView.dim" icon="filter_alt_off" title="reservation.grid.noMatch" actionLabel="reservation.grid.clearFilter" (action)="clearFilter()" />
                       } @else {
-                        <!-- E. LƯỚI phòng-đơn × đêm (2.4.2) — V2-8: [stickyStart]=5 (5 cột thuộc tính) · [stickyEnd]=gridStickyEnd (#113: 4 = Tổng → Tiền DV → Đã TT → Số dư Folio; #114 khung hẹp: 1 = chỉ «Tổng», ba cột tiền cuộn cùng đêm)
+                        <!-- E. LƯỚI phòng-đơn × đêm (2.4.2) — V2-8: [stickyStart]=6 (5 cột thuộc tính + «Nhận / Trả», #149; đang Sửa giá cột này ẩn ⇒ 5) · [stickyEnd]=gridStickyEnd (3 = Tiền DV → Tiền thanh toán → Còn thiếu; #114 khung hẹp: 1 = chỉ «Còn thiếu», hai cột kia cuộn cùng đêm)
                              · tiêu đề + hàng LỌC TRONG CỘT (#114: Phòng · Loại phòng — #114b bỏ ô ở cột Khách; [(findValue)] / (findChange), lọc ra 0 dòng vẫn vẽ bảng để giữ hàng lọc) + hàng «Tổng theo đêm» dính (lõi đo, nền đặc, bóng mép);
                              V2-7: «Loại phòng» nhận phần dư (--rv-type-w), nhóm phải sát đêm cuối; dòng thuê giờ = MỘT ô trải các cột đêm ([cellSpan]). Hàng đệm cuối giữ hàng tổng ở đáy khung (DT-10).
                              #113 mục 12: nạp lại ⇒ GIỮ lưới cũ, quá 250 ms mới mờ nhẹ + không bấm được (lớp lõi is-loading), thay MỘT lượt khi SearchRooms + GetPriceGrid cùng về. -->
-                        <g-simple-table #rvGrid class="pms-table-m3" [columns]="gridColumns" [rows]="gridRows" caption="reservation.grid.caption" dense fixed [framed]="false" rowClickable [rowTone]="rowToneOf" [trackBy]="trackRow" [class.is-loading]="gridView.dim"
-                          [stickyStart]="5" [stickyEnd]="gridStickyEnd" stickyHeader stickyFooter [cellSpan]="cellSpanOf"
+                        <g-simple-table #rvGrid class="pms-table-m3 pms-table-bordered" [columns]="gridColumns" [rows]="gridRows" caption="reservation.grid.caption" dense fixed [framed]="false" rowClickable [rowTone]="rowToneOf" [trackBy]="trackRow" [class.is-loading]="gridView.dim"
+                          [stickyStart]="(editing ? 5 : 6) - (groupedByType ? 1 : 0)" [stickyEnd]="gridStickyEnd" stickyHeader stickyFooter [cellSpan]="cellSpanOf"
                           [(findValue)]="gridFind" (findChange)="onFind($event)" findDebounce="400" emptyText="reservation.grid.noMatch"
-                          [footer]="gridFooter" footerLabel="reservation.grid.footer" footerLabelColumn="status" (rowClick)="onRowClick($event.row)">
-                          <!-- Vòng 6 (dev): thuộc tính phòng-đơn là CỘT riêng thẳng hàng — [☐] · Phòng · Trạng thái · Loại phòng (chữ thường của lõi, cắt «…» + title) · Khách; nhóm phải Tổng · Tiền DV · Đã TT · Số dư Folio (#113).
+                          [footer]="gridFooter" [footerLabel]="roomsTotal > roomsPageSize ? 'reservation.grid.footerPage' : 'reservation.grid.footer'" footerLabelColumn="status" (rowClick)="onRowClick($event.row)">
+                          <!-- Vòng 6 (dev): thuộc tính phòng-đơn là CỘT riêng thẳng hàng — [☐] · Phòng · Trạng thái · Loại phòng (chữ thường của lõi, cắt «…» + title) · Khách; nhóm phải Tiền DV · Tiền thanh toán · Còn thiếu (#145).
                                Nội dung ô theo lớp lõi (g-cluster · mat-icon.g-icon-baseline · g-status g-status--sm), không ghi đè cỡ icon. Hàng đệm (filler) vẽ rỗng. -->
                           <!-- #121: ô «chọn tất cả» ba trạng thái — phạm vi = phòng thao tác lô được của TRANG đang xem; không có phòng chọn được ⇒ không vẽ -->
                           <ng-template gSimpleHead="sel">
@@ -209,18 +208,25 @@
                             }
                           </ng-template>
                           <ng-template gSimpleCell="sel" [gSimpleCellRows]="gridRows" let-row>
-                            @if (row.filler) { <span class="rv-filler" aria-hidden="true"></span> } @else if (batchSelectable(row.room)) {
+                            @if (row.group) {
+                              @let ids = groupIds(row);
+                              @if (ids.length) {
+                                @let g = groupSelection(ids);
+                                <div class="rv-all" (click)="$event.stopPropagation()"><ct-checkbox [ngModel]="groupClick?.id === row.id ? groupClick!.all : g.all" [indeterminate]="groupClick?.id === row.id ? groupClick!.some : g.some" (ngModelChange)="toggleGroup(row, $event)" [label]="''" [attr.aria-label]="'reservation.batch.pickGroup' | translate: { type: row.group.type }" /></div>
+                              }
+                            } @else if (row.filler) { <span class="rv-filler" aria-hidden="true"></span> } @else if (batchSelectable(row.room)) {
                               <div class="rv-all" (click)="$event.stopPropagation()"><ct-checkbox [ngModel]="batchSelected.has(row.id)" (ngModelChange)="toggleBatch(row.room!, $event)" [label]="''" [attr.aria-label]="'reservation.batch.pick' | translate: { id: row.label }" /></div>
                             }
                           </ng-template>
                           <ng-template gSimpleCell="room" [gSimpleCellRows]="gridRows" let-row>
-                            @if (!row.filler) {
-                              <span class="g-cluster rv-nowrap">
+                            @if (row.group) {
+                              <span class="g-text--strong">{{ row.group.title }}</span>
+                            } @else if (!row.filler) {
+                              <span class="g-cluster rv-nowrap" [class.rv-indent]="groupedByType">
                                 <button type="button" class="rv-code g-text--strong" [class.rv-code--on]="row.selected" [class.g-text--warn]="!row.grid.roomCode && !row.selected" [attr.aria-current]="row.selected ? 'true' : null"
-                                  [matTooltip]="(editing ? 'reservation.price.pickRowTip' : 'reservation.grid.selectTip') | translate" (click)="onRoomCell(row, $event)">{{ row.grid.roomCode ? row.label : ('reservation.grid.unassignedShort' | translate) }}</button>
+                                  [class.rv-code--none]="!row.grid.roomCode" [matTooltip]="(editing ? 'reservation.price.pickRowTip' : 'reservation.grid.selectTip') | translate" (click)="onRoomCell(row, $event)"><mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">{{ row.grid.roomCode ? 'meeting_room' : 'no_meeting_room' }}</mat-icon>{{ row.grid.roomCode ? row.label : ('reservation.grid.unassignedShort' | translate) }}</button>
                                 @if (row.grid.hasManualNights) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" [matTooltip]="'reservation.grid.manualBadge' | translate" [attr.aria-label]="'reservation.grid.manualBadge' | translate">edit</mat-icon> }
                                 @if (row.room?.needsReassign) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--warn" [matTooltip]="'reservation.room.needsReassign' | translate" [attr.aria-label]="'reservation.room.needsReassign' | translate">sync_problem</mat-icon> }
-                                @if (row.selected) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--primary" aria-hidden="true">chevron_right</mat-icon> }
                               </span>
                             }
                           </ng-template>
@@ -238,12 +244,14 @@
                               </span>
                             }
                           </ng-template>
-                          <!-- #121: «Nhận / Trả» hai dòng — giờ thực in đậm, chưa có thì giờ dự kiến chữ mờ; chú thích đủ năm -->
+                          <!-- #121: «Nhận / Trả» — thực in đậm, chưa có thì dự kiến chữ mờ; chú thích đủ năm + giờ. #144: MỘT dòng ngày (cùng ngày ⇒ giờ) -->
                           <ng-template gSimpleCell="times" [gSimpleCellRows]="gridRows" let-row>
                             @if (!row.filler) {
-                              <span class="rv-times g-text--xs g-num">
-                                <span [class.g-text--strong]="row.timeIn.actual" [class.g-text--muted]="!row.timeIn.actual" [matTooltip]="row.timeIn.tip">{{ row.timeIn.text }}</span>
-                                <span [class.g-text--strong]="row.timeOut.actual" [class.g-text--muted]="!row.timeOut.actual" [matTooltip]="row.timeOut.tip">{{ row.timeOut.text }}</span>
+                              @let sameDay = row.timeIn.day === row.timeOut.day;
+                              <span class="rv-times g-text--sm g-num">
+                                <span [class.g-text--strong]="row.timeIn.actual" [class.g-text--muted]="!row.timeIn.actual" [matTooltip]="row.timeIn.tip">{{ sameDay ? row.timeIn.hour : row.timeIn.day }}</span>
+                                <mat-icon class="pms-icon-inline" aria-hidden="true">arrow_forward</mat-icon>
+                                <span [class.g-text--strong]="row.timeOut.actual" [class.g-text--muted]="!row.timeOut.actual" [matTooltip]="row.timeOut.tip">{{ sameDay ? row.timeOut.hour : row.timeOut.day }}</span>
                               </span>
                             }
                           </ng-template>
@@ -267,19 +275,11 @@
                               }
                             </ng-template>
                           }
-                          <ng-template gSimpleCell="total" [gSimpleCellRows]="gridRows" let-row>
-                            @if (!row.filler) {
-                              <div class="rv-cell rv-cell--stack">
-                                <span class="g-num rv-total">{{ money(row.total) }}</span>
-                                @if (row.diff !== 0) { <span class="g-num g-text--xs g-text--warn">{{ row.diff > 0 ? '+' : '−' }}{{ money(row.diff < 0 ? -row.diff : row.diff) }}</span> }
-                              </div>
-                            }
-                          </ng-template>
-                          <!-- #113 mục 3 — nhóm dính PHẢI sau «Tổng»: «Tiền DV» (Σ phí đã ghi Folio phòng-đơn, gồm tiền phòng — tooltip «Tiền phòng đã ghi x · Dịch vụ, phụ thu y») · «Đã TT» (Σ thanh toán,
-                               số dương) · «Số dư Folio» (#111 mục 9, CÙNG số dòng «Folio» bảng điều khiển, tông folioColumnTone). Số căn phải; 0 / không số mờ, null ⇒ «—»; CHỈ ĐỌC (cả khi Sửa giá),
+                          <!-- #113 mục 3 — nhóm dính PHẢI: «Tiền DV» (#145: Σ phí phòng-đơn PHÁT SINH, gồm tiền phòng, kể cả ghi ở sổ quỹ chung — MỘT số, không tách) · «Tiền thanh toán» (Σ thu trên Folio phòng,
+                               số dương) · «Còn thiếu» (#111 mục 9, CÙNG số dòng «Folio» bảng điều khiển, tông folioColumnTone). Số căn phải; 0 / không số mờ, null ⇒ «—»; CHỈ ĐỌC (cả khi Sửa giá),
                                bấm số không mở gì (bấm dòng vẫn chọn phòng-đơn); hàng đệm vẽ rỗng; hàng «Tổng theo đêm» không có khoá ⇒ ba ô trống (dải đầu đã có tổng cả đơn). -->
                           <ng-template gSimpleCell="service" [gSimpleCellRows]="gridRows" let-row>
-                            @if (!row.filler) { <span class="g-num" [ngClass]="row.serviceClass" [matTooltip]="row.serviceTip">{{ row.serviceText }}</span> }
+                            @if (!row.filler) { <span class="g-num" [ngClass]="row.serviceClass">{{ row.serviceText }}</span> }
                           </ng-template>
                           <ng-template gSimpleCell="paid" [gSimpleCellRows]="gridRows" let-row>
                             @if (!row.filler) { <span class="g-num" [ngClass]="row.paidClass">{{ row.paidText }}</span> }
@@ -315,20 +315,20 @@
                       <g-table-footer class="rv-footer" [selection]="batchSelection" [total]="roomsTotal" [totalLabel]="'reservation.grid.totalRooms' | translate"
                         [bulkActions]="batchBulkActions" [actionLabel]="'reservation.batch.actions' | translate" bulkIcon="checklist">
                         <span footer-idle class="rv-legend" role="note">
-                          <!-- nit #109: ⓘ dùng được bằng bàn phím (khuôn lõi: tabindex 0 + role button + aria-label + Enter / bấm bật tooltip) -->
-                          <mat-icon class="pms-icon-inline" #rvUnitTip="matTooltip" [matTooltip]="'reservation.grid.legend.unit' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button" [attr.aria-label]="'reservation.grid.legend.unit' | translate"
-                            (click)="rvUnitTip.toggle()" (keydown.enter)="rvUnitTip.toggle()">info</mat-icon>
+                          <!-- Chú giải dạng nhãn (dev CHỐT 2026-12-11). Nhãn đơn vị giá: giải nghĩa đầy đủ ở tooltip, dùng được bằng bàn phím (nit #109) -->
+                          <span class="g-badge" #rvUnitTip="matTooltip" [matTooltip]="'reservation.grid.legend.unit' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button" [attr.aria-label]="'reservation.grid.legend.unit' | translate"
+                            (click)="rvUnitTip.toggle()" (keydown.enter)="rvUnitTip.toggle()">{{ 'reservation.grid.legend.unitShort' | translate }}</span>
                           @for (k of legend; track k) {
                             @switch (k) {
-                              @case ('manual') { <span>@if (tintedNights) { <i class="rv-swatch rv-swatch--manual"></i> }<mat-icon class="pms-icon-inline" aria-hidden="true">edit</mat-icon>{{ 'reservation.grid.legend.manual' | translate }}</span> }
-                              @case ('posted') { <span>@if (tintedNights) { <i class="rv-swatch rv-swatch--posted"></i> }<mat-icon class="pms-icon-inline" aria-hidden="true">check_circle</mat-icon>{{ 'reservation.grid.legend.posted' | translate }}</span> }
-                              @case ('out') { <span><i class="rv-swatch rv-swatch--out"></i>{{ 'reservation.grid.legend.out' | translate }}</span> }
+                              @case ('manual') { <span class="g-badge">@if (tintedNights) { <i class="rv-swatch rv-swatch--manual"></i> }<mat-icon class="pms-icon-inline" aria-hidden="true">edit</mat-icon>{{ 'reservation.grid.legend.manual' | translate }}</span> }
+                              @case ('posted') { <span class="g-badge">@if (tintedNights) { <i class="rv-swatch rv-swatch--posted"></i> }<mat-icon class="pms-icon-inline" aria-hidden="true">check_circle</mat-icon>{{ 'reservation.grid.legend.posted' | translate }}</span> }
+                              @case ('out') { <span class="g-badge"><i class="rv-swatch rv-swatch--out"></i>{{ 'reservation.grid.legend.out' | translate }}</span> }
                             }
                           }
-                          <!-- #118: chế độ «hôm nay» mà ngày hệ thống NGOÀI kỳ lưu trú ⇒ đang hiện đêm gần nhất; câu riêng cho trước / sau, cùng hàng với «Phòng: n ⓘ» (không thêm hàng ⇒ không nháy bố cục) -->
+                          <!-- #118: chế độ «hôm nay» mà ngày hệ thống NGOÀI kỳ lưu trú ⇒ đang hiện đêm gần nhất; câu riêng cho trước / sau, cùng hàng với «Phòng: n» (không thêm hàng ⇒ không nháy bố cục) -->
                           @if (nightNote) { <span class="g-text--warn" role="status"><mat-icon class="pms-icon-inline" aria-hidden="true">event_busy</mat-icon>{{ (nightNote === 'before' ? 'reservation.grid.outsideBefore' : 'reservation.grid.outsideAfter') | translate }}</span> }
-                          <!-- Câu giải thích giờ đứng CUỐI: khung hẹp thì nó bị cắt trước, không lấn câu cảnh báo ở trên -->
-                          @if (!editing) { <span>{{ 'reservation.grid.legend.planned' | translate }}</span> }
+                          <!-- Nhãn giải thích giờ đứng CUỐI: khung hẹp thì nó bị cắt trước, không lấn câu cảnh báo ở trên -->
+                          @if (!editing) { <span class="g-badge">{{ 'reservation.grid.legend.planned' | translate }}</span> }
                         </span>
                         <span footer-extra class="g-text--xs" [class.g-text--error]="batchLimitHit" [class.g-text--muted]="!batchLimitHit">{{ (batchLimitHit ? 'reservation.batch.limit' : 'reservation.batch.selected') | translate: { count: batchSelected.size, max: maxRooms } }}</span>
                         @if (roomsTotal > pageSizeOptions[0]) {
@@ -428,8 +428,26 @@
                           <g-button class="pms-title-action" type="text" size="sm" icon="swap_horiz" [matTooltip]="full" [ariaLabel]="full + ' — ' + ('reservation.panel.viewHistory' | translate)" (click)="openRoomHistory()">{{ 'reservation.panel.movedShort' | translate: { n: moves?.length } }}</g-button>
                         }
                       </div>
-                      <!-- #121: «Nhận» / «Trả» đủ năm (giờ thực in đậm + dòng phụ) · người · Folio phòng (liên kết Mở Folio khi có quyền) -->
-                      <ct-info [options]="stayInfo" layout="inline" labelWidth="56px" dense />
+                      <!-- «Nhận → Trả» một hàng (#144; đủ năm, giờ thực in đậm + dòng phụ) · người · Folio phòng + «Mở Folio» khi có quyền (dev CHỐT 2026-12-11) — cùng dữ liệu stayInfo: [0] nhận, [1] trả, [2] người, [3] Folio -->
+                      @if (stayInfo.length) {
+                        <div class="rv-time">
+                          @for (x of stayInfo.slice(0, 2); track $index) {
+                            @if ($index) { <mat-icon class="pms-icon-inline" aria-hidden="true">arrow_forward</mat-icon> }
+                            <span class="rv-when">
+                              <span class="g-text--xs g-text--muted"><mat-icon class="g-icon-baseline pms-icon-inline" [class.g-text--success]="x.valueClass" aria-hidden="true">{{ $index === 0 ? 'login' : 'logout' }}</mat-icon> {{ x.label }}</span>
+                              <span class="g-num" [ngClass]="x.valueClass">{{ x.value }}</span>
+                              @if (x.hint) { <span class="g-text--xs g-text--muted">{{ x.hint }}</span> }
+                            </span>
+                          }
+                        </div>
+                        <div class="g-meta-list">
+                          <div class="g-meta-list__row"><mat-icon aria-hidden="true">group</mat-icon><span class="g-meta-list__value">{{ stayInfo[2].value }}</span></div>
+                          <div class="g-meta-list__row">
+                            <mat-icon aria-hidden="true">receipt_long</mat-icon><span class="g-meta-list__value">{{ stayInfo[3].label }} <strong class="g-num" [ngClass]="stayInfo[3].valueClass">{{ panelFolioText }}</strong></span>
+                            @if (folioAllowed) { <g-button class="pms-title-action" type="text" size="sm" icon="open_in_new" (click)="openFolio()">{{ 'reservation.panel.openFolioShort' | translate }}</g-button> }
+                          </div>
+                        </div>
+                      }
                     </div>
                     <div class="rv-sec" [class.is-loading]="guestsView.dim" [attr.aria-busy]="guestsReloadGate.pending">
                       <div class="rv-guests-head">
@@ -477,8 +495,8 @@
                             <span class="rv-dot rv-avatar" aria-hidden="true">{{ initials(g.fullName) }}</span>
                             <div class="g-stack g-min-w-0 g-flex-1">
                               <span class="g-cluster rv-nowrap g-min-w-0"><span class="g-text--strong g-text--truncate" [attr.title]="g.fullName">{{ g.fullName }}</span>@if (room.representativeGuestName && room.representativeGuestName === g.fullName) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--warn" [matTooltip]="'reservation.panel.representative' | translate">star</mat-icon> }</span>
-                              <span class="g-text--xs"><span class="g-num">{{ g.identificationCard ?? '—' }}</span> ·
-                                <span [ngClass]="g.documentState === 'Enough' ? '' : 'g-text--warn'">{{ ('reservation.doc.' + g.documentState) | translate }}@if (g.documentReason) { ({{ g.documentReason }}) }</span></span>
+                              <span class="g-cluster g-text--xs"><span class="g-num">{{ g.identificationCard ?? '—' }}</span>
+                                <span class="g-badge" [ngClass]="g.documentState === 'Enough' ? 'g-badge--success' : 'g-badge--warn'">{{ ('reservation.doc.' + g.documentState) | translate }}@if (g.documentReason) { ({{ g.documentReason }}) }</span></span>
                               <span class="g-text--xs g-text--muted">{{ 'reservation.panel.guestIn' | translate: { at: (g.checkInTime | date: 'dd/MM/yyyy HH:mm') } }}@if (g.checkOutTime) { → {{ g.checkOutTime | date: 'dd/MM/yyyy HH:mm' }} }</span>
                               @if (guestWriteAllowed(room) && !g.checkOutTime && g.documentState !== 'Enough') {
                                 <ct-checkbox [ngModel]="g.noIdDocument" [disabled]="noIdBusy.has(g.id)" (ngModelChange)="toggleNoId(g)" [label]="'reservation.guest.noId' | translate" />
@@ -506,10 +524,10 @@
               </div>
             </ng-template>
 
-            <!-- ===== TAB 2: THANH TOÁN (CHỈ XEM — 2.5; V2-11…13) ===== -->
-            <ng-template gTab="payments">
-              <div class="rv-scroll">
-                <app-reservation-payments-tab [reservationId]="data.id" [version]="logVersion" [frozen]="hotelChanged" [folioAllowed]="folioAllowed" (openFolio)="openFolio()" />
+            <!-- ===== TAB 2: GIAO DỊCH (CHỈ XEM — dev CHỐT 2026-12-11: mọi giao dịch nhóm Folio → Trang, lọc loại / Folio / phòng) ===== -->
+            <ng-template gTab="transactions">
+              <div class="rv-scroll g-stack">
+                <app-reservation-transactions-tab class="g-stack g-fill" [reservationId]="data.id" [version]="logVersion" [frozen]="hotelChanged" [folioAllowed]="folioAllowed" (openFolio)="openFolio($event)" />
               </div>
             </ng-template>
 
@@ -519,7 +537,7 @@
               <div class="rv-scroll">
                 <div class="g-grid-3">
                   @for (column of infoBoxes; track $index) {
-                    <div class="g-stack">
+                    <div class="g-stack g-stack--md">
                       @for (box of column; track box.title; let last = $last) {
                         <section class="g-card g-card--titled pms-card-raised" [class.g-flex-1]="last">
                           <div class="g-card__header">

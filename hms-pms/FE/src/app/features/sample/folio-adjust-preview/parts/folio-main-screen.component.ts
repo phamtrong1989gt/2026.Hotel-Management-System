@@ -25,16 +25,20 @@ import {
 import {
   ActionState, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, billWriteAction, buildTabs, delayVisible, folioDate, folioMoney,
   roomStatusTone, rowSelectable, selectedRows, selectionAction, toggleAllSelected, toggleSelected, writeAction,
+  orderCharges,
 } from '../../../main/folio/folio.util';
-import { conditionTitleKey, conditionVisible, replaceAction } from '../../../main/folio/folio.dot2.util';
-import { CTX_INFO } from '../folio-write.sample-data';
+import { conditionTitleKey, conditionVisible } from '../../../main/folio/folio.dot2.util';
+import { CTX_INFO, POST_PANEL, serviceTypesOf } from '../folio-write.sample-data';
 import { MAIN_CASES, REPLACES, filterCards, overviewOf, txPageOf } from '../folio-main.sample-data';
 import type { MainCase, MainState } from '../folio-main.sample-data';
 import type { SampleDialogData, SampleLayout } from '../folio-sample.nav';
 import { FolioContextStripComponent } from './folio-context-strip.component';
 import { FolioSampleBarComponent } from './folio-sample-bar.component';
-import type { FolioWriteCtx } from './folio-write.model';
+import type { FolioDebtBill, FolioServiceType, FolioWriteCtx } from './folio-write.model';
 import { FolioCancelBoxComponent } from './folio-cancel-box.component';
+import { FolioCompensationBoxComponent } from './folio-compensation-box.component';
+import { FolioDiscountBoxComponent } from './folio-discount-box.component';
+import { FolioOnBehalfBoxComponent } from './folio-onbehalf-box.component';
 import { FolioDetailBoxComponent } from './folio-detail-box.component';
 import { FolioPayBoxComponent } from './folio-pay-box.component';
 import { FolioPostBoxComponent } from './folio-post-box.component';
@@ -45,6 +49,8 @@ export interface FolioMainSampleData extends SampleDialogData {
 
 /** «Tất cả» của ô chọn số (id số, không dùng null) — như màn thật. */
 const ALL = -1;
+/** Số nút loại dịch vụ tối đa hiện thẳng ở thanh ghi (v2.8). Nhiều loại hơn ⇒ (MAX − 1) nút + «Khác (n) ▾»: một menu một mục là thừa nên chỉ gom khi dư từ HAI loại trở lên. */
+const TYPE_BUTTONS_MAX = 5;
 
 
 /** Tên đọc của một tab (T1 Folio · T2 Trang) cho trình đọc màn hình. */
@@ -96,6 +102,10 @@ export class FolioMainScreenComponent implements OnInit {
   pinnedKey: number | null = null;
   /** Màn thấp: hàng lọc giao dịch gấp vào nút «Lọc». */
   filterOpen = false;
+  /** v2.8 — LOẠI dịch vụ của thanh ghi (mỗi loại một nút). Màn thật gom từ `FolioPostContextDTO.services` (kind 'service') mà `loadFilterContext` ĐÃ nạp cho ô lọc «Dịch vụ» — không thêm API. */
+  serviceTypes: FolioServiceType[] = [];
+  /** Pha nạp RIÊNG của loại dịch vụ: chậm / lỗi không làm hỏng cả màn (cùng cách ô lọc «Dịch vụ» ở màn thật). */
+  typesPhase: 'loading' | 'ready' | 'error' = 'ready';
   private loadToken = 0;
   /** T2 «Trang»: các tab bill (trang có giao dịch + HỦY + trang mới đang mở) · định nghĩa · tab sáng · thu gọn thành nhãn trong đường dẫn · nút «+ Trang mới» · đường dẫn «P.103 › Folio 10 › Trang 1». */
   t2Tabs: TabVm[] = [];
@@ -149,10 +159,18 @@ export class FolioMainScreenComponent implements OnInit {
   /** Dựng ca (`?state=`): nạp / lỗi giữ đứng yên đến khi bấm «Thử lại» (lỗi) — đúng như hộp thật lúc đó. */
   private boot(): void {
     this.current = MAIN_CASES[this.data.state];
+    this.serviceTypes = serviceTypesOf(this.data.nav.types);
+    this.typesPhase = this.current.types ?? 'ready';
     this.selectedKey = this.current.folioKey;
     this.page = this.current.page;
     if (this.current.phase !== 'ready') { this.loadState = this.current.phase; this.overview = null; this.txPage = null; return; }
     this.load(this.current.folioKey, this.current.page, this.current.selected);
+  }
+
+  /** «Tải lại» loại dịch vụ (lỗi nạp): giả lập một lượt nạp ngắn rồi hiện đủ nút loại. */
+  retryTypes(): void {
+    this.typesPhase = 'loading';
+    setTimeout(() => { this.typesPhase = 'ready'; }, 600);
   }
 
   /** «Thử lại» ở hộp lỗi: nạp ca mặc định sau một nhịp ngắn (giả lập lượt nạp). */
@@ -226,6 +244,7 @@ export class FolioMainScreenComponent implements OnInit {
   get currentTab(): TabVm | null { return this.tabs.find((t) => t.page === this.page) ?? null; }
   get groups(): FolioServiceTypeTotalDTO[] { return this.overview?.byServiceType ?? []; }
   get counts(): { zero: number; negative: number; positive: number } { return { zero: this.overview?.countZero ?? 0, negative: this.overview?.countNegative ?? 0, positive: this.overview?.countPositive ?? 0 }; }
+  get chargeTotal(): number { return this.overview ? orderCharges(this.overview) : 0; }
   get ordererSub(): string { const c = this.counts; return this.translate.instant('folio.band.ordererSub', { n: c.zero + c.negative + c.positive, k: c.positive }); }
   get rows(): FolioTransactionDTO[] { return this.txPage?.rows ?? []; }
   get allSelected(): boolean { const ok = this.rows.filter(rowSelectable); return ok.length > 0 && ok.every((r) => this.selectedIds.includes(r.id)); }
@@ -251,6 +270,13 @@ export class FolioMainScreenComponent implements OnInit {
   // ───────────────────────────── Trạng thái nút (đúng hàm của màn thật) ─────────────────────────────
 
   hasRole(_role?: string | number): boolean { return true; }
+  /** Quyền PostService: ca «Thiếu quyền ghi dịch vụ» ⇒ cả hàng nút loại ẨN (mục thiếu quyền ẨN, không khoá — luật hiện hành của nút «Thêm dịch vụ»). */
+  get canPostService(): boolean { return !this.current?.noPostRole; }
+  /** Nút loại hiện thẳng: ≤ 5 loại ⇒ tất cả; nhiều hơn ⇒ 4 nút đầu, phần còn lại vào «Khác (n) ▾». */
+  get typeButtons(): FolioServiceType[] { return this.serviceTypes.length <= TYPE_BUTTONS_MAX ? this.serviceTypes : this.serviceTypes.slice(0, TYPE_BUTTONS_MAX - 1); }
+  get typeMore(): FolioServiceType[] { return this.serviceTypes.length <= TYPE_BUTTONS_MAX ? [] : this.serviceTypes.slice(TYPE_BUTTONS_MAX - 1); }
+  /** Tên đọc của nút loại («Thêm dịch vụ loại Ăn uống») — chứa đúng chữ hiện trên nút. */
+  typeAria(t: FolioServiceType): string { return this.translate.instant('folio.btn.addServiceType', { type: t.name }); }
   writeState(): ActionState { return writeAction(this.card, true); }
   /** Nút ghi vào bill đang xem: bill Đã huỷ ⇒ khoá kèm lý do (vòng 4 R4-1). */
   postState(): ActionState { return billWriteAction(this.writeState(), this.page); }
@@ -290,6 +316,19 @@ export class FolioMainScreenComponent implements OnInit {
       roomMode: room ? 'fixed' : only ? 'auto' : 'pick',
       autoMoved: !!room && toMain, info: CTX_INFO,
     };
+  }
+  /** Mọi bill còn nợ của đơn (Đền bù / Thu thay tự chọn khi chỗ đang đứng không nợ). */
+  get debtBills(): FolioDebtBill[] {
+    return (this.overview?.folios ?? []).flatMap((card) => {
+      const pages = this.overviewFor(card.folioKey).pages;
+      // Folio mẫu chưa có dòng giao dịch: số dư của thẻ nằm cả ở Trang 1.
+      const owed = pages.every((p) => p.count === 0) ? (card.balance > 0 ? [{ page: 1, balance: card.balance }] : []) : pages.filter((p) => p.page !== this.cancelledPage && p.balance > 0);
+      return owed.map((p): FolioDebtBill => ({ folioKey: card.folioKey, page: p.page, balance: p.balance, ctx: this.billCtx(card, p.page) }));
+    });
+  }
+  private billCtx(card: FolioCardDTO, page: number): FolioWriteCtx {
+    const main = card.folioKey === 0;
+    return { folioLabel: main ? this.translate.instant('folio.card.main') : `${this.cardTitle(card)} · ${this.cardCode(card)}`, isMain: main, page, roomName: main ? null : this.cardTitle(card), roomId: main ? null : card.folioKey, roomMode: main ? 'pick' : 'fixed' };
   }
   /** Phòng còn nhận ghi dịch vụ (đã đặt / đang ở) — lựa chọn của ô «Phòng phát sinh». */
   get postRooms(): { id: number; name: string }[] {
@@ -392,18 +431,21 @@ export class FolioMainScreenComponent implements OnInit {
   // ───────────────────────────── Mở hộp con (hộp thật mở chồng lên M1; ở bản mẫu chỉ vẽ bốn hộp của dev) ─────────────────────────────
 
   /** Hộp ghi đóng bằng nút (tránh mất dữ liệu đang nhập); hộp chỉ đọc đóng được bằng Esc. */
-  private open(component: unknown, data: object, panelClass: string, readOnly = false): void {
-    this.dialog.open(component as never, { data: { nav: this.data.nav, fromMain: true, ...data }, autoFocus: false, panelClass: [panelClass], disableClose: !readOnly });
+  private open(component: unknown, data: object, panelClass: string | string[], readOnly = false): void {
+    this.dialog.open(component as never, { data: { nav: this.data.nav, fromMain: true, ...data }, autoFocus: false, panelClass: [panelClass].flat(), disableClose: !readOnly });
   }
-  openPostService(): void { this.open(FolioPostBoxComponent, { state: 'room', ctx: this.writeCtx, rooms: this.postRooms, balance: this.billBalanceNow }, 'dialog-2xl'); }
-  openPayment(kind: 0 | 1 | 2): void { this.open(FolioPayBoxComponent, { state: kind === 0 ? 'owe' : kind === 1 ? 'deposit' : 'credit', ctx: this.writeCtx, balance: this.billBalanceNow }, 'dialog-lg'); }
+  /** Bấm nút một LOẠI dịch vụ ⇒ hộp Thêm dịch vụ ĐÃ CHỌN SẴN loại đó (hai cột `dialog-xl`, dòng 50). */
+  openPostService(typeId: number): void { this.open(FolioPostBoxComponent, { state: 'room', typeId, ctx: this.writeCtx, rooms: this.postRooms, balance: this.billBalanceNow, bills: this.debtBills }, POST_PANEL); }
+  /** Thu chi: 0 Thanh toán · 1 Đặt cọc · 2 Hoàn tiền · 3 Công nợ đối tác (đơn mẫu chỉ có «Khách lẻ» ⇒ hộp bị chặn). */
+  openPayment(kind: 0 | 1 | 2 | 3): void {
+    const state = (['owe', 'deposit', 'credit', 'receivable-blocked'] as const)[kind];
+    this.open(FolioPayBoxComponent, { state, kind, ctx: this.writeCtx, balance: this.billBalanceNow }, 'dialog-lg');
+  }
+  openCompensation(): void { this.open(FolioCompensationBoxComponent, { state: 'default', ctx: this.writeCtx, balance: this.billBalanceNow, bills: this.debtBills, rooms: this.postRooms }, 'dialog-lg'); }
+  openDiscount(): void { this.open(FolioDiscountBoxComponent, { state: 'default', ctx: this.writeCtx, balance: this.billBalanceNow, rooms: this.postRooms }, 'dialog-lg'); }
+  openOnBehalf(): void { this.open(FolioOnBehalfBoxComponent, { state: 'default', ctx: this.writeCtx, balance: this.billBalanceNow, bills: this.debtBills }, 'dialog-lg'); }
   openDetail(row: FolioTransactionDTO | undefined): void { if (row) this.open(FolioDetailBoxComponent, { state: 'pct', rowId: row.id }, 'dialog-xl', true); }
   openCancel(): void { this.open(FolioCancelBoxComponent, { rows: this.chosenRows }, 'dialog-lg'); }
-  /** «Huỷ và ghi lại» = chính hộp Thêm dịch vụ điền sẵn giao dịch cũ, thêm lý do. */
-  openReplace(): void {
-    const row = this.chosenRows[0];
-    if (row) this.open(FolioPostBoxComponent, { state: 'room', ctx: this.writeCtx, rooms: this.postRooms, replace: row }, 'dialog-2xl');
-  }
 
   // ───────────────────────────── Dựng lại phần hiển thị ─────────────────────────────
 
@@ -422,14 +464,8 @@ export class FolioMainScreenComponent implements OnInit {
     this.selectionActions = [
       { key: 'movePage', label: t('folio.menu.movePage'), state: moveState, click: () => undefined },
       { key: 'moveFolio', label: t('folio.menu.moveFolio'), state: moveState, click: () => undefined },
-      { key: 'replace', label: t('folio.menu.replace'), state: this.replaceState(), click: () => this.openReplace(), danger: true },
       { key: 'cancel', label: t('folio.menu.cancel'), state: this.withRows(), click: () => this.openCancel(), danger: true },
     ];
-  }
-  private replaceState(): ActionState {
-    const base = replaceAction(this.card, this.selectedIds.length, true);
-    // Bản mẫu mới vẽ ghi lại cho giao dịch dịch vụ; phiếu thu / chi để khoá.
-    return base.enabled && this.chosenRows[0]?.nature === 1 ? { enabled: false, reasonKey: 'folio.adjustPreview.sample.notDrawn' } : base;
   }
   /** Dựng hàng tab «Trang» (T2) và đường dẫn: ẩn hàng tab khi Folio chỉ có MỘT bill và chưa có giao dịch HỦY (`?pages=auto`) — khi đó đường dẫn đã nói «Trang 1» và còn nút «+ Trang mới». */
   private syncT2(): void {
@@ -444,7 +480,7 @@ export class FolioMainScreenComponent implements OnInit {
     const folio = !c ? [] : c.folioKey === 0 ? [this.cardTitle(c)] : [this.cardTitle(c), this.cardCode(c)];
     this.pathSegs = [...folio, this.page === this.cancelledPage ? this.translate.instant('folio.pageTab.cancelled') : this.translate.instant('folio.ctx.page', { n: this.page })];
   }
-  /** Dòng hiển thị của bảng = đúng các giao dịch của bill (Folio không có điều chỉnh: sai thì huỷ rồi ghi lại). */
+  /** Dòng hiển thị của bảng = đúng các giao dịch của bill (Folio không có điều chỉnh: sai thì huỷ rồi ghi mới). */
   private buildDisplay(): void { this.tableRows = this.rows; }
   /** Dựng danh sách Folio đang xem: lọc (tìm · trạng thái phòng · chip dư nợ) rồi cắt trang 10; tab chọn = vị trí của Folio đang chọn trong trang. */
   private syncCards(): void {

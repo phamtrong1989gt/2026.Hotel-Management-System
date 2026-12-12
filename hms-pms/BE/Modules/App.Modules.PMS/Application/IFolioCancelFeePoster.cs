@@ -19,4 +19,10 @@ public interface IFolioCancelFeePoster
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả ghi.</returns>
     Task<APIResponse<FolioPostResultDTO>> PostCancelFeeAsync(FolioCancelFeeRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Số tiền sẽ vào bill khi ghi phí huỷ <paramref name="fee"/> (thuế, phí phục vụ, cờ giá đã gồm thuế của dịch vụ gán <c>CANCEL_FEE</c>); chưa gán dịch vụ ⇒ trả đúng <paramref name="fee"/>.
+    /// Chỉ đọc — dùng để biết trước cổng huỷ có từ chối không.
+    /// </summary>
+    Task<decimal> QuoteCancelFeeTotalAsync(decimal fee, CancellationToken ct = default);
 }

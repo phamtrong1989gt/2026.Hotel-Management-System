@@ -7,11 +7,12 @@ import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_TEXT_MAX, FolioAdjustMode, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { adjustModesFor, buildAdjustPayload, cleanText, moneyValueOf, isPositiveWithin, isWholeMoney, mergeItemsByProduct, mustStop, numOrNull, productsIssue } from '../folio.util';
+import { folioMoney, folioNumber, adjustModesFor, buildAdjustPayload, cleanText, moneyValueOf, isPositiveWithin, isWholeMoney, mergeItemsByProduct, mustStop, numOrNull, productsIssue } from '../folio.util';
 import { adjustMaxQuantity, productsOverRemaining } from '../folio.dot2.util';
 
 export interface FolioAdjustData extends FolioWriteData {
@@ -32,6 +33,18 @@ export interface AdjustProductVm { productId: number; name: string; quantity: nu
 })
 export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
   modeOptions: { id: string; name: string }[] = [];
+  readonly sourceColumns: SimpleTableColumn<FolioTransactionDTO>[] = [
+    { key: 'serviceName', label: 'folio.col.service' },
+    { key: 'quantity', label: 'folio.col.quantity', type: 'number', format: (v) => folioNumber(v as number) },
+    { key: 'total', label: 'folio.col.total', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'page', label: 'folio.col.page', type: 'number' },
+  ];
+  readonly productColumns: SimpleTableColumn<AdjustProductVm>[] = [
+    { key: 'name', label: 'folio.product.name' },
+    { key: 'original', label: 'folio.adjust.original', type: 'number', format: (v) => folioNumber(v as number) },
+    { key: 'remaining', label: 'folio.adjust.remaining', type: 'number', format: (v) => folioNumber(v as number) },
+    { key: 'return', label: 'folio.adjust.returnQuantity', type: 'number', width: '10rem' },
+  ];
   productRows: AdjustProductVm[] = [];
   /** Số lượng CÒN LẠI của giao dịch gốc BillType 0 (máy chủ trả ở GetTransaction); null khi chưa nạp. */
   remaining: number | null = null;

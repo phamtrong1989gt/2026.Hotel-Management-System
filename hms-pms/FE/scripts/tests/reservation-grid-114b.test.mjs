@@ -37,11 +37,11 @@ after(() => cleanups.forEach((c) => c?.()));
 
 // ───────────── (1) cột Phòng 132 ─────────────
 
-test('1: cột Phòng 132 px (ô lọc đọc trọn) ⇒ khối trái 500; ngưỡng dính 4 = 1270 (#121); 1366 (khung ~926) dính «Tổng» và thấy 2 đêm trọn sau khi cuộn qua «Nhận / Trả»; Loại phòng nhận phần dư', () => {
+test('1: cột Phòng 132 px (ô lọc đọc trọn) ⇒ khối trái 500; ngưỡng dính cả ba cột tiền = 1180 (#121 · #145); 1366 (khung ~926) dính «Số dư Folio» và thấy 2 đêm trọn sau khi cuộn qua «Nhận / Trả»; Loại phòng nhận phần dư', () => {
   assert.equal(u.GRID_LEFT_COLS.find((c) => c.key === 'room').width, 132);
   assert.equal(u.GRID_ROOM_WIDTH, 500);
-  assert.equal(u.gridStickyEnd(1270), 4);
-  assert.equal(u.gridStickyEnd(1269), 1);
+  assert.equal(u.gridStickyEnd(1180), 3);
+  assert.equal(u.gridStickyEnd(1179), 1);
   const nights = (w) => u.visibleNights(w, u.stickyEndWidth(u.gridStickyEnd(w)));
   assert.equal(nights(926), 1, '#121: chưa cuộn còn cột «Nhận / Trả»');
   assert.ok(Math.floor((926 - u.GRID_ROOM_WIDTH - u.stickyEndWidth(1)) / u.GRID_NIGHT_WIDTH) >= 2, 'dev #114: 1366 «2–3 đêm trở lên» — sau khi cuộn qua «Nhận / Trả»');
@@ -225,11 +225,3 @@ test('3 (nối dây — hình DTO FE ⇔ BE; hai ngôn ngữ, regex là công c�
   assert.equal(i18n('vi').grid.searchGuest, 'Tìm tên khách');
 });
 
-// ───────────── (4) thứ tự khung hẹp ─────────────
-
-test('4: khung hẹp — Tiền DV → Đã TT → Số dư Folio → Tổng (Tổng CUỐI ⇒ dính mép phải); khung rộng giữ Tổng → Tiền DV → Đã TT → Số dư Folio', () => {
-  assert.deepEqual(u.gridEndKeys(1), ['service', 'paid', 'folio', 'total']);
-  assert.deepEqual(u.gridEndKeys(4), ['total', 'service', 'paid', 'folio']);
-  const cols = ['sel', 'room', 'n0', 'total', 'service', 'paid', 'folio'].map((key) => ({ key }));
-  assert.deepEqual(u.arrangeGridEnd(cols, u.gridStickyEnd(926)).map((c) => c.key), ['sel', 'room', 'n0', 'service', 'paid', 'folio', 'total']);
-});

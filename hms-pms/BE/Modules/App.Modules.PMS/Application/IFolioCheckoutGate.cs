@@ -7,7 +7,7 @@ namespace App.Modules.PMS.Application;
 public interface IFolioCheckoutGate
 {
     /// <summary>
-    /// Hàm làm gì: GATE-03 — thiếu tiền phòng (<c>THIEU_TIEN_PHONG</c>, Chặn), số dư từng bill của Folio phòng-đơn khác 0 (<c>SO_DU_BILL</c>, Chặn), phòng cuối của đơn thì mọi bill của mọi Folio còn lại (kể cả MAIN) cũng phải bằng 0, và cảnh báo về muộn (<c>THIEU_PHU_PHI_EAL_OUT</c>, Cảnh báo).
+    /// Hàm làm gì: GATE-03 — thiếu tiền phòng (<c>THIEU_TIEN_PHONG</c>, Chặn), số dư từng bill của Folio phòng-đơn khác 0 (<c>SO_DU_BILL</c>, Chặn), phòng cuối của đơn thì mọi bill của mọi Folio còn lại (kể cả MAIN) cũng phải bằng 0, Tiền DV khác Tiền thanh toán đính phòng (<c>LECH_THANH_TOAN_PHONG</c>, Chặn — Reservation decisions #148), và cảnh báo về muộn (<c>THIEU_PHU_PHI_EAL_OUT</c>, Cảnh báo).
     /// Tham số: <paramref name="request"/> — ngữ cảnh lệnh. Trả về: danh sách vướng (rỗng nếu đạt); phòng-đơn không tồn tại hoặc thuộc khách sạn khác ⇒ MỘT vướng Chặn <c>NOT_FOUND</c>. Tác dụng phụ: chỉ đọc.
     /// </summary>
     /// <param name="request">Ngữ cảnh GATE-03.</param>

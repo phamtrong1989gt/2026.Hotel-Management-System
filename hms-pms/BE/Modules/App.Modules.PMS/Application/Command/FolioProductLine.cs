@@ -9,6 +9,6 @@ public class FolioProductLine
     /// <summary>Số lượng (dương; điều chỉnh: số lượng trả lại).</summary>
     public decimal Quantity { get; set; }
 
-    /// <summary>Giá (trống = giá niêm yết <c>Product.Price</c>).</summary>
+    /// <summary>BỊ BỎ QUA: giá món luôn là giá niêm yết <c>Product.Price</c> (dev 2026-12-11).</summary>
     public decimal? Price { get; set; }
 }

@@ -36,7 +36,7 @@ public sealed class HousekeepingCheckedOutHandler : IEventHandler<ReservationRoo
     /// Hàm làm gì: xử lý EV-08. Tham số: <paramref name="event"/> — sự kiện Check-out; <paramref name="ct"/> — token huỷ. Trả về: tác vụ hoàn tất khi đã lưu (chưa commit — nơi phát commit).
     /// Tác dụng phụ: khi cần đặt Dirty — sửa ba cột buồng phòng, một dòng nhật ký, EV-16, <c>SaveChanges</c>.
     /// </summary>
-    /// <remarks>[Rule] HousekeepingUpdatedAt trống hoặc ≤ giờ rời thực ∧ chưa Dirty ⇒ Dirty, mốc = giờ rời thực (R-05-03-24); ngược lại không ghi, vẫn thành công.</remarks>
+    /// <remarks>[Rule] HousekeepingUpdatedAt trống hoặc ≤ giờ máy lúc ghi Check-out ∧ chưa Dirty ⇒ Dirty, mốc = giờ đó (R-05-03-24); ngược lại không ghi, vẫn thành công.</remarks>
     /// <param name="event">Sự kiện EV-08.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tác vụ hoàn tất.</returns>
@@ -44,10 +44,12 @@ public sealed class HousekeepingCheckedOutHandler : IEventHandler<ReservationRoo
     {
         ArgumentNullException.ThrowIfNull(@event);
         var room = await LoadRoomAsync(@event.HotelId, @event.RoomId, ct);
-        if (!HousekeepingAutoRules.ShouldDirtyOnCheckout(room.HousekeepingStatus, room.HousekeepingUpdatedAt, @event.ActualCheckOutTime))
+        // So và đóng dấu trên CÙNG đồng hồ với cập nhật tay (giờ máy thật): giờ rời thực đi theo ngày hệ thống, có thể sớm hơn lần «Đã dọn» vừa đánh.
+        var stamp = @event.CheckedOutAt ?? @event.ActualCheckOutTime;
+        if (!HousekeepingAutoRules.ShouldDirtyOnCheckout(room.HousekeepingStatus, room.HousekeepingUpdatedAt, stamp))
             return;
 
-        await HousekeepingStatusWriter.ApplyStatusAsync(room, EHousekeepingStatus.Dirty, @event.ActualCheckOutTime, HousekeepingAutoRules.SourceCheckout, _logService, _events, null, ct);
+        await HousekeepingStatusWriter.ApplyStatusAsync(room, EHousekeepingStatus.Dirty, stamp, HousekeepingAutoRules.SourceCheckout, _logService, _events, null, ct);
         _rooms.Update(room);
         await _rooms.SaveChangesAsync(ct);
     }

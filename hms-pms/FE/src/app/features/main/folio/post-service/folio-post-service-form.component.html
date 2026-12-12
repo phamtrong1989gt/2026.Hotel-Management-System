@@ -1,15 +1,8 @@
-<!-- post-service/folio-post-service-form.component.html — M5 «Hộp Thêm giao dịch dịch vụ» (form-dialog create-only, dialog-2xl; F-08-02 K13; kể cả bán theo sản phẩm).
-     [dev 2026-12-09, bản mẫu folio-adjust-preview] «Ghi vào …» chỉ đọc cạnh tiêu đề (R-08-02-9) → ghi chú chặn / lỗi ở ĐẦU thân (giữ mọi giá trị) → thân ba cột app-folio-post-body, khối tiền do MÁY CHỦ tính ghim đáy cột nhập.
-     Footer: LƯU & ĐÓNG · LƯU & THÊM MỚI (UL22). -->
+<!-- post-service/folio-post-service-form.component.html — M5 «Hộp Thêm giao dịch dịch vụ» (form-dialog create-only, dialog-xl · dialog-lg khi loại chỉ một dịch vụ; F-08-02 K13; kể cả bán theo sản phẩm).
+     [dev 2026-12-09, bản mẫu folio-adjust-preview] «Ghi vào …» chỉ đọc cạnh tiêu đề (R-08-02-9) → ghi chú chặn / lỗi ở ĐẦU thân (giữ mọi giá trị) → thân app-folio-post-body (hai cột khi mở từ nút loại, một cột khi loại chỉ có một dịch vụ, ba cột khi không khoá loại; v2.8), khối tiền do MÁY CHỦ tính ghim đáy cột nhập → dải số dư.
+     [dev 2026-12-11, khuôn hộp ghi đợt 1] Footer: GHI DỊCH VỤ · LƯU & THÊM MỚI (UL22). Hộp bị chặn ⇒ chỉ câu lý do, chân hộp chỉ đọc. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="add_shopping_cart" [close]="close.bind(this)" [canClose]="confirmClose">
-  <span title-suffix class="g-cluster g-text--sm g-ml-3" [matTooltip]="(autoMoved ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate">
-    <span class="g-text--muted">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</span>
-    @if (targetPath.length) {
-      <span class="g-text--muted">· {{ 'folio.ctx.writeTo' | translate }}</span>
-      <strong>{{ targetPath.join(' › ') }}</strong>
-    }
-    @if (autoMoved) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
-  </span>
+  <app-folio-write-target title-suffix [bookingRef]="data.bookingReference" [path]="targetPath" [autoMoved]="autoMoved" />
 </g-dialog-header>
 <mat-dialog-content>
   @if (loadState === 'loading') {
@@ -20,7 +13,7 @@
     <div class="g-w-100" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
         <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
-        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+        <div class="g-note g-note--warn" role="alert"><mat-icon aria-hidden="true">block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (topNote) {
         <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
@@ -29,12 +22,15 @@
           <span class="g-note__body">{{ topNote.text }}</span>
         </div>
       }
-      <app-folio-post-body [form]="form" [options]="controlOptions" [services]="context?.services ?? []" [roomOptions]="useRoomOptions" [recent]="recentServices" [selected]="selectedService"
-          [done]="doneText" [products]="productRows" [quantityOptions]="quantityOptions" [priceOptions]="priceOptions" [maxQuantity]="context?.maxQuantity ?? 0" [pending]="pending" [productsMissing]="productsTried && !!productsError"
-          (pickService)="pickService($event)" (addOne)="step($event, 1)">
-        <app-folio-amount-summary [query]="amountQuery" compact (totalChange)="onTotal($event)" />
-      </app-folio-post-body>
+      @if (!blockedReason) {
+        <app-folio-post-body [form]="form" [options]="controlOptions" [services]="context?.services ?? []" [lockedType]="lockedType" [roomOptions]="useRoomOptions" [recent]="recentServices" [selected]="selectedService"
+            [done]="doneText" [round]="postedRounds" [products]="productRows" [quantityOptions]="quantityOptions" [maxQuantity]="context?.maxQuantity ?? 0" [pending]="pending" [productsMissing]="productsTried && !!productsError"
+            [elsewhere]="elsewhere" [elsewhereRoutes]="data.elsewhereRoutes ?? []" (pickService)="pickService($event)" (addOne)="step($event, 1)" (goElsewhere)="goElsewhere($event)">
+          <app-folio-amount-summary [query]="amountQuery" compact (totalChange)="onTotal($event)" />
+          <app-folio-balance-strip body-foot [now]="balanceNow" [after]="balanceAfter" [done]="doneText" />
+        </app-folio-post-body>
+      }
     </div>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostService" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="footerClose" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostService" [saveApi]="saveApi" [saveLabel]="'folio.write.action.service' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading'" [readonly]="!!blockedReason || loadState === 'failed'" [jumpToInvalid]="true" [closeAction]="footerClose" />

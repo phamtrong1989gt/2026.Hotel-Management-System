@@ -79,6 +79,11 @@
 // thêm cỡ nút gọn cho khe tiêu đề (phiếu yêu-cầu-lõi 2026-12-03 mục 8); lõi có thì xoá lớp này.
 .pms-title-action { margin-block: calc(var(--g-space-1) * -1); }
 
+// Ô lọc cột cỡ sm cho control lõi CHƯA có chế độ ô lọc (ct-select-for-api / -multi: vẽ cỡ ô form 36px, nền trong, chừa vùng báo lỗi). Cỡ lấy từ lớp lõi .g-fields-sm đặt cùng chỗ;
+// hai dòng dưới cho khớp nền và bỏ vùng báo lỗi như .filters-container. TẠM ở app — lõi thêm chế độ lọc cho ô chọn qua API thì xoá.
+.pms-find-sm .mat-mdc-text-field-wrapper { background: var(--g-color-surface, #fff); border-radius: var(--g-radius-sm, 6px); }
+.pms-find-sm .mat-mdc-form-field-subscript-wrapper { display: none; }
+
 // Icon đứng cùng dòng chữ ở màn dày dữ liệu (ô bảng, chú giải, tiêu đề nhóm nhỏ): cỡ gốc 24px lấn chữ 12–14px (dev 2026-12-08 «icon phô quá»).
 .mat-icon.pms-icon-inline { font-size: var(--g-space-4); width: var(--g-space-4); height: var(--g-space-4); line-height: var(--g-space-4); }
 
@@ -97,6 +102,39 @@
 .pms-table-m3 .g-table-lite :is(th, td) { letter-spacing: 0.016em; }
 .pms-table-m3 .g-table-lite > thead > tr > th { font-size: var(--g-text-base); color: var(--g-color-on-surface); }
 .pms-table-m3--rows .g-table-lite--dense { --g-table-lite-pad-y: var(--g-space-2); }
+
+// Bảng nhẹ có VẠCH DỌC (dev 2026-12-11 «có border đẹp hơn hẳn») — g-simple-table chưa có đầu vào bật viền; lớp .g-table-bordered của theme kẻ cả mép ngoài và vạch không theo cột dính ⇒ TẠM ở app, lõi có thì xoá khối này.
+// Ô thường kẻ mép cuối; ô đứng ngay trước khối dính PHẢI thì thôi (khối đó tự kẻ mép đầu — tránh vạch đôi). Ô cột dính: vạch của lõi (::after, đi theo ô khi cuộn) bật cho CẢ ô giữa khối.
+.pms-table-bordered .g-table-lite > * > tr > :not(.g-simple-table__sticky):not(:last-child):not(:has(+ .g-simple-table__sticky--end)) { border-inline-end: 1px solid var(--g-color-outline-variant); }
+.pms-table-bordered .g-table-lite > * > tr > .g-simple-table__sticky--inner::after { content: ''; }
+// Vạch đáy hàng tổng (dev 2026-12-11 «Thiếu border bottom»): vẽ bằng NỀN của chính ô — bảng gộp viền nên đường kẻ của ô không đi theo hàng tổng dính đáy, còn kẻ trên khung bảng thì vạch rơi xuống dưới thanh cuộn ngang.
+// `:nth-child(n)` chỉ để thắng luật nền ô dính của lõi (nền viết tắt xoá mất ảnh nền).
+.pms-table-bordered .g-table-lite > tfoot > tr > :nth-child(n) {
+  background-image: linear-gradient(var(--g-color-outline-variant), var(--g-color-outline-variant));
+  background-size: 100% 1.5px; // khung cuộn xén nửa điểm ảnh đáy — cao 1px thì vạch chỉ còn nửa độ đậm
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+// Vạch DỌC của đầu bảng / hàng tổng DÍNH: bảng gộp viền nên đường kẻ không đi theo ô dính, chỗ đó còn một khe 1 điểm ảnh lộ hàng đang cuộn phía dưới (lúc thành vạch, lúc mất vạch, lúc lộ chấm chữ)
+// ⇒ phủ khe bằng vạch riêng ở mép đầu ô, như lõi làm cho cột dính (ô cột dính tự có vạch của lõi nên bỏ qua).
+.pms-table-bordered .g-simple-table--sticky-header > .g-table-lite > thead > tr > :not(.g-simple-table__sticky) + :not(.g-simple-table__sticky)::before,
+.pms-table-bordered .g-simple-table--sticky-footer > .g-table-lite > tfoot > tr > :not(.g-simple-table__sticky) + :not(.g-simple-table__sticky)::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -1px;
+  inline-size: 1px;
+  background: var(--g-color-outline-variant);
+}
+// Đầu bảng (cả hàng lọc) và hàng tổng nền xanh NHẠT để tách khỏi thân (dev 2026-12-11). Đổi TOKEN nền ngay trên ô (lõi tô bằng token) — không đua độ ưu tiên, không !important;
+// ô lọc trong đầu bảng trả về nền gốc để ô nhập không bị nhuộm.
+// Đầu cột theo chuẩn LƯỚI của lõi (.g-table-vn: chữ 13px = --g-text-sm gốc, nền primary 10%) — bí danh khai ở :root vì .pms-table-m3 đổi --g-text-sm ngay trên bảng.
+:root { --pms-table-head-size: var(--g-text-sm); }
+.pms-table-bordered { --pms-table-surface: var(--g-color-surface); --pms-table-edge: color-mix(in srgb, var(--g-color-primary) 10%, var(--pms-table-surface)); }
+.pms-table-bordered .g-table-lite > thead > tr > th { font-size: var(--pms-table-head-size); letter-spacing: normal; }
+.pms-table-bordered .g-table-lite > thead > tr > * { --g-color-surface: var(--pms-table-edge); }
+.pms-table-bordered .g-table-lite > thead > tr > * > * { --g-color-surface: var(--pms-table-surface); }
+.pms-table-bordered .g-table-lite > tfoot > tr > * { --g-color-surface-container-low: var(--pms-table-edge); }
 
 // Icon (?) / (i) cạnh nhãn ô (ct-* [labelTooltip]) — lõi đặt cứng 14px, mờ 0.65 ⇒ khó thấy khi dùng thay ghi chú dưới ô (dev 2026-12-03 «cho icon to hơn»).
 // TẠM ở app, dùng token chữ của lõi; đã đề nghị lõi thêm token cỡ icon (phiếu yêu-cầu-lõi 2026-12-03 mục 11) — lõi có thì xoá khối này.
@@ -124,6 +162,19 @@
 }
 // Thắng cỡ icon của `.g-stack .mat-icon` (cùng độ ưu tiên, đứng sau).
 .pms-card-dot .mat-icon { inline-size: var(--g-space-4); block-size: var(--g-space-4); font-size: var(--g-space-4); line-height: var(--g-space-4); }
+// Biến thể màu — vòng tròn loại khách ở danh sách đặt phòng (đoàn / khách lẻ).
+.pms-card-dot--info { background: var(--g-color-info-bg); color: var(--g-color-info); }
+.pms-card-dot--neutral { background: var(--g-color-neutral-200); color: var(--g-color-on-surface-muted); }
+// Chân bảng không kẻ vạch trên: bảng đã có khung riêng, thêm vạch thành hai đường sát nhau (dev 2026-12-11).
+.pms-footer-plain .g-table-footer { border-top: 0; }
+// Hộp «Check-in / Check-out toàn đơn» (đơn đông phòng): thân hộp KHÔNG cuộn — chip, ô nhập, nút đứng yên; CHỈ bảng (hoặc bảng kết quả) cuộn. Dòng của bảng là chữ nhiều hàng.
+// Khung viền mặc định của g-simple-table là content-box 100% + viền 1px ⇒ rộng hơn chỗ chứa 2px: trong vùng cuộn thành thanh cuộn ngang và mất mép phải (dev 2026-12-11). Lõi ghi «chưa chữa» ⇒ TẠM ở app.
+g-simple-table > .g-table-wrap { box-sizing: border-box; }
+mat-dialog-content.pms-lock-content { display: flex; flex-direction: column; gap: var(--g-space-3); overflow: hidden; }
+.pms-lock-content > * { flex: 0 0 auto; }
+.pms-lock-content > g-simple-table { flex: 0 1 auto; min-height: 140px; }
+.pms-lock-content > .pms-lock-content__scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.pms-cell-stack { display: flex; flex-direction: column; min-width: 0; white-space: normal; padding-block: var(--g-space-1); }
 .pms-card-tint {
   border-color: color-mix(in srgb, var(--g-color-primary) 28%, var(--g-color-surface));
   background: color-mix(in srgb, var(--g-color-primary) 5%, var(--g-color-surface));
@@ -151,3 +202,10 @@
 // 43rem = cột trái với 5 loại phòng (hàng đối tác HAI dòng ô từ 2026-12-10, thêm ≈ 3.75rem); nhiều loại hơn thì thân hộp cao thêm một lần.
 // Màn thấp: không đòi cao hơn phần thân hộp còn chỗ (đỉnh hộp + đầu / chân hộp ≈ 202px) ⇒ ít loại phòng không phải cuộn qua khoảng trắng.
 .pms-create-body { min-block-size: min(43rem, calc(100vh - var(--g-dialog-top, 8vh) - 202px)); }
+
+// Hộp thoại nạp xong mới hiện (features/shared/smooth-dialog.util.ts): đang chờ thì khung hộp trong suốt (nền mờ vẫn hiện, ô vẫn nhận tiêu điểm), có dữ liệu thì hiện dần.
+.cdk-overlay-pane.mat-mdc-dialog-panel { transition: opacity 120ms ease-out; }
+.cdk-overlay-pane.mat-mdc-dialog-panel.pms-dialog-settling { opacity: 0; transition: none; }
+
+// Hộp CAO (Folio «Thêm dịch vụ», dev 2026-12-11): lõi neo hộp cách đỉnh 8vh và chừa biến `--g-dialog-top` để chỉnh — hạ còn 2vh thì thân hộp được thêm chiều cao. Gắn cùng lớp cỡ: panelClass ['dialog-xl', 'pms-dialog-tall'].
+.cdk-overlay-pane.pms-dialog-tall { --g-dialog-top: 2vh; }

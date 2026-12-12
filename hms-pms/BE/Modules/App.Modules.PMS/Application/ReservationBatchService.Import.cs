@@ -296,7 +296,7 @@ public partial class ReservationBatchService
             nationalities.TryAdd(n.Name.Trim(), n.Id);
         }
         var now = AppClock.Now;
-        var businessNow = (await _timeSystem.GetAsync(ct))?.Date is { } systemDate ? ReservationActualTimeRules.BusinessNow(now, systemDate) : now;   // [giờ-thật] chỉ khi chưa có ngày hệ thống
+        var businessNow = (await _timeSystem.GetAsync(ct))?.Date is { } systemDate ? ReservationActualTimeRules.ActualNow(now, systemDate) : now;   // [giờ-thật] chỉ khi chưa có ngày hệ thống
         return new ImportContext { Lines = lines?.ToDictionary(x => x.RowNo), Nationalities = nationalities, Rooms = rooms, RoomCodes = codes, BusinessNow = businessNow };
     }
 

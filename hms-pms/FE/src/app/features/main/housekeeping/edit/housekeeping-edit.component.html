@@ -1,6 +1,6 @@
 <!-- housekeeping-edit.component.html — M1 «Hộp cập nhật buồng phòng» (dialog-md, 2 ô < 5 ⇒ MỘT khối kind:form, xếp dọc). <g-dialog-header> (+ «Lịch sử» — UI-05-03-6) + MỘT <form class="body-modal"> + <g-dialog-footer>.
      Đầu thân: g-note LỖI khi ERR-STATE (kèm nút «Tải lại») / ERR-BUSY / ngừng sử dụng / người khác vừa đổi ghi chú (kèm ghi chú của họ); dải chỉ đọc «Loại phòng · Khu vực · Tầng». Dưới ô ghi chú: bộ đếm x/500 + «Giữ nguyên qua Check-out».
-     Nhãn Ghi chú nâng cao: pill chỉ đọc hoặc «Chưa gắn nhãn» + «Gắn hoặc gỡ nhãn ở màn Phòng» (R-05-03-13). KHÔNG nút Xoá (R-05-03-3). -->
+     Nhãn Ghi chú nâng cao: khối chỉ-đọc CHỈ hiện khi phòng có nhãn (pill + «Gắn hoặc gỡ nhãn ở màn Phòng», R-05-03-13); phòng chưa gắn nhãn thì ẩn cả khối (dev duyệt 2026-12-09). Ô ghi chú 2 dòng. KHÔNG nút Xoá (R-05-03-3). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="cleaning_services" [close]="close.bind(this)" [canClose]="canClose" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -28,24 +28,22 @@
         @if (room) {
           <p class="g-field__note"><strong>{{ 'housekeeping.roomTitle' | translate: { code: room.code } }}</strong> · {{ room.roomTypeName }} · {{ room.zoneName }} · {{ room.floorName }}</p>
         }
-        <ct-field type="select" [options]="controlOptions.housekeepingStatus" [dataSource]="categoryData?.housekeepingStatuses" />
+        <ct-field type="radio" [options]="controlOptions.housekeepingStatus" [dataSource]="categoryData?.housekeepingStatuses" />
         <div class="g-field">
-          <ct-field type="textarea" [options]="controlOptions.housekeepingNote" />
+          <ct-field type="textarea" [options]="controlOptions.housekeepingNote" [rows]="2" />
           <p class="g-field__note" [class.g-field__note--warn]="noteCount > noteMaxLength">{{ noteCount }}/{{ noteMaxLength }} · {{ 'housekeeping.note.keep' | translate }}</p>
         </div>
-        <div class="g-field">
-          <p class="g-field__note"><strong>{{ 'housekeeping.advancedNotes' | translate }}</strong></p>
-          @if (room?.advancedNoteNames?.length) {
+        @if (room?.advancedNoteNames?.length) {
+          <div class="g-field">
+            <p class="g-field__note"><strong>{{ 'housekeeping.advancedNotes' | translate }}</strong></p>
             <p class="g-field__note">
               @for (name of room?.advancedNoteNames ?? []; track $index) {
                 <span class="g-badge">{{ name }}</span>
               }
             </p>
-          } @else {
-            <p class="g-field__note">{{ 'housekeeping.noAdvancedNotes' | translate }}</p>
-          }
-          <p class="g-field__note">{{ 'housekeeping.note.advancedHint' | translate }}</p>
-        </div>
+            <p class="g-field__note">{{ 'housekeeping.note.advancedHint' | translate }}</p>
+          </div>
+        }
         @if (room?.housekeepingUpdatedAt) {
           <p class="g-field__note">{{ 'housekeeping.lastUpdated' | translate: { at: (room?.housekeepingUpdatedAt | date: 'dd/MM/yyyy HH:mm') } }}</p>
         }
@@ -53,4 +51,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Update" [saveApi]="saveApi" [closeAction]="close.bind(this)" [loading]="reloading" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Update" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" [loading]="reloading" />

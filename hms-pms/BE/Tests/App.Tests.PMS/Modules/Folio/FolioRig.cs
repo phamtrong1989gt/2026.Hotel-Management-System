@@ -78,7 +78,7 @@ public sealed class FolioRig : IDisposable
     /// <param name="earlyLatePrices">ĐỢT 3: VW-08 phụ phí (bản giả của test).</param>
     /// <param name="allocationCheck">ĐỢT 3: kiểm phân bổ phiếu thu #32 (bản giả của test).</param>
     public FolioRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, DateTime? systemDate = null, IHourPriceLookup? hourPrices = null, IEarlyLatePriceLookup? earlyLatePrices = null,
-        IPartnerReceiptAllocationCheck? allocationCheck = null, IFolioStockSink? stockSink = null)
+        IPartnerReceiptAllocationCheck? allocationCheck = null, IFolioStockSink? stockSink = null, Func<ICommandRequestRepository, ICommandRequestRepository>? wrapCommandRequests = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -107,10 +107,10 @@ public sealed class FolioRig : IDisposable
             serviceLog, transactions, new TransactionItemRepository(db, _cache, hotel), new FolioPageInfoRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), locks,
             new ReservationRepository(db, _cache, hotel), new ReservationRoomRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), new ServiceRepository(db, _cache, hotel),
             new ServiceTypeRepository(db, _cache, hotel), new HotelServiceBindingRepository(db, _cache, hotel), new ProductRepository(db, _cache, hotel), new ProductsServiceRepository(db, _cache),
-            new WarehouseRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel), new HotelRepository(db, _cache), new CommandRequestRepository(db, _cache, hotel), hotel,
+            new WarehouseRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel), new HotelRepository(db, _cache), (wrapCommandRequests ?? (x => x))(new CommandRequestRepository(db, _cache, hotel)), hotel,
             timeView, logService, response, user, transaction, users, balanceView, gate,
             stockSink: stockSink, allocationCheck: allocationCheck, batches: new BatchOperationRepository(db, _cache, hotel), batchItems: new BatchOperationItemRepository(db, _cache),
-            hourPrices: hourPrices, earlyLatePrices: earlyLatePrices, roomPrices: new ReservationRoomPriceRepository(db, _cache, hotel), floors: new FloorRepository(db, _cache, hotel), stockMovements: new StockMovementRepository(db, _cache, hotel));
+            hourPrices: hourPrices, earlyLatePrices: earlyLatePrices, roomPrices: new ReservationRoomPriceRepository(db, _cache, hotel), floors: new FloorRepository(db, _cache, hotel), stockMovements: new StockMovementRepository(db, _cache, hotel), units: new UnitRepository(db, _cache, hotel));
         return new FolioRequest(db, hotel, service, new TransactionCashReader(transactions), locks, transaction, journal, serviceLog, balanceView, gate);
     }
 
@@ -205,20 +205,6 @@ public sealed class FolioRig : IDisposable
     {
         ReservationId = Reservation, PaymentServiceId = paymentService, RefundServiceId = refundService, ExpectedDate = Today, RequestId = requestId,
         ExpectedBillBalances = [.. bills.Select(x => new FolioExpectedBill { FolioReservationRoomId = x.Folio, Page = x.Page, Balance = x.Balance })],
-    };
-
-    /// <summary>Lệnh huỷ và ghi lại giao dịch dịch vụ <paramref name="old"/> (các ô mặc định = giá trị cũ; truyền ô cần đổi). <c>ExpectedUpdated</c> theo bill hiện tại.</summary>
-    public ReplaceFolioTransactionCommand ReplaceService(int old, string requestId, int serviceId, decimal? quantity = null, string? reason = "Ghi sai", int? folioRoom = -1, int page = 1, decimal? price = null, string? note = null) => new()
-    {
-        ReservationId = Reservation, TransactionId = old, Reason = reason, ServiceId = serviceId, FolioReservationRoomId = folioRoom == -1 ? Room : folioRoom, Page = page, Quantity = quantity, Price = price, Note = note,
-        ExpectedUpdated = new FolioExpectedState { Page = 1, FolioReservationRoomId = Room }, ExpectedDate = Today, RequestId = requestId,
-    };
-
-    /// <summary>Lệnh huỷ và ghi lại giao dịch thanh toán <paramref name="old"/> với số tiền / dịch vụ mới.</summary>
-    public ReplaceFolioTransactionCommand ReplacePayment(int old, string requestId, int serviceId, decimal amount, string? reason = "Nhập sai", string? paymentRef = null, string? note = null, int? folioRoom = -1, int page = 1) => new()
-    {
-        ReservationId = Reservation, TransactionId = old, Reason = reason, ServiceId = serviceId, FolioReservationRoomId = folioRoom == -1 ? Room : folioRoom, Page = page, Amount = amount, PaymentRef = paymentRef, Note = note,
-        ExpectedUpdated = new FolioExpectedState { Page = 1, FolioReservationRoomId = Room }, ExpectedDate = Today, RequestId = requestId,
     };
 
     public static string Num(decimal value) => value.ToString("0.0##", CultureInfo.InvariantCulture);

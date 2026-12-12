@@ -6,11 +6,14 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
-import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import type { SimpleTableRowTone } from '@ui/simple-table';
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { FolioContextKind, FolioPostContextDTO, FolioPostResultDTO } from './folio.model';
 import { FolioService } from './folio.service';
-import { blockedMessageKey, fieldKey, fingerprintOf, folioMoney, mustStop, outcomeKind } from './folio.util';
+import { blockedMessageKey, fieldKey, fingerprintOf, folioMoney, folioSegments, mustStop, outcomeKind } from './folio.util';
+import { debtBills, isBlockedRow } from './folio.dot2.util';
+import type { FolioBillChoice } from './write-frame/folio-auto-bill.component';
 import { IntentSend, dupIsSame, newFolioIntent, sendWithIntent } from './folio.intent';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
@@ -29,6 +32,8 @@ export interface FolioWriteData {
   onChanged?: () => void;
   /** Cấu hình «AutoMoveToMain» của tổng quan: hộp Thêm dịch vụ / thu chi ghi vào sổ quỹ chung thay cho Folio đang xem (R-08-02-9). */
   autoMoveToMain?: boolean;
+  /** Chỉ hộp Thêm dịch vụ (M5): LOẠI dịch vụ đã bấm ở thanh ghi của M1 (v2.8) — loại đã chốt, hộp không còn cột chọn loại; vắng ⇒ hộp ba cột. */
+  typeId?: number;
 }
 
 export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, unknown, FolioService> {
@@ -43,6 +48,19 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
   lastResult: FolioPostResultDTO | null = null;
   /** Mã giao dịch VƯỚNG (GATE-07) máy chủ trả khi từ chối cả lệnh (`blockedIds`): hộp có bảng giao dịch tô đỏ đúng các dòng này (A-111 · 6c). Xoá ở lần gửi kế tiếp. */
   blockedIds: number[] = [];
+
+  private blockedToneIds: number[] | null = null;
+  private blockedToneFn: SimpleTableRowTone<{ id: number }> = () => null;
+
+  /** Tô đỏ dòng vướng ở bảng lõi: bảng chỉ vẽ lại khi ĐẦU VÀO đổi, nên trả một hàm MỚI mỗi lần `blockedIds` đổi. */
+  get blockedTone(): SimpleTableRowTone<{ id: number }> {
+    if (this.blockedToneIds !== this.blockedIds) {
+      const ids = this.blockedIds;
+      this.blockedToneIds = ids;
+      this.blockedToneFn = (row) => (isBlockedRow(ids, row.id) ? 'error' : null);
+    }
+    return this.blockedToneFn;
+  }
 
   /** Đang nạp lại ngữ cảnh sau một lệnh ghi: số dư trên hộp còn là số CŨ. Hộp có nút tính theo số dư thì khoá nút đó và Lưu tới khi về. */
   reloading = false;
@@ -195,6 +213,45 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
     } finally {
       this.asking = false;
     }
+  }
+
+  // ───────────────────────────── Khuôn hộp ghi đợt 1 (bản mẫu folio-adjust-preview, áp màn thật 2026-12-11) ─────────────────────────────
+
+  /** Dấu × và «Đóng»: đang gửi lệnh thì không đóng (kết quả sẽ mất, bấm lại là ghi hai lần); đã gõ mà chưa ghi thì hỏi trước. Hộp Thêm dịch vụ có phần nhập của nhiều dịch vụ nên tự ghi đè. */
+  readonly confirmClose: () => Promise<boolean> = async () =>
+    !this.saving && (!this.form?.dirty || !!(await firstValueFrom(confirmDiscard(this.dialog, this.translate, { title: this.translate.instant('folio.postCols.discardTitle') }))));
+
+  /** Chân hộp: kèm kết quả = vừa ghi xong (đóng thẳng); không kết quả = bấm «Đóng». */
+  readonly footerClose: (result?: unknown) => void = (result) => {
+    if (this.saving) return;
+    if (result) { this.close(result); return; }
+    void this.confirmClose().then((ok) => { if (ok) this.close(null); });
+  };
+
+  /** Đường dẫn «Ghi vào …» cạnh tiêu đề: Folio (một hoặc hai đoạn) + «Trang n». */
+  protected pathOf(folioKey: number | null, page: number | null): string[] {
+    const card = this.context?.rooms.find((r) => r.folioKey === folioKey);
+    const segments = folioSegments(card, folioKey, (key, params) => this.translate.instant(key, params));
+    return page === null ? segments : [...segments, this.translate.instant('folio.ctx.page', { n: page })];
+  }
+
+  /** Các bill còn nợ của đơn cho menu «Đổi bill» (Đền bù, Thu thay). */
+  protected debtChoices(): FolioBillChoice[] {
+    return debtBills(this.context?.bills ?? []).map((b) => {
+      const folioKey = b.folioReservationRoomId ?? 0;
+      const target = this.pathOf(folioKey, null).join(' › ') || b.folioName;
+      return { folioKey, page: b.page, balance: b.balance, label: this.translate.instant('folio.write.billOption', { target, page: b.page, balance: folioMoney(b.balance) }) };
+    });
+  }
+
+  /** Một mẫu xác nhận cho mọi hộp ghi: «việc · số tiền · ghi vào …, Trang n», nút xác nhận gọi đúng tên việc; `extra` = các dòng riêng của hộp. */
+  protected confirmWrite(action: string, what: string, total: string, path: readonly string[], page: number | null, extra: readonly string[] = [], options: Partial<ConfirmationDialogData> = {}): Promise<boolean> {
+    const target = (page === null ? path : path.slice(0, -1)).join(' › ');
+    const line = this.translate.instant('folio.post.confirmLine', { service: what, total, target, page });
+    return this.askConfirm({
+      title: this.translate.instant('folio.write.confirmTitle', { action }), message: [line, ...extra].join('\n'),
+      icon: 'help_outline', variant: 'primary', okLabel: action, cancelLabel: this.translate.instant('folio.back'), focusOk: true, ...options,   // UI-08-03-10: Enter, Enter là ghi
+    });
   }
 
   /** Câu thành công: «Đã ghi … Số dư bill: X» (máy chủ trả `billBalance`). */

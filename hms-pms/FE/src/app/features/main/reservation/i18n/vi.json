@@ -46,11 +46,11 @@
       "hour": "Theo giờ"
     },
     "statusName": {
-      "noShow": "Khách không đến",
-      "booked": "Đã đặt",
-      "cancel": "Hủy phòng",
-      "checkin": "Khách đã CheckIn",
-      "checkout": "Khách đã checkOut",
+      "noShow": "No-show",
+      "booked": "Booked",
+      "cancel": "Cancelled",
+      "checkin": "In-house",
+      "checkout": "Checked out",
       "unknown": "Không rõ"
     },
     "doc": {
@@ -229,7 +229,7 @@
         "actualCheckInTime": "Giờ nhận thực tế"
       },
       "actualGroup": "Giờ nhận phòng",
-      "actualTip": "Ngày {{day}} (ngày hệ thống) · mặc định giờ hiện tại; sửa được giờ (không sau giờ hiện tại, không trước 00:00 ngày hệ thống).",
+      "actualTip": "Ngày {{day}} · mặc định giờ hiện tại; sửa được giờ (không sau giờ hiện tại, không trước 00:00 ngày này).",
       "vs": {
         "early": "Sớm {{d}} so với giờ nhận chuẩn {{std}} — phụ thu nhận sớm (EAL_IN) ghi ở Folio nếu khách sạn thu",
         "normal": "Không sớm hơn giờ nhận chuẩn {{std}}",
@@ -239,7 +239,8 @@
         "actual": {
           "required": "Nhập giờ nhận thực tế",
           "future": "Giờ nhận thực tế không được sau giờ hiện tại",
-          "before": "Giờ nhận thực tế không được trước ngày hệ thống"
+          "before": "Giờ nhận thực tế không được trước ngày hệ thống",
+          "beforeToday": "Giờ nhận thực tế không được trước ngày hiện tại"
         }
       },
       "summaryTitle": "Check-in phòng {{room}}?",
@@ -862,7 +863,7 @@
       "roomHourNone": "Chưa ghi tiền giờ",
       "roomFeeEnough": "Tiền phòng: đã ghi đủ ({{n}} đêm)",
       "roomFeeMissing": "Tiền phòng: đã ghi {{n}} đêm · thiếu {{m}} đêm ({{days}})",
-      "actualTip": "Ngày {{day}} (ngày hệ thống) · mặc định giờ hiện tại (giờ chuẩn trả {{standard}}); sửa được giờ (không sau giờ hiện tại, không trước giờ nhận thực tế).",
+      "actualTip": "Ngày {{day}} · mặc định giờ hiện tại (giờ chuẩn trả {{standard}}); sửa được giờ (không sau giờ hiện tại, không trước giờ nhận thực tế).",
       "leaveGroup": "Rời phòng",
       "earlyTip": "Bắt buộc khi Check-out trước ngày trả. Không ghi số giấy tờ hay số điện thoại của khách.",
       "okEarly": "Check-out rời sớm · bỏ {{n}} đêm",
@@ -982,6 +983,7 @@
       "selected": "Đã chọn {{count}} / tối đa {{max}} phòng-đơn",
       "pick": "Chọn phòng-đơn {{id}}",
       "pickAll": "Chọn tất cả phòng-đơn đang xem",
+      "pickGroup": "Chọn cả nhóm {{type}}",
       "limit": "Vượt giới hạn: một lô tối đa {{max}} dòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.",
       "op": {
         "checkIn": "Check-in",
@@ -1018,7 +1020,7 @@
         "isBreakfast-label": "Bữa sáng",
         "actualCheckInTime": "Giờ nhận thực tế chung"
       },
-      "actualNote": "Ngày hệ thống {{day}} · mặc định giờ hiện tại, sửa được; không sau giờ hiện tại, không trước giờ nhận của từng phòng. Áp cho mọi dòng.",
+      "actualNote": "Ngày {{day}} · mặc định giờ hiện tại, sửa được; không sau giờ hiện tại, không trước giờ nhận của từng phòng. Áp cho mọi dòng.",
       "reasonNote": "Không ghi số giấy tờ hay số điện thoại của khách.",
       "reasonRequired": "Bắt buộc — một lý do chung cho cả lô.",
       "addLine": "Thêm dòng",
@@ -1132,7 +1134,7 @@
       "copyFailed": "Không chép được — trình duyệt chặn bộ nhớ tạm",
       "actions": "Thao tác lô",
       "dayTimeHint": "Mặc định giờ chuẩn khách sạn; chỉnh nếu khách báo nhận sớm / trả muộn (Tồn tính theo giờ nhận / trả)",
-      "actualInNote": "Ngày hệ thống {{day}} · mặc định giờ hiện tại, sửa được; không sau giờ hiện tại. Áp cho mọi dòng."
+      "actualInNote": "Ngày {{day}} · mặc định giờ hiện tại, sửa được; không sau giờ hiện tại. Áp cho mọi dòng."
     },
     "autoAssign": {
       "open": "Gợi ý xếp phòng",
@@ -1243,7 +1245,7 @@
     "tab": {
       "rooms": "Phòng & giá",
       "roomsAria": "Phòng & giá ({{n}} phòng-đơn)",
-      "payments": "Thanh toán",
+      "transactions": "Giao dịch",
       "info": "Thông tin đơn",
       "history": "Lịch sử",
       "roomsCount": "Phòng & giá · {{n}}"
@@ -1262,7 +1264,9 @@
       "autoAssign": "Xếp phòng tự động…",
       "importGuests": "Nhập khách từ tệp…",
       "reload": "Tải lại",
-      "more": "Thao tác khác của đơn"
+      "more": "Thao tác khác của đơn",
+      "checkInAll": "Check-in toàn đơn",
+      "checkOutAll": "Check-out toàn đơn"
     },
     "band": {
       "aria": "Tóm tắt đơn",
@@ -1271,7 +1275,6 @@
       "anonymized": "Đã ẩn danh",
       "nights": "{{n}} đêm",
       "hours": "{{n}} giờ",
-      "planned": "Tiền phòng",
       "paid": "Đã thu",
       "balanceTip": "Tổng giao dịch đã ghi của đơn. Âm = khách đang dư tiền; dương = khách còn nợ. Không phải «tổng − đã thu».",
       "balance": {
@@ -1285,10 +1288,10 @@
       "status": "Trạng thái",
       "created": "Lập {{at}}",
       "statusCount": {
-        "checkin": "{{n}} đang ở",
-        "booked": "{{n}} đã đặt",
-        "checkout": "{{n}} đã trả",
-        "cancel": "{{n}} huỷ / không đến"
+        "checkin": "{{n}} In-house",
+        "booked": "{{n}} Booked",
+        "checkout": "{{n}} Checked out",
+        "cancel": "{{n}} Cancelled / No-show"
       },
       "stayLabel": "Lưu trú",
       "roomsGuests": "{{rooms}} phòng · {{guests}} khách",
@@ -1297,19 +1300,17 @@
         "childrens": "{{n}} TE",
         "babies": "{{n}} EB"
       },
-      "plannedSub": "đã ghi Folio {{v}}",
       "paidSub": "gồm cọc {{v}}",
       "retryMoney": "Tải lại số tiền",
-      "service": "Tổng tiền dịch vụ",
-      "serviceSub": "gồm tiền phòng đã ghi {{v}}"
+      "service": "Tổng tiền dịch vụ"
     },
     "chip": {
       "all": "Tất cả",
-      "booked": "Đã đặt",
-      "checkin": "Đang ở",
-      "checkout": "Đã trả",
-      "cancel": "Huỷ",
-      "noShow": "Không đến",
+      "booked": "Booked",
+      "checkin": "In-house",
+      "checkout": "Checked out",
+      "cancel": "Cancelled",
+      "noShow": "No-show",
       "unassigned": "Chưa xếp",
       "noGuest": "Chưa có khách"
     },
@@ -1320,8 +1321,6 @@
       "searchGuestHint": "Họ tên khách đang ở…",
       "loading": "Đang nạp lưới phòng-đơn",
       "caption": "Lưới giá phòng-đơn theo đêm",
-      "total": "Tổng",
-      "totalTip": "Tổng tiền phòng CẢ KỲ lưu trú của phòng-đơn (gồm các đêm đang ẩn và đêm chưa ghi Folio)",
       "footer": "Tổng theo đêm",
       "group": "Tháng {{month}}",
       "night": "{{dow}} {{day}}",
@@ -1348,7 +1347,8 @@
         "posted": "Đã ghi Folio",
         "out": "Ngoài lưu trú",
         "unit": "Giá / đêm: VND, đã gồm thuế phí. Ô trắng = giá bảng giá chốt lúc tạo đơn; Giá tay = giá nhập tay; Đã ghi Folio = đêm đã ghi tiền phòng; Ngoài lưu trú = phòng-đơn không ở đêm đó.",
-        "planned": "Giờ in đậm = giờ thực tế, chữ mờ = dự kiến"
+        "planned": "Đậm = thực tế · mờ = dự kiến",
+        "unitShort": "VND, gồm thuế phí"
       },
       "unassigned": "Chưa xếp phòng",
       "noGuestTip": "Chưa có khách",
@@ -1359,12 +1359,13 @@
       "colType": "Loại phòng",
       "colGuests": "Khách",
       "colService": "Tiền DV",
-      "colServiceTip": "Tiền dịch vụ đã ghi Folio của phòng-đơn: tiền phòng đã ghi + dịch vụ, phụ thu (không tính dòng đã huỷ)",
-      "serviceTip": "Tiền phòng đã ghi {{room}} · Dịch vụ, phụ thu {{other}}",
-      "colPaid": "Đã TT",
-      "colPaidTip": "Đã thanh toán trên Folio của phòng-đơn: thanh toán + đặt cọc + công nợ đối tác − hoàn tiền (không tính dòng đã huỷ)",
+      "colServiceTip": "Tiền dịch vụ của phòng-đơn (gồm tiền phòng), kể cả khoản ghi ở sổ quỹ chung; không tính dòng đã huỷ",
+      "colPaid": "Tiền thanh toán",
+      "colPaidTip": "Các khoản thu đính phòng-đơn này, dù ghi ở Folio nào; khoản thu không đính phòng không tính cho phòng nào",
       "colFolio": "Số dư Folio",
-      "colFolioTip": "Số dư Folio của phòng-đơn = Tiền DV − Đã TT; dương: khách còn nợ, âm: khách trả dư",
+      "colDue": "Còn thiếu",
+      "colDueTip": "Tiền DV trừ Tiền thanh toán của phòng-đơn. Dương: còn thiếu, âm: thu thừa",
+      "groupTitle": "{{type}} · {{n}} phòng",
       "unassignedShort": "Chưa xếp",
       "todayTip": "Hôm nay",
       "viewAll": "Xem tất cả lược đồ giá",
@@ -1376,7 +1377,8 @@
       "timeInActual": "Nhận phòng thực tế {{at}} · dự kiến {{plan}}",
       "timeInPlanned": "Dự kiến nhận phòng {{at}}",
       "timeOutActual": "Trả phòng thực tế {{at}} · dự kiến {{plan}}",
-      "timeOutPlanned": "Dự kiến trả phòng {{at}}"
+      "timeOutPlanned": "Dự kiến trả phòng {{at}}",
+      "footerPage": "Tổng theo đêm (trang này)"
     },
     "panel": {
       "aria": "Phòng-đơn đang chọn",
@@ -1426,48 +1428,72 @@
       "timePlanned": "dự kiến",
       "timeActual": "Thực tế · dự kiến {{plan}}",
       "people": "Người",
-      "folioRow": "Folio",
+      "folioRow": "Folio phòng",
       "folioOpen": "{{v}} · Mở Folio",
       "adultsLong": "{{n}} người lớn",
-      "childrensLong": "{{n}} trẻ em"
+      "childrensLong": "{{n}} trẻ em",
+      "openFolioShort": "Mở Folio"
     },
-    "pay": {
+    "tx": {
       "kind": {
-        "0": "Thanh toán",
         "1": "Đặt cọc",
         "2": "Hoàn tiền",
         "3": "Công nợ đối tác"
       },
-      "showCancelled": "Hiện giao dịch đã huỷ",
+      "loadError": "Không tải được giao dịch của đơn",
+      "empty": "Đơn chưa có giao dịch",
+      "emptyHint": "Ghi dịch vụ và thanh toán ở Folio của đơn.",
       "openFolio": "Mở Folio",
-      "loadError": "Không tải được giao dịch thanh toán",
-      "empty": "Chưa có giao dịch thanh toán hay đặt cọc",
-      "emptyHint": "Ghi ở Folio của đơn.",
-      "caption": "Giao dịch thanh toán của đơn",
+      "caption": "Giao dịch của đơn theo Folio và trang",
+      "all": "Tất cả",
+      "service": "Dịch vụ",
+      "payment": "Thanh toán",
+      "filterFolio": "Folio",
+      "filterRoom": "Phòng",
+      "noRoom": "Không đính phòng",
+      "unassigned": "Chưa gán phòng",
+      "unassignedRef": "Chưa gán · Folio {{id}}",
+      "mainFund": "Sổ quỹ chung",
+      "folioTitle": "{{room}} · Folio {{id}}",
+      "openThis": "Mở đúng Folio này",
+      "expand": "Mở {{name}}",
+      "collapse": "Thu gọn {{name}}",
+      "expandAll": "Mở tất cả",
+      "collapseAll": "Thu gọn tất cả",
+      "showCancelled": "Hiện đã huỷ",
       "cancelled": "Đã huỷ",
-      "cancelledPage": "Huỷ",
+      "page": "Trang {{n}}",
+      "serviceMoney": "Tiền DV",
+      "paidMoney": "Tiền thanh toán",
+      "noLines": "chưa có giao dịch",
+      "due": "Còn thiếu {{v}}",
+      "over": "Thừa {{v}}",
+      "even": "Đã cân",
+      "ref": "Mã TC {{ref}}",
+      "footer": "Cộng {{n}} giao dịch",
+      "footerCancelled": "Cộng {{n}} giao dịch · {{k}} đã huỷ",
+      "footerRoom": "{{room}} · Tiền DV {{service}} · Tiền thanh toán {{paid}} · {{balance}}",
+      "noMatch": "Không có giao dịch khớp bộ lọc",
+      "truncated": "Đơn có quá nhiều giao dịch: bảng và số cộng chỉ tính {{n}} dòng đầu. Xem đủ ở Folio.",
       "col": {
-        "dateSystem": "Ngày HT",
-        "createdDate": "Ghi lúc",
-        "kind": "Loại",
-        "method": "Phương thức",
-        "folio": "Folio · trang",
-        "ref": "Mã tham chiếu",
-        "amount": "Số tiền",
+        "date": "Ngày HT",
+        "service": "Dịch vụ",
+        "room": "Phòng",
+        "qty": "SL",
+        "price": "Đơn giá",
+        "discount": "Giảm giá",
+        "taxFee": "Thuế & phí",
+        "total": "Tổng",
         "user": "Người ghi",
         "note": "Ghi chú"
-      },
-      "chipAll": "Tất cả",
-      "footerNet": "{{n}} dòng · tổng ròng",
-      "footerKind": "Tổng {{kind}}",
-      "noMatch": "Không có giao dịch thuộc loại này",
-      "readOnlyShort": "Chỉ xem. Ghi đặt cọc, thanh toán, hoàn tiền ở Folio."
+      }
     },
     "history": {
       "toolbar": "Lọc lịch sử",
       "kind": {
         "all": "Tất cả",
         "LOG": "Thao tác đơn",
+        "MONEY": "Tiền",
         "PRICE": "Giá",
         "MOVE": "Đổi phòng",
         "BATCH": "Hàng loạt"
@@ -1515,8 +1541,7 @@
       "room": "P.{{code}}",
       "roomRef": "#{{id}}",
       "roomTypeRef": "Loại phòng #{{id}}",
-      "user": "Người dùng #{{id}}",
-      "page": "T{{n}}"
+      "user": "Người dùng #{{id}}"
     },
     "dlg": {
       "businessDay": "Ngày hệ thống {{day}}",
@@ -1579,7 +1604,7 @@
     "roomAmount": "Tiền phòng",
     "folioBalance": "Số dư",
     "helpTitle": "Cách dùng màn Đặt phòng",
-    "helpBody": "• Mở đơn: bấm vào dòng. Tạo đơn mới: nút «Thêm mới».\n• Lối tắt (hàng nút tròn): bấm để lọc, bấm lại để bỏ; chọn nhiều thì hiện đơn khớp một trong số đó. «Hôm nay» tính theo ngày hệ thống của khách sạn.\n• Tìm: gõ ở ô dưới tiêu đề cột rồi Enter. «Bộ lọc nâng cao» có ô từ khoá (từ 2 ký tự), tìm theo mã đơn, người đặt, tên đặt phòng, điện thoại, email, mã đặt phòng trực tuyến, đối tác, số phòng, tên khách đang ở.\n• Số dư Folio: màu cam là khách còn nợ; số âm màu xanh là khách đang dư (đã cọc / trả trước). Dòng nhỏ bên dưới: DV là tổng tiền dịch vụ; Đã thu gồm thanh toán và cọc, đã trừ hoàn, KỂ CẢ phần ghi công nợ đối tác (chưa thu tiền) — rê chuột để xem tách.\n• Nút cuối dòng đổi theo đơn: Check-in (đến hôm nay) · Thu tiền (còn nợ) · Xem đơn.\n• Đồng hồ cạnh mã đơn: đang tạm giữ phòng (màu cam là quá hạn). Hình nhóm người: khách đoàn.\n• Menu ⋮: xuất Excel, tải lại, xóa bộ lọc, cấu hình cột (bật lại các cột đã gộp).",
+    "helpBody": "• Mở đơn: bấm vào dòng. Tạo đơn mới: nút «Thêm mới».\n• Lối tắt (hàng nút tròn): bấm để lọc, bấm lại để bỏ; chọn nhiều thì hiện đơn khớp một trong số đó. «Hôm nay» tính theo ngày hệ thống của khách sạn.\n• Tìm: gõ ở ô dưới tiêu đề cột rồi Enter. «Bộ lọc nâng cao» có ô từ khoá (từ 2 ký tự), tìm theo mã đơn, người đặt, tên đặt phòng, điện thoại, email, mã đặt phòng trực tuyến, đối tác, số phòng, tên khách đang ở.\n• Số dư Folio: màu cam là khách còn nợ; số âm màu xanh là khách đang dư (đã cọc / trả trước). Cột «Tổng tiền đã thu» gồm thanh toán và cọc, đã trừ hoàn, KỂ CẢ phần ghi công nợ đối tác (chưa thu tiền) — rê chuột để xem tách.\n• Nút cuối dòng đổi theo đơn: Check-in (đến hôm nay) · Thu tiền (còn nợ) · Xem đơn.\n• Đồng hồ cạnh mã đơn: đang tạm giữ phòng (màu cam là quá hạn).\n• Mỗi đơn một dòng: kéo ngang để xem thêm cột; Mã đặt phòng, Người đặt và Số dư Folio đứng yên.\n• Menu ⋮: xuất Excel, tải lại, xóa bộ lọc, cấu hình cột (chọn cột hiện / ẩn).",
     "list": {
       "serviceTip": "Gồm tiền phòng đã ghi {{room}}",
       "colToday": "Hôm nay",
@@ -1591,15 +1616,18 @@
       "remainingOwe": "Khách còn phải trả",
       "paidTip": "Gồm cọc {{deposit}} · công nợ đối tác {{receivable}}",
       "colCreated": "Ngày đặt",
-      "colVisitors": "Đoàn",
+      "colVisitors": "Loại khách",
       "colStay": "Lưu trú",
-      "visitorsTip": "Khách đoàn",
+      "findPhone": "Số ĐT",
+      "colRooms": "Phòng",
+      "colGuests": "Khách",
+      "badgeBoth": "Đến, đi hôm nay",
+      "roomsOnly": "{{rooms}} phòng",
       "visitorsTrue": "Khách đoàn",
       "visitorsFalse": "Khách lẻ",
       "stayDay": "{{from}} → {{to}} · {{n}} đêm",
       "stayHour": "{{from}} · {{n}} giờ",
       "roomsGuests": "{{rooms}} phòng · {{guests}} khách",
-      "guestsOnly": "{{guests}} khách",
       "unassignedRooms": "{{n}} chưa xếp",
       "creditText": "Dư {{v}}",
       "hourlyTip": "Có phòng thuê theo giờ — tiền giờ chưa tính vào Tiền phòng",
@@ -1610,7 +1638,7 @@
       "shortcut": {
         "arrivalToday": "Đến hôm nay",
         "departureToday": "Đi hôm nay",
-        "inHouse": "Đang ở",
+        "inHouse": "In-house",
         "overdueHold": "Tạm giữ quá hạn",
         "owing": "Còn nợ",
         "unassigned": "Chưa xếp hôm nay"
@@ -1630,15 +1658,63 @@
       "departure": "Ngày trả",
       "tag": {
         "keyword": "Từ khoá: {{v}}",
-        "roomCode": "Số phòng: {{v}}",
         "guestName": "Khách đang ở: {{v}}",
         "departure": "Ngày trả: {{from}} – {{to}}"
-      },
-      "bookedAt": "Đặt {{at}}",
-      "moneySubService": "DV {{v}}",
-      "moneySubPaid": "Đã thu {{v}}"
+      }
     },
     "actualCheckInTime": "Giờ nhận thực tế",
-    "actualCheckOutTime": "Giờ trả thực tế"
+    "actualCheckOutTime": "Giờ trả thực tế",
+    "allRooms": {
+      "title": {
+        "0": "Check-in toàn đơn",
+        "1": "Check-out toàn đơn"
+      },
+      "all": "Tất cả",
+      "ready": {
+        "0": "Check-in được",
+        "1": "Check-out được"
+      },
+      "group": {
+        "noGuest": "Chưa có khách",
+        "noDocument": "Thiếu giấy tờ",
+        "noRoom": "Chưa xếp phòng",
+        "roomUnusable": "Phòng không dùng được",
+        "dateMismatch": "Lệch ngày nhận",
+        "noRoomCharge": "Chưa gán dịch vụ tiền phòng",
+        "hold": "Đơn tạm giữ",
+        "noSystemDate": "Chưa có ngày hệ thống",
+        "folio": "Folio chưa tất toán",
+        "returnPast": "Quá ngày trả",
+        "shorten": "Không có quyền trả sớm",
+        "beforeCheckIn": "Giờ trả trước giờ nhận",
+        "notCheckedIn": "Chưa Check-in",
+        "other": "Chưa đủ điều kiện"
+      },
+      "fix": {
+        "guest": "Thêm khách",
+        "doc": "Xem khách",
+        "assign": "Xếp phòng",
+        "reassign": "Xếp lại phòng",
+        "folio": "Mở Folio",
+        "date": "Sửa phòng",
+        "hold": "Sửa đơn"
+      },
+      "notCheckedInReason": "Phòng còn Booked, chưa nhận phòng nên không Check-out được.",
+      "excluded": {
+        "0": "{{n}} phòng đã In-house, Checked out hoặc Cancelled — không cần Check-in.",
+        "1": "{{n}} phòng đã Checked out hoặc Cancelled — không cần Check-out."
+      },
+      "guests": "{{n}} khách",
+      "colResult": "Kết quả / lý do",
+      "colFix": "Xử lý",
+      "caption": "Phòng của đơn và lý do chưa làm được",
+      "empty": "Không còn phòng nào cần xử lý",
+      "selectAll": "Chọn mọi phòng làm được",
+      "ack": "Tôi đã đọc {{n}} cảnh báo của phòng đang chọn",
+      "run": "{{op}} {{n}} phòng",
+      "loadFailed": "Không kiểm được điều kiện các phòng",
+      "allOutRow": "Chỉ chặn khi trả hết phòng:",
+      "allOutNote": "Đang chọn trả hết phòng của đơn: {{reason}}. Mở Folio để tất toán, hoặc bỏ tick một phòng."
+    }
   }
 }

@@ -33,6 +33,22 @@ public static partial class FolioRules
     /// <summary><c>EPostMode</c> Split — dòng do lệnh chia sinh ra (dòng đảo và các phần): niêm phong ngày KHÔNG đếm thêm.</summary>
     public const byte PostModeSplit = 2;
 
+    /// <summary>Số phần tối đa của một lần chia.</summary>
+    public const int MaxSplitParts = 50;
+
+    public const string NoteSplit = "Chia cho các phòng";
+    public const string MsgSplitNoSource = "Vui lòng chọn phiếu cần chia";
+    public const string MsgSplitNoParts = "Nhập số tiền cho ít nhất một phòng";
+    public const string MsgSplitTooMany = "Một lần chia tối đa 50 phần";
+    public const string MsgSplitAmount = "Số tiền chia phải là số dương, tròn đồng";
+    public const string MsgSplitDuplicate = "Mỗi bill chỉ nhận một phần";
+    public const string MsgSplitKind = "Chỉ chia được phiếu Thanh toán hoặc Đặt cọc";
+    public const string MsgSplitNotEffective = "Phiếu đã huỷ, đã chia hoặc không hiệu lực, không chia được";
+    public const string MsgSplitAdjusted = "Phiếu đã có dòng điều chỉnh, không chia được";
+    public const string MsgSplitSign = "Bill đã có hoàn tiền hoặc đền bù dựa trên phiếu này, không chia được";
+
+    public static string MsgSplitOver(decimal amount) => $"Tổng các phần vượt số tiền của phiếu ({FormatMoney(amount)})";
+
     /// <summary>Độ dài tối đa lý do / ghi chú (R-08-02-10, R-08-04-17).</summary>
     public const int ReasonMaxLength = 500;
 
@@ -212,6 +228,23 @@ public static partial class FolioRules
             "ROOM_DAY" or "ROOM_HOUR" or "EAL_IN" or "EAL_OUT" => "Dịch vụ này chỉ ghi ở màn tính tiền phòng",
             BindingCancelFee => "Dịch vụ này chỉ ghi ở hộp thoại Huỷ hoặc NoShow",
             BindingCompensation => "Dịch vụ này chỉ ghi ở hộp thoại ghi đền bù",
+            _ => null,
+        };
+    }
+
+    /// <summary>Nơi ghi được của một dịch vụ không ghi được ở màn thường — cùng điều kiện với <see cref="RouteMessage"/> (chỉ để hiển thị).</summary>
+    /// <param name="bindingCode">Mã gán của dịch vụ.</param>
+    /// <param name="isDiscount">Dịch vụ giảm giá toàn đơn.</param>
+    /// <returns><c>discount</c> · <c>roomCharge</c> · <c>cancelFee</c> · <c>compensation</c>, hoặc null khi ghi được ở màn thường.</returns>
+    public static string? RouteOf(string? bindingCode, bool isDiscount)
+    {
+        if (isDiscount)
+            return "discount";
+        return bindingCode switch
+        {
+            BindingRoomDay or BindingRoomHour or BindingEarlyIn or BindingLateOut => "roomCharge",
+            BindingCancelFee => "cancelFee",
+            BindingCompensation => "compensation",
             _ => null,
         };
     }

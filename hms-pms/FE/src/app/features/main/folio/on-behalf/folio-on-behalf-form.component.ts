@@ -1,11 +1,14 @@
 // on-behalf/folio-on-behalf-form.component.ts — M11 «Hộp Thanh toán thay khách bỏ đi» (form-dialog create-only, dialog-lg, tông warn; F-08-03 R-08-03-24…32, lệnh `PostPaymentOnBehalf`; hành động NHẠY CẢM).
 // Như hộp THANH TOÁN (loại 0) nhưng MỘT ô «Lý do» bắt buộc 1–500 thay ô Ghi chú; Folio / Trang chỉ chọn được bill còn số dư DƯƠNG (Folio chưa đóng sổ); số tiền không vượt số còn nợ của bill.
 // Có g-note cảnh báo tiền thật của nhân viên, hộp xác nhận «Vẫn ghi» trước khi gửi, cảnh báo MỀM trùng mã tham chiếu. KHÔNG «LƯU & THÊM MỚI» (hideSaveNew — UL22). UI/UX HOÃN (ui-debt.md UI-08-03-2): control có sẵn, KHÔNG SCSS riêng.
-// Lỗi theo bill nằm TRÊN Ô (lõi hiện dưới ô; «Validate = CHỈ lõi», UL34): bill không còn nợ ⇒ ô Trang (`noDebt`), số tiền vượt số còn nợ ⇒ ô Số tiền (`cap`, câu nêu số dư).
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
+// Lỗi theo bill nằm TRÊN Ô (lõi hiện dưới ô; «Validate = CHỈ lõi», UL34): số tiền vượt số còn nợ ⇒ ô Số tiền (`cap`, câu nêu số dư).
+// [dev 2026-12-11, khuôn hộp ghi đợt 1, «1a»] Không còn ô «Folio đích» / «Trang»: ghi vào bill đang xem (chỉ đọc cạnh tiêu đề); bill đó không còn nợ mà bill khác có ⇒ tự chọn bill còn nợ, kèm «Đổi bill»; đơn không bill nào nợ ⇒ khoá hộp.
+// Số tiền điền sẵn = số còn nợ của bill (người ghi chưa gõ); mã tham chiếu nằm ở «Tuỳ chọn khác» (phương thức bắt buộc mã thì ra ngoài).
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatExpansionPanel } from '@angular/material/expansion';
 import { SharedModule } from '@ui/shared.module';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -13,22 +16,35 @@ import { FOLIO_PAYMENT_KIND, FOLIO_TEXT_MAX, FolioServiceOptionDTO } from '../fo
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { IntentSend } from '../folio.intent';
-import { billBalance, cleanText, folioMoney, folioOptionName, moneyValueOf, isWholeMoney, numOrNull, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, cleanText, folioMoney, moneyValueOf, isWholeMoney, numOrNull, postPageOf, readMoney, roomIdOf } from '../folio.util';
 import { buildOnBehalfPayload, debtBills, defaultDebtBill, onBehalfIssue } from '../folio.dot2.util';
+import { PayForOption, payForDefault, payForOptions } from '../folio.payfor.util';
+import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
+import { FolioBalanceStripComponent } from '../write-frame/folio-balance-strip.component';
+import { FolioAutoBillComponent, FolioBillChoice } from '../write-frame/folio-auto-bill.component';
 
 export interface FolioOnBehalfData extends FolioWriteData {}
 
 @Component({
   selector: 'app-folio-on-behalf-form',
   templateUrl: './folio-on-behalf-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent, FolioAutoBillComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit {
   serviceOptions: { id: number; name: string }[] = [];
-  folioOptions: { id: number; name: string }[] = [];
+  /** Lựa chọn của ô «Trả cho phòng» (rỗng ⇒ ẩn ô). */
+  payForChoices: PayForOption[] = [];
+  /** «Ghi vào …» cạnh tiêu đề. */
+  targetPath: string[] = [];
+  /** Đã tự chọn bill còn nợ (chỗ đang xem không nợ). */
+  autoPicked = false;
+  billChoices: FolioBillChoice[] = [];
+  moreOpened = false;
+  protected override readonly offScreenFields: readonly string[] = ['folioReservationRoomId', 'page'];
+  @ViewChild(MatExpansionPanel) private morePanel?: MatExpansionPanel;
   private readonly destroyRef = inject(DestroyRef);
 
   /** Dựng form (sáu ô) và bộ giữ mã RequestIntent riêng cho (thanh toán thay, đơn). */
@@ -43,6 +59,7 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
       folioReservationRoomId: [null],
       page: [null, [Validators.required, (c: AbstractControl) => this.pageRule(c)]],
       amount: [null, [(c: AbstractControl) => this.amountRule(c)]],
+      payFor: [null as string | null],
       paymentRef: [null, [(c: AbstractControl) => (this.refRequired && !String(c.value ?? '').trim() ? { required: true } : null), Validators.maxLength(50)]],
       reason: [null, [(c: AbstractControl) => (cleanText(c.value) === null ? { required: true } : null), Validators.maxLength(FOLIO_TEXT_MAX)]],
     });
@@ -51,6 +68,7 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
   /** Gắn nhãn, đăng ký các ô phụ thuộc và nạp ngữ cảnh «payment» loại Thanh toán. */
   ngOnInit(): void {
     this.initFormWithDto();
+    this.controlOptions['serviceId'].label = 'folio.pay.method';   // ô «Dịch vụ» của hộp thu chi là PHƯƠNG THỨC
     this.form.get('serviceId')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.get('paymentRef')!.updateValueAndValidity({ emitEvent: false }));
     for (const name of ['folioReservationRoomId', 'page']) {
       this.form.get(name)!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -84,19 +102,73 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
     return read.kind === 'ok' && read.value > 0 ? this.balanceNow - read.value : null;
   }
 
-  /** Nạp ngữ cảnh (kind = payment, loại Thanh toán), dựng danh sách phương thức và Folio còn nợ, điền sẵn bill còn nợ. */
+  /** Hộp không ghi được: MỘT câu lý do (điều kiện của máy chủ, hoặc đơn không còn bill nợ). */
+  get blockedText(): string | null {
+    return this.blockedReason ?? (this.noDebt ? this.translate.instant('folio.onBehalf.noDebt') : null);
+  }
+
+  /** Folio / trang đang ghi (để đánh dấu trong menu «Đổi bill»). */
+  get pickedFolioKey(): number | null { return this.form?.get('folioReservationRoomId')?.value ?? null; }
+  /** Số trang đang ghi, đi cặp với Folio đang ghi. */
+  get pickedPage(): number | null { return this.form?.get('page')?.value ?? null; }
+
+  /** Khối thu gọn tự mở khi mã tham chiếu trong đó đã có giá trị hoặc đang lỗi. */
+  get moreExpanded(): boolean {
+    const ref = this.form?.get('paymentRef');
+    return this.moreOpened || !!ref?.value || !!ref?.errors;
+  }
+
+  /** Móc của `g-dialog-footer`: mở khối thu gọn trước khi nhảy tới ô lỗi nằm trong đó. */
+  beforeFocusInvalid(): void {
+    if (!this.refRequired && this.form.get('paymentRef')?.errors) this.morePanel?.open();
+  }
+
+  /** Nạp ngữ cảnh (kind = payment, loại Thanh toán), dựng danh sách phương thức, đặt nơi ghi. */
   load(): void {
     this.loadContext('payment', FOLIO_PAYMENT_KIND.Payment, (ctx) => {
       this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: s.isCash ? `${s.name} (${this.translate.instant('folio.post.payment.cash')})` : s.name }));
-      const debtKeys = new Set(debtBills(ctx.bills).map((b) => b.folioReservationRoomId ?? 0));
-      this.folioOptions = ctx.rooms.filter((r) => debtKeys.has(r.folioKey)).map((r) => ({ id: r.folioKey, name: folioOptionName(r, this.translate.instant('folio.card.noRoom')) }));
-      if (this.form.get('page')!.value === null) {
-        const bill = defaultDebtBill(ctx.bills, this.data.folioKey ?? 0, this.data.page);
-        if (bill) this.form.patchValue({ page: bill.page, folioReservationRoomId: bill.folioReservationRoomId ?? 0 }, { emitEvent: false });
-      }
+      // Lần đầu, hoặc bill đang chọn vừa hết nợ (máy khác vừa thu) ⇒ chọn lại.
+      if (this.form.get('page')!.value === null || this.balanceNow <= 0) this.placeBill();
+      else this.syncPayFor();
+      this.billChoices = this.debtChoices();
       for (const name of ['page', 'amount', 'paymentRef']) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
       this.cdr.markForCheck();
     });
+  }
+
+  /** Nơi ghi (dev «1a»): bill đang xem nếu còn nợ; không thì bill còn nợ đầu tiên (kèm «Đổi bill»). */
+  private placeBill(): void {
+    const bills = this.context?.bills ?? [];
+    const viewed = { folioKey: this.data.folioKey ?? 0, page: postPageOf(this.data.page) };
+    const owes = billBalance(bills, roomIdOf(viewed.folioKey), viewed.page) > 0;
+    const debt = owes ? null : defaultDebtBill(bills, viewed.folioKey, viewed.page);
+    this.autoPicked = !!debt;
+    this.moveTo(debt ? { folioKey: debt.folioReservationRoomId ?? 0, page: debt.page } : viewed);
+  }
+
+  /** Đặt nơi ghi; số tiền điền theo số còn nợ của bill đó (người ghi chưa gõ). */
+  private moveTo(bill: { folioKey: number; page: number }): void {
+    this.form.patchValue({ folioReservationRoomId: bill.folioKey, page: bill.page }, { emitEvent: false });
+    this.targetPath = this.pathOf(bill.folioKey, bill.page);
+    const amount = this.form.get('amount')!;
+    if (amount.pristine) amount.setValue(this.balanceNow > 0 ? this.balanceNow : null, { emitEvent: false });
+    this.syncPayFor();
+  }
+
+  /** Ô «Trả cho phòng»: lựa chọn theo số thiếu mới nhất; người ghi chưa chọn thì đặt mặc định (R-08-03-41). */
+  private syncPayFor(): void {
+    const folioKey = numOrNull(this.form.get('folioReservationRoomId')?.value);
+    const rooms = this.context?.rooms ?? [];
+    this.payForChoices = payForOptions(rooms, FOLIO_PAYMENT_KIND.Payment, folioKey, (key, params) => this.translate.instant(key, params));
+    const control = this.form.get('payFor')!;
+    if (control.pristine || !this.payForChoices.some((o) => o.id === control.value)) control.setValue(payForDefault(this.payForChoices, rooms, FOLIO_PAYMENT_KIND.Payment, folioKey), { emitEvent: false });
+  }
+
+  /** «Đổi bill». */
+  pickBill(choice: FolioBillChoice): void {
+    this.moveTo(choice);
+    for (const name of ['page', 'amount']) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
+    this.cdr.markForCheck();
   }
 
   /** Kiểm ô trang: 1..CF-08 và bill (Folio, trang) PHẢI còn số dư dương (R-08-03-24). */
@@ -123,14 +195,13 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
     return this.save();
   };
 
-  /** Hỏi xác nhận (hành động nhạy cảm) rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
+  /** Hỏi «Ghi thanh toán thay?» (việc · phương thức · số tiền · nơi ghi, kèm câu không hoàn tác — hành động nhạy cảm) rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
   private async save(): Promise<any> {
     const amount = numOrNull(this.form.getRawValue()['amount']);
-    const ok = await this.askConfirm({
-      title: this.translate.instant('folio.onBehalf.confirmTitle'),
-      message: this.translate.instant('folio.onBehalf.confirmMessage', { service: this.selected?.name ?? '', amount: amount === null ? '' : folioMoney(amount) }),
-      icon: 'warning', variant: 'warn', okLabel: this.translate.instant('folio.onBehalf.ok'), cancelLabel: this.translate.instant('folio.back'),
-    });
+    const action = this.translate.instant('folio.write.action.onBehalf');
+    const method = this.selected?.name ?? '';
+    const warning = this.translate.instant('folio.onBehalf.confirmMessage', { service: method, amount: amount === null ? '' : folioMoney(amount) });
+    const ok = await this.confirmWrite(action, `${action} · ${method}`, amount === null ? '' : folioMoney(-amount), this.targetPath, this.pickedPage, [warning], { icon: 'warning', variant: 'warn' });
     if (!ok || this.destroyed) return null;
     return this.send(false);
   }

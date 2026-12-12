@@ -1,0 +1,12 @@
+<!-- write-frame/folio-balance-strip.component.html — MỘT dải số dư cho mọi hộp ghi: «Số dư bill · Sau khi ghi». Chỉ là TRẠNG THÁI (lỗi vượt trần nằm trên ô).
+     Sau «Lưu và thêm mới» câu «Đã ghi …» đứng thay NGAY trong dải (không thêm hàng nên hộp không nhảy). Nút phụ của hộp chiếu vào ô `strip-action`.
+     Icon của câu «Đã ghi» là con TRỰC TIẾP của `.g-note` — `.g-note__body` xếp dọc nên đặt icon trong đó sẽ chiếm riêng một dòng. -->
+<div class="g-note g-items-center" [class.g-note--success]="done()">
+  @if (done(); as line) {
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span class="g-note__body g-flex-1" role="status">{{ line }}</span>
+  } @else {
+    <span class="g-note__body g-flex-1" role="status">{{ 'folio.pay.balanceWords' | translate: { now: words(now()), after: words(after()) } }}</span>
+  }
+  <ng-content select="[strip-action]" />
+</div>

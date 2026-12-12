@@ -143,6 +143,31 @@ export function businessNow(systemDate: string | null | undefined, now: Date): s
 }
 
 // ───────────── Giờ nhận / trả THỰC TẾ (dev chốt 2026-12-04, decisions #101) ─────────────
+// ĐỔI 2026-12-11 theo dev (sửa #102 mục 4): đồng hồ CHƯA tới ngày hệ thống (đóng ngày trước nửa đêm) ⇒ giờ thực tế = ĐỒNG HỒ THẬT, không ghép ngày hệ thống (ghép là mốc nằm ở tương lai).
+// CÙNG luật máy chủ `ReservationActualTimeRules.ActualStamp` / `ActualNow` / `ActualMinDate`. Hạn tạm giữ vẫn dùng businessStamp / businessNow.
+
+/** Đồng hồ máy khách CHƯA tới ngày hệ thống. Chưa biết ngày hệ thống ⇒ false. */
+export function clockBehind(systemDate: string | null | undefined, now: Date): boolean {
+  const day = systemDayOf(systemDate);
+  return !!day && clientStamp(now).slice(0, 10) < day;
+}
+
+/** Mốc mặc định của giờ THỰC TẾ: đồng hồ chưa tới ngày hệ thống ⇒ giờ máy khách; còn lại ⇒ businessStamp. */
+export function actualDefaultStamp(systemDate: string | null | undefined, now: Date): string {
+  return clockBehind(systemDate, now) ? clientStamp(now) : businessStamp(systemDate, now);
+}
+
+/** «Bây giờ» để chặn trên giờ THỰC TẾ: đồng hồ chưa tới ngày hệ thống ⇒ giờ máy khách; còn lại ⇒ businessNow. */
+export function actualNow(systemDate: string | null | undefined, now: Date): string {
+  return clockBehind(systemDate, now) ? clientStamp(now) : businessNow(systemDate, now);
+}
+
+/** Chặn dưới của giờ nhận thực tế: 00:00 ngày hệ thống; đồng hồ chưa tới ngày hệ thống ⇒ 00:00 ngày máy khách. Chưa biết ngày hệ thống ⇒ null. */
+export function actualMinStamp(systemDate: string | null | undefined, now: Date): string | null {
+  const day = systemDayOf(systemDate);
+  return day ? `${clockBehind(systemDate, now) ? clientStamp(now).slice(0, 10) : day}T00:00` : null;
+}
+
 
 /** Mốc «yyyy-MM-ddTHH:mm» = phần NGÀY của `dayOf` (mốc mặc định của máy chủ) + giờ «HH:mm» người dùng chọn; thiếu / sai ⇒ null. */
 export function composeActual(dayOf: string | null | undefined, time: unknown): string | null {

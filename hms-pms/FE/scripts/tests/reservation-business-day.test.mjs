@@ -59,6 +59,31 @@ test('#102 mục 7 — Check-in muộn qua nửa đêm: khách đến 23:50, 00:
   assert.equal(d.actualIssue('2026-12-02T00:05', d.businessNow(sys, clock), `${sys}T00:00`), 'future', 'không sang ngày sau ngày hệ thống');
 });
 
+// ─────────── (1b) giờ THỰC TẾ khi đồng hồ CHƯA tới ngày hệ thống (lỗi 6, dev 2026-12-11) ───────────
+
+test('Lỗi 6: đồng hồ 11/12 22:00, ngày hệ thống 12/12 ⇒ giờ thực tế = đồng hồ thật (không ghép ngày hệ thống thành giờ tương lai); chặn dưới 00:00 ngày thật; hạn tạm giữ giữ nguyên', () => {
+  const clock = new Date(2026, 11, 11, 22, 0);
+  const sys = '2026-12-12T00:00:00';
+  assert.equal(d.clockBehind(sys, clock), true);
+  assert.equal(d.actualDefaultStamp(sys, clock), '2026-12-11T22:00');
+  assert.equal(d.actualNow(sys, clock), '2026-12-11T22:00');
+  assert.equal(d.actualMinStamp(sys, clock), '2026-12-11T00:00');
+  assert.equal(d.actualIssue(d.composeActual(d.actualDefaultStamp(sys, clock), '21:00'), d.actualNow(sys, clock), d.actualMinStamp(sys, clock)), null);
+  assert.equal(d.actualIssue(d.composeActual(d.actualDefaultStamp(sys, clock), '23:00'), d.actualNow(sys, clock), d.actualMinStamp(sys, clock)), 'future');
+  assert.equal(d.businessStamp(sys, clock), '2026-12-12T22:00', 'hạn tạm giữ vẫn theo ngày hệ thống');
+});
+
+test('Giờ THỰC TẾ khi đồng hồ bằng / đã qua ngày hệ thống: y như decisions #102 (businessStamp / businessNow, chặn dưới 00:00 ngày hệ thống)', () => {
+  const sys = '2026-12-01';
+  for (const clock of [new Date(2026, 11, 1, 10, 5), new Date(2026, 11, 4, 15, 30)]) {
+    assert.equal(d.clockBehind(sys, clock), false);
+    assert.equal(d.actualDefaultStamp(sys, clock), d.businessStamp(sys, clock));
+    assert.equal(d.actualNow(sys, clock), d.businessNow(sys, clock));
+    assert.equal(d.actualMinStamp(sys, clock), '2026-12-01T00:00');
+  }
+  assert.equal(d.actualMinStamp(null, new Date(2026, 11, 1)), null);
+});
+
 // ─────────── (2) tooltip số trống từng đêm ───────────
 
 test('nightlyStockTip: «01/02: 3 · ▼02/02: 1», đêm ít trống nhất đánh dấu ▼; số âm hiện 0', () => {
@@ -86,7 +111,7 @@ test('nightlyStockTip: quá nhiều đêm ⇒ chỉ đêm thắt cổ chai + «�
 test('Hộp Check-in / Check-out: «bây giờ» theo NGÀY HỆ THỐNG (businessNow của precheck.systemDate); tiêu đề khối hiện ngày hệ thống', () => {
   for (const [ts, html] of [['check-in/reservation-check-in-form.component.ts', 'check-in/reservation-check-in-form.component.html'], ['check-out/reservation-check-out-form.component.ts', 'check-out/reservation-check-out-form.component.html']]) {
     const src = code(raw(DIR, ts));
-    assert.match(src, /private get nowStamp\(\)[\s\S]{0,200}businessNow\(this\.precheck\?\.systemDate, new Date\(\)\)/, `${ts}: nowStamp theo ngày hệ thống`);
+    assert.match(src, /private get nowStamp\(\)[\s\S]{0,200}actualNow\(this\.precheck\?\.systemDate, new Date\(\)\)/, `${ts}: nowStamp theo ngày hệ thống / đồng hồ thật khi chưa tới ngày hệ thống`);
     assert.ok(!/toStamp\(new Date\(\)\)/.test(src), `${ts}: không còn ngày đồng hồ`);
     assert.match(code(raw(DIR, html)), /data-slot="business-day">\{\{ 'reservation\.dlg\.businessDay' \| translate: \{ day: actualDay \} \}\}/, `${html}: hiện ngày hệ thống cạnh ô giờ`);
   }
@@ -94,8 +119,8 @@ test('Hộp Check-in / Check-out: «bây giờ» theo NGÀY HỆ THỐNG (busine
 
 test('Lô Check-in / Check-out: ngày + giờ mặc định của giờ thực tế chung theo NGÀY HỆ THỐNG; chú thích ô nêu ngày hệ thống (nhóm A: chú thích = labelTooltip, không [note])', () => {
   const src = code(raw(DIR, 'batch/reservation-batch-form.component.ts'));
-  assert.match(src, /get actualDay\(\): string \{ return businessStamp\(this\.context\?\.systemDate \?\? null, new Date\(\)\)\.slice\(0, 10\); \}/);
-  assert.match(src, /get nowTime\(\): string \{ return businessStamp\(this\.context\?\.systemDate \?\? null, new Date\(\)\)\.slice\(11, 16\); \}/);
+  assert.match(src, /get actualDay\(\): string \{ return actualDefaultStamp\(this\.context\?\.systemDate \?\? null, new Date\(\)\)\.slice\(0, 10\); \}/);
+  assert.match(src, /get nowTime\(\): string \{ return actualDefaultStamp\(this\.context\?\.systemDate \?\? null, new Date\(\)\)\.slice\(11, 16\); \}/);
   const html = code(raw(DIR, 'batch/reservation-batch-form.component.html'));
   assert.equal((html.match(/\[labelTooltip\]="'reservation\.batch\.actual(In)?Note' \| translate: \{ day: actualDayText \}"/g) ?? []).length, 2, 'cả hai ô giờ (Check-out, Check-in) nêu ngày hệ thống');
 });
@@ -106,8 +131,8 @@ test('Tạo đơn / Sửa đơn / khách: hạn tạm giữ + giờ vào / rời
   assert.match(create, /firstCreateError\([^;]*businessNow\(this\.context\?\.systemDate, new Date\(\)\)\)/);
   assert.match(code(raw(DIR, 'edit/reservation-edit-form.component.ts')), /until < businessNow\(this\.context\?\.systemDate, new Date\(\)\)/);
   const guest = code(raw(DIR, 'guest/reservation-guest-form.component.ts'));
-  assert.match(guest, /const now = businessStamp\(data\.systemDate, new Date\(\)\);/);
-  assert.match(guest, /guestTimeError\(this\.data\.room, checkIn, checkOut, businessNow\(this\.data\.systemDate, new Date\(\)\)\)/);
+  assert.match(guest, /const now = actualDefaultStamp\(data\.systemDate, new Date\(\)\);/);
+  assert.match(guest, /guestTimeError\(this\.data\.room, checkIn, checkOut, actualNow\(this\.data\.systemDate, new Date\(\)\)\)/);
   assert.match(code(raw(DIR, 'detail/reservation-detail.component.ts')), /systemDate: this\.grid\?\.systemDate \?\? this\.systemDate,/);
 });
 
@@ -129,6 +154,7 @@ function tsFiles(dir) {
 
 test('CỔNG lessons #34: `new Date()` / `Date.now()` ở Reservation chỉ làm ĐẦU VÀO của businessNow / businessStamp, hoặc thuộc danh sách giờ-thật có lý do', () => {
   const allowed = [
+    /(actualNow|actualDefaultStamp|actualMinStamp|clockBehind)\([^;]*new Date\(\)\)/,   // giờ THỰC TẾ (dev 2026-12-11): đồng hồ thật khi chưa tới ngày hệ thống
     /business(Now|Stamp)\([^;]*new Date\(\)\)/,                              // ngày hệ thống + giờ hiện tại của máy khách
     /readonly today = new Date\(\);/,                                         // ngày sinh không sau hôm nay (dữ liệu cá nhân, không phải lưu trú)
     /const clock = toStamp\(new Date\(\)\)!;/,                                // như trên (ngày sinh)

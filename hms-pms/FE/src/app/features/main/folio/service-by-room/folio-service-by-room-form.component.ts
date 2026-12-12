@@ -6,9 +6,10 @@ import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@a
 import { Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
-import { FolioAmountQuery, FolioBatchResultDTO, FolioServiceOptionDTO } from '../folio.model';
+import { FolioAmountQuery, FolioBatchResultDTO, FolioBatchRowDTO, FolioServiceOptionDTO } from '../folio.model';
 import { amountQueryFromByRoomRow } from '../folio.amount.util';
 import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
@@ -40,6 +41,23 @@ export class FolioServiceByRoomFormComponent extends FolioWriteBase implements O
   preview: FolioBatchResultDTO | null = null;
   result: FolioBatchResultDTO | null = null;
   view: BatchView = batchView(null);
+  readonly noRows: FolioBatchRowDTO[] = [];
+  readonly inputColumns: SimpleTableColumn<ServiceByRoomRow>[] = [
+    { key: 'room', label: 'folio.byRoom.col.room', width: '12rem' },
+    { key: 'service', label: 'folio.byRoom.col.service' },
+    { key: 'product', label: 'folio.byRoom.col.product', width: '10rem' },
+    { key: 'quantity', label: 'folio.byRoom.col.quantity', type: 'number', width: '6.5rem' },
+    { key: 'page', label: 'folio.byRoom.col.page', type: 'number', width: '5.5rem' },
+    { key: 'check', label: 'folio.byRoom.col.check', width: '10rem' },
+    { key: 'remove', label: 'folio.byRoom.removeRow', hideLabel: true, width: '3.5rem' },
+  ];
+  readonly resultColumns: SimpleTableColumn<FolioBatchRowDTO>[] = [
+    { key: 'inputIndex', label: 'base.order', width: '4rem', value: (row) => row.inputIndex + 1 },
+    { key: 'reservationRoomId', label: 'folio.roomCharge.col.roomOrder' },
+    { key: 'total', label: 'folio.roomCharge.col.total', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'result', label: 'folio.batch.col.result' },
+    { key: 'message', label: 'folio.batch.col.message' },
+  ];
   private previewSignature: string | null = null;
   private lastRows: ServiceByRoomRow[] = [];
 

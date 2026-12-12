@@ -16,15 +16,28 @@ export interface ReservationStatusPill { icon: string; text: string; textKey: st
 
 /**
  * Pill trạng thái đơn / phòng-đơn — MỘT nguồn cho cột Trạng thái của danh sách (`cellPill` của lõi) và pill ở hộp chi tiết (`statusTone` / `statusIcon`): Đã đặt info · Đang ở success · Đã trả trung tính ·
- * Huỷ / Không đến error. Chữ = nhãn NGẮN (`reservation.chip.*`) [AI-PROPOSED decisions #94 a — cột hẹp]; `text` = chữ Việt mặc định khi khoá chưa nạp.
+ * Huỷ / Không đến error. Chữ = tên trạng thái tiếng Anh chuẩn khách sạn (`reservation.chip.*` — dev 2026-12-11, cùng chữ ở mọi ngôn ngữ giao diện); `text` = chữ mặc định khi khoá chưa nạp.
  */
 export const RESERVATION_STATUS_PILL: Readonly<Record<number, ReservationStatusPill>> = {
-  [RESERVATION_STATUS.Booked]: { icon: 'event_available', text: 'Đã đặt', textKey: 'reservation.chip.booked', color: 'info' },
-  [RESERVATION_STATUS.Checkin]: { icon: 'hotel', text: 'Đang ở', textKey: 'reservation.chip.checkin', color: 'success' },
-  [RESERVATION_STATUS.Checkout]: { icon: 'logout', text: 'Đã trả', textKey: 'reservation.chip.checkout', color: '' },
-  [RESERVATION_STATUS.Cancel]: { icon: 'cancel', text: 'Huỷ', textKey: 'reservation.chip.cancel', color: 'error' },
-  [RESERVATION_STATUS.NoShow]: { icon: 'person_off', text: 'Không đến', textKey: 'reservation.chip.noShow', color: 'error' },
+  [RESERVATION_STATUS.Booked]: { icon: 'event_available', text: 'Booked', textKey: 'reservation.chip.booked', color: 'info' },
+  [RESERVATION_STATUS.Checkin]: { icon: 'hotel', text: 'In-house', textKey: 'reservation.chip.checkin', color: 'success' },
+  [RESERVATION_STATUS.Checkout]: { icon: 'logout', text: 'Checked out', textKey: 'reservation.chip.checkout', color: '' },
+  [RESERVATION_STATUS.Cancel]: { icon: 'cancel', text: 'Cancelled', textKey: 'reservation.chip.cancel', color: 'error' },
+  [RESERVATION_STATUS.NoShow]: { icon: 'person_off', text: 'No-show', textKey: 'reservation.chip.noShow', color: 'error' },
 };
+
+/** Nhãn cột «Hôm nay» (dev 2026-12-10 «để dạng label như trạng thái») — cùng dạng pill lõi với cột Trạng thái: 1 đến · 2 đi · 3 đến và đi cùng ngày (thuê giờ). */
+export const RESERVATION_TODAY_PILL: Readonly<Record<number, ReservationStatusPill>> = {
+  1: { icon: 'login', text: 'Đến hôm nay', textKey: 'reservation.list.badgeArrival', color: 'info' },
+  2: { icon: 'logout', text: 'Đi hôm nay', textKey: 'reservation.list.badgeDeparture', color: 'warn' },
+  3: { icon: 'swap_horiz', text: 'Đến, đi hôm nay', textKey: 'reservation.list.badgeBoth', color: 'warn' },
+};
+
+/** Giá trị ô cột «Hôm nay» theo hai cờ máy chủ trả (khoá của {@link RESERVATION_TODAY_PILL}); không đến, không đi ⇒ null (ô «—»). Tác dụng phụ: không. */
+export function todayPillValue(row: Pick<ReservationDTO, 'isArrivalToday' | 'isDepartureToday'>): number | null {
+  if (row.isArrivalToday) return row.isDepartureToday ? 3 : 1;
+  return row.isDepartureToday ? 2 : null;
+}
 
 /** Lớp tông của pill `.g-status` (vd `g-status--info`); trạng thái trung tính / lạ ⇒ chuỗi rỗng. */
 export function statusToneClass(status: number | null | undefined): string {
@@ -77,26 +90,20 @@ export function keywordState(text: string | null | undefined): { state: 'empty' 
   return word.length < RESERVATION_KEYWORD_MIN ? { state: 'hint', keyword: null } : { state: 'ok', keyword: word };
 }
 
-// ───────────────────────────── Cột gộp / cột số ─────────────────────────────
+// ───────────────────────────── Ô cột / cột số ─────────────────────────────
 
 /** Chuẩn hoá tên để so: cắt hai đầu, gộp khoảng trắng, chữ thường (giữ dấu — «Nguyen» khác «Nguyễn»). */
 function nameKey(text: string | null | undefined): string {
   return (text ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 }
 
-/** Dòng phụ của cột «Người đặt»: Tên đặt phòng CHỈ khi có và KHÁC họ tên người đặt (bỏ hoa thường / khoảng trắng thừa). Trả về chữ đã cắt hoặc null. */
+/** Phần sau tên ở cột «Người đặt»: Tên đặt phòng CHỈ khi có và KHÁC họ tên người đặt (bỏ hoa thường / khoảng trắng thừa). Trả về chữ đã cắt hoặc null. */
 export function bookingNameLine(row: Pick<ReservationDTO, 'ordererFullName' | 'bookingName'>): string | null {
   const name = (row.bookingName ?? '').trim();
   return name && nameKey(name) !== nameKey(row.ordererFullName) ? name : null;
 }
 
-/** Dòng phụ của cột «Đối tác»: Nhóm đối tác CHỈ khi có và KHÁC tên đối tác (đối tác «Khách lẻ» thường thuộc nhóm cùng tên). Trả về chữ đã cắt hoặc null. */
-export function partnerGroupLine(row: Pick<ReservationDTO, 'partnerName' | 'partnerGroupName'>): string | null {
-  const group = (row.partnerGroupName ?? '').trim();
-  return group && nameKey(group) !== nameKey(row.partnerName) ? group : null;
-}
-
-/** Tham số dịch của ô «Phòng · Khách» (`reservation.list.roomsGuests`); API cũ chưa trả số ⇒ null (ô hiện «—»). */
+/** Tham số dịch «N phòng · M khách» (`reservation.list.roomsGuests` — danh sách Folio dùng); API cũ chưa trả số ⇒ null (ô hiện «—»). */
 export function roomsGuestsParams(row: Pick<ReservationDTO, 'roomCount' | 'guestCount'>): { rooms: number; guests: number } | null {
   return typeof row.roomCount === 'number' ? { rooms: row.roomCount, guests: row.guestCount ?? 0 } : null;
 }
@@ -104,46 +111,40 @@ export function roomsGuestsParams(row: Pick<ReservationDTO, 'roomCount' | 'guest
 /** Hàm dịch có tham số (`translate.instant` của ứng dụng; test truyền hàm giả) — util thuần không import Angular. */
 export type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
-/** Số mã phòng hiện ở dòng phụ của cột Lưu trú; phần đã xếp còn lại thành «+N». */
+/** Số mã phòng hiện ở cột «Phòng»; phần đã xếp còn lại thành «+N». */
 export const ROOMS_LINE_SHOWN = 2;
 
-/** Dòng phụ «Phòng · Khách» của cột Lưu trú: phần đầu (cảnh báo), phần còn lại, tooltip đủ. */
+/** Ô cột «Phòng»: phần đầu (cảnh báo), phần còn lại, tooltip đủ. */
 export interface RoomsLineView {
-  /** «N chưa xếp» (tông cảnh báo) — đứng ĐẦU dòng nên khi hẹp bị cắt SAU CÙNG; null khi không có phòng chưa xếp. */
+  /** «N chưa xếp» (tông cảnh báo) — đứng ĐẦU nên khi hẹp bị cắt SAU CÙNG; null khi không có phòng chưa xếp. */
   lead: string | null;
-  /** Phần còn lại: «P101, P102 +1 · 12 khách» (hoặc «N phòng · M khách» ở dòng cũ). */
+  /** Phần còn lại: «P101, P102 +1» (rỗng khi chưa phòng nào được xếp) hoặc «N phòng» ở dòng cũ. */
   rest: string;
-  /** Tooltip (thuộc tính title của phần tử bị cắt «…»): chưa xếp · mọi mã máy chủ trả (cắt thì «…») · khách. */
+  /** Tooltip (thuộc tính title của phần tử bị cắt «…»): chưa xếp · mọi mã máy chủ trả (cắt thì «…»). */
   title: string;
 }
 
 /**
- * Dòng phụ «Phòng · Khách» của cột Lưu trú (dev chốt 2026-12-10 — decisions #130): `P101, P102 +1 · 12 khách`. Hiện tối đa {@link ROOMS_LINE_SHOWN} mã đầu của `roomCodes`; «+N» = `roomCount − unassignedRoomCount − số mã hiện`
- * (số phòng ĐÃ xếp còn lại); có phòng chưa xếp ⇒ «N chưa xếp» đứng ĐẦU (ưu tiên khi hẹp: chưa xếp → mã phòng → số khách; cả dòng cắt «…» ở cuối và có title). Giữ dòng cũ «N phòng · M khách» khi bản API cũ chưa trả
- * `roomCodes`, khi đơn không còn phòng-đơn hiệu lực (Huỷ / Không đến — mọi phòng-đơn đã bị đếm lại) hoặc khi không có mã lẫn phòng chưa xếp. Thiếu `roomCount` ⇒ null (không dòng phụ). Tác dụng phụ: không.
+ * Cột «Phòng» (dev chốt 2026-12-10 — decisions #130, #134): `P101, P102 +1`. Hiện tối đa {@link ROOMS_LINE_SHOWN} mã đầu của `roomCodes`; «+N» = `roomCount − unassignedRoomCount − số mã hiện` (số phòng ĐÃ xếp còn lại);
+ * có phòng chưa xếp ⇒ «N chưa xếp» đứng ĐẦU. Giữ «N phòng» khi bản API cũ chưa trả `roomCodes`, khi đơn không còn phòng-đơn hiệu lực (Huỷ / Không đến — mọi phòng-đơn đã bị đếm lại) hoặc khi không có mã lẫn phòng chưa xếp.
+ * Thiếu `roomCount` ⇒ null (ô «—»). Số khách có cột riêng. Tác dụng phụ: không.
  */
-export function roomsLine(row: Pick<ReservationDTO, 'status' | 'roomCount' | 'guestCount' | 'roomCodes' | 'unassignedRoomCount'>, t: TranslateFn): RoomsLineView | null {
-  const legacy = roomsGuestsParams(row);
-  if (!legacy) return null;
+export function roomsLine(row: Pick<ReservationDTO, 'status' | 'roomCount' | 'roomCodes' | 'unassignedRoomCount'>, t: TranslateFn): RoomsLineView | null {
+  if (typeof row.roomCount !== 'number') return null;
   const codes = Array.isArray(row.roomCodes) ? row.roomCodes : null;
   const unassigned = Math.max(0, row.unassignedRoomCount ?? 0);
   const live = row.status !== RESERVATION_STATUS.Cancel && row.status !== RESERVATION_STATUS.NoShow;
   if (!codes || !live || (codes.length === 0 && unassigned === 0)) {
-    const text = t('reservation.list.roomsGuests', legacy);
+    const text = t('reservation.list.roomsOnly', { rooms: row.roomCount });
     return { lead: null, rest: text, title: text };
   }
   const shown = codes.slice(0, ROOMS_LINE_SHOWN);
-  const assigned = Math.max(0, legacy.rooms - unassigned);
+  const assigned = Math.max(0, row.roomCount - unassigned);
   const more = Math.max(0, assigned - shown.length);
-  const guests = t('reservation.list.guestsOnly', { guests: legacy.guests });
-  const codesText = shown.length ? shown.join(', ') + (more > 0 ? ` +${more}` : '') : '';
+  const rest = shown.length ? shown.join(', ') + (more > 0 ? ` +${more}` : '') : '';
   const lead = unassigned > 0 ? t('reservation.list.unassignedRooms', { n: unassigned }) : null;
   const allCodes = codes.length ? codes.join(', ') + (codes.length < assigned ? ' …' : '') : '';
-  return {
-    lead,
-    rest: [codesText, guests].filter((x) => x).join(' · '),
-    title: [lead, allCodes, guests].filter((x) => x).join(' · '),
-  };
+  return { lead, rest, title: [lead, allCodes].filter((x) => x).join(' · ') };
 }
 
 /** Đọc chuỗi ngày giờ của API (giờ địa phương, không «Z») thành Date; sai ⇒ null. */
@@ -156,14 +157,14 @@ function toDate(value: string | null | undefined): Date | null {
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /**
- * Ô gộp «Lưu trú» (decisions #94.2 mục B — thay Nhận / Trả / Đêm): thuê ngày ⇒ khoá `reservation.list.stayDay` «01/12 → 31/12 · 30 đêm» (số đêm = chênh PHẦN NGÀY, R-06-01-14 không lưu cột đêm);
- * thuê giờ ⇒ `reservation.list.stayHour` «01/12 13:00 · 3 giờ» (làm tròn lên). Thiếu ngày ⇒ null (ô «—»). Tác dụng phụ: không.
+ * Ô gộp «Lưu trú» (decisions #94.2 mục B — thay Nhận / Trả / Đêm): thuê ngày ⇒ khoá `reservation.list.stayDay` «01/12/2026 → 31/12/2026 · 30 đêm» (số đêm = chênh PHẦN NGÀY, R-06-01-14 không lưu cột đêm);
+ * thuê giờ ⇒ `reservation.list.stayHour` «01/12/2026 13:00 · 3 giờ» (làm tròn lên). Thiếu ngày ⇒ null (ô «—»). Tác dụng phụ: không.
  */
 export function stayParams(row: Pick<ReservationDTO, 'arrival' | 'departure' | 'rentalType'>): { key: string; params: Record<string, string | number> } | null {
   const from = toDate(row.arrival);
   const to = toDate(row.departure);
   if (!from || !to) return null;
-  const day = (d: Date) => `${two(d.getDate())}/${two(d.getMonth() + 1)}`;
+  const day = (d: Date) => `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
   if (row.rentalType === 1) {
     const hours = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / 3_600_000));
     return { key: 'reservation.list.stayHour', params: { from: `${day(from)} ${two(from.getHours())}:${two(from.getMinutes())}`, n: hours } };
@@ -196,7 +197,7 @@ export function signedMoneyText(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value) && value < 0 ? '−' + moneyText(-value) : moneyText(value);
 }
 
-/** «Đã thu» / cọc / công nợ ở dòng phụ «Số dư Folio» (decisions #119): hiện SỐ DƯƠNG (sổ Transaction ghi tiền thu là âm); hoàn nhiều hơn thu ⇒ có dấu «−»; không có số ⇒ «—». */
+/** Cột «Đã thu» và tooltip cọc / công nợ (decisions #119, #134): hiện SỐ DƯƠNG (sổ Transaction ghi tiền thu là âm); hoàn nhiều hơn thu ⇒ có dấu «−»; không có số ⇒ «—». */
 export function collectedText(value: number | null | undefined): string {
   return signedMoneyText(typeof value === 'number' ? -value || 0 : value);
 }
@@ -215,12 +216,6 @@ export function listTotalView(value: number | null | undefined, t: TranslateFn):
   const view = totalView(value);
   if (typeof value === 'number' && Number.isFinite(value) && value < 0) return { ...view, text: t('reservation.list.creditText', { v: moneyText(-value) }) };
   return view;
-}
-
-/** Dòng phụ của cột «Người đặt» (decisions #94.4): điện thoại (cột riêng đã gộp vào đây) · Tên đặt phòng khi khác tên; không có gì ⇒ null. */
-export function ordererLine(row: Pick<ReservationDTO, 'ordererFullName' | 'bookingName' | 'ordererPhone'>): string | null {
-  const parts = [(row.ordererPhone ?? '').trim(), bookingNameLine(row) ?? ''].filter((x) => x);
-  return parts.length ? parts.join(' · ') : null;
 }
 
 // ───────────────────────────── Nút chính của dòng (decisions #94.2 mục D) ─────────────────────────────

@@ -12,6 +12,9 @@ public interface IFolioTransactionView
     /// <summary>Số ứng viên tối đa trả về mỗi lần (R88 — danh sách có trần).</summary>
     const int MaxCandidates = 200;
 
+    /// <summary>Số giao dịch tối đa của một lần đọc sổ giao dịch một đơn (danh sách có trần).</summary>
+    const int MaxLedger = 5000;
+
     /// <summary>
     /// Hàm làm gì: đọc các giao dịch theo danh sách mã (đã bỏ trùng, tối đa <see cref="MaxIds"/>; vượt thì chỉ lấy <see cref="MaxIds"/> mã đầu) kèm cờ đã huỷ. Tham số: <paramref name="transactionIds"/> — mã giao dịch; <paramref name="ct"/> — token huỷ.
     /// Trả về: giao dịch CÓ ở khách sạn đang mở (mã của khách sạn khác / không tồn tại không có dòng). Tác dụng phụ: hai lần đọc, không ghi.
@@ -33,15 +36,23 @@ public interface IFolioTransactionView
     Task<IReadOnlyList<FolioTransactionRef>> ListLinkCandidatesAsync(int reservationId, EFolioLinkKind kind, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: (THÊM 2026-12-03 cho hộp chi tiết đơn của MOD-06 — B4, UI-06-01-13) giao dịch THANH TOÁN (<c>Nature</c> 1, mọi <c>PaymentKind</c> 0..3) của MỌI Folio của đơn, kể cả sổ quỹ chung;
-    /// dòng đảo dấu (<c>ReferentType</c> 1) KHÔNG trả; giao dịch đã huỷ (trang 100) chỉ trả khi <see cref="FolioPaymentQuery.IncludeCancelled"/> (cờ <c>IsCancelled</c>). Sắp <c>DateSystem</c> giảm dần rồi <c>Id</c> giảm dần;
-    /// kèm tổng theo loại của giao dịch hiệu lực và đã thu ròng (không phụ thuộc lọc / trang). Tham số: <paramref name="query"/> — điều kiện; <paramref name="ct"/> — token huỷ.
-    /// Trả về: một trang (rỗng khi đơn thuộc khách sạn khác). Tác dụng phụ: MỘT lần đọc chiếu cột hẹp, không ghi.
+    /// Hàm làm gì: (B4 của MOD-06 — tab «Giao dịch» CHỈ XEM của hộp chi tiết đơn) MỌI giao dịch (dịch vụ và thanh toán) của MỌI Folio, mọi trang của một đơn. Dòng đảo dấu của huỷ giao dịch và hai dòng của chia
+    /// phiếu (<c>ReferentType</c> 1 / 4) KHÔNG trả (tự triệt tiêu); giao dịch đã huỷ còn lại ở trang 100. Sắp Folio (sổ quỹ chung trước) → trang → ngày hệ thống → Id; tối đa <see cref="MaxLedger"/> + 1 dòng để bên
+    /// gọi biết bị cắt. Tham số: <paramref name="reservationId"/> — đơn; <paramref name="ct"/> — token huỷ. Trả về: rỗng khi đơn thuộc khách sạn khác. Tác dụng phụ: MỘT lần đọc, không ghi.
     /// </summary>
-    /// <param name="query">Điều kiện.</param>
+    /// <param name="reservationId">Đơn.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Một trang giao dịch thanh toán.</returns>
-    Task<FolioPaymentPage> ListPaymentsAsync(FolioPaymentQuery query, CancellationToken ct = default);
+    /// <returns>Giao dịch của đơn.</returns>
+    Task<IReadOnlyList<FolioLedgerRow>> ListLedgerAsync(int reservationId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (mục «Tiền» của tab Lịch sử hộp chi tiết đơn) MỌI dòng giao dịch của đơn, KỂ CẢ dòng đảo dấu và dòng đã chia (nhật ký thao tác ghi dưới chúng). Mới nhất trước, tối đa <see cref="MaxLedger"/>.
+    /// Tham số: <paramref name="reservationId"/> — đơn; <paramref name="ct"/> — token huỷ. Trả về: rỗng khi đơn thuộc khách sạn khác. Tác dụng phụ: MỘT lần đọc, không ghi.
+    /// </summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Giao dịch của đơn.</returns>
+    Task<IReadOnlyList<FolioLedgerRow>> ListAllAsync(int reservationId, CancellationToken ct = default);
 
     /// <summary>
     /// Hàm làm gì: (THÊM 2026-12-03 cho dải đầu hộp chi tiết đơn của MOD-06 — B3) đã thu ròng, tiền phòng đã ghi và tổng theo PaymentKind của đơn — CÙNG công thức các ô tổng của Folio (R-08-01-13).

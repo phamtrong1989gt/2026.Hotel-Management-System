@@ -1,31 +1,40 @@
 // room-charge/folio-room-charge-dialog.component.ts — M17 / M19 «Hộp tính tiền phòng» (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; F-08-06 K14, quyền PostRoomCharge) + M18 xác nhận Commit.
 // Bốn biến thể (ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT) mở CÙNG hộp; số tiền LUÔN do máy chủ tính (RoomChargePreview) — FE không tính thuế phí. Tập chọn giữ qua trang; «Chọn tất cả N dòng khớp bộ lọc»
 // lấy TẬP CHỌN máy chủ trả. RequestId của lô theo Ý ĐỊNH (lessons #22): mất phản hồi ⇒ bấm lại dùng ĐÚNG mã (máy chủ chạy tiếp dòng chưa có kết quả / trả bảng cũ). Thử lại / Tiếp tục = mã MỚI + mã lô gốc
-// + ĐỦ dòng như lần đầu (decisions #41); «Xác nhận lại» = LÔ MỚI với số tiền mới (R-08-06-19). KHÔNG SCSS riêng (g-table, g-note, g-status-chips có sẵn).
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@angular/core';
-import { Validators } from '@angular/forms';
+// + ĐỦ dòng như lần đầu (decisions #41); «Xác nhận lại» = LÔ MỚI với số tiền mới (R-08-06-19). KHÔNG tệp SCSS riêng (g-simple-table, g-note, g-status-chips có sẵn); chỉ MỘT dòng `styles` nội tuyến đặt token Material của công tắc trong dòng bảng gọn (xem chú thích ở `styles`), không ::ng-deep, không !important — lớp `pms-*` / lõi chưa có lớp tương đương.
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
-import { FOLIO_TEXT_MAX, FolioBatchResultDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO } from '../folio.model';
+import { placeServerFieldError } from '@core/utils/server-field-error.util';
+import { stampToDate, toStamp } from '../../reservation/reservation.form.util';
+import { FOLIO_TEXT_MAX, FolioBatchResultDTO, FolioBatchRowDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { fingerprintOf, folioMoney, mustStop, postPageOf } from '../folio.util';
+import { fieldKey, fingerprintOf, folioMoney, mustStop, postPageOf } from '../folio.util';
 import { sendWithIntent } from '../folio.intent';
 import {
-  BatchView, RoomChargePick, batchRowTone, batchView, buildRoomChargePayload, canPickRoomCharge, pickLines, pickOverLimit, pickSummary, picksFromSelection, togglePick,
+  BatchView, RoomChargePick, batchRowTone, batchView, buildRoomChargePayload, canPickRoomCharge, checkoutTimeFor, pickLines, pickOverLimit, pickSummary, picksFromSelection,
+  roomChargeTimeIssue, roomChargeTimeRoom, togglePick,
 } from '../folio.dot3.util';
 
 export interface FolioRoomChargeData extends FolioWriteData {
   /** Mã gán của biến thể (mục menu «Tiền phòng hệ thống»). */
   bindingCode: string;
+  /** Mở từ Đóng ngày: tính cho MỌI phòng đang ở của khách sạn, không gắn đơn (`reservationId` bỏ qua). Mở từ Folio thì vắng — chỉ trong đơn. */
+  hotelWide?: boolean;
 }
 
 @Component({
   selector: 'app-folio-room-charge-dialog',
   templateUrl: './folio-room-charge-dialog.component.html',
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  // Công tắc trong dòng bảng gọn: bỏ vùng chạm 48px, nếu không dòng thấp làm thân hộp cuộn thừa.
+  styles: ':host { --mat-slide-toggle-touch-target-display: none; }',
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -34,20 +43,44 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   mode: 'preview' | 'result' = 'preview';
   preview: FolioRoomChargePreviewDTO | null = null;
   previewState: 'loading' | 'ready' | 'error' = 'loading';
-  /** Phạm vi: true = «Đơn này», false = «Toàn khách sạn» (chip lọc — UI-08-06-2). */
-  scopeOrder = true;
   rowFilter = '';
-  booking = '';
   pageIndex = 1;
   readonly pageSize = 50;
   picks = new Map<number, RoomChargePick>();
+  /** Phòng-đơn được thu hẹp bằng nút «Nhập giờ ra» trên dòng thiếu giờ; null = cả phạm vi (R-08-06-10). */
+  scopeRoomId: number | null = null;
+  /** Phòng-đơn đang có ô «Giờ ra»; null = ẩn ô. */
+  timeRoomId: number | null = null;
   result: FolioBatchResultDTO | null = null;
   view: BatchView = batchView(null);
+  readonly noRows: FolioBatchRowDTO[] = [];
+  previewColumns: SimpleTableColumn<FolioRoomChargeRowDTO>[] = [
+    { key: 'pick', label: 'folio.roomCharge.col.pick', hideLabel: true, width: '5rem' },
+    { key: 'roomCode', label: 'folio.roomCharge.col.room' },
+    { key: 'folio', label: 'folio.roomCharge.col.folio', value: (row) => (row.folioReservationRoomId ? row.folioReservationRoomId : 'MAIN') },
+    { key: 'inOut', label: 'folio.roomCharge.col.inOut' },
+    { key: 'price', label: 'folio.roomCharge.col.price', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'totalFirstTax', label: 'folio.col.totalFirstTax', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'totalService', label: 'folio.col.totalService', type: 'number', format: (v, row) => (row.total === null || row.total === undefined ? null : folioMoney(v as number)) },
+    { key: 'totalTax', label: 'folio.col.totalTax', type: 'number', format: (v, row) => (row.total === null || row.total === undefined ? null : folioMoney(v as number)) },
+    { key: 'total', label: 'folio.roomCharge.col.total', type: 'number' },
+    { key: 'status', label: 'folio.roomCharge.col.status' },
+  ];
+  readonly resultColumns: SimpleTableColumn<FolioBatchRowDTO>[] = [
+    { key: 'reservationRoomId', label: 'folio.roomCharge.col.roomOrder' },
+    { key: 'total', label: 'folio.roomCharge.col.total', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'result', label: 'folio.batch.col.result' },
+    { key: 'message', label: 'folio.batch.col.message' },
+  ];
   /** Dòng của lần xác nhận gần nhất — Thử lại / Tiếp tục gửi lại ĐÚNG các dòng này. */
   private lastLines: FolioRoomChargeLinePayload[] = [];
   private lastNote: string | null = null;
   private lastPage: number | null = null;
+  private lastCheckout: string | null = null;
   private previewSeq = 0;
+  /** Phòng đã chọn trước khi đổi «Giờ ra» — chọn lại bằng số tiền mới. */
+  private repickRoomId: number | null = null;
+  private readonly destroy = inject(DestroyRef);
 
   /** Dựng form (Trang, Ghi chú dùng chung cho mọi dòng — R-08-06-20) và bộ giữ mã RequestIntent theo (đơn, biến thể). */
   constructor(
@@ -59,15 +92,73 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
     this.form = this.fb.group({
       page: [postPageOf(data.page), [Validators.required, rangeWithMessage(1, 99, 'folio.err.page')]],
       note: [null, [Validators.maxLength(FOLIO_TEXT_MAX)]],
+      checkoutTime: [null as Date | null, (c: AbstractControl) => this.checkoutIssue(c)],
     });
   }
 
-  /** Gắn nhãn rồi nạp trang xem trước đầu. */
+  /** Lỗi ô «Giờ ra» đặt NGAY trên ô (ẩn ô ⇒ không có lỗi). */
+  private checkoutIssue(control: AbstractControl): ValidationErrors | null {
+    if (!this.form || this.timeRoomId === null) return null;
+    const row = this.preview?.rows.find((r) => r.reservationRoomId === this.timeRoomId);
+    const issue = roomChargeTimeIssue(toStamp(control.value), row?.inTime ?? null, toStamp(new Date())!);
+    return issue ? { checkoutTime: { messageKey: `folio.err.checkoutTime.${issue}` } } : null;
+  }
+
+  /** Gắn nhãn rồi nạp trang xem trước đầu; tính cả khách sạn thì thêm cột Đơn sau cột Phòng. */
   ngOnInit(): void {
     this.initFormWithDto();
+    if (this.data.hotelWide) {
+      this.previewColumns = this.previewColumns.flatMap((col) => (col.key === 'roomCode' ? [col, { key: 'bookingReference', label: 'folio.roomCharge.col.booking' }] : [col]));
+    }
     this.loadState = 'ready';
+    this.form.get('checkoutTime')!.valueChanges.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.onCheckoutTimeChanged());
     this.loadPreview();
   }
+
+  /** Đổi «Giờ ra» ⇒ xem trước lại (bản đang hiện giữ nguyên — không nháy); ô còn lỗi ⇒ chỉ bỏ chọn, không gọi máy chủ. */
+  private onCheckoutTimeChanged(): void {
+    const roomId = this.timeRoomId;
+    if (roomId === null) return;
+    if (this.picks.has(roomId)) {
+      this.repickRoomId = roomId;
+      const next = new Map(this.picks);
+      next.delete(roomId);
+      this.picks = next;
+    }
+    this.cdr.markForCheck();
+    if (this.form.get('checkoutTime')!.invalid) return;
+    this.pageIndex = 1;
+    this.loadPreview();
+  }
+
+  /** Dòng thiếu giờ ra: thu hẹp vào một phòng để nhập «Giờ ra». */
+  enterTime(row: FolioRoomChargeRowDTO): void {
+    this.scopeRoomId = row.reservationRoomId;
+    this.picks = new Map();
+    this.rowFilter = '';
+    this.pageIndex = 1;
+    this.loadPreview();
+  }
+
+  /** Trở lại danh sách mọi phòng của phạm vi. */
+  leaveRoom(): void {
+    this.scopeRoomId = null;
+    this.setTimeRoom(null, null);
+    this.picks = new Map();
+    this.pageIndex = 1;
+    this.loadPreview();
+  }
+
+  /** Bật / tắt ô «Giờ ra» với mốc mặc định (không phát sự kiện đổi giá trị). */
+  private setTimeRoom(roomId: number | null, defaultTime: string | null | undefined): void {
+    this.timeRoomId = roomId;
+    this.repickRoomId = null;
+    const stamp = roomId === null ? null : toStamp(defaultTime);
+    this.form.get('checkoutTime')!.setValue(stamp ? stampToDate(stamp) : null, { emitEvent: false });
+  }
+
+  /** Đơn của lần tính; `null` = cả khách sạn (R-08-06-3). */
+  private get scopeId(): number | null { return this.data.hotelWide ? null : this.reservationId; }
 
   /** Tiêu đề theo biến thể (R-08-06-21; máy chủ trả). */
   get titleText(): string { return this.preview?.title || this.translate.instant('folio.roomCharge.title'); }
@@ -75,8 +166,11 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   /** Tóm tắt tập chọn (M18). */
   get summary(): { count: number; total: number; batches: number } { return pickSummary(this.picks, this.preview?.maxRowsPerBatch ?? 100); }
 
-  /** Vượt trần lô của phạm vi đơn (ERR-LIMIT) — khoá nút sớm. */
-  get overLimit(): boolean { return pickOverLimit(this.summary.count, this.preview?.maxRowsPerBatch ?? 100, this.scopeOrder); }
+  /** Vượt trần lô (một đơn: CF-10; cả khách sạn: trần một lần xác nhận) — khoá nút sớm. */
+  get overLimit(): boolean { return pickOverLimit(this.summary.count, this.preview?.maxRowsPerBatch ?? 100, !this.data.hotelWide); }
+
+  /** Không có gì để tạo (không dòng hợp lệ, chưa chọn dòng nào): ẩn Trang / Ghi chú / tóm tắt và khoá nút tạo. */
+  get nothingToCharge(): boolean { return !this.preview?.countValid && this.picks.size === 0; }
 
   /** Chip trạng thái dòng (đếm từ máy chủ — R-08-06-22). */
   get chips(): { key: string; label: string; count: number }[] {
@@ -104,24 +198,9 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   /** Tông màu nhãn kết quả của dòng lô. */
   tone(result: number): string { return batchRowTone(result); }
 
-  /** Đổi chip phạm vi: tập chọn cũ không còn đúng ⇒ bỏ chọn, nạp lại trang đầu. */
-  setScope(order: boolean): void {
-    if (this.scopeOrder === order) return;
-    this.scopeOrder = order;
-    this.picks = new Map();
-    this.pageIndex = 1;
-    this.loadPreview();
-  }
-
   /** Đổi chip trạng thái dòng rồi nạp lại trang đầu. */
   setRowFilter(key: string): void {
     this.rowFilter = key;
-    this.pageIndex = 1;
-    this.loadPreview();
-  }
-
-  /** Áp ô lọc mã đặt phòng rồi nạp lại trang đầu. */
-  applyBooking(): void {
     this.pageIndex = 1;
     this.loadPreview();
   }
@@ -143,20 +222,34 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
     const seq = ++this.previewSeq;
     const turn = this.roleContext.currentDepartment;
     if (this.preview === null) this.previewState = 'loading';
+    const time = this.form.get('checkoutTime')!;
     this.service.roomChargePreview({
-      bindingCode: this.data.bindingCode, reservationId: this.scopeOrder ? this.reservationId : null, booking: this.booking.trim() || null, rowFilter: this.rowFilter || null,
+      bindingCode: this.data.bindingCode, reservationId: this.scopeId, rowFilter: this.rowFilter || null,
+      reservationRoomId: this.timeRoomId ?? this.scopeRoomId, checkoutTime: this.timeRoomId !== null && time.valid ? toStamp(time.value) : null,
       selectAll, pageIndex: this.pageIndex, pageSize: this.pageSize,
     }).subscribe({
       next: (res) => {
         if (seq !== this.previewSeq || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res) : null;
         if (!dto) {
+          const outcome = this.responseAdapter.mutation(res);
           this.previewState = this.preview ? 'ready' : 'error';
-          this.topNote = { tone: 'error', text: this.responseAdapter.mutation(res).message || this.translate.instant('folio.roomCharge.loadError') };
+          if (this.timeRoomId === null || !placeServerFieldError(this.form, fieldKey(outcome.field ?? ''), outcome.message)) {
+            this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('folio.roomCharge.loadError') };
+          }
         } else {
+          const roomId = roomChargeTimeRoom(dto, this.scopeRoomId);
+          if (roomId !== this.timeRoomId) {
+            this.setTimeRoom(roomId, dto.defaultCheckoutTime);
+            // một phòng thiếu giờ ra: xem trước LẠI kèm giờ mặc định trước khi vẽ (không nháy dòng chưa có tiền)
+            if (roomId !== null) { this.loadPreview(selectAll); return; }
+          }
           this.preview = dto;
           this.previewState = 'ready';
+          this.topNote = null;
           if (selectAll) this.picks = picksFromSelection(dto.selection);
+          this.repick();
+          this.form.get('checkoutTime')!.updateValueAndValidity({ emitEvent: false });
         }
         this.cdr.markForCheck();
       },
@@ -166,6 +259,13 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Phòng đã chọn trước khi đổi «Giờ ra»: chọn lại nếu dòng mới còn chọn được. */
+  private repick(): void {
+    const row = this.preview?.rows.find((r) => r.reservationRoomId === this.repickRoomId);
+    this.repickRoomId = null;
+    if (row && this.canPick(row) && !this.picks.has(row.reservationRoomId)) this.picks = togglePick(this.picks, row);
   }
 
   /** «Chọn tất cả N dòng khớp bộ lọc» — lấy tập chọn máy chủ trả. */
@@ -196,16 +296,17 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
     if (!ok || this.destroyed) return null;
     const page = retryOf ? this.lastPage : this.form.get('page')!.value;
     const note = retryOf ? this.lastNote : this.form.get('note')!.value;
-    await this.send(lines, page, note, retryOf, expectedDate);
+    const checkout = retryOf ? this.lastCheckout : checkoutTimeFor(lines, this.timeRoomId, toStamp(this.form.get('checkoutTime')!.value));
+    await this.send(lines, page, note, retryOf, expectedDate, checkout);
     return null;
   }
 
   /** Gửi lô theo ý định (RequestIntent): OK / ERR-DUP / ERR-DAY ⇒ sang bảng kết quả; lỗi mạng giữ mã chờ để bấm lại. */
-  private async send(lines: FolioRoomChargeLinePayload[], page: number | null, note: string | null, retryOf: string | null, expectedDate: string): Promise<void> {
+  private async send(lines: FolioRoomChargeLinePayload[], page: number | null, note: string | null, retryOf: string | null, expectedDate: string, checkout: string | null): Promise<void> {
     this.saving = true;
     this.topNote = null;
     const turn = this.roleContext.currentDepartment;
-    const draft = buildRoomChargePayload(this.data.bindingCode, lines, page, note, expectedDate, this.scopeOrder ? this.reservationId : null, null, retryOf, '');
+    const draft = buildRoomChargePayload(this.data.bindingCode, lines, page, note, expectedDate, this.scopeId, checkout, retryOf, '');
     try {
       const sent = await sendWithIntent(this.intent, fingerprintOf(draft), (requestId) => this.service.postRoomCharge({ ...draft, requestId }));
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
@@ -217,6 +318,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
         this.lastLines = retryOf ? this.lastLines : lines;
         this.lastPage = page;
         this.lastNote = note;
+        this.lastCheckout = checkout;
         if (this.view.dayStopped) this.topNote = { tone: 'warn', text: sent.outcome.message || this.translate.instant('folio.roomCharge.dayStopped') };
         if (this.view.processed > 0) this.data.onChanged?.();
       } else {
@@ -260,7 +362,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   /** Ngày hệ thống hiện tại (đọc lại qua xem trước) — ExpectedDate của Thử lại / Tiếp tục. */
   private freshSystemDate(): Promise<string | null> {
     return new Promise((resolve) => {
-      this.service.roomChargePreview({ bindingCode: this.data.bindingCode, reservationId: this.scopeOrder ? this.reservationId : null, pageIndex: 1, pageSize: 1 }).subscribe({
+      this.service.roomChargePreview({ bindingCode: this.data.bindingCode, reservationId: this.scopeId, pageIndex: 1, pageSize: 1 }).subscribe({
         next: (res) => resolve(this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res)?.systemDate ?? null),
         error: () => resolve(null),
       });

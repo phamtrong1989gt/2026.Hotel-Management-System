@@ -3,8 +3,8 @@ using App.Modules.PMS.Application.Command;
 namespace App.Tests.PMS.Modules.Folio;
 
 /// <summary>
-/// HÀNH VI các điểm sửa sau review độc lập ĐỢT 2 (#31, lessons #3 / #29): chiết khấu của «Huỷ và ghi lại» không được lặng lẽ mất, phần tử <c>null</c> trong danh sách của lệnh ⇒ từ chối (không lỗi 500),
-/// khối Điều kiện trả phòng đọc HẾT bill của đơn, cổng ca <c>CA_CHO_DUYET</c> cho thanh toán thay / các bill / huỷ và ghi lại, dấu <c>Expected*</c> của chuyển so TỪNG giao dịch.
+/// HÀNH VI các điểm sửa sau review độc lập ĐỢT 2 (#31, lessons #3 / #29): hộp chi tiết thấy đúng chiết khấu đã ghi, phần tử <c>null</c> trong danh sách của lệnh ⇒ từ chối (không lỗi 500),
+/// khối Điều kiện trả phòng đọc HẾT bill của đơn, cổng ca <c>CA_CHO_DUYET</c> cho thanh toán thay / các bill, dấu <c>Expected*</c> của chuyển so TỪNG giao dịch.
 /// Mỗi nhánh có ĐỘT BIẾN (bỏ kiểm ⇒ đỏ) — danh sách ở báo cáo của lượt.
 /// </summary>
 public sealed class FolioReviewRoundTests : IDisposable
@@ -23,98 +23,10 @@ public sealed class FolioReviewRoundTests : IDisposable
         return response.Data.TransactionIds.Single();
     }
 
-    // ── 1. Chiết khấu của Huỷ và ghi lại ──
+    // ── 1. Chiết khấu đã ghi (hộp Chi tiết giao dịch) ──
 
     [Fact]
-    public async Task Thay_GiaoDichCoChietKhau_GuiDuHaiTruong_GiuChietKhau_KhongCoDongChietKhauTrongNhatKy()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var old = await PostDiscountedAsync(request, "s1", 10m, null);   // 40,000 − 10% = 36,000
-
-        var command = _rig.ReplaceService(old, "r-1", _rig.WaterService, quantity: 3m);
-        command.DiscountRate = 10m;
-        command.DiscountPrice = 0m;
-        var response = await request.Service.ReplaceTransaction(command);
-
-        response.Status.Should().BeTrue(response.Message + request.Errors);
-        var created = (await request.RowsAsync()).Single(x => x.Id == response.Data.ReplacementId);
-        (created.Total, created.TotalDiscount, created.DiscountRate).Should().Be((54_000m, 6_000m, (decimal?)10m), "60,000 − 10% — chiết khấu giữ nguyên");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Chiết khấu:%'").Should().Be(0, "chiết khấu không đổi ⇒ không có dòng thay đổi chiết khấu");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Số lượng: 2 sang 3%'").Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Thay_GiaoDichCoChietKhau_ThieuCaHaiTruong_ERR_INPUT_KhongGhiGi_KhongLuuRequestId()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var byRate = await PostDiscountedAsync(request, "s1", 10m, null);
-        var byPrice = await PostDiscountedAsync(request, "s2", null, 5_000m);
-        var rowsBefore = _rig.Transactions();
-        var requestsBefore = _rig.Requests();
-
-        var missingRate = await request.Service.ReplaceTransaction(_rig.ReplaceService(byRate, "r-1", _rig.WaterService, quantity: 3m));
-        var missingPrice = await request.Service.ReplaceTransaction(_rig.ReplaceService(byPrice, "r-2", _rig.WaterService, quantity: 3m));
-
-        await _rig.AssertRejectedAsync(request, missingRate, "ERR-INPUT", rowsBefore);
-        await _rig.AssertRejectedAsync(request, missingPrice, "ERR-INPUT", rowsBefore);
-        missingRate.Message.Should().Contain("chiết khấu");
-        _rig.Requests().Should().Be(requestsBefore, "từ chối KHÔNG lưu theo RequestId");
-        (await request.RowsAsync()).Where(x => x.Id == byRate || x.Id == byPrice).Should().OnlyContain(x => x.Page == 1, "hai giao dịch cũ còn nguyên");
-    }
-
-    [Fact]
-    public async Task Thay_GiaoDichKhongChietKhau_KhongGuiChietKhau_VanDuocPhep()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var old = await _rig.PostAsync(request, _rig.WaterService, 2m, "s1");
-
-        var response = await request.Service.ReplaceTransaction(_rig.ReplaceService(old, "r-1", _rig.WaterService, quantity: 3m));
-
-        response.Status.Should().BeTrue(response.Message + request.Errors, "giao dịch cũ không có chiết khấu ⇒ không đòi gửi");
-    }
-
-    [Fact]
-    public async Task Thay_GiaoDichCoChietKhau_DoiPhanTram_Va_BoChietKhauBangHaiSo0_TinhDungVaGhiNhatKy()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var old = await PostDiscountedAsync(request, "s1", 10m, null);
-
-        var changeRate = _rig.ReplaceService(old, "r-1", _rig.WaterService, quantity: 3m);
-        changeRate.DiscountRate = 20m;
-        changeRate.DiscountPrice = 0m;
-        var first = await request.Service.ReplaceTransaction(changeRate);
-        first.Status.Should().BeTrue(first.Message + request.Errors);
-        var createdRate = (await request.RowsAsync()).Single(x => x.Id == first.Data.ReplacementId);
-
-        var removeCommand = _rig.ReplaceService(first.Data.ReplacementId!.Value, "r-2", _rig.WaterService, quantity: 3m);
-        removeCommand.ExpectedUpdated = new FolioExpectedState { Page = 1, FolioReservationRoomId = _rig.Room, ReferentId = old, ReferentType = 3 };
-        removeCommand.DiscountRate = 0m;
-        removeCommand.DiscountPrice = 0m;
-        var second = await request.Service.ReplaceTransaction(removeCommand);
-
-        (createdRate.Total, createdRate.TotalDiscount).Should().Be((48_000m, 12_000m), "60,000 − 20%");
-        second.Status.Should().BeTrue(second.Message + request.Errors);
-        (await request.RowsAsync()).Single(x => x.Id == second.Data.ReplacementId).Total.Should().Be(60_000m, "bỏ chiết khấu CÓ CHỦ Ý (gửi 0) thì được");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Chiết khấu:%'").Should().Be(2, "đổi 10→20 và 20→0 đều có dòng thay đổi");
-    }
-
-    [Fact]
-    public async Task Thay_GiaoDichChietKhauTheoSoTien_GuiDu_GiuNguyen_VaDoiSoLuongTinhDung()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var old = await PostDiscountedAsync(request, "s1", null, 5_000m);   // 40,000 − 5,000 = 35,000
-
-        var command = _rig.ReplaceService(old, "r-1", _rig.WaterService, quantity: 3m);
-        command.DiscountRate = 0m;
-        command.DiscountPrice = 5_000m;
-        var response = await request.Service.ReplaceTransaction(command);
-
-        response.Status.Should().BeTrue(response.Message + request.Errors);
-        (await request.RowsAsync()).Single(x => x.Id == response.Data.ReplacementId).Total.Should().Be(55_000m, "60,000 − 5,000");
-    }
-
-    [Fact]
-    public async Task GetTransaction_TraChietKhauCu_ChoHopHuyVaGhiLai_GiaoDichThanhToanTrong()
+    public async Task GetTransaction_TraChietKhauDaGhi_GiaoDichThanhToanTrong()
     {
         var request = _rig.Request(FolioRig.Owner);
         var byRate = await PostDiscountedAsync(request, "s1", 10m, null);
@@ -144,14 +56,10 @@ public sealed class FolioReviewRoundTests : IDisposable
         var payAll = _rig.PayAll("pa-1", _rig.CardService, null);
         payAll.ExpectedBillBalances = [null!];
         var payAllResponse = await request.Service.PostPaymentAllBills(payAll);
-        var replace = _rig.ReplaceService(old, "r-1", service);
-        replace.Products = [null!];
-        var replaceResponse = await request.Service.ReplaceTransaction(replace);
         var post = await request.Service.PostService(_rig.Service(service, 0, "s-null", products: [null!]));
         var adjust = await request.Service.AdjustPartial(new AdjustFolioPartialCommand { ReservationId = _rig.Reservation, TransactionIds = [old], Mode = "products", Products = [null!], Reason = "Trả", ExpectedDate = FolioRig.Today, RequestId = "adj" });
 
         await _rig.AssertRejectedAsync(request, payAllResponse, "ERR-INPUT", rowsBefore);
-        await _rig.AssertRejectedAsync(request, replaceResponse, "ERR-INPUT", rowsBefore);
         post.Status.Should().BeFalse();
         adjust.Status.Should().BeFalse();
         request.Errors.Should().BeEmpty("từ chối bằng thông điệp, không ném NullReference ở máy chủ (lỗi 500)");
@@ -227,24 +135,6 @@ public sealed class FolioReviewRoundTests : IDisposable
 
         card.Status.Should().BeTrue(card.Message + request.Errors);
         card.Data.BillBalance.Should().Be(0m);
-    }
-
-    [Fact]
-    public async Task HuyVaGhiLai_CaChoDuyetDong_GiaoDichCuLaTienMat_CA_CHO_DUYET_CuKhongTienMatThiVanThay()
-    {
-        var shiftId = await _rig.Shift.OpenAsync(FolioRig.Owner, 1_000_000m);
-        var request = _rig.Request(FolioRig.Owner);
-        var cashOld = (await request.Service.PostPayment(_rig.Payment(_rig.CashService, 100_000m, requestId: "p-1"))).Data.TransactionIds.Single();
-        var cardOld = (await request.Service.PostPayment(_rig.Payment(_rig.CardService, 100_000m, requestId: "p-2"))).Data.TransactionIds.Single();
-        _rig.Base.Execute($"UPDATE \"Shift\" SET Status = 2 WHERE Id = {shiftId}");   // PendingClose
-        var rowsBefore = _rig.Transactions();
-
-        var cashReplace = await request.Service.ReplaceTransaction(_rig.ReplacePayment(cashOld, "r-1", _rig.CashService, 80_000m));
-
-        await _rig.AssertRejectedAsync(request, cashReplace, "CA_CHO_DUYET", rowsBefore);
-        var cardReplace = await request.Service.ReplaceTransaction(_rig.ReplacePayment(cardOld, "r-2", _rig.CardService, 80_000m));
-        cardReplace.Status.Should().BeTrue(cardReplace.Message + request.Errors, "tiền không phải tiền mặt ⇒ không bắt buộc ca");
-        (await request.RowsAsync()).Single(x => x.Id == cashOld).Page.Should().Be(1, "giao dịch tiền mặt cũ còn nguyên");
     }
 
     // ── 5. Expected* của chuyển so TỪNG giao dịch ──

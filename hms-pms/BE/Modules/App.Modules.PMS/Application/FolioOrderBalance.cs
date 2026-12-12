@@ -10,9 +10,10 @@ namespace App.Modules.PMS.Application;
 public sealed record FolioOrderBalance(int ReservationId, decimal Balance, IReadOnlyList<FolioFolioBalance> Folios, bool IsCompleted, decimal ReceivableOutstanding, bool EverHadReceivable)
 {
     /// <summary>
-    /// (THÊM 2026-12-05 — Reservation decisions #113, cột «Tiền DV» / «Đã TT» của lưới Phòng &amp; giá) Khối tiền của TỪNG Folio phòng-đơn, tính từ CÙNG lần đọc giao dịch của <see cref="Balance"/>
-    /// (không thêm truy vấn): khoá = <c>FolioReservationRoomId</c>; CÙNG quy ước <see cref="FolioListMoney"/> của danh sách đơn (decisions #94.6 — không trang 100, giữ dấu sổ). Sổ quỹ chung KHÔNG có khoá;
-    /// phòng-đơn chưa có giao dịch hiệu lực KHÔNG có khoá (người đọc coi là 0). KHÔNG áp <c>AsOfDate</c>. Thuộc tính khởi tạo (không đổi chữ ký vị trí của record).
+    /// (THÊM 2026-12-05 — Reservation decisions #113, cột «Tiền DV» / «Tiền thanh toán» của lưới Phòng &amp; giá) Khối tiền của TỪNG phòng-đơn, tính từ CÙNG lần đọc giao dịch của <see cref="Balance"/>
+    /// (không thêm truy vấn). ĐỔI #145 · #147: gom theo <c>UseReservationRoomId</c> (phòng đính vào dịch vụ và khoản thu), KHÔNG theo Folio chịu ghi; giao dịch không đính phòng của đơn không thuộc phòng nào.
+    /// CÙNG quy ước <see cref="FolioListMoney"/> của danh sách đơn (decisions #94.6 — không trang 100, giữ dấu sổ). Phòng-đơn chưa có giao dịch KHÔNG có khoá (người đọc coi là 0). KHÔNG áp <c>AsOfDate</c>.
+    /// «Phí − thu» của một phòng KHÔNG nhất thiết bằng số dư Folio của phòng đó.
     /// </summary>
     public IReadOnlyDictionary<int, FolioListMoney> RoomMoney { get; init; } = new Dictionary<int, FolioListMoney>();
 }

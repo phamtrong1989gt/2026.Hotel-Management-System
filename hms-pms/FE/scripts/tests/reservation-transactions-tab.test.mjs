@@ -1,0 +1,105 @@
+// reservation-transactions-tab.test.mjs — tab «Giao dịch» của hộp chi tiết đơn (dev CHỐT 2026-12-11, thay tab «Thanh toán»): mọi giao dịch nhóm Folio → Trang, lọc loại / Folio / phòng.
+// Kiểm HÀNH VI của hàm thuần `reservation.transactions.util.ts` (gom nhóm, cộng tiền) + vài điểm nối của màn (đọc mã nguồn — không dựng component).
+//   Chạy: `node --test scripts/tests/reservation-transactions-tab.test.mjs`.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP, loadTs } from './_ts-loader.mjs';
+
+const DIR = process.env.RESERVATION_FE_DIR || join(APP, 'features', 'main', 'reservation');
+
+let u;
+const cleanups = [];
+before(async () => {
+  const loaded = await loadTs(join(DIR, 'reservation.transactions.util.ts'));
+  u = loaded.mod;
+  cleanups.push(loaded.cleanup);
+});
+after(() => cleanups.forEach((c) => c?.()));
+
+let nextId = 0;
+/** Một giao dịch: dịch vụ dương, thanh toán âm (như sổ). `use` = phòng được đính; trang 100 = đã huỷ. */
+const tx = (folioKey, page, nature, total, use = null, extra = {}) => ({
+  id: ++nextId, folioKey, useReservationRoomId: use, page, nature, total, discount: 0, taxFee: 0, isCancelled: page === 100, ...extra,
+});
+const FOLIOS = [{ key: 0 }, { key: 12, roomCode: '201', status: 1 }, { key: 13, roomCode: '202', status: 1 }, { key: 14, roomCode: '204', status: 0 }];
+/** Folio 12 hai trang + một dòng huỷ; Folio 13 trả trước một phần cho phòng 202; quỹ chung có khoản thu chưa gắn phòng và một món đính phòng 201; Folio 14 chưa có gì. */
+const items = () => [
+  tx(0, 1, 1, -5_000_000),
+  tx(0, 2, 0, 50_000, 12, { discount: 5_000, taxFee: 2_000 }),
+  tx(12, 1, 0, 900_000, 12), tx(12, 1, 1, -900_000, 12), tx(12, 2, 0, 900_000, 12), tx(12, 100, 0, 70_000, 12),
+  tx(13, 1, 0, 1_000_000, 13), tx(13, 1, 1, -2_000_000, 13),
+];
+const filter = (over = {}) => ({ folio: -1, room: -1, nature: null, showCancelled: false, ...over });
+const allOpen = new Set([0, 12, 13, 14]);
+const outline = (rows) => rows.map((r) => (r.type === 'folio' ? `F${r.folio}` : r.type === 'page' ? `p${r.page}` : 't'));
+
+test('Tiền một nhóm: bỏ dòng đã huỷ; thanh toán âm ⇒ «Tiền thanh toán» dương; khoản hoàn (dương) trừ bớt; số dư = DV − đã thanh toán', () => {
+  assert.deepEqual(u.txTotals([tx(1, 1, 0, 900_000), tx(1, 1, 1, -1_000_000), tx(1, 1, 1, 200_000), tx(1, 100, 0, 500_000)]), { service: 900_000, paid: 800_000, balance: 100_000 });
+  assert.deepEqual(u.txTotals([]), { service: 0, paid: 0, balance: 0 });
+});
+
+test('Dòng bảng: Folio → Trang (chỉ khi từ 2 trang đang thấy) → giao dịch; Folio chưa có gì ⇒ khoá nút mở', () => {
+  const rows = u.txRows(FOLIOS, items(), filter(), allOpen);
+  assert.deepEqual(outline(rows), ['F0', 'p1', 't', 'p2', 't', 'F12', 'p1', 't', 't', 'p2', 't', 'F13', 't', 't', 'F14']);
+  const folio12 = rows.find((r) => r.type === 'folio' && r.folio === 12);
+  assert.deepEqual(folio12.totals, { service: 1_800_000, paid: 900_000, balance: 900_000 }, 'số của Folio không tính dòng huỷ');
+  const empty = rows.at(-1);
+  assert.deepEqual([empty.empty, empty.bare, empty.open], [true, true, false]);
+  // thu gọn: chỉ còn dòng Folio
+  assert.deepEqual(outline(u.txRows(FOLIOS, items(), filter(), new Set())), ['F0', 'F12', 'F13', 'F14']);
+});
+
+test('Dòng đã huỷ: ẩn mặc định (Folio chỉ có trang 1 + huỷ thì không vẽ «Trang 1»); bật lên thì hiện nhóm «Đã huỷ» không có số tiền', () => {
+  const list = [tx(13, 1, 0, 1_000_000, 13), tx(13, 100, 1, -500_000, 13)];
+  assert.deepEqual(outline(u.txRows([FOLIOS[2]], list, filter(), allOpen)), ['F13', 't']);
+  const shown = u.txRows([FOLIOS[2]], list, filter({ showCancelled: true }), allOpen);
+  assert.deepEqual(outline(shown), ['F13', 'p1', 't', 'p100', 't']);
+  assert.equal(shown.find((r) => r.page === 100).totals, undefined);
+});
+
+test('Lọc loại: giữ dòng Folio (số vẫn của cả Folio), Folio không có dòng khớp thì khoá nút mở nhưng không báo «chưa có giao dịch»', () => {
+  const rows = u.txRows(FOLIOS, items(), filter({ nature: 1 }), allOpen);
+  assert.deepEqual(outline(rows), ['F0', 'p1', 't', 'F12', 'p1', 't', 'F13', 't', 'F14']);
+  assert.equal(rows.find((r) => r.folio === 13 && r.type === 'folio').totals.service, 1_000_000);
+  const none = u.txRows([FOLIOS[2]], [tx(13, 1, 0, 1_000_000, 13)], filter({ nature: 1 }), allOpen);
+  assert.deepEqual([none[0].empty, none[0].bare], [false, true]);
+});
+
+test('Lọc phòng = phòng được ĐÍNH khoản tiền (kể cả nằm ở Folio khác); Folio không có dòng khớp bị ẩn; «chưa gắn phòng» = không đính', () => {
+  assert.deepEqual(outline(u.txRows(FOLIOS, items(), filter({ room: 12 }), allOpen)), ['F0', 'p2', 't', 'F12', 'p1', 't', 't', 'p2', 't']);
+  assert.deepEqual(outline(u.txRows(FOLIOS, items(), filter({ room: 0 }), allOpen)), ['F0', 'p1', 't']);
+  const sum = u.txSummary(items(), filter({ room: 12 }));
+  assert.deepEqual(sum.room, { service: 1_850_000, paid: 900_000, balance: 950_000 }, 'dịch vụ của phòng 201 còn thiếu theo thanh toán đính phòng 201');
+  assert.equal(u.txSummary(items(), filter({ room: 12, nature: 0 })).room, null, 'đang lọc loại ⇒ hàng tổng thường');
+});
+
+test('Lọc Folio; số trên chip theo Folio + phòng, bỏ dòng huỷ, không đổi theo chip đang bấm; hàng tổng đếm riêng dòng đã huỷ', () => {
+  assert.deepEqual(outline(u.txRows(FOLIOS, items(), filter({ folio: 13 }), allOpen)), ['F13', 't', 't']);
+  assert.deepEqual(u.txChipCounts(items(), filter({ nature: 1 })), { all: 7, service: 4, payment: 3 });
+  assert.deepEqual(u.txChipCounts(items(), filter({ folio: 12 })), { all: 3, service: 2, payment: 1 });
+  const plain = u.txSummary(items(), filter());
+  assert.deepEqual([plain.count, plain.cancelled, plain.total, plain.discount, plain.taxFee], [7, 0, -5_050_000, 5_000, 2_000]);
+  const withCancelled = u.txSummary(items(), filter({ showCancelled: true }));
+  assert.deepEqual([withCancelled.count, withCancelled.cancelled, withCancelled.total], [7, 1, -5_050_000], 'dòng huỷ không vào tổng');
+});
+
+test('Mở sẵn: ít giao dịch hoặc đang lọc ⇒ mở hết; đơn đoàn nhiều giao dịch ⇒ thu gọn; Folio lạ có giao dịch vẫn được vẽ', () => {
+  assert.equal(u.txOpenKeys(FOLIOS, items(), filter()).size, 4);
+  const many = Array.from({ length: u.TX_OPEN_ALL_LIMIT + 1 }, () => tx(12, 1, 0, 1000, 12));
+  assert.equal(u.txOpenKeys(FOLIOS, many, filter()).size, 0);
+  assert.equal(u.txOpenKeys(FOLIOS, many, filter({ room: 12 })).size, 4);
+  assert.deepEqual(u.txFolios(FOLIOS, [tx(99, 1, 0, 1)]).map((f) => f.key), [0, 12, 13, 14, 99]);
+});
+
+test('Màn: một lần đọc theo đơn, CHỈ XEM (không nút ghi, không ô tích chọn dòng), mặc định ẩn dòng huỷ, dòng thanh toán để trống SL / đơn giá', () => {
+  const raw = (f) => readFileSync(join(DIR, 'detail', f), 'utf8');
+  const ts = raw('reservation-transactions-tab.component.ts');
+  const html = raw('reservation-transactions-tab.component.html').replace(/<!--[\s\S]*?-->/g, '');
+  assert.match(ts, /this\.service\.transactions\(this\.reservationId\)/);
+  assert.match(ts, /showCancelled: false \};/);
+  assert.ok(!/selectable|applyMutationPipe|PostPayment|CancelTransaction/.test(ts + html), 'không thao tác ghi');
+  for (const key of ['qty', 'price', 'discount', 'taxFee']) assert.match(html, new RegExp(`gSimpleCell="${key}" let-row>@if \\(row\\.tx && row\\.tx\\.nature === 0\\)`), key);
+  assert.match(html, /@if \(list\?\.truncated\)/, 'quá giới hạn thì nói rõ số cộng chỉ tính phần đang có');
+});

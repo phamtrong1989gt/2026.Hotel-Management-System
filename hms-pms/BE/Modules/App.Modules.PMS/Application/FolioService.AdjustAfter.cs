@@ -351,6 +351,8 @@ public partial class FolioService
         }
 
         // ── Dòng cân (R-08-08-16…18) ──
+        // Dòng cân mang phòng của dòng được điều chỉnh / đảo (Reservation decisions #147, #148: tiền tính theo phòng ĐÍNH); nhiều phòng ⇒ tách theo phòng.
+        var shares = plan.Rows.GroupBy(x => x.Row.Page).ToDictionary(g => g.Key, g => RoomShares(g.Select(x => x.Row).ToList()));
         var balances = m.Balances ?? [];
         Partner? partner = null;
         for (var j = 0; j < balances.Count; j++)
@@ -378,14 +380,28 @@ public partial class FolioService
             var cash = service.IsCash && kind != KindReceivable;
             if (cash && shiftId is null && !preview)
                 return Fail(plan, FolioRules.CodeNoOpenShift, FolioRules.MsgNoOpenShift);
-            var signed = kind == KindRefund ? b.Amount!.Value : -b.Amount!.Value;
-            var row = NewPaymentRow(ctx, service, kind, cash, null, page, signed, paymentRef, reason, date, shiftId);
-            row.PostMode = FolioRules.PostModeAdjustment;
-            plan.Rows.Add((row, null, AdjustKindBalance, lines.Count + j));
+            var left = b.Amount!.Value;
+            while (left > 0)
+            {
+                var share = shares.GetValueOrDefault(page)?.FirstOrDefault(x => x.Remain > 0);
+                var part = share is null ? left : Math.Min(left, share.Remain);
+                var row = NewPaymentRow(ctx, service, kind, cash, null, page, kind == KindRefund ? part : -part, paymentRef, reason, date, shiftId);
+                row.PostMode = FolioRules.PostModeAdjustment;
+                row.UseReservationRoomId = share?.UseRoom;
+                row.RoomId = share?.RoomId;
+                plan.Rows.Add((row, null, AdjustKindBalance, lines.Count + j));
+                if (share is not null)
+                    share.Remain -= part;
+                left -= part;
+            }
         }
 
         if (plan.Rows.Any(x => Math.Abs(x.Row.Total) > FolioRules.MaxTotal))
             return Fail(plan, "TOTAL_LIMIT", FolioRules.MsgTotalLimit);
+
+        var effective = await CompensationRowsAsync(ctx.Reservation.Id, ct);
+        if (FolioRules.FindCompensationOver(effective, effective.Concat(plan.Rows.Select((x, i) => CompensationRow(x.Row, -1 - i))).ToList()) is { } over)
+            return Fail(plan, FolioRules.CodeCompensationOver, FolioRules.MsgCompensationOver(over.Service, over.Compensation));   // R-08-02-38 (xem trước và ghi)
 
         // ── Bill bị chạm: trống trước (R-08-08-15) và về ĐÚNG 0 sau, gồm cả giao dịch có từ trước lệnh (R-08-08-16); dấu dòng cân đúng chiều S ──
         foreach (var page in plan.Rows.Select(x => x.Row.Page).Distinct().Order())
@@ -395,6 +411,8 @@ public partial class FolioService
                 return Fail(plan, FolioRules.CodeBillNotEmpty, FolioRules.MsgBillNotEmpty(page, before));
             var sum = plan.Rows.Where(x => x.Row.Page == page && x.Kind != AdjustKindBalance).Sum(x => x.Row.Total);
             var balancing = plan.Rows.Where(x => x.Row.Page == page && x.Kind == AdjustKindBalance).ToList();
+            if (sum == 0 && balancing.Count > 0)
+                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) không chênh lệch: không được thêm dòng cân");   // S = 0 ⇒ không thu / hoàn khống
             if (sum > 0 && balancing.Any(x => x.Row.PaymentKind == KindRefund))
                 return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) khách nợ thêm: dòng cân phải là thanh toán hoặc công nợ đối tác");
             if (sum < 0 && balancing.Any(x => x.Row.PaymentKind != KindRefund))
@@ -554,6 +572,8 @@ public partial class FolioService
         }
 
         var amounts = FolioMath.Compute(price, quantity, 0, 0, service.TaxRate, service.ServiceCharge, service.IsNET);
+        if (amounts.Total == 0)
+            return (null, null, ("AMOUNT_ZERO", FolioRules.MsgAmountZero));   // không ghi dòng 0 đồng
         var row = NewRevenue(ctx, service, binding, useRoom, null, page, price, quantity, 0, 0, amounts, reason, date, (byte)service.BillType);
         row.PostMode = FolioRules.PostModeAdjustment;   // KHÔNG chiếm ô tiền phòng (UX_… lọc PostMode = 0) — R-08-08-11
         return (row, items, null);
@@ -563,7 +583,7 @@ public partial class FolioService
     /// <c>PaymentRef</c> TRỐNG (OQ-M08-054), ca = ca mở của người thực hiện; <paramref name="hasRealCash"/> theo R-08-08-14.</summary>
     private Transaction NewCounter(Transaction root, int page, string reason, DateTime date, int? shiftId, bool hasRealCash) => new()
     {
-        HotelId = root.HotelId, ReservationId = root.ReservationId, UseReservationRoomId = null, FolioReservationRoomId = null, RoomId = null,
+        HotelId = root.HotelId, ReservationId = root.ReservationId, UseReservationRoomId = root.UseReservationRoomId, FolioReservationRoomId = null, RoomId = root.RoomId,
         ServiceId = root.ServiceId, ServiceName = root.ServiceName, BindingCode = root.BindingCode, IsDiscountTrans = false,
         Nature = root.Nature, PaymentKind = root.PaymentKind, IsCash = root.IsCash, BillType = root.BillType, Page = page,
         Price = root.Price, Quantity = -root.Quantity, TaxRate = root.TaxRate, ServiceRate = root.ServiceRate, DiscountRate = 0, DiscountPrice = 0,
@@ -571,6 +591,29 @@ public partial class FolioService
         ReferentId = root.Id, ReferentType = ReferentEdit, DateSystem = date, ShiftId = shiftId, PaymentRef = null, PostMode = FolioRules.PostModeAdjustment, HasRealCash = hasRealCash,
         TaxFormulaVersion = root.TaxFormulaVersion, Note = reason, CreatedDate = AppClock.Now, CreatedUser = _currentUser.UserId,
     };
+
+    /// <summary>Phần dòng cân còn phải gán cho một phòng đính (null = không đính).</summary>
+    private sealed class RoomShare
+    {
+        public int? UseRoom { get; init; }
+        public int? RoomId { get; init; }
+        public decimal Remain { get; set; }
+    }
+
+    /// <summary>
+    /// Phân phần cân của một trang theo phòng đính của các dòng điều chỉnh / đảo: chỉ phòng có tiền CÙNG chiều với tổng chênh lệch, phòng trước, phần không đính sau.
+    /// Trang có phòng tăng lẫn phòng giảm chỉ cân được phần ròng (một lần điều chỉnh không vừa thu vừa hoàn).
+    /// </summary>
+    private static List<RoomShare> RoomShares(IReadOnlyCollection<Transaction> rows)
+    {
+        var sign = Math.Sign(rows.Sum(x => x.Total));
+        return rows.GroupBy(x => x.UseReservationRoomId)
+            .Select(g => (g.Key, g.First().RoomId, Total: g.Sum(x => x.Total)))
+            .Where(x => x.Total != 0 && Math.Sign(x.Total) == sign)
+            .OrderBy(x => x.Key is null)
+            .Select(x => new RoomShare { UseRoom = x.Key, RoomId = x.RoomId, Remain = Math.Abs(x.Total) })
+            .ToList();
+    }
 
     private static void FillAdjustResult(FolioAdjustResultDTO result, AdjustPlan plan, IReadOnlyList<FolioBillTotal> bills, FolioContext ctx)
     {

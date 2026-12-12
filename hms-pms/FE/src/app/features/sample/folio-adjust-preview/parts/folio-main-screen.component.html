@@ -1,6 +1,7 @@
 <!-- parts/folio-main-screen.component.html — M1 «Màn Folio của đơn»: BẢN SAO KIẾN TRÚC của `main/folio/main/folio-main.component.html` (cùng khối, cùng thứ tự, cùng lớp `.fo-*`, cùng khoá i18n; dữ liệu giả).
-     Khác màn thật CHỈ ở: (1) hàng B có MỘT huy hiệu «Đang ghi vào: …» (Folio + bill đang chọn = nơi ghi); (2) bỏ kiểm quyền (mọi nút hiện); (3) popover «Điều kiện» và các hộp không thuộc bản mẫu chỉ là chỗ giữ;
-     (4) thanh dev «Bản mẫu» ở chân hộp. Mã chọn để chụp kiểm (data-fo): card · bill · selbar · row-pick · pick-page. -->
+     Khác màn thật CHỈ ở: (1) hàng B có MỘT huy hiệu «Đang ghi vào: …» (Folio + bill đang chọn = nơi ghi); (2) bỏ kiểm quyền (mọi nút hiện, trừ ca «Thiếu quyền ghi dịch vụ»); (3) popover «Điều kiện» và các hộp không thuộc bản mẫu chỉ là chỗ giữ;
+     (4) thanh dev «Bản mẫu» ở chân hộp; (5) v2.8 (dev 2026-12-10): «+ Trang mới» là TAB GIẢ chờ sẵn trong dải tab Trang; một nút RỜI cho MỖI loại dịch vụ thay nút «Thêm dịch vụ» (hàng B tách hai hàng).
+     Mã chọn để chụp kiểm (data-fo): card · bill · selbar · row-pick · pick-page · new-page · svc-type · svc-more · svc-empty. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)">
   @if (overview) {
     <span class="g-cluster fo-nowrap" title-suffix>
@@ -22,31 +23,16 @@
           <span class="g-band-item__value" [attr.title]="overview.ordererFullName">{{ overview.ordererFullName || '—' }}</span>
           <span class="g-band-item__sub" [attr.title]="ordererSub">{{ ordererSub }}</span>
         </div>
-        <div class="g-band-item" data-band="room">
-          <span class="fo-bi__ic fo-bi__ic--primary" aria-hidden="true"><mat-icon>hotel</mat-icon></span>
-          <span class="g-band-item__label">{{ 'folio.band.room' | translate }}</span>
-          <span class="g-band-item__value"><span class="g-num">{{ money(overview.totalRoom) }}</span></span>
-        </div>
         <div class="g-band-item" data-band="service">
           <span class="fo-bi__ic fo-bi__ic--primary" aria-hidden="true"><mat-icon>room_service</mat-icon></span>
           <span class="g-band-item__label">{{ 'folio.band.service' | translate }}</span>
-          <span class="g-band-item__value"><span class="g-num">{{ money(overview.totalService) }}</span></span>
+          <span class="g-band-item__value"><span class="g-num">{{ money(chargeTotal) }}</span></span>
           <button type="button" class="fo-link g-band-item__sub" data-fo="byType" [gPopover]="byTypeTpl" [gPopoverLabel]="'folio.band.byType' | translate" gPopoverTrapFocus>{{ 'folio.band.byType' | translate }}</button>
           <ng-template #byTypeTpl>
             <div class="fo-bytype">
               <g-simple-table [columns]="byTypeColumns" [rows]="groups" caption="folio.band.byType" dense [footer]="byTypeFooter" footerLabel="folio.byType.total" emptyText="folio.byType.empty" />
             </div>
           </ng-template>
-        </div>
-        <div class="g-band-item" data-band="cancelFee">
-          <span class="fo-bi__ic fo-bi__ic--warn" aria-hidden="true"><mat-icon>event_busy</mat-icon></span>
-          <span class="g-band-item__label">{{ 'folio.band.cancelFee' | translate }}</span>
-          <span class="g-band-item__value"><span class="g-num">{{ money(overview.totalCancelFee) }}</span></span>
-        </div>
-        <div class="g-band-item" data-band="compensation">
-          <span class="fo-bi__ic fo-bi__ic--warn" aria-hidden="true"><mat-icon>volunteer_activism</mat-icon></span>
-          <span class="g-band-item__label">{{ 'folio.band.compensation' | translate }}</span>
-          <span class="g-band-item__value"><span class="g-num">{{ money(overview.totalCompensation) }}</span></span>
         </div>
         <div class="g-band-item" data-band="paid">
           <span class="fo-bi__ic fo-bi__ic--success" aria-hidden="true"><mat-icon>payments</mat-icon></span>
@@ -102,7 +88,7 @@
                     <button type="button" role="tab" class="fo-tab" data-fo="tab" aria-controls="fo-panel" [class.is-sel]="c.folioKey === selectedKey" [class.is-muted]="c.isClosed"
                             [attr.aria-selected]="c.folioKey === selectedKey" [attr.tabindex]="c.folioKey === selectedKey ? 0 : -1" [attr.aria-label]="tabDefs[i]?.ariaLabel" [attr.title]="tabDefs[i]?.ariaLabel" (click)="selectCard(c)">
                       <span class="fo-tab__l1">
-                        <mat-icon aria-hidden="true">{{ c.folioKey === 0 ? 'account_balance_wallet' : 'bed' }}</mat-icon>
+                        <mat-icon class="icon-sm" aria-hidden="true">{{ c.folioKey === 0 ? 'account_balance_wallet' : 'bed' }}</mat-icon>
                         <span class="fo-tab__name">{{ panelTitle(c) }}</span>
                       </span>
                       <span class="fo-tab__l2">
@@ -204,63 +190,93 @@
             <div class="fo-t2row" [class.is-loading]="tableDim" role="group" [attr.aria-label]="'folio.main.pages' | translate">
               <div class="fo-t2" role="tablist" aria-orientation="horizontal" [attr.aria-label]="'folio.main.pages' | translate" (keydown)="onT2Keys($event)">
                 @for (x of t2Tabs; track x.page) {
-                  <button type="button" role="tab" class="fo-t2tab" data-fo="bill" aria-controls="fo-panel" [class.is-sel]="x.page === page" [attr.aria-selected]="x.page === page" [attr.tabindex]="x.page === page ? 0 : -1" (click)="selectTab(x)">
-                    @if (x.kind === 'cancelled') { <mat-icon aria-hidden="true">block</mat-icon> }
+                  <button type="button" role="tab" class="fo-t2tab" data-fo="bill" aria-controls="fo-panel" [class.fo-t2tab--cancelled]="x.kind === 'cancelled'" [class.is-sel]="x.page === page" [attr.aria-selected]="x.page === page" [attr.tabindex]="x.page === page ? 0 : -1" (click)="selectTab(x)">
+                    @if (x.kind === 'cancelled') { <mat-icon class="fo-t2ic" aria-hidden="true">block</mat-icon> }
                     <span>{{ tabText(x) }}</span>
                   </button>
                 }
               </div>
-              @if (newTab) { <g-button type="text" color="neutral" size="sm" icon="add" data-fo="new-page" (click)="selectTab(newTab)">{{ 'folio.pageTab.new' | translate }}</g-button> }
+              <!-- v2.8 (A): «Trang mới» = MỘT TAB GIẢ chờ sẵn sau tab cuối (dev 2026-12-10): cùng khuôn / chiều cao / bo góc với tab Trang, viền NÉT ĐỨT + màu nhạt (chờ, chưa phải trang), chỉ có dấu «+».
+                   Không điều khiển panel ⇒ KHÔNG phải role=tab và đứng ngoài tablist, nhưng nằm trong CÙNG hàng liền kề tab cuối (cách đúng một khe tab–tab). Bấm = chọn trang mới như nút cũ; tab thật «Trang mới» hiện, tab giả ẩn (trang chờ kế tiếp chưa có). -->
+              @if (newTab) {
+                <button type="button" class="fo-t2tab fo-t2tab--new" data-fo="new-page" [attr.aria-label]="'folio.pageTab.new' | translate" [matTooltip]="'folio.pageTab.new' | translate" (click)="selectTab(newTab)">
+                  <mat-icon class="fo-t2ic" aria-hidden="true">add</mat-icon>
+                </button>
+              }
             </div>
           }
           <div class="fo-t2body" [class.fo-t2body--joined]="layout === 'tabs' && !condensed">
-          <!-- B: MỘT nút tô đặc «Thêm dịch vụ» · Thanh toán · Đặt cọc · «Thu chi khác ▾» · «Ghi khác ▾» — như màn thật; THÊM (điểm đổi #1) huy hiệu «Đang ghi vào: …» ở cuối hàng -->
-          <div class="g-cluster fo-nowrap" role="toolbar" [attr.aria-label]="'folio.main.writeBar' | translate">
-            <span [matTooltip]="why(postState())"><g-button icon="add" size="sm" [disabled]="!postState().enabled" (click)="openPostService()">{{ 'folio.btn.addService' | translate }}</g-button></span>
-            <span class="fo-sep" role="separator" aria-hidden="true"></span>
-            <span [matTooltip]="why(postState())"><g-button type="outlined" icon="payments" size="sm" [disabled]="!postState().enabled" (click)="openPayment(0)">{{ 'folio.btn.payment' | translate }}</g-button></span>
-            <span [matTooltip]="why(postState())"><g-button type="outlined" icon="savings" size="sm" [disabled]="!postState().enabled" (click)="openPayment(1)">{{ 'folio.btn.deposit' | translate }}</g-button></span>
-            <g-button type="outlined" size="sm" icon="expand_more" iconPosition="end" data-fo="morePay" [matMenuTriggerFor]="morePayMenu">{{ 'folio.btn.morePay' | translate }}</g-button>
-            <mat-menu #morePayMenu="matMenu" class="g-action-menu">
-              <span class="fo-menu-item" [matTooltip]="why(refundState())" matTooltipPosition="right">
-                <button mat-menu-item type="button" [disabled]="!refundState().enabled" (click)="openPayment(2)"><mat-icon>undo</mat-icon><span>{{ 'folio.btn.refund' | translate }}</span></button>
+          <!-- B (v2.8, dev 2026-12-10: «Phân chia ra nhiều button mỗi button là 1 loại dịch vụ»): HAI hàng, hàng nào cũng luôn đủ chỗ ở 1366.
+               Hàng 1 «Thêm dịch vụ» = MỘT nút RỜI (tonal) cho MỖI loại dịch vụ, bấm ⇒ hộp Thêm dịch vụ ĐÃ CHỌN SẴN loại; tối đa 5 nút, nhiều hơn ⇒ 4 nút + «Khác (n) ▾» (menu). Không nhóm nút liền khối (dev đã chê).
+               Hàng 2 = Thanh toán · Đặt cọc · «Thu chi khác ▾» | «Ghi khác ▾» như màn thật. Thiếu quyền PostService ⇒ hàng 1 ẨN; bill huỷ / Folio đóng sổ ⇒ cả hàng KHOÁ, lý do ở tooltip (như nút «Thêm dịch vụ» trước đây). -->
+          <div class="fo-write" role="toolbar" [attr.aria-label]="'folio.main.writeBar' | translate">
+            @if (canPostService) {
+              <div class="g-cluster fo-wsvc" role="group" [attr.aria-label]="'folio.btn.addService' | translate" [attr.aria-busy]="typesPhase === 'loading' ? 'true' : null">
+                @switch (typesPhase) {
+                  @case ('loading') {
+                    <!-- Nạp loại dịch vụ: khung xương đúng chỗ, không nháy (ba nút giả) -->
+                    <span class="fo-skel" aria-hidden="true"><g-skeleton [rows]="1" height="30px" /></span>
+                    <span class="fo-skel" aria-hidden="true"><g-skeleton [rows]="1" height="30px" /></span>
+                    <span class="fo-skel" aria-hidden="true"><g-skeleton [rows]="1" height="30px" /></span>
+                    <span class="g-sr-only" role="status">{{ 'folio.main.typesLoading' | translate }}</span>
+                  }
+                  @case ('error') {
+                    <span class="g-text--sm g-text--muted">{{ 'folio.main.typesError' | translate }}</span>
+                    <g-button type="text" color="neutral" size="sm" icon="refresh" data-fo="svc-retry" (click)="retryTypes()">{{ 'folio.main.typesRetry' | translate }}</g-button>
+                  }
+                  @default {
+                    @for (t of typeButtons; track t.id) {
+                      <span [matTooltip]="why(postState())"><g-button type="tonal" size="sm" icon="add" data-fo="svc-type" [attr.data-key]="t.id" [ariaLabel]="typeAria(t)" [disabled]="!postState().enabled" (click)="openPostService(t.id)">{{ t.name }}</g-button></span>
+                    }
+                    @if (typeMore.length > 0) {
+                      <span [matTooltip]="why(postState())"><g-button type="tonal" size="sm" icon="more_horiz" data-fo="svc-more" [disabled]="!postState().enabled" [matMenuTriggerFor]="typeMoreMenu">{{ 'folio.btn.moreTypes' | translate: { n: typeMore.length } }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button></span>
+                      <mat-menu #typeMoreMenu="matMenu" class="g-action-menu">
+                        @for (t of typeMore; track t.id) {
+                          <button mat-menu-item type="button" data-fo="svc-type" [attr.data-key]="t.id" [attr.title]="t.name" (click)="openPostService(t.id)"><mat-icon>add</mat-icon><span>{{ t.name }}</span></button>
+                        }
+                      </mat-menu>
+                    }
+                  }
+                }
+              </div>
+            }
+            <div class="g-cluster fo-nowrap">
+              <span [matTooltip]="why(postState())"><g-button type="outlined" icon="payments" size="sm" [disabled]="!postState().enabled" (click)="openPayment(0)">{{ 'folio.btn.payment' | translate }}</g-button></span>
+              <span [matTooltip]="why(postState())"><g-button type="outlined" icon="savings" size="sm" [disabled]="!postState().enabled" (click)="openPayment(1)">{{ 'folio.btn.deposit' | translate }}</g-button></span>
+              <g-button type="outlined" size="sm" icon="currency_exchange" data-fo="morePay" [matMenuTriggerFor]="morePayMenu">{{ 'folio.btn.morePay' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
+              <mat-menu #morePayMenu="matMenu" class="g-action-menu">
+                <span class="fo-menu-item" [matTooltip]="why(refundState())" matTooltipPosition="right">
+                  <button mat-menu-item type="button" [disabled]="!refundState().enabled" (click)="openPayment(2)"><mat-icon>undo</mat-icon><span>{{ 'folio.btn.refund' | translate }}</span></button>
+                </span>
+                <button mat-menu-item type="button" [disabled]="!postState().enabled" (click)="openPayment(3)"><mat-icon>handshake</mat-icon><span>{{ 'folio.btn.receivable' | translate }}</span></button>
+                <mat-divider />
+                <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
+                  <button mat-menu-item type="button" disabled><mat-icon>receipt_long</mat-icon><span>{{ 'folio.btn.payAll' | translate }}</span></button>
+                </span>
+                <button mat-menu-item type="button" [disabled]="!postState().enabled" (click)="openOnBehalf()"><mat-icon>person_off</mat-icon><span>{{ 'folio.btn.onBehalf' | translate }}</span></button>
+              </mat-menu>
+              <span class="fo-sep" role="separator" aria-hidden="true"></span>
+              <g-button type="outlined" size="sm" icon="post_add" data-fo="moreWrite" [matMenuTriggerFor]="moreWriteMenu">{{ 'folio.btn.moreWrite' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
+              <mat-menu #moreWriteMenu="matMenu" class="g-action-menu">
+                <button mat-menu-item type="button" [disabled]="!postState().enabled" (click)="openCompensation()"><mat-icon>volunteer_activism</mat-icon><span>{{ 'folio.btn.compensation' | translate }}</span></button>
+                <button mat-menu-item type="button" [disabled]="!postState().enabled" (click)="openDiscount()"><mat-icon>percent</mat-icon><span>{{ 'folio.write.discountTitle' | translate }}</span></button>
+                <button mat-menu-item type="button" disabled><mat-icon>playlist_add</mat-icon><span>{{ 'folio.btn.byRoom' | translate }}</span></button>
+                <mat-divider />
+                <div class="fo-menu-head" aria-hidden="true">{{ 'folio.btn.roomCharge' | translate }}</div>
+                <button mat-menu-item type="button" disabled><mat-icon>hotel</mat-icon><span>{{ 'folio.roomCharge.variant.ROOM_DAY' | translate }}</span></button>
+                <mat-divider />
+              </mat-menu>
+              <span class="fo-filterbtn">
+                <g-button type="text" color="neutral" size="sm" icon="filter_alt" toggle [pressed]="filterOpen" (click)="filterOpen = !filterOpen">{{ 'folio.main.filterBtn' | translate }}</g-button>
               </span>
-              <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
-                <button mat-menu-item type="button" disabled><mat-icon>handshake</mat-icon><span>{{ 'folio.btn.receivable' | translate }}</span></button>
+              <span class="fo-rowa__end">
+                @if (page === cancelledPage) {
+                  <span class="g-text--sm g-text--muted">{{ 'folio.lock.cancelledPage' | translate }}</span>
+                } @else if (layout === 'cards') {
+                  <app-folio-context-strip compact [ctx]="writeCtx" />
+                }
               </span>
-              <mat-divider />
-              <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
-                <button mat-menu-item type="button" disabled><mat-icon>receipt_long</mat-icon><span>{{ 'folio.btn.payAll' | translate }}</span></button>
-              </span>
-              <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
-                <button mat-menu-item type="button" disabled><mat-icon>person_off</mat-icon><span>{{ 'folio.btn.onBehalf' | translate }}</span></button>
-              </span>
-            </mat-menu>
-            <span class="fo-sep" role="separator" aria-hidden="true"></span>
-            <g-button type="outlined" size="sm" icon="expand_more" iconPosition="end" data-fo="moreWrite" [matMenuTriggerFor]="moreWriteMenu">{{ 'folio.btn.moreWrite' | translate }}</g-button>
-            <mat-menu #moreWriteMenu="matMenu" class="g-action-menu">
-              <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
-                <button mat-menu-item type="button" disabled><mat-icon>volunteer_activism</mat-icon><span>{{ 'folio.btn.compensation' | translate }}</span></button>
-              </span>
-              <span class="fo-menu-item" [matTooltip]="'folio.adjustPreview.sample.notDrawn' | translate" matTooltipPosition="right">
-                <button mat-menu-item type="button" disabled><mat-icon>percent</mat-icon><span>{{ 'folio.btn.discount' | translate }}</span></button>
-              </span>
-              <button mat-menu-item type="button" disabled><mat-icon>playlist_add</mat-icon><span>{{ 'folio.btn.byRoom' | translate }}</span></button>
-              <mat-divider />
-              <div class="fo-menu-head" aria-hidden="true">{{ 'folio.btn.roomCharge' | translate }}</div>
-              <button mat-menu-item type="button" disabled><mat-icon>hotel</mat-icon><span>{{ 'folio.roomCharge.variant.ROOM_DAY' | translate }}</span></button>
-              <mat-divider />
-            </mat-menu>
-            <span class="fo-filterbtn">
-              <g-button type="text" color="neutral" size="sm" icon="filter_alt" toggle [pressed]="filterOpen" (click)="filterOpen = !filterOpen">{{ 'folio.main.filterBtn' | translate }}</g-button>
-            </span>
-            <span class="fo-rowa__end">
-              @if (page === cancelledPage) {
-                <span class="g-text--sm g-text--muted">{{ 'folio.lock.cancelledPage' | translate }}</span>
-              } @else if (layout === 'cards') {
-                <app-folio-context-strip compact [ctx]="writeCtx" />
-              }
-            </span>
+            </div>
           </div>
 
           <!-- C + D: hàng lọc .fo-toolbar HOẶC dải chọn (cùng chỗ, cùng cao) + g-simple-table dính đầu / chân -->
@@ -289,7 +305,18 @@
             } @else if (!txPage) {
               <g-skeleton [rows]="6" height="28px" />
             } @else if (rows.length === 0) {
-              <g-empty-state icon="receipt_long" title="folio.main.txEmptyBill" [actionLabel]="postState().enabled ? 'folio.btn.addService' : undefined" (action)="openPostService()" />
+              <!-- v2.8 (D4): SRS «rỗng kèm nút Thêm dịch vụ» giữ, nhưng là MỘT nút menu liệt kê loại (không chép lại cả dãy nút loại ở ngay phía trên). Nút ngoài g-empty-state như màn thật (nút sẵn của khối đó không nhận icon). -->
+              <div class="g-flex-col g-items-center">
+                <g-empty-state compact icon="receipt_long" title="folio.main.txEmptyBill" />
+                @if (canPostService && typesPhase === 'ready' && serviceTypes.length > 0 && postState().enabled) {
+                  <g-button type="outlined" icon="add" data-fo="svc-empty" [matMenuTriggerFor]="emptyTypesMenu">{{ 'folio.btn.addService' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
+                  <mat-menu #emptyTypesMenu="matMenu" class="g-action-menu">
+                    @for (t of serviceTypes; track t.id) {
+                      <button mat-menu-item type="button" data-fo="svc-type" [attr.data-key]="t.id" [attr.title]="t.name" (click)="openPostService(t.id)"><mat-icon>add</mat-icon><span>{{ t.name }}</span></button>
+                    }
+                  </mat-menu>
+                }
+              </div>
             } @else {
               <g-simple-table [columns]="columns" [rows]="tableRows" caption="folio.table.caption" dense fixed [framed]="false" stickyHeader stickyFooter [rowTone]="rowTone" [trackBy]="trackTx"
                 [class.is-loading]="tableDim" [footer]="tableFooter" [footerLabel]="footerLabel" footerLabelColumn="service">

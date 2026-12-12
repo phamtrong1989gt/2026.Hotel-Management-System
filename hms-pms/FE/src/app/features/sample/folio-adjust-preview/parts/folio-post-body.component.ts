@@ -4,13 +4,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import type { FormGroup } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
+import { MatListModule } from '@angular/material/list';
+import { FolioMoneyBlockComponent } from './folio-money-block.component';
+import { FolioDiscountFieldComponent } from './folio-discount-field.component';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { ControlOptions } from '@core/models/app.model';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { folioMoney, isProductService } from '../../../main/folio/folio.util';
 import { MAX_QUANTITY } from '../folio-write.sample-data';
 import { foldText } from './folio-write.model';
-import type { FolioAmountRow, FolioProductRow, FolioServiceOption } from './folio-write.model';
+import type { FolioAmountRow, FolioElsewhereService, FolioProductRow, FolioServiceOption, FolioServiceType } from './folio-write.model';
 
 /** Mã tab giả của «Gần đây» ở cột 1 (mã loại dịch vụ thật luôn dương). */
 const RECENT_TAB = -1;
@@ -22,7 +26,7 @@ interface ServiceHit { service: FolioServiceOption; product: string | null }
 @Component({
   selector: 'app-folio-post-body',
   standalone: true,
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, MatListModule, FolioMoneyBlockComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, FolioDiscountFieldComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './folio-post-body.component.html',
   styleUrl: './folio-post-body.component.scss',
@@ -36,6 +40,14 @@ export class FolioPostBodyComponent {
   readonly form = input.required<FormGroup>();
   readonly options = input.required<Record<string, ControlOptions>>();
   readonly services = input<FolioServiceOption[]>([]);
+  /**
+   * LOẠI ĐÃ CHỌN SẴN (v2.8: hộp mở từ nút loại ở thanh ghi của Màn Folio): cột «Loại dịch vụ» BỎ, cột «Dịch vụ» chỉ có dịch vụ của loại này, ô tìm chỉ tìm trong loại này, không «Gần đây».
+   * Vắng (null) = hộp BA CỘT như cũ — dùng khi không khoá loại dịch vụ.
+   */
+  readonly lockedType = input<FolioServiceType | null>(null);
+  readonly locked = computed(() => this.lockedType() !== null);
+  /** Dịch vụ của loại đã khoá (rỗng khi hộp ba cột). */
+  readonly typeServices = computed(() => { const type = this.lockedType(); return type ? this.services().filter((s) => s.serviceTypeId === type.id) : []; });
   /** Phòng đang ở của đơn (ô «Phòng phát sinh» — LUÔN hiện đúng giá trị sẽ ghi). */
   readonly rooms = input<{ id: number; name: string }[]>([]);
   /** Dịch vụ dùng gần nhất trong PHIÊN (chỉ FE). */
@@ -54,8 +66,12 @@ export class FolioPostBodyComponent {
   readonly pending = input<Record<number, number>>({});
   /** Đã bấm Lưu mà chưa chọn sản phẩm nào. */
   readonly productsMissing = input(false);
-  /** «Huỷ và ghi lại»: mã giao dịch cũ sẽ bị huỷ (null = ghi mới). */
-  readonly replaceId = input<number | null>(null);
+  /** Dịch vụ của loại này KHÔNG ghi tay được (mờ, kèm nơi ghi — dev «2b»). */
+  readonly elsewhere = input<FolioElsewhereService[]>([]);
+  /** Bấm một dịch vụ ghi ở chỗ khác. */
+  readonly goElsewhere = output<FolioElsewhereService>();
+  /** Khớp chữ đang tìm (không phân biệt dấu). */
+  readonly shownElsewhere = computed(() => { const k = foldText(this.keyword().trim()); return k ? this.elsewhere().filter((e) => foldText(e.name).includes(k)) : this.elsewhere(); });
 
   readonly step = output<{ productId: number; delta: number }>();
   /** Chọn dịch vụ ở cột 2. */
@@ -65,6 +81,15 @@ export class FolioPostBodyComponent {
 
   readonly maxQuantity = MAX_QUANTITY;
   readonly recentTab = RECENT_TAB;
+  /** Cột của bảng sản phẩm (dòng 60). Cột tên nhận phần còn lại. */
+  readonly productCols: SimpleTableColumn<FolioProductRow>[] = [
+    { key: 'name', label: 'folio.postCols.colName', ellipsis: true },
+    { key: 'unitName', label: 'folio.postCols.colUnit', width: '4rem', muted: true },
+    { key: 'stock', label: 'folio.postCols.colStock', width: '5.5rem', align: 'end' },
+    { key: 'price', label: 'folio.postCols.colPrice', width: '6.5rem', type: 'number', format: (_value, row) => this.money(row.price) },
+    { key: 'quantity', label: 'folio.postCols.colQty', width: '8rem', align: 'center' },
+  ];
+  readonly byProductId = (_index: number, row: FolioProductRow): number => row.productId;
   /** Cấu hình dịch vụ quyết định: «Theo từng sản phẩm» ⇒ bảng sản phẩm; «Mặc định» ⇒ ô Giá + Số lượng. */
   readonly byProduct = computed(() => isProductService(this.selected()));
   /** Số sản phẩm đang có số lượng > 0. */
@@ -90,7 +115,8 @@ export class FolioPostBodyComponent {
   });
 
   /** Enter trong ô tìm sản phẩm = thêm một món đầu danh sách; giữ chữ đã bôi đen để gõ món kế tiếp. */
-  addFirstProduct(event: Event): void {
+  addFirstProduct(event: unknown): void {
+    if (!(event instanceof Event)) return;   // nút ✕ của ô tìm cũng phát (enter), kèm chuỗi rỗng (như hộp thật)
     event.preventDefault();
     const first = this.productKeyword().trim() ? this.shownProducts()[0] : undefined;
     if (!first) return;
@@ -124,9 +150,10 @@ export class FolioPostBodyComponent {
   });
 
   /** Loại đang mở: theo dịch vụ đã chọn, chưa chọn thì «Gần đây» (nếu có) hoặc loại đầu; người dùng bấm tab khác thì theo người dùng. */
-  readonly typeId = linkedSignal<{ type: number | null; recent: number; first: number | null }, number | null>({
-    source: () => ({ type: this.selected()?.serviceTypeId ?? null, recent: this.recent().length, first: this.types()[0]?.id ?? null }),
+  readonly typeId = linkedSignal<{ type: number | null; recent: number; first: number | null; locked: number | null }, number | null>({
+    source: () => ({ type: this.selected()?.serviceTypeId ?? null, recent: this.recent().length, first: this.types()[0]?.id ?? null, locked: this.lockedType()?.id ?? null }),
     computation: (src, previous) => {
+      if (src.locked !== null) return src.locked;
       if (previous?.value === RECENT_TAB) return RECENT_TAB;
       return src.type ?? previous?.value ?? (src.recent ? RECENT_TAB : src.first);
     },
@@ -141,7 +168,9 @@ export class FolioPostBodyComponent {
     const k = foldText(this.keyword().trim());
     const plain = (list: FolioServiceOption[]): ServiceHit[] => list.map((service) => ({ service, product: null }));
     if (!k) return plain(this.typeId() === RECENT_TAB ? this.recent() : this.services().filter((s) => s.serviceTypeId === this.typeId()));
-    return this.services().flatMap((service): ServiceHit[] => {
+    // Khoá loại: ô tìm CHỈ tìm trong loại đã chọn (muốn loại khác = đóng hộp, bấm nút loại khác).
+    const pool = this.locked() ? this.services().filter((s) => s.serviceTypeId === this.lockedType()!.id) : this.services();
+    return pool.flatMap((service): ServiceHit[] => {
       if (foldText(service.name).includes(k) || foldText(service.serviceTypeName).includes(k)) return [{ service, product: null }];
       const product = service.billType === 1 ? service.products?.find((p) => foldText(p.name).includes(k)) : undefined;
       return product ? [{ service, product: product.name }] : [];
@@ -163,12 +192,14 @@ export class FolioPostBodyComponent {
   }
 
   /** Enter trong ô tìm = chọn dịch vụ đầu danh sách. */
-  pickFirst(event: Event): void {
+  pickFirst(event: unknown): void {
+    if (!(event instanceof Event)) return;
     event.preventDefault();
     const first = this.visible()[0];
     if (first) this.pick(first);
   }
 
+  /** Gợi ý ô tìm của cột 2: «Tìm dịch vụ, sản phẩm» (ngắn — tên loại đã ở tiêu đề hộp, không lặp vào ô; v2.8.7 sửa vì «Tìm trong Tiện ích và vận chuyể…» bị cắt). */
   /** Bấm Lưu khi chưa chọn dịch vụ (ô `serviceId` đã bị đánh dấu chạm) ⇒ báo ngay đầu cột 2. */
   get serviceMissing(): boolean {
     const c = this.form().get('serviceId');

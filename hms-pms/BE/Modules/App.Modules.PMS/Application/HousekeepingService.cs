@@ -7,6 +7,7 @@ using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
+using PTCore.Common;
 using PTCore.Domain.Core;
 using PTCore.Persistence.Base;
 
@@ -128,24 +129,28 @@ public partial class HousekeepingService : IHousekeepingService
         => (await _zones.GetAllAsync(x => x.Type == EZoneType.Hotel, ct)).Select(x => x.Id).ToList();
 
     /// <summary>
-    /// Hàm làm gì: điều kiện lọc DÙNG CHUNG của SearchPaged / Count / SelectAll — tập hiển thị (Sử dụng ∧ khu vực loại Hotel — R-05-03-6) AND các ô lọc của lệnh (lessons #19: ghi / chọn theo đúng tập hàng lưới hiện).
-    /// Tham số: lệnh; có áp lọc trạng thái buồng phòng không (Count bỏ); token huỷ. Trả về: biểu thức. Tác dụng phụ: một lần đọc khu vực.
+    /// Hàm làm gì: điều kiện lọc DÙNG CHUNG của SearchPaged / Count / SelectAll — ô lọc cột + «Tra cứu nâng cao» qua bộ tìm CHUẨN của lõi (<c>SearchBuilder.BuildPredicate</c>), VÀ với tập hiển thị
+    /// (Sử dụng ∧ khu vực loại Hotel — R-05-03-6) mà bộ lọc của client không nới được (lessons #19: ghi / chọn theo đúng tập hàng lưới hiện).
+    /// Tham số: lệnh; có áp ô lọc trạng thái buồng phòng không (Count bỏ); token huỷ. Trả về: biểu thức. Tác dụng phụ: một lần đọc khu vực; cắt khoảng trắng hai ô chữ của lệnh.
     /// </summary>
     private async Task<Expression<Func<Room, bool>>> BuildFilterAsync(HousekeepingSearchPagedCommand command, bool withStatus, CancellationToken ct)
     {
         var zoneIds = await HotelZoneIdsAsync(ct);
-        var code = (command.Code ?? string.Empty).Trim();
-        var zoneId = command.ZoneId;
-        var floorId = command.FloorId;
-        var roomTypeId = command.RoomTypeId;
-        var statuses = withStatus ? command.HousekeepingStatus.Distinct().ToList() : new List<EHousekeepingStatus>();
-        return x => x.Status
-                    && zoneIds.Contains(x.ZoneId)
-                    && (code.Length == 0 || x.Code.Contains(code))
-                    && (zoneId == null || x.ZoneId == zoneId)
-                    && (floorId == null || x.FloorId == floorId)
-                    && (roomTypeId == null || x.RoomTypeId == roomTypeId)
-                    && (statuses.Count == 0 || statuses.Contains(x.HousekeepingStatus));
+        command.Code = (command.Code ?? string.Empty).Trim();
+        command.HousekeepingNote = command.HousekeepingNote?.Trim();
+        var statuses = command.HousekeepingStatus;
+        Expression<Func<Room, bool>> filter;
+        try
+        {
+            command.HousekeepingStatus = withStatus ? statuses?.Distinct().ToList() : null;
+            filter = SearchBuilder.BuildPredicate<Room, HousekeepingSearchPagedCommand>(command);
+        }
+        finally
+        {
+            command.HousekeepingStatus = statuses;
+        }
+
+        return SearchBuilder.Combine(filter, x => x.Status && zoneIds.Contains(x.ZoneId));
     }
 
     /// <summary>Hàm làm gì: dựng DTO lưới từ phòng (tên vị trí điền sau). Tham số: phòng. Trả về: DTO. Tác dụng phụ: không.</summary>

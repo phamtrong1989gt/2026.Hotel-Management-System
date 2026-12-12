@@ -1,6 +1,7 @@
 // discount/folio-discount-form.component.ts — M9 «Hộp Giảm giá toàn đơn» (form-dialog create-only, dialog-lg, tông warn; F-08-02 R-08-02-42…48). Kiểu giảm: công tắc Số tiền · Phần trăm (Phần trăm CHỈ cho dịch vụ `IsNET`); kiểu kia khoá và
 // KHÔNG gửi; lý do 1–500 (kiểu Phần trăm ≤ 450). Cảnh báo MỀM khi số giảm vượt số khách còn nợ (không khoá — cơ sở % do máy chủ tính dưới khoá). KHÔNG «LƯU & THÊM MỚI» (hideSaveNew).
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
+// [dev 2026-12-11, khuôn hộp ghi đợt 1] Tên «Giảm giá»; không còn ô «Folio đích» / «Trang» (ghi vào bill đang xem, chỉ đọc cạnh tiêu đề — «1a»); kiểu giảm chọn «Theo % · Số tiền» như khối Chiết khấu; một dịch vụ giảm giá thì chọn sẵn.
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -12,14 +13,16 @@ import { amountQueryFromDiscount } from '../folio.amount.util';
 import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, folioOptionName, folioRoomName, moneyValueOf, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, postPageOf, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, folioMoney, folioRoomName, moneyValueOf, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, postPageOf, readMoney, roomIdOf } from '../folio.util';
+import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
+import { FolioBalanceStripComponent } from '../write-frame/folio-balance-strip.component';
 
 export interface FolioDiscountData extends FolioWriteData {}
 
 @Component({
   selector: 'app-folio-discount-form',
   templateUrl: './folio-discount-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioAmountSummaryComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioAmountSummaryComponent, FolioWriteTargetComponent, FolioBalanceStripComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -27,7 +30,13 @@ export interface FolioDiscountData extends FolioWriteData {}
 export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit {
   serviceOptions: { id: number; name: string }[] = [];
   useRoomOptions: { id: number; name: string }[] = [];
-  folioOptions: { id: number; name: string }[] = [];
+  /** Hai kiểu giảm của nút chọn (mã = giá trị ô `isPercent`). */
+  kinds: { id: boolean; name: string }[] = [];
+  /** «Ghi vào …» cạnh tiêu đề. */
+  targetPath: string[] = [];
+  /** «Tổng» máy chủ vừa tính (âm) — số dư sau khi ghi và câu xác nhận. */
+  readonly previewTotal = signal<number | null>(null);
+  protected override readonly offScreenFields: readonly string[] = ['folioReservationRoomId', 'page'];
   private readonly destroyRef = inject(DestroyRef);
 
   /** Dựng form (tám ô) và bộ giữ mã RequestIntent của lệnh Giảm giá toàn đơn. */
@@ -52,6 +61,8 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
   /** Gắn nhãn, đăng ký các ô phụ thuộc (kiểu giảm, dịch vụ) và nạp ngữ cảnh «discount». */
   ngOnInit(): void {
     this.initFormWithDto();
+    this.controlOptions['isPercent'].label = '';
+    this.kinds = [{ id: true, name: this.translate.instant('folio.write.discountField.byPercent') }, { id: false, name: this.translate.instant('folio.write.discountField.byAmount') }];
     this.form.get('serviceId')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onServiceChanged());
     this.form.get('isPercent')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.syncKind());
     this.syncKind();
@@ -91,20 +102,27 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
   load(): void {
     this.loadContext('discount', null, (ctx) => {
       this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: `${s.serviceTypeName} › ${s.name}` }));
+      const service = this.form.get('serviceId')!;
       this.useRoomOptions = ctx.rooms.filter((r) => r.folioKey !== 0).map((r) => ({ id: r.folioKey, name: folioRoomName(r, this.translate.instant('folio.card.noRoom')) }));
-      this.folioOptions = ctx.rooms.map((r) => ({ id: r.folioKey, name: folioOptionName(r, this.translate.instant('folio.card.noRoom')) }));
       if (this.form.get('page')!.value === null) {
-        this.form.patchValue({ page: postPageOf(this.data.page), folioReservationRoomId: this.data.folioKey ?? 0 }, { emitEvent: false });
+        const page = postPageOf(this.data.page);
+        this.form.patchValue({ page, folioReservationRoomId: this.data.folioKey ?? 0, useReservationRoomId: this.data.folioKey || null }, { emitEvent: false });
+        this.targetPath = this.pathOf(this.data.folioKey ?? 0, page);
       }
+      if (service.value === null && ctx.services.length === 1) service.setValue(ctx.services[0].id);
       this.revalidate();
       this.cdr.markForCheck();
     });
   }
 
-  /** Chọn dịch vụ: dịch vụ không `IsNET` ⇒ ép về kiểu Số tiền; kiểm lại ô phòng (RequireRoom). */
+  /** Chọn dịch vụ: dịch vụ không `IsNET` ⇒ ép về kiểu Số tiền và khoá nút chọn kiểu; kiểm lại ô phòng (RequireRoom) và dấu *. */
   private onServiceChanged(): void {
-    if (this.percentLocked && this.isPercent) this.form.get('isPercent')!.setValue(false);
+    const kind = this.form.get('isPercent')!;
+    if (this.percentLocked && this.isPercent) kind.setValue(false);
+    if (this.percentLocked) kind.disable({ emitEvent: false }); else kind.enable({ emitEvent: false });
+    if (this.controlOptions?.['isPercent']) this.controlOptions['isPercent'].disabled = this.percentLocked;
     this.revalidate();
+    this.updateControlOptionsValueByName('useReservationRoomId');
     this.cdr.markForCheck();
   }
 
@@ -146,18 +164,29 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
     return text.length > this.reasonMax ? { maxlength: { requiredLength: this.reasonMax, actualLength: text.length } } : null;
   }
 
+  /** Số dư sau khi ghi (giảm giá ghi ÂM): theo «Tổng» máy chủ tính; kiểu Số tiền chưa có thì theo số đang gõ. */
+  get balanceAfter(): number | null {
+    const read = readMoney(this.form.get('amount')?.value, this.form.get('amount')?.errors);
+    const typed = !this.isPercent && read.kind === 'ok' && read.value > 0 ? -read.value : null;
+    const total = this.previewTotal() ?? typed;
+    return total === null ? null : this.balanceNow + total;
+  }
+
+  /** Số máy chủ vừa trả ở khối tiền (đang tính lại ⇒ chưa dùng). */
+  onTotal(state: { total: number | null; pending: boolean }): void { this.previewTotal.set(state.pending ? null : state.total); }
+
   override saveApi = (_isEdit: boolean): any => {
     if (this.asking) return null;   // đang hỏi xác nhận: bỏ lần bấm thừa, không báo lỗi
     if (!this.canSend || !this.form.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.save();
   };
 
-  /** Hỏi «Bạn có muốn ghi giảm giá không?» rồi gửi lệnh theo ý định. */
+  /** Hỏi «Ghi giảm giá?» (việc · dịch vụ · số tiền · nơi ghi, tông cảnh báo) rồi gửi lệnh theo ý định. */
   private async save(): Promise<any> {
-    const ok = await this.askConfirm({
-      title: this.translate.instant('folio.post.discount.confirmTitle'), message: this.translate.instant('folio.post.discount.confirmMessage'),
-      icon: 'help_outline', variant: 'warn', okLabel: this.translate.instant('folio.post.discount.ok'), cancelLabel: this.translate.instant('folio.back'),
-    });
+    const action = this.translate.instant('folio.write.action.discount');
+    const amount = this.isPercent ? null : numOrNull(this.form.get('amount')!.value);
+    const total = this.previewTotal() ?? (amount === null ? null : -amount);
+    const ok = await this.confirmWrite(action, `${action} · ${this.selected?.name ?? ''}`, total === null ? '—' : folioMoney(total), this.targetPath, this.form.get('page')!.value, [], { variant: 'warn' });
     if (!ok || this.destroyed) return null;
     const draft = buildDiscountPayload(this.form.getRawValue(), this.reservationId, this.expectedDate, '');
     return this.submit(draft, (requestId) => this.service.postDiscount({ ...draft, requestId }), { kind: 'discount', paymentKind: null });

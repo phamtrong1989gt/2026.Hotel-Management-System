@@ -38,7 +38,7 @@ public partial class ReservationService
             };
             var system = await _timeSystem.GetAsync(ct);
             if (system is not null)
-                dto.DefaultActualCheckInTime = ReservationActualTimeRules.DefaultStamp(AppClock.Now, system.Date);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại
+                dto.DefaultActualCheckInTime = ReservationActualTimeRules.ActualStamp(AppClock.Now, system.Date);   // [giờ-thật] đầu vào của ReservationActualTimeRules; ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại
             if (system is null)
             {
                 dto.BlockCode = ReservationRules.CodeNoSystemDate;
@@ -179,7 +179,7 @@ public partial class ReservationService
         var now = AppClock.Now;   // giờ THẬT — chỉ cho StatusChangedAt / UpdatedDate / CreatedDate / nhật ký (lessons #34)
         // dev chốt 2026-12-04 (decisions #101): giờ nhận THỰC TẾ người dùng xác nhận; kiểm TRƯỚC mọi lần ghi, sai ⇒ lỗi đúng ô.
         // ĐỔI 2026-12-04 theo dev (#102 mục 4, 7): mặc định = NGÀY HỆ THỐNG + giờ hiện tại (không phải ngày đồng hồ); giới hạn trên = BusinessNow (ngày đồng hồ đã qua ngày hệ thống ⇒ cả ngày hệ thống).
-        var defaultStamp = ReservationActualTimeRules.DefaultStamp(now, systemDate);
+        var defaultStamp = ReservationActualTimeRules.ActualStamp(now, systemDate);   // đồng hồ chưa tới ngày hệ thống ⇒ giờ đồng hồ thật (dev 2026-12-11)
         var actual = model.ActualCheckInTime is { } requested ? ReservationActualTimeRules.Minute(requested) : defaultStamp;
         if (model.ActualCheckInTime is not null && ReservationActualTimeRules.CheckInIssue(actual, now, systemDate) is { } actualIssue)
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.ActualCheckInTime), actualIssue);

@@ -42,7 +42,7 @@ public partial class ReservationService
             }
 
             dto.SystemDate = system.Date;
-            dto.DefaultCheckOutTime = NotBefore(ReservationActualTimeRules.DefaultStamp(now, system.Date), room.ActualCheckInTime);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại (không trước giờ nhận thực tế)
+            dto.DefaultCheckOutTime = NotBefore(ReservationActualTimeRules.ActualStamp(now, system.Date), room.ActualCheckInTime);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại (không trước giờ nhận thực tế)
             if (room.CheckOutTime.Date < system.Date.Date)
             {
                 dto.BlockCode = ReservationEditRules.CodeReturnDatePast;
@@ -70,7 +70,7 @@ public partial class ReservationService
             if (facts is { HasHourOrSurcharge: true })
             {
                 dto.ActualTimeLocked = true;
-                dto.DefaultCheckOutTime = facts.ChargedToTime ?? NotBefore(ReservationActualTimeRules.DefaultStamp(now, system.Date), room.ActualCheckInTime);
+                dto.DefaultCheckOutTime = facts.ChargedToTime ?? NotBefore(ReservationActualTimeRules.ActualStamp(now, system.Date), room.ActualCheckInTime);
             }
 
             var (bills, billError) = await BillsAsync(reservation.Id, [room.Id], ct);
@@ -149,7 +149,7 @@ public partial class ReservationService
         }
 
         var now = AppClock.Now;   // giờ THẬT — chỉ cho StatusChangedAt / UpdatedDate / nhật ký (lessons #34)
-        var defaultStamp = NotBefore(ReservationActualTimeRules.DefaultStamp(now, systemDate), room.ActualCheckInTime);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại (không trước giờ nhận)
+        var defaultStamp = NotBefore(ReservationActualTimeRules.ActualStamp(now, systemDate), room.ActualCheckInTime);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại (không trước giờ nhận)
         var facts = await _folioBalance.GetRoomFactsAsync(room.Id, plan.CheckoutDate, plan.SameDay, ct);
         DateTime actual;
         if (actualEdited)
@@ -213,17 +213,18 @@ public partial class ReservationService
         _reservationRooms.Update(room);
         await _reservationRooms.SaveChangesAsync(ct);
 
-        foreach (var row in priceRows)
+        // Đêm đã bỏ từ TRƯỚC (đổi ngày trả) giữ nguyên Status: «bỏ + Checkout» = đúng các đêm do lần trả này cắt, hoàn tác Check-out khôi phục theo dấu đó.
+        foreach (var row in priceRows.Where(x => x.IsEffective))
         {
             row.Status = EReservationRoomStatus.Checkout;
-            if (row.IsEffective && plan.CutNights.Contains(row.Date.Date))
+            if (plan.CutNights.Contains(row.Date.Date))
                 row.IsEffective = false;   // KHÔNG xoá dòng (R-06-07-22, -27)
             _prices.Update(row);
         }
 
         await _prices.SaveChangesAsync(ct);
         await RederiveReservationAsync(reservation, "CheckOut", ct);
-        await _events.PublishAsync(new ReservationRoomCheckedOutEvent(reservation.HotelId, reservation.Id, room.Id, room.RoomId ?? 0, systemDate, actual, room.PrevHousekeepingStatus), ct);
+        await _events.PublishAsync(new ReservationRoomCheckedOutEvent(reservation.HotelId, reservation.Id, room.Id, room.RoomId ?? 0, systemDate, actual, room.PrevHousekeepingStatus) { CheckedOutAt = now }, ct);
 
         var result = new ReservationRoomSaveResultDTO { ReservationRoomId = room.Id, ReservationId = reservation.Id, Status = room.Status, RoomId = room.RoomId, SystemDate = systemDate };
         result.Warnings = issues.Where(x => x.Level == FolioGateLevel.Warn).Select(IssueText).ToList();

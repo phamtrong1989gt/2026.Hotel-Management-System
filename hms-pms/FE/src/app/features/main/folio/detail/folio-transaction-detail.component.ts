@@ -5,6 +5,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Inj
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -36,6 +37,13 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   errorMessage = '';
   tx: FolioTransactionDetailDTO | null = null;
+  readonly itemColumns: SimpleTableColumn[] = [
+    { key: 'productName', label: 'folio.product.name' },
+    { key: 'warehouseId', label: 'folio.detail.warehouse' },
+    { key: 'quantity', label: 'folio.product.quantity', type: 'number', format: (v) => folioNumber(v as number) },
+    { key: 'price', label: 'folio.product.price', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'total', label: 'folio.col.total', type: 'number', format: (v) => folioMoney(v as number) },
+  ];
   /** Các dòng của phiếu tính trước dòng «Tổng» (phiếu thu / chi: rỗng). */
   moneyLines: { label: string; value: string; hint?: string }[] = [];
   originInfo: CtInfoOption[] = [];
@@ -171,7 +179,8 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
     ]);
     this.linkInfo = filled([
       { label: t('folio.detail.referentType'), value: d.referentType }, { label: t('folio.detail.postMode'), value: this.postModeText(d.postMode) },
-      { label: t('folio.detail.hasRealCash'), value: yes(d.hasRealCash), hint: t('folio.detail.hasRealCashHint') },
+      // «Tiền mặt thật» chỉ có nghĩa với phương thức tiền mặt (dòng khác luôn «Không», gây hiểu nhầm).
+      ...(d.isCash ? [{ label: t('folio.detail.hasRealCash'), value: yes(d.hasRealCash), hint: t('folio.detail.hasRealCashHint') }] : []),
       { label: t('folio.detail.paymentRef'), value: d.paymentRef }, { label: t('folio.col.note'), value: d.note },
     ]);
   }

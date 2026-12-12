@@ -48,6 +48,7 @@ public partial class FolioService : IFolioService
     private readonly IFolioBalanceView _balanceView;
     private readonly IFolioCheckoutGate _checkoutGate;
     private readonly CommandRequestGuard _guard;
+    private readonly IUnitRepository? _units;
 
     /// <summary>Khởi tạo dịch vụ; <c>CommandRequestGuard</c> dựng từ repository <c>CommandRequest</c> + bộ thực thi giao dịch (lớp dùng chung, không đăng ký DI).</summary>
     /// <param name="logger">Nhật ký kỹ thuật.</param>
@@ -87,6 +88,7 @@ public partial class FolioService : IFolioService
     /// <param name="roomPrices">ĐỢT 3 (tuỳ chọn): giá đêm đã chốt <c>ReservationRoomPrice</c> (VW-03 của MOD-06, chỉ đọc) cho ROOM_DAY.</param>
     /// <param name="floors">ĐỢT 3 (tuỳ chọn): tầng (lọc Tầng của xem trước tiền phòng, chỉ đọc).</param>
     /// <param name="invoiceLockGate">GATE-07 / GATE-09 phần hoá đơn MOD-09 (tuỳ chọn — F-09-06 R-09-06-44, 45; #35): null ⇒ không kiểm (rig test cũ).</param>
+    /// <param name="units">Repository đơn vị tính (tên đơn vị ở bảng sản phẩm của hộp «Thêm dịch vụ», chỉ đọc); null ⇒ không điền (rig test cũ).</param>
     public FolioService(
         ILogger<FolioService> logger,
         ITransactionRepository transactions,
@@ -125,9 +127,11 @@ public partial class FolioService : IFolioService
         IReservationRoomPriceRepository? roomPrices = null,
         IFloorRepository? floors = null,
         IFolioInvoiceLockGate? invoiceLockGate = null,
-        IStockMovementRepository? stockMovements = null)
+        IStockMovementRepository? stockMovements = null,
+        IUnitRepository? units = null)
     {
         _stockMovements = stockMovements;
+        _units = units;
         _logger = logger;
         _transactions = transactions;
         _items = items;

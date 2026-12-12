@@ -1,0 +1,26 @@
+<!-- parts/folio-onbehalf-box.component.html — khuôn hộp ghi + lưới 4 phần. Ghép từ doc-v3: form-errors (cảnh báo) · ct-field · expansion-size-sm («Tuỳ chọn khác»). Thứ tự: phương thức · số tiền → lý do → tuỳ chọn → số dư. -->
+<app-folio-write-shell [data]="data" [title]="'folio.onBehalf.title' | translate" icon="person_off" [closeFn]="closeFn" [canClose]="confirmClose" [ctx]="ctx" [blocked]="blocked"
+                       [balance]="balance" [after]="after" [autoBills]="autoBills" [form]="form" [saveApi]="saveApi" [saveLabel]="'folio.write.action.onBehalf' | translate" [footerClose]="footerClose" (pickBill)="pickBill($event)">
+  <form [formGroup]="form" class="g-form" autocomplete="off">
+    <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">warning</mat-icon><span class="g-note__body">{{ 'folio.onBehalf.warning' | translate }}</span></div>
+    <div class="g-form-row g-form-row--4">
+      <ct-field class="g-col-2" type="select" [options]="options['serviceId']" [dataSource]="methods" valueField="id" nameField="name" [isNumber]="true" />
+      <ct-field class="g-col-2" type="money" [options]="options['amount']" [maxDecimals]="0" />
+    </div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="textarea" [options]="options['reason']" [rows]="2" />
+    </div>
+    <mat-accordion class="accordion-flat accordion-sm">
+      <mat-expansion-panel [expanded]="moreOpen" (opened)="moreOpen = true" (closed)="moreOpen = false">
+        <mat-expansion-panel-header>
+          <mat-panel-title><mat-icon aria-hidden="true">tune</mat-icon>{{ 'folio.write.more' | translate }}</mat-panel-title>
+          <mat-panel-description>{{ 'folio.paymentRef' | translate }}</mat-panel-description>
+        </mat-expansion-panel-header>
+        <div class="g-form g-pt-2">
+          <div class="g-form-row g-form-row--4"><ct-field class="g-col-2" type="text" [options]="options['paymentRef']" /></div>
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion>
+  </form>
+</app-folio-write-shell>
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

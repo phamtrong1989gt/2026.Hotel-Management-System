@@ -1,0 +1,13 @@
+<!-- write-frame/folio-auto-bill.component.html — Đền bù / Thu thay: chỗ đang đứng không còn nợ nên đã tự chọn bill còn nợ; có hơn một bill nợ thì «Đổi bill» (dev «1a»). -->
+<div class="g-note g-note--info g-items-center" role="status">
+  <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+  <span class="g-note__body">{{ 'folio.write.autoBill' | translate }}</span>
+  @if (bills().length > 1) {
+    <g-button type="outlined" size="sm" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="billMenu">{{ 'folio.write.changeBill' | translate }}</g-button>
+    <mat-menu #billMenu="matMenu" class="g-action-menu">
+      @for (bill of bills(); track bill.folioKey + '-' + bill.page) {
+        <button mat-menu-item type="button" (click)="pick.emit(bill)"><mat-icon aria-hidden="true">{{ bill.folioKey === folioKey() && bill.page === page() ? 'check' : 'receipt_long' }}</mat-icon><span>{{ bill.label }}</span></button>
+      }
+    </mat-menu>
+  }
+</div>

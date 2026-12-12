@@ -50,12 +50,16 @@ export interface FolioServiceOption {
   /** Cấu hình «cho sửa giá» của dịch vụ (`IsAllowEditPrice`, R-08-02-10): false ⇒ ô Giá khoá. */
   allowEditPrice: boolean;
   /** Sản phẩm đã gắn với dịch vụ (chỉ dùng khi billType = 1; rỗng ⇒ chưa ghi được). */
-  products?: { productId: number; name: string; price: number; stock?: number | null }[];
+  products?: { productId: number; name: string; unitName?: string; price: number; stock?: number | null }[];
 }
+
+/** Một LOẠI dịch vụ để hiện thành nút (thanh ghi của Màn Folio) hoặc khoá cứng trong hộp Thêm dịch vụ. Màn thật gom từ `FolioServiceOptionDTO.serviceTypeId / serviceTypeName`; `count` = số dịch vụ của loại. */
+export interface FolioServiceType { id: number; name: string; count: number }
 
 /** Một dòng của bảng sản phẩm trong hộp ghi: số lượng 0 = không bán. */
 /** `stock` = tồn ở kho mà dịch vụ bán từ đó (kho của dịch vụ, trống ⇒ Kho chính); null = sản phẩm không theo dõi kho. CHƯA có ở `FolioProductOptionDTO` (cần BE). */
-export interface FolioProductRow { productId: number; name: string; price: number; quantity: number; stock?: number | null }
+/** `unitName` = đơn vị tính của sản phẩm (dòng 60). CHƯA có ở `FolioProductOptionDTO` (cần BE khi áp màn thật). */
+export interface FolioProductRow { productId: number; name: string; unitName?: string; price: number; quantity: number; stock?: number | null }
 
 /** Dòng tóm tắt tiền của giao dịch sắp ghi — máy chủ tính (`AmountPreview`); FE chỉ định dạng. */
 export interface FolioAmountRow { price: number; quantity: number; totalDiscount: number; totalFirstTax: number; totalService: number; totalTax: number; total: number }
@@ -132,3 +136,10 @@ export function briefList(items: readonly string[] | null | undefined, max: numb
   const keep = sorted.length > max ? Math.max(1, max - 1) : sorted.length;
   return { text: sorted.slice(0, keep).join(', '), more: sorted.length - keep, full: sorted.join(', ') };
 }
+
+/** Một bill còn nợ (đợt 1 hộp ghi: Đền bù và Thu thay tự chọn bill còn nợ khi chỗ đang đứng không nợ — dev 2026-12-10 «1a»). `ctx` = chữ «Ghi vào …» của bill đó. */
+export interface FolioDebtBill { folioKey: number; page: number; balance: number; ctx: FolioWriteCtx }
+
+/** Nơi ghi của dịch vụ KHÔNG ghi tay được (dev «2b»). Máy chủ thật đang LỌC BỎ các dịch vụ này (`FolioService.Read`) — cần BE trả kèm mã nơi ghi. */
+export type FolioElsewhereRoute = 'compensation' | 'roomCharge' | 'cancelFee';
+export interface FolioElsewhereService { serviceTypeId: number; name: string; route: FolioElsewhereRoute }

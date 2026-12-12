@@ -27,7 +27,7 @@ public partial class FolioService
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] R-08-02-26…30: chỉ giao dịch Revenue hợp lệ cùng MỘT bill; khoá độc quyền giao dịch gốc theo <c>Id</c> tăng dần rồi tính số lượng còn lại DƯỚI khoá; kiểu <c>quantity</c> / <c>products</c> cho MỘT gốc, <c>percent</c> / <c>amount</c> cho một hoặc nhiều gốc <c>BillType</c> 0
+    /// [Rule] R-08-02-26…30: chỉ giao dịch Revenue hợp lệ cùng MỘT bill; khoá <c>Reservation</c> chia sẻ (ĐỘC QUYỀN khi đơn đang có đền bù hiệu lực — R-08-04-45), khoá độc quyền giao dịch gốc theo <c>Id</c> tăng dần rồi tính số lượng còn lại DƯỚI khoá; kiểu <c>quantity</c> / <c>products</c> cho MỘT gốc, <c>percent</c> / <c>amount</c> cho một hoặc nhiều gốc <c>BillType</c> 0
     /// (phân bổ phần dư lớn nhất có chặn trần). Dòng điều chỉnh: <c>Quantity</c> ÂM, <c>ReferentId</c> = gốc, <c>ReferentType</c> Edit, <c>DateSystem</c> hôm nay, KHÔNG chiếm ô tiền phòng. Gốc KHÔNG đổi. [Side-effect] INSERT <c>Transaction</c> (+ <c>TransactionItem</c> âm), <c>adm.Log</c>, <c>CommandRequest</c>.
     /// </remarks>
     public Task<APIResponse<FolioPostResultDTO>> AdjustPartial(AdjustFolioPartialCommand model, CancellationToken ct = default)
@@ -80,7 +80,10 @@ public partial class FolioService
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         var ids = m.TransactionIds!.Distinct().Order().ToList();
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: false, timeout, ct);
+        // Điều chỉnh một phần luôn GIẢM tiền dịch vụ: đơn đang có đền bù hiệu lực ⇒ khoá Reservation ĐỘC QUYỀN ngay từ đầu (R-08-04-45; hai lệnh giảm dịch vụ đồng thời, mỗi lệnh tự qua kiểm COMPENSATION_OVER, vẫn có thể
+        // cộng lại làm đền bù lớn hơn dịch vụ); đơn không có đền bù giữ khoá chia sẻ. Đọc không khoá chỉ để CHỌN kiểu khoá (R-08-04-24).
+        var exclusive = await HasActiveCompensationAsync(m.ReservationId!.Value, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;
@@ -219,6 +222,11 @@ public partial class FolioService
         // Kiểm trần thành tiền cho MỌI dòng TRƯỚC khi ghi dòng nào (không ghi một phần).
         if (created.Any(x => Math.Abs(x.Total) > FolioRules.MaxTotal))
             return StopAt(nameof(m.Amount), FolioRules.MsgTotalLimit);
+        var effective = await CompensationRowsAsync(ctx.Reservation.Id, ct);
+        if (CompensationAppearedUnderSharedLock(exclusive, effective))
+            return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
+        if (FolioRules.FindCompensationOver(effective, effective.Concat(created.Select((x, i) => CompensationRow(x, -1 - i))).ToList()) is { } over)
+            return Stop(FolioRules.CodeCompensationOver, FolioRules.MsgCompensationOver(over.Service, over.Compensation));   // R-08-02-38: giảm dịch vụ không để đền bù vượt
 
         await LockStockProductsAsync([], itemRows.Values.SelectMany(x => x).Select(x => x.ProductId), timeout, ct);   // K59 (A-118, R-12-05-16): SAU khoá Transaction, TRƯỚC lần ghi đầu
         var all = new List<Transaction>();

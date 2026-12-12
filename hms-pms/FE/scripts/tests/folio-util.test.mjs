@@ -229,7 +229,7 @@ test('Đền bù ≤ số khách còn nợ; giảm giá vượt nợ chỉ cản
 // ── (7) thân lệnh ──────────────────────────────────────────────────────────
 const KEYS = {
   service: ['reservationId', 'serviceId', 'useReservationRoomId', 'folioReservationRoomId', 'page', 'quantity', 'price', 'discountRate', 'discountPrice', 'note', 'products', 'expectedDate', 'requestId'],
-  payment: ['reservationId', 'kind', 'serviceId', 'folioReservationRoomId', 'page', 'amount', 'paymentRef', 'note', 'confirmDuplicateRef', 'expectedDate', 'requestId'],
+  payment: ['reservationId', 'kind', 'serviceId', 'folioReservationRoomId', 'page', 'amount', 'paymentRef', 'note', 'confirmDuplicateRef', 'expectedDate', 'requestId', 'payFor', 'payForRoomId'],
   compensation: ['reservationId', 'useReservationRoomId', 'folioReservationRoomId', 'page', 'amount', 'reason', 'expectedDate', 'requestId'],
   discount: ['reservationId', 'serviceId', 'useReservationRoomId', 'folioReservationRoomId', 'page', 'isPercent', 'amount', 'percent', 'reason', 'expectedDate', 'requestId'],
   adjust: ['reservationId', 'transactionIds', 'mode', 'quantity', 'percent', 'amount', 'products', 'reason', 'expectedDate', 'requestId'],
@@ -562,7 +562,7 @@ test('Phòng phát sinh điền sẵn không đổi theo đích ghi; một phòn
 });
 
 test('Lưới món: số lượng 0, nút − / + kẹp 0…trần và giữ ≤ 3 chữ số lẻ', () => {
-  assert.deepEqual(u.productRowsOf({ products: [{ productId: 1, name: 'Bia', price: 20000 }] }), [{ productId: 1, name: 'Bia', defaultPrice: 20000, quantity: 0, price: 20000, stock: null }]);
+  assert.deepEqual(u.productRowsOf({ products: [{ productId: 1, name: 'Bia', price: 20000 }] }), [{ productId: 1, name: 'Bia', defaultPrice: 20000, quantity: 0, price: 20000, stock: null, unitName: null }]);
   assert.deepEqual(u.productRowsOf(null), []);
   assert.equal(u.stepQuantity(null, -1, 999), 0);
   assert.equal(u.stepQuantity(1.2346, 1, 999), 2.235);
@@ -691,4 +691,62 @@ test('Danh sách đơn: ô Phòng một dòng «… +n», mã đang tìm đứng
   assert.equal(u.withOrderSummaries(res, null), res);
   const failed = { status: false, data: null };
   assert.equal(u.withOrderSummaries(failed, [{ reservationId: 1, roomCodes: [], hiddenOwingCount: 0, hiddenOwingAmount: 0 }]), failed);
+});
+
+// ── v2.8 (dev 2026-12-10): nút theo LOẠI dịch vụ · hộp Thêm dịch vụ hai / ba cột ──────────────────────
+const svcOf = (id, serviceTypeId, serviceTypeName) => ({ id, serviceTypeId, serviceTypeName });
+const typeList = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `L${i + 1}`, count: 2 }));
+
+test('v2.8 loại dịch vụ: gom theo thứ tự xuất hiện, đếm số dịch vụ; không dịch vụ ghi được ⇒ không loại ⇒ không nút', () => {
+  const list = [svcOf(1, 7, 'Ăn uống'), svcOf(2, 3, 'Phụ phí'), svcOf(3, 7, 'Ăn uống'), svcOf(4, 7, 'Ăn uống')];
+  assert.deepEqual(u.serviceTypesOf(list), [{ id: 7, name: 'Ăn uống', count: 3 }, { id: 3, name: 'Phụ phí', count: 1 }]);
+  assert.deepEqual(u.serviceTypesOf([]), [], 'loại không có dịch vụ ghi được thì không có mặt trong danh sách');
+  assert.deepEqual(u.splitTypeButtons(u.serviceTypesOf([])), { buttons: [], more: [] });
+});
+
+test('v2.8 nút loại: ≤ 5 loại ⇒ tất cả là nút; nhiều hơn ⇒ 4 nút + «Khác (n)» (menu không bao giờ chỉ một mục)', () => {
+  assert.equal(u.FOLIO_TYPE_BUTTONS_MAX, 5);
+  for (const n of [1, 4, 5]) {
+    const split = u.splitTypeButtons(typeList(n));
+    assert.deepEqual([split.buttons.length, split.more.length], [n, 0], `${n} loại: không có «Khác»`);
+  }
+  const six = u.splitTypeButtons(typeList(6));
+  assert.deepEqual([six.buttons.map((t) => t.id), six.more.map((t) => t.id)], [[1, 2, 3, 4], [5, 6]], '6 loại: 4 nút + menu 2 mục');
+  const nine = u.splitTypeButtons(typeList(9));
+  assert.deepEqual([nine.buttons.length, nine.more.length], [4, 5]);
+  assert.deepEqual([...nine.buttons, ...nine.more].map((t) => t.id), typeList(9).map((t) => t.id), 'không rơi / không lặp loại nào');
+});
+
+test('v2.8 kiểu hộp theo loại: mở từ nút loại ⇒ hai cột (dialog-xl) KỂ CẢ loại một dịch vụ · không loại / loại không còn dịch vụ ⇒ ba cột (dialog-2xl)', () => {
+  const types = [{ id: 7, name: 'A', count: 3 }, { id: 3, name: 'B', count: 1 }];
+  assert.deepEqual([u.postBoxModeOf(types, 3), u.postBoxModeOf(types, 7), u.postBoxModeOf(types, 9), u.postBoxModeOf(types, undefined), u.postBoxModeOf(types, null)], ['double', 'double', 'triple', 'triple', 'triple']);
+  assert.deepEqual(['double', 'triple'].map((mode) => u.postBoxPanelOf(mode)), ['dialog-xl', 'dialog-2xl']);
+  assert.deepEqual(u.lockedTypeOf(types, 7), types[0]);
+  assert.deepEqual([u.lockedTypeOf(types, 9), u.lockedTypeOf(types, undefined), u.lockedTypeOf([{ id: 1, name: 'x', count: 0 }], 1)], [null, null, null]);
+});
+
+test('v2.8 tự chọn dịch vụ: chỉ khi loại có ĐÚNG MỘT dịch vụ ghi được', () => {
+  const list = [svcOf(1, 7, 'Ăn uống'), svcOf(2, 3, 'Phụ phí'), svcOf(3, 7, 'Ăn uống')];
+  assert.equal(u.singleServiceOfType(list, 3)?.id, 2);
+  assert.equal(u.singleServiceOfType(list, 7), null, 'hai dịch vụ ⇒ người ghi chọn');
+  assert.equal(u.singleServiceOfType(list, 9), null);
+  assert.equal(u.singleServiceOfType(list, undefined), null);
+  assert.equal(u.singleServiceOfType(list, null), null);
+});
+
+test('dải đầu: «Tiền dịch vụ» gồm tiền phòng, phí huỷ, đền bù và dịch vụ còn lại — không tách tiền phòng (dev 2026-12-11)', () => {
+  // đơn BK-2026-00006: tiền phòng 1.200.000 + dịch vụ 100.000 ⇒ 1.300.000, đúng số «Tổng tiền dịch vụ» của đơn đặt phòng
+  assert.equal(u.orderCharges({ totalRoom: 1_200_000, totalCancelFee: 0, totalCompensation: 0, totalService: 100_000 }), 1_300_000);
+  assert.equal(u.orderCharges({ totalRoom: 500_000, totalCancelFee: 200_000, totalCompensation: 50_000, totalService: -30_000 }), 720_000, 'giảm giá âm giữ dấu');
+  const html = readFileSync(join(DIR, 'main', 'folio-main.component.html'), 'utf8');
+  assert.deepEqual([...html.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]), ['orderer', 'service', 'paid', 'balance'], 'bốn ô: không «Tiền phòng», «Phí huỷ», «Đền bù»');
+  assert.match(html, /\{\{ money\(chargeTotal\) \}\}/);
+});
+
+test('tách tiền phòng khỏi nút loại: loại chứa ROOM_DAY / ROOM_HOUR không có nút riêng, dịch vụ ghi tay của nó vào «Tiền phòng ▾»', () => {
+  const list = [svcOf(1, 11, 'Tiền phòng'), svcOf(2, 13, 'Ăn uống')];
+  const elsewhere = [{ serviceTypeId: 11, bindingCode: 'ROOM_DAY' }, { serviceTypeId: 12, bindingCode: 'CANCEL_FEE' }];
+  const out = u.splitRoomType(list, elsewhere, u.serviceTypesOf(list));
+  assert.deepEqual([out.types.map((t) => t.id), out.manual.map((s) => s.id)], [[13], [1]]);
+  assert.deepEqual(u.splitRoomType(list, [], u.serviceTypesOf(list)).types.map((t) => t.id), [11, 13], 'chưa gán dịch vụ tiền phòng ⇒ giữ mọi nút loại');
 });

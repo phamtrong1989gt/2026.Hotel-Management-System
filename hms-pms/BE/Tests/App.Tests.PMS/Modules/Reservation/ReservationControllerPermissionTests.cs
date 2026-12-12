@@ -79,10 +79,12 @@ public sealed class ReservationControllerPermissionTests
         ["PreviewRoomPrices"] = "EditRoomPrice",
         ["EditRoomPrices"] = "EditRoomPrice",
         ["GetMoneySummary"] = "Detail",
-        ["SearchPayments"] = "Detail",
+        ["GetTransactions"] = "Detail",
         ["GetHistory"] = "Detail",
         // Hộp vệ tinh nhóm B (dev chốt 2026-12-03): xem trước thao tác nhạy cảm đọc bằng Detail; ô chọn khách có số giấy tờ đầy đủ chỉ quyền ManageGuest (D90)
         ["PreviewChange"] = "Detail",
         ["SearchGuestCustomers"] = "ManageGuest",
+        // decisions #133: cùng tra cứu, từ khoá trong thân POST (số giấy tờ không lên URL) — phải cùng quyền với đường GET
+        ["SearchGuestCustomersByBody"] = "ManageGuest",
     });
 }

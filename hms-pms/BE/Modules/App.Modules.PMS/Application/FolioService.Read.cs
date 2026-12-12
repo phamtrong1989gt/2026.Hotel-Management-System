@@ -82,8 +82,10 @@ public partial class FolioService
         {
             new() { FolioKey = 0, Code = "MAIN", Balance = bills.Where(x => x.FolioReservationRoomId == null).Sum(x => x.Total), IsClosed = IsFolioClosed(ctx, null, bills) },
         };
+        var due = await RoomDuesAsync(ctx.Reservation.Id, ct);
         cards.AddRange(ctx.Rooms.Select(room => new FolioCardDTO
         {
+            RoomDue = due.GetValueOrDefault(room.Id),
             FolioKey = room.Id, Code = room.Id.ToString(), RoomCode = room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : null,
             RoomStatus = (byte)room.Status, Balance = bills.Where(x => x.FolioReservationRoomId == room.Id).Sum(x => x.Total), IsClosed = IsFolioClosed(ctx, room.Id, bills),
         }));
@@ -275,7 +277,7 @@ public partial class FolioService
             dto.RelatedIds = related.Select(x => x.Id).Concat(tx.ReferentId is { } referent ? [referent] : []).Distinct().Order().ToList();
             dto.ReplacedById = related.FirstOrDefault(x => x.ReferentType == ReferentReplace)?.Id;
             dto.FolioName = FolioRules.FolioName(tx.FolioReservationRoomId);
-            await FillRemainingAndReplaceAsync(dto, tx, related, items, ct);
+            await FillRemainingAsync(dto, tx, related, items, ct);
             return APIResponseWith<FolioTransactionDetailDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FolioTransactionDetailDTO>(ex); }
@@ -335,6 +337,15 @@ public partial class FolioService
                 default:
                     picked = allServices.Where(x => !x.IsDiscountTrans && types.TryGetValue(x.ServiceTypeId, out var t) && t.Nature == EServiceTypeNature.Revenue
                         && FolioRules.RouteMessage(bindingCodes.GetValueOrDefault(x.Id), false) is null).OrderBy(x => x.Name);
+                    // dev «2b» 2026-12-10: dịch vụ doanh thu ghi ở chỗ khác vẫn HIỆN (mờ) kèm nơi ghi được — chỉ hiển thị, lệnh ghi dịch vụ vẫn từ chối (R-08-02-5).
+                    foreach (var service in allServices.OrderBy(x => x.Name))
+                    {
+                        if (!types.TryGetValue(service.ServiceTypeId, out var type) || type.Nature != EServiceTypeNature.Revenue)
+                            continue;
+                        var binding = bindingCodes.GetValueOrDefault(service.Id);
+                        if (FolioRules.RouteOf(binding, service.IsDiscountTrans) is { } route)
+                            dto.ElsewhereServices.Add(new FolioElsewhereServiceDTO { Id = service.Id, Name = service.Name, ServiceTypeId = service.ServiceTypeId, ServiceTypeName = type.Name, Route = route, BindingCode = binding });
+                    }
                     dto.CanOpen = hasOpenRoom && picked.Any();
                     dto.BlockedReason = hasOpenRoom ? null : "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở";
                     break;
@@ -348,12 +359,14 @@ public partial class FolioService
             var (saleWarehouses, saleStock) = await SaleStockAsync(itemServices, itemServices.Count > 0 && products.Values.Any(x => x.UseWarehouse), systemDate, ct);
             decimal? StockOf(int serviceId, Product product)
                 => product.UseWarehouse && saleWarehouses.GetValueOrDefault(serviceId) is { } warehouse ? saleStock.GetValueOrDefault((warehouse, product.Id)) : null;
+            var unitIds = products.Values.Select(x => x.UnitId).Where(x => x > 0).Distinct().ToList();
+            var units = _units is null || unitIds.Count == 0 ? [] : (await _units.GetAllAsync(x => unitIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
             dto.Services = pickedList.Select(x => new FolioServiceOptionDTO
             {
                 Id = x.Id, Code = x.Code, Name = x.Name, ServiceTypeId = x.ServiceTypeId, ServiceTypeName = types.TryGetValue(x.ServiceTypeId, out var t) ? t.Name : string.Empty,
                 Price = x.Price, TaxRate = x.TaxRate, ServiceCharge = x.ServiceCharge, IsNET = x.IsNET, BillType = (byte)x.BillType, IsAllowEditPrice = x.IsAllowEditPrice,
                 RequireRoom = t?.RequireRoom ?? false, IsCash = x.IsCash, RequirePaymentRef = x.RequirePaymentRef, ValidFrom = x.ValidFrom, ValidTo = x.ValidTo,
-                Products = productLinks.Where(l => l.ServiceId == x.Id && products.ContainsKey(l.ProductId)).Select(l => new FolioProductOptionDTO { ProductId = l.ProductId, Name = products[l.ProductId].Name, Price = products[l.ProductId].Price, Stock = StockOf(x.Id, products[l.ProductId]) }).OrderBy(p => p.Name).ToList(),
+                Products = productLinks.Where(l => l.ServiceId == x.Id && products.ContainsKey(l.ProductId)).Select(l => new FolioProductOptionDTO { ProductId = l.ProductId, Name = products[l.ProductId].Name, Price = products[l.ProductId].Price, UnitName = units.GetValueOrDefault(products[l.ProductId].UnitId), Stock = StockOf(x.Id, products[l.ProductId]) }).OrderBy(p => p.Name).ToList(),
             }).ToList();
             return APIResponseWith<FolioPostContextDTO>.StatusOk(dto);
         }
@@ -394,8 +407,8 @@ public partial class FolioService
         };
     }
 
-    /// <summary>Số lượng CÒN LẠI (A-111 mục 6a) và lý do không «Huỷ và ghi lại» được (R-08-04-31) cho hộp chi tiết / điều chỉnh. Chỉ đọc, không khoá.</summary>
-    private async Task FillRemainingAndReplaceAsync(FolioTransactionDetailDTO dto, Transaction tx, List<Transaction> related, List<TransactionItem> items, CancellationToken ct)
+    /// <summary>Số lượng CÒN LẠI (A-111 mục 6a) cho hộp chi tiết / điều chỉnh. Chỉ đọc, không khoá.</summary>
+    private async Task FillRemainingAsync(FolioTransactionDetailDTO dto, Transaction tx, List<Transaction> related, List<TransactionItem> items, CancellationToken ct)
     {
         var adjustments = related.Where(x => x.ReferentType == ReferentEdit && x.Page != FolioRules.CancelledPage).ToList();
         if (tx.Nature == 0 && tx.ReferentType != ReferentEdit && tx.ReferentType != ReferentCreateCancel && tx.Page != FolioRules.CancelledPage)
@@ -411,18 +424,6 @@ public partial class FolioService
                 foreach (var item in dto.Items)
                     item.RemainingQuantity = left.GetValueOrDefault(item.ProductId);
             }
-        }
-
-        var ctx = await LoadContextAsync(tx.ReservationId, ct);
-        var date = (await _timeSystem.GetAsync(ct))?.Date;
-        if (ctx is null || date is null)
-            return;
-        var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
-        var reversals = related.Where(x => x.ReferentType == ReferentCreateCancel).ToList();
-        if (ReplaceBlock(ctx, tx, date.Value, bills, reversals, adjustments) is { } block)
-        {
-            dto.ReplaceBlockCode = block.Code;
-            dto.ReplaceBlockMessage = block.Message;
         }
     }
 }

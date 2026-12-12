@@ -37,7 +37,7 @@ public sealed class HousekeepingCheckOutUndoneHandler : IEventHandler<Reservatio
     /// Hàm làm gì: xử lý EV-27. Tham số: <paramref name="event"/> — sự kiện hoàn tác Check-out; <paramref name="ct"/> — token huỷ. Trả về: tác vụ hoàn tất khi đã lưu (chưa commit — nơi phát commit).
     /// Tác dụng phụ: khi trả trạng thái — sửa hai cột buồng phòng (mốc = giờ rời thực của sự kiện, R-05-03-12), một dòng nhật ký «Hoàn tác Check-out: phòng …: HousekeepingStatus: cũ → mới», EV-16, <c>SaveChanges</c>.
     /// </summary>
-    /// <remarks>[Rule] R-05-03-26: chưa ai cập nhật sau giờ rời thực (mốc trống hoặc ≤ <c>ActualCheckOutTime</c>) ∧ <c>PrevHousekeepingStatus</c> có và khác hiện tại ⇒ trả về; ngược lại không ghi, không EV-16, vẫn thành công.
+    /// <remarks>[Rule] R-05-03-26: chưa ai cập nhật sau lúc ghi Check-out (mốc trống hoặc ≤ <c>CheckedOutAt</c>; sự kiện cũ dùng <c>ActualCheckOutTime</c>) ∧ <c>PrevHousekeepingStatus</c> có và khác hiện tại ⇒ trả về; ngược lại không ghi, không EV-16, vẫn thành công.
     /// Sự kiện không mang giờ rời thực (dữ liệu cũ) ⇒ không so được mốc ⇒ KHÔNG trả [AI-PROPOSED].</remarks>
     /// <param name="event">Sự kiện EV-27.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -46,11 +46,11 @@ public sealed class HousekeepingCheckOutUndoneHandler : IEventHandler<Reservatio
     {
         ArgumentNullException.ThrowIfNull(@event);
         var room = await LoadRoomAsync(@event.HotelId, @event.RoomId, ct);
-        if (@event.ActualCheckOutTime is not { } actual
-            || !HousekeepingAutoRules.ShouldRestoreOnUndoCheckout(room.HousekeepingStatus, room.HousekeepingUpdatedAt, @event.PrevHousekeepingStatus, actual))
+        if ((@event.CheckedOutAt ?? @event.ActualCheckOutTime) is not { } stamp
+            || !HousekeepingAutoRules.ShouldRestoreOnUndoCheckout(room.HousekeepingStatus, room.HousekeepingUpdatedAt, @event.PrevHousekeepingStatus, stamp))
             return;
 
-        await HousekeepingStatusWriter.ApplyStatusAsync(room, @event.PrevHousekeepingStatus!.Value, actual, HousekeepingAutoRules.SourceUndoCheckout, _logService, _events, null, ct);
+        await HousekeepingStatusWriter.ApplyStatusAsync(room, @event.PrevHousekeepingStatus!.Value, stamp, HousekeepingAutoRules.SourceUndoCheckout, _logService, _events, null, ct);
         _rooms.Update(room);
         await _rooms.SaveChangesAsync(ct);
     }

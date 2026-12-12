@@ -1,31 +1,25 @@
 // housekeeping.component.ts — màn chủ «Buồng phòng» (screens.yaml HousekeepingList, type: list; route FE `housekeeping` = RouterLink của adm.RoleController Housekeeping, script sso-105).
-// ĐIỂM VÀO của M1–M4 (decisions #1: Lịch / Bảng phòng F-05-01 / 02 chưa sinh) — KHÔNG thêm tính năng: lưới phòng đang sử dụng (máy chủ áp tập hiển thị R-05-03-6), hàng chip theo trạng thái buồng phòng (chọn nhiều),
-// nút dòng «Đổi trạng thái buồng phòng» (M1), hàng loạt «Đặt trạng thái buồng phòng» (M3) + «Chọn tất cả theo bộ lọc» (SelectAll — R-05-03-16), nút trang «Chế độ gọn» (M2: năm nút ct-choice-group mỗi hàng — R-05-03-14).
-// Quyền (RD-75, fail-closed): Index (đọc) · Update (K65 — mọi lệnh ghi). Thiếu Update ⇒ M1 chỉ đọc, ẩn hàng loạt / đổi nhanh. Không Thêm / Xoá / Xuất / Nhập (R-05-03-3, A-117 mục 5).
+// ĐIỂM VÀO của M1, M3, M4 (decisions #1) — lưới phòng đang sử dụng (máy chủ áp tập hiển thị R-05-03-6), hàng chip theo trạng thái buồng phòng (chọn nhiều), ô lọc ở MỌI cột + «Bộ lọc» nâng cao của lõi,
+// nút dòng «Đổi trạng thái buồng phòng» (M1) + «Lịch sử» hiện THẲNG (không menu ⋮), nút «Đặt trạng thái (N phòng)» ở chân bảng (M3) cho các phòng đã tích. KHÔNG nút đặt trạng thái cho mọi phòng theo bộ lọc (dev 2026-12-11, decisions #25).
+// KHÔNG còn «Chế độ gọn» / đổi nhanh ở màn này (dev 2026-12-11, decisions #25) — API QuickUpdate giữ cho Sơ đồ phòng.
+// Quyền (RD-75, fail-closed): Index (đọc) · Update (K65 — mọi lệnh ghi). Thiếu Update ⇒ M1 chỉ đọc, ẩn hàng loạt. Không Thêm / Xoá / Xuất / Nhập (R-05-03-3, A-117 mục 5).
 
 import { Component, Injector, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
-  pageBtn, rowBtn, bulkBtn,
-  cellName, cellText, cellCategory, cellDateTime, findText, findSelect,
+  rowBtn,
+  cellName, cellText, cellCategory, cellDateTime, findText, findSelect, findDateRange,
 } from '@ui/base/base-main-module.component';
 import {
-  HK_QUICK_ORDER, HK_STATUS_ICONS, HOUSEKEEPING_PAGE_SIZE, HousekeepingRoomDTO, HousekeepingSelectAllDTO, HousekeepingSelectionDTO,
+  HK_STATUS_ICONS, HOUSEKEEPING_PAGE_SIZE, HousekeepingOptionDTO, HousekeepingRoomDTO, HousekeepingSelectionDTO,
 } from './housekeeping.model';
 import { HousekeepingService } from './housekeeping.service';
-import { UpdateOutcomeKind, buildQuickPayload, quickMessageKey, readUpdateOutcome } from './housekeeping.util';
 import { HousekeepingEditComponent } from './edit/housekeeping-edit.component';
 import { HousekeepingBatchComponent } from './batch/housekeeping-batch.component';
-
-/** Dòng thông báo ngắn dưới một hàng ở chế độ gọn. */
-interface QuickNote {
-  kind: UpdateOutcomeKind;
-  text: string;
-}
 
 @Component({
   selector: 'app-housekeeping',
@@ -40,39 +34,28 @@ export class HousekeepingComponent extends BaseMainModuleComponent<HousekeepingR
   override tableColumnSettingKey = this.moduleName;
   override modulePrefix = 'housekeeping';
 
-  /** Thứ tự + biểu tượng năm nút đổi nhanh (M2). */
-  readonly quickOrder = HK_QUICK_ORDER;
-  readonly statusIcons = HK_STATUS_ICONS;
-
-  /** Chế độ gọn (M2) đang bật. */
-  compact = false;
-
-  /** Hàng đang chờ kết quả đổi nhanh (khoá nhóm nút của hàng đó). */
-  readonly busyRows = new Set<number>();
-
-  /** Dòng thông báo ngắn dưới hàng (theo Id phòng). */
-  readonly quickNotes = new Map<number, QuickNote>();
-
-  /** Số lần hàng đã nhận kết quả đổi nhanh — đổi khoá `track` để nhóm nút vẽ lại đúng giá trị máy chủ (ERR-BUSY giữ nhãn cũ — R-05-03-14). */
-  readonly quickVersion = new Map<number, number>();
-
-  /** Màn đã rời (dừng xử lý kết quả về muộn — lessons #25). */
+  /** Màn đã rời (bỏ kết quả về muộn — lessons #25). */
   private destroyed = false;
 
-  // Cột theo screens.yaml HousekeepingList.columns: ô chọn · STT · Mã (sticky, ô tìm) · Khu vực · Tầng · Loại phòng (chỉ hiện — KHÔNG ô lọc: ô chọn có phạm vi của module Phòng đòi quyền Room/Index mà nhân viên buồng phòng
-  // có thể không có, decisions #13) · Buồng phòng (pill + ô lọc chọn nhiều — cột của chip) · Ghi chú · Cập nhật lần cuối.
+  // Cột theo screens.yaml HousekeepingList.columns: ô chọn · STT · Mã (sticky) · Khu vực · Tầng · Loại phòng · Buồng phòng (pill + chọn nhiều — cột của chip) · Ghi chú · Cập nhật lần cuối (khoảng ngày).
+  // Ba ô chọn vị trí đọc danh sách màn NẠP SẴN từ API tra của CHÍNH module (quyền Housekeeping/Index — người không có quyền module Phòng vẫn lọc được, decisions #25): mở ô là thấy đủ, «Bộ lọc nâng cao» cũng đọc được; Tầng thu hẹp theo Khu vực đang lọc.
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
     col('code', { codeLength: 10, sticky: true, cell: cellName(), find: findText() }),
-    col('zoneName', { width: '160px', sortable: false, cell: cellText() }),
-    col('floorName', { width: '140px', sortable: false, cell: cellText() }),
-    col('roomTypeName', { width: '160px', sortable: false, cell: cellText() }),
-    col('housekeepingStatus', { width: '170px', cell: cellCategory('housekeepingStatuses', { pill: true, icons: HK_STATUS_ICONS }), find: findSelect('housekeepingStatuses', { multi: true }) }),
-    col('housekeepingNote', { width: '240px', sortable: false, cell: cellText() }),
-    col('housekeepingUpdatedAt', { width: '160px', cell: cellDateTime() }),
+    col('zoneName', { width: '120px', sortable: false, cell: cellText(), find: { type: 'select', param: 'zoneId', label: 'displayName', items: () => this.zoneOptions } }),
+    col('floorName', { width: '110px', sortable: false, cell: cellText(), find: { type: 'select', param: 'floorId', label: 'displayName', items: () => this.floorOptions, dependsOn: 'zoneId', dependsFk: 'zoneId' } }),
+    col('roomTypeName', { width: '130px', sortable: false, cell: cellText(), find: { type: 'select', param: 'roomTypeId', label: 'displayName', items: () => this.roomTypeOptions } }),
+    col('housekeepingStatus', { width: '140px', cell: cellCategory('housekeepingStatuses', { pill: true, icons: HK_STATUS_ICONS }), find: findSelect('housekeepingStatuses', { multi: true }) }),
+    col('housekeepingNote', { width: '150px', sortable: false, cell: cellText(), find: findText() }),
+    col('housekeepingUpdatedAt', { width: '150px', cell: cellDateTime(), find: findDateRange({ compact: true }) }),
     colAction(),
   ];
+
+  /** Danh sách của ba ô lọc vị trí (rỗng tới khi {@link loadOptions} về). */
+  zoneOptions: HousekeepingOptionDTO[] = [];
+  floorOptions: HousekeepingOptionDTO[] = [];
+  roomTypeOptions: HousekeepingOptionDTO[] = [];
 
   /** FAIL-CLOSED quyền (RD-75): quyền spec khai mà SSO chưa có RoleAction nhận khoá giả ⇒ nút ẩn thay vì bấm ra 403. Quyền của màn: Index · Update. */
   override initGetRoleKey() {
@@ -87,49 +70,57 @@ export class HousekeepingComponent extends BaseMainModuleComponent<HousekeepingR
     this.initStatusChips({ param: 'housekeepingStatus', multi: true }, () => this.categoryData?.['housekeepingStatuses'] ?? [], (p) => this.service.count(p));
   }
 
-  /** Cỡ trang mặc định 50 (DC-14; BE kẹp tối đa 100). */
-  protected override get defaultPageSize(): number { return HOUSEKEEPING_PAGE_SIZE; }
+  /** Dựng màn: vòng đời lớp nền rồi nạp danh sách của ba ô lọc vị trí. */
+  override ngOnInit() {
+    super.ngOnInit();
+    this.loadOptions();
+  }
 
-  /** Rời màn: không xử lý kết quả đổi nhanh về muộn. */
+  /** Đổi khách sạn / vai trò / tài khoản (lessons #25): bỏ danh sách của khách sạn cũ rồi nạp lại. */
+  protected override onContextChanged(change: ContextChange): void {
+    this.zoneOptions = [];
+    this.floorOptions = [];
+    this.roomTypeOptions = [];
+    this.loadOptions();
+  }
+
+  /** Nạp ba danh sách (GET SearchZones · SearchFloors · SearchRoomTypes); đáp ứng của vai trò cũ hoặc về sau khi rời màn thì bỏ. */
+  private loadOptions(): void {
+    if (!this.hasRole(this.roleKey['Index'])) return;
+    const turn = this.roleContext.currentDepartment;
+    const load = (action: 'SearchZones' | 'SearchFloors' | 'SearchRoomTypes', apply: (list: HousekeepingOptionDTO[]) => void): void => {
+      this.service.searchOptions(action).subscribe({
+        next: (res) => {
+          if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
+          apply(this.responseAdapter.payload<HousekeepingOptionDTO[]>(res) ?? []);
+          this.cdr.markForCheck();
+        },
+      });
+    };
+    load('SearchZones', (list) => { this.zoneOptions = list; });
+    load('SearchFloors', (list) => { this.floorOptions = list; });
+    load('SearchRoomTypes', (list) => { this.roomTypeOptions = list; });
+  }
+
+  /** Rời màn: kết quả về muộn không được áp. */
   ngOnDestroy(): void {
     this.destroyed = true;
   }
 
-  // Nút trang: Chế độ gọn (M2) · Chọn tất cả theo bộ lọc → M3 · Lịch sử (lõi) · nút chuẩn · Trợ giúp.
+  /** Cỡ trang mặc định 50 (DC-14; BE kẹp tối đa 100). */
+  protected override get defaultPageSize(): number { return HOUSEKEEPING_PAGE_SIZE; }
+
+  // Nút trang: Lịch sử (lõi) · nút chuẩn · Trợ giúp.
   get pageActions() {
-    return [
-      pageBtn(this.compact ? 'table_rows' : 'view_agenda', this.translate.instant(this.compact ? 'housekeeping.action.tableMode' : 'housekeeping.action.compactMode'), () => this.toggleCompact(), { role: this.roleKey.Index }),
-      pageBtn('select_all', this.translate.instant('housekeeping.action.selectAllFiltered'), () => this.openBatchForFilter(), { role: this.roleKey.Update }),
-      this.historyPageAction,
-      ...this.basePageActions,
-      this.baseHelpAction,
-    ];
+    return [this.historyPageAction, ...this.basePageActions, this.baseHelpAction];
   }
 
-  // Nút dòng: «Đổi trạng thái buồng phòng» (mở M1 — chỉ đọc khi thiếu Update, R-05-03-38) + Lịch sử.
+  // Nút dòng: HIỆN THẲNG (out) — «Đổi trạng thái buồng phòng» (mở M1 — chỉ đọc khi thiếu Update, R-05-03-38) + Lịch sử; không còn menu ⋮.
   get rowActions() {
     return [
-      rowBtn('edit_note', (el: HousekeepingRoomDTO) => this.openRoom(el), { label: this.translate.instant('housekeeping.action.update'), role: this.roleKey.Index, readSafe: true }),
-      this.historyRowAction,
+      rowBtn('edit_note', (el: HousekeepingRoomDTO) => this.openRoom(el), { tooltip: this.translate.instant('housekeeping.action.update'), role: this.roleKey.Index, readSafe: true, out: true }),
+      { ...this.historyRowAction, out: true },
     ];
-  }
-
-  // Menu «Hành động (N)»: Đặt trạng thái buồng phòng cho các dòng đã chọn (M3).
-  get bulkActions() {
-    return [
-      bulkBtn('rule', this.translate.instant('housekeeping.action.batch'), () => this.openBatchForSelected(), { role: this.roleKey.Update }),
-    ];
-  }
-
-  /** Tên dòng ở hộp lô / báo cáo: mã phòng. */
-  protected override bulkItemName(item: any): string {
-    return item?.code ?? item?.id;
-  }
-
-  /** Bật / tắt chế độ gọn (M2) — cùng dữ liệu lưới, chỉ đổi cách vẽ. */
-  toggleCompact(): void {
-    this.compact = !this.compact;
-    this.quickNotes.clear();
   }
 
   /** Mở hộp M1 cho một phòng (`dialog-md`); hộp tự nạp lại phòng mới nhất (GetById). Đóng sau khi lưu ⇒ tải lại lưới + chip. */
@@ -144,59 +135,12 @@ export class HousekeepingComponent extends BaseMainModuleComponent<HousekeepingR
     this.openBatch(rooms);
   }
 
-  /**
-   * «Chọn tất cả theo bộ lọc»: máy chủ trả Id + mã + trạng thái đang lưu của phòng khớp bộ lọc đang áp (R-05-03-16), cắt 1000 ở CSDL kèm cờ «bị cắt» ⇒ cảnh báo rằng chỉ 1000 phòng đầu (theo mã) được đặt, rồi mở M3.
-   */
-  async openBatchForFilter(): Promise<void> {
-    const params = { ...this.convertArrayParamsToString(this.params) } as Record<string, unknown>;
-    delete params['pageIndex'];
-    delete params['pageSize'];
-    const res = await firstValueFrom(this.service.selectAll(params));
-    if (this.destroyed) return;
-    const payload = this.responseAdapter.payload<HousekeepingSelectAllDTO>(res);
-    const rows = payload?.rooms ?? [];
-    if (!rows.length) {
-      this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.nothingSelected') });
-      return;
-    }
-    if (payload?.truncated) this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.truncated', { n: rows.length }) });
-    this.openBatch(rows);
-  }
-
-  /** Mở M3 (`dialog-xl`); đóng hộp (kể cả khi lô còn chạy) ⇒ tải lại lưới + chip. */
+  /** Mở M3 (`dialog-md`; hộp tự nới `dialog-xl` khi sang bảng kết quả); đóng hộp (kể cả khi lô còn chạy) ⇒ tải lại lưới + chip. */
   private openBatch(rooms: HousekeepingSelectionDTO[]): void {
     if (!rooms.length) return;
-    this.openEditDialogAny(HousekeepingBatchComponent, { rooms }, 'dialog-xl', () => {
+    this.openEditDialogAny(HousekeepingBatchComponent, { rooms }, 'dialog-md', () => {
       this.selection.clear();
       this.searchPage();
     });
-  }
-
-  /**
-   * Đổi nhanh ở chế độ gọn (M2 — R-05-03-14): MỘT lệnh QuickUpdate, giá trị mong đợi = giá trị đang hiện ở hàng, ghi chú giữ nguyên; khoá nhóm nút của hàng trong lúc chờ.
-   * Kết quả hiện ngay ở hàng: OK / NO_CHANGE / ERR-STATE đặt lại nhãn theo giá trị máy chủ trả (ERR-STATE = nạp lại hàng); ERR-BUSY giữ nhãn cũ; luôn một dòng thông báo ngắn dưới hàng.
-   */
-  async quickSet(row: HousekeepingRoomDTO, status: number): Promise<void> {
-    if (!row || this.busyRows.has(row.id) || !this.hasRole(this.roleKey.Update)) return;
-    this.busyRows.add(row.id);
-    try {
-      const res = await firstValueFrom(this.service.quickUpdate(buildQuickPayload(row, status)));
-      if (this.destroyed) return;
-      const outcome = readUpdateOutcome(res);
-      const live = this.listData.find((x) => x.id === row.id);   // hàng có thể đã bị tải lại trong lúc chờ
-      if (live && outcome.status !== null && outcome.kind !== 'busy') live.housekeepingStatus = outcome.status;
-      this.quickNotes.set(row.id, { kind: outcome.kind, text: outcome.message || this.translate.instant(quickMessageKey(outcome.kind)) });
-    } catch {
-      if (!this.destroyed) this.quickNotes.set(row.id, { kind: 'error', text: this.translate.instant(quickMessageKey('error')) });
-    } finally {
-      this.busyRows.delete(row.id);
-      this.quickVersion.set(row.id, (this.quickVersion.get(row.id) ?? 0) + 1);
-      if (!this.destroyed) this.cdr.markForCheck();
-    }
-  }
-
-  /** Danh mục năm nút đổi nhanh (id + nhãn ngắn từ i18n) theo thứ tự M2. */
-  get quickOptions(): { id: number; name: string }[] {
-    return this.quickOrder.map((id) => ({ id, name: this.translate.instant(`housekeeping.quickLabel.${id}`) }));
   }
 }

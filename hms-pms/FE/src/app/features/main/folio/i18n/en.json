@@ -33,6 +33,7 @@
     "page": "Page",
     "quantity": "Quantity",
     "price": "Price",
+    "discountKind": "Discount type",
     "discountRate": "Discount %",
     "discountPrice": "Discount amount",
     "note": "Note",
@@ -103,7 +104,10 @@
       "adjMore": "+{{n}} adjustment rows",
       "adjLess": "Collapse adjustment rows",
       "tabsAria": "Choose a folio of the booking",
-      "filterBtn": "Filter"
+      "filterBtn": "Filter",
+      "typesLoading": "Loading service types",
+      "typesError": "Could not load service types.",
+      "typesRetry": "Reload"
     },
     "filter": {
       "all": "All",
@@ -114,7 +118,7 @@
       "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
-      "checkin": "Checked in",
+      "checkin": "In-house",
       "checkout": "Checked out",
       "unknown": "Unknown"
     },
@@ -128,7 +132,7 @@
     "btn": {
       "addService": "Add service",
       "compensation": "Post compensation",
-      "discount": "Order discount",
+      "discount": "Discount",
       "payment": "Payment",
       "deposit": "Deposit",
       "refund": "Refund",
@@ -137,19 +141,22 @@
       "payAll": "Pay all bills with a balance",
       "receipt": "Print receipt",
       "byRoom": "Post by room number",
+      "room": "Room charge",
       "roomCharge": "System room charges",
       "adjustAfter": "Adjust after check-out",
       "morePay": "More payments",
-      "moreWrite": "More postings"
+      "moreWrite": "More postings",
+      "addServiceType": "Add a {{type}} service",
+      "moreTypes": "More ({{n}})"
     },
     "menu": {
       "adjust": "Partial adjustment",
       "cancel": "Cancel transactions",
       "clearInfo": "Clear the order's guest information",
       "setting": "Folio settings",
-      "replace": "Cancel and re-post",
       "movePage": "Move page",
-      "moveFolio": "Move to folio"
+      "moveFolio": "Move to folio",
+      "split": "Split across rooms"
     },
     "lock": {
       "noRole": "You are not granted this action",
@@ -197,7 +204,8 @@
       "cancelled": "Cancelled",
       "detailOf": "View details of transaction {{id}}",
       "replaces": "Replaces {{id}}",
-      "replacedBy": "Replaced by {{id}}"
+      "replacedBy": "Replaced by {{id}}",
+      "split": "Split"
     },
     "product": {
       "name": "Product",
@@ -299,6 +307,12 @@
     "postCols": {
       "stock": "In stock {{n}}",
       "overStock": "over stock",
+      "colName": "Product",
+      "colUnit": "Unit",
+      "colStock": "Stock",
+      "colPrice": "Unit price",
+      "colQty": "Quantity",
+      "productTable": "Products",
       "types": "Service type",
       "services": "Services",
       "recent": "Recent",
@@ -326,7 +340,9 @@
       "searchProductLabel": "Find a product",
       "confirmTarget": "Posting to {{target}}, page {{page}}",
       "pendingDraft": "Not saved yet",
-      "discardOthers": "The charge was saved. Not saved yet: {{list}}."
+      "discardOthers": "The charge was saved. Not saved yet: {{list}}.",
+      "searchType": "Search in {{type}}",
+      "pickServiceLeft": "Pick a service from the list on the left"
     },
     "post": {
       "create": "Create",
@@ -344,7 +360,8 @@
         "confirmMessage": "Do you want to create it?",
         "net": "Tax and fee included",
         "notNet": "Tax and fee not included",
-        "wholeOrder": "Whole order (no room)"
+        "wholeOrder": "Whole order (no room)",
+        "titleType": "Add service · {{type}}"
       },
       "payment": {
         "title": {
@@ -375,7 +392,7 @@
         "ok": "Confirm compensation"
       },
       "discount": {
-        "title": "Order discount",
+        "title": "Discount",
         "group": "Discount",
         "serviceInfo": "Tax {{tax}}% · Service charge {{service}}% · Price includes tax and fee: {{net}}",
         "percentLocked": "A percentage discount only works with a service whose price includes tax and fee.",
@@ -463,7 +480,10 @@
           "detail": "Transaction detail box",
           "list": "Booking list",
           "post": "Add service box",
-          "pay": "Payment box"
+          "pay": "Payment box",
+          "compensation": "Compensation box",
+          "discount": "Discount box",
+          "onbehalf": "Pay on behalf box"
         },
         "state": {
           "folio": {
@@ -478,7 +498,10 @@
             "switched": "Switched to P.105 (write target changes)",
             "many": "Many folios (16)",
             "deep": "Deep nesting (3 pages + VOID)",
-            "auto-move": "Auto move to main"
+            "auto-move": "Auto move to main",
+            "no-post-role": "No permission to post services",
+            "types-loading": "Loading service types",
+            "types-error": "Service types load error"
           },
           "detail": {
             "pct": "Percent discount",
@@ -499,45 +522,75 @@
             "long": "Many orders · long names"
           },
           "post": {
-            "room": "Room Folio",
+            "room": "Food & drink · 3 services (2-column box)",
             "main-one": "MAIN · one room",
             "main-many": "MAIN · many rooms",
             "whole": "Whole booking",
             "recent": "Recent services",
             "error": "Load error",
             "loading": "Loading",
-            "minibar": "Product-based service",
-            "no-product": "Per product · none linked"
+            "minibar": "Minibar · 2 services (2-column box)",
+            "no-product": "Per product · none linked",
+            "long-type": "Very long type name",
+            "one-product": "1 service · by product (1-column box)",
+            "one-simple": "1 service · price × quantity (1-column box)",
+            "many-services": "Many services (7) · with search",
+            "typed": "Surcharges · typed"
           },
           "pay": {
             "owe": "Owing · prefilled",
             "credit": "Credit · refund",
             "deposit": "Deposit · empty",
             "one-method": "One method",
+            "error": "Load error",
+            "typed": "Typed · balance after",
+            "receivable": "Partner receivable",
+            "receivable-blocked": "Receivable · walk-in only"
+          },
+          "compensation": {
+            "default": "Default",
+            "typed": "Typed",
+            "auto-bill": "Debt bill auto-picked",
+            "blocked": "Blocked · no debt",
             "error": "Load error"
+          },
+          "discount": {
+            "default": "Default",
+            "typed": "Typed",
+            "many-services": "Two discount services",
+            "blocked": "Blocked"
+          },
+          "onbehalf": {
+            "default": "Default",
+            "typed": "Typed",
+            "auto-bill": "Debt bill auto-picked",
+            "blocked": "Blocked · no debt"
           }
         },
         "hint": {
           "folio": {
-            "empty": "The bill has no transactions: empty state with an Add service button (as in v2.3).",
+            "empty": "The bill has no transaction: empty state with ONE “Add service ▾” button that opens a menu of types (SRS: empty state comes with an Add service button), not a second copy of the type buttons.",
             "loading": "The table is reloading: old rows kept, dimmed, a small spinner in the filter row, tick boxes locked (as in v2.3).",
             "error": "Transactions could not be loaded: error box with Retry (as in v2.3).",
             "long": "Very long room names / several linked rooms / folio without a room / closed folio: the tab label is cut with «…» (hover for the full text); status and balance chips stay inside the column.",
-            "default": "Booking BK-2026-00018, folio P.103 page 1: the vertical tab «P.103 · Folio 10», joined with the panel, is the selected folio = the posting target; click another tab and the panel, the path «P.103 › Folio 10 › Page 1» and the posting target follow. «Add service» / «Payment» open the real dialogs over the screen (read-only «Post to» strip with the same path); the eye opens the Detail dialog; tick rows for «Partial adjustment». The «Separate cards» frame (dev bar) is the card list of the real screen, for comparison.",
+            "default": "Booking BK-2026-00018, Folio P.103 page 1: the vertical tab “P.103 · Folio 10” joined to the panel = selected Folio = write target. The Page row has a ghost “+” tab after the last tab; the write bar has ONE button per service type — pressing one opens the Add service box with that type preselected — a type with ≥ 2 services (Food & drink, Utilities) opens a two-column box; a type with a single service (Minibar, Surcharges) opens a ONE-column box with the service already chosen. “Payment” opens a real box over the screen; the eye opens the Detail box; ticking rows shows the selection bar. “Separate cards” (dev bar) is the current card list for comparison.",
             "main": "Master folio: the bill only holds the deposit.",
-            "cancelled": "Cancelled bill (page 100): rows muted and not selectable; write buttons locked with a reason.",
-            "selection": "3 rows ticked: the selection bar replaces the filter row: Move page · Move folio · Cancel and repost · Cancel. A folio has no adjustments: cancel and post again.",
+            "cancelled": "VOID bill (page 100): rows dimmed and not selectable; both rows of write buttons (service types, Payment…) are locked with a reason on hover. “Guest info” is locked too.",
+            "selection": "Three rows ticked ⇒ the selection bar replaces the filter row, same place and height: Move page · Move Folio · Cancel transaction. Folio has no adjustment: if a line is wrong, cancel it and post a new one.",
             "switched": "Tab P.105 (folio 11) clicked: tab lit, path «P.105 › Folio 11 › Page 1», bills and table follow; «Add service» now posts to P.105.",
             "many": "16 folios: the tab column scrolls inside its frame, 10 folios per page under the column, the «Search folio, room» box, room-status filter and balance chips really filter (fake data); when a filter removes the selected folio from the page, the first folio of the page is selected. Balances from P.106 on are made-up numbers (no transaction rows).",
             "deep": "Deeply nested data: folio P.103 has 3 pages + VOID, Page 2 is open. The path «P.103 › Folio 10 › Page 2» is the panel title; the page row is a tab joined with the table.",
-            "auto-move": "Auto move is on: standing on room 103, new charges and payments go to the main ledger, the source room stays 103."
+            "auto-move": "Auto move is on: standing on room 103, new charges and payments go to the main ledger, the source room stays 103.",
+            "no-post-role": "The user may not post services: the whole row of service-type buttons is HIDDEN (items without permission are hidden, not locked); the Payment · Deposit row still follows its own permission.",
+            "types-loading": "Service types are loading (a separate call the real screen already makes for the “Service” filter): skeleton of three buttons in place, the rest of the screen does not wait.",
+            "types-error": "Loading service types failed: one line + “Reload”; the screen is not broken and the Payment row keeps working."
           },
           "detail": {
             "pct": "Transaction with its own 20% discount: the money column reads top to bottom, the last line is the total.",
             "amount": "Fixed 50,000 discount on the whole line; the note shows under Links.",
             "net": "Price already includes tax and fees: stated next to the Price × Qty line.",
             "payment": "Payment transaction: same layout.",
-            "cancelled": "Cancelled because it was posted wrongly: a notice on top and a button to open the re-posted transaction.",
+            "cancelled": "Transaction cancelled as a mistake: notice on top, button opens the replacement (older data only).",
             "none": "Service billed per product: the product table comes first, the money column does not repeat price × quantity.",
             "loading": "Dialog loading: skeleton in the body.",
             "error": "Load failed: error box with Retry."
@@ -551,22 +604,49 @@
             "long": "10 orders a page, very long names, many rooms, 126 in total: names are cut with “…”, order codes are not."
           },
           "post": {
-            "room": "Three columns: pick a type, pick a service, enter the amount. Price and quantity are prefilled.",
+            "room": "Box opened from ONE service-type button (v2.8): the type has 3 services (≤ 6) ⇒ two columns — the type’s service list, NO search box → enter the amount. The type is in the box title. Price and quantity are prefilled when a service is picked.",
             "main-one": "MAIN Folio, only one room in house: “Room incurred” at the top right of column 3 is preselected with it.",
             "main-many": "MAIN Folio, several rooms, the service requires a room: “Room incurred” is required and left for the user to pick.",
             "whole": "The service does not require a room (airport transfer): room incurred = whole order, nothing forced.",
             "recent": "Recently used services (session only): a Recent tab sits first in the type column.",
             "error": "Box data could not be loaded: error box + Retry.",
             "loading": "Loading box data: skeleton.",
-            "minibar": "Service billed “per product”: product search (accents optional, Enter = add one of the first match), a “Picked” button, only the product list scrolls.",
-            "no-product": "Service set to billed per product with no product linked: say so, nothing can be posted."
+            "minibar": "The “Minibar & drinks” type has TWO services ⇒ still two columns (the old two-column case). Service billed “per product”: product search (accents optional, Enter = add one of the first match), a “Picked” button, only the product list scrolls.",
+            "no-product": "A type with exactly ONE service, set to per-product billing with no product linked (the current dev data): one-column box, a note says so, nothing can be posted.",
+            "long-type": "A service type with a very long name (2 services ⇒ two columns): the box title “Add service · …” keeps its layout; the search box no longer carries the type name so nothing is cut.",
+            "one-product": "A type with exactly ONE service (the dev DB “Minibar & drinks”), billed per product: pressing the type button opens the box with that service already chosen and NO service column — the product search and the product list with the “− n +” steppers are visible at once. One-column box, dialog-lg size.",
+            "one-simple": "Surcharges: the postable service is preselected; services that cannot be posted by hand are dimmed below with where they are posted. «Compensation» opens the compensation box; the cancel fee is text only.",
+            "many-services": "A type with MANY services (7 > threshold 6): the service column HAS a search box “Search services, products”. Types with ≤ 6 services hide it (see the “Food & drink” and “Minibar” cases).",
+            "typed": "Quantity 2 typed: the balance strip shows the balance after posting. Opening the compensation box now asks first."
           },
           "pay": {
-            "owe": "Owes 1,782,000: amount PREFILLED with the debt, method = Cash (last used); the \"Zero balance\" button shows only after you change the amount.",
-            "credit": "Guest has 300,000 credit: Refund box, amount prefilled with the credit.",
+            "owe": "Owing 1,830,000: amount prefilled, cash preselected (PROPOSAL, pending). The zero-balance button shows only when the amount differs.",
+            "credit": "Guest has 300,000 credit: refund box, amount prefilled with the credit.",
             "deposit": "Deposit: amount left EMPTY, method = last used.",
             "one-method": "Only one method configured: field hidden, shown as text.",
-            "error": "Box data could not be loaded: error box + Retry."
+            "error": "Box data could not be loaded: error box + Retry.",
+            "typed": "Amount changed to 1,000,000 with a reference: the strip shows the balance after posting, extra fields are open.",
+            "receivable": "The booking has a partner that can take receivables: one method shown as text, amount empty.",
+            "receivable-blocked": "Only the default walk-in partner: one sentence and Close."
+          },
+          "compensation": {
+            "default": "The target is in the title row (no folio / page fields). Enter amount and reason; the room is prefilled.",
+            "typed": "300,000 typed: compact money block and balance after posting.",
+            "auto-bill": "Standing on the shared ledger (no debt): the box picks the owing bill P.103 page 1; use Change bill for another.",
+            "blocked": "No bill owes anything: one sentence and Close.",
+            "error": "The box data failed to load: error with retry."
+          },
+          "discount": {
+            "default": "The name «Discount» (instead of whole-booking discount) is a PROPOSAL: it posts to the viewed bill. A single discount service is preselected.",
+            "typed": "200,000 typed: negative money block, balance after posting.",
+            "many-services": "Two discount services: choosing room discount (price before tax) locks the percent toggle.",
+            "blocked": "Blocked box: one sentence and Close."
+          },
+          "onbehalf": {
+            "default": "Amount prefilled with the debt (PROPOSAL, pending). Choose a method and enter the reason.",
+            "typed": "All typed: the strip shows a settled balance after posting.",
+            "auto-bill": "Standing on the shared ledger (no debt): the owing bill is picked, with Change bill.",
+            "blocked": "No bill owes anything: one sentence and Close."
           }
         },
         "bar": {
@@ -575,9 +655,10 @@
           "state": "Case",
           "reset": "Reset case",
           "notes": "Case notes",
-          "note": "Fake data, front-end only. The screen / dialog above redraws the real one; boxes not drawn (Receivable, Pay all bills…) stay locked.",
+          "note": "Fake data, front-end only. The screen / dialog above redraws the real one; boxes not drawn (Pay all bills, Post by room, Room charges) stay locked.",
           "layout": "Folio frame",
-          "pages": "Page row"
+          "pages": "Page row",
+          "types": "Service types"
         },
         "condition": "The real \"check-out / cancel conditions\" block (content not drawn in the sample).",
         "notDrawn": "This box is not part of the sample (unchanged from the real screen)",
@@ -588,6 +669,10 @@
         "pages": {
           "auto": "Only when needed",
           "always": "Always shown"
+        },
+        "types": {
+          "few": "4 types as the dev DB (Minibar, Surcharges: 1 service each)",
+          "many": "Many types (9, long names; Minibar has 2 services)"
         }
       },
       "title": "Preview of the adjustment rows to be posted"
@@ -634,7 +719,21 @@
       "unchanged": "No value changed",
       "reload": "Reload"
     },
+    "checkoutTime": "Departure time",
+    "payFor": "Pay for room",
+    "payForOpt": {
+      "dueRooms": "Rooms still short ({{amount}})",
+      "none": "No room",
+      "short": "{{room}} · short {{amount}}",
+      "over": "{{room}} · over {{amount}}",
+      "tip": "The room this amount counts for at check-out; the folio stays the same."
+    },
     "err": {
+      "checkoutTime": {
+        "required": "Enter the departure time",
+        "before": "The departure time cannot be before arrival",
+        "future": "The departure time cannot be after now"
+      },
       "keywordLong": "Keyword is at most 100 characters",
       "range": {
         "incomplete": "Enter both from-date and to-date",
@@ -647,7 +746,6 @@
       "amount": "The amount must be a whole number above 0",
       "percent": "The percentage must be above 0 and at most 100, at most 3 decimals",
       "adjustQuantity": "The adjustment quantity must be above 0, at most 3 decimals and not above the transaction quantity",
-      "refundCap": "The refund exceeds what the guest has overpaid",
       "receivableCap": "Partner debt exceeds what the guest still owes ({{balance}})",
       "compensationCap": "Compensation exceeds what the guest still owes ({{balance}}); handle the excess outside the system",
       "products": {
@@ -697,6 +795,7 @@
       "targetGroup": "Target",
       "folioLabel": "Folio {{code}} - {{room}}",
       "consequence": "Transaction amounts do not change; the source bill balance goes down and the target bill balance goes up by exactly the moved total; guest information does not follow the transactions.",
+      "moneyFollows": "Payments moved to a room folio count for that room; moved to the general account they count for no room.",
       "tooMany": "One move command takes at most {{max}} transactions, you selected {{n}} (including attached adjustment lines).",
       "blockedIds": "Blocking transactions (cannot be moved): {{ids}}. Blocking rows are marked red; nothing was written.",
       "done": "Moved {{n}} transactions.",
@@ -806,47 +905,6 @@
       "referenceCancel": "The result is a reference only; cancellation checks everything again.",
       "noIssueCancel": "No blockers: the room can be cancelled right now"
     },
-    "replace": {
-      "title": "Cancel and re-post transaction {{id}}",
-      "headLine": "Folio {{folio}} · Page {{page}} · {{service}} · System date {{date}}",
-      "inactive": "no longer in use",
-      "inactiveNote": "The service of the old transaction is no longer in use: choose another service before saving.",
-      "changed": "Changed",
-      "old": "Was: {{value}}",
-      "restore": "Restore",
-      "restoreProducts": "Restore old products",
-      "changesGroup": "Changes",
-      "noChange": "No changes yet",
-      "group": {
-        "tx": "Transaction",
-        "money": "Amount",
-        "reason": "Reason"
-      },
-      "kindFixed": "The transaction kind cannot change; to change it, cancel the transaction and post a new one.",
-      "ok": "Cancel and re-post",
-      "confirmTitle": "Transaction {{id}} will be cancelled; a new transaction will be posted",
-      "confirmMessage": "The old transaction is cancelled (opposite-sign entry); the new one is posted on the current system date. Changes:",
-      "confirmOk": "Confirm cancel and re-post",
-      "done": "Corrected: transaction {{old}} cancelled; new transaction {{new}}.",
-      "doneAgain": "Transaction {{old}} was already corrected by the earlier send; new transaction {{new}}.",
-      "loadFailed": "Could not load the transaction to correct.",
-      "notAllowedTitle": "Transaction {{id}} cannot be corrected",
-      "notAllowedFallback": "This transaction cannot be cancelled and re-posted.",
-      "chg": {
-        "service": "Service: {{from}} to {{to}}",
-        "room": "Room: {{from}} to {{to}}",
-        "bill": "Bill: {{from}} page {{fromPage}} to {{to}} page {{toPage}}",
-        "quantity": "Quantity: {{from}} to {{to}} ({{delta}})",
-        "price": "Price: {{from}} to {{to}}",
-        "discount": "Discount: {{rate}}% / {{price}}",
-        "products": "Products: changed",
-        "amount": "Amount: {{from}} to {{to}} ({{delta}})",
-        "paymentRef": "Payment reference: changed",
-        "note": "Note: changed",
-        "balance": "Bill balance ({{folio}}, page {{page}}): {{from}} to {{to}}"
-      },
-      "warn": "Transaction {{id}} will be cancelled and replaced by what you enter below."
-    },
     "rowCode": {
       "HOP_LE": "Valid",
       "TRUNG": "System charge already posted",
@@ -880,18 +938,13 @@
       "title": "Room charges",
       "loadError": "Could not load room charges",
       "band": "System date {{date}} · Service: {{service}} · Booking {{ref}}",
-      "scope": {
-        "order": "This booking",
-        "hotel": "Whole hotel"
-      },
+      "bandHotel": "Business date {{date}} · Service: {{service}} · Whole hotel",
       "chip": {
         "all": "All",
         "valid": "Valid",
         "error": "Error",
         "duplicate": "Duplicate"
       },
-      "bookingFilter": "Booking reference",
-      "search": "Search",
       "selectAll": "Select all {{n}} matching rows",
       "clear": "Clear selection",
       "empty": "No room stay needs charging",
@@ -903,7 +956,8 @@
         "price": "Price",
         "total": "Total",
         "status": "Status",
-        "roomOrder": "Room stay"
+        "roomOrder": "Room stay",
+        "pick": "Select"
       },
       "pickAria": "Select room {{room}}",
       "taxTitle": "Tax {{tax}} · Fee {{fee}}",
@@ -927,7 +981,10 @@
         "EAL_IN": "Early check-in fee",
         "EAL_OUT": "Late check-out fee"
       },
-      "rates": "Tax rate {{tax}}% · Service charge {{fee}}%"
+      "rates": "Tax rate {{tax}}% · Service charge {{fee}}%",
+      "checkoutTimeTip": "Departure time used for the charge; defaults like the check-out dialog, editable (not before arrival, not after now).",
+      "enterTime": "Enter departure time",
+      "allRooms": "Back to all rooms"
     },
     "batch": {
       "summary": "Posted {{processed}} · Skipped {{skipped}} · Errors {{errors}} · Not processed {{pending}}",
@@ -986,7 +1043,8 @@
         "total": "Amount",
         "before": "Balance before",
         "balancing": "Balancing",
-        "after": "Balance after"
+        "after": "Balance after",
+        "sum": "S"
       },
       "kind": {
         "edit": "Adjustment",
@@ -1010,6 +1068,7 @@
       },
       "method": "Method",
       "recomputeFirst": "Press «Recalculate» after each change; posting is enabled only when every touched bill ends at 0 and a reason is entered",
+      "noRowsHint": "To adjust a posted transaction: close this dialog, tick the transaction on the Folio screen and open it again. Opened this way you can only add extra lines.",
       "ok": "Confirm adjustment",
       "confirmTitle": "Confirm adjustment",
       "confirmMessage": "Post {{n}} new lines to the main folio (bills {{bills}}); this cannot be cancelled. Continue?",
@@ -1019,11 +1078,8 @@
       "aria": "Order money summary",
       "orderer": "Booker",
       "ordererSub": "{{n}} folios · {{k}} owing",
-      "room": "Room charges",
-      "service": "Services",
+      "service": "Service charges",
       "byType": "By service type",
-      "cancelFee": "Cancellation fees",
-      "compensation": "Compensation",
       "paid": "Paid",
       "paidSub": "Partner receivable: {{debt}}",
       "balance": "Order balance",
@@ -1060,7 +1116,7 @@
       "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
-      "checkin": "In house",
+      "checkin": "In-house",
       "checkout": "Checked out",
       "unknown": "Unknown"
     },
@@ -1099,7 +1155,7 @@
     },
     "orderList": {
       "chip": {
-        "inhouse": "In house",
+        "inhouse": "In-house",
         "owing": "Owing",
         "departure": "Departing today"
       },
@@ -1134,6 +1190,65 @@
     },
     "path": {
       "aria": "Path: room, folio, page"
+    },
+    "write": {
+      "confirmTitle": "{{action}}?",
+      "discountTitle": "Discount",
+      "more": "More options",
+      "autoBill": "The bill you are viewing has no debt, so a bill with debt was picked.",
+      "changeBill": "Change bill",
+      "billOption": "{{target}} · Page {{page}} · owes {{balance}}",
+      "noDebt": {
+        "compensation": "No bill of this booking has any debt, so compensation cannot be posted."
+      },
+      "discountField": {
+        "add": "Add discount",
+        "remove": "Remove discount",
+        "byPercent": "Percent",
+        "byAmount": "Amount"
+      },
+      "elsewhere": {
+        "title": "Posted elsewhere",
+        "compensation": "Opens the compensation box",
+        "roomCharge": "Posted in system room charges",
+        "cancelFee": "Posted on cancel / no-show",
+        "discount": "Opens the discount box"
+      },
+      "action": {
+        "service": "Post service",
+        "payment": {
+          "0": "Post payment",
+          "1": "Post deposit",
+          "2": "Post refund",
+          "3": "Post receivable"
+        },
+        "compensation": "Post compensation",
+        "discount": "Post discount",
+        "onBehalf": "Post payment on behalf"
+      }
+    },
+    "split": {
+      "title": "Split across rooms",
+      "source": "{{service}} payment dated {{date}} on {{where}}:",
+      "stay": "Stays on {{source}}",
+      "stayLine": "Stays on {{source}}: {{amount}}",
+      "col": {
+        "folio": "Room / Folio",
+        "debt": "Owing",
+        "amount": "Amount"
+      },
+      "stayFor": "{{source}} · counted for {{room}}",
+      "noTarget": "There is no open folio left to split into.",
+      "consequence": "Date, shift and payment method stay the same. The original is kept on the Cancelled page, marked “Split”.",
+      "issue": {
+        "none": "Enter an amount for at least one room",
+        "over": "The parts exceed the payment amount ({{amount}})",
+        "invalid": "Amounts must be positive whole numbers"
+      },
+      "confirmTitle": "Split the {{amount}} payment?",
+      "ok": "Split",
+      "done": "Split {{amount}} into {{n}} places",
+      "doneAgain": "Split {{amount}} into {{n}} places (previous command)"
     }
   }
 }

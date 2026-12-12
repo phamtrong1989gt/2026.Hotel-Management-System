@@ -3,7 +3,7 @@ namespace App.Modules.PMS.Application.DTO;
 /// <summary>Một vướng của kiểm điều kiện trả phòng (GATE-03 / GATE-04; R-08-09-30, 33…37): mã, thông điệp, mức (<c>Block</c> chặn · <c>Warn</c> cảnh báo không chặn) và bill liên quan nếu có.</summary>
 public class FolioGateIssueDTO
 {
-    /// <summary>Mã vướng: <c>THIEU_TIEN_PHONG</c> · <c>SO_DU_BILL</c> · <c>THIEU_PHU_PHI_EAL_OUT</c>.</summary>
+    /// <summary>Mã vướng: <c>THIEU_TIEN_PHONG</c> · <c>SO_DU_BILL</c> · <c>LECH_THANH_TOAN_PHONG</c> · <c>THIEU_PHU_PHI_EAL_OUT</c>.</summary>
     public string Code { get; set; } = string.Empty;
 
     /// <summary>Thông điệp theo đặc tả.</summary>

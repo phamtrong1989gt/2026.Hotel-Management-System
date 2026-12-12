@@ -1,0 +1,9 @@
+<!-- write-frame/folio-write-target.component.html — «Đơn … · Ghi vào … › Trang n» cạnh tiêu đề mọi hộp ghi (chỉ đọc — R-08-02-9, dev «1a» 2026-12-10). -->
+<span class="g-cluster g-text--sm g-ml-3" [matTooltip]="(autoMoved() ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate">
+  <span class="g-text--muted">{{ 'folio.post.reservationLine' | translate: { ref: bookingRef() } }}</span>
+  @if (path().length) {
+    <span class="g-text--muted">· {{ 'folio.ctx.writeTo' | translate }}</span>
+    <strong>{{ path().join(' › ') }}</strong>
+  }
+  @if (autoMoved()) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+</span>

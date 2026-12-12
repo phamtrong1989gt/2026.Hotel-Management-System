@@ -9,4 +9,8 @@ namespace App.Modules.PMS.Application.Events;
 /// MOD-07 phục hồi hồ sơ khai báo (không đồng bộ). Không dữ liệu cá nhân của khách (R-06-14-18).
 /// </summary>
 public sealed record ReservationRoomCheckOutUndoneEvent(int HotelId, int ReservationId, int ReservationRoomId, int RoomId, DateTime SystemDate, DateTime? ActualCheckOutTime,
-    EHousekeepingStatus? PrevHousekeepingStatus, string Reason, string RequestId);
+    EHousekeepingStatus? PrevHousekeepingStatus, string Reason, string RequestId)
+{
+    /// <summary>Giờ máy THẬT lúc ghi lần Check-out vừa bị hoàn tác (R-05-03-26); trống ⇒ dùng <see cref="ActualCheckOutTime"/>.</summary>
+    public DateTime? CheckedOutAt { get; init; }
+}

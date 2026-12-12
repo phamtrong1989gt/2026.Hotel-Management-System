@@ -15,7 +15,7 @@ public partial class FolioService
 {
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi có Refund / <c>COMPENSATION</c>) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
+    /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi có Refund / <c>COMPENSATION</c> trong lệnh hoặc đơn đang có đền bù hiệu lực — R-08-04-45) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
     /// → GATE-07 cho TỪNG giao dịch (một giao dịch vướng ⇒ từ chối CẢ lệnh) → ghi giao dịch ĐẢO DẤU (<c>Page</c> 100, <c>ReferentType</c> CreateCancel, <c>ShiftId</c> = ca MỞ của người huỷ cho giao dịch tiền mặt) + dòng sản phẩm đối trừ → đổi ĐÚNG ba cột của gốc (<c>Page</c> 100, <c>ReferentId</c>, <c>ReferentType</c> Cancel;
     /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Bỏ qua (đợt 1): phân bổ phiếu thu công nợ #32, EV-06.
     /// </remarks>
@@ -41,11 +41,13 @@ public partial class FolioService
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         var ids = m.TransactionIds!.Distinct().Order().ToList();
 
-        // Khoá Reservation ĐỘC QUYỀN ngay từ đầu khi có giao dịch Refund / COMPENSATION (đổi số dư bill đang kiểm trần) — kiểm SAU khi biết loại giao dịch cần đọc trước khoá: đọc không khoá chỉ để CHỌN kiểu khoá (R-08-04-24).
+        // Khoá Reservation ĐỘC QUYỀN ngay từ đầu khi có giao dịch Refund / COMPENSATION (đổi số dư bill đang kiểm trần) HOẶC khi đơn đang có dòng đền bù hiệu lực (hai lệnh huỷ dịch vụ đồng thời, mỗi lệnh tự qua
+        // kiểm COMPENSATION_OVER, vẫn có thể cộng lại làm đền bù lớn hơn dịch vụ — R-08-04-45) — kiểm SAU khi biết loại giao dịch cần đọc trước khoá: đọc không khoá chỉ để CHỌN kiểu khoá (R-08-04-24).
         foreach (var id in ids)
             await _transactions.RequireSameHotelAsync(id, ct);
         var preview = await _transactions.GetAllAsync(x => ids.Contains(x.Id), ct);
-        var exclusive = preview.Any(x => x.PaymentKind == KindRefund || x.BindingCode == FolioRules.BindingCompensation);
+        var exclusive = preview.Any(x => x.PaymentKind == KindRefund || x.BindingCode == FolioRules.BindingCompensation)
+            || await HasActiveCompensationAsync(m.ReservationId!.Value, ct);
 
         var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive, timeout, ct);
         if (stop is not null)
@@ -118,6 +120,13 @@ public partial class FolioService
 
         if (blocks.Count > 0)
             return StopBlocked(blocks[0].Code, string.Join("; ", blocks.Select(x => x.Message)), blockedIds);
+
+        // Huỷ dịch vụ mà để lại đền bù lớn hơn tiền dịch vụ ⇒ bill âm, rút được tiền khách chưa trả (R-08-02-38): chặn, huỷ dòng đền bù trước hoặc huỷ cùng một lần.
+        var effective = await CompensationRowsAsync(ctx.Reservation.Id, ct);
+        if (CompensationAppearedUnderSharedLock(exclusive, effective))
+            return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
+        if (FolioRules.FindCompensationOver(effective, effective.Where(x => !allIds.Contains(x.Id)).ToList()) is { } over)
+            return StopBlocked(FolioRules.CodeCompensationOver, FolioRules.MsgCompensationOver(over.Service, over.Compensation), allIds);
 
         // ── Cờ tiền mặt thật (R-08-04-18, 19): chỉ false cho tiền mặt thuộc ca đã chốt số đếm ──
         var realCash = new Dictionary<int, bool>();

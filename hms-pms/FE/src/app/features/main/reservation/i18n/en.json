@@ -49,7 +49,7 @@
       "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
-      "checkin": "Checked in",
+      "checkin": "In-house",
       "checkout": "Checked out",
       "unknown": "Unknown"
     },
@@ -229,7 +229,7 @@
         "actualCheckInTime": "Actual arrival time"
       },
       "actualGroup": "Arrival time",
-      "actualTip": "Date {{day}} (business date) · defaults to now; the time can be edited (not after now, not before 00:00 of the business date).",
+      "actualTip": "Date {{day}} · defaults to now; the time can be edited (not after now, not before 00:00 of that date).",
       "vs": {
         "early": "{{d}} earlier than the standard check-in {{std}} — early arrival fee (EAL_IN) is posted in Folio if charged",
         "normal": "Not earlier than the standard check-in {{std}}",
@@ -239,7 +239,8 @@
         "actual": {
           "required": "Enter the actual arrival time",
           "future": "The actual arrival time cannot be after now",
-          "before": "The actual arrival time cannot be before the system date"
+          "before": "The actual arrival time cannot be before the system date",
+          "beforeToday": "The actual arrival time cannot be before today"
         }
       },
       "summaryTitle": "Check in room {{room}}?",
@@ -862,7 +863,7 @@
       "roomHourNone": "No hourly charge posted yet",
       "roomFeeEnough": "Room charges: complete ({{n}} nights)",
       "roomFeeMissing": "Room charges: {{n}} nights posted · {{m}} missing ({{days}})",
-      "actualTip": "Date {{day}} (business date) · defaults to now (standard check-out {{standard}}); the time can be edited (not after now, not before the actual arrival).",
+      "actualTip": "Date {{day}} · defaults to now (standard check-out {{standard}}); the time can be edited (not after now, not before the actual arrival).",
       "leaveGroup": "Departure",
       "earlyTip": "Required when checking out before the departure date. Do not enter guest ID or phone numbers.",
       "okEarly": "Early check-out · drop {{n}} nights",
@@ -982,6 +983,7 @@
       "selected": "Selected {{count}} / max {{max}} booked rooms",
       "pick": "Select booked room {{id}}",
       "pickAll": "Select all booked rooms shown",
+      "pickGroup": "Select all {{type}}",
       "limit": "Limit exceeded: a batch has at most {{max}} rows. Reduce the number or ask a manager to change the limit.",
       "op": {
         "checkIn": "Check-in",
@@ -1018,7 +1020,7 @@
         "isBreakfast-label": "Breakfast",
         "actualCheckInTime": "Common actual arrival time"
       },
-      "actualNote": "Business date {{day}} · defaults to now, editable; not after now, not before each room arrival. Applies to every row.",
+      "actualNote": "Date {{day}} · defaults to now, editable; not after now, not before each room arrival. Applies to every row.",
       "reasonNote": "Do not write guests' ID or phone numbers.",
       "reasonRequired": "Required — one shared reason for the whole batch.",
       "addLine": "Add line",
@@ -1132,7 +1134,7 @@
       "copyFailed": "Could not copy — the browser blocked the clipboard",
       "actions": "Batch actions",
       "dayTimeHint": "Defaults to the hotel standard time; adjust if the guest reports early arrival / late departure (stock follows the times)",
-      "actualInNote": "Business date {{day}} · defaults to now, editable; not after now. Applies to every row."
+      "actualInNote": "Date {{day}} · defaults to now, editable; not after now. Applies to every row."
     },
     "autoAssign": {
       "open": "Suggest rooms",
@@ -1243,7 +1245,7 @@
     "tab": {
       "rooms": "Rooms & rates",
       "roomsAria": "Rooms & rates ({{n}} reservation rooms)",
-      "payments": "Payments",
+      "transactions": "Transactions",
       "info": "Booking info",
       "history": "History",
       "roomsCount": "Rooms & rates · {{n}}"
@@ -1262,7 +1264,9 @@
       "autoAssign": "Auto-assign rooms…",
       "importGuests": "Import guests from file…",
       "reload": "Reload",
-      "more": "More reservation actions"
+      "more": "More reservation actions",
+      "checkInAll": "Check in all",
+      "checkOutAll": "Check out all"
     },
     "band": {
       "aria": "Reservation summary",
@@ -1271,7 +1275,6 @@
       "anonymized": "Anonymized",
       "nights": "{{n}} nights",
       "hours": "{{n}} hours",
-      "planned": "Room revenue",
       "paid": "Collected",
       "balanceTip": "Total posted transactions of the reservation. Negative = guest has credit; positive = guest still owes. Not \"total − collected\".",
       "balance": {
@@ -1285,10 +1288,10 @@
       "status": "Status",
       "created": "Created {{at}}",
       "statusCount": {
-        "checkin": "{{n}} in house",
-        "booked": "{{n}} booked",
-        "checkout": "{{n}} checked out",
-        "cancel": "{{n}} cancelled / no-show"
+        "checkin": "{{n}} In-house",
+        "booked": "{{n}} Booked",
+        "checkout": "{{n}} Checked out",
+        "cancel": "{{n}} Cancelled / No-show"
       },
       "stayLabel": "Stay",
       "roomsGuests": "{{rooms}} rooms · {{guests}} guests",
@@ -1297,16 +1300,14 @@
         "childrens": "{{n}} children",
         "babies": "{{n}} infants"
       },
-      "plannedSub": "posted to Folio {{v}}",
       "paidSub": "incl. deposit {{v}}",
       "retryMoney": "Reload amounts",
-      "service": "Total charges",
-      "serviceSub": "incl. posted room charges {{v}}"
+      "service": "Total charges"
     },
     "chip": {
       "all": "All",
       "booked": "Booked",
-      "checkin": "In house",
+      "checkin": "In-house",
       "checkout": "Checked out",
       "cancel": "Cancelled",
       "noShow": "No-show",
@@ -1320,8 +1321,6 @@
       "searchGuestHint": "Name of staying guest…",
       "loading": "Loading the reservation-room grid",
       "caption": "Nightly rate grid of reservation rooms",
-      "total": "Total",
-      "totalTip": "Room total for the WHOLE stay of the reservation room (including hidden nights and nights not yet posted to the Folio)",
       "footer": "Total per night",
       "group": "Month {{month}}",
       "night": "{{dow}} {{day}}",
@@ -1348,7 +1347,8 @@
         "posted": "Posted to Folio",
         "out": "Outside stay",
         "unit": "Rate / night: VND, tax & fees included. White cell = rate-table price locked at booking; Manual = manual rate; Posted to Folio = night already charged; Outside stay = the room is not staying that night.",
-        "planned": "Bold time = actual, grey = planned"
+        "planned": "Bold = actual · faded = planned",
+        "unitShort": "VND, tax included"
       },
       "unassigned": "Room not assigned",
       "noGuestTip": "No guest yet",
@@ -1359,12 +1359,13 @@
       "colType": "Room type",
       "colGuests": "Guests",
       "colService": "Charges",
-      "colServiceTip": "Charges posted to the reservation room Folio: posted room charges + services and surcharges (cancelled lines excluded)",
-      "serviceTip": "Posted room charges {{room}} · Services, surcharges {{other}}",
-      "colPaid": "Paid",
-      "colPaidTip": "Paid on the reservation room Folio: payments + deposits + partner debt − refunds (cancelled lines excluded)",
+      "colServiceTip": "Charges of the reservation room (room charges included), including lines on the main folio; cancelled lines excluded",
+      "colPaid": "Payments",
+      "colPaidTip": "Collections attached to this reservation room, whichever folio holds them; collections without a room count for no room",
       "colFolio": "Folio balance",
-      "colFolioTip": "Folio balance of the reservation room = Charges − Paid; positive: guest owes, negative: guest overpaid",
+      "colDue": "Outstanding",
+      "colDueTip": "Charges minus payments of the reservation room. Positive: still owed, negative: overpaid",
+      "groupTitle": "{{type}} · {{n}} rooms",
       "unassignedShort": "Unassigned",
       "todayTip": "Today",
       "viewAll": "View full rate grid",
@@ -1376,7 +1377,8 @@
       "timeInActual": "Checked in {{at}} · planned {{plan}}",
       "timeInPlanned": "Planned check-in {{at}}",
       "timeOutActual": "Checked out {{at}} · planned {{plan}}",
-      "timeOutPlanned": "Planned check-out {{at}}"
+      "timeOutPlanned": "Planned check-out {{at}}",
+      "footerPage": "Nightly total (this page)"
     },
     "panel": {
       "aria": "Selected reservation room",
@@ -1426,42 +1428,65 @@
       "timePlanned": "planned",
       "timeActual": "Actual · planned {{plan}}",
       "people": "People",
-      "folioRow": "Folio",
+      "folioRow": "Room folio",
       "folioOpen": "{{v}} · Open Folio",
       "adultsLong": "{{n}} adults",
-      "childrensLong": "{{n}} children"
+      "childrensLong": "{{n}} children",
+      "openFolioShort": "Open Folio"
     },
-    "pay": {
+    "tx": {
       "kind": {
-        "0": "Payment",
         "1": "Deposit",
         "2": "Refund",
-        "3": "Partner receivable"
+        "3": "Partner debt"
       },
-      "showCancelled": "Show cancelled transactions",
+      "loadError": "Could not load the reservation transactions",
+      "empty": "No transaction yet",
+      "emptyHint": "Record services and payments in the Folio.",
       "openFolio": "Open Folio",
-      "loadError": "Could not load payment transactions",
-      "empty": "No payment or deposit yet",
-      "emptyHint": "Record them in the reservation Folio.",
-      "caption": "Payment transactions of the reservation",
+      "caption": "Reservation transactions by folio and page",
+      "all": "All",
+      "service": "Services",
+      "payment": "Payments",
+      "filterFolio": "Folio",
+      "filterRoom": "Room",
+      "noRoom": "No room attached",
+      "unassigned": "Unassigned room",
+      "unassignedRef": "Unassigned · Folio {{id}}",
+      "mainFund": "Main fund",
+      "folioTitle": "{{room}} · Folio {{id}}",
+      "openThis": "Open this folio",
+      "expand": "Expand {{name}}",
+      "collapse": "Collapse {{name}}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "showCancelled": "Show cancelled",
       "cancelled": "Cancelled",
-      "cancelledPage": "Void",
+      "page": "Page {{n}}",
+      "serviceMoney": "Charges",
+      "paidMoney": "Payments",
+      "noLines": "no transaction yet",
+      "due": "Due {{v}}",
+      "over": "Credit {{v}}",
+      "even": "Settled",
+      "ref": "Ref {{ref}}",
+      "footer": "Total of {{n}} transactions",
+      "footerCancelled": "Total of {{n}} transactions · {{k}} cancelled",
+      "footerRoom": "{{room}} · Charges {{service}} · Payments {{paid}} · {{balance}}",
+      "noMatch": "No transaction matches the filters",
+      "truncated": "Too many transactions: the table and totals cover the first {{n}} rows only. See the Folio for all of them.",
       "col": {
-        "dateSystem": "System date",
-        "createdDate": "Recorded at",
-        "kind": "Kind",
-        "method": "Method",
-        "folio": "Folio · page",
-        "ref": "Reference",
-        "amount": "Amount",
+        "date": "System date",
+        "service": "Service",
+        "room": "Room",
+        "qty": "Qty",
+        "price": "Unit price",
+        "discount": "Discount",
+        "taxFee": "Tax & fee",
+        "total": "Total",
         "user": "Recorded by",
         "note": "Note"
-      },
-      "chipAll": "All",
-      "footerNet": "{{n}} rows · net total",
-      "footerKind": "Total {{kind}}",
-      "noMatch": "No transaction of this kind",
-      "readOnlyShort": "Read-only. Record deposits, payments and refunds in the Folio."
+      }
     },
     "history": {
       "toolbar": "Filter history",
@@ -1469,6 +1494,7 @@
         "all": "All",
         "LOG": "Reservation actions",
         "PRICE": "Rates",
+        "MONEY": "Money",
         "MOVE": "Room changes",
         "BATCH": "Batch"
       },
@@ -1515,8 +1541,7 @@
       "room": "Rm {{code}}",
       "roomRef": "#{{id}}",
       "roomTypeRef": "Room type #{{id}}",
-      "user": "User #{{id}}",
-      "page": "P{{n}}"
+      "user": "User #{{id}}"
     },
     "dlg": {
       "businessDay": "Business date {{day}}",
@@ -1579,7 +1604,7 @@
     "roomAmount": "Room charge",
     "folioBalance": "Balance",
     "helpTitle": "How to use Reservations",
-    "helpBody": "• Open a booking: click its row. New booking: the «Add new» button.\n• Shortcuts (the round chips): click to filter, click again to clear; several at once show bookings matching any of them. «Today» means the hotel's system date.\n• Search: type in the box under a column header and press Enter. «Advanced filters» has a keyword box (2 characters or more) that searches booking code, booker, booking name, phone, email, online booking code, partner, room number and in-house guest name.\n• Folio balance: orange means the guest still owes; a negative green number means the guest is in credit (deposit / prepayment). The small line below: Charges is the service total; Collected is payments plus deposits less refunds, INCLUDING amounts booked as partner receivable (not yet paid) — hover to see the split.\n• The last button of a row follows the booking: Check-in (arriving today) · Collect (still owing) · View.\n• Clock next to the code: rooms on hold (orange when overdue). People icon: group booking.\n• ⋮ menu: export to Excel, reload, clear filters, configure columns (bring back the merged columns).",
+    "helpBody": "• Open a booking: click its row. New booking: the «Add new» button.\n• Shortcuts (the round chips): click to filter, click again to clear; several at once show bookings matching any of them. «Today» means the hotel's system date.\n• Search: type in the box under a column header and press Enter. «Advanced filters» has a keyword box (2 characters or more) that searches booking code, booker, booking name, phone, email, online booking code, partner, room number and in-house guest name.\n• Folio balance: orange means the guest still owes; a negative green number means the guest is in credit (deposit / prepayment). The «Total collected» column is payments plus deposits less refunds, INCLUDING amounts booked as partner receivable (not yet paid) — hover to see the split.\n• The last button of a row follows the booking: Check-in (arriving today) · Collect (still owing) · View.\n• Clock next to the code: rooms on hold (orange when overdue).\n• One line per booking: scroll sideways for more columns; booking code, booker and Folio balance stay in place.\n• ⋮ menu: export to Excel, reload, clear filters, configure columns (show / hide columns).",
     "list": {
       "serviceTip": "Includes posted room charges {{room}}",
       "colToday": "Today",
@@ -1591,15 +1616,18 @@
       "remainingOwe": "Guest still owes",
       "paidTip": "Includes deposit {{deposit}} · partner receivable {{receivable}}",
       "colCreated": "Booked on",
-      "colVisitors": "Group",
+      "colVisitors": "Guest type",
       "colStay": "Stay",
-      "visitorsTip": "Group booking",
+      "findPhone": "Phone",
+      "colRooms": "Rooms",
+      "colGuests": "Guests",
+      "badgeBoth": "Arrives & leaves today",
+      "roomsOnly": "{{rooms}} rooms",
       "visitorsTrue": "Group",
       "visitorsFalse": "Individual",
       "stayDay": "{{from}} → {{to}} · {{n}} nights",
       "stayHour": "{{from}} · {{n}} h",
       "roomsGuests": "{{rooms}} rooms · {{guests}} guests",
-      "guestsOnly": "{{guests}} guests",
       "unassignedRooms": "{{n}} unassigned",
       "creditText": "Credit {{v}}",
       "hourlyTip": "Has hourly rooms — hourly charges are not included in Room charge",
@@ -1610,7 +1638,7 @@
       "shortcut": {
         "arrivalToday": "Arriving today",
         "departureToday": "Departing today",
-        "inHouse": "In house",
+        "inHouse": "In-house",
         "overdueHold": "Overdue hold",
         "owing": "Owing",
         "unassigned": "Unassigned today"
@@ -1630,15 +1658,63 @@
       "departure": "Check-out date",
       "tag": {
         "keyword": "Keyword: {{v}}",
-        "roomCode": "Room: {{v}}",
         "guestName": "In-house guest: {{v}}",
         "departure": "Check-out: {{from}} – {{to}}"
-      },
-      "bookedAt": "Booked {{at}}",
-      "moneySubService": "Charges {{v}}",
-      "moneySubPaid": "Collected {{v}}"
+      }
     },
     "actualCheckInTime": "Actual arrival time",
-    "actualCheckOutTime": "Actual departure time"
+    "actualCheckOutTime": "Actual departure time",
+    "allRooms": {
+      "title": {
+        "0": "Check in all rooms",
+        "1": "Check out all rooms"
+      },
+      "all": "All",
+      "ready": {
+        "0": "Ready to check in",
+        "1": "Ready to check out"
+      },
+      "group": {
+        "noGuest": "No guest",
+        "noDocument": "Missing ID",
+        "noRoom": "Unassigned",
+        "roomUnusable": "Room unavailable",
+        "dateMismatch": "Arrival date differs",
+        "noRoomCharge": "Room charge service not set",
+        "hold": "Booking on hold",
+        "noSystemDate": "No system date",
+        "folio": "Folio not settled",
+        "returnPast": "Departure date passed",
+        "shorten": "No right to depart early",
+        "beforeCheckIn": "Departure before arrival",
+        "notCheckedIn": "Not checked in",
+        "other": "Not eligible"
+      },
+      "fix": {
+        "guest": "Add guest",
+        "doc": "View guests",
+        "assign": "Assign room",
+        "reassign": "Reassign room",
+        "folio": "Open Folio",
+        "date": "Edit room",
+        "hold": "Edit booking"
+      },
+      "notCheckedInReason": "The room is still Booked; it cannot be checked out before check-in.",
+      "excluded": {
+        "0": "{{n}} rooms already In-house, Checked out or Cancelled — nothing to check in.",
+        "1": "{{n}} rooms already Checked out or Cancelled — nothing to check out."
+      },
+      "guests": "{{n}} guests",
+      "colResult": "Result / reason",
+      "colFix": "Action",
+      "caption": "Rooms of the booking and why they cannot be processed",
+      "empty": "No rooms left to process",
+      "selectAll": "Select every ready room",
+      "ack": "I have read {{n}} warnings of the selected rooms",
+      "run": "{{op}} {{n}} rooms",
+      "loadFailed": "Could not check the rooms",
+      "allOutRow": "Blocked only when every room leaves:",
+      "allOutNote": "All rooms are selected: {{reason}}. Settle it in Folio, or untick one room."
+    }
   }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using App.Modules.PMS.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using PTCore.Modules.AuditLog.Domain;
@@ -46,6 +47,20 @@ public class ReservationLogRepository : RoutedEntityRepository<Log, IReservation
         }
 
         return await query.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id).Take(take).ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<List<Log>> ListMoneyLinesAsync(int reservationId, IReadOnlyCollection<int> transactionIds, int take, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transactionIds);
+        if (take <= 0 || transactionIds.Count == 0)
+            return [];
+        var folioId = reservationId.ToString(CultureInfo.InvariantCulture);
+        var ids = transactionIds.Select(x => x.ToString(CultureInfo.InvariantCulture)).ToList();
+        return await _context.Set<Log>().AsNoTracking()
+            .Where(x => (x.Object == ReservationMoneyHistory.TransactionObject && ids.Contains(x.ObjectId))
+                || (x.Object == ReservationMoneyHistory.FolioObject && x.ObjectId == folioId && x.Action == ReservationMoneyHistory.MoveAction))
+            .OrderByDescending(x => x.Id).Take(take).ToListAsync(ct);
     }
 
     /// <summary>OR của một điều kiện chuỗi trên <c>Log.Action</c> cho từng giá trị (dịch được sang SQL: <c>Action LIKE … OR …</c>).</summary>

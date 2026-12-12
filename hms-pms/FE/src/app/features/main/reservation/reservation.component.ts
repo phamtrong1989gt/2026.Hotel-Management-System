@@ -7,14 +7,14 @@ import { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, col, colStt, colAction, pageBtn, exportBtn, cellText, cellDate, cellUser, cellPill, cellCreatedDate } from '@ui/base/base-main-module.component';
-import { findBool, findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/find.model';
+import { findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/find.model';
 import { roleKeyOf } from '@ui/base/object-history';
 import type { ContextChange } from '@core/services/role-context.service';
 import { RESERVATION_PAGE_SIZE, RESERVATION_ROLE_ACTIONS, ReservationDTO } from './reservation.model';
 import { ReservationService } from './reservation.service';
 import { gridContextAction, listQuery } from './reservation.ui.util';
 import {
-  RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, balanceView, bookingNameLine, collectedText, listTotalView, ordererLine, signedMoneyText, countQuery,keywordState, moneyText, partnerGroupLine, roomsLine, rowPrimary, shortcutOptions, statusOptions, stayParams,
+  RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, RESERVATION_TODAY_PILL, balanceView, bookingNameLine, collectedText, listTotalView, signedMoneyText, countQuery,keywordState, moneyText, roomsLine, rowPrimary, shortcutOptions, statusOptions, stayParams, todayPillValue,
 } from './reservation.list.util';
 import { ReservationDetailComponent } from './detail/reservation-detail.component';
 import { ReservationCreateFormComponent } from './create/reservation-create-form.component';
@@ -46,37 +46,40 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   override tableColumnSettingKey = 'Reservation';
   override modulePrefix = 'reservation';
 
-  // Bộ cột GỌN (dev chốt 2026-12-08 — decisions #119): 6 cột hiện, vừa khổ 1366 không cuộn ngang. Thông tin phụ gộp thành dòng nhỏ trong ô: Ngày đặt dưới Mã · Đến / Đi hôm nay dưới
-  // Trạng thái · Đoàn thành icon cạnh Người đặt · Nhóm đối tác dưới Đối tác · Tổng tiền dịch vụ + Đã thu dưới «Số dư Folio». Cột đã gộp ẨN mặc định, bật lại ở «Cấu hình cột»; chúng GIỮ
-  // ô lọc để «Tra cứu nâng cao» dùng đúng danh sách chọn (Đoàn · Nhóm đối tác · Nguồn đặt phòng · Hình thức thuê); Đến / Đi hôm nay lọc bằng chip lối tắt.
+  // Bộ cột MỘT DÒNG (dev chốt 2026-12-10 — decisions #134, thay bộ cột gọn #119): mỗi đơn một dòng, không ô hai dòng. Ghim TRÁI STT · Mã · Người đặt, ghim PHẢI Số dư Folio · tác vụ; các cột giữa cuộn ngang.
+  // Cột ít dùng ẨN mặc định, bật ở «Cấu hình cột»; chúng GIỮ ô lọc để «Tra cứu nâng cao» dùng đúng danh sách chọn. Cột ẩn đứng TRƯỚC «Số dư Folio» để khi bật vẫn nằm trong vùng cuộn.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    // Mã: codeLength lõi (không «…») + icon Tạm giữ có tooltip (quá hạn tông cảnh báo); dòng phụ «Đặt dd/MM HH:mm».
-    col('bookingReference', { width: '148px', codeLength: 13, cell: cellText('strong'), find: findText() }),
-    // WIDTH-OK: ô có thêm dòng phụ «Đến hôm nay» / «Đi hôm nay» ngoài nhãn trạng thái. Pill — MỘT bảng với hộp chi tiết; lọc chọn ở cột.
-    col('status', { width: '116px', sortable: false, cell: cellPill(RESERVATION_STATUS_PILL), find: { type: 'select', items: () => this.statusFindOptions, isNumber: true, multi: true, param: 'status' } }),
-    // Người đặt: dòng phụ = điện thoại (+ Tên đặt phòng khi khác tên); ô lọc khớp CẢ tên lẫn SĐT (BE — decisions #94.4).
-    col('ordererFullName', { width: '168px', sortable: false, cell: cellText(), find: findText() }),
-    col('partnerName', { width: '150px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
-    // Lưu trú = Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách. Ô lọc khoảng ngày NHẬN dạng gọn. Sắp được theo ngày NHẬN (decisions #131).
-    col('arrival', { label: 'reservation.list.colStay', width: '168px', cell: cellText(), find: findDateRange({ compact: true }) }),
-    // «Số dư Folio» (MÁY CHỦ tính từ bảng Transaction — decisions #94.6); dòng phụ «DV x · Đã thu y».
-    col('totalAmount', { label: 'reservation.grid.colFolio', width: '216px', sortable: false, align: 'right', cell: cellText() }),
-    // ── Cột đã gộp (ẩn mặc định) ──
-    col('createdDate', { label: 'reservation.list.colCreated', width: '105px', cell: cellCreatedDate(), hidden: true }),
-    col('isVisitors', { label: 'reservation.list.colVisitors', width: '108px', sortable: false, align: 'center', cell: cellText(), hidden: true,
-      find: findBool({ trueLabel: 'reservation.list.visitorsTrue', falseLabel: 'reservation.list.visitorsFalse' }) }),
-    col('partnerGroupName', { width: '130px', sortable: false, cell: cellText(), hidden: true, find: { ...findSelectApi('api/main/Reservation/SearchPartnerGroups', { value: 'id', label: 'name', param: 'partnerGroupId', multi: true }) } }),
-    col('isArrivalToday', { label: 'reservation.list.colToday', width: '118px', sortable: false, cell: cellText(), hidden: true,
+    // Mã: codeLength lõi (không «…») + icon Tạm giữ có tooltip (quá hạn tông cảnh báo).
+    col('bookingReference', { width: '148px', codeLength: 13, sticky: true, cell: cellText('strong'), find: findText() }),
+    // Người đặt: icon khách lẻ / khách đoàn · tên · Tên đặt phòng khi khác tên; ô lọc khớp CẢ tên lẫn SĐT (BE — decisions #94.4).
+    col('ordererFullName', { width: '208px', sortable: false, sticky: true, cell: cellText(), find: findText() }),
+    col('isVisitors', { label: 'reservation.list.colVisitors', width: '148px', sortable: false, cell: cellText(),
+      find: { type: 'select', items: () => this.guestTypeOptions, isNumber: false, param: 'isVisitors' } }),
+    // Pill — MỘT bảng với hộp chi tiết; lọc chọn ở cột.
+    col('status', { sortable: false, cell: cellPill(RESERVATION_STATUS_PILL), find: { type: 'select', items: () => this.statusFindOptions, isNumber: true, multi: true, param: 'status' } }),
+    // Lưu trú = Nhận → Trả (đủ năm) · số đêm (thuê giờ: giờ nhận · số giờ). Ô lọc khoảng ngày NHẬN dạng gọn. Sắp được theo ngày NHẬN (decisions #131).
+    col('arrival', { label: 'reservation.list.colStay', width: '248px', cell: cellText(), find: findDateRange({ compact: true }) }),
+    // «Hôm nay» (dev 2026-12-10 — cột riêng, thay chữ đứng cạnh trạng thái): đến / đi theo ngày hệ thống; ô lọc 1 Đến · 2 Đi.
+    // Đứng SAU «Lưu trú» để ở khổ 1366 ngày lưu trú hiện trọn mà chữ «Đến hôm nay» vẫn thấy.
+    col('isArrivalToday', { label: 'reservation.list.colToday', sortable: false, cell: cellPill(RESERVATION_TODAY_PILL),
       find: { type: 'select', items: () => this.todayOptions, isNumber: true, param: 'todayKind' } }),
-    col('serviceAmount', { label: 'reservation.list.colService', width: '110px', sortable: false, align: 'right', cell: cellText(), hidden: true }),
-    col('paidAmount', { label: 'reservation.list.colPaid', width: '110px', sortable: false, align: 'right', cell: cellText(), hidden: true }),
-    col('ordererPhone', { width: '115px', sortable: false, cell: cellText(), hidden: true, find: findText() }),
+    col('roomCodes', { label: 'reservation.list.colRooms', width: '200px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'reservation.list.roomCode', maxLength: 100 }), param: 'roomCode' } }),
+    col('guestCount', { label: 'reservation.list.colGuests', width: '80px', sortable: false, align: 'center', cell: cellText() }),
+    col('ordererPhone', { width: '124px', sortable: false, cell: cellText(), find: findText() }),
+    col('partnerName', { width: '168px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
+    col('partnerGroupName', { width: '152px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartnerGroups', { value: 'id', label: 'name', param: 'partnerGroupId', multi: true }) } }),
+    col('serviceAmount', { label: 'reservation.list.colService', width: '120px', sortable: false, align: 'right', cell: cellText() }),
+    col('paidAmount', { label: 'reservation.list.colPaid', width: '120px', sortable: false, align: 'right', cell: cellText() }),
+    col('createdDate', { label: 'reservation.list.colCreated', width: '112px', cell: cellCreatedDate() }),
+    // ── Cột ẩn mặc định ──
     col('bookingStatusName', { width: '130px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.bookingStatusOptions, isNumber: true, param: 'bookingStatusId' } }),
     col('rentalType', { width: '110px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.rentalOptions, isNumber: true, param: 'rentalType' } }),
     col('createdUser', { width: '140px', sortable: false, cell: cellUser('createdUserObject'), hidden: true }),
     col('note', { width: '220px', sortable: false, cell: cellText(), hidden: true }),
     col('updatedDate', { width: '110px', cell: cellDate(), hidden: true }),
+    // «Số dư Folio» (MÁY CHỦ tính từ bảng Transaction — decisions #94.6), ghim phải cạnh nút tác vụ.
+    col('totalAmount', { label: 'reservation.grid.colFolio', width: '132px', sortable: false, align: 'right', stickyEnd: true, cell: cellText() }),
     colAction(),
   ];
 
@@ -97,17 +100,16 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
 
   // Hàm thuần dùng ở mẫu (reservation.list.util.ts).
   readonly bookingNameLine = bookingNameLine;
-  readonly partnerGroupLine = partnerGroupLine;
   readonly stayParams = stayParams;
+  readonly todayPillValue = todayPillValue;
   readonly moneyText = moneyText;
   readonly balanceView = balanceView;
   /** Cột «Số dư Folio» của danh sách: số âm viết «Dư x» (decisions #130). */
   readonly listTotalView = (value: number | null | undefined) => listTotalView(value, (key, params) => this.translate.instant(key, params));
-  /** Dòng phụ «Phòng · Khách» của cột Lưu trú: mã phòng · «N chưa xếp» · số khách (decisions #130). */
+  /** Cột «Phòng»: «N chưa xếp» · mã phòng (decisions #130, #134). */
   readonly roomsLineOf = (row: ReservationDTO) => roomsLine(row, (key, params) => this.translate.instant(key, params));
   readonly signedMoneyText = signedMoneyText;
   readonly collectedText = collectedText;
-  readonly ordererLine = ordererLine;
 
   /** Lỗi ô lọc hiện dưới hàng lọc; khoá nút tìm khi có (R-06-01-7). */
   filterError: string | null = null;
@@ -211,6 +213,14 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   }
   private todayCache: { id: number; name: string }[] | null = null;
 
+  /** Danh sách ô lọc «Loại khách» — ô chọn (không dùng ô đúng / sai của lõi) để thẻ điều kiện ghi «Loại khách: Khách đoàn» thay vì «Có»; id CHUỖI khớp tham số trên địa chỉ. Giữ cùng mảng. */
+  get guestTypeOptions(): { id: string; name: string }[] {
+    const next = [{ id: 'true', name: this.translate.instant('reservation.list.visitorsTrue') }, { id: 'false', name: this.translate.instant('reservation.list.visitorsFalse') }];
+    if (!this.guestTypeCache || next.some((o, i) => o.name !== this.guestTypeCache![i].name)) this.guestTypeCache = next;
+    return this.guestTypeCache;
+  }
+  private guestTypeCache: { id: string; name: string }[] | null = null;
+
   /** Danh sách Hình thức thuê (cột ẩn / «Tra cứu nâng cao») — giữ cùng mảng. */
   get rentalOptions(): { id: number; name: string }[] {
     const next = [{ id: 0, name: this.translate.instant('reservation.rental.day') }, { id: 1, name: this.translate.instant('reservation.rental.hour') }];
@@ -272,7 +282,8 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   otherSearchTags(): { text: string; params: string[] }[] {
     const p = this.params as unknown as Record<string, unknown>;
     const tags: { text: string; params: string[] }[] = [];
-    for (const key of ['keyword', 'roomCode', 'guestName']) {
+    // «roomCode» không có thẻ ở đây: cột «Phòng» có ô lọc cùng tham số nên lõi đã vẽ thẻ «Phòng: …» (thêm nữa là hai thẻ cho một điều kiện)
+    for (const key of ['keyword', 'guestName']) {
       const v = p[key];
       if (typeof v === 'string' && v.trim()) tags.push({ text: this.translate.instant(`reservation.list.tag.${key}`, { v: v.trim() }), params: [key] });
     }

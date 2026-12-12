@@ -62,4 +62,12 @@ public class FolioRoomChargePreviewDTO
 
     /// <summary>CF-10 của khách sạn (trần dòng một lô).</summary>
     public int MaxRowsPerBatch { get; set; }
+
+    /// <summary>
+    /// Giờ ra MẶC ĐỊNH để tính tiền (R-08-06-10): chỉ khi bảng có đúng MỘT phòng-đơn thiếu giờ ra (<c>ROOM_HOUR</c> / <c>EAL_OUT</c>) — cùng cách tính với hộp Check-out.
+    /// </summary>
+    public DateTime? DefaultCheckoutTime { get; set; }
+
+    /// <summary>Phòng-đơn nhận <see cref="DefaultCheckoutTime"/>.</summary>
+    public int? CheckoutRoomId { get; set; }
 }

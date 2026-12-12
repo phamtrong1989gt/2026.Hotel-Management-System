@@ -1,10 +1,11 @@
 // checkout-condition/folio-checkout-condition.component.ts — M24 «Điều kiện trả phòng» (KHỐI chỉ đọc nằm trong màn Folio của đơn, dưới thẻ Trang của Folio phòng-đơn Booked / Checkin; F-08-09 R-08-09-67…, endpoint `CheckoutCondition`).
 // Hiện số dư của đơn, tiền phòng đủ / thiếu (kèm đêm thiếu), số dư từng bill của Folio (gợi ý ghi thanh toán / hoàn tiền vào đúng bill) và danh sách vướng (Chặn / Cảnh báo, câu nguyên văn của máy chủ) với pill tổng.
 // KẾT QUẢ CHỈ ĐỂ THAM KHẢO — Check-out / huỷ phòng vẫn kiểm lại từ đầu. Nạp khi mở thẻ Folio, khi bấm «Tải lại» và khi `reloadKey` đổi (sau khi đóng một hộp ghi — UI-08-09-2). Lỗi tải ⇒ «Thử lại», KHÔNG chặn gì khác.
-// Máy chủ báo không áp dụng (MAIN / phòng-đơn đã ở trạng thái cuối) ⇒ khối ẩn hẳn. UI/UX HOÃN (ui-debt.md UI-08-09-1): g-card + g-table + g-badge có sẵn, KHÔNG SCSS riêng. Gác quyền `CheckoutCondition` do màn M1 làm.
+// Máy chủ báo không áp dụng (MAIN / phòng-đơn đã ở trạng thái cuối) ⇒ khối ẩn hẳn. UI/UX HOÃN (ui-debt.md UI-08-09-1): g-card + g-simple-table + g-badge có sẵn, KHÔNG SCSS riêng. Gác quyền `CheckoutCondition` do màn M1 làm.
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { RESPONSE_ADAPTER } from '@core/base/response-adapter';
 import { RoleContextService } from '@core/services/role-context.service';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -35,6 +36,12 @@ export class FolioCheckoutConditionComponent implements OnChanges {
   dto: FolioCheckoutConditionDTO | null = null;
   /** Đang tải lại nhưng vẫn giữ dữ liệu cũ. */
   refreshing = false;
+  readonly billColumns: SimpleTableColumn[] = [
+    { key: 'stt', label: 'base.order', type: 'stt', width: '4rem' },
+    { key: 'page', label: 'folio.col.page', width: '6rem' },
+    { key: 'balance', label: 'folio.condition.balance', type: 'number', width: '10rem' },
+    { key: 'hint', label: 'folio.condition.hintCol' },
+  ];
 
   private readonly service = inject(FolioService);
   private readonly translate = inject(TranslateService);

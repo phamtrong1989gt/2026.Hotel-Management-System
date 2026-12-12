@@ -1,0 +1,87 @@
+<!-- detail/reservation-transactions-tab.component.html — tab «Giao dịch» (CHỈ XEM; dev CHỐT 2026-12-11): đơn chưa có giao dịch nào ⇒ CHỈ trạng thái rỗng (+ «Mở Folio» khi có quyền);
+     còn lại MỘT khung bảng: g-list-toolbar không [host] (chip loại có số · ô Folio · ô Phòng · «Hiện đã huỷ» · thu / mở tất cả) + bảng nhóm Folio → Trang, hàng tổng dính đáy. Không ô tích, không nút ghi. -->
+@switch (loadGate.pending ? 'loading' : loadState) {
+  @case ('loading') { <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="6" height="28px" /> }
+  @case ('error') { <g-error-state title="reservation.tx.loadError" (retry)="load()" /> }
+  @default {
+    @if (!list?.items?.length) {
+      <g-empty-state icon="receipt_long" title="reservation.tx.empty" description="reservation.tx.emptyHint" [actionLabel]="folioAllowed && !frozen ? 'reservation.tx.openFolio' : undefined" (action)="openFolio.emit(null)" />
+    } @else {
+      <div class="g-table-wrap g-stack g-fill rv-twrap">
+        <g-list-toolbar [chips]="chips" [isChipActive]="isChipActive" (chipSelect)="selectChip($event)">
+          <ct-select-for-storage toolbar-actions plain class="input-sm mb-0 rv-tfilter" valueField="id" nameField="name" [isNumber]="true" [dataSource]="folioOptions"
+            [ngModel]="filter.folio" (ngModelChange)="pickFolio($event)" [label]="'reservation.tx.filterFolio' | translate" />
+          <ct-select-for-storage toolbar-actions plain class="input-sm mb-0 rv-tfilter" valueField="id" nameField="name" [isNumber]="true" [dataSource]="roomOptions"
+            [ngModel]="filter.room" (ngModelChange)="pickRoom($event)" [label]="'reservation.tx.filterRoom' | translate" />
+          <ct-checkbox toolbar-actions [ngModel]="filter.showCancelled" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCancelled($event)" [label]="'reservation.tx.showCancelled' | translate" />
+          <g-button toolbar-actions size="sm" shape="pill" color="neutral" type="outlined" [icon]="allOpen ? 'unfold_less' : 'unfold_more'" (click)="toggleAll()">
+            {{ (allOpen ? 'reservation.tx.collapseAll' : 'reservation.tx.expandAll') | translate }}
+          </g-button>
+        </g-list-toolbar>
+        <g-simple-table class="pms-table-m3 pms-table-bordered" [columns]="columns" [rows]="rows" caption="reservation.tx.caption" dense fixed [framed]="false" stickyHeader stickyFooter fillHeight
+          [rowTone]="rowTone" [cellSpan]="cellSpan" [trackBy]="trackRow" [footer]="footer" [footerLabel]="footerLabel" footerLabelColumn="service" emptyText="reservation.tx.noMatch">
+          <ng-template gSimpleCell="date" let-row>
+            @switch (row.type) {
+              @case ('folio') {
+                <span class="g-cluster">
+                  <g-button type="text" size="sm" color="neutral" iconOnly [icon]="row.open ? 'expand_more' : 'chevron_right'" [disabled]="row.bare" (click)="toggle(row.folio)"
+                    [ariaLabel]="(row.open ? 'reservation.tx.collapse' : 'reservation.tx.expand') | translate: { name: folioTitle(row.folio) }" />
+                  @if (folioAllowed && !frozen) {
+                    <g-button type="text" size="sm" [title]="'reservation.tx.openThis' | translate" (click)="openFolio.emit(row.folio)">{{ folioTitle(row.folio) }}</g-button>
+                  } @else {
+                    <span class="g-text--strong">{{ folioTitle(row.folio) }}</span>
+                  }
+                  @if (stateText(row.folio); as state) { <span class="g-text--xs g-text--muted">{{ state }}</span> }
+                  <span class="g-text--muted">{{ 'reservation.tx.serviceMoney' | translate }} <span class="g-text--strong">{{ money(row.totals.service) }}</span> · {{ 'reservation.tx.paidMoney' | translate }} <span class="g-text--strong">{{ money(row.totals.paid) }}</span></span>
+                  @if (row.empty) { <span class="g-text--xs g-text--muted">· {{ 'reservation.tx.noLines' | translate }}</span> }
+                </span>
+              }
+              @case ('page') {
+                <span class="g-cluster">
+                  <span class="g-text--strong">{{ pageText(row.page) }}</span>
+                  @if (row.totals) {
+                    <span class="g-text--muted">{{ 'reservation.tx.serviceMoney' | translate }} {{ money(row.totals.service) }} · {{ 'reservation.tx.paidMoney' | translate }} {{ money(row.totals.paid) }}</span>
+                  }
+                </span>
+              }
+              @default { <span [class.g-text--muted]="row.tx.isCancelled">{{ row.tx.dateSystem | date: 'dd/MM/yyyy' }}</span> }
+            }
+          </ng-template>
+          <ng-template gSimpleCell="service" let-row>
+            @if (row.tx) {
+              <span class="g-cluster">
+                <span [class.g-text--muted]="row.tx.isCancelled" [attr.title]="row.tx.serviceName">{{ row.tx.serviceName }}</span>
+                @if (kindBadge(row.tx); as kind) { <span class="g-badge">{{ kind }}</span> }
+                @if (row.tx.isCancelled) { <span class="g-status g-status--sm g-status--error"><mat-icon aria-hidden="true">block</mat-icon>{{ 'reservation.tx.cancelled' | translate }}</span> }
+              </span>
+            }
+          </ng-template>
+          <ng-template gSimpleCell="room" let-row>
+            @if (row.tx) {
+              @if (attachedRoom(row.tx); as room) { <span>{{ room }}</span> } @else { <span class="g-text--warn">{{ 'reservation.tx.noRoom' | translate }}</span> }
+            }
+          </ng-template>
+          <!-- Dòng thanh toán để trống SL / Đơn giá / Giảm giá / Thuế & phí như màn Folio. -->
+          <ng-template gSimpleCell="qty" let-row>@if (row.tx && row.tx.nature === 0) { {{ quantity(row.tx.quantity) }} }</ng-template>
+          <ng-template gSimpleCell="price" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.price) }} }</ng-template>
+          <ng-template gSimpleCell="discount" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.discount) }} }</ng-template>
+          <ng-template gSimpleCell="taxFee" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.taxFee) }} }</ng-template>
+          <ng-template gSimpleCell="total" let-row>
+            @if (row.tx) {
+              @if (row.tx.isCancelled) {
+                <s class="g-text--muted">{{ money(row.tx.total) }}</s><span class="g-sr-only">{{ 'reservation.tx.cancelled' | translate }}</span>
+              } @else {
+                <span [class.g-text--success]="row.tx.nature === 1">{{ money(row.tx.total) }}</span>
+              }
+            } @else if (row.totals) {
+              <span class="g-text--strong" [class.g-text--warn]="row.totals.balance !== 0">{{ balanceText(row.totals.balance) }}</span>
+            }
+          </ng-template>
+          <ng-template gSimpleCell="user" let-row>@if (row.tx) { {{ userName(row.tx) }} }</ng-template>
+          <ng-template gSimpleCell="note" let-row>@if (row.tx) { <span class="g-text-block">{{ noteText(row.tx) || '—' }}</span> }</ng-template>
+        </g-simple-table>
+      </div>
+      @if (list?.truncated) { <span class="g-text--xs g-text--warn g-mt-2">{{ 'reservation.tx.truncated' | translate: { n: list?.items?.length } }}</span> }
+    }
+  }
+}

@@ -4,7 +4,13 @@
   @let row = rows()[0];
   <section class="fo-am" [attr.aria-busy]="pending()" aria-live="polite" [attr.aria-label]="'folio.amountBox.title' | translate">
     <div class="fo-am__calc g-text--sm g-text--muted" [class.g-text--warn]="status().tone === 'warn'">
-      @if (row.totalDiscount) { <span class="g-text--success">{{ 'folio.col.discount' | translate }} <span class="g-num">− {{ money(row.totalDiscount) }}</span></span> }
+      @if (row.totalDiscount) {
+        <!-- Có giá và số lượng thì viết «tiền trước giảm − giảm giá» (chỉ để đọc; số thuế phí vẫn của máy chủ) -->
+        <span class="g-text--success">
+          @if (row.price !== null && row.quantity !== null) { <span class="g-num">{{ money(row.price * row.quantity) }}</span> − {{ 'folio.col.discount' | translate }} <span class="g-num">{{ money(row.totalDiscount) }}</span> }
+          @else { {{ 'folio.col.discount' | translate }} <span class="g-num">− {{ money(row.totalDiscount) }}</span> }
+        </span>
+      }
       <span class="fo-am__sum">
         <span>{{ 'folio.amountBox.col.firstTax' | translate }} <span class="g-num">{{ row.totalFirstTax === null ? '—' : money(row.totalFirstTax) }}</span></span>
         <span>+ {{ 'folio.col.totalService' | translate }} {{ rate(row.serviceRate) }} <span class="g-num">{{ row.totalService === null ? '—' : money(row.totalService) }}</span></span>

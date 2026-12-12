@@ -38,6 +38,12 @@ public static class ReservationBatchRules
     /// <summary>NoShow khi chưa tới ngày nhận (R-06-11-14).</summary>
     public const string CodeNotArrived = "CHUA_DEN_NGAY";
 
+    /// <summary>Check-out bị Folio chặn (GATE-03: bill còn số dư, tiền phòng chưa ghi) — Xem trước nêu ngay, không đợi lúc chạy.</summary>
+    public const string CodeFolioBlocked = "FOLIO_CHUA_TAT_TOAN";
+
+    /// <summary>Chỉ bị chặn vì lô làm đơn HẾT phòng mở mà bill khác (Folio chung…) còn số dư (R-08-09-35): giữ lại một phòng thì phòng này trả được — giao diện vẫn cho chọn.</summary>
+    public const string CodeFolioLastRoom = "FOLIO_CHUNG_CHUA_TAT_TOAN";
+
     /// <summary>Đơn tạm giữ của người khác (R-06-11-14).</summary>
     public const string CodeHoldOwner = "CHI_NGUOI_TAO_HUY";
 

@@ -1,4 +1,4 @@
-<!-- cancel/folio-cancel-form.component.html — M13 «Hộp Huỷ giao dịch» (form-dialog create-only, dialog-lg, tông warn; F-08-04). UI/UX HOÃN (ui-debt.md UI-08-04-1): g-note + ct-info + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+<!-- cancel/folio-cancel-form.component.html — M13 «Hộp Huỷ giao dịch» (form-dialog create-only, dialog-lg, tông warn; F-08-04). UI/UX HOÃN (ui-debt.md UI-08-04-1): g-note + ct-info + g-simple-table + ct-field có sẵn, KHÔNG SCSS riêng.
      Thứ tự thân (confirm.md): HẬU QUẢ (g-note cảnh báo) → đối tượng (ct-info) → bảng «Giao dịch sẽ huỷ» → Lý do. Footer: «Xác nhận thực hiện» (nguy hiểm) + Đóng, hideSaveNew (UL22). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="cancel" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -33,35 +33,17 @@
       }
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'folio.cancel.listGroup' | translate }}</span></h3>
-        <table class="g-table" role="grid">
-          <thead>
-            <tr>
-              <th>{{ 'folio.col.id' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.room' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th>
-              <th>{{ 'folio.col.dateSystem' | translate }}</th><th>{{ 'folio.col.cash' | translate }}</th>@if (anyFlag) { <th>{{ 'folio.cancel.realCash' | translate }}</th> }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of data.rows; track row.id) {
-              <tr [class.is-error]="isBlocked(row)">
-                <td>{{ row.id }}</td>
-                <td>{{ row.serviceName }}</td>
-                <td>{{ row.roomCode ?? (row.useReservationRoomId ? ('folio.card.noRoomShort' | translate) : '—') }}</td>
-                <td [class.g-text--success]="row.total < 0">{{ money(row.total) }}</td>
-                <td>{{ row.dateSystem | date: 'dd/MM/yyyy' }}</td>
-                <td>{{ (row.isCash ? 'folio.yes' : 'folio.no') | translate }}</td>
-                @if (anyFlag) {
-                  <td>
-                    @if (hasFlag(row)) {
-                      <ct-slide-toggle [ngModel]="realCash[row.id]" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setFlag(row, $event)">{{ (realCash[row.id] ? 'folio.yes' : 'folio.no') | translate }}</ct-slide-toggle>
-                    } @else {
-                      —
-                    }
-                  </td>
-                }
-              </tr>
+        <g-simple-table [columns]="columns" [rows]="data.rows" caption="folio.cancel.listGroup" dense [rowTone]="blockedTone">
+          <ng-template gSimpleCell="total" let-row><span [class.g-text--success]="row.total < 0">{{ money(row.total) }}</span></ng-template>
+          <ng-template gSimpleCell="isCash" let-row>{{ (row.isCash ? 'folio.yes' : 'folio.no') | translate }}</ng-template>
+          <ng-template gSimpleCell="realCash" let-row>
+            @if (hasFlag(row)) {
+              <ct-slide-toggle [ngModel]="realCash[row.id]" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setFlag(row, $event)" [label]="realCash[row.id] ? 'folio.yes' : 'folio.no'" />
+            } @else {
+              —
             }
-          </tbody>
-        </table>
+          </ng-template>
+        </g-simple-table>
         @if (anyFlag) { <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.cancel.realCashHint' | translate }}</p> }
       </section>
       <section class="g-fg">

@@ -26,7 +26,7 @@ import {
 } from './reservation.batch.model';
 import { partnerSearchParams, type ReservationPartnerGroupOption, type ReservationPartnerOption } from './reservation.ui.util';
 import {
-  EditRoomPricesPayload, ReservationHistoryPageDTO, ReservationMoneySummaryDTO, ReservationPaymentListDTO, ReservationPriceGridDTO, ReservationRoomPricesResultDTO,
+  EditRoomPricesPayload, ReservationHistoryPageDTO, ReservationMoneySummaryDTO, ReservationTransactionListDTO, ReservationPriceGridDTO, ReservationRoomPricesResultDTO,
 } from './reservation.detail.model';
 
 @Injectable()
@@ -307,9 +307,9 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
   /** URL TUYỆT ĐỐI ô tìm «Khách cũ» (SearchGuestCustomers — quyền ManageGuest, R-06-09-5; xem {@link partnerSearchUrl}). */
   get guestSearchUrl(): string { return `${this.url}/SearchGuestCustomers`; }
 
-  /** Gợi ý «Khách có hồ sơ (n)» của hộp Khách mới (#110 A4 — G-10): cùng endpoint ô Khách cũ (≤ 20, nhãn «Họ tên · số giấy tờ · SĐT»). */
+  /** Gợi ý «Khách có hồ sơ (n)» của hộp Khách mới (#110 A4 — G-10): cùng dữ liệu ô Khách cũ (≤ 20, nhãn «Họ tên · số giấy tờ · SĐT»). Từ khoá thường là SỐ GIẤY TỜ đang gõ ⇒ gửi trong thân POST, không lên URL (decisions #133). */
   searchGuestCustomers(key: string): Observable<ApiResponseData<ReservationGuestCustomerOption[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationGuestCustomerOption[]>>(this.guestSearchUrl, this.appCommon.getHeaders({ key })));
+    return this.applyDefaultPipe(this.http.post<ApiResponseData<ReservationGuestCustomerOption[]>>(this.guestSearchUrl, { key }));
   }
 
   /** Nhóm nguồn khách của khách sạn đang làm việc (HỢP ĐỒNG API A-146: ≤ 20, `[{ id, code, name, status }]`); `activeOnly` = chỉ nhóm đang Sử dụng (ô chọn MỚI — chốt 7). */
@@ -355,9 +355,9 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationMoneySummaryDTO>>(`${this.url}/GetMoneySummary/${reservationId}`));
   }
 
-  /** B4: giao dịch thanh toán / đặt cọc / hoàn tiền / công nợ của mọi Folio của đơn (CHỈ XEM). */
-  payments(params: Record<string, unknown>): Observable<ApiResponseData<ReservationPaymentListDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationPaymentListDTO>>(this.url + '/SearchPayments', this.appCommon.getHeaders(params)));
+  /** B4: toàn bộ giao dịch (dịch vụ + thanh toán) của đơn kèm danh sách Folio (CHỈ XEM). */
+  transactions(reservationId: number): Observable<ApiResponseData<ReservationTransactionListDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationTransactionListDTO>>(`${this.url}/GetTransactions/${reservationId}`));
   }
 
   /** B5: dòng thời gian gộp (nhật ký đơn · giá · đổi phòng · hàng loạt); máy chủ lọc theo quyền, trả `allowedKinds`. */

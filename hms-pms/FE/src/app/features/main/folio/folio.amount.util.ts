@@ -3,7 +3,6 @@
 // ⇒ xem trước và lệnh ghi không lệch đầu vào); (2) phẳng hoá tham số GET + khoá so trùng; (3) dựng MỘT dòng bảng tóm tắt (thứ tự cột như bill). KHÔNG Angular, KHÔNG gọi API.
 import {
   FOLIO_AMOUNT_KIND, FolioAmountPreviewDTO, FolioAmountQuery, FolioProductLinePayload, PostCompensationPayload, PostDiscountPayload, PostServicePayload,
-  ReplaceTransactionPayload,
 } from './folio.model';
 import type { ServiceByRoomRow } from './folio.dot3.util';
 
@@ -16,7 +15,7 @@ export const FOLIO_AMOUNT_DEBOUNCE_MS = 250;
 /** Tham số rỗng của một kiểu dòng (mọi ô null) — các hàm dưới chỉ điền ô của hộp mình. */
 function emptyQuery(kind: number): FolioAmountQuery {
   return {
-    kind, serviceId: null, bindingCode: null, transactionId: null, price: null, quantity: null, discountRate: null, discountPrice: null, products: null, amount: null, percent: null,
+    kind, serviceId: null, bindingCode: null, price: null, quantity: null, discountRate: null, discountPrice: null, products: null, amount: null, percent: null,
     reservationId: null, folioReservationRoomId: null, page: null,
   };
 }
@@ -32,15 +31,6 @@ export function amountQueryFromPost(payload: Pick<PostServicePayload, 'serviceId
   return {
     ...emptyQuery(FOLIO_AMOUNT_KIND.charge), serviceId: payload.serviceId, quantity: payload.quantity, price: payload.price, discountRate: payload.discountRate, discountPrice: payload.discountPrice,
     products: payload.products,
-  };
-}
-
-/** M14 Huỷ và ghi lại (chỉ giao dịch doanh thu): kèm Id giao dịch cũ ⇒ máy chủ dùng snapshot thuế phí khi vẫn cùng dịch vụ (R-08-04-33). Thanh toán ⇒ null (không có thuế phí). */
-export function amountQueryFromReplace(payload: ReplaceTransactionPayload, revenue: boolean): FolioAmountQuery | null {
-  if (!revenue || payload.serviceId === null || blankAmount(payload.quantity, payload.products)) return null;
-  return {
-    ...emptyQuery(FOLIO_AMOUNT_KIND.charge), serviceId: payload.serviceId, transactionId: payload.transactionId, quantity: payload.quantity, price: payload.price,
-    discountRate: payload.discountRate, discountPrice: payload.discountPrice, products: payload.products,
   };
 }
 
@@ -79,7 +69,7 @@ export function amountQueryFromByRoomRow(row: ServiceByRoomRow | null | undefine
 export function amountQueryParams(query: FolioAmountQuery | null): Record<string, string | number | boolean> | null {
   if (!query) return null;
   const out: Record<string, string | number | boolean> = {};
-  const keys: (keyof FolioAmountQuery)[] = ['kind', 'serviceId', 'bindingCode', 'transactionId', 'price', 'quantity', 'discountRate', 'discountPrice', 'amount', 'percent', 'reservationId', 'folioReservationRoomId', 'page'];
+  const keys: (keyof FolioAmountQuery)[] = ['kind', 'serviceId', 'bindingCode', 'price', 'quantity', 'discountRate', 'discountPrice', 'amount', 'percent', 'reservationId', 'folioReservationRoomId', 'page'];
   for (const key of keys) {
     const value = query[key];
     if (value !== null && value !== undefined && typeof value !== 'object') out[key] = value as string | number | boolean;

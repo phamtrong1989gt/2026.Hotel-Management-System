@@ -3,7 +3,8 @@
 // (`WARN_DUP_PAYMENTREF` ⇒ hộp «Vẫn ghi / Quay lại», gửi lại với `confirmDuplicateRef`). Tiền mặt cần ca MỞ của chính người ghi — máy chủ kiểm, lỗi `CA_CHUA_MO` hiện ở đầu thân.
 // Thanh toán thay khách bỏ đi / các bill còn dư: ĐỢT SAU, không hiện.
 // Vượt trần = lỗi CỦA ô Số tiền (`cap` mang câu + số dư — lõi hiện dưới ô; «Validate = CHỈ lõi», UL34), không vẽ chữ đỏ ở dải số dư.
-// [dev 2026-12-08, bản mẫu đã chốt] Đích = Folio + trang đang xem (dải chỉ đọc — R-08-02-9); số tiền điền sẵn theo loại (R-08-03-6); phương thức dùng gần nhất; mã tham chiếu + ghi chú thu gọn.
+// [dev 2026-12-08, bản mẫu đã chốt] Đích = Folio + trang đang xem (chỉ đọc — R-08-02-9); số tiền điền sẵn theo loại (R-08-03-6); phương thức dùng gần nhất; mã tham chiếu + ghi chú thu gọn.
+// [dev 2026-12-11, khuôn hộp ghi đợt 1] «Ghi vào …» cạnh tiêu đề · dải số dư chung (câu «Đã ghi …» đứng trong dải) · phương thức chưa nhớ thì chọn sẵn Tiền mặt · hộp bị chặn chỉ còn một câu.
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, Validators } from '@angular/forms';
@@ -21,7 +22,9 @@ import {
   paymentTargetOf, signedAmount, zeroBalanceAmount,
 } from '../folio.util';
 import { lastMethodId, rememberMethod } from '../folio.session';
-import { FolioContextStripComponent } from '../context-strip/folio-context-strip.component';
+import { PayForOption, payForDefault, payForOptions } from '../folio.payfor.util';
+import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
+import { FolioBalanceStripComponent } from '../write-frame/folio-balance-strip.component';
 
 export interface FolioPaymentData extends FolioWriteData {
   kind: FolioPaymentKind;
@@ -32,14 +35,16 @@ export interface FolioPaymentData extends FolioWriteData {
 @Component({
   selector: 'app-folio-payment-form',
   templateUrl: './folio-payment-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioContextStripComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit {
   serviceOptions: { id: number; name: string }[] = [];
-  /** Dải «Ghi vào …»: đường dẫn đích và cờ tự chuyển ghi. */
+  /** Lựa chọn của ô «Trả cho phòng» (rỗng ⇒ ẩn ô). */
+  payForChoices: PayForOption[] = [];
+  /** «Ghi vào …» cạnh tiêu đề: đường dẫn đích và cờ tự chuyển ghi. */
   targetPath: string[] = [];
   autoMoved = false;
   moreOpened = false;
@@ -66,6 +71,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
       folioReservationRoomId: [null],
       page: [null, [Validators.required, (c: AbstractControl) => rangeWithMessage(1, this.context?.maxPage ?? 99, 'folio.err.page')(c)]],
       amount: [null, [(c: AbstractControl) => this.amountRule(c)]],
+      payFor: [null as string | null],
       paymentRef: [null, [(c: AbstractControl) => (this.refRequired && !String(c.value ?? '').trim() ? { required: true } : null), Validators.maxLength(50)]],
       note: [null, [Validators.maxLength(FOLIO_TEXT_MAX)]],
     });
@@ -74,6 +80,8 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
   /** Gắn nhãn, đăng ký các ô phụ thuộc và nạp ngữ cảnh «payment» theo loại. */
   ngOnInit(): void {
     this.initFormWithDto();
+    this.controlOptions['serviceId'].label = 'folio.pay.method';   // ô «Dịch vụ» của hộp thu chi là PHƯƠNG THỨC
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { if (this.form.dirty) this.done = null; });
     this.form.get('serviceId')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.get('paymentRef')!.updateValueAndValidity({ emitEvent: false }));
     for (const name of ['folioReservationRoomId', 'page']) {
       this.form.get(name)!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.get('amount')!.updateValueAndValidity({ emitEvent: false }));
@@ -131,9 +139,17 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     return this.moreOpened || !!note?.value || !!note?.errors || (!this.refRequired && (!!ref?.value || !!ref?.errors));
   }
 
-  /** Số dư viết bằng chữ («Còn nợ …», «Thừa …», «Đã cân»); chưa có số ⇒ «—». */
-  words(balance: number | null): string {
-    return balance === null ? '—' : balanceWords(balance, (key) => this.translate.instant(key));
+  /** Câu «Đã ghi …» đứng trong dải số dư sau «Lưu & thêm mới»; null ⇒ dải hiện số dư. */
+  get doneText(): string | null {
+    const done = this.done;
+    if (!done) return null;
+    const balance = balanceWords(done.balance, (key) => this.translate.instant(key));
+    return this.translate.instant('folio.pay.done', { kind: this.titleText, amount: folioMoney(done.amount), balance });
+  }
+
+  /** Hộp không ghi được: MỘT câu lý do (điều kiện của máy chủ, hoặc đơn chỉ có đối tác mặc định). */
+  get blockedText(): string | null {
+    return this.blockedReason ?? (this.partnerBlocked ? this.translate.instant('folio.post.payment.partnerDefault') : null);
   }
 
   /** Móc của `g-dialog-footer`: mở khối thu gọn trước khi nhảy tới ô lỗi nằm trong đó. */
@@ -152,17 +168,28 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
       this.targetPath = [...folioSegments(card, target.folioKey, (key, params) => this.translate.instant(key, params)), this.translate.instant('folio.ctx.page', { n: target.page })];
       if (!this.prefilled) this.prefill();
       this.prefilled = true;
+      this.syncPayFor();
       for (const name of ['page', 'amount', 'paymentRef']) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
       this.cdr.markForCheck();
     });
   }
 
-  /** Điền sẵn khi mở: phương thức dùng gần nhất (hoặc duy nhất); số tiền = còn nợ (Thanh toán) / đang thừa (Hoàn tiền), Đặt cọc và Công nợ để trống. */
+  /** Điền sẵn khi mở: phương thức dùng gần nhất (hoặc duy nhất, không có thì Tiền mặt); số tiền = còn nợ (Thanh toán) / đang thừa (Hoàn tiền), Đặt cọc và Công nợ để trống. */
   private prefill(): void {
     const method = this.form.get('serviceId')!;
-    if (method.value === null) method.setValue(defaultMethodId(this.context?.services ?? [], lastMethodId(this.memoryScope, this.kind)), { emitEvent: false });
+    const services = this.context?.services ?? [];
+    if (method.value === null) method.setValue(defaultMethodId(services, lastMethodId(this.memoryScope, this.kind)) ?? services.find((s) => s.isCash)?.id ?? null, { emitEvent: false });
     const amount = this.form.get('amount')!;
     if (amount.pristine && amount.value === null) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow), { emitEvent: false });
+  }
+
+  /** Ô «Trả cho phòng»: dựng lại lựa chọn theo số thiếu mới nhất; người ghi chưa chọn thì đặt mặc định (R-08-03-41). */
+  private syncPayFor(): void {
+    const folioKey = numOrNull(this.form.get('folioReservationRoomId')?.value);
+    const rooms = this.context?.rooms ?? [];
+    this.payForChoices = payForOptions(rooms, this.kind, folioKey, (key, params) => this.translate.instant(key, params));
+    const control = this.form.get('payFor')!;
+    if (control.pristine || !this.payForChoices.some((o) => o.id === control.value)) control.setValue(payForDefault(this.payForChoices, rooms, this.kind, folioKey), { emitEvent: false });
   }
 
   /** Số dư mới sau một lệnh: kiểm lại ô số tiền; lệnh bị từ chối thì ô CHƯA ai sửa được tính lại. Sau lệnh ĐÃ ghi không điền (R-08-03-20). */
@@ -170,6 +197,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     const amount = this.form.get('amount')!;
     if (rejected && amount.pristine) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow), { emitEvent: false });
     amount.updateValueAndValidity({ emitEvent: false });
+    this.syncPayFor();
   }
 
   /** Nút «Tính số dư về 0»: điền số tiền đưa bill về 0; không có số hợp lệ cho loại này hoặc số dư mới chưa về ⇒ không điền. */
@@ -202,19 +230,11 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     return this.save();
   };
 
-  /** Hỏi «Bạn có muốn tạo không?» rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
+  /** Hỏi «Ghi thanh toán?» (việc · phương thức · số tiền · nơi ghi) rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
   private async save(): Promise<any> {
-    const raw = this.form.getRawValue();
-    const amount = numOrNull(raw['amount']);
-    const question = this.translate.instant('folio.post.payment.confirmMessage', {
-      kind: this.titleText, service: this.selected?.name ?? '', amount: amount === null ? '' : folioMoney(signedAmount(this.kind, amount)),
-    });
-    const where = this.translate.instant('folio.post.targetLine', { target: this.targetPath.slice(0, -1).join(' › '), page: this.target.page });
-    const ok = await this.askConfirm({
-      title: this.translate.instant('folio.post.payment.confirmTitle'),
-      message: `${question} · ${where}`,
-      icon: 'help_outline', variant: 'primary', okLabel: this.translate.instant('folio.post.create'), cancelLabel: this.translate.instant('folio.back'), focusOk: true,   // UI-08-03-10
-    });
+    const amount = numOrNull(this.form.getRawValue()['amount']);
+    const action = this.translate.instant(`folio.write.action.payment.${this.kind}`);
+    const ok = await this.confirmWrite(action, `${action} · ${this.selected?.name ?? ''}`, amount === null ? '' : folioMoney(signedAmount(this.kind, amount)), this.targetPath, this.target.page, [], { focusOk: true });
     if (!ok || this.destroyed) return null;
     return this.send(false);
   }
@@ -251,7 +271,9 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     this.lastResult = null;
     this.moreOpened = false;
     const target = this.target;
-    this.form.patchValue({ page: target.page, folioReservationRoomId: target.folioKey, serviceId: posted?.serviceId ?? null, amount: null, paymentRef: null, note: null }, { emitEvent: false });
+    this.form.patchValue({ page: target.page, folioReservationRoomId: target.folioKey, serviceId: posted?.serviceId ?? null, payFor: null, amount: null, paymentRef: null, note: null }, { emitEvent: false });
+    this.form.get('payFor')!.markAsPristine();
+    this.syncPayFor();
     for (const name of ['serviceId', 'amount', 'paymentRef']) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
     this.cdr.markForCheck();
   };

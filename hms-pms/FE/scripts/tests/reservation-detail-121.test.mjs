@@ -83,14 +83,14 @@ test('B3: chip lọc phòng — Tất cả · Chưa xếp · Chưa có khách ·
 
 const stamp = (value, pattern) => `${pattern}|${value}`;
 
-test('B8: ô «Nhận / Trả» — có giờ THỰC thì hiện giờ thực (đậm) và chú thích kèm giờ dự kiến; chưa có thì giờ dự kiến; trong ô năm hai số, chú thích đủ năm; thiếu ⇒ «—»', () => {
+test('B8: ô «Nhận / Trả» — có giờ THỰC thì hiện giờ thực (đậm) và chú thích kèm giờ dự kiến; chưa có thì giờ dự kiến; trong ô ngày / giờ ngắn, chú thích đủ năm; thiếu ⇒ «—»', () => {
   const planned = u.gridTimeCell('In', 'P', null, { t, stamp });
-  assert.deepEqual(planned, { text: 'dd/MM/yy HH:mm|P', actual: false, tip: t('reservation.grid.timeInPlanned', { at: 'dd/MM/yyyy HH:mm|P', plan: 'dd/MM/yyyy HH:mm|P' }) });
+  assert.deepEqual(planned, { day: 'dd/MM|P', hour: 'HH:mm|P', actual: false, tip: t('reservation.grid.timeInPlanned', { at: 'dd/MM/yyyy HH:mm|P', plan: 'dd/MM/yyyy HH:mm|P' }) });
   const actual = u.gridTimeCell('Out', 'P', 'A', { t, stamp });
-  assert.deepEqual(actual, { text: 'dd/MM/yy HH:mm|A', actual: true, tip: t('reservation.grid.timeOutActual', { at: 'dd/MM/yyyy HH:mm|A', plan: 'dd/MM/yyyy HH:mm|P' }) });
+  assert.deepEqual(actual, { day: 'dd/MM|A', hour: 'HH:mm|A', actual: true, tip: t('reservation.grid.timeOutActual', { at: 'dd/MM/yyyy HH:mm|A', plan: 'dd/MM/yyyy HH:mm|P' }) });
   const none = u.gridTimeCell('In', null, undefined, { t, stamp });
-  assert.deepEqual([none.text, none.actual], ['—', false]);
-  assert.equal(u.gridTimeCell('In', 'P', null, { t, stamp: () => null }).text, '—', 'định dạng không ra chữ ⇒ «—»');
+  assert.deepEqual([none.day, none.hour, none.actual], ['—', '—', false]);
+  assert.equal(u.gridTimeCell('In', 'P', null, { t, stamp: () => null }).day, '—', 'định dạng không ra chữ ⇒ «—»');
   for (const lang of ['vi', 'en']) {
     const g = i18n(lang).grid;
     assert.ok(g.colTimes?.trim() && g.legend.planned?.trim(), `${lang}: colTimes / legend.planned`);
@@ -104,7 +104,7 @@ test('B9: hai dòng «Nhận» / «Trả» đủ năm (vắt qua năm mới vẫ
   const lines = u.stayTimeLines({ checkInTime: '2026-12-31T14:00:00', checkOutTime: '2027-01-02T12:00:00', actualCheckInTime: '2026-12-31T15:10:00', actualCheckOutTime: null }, { t, stamp: full });
   assert.deepEqual(lines, [
     { label: 'reservation.panel.in', value: '31/12/2026 15:10', actual: true, hint: t('reservation.panel.timeActual', { plan: '31/12/2026 14:00' }) },
-    { label: 'reservation.panel.out', value: '02/01/2027 12:00 · reservation.panel.timePlanned', actual: false, hint: '' },
+    { label: 'reservation.panel.out · reservation.panel.timePlanned', value: '02/01/2027 12:00', actual: false, hint: '' },
   ]);
   assert.deepEqual(u.stayTimeLines({}, { t, stamp: full }).map((x) => x.value), ['—', '—']);
   assert.match(ts(), /stayTimeLines\(r, \{ t, stamp: \(value\) => formatDateTime\(value, 'dd\/MM\/yyyy HH:mm'\) \}\)/);
@@ -117,28 +117,29 @@ test('B8: giờ thực lấy từ dòng SearchRooms (ReservationRoomDTO), thiế
   assert.match(src, /timeIn: this\.timeCell\('In', room\?\.checkInTime \?\? row\.checkInTime, room\?\.actualCheckInTime\)/);
   assert.match(src, /timeOut: this\.timeCell\('Out', room\?\.checkOutTime \?\? row\.checkOutTime, room\?\.actualCheckOutTime\)/);
   const cell = between(html(), '<ng-template gSimpleCell="times"', '</ng-template>');
+  assert.match(cell, /@let sameDay = row\.timeIn\.day === row\.timeOut\.day;/, '#144: cùng ngày (thuê giờ) ⇒ ghi giờ');
   for (const side of ['timeIn', 'timeOut']) {
-    assert.ok(cell.includes(`<span [class.g-text--strong]="row.${side}.actual" [class.g-text--muted]="!row.${side}.actual" [matTooltip]="row.${side}.tip">{{ row.${side}.text }}</span>`), side);
+    assert.ok(cell.includes(`<span [class.g-text--strong]="row.${side}.actual" [class.g-text--muted]="!row.${side}.actual" [matTooltip]="row.${side}.tip">{{ sameDay ? row.${side}.hour : row.${side}.day }}</span>`), side);
   }
   assert.match(html(), /'reservation\.grid\.legend\.planned' \| translate/);
 });
 
 // ───────────── (1) HÀNH VI — bề rộng lưới (B4 · B8) ─────────────
 
-/** Vị trí (px từ mép trái khung, chưa cuộn) của các cột sau khối dính ở chế độ «hôm nay» khi chỉ «Tổng» dính phải. */
+/** Vị trí (px từ mép trái khung, chưa cuộn) của các cột sau khối dính ở chế độ «hôm nay» khi chỉ «Số dư Folio» dính phải. */
 function narrowLayout(viewport) {
   const type = u.typeColumnWidth(viewport, 1, u.GRID_TODAY_WIDTH, 1);
   let x = u.GRID_ROOM_WIDTH - u.GRID_LEFT_COLS[3].width + type;
   const cols = {};
-  for (const [key, width] of [['times', u.GRID_TIMES_WIDTH], ['today', u.GRID_TODAY_WIDTH], ...u.GRID_END_COLS.slice(1).map((c) => [c.key, c.width])]) {
+  for (const [key, width] of [['times', u.GRID_TIMES_WIDTH], ['today', u.GRID_TODAY_WIDTH], ...u.GRID_END_COLS.map((c) => [c.key, c.width])]) {
     cols[key] = [x, x + width];
     x += width;
   }
-  return { type, cols, edge: viewport - u.GRID_TOTAL_WIDTH };
+  return { type, cols, edge: viewport - u.stickyEndWidth(1) };
 }
 
-test('B8: 1366 (khung 926 / 950) — chỉ «Tổng» dính; cột «Hôm nay» thấy TRỌN trước mép «Tổng»; phần lẻ dồn cho «Loại phòng»', () => {
-  for (const [viewport, type] of [[926, 122], [950, 146]]) {
+test('B8: 1366 (khung 926 / 950) — chỉ «Số dư Folio» dính; cột «Hôm nay» thấy TRỌN trước mép «Số dư Folio»; phần lẻ dồn cho «Loại phòng»', () => {
+  for (const [viewport, type] of [[926, 140], [950, 164]]) {
     assert.equal(u.gridStickyEnd(viewport), 1);
     const layout = narrowLayout(viewport);
     assert.equal(layout.type, type, `khung ${viewport}`);
@@ -146,38 +147,40 @@ test('B8: 1366 (khung 926 / 950) — chỉ «Tổng» dính; cột «Hôm nay» 
   }
 });
 
-test('B8: mọi khung hẹp từ 920 tới ngưỡng dính 4 — không cột tiền nào bị «Tổng» che DỞ (hoặc thấy trọn, hoặc khuất hẳn); «Loại phòng» không dưới tối thiểu', () => {
+test('B8: mọi khung hẹp từ 920 tới ngưỡng dính cả ba — không cột tiền nào bị «Số dư Folio» che DỞ (hoặc thấy trọn, hoặc khuất hẳn); «Loại phòng» không dưới tối thiểu', () => {
   let checked = 0;
   for (let viewport = 920; u.gridStickyEnd(viewport) === 1; viewport++) {
     const { type, cols, edge } = narrowLayout(viewport);
     assert.ok(type >= u.GRID_LEFT_COLS[3].width, `khung ${viewport}: loại phòng ${type}`);
     assert.ok(cols.today[1] <= edge, `khung ${viewport}: hôm nay bị che`);
-    for (const key of ['service', 'paid', 'folio']) {
+    for (const key of ['service', 'paid']) {
       const [from, to] = cols[key];
       assert.ok(to <= edge || from >= edge, `khung ${viewport}: «${key}» [${from}, ${to}] bị che dở ở ${edge}`);
     }
     checked++;
   }
-  assert.equal(checked, 1270 - 920, 'đã quét hết dải hẹp');
+  assert.equal(checked, 1180 - 920, 'đã quét hết dải hẹp');
 });
 
-test('B8: 1920 (khung 1480) — dính cả 4 cột tiền, bảng chế độ «hôm nay» đúng bề ngang khung; khung hẹp chế độ «tất cả» giữ công thức chung', () => {
-  assert.equal(u.gridStickyEnd(1480), 4);
-  const type = u.typeColumnWidth(1480, 1, u.GRID_TODAY_WIDTH, 4);
-  assert.equal(type, 372);
+test('B8: 1920 (khung 1480) — dính cả ba cột tiền, bảng chế độ «hôm nay» đúng bề ngang khung; khung hẹp chế độ «tất cả» giữ công thức chung', () => {
+  assert.equal(u.gridStickyEnd(1480), 3);
+  const type = u.typeColumnWidth(1480, 1, u.GRID_TODAY_WIDTH, 3);
+  assert.equal(type, 462);
   assert.equal(u.gridWidth(1, u.GRID_TODAY_WIDTH) - u.GRID_LEFT_COLS[3].width + type, 1480);
   assert.equal(u.typeColumnWidth(926, 4, 110, 1), 116, 'nhiều đêm ⇒ tối thiểu, cuộn ngang');
-  assert.equal(u.typeColumnWidth(2000, 4, 110, 4), 116 + (2000 - u.gridWidth(4)));
+  assert.equal(u.typeColumnWidth(2000, 4, 110, 3), 116 + (2000 - u.gridWidth(4)));
   assert.match(ts(), /const type = typeColumnWidth\(frame\.clientWidth, this\.shownCols\.length, this\.nightWidth, end, this\.timesWidth\);/);
 });
 
-test('B4: cột hôm nay nền TRUNG TÍNH ở chế độ xem (dòng đang chọn giữ tông của dòng), chế độ Sửa giá giữ tông của ô; số phòng đang chọn = nhãn đậm + «›»; ô màu chú giải chỉ khi có đêm khác hôm nay', () => {
+test('B4: cột hôm nay nền TRUNG TÍNH ở chế độ xem (dòng đang chọn giữ tông của dòng), chế độ Sửa giá giữ tông của ô; số phòng = nhãn có icon cửa, đang chọn thêm viền; ô màu chú giải chỉ khi có đêm khác hôm nay', () => {
   const src = ts();
   assert.match(src, /cellTone: \(_v, row\) => \(row\.filler \? null : n\.today && !this\.editing \? \(row\.selected \? null : 'muted'\) : row\.cells\[n\.day\] \? row\.cells\[n\.day\]\.tone : row\.hourly \? null : 'muted'\),/);
   assert.match(src, /get tintedNights\(\): boolean \{ return this\.shownCols\.some\(\(n\) => !n\.today\); \}/);
   const room = between(html(), '<ng-template gSimpleCell="room"', '</ng-template>');
   assert.match(room, /\[class\.rv-code--on\]="row\.selected" \[class\.g-text--warn\]="!row\.grid\.roomCode && !row\.selected" \[attr\.aria-current\]="row\.selected \? 'true' : null"/);
-  assert.match(room, /@if \(row\.selected\) \{ <mat-icon class="g-icon-baseline pms-icon-inline g-text--primary" aria-hidden="true">chevron_right<\/mat-icon> \}/);
+  assert.match(room, /\[class\.rv-code--none\]="!row\.grid\.roomCode"/);
+  assert.match(room, /\{\{ row\.grid\.roomCode \? 'meeting_room' : 'no_meeting_room' \}\}/);
+  assert.ok(!/chevron_right/.test(room), 'dòng đang chọn: viền nhãn + nền dòng của lõi, không thêm «›»');
   assert.match(html(), /@if \(tintedNights\) \{/);
 });
 
@@ -200,10 +203,10 @@ test('#121c: nền ô đêm — đêm có ở giá bảng để TRẮNG; chỉ c
 
 test('#121c: đang Sửa giá (cột «Nhận / Trả» ẩn, rộng 0) — các hàm bề rộng trả lại 116 px cho các đêm', () => {
   assert.equal(u.gridWidth(4, 110, 0), u.gridWidth(4) - u.GRID_TIMES_WIDTH);
-  assert.deepEqual([u.gridStickyEnd(1154, 0), u.gridStickyEnd(1153, 0)], [4, 1], 'ngưỡng dính 4 cột tiền về 1154 px');
+  assert.deepEqual([u.gridStickyEnd(1064, 0), u.gridStickyEnd(1063, 0)], [3, 1], 'ngưỡng dính cả ba cột tiền về 1064 px');
   assert.equal(u.todayScrollLeft(15, 30, 1480, u.GRID_ROOM_WIDTH, u.GRID_END_WIDTH, 0), 14 * 110);
   assert.ok(u.todayVisible(14 * 110, 15, 1480, u.GRID_ROOM_WIDTH, u.GRID_END_WIDTH, 0));
-  assert.equal(u.typeColumnWidth(1480, 3, 110, 4, 0), 116 + (1480 - u.gridWidth(3, 110, 0)));
+  assert.equal(u.typeColumnWidth(1480, 3, 110, 3, 0), 116 + (1480 - u.gridWidth(3, 110, 0)));
 });
 
 test('#121c: màn nối đủ — cột chỉ dựng khi không Sửa giá; vào / ra Sửa giá dựng lại cột rồi đo; câu giải thích giờ ẩn theo cột', () => {
@@ -216,7 +219,7 @@ test('#121c: màn nối đủ — cột chỉ dựng khi không Sửa giá; vào
   const mode = between(src, 'private applyGridMode(): void {', '\n  }');
   assert.match(mode, /const shift = this\.editing \? -GRID_TIMES_WIDTH : GRID_TIMES_WIDTH;\s*this\.buildGridColumns\(\);/);
   assert.match(mode, /this\.fitGrid\(\); frame\.scrollLeft = left > 0 \? Math\.max\(0, left \+ shift\) : 0;/, 'giữ nguyên các đêm đang xem, không nhảy về hôm nay');
-  assert.match(html(), /@if \(!editing\) \{ <span>\{\{ 'reservation\.grid\.legend\.planned' \| translate \}\}<\/span> \}/);
+  assert.match(html(), /@if \(!editing\) \{ <span class="g-badge">\{\{ 'reservation\.grid\.legend\.planned' \| translate \}\}<\/span> \}/);
 });
 
 // ───────────── (1) HÀNH VI — tab «Thông tin đơn» (B10) ─────────────
@@ -297,7 +300,7 @@ test('B5: đổi phòng đang chọn — xoá khách / lịch sử của phòng 
 });
 
 test('B5 · B9: «Đã đổi phòng n lần» / «Thử lại» là nút chữ TRÊN hàng tiêu đề «Lưu trú» (chỗ cố định, không đẩy phần Khách); câu đủ ở tooltip + aria, có năm', () => {
-  const head = between(html(), '<div class="rv-sec-head">', '<ct-info [options]="stayInfo"');
+  const head = between(html(), '<div class="rv-sec-head">', '<div class="rv-time">');
   assert.match(head, /'reservation\.panel\.stay' \| translate/);
   assert.match(head, /\{\{ staySpanText \}\}/);
   assert.match(head, /@if \(movesFailed\) \{\s*<g-button class="pms-title-action" [^>]*\(click\)="loadMoves\(room\)">/);
@@ -320,7 +323,7 @@ test('B6: ô «chọn tất cả» ở tiêu đề cột tick — ba trạng th�
   for (const lang of ['vi', 'en']) assert.ok(i18n(lang).batch.pickAll?.trim(), `${lang}: batch.pickAll`);
 });
 
-test('B1 · B2 · B7 · B11: «Dự kiến còn thu» dòng riêng in đậm; tab liền khung; bảng phòng có vòng icon + thẻ khách, cảnh báo / gợi ý DƯỚI thẻ; bảng Thanh toán / Lịch sử mặc áo M3 trên chính bảng, ngày giờ 160px, không mono', () => {
+test('B1 · B2 · B7 · B11: «Dự kiến còn thu» dòng riêng in đậm; tab liền khung; bảng phòng có vòng icon + thẻ khách, cảnh báo / gợi ý DƯỚI thẻ; bảng Giao dịch / Lịch sử mặc áo M3 trên chính bảng, ngày giờ 160px, không mono', () => {
   const page = html();
   assert.match(page, /<span class="rv-band__sub" \[class\.rv-band__sub--strong\]="subs\.expected" \[attr\.title\]="subs\.balance">/);
   assert.match(page, /<g-tabs variant="folder" styleClass="pms-tabs-joined"/);
@@ -329,12 +332,12 @@ test('B1 · B2 · B7 · B11: «Dự kiến còn thu» dòng riêng in đậm; ta
   assert.match(guests, /<div class="rv-guest">\s*<span class="rv-dot rv-avatar" aria-hidden="true">\{\{ initials\(g\.fullName\) \}\}<\/span>/);
   assert.ok(guests.indexOf('capacityText; as cap') > guests.indexOf('guestDialog(\'remove\', g)'), 'sức chứa dưới thẻ khách');
   assert.ok(guests.indexOf('guests.hint }}') > guests.indexOf('capacityText; as cap'), 'gợi ý sau sức chứa');
-  for (const tab of ['payments', 'history']) {
+  assert.match(html('reservation-transactions-tab.component.html'), /<g-simple-table class="pms-table-m3 pms-table-bordered" /, 'bảng nhóm Folio có vạch cột');
+  for (const tab of ['history']) {
     const view = html(`reservation-${tab}-tab.component.html`);
     assert.match(view, /<g-simple-table class="pms-table-m3 pms-table-m3--rows" /, tab);
     assert.ok(!/mono: true/.test(ts(`reservation-${tab}-tab.component.ts`)), `${tab}: bỏ chữ mono`);
   }
-  assert.match(ts('reservation-payments-tab.component.ts'), /key: 'createdDate', label: 'reservation\.pay\.col\.createdDate', width: '160px'/);
   assert.match(ts('reservation-history-tab.component.ts'), /key: 'at', label: 'reservation\.history\.col\.at', width: '160px'/);
   const styles = (raw(DIR, 'detail', 'reservation-detail.component.ts').match(/styles: \[`([\s\S]*?)`\]/) ?? [])[1] ?? '';
   assert.ok(!/!important|#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(styles.replace(/\/\*[\s\S]*?\*\//g, '')), 'không !important, không màu cứng');

@@ -148,7 +148,7 @@ test('W2: dải đầu dùng ordererBandSub (CHỈ SĐT, rỗng khi ẩn danh) �
   assert.match(ts, /get ordererSub\(\): string \{ return this\.reservation \? ordererBandSub\(this\.reservation\.ordererPhone, this\.reservation\.ordererAnonymized\) : ''; \}/);
   assert.ok(!/ordererEmail\]\.filter/.test(ts), 'không ghép SĐT · email');
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
-  assert.match(html, /@if \(ordererSub\) \{ <span class="rv-band__sub" \[attr\.title\]="ordererSub">\{\{ ordererSub \}\}<\/span> \}/, '#121: số điện thoại chữ thường (dev: không dùng chữ kiểu máy đánh chữ cho SĐT / giấy tờ / mã tham chiếu)');
+  assert.match(html, /@if \(ordererSub\) \{ <span class="rv-band__item g-num" \[attr\.title\]="ordererSub"><mat-icon class="pms-icon-inline" aria-hidden="true">call<\/mat-icon>\{\{ ordererSub \}\}<\/span> \}/, '#121: số điện thoại chữ thường (dev: không dùng chữ kiểu máy đánh chữ cho SĐT / giấy tờ / mã tham chiếu)');
   assert.ok(!/\bg-mono\b/.test(html), '#110 C4: không còn lớp g-mono');
 });
 
@@ -192,29 +192,31 @@ test('Mục 11 → #121: tab Thông tin đơn = infoLines → chia THẺ (infoCo
   assert.ok(!/::ng-deep \.ct-info|::ng-deep \.detail-section/.test(ts), 'không ::ng-deep mới cho tiêu đề nhóm');
 });
 
-test('Nit #109: hết chuỗi cứng «P.» / «#id» / «T<trang>» ở hộp chi tiết, tab Lịch sử, tab Thanh toán (khoá i18n reservation.label.*)', () => {
+test('Nit #109: hết chuỗi cứng «P.» / «#id» / «T<trang>» ở hộp chi tiết, tab Lịch sử, tab Giao dịch (khoá i18n reservation.label.*)', () => {
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
   const hist = code(raw(DIR, 'detail', 'reservation-history-tab.component.ts'));
-  const pay = code(raw(DIR, 'detail', 'reservation-payments-tab.component.ts'));
-  for (const [name, src] of [['detail.ts', ts], ['detail.html', html], ['history-tab.ts', hist], ['payments-tab.ts', pay]]) {
+  const pay = code(raw(DIR, 'detail', 'reservation-transactions-tab.component.ts'));
+  for (const [name, src] of [['detail.ts', ts], ['detail.html', html], ['history-tab.ts', hist], ['transactions-tab.ts', pay]]) {
     assert.ok(!/'P\.' \+|`P\.\$\{|`#\$\{|'#' \+|`T\$\{/.test(src), `${name}: không còn chuỗi cứng`);
   }
   assert.match(ts, /roomCodeText\(code: string\): string \{ return this\.translate\.instant\('reservation\.label\.room', \{ code \}\); \}/);
   assert.match(ts, /return code \? this\.roomCodeText\(code\) : this\.translate\.instant\('reservation\.label\.roomRef', \{ id \}\);/);
   assert.match(html, /room\.roomCode \? roomCodeText\(room\.roomCode\) : \('reservation\.grid\.unassigned' \| translate\)/, 'tiêu đề bảng điều khiển');
   assert.match(hist, /value: \(r\) => userText\(r\.createdUserObject, r\.createdUser, \(k, p\) => this\.translate\.instant\(k, p\)\) \?\? '—'/);
-  assert.match(pay, /this\.translate\.instant\(page === 100 \? 'reservation\.pay\.cancelledPage' : 'reservation\.label\.page', \{ n: page \}\)/);
+  assert.match(pay, /this\.translate\.instant\(page === TX_CANCELLED_PAGE \? 'reservation\.tx\.cancelled' : 'reservation\.tx\.page', \{ n: page \}\)/);
 });
 
 test('Nit #109: ⓘ (Số dư Folio, đơn vị giá ở chân lưới) dùng được bằng bàn phím — khuôn lõi doc-v3: tabindex 0 + role button + aria-label + Enter / bấm bật tooltip', () => {
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
   const all = [...html.matchAll(/<mat-icon[^>]*>info<\/mat-icon>/g)].map((m) => m[0]);
   const icons = all.filter((icon) => !icon.includes('aria-hidden="true"'));   // ⓘ BẤM ĐƯỢC (icon trang trí của câu gợi ý máy chủ — #121 — không tính)
-  assert.equal(icons.length, 2, 'hai ⓘ');
+  assert.equal(icons.length, 1, 'một ⓘ (Số dư Folio) — đơn vị giá ở chân lưới nay là NHÃN có tooltip (dev CHỐT 2026-12-11)');
   assert.equal(all.length - icons.length, 1, 'đúng MỘT icon info trang trí (câu gợi ý của máy chủ dưới thẻ khách)');
   assert.match(html, /<li class="g-meta-list__row"><mat-icon aria-hidden="true">info<\/mat-icon>/, 'icon trang trí nằm ở dòng gợi ý, đi kèm chữ');
-  for (const icon of icons) {
+  const unit = /<span class="g-badge" #\w+="matTooltip"[^>]*>/.exec(html)?.[0] ?? '';
+  assert.ok(unit.includes("'reservation.grid.legend.unit' | translate"), 'nhãn đơn vị giá giải nghĩa đầy đủ ở tooltip');
+  for (const icon of [...icons, unit]) {
     const ref = /#(\w+)="matTooltip"/.exec(icon)?.[1];
     assert.ok(ref, 'có tham chiếu tooltip');
     assert.match(icon, /tabindex="0" role="button"/);
@@ -241,7 +243,7 @@ test('i18n #109: mọi khoá nhãn / tiêu đề của infoLines + reservation.l
   assert.ok(keys.length >= 30, `đọc được khoá (${keys.length})`);
   for (const lang of ['vi', 'en']) {
     const root = i18n(lang);
-    for (const k of [...keys, 'reservation.label.room', 'reservation.label.roomRef', 'reservation.label.user', 'reservation.label.page']) assert.ok(String(pick(root, k) ?? '').trim(), `${lang}: ${k}`);
+    for (const k of [...keys, 'reservation.label.room', 'reservation.label.roomRef', 'reservation.label.user']) assert.ok(String(pick(root, k) ?? '').trim(), `${lang}: ${k}`);
     assert.equal(pick(root, 'reservation.info.created'), undefined, `${lang}: bỏ info.created`);
     assert.equal(pick(root, 'reservation.info.updated'), undefined, `${lang}: bỏ info.updated`);
     assert.match(pick(root, 'reservation.label.user'), /\{\{id\}\}/);
@@ -250,6 +252,6 @@ test('i18n #109: mọi khoá nhãn / tiêu đề của infoLines + reservation.l
   const vi = i18n('vi').reservation;
   assert.deepEqual(vi.info.section, { order: 'Đơn đặt phòng', orderer: 'Người đặt', audit: 'Theo dõi' });
   assert.equal(vi.label.room, 'P.{{code}}', 'chữ hiện không đổi');
-  assert.equal(vi.label.page, 'T{{n}}');
+  assert.equal(i18n('vi').reservation.tx.page, 'Trang {{n}}');
   assert.equal(vi.info.holdOverdue, '{{at}} · Quá hạn');
 });

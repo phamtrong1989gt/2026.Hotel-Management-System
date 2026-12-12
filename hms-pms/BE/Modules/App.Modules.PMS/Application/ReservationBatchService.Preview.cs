@@ -67,11 +67,12 @@ public partial class ReservationBatchService
             var fees = ReservationBatchRules.FeeMap(command.Fees);
             var assignments = ReservationBatchRules.AssignmentMap(command.Assignments);
             var rooms = (await _reservationRooms.GetAllAsync(x => x.ReservationId == reservation.Id && ids.Contains(x.Id), ct)).ToDictionary(x => x.Id);
-            var refused = ValidateCommon(type, command, rooms.Values.ToList(), ids.Count, permissions.Has("ChargeCancelFee"), ReservationActualTimeRules.BusinessNow(PTCore.Common.AppClock.Now, systemDate.Value));
+            var refused = ValidateCommon(type, command, rooms.Values.ToList(), ids.Count, permissions.Has("ChargeCancelFee"), ReservationActualTimeRules.ActualNow(PTCore.Common.AppClock.Now, systemDate.Value));   // [giờ-thật] đầu vào của ReservationActualTimeRules
             if (refused is { } r)
                 return (null, r.Message, r.Field);
             var codes = await RoomCodesAsync(rooms.Values.Select(x => x.RoomId).Concat(command.Assignments.Select(x => (int?)x.RoomId)), ct);
             var itemNo = 0;
+            var planned = new List<(int Room, FolioPlannedAmount Amount)>();   // phí huỷ sắp ghi của từng dòng — dùng lại khi kiểm phòng cuối
             foreach (var id in ids)
             {
                 var row = new ReservationBatchPreviewRowDTO { ItemNo = ++itemNo, ReservationRoomId = id };
@@ -83,10 +84,12 @@ public partial class ReservationBatchService
                 {
                     row.RoomTypeId = rr.RoomTypeId;
                     row.RoomCode = rr.RoomId is { } roomId ? codes.GetValueOrDefault(roomId) : null;
-                    await PreviewRowAsync(type, row, rr, command, fees, assignments, permissions, systemDate.Value, codes, ct);
+                    await PreviewRowAsync(type, row, rr, command, fees, assignments, permissions, systemDate.Value, codes, planned, ct);
                 }
                 preview.Rows.Add(row);
             }
+            if (type is EReservationBatchOperation.CheckOut or EReservationBatchOperation.Cancel or EReservationBatchOperation.NoShow)
+                await BlockLastRoomAsync(preview, reservation.Id, planned, ct);
             if (type is EReservationBatchOperation.Cancel or EReservationBatchOperation.NoShow)
                 preview.ReasonRequired = ReservationBatchRules.CancelReasonRequired(ids.Count, rooms.Values.Any(x => x.CheckInUndoCount > 0));
         }
@@ -129,7 +132,7 @@ public partial class ReservationBatchService
 
     /// <summary>Xem trước MỘT phòng-đơn theo loại — gọi hàm xem trước có sẵn của lệnh đơn lẻ.</summary>
     private async Task PreviewRowAsync(EReservationBatchOperation type, ReservationBatchPreviewRowDTO row, ReservationRoom rr, ReservationBatchPreviewCommand command,
-        Dictionary<int, decimal> fees, Dictionary<int, int> assignments, ReservationBatchPermissions permissions, DateTime systemDate, Dictionary<int, string> codes, CancellationToken ct)
+        Dictionary<int, decimal> fees, Dictionary<int, int> assignments, ReservationBatchPermissions permissions, DateTime systemDate, Dictionary<int, string> codes, List<(int Room, FolioPlannedAmount Amount)> planned, CancellationToken ct)
     {
         switch (type)
         {
@@ -152,6 +155,7 @@ public partial class ReservationBatchService
                 if (!timeLocked && command.ActualCheckOutTime is { } actual && rr.ActualCheckInTime is { } inAt && inAt > actual) { Block(row, "ACTUAL_BEFORE_CHECKIN", ReservationBatchRules.MsgCheckOutBeforeIn); return; }
                 row.Balance = checkOut.Data.Bills.Sum(x => x.Balance);
                 if (checkOut.Data.BlockCode is { } outBlock) { Block(row, outBlock, checkOut.Data.BlockMessage); return; }
+                if (checkOut.Data.Blocks.Count > 0) { Block(row, ReservationBatchRules.CodeFolioBlocked, string.Join(" · ", checkOut.Data.Blocks)); return; }   // GATE-03 của lệnh đơn lẻ: bill còn số dư / tiền phòng chưa ghi
                 if (checkOut.Data.IsEarlyDeparture && !permissions.Has("ShortenStay")) { Block(row, ReservationBatchRules.CodeShortenForbidden, ReservationBatchRules.MsgShortenForbidden); return; }
                 var outNotes = checkOut.Data.IsEarlyDeparture ? checkOut.Data.Warnings.Append(ReservationBatchRules.MsgReasonNeeded) : checkOut.Data.Warnings;
                 Warn(row, timeLocked ? outNotes.Append(ReservationBatchRules.MsgChargedTimeUsed(checkOut.Data.DefaultCheckOutTime)) : outNotes);
@@ -169,7 +173,17 @@ public partial class ReservationBatchService
                 if (cancel.Data.IsHold && !cancel.Data.IsCreator && !permissions.Has("CancelHoldAny")) { Block(row, ReservationBatchRules.CodeHoldOwner, ReservationBatchRules.MsgHoldOwner); return; }
                 if (fee > 0 && cancel.Data.IsHold) { Block(row, "HOLD_NO_FEE", ReservationBatchRules.MsgHoldNoFee); return; }
                 if (fee > 0 && !cancel.Data.HasCancelFeeBinding) { Block(row, "FEE_BINDING_MISSING", ReservationBatchRules.MsgNoCancelFeeBinding); return; }
-                if (cancel.Data.BlockCode is { } cancelBlock && fee == 0) { Block(row, cancelBlock, cancel.Data.BlockMessage); return; }
+                if (cancel.Data.BlockCode is { } cancelBlock) { Block(row, cancelBlock, cancel.Data.BlockMessage); return; }
+                // Lệnh huỷ sẽ từ chối (số dư cộng phí khác 0) thì chặn dòng ngay ở xem trước, chạy không để lại phí (R-06-11-17).
+                if (fee <= 0)
+                {
+                    if (cancel.Data.Blocks.Count > 0) Block(row, ReservationBatchRules.CodeFolioBlocked, string.Join(" · ", cancel.Data.Blocks));
+                    return;
+                }
+
+                var feeCheck = await CheckFeeCancelAsync(rr, cancel.Data, fee, ct);
+                if (feeCheck.Code is { } feeCode) { Block(row, feeCode, feeCheck.Message); return; }
+                if (feeCheck.Planned is { } amount) planned.Add((rr.Id, amount));
                 return;
 
             case EReservationBatchOperation.ChangeCheckOutDate:
@@ -191,6 +205,41 @@ public partial class ReservationBatchService
                 row.RoomCode = codes.GetValueOrDefault(target);
                 return;
         }
+    }
+
+    /// <summary>
+    /// Hàm làm gì: kiểm một dòng Huỷ / NoShow CÓ phí như lệnh đơn lẻ sẽ kiểm, trước khi ghi đồng nào: phòng đã có phí còn hiệu lực (R-06-11-16) hoặc số dư bill sau khi cộng phí
+    /// vẫn khác 0 (GATE-04) ⇒ trả (mã, câu); qua ⇒ trả khoản sẽ vào bill. Chỉ đọc.
+    /// </summary>
+    private async Task<(string? Code, string? Message, FolioPlannedAmount? Planned)> CheckFeeCancelAsync(ReservationRoom room, ReservationCancelPrecheckDTO precheck, decimal fee, CancellationToken ct)
+    {
+        if ((await _folioBalance.GetRoomFactsAsync(room.Id, null, false, ct))?.CancelFeeTotal is { } charged && charged != 0)
+            return (FolioRules.CodeFeeAlreadyCharged, FolioRules.MsgFeeAlreadyCharged(charged), null);
+        var amount = new FolioPlannedAmount(precheck.DefaultFolioReservationRoomId, precheck.DefaultPage, await _single.QuoteCancelFee(fee, ct));
+        var issues = await _folioGate.CheckCancelAsync(new FolioCancelGateRequest(room.ReservationId, [room.Id]) { PlannedAmounts = [amount] }, ct);
+        var blocks = issues.Where(x => x.Level == FolioGateLevel.Block).ToList();
+        return blocks.Count > 0 ? (blocks[0].Code, string.Join(" · ", blocks.Select(x => x.Message)), null) : (null, null, amount);
+    }
+
+    /// <summary>
+    /// [Rule] R-08-09-35: phòng trả CUỐI (sau lô không còn phòng-đơn Booked / Checkin) bị chặn khi Folio khác — kể cả Folio chung (MAIN) — còn số dư. Xem trước từng dòng không thấy điều này
+    /// (lúc đó các phòng kia còn mở) nên soi MỘT lần cho cả tập chạy được và đặt Chặn lên dòng chạy cuối. Kiểm số dư dùng lại GATE-04 (cùng phép «không còn phòng mở ⇒ mọi bill bằng 0»). Chỉ đọc.
+    /// </summary>
+    private async Task BlockLastRoomAsync(ReservationBatchPreviewDTO preview, int reservationId, List<(int Room, FolioPlannedAmount Amount)> planned, CancellationToken ct)
+    {
+        var runnable = preview.Rows.Where(x => x.Level is EReservationBatchRowLevel.Valid or EReservationBatchRowLevel.Warning).ToList();
+        if (runnable.Count == 0)
+            return;
+        var leaving = runnable.Select(x => x.ReservationRoomId!.Value).ToList();
+        var staying = await _reservationRooms.GetAllAsync(x => x.ReservationId == reservationId && !leaving.Contains(x.Id), ct);
+        if (staying.Any(x => FolioRules.IsOpenGroup(x.Status)))
+            return;
+        var amounts = planned.Where(x => leaving.Contains(x.Room)).Select(x => x.Amount).ToList();
+        var issues = await _folioGate.CheckCancelAsync(new FolioCancelGateRequest(reservationId, leaving) { PlannedAmounts = amounts }, ct);
+        var others = issues.Where(x => x.Level == FolioGateLevel.Block && (x.FolioReservationRoomId is not { } folio || !leaving.Contains(folio))).Select(x => x.Message).ToList();
+        if (others.Count == 0)
+            return;
+        Block(runnable[^1], ReservationBatchRules.CodeFolioLastRoom, string.Join(" · ", others));   // giữ Warnings: bỏ tick phòng khác thì dòng này chạy được, người dùng vẫn phải đọc cảnh báo của nó
     }
 
     /// <summary>Xem trước «Thêm nhiều phòng» (R-06-11-18…20): trải số lượng thành dòng; CF-10 tính mọi trạng thái; ô sai ⇒ từ chối cả lệnh; giá VW-08 thiếu ⇒ Chặn THIEU_GIA.</summary>

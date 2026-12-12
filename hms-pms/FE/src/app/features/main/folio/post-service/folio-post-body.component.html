@@ -1,8 +1,11 @@
-<!-- post-service/folio-post-body.component.html — thân M5 ba cột: Loại dịch vụ → Dịch vụ (danh sách + ô tìm) → phần nhập; khối tiền của máy chủ (ng-content) ghim đáy cột 3. Mỗi cột tự cuộn, hộp không nhảy khi đổi dịch vụ. -->
+<!-- post-service/folio-post-body.component.html — thân M5: Loại dịch vụ → Dịch vụ (danh sách + ô tìm) → phần nhập; khối tiền của máy chủ (ng-content) ghim đáy cột nhập. Mỗi cột tự cuộn, hộp không nhảy khi đổi dịch vụ.
+     v2.8 (dev 2026-12-10): hộp mở từ NÚT LOẠI (`lockedType`) BỎ cột «Loại dịch vụ» ⇒ hai cột; loại chỉ có MỘT dịch vụ vẫn giữ cột danh sách, dịch vụ đó chọn sẵn (dev 2026-12-10, dòng 50). Không khoá loại ⇒ ba cột như cũ.
+     Khuôn hộp ghi đợt 1 (dev 2026-12-11, dòng 56 – 62): bảng sản phẩm gọn có đầu cột + ĐVT · chiết khấu chuẩn chung ghim trên dải tiền · dịch vụ ghi ở chỗ khác hiện mờ · câu «Đã ghi …» nằm ở dải số dư dưới thân (ô `body-foot`). -->
 <!-- Không bọc <form [formGroup]>: mọi ô đã gắn control qua [options]; bọc thì ô tìm (ngModel) báo NG01354. -->
 <div class="body-modal g-w-100">
-  <div class="fo-pc">
-    <!-- Cột 1: loại dịch vụ. Chấm = loại của dịch vụ đang nhập; số cam = món đã chọn mà chưa ghi -->
+  <div class="fo-pc" [class.fo-pc--locked]="locked()">
+    <!-- Cột 1: loại dịch vụ. Chấm = loại của dịch vụ đang nhập; số cam = món đã chọn mà chưa ghi. BỎ khi hộp mở từ nút loại (loại đã chốt ở tiêu đề hộp) -->
+    @if (!locked()) {
     <nav class="fo-pc__types" [attr.aria-label]="'folio.postCols.types' | translate">
       <p class="fo-pc__head">{{ 'folio.postCols.types' | translate }}</p>
       <div class="fo-pc__scroll">
@@ -18,112 +21,129 @@
         }
       </div>
     </nav>
+    }
 
-    <!-- Cột 2: dịch vụ của loại đang mở -->
+    <!-- Cột 2: dịch vụ của loại đang mở (khoá loại: chỉ loại đã chọn). Ô tìm LUÔN có (dev 2026-12-10, dòng 49). Danh sách = `mat-action-list` của lõi: dòng 1 tên, dòng 2 giá · thuế phí; mục đang chọn `.is-active`. -->
     <section class="fo-pc__services" [attr.aria-label]="'folio.postCols.services' | translate">
       <div class="fo-pc__search">
-        <ct-textbox plain clearable prefixIcon="search" label="folio.postCols.search" [ngModel]="keyword()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="keyword.set($event ?? '')" (enter)="pickFirst($event)" />
+        <ct-textbox plain clearable prefixIcon="search" label="folio.postCols.search" class="input-sm mb-0" [ngModel]="keyword()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="keyword.set($event ?? '')" (enter)="pickFirst($event)" />
       </div>
       <!-- NOFIELD-OK: «Dịch vụ» chọn bằng danh sách ở cột này, không có ô nhập để gắn lỗi -->
       @if (serviceMissing) { <p class="g-text--sm g-text--error fo-pc__missing" role="alert">{{ 'folio.postCols.serviceRequired' | translate }}</p> }
-      <div class="fo-pc__scroll">
-        @for (hit of visible(); track hit.service.id) {
-          <button type="button" class="fo-pc__svc" [class.is-on]="selected()?.id === hit.service.id" [attr.aria-pressed]="selected()?.id === hit.service.id" (click)="pick(hit)">
-            <span class="fo-pc__svcname">
-              <span>{{ hit.service.name }}</span>
-              @if (searching() || typeId() === recentTab) { <span class="g-text--xs g-text--muted">{{ hit.service.serviceTypeName }}@if (hit.product) { › {{ hit.product }} }</span> }
+      <div class="fo-pc__scroll fo-pc__scroll--list">
+        <mat-action-list class="list-hoverable list-divided fo-pc__svclist">
+          @for (hit of visible(); track hit.service.id) {
+            <button mat-list-item type="button" class="fo-pc__svc" [class.is-active]="selected()?.id === hit.service.id" [attr.aria-pressed]="selected()?.id === hit.service.id" [attr.title]="hit.service.name" (click)="pick(hit)">
+              <span matListItemTitle>{{ hit.service.name }}</span>
+              <span matListItemLine class="g-text--sm g-text--muted">
+                @if (!locked() && (searching() || typeId() === recentTab)) { {{ hit.service.serviceTypeName }} › }
+                @if (hit.product) { {{ hit.product }} · }
+                @if (hit.service.billType === 1) {
+                  {{ 'folio.postCols.byProduct' | translate }}
+                } @else {
+                  <span class="g-num">{{ money(hit.service.price) }}</span> · {{ (hit.service.isNET ? 'folio.postCols.net' : 'folio.postCols.notNet') | translate }}
+                }
+              </span>
               @if (pending()[hit.service.id] !== undefined) {
-                <span class="g-text--xs g-text--warn">{{ (pending()[hit.service.id] ? 'folio.postCols.pendingItems' : 'folio.postCols.pendingDraft') | translate: { n: pending()[hit.service.id] } }}</span>
+                <span matListItemLine class="g-text--xs g-text--warn">{{ (pending()[hit.service.id] ? 'folio.postCols.pendingItems' : 'folio.postCols.pendingDraft') | translate: { n: pending()[hit.service.id] } }}</span>
               }
-            </span>
-            <span class="fo-pc__svcprice">
-              @if (hit.service.billType === 1) {
-                <span class="g-text--xs g-text--muted">{{ 'folio.postCols.byProduct' | translate }}</span>
-              } @else {
-                <span class="g-num">{{ money(hit.service.price) }}</span>
-                <span class="g-text--xs g-text--muted">{{ (hit.service.isNET ? 'folio.postCols.net' : 'folio.postCols.notNet') | translate }}</span>
-              }
-            </span>
-          </button>
-        } @empty {
+            </button>
+          }
+        </mat-action-list>
+        <!-- Dịch vụ KHÔNG ghi được ở hộp này (dev «2b»): hiện mờ kèm nơi ghi; bấm ⇒ đóng hộp, mở đúng hộp. Thiếu quyền / «Huỷ đơn» thì chỉ để biết -->
+        @if (shownElsewhere().length) {
+          <p class="fo-pc__elsehead g-text--xs g-text--muted">{{ 'folio.write.elsewhere.title' | translate }}</p>
+          <mat-action-list class="list-hoverable list-divided fo-pc__svclist">
+            @for (other of shownElsewhere(); track other.id) {
+              <button mat-list-item type="button" class="fo-pc__elserow" [disabled]="!elsewhereRoutes().includes(other.route)" [attr.title]="other.name" (click)="goElsewhere.emit(other)">
+                <span matListItemTitle><span class="g-text--muted">{{ other.name }}</span></span>
+                <span matListItemLine class="g-text--sm"><span class="g-text--muted">{{ 'folio.write.elsewhere.' + other.route | translate }}</span></span>
+              </button>
+            }
+          </mat-action-list>
+        }
+        @if (!visible().length && !shownElsewhere().length) {
           <p class="g-text--sm g-text--muted fo-pc__none">{{ (!searching() && typeId() === recentTab ? 'folio.postCols.recentNone' : 'folio.postCols.noMatch') | translate }}</p>
         }
       </div>
     </section>
 
-    <!-- Cột 3: phần nhập; tiền của giao dịch ghim đáy -->
+    <!-- Cột nhập (hộp một cột: cột DUY NHẤT): phần nhập; chiết khấu + tiền của giao dịch ghim đáy -->
     <section class="fo-pc__entry">
       <div class="fo-pc__inputs" [class.is-products]="byProduct()">
-        @if (done()) {
-          <p class="fo-pc__done g-text--sm g-text--success" role="status"><mat-icon aria-hidden="true" class="icon-sm">check_circle</mat-icon><span>{{ done() }}</span></p>
-        }
         @if (selected(); as s) {
-          <div class="fo-pc__title">
-            <div class="fo-pc__heading">
+          <!-- Tiêu đề dịch vụ đứng RIÊNG, có đường kẻ (dịch vụ thường, dòng 51); theo sản phẩm thì bỏ để bảng được cao (tên dịch vụ đang chọn đã tô ở cột danh sách, dòng 56). Ô nhập theo lưới 4 phần '.g-form-row--4' (dòng 45):
+               dịch vụ thường: Phòng phát sinh (2) · Giá | Số lượng · Ghi chú cả hàng. Theo sản phẩm (dòng 61): Phòng phát sinh (2) · Ghi chú (2), rồi «ô tìm | Đã chọn» (3+1) + bảng sản phẩm. -->
+          @if (!byProduct()) {
+            <div class="fo-pc__title">
               <p class="fo-pc__name">{{ s.name }}</p>
-              <p class="g-text--sm g-text--muted g-m-0">{{ s.serviceTypeName }} · {{ (s.isNET ? 'folio.post.service.net' : 'folio.post.service.notNet') | translate }}</p>
+              @if (!locked()) { <p class="g-text--sm g-text--muted g-m-0">{{ s.serviceTypeName }}</p> }
             </div>
-            <div class="fo-pc__room"><ct-field type="select" [options]="options()['useReservationRoomId']" [dataSource]="roomOptions()" valueField="id" nameField="name" [isNumber]="true" /></div>
-          </div>
+          }
           <div class="g-form fo-pc__form">
+            <div class="g-form-row--4">
+              <ct-field class="g-col-2" type="select" [options]="options()['useReservationRoomId']" [class.mb-0]="byProduct()" [dataSource]="roomOptions()" valueField="id" nameField="name" [isNumber]="true" />
+              @if (byProduct()) { <ct-field class="g-col-2 mb-0" type="textarea" [options]="options()['note']" [rows]="1" /> }
+            </div>
             @if (byProduct()) {
               @if (!products().length) {
                 <!-- NOFIELD-OK: dịch vụ chưa gắn sản phẩm — điều kiện của cả hộp, không thuộc một ô -->
                 <div class="g-note g-note--error" role="alert"><mat-icon>link_off</mat-icon><span class="g-note__body">{{ 'folio.post.products.notLinked' | translate }}</span></div>
               } @else {
-                <div class="fo-pc__pbar">
-                  <div class="fo-pc__psearch">
-                    <ct-textbox plain clearable prefixIcon="search" label="folio.postCols.searchProductLabel" [placeholder]="'folio.postCols.searchProduct' | translate: { n: products().length }" [ngModel]="productKeyword()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="productKeyword.set($event ?? '')" (enter)="addFirstProduct($event)" />
+                <div class="g-form-row--4 fo-pc__pbar">
+                  <div class="fo-pc__psearch fo-pc__span-3">
+                    <ct-textbox plain clearable prefixIcon="search" label="folio.postCols.searchProductLabel" class="input-sm mb-0" [placeholder]="'folio.postCols.searchProduct' | translate: { n: products().length }" [ngModel]="productKeyword()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="productKeyword.set($event ?? '')" (enter)="addFirstProduct($event)" />
                   </div>
-                  <g-button [type]="onlyPicked() ? 'tonal' : 'outlined'" color="neutral" size="sm" icon="checklist" [disabled]="!pickedCount()" [attr.aria-pressed]="onlyPicked()" (click)="togglePicked()">{{ 'folio.postCols.picked' | translate: { n: pickedCount() } }}</g-button>
+                  <g-button [type]="onlyPicked() ? 'tonal' : 'outlined'" color="neutral" size="sm" fullWidth icon="checklist" [disabled]="!pickedCount()" [attr.aria-pressed]="onlyPicked()" (click)="togglePicked()">{{ 'folio.postCols.picked' | translate: { n: pickedCount() } }}</g-button>
                 </div>
               }
+              <!-- Bảng GỌN có đầu cột + đơn vị tính (dòng 60) = `g-simple-table` của lõi; theo dõi dòng theo MÃ SẢN PHẨM để lọc không làm ô số dính nhầm món -->
               <div class="fo-pc__plist">
-                <ul class="fo-pc__products">
-                  @for (p of listedProducts; track p.productId) {
-                    <li class="fo-pc__product" [class.is-picked]="(p.quantity ?? 0) > 0">
-                      <span class="fo-pc__pname g-text--truncate" [attr.title]="p.name">{{ p.name }}</span>
-                      <span class="fo-pc__pstock g-text--xs g-text--muted">
-                        @if (tracksStock(p)) {
-                          <span [class.g-text--warn]="p.stock! <= 0 || overStock(p)">{{ 'folio.postCols.stock' | translate: { n: quantityText(p.stock!) } }}@if (overStock(p)) { · {{ 'folio.postCols.overStock' | translate }} }</span>
-                        }
+                <g-simple-table [columns]="productCols" [rows]="shownProducts()" [trackBy]="byProductId" fixed stickyHeader fillHeight thinScrollbar [framed]="false" ariaLabel="folio.postCols.productTable" emptyText="folio.postCols.noProduct">
+                  <ng-template gSimpleCell="name" let-p>
+                    <span [class.fo-pc__picked]="p.quantity > 0" [attr.title]="p.name">{{ p.name }}</span>
+                  </ng-template>
+                  <ng-template gSimpleCell="stock" let-p>
+                    @if (tracksStock(p)) {
+                      <span [class.g-text--warn]="p.stock <= 0 || overStock(p)" [attr.title]="overStock(p) ? ('folio.postCols.overStock' | translate) : null">
+                        @if (overStock(p)) { <mat-icon aria-hidden="true" class="icon-sm fo-pc__warn">warning</mat-icon><span class="g-sr-only">{{ 'folio.postCols.overStock' | translate }}</span> }
+                        {{ quantityText(p.stock) }}
                       </span>
-                      <span class="fo-pc__pprice g-num g-text--sm">
-                        @if (priceOptions()[p.productId]; as price) {
-                          <ct-money class="input-sm" [options]="price" [maxDecimals]="0" [currency]="''" />
-                        } @else {
-                          {{ money(p.price) }}
-                        }
-                      </span>
-                      <!-- Cùng bộ «− n +» của đơn đặt phòng (Số phòng / Số người) -->
-                      <ct-stepper size="sm" [options]="quantityOptions()[p.productId]" [min]="0" [max]="quantityMax()" [digits]="quantityDigits()" [ariaLabel]="('folio.product.quantity' | translate) + ' — ' + p.name" />
-                    </li>
-                  }
-                </ul>
-                @if (products().length && !listedProducts.length) { <p class="g-text--sm g-text--muted fo-pc__none">{{ 'folio.postCols.noProduct' | translate }}</p> }
+                    } @else { <span class="g-text--muted">—</span> }
+                  </ng-template>
+                  <ng-template gSimpleCell="price" let-p>
+                    <span class="g-num">{{ money(p.price) }}</span>
+                  </ng-template>
+                  <ng-template gSimpleCell="quantity" let-p>
+                    <!-- Cùng bộ «− n +» của đơn đặt phòng (Số phòng / Số người) -->
+                    <ct-stepper size="sm" [options]="quantityOptions()[p.productId]" [min]="0" [max]="quantityMax()" [digits]="quantityDigits()" [ariaLabel]="('folio.product.quantity' | translate) + ' — ' + p.name" />
+                  </ng-template>
+                </g-simple-table>
               </div>
               @if (productsMissing() && products().length) {
                 <!-- NOFIELD-OK: chưa chọn món nào — lỗi của cả danh sách, không thuộc một ô -->
                 <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.err.products.none' | translate }}</span></div>
               }
             } @else {
-              <div class="g-form-row g-form-row--2">
-                <ct-field type="money" [options]="options()['price']" [maxDecimals]="0" />
-                <ct-field type="money" [options]="options()['quantity']" [maxDecimals]="3" [currency]="''" />
+              <div class="g-form-row--4">
+                <ct-field class="g-col-2" type="money" [options]="options()['price']" [maxDecimals]="0" />
+                <ct-field class="g-col-2" type="money" [options]="options()['quantity']" [maxDecimals]="3" [currency]="''" />
+              </div>
+              <div class="g-form-row--4">
+                <ct-field class="g-col-full" type="textarea" [options]="options()['note']" [rows]="2" />
               </div>
             }
-            <!-- Giảm giá và ghi chú luôn hiện: không khối gấp nào che giá trị sẽ ghi -->
-            <div class="g-form-row g-form-row--3">
-              <ct-field type="money" [options]="options()['discountRate']" [maxDecimals]="3" [currency]="'%'" />
-              <ct-field type="money" [options]="options()['discountPrice']" [maxDecimals]="0" />
-              <ct-field type="textarea" [options]="options()['note']" [rows]="1" />
-            </div>
           </div>
         } @else {
-          <g-empty-state compact icon="room_service" title="folio.postCols.pickService" />
+          <g-empty-state compact icon="room_service" [title]="locked() ? 'folio.postCols.pickServiceLeft' : 'folio.postCols.pickService'" />
         }
       </div>
-      @if (selected()) { <div class="fo-pc__money"><ng-content /></div> }
+      @if (selected()) {
+        <!-- Chiết khấu chuẩn chung (dòng 55 · 59): một hàng ghim NGAY TRÊN dải tiền, cùng chỗ ở mọi loại dịch vụ -->
+        <div class="g-form fo-pc__disc"><app-folio-discount-field [options]="options()" [resetKey]="discountResetKey()" inline /></div>
+        <div class="fo-pc__money"><ng-content /></div>
+      }
     </section>
   </div>
+  <ng-content select="[body-foot]" />
 </div>

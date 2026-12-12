@@ -1,6 +1,6 @@
 // =============================================================================
 // folio-dot2-wiring.test.mjs — canh NỐI DÂY của Folio ĐỢT 2 (#31, A-111): quyền từng nút / hộp (khoá `roleKey` ⇔ [AuthorizePermission] ⇔ script sso-099), thứ tự «hỏi xác nhận → gửi» của hộp nhạy cảm,
-//   thứ tự «ghi nhận lần in → mở hộp in» của phiếu, điều kiện mở «Huỷ và ghi lại», khối «Điều kiện trả phòng», bảng bill còn số dư ⇔ SearchBills, dòng vướng GATE-07 (`blockedIds`),
+//   thứ tự «ghi nhận lần in → mở hộp in» của phiếu, khối «Điều kiện trả phòng», bảng bill còn số dư ⇔ SearchBills, dòng vướng GATE-07 (`blockedIds`),
 //   số lượng CÒN LẠI ở hộp điều chỉnh, khoá mục xoá thông tin khách, và MỘT điểm nối «Mở Folio» ở hộp đơn của Đặt phòng (có kiểm quyền Folio/Index).
 //   Giới hạn nói thẳng: đọc chuỗi mã nguồn, KHÔNG dựng component / gọi BE / xem trình duyệt. Đột biến thử trên BẢN SAO: `FOLIO_WIRING_DIR` (thư mục Folio), `FOLIO_WIRING_RESV` (thư mục detail của Đặt phòng).
 //   Chạy: `node --test scripts/tests/folio-dot2-wiring.test.mjs`.
@@ -19,10 +19,10 @@ const SQL2 = join(ROOT, '..', 'scripts', 'sql', '2026-12-01_sso-099_folio-dot-2.
 const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
 const raw = (...p) => readFileSync(join(...p), 'utf8');
 const ts = (name) => code(raw(DIR, name));
-const NEW_ROLES = ['MoveTransaction', 'ReceiptView', 'ReceiptPrint', 'CheckoutCondition', 'PostPaymentOnBehalf', 'PostPaymentAllBills', 'ReplaceTransaction'];
+const NEW_ROLES = ['MoveTransaction', 'ReceiptView', 'ReceiptPrint', 'CheckoutCondition', 'PostPaymentOnBehalf', 'PostPaymentAllBills'];
 
 // ── Quyền ──────────────────────────────────────────────────────────────────
-test('Bảy quyền đợt 2: FE ⇔ [AuthorizePermission] của BE ⇔ script sso-099 (script PHẢI có — mất script ⇒ đỏ)', () => {
+test('Sáu quyền đợt 2: FE ⇔ [AuthorizePermission] của BE ⇔ script sso-099 (script PHẢI có — mất script ⇒ đỏ)', () => {
   assert.ok(existsSync(SQL2), 'script sso-099 phải tồn tại');
   const controller = raw(BE, 'Controllers', 'FolioController.cs');
   const model = code(raw(DIR, 'folio.model.ts'));
@@ -47,13 +47,11 @@ test('sso-099 «default: deny»: script KHÔNG cấp quyền cho vai trò nào (
 test('M1: mỗi nút / mục menu đợt 2 gắn ĐÚNG khoá quyền và kiểm điều kiện trước khi mở hộp', () => {
   const main = ts('main/folio-main.component.ts');
   const html = code(raw(DIR, 'main', 'folio-main.component.html'));
-  assert.match(main, /role: rk\.ReplaceTransaction/);
-  assert.equal((main.match(/role: rk\.MoveTransaction/g) ?? []).length, 2, 'cả «Chuyển trang» và «Chuyển FOLIO» dùng MoveTransaction');
+  assert.equal(/openReplace|ReplaceTransaction/.test(main), false, 'đã bỏ «Huỷ và ghi lại» (dev 2026-12-11)');
+  assert.equal((main.match(/role: rk\.MoveTransaction/g) ?? []).length, 3, '«Chuyển trang», «Chuyển FOLIO» và «Chia cho các phòng» cùng dùng MoveTransaction');
+  assert.match(main, /openSplit\(\): void \{\s*const row = this\.splitRow;\s*if \(!row \|\| !this\.splitState\(\)\.enabled\) return;/);
   assert.match(main, /moveAction\(this\.card, this\.movePlanNow\(\), this\.hasRole\(this\.data\.roleKey\.MoveTransaction\)\)/);
   assert.match(main, /openMove\(mode: FolioMoveMode\): void \{\s*const plan = this\.movePlanNow\(\);\s*if \(!this\.moveState\(\)\.enabled\) return;/);
-  assert.match(main, /replaceAction\(this\.card, rows\.length, this\.replaceRoleOk\)\.enabled/);
-  assert.match(main, /get replaceRoleOk\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.ReplaceTransaction\) && this\.hasRole\(this\.data\.roleKey\.Detail\); \}/, 'M14 mở bằng GetTransaction (Detail) nên gác CẢ HAI quyền');
-  assert.match(main, /replaceAction\(this\.card, this\.selectedIds\.length, this\.replaceRoleOk\)/, 'mục menu cũng gác cả hai');
   assert.match(main, /openOnBehalf\(\): void \{\s*if \(!this\.postState\(this\.data\.roleKey\.PostPaymentOnBehalf\)\.enabled\) return;/);
   assert.match(main, /openPayAll\(\): void \{\s*if \(!this\.hasRole\(this\.data\.roleKey\.PostPaymentAllBills\)\) return;/);
   assert.match(main, /openReceipt\(\): void \{\s*if \(!this\.receiptRoleOk\) return;/);
@@ -63,21 +61,22 @@ test('M1: mỗi nút / mục menu đợt 2 gắn ĐÚNG khoá quyền và kiểm
     assert.match(html, new RegExp(`@if \\(hasRole\\(data\\.roleKey\\.${role}\\)\\) \\{[^}]*${call}\\(\\)`), `nút ${call} gác bằng ${role}`);
   }
   // quyền hộp: nút lưu của mỗi hộp gắn quyền của CHÍNH lệnh
-  for (const [file, role] of [['move/folio-move-form.component.html', 'MoveTransaction'], ['on-behalf/folio-on-behalf-form.component.html', 'PostPaymentOnBehalf'], ['pay-all/folio-pay-all-form.component.html', 'PostPaymentAllBills'], ['replace/folio-replace-form.component.html', 'ReplaceTransaction']]) {
+  for (const [file, role] of [['move/folio-move-form.component.html', 'MoveTransaction'], ['split/folio-split-form.component.html', 'MoveTransaction'], ['on-behalf/folio-on-behalf-form.component.html', 'PostPaymentOnBehalf'], ['pay-all/folio-pay-all-form.component.html', 'PostPaymentAllBills']]) {
     assert.match(code(raw(DIR, file)), new RegExp(`\\[roleEdit\\]="data\\.roleKey\\.${role}"`), `${file}: roleEdit ${role}`);
   }
 });
 
 // ── Hộp nhạy cảm: hỏi xác nhận RỒI mới gửi ─────────────────────────────────
-test('Hộp nhạy cảm (chuyển · thanh toán thay · thanh toán các bill · huỷ và ghi lại): hỏi xác nhận TRƯỚC khi gửi, đóng hộp hỏi ⇒ không gửi', () => {
+test('Hộp nhạy cảm (chuyển · thanh toán thay · thanh toán các bill): hỏi xác nhận TRƯỚC khi gửi, đóng hộp hỏi ⇒ không gửi', () => {
   for (const [file, send] of [
-    ['move/folio-move-form.component.ts', 'this.submit('], ['on-behalf/folio-on-behalf-form.component.ts', 'return this.send(false)'], ['pay-all/folio-pay-all-form.component.ts', 'return this.send(false)'],
-    ['replace/folio-replace-form.component.ts', 'this.submit('],
+    ['move/folio-move-form.component.ts', 'this.submit('], ['split/folio-split-form.component.ts', 'this.submit('], ['on-behalf/folio-on-behalf-form.component.ts', 'return this.send(false)'], ['pay-all/folio-pay-all-form.component.ts', 'return this.send(false)'],
   ]) {
     const text = ts(file);
     const save = /private async save\(\): Promise<any> \{[\s\S]*?\n  \}/.exec(text)?.[0] ?? '';
-    assert.ok(save.includes('await this.askConfirm('), `${file}: save() hỏi xác nhận`);
-    assert.ok(save.indexOf('await this.askConfirm(') < save.indexOf(send), `${file}: hỏi xác nhận TRƯỚC khi gửi`);
+    // Khuôn hộp ghi đợt 1: `confirmWrite` (mẫu câu chung) gọi `askConfirm`.
+    const asked = /await this\.(askConfirm|confirmWrite)\(/.exec(save);
+    assert.ok(asked, `${file}: save() hỏi xác nhận`);
+    assert.ok(asked.index < save.indexOf(send), `${file}: hỏi xác nhận TRƯỚC khi gửi`);
     assert.match(save, /if \(!ok \|\| this\.destroyed\) return null;/, `${file}: không xác nhận thì không gửi`);
   }
 });
@@ -86,7 +85,6 @@ test('Hộp đợt 2 chỉ lưu khi đủ điều kiện: tải xong · hợp l�
   assert.match(ts('move/folio-move-form.component.ts'), /!this\.canSend \|\| !this\.form\.valid \|\| this\.tooMany \|\| this\.plan\.ids\.length === 0 \|\| this\.plan\.orphanIds\.length > 0 \|\| !this\.plan\.sameBill/);
   assert.match(ts('on-behalf/folio-on-behalf-form.component.ts'), /!this\.canSend \|\| this\.noDebt \|\| !this\.form\.valid/);
   assert.match(ts('pay-all/folio-pay-all-form.component.ts'), /!this\.canSend \|\| this\.billsState !== 'ready' \|\| this\.plan\.rows\.length === 0 \|\| !this\.form\.valid/);
-  assert.match(ts('replace/folio-replace-form.component.ts'), /!this\.canSend \|\| !this\.form\.valid \|\| !this\.hasChange \|\| this\.productsError \|\| this\.inactiveBlocked/);
   assert.match(ts('pay-all/folio-pay-all-form.component.ts'), /if \(!result && !this\.destroyed\) this\.loadBills\(\);/, 'lệnh không thành công ⇒ đọc lại bảng bill');
 });
 
@@ -111,38 +109,6 @@ test('Phiếu (M20): xem trước dùng quyền ReceiptView, đổi Folio ⇒ tr
   assert.match(text, /this\.form\.get\('page'\)!\.setValue\(RECEIPT_ALL_PAGES, \{ emitEvent: false \}\);\s*this\.loadBody\(\);/);
   assert.match(text, /seq !== this\.bodySeq/);
   assert.ok((text.match(/mustStop\(/g) ?? []).length >= 3);
-});
-
-// ── Huỷ và ghi lại ─────────────────────────────────────────────────────────
-test('Huỷ và ghi lại (M14): nạp giao dịch rồi kiểm điều kiện của máy chủ TRƯỚC khi mở hộp (KHÔNG còn khoá chiết khấu cục bộ); không đủ điều kiện ⇒ hộp thông báo chỉ nút Đóng', () => {
-  const main = ts('main/folio-main.component.ts');
-  const open = /openReplace\(\): void \{[\s\S]*?\n  \}\n/.exec(main)?.[0] ?? '';
-  const blockAt = open.indexOf('tx.replaceBlockCode');
-  const openAt = open.indexOf('this.openChild(FolioReplaceFormComponent');
-  assert.ok(blockAt > 0 && openAt > blockAt, 'kiểm điều kiện trước openChild');
-  assert.equal(/replaceBlockedLocally|discountBlocked/.test(main), false, 'đã bỏ khoá chiết khấu cục bộ (BE trả DiscountRate / DiscountPrice cũ)');
-  assert.match(open, /hideCancel: true/);
-  assert.match(open, /rows\.length !== 1\) return;/);
-  assert.match(ts('replace/folio-replace-form.component.ts'), /buildReplacePayload\(this\.form\.getRawValue\(\), this\.tx, this\.reservationId, this\.selectedService, this\.productRows, this\.expectedDate, ''\)/);
-  const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
-  assert.equal(vi.folio.replace.discountBlocked, undefined, 'khoá i18n của khoá chiết khấu đã bỏ');
-});
-
-test('Huỷ và ghi lại: hợp đồng BE — chi tiết giao dịch trả DiscountRate / DiscountPrice CŨ; FE mở hộp với giá trị cũ và LUÔN gửi đủ cả hai (BE ERR-INPUT nếu thiếu cả hai)', () => {
-  const detailCs = raw(BE, 'Application', 'DTO', 'FolioTransactionDetailDTO.cs');
-  assert.ok(detailCs.includes('ReplaceBlockCode') && detailCs.includes('ReplaceBlockMessage'));
-  assert.match(detailCs, /decimal\? DiscountRate \{ get; set; \}/);
-  assert.match(detailCs, /decimal\? DiscountPrice \{ get; set; \}/);
-  const model = code(raw(DIR, 'folio.model.ts'));
-  assert.match(model, /discountRate\?: number \| null; discountPrice\?: number \| null;/, 'FE khai hai trường chiết khấu cũ của chi tiết giao dịch');
-  const util = ts('folio.dot2.util.ts');
-  assert.match(util, /discountRate: revenue \? tx\.discountRate \|\| null : null, discountPrice: revenue \? tx\.discountPrice \|\| null : null/, 'hộp mở với chiết khấu CŨ');
-  assert.match(util, /discountRate: revenue \? numOrNull\(raw\['discountRate'\]\) \?\? 0 : null, discountPrice: revenue \? numOrNull\(raw\['discountPrice'\]\) \?\? 0 : null/, 'lệnh LUÔN mang đủ hai trường (lessons #13)');
-  const service = raw(BE, 'Application', 'FolioService.Replace.cs');
-  assert.match(service, /m\.DiscountRate is null && m\.DiscountPrice is null && \(old\.TotalDiscount != 0/, 'BE từ chối khi thiếu cả hai mà giao dịch cũ có chiết khấu');
-  const read = raw(BE, 'Application', 'FolioService.Read.cs');
-  assert.match(read, /dto\.DiscountRate = tx\.DiscountRate \?\? 0;/, 'GetTransaction điền chiết khấu cũ');
-  assert.equal(raw(DIR, 'replace', 'folio-replace-form.component.ts').includes('discountRate: [null,'), false, 'ô chiết khấu KHÔNG mở rỗng');
 });
 
 // ── Điều kiện trả phòng ────────────────────────────────────────────────────
@@ -181,10 +147,10 @@ test('Dòng vướng GATE-07: hộp ghi lấy `blockedIds` của lần gửi g�
   assert.match(base, /this\.blockedIds = \[\];\s*const turn/);
   assert.match(base, /this\.blockedIds = kind === 'ok' \|\| kind === 'dup' \? \[\] : \[\.\.\.\(result\?\.blockedIds \?\? \[\]\)\];/);
   for (const f of ['cancel/folio-cancel-form.component.html', 'move/folio-move-form.component.html']) {
-    assert.match(code(raw(DIR, f)), /<tr \[class\.is-error\]="isBlocked\(row\)">/, `${f}: dòng vướng tô đỏ`);
+    assert.match(code(raw(DIR, f)), /<g-simple-table [^>]*\[rowTone\]="blockedTone"/, `${f}: dòng vướng tô đỏ`);
     assert.match(code(raw(DIR, f)), /blockedIds\.length > 0/, `${f}: nêu danh sách mã vướng`);
   }
-  for (const f of ['cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts']) assert.match(ts(f), /isBlockedRow\(this\.blockedIds, row\.id\)/);
+  assert.match(base, /get blockedTone\(\)[\s\S]{0,260}isBlockedRow\(ids, row\.id\) \? 'error' : null/, 'hàm tô mới mỗi lần blockedIds đổi — bảng lõi chỉ vẽ lại khi đầu vào đổi');
 });
 
 test('Hộp điều chỉnh: số lượng tối đa = số lượng CÒN LẠI của máy chủ (GetTransaction.RemainingQuantity); kiểu Số lượng / Sản phẩm chặn Lưu tới khi tải xong', () => {
@@ -193,7 +159,8 @@ test('Hộp điều chỉnh: số lượng tối đa = số lượng CÒN LẠI 
   assert.match(text, /adjustMaxQuantity\(this\.remaining, this\.data\.rows\[0\]\.quantity\)/);
   assert.match(text, /remaining: i\.remaining/);
   assert.match(text, /productsOverRemaining\(this\.productRows\)/);
-  assert.match(code(raw(DIR, 'adjust', 'folio-adjust-form.component.html')), /row\.remaining/);
+  assert.match(text, /\{ key: 'remaining', label: 'folio\.adjust\.remaining'/, 'bảng sản phẩm có cột «Còn lại»');
+  assert.match(code(raw(DIR, 'adjust', 'folio-adjust-form.component.html')), /\[columns\]="productColumns" \[rows\]="productRows"/);
   const dto = raw(BE, 'Application', 'DTO', 'FolioTransactionDetailDTO.cs');
   assert.ok(dto.includes('RemainingQuantity') && dto.includes('RemainingTotal'));
   assert.ok(raw(BE, 'Application', 'DTO', 'FolioItemDTO.cs').includes('RemainingQuantity'));
@@ -211,21 +178,22 @@ test('«Mở Folio» ở hộp đơn của Đặt phòng: MỘT điểm nối, h
   const tsText = code(raw(RESV, 'reservation-detail.component.ts'));
   const html = code(raw(RESV, 'reservation-detail.component.html'));
   assert.match(tsText, /get folioAllowed\(\): boolean \{\s*const key = roleKeyOf\(this\.roleContext, 'Folio', 'Index'\);\s*return !this\.readOnly && !!key && this\.hasRole\(key\);\s*\}/, 'đơn chỉ xem (khách sạn khác / chưa tải) ⇒ không hiện «Mở Folio»');
-  assert.match(tsText, /openFolio\(\): void \{\s*if \(!this\.folioAllowed\) return;/);
+  assert.match(tsText, /openFolio\(folioKey: number \| null = null\): void \{\s*if \(!this\.folioAllowed\) return;/);
   assert.match(tsText, /roleKeyOf\(this\.roleContext, 'Folio', action\) \?\? `__no-role-\$\{action\}__`/);
-  assert.match(tsText, /this\.dialog\.open\(FolioMainComponent, \{\s*data: \{ reservationId: this\.data\.id, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: \(\) => this\.changed\(\) \}/);
+  assert.match(tsText, /this\.dialog\.open\(FolioMainComponent, \{\s*data: \{ reservationId: this\.data\.id, folioKey, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: \(\) => this\.changed\(\) \}/);
   assert.match(tsText, /panelClass: \['dialog-fullscreen'\]/);
   // Hộp chi tiết (ui-design-detail.md 2.1 · 2.4.4 · 2.5; v2 #108; dev GIỮ cả hai lối ở bảng điều khiển — Reservation #109 mục 8): BỐN LỐI VÀO — (1) nút Folio đầu hộp, (2) dòng «Folio phòng»
-  // của ct-info bảng điều khiển, (3) mục «Mở Folio» trong menu ⋮ thao tác phòng (RoomOp 'folio'), (4) liên kết «Folio · trang» ở dòng tab Thanh toán — MỘT điểm nối openFolio(), mọi lối theo folioAllowed.
+  // của ct-info bảng điều khiển, (3) mục «Mở Folio» trong menu ⋮ thao tác phòng (RoomOp 'folio'), (4) tên Folio ở dòng nhóm tab Giao dịch — MỘT điểm nối openFolio(), mọi lối theo folioAllowed.
   // (2) Reservation v2 V2-10 (decisions #108): giá trị bấm được (ct-info click) CHỈ khi folioAllowed
   assert.match(tsText, /if \(this\.folioAllowed\) \{\s*folio\.value = t\('reservation\.panel\.folioOpen', \{ v: this\.money\(balance\) \}\);\s*folio\.click = \(\) => this\.openFolio\(\);/, '«Mở Folio» cùng hàng Folio phòng ở bảng điều khiển');
   // (3) #109 N2: mục ⋮ — hiện theo folioAllowed, bấm gọi đúng openFolio()
   assert.match(tsText, /case 'folio': return this\.folioAllowed;/, 'mục ⋮ «Mở Folio» gác folioAllowed (bỏ gác ⇒ người thiếu Folio/Index thấy mục)');
   assert.match(tsText, /case 'folio': return this\.openFolio\(\);/, 'mục ⋮ mở qua điểm nối duy nhất');
-  // (4) #109 N2: tab Thanh toán — liên kết «Folio · trang» chỉ khi folioAllowed và hộp không đóng băng (đổi khách sạn)
-  assert.match(html, /<app-reservation-payments-tab [^>]*\[folioAllowed\]="folioAllowed" \(openFolio\)="openFolio\(\)"/);
-  const payHtml = code(raw(RESV, 'reservation-payments-tab.component.html'));
-  assert.match(payHtml, /<ng-template gSimpleCell="folioLabel" let-row>\s*@if \(folioAllowed && !frozen\) \{\s*<g-button type="text" size="sm" \(click\)="openFolio\.emit\(\)">/, 'liên kết dòng chỉ khi có quyền + không đóng băng');
+  // (4) tab Giao dịch — tên Folio bấm được chỉ khi folioAllowed và hộp không đóng băng (đổi khách sạn); mở ĐÚNG Folio
+  assert.match(html, /<app-reservation-transactions-tab [^>]*\[folioAllowed\]="folioAllowed" \(openFolio\)="openFolio\(\$event\)"/);
+  const txHtml = code(raw(RESV, 'reservation-transactions-tab.component.html'));
+  assert.match(txHtml, /@if \(folioAllowed && !frozen\) \{\s*<g-button type="text" size="sm" [^>]*\(click\)="openFolio\.emit\(row\.folio\)">/, 'tên Folio chỉ bấm được khi có quyền + không đóng băng');
+  assert.match(tsText, /data: \{ reservationId: this\.data\.id, folioKey, modulePrefix: 'folio',/, 'mở Folio ở đúng Folio đã bấm');
   assert.match(tsText, /\{ icon: 'receipt_long', [^}]*show: this\.folioAllowed, click: \(\) => this\.openFolio\(\) \}/, 'nút Folio ở đầu hộp theo folioAllowed');
   assert.equal((tsText.match(/this\.dialog\.open\(FolioMainComponent/g) ?? []).length, 1, 'một chỗ mở Folio duy nhất');
   assert.equal((tsText.match(/FolioMainComponent/g) ?? []).length, 2, 'import + một lần mở');

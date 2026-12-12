@@ -179,4 +179,7 @@ public partial class ReservationService
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FolioPostResultDTO>(ex); }
     }
+
+    /// <inheritdoc />
+    public Task<decimal> QuoteCancelFee(decimal fee, CancellationToken ct = default) => _cancelFee.QuoteCancelFeeTotalAsync(fee, ct);
 }

@@ -2,7 +2,8 @@
 // Cùng bộ giao dịch / Folio P.103 của các khung nhìn trước: đơn RV-261204-017 «Khách đoàn A» còn nợ 1.782.000 (= Σ ba giao dịch đã điều chỉnh ở hộp Điều chỉnh: 1.980.000 − 198.000).
 // Mỗi ca ghi sẵn trạng thái ban đầu của khung nhìn; trang mẫu đọc `?view=list|post|pay&state=<ca>`. Số tiền do «máy chủ giả» (`fakeAmount`) — màn thật nhận số của máy chủ (DEV CHỐT 5: FE không tính).
 import { LIST_TEXT_KEYS, orderMatches } from './parts/folio-write.model';
-import type { FolioAmountRow, FolioListRow, FolioMethodOption, FolioServiceOption, FolioWriteCtx, ListFind } from './parts/folio-write.model';
+import type { FolioAmountRow, FolioListRow, FolioMethodOption, FolioServiceOption, FolioServiceType, FolioWriteCtx, ListFind } from './parts/folio-write.model';
+import type { SampleTypes } from './folio-sample.nav';
 
 // ───────────────────────────── List ─────────────────────────────
 export const LIST_STATES = ['default', 'search', 'empty', 'loading', 'error', 'long'] as const;
@@ -100,7 +101,7 @@ const stayRank = (o: FolioListRow): number => (o.status === 3 ? 0 : o.status ===
 /** Số lượng tối đa một dòng của khách sạn mẫu (`MaxQuantity`). */
 export const MAX_QUANTITY = 100;
 
-export const POST_STATES = ['room', 'minibar', 'no-product', 'main-one', 'main-many', 'whole', 'recent', 'error', 'loading'] as const;
+export const POST_STATES = ['room', 'minibar', 'one-product', 'one-simple', 'typed', 'many-services', 'no-product', 'main-one', 'main-many', 'whole', 'long-type', 'error', 'loading'] as const;
 export type PostState = (typeof POST_STATES)[number];
 
 /** Đọc `?state=` của khung nhìn Thêm dịch vụ (lạ ⇒ `room`). */
@@ -108,54 +109,120 @@ export function postStateOf(raw: string | null): PostState {
   return (POST_STATES as readonly string[]).includes(raw ?? '') ? (raw as PostState) : 'room';
 }
 
-/** Loại dịch vụ + dịch vụ của khách sạn mẫu. Dịch vụ 4 «Đưa đón sân bay» KHÔNG đòi phòng (⇒ «Cả đơn»). */
+/**
+ * Loại dịch vụ + dịch vụ của khách sạn mẫu. Bốn loại đầu = đúng bốn loại của CSDL dev (tên thật, dài ngắn khác nhau); các loại sau chỉ có ở kịch bản «Nhiều loại» (v2.8, thanh dev).
+ * Loại là DANH MỤC CẤU HÌNH được ⇒ số loại và độ dài tên đổi theo khách sạn. Dịch vụ 4 «Đưa đón sân bay» KHÔNG đòi phòng (⇒ «Cả đơn»).
+ */
 const FOOD = { serviceTypeId: 2, serviceTypeName: 'Ăn uống' };
-const LAUNDRY = { serviceTypeId: 3, serviceTypeName: 'Giặt ủi' };
-const MINIBAR = { serviceTypeId: 4, serviceTypeName: 'Minibar' };
-const MOVE = { serviceTypeId: 5, serviceTypeName: 'Vận chuyển' };
+const UTIL = { serviceTypeId: 3, serviceTypeName: 'Tiện ích và vận chuyển' };
+const MINIBAR = { serviceTypeId: 4, serviceTypeName: 'Minibar và đồ uống' };
+const FEE = { serviceTypeId: 8, serviceTypeName: 'Phụ phí và đền bù' };
 const SPA = { serviceTypeId: 6, serviceTypeName: 'Spa & giải trí' };
-const OTHER = { serviceTypeId: 8, serviceTypeName: 'Dịch vụ khác' };
+const EVENT = { serviceTypeId: 9, serviceTypeName: 'Hội nghị và tiệc' };
+const TOUR = { serviceTypeId: 10, serviceTypeName: 'Tour và thuê xe' };
+const SOUVENIR = { serviceTypeId: 12, serviceTypeName: 'Quà lưu niệm' };
+/** Tên loại RẤT dài (kiểm tràn nhãn nút, tiêu đề hộp, mục menu). */
+export const LONG_TYPE_NAME = 'Giặt ủi, là hấp và chăm sóc quần áo cao cấp theo yêu cầu riêng của khách';
+const LAUNDRY = { serviceTypeId: 11, serviceTypeName: LONG_TYPE_NAME };
+/**
+ * v2.8.7 — loại chỉ có MỘT dịch vụ (đúng dữ liệu CSDL dev: «Minibar và đồ uống» và «Phụ phí và đền bù» mỗi loại một dịch vụ). Hộp mở từ nút loại này TỰ CHỌN SẴN dịch vụ đó,
+ * BỎ cột dịch vụ ⇒ hộp MỘT cột. Trùng tên với loại 4 / 8 (hai dịch vụ — ca hai cột) có chủ ý: bộ nút `few` dùng mã 13 / 14, bộ `many` và ca `minibar` dùng mã 4 / 8.
+ */
+const MINIBAR_ONE = { serviceTypeId: 13, serviceTypeName: 'Minibar và đồ uống' };
+const FEE_ONE = { serviceTypeId: 14, serviceTypeName: 'Phụ phí và đền bù' };
+
+/** 24 sản phẩm của dịch vụ Minibar (ô tìm sản phẩm + «Đã chọn n» chỉ có ý nghĩa khi danh sách dài). */
+const MINIBAR_PRODUCTS: FolioServiceOption['products'] = [
+  { productId: 1, name: 'Bia lon 330ml', unitName: 'Lon', price: 100000, stock: 24 },
+  { productId: 2, name: 'Snack khoai tây', unitName: 'Gói', price: 100000, stock: 3 },
+  { productId: 3, name: 'Nước ngọt lon', unitName: 'Lon', price: 30000, stock: 0 },
+  { productId: 4, name: 'Nước suối 500ml', unitName: 'Chai', price: 25000, stock: 48 },
+  { productId: 5, name: 'Sô-cô-la thanh', unitName: 'Thanh', price: 60000, stock: 1 },
+  { productId: 6, name: 'Mì ly', unitName: 'Ly', price: 35000, stock: null },
+  { productId: 7, name: 'Bia chai Hà Nội', unitName: 'Chai', price: 45000, stock: 36 },
+  { productId: 8, name: 'Bia lon Sài Gòn', unitName: 'Lon', price: 40000, stock: 20 },
+  { productId: 9, name: 'Rượu vang đỏ 375ml', unitName: 'Chai', price: 320000, stock: 4 },
+  { productId: 10, name: 'Nước tăng lực', unitName: 'Lon', price: 35000, stock: 15 },
+  { productId: 11, name: 'Trà xanh đóng chai', unitName: 'Chai', price: 25000, stock: 30 },
+  { productId: 12, name: 'Cà phê lon', unitName: 'Lon', price: 30000, stock: 12 },
+  { productId: 13, name: 'Nước dừa hộp', unitName: 'Hộp', price: 30000, stock: 9 },
+  { productId: 14, name: 'Sữa tươi hộp', unitName: 'Hộp', price: 20000, stock: 22 },
+  { productId: 15, name: 'Hạt điều rang', unitName: 'Gói', price: 80000, stock: 6 },
+  { productId: 16, name: 'Đậu phộng da cá', unitName: 'Gói', price: 40000, stock: 11 },
+  { productId: 17, name: 'Bánh quy bơ', unitName: 'Hộp', price: 50000, stock: 8 },
+  { productId: 18, name: 'Kẹo bạc hà', unitName: 'Gói', price: 15000, stock: 40 },
+  { productId: 19, name: 'Khô bò', unitName: 'Gói', price: 90000, stock: 2 },
+  { productId: 20, name: 'Xúc xích ăn liền', unitName: 'Cái', price: 25000, stock: 18 },
+  { productId: 21, name: 'Cháo ăn liền', unitName: 'Gói', price: 25000, stock: 14 },
+  { productId: 22, name: 'Bàn chải du lịch', unitName: 'Cái', price: 20000, stock: null },
+  { productId: 23, name: 'Dao cạo râu', unitName: 'Cái', price: 25000, stock: null },
+  { productId: 24, name: 'Áo mưa dùng một lần', unitName: 'Cái', price: 15000, stock: null },
+];
 
 export const SERVICES: FolioServiceOption[] = [
   { id: 1, ...FOOD, isNET: true, name: 'Ăn sáng buffet', billType: 0, allowEditPrice: true, requireRoom: true, price: 625000 },
   { id: 8, ...FOOD, isNET: true, name: 'Set trưa', billType: 0, allowEditPrice: true, requireRoom: true, price: 180000 },
   { id: 9, ...FOOD, isNET: false, name: 'Ăn tối tại phòng', billType: 0, allowEditPrice: true, requireRoom: true, price: 320000 },
-  { id: 3, ...MINIBAR, isNET: true, name: 'Minibar', billType: 1, allowEditPrice: false, requireRoom: true, price: 0, products: [
-    { productId: 1, name: 'Bia lon 330ml', price: 100000, stock: 24 },
-    { productId: 2, name: 'Snack khoai tây', price: 100000, stock: 3 },
-    { productId: 3, name: 'Nước ngọt lon', price: 30000, stock: 0 },
-    { productId: 4, name: 'Nước suối 500ml', price: 25000, stock: 48 },
-    { productId: 5, name: 'Sô-cô-la thanh', price: 60000, stock: 1 },
-    { productId: 6, name: 'Mì ly', price: 35000, stock: null },
-    { productId: 7, name: 'Bia chai Hà Nội', price: 45000, stock: 36 },
-    { productId: 8, name: 'Bia lon Sài Gòn', price: 40000, stock: 20 },
-    { productId: 9, name: 'Rượu vang đỏ 375ml', price: 320000, stock: 4 },
-    { productId: 10, name: 'Nước tăng lực', price: 35000, stock: 15 },
-    { productId: 11, name: 'Trà xanh đóng chai', price: 25000, stock: 30 },
-    { productId: 12, name: 'Cà phê lon', price: 30000, stock: 12 },
-    { productId: 13, name: 'Nước dừa hộp', price: 30000, stock: 9 },
-    { productId: 14, name: 'Sữa tươi hộp', price: 20000, stock: 22 },
-    { productId: 15, name: 'Hạt điều rang', price: 80000, stock: 6 },
-    { productId: 16, name: 'Đậu phộng da cá', price: 40000, stock: 11 },
-    { productId: 17, name: 'Bánh quy bơ', price: 50000, stock: 8 },
-    { productId: 18, name: 'Kẹo bạc hà', price: 15000, stock: 40 },
-    { productId: 19, name: 'Khô bò', price: 90000, stock: 2 },
-    { productId: 20, name: 'Xúc xích ăn liền', price: 25000, stock: 18 },
-    { productId: 21, name: 'Cháo ăn liền', price: 25000, stock: 14 },
-    { productId: 22, name: 'Bàn chải du lịch', price: 20000, stock: null },
-    { productId: 23, name: 'Dao cạo râu', price: 25000, stock: null },
-    { productId: 24, name: 'Áo mưa dùng một lần', price: 15000, stock: null },
-  ] },
+  { id: 2, ...UTIL, isNET: false, name: 'Giặt ủi', billType: 0, allowEditPrice: true, requireRoom: true, price: 110000 },
+  { id: 10, ...UTIL, isNET: false, name: 'Giặt hấp áo vest', billType: 0, allowEditPrice: true, requireRoom: true, price: 150000 },
+  { id: 4, ...UTIL, isNET: true, name: 'Đưa đón sân bay', billType: 0, allowEditPrice: false, requireRoom: false, price: 350000 },
+  { id: 11, ...UTIL, isNET: true, name: 'Thuê xe máy (ngày)', billType: 0, allowEditPrice: true, requireRoom: true, price: 150000 },
+  { id: 3, ...MINIBAR, isNET: true, name: 'Minibar', billType: 1, allowEditPrice: false, requireRoom: true, price: 0, products: MINIBAR_PRODUCTS },
+  { id: 21, ...MINIBAR_ONE, isNET: true, name: 'Minibar', billType: 1, allowEditPrice: false, requireRoom: true, price: 0, products: MINIBAR_PRODUCTS },
   { id: 6, ...MINIBAR, isNET: true, name: 'Nước suối', billType: 0, allowEditPrice: false, requireRoom: true, price: 25000 },
-  { id: 2, ...LAUNDRY, isNET: false, name: 'Giặt ủi', billType: 0, allowEditPrice: true, requireRoom: true, price: 110000 },
-  { id: 10, ...LAUNDRY, isNET: false, name: 'Giặt hấp áo vest', billType: 0, allowEditPrice: true, requireRoom: true, price: 150000 },
-  { id: 4, ...MOVE, isNET: true, name: 'Đưa đón sân bay', billType: 0, allowEditPrice: false, requireRoom: false, price: 350000 },
-  { id: 11, ...MOVE, isNET: true, name: 'Thuê xe máy (ngày)', billType: 0, allowEditPrice: true, requireRoom: true, price: 150000 },
+  { id: 13, ...FEE, isNET: false, name: 'Phụ thu giường phụ', billType: 0, allowEditPrice: true, requireRoom: true, price: 200000 },
+  { id: 14, ...FEE, isNET: false, name: 'Phí vệ sinh phòng', billType: 0, allowEditPrice: true, requireRoom: true, price: 150000 },
+  { id: 22, ...FEE_ONE, isNET: false, name: 'Phụ thu thêm người', billType: 0, allowEditPrice: true, requireRoom: true, price: 200000 },
+  // «Spa & giải trí» có 7 dịch vụ ⇒ danh sách đủ dài để thử ô tìm và thanh cuộn.
   { id: 5, ...SPA, isNET: false, name: 'Spa — massage đá nóng 90 phút', billType: 0, allowEditPrice: true, requireRoom: true, price: 600000 },
   { id: 12, ...SPA, isNET: false, name: 'Xông hơi', billType: 0, allowEditPrice: true, requireRoom: true, price: 200000 },
+  { id: 23, ...SPA, isNET: false, name: 'Massage chân 60 phút', billType: 0, allowEditPrice: true, requireRoom: true, price: 350000 },
+  { id: 24, ...SPA, isNET: false, name: 'Chăm sóc da mặt', billType: 0, allowEditPrice: true, requireRoom: true, price: 550000 },
+  { id: 25, ...SPA, isNET: true, name: 'Phòng karaoke (giờ)', billType: 0, allowEditPrice: true, requireRoom: false, price: 400000 },
+  { id: 26, ...SPA, isNET: true, name: 'Bể bơi — vé người lớn', billType: 0, allowEditPrice: true, requireRoom: false, price: 80000 },
+  { id: 27, ...SPA, isNET: true, name: 'Phòng tập gym (ngày)', billType: 0, allowEditPrice: true, requireRoom: false, price: 60000 },
+  { id: 15, ...EVENT, isNET: true, name: 'Thuê phòng họp (giờ)', billType: 0, allowEditPrice: true, requireRoom: false, price: 500000 },
+  { id: 16, ...EVENT, isNET: true, name: 'Tiệc trà giải lao', billType: 0, allowEditPrice: true, requireRoom: false, price: 90000 },
+  { id: 17, ...TOUR, isNET: false, name: 'Tour thành phố nửa ngày', billType: 0, allowEditPrice: true, requireRoom: false, price: 450000 },
+  { id: 18, ...TOUR, isNET: false, name: 'Thuê xe 7 chỗ (ngày)', billType: 0, allowEditPrice: true, requireRoom: false, price: 1200000 },
   // Cấu hình «Theo từng sản phẩm» nhưng CHƯA gắn sản phẩm nào ⇒ chưa ghi được (NO_PRODUCT_LINKED).
-  { id: 7, ...OTHER, isNET: true, name: 'Đồ lưu niệm', billType: 1, allowEditPrice: false, requireRoom: true, price: 0, products: [] },
+  { id: 7, ...SOUVENIR, isNET: true, name: 'Đồ lưu niệm', billType: 1, allowEditPrice: false, requireRoom: true, price: 0, products: [] },
+  { id: 19, ...LAUNDRY, isNET: false, name: 'Giặt hấp áo dài', billType: 0, allowEditPrice: true, requireRoom: true, price: 180000 },
+  { id: 20, ...LAUNDRY, isNET: false, name: 'Là hơi khẩn trong 2 giờ', billType: 0, allowEditPrice: true, requireRoom: true, price: 90000 },
 ];
+
+/**
+ * Mã loại hiện trên thanh nút ghi theo kịch bản của thanh dev (`?types=`), theo thứ tự máy chủ trả (thứ tự xuất hiện trong danh sách dịch vụ).
+ * Màn thật KHÔNG có bảng này: nó gom `serviceTypeId` từ `FolioPostContextDTO.services` (đã nạp sẵn cho ô lọc «Dịch vụ» — `loadFilterContext`).
+ */
+const TYPE_SETS: Record<SampleTypes, readonly number[]> = { few: [2, 3, 13, 14], many: [2, 3, 4, 8, 6, 9, 10, 12, 11] };
+
+/** Loại dịch vụ (kèm số dịch vụ) của một kịch bản; loại không có dịch vụ nào KHÔNG xuất hiện (như màn thật: không dịch vụ để ghi thì không có nút). */
+export function serviceTypesOf(set: SampleTypes): FolioServiceType[] {
+  return TYPE_SETS[set].flatMap((id) => {
+    const list = SERVICES.filter((s) => s.serviceTypeId === id);
+    return list.length ? [{ id, name: list[0].serviceTypeName, count: list.length }] : [];
+  });
+}
+
+/**
+ * Dịch vụ của hộp BA CỘT (không khoá loại) theo bộ loại của thanh dev: loại 4 / 8 (hai dịch vụ) chỉ có ở bộ `many`, loại 13 / 14 (một dịch vụ) chỉ có ở bộ `few`.
+ * Hai cặp trùng TÊN có chủ ý (xem MINIBAR_ONE) nên KHÔNG để cả hai cùng hiện trong cột «Loại dịch vụ» (sẽ thấy hai dòng «Minibar và đồ uống»).
+ */
+export function servicesFor(set: SampleTypes): FolioServiceOption[] {
+  const drop = set === 'few' ? [4, 8] : [13, 14];
+  return SERVICES.filter((s) => !drop.includes(s.serviceTypeId));
+}
+
+/** Một loại theo mã (trong mọi dịch vụ mẫu). */
+export function serviceTypeById(id: number): FolioServiceType | null {
+  const list = SERVICES.filter((s) => s.serviceTypeId === id);
+  return list.length ? { id, name: list[0].serviceTypeName, count: list.length } : null;
+}
+
+/** Cỡ hộp Thêm dịch vụ mở từ NÚT LOẠI: LUÔN hai cột `dialog-xl` (960 px), kể cả loại một dịch vụ (dev 2026-12-10, dòng 50). Hộp ba cột do nơi gọi mở `dialog-2xl`. */
+/** `pms-dialog-tall` (styles.scss) = hộp neo sát đỉnh hơn để thân cao thêm (dev 2026-12-11, dòng 59). */
+export const POST_PANEL = ['dialog-xl', 'pms-dialog-tall'];
 
 /** Phòng đang ở của đơn MAIN nhiều phòng (UseReservationRoomId). */
 export const MAIN_ROOMS = [{ id: 101, name: 'P.101' }, { id: 103, name: 'P.103' }, { id: 105, name: 'P.105' }];
@@ -169,6 +236,8 @@ const CTX_WHOLE: FolioWriteCtx = { ...CTX_ROOM, roomName: null, roomMode: 'whole
 /** Ca hộp Thêm dịch vụ: pha · ngữ cảnh ghi · dịch vụ / phòng đã chọn · đơn giá đã sửa (null = giá bảng giá) · hàng chip «gần đây» (mã dịch vụ) · khối «Thêm» mở sẵn · phòng của đơn MAIN. */
 export interface PostCase {
   phase: 'ready' | 'loading' | 'error';
+  /** Loại dịch vụ ĐÃ CHỌN SẴN (hộp mở từ nút loại — v2.8): cột «Loại dịch vụ» bỏ, hộp chỉ còn dịch vụ của loại này. */
+  typeId: number;
   ctx: FolioWriteCtx;
   serviceId: number | null;
   roomId: number | null;
@@ -177,19 +246,29 @@ export interface PostCase {
   rooms: { id: number; name: string }[];
   /** Số lượng điền sẵn theo mã sản phẩm (chỉ ca minh hoạ). */
   quantities?: Record<number, number>;
+  /** Số lượng người ghi đã gõ (ca «đã nhập»). */
+  typedQuantity?: number;
 }
 
 export const POST_CASES: Record<PostState, PostCase> = {
-  room: { phase: 'ready', ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
-  minibar: { phase: 'ready', ctx: CTX_ROOM, serviceId: 3, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS, quantities: { 1: 2, 2: 1 } },
-  'no-product': { phase: 'ready', ctx: CTX_ROOM, serviceId: 7, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
-  'main-one': { phase: 'ready', ctx: CTX_MAIN_ONE, serviceId: null, roomId: 101, priceEdit: null, recent: [], rooms: [MAIN_ROOMS[0]] },
-  'main-many': { phase: 'ready', ctx: CTX_MAIN_MANY, serviceId: 1, roomId: null, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
-  whole: { phase: 'ready', ctx: CTX_WHOLE, serviceId: 4, roomId: 0, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
-  /** Đã sửa đơn giá 625.000 → 600.000. */
-  recent: { phase: 'ready', ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [1, 2, 3, 6, 5], rooms: MAIN_ROOMS },
-  error: { phase: 'error', ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: [] },
-  loading: { phase: 'loading', ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: [] },
+  room: { phase: 'ready', typeId: 2, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  minibar: { phase: 'ready', typeId: 4, ctx: CTX_ROOM, serviceId: 3, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS, quantities: { 1: 2, 2: 1 } },
+  /** v2.8.7 — loại MỘT dịch vụ, theo sản phẩm (như «Minibar và đồ uống» của CSDL dev): dịch vụ tự chọn sẵn, không có cột dịch vụ, thấy ngay danh sách sản phẩm. */
+  'one-product': { phase: 'ready', typeId: 13, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  /** v2.8.7 — loại MỘT dịch vụ, giá × số lượng (như «Phụ phí và đền bù» của CSDL dev). */
+  'one-simple': { phase: 'ready', typeId: 14, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  /** Đợt 1: đã gõ số lượng ở «Phụ phí và đền bù» ⇒ thấy tiền + số dư sau ghi; bấm «Đền bù cho khách» thì hộp hỏi trước. */
+  typed: { phase: 'ready', typeId: 14, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS, typedQuantity: 2 },
+  /** v2.8.7 — loại NHIỀU dịch vụ (7 > ngưỡng 6): cột dịch vụ CÓ ô tìm. */
+  'many-services': { phase: 'ready', typeId: 6, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  'no-product': { phase: 'ready', typeId: 12, ctx: CTX_ROOM, serviceId: 7, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  'main-one': { phase: 'ready', typeId: 2, ctx: CTX_MAIN_ONE, serviceId: null, roomId: 101, priceEdit: null, recent: [], rooms: [MAIN_ROOMS[0]] },
+  'main-many': { phase: 'ready', typeId: 2, ctx: CTX_MAIN_MANY, serviceId: 1, roomId: null, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  whole: { phase: 'ready', typeId: 3, ctx: CTX_WHOLE, serviceId: 4, roomId: 0, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  /** Tên loại RẤT dài: tiêu đề hộp và ô tìm «Tìm trong …» không vỡ. */
+  'long-type': { phase: 'ready', typeId: 11, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: MAIN_ROOMS },
+  error: { phase: 'error', typeId: 2, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: [] },
+  loading: { phase: 'loading', typeId: 2, ctx: CTX_ROOM, serviceId: null, roomId: 103, priceEdit: null, recent: [], rooms: [] },
 };
 
 /** «Máy chủ giả» của `AmountPreview` (DEV CHỐT 5): phí phục vụ 5% trên cơ sở, thuế 10% trên (cơ sở + phí); chiết khấu % hoặc số tiền (chặn trần). Chỉ để số trên màn khớp nhau. */
@@ -204,8 +283,8 @@ export function fakeAmount(price: number, quantity: number, rate: number | null,
   return { price, quantity, totalDiscount: cut, totalFirstTax: base, totalService: fee, totalTax: tax, total: base + fee + tax };
 }
 
-// ───────────────────────────── Thanh toán / Đặt cọc / Hoàn tiền ─────────────────────────────
-export const PAY_STATES = ['owe', 'credit', 'deposit', 'one-method', 'error'] as const;
+// ───────────────────────────── Thanh toán / Đặt cọc / Hoàn tiền / Công nợ ─────────────────────────────
+export const PAY_STATES = ['owe', 'typed', 'credit', 'deposit', 'one-method', 'receivable', 'receivable-blocked', 'error'] as const;
 export type PayState = (typeof PAY_STATES)[number];
 
 /** Đọc `?state=` của khung nhìn Thanh toán (lạ ⇒ `owe`). */
@@ -215,8 +294,8 @@ export function payStateOf(raw: string | null): PayState {
 
 export const METHODS: FolioMethodOption[] = [{ id: 1, name: 'Tiền mặt' }, { id: 2, name: 'Chuyển khoản' }, { id: 3, name: 'Thẻ POS' }, { id: 4, name: 'Ví điện tử' }];
 
-/** Loại hộp: 0 Thanh toán · 1 Đặt cọc · 2 Hoàn tiền (khoá `folio.post.payment.title.N` của màn thật; loại 3 Công nợ đối tác cùng bố cục, không vẽ riêng). */
-export type PayKind = 0 | 1 | 2;
+/** Loại hộp: 0 Thanh toán · 1 Đặt cọc · 2 Hoàn tiền · 3 Công nợ đối tác (khoá `folio.post.payment.title.N` của màn thật). */
+export type PayKind = 0 | 1 | 2 | 3;
 
 /** Ca hộp Thanh toán: pha · loại · ngữ cảnh · số dư bill (+ = còn nợ, − = đang thừa) · số tiền điền sẵn · phương thức mặc định (null = chưa có) · danh sách phương thức. */
 export interface PayCase {
@@ -227,16 +306,29 @@ export interface PayCase {
   amount: number | null;
   methodId: number | null;
   methods: FolioMethodOption[];
+  /** Công nợ đối tác: đơn chỉ có đối tác mặc định ⇒ chặn. */
+  partnerDefault?: boolean;
+  /** Giá trị người ghi đã gõ (ca «đã nhập»). */
+  typed?: Record<string, unknown>;
 }
 
+/** Phương thức của dịch vụ Công nợ (một phương thức ⇒ hiện chữ). */
+export const RECEIVABLE_METHODS: FolioMethodOption[] = [{ id: 5, name: 'Ghi nợ công ty' }];
+
 export const PAY_CASES: Record<PayState, PayCase> = {
-  /** Còn nợ 1.782.000 ⇒ số tiền ĐIỀN SẴN = số còn nợ; phương thức = dùng gần nhất trong phiên (Tiền mặt). */
-  owe: { phase: 'ready', kind: 0, ctx: CTX_ROOM, balance: 1782000, amount: 1782000, methodId: 1, methods: METHODS },
+  /** Còn nợ 1.830.000 ⇒ số tiền ĐIỀN SẴN = số còn nợ; phương thức chọn sẵn Tiền mặt (đề xuất, chờ dev). */
+  owe: { phase: 'ready', kind: 0, ctx: CTX_ROOM, balance: 1830000, amount: 1830000, methodId: 1, methods: METHODS },
+  /** Đã gõ số khác số còn nợ + mã tham chiếu ⇒ dải số dư cho thấy số sau khi ghi. */
+  typed: { phase: 'ready', kind: 0, ctx: CTX_ROOM, balance: 1830000, amount: 1830000, methodId: 1, methods: METHODS, typed: { amount: 1000000, paymentRef: 'POS-8812' } },
   /** Đang thừa 300.000 ⇒ hộp Hoàn tiền, số tiền điền sẵn = số thừa. */
   credit: { phase: 'ready', kind: 2, ctx: CTX_ROOM, balance: -300000, amount: 300000, methodId: 1, methods: METHODS },
-  /** Đặt cọc: số tiền để trống (khách quyết định), phương thức = gần nhất. */
-  deposit: { phase: 'ready', kind: 1, ctx: CTX_ROOM, balance: 1782000, amount: null, methodId: 1, methods: METHODS },
+  /** Đặt cọc: số tiền để trống (khách quyết định). */
+  deposit: { phase: 'ready', kind: 1, ctx: CTX_ROOM, balance: 1830000, amount: null, methodId: 1, methods: METHODS },
   /** Khách sạn chỉ cấu hình MỘT phương thức ⇒ ô ẩn, hiện chữ. */
-  'one-method': { phase: 'ready', kind: 0, ctx: CTX_ROOM, balance: 1782000, amount: 1782000, methodId: 1, methods: [METHODS[0]] },
-  error: { phase: 'error', kind: 0, ctx: CTX_ROOM, balance: 1782000, amount: null, methodId: null, methods: METHODS },
+  'one-method': { phase: 'ready', kind: 0, ctx: CTX_ROOM, balance: 1830000, amount: 1830000, methodId: 1, methods: [METHODS[0]] },
+  /** Đơn có đối tác ghi công nợ được. */
+  receivable: { phase: 'ready', kind: 3, ctx: CTX_ROOM, balance: 1830000, amount: null, methodId: 5, methods: RECEIVABLE_METHODS },
+  /** Đơn chỉ có đối tác mặc định «Khách lẻ» ⇒ một câu + «Đóng». */
+  'receivable-blocked': { phase: 'ready', kind: 3, ctx: CTX_ROOM, balance: 1830000, amount: null, methodId: 5, methods: RECEIVABLE_METHODS, partnerDefault: true },
+  error: { phase: 'error', kind: 0, ctx: CTX_ROOM, balance: 1830000, amount: null, methodId: null, methods: METHODS },
 };

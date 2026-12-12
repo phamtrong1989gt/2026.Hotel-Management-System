@@ -26,26 +26,7 @@
     "action": {
       "update": "Change housekeeping status",
       "batch": "Set housekeeping status",
-      "selectAllFiltered": "Set status for all rooms matching the filter",
-      "compactMode": "Compact mode",
-      "tableMode": "Table mode"
-    },
-    "quickLabel": {
-      "0": "Dirty",
-      "1": "Cleaning",
-      "2": "Clean",
-      "3": "Inspected",
-      "4": "Do not disturb"
-    },
-    "quickAria": "Quick housekeeping status for room {{code}}",
-    "quick": {
-      "ok": "Updated",
-      "noChange": "No changes",
-      "errState": "The housekeeping status was changed by someone else or by the system. Reload and update again.",
-      "busy": "The system is closing the day, please try again in a few minutes",
-      "inactive": "The room is no longer in use and cannot be updated",
-      "notFound": "The data no longer exists",
-      "error": "Could not update, please try again"
+      "batchSelected": "Set status ({{n}} rooms)"
     },
     "roomTitle": "Room {{code}}",
     "saved": "Housekeeping of room {{code}} updated",
@@ -59,16 +40,12 @@
       "advancedHint": "Attach or remove tags on the Room screen"
     },
     "advancedNotes": "Advanced note tags",
-    "noAdvancedNotes": "No tags",
     "lastUpdated": "Last updated at {{at}}",
     "batch": {
       "title": "Set status for {{n}} rooms",
       "titleResult": "Set status for {{n}} rooms — Result",
-      "selected": "{{n}} rooms selected; the system splits them into batches of at most {{size}} rooms",
-      "noteKept": "The housekeeping note of each room is not changed",
       "noSystemDate": "The hotel has no system date yet, so rooms cannot be set in bulk (the batch date is the system date).",
       "systemDate": "System date: {{date}}",
-      "nothingSelected": "No rooms match the filter",
       "running": "Processing the batch…",
       "summary": "Processed {{processed}} · Skipped {{skipped}} · Error {{error}} · Not processed {{waiting}}",
       "tableCaption": "Result per room",
@@ -115,7 +92,7 @@
       "resumeRanBefore": "The previous resume already ran and {{n}} row(s) failed — press \"Retry\" to run those rows again",
       "refused": "The server rejected the request (code {{status}})",
       "changedSince": "{{n}} room(s) changed status after the batch processed them (see \"Current status\"). Nothing is re-applied automatically — if still needed, close and select those rooms again.",
-      "truncated": "More than 1000 rooms match the filter — only the first {{n}} rooms (by code) get the status; narrow the filter for the rest"
+      "hint": "Runs in batches of up to {{size}} rooms; notes are kept"
     },
     "resume": {
       "title": "Continue setting status for {{n}} rooms?",
@@ -135,6 +112,15 @@
       "ITEMS_INCOMPLETE": "Current status missing — reload the result",
       "REQUEST_ID_CONFLICT": "The request id is used by another operation"
     },
-    "helpBody": "See the housekeeping status of every room in use; double-click a room (or «Change housekeeping status») to change its status and note; select several rooms and «Set housekeeping status» to set one status for the group and see the result per room. On a phone, turn on «Compact mode» to change status quickly with five buttons on each row."
+    "helpBody": "See the housekeeping status of every room in use; filter on any column or with “Filter”. Double-click a room (or use “Change housekeeping status”) to change its status and note; select several rooms and press “Set status” below the table to apply one status to all of them and see the result per room.",
+    "quick": {
+      "ok": "Updated",
+      "noChange": "No changes",
+      "errState": "The housekeeping status was changed by someone else or by the system. Reload and update again.",
+      "busy": "The system is closing the day, please try again in a few minutes",
+      "inactive": "The room is no longer in use and cannot be updated",
+      "notFound": "The data no longer exists",
+      "error": "Could not update, please try again"
+    }
   }
 }

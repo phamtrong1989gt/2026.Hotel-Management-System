@@ -4,7 +4,7 @@
 import { RESERVATION_STATUS } from './reservation.model';
 import { checkKeyword } from './reservation.util';
 import {
-  EditRoomPricesItem, EditRoomPricesPayload, PAYMENT_KIND, PRICE_LOCK, ReservationHistoryItemDTO, ReservationMoneySummaryDTO, ReservationPaymentListDTO, ReservationPriceGridCellDTO,
+  EditRoomPricesItem, EditRoomPricesPayload, PRICE_LOCK, ReservationHistoryItemDTO, ReservationMoneySummaryDTO, ReservationPriceGridCellDTO,
   ReservationPriceGridDTO, ReservationPriceGridRowDTO, ReservationRoomPriceChangeDTO,
 } from './reservation.detail.model';
 
@@ -378,17 +378,14 @@ export const GRID_ROOM_WIDTH = leftOffset(GRID_LEFT_COLS.length);
 export const GRID_NIGHT_WIDTH = 110;
 /** #118: bề rộng (px) của cột đêm DUY NHẤT ở chế độ «hôm nay» — nhãn «Hôm nay · T3 01/12» (18 ký tự) bị cắt «…» ở 110 px (ảnh #118); chế độ «tất cả» giữ {@link GRID_NIGHT_WIDTH}. #121: 150 → 174 vì chữ đầu cột 14px (`.pms-table-m3`). */
 export const GRID_TODAY_WIDTH = 174;
-/** #121 (dev CHỐT 2026-12-09): cột «Nhận / Trả» (một cột hai dòng) đứng sau «Khách», NGOÀI khối dính trái ⇒ cuộn ngang cùng các đêm. */
+/** #121: cột «Nhận / Trả» đứng sau «Khách». #149 (dev 2026-12-11 «gạch này phải là gạch của sơ đồ tiền»): cột này DÍNH trái cùng khối ⇒ vạch mép khối nằm ngay trước các cột giá, không nằm giữa «Khách» và «Nhận / Trả». */
 export const GRID_TIMES_WIDTH = 116;
-export const GRID_TOTAL_WIDTH = 130;
 /**
- * #113 (dev CHỐT 2026-12-05): nhóm dính PHẢI theo thứ tự «Tổng → Tiền DV → Đã TT → Số dư Folio» (`[stickyEnd]="4"`) — số căn phải. «Tiền DV» / «Đã TT» 96 px đủ «100.000.000»
- * (nhóm phải rộng thêm 192 px so với #111 ⇒ vùng đêm hẹp lại — dev chấp nhận); «Số dư Folio» giữ 112 px của #111 (đủ «−22.400.000»).
+ * Nhóm dính PHẢI «Tiền DV → Tiền thanh toán → Còn thiếu» — số căn phải. #145 (dev «bỏ cái tổng đi»): không còn cột «Tổng». «Tiền thanh toán» 136 px đủ nhãn; «Còn thiếu» 112 px (đủ «−22.400.000»).
  */
 export const GRID_END_COLS = [
-  { key: 'total', width: GRID_TOTAL_WIDTH },
   { key: 'service', width: 96 },
-  { key: 'paid', width: 96 },
+  { key: 'paid', width: 136 },
   { key: 'folio', width: 112 },
 ] as const;
 /** Bề rộng (px) của CẢ nhóm dính phải (#113) — một nguồn cho bề rộng bảng, phần dư của «Loại phòng» và vị trí tự cuộn. */
@@ -399,62 +396,42 @@ export function gridWidth(nights: number, nightWidth: number = GRID_NIGHT_WIDTH,
 
 /**
  * Số cột đêm thấy TRỌN giữa hai nhóm dính khi khung rộng `viewport` px và CHƯA cuộn ngang («Loại phòng» ở bề rộng tối thiểu, cột «Nhận / Trả» còn trên màn — #121) — số báo cáo 1366 / 1920 (#113 mục 7).
- * `end` = bề rộng nhóm dính PHẢI (mặc định cả 4 cột #113; #114 khung hẹp chỉ «Tổng» — {@link stickyEndWidth}). `times` (#121c) = bề rộng cột «Nhận / Trả» đang vẽ — 0 khi Sửa giá (cột ẩn).
+ * `end` = bề rộng nhóm dính PHẢI (mặc định cả ba cột tiền; #114 khung hẹp chỉ «Còn thiếu» — {@link stickyEndWidth}). `times` (#121c) = bề rộng cột «Nhận / Trả» đang vẽ — 0 khi Sửa giá (cột ẩn).
  */
 export function visibleNights(viewport: number, end: number = GRID_END_WIDTH, times: number = GRID_TIMES_WIDTH): number { return Math.max(0, Math.floor((viewport - GRID_ROOM_WIDTH - times - end) / GRID_NIGHT_WIDTH)); }
 
-/** #114 (dev CHỐT 2026-12-05): khung còn thấy ít nhất chừng này đêm TRỌN khi dính cả 4 cột tiền ⇒ dính 4; ít hơn ⇒ chỉ «Tổng» dính. */
+/** #114 (dev CHỐT 2026-12-05): khung còn thấy ít nhất chừng này đêm TRỌN khi dính cả ba cột tiền ⇒ dính 3; ít hơn ⇒ chỉ «Còn thiếu» dính. */
 export const GRID_STICKY_MIN_NIGHTS = 2;
 
 /**
- * #114 (dev CHỐT 2026-12-05 — tiếp #113 D2 «1366 không thấy trọn đêm nào»): số cột dính PHẢI theo bề rộng KHUNG lưới — vẫn thấy ≥ {@link GRID_STICKY_MIN_NIGHTS} đêm trọn khi dính
- * cả nhóm «Tổng → Tiền DV → Đã TT → Số dư Folio» ⇒ 4 (như #113); hẹp hơn ⇒ 1 (chỉ «Tổng», ba cột tiền cuộn cùng đêm). Ngưỡng 1270 px từ #121 (cột «Nhận / Trả»; #114b: 1154, #114: 1106) = {@link visibleNights} 2. Tác dụng phụ: không.
+ * #114: số cột dính PHẢI theo bề rộng KHUNG lưới — vẫn thấy ≥ {@link GRID_STICKY_MIN_NIGHTS} đêm trọn khi dính cả nhóm tiền ⇒ dính cả nhóm; hẹp hơn ⇒ 1 (chỉ «Còn thiếu», hai cột kia cuộn cùng đêm).
+ * Tác dụng phụ: không.
  * @param viewport bề rộng khung cuộn của lưới (px — `clientWidth`)
- * @returns 4 hoặc 1
+ * @returns 3 hoặc 1
  */
 export function gridStickyEnd(viewport: number, times: number = GRID_TIMES_WIDTH): number {
   return visibleNights(viewport, GRID_END_WIDTH, times) >= GRID_STICKY_MIN_NIGHTS ? GRID_END_COLS.length : 1;
 }
 
-/** Bề rộng (px) của nhóm dính phải ứng với số cột dính (4 ⇒ cả nhóm {@link GRID_END_WIDTH}; 1 ⇒ chỉ «Tổng»). */
-export function stickyEndWidth(count: number): number { return count >= GRID_END_COLS.length ? GRID_END_WIDTH : GRID_TOTAL_WIDTH; }
-
-/**
- * #114: thứ tự nhóm cột CUỐI lưới theo số cột dính — dính 4: «Tổng → Tiền DV → Đã TT → Số dư Folio» (#113); dính 1: ba cột tiền ĐI TRƯỚC (cuộn cùng đêm) và «Tổng» CUỐI
- * (lõi `[stickyEnd]` dính N cột CUỐI — muốn chỉ «Tổng» dính thì «Tổng» phải đứng cuối). Thứ tự khung hẹp Tiền DV → Đã TT → Số dư Folio → Tổng: dev CHỐT #114b mục 4.
- */
-export function gridEndKeys(stickyEnd: number): string[] {
-  const keys = GRID_END_COLS.map((c) => c.key as string);
-  return stickyEnd >= GRID_END_COLS.length ? keys : [...keys.slice(1), keys[0]];
-}
-
-/**
- * #114: sắp nhóm cột CUỐI của lưới theo {@link gridEndKeys} — cột khác (thuộc tính + đêm) giữ nguyên thứ tự, nhóm cuối đứng sau cùng theo số cột dính. Tác dụng phụ: không (mảng MỚI).
- * @param columns cột đã dựng theo thứ tự #113 (… đêm · total · service · paid · folio)
- * @param stickyEnd số cột dính phải đang áp ({@link gridStickyEnd})
- */
-export function arrangeGridEnd<T extends { key: string }>(columns: readonly T[], stickyEnd: number): T[] {
-  const order = gridEndKeys(stickyEnd);
-  const end = new Map(columns.filter((c) => order.includes(c.key)).map((c) => [c.key, c] as const));
-  return [...columns.filter((c) => !end.has(c.key)), ...order.map((k) => end.get(k)).filter((c): c is T => !!c)];
-}
+/** Bề rộng (px) của nhóm dính phải ứng với số cột dính (cả nhóm {@link GRID_END_WIDTH}; 1 ⇒ chỉ cột cuối «Còn thiếu» — lõi `[stickyEnd]` dính N cột CUỐI). */
+export function stickyEndWidth(count: number): number { return count >= GRID_END_COLS.length ? GRID_END_WIDTH : GRID_END_COLS[GRID_END_COLS.length - 1].width; }
 
 /** scrollLeft để cột HÔM NAY lọt tầm nhìn ngay sau cột dính (chừa một đêm trước làm ngữ cảnh); không có hôm nay / đêm đầu ⇒ 0. */
 export function todayScrollLeft(todayIndex: number, nights: number = Number.MAX_SAFE_INTEGER, viewport: number = 0, block: number = GRID_ROOM_WIDTH, end: number = GRID_END_WIDTH, times: number = GRID_TIMES_WIDTH): number {
   if (todayIndex <= 0 || todayIndex >= nights) return 0;   // hôm nay là đêm đầu / trước đêm đầu / ngoài khoảng ⇒ đầu lưới
-  // Cột đêm i nằm ở x = khối dính + «Nhận / Trả» + i × đêm (tính từ mép trái BẢNG); cột dính trái phủ [scrollLeft, scrollLeft + khối dính] ⇒ scrollLeft = «Nhận / Trả» + (i − 1) × đêm
-  // đặt đêm TRƯỚC hôm nay ngay sau cột dính (#121: cột «Nhận / Trả» không dính nên cuộn qua). Khung hẹp (không đủ chỗ cho đêm trước + hôm nay giữa hai nhóm dính) ⇒ hôm nay đứng ngay sau cột dính.
+  // Cột đêm i nằm ở x = khối dính + «Nhận / Trả» + i × đêm (tính từ mép trái BẢNG); khối dính (gồm «Nhận / Trả», #149) phủ [scrollLeft, scrollLeft + khối dính + «Nhận / Trả»] ⇒ scrollLeft = (i − 1) × đêm
+  // đặt đêm TRƯỚC hôm nay ngay sau cột dính. Khung hẹp (không đủ chỗ cho đêm trước + hôm nay giữa hai nhóm dính) ⇒ hôm nay đứng ngay sau cột dính.
   // v2 (decisions #108, V2-8): `block` = bề rộng THẬT của khối dính `[stickyStart]` lõi (cột Loại phòng nhận phần dư — typeColumnWidth); mặc định = bề rộng tối thiểu.
-  // #113: nhóm dính phải = GRID_END_WIDTH (Tổng + Tiền DV + Đã TT + Số dư Folio); #114: `end` = bề rộng nhóm dính phải ĐANG áp (khung hẹp chỉ «Tổng»).
-  const roomForTwo = block + 2 * GRID_NIGHT_WIDTH + end;
-  return times + (viewport > 0 && viewport < roomForTwo ? todayIndex : todayIndex - 1) * GRID_NIGHT_WIDTH;
+  // #113: nhóm dính phải = GRID_END_WIDTH (Tiền DV + Tiền thanh toán + Còn thiếu); #114: `end` = bề rộng nhóm dính phải ĐANG áp (khung hẹp chỉ «Còn thiếu»).
+  const roomForTwo = block + times + 2 * GRID_NIGHT_WIDTH + end;
+  return (viewport > 0 && viewport < roomForTwo ? todayIndex : todayIndex - 1) * GRID_NIGHT_WIDTH;
 }
 
 /** Cột hôm nay có lọt HẲN vào vùng giữa hai nhóm dính (trái Phòng-đơn, phải nhóm dính — #113 / #114) không — kiểm công thức tự cuộn. `block` = bề rộng thật của khối dính trái; `end` = nhóm dính phải. */
 export function todayVisible(scrollLeft: number, todayIndex: number, viewport: number, block: number = GRID_ROOM_WIDTH, end: number = GRID_END_WIDTH, times: number = GRID_TIMES_WIDTH): boolean {
   if (todayIndex < 0) return true;
   const start = block + times + todayIndex * GRID_NIGHT_WIDTH - scrollLeft;
-  return start >= block && start + GRID_NIGHT_WIDTH <= viewport - end;
+  return start >= block + times && start + GRID_NIGHT_WIDTH <= viewport - end;
 }
 
 /** Nhãn tầng: tên đã bắt đầu bằng tiền tố («Tầng 2», «tầng trệt») ⇒ giữ nguyên, ngược lại ghép «Tầng 2»; trống ⇒ ''. */
@@ -528,25 +505,6 @@ export function capacityFacts(capacity: number | null | undefined, present: numb
   return typeof capacity === 'number' && Number.isFinite(capacity) ? { guests: Math.max(present, (adults || 0) + (childrens || 0)), capacity } : null;
 }
 
-/** Thứ tự thẻ tổng của tab Thanh toán: Đặt cọc · Thanh toán · Hoàn tiền · Công nợ đối tác (+ thẻ «Đã thu ròng»). */
-export const PAYMENT_CARD_ORDER = [PAYMENT_KIND.Deposit, PAYMENT_KIND.Payment, PAYMENT_KIND.Refund, PAYMENT_KIND.PartnerDebt] as const;
-
-/** Thẻ tổng theo loại (đủ 4 thẻ, mặc định 0 — luật «dải ô số liệu luôn đủ ô») từ `totalsByKind` của máy chủ. */
-export function paymentCards(list: Pick<ReservationPaymentListDTO, 'totalsByKind'> | null): { kind: number; amount: number; count: number }[] {
-  return PAYMENT_CARD_ORDER.map((kind) => {
-    const t = list?.totalsByKind.find((x) => x.kind === kind);
-    return { kind, amount: t?.amount ?? 0, count: t?.count ?? 0 };
-  });
-}
-
-/** Số tiền HIỂN THỊ có dấu theo loại: Hoàn tiền hiện âm; các loại khác dương. Dòng đã huỷ không vào tổng (nơi gọi lọc). */
-export function signedAmount(kind: number, amount: number): number { return kind === PAYMENT_KIND.Refund ? -Math.abs(amount) : Math.abs(amount); }
-
-/** Tổng ròng của các dòng ĐANG HIỆN (bỏ dòng đã huỷ). */
-export function visibleNet(items: readonly { kind: number; amount: number; isCancelled: boolean }[]): number {
-  return items.filter((x) => !x.isCancelled).reduce((s, x) => s + signedAmount(x.kind, x.amount), 0);
-}
-
 /** Mã loại lô (BATCH_OP) từ `action` của mục BATCH (`M06-BATCH_<LOẠI>`); lạ ⇒ null (không mở được kết quả). */
 export function batchOpOfAction(action: string | null | undefined): number | null {
   const map: Record<string, number> = { CHECKIN: 0, CHECKOUT: 1, CANCEL: 2, NOSHOW: 3, ADD_ROOMS: 4, CHANGE_CHECKOUT_DATE: 5, AUTO_ASSIGN: 6, IMPORT_GUESTS: 7 };
@@ -610,15 +568,14 @@ export function guestParts(adults: number, childrens: number, babies: number): {
 export type BalanceSub = { key: 'expected'; v: number } | { key: 'notPosted' | 'success' | 'error' | 'warn'; v?: undefined };
 
 /**
- * Dòng phụ ba ô tiền của dải đầu (V2-4 — CHỈ khi có nghĩa): Tiền phòng «đã ghi Folio x» khi x &gt; 0; Đã thu «gồm cọc y» khi y &gt; 0; Số dư Folio: còn đêm CHƯA ghi Folio
+ * Dòng phụ hai ô tiền của dải đầu (V2-4 — CHỈ khi có nghĩa): Đã thu «gồm cọc y» khi y &gt; 0; Số dư Folio: còn đêm CHƯA ghi Folio
  * (`roomNotPosted` &gt; 0) ⇒ «Dự kiến còn thu x» (`expectedToCollect` = số dư + tiền phòng chưa ghi, #89 — UI-06-01-16 dev chốt CÓ), ngược lại câu tình trạng (balanceNoteKey).
  */
 export function moneySubLines(m: Pick<ReservationMoneySummaryDTO, 'balance' | 'roomPlanned' | 'roomPosted' | 'roomNotPosted' | 'depositTotal' | 'expectedToCollect'> | null | undefined):
-  { planned: number | null; deposit: number | null; balance: BalanceSub | null } {
-  if (!m) return { planned: null, deposit: null, balance: null };
+  { deposit: number | null; balance: BalanceSub | null } {
+  if (!m) return { deposit: null, balance: null };
   const note = balanceNoteKey(m);
   return {
-    planned: m.roomPosted > 0 ? m.roomPosted : null,
     deposit: m.depositTotal > 0 ? m.depositTotal : null,
     balance: m.roomNotPosted > 0 ? { key: 'expected', v: m.expectedToCollect } : note ? { key: note } : null,
   };
@@ -649,40 +606,55 @@ export function legendKeys(rows: readonly Pick<ReservationPriceGridRowDTO, 'cell
   return [...(manual ? ['manual' as const] : []), ...(posted ? ['posted' as const] : []), ...(out ? ['out' as const] : [])];
 }
 
+/**
+ * #151 (dev CHỐT 2026-12-11): lưới Phòng & giá nhóm theo loại phòng — mỗi nhóm một dòng đầu (`head`) rồi tới các phòng, giữ thứ tự cũ trong nhóm; nhóm đứng theo thứ tự `typeIds`
+ * (loại không có trong danh sách đứng cuối). Đơn dưới 2 loại phòng ⇒ giữ nguyên, không dòng nhóm. Tác dụng phụ: không.
+ */
+export function groupByRoomType<T extends { grid: { roomTypeId: number } }>(rows: readonly T[], typeIds: readonly number[], head: (typeId: number, members: T[]) => T): T[] {
+  if (typeIds.length < 2) return [...rows];
+  const groups = new Map<number, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.grid.roomTypeId);
+    if (group) group.push(row); else groups.set(row.grid.roomTypeId, [row]);
+  }
+  const rank = (id: number): number => { const at = typeIds.indexOf(id); return at < 0 ? typeIds.length : at; };
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b)).flatMap(([id, members]) => [head(id, members), ...members]);
+}
+
 /** Ô trải của dòng THUÊ GIỜ (V2-8 — `[cellSpan]` lõi thay «—» từng ô, GAP-1 cũ): ô đêm ĐẦU trải hết các cột đêm (lõi dừng trước khối dính «Tổng»); ô khác / dòng thuê ngày ⇒ null. */
 export function hourlySpan(hourly: boolean, columnKey: string, firstNightKey: string | null, nights: number): number | null {
   return hourly && nights > 1 && columnKey === firstNightKey ? nights : null;
 }
 
 /**
- * Bề rộng cột «Loại phòng» (V2-7, UI-06-01-18 — THAY cách lấp DT-22): cột chữ nhận PHẦN DƯ của khung ⇒ «Tổng» 130 px nằm SÁT đêm cuối và vẫn sát mép phải; khung hẹp hơn tổng cột
+ * Bề rộng cột «Loại phòng» (V2-7, UI-06-01-18 — THAY cách lấp DT-22): cột chữ nhận PHẦN DƯ của khung ⇒ nhóm tiền nằm SÁT đêm cuối và vẫn sát mép phải; khung hẹp hơn tổng cột
  * ⇒ giữ bề rộng tối thiểu (GRID_LEFT_COLS) và cuộn ngang. Lõi chưa có `SimpleTableColumn.fill` (phiếu P-4) ⇒ màn đo khung rồi đặt biến `--rv-type-w`.
- * #121 (dev CHỐT 2026-12-09): khung HẸP (`stickyEnd` = chỉ «Tổng») đang xem MỘT đêm ⇒ chỗ trống trước «Tổng» chỉ chứa NGUYÊN các cột tiền còn lại, phần lẻ dồn cho «Loại phòng» — không cột tiền nào bị che dở.
+ * #121 (dev CHỐT 2026-12-09): khung HẸP (`stickyEnd` = chỉ «Còn thiếu») đang xem MỘT đêm ⇒ chỗ trống trước «Còn thiếu» chỉ chứa NGUYÊN các cột tiền còn lại, phần lẻ dồn cho «Loại phòng» — không cột tiền nào bị che dở.
  */
 export function typeColumnWidth(viewport: number, nights: number, nightWidth: number = GRID_NIGHT_WIDTH, stickyEnd: number = GRID_END_COLS.length, times: number = GRID_TIMES_WIDTH): number {
   const min = GRID_LEFT_COLS[3].width;
   if (stickyEnd < GRID_END_COLS.length && nights === 1) {
-    const free = Math.floor(viewport) - (GRID_ROOM_WIDTH + times + nightWidth + GRID_TOTAL_WIDTH);
+    const free = Math.floor(viewport) - (GRID_ROOM_WIDTH + times + nightWidth + stickyEndWidth(1));
     let whole = 0;
-    for (const column of GRID_END_COLS.slice(1)) { if (whole + column.width > free) break; whole += column.width; }
+    for (const column of GRID_END_COLS.slice(0, -1)) { if (whole + column.width > free) break; whole += column.width; }
     return min + Math.max(0, free - whole);
   }
   return Math.max(min, Math.floor(viewport) - (gridWidth(nights, nightWidth, times) - min));
 }
 
-/** Một dòng của cột «Nhận / Trả» (#121): chữ trong ô · có phải giờ THỰC · chú thích đủ năm. */
-export interface GridTimeCell { text: string; actual: boolean; tip: string }
+/** Một phía của cột «Nhận / Trả» (#121): ngày `dd/MM` · giờ `HH:mm` · có phải giờ THỰC · chú thích đủ năm. */
+export interface GridTimeCell { day: string; hour: string; actual: boolean; tip: string }
 
 /**
- * #121 (dev CHỐT 2026-12-09): giờ THỰC (`actual`) có thì hiện (màn in đậm), chưa có thì giờ dự kiến (chữ mờ). Trong ô năm HAI số (`dd/MM/yy HH:mm` — cột 116 px, vẫn phân biệt được
- * lượt ở vắt qua năm); chú thích ghi đủ năm, giờ thực kèm giờ dự kiến. `stamp` = định dạng ngày giờ do màn cấp (rỗng ⇒ «—»). Hàm THUẦN.
+ * #121 (dev CHỐT 2026-12-09): giờ THỰC (`actual`) có thì hiện (màn in đậm), chưa có thì giờ dự kiến (chữ mờ). ĐỔI #144 (dev «dàn 1 hàng»): ô là MỘT dòng «01/12 → 04/12» trong cột 116 px
+ * (nhận và trả cùng ngày — thuê giờ — thì ghi giờ «14:00 → 17:00»); năm, giờ và giờ dự kiến nằm ở chú thích + mục Lưu trú bên phải. `stamp` = định dạng ngày giờ do màn cấp (rỗng ⇒ «—»). Hàm THUẦN.
  */
 export function gridTimeCell(kind: 'In' | 'Out', planned: string | null | undefined, actual: string | null | undefined,
   x: { t: (key: string, params: Record<string, unknown>) => string; stamp: (value: string, pattern: string) => string | null }): GridTimeCell {
   const value = actual || planned;
   const at = (v: string | null | undefined, pattern: string): string => (v ? x.stamp(v, pattern) || '—' : '—');
   return {
-    text: at(value, 'dd/MM/yy HH:mm'), actual: !!actual,
+    day: at(value, 'dd/MM'), hour: at(value, 'HH:mm'), actual: !!actual,
     tip: x.t(`reservation.grid.time${kind}${actual ? 'Actual' : 'Planned'}`, { at: at(value, 'dd/MM/yyyy HH:mm'), plan: at(planned, 'dd/MM/yyyy HH:mm') }),
   };
 }
@@ -691,14 +663,15 @@ export function gridTimeCell(kind: 'In' | 'Out', planned: string | null | undefi
 export interface StayTimeLine { label: string; value: string; hint: string; actual: boolean }
 
 /**
- * #121 (dev CHỐT 2026-12-09 «phải có cả năm»): HAI dòng thay dòng «Ngày … → …» — «Nhận» / «Trả» `dd/MM/yyyy HH:mm`; có giờ thực ⇒ giá trị = giờ thực, dòng phụ «Thực tế · dự kiến …»;
- * chưa có ⇒ MỘT dòng «giờ dự kiến · dự kiến», không dòng phụ (dev 2026-12-09 «thẻ khách bên phải bị đẩy xuống, gọn mục Lưu trú lại»). `stamp` = «dd/MM/yyyy HH:mm» (rỗng ⇒ «—»). Hàm THUẦN.
+ * #121 (dev CHỐT 2026-12-09 «phải có cả năm»): HAI mục thay dòng «Ngày … → …» — «Nhận» / «Trả» `dd/MM/yyyy HH:mm` (màn đặt CẠNH NHAU một hàng — #144); có giờ thực ⇒ giá trị = giờ thực, dòng phụ
+ * «Thực tế · dự kiến …»; chưa có ⇒ nhãn «Nhận · dự kiến» (chữ «dự kiến» lên nhãn để giá trị không gãy dòng trong nửa khung), không dòng phụ. `stamp` = «dd/MM/yyyy HH:mm» (rỗng ⇒ «—»). Hàm THUẦN.
  */
 export function stayTimeLines(room: { checkInTime?: string | null; checkOutTime?: string | null; actualCheckInTime?: string | null; actualCheckOutTime?: string | null },
   x: { t: (key: string, params?: Record<string, unknown>) => string; stamp: (value: string) => string | null }): StayTimeLine[] {
   const at = (v: string | null | undefined): string => (v ? x.stamp(v) || '—' : '—');
   const line = (key: 'in' | 'out', planned: string | null | undefined, actual: string | null | undefined): StayTimeLine => ({
-    label: x.t(`reservation.panel.${key}`), value: actual ? at(actual) : planned ? `${at(planned)} · ${x.t('reservation.panel.timePlanned')}` : '—', actual: !!actual,
+    label: !actual && planned ? `${x.t(`reservation.panel.${key}`)} · ${x.t('reservation.panel.timePlanned')}` : x.t(`reservation.panel.${key}`),
+    value: actual ? at(actual) : planned ? at(planned) : '—', actual: !!actual,
     hint: actual ? x.t('reservation.panel.timeActual', { plan: at(planned) }) : '',
   });
   return [line('in', room.checkInTime, room.actualCheckInTime), line('out', room.checkOutTime, room.actualCheckOutTime)];
@@ -764,17 +737,6 @@ export function historyKindOptions(allowed: readonly string[], order: readonly s
 
 /** Máy chủ đã bỏ mục nhật ký đơn / giá vì vai trò thiếu quyền Nhật ký hành động (#90 — UI-06-01-20 GIỮ) ⇒ màn hiện MỘT dòng giải thích (V2-18). */
 export function historyHiddenByRole(allowed: readonly string[]): boolean { return !allowed.includes('LOG') || !allowed.includes('PRICE'); }
-
-/** Chip loại giao dịch (V2-11): «Tất cả» (số = tổng giao dịch hiệu lực) + Đặt cọc · Thanh toán · Hoàn tiền · Công nợ đối tác (số = `totalsByKind[].count`); ẩn chip 0 bằng visibleChips. */
-export function paymentChipCounts(list: Pick<ReservationPaymentListDTO, 'totalsByKind'> | null): { key: string; kind: number | null; count: number }[] {
-  const cards = paymentCards(list);
-  return [{ key: 'all', kind: null, count: cards.reduce((s, c) => s + c.count, 0) }, ...cards.map((c) => ({ key: `k${c.kind}`, kind: c.kind, count: c.count }))];
-}
-
-/** Tab Thanh toán CHỈ hiện trạng thái rỗng (V2-13) khi đơn chưa có giao dịch nào, KỂ CẢ đã huỷ (đang xem mọi loại + có dòng huỷ); còn lại vẽ hàng công cụ + bảng. */
-export function paymentsAllEmpty(list: Pick<ReservationPaymentListDTO, 'total'> | null, kind: number | null, includeCancelled: boolean): boolean {
-  return !!list && list.total === 0 && kind === null && includeCancelled;
-}
 
 // ───────────── Đợt #109 (dev CHỐT 2026-12-05 — sửa sau review lần 4 + tab Thông tin đơn đầy đủ) ─────────────
 
@@ -960,16 +922,15 @@ export function stayBand(r: { arrival?: string | null; departure?: string | null
 /**
  * Ô 6 «Tổng tiền dịch vụ» (#111 ô 6 — dev: «tổng tiền giao dịch»; decisions #94.6): Σ phí đã ghi Folio (Nature 0 — tiền phòng đã ghi, dịch vụ, phụ thu, phí huỷ, giảm giá âm).
  * Cùng định nghĩa cột «Tổng tiền dịch vụ» của danh sách (`ServiceAmount`): «Tổng» = dịch vụ + đã thu (có dấu) = số dư Folio ⇒ dịch vụ = `balance + paidNet` của GetMoneySummary
- * (`paidNet` = −Σ giao dịch thu — R-08-01-13) — GetById KHÔNG điền `ServiceAmount` nên lấy từ nguồn tiền SẴN CÓ của hộp, không thêm BE. Dòng phụ «gồm tiền phòng đã ghi x»
- * khi `roomPosted` ≠ 0 (như tooltip cột danh sách). Chưa có số ⇒ null. Tác dụng phụ: không.
+ * (`paidNet` = −Σ giao dịch thu — R-08-01-13) — GetById KHÔNG điền `ServiceAmount` nên lấy từ nguồn tiền SẴN CÓ của hộp, không thêm BE. Dev 2026-12-11: KHÔNG tách tiền phòng
+ * ở số tổng hợp. Chưa có số ⇒ null. Tác dụng phụ: không.
  */
-export function serviceBand(m: Pick<ReservationMoneySummaryDTO, 'balance' | 'paidNet' | 'roomPosted'> | null | undefined): { total: number; roomPosted: number | null } | null {
-  if (!m) return null;
-  return { total: m.balance + m.paidNet, roomPosted: m.roomPosted !== 0 ? m.roomPosted : null };
+export function serviceTotal(m: Pick<ReservationMoneySummaryDTO, 'balance' | 'paidNet'> | null | undefined): number | null {
+  return m ? m.balance + m.paidNet : null;
 }
 
 /**
- * Tông chữ cột «Số dư Folio» của lưới Phòng & giá (#111 mục 9): phân loại theo {@link balanceTone} (CÙNG hàm bảng điều khiển phải), bảng màu dev chốt cho cột —
+ * Tông chữ cột «Còn thiếu» của lưới Phòng & giá (#111 mục 9): phân loại theo {@link balanceTone} (CÙNG hàm bảng điều khiển phải), bảng màu dev chốt cho cột —
  * còn phải thu (&gt; 0) ⇒ 'warn' · khách dư (&lt; 0) ⇒ 'info' · 0 ⇒ 'muted' (chữ mờ); không có số ⇒ null (ô «—»). Tác dụng phụ: không.
  */
 export function folioColumnTone(balance: number | null | undefined): 'warn' | 'info' | 'muted' | null {
@@ -977,31 +938,24 @@ export function folioColumnTone(balance: number | null | undefined): 'warn' | 'i
   return tone === 'error' ? 'warn' : tone === 'warn' ? 'info' : tone === 'success' ? 'muted' : null;
 }
 
-/** Nguồn tiền của MỘT dòng lưới (#113): dòng lưới giá B1 hoặc dòng SearchRooms cùng trang — cùng ba trường VW-06 của máy chủ. */
-export type RoomMoneySource = Partial<Pick<ReservationPriceGridRowDTO, 'folioCharges' | 'folioPaid' | 'folioRoomPosted'>>;
-/** Chữ + lớp tông + tooltip của MỘT ô tiền (#113). */
-export interface MoneyColumnCell { text: string; cls: string; tip: string }
+/** Nguồn tiền của MỘT dòng lưới (#113): dòng lưới giá B1 hoặc dòng SearchRooms cùng trang — cùng trường VW-06 của máy chủ. */
+export type RoomMoneySource = Partial<Pick<ReservationPriceGridRowDTO, 'folioCharges' | 'folioPaid'>>;
+/** Chữ + lớp tông của MỘT ô tiền (#113). */
+export interface MoneyColumnCell { text: string; cls: string }
 
 /**
- * #113 mục 3 (dev CHỐT 2026-12-05) — hai ô «Tiền DV» và «Đã TT» của một phòng-đơn trong lưới Phòng & giá. Nguồn: dòng lưới giá trước, dòng SearchRooms sau (như cột «Số dư Folio» #111).
- * «Tiền DV» = Σ phí đã ghi vào Folio của phòng-đơn (gồm tiền phòng đã ghi — decisions #94.6), «Đã TT» = Σ thanh toán ĐỔI DẤU (số dương — như «Đã thu» dải đầu); máy chủ tính, FE không cộng trừ
- * ngoài tooltip. Số 0 ⇒ chữ mờ; không có số (máy chủ chưa trả) ⇒ «—» mờ. Tooltip «Tiền DV» (chỉ khi có số): «Tiền phòng đã ghi x · Dịch vụ, phụ thu y» với x = tiền phòng đã ghi, y = DV − x.
- * `fmt.money` định dạng tiền (null ⇒ «—»), `fmt.t` dịch khoá. Tác dụng phụ: không.
+ * #113 mục 3 (dev CHỐT 2026-12-05) — hai ô «Tiền DV» và «Tiền thanh toán» của một phòng-đơn trong lưới Phòng & giá. Nguồn: dòng lưới giá trước, dòng SearchRooms sau (như cột «Số dư Folio» #111).
+ * «Tiền DV» = Σ phí ĐÍNH phòng-đơn, gồm tiền phòng (#145 — MỘT số, không tách «Tiền phòng»), «Tiền thanh toán» = Σ khoản thu ĐÍNH phòng-đơn, số dương, dù ghi ở Folio nào; khoản thu không đính phòng không tính (#147).
+ * `balance` (cột «Còn thiếu») = DV − đã trả của phòng, KHÔNG phải số dư Folio phòng (#147 dev: «theo phòng đính vào dịch vụ cả thanh toán»). Hai số vào do máy chủ tính.
+ * Số 0 ⇒ chữ mờ; không có số (máy chủ chưa trả) ⇒ «—» mờ. `fmt.money` định dạng tiền (null ⇒ «—»). Tác dụng phụ: không.
  */
 export function roomMoneyColumns(grid: RoomMoneySource | null | undefined, room: RoomMoneySource | null | undefined,
-  fmt: { money: (value: number | null | undefined) => string; t: (key: string, params?: Record<string, unknown>) => string }): { service: MoneyColumnCell; paid: MoneyColumnCell } {
+  fmt: { money: (value: number | null | undefined) => string }): { service: MoneyColumnCell; paid: MoneyColumnCell; balance: number | null } {
   const num = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const cell = (v: number | null): MoneyColumnCell => ({ text: fmt.money(v), cls: v === null || v === 0 ? 'g-text--muted' : '' });
   const charges = num(grid?.folioCharges) ?? num(room?.folioCharges);
   const paid = num(grid?.folioPaid) ?? num(room?.folioPaid);
-  const posted = num(grid?.folioRoomPosted) ?? num(room?.folioRoomPosted) ?? 0;
-  const tone = (v: number | null): string => (v === null || v === 0 ? 'g-text--muted' : '');
-  return {
-    service: {
-      text: fmt.money(charges), cls: tone(charges),
-      tip: charges === null ? '' : fmt.t('reservation.grid.serviceTip', { room: fmt.money(posted), other: fmt.money(charges - posted) }),
-    },
-    paid: { text: fmt.money(paid), cls: tone(paid), tip: '' },
-  };
+  return { service: cell(charges), paid: cell(paid), balance: charges === null || paid === null ? null : Math.round((charges - paid) * 100) / 100 };
 }
 
 /**

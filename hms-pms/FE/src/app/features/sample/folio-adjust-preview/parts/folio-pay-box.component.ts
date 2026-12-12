@@ -1,69 +1,64 @@
-// parts/folio-pay-box.component.ts — HỘP «THANH TOÁN · ĐẶT CỌC · HOÀN TIỀN» (MatDialog `dialog-lg`, form-dialog create-only) phủ lên Màn Folio: g-dialog-header + mat-dialog-content + g-dialog-footer của lõi.
-// Theo màn thật: trần hoàn tiền = lỗi CỦA ô Số tiền (`paymentCapIssue`); hỏi xác nhận trước khi ghi. «Lưu và thêm mới» (R-08-03-20): bỏ số tiền + mã tham chiếu + ghi chú, đọc lại số dư — không bao giờ giữ số điền sẵn cho lần sau.
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+// parts/folio-pay-box.component.ts — HỘP «THANH TOÁN · ĐẶT CỌC · HOÀN TIỀN · CÔNG NỢ» trong khuôn hộp ghi (`dialog-lg`, đợt 1). Theo màn thật `main/folio/payment`: trần hoàn tiền / công nợ = lỗi CỦA ô Số tiền,
+// công nợ với đơn chỉ có đối tác mặc định ⇒ chặn (một câu + «Đóng»), «Lưu và thêm mới» bỏ số tiền + mã + ghi chú (R-08-03-20). Phương thức chọn sẵn Tiền mặt là ĐỀ XUẤT CHỜ DEV.
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, Validators } from '@angular/forms';
 import { SharedModule } from '@ui/shared.module';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
-import type { ControlOptions } from '@core/models/app.model';
-import { AppCommonService } from '@core/services/app.common.service';
-import { folioMoney, paymentCapIssue, signedAmount, zeroBalanceAmount } from '../../../main/folio/folio.util';
+import { balanceState, folioMoney, paymentCapIssue, signedAmount, zeroBalanceAmount } from '../../../main/folio/folio.util';
 import { PAY_CASES } from '../folio-write.sample-data';
 import type { PayCase, PayState } from '../folio-write.sample-data';
 import type { SampleDialogData } from '../folio-sample.nav';
 import { FolioPayBodyComponent } from './folio-pay-body.component';
 import { FolioSampleBarComponent } from './folio-sample-bar.component';
+import { FolioWriteBoxBase } from './folio-write-box.base';
+import { FolioWriteShellComponent } from './folio-write-shell.component';
 import type { FolioWriteCtx } from './folio-write.model';
 
 export interface FolioPayBoxData extends SampleDialogData {
   state: PayState;
+  /** Loại hộp bấm ở Màn Folio (vắng ⇒ theo ca). */
+  kind?: PayCase['kind'];
   /** Nơi ghi + số dư của ĐÚNG bill (Folio + trang) do Màn Folio truyền; vắng ⇒ theo ca. */
   ctx?: FolioWriteCtx;
   balance?: number;
 }
 
+const ICONS = ['payments', 'savings', 'undo', 'handshake'] as const;
+
 @Component({
   selector: 'app-folio-pay-box',
   standalone: true,
-  imports: [SharedModule, FolioPayBodyComponent, FolioSampleBarComponent],
+  imports: [SharedModule, FolioWriteShellComponent, FolioPayBodyComponent, FolioSampleBarComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './folio-pay-box.component.html',
 })
-export class FolioPayBoxComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
-  private readonly appCommon = inject(AppCommonService);
-  private readonly translate = inject(TranslateService);
-  private readonly dialog = inject(MatDialog);
-  private readonly dialogRef = inject<MatDialogRef<FolioPayBoxComponent>>(MatDialogRef);
-  readonly data = inject<FolioPayBoxData>(MAT_DIALOG_DATA);
-
+export class FolioPayBoxComponent extends FolioWriteBoxBase<FolioPayBoxData> implements OnInit {
   payCase: PayCase = PAY_CASES['owe'];
-  form!: FormGroup;
-  options: Record<string, ControlOptions> = {};
   moreOpen = false;
   /** Số dư bill đang hiện (đọc lại sau mỗi lần ghi). */
   balance = 0;
-  /** Lần ghi vừa xong — hiện sau «Lưu và thêm mới». */
-  done: { amount: string; balance: number } | null = null;
+  /** Câu «Đã ghi …» sau «Lưu và thêm mới». */
+  done: string | null = null;
+  blocked: string | null = null;
   private keptForNext: { methodId: number | null; amount: number } | null = null;
-  private asking = false;
-  readonly closeFn = (): void => this.dialogRef.close();
 
-  /** Tiêu đề hộp theo loại (đúng khoá thật `folio.post.payment.title.N`). */
   get title(): string { return this.translate.instant(`folio.post.payment.title.${this.payCase.kind}`); }
-
-  /** Số «điền lại» của số dư hiện tại (null = loại này không điền sẵn). */
+  get icon(): string { return ICONS[this.payCase.kind]; }
+  /** Số «điền lại» của số dư hiện tại (Đặt cọc: không điền). */
   get prefill(): number | null { return this.payCase.kind === 1 ? null : zeroBalanceAmount(this.payCase.kind, this.balance); }
+  private get typedAmount(): number { return Number(this.form.get('amount')!.value) || 0; }
+  get after(): number | null { return this.form.get('amount')!.valid ? this.balance + signedAmount(this.payCase.kind, this.typedAmount) : null; }
+  /** Nút «Tính số dư về 0»: chỉ khi có số điền được và người ghi đang để số khác. */
+  get showRefill(): boolean { return !this.blocked && this.payCase.phase === 'ready' && this.prefill !== null && this.typedAmount !== this.prefill; }
 
   ngOnInit(): void { this.boot(PAY_CASES[this.data.state]); }
 
-  /** Dựng form: số tiền điền sẵn theo số dư bill (Đặt cọc trống), phương thức = dùng gần nhất. */
   private boot(base: PayCase): void {
+    const kind = this.data.kind ?? base.kind;
     this.balance = this.data.balance ?? base.balance;
-    const amount = this.data.balance === undefined ? base.amount : base.kind === 1 ? null : zeroBalanceAmount(base.kind, this.balance);
+    const amount = kind === 0 || kind === 2 ? zeroBalanceAmount(kind, this.balance) : null;
     this.payCase = { ...base, balance: this.balance, amount, ctx: this.data.ctx ?? base.ctx };
+    this.blocked = base.partnerDefault ? this.translate.instant('folio.post.payment.partnerDefault') : null;
     this.moreOpen = false;
     this.done = null;
     this.form = this.fb.group({
@@ -73,10 +68,13 @@ export class FolioPayBoxComponent implements OnInit {
       note: [null, [Validators.maxLength(500)]],
     });
     this.options = this.appCommon.getAllControlOptions(this.form, 'folio');
-    this.options['serviceId'].label = this.translate.instant('folio.pay.method');   // ô «Dịch vụ» của hộp thanh toán thật là PHƯƠNG THỨC
+    // Gõ tiếp sau «Lưu và thêm mới» ⇒ dải số dư thôi báo «Đã ghi …».
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.done = null; });
+    this.options['serviceId'].label = this.translate.instant('folio.pay.method'); // ô «Dịch vụ» của hộp thanh toán thật là PHƯƠNG THỨC
+    if (base.typed) { this.typeIn(base.typed); this.moreOpen = !!base.typed['paymentRef']; }
   }
 
-  /** Ô số tiền: bắt buộc, số nguyên đồng dương, hoàn tiền không vượt số khách đang thừa (cùng luật hộp thật). */
+  /** Ô số tiền: bắt buộc, nguyên đồng dương, không vượt trần hoàn tiền / công nợ của bill. */
   private amountRule(control: AbstractControl): { [key: string]: unknown } | null {
     const value = control.value;
     if (value === null || value === undefined || value === '') return { required: true };
@@ -86,31 +84,21 @@ export class FolioPayBoxComponent implements OnInit {
     return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: folioMoney(this.balance) } } };
   }
 
-  /** «Tính số dư về 0» / điền lại. */
   refill(): void { this.form.get('amount')!.setValue(this.prefill); this.form.get('amount')!.markAsDirty(); }
 
-  readonly saveApi = () => (this.asking ? null : this.confirmThenSave());
+  beforeFocusInvalid(): void { if (this.form.get('paymentRef')?.invalid || this.form.get('note')?.invalid) this.moreOpen = true; }
 
-  private async confirmThenSave(): Promise<{ status: boolean; data: object } | null> {
+  readonly saveApi = () => (this.asking ? null : this.submit());
+
+  private async submit(): Promise<{ status: boolean; message: string; data: object } | null> {
     const methodId = (this.form.get('serviceId')!.value as number | null) ?? null;
-    const amount = Number(this.form.get('amount')!.value);
-    const data: ConfirmationDialogData = {
-      title: this.translate.instant('folio.post.payment.confirmTitle'),
-      message: this.translate.instant('folio.post.confirmLine', {
-        service: this.title + ' · ' + (this.payCase.methods.find((m) => m.id === Number(methodId))?.name ?? ''),
-        total: folioMoney(amount), target: this.payCase.ctx.folioLabel, page: this.payCase.ctx.page,
-      }),
-      icon: 'help_outline', variant: 'primary', okLabel: this.translate.instant('folio.post.create'), cancelLabel: this.translate.instant('folio.back'), focusOk: true,
-    };
-    this.asking = true;
-    try {
-      const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
-      if (!(await firstValueFrom(ref.afterClosed()))) return null;
-    } finally {
-      this.asking = false;
-    }
+    const amount = this.typedAmount;
+    const kind = this.payCase.kind;
+    const action = this.translate.instant(`folio.write.action.payment.${kind}`);
+    const method = this.payCase.methods.find((m) => m.id === Number(methodId))?.name ?? '';
+    if (!(await this.confirmWrite(action, `${action} · ${method}`, signedAmount(kind, amount), this.payCase.ctx))) return null;
     this.keptForNext = { methodId, amount };
-    return { status: true, data: {} };
+    return { status: true, message: this.translate.instant('folio.posted', { balance: this.money(this.balance + signedAmount(kind, amount)) }), data: {} };
   }
 
   /** «Lưu và thêm mới»: giữ phương thức; số tiền, mã tham chiếu, ghi chú TRỐNG; số dư đọc lại và báo vừa ghi bao nhiêu. */
@@ -118,7 +106,8 @@ export class FolioPayBoxComponent implements OnInit {
     const kept = this.keptForNext;
     if (!kept) return;
     this.balance += signedAmount(this.payCase.kind, kept.amount);
-    this.done = { amount: folioMoney(kept.amount), balance: this.balance };
+    const word = this.translate.instant(`folio.list.chip.${balanceState(this.balance)}`);
+    this.done = this.translate.instant('folio.pay.done', { kind: this.title, amount: folioMoney(kept.amount), balance: this.balance === 0 ? word : `${word} ${folioMoney(Math.abs(this.balance))}` });
     this.moreOpen = false;
     this.form.patchValue({ serviceId: kept.methodId, amount: null, paymentRef: null, note: null }, { emitEvent: false });
     this.form.get('amount')!.updateValueAndValidity({ emitEvent: false });
@@ -126,6 +115,5 @@ export class FolioPayBoxComponent implements OnInit {
     this.form.markAsUntouched();
   };
 
-  /** «Thử lại» ở hộp lỗi: dựng lại ca `owe`. */
   retry(): void { this.boot(PAY_CASES['owe']); }
 }

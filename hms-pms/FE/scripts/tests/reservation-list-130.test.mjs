@@ -1,6 +1,6 @@
 // =============================================================================
 // reservation-list-130.test.mjs — đợt #130 (dev chốt 2026-12-10) của trang DANH SÁCH đơn: 3 chỉnh nhỏ phía giao diện (mục 3 «sắp xếp theo Lưu trú» DỪNG ở máy chủ — xem decisions #130).
-//   (1) Dòng phụ «Phòng · Khách» ở cột Lưu trú: `roomsLine` (hàm thuần THẬT) — 1 mã / 2 mã / «+N» / có phòng chưa xếp / toàn chưa xếp / bản API cũ / đơn Huỷ – Không đến / thiếu số phòng; tooltip đủ mã, cắt thì «…»;
+//   (1) Cột «Phòng» (từ #134 là cột riêng; trước: dòng phụ của cột Lưu trú): `roomsLine` (hàm thuần THẬT) — 1 mã / 2 mã / «+N» / có phòng chưa xếp / toàn chưa xếp / bản API cũ / đơn Huỷ – Không đến / thiếu số phòng; tooltip đủ mã, cắt thì «…»;
 //       mẫu ô: MỘT dòng cắt «…» có title, «N chưa xếp» tông cảnh báo đứng ĐẦU, KHÔNG SCSS riêng / lớp tự chế.
 //   (2) Chip lối tắt «Chưa xếp hôm nay» (id 6, cuối hàng): `RESERVATION_SHORTCUTS`, nhãn vi / en, khớp enum BE.
 //   (3) Số dư Folio ÂM ở DANH SÁCH viết «Dư 950.000» (`listTotalView` — chạy qua MÃ THẬT của component bằng _box-harness `lineBox`), số dương / 0 giữ; `totalView` / `balanceView` DÙNG CHUNG không đổi.
@@ -47,61 +47,56 @@ const row = (over = {}) => ({ status: BOOKED, roomCount: 1, guestCount: 2, roomC
 
 // ───────────────────────────── (1) Dòng phụ «Phòng · Khách» ─────────────────────────────
 
-test('Dòng phụ phòng: MỘT mã · hai mã · «+N» phòng đã xếp còn lại · số khách', () => {
-  assert.deepEqual(u.roomsLine(row({ roomCount: 1, guestCount: 2 }), tVi), { lead: null, rest: 'P101 · 2 khách', title: 'P101 · 2 khách' });
-  assert.equal(u.roomsLine(row({ roomCount: 2, guestCount: 5, roomCodes: ['P101', 'P102'] }), tVi).rest, 'P101, P102 · 5 khách');
-  // ví dụ của dev: 3 phòng · 12 khách ⇒ «P101, P102 +1 · 12 khách»
-  const three = u.roomsLine(row({ roomCount: 3, guestCount: 12, roomCodes: ['P101', 'P102', 'P103'] }), tVi);
-  assert.equal(three.rest, 'P101, P102 +1 · 12 khách');
+test('Cột Phòng: MỘT mã · hai mã · «+N» phòng đã xếp còn lại', () => {
+  assert.deepEqual(u.roomsLine(row({ roomCount: 1 }), tVi), { lead: null, rest: 'P101', title: 'P101' });
+  assert.equal(u.roomsLine(row({ roomCount: 2, roomCodes: ['P101', 'P102'] }), tVi).rest, 'P101, P102');
+  const three = u.roomsLine(row({ roomCount: 3, roomCodes: ['P101', 'P102', 'P103'] }), tVi);
+  assert.equal(three.rest, 'P101, P102 +1');
   assert.equal(three.lead, null);
-  assert.equal(three.title, 'P101, P102, P103 · 12 khách', 'tooltip liệt kê mọi mã máy chủ trả, không cắt khi máy chủ không cắt');
+  assert.equal(three.title, 'P101, P102, P103', 'tooltip liệt kê mọi mã máy chủ trả, không cắt khi máy chủ không cắt');
   // «+N» = roomCount − unassignedRoomCount − số mã hiện (máy chủ cắt ở 10 mã: «+8» với 10 phòng đã xếp)
-  const ten = u.roomsLine(row({ roomCount: 100, guestCount: 200, roomCodes: Array.from({ length: 10 }, (_, i) => `P${i + 1}`) }), tVi);
-  assert.equal(ten.rest, 'P1, P2 +98 · 200 khách');
-  assert.equal(ten.title, 'P1, P2, P3, P4, P5, P6, P7, P8, P9, P10 … · 200 khách', 'máy chủ đã cắt (10 < 100 phòng đã xếp) ⇒ «…» ở cuối danh sách mã');
-  assert.equal(u.roomsLine(row({ roomCount: 100, roomCodes: ['A', 'B'], unassignedRoomCount: 98 }), tVi).rest.startsWith('A, B · '), true, '98 chưa xếp + 2 đã xếp hiện ⇒ không «+N»');
+  const ten = u.roomsLine(row({ roomCount: 100, roomCodes: Array.from({ length: 10 }, (_, i) => `P${i + 1}`) }), tVi);
+  assert.equal(ten.rest, 'P1, P2 +98');
+  assert.equal(ten.title, 'P1, P2, P3, P4, P5, P6, P7, P8, P9, P10 …', 'máy chủ đã cắt (10 < 100 phòng đã xếp) ⇒ «…» ở cuối danh sách mã');
+  assert.equal(u.roomsLine(row({ roomCount: 100, roomCodes: ['A', 'B'], unassignedRoomCount: 98 }), tVi).rest, 'A, B', '98 chưa xếp + 2 đã xếp hiện ⇒ không «+N»');
 });
 
-test('Dòng phụ phòng: có phòng chưa xếp ⇒ «N chưa xếp» đứng ĐẦU (ưu tiên khi hẹp); toàn chưa xếp ⇒ chỉ chưa xếp + khách', () => {
-  const mixed = u.roomsLine(row({ roomCount: 4, guestCount: 8, roomCodes: ['P101', 'P102'], unassignedRoomCount: 2 }), tVi);
+test('Cột Phòng: có phòng chưa xếp ⇒ «N chưa xếp» đứng ĐẦU (ưu tiên khi hẹp); toàn chưa xếp ⇒ chỉ cảnh báo', () => {
+  const mixed = u.roomsLine(row({ roomCount: 4, roomCodes: ['P101', 'P102'], unassignedRoomCount: 2 }), tVi);
   assert.equal(mixed.lead, '2 chưa xếp');
-  assert.equal(mixed.rest, 'P101, P102 · 8 khách', 'đã xếp 2 = số mã hiện ⇒ không «+N»');
-  assert.equal(mixed.title, '2 chưa xếp · P101, P102 · 8 khách');
-  const more = u.roomsLine(row({ roomCount: 5, guestCount: 8, roomCodes: ['P101', 'P102', 'P103'], unassignedRoomCount: 1 }), tVi);
-  assert.equal(more.rest, 'P101, P102 +2 · 8 khách', '5 − 1 chưa xếp − 2 hiện = +2');
-  const none = u.roomsLine(row({ roomCount: 3, guestCount: 6, roomCodes: [], unassignedRoomCount: 3 }), tVi);
-  assert.deepEqual(none, { lead: '3 chưa xếp', rest: '6 khách', title: '3 chưa xếp · 6 khách' });
-  assert.equal(u.roomsLine(row({ roomCount: 2, guestCount: 4, roomCodes: ['P1'], unassignedRoomCount: 1 }), tEn).lead, '1 unassigned', 'bản en');
-  assert.equal(u.roomsLine(row({ roomCount: 2, guestCount: 4, roomCodes: ['P1'], unassignedRoomCount: 1 }), tEn).rest, 'P1 · 4 guests');
+  assert.equal(mixed.rest, 'P101, P102', 'đã xếp 2 = số mã hiện ⇒ không «+N»');
+  assert.equal(mixed.title, '2 chưa xếp · P101, P102');
+  assert.equal(u.roomsLine(row({ roomCount: 5, roomCodes: ['P101', 'P102', 'P103'], unassignedRoomCount: 1 }), tVi).rest, 'P101, P102 +2', '5 − 1 chưa xếp − 2 hiện = +2');
+  assert.deepEqual(u.roomsLine(row({ roomCount: 3, roomCodes: [], unassignedRoomCount: 3 }), tVi), { lead: '3 chưa xếp', rest: '', title: '3 chưa xếp' });
+  assert.equal(u.roomsLine(row({ roomCount: 2, roomCodes: ['P1'], unassignedRoomCount: 1 }), tEn).lead, '1 unassigned', 'bản en');
 });
 
-test('Dòng phụ phòng: giữ «N phòng · M khách» khi API cũ chưa trả mã, đơn Huỷ / Không đến, hoặc không mã lẫn chưa xếp; thiếu số phòng ⇒ không dòng', () => {
+test('Cột Phòng: «N phòng» khi API cũ chưa trả mã, đơn Huỷ / Không đến, hoặc không mã lẫn chưa xếp; thiếu số phòng ⇒ ô trống', () => {
   const legacy = (r) => u.roomsLine(r, tVi);
-  assert.equal(legacy({ status: BOOKED, roomCount: 3, guestCount: 12 }).rest, '3 phòng · 12 khách', 'API cũ: không có roomCodes');
-  assert.equal(legacy({ status: BOOKED, roomCount: 3, guestCount: 12, roomCodes: null }).lead, null);
-  assert.equal(legacy(row({ status: CANCEL, roomCount: 2, guestCount: 4, roomCodes: ['P101'], unassignedRoomCount: 0 })).rest, '2 phòng · 4 khách', 'đơn Huỷ giữ cách hiện cũ');
-  assert.equal(legacy(row({ status: NOSHOW, roomCount: 2, guestCount: 4, roomCodes: ['P101', 'P102'], unassignedRoomCount: 1 })).rest, '2 phòng · 4 khách', 'đơn Không đến giữ cách hiện cũ, không «chưa xếp»');
+  assert.equal(legacy({ status: BOOKED, roomCount: 3 }).rest, '3 phòng', 'API cũ: không có roomCodes');
+  assert.equal(legacy({ status: BOOKED, roomCount: 3, roomCodes: null }).lead, null);
+  assert.equal(legacy(row({ status: CANCEL, roomCount: 2, roomCodes: ['P101'], unassignedRoomCount: 0 })).rest, '2 phòng', 'đơn Huỷ giữ cách hiện cũ');
+  assert.equal(legacy(row({ status: NOSHOW, roomCount: 2, roomCodes: ['P101', 'P102'], unassignedRoomCount: 1 })).rest, '2 phòng', 'đơn Không đến giữ cách hiện cũ, không «chưa xếp»');
   assert.equal(legacy(row({ status: CANCEL, roomCount: 2, roomCodes: ['P101'], unassignedRoomCount: 1 })).lead, null);
-  assert.equal(legacy(row({ roomCount: 2, guestCount: 4, roomCodes: [], unassignedRoomCount: 0 })).rest, '2 phòng · 4 khách', 'không mã, không chưa xếp (dữ liệu lạ) ⇒ dòng cũ, không vỡ');
-  assert.equal(legacy(row({ status: CHECKIN, roomCount: 1, guestCount: 0 })).rest, 'P101 · 0 khách');
-  assert.equal(legacy({ status: BOOKED }), null, 'thiếu roomCount ⇒ không dòng phụ');
-  assert.equal(legacy({ status: BOOKED, roomCount: 2, roomCodes: ['P1', 'P2'], unassignedRoomCount: undefined }).rest, 'P1, P2 · 0 khách', 'thiếu guestCount ⇒ 0; thiếu số chưa xếp ⇒ 0');
+  assert.equal(legacy(row({ roomCount: 2, roomCodes: [], unassignedRoomCount: 0 })).rest, '2 phòng', 'không mã, không chưa xếp (dữ liệu lạ) ⇒ không vỡ');
+  assert.equal(legacy(row({ status: CHECKIN, roomCount: 1 })).rest, 'P101');
+  assert.equal(legacy({ status: BOOKED }), null, 'thiếu roomCount');
+  assert.equal(legacy({ status: BOOKED, roomCount: 2, roomCodes: ['P1', 'P2'], unassignedRoomCount: undefined }).rest, 'P1, P2', 'thiếu số chưa xếp ⇒ 0');
 });
 
-test('Mẫu ô Lưu trú: MỘT dòng phụ cắt «…» có title, «N chưa xếp» tông cảnh báo `g-text--warn` đứng ĐẦU; chỉ lớp lõi — KHÔNG SCSS riêng, KHÔNG style tay', () => {
+test('Mẫu ô Phòng: MỘT phần tử cắt «…» có title, «N chưa xếp» tông cảnh báo `g-text--warn` đứng ĐẦU; chỉ lớp lõi — KHÔNG SCSS riêng, KHÔNG style tay', () => {
   const h = html();
-  const start = h.indexOf("@case ('arrival') {");
-  assert.ok(start >= 0, 'có ô arrival');
+  const start = h.indexOf("@case ('roomCodes') {");
+  assert.ok(start >= 0, 'có ô roomCodes');
   const cell = h.slice(start, h.indexOf('@case (', start + 8));
-  assert.match(cell, /@if \(roomsLineOf\(element\); as line\) \{\s*<span class="g-text--xs g-text--muted g-text--truncate" \[attr\.title\]="line\.title">/, 'phần tử cắt «…» mang title');
-  assert.match(cell, /@if \(line\.lead\) \{ <span class="g-text--warn">\{\{ line\.lead \}\}<\/span><span aria-hidden="true"> · <\/span> \}\{\{ line\.rest \}\}/, 'chưa xếp (cảnh báo) → dấu chấm giữa → mã phòng · khách');
-  assert.ok(cell.indexOf('line.lead') < cell.indexOf('line.rest'), 'chưa xếp đứng trước mã phòng / số khách');
-  assert.doesNotMatch(cell, /roomsGuestsParams|style=|!important|::ng-deep|<mat-select|<mat-chip/, 'không lớp / style tự chế, không control Material thô');
+  assert.match(cell, /<span class="g-text--truncate" \[attr\.title\]="line\.title">/, 'phần tử cắt «…» mang title');
+  assert.match(cell, /@if \(line\.lead\) \{ <span class="g-text--warn">\{\{ line\.lead \}\}<\/span> \}/);
+  assert.ok(cell.indexOf('line.lead') < cell.indexOf('{{ line.rest }}'), 'chưa xếp đứng trước mã phòng');
+  assert.doesNotMatch(cell, /style=|!important|::ng-deep|<mat-select|<mat-chip/, 'không lớp / style tự chế, không control Material thô');
   const classes = [...cell.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => c);
   assert.ok(classes.length > 0 && classes.every((c) => /^(g-|pms-)/.test(c)), 'chỉ lớp lõi g-* (hoặc pms-*): ' + classes.join(' '));
   const scss = readdirSync(DIR, { recursive: true }).filter((f) => String(f).endsWith('.scss'));
   assert.deepEqual(scss, [], 'module Reservation CẤM SCSS riêng');
-  assert.equal(readFileSync(join(DIR, 'reservation.component.ts'), 'utf8').includes("width: '168px', cell: cellText(), find: findDateRange({ compact: true })"), true, 'cột Lưu trú giữ 168 px, chưa nới (ảnh thật chưa chứng minh cần)');
 });
 
 test('Cột «Lưu trú» sắp được (decisions #131): khoá arrival không còn sortable:false, các cột tính khác vẫn tắt', () => {
@@ -155,8 +150,8 @@ test('Component nối hàm thuần với bản dịch THẬT: `listTotalView` v�
   const enBox = lineBox('readonly listTotalView', deps, { translate: { instant: tEn } }, 'list');
   assert.equal(enBox.listTotalView(-5).text, 'Credit 5');
   const rooms = lineBox('readonly roomsLineOf', deps, { translate: { instant: tVi } }, 'list');
-  assert.equal(rooms.roomsLineOf(row({ roomCount: 3, guestCount: 12, roomCodes: ['P101', 'P102', 'P103'], unassignedRoomCount: 0 })).rest, 'P101, P102 +1 · 12 khách');
-  assert.equal(rooms.roomsLineOf({ status: BOOKED, roomCount: 3, guestCount: 12 }).rest, '3 phòng · 12 khách', 'API cũ');
+  assert.equal(rooms.roomsLineOf(row({ roomCount: 3, roomCodes: ['P101', 'P102', 'P103'], unassignedRoomCount: 0 })).rest, 'P101, P102 +1');
+  assert.equal(rooms.roomsLineOf({ status: BOOKED, roomCount: 3 }).rest, '3 phòng', 'API cũ');
 });
 
 test('DTO BE ↔ model FE: roomCodes / unassignedRoomCount (chỉ THÊM, tuỳ chọn) và cắt 10 mã', () => {

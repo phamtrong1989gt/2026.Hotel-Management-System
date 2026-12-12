@@ -7,11 +7,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SharedModule } from '@ui/shared.module';
 import { detailStateOf, mainStateOf } from './folio-main.sample-data';
-import { listStateOf, payStateOf, postStateOf } from './folio-write.sample-data';
+import { POST_PANEL, listStateOf, payStateOf, postStateOf } from './folio-write.sample-data';
 import type { ListState } from './folio-write.sample-data';
-import { sampleLayoutOf, samplePagesOf, sampleViewOf } from './folio-sample.nav';
-import type { SampleLayout, SampleNav, SamplePages, SampleView } from './folio-sample.nav';
+import { sampleLayoutOf, samplePagesOf, sampleTypesOf, sampleViewOf, statesOf } from './folio-sample.nav';
+import type { SampleLayout, SampleNav, SamplePages, SampleTypes, SampleView } from './folio-sample.nav';
+import { FolioCompensationBoxComponent } from './parts/folio-compensation-box.component';
 import { FolioDetailBoxComponent } from './parts/folio-detail-box.component';
+import { FolioDiscountBoxComponent } from './parts/folio-discount-box.component';
+import { FolioOnBehalfBoxComponent } from './parts/folio-onbehalf-box.component';
 import { FolioListScreenComponent } from './parts/folio-list-screen.component';
 import { FolioMainScreenComponent } from './parts/folio-main-screen.component';
 import { FolioPayBoxComponent } from './parts/folio-pay-box.component';
@@ -35,8 +38,9 @@ export class FolioAdjustPreviewSampleComponent implements OnInit {
 
   /** Điều hướng đưa vào mọi màn / hộp (thanh dev). */
   readonly nav: SampleNav = {
-    view: 'list', state: 'default', layout: 'tabs', pages: 'auto',
+    view: 'list', state: 'default', layout: 'tabs', pages: 'always', types: 'few',
     setPages: (pages: SamplePages) => { void this.router.navigate([], { relativeTo: this.route, queryParams: { pages }, queryParamsHandling: 'merge' }); },
+    setTypes: (types: SampleTypes) => { void this.router.navigate([], { relativeTo: this.route, queryParams: { types }, queryParamsHandling: 'merge' }); },
     setLayout: (layout: SampleLayout) => { void this.router.navigate([], { relativeTo: this.route, queryParams: { layout }, queryParamsHandling: 'merge' }); },
     go: (view, state) => { void this.router.navigate([], { relativeTo: this.route, queryParams: { view, state }, queryParamsHandling: 'merge' }); },
     reset: () => this.rebuild(),
@@ -57,6 +61,7 @@ export class FolioAdjustPreviewSampleComponent implements OnInit {
       this.nav.state = this.stateOf(view, q.get('state'));
       this.nav.layout = sampleLayoutOf(q.get('layout'));
       this.nav.pages = samplePagesOf(q.get('pages'));
+      this.nav.types = sampleTypesOf(q.get('types'));
       this.listState = view === 'list' ? (this.nav.state as ListState) : 'default';
       this.rebuild();
     });
@@ -69,7 +74,8 @@ export class FolioAdjustPreviewSampleComponent implements OnInit {
       case 'folio': return mainStateOf(raw);
       case 'detail': return detailStateOf(raw);
       case 'post': return postStateOf(raw);
-      default: return payStateOf(raw);
+      case 'pay': return payStateOf(raw);
+      default: return raw && statesOf(view).includes(raw) ? raw : statesOf(view)[0];
     }
   }
 
@@ -83,10 +89,13 @@ export class FolioAdjustPreviewSampleComponent implements OnInit {
       const base = { nav: this.nav };
       const main = this.dialog.open(FolioMainScreenComponent, { data: { ...base, state: view === 'folio' ? mainStateOf(state) : 'default' }, autoFocus: false, panelClass: ['dialog-fullscreen'], disableClose: true });
       main.afterClosed().subscribe(() => { if (mine === this.generation) this.nav.go('list', 'default'); });
-      const child = (component: unknown, data: object, size: string): void => { this.dialog.open(component as never, { data: { ...base, ...data }, autoFocus: false, panelClass: [size], disableClose: true }); };
+      const child = (component: unknown, data: object, size: string | string[]): void => { this.dialog.open(component as never, { data: { ...base, ...data }, autoFocus: false, panelClass: [size].flat(), disableClose: true }); };
       if (view === 'detail') child(FolioDetailBoxComponent, { state: detailStateOf(state) }, 'dialog-xl');
-      else if (view === 'post') child(FolioPostBoxComponent, { state: postStateOf(state) }, 'dialog-2xl');
+      else if (view === 'post') child(FolioPostBoxComponent, { state: postStateOf(state) }, POST_PANEL);
       else if (view === 'pay') child(FolioPayBoxComponent, { state: payStateOf(state) }, 'dialog-lg');
+      else if (view === 'compensation') child(FolioCompensationBoxComponent, { state }, 'dialog-lg');
+      else if (view === 'discount') child(FolioDiscountBoxComponent, { state }, 'dialog-lg');
+      else if (view === 'onbehalf') child(FolioOnBehalfBoxComponent, { state }, 'dialog-lg');
     }
     this.cdr.markForCheck();
   }

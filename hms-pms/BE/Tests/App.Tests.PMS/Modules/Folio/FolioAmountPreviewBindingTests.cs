@@ -21,11 +21,11 @@ public sealed class FolioAmountPreviewBindingTests
     {
         var query = await BindAsync(new Dictionary<string, StringValues>
         {
-            ["kind"] = "0", ["serviceId"] = "5", ["transactionId"] = "42", ["quantity"] = "1.5", ["discountRate"] = "12.5",
+            ["kind"] = "0", ["serviceId"] = "5", ["quantity"] = "1.5", ["discountRate"] = "12.5",
             ["products[0].productId"] = "7", ["products[0].quantity"] = "1.5", ["products[1].productId"] = "8", ["products[1].quantity"] = "2", ["products[1].price"] = "9000",
         });
 
-        (query.Kind, query.ServiceId, query.TransactionId, query.Quantity, query.DiscountRate).Should().Be(((byte)0, 5, 42, 1.5m, 12.5m));
+        (query.Kind, query.ServiceId, query.Quantity, query.DiscountRate).Should().Be(((byte)0, 5, 1.5m, 12.5m));
         query.Products.Should().HaveCount(2);
         (query.Products![0].ProductId, query.Products[0].Quantity, query.Products[0].Price).Should().Be((7, 1.5m, (decimal?)null));
         (query.Products[1].ProductId, query.Products[1].Quantity, query.Products[1].Price).Should().Be((8, 2m, 9000m));

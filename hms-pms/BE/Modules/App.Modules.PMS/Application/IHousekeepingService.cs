@@ -35,6 +35,24 @@ public interface IHousekeepingService : IService<Room>, ISearchPagedService<Hous
     /// <returns>Các phòng.</returns>
     Task<APIResponse<HousekeepingSelectAllDTO>> SelectAll(HousekeepingSearchPagedCommand command, CancellationToken ct = default);
 
+    /// <summary>Danh sách chọn Khu vực loại Hotel cho ô lọc lưới (decisions #25).</summary>
+    /// <param name="command">Từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tối đa 20 mục.</returns>
+    Task<APIResponse<List<HousekeepingOptionDTO>>> SearchZones(HousekeepingLookupCommand command, CancellationToken ct = default);
+
+    /// <summary>Danh sách chọn Tầng cho ô lọc lưới; thu hẹp theo khu vực nếu có.</summary>
+    /// <param name="command">Từ khoá + khu vực.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tối đa 20 mục.</returns>
+    Task<APIResponse<List<HousekeepingOptionDTO>>> SearchFloors(HousekeepingLookupCommand command, CancellationToken ct = default);
+
+    /// <summary>Danh sách chọn Loại phòng cho ô lọc lưới.</summary>
+    /// <param name="command">Từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tối đa 20 mục.</returns>
+    Task<APIResponse<List<HousekeepingOptionDTO>>> SearchRoomTypes(HousekeepingLookupCommand command, CancellationToken ct = default);
+
     /// <summary>Bảng kết quả gộp của một ý định lô.</summary>
     /// <param name="command">Mã ý định gốc.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

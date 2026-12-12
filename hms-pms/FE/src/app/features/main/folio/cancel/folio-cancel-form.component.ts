@@ -1,17 +1,18 @@
 // cancel/folio-cancel-form.component.ts — M13 «Hộp Huỷ giao dịch» (form-dialog create-only, dialog-lg, tông warn; F-08-04 K16, R-08-04-4…25). Liệt kê giao dịch ĐANG HIỆN đã chọn (lessons #19) + tổng giá trị huỷ; lý do 1–500;
 // ô «Có trả hoặc nhận tiền mặt thật» ở dòng TIỀN MẶT đã gắn ca (mặc định Có; chọn Không chỉ hợp lệ khi ca đã chốt — máy chủ từ chối `HASREALCASH_INVALID` nếu ca còn mở; DTO chưa có trạng thái ca ⇒ GAP).
 // Nút «Xác nhận thực hiện» (nguy hiểm, KHÔNG nhận focus mặc định) khoá khi chưa nhập lý do, quá 200 dòng hoặc đang xử lý; giao dịch vướng (GATE-07) ⇒ giữ hộp + thông điệp máy chủ ở đầu thân + TÔ ĐỎ đúng các dòng
-// máy chủ báo ở `blockedIds` (đợt 2, A-111 · 6c). «Huỷ và ghi lại» là hộp riêng (replace/).
+// máy chủ báo ở `blockedIds` (đợt 2, A-111 · 6c).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@angular/core';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_MAX_SELECTED, FOLIO_TEXT_MAX, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { buildCancelPayload, cancelTotal, cleanText, needsRealCashFlag } from '../folio.util';
-import { isBlockedRow } from '../folio.dot2.util';
+import { folioTxColumns } from '../folio.table.util';
 
 export interface FolioCancelData extends FolioWriteData {
   /** Dòng ĐANG HIỆN đã chọn ở M1 (1–200), cùng một bill. */
@@ -22,6 +23,8 @@ export interface FolioCancelData extends FolioWriteData {
   selector: 'app-folio-cancel-form',
   templateUrl: './folio-cancel-form.component.html',
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  // Công tắc trong dòng bảng gọn: bỏ vùng chạm 48px, nếu không dòng thấp làm thân hộp cuộn thừa.
+  styles: ':host { --mat-slide-toggle-touch-target-display: none; }',
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -31,6 +34,8 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
   realCash: Record<number, boolean> = {};
   /** Trần số giao dịch của một lệnh huỷ (máy chủ trả MỘT thông điệp chung khi có dòng vướng nên chưa tô đỏ từng dòng — GAP). */
   readonly maxSelected = FOLIO_MAX_SELECTED;
+  /** Cột của bảng «Giao dịch sẽ huỷ»; cột «tiền mặt thật» chỉ có khi một dòng thuộc diện hỏi. */
+  columns: SimpleTableColumn<FolioTransactionDTO>[] = [];
 
   /** Dựng form (một ô lý do) và bộ giữ mã RequestIntent của lệnh Huỷ (một ý định theo tập dòng chọn). */
   constructor(
@@ -47,6 +52,13 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
   /** Gắn nhãn, mặc định «Có» cho mọi dòng tiền mặt, nạp ngữ cảnh «service» lấy ngày hệ thống. */
   ngOnInit(): void {
     this.initFormWithDto();
+    this.columns = [
+      // Hộp này nhiều cột hơn hộp chuyển: thu cột Mã, giữ chỗ cho tên dịch vụ để không xuống nhiều dòng.
+      ...folioTxColumns(() => this.translate.instant('folio.card.noRoomShort')).map((col) =>
+        col.key === 'id' ? { ...col, width: '4.5rem' } : col.key === 'serviceName' ? { ...col, width: '12rem' } : col),
+      { key: 'isCash', label: 'folio.col.cash' },
+      ...(this.anyFlag ? [{ key: 'realCash', label: 'folio.cancel.realCash' }] : []),
+    ];
     for (const row of this.data.rows) if (needsRealCashFlag(row)) this.realCash[row.id] = true;
     this.load();
   }
@@ -62,9 +74,6 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
 
   /** Có dòng nào thuộc diện hỏi «tiền mặt thật» không (tiền mặt của ca đã chốt — R-08-04-18); không có thì ẩn cả cột. */
   get anyFlag(): boolean { return this.data.rows.some((r) => needsRealCashFlag(r)); }
-
-  /** Dòng vướng GATE-07 (mã máy chủ trả ở `blockedIds` của lần gửi gần nhất) ⇒ tô đỏ. */
-  isBlocked(row: FolioTransactionDTO): boolean { return isBlockedRow(this.blockedIds, row.id); }
 
   /** Dòng có ô «Có trả hoặc nhận tiền mặt thật». */
   hasFlag(row: FolioTransactionDTO): boolean { return needsRealCashFlag(row); }

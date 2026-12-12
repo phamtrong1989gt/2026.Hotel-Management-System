@@ -81,6 +81,15 @@ public partial class FolioService
             var hotel = await CurrentHotelRowAsync(ct);
             var facts = await LoadRoomChargeFactsAsync(code, candidates.Select(x => x.Id).ToList(), date, ct);
             var now = AppClock.Now;
+            // Đúng MỘT phòng-đơn thiếu giờ ra ⇒ hộp hiện ô «Giờ ra», mặc định cùng mốc với hộp Check-out, không trước giờ vào (R-08-06-10).
+            if (code is FolioRules.BindingRoomHour or FolioRules.BindingLateOut && candidates.Count(x => x.ActualCheckOutTime is null) == 1)
+            {
+                var staying = candidates.Single(x => x.ActualCheckOutTime is null);
+                var stamp = ReservationActualTimeRules.ActualStamp(now, date);
+                result.CheckoutRoomId = staying.Id;
+                result.DefaultCheckoutTime = staying.ActualCheckInTime is { } inAt && stamp < inAt ? inAt : stamp;
+            }
+
             var rows = new List<FolioRoomChargeRowDTO>();
             foreach (var rr in candidates)
             {

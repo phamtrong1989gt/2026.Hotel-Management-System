@@ -139,6 +139,46 @@ public sealed class ReservationRoomMoney113Tests : IDisposable
         rooms.Single(x => x.Id == c).FolioCharges.Should().Be(0);
     }
 
+    /// <summary>#145 · #147: ba số đi theo phòng ĐÍNH VÀO giao dịch. Thu ở sổ quỹ chung không đính phòng ⇒ phòng dùng dịch vụ còn THIẾU; «Số dư Folio» của VW-06 không đổi.</summary>
+    [Fact]
+    public async Task TienTheoPhongDinhVaoGiaoDich_ThuKhongDinhPhongThiPhongConThieu()
+    {
+        var (reservation, a) = _rig.SeedBooking("BK-2026-00001", checkIn: D.AddHours(14), days: 2);
+        var b = _rig.SeedRoom(reservation, checkIn: D.AddHours(14), days: 2);
+        foreach (var room in new[] { a, b })
+            _rig.SeedPrice(room, D, 500_000);
+        _rig.SeedTransaction(reservation, null, a, 1_200_000, "ROOM_DAY", D);                     // phòng A dùng, ghi sổ quỹ chung
+        _rig.SeedTransaction(reservation, null, a, 100_000, "MINIBAR", D);
+        _rig.SeedTransaction(reservation, a, b, 80_000, "LAUNDRY", D);                            // phòng B dùng, Folio phòng A chịu nợ
+        _rig.SeedTransaction(reservation, a, 999_999, 5_000, "LAUNDRY", D);                       // không đính phòng nào của đơn
+        _rig.SeedTransaction(reservation, null, null, -1_300_000, dateSystem: D, nature: 1, paymentKind: 0);   // thu không đính phòng
+
+        var rooms = (await _rig.Request().Service.SearchRooms(new ReservationRoomSearchCommand { ReservationId = reservation })).Data;
+
+        Money(rooms.Single(x => x.Id == a)).Should().Be(((decimal?)1_300_000m, (decimal?)0m, (decimal?)1_200_000m, (decimal?)85_000m),
+            "DV = tiền phòng + minibar phòng dùng; khoản thu không đính phòng KHÔNG tính; số dư Folio VW-06 chỉ tính dòng trên Folio phòng");
+        Money(rooms.Single(x => x.Id == b)).Should().Be(((decimal?)80_000m, (decimal?)0m, (decimal?)0m, (decimal?)0m));
+    }
+
+    /// <summary>#147: tiền phòng A đẩy sang Folio phòng B để B trả — khoản thu trên Folio B ĐÍNH phòng nào thì tính cho phòng đó.</summary>
+    [Fact]
+    public async Task ThuTrenFolioKhac_TinhChoPhongDinhVaoKhoanThu()
+    {
+        var (reservation, a) = _rig.SeedBooking("BK-2026-00001", checkIn: D.AddHours(14), days: 2);
+        var b = _rig.SeedRoom(reservation, checkIn: D.AddHours(14), days: 2);
+        foreach (var room in new[] { a, b })
+            _rig.SeedPrice(room, D, 500_000);
+        _rig.SeedTransaction(reservation, b, a, 300_000, "ROOM_DAY", D);   // phòng A dùng, đã chuyển sang Folio B
+        _rig.SeedTransaction(reservation, b, b, 500_000, "ROOM_DAY", D);
+        _rig.SeedTransaction(reservation, b, a, -300_000, dateSystem: D, nature: 1, paymentKind: 0);
+        _rig.SeedTransaction(reservation, b, b, -200_000, dateSystem: D, nature: 1, paymentKind: 0);
+
+        var rooms = (await _rig.Request().Service.SearchRooms(new ReservationRoomSearchCommand { ReservationId = reservation })).Data;
+
+        rooms.Single(x => x.Id == a).Should().Match<ReservationRoomDTO>(x => x.FolioCharges == 300_000 && x.FolioPaid == 300_000);
+        rooms.Single(x => x.Id == b).Should().Match<ReservationRoomDTO>(x => x.FolioCharges == 500_000 && x.FolioPaid == 200_000);
+    }
+
     [Fact]
     public async Task KhongThemTruyVan_SoLenhSql_KhongTangTheoSoPhongDon_MotLanDocGiaoDichChoSoDuVaBaCot()
     {

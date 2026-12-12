@@ -1,0 +1,16 @@
+<!-- parts/folio-compensation-box.component.html — khuôn hộp ghi + lưới 4 phần. Ghép từ doc-v3: ct-field (money, select, textarea) · dialog-parts-size (dialog-lg). Thứ tự: số tiền · phòng → lý do → tiền → số dư. -->
+<app-folio-write-shell [data]="data" [title]="'folio.post.compensation.title' | translate" icon="volunteer_activism" [closeFn]="closeFn" [canClose]="confirmClose" [ctx]="ctx" [phase]="phase" [blocked]="blocked"
+                       [balance]="balance" [after]="after" [autoBills]="autoBills" [form]="form" [saveApi]="saveApi" [saveLabel]="'folio.write.action.compensation' | translate" [footerClose]="footerClose"
+                       (pickBill)="pickBill($event)" (retry)="retry()">
+  <form [formGroup]="form" class="g-form" autocomplete="off">
+    <div class="g-form-row g-form-row--4">
+      <ct-field class="g-col-2" type="money" [options]="options['amount']" [maxDecimals]="0" />
+      <ct-field class="g-col-2" type="select" [options]="options['useReservationRoomId']" [dataSource]="rooms" valueField="id" nameField="name" [isNumber]="true" />
+    </div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="textarea" [options]="options['reason']" [rows]="2" />
+    </div>
+    <app-folio-money-block [amount]="amount" />
+  </form>
+</app-folio-write-shell>
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

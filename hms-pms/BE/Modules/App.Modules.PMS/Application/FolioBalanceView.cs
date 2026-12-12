@@ -74,9 +74,11 @@ public sealed class FolioBalanceView : IFolioBalanceView
         var folios = new List<FolioFolioBalance> { new(null, counted.Where(x => x.FolioReservationRoomId == null).Sum(x => x.Total), FolioRules.IsOrderCompleted(statuses, bills)) };
         folios.AddRange(rooms.OrderBy(x => x.Id).Select(room => new FolioFolioBalance(room.Id, counted.Where(x => x.FolioReservationRoomId == room.Id).Sum(x => x.Total), !FolioRules.IsOpenGroup(room.Status))));
         var receivables = rows.Where(x => x.Nature == 1 && x.PaymentKind == 3).ToList();
-        // Reservation decisions #113: khối tiền TỪNG Folio phòng-đơn từ CÙNG lần đọc trên (không thêm truy vấn) — công thức chung SumMoney của danh sách đơn (#94.6: không trang 100); không áp asOfDate.
-        var roomMoney = rows.Where(x => x.Page != FolioRules.CancelledPage && x.FolioReservationRoomId is not null)
-            .GroupBy(x => x.FolioReservationRoomId!.Value)
+        // Reservation decisions #113: khối tiền TỪNG phòng-đơn từ CÙNG lần đọc trên (không thêm truy vấn) — công thức chung SumMoney của danh sách đơn (#94.6: không trang 100); không áp asOfDate.
+        // #145 · #147: ba số của phòng-đơn = các giao dịch ĐÍNH phòng đó (UseReservationRoomId), dù Folio nào chịu ghi. Khoản không đính phòng (kể cả khoản thu ở sổ quỹ chung) không tính cho phòng nào ⇒ phòng còn thiếu.
+        var ownRooms = rooms.Select(x => x.Id).ToHashSet();
+        var roomMoney = rows.Where(x => x.Page != FolioRules.CancelledPage && x.UseReservationRoomId is { } used && ownRooms.Contains(used))
+            .GroupBy(x => x.UseReservationRoomId!.Value)
             .ToDictionary(g => g.Key, g => SumMoney(g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList()));
         return new FolioOrderBalance(reservationId, counted.Sum(x => x.Total), folios, FolioRules.IsOrderCompleted(statuses, bills),
             receivables.Where(x => x.Page != FolioRules.CancelledPage).Sum(x => x.Total), receivables.Count > 0) { RoomMoney = roomMoney };
@@ -146,7 +148,9 @@ public sealed class FolioBalanceView : IFolioBalanceView
         var hourRows = rows.Where(x => x.BindingCode == RoomHour).ToList();
         var charged = rows.Where(x => x.BindingCode is RoomHour or EalOut && x.ChargedToTime != null).Select(x => x.ChargedToTime).DefaultIfEmpty().Max();
         var cancelFees = rows.Where(x => x.BindingCode == CancelFee).ToList();   // công bố cho Reservation đợt 3 (decisions #38): chỉ THÊM, không đổi logic tiền
-        return new FolioRoomFacts(reservationRoomId, !FolioRules.IsOpenGroup(room.Status), enough, missing, rows.Count, charged, hourRows.Sum(x => x.Total),
+        // Tiền thu / cọc ở sổ quỹ chung đính phòng chỉ để cân tiền (R-08-03-41) — không phải giao dịch của phòng khi hoàn tác Check-in (R-06-14).
+        var effective = rows.Count(x => x.Nature != 1 || x.FolioReservationRoomId is not null);
+        return new FolioRoomFacts(reservationRoomId, !FolioRules.IsOpenGroup(room.Status), enough, missing, effective, charged, hourRows.Sum(x => x.Total),
             rows.Any(x => x.BindingCode is RoomHour or EalIn or EalOut), rows.Any(x => x.BindingCode == EalOut), setting?.AllowManualHourPrice ?? false, chargedNights,
             hourRows.Count > 0, cancelFees.Count > 0 ? cancelFees.Sum(x => x.Total) : null);
     }

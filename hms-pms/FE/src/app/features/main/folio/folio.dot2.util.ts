@@ -1,12 +1,12 @@
 // folio.dot2.util.ts — HÀM THUẦN của module Folio ĐỢT 2 (#31, A-111): chuyển trang / Folio (M15, M16) · Phiếu thanh toán (M20) · Điều kiện trả phòng (M24) · Thanh toán thay khách bỏ đi (M11)
-// · Thanh toán các bill còn số dư (M12) · Huỷ và ghi lại (M14) · dọn nợ đợt 1 (số lượng còn lại · khoá mục xoá thông tin khách · đánh dấu đỏ dòng vướng GATE-07).
+// · Thanh toán các bill còn số dư (M12) · dọn nợ đợt 1 (số lượng còn lại · khoá mục xoá thông tin khách · đánh dấu đỏ dòng vướng GATE-07).
 // KHÔNG Angular, KHÔNG gọi API. Vẫn KHÔNG tính thuế phí ở FE: công thức là MỘT hàm ở máy chủ (FolioMath.Compute — DEV CHỐT 5). Dùng lại hàm của `folio.util.ts`, không viết lại.
 import {
-  FOLIO_CANCELLED_PAGE, FOLIO_CHECKOUT_STATUSES, FOLIO_MAX_BILLS, FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FolioBillDTO, FolioCardDTO, FolioCheckoutConditionDTO, FolioContextKind,
-  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptInfoDTO, FolioReceiptParams, FolioServiceOptionDTO, FolioTransactionDTO, FolioTransactionDetailDTO, MoveTransactionPayload,
-  PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, ReceiptPrintPayload, ReplaceTransactionPayload,
+  FOLIO_CANCELLED_PAGE, FOLIO_CHECKOUT_STATUSES, FOLIO_MAX_BILLS, FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FolioBillDTO, FolioCardDTO, FolioCheckoutConditionDTO,
+  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptInfoDTO, FolioReceiptLineDTO, FolioReceiptParams, FolioTransactionDTO, MoveTransactionPayload,
+  PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, ReceiptPrintPayload,
 } from './folio.model';
-import { ActionState, billBalance, cleanText, isProductService, numOrNull, productLines, roomIdOf, selectionAction, writeAction } from './folio.util';
+import { ActionState, cleanText, numOrNull, roomIdOf, selectionAction, writeAction, payForPayload } from './folio.util';
 
 const ENABLED: ActionState = { enabled: true, reasonKey: null };
 const locked = (reasonKey: string): ActionState => ({ enabled: false, reasonKey });
@@ -218,7 +218,7 @@ export function onBehalfIssue(balance: number, amount: number | null): 'noDebt' 
 export function buildOnBehalfPayload(raw: Record<string, unknown>, reservationId: number, confirmDuplicateRef: boolean, expectedDate: string | null, requestId: string): PostPaymentOnBehalfPayload {
   return {
     reservationId, serviceId: numOrNull(raw['serviceId']), folioReservationRoomId: roomIdOf(raw['folioReservationRoomId']), page: numOrNull(raw['page']), amount: numOrNull(raw['amount']),
-    paymentRef: cleanText(raw['paymentRef']), reason: cleanText(raw['reason']), confirmDuplicateRef, expectedDate, requestId,
+    paymentRef: cleanText(raw['paymentRef']), reason: cleanText(raw['reason']), confirmDuplicateRef, expectedDate, requestId, ...payForPayload(raw['payFor']),
   };
 }
 
@@ -275,77 +275,16 @@ export function payAllLinkVisible(bills: readonly FolioBillDTO[]): boolean {
   return payAllPlan(bills).rows.length >= 2;
 }
 
-// ───────────────────────────── Huỷ và ghi lại (M14) ─────────────────────────────
-
-/** Giá trị MỞ HỘP của M14 = giá trị CŨ của giao dịch (R-08-04-32); phòng / Folio trống ⇒ 0 (MAIN / «Cấp cả đơn»). */
-export interface ReplaceDraft {
-  serviceId: number; useReservationRoomId: number; folioReservationRoomId: number; page: number; quantity: number | null; price: number | null; discountRate: number | null;
-  discountPrice: number | null; amount: number | null; paymentRef: string | null; note: string | null;
+/** Một hàng của bảng phiếu: dòng dịch vụ, hoặc dòng sản phẩm con (`sub`) của dịch vụ ngay trên. */
+export interface ReceiptRow {
+  sub: boolean; dateSystem: string | null; name: string; quantity: number; price: number;
+  totalDiscount: number | null; totalService: number | null; totalTax: number | null; total: number;
 }
 
-/** Giá trị cũ của giao dịch (số tiền thanh toán lấy giá trị tuyệt đối — máy chủ gán dấu theo loại). */
-export function replaceBase(tx: Pick<FolioTransactionDetailDTO, 'serviceId' | 'useReservationRoomId' | 'folioReservationRoomId' | 'page' | 'quantity' | 'price' | 'total' | 'nature' | 'paymentRef' | 'note' | 'billType' | 'discountRate' | 'discountPrice'>): ReplaceDraft {
-  const revenue = tx.nature === 0;
-  return {
-    serviceId: tx.serviceId, useReservationRoomId: tx.useReservationRoomId ?? 0, folioReservationRoomId: tx.folioReservationRoomId ?? 0, page: tx.page,
-    quantity: revenue && tx.billType === 0 ? tx.quantity : null, price: revenue && tx.billType === 0 ? tx.price : null, discountRate: revenue ? tx.discountRate || null : null, discountPrice: revenue ? tx.discountPrice || null : null,
-    amount: revenue ? null : Math.abs(tx.total), paymentRef: revenue ? null : cleanText(tx.paymentRef), note: cleanText(tx.note),
-  };
-}
-
-/** Ô nào ĐÃ ĐỔI so với giá trị cũ (so số với số, chữ đã cắt khoảng trắng; null ≡ trống). */
-export function replaceChangedFields(base: ReplaceDraft, now: ReplaceDraft): (keyof ReplaceDraft)[] {
-  const same = (a: unknown, b: unknown) => (typeof a === 'string' || typeof b === 'string' ? (cleanText(a) ?? null) === (cleanText(b) ?? null) : (a ?? null) === (b ?? null));
-  return (Object.keys(base) as (keyof ReplaceDraft)[]).filter((k) => !same(base[k], now[k]));
-}
-
-/** Dòng sản phẩm đã đổi so với bản cũ (so theo ProductId, số lượng + giá; sản phẩm mới / bỏ cũng tính). */
-export function productLinesChanged(before: readonly { productId: number; quantity: number | null; price: number | null }[], after: readonly { productId: number; quantity: number | null; price: number | null }[]): boolean {
-  const left = productLines(before);
-  const right = productLines(after);
-  if (left.length !== right.length) return true;
-  return right.some((r) => { const l = left.find((x) => x.productId === r.productId); return !l || l.quantity !== r.quantity || (l.price ?? null) !== (r.price ?? null); });
-}
-
-/** Mục menu «Huỷ và ghi lại»: Folio mở sổ + ĐÚNG MỘT dòng + quyền. */
-export function replaceAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefined, count: number, hasRole: boolean): ActionState {
-  const base = writeAction(card, hasRole);
-  if (!base.enabled) return base;
-  return count === 1 ? ENABLED : locked('folio.lock.oneRow');
-}
-
-/** Loại ngữ cảnh nạp dịch vụ cho M14: doanh thu ⇒ «service»; thanh toán / đặt cọc / hoàn tiền ⇒ «payment» theo loại (không đổi loại — R-08-04-32). */
-export function replaceContextOf(tx: Pick<FolioTransactionDTO, 'nature' | 'paymentKind'>): { kind: FolioContextKind; paymentKind: number | null } {
-  return tx.nature === 0 ? { kind: 'service', paymentKind: null } : { kind: 'payment', paymentKind: tx.paymentKind ?? 0 };
-}
-
-/** Thân lệnh M14: LUÔN đủ trường, mang GIÁ TRỊ CUỐI (A-111 · 33); giá chỉ gửi khi dịch vụ cho sửa giá; dịch vụ theo sản phẩm gửi bảng sản phẩm thay số lượng / giá; mã tham chiếu và số tiền chỉ của giao dịch thanh toán. */
-export function buildReplacePayload(
-  raw: Record<string, unknown>, tx: Pick<FolioTransactionDetailDTO, 'id' | 'nature' | 'page' | 'folioReservationRoomId' | 'referentId' | 'referentType'>, reservationId: number,
-  service: Pick<FolioServiceOptionDTO, 'billType' | 'isAllowEditPrice'> | null, lines: readonly { productId: number; quantity: number | null; price: number | null }[], expectedDate: string | null, requestId: string,
-): ReplaceTransactionPayload {
-  const revenue = tx.nature === 0;
-  const product = revenue && isProductService(service);
-  return {
-    reservationId, transactionId: tx.id, reason: cleanText(raw['reason']), serviceId: numOrNull(raw['serviceId']), useReservationRoomId: revenue ? roomIdOf(raw['useReservationRoomId']) : null,
-    folioReservationRoomId: roomIdOf(raw['folioReservationRoomId']), page: numOrNull(raw['page']),
-    quantity: revenue && !product ? numOrNull(raw['quantity']) : null, price: revenue && !product && service?.isAllowEditPrice ? numOrNull(raw['price']) : null,
-    discountRate: revenue ? numOrNull(raw['discountRate']) ?? 0 : null, discountPrice: revenue ? numOrNull(raw['discountPrice']) ?? 0 : null, amount: revenue ? null : numOrNull(raw['amount']),
-    products: product ? productLines(lines) : null, note: cleanText(raw['note']), paymentRef: revenue ? null : cleanText(raw['paymentRef']),
-    expectedUpdated: { page: tx.page, folioReservationRoomId: tx.folioReservationRoomId ?? null, referentId: tx.referentId ?? null, referentType: tx.referentType ?? null },
-    expectedDate, requestId,
-  };
-}
-
-/** Số dư bill sau khi sửa giao dịch THANH TOÁN: bỏ giao dịch cũ khỏi bill cũ, cộng giao dịch mới (có dấu) vào bill đích; trả số dư cũ → mới của từng bill bị đổi. */
-export function replaceBalanceChanges(
-  bills: readonly FolioBillDTO[], oldBill: { folioRoomId: number | null; page: number }, oldSigned: number, newBill: { folioRoomId: number | null; page: number }, newSigned: number,
-): { folioRoomId: number | null; page: number; before: number; after: number }[] {
-  const was = billBalance(bills, oldBill.folioRoomId, oldBill.page);
-  if (oldBill.folioRoomId === newBill.folioRoomId && oldBill.page === newBill.page) {
-    const after = was - oldSigned + newSigned;
-    return after === was ? [] : [{ ...oldBill, before: was, after }];
-  }
-  const target = billBalance(bills, newBill.folioRoomId, newBill.page);
-  return [{ ...oldBill, before: was, after: was - oldSigned }, { ...newBill, before: target, after: target + newSigned }];
+/** Trải các dòng của một nhóm phiếu thành hàng bảng: mỗi dịch vụ rồi tới các sản phẩm của nó. */
+export function receiptRows(lines: readonly FolioReceiptLineDTO[]): ReceiptRow[] {
+  return lines.flatMap((line) => [
+    { sub: false, dateSystem: line.dateSystem, name: line.serviceName, quantity: line.quantity, price: line.price, totalDiscount: line.totalDiscount, totalService: line.totalService, totalTax: line.totalTax, total: line.total },
+    ...(line.items ?? []).map((item) => ({ sub: true, dateSystem: null, name: `— ${item.productName}`, quantity: item.quantity, price: item.price, totalDiscount: null, totalService: null, totalTax: null, total: item.total })),
+  ]);
 }

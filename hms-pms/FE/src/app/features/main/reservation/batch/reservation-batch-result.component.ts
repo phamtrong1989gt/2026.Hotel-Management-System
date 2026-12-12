@@ -20,6 +20,8 @@ import { resultFallbackCode } from '../reservation.band.util';
   imports: [SharedModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
+  // hàng nhãn · ghi chú · bảng cách nhau 8px ở MỌI hộp dùng chung (thẻ host trơn không tạo khoảng — dev 2026-12-11 «ko dính như này»)
+  host: { class: 'g-stack g-stack--sm' },
 })
 export class ReservationBatchResultComponent {
   private readonly translate = inject(TranslateService);

@@ -1,6 +1,6 @@
 // =============================================================================
 // folio-amount.test.mjs — canh KHỐI TÓM TẮT TIỀN của hộp chọn dịch vụ (dev 2026-12-03: «chọn dịch vụ đều SHOW trước thuế, sau thuế, thuế, tiền thuế — nhìn giống màn bill»):
-//   (1) hàm thuần folio.amount.util.ts: tham số xem trước dựng từ ĐÚNG thân lệnh ghi của từng hộp (M5 / M7 / M8 / M9 / M14), phẳng hoá GET khớp model binding, khoá so trùng, dòng bảng (ready / chưa
+//   (1) hàm thuần folio.amount.util.ts: tham số xem trước dựng từ ĐÚNG thân lệnh ghi của từng hộp (M5 / M7 / M8 / M9), phẳng hoá GET khớp model binding, khoá so trùng, dòng bảng (ready / chưa
 //       đủ / thuế suất hiện khi đã biết dịch vụ), dòng chữ trạng thái; (2) khoá tham số FE ⇔ thuộc tính FolioAmountPreviewQuery.cs (lessons #23); (3) KHÔNG công thức thuế phí ở FE (DEV CHỐT 5 — số liệu
 //       IsNET / không IsNET / phí phục vụ / làm tròn canh ở BE: FolioAmountPreviewTests, có đột biến); (4) nối dây: năm hộp dùng CHUNG component, M17 / M21 thêm cột như bill, khoá i18n vi + en.
 //   Giới hạn nói thẳng: KHÔNG dựng component / gọi BE. Đột biến trên BẢN SAO: đặt `FOLIO_FE_DIR`.
@@ -37,18 +37,8 @@ test('M5: chưa chọn dịch vụ / Số lượng trống ⇒ null (khối «�
   const q = u.amountQueryFromPost(post());
   assert.equal(q.kind, 0);
   assert.deepEqual([q.serviceId, q.quantity, q.price, q.discountRate, q.discountPrice], [5, 2, 100000, 10, 0]);
-  assert.equal(q.transactionId, null);
   const items = u.amountQueryFromPost(post({ quantity: null, products: [{ productId: 7, quantity: 1.5, price: null }] }));
   assert.deepEqual(items.products, [{ productId: 7, quantity: 1.5, price: null }]);
-});
-
-test('M14: chỉ giao dịch doanh thu; mang Id giao dịch cũ (máy chủ giữ snapshot thuế khi cùng dịch vụ)', () => {
-  const payload = { transactionId: 42, serviceId: 5, quantity: 1, price: null, discountRate: 0, discountPrice: 0, products: null };
-  assert.equal(u.amountQueryFromReplace(payload, false), null, 'thanh toán không có thuế phí');
-  assert.equal(u.amountQueryFromReplace({ ...payload, serviceId: null }, true), null);
-  assert.equal(u.amountQueryFromReplace({ ...payload, quantity: null }, true), null);
-  const q = u.amountQueryFromReplace(payload, true);
-  assert.deepEqual([q.kind, q.transactionId, q.serviceId, q.quantity], [0, 42, 5, 1]);
 });
 
 test('M9: Số tiền ⇒ kiểu 1 (SL −1 ở máy chủ); Phần trăm ⇒ kiểu 2 mang đơn / Folio / trang (cơ sở của bill); thiếu dịch vụ / kiểu ⇒ null', () => {
@@ -96,7 +86,7 @@ test('Phẳng hoá GET: bỏ ô null, sản phẩm thành products[i].productId 
 test('Khoá tham số FE ⇔ thuộc tính FolioAmountPreviewQuery.cs (không gửi khoá máy chủ bỏ qua — lessons #23)', () => {
   const cs = readFileSync(join(BE, 'Application', 'Command', 'FolioAmountPreviewQuery.cs'), 'utf8');
   const props = [...cs.matchAll(/public [\w<>?]+ (\w+) \{ get; set; \}/g)].map((m) => m[1].charAt(0).toLowerCase() + m[1].slice(1)).sort();
-  const full = { kind: 0, serviceId: 1, bindingCode: 'X', transactionId: 2, price: 3, quantity: 4, discountRate: 5, discountPrice: 6, products: [{ productId: 1, quantity: 1, price: 1 }], amount: 7, percent: 8, reservationId: 9, folioReservationRoomId: 10, page: 11 };
+  const full = { kind: 0, serviceId: 1, bindingCode: 'X', price: 3, quantity: 4, discountRate: 5, discountPrice: 6, products: [{ productId: 1, quantity: 1, price: 1 }], amount: 7, percent: 8, reservationId: 9, folioReservationRoomId: 10, page: 11 };
   const sent = [...new Set(Object.keys(u.amountQueryParams(full)).map((k) => k.replace(/\[\d+\]\..*$/, '')))].sort();
   assert.deepEqual(sent, props);
 });
@@ -132,12 +122,11 @@ test('KHÔNG tính thuế phí ở FE (DEV CHỐT 5): tiện ích + component kh
 });
 
 // ── (4) Nối dây ──
-test('Năm hộp chọn dịch vụ dùng CHUNG <app-folio-amount-summary [query]> + import component; tham số dựng từ ĐÚNG hàm build*Payload của lệnh ghi', () => {
+test('Bốn hộp chọn dịch vụ dùng CHUNG <app-folio-amount-summary [query]> + import component; tham số dựng từ ĐÚNG hàm build*Payload của lệnh ghi', () => {
   const boxes = [
     ['post-service/folio-post-service-form.component', 'amountQueryFromPost(buildPostServicePayload('],
     ['compensation/folio-compensation-form.component', 'amountQueryFromCompensation(buildCompensationPayload('],
     ['discount/folio-discount-form.component', 'amountQueryFromDiscount(buildDiscountPayload('],
-    ['replace/folio-replace-form.component', 'amountQueryFromReplace(buildReplacePayload('],
     ['service-by-room/folio-service-by-room-form.component', 'amountQueryFromByRoomRow(this.amountRow)'],
   ];
   for (const [name, builder] of boxes) {
@@ -147,7 +136,6 @@ test('Năm hộp chọn dịch vụ dùng CHUNG <app-folio-amount-summary [query
     assert.ok(ts.includes('FolioAmountSummaryComponent]') || /imports: \[[^\]]*FolioAmountSummaryComponent/.test(ts), `${name}: import component`);
     assert.ok(ts.includes(builder), `${name}: tham số từ thân lệnh ghi`);
   }
-  assert.match(src('replace/folio-replace-form.component.html'), /@if \(revenue\) \{\s*<app-folio-amount-summary/, 'M14 chỉ doanh thu');
   assert.match(src('service-by-room/folio-service-by-room-form.component.ts'), /this\.activeRow = row;/, 'M7 khối theo dòng vừa sửa');
 });
 
@@ -164,10 +152,10 @@ test('Component: gọi GET AmountPreview qua FolioService, chờ + huỷ lượt
 });
 
 test('M17 / M21: thêm cột Trước thuế phí · Phí · Thuế như bill từ số máy chủ đã tính; dải M17 hiện thuế suất / phí phục vụ', () => {
-  const rc = src('room-charge/folio-room-charge-dialog.component.html');
+  const rc = src('room-charge/folio-room-charge-dialog.component.html') + src('room-charge/folio-room-charge-dialog.component.ts');
   for (const k of ['folio.col.totalFirstTax', 'folio.col.totalService', 'folio.col.totalTax', 'folio.roomCharge.rates']) assert.ok(rc.includes(k), `M17 ${k}`);
-  assert.match(rc, /money\(row\.totalFirstTax\)/, 'tiền một kiểu «2.000.000» (v2.2 H2 — money(), không | number)');
-  const aa = src('adjust-after/folio-adjust-after-form.component.html');
+  assert.match(rc, /key: 'totalFirstTax'[^}]*format: \(v\) => folioMoney\(v as number\)/, 'tiền một kiểu «2.000.000» (v2.2 H2 — folioMoney, không | number)');
+  const aa = src('adjust-after/folio-adjust-after-form.component.html') + src('adjust-after/folio-adjust-after-form.component.ts');
   for (const k of ['folio.col.totalFirstTax', 'folio.col.totalService', 'folio.amountBox.col.taxRate', 'folio.col.totalTax']) assert.ok(aa.includes(k), `M21 ${k}`);
   assert.match(aa, /calc\.taxRate/);
 });
@@ -177,7 +165,7 @@ test('Mọi khoá i18n của khối có ở vi + en (kể cả nhãn cột lấy
   const en = JSON.parse(readFileSync(join(DIR, 'i18n', 'en.json'), 'utf8'));
   const get = (o, k) => k.split('.').reduce((a, p) => (a == null ? a : a[p]), o);
   const used = new Set();
-  for (const f of ['amount-summary/folio-amount-summary.component.ts', 'amount-summary/folio-amount-summary.component.html', 'folio.amount.util.ts', 'service-by-room/folio-service-by-room-form.component.ts', 'room-charge/folio-room-charge-dialog.component.html', 'adjust-after/folio-adjust-after-form.component.html']) {
+  for (const f of ['amount-summary/folio-amount-summary.component.ts', 'amount-summary/folio-amount-summary.component.html', 'folio.amount.util.ts', 'service-by-room/folio-service-by-room-form.component.ts', 'room-charge/folio-room-charge-dialog.component.html', 'room-charge/folio-room-charge-dialog.component.ts', 'adjust-after/folio-adjust-after-form.component.html', 'adjust-after/folio-adjust-after-form.component.ts']) {
     for (const m of src(f).matchAll(/'(folio\.(?:amountBox|col|roomCharge\.rates)[\w.]*)'/g)) used.add(m[1]);
   }
   for (const s of ['pick', 'failed', 'wait', 'message', 'net', 'gross']) used.add(`folio.amountBox.status.${s}`);

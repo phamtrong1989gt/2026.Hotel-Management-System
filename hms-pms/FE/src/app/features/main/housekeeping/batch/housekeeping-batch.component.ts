@@ -1,4 +1,4 @@
-// housekeeping-batch.component.ts — M3 «Hộp đặt trạng thái cho nhiều phòng» (screens.yaml HousekeepingBatchDialog: dialog-xl, HAI trạng thái trong một hộp — UI-05-03-4) + M4 «Xác nhận tiếp tục lô» (HousekeepingResumeConfirm, confirm dialog-md).
+// housekeeping-batch.component.ts — M3 «Hộp đặt trạng thái cho nhiều phòng» (screens.yaml HousekeepingBatchDialog: dialog-md ở bước Chọn, nới dialog-xl khi sang Kết quả; HAI trạng thái trong một hộp — UI-05-03-4) + M4 «Xác nhận tiếp tục lô» (HousekeepingResumeConfirm, confirm dialog-md).
 // F-05-03 R-05-03-15…21: Chọn (trạng thái đích*, «Đã chọn N phòng; hệ thống tự chia lô tối đa CF-10 phòng», ghi chú không đổi) → Xác nhận = MỘT RequestId cho mỗi NỘI DUNG gửi (bấm lại đúng nội dung giữ mã — `RequestIntent`, lessons #22),
 // ExpectedDate = ngày hệ thống D (GetContext), giá trị mong đợi từng phòng = giá trị ĐANG HIỆN. Kết quả: dải tóm tắt bốn kết quả, bảng gộp mọi lô (g-simple-table của lõi, phân trang 100 — UI-05-03-8),
 // «Thử lại [n] dòng lỗi» · «Tiếp tục» (lô Dừng do ERR-DAY ⇒ M4 nêu ngày cũ / mới + số dòng) · «Sao chép danh sách lỗi» · Đóng (lô đang chạy vẫn chạy — UI-05-03-9).
@@ -15,7 +15,7 @@
 import { Component, OnInit, OnDestroy, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { Observable, firstValueFrom } from 'rxjs';
+import { EMPTY, Observable, firstValueFrom } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -127,6 +127,11 @@ export class HousekeepingBatchComponent
   ) {
     super(injector, HousekeepingService, dialogRef);
     this.form = this.fb.group({ targetStatus: [null, [Validators.required]] });   // R-05-03-16 — MỘT trạng thái đích
+  }
+
+  /** Hộp lô không có bản ghi theo `id` để nạp: trả rỗng để `initFormWithDto` không gọi `getById` (bản mặc định của lõi ném lỗi, chặn luôn lượt đọc ngày hệ thống ⇒ «Xác nhận» khoá mãi). */
+  override detailApi(): Observable<never> {
+    return EMPTY;
   }
 
   /** Mở hộp: dựng `controlOptions`, đọc ngày hệ thống + CF-10 (GetContext). */
@@ -425,6 +430,9 @@ export class HousekeepingBatchComponent
       this.show(payload);
       this.rootRequestId = payload.requestId || root;
       this.step = 'result';
+      // Bước Chọn mở hẹp (dialog-md); bảng sáu cột cần rộng.
+      this.dialogRef?.removePanelClass('dialog-md');
+      this.dialogRef?.addPanelClass('dialog-xl');
       this.page = Math.min(this.page, this.pageCount - 1);
     }
     const say = (): void => this.sayOutcome(kind, message, text);

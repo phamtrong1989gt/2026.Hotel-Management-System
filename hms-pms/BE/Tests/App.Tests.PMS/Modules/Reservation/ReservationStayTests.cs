@@ -85,6 +85,19 @@ public sealed class ReservationStayTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckOut_ThuKhongDinhPhong_LechThanhToanPhong_KhongDoiGi()
+    {
+        var (reservation, room) = CheckedIn();
+        _rig.SeedTransaction(reservation, room, room, 120_000);
+        _rig.SeedTransaction(reservation, room, null, -120_000, nature: 1, paymentKind: 0);   // Folio bằng 0 nhưng khoản thu không đính phòng (#148)
+        var result = await _rig.Request().Service.CheckOut(CheckOut(room), false);
+
+        result.Data.ResultCode.Should().Be("LECH_THANH_TOAN_PHONG");
+        result.Message.Should().Contain("còn thiếu 120,000");
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 3").Should().Be(1);
+    }
+
+    [Fact]
     public async Task CheckOut_RoiSom_KhongQuyen_ShortenForbidden_CoQuyenThieuLyDo_DepartureChanged_DuThiCatNgayTra()
     {
         var (_, room) = CheckedIn(fromDay: -1, days: 4);   // trả 24/11 > ngày hệ thống + 1

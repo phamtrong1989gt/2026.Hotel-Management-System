@@ -95,11 +95,6 @@ export function readUpdateOutcome(res: unknown): UpdateOutcome {
   return { kind, message, status, note };
 }
 
-/** Hàm làm gì: khoá i18n của dòng thông báo ngắn dưới hàng ở chế độ gọn (R-05-03-14). Tham số: kết cục. Trả về: khoá. */
-export function quickMessageKey(kind: UpdateOutcomeKind): string {
-  return `housekeeping.quick.${kind}`;
-}
-
 /**
  * Hàm làm gì: danh sách phòng của lệnh lô theo THỨ TỰ chọn, bỏ trùng phòng (giữ lần đầu) và dòng thiếu Id / trạng thái; giá trị mong đợi = trạng thái ĐANG HIỆN (R-05-03-16).
  * Tham số: các phòng đã chọn. Trả về: các dòng lệnh.

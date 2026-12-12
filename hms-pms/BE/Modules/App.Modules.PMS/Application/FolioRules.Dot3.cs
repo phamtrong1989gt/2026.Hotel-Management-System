@@ -196,7 +196,9 @@ public static partial class FolioRules
         {
             BindingRoomDay => room.RentalType == ERentalType.Day && room.CheckOutTime.Date > date,
             BindingRoomHour => room.RentalType == ERentalType.Hour,
-            BindingEarlyIn => room.RentalType == ERentalType.Day && (room.ActualCheckInTime ?? room.CheckInTime).Date == date,
+            // Đồng hồ chưa tới ngày hệ thống thì giờ vào thực mang ngày đồng hồ ⇒ nhận thêm theo ngày hệ thống lúc Check-in (<c>StatusDateSystem</c>).
+            BindingEarlyIn => room.RentalType == ERentalType.Day
+                && ((room.ActualCheckInTime ?? room.CheckInTime).Date == date || room.StatusDateSystem == DateOnly.FromDateTime(date)),
             BindingLateOut => room.RentalType == ERentalType.Day && room.CheckOutTime.Date == date,
             _ => false,
         };

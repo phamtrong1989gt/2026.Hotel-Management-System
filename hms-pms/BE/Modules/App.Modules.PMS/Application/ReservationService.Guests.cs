@@ -88,7 +88,7 @@ public partial class ReservationService
 
         var now = AppClock.Now;   // giờ THẬT — chỉ CreatedDate (lessons #34)
         // ĐỔI 2026-12-04 theo dev (#102 mục 5): giờ vào mặc định của khách gán vào phòng-đơn ĐANG Ở = NGÀY HỆ THỐNG + giờ hiện tại; cận trên so theo giờ nghiệp vụ.
-        var (stamp, businessNow) = await BusinessClockAsync(ct);
+        var (stamp, businessNow) = await ActualClockAsync(ct);
         var checkIn = checkInTime ?? (room.Status == EReservationRoomStatus.Checkin ? stamp : room.CheckInTime);
         if (CheckGuestTimes(room, checkIn, null, businessNow) is { } timeError)
             return StopAt<ReservationGuestSaveResultDTO>(nameof(AddGuestCommand.CheckInTime), timeError);
@@ -219,7 +219,7 @@ public partial class ReservationService
             return stop;
         var room = found!;
         var line = (await _guests.FirstOrDefaultAsync(x => x.Id == lineId, false, ct))!;
-        var (stamp, businessNow) = await BusinessClockAsync(ct);   // ĐỔI 2026-12-04 theo dev (#102 mục 5): mặc định + cận trên theo NGÀY HỆ THỐNG
+        var (stamp, businessNow) = await ActualClockAsync(ct);   // ĐỔI 2026-12-04 theo dev (#102 mục 5): mặc định + cận trên theo NGÀY HỆ THỐNG
         var (newIn, newOut) = times(line, room, stamp);
         if (line.CheckOutTime is not null)
             return Stop<ReservationGuestSaveResultDTO>("ALREADY_REMOVED", ReservationRules.MsgAlreadyRemoved);

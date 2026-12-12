@@ -430,25 +430,21 @@ public sealed class ReservationDetailRedesignTests : IDisposable
     }
 
     [Fact]
-    public async Task B4_ThanhToan_MoiFolio_TongTheoLoai_DongHuyTuyChon_AnDongDaoDau()
+    public async Task B4_GiaoDich_MoiFolio_DichVuVaThanhToan_DongHuyGanCo_AnDongDaoDau()
     {
         var (reservation, _) = SeedMoney();
         var detail = ReservationDetailFactory.Detail(_rig.Request());
 
-        var all = (await detail.SearchPayments(new ReservationPaymentSearchCommand { ReservationId = reservation })).Data;
-        all.Items.Should().HaveCount(4, "3 hiệu lực + 1 đã huỷ; dòng đảo dấu KHÔNG hiện");
-        all.Items.Should().ContainSingle(x => x.IsCancelled && x.Amount == 100_000);
-        all.Items.Single(x => x.Kind == 2).Amount.Should().Be(50_000, "số tiền DƯƠNG theo loại");
-        all.Items.Single(x => x.Kind == 1).FolioLabel.Should().Be("Sổ quỹ chung");
-        all.Items.First(x => x.Kind == 0).FolioLabel.Should().Be("Phòng 101");
-        all.TotalsByKind.Select(x => (x.Kind, x.Amount, x.Count)).Should().Equal(((byte)0, 300_000m, 1), ((byte)1, 200_000m, 1), ((byte)2, 50_000m, 1), ((byte)3, 0m, 0));
-        all.PaidNet.Should().Be(450_000);
-
-        var deposits = (await detail.SearchPayments(new ReservationPaymentSearchCommand { ReservationId = reservation, Kind = 1, IncludeCancelled = false })).Data;
-        deposits.Items.Should().ContainSingle().Which.Amount.Should().Be(200_000);
-        deposits.TotalsByKind.Should().BeEquivalentTo(all.TotalsByKind, "thẻ số không phụ thuộc bộ lọc");
-        (await detail.SearchPayments(new ReservationPaymentSearchCommand { ReservationId = reservation, IncludeCancelled = false })).Data.Items.Should().OnlyContain(x => !x.IsCancelled);
-        (await detail.SearchPayments(new ReservationPaymentSearchCommand { ReservationId = reservation, PageSize = 7 })).Status.Should().BeFalse();
+        var all = (await detail.GetTransactions(reservation)).Data;
+        var payments = all.Items.Where(x => x.Nature == 1).ToList();
+        payments.Should().HaveCount(4, "3 hiệu lực + 1 đã huỷ; dòng đảo dấu KHÔNG hiện");
+        payments.Should().ContainSingle(x => x.IsCancelled && x.Page == 100);
+        all.Items.Should().Contain(x => x.Nature == 0, "tab Giao dịch có cả dịch vụ");
+        all.Folios.Select(x => x.Key).Should().StartWith(0).And.OnlyHaveUniqueItems();
+        all.Folios.Should().Contain(x => x.RoomCode == "101");
+        all.Items.Should().OnlyContain(x => all.Folios.Any(f => f.Key == x.FolioKey), "mọi dòng thuộc một Folio trả kèm");
+        all.Items.Where(x => !x.IsCancelled).Sum(x => x.Total).Should().Be((await _rig.Request().BalanceView.GetOrderBalanceAsync(reservation))!.Balance, "cộng dòng hiệu lực = số dư đơn");
+        all.Truncated.Should().BeFalse();
     }
 
     [Fact]
@@ -458,7 +454,7 @@ public sealed class ReservationDetailRedesignTests : IDisposable
         var detail = ReservationDetailFactory.Detail(_rig.Request());
 
         (await detail.GetMoneySummary(reservation)).Message.Should().Be(ReservationRules.MsgNotFound);
-        (await detail.SearchPayments(new ReservationPaymentSearchCommand { ReservationId = reservation })).Message.Should().Be(ReservationRules.MsgNotFound);
+        (await detail.GetTransactions(reservation)).Message.Should().Be(ReservationRules.MsgNotFound);
         (await detail.GetHistory(new ReservationHistoryQuery { ReservationId = reservation }, true, true)).Message.Should().Be(ReservationRules.MsgNotFound);
     }
 
@@ -506,7 +502,7 @@ public sealed class ReservationDetailRedesignTests : IDisposable
 
         var noLog = (await detail.GetHistory(new ReservationHistoryQuery { ReservationId = reservation }, canReadLog: false, canReadBatch: false)).Data;
         noLog.Items.Should().OnlyContain(x => x.Kind == "MOVE");
-        noLog.AllowedKinds.Should().Equal("MOVE");
+        noLog.AllowedKinds.Should().Equal("MONEY", "MOVE");
         (await detail.GetHistory(new ReservationHistoryQuery { ReservationId = reservation, Kinds = "XYZ" }, true, true)).Status.Should().BeFalse();
     }
 

@@ -20,6 +20,11 @@ public static class ReservationActualTimeRules
     /// <summary>Giờ trả thực tế trước ngày hệ thống (ĐỔI 2026-12-04 theo dev — ngày của ô = ngày hệ thống).</summary>
     public const string MsgCheckOutBeforeDay = "Giờ rời thực không được trước ngày hệ thống";
 
+    /// <summary>Đồng hồ chưa tới ngày hệ thống: cận dưới là ngày hiện tại của đồng hồ (R-06-05-19).</summary>
+    public const string MsgCheckInBeforeToday = "Giờ nhận thực tế không được trước ngày hiện tại";
+
+    public const string MsgCheckOutBeforeToday = "Giờ rời thực không được trước ngày hiện tại";
+
     /// <summary>Bỏ giây / phần nhỏ hơn phút (ô giờ của giao diện chỉ tới phút).</summary>
     public static DateTime Minute(DateTime value) => new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, value.Kind);
 
@@ -34,23 +39,40 @@ public static class ReservationActualTimeRules
         => now.Date > systemDate.Date ? systemDate.Date.AddDays(1).AddTicks(-1) : DefaultStamp(now, systemDate);
 
     /// <summary>
+    /// Đồng hồ CHƯA tới ngày hệ thống (đóng ngày trước nửa đêm) — dev chốt 2026-12-11: giờ nhận / trả THỰC TẾ khi đó là giờ đồng hồ thật, không ghép ngày hệ thống
+    /// (ghép thì giờ nằm ở tương lai: không tính được tiền giờ, không trả được phòng). Ngày hạch toán vẫn là ngày hệ thống; tạm giữ / tồn phòng vẫn dùng <see cref="BusinessNow"/>.
+    /// </summary>
+    public static bool ClockBehind(DateTime now, DateTime systemDate) => now.Date < systemDate.Date;
+
+    /// <summary>Mốc mặc định của ô giờ THỰC TẾ.</summary>
+    public static DateTime ActualStamp(DateTime now, DateTime systemDate) => ClockBehind(now, systemDate) ? now : DefaultStamp(now, systemDate);   // [giờ-thật] đồng hồ chưa tới ngày hệ thống: ghép ngày hệ thống sẽ ra giờ tương lai (dev 2026-12-11)
+
+    /// <summary>«Bây giờ» để chặn trên giờ THỰC TẾ.</summary>
+    public static DateTime ActualNow(DateTime now, DateTime systemDate) => ClockBehind(now, systemDate) ? now : BusinessNow(now, systemDate);   // [giờ-thật] cùng lý do với ActualStamp
+
+    /// <summary>Ngày sớm nhất của giờ THỰC TẾ (chặn dưới).</summary>
+    public static DateTime ActualMinDate(DateTime now, DateTime systemDate) => ClockBehind(now, systemDate) ? now.Date : systemDate.Date;
+
+    /// <summary>
     /// Lỗi của giờ nhận thực tế người dùng gửi (câu nguyên văn) hoặc null: sau <see cref="BusinessNow"/> (so theo phút — giờ mặc định lấy từ máy chủ nên không bị từ chối oan)
     /// hoặc trước 00:00 của <paramref name="systemDate"/>.
     /// </summary>
     public static string? CheckInIssue(DateTime actual, DateTime now, DateTime systemDate)
     {
-        if (Minute(actual) > Minute(BusinessNow(now, systemDate)))
+        if (Minute(actual) > Minute(ActualNow(now, systemDate)))
             return MsgCheckInAfterNow;
-        return actual < systemDate.Date ? MsgCheckInBeforeDay : null;
+        if (actual >= ActualMinDate(now, systemDate))
+            return null;
+        return ClockBehind(now, systemDate) ? MsgCheckInBeforeToday : MsgCheckInBeforeDay;
     }
 
     /// <summary>Lỗi của giờ trả thực tế (câu nguyên văn) hoặc null: sau <see cref="BusinessNow"/> (theo phút), trước 00:00 ngày hệ thống, hoặc trước <paramref name="checkedIn"/> (R-06-07-7).</summary>
     public static string? CheckOutIssue(DateTime actual, DateTime now, DateTime systemDate, DateTime? checkedIn)
     {
-        if (Minute(actual) > Minute(BusinessNow(now, systemDate)))
+        if (Minute(actual) > Minute(ActualNow(now, systemDate)))
             return ReservationEditRules.MsgActualAfterNow;
-        if (actual < systemDate.Date)
-            return MsgCheckOutBeforeDay;
+        if (actual < ActualMinDate(now, systemDate))
+            return ClockBehind(now, systemDate) ? MsgCheckOutBeforeToday : MsgCheckOutBeforeDay;
         return checkedIn is { } inAt && Minute(actual) < Minute(inAt) ? ReservationEditRules.MsgActualBeforeIn : null;
     }
 

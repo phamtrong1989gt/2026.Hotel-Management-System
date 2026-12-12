@@ -44,6 +44,9 @@ public partial class FolioService
 
             var timeout = await LockTimeoutAsync(ct);
             var attempt = await _transaction.ExecuteInTransactionAsync(() => body(timeout), IsolationLevel.ReadCommitted, ct);
+            // Hai request y hệt gửi cùng lúc: lần sau chờ khoá xong mới thấy lần trước đã ghi ⇒ tra lại RequestId, trả đúng kết quả lần đầu (R-08-02-20).
+            if (attempt.Response is { Status: false } && await _guard.ReplayAsync<TResult>(requestId, FolioRules.MsgStateFallback, rebuild, ct) is { } committed)
+                return committed;
             if (attempt.Response is not null)
                 return attempt.Response;
 
@@ -78,12 +81,23 @@ public partial class FolioService
             }
             catch (Exception inner) { return _logger.LogErrorAndReturn<TResult>(inner); }
         }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<TResult>(ex); }
+        catch (Exception ex)
+        {
+            // Lần gửi trùng thua cuộc đua (vd. lỗi cập nhật đồng thời): lần đầu đã lưu kết quả thì trả kết quả đó (R-08-02-20).
+            try
+            {
+                if (await _guard.ReplayAsync<TResult>(requestId, FolioRules.MsgStateFallback, rebuild, ct) is { } committed)
+                    return committed;
+            }
+            catch (Exception inner) { _logger.LogWarning(inner, "Folio: tra lại RequestId sau lỗi không được"); }
+
+            return _logger.LogErrorAndReturn<TResult>(ex);
+        }
     }
 
     /// <summary>
     /// Mở đầu thân giao dịch ghi tiền theo ĐÚNG thứ tự khoá (R-08-02-20): (1) khoá CHIA SẺ <c>TimeSystem</c> và đọc ngày DƯỚI khoá (không có dòng ⇒ <c>NO_SYSTEM_DATE</c>); (2) so <c>ExpectedDate</c> (lệch ⇒ <c>ERR-DAY</c>, KHÔNG lưu);
-    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần); (3b) khoá CHIA SẺ mọi phòng-đơn của đơn (ĐỢT 3, A-136); (4) nạp đơn + phòng-đơn DƯỚI khoá. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
+    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần; cả Huỷ giao dịch và Điều chỉnh một phần khi đơn đang có đền bù hiệu lực — R-08-04-45); (3b) khoá CHIA SẺ mọi phòng-đơn của đơn (ĐỢT 3, A-136); (4) nạp đơn + phòng-đơn DƯỚI khoá. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
     /// </summary>
     private async Task<(FolioContext? Context, DateTime Date, APIResponse<TResult>? Stop)> BeginAsync<TResult>(int reservationId, DateTime? expectedDate, bool exclusive, TimeSpan timeout, CancellationToken ct)
         where TResult : class, ICommandRequestResult, new()

@@ -1,6 +1,6 @@
 <!-- reservation.component.html — M1 «Danh sách đơn đặt phòng» (list, F-06-01; dev chốt 2026-12-03 — decisions #94 / #94.1 / #94.2). CHUẨN DANH SÁCH CỦA LÕI: hàng công cụ lõi (chip LỐI TẮT có số + thẻ điều kiện
-     + «Bộ lọc» / tra cứu nâng cao) trong g-table-template; ô lọc ở cột; #otherSearch = tiêu chí riêng trong ngăn «Bộ lọc». #cellTpl (bộ cột gọn — decisions #119): Mã (+ Tạm giữ, ngày đặt),
-     Trạng thái (+ Đến / Đi hôm nay), Người đặt (+ icon đoàn, điện thoại), Đối tác (+ nhóm), Lưu trú (+ Phòng · Khách), Số dư Folio (+ DV · Đã thu). Bấm dòng mở hộp chi tiết. -->
+     + «Bộ lọc» / tra cứu nâng cao) trong g-table-template; ô lọc ở cột; #otherSearch = tiêu chí riêng trong ngăn «Bộ lọc». #cellTpl (một đơn MỘT dòng — decisions #134): không ô hai dòng; ghim trái Mã · Người đặt,
+     ghim phải Số dư Folio · tác vụ, các cột giữa cuộn ngang. Bấm dòng mở hộp chi tiết. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="reservation.emptyFiltered" actionLabel="reservation.emptyClear" (action)="setDefaultFind()" />
@@ -22,88 +22,71 @@
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
     @case ('bookingReference') {
-      <!-- «Tạm giữ» = ICON có tooltip (giờ giữ; quá hạn ⇒ tông cảnh báo) cạnh mã (vòng 7); dòng phụ = ngày đặt (#119) -->
-      <span class="g-stack g-min-w-0">
-        <span class="g-cluster">
-          <span class="g-text--strong">{{ element.bookingReference }}</span>
-          @if (element.isHold) {
-            <mat-icon class="g-icon-baseline pms-icon-inline" [class.g-text--warn]="element.isHoldOverdue" [class.g-text--muted]="!element.isHoldOverdue"
-              [matTooltip]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }"
-              [attr.aria-label]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }">schedule</mat-icon>
-          }
-        </span>
-        @if (element.createdDate) { <span class="g-text--xs g-text--muted">{{ 'reservation.list.bookedAt' | translate: { at: (element.createdDate | date: 'dd/MM HH:mm') } }}</span> }
-      </span>
-    }
-    @case ('status') {
-      <!-- Pill của lõi + dòng phụ Đến / Đi hôm nay (ngày hệ thống — #119) -->
-      <span class="g-stack g-min-w-0">
-        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
-        @if (element.isArrivalToday) { <span class="g-text--xs g-text--info">{{ 'reservation.list.badgeArrival' | translate }}</span> }
-        @if (element.isDepartureToday) { <span class="g-text--xs g-text--warn">{{ 'reservation.list.badgeDeparture' | translate }}</span> }
-      </span>
+      <!-- «Tạm giữ» = ICON có tooltip (giờ giữ; quá hạn ⇒ tông cảnh báo) cạnh mã (vòng 7) -->
+      <span class="g-text--strong">{{ element.bookingReference }}</span>&ngsp;
+      @if (element.isHold) {
+        <mat-icon class="g-icon-baseline pms-icon-inline" [class.g-text--warn]="element.isHoldOverdue" [class.g-text--muted]="!element.isHoldOverdue"
+          [matTooltip]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }"
+          [attr.aria-label]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }">schedule</mat-icon>
+      }
     }
     @case ('ordererFullName') {
-      <!-- decisions #94.4: dòng phụ = điện thoại (+ Tên đặt phòng khi khác tên); khách đoàn = icon cạnh tên (#119) -->
+      <!-- Tên đặt phòng khi khác tên đứng sau, cắt «…», title đọc đủ; loại khách ở cột riêng (dev 2026-12-11) -->
+      @let bookingName = bookingNameLine(element);
       <span class="g-stack g-min-w-0">
-        <span class="g-text--truncate" [attr.title]="element.ordererFullName">
-          @if (element.isVisitors) {
-            <mat-icon class="g-icon-baseline pms-icon-inline g-text--info" title="" [matTooltip]="'reservation.list.visitorsTip' | translate" [attr.aria-label]="'reservation.list.visitorsTip' | translate">groups</mat-icon>
-          }
+        <span class="g-text--truncate" [attr.title]="bookingName ? element.ordererFullName + ' · ' + bookingName : element.ordererFullName">
           {{ element.ordererFullName }}
+          @if (bookingName) { <span class="g-text--muted">· {{ bookingName }}</span> }
         </span>
-        @if (ordererLine(element); as sub) { <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="sub">{{ sub }}</span> }
       </span>
     }
     @case ('isVisitors') {
-      @if (element.isVisitors) {
-        <mat-icon class="g-icon-baseline g-text--info" [matTooltip]="'reservation.list.visitorsTip' | translate" [attr.aria-label]="'reservation.list.visitorsTip' | translate">groups</mat-icon>
-      }
+      <!-- Cột «Loại khách»: icon trong vòng tròn + chữ — đoàn tô xanh, khách lẻ xám (dev 2026-12-11) -->
+      <span class="g-flex g-items-center g-gap-2">
+        <span class="pms-card-dot" [class.pms-card-dot--info]="element.isVisitors" [class.pms-card-dot--neutral]="!element.isVisitors" aria-hidden="true">
+          <mat-icon>{{ element.isVisitors ? 'groups' : 'person' }}</mat-icon>
+        </span>
+        {{ (element.isVisitors ? 'reservation.list.visitorsTrue' : 'reservation.list.visitorsFalse') | translate }}
+      </span>
     }
     <!-- C1 (#110 — gate ui-snap §1b): chữ dài cắt «…» NGAY trên phần tử mang title (khuôn ô Người đặt: g-stack g-min-w-0 > span g-text--truncate) ⇒ rê chuột đọc đủ -->
     @case ('partnerGroupName') { <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.partnerGroupName">{{ element.partnerGroupName || '—' }}</span></span> }
-    @case ('partnerName') {
-      <!-- Dòng phụ = nhóm đối tác khi KHÁC tên đối tác (#119) -->
-      <span class="g-stack g-min-w-0">
-        <span class="g-text--truncate" [attr.title]="element.partnerName">{{ element.partnerName || '—' }}</span>
-        @if (partnerGroupLine(element); as group) { <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="group">{{ group }}</span> }
-      </span>
-    }
+    @case ('partnerName') { <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.partnerName">{{ element.partnerName || '—' }}</span></span> }
     @case ('arrival') {
-      <!-- Lưu trú: Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách -->
-      <span class="g-stack g-min-w-0">
-        @if (stayParams(element); as stay) { <span>{{ stay.key | translate: stay.params }}</span> } @else { <span class="g-text--muted">—</span> }
-        <!-- Dòng phụ MỘT dòng (decisions #130): «N chưa xếp» (cảnh báo, đứng ĐẦU nên cắt «…» sau cùng) · mã phòng · khách; phần bị cắt đọc đủ ở title -->
-        @if (roomsLineOf(element); as line) {
-          <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="line.title">
-            @if (line.lead) { <span class="g-text--warn">{{ line.lead }}</span><span aria-hidden="true"> · </span> }{{ line.rest }}
-          </span>
-        }
-      </span>
+      <!-- Lưu trú: Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ) -->
+      @if (stayParams(element); as stay) { <span>{{ stay.key | translate: stay.params }}</span> } @else { <span class="g-text--muted">—</span> }
     }
+    @case ('roomCodes') {
+      <!-- «N chưa xếp» (cảnh báo, đứng ĐẦU nên cắt «…» sau cùng) · mã phòng; phần bị cắt đọc đủ ở title (#130) -->
+      @if (roomsLineOf(element); as line) {
+        <span class="g-stack g-min-w-0">
+          <span class="g-text--truncate" [attr.title]="line.title">
+            @if (line.lead) { <span class="g-text--warn">{{ line.lead }}</span> }
+            @if (line.lead && line.rest) { &ngsp;<span aria-hidden="true">·</span> }
+            {{ line.rest }}
+          </span>
+        </span>
+      } @else { <span class="g-text--muted">—</span> }
+    }
+    @case ('guestCount') { <span class="g-num">{{ element.guestCount ?? '—' }}</span> }
+    @case ('createdDate') { <span>{{ element.createdDate ? (element.createdDate | date: 'dd/MM HH:mm') : '—' }}</span> }
     @case ('isArrivalToday') {
-      @if (element.isArrivalToday) { <span class="g-badge g-badge--info">{{ 'reservation.list.badgeArrival' | translate }}</span> }
-      @if (element.isDepartureToday) { <span class="g-badge g-badge--warn">{{ 'reservation.list.badgeDeparture' | translate }}</span> }
+      <!-- Cột «Hôm nay»: nhãn pill của lõi như cột Trạng thái (RESERVATION_TODAY_PILL), theo ngày hệ thống (#119); thuê giờ đến và đi cùng ngày ⇒ MỘT nhãn gộp -->
+      @if (todayPillValue(element); as kind) { <g-cell [col]="col" [value]="kind" [type]="col.cell_type" [element]="element"></g-cell> }
+      @else { <span class="g-text--muted">—</span> }
     }
     @case ('serviceAmount') {
       <!-- decisions #94.6: Σ giao dịch PHÍ (Transaction, Nature 0) — gồm tiền phòng đã ghi -->
       <span class="g-num" [matTooltip]="(element.roomPostedAmount ?? 0) !== 0 ? ('reservation.list.serviceTip' | translate: { room: signedMoneyText(element.roomPostedAmount) }) : ''">{{ signedMoneyText(element.serviceAmount) }}</span>
     }
     @case ('paidAmount') {
-      <!-- Σ giao dịch THU (Nature 1) GIỮ DẤU sổ: thu âm, hoàn dương — «Tổng = DV + Đã thu» cộng thẳng được -->
-      <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: signedMoneyText(element.depositAmount ?? 0), receivable: signedMoneyText(element.receivableAmount ?? 0) }">{{ signedMoneyText(element.paidAmount) }}</span>
+      <!-- Σ giao dịch THU (Nature 1) hiện số DƯƠNG (sổ ghi thu là âm); hoàn nhiều hơn thu ⇒ «−» (#119, #134) -->
+      <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: collectedText(element.depositAmount ?? 0), receivable: collectedText(element.receivableAmount ?? 0) }">{{ collectedText(element.paidAmount) }}</span>
     }
     @case ('totalAmount') {
-      <!-- Số dư Folio + dòng phụ «DV x · Đã thu y» (#119); tooltip tách tiền như hai cột ẩn; Đã thu / cọc / công nợ hiện số dương; khách trả dư (số âm) viết «Dư x» (#130) -->
+      <!-- Số dư Folio; khách trả dư (số âm) viết «Dư x» (#130) -->
       @let total = listTotalView(element.totalAmount);
-      <span class="g-stack">
-        <span class="g-num g-text--strong" [ngClass]="total.cls" [matTooltip]="total.tipKey ? (total.tipKey | translate) : ''">{{ total.text }}</span>
-        <!-- Hai cụm không gãy giữa số; hẹp thì xuống dòng GIỮA hai cụm (&ngsp; giữ khoảng trắng) -->
-        <span class="g-text--xs g-text--muted g-text--right">
-          <span class="g-num" [matTooltip]="(element.roomPostedAmount ?? 0) !== 0 ? ('reservation.list.serviceTip' | translate: { room: signedMoneyText(element.roomPostedAmount) }) : ''">{{ 'reservation.list.moneySubService' | translate: { v: signedMoneyText(element.serviceAmount) } }} <span aria-hidden="true">·</span></span>&ngsp;
-          <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: collectedText(element.depositAmount ?? 0), receivable: collectedText(element.receivableAmount ?? 0) }">{{ 'reservation.list.moneySubPaid' | translate: { v: collectedText(element.paidAmount) } }}</span>
-        </span>
-      </span>
+      <span class="g-num g-text--strong" [ngClass]="total.cls" [matTooltip]="total.tipKey ? (total.tipKey | translate) : ''">{{ total.text }}</span>
     }
     @case ('rentalType') { <span>{{ rentalText(element) }}</span> }
     @default {
@@ -120,8 +103,12 @@
     @case ('ordererFullName_find') {
       <ct-textbox [placeholder]="'reservation.list.findOrderer' | translate" [ngModel]="params[findKey(col)]" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()" />
     }
+    @case ('ordererPhone_find') {
+      <ct-textbox [placeholder]="'reservation.list.findPhone' | translate" [ngModel]="params[findKey(col)]" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()" />
+    }
     @default {
-      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+      <!-- g-fields-sm + pms-find-sm: ô chọn tìm-qua-API của lõi (Đối tác, Nhóm đối tác) chưa có chế độ ô lọc nên tự vẽ cỡ ô form; các ô lọc khác vốn đã cỡ này -->
+      <g-cell-find class="g-fields-sm pms-find-sm" [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
         [params]="params" [paramKey]="findKey(col)"></g-cell-find>
     }
   }

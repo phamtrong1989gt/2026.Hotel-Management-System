@@ -34,7 +34,7 @@ import { ReservationGuestCandidateDTO, ReservationGuestCustomerOption, Reservati
 import { ReservationService } from '../reservation.service';
 import { dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { buildAddGuest, buildAddNewGuest, buildRemove, buildUpdateTime, cleaned, emailError, guestTimeError, isLastGuest, phoneError, stampToDate, toStamp } from '../reservation.form.util';
-import { businessNow, businessStamp } from '../reservation.dialog.util';
+import { actualDefaultStamp, actualNow } from '../reservation.dialog.util';
 import { dateKey, timeKey } from '../reservation.create.util';
 import { autoIdType, birthdayOutOfRange, defaultNationalityId, guestHitKey, idDocTypeOf, removeDefaultOut } from '../reservation.satellite.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
@@ -111,7 +111,7 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
     this.intent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-${scope}`);
     this.forceIntent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-force-${scope}`);
     const clock = toStamp(new Date())!;   // ngày THẬT — chỉ cho ngày sinh (không phải dữ liệu lưu trú)
-    const now = businessStamp(data.systemDate, new Date());   // giờ vào / rời mặc định = NGÀY HỆ THỐNG + giờ hiện tại (#102 mục 5)
+    const now = actualDefaultStamp(data.systemDate, new Date());   // giờ vào / rời mặc định = NGÀY HỆ THỐNG + giờ hiện tại (#102 mục 5)
     const inStamp = data.guest ? (toStamp(data.guest.checkInTime) ?? now) : null;
     const outStamp = data.guest?.checkOutTime ? toStamp(data.guest.checkOutTime) : data.mode === 'remove' ? removeDefaultOut(data.room.status, inStamp, now) : null;
     const dateOf = (s: string | null) => (s ? stampToDate(s.slice(0, 10) + 'T00:00') : null);
@@ -325,7 +325,7 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
     if (name === 'outDate') return null;
     if (name === 'outTime' && dateKey(this.form.get('outDate')?.value) && !timeKey(control.value)) return { required: true };
     if (!checkIn) return null;
-    const error = guestTimeError(this.data.room, checkIn, checkOut, businessNow(this.data.systemDate, new Date()));   // «không sau hiện tại» theo NGÀY HỆ THỐNG (#102 mục 5)
+    const error = guestTimeError(this.data.room, checkIn, checkOut, actualNow(this.data.systemDate, new Date()));   // «không sau hiện tại» theo NGÀY HỆ THỐNG (#102 mục 5)
     const onIn = error?.startsWith('in') ?? false;
     if (error && (name === 'inTime') === onIn) return { [error]: { messageKey: `reservation.guest.err.time.${error}` } };
     if (name === 'outTime' && checkOut && this.data.guest && isLastGuest(this.data.allGuests ?? [], this.data.guest.id, this.data.room.status)) return { lastGuest: { messageKey: 'reservation.guest.err.lastGuest' } };

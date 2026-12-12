@@ -1,3 +1,1 @@
-// folio-post-box.component.scss — chữ «Ghi vào …» đứng cạnh tiêu đề hộp (slot title-suffix của lõi). Token lõi, không màu / cỡ cứng.
-.fpx__ctx { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-2); margin-inline-start: var(--g-space-4); font-size: var(--g-text-sm); font-weight: 400; }
-.fpx__ctx strong { font-weight: var(--g-weight-medium); }
+// folio-post-box.component.scss — hộp Thêm dịch vụ dùng khuôn chung; không có kiểu riêng của đầu hộp.

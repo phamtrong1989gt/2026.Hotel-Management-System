@@ -19,7 +19,7 @@ import { ApiResponseData } from '@core/models/app.model';
 import type { StatusCountRow } from '@ui/status-chips';
 import {
   HousekeepingBatchCommand, HousekeepingBatchResultDTO, HousekeepingBatchResumeCommand, HousekeepingBatchRetryCommand, HousekeepingContextDTO,
-  HousekeepingQuickUpdateCommand, HousekeepingRoomDTO, HousekeepingSelectAllDTO, HousekeepingUpdateCommand, HousekeepingUpdateResultDTO,
+  HousekeepingQuickUpdateCommand, HousekeepingOptionDTO, HousekeepingRoomDTO, HousekeepingUpdateCommand, HousekeepingUpdateResultDTO,
 } from './housekeeping.model';
 import { refusedStatus } from './housekeeping.util';
 
@@ -47,9 +47,9 @@ export class HousekeepingService extends BaseCrudService<HousekeepingRoomDTO, Ho
     return this.applyDefaultPipe(this.http.get<ApiResponseData<HousekeepingContextDTO>>(this.url + '/GetContext'));
   }
 
-  /** «Chọn tất cả theo bộ lọc» (GET /SelectAll, quyền Index; R-05-03-16): Id + mã + trạng thái đang lưu của phòng khớp bộ lọc (tối đa 1000, kèm cờ «bị cắt»). Tham số: bộ lọc đang áp của lưới. */
-  selectAll(params: Record<string, unknown> = {}): Observable<ApiResponseData<HousekeepingSelectAllDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<HousekeepingSelectAllDTO>>(this.url + '/SelectAll', this.appCommon.getHeaders(params)));
+  /** Danh sách chọn của ô lọc Khu vực / Tầng / Loại phòng (GET /SearchZones · /SearchFloors · /SearchRoomTypes, quyền Index): cả danh mục của khách sạn đang mở. Tham số: tên lời gọi. */
+  searchOptions(action: 'SearchZones' | 'SearchFloors' | 'SearchRoomTypes'): Observable<ApiResponseData<HousekeepingOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<HousekeepingOptionDTO[]>>(this.url + '/' + action));
   }
 
   /** Bảng kết quả gộp của một ý định lô (GET /GetBatch, quyền Index). Tham số: mã ý định gốc. */

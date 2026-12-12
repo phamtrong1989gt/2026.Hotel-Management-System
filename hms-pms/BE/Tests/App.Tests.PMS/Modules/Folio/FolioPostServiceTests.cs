@@ -101,4 +101,19 @@ public sealed class FolioPostServiceTests : IDisposable
         rows.Single(x => x.Id == ok.Data.TransactionIds.Single()).Price.Should().Be(12_000m);
         rows.Single(x => x.Id == lockedResponse.Data.TransactionIds.Single()).Price.Should().Be(20_000m, "dịch vụ không cho sửa giá ⇒ luôn giá niêm yết");
     }
+
+    [Fact]
+    public async Task BanTheoSanPham_GiaMonLuonLaGiaSanPham_DuDichVuChoSuaGia()
+    {
+        var service = _rig.SeedService(_rig.RevenueType, "BAR", "Quầy bar", billItems: true, editPrice: true);
+        var beer = _rig.SeedProduct("P1", "Bia", 5_000m, service);
+        var request = _rig.Request(FolioRig.Owner);
+
+        var response = await request.Service.PostService(_rig.Service(service, 0, "s1", products: [new FolioProductLine { ProductId = beer, Quantity = 2m, Price = 1m }]));
+
+        response.Status.Should().BeTrue(response.Message + request.Errors);
+        var id = response.Data.TransactionIds.Single();
+        (await request.RowsAsync()).Single(x => x.Id == id).Price.Should().Be(10_000m);
+        request.Db.Set<App.Modules.PMS.Domain.TransactionItem>().Single(x => x.TransactionId == id).Price.Should().Be(5_000m, "giá gửi lên bị bỏ qua");
+    }
 }

@@ -1,4 +1,4 @@
-<!-- move/folio-move-form.component.html — M15 «Hộp Chuyển trang» + M16 «Hộp Chuyển FOLIO» (form-dialog create-only, dialog-lg, tông warn; F-08-05; MỘT hộp hai chế độ). UI/UX HOÃN (ui-debt.md UI-08-05-1): g-note + ct-info + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+<!-- move/folio-move-form.component.html — M15 «Hộp Chuyển trang» + M16 «Hộp Chuyển FOLIO» (form-dialog create-only, dialog-lg, tông warn; F-08-05; MỘT hộp hai chế độ). UI/UX HOÃN (ui-debt.md UI-08-05-1): g-note + ct-info + g-simple-table + ct-field có sẵn, KHÔNG SCSS riêng.
      Thứ tự thân (confirm.md): chặn / lỗi ở ĐẦU thân (giữ giá trị) → HẬU QUẢ (g-note info) → Nguồn (ct-info) → bảng «Giao dịch sẽ chuyển» (dòng vướng tô đỏ) → Đích (Folio · Trang · Ghi chú). Footer: «Xác nhận thực hiện» + Đóng, hideSaveNew (UL22). -->
 <g-dialog-header [data]="data" [title]="titleText" [icon]="titleIcon" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -31,26 +31,14 @@
         <!-- NOFIELD-OK: các dòng chọn khác bill — luật của cả lựa chọn -->
         <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.lock.sameBill' | translate }}</span></div>
       }
-      <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.move.consequence' | translate }}</span></div>
+      <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.move.consequence' | translate }}@if (mode === 'folio') { {{ 'folio.move.moneyFollows' | translate }}}</span></div>
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">output</mat-icon><span>{{ 'folio.move.sourceGroup' | translate }}</span></h3>
         <ct-info [options]="sourceInfo" layout="table" [bordered]="true" [columns]="1" labelWidth="200px" />
-        <table class="g-table" role="grid">
-          <thead>
-            <tr><th>{{ 'folio.col.id' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.room' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th><th>{{ 'folio.col.dateSystem' | translate }}</th></tr>
-          </thead>
-          <tbody>
-            @for (row of plan.rows; track row.id) {
-              <tr [class.is-error]="isBlocked(row)">
-                <td>{{ row.id }}</td>
-                <td>{{ row.serviceName }}@if (isAdjust(row)) { <span class="g-badge g-badge--warn">{{ 'folio.row.adjust' | translate }}</span> }</td>
-                <td>{{ row.roomCode ?? (row.useReservationRoomId ? ('folio.card.noRoomShort' | translate) : '—') }}</td>
-                <td [class.g-text--success]="row.total < 0">{{ money(row.total) }}</td>
-                <td>{{ row.dateSystem | date: 'dd/MM/yyyy' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <g-simple-table [columns]="columns" [rows]="plan.rows" caption="folio.move.sourceGroup" dense [rowTone]="blockedTone">
+          <ng-template gSimpleCell="serviceName" let-row>{{ row.serviceName }}@if (isAdjust(row)) { <span class="g-badge g-badge--warn">{{ 'folio.row.adjust' | translate }}</span> }</ng-template>
+          <ng-template gSimpleCell="total" let-row><span [class.g-text--success]="row.total < 0">{{ money(row.total) }}</span></ng-template>
+        </g-simple-table>
       </section>
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">flag</mat-icon><span>{{ 'folio.move.targetGroup' | translate }}</span></h3>

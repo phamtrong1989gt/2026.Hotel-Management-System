@@ -5,7 +5,7 @@ using Entity = App.Modules.PMS.Domain.Transaction;
 namespace App.Tests.PMS.Modules.Folio;
 
 /// <summary>
-/// HÀNH VI chuyển trang / chuyển Folio (K17, F-08-05; ĐỢT 2 · A-111): đổi ĐÚNG hai cột, nguyên tử, GATE-07 từng giao dịch, kiểm dấu bill bị chạm (D89), tổng Balance không đổi, ca và số tiền mặt không đổi, cô lập khách sạn / đơn, RequestId, khoá.
+/// HÀNH VI chuyển trang / chuyển Folio (K17, F-08-05; ĐỢT 2 · A-111): chỉ đổi vị trí (phiếu thu đổi luôn phòng được tính tiền — R-08-05-37), nguyên tử, GATE-07 từng giao dịch, kiểm dấu bill bị chạm (D89), tổng Balance không đổi, ca và số tiền mặt không đổi, cô lập khách sạn / đơn, RequestId, khoá.
 /// Mỗi nhánh có ĐỘT BIẾN (bỏ kiểm ⇒ đỏ) — danh sách ở báo cáo của lượt.
 /// </summary>
 public sealed class FolioMoveTests : IDisposable
@@ -65,6 +65,32 @@ public sealed class FolioMoveTests : IDisposable
         (other.FolioReservationRoomId, other.Page).Should().Be((otherRoom, 2));
         (back.FolioReservationRoomId, back.Page, back.Total).Should().Be((_rig.Room, 1, 60_000m), "A→B→C→A: Balance từng Folio trở về giá trị ban đầu (R-08-05-11)");
         (await request.Service.GetFolio(new FolioOverviewQuery { ReservationId = _rig.Reservation })).Data.TotalBalance.Should().Be(60_000m);
+    }
+
+    [Fact]
+    public async Task ChuyenFolio_TienThanhToanTinhChoPhongDich_DichVuGiuPhongDaDung_VeSoChungThiKhongPhongNao()
+    {
+        var other = _rig.SeedRoom(_rig.Reservation);
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET RoomId = 501 WHERE Id = {other}");
+        var request = _rig.Request(FolioRig.Owner);
+        var command = _rig.Service(_rig.WaterService, 1m, "s1");
+        command.UseReservationRoomId = _rig.Room;   // dịch vụ do phòng chính dùng
+        var service = (await request.Service.PostService(command)).Data.TransactionIds.Single();
+        var paid = (await request.Service.PostPayment(_rig.Payment(_rig.CardService, 50_000m, folioRoom: null, requestId: "p"))).Data.TransactionIds.Single();
+        (await RowAsync(request, paid)).UseReservationRoomId.Should().BeNull("thu ở sổ quỹ chung chưa tính cho phòng nào");
+
+        (await request.Service.MoveTransaction(_rig.Move("a", "folio", 1, other, paid))).Status.Should().BeTrue();
+        var inRoom = await RowAsync(request, paid);
+        (inRoom.UseReservationRoomId, inRoom.RoomId, inRoom.Total).Should().Be((other, 501, -50_000m));
+        (await request.BalanceView.GetOrderBalanceAsync(_rig.Reservation))!.RoomMoney[other].Paid.Should().Be(-50_000m, "đơn đặt phòng và cổng trả phòng thấy tiền của phòng đích");
+
+        (await request.Service.MoveTransaction(_rig.Move("b", "folio", 1, 0, paid))).Status.Should().BeTrue();
+        var back = await RowAsync(request, paid);
+        (back.UseReservationRoomId, back.RoomId).Should().Be(((int?)null, (int?)null));
+
+        (await request.Service.MoveTransaction(_rig.Move("c", "folio", 1, other, service))).Status.Should().BeTrue();
+        (await RowAsync(request, service)).UseReservationRoomId.Should().Be(_rig.Room, "dịch vụ giữ phòng đã dùng, chỉ đổi Folio chịu ghi");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UseReservationRoomId%'").Should().Be(2, "ghi nhật ký hai lần đổi phòng của phiếu thu");
     }
 
     [Theory]
@@ -251,6 +277,7 @@ public sealed class FolioMoveTests : IDisposable
         response.Status.Should().BeTrue(response.Message + request.Errors);
         var row = await RowAsync(request, paid);
         (row.ShiftId, row.IsCash, row.HasRealCash, row.Total, row.Page, row.FolioReservationRoomId).Should().Be((shift, true, true, -300_000m, 3, null));
+        row.UseReservationRoomId.Should().BeNull("tiền về sổ quỹ chung thì thôi tính cho phòng");
         var aggregateAfter = await request.Cash.AggregateAsync(shift);
         (aggregateAfter.CashIn, aggregateAfter.CashOut, aggregateAfter.TransactionCount).Should().Be((aggregateBefore.CashIn, aggregateBefore.CashOut, aggregateBefore.TransactionCount), "chuyển KHÔNG làm lệch tiền mặt của ca");
     }

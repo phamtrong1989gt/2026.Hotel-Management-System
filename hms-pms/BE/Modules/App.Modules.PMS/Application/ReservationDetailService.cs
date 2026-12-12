@@ -17,7 +17,6 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class ReservationDetailService : IReservationDetailService
 {
-    private const int PaymentPageSizeDefault = 200;
 
     private readonly ILogger _logger;
     private readonly IReservationRepository _reservations;
@@ -101,48 +100,33 @@ public partial class ReservationDetailService : IReservationDetailService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-06-01-27 / R-08-01-3 (CHỈ XEM), DT-5 (mọi Folio kể cả sổ quỹ chung, tổng theo loại), R-08-03-5 (số tiền dương theo loại). [Side-effect] Chỉ đọc: VW-05 một lần + phòng-đơn / phòng cho nhãn Folio.</remarks>
-    public async Task<APIResponse<ReservationPaymentListDTO>> SearchPayments(ReservationPaymentSearchCommand command, CancellationToken ct = default)
+    /// <remarks>[Rule] R-06-01-27 / R-08-01-3 (CHỈ XEM), mọi Folio kể cả sổ quỹ chung. [Side-effect] Chỉ đọc: sổ giao dịch một lần (VW-05) + phòng-đơn / phòng cho mã phòng.</remarks>
+    public async Task<APIResponse<ReservationTransactionListDTO>> GetTransactions(int reservationId, CancellationToken ct = default)
     {
         try
         {
-            if (command.PageSize is not (0 or 20 or 50 or 100 or PaymentPageSizeDefault))
-                return APIResponseWith<ReservationPaymentListDTO>.WithMessage(false, "Số dòng mỗi trang chỉ nhận 20, 50, 100 hoặc 200", nameof(command.PageSize));
-            if (command.Kind is > 3)
-                return APIResponseWith<ReservationPaymentListDTO>.WithMessage(false, "Loại giao dịch chỉ nhận 0, 1, 2, 3", nameof(command.Kind));
-            var reservation = await _reservations.FirstOrDefaultAsync(x => x.Id == command.ReservationId, cancellationToken: ct);
+            var reservation = await _reservations.FirstOrDefaultAsync(x => x.Id == reservationId, cancellationToken: ct);
             if (reservation is null)
-                return APIResponseWith<ReservationPaymentListDTO>.WithMessage(false, ReservationRules.MsgNotFound);
+                return APIResponseWith<ReservationTransactionListDTO>.WithMessage(false, ReservationRules.MsgNotFound);
 
-            var size = command.PageSize == 0 ? PaymentPageSizeDefault : command.PageSize;
-            var index = Math.Max(command.PageIndex, 1);
-            var page = await _folioTransactions.ListPaymentsAsync(new FolioPaymentQuery(reservation.Id, command.Kind, command.IncludeCancelled ?? true, index, size), ct);
-            var labels = await FolioLabelsAsync(page.Items.Select(x => x.FolioReservationRoomId), ct);
-            var items = page.Items.Select(x => new ReservationPaymentDTO
+            var rows = await _folioTransactions.ListLedgerAsync(reservation.Id, ct);
+            var rooms = (await _reservationRooms.GetAllAsync(x => x.ReservationId == reservation.Id, ct)).OrderBy(x => x.Id).ToList();
+            var codes = await RoomCodesAsync(rooms, ct);
+            var folios = new List<ReservationFolioDTO> { new() { Key = 0 } };
+            folios.AddRange(rooms.Select(x => new ReservationFolioDTO { Key = x.Id, RoomCode = x.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : null, Status = (byte)x.Status }));
+            var items = rows.Take(IFolioTransactionView.MaxLedger).Select(x => new ReservationTransactionDTO
             {
-                Id = x.Id, DateSystem = x.DateSystem, CreatedDate = x.CreatedDate, Kind = x.Kind, ServiceName = x.ServiceName, FolioReservationRoomId = x.FolioReservationRoomId,
-                FolioLabel = x.FolioReservationRoomId is { } folio ? labels.GetValueOrDefault(folio, $"Phòng-đơn {folio}") : "Sổ quỹ chung", Page = x.Page, PaymentRef = x.PaymentRef,
-                Amount = x.Amount, Total = x.Total, IsCancelled = x.IsCancelled, CreatedUser = x.CreatedUser, Note = x.Note,
+                Id = x.Id, FolioKey = x.FolioReservationRoomId ?? 0, UseReservationRoomId = x.UseReservationRoomId, Page = x.Page, Nature = x.Nature, PaymentKind = x.PaymentKind,
+                ServiceName = x.ServiceName, PaymentRef = x.PaymentRef, Quantity = x.Quantity, Price = x.Price, Discount = x.Discount, TaxFee = x.TaxFee, Total = x.Total,
+                IsCancelled = x.Page == FolioRules.CancelledPage, DateSystem = x.DateSystem, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser, Note = x.Note,
             }).ToList();
-            await _userMapping.MapUserObjectsAsync<ReservationPaymentDTO, MinApplicationUserDTO>(items);
-            return APIResponseWith<ReservationPaymentListDTO>.StatusOk(new ReservationPaymentListDTO
+            await _userMapping.MapUserObjectsAsync<ReservationTransactionDTO, MinApplicationUserDTO>(items);
+            return APIResponseWith<ReservationTransactionListDTO>.StatusOk(new ReservationTransactionListDTO
             {
-                ReservationId = reservation.Id, Items = items, Total = page.Total, PageIndex = index, PageSize = size, PaidNet = page.PaidNet,
-                TotalsByKind = page.ByKind.Select(x => new ReservationPaymentKindTotalDTO { Kind = x.Kind, Amount = x.Amount, Count = x.Count }).ToList(),
+                ReservationId = reservation.Id, Folios = folios, Items = items, Truncated = rows.Count > IFolioTransactionView.MaxLedger,
             });
         }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationPaymentListDTO>(ex); }
-    }
-
-    /// <summary>Nhãn Folio của phòng-đơn: «Phòng {mã}» khi đã xếp phòng, ngược lại «Phòng-đơn {id}» (như <c>BillRowsAsync</c> của Reservation) — hai lần đọc theo lô.</summary>
-    private async Task<Dictionary<int, string>> FolioLabelsAsync(IEnumerable<int?> folioRoomIds, CancellationToken ct)
-    {
-        var ids = folioRoomIds.Where(x => x is not null).Select(x => x!.Value).Distinct().ToList();
-        if (ids.Count == 0)
-            return [];
-        var rooms = await _reservationRooms.GetAllAsync(x => ids.Contains(x.Id), ct);
-        var codes = await RoomCodesAsync(rooms, ct);
-        return rooms.ToDictionary(x => x.Id, x => x.RoomId is { } physical && codes.TryGetValue(physical, out var code) ? $"Phòng {code}" : $"Phòng-đơn {x.Id}");
+        catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationTransactionListDTO>(ex); }
     }
 
     /// <summary>Mã phòng của các phòng-đơn đã xếp (một lần đọc).</summary>

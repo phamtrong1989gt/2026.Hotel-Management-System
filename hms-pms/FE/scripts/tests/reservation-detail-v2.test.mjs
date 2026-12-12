@@ -42,20 +42,20 @@ test('V2-6 / V2-11 (UI-06-01-17 ẨN): chip chỉ khi có số > 0; «Tất cả
   assert.deepEqual(u.roomToolbarPlan(null, false, false), { chips: false, search: false, row: false }, 'chưa có số ⇒ không vẽ');
 });
 
-test('V2-2 · V2-3 · V2-4 (UI-06-01-16 CÓ): dòng đếm trạng thái chỉ khi ≥ 2 trạng thái; NL / TE / EB chỉ khi có TE / EB, bỏ phần 0; dòng phụ ba ô tiền CHỈ khi có nghĩa + «Dự kiến còn thu»', () => {
+test('V2-2 · V2-3 · V2-4 (UI-06-01-16 CÓ): dòng đếm trạng thái chỉ khi ≥ 2 trạng thái; NL / TE / EB chỉ khi có TE / EB, bỏ phần 0; dòng phụ hai ô tiền CHỈ khi có nghĩa + «Dự kiến còn thu»', () => {
   assert.equal(u.statusLineShown([]), false);
   assert.equal(u.statusLineShown([{ key: 'booked', n: 4 }]), false, 'một trạng thái ⇒ pill đã nói');
   assert.equal(u.statusLineShown([{ key: 'checkin', n: 1 }, { key: 'booked', n: 3 }]), true);
   assert.deepEqual(u.guestParts(16, 0, 0), [], '«16 khách» — không «(16 NL, 0 TE, 0 EB)»');
   assert.deepEqual(u.guestParts(6, 1, 0), [{ key: 'adults', n: 6 }, { key: 'childrens', n: 1 }]);
   assert.deepEqual(u.guestParts(2, 0, 1), [{ key: 'adults', n: 2 }, { key: 'babies', n: 1 }]);
-  assert.deepEqual(u.moneySubLines(null), { planned: null, deposit: null, balance: null });
+  assert.deepEqual(u.moneySubLines(null), { deposit: null, balance: null });
   // đơn mới chưa ghi Folio (ảnh v2): «Dự kiến còn thu 22.400.000» thay «Chưa ghi Folio»; không «Đã ghi Folio 0» / «gồm cọc 0»
   const fresh = { balance: 0, roomPlanned: 22_400_000, roomPosted: 0, roomNotPosted: 22_400_000, depositTotal: 0, expectedToCollect: 22_400_000 };
-  assert.deepEqual(u.moneySubLines(fresh), { planned: null, deposit: null, balance: { key: 'expected', v: 22_400_000 } });
+  assert.deepEqual(u.moneySubLines(fresh), { deposit: null, balance: { key: 'expected', v: 22_400_000 } });
   // đã ghi hết, khách còn nợ: câu tình trạng
   const posted = { balance: 500_000, roomPlanned: 1_000_000, roomPosted: 1_000_000, roomNotPosted: 0, depositTotal: 200_000, expectedToCollect: 500_000 };
-  assert.deepEqual(u.moneySubLines(posted), { planned: 1_000_000, deposit: 200_000, balance: { key: 'error' } });
+  assert.deepEqual(u.moneySubLines(posted), { deposit: 200_000, balance: { key: 'error' } });
   assert.deepEqual(u.moneySubLines({ ...posted, balance: 0, depositTotal: 0 }).balance, { key: 'success' }, '«Đã cân»');
 });
 
@@ -80,19 +80,19 @@ test('V2-7 · DT-14 (chạy lại 4 ca với khối dính THẬT): «Loại phò
   const vp = 1260;   // #113: nhóm dính phải 434 px · #114b: khối trái 500 px ⇒ khung đủ «đêm trước + hôm nay» cho cả khối + 60 (500 + 60 + 220 + 434 = 1214)
   for (const block of [u.GRID_ROOM_WIDTH, u.GRID_ROOM_WIDTH + 60]) {
     assert.equal(u.todayScrollLeft(0, 30, vp, block), 0, 'ca 1: hôm nay là đêm đầu ⇒ đầu lưới');
-    assert.equal(u.todayScrollLeft(15, 30, vp, block), 116 + 14 * 110, 'ca 2: đêm giữa ⇒ đêm trước hôm nay ngay sau khối dính (#121: cuộn qua cột «Nhận / Trả»)');
+    assert.equal(u.todayScrollLeft(15, 30, vp, block), 14 * 110, 'ca 2: đêm giữa ⇒ đêm trước hôm nay ngay sau khối dính (#149: «Nhận / Trả» dính cùng khối)');
     assert.ok(u.todayVisible(u.todayScrollLeft(15, 30, vp, block), 15, vp, block));
-    assert.equal(u.todayScrollLeft(29, 30, vp, block), 116 + 28 * 110, 'ca 3: đêm cuối');
+    assert.equal(u.todayScrollLeft(29, 30, vp, block), 28 * 110, 'ca 3: đêm cuối');
     assert.ok(u.todayVisible(u.todayScrollLeft(29, 30, vp, block), 29, vp, block));
     assert.equal(u.todayScrollLeft(-1, 30, vp, block), 0, 'ca 4: ngoài khoảng ⇒ đầu lưới');
   }
   const wide = u.GRID_ROOM_WIDTH + 200;
-  assert.equal(u.todayScrollLeft(5, 30, 1250, wide), 116 + 5 * 110, 'khối dính rộng hơn + khung hẹp ⇒ hôm nay ngay sau khối dính');
-  assert.ok(u.todayVisible(u.todayScrollLeft(5, 30, 1250, wide), 5, 1250, wide));
+  assert.equal(u.todayScrollLeft(5, 30, 1300, wide), 5 * 110, 'khối dính rộng hơn + khung hẹp ⇒ hôm nay ngay sau khối dính');
+  assert.ok(u.todayVisible(u.todayScrollLeft(5, 30, 1300, wide), 5, 1300, wide));
 });
 
 test('V2-15 · V2-17 · V2-18: lọc loại Lịch sử (≤ 1 loại ⇒ không vẽ); mục HÀNG LOẠT dựng từ loại lô + số trong DTO; dòng giải thích khi thiếu LOG / PRICE', () => {
-  const order = ['LOG', 'PRICE', 'MOVE', 'BATCH'];
+  const order = ['LOG', 'MONEY', 'PRICE', 'MOVE', 'BATCH'];
   assert.deepEqual(u.historyKindOptions(order, order), ['all', ...order]);
   assert.deepEqual(u.historyKindOptions(['BATCH', 'MOVE'], order), ['all', 'MOVE', 'BATCH'], 'theo thứ tự chuẩn');
   assert.deepEqual(u.historyKindOptions(['MOVE'], order), [], 'một loại ⇒ không nhóm nút');
@@ -106,33 +106,22 @@ test('V2-15 · V2-17 · V2-18: lọc loại Lịch sử (≤ 1 loại ⇒ không
   assert.equal(u.batchHistoryView({ ...batch, action: 'ChangeCheckOutDate' }), null, 'loại lạ ⇒ giữ chữ máy chủ');
 });
 
-test('V2-11 · V2-13: chip loại Thanh toán có SỐ giao dịch hiệu lực (Đặt cọc · Thanh toán · Hoàn tiền · Công nợ); rỗng THẬT (kể cả đã huỷ) ⇒ chỉ trạng thái rỗng', () => {
-  const list = { totalsByKind: [{ kind: 0, amount: 400_000, count: 2 }, { kind: 1, amount: 2_000_000, count: 1 }] };
-  assert.deepEqual(u.paymentChipCounts(list), [
-    { key: 'all', kind: null, count: 3 }, { key: 'k1', kind: 1, count: 1 }, { key: 'k0', kind: 0, count: 2 }, { key: 'k2', kind: 2, count: 0 }, { key: 'k3', kind: 3, count: 0 }]);
-  assert.deepEqual(u.paymentChipCounts(null)[0], { key: 'all', kind: null, count: 0 });
-  assert.equal(u.paymentsAllEmpty({ total: 0 }, null, true), true);
-  assert.equal(u.paymentsAllEmpty({ total: 0 }, 1, true), false, 'đang lọc một loại ⇒ vẫn vẽ hàng chip (bỏ lọc được)');
-  assert.equal(u.paymentsAllEmpty({ total: 0 }, null, false), false, 'đang ẩn giao dịch huỷ ⇒ có thể còn dòng huỷ');
-  assert.equal(u.paymentsAllEmpty({ total: 2 }, null, true), false);
-  assert.equal(u.paymentsAllEmpty(null, null, true), false);
-});
-
 // ───────────── (2) NỐI DÂY ─────────────
 
-test('V2-1 · V2-4: dải đầu 7 ô ở khe [summary-band] (g-card--band), thứ tự ô, MỘT ⓘ ở Số dư Folio; tiền mờ + aria-busy khi nạp lại; lỗi ⇒ «—» có STAT-NA + ⟳', () => {
+test('V2-1 · V2-4: dải đầu 6 ô ở khe [summary-band] (g-card--band), thứ tự ô, MỘT ⓘ ở Số dư Folio; tiền mờ + aria-busy khi nạp lại; lỗi ⇒ «—» có STAT-NA + ⟳', () => {
   const rawHtml = raw(DIR, 'detail', 'reservation-detail.component.html');
   const html = code(rawHtml);
   const head = html.slice(html.indexOf('<g-dialog-header'), html.indexOf('</g-dialog-header>'));
   const band = head.slice(head.indexOf('summary-band'), head.indexOf('} @else if (loadState'));
   assert.match(head, /<div class="g-card g-card--band rv-band" summary-band role="group" \[class\.rv-band--busy\]="moneyLoading"/);
-  assert.deepEqual([...band.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]), ['status', 'partner', 'orderer', 'stay', 'planned', 'service', 'paid', 'balance'], '#111: 8 ô — + «Tổng tiền dịch vụ» sau Tiền phòng');
-  assert.equal((band.match(/data-money \[attr\.aria-busy\]="moneyLoading \? 'true' : null"/g) ?? []).length, 4, 'bốn ô tiền (#111 + Tổng tiền dịch vụ) mờ + aria-busy khi nạp lại (U22 / L6)');
+  assert.deepEqual([...band.matchAll(/data-band="(\w+)"/g)].map((m) => m[1]), ['orderer', 'status', 'partner', 'stay', 'service', 'paid', 'balance'], 'khối Khách · Lưu trú · Tiền (Dịch vụ → Đã thu → Số dư; dev 2026-12-11 không tách tiền phòng)');
+  assert.equal((band.match(/data-money \[attr\.aria-busy\]="moneyLoading \? 'true' : null"/g) ?? []).length, 3, 'ba ô tiền mờ + aria-busy khi nạp lại (U22 / L6)');
   assert.equal((band.match(/>info<\/mat-icon>/g) ?? []).length, 1, 'MỘT ⓘ (Số dư Folio)');
   assert.ok(!/plannedTip|paidTip/.test(band));
-  assert.equal((band.match(/<mat-icon aria-hidden="true">/g) ?? []).length, 1, 'không icon nhãn (B-1) — chỉ icon của pill trạng thái');
+  assert.equal((band.match(/<mat-icon aria-hidden="true">/g) ?? []).length, 1, 'không icon nhãn cho số tiền; đọc được bằng máy chỉ có pill trạng thái');
+  assert.equal((band.match(/<span class="rv-dot" aria-hidden="true">/g) ?? []).length, 2, 'hai icon đầu khối Khách / Lưu trú là trang trí');
   const rawBand = rawHtml.slice(rawHtml.indexOf('summary-band'), rawHtml.indexOf('} @else if (loadState'));
-  assert.equal((rawBand.match(/<!-- STAT-NA/g) ?? []).length, 4, 'mỗi ô tiền lỗi «—» có chú thích STAT-NA (#111: 4 ô)');
+  assert.equal((rawBand.match(/<!-- STAT-NA/g) ?? []).length, 3, 'mỗi ô tiền lỗi «—» có chú thích STAT-NA (3 ô)');
   assert.match(band, /\(click\)="retryMoney\(\)"/);
   assert.match(head, /\} @else if \(loadState === 'loading'\) \{\s*<div class="g-card g-card--band" summary-band aria-hidden="true">/, 'lượt nạp đầu: khung xương giữ chỗ (không nhảy)');
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
@@ -162,25 +151,11 @@ test('V2-5 · V2-6 · V2-9 · V2-10: lưới — chip đã lọc trong g-list-to
   assert.match(ts, /if \(room\.status === RESERVATION_STATUS\.Booked\) return this\.translate\.instant\('reservation\.panel\.noGuestBooked'\);/);
 });
 
-test('V2-11 · V2-12 · V2-13: tab Thanh toán — không thẻ card-stat; rỗng thật ⇒ chỉ g-empty-state; khung bảng con chip + nút bật / tắt đã huỷ; hàng tổng theo chip; một dòng chỉ xem dưới bảng', () => {
-  const html = code(raw(DIR, 'detail', 'reservation-payments-tab.component.html'));
-  const ts = code(raw(DIR, 'detail', 'reservation-payments-tab.component.ts'));
-  assert.ok(!/card-stat|g-grid-5|<ct-checkbox/.test(html), 'bỏ 5 thẻ + ô tích');
-  assert.match(html, /@if \(allEmpty\) \{\s*<g-empty-state icon="payments" title="reservation\.pay\.empty" description="reservation\.pay\.emptyHint" \[actionLabel\]="folioAllowed && !frozen \? 'reservation\.pay\.openFolio' : undefined"/);
-  assert.match(html, /<div class="g-table-wrap">\s*<g-list-toolbar \[chips\]="shownChips" \[isChipActive\]="isChipActive" \(chipSelect\)="selectChip\(\$event\)">\s*<g-button toolbar-actions [^>]*toggle \[pressed\]="includeCancelled"/);
-  assert.match(html, /<g-simple-table [^>]*\[framed\]="false" \[footer\]="footer" \[footerLabel\]="footerLabel"/);
-  assert.ok(html.indexOf("'reservation.pay.readOnlyShort'") > html.indexOf('</g-simple-table>'), 'câu chỉ xem DƯỚI bảng');
-  assert.ok(!/openFolio\.emit\(\)">\{\{ 'reservation\.pay\.openFolio'/.test(html.slice(html.indexOf('<g-list-toolbar'))), 'bỏ nút Folio ở hàng công cụ (một việc một lối)');
-  assert.match(ts, /this\.allEmpty = paymentsAllEmpty\(this\.list, this\.kind, this\.includeCancelled\);/);
-  assert.match(ts, /this\.shownChips = visibleChips\(chips, this\.isChipActive\);/);
-  assert.match(ts, /\? \{ key: 'reservation\.pay\.footerNet', params: \{ n: this\.rows\.length \} \}\s*: \{ key: 'reservation\.pay\.footerKind'/, '«n dòng · tổng ròng» / «Tổng đặt cọc»');
-  assert.match(ts, /selectChip\(chip: StatusChip\): void \{\s*const kind = \(chip\.id \?\? null\) as number \| null;\s*if \(this\.frozen \|\| kind === this\.kind\) return;/);
-});
-
 test('V2-14 → #109 → #121: tab Thông tin đơn — BA cột thẻ (g-grid-3), mỗi thẻ một ct-info hoặc đoạn Ghi chú; không nút; bỏ g-audit-line (hành vi ở reservation-detail-109 / -121)', () => {
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
   const tab = html.slice(html.indexOf('<ng-template gTab="info">'), html.indexOf('</ng-template>', html.indexOf('<ng-template gTab="info">')));
-  assert.match(tab, /<div class="g-grid-3">\s*@for \(column of infoBoxes; track \$index\) \{\s*<div class="g-stack">\s*@for \(box of column; track box\.title; let last = \$last\) \{\s*<section class="g-card g-card--titled pms-card-raised" \[class\.g-flex-1\]="last">/);
+  // `.g-stack` trần của lõi nay cách 0 ⇒ phải có --md, không thì hai thẻ cùng cột dính nhau (#155).
+  assert.match(tab, /<div class="g-grid-3">\s*@for \(column of infoBoxes; track \$index\) \{\s*<div class="g-stack g-stack--md">\s*@for \(box of column; track box\.title; let last = \$last\) \{\s*<section class="g-card g-card--titled pms-card-raised" \[class\.g-flex-1\]="last">/);
   assert.match(tab, /@if \(box\.isNote\) \{\s*<p class="g-m-0 rv-note">\{\{ box\.note \}\}<\/p>\s*\} @else \{\s*<ct-info \[options\]="box\.options" layout="inline" labelWidth="148px" gap="xs" \/>/);
   assert.ok(!/layout="table"/.test(tab), '#121: bỏ bảng 2 cột của #109');
   assert.ok(!/<g-button|openEdit|openSensitive/.test(tab), 'không nút (Sửa đơn + Đổi đối tác ở đầu hộp)');
@@ -225,20 +200,18 @@ test('i18n v2: chữ đã chốt ở CẢ vi + en (dải 7 ô, «Dự kiến cò
   assert.equal(vi.band.partner, 'Đối tác');
   assert.equal(vi.panel.noGuestBooked, 'Phòng chưa có khách. Thêm ít nhất một khách để Check-in.');
   assert.equal(vi.info.autoMoveToMain, 'Ghi tiền mặc định vào sổ quỹ chung', 'thay «Tự chuyển qua FOLIO Main» (R-08-02-9)');
-  assert.equal(vi.pay.readOnlyShort, 'Chỉ xem. Ghi đặt cọc, thanh toán, hoàn tiền ở Folio.');
   assert.equal(vi.history.hiddenByRole, 'Thao tác sửa đơn và sửa giá chỉ hiện với quyền Nhật ký hành động.');
   assert.equal(vi.history.batchTitle, '{{op}} (hàng loạt)');
   assert.equal(vi.history.batchLine, '{{total}} phòng · xong {{ok}} · lỗi {{errors}}');
   assert.equal(vi.grid.totalRooms, 'Phòng', 'bỏ chữ nội bộ «Phòng-đơn» ở chân lưới');
   for (const [lang, r] of [['vi', vi], ['en', en]]) {
-    for (const k of ['stayLabel', 'roomsGuests', 'plannedSub', 'paidSub', 'retryMoney']) assert.ok(r.band[k]?.trim(), `${lang}: band.${k}`);
+    for (const k of ['stayLabel', 'roomsGuests', 'paidSub', 'retryMoney']) assert.ok(r.band[k]?.trim(), `${lang}: band.${k}`);
     for (const k of ['adults', 'childrens', 'babies']) assert.ok(r.band.part[k]?.includes('{{n}}'), `${lang}: band.part.${k}`);
     for (const k of ['in', 'out', 'timePlanned', 'timeActual', 'movesFailed', 'people', 'folioRow', 'folioOpen', 'adultsLong', 'childrensLong']) assert.ok(r.panel[k]?.trim(), `${lang}: panel.${k}`);
     for (const k of ['stayDates', 'actual']) assert.equal(r.panel[k], undefined, `${lang}: #121 bỏ panel.${k} (thay bằng hai dòng Nhận / Trả)`);
-    for (const k of ['chipAll', 'footerNet', 'footerKind', 'noMatch', 'readOnlyShort']) assert.ok(r.pay[k]?.trim(), `${lang}: pay.${k}`);
     for (const k of ['at', 'room', 'what', 'user', 'act']) assert.ok(r.history.col[k]?.trim(), `${lang}: history.col.${k}`);
     assert.ok(r.history.kindAria?.trim() && r.history.caption?.trim(), `${lang}: history.kindAria / caption`);
     for (const k of ['stay', 'rooms', 'money', 'posted', 'deposit', 'plannedTip', 'paidTip']) assert.equal(r.band[k], undefined, `${lang}: bỏ band.${k}`);
-    for (const k of ['cardsAria', 'count', 'filtering', 'net', 'netTip', 'readOnlyNote']) assert.equal(r.pay[k], undefined, `${lang}: bỏ pay.${k}`);
+    assert.equal(r.pay, undefined, `${lang}: tab «Thanh toán» đã thay bằng «Giao dịch» — bỏ khối pay`);
   }
 });

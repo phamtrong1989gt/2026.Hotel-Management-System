@@ -114,24 +114,4 @@ public sealed class FolioDebtCleanupTests : IDisposable
         positive.Select(x => x.Balance).Should().Equal([40_000m, 9_000m]);
         negative.Select(x => x.Balance).Should().Equal([-90_000m]);
     }
-
-    [Fact]
-    public async Task GetTransaction_LyDoKhongHuyVaGhiLaiDuoc_ChiMoiKhiGiaoDichDuDieuKien()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var good = await _rig.PostAsync(request, _rig.WaterService, 3m, "s1");
-        var withAdjustment = await _rig.PostAsync(request, _rig.WaterService, 3m, "s2");
-        await AdjustQuantityAsync(request, withAdjustment, 1m, "a1");
-        var discount = _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, -5_000m, isDiscount: true);
-
-        var eligible = (await request.Service.GetTransaction(good)).Data;
-        var adjusted = (await request.Service.GetTransaction(withAdjustment)).Data;
-        var discounted = (await request.Service.GetTransaction(discount)).Data;
-
-        eligible.ReplaceBlockCode.Should().BeNull();
-        eligible.ReplaceBlockMessage.Should().BeNull();
-        adjusted.ReplaceBlockCode.Should().Be("HAS_ADJUSTMENT");
-        discounted.ReplaceBlockCode.Should().Be("REPLACE_NOT_ALLOWED");
-        discounted.ReplaceBlockMessage.Should().Contain("Giảm giá toàn đơn");
-    }
 }

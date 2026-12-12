@@ -3,7 +3,7 @@ using App.Modules.PMS.Persistence;
 
 namespace App.Modules.PMS.Application;
 
-/// <summary>Hằng số, mã lỗi, thông điệp và hàm thuần của ĐỢT 2 (A-111): chuyển trang / Folio (F-08-05), phiếu thanh toán (F-08-07), số dư và điều kiện trả phòng (F-08-09), thanh toán thay khách bỏ đi / các bill còn dư (F-08-03), huỷ và ghi lại (F-08-04).</summary>
+/// <summary>Hằng số, mã lỗi, thông điệp và hàm thuần của ĐỢT 2 (A-111): chuyển trang / Folio (F-08-05), phiếu thanh toán (F-08-07), số dư và điều kiện trả phòng (F-08-09), thanh toán thay khách bỏ đi / các bill còn dư (F-08-03).</summary>
 public static partial class FolioRules
 {
     /// <summary>Tối đa bill cho một lệnh thanh toán các bill còn số dư (R-08-03-30).</summary>
@@ -18,12 +18,28 @@ public static partial class FolioRules
     public const string CodePageInvalid = "PAGE_INVALID";
     public const string CodeFolioInvalid = "FOLIO_INVALID";
     public const string CodeSignRule = "SIGN_RULE";
+
+    /// <summary>Đền bù còn hiệu lực lớn hơn tiền dịch vụ còn lại của bill (R-08-02-38).</summary>
+    public const string CodeCompensationOver = "COMPENSATION_OVER";
+
+    // ── «Trả cho phòng» (R-08-03-41, dev 2026-12-11): phòng được TÍNH khoản tiền, độc lập với Folio chịu ghi; trống = theo Folio. ──
+    public const string PayForRoom = "ROOM";
+    public const string PayForDueRooms = "DUE_ROOMS";
+    public const string PayForNone = "NONE";
+    public const string MsgPayForInvalid = "Lựa chọn «Trả cho phòng» không hợp lệ";
+    public const string MsgPayForRoom = "Chọn phòng được trả cho";
+    public const string MsgPayForRefund = "Hoàn tiền hãy chọn một phòng hoặc «Không gắn phòng»";
+
+    /// <summary>Phòng-đơn đã có phí huỷ còn hiệu lực (R-06-11-16).</summary>
+    public const string CodeFeeAlreadyCharged = "FEE_ALREADY_CHARGED";
+
+    public static string MsgFeeAlreadyCharged(decimal amount)
+        => $"Phòng này đã ghi phí huỷ {FormatMoney(amount)}, muốn đổi số phí hãy huỷ dòng phí cũ trước";
     public const string CodeAdjustmentPair = "ADJUSTMENT_PAIR";
     public const string CodeAdjustedAfterClose = "ADJUSTED_AFTER_CLOSE";
     public const string CodeBalanceMismatch = "BALANCE_MISMATCH";
     public const string CodeBillNoDebt = "BILL_NO_DEBT";
     public const string CodeOnBehalfCap = "ONBEHALF_CAP";
-    public const string CodeReplaceNotAllowed = "REPLACE_NOT_ALLOWED";
     public const string CodeNoChange = "NO_CHANGE";
     public const string CodeServiceInactive = "SERVICE_INACTIVE";
     public const string CodePaymentRefRequired = "PAYMENTREF_REQUIRED";
@@ -36,10 +52,7 @@ public static partial class FolioRules
     public const string MsgAdjustedAfterClose = "Giao dịch đã được điều chỉnh sau Check-out hoặc sau đóng ngày, không chuyển trang hoặc chuyển Folio được";
     public const string MsgMoveBalanceMismatch = "Tổng số dư của đơn lệch sau khi chuyển; đã huỷ toàn bộ, không ghi gì";
     public const string MsgPayAllInput = "Lệnh thiếu số dư kỳ vọng của các bill, hãy mở lại hộp thoại rồi làm lại";
-    public const string MsgReplaceDiscountMissing = "Giao dịch cũ có chiết khấu, lệnh phải gửi lại chiết khấu (phần trăm hoặc số tiền; 0 nếu bỏ chiết khấu), hãy mở lại hộp rồi làm lại";
     public const string MsgNullLine = "Danh sách trong lệnh có dòng trống, hãy mở lại hộp rồi làm lại";
-    public const string MsgReplaceNoChange = "Chưa có thay đổi nào; không huỷ và ghi lại";
-    public const string MsgReplaceReason = "Phải nhập lý do huỷ và ghi lại";
     public const string MsgReceiptNoFolio = "Hãy chọn Folio";
     public const string MsgReceiptEmpty = "Folio này chưa có giao dịch";
     public const string MsgReceiptPageInvalid = "Trang không có giao dịch hiệu lực";
@@ -104,6 +117,46 @@ public static partial class FolioRules
         return null;
     }
 
+    /// <summary>Một dòng hiệu lực để so đền bù với tiền dịch vụ của bill (R-08-02-38).</summary>
+    /// <param name="Id">Mã giao dịch (dòng sắp ghi dùng số âm tạm).</param>
+    /// <param name="FolioReservationRoomId">Folio.</param>
+    /// <param name="Page">Trang.</param>
+    /// <param name="Total"><c>Total</c> có dấu.</param>
+    /// <param name="IsService">Doanh thu (<c>Nature</c> 0) không phải đền bù.</param>
+    /// <param name="IsCompensation">Đền bù.</param>
+    /// <param name="AdjustsId">Gốc của dòng điều chỉnh sau Check-out (ghi ở sổ quỹ chung) — tiền giảm tính về bill của gốc.</param>
+    public sealed record FolioCompensationRow(int Id, int? FolioReservationRoomId, int Page, decimal Total, bool IsService, bool IsCompensation, int? AdjustsId);
+
+    /// <summary>
+    /// Thao tác làm đền bù còn hiệu lực của một bill LỚN HƠN tiền dịch vụ còn lại (hoặc phần vượt lớn thêm) ⇒ trả (tiền dịch vụ, đền bù) của bill vi phạm đầu tiên; null = hợp lệ.
+    /// Bill đã vượt sẵn từ dữ liệu cũ chỉ bị chặn khi thao tác làm vượt thêm. Thuần.
+    /// </summary>
+    public static (decimal Service, decimal Compensation)? FindCompensationOver(IReadOnlyCollection<FolioCompensationRow> before, IReadOnlyCollection<FolioCompensationRow> after)
+    {
+        var old = CompensationByBill(before);
+        foreach (var (bill, now) in CompensationByBill(after).OrderBy(x => x.Key.Folio ?? int.MinValue).ThenBy(x => x.Key.Page))
+        {
+            var was = old.TryGetValue(bill, out var o) ? Math.Max(0, o.Compensation - o.Service) : 0;
+            if (now.Compensation > 0 && now.Compensation - now.Service > was)
+                return (now.Service, now.Compensation);
+        }
+
+        return null;
+    }
+
+    private static Dictionary<(int? Folio, int Page), (decimal Service, decimal Compensation)> CompensationByBill(IReadOnlyCollection<FolioCompensationRow> rows)
+    {
+        var byId = rows.ToDictionary(x => x.Id);
+        return rows.Select(x => (Bill: x.AdjustsId is { } rootId && byId.TryGetValue(rootId, out var root) ? (root.FolioReservationRoomId, root.Page) : (x.FolioReservationRoomId, x.Page), Row: x))
+            .GroupBy(x => x.Bill)
+            .ToDictionary(g => ((int?)g.Key.FolioReservationRoomId, g.Key.Page),
+                g => (g.Where(x => x.Row.IsService).Sum(x => x.Row.Total), 0m - g.Where(x => x.Row.IsCompensation).Sum(x => x.Row.Total)));
+    }
+
+    /// <summary>Câu chặn đền bù vượt tiền dịch vụ còn lại (R-08-02-38).</summary>
+    public static string MsgCompensationOver(decimal service, decimal compensation)
+        => $"Tiền dịch vụ còn lại của bill ({FormatMoney(service)}) nhỏ hơn số đền bù đang ghi ({FormatMoney(compensation)}), hãy huỷ dòng đền bù trước";
+
     /// <summary>
     /// Các đêm CÒN THIẾU tiền phòng của phòng-đơn thuê NGÀY (R-08-09-10, 11, 13): mỗi đêm d có d không trước ngày nhận, d KHÔNG sau ngày hệ thống và d NHỎ HƠN ngày trả kiểm phải ĐỦ; đêm đủ khi đã có giao dịch tiền phòng gốc hiệu lực (kể cả đã giảm hết do tặng đêm) hoặc được miễn (giá chốt 0, hoặc đêm bị cắt không còn hiệu lực).
     /// <paramref name="sameDayCheckout"/> true (ra trong ngày nhận phòng) ⇒ không đêm nào đòi tiền. Đêm của ngày hệ thống VẪN đòi.
@@ -130,8 +183,9 @@ public static partial class FolioRules
     }
 
     /// <summary>
-    /// Các số cuối Phiếu thanh toán (R-08-07-9, D89), tính trên giao dịch HIỆU LỰC của phạm vi in: «Tổng tiền dịch vụ» = tổng <c>Total</c> Revenue; «Tổng đã thanh toán» = |tổng <c>Total</c> Payment và Deposit| TRỪ tổng <c>Total</c> Refund (KHÔNG gồm công nợ);
-    /// «Công nợ đối tác» = |tổng <c>Total</c> Receivable| (dòng riêng, KHÔNG cộng vào đã thanh toán); «Còn lại» = tổng <c>Total</c> của phạm vi in = dịch vụ − đã thanh toán − công nợ.
+    /// Các số cuối Phiếu thanh toán (R-08-07-9, D89), tính trên giao dịch HIỆU LỰC của phạm vi in, số CÓ DẤU (dương = đã thu / đã ghi nợ ròng): «Tổng tiền dịch vụ» = tổng
+    /// <c>Total</c> Revenue; «Tổng đã thanh toán» = −tổng <c>Total</c> Payment, Deposit và Refund (KHÔNG gồm công nợ); «Công nợ đối tác» = −tổng <c>Total</c> Receivable
+    /// (dòng riêng); «Còn lại» = tổng <c>Total</c> = dịch vụ − đã thanh toán − công nợ.
     /// </summary>
     /// <param name="rows">(<c>Nature</c>, <c>PaymentKind</c>, <c>Total</c>) của giao dịch hiệu lực.</param>
     /// <returns>Dịch vụ, đã thanh toán, công nợ, còn lại.</returns>
@@ -142,6 +196,7 @@ public static partial class FolioRules
         var paymentDeposit = list.Where(x => x.Nature == 1 && x.PaymentKind is 0 or 1).Sum(x => x.Total);
         var refund = list.Where(x => x.Nature == 1 && x.PaymentKind == 2).Sum(x => x.Total);
         var receivable = list.Where(x => x.Nature == 1 && x.PaymentKind == 3).Sum(x => x.Total);
-        return (service, Math.Abs(paymentDeposit) - refund, Math.Abs(receivable), list.Sum(x => x.Total));
+        // Sổ ghi khoản thu / công nợ bằng số ÂM ⇒ đổi dấu (KHÔNG lấy trị tuyệt đối: đảo khoản thu của ngày trước làm phần ròng đổi chiều, phiếu phải in số âm).
+        return (service, 0m - (paymentDeposit + refund), 0m - receivable, list.Sum(x => x.Total));
     }
 }

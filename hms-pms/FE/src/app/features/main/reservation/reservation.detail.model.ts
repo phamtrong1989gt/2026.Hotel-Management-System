@@ -1,5 +1,5 @@
 // reservation.detail.model.ts — DTO / lệnh của hộp CHI TIẾT ĐƠN thiết kế lại 2026-12-03 (ui-design-detail.md; dev chốt UI-06-01-10…15). Khớp DTO / Command THẬT ở
-// BE/Modules/App.Modules.PMS/Application/{DTO,Command} (B1 GetPriceGrid · B2 PreviewRoomPrices / EditRoomPrices · B3 GetMoneySummary · B4 SearchPayments · B5 GetHistory).
+// BE/Modules/App.Modules.PMS/Application/{DTO,Command} (B1 GetPriceGrid · B2 PreviewRoomPrices / EditRoomPrices · B3 GetMoneySummary · B4 GetTransactions · B5 GetHistory).
 // Ngày giờ là chuỗi ISO `yyyy-MM-ddTHH:mm:ss` (một đêm = `…T00:00:00`); enum là SỐ.
 
 /** Mã khoá ô giá / lý do loại đêm — MỘT hàm luật ở máy chủ cho cả lưới và lệnh (ReservationPriceGridRules). */
@@ -9,7 +9,7 @@ export const PRICE_LOCK = { None: 'NONE', Posted: 'POSTED', Past: 'PAST', Final:
 export const PAYMENT_KIND = { Payment: 0, Deposit: 1, Refund: 2, PartnerDebt: 3 } as const;
 
 /** Loại mục lịch sử (B5 `kinds`). */
-export const HISTORY_KINDS = ['LOG', 'PRICE', 'MOVE', 'BATCH'] as const;
+export const HISTORY_KINDS = ['LOG', 'MONEY', 'PRICE', 'MOVE', 'BATCH'] as const;
 export type HistoryKind = (typeof HISTORY_KINDS)[number];
 
 export interface ReservationPriceGridCellDTO { date: string; price: number; isNET?: boolean | null; isManual: boolean; isPosted: boolean; lockReason: string }
@@ -57,15 +57,15 @@ export interface ReservationMoneySummaryDTO {
 
 export interface ReservationUserRefDTO { id: number; displayName?: string | null }
 
-/** B4 — một giao dịch thanh toán (CHỈ XEM): `amount` DƯƠNG theo loại; dòng đã huỷ `isCancelled`, trang 100. */
-export interface ReservationPaymentDTO {
-  id: number; dateSystem: string; createdDate: string; kind: number; serviceName: string; folioReservationRoomId?: number | null; folioLabel: string; page: number;
-  paymentRef?: string | null; amount: number; total: number; isCancelled: boolean; createdUser: number; createdUserObject?: ReservationUserRefDTO | null; note?: string | null;
+/** B4 `GetTransactions/{reservationId}` — một giao dịch của đơn (CHỈ XEM), cùng dấu với sổ: dịch vụ (`nature` 0) DƯƠNG, thanh toán (`nature` 1) ÂM; dòng đã huỷ `isCancelled`, trang 100. */
+export interface ReservationTransactionDTO {
+  id: number; folioKey: number; useReservationRoomId?: number | null; page: number; nature: number; paymentKind?: number | null; serviceName: string; paymentRef?: string | null;
+  quantity: number; price: number; discount: number; taxFee: number; total: number; isCancelled: boolean; dateSystem: string; createdDate: string;
+  createdUser: number; createdUserObject?: ReservationUserRefDTO | null; note?: string | null;
 }
-export interface ReservationPaymentKindTotalDTO { kind: number; amount: number; count: number }
-export interface ReservationPaymentListDTO {
-  reservationId: number; items: ReservationPaymentDTO[]; total: number; pageIndex: number; pageSize: number; totalsByKind: ReservationPaymentKindTotalDTO[]; paidNet: number;
-}
+/** Một Folio của đơn: `key` 0 = sổ quỹ chung; còn lại = mã phòng-đơn (trùng số Folio ở màn Folio), kèm số phòng và trạng thái phòng-đơn. */
+export interface ReservationFolioDTO { key: number; roomCode?: string | null; status?: number | null }
+export interface ReservationTransactionListDTO { reservationId: number; folios: ReservationFolioDTO[]; items: ReservationTransactionDTO[]; truncated: boolean }
 
 export interface ReservationHistoryChangeDTO { field: string; label: string; oldValue?: string | null; newValue?: string | null }
 /** B5 — một mục dòng thời gian (máy chủ đã tách câu nhật ký; FE KHÔNG phân tích chuỗi). */

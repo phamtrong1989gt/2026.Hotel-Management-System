@@ -14,6 +14,9 @@ public static partial class ReservationHistoryRules
     /// <summary>Thao tác đơn (adm.Log, trừ nhóm Giá / Đổi phòng / Hàng loạt).</summary>
     public const string KindLog = "LOG";
 
+    /// <summary>Tiền (ghi dịch vụ / thu / huỷ / tách / chuyển giao dịch — nhật ký của Folio, decisions #157).</summary>
+    public const string KindMoney = "MONEY";
+
     /// <summary>Giá (adm.Log của sửa giá theo đêm / đổi nhóm nguồn khách / đổi đối tác).</summary>
     public const string KindPrice = "PRICE";
 
@@ -24,7 +27,7 @@ public static partial class ReservationHistoryRules
     public const string KindBatch = "BATCH";
 
     /// <summary>Mọi loại theo thứ tự hiển thị chip.</summary>
-    public static readonly string[] AllKinds = [KindLog, KindPrice, KindMove, KindBatch];
+    public static readonly string[] AllKinds = [KindLog, KindMoney, KindPrice, KindMove, KindBatch];
 
     /// <summary>Số mục mặc định / tối đa mỗi lượt.</summary>
     public const int DefaultTake = 50;
@@ -44,6 +47,9 @@ public static partial class ReservationHistoryRules
     /// <summary>Thứ tự nguồn trong con trỏ khi cùng thời điểm (adm.Log &gt; đổi phòng &gt; lô).</summary>
     public const int RankLog = 3;
 
+    /// <summary>Số dòng nhật ký tiền mới nhất đọc tối đa cho một đơn (danh sách có trần).</summary>
+    public const int MaxMoneyLines = 10000;
+
     /// <summary>Hạng nguồn đổi phòng.</summary>
     public const int RankMove = 2;
 
@@ -51,7 +57,7 @@ public static partial class ReservationHistoryRules
     public const int RankBatch = 1;
 
     /// <summary>Câu khi loại không hợp lệ.</summary>
-    public const string MsgKindInvalid = "Loại lịch sử không hợp lệ (chỉ LOG, PRICE, MOVE, BATCH)";
+    public const string MsgKindInvalid = "Loại lịch sử không hợp lệ (chỉ LOG, MONEY, PRICE, MOVE, BATCH)";
 
     /// <summary>Câu khi con trỏ hỏng.</summary>
     public const string MsgCursorInvalid = "Con trỏ tải thêm không hợp lệ — tải lại tab Lịch sử";

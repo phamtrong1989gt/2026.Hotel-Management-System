@@ -66,21 +66,20 @@ test('R2 #104: tải lại Tồn gửi NGÀY + GIỜ nhận / trả (nhận sớ
 
 // ─────────── D1–D3 ───────────
 
-test('DT-D1 → V2-7 (UI-06-01-18 dev chốt CÓ): ít đêm ⇒ «Loại phòng» nhận phần dư (bảng = đúng bề ngang khung, không mảng trắng), «Tổng» 130 px SÁT đêm cuối và vẫn dính mép phải; nhiều đêm ⇒ Loại phòng giữ tối thiểu, cuộn ngang', async () => {
+test('DT-D1 → V2-7 (UI-06-01-18 dev chốt CÓ): ít đêm ⇒ «Loại phòng» nhận phần dư (bảng = đúng bề ngang khung, không mảng trắng), nhóm tiền SÁT đêm cuối và vẫn dính mép phải; nhiều đêm ⇒ Loại phòng giữ tối thiểu, cuộn ngang', async () => {
   const { mod: d, cleanup } = await loadTs(join(DIR, 'reservation.detail.util.ts'));
   cleanups.push(cleanup);
-  assert.equal(d.GRID_TOTAL_WIDTH, 130);
-  // #113 → #121: khung 1480 px, 3 đêm: 5 cột trái (500) + «Nhận / Trả» 116 + 3 × 110 + nhóm dính phải (434) = 1380 ⇒ Loại phòng = 116 + (1480 − 1380) = 216 (4 đêm nay đã quá khung)
-  assert.equal(d.typeColumnWidth(1480, 3), 216, 'Loại phòng nhận phần dư');
+  // #113 → #121 → #145: khung 1480 px, 3 đêm: 5 cột trái (500) + «Nhận / Trả» 116 + 3 × 110 + nhóm dính phải (344) = 1290 ⇒ Loại phòng = 116 + (1480 − 1290) = 306
+  assert.equal(d.typeColumnWidth(1480, 3), 306, 'Loại phòng nhận phần dư');
   assert.equal(d.gridWidth(3) - 116 + d.typeColumnWidth(1480, 3), 1480, 'bảng = đúng bề ngang khung (nhóm phải sát mép phải, sát đêm cuối)');
   assert.equal(d.typeColumnWidth(900, 30), 116, 'nhiều đêm ⇒ tối thiểu 116 px (cuộn ngang)');
-  assert.equal(d.typeColumnWidth(1490.7, 4), 116, 'vừa khít ⇒ tối thiểu (làm tròn xuống, không tràn 1 px)');
-  assert.equal(d.typeColumnWidth(1491.2, 4), 117, 'dư 1 px ⇒ nhận đúng 1 px');
+  assert.equal(d.typeColumnWidth(1400.7, 4), 116, 'vừa khít ⇒ tối thiểu (làm tròn xuống, không tràn 1 px)');
+  assert.equal(d.typeColumnWidth(1401.2, 4), 117, 'dư 1 px ⇒ nhận đúng 1 px');
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
-  assert.match(ts, /\{ key: 'total', label: 'reservation\.grid\.total', type: 'number', decimals: 0, width: `\$\{GRID_TOTAL_WIDTH\}px`, headerTooltip: 'reservation\.grid\.totalTip', value: \(row\) => row\.total \}/, 'Tổng 130 px cố định');
+  assert.ok(!/key: 'total'/.test(ts), '#145: bỏ cột «Tổng»');
   assert.match(ts, /\{ key: 'type', label: 'reservation\.grid\.colType', width: `var\(--rv-type-w, \$\{GRID_LEFT_COLS\[3\]\.width\}px\)`/, 'Loại phòng theo biến màn đo');
   assert.match(ts, /const type = typeColumnWidth\(frame\.clientWidth, this\.shownCols\.length, this\.nightWidth, end, this\.timesWidth\);(?:[ \t]*\/\/[^\n]*)?\s*if \(type !== this\.typePx\) \{ this\.typePx = type; host\.style\.setProperty\('--rv-type-w', `\$\{type\}px`\); \}/);
-  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.html')), /\[stickyEnd\]="gridStickyEnd"/, '#113 / #114: nhóm dính mép phải (lõi) — 4 cột khi khung rộng, chỉ «Tổng» khi hẹp');
+  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.html')), /\[stickyEnd\]="gridStickyEnd"/, '#113 / #114: nhóm dính mép phải (lõi) — 3 cột khi khung rộng, chỉ «Số dư Folio» khi hẹp');
 });
 
 test('DT-D2 / D3 (v2 V2-5): thanh cuộn ngang mảnh, rãnh cùng nền hàng tổng; MỘT đường dưới hàng chip = khuôn .g-table-wrap + g-list-toolbar + bảng [framed]=false của lõi (không CSS tự vẽ vạch)', () => {

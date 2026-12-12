@@ -53,6 +53,7 @@ public partial class ReservationBatchService : IReservationBatchService
     private readonly CommandRequestGuard _guard;
     private readonly IMemoryCache _cache;
     private readonly IFolioBalanceView _folioBalance;   // decisions #106 mục 2: cờ tiền giờ / phụ phí của dòng Check-out (VW-06, chỉ đọc)
+    private readonly IFolioCheckoutGate _folioGate;   // Xem trước Check-out: số dư Folio khác khi trả phòng cuối (chỉ đọc)
     private readonly ICustomerDirectory? _customers;   // dev 2026-12-03 (review vệ tinh A — G7): họ tên khách đã gán ở bảng kết quả lô nhập (VW-09, chỉ đọc); null ⇒ chỉ mã
 
     /// <summary>Hàm làm gì: khởi tạo dịch vụ lô. Tham số: phụ thuộc DI (lệnh đơn lẻ, repository có phạm vi, nhận lô, VW-01, CMD-04, kho tệp tạm, bộ đọc xlsx của lõi, sự kiện, nhật ký, giao dịch, bộ nhớ đệm bảng xem trước nhập khách, VW-06 cờ tiền giờ / phụ phí).</summary>
@@ -84,6 +85,7 @@ public partial class ReservationBatchService : IReservationBatchService
         ICommandRequestRepository commandRequests,
         IMemoryCache cache,
         IFolioBalanceView folioBalance,
+        IFolioCheckoutGate folioGate,
         ICustomerDirectory? customers = null)
     {
         _logger = logger;
@@ -113,6 +115,7 @@ public partial class ReservationBatchService : IReservationBatchService
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
         _cache = cache;
         _folioBalance = folioBalance;
+        _folioGate = folioGate;
         _customers = customers;
     }
 
