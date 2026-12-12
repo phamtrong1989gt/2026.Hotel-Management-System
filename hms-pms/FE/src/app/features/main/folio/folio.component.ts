@@ -3,6 +3,7 @@
 // [dev 2026-12-09, bản mẫu đã chốt] Cột vẽ theo câu hỏi của THU NGÂN khi khách đến đóng tiền: mỗi ô MỘT dòng; cột nào máy chủ lọc được thì có ô lọc (chữ · trạng thái · đối tác · khoảng ngày); đơn ĐANG Ở đứng trước (`inHouseFirst` — người dùng chọn cột sắp thì theo cột).
 // Ô «Người đặt» gửi `keyword` (tìm chung: mã · người đặt · tên đặt phòng · điện thoại · đối tác · số phòng · khách đang ở — lessons #23). Chip «Đang ở» · «Đi hôm nay» · «Còn nợ» = lối tắt `shortcut` 3 / 2 / 5 của Đặt phòng (mở màn KHÔNG chip nào sáng = lấy tất cả đơn; đang tìm CHỮ thì không gửi).
 // Mã phòng và Folio còn nợ bị số dư cả đơn che lấy từ `Folio/GetOrderSummaries`. Chỉ dùng lớp lõi, KHÔNG SCSS riêng.
+// [dev 2026-12-12] «Tính tiền phòng toàn khách sạn» chuyển từ màn Đóng ngày về đây (module chuyên trách). `?reservationId=` trên địa chỉ (vd «Mở chỗ sửa» của Đóng ngày) mở thẳng Folio của đơn đó.
 import { ChangeDetectionStrategy, Component, Injector } from '@angular/core';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
@@ -15,6 +16,7 @@ import { FolioPickerService } from './folio.service';
 import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, balanceTone, briefRooms, checkKeyword, folioDate, folioMoney, noRoomLabelKey, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
 import { RESERVATION_STATUS_PILL, collectedText, roomsGuestsParams, signedMoneyText, statusOptions } from '../reservation/reservation.list.util';
 import { FolioMainComponent } from './main/folio-main.component';
+import { FolioRoomChargeData, FolioRoomChargeDialogComponent } from './room-charge/folio-room-charge-dialog.component';
 import { FolioSettingFormComponent } from './setting/folio-setting-form.component';
 
 @Component({
@@ -46,7 +48,7 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
     col('departure', { label: 'folio.orderList.col.departure', width: '116px', sortable: false, cell: cellText(), find: findDateRange({ compact: true }) }),
     col('serviceAmount', { label: 'folio.orderList.col.service', width: '110px', sortable: false, align: 'right', cell: cellText() }),
     col('paidAmount', { label: 'folio.orderList.col.paid', width: '110px', sortable: false, align: 'right', cell: cellText() }),
-    col('partnerName', { width: '146px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
+    col('partnerName', { width: '200px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
     col('createdUser', { width: '170px', sortable: false, hidden: true, cell: cellUser('createdUserObject') }),
     col('createdDate', { width: '170px', hidden: true, cell: cellDate(), find: findDateRange({ compact: true }) }),
     colAction(),
@@ -85,6 +87,15 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
     ];
     this.statusItems = statusOptions((key) => this.translate.instant(key));
     super.ngOnInit();
+    this.openFromAddress();
+  }
+
+  /** `?reservationId=` không phải ô lọc: gỡ khỏi tham số TRƯỚC lần tải đầu (bảng gọi sau khi dựng xong, địa chỉ được ghi lại không còn nó) rồi mở Folio của đơn. */
+  private openFromAddress(): void {
+    const params = this.params as Record<string, unknown>;
+    const id = Number(params['reservationId']);
+    delete params['reservationId'];
+    if (Number.isInteger(id) && id > 0) this.openFolio({ id } as FolioReservationRow);
   }
 
   /** Cỡ trang mặc định 50 (Đặt phòng chỉ nhận 20 / 50 / 100). */
@@ -181,9 +192,13 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
   /** Ghi giá trị ô lọc vào tham số tìm kiếm. */
   setFindValue(column: any, value: unknown): void { (this.params as any)[this.findKey(column)] = value; }
 
-  /** Nút đầu trang: Cấu hình Folio (đọc cho mọi người có Index; sửa cần Edit) + nút nền. */
+  /** Được tính tiền phòng (Folio/PostRoomCharge) — khoá chưa nạp ⇒ không. */
+  get canChargeRooms(): boolean { return !!this.roleKey.PostRoomCharge && this.hasRole(this.roleKey.PostRoomCharge); }
+
+  /** Nút đầu trang: Tính tiền phòng toàn khách sạn (quyền PostRoomCharge) · Cấu hình Folio (đọc cho mọi người có Index; sửa cần Edit) + nút nền. */
   get pageActions() {
     return [
+      ...(this.canChargeRooms ? [pageBtn('hotel', this.translate.instant('folio.menu.roomChargeHotel'), () => this.openHotelRoomCharge(), { role: this.roleKey.PostRoomCharge, out: true })] : []),
       pageBtn('settings', this.translate.instant('folio.menu.setting'), () => this.openSetting(), { role: this.roleKey.Index, readSafe: true, out: false }),   // việc hiếm ⇒ menu ⋮
       ...this.basePageActions,
       this.baseHelpAction,
@@ -212,6 +227,16 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
       data: { reservationId: row.id, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onChanged: () => this.searchPage() },
       autoFocus: false, panelClass: ['dialog-fullscreen'],
     });
+  }
+
+  /** Hộp tính tiền phòng THEO NGÀY cho mọi phòng đang ở của khách sạn (không gắn đơn); ghi xong ⇒ nạp lại trang đang xem. */
+  openHotelRoomCharge(): void {
+    if (!this.canChargeRooms) return;
+    const data: FolioRoomChargeData = {
+      reservationId: 0, bookingReference: '', folioKey: null, page: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey,
+      bindingCode: 'ROOM_DAY', hotelWide: true, onChanged: () => this.searchPage(),
+    };
+    this.dialog.open(FolioRoomChargeDialogComponent, { data, autoFocus: false, disableClose: true, panelClass: ['dialog-2xl'] });
   }
 
   /** Mở M25 «Cấu hình Folio». */

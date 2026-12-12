@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-12 (VIBE) · `fp` = `eceefb8c45ced8a1`
-- Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE CHƯA.
+- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `cd4b67e3c575962e`
+- Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-12 (#81): đầu trang danh sách Folio có nút «Tính tiền phòng toàn khách sạn» (chuyển từ Đóng ngày); chờ dev xem. Đã soát độc lập + kiểm lại 2026-12-13.
 - 2026-12-12: sửa theo soát độc lập (decisions #79, #80): huỷ / điều chỉnh một phần khi đơn có đền bù ⇒ khoá Reservation độc quyền; Chia chuẩn hoá trùng đích theo phòng thực tế; «Cancelled» ở câu loại trừ hàng loạt Reservation; api.yaml thêm `RoomDue` + `COMPENSATION_OVER`. API đang chạy cần khởi động lại để nạp; chưa review độc lập, chưa commit.
 - 2026-12-11: «Chia cho các phòng» (#71) xong máy chủ + màn thật + đặc tả, đã bấm thử tới hộp hỏi lại (CHƯA bấm ghi thật); API đang chạy cần khởi động lại; chưa review độc lập, chưa commit.
 - 2026-12-11: số tổng hợp chỉ còn Tiền DV · Tiền thanh toán (#69), đã bấm thử trên trình duyệt; chia theo loại ở BÁO CÁO dev để sau.

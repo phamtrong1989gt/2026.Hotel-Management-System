@@ -7,7 +7,7 @@ namespace App.Tests.PMS.Modules.NightAudit;
 
 /// <summary>
 /// Kiểm do module CHỦ dữ liệu cài và đăng ký vào GATE-05 (A-114 mục 2), chạy qua dịch vụ MOD-11 thật: NA-08 (MOD-10) luôn chặn khi còn ca của người khác (#47) và bỏ ca của chính người đóng; NA-03 / NA-04 (MOD-06);
-/// NA-34 (MOD-08) niêm phong của D ghi vào dòng Close và lệch ⇒ Cảnh báo cao ở lần sau; đăng ký THẬT ở <c>AddPmsModule</c> có đủ 9 kiểm (bỏ một dòng ⇒ đỏ).
+/// NA-34 (MOD-08) niêm phong của D ghi vào dòng Close và lệch ⇒ Cảnh báo cao ở lần sau; đăng ký THẬT ở <c>AddPmsModule</c> có đủ kiểm của module chủ (bỏ một dòng ⇒ đỏ).
 /// </summary>
 public sealed class NightAuditOwnerChecksTests : IDisposable
 {
@@ -67,9 +67,11 @@ public sealed class NightAuditOwnerChecksTests : IDisposable
     public async Task NA34_NiemPhongNgayD_GhiVaoDongClose_LechThiCanhBaoCao()
     {
         var tx = _rig.Folio.Shift.Transaction(0, -300_000m, isCash: true);
-        _rig.Base.Execute($"UPDATE \"Transaction\" SET DateSystem = '2026-11-21 00:00:00', Nature = 1 WHERE Id = {tx}");
+        // Dòng thu đúng như lệnh ghi thật (tiền trước thuế = tổng, không trỏ ca lạ) — NA-16 / NA-18 cũng soát dòng này.
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET DateSystem = '2026-11-21 00:00:00', Nature = 1, PaymentKind = 0, ShiftId = NULL, TotalFirstTax = '-300000.0' WHERE Id = {tx}");
 
-        var closed = await _rig.Request().Service.CloseDay(_rig.Close("seal-1"));
+        // Đơn đã đóng từ trước có giao dịch hôm nay ⇒ NA-20 Cảnh báo cần lý do.
+        var closed = await _rig.Request().Service.CloseDay(_rig.Close("seal-1", reasons: new() { ["NA-20"] = "Thu thêm cho đơn đã trả phòng" }));
         closed.Status.Should().BeTrue(closed.Message);
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE SealTransactionCount = 1 AND CAST(SealPayment AS REAL) = -300000 AND CAST(SealCash AS REAL) = -300000 AND CAST(SealRevenue AS REAL) = 0").Should().Be(1);
 
@@ -80,14 +82,34 @@ public sealed class NightAuditOwnerChecksTests : IDisposable
     }
 
     [Fact]
-    public void DangKyThat_AddPmsModule_CoDuChinKiem()
+    public void DangKyThat_PhuDuMoiCapBatBuocCuaNA32()
+    {
+        // Dựng từng kiểm đã đăng ký (hàm dựng chỉ gán trường) để đọc mô tả: thiếu MỘT cặp là Đóng ngày thật bị chặn ở NA-32.
+        var covered = App.Modules.PMS.PmsModule.AddPmsModule(new Microsoft.Extensions.DependencyInjection.ServiceCollection())
+            .Where(d => d.ServiceType == typeof(INightAuditCheck))
+            .Select(d => d.ImplementationType!.GetConstructors().Single())
+            .Select(ctor => ((INightAuditCheck)ctor.Invoke(new object?[ctor.GetParameters().Length])).Descriptor)
+            .Select(x => (x.CheckCode, x.Module))
+            .ToHashSet();
+
+        NightAuditRules.RequiredClosePairs.Where(x => !covered.Contains(x)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DangKyThat_AddPmsModule_CoDuKiemCuaModuleChu()
     {
         var registered = App.Modules.PMS.PmsModule.AddPmsModule(new Microsoft.Extensions.DependencyInjection.ServiceCollection())
             .Where(d => d.ServiceType == typeof(INightAuditCheck)).Select(d => d.ImplementationType!.Name).ToList();
 
-        registered.Should().Contain(new[] {   // review m8: «ít nhất 9 kiểm này» — chuỗi khác (Stock, Declaration, RoomPlan…) sẽ đăng ký thêm
-           
+        registered.Should().Contain(new[] {   // review m8: «ít nhất các kiểm này» — chuỗi khác (Stock, Declaration, RoomPlan…) sẽ đăng ký thêm
             nameof(ReservationDueCheckoutNightAuditCheck), nameof(ReservationNotArrivedNightAuditCheck), nameof(ReservationHoldExpiredNightAuditCheck), nameof(ReservationNewDayReopenCheck),
-            nameof(FolioRoomChargeNightAuditCheck), nameof(FolioClosedOrderBalanceNightAuditCheck), nameof(FolioSealNightAuditCheck), nameof(FolioNewDayReopenCheck), nameof(ShiftOpenNightAuditCheck) });
+            nameof(FolioRoomChargeNightAuditCheck), nameof(FolioClosedOrderBalanceNightAuditCheck), nameof(FolioSealNightAuditCheck), nameof(FolioNewDayReopenCheck), nameof(ShiftOpenNightAuditCheck),
+            nameof(FolioDuplicateRoomChargeNightAuditCheck), nameof(FolioWrongAmountNightAuditCheck), nameof(FolioCancelPairNightAuditCheck), nameof(FolioCrossReferenceNightAuditCheck),
+            nameof(FolioFinalRoomNightAuditCheck), nameof(FolioClosedOrderTransactionNightAuditCheck), nameof(FolioWrongDateNightAuditCheck), nameof(FolioRoomPriceMismatchNightAuditCheck),
+            nameof(FolioPartnerDebtMismatchNightAuditCheck), nameof(FolioRoomDayBindingNightAuditCheck), nameof(ReservationRoomConflictNightAuditCheck), nameof(ReservationStatusMismatchNightAuditCheck) });
+
+        // Mọi cặp (mã kiểm, module) bắt buộc của MOD-06 / MOD-08 đều có kiểm thật — rig dựng đúng tổ hợp đăng ký.
+        var covered = _rig.Request(fullCoverage: false).Checks.Select(x => (x.Descriptor.CheckCode, x.Descriptor.Module)).ToHashSet();
+        NightAuditRules.RequiredClosePairs.Where(x => (x.Module is "MOD-06" or "MOD-08") && !covered.Contains(x)).Should().BeEmpty();
     }
 }

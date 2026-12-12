@@ -1,28 +1,32 @@
-// close/night-audit-close.component.ts — F-11-02 M1 «Màn Đóng ngày» (screens.yaml NightAuditCloseBoard, analytics-dashboard mượn khuôn — UI-11-02-1). Route `night-audit/close` (cùng controller NightAudit, quyền CloseDay — decisions #19).
-// Mở màn / «Kiểm tra lại» = MỘT lượt xem trước MỚI (PreviewClose; R-11-02-6, 7; không tự làm mới định kỳ — UI-11-02-6). Đổi trang / lọc Module · Mức đọc bản lưu tạm (CloseIssues) — KHÔNG tải lại bảng Kết quả kiểm;
+// close/night-audit-close.component.ts — F-11-02 M1 «Đóng ngày» (screens.yaml NightAuditCloseBoard, analytics-dashboard mượn khuôn — UI-11-02-1). HỘP `dialog-2xl` mở từ trang Ngày hệ thống (dev 2026-12-13: không tách trang; cùng controller NightAudit, quyền CloseDay — decisions #19).
+// Mở hộp / «Kiểm tra lại» = MỘT lượt xem trước MỚI (PreviewClose; R-11-02-6, 7; không tự làm mới định kỳ — UI-11-02-6). Đổi trang / lọc Module · Mức đọc bản lưu tạm (CloseIssues) — KHÔNG tải lại bảng Kết quả kiểm;
 // quá 60 phút kể từ lần đọc cuối, hoặc máy chủ báo `restarted` (bản lưu tạm mất) ⇒ chạy lượt xem trước mới (PREVIEW_EXPIRED không báo lỗi). Nút «Đóng ngày» khoá theo `closeLockReason` (chú thích nêu lý do) và mở M2.
 // Theo khách sạn (lessons #25): đổi vai trò / khách sạn ⇒ bỏ lượt đang bay, xoá lọc, xem trước lại; phản hồi của lượt cũ / khách sạn khác bị bỏ (số lượt + so `hotelId`).
 
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
-import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { GEmptyStateComponent, GErrorStateComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
-import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
-import { NightAuditClosePreviewDTO, NightAuditIssueDTO, NightAuditIssueLevel } from '../night-audit.model';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { NightAuditClosePreviewDTO, NightAuditIssueDTO, NightAuditIssueLevel, NightAuditPopupData } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
+import { NightAuditBandComponent, NightAuditFact } from '../parts/night-audit-band.component';
 import {
-  NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditBand, NightAuditFixTarget, closeBand, closeLockReason, dayText, failClosedRoleKeys, moduleOptions, previewExpired, staleTurn,
+  NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, closeLockReason, codeName, dayText, failClosedRoleKeys, moduleOptions, previewExpired, staleTurn, openInNewTab
 } from '../night-audit.util';
-import { NightAuditCheckTableComponent } from '../parts/night-audit-check-table.component';
-import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
+import { NightAuditCloseSummaryComponent } from '../parts/night-audit-close-summary.component';
+import { NightAuditChoice, NightAuditCloseWorkComponent } from '../parts/night-audit-close-work.component';
 import { NightAuditCloseConfirmComponent } from './night-audit-close-confirm.component';
+import { NightAuditLogComponent } from '../log/night-audit-log.component';
 
 @Component({
   selector: 'app-night-audit-close',
   templateUrl: './night-audit-close.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
+  styleUrl: './night-audit-close.component.scss',
+  imports: [SharedModule, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, NightAuditCloseSummaryComponent, NightAuditCloseWorkComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -54,20 +58,29 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Lọc bảng Vướng (trống = Tất cả). */
   moduleFilter = '';
   levelFilter = '';
-  /** Lựa chọn của ô lọc Mức (đã dịch). */
-  levelOptions: { id: string; name: string }[] = [];
+  /** Lựa chọn của ô lọc Module (dựng từ bảng Kết quả kiểm của lượt đang xem). */
+  moduleChoices: NightAuditChoice[] = [];
 
   /** Lần đọc bản lưu tạm gần nhất (ms) — quá 60 phút ⇒ xem trước lại. */
   private lastReadAt: number | null = null;
   /** Số lượt đọc: phản hồi của lượt cũ bị bỏ. */
   private seq = 0;
   private destroyed = false;
+  private openedHotel: unknown;
   private sub?: Subscription;
 
-  /** Dựng màn: gắn service vào lớp nền (quyền, hộp thoại). */
-  constructor(injector: Injector) {
+  /** Dựng hộp: gắn service vào lớp nền (quyền, hộp thoại), nhớ khách sạn lúc mở. */
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<NightAuditCloseComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: NightAuditPopupData,
+  ) {
     super(injector, NightAuditService);
+    this.openedHotel = this.roleContext.currentDepartment;
   }
+
+  /** Đóng hộp (nút × và Esc). */
+  close(): void { this.dialogRef.close(); }
 
   /** FAIL-CLOSED quyền (RD-75) cho Index · Detail · CloseDay · ReopenDay. */
   override initGetRoleKey() {
@@ -76,25 +89,27 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     failClosedRoleKeys(this.roleKey, declared);
   }
 
-  /** Khởi tạo lớp nền, dựng lựa chọn Mức, rồi — CHỈ khi có quyền CloseDay — chạy lượt xem trước đầu tiên. */
+  /** Khởi tạo lớp nền rồi — CHỈ khi có quyền CloseDay — chạy lượt xem trước đầu tiên. */
   override ngOnInit() {
     super.ngOnInit();
-    this.levelOptions = [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...NIGHT_AUDIT_LEVELS.map((l) => ({ id: l, name: this.translate.instant(`night-audit.level.${l}`) }))];
     if (this.hasRole(this.roleKey.CloseDay)) this.runPreview();
   }
 
-  /** Rời màn: lượt đang bay không được ghi vào màn đã đóng. */
+  /** Đóng hộp: lượt đang bay không được ghi vào hộp đã đóng. */
   ngOnDestroy(): void {
     this.destroyed = true;
     this.sub?.unsubscribe();
   }
 
-  /** Đổi vai trò / khách sạn: dữ liệu cũ thuộc khách sạn khác ⇒ xoá, bỏ lọc, xem trước lại. */
-  protected override onContextChanged(_change: ContextChange): void {
+  /** Đổi khách sạn thật (không tính đồng bộ danh mục): dữ liệu cũ thuộc khách sạn khác ⇒ xoá, bỏ lọc, xem trước lại. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
+    this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
     this.issues = [];
     this.moduleFilter = '';
     this.levelFilter = '';
+    this.moduleChoices = [];
     if (this.hasRole(this.roleKey.CloseDay)) this.runPreview();
   }
 
@@ -104,41 +119,27 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     return this.preview?.hotelName ? `${title} · ${this.preview.hotelName}` : title;
   }
 
+  /** Dải ô đầu hộp: Ngày hệ thống D · Ngày đồng hồ C · Ngày sau khi đóng D + 1. */
+  get facts(): NightAuditFact[] {
+    const p = this.preview;
+    return [
+      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
+      { label: 'night-audit.clockDate', value: dayText(p?.clockDate) || '—' },
+      { label: 'night-audit.closeDay.nextDate', value: dayText(p?.nextDate) || '—' },
+    ];
+  }
+
   /** Lý do khoá nút «Đóng ngày» (khoá dịch) — null = mở. */
   get lockReason(): string | null {
     return closeLockReason(this.preview, this.state === 'loading' || this.refreshing);
   }
 
-  /** Dải trạng thái (null khi khách sạn chưa có ngày hệ thống). */
-  get band(): NightAuditBand | null {
-    return closeBand(this.preview);
-  }
-
-  /** Hàng thông tin chỉ đọc: Ngày hệ thống D · Ngày đồng hồ C · Ngày sau khi đóng D + 1. */
-  get infoOptions(): CtInfoOption[] {
-    const p = this.preview;
-    return [
-      { label: this.translate.instant('night-audit.businessDate'), isTranslate: false, value: dayText(p?.businessDate), valueClass: 'g-text--strong' },
-      { label: this.translate.instant('night-audit.clockDate'), isTranslate: false, value: dayText(p?.clockDate) },
-      { label: this.translate.instant('night-audit.closeDay.nextDate'), isTranslate: false, value: dayText(p?.nextDate), valueClass: 'g-text--strong' },
-    ];
-  }
-
-  /** Lựa chọn ô lọc Module (từ bảng Kết quả kiểm). */
-  get moduleChoices(): { id: string; name: string }[] {
-    return [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...moduleOptions(this.preview?.checks)];
-  }
-
-  /** Nút đầu trang (header lọc theo quyền): Kiểm tra lại (viền) · Đóng ngày (chính, khoá kèm chú thích) · Nhật ký đóng ngày · Trợ giúp. KHÔNG Xuất / Lịch sử (UI-11-02-8). */
+  /** Nút đầu trang (header lọc theo quyền): Kiểm tra lại (viền, khoá khi chưa có ngày hệ thống) · Nhật ký đóng ngày (hiện thẳng) · Trợ giúp. «Đóng ngày» nằm TRONG khối trạng thái (dev 2026-12-12). KHÔNG Xuất / Lịch sử (UI-11-02-8). */
   get pageActions() {
     const busy = this.state === 'loading' || this.refreshing;
-    const lock = this.lockReason;
     return [
-      pageBtn('refresh', this.translate.instant('night-audit.closeDay.recheck'), () => this.runPreview(), { role: this.roleKey.CloseDay, out: true, loading: busy, readSafe: true }),
-      pageBtn('event_available', this.translate.instant('night-audit.closeDay.title'), () => this.openConfirm(), {
-        role: this.roleKey.CloseDay, out: true, primary: true, disabled: lock !== null, tooltip: lock ? this.translate.instant(lock) : '',
-      }),
-      pageBtn('history', this.translate.instant('night-audit.log.title'), () => this.go(['night-audit', 'log']), { role: this.roleKey.Index, out: false, readSafe: true }),
+      pageBtn('refresh', this.translate.instant('night-audit.closeDay.recheck'), () => this.runPreview(), { role: this.roleKey.CloseDay, out: true, loading: busy, readSafe: true, disabled: this.preview?.hasBusinessDate === false }),
+      pageBtn('history', this.translate.instant('night-audit.log.title'), () => this.openLog(), { role: this.roleKey.Index, out: true, readSafe: true }),
       this.baseHelpAction,
     ];
   }
@@ -170,6 +171,7 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Nhận một lượt xem trước: thay toàn bộ (tổng quan, Kết quả kiểm, trang đầu Vướng), về trang 1, ghi mốc đọc. */
   private apply(dto: NightAuditClosePreviewDTO): void {
     this.preview = dto;
+    this.moduleChoices = moduleOptions(dto.checks, (m) => codeName((key) => this.translate.instant(key), 'module', m));
     this.issues = dto.issues ?? [];
     this.issueTotal = dto.issueTotal ?? 0;
     this.pageIndex = 1;
@@ -188,10 +190,11 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     else this.state = 'error';
   }
 
+  // Đang xem trước lại (`refreshing`): đọc riêng trang sẽ huỷ lượt đó và để vạch tiến trình kẹt ⇒ chạy lại lượt xem trước (đã mang bộ lọc đang chọn).
   /** Đọc một trang Vướng từ bản lưu tạm của lượt đang xem; quá hạn / máy chủ chạy lượt mới ⇒ xem trước lại cả màn. */
   loadIssues(): void {
     const p = this.preview;
-    if (!p || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
+    if (!p || this.refreshing || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
     const turn = ++this.seq;
     const department = this.roleContext.currentDepartment;
     this.issuesBusy = true;
@@ -238,13 +241,16 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     });
   }
 
-  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`). */
+  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`) ở TAB MỚI — hộp giữ nguyên; sửa xong quay lại bấm «Kiểm tra lại». */
   openFix(target: NightAuditFixTarget): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...target.path], { queryParams: target.queryParams });
+    openInNewTab(this.router, this.roleContext.currentRoleCodePath, target.path, target.queryParams);
   }
 
-  /** Sang một màn trong ứng dụng dưới vai trò đang dùng. */
-  go(path: string[]): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...path]);
+  /** «Nhật ký đóng ngày»: mở hộp F-11-04 đè lên hộp này, không mất lượt xem trước đang xem. */
+  openLog(): void {
+    if (!this.hasRole(this.roleKey.Index)) return;
+    this.dialog.open(NightAuditLogComponent, {
+      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey }, autoFocus: false, panelClass: ['dialog-2xl'],
+    });
   }
 }

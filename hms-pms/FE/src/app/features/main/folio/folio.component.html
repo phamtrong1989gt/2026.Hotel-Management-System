@@ -37,6 +37,9 @@
     @case ('ordererPhone') {
       <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.ordererPhone">{{ element.ordererPhone || '—' }}</span></span>
     }
+    @case ('partnerName') {
+      <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.partnerName">{{ element.partnerName || '—' }}</span></span>
+    }
     @case ('arrival') {
       <span [class.g-text--info]="element.isArrivalToday" [class.g-text--strong]="element.isArrivalToday"
         [attr.title]="dateTitle(element.arrival, element.isArrivalToday, 'folio.orderList.arrivalToday')">{{ (element.arrival | date: 'dd/MM') || '—' }}</span>

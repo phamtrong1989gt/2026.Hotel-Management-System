@@ -53,7 +53,7 @@ public sealed class NightAuditGateRunnerTests
         run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-02").Status.Should().Be("ERROR");
         run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-02").Result.Issues.Single().IssueCode.Should().Be("KIEM_TRA_LOI");
         run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-03").Status.Should().Be("TIMEOUT");
-        run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-03").Result.Issues.Single().Message.Should().Be("Không kiểm tra được điều kiện của MOD-06");
+        run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-03").Result.Issues.Single().Message.Should().Be("Không kiểm tra được điều kiện của Đặt phòng");
         run.CountOf(NightAuditIssueLevel.Block).Should().Be(2);
         run.CheckCount.Should().Be(35);   // vẫn chạy hết + NA-32 đạt
     }
@@ -67,8 +67,8 @@ public sealed class NightAuditGateRunnerTests
         na32.Result.Total.Should().Be(30);
         na32.Result.CountOf(NightAuditIssueLevel.Block).Should().Be(4);      // A-123(2): MOD-06 đã đăng ký NA-02 ⇒ thiếu NA-03 / 04 / 25 / 26 là CHẶN
         na32.Result.CountOf(NightAuditIssueLevel.Warning).Should().Be(26);   // A-122: module chưa đăng ký kiểm nào ⇒ CẢNH BÁO
-        na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-21 · MOD-12" && x.IssueCode == "KIEM_TRA_KHONG_DANG_KY" && x.Level == NightAuditIssueLevel.Warning);
-        na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-25 · MOD-06" && x.Level == NightAuditIssueLevel.Block);
+        na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-21 · Kho" && x.IssueCode == "KIEM_TRA_KHONG_DANG_KY" && x.Level == NightAuditIssueLevel.Warning);
+        na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-25 · Đặt phòng" && x.Level == NightAuditIssueLevel.Block);
     }
 
     [Fact]

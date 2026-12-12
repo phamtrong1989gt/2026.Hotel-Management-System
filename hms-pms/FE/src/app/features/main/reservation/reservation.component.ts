@@ -145,6 +145,15 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   override ngOnInit() {
     super.ngOnInit();
     this.loadBookingStatuses();
+    this.openFromAddress();
+  }
+
+  /** `?reservationId=` trên địa chỉ (lối «Mở chỗ sửa» của Đóng ngày) ⇒ mở thẳng hộp đơn; bỏ tham số khỏi bộ lọc để tải lại không mở lần nữa. */
+  private openFromAddress(): void {
+    const params = this.params as unknown as Record<string, unknown>;
+    const id = Number(params['reservationId']);
+    delete params['reservationId'];
+    if (Number.isInteger(id) && id > 0) this.openDetail({ id } as ReservationDTO);
   }
 
   /** Đánh dấu màn đã huỷ và huỷ các lượt nạp đang bay để không ghi đè màn đã đóng (lessons #25). */

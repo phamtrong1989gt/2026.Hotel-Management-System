@@ -65,7 +65,7 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   ];
 
   /** Tham số do cụm đầu lưới giữ (không có ô lọc cột) — tính là đang lọc (7.2). */
-  override headerFilterKeys = ['asOfDate', 'warehouseId', 'byWarehouse'];
+  override headerFilterKeys = ['asOfDate', 'warehouseId', 'byWarehouse', 'productId'];   // productId: lối sửa kiểm Đóng ngày «?productId=»
 
   /** Ngày hệ thống (`yyyy-MM-dd`); null = khách sạn chưa có (R-12-01-9) hoặc chưa nạp. */
   systemDate: string | null = null;
@@ -138,6 +138,7 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
       const params = this.params as unknown as Record<string, unknown>;
       delete params['warehouseId'];
       delete params['asOfDate'];
+      delete params['productId'];
       this.search();
     } else {
       this.loadContext();

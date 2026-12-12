@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
@@ -28,7 +29,7 @@ export interface NightAuditLogDetailData {
 @Component({
   selector: 'app-night-audit-log-detail',
   templateUrl: './night-audit-log-detail.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, NightAuditNamePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -44,7 +45,8 @@ export class NightAuditLogDetailComponent extends BaseDialogModuleComponent<Nigh
   row: NightAuditLogDetailDTO | null = null;
 
   readonly summaryColumns: SimpleTableColumn<NightAuditSummaryLineDTO>[] = [
-    { key: 'checkCode', label: 'night-audit.check.checkCode', width: '100px', mono: true },
+    { key: 'stt', type: 'stt', label: 'base.order', width: '4rem' },
+    { key: 'checkCode', label: 'night-audit.check.condition', width: '230px' },
     { key: 'level', label: 'night-audit.issue.level', width: '150px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', type: 'number', width: '100px' },
     { key: 'byUser', label: 'night-audit.log.byUser' },

@@ -13,4 +13,5 @@ namespace App.Modules.PMS.Persistence;
 /// <param name="ClosedAt">Giờ đóng ca (trống khi chưa đóng / không thấy ca).</param>
 /// <param name="WrongShift">Vướng (a).</param>
 /// <param name="OtherOwner">Vướng (b).</param>
-public sealed record ShiftLinkIssueRow(int TransactionId, int ShiftId, int CreatedUser, DateTime CreatedDate, bool ShiftFound, int? OwnerUserId, DateTime? ClosedAt, bool WrongShift, bool OtherOwner);
+/// <param name="ReservationId">Mã đơn của giao dịch (lối sửa mở folio của đơn).</param>
+public sealed record ShiftLinkIssueRow(int TransactionId, int ShiftId, int CreatedUser, DateTime CreatedDate, bool ShiftFound, int? OwnerUserId, DateTime? ClosedAt, bool WrongShift, bool OtherOwner, int ReservationId);

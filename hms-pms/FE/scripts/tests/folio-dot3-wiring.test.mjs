@@ -136,7 +136,7 @@ test('Mọi khoá i18n tĩnh dùng ở mẫu / mã mới có ở vi.json và en.
   for (const b of ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT']) assert.ok(has(vi, `folio.roomCharge.variant.${b}`) && has(en, `folio.roomCharge.variant.${b}`));
 });
 
-test('hộp tính tiền phòng: từ Folio chỉ trong đơn đang mở, toàn khách sạn CHỈ khi Đóng ngày mở', () => {
+test('hộp tính tiền phòng: trong Folio của đơn chỉ tính đơn đó; toàn khách sạn CHỈ mở từ nút đầu trang màn Folio, Đóng ngày không còn lối này', () => {
   const dir = new URL('../../src/app/features/main/folio/room-charge/', import.meta.url);
   const ts = readFileSync(new URL('folio-room-charge-dialog.component.ts', dir), 'utf8');
   const html = readFileSync(new URL('folio-room-charge-dialog.component.html', dir), 'utf8');
@@ -147,10 +147,14 @@ test('hộp tính tiền phòng: từ Folio chỉ trong đơn đang mở, toàn 
   assert.match(ts, /if \(this\.data\.hotelWide\) \{[\s\S]*?key: 'bookingReference'/, 'cột Đơn chỉ khi tính cả khách sạn');
   const folio = readFileSync(new URL('../main/folio-main.component.ts', dir), 'utf8');
   assert.doesNotMatch(folio, /hotelWide/, 'Folio không mở phạm vi khách sạn');
+  const list = readFileSync(new URL('../folio.component.ts', dir), 'utf8');
+  assert.match(list, /bindingCode: 'ROOM_DAY', hotelWide: true, onChanged: \(\) => this\.searchPage\(\)/);
+  assert.match(list, /this\.canChargeRooms \? \[pageBtn\('hotel', this\.translate\.instant\('folio\.menu\.roomChargeHotel'\)[^\n]*role: this\.roleKey\.PostRoomCharge/, 'nút đầu trang theo quyền Folio/PostRoomCharge');
+  assert.match(list, /openHotelRoomCharge\(\): void \{\s*if \(!this\.canChargeRooms\) return;/);
+  assert.match(list, /super\.ngOnInit\(\);\s*this\.openFromAddress\(\);/, '?reservationId= đọc trước lần tải đầu');
+  assert.match(list, /delete params\['reservationId'\];\s*if \(Number\.isInteger\(id\) && id > 0\) this\.openFolio\(/);
   const na = new URL('../../src/app/features/main/night-audit/', import.meta.url);
-  const close = readFileSync(new URL('close/night-audit-close.component.ts', na), 'utf8');
-  assert.match(close, /roleKeyOf\(this\.roleContext, 'Folio', 'PostRoomCharge'\)/, 'nút theo quyền Folio/PostRoomCharge');
-  assert.match(close, /bindingCode: 'ROOM_DAY', hotelWide: true, onChanged: \(\) => this\.runPreview\(\)/);
-  const table = readFileSync(new URL('parts/night-audit-issue-table.component.ts', na), 'utf8');
-  assert.match(table, /this\.canChargeRooms && row\.issueCode === 'THIEU_TIEN_PHONG'/);
+  for (const file of ['close/night-audit-close.component.ts', 'close/night-audit-close.component.html', 'parts/night-audit-issue-list.component.ts', 'parts/night-audit-issue-list.component.html', 'parts/night-audit-close-work.component.ts', 'parts/night-audit-close-work.component.html']) {
+    assert.doesNotMatch(readFileSync(new URL(file, na), 'utf8'), /chargeRooms|ChargeRooms|FolioRoomCharge|openRoomCharge|hotelWide/, file + ' không còn lối tính tiền phòng');
+  }
 });

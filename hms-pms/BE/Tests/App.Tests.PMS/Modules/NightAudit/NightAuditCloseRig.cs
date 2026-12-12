@@ -96,6 +96,27 @@ public sealed class NightAuditCloseRig : IDisposable
             new FolioNewDayReopenCheck(transactions, new PartnerReceiptRepository(db, _cache, hotel)),
             new ShiftOpenNightAuditCheck(new ShiftRepository(db, _cache, hotel), users),
         };
+        // 12 kiểm MOD-06 / MOD-08 bổ sung — bản thật, đúng tổ hợp đăng ký của PmsModule.
+        var prices = new ReservationRoomPriceRepository(db, _cache, hotel);
+        var services = new ServiceRepository(db, _cache, hotel);
+        var receipts = new PartnerReceiptRepository(db, _cache, hotel);
+        var bindings = new HotelServiceBindingRepository(db, _cache, hotel);
+        checks.AddRange(
+        [
+            new FolioDuplicateRoomChargeNightAuditCheck(transactions, reservationRooms, reservations, rooms),
+            new FolioWrongAmountNightAuditCheck(transactions, reservations),
+            new FolioCancelPairNightAuditCheck(transactions, reservations),
+            new FolioCrossReferenceNightAuditCheck(transactions, new TransactionItemRepository(db, _cache, hotel), reservations, reservationRooms, services,
+                new ProductRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel)),
+            new FolioFinalRoomNightAuditCheck(transactions, reservationRooms, prices, reservations, rooms, balanceView),
+            new FolioClosedOrderTransactionNightAuditCheck(transactions, reservationRooms, reservations, balanceView),
+            new FolioWrongDateNightAuditCheck(transactions, receipts, reservations),
+            new FolioRoomPriceMismatchNightAuditCheck(transactions, prices, reservations),
+            new FolioPartnerDebtMismatchNightAuditCheck(transactions, receipts, new PartnerReceiptAllocationRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), reservations),
+            new FolioRoomDayBindingNightAuditCheck(bindings, services, reservationRooms, transactions, prices),
+            new ReservationRoomConflictNightAuditCheck(reservationRooms, reservations, rooms, new RoomBlockRepository(db, _cache, hotel), new HotelRepository(db, _cache)),
+            new ReservationStatusMismatchNightAuditCheck(reservations, reservationRooms),
+        ]);
         if (declaration)
             checks.Add(new DeclarationSetDateCheck(new StayDeclarationRepository(db, _cache, hotel), reservations));
 

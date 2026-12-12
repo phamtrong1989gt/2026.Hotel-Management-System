@@ -38,7 +38,7 @@ public sealed class ShiftCashNoShiftNightAuditCheck : INightAuditCheck
         var rows = await _transactions.SearchAsync(
             predicate: x => x.DateSystem >= day && x.DateSystem < next && x.IsCash && x.ShiftId == null,
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.CreatedDate).ThenBy(x => x.Id),
-            select: x => new { x.Id, x.Total, x.CreatedUser, x.CreatedDate },
+            select: x => new { x.Id, x.ReservationId, x.Total, x.CreatedUser, x.CreatedDate },
             cancellationToken: ct);
         if (rows.Count == 0)
             return NightAuditCheckResult.Pass();
@@ -56,7 +56,7 @@ public sealed class ShiftCashNoShiftNightAuditCheck : INightAuditCheck
             var message = $"Giao dịch tiền mặt {ShiftNightAuditText.Number(x.Id)} ngày {dayText}, {ShiftRules.FormatMoney(x.Total)}, của {name} ghi lúc {ShiftRules.FormatTime(x.CreatedDate)} không gắn ca. "
                           + $"Ngày {dayText} có {total} giao dịch như vậy, {ShiftNightAuditText.Number(perUser[x.CreatedUser])} giao dịch của {name}. Cần hỗ trợ kỹ thuật: gắn ca ngoài ứng dụng.";
             return new NightAuditIssue(ShiftDayCutRules.CashNoShift, message, NightAuditIssueLevel.Block, $"Giao dịch {ShiftNightAuditText.Number(x.Id)}", x.CreatedUser, x.CreatedDate,
-                ShiftNightAuditText.TransactionLink(x.Id));
+                ShiftNightAuditText.FolioLink(x.ReservationId));
         });
         return NightAuditCheckResult.From(issues);
     }

@@ -37,6 +37,20 @@ public sealed class StockReadTests : IDisposable
     }
 
     [Fact]
+    public async Task TonKho_LocMotSanPham_DungChoLoiSuaTuDongNgay_KhongDocKhachSanKhac()
+    {
+        _rig.Movement(_rig.Beer, _rig.Main, 0, 10m);
+        _rig.Movement(_rig.Peanut, _rig.Main, 1, 1m);
+        var service = _rig.Request().Service;
+
+        var one = await service.SearchInventory(new StockInventorySearchCommand { ProductId = _rig.Peanut });
+        var other = await service.SearchInventory(new StockInventorySearchCommand { ProductId = _rig.OtherProduct });
+
+        Assert.Equal(_rig.Peanut, Assert.Single(one.Data).ProductId);
+        Assert.Empty(other.Data);
+    }
+
+    [Fact]
     public async Task TonKho_TheoTungKho_ChiCapCoDong_VaLocTinhTrang()
     {
         _rig.Movement(_rig.Beer, _rig.Main, 0, 10m);

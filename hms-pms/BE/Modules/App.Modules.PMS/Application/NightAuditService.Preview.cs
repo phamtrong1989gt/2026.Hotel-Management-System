@@ -89,6 +89,7 @@ public sealed partial class NightAuditService
         dto.HasBusinessDate = true;
         dto.BusinessDate = day;
         dto.NextDate = day.AddDays(1);
+        dto.LatestLogId = context.LatestLog?.Id;
         dto.CheckCount = run.CheckCount;
         dto.BlockCount = block;
         dto.HighWarningCount = run.CountOf(NightAuditIssueLevel.HighWarning);
@@ -145,12 +146,15 @@ public sealed partial class NightAuditService
         // A-134 / A-126: cùng luật lệnh thật (ReopenDay chặn khi run.HasBlock) — cảnh báo (vd CA_CHUA_NHAN_SU_KIEN) hiển thị nhưng KHÔNG khoá nút.
         var block = run.CountOf(NightAuditIssueLevel.Block);
         var warnings = run.TotalIssues - block;
-        dto.CanReopen = !run.HasBlock;
+        // R-11-03-5: cùng điều kiện với lệnh thật — dòng Close mới nhất phải là ngày hệ thống − 1 (lệch sau Sửa ngày) ⇒ khoá nút và nói rõ, không để bấm rồi mới bị từ chối.
+        var mismatch = isClose && latest!.Date.Date != day.AddDays(-1);
+        dto.CanReopen = !run.HasBlock && !mismatch;
         dto.BlockCount = block;
         dto.Checks = Rows(run);
         dto.Issues = page.Items;
         dto.IssueTotal = page.Total;
         dto.Message = !isClose ? NightAuditRules.MsgLatestNotClose
+            : mismatch ? NightAuditRules.LogDateMismatchMessage(latest!.Date, day)
             : run.HasBlock
                 ? run.Outcomes.FirstOrDefault(x => x.Descriptor.CheckCode == NightAuditRules.IssueReopenExpired && x.Result.Total > 0)?.Result.Issues[0].Message
                   ?? NightAuditRules.ReopenBlockedMessage(latest!.Date, block)
@@ -182,6 +186,7 @@ public sealed partial class NightAuditService
                 CheckDetailCount = o.Result.Issues.Count,
             }))
             .OrderBy(x => LevelRank(x.Level)).ThenBy(x => x.Module, StringComparer.Ordinal).ThenBy(x => x.CheckCode, StringComparer.Ordinal)
+            .ThenBy(x => x.IssueCode, StringComparer.Ordinal)   // một kiểm trả xen nhiều mã vướng ⇒ xếp liền để màn gom một đầu nhóm
             .ToList();
         var snapshot = new NightAuditPreviewSnapshot { RunId = Guid.NewGuid().ToString("N"), Gate = gate, Issues = issues };
         await _previews.SaveAsync(_currentUser.UserId, hotelId, snapshot, ct);

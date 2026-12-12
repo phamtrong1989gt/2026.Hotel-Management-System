@@ -9,7 +9,7 @@ namespace App.Modules.PMS.Application;
 /// <list type="bullet">
 /// <item>Mở lại ngày: T = <c>CutAt</c> của dòng <c>ShiftDayCut</c> có <c>NightAuditLogId</c> LỚN NHẤT (R-10-07-4). Chưa có dòng nào ⇒ <c>CA_CHUA_NHAN_SU_KIEN</c> mức CẢNH BÁO (A-126 — OQ-M10-043: khách sạn có Close
 /// từ trước F-10-07); dòng mới nhất là Reopen ⇒ <c>CA_CHUA_NHAN_SU_KIEN</c> Chặn; ngược lại mỗi ca có <c>OpenedAt</c> &gt; T ⇒ <c>CA_SAU_DONG_NGAY</c> Chặn (ca mở không sau T không tính, kể cả còn mở / đóng sau T).</item>
-/// <item>Sửa ngày hệ thống (<c>SetDate</c>, khi MOD-11 có): mỗi ca có <c>OpenedAt</c> hoặc <c>ClosedAt</c> từ 00:00 của <c>FromDate</c> ⇒ <c>CA_TU_NGAY_SUA</c> Chặn; không dùng <c>ShiftDayCut</c>.</item>
+/// <item>Sửa ngày hệ thống (<c>SetDate</c>): mỗi ca mở hoặc đóng ở ngày hệ thống từ <c>FromDate</c> trở đi ⇒ <c>CA_TU_NGAY_SUA</c> Chặn; không dùng <c>ShiftDayCut</c>.</item>
 /// </list>
 /// Chi tiết sắp giờ mở ca tăng dần (R-10-07-13).
 /// </summary>
@@ -60,11 +60,12 @@ public sealed class ShiftDayCutReopenCheck : INightAuditCheck
             $"Ca {ShiftNightAuditText.Number(x.Id)}", x.UserId, x.OpenedAt, ShiftNightAuditText.ShiftLink(x.Id))));
     }
 
-    /// <summary>[Rule] R-10-07-34: ca mở hoặc đóng từ 00:00 của <paramref name="fromDate"/> (UTC+7); ca mở trước mốc và chưa đóng KHÔNG vướng.</summary>
+    /// <summary>[Rule] R-10-07-34: ca mở hoặc đóng từ ngày hệ thống <paramref name="fromDate"/> trở đi — xét NGÀY HỆ THỐNG của ca (<c>BusinessDate</c>, <c>ClosedBusinessDate</c>), ca cũ chưa có thì lấy giờ đồng hồ (UTC+7);
+    /// ca thuộc ngày hệ thống trước đó KHÔNG vướng dù mở muộn hơn theo đồng hồ (ngày hệ thống chạy sau), ca mở trước đó và chưa đóng KHÔNG vướng.</summary>
     private async Task<NightAuditCheckResult> FromDateAsync(DateTime fromDate, CancellationToken ct)
     {
         var shifts = await _shifts.SearchAsync(
-            predicate: x => x.OpenedAt >= fromDate || x.ClosedAt >= fromDate,
+            predicate: x => (x.BusinessDate ?? x.OpenedAt) >= fromDate || (x.ClosedBusinessDate ?? x.ClosedAt) >= fromDate,
             orderBy: q => q.OrderBy(x => x.OpenedAt).ThenBy(x => x.Id),
             select: x => new { x.Id, x.UserId, x.OpenedAt },
             cancellationToken: ct);

@@ -1,4 +1,4 @@
-<!-- log/night-audit-log.component.html — F-11-04 M1 «Danh sách nhật ký đóng ngày» (list chỉ đọc; khuôn list có hàng chip của lõi). Hàng chip Loại = <g-status-chips> nối ba tên của lớp nền (khoá lọc actionFilter).
+<!-- log/night-audit-log.component.html — F-11-04 M1 «Danh sách nhật ký đóng ngày» (list chỉ đọc TRONG HỘP dialog-2xl, khuôn list-in-dialog có hàng chip của lõi; chân hộp: Đóng). Hàng chip Loại = <g-status-chips> nối ba tên của lớp nền (khoá lọc actionFilter).
      #findTpl: ô lọc Ngày (cột `date_find`) = ct-date-range ghi ĐÚNG khoá BE `fromDate` / `toDate` (NightAuditLogSearchPagedCommand) — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34: ô khoảng của lõi không cho chọn Từ > Đến; khoảng ngược chỉ lọt qua URL ⇒ không gọi); cột khác <g-cell-find> mặc định theo `find.param`.
      #cellTpl: hai cột số cảnh báo «—» khi dòng không có dữ liệu kiểm; bốn cột niêm phong tiền đúng dấu lưu. Rỗng / lọc rỗng cùng câu SRS (UI-11-04-10), đang lọc thêm «Xóa bộ lọc». -->
 <ng-template #emptyTpl>
@@ -36,17 +36,21 @@
     }
   }
 </ng-template>
-<div class="fix-page">
-  <div class="box-sh">
-    <g-header [host]="this" [icon]="'history'" [title]="'night-audit.log.title' | translate" />
-    @if (hasRole(roleKey.Index)) {
-      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="night-audit.log.chipsLabel" ariaKey="night-audit.log.chipAria" (chipSelect)="selectStatusChip($event)" />
-    }
+<g-dialog-header [data]="data" [title]="'night-audit.log.title' | translate" icon="history" [actions]="pageActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal brd-body g-w-100 g-stack g-stack--sm">
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="night-audit.log.loadError" errorDescription="night-audit.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="night-audit.log.loadError" errorDescription="night-audit.loadErrorHint" (rowDblClick)="openDetail($event)">
+        @if (hasRole(roleKey.Index)) {
+          <div table-top><g-status-chips class="status-chips--flush" [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="night-audit.log.chipsLabel" ariaKey="night-audit.log.chipAria" (chipSelect)="selectStatusChip($event)" /></div>
+        }
+      </g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>
     </div>
   </div>
-</div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" buttonType="button" (click)="close()">{{ 'night-audit.close' | translate }}</g-button>
+</mat-dialog-actions>

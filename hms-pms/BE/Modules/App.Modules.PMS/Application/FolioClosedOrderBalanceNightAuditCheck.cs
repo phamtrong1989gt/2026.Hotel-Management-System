@@ -14,8 +14,6 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
     /// <summary>Mã vướng.</summary>
     public const string IssueCode = "SO_DU_DON_KHAC_0";
 
-    private const int BillPageSize = 100;
-
     private static readonly EReservationRoomStatus[] FinalStatuses = [EReservationRoomStatus.Checkout, EReservationRoomStatus.Cancel, EReservationRoomStatus.NoShow];
 
     private readonly IReservationRoomRepository _rooms;
@@ -53,23 +51,15 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
         if (orders.Count == 0)
             return NightAuditCheckResult.Pass();
 
+        // VW-22 chỉ nhận tối đa 100 đơn mỗi lần — ngày đông đơn đóng phải chia lô, không thì kiểm hỏng (KIEM_TRA_LOI) và chặn đóng ngày.
         var issues = new List<NightAuditIssue>();
-        for (var page = 1; ; page++)
+        foreach (var bill in (await FolioNightAuditText.BillsAsync(_balances, orders.Keys, ct)).Where(x => x.Balance != 0))
         {
-            var bills = await _balances.GetBillsAsync(new FolioBillQuery(orders.Keys.ToList(), null, page, BillPageSize), ct);
-            if (!bills.IsAccepted)
-                throw new InvalidOperationException(bills.ErrorMessage ?? "VW-22 từ chối truy vấn bill.");
-            foreach (var bill in bills.Items.Where(x => x.Balance != 0))
-            {
-                var booking = orders.GetValueOrDefault(bill.ReservationId, bill.ReservationId.ToString(CultureInfo.InvariantCulture));
-                var folio = bill.FolioReservationRoomId is { } roomId ? $"phòng-đơn {roomId.ToString(CultureInfo.InvariantCulture)}" : "MAIN";
-                issues.Add(new NightAuditIssue(IssueCode,
-                    $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của Folio {folio} còn số dư {bill.Balance.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))}",
-                    NightAuditIssueLevel.Block, $"Đơn {booking}", null, null, $"/main/folio?reservationId={bill.ReservationId.ToString(CultureInfo.InvariantCulture)}"));
-            }
-
-            if (page * BillPageSize >= bills.Total || bills.Items.Count == 0)
-                break;
+            var booking = orders.GetValueOrDefault(bill.ReservationId, bill.ReservationId.ToString(CultureInfo.InvariantCulture));
+            var folio = bill.FolioReservationRoomId is { } roomId ? $"phòng-đơn {roomId.ToString(CultureInfo.InvariantCulture)}" : "MAIN";
+            issues.Add(new NightAuditIssue(IssueCode,
+                $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của Folio {folio} còn số dư {bill.Balance.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))}",
+                NightAuditIssueLevel.Block, $"Đơn {booking}", null, null, $"/main/folio?reservationId={bill.ReservationId.ToString(CultureInfo.InvariantCulture)}"));
         }
 
         return NightAuditCheckResult.From(issues);

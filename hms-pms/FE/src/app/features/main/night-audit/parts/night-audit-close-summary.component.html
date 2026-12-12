@@ -1,0 +1,41 @@
+<!-- parts/night-audit-close-summary.component.html — dải trạng thái (ba ngày D · C · D + 1 nằm ở dải ô dưới tiêu đề hộp): đóng được ⇒ khối lớn mang nút «Đóng ngày»; còn Chặn / đang chạy ⇒ dạng gọn một dòng (doc-v3 `cards/cards-status-band` §2).
+     Số vướng theo mức nằm ở hàng chip đầu bảng (không còn hàng ô số — dev 2026-12-13). -->
+@let p = preview();
+<div class="g-stack g-stack--sm">
+  @if (loading()) {
+    <section class="g-card g-card--compact g-status-band" role="status">
+      <span class="g-status-band__title nas__wait">{{ 'night-audit.closeDay.running' | translate }}</span>
+    </section>
+  } @else if (band(); as b) {
+    @if (closable()) {
+      <section class="g-card g-status-band nas__hero" [class.g-status-band--ok]="b.tone === 'ok'" [class.g-status-band--warn]="b.tone === 'warn'" role="status">
+        <div class="g-status-band__row g-status-band__row--center">
+          <mat-icon class="g-status-band__icon" aria-hidden="true">{{ b.icon }}</mat-icon>
+          <div class="g-stack g-stack--xs g-min-w-0 g-status-band__text">
+            <div class="g-status-band__title nas__hero-title">{{ b.text.key | translate: b.text.params }}</div>
+            @if (b.tone === 'ok') {
+              <span class="g-text--md">{{ 'night-audit.closeDay.readyHint' | translate: { n: p?.checkCount ?? 0, next: nextDay() } }}</span>
+            } @else if (nextKey(); as k) {
+              <span class="g-text--sm g-text--muted">{{ k | translate }}</span>
+            }
+          </div>
+          <div class="g-status-band__actions">
+            <g-button class="nas__close" size="lg" [fullWidth]="true" [color]="b.tone === 'ok' ? 'success' : 'primary'" icon="event_available" [loading]="refreshing()" [disabled]="locked()" (click)="closeDay.emit()">
+              {{ 'night-audit.closeDay.closeDate' | translate: { date: day() } }}
+            </g-button>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <section class="g-card g-card--compact g-status-band g-status-band--error" role="status">
+        <div class="g-status-band__row g-status-band__row--center">
+          <div class="g-status-band__text g-cluster">
+            <span class="g-status-band__title">{{ b.text.key | translate: b.text.params }}</span>
+            @if (nextKey(); as k) { <span class="g-text--sm g-text--muted">{{ k | translate }}</span> }
+          </div>
+          <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: p?.totalIssueCount ?? 0, ms: p?.durationMs ?? 0 } }}</div>
+        </div>
+      </section>
+    }
+  }
+</div>

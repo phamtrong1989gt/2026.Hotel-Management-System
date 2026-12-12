@@ -1,0 +1,28 @@
+<!-- parts/night-audit-close-work.component.html — hai nhóm, mỗi nhóm MỘT bảng (dev 2026-12-13: không chia tab): «Vướng» (hàng chip mức + lọc Module → bảng) rồi «Kết quả kiểm» (bảng). Thân hộp cuộn chung. -->
+<section class="g-card g-fg pms-card-raised" [attr.aria-busy]="refreshing() || loading()">
+  <div class="ncw__head">
+    <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>report</mat-icon></span><span>{{ 'night-audit.issue.title' | translate }} ({{ preview()?.totalIssueCount ?? 0 }})</span></h3>
+    @if (showFilter()) {
+      <g-status-chips class="status-chips--flush ncw__chips" [chips]="levelChips()" [isActive]="isLevelActive" groupLabelKey="night-audit.issue.level" (chipSelect)="pickLevel($event)" />
+      <div class="ncw__filter" role="group" [attr.aria-label]="'night-audit.filter.label' | translate">
+        <ct-select-for-storage class="input-sm mb-0 ncw__w-module" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.issue.module'" [dataSource]="moduleChoices()"
+          [ngModel]="moduleFilter()" (ngModelChange)="moduleChange.emit($event ?? '')"></ct-select-for-storage>
+        <g-button type="text" color="neutral" size="sm" icon="filter_alt_off" [iconOnly]="true" [disabled]="!filtered()" [ariaLabel]="'night-audit.filter.clear' | translate"
+          [matTooltip]="'night-audit.filter.clear' | translate" (click)="clearFilters.emit()" />
+      </div>
+    }
+  </div>
+  @if (refreshing()) { <mat-progress-bar mode="indeterminate" /> }
+  @if (loading()) {
+    <div role="status" [attr.aria-label]="'night-audit.closeDay.running' | translate"><g-skeleton [rows]="6" height="28px" /></div>
+  } @else {
+    <app-night-audit-issue-list [items]="items()" [total]="total()" [pageIndex]="pageIndex()" [pageSize]="pageSize()" [busy]="busy()" [filtered]="filtered()"
+      (pageChange)="pageChange.emit($event)" (openFix)="openFix.emit($event)" (clearFilters)="clearFilters.emit()" />
+  }
+</section>
+@if (!loading()) {
+  <section class="g-card g-fg pms-card-raised">
+    <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>fact_check</mat-icon></span><span>{{ 'night-audit.check.title' | translate }} ({{ preview()?.checkCount ?? 0 }})</span></h3>
+    <app-night-audit-check-table [rows]="preview()?.checks ?? []" />
+  </section>
+}

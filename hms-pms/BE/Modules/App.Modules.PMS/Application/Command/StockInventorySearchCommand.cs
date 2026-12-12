@@ -16,6 +16,9 @@ public class StockInventorySearchCommand : BaseSearchPagedCommand
     [ModelBinder(BinderType = typeof(CommaSeparatedIntListBinder))]
     public List<int>? WarehouseId { get; set; }
 
+    /// <summary>Chỉ một sản phẩm (lối sửa từ kiểm Đóng ngày «/main/stock?productId=»); trống = mọi sản phẩm.</summary>
+    public int? ProductId { get; set; }
+
     /// <summary>Xem theo từng kho (mặc định tắt).</summary>
     public bool? ByWarehouse { get; set; }
 

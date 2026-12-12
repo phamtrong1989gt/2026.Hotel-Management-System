@@ -1,0 +1,18 @@
+// parts/night-audit-issue-list.component.scss — chỉ phần GHÉP của khối (token lõi, không màu / cỡ cứng, không !important, không ::ng-deep).
+:host { display: block; }
+
+// Đang đọc trang mới: giữ dữ liệu cũ, mờ nhẹ (không skeleton — không nháy).
+.nal__frame.is-busy { opacity: 0.6; }
+
+// Dòng đầu nhóm: nút thu / mở + mức + mã + đếm trên MỘT dòng (hẹp thì xuống dòng).
+.nal__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-space-1) var(--g-space-3);
+}
+.nal__toggle { display: inline-flex; align-items: center; }
+
+// Chữ dài không dấu cách (tên, nhóm, mã) xuống dòng chứ không tràn ô cố định.
+.nal__wrap { overflow-wrap: anywhere; }
+

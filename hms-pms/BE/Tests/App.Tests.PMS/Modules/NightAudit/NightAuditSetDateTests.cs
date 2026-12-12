@@ -123,6 +123,16 @@ public sealed class NightAuditSetDateTests : IDisposable
     }
 
     [Fact]
+    public async Task PhongDonDaDoiTrangThaiTuNgayBiSua_CauNhacNoiSuaNgayHeThong()
+    {
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET Status = 3, StatusDateSystem = '{D:yyyy-MM-dd}' WHERE Id = {_rig.Folio.Room}");
+
+        var preview = (await _rig.Request().Service.PreviewSetDate(new NightAuditSetDateQuery { NewDate = D.AddDays(1) })).Data;
+
+        preview.Issues.Should().Contain(x => x.IssueCode == ReservationNewDayReopenCheck.IssueCode && x.Message.EndsWith("hoàn tác thao tác đó trước khi sửa ngày hệ thống"));
+    }
+
+    [Fact]
     public async Task BaDieuKien_CuaNgayMoi_KiemCaXemTruocVaDuoiKhoa()
     {
         var same = (await _rig.Request().Service.PreviewSetDate(new NightAuditSetDateQuery { NewDate = D })).Data;

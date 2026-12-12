@@ -27,13 +27,13 @@ public partial class ShiftRepository : IShiftAuditQueries
             orderby t.ReservationId, t.CreatedDate, t.Id
             select new
             {
-                t.Id, ShiftId = t.ShiftId!.Value, t.CreatedUser, t.CreatedDate, Found = s != null,
+                t.Id, t.ReservationId, ShiftId = t.ShiftId!.Value, t.CreatedUser, t.CreatedDate, Found = s != null,
                 Owner = s == null ? (int?)null : s.UserId,
                 ClosedAt = s == null ? null : s.ClosedAt,
                 Wrong = s == null || (s.Status == EShiftStatus.Closed && s.ClosedAt != null && t.CreatedDate > s.ClosedAt),
             };
         var rows = await query.ToListAsync(ct);
-        return rows.Select(x => new ShiftLinkIssueRow(x.Id, x.ShiftId, x.CreatedUser, x.CreatedDate, x.Found, x.Owner, x.ClosedAt, x.Wrong, x.Owner is { } owner && x.CreatedUser != owner)).ToList();
+        return rows.Select(x => new ShiftLinkIssueRow(x.Id, x.ShiftId, x.CreatedUser, x.CreatedDate, x.Found, x.Owner, x.ClosedAt, x.Wrong, x.Owner is { } owner && x.CreatedUser != owner, x.ReservationId)).ToList();
     }
 
     /// <inheritdoc />

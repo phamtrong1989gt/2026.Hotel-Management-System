@@ -119,40 +119,44 @@ Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) như
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog`, `g-note`, `g-error-state` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`); ô và nhãn lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_ngay-he-thong`). **SRS chỉ mô tả bằng chữ (ô Ngày hệ thống, Ngày đồng hồ, Chênh lệch ngày, nút Làm mới), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **K22 không có màn**: việc tạo dòng chạy trong K77; lỗi của MOD-11 hiện ở hộp thêm khách sạn của F-02-01. Phần dưới chỉ là màn XEM (M11-F01-VIEW).
 
-**Màn và luồng.** M1 Hộp Ngày hệ thống (`detail-dialog` chỉ đọc, `dialog-md`, có footer chỉ nút `Đóng`; ≤ 8 trường nên không dùng khuôn trang `xl`). Nơi mở: mục menu "Ngày hệ thống" của nhóm Đóng ngày, hoặc bấm chip ngày hệ thống ở thanh đầu ứng dụng (chưa kiểm khung có chip này; xem UI-11-01-1). Không có màn tạo / sửa / xoá, không có nút `Lịch sử` (không có thao tác ghi nào của người dùng; D11: ≤ 8 trường, không cần màn xem tách).
+**[dev 2026-12-12 — bố cục B] M1 là TRANG, không còn là hộp.** Thay đề xuất 2026-11-21 (hộp `dialog-md` tự bật che mất đường vào Đóng ngày). Nơi mở: mục menu "Ngày hệ thống". Đầu trang chuẩn `g-header`, một nút `Tải lại` (khoá và quay khi đang đọc). Thân hai cột (`g-grid-2`):
 
-**M1 — Hộp Ngày hệ thống (`dialog-md`).** Đầu hộp: tiêu đề "Ngày hệ thống", bên phải nút `Tải lại` (văn bản có biểu tượng; gọi lại VW-01). Thân: `ct-info layout="inline"`, nhãn trái, giá trị phải, ô rỗng hiện "—":
+- **Cột trái — thẻ ngày:** dòng "Ngày hệ thống · [Mã] · [Tên]" · ngày hệ thống cỡ lớn (dd/MM/yyyy) · thứ trong tuần · "Ngày đồng hồ (UTC+7) dd/MM/yyyy" + nhãn chênh lệch ("Bằng ngày đồng hồ" xanh · "Trễ [n] ngày" / "Vượt ngày đồng hồ [n] ngày" vàng) · `g-note` cảnh báo theo `LagDays` (như bảng dưới) · nút lớn **"Đóng ngày dd/MM/yyyy"** (quyền `CloseDay`; sang F-11-02; ẩn khi khách sạn chưa có ngày hệ thống).
+- **Cột phải — lối vào theo quyền** (mỗi lối một thẻ bấm được, có một câu nói việc): Nhật ký đóng ngày (`Index`) · Mở lại ngày (`ReopenDay`) · Sửa ngày hệ thống (`SetDate`) · Rà soát dữ liệu (`ScanIndex`).
 
 | Nhãn | Nguồn | Hiển thị |
 |---|---|---|
 | Khách sạn | `Hotel.Code`, `Hotel.Name` | "[Mã] · [Tên]" |
-| Ngày hệ thống | `Date` | dd/MM/yyyy (không giờ); chữ đậm |
+| Ngày hệ thống | `Date` | dd/MM/yyyy (không giờ), cỡ lớn, kèm thứ |
 | Ngày đồng hồ (UTC+7) | `ClockDate` | dd/MM/yyyy |
 | Chênh lệch | `LagDays` | "Bằng ngày đồng hồ" khi 0; "Trễ [n] ngày" khi dương; "Vượt ngày đồng hồ [n] ngày" khi âm |
 
-Dưới bảng, `g-note` theo `LagDays`: từ 2 trở lên (tông cảnh báo) "Ngày hệ thống trễ [n] ngày so với ngày đồng hồ. Đóng ngày sẽ báo cảnh báo cần lý do (NA-37)."; âm (tông cảnh báo) "Ngày hệ thống đang vượt ngày đồng hồ [n] ngày."; 0 hoặc 1 không có `g-note`. Khách sạn chưa có dòng: thay toàn bộ thân bằng `g-empty-state` "Khách sạn chưa có ngày hệ thống" (các ô không hiện). Nạp: `g-skeleton`; lỗi nạp: `g-error-state` + "Thử lại". Không có chế độ khoá khác (màn chỉ đọc; nút `Tải lại` không cần quyền ghi).
+`g-note` theo `LagDays`: từ 2 trở lên (tông cảnh báo) "Ngày hệ thống trễ [n] ngày so với ngày đồng hồ. Đóng ngày sẽ báo cảnh báo cần lý do (NA-37)."; âm (tông cảnh báo) "Ngày hệ thống đang vượt ngày đồng hồ [n] ngày."; 0 hoặc 1 không có `g-note`. Khách sạn chưa có dòng: thẻ ngày thay bằng `g-empty-state` "Khách sạn chưa có ngày hệ thống". Nạp lần đầu: `g-skeleton` trong thẻ; đã có ngày thì giữ nguyên tới khi có kết quả mới; lỗi nạp: `g-error-state` + "Thử lại". Không quyền `Index` thì không đọc ngày, chỉ còn nút và lối vào theo quyền.
 
 **Thông báo và xác nhận.** Không có hộp xác nhận. `Tải lại` thành công không toast; lỗi nạp hiện `g-error-state`.
 
 **Hình phác (M1).**
 ```
- +-- Ngày hệ thống ---------------------------- [Tải lại] [x] --+
- |  Khách sạn           HD · KS Hải Đăng                          |
- |  Ngày hệ thống       14/11/2026                                |
- |  Ngày đồng hồ (UTC+7) 15/11/2026                               |
- |  Chênh lệch          Trễ 1 ngày                                |
- |  [! Ngày hệ thống trễ 3 ngày so với ngày đồng hồ ... (khi >= 2)] |
- +----------------------------------------------------[Đóng]----+
+ Ngày hệ thống                                                    [Tải lại]
+ +-------------------------------+  +--------------------------------------+
+ |  Ngày hệ thống · HD · Hải Đăng |  | Nhật ký đóng ngày                  > |
+ |         14/11/2026             |  +--------------------------------------+
+ |          Thứ Bảy               |  | Mở lại ngày                        > |
+ |  Ngày đồng hồ 15/11  [Trễ 1]   |  +--------------------------------------+
+ |  [   Đóng ngày 14/11/2026   ]  |  | Sửa ngày hệ thống                  > |
+ +-------------------------------+  +--------------------------------------+
+                                    | Rà soát dữ liệu                    > |
+                                    +--------------------------------------+
 ```
 
 **Điểm cần dev quyết**
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
-| UI-11-01-1 | Hộp `dialog-md` chỉ đọc, mở từ mục menu "Ngày hệ thống"; thêm chip ngày hệ thống ở thanh đầu ứng dụng (mở cùng hộp) chỉ khi dev đồng ý — chưa kiểm khung có chip ở thanh đầu | Chỉ hiện chip ngày hệ thống ở thanh đầu, không hộp: nhanh hơn nhưng không có ô ngày đồng hồ và chênh lệch; hoặc trang riêng: tốn một màn cho ba ô |
+| UI-11-01-1 | **Thay (dev 2026-12-12):** trang riêng bố cục B, không hộp | Hộp `dialog-md` tự mở từ mục menu (đề xuất 2026-11-21): che đường vào Đóng ngày |
 | UI-11-01-2 | Chênh lệch hiện bằng chữ "Trễ [n] ngày" / "Vượt ngày đồng hồ [n] ngày" kèm `g-note` từ 2 ngày trở lên, ngưỡng 2 khớp NA-37 | Hiện số có dấu (`LagDays` thô) đúng chữ SRS "số ngày trễ": kém đọc; hoặc `g-note` từ 1 ngày: dễ nhiễu vì sau nửa đêm trễ 1 ngày là bình thường |
 | UI-11-01-3 | Có hàng Khách sạn (mã · tên) ở đầu thân để xác nhận khách sạn đang chọn | Bỏ hàng này vì khách sạn đã hiện ở thanh đầu: gọn hơn, không phải đọc `Hotel` |
 | UI-11-01-4 | Nút `Tải lại` ở đầu hộp (chữ SRS là "Làm mới"; dùng nhãn "Tải lại" theo khung FE) | Giữ nhãn "Làm mới" đúng SRS |
-| UI-11-01-5 | Không có nút `Lịch sử`, không có nút đi tới Đóng ngày (đường vào Đóng ngày do menu, thuộc F-11-02) | Thêm nút "Đóng ngày" trong hộp: tiện cho lễ tân ca đêm nhưng gắn hai chức năng và hai bộ quyền |
+| UI-11-01-5 | **Thay (dev 2026-12-12):** trang có nút «Đóng ngày» và bốn lối vào theo quyền; vẫn không nút `Lịch sử` | Không nút đi tới Đóng ngày (đề xuất 2026-11-21) |
 
 ## Còn mở
 - Giao diện: đề xuất M1 và năm điểm UI-11-01-1…5 ở trên, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).

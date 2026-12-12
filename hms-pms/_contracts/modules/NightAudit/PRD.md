@@ -91,11 +91,11 @@ Không (entity theo khách sạn — cấm cache danh mục, H1).
 ## 12. Screen inventory
 | Màn | Loại | uses |
 |---|---|---|
-| NightAuditCurrentDateDetail (M1 «Ngày hệ thống») | detail-dialog `dialog-md`, chỉ đọc, nút `Tải lại` ở đầu hộp, footer chỉ `Đóng` | CurrentDate |
+| NightAuditHomeBoard (M1 «Ngày hệ thống») | trang: thẻ ngày + nút «Đóng ngày» bên trái, bốn lối vào theo quyền bên phải; đầu trang `Tải lại` | CurrentDate |
 
-Giao diện theo F-11-01 mục «Giao diện» (dev duyệt 2026-11-21, UI-11-01-1…5; A-81): bốn ô `ct-info inline` — Khách sạn «[Mã] · [Tên]» · Ngày hệ thống (dd/MM/yyyy, đậm) · Ngày đồng hồ (UTC+7) · Chênh lệch («Bằng ngày đồng hồ» / «Trễ n ngày» / «Vượt ngày đồng hồ n ngày»); `g-note` cảnh báo khi trễ ≥ 2 ngày hoặc vượt; chưa có dòng ⇒ `g-empty-state`; đang tải `g-skeleton`; lỗi `g-error-state` + «Thử lại». KHÔNG chip ở thanh đầu (DEV CHỐT 4), không nút Lịch sử / Đóng ngày (UI-11-01-5).
+Giao diện theo F-11-01 mục «Giao diện» (dev chốt 2026-12-12, bố cục B; thay đề xuất hộp 2026-11-21): thẻ ngày (khách sạn · ngày hệ thống cỡ lớn · thứ · ngày đồng hồ · chênh lệch; `g-note` khi trễ ≥ 2 ngày hoặc vượt; chưa có dòng ⇒ `g-empty-state`; đang tải `g-skeleton`; lỗi `g-error-state` + «Thử lại») + nút «Đóng ngày»; cột lối vào theo quyền. Không nút Lịch sử.
 
-**Nơi mở (DEV CHỐT 4):** mục menu «Ngày hệ thống». Menu của khung chỉ điều hướng bằng đường dẫn ⇒ route `night-audit` dựng trang chứa MỘT thẻ + tự mở hộp M1; đóng hộp thì còn thẻ với nút «Xem ngày hệ thống» [AI-PROPOSED — phương án gần nhất trong khung].
+**Nơi mở:** mục menu «Ngày hệ thống» → trang `night-audit`. Đóng ngày · Nhật ký · Mở lại ngày · Sửa ngày hệ thống · Rà soát dữ liệu đều mở bằng HỘP trên trang đó (dev 2026-12-12 / 13, decisions #44, #45) — không có route riêng.
 
 ## 13. ĐỢT 2 — F-11-02 Đóng ngày · F-11-03 Mở lại ngày · F-11-04 Nhật ký đóng ngày (A-114)
 
@@ -164,7 +164,7 @@ Giao diện theo F-11-01 mục «Giao diện» (dev duyệt 2026-11-21, UI-11-01
 ### 13.10 Màn (FE — lượt riêng; HOÃN UI/UX, nợ ở `ui-debt.md`)
 | Màn | Loại | uses |
 |---|---|---|
-| NightAuditCloseBoard (F-11-02 M1) | analytics-dashboard (trang) | PreviewClose, CloseIssues |
+| NightAuditCloseBoard (F-11-02 M1) | analytics-dashboard (hộp `dialog-2xl`) | PreviewClose, CloseIssues |
 | NightAuditCloseConfirm (F-11-02 M2) | form-dialog `dialog-xl` | PreviewClose, CloseDay |
 | NightAuditReopenBoard (F-11-03 M1) | analytics-dashboard (trang) | PreviewReopen, ReopenIssues |
 | NightAuditReopenConfirm (F-11-03 M2) | confirm (`confirmWithNote`, `dialog-md`) | ReopenDay |
@@ -210,6 +210,6 @@ Không bảng mới. Sửa ngày ghi `TimeSystem.Date` + MỘT dòng `NightAudit
 ### 14.6 Màn (FE)
 | Màn | Loại | uses |
 |---|---|---|
-| NightAuditSetDateBoard (F-11-05 M1) | analytics-dashboard (trang `night-audit/set-date`) | PreviewSetDate, SetDateIssues |
+| NightAuditSetDateBoard (F-11-05 M1) | analytics-dashboard (hộp `dialog-xl` trên trang Ngày hệ thống) | PreviewSetDate, SetDateIssues |
 | NightAuditSetDateConfirm (F-11-05 M2) | confirm `dialog-md` (hộp tự dựng — decisions #23) | SetDate |
-| NightAuditScanBoard (F-11-06 M1) | analytics-dashboard (trang `night-audit/scan`) | ScanInfo, Scan, ScanDay, ScanResult, ScanIssues, ScanExport |
+| NightAuditScanBoard (F-11-06 M1) | analytics-dashboard (hộp `dialog-2xl` trên trang Ngày hệ thống) | ScanInfo, Scan, ScanDay, ScanResult, ScanIssues, ScanExport |

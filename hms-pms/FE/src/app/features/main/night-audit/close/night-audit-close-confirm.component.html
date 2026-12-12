@@ -28,17 +28,19 @@
           </div>
           <ct-info [options]="facts" layout="table" [bordered]="true" labelWidth="240px" />
           <section class="g-fg">
-            <div class="g-fg__head"><mat-icon>warning</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionWarnings' | translate }}</h3></div>
-            <g-simple-table [columns]="warningColumns" [rows]="warnings" caption="night-audit.confirm.sectionWarnings" emptyText="night-audit.confirm.noWarning" dense>
+            <h3 class="g-h6 g-m-0"><mat-icon>warning</mat-icon> {{ 'night-audit.confirm.sectionWarnings' | translate }}</h3>
+            <g-simple-table class="pms-table-bordered" [columns]="warningColumns" [rows]="warnings" caption="night-audit.confirm.sectionWarnings" emptyText="night-audit.confirm.noWarning" dense>
+              <ng-template gSimpleCell="name" let-row><span [title]="row.issueCode + ' · ' + row.checkCode">{{ row | naName }}</span></ng-template>
               <ng-template gSimpleCell="level" let-row>
                 @let t = tone(row.level);
                 <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
               </ng-template>
             </g-simple-table>
+            @if (warningsCut; as cut) { <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.confirm.warningsCut' | translate: cut }}</p> }
           </section>
           @if (slots.length) {
             <section class="g-fg">
-              <div class="g-fg__head"><mat-icon>edit_note</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionReasons' | translate }}</h3></div>
+              <h3 class="g-h6 g-m-0"><mat-icon>edit_note</mat-icon> {{ 'night-audit.confirm.sectionReasons' | translate }}</h3>
               <div class="g-form-row g-form-row--1">
                 @for (slot of slots; track slot.control) {
                   <ct-field type="textarea" class="g-col-full" [options]="controlOptions[slot.control]" [rows]="2" [note]="counter(slot.control)" />
@@ -47,7 +49,7 @@
             </section>
           }
           <section class="g-fg">
-            <div class="g-fg__head"><mat-icon>notes</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionNote' | translate }}</h3></div>
+            <h3 class="g-h6 g-m-0"><mat-icon>notes</mat-icon> {{ 'night-audit.confirm.sectionNote' | translate }}</h3>
             <div class="g-form-row g-form-row--1">
               <ct-field type="textarea" class="g-col-full" [options]="controlOptions.note" [rows]="2" [note]="counter('note')" />
             </div>

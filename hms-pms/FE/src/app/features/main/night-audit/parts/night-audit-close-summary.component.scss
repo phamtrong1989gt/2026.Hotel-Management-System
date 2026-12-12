@@ -1,0 +1,11 @@
+// parts/night-audit-close-summary.component.scss — token lõi, không màu / cỡ cứng.
+:host { display: block; flex: 0 0 auto; }
+// Khối «đóng được» (dev 2026-12-12): nền đậm hơn dải thường, chữ + icon lớn hơn, nút lớn — mắt thấy ngay.
+.nas__hero { padding-block: var(--g-space-5); }
+.nas__hero.g-status-band--ok { background: color-mix(in srgb, var(--g-color-success) 16%, var(--g-color-surface)); border-color: var(--g-color-success); }
+.nas__hero.g-status-band--warn { background: color-mix(in srgb, var(--g-color-warn) 14%, var(--g-color-surface)); border-color: var(--g-color-warn); }
+.nas__hero .g-status-band__icon.mat-icon { width: 3.5rem; height: 3.5rem; font-size: 2.25rem; line-height: 3.5rem; }
+.nas__hero-title { font-size: var(--g-text-2xl); }
+.nas__close { min-width: 17rem; }
+// Câu chờ của dải trung tính dùng màu chữ thường (tiêu đề dải chỉ mang màu khi có tông mức).
+.nas__wait { color: var(--g-color-on-surface); }

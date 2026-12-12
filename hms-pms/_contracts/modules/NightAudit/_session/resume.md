@@ -18,16 +18,20 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `7fa5e5f289f08d1d`
+- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `dfe443d79eab2f2c`
 - Đã sinh (2026-11-26, đợt 1 F-11-01): spec 5 tệp · BE + H3 + script `sso-080` · FE `main/night-audit` · test BE 31 ca / FE 11 ca. Đã review độc lập vòng một (0 blocker / 6 major / 8 minor) và sửa vòng hai; CHƯA review lại, CHƯA chạy SQL / trình duyệt.
-- Đợt 2 (A-114, 2026-12-01, pt-dev `spec,be`): spec cập nhật (PRD §13, 10 endpoint, 7 màn) · BE Đóng ngày / Mở lại ngày / Nhật ký + cơ chế `INightAuditCheck` + 9 kiểm ở module chủ · `sso-102` · test BE `Modules/NightAudit` 78 ca. FE đợt 2 CHƯA làm (lượt `fe` riêng — 7 màn > 3).
+- Đợt 2 (A-114, 2026-12-01, pt-dev `spec,be`): spec cập nhật (PRD §13, 10 endpoint, 7 màn) · BE Đóng ngày / Mở lại ngày / Nhật ký + cơ chế `INightAuditCheck` + 9 kiểm ở module chủ · `sso-102` · test BE `Modules/NightAudit` 78 ca. FE đợt 2 + đợt 3 đã làm.
+- 2026-12-12: màn Đóng ngày vẽ lại (decisions #40), rồi theo decisions #41: bỏ lối tính tiền phòng (chuyển sang đầu trang màn Folio, NA-06 có fixLink sang Folio của đơn), nút «Đóng ngày» nằm trong dải trạng thái khi đóng được, tác vụ bảng Vướng là icon. Chưa commit.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: review độc lập đợt 2 BE, giao lượt `fe` (màn Đóng ngày / Mở lại ngày / Nhật ký), rồi ghi history `row` (Bước 5).
-- Dev: chạy `sso-080` (nếu chưa) + `2026-12-01_sso-102_night-audit-dot-2.sql`, cấp quyền `NightAudit/CloseDay` · `ReopenDay` · `Detail`; tạo bảng `dbo.NightAuditLog` ở CSDL PMS; thử khoá XLOCK / HOLDLOCK trên SQL Server thật.
+- Khởi động lại API PMS để lối sửa mới, câu báo mang tên module và luật «Sửa ngày» theo ngày hệ thống có hiệu lực (FE đã đọc được bản mới).
+- Chờ dev xem hộp xác nhận đóng ngày, hộp xem nhật ký, hộp rà soát trên màn thật (chưa chụp).
+- Backlog còn mở đáng làm: MOD-09 chưa đăng ký kiểm GATE-06 (hoá đơn lập sau đóng không chặn Mở lại ngày).
+- Xoá bản mẫu `features/sample/night-audit-close-preview` + dòng route sau khi dev đã xem trạng thái xanh.
+- (ghi từ 2026-12-01, chưa xác nhận lại) Dev: chạy `sso-080` (nếu chưa) + `2026-12-01_sso-102_night-audit-dot-2.sql`, cấp quyền `NightAudit/CloseDay` · `ReopenDay` · `Detail`; tạo bảng `dbo.NightAuditLog` ở CSDL PMS; thử khoá XLOCK / HOLDLOCK trên SQL Server thật.
 
 ## Không đụng
 

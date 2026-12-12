@@ -1,21 +1,24 @@
-// scan/night-audit-scan.component.ts — F-11-06 M1 «Màn Rà soát dữ liệu» (screens.yaml NightAuditScanBoard, analytics-dashboard mượn khuôn — đợt 3, A-135). Route `night-audit/scan` (cùng controller
+// scan/night-audit-scan.component.ts — F-11-06 M1 «Rà soát dữ liệu» (screens.yaml NightAuditScanBoard, analytics-dashboard mượn khuôn — đợt 3, A-135). HỘP `dialog-2xl` mở từ trang Ngày hệ thống (cùng controller
 // NightAudit; quyền ScanIndex xem · ScanRun chạy / chạy lại ngày · ScanExport xuất — decisions #30). Mở màn ⇒ ScanInfo (khoảng mặc định, danh mục bộ lọc) + lượt gần nhất còn hạn (R-11-06 VIEW 2);
 // KHÔNG tự chạy. «Chạy rà soát» chạy ĐỒNG BỘ ở máy chủ (decisions #31): màn hiện vạch tiến trình, rời màn ⇒ huỷ yêu cầu (máy chủ dừng, không lưu). Kết quả nhóm theo module rồi ngày; ngày
 // «Chưa rà soát xong» có nút Chạy lại riêng ngày; bảng Vướng đọc bản tạm (ScanIssues) theo bộ lọc Ngày / Mức; Xuất file = đúng phần đang hiển thị. Theo khách sạn (lessons #25).
 
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DatePipe } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import type { SimpleTableColumn } from '@ui/simple-table/simple-table.state';
 import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
-import { NightAuditScanDayDTO, NightAuditScanInfoDTO, NightAuditScanIssueDTO, NightAuditScanIssuePageDTO, NightAuditScanResultDTO, NightAuditScanRowDTO } from '../night-audit.model';
+import { NightAuditPopupData, NightAuditScanDayDTO, NightAuditScanInfoDTO, NightAuditScanIssueDTO, NightAuditScanIssuePageDTO, NightAuditScanResultDTO, NightAuditScanRowDTO } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
-import { NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, NightAuditText, NightAuditTone, dayText, failClosedRoleKeys, staleTurn } from '../night-audit.util';
+import { codeName, NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, NightAuditText, NightAuditTone, dayText, failClosedRoleKeys, staleTurn, openInNewTab } from '../night-audit.util';
 import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
 import { isoDay } from '../set-date/night-audit-set-date.util';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
@@ -27,7 +30,7 @@ import {
 @Component({
   selector: 'app-night-audit-scan',
   templateUrl: './night-audit-scan.component.html',
-  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditIssueTableComponent],
+  imports: [SharedModule, NightAuditNamePipe, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -66,8 +69,9 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   levelOptions: { id: string; name: string }[] = [];
 
   readonly rowColumns: SimpleTableColumn<NightAuditScanRowDTO>[] = [
+    { key: 'stt', type: 'stt', label: 'base.order', width: '4rem' },
     { key: 'date', label: 'night-audit.scan.date', width: '110px' },
-    { key: 'checkCode', label: 'night-audit.check.checkCode', width: '110px' },
+    { key: 'checkCode', label: 'night-audit.check.condition', width: '240px' },
     { key: 'status', label: 'night-audit.check.status', width: '190px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
     { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
@@ -75,11 +79,12 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   ];
 
   readonly dayColumns: SimpleTableColumn<NightAuditScanDayDTO>[] = [
+    { key: 'stt', type: 'stt', label: 'base.order', width: '4rem' },
     { key: 'date', label: 'night-audit.scan.date', width: '120px' },
     { key: 'done', label: 'night-audit.scan.dayState', width: '200px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
     { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
-    { key: 'action', label: 'night-audit.scan.rescanDay', hideLabel: true },
+    { key: 'action', label: 'base.action' },
   ];
 
   /** Bộ đếm lượt ĐỌC (đầu màn / kết quả / trang Vướng). */
@@ -87,13 +92,23 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   /** Bộ đếm RIÊNG của lượt CHẠY (A-138 (3)): đổi bộ lọc / trang khi đang chạy không làm phản hồi của lượt chạy bị bỏ ⇒ không kẹt «đang chạy». */
   private runSeq = 0;
   private destroyed = false;
+  /** Khách sạn lúc mở hộp (lessons #25). */
+  private openedHotel: unknown;
   private runSub?: Subscription;
   private readSub?: Subscription;
 
-  /** Dựng màn: gắn service vào lớp nền (quyền, hộp thoại). */
-  constructor(injector: Injector) {
+  /** Dựng hộp: gắn service vào lớp nền (quyền, hộp thoại). */
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<NightAuditScanComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: NightAuditPopupData,
+  ) {
     super(injector, NightAuditService);
+    this.openedHotel = this.roleContext.currentDepartment;
   }
+
+  /** Đóng hộp (nút «Đóng», nút × và Esc). */
+  close(): void { this.dialogRef.close(); }
 
   /** FAIL-CLOSED quyền (RD-75) cho mọi hành động của controller NightAudit. */
   override initGetRoleKey() {
@@ -105,7 +120,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   /** Khởi tạo lớp nền rồi — CHỈ khi có quyền ScanIndex — đọc đầu màn (không tự chạy). */
   override ngOnInit() {
     super.ngOnInit();
-    this.levelOptions = [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...NIGHT_AUDIT_LEVELS.map((l) => ({ id: l, name: this.translate.instant(`night-audit.level.${l}`) }))];
+    this.levelOptions = NIGHT_AUDIT_LEVELS.map((l) => ({ id: l, name: this.translate.instant(`night-audit.level.${l}`) }));
     if (this.hasRole(this.roleKey.ScanIndex)) this.loadInfo();
   }
 
@@ -117,7 +132,9 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   }
 
   /** Đổi vai trò / khách sạn: huỷ lượt đang chạy, bỏ kết quả cũ, đọc lại đầu màn. */
-  protected override onContextChanged(_change: ContextChange): void {
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
+    this.openedHotel = this.roleContext.currentDepartment;
     this.runSub?.unsubscribe();
     this.readSub?.unsubscribe();
     this.running = false;
@@ -142,21 +159,26 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     return this.running || !this.info?.hasBusinessDate || this.rangeError !== null;
   }
 
-  /** Lựa chọn Module (Tất cả + module có kiểm rà soát được). */
+  /** Lựa chọn Module có kiểm rà soát được («Tất cả» do ô chọn của lõi tự thêm). */
   get moduleChoices(): { id: string; name: string }[] {
-    return [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...(this.info?.modules ?? []).map((m) => ({ id: m, name: m }))];
+    return (this.info?.modules ?? []).map((m) => ({ id: m, name: this.named('module', m) }));
   }
+
+  /** Tên đọc được của mã module / mã kiểm. */
+  private named(kind: 'module' | 'checkName', code: string): string { return codeName((key) => this.translate.instant(key), kind, code); }
 
   /** Lựa chọn Mã kiểm theo module đang chọn (mã chưa hỗ trợ ghi rõ). */
   get checkChoices(): { id: string; name: string }[] {
     const unsupported = this.translate.instant('night-audit.scan.unsupportedShort');
-    return [{ id: '', name: this.translate.instant('night-audit.filter.all') },
-      ...scanCheckChoices(this.info, this.filter.module).map((c) => ({ id: c.checkCode, name: c.supported ? `${c.checkCode} · ${c.module}` : `${c.checkCode} · ${c.module} (${unsupported})` }))];
+    return scanCheckChoices(this.info, this.filter.module).map((c) => {
+      const name = `${this.named('checkName', c.checkCode)} · ${this.named('module', c.module)}`;
+      return { id: c.checkCode, name: c.supported ? name : `${name} (${unsupported})` };
+    });
   }
 
-  /** Lựa chọn Ngày của bảng Vướng (Tất cả + các ngày của lượt). */
+  /** Lựa chọn Ngày của bảng Vướng — các ngày của lượt. */
   get dateChoices(): { id: string; name: string }[] {
-    return [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...(this.result?.days ?? []).map((d) => ({ id: isoDay(d.date)!, name: dayText(d.date) }))];
+    return (this.result?.days ?? []).map((d) => ({ id: isoDay(d.date)!, name: dayText(d.date) }));
   }
 
   /** Nhóm kết quả theo module rồi ngày. */
@@ -183,10 +205,9 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     if (key === 'module' && this.filter.checkCode && !scanCheckChoices(this.info, this.filter.module).some((c) => c.checkCode === this.filter.checkCode)) this.filter = { ...this.filter, checkCode: null };
   }
 
-  /** Nút đầu trang: Chạy rà soát (chính) · Xuất file · Trợ giúp. */
+  /** Nút đầu hộp: Xuất file · Trợ giúp (nút «Chạy rà soát» ở chân hộp). */
   get pageActions() {
     return [
-      pageBtn('play_arrow', this.translate.instant('night-audit.scan.run'), () => this.run(), { role: this.roleKey.ScanRun, out: true, primary: true, loading: this.running, disabled: this.runLocked }),
       pageBtn('download', this.translate.instant('night-audit.scan.export'), () => void this.exportFile(), { role: this.roleKey.ScanExport, out: true, loading: this.exporting, disabled: this.exportLocked, readSafe: true }),
       this.baseHelpAction,
     ];
@@ -223,7 +244,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     const turn = ++this.seq;
     const department = this.roleContext.currentDepartment;
     this.readSub?.unsubscribe();
-    this.readSub = this.service.scanResult({ scanRunId, pageIndex: 1, pageSize: this.pageSize }).subscribe({
+    this.readSub = this.service.scanResult({ scanRunId, pageIndex: 1, pageSize: NIGHT_AUDIT_PAGE_SIZE }).subscribe({
       next: (res) => {
         if (staleTurn(this.destroyed, turn, this.seq) || department !== this.roleContext.currentDepartment) return;
         const dto = this.responseAdapter.payload<NightAuditScanResultDTO>(res) ?? null;
@@ -288,6 +309,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     this.viewDate = null;
     this.viewLevel = null;
     this.pageIndex = 1;
+    this.pageSize = NIGHT_AUDIT_PAGE_SIZE;   // kết quả tổng trả đúng trang đầu cỡ mặc định — giữ cỡ 100 cũ thì trang 2 bỏ sót dòng 51–100
   }
 
   /** Lượt hết hạn ở máy chủ: bỏ kết quả + bảng, hiện «hãy chạy lại», Xuất khoá (không có lượt). */
@@ -372,8 +394,8 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     return { message: '', code: null };
   }
 
-  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`). */
+  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`) ở TAB MỚI — hộp giữ nguyên; sửa xong quay lại bấm «Kiểm tra lại». */
   openFix(target: NightAuditFixTarget): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...target.path], { queryParams: target.queryParams });
+    openInNewTab(this.router, this.roleContext.currentRoleCodePath, target.path, target.queryParams);
   }
 }

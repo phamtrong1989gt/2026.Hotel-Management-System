@@ -31,8 +31,8 @@ public sealed class ShiftGateCheckTests : IDisposable
         var result = await _rig.GateChecks().Na11.RunAsync(ShiftDayCutRig.Context(), default);
 
         result.Issues.Select(x => (x.IssueCode, x.Level, x.ActorUser, x.FixLink)).Should().Equal(   // sắp mã đơn rồi CreatedDate (R-10-07-13)
-            (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)8, $"/main/folio?transactionId={b}"),
-            (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)7, $"/main/folio?transactionId={a}"));
+            (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)8, "/main/folio?reservationId=1"),   // màn Folio mở theo đơn
+            (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)7, "/main/folio?reservationId=2"));
         result.Issues[1].Message.Should().Be($"Giao dịch tiền mặt {a} ngày 02/01/2026, -500,000, của 7 ghi lúc 02/01/2026 09:00 không gắn ca. Ngày 02/01/2026 có 2 giao dịch như vậy, 1 giao dịch của 7. Cần hỗ trợ kỹ thuật: gắn ca ngoài ứng dụng.");
         _rig.GateChecks().Na11.Descriptor.Should().Be(new NightAuditCheckDescriptor("NA-11", "MOD-10", NightAuditGate.Close));
     }
@@ -55,7 +55,7 @@ public sealed class ShiftGateCheckTests : IDisposable
         result.Issues.Select(x => (x.IssueCode, x.Level, x.GroupKey, x.FixLink)).Should().Equal(
             (ShiftDayCutRules.WrongShift, NightAuditIssueLevel.ReasonWarning, $"Giao dịch {late}", $"/main/shift?shiftId={closed}"),
             (ShiftDayCutRules.OtherOwner, NightAuditIssueLevel.Warning, $"Giao dịch {other}", $"/main/shift?shiftId={open}"),
-            (ShiftDayCutRules.WrongShift, NightAuditIssueLevel.ReasonWarning, $"Giao dịch {cross}", $"/main/folio?transactionId={cross}"));
+            (ShiftDayCutRules.WrongShift, NightAuditIssueLevel.ReasonWarning, $"Giao dịch {cross}", "/main/folio?reservationId=4"));
         result.Issues[0].Message.Should().Contain("ca đã đóng lúc 02/01/2026 12:00").And.Contain("có 2 giao dịch gắn ca sai, 2 giao dịch của 501");
         result.Issues[1].Message.Should().Be($"Giao dịch {other} ngày 02/01/2026 do 501 ghi nhưng gắn ca {open} của 503. Ngày 02/01/2026 có 1 giao dịch như vậy, 1 giao dịch của 501.");
     }
@@ -208,6 +208,20 @@ public sealed class ShiftGateCheckTests : IDisposable
 
         result.Issues.Select(x => (x.IssueCode, x.GroupKey)).Should().Equal((ShiftDayCutRules.FromEditedDate, $"Ca {closedLate}"), (ShiftDayCutRules.FromEditedDate, $"Ca {opened}"));
         result.Issues[1].Message.Should().Be("Ca của 501 mở lúc 02/01/2026 00:00 đã có từ ngày 02/01/2026, chưa sửa được ngày hệ thống.");
+    }
+
+    [Fact]
+    public async Task GATE06_SuaNgayHeThong_XetNgayHeThongCuaCa_NgayHeThongChaySauDongHo_KhongChanOan()
+    {
+        // Đồng hồ đã 05/01 nhưng ngày hệ thống còn chạy sau: chỉ ca thuộc ngày hệ thống từ FromDate (02/01) mới vướng.
+        _rig.SeedShift(501, EShiftStatus.Open, "2026-01-05 08:00:00", businessDate: "2026-01-01 00:00:00");
+        _rig.SeedShift(502, EShiftStatus.Closed, "2026-01-05 09:00:00", "2026-01-05 17:00:00", expected: 0m, counted: 0m, difference: 0m, businessDate: "2026-01-01 00:00:00", closedBusinessDate: "2026-01-01 00:00:00");
+        var openedFrom = _rig.SeedShift(503, EShiftStatus.Open, "2026-01-05 10:00:00", businessDate: "2026-01-02 00:00:00");
+        var closedFrom = _rig.SeedShift(504, EShiftStatus.Closed, "2026-01-05 11:00:00", "2026-01-05 18:00:00", expected: 0m, counted: 0m, difference: 0m, businessDate: "2026-01-01 00:00:00", closedBusinessDate: "2026-01-02 00:00:00");
+
+        var result = await _rig.GateChecks().Gate06.RunAsync(ShiftDayCutRig.Context(NightAuditGate.Reopen, operation: ENightAuditAction.SetDate), default);
+
+        result.Issues.Select(x => x.GroupKey).Should().Equal($"Ca {openedFrom}", $"Ca {closedFrom}");
     }
 
     [Fact]

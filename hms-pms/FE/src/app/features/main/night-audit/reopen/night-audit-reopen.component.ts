@@ -1,19 +1,21 @@
-// reopen/night-audit-reopen.component.ts — F-11-03 M1 «Màn Mở lại ngày» (screens.yaml NightAuditReopenBoard, analytics-dashboard mượn khuôn — UI-11-03-1). Route `night-audit/reopen` (cùng controller NightAudit, quyền ReopenDay — decisions #19).
+// reopen/night-audit-reopen.component.ts — F-11-03 M1 «Mở lại ngày» (screens.yaml NightAuditReopenBoard, analytics-dashboard mượn khuôn — UI-11-03-1). HỘP `dialog-xl` mở từ trang Ngày hệ thống (cùng controller NightAudit, quyền ReopenDay — decisions #19).
 // Mở màn / «Kiểm tra lại» = MỘT lượt xem trước GATE-06 MỚI (PreviewReopen; làm mới ExpectedDate, ExpectedLogId, Hạn mở lại — R-11-03-5). Đổi trang Vướng đọc bản lưu tạm (ReopenIssues); quá 60 phút / `restarted` ⇒ xem trước lại.
 // Ô «Hạn mở lại»: CF-30 = 0 ⇒ «Không cho mở lại» + cách bật (decisions #15, UI-11-03-4: liên kết sang Khách sạn chỉ khi vai trò thấy controller Hotel). Dòng mới nhất không phải Close / quá hạn / CF-30 = 0 ⇒ ẩn thẻ Vướng.
-// Nút «Mở lại ngày» luôn hiện, khoá kèm chú thích (UI-11-03-3); bấm ⇒ M2 (hộp cảnh báo trách nhiệm). Theo khách sạn (lessons #25): đổi vai trò ⇒ bỏ lượt cũ, xem trước lại.
+// Nút «Mở lại ngày» ở chân hộp, luôn hiện, khoá kèm chú thích (UI-11-03-3); bấm ⇒ M2 (hộp cảnh báo trách nhiệm). Theo khách sạn (lessons #25): đổi vai trò ⇒ bỏ lượt cũ, xem trước lại.
 
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
-import { NightAuditIssueDTO, NightAuditReopenPreviewDTO } from '../night-audit.model';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { NightAuditIssueDTO, NightAuditPopupData, NightAuditReopenPreviewDTO } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
+import { NightAuditBandComponent, NightAuditFact } from '../parts/night-audit-band.component';
 import {
-  NIGHT_AUDIT_PAGE_SIZE, NightAuditDeadlineView, NightAuditFixTarget, dayText, deadlineView, failClosedRoleKeys, previewExpired, reopenHidesIssues, reopenLockReason, staleTurn,
+  NIGHT_AUDIT_PAGE_SIZE, NightAuditDeadlineView, NightAuditFixTarget, dayText, deadlineView, failClosedRoleKeys, previewExpired, reopenHidesIssues, reopenLockReason, staleTurn, openInNewTab
 } from '../night-audit.util';
 import { NightAuditCheckTableComponent } from '../parts/night-audit-check-table.component';
 import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
@@ -22,7 +24,7 @@ import { NightAuditReopenConfirmComponent } from './night-audit-reopen-confirm.c
 @Component({
   selector: 'app-night-audit-reopen',
   templateUrl: './night-audit-reopen.component.html',
-  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
+  imports: [SharedModule, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -53,12 +55,22 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
   private lastReadAt: number | null = null;
   private seq = 0;
   private destroyed = false;
+  /** Khách sạn lúc mở hộp (lessons #25). */
+  private openedHotel: unknown;
   private sub?: Subscription;
 
-  /** Dựng màn: gắn service vào lớp nền (quyền, hộp thoại). */
-  constructor(injector: Injector) {
+  /** Dựng hộp: gắn service vào lớp nền (quyền, hộp thoại). */
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<NightAuditReopenComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: NightAuditPopupData,
+  ) {
     super(injector, NightAuditService);
+    this.openedHotel = this.roleContext.currentDepartment;
   }
+
+  /** Đóng hộp (nút «Đóng», nút × và Esc). */
+  close(): void { this.dialogRef.close(); }
 
   /** FAIL-CLOSED quyền (RD-75) cho Index · Detail · CloseDay · ReopenDay. */
   override initGetRoleKey() {
@@ -80,7 +92,9 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
   }
 
   /** Đổi vai trò / khách sạn: xoá dữ liệu cũ, xem trước lại. */
-  protected override onContextChanged(_change: ContextChange): void {
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
+    this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
     this.issues = [];
     if (this.hasRole(this.roleKey.ReopenDay)) this.runPreview();
@@ -102,6 +116,17 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
     return deadlineView(this.preview?.deadlineState, this.preview?.deadline);
   }
 
+  /** Đầu hộp: ngày đang dùng · ngày được mở lại · hạn mở lại. */
+  get facts(): NightAuditFact[] {
+    const p = this.preview;
+    const limit = this.deadline.text;
+    return [
+      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
+      { label: 'night-audit.reopen.reopenDate', value: dayText(p?.reopenDate) || '—' },
+      { label: 'night-audit.reopen.deadline', value: limit ? this.translate.instant(limit.key, limit.params) : '—' },
+    ];
+  }
+
   /** Ẩn thẻ Vướng (dòng mới nhất không phải Close / quá hạn / CF-30 = 0). */
   get hideIssues(): boolean {
     return reopenHidesIssues(this.preview);
@@ -115,16 +140,17 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
   /** Ngày `dd/MM/yyyy`. */
   day(iso: string | null | undefined): string { return dayText(iso); }
 
-  /** Nút đầu trang: Kiểm tra lại (viền) · Mở lại ngày (chính, khoá kèm chú thích) · Nhật ký đóng ngày · Trợ giúp. KHÔNG Xuất / Lịch sử (UI-11-03-8). */
+  /** Chữ nút chính ở chân hộp: kèm ngày được mở lại khi đã đọc được. */
+  get reopenLabel(): string {
+    const date = this.preview?.reopenDate;
+    return date ? this.translate.instant('night-audit.reopen.reopenTo', { date: this.day(date) }) : this.translate.instant('night-audit.reopen.title');
+  }
+
+  /** Nút đầu hộp: Kiểm tra lại · Trợ giúp (nút ghi «Mở lại ngày» ở chân hộp). KHÔNG Xuất / Lịch sử (UI-11-03-8). */
   get pageActions() {
     const busy = this.state === 'loading' || this.refreshing;
-    const lock = this.lockReason;
     return [
       pageBtn('refresh', this.translate.instant('night-audit.closeDay.recheck'), () => this.runPreview(), { role: this.roleKey.ReopenDay, out: true, loading: busy, readSafe: true }),
-      pageBtn('event_repeat', this.translate.instant('night-audit.reopen.title'), () => this.openConfirm(), {
-        role: this.roleKey.ReopenDay, out: true, primary: true, disabled: lock !== null, tooltip: lock ? this.translate.instant(lock) : '',
-      }),
-      pageBtn('history', this.translate.instant('night-audit.log.title'), () => this.go(['night-audit', 'log']), { role: this.roleKey.Index, out: false, readSafe: true }),
       this.baseHelpAction,
     ];
   }
@@ -174,10 +200,11 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
     else this.state = 'error';
   }
 
+  // Đang xem trước lại (`refreshing`): đọc riêng trang sẽ huỷ lượt đó và để vạch tiến trình kẹt ⇒ chạy lại lượt xem trước (đã mang bộ lọc đang chọn).
   /** Đọc một trang Vướng từ bản lưu tạm; quá hạn / máy chủ chạy lượt mới ⇒ xem trước lại cả màn. */
   loadIssues(): void {
     const p = this.preview;
-    if (!p || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
+    if (!p || this.refreshing || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
     const turn = ++this.seq;
     const department = this.roleContext.currentDepartment;
     this.issuesBusy = true;
@@ -215,13 +242,13 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
     });
   }
 
-  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`). */
+  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`) ở TAB MỚI — hộp giữ nguyên; sửa xong quay lại bấm «Kiểm tra lại». */
   openFix(target: NightAuditFixTarget): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...target.path], { queryParams: target.queryParams });
+    openInNewTab(this.router, this.roleContext.currentRoleCodePath, target.path, target.queryParams);
   }
 
-  /** Sang một màn trong ứng dụng dưới vai trò đang dùng. */
+  /** Sang một màn trong ứng dụng (tab mới) dưới vai trò đang dùng. */
   go(path: string[]): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...path]);
+    openInNewTab(this.router, this.roleContext.currentRoleCodePath, path);
   }
 }

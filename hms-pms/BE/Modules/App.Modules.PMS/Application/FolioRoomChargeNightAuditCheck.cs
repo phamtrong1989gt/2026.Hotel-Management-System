@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Application;
 /// <para>DẠNG TẬP (A-123(3); R-11-02-10): ba truy vấn theo khách sạn — phòng-đơn có đêm D · phòng đã có giao dịch tiền phòng GỐC hiệu lực ngày D · giá chốt đêm D. Định nghĩa «đủ» lấy ĐÚNG như VW-06
 /// <see cref="FolioBalanceView.GetRoomFactsAsync"/> (R-08-09-8…15): giao dịch <c>ROOM_DAY</c> không ở trang 100, không là dòng điều chỉnh một phần (<c>ReferentType</c> 2), không là dòng bổ sung F-08-08
 /// (<c>PostMode</c> 1), tính theo phòng PHÁT SINH (<c>UseReservationRoomId</c>); đêm có giá chốt 0 hoặc mọi dòng giá đã hết hiệu lực là miễn. Đổi định nghĩa ở VW-06 thì đổi cùng ở đây (test so cùng kết quả).</para>
-/// Lối sửa nằm ở giao diện (dev 2026-12-11): dòng vướng này ở màn Đóng ngày mở hộp tính tiền phòng toàn khách sạn (F-08-06) — máy chủ KHÔNG đặt đường dẫn sửa.
+/// Lối sửa (dev 2026-12-12, tính tiền phòng chuyển hẳn về Folio): <c>FixLink</c> mở Folio của đơn; tính cả khách sạn bằng nút đầu trang của màn Folio (F-08-06).
 /// </summary>
 public sealed class FolioRoomChargeNightAuditCheck : INightAuditCheck
 {
@@ -73,7 +73,7 @@ public sealed class FolioRoomChargeNightAuditCheck : INightAuditCheck
         var day = NightAuditRules.Day(night);
         var issues = rows.Where(x => !paid.Contains(x.Id) && !exempt.Contains(x.Id))
             .Select(x => new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id.ToString(CultureInfo.InvariantCulture)} chưa ghi tiền phòng ngày {day}", NightAuditIssueLevel.Block,
-                $"Đơn {x.ReservationId.ToString(CultureInfo.InvariantCulture)}"));
+                $"Đơn {x.ReservationId.ToString(CultureInfo.InvariantCulture)}", FixLink: FolioNightAuditText.DayClosed(context) ? null : FolioNightAuditText.FolioLink(x.ReservationId)));
         return NightAuditCheckResult.From(issues);
     }
 }

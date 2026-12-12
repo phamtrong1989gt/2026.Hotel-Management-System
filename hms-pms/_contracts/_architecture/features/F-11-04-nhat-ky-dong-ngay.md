@@ -100,6 +100,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Mọi bảng | INSERT / UPDATE / DELETE | Không có; chức năng chỉ đọc, không DELETE (INV-01) |
 
 ## Giao diện
+
+**[dev 2026-12-12 — «các chức năng phụ mở popup là tốt nhất»]** M1 là danh sách TRONG HỘP `dialog-2xl`, mở từ trang «Ngày hệ thống» và từ màn Đóng ngày (khuôn `list-in-dialog`); không còn trang / route riêng. Đầu hộp: tiêu đề · trợ giúp; chân hộp: `Đóng`. Không đọc / ghi URL. Chỗ nào bên dưới còn ghi «trang» / «nút trang» thì đọc là hộp.
 [dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn `logScreen`, `detail-dialog`, `readonly-table` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_nhat-ky-dong-ngay`) và AC-M11-064, 104, 137, 173, 194. **SRS chỉ mô tả bằng chữ (bảng nhật ký, hai ô ngày, bộ lọc Loại, phân trang), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng tệp luồng §4 ghi `Detail` và bản ghi đạt hai tiêu chí của `detail-dialog.md` — (a) 15 trường hiển thị, nhiều hơn 8 cột của lưới; (b) người dùng chủ yếu đọc và đối chiếu (nhất là `CheckSummary` tách từng dòng không vừa một ô lưới) — nên đề xuất M2.
 
 **Màn và luồng.** M1 Danh sách nhật ký đóng ngày (`list`, chỉ đọc) → bấm đúp hoặc nút `Xem` trên dòng → M2 Hộp xem một dòng (`detail-dialog`, `dialog-xl`, có footer chỉ nút `Đóng`). Không có màn thêm, sửa, xoá, không có hộp xác nhận.

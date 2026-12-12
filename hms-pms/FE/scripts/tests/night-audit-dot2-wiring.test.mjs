@@ -33,6 +33,9 @@ const logHtml = read('log', 'night-audit-log.component.html');
 const logDetail = read('log', 'night-audit-log-detail.component.ts');
 const issueTable = read('parts', 'night-audit-issue-table.component.ts');
 const issueTableHtml = read('parts', 'night-audit-issue-table.component.html');
+const issueList = read('parts', 'night-audit-issue-list.component.ts');
+const issueListHtml = read('parts', 'night-audit-issue-list.component.html');
+const closeParts = ['summary', 'work'].flatMap((n) => [read('parts', `night-audit-close-${n}.component.ts`), read('parts', `night-audit-close-${n}.component.html`)]);
 const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
 const vi = JSON.parse(readFileSync(join(DIR, 'i18n', 'vi.json'), 'utf8'))['night-audit'];
 const en = JSON.parse(readFileSync(join(DIR, 'i18n', 'en.json'), 'utf8'))['night-audit'];
@@ -76,11 +79,20 @@ const now = (res) => ({ subscribe: (o) => { o.next(res); return { unsubscribe() 
 const adapter = { mutation: (r) => ({ ok: r.status === true, message: r.message }), payload: (r) => r.data };
 const preview = (over = {}) => ({ previewRunId: 'run-1', hasBusinessDate: true, businessDate: '2026-11-14T00:00:00', nextDate: '2026-11-15T00:00:00', blockCount: 0, canClose: true, reasonCheckCodes: [], issues: [], issueTotal: 0, checks: [], ...over });
 
-test('route: ba màn con của module dưới `night-audit/…` nạp đúng component; route gốc giữ nguyên', () => {
+test('route: chỉ trang gốc có route; Đóng ngày · Mở lại ngày · Nhật ký là HỘP, không route', () => {
   assert.match(routes, /path: 'night-audit',\s*loadComponent: \(\) => import\('\.\/night-audit\/night-audit\.component'\)/);
-  assert.match(routes, /path: 'night-audit\/close',[^\n]*\n\s*loadComponent: \(\) => import\('\.\/night-audit\/close\/night-audit-close\.component'\)\.then\(c => c\.NightAuditCloseComponent\)/);
-  assert.match(routes, /path: 'night-audit\/reopen',[^\n]*\n\s*loadComponent: \(\) => import\('\.\/night-audit\/reopen\/night-audit-reopen\.component'\)\.then\(c => c\.NightAuditReopenComponent\)/);
-  assert.match(routes, /path: 'night-audit\/log',[^\n]*\n\s*loadComponent: \(\) => import\('\.\/night-audit\/log\/night-audit-log\.component'\)\.then\(c => c\.NightAuditLogComponent\)/);
+  assert.doesNotMatch(routes, /path: 'night-audit\/(close|reopen|log|set-date|scan)'/);
+  for (const [page, name] of [[closePage, 'NightAuditCloseComponent'], [reopenPage, 'NightAuditReopenComponent'], [logPage, 'NightAuditLogComponent']]) {
+    assert.match(page, new RegExp(`private readonly dialogRef: MatDialogRef<${name}>`));
+    assert.match(page, /close\(\): void \{ this\.dialogRef\.close\(\); \}/);
+  }
+  for (const html of [closeHtml, reopenHtml, logHtml]) {
+    assert.match(html, /<g-dialog-header [^>]*\[close\]="close\.bind\(this\)"/);
+    assert.doesNotMatch(html, /<g-header /);
+  }
+  for (const html of [reopenHtml, logHtml]) assert.match(html, /<mat-dialog-actions[\s\S]*\(click\)="close\(\)"/);
+  // Đóng ngày: KHÔNG chân hộp — nút «Đóng» cạnh «Đóng ngày» dễ lẫn, đóng hộp bằng × / Esc.
+  assert.doesNotMatch(closeHtml, /<mat-dialog-actions/);
 });
 
 test('service: 10 endpoint đúng đường dẫn + đúng pipe (đọc 8 · ghi 2); CountByAction đổi sang dòng đếm chip của lõi', () => {
@@ -92,13 +104,31 @@ test('service: 10 endpoint đúng đường dẫn + đúng pipe (đọc 8 · ghi
   assert.match(service, /map\(\(res\) => \(\{ \.\.\.res, data: actionCountRows\(res\?\.data\) \}\)/);
 });
 
-test('trang gốc: ba nút vào màn con theo ĐÚNG quyền (CloseDay · ReopenDay · Index) và điều hướng `night-audit/<màn>`', () => {
-  const host = { went: [], roleKey: { CloseDay: 'hc', ReopenDay: 'hr', Index: 'hi', SetDate: 'hs', ScanIndex: 'hn' }, translate: { instant: (k) => k }, go(s) { this.went.push(s); } };
-  const actions = method(hub, 'get pageActions\\(\\)').call(host);
-  assert.deepEqual(actions.map((a) => [a.label, a.role]), [['night-audit.closeDay.title', 'hc'], ['night-audit.reopen.title', 'hr'], ['night-audit.log.title', 'hi'], ['night-audit.setDate.title', 'hs'], ['night-audit.scan.title', 'hn']]);
-  for (const a of actions) a.click();
-  assert.deepEqual(host.went, ['close', 'reopen', 'log', 'set-date', 'scan']);
-  assert.match(hub, /go\(screen: 'close' \| 'reopen' \| 'log' \| 'set-date' \| 'scan'\) \{\s*void this\.router\.navigate\(\['\/manage', this\.roleContext\.currentRoleCodePath, 'night-audit', screen\]\);/);
+test('trang gốc: «Đóng ngày» và chức năng phụ mở HỘP đúng cỡ, không điều hướng; đóng hộp thì trang đọc lại ngày', () => {
+  assert.match(hub, /close: \{ component: NightAuditCloseComponent, size: 'dialog-2xl', locked: false \}/);
+  assert.match(hub, /\{ screen: 'log', role: 'Index'/);
+  assert.match(hub, /\{ screen: 'reopen', role: 'ReopenDay'/);
+  assert.match(hub, /get canCloseDay\(\): boolean \{ return this\.hasRole\(this\.roleKey\.CloseDay\)/);
+  assert.match(hub, /reopen: \{ component: NightAuditReopenComponent, size: 'dialog-xl', locked: false \}/);
+  assert.match(hub, /log: \{ component: NightAuditLogComponent, size: 'dialog-2xl', locked: false \}/);
+  // Đang nhập (Sửa ngày) / đang chạy (Rà soát): lỡ Esc hay bấm nền không được đóng.
+  assert.match(hub, /'set-date': \{ component: NightAuditSetDateComponent, size: 'dialog-xl', locked: true \}/);
+  assert.match(hub, /scan: \{ component: NightAuditScanComponent, size: 'dialog-2xl', locked: true \}/);
+  const go = method(hub, 'go\\(screen: NightAuditScreen\\)', false, ['screen']);
+  Object.assign(globalThis, { takeUntilDestroyed: () => null, POPUPS: { close: { component: 'C', size: 'dialog-2xl', locked: false }, reopen: { component: 'R', size: 'dialog-xl', locked: false } } });
+  const opened = []; const moved = []; let reloads = 0; let closed;
+  const self = {
+    modulePrefix: 'night-audit', moduleName: 'NightAudit', roleKey: {}, canViewDate: true, reload() { reloads++; },
+    dialog: { open: (c, o) => { opened.push([c, o]); return { afterClosed: () => ({ pipe: () => ({ subscribe: (f) => { closed = f; } }) }) }; } }, router: { navigate: (p) => moved.push(p) }, roleContext: { currentRoleCodePath: 'r' },
+  };
+  go.call(self, 'close');
+  assert.deepEqual([opened[0][0], opened[0][1].panelClass], ['C', ['dialog-2xl', 'pms-dialog-tall']]);
+  go.call(self, 'reopen');
+  assert.deepEqual([opened[1][0], opened[1][1].panelClass], ['R', ['dialog-xl']]);
+  assert.equal(moved.length, 0, 'không chức năng nào rời trang');
+  assert.equal(reloads, 0, 'đang mở hộp thì chưa đọc lại');
+  closed();
+  assert.equal(reloads, 1, 'đóng hộp ⇒ đọc lại ngày');
 });
 
 test('màn Đóng ngày: chỉ chạy xem trước khi có quyền CloseDay; nút Đóng ngày khoá theo closeLockReason kèm chú thích; mở hộp `dialog-xl` không đóng bằng Esc', () => {
@@ -108,11 +138,14 @@ test('màn Đóng ngày: chỉ chạy xem trước khi có quyền CloseDay; nú
     init.call({ __super() {}, translate: { instant: (k) => k }, roleKey: { CloseDay: 'h' }, hasRole: () => allowed, runPreview() { ran++; } });
     assert.equal(ran, allowed ? 1 : 0);
   }
-  const actions = method(closePage, 'get pageActions\\(\\)');
-  const base = { roleKey: { CloseDay: 'hc', Index: 'hi' }, translate: { instant: (k) => `T:${k}` }, baseHelpAction: { help: true }, state: 'ready', refreshing: false };
-  const blocked = actions.call({ ...base, lockReason: 'night-audit.closeDay.lockBlocked' });
-  assert.deepEqual([blocked[1].role, blocked[1].primary, blocked[1].disabled, blocked[1].tooltip], ['hc', true, true, 'T:night-audit.closeDay.lockBlocked']);
-  assert.equal(actions.call({ ...base, lockReason: null })[1].disabled, false);
+  // dev 2026-12-12: «Đóng ngày» KHÔNG ở đầu trang — nút lớn trong khối trạng thái, chỉ khi không còn Chặn; khoá theo closeLockReason
+  const actions = method(closePage, 'get pageActions\\(\\)').call({ roleKey: { CloseDay: 'hc', Index: 'hi' }, translate: { instant: (k) => k }, baseHelpAction: { help: true }, state: 'ready', refreshing: false });
+  assert.ok(!actions.some((a) => a.label === 'night-audit.closeDay.title'), 'đầu trang không còn nút Đóng ngày');
+  assert.match(closeHtml, /<app-night-audit-close-summary[^>]*\[locked\]="lockReason !== null" \(closeDay\)="openConfirm\(\)"/);
+  const summary = readFileSync(join(DIR, 'parts', 'night-audit-close-summary.component.html'), 'utf8');
+  assert.match(summary, /@if \(closable\(\)\) \{\s*<section class="g-card g-status-band nas__hero"[\s\S]*?<g-button class="nas__close" size="lg"[^>]*\[disabled\]="locked\(\)" \(click\)="closeDay\.emit\(\)"/);
+  const summaryTs = readFileSync(join(DIR, 'parts', 'night-audit-close-summary.component.ts'), 'utf8');
+  assert.match(summaryTs, /closable = computed\(\(\) => !!this\.band\(\) && this\.band\(\)!\.tone !== 'error'\)/, 'còn Chặn thì không có nút');
   const opened = [];
   method(closePage, 'openConfirm\\(\\): void').call({ lockReason: null, roleKey: { CloseDay: 'h' }, hasRole: () => true, modulePrefix: 'night-audit', moduleName: 'NightAudit', runPreview() {}, dialog: { open: (c, cfg) => opened.push(cfg) } });
   assert.deepEqual([opened[0].panelClass, opened[0].disableClose], [['dialog-xl'], true]);
@@ -160,7 +193,7 @@ test('màn Đóng ngày: phản hồi của lượt cũ / khách sạn khác b�
   assert.equal(self.applied, 1);
 });
 
-test('hộp xác nhận: ô lý do theo mã kiểm, GIỮ chữ đã gõ khi xem trước lại (ERR-STATE), bỏ ô không còn cần; nhãn «Lý do cho NA-nn · mã vướng»', () => {
+test('hộp xác nhận: ô lý do theo mã kiểm, GIỮ chữ đã gõ khi xem trước lại (ERR-STATE), bỏ ô không còn cần; nhãn «Lý do cho «tên điều kiện»»', () => {
   const apply = method(confirm, 'apply\\(dto: NightAuditClosePreviewDTO\\): void', false, ['dto']);
   const controls = { note: { v: 'ghi chú' }, reason_NA_12: { v: 'lý do cũ của NA-12' } };
   const form = {
@@ -169,14 +202,14 @@ test('hộp xác nhận: ô lý do theo mã kiểm, GIỮ chữ đã gõ khi xem
   };
   const self = {
     form, slots: [{ checkCode: 'NA-12', issueCode: 'A', control: 'reason_NA_12' }, { checkCode: 'NA-01', issueCode: 'B', control: 'reason_NA_01' }], modulePrefix: 'night-audit',
-    fb: { control: (v, validators) => ({ v, validators }) }, translate: { instant: (k, p) => `${k}|${p?.code}|${p?.issue}` },
+    fb: { control: (v, validators) => ({ v, validators }) }, translate: { instant: (k, p) => (p ? `${k}|${p.name}` : k === 'night-audit.checkName.NA-37' ? 'Ngày hệ thống bị trễ' : k) },
     appCommon: { getAllControlOptions: () => Object.fromEntries(Object.keys(controls).map((k) => [k, { key: k }])) },
   };
   controls.reason_NA_01 = { v: 'bỏ' };
   apply.call(self, preview({ reasonCheckCodes: ['NA-12', 'NA-37'], issues: [{ checkCode: 'NA-37', level: 'REASON', issueCode: 'NGAY_HE_THONG_TRE' }] }));
   assert.deepEqual(Object.keys(controls).sort(), ['note', 'reason_NA_12', 'reason_NA_37']);
   assert.equal(controls.reason_NA_12.v, 'lý do cũ của NA-12', 'chữ đã gõ được giữ');
-  assert.equal(self.controlOptions.reason_NA_37.label, 'night-audit.confirm.reasonFor|NA-37|NGAY_HE_THONG_TRE');
+  assert.equal(self.controlOptions.reason_NA_37.label, 'night-audit.confirm.reasonFor|Ngày hệ thống bị trễ', 'nhãn ghi tên điều kiện, không ghi mã');
   assert.ok(controls.reason_NA_37.validators.includes('REQUIRED'), 'ô lý do mới mang Validators.required (FORM-REQ-04 — không gán tay options.required)');
   assert.equal(self.state, 'ready');
 });
@@ -302,18 +335,63 @@ test('màn Mở lại ngày + nhật ký: quyền, lọc ngày đúng khoá BE, 
 
 test('bảng Vướng: lối sửa CHỈ qua resolveFixLink; «Cần hỗ trợ kỹ thuật» khi không có lối; phân trang 50 / 100; màn cha điều hướng dưới vai trò đang dùng', () => {
   assert.match(issueTable, /fixTarget\(row: NightAuditIssueDTO\): NightAuditFixTarget \| null \{ return resolveFixLink\(row\.fixLink\); \}/);
-  assert.match(issueTableHtml, /@let target = fixTarget\(row\);[\s\S]*@if \(target\)[\s\S]*\(click\)="openFix\.emit\(target\)"[\s\S]*@else if \(support\(row\)\)/);
+  assert.match(issueTableHtml, /@let target = fixTarget\(row\);[\s\S]*@(?:else )?if \(target\)[\s\S]*\(click\)="openFix\.emit\(target\)"[\s\S]*@else if \(support\(row\)\)/);
   assert.match(issueTable, /support\(row: NightAuditIssueDTO\): boolean \{ return needsSupport\(row\); \}/, '«Cần hỗ trợ kỹ thuật» qua needsSupport của util (không có lối sửa mở được)');
   assert.match(issueTable, /pageSizeOptions = \[NIGHT_AUDIT_PAGE_SIZE, NIGHT_AUDIT_PAGE_MAX\]/);
-  for (const page of [closePage, reopenPage]) assert.match(page, /openFix\(target: NightAuditFixTarget\): void \{\s*void this\.router\.navigate\(\['\/manage', this\.roleContext\.currentRoleCodePath, \.\.\.target\.path\], \{ queryParams: target\.queryParams \}\);/);
+  for (const page of [reopenPage, closePage]) assert.match(page, /openFix\(target: NightAuditFixTarget\): void \{\s+openInNewTab\(/, 'mở tab mới, hộp giữ nguyên (dev 2026-12-13)');
   assert.match(closeHtml, /\(openFix\)="openFix\(\$event\)"/);
   assert.doesNotMatch(issueTableHtml + closeHtml + reopenHtml, /\[href\]|window\.open|innerHTML/);
+});
+
+test('màn Đóng ngày: chưa có ngày hệ thống thì khoá cả «Kiểm tra lại»; «Nhật ký đóng ngày» hiện thẳng; hộp cao cố định, bảng cuộn trong hộp', () => {
+  const actions = method(closePage, 'get pageActions\\(\\)');
+  const base = { roleKey: { CloseDay: 'hc', Index: 'hi' }, translate: { instant: (k) => k }, baseHelpAction: {}, state: 'ready', refreshing: false, lockReason: null };
+  assert.equal(actions.call({ ...base, preview: preview() })[0].disabled, false);
+  assert.equal(actions.call({ ...base, preview: preview({ hasBusinessDate: false }) })[0].disabled, true);
+  const log = actions.call(base).find((a) => a.label === 'night-audit.log.title');
+  assert.equal(log.out, true);
+  assert.match(closeHtml, /<mat-dialog-content class="nac">\s*<div class="body-modal brd-body /);
+  const closeScss = readFileSync(join(DIR, 'close', 'night-audit-close.component.scss'), 'utf8');
+  assert.match(closeScss, /\.nac \{ height: 80vh; \}/);
+});
+
+test('dev 2026-12-13: ba hộp dùng dải ô của lõi dưới tiêu đề; hộp Đóng ngày không chia tab — hai nhóm, mỗi nhóm một bảng', () => {
+  for (const name of ['close', 'reopen', 'set-date']) {
+    const html = readFileSync(join(DIR, name, `night-audit-${name}.component.html`), 'utf8');
+    assert.match(html, /<app-night-audit-band summary-band \[cells\]="facts" \/>/, name);
+    assert.doesNotMatch(html, /<ct-info|<dl /, name);
+  }
+  const band = readFileSync(join(DIR, 'parts', 'night-audit-band.component.ts'), 'utf8');
+  assert.match(band, /class="g-card g-card--band"[\s\S]*class="g-band-items"[\s\S]*g-band-item__label[\s\S]*g-band-item__value/);
+  const workHtml = readFileSync(join(DIR, 'parts', 'night-audit-close-work.component.html'), 'utf8');
+  assert.doesNotMatch(workHtml, /g-tabs/);
+  assert.match(workHtml, /night-audit\.issue\.title[\s\S]*<app-night-audit-issue-list [\s\S]*night-audit\.check\.title[\s\S]*<app-night-audit-check-table /);
+});
+
+test('bảng Vướng của màn Đóng ngày: gom dòng LIỀN NHAU thành nhóm, không đổi thứ tự, không mất dòng; lối sửa như bảng phẳng', async () => {
+  const { mod, cleanup } = await loadTs(join(DIR, 'parts', 'night-audit-issue-groups.ts'));
+  try {
+    const it = (issueCode, message) => ({ level: 'BLOCK', checkCode: 'NA-03', issueCode, module: 'MOD-06', message });
+    const items = [it('A', '1'), it('A', '2'), it('B', '3'), it('A', '4')];
+    const open = mod.buildListRows(items, new Set(), 1, 50, 4);
+    assert.deepEqual(open.map((r) => (r.kind === 'group' ? `[${r.first.issueCode}:${r.count}]` : r.issue.message)), ['[A:2]', '1', '2', '[B:1]', '3', '[A:1]', '4']);
+    assert.equal(new Set(open.map((r) => r.key)).size, open.length, 'khoá dòng không trùng');
+    assert.ok(open.every((r) => r.kind !== 'group' || !r.partial), 'một trang đủ dòng ⇒ không ghi «ở trang này»');
+    const shut = mod.buildListRows(items, new Set([mod.groupIdOf(items[0])]), 2, 4, 20);
+    assert.deepEqual(shut.filter((r) => r.kind === 'issue').map((r) => r.issue.message), ['3'], 'thu nhóm A ⇒ chỉ còn dòng nhóm B');
+    assert.deepEqual(shut.filter((r) => r.kind === 'group').map((r) => r.partial), [true, false, true], 'nhóm đầu / cuối trang có thể bị cắt ngang');
+  } finally { cleanup(); }
+  assert.match(issueList, /return resolveFixLink\(i\.fixLink\);/);
+  assert.match(issueList, /return needsSupport\(i\);/);
+  assert.match(issueList, /pageSizeOptions = \[NIGHT_AUDIT_PAGE_SIZE, NIGHT_AUDIT_PAGE_MAX\]/);
+  assert.match(issueListHtml, /@if \(target\)[\s\S]*\(click\)="openFix\.emit\(target\)"[\s\S]*@else if \(support\(row\.issue\)\)/);
+  assert.doesNotMatch(issueListHtml, /\[href\]|window\.open|innerHTML/);
 });
 
 test('hộp xác nhận: nút chính khoá theo canConfirm; bị chặn chỉ còn «Đóng»; nhóm có icon (UL24); không tô đỏ nút Đóng ngày (UI-11-02-5)', () => {
   assert.match(confirmHtml, /\[disabled\]="!canConfirm" \[loading\]="saving" \(click\)="confirm\(\)"/);
   assert.match(confirmHtml, /@if \(blocked \|\| state === 'error'\) \{\s*<g-button[^>]*\(click\)="closeAndRefresh\(\)"/);
-  assert.equal((confirmHtml.match(/<div class="g-fg__head"><mat-icon>/g) ?? []).length, 3);
+  assert.equal((confirmHtml.match(/<h3 class="g-h6 g-m-0"><mat-icon>/g) ?? []).length, 3);
   assert.doesNotMatch(confirmHtml, /color="danger"/);
   assert.match(confirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.saving && this\.form\.valid;/);
   assert.match(reopenConfirmHtml, /color="primary"[^>]*\[disabled\]="!canConfirm"/);
@@ -325,7 +403,7 @@ test('i18n: vi và en cùng bộ khoá (kể cả lồng); mọi khoá `night-au
   const flatten = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flatten(v, `${p}${k}.`) : [`${p}${k}`]));
   const viKeys = new Set(flatten(vi));
   assert.deepEqual([...flatten(en)].sort(), [...viKeys].sort());
-  const all = [service, hub, closePage, closeHtml, confirm, confirmHtml, reopenPage, reopenHtml, reopenConfirm, reopenConfirmHtml, logPage, logHtml, logDetail, issueTable, issueTableHtml, read('night-audit.util.ts'), read('parts', 'night-audit-check-table.component.html'), read('parts', 'night-audit-check-table.component.ts'), read('log', 'night-audit-log-detail.component.html')].join('\n');
+  const all = [service, hub, closePage, closeHtml, confirm, confirmHtml, reopenPage, reopenHtml, reopenConfirm, reopenConfirmHtml, logPage, logHtml, logDetail, issueTable, issueTableHtml, read('night-audit.util.ts'), read('parts', 'night-audit-check-table.component.html'), read('parts', 'night-audit-check-table.component.ts'), read('log', 'night-audit-log-detail.component.html'), issueList, issueListHtml, ...closeParts].join('\n');
   const used = new Set([...all.matchAll(/['"]night-audit\.([A-Za-z.-]+[A-Za-z])['"]/g)].map((m) => m[1]));
   assert.ok(used.size >= 80, `chỉ thấy ${used.size} khoá — bộ dò hỏng?`);
   for (const key of used) assert.ok(viKeys.has(key), `thiếu khoá night-audit.${key}`);
@@ -338,4 +416,88 @@ test('i18n: vi và en cùng bộ khoá (kể cả lồng); mọi khoá `night-au
   assert.equal(vi.log.rangeInvalid, 'Từ ngày không được lớn hơn Đến ngày.');
   assert.equal(vi.reopen.deadlineNotAllowed, 'Không cho mở lại');
   assert.equal(vi.close, 'Đóng', 'nút «Đóng» của hộp M1 không bị khoá lồng đè');
+});
+
+test('dev 2026-12-13: mọi bảng của module kẻ viền (pms-table-bordered) và mở đầu bằng cột STT', () => {
+  const htmls = ['parts/night-audit-check-table', 'parts/night-audit-issue-table', 'parts/night-audit-issue-list', 'close/night-audit-close-confirm', 'log/night-audit-log-detail', 'scan/night-audit-scan'];
+  for (const name of htmls) {
+    const html = readFileSync(join(DIR, ...`${name}.component.html`.split('/')), 'utf8');
+    const tables = html.match(/<g-simple-table [^>]*>/g) ?? [];
+    assert.ok(tables.length > 0, name);
+    for (const tag of tables) assert.match(tag, /^<g-simple-table class="pms-table-bordered" /, name);
+  }
+  const lists = {
+    'parts/night-audit-check-table': ['closeColumns', 'namedColumns'], 'parts/night-audit-issue-table': ['reopenColumns', 'scanColumns'],
+    'close/night-audit-close-confirm': ['warningColumns'], 'log/night-audit-log-detail': ['summaryColumns'], 'scan/night-audit-scan': ['rowColumns', 'dayColumns'],
+  };
+  for (const [name, columns] of Object.entries(lists)) {
+    const src = readFileSync(join(DIR, ...`${name}.component.ts`.split('/')), 'utf8');
+    for (const list of columns) assert.match(src, new RegExp(`${list}: SimpleTableColumn<\\w+>\\[\\] = \\[\\s*\\{ key: 'stt', type: 'stt', label: 'base\\.order'`), `${name} ${list}`);
+  }
+  assert.match(issueList, /\{ key: 'no', label: 'base\.order'/);
+  assert.match(issueListHtml, /<ng-template gSimpleCell="no" let-row>\s*@if \(row\.kind === 'issue'\)/);
+});
+
+test('bảng Vướng gom nhóm: số thứ tự theo dòng vướng — nối trang, không tính dòng đầu nhóm, thu nhóm không đánh số lại', async () => {
+  const { mod, cleanup } = await loadTs(join(DIR, 'parts', 'night-audit-issue-groups.ts'));
+  try {
+    const it = (issueCode) => ({ level: 'BLOCK', checkCode: 'NA-03', issueCode, module: 'MOD-06', message: issueCode });
+    const items = [it('A'), it('A'), it('B'), it('A')];
+    const numbers = (rows) => rows.filter((r) => r.kind === 'issue').map((r) => r.no);
+    assert.deepEqual(numbers(mod.buildListRows(items, new Set(), 2, 4, 20)), [5, 6, 7, 8]);
+    assert.deepEqual(numbers(mod.buildListRows(items, new Set([mod.groupIdOf(items[0])]), 1, 50, 4)), [3]);
+  } finally { cleanup(); }
+});
+
+test('dev 2026-12-13: số vướng theo mức nằm ở hàng chip đầu bảng (thay năm ô số và ô chọn «Mức»)', () => {
+  const work = readFileSync(join(DIR, 'parts', 'night-audit-close-work.component.ts'), 'utf8');
+  const workHtml = readFileSync(join(DIR, 'parts', 'night-audit-close-work.component.html'), 'utf8');
+  const summary = readFileSync(join(DIR, 'parts', 'night-audit-close-summary.component.html'), 'utf8');
+  assert.match(work, /\{ BLOCK: p\?\.blockCount, HIGH: p\?\.highWarningCount, REASON: p\?\.reasonWarningCount, WARN: p\?\.warningCount \}/);
+  assert.match(work, /this\.levelChange\.emit\(chip\.id === null \? '' : NIGHT_AUDIT_LEVELS\[chip\.id\]\)/);
+  assert.match(workHtml, /<g-status-chips [^>]*\[chips\]="levelChips\(\)" \[isActive\]="isLevelActive"/);
+  assert.doesNotMatch(workHtml + summary, /g-stat-tile|ncw__w-level/);
+  assert.match(logHtml, /<div table-top><g-status-chips class="status-chips--flush" /);
+});
+
+test('đổi lọc / trang TRONG LÚC xem trước lại: chạy lại lượt xem trước, không đọc riêng trang (huỷ lượt đang chạy là kẹt vạch tiến trình)', () => {
+  Object.assign(globalThis, { previewExpired: () => false, staleTurn: () => false });
+  for (const [name, gate] of [['close', {}], ['reopen', {}], ['set-date', { hasGate: true }]]) {
+    const src = readFileSync(join(DIR, name, `night-audit-${name}.component.ts`), 'utf8');
+    const loadIssues = method(src, 'loadIssues\\(\\): void');
+    let previews = 0;
+    let reads = 0;
+    const read = () => { reads++; return { subscribe: () => ({ unsubscribe() {} }) }; };
+    const s = {
+      preview: { previewRunId: 'r' }, refreshing: true, lastReadAt: 0, seq: 0, roleContext: { currentDepartment: 1 }, ...gate,
+      runPreview() { previews++; }, service: { closeIssues: read, reopenIssues: read, setDateIssues: read },
+    };
+    loadIssues.call(s);
+    assert.deepEqual([previews, reads], [1, 0], name);
+    loadIssues.call({ ...s, refreshing: false });
+    assert.deepEqual([previews, reads], [1, 1], name);
+  }
+});
+
+test('dev 2026-12-13: «Mở chỗ sửa» mở TAB MỚI — hộp không đóng, trang không đổi', async () => {
+  const { mod, cleanup } = await loadTs(join(DIR, 'night-audit.util.ts'));
+  const previous = globalThis.document;
+  const opened = [];
+  const inPage = [];
+  globalThis.document = {
+    createElement: (tag) => ({ tag, click() { opened.push({ tag: this.tag, href: this.href, target: this.target, rel: this.rel, attached: inPage.includes(this) }); }, remove() { inPage.splice(inPage.indexOf(this), 1); } }),
+    body: { appendChild: (node) => inPage.push(node) },
+  };
+  try {
+    const router = { createUrlTree: (commands, extras) => ({ commands, extras }), serializeUrl: (tree) => tree.commands.join('/') + '?' + new URLSearchParams(tree.extras.queryParams) };
+    mod.openInNewTab(router, 'LE_TAN-7', ['reservation'], { id: 5 });
+    // rel="opener": tab mới phải được chép phiên (sessionStorage) — đổi thành noopener là người không «Ghi nhớ đăng nhập» bị đẩy về trang đăng nhập.
+    assert.deepEqual(opened, [{ tag: 'a', href: '/manage/LE_TAN-7/reservation?id=5', target: '_blank', rel: 'opener', attached: true }]);
+    assert.equal(inPage.length, 0, 'gỡ liên kết sau khi bấm');
+  } finally { globalThis.document = previous; cleanup(); }
+  for (const name of ['close', 'reopen', 'set-date', 'scan']) {
+    const src = readFileSync(join(DIR, name, `night-audit-${name}.component.ts`), 'utf8');
+    assert.match(src, /openFix\(target: NightAuditFixTarget\): void \{\s+openInNewTab\(this\.router, this\.roleContext\.currentRoleCodePath, target\.path, target\.queryParams\);\s+\}/, name);
+    assert.doesNotMatch(src, /router\.navigate/, name);
+  }
 });

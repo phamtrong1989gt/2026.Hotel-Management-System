@@ -61,7 +61,7 @@ public sealed class ShiftTransactionLinkNightAuditCheck : INightAuditCheck
                               + $"(ca đã đóng lúc {closedText}, hoặc ca thuộc khách sạn khác). Ngày {dayText} có {ShiftNightAuditText.Number(wrong.Count)} giao dịch gắn ca sai, "
                               + $"{ShiftNightAuditText.Number(wrongPerUser[x.CreatedUser])} giao dịch của {creator}. Cần hỗ trợ kỹ thuật.";
                 // R-10-07-15: ca thuộc khách sạn khác không mở được từ khách sạn đang chọn ⇒ lối sửa là giao dịch của MOD-08.
-                var link = x.ShiftFound ? ShiftNightAuditText.ShiftLink(x.ShiftId) : ShiftNightAuditText.TransactionLink(x.TransactionId);
+                var link = x.ShiftFound ? ShiftNightAuditText.ShiftLink(x.ShiftId) : ShiftNightAuditText.FolioLink(x.ReservationId);
                 issues.Add(new NightAuditIssue(ShiftDayCutRules.WrongShift, message, NightAuditIssueLevel.ReasonWarning, group, x.CreatedUser, x.CreatedDate, link));
             }
             if (x.OtherOwner)

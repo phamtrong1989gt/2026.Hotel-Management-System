@@ -51,6 +51,9 @@ public class NightAuditClosePreviewDTO
     /// <summary>Tổng thời gian chạy (ms).</summary>
     public long DurationMs { get; set; }
 
+    /// <summary>Mã dòng nhật ký đóng / mở / sửa ngày mới nhất lúc xem — màn đưa vào dấu nội dung của lệnh Đóng ngày để lần đóng SAU một Mở lại ngày không bị coi là gửi lại lần đóng trước.</summary>
+    public int? LatestLogId { get; set; }
+
     /// <summary>Không còn vướng Chặn và có ngày hệ thống.</summary>
     public bool CanClose { get; set; }
 

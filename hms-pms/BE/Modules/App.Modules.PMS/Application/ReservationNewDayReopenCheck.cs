@@ -52,11 +52,12 @@ public sealed class ReservationNewDayReopenCheck : INightAuditCheck
             return NightAuditCheckResult.Pass();
 
         var bookings = await ReservationNightAuditText.BookingReferencesAsync(_reservations, rows.Concat(inHouse).Select(x => x.ReservationId), ct);
+        var action = context.Operation == ENightAuditAction.SetDate ? "sửa ngày hệ thống" : "mở lại ngày";
         var issues = rows.Select(x =>
         {
             var booking = bookings.GetValueOrDefault(x.ReservationId, x.ReservationId.ToString(CultureInfo.InvariantCulture));
             var day = NightAuditRules.Day(x.StatusDateSystem!.Value.ToDateTime(TimeOnly.MinValue));
-            return new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id} của đơn {booking} đã {ReservationNightAuditText.StatusText(x.Status)} ngày {day}: hoàn tác thao tác đó trước khi mở lại ngày",
+            return new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id} của đơn {booking} đã {ReservationNightAuditText.StatusText(x.Status)} ngày {day}: hoàn tác thao tác đó trước khi {action}",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", x.UpdatedUser, x.UpdatedDate, $"/main/reservation?reservationId={x.ReservationId}");
         });
         var counted = rows.Select(x => x.Id).ToHashSet();

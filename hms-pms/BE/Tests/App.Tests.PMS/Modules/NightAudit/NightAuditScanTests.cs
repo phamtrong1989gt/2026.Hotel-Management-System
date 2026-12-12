@@ -271,6 +271,19 @@ public sealed class NightAuditScanTests : IDisposable
         Supports<StockNegativeNightAuditCheck>().Should().BeTrue();
         Supports<StockWrongDateNightAuditCheck>().Should().BeFalse();
         Supports<ShiftOpenNightAuditCheck>().Should().BeFalse();   // NA-08 cột «Không»
+        // MOD-06 / MOD-08 bổ sung (NA-21 phần sổ cái chỉ xét (b) theo ngày; NA-24 không rà soát).
+        Supports<FolioDuplicateRoomChargeNightAuditCheck>().Should().BeTrue();
+        Supports<FolioWrongAmountNightAuditCheck>().Should().BeTrue();
+        Supports<FolioCancelPairNightAuditCheck>().Should().BeTrue();
+        Supports<FolioCrossReferenceNightAuditCheck>().Should().BeTrue();
+        Supports<FolioFinalRoomNightAuditCheck>().Should().BeTrue();
+        Supports<FolioClosedOrderTransactionNightAuditCheck>().Should().BeTrue();
+        Supports<FolioWrongDateNightAuditCheck>().Should().BeTrue();
+        Supports<FolioRoomPriceMismatchNightAuditCheck>().Should().BeTrue();
+        Supports<FolioPartnerDebtMismatchNightAuditCheck>().Should().BeTrue();
+        Supports<FolioRoomDayBindingNightAuditCheck>().Should().BeFalse();
+        Supports<ReservationRoomConflictNightAuditCheck>().Should().BeTrue();
+        Supports<ReservationStatusMismatchNightAuditCheck>().Should().BeTrue();
     }
 
     [Fact]

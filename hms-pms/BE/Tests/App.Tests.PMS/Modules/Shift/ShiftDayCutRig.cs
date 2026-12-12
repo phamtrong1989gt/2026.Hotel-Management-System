@@ -60,13 +60,13 @@ public sealed class ShiftDayCutRig : IDisposable
     /// <summary>Gieo một ca (giờ dạng «yyyy-MM-dd HH:mm:ss»).</summary>
     public int SeedShift(int userId, EShiftStatus status, string openedAt, string? closedAt = null, decimal opening = 0m, decimal? expected = null, decimal? counted = null,
         decimal? difference = null, string? reason = null, EShiftCloseKind kind = EShiftCloseKind.Normal, int? approvedBy = null, decimal? firstCounted = null, string? firstCountedAt = null,
-        decimal? threshold = null, bool thresholdSet = false, int hotelId = 1)
+        decimal? threshold = null, bool thresholdSet = false, int hotelId = 1, string? businessDate = null, string? closedBusinessDate = null)
         => Shift.Base.SeedRaw("Shift",
             ("HotelId", hotelId), ("UserId", userId), ("Status", (int)status), ("OpenedAt", openedAt), ("OpeningCash", Number(opening)), ("ClosedAt", closedAt),
             ("CloseKind", closedAt is null ? null : (int)kind), ("ClosedByUserId", closedAt is null ? null : userId), ("ApprovedByUserId", approvedBy),
             ("ExpectedCash", Money(expected)), ("CountedCash", Money(counted)), ("Difference", Money(difference)), ("DifferenceReason", reason),
             ("FirstCountedCash", Money(firstCounted)), ("FirstCountedAt", firstCountedAt), ("RecountCount", 0), ("ThresholdAtClose", Money(threshold)), ("ThresholdAtCloseSet", thresholdSet ? 1 : 0),
-            ("CreatedDate", openedAt), ("CreatedUser", userId));
+            ("BusinessDate", businessDate), ("ClosedBusinessDate", closedBusinessDate), ("CreatedDate", openedAt), ("CreatedUser", userId));
 
     /// <summary>Gieo một giao dịch (Total âm = thu, dương = chi).</summary>
     public int SeedTransaction(int? shiftId, decimal total, string dateSystem, string createdDate, int createdUser, bool isCash = true, bool hasRealCash = true, int reservationId = 1, int hotelId = 1)

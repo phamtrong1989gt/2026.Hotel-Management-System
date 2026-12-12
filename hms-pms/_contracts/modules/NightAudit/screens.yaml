@@ -15,24 +15,28 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # M1 (đợt 1): hộp «Ngày hệ thống» (detail-dialog, dialog-md, chỉ đọc).
-  - name: NightAuditCurrentDateDetail
-    type: detail-dialog
-    ui: { goal: "Biết ngay ngày hệ thống của khách sạn đang chọn và mức lệch với ngày đồng hồ.", emphasis: [businessDate] }
-    dialog: { size: md, variant: primary }
-    dto: NightAuditCurrentDateDTO
+  # M1: trang «Ngày hệ thống» (dev 2026-12-12, bố cục B; thay hộp detail-dialog của đợt 1): thẻ ngày + nút «Đóng ngày» bên trái, lối vào theo quyền bên phải (Nhật ký · Mở lại ngày · Sửa ngày hệ thống · Rà soát dữ liệu).
+  - name: NightAuditHomeBoard
+    type: analytics-dashboard
+    ui: { goal: "Biết ngay ngày hệ thống của khách sạn đang chọn, mức lệch với ngày đồng hồ, và đóng ngày từ đó.", emphasis: [businessDate] }
     uses: [CurrentDate]
     nodes:
-      - kind: detail
+      - kind: stat-card
+        title: "Ngày hệ thống"
+        dto: NightAuditCurrentDateDTO
+        uses: [CurrentDate]
         nodes:
-          - { field: hotelName }
           - { field: businessDate }
           - { field: clockDate }
           - { field: lagDays }
 
-  # F-11-02 M1: trang Đóng ngày — mượn khuôn analytics-dashboard (UI-11-02-1): ct-info ngang D · C · D+1, dải trạng thái, ô số, thẻ Kết quả kiểm + thẻ Vướng (phân trang 50 / 100, lọc Module · Mức). Nút Kiểm tra lại (viền) · Đóng ngày (chính; khoá theo R-11-02-54).
+  # F-11-02 M1: trang Đóng ngày — mượn khuôn analytics-dashboard (UI-11-02-1): ct-info ngang D · C · D+1, dải trạng thái (+ dòng «Việc tiếp theo»), ô số, MỘT thẻ làm việc hai tab «Vướng» (mở sẵn) | «Kết quả kiểm»; trang không cuộn, cuộn trong khung.
+  # Bảng Vướng gom dòng theo mã vướng (dòng nhóm mang Mức · Mã vướng · mã kiểm · Module, thu / mở), phân trang 50 / 100, lọc Module · Mức cạnh tab. Nút Kiểm tra lại (viền; khoá khi chưa có ngày) · Đóng ngày (chính; khoá theo R-11-02-54) · Nhật ký đóng ngày (hiện thẳng). 2026-12-12: áp bản mẫu theo «Tiếp tục» của dev (NightAudit decisions #40); chờ dev xem màn thật.
   - name: NightAuditCloseBoard
     type: analytics-dashboard
+    # dev 2026-12-13 (decisions #45): HỘP dialog-2xl mở từ trang Ngày hệ thống, không route; cao cố định, bảng cuộn trong hộp; không chân hộp (đóng bằng × / Esc); «Mở chỗ sửa» mở tab trình duyệt mới, hộp giữ nguyên (dev 2026-12-13).
+    # dev 2026-12-12: Đóng ngày KHÔNG tính tiền phòng (chuyển về màn Folio — module chuyên trách). Dòng vướng THIEU_TIEN_PHONG có fixLink `/main/folio?reservationId=` ⇒ «Mở chỗ sửa» mở Folio của đơn.
+    # dev 2026-12-12: nút «Đóng ngày» bỏ khỏi đầu trang; đóng được (không Chặn) ⇒ dải trạng thái là khối lớn xanh / vàng mang nút cỡ lớn «Đóng ngày [D]» (mở hộp xác nhận), sạch hẳn thì không vẽ ô số. Tác vụ trong bảng Vướng chỉ là icon + chú thích.
     ui: { goal: "Xem trước mọi điều kiện đóng ngày và biết còn vướng nào phải xử lý.", emphasis: [businessDate, nextDate] }
     uses: [PreviewClose, CloseIssues]
     nodes:
@@ -78,7 +82,7 @@ screens:
           - { field: checkReasons, control: textarea }
           - { field: note, control: textarea }
 
-  # F-11-03 M1: trang Mở lại ngày — mượn khuôn analytics-dashboard: ct-info D' · ngày được mở lại · Hạn mở lại (DeadlineState) · tổng vướng; dải trạng thái; thẻ Kết quả kiểm + thẻ Vướng.
+  # F-11-03 M1: HỘP dialog-xl «Mở lại ngày» trên trang Ngày hệ thống (dev 2026-12-12) — mượn khuôn analytics-dashboard: ct-info D' · ngày được mở lại · Hạn mở lại (DeadlineState) · tổng vướng; dải trạng thái; thẻ Kết quả kiểm + thẻ Vướng.
   - name: NightAuditReopenBoard
     type: analytics-dashboard
     ui: { goal: "Biết có mở lại được ngày vừa đóng không và còn vướng gì.", emphasis: [reopenDate, deadline] }
@@ -117,7 +121,7 @@ screens:
     command: ReopenDayCommand
     uses: [ReopenDay]
 
-  # F-11-04 M1: danh sách nhật ký đóng ngày — chỉ đọc; chip Loại (CountByAction); lọc ngày từ–đến + Loại; sắp Id giảm dần; 50 / 100.
+  # F-11-04 M1: danh sách nhật ký đóng ngày TRONG HỘP dialog-2xl (dev 2026-12-12; mở từ trang Ngày hệ thống và màn Đóng ngày) — chỉ đọc; chip Loại (CountByAction); lọc ngày từ–đến + Loại; sắp Id giảm dần; 50 / 100.
   - name: NightAuditLogList
     type: list
     ui: { goal: "Tra lại các lần đóng ngày, mở lại ngày và sửa ngày hệ thống của khách sạn.", emphasis: [date, action] }
@@ -157,7 +161,7 @@ screens:
           - { field: sealPayment }
           - { field: sealCash }
 
-  # F-11-05 M1 (đợt 3, A-135): trang Sửa ngày hệ thống — route night-audit/set-date (cùng controller, quyền SetDate): ct-info D · C · L · khoảng chọn được; ô Ngày mới N (luôn nhập được, R-11-05-30);
+  # F-11-05 M1 (đợt 3, A-135): HỘP dialog-xl «Sửa ngày hệ thống» trên trang Ngày hệ thống (dev 2026-12-12; cùng controller, quyền SetDate): ct-info D · C · L · khoảng chọn được; ô Ngày mới N (luôn nhập được, R-11-05-30);
   # đổi N hợp lệ ⇒ xem trước GATE-06 (FromDate = min(N, D)); dải trạng thái; thẻ Kết quả kiểm + thẻ Vướng (50 / 100). Nút Kiểm tra lại (viền) · Sửa ngày hệ thống (chính; khoá theo R-11-05-30).
   - name: NightAuditSetDateBoard
     type: analytics-dashboard
@@ -197,7 +201,7 @@ screens:
     command: SetDateCommand
     uses: [SetDate]
 
-  # F-11-06 M1 (đợt 3, A-135): trang Rà soát dữ liệu — route night-audit/scan (quyền ScanIndex / ScanRun / ScanExport): hàng lọc Từ ngày · Đến ngày · Module · Mã kiểm + Chạy rà soát;
+  # F-11-06 M1 (đợt 3, A-135): HỘP dialog-2xl «Rà soát dữ liệu» trên trang Ngày hệ thống (dev 2026-12-12; quyền ScanIndex / ScanRun / ScanExport): hàng lọc Từ ngày · Đến ngày · Module · Mã kiểm + Chạy rà soát;
   # thẻ Ngày (Done / Chưa rà soát xong + Chạy lại riêng ngày) · thẻ Kết quả (nhóm module rồi ngày) · thẻ tổng theo mã kiểm / người · thẻ Vướng (50 / 100) · Xuất file (Excel).
   - name: NightAuditScanBoard
     type: analytics-dashboard

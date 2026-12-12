@@ -175,7 +175,7 @@ dtoVariants:
     fields: [HotelId, Date]
   NightAuditClosePreviewDTO:
     purpose: "Màn Đóng ngày + hộp xác nhận (F-11-02 M1 / M2)"
-    fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, NextDate, ReopenDayWithinHours, CheckCount, BlockCount, HighWarningCount, ReasonWarningCount, WarningCount, TotalIssueCount, DurationMs, CanClose, Message, ReasonCheckCodes, Checks, Issues, IssueTotal]
+    fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, NextDate, ReopenDayWithinHours, CheckCount, BlockCount, HighWarningCount, ReasonWarningCount, WarningCount, TotalIssueCount, DurationMs, CanClose, Message, ReasonCheckCodes, Checks, Issues, IssueTotal, LatestLogId]
   NightAuditReopenPreviewDTO:
     purpose: "Màn Mở lại ngày + hộp cảnh báo trách nhiệm (F-11-03 M1 / M2)"
     fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ReopenDate, ExpectedLogId, LatestIsClose, ClosedAt, ReopenDayWithinHours, Deadline, DeadlineState, TotalIssueCount, BlockCount, DurationMs, CanReopen, Message, Checks, Issues, IssueTotal]

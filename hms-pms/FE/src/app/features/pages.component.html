@@ -41,6 +41,12 @@
           <div fxLayout="row" fxLayoutAlign="end center">
             <app-maintenance-banner />   <!-- 11.164c: chip bảo trì trong top bar (không chiếm dòng) — chỉ hiện khi có lịch/đang bảo trì -->
             <app-config-readiness-chip />   <!-- 2026-10-07: chip "Thiếu n cấu hình" — chỉ người có quyền SystemHealth/Index, ẩn khi đủ cấu hình -->
+            @if (systemDate.value(); as day) {   <!-- «Ngày HT» của khách sạn (dev 2026-12-11) — mọi màn, thay nhãn riêng ở từng danh sách -->
+              <span class="toolbar-date" [matTooltip]="'system-date.tip' | translate">
+                <mat-icon class="toolbar-date__icon">event</mat-icon>
+                {{ 'system-date.label' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}
+              </span>
+            }
             @if (currentDate) {
               <span class="toolbar-date">
                 <mat-icon class="toolbar-date__icon">schedule</mat-icon>

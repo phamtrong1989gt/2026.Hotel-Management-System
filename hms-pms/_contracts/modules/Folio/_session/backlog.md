@@ -33,7 +33,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] ĐỢT 2 (A-111) xong phần BE: F-08-05, F-08-07, F-08-09 (phần dưới) + M11, M12, M14 · SPEC · BE
 - [ ] Lượt FE của ĐỢT 2 (M11, M12, M14, M15, M16, M20, M24; nút «Mở Folio» ở hộp đơn Đặt phòng — điểm nối #28) — dùng `ReplaceBlockCode`, `RemainingQuantity`, `BlockedIds`, `BillsWithInfoCount`, SearchBills(BalanceSign, OnlyOpenFolios) · SPEC · FE
 - [ ] Reservation #28 đợt 3 gọi `IFolioBalanceView` (VW-06 / VW-22, DC-16) và `IFolioCheckoutGate` (GATE-03 / 04) cho Check-out / huỷ / NoShow · VIBE · BE (#28)
-- [ ] GATE-05 (NA-06, NA-07, NA-15…24, NA-34), GATE-06, GATE-10, GATE-12 chờ module chủ #24 đợt 2 / #29 / #34 · SPEC · BE
+- [ ] GATE-06, GATE-10, GATE-12 chờ module chủ #24 đợt 2 / #29 / #34 (GATE-05 NA-06, NA-07, NA-15…24, NA-34 ĐÃ cài 2026-12-12, decisions #82) · SPEC · BE
 - [ ] Nhóm cột thông tin khách của VW-22 chỉ cho MOD-09 (R-08-09-24) — làm cùng #34 · SPEC · BE
 - [ ] EV-07 (chuyển trang / Folio) khi có bên nhận / hộp sự kiện lõi (A-55) · VIBE · BE
 - [ ] Kiểm hoá đơn #34 (BILL_TRONG_HOA_DON) cho chuyển trang / Folio / huỷ / huỷ và ghi lại · VIBE · BE
@@ -71,3 +71,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (2026-12-10, từ Reservation #130) `FE/scripts/tests/folio-money-path.test.mjs` còn ghi «Count trả năm lối tắt»; `GET Reservation/Count` nay trả SÁU (thêm «Chưa xếp hôm nay» = 6). Test vẫn xanh (màn chọn đơn lọc theo id) — chỉ sửa câu mô tả khi tiện · SỔ.
 - [ ] (2026-12-11, decisions #68) Quyền `Folio/ReplaceTransaction` còn trong SSO (script `sso-099`) nhưng không endpoint nào dùng — muốn gỡ khỏi màn phân quyền thì viết script SSO riêng.
 - [x] Tính tiền phòng TOÀN khách sạn không còn lối vào từ giao diện (dev 2026-12-11, decisions #73) mà Đóng ngày vẫn chặn `THIEU_TIEN_PHONG` (F-11-02 R-11-02-23): phải mở từng đơn để tính. Cần thì làm lối vào ở màn Đóng ngày — chờ dev quyết · VIBE · FE (#MOD-11) — **đóng 2026-12-11: đã có lối vào ở màn Đóng ngày (decisions #75)**
+- [ ] (decisions #82 g) NA-18: dòng chi tiết (`TransactionItem`) mang `HotelId` khách sạn khác không đọc được qua repository có phạm vi khách sạn — chỉ bắt được sản phẩm lạ; cần đọc chéo khách sạn nếu muốn đủ R-08-09-54 · VIBE · BE

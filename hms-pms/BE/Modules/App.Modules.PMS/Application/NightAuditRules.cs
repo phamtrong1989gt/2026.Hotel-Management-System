@@ -286,22 +286,49 @@ public static class NightAuditRules
     public static string ReopenExpiredMessage(DateTime date, DateTime closedAt, int hours, DateTime deadline)
         => $"Đã quá thời hạn mở lại ngày: ngày {Day(date)} đóng lúc {Time(closedAt)}, chỉ mở lại được trong {hours} giờ, hạn là {Time(deadline)}. Sai sót sau thời hạn này sửa bằng giao dịch điều chỉnh, không mở lại ngày.";
 
+    /// <summary>
+    /// Hàm làm gì: tên đọc được của mã module trong câu gửi người dùng (dev 2026-12-13: «MOD-10» không nói được là gì) — cùng bộ tên với giao diện (`night-audit.module.*`).
+    /// Tham số: mã `MOD-nn` (hoặc tên sẵn). Trả về: tên; không phải mã đã biết thì giữ nguyên chuỗi. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="module">Mã module.</param>
+    /// <returns>Tên module.</returns>
+    public static string ModuleName(string module) => module switch
+    {
+        "MOD-01" => "Danh mục chung",
+        "MOD-02" => "Cấu hình khách sạn",
+        "MOD-03" => "Khách và đối tác",
+        "MOD-04" => "Bảng giá",
+        "MOD-05" => "Sơ đồ phòng",
+        "MOD-06" => "Đặt phòng",
+        "MOD-07" => "Khai báo lưu trú",
+        "MOD-08" => "Folio",
+        "MOD-09" => "Hoá đơn điện tử",
+        "MOD-10" => "Ca làm việc",
+        "MOD-11" => "Đóng ngày",
+        "MOD-12" => "Kho",
+        "MOD-13" => "Khiếu nại",
+        "MOD-14" => "Thông báo",
+        "MOD-15" => "Báo cáo",
+        "MOD-16" => "Kênh bán",
+        _ => module,
+    };
+
     /// <summary>Hàm làm gì: NA-09 / NA-10 (R-11-02-10). Tham số: module. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="module">Module.</param>
     /// <returns>Câu thông báo.</returns>
-    public static string CheckFailedMessage(string module) => $"Không kiểm tra được điều kiện của {module}";
+    public static string CheckFailedMessage(string module) => $"Không kiểm tra được điều kiện của {ModuleName(module)}";
 
     /// <summary>Hàm làm gì: NA-32 (R-11-02-19) — câu nêu cặp thiếu [AI-PROPOSED chữ]. Tham số: mã kiểm, module. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="checkCode">Mã kiểm.</param>
     /// <param name="module">Module.</param>
     /// <returns>Câu thông báo.</returns>
-    public static string NotRegisteredMessage(string checkCode, string module) => $"Thiếu kết quả kiểm {checkCode} của {module}: kiểm bắt buộc chưa được đăng ký nên chưa thể đóng ngày.";
+    public static string NotRegisteredMessage(string checkCode, string module) => $"Thiếu kết quả kiểm {checkCode} của {ModuleName(module)}: kiểm bắt buộc chưa được đăng ký nên chưa thể đóng ngày.";
 
     /// <summary>Hàm làm gì: NA-32 nhánh CẢNH BÁO (A-122) — module chủ chưa sinh nên chưa đăng ký kiểm. Tham số: mã kiểm, module. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="checkCode">Mã kiểm.</param>
     /// <param name="module">Module.</param>
     /// <returns>Câu thông báo.</returns>
-    public static string NotYetBuiltMessage(string checkCode, string module) => $"Chưa kiểm {checkCode} của {module}: module này chưa có trong phần mềm nên kiểm chưa được đăng ký (A-122, chỉ cảnh báo).";
+    public static string NotYetBuiltMessage(string checkCode, string module) => $"Chưa kiểm {checkCode} của {ModuleName(module)}: module này chưa có trong phần mềm nên kiểm chưa được đăng ký (chỉ cảnh báo).";
 
     /// <summary>Mã kiểm sẵn của GATE-06 khi Sửa ngày hệ thống: module trong danh mục đăng ký kiểm chưa có kiểm (A-138 (2) — kiểu NA-32, CHỈ cảnh báo) [AI-PROPOSED].</summary>
     public const string CheckSetDateRegistration = "KIEM_SUA_NGAY_CHUA_DANG_KY";
@@ -314,5 +341,5 @@ public static class NightAuditRules
     /// <param name="fromDate">FromDate.</param>
     /// <returns>Câu thông báo.</returns>
     public static string SetDateNotRegisteredMessage(string module, DateTime fromDate)
-        => $"Chưa kiểm dữ liệu của {module} từ ngày {Day(fromDate)}: module này chưa đăng ký kiểm sửa ngày hệ thống (chưa có trong phần mềm) — chỉ cảnh báo, không chặn (A-138).";
+        => $"Chưa kiểm dữ liệu của {ModuleName(module)} từ ngày {Day(fromDate)}: module này chưa đăng ký kiểm sửa ngày hệ thống (chưa có trong phần mềm) — chỉ cảnh báo, không chặn.";
 }

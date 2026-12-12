@@ -25,7 +25,7 @@ import {
 export interface FolioRoomChargeData extends FolioWriteData {
   /** Mã gán của biến thể (mục menu «Tiền phòng hệ thống»). */
   bindingCode: string;
-  /** Mở từ Đóng ngày: tính cho MỌI phòng đang ở của khách sạn, không gắn đơn (`reservationId` bỏ qua). Mở từ Folio thì vắng — chỉ trong đơn. */
+  /** Mở từ nút đầu trang Folio «Tính tiền phòng toàn khách sạn»: tính cho MỌI phòng đang ở của khách sạn, không gắn đơn (`reservationId` bỏ qua). Mở từ Folio thì vắng — chỉ trong đơn. */
   hotelWide?: boolean;
 }
 

@@ -81,6 +81,17 @@ public sealed class NightAuditLogAndPreviewTests : IDisposable
     }
 
     [Fact]
+    public async Task XemTruoc_MotKiemTraXenNhieuMaVuong_XepLienTheoMa_GiuThuTuTrongMa()
+    {
+        var mixed = new[] { "B", "A", "B", "A" }.Select((code, i) => new NightAuditIssue(code, "v" + i, NightAuditIssueLevel.Block)).ToList();
+        var check = new StubNightAuditCheck("NA-97", "MOD-97", result: _ => NightAuditCheckResult.From(mixed));
+
+        var preview = await _rig.Request(extra: [check]).Service.PreviewClose(new NightAuditIssueQuery { PageSize = 50 });
+
+        preview.Data.Issues.Where(x => x.CheckCode == "NA-97").Select(x => x.Message).Should().Equal("v1", "v3", "v0", "v2");
+    }
+
+    [Fact]
     public async Task XemTruoc_DoiTrangDocBanTam_MaLuotHetHan_ChayLai()
     {
         var many = Enumerable.Range(1, 250).Select(i => new NightAuditIssue("NHAC", "nhắc " + i, NightAuditIssueLevel.Warning, "G" + i)).ToList();

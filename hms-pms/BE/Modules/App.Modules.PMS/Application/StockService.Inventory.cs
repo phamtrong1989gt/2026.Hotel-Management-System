@@ -81,7 +81,8 @@ public partial class StockService
         var totals = await _movements.GetStockTotalsAsync(warehouseIds, asOf, byWarehouse, ct);
 
         var key = (command.Key ?? string.Empty).Trim().ToLower();
-        var products = (await _products.GetAllAsync(x => key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key), ct)).ToDictionary(x => x.Id);
+        var productId = command.ProductId;
+        var products = (await _products.GetAllAsync(x => (productId == null || x.Id == productId) && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)), ct)).ToDictionary(x => x.Id);
         var units = await UnitNamesAsync(products.Values, ct);
 
         if (byWarehouse)

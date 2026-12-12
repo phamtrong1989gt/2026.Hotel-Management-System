@@ -77,6 +77,8 @@ export interface NightAuditClosePreviewDTO {
   warningCount: number;
   totalIssueCount: number;
   durationMs: number;
+  /** Dòng nhật ký mới nhất lúc xem — đưa vào dấu nội dung lệnh Đóng ngày. */
+  latestLogId?: number | null;
   canClose: boolean;
   message: string | null;
   /** Mã kiểm có vướng mức Cảnh báo cần lý do — mỗi mã một ô Lý do (R-11-02-28). */
@@ -392,4 +394,12 @@ export interface NightAuditScanQuery {
   level?: string | null;
   pageIndex?: number;
   pageSize?: number;
+}
+
+/** Dữ liệu trang «Ngày hệ thống» truyền cho một hộp chức năng phụ (Nhật ký · Mở lại ngày · Sửa ngày hệ thống · Rà soát dữ liệu). */
+export interface NightAuditPopupData {
+  dto: null;
+  modulePrefix: string;
+  moduleName: string;
+  roleKey: any;
 }

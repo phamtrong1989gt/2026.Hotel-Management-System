@@ -46,8 +46,8 @@ public static class ShiftNightAuditText
     /// <returns>Đường dẫn.</returns>
     public static string ShiftLink(int shiftId) => "/main/shift?shiftId=" + Number(shiftId);
 
-    /// <summary>Hàm làm gì: lối sửa mở màn giao dịch của MOD-08 kèm mã giao dịch (NA-11, NA-12 — R-10-07-15). Tham số: mã giao dịch. Trả về: đường dẫn tương đối. Tác dụng phụ: không.</summary>
-    /// <param name="transactionId">Mã giao dịch.</param>
+    /// <summary>Hàm làm gì: lối sửa mở folio của đơn chứa giao dịch (NA-11, NA-12 — R-10-07-15; màn Folio mở theo đơn). Tham số: mã đơn. Trả về: đường dẫn tương đối. Tác dụng phụ: không.</summary>
+    /// <param name="reservationId">Mã đơn đặt phòng.</param>
     /// <returns>Đường dẫn.</returns>
-    public static string TransactionLink(int transactionId) => "/main/folio?transactionId=" + Number(transactionId);
+    public static string FolioLink(int reservationId) => "/main/folio?reservationId=" + Number(reservationId);
 }

@@ -147,8 +147,8 @@ public sealed class NightAuditGateRunner : INightAuditGateRunner
         var ownersWithChecks = registered.Where(x => x.Descriptor.Gate == NightAuditGate.Close).Select(x => x.Descriptor.Module).ToHashSet(StringComparer.Ordinal);
         var missing = NightAuditRules.RequiredClosePairs.Where(x => !present.Contains(x))
             .Select(x => ownersWithChecks.Contains(x.Module)
-                ? new NightAuditIssue(NightAuditRules.IssueNotRegistered, NightAuditRules.NotRegisteredMessage(x.CheckCode, x.Module), NightAuditIssueLevel.Block, $"{x.CheckCode} · {x.Module}")
-                : new NightAuditIssue(NightAuditRules.IssueNotRegistered, NightAuditRules.NotYetBuiltMessage(x.CheckCode, x.Module), NightAuditIssueLevel.Warning, $"{x.CheckCode} · {x.Module}"))
+                ? new NightAuditIssue(NightAuditRules.IssueNotRegistered, NightAuditRules.NotRegisteredMessage(x.CheckCode, x.Module), NightAuditIssueLevel.Block, $"{x.CheckCode} · {NightAuditRules.ModuleName(x.Module)}")
+                : new NightAuditIssue(NightAuditRules.IssueNotRegistered, NightAuditRules.NotYetBuiltMessage(x.CheckCode, x.Module), NightAuditIssueLevel.Warning, $"{x.CheckCode} · {NightAuditRules.ModuleName(x.Module)}"))
             .ToList();
         var descriptor = new NightAuditCheckDescriptor(NightAuditRules.CheckRegistration, NightAuditRules.ModuleNightAudit, NightAuditGate.Close);
         return new NightAuditCheckOutcome { Descriptor = descriptor, Result = missing.Count == 0 ? NightAuditCheckResult.Pass() : NightAuditCheckResult.From(missing), DurationMs = watch.ElapsedMilliseconds };

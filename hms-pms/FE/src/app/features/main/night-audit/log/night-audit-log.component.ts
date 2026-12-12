@@ -1,10 +1,11 @@
-// log/night-audit-log.component.ts — F-11-04 M1 «Danh sách nhật ký đóng ngày» (screens.yaml NightAuditLogList, list chỉ đọc). Route `night-audit/log` (cùng controller NightAudit, quyền Index; xem một dòng quyền Detail).
+// log/night-audit-log.component.ts — F-11-04 M1 «Danh sách nhật ký đóng ngày» (screens.yaml NightAuditLogList, list chỉ đọc). HỘP `dialog-2xl` mở từ trang Ngày hệ thống và màn Đóng ngày (fe-patterns §B17 list-in-dialog; cùng controller NightAudit, quyền Index; xem một dòng quyền Detail).
 // Hàng chip Loại (CountByAction — cùng lọc ngày, bỏ actionFilter) · lưới 8 cột hiện mặc định (UI-11-04-3) + 7 cột ẩn (bật trong cấu hình cột) · lọc ở tiêu đề cột: Ngày (từ–đến, một đầu được; khoá BE fromDate / toDate)
 // và Loại (chọn một, khoá BE actionFilter — đồng bộ chip) · sắp mặc định Id giảm dần (máy chủ) · 50 / tối đa 100. Từ ngày > Đến ngày ⇒ KHÔNG gọi (R-11-04-9; ô khoảng của lõi không cho chọn,
 // chỉ lọt qua URL ⇒ không vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc», UL34).
 // KHÔNG Thêm / Sửa / Xoá / Xuất / Lịch sử (UI-11-04-4, 5). Bấm đúp / nút «Xem» ⇒ M2 (dialog-xl, nạp lại theo Id).
 
-import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
@@ -12,7 +13,7 @@ import {
 } from '@ui/base/base-main-module.component';
 import type { StatusOption } from '@ui/status-chips/status-chips.state';
 import { formatMoneyVi } from '@core/utils/money.util';
-import { NIGHT_AUDIT_ACTION, NightAuditLogDTO } from '../night-audit.model';
+import { NIGHT_AUDIT_ACTION, NightAuditLogDTO, NightAuditPopupData } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
 import { NIGHT_AUDIT_PAGE_MAX, NIGHT_AUDIT_PAGE_SIZE, failClosedRoleKeys, logActionView, logCountText, logRangeInvalid } from '../night-audit.util';
 import { NightAuditLogDetailComponent } from './night-audit-log-detail.component';
@@ -30,6 +31,10 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
   override modulePrefix = 'night-audit';
   override tableColumnSettingKey = 'NightAuditLog';
   override pageSizeOptions = [NIGHT_AUDIT_PAGE_SIZE, NIGHT_AUDIT_PAGE_MAX];
+  override isChangeUrl = false;              // không đọc / ghi URL của trang đứng sau hộp
+  override isPathToParrams = false;
+  override isAutoHeightTable = false;        // §B17 chế độ (B) cao cố định — bảng cuộn trong khung, không CSS riêng
+  override heightTable = 360;
 
   /** Danh mục Loại (chip + ô lọc cột): 0 Đóng ngày · 1 Mở lại ngày · 2 Sửa ngày hệ thống. */
   actionOptions: StatusOption[] = [];
@@ -38,18 +43,18 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('date', { width: '130px', cell: cellDate(), find: { type: 'daterange', param: 'fromDate' } }),
+    col('date', { width: '200px', cell: cellDate(), find: { type: 'daterange', param: 'fromDate' } }),
     col('actionText', {   // khoá cấu trúc `action` của lõi ⇒ cột dữ liệu đặt tên khác, đọc trường `action` (check-cells)
       field: 'action',
-      width: '190px',
+      width: '180px',
       sortable: false,
       find: { type: 'select', items: () => this.actionOptions, param: 'actionFilter', isNumber: true },
     }),
-    col('userName', { width: '180px', sortable: false }),
-    col('createdDate', { width: '160px', cell: cellDateTime() }),
-    col('note', { sortable: false, cell: cellText(undefined, { wrap: true }) }),
-    col('warningCount', { width: '120px', sortable: false }),
-    col('highWarningCount', { width: '130px', sortable: false }),
+    col('userName', { width: '130px', sortable: false }),
+    col('createdDate', { width: '140px', cell: cellDateTime() }),
+    col('note', { width: '200px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
+    col('warningCount', { width: '90px', sortable: false }),
+    col('highWarningCount', { width: '110px', sortable: false }),
     col('previousDate', { width: '140px', sortable: false, hidden: true, cell: cellDate() }),
     col('checkCount', { width: '100px', sortable: false, hidden: true }),
     col('checkDurationMs', { width: '140px', sortable: false, hidden: true }),
@@ -60,11 +65,18 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
     colAction(),
   ];
 
-  /** Dựng màn: gắn service, bật hàng chip Loại (khoá lọc actionFilter, chọn một; số đếm từ CountByAction). */
-  constructor(injector: Injector) {
+  /** Dựng hộp: gắn service, bật hàng chip Loại (khoá lọc actionFilter, chọn một; số đếm từ CountByAction). */
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<NightAuditLogComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: NightAuditPopupData,
+  ) {
     super(injector, NightAuditService);
     this.initStatusChips({ param: 'actionFilter', multi: false }, () => this.actionOptions, (p) => this.service.countByAction(p));
   }
+
+  /** Đóng hộp (nút «Đóng», nút × và Esc). */
+  close(): void { this.dialogRef.close(); }
 
   /** Cỡ trang mặc định 50 (máy chủ kẹp tối đa 100). */
   protected override get defaultPageSize(): number { return NIGHT_AUDIT_PAGE_SIZE; }
@@ -119,7 +131,7 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
   /** Tiền niêm phong đúng dấu lưu, không tô đỏ số âm (UI-11-04-8); trống ⇒ «—». */
   money(value: number | null | undefined): string { return value === null || value === undefined ? '—' : formatMoneyVi(value, { maxDecimals: 2 }); }
 
-  /** Nút đầu trang: chỉ Trợ giúp (màn chỉ đọc; KHÔNG Thêm / Xuất / Lịch sử). */
+  /** Nút đầu hộp: chỉ Trợ giúp (chỉ đọc; KHÔNG Thêm / Xuất / Lịch sử). */
   get pageActions() {
     return [this.baseHelpAction];
   }

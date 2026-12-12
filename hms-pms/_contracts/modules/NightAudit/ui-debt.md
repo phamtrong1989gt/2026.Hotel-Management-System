@@ -5,7 +5,7 @@
 
 | # | Màn | Nợ | Hiện làm | Nguồn |
 |---|---|---|---|---|
-| UD-1 | NightAuditCloseBoard | Hàng lọc Module · Mức · Xóa lọc đặt TRONG thẻ «Vướng» (SRS đặt trên hai thẻ) — lọc chỉ thu hẹp bảng Vướng nên đặt cạnh bảng | `close/night-audit-close.component.html` | F-11-02 M1 |
+| UD-1 | NightAuditCloseBoard | Đã giải quyết 2026-12-12: hàng lọc Module · Mức · Xóa lọc nằm đầu thẻ cạnh tab «Vướng»; F-11-02 đã sửa theo (decisions #40) | `parts/night-audit-close-work.component.html` | F-11-02 M1 |
 | UD-2 | Close / Reopen board, M2 | Màu pill: «Cảnh báo cần lý do» cam và «Cảnh báo cao» đỏ nhạt chưa có tông lõi (`.g-status--*` chỉ success · warn · error · info · primary) ⇒ dùng warn / error + icon khác (`edit_note`, `priority_high`) | `night-audit.util.ts → levelTone` | UI-11-02 thẻ Kết quả kiểm |
 | UD-3 | NightAuditCloseConfirm | Bảng «Cảnh báo sẽ được ghi lại» lấy từ trang đầu 100 dòng của lượt xem trước (bỏ Chặn); khách sạn có > 100 vướng cảnh báo thì không hiện đủ, chưa có câu «Hiện n trong N» | `apply()` + `warningRows` | F-11-02 M2 (3) |
 | UD-4 | Close / Reopen board | Câu chờ «Đang chạy các kiểm (tối đa [CF-31] giây)…» viết chung «tối đa vài chục giây» — DTO xem trước không mang CF-31 | i18n `closeDay.running` | F-11-02 M1 «Trạng thái» |

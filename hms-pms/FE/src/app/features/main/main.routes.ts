@@ -218,33 +218,8 @@ export const MAIN_ROUTES: Routes = [
 
   // ── module 24 NightAudit ──
   {
-    path: 'night-audit',   // = RouterLink của adm.RoleController NightAudit (script sso-080) — KHÔNG đổi; trang một thẻ + tự mở hộp «Ngày hệ thống» (F-11-01 M1)
+    path: 'night-audit',   // = RouterLink của adm.RoleController NightAudit (script sso-080) — KHÔNG đổi; trang «Ngày hệ thống» (F-11-01 M1); Đóng ngày · Mở lại ngày · Nhật ký · Sửa ngày · Rà soát đều mở HỘP trên trang
     loadComponent: () => import('./night-audit/night-audit.component').then(c => c.NightAuditComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'night-audit/close',   // F-11-02 M1 «Đóng ngày» — cùng controller NightAudit (quyền CloseDay), vào từ nút trang của màn Ngày hệ thống
-    loadComponent: () => import('./night-audit/close/night-audit-close.component').then(c => c.NightAuditCloseComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'night-audit/reopen',   // F-11-03 M1 «Mở lại ngày» — cùng controller NightAudit (quyền ReopenDay)
-    loadComponent: () => import('./night-audit/reopen/night-audit-reopen.component').then(c => c.NightAuditReopenComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'night-audit/log',   // F-11-04 M1 «Nhật ký đóng ngày» — cùng controller NightAudit (quyền Index / Detail)
-    loadComponent: () => import('./night-audit/log/night-audit-log.component').then(c => c.NightAuditLogComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'night-audit/set-date',   // F-11-05 M1 «Sửa ngày hệ thống» (đợt 3, A-135) — cùng controller NightAudit (quyền SetDate), vào từ nút trang của màn Ngày hệ thống
-    loadComponent: () => import('./night-audit/set-date/night-audit-set-date.component').then(c => c.NightAuditSetDateComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'night-audit/scan',   // F-11-06 M1 «Rà soát dữ liệu» (đợt 3, A-135) — cùng controller NightAudit (quyền ScanIndex / ScanRun / ScanExport)
-    loadComponent: () => import('./night-audit/scan/night-audit-scan.component').then(c => c.NightAuditScanComponent),
     data: { breadcrumb: '' }
   },
   // ── hết module 24 ──

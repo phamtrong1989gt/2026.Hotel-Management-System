@@ -154,6 +154,7 @@
       "cancel": "Cancel transactions",
       "clearInfo": "Clear the order's guest information",
       "setting": "Folio settings",
+      "roomChargeHotel": "Charge rooms (whole hotel)",
       "movePage": "Move page",
       "moveFolio": "Move to folio",
       "split": "Split across rooms"

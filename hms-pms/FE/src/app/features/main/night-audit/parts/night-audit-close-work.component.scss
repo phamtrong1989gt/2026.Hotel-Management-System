@@ -1,0 +1,18 @@
+// parts/night-audit-close-work.component.scss — hàng đầu nhóm «Vướng»: token lõi, không màu / cỡ cứng, không !important, không ::ng-deep.
+// Tên nhóm · chip mức · lọc Module trên một hàng; hẹp thì xuống dòng (ô cỡ sm, độ rộng theo nội dung — U11 / U12).
+.ncw__head {
+  --ncw-w-module: 11rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-space-2) var(--g-space-4);
+}
+.ncw__chips { flex: 1 1 auto; min-width: 0; }
+.ncw__filter {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-space-2);
+}
+.ncw__w-module { width: var(--ncw-w-module); }

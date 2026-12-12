@@ -8,7 +8,7 @@
 
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { APP, loadTs } from './_ts-loader.mjs';
@@ -61,10 +61,16 @@ function method(text, signature, isAsync = false, params = []) {
   return new Function(`${js}\nreturn run;`)();
 }
 
-test('route: night-audit/set-date + night-audit/scan nạp đúng component; route cũ giữ nguyên', () => {
-  assert.match(routes, /path: 'night-audit\/set-date'[\s\S]*?import\('\.\/night-audit\/set-date\/night-audit-set-date\.component'\)\.then\(c => c\.NightAuditSetDateComponent\)/);
-  assert.match(routes, /path: 'night-audit\/scan'[\s\S]*?import\('\.\/night-audit\/scan\/night-audit-scan\.component'\)\.then\(c => c\.NightAuditScanComponent\)/);
-  assert.match(routes, /path: 'night-audit\/reopen'/);
+test('route: Sửa ngày + Rà soát không còn route — là HỘP có đầu hộp, nút chính ở chân hộp, đóng được', () => {
+  assert.doesNotMatch(routes, /path: 'night-audit\/(set-date|scan)'/);
+  for (const [page, html, name] of [[setPage, setHtml, 'NightAuditSetDateComponent'], [scanPage, scanHtml, 'NightAuditScanComponent']]) {
+    assert.match(page, new RegExp(`private readonly dialogRef: MatDialogRef<${name}>`));
+    assert.match(page, /close\(\): void \{ this\.dialogRef\.close\(\); \}/);
+    assert.match(page, /openFix\(target: NightAuditFixTarget\): void \{\s+openInNewTab\(/);
+    assert.match(html, /<g-dialog-header [^>]*\[close\]="close\.bind\(this\)"/);
+    assert.match(html, /<mat-dialog-actions[\s\S]*\(click\)="close\(\)"/);
+    assert.doesNotMatch(html, /<g-header /);
+  }
 });
 
 test('service: 9 endpoint đợt 3 đúng đường dẫn + đúng pipe (đọc / ghi); ScanExport nhận blob + RAW_ERROR', () => {
@@ -82,8 +88,8 @@ test('service: 9 endpoint đợt 3 đúng đường dẫn + đúng pipe (đọc 
 });
 
 test('trang gốc: nút Sửa ngày theo quyền SetDate, nút Rà soát theo ScanIndex; điều hướng night-audit/<màn>', () => {
-  assert.match(hub, /pageBtn\('edit_calendar', [^\n]*this\.go\('set-date'\), \{ role: this\.roleKey\.SetDate/);
-  assert.match(hub, /pageBtn\('fact_check', [^\n]*this\.go\('scan'\), \{ role: this\.roleKey\.ScanIndex/);
+  assert.match(hub, /\{ screen: 'set-date', role: 'SetDate', icon: 'edit_calendar'/);
+  assert.match(hub, /\{ screen: 'scan', role: 'ScanIndex', icon: 'fact_check'/);
 });
 
 test('A-134: câu dự phòng của dải Mở lại ngày dùng blockCount (chỉ vướng Chặn), không dùng totalIssueCount', () => {
@@ -108,7 +114,7 @@ test('màn Sửa ngày: chỉ đọc khi có quyền SetDate; đổi ô N ⇒ xe
   run.call({ seq: 0, preview: null, picked: '2026-11-22', pageSize: 50, roleContext: { currentDepartment: 1 }, service: { previewSetDate: (q) => { sent.push(q); return { subscribe: () => ({ unsubscribe() {} }) }; } } });
   assert.deepEqual(sent[0], { newDate: '2026-11-22', pageIndex: 1, pageSize: 50 });
   assert.match(setPage, /get lockReason\(\): string \| null \{\s+return setDateLockReason\(this\.preview, this\.picked, this\.state === 'loading' \|\| this\.refreshing\);/);
-  assert.match(setPage, /pageBtn\('edit_calendar', [^\n]*\{\s*role: this\.roleKey\.SetDate, out: true, primary: true, disabled: lock !== null/);
+  assert.match(setHtml, /@if \(hasRole\(roleKey\.SetDate\)\) \{[\s\S]*?<g-button [^>]*icon="edit_calendar"[^>]*\[disabled\]="lockReason !== null" \(click\)="openConfirm\(\)"/);
   assert.match(setHtml, /<ct-date [^>]*\(ngModelChange\)="onNewDate\(\$event\)"/);
   assert.match(setHtml, /<app-night-audit-issue-table mode="reopen" [^>]*\(pageChange\)="onIssuePage\(\$event\)"/);
 });
@@ -180,7 +186,7 @@ test('màn Rà soát: đổi module bỏ mã kiểm không thuộc module; xuấ
   });
   assert.deepEqual(sent[0], { scanRunId: 'scan-3', date: '2026-11-20', level: 'BLOCK' });
   assert.match(scanPage, /ngOnDestroy\(\): void \{\s+this\.destroyed = true;\s+this\.runSub\?\.unsubscribe\(\);/);
-  assert.match(scanPage, /pageBtn\('play_arrow', [^\n]*\{ role: this\.roleKey\.ScanRun, [^\n]*disabled: this\.runLocked \}/);
+  assert.match(scanHtml, /@if \(hasRole\(roleKey\.ScanRun\)\) \{\s*<g-button [^>]*icon="play_arrow"[^>]*\[disabled\]="runLocked" \[loading\]="running" \(click\)="run\(\)"/);
   assert.match(scanPage, /pageBtn\('download', [^\n]*\{ role: this\.roleKey\.ScanExport, [^\n]*disabled: this\.exportLocked/);
   assert.match(scanHtml, /@if \(!row\.done && hasRole\(roleKey\.ScanRun\)\)/);
   assert.match(scanHtml, /<app-night-audit-issue-table mode="scan"/);
@@ -256,4 +262,26 @@ test('A-138 (4): dải trạng thái Sửa ngày đọc getter bandOk / bandIcon
   const ok = method(setPage, 'get bandOk\\(\\): boolean');
   assert.equal(ok.call({ preview: { canSetDate: true } }), true);
   assert.equal(ok.call({ preview: null }), false);
+});
+
+test('hộp Mở lại / Sửa ngày: mọi mã kiểm GATE-06 mà máy chủ trả đều có tên đọc được (vi + en) — thiếu là bảng «Điều kiện» hiện mã thô', () => {
+  const app = join(APP, '..', '..', '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application');
+  const cs = (name) => readFileSync(join(app, name), 'utf8');
+  const constant = (text, name) => new RegExp(`const string ${name} = "([A-Z0-9_]+)"`).exec(text)?.[1];
+  const codes = new Set([constant(cs('NightAuditRules.cs'), 'CheckSetDateRegistration')]);
+  for (const file of readdirSync(app).filter((f) => f.endsWith('Check.cs'))) {
+    const text = cs(file);
+    for (const m of text.matchAll(/=\s*new\((?:(\w+)\.)?(\w+), [^;]*NightAuditGate\.Reopen\)/g)) {
+      codes.add(constant(m[1] ? cs(`${m[1]}.cs`) : text, m[2]) ?? `KHONG_DOC_DUOC:${file}`);
+    }
+  }
+  assert.ok(codes.size >= 8, `thấy ${codes.size} mã`);
+  for (const code of codes) for (const [lang, dict] of [['vi', vi], ['en', en]]) assert.equal(typeof dict.checkName[code], 'string', `${lang} thiếu checkName.${code}`);
+});
+
+test('ba hộp theo khách sạn: chỉ làm lại khi khách sạn THẬT SỰ đổi — đồng bộ danh mục không xoá ngày đã chọn, không huỷ lượt đang chạy', () => {
+  for (const [name, text] of [['reopen', read('reopen', 'night-audit-reopen.component.ts')], ['set-date', setPage], ['scan', scanPage]]) {
+    assert.match(text, /if \(change\.kind !== 'account' \|\| sameHotel\(this\.openedHotel as number, this\.roleContext\.currentDepartment\)\) return;/, name);
+    assert.match(text, /this\.openedHotel = this\.roleContext\.currentDepartment;/, name);
+  }
 });

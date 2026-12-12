@@ -13,7 +13,7 @@ root:
     permission: Index
     query: "StockInventorySearchCommand"
     response: List<StockInventoryDTO>
-    note: "M1 — F-12-01 (R-12-01-3, 5, 10…18). Tham số: AsOfDate (yyyy-MM-dd; trống = ngày hệ thống, chưa có ngày ⇒ mọi dòng) · WarehouseId (chuỗi Id nối phẩy, ≤ 100, kể cả kho đã ngừng) · ByWarehouse (bool) · Level (EStockLevel, nhiều) · Key (Mã / Tên, không phân biệt hoa thường). Sai định dạng / > 100 kho / Id ≤ 0 ⇒ «Bộ lọc không hợp lệ.». Kho khác khách sạn ⇒ không thấy ⇒ «Bộ lọc không hợp lệ.» (HOTEL_MISMATCH). Sắp mặc định ProductCode tăng dần; cột sắp: ProductCode · ProductName · Stock. 50 / tối đa 100. Tồn tính bằng MỘT câu GROUP BY (R-12-01-22); Tình trạng xét theo R-12-01-13 / 14."
+    note: "M1 — F-12-01 (R-12-01-3, 5, 10…18). Tham số: AsOfDate (yyyy-MM-dd; trống = ngày hệ thống, chưa có ngày ⇒ mọi dòng) · WarehouseId (chuỗi Id nối phẩy, ≤ 100, kể cả kho đã ngừng) · ByWarehouse (bool) · Level (EStockLevel, nhiều) · Key (Mã / Tên, không phân biệt hoa thường) · ProductId (chỉ một sản phẩm — lối sửa «/main/stock?productId=» của kiểm Đóng ngày, dev 2026-12-13). Sai định dạng / > 100 kho / Id ≤ 0 ⇒ «Bộ lọc không hợp lệ.». Kho khác khách sạn ⇒ không thấy ⇒ «Bộ lọc không hợp lệ.» (HOTEL_MISMATCH). Sắp mặc định ProductCode tăng dần; cột sắp: ProductCode · ProductName · Stock. 50 / tối đa 100. Tồn tính bằng MỘT câu GROUP BY (R-12-01-22); Tình trạng xét theo R-12-01-13 / 14."
 
   - action: CountInventory
     method: GET
@@ -110,8 +110,8 @@ root:
 
 commandVariants:
   StockInventorySearchCommand:
-    purpose: "Tham số M1: AsOfDate · WarehouseId (chuỗi Id nối phẩy) · ByWarehouse · Level (chuỗi số nối phẩy) · Key + PageIndex · PageSize · SortBy · SortType"
-    fields: [AsOfDate, WarehouseId, ByWarehouse, Level, Key]
+    purpose: "Tham số M1: AsOfDate · WarehouseId (chuỗi Id nối phẩy) · ByWarehouse · Level (chuỗi số nối phẩy) · Key · ProductId + PageIndex · PageSize · SortBy · SortType"
+    fields: [AsOfDate, WarehouseId, ByWarehouse, Level, Key, ProductId]
   StockMovementSearchPagedCommand:
     purpose: "Tham số M2: ProductId · WarehouseId · Type · Source · DateFrom · DateTo + phân trang"
     fields: [ProductId, WarehouseId, Type, Source, DateFrom, DateTo]

@@ -88,8 +88,8 @@ public sealed class NightAuditSetDateGateTests : IDisposable
 
         var warnings = preview.Issues.Where(x => x.CheckCode == NightAuditRules.CheckSetDateRegistration).ToList();
         warnings.Should().OnlyContain(x => x.Level == "WARN");
-        warnings.Should().Contain(x => x.Message.StartsWith("Chưa kiểm dữ liệu của MOD-09 từ ngày 21/11/2026", StringComparison.Ordinal));
-        warnings.Should().NotContain(x => x.Message.Contains("MOD-07", StringComparison.Ordinal) || x.Message.Contains("MOD-08", StringComparison.Ordinal) || x.Message.Contains("MOD-06", StringComparison.Ordinal));
+        warnings.Should().Contain(x => x.Message.StartsWith("Chưa kiểm dữ liệu của Hoá đơn điện tử từ ngày 21/11/2026", StringComparison.Ordinal));
+        warnings.Should().NotContain(x => x.Message.Contains("Khai báo lưu trú", StringComparison.Ordinal) || x.Message.Contains("Folio", StringComparison.Ordinal) || x.Message.Contains("Đặt phòng", StringComparison.Ordinal));
         preview.CanSetDate.Should().BeTrue(preview.Message);
         preview.BlockCount.Should().Be(0);
         var result = await _rig.Request(declaration: true).Service.SetDate(Cmd(D.AddDays(1)));

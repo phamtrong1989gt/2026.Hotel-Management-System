@@ -27,6 +27,8 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
 
   protected destroyed = false;
   private readonly intents = new Map<string, RequestIntent>();
+  /** Mã hoá đơn của lối sửa NA-30 (`?id=`): mở hộp chi tiết một lần khi màn dựng xong. */
+  private pendingOpenId: number | null = null;
 
   /** Gắn dịch vụ hoá đơn và đánh dấu đã huỷ khi rời trang. */
   protected constructor(injector: Injector) {
@@ -37,10 +39,22 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
   /** Cỡ trang mặc định 20 (EInvoiceRules.DefaultPageSize). */
   protected override get defaultPageSize(): number { return EINVOICE_PAGE_SIZE; }
 
-  /** Vòng đời lớp nền + nạp ngữ cảnh màn. */
+  /** Vòng đời lớp nền + nạp ngữ cảnh màn, rồi mở hộp chi tiết của lối sửa (nếu có). */
   override ngOnInit(): void {
     super.ngOnInit();
     void this.loadContext();
+    const id = this.pendingOpenId;
+    this.pendingOpenId = null;
+    if (id) this.openDetail({ id });
+  }
+
+  /** Đọc `id` của lối sửa rồi bỏ khỏi bộ lọc (không gửi lên SearchPaged). */
+  override initParams(): void {
+    super.initParams();
+    const p = this.params as Record<string, unknown>;
+    const id = Number(p['id']);
+    if (Number.isInteger(id) && id > 0) this.pendingOpenId = id;
+    delete p['id'];
   }
 
   /** FAIL-CLOSED quyền (RD-75). */

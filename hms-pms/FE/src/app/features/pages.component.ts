@@ -34,6 +34,7 @@ import { SubsystemBrandService } from '@core/services/subsystem-brand.service';
 import { formatCountdown } from '@core/utils/format.util';
 import { DeploymentModeService } from '@modules/sso-client/deployment-mode.service';
 import { SsoLinkedSessionService } from '@modules/sso-client/sso-linked-session.service';
+import { HotelSystemDateService } from './shared/system-date/hotel-system-date.service';
 
 @Component({
   selector: 'app-pages',
@@ -56,7 +57,7 @@ import { SsoLinkedSessionService } from '@modules/sso-client/sso-linked-session.
     ConfigReadinessChipComponent,
     UserMenuComponent,
   ],
-  providers: [MenuService],
+  providers: [MenuService, HotelSystemDateService],
   templateUrl: './pages.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pages.component.scss',
@@ -66,6 +67,8 @@ export class PagesComponent implements OnInit, OnDestroy {
   private readonly gSnack = inject(GSnackbarService);
   private readonly sync = inject(SyncService);
   private readonly destroyRef = inject(DestroyRef);
+  /** «Ngày HT» trên thanh trên cùng (dev 2026-12-11). */
+  readonly systemDate = inject(HotelSystemDateService);
   /** 7.2: giao diện theo phân hệ (màu cấu hình ở SSO) — khoá / cho đổi nút bảng màu. */
   readonly subsystemSkin = inject(SubsystemSkinService);
   /** 7.2: logo, tên logo và chữ thanh trên theo phân hệ (cấu hình ở SSO); rỗng = mặc định. */

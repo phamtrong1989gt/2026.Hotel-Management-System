@@ -246,6 +246,19 @@ public static class PmsModule
         services.AddScoped<INightAuditCheck, FolioClosedOrderBalanceNightAuditCheck>();
         services.AddScoped<INightAuditCheck, FolioSealNightAuditCheck>();
         services.AddScoped<INightAuditCheck, FolioNewDayReopenCheck>();
+        // 12 kiểm Đóng ngày bắt buộc còn thiếu (R-08-09-44, R-06-07-41 / 44): MOD-08 NA-15 .. NA-24 (NA-21 cặp sổ cái; cặp kho là của MOD-12), MOD-06 NA-25 / NA-26.
+        services.AddScoped<INightAuditCheck, FolioDuplicateRoomChargeNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioWrongAmountNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioCancelPairNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioCrossReferenceNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioFinalRoomNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioClosedOrderTransactionNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioWrongDateNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioRoomPriceMismatchNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioPartnerDebtMismatchNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioRoomDayBindingNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ReservationRoomConflictNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ReservationStatusMismatchNightAuditCheck>();
         services.AddScoped<INightAuditCheck, ShiftOpenNightAuditCheck>();
         services.AddRoleService<INightAuditService, NightAuditService>(RepositoryRole.Operational);
         // ── MOD-11 đợt 3 (A-135) · F-11-05 Sửa ngày hệ thống (trong INightAuditService) · F-11-06 Rà soát dữ liệu: bản tạm (IDistributedCache của lõi) + dịch vụ ghi nhật ký lõi ⇒ AddRoleService.

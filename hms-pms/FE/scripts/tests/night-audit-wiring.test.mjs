@@ -1,6 +1,6 @@
 // =============================================================================
-// night-audit-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module «Ngày hệ thống» (MOD-11 · F-11-01): NỐI DÂY route ↔ trang ↔ hộp M1 ↔ service ↔ hàm thuần ↔ i18n.
-//   Vì sao đọc chuỗi: rẻ nhất để bắt «quên nối» (route đổi, trang không mở hộp, hộp không gọi hàm trạng thái, thiếu khoá dịch). Giới hạn nói thẳng: KHÔNG dựng component / gọi BE; hình trên trình duyệt: CHƯA KIỂM.
+// night-audit-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module «Ngày hệ thống» (MOD-11 · F-11-01): NỐI DÂY route ↔ trang (M1 ngay trên trang) ↔ service ↔ hàm thuần ↔ i18n.
+//   Vì sao đọc chuỗi: rẻ nhất để bắt «quên nối» (route đổi, trang không đọc ngày, không gọi hàm trạng thái, thiếu khoá dịch). Giới hạn nói thẳng: KHÔNG dựng component / gọi BE; hình trên trình duyệt: CHƯA KIỂM.
 //   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `NIGHT_AUDIT_DIR` (thư mục module) và `NIGHT_AUDIT_ROUTES` (main.routes.ts) trỏ tới bản sao.
 //   Chạy: `npm run check:unit` hoặc `node --test scripts/tests/night-audit-wiring.test.mjs`.
 // =============================================================================
@@ -20,8 +20,6 @@ const read = (...p) => code(readFileSync(join(DIR, ...p), 'utf8'));
 const service = read('night-audit.service.ts');
 const page = read('night-audit.component.ts');
 const pageHtml = read('night-audit.component.html');
-const dialog = read('detail', 'night-audit-detail.component.ts');
-const dialogHtml = read('detail', 'night-audit-detail.component.html');
 const util = read('night-audit.util.ts');
 const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
 
@@ -56,33 +54,32 @@ test('quyền fail-closed (RD-75): controller đã khai mà thiếu RoleAction �
   assert.deepEqual(run([{ id: 'Zone' }], {}), {});
 });
 
-test('trang CHỈ mở hộp (hộp mới gọi API) khi có quyền Index, và kiểm SAU khi lớp nền nạp quyền', () => {
+test('trang CHỈ đọc ngày khi có quyền Index, và kiểm SAU khi lớp nền nạp quyền', () => {
   const init = method(page, 'override ngOnInit\\(\\)');
   for (const allowed of [true, false]) {
     const calls = [];
     init.call({
-      roleKey: {},
-      __super() { calls.push('super'); this.roleKey = { Index: 'hash-index' }; },
-      hasRole(key) { calls.push(`hasRole:${key}`); return allowed; },
-      openDate() { calls.push('open'); },
+      __super() { calls.push('super'); },
+      get canViewDate() { calls.push('canViewDate'); return allowed; },
+      reload() { calls.push('reload'); },
     });
-    assert.deepEqual(calls, allowed ? ['super', 'hasRole:hash-index', 'open'] : ['super', 'hasRole:hash-index']);
+    assert.deepEqual(calls, allowed ? ['super', 'canViewDate', 'reload'] : ['super', 'canViewDate']);
   }
+  assert.match(page, /get canViewDate\(\): boolean \{ return this\.hasRole\(this\.roleKey\.Index\); \}/);
 });
 
-test('hộp M1 nối đủ đầu – cuối: mở hộp là nạp; nạp được thì dựng bốn hàng; mẫu vẽ đúng hàng đó và đúng nút đầu hộp', () => {
-  assert.match(dialog, /ngOnInit\(\) \{\s*this\.reload\(\);\s*\}/, 'mở hộp phải đọc dữ liệu');
-  assert.match(dialog, /if \(this\.loadState === 'ready' && dto\) this\.show\(dto\);/, 'đọc được phải dựng bốn hàng');
-  assert.match(dialogHtml, /<ct-info \[options\]="infoOptions" layout="inline"/, 'mẫu phải vẽ bốn hàng vừa dựng');
-  assert.match(dialogHtml, /<g-dialog-header [^>]*\[actions\]="headerActions"/, 'nút «Tải lại» phải nằm ở đầu hộp');
-});
-
-test('route `night-audit` nạp đúng trang; trang tự mở hộp M1 `dialog-md`, đóng được bằng Esc / nền', () => {
+test('route `night-audit` nạp đúng trang; trang hiện ngày NGAY TRÊN TRANG (không còn hộp tự bật che nút)', () => {
   assert.match(routes, /path: 'night-audit',\s*loadComponent: \(\) => import\('\.\/night-audit\/night-audit\.component'\)\.then\(c => c\.NightAuditComponent\)/);
-  assert.match(page, /ngOnInit\(\) \{\s*super\.ngOnInit\(\);\s*if \(this\.hasRole\(this\.roleKey\.Index\)\) this\.openDate\(\);/);
-  assert.match(page, /openEditDialogAny\(NightAuditDetailComponent, null, 'dialog-md'[\s\S]*?disableClose: false/);
   assert.match(page, /override moduleName = 'NightAudit';/);
-  assert.match(pageHtml, /\[actionLabel\]="hasRole\(roleKey\.Index\) \? 'night-audit\.open' : ''" \(action\)="openDate\(\)"/);
+  assert.doesNotMatch(page + pageHtml, /openEditDialog|NightAuditDetailComponent|MatDialog/);
+});
+
+test('lối vào theo quyền: đúng bốn màn con đúng quyền; «Đóng ngày» theo CloseDay và ẩn khi khách sạn chưa có ngày', () => {
+  assert.deepEqual([...page.matchAll(/\{ screen: '([a-z-]+)', role: '(\w+)'/g)].map((m) => `${m[1]}:${m[2]}`), ['log:Index', 'reopen:ReopenDay', 'set-date:SetDate', 'scan:ScanIndex']);
+  assert.match(page, /get links\(\): NightAuditLink\[\] \{ return LINKS\.filter\(\(link\) => this\.hasRole\(this\.roleKey\[link\.role\]\)\); \}/);
+  assert.match(page, /get canCloseDay\(\): boolean \{ return this\.hasRole\(this\.roleKey\.CloseDay\) && this\.loadState !== 'empty'; \}/);
+  assert.match(pageHtml, /@if \(canCloseDay\) \{\s*<g-button[^>]*\(click\)="go\('close'\)">\{\{ closeLabel \}\}<\/g-button>/);
+  assert.match(pageHtml, /@for \(link of links; track link\.screen\)[\s\S]*?\(click\)="go\(link\.screen\)"/);
 });
 
 test('service đọc GET /api/main/NightAudit/CurrentDate qua pipe đọc; lệnh ghi CHỈ là CloseDay / ReopenDay (đợt 2); không gửi HotelId', () => {
@@ -92,21 +89,18 @@ test('service đọc GET /api/main/NightAudit/CurrentDate qua pipe đọc; lện
   assert.doesNotMatch(service, /hotelId/i);
 });
 
-test('hộp M1: đủ bốn trạng thái thân, nối đúng hàm thuần, nút Tải lại ở đầu, chân hộp chỉ Đóng, KHÔNG nút Lịch sử / Đóng ngày', () => {
-  // Thân hộp chọn theo `loadState`: đúng BA lần gán — đang nạp · kết quả của hàm trạng thái · lỗi HTTP. Bỏ phép gán (gọi hàm mà không dùng) hoặc gán đè ⇒ đỏ.
-  assert.deepEqual([...dialog.matchAll(/this\.loadState = ([^;]+);/g)].map((m) => m[1]), ["'loading'", 'nightAuditViewState(result.ok, dto)', "'error'"]);
-  assert.match(dialog, /nightAuditHotelLabel\(dto\.hotelCode, dto\.hotelName\)/);
-  assert.match(dialog, /nightAuditLagText\(dto\.lagDays\)/);
-  assert.match(dialog, /nightAuditLagWarning\(dto\.lagDays\)/);
-  assert.match(dialog, /'night-audit\.reload'\), icon: 'refresh', click: \(\) => this\.reload\(\)/);
-  assert.match(dialog, /value: dto\.businessDate, type: 'date', valueClass: 'g-text--strong'/);
-  for (const state of ['loading', 'error', 'empty']) assert.match(dialogHtml, new RegExp(`@case \\('${state}'\\)`));
-  assert.match(dialogHtml, /@default \{\s*<ct-info \[options\]="infoOptions"[^>]*\/>\s*@if \(warning\)/, 'trạng thái ready phải rơi vào nhánh @default chứa bốn hàng + ghi chú');
-  assert.match(dialogHtml, /<g-error-state[^>]*\(retry\)="reload\(\)"/);
-  assert.match(dialogHtml, /<g-empty-state icon="event_busy" title="night-audit\.noDate"/);
-  assert.match(dialogHtml, /@if \(warning\) \{\s*<div class="g-note g-note--warn">/);
-  assert.equal((dialogHtml.match(/<mat-dialog-actions[\s\S]*?<\/mat-dialog-actions>/)?.[0].match(/<g-button/g) ?? []).length, 1);
-  assert.doesNotMatch(dialog + dialogHtml, /openHistory|historyPageAction|CloseDay|ReopenDay|SetDate|closeDay|reopen/, 'hộp M1 chỉ đọc: không nút Lịch sử / Đóng ngày (UI-11-01-5)');
+test('M1 trên trang: đủ bốn trạng thái, nối đúng hàm thuần, «Tải lại» ở đầu trang, đã có ngày thì không quay về trạng thái nạp', () => {
+  // `loadState` gán đúng BA lần — đang nạp lần đầu · kết quả của hàm trạng thái · lỗi HTTP.
+  assert.deepEqual([...page.matchAll(/this\.loadState = ([^;]+);/g)].map((m) => m[1]), ["'loading'", 'nightAuditViewState(result.ok, dto)', "'error'"]);
+  assert.match(page, /if \(!this\.current\) this\.loadState = 'loading';/);
+  assert.match(page, /nightAuditHotelLabel\(this\.current\?\.hotelCode, this\.current\?\.hotelName\)/);
+  assert.match(page, /nightAuditLagText\(this\.current\?\.lagDays\)/);
+  assert.match(page, /nightAuditLagWarning\(this\.current\?\.lagDays\)/);
+  assert.match(page, /'night-audit\.reload'\), \(\) => this\.reload\(\), \{ role: this\.roleKey\.Index/);
+  for (const state of ['loading', 'error', 'empty']) assert.match(pageHtml, new RegExp(`@case \\('${state}'\\)`));
+  assert.match(pageHtml, /<g-error-state[^>]*\(retry\)="reload\(\)"/);
+  assert.match(pageHtml, /<g-empty-state icon="event_busy" title="night-audit\.noDate"/);
+  assert.match(pageHtml, /@if \(lagWarning; as w\) \{\s*<div class="g-note g-note--warn/);
   // Đợt 3: ô chọn ngày cần Date ⇒ DUY NHẤT hàm dayAsDate (set-date util, dựng theo ngày lịch địa phương) được dựng Date; nơi khác vẫn cấm.
   assert.doesNotMatch(moduleCode.replace(/export function dayAsDate\([\s\S]*?\n\}/, ''), /openHistory|historyPageAction|new Date\(/);
 });
@@ -121,5 +115,5 @@ test('i18n: vi và en cùng bộ khoá; mọi khoá `night-audit.*` mã dùng đ
   assert.equal(vi.noDate, 'Khách sạn chưa có ngày hệ thống');
   assert.equal(vi.lagEqual, 'Bằng ngày đồng hồ');
   assert.equal(vi.lagBehind, 'Trễ {{n}} ngày');
-  assert.equal(vi.warnBehind, 'Ngày hệ thống trễ {{n}} ngày so với ngày đồng hồ. Đóng ngày sẽ báo cảnh báo cần lý do (NA-37).');
+  assert.equal(vi.warnBehind, 'Ngày hệ thống trễ {{n}} ngày so với ngày đồng hồ. Đóng ngày sẽ báo cảnh báo cần lý do.');
 });

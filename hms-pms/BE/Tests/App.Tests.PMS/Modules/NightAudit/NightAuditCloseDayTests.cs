@@ -24,11 +24,11 @@ public sealed class NightAuditCloseDayTests : IDisposable
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeGateBlocked);
-        result.Data.Preview!.Checks.Should().Contain(x => x.CheckCode == "NA-32" && x.Status == "BLOCK" && x.IssueCount == 24);   // 31 cặp − 7 kiểm đã cài
+        result.Data.Preview!.Checks.Should().Contain(x => x.CheckCode == "NA-32" && x.Status == "BLOCK" && x.IssueCount == 12);   // 31 cặp − 19 kiểm đã cài
         var na32 = result.Data.Preview.Issues.Where(x => x.CheckCode == "NA-32").ToList();
-        na32.Count(x => x.Level == "BLOCK").Should().Be(16);   // A-123(2): MOD-06 ×2, MOD-08 ×10, MOD-10 ×4 — module ĐÃ đăng ký kiểm
+        na32.Count(x => x.Level == "BLOCK").Should().Be(4);    // A-123(2): MOD-10 ×4 — module ĐÃ đăng ký kiểm; MOD-06 / MOD-08 đã đủ
         na32.Count(x => x.Level == "WARN").Should().Be(8);     // A-122: MOD-07 ×2, MOD-12 ×4, MOD-09, MOD-05 — module chưa sinh
-        na32.Should().Contain(x => x.GroupKey == "NA-30 · MOD-09" && x.Level == "WARN" && x.Message.Contains("NA-30"));
+        na32.Should().Contain(x => x.GroupKey == "NA-30 · Hoá đơn điện tử" && x.Level == "WARN" && x.Message.Contains("NA-30"));
         _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today);
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\"").Should().Be(0);
         _rig.Count("SELECT COUNT(*) FROM \"CommandRequest\"").Should().Be(0);
@@ -212,8 +212,8 @@ public sealed class NightAuditCloseDayTests : IDisposable
         var cancelled = (await _rig.Request().Service.PreviewClose(new() { PageSize = 100 })).Data.Issues;
 
         paid.Should().NotContain(x => x.IssueCode == "THIEU_TIEN_PHONG");
-        cancelled.Should().ContainSingle(x => x.IssueCode == "THIEU_TIEN_PHONG").Which.NeedsSupport.Should().BeTrue();   // review m7: không có màn tính tiền phòng ⇒ hỗ trợ kỹ thuật
-        cancelled.Single(x => x.IssueCode == "THIEU_TIEN_PHONG").FixLink.Should().BeNull();
+        cancelled.Should().ContainSingle(x => x.IssueCode == "THIEU_TIEN_PHONG").Which.NeedsSupport.Should().BeFalse();   // dev 2026-12-12: lối sửa sang Folio của đơn ⇒ không còn «Cần hỗ trợ kỹ thuật»
+        cancelled.Single(x => x.IssueCode == "THIEU_TIEN_PHONG").FixLink.Should().Be("/main/folio?reservationId=" + _rig.Folio.Reservation);
     }
 
     [Fact]

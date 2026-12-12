@@ -2,6 +2,8 @@
 // Đợt 1: hộp «Ngày hệ thống» — F-11-01 mục «Giao diện» M1 (UI-11-01-2) và R-11-01-15, 17.
 // Đợt 2 (A-114): màn Đóng ngày F-11-02 M1–M3, Mở lại ngày F-11-03 M1–M3, Nhật ký F-11-04 M1–M2 — dải trạng thái, lý do khoá nút, ô lý do theo mã kiểm, lệnh gửi, kết cục lệnh, lối sửa, hạn mở lại, chip Loại.
 
+import type { Router } from '@angular/router';
+
 import type {
   CloseDayCommand, NightAuditActionCountDTO, NightAuditClosePreviewDTO, NightAuditCurrentDateDTO, NightAuditIssueDTO, NightAuditReopenPreviewDTO, NightAuditSummaryLineDTO, ReopenDayCommand,
 } from './night-audit.model';
@@ -60,7 +62,10 @@ export const NIGHT_AUDIT_REASON_MIN = 10;
 /** Thứ tự mức nặng → nhẹ (UI-11-02: Chặn, Cảnh báo cao, Cảnh báo cần lý do, Cảnh báo). */
 export const NIGHT_AUDIT_LEVELS = ['BLOCK', 'HIGH', 'REASON', 'WARN'] as const;
 /** Route FE có thật mà lối sửa (`FixLink`) được phép mở — ngoài danh sách ⇒ không gắn liên kết (màn chưa có). */
-export const NIGHT_AUDIT_FIX_ROUTES: readonly string[] = ['folio', 'reservation', 'shift', 'shift/close-requests'];
+export const NIGHT_AUDIT_FIX_ROUTES: readonly string[] = [
+  'folio', 'reservation', 'shift', 'shift/close-requests', 'partner-receipt', 'hotel-service-binding', 'room-plan', 'declaration', 'declaration/overdue',
+  'e-invoice', 'e-invoice/sign', 'e-invoice/issued', 'e-invoice-log', 'stock', 'stock/movement', 'stock-count', 'stock-count/approve',
+];
 
 /** Văn bản đã bỏ khoảng trắng hai đầu; rỗng / không phải chuỗi ⇒ null (BE `NightAuditRules.Clean`). */
 export function cleanText(text: unknown): string | null {
@@ -292,10 +297,29 @@ export function moreText(i: NightAuditIssueDTO): NightAuditText | null {
   return i.checkTotal > i.checkDetailCount ? { key: 'night-audit.issue.more', params: { n: i.checkDetailCount, total: i.checkTotal, code: i.checkCode } } : null;
 }
 
-/** Danh sách Module cho ô lọc của bảng Vướng: lấy từ bảng Kết quả kiểm, bỏ trùng, giữ thứ tự. */
-export function moduleOptions(checks: readonly { module: string }[] | null | undefined): { id: string; name: string }[] {
+/**
+ * Tên đọc được của một mã trên màn — module (`MOD-nn`) hoặc kiểm (`NA-nn`, mã kiểm của Mở lại / Sửa ngày) — theo khoá i18n; chưa có khoá thì trả lại chính mã
+ * (dev 2026-12-13: «MOD-10» không nói được là gì).
+ */
+export function codeName(translate: (key: string) => string, kind: 'module' | 'checkName', code: string | null | undefined): string {
+  if (!code) return '';
+  const key = `night-audit.${kind}.${code}`;
+  const text = translate(key);
+  return text === key ? code : text;
+}
+
+/** Tên của một dòng vướng: tên riêng của mã vướng nếu có, không thì tên kiểm sinh ra nó; thiếu cả hai thì mã vướng. */
+export function issueName(translate: (key: string) => string, i: { issueCode: string; checkCode: string }): string {
+  const own = codeName(translate, 'checkName', i.issueCode);
+  if (own !== i.issueCode) return own;
+  const check = codeName(translate, 'checkName', i.checkCode);
+  return check !== i.checkCode ? check : i.issueCode;
+}
+
+/** Danh sách Module cho ô lọc của bảng Vướng: lấy từ bảng Kết quả kiểm, bỏ trùng, giữ thứ tự. Không kèm «Tất cả» — ô chọn lọc của lõi tự có mục đó. */
+export function moduleOptions(checks: readonly { module: string }[] | null | undefined, label: (module: string) => string = (m) => m): { id: string; name: string }[] {
   const seen = new Set<string>();
-  return (checks ?? []).map((c) => c.module).filter((m) => m && !seen.has(m) && (seen.add(m), true)).map((m) => ({ id: m, name: m }));
+  return (checks ?? []).map((c) => c.module).filter((m) => m && !seen.has(m) && (seen.add(m), true)).map((m) => ({ id: m, name: label(m) }));
 }
 
 /** Nhãn + icon của Loại dòng nhật ký (F-11-04 M1: «Đóng ngày» · «Mở lại ngày» · «Sửa ngày hệ thống»). */
@@ -352,4 +376,19 @@ export function failClosedRoleKeys(roleKey: Record<string, unknown>, declared: b
 /** Mã của vai trò / khách sạn đã đổi giữa lúc gửi và lúc nhận, hoặc nơi hiện đã đóng ⇒ bỏ kết quả (lessons #25). */
 export function staleTurn(destroyed: boolean, turn: unknown, current: unknown): boolean {
   return destroyed || turn !== current;
+}
+
+/**
+ * Mở một màn trong ứng dụng ở TAB MỚI, dưới vai trò đang dùng: hộp đang xem, bộ lọc và vị trí cuộn giữ nguyên, không phải bấm quay lại.
+ * Liên kết `rel="opener"` chứ không mở cửa sổ kèm `noopener`: đăng nhập không «Ghi nhớ» thì phiên nằm ở sessionStorage, tab mở kèm noopener không được chép phiên
+ * ⇒ bị đẩy về trang đăng nhập. Đích luôn là route CÙNG ứng dụng do router dựng — KHÔNG dùng hàm này cho địa chỉ ngoài (dev chốt 2026-12-13).
+ */
+export function openInNewTab(router: Router, rolePath: string, path: string[], queryParams: Record<string, unknown> = {}): void {
+  const link = document.createElement('a');
+  link.href = router.serializeUrl(router.createUrlTree(['/manage', rolePath, ...path], { queryParams }));
+  link.target = '_blank';
+  link.rel = 'opener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }

@@ -1,18 +1,20 @@
-// set-date/night-audit-set-date.component.ts — F-11-05 M1 «Màn Sửa ngày hệ thống» (screens.yaml NightAuditSetDateBoard, analytics-dashboard mượn khuôn — đợt 3, A-135). Route `night-audit/set-date`
-// (cùng controller NightAudit, quyền SetDate — decisions #19, #29). Mở màn ⇒ phần đầu (D · C · L · khoảng chọn được) KHÔNG chạy cổng; chọn N ⇒ xem trước GATE-06 (máy chủ kiểm ba điều kiện của N
+// set-date/night-audit-set-date.component.ts — F-11-05 M1 «Sửa ngày hệ thống» (screens.yaml NightAuditSetDateBoard, analytics-dashboard mượn khuôn — đợt 3, A-135). HỘP `dialog-xl` mở từ trang Ngày hệ thống
+// (cùng controller NightAudit, quyền SetDate — decisions #19, #29). Mở hộp ⇒ phần đầu (D · C · L · khoảng chọn được) KHÔNG chạy cổng; chọn N ⇒ xem trước GATE-06 (máy chủ kiểm ba điều kiện của N
 // rồi chạy cổng với FromDate = min(N, D)); «Kiểm tra lại» = lượt mới. Đổi trang Vướng đọc bản lưu tạm (SetDateIssues); quá 60 phút / `restarted` ⇒ xem trước lại.
-// Nút «Sửa ngày hệ thống» luôn hiện, khoá kèm chú thích (R-11-05-30); bấm ⇒ M2 (hộp xác nhận + lý do). Theo khách sạn (lessons #25): đổi vai trò ⇒ bỏ lượt cũ, đọc lại.
+// Nút «Sửa ngày hệ thống» ở chân hộp, luôn hiện, khoá kèm chú thích (R-11-05-30); bấm ⇒ M2 (hộp xác nhận + lý do). Theo khách sạn (lessons #25): đổi vai trò ⇒ bỏ lượt cũ, đọc lại.
 
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
-import { NightAuditIssueDTO, NightAuditSetDatePreviewDTO } from '../night-audit.model';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { NightAuditIssueDTO, NightAuditPopupData, NightAuditSetDatePreviewDTO } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
-import { NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, failClosedRoleKeys, previewExpired, staleTurn } from '../night-audit.util';
+import { NightAuditBandComponent, NightAuditFact } from '../parts/night-audit-band.component';
+import { NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, failClosedRoleKeys, previewExpired, staleTurn, openInNewTab, dayText } from '../night-audit.util';
 import { NightAuditCheckTableComponent } from '../parts/night-audit-check-table.component';
 import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
 import { NightAuditSetDateConfirmComponent } from './night-audit-set-date-confirm.component';
@@ -22,7 +24,7 @@ import { stableDayDate } from '../../../shared/stable-day-date.util';
 @Component({
   selector: 'app-night-audit-set-date',
   templateUrl: './night-audit-set-date.component.html',
-  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
+  imports: [SharedModule, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -55,12 +57,22 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   private lastReadAt: number | null = null;
   private seq = 0;
   private destroyed = false;
+  /** Khách sạn lúc mở hộp (lessons #25). */
+  private openedHotel: unknown;
   private sub?: Subscription;
 
-  /** Dựng màn: gắn service vào lớp nền (quyền, hộp thoại). */
-  constructor(injector: Injector) {
+  /** Dựng hộp: gắn service vào lớp nền (quyền, hộp thoại). */
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<NightAuditSetDateComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: NightAuditPopupData,
+  ) {
     super(injector, NightAuditService);
+    this.openedHotel = this.roleContext.currentDepartment;
   }
+
+  /** Đóng hộp (nút «Đóng», nút × và Esc). */
+  close(): void { this.dialogRef.close(); }
 
   /** FAIL-CLOSED quyền (RD-75) cho mọi hành động của controller NightAudit. */
   override initGetRoleKey() {
@@ -82,7 +94,9 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   }
 
   /** Đổi vai trò / khách sạn: bỏ N và lượt cũ, đọc lại phần đầu. */
-  protected override onContextChanged(_change: ContextChange): void {
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
+    this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
     this.picked = null;
     this.issues = [];
@@ -103,6 +117,16 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   /** Câu khoảng ngày chọn được (L, C + 1]. */
   get rangeText(): { key: string; params: Record<string, string> } {
     return setDateRangeText(this.preview);
+  }
+
+  /** Ba ngày đầu hộp: đang dùng · đồng hồ · đóng gần nhất. */
+  get facts(): NightAuditFact[] {
+    const p = this.preview;
+    return [
+      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
+      { label: 'night-audit.clockDate', value: dayText(p?.clockDate) || '—' },
+      { label: 'night-audit.setDate.lastClosed', value: dayText(p?.lastClosedDate) || '—' },
+    ];
   }
 
   /** Dải trạng thái xanh (đủ điều kiện sửa ngày) — getter riêng thay vì đọc cờ ở template (A-138 (4)). */
@@ -126,16 +150,11 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     return stableDayDate(isoDay(day));
   }
 
-  /** Nút đầu trang: Kiểm tra lại (viền) · Sửa ngày hệ thống (chính, khoá kèm chú thích) · Nhật ký đóng ngày · Trợ giúp. */
+  /** Nút đầu hộp: Kiểm tra lại · Trợ giúp (nút ghi «Sửa ngày hệ thống» ở chân hộp). */
   get pageActions() {
     const busy = this.state === 'loading' || this.refreshing;
-    const lock = this.lockReason;
     return [
       pageBtn('refresh', this.translate.instant('night-audit.closeDay.recheck'), () => this.runPreview(), { role: this.roleKey.SetDate, out: true, loading: busy, readSafe: true }),
-      pageBtn('edit_calendar', this.translate.instant('night-audit.setDate.title'), () => this.openConfirm(), {
-        role: this.roleKey.SetDate, out: true, primary: true, disabled: lock !== null, tooltip: lock ? this.translate.instant(lock) : '',
-      }),
-      pageBtn('history', this.translate.instant('night-audit.log.title'), () => this.go(['night-audit', 'log']), { role: this.roleKey.Index, out: false, readSafe: true }),
       this.baseHelpAction,
     ];
   }
@@ -191,10 +210,11 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     else this.state = 'error';
   }
 
+  // Đang xem trước lại (`refreshing`): đọc riêng trang sẽ huỷ lượt đó và để vạch tiến trình kẹt ⇒ chạy lại lượt xem trước (đã mang bộ lọc đang chọn).
   /** Đọc một trang Vướng từ bản lưu tạm; quá hạn / máy chủ chạy lượt mới ⇒ xem trước lại cả màn. */
   loadIssues(): void {
     const p = this.preview;
-    if (!p || !this.hasGate || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
+    if (!p || !this.hasGate || this.refreshing || previewExpired(this.lastReadAt, Date.now())) { this.runPreview(); return; }
     const turn = ++this.seq;
     const department = this.roleContext.currentDepartment;
     this.issuesBusy = true;
@@ -238,13 +258,8 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     this.runPreview();
   }
 
-  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`). */
+  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`) ở TAB MỚI — hộp giữ nguyên; sửa xong quay lại bấm «Kiểm tra lại». */
   openFix(target: NightAuditFixTarget): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...target.path], { queryParams: target.queryParams });
-  }
-
-  /** Sang một màn trong ứng dụng dưới vai trò đang dùng. */
-  go(path: string[]): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...path]);
+    openInNewTab(this.router, this.roleContext.currentRoleCodePath, target.path, target.queryParams);
   }
 }

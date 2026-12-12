@@ -211,6 +211,10 @@ public sealed class NightAuditReopenDayTests : IDisposable
         var preview = await CloseThenPreviewAsync();
         _rig.Base.Execute("UPDATE \"NightAuditLog\" SET Date = '2026-11-18 00:00:00' WHERE Action = 0");   // nhật ký lệch ngày hệ thống (dữ liệu hỏng)
 
+        var again = (await _rig.Request().Service.PreviewReopen(new NightAuditIssueQuery())).Data;
+        again.CanReopen.Should().BeFalse("xem trước phải khoá nút như lệnh thật");
+        again.Message.Should().Contain("không khớp ngày hệ thống 22/11/2026");
+
         var result = await _rig.Request().Service.ReopenDay(Reopen(preview));
 
         result.Data.ResultCode.Should().Be("ERR-STATE");

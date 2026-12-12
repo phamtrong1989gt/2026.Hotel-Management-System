@@ -8,6 +8,7 @@ import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -17,6 +18,7 @@ import type { RequestIntent } from '../../../shared/request-intent.util';
 import { NightAuditClosePreviewDTO, NightAuditCommandResultDTO, NightAuditIssueDTO } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
 import {
+  issueName,
   NIGHT_AUDIT_PAGE_MAX, NIGHT_AUDIT_TEXT_MAX, NightAuditReasonSlot, NightAuditTone, buildCloseCommand, cleanLength, dayText, fingerprintOf, isValidNote, isValidReason, levelTone, nightAuditHotelLabel, outcomeKind,
   reasonSlots, staleTurn, warningRows,
 } from '../night-audit.util';
@@ -40,7 +42,7 @@ const noteValidator = (c: AbstractControl): ValidationErrors | null => (isValidN
 @Component({
   selector: 'app-night-audit-close-confirm',
   templateUrl: './night-audit-close-confirm.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, NightAuditNamePipe, GErrorStateComponent, GSkeletonComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -66,8 +68,8 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
 
   readonly textMax = NIGHT_AUDIT_TEXT_MAX;
   readonly warningColumns: SimpleTableColumn<NightAuditIssueDTO>[] = [
-    { key: 'checkCode', label: 'night-audit.check.checkCode', width: '100px', mono: true },
-    { key: 'issueCode', label: 'night-audit.issue.issueCode', width: '210px' },
+    { key: 'stt', type: 'stt', label: 'base.order', width: '4rem' },
+    { key: 'name', label: 'night-audit.check.condition', width: '260px' },
     { key: 'message', label: 'night-audit.issue.message' },
     { key: 'level', label: 'night-audit.issue.level', width: '170px' },
   ];
@@ -148,6 +150,13 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     return this.translate.instant('night-audit.closeDay.bandBlocked', { date: dayText(p?.businessDate), n: p?.blockCount ?? 0 });
   }
 
+  /** Bảng cảnh báo chỉ có trang đầu (máy chủ tối đa ${NIGHT_AUDIT_PAGE_MAX} dòng): còn thiếu ⇒ số đang hiện / tổng; đủ ⇒ null. */
+  get warningsCut(): { n: number; total: number } | null {
+    const p = this.preview;
+    const total = p ? p.highWarningCount + p.reasonWarningCount + p.warningCount : 0;
+    return total > this.warnings.length ? { n: this.warnings.length, total } : null;
+  }
+
   /** Bộ đếm «n/500» của một ô (đếm sau khi bỏ khoảng trắng). */
   counter(control: string): string {
     return `${cleanLength(this.form.get(control)?.value)}/${NIGHT_AUDIT_TEXT_MAX}`;
@@ -190,14 +199,16 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     this.controlOptions['note'].label = 'night-audit.confirm.note';
     for (const slot of next) {
       const options = this.controlOptions[slot.control];
-      options.label = this.translate.instant(slot.issueCode ? 'night-audit.confirm.reasonFor' : 'night-audit.confirm.reasonForCode', { code: slot.checkCode, issue: slot.issueCode });
+      options.label = this.translate.instant('night-audit.confirm.reasonFor', { name: issueName((key) => this.translate.instant(key), slot) });
     }
     this.state = 'ready';
   }
 
-  /** «Hủy» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). */
+  /** «Hủy» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). Hộp đang báo bị chặn / lỗi thì × làm như «Đóng»: màn M1 xem trước lại, không để nguyên dải xanh cũ. */
   readonly cancel = (): void => {
-    if (!this.saving) this.dialogRef?.close(false);
+    if (this.saving) return;
+    if (this.blocked || this.state === 'error') this.closeAndRefresh();
+    else this.dialogRef?.close(false);
   };
 
   /** «Đóng» ở trạng thái bị chặn / lỗi: đóng hộp và cho màn M1 xem trước lại. */
@@ -214,7 +225,9 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     this.saving = true;
     this.topNote = null;
     try {
-      const sent = await sendWithIntent(this.intent, fingerprintOf(payload), (requestId) => this.service.closeDay({ ...payload, requestId }));
+      // Dấu nội dung kèm dòng nhật ký mới nhất: đóng lại SAU một Mở lại ngày là ý định mới, không dùng lại mã của lần đóng trước đã mất phản hồi.
+      const print = fingerprintOf({ ...payload, latestLogId: this.preview.latestLogId ?? null });
+      const sent = await sendWithIntent(this.intent, print, (requestId) => this.service.closeDay({ ...payload, requestId }));
       if (staleTurn(this.destroyed, turn, this.roleContext.currentDepartment)) return;
       const result = (sent.res as { data?: NightAuditCommandResultDTO | null })?.data ?? null;
       const message = sent.outcome.message;

@@ -63,7 +63,7 @@ public sealed class DeclarationSetDateCheck : INightAuditCheck
             .Take(NightAuditCheckResult.MaxDetailRows)
             .ToList();
         var bookings = await ReservationNightAuditText.BookingReferencesAsync(_reservations, groups.Select(x => x.ReservationId), ct);
-        var link = "/main/declaration?fromDate=" + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var link = "/main/declaration?arrivalDateFrom=" + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return NightAuditCheckResult.From(groups.Select(g =>
         {
             var booking = bookings.GetValueOrDefault(g.ReservationId, g.ReservationId.ToString(CultureInfo.InvariantCulture));

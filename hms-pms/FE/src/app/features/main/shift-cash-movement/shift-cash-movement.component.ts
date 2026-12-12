@@ -71,10 +71,8 @@ export class ShiftCashMovementComponent extends BaseMainModuleComponent<ShiftCas
 
   /** Dựng lựa chọn của hai ô lọc (Loại, Xác nhận), nạp ngữ cảnh rồi khởi tạo danh sách. */
   override ngOnInit() {
-    this.typeOptions.push({ id: '', name: this.translate.instant('shift-cash-movement.filter.all') });
     this.typeOptions.push({ id: String(SCM_TYPE.NopKet), name: this.translate.instant('shift-cash-movement.typeValue.drop') });
     this.typeOptions.push({ id: String(SCM_TYPE.ChiTienMat), name: this.translate.instant('shift-cash-movement.typeValue.payout') });
-    this.approvalOptions.push({ id: '', name: this.translate.instant('shift-cash-movement.filter.all') });
     for (const [i, key] of ['pending', 'confirmed', 'rejected'].entries()) this.approvalOptions.push({ id: String(i), name: this.translate.instant(`shift-cash-movement.approvalValue.${key}`) });
     this.loadContext();
     super.ngOnInit();

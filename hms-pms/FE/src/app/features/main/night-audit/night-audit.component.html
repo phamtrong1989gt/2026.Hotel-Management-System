@@ -1,7 +1,51 @@
-<!-- night-audit.component.html — trang của mục menu «Ngày hệ thống»: MỘT thẻ (g-empty-state của lõi) với nút mở lại hộp M1; nội dung ngày hệ thống CHỈ nằm trong hộp. Nút chỉ hiện khi có quyền Index. -->
+<!-- night-audit.component.html — F-11-01 M1, bố cục hai cột: ① ngày hệ thống cỡ lớn + nút «Đóng ngày» · ② lối vào các màn theo quyền. Thẻ ngày giữ cao tối thiểu nên nạp xong không đẩy nút. -->
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'today'" />
-    <g-empty-state icon="today" title="night-audit.cardTitle" description="night-audit.cardHint" [actionLabel]="hasRole(roleKey.Index) ? 'night-audit.open' : ''" (action)="openDate()" />
+    <div class="g-grid-2">
+      <section class="g-card nah__day" [attr.aria-busy]="isReloading">
+        @if (canViewDate) {
+          @switch (loadState) {
+            @case ('loading') { <g-skeleton class="g-w-100" [rows]="4" height="28px" /> }
+            @case ('error') { <g-error-state title="night-audit.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="reload()" /> }
+            @case ('empty') { <g-empty-state icon="event_busy" title="night-audit.noDate" /> }
+            @default {
+              <span class="g-text--muted">{{ 'night-audit.title' | translate }} · {{ hotelLabel }}</span>
+              @if (businessDay; as d) {
+                <div>
+                  <div class="nah__big">{{ d.day }}</div>
+                  <div class="g-text--md">{{ 'night-audit.weekday.' + d.dow | translate }}</div>
+                </div>
+              }
+              <div class="g-cluster nah__center">
+                <span>{{ 'night-audit.clockDate' | translate }} {{ clockDay }}</span>
+                @if (lagText; as lag) {
+                  <span class="g-badge" [class.g-badge--warn]="current?.lagDays !== 0" [class.g-badge--success]="current?.lagDays === 0">{{ lag.key | translate: lag.params }}</span>
+                }
+              </div>
+              @if (lagWarning; as w) {
+                <div class="g-note g-note--warn nah__note"><mat-icon aria-hidden="true">warning</mat-icon><div class="g-note__body">{{ w.key | translate: w.params }}</div></div>
+              }
+            }
+          }
+        }
+        @if (canCloseDay) {
+          <g-button size="lg" [fullWidth]="true" color="primary" icon="event_available" buttonType="button" (click)="go('close')">{{ closeLabel }}</g-button>
+        }
+      </section>
+
+      <div class="g-stack g-stack--sm">
+        @for (link of links; track link.screen) {
+          <button type="button" class="g-card g-card--pick g-card--hoverable nah__row" (click)="go(link.screen)">
+            <mat-icon class="g-text--primary" aria-hidden="true">{{ link.icon }}</mat-icon>
+            <span class="g-stack g-stack--xs g-min-w-0">
+              <strong>{{ link.title | translate }}</strong>
+              <span class="g-text--sm g-text--muted">{{ link.hint | translate }}</span>
+            </span>
+            <mat-icon class="g-text--muted nah__go" aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        }
+      </div>
+    </div>
   </div>
 </div>
