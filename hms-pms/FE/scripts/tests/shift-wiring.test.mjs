@@ -229,7 +229,10 @@ test('bảng «Chi tiết»: lọc theo cột / sắp / phân trang gửi máy c
 
 test('cột «Giờ ghi» hiện đủ ngày tháng năm', () => {
   const html = read(DIR, 'parts', 'shift-activity-block.component.html');
-  assert.match(html, /date: 'dd\/MM\/yyyy HH:mm'/);
+  // khối «Trong ca» (cột hẹp): giờ dòng trên, ngày đủ năm dòng dưới; chú thích ghép cả hai
+  assert.match(html, /when \| date: 'HH:mm'/);
+  assert.match(html, /when \| date: 'dd\/MM\/yyyy' \}\}/);
+  assert.match(html, /\[attr\.title\]="when \| date: 'dd\/MM\/yyyy HH:mm'"/);
   assert.doesNotMatch(read(DIR, 'parts', 'shift-activity-block.component.ts'), /spansDays|timeFormat/, 'không còn kiểu giờ rút gọn');
   assert.match(read(DIR, 'parts', 'shift-cash-lines-view.component.html'), /date: 'dd\/MM\/yyyy HH:mm'/);
 });
@@ -239,7 +242,7 @@ test('sổ ca bám NGÀY HỆ THỐNG + giờ trong ngày (decisions #43): hộp
   assert.match(dialog, /\{\{ at\(row\.dateSystem, row\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm' \}\}/, 'chi tiết: ngày hệ thống ghép giờ');
   assert.match(dialog, /\[attr\.title\]="row\.createdDate \| date: 'dd\/MM\/yyyy HH:mm'"/, 'giờ máy đầy đủ nằm ở chú thích');
   assert.doesNotMatch(dialog, /gSimpleCell="dateSystem"/, 'không còn cột «Ngày HT» tách rời: một cột ngày giờ cho cả bốn loại');
-  assert.match(read(DIR, 'parts', 'shift-activity-block.component.html'), /\{\{ at\(row\.businessDate, row\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm' \}\}/, 'khối hoạt động');
+  assert.match(read(DIR, 'parts', 'shift-activity-block.component.html'), /@let when = at\(row\.businessDate, row\.createdDate\);/, 'khối hoạt động');
   assert.match(read(DIR, 'mine', 'shift-mine.component.html'), /at\(current\.businessDate, current\.openedAt\) \| date/, 'giờ mở ca');
   const report = read(DIR, 'report', 'shift-report.component.ts');
   assert.match(report, /row\('openedAt', systemAt\(r\.shift\.businessDate, r\.shift\.openedAt\)/, 'báo cáo: giờ mở ca');
@@ -354,7 +357,7 @@ test('Nút trên dòng: ẩn / hiện theo dòng khai bằng «show» (lõi khô
 // ── (7) trang «Ca làm việc» + hai hộp danh sách (decisions Shift #53) ──────
 test('trang: nội dung = «Ca của tôi», đầu trang có nút «Tra cứu ca» / «Chờ duyệt (n)» / «Tham số ca» theo quyền Index, không còn tab', () => {
   const page = read(DIR, 'shift.component.html');
-  assert.match(page, /<g-header \[icon\]="'schedule'" \[title\]="'shift\.title' \| translate" \[actions\]="pageActions" \[roleCheck\]="roleCheck" \/>\s*<app-shift-mine \(changed\)="loadPendingCount\(\)" \(viewUnclosed\)="openLookup\('list'\)" \/>/);
+  assert.match(page, /<g-header \[icon\]="'schedule'" \[title\]="'shift\.title' \| translate" \[actions\]="pageActions" \[roleCheck\]="roleCheck" \/>\s*<app-shift-mine \(changed\)="loadCounts\(\)" \(viewUnclosed\)="openLookup\('list'\)" \/>/);
   assert.doesNotMatch(page, /g-tabs|app-shift-list|app-shift-close-request/, 'danh sách chỉ nằm trong hộp');
   const shell = read(DIR, 'shift.component.ts');
   assert.doesNotMatch(shell, /GTabsComponent|styleUrl/);
@@ -363,11 +366,15 @@ test('trang: nội dung = «Ca của tôi», đầu trang có nút «Tra cứu c
   assert.match(shell, /openLookup\([^)]*\): void \{\s*if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;/, 'liên kết sâu cũng kiểm quyền');
   assert.match(shell, /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\s*this\.countSubscription\?\.unsubscribe\(\);/, 'không quyền thì không gọi');
   assert.match(shell, /searchCloseRequests\(\{ status: SHIFT_REQUEST_STATUS\.Pending, pageIndex: 1, pageSize: 1 \}\)/);
+  // A-181: «Chi chờ xác nhận (n)» chỉ hiện khi có khoản chờ, theo quyền xem của module Nộp quỹ / chi
+  assert.match(shell, /\.\.\.\(this\.payoutCount > 0 \? \[pageBtn\('pending_actions', this\.translate\.instant\('shift\.payoutsButton', \{ count: this\.payoutCount \}\), \(\) => this\.openPayouts\(\), \{ role: this\.cashRole\['Index'\]/);
+  assert.match(shell, /if \(!this\.hasRole\(this\.cashRole\['Index'\]\)\) return;\s*this\.payoutSubscription\?\.unsubscribe\(\);/, 'không quyền thì không gọi');
+  assert.match(shell, /openPayouts\(\): void \{\s*if \(!this\.hasRole\(this\.cashRole\['Index'\]\) \|\| this\.payouts\) return;/, 'liên kết sâu cũng kiểm quyền, không mở chồng');
 });
 
 test('hộp danh sách: liên kết sâu mở đúng hộp; đóng hộp ⇒ đếm lại, gỡ tham số, có ghi thì «Ca của tôi» đọc lại', () => {
   const shell = read(DIR, 'shift.component.ts');
-  assert.match(shell, /if \(view === 'mine'\) this\.lookup\?\.close\(\);\s*else this\.openLookup\(view, shiftId\);/);
+  assert.match(shell, /if \(view !== 'payouts'\) this\.payouts\?\.close\(\);\s*if \(view === 'mine' \|\| view === 'payouts'\) this\.lookup\?\.close\(\);\s*if \(view === 'payouts'\) this\.openPayouts\(\);\s*else if \(view !== 'mine'\) this\.openLookup\(view, shiftId\);/);
   assert.match(shell, /panelClass: \['dialog-3xl'\]/);
   assert.match(shell, /if \(changed && !this\.mine\(\)\?\.busy\) this\.mine\(\)\?\.load\(\);\s*if \(this\.lookup !== ref\) return;\s*this\.lookup = undefined;\s*this\.loadPendingCount\(\);\s*this\.clearAddress\(\);/, 'hộp bị thay không gỡ tham số của hộp mới');
   assert.match(shell, /ref\.afterClosed\(\)\.subscribe\(\(\) => \{\s*if \(this\.destroyed\) return;/, 'rời trang thì không đụng địa chỉ');
@@ -441,9 +448,8 @@ test('hai danh sách bám NGÀY HỆ THỐNG (decisions #44): cột giờ ghép 
   assert.match(html, /@case \('openedAt'\)[\s\S]*?at\(element\.businessDate, element\.openedAt\) \| date: 'dd\/MM\/yyyy HH:mm'/, 'cột Mở ca');
   assert.match(html, /@case \('closedAt'\)[\s\S]*?at\(element\.closedBusinessDate, element\.closedAt\) \| date: 'dd\/MM\/yyyy HH:mm'/, 'cột Đóng ca');
   assert.match(html, /\[attr\.title\]="element\.openedAt \| date: 'dd\/MM\/yyyy HH:mm'"/, 'giờ máy thật ở chú thích');
-  for (const file of ['shift-cash-movement.component.html', 'pending/shift-cash-movement-pending.component.html']) {
-    assert.match(read(DIR, '..', 'shift-cash-movement', file), /@case \('createdDate'\)[\s\S]*?at\(element\.businessDate, element\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm'/, file);
-  }
+  assert.match(read(DIR, '..', 'shift-cash-movement', 'pending', 'shift-cash-movement-pending-dialog.component.html'),
+    /gSimpleCell="time"[\s\S]*?at\(row\.businessDate, row\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm'/, 'hộp chi chờ xác nhận');
 });
 
 test('phiếu chờ duyệt + lịch sử sửa tiền đầu ca + quyết định / huỷ khoản bám NGÀY HỆ THỐNG (decisions #45)', () => {

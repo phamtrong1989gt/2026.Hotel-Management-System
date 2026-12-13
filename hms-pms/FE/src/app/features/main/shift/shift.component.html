@@ -2,6 +2,6 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [icon]="'schedule'" [title]="'shift.title' | translate" [actions]="pageActions" [roleCheck]="roleCheck" />
-    <app-shift-mine (changed)="loadPendingCount()" (viewUnclosed)="openLookup('list')" />
+    <app-shift-mine (changed)="loadCounts()" (viewUnclosed)="openLookup('list')" />
   </div>
 </div>

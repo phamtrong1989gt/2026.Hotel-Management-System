@@ -108,7 +108,7 @@ public partial class ShiftCashMovementService : IShiftCashMovementService
         }
         catch (ShiftLockTimeoutException ex)
         {
-            _logger.LogWarning(ex, "Nộp két / chi tiền mặt: chờ khoá TX-14 quá hạn");
+            _logger.LogWarning(ex, "Nộp quỹ / chi tiền mặt: chờ khoá TX-14 quá hạn");
             return Reject<TResult>(ShiftRules.CodeErrBusy, ShiftRules.MsgErrBusy);
         }
         catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)

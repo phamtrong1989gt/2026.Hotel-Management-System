@@ -1,4 +1,4 @@
-# API CONTRACT — ShiftCashMovement (Nộp két và chi tiền mặt trong ca) — MOD-10 · F-10-08, module #27
+# API CONTRACT — ShiftCashMovement (Nộp quỹ và chi tiền mặt trong ca) — MOD-10 · F-10-08, module #27
 # Nguồn: _architecture/features/F-10-08 (R-10-08-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-112) · conventions §3 (H1, A-83/84).
 # 8 endpoint: đọc ×4 (Index ×3 · Detail ×1) · ghi ×4. KHÔNG Export / Import / Delete / Edit / Batch (DEV CHỐT 4 / 5).
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 3 / 5): Add (K32) · Void (K33) · Confirm (K34) · Reject (K35).
@@ -12,21 +12,21 @@ root:
     route: GetContext
     permission: Index
     response: ShiftCashMovementContextDTO
-    note: "M1 / M2. Ca chưa đóng của CHÍNH người dùng (HasShift, ShiftId, ShiftStatus, OpenedAt, FirstCountedAt) + PendingCount = số khoản Chi Chờ xác nhận chưa huỷ của mọi ca chưa đóng trong khách sạn (nhãn tab «Chi chờ xác nhận (n)»). Không số tiền nào (đếm mù)."
+    note: "Hộp ghi khoản và nút «Chi chờ xác nhận (n)» của trang Ca làm việc. Ca chưa đóng của CHÍNH người dùng (HasShift, ShiftId, ShiftStatus, OpenedAt, FirstCountedAt) + PendingCount = số khoản Chi Chờ xác nhận chưa huỷ của mọi ca chưa đóng trong khách sạn + PayoutApprovalLimit = hạn mức chi CF-19 (null = không đặt; A-181: cảnh báo trước khi ghi). Không số tiền nào của ca."
   - action: SearchPaged
     method: GET
     route: SearchPaged
     permission: Index
     query: "ShiftCashMovementSearchPagedCommand"
     response: List<ShiftCashMovementItemDTO>
-    note: "M1 tab «Khoản của ca» (R-10-08-24 / 26 / 27): khoản của ca CHƯA ĐÓNG của chính người dùng (chưa có ca ⇒ danh sách rỗng). Lọc Type, ApprovalStatus (0 / 1 / 2), CreatedDateFrom / CreatedDateTo (ngày, gồm hai đầu); CreatedDateTo < CreatedDateFrom ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field CreatedDateTo). Sắp mặc định CreatedDate giảm dần rồi Id giảm dần; 50 / tối đa 100. Dấu «Ghi / Huỷ sau lần đếm đầu» tính theo Shift.FirstCountedAt. KHÔNG hàng tổng."
+    note: "Khối «Trong ca» của trang Ca làm việc (R-10-08-24 / 26 / 27; màn chỉ gửi trang / cỡ trang từ A-181): khoản của ca CHƯA ĐÓNG của chính người dùng (chưa có ca ⇒ danh sách rỗng). Lọc Type, ApprovalStatus (0 / 1 / 2), CreatedDateFrom / CreatedDateTo (ngày, gồm hai đầu); CreatedDateTo < CreatedDateFrom ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field CreatedDateTo). Sắp mặc định CreatedDate giảm dần rồi Id giảm dần; 50 / tối đa 100. Dấu «Ghi / Huỷ sau lần đếm đầu» tính theo Shift.FirstCountedAt. KHÔNG hàng tổng."
   - action: SearchPending
     method: GET
     route: SearchPending
     permission: Index
     query: "ShiftCashMovementPendingSearchPagedCommand"
     response: List<ShiftCashMovementItemDTO>
-    note: "M1 tab «Chi chờ xác nhận» (R-10-08-25 / 26): khoản Chi chưa huỷ, ApprovalStatus = 0 của MỌI ca chưa đóng trong khách sạn; sắp CreatedDate tăng dần rồi Id; 50 / tối đa 100. IsMine = (CreatedUser = người xem) ⇒ khoá Xác nhận / Từ chối (R-10-08-15)."
+    note: "Hộp «Chi chờ xác nhận» (R-10-08-25 / 26): khoản Chi chưa huỷ, ApprovalStatus = 0 của MỌI ca chưa đóng trong khách sạn; sắp CreatedDate tăng dần rồi Id; 50 / tối đa 100. IsMine = (CreatedUser = người xem) ⇒ khoá Xác nhận / Từ chối (R-10-08-15)."
   - action: GetById
     method: GET
     route: GetById/{id}
@@ -81,7 +81,7 @@ commandVariants:
 dtoVariants:
   ShiftCashMovementContextDTO:
     purpose: "Ngữ cảnh M1 / M2 (đếm mù: không số tiền)"
-    fields: [HasShift, ShiftId, ShiftStatus, OpenedAt, BusinessDate, FirstCountedAt, PendingCount]
+    fields: [HasShift, ShiftId, ShiftStatus, OpenedAt, BusinessDate, FirstCountedAt, PendingCount, PayoutApprovalLimit]
   ShiftCashMovementItemDTO:
     purpose: "Một khoản (M1 hai bảng, M5)"
     fields: [Id, ShiftId, Type, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByUserId, DecidedByName, DecidedAt, DecidedBusinessDate, DecisionNote, CreatedDate, BusinessDate, CreatedUser, CreatedUserObject, UpdatedDate, VoidedBusinessDate, UpdatedUser, VoidedByName, WrittenAfterFirstCount, VoidedAfterFirstCount, IsMine, ShiftStatus]

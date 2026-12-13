@@ -1,9 +1,9 @@
 // shift-cash-movement.util.ts — HÀM THUẦN của module Nộp két và chi tiền mặt (MOD-10 · F-10-08, #27; không Angular / DOM; test node `scripts/tests/shift-cash-movement-util.test.mjs`).
 // Nội dung: kiểm số tiền / lý do / người nhận (câu KHỚP máy chủ — ShiftCashMovementRules), trạng thái nút theo ca (R-10-08-2), thân lệnh ĐỦ trường (lessons #13), «dấu» nội dung cho RequestIntent (lessons #22),
-// kết cục lệnh ghi, dừng sau await (lessons #25), khoảng ngày lọc, nhãn trạng thái. ĐẾM MÙ: không hàm nào cộng tiền (R-10-08-9).
+// kết cục lệnh ghi, dừng sau await (lessons #25), khoá quyền, gợi ý tiền trong két của hộp ghi, nhãn trạng thái. Không hàm nào cộng tổng nộp / chi.
 
 import {
-  AddPayload, DecidePayload, SCM_APPROVAL, SCM_CODES, SCM_MONEY_MAX, SCM_RECIPIENT_MAX, SCM_SHIFT_STATUS, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementDTO, VoidPayload,
+  AddPayload, DecidePayload, SCM_APPROVAL, SCM_CODES, SCM_MONEY_MAX, SCM_RECIPIENT_MAX, SCM_ROLE_ACTIONS, SCM_SHIFT_STATUS, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementDTO, VoidPayload,
 } from './shift-cash-movement.model';
 
 // ── Ô nhập (R-10-08-4…6, 12, 16) ──
@@ -148,17 +148,7 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   return roleKey;
 }
 
-// ── Bộ lọc ngày (Giờ ghi) ──
-
-/** Chuẩn hoá giá trị ô ngày (chuỗi `yyyy-MM-dd…` hoặc Date) về `yyyy-MM-dd`; không đọc được ⇒ null. */
-export function dateOnly(value: unknown): string | null {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${value.getFullYear()}-${p(value.getMonth() + 1)}-${p(value.getDate())}`;
-  }
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-  return null;
-}
+// ── Giờ ──
 
 /** Giờ máy chủ (UTC+7, chuỗi ISO không múi giờ) ⇒ `dd/MM/yyyy HH:mm` (đọc thẳng chữ số, không đổi múi giờ); trống / sai ⇒ «—». */
 export function formatDateTime(value: unknown): string {
@@ -167,9 +157,43 @@ export function formatDateTime(value: unknown): string {
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : '—';
 }
 
-/** Khoảng ngày sai: Đến < Từ (khoá BE `createdDateFrom` / `createdDateTo` — lessons #23). */
-export function dateRangeInvalid(params: Record<string, unknown>): boolean {
-  const from = dateOnly(params['createdDateFrom']);
-  const to = dateOnly(params['createdDateTo']);
-  return from !== null && to !== null && to < from;
+// ── Tiền trong két (hộp ghi khoản) ──
+
+export interface DrawerHint {
+  /** Tiền còn lại trong két sau khi ghi; null khi chưa biết số trong két hoặc số tiền chưa hợp lệ. */
+  remaining: number | null;
+  /** Số tiền lớn hơn tiền phải có trong két (chỉ cảnh báo, không chặn). */
+  overDrawer: boolean;
+  /** Khoản Chi LỚN HƠN hạn mức CF-19 ⇒ sẽ chờ người thứ hai xác nhận (cùng luật `ShiftCashMovementRules.NeedsApproval`). */
+  overLimit: boolean;
+}
+
+/** Gợi ý quanh ô Số tiền: còn lại trong két · vượt tiền trong két · vượt hạn mức chi. `expected` null ⇒ người dùng không đọc được số trong két. */
+export function drawerHint(type: number, amount: unknown, expected: number | null, limit: number | null | undefined): DrawerHint {
+  if (!isValidAmount(amount)) return { remaining: null, overDrawer: false, overLimit: false };
+  const value = amount as number;
+  return {
+    remaining: expected === null ? null : expected - value,
+    overDrawer: expected !== null && value > expected,
+    overLimit: type === SCM_TYPE.ChiTienMat && typeof limit === 'number' && value > limit,
+  };
+}
+
+/** Phần tiền mặt vượt tiền đầu ca (gợi ý số nộp quỹ); không vượt / chưa biết ⇒ 0. */
+export function surplusOverOpening(expected: number | null, opening: number | null): number {
+  if (expected === null || opening === null) return 0;
+  const surplus = expected - opening;
+  return isValidAmount(surplus) ? surplus : 0;
+}
+
+// ── Quyền dùng ngoài module ──
+
+/** Khoá quyền của controller `ShiftCashMovement` cho màn của module Shift, đọc từ danh mục quyền; FAIL-CLOSED (hành động chưa đăng ký ⇒ khoá giả). */
+export function cashRoleKeys(controllers: readonly { id: string; roleActions?: { actionName?: string; hashRole?: string }[] }[]): Record<string, string | number> {
+  const cash = controllers.find((m) => m.id === 'ShiftCashMovement');
+  const keys: Record<string, string | number> = {};
+  for (const action of cash?.roleActions ?? []) {
+    if (action.actionName && action.hashRole) keys[action.actionName] = action.hashRole;
+  }
+  return failClosedRoleKeys(keys, !!cash, SCM_ROLE_ACTIONS);
 }

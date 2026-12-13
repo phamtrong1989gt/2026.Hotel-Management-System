@@ -1,5 +1,5 @@
 // note/shift-cash-movement-note-dialog.component.ts — M3 «Huỷ khoản» · M4 «Xác nhận / Từ chối khoản chi» (confirm có ghi chú BẮT BUỘC 1–500 ký tự, dialog-md; R-10-08-12 / 16; UI-10-08-3). Một hộp, ba loại (`kind`).
-// Thân: g-note hậu quả + khung thông tin khoản (Loại / Chủ ca, Số tiền, Lý do, Giờ ghi) + ô ghi chú. `requestId` theo ý định RIÊNG mỗi (loại, khoản) — giữ khi bấm lại / mở lại hộp, mã mới sau OK / ERR-STATE (lessons #22).
+// Tiêu đề nêu loại + số tiền; thân: g-note hậu quả + khung thông tin khoản (Chủ ca khi duyệt, Lý do, Giờ ghi) + ô ghi chú (hộp huỷ: nhãn «Lý do huỷ»). `requestId` theo ý định RIÊNG mỗi (loại, khoản) — giữ khi bấm lại / mở lại hộp, mã mới sau OK / ERR-STATE (lessons #22).
 // ERR-STATE / OK / ERR-DUP ⇒ báo màn nạp lại; từ chối khác giữ hộp + ghi chú; dừng sau await khi hộp đóng / đổi khách sạn (lessons #25).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
@@ -63,7 +63,7 @@ export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleCompon
   ngOnInit(): void {
     this.initFormWithDto();
     const options = this.controlOptions?.['note'];
-    if (options) options.label = 'shift-cash-movement.note.label';
+    if (options) options.label = this.data.kind === 'void' ? 'shift-cash-movement.note.voidLabel' : 'shift-cash-movement.note.label';
   }
 
   /** Đánh dấu hộp đã đóng để lượt gửi đang bay không báo kết quả lên hộp đã đóng. */
@@ -71,8 +71,11 @@ export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleCompon
     this.destroyed = true;
   }
 
-  /** Tiêu đề hộp theo loại (kèm mã khoản). */
-  get titleText(): string { return this.translate.instant(`shift-cash-movement.${this.data.kind}.title`, { id: this.data.dto?.id ?? '' }); }
+  /** Tiêu đề hộp theo loại lệnh, nêu loại khoản và số tiền («Huỷ khoản chi 200.000 đ?»). */
+  get titleText(): string {
+    const type = this.translate.instant(`shift-cash-movement.typeInline.${typeKey(this.data.dto?.type ?? -1)}`);
+    return this.translate.instant(`shift-cash-movement.${this.data.kind}.title`, { type, amount: this.amountText });
+  }
 
   /** Câu hậu quả của hộp theo loại. */
   get consequenceText(): string { return this.translate.instant(`shift-cash-movement.${this.data.kind}.consequence`); }
@@ -89,19 +92,15 @@ export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleCompon
     return this.data.roleKey[key] as string;
   }
 
-  /** Nhãn loại khoản. */
-  get typeText(): string { return this.translate.instant(`shift-cash-movement.typeValue.${typeKey(this.data.dto?.type ?? -1)}`); }
-
   /** Số tiền khoản có dấu phân cách hàng nghìn. */
   get amountText(): string { return formatMoneyVi(this.data.dto?.amount ?? 0, { maxDecimals: 0 }); }
 
-  /** Khung thông tin khoản (chỉ đọc): Loại · Chủ ca (M4) · Số tiền · Lý do · Giờ ghi. */
+  /** Khung thông tin khoản (chỉ đọc; loại và số tiền đã ở tiêu đề): Chủ ca (M4) · Lý do · Giờ ghi. */
   get infoRows(): CtInfoOption[] {
     const dto = this.data.dto;
-    const rows: CtInfoOption[] = [{ label: this.translate.instant('shift-cash-movement.columns.type'), value: this.typeText, isTranslate: false } as CtInfoOption];
+    const rows: CtInfoOption[] = [];
     if (this.data.kind !== 'void') rows.push({ label: this.translate.instant('shift-cash-movement.columns.createdUser'), value: dto?.createdUserObject?.displayName || String(dto?.createdUser ?? ''), isTranslate: false } as CtInfoOption);
     rows.push(
-      { label: this.translate.instant('shift-cash-movement.columns.amount'), value: this.amountText, isTranslate: false } as CtInfoOption,
       { label: this.translate.instant('shift-cash-movement.columns.reason'), value: dto?.reason ?? '', isTranslate: false } as CtInfoOption,
       { label: this.translate.instant('shift-cash-movement.columns.createdDate'), value: formatDateTime(systemAt(dto?.businessDate, dto?.createdDate)), isTranslate: false } as CtInfoOption,
     );

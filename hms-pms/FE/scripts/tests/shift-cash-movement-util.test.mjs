@@ -3,7 +3,7 @@
 //   (1) số tiền / lý do / người nhận khớp câu máy chủ (ShiftCashMovementRules: số nguyên từ 1, 13 chữ số; lý do 1–500 sau khi cắt; người nhận chỉ Nộp két, ≤ 200);
 //   (2) nút ghi theo ca (R-10-08-2) · nút Huỷ (R-10-08-12 / 14) · nút Xác nhận / Từ chối (R-10-08-15);
 //   (3) thân lệnh LUÔN đủ trường (lessons #13), khoản Chi KHÔNG mang người nhận; dấu nội dung bỏ requestId (lessons #22);
-//   (4) kết cục lệnh ghi; (5) lần chờ RequestId với RequestIntent THẬT: mất phản hồi · ERR-STATE · đổi nội dung (lessons #22); (6) dừng sau await / so khách sạn (lessons #25); (7) khoảng ngày, giờ.
+//   (4) kết cục lệnh ghi; (5) lần chờ RequestId với RequestIntent THẬT: mất phản hồi · ERR-STATE · đổi nội dung (lessons #22); (6) dừng sau await / so khách sạn (lessons #25); (7) giờ, quyền; (8) gợi ý tiền trong két của hộp ghi (A-181).
 //   Giới hạn nói thẳng: KHÔNG dựng component / gọi BE / xem trình duyệt. Đột biến thử trên BẢN SAO: đặt `SCM_FE_DIR` (thư mục module).
 //   Chạy: `node --test scripts/tests/shift-cash-movement-util.test.mjs` hoặc `npm run check:unit`.
 // =============================================================================
@@ -164,11 +164,8 @@ test('mustStop / sameHotelTurn: hộp đóng, đổi khách sạn, hộp «bỏ 
   assert.equal(u.sameHotelTurn(5, 6), false);
 });
 
-// ── (7) ngày / giờ / quyền ──
-test('khoảng ngày theo khoá createdDateFrom / createdDateTo; giờ dd/MM/yyyy HH:mm; quyền fail-closed', () => {
-  assert.equal(u.dateRangeInvalid({ createdDateFrom: '2026-12-02', createdDateTo: '2026-12-01' }), true);
-  assert.equal(u.dateRangeInvalid({ createdDateFrom: '2026-12-01', createdDateTo: '2026-12-01' }), false);
-  assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-12-02', createdDateTo: '2026-12-01' }), false, 'khoá khác ⇒ không áp');
+// ── (7) giờ / quyền ──
+test('giờ dd/MM/yyyy HH:mm; quyền fail-closed', () => {
   assert.equal(u.formatDateTime('2026-12-01T08:05:00'), '01/12/2026 08:05');
   assert.equal(u.formatDateTime(null), '—');
   const keys = u.failClosedRoleKeys({ Index: 'a' }, true, m.SCM_ROLE_ACTIONS);
@@ -182,4 +179,38 @@ test('nhãn: loại / trạng thái xác nhận (trống ⇒ null để hiện �
   assert.equal(u.approvalKey(null), null);
   assert.equal(u.approvalKey(0), 'pending');
   assert.equal(u.approvalKey(2), 'rejected');
+});
+
+// ── (8) hộp ghi: tiền trong két, hạn mức, phần vượt đầu ca, quyền dùng từ màn Ca ──
+test('còn lại trong két / vượt két: chỉ khi số tiền hợp lệ và đọc được số trong két; bằng đúng số trong két thì không vượt', () => {
+  assert.deepEqual(u.drawerHint(1, 200_000, 500_000, null), { remaining: 300_000, overDrawer: false, overLimit: false });
+  assert.deepEqual(u.drawerHint(0, 500_000, 500_000, null), { remaining: 0, overDrawer: false, overLimit: false });
+  assert.deepEqual(u.drawerHint(0, 500_001, 500_000, null), { remaining: -1, overDrawer: true, overLimit: false });
+  assert.deepEqual(u.drawerHint(1, 200_000, null, null), { remaining: null, overDrawer: false, overLimit: false });
+  assert.deepEqual(u.drawerHint(1, null, 500_000, 1), { remaining: null, overDrawer: false, overLimit: false });
+  assert.deepEqual(u.drawerHint(1, 1.5, 500_000, 1), { remaining: null, overDrawer: false, overLimit: false });
+});
+
+test('vượt hạn mức: CHỈ khoản Chi và LỚN HƠN hạn mức (cùng luật ShiftCashMovementRules.NeedsApproval); không đặt hạn mức ⇒ không báo', () => {
+  assert.equal(u.drawerHint(1, 100, null, 100).overLimit, false);
+  assert.equal(u.drawerHint(1, 101, null, 100).overLimit, true);
+  assert.equal(u.drawerHint(0, 101, null, 100).overLimit, false, 'khoản Nộp không áp hạn mức');
+  assert.equal(u.drawerHint(1, 101, null, null).overLimit, false);
+  assert.equal(u.drawerHint(1, 101, null, undefined).overLimit, false);
+});
+
+test('phần vượt tiền đầu ca để nộp: dương thì đưa ra, còn lại 0', () => {
+  assert.equal(u.surplusOverOpening(1_500_000, 1_000_000), 500_000);
+  assert.equal(u.surplusOverOpening(1_000_000, 1_000_000), 0);
+  assert.equal(u.surplusOverOpening(900_000, 1_000_000), 0);
+  assert.equal(u.surplusOverOpening(null, 1_000_000), 0);
+  assert.equal(u.surplusOverOpening(1_000_000, null), 0);
+});
+
+test('cashRoleKeys: khoá của controller ShiftCashMovement; hành động chưa đăng ký ⇒ khoá giả; không có controller ⇒ rỗng', () => {
+  const keys = u.cashRoleKeys([{ id: 'Shift', roleActions: [{ actionName: 'Add', hashRole: 'x' }] }, { id: 'ShiftCashMovement', roleActions: [{ actionName: 'Index', hashRole: 'a' }, { actionName: 'Add' }] }]);
+  assert.equal(keys.Index, 'a');
+  assert.equal(keys.Add, '__no-role-Add__');
+  assert.equal(keys.Confirm, '__no-role-Confirm__');
+  assert.deepEqual(u.cashRoleKeys([{ id: 'Shift' }]), {});
 });

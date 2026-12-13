@@ -22,11 +22,11 @@ supportActions:
 
 screens:
   # ─── M1 / M2 / M4 / M5: «Ca của tôi» (nội dung trang, tại chỗ — KHÔNG hộp; trạng thái quyết khối và nút) ───
-  # Chưa có ca: khối «Mở ca» (M2: tiền đầu ca điền sẵn số bàn giao, ca chọn sẵn, ghi chú) tại chỗ. Ca Open: dải trạng thái (giờ mở, thời gian, ca định nghĩa, quá giờ R-10-01-30) + hai cột (.g-sidebar; hẹp thì xếp dọc). Trái: «Trong ca» («Nộp két» · «Chi tiền mặt», bảng khoản của ca + huỷ — dùng lại hộp / API ShiftCashMovement; người nhận đi cùng nội dung). Phải: «Tiền trong ca» LUÔN hiện (phép tính tiền phải có trong két + Sửa tiền đầu ca M3; không quyền Close thì chỉ dòng tiền đầu ca), dưới đó «Kết thúc ca» (ba bước hướng dẫn + nút lớn «Đóng ca» mở hộp M4: tiền đếm + chênh lệch + lý do + «Đóng ca» / «Gửi duyệt», D3). Bảng phép tính (decisions #52): dòng thu (n) / hoàn (n) / nộp két (n) / chi (n) bấm cả dòng hoặc mũi tên cuối dòng ⇒ hộp «Chi tiết» M18 đúng thẻ. Cột phải rộng clamp(25rem, 34%, 35rem). Cột «Giờ ghi» hiện dd/MM/yyyy HH:mm. decisions #39, #40, #41.
+  # Chưa có ca: khối «Mở ca» (M2: tiền đầu ca điền sẵn số bàn giao, ca chọn sẵn, ghi chú) tại chỗ. Ca Open: dải trạng thái (giờ mở, thời gian, ca định nghĩa, quá giờ R-10-01-30) + hai cột (.g-sidebar; hẹp thì xếp dọc). Trái: «Trong ca» («Nộp quỹ» · «Chi tiền mặt», bảng khoản của ca — dùng lại hộp / API ShiftCashMovement; A-181: cột giờ hai dòng (giờ trên, ngày dưới), loại + lý do + người nhận một ô, chữ trạng thái chỉ khi bất thường, khoản đã huỷ / bị từ chối gạch số, nút «Huỷ», bấm dòng xem khoản). Đầu trang thêm «Chi chờ xác nhận (n)» khi có khoản chờ (hộp của ShiftCashMovement; ?view=payouts). Phải: «Tiền trong ca» LUÔN hiện (phép tính tiền phải có trong két + Sửa tiền đầu ca M3; không quyền Close thì chỉ dòng tiền đầu ca), dưới đó «Kết thúc ca» (ba bước hướng dẫn + nút lớn «Đóng ca» mở hộp M4: tiền đếm + chênh lệch + lý do + «Đóng ca» / «Gửi duyệt», D3). Bảng phép tính (decisions #52): dòng thu (n) / hoàn (n) / nộp quỹ (n) / chi (n) bấm cả dòng hoặc mũi tên cuối dòng ⇒ hộp «Chi tiết» M18 đúng thẻ. Cột phải rộng clamp(25rem, 34%, 35rem). Cột «Giờ ghi» đủ ngày tháng năm. decisions #39, #40, #41.
   # Ca PendingClose: khối «Yêu cầu đang chờ» + «Rút yêu cầu đóng ca» (M7), khối «Trong ca» chỉ đọc. Vừa đóng: tóm tắt + «Mở ca mới» / «Báo cáo bàn giao». Số tiền phải có trong két chỉ đọc cho người có quyền Close, ca đang mở; ca chờ duyệt không hiện.
   - name: ShiftMine
     type: settings-page   # trang tại chỗ nhiều khối lưu riêng (không lưới); catalog chưa có kind riêng cho trang thao tác
-    ui: { goal: "Xem ca của tôi, mở ca, ghi nộp két và chi tiền mặt, đếm tiền rồi đóng ca hoặc rút yêu cầu.", emphasis: [status, openingCash] }
+    ui: { goal: "Xem ca của tôi, mở ca, ghi nộp quỹ và chi tiền mặt, đếm tiền rồi đóng ca hoặc rút yêu cầu.", emphasis: [status, openingCash] }
     dto: ShiftCurrentDTO
     uses: [GetCurrent, GetCloseSheet, GetCashLines, GetOpenContext, Open, WithdrawClose]
     nodes:
@@ -78,12 +78,12 @@ screens:
           - { field: differenceReason, control: textarea, rows: 2 }
           - { field: closeNote, control: textarea, rows: 2 }
 
-  # ─── M18: Hộp «Chi tiết tiền mặt trong ca» (detail-dialog, dialog-2xl, chỉ đọc; decisions #41, #52) — MỘT hộp bốn thẻ Thu | Hoàn | Nộp két | Chi (thẻ ghi (số dòng) · tổng); bảng có HÀNG LỌC theo cột + sắp theo tiêu đề + phân trang 10 / 20 / 50 ở máy chủ; đầu bảng dính, cuộn trong khung bảng ───
-  # Thu / Hoàn: tick «đã đối chiếu» (chỉ trên màn) · Giờ ghi · Đơn · Khách · Phòng (mã đơn mở hộp đơn khi có Reservation/Detail) · Phương thức / nội dung · Mã tham chiếu · Số tiền. Nộp két / Chi: Giờ ghi · Người nhận · Lý do · Số tiền.
+  # ─── M18: Hộp «Chi tiết tiền mặt trong ca» (detail-dialog, dialog-2xl, chỉ đọc; decisions #41, #52) — MỘT hộp bốn thẻ Thu | Hoàn | Nộp quỹ | Chi (thẻ ghi (số dòng) · tổng); bảng có HÀNG LỌC theo cột + sắp theo tiêu đề + phân trang 10 / 20 / 50 ở máy chủ; đầu bảng dính, cuộn trong khung bảng ───
+  # Thu / Hoàn: tick «đã đối chiếu» (chỉ trên màn) · Giờ ghi · Đơn · Khách · Phòng (mã đơn mở hộp đơn khi có Reservation/Detail) · Phương thức / nội dung · Mã tham chiếu · Số tiền. Nộp quỹ / Chi: Giờ ghi · Người nhận · Lý do · Số tiền.
   # Chân bảng: «Cộng N dòng = số ở phiếu đóng ca: X» · «Đang lọc: M dòng · Y» · «Đã tick k dòng = Z». Mở từ «Ca của tôi» hoặc hộp «Đóng ca» vào đúng thẻ. Trang đầu xin trước khi mở hộp.
   - name: ShiftCashLinesDialog
     type: detail-dialog
-    ui: { goal: "Xem và đối chiếu các dòng cấu thành tiền mặt trong ca: thu, hoàn, nộp két, chi.", emphasis: [amount] }
+    ui: { goal: "Xem và đối chiếu các dòng cấu thành tiền mặt trong ca: thu, hoàn, nộp quỹ, chi.", emphasis: [amount] }
     dialog: { size: 2xl, variant: primary }
     dto: ShiftCashLineDTO
     uses: [GetCashLines, GetCloseSheet]
@@ -95,7 +95,7 @@ screens:
           - { field: guestName }
           - { field: roomCode }
           - { field: content }
-          - { field: note }          # thu / hoàn: mã tham chiếu · nộp két / chi: người nhận
+          - { field: note }          # thu / hoàn: mã tham chiếu · nộp quỹ / chi: người nhận
           - { field: amount }
 
   # ─── M7: Hộp rút yêu cầu (confirmWithNote, dialog-md) ───

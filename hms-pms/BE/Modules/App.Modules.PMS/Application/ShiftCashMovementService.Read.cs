@@ -14,7 +14,7 @@ public partial class ShiftCashMovementService
     private static readonly string[] _sortableFields = ["Id", "CreatedDate", "Type", "Amount"];
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-10-08-24 / 25, UI M1 / M2: ca chưa đóng của CHÍNH người dùng + số khoản Chi Chờ xác nhận chưa huỷ của mọi ca chưa đóng trong khách sạn. ĐẾM MÙ: không số tiền. [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] R-10-08-24 / 25 / 10: ca chưa đóng của CHÍNH người dùng + số khoản Chi Chờ xác nhận chưa huỷ của mọi ca chưa đóng trong khách sạn + hạn mức chi CF-19. Không số tiền nào của ca. [Side-effect] Chỉ đọc.</remarks>
     public async Task<APIResponse<ShiftCashMovementContextDTO>> GetContext(CancellationToken ct = default)
     {
         try
@@ -26,6 +26,7 @@ public partial class ShiftCashMovementService
             };
             var unclosed = await UnclosedShiftIdsAsync(ct);
             dto.PendingCount = unclosed.Count == 0 ? 0 : await _movements.CountAsync(PendingPredicate(unclosed), ct);
+            dto.PayoutApprovalLimit = (await _settings.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct))?.PayoutApprovalLimit;
             return APIResponseWith<ShiftCashMovementContextDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftCashMovementContextDTO>(ex); }

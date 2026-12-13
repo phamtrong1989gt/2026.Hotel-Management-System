@@ -137,7 +137,7 @@
       "openingCash": "Tiền đầu ca",
       "totalCashIn": "Tổng thu tiền mặt",
       "totalCashOut": "Tổng chi tiền mặt",
-      "totalDrop": "Nộp két",
+      "totalDrop": "Nộp quỹ",
       "totalPayout": "Chi tiền mặt",
       "expectedCash": "Tiền mặt kỳ vọng",
       "countedCash": "Tiền đếm",
@@ -180,7 +180,8 @@
       "effective": "Hiệu lực",
       "afterCount": "Ghi sau lần đếm đầu",
       "voidAfterCount": "Huỷ sau lần đếm đầu",
-      "typeDrop": "Nộp két",
+      "typeDrop": "Nộp quỹ",
+      "void": "Huỷ",
       "typePayout": "Chi",
       "approval": {
         "0": "Chờ xác nhận",
@@ -253,11 +254,11 @@
       "block2": "Tiền mặt",
       "block3": "Theo phương thức thanh toán",
       "block4": "Theo ngày kinh doanh",
-      "block5": "Nộp két · Chi tiền mặt · Sửa tiền đầu ca · Đảo dấu",
+      "block5": "Nộp quỹ · Chi tiền mặt · Sửa tiền đầu ca · Đảo dấu",
       "block6": "Chữ ký",
       "cuts": "Mốc đóng ngày trong ca",
       "settles": "Sửa sổ (không có tiền mặt thật)",
-      "drops": "Nộp két",
+      "drops": "Nộp quỹ",
       "payouts": "Chi tiền mặt",
       "edits": "Sửa tiền đầu ca",
       "reversals": "Giao dịch đảo dấu tiền mặt có tiền thật: {{count}} giao dịch, tổng {{total}}",
@@ -279,7 +280,7 @@
       "openingReason": "Lý do khác số bàn giao",
       "totalCashIn": "Tổng thu",
       "totalCashOut": "Tổng chi",
-      "totalDrop": "Nộp két",
+      "totalDrop": "Nộp quỹ",
       "totalPayout": "Chi tiền mặt",
       "expectedCash": "Kỳ vọng",
       "countedCash": "Đếm thực tế",
@@ -374,7 +375,7 @@
       "tab": {
         "receipt": "Thu",
         "refund": "Hoàn",
-        "drop": "Nộp két",
+        "drop": "Nộp quỹ",
         "payout": "Chi"
       },
       "find": {
@@ -408,7 +409,7 @@
       "emptyKind": {
         "receipt": "Chưa có khoản thu tiền mặt nào trong ca này.",
         "refund": "Chưa hoàn tiền mặt cho khách nào trong ca này.",
-        "drop": "Chưa nộp két lần nào trong ca này.",
+        "drop": "Chưa nộp quỹ lần nào trong ca này.",
         "payout": "Chưa chi tiền mặt khoản nào trong ca này."
       }
     },
@@ -416,6 +417,7 @@
     "lookupTitle": "Tra cứu ca",
     "requestsButton": "Chờ duyệt",
     "requestsButtonCount": "Chờ duyệt ({{count}})",
+    "payoutsButton": "Chi chờ xác nhận ({{count}})",
     "requestsTitle": "Yêu cầu đóng ca",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "{{label}}, {{count}} ca"

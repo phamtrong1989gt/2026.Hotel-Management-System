@@ -12,7 +12,7 @@
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, Routes } from '@angular/router';
 import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
-import { shiftRequestsUrl } from './shift/shift.util';
+import { shiftCashUrl, shiftRequestsUrl } from './shift/shift.util';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -300,16 +300,16 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 26 ──
 
-  // ── module 27 ShiftCashMovement (MOD-10 · F-10-08, A-112) ──
+  // ── module 27 ShiftCashMovement (MOD-10 · F-10-08, A-112, A-181) — không còn trang riêng: mọi việc ở «Ca làm việc»; hai đường dẫn cũ chuyển về đó ──
   {
-    path: 'shift-cash-movement',   // = RouterLink của adm.RoleController ShiftCashMovement (script sso-100) — KHÔNG đổi; M1 tab «Khoản của ca»
-    loadComponent: () => import('./shift-cash-movement/shift-cash-movement.component').then(c => c.ShiftCashMovementComponent),
-    data: { breadcrumb: '' }
+    path: 'shift-cash-movement',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(shiftCashUrl(state.url))],
+    children: []
   },
   {
-    path: 'shift-cash-movement/pending',   // M1 tab «Chi chờ xác nhận» — cùng controller (quyền Index / Detail / Confirm / Reject), vào từ nút trang của tab 1
-    loadComponent: () => import('./shift-cash-movement/pending/shift-cash-movement-pending.component').then(c => c.ShiftCashMovementPendingComponent),
-    data: { breadcrumb: '' }
+    path: 'shift-cash-movement/pending',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(shiftCashUrl(state.url))],
+    children: []
   },
   // ── hết module 27 ──
 

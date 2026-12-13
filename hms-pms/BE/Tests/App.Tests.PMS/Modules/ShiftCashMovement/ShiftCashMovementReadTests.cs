@@ -59,6 +59,20 @@ public sealed class ShiftCashMovementReadTests : IDisposable
     }
 
     [Fact]
+    public async Task NguCanh_TraHanMucChiCuaKhachSan_ChuaDatThiTrong()
+    {
+        // A-181: hộp ghi khoản cảnh báo vượt hạn mức TRƯỚC khi ghi nên GetContext phải mang hạn mức CF-19 của đúng khách sạn.
+        _rig.SetLimit(1, null);
+        _rig.SetLimit(2, 7m);
+        await _rig.OpenAsync();
+
+        (await _rig.Request().Service.GetContext()).Data.PayoutApprovalLimit.Should().BeNull();
+
+        _rig.SetLimit(1, 500_000m);
+        (await _rig.Request().Service.GetContext()).Data.PayoutApprovalLimit.Should().Be(500_000m);
+    }
+
+    [Fact]
     public async Task KhoanCuaCa_ChiCaChuaDongCuaChinhMinh_MoiNhatTruoc_LocLoaiXacNhanNgay()
     {
         _rig.SetLimit(1, 100m);

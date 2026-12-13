@@ -1,5 +1,5 @@
 // mine/shift-mine.component.ts — «Ca của tôi» (tab mặc định của trang Ca làm việc; F-10-01 Mở ca · F-10-02 Đóng ca; bản mẫu UI đã duyệt `_contracts/modules/Shift/ui-design.md`). Mở ca và đóng ca NGAY TRÊN TRANG;
-// khối «Trong ca» dùng lại hộp và API của module Nộp két / chi (ShiftCashMovement), không đổi nghiệp vụ module đó.
+// khối «Trong ca» dùng lại hộp và API của module Nộp quỹ / chi (ShiftCashMovement), không đổi nghiệp vụ module đó.
 // Đóng ca MỘT bước (dev 2026-12-11 / 12): cột phải LUÔN có bảng «Tiền trong ca» (bấm số của một khoản ⇒ hộp «Chi tiết»); bấm «Đóng ca» mở HỘP nhập số đếm (ShiftCloseFormComponent) — hộp tự đọc phiếu đóng ca
 // (`GetCloseSheet`, quyền Close) nên số luôn mới, chênh lệch tính ngay khi gõ. Ghi / huỷ khoản, sửa tiền đầu ca ⇒ nạp lại ca và phiếu.
 // Thành phần sống suốt khi chuyển tab (trang chỉ ẩn nó) nên ô đang gõ không mất. Dừng sau mỗi await khi rời trang / khách sạn đổi (lessons #25).
@@ -20,10 +20,11 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
-import { SCM_ROLE_ACTIONS, SCM_TYPE, ShiftCashMovementDTO } from '../../shift-cash-movement/shift-cash-movement.model';
+import { SCM_TYPE, ShiftCashMovementDTO } from '../../shift-cash-movement/shift-cash-movement.model';
 import { ShiftCashMovementService } from '../../shift-cash-movement/shift-cash-movement.service';
-import { canVoid } from '../../shift-cash-movement/shift-cash-movement.util';
+import { canVoid, cashRoleKeys } from '../../shift-cash-movement/shift-cash-movement.util';
 import { ShiftCashMovementAddFormComponent } from '../../shift-cash-movement/add/shift-cash-movement-add-form.component';
+import { ShiftCashMovementDetailComponent } from '../../shift-cash-movement/detail/shift-cash-movement-detail.component';
 import { ShiftCashMovementNoteDialogComponent } from '../../shift-cash-movement/note/shift-cash-movement-note-dialog.component';
 import {
   SHIFT_ROLE_ACTIONS, SHIFT_STATUS, SHIFT_TEXT_MAX, ShiftCloseSheetDTO, ShiftCurrentDTO, ShiftDTO, ShiftLineKind, ShiftOpenContextDTO, ShiftSaveResultDTO,
@@ -72,7 +73,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   override isPathToParrams = false;
   override isStaticData = true;
 
-  /** Số yêu cầu chờ duyệt có thể đã đổi (đóng vượt ngưỡng, rút yêu cầu). */
+  /** Số yêu cầu chờ duyệt hoặc số khoản chi chờ xác nhận có thể đã đổi (đóng vượt ngưỡng, rút yêu cầu, ghi / huỷ khoản). */
   readonly changed = output<void>();
   /** Ngày hệ thống + giờ trong ngày của giờ mở ca (decisions #43). */
   readonly at = systemAt;
@@ -94,7 +95,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   movementTotal = 0;
   movementsFailed = false;
   openNoteOpen = false;
-  /** Khoá quyền của module Nộp két / chi (Index · Add · Void) — fail-closed như trang của module đó. */
+  /** Khoá quyền của module Nộp quỹ / chi (Index · Detail · Add · Void) — fail-closed. */
   cashRole: Record<string, string | number> = {};
 
   readonly openForm: FormGroup;
@@ -127,18 +128,12 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     this.newIntents();
   }
 
-  /** Nạp khoá quyền của Ca và của Nộp két / chi, áp FAIL-CLOSED cho hành động chưa đăng ký ở SSO (nút ẩn). */
+  /** Nạp khoá quyền của Ca và của Nộp quỹ / chi, áp FAIL-CLOSED cho hành động chưa đăng ký ở SSO (nút ẩn). */
   override initGetRoleKey() {
     super.initGetRoleKey();
     const controllers: { id: string; roleActions?: { actionName?: string; hashRole?: string }[] }[] = this.categoryData?.roleControllers ?? [];
     failClosedRoleKeys(this.roleKey, controllers.some((m) => m.id === this.moduleName), SHIFT_ROLE_ACTIONS);
-    const cash = controllers.find((m) => m.id === 'ShiftCashMovement');
-    const keys: Record<string, string | number> = {};
-    for (const action of cash?.roleActions ?? []) {
-      if (action.actionName && action.hashRole) keys[action.actionName] = action.hashRole;
-    }
-    failClosedRoleKeys(keys, !!cash, SCM_ROLE_ACTIONS);
-    this.cashRole = keys;
+    this.cashRole = cashRoleKeys(controllers);
   }
 
   /** Gắn nhãn dịch cho các ô, chạy vòng đời lớp nền rồi nạp ca của tôi. */
@@ -229,7 +224,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     });
   }
 
-  /** Nạp các khoản nộp két / chi của ca đang mở (mới nhất trước) — chỉ khi có quyền xem của module đó. */
+  /** Nạp các khoản nộp quỹ / chi của ca đang mở (mới nhất trước) — chỉ khi có quyền xem của module đó. */
   loadMovements(): void {
     this.movementSubscription?.unsubscribe();
     this.movementsFailed = false;
@@ -300,7 +295,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   /** Ca đang chờ duyệt đóng. */
   get isPending(): boolean { return this.current?.hasShift === true && this.current.status === SHIFT_STATUS.PendingClose; }
 
-  /** Ghi được khoản mới: có quyền Add của Nộp két / chi và ca đang mở. */
+  /** Ghi được khoản mới: có quyền Add của Nộp quỹ / chi và ca đang mở. */
   get canAddMovement(): boolean { return !this.isPending && this.hasRole(this.cashRole['Add']); }
 
   /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn; trống ⇒ dấu gạch. */
@@ -458,19 +453,27 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     });
   }
 
-  /** Mở hộp ghi Nộp két / Chi tiền mặt của module Nộp két / chi. */
+  /** Mở hộp ghi Nộp quỹ / Chi tiền mặt; người đọc được phiếu đóng ca thì hộp hiện «Trong két phải có». */
   addMovement(kind: 'drop' | 'payout'): void {
     if (!this.canAddMovement) return;
     this.dialog.open(ShiftCashMovementAddFormComponent, {
       data: {
         dto: null, modulePrefix: 'shift-cash-movement', moduleName: 'ShiftCashMovement', roleKey: this.cashRole, type: kind === 'drop' ? SCM_TYPE.NopKet : SCM_TYPE.ChiTienMat,
-        onChanged: () => this.afterMovement(),
+        showDrawer: this.hasRole(this.roleKey.Close), onChanged: () => this.afterMovement(),
       },
       autoFocus: false, disableClose: true, panelClass: ['dialog-md'],
     });
   }
 
-  /** Mở hộp Huỷ khoản của module Nộp két / chi. */
+  /** Mở hộp xem một khoản (chỉ đọc). */
+  viewMovement(row: ShiftCashMovementDTO): void {
+    if (!this.hasRole(this.cashRole['Detail'])) return;
+    this.dialog.open(ShiftCashMovementDetailComponent, {
+      data: { dto: row, modulePrefix: 'shift-cash-movement', moduleName: 'ShiftCashMovement', roleKey: this.cashRole }, autoFocus: false, panelClass: ['dialog-xl'],
+    });
+  }
+
+  /** Mở hộp Huỷ khoản của module Nộp quỹ / chi. */
   voidMovement(row: ShiftCashMovementDTO): void {
     if (!this.hasRole(this.cashRole['Void']) || !canVoid(row)) return;
     this.dialog.open(ShiftCashMovementNoteDialogComponent, {
@@ -479,9 +482,10 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     });
   }
 
-  /** Khoản đổi ⇒ tiền phải có trong két đổi: nạp lại ca (số khoản chi chờ), bảng khoản và phiếu. */
+  /** Khoản đổi ⇒ tiền phải có trong két đổi: nạp lại ca (số khoản chi chờ), bảng khoản và phiếu; báo trang đếm lại khoản chờ. */
   private afterMovement(): void {
     this.load();
+    this.changed.emit();
   }
 
   /** Mở báo cáo bàn giao của ca vừa đóng (quyền Detail). */

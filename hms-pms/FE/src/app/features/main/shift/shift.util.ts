@@ -269,12 +269,12 @@ export function syncOpenedWindow(params: Record<string, unknown>, applied: Recor
   return closed;
 }
 
-/** Ba tab của trang Ca làm việc. */
-export type ShiftView = 'mine' | 'list' | 'requests';
+/** Nội dung mở được bằng địa chỉ của trang Ca làm việc: trang chính hoặc một trong ba hộp. */
+export type ShiftView = 'mine' | 'list' | 'requests' | 'payouts';
 
 /** Tab theo `?view=`; vắng / lạ ⇒ «Ca của tôi», trừ khi mở sâu bằng `?shiftId=` (Đóng ngày — FixLink `/main/shift?shiftId=`) thì vào «Tất cả ca». */
 export function shiftViewOf(view: unknown, shiftId: unknown): ShiftView {
-  if (view === 'mine' || view === 'list' || view === 'requests') return view;
+  if (view === 'mine' || view === 'list' || view === 'requests' || view === 'payouts') return view;
   return shiftId ? 'list' : 'mine';
 }
 
@@ -283,6 +283,13 @@ export function shiftRequestsUrl(url: string): string {
   const [path, query = ''] = url.split('?');
   const shiftId = new URLSearchParams(query).get('shiftId');
   return `${path.replace(/\/close-requests\/?$/, '')}?view=requests${shiftId ? `&shiftId=${encodeURIComponent(shiftId)}` : ''}`;
+}
+
+/** Đường dẫn cũ «…/shift-cash-movement[/pending]» (trang riêng đã bỏ, 2026-12-13) → trang Ca làm việc; `…/pending` mở luôn hộp «Chi chờ xác nhận». */
+export function shiftCashUrl(url: string): string {
+  const [path] = url.split('?');
+  const base = path.replace(/shift-cash-movement(\/pending)?\/?$/, 'shift');
+  return /\/pending\/?$/.test(path) ? `${base}?view=payouts` : base;
 }
 
 /** Ca này đóng phải chờ người thứ hai duyệt: |chênh lệch| lớn hơn ngưỡng (ngưỡng trống ⇒ không) — cùng công thức với `ShiftRules.NeedsApproval` của máy chủ. */

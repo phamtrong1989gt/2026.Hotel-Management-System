@@ -1,5 +1,6 @@
-// parts/shift-activity-block.component.ts — khối «Trong ca» của «Ca của tôi» (bản mẫu dev duyệt 2026-12-11): một hàng đầu (số khoản · Nộp két / Chi tiền mặt) và bảng khoản của ca (F-10-08: chủ ca được xem khoản của chính ca).
-// Cột trái của trang (cột phải là «Tiền trong ca»). Nhiều khoản ⇒ bảng cuộn trong khung, đầu cột đứng yên. KHÔNG có dòng tổng ở chân bảng. Thuần Input / Output; ca chờ duyệt ⇒ `readOnly` (ẩn mọi nút).
+// parts/shift-activity-block.component.ts — khối «Trong ca» của «Ca của tôi»: một hàng đầu (số khoản · Nộp quỹ / Chi tiền mặt) và bảng khoản của ca (F-10-08: chủ ca được xem khoản của chính ca).
+// Cột trái của trang (cột phải là «Tiền trong ca»). Nhiều khoản ⇒ bảng cuộn trong khung, đầu cột đứng yên. KHÔNG có dòng tổng ở chân bảng. Thuần Input / Output; ca chờ duyệt ⇒ `readOnly` (ẩn mọi nút ghi).
+// Chữ trạng thái chỉ hiện khi BẤT THƯỜNG (đã huỷ · chờ xác nhận · đã xác nhận · bị từ chối); khoản đã huỷ / bị từ chối gạch số tiền; bấm dòng ⇒ xem chi tiết (dev chốt 2026-12-13).
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { SharedModule } from '@ui/shared.module';
@@ -24,6 +25,8 @@ export class ShiftActivityBlockComponent {
   readonly canAdd = input(true);
   /** Quyền ShiftCashMovement/Void. */
   readonly canVoid = input(true);
+  /** Quyền ShiftCashMovement/Detail: bấm dòng xem khoản. */
+  readonly canView = input(true);
   /** Quyền ShiftCashMovement/Index: không có thì không vẽ bảng khoản (bảng trống sẽ đọc thành «chưa ghi khoản nào»). */
   readonly listShown = input(true);
   /** Lượt nạp khoản lỗi ⇒ câu báo + «Thử lại» thay cho bảng. */
@@ -34,28 +37,36 @@ export class ShiftActivityBlockComponent {
   readonly drop = output<void>();
   readonly payout = output<void>();
   readonly voidMovement = output<ShiftCashMovementDTO>();
+  readonly viewMovement = output<ShiftCashMovementDTO>();
   readonly retry = output<void>();
 
   /** Ngày hệ thống + giờ trong ngày của giờ ghi (decisions #43). */
   readonly at = systemAt;
 
   readonly count = computed(() => Math.max(this.total(), this.movements().length));
-  /** Có khoản ghi / huỷ sau lần đếm đầu ⇒ cột giờ rộng thêm cho dấu cảnh báo. */
-  private readonly timeWidth = computed(() => {
-    const marked = this.movements().some((m) => m.writtenAfterFirstCount || m.voidedAfterFirstCount);
-    return `${150 + (marked ? 24 : 0)}px`;   // dd/MM/yyyy HH:mm
-  });
-  readonly columns = computed<SimpleTableColumn<ShiftCashMovementDTO>[]>(() => [
-    { key: 'time', label: 'shift.movement.createdDate', width: this.timeWidth() },
-    { key: 'type', label: 'shift.movement.type', width: '90px' },
+  readonly columns: SimpleTableColumn<ShiftCashMovementDTO>[] = [
+    { key: 'time', label: 'shift.movement.createdDate', width: '104px' },   // giờ trên, dd/MM/yyyy dưới
     { key: 'reason', label: 'shift.movement.content' },
-    { key: 'amount', label: 'shift.movement.amount', align: 'end', width: '110px' },
-    { key: 'approvalStatus', label: 'shift.movement.state', hideLabel: true, width: '44px' },
-    { key: 'action', label: 'base.action', hideLabel: true, width: '44px' },
-  ]);
+    { key: 'amount', label: 'shift.movement.amount', align: 'end', width: '104px' },
+    { key: 'action', label: 'base.action', hideLabel: true, width: '96px', align: 'end' },
+  ];
 
-  /** Dòng này huỷ được: có quyền, ca đang mở, khoản chưa huỷ và không bị từ chối (luật dùng chung với màn Nộp két / chi). */
+  /** Dòng này huỷ được: có quyền, ca đang mở, khoản chưa huỷ và không bị từ chối (cùng luật với máy chủ). */
   voidable(row: ShiftCashMovementDTO): boolean { return !this.readOnly() && this.canVoid() && canVoidRow(row); }
+
+  /** Khoản không còn trừ vào tiền trong két (đã huỷ hoặc bị từ chối) ⇒ gạch số tiền. */
+  struck(row: ShiftCashMovementDTO): boolean { return row.isVoided || row.approvalStatus === 2; }
+
+  /** Bấm «Huỷ» trên dòng: không để lượt bấm nổi lên thành «xem chi tiết». */
+  askVoid(event: Event, row: ShiftCashMovementDTO): void {
+    event.stopPropagation();
+    this.voidMovement.emit(row);
+  }
+
+  /** Bấm một dòng (hoặc nút mũi tên trong dòng). */
+  openRow(row: ShiftCashMovementDTO): void {
+    if (this.canView()) this.viewMovement.emit(row);
+  }
 
   /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn. */
   money(value: number): string { return formatMoneyVi(value, { maxDecimals: 0 }); }

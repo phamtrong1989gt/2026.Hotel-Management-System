@@ -40,33 +40,22 @@
     },
     "addDrop": "Cash drop",
     "addPayout": "Cash payout",
-    "pendingTab": "Payouts awaiting approval ({{n}})",
-    "backToMine": "My shift movements",
-    "refresh": "Refresh",
     "view": "View",
     "close": "Close",
-    "openShift": "Open a shift",
     "loading": "Loading your shift…",
     "active": "Active",
     "voided": "Voided",
     "writtenAfterFirstCount": "Recorded after first count",
     "voidedAfterFirstCount": "Voided after first count",
-    "openedAt": "Your shift opened at {{at}}",
     "payoutNote": "A payout is only for reconciling the shift cash; it does not replace a payment voucher.",
-    "confirmAdd": "Record",
     "added": "Movement recorded",
     "overLimit": "The payout exceeds the limit {{limit}} and awaits approval by a second person.",
     "duplicateCheck": "This command was already processed; the earlier result is kept. Please check the list before continuing.",
     "saveFailed": "Could not save, please try again.",
     "empty": "This shift has no cash drops or payouts yet",
-    "emptyFiltered": "No movements match the filter",
-    "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load data",
       "hint": "Try again"
-    },
-    "filter": {
-      "all": "All"
     },
     "typeValue": {
       "drop": "Cash drop",
@@ -82,48 +71,68 @@
     "form": {
       "amount": "Amount",
       "reason": "Reason",
-      "recipient": "Recipient"
+      "recipient": "Recipient",
+      "payoutReason": "Paid to whom, for what",
+      "dropReason": "Cash drop during the shift",
+      "drawer": "Cash expected in drawer",
+      "afterDrop": "Left after the drop: {{amount}}",
+      "afterPayout": "Left after the payout: {{amount}}",
+      "overDrawer": "This is more than the cash expected in the drawer. Check before saving.",
+      "overLimit": "Above the payout limit of {{limit}} đ. This entry will wait for a second person to confirm.",
+      "takeSurplus": "Drop the amount above the opening cash: {{amount}} đ",
+      "saveDrop": "Drop {{amount}} đ",
+      "savePayout": "Pay out {{amount}} đ",
+      "saveDropEmpty": "Cash drop",
+      "savePayoutEmpty": "Pay out"
     },
     "err": {
       "noShift": "You have not opened a shift",
       "pendingClose": "The shift is awaiting close approval; this movement cannot be recorded.",
-      "amount": "The amount must be a whole number greater than 0.",
-      "range": "The end date must be on or after the start date."
+      "amount": "The amount must be a whole number greater than 0."
     },
     "note": {
-      "label": "Note"
+      "label": "Note",
+      "voidLabel": "Void reason"
     },
     "void": {
       "open": "Void",
-      "title": "Void movement {{id}}?",
-      "consequence": "The movement no longer counts toward the expected shift cash; the row stays in the list labelled \"Voided\" and cannot be restored. The note is the void reason.",
+      "title": "Void the {{type}} of {{amount}} đ?",
+      "consequence": "This amount is added back to the cash expected in the drawer. The entry stays in the list (struck through) and cannot be restored.",
       "ok": "Confirm void",
       "done": "Movement voided"
     },
     "confirm": {
       "open": "Confirm",
-      "title": "Confirm payout {{id}}?",
-      "consequence": "The payout still counts toward the expected shift cash.",
+      "title": "Confirm the payout of {{amount}} đ?",
+      "consequence": "The cash expected in the drawer does not change.",
       "ok": "Confirm payout",
       "done": "Payout confirmed"
     },
     "reject": {
       "open": "Reject",
-      "title": "Reject payout {{id}}?",
-      "consequence": "The payout no longer counts toward the expected cash: at shift close it shows as a shortage the owner must explain. The note is the rejection reason.",
+      "title": "Reject the payout of {{amount}} đ?",
+      "consequence": "This amount is no longer deducted from the cash expected in the drawer: the shift will close short by exactly this amount and its owner has to explain it. The note is the rejection reason.",
       "ok": "Confirm rejection",
       "done": "Payout rejected"
     },
     "pending": {
-      "empty": "No payouts are awaiting approval"
+      "empty": "No payouts are awaiting approval",
+      "title": "Payouts to confirm",
+      "mine": "Yours",
+      "truncated": "Showing {{shown}} of {{total}} entries"
     },
     "detail": {
-      "title": "Movement {{id}} · {{type}}",
+      "title": "{{type}} of {{amount}} đ",
       "missing": "The record does not exist",
       "groupMovement": "Movement",
       "groupStatus": "Status",
       "groupDecision": "Decision",
       "groupVoid": "Void"
+    },
+    "typeInline": {
+      "drop": "cash drop",
+      "payout": "payout",
+      "unknown": ""
     }
   }
 }

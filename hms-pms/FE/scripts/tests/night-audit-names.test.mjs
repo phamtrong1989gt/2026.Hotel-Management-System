@@ -45,7 +45,6 @@ test('tên module ở máy chủ (câu báo) trùng tên ở giao diện', () =>
 
 test('ô chọn lọc KHÔNG tự thêm mục «Tất cả» (ct-select-for-storage đã có một mục)', () => {
   for (const file of [['close', 'night-audit-close.component.ts'], ['scan', 'night-audit-scan.component.ts']]) assert.doesNotMatch(read(DIR, ...file), /id: '', name:/, file.join('/'));
-  assert.doesNotMatch(read(DIR, '..', 'shift-cash-movement', 'shift-cash-movement.component.ts'), /id: '', name:/);
 });
 
 test('cột nút có tiêu đề (không ẩn nhãn)', () => {

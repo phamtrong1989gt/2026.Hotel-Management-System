@@ -232,7 +232,7 @@
       "Service": "Dịch vụ",
       "ServiceType": "Loại dịch vụ",
       "Shift": "Ca làm việc",
-      "ShiftCashMovement": "Nộp két và chi tiền mặt trong ca",
+      "ShiftCashMovement": "Nộp quỹ và chi tiền mặt trong ca",
       "ShiftCloseRequest": "Yêu cầu đóng ca",
       "ShiftDayCut": "Mốc đóng ngày trong ca",
       "ShiftDefinition": "Danh mục ca",

@@ -1,7 +1,7 @@
 {
   "shift-cash-movement": {
-    "title": "Nộp két và chi tiền mặt",
-    "title-l": "nộp két và chi tiền mặt",
+    "title": "Nộp quỹ và chi tiền mặt",
+    "title-l": "nộp quỹ và chi tiền mặt",
     "id": "Mã khoản",
     "shiftId": "Mã ca",
     "type": "Loại",
@@ -38,38 +38,27 @@
       "updatedDate": "Giờ huỷ",
       "marks": "Dấu"
     },
-    "addDrop": "Nộp két",
+    "addDrop": "Nộp quỹ",
     "addPayout": "Chi tiền mặt",
-    "pendingTab": "Chi chờ xác nhận ({{n}})",
-    "backToMine": "Khoản của ca",
-    "refresh": "Làm mới",
     "view": "Xem",
     "close": "Đóng",
-    "openShift": "Mở ca",
     "loading": "Đang tải ca của bạn…",
     "active": "Hiệu lực",
     "voided": "Đã huỷ",
     "writtenAfterFirstCount": "Ghi sau lần đếm đầu",
     "voidedAfterFirstCount": "Huỷ sau lần đếm đầu",
-    "openedAt": "Ca của bạn mở lúc {{at}}",
     "payoutNote": "Khoản chi chỉ để đối soát tiền mặt của ca, không thay chứng từ chi.",
-    "confirmAdd": "Xác nhận ghi",
     "added": "Đã ghi khoản",
     "overLimit": "Khoản chi vượt hạn mức {{limit}}, chờ người thứ hai xác nhận.",
     "duplicateCheck": "Lệnh này đã được xử lý ở lần gửi trước, kết quả lần đó được giữ nguyên. Hãy kiểm lại danh sách trước khi ghi tiếp.",
     "saveFailed": "Không ghi được, vui lòng thử lại.",
-    "empty": "Ca này chưa có khoản nộp két hay chi tiền mặt",
-    "emptyFiltered": "Không có khoản nào khớp bộ lọc",
-    "emptyClear": "Xóa bộ lọc",
+    "empty": "Ca này chưa có khoản nộp quỹ hay chi tiền mặt",
     "loadError": {
       "title": "Không tải được dữ liệu",
       "hint": "Thử lại"
     },
-    "filter": {
-      "all": "Tất cả"
-    },
     "typeValue": {
-      "drop": "Nộp két",
+      "drop": "Nộp quỹ",
       "payout": "Chi tiền mặt",
       "unknown": "—"
     },
@@ -82,48 +71,68 @@
     "form": {
       "amount": "Số tiền",
       "reason": "Lý do",
-      "recipient": "Người nhận"
+      "recipient": "Người nhận",
+      "payoutReason": "Chi cho ai, việc gì",
+      "dropReason": "Nộp tiền trong ca",
+      "drawer": "Trong két phải có",
+      "afterDrop": "Còn lại sau khi nộp: {{amount}}",
+      "afterPayout": "Còn lại sau khi chi: {{amount}}",
+      "overDrawer": "Số này lớn hơn tiền phải có trong két, kiểm lại trước khi ghi.",
+      "overLimit": "Vượt hạn mức chi {{limit}} đ, khoản này sẽ chờ người thứ hai xác nhận.",
+      "takeSurplus": "Nộp phần vượt tiền đầu ca: {{amount}} đ",
+      "saveDrop": "Nộp {{amount}} đ",
+      "savePayout": "Chi {{amount}} đ",
+      "saveDropEmpty": "Nộp quỹ",
+      "savePayoutEmpty": "Chi tiền"
     },
     "err": {
       "noShift": "Bạn chưa mở ca",
       "pendingClose": "Ca đang chờ duyệt đóng, chưa ghi được khoản này.",
-      "amount": "Số tiền phải là số nguyên lớn hơn 0.",
-      "range": "Đến ngày phải bằng hoặc sau Từ ngày."
+      "amount": "Số tiền phải là số nguyên lớn hơn 0."
     },
     "note": {
-      "label": "Ghi chú"
+      "label": "Ghi chú",
+      "voidLabel": "Lý do huỷ"
     },
     "void": {
       "open": "Huỷ khoản",
-      "title": "Huỷ khoản {{id}}?",
-      "consequence": "Khoản không còn tính vào tiền mặt kỳ vọng của ca; dòng vẫn nằm trong danh sách với nhãn «Đã huỷ» và không khôi phục được. Ghi chú là lý do huỷ.",
+      "title": "Huỷ khoản {{type}} {{amount}} đ?",
+      "consequence": "Tiền phải có trong két sẽ được cộng lại số này. Khoản vẫn nằm trong danh sách (gạch ngang số tiền) và không khôi phục được.",
       "ok": "Xác nhận huỷ",
       "done": "Đã huỷ khoản"
     },
     "confirm": {
       "open": "Xác nhận",
-      "title": "Xác nhận khoản chi {{id}}?",
-      "consequence": "Khoản vẫn tính vào tiền mặt kỳ vọng của ca.",
+      "title": "Xác nhận khoản chi {{amount}} đ?",
+      "consequence": "Tiền phải có trong két không đổi.",
       "ok": "Xác nhận chi",
       "done": "Đã xác nhận khoản chi"
     },
     "reject": {
       "open": "Từ chối",
-      "title": "Từ chối khoản chi {{id}}?",
-      "consequence": "Khoản không còn tính vào tiền mặt kỳ vọng: khi đóng ca số tiền này hiện thành chênh lệch thiếu và chủ ca phải giải trình. Ghi chú là lý do từ chối.",
+      "title": "Từ chối khoản chi {{amount}} đ?",
+      "consequence": "Số này không còn được trừ khỏi tiền phải có trong két: khi đóng ca sẽ thiếu đúng số này và chủ ca phải giải trình. Ghi chú là lý do từ chối.",
       "ok": "Xác nhận từ chối",
       "done": "Đã từ chối khoản chi"
     },
     "pending": {
-      "empty": "Không có khoản chi nào chờ xác nhận"
+      "empty": "Không có khoản chi nào chờ xác nhận",
+      "title": "Chi chờ xác nhận",
+      "mine": "Của bạn",
+      "truncated": "Đang hiện {{shown}} / {{total}} khoản"
     },
     "detail": {
-      "title": "Khoản {{id}} · {{type}}",
+      "title": "Khoản {{type}} {{amount}} đ",
       "missing": "Dữ liệu không tồn tại",
       "groupMovement": "Khoản",
       "groupStatus": "Trạng thái",
       "groupDecision": "Quyết định",
       "groupVoid": "Huỷ"
+    },
+    "typeInline": {
+      "drop": "nộp quỹ",
+      "payout": "chi",
+      "unknown": ""
     }
   }
 }

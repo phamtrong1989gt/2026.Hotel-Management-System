@@ -181,6 +181,7 @@
       "afterCount": "Recorded after first count",
       "voidAfterCount": "Voided after first count",
       "typeDrop": "Cash drop",
+      "void": "Void",
       "typePayout": "Payout",
       "approval": {
         "0": "Awaiting confirmation",
@@ -416,6 +417,7 @@
     "lookupTitle": "Look up shifts",
     "requestsButton": "Pending approval",
     "requestsButtonCount": "Pending approval ({{count}})",
+    "payoutsButton": "Payouts to confirm ({{count}})",
     "requestsTitle": "Shift close requests",
     "chipsLabel": "Filter by status",
     "chipAria": "{{label}}, {{count}} shifts"

@@ -66,10 +66,11 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề «Khoản [Mã] · [Loại]». */
+  /** Tiêu đề «Khoản [loại] [số tiền] đ» (mã khoản nằm trong khung thông tin). */
   get titleText(): string {
     const dto = this.movement ?? this.data.dto;
-    return this.translate.instant('shift-cash-movement.detail.title', { id: dto?.id ?? '', type: this.translate.instant(`shift-cash-movement.typeValue.${typeKey(dto?.type ?? -1)}`) });
+    const type = this.translate.instant(`shift-cash-movement.typeInline.${typeKey(dto?.type ?? -1)}`);
+    return this.translate.instant('shift-cash-movement.detail.title', { type, amount: formatMoneyVi(dto?.amount ?? 0, { maxDecimals: 0 }) });
   }
 
   /** Nạp lại dữ liệu của hộp, thay lượt nạp đang chờ. */

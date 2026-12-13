@@ -49,8 +49,8 @@
       <!-- Hai cột (.g-sidebar của lõi, hẹp thì xếp dọc; `.sm__grid` cho cột phải rộng hơn để bảng phép tính vừa một dòng): trái = khoản trong ca; phải = tiền trong ca LUÔN hiện, dưới đó là đóng ca / yêu cầu đang chờ. -->
       <div class="g-sidebar sm__grid">
         <app-shift-activity-block class="pms-table-bordered" [movements]="movements" [total]="movementTotal" [readOnly]="isPending"
-          [canAdd]="canAddMovement" [canVoid]="hasRole(cashRole['Void'])" [listShown]="hasRole(cashRole['Index'])" [listFailed]="movementsFailed"
-          (drop)="addMovement('drop')" (payout)="addMovement('payout')" (voidMovement)="voidMovement($event)" (retry)="loadMovements()" />
+          [canAdd]="canAddMovement" [canVoid]="hasRole(cashRole['Void'])" [canView]="hasRole(cashRole['Detail'])" [listShown]="hasRole(cashRole['Index'])" [listFailed]="movementsFailed"
+          (drop)="addMovement('drop')" (payout)="addMovement('payout')" (voidMovement)="voidMovement($event)" (viewMovement)="viewMovement($event)" (retry)="loadMovements()" />
         <div class="g-stack g-stack--md">
           <app-shift-money-block class="pms-table-bordered" [openingCash]="current.openingCash!" [sheet]="sheet" [sheetExpected]="!isPending && hasRole(roleKey.Close)" [sheetFailed]="sheetFailed"
             [canEditOpening]="actions.canEditOpening && hasRole(roleKey.Open)" (editOpening)="editOpening()" (retry)="refresh()" (detail)="showLines($event)" />

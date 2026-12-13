@@ -1,5 +1,5 @@
 // shift-cash-movement.model.ts — kiểu dữ liệu + hằng của module Nộp két và chi tiền mặt (MOD-10 · F-10-08, module #27; _contracts/modules/ShiftCashMovement/api.yaml). KHÔNG Angular.
-// ĐẾM MÙ (R-10-08-9, A-108): không kiểu nào mang tổng nộp / chi hay tiền mặt kỳ vọng.
+// Không kiểu nào của module mang tổng nộp / chi; tiền mặt kỳ vọng chỉ đọc qua phiếu đóng ca của module Shift (hộp ghi khoản, quyền Shift/Close — R-10-08-9).
 
 /** Cỡ trang mặc định của hai bảng (R-10-08-26); máy chủ kẹp tối đa 100. */
 export const SCM_PAGE_SIZE = 50;
@@ -53,6 +53,8 @@ export interface ShiftCashMovementContextDTO {
   businessDate?: string | null;
   firstCountedAt: string | null;
   pendingCount: number;
+  /** Hạn mức chi CF-19 (trống = không đặt hạn mức) — hộp ghi báo TRƯỚC khi ghi. */
+  payoutApprovalLimit?: number | null;
 }
 
 /** Một khoản (ShiftCashMovementItemDTO). */
