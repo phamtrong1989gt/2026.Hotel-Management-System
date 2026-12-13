@@ -20,7 +20,7 @@
 - **GĐ 5 — XONG (2026-11-21):** kế hoạch 48 module ở `_plan/MODULES.md` (A-80): 86 bảng mỗi bảng một ô (81 vào module, 5 hạ tầng), 127 chức năng, 80 key mỗi key một module; 10/48 module ✅ luồng, **10 prompt đã sinh**; khung sửa cùng lượt (khuôn prompt v2 `plan_no`, chữ S7).
 
 ## Việc kế tiếp
-- (A-184) Icon tiêu đề nhóm nằm trong `h3` (ec600b5).
+- (A-186 · A-188) Hội trường «Không lưu trú»: có quy tắc, CHƯA mã. (A-187) Nhà hàng: hoãn.
 - (A-182 · A-183, 2026-12-13) Phụ phí đến sớm / về muộn thu tại chỗ; phí đến sớm không khoá giờ trả (đã thử trên màn thật).
 0. (A-149, A-150, A-153, A-156…A-163) RoomPlan lên màn thật, gồm quét giờ và mọi hộp con mới; đã commit và đã lên origin đến A-163 (`9f81ad4`); chờ dev xem trên trình duyệt thật. A-164 (Room đếm lô Buồng phòng + chỉ mục `IX_BatchOperationItem_TargetId`; script CHỜ dev chạy TRƯỚC API) CHƯA commit. (A-151, A-152, A-154) Folio lên màn thật, đã chốt đích thu, chờ dev xem.
 1. ✔ **XONG 2026-11-21 (A-81):** dev chốt đợt 2 đến 5 và Q-60…Q-73 theo mặc định toàn bộ; tệp luồng KHÔNG sửa; 127/127 `chot`; 38 prompt module còn lại đã sinh (48/48, `_plan/prompts/`, D-15 ở `MODULES.md`).
