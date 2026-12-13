@@ -10,7 +10,7 @@ export const EINVOICE_LOG_PAGE_SIZES = [10, 20, 50];
 /** Hành động quyền SSO của controller EInvoiceLog (DEV CHỐT 3; sso-119). */
 export const EINVOICE_LOG_ROLE_ACTIONS = ['Index', 'Detail', 'LogIndex', 'ViewPayload', 'Locks'] as const;
 
-/** Kiểm Đóng ngày (EInvoiceNightCheckFilter — R-09-06-10). */
+/** «Hoá đơn cần xem lại» (EInvoiceNightCheckFilter — R-09-06-10). */
 export const NIGHT_CHECK = { None: 0, SourceMismatch: 1, SignedNotIssued: 2, DraftOfCompletedOrder: 3 } as const;
 export type NightCheckValue = (typeof NIGHT_CHECK)[keyof typeof NIGHT_CHECK];
 
@@ -120,7 +120,7 @@ export interface EInvoiceLockBillDTO {
   lockedAt: string | null;
 }
 
-/** Bộ lọc Kiểm Đóng ngày mà hộp M7 trả về (null ở mọi ô = bỏ lọc). */
+/** Bộ lọc «Hoá đơn cần xem lại» mà hộp M7 trả về (null ở mọi ô = bỏ lọc). */
 export interface EInvoiceNightCheckValue {
   nightCheckFilter: number;
   nightCheckDate: string | null;

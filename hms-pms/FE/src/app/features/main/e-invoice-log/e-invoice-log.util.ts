@@ -1,8 +1,8 @@
-// e-invoice-log.util.ts — hàm THUẦN của tra cứu hoá đơn (F-09-06): đóng hộp khi khách sạn THẬT SỰ đổi (A-145), tham số Kiểm Đóng ngày (R-09-06-10), nhãn payload (R-09-06-24), quyền fail-closed (RD-75).
+// e-invoice-log.util.ts — hàm THUẦN của tra cứu hoá đơn (F-09-06): đóng hộp khi khách sạn THẬT SỰ đổi (A-145), tham số «Hoá đơn cần xem lại» (R-09-06-10), nhãn payload (R-09-06-24), quyền fail-closed (RD-75).
 
 import { NIGHT_CHECK, SUMMARY_ONLY_ACTIONS, EInvoiceNightCheckValue } from './e-invoice-log.model';
 
-/** Khoá tham số URL / BE của bộ lọc Kiểm Đóng ngày. */
+/** Khoá tham số URL / BE của bộ lọc «Hoá đơn cần xem lại». */
 export const NIGHT_PARAM_KEYS = ['nightCheckFilter', 'nightCheckDate', 'signedFrom', 'signedTo'] as const;
 
 /** FAIL-CLOSED quyền (RD-75): controller đã khai trong danh mục mà thiếu khoá hành động ⇒ đặt khoá không ai có. */
@@ -22,7 +22,7 @@ export function hotelReallyChanged(kind: string, closed: boolean, openedDepartme
   return kind === 'account' && !closed && (openedDepartment ?? 0) !== (currentDepartment ?? 0);
 }
 
-/** Bộ lọc Kiểm Đóng ngày đang bật (giá trị khác Không lọc). */
+/** Bộ lọc «Hoá đơn cần xem lại» đang bật (giá trị khác Không lọc). */
 export function nightCheckActive(params: Record<string, unknown>): boolean {
   const v = Number(params['nightCheckFilter'] ?? NIGHT_CHECK.None);
   return Number.isFinite(v) && v !== NIGHT_CHECK.None;
@@ -73,7 +73,7 @@ export function lockLookup(bookingReference: string | null | undefined, transact
   return { bookingReference: ref || null, transactionId: tx };
 }
 
-/** Một khoảng ký (hai mốc của bộ lọc Kiểm Đóng ngày loại 1). */
+/** Một khoảng ký (hai mốc của bộ lọc «Hoá đơn cần xem lại» loại 1). */
 export interface SignedRange { signedFrom: string | null; signedTo: string | null; }
 
 /** Phần ngày (năm, tháng, ngày) của một giá trị ngày: chuỗi «yyyy-MM-dd…» lấy 10 ký tự đầu; Date lấy theo giờ máy; lạ ⇒ null. */

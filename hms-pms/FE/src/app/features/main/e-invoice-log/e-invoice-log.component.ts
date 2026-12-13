@@ -1,6 +1,6 @@
 // e-invoice-log.component.ts — M1 «Tab Hoá đơn» (screens.yaml EInvoiceLogInvoiceList; F-09-06 R-09-06-4…12, 41, 43). Route `e-invoice-log` (= RouterLink sso-119).
 // Lưới GET SearchPaged (CreatedDate giảm; 20 / 10 · 20 · 50) + hàng chip Trạng thái (Tất cả + 6 trạng thái, số đếm GET Count theo khách sạn — R-09-06-41).
-// Cụm phải hàng chip: «Quá thời hạn lưu (N)» (ẩn khi N = 0 — R-09-06-9) · «Kiểm Đóng ngày» (hộp M7) · «Xóa bộ lọc». Lọc ở tiêu đề cột: Số hoá đơn · Người mua · Ngày hoá đơn · Môi trường;
+// Cụm phải hàng chip: «Quá thời hạn lưu (N)» (ẩn khi N = 0 — R-09-06-9) · «Hoá đơn cần xem lại» (hộp M7) · «Xóa bộ lọc». Lọc ở tiêu đề cột: Số hoá đơn · Người mua · Ngày hoá đơn · Môi trường;
 // cột ẩn mặc định Số đơn (mã đặt phòng) và Loại hoá đơn có ô lọc khi bật cột. Dòng: «Xem» (M2). CHỈ ĐỌC — không Thêm / Xuất / Lịch sử (UI-09-06-12).
 // Mở bằng đường dẫn: `?id=` (+ `support=1` cho hoá đơn Đã điều chỉnh) ⇒ mở ngay hộp chi tiết; `?nightCheckFilter=…` ⇒ lưới đã lọc (R-09-06-10).
 
@@ -140,7 +140,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
   get retentionCount(): number { return this.ctx?.retentionExpiredCount ?? 0; }
   /** Đang lọc Hết thời hạn lưu. */
   get retentionActive(): boolean { return String((this.params as Record<string, unknown>)['retentionExpired'] ?? '') === 'true'; }
-  /** Đang lọc Kiểm Đóng ngày. */
+  /** Đang lọc «Hoá đơn cần xem lại». */
   get nightActive(): boolean { return nightCheckActive(this.params as Record<string, unknown>); }
 
   /** Bấm thẻ «Quá thời hạn lưu (N)»: bật / tắt bộ lọc Hết thời hạn lưu (R-09-06-9). */
@@ -151,7 +151,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
     this.search();
   }
 
-  /** «Kiểm Đóng ngày» ⇒ hộp M7 (giá trị đang lọc, hoặc mặc định của ngữ cảnh); Áp dụng ⇒ ghi vào bộ lọc rồi tìm lại. */
+  /** «Hoá đơn cần xem lại» ⇒ hộp M7 (giá trị đang lọc, hoặc mặc định của ngữ cảnh); Áp dụng ⇒ ghi vào bộ lọc rồi tìm lại. */
   openNightCheck(): void {
     const p = this.params as Record<string, unknown>;
     // Hai mốc mặc định là mốc của NGÀY D đang chọn (R-09-06-10) — mốc đã có trong bộ lọc thì giữ.

@@ -2,7 +2,7 @@ using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Ngữ cảnh màn tra cứu hoá đơn (F-09-06 R-09-06-9, 10, 41): ngày hệ thống D, thời hạn lưu, số hoá đơn quá hạn lưu, giá trị mặc định của hộp Kiểm Đóng ngày (M7).</summary>
+/// <summary>Ngữ cảnh màn tra cứu hoá đơn (F-09-06 R-09-06-9, 10, 41): ngày hệ thống D, thời hạn lưu, số hoá đơn quá hạn lưu, giá trị mặc định của hộp «Hoá đơn cần xem lại» (M7).</summary>
 public class EInvoiceLogContextDTO
 {
     /// <summary>Ngày hệ thống D (VW-01; trống khi khách sạn chưa có ngày hệ thống).</summary>

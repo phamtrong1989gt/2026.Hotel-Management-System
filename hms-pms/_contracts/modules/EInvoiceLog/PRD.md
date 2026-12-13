@@ -39,7 +39,7 @@ EInvoiceProviderRef (root KỸ THUẬT, shared — chủ: EInvoice #34; chỉ đ
 
 ## 5. Functions / Endpoints (mức nghiệp vụ)
 ### 5.1 Tra cứu hoá đơn (M1) — R-09-06-4…12, 41, 43
-Lọc: Trạng thái, Số hoá đơn, Người mua (tên / MST), Mã đặt phòng, khoảng Ngày hoá đơn, Loại, Người huỷ, Môi trường, Hết thời hạn lưu, Kiểm Đóng ngày (+ ngày D, mốc ký). Mới tạo nhất trước, 20 dòng / trang (10 · 20 · 50). Chip trạng thái + thẻ quá hạn lưu đếm theo khách sạn ([9.1](#91-bộ-lọc-kiểm-đóng-ngày-khớp-na-30)).
+Lọc: Trạng thái, Số hoá đơn, Người mua (tên / MST), Mã đặt phòng, khoảng Ngày hoá đơn, Loại, Người huỷ, Môi trường, Hết thời hạn lưu, «Hoá đơn cần xem lại» (+ ngày D, mốc ký). Mới tạo nhất trước, 20 dòng / trang (10 · 20 · 50). Chip trạng thái + thẻ quá hạn lưu đếm theo khách sạn ([9.1](#91-bộ-lọc-kiểm-đóng-ngày-khớp-na-30)).
 ### 5.2 Chi tiết hoá đơn (M2) — R-09-06-13…20, 43
 Chỉ đọc: thông tin chung, người mua (số giấy tờ nguyên văn — D90), dòng + bảng kê nguồn, tổng hợp thuế, bill, mã định danh nhà cung cấp, lịch sử trạng thái, chuỗi quan hệ.
 ### 5.3 Nhật ký nhà cung cấp (M3) và xem nội dung (M4) — R-09-06-21…27
@@ -65,8 +65,8 @@ Khoảng ngày Từ ≤ Đến (DATE_RANGE_INVALID); `SignedFrom` ≤ `SignedTo`
 Không có (chỉ đọc). Trạng thái hoá đơn SM-02 của #34 chỉ được HIỂN THỊ.
 
 ## 9. Edge cases
-### 9.1 Bộ lọc Kiểm Đóng ngày
-- Trigger: người dùng chọn giá trị 1 / 2 / 3 của bộ lọc Kiểm Đóng ngày.
+### 9.1 Bộ lọc «Hoá đơn cần xem lại»
+- Trigger: người dùng chọn giá trị 1 / 2 / 3 của bộ lọc «Hoá đơn cần xem lại».
 - Detection: ba điều kiện truy vấn R-09-06-47…49 (R-09-06-11).
 - Handling: liệt kê đầy đủ, phân trang, không cắt 200.
 - Confidence: ✅ (F-09-06).

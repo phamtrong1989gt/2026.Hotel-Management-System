@@ -16,10 +16,10 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M1: Tab Hoá đơn — chip trạng thái + số đếm (Count), thẻ «Quá thời hạn lưu (N)», nút «Kiểm Đóng ngày» mở M7; 8 cột mặc định ───
+  # ─── M1: Tab Hoá đơn — chip trạng thái + số đếm (Count), thẻ «Quá thời hạn lưu (N)», nút «Hoá đơn cần xem lại» mở M7; 8 cột mặc định ───
   - name: EInvoiceLogInvoiceList
     type: list
-    ui: { goal: "Tìm hoá đơn theo trạng thái, số, người mua, mã đặt phòng, ngày; lọc quá hạn lưu / kiểm Đóng ngày; mở chi tiết.", emphasis: [displayNumber, status, totalAmount] }
+    ui: { goal: "Tìm hoá đơn theo trạng thái, số, người mua, mã đặt phòng, ngày; lọc quá hạn lưu / hoá đơn cần xem lại; mở chi tiết.", emphasis: [displayNumber, status, totalAmount] }
     filterRow: true
     statusChips: { field: status }
     uses: [SearchPaged, Count, GetContext, GetById]
@@ -141,11 +141,11 @@ screens:
     rowActions: [viewInvoice]
     bulkActions: []
 
-  # ─── M7: Hộp lọc Kiểm Đóng ngày (hộp tự dựng, dialog-md; Đặt lại · Huỷ · Áp dụng theo khuôn filter-popup — filter-popup chỉ một từ khoá nên không dùng) ───
+  # ─── M7: Hộp lọc «Hoá đơn cần xem lại» (hộp tự dựng, dialog-md; Đặt lại · Huỷ · Áp dụng theo khuôn filter-popup — filter-popup chỉ một từ khoá nên không dùng) ───
   - name: EInvoiceLogNightCheckFilter
     type: form-dialog
     mode: create-only
-    ui: { goal: "Chọn kiểu kiểm Đóng ngày, ngày D và hai mốc ký rồi áp vào danh sách hoá đơn (R-09-06-10).", emphasis: [nightCheckFilter] }
+    ui: { goal: "Chọn loại hoá đơn cần xem lại, ngày D và hai mốc ký rồi áp vào danh sách hoá đơn (R-09-06-10).", emphasis: [nightCheckFilter] }
     dialog: { size: md, variant: primary }
     dto: EInvoiceLogContextDTO
     command: EInvoiceLogSearchPagedCommand

@@ -1,6 +1,6 @@
 // =============================================================================
 // e-invoice-log-util.test.mjs — canh HÀM THUẦN + nối dây của «Tra cứu hoá đơn điện tử» (src/app/features/main/e-invoice-log, #35 lượt FE; F-09-06):
-//   (1) bộ lọc Kiểm Đóng ngày (R-09-06-10): Không lọc xoá cả bốn khoá, Ngày D chỉ cho loại 1 / 3, hai mốc ký chỉ cho loại 1, mốc đầu sau mốc cuối là lỗi;
+//   (1) bộ lọc «Hoá đơn cần xem lại» (R-09-06-10): Không lọc xoá cả bốn khoá, Ngày D chỉ cho loại 1 / 3, hai mốc ký chỉ cho loại 1, mốc đầu sau mốc cuối là lỗi;
 //   (2) nút «Xem nội dung» chỉ khi có payload VÀ có quyền (R-09-06-3, 23); Action 7 / 8 chỉ khối Tóm tắt (R-09-06-24);
 //   (3) tab Bill: cần ít nhất một mã, mã giao dịch là số nguyên dương (R-09-06-28); (4) đổi khách sạn: chỉ phản ứng khi khách sạn THẬT SỰ đổi (A-145);
 //   (5) nối dây: route `e-invoice-log` (= RouterLink sso-119) + ô lọc cột có `param` đúng khoá BE (lessons #23).
@@ -27,14 +27,14 @@ before(async () => {
 });
 after(() => cleanups.forEach((c) => c?.()));
 
-test('Kiểm Đóng ngày: Không lọc ⇒ xoá cả bốn khoá, giữ khoá khác; KHÔNG sửa params vào', () => {
+test('«Hoá đơn cần xem lại»: Không lọc ⇒ xoá cả bốn khoá, giữ khoá khác; KHÔNG sửa params vào', () => {
   const params = { pageIndex: 1, nightCheckFilter: 1, nightCheckDate: '2026-12-01', signedFrom: 'a', signedTo: 'b', buyer: 'ABC' };
   const next = u.applyNightCheck(params, { nightCheckFilter: 0, nightCheckDate: '2026-12-02', signedFrom: 'x', signedTo: 'y' });
   assert.deepEqual(next, { pageIndex: 1, buyer: 'ABC' });
   assert.equal(params.nightCheckFilter, 1, 'params gốc không đổi');
 });
 
-test('Kiểm Đóng ngày: loại 1 mang ngày D + hai mốc; loại 2 không ngày, không mốc; loại 3 chỉ ngày D', () => {
+test('«Hoá đơn cần xem lại»: loại 1 mang ngày D + hai mốc; loại 2 không ngày, không mốc; loại 3 chỉ ngày D', () => {
   const v = { nightCheckDate: '2026-12-01', signedFrom: '2026-12-01T00:00:00', signedTo: '2026-12-02T00:00:00' };
   assert.deepEqual(u.applyNightCheck({}, { nightCheckFilter: 1, ...v }), { nightCheckFilter: 1, ...v });
   assert.deepEqual(u.applyNightCheck({}, { nightCheckFilter: 2, ...v }), { nightCheckFilter: 2 });

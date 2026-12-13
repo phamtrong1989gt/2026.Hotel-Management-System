@@ -21,7 +21,7 @@ Ký hoá đơn (TX-15) khoá X cùng hàng Reservation nên hai bên không chen
 
 ## 3. Đóng ngày — KHÔNG có kiểm hoá đơn (dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày; bỏ NA-30)
 ```
-Bộ lọc «Kiểm Đóng ngày» của M1 vẫn còn, chỉ để tra cứu — EInvoiceNightCheckQuery:
+Bộ lọc «Hoá đơn cần xem lại» của M1 vẫn còn, chỉ để tra cứu — EInvoiceNightCheckQuery:
   (1) Signed / Issued / Adjusted, SignedAt trong khoảng đã chọn, TotalAmount ≠ Σ Transaction.Total nguồn (dòng + bảng kê) — tổng tại CSDL
   (2) Signed, Now − SignedAt > 24 giờ (mọi ngày)
   (3) Draft có bill của đơn hoàn tất (DC-16) ngày D
@@ -31,4 +31,4 @@ Bộ lọc «Kiểm Đóng ngày» của M1 vẫn còn, chỉ để tra cứu �
 `IEInvoiceReportView.GetPageAsync(query)` — lọc khoảng LegalInvoiceDate, Status (nhiều), ≤ 100 mã đơn (quá ⇒ LIST_TOO_LONG); phân trang (DC-14); trả hoá đơn + bill + tổng theo TaxRateType. KHÔNG cột Buyer*, AmountInWords, payload, ProviderEnvironment. Bên đọc MOD-15: chưa nối.
 
 ## 5. Edge cases
-Xem PRD.md §9 (9.1 bộ lọc Kiểm Đóng ngày · 9.2 xem payload dòng không có nội dung · 9.3 giao dịch đã huỷ / mã khách sạn khác).
+Xem PRD.md §9 (9.1 bộ lọc «Hoá đơn cần xem lại» · 9.2 xem payload dòng không có nội dung · 9.3 giao dịch đã huỷ / mã khách sạn khác).

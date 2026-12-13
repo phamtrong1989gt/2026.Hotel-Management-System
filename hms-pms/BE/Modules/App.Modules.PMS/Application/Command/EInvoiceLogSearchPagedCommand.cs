@@ -47,10 +47,10 @@ public class EInvoiceLogSearchPagedCommand : BaseSearchPagedCommand
     /// <summary>Chỉ hoá đơn đã quá thời hạn lưu (R-09-06-9; mặc định tắt).</summary>
     public bool? RetentionExpired { get; set; }
 
-    /// <summary>Kiểm Đóng ngày (R-09-06-10; mặc định Không lọc).</summary>
+    /// <summary>«Hoá đơn cần xem lại» (R-09-06-10; mặc định Không lọc).</summary>
     public EInvoiceNightCheckFilter? NightCheckFilter { get; set; }
 
-    /// <summary>Ngày D của kiểm Đóng ngày (giá trị 1 và 3; mặc định ngày hệ thống — VW-01).</summary>
+    /// <summary>Ngày D của bộ lọc «Hoá đơn cần xem lại» (giá trị 1 và 3; mặc định ngày hệ thống — VW-01).</summary>
     public DateTime? NightCheckDate { get; set; }
 
     /// <summary>Mốc đầu (không tính) của khoảng ký — chỉ giá trị 1.</summary>

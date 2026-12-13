@@ -4,7 +4,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Bộ lọc «Kiểm Đóng ngày» của danh sách tra cứu hoá đơn (F-09-06 R-09-06-10, 11; #35): ba điều kiện ở R-09-06-47…49 (chỉ để lọc, không dính Đóng ngày). Không lưu ở bảng nào — chỉ là giá trị lọc.
+/// Bộ lọc «Hoá đơn cần xem lại» của danh sách tra cứu hoá đơn (F-09-06 R-09-06-10, 11; #35): ba điều kiện ở R-09-06-47…49 (chỉ để lọc, không dính Đóng ngày). Không lưu ở bảng nào — chỉ là giá trị lọc.
 /// </summary>
 [CategoryEnum]
 public enum EInvoiceNightCheckFilter : byte

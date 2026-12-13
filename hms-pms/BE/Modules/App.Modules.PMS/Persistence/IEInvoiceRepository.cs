@@ -40,7 +40,7 @@ public interface IEInvoiceRepository : IEntityBaseRepository<EInvoice>, IRoutedR
     Task<Dictionary<EInvoiceStatus, int>> CountByStatusAsync(Expression<Func<EInvoice, bool>> predicate, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: bộ lọc Kiểm Đóng ngày = 1 (F-09-06 R-09-06-47, 11; #35) — hoá đơn Signed / Issued / Adjusted ký trong khoảng NỬA MỞ (<paramref name="signedAfter"/>, <paramref name="signedUpTo"/>] có <c>TotalAmount</c> khác tổng giao dịch nguồn.
+    /// Hàm làm gì: bộ lọc «Hoá đơn cần xem lại» = 1 (F-09-06 R-09-06-47, 11; #35) — hoá đơn Signed / Issued / Adjusted ký trong khoảng NỬA MỞ (<paramref name="signedAfter"/>, <paramref name="signedUpTo"/>] có <c>TotalAmount</c> khác tổng giao dịch nguồn.
     /// Tham số: hai mốc (giờ UTC+7, so đủ thời điểm); token huỷ. Trả về: các dòng lệch (SignedAt, Id tăng). Tác dụng phụ: chỉ đọc (tổng tại CSDL).
     /// </summary>
     /// <param name="signedAfter">Mốc đầu (không tính).</param>

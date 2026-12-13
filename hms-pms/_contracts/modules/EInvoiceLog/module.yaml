@@ -30,7 +30,7 @@ module:
 rootFeatures: [invoice-search, invoice-detail, provider-log, view-payload, invoice-locks, gate-07-09-invoice, na-30, vw-12]
 
 relatedTables:
-  - { entity: EInvoice,             modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }             # chi-doc (#34): danh sách, chi tiết, bộ lọc Kiểm Đóng ngày, VW-12
+  - { entity: EInvoice,             modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }             # chi-doc (#34): danh sách, chi tiết, bộ lọc «Hoá đơn cần xem lại», VW-12
   - { entity: EInvoiceItem,         modulePrefix: App, moduleName: Main, repo: IEInvoiceItemRepository }         # chi-doc: dòng; nguồn bộ lọc loại 1
   - { entity: EInvoiceItemSource,   modulePrefix: App, moduleName: Main, repo: IEInvoiceItemSourceRepository }   # chi-doc: bảng kê dòng gộp; nguồn bộ lọc loại 1
   - { entity: EInvoiceReservation,  modulePrefix: App, moduleName: Main, repo: IEInvoiceReservationRepository }  # chi-doc: bill + IsLocked (M5, GATE-07/09, bộ lọc loại 3, VW-12)

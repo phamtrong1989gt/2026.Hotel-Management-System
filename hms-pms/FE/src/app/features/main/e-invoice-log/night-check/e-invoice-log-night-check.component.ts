@@ -1,4 +1,4 @@
-// night-check/e-invoice-log-night-check.component.ts — M7 «Hộp lọc Kiểm Đóng ngày» (screens.yaml EInvoiceLogNightCheckFilter; hộp tự dựng dialog-md, ba nút Đặt lại · Huỷ · Áp dụng theo khuôn filter-popup — UI-09-06-6).
+// night-check/e-invoice-log-night-check.component.ts — M7 «Hộp lọc hoá đơn cần xem lại» (screens.yaml EInvoiceLogNightCheckFilter; hộp tự dựng dialog-md, ba nút Đặt lại · Huỷ · Áp dụng theo khuôn filter-popup — UI-09-06-6).
 // Ô: Loại kiểm (Không lọc · Lệch nguồn · Ký chưa phát hành quá 24 giờ · Nháp của đơn hoàn tất trong ngày) · Ngày D (chỉ Lệch nguồn / Nháp — mặc định ngày hệ thống) · Mốc ký đầu / cuối (chỉ Lệch nguồn,
 // cùng MỘT hàng; lỗi «Mốc đầu không được sau mốc cuối») — R-09-06-10. Không gọi máy chủ: trả giá trị cho M1 ghi vào bộ lọc. Đổi khách sạn THẬT SỰ khi hộp mở ⇒ đóng (A-145).
 

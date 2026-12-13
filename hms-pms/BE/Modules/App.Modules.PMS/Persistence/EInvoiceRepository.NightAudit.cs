@@ -9,7 +9,7 @@ public partial class EInvoiceRepository
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] F-09-06 R-09-06-47, R-09-06-11 (bộ lọc Kiểm Đóng ngày = 1), R-09-06-53 (Rà soát theo ngày): hoá đơn Signed / Issued / Adjusted của khách sạn có <c>SignedAt</c> trong khoảng NỬA MỞ
+    /// [Rule] F-09-06 R-09-06-47, R-09-06-11 (bộ lọc «Hoá đơn cần xem lại» = 1), R-09-06-53 (Rà soát theo ngày): hoá đơn Signed / Issued / Adjusted của khách sạn có <c>SignedAt</c> trong khoảng NỬA MỞ
     /// (<paramref name="signedAfter"/>, <paramref name="signedUpTo"/>] và <c>TotalAmount</c> khác tổng <c>Total</c> của mọi giao dịch nguồn — so từng đồng. MỘT truy vấn tổng hợp TẠI CSDL (A-123(3); #35 EXTRA).
     /// [Side-effect] Chỉ đọc. Ba bảng con / giao dịch đọc qua bộ lọc khách sạn toàn cục của <c>HotelScopedDbContext</c>, khoá nối là Id hoá đơn đã lọc phạm vi.
     /// </remarks>
