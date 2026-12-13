@@ -209,3 +209,14 @@ mat-dialog-content.pms-lock-content { display: flex; flex-direction: column; gap
 
 // Hộp CAO (Folio «Thêm dịch vụ», dev 2026-12-11): lõi neo hộp cách đỉnh 8vh và chừa biến `--g-dialog-top` để chỉnh — hạ còn 2vh thì thân hộp được thêm chiều cao. Gắn cùng lớp cỡ: panelClass ['dialog-xl', 'pms-dialog-tall'].
 .cdk-overlay-pane.pms-dialog-tall { --g-dialog-top: 2vh; }
+
+// In RIÊNG một khối (bản «Danh sách khách lưu trú giao công an», Khai báo lưu trú — features/main/declaration/parts/declaration-print.ts): bản sao khối đặt ngay dưới <body>, khi in chỉ còn nó —
+// không in khung app / lớp phủ hộp thoại. Ngoài lúc in khối này không hiện.
+.pms-print-root { display: none; }
+
+@media print {
+  html:has(> body.pms-printing), body.pms-printing { height: auto; overflow: visible; }
+  body.pms-printing > :not(.pms-print-root) { display: none; }
+  body.pms-printing > .pms-print-root { display: block; }
+  body.pms-printing .pms-print-root * { max-height: none; overflow: visible; }
+}

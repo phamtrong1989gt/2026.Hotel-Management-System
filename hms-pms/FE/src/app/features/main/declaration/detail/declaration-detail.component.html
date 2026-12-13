@@ -28,7 +28,7 @@
             <g-simple-table [columns]="historyColumns" [rows]="history" caption="declaration.detail.groupHistory" emptyText="declaration.detail.historyEmpty">
               <ng-template gSimpleCell="fromStatus" let-row>{{ statusText(row.fromStatus) }}</ng-template>
               <ng-template gSimpleCell="toStatus" let-row>{{ statusText(row.toStatus) }}</ng-template>
-              <ng-template gSimpleCell="createdUser" let-row>{{ userText(row.createdUser) }}</ng-template>
+              <ng-template gSimpleCell="createdUser" let-row>{{ userText(row.createdUser, row.createdUserName) }}</ng-template>
             </g-simple-table>
             @if (historyPages > 1) {
               <div class="g-cluster g-gap-2">

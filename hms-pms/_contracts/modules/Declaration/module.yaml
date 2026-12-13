@@ -64,6 +64,6 @@ notes:
     Lệnh ghi (Refresh không tính) mang RequestId ≤ 64: tra TRƯỚC khi ghi; đã OK ⇒ kết quả cũ (ERR-DUP). ResultJson chỉ chứa Id hồ sơ / lô + mã lý do, KHÔNG họ tên / số giấy tờ (DEV CHỐT 4).
   personalData: |
     Nhật ký lõi: mỗi hồ sơ đổi trạng thái một dòng «Trạng thái: X → Y» kèm mã hồ sơ; Ghi chú / Lý do báo lỗi ⇒ «Ghi chú: đã đổi» / «Thông điệp lỗi: đã đổi»; lý do Khai báo lại ghi nguyên văn theo SRS (R-07-03-16, 23 — ngoại lệ có chủ đích).
-    Tên file KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.xml; số giấy tờ chỉ ở bộ nhớ của lệnh và trong file tạm (R-07-02-7, 14).
+    Tên file KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>_<mã lô>.xml; số giấy tờ chỉ ở bộ nhớ của lệnh và trong file tạm (R-07-02-7, 14).
   plugs: |
     F-07-06: IStayDeclarationPersonalDataHandler (ẩn danh hoá EV-24, gộp khách EV-30) — CHỈ interface (DEV CHỐT 3). NA-05 / NA-31: INightAuditCheck đăng ký vào GATE-05 (Close) mức Cảnh báo. GATE-06 / GATE-11 / VW-15: backlog.

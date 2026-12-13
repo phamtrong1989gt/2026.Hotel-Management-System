@@ -352,19 +352,19 @@ public sealed class DeclarationWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task DanhSach_MacDinh_AnHetHieuLuc_VaYeuCauXoa_DongThieuKhachDauTien()
+    public async Task DanhSach_MacDinh_AnHetHieuLuc_VaYeuCauXoa_MoiDenTruoc()
     {
-        var (_, empty) = _rig.SeedStay(1, "102");
+        var (_, empty) = _rig.SeedStay(1, "102", checkIn: new DateTime(2026, 11, 20, 9, 0, 0));   // đến sớm hơn ⇒ xếp sau (R-07-01-40, decisions #24)
         var (stay, full, noCard) = await SeedTwoGuestsAsync();
         _rig.Execute($"UPDATE \"StayDeclaration\" SET ErasureRequestedAt = '2026-11-25 00:00:00' WHERE Id = {_rig.DeclarationId(stay, noCard)}");
 
         var page = await _rig.Request().Service.SearchPagedAsync(new DeclarationSearchCommand());
 
-        page.Data!.Select(x => x.Id).Should().Equal(_rig.DeclarationId(empty, null), _rig.DeclarationId(stay, full));
-        page.Data![0].FullName.Should().Be("Chưa có khách");
-        page.Data![1].BookingReference.Should().Be("BK-101");
-        page.Data![1].RoomCode.Should().Be("101");
-        page.Data![1].GuestKind.Should().Be(0);
+        page.Data!.Select(x => x.Id).Should().Equal(_rig.DeclarationId(stay, full), _rig.DeclarationId(empty, null));
+        page.Data![1].FullName.Should().Be("Chưa có khách");
+        page.Data![0].BookingReference.Should().Be("BK-101");
+        page.Data![0].RoomCode.Should().Be("101");
+        page.Data![0].GuestKind.Should().Be(0);
     }
 
     [Fact]

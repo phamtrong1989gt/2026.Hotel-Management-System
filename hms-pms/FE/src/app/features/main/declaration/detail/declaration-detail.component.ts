@@ -14,7 +14,7 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { DeclarationDetailDTO, DeclarationHistoryDTO, DeclarationItemDTO } from '../declaration.model';
 import { DeclarationService } from '../declaration.service';
-import { mustStop } from '../declaration.util';
+import { errorCodeKey, mustStop } from '../declaration.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -144,9 +144,10 @@ export class DeclarationDetailComponent extends BaseDialogModuleComponent<Declar
     return status === null || status === undefined ? '—' : this.translate.instant(`declaration.statuses.${status}`);
   }
 
-  /** Người ghi lịch sử: 0 ⇒ «Hệ thống», còn lại mã tài khoản (DTO không mang tên — GAP). */
-  userText(id: number | null | undefined): string {
-    return !id ? this.translate.instant('declaration.systemUser') : `#${id}`;
+  /** Người làm = TÊN máy chủ trả; chỉ mã 0 là «Hệ thống», người khác không tra được tên là «Không rõ» (không hiện mã tài khoản). */
+  userText(userId: number | null | undefined, name: string | null | undefined): string {
+    if (name) return name;
+    return this.translate.instant(userId === 0 ? 'declaration.systemUser' : 'declaration.unknownUser');
   }
 
   /** Dựng ba nhóm chỉ đọc (nhãn đã dịch sẵn ⇒ `isTranslate: false`). */
@@ -156,7 +157,9 @@ export class DeclarationDetailComponent extends BaseDialogModuleComponent<Declar
     const row = (key: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption =>
       ({ label: this.translate.instant(`declaration.${key}`), isTranslate: false, value: value === '' || value === undefined ? null : value, ...extra });
     const missing = [(dto.missingLabels ?? []).join(' · '), dto.birthdayHint ?? ''].filter(Boolean).join(' — ');
-    const lastExport = dto.lastExport ? this.translate.instant('declaration.detail.lastExportText', { id: dto.lastExport.id }) : dto.lastExportId ? `#${dto.lastExportId}` : null;
+    const lastExportId = dto.lastExport?.id ?? dto.lastExportId;
+    const lastExport = lastExportId ? this.translate.instant('declaration.detail.lastExportText', { id: lastExportId }) : null;
+    const errorKey = errorCodeKey(dto.errorCode);
     this.declareInfo = [
       row('fullName', dto.fullName),
       row('nationalityName', dto.nationalityName),
@@ -174,10 +177,10 @@ export class DeclarationDetailComponent extends BaseDialogModuleComponent<Declar
       row('deadline', dto.deadline, { type: 'datetime' }),
       row('lastExport', lastExport),
       row('lastExportedAt', dto.lastExportedAt, { type: 'datetime' }),
-      row('errorCode', dto.errorCode),
+      row('errorCode', errorKey ? this.translate.instant(errorKey) : null),
       row('errorMessage', dto.errorMessage),
       row('declaredAt', dto.declaredAt, { type: 'datetime' }),
-      row('declaredBy', dto.declaredBy ? `#${dto.declaredBy}` : null),
+      row('declaredBy', dto.declaredBy === null || dto.declaredBy === undefined ? null : this.userText(dto.declaredBy, dto.declaredByName)),
       row('note', dto.note),
       row('checkinRevertedAt', dto.checkinRevertedAt, { type: 'datetime' }),
       row('isObsolete', yes(dto.isObsolete)),

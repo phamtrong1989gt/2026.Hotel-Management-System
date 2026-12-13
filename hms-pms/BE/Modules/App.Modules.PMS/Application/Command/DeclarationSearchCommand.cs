@@ -34,6 +34,12 @@ public class DeclarationSearchCommand : BaseSearchPagedCommand
     /// <summary>Chỉ hồ sơ Cần huỷ khai báo (mặc định tắt).</summary>
     public bool? OnlyCheckinReverted { get; set; }
 
+    /// <summary>Chỉ hồ sơ quá hạn (nút «Quá hạn» của màn gộp — R-07-04-3; mặc định tắt).</summary>
+    public bool? OverdueOnly { get; set; }
+
+    /// <summary>Đúng tập «Xuất tất cả theo bộ lọc» (chỉ Sẵn sàng — decisions #23); dùng để đếm số N trên nút.</summary>
+    public bool? ExportableOnly { get; set; }
+
     /// <summary>Mã lô xuất (M7 — R-07-03-6).</summary>
     public int? ExportId { get; set; }
 

@@ -31,4 +31,7 @@ public class DeclarationHistoryDTO
 
     /// <summary>Người thực hiện (0 = Hệ thống).</summary>
     public int CreatedUser { get; set; }
+
+    /// <summary>Tên người thực hiện.</summary>
+    public string? CreatedUserName { get; set; }
 }

@@ -34,6 +34,8 @@ public partial class DeclarationService
             var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
             var page = await _exports.SearchPagedAsync(pageIndex, pageSize, x => x.Id > 0, q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
             var items = (page.Data ?? []).Select(x => ToBatchDto(x, now)).ToList();
+            var names = await UserNamesAsync(items.Select(x => x.CreatedUser), ct);
+            foreach (var item in items) item.CreatedUserName = names.GetValueOrDefault(item.CreatedUser);
             return APIResponse<List<DeclarationExportBatchDTO>>.CreatePaged(items, page.Total, pageSize, pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationExportBatchDTO>>(ex); }
@@ -64,7 +66,7 @@ public partial class DeclarationService
             var result = new DeclarationExportResultDTO();
             try
             {
-                var eligible = await EligibleForExportAsync(ids, result.Excluded, ct);
+                var eligible = await EligibleForExportAsync(ids, result.Excluded, readyOnly: command.SelectAllByFilter == true, ct);
                 if (eligible.Count == 0)
                 {
                     return await ReleaseExportAsync(requestId, "NOTHING_TO_EXPORT", DeclarationRules.MsgNothingToExport, ct);
@@ -88,6 +90,7 @@ public partial class DeclarationService
                 }
 
                 await CompleteExportAsync(requestId, result, ct);
+                await AttachExcludedNamesAsync(result, ct);   // SAU khi lưu kết quả theo RequestId ⇒ tên không nằm trong bản lưu
                 return APIResponseWith<DeclarationExportResultDTO>.StatusOk(result);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -165,7 +168,7 @@ public partial class DeclarationService
     private async Task<APIResponse<DeclarationExportResultDTO>?> KnownExportAsync(string requestId, CancellationToken ct)
     {
         if (await _requests.GetByRequestIdAsync(requestId, ct) is not null)
-            return await _guard.ReplayAsync<DeclarationExportResultDTO>(requestId, DeclarationRules.MsgErrState, rebuild: null, ct);
+            return await _guard.ReplayAsync<DeclarationExportResultDTO>(requestId, DeclarationRules.MsgErrState, rebuild: x => AttachExcludedNamesAsync(x, ct), ct);
         var marker = await _requests.GetByRequestIdAsync(PendingKey(requestId), ct);
         return marker is not null && !IsAbandoned(marker) ? InProgress() : null;
     }
@@ -258,15 +261,46 @@ public partial class DeclarationService
             var (filter, error, field) = BuildFilter(new DeclarationSearchCommand
             {
                 ArrivalDateFrom = command.ArrivalDateFrom, ArrivalDateTo = command.ArrivalDateTo, GuestKind = command.GuestKind, Keyword = command.Keyword,
+                OnlyCheckinReverted = command.OnlyCheckinReverted, ExportId = command.ExportId,
             }, nationalities, withStatus: false);
             if (filter is null) return (null, error, field);
-            var all = (await _declarations.ListFilteredAsync(ExportableFilter(filter), ct)).Select(x => x.Id).ToList();
+            var scope = ExportAllFilter(filter);   // decisions #23: máy chủ tự ép CHỈ Sẵn sàng
+            List<int> all;
+            if (command.OverdueOnly == true)
+            {
+                var (rows, _) = await _declarations.SearchByDeadlineAsync(OverdueScope(scope), await DeadlineQueryAsync(AppClock.Now, ct), 0, 1, DeclarationRules.MaxExportAll + 1, ct);
+                all = rows.Select(x => x.Row.Id).ToList();
+            }
+            else
+            {
+                all = (await _declarations.ListFilteredAsync(scope, ct)).Select(x => x.Id).ToList();
+            }
+
             return all.Count > DeclarationRules.MaxExportAll ? (null, DeclarationRules.MsgExportAllLimit, nameof(command.SelectAllByFilter)) : (all, null, null);
         }
 
         var ids = command.Ids.Distinct().ToList();
         if (ids.Count == 0) return (null, DeclarationRules.MsgIdsRequired, nameof(command.Ids));
         return ids.Count > DeclarationRules.MaxExportBatch ? (null, DeclarationRules.MsgExportLimit, nameof(command.Ids)) : (ids, null, null);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: gắn họ tên cho hồ sơ bị loại để người thao tác nhận ra — CHỈ ở phản hồi, không lưu (decisions #4). Đọc lỗi ⇒ để trống tên, không làm hỏng lệnh.
+    /// </summary>
+    private async Task AttachExcludedNamesAsync(DeclarationExportResultDTO result, CancellationToken ct)
+    {
+        var ids = result.Excluded.Select(x => x.Id).Distinct().ToList();
+        if (ids.Count == 0) return;
+        try
+        {
+            var rows = (await _declarations.GetAllAsync(x => ids.Contains(x.Id) && x.ErasureRequestedAt == null, ct)).ToDictionary(x => x.Id);
+            foreach (var line in result.Excluded)
+                if (rows.TryGetValue(line.Id, out var row)) line.FullName = DisplayName(row);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Không đọc được tên cho {RecordCount} hồ sơ bị loại khi xuất", ids.Count);
+        }
     }
 
     /// <summary>
@@ -277,7 +311,7 @@ public partial class DeclarationService
     /// <param name="excluded">Danh sách hồ sơ bị loại.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Hồ sơ đủ điều kiện.</returns>
-    private async Task<List<StayDeclaration>> EligibleForExportAsync(List<int> ids, List<DeclarationRowResultDTO> excluded, CancellationToken ct)
+    private async Task<List<StayDeclaration>> EligibleForExportAsync(List<int> ids, List<DeclarationRowResultDTO> excluded, bool readyOnly, CancellationToken ct)
     {
         var before = (await _declarations.GetAllAsync(x => ids.Contains(x.Id) && x.ErasureRequestedAt == null, ct)).ToDictionary(x => x.Id);
         var failedRooms = await RefreshRoomsAsync(before.Values.Where(x => !x.IsPersonalDataCleared), ct);
@@ -289,6 +323,12 @@ public partial class DeclarationService
             if (!after.TryGetValue(id, out var row)) { excluded.Add(Rejected(id, "NOT_FOUND", DeclarationRules.MsgNotFound)); continue; }
             if (failedRooms.Contains(row.ReservationRoomId)) { excluded.Add(Rejected(id, "READ_FAILED", "Không làm mới được dữ liệu của hồ sơ, hãy thử lại")); continue; }
             var wasEligibleStatus = before[id].Status is EStayDeclarationStatus.Ready or EStayDeclarationStatus.Exported;
+            if (readyOnly && row.Status == EStayDeclarationStatus.Exported)
+            {
+                excluded.Add(Rejected(id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgExportedMeanwhile));
+                continue;
+            }
+
             if (row.Status is not (EStayDeclarationStatus.Ready or EStayDeclarationStatus.Exported))
             {
                 excluded.Add(wasEligibleStatus ? Rejected(id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgErrState) : Rejected(id, "NOT_ELIGIBLE", "Hồ sơ không ở trạng thái Sẵn sàng hoặc Đã xuất"));

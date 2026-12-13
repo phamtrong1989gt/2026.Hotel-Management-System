@@ -83,6 +83,21 @@ public class DeclarationItemDTO
     /// <summary>Quá hạn (R-07-04-9).</summary>
     public bool IsOverdue { get; set; }
 
+    /// <summary>Đủ điều kiện xuất file (R-07-02-3) — máy chủ tính cùng luật với lệnh.</summary>
+    public bool CanExport { get; set; }
+
+    /// <summary>Đủ điều kiện «Xác nhận đã khai báo» (R-07-03-1, 7).</summary>
+    public bool CanConfirm { get; set; }
+
+    /// <summary>Đủ điều kiện «Báo lỗi» (R-07-03-2).</summary>
+    public bool CanReportError { get; set; }
+
+    /// <summary>Đủ điều kiện «Thử lại» (R-07-03-3).</summary>
+    public bool CanRetry { get; set; }
+
+    /// <summary>Đủ điều kiện «Khai báo lại» (R-07-03-4, 14).</summary>
+    public bool CanRedeclare { get; set; }
+
     /// <summary>Lô xuất gần nhất.</summary>
     public int? LastExportId { get; set; }
 

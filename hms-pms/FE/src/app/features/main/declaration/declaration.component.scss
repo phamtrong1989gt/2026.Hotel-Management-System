@@ -1,0 +1,8 @@
+// declaration.component.scss — ô một dòng của màn gộp (theo bản mẫu dev chốt). Bố cục danh sách là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`). Token lõi; không màu / cỡ cứng, không !important.
+:host { display: block; }
+.dcs { display: flex; flex-direction: column; }
+.dcs > .box-sh { flex: 1 1 auto; min-block-size: 0; }
+.dcs__name { display: flex; align-items: center; gap: var(--g-space-1); min-inline-size: 0; }
+.dcs__name > .g-text--truncate { min-inline-size: 0; }
+.dcs__name > .g-badge { flex: none; }
+.dcs__one { display: block; white-space: nowrap; }

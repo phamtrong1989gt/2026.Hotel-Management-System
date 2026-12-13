@@ -101,4 +101,13 @@ public interface IStayDeclarationRepository : IEntityBaseRepository<StayDeclarat
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số đếm.</returns>
     Task<StayDeclarationOverdueCounts> CountOverdueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default);
+
+    /// <summary>
+    /// Đếm theo trạng thái trên tập QUÁ HẠN (hạn &lt; giờ hiện tại, không được miễn) của điều kiện — hàng chip khi bật «Quá hạn» (R-07-04-3).
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="deadline">Tham số hạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số hồ sơ theo trạng thái.</returns>
+    Task<Dictionary<EStayDeclarationStatus, int>> CountByStatusOverdueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default);
 }

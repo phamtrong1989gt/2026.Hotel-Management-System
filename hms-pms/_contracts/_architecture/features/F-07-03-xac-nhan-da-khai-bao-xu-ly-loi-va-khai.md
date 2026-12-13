@@ -46,7 +46,7 @@ K49 là hành động nhạy cảm (mục 12 hợp đồng). Phần xem hồ sơ
 
 ## Luồng chính
 **Xem hồ sơ chờ xử lý** (M07-F03-VIEW; thao tác chỉ xem, không phải key)
-1. Người dùng mở màn: bộ lọc Trạng thái mặc định "Chờ xử lý" (Đã xuất và Lỗi), kèm lọc Đã xuất, Lỗi, Đã khai báo, mã lô, khoảng ngày đến; máy chủ trả trang đầu gồm hồ sơ của khách sạn đang mở, KHÔNG gồm hồ sơ có `ErasureRequestedAt`.
+1. Người dùng mở màn (màn gộp F-07-01): chip Trạng thái mặc định «Tất cả» [đổi 2026-12-13, decisions #24] (link cũ tới màn xử lý mở chip «Đã xuất»), kèm lọc Đã xuất, Lỗi, Đã khai báo, mã lô, khoảng ngày đến; máy chủ trả trang đầu gồm hồ sơ của khách sạn đang mở, KHÔNG gồm hồ sơ có `ErasureRequestedAt`.
 
 **Xác nhận đã khai báo — key K46 `ConfirmDeclared` (`KB.DaXuat` → `KB.DaKhaiBao`)** (M07-F03-CONFIRM)
 1. Người dùng chọn hồ sơ Đã xuất, bấm Xác nhận đã khai báo: hộp thoại nêu số hồ sơ và ô Ghi chú (không bắt buộc); giao diện sinh một `RequestId` khi mở hộp.
@@ -76,7 +76,7 @@ K49 là hành động nhạy cảm (mục 12 hợp đồng). Phần xem hồ sơ
 | R-07-03-3 | K48 `RetryDeclaration`: `KB.Loi → KB.SanSang`; tác nhân Lễ tân, quyền `Declaration/Retry`; chỉ cho hồ sơ Lỗi có `MissingCodes` rỗng. | 16_NEW_BusinessFlow §3 K48, A-34, BR-M07-039 |
 | R-07-03-4 | K49 `RedeclareStay`: `KB.DaKhaiBao → KB.SanSang`; tác nhân Lễ tân, quyền `Declaration/Redeclare`; hành động nhạy cảm mã truy vết `M07-F03-REDECLARE` (mục 12 hợp đồng), lý do bắt buộc, nhật ký trước và sau. | 16_NEW_BusinessFlow §3 K49, A-34, BR-M07-059 |
 | R-07-03-5 | Mọi lệnh và truy vấn mang `HotelId`; `SelectedIds` phải cùng khách sạn đã chọn; máy chủ từ chối hồ sơ khác khách sạn, kể cả khi gọi thẳng API. | BR-M07-001, A-10, INV-05 |
-| R-07-03-6 | Màn xem hồ sơ Đã xuất, Lỗi và Đã khai báo của khách sạn, KHÔNG gồm hồ sơ có `ErasureRequestedAt` (máy chủ loại khỏi danh sách, tìm kiếm và đếm kể cả khi gọi thẳng API); bộ lọc Trạng thái mặc định "Chờ xử lý" (Đã xuất và Lỗi); lọc thêm theo mã lô và khoảng ngày đến; phân trang, lọc, sắp xếp và đếm ở máy chủ (DC-14). | BR-M07-099, BR-M07-037, DC-14, OQ-M07-009 |
+| R-07-03-6 | Màn xem hồ sơ Đã xuất, Lỗi và Đã khai báo của khách sạn, KHÔNG gồm hồ sơ có `ErasureRequestedAt` (máy chủ loại khỏi danh sách, tìm kiếm và đếm kể cả khi gọi thẳng API); chip Trạng thái mặc định «Tất cả» [đổi 2026-12-13, decisions #24]; lọc thêm theo mã lô và khoảng ngày đến; phân trang, lọc, sắp xếp và đếm ở máy chủ (DC-14). | BR-M07-099, BR-M07-037, DC-14, OQ-M07-009 |
 | R-07-03-7 | Xác nhận chỉ áp cho hồ sơ có `Status` Đã xuất, `MissingCodes` rỗng và `ExportedContentVersion` bằng `ContentVersion`; trước khi ghi chạy bước làm mới của F-07-01 cho phòng-đơn của hồ sơ; hồ sơ sau lần làm mới không còn ở Đã xuất (dữ liệu khách đã đổi nên về Sẵn sàng hoặc Chưa đủ) bị loại với "Dữ liệu của khách đã thay đổi sau lần xuất file, hãy xuất lại". | BR-M07-035, BR-M07-017 |
 | R-07-03-8 | Xác nhận thành công ghi `Status` Đã khai báo, `DeclaredAt` là thời điểm xác nhận, `DeclaredBy` là người bấm, `DeclaredContentVersion` bằng `ContentVersion`, `Note` bằng ô Ghi chú (tối đa 500 ký tự, có thể trống), lịch sử `CONFIRM`; `DeclaredContentVersion` là mốc để F-07-01 phát hiện dữ liệu khách đổi sau lần khai báo. | BR-M07-035, BR-M07-017 |
 | R-07-03-9 | Xác nhận là lời của người dùng rằng đã nộp file lên cổng; hệ thống KHÔNG kiểm chứng với cổng và không gọi cổng; xác nhận sau hạn khai báo vẫn được chấp nhận và `DeclaredAt` ghi thời điểm thật. | BR-M07-036, GAP-11, BR-M07-008 |
@@ -112,7 +112,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Thử lại hồ sơ có `MissingCodes` không rỗng hoặc không còn ở Lỗi | RETRY_NOT_ALLOWED | Loại kèm danh sách mã thiếu; người dùng sửa dữ liệu khách rồi làm mới ở F-07-01 [AI đề xuất tên mã] |
 | Khai báo lại hồ sơ không còn Đã khai báo sau khi làm mới | ERR-STATE | Loại với "Hồ sơ đã thay đổi trạng thái, hãy tải lại rồi làm lại" |
 | Khai báo lại hồ sơ có `IsObsolete`, `IsPersonalDataCleared`, `ErasureRequestedAt` hoặc `CheckinRevertedAt` | REDECLARE_NOT_ALLOWED | Loại kèm lý do; hồ sơ giữ nguyên [AI đề xuất tên mã] |
-| Lý do báo lỗi hoặc khai báo lại trống hoặc quá 500 ký tự | REQUIRED / LENGTH | Nút Lưu lỗi hoặc Xác nhận khai báo lại khoá; máy chủ từ chối, không ghi |
+| Lý do báo lỗi hoặc khai báo lại trống hoặc quá 500 ký tự | REQUIRED / LENGTH | Bấm Lưu lỗi hoặc Xác nhận khai báo lại: hiện lỗi dưới ô, nhảy tới ô, không gọi máy chủ; máy chủ vẫn từ chối, không ghi |
 | `Note` quá 500 ký tự | LENGTH | Giới hạn ở ô; máy chủ từ chối, không ghi |
 | Ô văn bản có chuỗi từ 9 chữ số liên tiếp, chưa tick "Đây không phải số giấy tờ" | ID_NUMBER_IN_TEXT | "Không nhập số giấy tờ vào ô này"; nút khoá; máy chủ từ chối cùng thông điệp, kể cả gọi API không kèm cờ [AI đề xuất tên mã] |
 | `SelectedIds` chứa hồ sơ khách sạn khác | HOTEL_MISMATCH | Từ chối ở máy chủ, không ghi [AI đề xuất tên mã] |
@@ -142,50 +142,28 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `adm.Log` (lõi) | INSERT do lõi | Một dòng hành động mỗi hồ sơ đổi trạng thái; lý do Khai báo lại kèm nhật ký trước và sau; không ghi họ tên, số giấy tờ hay nội dung `Note`, `ErrorMessage` (R-07-03-23) |
 
 ## Giao diện
+[dev duyệt 2026-12-13] Đợt gộp màn (decisions #22, #24). Không còn màn Xác nhận và lỗi: trên màn gộp bấm chip `Đã xuất` / `Lỗi`, chọn dòng rồi «Hành động (n)» → `Xác nhận đã khai báo` (M2) · `Báo lỗi` (M3) · `Khai báo lại` (M4); `Thử lại` là nút trên dòng Lỗi đủ dữ liệu, chạy ngay; xong → M5 như dưới đây. Route `declaration/process` chuyển hướng về màn gộp với chip Đã xuất.
+
 [dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `form-dialog.md`); cột, bộ lọc, nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp lõi `confirmWithNote` không có ô tick "Đây không phải số giấy tờ" và nút phụ viết cứng "Hủy" nên ba hộp có ô văn bản là hộp tự dựng (chưa kiểm template khung khớp hoàn toàn).
 
-**Màn và luồng.** M1 Xác nhận đã khai báo (`list`, có hộp chọn) đứng ở hàng tab của module (cùng F-07-01, F-07-02, F-07-04). Chọn hồ sơ rồi bấm một mục của menu "Hành động (N)": `Xác nhận đã khai báo` → M2 Hộp xác nhận (`confirm` tự dựng, `dialog-md`); `Báo lỗi` → M3 Hộp báo lỗi (`confirm` tự dựng có ô nhập, `dialog-md`); `Thử lại` → chạy ngay, không hộp; `Khai báo lại` → M4 Hộp khai báo lại (`confirm` tự dựng, `dialog-md`). Mọi lệnh xong → M5 Kết quả từng dòng (hộp tự dựng, `dialog-lg`) khi có hồ sơ bị loại, nếu không thì toast. Nút `Mở xuất file` chuyển sang màn F-07-02. **Màn xem (D11):** hồ sơ nhiều trường hơn lưới và mở từ nơi khác, nhưng đã có hộp chi tiết chỉ đọc M2 của F-07-01 nên bấm đúp dòng mở lại hộp đó (UI-07-03-8), không dựng màn xem riêng.
+**M2 — Hộp xác nhận đã khai báo (`dialog-md`).** Tiêu đề "Xác nhận đã khai báo?". Thứ tự thân hộp theo khung `confirm`: (1) `g-note` tông `info`: "[N] hồ sơ sẽ chuyển sang Đã khai báo. Phần mềm không kiểm chứng với cổng: chỉ xác nhận khi đã nộp file lên cổng."; (2) khung đối tượng `ct-info layout="table" [bordered]="true" labelWidth="96px"`: Số hồ sơ; (3) ô `Ghi chú` (không bắt buộc, nhiều dòng, ≤ 500 ký tự, đếm ký tự) với dòng cảnh báo "Không nhập số giấy tờ vào ô này" kèm ô tick "Đây không phải số giấy tờ" khi có chuỗi từ 9 chữ số; (4) footer: `Xác nhận` (chính; khoá khi đang xử lý, người dùng thiếu quyền, hoặc ô Ghi chú có chuỗi số giấy tờ mà chưa tick «Đây không phải số giấy tờ» — khoá có chủ đích, R-07-03-20; ô thiếu hoặc quá dài thì bấm hiện lỗi và nhảy tới ô) [dev duyệt 2026-12-09, UI/UX đợt 4: nút chính không khoá theo lỗi ô — bấm khi thiếu ô thì hiện mọi lỗi và nhảy tới ô lỗi đầu, không gọi máy chủ; chỉ khoá theo trạng thái], `Hủy`.
 
-**M1 — Xác nhận đã khai báo.**
-- Đầu trang: hàng tab của module; bên phải `Mở xuất file` (`pageBtn`) và menu ⋮ (`Cấu hình cột`, trợ giúp).
-- Hàng chip trạng thái (`g-status-chips`, kèm số đếm qua `Count`): *Chờ xử lý (Đã xuất + Lỗi) · Đã xuất · Lỗi · Đã khai báo*, mặc định "Chờ xử lý" (đặt bằng `initParams` chuỗi phẩy; Xóa bộ lọc KHÔNG khôi phục lọc mặc định này).
-- Lưới (hộp chọn + STT + 7 cột): Họ tên (dòng phụ: số giấy tờ nguyên văn; hồ sơ đã dọn "ĐÃ ẨN DANH") · Ngày giờ đến · Số phòng · Trạng thái (pill có viền: Đã xuất `primary`, Lỗi đỏ, Đã khai báo xanh lá; dòng phụ "Khai báo dd/MM HH:mm" khi Đã khai báo; nhãn nhỏ "Cần huỷ khai báo" khi có `CheckinRevertedAt`) · Lô xuất gần nhất (mã lô) · Lỗi (chữ đỏ thường: nhãn của `ErrorCode`, `title` là thông điệp lỗi đầy đủ) · Hạn (ngày giờ). Ẩn mặc định: Thông điệp lỗi, Thời điểm khai báo, Ghi chú. Hàng tìm ở tiêu đề cột: Họ tên (chữ), Ngày giờ đến (khoảng ngày, mặc định trống), Lô xuất gần nhất (nhập mã lô). Sắp mặc định ngày đến tăng dần; phân trang 20, 50 hoặc 100 dòng (mặc định 50).
-- Menu "Hành động (N)" (khung chọn dòng, ✕ Bỏ chọn): `Xác nhận đã khai báo (N)` (chính), `Báo lỗi`, `Thử lại`, `Khai báo lại` (cuối, mục nhạy cảm); khoá cả menu khi chưa chọn hồ sơ hoặc đang xử lý. Hồ sơ không hợp lệ với lệnh vẫn chọn được và bị loại khi xử lý, kèm lý do (SRS).
-- Trạng thái: rỗng chưa có dữ liệu: "Chưa có hồ sơ chờ xử lý. Hồ sơ vào đây sau khi xuất file." kèm nút "Mở xuất file"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại".
+**M3 — Hộp báo lỗi (`dialog-md`).** Tiêu đề "Báo lỗi khai báo?". `g-note` tông `warn`: "[N] hồ sơ sẽ chuyển sang Lỗi; xử lý xong bấm Thử lại rồi xuất lại."; khung đối tượng (Số hồ sơ); ô `Lý do cổng từ chối*` (nhiều dòng, 1 đến 500 ký tự, đếm ký tự) kèm dòng nhắc "Không nhập số giấy tờ vào ô này" và ô tick như M2; footer `Lưu lỗi` (chính; khoá khi đang xử lý, thiếu quyền hoặc còn chuỗi số giấy tờ chưa tick; lý do trống hoặc quá 500 ký tự thì bấm hiện lỗi dưới ô và nhảy tới ô, không ghi), `Hủy`.
 
-**M2 — Hộp xác nhận đã khai báo (`dialog-md`).** Tiêu đề "Xác nhận đã khai báo?". Thứ tự thân hộp theo khung `confirm`: (1) `g-note` tông `info`: "[N] hồ sơ sẽ chuyển sang Đã khai báo. Phần mềm không kiểm chứng với cổng: chỉ xác nhận khi đã nộp file lên cổng."; (2) khung đối tượng `ct-info layout="table" [bordered]="true" labelWidth="96px"`: Số hồ sơ; (3) ô `Ghi chú` (không bắt buộc, nhiều dòng, ≤ 500 ký tự, đếm ký tự) với dòng cảnh báo "Không nhập số giấy tờ vào ô này" kèm ô tick "Đây không phải số giấy tờ" khi có chuỗi từ 9 chữ số; (4) footer: `Xác nhận` (chính; khoá khi đang xử lý hoặc ô chưa hợp lệ), `Hủy`.
-
-**M3 — Hộp báo lỗi (`dialog-md`).** Tiêu đề "Báo lỗi khai báo?". `g-note` tông `warn`: "[N] hồ sơ sẽ chuyển sang Lỗi; xử lý xong bấm Thử lại rồi xuất lại."; khung đối tượng (Số hồ sơ); ô `Lý do cổng từ chối*` (nhiều dòng, 1 đến 500 ký tự, đếm ký tự) kèm dòng nhắc "Không nhập số giấy tờ vào ô này" và ô tick như M2; footer `Lưu lỗi` (chính; khoá khi lý do trống, quá 500 ký tự hoặc đang xử lý), `Hủy`.
-
-**M4 — Hộp khai báo lại (`dialog-md`).** Tiêu đề "Khai báo lại?". `g-note` tông `warn`: "Chỉ dùng khi khai báo sai hoặc xác nhận nhầm; không nhập số giấy tờ vào lý do. [N] hồ sơ về Sẵn sàng, phải xuất lại và xác nhận lại; hạn tính lại từ lúc này."; khung đối tượng (Số hồ sơ); ô `Lý do*` (nhiều dòng, 1 đến 500 ký tự) kèm cảnh báo số giấy tờ và ô tick như M2; footer `Xác nhận khai báo lại` (màu `warn`, không phải nút nguy hiểm; khoá khi lý do trống, quá 500 ký tự hoặc đang xử lý), `Hủy`.
+**M4 — Hộp khai báo lại (`dialog-md`).** Tiêu đề "Khai báo lại?". `g-note` tông `warn`: "Chỉ dùng khi khai báo sai hoặc xác nhận nhầm; không nhập số giấy tờ vào lý do. [N] hồ sơ về Sẵn sàng, phải xuất lại và xác nhận lại; hạn tính lại từ lúc này."; khung đối tượng (Số hồ sơ); ô `Lý do*` (nhiều dòng, 1 đến 500 ký tự) kèm cảnh báo số giấy tờ và ô tick như M2; footer `Xác nhận khai báo lại` (màu `warn`, không phải nút nguy hiểm; khoá khi đang xử lý, thiếu quyền hoặc còn chuỗi số giấy tờ chưa tick; lý do trống hoặc quá 500 ký tự thì bấm hiện lỗi dưới ô và nhảy tới ô, không ghi), `Hủy`.
 
 **M5 — Kết quả từng dòng (`dialog-lg`).** Tiêu đề theo lệnh ("Kết quả xác nhận", "Kết quả báo lỗi"…); thanh tóm tắt "[x] đã xử lý, [y] bị loại"; bảng (STT · Họ tên · Kết quả (pill: Đã xử lý xanh lá, Bị loại cam) · Lý do loại); nút `Đóng`. Toàn thành công thì chỉ toast `success` "Đã xử lý [N] hồ sơ".
-
-**Hình phác (M1 / M2).**
-```
- [Danh sách khách][Xuất file][Xác nhận & lỗi][Nhắc quá hạn] ...                       [Mở xuất file] [⋮]
- (Chờ xử lý 12) Đã xuất 9 | Lỗi 3 | Đã khai báo 40                         [Hành động (2) v] ✕ Bỏ chọn
- [x] STT Họ tên           Ngày giờ đến     Phòng Trạng thái   Lô xuất  Lỗi                Hạn
- [x]  1  Nguyễn Văn A      14/11/2026 15:30  301   Đã xuất     Lô 12    —                  14/11 23:00
-         079123456789
- [ ]  2  John O'Neil       14/11/2026 16:05  302   Lỗi         Lô 12    Cổng từ chối       15/11 04:05
- M2 (md)  Xác nhận đã khai báo?
-  [i] 2 hồ sơ sẽ chuyển sang Đã khai báo. Phần mềm không kiểm chứng với cổng.
-  Số hồ sơ 2
-  Ghi chú [                         ]  (0/500)
-                                          [Hủy] [Xác nhận]
-```
 
 **Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
-| UI-07-03-1 | Một màn `list` có hộp chọn với bốn lệnh trong menu "Hành động (N)" (khung chọn dòng chuẩn, mục nhạy cảm Khai báo lại ở cuối); ba hộp có ô nhập là hộp `confirm` tự dựng vì `confirmWithNote` không có ô tick số giấy tờ và nút phụ viết cứng "Hủy" (chưa kiểm template khung) | Bốn nút ở `pageActions` thay menu (dễ bấm nhầm khi chưa chọn); dùng `confirmWithNote` và mất cảnh báo số giấy tờ ở ô lý do |
-| UI-07-03-2 | Bộ lọc Trạng thái là hàng chip với "Chờ xử lý" (Đã xuất và Lỗi) mặc định bằng `initParams`; "Xóa bộ lọc" không đưa về mặc định mà về "tất cả trạng thái" (đúng khung, chưa kiểm hiển thị chip ghép hai trạng thái) | Ô lọc chọn nhiều ở cột Trạng thái (trùng chip, trái L1) hoặc hai chip "Đã xuất" và "Lỗi" tách biệt kèm chip "Tất cả chờ" |
+| UI-07-03-1 | **[Đổi 2026-12-13]** Không còn màn riêng: bốn lệnh nằm trên màn gộp — Xác nhận, Báo lỗi, Khai báo lại trong «Hành động (n)» (mỗi mục ghi số dòng đủ điều kiện), Thử lại là nút dòng; dòng sai trạng thái bị loại kèm câu nêu đúng lý do. | Màn Xác nhận và lỗi riêng (bản đầu) |
+| UI-07-03-2 | **[Đổi 2026-12-13]** Chip trạng thái mặc định «Tất cả» như cả màn gộp; muốn xử lý thì bấm chip `Đã xuất` hoặc `Lỗi` (decisions #24). | Mặc định «Chờ xử lý» (Đã xuất và Lỗi): tiện xác nhận, khuất hồ sơ Chưa đủ |
 | UI-07-03-3 | Thử lại chạy NGAY khi bấm, không hộp xác nhận (thao tác vô hại, hồ sơ chỉ về Sẵn sàng và xuất lại được; khung cấm xác nhận cho thao tác vô hại); `RequestId` sinh khi bấm nút và giữ khi bấm lại | Hộp xác nhận ngắn `dialog-sm` có số hồ sơ (an toàn hơn khi chọn nhầm nhưng thêm một bước) |
 | UI-07-03-4 | Xác nhận đã khai báo là hộp `confirm` có `g-note` "Phần mềm không kiểm chứng với cổng" để Lễ tân không xác nhận khi chưa nộp; Ghi chú không bắt buộc | Bắt buộc tick "Tôi đã nộp file lên cổng" trước khi `Xác nhận` (ngoài SRS, tránh xác nhận nhầm) |
 | UI-07-03-5 | Kết quả từng dòng: hộp M5 chỉ mở khi có hồ sơ bị loại, toàn thành công thì toast (đúng khung `confirm`); bảng gồm họ tên theo SRS | Luôn mở hộp kết quả (đúng chữ SRS "Hiện bảng kết quả từng dòng", thêm một lần bấm Đóng); dùng `BulkResultDialog` của lõi (thanh phần trăm, gom theo lý do, "Thử lại N lỗi", chưa kiểm có cột Họ tên) |
 | UI-07-03-6 | Chín chữ số liên tiếp trong ô văn bản chặn nút tới khi tick "Đây không phải số giấy tờ" (BR-M07-096); cảnh báo hiện dưới ô, ô tick chỉ hiện khi có cảnh báo | Bỏ ô tick và chặn cứng (số điện thoại 10 chữ số không nhập được); bỏ quy tắc (OQ-M07-034, số giấy tờ vào nhật ký lõi) |
-| UI-07-03-7 | Số giấy tờ nguyên văn ở dòng phụ cột Họ tên (D90); cột Lỗi là chữ đỏ thường (một cột màu mạnh là Trạng thái) | Cột Số giấy tờ riêng (thêm một cột, 8 cột mặc định); pill đỏ cho mã lỗi (hai cột màu mạnh) |
+| UI-07-03-7 | **[Đổi 2026-12-13]** Một dòng một bản ghi: số giấy tờ là cột riêng; lỗi nằm chung cột «Còn thiếu / Lỗi». | Dòng phụ dưới họ tên và cột Lỗi riêng (bản đầu) |
 | UI-07-03-8 | Bấm đúp dòng mở hộp chi tiết chỉ đọc M2 của F-07-01 (dùng chung, không dựng màn xem riêng) | Không mở được hộp từ màn này (Lễ tân sang Danh sách khách để xem lịch sử đổi trạng thái) |
 | UI-07-03-9 | Không có Xuất Excel, Nhập Excel hay nút Lịch sử của danh mục ở màn này (SRS không đòi; chuẩn `list` đòi Xuất Excel nên cần dev duyệt ngoại lệ `listStandard.exclude`); lịch sử đổi trạng thái xem ở hộp chi tiết F-07-01 | Thêm `Lịch sử` ở đầu trang mở nhật ký lõi lọc bốn hành động của luồng 6; thêm Xuất Excel (ngoài SRS, lộ số giấy tờ ra tệp) |
 

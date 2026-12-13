@@ -6,4 +6,4 @@ Sổ lệch **code ↔ spec** (và FE / tài liệu / test chưa đồng bộ). 
 
 | # | Ngày | Mô tả (đã làm gì ở code) | Thiếu | Hạn | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | 2026-12-01 | Tên file xuất thêm hậu tố _<mã lô> (KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>_<lô>.xml) để nhiều lô cùng giây không trùng — R-07-02-14 chưa ghi hậu tố | api | 2026-12-04 | OPEN |
+| 1 | 2026-12-01 | Tên file xuất thêm hậu tố _<mã lô> (KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>_<lô>.xml) để nhiều lô cùng giây không trùng — R-07-02-14 chưa ghi hậu tố | api | 2026-12-04 | DONE |

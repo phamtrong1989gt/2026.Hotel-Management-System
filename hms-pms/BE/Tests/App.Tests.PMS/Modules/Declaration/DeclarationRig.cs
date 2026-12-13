@@ -16,6 +16,8 @@ using PTCore.Modules.AuditLog.Application;
 using PTCore.Modules.AuditLog.Persistence;
 using PTCore.Modules.Category.Domain;
 using PTCore.Modules.Category.Persistence;
+using PTCore.Modules.Identity.Persistence;
+using ApplicationUser = PTCore.Modules.Identity.Domain.ApplicationUser;
 using PTCore.Persistence.Base;
 
 namespace App.Tests.PMS.Modules.Declaration;
@@ -62,6 +64,9 @@ public sealed class DeclarationRig : IDisposable
     /// <summary>Nhật ký thứ tự khoá hàng giả (dùng chung mọi yêu cầu).</summary>
     public List<string> LockJournal { get; } = [];
 
+    /// <summary>Người dùng giả để trả tên (người xuất, người khai báo).</summary>
+    public List<ApplicationUser> Users { get; } = [new() { Id = ActorId, UserName = "letan", DisplayName = "Lễ tân Một" }];
+
     /// <summary>Kho tệp tạm giả (dùng chung mọi yêu cầu).</summary>
     public MemoryDeclarationFileStore Files { get; } = new();
 
@@ -99,9 +104,17 @@ public sealed class DeclarationRig : IDisposable
             new StayDeclarationExportRepository(db, _cache, hotel), settings, new ReservationRoomRepository(db, _cache, hotel),
             new ReservationRoomCustomerRepository(db, _cache, hotel), new ReservationRepository(db, _cache, hotel), new CustomerRepository(db, _cache, hotel),
             new RoomRepository(db, _cache, hotel), new HotelRepository(db, _cache), nationalities, new CommandRequestRepository(db, _cache, hotel),
-            timeSystem.Object, hotel, logService, user, new TransactionExecutor(db), export.Object, Files, rowLock);
+            timeSystem.Object, hotel, logService, user, new TransactionExecutor(db), export.Object, Files, rowLock, UserRepository());
         return new DeclarationRequest(db, service, rowLock,
             new DeclarationOverdueNightAuditCheck(declarations, settings, nationalities), new DeclarationMissingRecordNightAuditCheck(declarations));
+    }
+
+    private IUserRepository UserRepository()
+    {
+        var mock = new Mock<IUserRepository>();
+        mock.Setup(x => x.GetAllAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
+            .ReturnsAsync((Expression<Func<ApplicationUser, bool>> p, CancellationToken _, bool _) => Users.Where(p.Compile()).ToList());
+        return mock.Object;
     }
 
     /// <summary>

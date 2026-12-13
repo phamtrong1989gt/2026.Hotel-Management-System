@@ -161,10 +161,15 @@ public partial class DeclarationService
         {
             case ActConfirm:
                 if (from != EStayDeclarationStatus.Exported)
-                    return selectedStatus == EStayDeclarationStatus.Exported && from is EStayDeclarationStatus.Ready or EStayDeclarationStatus.Incomplete
+                {
+                    if (selectedStatus != EStayDeclarationStatus.Exported)   // sai trạng thái ngay từ lúc gửi ⇒ nói đúng lý do
+                        return Rejected(row.Id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgNotInStatus("xác nhận", EStayDeclarationStatus.Exported, from));
+                    return from is EStayDeclarationStatus.Ready or EStayDeclarationStatus.Incomplete
                         ? Rejected(row.Id, "CONTENT_CHANGED", DeclarationRules.MsgContentChanged)          // R-07-03-7: làm mới đã đưa về Sẵn sàng / Chưa đủ
                         : Rejected(row.Id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgErrState); // R-07-03-10
-                if (row.ExportedContentVersion != row.ContentVersion || StayDeclarationMissingCodes.Split(row.MissingCodes).Count > 0)
+                }
+
+                if (!DeclarationRules.CanConfirm(row))
                     return Rejected(row.Id, "CONTENT_CHANGED", DeclarationRules.MsgContentChanged);
                 to = EStayDeclarationStatus.Declared;
                 trigger = StayDeclarationTriggers.Confirm;
@@ -176,8 +181,10 @@ public partial class DeclarationService
                 break;
 
             case ActReportError:
-                if (from != EStayDeclarationStatus.Exported)
-                    return Rejected(row.Id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgErrState);
+                if (!DeclarationRules.CanReportError(row))
+                    return Rejected(row.Id, CommandRequestGuard.CodeErrState, selectedStatus == EStayDeclarationStatus.Exported
+                        ? DeclarationRules.MsgErrState
+                        : DeclarationRules.MsgNotInStatus("báo lỗi", EStayDeclarationStatus.Exported, from));
                 to = EStayDeclarationStatus.Error;
                 trigger = StayDeclarationTriggers.ReportError;
                 detail = StayDeclarationErrorCodes.PortalRejected;
@@ -188,7 +195,7 @@ public partial class DeclarationService
 
             case ActRetry:
                 var missing = StayDeclarationMissingCodes.Split(row.MissingCodes);
-                if (from != EStayDeclarationStatus.Error || missing.Count > 0)
+                if (!DeclarationRules.CanRetry(row))
                     return Rejected(row.Id, "RETRY_NOT_ALLOWED", missing.Count > 0
                         ? DeclarationRules.MsgRetryNotAllowed + ": " + string.Join(", ", missing.Select(StayDeclarationMissingCodes.Label))
                         : DeclarationRules.MsgRetryNotAllowed);
@@ -200,12 +207,12 @@ public partial class DeclarationService
                 break;
 
             default: // ActRedeclare
-                if (row.IsObsolete || row.IsPersonalDataCleared || row.CheckinRevertedAt is not null)
+                if (DeclarationRules.IsRedeclareBlocked(row))
                     return Rejected(row.Id, "REDECLARE_NOT_ALLOWED", DeclarationRules.MsgRedeclareNotAllowed);
                 if (from != EStayDeclarationStatus.Declared)
-                    return selectedStatus == EStayDeclarationStatus.Declared
-                        ? Rejected(row.Id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgRedeclareChanged)
-                        : Rejected(row.Id, CommandRequestGuard.CodeErrState, DeclarationRules.MsgErrState);
+                    return Rejected(row.Id, CommandRequestGuard.CodeErrState, selectedStatus == EStayDeclarationStatus.Declared
+                        ? DeclarationRules.MsgRedeclareChanged
+                        : DeclarationRules.MsgNotInStatus("khai báo lại", EStayDeclarationStatus.Declared, from));
                 to = EStayDeclarationStatus.Ready;
                 trigger = StayDeclarationTriggers.Redeclare;
                 row.DeadlineBasisAt = now;                                                                      // R-07-03-15; DeclaredAt / By / ContentVersion giữ làm bằng chứng

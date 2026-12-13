@@ -27,6 +27,15 @@ public class DeclarationExportCommand
     [MaxLength(100, ErrorMessage = "Ô tìm tối đa 100 ký tự")]
     public string? Keyword { get; set; }
 
+    /// <summary>Bộ lọc: chỉ hồ sơ Cần huỷ khai báo (lưới đang bật nút này).</summary>
+    public bool? OnlyCheckinReverted { get; set; }
+
+    /// <summary>Bộ lọc: chỉ hồ sơ quá hạn (lưới đang bật nút này).</summary>
+    public bool? OverdueOnly { get; set; }
+
+    /// <summary>Bộ lọc: mã lô xuất (lưới đang xem hồ sơ trong một lô).</summary>
+    public int? ExportId { get; set; }
+
     /// <summary>Mã ý định (≤ 64) — chống gửi trùng.</summary>
     [MaxLength(64, ErrorMessage = "Mã yêu cầu tối đa 64 ký tự")]
     public string? RequestId { get; set; }

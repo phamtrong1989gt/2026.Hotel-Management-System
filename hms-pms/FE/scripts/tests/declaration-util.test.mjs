@@ -1,8 +1,9 @@
 // =============================================================================
 // declaration-util.test.mjs — canh HÀM THUẦN của module Khai báo lưu trú #37 (src/app/features/main/declaration/declaration.util.ts):
+//   (0) màn gộp: khoảng Làm mới, «Xuất tất cả», đường cũ, tham số mở màn, chữ trong ô (đợt gộp 2026-12-13);
 //   (1) khoảng ngày bắt buộc ≤ 31 ngày (RANGE_REQUIRED / INVERTED / TOO_LARGE — R-07-01-37, R-07-07-7) + lý do khoá nút Làm mới theo thứ tự; khoảng «Mở Làm mới dữ liệu» (UI-07-04-8);
 //   (2) ô văn bản của hộp xử lý theo thứ tự BE (bắt buộc → 500 → chuỗi ≥ 9 chữ số chưa tick — R-07-03-20); Thử lại bỏ qua ô;
-//   (3) thân lệnh ĐỦ trường (lessons #13): Xuất 7 trường, xử lý 4 trường, danh sách khách lưu trú; `logView` chỉ khi bấm Xem (decisions #16);
+//   (3) thân lệnh ĐỦ trường (lessons #13): Xuất 10 trường, xử lý 4 trường, danh sách khách lưu trú; `logView` chỉ khi bấm Xem (decisions #16);
 //   (4) dấu RequestId KHÔNG chứa chữ tự do / từ khoá thô (DEV CHỐT 4) nhưng đổi khi nội dung đổi; mô phỏng RequestIntent: mất phản hồi ⇒ bấm lại CÙNG mã, máy chủ đã lưu ⇒ mã MỚI (lessons #22);
 //   (5) xuất: khoá nút (0 / > 500 / đang chạy), số lô (500 / lô), file lô còn tải / đã xoá / hết hạn (R-07-02-22); (6) kết quả từng dòng (dòng bị loại trước, tên từ lưới, câu bỏ mã);
 //   (7) ô Thời gian quá hạn; (8) Xuất / In danh sách khách lưu trú khoá đúng lý do; (9) quyền FAIL-CLOSED; (10) thông điệp «MÃ: câu».
@@ -44,12 +45,17 @@ test('khoảng ngày: trống ⇒ required · ngược ⇒ inverted · 31 ngày 
   assert.equal(u.filterRangeInverted('2026-12-02', '2026-12-01'), true);
 });
 
-test('nút Làm mới: thứ tự lý do khoá ngày hệ thống → đang chạy → khoảng ngày', () => {
-  assert.equal(u.refreshBlockReason('2026-12-01', '2026-12-01', null, false), 'noSystemDate');
-  assert.equal(u.refreshBlockReason('2026-12-01', '2026-12-01', '2026-12-01T00:00:00', true), 'running');
-  assert.equal(u.refreshBlockReason(null, null, '2026-12-01', false), 'required');
-  assert.equal(u.refreshBlockReason('2026-11-01', '2026-12-15', '2026-12-01', false), 'tooLarge');
-  assert.equal(u.refreshBlockReason('2026-12-01', '2026-12-01', '2026-12-01', false), null);
+test('nút Làm mới của màn gộp: khoảng đang lọc; không lọc ngày ⇒ 31 ngày gần nhất tới ngày hệ thống; thứ tự lý do khoá', () => {
+  assert.deepEqual(u.mergedRefreshRange('2026-12-01', '2026-12-02', null, false), { block: 'noSystemDate', range: null });
+  assert.deepEqual(u.mergedRefreshRange('2026-12-01', '2026-12-02', '2026-12-01T00:00:00', true), { block: 'running', range: null });
+  assert.deepEqual(u.mergedRefreshRange(null, null, '2026-12-13', false), { block: null, range: { from: '2026-11-13', to: '2026-12-13' } });
+  assert.deepEqual(u.mergedRefreshRange('2026-12-01', '2026-12-02', '2026-12-13', false), { block: null, range: { from: '2026-12-01', to: '2026-12-02' } });
+  assert.deepEqual(u.mergedRefreshRange('2026-12-10', null, '2026-12-13', false).range, { from: '2026-12-10', to: '2026-12-13' });
+  assert.deepEqual(u.mergedRefreshRange('2026-12-20', null, '2026-12-13', false).range, { from: '2026-12-20', to: '2026-12-20' }, '«Từ» sau ngày hệ thống ⇒ đúng một ngày');
+  assert.deepEqual(u.mergedRefreshRange(null, '2026-12-05', '2026-12-13', false).range, { from: '2026-11-05', to: '2026-12-05' });
+  assert.equal(u.mergedRefreshRange('2026-10-01', '2026-12-05', '2026-12-13', false).block, 'tooLarge');
+  assert.equal(u.mergedRefreshRange('2026-10-01', null, '2026-12-13', false).block, 'tooLarge');
+  assert.equal(u.mergedRefreshRange('2026-12-05', '2026-12-01', '2026-12-13', false).block, 'inverted');
 });
 
 test('«Mở Làm mới dữ liệu»: từ ngày Check-in sớm nhất nhưng không quá 31 ngày trước ngày hệ thống', () => {
@@ -92,19 +98,23 @@ test('dấu RequestId (A-130): CHỈ mã thao tác + Id / bộ lọc ngày — K
   const e = u.buildExportCommand([], true, { arrivalDateFrom: '2026-12-01', arrivalDateTo: '2026-12-02', guestKind: 1, keyword: 'Nguyễn Văn A' }, '');
   const { requestId, ...content } = e;
   const efp = u.exportFingerprint(content);
-  assert.ok(!efp.includes('Nguyễn') && !efp.includes(u.textDigest('Nguyễn Văn A')), efp);
-  assert.equal(efp, u.exportFingerprint({ ...content, keyword: 'Trần B' }), 'từ khoá không vào dấu');
+  assert.ok(!efp.includes('Nguyễn'), 'dấu không chứa chữ thô của từ khoá: ' + efp);
+  assert.ok(efp.includes(u.textDigest('Nguyễn Văn A')), 'từ khoá vào dấu dưới dạng băm');
+  assert.notEqual(efp, u.exportFingerprint({ ...content, keyword: 'Trần B' }), 'đổi từ khoá là ý định khác ⇒ không dùng lại mã yêu cầu của lô cũ');
+  assert.equal(efp, u.exportFingerprint({ ...content }), 'cùng nội dung ⇒ cùng dấu');
   assert.notEqual(efp, u.exportFingerprint({ ...content, arrivalDateTo: '2026-12-03' }));
+  assert.notEqual(efp, u.exportFingerprint({ ...content, overdueOnly: true }), 'đổi nút Quá hạn là ý định khác');
+  assert.notEqual(efp, u.exportFingerprint({ ...content, exportId: 29 }));
   assert.equal(u.textDigest(''), '');
 });
 
-test('thân lệnh Xuất ĐỦ bảy trường: chọn dòng bỏ bộ lọc · tất cả theo bộ lọc bỏ Id', () => {
-  const filter = { arrivalDateFrom: '2026-12-01T00:00:00', arrivalDateTo: '2026-12-03', guestKind: 0, keyword: '  An ' };
+test('thân lệnh Xuất ĐỦ mười trường: chọn dòng bỏ bộ lọc · tất cả theo bộ lọc bỏ Id', () => {
+  const filter = { arrivalDateFrom: '2026-12-01T00:00:00', arrivalDateTo: '2026-12-03', guestKind: 0, keyword: '  An ', onlyCheckinReverted: true, overdueOnly: true, exportId: 29 };
   const pick = u.buildExportCommand([7, 7, 2], false, filter, 'rq');
-  assert.deepEqual(Object.keys(pick).sort(), ['arrivalDateFrom', 'arrivalDateTo', 'guestKind', 'ids', 'keyword', 'requestId', 'selectAllByFilter']);
-  assert.deepEqual(pick, { ids: [2, 7], selectAllByFilter: false, arrivalDateFrom: null, arrivalDateTo: null, guestKind: null, keyword: null, requestId: 'rq' });
+  assert.deepEqual(Object.keys(pick).sort(), ['arrivalDateFrom', 'arrivalDateTo', 'exportId', 'guestKind', 'ids', 'keyword', 'onlyCheckinReverted', 'overdueOnly', 'requestId', 'selectAllByFilter']);
+  assert.deepEqual(pick, { ids: [2, 7], selectAllByFilter: false, arrivalDateFrom: null, arrivalDateTo: null, guestKind: null, keyword: null, onlyCheckinReverted: null, overdueOnly: null, exportId: null, requestId: 'rq' });
   const all = u.buildExportCommand([7], true, filter, 'rq');
-  assert.deepEqual(all, { ids: [], selectAllByFilter: true, arrivalDateFrom: '2026-12-01', arrivalDateTo: '2026-12-03', guestKind: 0, keyword: 'An', requestId: 'rq' });
+  assert.deepEqual(all, { ids: [], selectAllByFilter: true, arrivalDateFrom: '2026-12-01', arrivalDateTo: '2026-12-03', guestKind: 0, keyword: 'An', onlyCheckinReverted: true, overdueOnly: true, exportId: 29, requestId: 'rq' });
   assert.equal(u.buildExportCommand([], true, { ...filter, guestKind: null }, 'r').guestKind, null);
 });
 
@@ -199,4 +209,57 @@ test('thông điệp «MÃ: câu» của BE', () => {
   assert.equal(u.messageText('RANGE_TOO_LARGE: Khoảng ngày đến tối đa 31 ngày'), 'Khoảng ngày đến tối đa 31 ngày');
   assert.equal(u.messageText('Dữ liệu không tồn tại'), 'Dữ liệu không tồn tại');
   assert.equal(u.messageText(null), '');
+});
+
+test('«Xuất tất cả»: chỉ khi CHỈ chip Sẵn sàng; bộ lọc chụp từ lượt tải; tham số đếm kèm exportableOnly (decisions #23)', () => {
+  assert.deepEqual(u.statusList('1,2'), [1, 2]);
+  assert.deepEqual(u.statusList([1]), [1]);
+  assert.equal(u.isReadyOnly('1'), true);
+  assert.equal(u.isReadyOnly(1), true);
+  assert.equal(u.isReadyOnly('1,2'), false);
+  assert.equal(u.isReadyOnly(undefined), false, 'chip Tất cả ⇒ không có nút');
+  assert.equal(u.isReadyOnly('0'), false);
+  const filter = u.gridFilterOf({ pageIndex: 3, status: '1', keyword: ' An ', arrivalDateFrom: '2026-12-01T00:00:00', overdueOnly: 'true', onlyCheckinReverted: false, exportId: '29', guestKind: '0' });
+  assert.deepEqual(filter, { arrivalDateFrom: '2026-12-01', arrivalDateTo: null, guestKind: 0, keyword: 'An', onlyCheckinReverted: null, overdueOnly: true, exportId: 29 });
+  assert.deepEqual(u.exportCountParams(filter), { status: 1, exportableOnly: true, arrivalDateFrom: '2026-12-01', guestKind: 0, keyword: 'An', overdueOnly: true, exportId: 29 });
+});
+
+test('đường cũ về màn gộp: giữ đúng ý (Quá hạn, chip, hộp) và không còn đường lạc', () => {
+  const r = (url) => u.declarationRedirectUrl(url);
+  const base = '/manage/letan/main/declaration';
+  assert.equal(r(`${base}/overdue?deadlineState=0&guestKind=1`), `${base}?guestKind=1&overdueOnly=true`);
+  assert.equal(r(`${base}/overdue`), `${base}?overdueOnly=true`);
+  assert.equal(r(`${base}/export?arrivalDateFrom=2026-12-01&keyword=An`), `${base}?arrivalDateFrom=2026-12-01&keyword=An&status=1`);
+  assert.equal(r(`${base}/process`), `${base}?status=2`);
+  assert.equal(r(`${base}/process?status=4&exportId=7`), `${base}?exportId=7&status=4`);
+  assert.equal(r(`${base}/export/batches`), `${base}?box=batches`);
+  assert.equal(r(`${base}/personal-data`), `${base}?box=personal`);
+  assert.equal(r(`${base}/personal-data/pending`), `${base}?box=personal&view=1`);
+  assert.equal(r(`${base}/personal-data/expired`), `${base}?box=personal&view=2`);
+  assert.equal(r(`${base}/guest-list`), `${base}?box=police`);
+});
+
+test('ý muốn mở màn: tab=overdue ⇒ Quá hạn; box / view ⇒ mở hộp; tham số mở màn không gửi máy chủ', () => {
+  const p = { tab: 'overdue', box: 'personal', view: '2', pageSize: 50 };
+  assert.deepEqual(u.takeScreenIntent(p), { box: 'personal', view: 2 });
+  assert.deepEqual(p, { pageSize: 50, overdueOnly: true });
+  assert.deepEqual(u.takeScreenIntent({ box: 'khac' }), { box: null, view: 0 });
+  assert.equal(u.isOn('true'), true);
+  assert.equal(u.isOn('false'), false);
+});
+
+test('chữ trong ô: Còn thiếu / Lỗi, Thời gian (được miễn ⇒ trống), mã lỗi ⇒ tên đọc được', () => {
+  assert.equal(u.issueText({ status: 0, errorMessage: null, missingLabels: ['Ngày sinh', 'Địa chỉ'] }), 'Ngày sinh, Địa chỉ');
+  assert.equal(u.issueText({ status: 4, errorMessage: 'PORTAL: Sai số', missingLabels: ['x'] }), 'Sai số');
+  const row = { status: 0, isObsolete: false, deadlineState: 0, deadline: '2026-12-01T10:00:00', minutesOverdue: 135 };
+  assert.deepEqual(u.timeCell(row), { kind: 'overdue', hours: 2, minutes: 15 });
+  assert.equal(u.timeCell({ ...row, minutesOverdue: -30 }).kind, 'remaining');
+  assert.equal(u.timeCell({ ...row, minutesOverdue: null }).kind, 'none', 'được miễn quá hạn');
+  assert.equal(u.timeCell({ ...row, status: 3 }).kind, 'none');
+  assert.equal(u.timeCell({ ...row, isObsolete: true }).kind, 'none');
+  assert.equal(u.timeCell({ ...row, deadlineState: 2 }).kind, 'undetermined');
+  assert.equal(u.timeCell({ ...row, deadline: null }).kind, 'undetermined');
+  assert.equal(u.errorCodeKey('CONG_TU_CHOI'), 'declaration.errorCodes.CONG_TU_CHOI');
+  assert.equal(u.errorCodeKey('MA_LA'), 'declaration.errorCodes.other');
+  assert.equal(u.errorCodeKey(null), '');
 });

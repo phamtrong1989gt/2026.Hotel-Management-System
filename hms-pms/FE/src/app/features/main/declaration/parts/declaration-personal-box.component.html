@@ -1,0 +1,32 @@
+<!-- parts/declaration-personal-box.component.html — HỘP «Dữ liệu cá nhân»: chip ba thẻ + bảng. Thẻ Hết hạn lưu có ghi chú «không tự bị dọn» (F-07-06). -->
+<g-dialog-header [data]="data" [title]="'declaration.personal.title' | translate" icon="privacy_tip" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal brd-body g-w-100">
+    <ng-template #emptyTpl>
+      @if (hasActiveFilter) { <g-empty-state icon="filter_alt_off" title="declaration.personal.emptyFiltered" actionLabel="declaration.clearFilter" (action)="setDefaultFind()" /> }
+      @else { <g-empty-state icon="privacy_tip" [title]="emptyKey" /> }
+    </ng-template>
+    <ng-template #findTpl let-col="col">
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch" [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    </ng-template>
+    @if (view === 2) {
+      <div class="g-note g-note--info g-mb-2" role="note">
+        <mat-icon>info</mat-icon>
+        <span class="g-note__body">{{ 'declaration.personal.expiredNote' | translate }}</span>
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [isShowFindRow]="view === 0" [headerFind]="findTpl" [emptyTemplate]="emptyTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint">
+        <div table-top>
+          <g-status-chips class="status-chips--flush" fitContent [chips]="chips" [isActive]="isChipActive" groupLabelKey="declaration.merged.personalChips" (chipSelect)="setView($event.id ?? 0)" />
+        </div>
+      </g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" buttonType="button" (click)="close()">{{ 'declaration.close' | translate }}</g-button>
+</mat-dialog-actions>

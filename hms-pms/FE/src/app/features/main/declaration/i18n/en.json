@@ -1,7 +1,7 @@
 {
   "declaration": {
     "helpTitle": "Stay declaration",
-    "helpBody": "A declaration record is created when a guest checks in; press Refresh data to recompute it for a range of arrival dates (at most 31 days).\nFive statuses: Incomplete (data missing) · Ready (complete, not exported) · Exported (file created, waiting to be submitted) · Declared · Error.\nThe Deadline column is when the stay must be declared; Overdue reminders lists records that are overdue or due soon.\nThe software creates a file for reception to submit to the police portal; it does not send it directly.",
+    "helpBody": "Declaration records are created when guests check in; press Refresh data to recalculate.\nFive statuses: Incomplete · Ready · Exported · Declared · Error.\nSelect rows, then use Actions to export the file, confirm, report an error or redeclare.\nThe software exports a file for the front desk to submit to the police portal; it does not send it.",
     "tabs": {
       "list": "Guest list",
       "export": "Export file",
@@ -15,10 +15,30 @@
       "personalPending": "Pending clearing at retention end",
       "personalExpired": "Retention expired"
     },
-    "statuses": { "0": "Incomplete", "1": "Ready", "2": "Exported", "3": "Declared", "4": "Error" },
-    "guestKinds": { "0": "Vietnamese", "1": "Foreign", "2": "No guest" },
-    "exportResults": { "0": "Creating", "1": "Succeeded", "2": "Partially succeeded", "3": "Failed" },
-    "deadlineStates": { "0": "Overdue", "1": "Not yet due", "2": "Deadline unknown", "3": "All undeclared" },
+    "statuses": {
+      "0": "Incomplete",
+      "1": "Ready",
+      "2": "Exported",
+      "3": "Declared",
+      "4": "Error"
+    },
+    "guestKinds": {
+      "0": "Vietnamese",
+      "1": "Foreign",
+      "2": "No guest"
+    },
+    "exportResults": {
+      "0": "Creating",
+      "1": "Succeeded",
+      "2": "Partially succeeded",
+      "3": "Failed"
+    },
+    "deadlineStates": {
+      "0": "Overdue",
+      "1": "Not yet due",
+      "2": "Deadline unknown",
+      "3": "All undeclared"
+    },
     "fullName": "Full name",
     "nationalityName": "Nationality",
     "guestKind": "Guest type",
@@ -50,6 +70,7 @@
     "noGuest": "No guest",
     "needCancel": "Declaration to cancel",
     "systemUser": "System",
+    "unknownUser": "Unknown",
     "yes": "Yes",
     "no": "No",
     "viewDetail": "View details",
@@ -136,8 +157,8 @@
     },
     "exportConfirm": {
       "title": "Export declaration file?",
-      "note": "{{n}} records will become Exported. The file contains the guests' full ID numbers and is deleted after at most {{h}} hours; submit it to the portal, then confirm under Confirm declared.",
-      "noteNoHours": "{{n}} records will become Exported. The file contains the guests' full ID numbers and is deleted after a while; submit it to the portal, then confirm under Confirm declared.",
+      "note": "{{n}} records will become Exported. The file contains the guests' full ID numbers and is deleted after at most {{h}} hours; submit it to the portal, then select the records and use Actions, Confirm declared.",
+      "noteNoHours": "{{n}} records will become Exported. The file contains the guests' full ID numbers and is deleted after a while; submit it to the portal, then select the records and use Actions, Confirm declared.",
       "formatWarn": "Trial format, not yet following the portal schema.",
       "count": "Records",
       "batches": "Will create",
@@ -267,17 +288,23 @@
     },
     "guest": {
       "title": "Guest register",
-      "mode": "Date filter type",
-      "modeDay": "One day",
-      "modeRange": "Date range",
-      "day": "Stay date",
       "from": "From date",
       "to": "To date",
       "nationality": "Nationality",
-      "nationalityKinds": { "0": "All", "1": "Domestic", "2": "Foreign" },
+      "nationalityKinds": {
+        "0": "All",
+        "1": "Domestic",
+        "2": "Foreign"
+      },
       "state": "Declaration status",
       "allStates": "All",
-      "states": { "0": "Incomplete", "1": "Waiting to declare", "2": "Declared", "3": "Error", "4": "No record" },
+      "states": {
+        "0": "Incomplete",
+        "1": "Waiting to declare",
+        "2": "Declared",
+        "3": "Error",
+        "4": "No record"
+      },
       "view": "View",
       "reset": "Reset filters",
       "export": "Export Excel",
@@ -318,6 +345,39 @@
         "tooMany": "More than 5,000 rows, narrow the filters",
         "running": "Processing"
       }
+    },
+    "merged": {
+      "policeList": "Police guest list",
+      "missingRooms": "{{n}} occupied rooms have no declaration record.",
+      "refreshShort": "Refresh",
+      "refreshHint": "Refreshes the arrival dates being filtered; without a date filter, the last 31 days",
+      "overdue": "Overdue ({{n}})",
+      "overdueTip": "Vietnamese {{vn}} · Foreign {{foreign}} · No guest yet {{noGuest}} · Deadline unknown {{undetermined}} · Counted at {{time}}",
+      "obsolete": "Obsolete",
+      "quickLabel": "Quick filters",
+      "badgeCancel": "Cancel due",
+      "badgeObsolete": "Obsolete",
+      "noIdDocument": "No ID document",
+      "issue": "Missing / Error",
+      "deadlineAt": "Deadline: {{at}}",
+      "timeHint": "Time left or overdue against the deadline, counted when the list was loaded",
+      "exportEligible": "Export file ({{n}} eligible)",
+      "reportErrorN": "Report error ({{n}})",
+      "redeclareN": "Redeclare ({{n}})",
+      "batchFilter": "Showing the records of batch {{id}}.",
+      "clearBatchFilter": "Clear batch filter",
+      "viewBatchRows": "View records in batch",
+      "emptyAll": "No declaration records yet. Records are created when guests check in to a room.",
+      "printBack": "Back to the list",
+      "printNow": "Print this page",
+      "personalChips": "Personal data list type",
+      "keywordHint": "Name / booking code"
+    },
+    "errorCodes": {
+      "KHONG_DOC_DUOC_GIAY_TO": "ID document unreadable",
+      "LOI_TAO_FILE": "File creation failed",
+      "CONG_TU_CHOI": "Rejected by the portal",
+      "other": "Other error"
     }
   }
 }

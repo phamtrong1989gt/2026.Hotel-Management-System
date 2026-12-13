@@ -13,6 +13,7 @@ import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, Routes } from '@angular/router';
 import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { shiftCashUrl, shiftRequestsUrl } from './shift/shift.util';
+import { declarationRedirectUrl } from './declaration/declaration.util';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -394,49 +395,50 @@ export const MAIN_ROUTES: Routes = [
 
   // ── module 37 Declaration (MOD-07 · F-07-01, 02, 03, 04, 06, 07 — A-120) ──
   {
-    path: 'declaration',   // = RouterLink của adm.RoleController Declaration (script sso-108) — KHÔNG đổi; M1 «Danh sách khách cần khai báo»; đích FixLink NA-05 / NA-31 `/main/declaration?…`
+    path: 'declaration',   // = RouterLink của adm.RoleController Declaration (script sso-108) — KHÔNG đổi; màn gộp «Khai báo lưu trú»; đích FixLink NA-05 / NA-31 `/main/declaration?…`
     loadComponent: () => import('./declaration/declaration.component').then(c => c.DeclarationComponent),
     data: { breadcrumb: '' }
   },
+  // Đường của các màn cũ (đợt gộp 2026-12-13, decisions #22–#24): chuyển hướng về màn gộp, giữ đúng ý (bộ lọc / hộp cần mở) — đích của FixLink NA-05 / NA-31, kiểm toán đêm, báo cáo vận hành.
   {
-    path: 'declaration/export',   // M4 «Xuất file khai báo» · Hồ sơ đủ điều kiện xuất — cùng controller Declaration (quyền Index / Export / Detail)
-    loadComponent: () => import('./declaration/export/declaration-export.component').then(c => c.DeclarationExportComponent),
-    data: { breadcrumb: '' }
+    path: 'declaration/export',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/export/batches',   // M4 · Lô đã xuất (tab con) — quyền Index / Export
-    loadComponent: () => import('./declaration/export/declaration-export-batches.component').then(c => c.DeclarationExportBatchesComponent),
-    data: { breadcrumb: '' }
+    path: 'declaration/export/batches',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/process',   // M7 «Xác nhận đã khai báo» — quyền Index / Detail / Confirm / ReportError / Retry / Redeclare
-    loadComponent: () => import('./declaration/process/declaration-process.component').then(c => c.DeclarationProcessComponent),
-    data: { breadcrumb: '' }
+    path: 'declaration/process',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/overdue',   // M12 «Nhắc khai báo quá hạn» — quyền Index / Detail
-    loadComponent: () => import('./declaration/overdue/declaration-overdue.component').then(c => c.DeclarationOverdueComponent),
-    data: { breadcrumb: '' }
+    path: 'declaration/overdue',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/personal-data',   // M13 «Đã dọn» (F-07-06, chỉ đọc) — quyền Index
-    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
-    data: { breadcrumb: '', view: 0 }
+    path: 'declaration/personal-data',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/personal-data/pending',   // M14 «Chờ dọn khi hết thời hạn lưu» — quyền Index
-    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
-    data: { breadcrumb: '', view: 1 }
+    path: 'declaration/personal-data/pending',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/personal-data/expired',   // M15 «Hết thời hạn lưu» — quyền Index
-    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
-    data: { breadcrumb: '', view: 2 }
+    path: 'declaration/personal-data/expired',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   {
-    path: 'declaration/guest-list',   // M16 «Danh sách khách lưu trú giao công an» — quyền Index (Xem) / Export (Xuất Excel, In)
-    loadComponent: () => import('./declaration/guest-list/declaration-guest-list.component').then(c => c.DeclarationGuestListComponent),
-    data: { breadcrumb: '' }
+    path: 'declaration/guest-list',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(declarationRedirectUrl(state.url))],
+    children: [],
   },
   // ── hết module 37 ──
 

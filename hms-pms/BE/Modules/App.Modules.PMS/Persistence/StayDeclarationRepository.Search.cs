@@ -131,7 +131,10 @@ public partial class StayDeclarationRepository
     /// <param name="filter">Điều kiện (cột + chiều sắp).</param>
     /// <returns>Truy vấn đã sắp.</returns>
     private static IQueryable<StayDeclaration> Ordered(IQueryable<StayDeclaration> query, StayDeclarationFilter filter)
-        => string.IsNullOrEmpty(filter.SortBy)
-            ? query.OrderBy(x => x.CustomerId == null ? 0 : 1).ThenBy(x => x.ArrivedAt).ThenBy(x => x.Id)
-            : query.OrderByDynamic(filter.SortBy, filter.Ascending).ThenBy(x => x.Id);
+    {
+        if (!string.IsNullOrEmpty(filter.SortBy)) return query.OrderByDynamic(filter.SortBy, filter.Ascending).ThenBy(x => x.Id);
+        return filter.NewestFirst
+            ? query.OrderByDescending(x => x.ArrivedAt).ThenByDescending(x => x.Id)
+            : query.OrderBy(x => x.CustomerId == null ? 0 : 1).ThenBy(x => x.ArrivedAt).ThenBy(x => x.Id);
+    }
 }

@@ -27,6 +27,10 @@
 
 Mỗi lần đổi `Status` ghi MỘT dòng `StayDeclarationHistory` (R-07-01-23); `IsObsolete` đổi do làm mới ⇒ thêm dòng `OBSOLETE` (`FromStatus` trống) (R-07-01-51).
 
+## Màn (từ đợt gộp 2026-12-13 — decisions #22–#24)
+
+Một màn «Khai báo lưu trú» cho K43…K49: lọc chip trạng thái / «Quá hạn», chọn dòng ⇒ Xuất file (K45), Xác nhận (K46), Báo lỗi (K47), Khai báo lại (K49); Thử lại (K48) là nút dòng. Cờ `CanExport` / `CanConfirm` / `CanReportError` / `CanRetry` / `CanRedeclare` do máy chủ tính cùng luật với lệnh. «Xuất tất cả theo bộ lọc» chỉ lấy Sẵn sàng (#23). Lô đã xuất, dữ liệu cá nhân, danh sách giao công an là hộp danh sách.
+
 ## Bước làm mới chung (DeclarationRefresher)
 
 1. Đọc phòng-đơn (trạng thái, phòng, giờ nhận thực / dự kiến, giờ trả, `StatusDateSystem`) → khách trong phòng (`CheckOutTime`, `NoIdDocument`) → khách (9 cột R-07-01-35, cùng khách sạn; khách không thấy ⇒ bỏ qua) → quốc tịch (kể cả ngừng dùng).

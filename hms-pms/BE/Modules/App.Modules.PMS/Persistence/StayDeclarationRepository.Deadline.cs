@@ -25,9 +25,32 @@ public partial class StayDeclarationRepository
         };
         var total = await query.CountAsync(ct);
         var page = Math.Max(pageIndex, 1);
-        var items = await query.OrderBy(y => y.Deadline == null ? 1 : 0).ThenBy(y => y.Deadline).ThenBy(y => y.Row.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        // ListStandard.ValidateSortBy giữ nguyên chữ FE gửi (arrivedAt · fullName · status) ⇒ so không phân biệt hoa thường.
+        var ordered = filter.SortBy?.ToUpperInvariant() switch
+        {
+            "ARRIVEDAT" => filter.Ascending ? query.OrderBy(y => y.Row.ArrivedAt) : query.OrderByDescending(y => y.Row.ArrivedAt),
+            "FULLNAME" => filter.Ascending ? query.OrderBy(y => y.Row.FullName) : query.OrderByDescending(y => y.Row.FullName),
+            "STATUS" => filter.Ascending ? query.OrderBy(y => y.Row.Status) : query.OrderByDescending(y => y.Row.Status),
+            "ID" => filter.Ascending ? query.OrderBy(y => y.Row.Id) : query.OrderByDescending(y => y.Row.Id),
+            // hạn cũ nhất trước (R-07-04-14); cùng hạn thì đến trước xếp trước. So hạn tới PHÚT: hạn tính tại CSDL còn giữ phần lẻ của giây (datetime2) nên so thẳng sẽ xếp «cùng hạn» theo phần lẻ đó.
+            _ => query.OrderBy(y => y.Deadline == null ? 1 : 0).ThenBy(y => y.Deadline!.Value.Date).ThenBy(y => y.Deadline!.Value.Hour).ThenBy(y => y.Deadline!.Value.Minute).ThenBy(y => y.Row.ArrivedAt),
+        };
+        var items = await ordered.ThenBy(y => y.Row.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return (items, total);
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<EStayDeclarationStatus, int>> CountByStatusOverdueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(deadline);
+        var now = deadline.Now;
+        var counts = await WithDeadline(await FilteredAsync(filter, ct), deadline)
+            .Where(y => y.Deadline != null && y.Deadline < now && !y.Exempt)
+            .GroupBy(y => y.Row.Status)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        return counts.ToDictionary(x => x.Key, x => x.Count);
     }
 
     /// <inheritdoc />

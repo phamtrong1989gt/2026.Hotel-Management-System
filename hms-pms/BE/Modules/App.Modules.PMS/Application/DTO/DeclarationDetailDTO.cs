@@ -30,6 +30,15 @@ public class DeclarationDetailDTO : DeclarationItemDTO
     /// <summary>Người sửa gần nhất.</summary>
     public int? UpdatedUser { get; set; }
 
+    /// <summary>Tên người xác nhận Đã khai báo.</summary>
+    public string? DeclaredByName { get; set; }
+
+    /// <summary>Tên người tạo.</summary>
+    public string? CreatedUserName { get; set; }
+
+    /// <summary>Tên người sửa gần nhất.</summary>
+    public string? UpdatedUserName { get; set; }
+
     /// <summary>Lô xuất gần nhất (trống khi chưa xuất).</summary>
     public DeclarationExportBatchDTO? LastExport { get; set; }
 }

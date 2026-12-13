@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `b21eda55f2b7084b`
-- Đã sinh: spec 7 tệp · BE (lượt 1) · test BE; FE ở lượt 2
-- Drift OPEN: 1
+- Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `72fa550182248ab0`
+- Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách) — đã rà soát độc lập, sửa đủ và ghi history; chờ dev xem thật
+- Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- pt-dev lượt 2 (FE M1…M16) theo screens.yaml; dev chạy sso-108 + tạo hai bảng mới.
+- (2026-12-13, decisions #22–#24) Đã áp bản mẫu vào màn thật. Đã review + ghi history. Đã chụp màn thật có 9 hồ sơ (lưới, chi tiết, chọn dòng, hộp xuất, Quá hạn). Còn: dev bấm thử Xuất file → Xác nhận đã khai báo / Báo lỗi / Khai báo lại, «Lô đã xuất» có dữ liệu, in giấy, ba hộp, bản in, link cũ (backlog «Đợt gộp màn»).
+- (2026-12-10, từ Reservation #130) Gộp `NaturalKey` về một chỗ — xem [backlog.md](backlog.md) mục cuối.
+- Dev chạy sso-108 + tạo hai bảng mới (nếu chưa).
 
 ## Không đụng
 

@@ -1,7 +1,7 @@
 {
   "declaration": {
     "helpTitle": "Khai báo lưu trú",
-    "helpBody": "Hồ sơ khai báo được lập khi khách vào phòng; bấm Làm mới dữ liệu để tính lại theo khoảng ngày đến (tối đa 31 ngày).\nNăm trạng thái: Chưa đủ (còn thiếu dữ liệu) · Sẵn sàng (đủ dữ liệu, chưa xuất) · Đã xuất (đã có file, chờ nộp lên cổng) · Đã khai báo · Lỗi.\nCột Hạn là thời điểm phải khai báo; Nhắc quá hạn liệt kê hồ sơ quá hạn hoặc sắp đến hạn.\nPhần mềm xuất file để Lễ tân tự nộp lên cổng công an, không gửi thẳng.",
+    "helpBody": "Hồ sơ khai báo được lập khi khách vào phòng; bấm Làm mới dữ liệu để tính lại.\nNăm trạng thái: Chưa đủ · Sẵn sàng · Đã xuất · Đã khai báo · Lỗi.\nChọn dòng rồi bấm Hành động để xuất file, xác nhận đã khai báo, báo lỗi hoặc khai báo lại.\nPhần mềm xuất file để Lễ tân tự nộp lên cổng công an, không gửi thẳng.",
     "tabs": {
       "list": "Danh sách khách",
       "export": "Xuất file",
@@ -15,10 +15,30 @@
       "personalPending": "Chờ dọn khi hết thời hạn lưu",
       "personalExpired": "Hết thời hạn lưu"
     },
-    "statuses": { "0": "Chưa đủ", "1": "Sẵn sàng", "2": "Đã xuất", "3": "Đã khai báo", "4": "Lỗi" },
-    "guestKinds": { "0": "Việt Nam", "1": "Nước ngoài", "2": "Chưa có khách" },
-    "exportResults": { "0": "Đang tạo", "1": "Thành công", "2": "Thành công một phần", "3": "Lỗi" },
-    "deadlineStates": { "0": "Quá hạn", "1": "Còn hạn", "2": "Chưa xác định hạn", "3": "Tất cả chưa khai báo" },
+    "statuses": {
+      "0": "Chưa đủ",
+      "1": "Sẵn sàng",
+      "2": "Đã xuất",
+      "3": "Đã khai báo",
+      "4": "Lỗi"
+    },
+    "guestKinds": {
+      "0": "Việt Nam",
+      "1": "Nước ngoài",
+      "2": "Chưa có khách"
+    },
+    "exportResults": {
+      "0": "Đang tạo",
+      "1": "Thành công",
+      "2": "Thành công một phần",
+      "3": "Lỗi"
+    },
+    "deadlineStates": {
+      "0": "Quá hạn",
+      "1": "Còn hạn",
+      "2": "Chưa xác định hạn",
+      "3": "Tất cả chưa khai báo"
+    },
     "fullName": "Họ tên",
     "nationalityName": "Quốc tịch",
     "guestKind": "Loại khách",
@@ -50,6 +70,7 @@
     "noGuest": "Chưa có khách",
     "needCancel": "Cần huỷ khai báo",
     "systemUser": "Hệ thống",
+    "unknownUser": "Không rõ",
     "yes": "Có",
     "no": "Không",
     "viewDetail": "Xem chi tiết",
@@ -136,8 +157,8 @@
     },
     "exportConfirm": {
       "title": "Xuất file khai báo?",
-      "note": "{{n}} hồ sơ sẽ chuyển sang Đã xuất. File chứa số giấy tờ đầy đủ của khách và tự xoá sau tối đa {{h}} giờ; nộp file lên cổng rồi xác nhận ở Xác nhận đã khai báo.",
-      "noteNoHours": "{{n}} hồ sơ sẽ chuyển sang Đã xuất. File chứa số giấy tờ đầy đủ của khách và tự xoá sau một thời gian; nộp file lên cổng rồi xác nhận ở Xác nhận đã khai báo.",
+      "note": "{{n}} hồ sơ sẽ chuyển sang Đã xuất. File chứa số giấy tờ đầy đủ của khách và tự xoá sau tối đa {{h}} giờ; nộp file lên cổng, sau đó chọn hồ sơ trên danh sách và bấm «Xác nhận đã khai báo» ở nút Hành động.",
+      "noteNoHours": "{{n}} hồ sơ sẽ chuyển sang Đã xuất. File chứa số giấy tờ đầy đủ của khách và tự xoá sau một thời gian; nộp file lên cổng, sau đó chọn hồ sơ trên danh sách và bấm «Xác nhận đã khai báo» ở nút Hành động.",
       "formatWarn": "Định dạng chạy thử, chưa theo lược đồ của cổng.",
       "count": "Số hồ sơ",
       "batches": "Sẽ tạo",
@@ -267,17 +288,23 @@
     },
     "guest": {
       "title": "Danh sách khách lưu trú",
-      "mode": "Kiểu lọc ngày",
-      "modeDay": "Một ngày",
-      "modeRange": "Khoảng ngày",
-      "day": "Ngày lưu trú",
       "from": "Từ ngày",
       "to": "Đến ngày",
       "nationality": "Quốc tịch",
-      "nationalityKinds": { "0": "Tất cả", "1": "Trong nước", "2": "Nước ngoài" },
+      "nationalityKinds": {
+        "0": "Tất cả",
+        "1": "Trong nước",
+        "2": "Nước ngoài"
+      },
       "state": "Trạng thái khai báo",
       "allStates": "Tất cả",
-      "states": { "0": "Chưa đủ", "1": "Chờ khai báo", "2": "Đã khai báo", "3": "Lỗi", "4": "Chưa có hồ sơ" },
+      "states": {
+        "0": "Chưa đủ",
+        "1": "Chờ khai báo",
+        "2": "Đã khai báo",
+        "3": "Lỗi",
+        "4": "Chưa có hồ sơ"
+      },
       "view": "Xem",
       "reset": "Đặt lại bộ lọc",
       "export": "Xuất Excel",
@@ -318,6 +345,39 @@
         "tooMany": "Kết quả vượt 5.000 dòng, hãy thu hẹp bộ lọc",
         "running": "Đang xử lý"
       }
+    },
+    "merged": {
+      "policeList": "Danh sách giao công an",
+      "missingRooms": "{{n}} phòng đang ở chưa có hồ sơ khai báo.",
+      "refreshShort": "Làm mới",
+      "refreshHint": "Làm mới theo khoảng Ngày đến đang lọc; không lọc ngày thì làm mới 31 ngày gần nhất",
+      "overdue": "Quá hạn ({{n}})",
+      "overdueTip": "Việt Nam {{vn}} · Nước ngoài {{foreign}} · Chưa có khách {{noGuest}} · Chưa xác định hạn {{undetermined}} · Tính lúc {{time}}",
+      "obsolete": "Hết hiệu lực",
+      "quickLabel": "Lọc nhanh",
+      "badgeCancel": "Cần huỷ",
+      "badgeObsolete": "Hết hiệu lực",
+      "noIdDocument": "Không có giấy tờ",
+      "issue": "Còn thiếu / Lỗi",
+      "deadlineAt": "Hạn: {{at}}",
+      "timeHint": "Thời gian còn lại hoặc đã trễ so với Hạn, tính lúc tải danh sách",
+      "exportEligible": "Xuất file ({{n}} đủ điều kiện)",
+      "reportErrorN": "Báo lỗi ({{n}})",
+      "redeclareN": "Khai báo lại ({{n}})",
+      "batchFilter": "Đang xem hồ sơ của lô {{id}}.",
+      "clearBatchFilter": "Bỏ lọc lô",
+      "viewBatchRows": "Xem hồ sơ trong lô",
+      "emptyAll": "Chưa có hồ sơ khai báo. Hồ sơ được lập khi khách vào phòng.",
+      "printBack": "Quay lại danh sách",
+      "printNow": "In trang này",
+      "personalChips": "Loại danh sách dữ liệu cá nhân",
+      "keywordHint": "Tên / mã đặt"
+    },
+    "errorCodes": {
+      "KHONG_DOC_DUOC_GIAY_TO": "Không đọc được giấy tờ",
+      "LOI_TAO_FILE": "Lỗi tạo file",
+      "CONG_TU_CHOI": "Cổng từ chối",
+      "other": "Lỗi khác"
     }
   }
 }

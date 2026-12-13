@@ -1,3 +1,4 @@
+using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -8,6 +9,7 @@ using PTCore.Application;
 using PTCore.Common;
 using PTCore.Modules.Category.Domain;
 using PTCore.Modules.Category.Persistence;
+using PTCore.Modules.Identity.Persistence;
 using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Application;
@@ -43,6 +45,7 @@ public partial class DeclarationService : IDeclarationService
     private readonly IExportService _export;
     private readonly IDeclarationFileStore _files;
     private readonly IDeclarationRowLock _rowLock;
+    private readonly IUserRepository _users;
     private readonly ICommandRequestRepository _requests;
     private readonly CommandRequestGuard _guard;
 
@@ -92,7 +95,8 @@ public partial class DeclarationService : IDeclarationService
         ITransactionExecutor transaction,
         IExportService export,
         IDeclarationFileStore files,
-        IDeclarationRowLock rowLock)
+        IDeclarationRowLock rowLock,
+        IUserRepository users)
     {
         _logger = logger;
         _declarations = declarations;
@@ -114,6 +118,7 @@ public partial class DeclarationService : IDeclarationService
         _export = export;
         _files = files;
         _rowLock = rowLock;
+        _users = users;
         _requests = requests;
         _guard = new CommandRequestGuard(requests, transaction, logger);
     }
@@ -292,7 +297,7 @@ public partial class DeclarationService : IDeclarationService
         item.BookingReference = bookings.GetValueOrDefault(row.ReservationId);
         item.RoomId = row.RoomId;
         item.RoomCode = row.RoomId is { } roomId ? codes.GetValueOrDefault(roomId) : null;
-        item.FullName = row.IsPersonalDataCleared ? DeclarationRules.AnonymizedName : row.CustomerId is null ? StayDeclarationMissingCodes.Label(StayDeclarationMissingCodes.NoGuest) : row.FullName;
+        item.FullName = DisplayName(row);
         item.NationalityId = row.NationalityId;
         item.NationalityCode = row.NationalityCode;
         item.NationalityName = nationality?.Name;
@@ -308,8 +313,13 @@ public partial class DeclarationService : IDeclarationService
         item.MissingLabels = missing.Select(StayDeclarationMissingCodes.Label).ToList();
         item.Deadline = row.Status == EStayDeclarationStatus.Declared ? null : deadline;
         item.DeadlineState = state;
-        item.MinutesOverdue = deadline is { } due && row.Status != EStayDeclarationStatus.Declared ? (int)Math.Floor((now - due).TotalMinutes) : null;
+        item.MinutesOverdue = deadline is { } due && row.Status != EStayDeclarationStatus.Declared && !overdueExempt ? (int)Math.Floor((now - due).TotalMinutes) : null;
         item.IsOverdue = state == 0 && !row.IsObsolete && !row.IsPersonalDataCleared && row.CheckinRevertedAt is null;
+        item.CanExport = DeclarationRules.CanExport(row);
+        item.CanConfirm = DeclarationRules.CanConfirm(row);
+        item.CanReportError = DeclarationRules.CanReportError(row);
+        item.CanRetry = DeclarationRules.CanRetry(row);
+        item.CanRedeclare = DeclarationRules.CanRedeclare(row);
         item.LastExportId = row.LastExportId;
         item.LastExportedAt = row.LastExportId is { } exportId && exports.TryGetValue(exportId, out var exportedAt) ? exportedAt : null;
         item.Note = row.Note;
@@ -324,6 +334,24 @@ public partial class DeclarationService : IDeclarationService
         item.BirthdayHint = birthdays is not null && row.CustomerId is { } cid && birthdays.TryGetValue(cid, out var birthday) && birthday is null
             ? $"Nhập ngày sinh để được miễn giấy tờ (nếu dưới {settings.NoIdAgeThreshold} tuổi)"
             : null;
+    }
+
+    /// <summary>Hàm làm gì: tên hiển thị của hồ sơ (đã dọn ⇒ tên ẩn danh; dòng thiếu khách ⇒ nhãn). Tham số: hồ sơ. Trả về: tên. Tác dụng phụ: không.</summary>
+    private static string? DisplayName(StayDeclaration row)
+        => row.IsPersonalDataCleared ? DeclarationRules.AnonymizedName
+            : row.CustomerId is null ? StayDeclarationMissingCodes.Label(StayDeclarationMissingCodes.NoGuest)
+            : row.FullName;
+
+    /// <summary>Hàm làm gì: tên người dùng theo mã (0 = Hệ thống). Tham số: các mã; token huỷ. Trả về: từ điển mã → tên. Tác dụng phụ: một lần đọc.</summary>
+    private async Task<Dictionary<int, string>> UserNamesAsync(IEnumerable<int> userIds, CancellationToken ct)
+    {
+        var wanted = userIds.Where(x => x > 0).Distinct().ToList();
+        var names = new Dictionary<int, string> { [0] = "Hệ thống" };
+        if (wanted.Count == 0) return names;
+        var users = await _users.GetAllAsync(x => wanted.Contains(x.Id), ct);
+        foreach (var user in users)
+            names[user.Id] = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName ?? user.Id.ToString(CultureInfo.InvariantCulture) : user.DisplayName;
+        return names;
     }
 
     /// <summary>Hàm làm gì: dựng DTO của lô (R-07-02-22: <c>CanDownload</c>). Tham số: lô; giờ hiện tại. Trả về: DTO. Tác dụng phụ: không.</summary>

@@ -34,8 +34,8 @@ Chức năng thuộc §4 của tệp luồng `16_NEW_BusinessFlow.md` ("Danh sá
 
 ## Luồng chính
 **Xem danh sách** (M07-F07-VIEW)
-1. Người dùng mở chức năng với khách sạn đang mở: hiện bộ lọc mặc định (kiểu Một ngày, ngày hệ thống), chưa chạy.
-2. Chọn kiểu lọc ngày, ngày hoặc khoảng ngày, quốc tịch, trạng thái khai báo, số phòng, số dòng mỗi trang; bấm Xem. Khoảng ngày quá 31 ngày thì báo "Khoảng ngày tối đa 31 ngày" và không chạy.
+1. Người dùng mở chức năng với khách sạn đang mở: hiện bộ lọc mặc định (Từ ngày và Đến ngày đều là ngày hệ thống), chưa chạy.
+2. Chọn Từ ngày và Đến ngày (xem một ngày thì để hai ngày bằng nhau), quốc tịch, trạng thái khai báo, số phòng, số dòng mỗi trang; bấm Xem. Khoảng ngày quá 31 ngày thì báo "Khoảng ngày tối đa 31 ngày" và không chạy.
 3. Máy chủ kiểm quyền xem và ghi một dòng nhật ký thao tác của lõi (xong mới trả dữ liệu; ghi lỗi thì hiện "Không ghi được nhật ký thao tác, vui lòng thử lại." và không trả danh sách).
 4. Đọc phòng-đơn Checkin và Checkout của khách sạn giao khoảng ngày lọc (VW-03), khách theo phòng-đơn (VW-21) cùng khoảng ngày giao, bỏ khách đã rời phòng trước ngày đầu khoảng lọc.
 5. Đọc khách (VW-09, theo lô tối đa 100 mã, tám cột) và loại, số giấy tờ của khách của trang (VW-18, một lệnh theo lô), quốc tịch (VW-10), số phòng (VW-07), hồ sơ khai báo cùng (`HotelId`, phòng-đơn, khách); ghép dòng, lọc quốc tịch, trạng thái khai báo, số phòng, sắp xếp, đánh STT, đếm tổng, trả trang. Không có dòng: "Không có khách lưu trú trong khoảng ngày đã chọn."
@@ -59,8 +59,8 @@ Chức năng thuộc §4 của tệp luồng `16_NEW_BusinessFlow.md` ("Danh sá
 | R-07-07-7 | Phòng-đơn đã Check-in mà chưa gán khách KHÔNG có dòng (danh sách chỉ gồm khách; phòng-đơn chưa có khách được nhắc ở F-07-04). | BR-M07-074, OQ-M07-028 [CẦN XÁC NHẬN] |
 | R-07-07-8 | Phòng-đơn trả phòng sáng ngày D không giao ngày D (khoảng [ngày nhận, ngày trả)) nên không nằm trong danh sách ngày D; muốn thấy khách vừa trả phòng thì chọn Khoảng ngày gồm cả ngày D trừ 1. | BR-M07-074, VW-03, OQ-M07-027 [CẦN XÁC NHẬN] |
 | R-07-07-9 | Thứ tự cố định: số phòng tăng dần theo thứ tự tự nhiên (phòng 2 trước phòng 10 và phòng 201), rồi họ tên tăng dần theo bảng chữ cái tiếng Việt, rồi mã khách tăng dần; tiêu đề cột KHÔNG sắp xếp được. STT đánh từ 1 liên tục trên toàn kết quả, không đánh lại theo trang. Dòng Tổng số khách bằng số dòng của toàn kết quả đang lọc, không chỉ trang đang xem. | BR-M07-074, AC-M07-095, AC-M07-097 |
-| R-07-07-10 | Bộ lọc mặc định: Kiểu lọc ngày Một ngày; Ngày lưu trú, Từ ngày và Đến ngày bằng ngày hệ thống (VW-01); Quốc tịch Tất cả; Trạng thái khai báo Tất cả; Số phòng trống; 50 dòng mỗi trang (chọn 20, 50 hoặc 100). Khách sạn chưa có ngày hệ thống thì ô ngày trống và nút Xem khoá. Nút `Đặt lại bộ lọc` đưa mọi ô về mặc định và không chạy lại. | BR-M07-075, VW-01, AC-M07-096 |
-| R-07-07-11 | Kiểu Khoảng ngày: Từ ngày không sau Đến ngày và số ngày tính cả hai đầu tối đa 31; vượt thì báo "Khoảng ngày tối đa 31 ngày" và không chạy. Nút Xem khoá khi ô ngày đang dùng trống, khi Từ ngày sau Đến ngày hoặc khi đang chạy. | BR-M07-075, AC-M07-096 |
+| R-07-07-10 | Bộ lọc mặc định: Từ ngày và Đến ngày bằng ngày hệ thống (VW-01), tức mặc định xem đúng một ngày [dev duyệt 2026-12-09, UI/UX đợt 4: bỏ lựa chọn «Một ngày / Khoảng ngày»]; Quốc tịch Tất cả; Trạng thái khai báo Tất cả; Số phòng trống; 50 dòng mỗi trang (chọn 20, 50 hoặc 100). Khách sạn chưa có ngày hệ thống thì ô ngày trống và nút Xem khoá. Nút `Đặt lại bộ lọc` đưa mọi ô về mặc định và không chạy lại. | BR-M07-075, VW-01, AC-M07-096 |
+| R-07-07-11 | Khoảng ngày (luôn là Từ ngày – Đến ngày): Từ ngày không sau Đến ngày và số ngày tính cả hai đầu tối đa 31; vượt thì báo "Khoảng ngày tối đa 31 ngày" và không chạy. Nút Xem khoá khi ô ngày đang dùng trống, khi Từ ngày sau Đến ngày hoặc khi đang chạy. | BR-M07-075, AC-M07-096 |
 | R-07-07-12 | Bộ lọc Quốc tịch: Trong nước là khách có quốc tịch nội tệ (`Nationality.IsMainCurrency` true, A-15, thay `IsDomestic` của SRS), Nước ngoài là `IsMainCurrency` false, tra theo `NationalityId` của khách qua VW-10 (kể cả bản ghi Ngừng sử dụng); khách có quốc tịch không tra được chỉ hiện khi chọn Tất cả; KHÔNG so mã quốc tịch với danh sách mã. Đổi cờ ở lõi có hiệu lực ngay ở lần Xem kế tiếp. | BR-M07-075, BR-M07-015, A-15, A-58, AC-M07-097 |
 | R-07-07-13 | Số phòng khớp ĐÚNG `Room.Code` của phòng-đơn (không phân biệt chữ hoa chữ thường, bỏ khoảng trắng hai đầu; "201" không khớp "2010"); trống là mọi phòng. Các bộ lọc kết hợp bằng "và"; lọc, sắp xếp, đếm và phân trang ở máy chủ (mặc định 50, tối đa 100 dòng mỗi trang). | BR-M07-075, DC-14, AC-M07-097 |
 | R-07-07-14 | Cột Trạng thái khai báo lấy từ hồ sơ `StayDeclaration` cùng (`HotelId`, phòng-đơn, khách) có `IsObsolete` false: `Status` 0 hiện "Chưa đủ"; 1 (Sẵn sàng) và 2 (Đã xuất) hiện "Chờ khai báo"; 3 hiện "Đã khai báo"; 4 hiện "Lỗi"; khách chưa có hồ sơ như vậy hiện "Chưa có hồ sơ". | BR-M07-076, SM-07, AC-M07-098 |
@@ -81,7 +81,7 @@ Chức năng thuộc §4 của tệp luồng `16_NEW_BusinessFlow.md` ("Danh sá
 | R-07-07-29 | In mở bản xem trước in của trình duyệt (máy chủ KHÔNG dựng PDF), cùng nội dung và cùng bộ lọc với tệp Excel: đầu in (tên, địa chỉ, mã số thuế; tiêu đề; khoảng ngày; ngày giờ in; người lập), bảng mười một cột lặp lại dòng tiêu đề ở mỗi trang in, dòng Tổng số khách ở cuối, chân in có chỗ ký của "Người lập" và "Đại diện khách sạn". Ngày giờ lập là giờ máy chủ UTC+7 lúc bấm; người lập là tên người dùng core (DC-07). | BR-M07-083, DC-07, AC-M07-106 |
 | R-07-07-30 | Số liệu của tệp Excel và bản in là của lần chạy lại lúc bấm Xuất hoặc In (có thể khác lần Xem nếu dữ liệu đổi giữa hai lần), ngày giờ lập ghi đúng thời điểm chạy lại. | BR-M07-082, BR-M07-083 |
 | R-07-07-31 | Xuất Excel và In chỉ chạy khi kết quả lọc có từ 1 đến 5.000 dòng: không có dòng thì hai nút khoá; vượt 5.000 dòng thì KHÔNG tạo tệp, KHÔNG mở bản in, KHÔNG đọc VW-18, KHÔNG ghi nhật ký của hành động đó và hiện "Kết quả vượt 5.000 dòng, hãy thu hẹp bộ lọc"; màn hình vẫn xem được kết quả có phân trang. 5.000 là hằng số của chức năng, không phải cấu hình khách sạn. | BR-M07-084, OQ-M07-022 [CẦN XÁC NHẬN], AC-M07-107 |
-| R-07-07-32 | Nhật ký: lõi ghi MỘT dòng vào `adm.Log` cho mỗi lần bấm Xem (đổi trang và đổi số dòng không ghi thêm), Xuất Excel, In; `ObjectType` là chức năng, `DepartmentId` là khách sạn, `Action` là chuỗi do PMS soạn gồm tên thao tác (kèm mã truy vết `M07-F07-VIEW`, `M07-F07-EXPORT` hoặc `M07-F07-PRINT`), `FromDate` và `ToDate` (kiểu Một ngày thì hai ngày bằng nhau), các bộ lọc khác và số dòng (số khách) của kết quả; người thực hiện và thời điểm do lõi ghi (DC-07). | BR-M07-085, DC-07, A-67, AC-M07-108 |
+| R-07-07-32 | Nhật ký: lõi ghi MỘT dòng vào `adm.Log` cho mỗi lần bấm Xem (đổi trang và đổi số dòng không ghi thêm), Xuất Excel, In; `ObjectType` là chức năng, `DepartmentId` là khách sạn, `Action` là chuỗi do PMS soạn gồm tên thao tác (kèm mã truy vết `M07-F07-VIEW`, `M07-F07-EXPORT` hoặc `M07-F07-PRINT`), `FromDate` và `ToDate` (xem một ngày thì hai ngày bằng nhau), các bộ lọc khác và số dòng (số khách) của kết quả; người thực hiện và thời điểm do lõi ghi (DC-07). | BR-M07-085, DC-07, A-67, AC-M07-108 |
 | R-07-07-33 | Nhật ký của chức năng này chỉ chứa khoảng ngày, bộ lọc và số dòng; KHÔNG chứa số giấy tờ, họ tên, ngày sinh hay địa chỉ của khách, cũng không chứa mã khách của từng dòng. Lõi chỉ ghi thêm, không xoá, nên mọi dữ liệu cá nhân đưa vào nhật ký sẽ ở lại mãi (Q-62 điểm 1). | BR-M07-085, BR-M07-004, D32, Q-62, A-67 [AI đề xuất phần "không có mã khách"] |
 | R-07-07-34 | Nhật ký ghi XONG mới trả dữ liệu: ghi nhật ký lỗi thì KHÔNG trả danh sách, tệp hay số giấy tờ và hiện "Không ghi được nhật ký thao tác, vui lòng thử lại.". | BR-M07-085, AC-M07-108 |
 | R-07-07-35 | Chức năng có ba mã hành động `M07-F07-VIEW`, `M07-F07-EXPORT`, `M07-F07-PRINT`, cả ba khai `default: deny` và không khai `inherit_from`; lõi kiểm quyền theo mã ở mỗi lệnh. Người chỉ có quyền xem xem được danh sách nhưng Xuất Excel và In bị từ chối. Giai đoạn 1 luồng phẳng: mã có sẵn, chưa phân quyền. | BR-M07-086, CR-04, CR-13, D12, AC-M07-109 |
@@ -127,44 +127,26 @@ Chức năng chỉ đọc; các bảng của module khác đọc QUA khung nhìn
 Không ghi `StayDeclarationHistory`, `StayDeclarationExport` hay bảng nghiệp vụ nào; không phát sự kiện; không có tệp hay bản sao danh sách ở máy chủ.
 
 ## Giao diện
+[dev duyệt 2026-12-13] Đợt gộp màn (decisions #22). Màn trang thành hộp `dialog-2xl` «Danh sách khách lưu trú giao công an» mở từ nút đầu màn gộp; cùng ô lọc, cùng 11 cột, `Xem` · `Xuất Excel` · `In`. Route `declaration/guest-list` chuyển hướng về màn gộp và mở hộp.
+
 [dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`, khối `readonly-table` có `paging` và `actions: [Export]`, `g-empty-state`, `g-note` trong `fe-ui-catalog.yaml`; `list.md` L2 và L6); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_danh-sach-khach-luu-tru-giao-cong-an`) và AC-M07-093…139. **SRS chỉ mô tả bằng chữ (bộ lọc, bảng mười một cột, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: nút `In` mở bản xem trước in của trình duyệt cho bảng nhiều trang có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung), và khối `readonly-table` có hàng chứa tới mười một cột với cột Họ và tên cố định.
 
-**Màn và luồng.** M1 Danh sách khách lưu trú (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → `Xuất Excel` tải tệp `.xlsx` ngay; `In` mở bản xem trước in của trình duyệt. Không có hộp xác nhận (SRS: chạy ngay, không hộp thoại, BR-M07-098), không có màn thêm, sửa, xoá. **Màn xem thông tin (D11):** bản ghi 11 trường (đạt tiêu chí a) và người dùng chủ yếu đọc (đạt tiêu chí b), nhưng đề xuất KHÔNG thêm hộp xem một khách: mười một cột đã đủ mọi trường và không có dữ liệu con; hộp xem thêm sẽ là lối đọc số giấy tờ thứ tư ngoài ba hành động đã khai (BR-M07-086, BR-M07-098) — xem UI-07-07-4.
-
-**M1 — Danh sách khách lưu trú.** Màn đứng ở hàng tab đầu trang chung của module "Khai báo lưu trú" cùng F-07-01…06 (UI-07-01-1; luật U21 nên không có `g-header` tiêu đề riêng, UI-07-07-11); tên màn là nhãn của tab. Nút `Xuất Excel` và `In` (`outlined`, giữ chữ; ẩn khi không có quyền xuất hoặc in; khoá khi chưa chạy Xem, kết quả không có dòng, vượt 5.000 dòng hoặc đang xử lý, tooltip nêu lý do) nằm CUỐI hàng lọc, sau `Xem`; nút trợ giúp ở dải hành động của hàng tab.
+**M1 — Danh sách khách lưu trú.** Là hộp danh sách `dialog-2xl` mở từ nút `Danh sách giao công an` của màn gộp (decisions #22). Nút `Xuất Excel` và `In` (`outlined`, giữ chữ; ẩn khi không có quyền xuất hoặc in; khoá khi chưa chạy Xem, kết quả không có dòng, vượt 5.000 dòng hoặc đang xử lý, tooltip nêu lý do) nằm CUỐI hàng lọc, sau `Xem`; nút trợ giúp ở dải hành động của hàng tab.
 
 *Hàng lọc* (MỘT hàng flex-wrap, ô cỡ `sm`, rộng theo nội dung):
 | Ô (nhãn) | Bắt buộc | Loại ô | Ghi chú |
 |---|---|---|---|
-| Kiểu lọc ngày | có | nhóm nút phân đoạn `ct-field type="choice"`: Một ngày · Khoảng ngày (mặc định Một ngày) | đổi kiểu thì hiện ô ngày tương ứng |
-| Ngày lưu trú | có khi Một ngày | ô ngày; mặc định ngày hệ thống | ẩn khi Khoảng ngày |
-| Từ ngày · Đến ngày | có khi Khoảng ngày | hai ô ngày CÙNG MỘT hàng; mặc định ngày hệ thống | lỗi "Khoảng ngày tối đa 31 ngày" dưới ô |
+| Từ ngày · Đến ngày | có | hai ô ngày CÙNG MỘT hàng (hàng lọc là lưới 4 cột: Từ ngày, Đến ngày, Quốc tịch, Trạng thái; Số phòng và các nút xuống hàng dưới); mặc định ngày hệ thống cho cả hai | lỗi "Khoảng ngày tối đa 31 ngày" dưới ô; xem một ngày thì để hai ngày bằng nhau |
 | Quốc tịch | không | ô chọn: Tất cả · Trong nước · Nước ngoài | mặc định Tất cả |
 | Trạng thái khai báo | không | ô chọn: Tất cả · Chưa đủ · Chờ khai báo · Đã khai báo · Lỗi · Quá hạn | mặc định Tất cả |
 | Số phòng | không | ô chữ ≤ 50 ký tự | khớp đúng mã phòng |
-Cuối hàng: nút `Xem` (chính; khoá khi ô ngày đang dùng trống, Từ ngày sau Đến ngày hoặc đang chạy), nút icon `Đặt lại bộ lọc` (không chạy lại), rồi `Xuất Excel` và `In`. Dòng chú thích dưới hàng: "Ngày hệ thống: dd/MM/yyyy · Tối đa 31 ngày · Mỗi lần bấm Xem, Xuất Excel hoặc In được ghi nhật ký".
+Hàng nút ngay dưới hàng lọc: nút `Xem` (chính; khoá khi Từ ngày hoặc Đến ngày trống, Từ ngày sau Đến ngày hoặc đang chạy), nút icon `Đặt lại bộ lọc` (không chạy lại), rồi `Xuất Excel` và `In`. Dòng chú thích dưới hàng: "Ngày hệ thống: dd/MM/yyyy · Tối đa 31 ngày · Mỗi lần bấm Xem, Xuất Excel hoặc In được ghi nhật ký".
 
 *Thẻ kết quả* (card lấp phần còn lại của trang): đầu thẻ "Danh sách khách lưu trú" kèm phụ đề "[Từ] – [Đến] · Tổng số khách: N". Bảng 11 cột theo thứ tự của SRS: STT · Họ và tên · Giới tính · Ngày sinh · Quốc tịch · Loại và số giấy tờ (chữ đơn cách, nguyên văn) · Địa chỉ · Số phòng · Ngày đến · Ngày đi · Trạng thái khai báo (pill có viền: Chưa đủ cam, Chờ khai báo xanh dương, Đã khai báo xanh lá, Lỗi đỏ, Chưa có hồ sơ xám; dòng quá hạn thêm chữ " (quá hạn)" và pill đỏ). Họ và tên: "ĐÃ ẨN DANH" và "Không đọc được hồ sơ khách" hiện chữ mờ, có `title`; mọi ô bị cắt có `title` thuần. Tiêu đề cột không sắp xếp, không có hàng tìm ở cột (lọc ở hàng lọc). Chân bảng: phân trang, ô chọn 20 · 50 · 100 dòng, dòng "Tổng số khách: N" (toàn kết quả). Khi kết quả vượt 5.000 dòng, dòng chữ "Kết quả vượt 5.000 dòng, hãy thu hẹp bộ lọc" hiện cạnh Tổng số khách và hai nút Xuất, In khoá.
 
 *Trạng thái.* Chưa bấm Xem: `g-empty-state` "Chọn bộ lọc rồi bấm Xem để lập danh sách". Đang tải: `g-skeleton` lần đầu, giữ dữ liệu cũ + vạch tiến trình khi đổi trang. Rỗng: "Không có khách lưu trú trong khoảng ngày đã chọn." Lỗi đọc hồ sơ khách, lỗi ghi nhật ký: dải `g-note` tông lỗi dưới hàng lọc với đúng thông điệp ở bảng Ngoại lệ, giữ bộ lọc; lỗi đọc số giấy tờ: cột Loại và số giấy tờ trống kèm dải `g-note` "Không đọc được số giấy tờ. Hãy bấm Xem để thử lại.". Xuất Excel: toast "Đang tạo tệp…" rồi tải xuống `DanhSachKhachLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.xlsx`; In: mở bản xem trước in.
 
 *Bản in.* Đầu in: tên, địa chỉ, mã số thuế khách sạn; tiêu đề "DANH SÁCH KHÁCH LƯU TRÚ"; khoảng ngày; ngày giờ in; người lập. Bảng 11 cột, dòng tiêu đề lặp mỗi trang; cuối: "Tổng số khách"; chân: chỗ ký "Người lập" và "Đại diện khách sạn".
-
-**Hình phác (M1).**
-```
- [Khách cần khai báo] ... [Khách lưu trú giao công an] ...  (hàng tab chung của module)  [?]
- (Một ngày | Khoảng ngày) Ngày lưu trú [19/11/2026]  Quốc tịch [Tất cả v]
- Trạng thái khai báo [Tất cả v]  Số phòng [     ]  [Xem] [Đặt lại] [Xuất Excel] [In]
- Ngày hệ thống 19/11/2026 · Tối đa 31 ngày · Mỗi lần Xem, Xuất, In được ghi nhật ký
- +-- Danh sách khách lưu trú · 19/11/2026 – 19/11/2026 · Tổng số khách: 37 --------+
- | STT Họ và tên   GT  Ngày sinh Quốc tịch Loại và số giấy tờ         Địa chỉ ...  |
- |  1  Lê Văn An   Nam 20/05/1990 Việt Nam  Căn cước công dân: 0790000...  12 Đường |
- |  2  ĐÃ ẨN DANH  Nữ  —          Việt Nam  —                            —        |
- | Số phòng Ngày đến  Ngày đi          Trạng thái khai báo                         |
- |   201    18/11/2026 20/11/2026 (dự kiến)  Chờ khai báo (quá hạn)                |
- |                       Tổng số khách: 37        Trang 1/1   [50 v]               |
- +--------------------------------------------------------------------------------+
-```
 
 **Điểm cần dev quyết**
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
@@ -173,13 +155,13 @@ Cuối hàng: nút `Xem` (chính; khoá khi ô ngày đang dùng trống, Từ n
 | UI-07-07-2 | Bộ lọc ở hàng riêng phía trên và nút `Xem` chạy truy vấn có ghi nhật ký (đúng SRS: bộ lọc là tham số chạy, không phải lọc cột) | Đưa quốc tịch, trạng thái khai báo, số phòng xuống ô lọc ở tiêu đề cột (L4): đồng bộ với các màn list khác nhưng lệch SRS, và mỗi lần đổi ô phải tính là một lần Xem hay không thì cần quyết thêm |
 | UI-07-07-3 | Hiện đủ 11 cột mặc định (đúng SRS, khớp tệp Excel và bản in), cuộn ngang khi hẹp, cột STT và Họ và tên cố định bên trái | Chỉ hiện 8 cột mặc định theo luật "≤ 8 cột" của khung (ẩn Giới tính, Địa chỉ, Ngày đi), bật thêm qua cấu hình cột; tệp Excel và bản in vẫn đủ 11 cột nên màn và tệp lệch nhau |
 | UI-07-07-4 | KHÔNG có hộp xem thông tin một khách (D11: dòng đã hiện đủ mọi trường; thêm hộp là thêm lối đọc số giấy tờ ngoài ba hành động của SRS) | Thêm hộp `detail-dialog` `dialog-lg` mở bằng bấm đúp, chỉ đọc: tiện đọc từng khách khi nhiều cột, nhưng cần quyết có ghi nhật ký riêng và mã hành động riêng hay không |
-| UI-07-07-5 | `In` dựng trang in riêng (cùng nội dung tệp Excel, dòng tiêu đề lặp mỗi trang, chân chữ ký) và mở hộp in của trình duyệt; chưa kiểm khung có khuôn in bảng nhiều trang | In chính màn hình (`window.print` với kiểu in): đơn giản nhưng chỉ in được trang đang xem, trái BR-M07-083 (mọi dòng); hoặc bỏ nút `In` và dặn dùng Excel rồi in |
+| UI-07-07-5 | **[Đổi 2026-12-13]** `In` đổi thân hộp sang bản in (đầu khách sạn, tiêu đề, kỳ, bảng, tổng, hai chỗ ký) rồi mở hộp in của trình duyệt; kiểu in riêng của app chỉ in vùng bản in, không in khung app hay lớp phủ. | Trang in riêng ngoài hộp (bản đầu) |
 | UI-07-07-6 | Hai nút `Xuất Excel` và `In` KHOÁ khi chưa Xem, kết quả rỗng hoặc vượt 5.000 dòng, tooltip nêu lý do (SRS: khoá hoặc từ chối khi gọi thẳng API) | Nút luôn bấm được và báo "Kết quả vượt 5.000 dòng, hãy thu hẹp bộ lọc" khi bấm: người dùng biết lý do ngay nhưng thêm một lượt gọi máy chủ không tạo tệp |
 | UI-07-07-7 | Cột Trạng thái khai báo là pill có viền theo màu §7 của khung, " (quá hạn)" tô đỏ; các cột còn lại chữ thuần | Chữ thuần không màu cho mọi cột (đúng tệp Excel): gọn nhưng khó thấy dòng quá hạn khi giao danh sách |
-| UI-07-07-8 | Kiểu lọc ngày là nhóm nút phân đoạn hai giá trị (`ct-field type="choice"`, quy tắc 2–4 lựa chọn cố định), Từ ngày và Đến ngày cùng một hàng | Ô chọn thường: ít gọn hơn; hai hàng riêng cho Từ ngày và Đến ngày: trái quy tắc cặp ngày cùng một hàng |
+| UI-07-07-8 | Không có lựa chọn kiểu lọc ngày: luôn là cặp Từ ngày và Đến ngày cùng một hàng, mặc định cả hai là ngày hệ thống (xem một ngày không cần chọn thêm gì; dev duyệt 2026-12-09) | Nhóm nút «Một ngày / Khoảng ngày» (`ct-field type="choice"`): thêm một thao tác cho ca phổ biến nhất, dev đã bỏ vì «không đẹp» |
 | UI-07-07-9 | Không có nút `Lịch sử` của lõi ở đầu trang (màn chỉ đọc; SRS không nêu) | Thêm `Lịch sử` mở nhật ký lõi lọc theo chức năng để Quản lý xem ai đã xem, xuất, in danh sách khi nào: hữu ích kiểm soát dữ liệu nhạy cảm, cần quyền xem nhật ký lõi |
 | UI-07-07-10 | Chưa bấm Xem thì chưa có dữ liệu (mở màn không tự chạy) vì mỗi lần Xem ghi nhật ký và đọc số giấy tờ | Tự chạy một lần khi mở màn với bộ lọc mặc định: nhanh hơn nhưng mỗi lần mở màn đều đọc số giấy tờ của cả ngày và ghi nhật ký ngoài ý người dùng |
-| UI-07-07-11 | Màn đứng chung hàng tab đầu trang của module "Khai báo lưu trú" (theo UI-07-01-1, luật U21: không tiêu đề trang riêng); tập tab cuối cùng chốt ở cấp module | Mục menu riêng cho danh sách giao công an với `g-header` tiêu đề: tách một báo cáo dữ liệu cá nhân nhạy cảm (ba quyền `default: deny`) khỏi các màn thao tác hằng ngày, thêm một mục menu |
+| UI-07-07-11 | **[Đổi 2026-12-13]** Không còn tab: là hộp danh sách của màn gộp. | Một tab trong hàng tab của module (bản đầu) |
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-07-07-1…11.

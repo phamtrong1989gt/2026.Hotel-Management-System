@@ -52,4 +52,7 @@ public sealed record StayDeclarationFilter
 
     /// <summary>Chiều sắp xếp của <see cref="SortBy"/>.</summary>
     public bool Ascending { get; init; } = true;
+
+    /// <summary>Không chọn cột sắp ⇒ mới đến trước (màn gộp — R-07-01-40, decisions #24); tắt ⇒ dòng thiếu khách trước rồi giờ đến tăng.</summary>
+    public bool NewestFirst { get; init; }
 }

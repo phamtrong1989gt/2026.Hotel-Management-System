@@ -44,6 +44,9 @@ public class DeclarationExportBatchDTO
     /// <summary>Người tạo lô.</summary>
     public int CreatedUser { get; set; }
 
+    /// <summary>Tên người tạo lô (0 = Hệ thống).</summary>
+    public string? CreatedUserName { get; set; }
+
     /// <summary>Còn tải được file (R-07-02-22).</summary>
     public bool CanDownload { get; set; }
 }

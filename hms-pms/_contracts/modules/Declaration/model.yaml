@@ -85,12 +85,12 @@ root:
       - { field: GuestKind, multiValue: false }             # 0 Việt Nam · 1 Nước ngoài · 2 Chưa có khách (tính từ quốc tịch, R-07-01-15)
       - { field: ShowObsolete, multiValue: false }
       - { field: OnlyCheckinReverted, multiValue: false }
+      - { field: OverdueOnly, multiValue: false }         # nút «Quá hạn» (R-07-04-3, decisions #24)
       - { field: ExportId, multiValue: false }              # M7 (R-07-03-6)
       - { field: Keyword, mode: text, maxLength: 100 }      # họ tên hoặc mã đặt phòng
     defaultSort:
-      - { field: CustomerId, direction: "nulls-first", order: 1 }   # dòng thiếu khách đứng đầu (R-07-01-40)
-      - { field: ArrivedAt, direction: asc, order: 2 }
-      - { field: Id, direction: asc, order: 3 }
+      - { field: ArrivedAt, direction: desc, order: 1 }   # mới nhất trước (R-07-01-40, decisions #24); bật «Quá hạn» ⇒ Deadline tăng dần
+      - { field: Id, direction: desc, order: 2 }
     sortableFields: [ArrivedAt, FullName, Status, Id]
 
   backend:

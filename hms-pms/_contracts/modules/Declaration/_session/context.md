@@ -29,10 +29,10 @@ Lễ tân xem khách đã đến cần khai báo lưu trú (hồ sơ `StayDeclar
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
-| Spec | PRD · module · model (3 entity) · api (21 action + 1 con) · screens (16 màn) · flow · `scripts/sql/2026-12-01_sso-108_declaration.sql` (pt-dev #37 lượt 1, 2026-12-01) | — |
+| Spec | PRD · module · model (3 entity) · api (21 action + 1 con) · screens (16 màn) · flow · `scripts/sql/2026-12-01_sso-108_declaration.sql` (pt-dev #37 lượt 1, 2026-12-01) | 2026-12-13 gộp màn (decisions #22–#24): screens 9 màn (1 màn chính + 3 hộp danh sách), api / model / flow và F-07-01/02/03/04/06/07 đổi theo; drift #1 đóng |
 | BE | entity + EF + repository `StayDeclarationHistory`, `StayDeclarationExport` (+ enum kết quả lô); `StayDeclarationRepository` (đã có từ #11) thêm truy vấn lọc / đếm / phòng cần làm mới / phòng chưa có hồ sơ; `DeclarationRules` (thuần), `DeclarationRefresher` (bước làm mới chung), `DeclarationService` (6 partial), controller `api/main/Declaration`, kiểm NA-05 / NA-31, kho tệp tạm, bộ chuyển đổi XML mặc định, chỗ cắm F-07-06 | — |
-| FE | (lượt 2) | — |
-| Test | `Tests/App.Tests.PMS/Modules/Declaration/` — quy tắc thuần + hành vi SQLite + bảng quyền | — |
+| FE | (lượt 2) | 2026-12-13: `declaration.component` = màn gộp; `parts/` chuyển từ bản mẫu (thư mục `features/sample/declaration` đã xoá); bỏ hàng tab và các trang export / process / overdue / personal-data / guest-list |
+| Test | `Tests/App.Tests.PMS/Modules/Declaration/` — quy tắc thuần + hành vi SQLite + bảng quyền | 2026-12-13: `DeclarationMergedScreenTests` (lọc / sắp / đếm quá hạn, xuất tất cả chỉ Sẵn sàng, cờ Can*, câu báo, tên); test node FE canh màn gộp + chuyển hướng |
 
 ## Điểm nối dùng chung đã sửa
 
@@ -40,9 +40,10 @@ Lễ tân xem khách đã đến cần khai báo lưu trú (hồ sơ `StayDeclar
 - `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — `DbSet<StayDeclarationHistory>`, `DbSet<StayDeclarationExport>`.
 - `BE/Modules/App.Modules.PMS/Persistence/{IStayDeclarationRepository,StayDeclarationRepository}.cs` + `Configurations/StayDeclarationConfiguration.cs` (tạo ở #11, nay #37 sở hữu): thêm hàm, `partial`, thêm năm chỉ mục EF theo DDL.
 - `scripts/sql/README.md` — một dòng sso-108.
+- (2026-12-13) `FE/src/app/features/main/main.routes.ts` — route cũ của Declaration thành route chuyển hướng (`declarationRedirectUrl`); `FE/src/styles.scss` — khối kiểu in `.pms-print-root` / `body.pms-printing` ở cuối tệp; `features/sample/sample.routes.ts` — bỏ dòng mẫu declaration.
 - Dùng lại KHÔNG sửa: `CommandRequestGuard`, `ConcurrentWriteConflict`, `DeclarationSettingDefaults / Values` (#36), `ReservationNightAuditText` (#28), `ITimeSystemView` (VW-01), `HotelReferenceTables` (đã có hai bảng mới).
 
 ## Việc còn mở
 
 - Chạy `sso-108` trên CSDL SSO rồi cấp quyền (dev); bảng `StayDeclarationHistory`, `StayDeclarationExport` phải có trong CSDL PMS (DDL `_architecture/sql-table/`) + xuất lại baseline.
-- `decisions.md` #8, #9, #11, #13 chờ chốt. Backlog: nối EV-*, F-07-06, GATE-06 / GATE-11 / VW-15, tác vụ nền xoá file. FE ở lượt 2.
+- `decisions.md` #8, #9, #11, #13 chờ chốt. Backlog: nối EV-*, F-07-06, GATE-11 / VW-15, tác vụ nền xoá file. Màn gộp chờ dev xem thật (backlog «Đợt gộp màn»).

@@ -1,30 +1,28 @@
-// guest-list/declaration-guest-list.component.ts — M16 «Danh sách khách lưu trú giao công an» (screens.yaml DeclarationGuestList, list chỉ đọc kiểu «xuất sổ»; F-07-07). Route `declaration/guest-list`.
-// Hàng lọc riêng phía trên (filterRow: false — UI-07-07-2): Kiểu lọc ngày (Một ngày · Khoảng ngày) · Ngày lưu trú | Từ ngày – Đến ngày (mặc định ngày hệ thống; ≤ 31 ngày) · Quốc tịch · Trạng thái khai báo ·
-// Số phòng; cuối hàng «Xem» (chính) · «Đặt lại» (không chạy lại) · «Xuất Excel» · «In» (quyền Export; khoá khi chưa Xem / không có dòng / vượt 5.000 / đang xử lý — UI-07-07-6).
-// Chưa bấm Xem thì KHÔNG tải (UI-07-07-10). `LogView` = true CHỈ ở lần bấm Xem; đổi trang không ghi thêm nhật ký (decisions #16). Lọc của LƯỢT XEM được chụp lại: đổi ô lọc mà chưa bấm Xem
-// thì Xuất / In / đổi trang vẫn theo lượt đã xem (lessons #14). Excel chỉ có bảng (máy chủ); khối đầu (khách sạn, kỳ, người lập) làm ở BẢN IN của FE (PrintGuestList + `window.print()`;
-// bố cục A4 HOÃN — ui-debt.md). Dữ liệu cá nhân chỉ ở bảng / bản in, không vào URL / kho trình duyệt / nhật ký FE (isChangeUrl = false).
+// parts/declaration-police-box.component.ts — HỘP «Danh sách khách lưu trú giao công an» (dialog-2xl; danh sách trong hộp, fe-patterns §B17; F-07-07) thay màn riêng cũ. Hàng lọc 4 cột + nút Xem /
+// Đặt lại / Xuất Excel / In; lưới chưa tải tới khi bấm Xem. `logView` chỉ true ở lượt tải do nút Xem (decisions #16). «In» đổi thân hộp sang bản in (máy chủ ghi nhật ký «In»); «In trang này»
+// đưa MỘT bản sao của khối bản in ra ngoài <body> rồi gọi window.print — chỉ in bản danh sách, không in khung app / lớp phủ (kiểu `.pms-print-root` ở styles.scss).
 
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, Inject, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subscription, firstValueFrom, tap } from 'rxjs';
-import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { BaseMainModuleComponent, TableColumnConfig, col, colStt, cellText, cellName, cellDate } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
 import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { stableDayDate } from '../../../shared/stable-day-date.util';
 import {
   DECLARATION_GUEST_LIST_MAX, DECLARATION_GUEST_STATE, DECLARATION_NATIONALITY_KIND, DECLARATION_PAGE_SIZE, DECLARATION_ROLE_ACTIONS, DECLARATION_ROOM_CODE_MAX,
   DeclarationFilterDefaultsDTO, DeclarationGuestListPrintDTO, DeclarationGuestListRowDTO,
 } from '../declaration.model';
 import { DeclarationService } from '../declaration.service';
 import { buildGuestListCommand, failClosedRoleKeys, guestListFilterError, guestListOutputBlock, guestListRange, messageText, toDateOnly } from '../declaration.util';
-import { DeclarationTabsComponent } from '../parts/declaration-tabs.component';
-import { stableDayDate } from '../../../shared/stable-day-date.util';
-import { saveFileResponse } from '../parts/declaration-pills';
+import { saveFileResponse } from './declaration-pills';
+import { clearPrintSheet, printSheetOnly } from './declaration-print';
 
-/** Cột bảng của bản in (cùng thứ tự tệp Excel — F-07-07 «Bản in»). */
 const PRINT_COLUMNS: readonly SimpleTableColumn<DeclarationGuestListRowDTO>[] = [
   { key: 'sequence', label: 'declaration.guest.sequence', type: 'number', width: '3rem' },
   { key: 'fullName', label: 'declaration.guest.fullName' },
@@ -39,97 +37,97 @@ const PRINT_COLUMNS: readonly SimpleTableColumn<DeclarationGuestListRowDTO>[] = 
   { key: 'declarationStatusText', label: 'declaration.guest.declarationStatusText' },
 ];
 
-/** Bộ lọc đã áp ở lượt Xem gần nhất. */
 interface AppliedFilter { range: { from: string; to: string }; nationalityKind: number; declarationState: number | null; roomCode: string | null; }
 
 @Component({
-  selector: 'app-declaration-guest-list',
-  templateUrl: './declaration-guest-list.component.html',
-  imports: [SharedModule, GEmptyStateComponent, DeclarationTabsComponent],
+  selector: 'app-dcs-police-box',
+  standalone: true,
+  imports: [SharedModule, GEmptyStateComponent],
   providers: [DeclarationService],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: true,
+  templateUrl: './declaration-police-box.component.html',
+  styleUrl: './declaration-police-box.component.scss',
 })
-export class DeclarationGuestListComponent extends BaseMainModuleComponent<DeclarationGuestListRowDTO, DeclarationService> implements OnInit {
+export class DeclarationPoliceBoxComponent extends BaseMainModuleComponent<DeclarationGuestListRowDTO, DeclarationService> implements OnInit {
   override moduleName = 'Declaration';
-  override tableColumnSettingKey = 'DeclarationGuestList';
   override modulePrefix = 'declaration';
-  override pageSizeOptions = [20, 50, 100];
+  override tableColumnSettingKey = 'DeclarationGuestList';
+  override isChangeUrl = false;                 // hộp không đọc / ghi URL của trang đứng sau
   override isPathToParrams = false;
-  override isChangeUrl = false;
+  override isAutoHeightTable = false;
+  override heightTable = 360;
+  override pageSizeOptions = [20, 50, 100];
 
-  // 11 cột theo screens.yaml DeclarationGuestList.columns (STT = colStt() của lõi, liên tục qua trang; bản in dùng Sequence của máy chủ). Không sắp, không hàng tìm ở cột (lọc ở hàng lọc).
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('roomCode', { label: 'declaration.roomCode', width: '90px', sortable: false, codeLength: 6, cell: cellText() }),
+    col('roomCode', { label: 'declaration.roomCode', width: '80px', sticky: true, sortable: false, codeLength: 6, cell: cellText() }),
     col('fullName', { label: 'declaration.guest.fullName', width: '200px', sticky: true, sortable: false, cell: cellName() }),
     col('sex', { label: 'declaration.guest.sex', width: '80px', sortable: false, cell: cellText() }),
     col('birthday', { label: 'declaration.guest.birthday', width: '110px', sortable: false, cell: cellDate() }),
-    col('address', { label: 'declaration.guest.address', width: '220px', sortable: false, cell: cellText() }),
+    col('address', { label: 'declaration.guest.address', width: '260px', sortable: false, cell: cellText() }),
     col('nationalityName', { label: 'declaration.nationalityName', width: '130px', sortable: false, cell: cellText() }),
-    col('identificationText', { label: 'declaration.guest.identificationText', width: '220px', sortable: false, cell: cellText() }),
+    col('identificationText', { label: 'declaration.guest.identificationText', width: '260px', sortable: false, cell: cellText() }),
     col('arrivalDate', { label: 'declaration.guest.arrivalDate', width: '110px', sortable: false, cell: cellDate() }),
-    col('departureDate', { label: 'declaration.guest.departureDate', width: '130px', sortable: false, cell: cellDate() }),
-    col('declarationStatusText', { label: 'declaration.guest.declarationStatusText', width: '160px', sortable: false, cell: cellText() }),
+    col('departureDate', { label: 'declaration.guest.departureDate', width: '150px', sortable: false, cell: cellDate() }),
+    col('declarationStatusText', { label: 'declaration.guest.declarationStatusText', width: '170px', sortable: false, cell: cellText() }),
   ];
 
   readonly printColumns = PRINT_COLUMNS;
+  readonly roomCodeMax = DECLARATION_ROOM_CODE_MAX;
 
-  /** Ô lọc (chưa áp cho tới khi bấm Xem). */
-  mode: 'day' | 'range' = 'day';
-  day: string | null = null;
   from: string | null = null;
   to: string | null = null;
   nationalityKind = DECLARATION_NATIONALITY_KIND.All as number;
   declarationState: number | null = null;
   roomCode = '';
-  readonly roomCodeMax = DECLARATION_ROOM_CODE_MAX;
 
-  modeOptions: StatusOption[] = [];
   nationalityOptions: StatusOption[] = [];
   stateOptions: StatusOption[] = [];
 
   systemDate: string | null = null;
-  hotel: DeclarationFilterDefaultsDTO | null = null;
-  /** Đã bấm Xem ít nhất một lần (mở màn không tự chạy). */
   viewed = false;
-  /** Tổng dòng của lượt gần nhất. */
   total = 0;
-  /** Câu lỗi của máy chủ (vd không ghi được nhật ký) — giữ bộ lọc. */
   errorNote = '';
-  /** Đang xuất / in. */
   running = false;
-  /** Dữ liệu bản in đang hiện. */
   printData: DeclarationGuestListPrintDTO | null = null;
+
+  @ViewChild('sheet') private sheet?: ElementRef<HTMLElement>;
 
   private applied: AppliedFilter | null = null;
   private logViewNext = false;
   private defaultsSub?: Subscription;
+  private readonly openedHotel = this.roleContext.currentDepartment;
 
-  constructor(injector: Injector) {
+  constructor(
+    injector: Injector,
+    private readonly dialogRef: MatDialogRef<DeclarationPoliceBoxComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: { roleKey: any; modulePrefix: string; moduleName?: string },
+  ) {
     super(injector, DeclarationService);
   }
 
-  /** Cỡ trang mặc định 50 (DeclarationRules.DefaultPageSize; tối đa 100). */
+  /** Cỡ trang của hộp. */
   protected override get defaultPageSize(): number { return DECLARATION_PAGE_SIZE; }
 
-  /** Dựng danh mục tĩnh đã dịch rồi chạy vòng đời lớp nền (và nạp dữ liệu phụ của màn). */
+  /** Dựng danh mục Quốc tịch / Trạng thái, mở lưới, nạp ngày hệ thống. */
   override ngOnInit() {
-    this.modeOptions = [{ id: 0, name: this.translate.instant('declaration.guest.modeDay') }, { id: 1, name: this.translate.instant('declaration.guest.modeRange') }];
-    this.nationalityOptions = Object.values(DECLARATION_NATIONALITY_KIND).map((id) => ({ id, name: this.translate.instant(`declaration.guest.nationalityKinds.${id}`) }));
+    // «Tất cả» của Quốc tịch = mục rỗng của ô chọn (nhãn ở placeholder) ⇒ danh sách chỉ còn Việt Nam / Nước ngoài (không hai dòng «Tất cả»).
+    this.nationalityOptions = Object.values(DECLARATION_NATIONALITY_KIND).filter((id) => id !== DECLARATION_NATIONALITY_KIND.All)
+      .map((id) => ({ id, name: this.translate.instant(`declaration.guest.nationalityKinds.${id}`) }));
     this.stateOptions = Object.values(DECLARATION_GUEST_STATE).map((id) => ({ id, name: this.translate.instant(`declaration.guest.states.${id}`) }));
     super.ngOnInit();
+    this.injector.get(DestroyRef).onDestroy(clearPrintSheet);   // đóng hộp ⇒ không để bản sao in nằm lại dưới <body>
     this.loadDefaults();
   }
 
-  /** FAIL-CLOSED quyền (RD-75). */
+  /** Khoá quyền fail-closed. */
   override initGetRoleKey() {
     super.initGetRoleKey();
     const declared = (this.categoryData?.roleControllers ?? []).some((m: any) => m.id === this.moduleName);
     failClosedRoleKeys(this.roleKey, declared, DECLARATION_ROLE_ACTIONS);
   }
 
-  /** Chưa bấm Xem ⇒ không tải. */
+  /** Chưa bấm Xem thì không tải. */
   override searchPage(): void {
     if (!this.viewed || !this.applied) {
       this.isProcess.listDataTable = false;
@@ -139,7 +137,7 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     super.searchPage();
   }
 
-  /** GET SearchGuestList theo lọc đã áp; `logView` chỉ ở lượt ngay sau bấm Xem. */
+  /** Tải danh sách theo bộ lọc đã Xem (logView chỉ ở lượt do nút Xem). */
   override searchPageApi(): Observable<any> {
     const p = this.params as Record<string, unknown>;
     const a = this.applied!;
@@ -153,24 +151,18 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     }));
   }
 
-  /** Đổi VAI TRÒ (khách sạn khác — lessons #25): xoá kết quả, nạp lại ngày hệ thống; KHÔNG tự chạy lại (mỗi lần Xem ghi nhật ký). */
+  /** Đổi khách sạn thì đóng hộp. */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind !== 'account') return;
-    this.viewed = false;
-    this.applied = null;
-    this.total = 0;
-    this.listData = [];
-    this.printData = null;
-    this.loadDefaults();
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Ngày hệ thống + đầu in (GetFilterDefaults). */
+  /** Đặt khoảng mặc định = ngày hệ thống. */
   private loadDefaults(): void {
     this.defaultsSub?.unsubscribe();
     this.defaultsSub = this.service.filterDefaults().pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
       next: (res) => {
-        this.hotel = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<DeclarationFilterDefaultsDTO>(res) ?? null : null;
-        this.systemDate = toDateOnly(this.hotel?.systemDate);
+        const data = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<DeclarationFilterDefaultsDTO>(res) : null;
+        this.systemDate = toDateOnly(data?.systemDate);
         this.resetFilter();
         this.cdr.markForCheck();
       },
@@ -178,46 +170,39 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     });
   }
 
-  /** Lỗi bộ lọc hiện tại (khoá i18n) hoặc null — khoá nút «Xem», câu ở `title` của nút (không vẽ chữ lỗi ở hàng lọc — UL34). */
+  /** Khoá i18n lý do khoá nút Xem. */
   get filterError(): string | null {
-    const e = guestListFilterError(this.mode, this.day, this.from, this.to, this.roomCode);
+    const e = guestListFilterError('range', null, this.from, this.to, this.roomCode);
     return e ? `declaration.guest.err.${e}` : null;
   }
 
-  /** Lý do khoá Xuất / In (khoá i18n) hoặc null. */
+  /** Khoá i18n lý do khoá Xuất / In. */
   get outputBlock(): string | null {
     const b = guestListOutputBlock(this.viewed && !this.errorNote, this.total, this.running);
     return b ? `declaration.guest.block.${b}` : null;
   }
 
-  /** Vượt 5.000 dòng. */
+  /** Quá trần số dòng xuất / in. */
   get tooMany(): boolean { return this.total > DECLARATION_GUEST_LIST_MAX; }
 
-  /** Kiểu lọc dạng số cho ct-choice-group (0 Một ngày · 1 Khoảng ngày). */
-  get modeValue(): number { return this.mode === 'day' ? 0 : 1; }
-  /** Đổi kiểu lọc ngày (0 Một ngày · 1 Khoảng ngày). */
-  setMode(value: unknown): void { this.mode = Number(value) === 1 ? 'range' : 'day'; }
+  /** Ngày cho ct-date (cùng một đối tượng cho cùng một ngày — tránh lặp vòng kiểm). */
+  asDate(day: string | null): Date | null { return stableDayDate(day); }
 
-  /** Ô ngày (ct-date nhận Date) — Date ỔN ĐỊNH theo ngày: Date mới mỗi lượt kiểm làm `[ngModel]` lặp kiểm thay đổi vô hạn (treo màn 2026-12-03). */
-  asDate(day: string | null): Date | null {
-    return stableDayDate(day);
-  }
-  /** Ghi một ô ngày của hàng lọc dưới dạng yyyy-MM-dd. */
-  setDay(which: 'day' | 'from' | 'to', value: unknown): void { this[which] = toDateOnly(value); }
+  /** Ghi ngày Từ / Đến. */
+  setDay(which: 'from' | 'to', value: unknown): void { this[which] = toDateOnly(value); }
 
-  /** «Đặt lại bộ lọc»: về ngày hệ thống, Tất cả; KHÔNG chạy lại. */
+  /** Đưa bộ lọc về mặc định. */
   resetFilter(): void {
-    this.mode = 'day';
-    this.day = this.from = this.to = this.systemDate;
+    this.from = this.to = this.systemDate;
     this.nationalityKind = DECLARATION_NATIONALITY_KIND.All;
     this.declarationState = null;
     this.roomCode = '';
   }
 
-  /** «Xem»: chụp bộ lọc, ghi nhật ký một lần (LogView), về trang 1. */
+  /** Nút «Xem»: chốt bộ lọc rồi tải, máy chủ ghi một dòng nhật ký xem. */
   view(): void {
     if (this.filterError || !this.hasRole(this.roleKey['Index'])) return;
-    const range = guestListRange(this.mode, this.day, this.from, this.to)!;
+    const range = guestListRange('range', null, this.from, this.to)!;
     this.applied = { range, nationalityKind: this.nationalityKind, declarationState: this.declarationState, roomCode: this.roomCode.trim() || null };
     this.viewed = true;
     this.logViewNext = true;
@@ -225,13 +210,13 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     this.search();
   }
 
-  /** Thân lệnh cho Xuất / In (lọc của lượt Xem, mọi dòng). */
+  /** Lệnh Xuất / In: mọi dòng của bộ lọc đã Xem. */
   private outputCommand() {
     const a = this.applied!;
     return buildGuestListCommand(a.range, a.nationalityKind, a.declarationState, a.roomCode, false, 1, DECLARATION_GUEST_LIST_MAX);
   }
 
-  /** «Xuất Excel» (POST ExportGuestList): tệp ⇒ tải; từ chối ⇒ toast đúng câu máy chủ. */
+  /** Tải file Excel (POST ExportGuestList). */
   async exportGuestList(): Promise<void> {
     if (this.outputBlock || !this.applied || !this.hasRole(this.roleKey['Export'])) return;
     this.running = true;
@@ -248,7 +233,7 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     }
   }
 
-  /** «In» (POST PrintGuestList — máy chủ ghi nhật ký): dựng bản in rồi mở hộp in của trình duyệt. */
+  /** Lấy dữ liệu bản in (POST PrintGuestList) rồi đổi thân hộp sang bản in. */
   async printGuestList(): Promise<void> {
     if (this.outputBlock || !this.applied || !this.hasRole(this.roleKey['Export'])) return;
     this.running = true;
@@ -261,8 +246,6 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
         return;
       }
       this.printData = data;
-      this.cdr.detectChanges();
-      window.print();
     } catch {
       this.gSnack.error({ title: this.translate.instant('declaration.guest.printFailed') });
     } finally {
@@ -271,17 +254,29 @@ export class DeclarationGuestListComponent extends BaseMainModuleComponent<Decla
     }
   }
 
-  /** Đóng bản in. */
+  /** Quay lại danh sách. */
   closePrint(): void { this.printData = null; }
 
-  /** Người lập (tài khoản đang đăng nhập). */
+  /** In riêng bản danh sách. */
+  printNow(): void {
+    if (this.sheet) printSheetOnly(this.sheet.nativeElement);
+  }
+
+  /** Người lập bản in = tài khoản đang đăng nhập. */
   get preparedBy(): string {
     const a = this.roleContext.accountInfo as { fullName?: string; displayName?: string; userName?: string } | null | undefined;
     return a?.fullName || a?.displayName || a?.userName || '';
   }
 
-  /** Nút trang: chỉ trợ giúp (UI-07-07-9 — không Lịch sử). */
-  get pageActions() {
-    return [this.baseHelpAction];
-  }
+  /** Hộp không có nút đầu. */
+  get pageActions() { return []; }
+
+  /** Lưới chỉ xem. */
+  get rowActions() { return []; }
+
+  /** Lưới chỉ xem. */
+  get bulkActions() { return []; }
+
+  /** Đóng hộp. */
+  close(): void { this.dialogRef.close(); }
 }

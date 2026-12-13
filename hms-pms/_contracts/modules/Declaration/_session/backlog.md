@@ -13,3 +13,26 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Mở rộng `CK_StayDeclaration_ErrorCode` thêm `KY_TU_KHONG_HOP_LE` (script `/migrate`, mode sql) rồi đổi `ErrorCode` của hồ sơ có ký tự không hợp lệ XML (hiện ghi LOI_TAO_FILE + Detail KY_TU_KHONG_HOP_LE — decisions #17) · SPEC · sql/BE.
 - [ ] NA-05 / NA-31: ≤ 200 dòng chi tiết nhóm theo đơn (R-07-04-22, 25) khi khuôn `NightAuditIssue` có dòng chi tiết con (GAP lõi PMS #24) · VIBE · BE.
 - [ ] FE M16: bỏ cờ `logViewNext` / `LogView` (máy chủ tự ghi nhật ký khi PageIndex ≤ 1 — A-130 mục 3) · VIBE · FE.
+- [ ] (UI/UX đợt 4, 2026-12-09) Chưa mở thật để chụp trên dev: hộp Xác nhận / Báo lỗi / Khai báo lại và hộp xác nhận xuất — chỉ có test nối dây; màn M16 đã chụp sau khi đổi sang lưới 4 cột · UI · FE.
+- [ ] (UI/UX đợt 4, 2026-12-09) `guestListRange` / `guestListFilterError` ở `declaration.util.ts` còn nhánh kiểu «day» nhưng UI không còn dùng (luôn gọi với 'range'); dọn khi có lượt sửa util · VIBE · FE.
+- [ ] (2026-12-10, từ rà Reservation #130) `DeclarationService.GuestList.cs` có `NaturalKey` private TRÙNG `ReservationListRooms.NaturalKey` (public): cho Declaration gọi hàm public rồi bỏ bản riêng, để hai màn không sắp mã phòng khác nhau · BE.
+
+## Đợt gộp màn 2026-12-13 (decisions #22) — phát hiện rà soát, sửa cùng lượt áp bản mẫu
+
+- [x] (chặn) Ô lọc Thời gian «Tất cả» gửi rỗng ⇒ máy chủ hiểu là Quá hạn (`DeclarationService.Read.cs` SearchOverdue `?? 0`). — đã sửa 2026-12-13: trang Nhắc quá hạn đã bỏ, màn gộp dùng `overdueOnly`; `SearchOverdue` giữ nguyên, không còn nơi nào ở FE gọi.
+- [x] (chặn) Lưới xuất bấm sắp không có tác dụng (`ExportableFilter` đặt `SortBy = null`). — đã sửa 2026-12-13.
+- [x] «Xác nhận / Báo lỗi / Khai báo lại» không xét trạng thái dòng chọn ⇒ bị loại hàng loạt với câu báo sai; đếm và bật lệnh theo dòng hợp lệ, DTO thêm cờ CanExport / CanConfirm / CanRetry / CanRedeclare. — đã sửa 2026-12-13.
+- [x] «Xuất tất cả» gom cả hồ sơ Đã xuất chưa xác nhận ⇒ dễ nộp trùng; mặc định chỉ Sẵn sàng, `DeclarationExportCommand` thêm Status / DeadlineState / ExportId. — đã sửa 2026-12-13 (decisions #23).
+- [x] `SearchPaged` + `Count` thêm lọc DeadlineState và sắp theo hạn (để gộp Nhắc quá hạn). — đã sửa 2026-12-13.
+- [x] Ngày mặc định bị tính là bộ lọc ⇒ lần đầu mở thiếu nút «Làm mới dữ liệu». — đã sửa 2026-12-13.
+- [x] «Xoá bộ lọc» ở Quá hạn làm mất deadlineState. — đã sửa 2026-12-13.
+- [x] Hộp kết quả xuất chỉ hiện mã hồ sơ cho dòng bị loại (cần tên khách). — đã sửa 2026-12-13.
+- [x] Đồng bộ tài khoản cùng khách sạn làm mất bộ lọc / kết quả / dòng chọn ở các trang (hộp đã sửa, trang chưa). — đã sửa 2026-12-13.
+- [x] Ô giờ vẫn đỏ «Quá hạn» ở hồ sơ được miễn (`DeclarationService.cs:311`). — đã sửa 2026-12-13.
+- [x] Hộp chi tiết hiện mã lỗi kỹ thuật (CONG_TU_CHOI, LOI_TAO_FILE, KHONG_DOC_DUOC_GIAY_TO). — đã sửa 2026-12-13.
+- [x] Ô Quốc tịch của danh sách công an có hai mục «Tất cả». — đã sửa 2026-12-13.
+- [ ] «Làm mới» 31 ngày nạp lại quốc tịch / cấu hình mỗi đơn (suy từ mã, chưa đo).
+- [ ] LÕI: vào trang bằng liên kết có tham số thì thiếu pageSize, bấm «trang sau» về trang 1 (`base-main-module.component.ts:824, 946` — suy từ mã, chưa chạy).
+- [ ] Ba endpoint `SearchExportable` / `SearchProcessing` / `SearchOverdue` không còn nơi gọi ở FE (BE, quyền và test giữ nguyên); dev chốt có gỡ không · VIBE · BE.
+- [ ] Ba chip của hộp «Dữ liệu cá nhân» lấy số bằng 3 lần gọi `SearchPersonalData` pageSize 1 (chưa có endpoint Count) · VIBE · BE.
+- [ ] Màn gộp và ba hộp danh sách CHƯA mở thật trên trình duyệt (không chạy dev server): bố cục, ghim cột, bản in danh sách công an (kiểu in ở `FE/src/styles.scss`), chuyển hướng route cũ · VIBE · FE.

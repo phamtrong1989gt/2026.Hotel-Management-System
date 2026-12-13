@@ -84,6 +84,9 @@ public static class DeclarationRules
     /// <summary>R-07-03-17.</summary>
     public const string MsgErrState = "Dữ liệu đã thay đổi, vui lòng tải lại rồi làm lại";
 
+    /// <summary>Xuất tất cả: hồ sơ vừa được xuất ở lượt khác (decisions #23).</summary>
+    public const string MsgExportedMeanwhile = "Hồ sơ đã được xuất trước đó; muốn xuất lại hãy chọn riêng dòng này";
+
     /// <summary>R-07-03-7.</summary>
     public const string MsgContentChanged = "Dữ liệu của khách đã thay đổi sau lần xuất file, hãy xuất lại";
 
@@ -304,6 +307,58 @@ public static class DeclarationRules
         if (status == EStayDeclarationStatus.Declared || exempt) return 1;
         return now > due ? (byte)0 : (byte)1;
     }
+
+    /// <summary>
+    /// Hàm làm gì: đủ điều kiện xuất file (R-07-02-3): Sẵn sàng / Đã xuất, đủ dữ liệu, còn hiệu lực, chưa dọn, không yêu cầu xoá, không Cần huỷ khai báo.
+    /// Tham số: hồ sơ. Trả về: true khi xuất được. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Xuất được.</returns>
+    public static bool CanExport(StayDeclaration row)
+        => row.Status is EStayDeclarationStatus.Ready or EStayDeclarationStatus.Exported
+           && !HasMissing(row) && !row.IsObsolete && !row.IsPersonalDataCleared && row.ErasureRequestedAt is null && row.CheckinRevertedAt is null;
+
+    /// <summary>
+    /// Hàm làm gì: đủ điều kiện «Xác nhận đã khai báo» (R-07-03-1, 7): Đã xuất, đủ dữ liệu, nội dung chưa đổi từ lần xuất.
+    /// Tham số: hồ sơ. Trả về: true khi xác nhận được. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Xác nhận được.</returns>
+    public static bool CanConfirm(StayDeclaration row)
+        => row.Status == EStayDeclarationStatus.Exported && row.ExportedContentVersion == row.ContentVersion && !HasMissing(row);
+
+    /// <summary>Hàm làm gì: đủ điều kiện «Báo lỗi» (R-07-03-2): Đã xuất. Tham số: hồ sơ. Trả về: true khi báo lỗi được. Tác dụng phụ: không.</summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Báo lỗi được.</returns>
+    public static bool CanReportError(StayDeclaration row) => row.Status == EStayDeclarationStatus.Exported;
+
+    /// <summary>Hàm làm gì: đủ điều kiện «Thử lại» (R-07-03-3): Lỗi và đủ dữ liệu. Tham số: hồ sơ. Trả về: true khi thử lại được. Tác dụng phụ: không.</summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Thử lại được.</returns>
+    public static bool CanRetry(StayDeclaration row) => row.Status == EStayDeclarationStatus.Error && !HasMissing(row);
+
+    /// <summary>Hàm làm gì: hồ sơ bị chặn «Khai báo lại» bất kể trạng thái (R-07-03-14). Tham số: hồ sơ. Trả về: true khi bị chặn. Tác dụng phụ: không.</summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Bị chặn.</returns>
+    public static bool IsRedeclareBlocked(StayDeclaration row) => row.IsObsolete || row.IsPersonalDataCleared || row.CheckinRevertedAt is not null;
+
+    /// <summary>Hàm làm gì: đủ điều kiện «Khai báo lại» (R-07-03-4, 14): Đã khai báo và không bị chặn. Tham số: hồ sơ. Trả về: true khi khai báo lại được. Tác dụng phụ: không.</summary>
+    /// <param name="row">Hồ sơ.</param>
+    /// <returns>Khai báo lại được.</returns>
+    public static bool CanRedeclare(StayDeclaration row) => row.Status == EStayDeclarationStatus.Declared && !IsRedeclareBlocked(row);
+
+    /// <summary>
+    /// Hàm làm gì: câu loại dòng sai trạng thái ngay từ lúc gửi (không phải do người khác vừa đổi) — nêu đúng lý do.
+    /// Tham số: việc định làm; trạng thái cần; trạng thái đang có. Trả về: câu. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="action">Việc (xác nhận, báo lỗi, khai báo lại).</param>
+    /// <param name="required">Trạng thái cần.</param>
+    /// <param name="actual">Trạng thái đang có.</param>
+    /// <returns>Câu lý do.</returns>
+    public static string MsgNotInStatus(string action, EStayDeclarationStatus required, EStayDeclarationStatus actual)
+        => $"Chỉ {action} được hồ sơ {required.ToDisplayName()}; hồ sơ này đang {actual.ToDisplayName()}";
+
+    private static bool HasMissing(StayDeclaration row) => StayDeclarationMissingCodes.Split(row.MissingCodes).Count > 0;
 
     /// <summary>
     /// Hàm làm gì: ô văn bản tự do có chuỗi từ 9 chữ số liên tiếp (nghi số giấy tờ — R-07-03-20). Tham số: chuỗi. Trả về: true khi có. Tác dụng phụ: không.

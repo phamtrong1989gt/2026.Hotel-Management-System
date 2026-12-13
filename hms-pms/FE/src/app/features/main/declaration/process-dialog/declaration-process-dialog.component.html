@@ -30,5 +30,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="running" (click)="cancel()">{{ 'declaration.cancel' | translate }}</g-button>
-  <g-button shape="pill" raised [color]="action === 'redeclare' ? 'accent' : 'primary'" icon="check" [loading]="running" [disabled]="!canSubmit" (click)="submit()">{{ 'declaration.processDialog.' + action + '.ok' | translate }}</g-button>
+  <g-button shape="pill" raised [color]="action === 'redeclare' ? 'accent' : 'primary'" icon="check" [loading]="running" [disabled]="blocked" (click)="submit()">{{ 'declaration.processDialog.' + action + '.ok' | translate }}</g-button>
 </mat-dialog-actions>

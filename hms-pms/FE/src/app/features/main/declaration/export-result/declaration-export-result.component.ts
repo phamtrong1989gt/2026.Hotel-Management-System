@@ -28,6 +28,7 @@ const BATCH_COLUMNS: readonly SimpleTableColumn<DeclarationExportBatchDTO>[] = [
 const EXCLUDED_COLUMNS: readonly SimpleTableColumn<DeclarationRowResultDTO>[] = [
   { key: 'stt', type: 'stt' },
   { key: 'id', label: 'declaration.result.recordId', mono: true, width: '7rem' },
+  { key: 'fullName', label: 'declaration.result.name', width: '12rem' },
   { key: 'message', label: 'declaration.result.reason' },
 ];
 
@@ -58,7 +59,7 @@ export class DeclarationExportResultComponent extends BaseDialogModuleComponent<
   ) {
     super(injector, DeclarationService, dialogRef);
     this.form = this.fb.group({});
-    this.excluded = (data.dto.excluded ?? []).map((r) => ({ ...r, message: messageText(r.message) || r.reasonCode }));
+    this.excluded = (data.dto.excluded ?? []).map((r) => ({ ...r, fullName: r.fullName || '—', message: messageText(r.message) || r.reasonCode }));
   }
 
   /** Các lô của kết quả. */
@@ -89,8 +90,8 @@ export class DeclarationExportResultComponent extends BaseDialogModuleComponent<
   }
 
   /** «Mở xác nhận đã khai báo» ⇒ M7. */
+  /** «Mở xác nhận đã khai báo»: đóng hộp, báo màn chính lọc chip Đã xuất (màn gộp — không còn route riêng). */
   openProcess(): void {
-    this.close(true);
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'declaration', 'process']);
+    this.close({ openProcess: true });
   }
 }

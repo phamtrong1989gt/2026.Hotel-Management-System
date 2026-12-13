@@ -1,12 +1,14 @@
 ---
 module: Declaration
-trang_thai: no            # no | dang-lam | da-tra
+trang_thai: dang-lam            # no | dang-lam | da-tra
 ghi_ngay: 2026-12-01
 tra_ngay:                 # điền khi da-tra
 ---
 # Nợ UI/UX — Declaration
 
 > DEV CHỐT 7 (prep-prompt, A-120): thiết kế UI/UX của màn PHỨC TẠP được HOÃN, sinh bản CƠ BẢN theo `ux/kinds` + control có sẵn của lõi, không CSS riêng. Tệp này là sổ nợ; chạy `/ui-design Declaration --tra-no` khi trả.
+
+> 2026-12-13: bản thiết kế gộp màn (ui-design.md) đã áp vào màn thật; bảng dưới là số đo TRƯỚC khi gộp. Còn: dev xem màn thật rồi mới đặt `da-tra`.
 
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
@@ -33,7 +35,7 @@ tra_ngay:                 # điền khi da-tra
 - M12 chỉ có SỐ «Phòng đang ở chưa có hồ sơ» + nút «Mở Làm mới dữ liệu» — thiếu lưới thứ hai (BE không có endpoint danh sách, UI-07-04-1).
 - M12 Tình trạng hạn là ô lọc cột Thời gian (không hàng chip có số đếm như UI-07-04-5).
 - M13–M15 tab con chưa có số đếm (UI-07-06-3 cần endpoint Count).
-- M16 hàng lọc chưa cân bố cục (Kiểu lọc ngày = `ct-choice-group` sm; nút Xuất / In khoá có `title` thay tooltip); bản in là khối dưới bảng + `window.print()` của cả trang — CHƯA có CSS in A4, dòng tiêu đề lặp mỗi trang, chân chữ ký đúng chỗ.
+- M16 hàng lọc đã cân bố cục lưới 4 cột và bỏ nhóm nút «Một ngày / Khoảng ngày» (đợt UI/UX 4, 2026-12-09); nút Xuất / In khoá còn dùng `title` thay tooltip; bản in là khối dưới bảng + `window.print()` của cả trang — CHƯA có CSS in A4, dòng tiêu đề lặp mỗi trang, chân chữ ký đúng chỗ.
 - Cột hiện mặc định theo screens.yaml (13 cột ở M1) — vượt trần 8 của UI-07-01-4 (Quốc tịch, Ngày đi, Hạn chưa ẩn mặc định).
 
 ## Trả nợ

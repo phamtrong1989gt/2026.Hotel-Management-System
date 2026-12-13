@@ -23,7 +23,18 @@ public partial class DeclarationService
             var nationalities = await NationalitiesAsync(ct);
             var (filter, error, field) = BuildFilter(command, nationalities, withStatus: true);
             if (filter is null) return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, error!, field);
-            return await PageAsync(command, filter, nationalities, ct);
+            if (command.ExportableOnly == true) filter = ExportAllFilter(filter);
+            filter = filter with { NewestFirst = true };
+            if (command.OverdueOnly != true) return await PageAsync(command, filter, nationalities, ct);
+
+            var overdue = OverdueScope(filter);
+            var pageIndex = Math.Max(command.PageIndex, 1);
+            var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
+            if (overdue.Statuses is { Count: 0 }) return APIResponse<List<DeclarationItemDTO>>.CreatePaged([], 0, pageSize, pageIndex);   // trạng thái đang lọc không thuộc tập quá hạn
+            var now = AppClock.Now;
+            var (rows, total) = await _declarations.SearchByDeadlineAsync(overdue, await DeadlineQueryAsync(now, ct), 0, pageIndex, pageSize, ct);
+            var items = await ToItemsAsync(rows.Select(x => x.Row).ToList(), nationalities, await SettingsAsync(ct), now, ct);
+            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
     }
@@ -37,7 +48,10 @@ public partial class DeclarationService
             var nationalities = await NationalitiesAsync(ct);
             var (filter, error, field) = BuildFilter(command, nationalities, withStatus: false);
             if (filter is null) return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.WithMessage(false, error!, field);
-            var counts = await _declarations.CountByStatusAsync(filter, ct);
+            if (command.ExportableOnly == true) filter = ExportAllFilter(filter);   // số Sẵn sàng = đúng số «Xuất tất cả» sẽ chọn
+            var counts = command.OverdueOnly == true
+                ? await _declarations.CountByStatusOverdueAsync(OverdueScope(filter), await DeadlineQueryAsync(AppClock.Now, ct), ct)
+                : await _declarations.CountByStatusAsync(filter, ct);
             return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.StatusOk(StatusCountBuilder.BuildAllValues(counts));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EStayDeclarationStatus>>>(ex); }
@@ -114,6 +128,11 @@ public partial class DeclarationService
             dto.UpdatedDate = row.UpdatedDate;
             dto.UpdatedUser = row.UpdatedUser;
             dto.LastExport = batch is null ? null : ToBatchDto(batch, now);
+            var names = await UserNamesAsync(new[] { row.DeclaredBy ?? 0, row.CreatedUser, row.UpdatedUser ?? 0, batch?.CreatedUser ?? 0 }, ct);
+            dto.DeclaredByName = row.DeclaredBy is { } declarer ? names.GetValueOrDefault(declarer) : null;
+            dto.CreatedUserName = names.GetValueOrDefault(row.CreatedUser);
+            dto.UpdatedUserName = row.UpdatedUser is { } updater ? names.GetValueOrDefault(updater) : null;
+            if (dto.LastExport is not null) dto.LastExport.CreatedUserName = names.GetValueOrDefault(dto.LastExport.CreatedUser);
             return APIResponseWith<DeclarationDetailDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationDetailDTO>(ex); }
@@ -133,10 +152,11 @@ public partial class DeclarationService
             var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
             var page = await _history.SearchPagedAsync(pageIndex, pageSize, x => x.StayDeclarationId == parentId,
                 q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
+            var names = await UserNamesAsync((page.Data ?? []).Select(x => x.CreatedUser), ct);
             var items = (page.Data ?? []).Select(x => new DeclarationHistoryDTO
             {
                 Id = x.Id, FromStatus = x.FromStatus, ToStatus = x.ToStatus, Trigger = x.Trigger, TriggerName = StayDeclarationTriggers.DisplayName(x.Trigger),
-                ExportId = x.ExportId, Detail = x.Detail, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser,
+                ExportId = x.ExportId, Detail = x.Detail, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser, CreatedUserName = names.GetValueOrDefault(x.CreatedUser),
             }).ToList();
             return APIResponse<List<DeclarationHistoryDTO>>.CreatePaged(items, page.Total, pageSize, pageIndex);
         }
@@ -277,7 +297,36 @@ public partial class DeclarationService
         ExcludeCleared = true,
         ExcludeCheckinReverted = true,
         OnlyCheckinReverted = false,
+    };
+
+    /// <summary>
+    /// Hàm làm gì: đúng tập «Xuất tất cả theo bộ lọc» (decisions #23): mọi bộ lọc của lưới + CHỈ Sẵn sàng, đủ dữ liệu, còn hiệu lực, chưa dọn, không Cần huỷ.
+    /// Giữ công tắc «Cần huỷ khai báo» của người dùng (bật ⇒ tập rỗng, đúng với lưới). Tham số: điều kiện lưới. Trả về: điều kiện. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="filter">Điều kiện lưới.</param>
+    /// <returns>Điều kiện xuất tất cả.</returns>
+    private static StayDeclarationFilter ExportAllFilter(StayDeclarationFilter filter) => filter with
+    {
+        Statuses = [EStayDeclarationStatus.Ready],
+        RequireComplete = true,
+        IncludeObsolete = false,
+        ExcludeCleared = true,
+        ExcludeCheckinReverted = true,
         SortBy = null,
+    };
+
+    /// <summary>
+    /// Hàm làm gì: thu điều kiện lưới về tập quá hạn (R-07-04-3): chỉ trạng thái chưa khai báo (giao với trạng thái đang lọc — có thể rỗng), còn hiệu lực,
+    /// chưa dọn, không Cần huỷ khai báo. Tham số: điều kiện lưới. Trả về: điều kiện (trạng thái rỗng ⇒ người gọi trả tập rỗng). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="filter">Điều kiện lưới.</param>
+    /// <returns>Điều kiện tập quá hạn.</returns>
+    private static StayDeclarationFilter OverdueScope(StayDeclarationFilter filter) => filter with
+    {
+        Statuses = filter.Statuses is { Count: > 0 } chosen ? chosen.Where(_undeclared.Contains).ToList() : _undeclared,
+        IncludeObsolete = false,
+        ExcludeCleared = true,
+        ExcludeCheckinReverted = true,
     };
 
     /// <summary>Hàm làm gì: một trang hồ sơ đã lọc → dòng lưới. Tham số: lệnh (trang); điều kiện; quốc tịch; token huỷ. Trả về: phản hồi phân trang. Tác dụng phụ: đọc CSDL.</summary>

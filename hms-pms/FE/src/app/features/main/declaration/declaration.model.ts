@@ -41,6 +41,9 @@ export const DECLARATION_EXPORT_RESULT = { Creating: 0, Succeeded: 1, PartiallyS
 /** Tình trạng hạn (`DeadlineState`: 0 Quá hạn · 1 Còn hạn · 2 Chưa xác định hạn; lệnh tìm thêm 3 Tất cả chưa khai báo — R-07-04-13). */
 export const DECLARATION_DEADLINE_STATE = { Overdue: 0, Pending: 1, Undetermined: 2, All: 3 } as const;
 
+/** Mã lỗi hồ sơ của máy chủ (`StayDeclarationErrorCodes`) — màn hiện tên, không hiện mã. */
+export const DECLARATION_ERROR_CODES = ['KHONG_DOC_DUOC_GIAY_TO', 'LOI_TAO_FILE', 'CONG_TU_CHOI'] as const;
+
 /** Thẻ của F-07-06 (`DeclarationPersonalDataSearchCommand.View`). */
 export const DECLARATION_PERSONAL_VIEW = { Cleared: 0, PendingErasure: 1, RetentionExpired: 2 } as const;
 
@@ -80,6 +83,12 @@ export interface DeclarationItemDTO {
   deadlineState: number;
   minutesOverdue: number | null;
   isOverdue: boolean;
+  /** Cờ lệnh hàng loạt / dòng do máy chủ tính (cùng luật với khi chạy lệnh). */
+  canExport: boolean;
+  canConfirm: boolean;
+  canReportError: boolean;
+  canRetry: boolean;
+  canRedeclare: boolean;
   lastExportId: number | null;
   lastExportedAt: string | null;
   note: string | null;
@@ -109,6 +118,8 @@ export interface DeclarationExportBatchDTO {
   errorMessage: string | null;
   createdDate: string;
   createdUser: number;
+  /** Tên người xuất; 0 ⇒ «Hệ thống». */
+  createdUserName: string | null;
   canDownload: boolean;
 }
 
@@ -123,6 +134,9 @@ export interface DeclarationDetailDTO extends DeclarationItemDTO {
   createdUser: number;
   updatedDate: string | null;
   updatedUser: number | null;
+  declaredByName: string | null;
+  createdUserName: string | null;
+  updatedUserName: string | null;
   lastExport: DeclarationExportBatchDTO | null;
 }
 
@@ -137,6 +151,7 @@ export interface DeclarationHistoryDTO {
   detail: string | null;
   createdDate: string;
   createdUser: number;
+  createdUserName: string | null;
 }
 
 /** Kết quả Làm mới (`DeclarationRefreshResultDTO`). */
@@ -153,6 +168,8 @@ export interface DeclarationRowResultDTO {
   ok: boolean;
   reasonCode: string | null;
   message: string | null;
+  /** Tên khách của hồ sơ bị loại khi xuất (chỉ hiện, không lưu vào dấu yêu cầu / nhật ký). */
+  fullName: string | null;
 }
 
 /** Kết quả xuất (`DeclarationExportResultDTO`). */
@@ -239,7 +256,7 @@ export interface DeclarationRefreshCommand {
   arrivalDateTo: string | null;
 }
 
-/** Lệnh Xuất (`DeclarationExportCommand` — đủ bảy trường, lessons #13). */
+/** Lệnh Xuất (`DeclarationExportCommand` — đủ mười trường, lessons #13). */
 export interface DeclarationExportCommand {
   ids: number[];
   selectAllByFilter: boolean;
@@ -247,6 +264,9 @@ export interface DeclarationExportCommand {
   arrivalDateTo: string | null;
   guestKind: number | null;
   keyword: string | null;
+  onlyCheckinReverted: boolean | null;
+  overdueOnly: boolean | null;
+  exportId: number | null;
   requestId: string;
 }
 
@@ -270,12 +290,15 @@ export interface DeclarationGuestListCommand {
   pageSize: number;
 }
 
-/** Bộ lọc của lưới hồ sơ đủ điều kiện xuất ở LƯỢT TẢI gần nhất (lessons #14 / #19 — không lấy ô lọc chưa bấm tìm). */
+/** Bộ lọc của lưới ở LƯỢT TẢI gần nhất — «Xuất tất cả theo bộ lọc» gửi đúng bộ này (lessons #14 / #19: không lấy ô lọc chưa bấm tìm). */
 export interface DeclarationExportFilter {
   arrivalDateFrom: string | null;
   arrivalDateTo: string | null;
   guestKind: number | null;
   keyword: string | null;
+  onlyCheckinReverted: boolean | null;
+  overdueOnly: boolean | null;
+  exportId: number | null;
 }
 
 /** Dữ liệu mở hộp xác nhận xuất (M5). */

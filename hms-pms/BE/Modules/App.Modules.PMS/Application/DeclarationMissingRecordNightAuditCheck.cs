@@ -31,7 +31,7 @@ public sealed class DeclarationMissingRecordNightAuditCheck : INightAuditCheck
     /// <param name="count">Số phòng đang ở chưa có hồ sơ.</param>
     /// <returns>Thông điệp.</returns>
     public static string Message(int count)
-        => $"Còn {count} phòng đang ở chưa có hồ sơ khai báo lưu trú. Hồ sơ có thể chưa được tạo: mở Nhắc khai báo quá hạn, xem thẻ Phòng đang ở chưa có hồ sơ rồi bấm Làm mới dữ liệu và kiểm tra lại.";
+        => $"Còn {count} phòng đang ở chưa có hồ sơ khai báo lưu trú. Hồ sơ có thể chưa được tạo: mở Khai báo lưu trú, bấm Làm mới dữ liệu rồi kiểm tra lại.";
 
     /// <inheritdoc />
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)

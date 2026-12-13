@@ -5,13 +5,14 @@
 // RequestId THEO Ý ĐỊNH (lessons #22): ghi lần chờ TRƯỚC khi gửi; khép khi máy chủ đã lưu; trừ khi bị từ chối rõ; mất phản hồi ⇒ giữ mã. Dấu chứa chữ ở dạng BĂM (DEV CHỐT 4).
 // Gửi ĐỦ bốn trường (lessons #13). Dừng sau await khi hộp đã đóng / đổi khách sạn (lessons #25). Thành công ⇒ đóng hộp trả DeclarationProcessResultDTO.
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
-import { Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../../shared/request-intent.util';
@@ -19,6 +20,9 @@ import { DECLARATION_TEXT_MAX, DeclarationProcessDialogData, DeclarationProcessR
 import { DeclarationService } from '../declaration.service';
 import { buildProcessCommand, containsIdNumber, messageText, mustStop, processFingerprint, processTextError, processTextRequired } from '../declaration.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+
+/** Chữ chỉ có khoảng trắng cũng là «trống» (BE cắt khoảng trắng trước khi kiểm bắt buộc — `processTextError`): cùng khoá `required` để ô hiện đúng câu «không được để trống». */
+const blankText = (control: AbstractControl): ValidationErrors | null => (`${control.value ?? ''}`.trim() === '' ? { required: true } : null);
 
 /** Quyền của từng lệnh (DeclarationController). */
 const ROLE_OF = { confirm: 'Confirm', reportError: 'ReportError', redeclare: 'Redeclare' } as const;
@@ -45,6 +49,7 @@ export class DeclarationProcessDialogComponent extends BaseDialogModuleComponent
   errorText = '';
 
   private readonly intent: RequestIntent;
+  private readonly hostElement: ElementRef<HTMLElement>;
   private closed = false;
 
   /** Gắn service (+ dialogRef với hộp) vào lớp nền; dựng dữ liệu hiển thị từ dữ liệu mở màn / hộp. */
@@ -54,10 +59,11 @@ export class DeclarationProcessDialogComponent extends BaseDialogModuleComponent
     injector: Injector,
   ) {
     super(injector, DeclarationService, dialogRef);
+    this.hostElement = injector.get(ElementRef);
     const action = data.dto.action;
     this.controlName = processTextRequired(action) ? 'reason' : 'note';
     this.form = this.fb.group({
-      [this.controlName]: ['', processTextRequired(action) ? [Validators.required, Validators.maxLength(DECLARATION_TEXT_MAX)] : [Validators.maxLength(DECLARATION_TEXT_MAX)]],
+      [this.controlName]: ['', processTextRequired(action) ? [Validators.required, blankText, Validators.maxLength(DECLARATION_TEXT_MAX)] : [Validators.maxLength(DECLARATION_TEXT_MAX)]],
     });
     this.intent = new RequestIntent(appSessionStorage, pendingKey('declaration', this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, action));
     this.info = [{ label: this.translate.instant('declaration.processDialog.count'), isTranslate: false, value: data.dto.ids.length }];
@@ -86,8 +92,11 @@ export class DeclarationProcessDialogComponent extends BaseDialogModuleComponent
     return e ? `declaration.processDialog.err.${e}` : null;
   }
 
-  /** Nút chính dùng được. */
-  get canSubmit(): boolean { return !this.running && !this.textError && this.hasRole(this.data.roleKey?.[ROLE_OF[this.action]]); }
+  /** Nút chính khoá THEO TRẠNG THÁI, không theo lỗi ô: đang gửi · thiếu quyền · chuỗi ≥ 9 chữ số chưa tick «Đây không phải số giấy tờ» (chặn CÓ CHỦ ĐÍCH, decisions #15; ô tick nằm ngay dưới ô). Ô lý do trống / quá dài thì nút vẫn bấm được ⇒ `submit()` hiện lỗi + nhảy tới ô. */
+  get blocked(): boolean { return this.running || !this.hasRole(this.data.roleKey?.[ROLE_OF[this.action]]) || (this.hasIdNumber && !this.notIdNumberConfirmed); }
+
+  /** Đủ điều kiện gửi: không bị khoá theo trạng thái và ô chữ hợp lệ. */
+  get canSubmit(): boolean { return !this.blocked && !this.textError; }
 
   /** Khách sạn lúc mở hộp. */
   private readonly openedHotel = this.roleContext.currentDepartment;
@@ -100,6 +109,13 @@ export class DeclarationProcessDialogComponent extends BaseDialogModuleComponent
     this.close(null);
   }
 
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
+  }
+
   /** «Hủy» (không đóng khi đang gửi). */
   cancel(): void {
     if (!this.running) this.close(null);
@@ -107,7 +123,8 @@ export class DeclarationProcessDialogComponent extends BaseDialogModuleComponent
 
   /** Gửi lệnh (K46 / K47 / K49) với RequestId theo ý định. */
   async submit(): Promise<void> {
-    if (!this.canSubmit) return;
+    if (this.blocked) return;
+    if (this.form.invalid || this.textError) { await this.revealErrors(); return; }
     const body = buildProcessCommand(this.action, this.data.dto.ids, this.text, this.notIdNumberConfirmed, '');
     const { requestId: _unused, ...content } = body;
     const attempt = this.intent.next(processFingerprint(this.action, content));

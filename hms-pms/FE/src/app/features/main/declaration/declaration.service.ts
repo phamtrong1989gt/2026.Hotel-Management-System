@@ -1,5 +1,5 @@
 // declaration.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/Declaration' (api.yaml baseRoute api/main/Declaration; 21 action + SearchHistory).
-// BaseCrudService CHO SẴN searchPaged (GET SearchPaged = lưới M1). KHÔNG create / edit / delete / import (R-07-01-49). THEO KHÁCH SẠN (A-83): KHÔNG có HotelId ở hàm nào.
+// BaseCrudService CHO SẴN searchPaged (GET SearchPaged = lưới màn gộp). SearchExportable / SearchProcessing / SearchOverdue: máy chủ GIỮ, FE không còn gọi (đợt gộp 2026-12-13). KHÔNG create / edit / delete / import (R-07-01-49). THEO KHÁCH SẠN (A-83): KHÔNG có HotelId ở hàm nào.
 // Lệnh ĐỌC qua pipe mặc định; lệnh GHI (Refresh, Export, Confirm, ReportError, Retry, Redeclare) và lệnh ghi nhật ký (Print) qua mutation pipe (không retry — gửi lại an toàn nhờ RequestId).
 // Tải file (DownloadExport, ExportGuestList) lấy NGUYÊN phản hồi (blob) và lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối ⇒ màn đọc câu lỗi.
 
@@ -43,7 +43,7 @@ export class DeclarationService extends BaseCrudService<DeclarationItemDTO, neve
     return this.applyMutationPipe(this.http.post<ApiResponseData<T>>(this.url + endpoint, body));
   }
 
-  /** Hàng chip trạng thái của M1 (GET /Count, quyền Index): mọi bộ lọc trừ Status. */
+  /** Số đếm (GET /Count, quyền Index): hàng chip trạng thái (mọi bộ lọc trừ Status) và số «Xuất tất cả» (kèm `exportableOnly`). */
   count(params: Record<string, unknown> = {}): Observable<ApiResponseData<DeclarationCountRow[]>> { return this.read('/Count', params); }
 
   /** Thẻ đếm quá hạn toàn khách sạn (GET /GetOverdueCounts, quyền Index — R-07-04-15). */
@@ -61,9 +61,6 @@ export class DeclarationService extends BaseCrudService<DeclarationItemDTO, neve
   /** K44 Làm mới dữ liệu (POST /Refresh, quyền Index — decisions #8). */
   refresh(cmd: DeclarationRefreshCommand): Observable<ApiResponseData<DeclarationRefreshResultDTO>> { return this.send('/Refresh', cmd); }
 
-  /** M4 — hồ sơ đủ điều kiện xuất (GET /SearchExportable, quyền Index). */
-  searchExportable(params: Record<string, unknown>): Observable<ApiResponseData<DeclarationItemDTO[]>> { return this.read('/SearchExportable', params); }
-
   /** M4 — lô đã xuất (GET /SearchExports, quyền Index). */
   searchExports(params: Record<string, unknown>): Observable<ApiResponseData<DeclarationExportBatchDTO[]>> { return this.read('/SearchExports', params); }
 
@@ -75,14 +72,8 @@ export class DeclarationService extends BaseCrudService<DeclarationItemDTO, neve
     return this.http.get(`${this.url}/DownloadExport/${id}`, { responseType: 'blob', observe: 'response', context: new HttpContext().set(RAW_ERROR, true) });
   }
 
-  /** M7 — hồ sơ cần xử lý (GET /SearchProcessing, quyền Index): Status trống ⇒ «Chờ xử lý». */
-  searchProcessing(params: Record<string, unknown>): Observable<ApiResponseData<DeclarationItemDTO[]>> { return this.read('/SearchProcessing', params); }
-
   /** K46 / K47 / K48 / K49 (POST /Confirm · /ReportError · /Retry · /Redeclare — mỗi lệnh quyền riêng). */
   process(action: DeclarationProcessAction, cmd: DeclarationProcessCommand): Observable<ApiResponseData<DeclarationProcessResultDTO>> { return this.send(PROCESS_ENDPOINT[action], cmd); }
-
-  /** M12 — nhắc quá hạn (GET /SearchOverdue, quyền Index). */
-  searchOverdue(params: Record<string, unknown>): Observable<ApiResponseData<DeclarationItemDTO[]>> { return this.read('/SearchOverdue', params); }
 
   /** M13…M15 — ba thẻ dữ liệu cá nhân (GET /SearchPersonalData, quyền Index): View 0 / 1 / 2. */
   searchPersonalData(params: Record<string, unknown>): Observable<ApiResponseData<DeclarationPersonalDataItemDTO[]>> { return this.read('/SearchPersonalData', params); }
