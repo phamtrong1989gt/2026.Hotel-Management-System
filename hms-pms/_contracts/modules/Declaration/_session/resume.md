@@ -21,13 +21,12 @@
 - Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `77e87033ef53a088`
 - Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách), đã rà soát độc lập HAI lần, đã sửa các điểm của lần hai (phần sửa đợt cuối chưa rà lại độc lập). CHƯA đóng: chưa chạy tay luồng xuất file trên màn thật.
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
 1. Chạy tay trên màn thật: xuất file → xác nhận → báo lỗi → khai báo lại; in thử (API PMS đã khởi động lại bằng mã mới ngày 2026-12-13).
 2. Đã commit: c12038a, 9845b9f (đã có trên origin) và đợt sửa rà soát lần 2 (chưa push).
-3. Còn chờ chốt từ trước: decisions #9 (chưa tự lập hồ sơ khi check-in, người dùng bấm «Làm mới dữ liệu»).
 
 ## Không đụng
 

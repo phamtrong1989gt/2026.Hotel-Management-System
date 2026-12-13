@@ -2,7 +2,7 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
-- [ ] Nối bên nhận EV-03 (`ReservationRoomCheckedInEvent`), EV-19 (`ReservationGuestChangedEvent`), EV-29 (`CustomerIdentityChangedEvent`), EV-04/08/20/25/27/28 qua `DeclarationRefresher` khi có outbox / inbox của lõi (A-55) hoặc khi dev chốt cho chạy đồng bộ có cô lập lỗi (decisions #9); EV-25 cần thêm nhánh `CheckinRevertedAt` + tiền tố «Cần huỷ khai báo; » (R-07-01-31, 32) · VIBE · BE.
+- [ ] Nối bên nhận EV-03 (`ReservationRoomCheckedInEvent`), EV-19 (`ReservationGuestChangedEvent`), EV-29 (`CustomerIdentityChangedEvent`), EV-04/08/20/25/27/28 qua `DeclarationRefresher` khi có outbox / inbox của lõi (A-55) hoặc khi dev chốt cho chạy đồng bộ có cô lập lỗi (decisions #9); EV-25 cần thêm nhánh `CheckinRevertedAt` + tiền tố «Cần huỷ khai báo; » (R-07-01-31, 32) · VIBE · BE. — 2026-12-13 dev chốt CHƯA nối lúc này (decisions #9).
 - [ ] F-07-06: cài `IStayDeclarationPersonalDataHandler` (EV-24 dọn bốn cột / `ErasureRequestedAt` / xoá file lô; EV-30 đổi `CustomerId` hoặc hết hiệu lực) + kiểm GATE-11 (R-07-06-16…19) + tác vụ nền K50 (R-07-06-20) — khi #20 Customer đợt 2 xong, KHÔNG sửa tệp Customer* lúc này (DEV CHỐT 3) · VIBE · BE.
 - [x] GATE-06 «sửa ngày hệ thống» (R-07-01-47, 48): ĐÃ NỐI 2026-12-01 (A-138 (1), lượt sửa #24 đợt 3) — tệp MỚI `Application/DeclarationSetDateCheck.cs` đăng ký GATE-06 (`NightAuditGate.Reopen`), chỉ chạy khi `Operation = SetDate` (Mở lại ngày ⇒ đạt), vướng Chặn `KHAI_BAO_CO_DU_LIEU` nhóm theo đơn (decisions #10 sửa lại).
 - [ ] VW-15 công bố cho MOD-15 (R-07-01-46) khi #46…#48 cần · VIBE · BE.
