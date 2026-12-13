@@ -8,3 +8,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] M1 / VW-20 tính công nợ trong bộ nhớ trên mọi Receivable của khách sạn (decisions #19) — vượt ~50 000 dòng thì chuyển tổng hợp xuống CSDL · PERF · BE
 - [ ] Đóng ngày NA-23 `CONG_NO_DOI_TAC_LECH` / NA-21 phiếu thu (R-08-11-48) thuộc F-08-09 / #24 — chưa có ở module này · VIBE · BE
 - [ ] Khoá TX-19 (HOLDLOCK TimeSystem → XLOCK Partner → XLOCK Transaction) chưa thử trên SQL Server thật — test dùng khoá giả ghi thứ tự · FIX · BE
+- [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. Chỉ dòng tiêu đề đã vào git, phần còn lại của lượt sửa trước ở tệp đó vẫn chưa commit. · FIX · FE

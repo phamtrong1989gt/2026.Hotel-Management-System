@@ -12,3 +12,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Khung `screens-check` C38 đòi action tên đúng `Count` cho MỌI màn có hàng chip — module có hai hàng chip trên hai tập dữ liệu (M1 Tình trạng, M2 Loại) phải khai `supportActions: Count` cho M1 · LÕI · spec.
 - [ ] Lõi chưa có hàm khoá hàng (chia sẻ / độc quyền, có thời hạn) dùng chung — dùng lại `IStockTransferRowLock` của #40 · LÕI · BE.
 - [ ] Khi outbox / inbox của lõi có (A-55): đổi điểm nối `IFolioStockSink` sang EV-05 / EV-06 thật (quy tắc R-12-05-4…19 không đổi) · VIBE · BE.
+- [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. Chỉ dòng tiêu đề đã vào git, phần còn lại của lượt sửa trước ở tệp đó vẫn chưa commit. · FIX · FE

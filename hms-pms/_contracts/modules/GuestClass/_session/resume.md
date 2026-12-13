@@ -27,6 +27,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Điều phối: review lượt A-145 rồi ghi dòng history (agent không ghi). Dev: chốt 5 điểm chờ ở `decisions.md` (review 2026-12-03 nêu #5, #6, #16, #17, #20, #25); tự dựng FE và xem M1–M4 bằng mắt. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng

@@ -26,3 +26,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] F7, F8 (review A-97) — ĐIỀU KIỆN của script chuyển dữ liệu: trỏ lại `Customer.GuestClassId` theo `Code` sang hạng của đúng khách sạn TRƯỚC khi mở dùng · SQL
 - [ ] F9, F11 (review A-97) — hoãn, không sửa ở lượt này; nội dung theo báo cáo review do điều phối giữ (lời giao không kèm mô tả) · REVIEW
 - [ ] Đề xuất LÕI (điều phối chốt sau review A-140): `BE/Modules/App.Modules.PMS/Application/CatalogEditStamp.cs` (khoá lạc quan `ExpectedUpdatedDate` + `StateChanged<T>` + `Next` luôn tăng) và `FE/src/app/features/shared/catalog-edit-stamp.util.ts` ở lại PMS; đưa vào lõi khi có app thứ hai cần · LÕI · BE + FE
+- [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. Chỉ dòng tiêu đề đã vào git, phần còn lại của lượt sửa trước ở tệp đó vẫn chưa commit. · FIX · FE

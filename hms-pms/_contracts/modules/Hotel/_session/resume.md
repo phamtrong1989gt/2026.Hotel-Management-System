@@ -28,6 +28,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) `hotel/i18n/vi.json`: nhãn ShiftCashMovement đổi thành «Nộp quỹ…» (commit 5239830).
 - **Phần 1 ĐÃ ĐÓNG + CHẠY THẬT OK (2026-11-22, D-20 / D-21):** SSO + PMS đã nạp dữ liệu nền, dev đăng nhập `admin` và thêm khách sạn đầu tiên (K77) thành công; việc kế: PHẦN 2 (F-02-14, F-02-15, tab 2–7 do các module sau thêm), nợ UI/UX trả sau (`ui-debt.md`), dev xác nhận A-86 / collation A-60 (G10 = decisions #9, QP-5 = decisions #8 đã chốt 2026-12-03). Chưa thử khoá lạc quan trên SQL Server thật / trình duyệt.
 
 ## Không đụng

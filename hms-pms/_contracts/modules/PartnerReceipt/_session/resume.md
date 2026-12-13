@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Review độc lập (điều phối); chạy sso-103 (`@ConfirmDb`, `@DryRun = 1` trước); tạo bảng `dbo.PartnerReceiptAllocation`; nối R-08-11-39 ở Folio khi chuỗi #28 / #41 nhả tệp.
 
 ## Không đụng

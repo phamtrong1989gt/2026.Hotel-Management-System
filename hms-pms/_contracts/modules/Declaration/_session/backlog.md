@@ -36,3 +36,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Ba endpoint `SearchExportable` / `SearchProcessing` / `SearchOverdue` không còn nơi gọi ở FE (BE, quyền và test giữ nguyên); dev chốt có gỡ không · VIBE · BE.
 - [ ] Ba chip của hộp «Dữ liệu cá nhân» lấy số bằng 3 lần gọi `SearchPersonalData` pageSize 1 (chưa có endpoint Count) · VIBE · BE.
 - [ ] Màn gộp và ba hộp danh sách CHƯA mở thật trên trình duyệt (không chạy dev server): bố cục, ghim cột, bản in danh sách công an (kiểu in ở `FE/src/styles.scss`), chuyển hướng route cũ · VIBE · FE.
+- [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE

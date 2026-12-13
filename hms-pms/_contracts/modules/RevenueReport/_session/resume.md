@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Review (pt-rev) FE + BE; điều phối ghi history; decisions #3 (gộp quyền) chờ coder chốt; backlog: bí danh `Key` cho GetPartners (ô Đối tác M9).
 
 ## Không đụng

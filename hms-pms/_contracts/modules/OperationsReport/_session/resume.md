@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - FE lượt 2 (M1–M10, route operations-report) rồi review; decisions #3 (gộp quyền) chờ coder chốt.
 
 ## Không đụng

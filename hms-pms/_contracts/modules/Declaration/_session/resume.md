@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - (2026-12-13, decisions #22–#24) Đã áp bản mẫu vào màn thật. Đã review + ghi history. Đã chụp màn thật có 9 hồ sơ (lưới, chi tiết, chọn dòng, hộp xuất, Quá hạn). Còn: dev bấm thử Xuất file → Xác nhận đã khai báo / Báo lỗi / Khai báo lại, «Lô đã xuất» có dữ liệu, in giấy, ba hộp, bản in, link cũ (backlog «Đợt gộp màn»).
 - (2026-12-10, từ Reservation #130) Gộp `NaturalKey` về một chỗ — xem [backlog.md](backlog.md) mục cuối.
 - Dev chạy sso-108 + tạo hai bảng mới (nếu chưa).

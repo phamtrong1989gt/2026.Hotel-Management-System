@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Điều phối: ghi dòng FIX A-145; chốt #14 / #15 / #16 / #19.
 
 ## Không đụng

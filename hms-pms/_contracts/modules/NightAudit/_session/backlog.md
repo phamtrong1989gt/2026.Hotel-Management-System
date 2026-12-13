@@ -45,3 +45,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (soát 2026-12-12) NA-26 khi chưa đóng ngày lần nào (`LastCloseAt` trống) nạp mọi đơn một lần — đọc theo lô · VIBE · BE (Reservation).
 - [ ] (soát 2026-12-13, nhỏ) Mở /main/stock?productId= từ lối sửa: màn không có nhãn «đang lọc một sản phẩm», bỏ lọc phải qua ⋮ «Xóa bộ lọc» · VIBE · FE (Stock).
 - [ ] (soát 2026-12-13, nhỏ) Người không có quyền Detail bấm «Mở chỗ sửa» sang Đặt phòng chỉ thấy danh sách, không có lời báo thiếu quyền · VIBE · FE (Reservation).
+- [x] 2026-12-13 (lượt ShiftCashMovement, commit 5239830): test `night-audit-names` bỏ một dòng kiểm đọc tệp màn danh sách thu chi đã xoá. · VIBE · FE
