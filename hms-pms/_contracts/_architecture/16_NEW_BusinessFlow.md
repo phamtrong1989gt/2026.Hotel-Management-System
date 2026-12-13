@@ -248,7 +248,7 @@ flowchart TB
     K23["<b>LỄ TÂN, CA ĐÊM</b><br/>K23 Đóng ngày<br/>Ngày D mở → ngày D+1 mở"]:::lt
     K24["<b>QUẢN LÝ</b><br/>K24 Mở lại ngày<br/>Ngày D+1 mở → ngày D mở"]:::ql
     K25["<b>QUẢN LÝ</b><br/>K25 Sửa ngày hệ thống<br/>Ngày D mở → ngày N mở"]:::ql
-    G1["<b>CỔNG ĐÓNG NGÀY — GATE-05</b><br/>mỗi module kiểm phần của mình:<br/>phòng sắp trả, tiền phòng, ca, kho, hoá đơn, khai báo<br/>còn vướng mức Chặn thì không đóng được"]:::ht
+    G1["<b>CỔNG ĐÓNG NGÀY — GATE-05</b><br/>mỗi module kiểm phần của mình:<br/>phòng sắp trả, tiền phòng, ca, kho, khai báo<br/>còn vướng mức Chặn thì không đóng được"]:::ht
     G2["<b>SAU KHI ĐÓNG</b><br/>giao dịch ngày vừa đóng không huỷ được,<br/>chỉ điều chỉnh bằng bước Điều chỉnh sau đóng ngày — Luồng 2"]:::ht
     G3["<b>ĐIỀU KIỆN — GATE-06</b><br/>mở lại: lý do, trong CF-30 giờ, nhật ký mới nhất là Đóng ngày<br/>sửa ngày: chưa có dữ liệu mang ngày bị ảnh hưởng"]:::ht
     R["<b>QUẢN LÝ, KẾ TOÁN</b><br/>Rà soát dữ liệu<br/>chỉ đọc, không phải key"]:::ht

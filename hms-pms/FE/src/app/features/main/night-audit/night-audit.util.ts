@@ -64,7 +64,7 @@ export const NIGHT_AUDIT_LEVELS = ['BLOCK', 'HIGH', 'REASON', 'WARN'] as const;
 /** Route FE có thật mà lối sửa (`FixLink`) được phép mở — ngoài danh sách ⇒ không gắn liên kết (màn chưa có). */
 export const NIGHT_AUDIT_FIX_ROUTES: readonly string[] = [
   'folio', 'reservation', 'shift', 'shift/close-requests', 'partner-receipt', 'hotel-service-binding', 'room-plan', 'declaration', 'declaration/overdue',
-  'e-invoice', 'e-invoice/sign', 'e-invoice/issued', 'e-invoice-log', 'stock', 'stock/movement', 'stock-count', 'stock-count/approve',
+  'stock', 'stock/movement', 'stock-count', 'stock-count/approve',
 ];
 
 /** Văn bản đã bỏ khoảng trắng hai đầu; rỗng / không phải chuỗi ⇒ null (BE `NightAuditRules.Clean`). */

@@ -13,7 +13,7 @@ public partial class EInvoiceLogService
     private static readonly string[] _sortableFields = ["CreatedDate", "InvoiceDate", "LegalInvoiceDate", "TotalAmount", "InvoiceNumber", "Id"];
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-09-06-4…12, 43: mọi trạng thái của khách sạn, CreatedDate giảm, lọc / sắp / trang ở máy chủ (DC-14); NightCheckFilter dùng CHUNG điều kiện NA-30 (R-09-06-11). [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] R-09-06-4…12, 43: mọi trạng thái của khách sạn, CreatedDate giảm, lọc / sắp / trang ở máy chủ (DC-14); NightCheckFilter theo điều kiện R-09-06-11. [Side-effect] Chỉ đọc.</remarks>
     public async Task<APIResponse<List<EInvoiceLogListItemDTO>>> SearchPagedAsync(EInvoiceLogSearchPagedCommand command, CancellationToken ct = default)
     {
         try

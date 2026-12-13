@@ -31,7 +31,7 @@ function serverLinks() {
 
 test('mọi lối sửa của máy chủ mở được và trỏ route có thật', () => {
   const links = serverLinks();
-  assert.ok(links.length >= 15, `chỉ thấy ${links.length} liên kết — mẫu quét hỏng`);
+  assert.ok(links.length >= 12, `chỉ thấy ${links.length} liên kết — mẫu quét hỏng`);
   const routes = read(MAIN, 'main.routes.ts');
   for (const link of links) {
     const target = mod.resolveFixLink(link);
@@ -45,9 +45,8 @@ test('tham số của lối sửa đúng tên mà màn đích đọc', () => {
   const has = (prefix) => links.some((l) => l.startsWith(prefix));
   assert.ok(has('/main/declaration?arrivalDateFrom='), 'màn Khai báo lọc theo arrivalDateFrom');
   assert.ok(!links.some((l) => l.includes('fromDate=') || l.includes('transactionId=')), 'không màn nào đọc fromDate / transactionId');
-  // Màn hoá đơn: mỗi trạng thái một màn, đều mở hộp chi tiết theo ?id=
-  for (const prefix of ['/main/e-invoice?id=', '/main/e-invoice/sign?id=', '/main/e-invoice/issued?id=']) assert.ok(has(prefix), prefix);
-  assert.match(read(MAIN, 'e-invoice', 'e-invoice.list-base.ts'), /const id = Number\(p\['id'\]\);[\s\S]*delete p\['id'\];/);
+  // Hoá đơn điện tử không liên quan đến đóng ngày (dev 2026-12-13) ⇒ máy chủ không phát lối sửa nào sang màn hoá đơn
+  assert.ok(!links.some((l) => l.startsWith('/main/e-invoice')), 'không lối sửa nào trỏ màn hoá đơn');
   // Tồn kho: máy chủ lọc theo sản phẩm, màn tính là đang lọc và bỏ khi đổi khách sạn
   assert.match(read(BE, 'Application', 'Command', 'StockInventorySearchCommand.cs'), /public int\? ProductId \{ get; set; \}/);
   assert.match(read(BE, 'Application', 'StockService.Inventory.cs'), /productId == null \|\| x\.Id == productId/);

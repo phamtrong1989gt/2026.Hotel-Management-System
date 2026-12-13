@@ -2,7 +2,7 @@
 // Lưới GET SearchPaged (CreatedDate giảm; 20 / 10 · 20 · 50) + hàng chip Trạng thái (Tất cả + 6 trạng thái, số đếm GET Count theo khách sạn — R-09-06-41).
 // Cụm phải hàng chip: «Quá thời hạn lưu (N)» (ẩn khi N = 0 — R-09-06-9) · «Kiểm Đóng ngày» (hộp M7) · «Xóa bộ lọc». Lọc ở tiêu đề cột: Số hoá đơn · Người mua · Ngày hoá đơn · Môi trường;
 // cột ẩn mặc định Số đơn (mã đặt phòng) và Loại hoá đơn có ô lọc khi bật cột. Dòng: «Xem» (M2). CHỈ ĐỌC — không Thêm / Xuất / Lịch sử (UI-09-06-12).
-// Mở từ FixLink NA-30: `?id=` (+ `support=1` cho hoá đơn Đã điều chỉnh) ⇒ mở ngay hộp chi tiết; `?nightCheckFilter=…` ⇒ lưới đã lọc (R-09-06-10).
+// Mở bằng đường dẫn: `?id=` (+ `support=1` cho hoá đơn Đã điều chỉnh) ⇒ mở ngay hộp chi tiết; `?nightCheckFilter=…` ⇒ lưới đã lọc (R-09-06-10).
 
 import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -46,7 +46,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
   ctx: EInvoiceLogContextDTO | null = null;
   statusOptions: StatusOption[] = [];
 
-  /** Mở chi tiết ngay sau khi vào màn (FixLink NA-30). */
+  /** Mở chi tiết ngay sau khi vào màn (đường dẫn `?id=`). */
   private pendingOpen: { id: number; support: boolean } | null = null;
 
   // Cột theo screens.yaml EInvoiceLogInvoiceList (8 cột hiện kể cả STT — UI-09-06-3; tiền ⇒ cellMoney, số tự căn phải).
@@ -92,7 +92,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
     if (open) this.openDetail({ id: open.id }, open.support);
   }
 
-  /** Đọc `id` / `support` của FixLink NA-30 rồi bỏ khỏi bộ lọc (không gửi lên SearchPaged). */
+  /** Đọc `id` / `support` trên đường dẫn rồi bỏ khỏi bộ lọc (không gửi lên SearchPaged). */
   override initParams(): void {
     super.initParams();
     const p = this.params as Record<string, unknown>;

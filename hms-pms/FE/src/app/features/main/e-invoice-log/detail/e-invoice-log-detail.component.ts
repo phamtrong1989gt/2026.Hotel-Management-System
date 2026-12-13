@@ -59,7 +59,7 @@ const REF_COLUMNS: readonly SimpleTableColumn<EInvoiceProviderRefDTO>[] = [
   { key: 'createdDate', label: 'e-invoice-log.refCreatedDate', width: '11rem', cell: cellDateTime() },
 ];
 
-/** Dữ liệu mở hộp: mã hoá đơn + nhãn «Cần hỗ trợ kỹ thuật» khi mở từ FixLink NA-30 (R-09-06-20). */
+/** Dữ liệu mở hộp: mã hoá đơn + nhãn «Cần hỗ trợ kỹ thuật» khi mở bằng đường dẫn `support=1` (R-09-06-20). */
 export interface EInvoiceLogDetailData { id: number; support?: boolean; }
 
 @Component({
@@ -136,11 +136,11 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
     return [{ icon: 'history_edu', label: this.translate.instant('e-invoice-log.logsOfInvoice'), role: this.data.roleKey?.['LogIndex'], out: false, click: () => this.close({ logsOf: this.data.dto.id }) }];
   }
 
-  /** Cảnh báo đầu hộp: «Cần hỗ trợ kỹ thuật» (Đã điều chỉnh mở từ NA-30 — R-09-06-20) + cảnh báo của máy chủ (FAST thiếu mã tra cứu — R-09-06-18) + cảnh báo của #34. */
+  /** Cảnh báo đầu hộp: «Cần hỗ trợ kỹ thuật» (Đã điều chỉnh mở bằng đường dẫn `support=1` — R-09-06-20) + cảnh báo của máy chủ (FAST thiếu mã tra cứu — R-09-06-18) + cảnh báo của #34. */
   get notices(): string[] {
     const d = this.detail;
     if (!d) return [];
-    // Máy chủ đặt câu «Cần hỗ trợ kỹ thuật» ĐẦU danh sách khi hoá đơn Đã điều chỉnh; chỉ hiện khi mở từ đường dẫn sửa của NA-30 (R-09-06-20).
+    // Máy chủ đặt câu «Cần hỗ trợ kỹ thuật» ĐẦU danh sách khi hoá đơn Đã điều chỉnh; chỉ hiện khi mở bằng đường dẫn `support=1` (R-09-06-20).
     const list = d.needsTechnicalSupport && !this.data.dto.support ? d.notices.slice(1) : [...d.notices];
     return [...list, ...(d.invoice.warnings ?? []).map((w) => w.message)];
   }

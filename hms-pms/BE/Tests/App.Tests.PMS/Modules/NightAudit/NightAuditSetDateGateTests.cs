@@ -7,7 +7,7 @@ namespace App.Tests.PMS.Modules.NightAudit;
 
 /// <summary>
 /// Sửa theo review #24 đợt 3 (A-138): (1) kiểm MOD-07 <c>KHAI_BAO_CO_DU_LIEU</c> ở GATE-06 CHỈ cho Sửa ngày hệ thống — có hồ sơ khai báo mang ngày đến từ FromDate ⇒ chặn; lỗi thời / trước FromDate /
-/// khách sạn 2 ⇒ đi qua; Mở lại ngày không áp; (2) module chưa đăng ký kiểm GATE-06 (MOD-09) ⇒ CẢNH BÁO kiểu NA-32, không chặn; (4) câu GATE_BLOCKED của Mở lại ngày khi xem trước lại không thấy chặn.
+/// khách sạn 2 ⇒ đi qua; Mở lại ngày không áp; (2) module chưa đăng ký kiểm GATE-06 (vd Kho) ⇒ CẢNH BÁO kiểu NA-32, không chặn; (4) câu GATE_BLOCKED của Mở lại ngày khi xem trước lại không thấy chặn.
 /// Giàn: ngày hệ thống 21/11/2026, đồng hồ 22/11/2026 02:00.
 /// </summary>
 public sealed class NightAuditSetDateGateTests : IDisposable
@@ -88,7 +88,8 @@ public sealed class NightAuditSetDateGateTests : IDisposable
 
         var warnings = preview.Issues.Where(x => x.CheckCode == NightAuditRules.CheckSetDateRegistration).ToList();
         warnings.Should().OnlyContain(x => x.Level == "WARN");
-        warnings.Should().Contain(x => x.Message.StartsWith("Chưa kiểm dữ liệu của Hoá đơn điện tử từ ngày 21/11/2026", StringComparison.Ordinal));
+        warnings.Should().Contain(x => x.Message.StartsWith("Chưa kiểm dữ liệu của Kho từ ngày 21/11/2026", StringComparison.Ordinal));
+        warnings.Should().NotContain(x => x.Message.Contains("Hoá đơn điện tử", StringComparison.Ordinal), "hoá đơn điện tử không liên quan đóng ngày");
         warnings.Should().NotContain(x => x.Message.Contains("Khai báo lưu trú", StringComparison.Ordinal) || x.Message.Contains("Folio", StringComparison.Ordinal) || x.Message.Contains("Đặt phòng", StringComparison.Ordinal));
         preview.CanSetDate.Should().BeTrue(preview.Message);
         preview.BlockCount.Should().Be(0);

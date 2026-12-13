@@ -4,7 +4,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 - [ ] Đợt 2 (A-114): F-11-02 / 03 / 04 — spec + BE xong 2026-12-01 (pt-dev); FE xong. Đợt 3 (A-135): F-11-05 Sửa ngày hệ thống, F-11-06 Rà soát dữ liệu — spec + BE + FE 2026-12-01 (pt-dev), chờ review.
 - [x] (A-114 mục 2 — chỗ cắm; A-122 / A-123(2)) Kiểm GATE-05: ĐÃ đủ 31 cặp bắt buộc (2026-12-12, decisions #42: MOD-06 NA-25 / NA-26, MOD-08 NA-15…NA-24; MOD-10 NA-11…14 và các module khác đã cài trước đó) · BE
-- [ ] (A-114 mục 2 — chỗ cắm GATE-06) MOD-10 (cần `ShiftDayCut` + bên nhận EV-10 / EV-11 của F-10-07), MOD-12, MOD-09 · VIBE · BE (module chủ).
+- [ ] (A-114 mục 2 — chỗ cắm GATE-06) MOD-10 (cần `ShiftDayCut` + bên nhận EV-10 / EV-11 của F-10-07), MOD-12 · VIBE · BE (module chủ). (MOD-09 bỏ — decisions #49.)
 - [ ] [waiting A-55] EV-10 / EV-11 phát SAU commit (A-123(1)); bên nhận lỗi (vd `HousekeepingDayClosedHandler` #30) chỉ ghi log — CHƯA thử lại / chống trùng; EV-23 chưa chống trùng theo (khách sạn, ngày, mã). Làm khi có outbox lõi A-55 · LÕI / VIBE.
 - [ ] NA-33 thật (đếm sự kiện chưa giao DC-18) khi có outbox lõi (A-55) — hiện trả Đạt vì bộ phát đồng bộ (decisions #21) · LÕI.
 - [x] (review #24 A-123(3)) NA-06 nay một truy vấn tập theo ngày D (định nghĩa «đủ tiền phòng» giữ như VW-06) — 2026-12-01.
@@ -36,7 +36,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] (soát 2026-12-13) Sửa ngày: `ShiftDayCutReopenCheck.FromDateAsync` so giờ đồng hồ `OpenedAt` / `ClosedAt` với ngày hệ thống min(N, D) ⇒ ngày hệ thống trễ thì ca của ngày cũ chặn, không gỡ được. Đúng chữ R-10-07-34 cũ, không còn hợp Shift #43…#45 — đề xuất so `BusinessDate` / `ClosedBusinessDate`; **chờ dev chốt** · SPEC + BE. — **đã sửa 2026-12-13** (decisions #47, #48).
 - [x] (soát 2026-12-13) Mở lại ngày khi điều kiện không đạt (chưa đóng / vừa mở lại / quá hạn) vẫn chạy mọi kiểm và hiện bảng điều kiện + «Tổng N vướng» của chính ngày đang mở (F-11-03: chỉ còn dải đỏ) · FIX · BE / FE. — **đã sửa 2026-12-13** (decisions #47, #48).
 - [x] (soát 2026-12-13) Rà soát: chạy lại khi đang chọn 100 dòng/trang ⇒ máy chủ trả 50, `applyResult` không đặt lại `pageSize` ⇒ dòng 51…100 không hiện · FIX · FE. — **đã sửa 2026-12-13** (decisions #47, #48).
-- [ ] (soát 2026-12-13) MOD-09 chưa đăng ký kiểm GATE-06: Mở lại ngày không chặn hoá đơn lập sau đóng (R-09-02-38); Sửa ngày báo module hoá đơn «chưa có» (xem thêm backlog EInvoice) · VIBE · BE.
+- [x] ~~(soát 2026-12-13) MOD-09 chưa đăng ký kiểm GATE-06~~ — BỎ: dev chốt hoá đơn điện tử không liên quan đến đóng ngày (decisions #49).
 - [x] (soát 2026-12-13, nhỏ) Hộp xác nhận đóng ngày: × khi phát hiện Chặn mới không làm mới màn sau; chỉ liệt kê 100 cảnh báo đầu không ghi «n/N». Xem trước Mở lại không kiểm ngày dòng Close = D − 1 (R-11-03-5). Dấu nội dung mã lệnh Đóng ngày thiếu mốc nhật ký (đóng lại sau mở lại, mất phản hồi ⇒ lần đầu không đóng). Câu «trước khi mở lại ngày» hiện trong hộp Sửa ngày · FIX · BE / FE. — **đã sửa 2026-12-13** (decisions #47, #48).
 - [ ] (soát 2026-12-13, nhỏ) Mở /main/stock?productId= từ lối sửa: màn không có nhãn «đang lọc một sản phẩm», bỏ lọc phải qua ⋮ «Xóa bộ lọc» · VIBE · FE (Stock).
 - [ ] (soát 2026-12-13, nhỏ) Người không có quyền Detail bấm «Mở chỗ sửa» sang Đặt phòng chỉ thấy danh sách, không có lời báo thiếu quyền · VIBE · FE (Reservation).

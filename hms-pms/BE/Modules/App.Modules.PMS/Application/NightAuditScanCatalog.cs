@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// DANH MỤC NA cho Rà soát dữ liệu (F-11-06; A-135): mỗi cặp (mã kiểm, module) của danh mục NA (31 cặp bắt buộc của <see cref="NightAuditRules.RequiredClosePairs"/> + kiểm sẵn của MOD-11 + NA-36 của MOD-16)
+/// DANH MỤC NA cho Rà soát dữ liệu (F-11-06; A-135): mỗi cặp (mã kiểm, module) của danh mục NA (30 cặp bắt buộc của <see cref="NightAuditRules.RequiredClosePairs"/> + kiểm sẵn của MOD-11 + NA-36 của MOD-16)
 /// kèm cột «Rà soát» (R-11-06-10 «Theo ngày» 18 mã · R-11-06-11 «Hiện tại» NA-25 / 28 / 36 · R-11-06-12 «Không» còn lại). Đây là DANH MỤC ĐẶC TẢ, không phải danh sách kiểm đã cài:
 /// kiểm có chạy hay không còn tuỳ module chủ đã đăng ký kiểm và khai <see cref="INightAuditCheck.SupportsScan"/> (decisions #32).
 /// </summary>
@@ -12,7 +12,7 @@ public static class NightAuditScanCatalog
 
     private static readonly HashSet<string> DailyCodes = new(StringComparer.Ordinal)
     {
-        "NA-06", "NA-07", "NA-11", "NA-12", "NA-13", "NA-15", "NA-16", "NA-17", "NA-18", "NA-19", "NA-20", "NA-21", "NA-22", "NA-23", "NA-26", "NA-29", "NA-30", "NA-34",
+        "NA-06", "NA-07", "NA-11", "NA-12", "NA-13", "NA-15", "NA-16", "NA-17", "NA-18", "NA-19", "NA-20", "NA-21", "NA-22", "NA-23", "NA-26", "NA-29", "NA-34",
     };
 
     private static readonly HashSet<string> CurrentCodes = new(StringComparer.Ordinal) { "NA-25", "NA-28", "NA-36" };

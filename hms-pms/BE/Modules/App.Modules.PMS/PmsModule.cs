@@ -521,10 +521,9 @@ public static class PmsModule
         services.AddRoleService<IEInvoiceService, EInvoiceService>(RepositoryRole.Operational);
 
         // ── MOD-09 · F-09-06 Tra cứu hoá đơn và nhật ký nhà cung cấp (EInvoiceLog; module #35, A-147) ── CHỈ ĐỌC, THEO KHÁCH SẠN (H1): dùng lại mọi repository của #33 / #34 (B2), chỉ THÊM hàm đọc.
-        // Phần hệ thống (DEV CHỐT 2): GATE-07 / GATE-09 phía hoá đơn (đè bản mặc định của Folio) · NA-30 vào GATE-05 · VW-12 (MOD-15 chưa nối). GATE-12 đã có ở khối #34.
+        // Phần hệ thống (DEV CHỐT 2): GATE-07 / GATE-09 phía hoá đơn (đè bản mặc định của Folio) · VW-12 (MOD-15 chưa nối). GATE-12 đã có ở khối #34.
         services.AddScoped<IFolioInvoiceLockGate, EInvoiceFolioLockGateCheck>();
         services.AddScoped<EInvoiceNightCheckQuery>();
-        services.AddScoped<INightAuditCheck, EInvoiceNightAuditCheck>();
         services.AddScoped<IEInvoiceReportView, EInvoiceReportView>();
         services.AddRoleService<IEInvoiceLogService, EInvoiceLogService>(RepositoryRole.Operational);
 

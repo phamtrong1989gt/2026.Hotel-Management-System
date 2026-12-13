@@ -9,7 +9,7 @@
 ##
 ## Phần hệ thống (DEV CHỐT 2):
 ##   GATE-07 / GATE-09 phía hoá đơn: IFolioInvoiceLockGate (giao diện phía Folio, bản mặc định «không vướng» TryAdd) ← EInvoiceFolioLockGateCheck (MOD-09, AddScoped đè)
-##   NA-30: EInvoiceNightAuditCheck : INightAuditCheck (GATE-05, luôn MỘT dòng kết quả)
+##   (bỏ NA-30 — dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày)
 ##   VW-12: IEInvoiceReportView / EInvoiceReportView (MOD-15 — CHƯA nối bên đọc)
 ## ════════════════════════════════════════════════════════════════════════
 
@@ -25,21 +25,21 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN (H1, A-83, A-84)
   dbSchema: dbo
   dbTable: EInvoiceProviderRef
-  description: "Tra cứu hoá đơn điện tử và nhật ký nhà cung cấp (MOD-09 · F-09-06): danh sách mọi hoá đơn + chi tiết chỉ đọc, nhật ký gọi nhà cung cấp + xem nội dung (quyền riêng), bill đã lập hoá đơn; kiểm GATE-07 / GATE-09 phía hoá đơn, NA-30 (GATE-05), VW-12. CHỈ ĐỌC."
+  description: "Tra cứu hoá đơn điện tử và nhật ký nhà cung cấp (MOD-09 · F-09-06): danh sách mọi hoá đơn + chi tiết chỉ đọc, nhật ký gọi nhà cung cấp + xem nội dung (quyền riêng), bill đã lập hoá đơn; kiểm GATE-07 / GATE-09 phía hoá đơn, VW-12. CHỈ ĐỌC."
 
 rootFeatures: [invoice-search, invoice-detail, provider-log, view-payload, invoice-locks, gate-07-09-invoice, na-30, vw-12]
 
 relatedTables:
-  - { entity: EInvoice,             modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }             # chi-doc (#34): danh sách, chi tiết, NA-30, VW-12
-  - { entity: EInvoiceItem,         modulePrefix: App, moduleName: Main, repo: IEInvoiceItemRepository }         # chi-doc: dòng; nguồn NA-30 (a)
-  - { entity: EInvoiceItemSource,   modulePrefix: App, moduleName: Main, repo: IEInvoiceItemSourceRepository }   # chi-doc: bảng kê dòng gộp; nguồn NA-30 (a)
-  - { entity: EInvoiceReservation,  modulePrefix: App, moduleName: Main, repo: IEInvoiceReservationRepository }  # chi-doc: bill + IsLocked (M5, GATE-07/09, NA-30 (c), VW-12)
+  - { entity: EInvoice,             modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }             # chi-doc (#34): danh sách, chi tiết, bộ lọc Kiểm Đóng ngày, VW-12
+  - { entity: EInvoiceItem,         modulePrefix: App, moduleName: Main, repo: IEInvoiceItemRepository }         # chi-doc: dòng; nguồn bộ lọc loại 1
+  - { entity: EInvoiceItemSource,   modulePrefix: App, moduleName: Main, repo: IEInvoiceItemSourceRepository }   # chi-doc: bảng kê dòng gộp; nguồn bộ lọc loại 1
+  - { entity: EInvoiceReservation,  modulePrefix: App, moduleName: Main, repo: IEInvoiceReservationRepository }  # chi-doc: bill + IsLocked (M5, GATE-07/09, bộ lọc loại 3, VW-12)
   - { entity: EInvoiceTaxSummary,   modulePrefix: App, moduleName: Main, repo: IEInvoiceTaxSummaryRepository }   # chi-doc: tổng hợp thuế (chi tiết, VW-12)
   - { entity: EInvoiceProviderLog,  modulePrefix: App, moduleName: Main, repo: IEInvoiceProviderLogRepository }  # chi-doc (M6 hoãn ⇒ không ghi)
   - { entity: EInvoiceSetting,      modulePrefix: App, moduleName: Main, repo: IEInvoiceSettingRepository }      # chi-doc: RetentionYears (R-09-06-9)
   - { entity: Reservation,          modulePrefix: App, moduleName: Main, repo: IReservationRepository }          # chi-doc: BookingReference
-  - { entity: ReservationRoom,      modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }      # chi-doc (VW-03): ngày hoàn tất đơn (NA-30 (c))
-  - { entity: Transaction,          modulePrefix: App, moduleName: Main, repo: ITransactionRepository }          # chi-doc (VW-05): quy mã giao dịch ra bill; nguồn NA-30 (a)
+  - { entity: ReservationRoom,      modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }      # chi-doc (VW-03): ngày hoàn tất đơn (bộ lọc loại 3)
+  - { entity: Transaction,          modulePrefix: App, moduleName: Main, repo: ITransactionRepository }          # chi-doc (VW-05): quy mã giao dịch ra bill; nguồn bộ lọc loại 1
   - { entity: TimeSystem,           modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                 # chi-doc (VW-01): ngày D mặc định
 
 validation:
@@ -59,7 +59,7 @@ notes:
   plugs: |
     GATE-07 (R-09-06-44): Folio Cancel / Move / Replace gọi IFolioInvoiceLockGate.CheckTransactionsAsync DƯỚI khoá Reservation + Transaction đang giữ.
     GATE-09 (R-09-06-45): mọi lệnh ghi giao dịch tiền của Folio gọi IFolioInvoiceLockGate.CheckPostAsync ngay sau kiểm Folio / trang đích (CheckTarget) — TRƯỚC lần ghi đầu.
-    NA-30 (R-09-06-47…54): EInvoiceNightAuditCheck — Đạt / Cảnh báo, luôn MỘT dòng; SupportsScan = true (chỉ phần a, R-09-06-53).
+    (bỏ NA-30 — dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày; ba điều kiện R-09-06-47…49 chỉ còn là bộ lọc của danh sách)
     VW-12 (R-09-06-55): IEInvoiceReportView — chưa có bên đọc (MOD-15). GATE-12: ĐÃ CÓ (#34 EInvoiceReservationUndoGateCheck, A-146) — không làm lại.
   deferred: |
     M6 «Xem hoá đơn đã phát hành» + quyền ViewFile (R-09-06-30…41 phần xem file) — HOÃN (DEV CHỐT 1, D87) ⇒ backlog.

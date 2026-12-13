@@ -84,7 +84,7 @@ public sealed class NightAuditScanTests : IDisposable
         unsupported.Seen.Should().BeEmpty();
         result.Rows.Should().ContainSingle(x => x.CheckCode == "NA-25").Which.Date.Should().BeNull();
         result.Rows.Should().Contain(x => x.CheckCode == "NA-16" && x.Status == NightAuditScanRules.StatusUnsupported && x.Note == NightAuditScanRules.NoteNotSupported);
-        result.Rows.Should().Contain(x => x.CheckCode == "NA-30" && x.Module == "MOD-09" && x.Status == NightAuditScanRules.StatusUnsupported && x.Note == NightAuditScanRules.NoteNotRegistered);
+        result.Rows.Should().NotContain(x => x.Module == "MOD-09", "hoá đơn điện tử không liên quan đóng ngày");
         result.Rows.Where(x => x.Status == NightAuditScanRules.StatusUnsupported).Should().NotContain(x => x.Status == NightAuditCheckOutcome.StatusPass);
         result.Rows.Should().NotContain(x => x.CheckCode == "NA-02");   // cột «Không» không có dòng
     }
@@ -287,9 +287,9 @@ public sealed class NightAuditScanTests : IDisposable
     }
 
     [Fact]
-    public void DanhMuc_18TheoNgay_3HienTai()
+    public void DanhMuc_17TheoNgay_3HienTai()
     {
-        NightAuditScanCatalog.Entries.Where(x => x.Kind == NightAuditScanKind.Daily).Select(x => x.CheckCode).Distinct().Should().HaveCount(18);
+        NightAuditScanCatalog.Entries.Where(x => x.Kind == NightAuditScanKind.Daily).Select(x => x.CheckCode).Distinct().Should().HaveCount(17);
         NightAuditScanCatalog.Entries.Where(x => x.Kind == NightAuditScanKind.Current).Select(x => x.CheckCode).Should().BeEquivalentTo(["NA-25", "NA-28", "NA-36"]);
         NightAuditScanRules.MaxDays(null).Should().Be(31);
         NightAuditScanRules.MaxDays(366).Should().Be(31);

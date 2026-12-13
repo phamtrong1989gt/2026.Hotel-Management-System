@@ -3,7 +3,7 @@ using App.Modules.PMS.Domain;
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Một hoá đơn đã ký lệch tổng giao dịch nguồn — dòng của NA-30 phần (a) và bộ lọc Kiểm Đóng ngày = 1 (F-09-06 R-09-06-47, 11). Tổng nguồn tính TẠI CSDL (dòng thường theo <c>EInvoiceItem.TransactionId</c>,
+/// Một hoá đơn đã ký lệch tổng giao dịch nguồn — dòng của bộ lọc Kiểm Đóng ngày = 1 (F-09-06 R-09-06-47, 11). Tổng nguồn tính TẠI CSDL (dòng thường theo <c>EInvoiceItem.TransactionId</c>,
 /// dòng gộp theo <c>EInvoiceItemSource</c>; giao dịch không tra được tính 0).
 /// </summary>
 public sealed class EInvoiceSourceMismatchRow

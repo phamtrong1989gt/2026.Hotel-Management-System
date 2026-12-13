@@ -90,7 +90,7 @@ public sealed class NightAuditSetDateTests : IDisposable
 
         preview.CanSetDate.Should().BeFalse();
         preview.BlockCount.Should().Be(1);
-        preview.TotalIssueCount.Should().Be(2 + 3);   // + cảnh báo «kiểm chưa đăng ký» của MOD-07 / MOD-09 / MOD-12 (A-138 (2)) — không chặn
+        preview.TotalIssueCount.Should().Be(2 + 2);   // + cảnh báo «kiểm chưa đăng ký» của MOD-07 / MOD-12 (A-138 (2)) — không chặn
         preview.Message.Should().Be("Không thể sửa ngày hệ thống từ 21/11/2026 sang 22/11/2026: còn 1 vướng.");
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeGateBlocked);
         result.Data.BlockCount.Should().Be(1);

@@ -24,11 +24,11 @@ public sealed class NightAuditCloseDayTests : IDisposable
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeGateBlocked);
-        result.Data.Preview!.Checks.Should().Contain(x => x.CheckCode == "NA-32" && x.Status == "BLOCK" && x.IssueCount == 12);   // 31 cặp − 19 kiểm đã cài
+        result.Data.Preview!.Checks.Should().Contain(x => x.CheckCode == "NA-32" && x.Status == "BLOCK" && x.IssueCount == 11);   // 30 cặp − 19 kiểm đã cài
         var na32 = result.Data.Preview.Issues.Where(x => x.CheckCode == "NA-32").ToList();
         na32.Count(x => x.Level == "BLOCK").Should().Be(4);    // A-123(2): MOD-10 ×4 — module ĐÃ đăng ký kiểm; MOD-06 / MOD-08 đã đủ
-        na32.Count(x => x.Level == "WARN").Should().Be(8);     // A-122: MOD-07 ×2, MOD-12 ×4, MOD-09, MOD-05 — module chưa sinh
-        na32.Should().Contain(x => x.GroupKey == "NA-30 · Hoá đơn điện tử" && x.Level == "WARN" && x.Message.Contains("NA-30"));
+        na32.Count(x => x.Level == "WARN").Should().Be(7);     // A-122: MOD-07 ×2, MOD-12 ×4, MOD-05 — module chưa sinh
+        na32.Should().NotContain(x => x.GroupKey != null && x.GroupKey.Contains("Hoá đơn điện tử"), "hoá đơn điện tử không liên quan đóng ngày");
         _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today);
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\"").Should().Be(0);
         _rig.Count("SELECT COUNT(*) FROM \"CommandRequest\"").Should().Be(0);
@@ -47,7 +47,7 @@ public sealed class NightAuditCloseDayTests : IDisposable
 
         result.Status.Should().BeTrue(result.Message);
         _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today.AddDays(1));
-        _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE WarningCount = 8 AND CheckSummary = 'NA-32:W:8::'").Should().Be(1);
+        _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE WarningCount = 7 AND CheckSummary = 'NA-32:W:7::'").Should().Be(1);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class NightAuditCloseDayTests : IDisposable
         result.Data.ResultCode.Should().Be("OK");
         result.Message.Should().Be("Đã đóng ngày 21/11/2026. Ngày hệ thống hiện tại là 22/11/2026.");
         _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today.AddDays(1));
-        _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE Action = 0 AND Date = '2026-11-21 00:00:00' AND UserId = 501 AND Note = 'ca đêm' AND CheckCount = 36 AND WarningCount = 1").Should().Be(1);
+        _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE Action = 0 AND Date = '2026-11-21 00:00:00' AND UserId = 501 AND Note = 'ca đêm' AND CheckCount = 35 AND WarningCount = 1").Should().Be(1);
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE CheckSummary = 'NA-99:W:1:u501=1:'").Should().Be(1);
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE SealTransactionCount = 0").Should().Be(1);   // NA-34 thật: chưa có giao dịch ngày D
         _rig.Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE ResultCode = 'OK'").Should().Be(1);

@@ -32,7 +32,7 @@ public partial class EInvoiceLogService : IEInvoiceLogService
     private readonly ILogService _logService;
     private readonly IUserMappingService _userMapping;
 
-    /// <summary>Hàm làm gì: dựng dịch vụ. Tham số: repository có phạm vi khách sạn (chỉ đọc), VW-01, dịch vụ hoá đơn #34 (chi tiết), bộ đọc bill, truy vấn NA-30, nhật ký lõi, tra tên người dùng. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng dịch vụ. Tham số: repository có phạm vi khách sạn (chỉ đọc), VW-01, dịch vụ hoá đơn #34 (chi tiết), bộ đọc bill, truy vấn lọc hoá đơn cần xem lại, nhật ký lõi, tra tên người dùng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="logger">Ghi log máy chủ (KHÔNG ghi payload).</param>
     /// <param name="invoices">Hoá đơn.</param>
     /// <param name="invoiceBills">Bill của hoá đơn.</param>
@@ -46,7 +46,7 @@ public partial class EInvoiceLogService : IEInvoiceLogService
     /// <param name="timeSystem">VW-01.</param>
     /// <param name="invoiceService">Dịch vụ hoá đơn #34 (dùng lại chi tiết).</param>
     /// <param name="bills">Bộ đọc bill của #34 (tên Folio).</param>
-    /// <param name="nightCheck">Điều kiện chung NA-30 (R-09-06-11).</param>
+    /// <param name="nightCheck">Điều kiện lọc hoá đơn cần xem lại (R-09-06-11).</param>
     /// <param name="logService">Nhật ký lõi (adm.Log).</param>
     /// <param name="userMapping">Tra tên người dùng của lõi.</param>
     public EInvoiceLogService(

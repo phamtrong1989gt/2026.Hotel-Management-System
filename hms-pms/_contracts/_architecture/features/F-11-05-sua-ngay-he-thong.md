@@ -33,7 +33,7 @@ Màn xem trước điều kiện sửa ngày (`M11-F05-VIEW`) là thao tác ch�
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản lý khách sạn (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12 nên Quản trị viên cũng dùng được).
 - Khách sạn đang mở (A-10) có dòng `TimeSystem` (chưa có thì chức năng khoá, BR-M11-007).
 - Người dùng xem đúng ngày hệ thống hiện tại (`ExpectedDate`) và đúng dòng nhật ký mới nhất (`ExpectedLogId`; trống khi khách sạn chưa có dòng nhật ký nào).
-- Các module đăng ký kiểm vào GATE-06: MOD-08 (F-08-09), MOD-06 (bảng đã có ở `sql-table/`, A-70), MOD-07 (F-07-01), MOD-10 (F-10-07), MOD-12 (F-12-05), MOD-09 (F-09-02); chưa có module nào thì cổng chỉ chạy kiểm sẵn của MOD-11.
+- Các module đăng ký kiểm vào GATE-06: MOD-08 (F-08-09), MOD-06 (bảng đã có ở `sql-table/`, A-70), MOD-07 (F-07-01), MOD-10 (F-10-07), MOD-12 (F-12-05) — không có hoá đơn điện tử (dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày); chưa có module nào thì cổng chỉ chạy kiểm sẵn của MOD-11.
 
 ## Luồng chính
 **Xem trước điều kiện sửa ngày** (M11-F05-VIEW)
@@ -68,7 +68,7 @@ Màn xem trước điều kiện sửa ngày (`M11-F05-VIEW`) là thao tác ch�
 | R-11-05-12 | Mỗi kiểm viết dạng tập, chỉ đọc, chạy song song, tối đa CF-12 giây mỗi kiểm và CF-31 giây cả lần; kiểm trả lỗi là vướng Chặn `KIEM_TRA_LOI`, kiểm quá hạn là vướng Chặn `QUA_THOI_GIAN`, thông điệp "Không kiểm tra được điều kiện của [module]"; các kiểm còn lại vẫn chạy. | BR-M11-058, BR-M11-081, LF-M11-01 |
 | R-11-05-13 | MOD-08 đăng ký kiểm: chưa có giao dịch hiệu lực nào mang ngày từ `FromDate`; giao dịch ở trang 100 (đã huỷ, INV-25) không tính (F-08-09, R-08-09-64). | BR-M11-068, D45 |
 | R-11-05-14 | MOD-06 đăng ký kiểm: chưa đổi trạng thái phòng-đơn ở ngày từ `FromDate` (đọc `StatusDateSystem`; Đổi phòng không tính); riêng khi N lớn hơn ngày hệ thống hiện tại thì không còn phòng-đơn Checkin (không nhảy qua đêm của phòng đang ở; MOD-06 so N với ngày hệ thống hiện tại qua ngữ cảnh của cổng) (bảng của MOD-06 đã có ở `sql-table/`, A-70). | BR-M11-068, BR-M11-040, D91, OQ-M11-015 (đã đóng), AC-M11-105 |
-| R-11-05-15 | MOD-10 đăng ký kiểm: chưa có ca mở hoặc đóng từ `FromDate`; MOD-12: chưa có biến động kho từ `FromDate` (mã vướng `KHO_CO_BIEN_DONG_NGAY_MOI`, mọi kho, không tính cặp dòng kho đối ứng của giao dịch bán đã huỷ); MOD-09: chưa có hoá đơn Signed hoặc Issued ký từ 00:00 của `FromDate` (hoá đơn nháp không chặn) (MOD-10 ở F-10-07, R-10-07-34; MOD-12 ở F-12-05; MOD-09 ở F-09-02, R-09-02-38). | BR-M11-068, BR-M11-042, BR-M11-041, BR-M11-043 |
+| R-11-05-15 | MOD-10 đăng ký kiểm: chưa có ca mở hoặc đóng từ `FromDate`; MOD-12: chưa có biến động kho từ `FromDate` (mã vướng `KHO_CO_BIEN_DONG_NGAY_MOI`, mọi kho, không tính cặp dòng kho đối ứng của giao dịch bán đã huỷ); hoá đơn điện tử không kiểm (dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày) (MOD-10 ở F-10-07, R-10-07-34; MOD-12 ở F-12-05). | BR-M11-068, BR-M11-042, BR-M11-041, BR-M11-043 |
 | R-11-05-16 | MOD-07 đăng ký kiểm CHỈ ở GATE-06 của Sửa ngày hệ thống: chưa có hồ sơ khai báo lưu trú mang ngày đến từ `FromDate` (ngày của hồ sơ là ngày đồng hồ UTC+7 của `ActualCheckInTime`; hồ sơ có cờ lỗi thời `IsObsolete` true không tính), mã vướng `KHAI_BAO_CO_DU_LIEU` (F-07-01, R-07-01-47). MOD-13 không đăng ký kiểm: khiếu nại không chặn Sửa ngày hệ thống. | BR-M11-068, BR-M11-063, OQ-M11-026 (đã đóng) |
 | R-11-05-17 | Xem trước chạy GATE-06 khi chọn N hợp lệ và khi bấm Kiểm tra lại, với `FromDate` tính theo N đang chọn; chỉ đọc: không giữ khoá độc quyền, không ghi, không phát sự kiện; kết quả chỉ để tham khảo vì TX-18 kiểm lại từ đầu. | BR-M11-074, BR-M11-030, AC-M11-102 |
 | R-11-05-18 | Sửa ngày hệ thống bắt buộc có lý do: `Note` sau khi bỏ khoảng trắng đầu và cuối phải còn từ 1 đến 500 ký tự; thiếu thì không gửi lệnh và hiện "Vui lòng nhập lý do sửa ngày hệ thống."; quá 500 ký tự thì khoá nút Xác nhận sửa ngày. Ràng buộc `CK_NightAuditLog_Note` (dòng không phải Close phải có lý do không rỗng) là lưới an toàn ở CSDL. | BR-M11-069, AC-M11-096, NightAuditLog.sql |
@@ -98,7 +98,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | Còn phòng-đơn Checkin mà N lớn hơn ngày hệ thống hiện tại | (mã vướng do MOD-06 đặt) | Vướng Chặn; không nhảy qua đêm của phòng đang ở |
 | Hồ sơ khai báo lưu trú mang ngày đến từ `FromDate` | KHAI_BAO_CO_DU_LIEU | Vướng Chặn (chỉ ở Sửa ngày hệ thống) |
 | Biến động kho từ `FromDate` | KHO_CO_BIEN_DONG_NGAY_MOI | Vướng Chặn |
-| Giao dịch, đổi trạng thái phòng-đơn, ca, hoá đơn ký từ `FromDate` | (mã vướng do MOD-08, MOD-06, MOD-10, MOD-09 đặt) | Vướng Chặn; nêu từng kiểm trong bảng Vướng |
+| Giao dịch, đổi trạng thái phòng-đơn, ca từ `FromDate` | (mã vướng do MOD-08, MOD-06, MOD-10 đặt) | Vướng Chặn; nêu từng kiểm trong bảng Vướng |
 | Một kiểm trả lỗi | KIEM_TRA_LOI | Vướng Chặn "Không kiểm tra được điều kiện của [module]" |
 | Một kiểm quá CF-12 hoặc chưa trả lời khi hết CF-31 | QUA_THOI_GIAN | Vướng Chặn, thông điệp như trên |
 | `ExpectedDate` thiếu hoặc không phải ngày hợp lệ | ERR-INPUT | "Thiếu ngày hệ thống mong đợi hoặc ngày không hợp lệ"; từ chối cả lệnh; không lưu theo `RequestId` |
@@ -131,7 +131,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước mọi so sánh, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-18 |
 
-`NightAuditAvailability` KHÔNG đổi (Sửa ngày hệ thống không ghi dòng nào) nên không khai ở `tables:`. Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai thêm vì MOD-11 không đọc trực tiếp (chỉ chạy kiểm do module sở hữu dữ liệu đăng ký): giao dịch (MOD-08, F-08-09), phòng-đơn và `StatusDateSystem` (MOD-06), hồ sơ khai báo lưu trú (MOD-07, F-07-01); ca làm việc (MOD-10, bảng `Shift*`, `ShiftDayCut`; F-10-07), biến động kho (MOD-12, F-12-05); hoá đơn điện tử (MOD-09, F-09-02). Chức năng không phát sự kiện nên không dùng outbox của lõi.
+`NightAuditAvailability` KHÔNG đổi (Sửa ngày hệ thống không ghi dòng nào) nên không khai ở `tables:`. Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai thêm vì MOD-11 không đọc trực tiếp (chỉ chạy kiểm do module sở hữu dữ liệu đăng ký): giao dịch (MOD-08, F-08-09), phòng-đơn và `StatusDateSystem` (MOD-06), hồ sơ khai báo lưu trú (MOD-07, F-07-01); ca làm việc (MOD-10, bảng `Shift*`, `ShiftDayCut`; F-10-07), biến động kho (MOD-12, F-12-05). Chức năng không phát sự kiện nên không dùng outbox của lõi.
 
 ## Giao diện
 
@@ -184,4 +184,4 @@ Trạng thái: bảng Vướng trống (chưa vẽ thẻ) cho tới khi N hợp 
 - SRS ghi nhật ký của lõi là `AuditLog`; theo A-67 chỉ có `adm.Log` của lõi, MỘT dòng mỗi trường đổi (R-11-05-25). Cách đối chiếu "lỗi ghi nhật ký là lỗi của TX-18" với cam kết của lõi chờ CO-7 (OQ-M11-027, nêu ở F-11-02).
 - Ngoài `open:` nhưng ghi để theo dõi, không đổi quy tắc của chức năng này: OQ-M11-006 (cột người thực hiện của `NightAuditLog` là `UserId`, lệch A-59, A-81 điểm 15); OQ-M11-030 (hợp đồng chưa nêu độ dài `RequestId`, `CommandRequest.RequestId` hiện `varchar(64)`).
 - SRS gán tác nhân "quản trị viên hoặc quản lý" (D34); tệp luồng chốt Quản lý (A-25, A-25); luồng phẳng giai đoạn 1 khiến Quản trị viên vẫn dùng được, cần quyết lại khi bật phân quyền.
-- Phần Sửa ngày hệ thống hoàn thiện ở đợt 4 (SRS `00_danh-sach-module`), khi MOD-06, MOD-07, MOD-08, MOD-10, MOD-12, MOD-09 đã đăng ký kiểm vào GATE-06; trước đó cổng chỉ chạy kiểm sẵn của MOD-11 (khách sạn mới chưa có dữ liệu nên sửa được ngay).
+- Phần Sửa ngày hệ thống hoàn thiện ở đợt 4 (SRS `00_danh-sach-module`), khi MOD-06, MOD-07, MOD-08, MOD-10, MOD-12 đã đăng ký kiểm vào GATE-06; trước đó cổng chỉ chạy kiểm sẵn của MOD-11 (khách sạn mới chưa có dữ liệu nên sửa được ngay).

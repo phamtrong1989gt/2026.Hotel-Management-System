@@ -4,7 +4,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Mã, thông điệp và hằng số của Đóng ngày / Mở lại ngày / Nhật ký (MOD-11 đợt 2 — F-11-02 «Ngoại lệ & mã lỗi», F-11-03, F-11-04). Thông điệp theo SRS (trích ở tệp chức năng); tên mã có [AI đề xuất] theo tệp chức năng.
-/// Danh sách 31 cặp kiểm BẮT BUỘC của NA-32 (R-11-02-19) ở <see cref="RequiredClosePairs"/>.
+/// Danh sách 30 cặp kiểm BẮT BUỘC của NA-32 (R-11-02-19) ở <see cref="RequiredClosePairs"/>.
 /// </summary>
 public static class NightAuditRules
 {
@@ -189,7 +189,7 @@ public static class NightAuditRules
     public const string MsgNotFound = "Dữ liệu không tồn tại";
 
     /// <summary>
-    /// 31 cặp (mã kiểm, module) BẮT BUỘC của GATE-05 — DANH MỤC của đặc tả (không phải danh sách «module đã có»: mức Chặn / Cảnh báo của NA-32 suy từ kiểm đã đăng ký, A-122 / A-123(2)) (R-11-02-19; R-11-02-9: K = 31 + NA-01, NA-32, NA-33, NA-37): MOD-06 ×5 (F-06-07), MOD-07 ×2 (F-07-04), MOD-08 ×13 (F-08-09, R-08-09-44), MOD-10 ×5 (F-10-07, R-10-07-14), MOD-12 ×4 (F-12-05), MOD-09 ×1 (F-09-06), MOD-05 ×1 (F-05-02). NA-21 có hai cặp; NA-36 (MOD-16) KHÔNG bắt buộc.
+    /// 30 cặp (mã kiểm, module) BẮT BUỘC của GATE-05 (dev 2026-12-13: hoá đơn điện tử không liên quan đóng ngày — không có NA-30 / MOD-09) — DANH MỤC của đặc tả (không phải danh sách «module đã có»: mức Chặn / Cảnh báo của NA-32 suy từ kiểm đã đăng ký, A-122 / A-123(2)) (R-11-02-19; R-11-02-9: K = 31 + NA-01, NA-32, NA-33, NA-37): MOD-06 ×5 (F-06-07), MOD-07 ×2 (F-07-04), MOD-08 ×13 (F-08-09, R-08-09-44), MOD-10 ×5 (F-10-07, R-10-07-14), MOD-12 ×4 (F-12-05), MOD-09 ×1 (F-09-06), MOD-05 ×1 (F-05-02). NA-21 có hai cặp; NA-36 (MOD-16) KHÔNG bắt buộc.
     /// </summary>
     public static readonly IReadOnlyList<(string CheckCode, string Module)> RequiredClosePairs =
     [
@@ -199,7 +199,6 @@ public static class NightAuditRules
         ("NA-20", "MOD-08"), ("NA-21", "MOD-08"), ("NA-22", "MOD-08"), ("NA-23", "MOD-08"), ("NA-24", "MOD-08"), ("NA-34", "MOD-08"),
         ("NA-08", "MOD-10"), ("NA-11", "MOD-10"), ("NA-12", "MOD-10"), ("NA-13", "MOD-10"), ("NA-14", "MOD-10"),
         ("NA-21", "MOD-12"), ("NA-27", "MOD-12"), ("NA-28", "MOD-12"), ("NA-29", "MOD-12"),
-        ("NA-30", "MOD-09"),
         ("NA-35", "MOD-05"),
     ];
 
@@ -334,7 +333,7 @@ public static class NightAuditRules
     public const string CheckSetDateRegistration = "KIEM_SUA_NGAY_CHUA_DANG_KY";
 
     /// <summary>Các module đăng ký kiểm vào GATE-06 của Sửa ngày hệ thống (F-11-05 «Tiền điều kiện»: MOD-08, MOD-06, MOD-07, MOD-10, MOD-12, MOD-09).</summary>
-    public static readonly IReadOnlyList<string> RequiredSetDateModules = ["MOD-06", "MOD-07", "MOD-08", "MOD-09", "MOD-10", "MOD-12"];
+    public static readonly IReadOnlyList<string> RequiredSetDateModules = ["MOD-06", "MOD-07", "MOD-08", "MOD-10", "MOD-12"];
 
     /// <summary>Hàm làm gì: câu cảnh báo module chưa đăng ký kiểm GATE-06 của Sửa ngày (A-138 (2)). Tham số: module, FromDate. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="module">Module.</param>

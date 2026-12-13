@@ -25,17 +25,17 @@ public sealed class NightAuditGateRunnerTests
     [Fact]
     public void DanhSachBatBuoc_31Cap_NA21HaiCap()
     {
-        NightAuditRules.RequiredClosePairs.Should().HaveCount(31).And.OnlyHaveUniqueItems();
+        NightAuditRules.RequiredClosePairs.Should().HaveCount(30).And.OnlyHaveUniqueItems();
         NightAuditRules.RequiredClosePairs.Count(x => x.CheckCode == "NA-21").Should().Be(2);
         NightAuditRules.RequiredClosePairs.Should().NotContain(x => x.CheckCode == "NA-36" || x.CheckCode == "NA-37");
     }
 
     [Fact]
-    public async Task DuCap_K35_TatCaDat()
+    public async Task DuCap_K34_TatCaDat()
     {
         var run = await new NightAuditGateRunner(AllRequired(), NullLogger<NightAuditGateRunner>.Instance).RunAsync(Ctx(), Limits, false, CancellationToken.None);
 
-        run.CheckCount.Should().Be(35);   // R-11-02-9: 31 + NA-01, NA-32, NA-33, NA-37
+        run.CheckCount.Should().Be(34);   // R-11-02-9: 30 + NA-01, NA-32, NA-33, NA-37
         run.TotalIssues.Should().Be(0);
         run.Outcomes.Last().Descriptor.CheckCode.Should().Be("NA-32");
     }
@@ -55,7 +55,7 @@ public sealed class NightAuditGateRunnerTests
         run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-03").Status.Should().Be("TIMEOUT");
         run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-03").Result.Issues.Single().Message.Should().Be("Không kiểm tra được điều kiện của Đặt phòng");
         run.CountOf(NightAuditIssueLevel.Block).Should().Be(2);
-        run.CheckCount.Should().Be(35);   // vẫn chạy hết + NA-32 đạt
+        run.CheckCount.Should().Be(34);   // vẫn chạy hết + NA-32 đạt
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public sealed class NightAuditGateRunnerTests
         var run = await new NightAuditGateRunner([new StubNightAuditCheck("NA-02", "MOD-06")], NullLogger<NightAuditGateRunner>.Instance).RunAsync(Ctx(), Limits, false, CancellationToken.None);
 
         var na32 = run.Outcomes.Single(x => x.Descriptor.CheckCode == "NA-32");
-        na32.Result.Total.Should().Be(30);
+        na32.Result.Total.Should().Be(29);
         na32.Result.CountOf(NightAuditIssueLevel.Block).Should().Be(4);      // A-123(2): MOD-06 đã đăng ký NA-02 ⇒ thiếu NA-03 / 04 / 25 / 26 là CHẶN
-        na32.Result.CountOf(NightAuditIssueLevel.Warning).Should().Be(26);   // A-122: module chưa đăng ký kiểm nào ⇒ CẢNH BÁO
+        na32.Result.CountOf(NightAuditIssueLevel.Warning).Should().Be(25);   // A-122: module chưa đăng ký kiểm nào ⇒ CẢNH BÁO
         na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-21 · Kho" && x.IssueCode == "KIEM_TRA_KHONG_DANG_KY" && x.Level == NightAuditIssueLevel.Warning);
         na32.Result.Issues.Should().Contain(x => x.GroupKey == "NA-25 · Đặt phòng" && x.Level == NightAuditIssueLevel.Block);
     }

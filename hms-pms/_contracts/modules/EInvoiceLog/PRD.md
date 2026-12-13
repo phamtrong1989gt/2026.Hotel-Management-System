@@ -12,7 +12,7 @@ created_by: pt-dev (gen-module #35, lượt 1 spec + be)
 # PRD — EInvoiceLog (Tra cứu hoá đơn và nhật ký nhà cung cấp — MOD-09 · F-09-06)
 
 ## 0. Executive Summary
-Chức năng CHỈ ĐỌC của hoá đơn điện tử cho Kế toán: tra cứu mọi hoá đơn của khách sạn đang mở (mọi trạng thái), xem chi tiết và chuỗi quan hệ, xem nhật ký gọi nhà cung cấp và nội dung gửi / nhận (quyền riêng), tra bill đã lập hoá đơn. Kèm phần HỆ THỐNG còn thiếu của F-09-06: kiểm GATE-07 / GATE-09 phía hoá đơn (Folio hỏi), kiểm NA-30 trong GATE-05 (Đóng ngày) và khung nhìn VW-12 cho MOD-15. M6 «Xem hoá đơn đã phát hành» HOÃN (DEV CHỐT 1).
+Chức năng CHỈ ĐỌC của hoá đơn điện tử cho Kế toán: tra cứu mọi hoá đơn của khách sạn đang mở (mọi trạng thái), xem chi tiết và chuỗi quan hệ, xem nhật ký gọi nhà cung cấp và nội dung gửi / nhận (quyền riêng), tra bill đã lập hoá đơn. Kèm phần HỆ THỐNG còn thiếu của F-09-06: kiểm GATE-07 / GATE-09 phía hoá đơn (Folio hỏi), khung nhìn VW-12 cho MOD-15. M6 «Xem hoá đơn đã phát hành» HOÃN (DEV CHỐT 1).
 
 ## 1. Mục đích
 Nguồn: F-09-06 (Luồng chính), R-09-06-1…56. Đọc bảng của #34 (EInvoice và bảng con) — KHÔNG ghi bảng nghiệp vụ nào (M6 hoãn nên không có dòng `EInvoiceProviderLog` Action 8). Ghi duy nhất: `adm.Log` khi xem payload (R-09-06-25, 26).
@@ -47,7 +47,7 @@ Danh sách log mới nhất trước; xem payload cần quyền riêng, cắt 20
 ### 5.4 Bill đã lập hoá đơn (M5) — R-09-06-28, 29
 Tra theo mã đặt phòng HOẶC mã giao dịch; mỗi bill doanh thu kèm hoá đơn đang giữ khoá hoặc «Chưa lập hoá đơn còn hiệu lực» ([9.3](#93-giao-dịch-đã-huỷ--mã-không-thuộc-khách-sạn)).
 ### 5.5 Phần hệ thống (không có nút) — R-09-06-44, 45, 47…55
-GATE-07 (huỷ / chuyển trang / chuyển Folio) và GATE-09 (ghi giao dịch tiền) — Folio hỏi qua `IFolioInvoiceLockGate`; NA-30 trong GATE-05 (luôn MỘT dòng kết quả); VW-12 cho MOD-15 (chưa nối bên đọc). GATE-12 đã có (#34, A-146).
+GATE-07 (huỷ / chuyển trang / chuyển Folio) và GATE-09 (ghi giao dịch tiền) — Folio hỏi qua `IFolioInvoiceLockGate`; không có kiểm trong Đóng ngày (dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày); VW-12 cho MOD-15 (chưa nối bên đọc). GATE-12 đã có (#34, A-146).
 
 ## 6. Validation rules
 Khoảng ngày Từ ≤ Đến (DATE_RANGE_INVALID); `SignedFrom` ≤ `SignedTo`; M5 cần ít nhất một mã (REQUIRED); VW-12 tối đa 100 mã đơn (LIST_TOO_LONG). Cỡ trang kẹp 1…50.
@@ -65,9 +65,9 @@ Khoảng ngày Từ ≤ Đến (DATE_RANGE_INVALID); `SignedFrom` ≤ `SignedTo`
 Không có (chỉ đọc). Trạng thái hoá đơn SM-02 của #34 chỉ được HIỂN THỊ.
 
 ## 9. Edge cases
-### 9.1 Bộ lọc Kiểm Đóng ngày khớp NA-30
-- Trigger: người dùng chọn giá trị 1 / 2 / 3 của bộ lọc Kiểm Đóng ngày (hoặc mở từ FixLink của NA-30).
-- Detection: cùng điều kiện truy vấn của ba phần NA-30 (R-09-06-11).
+### 9.1 Bộ lọc Kiểm Đóng ngày
+- Trigger: người dùng chọn giá trị 1 / 2 / 3 của bộ lọc Kiểm Đóng ngày.
+- Detection: ba điều kiện truy vấn R-09-06-47…49 (R-09-06-11).
 - Handling: liệt kê đầy đủ, phân trang, không cắt 200.
 - Confidence: ✅ (F-09-06).
 ### 9.2 Xem payload của dòng không có nội dung
@@ -82,7 +82,7 @@ Không có (chỉ đọc). Trạng thái hoá đơn SM-02 của #34 chỉ đư�
 - Confidence: ✅ (R-09-06-29).
 
 ## 10. Notes
-Số đợt (D87): nhật ký nhà cung cấp hiện chỉ có dòng của bộ GIẢ LẬP (#34). NA-30 phần (c) chạy vì #34 đã có lối ký (R-09-06-54 «khi đợt sau thêm F-09-02 các kiểm tự có kết quả»).
+Số đợt (D87): nhật ký nhà cung cấp hiện chỉ có dòng của bộ GIẢ LẬP (#34). Bộ lọc loại 3 chạy vì #34 đã có lối ký (R-09-06-54 «khi đợt sau thêm F-09-02 các kiểm tự có kết quả»).
 
 ## 11. CategoryData
 Enum dùng lại của #34: EInvoiceStatus, EInvoiceType, EInvoiceEnvironment, EInvoiceProviderLogAction, EInvoiceRelationType, ETaxRateType, EInvoiceBuyerIdType, EPaymentMethodType. Enum MỚI: `EInvoiceNightCheckFilter` (0 Không lọc · 1 Lệch nguồn · 2 Ký chưa phát hành quá 24 giờ · 3 Nháp của đơn hoàn tất — R-09-06-10).

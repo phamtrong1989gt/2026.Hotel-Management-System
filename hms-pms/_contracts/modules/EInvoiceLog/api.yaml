@@ -14,7 +14,7 @@ root:
     permission: Index
     query: EInvoiceLogSearchPagedCommand
     response: "List<EInvoiceLogListItemDTO>"
-    note: "R-09-06-4…12, 43: hoá đơn MỌI trạng thái của khách sạn, CreatedDate giảm, 20 dòng (10/20/50). Lọc Status (nhiều), InvoiceNumber (chứa), Buyer (BuyerName / BuyerTaxCode chứa), BookingReference (đầu chuỗi, qua EInvoiceReservation + Reservation cùng khách sạn), InvoiceDateFrom/To (phần ngày, hai đầu tính cả), InvoiceType, CancelledBy, ProviderEnvironment (trống chỉ khớp Tất cả), RetentionExpired (R-09-06-9), NightCheckFilter 1/2/3 + NightCheckDate + SignedFrom/SignedTo (CÙNG điều kiện NA-30 — R-09-06-10, 11). Từ > Đến ⇒ DATE_RANGE_INVALID. Cột: R-09-06-5 (Số đơn, Số bill đếm từ EInvoiceReservation; Người huỷ / tên người theo R-09-06-12)."
+    note: "R-09-06-4…12, 43: hoá đơn MỌI trạng thái của khách sạn, CreatedDate giảm, 20 dòng (10/20/50). Lọc Status (nhiều), InvoiceNumber (chứa), Buyer (BuyerName / BuyerTaxCode chứa), BookingReference (đầu chuỗi, qua EInvoiceReservation + Reservation cùng khách sạn), InvoiceDateFrom/To (phần ngày, hai đầu tính cả), InvoiceType, CancelledBy, ProviderEnvironment (trống chỉ khớp Tất cả), RetentionExpired (R-09-06-9), NightCheckFilter 1/2/3 + NightCheckDate + SignedFrom/SignedTo (điều kiện R-09-06-47…49 — R-09-06-10, 11). Từ > Đến ⇒ DATE_RANGE_INVALID. Cột: R-09-06-5 (Số đơn, Số bill đếm từ EInvoiceReservation; Người huỷ / tên người theo R-09-06-12)."
 
   - action: Count
     method: GET
@@ -68,5 +68,4 @@ root:
 # ── PHẦN HỆ THỐNG (không có endpoint HTTP — dịch vụ trong tiến trình, không qua quyền người dùng — F-09-06 «Phạm vi dữ liệu & quyền») ──
 systemContracts:
   - { name: IFolioInvoiceLockGate, gate: [GATE-07, GATE-09], rules: [R-09-06-44, R-09-06-45], caller: "FolioService (Cancel / Move / Replace / mọi lệnh ghi giao dịch tiền)", impl: EInvoiceFolioLockGateCheck, default: NoFolioInvoiceLockGate }
-  - { name: INightAuditCheck, gate: GATE-05, code: NA-30, rules: [R-09-06-47, R-09-06-48, R-09-06-49, R-09-06-50, R-09-06-51, R-09-06-52, R-09-06-53, R-09-06-54], impl: EInvoiceNightAuditCheck }
   - { name: IEInvoiceReportView, view: VW-12, rules: [R-09-06-55], impl: EInvoiceReportView, reader: "MOD-15 — CHƯA nối (DEV CHỐT 2c)" }

@@ -4,8 +4,8 @@ using App.Modules.PMS.Persistence;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Điều kiện truy vấn CHUNG của ba phần NA-30 (F-09-06 R-09-06-47…49) — dùng cho kiểm <see cref="EInvoiceNightAuditCheck"/> (GATE-05) VÀ bộ lọc «Kiểm Đóng ngày» của danh sách tra cứu (R-09-06-10, 11),
-/// để số hoá đơn khớp bằng tổng số vướng. CHỈ ĐỌC, dạng tập theo khách sạn (repository có phạm vi — H1); không gọi nhà cung cấp, không khoá, không phát sự kiện (R-09-06-52).
+/// Điều kiện truy vấn ba loại hoá đơn cần xem lại (F-09-06 R-09-06-47…49) — CHỈ dùng cho bộ lọc «Kiểm Đóng ngày» của danh sách tra cứu (R-09-06-10, 11); không chặn và không cảnh báo Đóng ngày (dev 2026-12-13),
+/// CHỈ ĐỌC, dạng tập theo khách sạn (repository có phạm vi — H1); không gọi nhà cung cấp, không khoá, không phát sự kiện (R-09-06-52).
 /// </summary>
 public sealed class EInvoiceNightCheckQuery
 {
