@@ -19,7 +19,7 @@ public class DeclarationGuestListCommand : BaseSearchPagedCommand
     public byte? DeclarationState { get; set; }
 
     /// <summary>Số phòng — khớp ĐÚNG, không phân biệt hoa thường (R-07-07-13).</summary>
-    [MaxLength(20, ErrorMessage = "Số phòng tối đa 20 ký tự")]
+    [MaxLength(50, ErrorMessage = "Số phòng tối đa 50 ký tự")]
     public string? RoomCode { get; set; }
 
     /// <summary>KHÔNG còn dùng để quyết định ghi nhật ký (A-130 mục 3: máy chủ ghi khi PageIndex ≤ 1) — giữ để tương thích giao diện cũ.</summary>

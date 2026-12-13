@@ -309,7 +309,8 @@
       "reset": "Đặt lại bộ lọc",
       "export": "Xuất Excel",
       "print": "In",
-      "hint": "Ngày hệ thống: {{day}} · Tối đa 31 ngày · Mỗi lần bấm Xem, Xuất Excel hoặc In được ghi nhật ký",
+      "help": "Hướng dẫn",
+      "helpBody": "Mở hộp là chọn sẵn ngày hệ thống. Muốn xem nhiều ngày thì chọn Từ ngày và Đến ngày, tối đa 31 ngày.\nMỗi lần bấm Xem, Xuất Excel hoặc In đều được ghi nhật ký.",
       "notViewed": "Chọn bộ lọc rồi bấm Xem để lập danh sách",
       "empty": "Không có khách lưu trú trong khoảng ngày đã chọn.",
       "loadFailed": "Không lập được danh sách, vui lòng thử lại.",
@@ -337,7 +338,7 @@
         "required": "Chọn ngày lưu trú",
         "inverted": "Từ ngày không được sau Đến ngày",
         "tooLarge": "Khoảng ngày tối đa 31 ngày",
-        "roomTooLong": "Số phòng tối đa 20 ký tự"
+        "roomTooLong": "Số phòng tối đa 50 ký tự"
       },
       "block": {
         "notViewed": "Bấm Xem trước",

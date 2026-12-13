@@ -76,16 +76,20 @@ public partial class DeclarationService
                 var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
                 DateOnly? arrivalFrom = command.ArrivalDateFrom is { } f ? DateOnly.FromDateTime(f) : null;
                 DateOnly? arrivalTo = command.ArrivalDateTo is { } t ? DateOnly.FromDateTime(t) : null;
-                foreach (var chunk in eligible.OrderBy(x => x.ArrivedAt).ThenBy(x => x.Id).Select(x => x.Id).Chunk(DeclarationRules.MaxExportBatch))
+                // Chụp trạng thái + lô của từng hồ sơ lúc xét đủ điều kiện: bước ghi lô so lại sau khi khoá, khác là người khác vừa thao tác.
+                var seen = eligible.OrderBy(x => x.ArrivedAt).ThenBy(x => x.Id).Select(x => new SeenRecord(x.Id, x.Status, x.LastExportId));
+                foreach (var chunk in seen.Chunk(DeclarationRules.MaxExportBatch))
                 {
                     try
                     {
-                        result.Batches.Add(await ExportBatchAsync(hotelId, chunk.ToList(), arrivalFrom, arrivalTo, settings, ct));
+                        var (batch, dropped) = await ExportBatchAsync(hotelId, chunk, arrivalFrom, arrivalTo, settings, ct);
+                        result.Excluded.AddRange(dropped);
+                        if (batch is not null) result.Batches.Add(batch);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
                         _logger.LogWarning(ex, "Tạo lô xuất khai báo lỗi ({RecordCount} hồ sơ) — các lô sau vẫn chạy", chunk.Length);
-                        result.Excluded.AddRange(chunk.Select(id => Rejected(id, "BATCH_FAILED", DeclarationRules.MsgFileFailed)));
+                        result.Excluded.AddRange(chunk.Select(x => Rejected(x.Id, "BATCH_FAILED", DeclarationRules.MsgFileFailed)));
                     }
                 }
 
@@ -356,19 +360,21 @@ public partial class DeclarationService
 
     /// <summary>
     /// Hàm làm gì: tạo MỘT lô (R-07-02-6…18): giao dịch A → đọc giấy tờ → kiểm ký tự XML TỪNG hồ sơ (A-130 mục 4) → dựng + ghi file (kèm hạn giữ) → giao dịch C. Tham số: khách sạn; mã hồ sơ của lô; bộ lọc ngày (truy vết); cấu hình; token huỷ.
-    /// Trả về: DTO lô sau giao dịch C. Tác dụng phụ: ghi CSDL, ghi file tạm, nhật ký (một dòng lô + một dòng mỗi hồ sơ đổi trạng thái).
+    /// Trả về: DTO lô sau giao dịch C (null khi không còn hồ sơ nào vào lô) + hồ sơ rớt ở giao dịch A. Tác dụng phụ: ghi CSDL, ghi file tạm, nhật ký (một dòng lô + một dòng mỗi hồ sơ đổi trạng thái).
     /// </summary>
     /// <param name="hotelId">Khách sạn.</param>
-    /// <param name="ids">Mã hồ sơ của lô.</param>
+    /// <param name="seen">Hồ sơ của lô như lúc xét đủ điều kiện.</param>
     /// <param name="arrivalFrom">Bộ lọc từ ngày.</param>
     /// <param name="arrivalTo">Bộ lọc đến ngày.</param>
     /// <param name="settings">Cấu hình.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Lô đã tạo.</returns>
-    private async Task<DeclarationExportBatchDTO> ExportBatchAsync(int hotelId, List<int> ids, DateOnly? arrivalFrom, DateOnly? arrivalTo, DeclarationSettingValues settings, CancellationToken ct)
+    /// <returns>Lô đã tạo và hồ sơ bị loại.</returns>
+    private async Task<(DeclarationExportBatchDTO? Batch, List<DeclarationRowResultDTO> Dropped)> ExportBatchAsync(int hotelId, IReadOnlyList<SeenRecord> seen, DateOnly? arrivalFrom, DateOnly? arrivalTo,
+        DeclarationSettingValues settings, CancellationToken ct)
     {
         var createdAt = AppClock.Now;
-        var batch = await _transaction.ExecuteInTransactionAsync(() => OpenBatchAsync(ids, arrivalFrom, arrivalTo, createdAt, ct), cancellationToken: ct);
+        var (batch, dropped) = await _transaction.ExecuteInTransactionAsync(() => OpenBatchAsync(seen, arrivalFrom, arrivalTo, createdAt, ct), cancellationToken: ct);
+        if (batch is null) return (null, dropped);
 
         // Sau giao dịch A: đọc số + loại giấy tờ (VW-18) MỘT lệnh cho cả lô, trừ hồ sơ miễn theo tuổi — số chỉ ở bộ nhớ và trong file (R-07-02-7, 9).
         var rows = await _declarations.GetAllAsync(x => x.LastExportId == batch.Id && x.Status == EStayDeclarationStatus.Exported, ct);
@@ -434,21 +440,52 @@ public partial class DeclarationService
 
         var closed = await _transaction.ExecuteInTransactionAsync(
             () => CloseBatchAsync(batch.Id, failures, fileName, lines.Count, expiresAt, ct), cancellationToken: ct);
-        return ToBatchDto(closed, AppClock.Now);
+        return (ToBatchDto(closed, AppClock.Now), dropped);
     }
 
     /// <summary>
-    /// Hàm làm gì: giao dịch A (R-07-02-6): lô Đang tạo + hồ sơ Sẵn sàng → Đã xuất (Đã xuất giữ), <c>ExportedContentVersion</c>, <c>LastExportId</c>, lịch sử EXPORT, nhật ký. Chạy TRONG giao dịch.
-    /// Tham số: mã hồ sơ; bộ lọc ngày; giờ tạo; token huỷ. Trả về: lô đã lưu. Tác dụng phụ: ghi CSDL.
+    /// Hàm làm gì: giao dịch A (R-07-02-6): khoá rồi đọc lại TỪNG hồ sơ (mã tăng dần — decisions #18); hồ sơ đang bị giữ, không còn, hoặc đã đổi trạng thái / đổi lô / hết hiệu lực so với lúc xét
+    /// đủ điều kiện ⇒ loại (R-07-02-19: không nộp trùng khi hai người cùng xuất). Còn hồ sơ ⇒ lô Đang tạo + hồ sơ Sẵn sàng → Đã xuất (Đã xuất giữ), <c>ExportedContentVersion</c>, <c>LastExportId</c>,
+    /// lịch sử EXPORT, nhật ký. Chạy TRONG giao dịch (có thể chạy lại ⇒ danh sách loại dựng mới mỗi lần).
+    /// Tham số: hồ sơ lúc xét; bộ lọc ngày; giờ tạo; token huỷ. Trả về: lô đã lưu (null khi không còn hồ sơ — không tạo lô rỗng) và hồ sơ bị loại. Tác dụng phụ: giữ khoá hàng, ghi CSDL.
     /// </summary>
-    /// <param name="ids">Mã hồ sơ.</param>
+    /// <param name="seen">Hồ sơ như lúc xét đủ điều kiện.</param>
     /// <param name="arrivalFrom">Bộ lọc từ ngày.</param>
     /// <param name="arrivalTo">Bộ lọc đến ngày.</param>
     /// <param name="createdAt">Giờ tạo lô.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Lô.</returns>
-    private async Task<StayDeclarationExport> OpenBatchAsync(List<int> ids, DateOnly? arrivalFrom, DateOnly? arrivalTo, DateTime createdAt, CancellationToken ct)
+    /// <returns>Lô và hồ sơ bị loại.</returns>
+    private async Task<(StayDeclarationExport? Batch, List<DeclarationRowResultDTO> Dropped)> OpenBatchAsync(IReadOnlyList<SeenRecord> seen, DateOnly? arrivalFrom, DateOnly? arrivalTo, DateTime createdAt, CancellationToken ct)
     {
+        var rows = new List<StayDeclaration>();
+        var dropped = new List<DeclarationRowResultDTO>();
+        foreach (var was in seen.OrderBy(x => x.Id))
+        {
+            if (!await _rowLock.LockDeclarationAsync(was.Id, DeclarationRules.RowLockTimeout, ct))
+            {
+                dropped.Add(Rejected(was.Id, DeclarationRules.CodeBusy, DeclarationRules.MsgBusy));
+                continue;
+            }
+
+            var row = await _declarations.FirstOrDefaultAsync(x => x.Id == was.Id && x.ErasureRequestedAt == null, asNoTracking: false, cancellationToken: ct);
+            if (row is not null) await _declarations.ReloadEntityAsync(row, ct);   // hàng có thể đã được theo dõi từ bước làm mới ⇒ đọc lại giá trị SAU khi giữ khoá
+            if (row is null || row.ErasureRequestedAt is not null)
+            {
+                dropped.Add(Rejected(was.Id, "NOT_FOUND", DeclarationRules.MsgNotFound));
+                continue;
+            }
+
+            if (row.Status != was.Status || row.LastExportId != was.LastExportId || row.IsObsolete || row.IsPersonalDataCleared || row.CheckinRevertedAt is not null)
+            {
+                dropped.Add(Rejected(was.Id, CommandRequestGuard.CodeErrState, row.Status == EStayDeclarationStatus.Exported ? DeclarationRules.MsgExportedMeanwhile : DeclarationRules.MsgErrState));
+                continue;
+            }
+
+            rows.Add(row);
+        }
+
+        if (rows.Count == 0) return (null, dropped);
+
         var batch = new StayDeclarationExport
         {
             ArrivalDateFrom = arrivalFrom, ArrivalDateTo = arrivalTo, FormatCode = DeclarationFileFormatter.DefaultFormatCode, Result = EStayDeclarationExportResult.Creating,
@@ -457,8 +494,6 @@ public partial class DeclarationService
         await _exports.AddAsync(batch, ct);
         await _exports.SaveChangesAsync(ct);
 
-        var rows = (await _declarations.SearchAsync(asNoTracking: false, predicate: x => ids.Contains(x.Id), cancellationToken: ct))
-            .Where(x => x.Status is EStayDeclarationStatus.Ready or EStayDeclarationStatus.Exported).ToList();
         foreach (var row in rows)
         {
             var from = row.Status;
@@ -474,7 +509,7 @@ public partial class DeclarationService
 
         await _logService.AddLogAsync("Declaration", batch.Id, $"ExportDeclaration: tạo lô xuất {batch.Id} gồm {rows.Count} hồ sơ");   // chỉ đếm hồ sơ thật sự vào lô
         await _declarations.SaveChangesAsync(ct);
-        return batch;
+        return (batch, dropped);
     }
 
     /// <summary>
@@ -599,4 +634,7 @@ public partial class DeclarationService
     /// <param name="message">Câu lý do.</param>
     /// <returns>Dòng kết quả.</returns>
     private static DeclarationRowResultDTO Rejected(int id, string reasonCode, string message) => new() { Id = id, Ok = false, ReasonCode = reasonCode, Message = message };
+
+    /// <summary>Hồ sơ như lúc xét đủ điều kiện xuất: mã, trạng thái, lô xuất gần nhất.</summary>
+    private sealed record SeenRecord(int Id, EStayDeclarationStatus Status, int? LastExportId);
 }

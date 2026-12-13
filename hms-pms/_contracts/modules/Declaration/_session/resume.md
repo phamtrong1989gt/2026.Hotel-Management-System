@@ -18,17 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `72fa550182248ab0`
-- Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách) — đã rà soát độc lập, sửa đủ và ghi history; chờ dev xem thật
+- Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `77e87033ef53a088`
+- Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách), đã rà soát độc lập HAI lần, đã sửa các điểm của lần hai (phần sửa đợt cuối chưa rà lại độc lập). CHƯA đóng: chưa chạy tay luồng xuất file trên màn thật.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
-- (2026-12-13, decisions #22–#24) Đã áp bản mẫu vào màn thật. Đã review + ghi history. Đã chụp màn thật có 9 hồ sơ (lưới, chi tiết, chọn dòng, hộp xuất, Quá hạn). Còn: dev bấm thử Xuất file → Xác nhận đã khai báo / Báo lỗi / Khai báo lại, «Lô đã xuất» có dữ liệu, in giấy, ba hộp, bản in, link cũ (backlog «Đợt gộp màn»).
-- (2026-12-10, từ Reservation #130) Gộp `NaturalKey` về một chỗ — xem [backlog.md](backlog.md) mục cuối.
-- Dev chạy sso-108 + tạo hai bảng mới (nếu chưa).
+1. Chạy tay trên màn thật: xuất file → xác nhận → báo lỗi → khai báo lại; in thử (API PMS đã khởi động lại bằng mã mới ngày 2026-12-13).
+2. Đã commit: c12038a, 9845b9f (đã có trên origin) và đợt sửa rà soát lần 2 (chưa push).
+3. Còn chờ chốt từ trước: decisions #9 (chưa tự lập hồ sơ khi check-in, người dùng bấm «Làm mới dữ liệu»).
 
 ## Không đụng
 

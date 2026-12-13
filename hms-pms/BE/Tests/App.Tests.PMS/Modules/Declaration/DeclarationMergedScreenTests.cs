@@ -1,5 +1,8 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace App.Tests.PMS.Modules.Declaration;
 
@@ -221,5 +224,89 @@ public sealed class DeclarationMergedScreenTests : IDisposable
         row.MinutesOverdue.Should().BeNull();
         row.IsOverdue.Should().BeFalse();
         overdue.Data!.Select(x => x.Id).Should().NotContain(id);
+    }
+
+    // ── Hai người cùng thao tác: lúc ghi lô phải khoá + đọc lại từng hồ sơ (decisions #23, R-07-02-19) ──
+
+    /// <summary>Gieo hai hồ sơ Sẵn sàng.</summary>
+    private async Task<(int A, int B)> SeedTwoReadyAsync()
+    {
+        var a = SeedGuestStay("101", 18, "Khách A");
+        var b = SeedGuestStay("102", 19, "Khách B");
+        await RefreshAsync();
+        return (_rig.DeclarationId(a.Stay, a.Customer), _rig.DeclarationId(b.Stay, b.Customer));
+    }
+
+    /// <summary>Lệnh xuất của «tôi»; <paramref name="otherSql"/> chạy ngay trước lần khoá hồ sơ đầu tiên (người khác vừa thao tác xong).</summary>
+    private async Task<DeclarationExportResultDTO> ExportWhileOtherActsAsync(DeclarationExportCommand command, string otherSql)
+    {
+        var mine = _rig.Request();
+        mine.Lock.BeforeLock = () => mine.Db.Database.ExecuteSqlRawAsync(otherSql);
+        var response = await mine.Service.ExportAsync(command);
+        response.Status.Should().BeTrue(response.Message);
+        return response.Data!;
+    }
+
+    [Fact]
+    public async Task XuatTatCa_NguoiKhacVuaXuatMotHoSo_HoSoDoKhongVaoFileLanHai()
+    {
+        var (idA, idB) = await SeedTwoReadyAsync();
+
+        var result = await ExportWhileOtherActsAsync(
+            new DeclarationExportCommand { SelectAllByFilter = true, RequestId = "race-all" },
+            $"UPDATE \"StayDeclaration\" SET Status = 2, LastExportId = 900 WHERE Id = {idA}");
+
+        result.Batches.Single().RowCount.Should().Be(1);
+        result.Excluded.Single().Id.Should().Be(idA);
+        result.Excluded.Single().Message.Should().Be(DeclarationRules.MsgExportedMeanwhile);
+        _rig.Column(idA, "LastExportId").Should().Be("900");
+        _rig.History(idA).Should().NotContain(x => x.Contains(":EXPORT:"));
+        _rig.LockJournal.Where(x => x.StartsWith("decl:", StringComparison.Ordinal)).Should().Equal($"decl:{Math.Min(idA, idB)}:tx=True", $"decl:{Math.Max(idA, idB)}:tx=True");
+    }
+
+    [Fact]
+    public async Task XuatTatCa_HoSoDuyNhatVuaBiXuat_KhongTaoLoRong()
+    {
+        var a = SeedGuestStay("101", 18, "Khách A");
+        await RefreshAsync();
+        var idA = _rig.DeclarationId(a.Stay, a.Customer);
+
+        var result = await ExportWhileOtherActsAsync(
+            new DeclarationExportCommand { SelectAllByFilter = true, RequestId = "race-only" },
+            $"UPDATE \"StayDeclaration\" SET Status = 2, LastExportId = 900 WHERE Id = {idA}");
+
+        result.Batches.Should().BeEmpty();
+        result.Excluded.Single().Id.Should().Be(idA);
+        _rig.Count("StayDeclarationExport").Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("Status = 3")]                                            // vừa được xác nhận đã khai báo
+    [InlineData("Status = 0, MissingCodes = 'THIEU_GIAY_TO'")]            // vừa được làm mới thành Chưa đủ
+    public async Task XuatTungDong_HoSoDoiTrangThaiTrongLucCho_BiLoai(string change)
+    {
+        var (idA, idB) = await SeedTwoReadyAsync();
+
+        var result = await ExportWhileOtherActsAsync(
+            new DeclarationExportCommand { Ids = [idA, idB], RequestId = "race-pick" },
+            $"UPDATE \"StayDeclaration\" SET {change} WHERE Id = {idA}");
+
+        result.Batches.Single().RowCount.Should().Be(1);
+        result.Excluded.Single().ReasonCode.Should().Be("ERR-STATE");
+        _rig.Column(idA, "LastExportId").Should().Be("-");
+    }
+
+    [Fact]
+    public async Task Xuat_HoSoDangBiNguoiKhacGiu_ChiHoSoDoBiLoai()
+    {
+        var (idA, idB) = await SeedTwoReadyAsync();
+        var mine = _rig.Request();
+        mine.Lock.BusyIds.Add(idA);
+
+        var result = (await mine.Service.ExportAsync(new DeclarationExportCommand { Ids = [idA, idB], RequestId = "busy" })).Data!;
+
+        result.Batches.Single().RowCount.Should().Be(1);
+        result.Excluded.Single().ReasonCode.Should().Be(DeclarationRules.CodeBusy);
+        _rig.Column(idA, "Status").Should().Be("1");
     }
 }

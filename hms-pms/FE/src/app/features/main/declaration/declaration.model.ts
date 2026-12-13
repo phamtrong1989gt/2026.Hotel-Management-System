@@ -24,7 +24,7 @@ export const DECLARATION_TEXT_MAX = 500;
 export const DECLARATION_GUEST_LIST_MAX = 5000;
 
 /** Độ dài tối đa ô Số phòng của danh sách khách lưu trú (DeclarationGuestListCommand.RoomCode). */
-export const DECLARATION_ROOM_CODE_MAX = 20;
+export const DECLARATION_ROOM_CODE_MAX = 50;
 
 /** Bảy quyền của controller Declaration (DeclarationController — script sso-108, DEV CHỐT 5). Làm mới dùng quyền Index (decisions #8). */
 export const DECLARATION_ROLE_ACTIONS = ['Index', 'Detail', 'Export', 'Confirm', 'Redeclare', 'ReportError', 'Retry'] as const;

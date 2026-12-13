@@ -5,6 +5,8 @@
 import { ChangeDetectionStrategy, Component, Inject, Injector } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { DeclarationRefreshResultDTO } from '../declaration.model';
@@ -21,6 +23,9 @@ import { DeclarationService } from '../declaration.service';
 export class DeclarationRefreshResultComponent extends BaseDialogModuleComponent<DeclarationRefreshResultDTO, never, DeclarationService> {
   override moduleName = 'Declaration';
   override modulePrefix = 'declaration';
+
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
 
   /** Bốn số của kết quả. */
   readonly info: CtInfoOption[];
@@ -40,4 +45,10 @@ export class DeclarationRefreshResultComponent extends BaseDialogModuleComponent
 
   /** Có phòng-đơn lỗi. */
   get hasFailed(): boolean { return (this.data.dto.failedRooms ?? 0) > 0; }
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ đóng: hộp đang hiện hồ sơ của khách sạn trước (lessons #14). */
+  protected override onContextChanged(change: ContextChange): void {
+    super.onContextChanged(change);
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close(null);
+  }
 }

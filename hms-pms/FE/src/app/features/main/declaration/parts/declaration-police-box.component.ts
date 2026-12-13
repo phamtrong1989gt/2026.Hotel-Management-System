@@ -210,6 +210,9 @@ export class DeclarationPoliceBoxComponent extends BaseMainModuleComponent<Decla
     this.search();
   }
 
+  /** Nút «?»: cách chọn ngày và việc ghi nhật ký (thay dòng chú thích dưới hàng nút — dev 2026-12-13). */
+  openGuide(): void { this.openHelpDialog(this.translate.instant('declaration.guest.helpBody'), this.translate.instant('declaration.guest.title')); }
+
   /** Lệnh Xuất / In: mọi dòng của bộ lọc đã Xem. */
   private outputCommand() {
     const a = this.applied!;

@@ -6,6 +6,8 @@ import { ChangeDetectionStrategy, Component, Inject, Injector } from '@angular/c
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { DeclarationProcessResultData } from '../declaration.model';
 import { DeclarationService } from '../declaration.service';
@@ -32,6 +34,9 @@ export class DeclarationProcessResultComponent extends BaseDialogModuleComponent
   override moduleName = 'Declaration';
   override modulePrefix = 'declaration';
 
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
   readonly columns = RESULT_COLUMNS;
   readonly rows: ProcessResultRow[];
   readonly summary: { processed: number; excluded: number };
@@ -46,5 +51,11 @@ export class DeclarationProcessResultComponent extends BaseDialogModuleComponent
     this.form = this.fb.group({});
     this.rows = processResultRows(data.dto.result.rows ?? [], data.dto.names ?? {});
     this.summary = processSummary(data.dto.result);
+  }
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ đóng: hộp đang hiện hồ sơ của khách sạn trước (lessons #14). */
+  protected override onContextChanged(change: ContextChange): void {
+    super.onContextChanged(change);
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close(null);
   }
 }

@@ -9,11 +9,11 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Tác vụ nền xoá file hết hạn mỗi 5 phút (R-07-02-16) ở Worker H4; hiện làm lười khi mở lưới lô / tải file (decisions #11) · VIBE · BE.
 - [ ] Khoá con «RequestId#số lô» cho lệnh xuất nhiều lô (R-07-02-21; decisions #13) · VIBE · BE.
 - [ ] Khối đầu tệp Excel F-07-07 (tên / địa chỉ / MST khách sạn, tiêu đề, người lập, chữ ký — R-07-07-28): `IExportService.ExportRowsAsync` của lõi chỉ đổ bảng; cần mẫu `export.xlsx` vẽ sẵn hoặc lõi hỗ trợ khối đầu · LÕI · BE.
-- [ ] FE lượt 2: tab M1…M16 + hộp; UI/UX màn phức tạp HOÃN (DEV CHỐT 7) · VIBE · FE.
+- [x] FE lượt 2: tab M1…M16 + hộp; UI/UX màn phức tạp HOÃN (DEV CHỐT 7) · VIBE · FE. — đóng 2026-12-13: đợt gộp màn (decisions #22) thay cả bộ tab / màn cũ.
 - [ ] Mở rộng `CK_StayDeclaration_ErrorCode` thêm `KY_TU_KHONG_HOP_LE` (script `/migrate`, mode sql) rồi đổi `ErrorCode` của hồ sơ có ký tự không hợp lệ XML (hiện ghi LOI_TAO_FILE + Detail KY_TU_KHONG_HOP_LE — decisions #17) · SPEC · sql/BE.
 - [ ] NA-05 / NA-31: ≤ 200 dòng chi tiết nhóm theo đơn (R-07-04-22, 25) khi khuôn `NightAuditIssue` có dòng chi tiết con (GAP lõi PMS #24) · VIBE · BE.
 - [ ] FE M16: bỏ cờ `logViewNext` / `LogView` (máy chủ tự ghi nhật ký khi PageIndex ≤ 1 — A-130 mục 3) · VIBE · FE.
-- [ ] (UI/UX đợt 4, 2026-12-09) Chưa mở thật để chụp trên dev: hộp Xác nhận / Báo lỗi / Khai báo lại và hộp xác nhận xuất — chỉ có test nối dây; màn M16 đã chụp sau khi đổi sang lưới 4 cột · UI · FE.
+- [ ] (UI/UX đợt 4, 2026-12-09) Chưa mở thật để chụp trên dev: hộp Xác nhận / Báo lỗi / Khai báo lại và hộp xác nhận xuất — chỉ có test nối dây; màn M16 đã chụp sau khi đổi sang lưới 4 cột · UI · FE. (2026-12-13: hộp xác nhận xuất đã chụp; hộp Xác nhận / Báo lỗi / Khai báo lại chưa, vì dev chưa có lô xuất nào.)
 - [ ] (UI/UX đợt 4, 2026-12-09) `guestListRange` / `guestListFilterError` ở `declaration.util.ts` còn nhánh kiểu «day» nhưng UI không còn dùng (luôn gọi với 'range'); dọn khi có lượt sửa util · VIBE · FE.
 - [ ] (2026-12-10, từ rà Reservation #130) `DeclarationService.GuestList.cs` có `NaturalKey` private TRÙNG `ReservationListRooms.NaturalKey` (public): cho Declaration gọi hàm public rồi bỏ bản riêng, để hai màn không sắp mã phòng khác nhau · BE.
 
@@ -35,5 +35,12 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] LÕI: vào trang bằng liên kết có tham số thì thiếu pageSize, bấm «trang sau» về trang 1 (`base-main-module.component.ts:824, 946` — suy từ mã, chưa chạy).
 - [ ] Ba endpoint `SearchExportable` / `SearchProcessing` / `SearchOverdue` không còn nơi gọi ở FE (BE, quyền và test giữ nguyên); dev chốt có gỡ không · VIBE · BE.
 - [ ] Ba chip của hộp «Dữ liệu cá nhân» lấy số bằng 3 lần gọi `SearchPersonalData` pageSize 1 (chưa có endpoint Count) · VIBE · BE.
-- [ ] Màn gộp và ba hộp danh sách CHƯA mở thật trên trình duyệt (không chạy dev server): bố cục, ghim cột, bản in danh sách công an (kiểu in ở `FE/src/styles.scss`), chuyển hướng route cũ · VIBE · FE.
+- [x] Màn gộp và ba hộp danh sách CHƯA mở thật trên trình duyệt (không chạy dev server): bố cục, ghim cột, bản in danh sách công an (kiểu in ở `FE/src/styles.scss`), chuyển hướng route cũ · VIBE · FE. — đóng 2026-12-13: đã chụp màn thật (màn chính, ba hộp, bản xem trước in, hai đường dẫn cũ); còn in ra giấy — xem mục rà soát lần 2.
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE
+
+## Rà soát độc lập lần 2 (2026-12-13) — 0 chặn · 2 lớn · 6 nhỏ; bốn chỗ đặc tả lệch đã sửa
+- [x] **[LỚN — nên sửa trước khi đóng]** «Xuất tất cả» có thể xuất trùng khi hai người cùng thao tác (trái decisions #23, R-07-02-19): điều kiện chỉ lấy Sẵn sàng chỉ kiểm ở `EligibleForExportAsync`; `OpenBatchAsync` (DeclarationService.Export.cs) vẫn nhận cả Đã xuất, không khoá hàng, không đọc lại. Suy từ mã, chưa tái hiện. Hướng: khoá + đọc lại từng hàng như Process.cs, chọn-tất-cả chỉ nhận Sẵn sàng, hàng rớt vào Excluded, không tạo lô rỗng; thêm test nhánh «đã xuất trong lúc chờ» · VIBE · BE. — đã sửa 2026-12-13: khoá + đọc lại từng hồ sơ, loại hồ sơ đã đổi, không tạo lô rỗng; 5 ca test (trượt trên mã cũ).
+- [x] **[CHỜ DEV CHỐT]** F-07-07 ghi bộ lọc trạng thái có «Quá hạn» (R-07-07-15), mã không có (có từ trước đợt gộp). Đề xuất: bỏ khỏi đặc tả vì màn chính đã có nút «Quá hạn» · SPEC hoặc BE + FE. — dev chốt bỏ khỏi đặc tả (decisions #26).
+- [x] Bộ lọc Số phòng của danh sách công an chặn ở 20 ký tự (DeclarationGuestListCommand, DECLARATION_ROOM_CODE_MAX) trong khi mã phòng tới 50 và đặc tả ghi 50 · VIBE · BE + FE. — đã sửa 2026-12-13: 50 ký tự (BE + FE).
+- [x] Ba hộp kết quả (xuất, xử lý, làm mới) không đóng khi đổi khách sạn như sáu hộp còn lại (lessons #14, A-145) · VIBE · FE. — đã sửa 2026-12-13.
+- [ ] Chạy tay trên màn thật: Xuất file → tải ở «Lô đã xuất» → Xác nhận → Báo lỗi → Khai báo lại; in thử danh sách công an nhiều trang (khoá cuộn của hộp chưa đặt lại khi in) · dev.

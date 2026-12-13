@@ -198,7 +198,7 @@ extraScreens:
     rowActions: []
     bulkActions: []
 
-  # Danh sách khách lưu trú giao công an (dialog-2xl): hàng lọc Từ ngày | Đến ngày | Quốc tịch | Trạng thái khai báo, Số phòng + Xem · Đặt lại · Xuất Excel · In; In đổi thân hộp sang bản in.
+  # Danh sách khách lưu trú giao công an (dialog-2xl): hàng lọc Từ ngày | Đến ngày | Quốc tịch | Trạng thái khai báo, Số phòng + Xem · Đặt lại · Xuất Excel · In · «?» (trợ giúp: cách chọn ngày, ghi nhật ký — decisions #25); In đổi thân hộp sang bản in.
   - name: DeclarationGuestList
     type: list
     trigger: page

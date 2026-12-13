@@ -7,6 +7,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { cellDateTime } from '@ui/base/base-main-module.component';
 import { DECLARATION_EXPORT_RESULT, DeclarationExportBatchDTO, DeclarationExportResultDTO, DeclarationRowResultDTO } from '../declaration.model';
@@ -43,6 +45,9 @@ const EXCLUDED_COLUMNS: readonly SimpleTableColumn<DeclarationRowResultDTO>[] = 
 export class DeclarationExportResultComponent extends BaseDialogModuleComponent<DeclarationExportResultDTO, never, DeclarationService> {
   override moduleName = 'Declaration';
   override modulePrefix = 'declaration';
+
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
 
   readonly batchColumns = BATCH_COLUMNS;
   readonly excludedColumns = EXCLUDED_COLUMNS;
@@ -93,5 +98,11 @@ export class DeclarationExportResultComponent extends BaseDialogModuleComponent<
   /** «Mở xác nhận đã khai báo»: đóng hộp, báo màn chính lọc chip Đã xuất (màn gộp — không còn route riêng). */
   openProcess(): void {
     this.close({ openProcess: true });
+  }
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ đóng: hộp đang hiện hồ sơ của khách sạn trước (lessons #14). */
+  protected override onContextChanged(change: ContextChange): void {
+    super.onContextChanged(change);
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close(null);
   }
 }

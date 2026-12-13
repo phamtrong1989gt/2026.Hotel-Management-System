@@ -223,3 +223,11 @@ test('rà soát 2026-12-13: xem lô = Index / tải = Export · «Xuất tất c
   assert.match(files.m16, /onDestroy\(clearPrintSheet\)/);
   assert.match(files.m13, /setView\(view: number\): void \{[\s\S]*?this\.listData = \[\];[\s\S]*?this\.search\(\);/);
 });
+
+test('đổi khách sạn: ba hộp kết quả đóng như các hộp còn lại (lessons #14)', () => {
+  const refresh = read(DIR, 'refresh-result', 'declaration-refresh-result.component.ts');
+  for (const [name, src] of [['kết quả xuất', files.m6], ['kết quả xử lý', files.m11], ['kết quả làm mới', refresh]]) {
+    assert.match(src, /private readonly openedHotel = this\.roleContext\.currentDepartment;/, name);
+    assert.match(src, /override onContextChanged\(change: ContextChange\): void \{\s*super\.onContextChanged\(change\);\s*if \(change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(null\);/, name);
+  }
+});

@@ -309,7 +309,8 @@
       "reset": "Reset filters",
       "export": "Export Excel",
       "print": "Print",
-      "hint": "System date: {{day}} · At most 31 days · Each View, Export Excel or Print is logged",
+      "help": "Help",
+      "helpBody": "The box opens on the system date. To see several days, set From and To, at most 31 days.\nEach View, Export Excel or Print is logged.",
       "notViewed": "Choose the filters and press View to build the list",
       "empty": "No guests stayed in the selected dates.",
       "loadFailed": "Could not build the list, please try again.",
@@ -337,7 +338,7 @@
         "required": "Choose the stay date",
         "inverted": "From date must not be after To date",
         "tooLarge": "The date range is at most 31 days",
-        "roomTooLong": "Room is at most 20 characters"
+        "roomTooLong": "Room is at most 50 characters"
       },
       "block": {
         "notViewed": "Press View first",

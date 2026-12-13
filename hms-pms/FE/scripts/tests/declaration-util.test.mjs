@@ -181,7 +181,8 @@ test('danh sách khách lưu trú: lỗi bộ lọc, thân lệnh, logView chỉ
   assert.equal(u.guestListFilterError('day', null, null, null, ''), 'required');
   assert.equal(u.guestListFilterError('range', null, '2026-12-05', '2026-12-01', ''), 'inverted');
   assert.equal(u.guestListFilterError('range', null, '2026-11-01', '2026-12-15', ''), 'tooLarge');
-  assert.equal(u.guestListFilterError('day', '2026-12-01', null, null, 'x'.repeat(21)), 'roomTooLong');
+  assert.equal(u.guestListFilterError('day', '2026-12-01', null, null, 'x'.repeat(51)), 'roomTooLong');
+  assert.equal(u.guestListFilterError('day', '2026-12-01', null, null, 'x'.repeat(50)), null);
   assert.equal(u.guestListFilterError('day', '2026-12-01', null, null, '101'), null);
   assert.deepEqual(u.guestListRange('day', '2026-12-01', null, null), { from: '2026-12-01', to: '2026-12-01' });
   const cmd = u.buildGuestListCommand({ from: '2026-12-01', to: '2026-12-01' }, '2', '', ' 101 ', true, 1, 50);

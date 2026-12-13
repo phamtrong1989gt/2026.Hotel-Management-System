@@ -36,21 +36,19 @@
               <g-button size="sm" type="outlined" color="neutral" icon="table_view" [disabled]="!!outputBlock" [loading]="running" [attr.title]="outputBlock ? (outputBlock | translate) : null" (click)="exportGuestList()">{{ 'declaration.guest.export' | translate }}</g-button>
               <g-button size="sm" type="outlined" color="neutral" icon="print" [disabled]="!!outputBlock" [loading]="running" [attr.title]="outputBlock ? (outputBlock | translate) : null" (click)="printGuestList()">{{ 'declaration.guest.print' | translate }}</g-button>
             }
+            <g-button size="sm" type="text" color="neutral" icon="help_outline" iconOnly [ariaLabel]="'declaration.guest.help' | translate" [attr.title]="'declaration.guest.help' | translate" (click)="openGuide()" />
           </div>
         </div>
       </div>
-      <p class="g-text--xs g-text--muted g-m-0 g-mb-2">
-        {{ 'declaration.guest.hint' | translate: { day: (systemDate ? (asDate(systemDate) | date: 'dd/MM/yyyy') : '—') } }}
-        @if (viewed && !errorNote) { · {{ 'declaration.guest.totalLine' | translate: { n: total } }} }
-        @if (viewed && tooMany) { · <span class="g-text--warn">{{ 'declaration.guest.tooMany' | translate }}</span> }
-      </p>
+      @if (viewed && tooMany) { <p class="g-text--xs g-text--warn g-m-0 g-mb-2">{{ 'declaration.guest.tooMany' | translate }}</p> }
       @if (errorNote) {
         <div class="g-note g-note--error" role="alert">
           <mat-icon>error</mat-icon>
           <div class="g-note__body"><span>{{ errorNote }}</span></div>
         </div>
       }
-      <div class="tParentLoading">
+      <!-- Hở một nấc giữa hàng nút và bảng (không đặt trên khối ô nhập — UL21). -->
+      <div class="tParentLoading g-mt-2">
         <!-- FIND-NA: lọc ở hàng lọc riêng phía trên (UI-07-07-2 — bộ lọc là tham số chạy, mỗi lần Xem ghi nhật ký) -->
         <g-table-template [host]="this" [isShowFindRow]="false" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint"></g-table-template>
         <g-table-footer [host]="this">
