@@ -50,7 +50,7 @@ export class ShiftActivityBlockComponent {
     { key: 'type', label: 'shift.movement.type', width: '90px' },
     { key: 'reason', label: 'shift.movement.content' },
     { key: 'amount', label: 'shift.movement.amount', align: 'end', width: '110px' },
-    { key: 'approvalStatus', label: 'shift.movement.state', width: '124px' },
+    { key: 'approvalStatus', label: 'shift.movement.state', hideLabel: true, width: '44px' },
     { key: 'action', label: 'base.action', hideLabel: true, width: '44px' },
   ]);
 

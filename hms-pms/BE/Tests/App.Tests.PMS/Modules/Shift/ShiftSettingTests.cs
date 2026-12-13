@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 
 namespace App.Tests.PMS.Modules.Shift;
@@ -22,7 +23,7 @@ public sealed class ShiftSettingTests : IDisposable
 
         response.Data.HasRow.Should().BeFalse();
         (response.Data.DifferenceThreshold, response.Data.PayoutApprovalLimit, response.Data.MaxRecountCount, response.Data.MaxShiftHours).Should().Be((null, null, null, null));
-        (response.Data.SharedCashDrawer, response.Data.UpdatedDate).Should().Be((false, null));
+        (response.Data.SharedCashDrawer, response.Data.UpdatedDate).Should().Be((true, null), "chưa có dòng ⇒ két chung MẶC ĐỊNH BẬT (decisions #49)");
         _rig.Settings().Should().Be(0);
     }
 
@@ -38,7 +39,25 @@ public sealed class ShiftSettingTests : IDisposable
         response.Data.Setting!.UpdatedDate.Should().NotBeNull();
         _rig.Base.Rows("SELECT HotelId, CAST(DifferenceThreshold AS REAL), MaxRecountCount, SharedCashDrawer, MaxShiftHours, CreatedDate = UpdatedDate, UpdatedUser IS NULL FROM \"ShiftSetting\"")
             .Should().Equal("1|100000|2|0|12|1|1");
-        _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo("DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "MaxShiftHours: (trống) → 12");
+        _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo(
+            "DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "SharedCashDrawer: Bật → Tắt", "MaxShiftHours: (trống) → 12");
+    }
+
+    [Fact]
+    public async Task Luu_LanDau_GiuKetChungMacDinh_KhongSinhDongKetChung()
+    {
+        (await _rig.Request().Service.SaveSetting(Save(shared: true))).Status.Should().BeTrue();
+
+        _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo(
+            new[] { "DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "MaxShiftHours: (trống) → 12" }, "không đổi công tắc két chung thì không ghi dòng két chung");
+    }
+
+    [Fact]
+    public async Task Luu_LanDau_GiuNguyenMacDinh_MotDongTaoCauHinh()
+    {
+        (await _rig.Request().Service.SaveSetting(Save(threshold: null, recount: null, hours: null, shared: true))).Status.Should().BeTrue();
+
+        _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().Equal(ShiftChangeLog.CreatedWithDefaults);
     }
 
     [Fact]

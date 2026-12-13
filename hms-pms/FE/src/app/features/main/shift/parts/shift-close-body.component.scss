@@ -1,0 +1,2 @@
+// parts/shift-close-body.component.scss — chỉ để host thành khối nằm trọn trong `mat-dialog-content` (form `.body-modal` bên trong lo khoảng cách dọc). Token lõi.
+:host { display: block; }

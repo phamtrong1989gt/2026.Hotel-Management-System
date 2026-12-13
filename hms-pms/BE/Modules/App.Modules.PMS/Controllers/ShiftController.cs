@@ -45,7 +45,7 @@ public class ShiftController : BaseController<Shift, IShiftService>
     /// <returns>Trang dòng chi tiết.</returns>
     [AuthorizePermission("Close")]
     [HttpGet("GetCashLines")]
-    public async Task<APIResponse<List<ShiftCashLineDTO>>> GetCashLines([FromQuery] ShiftCashLinesCommand model, CancellationToken ct)
+    public async Task<APIResponse<ShiftCashLinesPageDTO>> GetCashLines([FromQuery] ShiftCashLinesCommand model, CancellationToken ct)
         => await Service.GetCashLines(model, ct);
 
     /// <summary>Ngữ cảnh hộp Mở ca (M2; số bàn giao, ca chọn sẵn, lý do chặn).</summary>
@@ -81,11 +81,26 @@ public class ShiftController : BaseController<Shift, IShiftService>
     public async Task<APIResponse<List<ShiftTransactionDTO>>> SearchTransactions([FromQuery] ShiftTransactionSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchTransactionsAsync(model, ct);
 
+    /// <summary>Người có ca ở khách sạn đang làm việc (ô lọc «Người dùng» / «Chủ ca»).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchUsers")]
+    public async Task<APIResponse<List<ShiftUserLookupDTO>>> SearchUsers([FromQuery] string? key, CancellationToken ct)
+        => await Service.SearchUsersAsync(key, ct);
+
     /// <summary>Danh sách yêu cầu đóng ca (M8).</summary>
     [AuthorizePermission("Index")]
     [HttpGet("SearchCloseRequests")]
     public async Task<APIResponse<List<ShiftCloseRequestDTO>>> SearchCloseRequests([FromQuery] ShiftCloseRequestSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchCloseRequestsAsync(model, ct);
+
+    /// <summary>Số yêu cầu đóng ca theo trạng thái (hàng chip hộp «Chờ duyệt»).</summary>
+    /// <param name="model">Bộ lọc (bỏ qua trạng thái).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Chip.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("CountCloseRequests")]
+    public async Task<APIResponse<List<StatusCountDTO<EShiftCloseRequestStatus>>>> CountCloseRequests([FromQuery] ShiftCloseRequestSearchPagedCommand model, CancellationToken ct)
+        => await Service.CountCloseRequestsAsync(model, ct);
 
     /// <summary>Xem một yêu cầu đóng ca (M11).</summary>
     [AuthorizePermission("Detail")]

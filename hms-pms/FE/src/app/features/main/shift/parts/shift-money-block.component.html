@@ -1,4 +1,4 @@
-<!-- parts/shift-money-block — ghép từ doc-v3: table/simple-table-rows (phép tính, dòng chân) · cards/cards-note (nạp lỗi). Số của thu / hoàn / nộp két / chi là nút chữ có mũi tên: bấm xem chi tiết. -->
+<!-- parts/shift-money-block — ghép từ doc-v3: cards/cards-note (nạp lỗi) · bảng phép tính `app-shift-calc-ladder` (bấm dòng của một khoản để xem chi tiết). -->
 <section class="g-card g-stack g-stack--md" aria-labelledby="sw-money-title">
   <div class="g-cluster g-cluster--between">
     <h2 class="g-h6 g-m-0" id="sw-money-title">{{ 'shift.section.money' | translate }}</h2>
@@ -16,16 +16,6 @@
   @if (sheetExpected() && !sheet() && !sheetFailed()) {
     <g-skeleton [rows]="6" />
   } @else {
-    <g-simple-table dense [columns]="columns" [rows]="rows()" [footer]="footer()" footerLabel="shift.calc.expected" caption="shift.section.money">
-      <ng-template gSimpleCell="label" let-row>{{ row.sign }} {{ row.label | translate }}</ng-template>
-      <ng-template gSimpleCell="amount" let-row>
-        @if (hasDetail(row)) {
-          @let label = (row.label | translate);
-          <g-button type="text" size="sm" icon="chevron_right" iconPosition="end" [ariaLabel]="('shift.lines.open' | translate: { label }) + ': ' + money(row.amount)" [matTooltip]="'shift.lines.hint' | translate" (click)="detail.emit(row.kind)">{{ money(row.amount) }}</g-button>
-        } @else {
-          <span class="g-num">{{ money(row.amount) }}</span>
-        }
-      </ng-template>
-    </g-simple-table>
+    <app-shift-calc-ladder [openingCash]="openingCash()" [sheet]="sheet()" (detail)="detail.emit($event)" />
   }
 </section>

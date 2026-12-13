@@ -1,6 +1,6 @@
-<!-- list/shift-list.component.html — «Tất cả ca» (list; ux/kinds/list). Hàng chip trạng thái + «Bộ lọc nâng cao» do g-table-template [host] vẽ (lõi).
+<!-- list/shift-list.component.html — «Tra cứu ca» (list; ux/kinds/list) trong hộp của trang Ca làm việc. Hàng chip trạng thái = <g-status-chips> của lõi (trong hộp lõi không tự vẽ), đặt ở khe `table-top` để nằm TRONG khung bảng, cùng nền + vạch chân như màn danh sách; bảng cuộn trong khung cao cố định.
      #cellTpl (`[content]`): Trạng thái (pill + «quá giờ») · tiền · Loại đóng. Số kỳ vọng / đếm / chênh lệch CHỈ có ở ca đã đóng (đếm mù — R-10-05-9): ca chưa đóng để «—».
-     #findTpl: ô khoảng ngày của lõi (không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). -->
+     Hàng lọc ở tiêu đề cột do lõi vẽ theo `col.find` (ô khoảng ngày của lõi không cho Từ > Đến; không vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="shift.emptyFiltered" actionLabel="shift.emptyClear" (action)="setDefaultFind()" />
@@ -35,19 +35,12 @@
     }
   }
 </ng-template>
-<ng-template #findTpl let-col="col">
-  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
-    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-</ng-template>
-@if (oneShiftId !== null) {
-  <div class="g-cluster" role="status">
-    <span class="g-text--sm">{{ 'shift.oneShift' | translate: { id: oneShiftId } }}</span>
-    <g-button type="text" size="sm" (click)="setDefaultFind()">{{ 'shift.showAll' | translate }}</g-button>
-  </div>
-}
-<div class="g-text--xs g-text--muted">{{ 'shift.unclosedAlwaysShown' | translate }}</div>
-<div class="tParentLoading g-fill">
-  <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="shift.loadError.title" errorDescription="shift.loadError.hint" (rowDblClick)="openReport($event)"></g-table-template>
+<div class="tParentLoading">
+  <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="shift.loadError.title" errorDescription="shift.loadError.hint" (rowDblClick)="openReport($event)">
+    @if (hasRole(roleKey.Index)) {
+      <div table-top><g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" class="status-chips--flush g-w-100" groupLabelKey="shift.chipsLabel" ariaKey="shift.chipAria" (chipSelect)="selectStatusChip($event)" /></div>
+    }
+  </g-table-template>
   <g-table-footer [host]="this">
     <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
   </g-table-footer>

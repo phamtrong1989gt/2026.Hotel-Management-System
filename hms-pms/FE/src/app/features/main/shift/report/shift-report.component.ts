@@ -1,4 +1,4 @@
-// report/shift-report.component.ts — M15 «Báo cáo bàn giao ca» (dialog-fullscreen, CHỈ ĐỌC, KHÔNG footer lưu; F-10-05, R-10-05-12…31). SÁU khối: (1) tiêu đề (2) tiền mặt (3) theo phương thức (4) theo ngày kinh doanh + mốc đóng ngày
+// report/shift-report.component.ts — M15 «Báo cáo bàn giao ca» (dialog-fullscreen, CHỈ ĐỌC, KHÔNG footer lưu; F-10-05, R-10-05-12…31). Chân hộp có «Đóng cưỡng bức» cho ca đang mở của người khác (quyền ForceClose; decisions #54). SÁU khối: (1) tiêu đề (2) tiền mặt (3) theo phương thức (4) theo ngày kinh doanh + mốc đóng ngày
 // (5) 5a Nộp két · 5b Chi tiền mặt · 5c Sửa tiền đầu ca · 5d đảo dấu (6) chữ ký. In bằng hộp in của trình duyệt (`window.print()`; KHÔNG Xuất Excel). UI/UX + bố cục in A4 HOÃN (ui-debt.md): không SCSS riêng.
 // Ca chưa đóng = «Bản tạm»; với CHÍNH chủ ca máy chủ KHÔNG trả sáu số kỳ vọng (`numbersHidden`) — màn hiện «ẩn tới khi đóng ca». Phụ lục «In kèm danh sách giao dịch» CHỈ khi KHÔNG ẩn số; nạp theo trang, lỗi giữa chừng ⇒ không mở hộp in.
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
@@ -13,7 +13,8 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { SHIFT_CLOSE_KIND, SHIFT_PAGE_SIZE, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO, ShiftTransactionDTO } from '../shift.model';
 import { formatDmy } from '../../room-block/room-block.util';
 import { ShiftService } from '../shift.service';
-import { dayCutRow, editsTruncation, statusKey, systemAt } from '../shift.util';
+import { canForceClose, dayCutRow, editsTruncation, statusKey, systemAt } from '../shift.util';
+import { ShiftForceFormComponent } from '../force/shift-force-form.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -100,7 +101,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
   /** Dựng form rỗng (báo cáo chỉ đọc). */
   constructor(
     dialogRef: MatDialogRef<ShiftReportComponent>,
-    @Inject(MAT_DIALOG_DATA) public override data: { dto: ShiftDTO; modulePrefix: string; roleKey: any; moduleName?: string },
+    @Inject(MAT_DIALOG_DATA) public override data: { dto: ShiftDTO; modulePrefix: string; roleKey: any; moduleName?: string; onChanged?: () => void },
     injector: Injector,
   ) {
     super(injector, ShiftService, dialogRef);
@@ -128,6 +129,22 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
 
   /** Tiêu đề hộp, dựng từ khoá dịch kèm mã bản ghi đang mở. */
   get titleText(): string { return this.translate.instant('shift.report.title', { id: this.data.dto?.id ?? '' }); }
+
+  /** Hiện nút «Đóng cưỡng bức»: báo cáo đã nạp, ca đang mở của người KHÁC và có quyền ForceClose (cùng điều kiện với dòng danh sách trước đây). */
+  get mayForceClose(): boolean {
+    const key = this.data.roleKey?.ForceClose;
+    return this.loadState === 'ready' && !!this.report && key !== undefined && key !== null && this.hasRole(key)
+      && canForceClose(this.report.shift, this.roleContext.accountInfo?.id);
+  }
+
+  /** Mở hộp Đóng cưỡng bức trên báo cáo; xong thì báo nơi mở (danh sách, trang) và đọc lại báo cáo. */
+  openForceClose(): void {
+    if (!this.report || !this.mayForceClose) return;
+    this.dialog.open(ShiftForceFormComponent, {
+      data: { dto: this.report.shift, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => { this.data.onChanged?.(); this.reload(); } },
+      autoFocus: false, disableClose: true, panelClass: ['dialog-lg'],
+    });
+  }
 
   /** Cho phép in kèm danh sách giao dịch — chỉ khi số tiền không bị ẩn (R-10-05-30). */
   get appendixAllowed(): boolean { return !!this.report && !this.report.numbersHidden; }

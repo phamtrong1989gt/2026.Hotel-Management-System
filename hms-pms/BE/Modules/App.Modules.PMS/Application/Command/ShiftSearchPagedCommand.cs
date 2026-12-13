@@ -20,7 +20,7 @@ public class ShiftSearchPagedCommand : BaseSearchPagedCommand
     /// <summary>Đến ngày (gồm đầu mút).</summary>
     public DateOnly? OpenedAtTo { get; set; }
 
-    /// <summary>Lọc theo chủ ca (không nằm trong «Bộ lọc nâng cao»: người dùng không biết mã số tài khoản).</summary>
+    /// <summary>Lọc theo chủ ca — ô lọc cột «Người dùng», chọn từ <c>SearchUsers</c> (không nằm trong «Bộ lọc nâng cao»: người dùng không biết mã số tài khoản).</summary>
     [SearchIgnore]
     public int? UserId { get; set; }
 
@@ -32,6 +32,18 @@ public class ShiftSearchPagedCommand : BaseSearchPagedCommand
 
     /// <summary>Giờ đóng.</summary>
     public DateTime? ClosedAt { get; set; }
+
+    /// <summary>Đóng từ ngày (ngày hệ thống lúc đóng ca, gồm đầu mút) — ô lọc cột «Giờ đóng»; có lọc thì ca chưa đóng không hiện.</summary>
+    [SearchIgnore]
+    public DateOnly? ClosedAtFrom { get; set; }
+
+    /// <summary>Đóng đến ngày (gồm đầu mút).</summary>
+    [SearchIgnore]
+    public DateOnly? ClosedAtTo { get; set; }
+
+    /// <summary>Loại đóng (0 Thường · 1 Cưỡng bức) — ô lọc cột «Loại đóng»; có lọc thì ca chưa đóng không hiện.</summary>
+    [SearchIgnore]
+    public byte? CloseKind { get; set; }
 
     /// <summary>Tiền đầu ca.</summary>
     public decimal? OpeningCash { get; set; }

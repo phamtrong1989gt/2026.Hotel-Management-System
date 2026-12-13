@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
@@ -55,4 +56,15 @@ public interface ITransactionRepository : IEntityBaseRepository<Transaction>, IR
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Id đơn còn nợ.</returns>
     Task<List<int>> OwingReservationIdsAsync(double threshold, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: một trang dòng thu HOẶC hoàn tiền mặt của MỘT ca kèm mã đơn, tên người đặt, số phòng; lọc theo cột, sắp và phân trang ở CSDL, kèm số dòng + tổng tiền khớp lọc và của cả khoản (MOD-10; decisions #52).
+    /// Tham số: <paramref name="shiftId"/> — mã ca; <paramref name="receipts"/> — true = thu, false = hoàn; <paramref name="filter"/> — lời đọc đã chuẩn hoá; <paramref name="ct"/>. Trả về: trang. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="shiftId">Mã ca.</param>
+    /// <param name="receipts">true = thu của khách; false = hoàn cho khách.</param>
+    /// <param name="filter">Ô lọc, cột sắp, trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Một trang dòng chi tiết.</returns>
+    Task<ShiftCashLinesPageDTO> SearchCashLinesAsync(int shiftId, bool receipts, ShiftCashLineFilter filter, CancellationToken ct = default);
 }

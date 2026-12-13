@@ -27,7 +27,7 @@ public partial class ShiftService
     }
 
     private static ShiftSettingDTO ToSettingDto(ShiftSetting? row) => row is null
-        ? new ShiftSettingDTO()
+        ? new ShiftSettingDTO { SharedCashDrawer = ShiftRules.DefaultSharedCashDrawer }
         : new ShiftSettingDTO
         {
             HasRow = true, DifferenceThreshold = row.DifferenceThreshold, PayoutApprovalLimit = row.PayoutApprovalLimit, MaxRecountCount = row.MaxRecountCount,
@@ -67,7 +67,8 @@ public partial class ShiftService
         if (row is null ? model.ExpectedUpdatedDate is not null : model.ExpectedUpdatedDate != row.UpdatedDate)
             return ShiftAttempt<ShiftSettingSaveResultDTO>.State(ShiftRules.ReasonSettingChanged, ShiftRules.MsgSettingChanged);
 
-        var before = row is null ? new ShiftSetting() : Clone(row);
+        // Chưa có dòng ⇒ mốc «trước» là MẶC ĐỊNH đang chạy (két chung BẬT, decisions #49), không phải giá trị khởi tạo của thực thể — để nhật ký lần lưu đầu ghi đúng «đã đổi gì» (R-10-06-20).
+        var before = row is null ? new ShiftSetting { SharedCashDrawer = ShiftRules.DefaultSharedCashDrawer } : Clone(row);
         List<string> lines;
         var changed = true;
         if (row is null)

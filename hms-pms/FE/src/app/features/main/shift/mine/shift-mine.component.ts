@@ -29,6 +29,7 @@ import {
   SHIFT_ROLE_ACTIONS, SHIFT_STATUS, SHIFT_TEXT_MAX, ShiftCloseSheetDTO, ShiftCurrentDTO, ShiftDTO, ShiftLineKind, ShiftOpenContextDTO, ShiftSaveResultDTO,
 } from '../shift.model';
 import { ShiftService } from '../shift.service';
+import { openShiftCashLines } from '../lines/shift-cash-lines-dialog.component';
 import {
   MineActions, buildOpenPayload, cleanText, failClosedRoleKeys, fingerprintOf, isWholeMoney, mineActions, mustStop, openBlocked, openDurationText,
   openingReasonRequired, outcomeKind, systemAt,
@@ -40,7 +41,6 @@ import { ShiftOpenBlockComponent } from '../parts/shift-open-block.component';
 import { ShiftPendingBlockComponent } from '../parts/shift-pending-block.component';
 import { ShiftReportComponent } from '../report/shift-report.component';
 import { ShiftCloseFormComponent } from '../close/shift-close-form.component';
-import { ShiftCashLinesDialogComponent } from '../lines/shift-cash-lines-dialog.component';
 import { ShiftEditOpeningFormComponent } from '../edit-opening/shift-edit-opening-form.component';
 import { ShiftNoteDialogComponent } from '../note/shift-note-dialog.component';
 
@@ -55,6 +55,7 @@ interface TopNote {
 @Component({
   selector: 'app-shift-mine',
   templateUrl: './shift-mine.component.html',
+  styleUrl: './shift-mine.component.scss',
   imports: [
     SharedModule, DatePipe, GErrorStateComponent, GSkeletonComponent, ShiftActivityBlockComponent, ShiftMoneyBlockComponent, ShiftOpenBlockComponent, ShiftPendingBlockComponent,
   ],
@@ -103,6 +104,8 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   private loadSubscription?: Subscription;
   private movementSubscription?: Subscription;
   private sheetSubscription?: Subscription;
+  private openingLines = false;
+  private cancelLines?: () => void;
   private destroyed = false;
   private hotel = this.roleContext.currentDepartment;
   private readonly cashService: ShiftCashMovementService;
@@ -151,12 +154,15 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     this.loadSubscription?.unsubscribe();
     this.movementSubscription?.unsubscribe();
     this.sheetSubscription?.unsubscribe();
+    this.cancelLines?.();
   }
 
   /** Đổi khách sạn ⇒ bỏ mọi thứ của khách sạn cũ rồi nạp lại; làm mới tài khoản CÙNG khách sạn thì giữ nguyên phần đang nhập. */
   protected override onContextChanged(change: ContextChange): void {
     if (change.kind !== 'account' || sameHotel(this.hotel, this.roleContext.currentDepartment)) return;
     this.hotel = this.roleContext.currentDepartment;
+    this.cancelLines?.();   // hộp «Chi tiết» đang chờ nạp của khách sạn cũ thì không mở nữa
+    this.openingLines = false;
     this.current = null;
     this.context = null;
     this.closed = null;
@@ -418,13 +424,14 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     this.load();
   }
 
-  /** Mở hộp «Chi tiết» của một khoản trong «Tiền trong ca» (chỉ đọc; cần quyền Đóng như phiếu). */
+  /** Mở hộp «Chi tiết tiền mặt trong ca» đúng thẻ của khoản vừa bấm (chỉ đọc; cần quyền Đóng như phiếu). Đang chờ trang đầu thì bỏ lượt bấm thêm. */
   showLines(kind: ShiftLineKind): void {
-    if (this.isPending || !this.hasRole(this.roleKey.Close)) return;
-    this.dialog.open(ShiftCashLinesDialogComponent, {
-      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, kind },
-      autoFocus: false, panelClass: ['dialog-lg'],
-    });
+    if (this.isPending || !this.hasRole(this.roleKey.Close) || this.openingLines) return;
+    this.cancelLines = openShiftCashLines(this.dialog, this.service, {
+      dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, kind, sheet: this.sheet,
+      // Có dòng mới ghi trong lúc hộp mở ⇒ số của «Tiền trong ca» đã cũ: nạp lại ca và phiếu.
+      onStale: () => this.load(),
+    }, (busy) => { this.openingLines = busy; });
   }
 
   // ── Hộp ──

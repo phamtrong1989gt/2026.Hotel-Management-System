@@ -23,4 +23,13 @@ public class ShiftCashLineDTO
 
     /// <summary>Số tiền (dương).</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>Mã đặt phòng (<c>Reservation.BookingReference</c>) của giao dịch; trống với khoản nộp két / chi (decisions #52).</summary>
+    public string? ReservationRef { get; set; }
+
+    /// <summary>Tên người đặt (<c>Reservation.OrdererFullName</c>) của giao dịch; trống với khoản nộp két / chi.</summary>
+    public string? GuestName { get; set; }
+
+    /// <summary>Số phòng (<c>Room.Code</c> theo <c>Transaction.RoomId</c> chép lúc ghi); trống khi giao dịch không gắn phòng hoặc là khoản nộp két / chi.</summary>
+    public string? RoomCode { get; set; }
 }

@@ -75,16 +75,17 @@ root:
     filters:
       - { field: OpenedAt, mode: range }          # Từ ngày / Đến ngày — tính theo ngày hệ thống lúc mở ca (BusinessDate; ca cũ ⇒ ngày thật), decisions #44 — CHỈ áp cho ca đã đóng; ca chưa đóng luôn hiện (decisions Shift #32, D1)
       - { field: UserId, multiValue: false }
-      - { field: Status, multiValue: false }      # hàng chip trạng thái của «Tất cả ca»
-    advancedFields: [Id, ClosedAt, OpeningCash, RecountCount]   # «Bộ lọc nâng cao» (D6): thuộc tính cùng tên trong ShiftSearchPagedCommand, cùng OpenedAt và Status
+      - { field: Status, multiValue: false }      # hàng chip trạng thái của «Tất cả ca» + ô chọn ở cột (cùng tham số, decisions #54)
+      - { field: ClosedAt, mode: range }          # ô lọc cột «Giờ đóng» (ClosedAtFrom / ClosedAtTo, ngày hệ thống lúc đóng) — có lọc thì ca chưa đóng không hiện
+      - { field: CloseKind, multiValue: false }   # ô lọc cột «Loại đóng» — có lọc thì ca chưa đóng không hiện
+    advancedFields: [Id, OpeningCash, RecountCount]   # «Bộ lọc nâng cao» (D6): thuộc tính cùng tên trong ShiftSearchPagedCommand, cùng OpenedAt, ClosedAt và Status
     advancedExclude:
       - { field: ExpectedCash, reason: "Đếm mù: lọc theo số kỳ vọng dò được số qua số dòng (D6)" }
       - { field: CountedCash, reason: "Đếm mù: lọc theo tiền đếm dò được số qua số dòng (D6)" }
       - { field: Difference, reason: "Đếm mù: lọc theo chênh lệch dò được số kỳ vọng (D6)" }
-      - { field: CloseKind, reason: "Chưa mở lọc nâng cao ở đợt này (backlog Shift)" }
-      - { field: CreatedUser, reason: "Chỉ hiện ở tab Chờ duyệt, tab đó lọc theo trạng thái và mã ca (R-10-03-17, R-10-03-20)" }
-      - { field: CreatedDate, reason: "Chỉ hiện ở tab Chờ duyệt, tab đó lọc theo trạng thái và mã ca (R-10-03-17, R-10-03-20)" }
-      - { field: DifferenceReason, reason: "Chữ tự do, chỉ hiện ở tab Chờ duyệt; tab đó không có bộ lọc nâng cao" }
+      - { field: CreatedUser, reason: "Thuộc hộp Chờ duyệt: lọc ở cột «Chủ ca» bằng tham số UserId của lệnh riêng; hộp đó không có bộ lọc nâng cao" }
+      - { field: CreatedDate, reason: "Thuộc hộp Chờ duyệt: lọc ở cột «Giờ gửi» (CreatedDateFrom / To, ngày hệ thống lúc gửi); hộp đó không có bộ lọc nâng cao" }
+      - { field: DifferenceReason, reason: "Chữ tự do, chỉ hiện ở hộp Chờ duyệt; hộp đó không có bộ lọc nâng cao" }
     # thứ tự: ca CHƯA ĐÓNG luôn đứng trước ca đã đóng (D1), trong mỗi nhóm theo defaultSort / cột người dùng chọn
     defaultSort:
       - { field: OpenedAt, direction: desc, order: 1 }   # R-10-05-3
@@ -154,7 +155,7 @@ children:
       - { name: PayoutApprovalLimit, type: "decimal?", sqlType: "decimal(15,2)" }          # CF-19
       - { name: MaxRecountCount, type: "int?" }                                             # CF-20, 0..99
       - { name: AllowOtherShiftCarryOver, type: bool, default: true }                       # CF-24 — BỎ ở #47: không còn đọc / ghi / hiển thị, giữ cột để khỏi đổi CSDL
-      - { name: SharedCashDrawer, type: bool, default: false }                              # CF-44
+      - { name: SharedCashDrawer, type: bool, default: false }                              # CF-44 — chưa có dòng ⇒ ứng dụng dùng BẬT (decisions #49, ShiftRules.DefaultSharedCashDrawer); dòng chỉ do lệnh Lưu tạo, luôn ghi tường minh nên default cột không đổi
       - { name: MaxShiftHours, type: "int?" }                                               # CF-45, 1..168
       - { name: CreatedDate, type: DateTime, audit: true }
       - { name: CreatedUser, type: int, audit: true }

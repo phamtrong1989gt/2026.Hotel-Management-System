@@ -18,6 +18,9 @@ public static class ShiftRules
     /// <summary>Số giờ tối đa của ca khi chưa cấu hình (CF-45, R-10-06-9).</summary>
     public const int DefaultMaxShiftHours = 24;
 
+    /// <summary>CF-44 khi khách sạn chưa lưu «Tham số ca»: MỘT két chung — chỉ một người giữ két tại một thời điểm (decisions #49; trước đó mặc định tắt).</summary>
+    public const bool DefaultSharedCashDrawer = true;
+
     /// <summary>Số giây cộng thêm vào CF-31 khi chờ khoá chia sẻ <c>TimeSystem</c> (R-10-01-19).</summary>
     public const int LockGraceSeconds = 5;
 
@@ -26,6 +29,15 @@ public static class ShiftRules
 
     /// <summary>Số dòng tối đa mỗi trang (DC-14).</summary>
     public const int MaxPageSize = 100;
+
+    /// <summary>Số dòng mặc định mỗi trang của «Chi tiết tiền mặt trong ca» (10 / 20 / 50 — decisions #52).</summary>
+    public const int CashLinePageSize = 10;
+
+    /// <summary>Số dòng tối đa mỗi trang của «Chi tiết tiền mặt trong ca».</summary>
+    public const int CashLineMaxPageSize = 50;
+
+    /// <summary>Số ký tự tối đa của một ô lọc chữ ở «Chi tiết tiền mặt trong ca».</summary>
+    public const int CashLineFindMaxLength = 100;
 
     /// <summary>Mã: chờ khoá <c>TimeSystem</c> quá hạn.</summary>
     public const string CodeErrBusy = "ERR-BUSY";
@@ -216,6 +228,11 @@ public static class ShiftRules
     /// <param name="setting">Dòng cấu hình (có thể null).</param>
     /// <returns>Số giờ tối đa.</returns>
     public static int MaxHours(ShiftSetting? setting) => setting?.MaxShiftHours ?? DefaultMaxShiftHours;
+
+    /// <summary>Hàm làm gì: khách sạn đang dùng một két chung không (CF-44; chưa có dòng = <see cref="DefaultSharedCashDrawer"/>). Trả về: <c>true</c> nếu két chung. Tác dụng phụ: không.</summary>
+    /// <param name="setting">Dòng cấu hình (có thể null).</param>
+    /// <returns>Có dùng một két chung không.</returns>
+    public static bool IsSharedDrawer(ShiftSetting? setting) => setting?.SharedCashDrawer ?? DefaultSharedCashDrawer;
 
     /// <summary>Hàm làm gì: ca chưa đóng mở quá <c>MaxShiftHours</c> giờ chưa (R-10-01-30). Trả về: <c>true</c> nếu quá giờ. Tác dụng phụ: không.</summary>
     /// <param name="openedAt">Giờ mở ca.</param>

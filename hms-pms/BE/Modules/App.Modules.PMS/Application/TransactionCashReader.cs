@@ -34,6 +34,8 @@ public class TransactionCashReader : ITransactionCashReader
             TransactionCount = rows.Count,
             CashIn = Math.Abs(real.Where(x => x.Total < 0).Sum(x => x.Total)),
             CashOut = real.Where(x => x.Total > 0).Sum(x => x.Total),
+            CashInCount = real.Count(x => x.Total < 0),
+            CashOutCount = real.Count(x => x.Total > 0),
             Settles = settles.OrderBy(x => x.Id).Select(ToSettle).ToList(),
         };
 
@@ -81,20 +83,9 @@ public class TransactionCashReader : ITransactionCashReader
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Điều kiện lọc = điều kiện của <see cref="AggregateAsync"/> (<c>IsCash</c> + <c>HasRealCash</c>, bỏ <c>ReferentSplit</c>), thu = Total &lt; 0, hoàn = Total &gt; 0; sắp mới nhất trước. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<List<ShiftCashLineDTO>>> ListCashLinesAsync(int shiftId, bool receipts, int pageIndex, int pageSize, CancellationToken ct = default)
-    {
-        var page = Math.Max(pageIndex, 1);
-        var data = await _transactions.SearchPagedAsync(
-            page, pageSize,
-            x => x.ShiftId == shiftId && x.ReferentType != FolioRules.ReferentSplit && x.IsCash && x.HasRealCash && (receipts ? x.Total < 0 : x.Total > 0),
-            q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
-        var rows = (data.Data ?? []).Select(x => new ShiftCashLineDTO
-        {
-            Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.DateSystem, Content = x.ServiceName, Note = x.PaymentRef, ReservationId = x.ReservationId, Amount = Math.Abs(x.Total),
-        }).ToList();
-        return APIResponse<List<ShiftCashLineDTO>>.CreatePaged(rows, data.Total ?? rows.Count, pageSize, page);
-    }
+    /// <remarks>[Rule] Điều kiện lọc = điều kiện của <see cref="AggregateAsync"/> (<c>IsCash</c> + <c>HasRealCash</c>, bỏ <c>ReferentSplit</c>), thu = Total &lt; 0, hoàn = Total &gt; 0; câu đọc ở repository. [Side-effect] Chỉ đọc.</remarks>
+    public Task<ShiftCashLinesPageDTO> ListCashLinesAsync(int shiftId, bool receipts, ShiftCashLineFilter filter, CancellationToken ct = default)
+        => _transactions.SearchCashLinesAsync(shiftId, receipts, filter, ct);
 
     private static ShiftMethodRowDTO ToMethod(int serviceId, string serviceName, bool isCash, List<Transaction> group)
     {

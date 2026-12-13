@@ -1,8 +1,8 @@
 # SCREEN SPEC — Shift (Ca làm việc) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: F-10-01…06 mục «Giao diện» (dev duyệt 2026-11-21, A-67 / A-81) · prep-prompt.md «DEV CHỐT 2026-11-29» (A-104) · R-10-0n-*.
-# MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»): MỘT trang ba tab (decisions Shift #32, bản mẫu duyệt 2026-12-11): «Ca của tôi» (mặc định; M1 / M2 / M4 / M5) · «Tất cả ca» (M14, M12) · «Chờ duyệt (n)» (M8).
-# Tab theo ?view=mine|list|requests; ?shiftId= (FixLink Đóng ngày) mở «Tất cả ca» lọc đúng ca; route cũ shift/close-requests chuyển hướng sang tab «Chờ duyệt». Hàng tab: g-tabs headerOnly; nút trang «Làm mới» (tab Ca của tôi), «Tham số ca» (M16).
-# FE: features/main/shift = shift.component (vỏ tab) · mine/ + parts/ («Ca của tôi») · list/ («Tất cả ca») · close-request/ («Chờ duyệt»). Báo cáo M15 và Đóng cưỡng bức M13 là hành động dòng.
+# MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»; decisions Shift #53, thay ba tab của #32): nội dung trang = «Ca của tôi» (M1 / M2 / M4 / M5); đầu trang = icon + «Ca làm việc» + nút «Làm mới», «Tra cứu ca», «Chờ duyệt (n)», «Tham số ca» (M16).
+# «Tra cứu ca» (M14, M12) và «Chờ duyệt» (M8) là HỘP dialog-3xl (một hộp chung, lookup/; decisions #55) chứa đúng danh sách; quyền nút = Index. Liên kết sâu ?view=list | ?view=requests | ?shiftId= (FixLink Đóng ngày; route cũ shift/close-requests chuyển về đây) mở đúng hộp, đóng hộp thì gỡ tham số khỏi địa chỉ.
+# FE: features/main/shift = shift.component (đầu trang + «Ca của tôi») · mine/ + parts/ · lookup/ (hộp danh sách) · list/ («Tra cứu ca») · close-request/ («Chờ duyệt»). Báo cáo M15 là hành động dòng, mở chồng lên hộp; Đóng cưỡng bức M13 là nút ở chân hộp báo cáo (decisions #54).
 # UI/UX các màn phức tạp (M2, M13, M15, M16) HOÃN (ui-debt.md) — bản cơ bản theo ux/kinds + control có sẵn, không CSS riêng.
 module: Shift
 
@@ -21,8 +21,8 @@ supportActions:
   - { action: ViewDifference, purpose: "Xem chênh lệch của chủ ca: giữ endpoint nhưng không còn màn nào gọi từ decisions Shift #39 (phiếu đóng ca đọc GetCloseSheet); chờ dev chốt bỏ hay giữ (backlog)" }
 
 screens:
-  # ─── M1 / M2 / M4 / M5: «Ca của tôi» (tab mặc định, trang tại chỗ — KHÔNG hộp; trạng thái quyết khối và nút) ───
-  # Chưa có ca: khối «Mở ca» (M2: tiền đầu ca điền sẵn số bàn giao, ca chọn sẵn, ghi chú) tại chỗ. Ca Open: dải trạng thái (giờ mở, thời gian, ca định nghĩa, quá giờ R-10-01-30) + hai cột (.g-sidebar; hẹp thì xếp dọc). Trái: «Trong ca» («Nộp két» · «Chi tiền mặt», bảng khoản của ca + huỷ — dùng lại hộp / API ShiftCashMovement; người nhận đi cùng nội dung). Phải: «Tiền trong ca» LUÔN hiện (phép tính tiền phải có trong két + Sửa tiền đầu ca M3; không quyền Close thì chỉ dòng tiền đầu ca), dưới đó «Kết thúc ca» (ba bước hướng dẫn + nút lớn «Đóng ca» mở hộp M4: tiền đếm + chênh lệch + lý do + «Đóng ca» / «Gửi duyệt», D3). Số của thu / hoàn / nộp két / chi là nút chữ có mũi tên — bấm mở hộp «Chi tiết» M18. Cột «Giờ ghi» hiện dd/MM/yyyy HH:mm. decisions #39, #40, #41.
+  # ─── M1 / M2 / M4 / M5: «Ca của tôi» (nội dung trang, tại chỗ — KHÔNG hộp; trạng thái quyết khối và nút) ───
+  # Chưa có ca: khối «Mở ca» (M2: tiền đầu ca điền sẵn số bàn giao, ca chọn sẵn, ghi chú) tại chỗ. Ca Open: dải trạng thái (giờ mở, thời gian, ca định nghĩa, quá giờ R-10-01-30) + hai cột (.g-sidebar; hẹp thì xếp dọc). Trái: «Trong ca» («Nộp két» · «Chi tiền mặt», bảng khoản của ca + huỷ — dùng lại hộp / API ShiftCashMovement; người nhận đi cùng nội dung). Phải: «Tiền trong ca» LUÔN hiện (phép tính tiền phải có trong két + Sửa tiền đầu ca M3; không quyền Close thì chỉ dòng tiền đầu ca), dưới đó «Kết thúc ca» (ba bước hướng dẫn + nút lớn «Đóng ca» mở hộp M4: tiền đếm + chênh lệch + lý do + «Đóng ca» / «Gửi duyệt», D3). Bảng phép tính (decisions #52): dòng thu (n) / hoàn (n) / nộp két (n) / chi (n) bấm cả dòng hoặc mũi tên cuối dòng ⇒ hộp «Chi tiết» M18 đúng thẻ. Cột phải rộng clamp(25rem, 34%, 35rem). Cột «Giờ ghi» hiện dd/MM/yyyy HH:mm. decisions #39, #40, #41.
   # Ca PendingClose: khối «Yêu cầu đang chờ» + «Rút yêu cầu đóng ca» (M7), khối «Trong ca» chỉ đọc. Vừa đóng: tóm tắt + «Mở ca mới» / «Báo cáo bàn giao». Số tiền phải có trong két chỉ đọc cho người có quyền Close, ca đang mở; ca chờ duyệt không hiện.
   - name: ShiftMine
     type: settings-page   # trang tại chỗ nhiều khối lưu riêng (không lưới); catalog chưa có kind riêng cho trang thao tác
@@ -70,7 +70,7 @@ screens:
     dialog: { size: md, variant: primary }
     dto: ShiftCloseSheetDTO
     command: CloseShiftCommand
-    uses: [GetCloseSheet, Close]
+    uses: [GetCloseSheet, Close, GetCashLines]   # thân: bảng phép tính (dòng chân = tiền phải có) → ô đếm; bấm một khoản mở M18 chồng lên (decisions #52)
     nodes:
       - kind: form
         nodes:
@@ -78,19 +78,24 @@ screens:
           - { field: differenceReason, control: textarea, rows: 2 }
           - { field: closeNote, control: textarea, rows: 2 }
 
-  # ─── M18: Hộp «Chi tiết» một khoản của «Tiền trong ca» (detail-dialog, dialog-lg, chỉ đọc; decisions #41) — các dòng cấu thành thu / hoàn / nộp két / chi, mới nhất trước ───
+  # ─── M18: Hộp «Chi tiết tiền mặt trong ca» (detail-dialog, dialog-2xl, chỉ đọc; decisions #41, #52) — MỘT hộp bốn thẻ Thu | Hoàn | Nộp két | Chi (thẻ ghi (số dòng) · tổng); bảng có HÀNG LỌC theo cột + sắp theo tiêu đề + phân trang 10 / 20 / 50 ở máy chủ; đầu bảng dính, cuộn trong khung bảng ───
+  # Thu / Hoàn: tick «đã đối chiếu» (chỉ trên màn) · Giờ ghi · Đơn · Khách · Phòng (mã đơn mở hộp đơn khi có Reservation/Detail) · Phương thức / nội dung · Mã tham chiếu · Số tiền. Nộp két / Chi: Giờ ghi · Người nhận · Lý do · Số tiền.
+  # Chân bảng: «Cộng N dòng = số ở phiếu đóng ca: X» · «Đang lọc: M dòng · Y» · «Đã tick k dòng = Z». Mở từ «Ca của tôi» hoặc hộp «Đóng ca» vào đúng thẻ. Trang đầu xin trước khi mở hộp.
   - name: ShiftCashLinesDialog
     type: detail-dialog
-    ui: { goal: "Xem các dòng cấu thành một khoản trong «Tiền trong ca»: thu, hoàn, nộp két hoặc chi.", emphasis: [amount] }
-    dialog: { size: lg, variant: primary }
+    ui: { goal: "Xem và đối chiếu các dòng cấu thành tiền mặt trong ca: thu, hoàn, nộp két, chi.", emphasis: [amount] }
+    dialog: { size: 2xl, variant: primary }
     dto: ShiftCashLineDTO
-    uses: [GetCashLines]
+    uses: [GetCashLines, GetCloseSheet]
     nodes:
       - kind: detail
         nodes:
           - { field: createdDate }   # hiện «dateSystem + giờ của createdDate» (decisions #43); rê chuột xem giờ máy thật
+          - { field: reservationRef }
+          - { field: guestName }
+          - { field: roomCode }
           - { field: content }
-          - { field: note }
+          - { field: note }          # thu / hoàn: mã tham chiếu · nộp két / chi: người nhận
           - { field: amount }
 
   # ─── M7: Hộp rút yêu cầu (confirmWithNote, dialog-md) ───
@@ -101,29 +106,30 @@ screens:
     command: WithdrawShiftCloseCommand
     uses: [WithdrawClose]
 
-  # ─── M8: Tab «Chờ duyệt» (list) — mặc định lọc Chờ duyệt, cũ nhất trước; số chờ trên tab lấy từ chính SearchCloseRequests (D5) ───
+  # ─── M8: hộp «Chờ duyệt» (list trong dialog-3xl) — mặc định lọc Chờ duyệt, cũ nhất trước; số chờ trên nút đầu trang lấy từ chính SearchCloseRequests (D5) ───
   - name: ShiftCloseRequestList
     type: list
     ui: { goal: "Người thứ hai duyệt hoặc từ chối yêu cầu đóng ca vượt ngưỡng.", emphasis: [createdUser, difference] }
     filterRow: true
-    statusChips: { none: true, reason: "Mặc định lọc Chờ duyệt bằng ô chọn trên hàng tìm; số yêu cầu đang chờ hiện ở tên tab (R-10-03-17)" }
+    statusChips: { field: status, multi: false, countAction: CountCloseRequests }   # lưới thứ hai của module đếm qua action riêng; trong hộp lõi không tự vẽ — màn đặt g-status-chips; mặc định «Chờ duyệt» (R-10-03-17; decisions #56)
     filterGaps:
-      - { field: OpenedAt, reason: "Lọc ngày thuộc danh sách ca (M14); danh sách yêu cầu lọc theo trạng thái và mã ca (R-10-03-17, R-10-03-20)" }
-      - { field: UserId, reason: "Lọc người dùng thuộc danh sách ca (M14); yêu cầu chỉ lọc theo trạng thái và mã ca" }
-    uses: [SearchCloseRequests, GetCloseRequestById, Approve, Reject]
+      - { field: OpenedAt, reason: "Giờ mở là cột ẩn của hộp yêu cầu; lọc theo Giờ gửi (createdDate), lọc theo giờ mở ở danh sách ca (M14)" }
+      - { field: ClosedAt, reason: "Giờ đóng thuộc danh sách ca (M14); hộp yêu cầu không có cột Giờ đóng" }
+      - { field: CloseKind, reason: "Loại đóng thuộc danh sách ca (M14); hộp yêu cầu không có cột Loại đóng" }
+    uses: [SearchCloseRequests, CountCloseRequests, GetCloseRequestById, Approve, Reject, SearchUsers]   # hàng lọc do lõi vẽ (decisions #54)
     columns:
-      - { field: shiftId, cell: text, width: 76, sticky: true, hidden: true }
-      - { field: createdUser, cell: user, object: createdUserObject, width: 150, sticky: true }
-      - { field: createdDate, cell: createdDate, width: 142 }
+      - { field: shiftId, cell: text, width: 160, sticky: true, hidden: true }
+      - { field: createdUser, cell: user, object: createdUserObject, key: shiftUser, find: select, filterParam: userId, width: 180, sticky: true }
+      - { field: createdDate, cell: createdDate, find: dateRange, width: 210 }
       - { field: expectedCash, cell: text, width: 104 }
       - { field: countedCash, cell: text, width: 104 }
       - { field: difference, cell: text, width: 100 }
-      - { field: differenceReason, cell: text, width: 180 }
+      - { field: differenceReason, cell: text, width: 180 }   # sàn 180; nhận phần bề ngang dư của hộp
       - { field: status, cell: category, key: shiftCloseRequestStatus, find: select, filterParam: status, width: 170 }   # pill, hoặc nút «Từ chối» · «Duyệt» ngay trong ô (ẩn theo dòng và theo quyền)
       - { field: openedAt, cell: date, width: 142, hidden: true }
       - { field: openingCash, cell: text, width: 130, hidden: true }
       - { field: thresholdAtRequest, cell: text, width: 130, hidden: true }
-    filters: [status]
+    filters: [createdUser, createdDate, status]
     rowActions: [detail, approve, reject]
     bulkActions: []
 
@@ -164,32 +170,32 @@ screens:
           - { field: status }
           - { field: decisionNote }
 
-  # ─── M12 + M14: Tab «Tất cả ca» (list) — ca chưa đóng LUÔN hiện, đứng đầu (D1); ca đã đóng theo khoảng ngày, mặc định 6 ngày trước → hôm nay ───
-  # Hàng chip trạng thái của lõi (Tất cả · Đang mở · Chờ duyệt đóng · Đã đóng, đếm qua Count) — KHÔNG ô lọc trạng thái ở cột (ui-design #20) và KHÔNG khai khối statusChips (C38 đòi cột status có ô lọc). «Bộ lọc nâng cao»: model.yaml search.advancedFields.
-  # Đóng cưỡng bức (M13) là hành động dòng của ca Open của người khác. KHÔNG Xuất Excel (chỉ in báo cáo bàn giao ở M15). ?shiftId= lọc đúng một ca (kèm «Xem tất cả ca»).
+  # ─── M12 + M14: hộp «Tra cứu ca» (list trong dialog-3xl) — ca chưa đóng LUÔN hiện, đứng đầu (D1); ca đã đóng theo khoảng ngày, mặc định 6 ngày trước → hôm nay ───
+  # Hàng chip trạng thái của lõi (Tất cả · Đang mở · Chờ duyệt đóng · Đã đóng, đếm qua Count; trong hộp màn tự đặt g-status-chips) VÀ ô chọn ở cột Trạng thái cùng tham số status (decisions #54).
+  # Hàng lọc do lõi vẽ: Mã ca · Người dùng (nạp sẵn từ SearchUsers) · Trạng thái · Giờ mở · Giờ đóng · Loại đóng; KHÔNG lọc theo cột tiền (đếm mù). Lọc Giờ đóng / Loại đóng thì ca chưa đóng không hiện. Bắt đầu lọc Giờ đóng thì bỏ khoảng Giờ mở còn mặc định, thôi lọc thì đặt lại (decisions #58).
+  # Cột thao tác MỘT nút (báo cáo); Đóng cưỡng bức (M13) ở chân hộp báo cáo M15 — người chỉ có ForceClose (không Detail) thì nút dòng là Đóng cưỡng bức. KHÔNG Xuất Excel (chỉ in ở M15).
+  # ?shiftId= lọc đúng một ca (ô lọc cột «Mã ca»); xoá ô đó thì đặt lại khoảng ngày mặc định.
   - name: ShiftList
     type: list
     ui: { goal: "Xem ca của mọi người dùng, thấy ngay ca chưa đóng, mở báo cáo bàn giao hoặc đóng cưỡng bức.", emphasis: [id, status] }
     filterRow: true
-    filterGaps:
-      - { field: UserId, reason: "Không có ô lọc người dùng trên lưới (như trước đợt gộp trang); tham số userId của máy chủ giữ nguyên" }
-      - { field: Status, reason: "Lọc bằng hàng chip trạng thái của lõi, không lọc ở cột (ui-design mục 0b, yêu cầu 20)" }
-    uses: [SearchPaged, Count, GetById]
+    statusChips: { field: status, multi: false }   # trong hộp lõi không tự vẽ hàng chip — màn đặt g-status-chips
+    uses: [SearchPaged, Count, GetById, SearchUsers]
     columns:
-      - { field: id, cell: text, width: 76, sticky: true }
-      - { field: userId, cell: user, object: userObject, width: 180, sticky: true }
-      - { field: status, cell: category, key: shiftStatus, width: 170 }
-      - { field: openedAt, cell: date, find: dateRange, width: 142 }
-      - { field: closedAt, cell: date, width: 142 }
+      - { field: id, cell: text, width: 160, sticky: true }
+      - { field: userId, cell: user, object: userObject, key: shiftUser, find: select, filterParam: userId, width: 160, sticky: true }
+      - { field: status, cell: category, key: shiftStatus, find: select, filterParam: status, width: 170 }
+      - { field: openedAt, cell: date, find: dateRange, width: 210 }
+      - { field: closedAt, cell: date, find: dateRange, width: 210 }
       - { field: difference, cell: text, width: 100 }
-      - { field: closeKind, cell: text, width: 100 }
+      - { field: closeKind, cell: text, key: shiftCloseKind, find: select, filterParam: closeKind, width: 130 }   # sàn 130; nhận phần bề ngang dư của hộp
       - { field: openingCash, cell: text, width: 130, hidden: true }
       - { field: expectedCash, cell: text, width: 130, hidden: true }
       - { field: countedCash, cell: text, width: 130, hidden: true }
       - { field: recountCount, cell: text, width: 110, hidden: true }
       - { field: approvedByName, cell: text, width: 170, hidden: true }
-    filters: [openedAt]
-    rowActions: [detail, forceClose]
+    filters: [userId, status, openedAt, closedAt, closeKind]   # cột Mã ca có thêm ô số (tham số id, khai ở advancedFields)
+    rowActions: [detail]
     bulkActions: []
 
   # ─── M13: Hộp đóng cưỡng bức (dialog-lg, hai bước đếm mù như M4) ───
@@ -207,7 +213,7 @@ screens:
           - { field: countedCash, control: number }
           - { field: forceReason, control: textarea, rows: 3 }
 
-  # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer; nút «In báo cáo» = hộp in của trình duyệt) ───
+  # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer lưu; chân hộp có «Đóng cưỡng bức» cho ca đang mở của người khác (M13, decisions #54); nút «In báo cáo» = hộp in của trình duyệt) ───
   # Khối 4 «Theo ngày kinh doanh» (R-10-05-20) + bảng «Mốc đóng ngày trong ca» (R-10-05-21; dữ liệu từ bên nhận EV-10 / EV-11 — F-10-07, A-126): Ngày kinh doanh / người thực hiện trống ⇒ «Không rõ» (shift.cut.unknown).
   - name: ShiftReport
     type: detail-dialog

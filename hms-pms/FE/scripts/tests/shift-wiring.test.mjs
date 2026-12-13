@@ -4,7 +4,7 @@
 //   (2) tham số lọc (lessons #23): khoá `param` của cột / ô lọc đối chiếu thuộc tính của Command BE (OpenedAtFrom / To, Status, Id, ShiftId);
 //   (3) thân lệnh: tên trường FE ⊆ thuộc tính Command BE và PHỦ HẾT thuộc tính (client bỏ trường không đổi cờ — lessons #13);
 //   (4) mọi lệnh ghi đi qua `sendWithIntent` (RequestIntent — lessons #22), không tự sinh mã; dừng sau await bằng `mustStop` (lessons #25);
-//   (5) MỘT route `shift` ba tab (route cũ `shift/close-requests` chuyển hướng); quyền ở model = tám + Edit của script sso-094; SCSS chỉ bố cục, không Excel / chọn dòng / hàng loạt;
+//   (5) MỘT route `shift`: trang «Ca của tôi» + hai hộp «Tra cứu ca» / «Chờ duyệt» (route cũ `shift/close-requests` chuyển hướng); quyền ở model = tám + Edit của script sso-094; SCSS chỉ bố cục, không Excel / chọn dòng / hàng loạt;
 //   (6) i18n vi / en cùng khoá, đủ khoá mã dùng; câu lỗi khớp máy chủ (ShiftRules).
 //   Vì sao đọc chuỗi: cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó». Giới hạn: KHÔNG dựng component / gọi BE / xem trình duyệt.
 //   Đột biến thử trên BẢN SAO: `SHIFT_WIRING_DIR` (thư mục module), `SHIFT_WIRING_ROUTES`.
@@ -56,7 +56,7 @@ test('service: baseUrl api/main/Shift; mọi đường dẫn FE có thật ở S
   const paths = [...service.matchAll(/this\.url \+ '\/(\w+)'|`\$\{this\.url\}\/(\w+)\//g)].map((m) => m[1] ?? m[2]);
   assert.ok(paths.length >= 16, `thiếu đường dẫn: ${paths.join(',')}`);
   const routes = [...controller.matchAll(/\[Http(?:Get|Post)\("(\w+)/g)].map((m) => m[1]);
-  assert.equal(routes.length, 21, 'ShiftController phải đúng 21 endpoint (api.yaml)');
+  assert.equal(routes.length, 23, 'ShiftController phải đúng 23 endpoint (api.yaml)');
   assert.ok(paths.includes('Count') && routes.includes('Count'), 'hàng chip trạng thái đếm qua GET Count');
   for (const p of paths) assert.ok(routes.includes(p), `ShiftController không có ${p}`);
 });
@@ -74,18 +74,48 @@ test('service: lệnh ghi qua mutation pipe, KHÔNG create / edit / delete / exp
 test('tham số lọc: khoá FE khớp thuộc tính Command BE', () => {
   const shift = beProps('ShiftSearchPagedCommand.cs');
   for (const k of ['openedAtFrom', 'openedAtTo', 'status', 'unclosed', 'userId', 'id']) assert.ok(shift.map(camel).includes(k), `ShiftSearchPagedCommand thiếu ${k}`);
+  for (const k of ['closedAtFrom', 'closedAtTo', 'closeKind']) assert.ok(shift.map(camel).includes(k), `ShiftSearchPagedCommand thiếu ${k}`);
   const list = read(DIR, 'list', 'shift-list.component.ts');
-  assert.match(list, /find: \{ \.\.\.findDateRange\(\{ compact: true \}\), param: 'openedAt' \}/, 'cột openedAt phải dùng ô khoảng ngày bản gọn và khai param = openedAt (→ openedAtFrom / openedAtTo)');
-  assert.match(list, /initStatusChips\(\{ param: 'status', order: CHIP_ORDER \}/, 'lọc trạng thái = hàng chip của lõi, tham số status');
-  assert.doesNotMatch(list, /col\('status', \{[^}]*find:/, 'không còn ô lọc trạng thái ở cột (ui-design #20)');
+  // Ô lọc cột do LÕI vẽ theo col.find (decisions #54) — không màn nào tự viết hàng lọc.
+  for (const rel of ['list/shift-list', 'close-request/shift-close-request']) {
+    const src = read(DIR, ...`${rel}.component.ts`.split('/'));
+    assert.doesNotMatch(read(DIR, ...`${rel}.component.html`.split('/')), /findTpl|headerFind|g-cell-find/, `${rel}: không tự vẽ hàng lọc`);
+    assert.doesNotMatch(src, /setFindValue|findKey\(|runSearch/, `${rel}: không tự viết luồng ô lọc`);
+    assert.doesNotMatch(src, /findSelectApi/, `${rel}: ô chọn người dùng nạp sẵn (ô gọi API mở ra rỗng)`);
+    assert.match(src, /items: \(\) => this\.userOptions, param: 'userId'/, `${rel}: ô lọc người dùng`);
+    assert.match(src, /userFilterOptions\(this\.responseAdapter\.mutation\(res\)\.ok \? this\.responseAdapter\.payload<MinUserRef\[\]>\(res\) : null\)/, `${rel}: nạp từ SearchUsers`);
+    for (const money of ['openingCash', 'expectedCash', 'countedCash', 'difference', 'thresholdAtRequest', 'recountCount']) {
+      assert.doesNotMatch(src, new RegExp(`col\\('${money}', \\{[^\\n]*find:`), `${rel}: không lọc theo ${money} (đếm mù)`);
+    }
+  }
+  assert.match(list, /col\('id', \{[^}]*find: findNumber\(\{ placeholder: 'shift\.find\.id' \}\)/, 'ô lọc Mã ca = ô số, khoá `id` của lệnh tìm, có chữ gợi ý');
+  assert.match(list, /col\('status', \{[^\n]*find: \{ type: 'select', items: \(\) => this\.statusOptions, param: 'status' \}/, 'ô chọn trạng thái dùng cùng tham số với hàng chip');
+  assert.match(list, /initStatusChips\(\{ param: 'status', order: CHIP_ORDER, multi: false \}/, 'hàng chip của lõi, tham số status, chọn MỘT');
+  for (const name of ['openedAt', 'closedAt']) {
+    assert.match(list, new RegExp(`col\\('${name}', \\{ width: '210px'[^\\n]*findDateRange\\(\\), param: '${name}' \\}`), `cột ${name}: ô hai ô «Từ ngày – Đến ngày» của lõi (→ ${name}From / ${name}To)`);
+  }
+  assert.match(list, /col\('closeKind', \{[^\n]*items: \(\) => this\.closeKindOptions, param: 'closeKind'/, 'ô chọn Loại đóng');
+  assert.doesNotMatch(read(DIR, 'list', 'shift-list.component.html'), /oneShiftId/, 'không còn dòng «Đang xem ca #…» phía trên bảng (decisions #51)');
   assert.match(list, /this\.service\.count\(this\.apiParams\(p\)\)/, 'số trên chip đếm cùng bộ lọc với lưới, không gửi tham số chỉ dùng ở FE');
   assert.match(list, /defaultTimeWindow: DefaultTimeWindow = \{ from: 'openedAtFrom', to: 'openedAtTo', days: 6, skipIfParams: \['id'\] \}/, 'mặc định 6 ngày trước → hôm nay; mở một ca thì bỏ khoảng ngày');
-  assert.match(list, /if \(p\['shiftId'\] !== undefined\) p\['id'\] = p\['shiftId'\];/, '?shiftId= (FixLink Đóng ngày) → lọc theo Id của lệnh tìm');
+  assert.match(list, /const shiftId = shiftIdOf\(this\.initialShiftId\(\)\);\s*if \(shiftId !== null\) \(this\.params as unknown as Record<string, unknown>\)\['id'\] = shiftId;\s*super\.ngOnInit\(\);/, '?shiftId= (FixLink Đóng ngày) → lọc theo Id của một ca');
+  assert.match(list, /filter\(\(\[, value\]\) => value !== null && value !== undefined && value !== ''\)/, 'ô lọc bỏ trống / «Tất cả» ⇒ không gửi (`id` rỗng máy chủ hiểu là «một ca»)');
+  assert.match(list, /if \(shiftIdOf\(rest\['id'\]\) === null\) delete rest\['id'\];/, 'ô Mã ca chỉ gửi số nguyên dương trong tầm int (cả lưới lẫn số trên chip)');
+  assert.match(list, /override searchPage\(\): void \{\s*this\.restoreWindowAfterOneShift\(\);/, 'vào bằng một ca rồi xoá ô Mã ca ⇒ đặt lại khoảng ngày mặc định');
+  assert.match(list, /if \(this\.oneShift && !one && !p\['openedAtFrom'\] && !p\['openedAtTo'\]\) \{\s*this\.applyDefaultTimeWindow\(\);\s*this\.closedFiltered = false;[^\n]*\s*\}\s*this\.oneShift = one;/);
+  assert.match(list, /this\.closedFiltered = syncOpenedWindow\(this\.params as unknown as Record<string, unknown>, this\.appliedTimeWindow, this\.closedFiltered\);/, 'lọc Giờ đóng không bị khoảng Giờ mở mặc định cắt');
+  assert.match(read(DIR, 'lines', 'shift-cash-lines-dialog.component.ts'), /afterClosed\(\)\.subscribe\(\(\) => \{\s*this\.run\(this\.query, false\);\s*this\.refreshSheet\(\);\s*\}\);/, 'đóng hộp đơn đọc lại cả phiếu');
+  assert.match(read(DIR, 'mine', 'shift-mine.component.ts'), /this\.hotel = this\.roleContext\.currentDepartment;\s*this\.cancelLines\?\.\(\);[^\n]*\s*this\.openingLines = false;/, 'đổi khách sạn huỷ hộp Chi tiết đang chờ');
+  assert.match(list, /if \(shiftIdOf\(\(this\.params as unknown as Record<string, unknown>\)\['id'\]\) !== null\) \{\s*this\.appliedTimeWindow = null;\s*return;/, 'đang xem đúng một ca thì không đặt khoảng ngày');
   const requests = beProps('ShiftCloseRequestSearchPagedCommand.cs').map(camel);
-  for (const k of ['status', 'shiftId']) assert.ok(requests.includes(k), `ShiftCloseRequestSearchPagedCommand thiếu ${k}`);
+  for (const k of ['status', 'shiftId', 'userId', 'createdDateFrom', 'createdDateTo']) assert.ok(requests.includes(k), `ShiftCloseRequestSearchPagedCommand thiếu ${k}`);
   const requestList = read(DIR, 'close-request', 'shift-close-request.component.ts');
-  assert.match(requestList, /col\('shiftId', \{[^}]*find: findNumber\(\)/, 'ô lọc Mã ca dùng khoá shiftId của cột');
+  assert.match(requestList, /col\('shiftId', \{[^}]*find: findNumber\(\{ placeholder: 'shift\.find\.id' \}\)/, 'ô lọc Mã ca dùng khoá shiftId của cột');
+  assert.match(requestList, /col\('createdDate', \{[^\n]*width: '210px'[^\n]*findDateRange\(\), param: 'createdDate' \}/, 'ô khoảng ngày gửi = hai ô của lõi');
+  assert.match(requestList, /if \(shiftIdOf\(rest\['shiftId'\]\) === null\) delete rest\['shiftId'\];/, 'mã ca không hợp lệ ⇒ không lọc');
   assert.match(requestList, /\['status'\] = SHIFT_REQUEST_STATUS\.Pending/, 'mặc định Chờ duyệt (R-10-03-17)');
+  assert.doesNotMatch(requestList, /ALL_STATUSES/, 'mục «Tất cả» do lõi thêm — không khai thêm một mục trùng');
+  assert.match(requestList, /EXTRA_FILTERS\.some\(/, 'lọc theo chủ ca / ngày gửi cũng tính là «đang lọc»');
 });
 
 // ── (3) thân lệnh ──────────────────────────────────────────────────────────
@@ -144,7 +174,7 @@ test('màn đóng ca: số tiền phải có trong két chỉ đến từ phiế
   assert.match(mine, /if \(!this\.hasRole\(this\.roleKey\.Close\)\) return;[\s\S]{0,200}this\.service\.closeSheet\(\)/, 'không quyền Đóng thì không gọi phiếu');
   assert.doesNotMatch(mine, /viewDifference|this\.viewed\b/, 'chủ ca không còn bước «Xem chênh lệch»');
   assert.match(mine, /closeShift\(\): void \{\s*if \(this\.isPending \|\| !this\.hasRole\(this\.roleKey\.Close\)\) return;\s*this\.dialog\.open\(ShiftCloseFormComponent/, '«Đóng ca» mở HỘP, cần quyền Đóng và ca không chờ duyệt');
-  assert.match(mine, /showLines\(kind: ShiftLineKind\): void \{\s*if \(this\.isPending \|\| !this\.hasRole\(this\.roleKey\.Close\)\) return;\s*this\.dialog\.open\(ShiftCashLinesDialogComponent/, 'chi tiết khoản cần quyền Đóng');
+  assert.match(mine, /showLines\(kind: ShiftLineKind\): void \{\s*if \(this\.isPending \|\| !this\.hasRole\(this\.roleKey\.Close\) \|\| this\.openingLines\) return;\s*this\.cancelLines = openShiftCashLines\(/, 'chi tiết khoản cần quyền Đóng; bấm đúp không mở hai hộp');
   const page = read(DIR, 'mine', 'shift-mine.component.html');
   assert.doesNotMatch(page, /app-shift-close-block|closePanelOpen/, 'không còn khối đóng ca trên trang — đã chuyển vào hộp');
   assert.match(page, /<app-shift-money-block [^>]*\[sheet\]="sheet" \[sheetExpected\]="!isPending && hasRole\(roleKey\.Close\)"/s, 'bảng tiền luôn hiện; chỉ người có quyền Đóng, ca đang mở mới được đọc phiếu');
@@ -155,27 +185,57 @@ test('màn đóng ca: số tiền phải có trong két chỉ đến từ phiế
   }
 });
 
-test('hộp «Chi tiết»: chỉ đọc qua cashLines; chỉ bốn khoản có số khác 0 mới bấm được (tiền đầu ca và số phải có thì không)', () => {
+test('hộp «Chi tiết» (decisions #52): chỉ đọc qua cashLines, lượt mới thay lượt cũ, nạp trang đầu trước khi mở; đổi khách sạn thì đóng', () => {
   const dialog = read(DIR, 'lines', 'shift-cash-lines-dialog.component.ts');
-  assert.match(dialog, /this\.service\.cashLines\(this\.data\.kind\)/);
+  assert.match(dialog, /this\.loadSubscription\?\.unsubscribe\(\);\s*this\.query = query;/, 'lượt gọi mới bỏ lượt cũ');
+  assert.match(dialog, /takeReady\(this\.data, \(\) => this\.service\.cashLines\(query\)\)/);
+  assert.match(dialog, /openWhenReady\(service\.cashLines\(defaultLineQuery\(data\.kind\)\)/, 'trang đầu xin trước khi mở hộp');
+  assert.match(dialog, /panelClass: \['dialog-2xl'\]/);
   assert.match(dialog, /change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\)/, 'đổi khách sạn ⇒ đóng hộp, không giữ số khách sạn cũ');
-  assert.match(read(DIR, 'shift.service.ts'), /'\/GetCashLines', this\.appCommon\.getHeaders\(\{ kind, pageIndex: 1, pageSize: 100 \}\)/);
-  const money = read(DIR, 'parts', 'shift-money-block.component.ts');
-  assert.match(money, /hasDetail\(row: ShiftCalcRow\): boolean \{ return row\.kind !== undefined && row\.amount > 0; \}/);
-  for (const kind of ['Receipt', 'Refund', 'Drop', 'Payout']) assert.match(money, new RegExp(`kind: SHIFT_LINE_KIND\\.${kind}`), `dòng ${kind} có chi tiết`);
-  assert.match(money, /label: 'shift\.diff\.openingCash', sign: '', amount: s\.openingCash \}/, 'tiền đầu ca không có kind');
-  assert.match(read(DIR, 'parts', 'shift-money-block.component.html'), /@if \(hasDetail\(row\)\)[\s\S]*?\(click\)="detail\.emit\(row\.kind\)"/);
+  assert.match(dialog, /if \(linesDifferFromSheet\(this\.sheet, query\.kind, page\)\) this\.refreshSheet\(\);/, 'trang lệch phiếu ⇒ đọc lại phiếu');
+  assert.match(dialog, /private refreshSheet\(\): void \{\s*this\.data\.onStale\?\.\(\);/, 'và báo nơi mở');
+  assert.match(dialog, /if \(!line\.reservationId \|\| !this\.canOpenOrder\) return;/, 'mở đơn cần quyền Reservation/Detail');
+  assert.match(dialog, /roleKeyOf\(this\.roleContext, 'Reservation', 'Detail'\);\s*return !!key && this\.hasRole\(key\);/);
+  assert.doesNotMatch(dialog, /closeShift|editOpening|service\.(approve|reject|forceClose)/, 'hộp chỉ đọc');
+  assert.match(read(DIR, 'shift.service.ts'), /'\/GetCashLines', this\.appCommon\.getHeaders\(lineQueryParams\(query\)\)/);
+});
+
+test('bảng phép tính dùng chung: chỉ bốn khoản có dòng mới bấm được (tiền đầu ca và số phải có thì không); hai nơi dùng cùng mở hộp Chi tiết', () => {
+  const ladder = read(DIR, 'parts', 'shift-calc-ladder.component.ts');
+  assert.match(ladder, /hasDetail\(row: ShiftCalcRow\): boolean \{ return row\.kind !== undefined && \(row\.count \?\? row\.amount\) > 0; \}/);
+  for (const kind of ['Receipt', 'Refund', 'Drop', 'Payout']) assert.match(ladder, new RegExp(`kind: SHIFT_LINE_KIND\\.${kind}`), `dòng ${kind} có chi tiết`);
+  assert.match(ladder, /label: 'shift\.diff\.openingCash', sign: '', amount: s\.openingCash \}/, 'tiền đầu ca không có kind');
+  assert.match(ladder, /open\(row: ShiftCalcRow\): void \{\s*if \(this\.hasDetail\(row\)\) this\.detail\.emit\(row\.kind!\);/);
+  assert.match(read(DIR, 'parts', 'shift-calc-ladder.component.html'), /rowClickable[\s\S]*\(rowClick\)="open\(\$event\.row\)"/);
+  assert.match(read(DIR, 'parts', 'shift-money-block.component.html'), /<app-shift-calc-ladder \[openingCash\]="openingCash\(\)" \[sheet\]="sheet\(\)" \(detail\)="detail\.emit\(\$event\)" \/>/);
+  assert.match(read(DIR, 'parts', 'shift-close-body.component.html'), /<app-shift-calc-ladder [^>]*\(detail\)="detail\.emit\(\$event\)"/);
+  assert.match(read(DIR, 'close', 'shift-close-form.component.html'), /<app-shift-close-body [\s\S]*?\(detail\)="openLines\(\$event\)"/);
+  const form = read(DIR, 'close', 'shift-close-form.component.ts');
+  assert.match(form, /openLines\(kind: ShiftLineKind\): void \{\s*if \(this\.openingLines\) return;\s*this\.cancelLines = openShiftCashLines\(/);
+  assert.match(form, /onStale: \(\) => \{ this\.loadSheet\(\); this\.data\.onStale\?\.\(\); \}/, 'số đổi ⇒ hộp Đóng ca và trang cùng đọc lại');
+});
+
+test('bảng «Chi tiết»: lọc theo cột / sắp / phân trang gửi máy chủ bằng đúng tên tham số; tick đối chiếu chỉ giữ trên màn', () => {
+  const view = read(DIR, 'parts', 'shift-cash-lines-view.component.ts');
+  const own = beProps('ShiftCashLinesCommand.cs').map(camel);
+  for (const name of ['kind', 'who', 'content', 'ref', 'amount']) {
+    assert.ok(own.includes(name), `ShiftCashLinesCommand thiếu ${name}`);
+    if (name !== 'kind') assert.match(view, new RegExp(`key: '${name}',[^\\n]*find: find(Text|Number)`), `cột ${name} có ô lọc cùng tên`);
+  }
+  assert.doesNotMatch(view, /HttpClient|ShiftService|localStorage|sessionStorage/, 'thân bảng thuần Input / Output; tick không lưu');
+  assert.match(read(DIR, 'parts', 'shift-cash-lines-view.component.html'), /stickyHeader fillHeight/, 'đầu bảng + hàng lọc dính, cuộn trong khung bảng');
+  assert.match(read(DIR, 'parts', 'shift-cash-lines-view.component.html'), /@if \(canOpenOrder\(\)\)/, 'không quyền xem đơn thì mã đơn chỉ là chữ');
 });
 
 test('cột «Giờ ghi» hiện đủ ngày tháng năm', () => {
   const html = read(DIR, 'parts', 'shift-activity-block.component.html');
   assert.match(html, /date: 'dd\/MM\/yyyy HH:mm'/);
   assert.doesNotMatch(read(DIR, 'parts', 'shift-activity-block.component.ts'), /spansDays|timeFormat/, 'không còn kiểu giờ rút gọn');
-  assert.match(read(DIR, 'lines', 'shift-cash-lines-dialog.component.html'), /date: 'dd\/MM\/yyyy HH:mm'/);
+  assert.match(read(DIR, 'parts', 'shift-cash-lines-view.component.html'), /date: 'dd\/MM\/yyyy HH:mm'/);
 });
 
 test('sổ ca bám NGÀY HỆ THỐNG + giờ trong ngày (decisions #43): hộp «Chi tiết», khối hoạt động, giờ mở ca, báo cáo đều ghép qua systemAt; giờ máy thật chỉ ở chú thích', () => {
-  const dialog = read(DIR, 'lines', 'shift-cash-lines-dialog.component.html');
+  const dialog = read(DIR, 'parts', 'shift-cash-lines-view.component.html');
   assert.match(dialog, /\{\{ at\(row\.dateSystem, row\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm' \}\}/, 'chi tiết: ngày hệ thống ghép giờ');
   assert.match(dialog, /\[attr\.title\]="row\.createdDate \| date: 'dd\/MM\/yyyy HH:mm'"/, 'giờ máy đầy đủ nằm ở chú thích');
   assert.doesNotMatch(dialog, /gSimpleCell="dateSystem"/, 'không còn cột «Ngày HT» tách rời: một cột ngày giờ cho cả bốn loại');
@@ -214,11 +274,11 @@ test('lệnh Đóng gửi expectedCashSeen = số của phiếu đang xem; ca kh
 });
 
 // ── (5) route, quyền, giao diện ────────────────────────────────────────────
-test('route: MỘT màn shift ba tab, route cũ shift/close-requests chuyển hướng; RouterLink khớp script SSO', () => {
+test('route: MỘT màn shift, route cũ shift/close-requests chuyển hướng; RouterLink khớp script SSO', () => {
   const routes = read(ROUTES_FILE);
   assert.match(routes, /path: 'shift',[\s\S]*?ShiftComponent/);
   assert.match(routes, /path: 'shift\/close-requests',\s*canActivate: \[[^\n]*parseUrl\(shiftRequestsUrl\(state\.url\)\)\],\s*children: \[\]/);
-  assert.doesNotMatch(routes, /ShiftCloseRequestComponent/, 'yêu cầu đóng ca là tab, không còn là màn riêng');
+  assert.doesNotMatch(routes, /ShiftCloseRequestComponent/, 'yêu cầu đóng ca là hộp của trang Ca làm việc, không còn là màn riêng');
   assert.match(read(DIR, 'shift.component.ts'), /shiftViewOf\(query\.get\('view'\), query\.get\('shiftId'\)\)/);
   const sql = existsSync(join(REPO, 'scripts', 'sql', '2026-11-29_sso-094_shift.sql')) ? raw(REPO, 'scripts', 'sql', '2026-11-29_sso-094_shift.sql') : '';
   assert.match(sql, /N'Shift', 'THUN', N'Ca làm việc'[^\n]*N'shift'/, 'RouterLink của controller Shift phải là shift');
@@ -235,10 +295,14 @@ test('quyền: SHIFT_ROLE_ACTIONS = hành động ở script sso-094 = quyền c
 
 test('giao diện: SCSS chỉ bố cục, không Excel / chọn dòng / hàng loạt / Lịch sử; báo cáo in bằng window.print', () => {
   const styles = files.filter((f) => /\.s?css$/.test(f)).map((f) => f.slice(DIR.length + 1).replaceAll('\\', '/')).sort();
-  assert.deepEqual(styles, ['parts/shift-activity-block.component.scss', 'shift.component.scss'], 'chỉ các tệp bố cục: hàng đầu trang, bảng khoản cuộn (hai cột dùng .g-sidebar của lõi)');
+  assert.deepEqual(styles, [
+    'mine/shift-mine.component.scss', 'parts/shift-activity-block.component.scss', 'parts/shift-calc-ladder.component.scss', 'parts/shift-cash-lines-view.component.scss', 'parts/shift-close-body.component.scss',
+  ], 'chỉ các tệp bố cục: bảng khoản cuộn, cột phải rộng hơn của «Ca của tôi», bảng phép tính, bảng «Chi tiết» (decisions #52)');
   for (const f of styles) assert.doesNotMatch(read(DIR, ...f.split('/')), /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\bcolor\s*:|background|font|!important|::ng-deep/, `${f}: chỉ bố cục, không màu / cỡ chữ`);
   for (const [f, src] of all) {
-    assert.doesNotMatch(src, /exportExcel|importExcel|bulkAction|selection\.|basePageActions\.export/i, `${f}: không Excel / hàng loạt`);
+    assert.doesNotMatch(src, /exportExcel|importExcel|bulkAction|basePageActions\.export/i, `${f}: không Excel / hàng loạt`);
+    // Tick «đã đối chiếu» của hộp «Chi tiết» (decisions #52) là chỗ DUY NHẤT được chọn dòng: chỉ đếm trên màn, không thao tác hàng loạt.
+    if (!f.replaceAll('\\', '/').includes('parts/shift-cash-lines-view')) assert.doesNotMatch(src, /selection\./i, `${f}: không chọn dòng`);
   }
   const list = read(DIR, 'list', 'shift-list.component.ts');
   assert.doesNotMatch(list, /colCheck|selectColumn|hasSelect/);
@@ -287,24 +351,77 @@ test('Nút trên dòng: ẩn / hiện theo dòng khai bằng «show» (lõi khô
   assert.doesNotMatch(list + requests, /\bvisible:|\} as any\),/, 'không khai khoá lạ rồi che bằng as any');
 });
 
-// ── (7) trang gộp ba tab (decisions Shift #32) ─────────────────────────────
-test('ba tab: «Chờ duyệt (n)» chỉ khi có quyền Index và đếm bằng chính API tìm yêu cầu; «Ca của tôi» giữ sống khi chuyển tab', () => {
+// ── (7) trang «Ca làm việc» + hai hộp danh sách (decisions Shift #53) ──────
+test('trang: nội dung = «Ca của tôi», đầu trang có nút «Tra cứu ca» / «Chờ duyệt (n)» / «Tham số ca» theo quyền Index, không còn tab', () => {
+  const page = read(DIR, 'shift.component.html');
+  assert.match(page, /<g-header \[icon\]="'schedule'" \[title\]="'shift\.title' \| translate" \[actions\]="pageActions" \[roleCheck\]="roleCheck" \/>\s*<app-shift-mine \(changed\)="loadPendingCount\(\)" \(viewUnclosed\)="openLookup\('list'\)" \/>/);
+  assert.doesNotMatch(page, /g-tabs|app-shift-list|app-shift-close-request/, 'danh sách chỉ nằm trong hộp');
   const shell = read(DIR, 'shift.component.ts');
-  assert.match(shell, /return this\.hasRole\(this\.roleKey\.Index\) \? \['mine', 'list', 'requests'\] : \['mine'\];/);
+  assert.doesNotMatch(shell, /GTabsComponent|styleUrl/);
+  assert.match(shell, /const open = \{ role: this\.roleKey\.Index, out: true \};/, 'quyền hiện nút = quyền hiện tab cũ (Index)');
+  for (const action of [/pageBtn\('manage_search', this\.translate\.instant\('shift\.lookupButton'\), \(\) => this\.openLookup\('list'\)/, /count > 0 \? 'shift\.requestsButtonCount' : 'shift\.requestsButton', \{ count \}\), \(\) => this\.openLookup\('requests'\)/, /pageBtn\('tune', this\.translate\.instant\('shift\.settingButton'\)/]) assert.match(shell, action);
+  assert.match(shell, /openLookup\([^)]*\): void \{\s*if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;/, 'liên kết sâu cũng kiểm quyền');
   assert.match(shell, /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\s*this\.countSubscription\?\.unsubscribe\(\);/, 'không quyền thì không gọi');
   assert.match(shell, /searchCloseRequests\(\{ status: SHIFT_REQUEST_STATUS\.Pending, pageIndex: 1, pageSize: 1 \}\)/);
-  const page = read(DIR, 'shift.component.html');
-  assert.match(page, /<div \[hidden\]="view !== 'mine'">\s*<app-shift-mine /, 'chuyển tab không huỷ số đã đếm / ô đang gõ');
-  assert.match(page, /<app-shift-list class="g-fill" \/>/);
-  assert.match(page, /<app-shift-close-request class="g-fill" /);
 });
 
-test('hai lưới lấp khung (L9): [host] của lớp nền trong khối g-fill', () => {
-  for (const rel of ['list/shift-list.component.html', 'close-request/shift-close-request.component.html']) {
-    const text = read(DIR, ...rel.split('/'));
-    assert.match(text, /<div class="tParentLoading g-fill">\s*<g-table-template \[host\]="this"/, rel);
-    assert.match(text, /<g-table-footer \[host\]="this">/, rel);
+test('hộp danh sách: liên kết sâu mở đúng hộp; đóng hộp ⇒ đếm lại, gỡ tham số, có ghi thì «Ca của tôi» đọc lại', () => {
+  const shell = read(DIR, 'shift.component.ts');
+  assert.match(shell, /if \(view === 'mine'\) this\.lookup\?\.close\(\);\s*else this\.openLookup\(view, shiftId\);/);
+  assert.match(shell, /panelClass: \['dialog-3xl'\]/);
+  assert.match(shell, /if \(changed && !this\.mine\(\)\?\.busy\) this\.mine\(\)\?\.load\(\);\s*if \(this\.lookup !== ref\) return;\s*this\.lookup = undefined;\s*this\.loadPendingCount\(\);\s*this\.clearAddress\(\);/, 'hộp bị thay không gỡ tham số của hộp mới');
+  assert.match(shell, /ref\.afterClosed\(\)\.subscribe\(\(\) => \{\s*if \(this\.destroyed\) return;/, 'rời trang thì không đụng địa chỉ');
+  assert.match(shell, /if \(this\.router\.currentNavigation\(\) \|\| \(!query\.has\('view'\) && !query\.has\('shiftId'\)\)\) return;\s*void this\.router\.navigate\(\[\], \{ relativeTo: route, queryParams: \{\}, replaceUrl: true \}\);/);
+  const box = read(DIR, 'lookup', 'shift-lookup-dialog.component.html');
+  assert.match(box, /<app-shift-list [^>]*\[initialShiftId\]="data\.shiftId" \(changed\)="data\.onChanged\(\)" \/>/);
+  assert.match(box, /<app-shift-close-request [^>]*\[initialShiftId\]="data\.shiftId" \(changed\)="data\.onChanged\(\)" \/>/);
+  const listTs = read(DIR, 'list', 'shift-list.component.ts');
+  assert.equal((listTs.match(/onChanged: \(\) => this\.afterShiftClosed\(\)/g) ?? []).length, 2, 'đóng cưỡng bức (từ báo cáo hay từ dòng) báo danh sách + trang');
+  assert.match(listTs, /private afterShiftClosed\(\): void \{\s*this\.search\(\);\s*this\.changed\.emit\(\);\s*\}/);
+  assert.match(read(DIR, 'close-request', 'shift-close-request.component.ts'), /onChanged: \(\) => \{ this\.search\(\); this\.changed\.emit\(\); \}/, 'duyệt / từ chối báo trang');
+});
+
+test('đổi khách sạn khi hộp đang mở: hộp danh sách và hộp con tự đóng', () => {
+  const rule = /if \(change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\);/;
+  for (const rel of ['lookup/shift-lookup-dialog.component.ts', 'note/shift-note-dialog.component.ts', 'force/shift-force-form.component.ts', 'report/shift-report.component.ts', 'close-request/shift-close-request-detail.component.ts']) {
+    assert.match(read(DIR, ...rel.split('/')), rule, rel);
   }
+});
+
+test('hai danh sách trong hộp: không đọc / ghi địa chỉ trang, bảng cao cố định cuộn trong khung, chip trạng thái do màn vẽ bằng g-status-chips', () => {
+  for (const rel of ['list/shift-list', 'close-request/shift-close-request']) {
+    const ts = read(DIR, ...`${rel}.component.ts`.split('/'));
+    assert.match(ts, /override isChangeUrl = false;\s*override isPathToParrams = false;\s*override isAutoHeightTable = false;\s*override heightTable = \d+;/, rel);
+    assert.doesNotMatch(ts, /initParams\(|\['view'\]/, `${rel}: không còn tham số tab trên địa chỉ`);
+    const html = read(DIR, ...`${rel}.component.html`.split('/'));
+    assert.match(html, /<div class="tParentLoading">\s*<g-table-template \[host\]="this"/, rel);
+    assert.match(html, /<g-table-footer \[host\]="this">/, rel);
+  }
+  for (const [rel, count] of [['list/shift-list', 'count'], ['close-request/shift-close-request', 'countCloseRequests']]) {
+    assert.match(read(DIR, ...`${rel}.component.html`.split('/')), /<div table-top><g-status-chips \[chips\]="statusChipList" \[isActive\]="isStatusChipActive"[^>]*g-w-100[^>]*\(chipSelect\)="selectStatusChip\(\$event\)" \/>/, `${rel}: chip nằm trong khung bảng`);
+    assert.match(read(DIR, ...`${rel}.component.ts`.split('/')), new RegExp(`initStatusChips\\(\\{ param: 'status',[^\\n]*this\\.service\\.${count}\\(this\\.apiParams\\(p\\)\\)`), `${rel}: số chip cùng bộ lọc với danh sách`);
+  }
+  assert.match(read(DIR, 'shift.service.ts'), /this\.url \+ '\/CountCloseRequests'/);
+});
+
+// ── (8) sửa theo lượt soát độc lập (decisions Shift #53) ───────────────────
+test('hộp «Chi tiết»: hiện đúng câu của máy chủ, ca đã đổi thì báo màn cha; ô Số tiền là ô chữ; tick bỏ khi số của khoản đổi', () => {
+  const dialog = read(DIR, 'lines', 'shift-cash-lines-dialog.component.ts');
+  assert.match(dialog, /else if \(result\.ok\) this\.fail\(null\);\s*else this\.refused\(result\.message \?\? null\);/);
+  assert.match(dialog, /private refused\(message: string \| null\): void \{\s*this\.fail\(message\);\s*this\.data\.onStale\?\.\(\);/);
+  assert.match(dialog, /applyUnreadableAmount\(query\.find, read\)/);
+  assert.match(read(DIR, 'lines', 'shift-cash-lines-dialog.component.html'), /\[errorMessage\]="errorMessage"/);
+  const viewHtml = read(DIR, 'parts', 'shift-cash-lines-view.component.html');
+  assert.match(viewHtml, /\[description\]="errorMessage\(\) \|\| 'shift\.lines\.loadErrorHint'"/);
+  const view = read(DIR, 'parts', 'shift-cash-lines-view.component.ts');
+  assert.doesNotMatch(view, /findNumber/, 'input type=number đọc «300.000» thành 300');
+  assert.match(view, /findText\(\{ placeholder: 'shift\.lines\.find\.amount'/);
+  assert.match(view, /if \(ticksStale\(this\.seen\[kind\], page\)\) this\.selections\[kind\]\.clear\(\);/);
+});
+
+test('hộp Đóng ca: đọc lại phiếu thì giữ phiếu cũ tới khi có dữ liệu mới', () => {
+  const close = read(DIR, 'close', 'shift-close-form.component.ts');
+  assert.match(close, /loadSheet\(\): void \{\s*this\.sheetSubscription\?\.unsubscribe\(\);\s*if \(!this\.sheet\) this\.sheetState = 'loading';\s*this\.sheetSubscription/);
 });
 
 test('«Ca của tôi» làm tại chỗ và dùng lại hộp / API của ShiftCashMovement; không còn hộp «Mở ca» / «Ca của tôi»', () => {
@@ -352,7 +469,7 @@ test('«Tất cả ca» nạp lại trang: Ngày HT tải xong sau lượt đầ
   const list = read(DIR, 'list', 'shift-list.component.ts');
   assert.match(list, /effect\(\(\) => \{\s*if \(this\.systemDate\?\.value\(\)\?\.day\) untracked\(\(\) => this\.realignDefaultWindow\(\)\);\s*\}\);/, 'effect đọc Ngày HT');
   assert.match(list, /private realignDefaultWindow\(\): void \{\s*const applied = this\.appliedTimeWindow;\s*if \(!applied\) return;/, 'mở sâu (`id`) không có cửa sổ mặc định ⇒ không đụng');
-  assert.match(list, /const FRAME_ONLY_PARAMS = new Set\(\[[^\]]*'filterMeta'[^\]]*'view'\]\);/, 'tham số khung của lõi (filterMeta…) không tính là bộ lọc của người dùng');
+  assert.match(list, /const FRAME_ONLY_PARAMS = new Set\(\[[^\]]*'filterMeta'\]\);/, 'tham số khung của lõi (filterMeta…) không tính là bộ lọc của người dùng');
   assert.match(list, /const userFilter = Object\.entries\(p\)\.some\(\(\[key, value\]\) => !FRAME_ONLY_PARAMS\.has\(key\) && !\(key in applied\)/, 'đã lọc (chip / ô / nâng cao) thì giữ');
   assert.doesNotMatch(list, /DBG|console\./, 'không để dòng gỡ lỗi');
   assert.match(list, /Object\.entries\(applied\)\.some\(\(\[key, value\]\) => p\[key\] !== value\)\) return;/, 'người dùng đã đổi khoảng ngày thì giữ');
@@ -388,4 +505,37 @@ test('CF-24 «ca người khác kéo qua đóng ngày» đã bỏ (decisions #47
   assert.doesNotMatch(rules, /const string OwnOverdue\b/, 'hằng số cũ đã bỏ');
   assert.match(na14, /public sealed class ShiftOwnOpenNightAuditCheck\b/, 'lớp NA-14 đã đổi tên');
   assert.doesNotMatch(read(BE, 'PmsModule.cs'), /ShiftOwnOverdueNightAuditCheck/, 'đăng ký DI dùng tên lớp mới');
+});
+
+test('CF-44 két chung: khách sạn chưa lưu tham số ⇒ MẶC ĐỊNH BẬT (decisions #49), một nguồn duy nhất ở BE, mở ca / ngữ cảnh mở ca / màn tham số cùng dùng', () => {
+  const rules = read(BE, 'Application', 'ShiftRules.cs');
+  assert.match(rules, /const bool DefaultSharedCashDrawer = true;/, 'hằng số mặc định');
+  assert.match(rules, /IsSharedDrawer\(ShiftSetting\? setting\) => setting\?\.SharedCashDrawer \?\? DefaultSharedCashDrawer/, 'chưa có dòng ⇒ mặc định, có dòng ⇒ giá trị đã lưu');
+  for (const file of ['ShiftService.Open.cs', 'ShiftService.Read.cs']) {
+    const code = read(BE, 'Application', file);
+    assert.match(code, /ShiftRules\.IsSharedDrawer\(setting\)/, file + ' dùng hàm chung');
+    assert.doesNotMatch(code, /SharedCashDrawer == true/, file + ' không tự so với false nữa');
+  }
+  assert.match(read(BE, 'Application', 'ShiftService.Setting.cs'), /new ShiftSettingDTO \{ SharedCashDrawer = ShiftRules\.DefaultSharedCashDrawer \}/, 'màn tham số hiện đúng mặc định khi chưa có dòng');
+  assert.match(read(DIR, 'setting', 'shift-setting-form.component.ts'), /sharedCashDrawer: \[true\]/, 'form FE khởi tạo cùng mặc định');
+});
+
+// ── (9) cột thao tác một nút, «Đóng cưỡng bức» trong hộp báo cáo (decisions Shift #54) ──
+test('cột thao tác MỘT nút; «Đóng cưỡng bức» ở chân hộp báo cáo, cùng điều kiện và quyền; cột chữ không ghim nhận phần dư', () => {
+  const list = read(DIR, 'list', 'shift-list.component.ts');
+  assert.match(list, /get rowActions\(\) \{\s*if \(this\.hasRole\(this\.roleKey\.Detail\)\) \{\s*return \[\s*rowBtn\('description'[\s\S]*?\];\s*\}\s*return \[\s*rowBtn\('gavel'/, 'có Detail ⇒ một nút báo cáo; chỉ có ForceClose ⇒ một nút đóng cưỡng bức');
+  const report = read(DIR, 'report', 'shift-report.component.ts');
+  assert.match(report, /get mayForceClose\(\): boolean \{[^}]*this\.loadState === 'ready'[\s\S]*?this\.hasRole\(key\)\s*&& canForceClose\(this\.report\.shift, this\.roleContext\.accountInfo\?\.id\)/);
+  assert.match(report, /if \(!this\.report \|\| !this\.mayForceClose\) return;/, 'lệnh cũng kiểm lại');
+  assert.match(report, /onChanged: \(\) => \{ this\.data\.onChanged\?\.\(\); this\.reload\(\); \}/, 'xong thì danh sách, trang và báo cáo cùng đọc lại');
+  assert.match(read(DIR, 'report', 'shift-report.component.html'), /@if \(mayForceClose\) \{\s*<g-button[^>]*\(click\)="openForceClose\(\)"/);
+  assert.match(list, /col\('closeKind', \{ width: lookupFlexWidth\(130, OTHER_COLUMNS_PX, window\.innerWidth\)/);
+  assert.match(read(DIR, 'close-request', 'shift-close-request.component.ts'), /col\('differenceReason', \{[^\n]*width: lookupFlexWidth\(180, OTHER_COLUMNS_PX, window\.innerWidth\)/);
+  // Hằng số tổng bề rộng phải khớp các cột hiện sẵn khai trong tệp (cột nút lõi tính 54px cho một nút).
+  for (const [rel, flex] of [['list/shift-list', 'closeKind'], ['close-request/shift-close-request', 'differenceReason']]) {
+    const src = read(DIR, ...`${rel}.component.ts`.split('/'));
+    const sum = [...src.matchAll(/^\s*col\('(\w+)', \{(.*)$/gm)].filter(([, key, rest]) => key !== flex && !rest.includes('hidden: true'))
+      .reduce((total, [, , rest]) => total + Number(/width: '(\d+)px'/.exec(rest)[1]), 0);
+    assert.equal(Number(/const OTHER_COLUMNS_PX = (\d+);/.exec(src)[1]), sum + 50 + 54, `${rel}: sửa bề rộng cột thì sửa OTHER_COLUMNS_PX`);
+  }
 });

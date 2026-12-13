@@ -40,17 +40,23 @@
         </div>
       </ng-template>
       <ng-template gSimpleCell="amount" let-row><span class="g-num" [class.g-text--muted]="row.isVoided">{{ money(row.amount) }}</span></ng-template>
+      <!-- Trạng thái = MỘT biểu tượng có màu (cột 44px để «Nội dung» còn chỗ); chữ đầy đủ ở tooltip + đọc màn hình. -->
       <ng-template gSimpleCell="approvalStatus" let-row>
         @if (row.isVoided) {
-          <span class="g-status"><mat-icon aria-hidden="true">block</mat-icon>{{ 'shift-cash-movement.voided' | translate }}</span>
+          @let label = 'shift-cash-movement.voided' | translate;
+          <mat-icon class="g-icon-baseline g-text--muted" [matTooltip]="label" [attr.aria-label]="label" aria-hidden="false">block</mat-icon>
         } @else if (row.approvalStatus === 0) {
-          <span class="g-status g-status--warn"><mat-icon aria-hidden="true">hourglass_top</mat-icon>{{ 'shift-cash-movement.approvalValue.pending' | translate }}</span>
+          @let label = 'shift-cash-movement.approvalValue.pending' | translate;
+          <mat-icon class="g-icon-baseline g-text--warn" [matTooltip]="label" [attr.aria-label]="label" aria-hidden="false">hourglass_top</mat-icon>
         } @else if (row.approvalStatus === 1) {
-          <span class="g-status g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'shift-cash-movement.approvalValue.confirmed' | translate }}</span>
+          @let label = 'shift-cash-movement.approvalValue.confirmed' | translate;
+          <mat-icon class="g-icon-baseline g-text--success" [matTooltip]="label" [attr.aria-label]="label" aria-hidden="false">check_circle</mat-icon>
         } @else if (row.approvalStatus === 2) {
-          <span class="g-status g-status--error"><mat-icon aria-hidden="true">cancel</mat-icon>{{ 'shift-cash-movement.approvalValue.rejected' | translate }}</span>
+          @let label = 'shift-cash-movement.approvalValue.rejected' | translate;
+          <mat-icon class="g-icon-baseline g-text--error" [matTooltip]="label" [attr.aria-label]="label" aria-hidden="false">cancel</mat-icon>
         } @else {
-          <span class="g-status"><mat-icon aria-hidden="true">check</mat-icon>{{ 'shift-cash-movement.active' | translate }}</span>
+          @let label = 'shift-cash-movement.active' | translate;
+          <mat-icon class="g-icon-baseline g-text--muted" [matTooltip]="label" [attr.aria-label]="label" aria-hidden="false">check</mat-icon>
         }
       </ng-template>
       <ng-template gSimpleCell="action" let-row>

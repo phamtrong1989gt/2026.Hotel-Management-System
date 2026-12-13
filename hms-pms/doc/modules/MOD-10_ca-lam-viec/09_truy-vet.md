@@ -5,6 +5,8 @@ kind: trace
 read_first: 00_index.md
 ---
 
+> **Điều chỉnh sau SRS — decisions Shift #49 (2026-12-12).** Công tắc CF-44 «Dùng một két chung» (`ShiftSetting.SharedCashDrawer`) MẶC ĐỊNH BẬT khi khách sạn chưa lưu «Tham số ca» (trước đó Tắt): cả khách sạn chỉ một ca mở tại một thời điểm, người khác không mở được ca nên không ghi được tiền mặt; số bàn giao theo ca Closed gần nhất của khách sạn. Dòng `ShiftSetting` đã lưu giữ đúng giá trị đã chọn; khách sạn cần hai ca chồng giờ thì tắt CF-44. Mọi dòng bên dưới ghi «CF-44 mặc định Tắt» hoặc «chưa có dòng thì Tắt» hiểu theo điều chỉnh này; quy tắc hiện hành ở `_contracts/_architecture/features/F-10-06` (R-10-06-8) và F-10-01 (R-10-01-9).
+
 > **Điều chỉnh sau SRS — decisions Shift #47 (2026-12-12).** Dòng truy vết nhắc CF-24 là lịch sử của hợp đồng; CF-24 đã bỏ (xem 04_F06 BR-M10-078, 04_F07 BR-M10-059 và BR-M10-088).
 ## 9. Truy vết nguồn
 

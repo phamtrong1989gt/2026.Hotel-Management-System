@@ -35,7 +35,7 @@ Chưa vẽ lại (còn nợ trong `ui-debt.md`): hộp Đóng cưỡng bức (M1
 | 17 | Chi tiết gọn, bảng phụ icon + chữ, không ô số to, không vạch thừa | sở thích đã nêu | đạt |
 | 18 | Nạp không nháy; lỗi chỉ theo lõi | sở thích đã nêu | đạt (skeleton lần đầu); màn thật giữ nội dung cũ khi nạp lại |
 | 19 | Không cột / ô lọc Khách sạn | sở thích đã nêu | đạt |
-| 20 | «Trước mắt xem giao diện đang vỡ khá nhiều» — màn hẹp: hai cột xếp một cột dưới 1200px; «Tất cả ca» lọc trạng thái bằng hàng chip của lõi (bỏ ô lọc ở cột), cột Trạng thái đứng sau Người dùng | lời dev 2026-12-11 | đã áp màn thật (xếp một cột dưới 1200px; hàng chip của lõi), chờ dev xem; dev chưa chỉ rõ chỗ vỡ |
+| 20 | «Trước mắt xem giao diện đang vỡ khá nhiều» — màn hẹp: hai cột xếp một cột dưới 1200px; «Tất cả ca» lọc trạng thái bằng hàng chip của lõi (bỏ ô lọc ở cột), cột Trạng thái đứng sau Người dùng | lời dev 2026-12-11 | đã áp màn thật (xếp một cột dưới 1200px; hàng chip của lõi), chờ dev xem; dev chưa chỉ rõ chỗ vỡ ; ô chọn Trạng thái ở cột ĐÃ KHÔI PHỤC ở #35 (bỏ nó là do thiết kế tự chọn, không phải lời dev — lời dev ở dòng này chỉ là «giao diện đang vỡ»). decisions Shift #54 |
 | 21 | Màn thật «Ca của tôi»: «ko chuẩn lắm về bố cục» (khoanh dòng trạng thái + dải cảnh báo) — cảnh báo quá giờ thành nhãn cùng dòng trạng thái, các khối cách nhau | lời dev 2026-12-11 | đã sửa, dev đã xem một phần |
 | 22 | «Check bố cục chứ nó sát nhau quá» (gạch dưới ba tiêu đề bước đóng ca) — mỗi thẻ và mỗi bước có khoảng cách (`g-stack` mặc định KHÔNG có khoảng, phải khai cỡ) | lời dev 2026-12-11 | đã sửa, chờ dev xem lại |
 | 23 | «UI UX đóng ca vẫn chưa được tốt lắm, theo tôi có 1 nút Đóng ca mới show ra form bên phải» — bản mẫu `features/sample/shift-close` (dùng lại hai khối thật, dữ liệu giả; khối đóng ca có nút ×). Màn thật CHƯA đổi | lời dev 2026-12-11 | bị thay bởi #24 |
@@ -50,6 +50,7 @@ Chưa vẽ lại (còn nợ trong `ui-debt.md`): hộp Đóng cưỡng bức (M1
 | 32 | «có» (làm tiếp hai danh sách theo ngày hệ thống) — «Tất cả ca»: cột Mở ca / Đóng ca hiện ngày hệ thống + giờ, khoảng lọc theo ngày hệ thống lúc mở ca, khoảng mặc định kết thúc ở Ngày HT; danh sách khoản nộp két / chi và «Chi chờ xác nhận»: cột Giờ ghi hiện ngày hệ thống + giờ, lọc khoảng ngày theo ngày hệ thống lúc ghi. Giờ máy thật ở chú thích (rê chuột). Phiếu chờ duyệt + lịch sử sửa tiền đầu ca: xem #33. CHƯA đổi: «Bộ lọc nâng cao» theo OpenedAt / ClosedAt | lời dev 2026-12-12 | — | đã áp, chờ dev xem |
 | 33 | «Làm đi» (làm tiếp phiếu chờ duyệt + lịch sử sửa tiền đầu ca theo ngày hệ thống) — tab «Chờ duyệt»: cột Giờ gửi / Giờ mở (ẩn) và hộp «Xem yêu cầu» (Giờ gửi, Giờ mở ca, Giờ quyết định) hiện ngày hệ thống + giờ; khối «Chờ duyệt» của «Ca của tôi» (Gửi lúc); báo cáo bàn giao (Thời điểm đếm lần đầu; bảng lịch sử sửa tiền đầu ca, cột Giờ sửa); chi tiết khoản (Giờ xác nhận / từ chối, Giờ huỷ). Giờ máy thật ở chú thích (rê chuột) của hai danh sách. KHÔNG đổi bố cục | lời dev 2026-12-12 | — | đã áp, chờ dev xem |
 | 34 | «có» (sửa khoảng ngày mặc định của «Tất cả ca» khi nạp lại trang) — khoảng «Giờ mở» tự đặt lại theo Ngày HT khi Ngày HT tải xong, nếu người dùng chưa đổi lọc; không đổi bố cục | lời dev 2026-12-12 | — | đã áp, đã chụp màn (khoảng 25/11–01/12, ca 1 hiện) |
+| 35 | «làm đi chú ý input search cột ko chuẩn core» — hai hộp danh sách: hàng lọc do lõi vẽ (ô có chữ gợi ý đọc được), thêm ô lọc Trạng thái / Người dùng / Giờ đóng / Loại đóng («Tra cứu ca») và Chủ ca / Giờ gửi («Chờ duyệt»), cột thao tác một nút, «Đóng cưỡng bức» chuyển vào hộp báo cáo ca | lời dev 2026-12-13 (điều phối chuyển) | — | đã làm (decisions Shift #54), chờ dev xem; chưa chụp màn |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 (đọc mã): `tabs/tabs-page-head`, `table/simple-table-custom`, `table/simple-table-rows`, `table/table-action-approve-reject`, `form/form-group-action`, `form/form-group-numbered`, `cards/cards-note`, `screens/screens-entry-form`. Không chụp riêng các trang `/doc-v3/…`.
@@ -72,7 +73,7 @@ Phần mềm quản lý khách sạn, dùng ở quầy trên màn 1366–1920, t
 ## 2. Thiết kế từng màn
 
 ### 2.1 Khung trang (U21)
-Hàng đầu = tab «Ca của tôi» · «Tất cả ca» · «Chờ duyệt (n)» (`g-tabs headerOnly`, gạch chân) + nút trang cùng hàng: «Làm mới» (chỉ ở «Ca của tôi»; hai lưới đã có nút nạp ở đầu cột), «Tham số ca». Tiêu đề trang là `h1` ẩn (`g-sr-only`). Không còn nút «Ca của tôi», «Ca chưa đóng», «Yêu cầu đóng ca» trên đầu trang.
+**Từ 2026-12-13 (dev chốt, decisions #53) — thay hàng tab:** hàng đầu = tiêu đề trang của lõi (`g-header`: icon + «Ca làm việc») + nút bên phải «Làm mới» · «Tra cứu ca» · «Chờ duyệt (n)» (số chỉ khi > 0) · «Tham số ca»; nội dung trang = «Ca của tôi», bố cục không đổi. «Tra cứu ca» và «Chờ duyệt» mở HỘP `dialog-3xl` (`lookup/`; decisions #55) chứa đúng danh sách ở mục 2.3 / 2.4, bảng cao cố định cuộn trong khung, đầu bảng dính; hộp con mở chồng lên, đóng thì về hộp danh sách. Đóng hộp ⇒ đếm lại số chờ duyệt, có ghi thì «Ca của tôi» đọc lại. Quyền nút = quyền tab cũ (`Index`). Liên kết sâu `?view=list` · `?view=requests` · `?shiftId=` mở đúng hộp, đóng hộp thì gỡ tham số. Đổi khách sạn ⇒ hộp tự đóng.
 
 ### 2.2 «Ca của tôi»
 | Khối | Vị trí | Nội dung | Luôn thấy 1366×768? | Trạng thái | Ví dụ doc-v3 |
@@ -116,16 +117,18 @@ Dưới 960px hai cột xếp dọc (`.g-sidebar` của lõi). **Thứ tự Tab:
 **Chữ mới (`shift.*`):** `section.activity`, `section.money`, `end.*`, `lines.*`, `closedDone`, `movement.{item,type,content,count,typeDrop,typePayout}`, `calc.*`, `diffWord.*`, `openedSince`, `openNew`, `addNote`, `viewUnclosed`, `thresholdAhead`, `pendingPayoutHint`, `mineLoadError`, `tabAll`, `tabRequests`, `unclosedAlwaysShown`, `note.cancel`, `request.{decide,ownHint}`.
 **Tiếp cận:** pill luôn có icon + chữ; lỗi nằm trên ô (lõi); dấu «ghi sau lần đếm đầu» có `aria-label`; đang tải `aria-busy`.
 
-### 2.3 «Tất cả ca» (kind `list`)
-- 8 cột hiện: STT · Mã ca · Người dùng (ghim) · Giờ mở · Giờ đóng · Trạng thái (pill, «quá giờ») · Chênh lệch (đỏ khi khác 0; ca chưa đóng «—») · Loại đóng. Ẩn: Tiền đầu ca, kỳ vọng, đếm, Số lần đếm lại, Người duyệt (UI-10-05-3).
-- Lọc ở tiêu đề cột (L4): Giờ mở dạng gọn `05/12–11/12`. Trạng thái lọc bằng HÀNG CHIP của lõi (Tất cả · Đang mở · Chờ duyệt đóng · Đã đóng, số đếm qua `GET Count`), không ô lọc ở cột (yêu cầu #20). «Bộ lọc nâng cao» của lõi + dòng «Ca chưa đóng luôn hiện, kể cả ngoài khoảng ngày».
+### 2.3 Hộp «Tra cứu ca» (kind `list` trong hộp)
+- 8 cột hiện: STT · Mã ca · Người dùng (ghim) · Trạng thái (pill, «quá giờ») · Giờ mở · Giờ đóng · Chênh lệch (đỏ khi khác 0; ca chưa đóng «—») · Loại đóng. Ẩn: Tiền đầu ca, kỳ vọng, đếm, Số lần đếm lại, Người duyệt (UI-10-05-3).
+- Lọc ở tiêu đề cột (L4; hàng lọc do LÕI vẽ theo `col.find`, decisions #54): Mã ca = ô số «Lọc theo mã» (tham số `id` = đúng một ca, bỏ khoảng ngày — cùng đường với mở sâu `?shiftId=` từ Đóng ngày, nên KHÔNG còn dòng chữ «Đang xem ca #…» phía trên bảng) · Người dùng = ô chọn nạp sẵn (người có ca ở khách sạn; chỉ tên, trùng tên mới kèm mã) · Trạng thái = ô chọn, cùng tham số `status` với hàng chip · Giờ mở, Giờ đóng = hai ô «Từ ngày – Đến ngày» của lõi như các danh sách khác, chọn xong nhấn Enter mới lọc (decisions #55) · Loại đóng = ô chọn. Có lọc Giờ đóng / Loại đóng thì ca chưa đóng không hiện; bắt đầu lọc «Giờ đóng» thì khoảng «Giờ mở» còn mặc định được bỏ (khoảng tự chọn giữ nguyên), thôi lọc thì đặt lại (decisions #58). Chênh lệch và các cột tiền KHÔNG BAO GIỜ có ô lọc (đếm mù). Chú thích «Ca chưa đóng luôn hiện, kể cả ngoài khoảng ngày; lọc theo Giờ đóng hoặc Loại đóng thì chỉ còn ca đã đóng» ở dấu «?» tiêu đề cột Trạng thái (dev 2026-12-12).
 - Ca chưa đóng đứng đầu, rồi ca đã đóng theo giờ mở giảm dần (D1).
-- Nút dòng: «Báo cáo» (mọi dòng), «Đóng cưỡng bức» (chỉ ca đang mở của người khác). Không Xuất / Nhập, không cột Khách sạn.
+- Trong hộp (decisions #53): KHÔNG có «Bộ lọc nâng cao» / bộ lọc đã lưu — lõi chỉ dựng cho danh sách trang (GAP); hàng chip do màn đặt bằng `g-status-chips` ở khe `table-top` — nằm TRONG khung bảng, cùng nền + vạch chân như màn danh sách (decisions #55). Ô «Mã ca» chỉ gửi số nguyên dương; xoá ô sau khi vào bằng `?shiftId=` ⇒ đặt lại khoảng ngày mặc định.
+- Cột thao tác MỘT nút (≈ 54px, như danh sách Đặt phòng): «Báo cáo bàn giao»; «Đóng cưỡng bức» ở chân hộp báo cáo (ca đang mở của người khác, quyền ForceClose). Người có ForceClose mà không có Detail thì nút dòng là «Đóng cưỡng bức». Bề ngang dư của hộp dồn vào cột «Loại đóng» (hộp Chờ duyệt: «Lý do»). Không Xuất / Nhập, không cột Khách sạn.
 
-### 2.4 «Chờ duyệt» (kind `list`)
+### 2.4 Hộp «Chờ duyệt» (kind `list` trong hộp)
 - 8 cột hiện: STT · Chủ ca (ghim) · Giờ gửi · Tiền kỳ vọng · Tiền đếm · Chênh lệch · Lý do · Trạng thái (dòng chờ: nút chữ «Từ chối» · «Duyệt»; dòng đã xử lý: pill). Mã ca ẩn mặc định (UI-10-03-6).
-- Ô lọc Trạng thái ở tiêu đề cột, mặc định «Chờ duyệt»; cũ nhất trước (như màn thật).
+- Ô lọc ở tiêu đề cột (lõi vẽ): Chủ ca (ô chọn nạp sẵn) · Giờ gửi (hai ô «Từ ngày – Đến ngày», theo ngày hệ thống lúc gửi) · Trạng thái (mặc định «Chờ duyệt», chọn «Tất cả» để xem hết) · Mã ca khi bật cột. Không lọc cột tiền (đếm mù). Cũ nhất trước (như màn thật).
 - Yêu cầu của chính mình: kỳ vọng / chênh lệch «—», chữ «Bạn không tự duyệt» (R-10-03-19). «Xem» mở hộp như màn thật.
+- Hàng chip trạng thái trong khung bảng (màn thật, decisions #56): Tất cả · Chờ duyệt · Đã duyệt · Từ chối · Đã rút, mở sẵn «Chờ duyệt»; số trên chip theo cùng bộ lọc với danh sách (bỏ lọc trạng thái).
 
 ### 2.5 Đối chiếu SRS / đặc tả ↔ bản mẫu ↔ màn thật
 | Hạng mục | SRS / đặc tả F-10 | Bản mẫu | Màn thật hiện tại |
@@ -152,12 +155,12 @@ Không có.
 | D1 | R-10-05-3 / 4: chỉ bỏ lọc ngày khi lọc Chưa đóng / Đang mở / Chờ duyệt | ca chưa đóng luôn hiện, đứng đầu | BE + đặc tả | dev duyệt 2026-12-11; đã làm BE + FE |
 | D2 | F-10-02: chủ ca thấy kỳ vọng / chênh lệch khi chờ duyệt | không hiện (theo `api.yaml`, A-108) | sửa đặc tả | dev chốt GIỮ (chủ ca không thấy); đặc tả ghi theo |
 | D3 | UI-10-02-5: hiện ngưỡng sau khi xem | cảnh báo «Vượt ngưỡng …» ở bước 2 | BE trả ngưỡng trong kết quả xem | dev duyệt; đã làm: kết quả xem trả `DifferenceThreshold`, nút thành «Gửi duyệt» |
-| D4 | «Ca của tôi», Mở ca, «Yêu cầu đóng ca» là trang / hộp riêng (UI-10-01-2, UI-10-02-1, UI-10-03-1) | gộp một trang ba tab, mở ca tại chỗ | chỉ FE + đặc tả | dev duyệt; đã làm |
-| D5 | không có số đếm ngoài chip | số trên tab «Chờ duyệt» | endpoint đếm `[AI-PROPOSED]` | dev duyệt; đã làm KHÔNG thêm endpoint: lấy tổng của `SearchCloseRequests?status=0&pageSize=1` |
-| D6 | danh sách không có «Bộ lọc nâng cao» được cài | có nút | BE áp `Filter` / `FilterMeta` (`ShiftService.Read.SearchPagedAsync` đang tự dựng điều kiện) | dev duyệt; đã làm: chỉ Id, Giờ mở, Giờ đóng, Trạng thái, Tiền đầu ca, Số lần đếm lại (không kỳ vọng / đếm / chênh lệch) |
+| D4 | «Ca của tôi», Mở ca, «Yêu cầu đóng ca» là trang / hộp riêng (UI-10-01-2, UI-10-02-1, UI-10-03-1) | gộp một trang, mở ca tại chỗ; danh sách ca và yêu cầu đóng ca là hộp trên trang (2026-12-13, decisions #53 — thay ba tab) | chỉ FE + đặc tả | dev duyệt; đã làm |
+| D5 | không có số đếm ngoài chip | số trên nút «Chờ duyệt» | endpoint đếm `[AI-PROPOSED]` | dev duyệt; đã làm KHÔNG thêm endpoint: lấy tổng của `SearchCloseRequests?status=0&pageSize=1` |
+| D6 | danh sách không có «Bộ lọc nâng cao» được cài | có nút | BE áp `Filter` / `FilterMeta` (`ShiftService.Read.SearchPagedAsync` đang tự dựng điều kiện) | dev duyệt; BE đã làm (chỉ Id, Giờ mở, Giờ đóng, Trạng thái, Tiền đầu ca, Số lần đếm lại — không kỳ vọng / đếm / chênh lệch); trong hộp «Tra cứu ca» lõi không dựng nút nên màn hiện KHÔNG có (decisions #53) |
 
 ## 4. Ánh xạ cho `/analyst`
-Một route `shift` (`?view=mine|list|requests`, `?shiftId=`), ba tab trong một trang. Mã: `shift.component` (vỏ tab, nút trang) · `mine/` + `parts/` («Ca của tôi», tại chỗ) · `list/` («Tất cả ca», lưới của lõi) · `close-request/` («Chờ duyệt», lưới của lõi). Route cũ `shift/close-requests` chuyển hướng sang tab. `screens.yaml`: `ShiftMine` khai `settings-page` (kind gần nhất cho trang thao tác nhiều khối, không lưới).
+Một route `shift` (`?view=list|requests`, `?shiftId=` mở hộp tương ứng). Mã: `shift.component` (đầu trang + «Ca của tôi») · `mine/` + `parts/` (tại chỗ) · `lookup/` (hộp chứa danh sách) · `list/` («Tra cứu ca», lưới của lõi) · `close-request/` («Chờ duyệt», lưới của lõi) · `setting/` (Tham số ca). Mục 8 dưới đây là lượt áp dụng 2026-12-11 (bản ba tab) — phần khung trang đã được thay bằng mục 2.1.
 
 ## 5. CẦN CONTROL MỚI
 Không.

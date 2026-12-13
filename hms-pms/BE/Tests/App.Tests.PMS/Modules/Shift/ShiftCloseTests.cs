@@ -231,16 +231,17 @@ public sealed class ShiftCloseTests : IDisposable
         _rig.Movement(shiftId, 1, 25_000m, "Bị từ chối", approval: 2);                 // bị từ chối: không vào
         var sheet = (await _rig.Request().Service.GetCloseSheet()).Data;
 
-        var receipts = (await _rig.Request().Service.GetCashLines(new Lines(0))).Data;
-        var refunds = (await _rig.Request().Service.GetCashLines(new Lines(1))).Data;
-        var drops = (await _rig.Request().Service.GetCashLines(new Lines(2))).Data;
-        var payouts = (await _rig.Request().Service.GetCashLines(new Lines(3))).Data;
+        var receipts = (await _rig.Request().Service.GetCashLines(new Lines(0))).Data.Items;
+        var refunds = (await _rig.Request().Service.GetCashLines(new Lines(1))).Data.Items;
+        var drops = (await _rig.Request().Service.GetCashLines(new Lines(2))).Data.Items;
+        var payouts = (await _rig.Request().Service.GetCashLines(new Lines(3))).Data.Items;
 
         receipts.Sum(x => x.Amount).Should().Be(sheet.TotalCashIn);
         refunds.Sum(x => x.Amount).Should().Be(sheet.TotalCashOut);
         drops.Sum(x => x.Amount).Should().Be(sheet.TotalDrop);
         payouts.Sum(x => x.Amount).Should().Be(sheet.TotalPayout);
         (receipts.Count, refunds.Count, drops.Count, payouts.Count).Should().Be((2, 2, 1, 1));
+        (sheet.CashInCount, sheet.CashOutCount, sheet.DropCount, sheet.PayoutCount).Should().Be((2, 2, 1, 1), "số dòng ở phiếu đếm cùng điều kiện với tổng");
         payouts.Single().Should().Match<App.Modules.PMS.Application.DTO.ShiftCashLineDTO>(x => x.Content == "Mua nước" && x.Note == "Anh Nam" && x.Amount == 40_000m);
         receipts.Select(x => x.Id).Should().BeInDescendingOrder("mới nhất trước");
         receipts.Should().Contain(x => x.DateSystem == new DateTime(2025, 12, 1) && x.CreatedDate.Year == 2026, "dòng thu / hoàn mang ngày hệ thống của giao dịch, tách khỏi giờ thật");
@@ -276,7 +277,7 @@ public sealed class ShiftCloseTests : IDisposable
 
     private sealed class Lines : ShiftCashLinesCommand
     {
-        public Lines(int kind) { Kind = kind; PageIndex = 1; PageSize = 100; }
+        public Lines(int kind) { Kind = kind; PageIndex = 1; PageSize = 50; }
     }
 
     [Fact]

@@ -1,0 +1,6 @@
+// parts/shift-calc-ladder.component.scss — host thành khối (con trực tiếp của `.body-modal` nhận khoảng cách dọc) + cột mũi tên. Token lõi, không màu / cỡ cứng.
+:host { display: block; }
+
+// Nút mũi tên cao 32px trong ô dòng chữ ~20px: kéo lề dọc âm (= 1,5 × đệm ô 4px) để dòng có nút KHÔNG cao hơn dòng không nút — các dòng đều nhau. Nút nhô ra ≤ 6px khỏi vùng chữ
+// nhưng nằm trong đệm ô + dòng kế bên; dòng cuối của bảng là dòng tổng (không nút) nên không có phần nhô ra mép khung cuộn (mép khung mà bị nhô sẽ sinh thanh cuộn dọc).
+.sl__go { display: flex; justify-content: center; margin-block: calc(var(--g-space-1) * -1.5); }

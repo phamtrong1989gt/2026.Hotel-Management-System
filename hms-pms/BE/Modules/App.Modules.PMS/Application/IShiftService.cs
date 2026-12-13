@@ -49,7 +49,7 @@ public interface IShiftService : IService<Shift>
     /// <param name="command">Loại khoản + phân trang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Trang dòng chi tiết.</returns>
-    Task<APIResponse<List<ShiftCashLineDTO>>> GetCashLines(ShiftCashLinesCommand command, CancellationToken ct = default);
+    Task<APIResponse<ShiftCashLinesPageDTO>> GetCashLines(ShiftCashLinesCommand command, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: bảng giao dịch của ca (R-10-05-28). Trả về: trang <see cref="ShiftTransactionDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="command">Mã ca + phân trang.</param>
@@ -57,11 +57,23 @@ public interface IShiftService : IService<Shift>
     /// <returns>Trang giao dịch.</returns>
     Task<APIResponse<List<ShiftTransactionDTO>>> SearchTransactionsAsync(ShiftTransactionSearchPagedCommand command, CancellationToken ct = default);
 
+    /// <summary>Hàm làm gì: người có ca ở khách sạn đang làm việc, cho ô lọc «Người dùng» / «Chủ ca». Tham số: <paramref name="key"/> — chữ cần tìm trong tên (trống = tất cả); <paramref name="ct"/>. Trả về: mã và tên hiển thị, xếp theo tên. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="key">Chữ cần tìm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách người dùng.</returns>
+    Task<APIResponse<List<ShiftUserLookupDTO>>> SearchUsersAsync(string? key, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: danh sách yêu cầu đóng ca phân trang (M8; R-10-03-17…19). Trả về: trang <see cref="ShiftCloseRequestDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="command">Bộ lọc, sắp xếp, phân trang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Trang yêu cầu.</returns>
     Task<APIResponse<List<ShiftCloseRequestDTO>>> SearchCloseRequestsAsync(ShiftCloseRequestSearchPagedCommand command, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: số yêu cầu đóng ca theo trạng thái (hàng chip hộp «Chờ duyệt»), cùng bộ lọc với danh sách trừ trạng thái. Trả về: bốn chip. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="command">Bộ lọc (bỏ qua trạng thái).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Chip.</returns>
+    Task<APIResponse<List<StatusCountDTO<EShiftCloseRequestStatus>>>> CountCloseRequestsAsync(ShiftCloseRequestSearchPagedCommand command, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: một yêu cầu đóng ca (M11). Trả về: <see cref="ShiftCloseRequestDTO"/>. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="id">Mã yêu cầu.</param>

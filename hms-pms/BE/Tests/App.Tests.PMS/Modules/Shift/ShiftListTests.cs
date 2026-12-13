@@ -228,6 +228,118 @@ public sealed class ShiftListTests : IDisposable
         forced.Data.DifferenceThreshold.Should().BeNull();
     }
 
+    private int SeedClosed(string closedAt, string? closedBusinessDate = null, int closeKind = 0, int user = ShiftRig.Owner)
+        => _rig.Base.SeedRaw("Shift", ("HotelId", 1), ("UserId", user), ("Status", 1), ("OpenedAt", "2026-12-08 07:00:00"), ("ClosedAt", closedAt), ("ClosedBusinessDate", closedBusinessDate),
+            ("CloseKind", closeKind), ("OpeningCash", "0.0"), ("RecountCount", 0), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", user));
+
+    [Fact]
+    public async Task LocGioDong_TheoNgayHeThongLucDong_CaChuaDongKhongChenVao()
+    {
+        var lagged = SeedClosed("2026-12-10 09:00:00", "2026-12-09 00:00:00");   // đóng thật 10/12, ngày hệ thống 09/12
+        var legacy = SeedClosed("2026-12-09 15:00:00");                          // ca cũ chưa có ngày hệ thống
+        SeedClosed("2026-12-11 09:00:00");                                       // ngoài khoảng đóng
+        Seed(ShiftRig.Manager, 0, "2026-12-09 08:00:00");                        // đang mở: không được chen vào
+        var command = Command();
+        command.ClosedAtFrom = command.ClosedAtTo = new DateOnly(2026, 12, 9);
+
+        (await Rows(command)).Should().BeEquivalentTo(new[] { lagged, legacy });
+        var chips = await _rig.Request(ShiftRig.Manager).Service.Count(command);
+        chips.Data.Select(x => (x.Status, x.Count)).Should().Equal((null, 2), (EShiftStatus.Open, 0), (EShiftStatus.PendingClose, 0), (EShiftStatus.Closed, 2));
+    }
+
+    [Fact]
+    public async Task LocLoaiDong_ChiCaDaDong_DemChipCungBoLoc()
+    {
+        var forced = SeedClosed("2026-12-09 09:00:00", closeKind: 1);
+        var normal = SeedClosed("2026-12-09 10:00:00");
+        Seed(ShiftRig.Manager, 0, "2026-12-09 08:00:00");
+        var byForced = Command();
+        byForced.CloseKind = (byte)EShiftCloseKind.Forced;
+        var byNormal = Command();
+        byNormal.CloseKind = (byte)EShiftCloseKind.Normal;
+
+        (await Rows(byForced)).Should().Equal(forced);
+        (await Rows(byNormal)).Should().Equal(normal);
+        var chips = await _rig.Request(ShiftRig.Manager).Service.Count(byForced);
+        chips.Data.Select(x => x.Count).Should().Equal(1, 0, 0, 1);
+    }
+
+    [Fact]
+    public async Task LocSai_LoaiDongLa_HoacNgayDongNguoc_BaoLoi()
+    {
+        var kind = Command();
+        kind.CloseKind = 2;
+        var reversed = Command();
+        reversed.ClosedAtFrom = new DateOnly(2026, 12, 9);
+        reversed.ClosedAtTo = new DateOnly(2026, 12, 8);
+
+        var badKind = await _rig.Request(ShiftRig.Manager).Service.SearchPagedAsync(kind);
+        var badRange = await _rig.Request(ShiftRig.Manager).Service.SearchPagedAsync(reversed);
+
+        badKind.Status.Should().BeFalse();
+        badKind.Message.Should().Be(ShiftRules.MsgFilterInvalid);
+        badRange.Status.Should().BeFalse();
+        badRange.Message.Should().Be(ShiftRules.MsgDateRange);
+        badRange.Field.Should().Be("ClosedAtTo");
+    }
+
+    [Fact]
+    public async Task YeuCauDongCa_LocTheoChuCa_VaNgayHeThongLucGui()
+    {
+        int Sent(int user, string createdDate, string? businessDate)
+        {
+            var shiftId = Seed(user, 1, "2026-12-08 07:00:00");   // ca đã đóng: chỉ mục duy nhất cho một người MỘT ca chưa đóng
+            return _rig.Base.SeedRaw("ShiftCloseRequest", ("HotelId", 1), ("ShiftId", shiftId), ("Status", 0), ("CountedCash", "0.0"), ("ExpectedCash", "0.0"), ("Difference", "0.0"),
+                ("DifferenceReason", "x"), ("ThresholdAtRequest", "0.0"), ("CreatedDate", createdDate), ("BusinessDate", businessDate), ("CreatedUser", user));
+        }
+
+        var lagged = Sent(ShiftRig.Owner, "2026-12-10 09:00:00", "2026-12-09 00:00:00");
+        var legacy = Sent(ShiftRig.OtherOwner, "2026-12-09 09:00:00", null);
+        var later = Sent(ShiftRig.Owner, "2026-12-11 09:00:00", "2026-12-11 00:00:00");
+
+        async Task<List<int>> Found(ShiftCloseRequestSearchPagedCommand command)
+        {
+            var page = await _rig.Request(ShiftRig.Manager).Service.SearchCloseRequestsAsync(command);
+            page.Status.Should().BeTrue(page.Message);
+            return page.Data.Select(x => x.Id).ToList();
+        }
+
+        var day = new DateOnly(2026, 12, 9);
+        (await Found(new ShiftCloseRequestSearchPagedCommand { CreatedDateFrom = day, CreatedDateTo = day, PageIndex = 1, PageSize = 50 })).Should().BeEquivalentTo(new[] { lagged, legacy });
+        (await Found(new ShiftCloseRequestSearchPagedCommand { UserId = ShiftRig.Owner, PageIndex = 1, PageSize = 50 })).Should().BeEquivalentTo(new[] { lagged, later });
+
+        var reversed = await _rig.Request(ShiftRig.Manager).Service.SearchCloseRequestsAsync(
+            new ShiftCloseRequestSearchPagedCommand { CreatedDateFrom = day, CreatedDateTo = day.AddDays(-1), PageIndex = 1, PageSize = 50 });
+        reversed.Status.Should().BeFalse();
+        reversed.Field.Should().Be("CreatedDateTo");
+
+        // Số trên chip: cùng bộ lọc với danh sách nhưng BỎ lọc trạng thái.
+        var counts = await _rig.Request(ShiftRig.Manager).Service.CountCloseRequestsAsync(
+            new ShiftCloseRequestSearchPagedCommand { Status = 1, UserId = ShiftRig.Owner });
+        counts.Status.Should().BeTrue(counts.Message);
+        // Dòng đầu = «Tất cả» (status null), rồi đủ bốn trạng thái.
+        counts.Data.Select(x => x.Count).Should().Equal(2, 2, 0, 0, 0);
+    }
+
+    [Fact]
+    public async Task NguoiDungCoCa_ChiKhachSanDangDung_TimKhongDau()
+    {
+        Seed(ShiftRig.Owner, 1, "2026-12-08 08:00:00");
+        Seed(ShiftRig.Owner, 1, "2026-12-09 08:00:00");
+        Seed(ShiftRig.Manager, 0, "2026-12-09 08:00:00");
+        Seed(ShiftRig.OtherOwner, 1, "2026-12-09 08:00:00", hotelId: 2);
+
+        var all = await _rig.Request(ShiftRig.Manager, namedUsers: true).Service.SearchUsersAsync(null);
+        var folded = await _rig.Request(ShiftRig.Manager, namedUsers: true).Service.SearchUsersAsync("ten thu");
+        var none = await _rig.Request(ShiftRig.Manager, namedUsers: true).Service.SearchUsersAsync("khong co");
+
+        all.Status.Should().BeTrue(all.Message);
+        all.Data.Select(x => x.Id).Should().Equal(ShiftRig.Owner, ShiftRig.Manager);
+        all.Data.Select(x => x.DisplayName).Should().AllBe(NamingUserMappingService.Name);
+        folded.Data.Should().HaveCount(2);
+        none.Data.Should().BeEmpty();
+    }
+
     private static string Leaf(string field, string operation, string value) => $"{{\"field\":\"{field}\",\"operator\":\"{operation}\",\"value\":{value}}}";
 
     private static string And(params string[] items) => $"{{\"op\":\"and\",\"items\":[{string.Join(',', items)}]}}";

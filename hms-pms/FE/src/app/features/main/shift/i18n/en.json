@@ -22,7 +22,6 @@
     "createdDate": "Sent at",
     "thresholdAtRequest": "Threshold when sent",
     "duration": "Open for",
-    "mine": "My shift",
     "settingButton": "Shift settings",
     "reportOpen": "Handover report",
     "close": "Close",
@@ -57,8 +56,8 @@
       "title": "Could not load the shift list",
       "hint": "Check your connection and try again."
     },
-    "filter": {
-      "all": "All"
+    "find": {
+      "id": "Filter by ID"
     },
     "statusValue": {
       "open": "Open",
@@ -239,7 +238,8 @@
       "differenceReason": "Reason for difference",
       "closeNote": "Close note",
       "decisionNote": "Decision note",
-      "ownHint": "Your own request"
+      "ownHint": "Your own request",
+      "chipAria": "{{label}}, {{count}} requests"
     },
     "report": {
       "title": "Shift handover report {{id}}",
@@ -330,13 +330,11 @@
     "sharedCashDrawer-label": "Use one shared cash drawer",
     "duplicateCheck": "This command was already processed on a previous send, but it may not be the content you just entered. Reload, check the data and redo if needed.",
     "mineLoadError": "Could not load your shift",
-    "tabAll": "All shifts",
-    "tabRequests": "Pending approval",
     "openedSince": "Opened at {{at}}",
     "openNew": "Open a new shift",
     "addNote": "Add note",
     "viewUnclosed": "View unclosed shifts",
-    "unclosedAlwaysShown": "Unclosed shifts are always listed, whatever the date range.",
+    "unclosedAlwaysShown": "Unclosed shifts are always listed, whatever the date range; filtering by closing time or close type shows closed shifts only.",
     "thresholdAhead": "Over the {{threshold}} threshold: a second person must approve.",
     "pendingPayoutHint": "Ask a second person to confirm it, or void it.",
     "diffWord": {
@@ -366,14 +364,60 @@
     },
     "closedDone": "Shift closed",
     "lines": {
-      "title": "Details",
-      "note": "Note",
-      "empty": "Nothing to show",
       "loadError": "Could not load the details",
       "loadErrorHint": "Check your connection and try again.",
-      "reservation": "Booking #{{id}}",
+      "view": "View",
       "open": "View details of {{label}}",
-      "hint": "Click to see the details"
-    }
+      "hint": "Click to see the details",
+      "dialogTitle": "Cash details of this shift",
+      "tabLabel": "{{name}} ({{count}}) · {{amount}}",
+      "tab": {
+        "receipt": "Received",
+        "refund": "Refunded",
+        "drop": "Cash drop",
+        "payout": "Payouts"
+      },
+      "find": {
+        "order": "Booking, guest, room",
+        "recipient": "Recipient",
+        "content": "Details",
+        "reason": "Reason",
+        "ref": "Reference",
+        "amount": "Amount"
+      },
+      "searching": "Loading…",
+      "col": {
+        "tick": "Reconciled",
+        "order": "Booking · Guest · Room",
+        "method": "Method / details"
+      },
+      "sortBy": "Sort by {{column}}",
+      "sortAsc": "ascending",
+      "sortDesc": "descending",
+      "tickAll": "Tick the whole page to reconcile",
+      "tickRow": "Reconciled: {{what}}",
+      "room": "Rm {{code}}",
+      "openOrder": "Open booking {{ref}}",
+      "total": "Total of {{count}} lines = close sheet figure: {{amount}}",
+      "filtered": "Filtered: {{count}} lines · {{amount}}",
+      "ticked": "{{count}} lines ticked = {{amount}}",
+      "pager": "Cash lines pagination",
+      "noMatch": "No matching lines",
+      "noMatchHint": "Remove a filter or type less.",
+      "clearFind": "Clear filters",
+      "emptyKind": {
+        "receipt": "No cash has been received in this shift.",
+        "refund": "No cash has been refunded in this shift.",
+        "drop": "No cash drop has been made in this shift.",
+        "payout": "No cash payout has been made in this shift."
+      }
+    },
+    "lookupButton": "Look up shifts",
+    "lookupTitle": "Look up shifts",
+    "requestsButton": "Pending approval",
+    "requestsButtonCount": "Pending approval ({{count}})",
+    "requestsTitle": "Shift close requests",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} shifts"
   }
 }

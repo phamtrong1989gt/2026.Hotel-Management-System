@@ -15,6 +15,12 @@ public class ShiftCashAggregateDTO
     /// <summary>Số giao dịch của ca.</summary>
     public int TransactionCount { get; set; }
 
+    /// <summary>Số giao dịch làm nên <see cref="CashIn"/> (tiền mặt thật, <c>Total</c> âm).</summary>
+    public int CashInCount { get; set; }
+
+    /// <summary>Số giao dịch làm nên <see cref="CashOut"/> (tiền mặt thật, <c>Total</c> dương).</summary>
+    public int CashOutCount { get; set; }
+
     /// <summary>Tổng hợp theo phương thức.</summary>
     public List<ShiftMethodRowDTO> Methods { get; set; } = [];
 

@@ -50,7 +50,7 @@ Mỗi thao tác có quyền riêng, cấp theo vai trò ở SSO: xem danh sách 
 
 ## 6. Đóng ca (một bước)
 
-1. Chủ ca bấm **Đóng ca** → hộp nhập **số đếm thực tế**; hộp tự đọc phiếu hai cột (trái: phép tính tiền phải có; phải: ô đếm + chênh lệch tức thì). Số phải có luôn hiện ở khối **Tiền trong ca** của «Ca của tôi»; bấm vào số thu / hoàn / nộp két / chi mở hộp **Chi tiết** liệt kê từng dòng (cộng lại đúng bằng số tổng).
+1. Chủ ca bấm **Đóng ca** → hộp nhập **số đếm thực tế**; hộp tự đọc phiếu: bảng phép tính (đầu ca · thu (n) · hoàn (n) · nộp két (n) · chi (n) → tiền phải có), dưới là ô đếm + chênh lệch tức thì. Bảng phép tính này cũng là khối **Tiền trong ca** của «Ca của tôi»; bấm một khoản mở hộp **Chi tiết tiền mặt trong ca** (bốn thẻ Thu / Hoàn / Nộp két / Chi, lọc theo cột, sắp, phân trang, tick đối chiếu trên màn) — cộng các dòng đúng bằng số tổng.
 2. Bấm **Đóng ca** trong hộp là lời xác nhận (không có hộp xác nhận thứ hai).
 3. Máy chủ **tính lại** tiền phải có. Nếu khác số người đó đang thấy (vừa có giao dịch mới) → báo, nạp lại số mới, chưa đóng.
 4. Chênh lệch khác 0 → bắt buộc lý do.
@@ -76,7 +76,7 @@ Mỗi thao tác có quyền riêng, cấp theo vai trò ở SSO: xem danh sách 
 | CF-05 | Ngưỡng chênh lệch cần người thứ hai duyệt | Không dùng ngưỡng |
 | CF-19 | Hạn mức khoản chi cần người thứ hai xác nhận | Không dùng hạn mức |
 | CF-20 | Số lần đếm lại tối đa — **ô đã ẩn** (đóng ca một bước, không còn «Xem chênh lệch»); giá trị cũ giữ nguyên, hiện không còn tác dụng | Không giới hạn |
-| CF-44 | Dùng **một két chung** (số bàn giao theo cả khách sạn; chỉ một ca mở tại một thời điểm) | Tắt |
+| CF-44 | Dùng **một két chung** (số bàn giao theo cả khách sạn; chỉ một ca mở tại một thời điểm) | **Bật** (từ #49; trước đó Tắt) |
 | CF-45 | Số giờ tối đa của một ca đang mở — **chỉ để nhắc** «Ca đã mở quá n giờ, hãy đóng ca» (không chặn gì) | 24 |
 
 **Đã bỏ ở #47:** CF-24 «cho ca của người khác kéo qua đóng ngày». Lưu tham số: kiểm giá trị, chống ghi đè (người khác vừa đổi → báo tải lại), lưu y nguyên thì không ghi nhật ký, mỗi trường đổi một dòng nhật ký.
@@ -145,7 +145,7 @@ Mở ca **không bao giờ** bị chặn vì ngày hệ thống.
 
 | Tình huống | Kết quả |
 |---|---|
-| Hai lễ tân A (ca sáng) và B (ca chiều) cùng khách sạn, không dùng két chung | Mỗi người có một ca riêng cùng lúc; mỗi người đếm tiền của mình. |
+| Hai lễ tân A (ca sáng) và B (ca chiều) cùng khách sạn, đã TẮT két chung (CF-44 mặc định BẬT, nên mặc định chỉ một người giữ két) | Mỗi người có một ca riêng cùng lúc; mỗi người đếm tiền của mình. |
 | A quên đóng ca, hết ngày, B bấm Đóng ngày | B bị **chặn** (NA-08, cả NA-14 nếu B còn ca của mình). B đóng ca của mình, quản lý **đóng cưỡng bức** ca của A, rồi Đóng ngày. |
 | Kiểm toán đêm làm sau nửa đêm, ngày hệ thống vẫn là hôm qua | Ca và khoản vẫn hiện ngày hệ thống (hôm qua) + giờ thật; sau khi Đóng ngày, ca mới mở hiện ngày hệ thống mới. |
 | Chênh lệch −50.000, chưa đặt ngưỡng | Nhập lý do rồi **đóng ngay**; báo cáo ghi chênh lệch và lý do; Đóng ngày chỉ nhắc nếu thiếu giải trình. |

@@ -1,0 +1,13 @@
+<!-- parts/shift-calc-ladder — ghép từ doc-v3: table/simple-table-rows (phép tính, dòng chân) · table/simple-table-custom (ô tuỳ biến) · table/simple-table-row-click (dòng bấm được + nút thật trong ô).
+     Số tiền = chữ `g-num` thường trong MỘT cột căn phải (không nút bọc); dòng có chi tiết: số màu liên kết + nút mũi tên ở cột cuối, bấm cả dòng mở chi tiết (`rowClickable`). -->
+<g-simple-table class="pms-table-bordered" dense rowClickable [columns]="columns" [rows]="rows()" [footer]="footer()" footerLabel="shift.calc.expected" caption="shift.section.money" (rowClick)="open($event.row)">
+  <ng-template gSimpleCell="label" let-row>{{ row.sign }} {{ row.label | translate }}@if (row.count !== undefined) { <span class="g-text--muted"> ({{ row.count }})</span> }</ng-template>
+  <ng-template gSimpleCell="amount" let-row><span class="g-num" [class.g-text--primary]="hasDetail(row)">{{ money(row.amount) }}</span></ng-template>
+  <!-- Mũi tên: chỉ dòng có chi tiết; ô trống ở các dòng khác (cột vẫn giữ chỗ). Không `(click)`: lượt bấm nổi lên dòng và dòng phát `(rowClick)` đúng một lần. -->
+  <ng-template gSimpleCell="go" let-row>
+    @if (hasDetail(row)) {
+      @let label = (row.label | translate);
+      <span class="sl__go"><g-button type="text" color="neutral" size="sm" iconOnly icon="chevron_right" [ariaLabel]="('shift.lines.open' | translate: { label }) + ': ' + money(row.amount)" [matTooltip]="'shift.lines.hint' | translate" /></span>
+    }
+  </ng-template>
+</g-simple-table>

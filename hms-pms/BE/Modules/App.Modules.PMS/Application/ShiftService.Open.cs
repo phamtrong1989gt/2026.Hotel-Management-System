@@ -38,7 +38,7 @@ public partial class ShiftService
         var me = _currentUser.UserId;
         await _rowLock.LockSystemTimeSharedAsync(timeout, ct);   // khoá 1 (R-10-01-18): Mở ca không xen vào Đóng ngày
         var setting = await GetSettingRowAsync(false, ct);
-        var shared = setting?.SharedCashDrawer == true;
+        var shared = ShiftRules.IsSharedDrawer(setting);
         if (shared)
             await _rowLock.LockHotelShiftsAsync(timeout, ct);   // khoá 2 (R-10-01-11): hai lệnh cùng lúc chỉ một lệnh qua
 

@@ -4,6 +4,9 @@ file: 01_quy-tac-chung.md
 kind: rules
 read_first: 00_index.md
 ---
+
+> **Điều chỉnh sau SRS — decisions Shift #49 (2026-12-12).** Công tắc CF-44 «Dùng một két chung» (`ShiftSetting.SharedCashDrawer`) MẶC ĐỊNH BẬT khi khách sạn chưa lưu «Tham số ca» (trước đó Tắt): cả khách sạn chỉ một ca mở tại một thời điểm, người khác không mở được ca nên không ghi được tiền mặt; số bàn giao theo ca Closed gần nhất của khách sạn. Dòng `ShiftSetting` đã lưu giữ đúng giá trị đã chọn; khách sạn cần hai ca chồng giờ thì tắt CF-44. Mọi dòng bên dưới ghi «CF-44 mặc định Tắt» hoặc «chưa có dòng thì Tắt» hiểu theo điều chỉnh này; quy tắc hiện hành ở `_contracts/_architecture/features/F-10-06` (R-10-06-8) và F-10-01 (R-10-01-9).
+
 ## 3. Quy tắc nghiệp vụ chung
 
 Các quy tắc dưới đây áp dụng cho cả chín chức năng. Nội dung đầy đủ chỉ nằm ở bảng này; mỗi khối chức năng liệt kê mã quy tắc áp dụng. Quy ước dùng trong file: chủ ca là người dùng có `Shift.UserId`; ca chưa đóng là ca có `Status` Open (0) hoặc PendingClose (2); `TotalCashIn`, `TotalCashOut`, `TotalDrop`, `TotalPayout`, `ExpectedCash`, `CountedCash`, `Difference` là các số tiền của ca định nghĩa ở BR-M10-009, BR-M10-010, BR-M10-011; `FirstCountedCash` và `RecountCount` ở BR-M10-073, `LastViewedCountedCash` ở BR-M10-102; khoản chờ xác nhận là khoản Chi chưa huỷ có `ApprovalStatus` Chờ xác nhận (BR-M10-079).

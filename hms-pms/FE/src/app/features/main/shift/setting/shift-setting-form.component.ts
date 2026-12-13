@@ -64,7 +64,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
       payoutApprovalLimit: [null, [(c: AbstractControl) => this.moneyRule(c, 'shift.err.limit')]],
       useRecount: [false],
       maxRecountCount: [null, [(c: AbstractControl) => this.rangeRule(c, 0, 99, 'shift.err.recount')]],
-      sharedCashDrawer: [false],
+      sharedCashDrawer: [true],   // mặc định khi khách sạn chưa lưu tham số (decisions #49); giá trị thật do máy chủ trả rồi nạp vào
       maxShiftHours: [null, [(c: AbstractControl) => (c.value === null || c.value === undefined || c.value === '' ? null : this.rangeRule(c, 1, 168, 'shift.err.hours'))]],
     }, { validators: [() => (this.unchanged ? { unchanged: true } : null)] });   // FORM-REQ-NA: luật cấp hộp «năm giá trị y nguyên so với bản đã đọc» chỉ khoá nút Lưu (R-10-06-22), không phải ô bắt buộc
   }

@@ -4,8 +4,8 @@
 
 import { toDateOnlyString } from '../room-block/room-block.util';
 import {
-  ClosePayload, DecidePayload, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SHIFT_CODES, SHIFT_DEFAULT_DAYS_BACK, SHIFT_MONEY_MAX, SHIFT_STATUS, SHIFT_TEXT_MAX,
-  SaveSettingPayload, ShiftCurrentDTO, ShiftDayCutDTO, ShiftSettingDTO, ViewDifferencePayload, WithdrawPayload,
+  ClosePayload, DecidePayload, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SHIFT_CODES, SHIFT_DEFAULT_DAYS_BACK, SHIFT_LINE_KIND, SHIFT_LINE_PAGE_SIZES, SHIFT_MONEY_MAX, SHIFT_STATUS, SHIFT_TEXT_MAX,
+  SaveSettingPayload, ShiftCashLinesPageDTO, ShiftCashLinesQuery, ShiftCloseSheetDTO, ShiftCurrentDTO, ShiftDayCutDTO, ShiftLineFind, ShiftLineKind, ShiftSettingDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
 
 // ── Số tiền và lý do (R-10-01-8, R-10-01-22, R-10-02-6, R-10-04-6, R-10-06-4/5) ──
@@ -254,6 +254,21 @@ export function dateRangeInvalid(params: Record<string, unknown>): boolean {
   return from !== null && to !== null && to < from;
 }
 
+/**
+ * «Giờ đóng» là mốc khác «Giờ mở»: bắt đầu lọc theo Giờ đóng mà khoảng Giờ mở còn là mặc định thì bỏ khoảng đó (không thì ca mở trước khoảng mặc định bị mất);
+ * thôi lọc Giờ đóng mà Giờ mở đang trống thì đặt lại mặc định. Khoảng người dùng tự chọn được giữ. Chỉ làm đúng lúc bộ lọc Giờ đóng bật / tắt. Sửa `params` tại chỗ.
+ * @returns đang lọc theo Giờ đóng hay không — truyền lại ở lượt sau.
+ */
+export function syncOpenedWindow(params: Record<string, unknown>, applied: Record<string, string> | null, wasClosedFiltered: boolean): boolean {
+  const closed = !!(params['closedAtFrom'] || params['closedAtTo']);
+  if (closed === wasClosedFiltered || !applied) return closed;
+  const entries = Object.entries(applied);
+  if (closed) {
+    if (entries.every(([key, value]) => toDateOnlyString(params[key]) === value)) for (const [key] of entries) delete params[key];
+  } else if (entries.every(([key]) => !params[key])) Object.assign(params, applied);
+  return closed;
+}
+
 /** Ba tab của trang Ca làm việc. */
 export type ShiftView = 'mine' | 'list' | 'requests';
 
@@ -337,4 +352,109 @@ export function systemDayToDate(day: string | null | undefined): Date | null {
   if (!match) return null;
   const date = new Date(+match[3], +match[2] - 1, +match[1]);
   return date.getFullYear() === +match[3] && date.getMonth() === +match[2] - 1 && date.getDate() === +match[1] ? date : null;
+}
+
+// ── «Chi tiết tiền mặt trong ca» (decisions #50 / #52): lời gọi, ô lọc, số ở phiếu — lọc · sắp · phân trang đều ở MÁY CHỦ ──
+
+/** Khoản của nhóm giao dịch (thu / hoàn) mang mã đơn và mã tham chiếu; nộp két / chi thì không. */
+export function isTransactionLineKind(kind: ShiftLineKind): boolean {
+  return kind === SHIFT_LINE_KIND.Receipt || kind === SHIFT_LINE_KIND.Refund;
+}
+
+/** Có ít nhất một ô lọc đang có giá trị. */
+export function hasLineFind(find: ShiftLineFind): boolean {
+  return Object.values(find).some((value) => value !== undefined && value !== null && String(value).trim() !== '');
+}
+
+/** Lời gọi mặc định của một thẻ: mới nhất trước, trang 1, không lọc. */
+export function defaultLineQuery(kind: ShiftLineKind, pageSize: number = SHIFT_LINE_PAGE_SIZES[0]): ShiftCashLinesQuery {
+  return { kind, find: {}, sort: 'time', dir: 'desc', pageIndex: 1, pageSize };
+}
+
+/** Tham số `GET Shift/GetCashLines`: ô lọc trống thì bỏ hẳn (không gửi chuỗi rỗng), chữ đã cắt khoảng trắng; khoản nộp két / chi không có mã tham chiếu. */
+export function lineQueryParams(query: ShiftCashLinesQuery): Record<string, unknown> {
+  const { find } = query;
+  const amount = parseAmountFind(find.amount);
+  const params: Record<string, unknown> = { kind: query.kind, sortBy: query.sort, sortType: query.dir, pageIndex: query.pageIndex, pageSize: query.pageSize };
+  const who = cleanText(find.who);
+  const content = cleanText(find.content);
+  const reference = isTransactionLineKind(query.kind) ? cleanText(find.ref) : null;
+  if (who !== null) params['who'] = who;
+  if (content !== null) params['content'] = content;
+  if (reference !== null) params['ref'] = reference;
+  if (amount !== null) params['amount'] = amount;
+  return params;
+}
+
+/**
+ * Đọc số tiền gõ ở ô lọc «Số tiền»: `300000` · `300.000` · `300,000` · `300 000` (nhóm ba chữ số, MỘT loại dấu ngăn), cho phép chữ «đ» / «₫» ở cuối và khoảng trắng hai đầu.
+ * Chuỗi khác (`300.00`, `1.500,000`, số âm, chữ, quá 13 chữ số) ⇒ null. KHÔNG dùng ô số của trình duyệt: ở đó «300.000» thành 300.
+ */
+export function parseAmountFind(text: unknown): number | null {
+  const typed = cleanText(text);
+  if (typed === null) return null;
+  const body = typed.replace(/[đĐ₫]$/, '').trim();
+  if (!/^(\d+|\d{1,3}([.,\s])\d{3}(\2\d{3})*)$/.test(body)) return null;
+  const value = Number(body.replace(/[.,\s]/g, ''));
+  return isWholeMoney(value) ? value : null;
+}
+
+/** Ô «Số tiền» có chữ nhưng không đọc được thành số tiền. */
+export function unreadableAmountFind(find: ShiftLineFind): boolean {
+  return cleanText(find.amount) !== null && parseAmountFind(find.amount) === null;
+}
+
+/** Ô «Số tiền» gõ chuỗi không đọc được ⇒ KHÔNG dòng nào khớp (không âm thầm bỏ ô lọc rồi hiện cả danh sách); số dòng / tổng của cả khoản giữ nguyên. */
+export function applyUnreadableAmount(find: ShiftLineFind, page: ShiftCashLinesPageDTO): ShiftCashLinesPageDTO {
+  return unreadableAmountFind(find) ? { ...page, items: [], total: 0, amount: 0 } : page;
+}
+
+/** Số dòng hoặc tổng của khoản đã đổi so với lượt đọc trước ⇒ tick «đã đối chiếu» cũ không còn đáng tin (có thể đang cộng dòng đã biến mất). Chưa có lượt trước ⇒ chưa đổi. */
+export function ticksStale(before: { allCount: number; allAmount: number } | undefined, page: { allCount: number; allAmount: number }): boolean {
+  return before !== undefined && (before.allCount !== page.allCount || before.allAmount !== page.allAmount);
+}
+
+/** Mã ca hợp lệ để gửi máy chủ: số nguyên dương trong tầm `int`; giá trị khác ⇒ null (coi như không lọc). */
+export function shiftIdOf(value: unknown): number | null {
+  const text = typeof value === 'number' ? String(value) : cleanText(value);
+  if (text === null || !/^\d+$/.test(text)) return null;
+  const id = Number(text);
+  return id >= 1 && id <= 2147483647 ? id : null;
+}
+
+/** Số dòng + tổng tiền của MỘT khoản theo phiếu đóng ca (chữ của thẻ); chưa có phiếu ⇒ null. */
+export function lineFigures(sheet: ShiftCloseSheetDTO | null, kind: ShiftLineKind): { count: number; amount: number } | null {
+  if (!sheet) return null;
+  switch (kind) {
+    case SHIFT_LINE_KIND.Receipt: return { count: sheet.cashInCount, amount: sheet.totalCashIn };
+    case SHIFT_LINE_KIND.Refund: return { count: sheet.cashOutCount, amount: sheet.totalCashOut };
+    case SHIFT_LINE_KIND.Drop: return { count: sheet.dropCount, amount: sheet.totalDrop };
+    default: return { count: sheet.payoutCount, amount: sheet.totalPayout };
+  }
+}
+
+/** Trang vừa đọc có còn khớp phiếu không (có giao dịch / khoản mới ghi trong lúc hộp mở ⇒ cần đọc lại phiếu để «= số ở phiếu đóng ca» còn đúng). Chưa có phiếu ⇒ không lệch. */
+export function linesDifferFromSheet(sheet: ShiftCloseSheetDTO | null, kind: ShiftLineKind, page: { allCount: number; allAmount: number }): boolean {
+  const figures = lineFigures(sheet, kind);
+  return figures !== null && (figures.count !== page.allCount || figures.amount !== page.allAmount);
+}
+
+/** Bề ngang hộp danh sách của Ca làm việc (`dialog-3xl` rộng tối đa 1440px) và phần trừ đi (đệm hộp, viền bảng, thanh cuộn) — trừ DƯ một chút để không sinh cuộn ngang. */
+const LOOKUP_DIALOG_MAX_PX = 1440;
+const LOOKUP_DIALOG_FRAME_PX = 80;
+
+/**
+ * Bề rộng cột chữ «nhận phần dư» của bảng trong hộp danh sách: phần còn lại sau các cột khác, không hẹp hơn `base` — để cột thao tác không bị giãn, và bật thêm cột ẩn thì bảng cuộn ngang chứ cột này không bị bóp mất.
+ * Tham số: `base` bề rộng tối thiểu; `others` tổng bề rộng các cột hiện sẵn còn lại; `windowWidth` bề rộng cửa sổ lúc mở hộp. Trả về: chuỗi độ rộng CSS.
+ */
+export function lookupFlexWidth(base: number, others: number, windowWidth: number): string {
+  return `${Math.max(base, Math.min(windowWidth, LOOKUP_DIALOG_MAX_PX) - LOOKUP_DIALOG_FRAME_PX - others)}px`;
+}
+
+/** Lựa chọn của ô lọc «Người dùng» / «Chủ ca»: tên hiển thị; hai người TRÙNG tên mới kèm mã để phân biệt. */
+export function userFilterOptions(users: readonly { id: number; displayName: string }[] | null | undefined): { id: number; name: string }[] {
+  const list = users ?? [];
+  const seen = new Map<string, number>();
+  for (const u of list) seen.set(u.displayName, (seen.get(u.displayName) ?? 0) + 1);
+  return list.map((u) => ({ id: u.id, name: (seen.get(u.displayName) ?? 0) > 1 ? `${u.displayName} (#${u.id})` : u.displayName }));
 }

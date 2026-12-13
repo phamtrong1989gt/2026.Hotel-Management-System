@@ -22,7 +22,6 @@
     "createdDate": "Giờ gửi",
     "thresholdAtRequest": "Ngưỡng lúc gửi",
     "duration": "Đã mở",
-    "mine": "Ca của tôi",
     "settingButton": "Tham số ca",
     "reportOpen": "Báo cáo bàn giao",
     "close": "Đóng",
@@ -57,8 +56,8 @@
       "title": "Không tải được danh sách ca",
       "hint": "Kiểm tra kết nối rồi thử lại."
     },
-    "filter": {
-      "all": "Tất cả"
+    "find": {
+      "id": "Lọc theo mã"
     },
     "statusValue": {
       "open": "Đang mở",
@@ -239,7 +238,8 @@
       "differenceReason": "Lý do chênh lệch",
       "closeNote": "Ghi chú đóng ca",
       "decisionNote": "Ghi chú quyết định",
-      "ownHint": "Bạn không tự duyệt"
+      "ownHint": "Bạn không tự duyệt",
+      "chipAria": "{{label}}, {{count}} yêu cầu"
     },
     "report": {
       "title": "Báo cáo bàn giao ca {{id}}",
@@ -330,13 +330,11 @@
     "sharedCashDrawer-label": "Dùng một két chung",
     "duplicateCheck": "Lệnh này đã được xử lý ở lần gửi trước, nhưng không chắc là cùng nội dung bạn vừa nhập. Hãy tải lại và kiểm tra dữ liệu rồi làm lại nếu cần.",
     "mineLoadError": "Không tải được ca của bạn",
-    "tabAll": "Tất cả ca",
-    "tabRequests": "Chờ duyệt",
     "openedSince": "Mở từ {{at}}",
     "openNew": "Mở ca mới",
     "addNote": "Thêm ghi chú",
     "viewUnclosed": "Xem ca chưa đóng",
-    "unclosedAlwaysShown": "Ca chưa đóng luôn hiện, kể cả ngoài khoảng ngày.",
+    "unclosedAlwaysShown": "Ca chưa đóng luôn hiện, kể cả ngoài khoảng ngày; lọc theo Giờ đóng hoặc Loại đóng thì chỉ còn ca đã đóng.",
     "thresholdAhead": "Vượt ngưỡng {{threshold}}: cần người thứ hai duyệt.",
     "pendingPayoutHint": "Hãy nhờ người thứ hai xác nhận hoặc huỷ khoản.",
     "diffWord": {
@@ -366,14 +364,60 @@
     },
     "closedDone": "Đã đóng ca",
     "lines": {
-      "title": "Chi tiết",
-      "note": "Ghi chú",
-      "empty": "Không có dòng nào",
       "loadError": "Không tải được chi tiết",
       "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
-      "reservation": "Đơn #{{id}}",
+      "view": "Xem",
       "open": "Xem chi tiết {{label}}",
-      "hint": "Bấm để xem chi tiết"
-    }
+      "hint": "Bấm để xem chi tiết",
+      "dialogTitle": "Chi tiết tiền mặt trong ca",
+      "tabLabel": "{{name}} ({{count}}) · {{amount}}",
+      "tab": {
+        "receipt": "Thu",
+        "refund": "Hoàn",
+        "drop": "Nộp két",
+        "payout": "Chi"
+      },
+      "find": {
+        "order": "Mã đơn, tên khách, phòng",
+        "recipient": "Người nhận",
+        "content": "Nội dung",
+        "reason": "Lý do",
+        "ref": "Mã tham chiếu",
+        "amount": "Số tiền"
+      },
+      "searching": "Đang nạp…",
+      "col": {
+        "tick": "Đã đối chiếu",
+        "order": "Đơn · Khách · Phòng",
+        "method": "Phương thức / nội dung"
+      },
+      "sortBy": "Sắp xếp theo {{column}}",
+      "sortAsc": "đang tăng dần",
+      "sortDesc": "đang giảm dần",
+      "tickAll": "Tick cả trang để đối chiếu",
+      "tickRow": "Đã đối chiếu: {{what}}",
+      "room": "P.{{code}}",
+      "openOrder": "Mở chi tiết đơn {{ref}}",
+      "total": "Cộng {{count}} dòng = số ở phiếu đóng ca: {{amount}}",
+      "filtered": "Đang lọc: {{count}} dòng · {{amount}}",
+      "ticked": "Đã tick {{count}} dòng = {{amount}}",
+      "pager": "Phân trang các dòng tiền mặt",
+      "noMatch": "Không có dòng khớp",
+      "noMatchHint": "Thử bỏ bớt ô lọc hoặc gõ ngắn hơn.",
+      "clearFind": "Xoá lọc",
+      "emptyKind": {
+        "receipt": "Chưa có khoản thu tiền mặt nào trong ca này.",
+        "refund": "Chưa hoàn tiền mặt cho khách nào trong ca này.",
+        "drop": "Chưa nộp két lần nào trong ca này.",
+        "payout": "Chưa chi tiền mặt khoản nào trong ca này."
+      }
+    },
+    "lookupButton": "Tra cứu ca",
+    "lookupTitle": "Tra cứu ca",
+    "requestsButton": "Chờ duyệt",
+    "requestsButtonCount": "Chờ duyệt ({{count}})",
+    "requestsTitle": "Yêu cầu đóng ca",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} ca"
   }
 }

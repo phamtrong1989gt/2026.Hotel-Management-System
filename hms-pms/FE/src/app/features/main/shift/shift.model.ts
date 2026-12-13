@@ -3,6 +3,11 @@
 /** Cỡ trang mặc định của danh sách ca / yêu cầu (R-10-05-3, R-10-03-18); máy chủ kẹp tối đa 100. */
 export const SHIFT_PAGE_SIZE = 50;
 
+/** Cỡ trang của bảng «Chi tiết tiền mặt trong ca» (mục đầu là mặc định; khớp `ShiftRules.CashLinePageSize` / `CashLineMaxPageSize`). */
+export const SHIFT_LINE_PAGE_SIZES = [10, 20, 50] as const;
+/** Số ký tự tối đa của một ô lọc chữ (khớp `ShiftRules.CashLineFindMaxLength`). */
+export const SHIFT_LINE_FIND_MAX = 100;
+
 /** Độ dài tối đa của lý do / ghi chú (BR-M10-103). */
 export const SHIFT_TEXT_MAX = 500;
 
@@ -116,6 +121,11 @@ export interface ShiftCloseSheetDTO {
   totalPayout: number;
   expectedCash: number;
   differenceThreshold?: number | null;
+  /** Số dòng làm nên bốn tổng trên (cùng điều kiện lọc ở máy chủ — decisions #52). */
+  cashInCount: number;
+  cashOutCount: number;
+  dropCount: number;
+  payoutCount: number;
 }
 
 /** Loại khoản của «Tiền trong ca» có chi tiết (khớp `ShiftCashLinesCommand.Kind` ở máy chủ). */
@@ -131,6 +141,48 @@ export interface ShiftCashLineDTO {
   content: string;
   note?: string | null;
   reservationId?: number;
+  amount: number;
+  /** Mã đặt phòng của giao dịch; vắng với khoản nộp két / chi (decisions #52). */
+  reservationRef?: string | null;
+  /** Tên người đặt. */
+  guestName?: string | null;
+  /** Số phòng; vắng khi giao dịch không gắn phòng. */
+  roomCode?: string | null;
+}
+
+/** Cột sắp của bảng «Chi tiết»: giờ ghi · «Đơn» (thu / hoàn) hoặc «Người nhận» (nộp két / chi) · số tiền. */
+export type ShiftLineSort = 'time' | 'who' | 'amount';
+export type ShiftSortDir = 'asc' | 'desc';
+
+/**
+ * Giá trị LỌC THEO CỘT ở hàng lọc của bảng «Chi tiết» (chỉ chứa ô CÓ giá trị; tên ô = khoá cột = tên tham số gửi máy chủ): `who` — thu / hoàn: mã đơn, tên người đặt, số phòng; nộp két / chi: người nhận ·
+ * `content` — phương thức / nội dung · lý do · `ref` — mã tham chiếu (chỉ thu / hoàn) · `amount` — số tiền bằng đúng, giữ NGUYÊN CHỮ người dùng gõ (`parseAmountFind` đổi ra số khi gửi). Các ô là «và».
+ */
+export type ShiftLineFind = { who?: string; content?: string; ref?: string; amount?: string };
+
+/** Một lời gọi `GET Shift/GetCashLines` (trang tính từ 1). */
+export interface ShiftCashLinesQuery {
+  kind: ShiftLineKind;
+  find: ShiftLineFind;
+  sort: ShiftLineSort;
+  dir: ShiftSortDir;
+  pageIndex: number;
+  pageSize: number;
+}
+
+/** Một trang dòng chi tiết: `total` / `amount` = số dòng + tổng tiền KHỚP ô lọc; `allCount` / `allAmount` = của CẢ khoản (số ở phiếu đóng ca). */
+export interface ShiftCashLinesPageDTO {
+  items: ShiftCashLineDTO[];
+  total: number;
+  amount: number;
+  allCount: number;
+  allAmount: number;
+}
+
+/** Một dòng đã tick «đã đối chiếu» — chỉ giữ trên màn, không lưu. */
+export interface ShiftTick {
+  id: number;
+  kind: ShiftLineKind;
   amount: number;
 }
 

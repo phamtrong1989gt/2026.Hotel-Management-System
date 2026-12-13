@@ -1,22 +1,22 @@
 // close/shift-close-form.component.ts — «Hộp Đóng ca» của chủ ca (form-dialog, dialog-md; F-10-02, M4; dev 2026-12-12: bấm «Đóng ca» mở popup nhập số đếm). Đóng ca MỘT bước (decisions #39): hộp tự đọc phiếu đóng ca
-// (`GET Shift/GetCloseSheet`, quyền Close) khi mở nên số tiền phải có trong két luôn mới; gõ số đếm thấy thiếu / thừa ngay; nút chính là «Đóng ca» (vượt ngưỡng: «Gửi duyệt», D3) — nút đó chính là lời xác nhận, không hỏi thêm hộp nữa.
+// (`GET Shift/GetCloseSheet`, quyền Close) khi mở nên số tiền phải có trong két luôn mới; thân hộp = `parts/shift-close-body` (bảng phép tính, bấm khoản mở hộp Chi tiết chồng lên — decisions #52); gõ số đếm thấy thiếu / thừa ngay; nút chính là «Đóng ca» (vượt ngưỡng: «Gửi duyệt», D3) — nút đó chính là lời xác nhận, không hỏi thêm hộp nữa.
 // `requestId` theo ý định; ERR-STATE (số két đã đổi / ca đã đổi) ⇒ giữ số đang gõ, nạp lại phiếu, báo màn nạp lại; từ chối khác giữ hộp và giá trị. Thành công ⇒ `data.onClosed(kết quả)` để trang nạp lại và báo.
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
-import { GSkeletonComponent } from '@ui/states';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
-import { formatMoneyVi } from '@core/utils/money.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
-import { SHIFT_CODES, SHIFT_TEXT_MAX, ShiftCloseSheetDTO, ShiftDTO, ShiftSaveResultDTO } from '../shift.model';
+import { SHIFT_CODES, SHIFT_TEXT_MAX, ShiftCloseSheetDTO, ShiftDTO, ShiftLineKind, ShiftSaveResultDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
 import { buildClosePayload, cleanText, differenceOf, fingerprintOf, isWholeMoney, mustStop, needsApproval, outcomeKind } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
+import { openShiftCashLines } from '../lines/shift-cash-lines-dialog.component';
+import { ShiftCloseBodyComponent } from '../parts/shift-close-body.component';
 
 export interface ShiftCloseData {
   dto: ShiftDTO | null;
@@ -34,7 +34,7 @@ export interface ShiftCloseData {
 @Component({
   selector: 'app-shift-close-form',
   templateUrl: './shift-close-form.component.html',
-  imports: [SharedModule, GSkeletonComponent],
+  imports: [SharedModule, ShiftCloseBodyComponent],
   providers: [ShiftService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -54,6 +54,8 @@ export class ShiftCloseFormComponent extends BaseDialogModuleComponent<ShiftDTO,
   private readonly openedHotel = this.roleContext.currentDepartment;
   private sheetSubscription?: Subscription;
   private destroyed = false;
+  private openingLines = false;
+  private cancelLines?: () => void;
 
   /** Dựng form (số đếm, lý do chênh lệch, ghi chú) và bộ giữ mã RequestIntent riêng cho lệnh Đóng ca. */
   constructor(
@@ -85,6 +87,7 @@ export class ShiftCloseFormComponent extends BaseDialogModuleComponent<ShiftDTO,
   ngOnDestroy(): void {
     this.destroyed = true;
     this.sheetSubscription?.unsubscribe();
+    this.cancelLines?.();
   }
 
   /** Đổi khách sạn giữa chừng ⇒ đóng hộp (không đóng ca bằng số của khách sạn cũ). */
@@ -92,11 +95,10 @@ export class ShiftCloseFormComponent extends BaseDialogModuleComponent<ShiftDTO,
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Nạp phiếu đóng ca; lỗi ⇒ báo «Thử lại» (không đóng được bằng số chưa chắc). Số đang gõ được giữ. */
+  /** Nạp phiếu đóng ca; đọc LẠI thì giữ phiếu cũ trên màn tới khi có dữ liệu mới (không chớp khung chờ, không mất focus). Lỗi ⇒ báo «Thử lại» (không đóng được bằng số chưa chắc). Số đang gõ được giữ. */
   loadSheet(): void {
     this.sheetSubscription?.unsubscribe();
-    this.sheetState = 'loading';
-    this.sheet = null;
+    if (!this.sheet) this.sheetState = 'loading';
     this.sheetSubscription = this.service.closeSheet().subscribe({
       next: (res) => {
         const sheet = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<ShiftCloseSheetDTO>(res) : null;
@@ -126,11 +128,15 @@ export class ShiftCloseFormComponent extends BaseDialogModuleComponent<ShiftDTO,
     return difference !== null && needsApproval(difference, this.sheet?.differenceThreshold);
   }
 
-  /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn; trống ⇒ dấu gạch. */
-  money(value: number | null | undefined): string { return value === null || value === undefined ? '—' : formatMoneyVi(value, { maxDecimals: 0 }); }
-
-  /** Số không dấu của chênh lệch (chữ «Thiếu / Thừa» nói chiều). */
-  abs(value: number): string { return this.money(Math.abs(value)); }
+  /** Bấm một khoản ở bảng phép tính: mở hộp Chi tiết CHỒNG lên, đúng thẻ (đóng lại về hộp Đóng ca, số đang gõ giữ nguyên). */
+  openLines(kind: ShiftLineKind): void {
+    if (this.openingLines) return;
+    this.cancelLines = openShiftCashLines(this.dialog, this.service, {
+      dto: null, modulePrefix: this.data.modulePrefix, moduleName: this.data.moduleName, roleKey: this.data.roleKey, kind, sheet: this.sheet,
+      // Có dòng mới ghi trong lúc hộp mở ⇒ số phải có trong két đã đổi: đọc lại phiếu ở đây và báo trang.
+      onStale: () => { this.loadSheet(); this.data.onStale?.(); },
+    }, (busy) => { this.openingLines = busy; });
+  }
 
   /** Số tiền nguyên đồng từ 0, tối đa 13 chữ số (trống do `required` lo). */
   private wholeMoneyRule(control: AbstractControl): { [key: string]: unknown } | null {

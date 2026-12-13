@@ -1,0 +1,5 @@
+// mine/shift-mine.component.scss — CHỈ bố cục. Cột phải («Tiền trong ca» + «Kết thúc ca») RỘNG HƠN mặc định của lõi (`.g-sidebar`: minmax(0, 1fr) clamp(280px, 30%, 420px)) để bảng phép tính vừa MỘT dòng ở mọi nhãn
+// (dev 2026-12-12 «tiền trong ca cho rộng hơn»; decisions #52): sàn 25rem = nhãn dài nhất + cột số + cột mũi tên + viền + lề thẻ; trần 35rem. Lõi chưa có biến cho bề rộng cột phải.
+// Luật của component có độ ưu tiên cao hơn `.g-sidebar` (một lớp) nên thắng; luật xếp một cột ở ≤ 960px của lõi cũng bị thắng ⇒ lặp lại ở đây.
+.sm__grid { grid-template-columns: minmax(0, 1fr) clamp(25rem, 34%, 35rem); }
+@media (max-width: 960px) { .sm__grid { grid-template-columns: 1fr; } }

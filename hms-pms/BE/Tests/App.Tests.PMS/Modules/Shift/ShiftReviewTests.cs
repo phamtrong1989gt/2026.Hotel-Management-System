@@ -196,6 +196,7 @@ public sealed class ShiftReviewTests : IDisposable
     [Fact]
     public async Task GetSetting_DemNguoiKhacNhauBangDistinct_MotNguoiNhieuCaChiTinhMot()
     {
+        _rig.SetSetting(1, shared: false);   // mỗi người một két: hai người cùng mở ca (CF-44 mặc định BẬT — decisions Shift #49)
         await _rig.OpenAsync(ShiftRig.Owner, 100m);
         await _rig.Request(ShiftRig.Owner).Service.Close(new CloseShiftCommand { CountedCash = 100m, ExpectedCashSeen = 100m, RequestId = "c1" });
         await _rig.Request(ShiftRig.Owner).Service.Open(_rig.OpenCommand(100m, "o2"));

@@ -1,0 +1,40 @@
+// parts/shift-cash-lines-view — chỉ token của lõi, không màu / cỡ cứng, không !important.
+// LUẬT DEV 2026-12-12 «cố định head các danh sách để ko lo lỗi scroll»: đầu bảng + hàng lọc luôn dính đỉnh, cuộn chỉ xảy ra TRONG khung bảng, thân hộp KHÔNG cuộn thay (không hai thanh cuộn lồng nhau);
+// hàng thẻ, chân bảng và nút ở chân hộp luôn thấy. Làm bằng MỘT chuỗi flex dọc có chiều cao xác định (cùng cách `fix-page--fill` > `.g-fill` > `<g-simple-table fillHeight>` của lõi, mẫu: tab Giao dịch của Đơn đặt phòng
+// + hộp Thêm dịch vụ của Folio):  .slv (cao xác định)  >  g-tabs (cao tự nhiên)  +  .slv__wrap (lấp phần còn lại, min-block-size 0)  >  g-simple-table fillHeight (khung cuộn duy nhất)  +  g-table-footer (cao tự nhiên).
+:host { display: block; }
+
+// Chiều cao XÁC ĐỊNH theo khung nhìn: khung nhìn − khoảng neo đỉnh hộp (`--g-dialog-top`, lõi mặc định 8vh) − phần chrome của hộp, kẹp giữa 16rem và 40rem.
+// `--slv-offset` = đầu hộp 49px + chân hộp 57px + lề trên / dưới của `mat-dialog-content` 40px (= 146px) + chừa = 13,5rem (chiều cao bảng đã duyệt ở bản mẫu); lõi chặn thân `mat-dialog-content` ở
+// «khung nhìn − đỉnh − 160px» (_custom.scss, `.cdk-overlay-pane:is(.dialog-md…)`), nên khung này luôn NHỎ HƠN trần đó ⇒ thân hộp không có gì để cuộn, mặt hộp (`overflow-y: auto` của Material) cũng không.
+// Dưới 16rem (cửa sổ cao < ~ 500px) thân hộp buộc phải cuộn — chấp nhận, hơn là cắt mất bảng.
+.slv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-3);
+  block-size: clamp(16rem, calc(100vh - var(--g-dialog-top, 8vh) - var(--slv-offset, 13.5rem)), 40rem);
+}
+.slv > g-tabs { flex: 0 0 auto; }
+
+// Khung bảng + chân bảng: lấp phần còn lại của `.slv`. `min-block-size: 0` để flex được phép co nhỏ hơn nội dung; `overflow: hidden` chỉ cắt viền bo — việc cuộn nằm ở khung của `g-simple-table` (fillHeight).
+// Chân bảng giữ cao tự nhiên (`flex: 0 0 auto`) nên đếm · lọc · tick · phân trang luôn thấy.
+.slv__wrap { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; overflow: hidden; }
+.slv__footer { flex: 0 0 auto; }
+
+// «Đơn · Khách · Phòng»: mã đơn và nhãn phòng giữ nguyên chữ, TÊN KHÁCH nhận phần dư và cắt «…» (tên rất dài không đẩy cột khác).
+.slv__who { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
+.slv__who > g-button, .slv__who > .g-badge { flex: 0 0 auto; }
+.slv__guest { flex: 1 1 0; min-inline-size: 0; }
+
+// Dấu chờ nhỏ ở chân bảng (cạnh «Đang lọc»).
+.slv__busy { display: inline-flex; align-items: center; gap: var(--g-space-2); }
+
+// Cụm «Đang lọc · Đã tick» trong chân bảng (hai khe idle / extra của lõi): hẹp thì tự xuống dòng ngay trong cụm.
+.slv__idle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-1) var(--g-space-3); min-inline-size: 0; }
+
+// Ô tick (tiêu đề + từng dòng): trải trọn cột 3rem rồi canh giữa (cùng cách cột tick của lưới phòng ở Đơn đặt phòng); hàng bảng gọn không được cao hơn hàng chữ.
+// KHÔNG ĐỂ GÌ NHÔ RA khỏi dòng cuối: khung cuộn của bảng (`overflow: auto`) tính cả phần nhô của phần tử con vào vùng cuộn, nên chỉ nhô vài px ở dòng cuối cũng sinh thanh cuộn dọc 8px
+// (dev 2026-12-12 «nét sẫm ở mép phải đúng chỗ hết dòng cuối»: vùng chạm 48px của Material + vòng 32px nhô ≈ 10px ⇒ thumb gần kín + phần track #666 lộ ra). Nên: tắt vùng chạm 48px,
+// vòng tick 24px (vừa trong ô dòng chữ 28px: 24 − 2 × 3 = 18px bố cục, nhô ≤ 3px mỗi phía < đệm ô 4px).
+.slv__tick { display: flex; justify-content: center; margin-inline: calc(var(--g-space-3) * -1); overflow-x: clip; }
+.slv__tick ct-checkbox { --mat-checkbox-state-layer-size: 24px; --mat-checkbox-touch-target-display: none; margin-block: calc(var(--g-space-1) * -0.75); }

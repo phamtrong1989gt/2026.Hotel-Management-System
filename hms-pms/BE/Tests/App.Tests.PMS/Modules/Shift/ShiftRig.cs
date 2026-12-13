@@ -46,6 +46,7 @@ public sealed class ShiftRig : IDisposable
     public ShiftRig()
     {
         Base = new RoomServiceRig();
+        Base.Connection.CreateCollation(AccentInsensitiveFilter.Collation, (a, b) => string.Compare(a, b, StringComparison.OrdinalIgnoreCase));   // SQLite không có collation SQL Server (ô lọc «Chi tiết tiền mặt»)
         SeedHotel(1, Dept1);
         SeedHotel(2, Dept2);
     }
@@ -53,9 +54,12 @@ public sealed class ShiftRig : IDisposable
     public RoomServiceRig Base { get; }
 
     /// <summary>Dựng một «yêu cầu» của người dùng <paramref name="userId"/> ở khách sạn của đơn vị <paramref name="departmentId"/>.</summary>
-    public ShiftRequest Request(int userId = Owner, int departmentId = Dept1, bool namedUsers = false)
+    public ShiftRequest Request(int userId = Owner, int departmentId = Dept1, bool namedUsers = false, Action<string>? sql = null)
     {
-        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        var options = new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection);
+        if (sql is not null)
+            options.LogTo(sql, [DbLoggerCategory.Database.Command.Name]);
+        var db = new ProbeOperationalContext(options.Options);
         _owned.Add(db);
         var hotel = new HotelContext(new FakeCurrentUserService(departmentId), Base.Users, Base.Resolver, NullLogger<HotelContext>.Instance);
         hotel.PrefetchAsync().GetAwaiter().GetResult();
@@ -94,11 +98,22 @@ public sealed class ShiftRig : IDisposable
     }
 
     /// <summary>Thêm một giao dịch của ca (Total âm = thu, dương = chi).</summary>
-    public int Transaction(int shiftId, decimal total, bool isCash = true, bool hasRealCash = true, int serviceId = 1, string serviceName = "Tiền mặt", int hotelId = 1, string? dateSystem = null)
+    public int Transaction(int shiftId, decimal total, bool isCash = true, bool hasRealCash = true, int serviceId = 1, string serviceName = "Tiền mặt", int hotelId = 1, string? dateSystem = null,
+        int reservationId = 1, int? roomId = null, string? paymentRef = null, string? createdDate = null)
         => Base.SeedRaw("Transaction",
-            ("HotelId", hotelId), ("ReservationId", 1), ("ServiceId", serviceId), ("ServiceName", serviceName), ("IsDiscountTrans", 0), ("Nature", 2), ("IsCash", isCash ? 1 : 0), ("BillType", 0),
+            ("HotelId", hotelId), ("ReservationId", reservationId), ("RoomId", roomId), ("PaymentRef", paymentRef), ("ServiceId", serviceId), ("ServiceName", serviceName), ("IsDiscountTrans", 0), ("Nature", 2), ("IsCash", isCash ? 1 : 0), ("BillType", 0),
             ("Page", 1), ("Price", "0.0"), ("Quantity", "1.0"), ("TaxRate", "0.0"), ("ServiceRate", "0.0"), ("TotalDiscount", "0.0"), ("TotalFirstTax", "0.0"), ("TotalService", "0.0"),
-            ("TotalTax", "0.0"), ("Total", Number(total)), ("IsNET", 0), ("DateSystem", dateSystem ?? Stamp), ("ShiftId", shiftId), ("HasRealCash", hasRealCash ? 1 : 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
+            ("TotalTax", "0.0"), ("Total", Number(total)), ("IsNET", 0), ("DateSystem", dateSystem ?? Stamp), ("ShiftId", shiftId), ("HasRealCash", hasRealCash ? 1 : 0), ("CreatedDate", createdDate ?? Stamp), ("CreatedUser", 0));
+
+    /// <summary>Thêm một đơn đặt phòng (mã đơn + tên người đặt) và trả Id — nguồn của cột «Đơn · Khách» trong «Chi tiết tiền mặt».</summary>
+    public int Reservation(string bookingReference, string guest, int hotelId = 1)
+        => Base.SeedRaw("Reservation",
+            ("HotelId", hotelId), ("BookingReference", bookingReference), ("Status", 3), ("PartnerId", 0), ("PartnerGroupId", 0), ("OrdererFullName", guest), ("RentalType", 0), ("IsHold", 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
+
+    /// <summary>Thêm một phòng (số phòng <paramref name="code"/>) và trả Id.</summary>
+    public int Room(string code, int hotelId = 1)
+        => Base.SeedRaw("Room",
+            ("HotelId", hotelId), ("ZoneId", 0), ("FloorId", 0), ("RoomTypeId", 0), ("Code", code), ("HousekeepingStatus", 0), ("Order", 1), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
 
     public int ShiftDefinition(int hotelId, string name, string start, string end, bool active = true, int order = 1)
         => Base.SeedRaw("ShiftDefinition",
@@ -113,9 +128,9 @@ public sealed class ShiftRig : IDisposable
         => Base.Execute($"UPDATE \"ShiftSetting\" SET DifferenceThreshold = {Number(threshold)} WHERE HotelId = {hotelId}");
 
     /// <summary>Thêm một khoản nộp két (type 0) / chi (type 1) của ca; <paramref name="approval"/>: null · 0 chờ · 1 đã xác nhận · 2 bị từ chối.</summary>
-    public int Movement(int shiftId, int type, decimal amount, string reason, bool voided = false, int? approval = null, string? recipient = null, string? businessDate = null)
+    public int Movement(int shiftId, int type, decimal amount, string reason, bool voided = false, int? approval = null, string? recipient = null, string? businessDate = null, string? createdDate = null)
         => Base.SeedRaw("ShiftCashMovement",
-            ("HotelId", 1), ("ShiftId", shiftId), ("Type", type), ("Amount", Number(amount)), ("Reason", reason), ("Recipient", recipient), ("IsVoided", voided ? 1 : 0), ("ApprovalStatus", approval), ("CreatedDate", Stamp), ("BusinessDate", businessDate), ("CreatedUser", Owner));
+            ("HotelId", 1), ("ShiftId", shiftId), ("Type", type), ("Amount", Number(amount)), ("Reason", reason), ("Recipient", recipient), ("IsVoided", voided ? 1 : 0), ("ApprovalStatus", approval), ("CreatedDate", createdDate ?? Stamp), ("BusinessDate", businessDate), ("CreatedUser", Owner));
 
     public void PendingPayout(int shiftId, decimal amount)
         => Base.SeedRaw("ShiftCashMovement",

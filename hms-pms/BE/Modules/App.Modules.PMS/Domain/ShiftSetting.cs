@@ -30,7 +30,7 @@ public class ShiftSetting : IAggregateRoot, IHotelScoped
     /// <summary>CF-24 (BỎ ở decisions #47 — còn ca đang mở thì luôn CHẶN Đóng ngày, không còn «kéo qua ngày mới»): KHÔNG còn đọc / ghi / hiển thị; giữ cột để khỏi đổi CSDL. Mặc định true.</summary>
     public bool AllowOtherShiftCarryOver { get; set; } = true;
 
-    /// <summary>CF-44: true = két chung, số bàn giao theo ca Closed gần nhất của khách sạn (R-10-06-8). Mặc định false.</summary>
+    /// <summary>CF-44: true = két chung, số bàn giao theo ca Closed gần nhất của khách sạn (R-10-06-8). Khi khách sạn CHƯA có dòng, ứng dụng dùng mặc định true (<c>ShiftRules.DefaultSharedCashDrawer</c>, decisions #49); dòng đã lưu giữ đúng giá trị đã chọn. Cột CSDL không đổi (dòng chỉ được tạo bởi lệnh Lưu, luôn ghi tường minh).</summary>
     public bool SharedCashDrawer { get; set; }
 
     /// <summary>CF-45: số giờ tối đa của ca 1..168; trống = 24 (R-10-06-9).</summary>

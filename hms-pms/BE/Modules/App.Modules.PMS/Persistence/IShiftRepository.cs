@@ -30,6 +30,14 @@ public interface IShiftRepository : IEntityBaseRepository<Shift>, IRoutedReposit
     Task<int> CountDistinctUsersAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// Hàm làm gì: mã các người dùng có ít nhất một ca ở khách sạn đang làm việc (DISTINCT, không nạp ca) — nguồn cho ô lọc «Người dùng» / «Chủ ca».
+    /// Tham số: <paramref name="ct"/> — token huỷ. Trả về: danh sách mã người dùng. Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném (fail-closed).
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mã người dùng có ca.</returns>
+    Task<List<int>> GetUserIdsAsync(CancellationToken ct = default);
+
+    /// <summary>
     /// Hàm làm gì: đếm ca CÙNG khách sạn theo trạng thái cho hàng chip của «Tất cả ca» bằng MỘT câu GROUP BY. Tham số: <paramref name="predicate"/> — điều kiện lọc (đã gồm mọi bộ lọc trừ trạng thái); <paramref name="ct"/> — token huỷ.
     /// Trả về: từ điển «trạng thái → số ca» chỉ gồm trạng thái có ca. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ ném (fail-closed).
     /// </summary>

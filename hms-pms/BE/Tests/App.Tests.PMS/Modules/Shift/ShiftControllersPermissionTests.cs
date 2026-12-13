@@ -16,6 +16,8 @@ public sealed class ShiftControllersPermissionTests
         ["GetById"] = "Detail",                 // báo cáo bàn giao ca
         ["SearchTransactions"] = "Detail",
         ["SearchCloseRequests"] = "Index",
+        ["CountCloseRequests"] = "Index",       // hàng chip «Chờ duyệt»
+        ["SearchUsers"] = "Index",              // ô lọc «Người dùng» / «Chủ ca»
         ["GetCloseRequestById"] = "Detail",
         ["GetSetting"] = "Index",
         ["Open"] = "Open",                      // K26

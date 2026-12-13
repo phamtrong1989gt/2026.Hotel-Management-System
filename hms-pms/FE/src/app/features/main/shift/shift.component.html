@@ -1,22 +1,7 @@
-<!-- shift.component.html — đầu trang = HÀNG TAB (U21; gạch chân, không dùng pill để không giống nhóm nút liền khối) + nút trang cùng hàng; tiêu đề trang là h1 ẩn.
-     Mỗi tab một thành phần: «Ca của tôi» giữ sống (ẩn bằng [hidden]), hai lưới dựng khi vào tab. -->
+<!-- shift.component.html — đầu trang (icon + «Ca làm việc», nút bên phải) rồi «Ca của tôi»; «Tra cứu ca» / «Chờ duyệt» mở hộp (lookup/, decisions #53). -->
 <div class="fix-page">
   <div class="box-sh">
-    <h1 class="g-sr-only">{{ 'shift.title' | translate }}</h1>
-    <div class="g-cluster g-cluster--between sw-head">
-      <g-tabs size="lg" headerOnly [tabs]="tabs" [selectedIndex]="tabIndex" (selectedIndexChange)="selectTab($event)" />
-      <g-header [icon]="''" [title]="''" [actions]="pageActions" [roleCheck]="roleCheck" />
-    </div>
-    @if (mineOpened) {
-      <div [hidden]="view !== 'mine'">
-        <app-shift-mine (changed)="loadPendingCount()" (viewUnclosed)="selectView('list')" />
-      </div>
-    }
-    @if (view === 'list') {
-      <app-shift-list class="g-fill" />
-    }
-    @if (view === 'requests') {
-      <app-shift-close-request class="g-fill" (changed)="loadPendingCount()" />
-    }
+    <g-header [icon]="'schedule'" [title]="'shift.title' | translate" [actions]="pageActions" [roleCheck]="roleCheck" />
+    <app-shift-mine (changed)="loadPendingCount()" (viewUnclosed)="openLookup('list')" />
   </div>
 </div>

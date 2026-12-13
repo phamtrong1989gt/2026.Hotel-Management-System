@@ -36,6 +36,30 @@ const current = (over = {}) => ({
   requestDifferenceReason: null, requestCloseNote: null, requestCreatedDate: null, ...over,
 });
 
+test('lọc Giờ đóng: bỏ khoảng Giờ mở MẶC ĐỊNH, thôi lọc thì đặt lại; khoảng người dùng tự chọn giữ nguyên', () => {
+  const applied = { openedAtFrom: '2026-12-07', openedAtTo: '2026-12-13' };
+  const params = { ...applied, closedAtFrom: '2026-12-07', closedAtTo: '2026-12-07' };
+  assert.equal(u.syncOpenedWindow(params, applied, false), true);
+  assert.deepEqual(params, { closedAtFrom: '2026-12-07', closedAtTo: '2026-12-07' }, 'ca mở trước khoảng mặc định không bị cắt');
+
+  // Đang lọc Giờ đóng rồi tự chọn lại đúng khoảng mặc định: giữ, không xoá lần nữa.
+  Object.assign(params, applied);
+  assert.equal(u.syncOpenedWindow(params, applied, true), true);
+  assert.equal(params.openedAtFrom, '2026-12-07');
+
+  const own = { openedAtFrom: '2026-12-01', openedAtTo: '2026-12-13', closedAtFrom: '2026-12-07' };
+  assert.equal(u.syncOpenedWindow(own, applied, false), true);
+  assert.equal(own.openedAtFrom, '2026-12-01', 'khoảng tự chọn được giữ');
+
+  const cleared = {};
+  assert.equal(u.syncOpenedWindow(cleared, applied, true), false);
+  assert.deepEqual(cleared, applied, 'thôi lọc Giờ đóng ⇒ về khoảng mặc định');
+
+  const oneShift = { id: 5, closedAtFrom: '2026-12-07' };
+  assert.equal(u.syncOpenedWindow(oneShift, null, false), true, 'đang xem một ca: không có khoảng để bỏ');
+  assert.deepEqual(oneShift, { id: 5, closedAtFrom: '2026-12-07' });
+});
+
 // ── (1) số tiền / lý do ────────────────────────────────────────────────────
 test('số tiền: nguyên từ 0 tới 13 chữ số; âm / thập phân / quá 13 chữ số / không phải số bị từ chối', () => {
   for (const ok of [0, 1, 1_000_000, 9_999_999_999_999]) assert.equal(u.isWholeMoney(ok), true, String(ok));
@@ -165,8 +189,9 @@ test('tham số: công tắc «Dùng …» suy từ cột không trống; công 
   assert.equal(u.settingUnchanged({ ...form, differenceThreshold: 200 }, dto()), false);
   assert.equal(u.settingUnchanged({ ...form, useRecount: false }, dto()), false);
   // Chưa có dòng tham số: máy chủ có thể bỏ hẳn cột trống (undefined) — công tắc vẫn TẮT, không bật với ô giá trị trống.
-  const bare = u.settingFormOf({ hasRow: false, sharedCashDrawer: false });
+  const bare = u.settingFormOf({ hasRow: false, sharedCashDrawer: true });   // máy chủ trả két chung = bật khi chưa có dòng (decisions #49)
   assert.deepEqual([bare.useThreshold, bare.useLimit, bare.useRecount], [false, false, false]);
+  assert.equal(bare.sharedCashDrawer, true, 'form lấy đúng giá trị máy chủ trả');
 });
 
 test('tham số: lỗi theo ô chỉ khi công tắc BẬT (câu khoá i18n khớp máy chủ)', () => {
@@ -212,7 +237,7 @@ test('ngày lọc mặc định 6 ngày trước → hôm nay; khoảng ngày sa
   assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-11-29' }), false);
 });
 
-test('một trang ba tab: ?view= hợp lệ thắng; mở sâu ?shiftId= vào «Tất cả ca»; còn lại «Ca của tôi»', () => {
+test('liên kết sâu: ?view= hợp lệ thắng; ?shiftId= mở hộp «Tra cứu ca»; còn lại chỉ «Ca của tôi»', () => {
   for (const view of ['mine', 'list', 'requests']) assert.equal(u.shiftViewOf(view, null), view);
   assert.equal(u.shiftViewOf(null, null), 'mine');
   assert.equal(u.shiftViewOf('la', null), 'mine');
@@ -220,7 +245,7 @@ test('một trang ba tab: ?view= hợp lệ thắng; mở sâu ?shiftId= vào «
   assert.equal(u.shiftViewOf('requests', '12'), 'requests');
 });
 
-test('đường dẫn cũ «yêu cầu đóng ca» → tab «Chờ duyệt», giữ shiftId (Đóng ngày NA-08)', () => {
+test('đường dẫn cũ «yêu cầu đóng ca» → hộp «Chờ duyệt», giữ shiftId (Đóng ngày NA-08)', () => {
   assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests'), '/manage/r/shift?view=requests');
   assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests?shiftId=12'), '/manage/r/shift?view=requests&shiftId=12');
   assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests?x=1'), '/manage/r/shift?view=requests');
@@ -290,4 +315,84 @@ test('systemDayToDate: «dd/MM/yyyy» của thanh trên cùng → Date 00:00; th
   assert.equal(u.systemDayToDate('2026-12-01'), null, 'sai dạng');
   assert.equal(u.systemDayToDate('31/02/2026'), null, 'ngày không có thật');
   assert.deepEqual(u.defaultDateRange(u.systemDayToDate('01/12/2026')), { from: '2026-11-25', to: '2026-12-01' }, 'khoảng 6 ngày kết thúc ở Ngày HT');
+});
+
+// ── (13) hộp «Chi tiết tiền mặt trong ca» (decisions #52) ─────
+const sheet = { cashInCount: 3, totalCashIn: 300, cashOutCount: 1, totalCashOut: 50, dropCount: 0, totalDrop: 0, payoutCount: 2, totalPayout: 70 };
+
+test('lời gọi mặc định của một thẻ: mới nhất trước, trang 1, không lọc, 10 dòng', () => {
+  assert.deepEqual(u.defaultLineQuery(m.SHIFT_LINE_KIND.Drop), { kind: 2, find: {}, sort: 'time', dir: 'desc', pageIndex: 1, pageSize: 10 });
+  assert.equal(u.defaultLineQuery(m.SHIFT_LINE_KIND.Receipt, 50).pageSize, 50);
+});
+
+test('tham số GetCashLines: ô trống bỏ hẳn, chữ cắt khoảng trắng, số 0 vẫn gửi; ô «Số tiền» đọc thành số; nộp két / chi không gửi mã tham chiếu', () => {
+  const base = u.defaultLineQuery(m.SHIFT_LINE_KIND.Receipt);
+  assert.deepEqual(u.lineQueryParams(base), { kind: 0, sortBy: 'time', sortType: 'desc', pageIndex: 1, pageSize: 10 });
+  assert.deepEqual(u.lineQueryParams({ ...base, find: { who: '  an ', content: ' ', ref: 'VNP', amount: '0' } }),
+    { kind: 0, sortBy: 'time', sortType: 'desc', pageIndex: 1, pageSize: 10, who: 'an', ref: 'VNP', amount: 0 });
+  assert.equal('ref' in u.lineQueryParams({ ...u.defaultLineQuery(m.SHIFT_LINE_KIND.Payout), find: { ref: 'x' } }), false);
+  assert.equal(u.lineQueryParams({ ...base, find: { amount: '300.000 đ' } }).amount, 300000);
+  assert.equal('amount' in u.lineQueryParams({ ...base, find: { amount: 'abc' } }), false);
+});
+
+test('ô lọc «Số tiền»: 300000 · 300.000 · 300,000 · có đ / khoảng trắng đều là ba trăm nghìn; nhóm sai thì không đọc được', () => {
+  for (const text of ['300000', '300.000', '300,000', '300 000', ' 300.000đ ', '300.000 ₫', '300,000 Đ']) assert.equal(u.parseAmountFind(text), 300000, text);
+  assert.equal(u.parseAmountFind('1.234.567'), 1234567);
+  assert.equal(u.parseAmountFind('0'), 0);
+  for (const text of ['', '   ', null, undefined]) assert.equal(u.parseAmountFind(text), null);
+  for (const text of ['abc', '30.00', '300.00', '3.0000', '1,000.000', '12-000', '-5', '1.5', 'đ', '99999999999999']) assert.equal(u.parseAmountFind(text), null, text);
+});
+
+test('ô «Số tiền» không đọc được: không dòng nào khớp (không bỏ ô lọc rồi hiện cả khoản); tổng của khoản giữ nguyên', () => {
+  const page = { items: [{ id: 1 }], total: 1, amount: 300, allCount: 3, allAmount: 900 };
+  assert.equal(u.unreadableAmountFind({ amount: '30.00' }), true);
+  assert.equal(u.unreadableAmountFind({ amount: '300.000' }), false);
+  assert.equal(u.unreadableAmountFind({ amount: '  ' }), false);
+  assert.deepEqual(u.applyUnreadableAmount({ amount: 'abc' }, page), { items: [], total: 0, amount: 0, allCount: 3, allAmount: 900 });
+  assert.equal(u.applyUnreadableAmount({ amount: '300' }, page), page);
+  assert.equal(u.hasLineFind({ amount: 'abc' }), true, 'còn «Xoá lọc»');
+});
+
+test('tick «đã đối chiếu»: nạp lại mà số dòng hoặc tổng của khoản đổi thì bỏ tick của khoản đó', () => {
+  assert.equal(u.ticksStale(undefined, { allCount: 3, allAmount: 300 }), false, 'lượt đọc đầu');
+  assert.equal(u.ticksStale({ allCount: 3, allAmount: 300 }, { allCount: 3, allAmount: 300 }), false, 'chỉ lọc / sắp / đổi trang');
+  assert.equal(u.ticksStale({ allCount: 3, allAmount: 300 }, { allCount: 2, allAmount: 300 }), true);
+  assert.equal(u.ticksStale({ allCount: 3, allAmount: 300 }, { allCount: 3, allAmount: 200 }), true);
+});
+
+test('mã ca gửi máy chủ: chỉ số nguyên dương trong tầm int', () => {
+  assert.equal(u.shiftIdOf(12), 12);
+  assert.equal(u.shiftIdOf(' 12 '), 12);
+  assert.equal(u.shiftIdOf('2147483647'), 2147483647);
+  for (const value of [0, -1, 1.5, '0', '-3', '1e3', '12a', 'abc', '', null, undefined, '2147483648', NaN]) assert.equal(u.shiftIdOf(value), null, String(value));
+});
+
+test('có ô lọc / số của một khoản / trang lệch phiếu', () => {
+  assert.equal(u.hasLineFind({}), false);
+  assert.equal(u.hasLineFind({ who: '  ' }), false);
+  assert.equal(u.hasLineFind({ amount: '0' }), true);
+  assert.equal(u.isTransactionLineKind(1), true);
+  assert.equal(u.isTransactionLineKind(2), false);
+  assert.deepEqual(u.lineFigures(sheet, 0), { count: 3, amount: 300 });
+  assert.deepEqual(u.lineFigures(sheet, 1), { count: 1, amount: 50 });
+  assert.deepEqual(u.lineFigures(sheet, 2), { count: 0, amount: 0 });
+  assert.deepEqual(u.lineFigures(sheet, 3), { count: 2, amount: 70 });
+  assert.equal(u.lineFigures(null, 0), null);
+  assert.equal(u.linesDifferFromSheet(sheet, 0, { allCount: 3, allAmount: 300 }), false);
+  assert.equal(u.linesDifferFromSheet(sheet, 0, { allCount: 4, allAmount: 300 }), true);
+  assert.equal(u.linesDifferFromSheet(sheet, 0, { allCount: 3, allAmount: 301 }), true);
+  assert.equal(u.linesDifferFromSheet(null, 0, { allCount: 9, allAmount: 9 }), false, 'chưa có phiếu thì không coi là lệch');
+});
+
+test("lookupFlexWidth: cột nhận phần dư của bảng trong hộp — rộng theo cửa sổ (trần 1440), không hẹp hơn mức sàn", () => {
+  assert.equal(u.lookupFlexWidth(130, 1114, 1366), "172px");
+  assert.equal(u.lookupFlexWidth(130, 1114, 1920), "246px", "hộp không rộng quá 1440px");
+  assert.equal(u.lookupFlexWidth(130, 1114, 1024), "130px", "màn hẹp: giữ mức sàn, bảng cuộn ngang");
+  assert.equal(u.lookupFlexWidth(180, 972, 1366), "314px");
+});
+
+test("userFilterOptions: chỉ tên; trùng tên mới kèm mã", () => {
+  assert.deepEqual(u.userFilterOptions([{ id: 1, displayName: "An" }, { id: 2, displayName: "Bình" }, { id: 3, displayName: "An" }]),
+    [{ id: 1, name: "An (#1)" }, { id: 2, name: "Bình" }, { id: 3, name: "An (#3)" }]);
+  assert.deepEqual(u.userFilterOptions(null), []);
 });

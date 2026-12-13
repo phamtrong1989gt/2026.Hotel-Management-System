@@ -10,4 +10,13 @@ public class ShiftCloseRequestSearchPagedCommand : BaseSearchPagedCommand
 
     /// <summary>Lọc đúng yêu cầu của một ca.</summary>
     public int? ShiftId { get; set; }
+
+    /// <summary>Lọc theo chủ ca (người gửi yêu cầu) — ô lọc cột «Chủ ca».</summary>
+    public int? UserId { get; set; }
+
+    /// <summary>Gửi từ ngày (ngày hệ thống lúc gửi, gồm đầu mút) — ô lọc cột «Giờ gửi».</summary>
+    public DateOnly? CreatedDateFrom { get; set; }
+
+    /// <summary>Gửi đến ngày (gồm đầu mút).</summary>
+    public DateOnly? CreatedDateTo { get; set; }
 }

@@ -1,4 +1,4 @@
-// shift.service.ts — gọi 21 endpoint của `api/main/Shift` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId); KHÔNG create / edit / delete / export của khung (BE không có).
+// shift.service.ts — gọi 22 endpoint của `api/main/Shift` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId); KHÔNG create / edit / delete / export của khung (BE không có).
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -7,9 +7,10 @@ import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  ClosePayload, DecidePayload, ShiftCashLineDTO, ShiftCloseSheetDTO, ShiftLineKind, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SaveSettingPayload, ShiftCloseRequestDTO, ShiftCurrentDTO, ShiftDTO, ShiftDifferenceResultDTO,
-  ShiftOpenContextDTO, ShiftReportDTO, ShiftSaveResultDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO, ShiftTransactionDTO, ViewDifferencePayload, WithdrawPayload,
+  ClosePayload, DecidePayload, ShiftCashLinesPageDTO, ShiftCashLinesQuery, ShiftCloseSheetDTO, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SaveSettingPayload, ShiftCloseRequestDTO, ShiftCurrentDTO, ShiftDTO, ShiftDifferenceResultDTO,
+  ShiftOpenContextDTO, MinUserRef, ShiftReportDTO, ShiftSaveResultDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO, ShiftTransactionDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
+import { lineQueryParams } from './shift.util';
 
 @Injectable()
 export class ShiftService extends BaseCrudService<ShiftDTO, OpenShiftPayload> {
@@ -28,9 +29,9 @@ export class ShiftService extends BaseCrudService<ShiftDTO, OpenShiftPayload> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCloseSheetDTO>>(this.url + '/GetCloseSheet'));
   }
 
-  /** Gọi API chi tiết một khoản của «Tiền trong ca» (quyền Close, ca đang mở của chính mình): mới nhất trước, tối đa 100 dòng. */
-  cashLines(kind: ShiftLineKind): Observable<ApiResponseData<ShiftCashLineDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashLineDTO[]>>(this.url + '/GetCashLines', this.appCommon.getHeaders({ kind, pageIndex: 1, pageSize: 100 })));
+  /** Gọi API một trang chi tiết của một khoản trong «Tiền trong ca» (quyền Close, ca đang mở của chính mình): lọc theo cột, sắp, phân trang ở máy chủ. */
+  cashLines(query: ShiftCashLinesQuery): Observable<ApiResponseData<ShiftCashLinesPageDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashLinesPageDTO>>(this.url + '/GetCashLines', this.appCommon.getHeaders(lineQueryParams(query))));
   }
 
   /** Gọi API ngữ cảnh hộp Mở ca. */
@@ -53,9 +54,19 @@ export class ShiftService extends BaseCrudService<ShiftDTO, OpenShiftPayload> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftTransactionDTO[]>>(this.url + '/SearchTransactions', this.appCommon.getHeaders({ shiftId, pageIndex, pageSize })));
   }
 
+  /** Người có ca ở khách sạn đang làm việc (ô lọc «Người dùng» / «Chủ ca»). */
+  searchUsers(): Observable<ApiResponseData<MinUserRef[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<MinUserRef[]>>(this.url + '/SearchUsers'));
+  }
+
   /** Gọi API danh sách yêu cầu đóng ca. */
   searchCloseRequests(params: Record<string, unknown>): Observable<ApiResponseData<ShiftCloseRequestDTO[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCloseRequestDTO[]>>(this.url + '/SearchCloseRequests', this.appCommon.getHeaders(params)));
+  }
+
+  /** Số yêu cầu đóng ca theo từng trạng thái (cùng bộ lọc với danh sách, bỏ lọc trạng thái) cho hàng chip. */
+  countCloseRequests(params: Record<string, unknown>): Observable<ApiResponseData<{ status: number | null; count: number }[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<{ status: number | null; count: number }[]>>(this.url + '/CountCloseRequests', this.appCommon.getHeaders(params)));
   }
 
   /** Gọi API xem một yêu cầu đóng ca. */

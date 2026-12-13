@@ -1,4 +1,5 @@
 <!-- report/shift-report.component.html — M15 «Báo cáo bàn giao ca» (dialog-fullscreen, chỉ đọc, KHÔNG footer lưu; ux/kinds/detail-dialog). SÁU khối theo thứ tự R-10-05-12; nút «In báo cáo» CHỈ ở màn này (hộp in của trình duyệt), công tắc «In kèm danh sách giao dịch» (không lưu, mặc định tắt).
+     Chân hộp: «Đóng cưỡng bức» chỉ cho ca đang mở của người khác khi có quyền ForceClose (decisions #54).
      UI/UX + bố cục in A4 HOÃN (ui-debt.md): ct-info + g-simple-table có sẵn, không SCSS riêng. Ca chưa đóng ⇒ dòng «Bản tạm»; chủ ca của ca chưa đóng ⇒ sáu số «ẩn tới khi đóng ca». -->
 <g-dialog-header [data]="data" [title]="titleText" icon="description" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -86,6 +87,9 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  @if (mayForceClose) {
+    <g-button type="outlined" color="danger" icon="gavel" [disabled]="appendixBusy" (click)="openForceClose()">{{ 'shift.force.open' | translate }}</g-button>
+  }
   @if (report && appendixAllowed) {
     <g-button type="text" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="appendixBusy" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
   }

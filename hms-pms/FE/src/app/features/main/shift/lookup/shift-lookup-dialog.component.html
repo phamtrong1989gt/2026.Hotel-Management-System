@@ -1,0 +1,14 @@
+<!-- lookup/shift-lookup-dialog.component.html — hộp «Tra cứu ca» / «Chờ duyệt» (decisions #53): đầu hộp, đúng danh sách sẵn có (bảng cuộn trong khung cao cố định, đầu bảng dính), chân hộp = «Đóng». -->
+<g-dialog-header [data]="data" [title]="(data.view === 'list' ? 'shift.lookupTitle' : 'shift.requestsTitle') | translate" [icon]="data.view === 'list' ? 'manage_search' : 'fact_check'" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @if (data.view === 'list') {
+      <app-shift-list class="g-stack g-stack--sm" [initialShiftId]="data.shiftId" (changed)="data.onChanged()" />
+    } @else {
+      <app-shift-close-request class="g-stack g-stack--sm" [initialShiftId]="data.shiftId" (changed)="data.onChanged()" />
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" buttonType="button" (click)="close()">{{ 'button.close' | translate }}</g-button>
+</mat-dialog-actions>

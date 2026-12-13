@@ -1,4 +1,5 @@
 using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Persistence;
 using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Application;
@@ -30,14 +31,13 @@ public interface ITransactionCashReader
     Task<APIResponse<List<ShiftTransactionDTO>>> ListAsync(int shiftId, int pageIndex, int pageSize, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: một trang dòng thu HOẶC hoàn tiền mặt của ca, mới nhất trước (decisions #41) — CÙNG điều kiện với <see cref="AggregateAsync"/> (tiền mặt thật, bỏ cặp chết của lệnh chia) nên tổng các dòng = <c>CashIn</c> / <c>CashOut</c>.
-    /// Tham số: <paramref name="shiftId"/> — mã ca; <paramref name="receipts"/> — true = thu (Total âm), false = hoàn (Total dương); trang và cỡ trang đã chuẩn hoá. Trả về: trang kèm tổng số dòng; số tiền dương. Tác dụng phụ: chỉ đọc.
+    /// Hàm làm gì: một trang dòng thu HOẶC hoàn tiền mặt của ca (decisions #41, #52) — CÙNG điều kiện với <see cref="AggregateAsync"/> (tiền mặt thật, bỏ cặp chết của lệnh chia) nên tổng cả khoản = <c>CashIn</c> / <c>CashOut</c>.
+    /// Tham số: <paramref name="shiftId"/> — mã ca; <paramref name="receipts"/> — true = thu (Total âm), false = hoàn (Total dương); <paramref name="filter"/> — ô lọc, cột sắp, trang đã chuẩn hoá. Trả về: trang kèm số dòng + tổng khớp lọc và của cả khoản; số tiền dương. Tác dụng phụ: chỉ đọc.
     /// </summary>
     /// <param name="shiftId">Mã ca.</param>
     /// <param name="receipts">true = thu của khách; false = hoàn cho khách.</param>
-    /// <param name="pageIndex">Trang (từ 1).</param>
-    /// <param name="pageSize">Cỡ trang.</param>
+    /// <param name="filter">Ô lọc, cột sắp, trang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang dòng chi tiết.</returns>
-    Task<APIResponse<List<ShiftCashLineDTO>>> ListCashLinesAsync(int shiftId, bool receipts, int pageIndex, int pageSize, CancellationToken ct = default);
+    Task<ShiftCashLinesPageDTO> ListCashLinesAsync(int shiftId, bool receipts, ShiftCashLineFilter filter, CancellationToken ct = default);
 }

@@ -23,6 +23,18 @@ public class ShiftCloseSheetDTO
     /// <summary>Chi tiền mặt trong ca.</summary>
     public decimal TotalPayout { get; set; }
 
+    /// <summary>Số giao dịch thu tiền mặt của khách (cùng điều kiện lọc với <see cref="TotalCashIn"/>; decisions #52).</summary>
+    public int CashInCount { get; set; }
+
+    /// <summary>Số giao dịch hoàn tiền cho khách (cùng điều kiện lọc với <see cref="TotalCashOut"/>).</summary>
+    public int CashOutCount { get; set; }
+
+    /// <summary>Số khoản nộp két (cùng điều kiện lọc với <see cref="TotalDrop"/>).</summary>
+    public int DropCount { get; set; }
+
+    /// <summary>Số khoản chi tiền mặt (cùng điều kiện lọc với <see cref="TotalPayout"/>).</summary>
+    public int PayoutCount { get; set; }
+
     /// <summary>Tiền mặt phải có trong két; gửi lại ở <c>ExpectedCashSeen</c> khi đóng ca.</summary>
     public decimal ExpectedCash { get; set; }
 

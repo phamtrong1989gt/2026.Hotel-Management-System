@@ -1,3 +1,4 @@
+using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -15,6 +16,7 @@ public partial class ShiftService
     private static readonly string[] _sortableShiftFields = ["Id", "OpenedAt", "ClosedAt", "OpeningCash", "Status"];
 
     private static readonly string[] _sortableRequestFields = ["Id", "CreatedDate", "Status"];
+    private static readonly StringComparer _userNameOrder = StringComparer.Create(CultureInfo.GetCultureInfo("vi-VN"), ignoreCase: true);
 
     /// <inheritdoc />
     /// <remarks>[Rule] R-10-01-29 / 30 / 31: ca chưa đóng của CHÍNH người đăng nhập; KHÔNG trả số tiền mặt phải có trong két / tổng thu / chi / chênh lệch (đọc ở <c>GetCloseSheet</c>). [Side-effect] Chỉ đọc.</remarks>
@@ -68,42 +70,17 @@ public partial class ShiftService
 
             var cash = await ComputeCashAsync(shift, ct);
             var setting = await GetSettingRowAsync(false, ct);
+            int[] ids = [shift.Id];
             return APIResponseWith<ShiftCloseSheetDTO>.StatusOk(new ShiftCloseSheetDTO
             {
                 ShiftId = shift.Id, OpeningCash = shift.OpeningCash, TotalCashIn = cash.Aggregate.CashIn, TotalCashOut = cash.Aggregate.CashOut,
                 TotalDrop = cash.Drop, TotalPayout = cash.Payout, ExpectedCash = cash.Expected, DifferenceThreshold = setting?.DifferenceThreshold,
+                CashInCount = cash.Aggregate.CashInCount, CashOutCount = cash.Aggregate.CashOutCount,
+                DropCount = await _cashMovements.CountAsync(ShiftMovementTotals.Drop(ids), ct),
+                PayoutCount = await _cashMovements.CountAsync(ShiftMovementTotals.Payout(ids), ct),
             });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftCloseSheetDTO>(ex); }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>[Rule] decisions #41: CHỈ ca đang mở của CHÍNH người đăng nhập (không nhận mã ca); loại khoản 0…3 (khác ⇒ «Bộ lọc không hợp lệ»); giao dịch lọc cùng điều kiện với tổng thu / hoàn, khoản nộp két / chi lọc bằng <see cref="ShiftMovementTotals"/> (cùng luật với tổng) nên cộng dòng = số trên phiếu; mới nhất trước, 50 / tối đa 100. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<List<ShiftCashLineDTO>>> GetCashLines(ShiftCashLinesCommand command, CancellationToken ct = default)
-    {
-        try
-        {
-            if (command.Kind is < 0 or > 3)
-                return APIResponseWith<List<ShiftCashLineDTO>>.WithMessage(false, ShiftRules.MsgFilterInvalid);
-            var shift = await FindMyUnclosedAsync(ct);
-            if (shift is null)
-                return APIResponseWith<List<ShiftCashLineDTO>>.WithMessage(false, ShiftRules.MsgNoOpenShift);
-            if (shift.Status != EShiftStatus.Open)
-                return APIResponseWith<List<ShiftCashLineDTO>>.WithMessage(false, ShiftRules.MsgStateFallback);
-
-            var page = Math.Max(command.PageIndex, 1);
-            var size = ListStandard.ClampPageSize(command.PageSize, ShiftRules.DefaultPageSize, ShiftRules.MaxPageSize);
-            if (command.Kind <= 1)
-                return await _cash.ListCashLinesAsync(shift.Id, command.Kind == 0, page, size, ct);
-
-            int[] ids = [shift.Id];
-            var data = await _cashMovements.SearchPagedAsync(
-                page, size, command.Kind == 2 ? ShiftMovementTotals.Drop(ids) : ShiftMovementTotals.Payout(ids),
-                q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
-            var rows = (data.Data ?? []).Select(x => new ShiftCashLineDTO { Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.BusinessDate, Content = x.Reason, Note = x.Recipient, Amount = x.Amount }).ToList();
-            return APIResponse<List<ShiftCashLineDTO>>.CreatePaged(rows, data.Total ?? rows.Count, size, page);
-        }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<List<ShiftCashLineDTO>>(ex); }
     }
 
     /// <inheritdoc />
@@ -114,7 +91,7 @@ public partial class ShiftService
         {
             var me = _currentUser.UserId;
             var setting = await GetSettingRowAsync(false, ct);
-            var shared = setting?.SharedCashDrawer == true;
+            var shared = ShiftRules.IsSharedDrawer(setting);
             var now = AppClock.Now;
             var dto = new ShiftOpenContextDTO { SharedCashDrawer = shared, ServerTime = now };
 
@@ -201,8 +178,10 @@ public partial class ShiftService
     /// <summary>Câu từ chối bộ lọc sai (trạng thái / người dùng ngoài miền, khoảng ngày ngược), null khi hợp lệ.</summary>
     private static (string Message, string? Field)? SearchError(ShiftSearchPagedCommand command)
     {
-        if (command.Status is > 2 || command.UserId is <= 0 || command.Id is <= 0)
+        if (command.Status is > 2 || command.CloseKind is > 1 || command.UserId is <= 0 || command.Id is <= 0)
             return (ShiftRules.MsgFilterInvalid, null);
+        if (command.ClosedAtFrom is { } closedFrom && command.ClosedAtTo is { } closedTo && closedTo < closedFrom)
+            return (ShiftRules.MsgDateRange, nameof(command.ClosedAtTo));
         if (command.OpenedAtFrom is { } from && command.OpenedAtTo is { } to && to < from)
             return (ShiftRules.MsgDateRange, nameof(command.OpenedAtTo));
         return null;
@@ -248,21 +227,36 @@ public partial class ShiftService
     }
 
     /// <inheritdoc />
+    /// <remarks>[Rule] Chỉ người CÓ CA ở khách sạn đang làm việc, chỉ mã và tên hiển thị; <paramref name="key"/> tìm không phân biệt hoa thường và dấu. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<APIResponse<List<ShiftUserLookupDTO>>> SearchUsersAsync(string? key, CancellationToken ct = default)
+    {
+        try
+        {
+            var names = await UserNamesAsync(await _shifts.GetUserIdsAsync(ct), ct);
+            var wanted = GuestReportMath.Fold(key);
+            var users = names.Where(x => wanted.Length == 0 || GuestReportMath.Fold(x.Value).Contains(wanted, StringComparison.Ordinal))
+                .OrderBy(x => x.Value, _userNameOrder).ThenBy(x => x.Key)
+                .Select(x => new ShiftUserLookupDTO { Id = x.Key, DisplayName = x.Value })
+                .ToList();
+            return new APIResponse<List<ShiftUserLookupDTO>> { Status = true, Data = users };
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<ShiftUserLookupDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
     /// <remarks>[Rule] R-10-03-17…20: lọc trạng thái / ca; mặc định <c>CreatedDate</c> tăng dần; với dòng của CHÍNH người xem KHÔNG trả <c>ExpectedCash</c> / <c>Difference</c>. [Side-effect] Chỉ đọc.</remarks>
     public async Task<APIResponse<List<ShiftCloseRequestDTO>>> SearchCloseRequestsAsync(ShiftCloseRequestSearchPagedCommand command, CancellationToken ct = default)
     {
         try
         {
-            if (command.Status is > 3 || command.ShiftId is <= 0)
-                return APIResponseWith<List<ShiftCloseRequestDTO>>.WithMessage(false, ShiftRules.MsgFilterInvalid);
-            var status = command.Status is { } s ? (EShiftCloseRequestStatus?)(EShiftCloseRequestStatus)s : null;
-            var shiftId = command.ShiftId;
+            if (CloseRequestError(command) is { } error)
+                return APIResponseWith<List<ShiftCloseRequestDTO>>.WithMessage(false, error.Message, error.Field);
             var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableRequestFields);
             var ascending = ListStandard.IsAscending(command.SortType);
 
             var data = await _closeRequests.SearchPagedAsync(
                 Math.Max(command.PageIndex, 1), ListStandard.ClampPageSize(command.PageSize, ShiftRules.DefaultPageSize, ShiftRules.MaxPageSize),
-                x => (status == null || x.Status == status) && (shiftId == null || x.ShiftId == shiftId),
+                CloseRequestFilter(command, withStatus: true),
                 q => string.IsNullOrEmpty(sortBy) ? q.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id) : (ascending ? q.OrderByDynamic(sortBy, true) : q.OrderByDynamic(sortBy, false)).ThenBy(x => x.Id),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<ShiftCloseRequest, ShiftCloseRequestDTO>(data);
@@ -271,6 +265,43 @@ public partial class ShiftService
             return result;
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ShiftCloseRequestDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Hàng chip trạng thái của hộp «Chờ duyệt»: cùng bộ lọc với danh sách TRỪ trạng thái; thứ tự Chờ duyệt · Đã duyệt · Từ chối · Đã rút. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<APIResponse<List<StatusCountDTO<EShiftCloseRequestStatus>>>> CountCloseRequestsAsync(ShiftCloseRequestSearchPagedCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            if (CloseRequestError(command) is { } error)
+                return APIResponseWith<List<StatusCountDTO<EShiftCloseRequestStatus>>>.WithMessage(false, error.Message, error.Field);
+            var counts = await _closeRequests.CountByStatusAsync(CloseRequestFilter(command, withStatus: false), ct);
+            var chips = StatusCountBuilder.Build(counts, [EShiftCloseRequestStatus.Pending, EShiftCloseRequestStatus.Approved, EShiftCloseRequestStatus.Rejected, EShiftCloseRequestStatus.Withdrawn]);
+            return APIResponseWith<List<StatusCountDTO<EShiftCloseRequestStatus>>>.StatusOk(chips);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EShiftCloseRequestStatus>>>(ex); }
+    }
+
+    /// <summary>Câu từ chối bộ lọc sai của yêu cầu đóng ca (trạng thái / ca / người gửi ngoài miền, khoảng ngày ngược), null khi hợp lệ.</summary>
+    private static (string Message, string? Field)? CloseRequestError(ShiftCloseRequestSearchPagedCommand command)
+    {
+        if (command.Status is > 3 || command.ShiftId is <= 0 || command.UserId is <= 0)
+            return (ShiftRules.MsgFilterInvalid, null);
+        if (command.CreatedDateFrom is { } first && command.CreatedDateTo is { } last && last < first)
+            return (ShiftRules.MsgDateRange, nameof(command.CreatedDateTo));
+        return null;
+    }
+
+    /// <summary>Điều kiện lọc yêu cầu đóng ca, dùng chung cho danh sách và số đếm trên chip. Ngày gửi = ngày hệ thống lúc gửi; yêu cầu cũ chưa có ⇒ ngày thật.</summary>
+    private static System.Linq.Expressions.Expression<Func<ShiftCloseRequest, bool>> CloseRequestFilter(ShiftCloseRequestSearchPagedCommand command, bool withStatus)
+    {
+        var status = withStatus && command.Status is { } s ? (EShiftCloseRequestStatus?)(EShiftCloseRequestStatus)s : null;
+        var shiftId = command.ShiftId;
+        var userId = command.UserId;
+        var sentFrom = command.CreatedDateFrom?.ToDateTime(TimeOnly.MinValue);
+        var sentBefore = command.CreatedDateTo?.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return x => (status == null || x.Status == status) && (shiftId == null || x.ShiftId == shiftId) && (userId == null || x.CreatedUser == userId)
+            && (sentFrom == null || (x.BusinessDate ?? x.CreatedDate) >= sentFrom) && (sentBefore == null || (x.BusinessDate ?? x.CreatedDate) < sentBefore);
     }
 
     /// <inheritdoc />

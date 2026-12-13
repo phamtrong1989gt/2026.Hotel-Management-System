@@ -6,6 +6,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { SHIFT_TEXT_MAX, ShiftDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
@@ -55,6 +57,14 @@ export class ShiftNoteDialogComponent extends BaseDialogModuleComponent<ShiftDTO
     this.form = this.fb.group({
       note: [null, [(c: AbstractControl) => (cleanText(c.value) === null ? { required: true } : null), Validators.maxLength(SHIFT_TEXT_MAX)]],
     });
+  }
+
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25); làm mới tài khoản CÙNG khách sạn thì giữ ghi chú đang gõ. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Gắn nhãn dịch cho ô ghi chú theo loại lệnh (hộp không nạp dữ liệu). */

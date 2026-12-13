@@ -1,0 +1,102 @@
+<!-- parts/shift-cash-lines-view — thân hộp «Chi tiết tiền mặt trong ca». Ghép từ doc-v3: tabs/tabs-header-only (thẻ chỉ đầu) · table/simple-table-find (HÀNG LỌC dưới tiêu đề: column.find, findValue, findChange, findDebounce)
+     · table/simple-table-header-filter (gSimpleHead: nút sắp + ô tick cả trang đặt TRONG tiêu đề cột) · table/simple-table-custom (ô tuỳ biến) · states/states-lifecycle (khung chờ, lỗi nạp, rỗng)
+     · g-table-footer (totalText · selection ⇒ «✕ Bỏ chọn» của lõi · phân trang). Bố cục khung = tab «Giao dịch» của Đơn đặt phòng (`reservation-transactions-tab`): MỘT khung `.g-table-wrap` = bảng `fillHeight` + chân bảng.
+     LUẬT ĐẦU BẢNG DÍNH (dev 2026-12-12): bảng LUÔN được vẽ — đầu bảng + hàng lọc dính đỉnh khung cuộn ở MỌI trạng thái; chờ nạp / lỗi / khoản rỗng / lọc không khớp chỉ thay phần DƯỚI hàng lọc (ô `emptyTemplate`). -->
+
+<!-- Phần dưới hàng lọc khi KHÔNG có dòng. Chờ lần nạp đầu · lỗi nạp (nút «Thử lại») · khoản không có dòng nào trong ca · lọc không khớp (nút «Xoá lọc» = về bộ lọc rỗng `{}`). -->
+<ng-template #emptyTpl>
+  @switch (view()) {
+    @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+    @case ('error') { <g-error-state title="shift.lines.loadError" [description]="errorMessage() || 'shift.lines.loadErrorHint'" (retry)="retry.emit()" /> }
+    @case ('emptyKind') { <g-empty-state compact icon="payments" [title]="'shift.lines.emptyKind.' + tabId()" /> }
+    @default { <g-empty-state compact icon="search_off" title="shift.lines.noMatch" description="shift.lines.noMatchHint" actionLabel="shift.lines.clearFind" (action)="clearFind()" /> }
+  }
+</ng-template>
+
+<!-- Trạng thái ở chân bảng, dùng chung cho hai khe của lõi (không tick: `footer-idle`; có tick: `footer-extra`): «Đang lọc: M dòng · Y» khi có ô lọc + dấu chờ nhỏ khi nạp lại kéo dài. -->
+<ng-template #statusTpl>
+  @if (filtered() && page()) { <span class="g-text--sm">{{ filteredText() }}</span> }
+  <!-- Dấu chờ nhỏ: chỉ khi nạp lại kéo dài (hộp bọc đã chờ 250 ms) — dòng cũ còn nguyên, mờ nhẹ. -->
+  @if (mark()) {
+    <span class="slv__busy" role="status">
+      <mat-spinner class="spinner-xs" diameter="16" [attr.aria-label]="'shift.lines.searching' | translate" />
+      <span class="g-text--sm g-text--muted">{{ 'shift.lines.searching' | translate }}</span>
+    </span>
+  }
+</ng-template>
+
+<!-- Chuỗi chiều cao (xem scss): .slv cao xác định → thẻ (cao tự nhiên) + khung bảng (lấp phần còn lại) → bảng fillHeight (khung cuộn DUY NHẤT của hộp) + chân bảng (cao tự nhiên). -->
+<div class="slv">
+  <!-- Thẻ: tab KHÔNG đóng hộp; nhãn «Thu (12) · 11.540.000», thẻ 0 dòng vẫn hiện. Nội dung dưới đây là của thẻ đang chọn (headerOnly = chỉ vẽ hàng thẻ). -->
+  <g-tabs headerOnly [tabs]="tabs()" [selectedIndex]="tabIndex()" (selectedIndexChange)="pickTab($event)" />
+
+  <div class="g-table-wrap slv__wrap">
+    <!-- Lọc = HÀNG LỌC của bảng lõi (column.find ở TS): bảng KHÔNG tự lọc, chỉ phát (findChange) khi ngừng gõ 400 ms / Enter; máy chủ lọc theo từng cột. [findValue] là bộ lọc đang áp (đặt `{}` = xoá hết ô).
+         `stickyHeader` ghim tiêu đề + hàng lọc ở đỉnh; `fillHeight` cho bảng lấp phần còn lại của khung và tự cuộn (hai chiều) bên trong. -->
+    <g-simple-table class="pms-table-bordered" dense fixed stickyHeader fillHeight [framed]="false" [class.is-loading]="dim()"
+      [columns]="columns()" [rows]="rows()" [trackBy]="trackRow" [rowTone]="rowTone()" [emptyTemplate]="emptyTpl" caption="shift.lines.dialogTitle"
+      [findValue]="find()" (findChange)="onFind($event)" [findDebounce]="findDebounce">
+      <!-- Cột tick: ô ở tiêu đề tick / bỏ tick CẢ TRANG đang xem (ba trạng thái). Tick chỉ nằm trên màn: không lưu, không gọi máy chủ. -->
+      <ng-template gSimpleHead="tick">
+        <div class="slv__tick"><ct-checkbox [ngModel]="pageAll()" [indeterminate]="pageSome()" (ngModelChange)="tickPage($event)" [disabled]="rows().length === 0" [label]="''"
+          [attr.aria-label]="'shift.lines.tickAll' | translate" [matTooltip]="'shift.lines.tickAll' | translate" /></div>
+      </ng-template>
+      <ng-template gSimpleCell="tick" let-row>
+        <div class="slv__tick"><ct-checkbox [ngModel]="isTicked(row)" (ngModelChange)="tickRow(row, $event)" [label]="''" [attr.aria-label]="tickName(row)" /></div>
+      </ng-template>
+
+      <!-- Ba cột sắp được: nút chữ ngay trong tiêu đề, mũi tên chỉ chiều; bấm lại đảo chiều. Sắp / lọc / sang trang đều do máy chủ làm. -->
+      @for (key of sortKeys; track key) {
+        <ng-template [gSimpleHead]="key" let-column>
+          <g-button type="text" size="sm" color="neutral" [icon]="sortIcon(key)" iconPosition="end" [ariaLabel]="sortLabel(column.labelKey, key)" (click)="toggleSort(key)">{{ column.labelKey | translate }}</g-button>
+        </ng-template>
+      }
+
+      <!-- Giờ ghi: «ngày hệ thống + giờ trong ca» (decisions #43); rê chuột xem giờ máy thật (dòng quá nửa đêm vẫn thuộc ngày của ca). Cột này không có ô lọc. -->
+      <ng-template gSimpleCell="time" let-row>
+        <span class="g-num" [attr.title]="row.createdDate | date: 'dd/MM/yyyy HH:mm'">{{ at(row.dateSystem, row.createdDate) | date: 'dd/MM/yyyy HH:mm' }}</span>
+      </ng-template>
+
+      <!-- Thu / Hoàn: mã đơn (nút mở đơn; không có quyền xem đơn thì chỉ là chữ) · tên khách (cắt «…», rê chuột xem đủ) · phòng (nhãn; đơn chưa gán phòng thì không có nhãn). Nộp két / Chi: người nhận. -->
+      <ng-template gSimpleCell="who" let-row>
+        @if (isTx()) {
+          <div class="slv__who">
+            @if (row.reservationRef) {
+              @if (canOpenOrder()) {
+                <g-button type="text" size="sm" [ariaLabel]="'shift.lines.openOrder' | translate: { ref: row.reservationRef }" (click)="openOrder.emit(row)">{{ row.reservationRef }}</g-button>
+              } @else {
+                <span class="g-num">{{ row.reservationRef }}</span>
+              }
+            }
+            @if (row.guestName) { <span class="slv__guest g-text--truncate" [attr.title]="row.guestName">{{ row.guestName }}</span> }
+            @if (row.roomCode) { <span class="g-badge">{{ 'shift.lines.room' | translate: { code: row.roomCode } }}</span> }
+          </div>
+        } @else {
+          <div class="g-text--truncate" [attr.title]="row.note">{{ row.note }}</div>
+        }
+      </ng-template>
+      <!-- Thu / Hoàn: phương thức / nội dung. Nộp két / Chi: lý do. -->
+      <ng-template gSimpleCell="content" let-row><div class="g-text--truncate" [attr.title]="row.content">{{ row.content }}</div></ng-template>
+      <ng-template gSimpleCell="ref" let-row>
+        @if (row.note) { <div class="g-text--truncate" [attr.title]="row.note">{{ row.note }}</div> } @else { <span class="g-text--muted">—</span> }
+      </ng-template>
+      <ng-template gSimpleCell="amount" let-row><span class="g-num">{{ money(row.amount) }}</span></ng-template>
+    </g-simple-table>
+
+    <!-- Chân bảng LÕI: «Cộng N dòng = số ở phiếu đóng ca: X» (của CẢ khoản) + «Đang lọc: M dòng · Y» · khi có tick lõi tự đổi sang «✕ Bỏ chọn» (theo [selection]) và ẩn câu đếm, nên câu đếm + «Đã tick k dòng = Z» đặt thêm ở khe `footer-extra` · phân trang (chỉ khi hơn một trang cỡ nhỏ nhất). -->
+    <g-table-footer class="slv__footer" [selection]="selection()" [totalText]="totalText()">
+      <span footer-idle class="slv__idle">
+        <ng-container [ngTemplateOutlet]="statusTpl" />
+      </span>
+      <span footer-extra class="slv__idle" role="status">
+        <span class="g-text--sm">{{ totalText() }}</span>
+        <ng-container [ngTemplateOutlet]="statusTpl" />
+        <span class="g-text--sm g-text--strong">{{ tickedText() }}</span>
+      </span>
+      @if ((page()?.total ?? 0) > pageSizeOptions[0]) {
+        <mat-paginator footer-paginator class="paginator-table" [length]="page()?.total ?? 0" [pageIndex]="query().pageIndex - 1" [pageSize]="query().pageSize"
+          [pageSizeOptions]="pageSizeOptions" showFirstLastButtons [attr.aria-label]="'shift.lines.pager' | translate" (page)="onPage($event)"></mat-paginator>
+      }
+    </g-table-footer>
+  </div>
+</div>
