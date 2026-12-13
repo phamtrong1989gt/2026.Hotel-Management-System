@@ -28,7 +28,7 @@
       </div>
     }
     <section class="g-fg">
-      <div class="g-fg__head"><mat-icon>rule</mat-icon><h3 class="g-h6 g-m-0">{{ 'notification-rule.sectionApply' | translate }}</h3></div>
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">rule</mat-icon><span>{{ 'notification-rule.sectionApply' | translate }}</span></h3>
       <div class="g-form-row">
         <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
         <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
@@ -36,7 +36,7 @@
       </div>
     </section>
     <section class="g-fg">
-      <div class="g-fg__head"><mat-icon>description</mat-icon><h3 class="g-h6 g-m-0">{{ 'notification-rule.sectionTemplate' | translate }}</h3></div>
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">description</mat-icon><span>{{ 'notification-rule.sectionTemplate' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
         <div class="g-field">
           <ct-field type="select" [options]="controlOptions.templateId" [dataSource]="templateList" [optionFormat]="'{name}'" />

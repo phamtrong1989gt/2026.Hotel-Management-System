@@ -8,7 +8,7 @@
       @case ('missing') { <g-empty-state icon="search_off" title="partner-receipt.detail.missing" /> }
       @default {
         <section class="g-fg">
-          <div class="g-fg__head"><mat-icon>receipt_long</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.detail.groupReceipt' | translate }}</h3></div>
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'partner-receipt.detail.groupReceipt' | translate }}</span></h3>
           <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
           @if (linkText) {
             <p class="g-m-0 g-text--muted">{{ linkText }}</p>
@@ -16,7 +16,7 @@
         </section>
         @if (receipt?.kind === 0) {
           <section class="g-fg">
-            <div class="g-fg__head"><mat-icon>call_split</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.detail.groupAllocation' | translate }}</h3></div>
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">call_split</mat-icon><span>{{ 'partner-receipt.detail.groupAllocation' | translate }}</span></h3>
             @if ((receipt?.allocations?.length ?? 0) === 0) {
               <p class="g-text--muted g-m-0">{{ 'partner-receipt.detail.noAllocation' | translate }}</p>
             } @else {

@@ -10,7 +10,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP } from './_ts-loader.mjs';
 
@@ -107,13 +107,22 @@ test('UL23: đúng / sai trong form nhập là công tắc, có khoá nhãn -lab
   }
 });
 
-test('UL24: tiêu đề nhóm trong hộp có icon (khuôn g-fg__head)', () => {
+test('UL24: tiêu đề nhóm trong hộp có icon NẰM TRONG tiêu đề (h3.g-cluster) — icon đứng ngoài thì rớt xuống dòng riêng', () => {
   for (const f of ['guest-class/edit/guest-class-edit', 'service-type/edit/service-type-edit', 'notification-rule/edit/notification-rule-edit', 'notification-template/edit/notification-template-edit']) {
     const html = read(`${f}.component.html`);
-    const heads = [...html.matchAll(/<h3 class="g-h6 g-m-0">/g)].length;
+    const heads = [...html.matchAll(/<h3 class="g-h6 g-m-0(?: g-cluster)?">/g)].length;
     assert.ok(heads >= 2, `${f}: còn đủ nhóm`);
-    assert.equal([...html.matchAll(/<div class="g-fg__head"><mat-icon>[a-z_]+<\/mat-icon><h3 class="g-h6 g-m-0">/g)].length, heads, `${f}: mọi tiêu đề nhóm có icon`);
+    const icons = [...html.matchAll(/<h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">[a-z_]+<\/mat-icon><span>/g)].length;
+    assert.equal(icons, heads, `${f}: mọi tiêu đề nhóm có icon cùng dòng`);
   }
+});
+
+test('Tiêu đề nhóm: KHÔNG mẫu nào đặt mat-icon làm con trực tiếp của .g-fg__head (khung xếp DỌC, chỉ dành cho tiêu đề + mô tả)', () => {
+  // Lỗi dev bắt 2026-12-13: <div class="g-fg__head"><mat-icon>…</mat-icon><h3> ⇒ icon một dòng, tên một dòng. Cổng UL24 của lõi vẫn chấp nhận khuôn đó nên canh ở đây.
+  const bad = readdirSync(MAIN, { recursive: true })
+    .map((f) => String(f).replace(/\\/g, '/'))
+    .filter((f) => f.endsWith('.html') && /class="g-fg__head[^"]*">\s*<mat-icon/.test(read(...f.split('/'))));
+  assert.deepEqual(bad, []);
 });
 
 test('UL25: cellCategory dạng pill có icon cho MỌI giá trị enum của BE', () => {

@@ -8,16 +8,16 @@
       @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'stock.detail.missing'" /> }
       @default {
         <section class="g-fg">
-          <div class="g-fg__head"><mat-icon>swap_vert</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.movementDetail.groupMovement' | translate }}</h3></div>
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">swap_vert</mat-icon><span>{{ 'stock.movementDetail.groupMovement' | translate }}</span></h3>
           <ct-info [options]="movementInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
         </section>
         <section class="g-fg">
-          <div class="g-fg__head"><mat-icon>link</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.movementDetail.groupSource' | translate }}</h3></div>
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">link</mat-icon><span>{{ 'stock.movementDetail.groupSource' | translate }}</span></h3>
           <ct-info [options]="sourceInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="180px" />
           <ct-info [options]="noteInfo" layout="table" [bordered]="true" labelWidth="180px" />
         </section>
         <section class="g-fg">
-          <div class="g-fg__head"><mat-icon>history_edu</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.movementDetail.groupRecord' | translate }}</h3></div>
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">history_edu</mat-icon><span>{{ 'stock.movementDetail.groupRecord' | translate }}</span></h3>
           <ct-info [options]="recordInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
         </section>
       }

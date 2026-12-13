@@ -1,7 +1,7 @@
 <!-- parts/operations-report-print.component.html — khối in (hiện khi bấm In; bố cục A4 HOÃN — ui-debt.md). Đầu in theo F-15-05 «Bản in»; bảng g-simple-table đủ cột + hàng Tổng; Báo cáo nhanh = khối số. -->
 <section class="g-fg" [attr.aria-label]="'operations-report.printTitle' | translate">
   <div class="g-cluster g-gap-2">
-    <div class="g-fg__head"><mat-icon>print</mat-icon><h3 class="g-h6 g-m-0">{{ 'operations-report.printTitle' | translate }}</h3></div>
+    <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">print</mat-icon><span>{{ 'operations-report.printTitle' | translate }}</span></h3>
     <g-button size="sm" type="text" color="neutral" icon="close" (click)="closed.emit()">{{ 'operations-report.closePrint' | translate }}</g-button>
   </div>
   <div class="g-cluster g-gap-2">
