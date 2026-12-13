@@ -106,7 +106,7 @@ test('mẫu: đúng loại ô, MỘT nút Lưu (khoá theo canSaveNow), «Đặt
   assert.equal(html.split("'declaration-setting.save' |").length - 1, 1);
   assert.match(html, /\[disabled\]="!canSaveNow"[^>]*\(click\)="save\(\)"/);
   assert.match(html, /@if \(canEdit\) \{\s*<div class="g-form-actions">\s*@if \(changed\) \{/);
-  assert.match(html, /@if \(dto\?\.isDefault\)[\s\S]{0,120}declaration-setting\.usingDefaults/);
+  assert.match(html, /<p class="g-card__subtitle g-cluster"><span>\{\{ dto\.hotelName \}\}<\/span>@if \(dto\.isDefault\)[\s\S]{0,80}declaration-setting\.usingDefaults/);
 });
 
 test('thẻ số: ba ô LUÔN vẽ (không nằm trong @if tải / lỗi), lỗi có «Thử lại»; không có ô nhập mã quốc tịch (R-07-05-12)', () => {

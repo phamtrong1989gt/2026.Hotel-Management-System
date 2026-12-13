@@ -35,7 +35,7 @@ Chức năng thuộc §4 của tệp luồng `16_NEW_BusinessFlow.md` ("Hạn kh
 3. Hệ thống tính ba số khách theo loại (khách Việt Nam, khách nước ngoài, chưa xác định loại) và đọc quốc tịch được coi là trong nước (quốc tịch nội tệ, A-15); hiện chỉ đọc.
 
 **Sửa và lưu** (M07-F05-EDIT)
-1. Người dùng đổi một hoặc nhiều ô trong bảy tham số; giao diện sinh MỘT `RequestId` cho ý định này (khi mở form) và giữ nó khi bấm lại hoặc tải lại. Nút Lưu khoá khi có ô trống, ô ngoài miền hoặc cặp giờ sai thứ tự.
+1. Người dùng đổi một hoặc nhiều ô trong bảy tham số; giao diện sinh MỘT `RequestId` cho ý định này (khi mở form) và giữ nó khi bấm lại hoặc tải lại. Cặp giờ sai thứ tự thì khoá nút Lưu (ghi chú hiện sẵn); ô trống hoặc ngoài miền thì bấm Lưu hiện lỗi dưới ô và nhảy tới ô sai đầu tiên, không gửi.
 2. Bấm Lưu: máy chủ tra `RequestId` ở `CommandRequest` (đã Thành công thì trả kết quả cũ, không ghi lần hai), kiểm quyền, kiểm miền giá trị từng tham số và cặp giờ ở máy chủ.
 3. Hợp lệ: trong MỘT giao dịch, tạo hàng `StayDeclarationSetting` nếu khách sạn chưa có (điền `CreatedDate`, `CreatedUser`) hoặc cập nhật hàng hiện có (điền `UpdatedDate`, `UpdatedUser`); ghi nhật ký lõi một dòng cho mỗi tham số đổi; lưu kết quả ở `CommandRequest`.
 4. Nạp lại màn xem. Hạn của hồ sơ chưa khai báo tính theo giá trị mới ở lần truy vấn kế tiếp; không có đồng bộ nào khác.
@@ -71,7 +71,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
-| Ô trống hoặc ngoài miền (giờ ngoài 00:00–23:59, số giờ hạn ngoài 1–72, giờ giữ file ngoài 1–24, số năm ngoài 1–30, ngưỡng tuổi ngoài 0–18) | REQUIRED / OUT_OF_RANGE | Khoá nút Lưu, câu nêu khoảng hợp lệ dưới ô; gọi thẳng API thì máy chủ từ chối, không ghi [AI đề xuất câu chữ] |
+| Ô trống hoặc ngoài miền (giờ ngoài 00:00–23:59, số giờ hạn ngoài 1–72, giờ giữ file ngoài 1–24, số năm ngoài 1–30, ngưỡng tuổi ngoài 0–18) | REQUIRED / OUT_OF_RANGE | Câu nêu khoảng hợp lệ dưới ô, bấm Lưu nhảy tới ô sai; gọi thẳng API thì máy chủ từ chối, không ghi [AI đề xuất câu chữ] |
 | Giờ hạn sáng hôm sau không sớm hơn giờ hạn trong ngày | NEXT_DAY_NOT_BEFORE_CUTOFF | "Giờ hạn sáng hôm sau phải sớm hơn giờ hạn trong ngày"; khoá Lưu; máy chủ từ chối cùng thông điệp |
 | `FormatCode` không có trong các bộ chuyển đổi đã cài | FORMAT_CODE_INVALID | Máy chủ từ chối, không ghi [AI đề xuất tên mã và câu chữ] |
 | `HotelId` của lệnh khác khách sạn đang mở, hoặc khách sạn không còn | HOTEL_MISMATCH / NOT_FOUND | Từ chối ở máy chủ, không ghi; "Dữ liệu không tồn tại" khi khách sạn không còn |
@@ -104,7 +104,7 @@ Chức năng không đọc và không ghi bảng của module khác ngoài nhữ
 
 **Màn và luồng.** M1 Trang "Hạn khai báo và thời hạn lưu" (`settings-page`, trang, không phải hộp thoại) gồm hai thẻ: thẻ "Hạn khai báo và thời hạn lưu" (một `form`, bảy ô, ba nhóm, MỘT nút Lưu) và thẻ "Số khách theo loại" (chỉ đọc). Không có hộp xác nhận (cấu hình không phá huỷ, có hiệu lực ngay); không có màn thêm hay xoá vì mỗi khách sạn chỉ một hàng.
 
-**M1 — Trang cấu hình.** Màn đứng riêng, một mục menu riêng, `g-header` tiêu đề "Hạn khai báo và thời hạn lưu" (A-100, UI-07-05-9; gộp vào hàng tab chung của module "Khai báo lưu trú" theo UI-07-01-1 khi sinh các màn khai báo anh em). Dải hành động đầu trang: nút `Tải lại` (icon), `Lịch sử` (nhật ký thao tác của lõi lọc theo chức năng), trợ giúp. Dưới dải: dải `g-note` thông tin "Giá trị mặc định theo thông lệ, chờ pháp chế xác nhận"; khi khách sạn chưa có hàng thêm pill xám "Đang dùng mặc định".
+**M1 — Trang cấu hình.** Màn đứng riêng, một mục menu riêng, `g-header` tiêu đề "Hạn khai báo và thời hạn lưu" (A-100, UI-07-05-9; không chung hàng tab với "Khai báo lưu trú" — đợt gộp màn 2026-12-13 đã bỏ hàng tab đó, Declaration decisions #22). Dải hành động đầu trang: nút `Tải lại` (icon), `Lịch sử` (nhật ký thao tác của lõi lọc theo chức năng), trợ giúp. Dưới dải: dải `g-note` thông tin "Giá trị mặc định theo thông lệ, chờ pháp chế xác nhận"; khi khách sạn chưa có hàng thì pill xám "Đang dùng mặc định" nằm ở đầu thẻ 1, cạnh tên khách sạn (UI/UX đợt 5, không lơ lửng ngoài thẻ).
 
 *Thẻ 1 — Hạn khai báo và thời hạn lưu* (`form`, ba nhóm có tiêu đề, `.g-form-row` 3 cột; mỗi ô ghi chú dưới ô nói giá trị mặc định):
 | Nhóm | Ô (nhãn) | Bắt buộc | Loại ô và giới hạn | Ghi chú dưới ô |
@@ -117,7 +117,7 @@ Chức năng không đọc và không ghi bảng của module khác ngoài nhữ
 | Giấy tờ và định dạng | Ngưỡng tuổi không cần số giấy tờ | có | số nguyên 0–18, hậu tố "tuổi", mặc định 12 | "0 là không miễn khách nào; chỉ áp cho hồ sơ làm mới sau khi lưu" |
 | Giấy tờ và định dạng | Bộ chuyển đổi định dạng | không | ô chọn; giai đoạn 1 chỉ một mục "Mặc định (chạy thử)" | "Lô xuất tạo sau khi lưu dùng bộ này" |
 
-Cuối thẻ (`g-form-actions`, bên phải): nút `Đặt lại` (phụ; đưa mọi ô về giá trị đã lưu, hiện khi form đã sửa) và nút `Lưu` (chính; tooltip "Có hiệu lực ngay, không cần tải lại"; khoá khi form chưa hợp lệ hoặc đang xử lý; khi khách sạn chưa có hàng thì bật ngay cả khi chưa đổi ô nào để tạo hàng, AC-M07-049; khi đã có hàng thì khoá lúc chưa đổi). Lỗi ô hiện tooltip đỏ và câu nói cách sửa dưới ô, riêng lỗi cặp giờ hiện dưới ô "Giờ hạn sáng hôm sau": "Giờ hạn sáng hôm sau phải sớm hơn giờ hạn trong ngày". Lưu thành công: toast "Đã lưu cấu hình khai báo lưu trú", form về trạng thái chưa đổi. Lưu lỗi: giữ giá trị đã nhập, thông báo theo bảng Ngoại lệ. Rời trang khi còn sửa dở: hỏi bỏ thay đổi. Người chỉ có quyền xem: ô khoá, ẩn `Đặt lại` và `Lưu`.
+Cuối thẻ (`g-form-actions`, bên phải): nút `Đặt lại` (phụ; đưa mọi ô về giá trị đã lưu, hiện khi form đã sửa) và nút `Lưu` (chính; tooltip "Có hiệu lực ngay, không cần tải lại"; khoá khi đang xử lý, thiếu quyền hoặc cặp giờ sai thứ tự (có ghi chú hiện sẵn) — ô còn lỗi thì bấm Lưu hiện đủ lỗi dưới ô và nhảy tới ô sai đầu tiên, không khoá theo lỗi ô [UI/UX đợt 5, dev duyệt 2026-12-09 «ok duyệt, làm đi»]; khi khách sạn chưa có hàng thì bật ngay cả khi chưa đổi ô nào để tạo hàng, AC-M07-049; khi đã có hàng thì khoá lúc chưa đổi). Lỗi ô hiện tooltip đỏ và câu nói cách sửa dưới ô, riêng lỗi cặp giờ hiện dưới ô "Giờ hạn sáng hôm sau": "Giờ hạn sáng hôm sau phải sớm hơn giờ hạn trong ngày". Lưu thành công: toast "Đã lưu cấu hình khai báo lưu trú", form về trạng thái chưa đổi. Lưu lỗi: giữ giá trị đã nhập, thông báo theo bảng Ngoại lệ. Rời trang khi còn sửa dở: hỏi bỏ thay đổi. Người chỉ có quyền xem: ô khoá, ẩn `Đặt lại` và `Lưu`.
 
 *Thẻ 2 — Số khách theo loại* (chỉ đọc): hàng ba ô số (`g-stat-tile`): "Khách Việt Nam", "Khách nước ngoài", "Chưa xác định loại"; luôn vẽ đủ ba ô với "0" rồi điền khi tải xong, tải lại giữ số cũ, lỗi giữ ô và hiện "Thử lại" (`list.md` L6). Dưới hàng: dòng "Quốc tịch được coi là khách trong nước: Việt Nam (VN) — quốc tịch nội tệ" và ghi chú "Sửa ở danh mục quốc tịch của hệ thống; ô nhập mã quốc tịch không có ở đây". Phụ đề thẻ: "Khách còn hồ sơ khai báo hiệu lực, mỗi khách đếm một lần".
 

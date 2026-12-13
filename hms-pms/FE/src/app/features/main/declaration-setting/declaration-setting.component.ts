@@ -7,7 +7,7 @@
 // Khách sạn đổi giữa chừng (A-145, khuôn notification-setting): CHỈ khi đơn vị của vai trò THẬT SỰ đổi ⇒ tải lại (sửa dở thì hỏi; đang Lưu thì đợi vòng Lưu xong); Lưu DỪNG khi bản đọc lại
 // có `hotelId` khác bản đang hiện (không gộp, báo `declaration-setting.hotelChanged`). Rời trang giữa lúc Lưu, hoặc hộp «Bỏ thay đổi?» đang mở ⇒ vòng Lưu dừng sau `await`, không gửi (lessons #25).
 
-import { Component, DestroyRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
@@ -18,6 +18,7 @@ import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validato
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { fMoney } from '@core/utils/money.util';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { BaseMainModuleComponent, TableColumnConfig } from '@ui/base/base-main-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -66,6 +67,7 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
 
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly form: FormGroup = this.fb.group({
     domesticCutoffTime: [null, [Validators.required, patternWithMessage(TIME_PATTERN, 'declaration-setting.timeInvalid')]],
@@ -164,9 +166,19 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
   /** Đang lưu hoặc đang nạp (lại) cấu hình: form khoá vì bản nạp về sẽ đổ đè lên mọi ô. */
   get locked(): boolean { return this.saving || this.loading; }
 
-  /** Nút Lưu đang bật hay không (luật thuần `canSave` — UI-07-05-8). */
+  /**
+   * Nút Lưu đang bật hay không (luật thuần `canSave` — UI-07-05-8). `valid: true`: lỗi ô KHÔNG khoá nút (dev duyệt UI/UX đợt 5, 2026-12-09) —
+   * bấm khi còn ô sai thì `save()` hiện mọi lỗi và nhảy tới ô lỗi đầu; nút chỉ khoá theo trạng thái (không quyền, chưa nạp, đang lưu, chưa đổi gì).
+   */
   get canSaveNow(): boolean {
-    return canSave({ canEdit: this.canEdit, loaded: !!this.dto && !this.loading, valid: this.form.valid, saving: this.saving, isDefault: !!this.dto?.isDefault, changed: this.changed });
+    return canSave({ canEdit: this.canEdit, loaded: !!this.dto && !this.loading, valid: true, saving: this.saving, isDefault: !!this.dto?.isDefault, changed: this.changed });
+  }
+
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
   }
 
   /** Dòng «Quốc tịch được coi là khách trong nước…» (R-07-05-17); chưa tải được ⇒ rỗng. */
@@ -236,6 +248,7 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
       if (this.canEdit) this.form.markAllAsTouched();
       return;
     }
+    if (!this.form.valid) { await this.revealErrors(); return; }
     const hotelId = this.dto?.hotelId;   // khách sạn của những ô người dùng đang sửa — lượt đọc lại phải đúng khách sạn này
     this.saving = true;
     try {

@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `41840dc80a7992f1`
+- Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `0efdc89504e0a8fa`
 - Đã sinh 2026-11-28 (GEN) · sửa A-140 (2026-12-02) · sửa A-145 (2026-12-03, CHƯA ghi history — điều phối ghi): DTO trả `HotelId` (chỉ đọc); FE trang cấu hình dừng Lưu khi khách sạn đổi / trang huỷ / hộp «Bỏ thay đổi?» (hộp của lõi) đang mở, `onContextChanged` chỉ khi đơn vị thật sự đổi; BE bắt xung đột bằng helper lõi; decisions #14.
 - Test: BE `Modules/DeclarationSetting/` (+ `DeclarationSettingHotelIdTests`), FE node `declaration-setting-util` · `declaration-setting-wiring` · `declaration-setting-flow` (đột biến 8/8 đỏ).
 - Drift OPEN: 0

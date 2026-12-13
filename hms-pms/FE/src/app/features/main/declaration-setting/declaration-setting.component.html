@@ -4,20 +4,19 @@
   <div class="box-sh">
     <g-header [host]="this" [icon]="'timer'" />
 
-    <div class="g-stack">
+    <div class="g-stack g-stack--md">
       <div class="g-note g-note--info" role="status">
         <mat-icon>info</mat-icon>
         <div class="g-note__body"><span>{{ 'declaration-setting.legalNote' | translate }}</span></div>
       </div>
-      @if (dto?.isDefault) {
-        <div class="g-cluster"><span class="g-badge">{{ 'declaration-setting.usingDefaults' | translate }}</span></div>
-      }
 
       <section class="g-card g-card--titled">
         <div class="g-card__header">
           <div class="g-stack g-stack--xs g-min-w-0">
             <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'declaration-setting.cardSetting' | translate }}</span></h3>
-            @if (dto) { <p class="g-card__subtitle">{{ dto.hotelName }}</p> }
+            @if (dto) {
+              <p class="g-card__subtitle g-cluster"><span>{{ dto.hotelName }}</span>@if (dto.isDefault) { <span class="g-badge">{{ 'declaration-setting.usingDefaults' | translate }}</span> }</p>
+            }
           </div>
         </div>
 
@@ -72,7 +71,7 @@
             <p class="g-card__subtitle">{{ 'declaration-setting.cardCountsHint' | translate }}</p>
           </div>
         </div>
-        <div class="g-card__body g-stack">
+        <div class="g-card__body g-stack g-stack--sm">
           <div class="g-stat-tiles" [attr.aria-busy]="countsLoading">
             <div class="g-stat-tile"><div class="g-stat-tile__value">{{ countText(counts?.vietnamCount) }}</div><div class="g-stat-tile__label">{{ 'declaration-setting.vietnamCount' | translate }}</div></div>
             <div class="g-stat-tile"><div class="g-stat-tile__value">{{ countText(counts?.foreignCount) }}</div><div class="g-stat-tile__label">{{ 'declaration-setting.foreignCount' | translate }}</div></div>
