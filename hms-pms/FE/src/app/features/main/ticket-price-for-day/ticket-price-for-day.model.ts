@@ -58,6 +58,8 @@ export interface ApplyDayPriceCommand extends DayPriceContextCommand {
 /** weekdays: 0 = Chủ nhật … 6 = Thứ bảy. */
 export interface DeleteDayPriceCommand extends DayPriceContextCommand {
   weekdays: number[];
+  /** Số ô có giá mà hộp xác nhận đã nêu; máy chủ không xoá nếu số đang có đã khác (R-04-01-27). */
+  expectedCount: number;
 }
 
 export interface DayPriceWriteResultDTO {

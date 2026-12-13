@@ -106,6 +106,25 @@ public sealed class TicketPriceForDayDeleteTests : IDisposable
         _rig.LogActions().Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    [InlineData(2, true)]
+    public async Task Xoa_ChiXoaKhiSoODangCoDungSoDaXacNhan(int expected, bool deleted)
+    {
+        _rig.SeedPrice(_group, _roomA, Mon, 500000m);
+        _rig.SeedPrice(_group, _roomA, Tue, 600000m);
+        var command = DayPriceRig.Delete(_group, [_roomA], Mon, Sun, DayOfWeek.Monday, DayOfWeek.Tuesday);
+        command.ExpectedCount = expected;
+        var request = _rig.Request();
+
+        var response = await request.Service.DeletePricesAsync(command);
+
+        response.Status.Should().Be(deleted, response.Message + " " + request.Errors);
+        _rig.Cells().Should().HaveCount(deleted ? 0 : 2);
+        if (!deleted) response.Message.Should().Be(DayPriceMessages.PriceChanged);
+    }
+
     [Fact]
     public async Task Xoa_KhachSanKhac_KhongChamDuLieu()
     {

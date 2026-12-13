@@ -276,9 +276,9 @@ export function deleteBlockKey(grid: DayPriceGridDTO | null, weekdays: readonly 
   return countDeletable(grid, weekdays) === 0 ? `${PREFIX}.err.nothingToDelete` : null;
 }
 
-/** Lệnh Xoá giá: ngữ cảnh lần Tìm kiếm (theo hàng lưới) và các thứ đã tick. */
+/** Lệnh Xoá giá: ngữ cảnh lần Tìm kiếm (theo hàng lưới), các thứ đã tick và số ô người dùng được hỏi. */
 export function buildDeleteCommand(context: DayPriceContextCommand, grid: DayPriceGridDTO | null, weekdays: readonly number[]): DeleteDayPriceCommand {
-  return { ...writeContext(context, grid), weekdays: [...weekdays] };
+  return { ...writeContext(context, grid), weekdays: [...weekdays], expectedCount: countDeletable(grid, weekdays) };
 }
 
 /** Một ô đã dựng cho bảng. */

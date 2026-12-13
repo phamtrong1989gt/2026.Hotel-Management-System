@@ -143,7 +143,8 @@ test('Xoá giá: đếm ô ĐANG CÓ giá khớp thứ; chưa tick / không ô �
   assert.equal(mod.deleteBlockKey(grid(), [5])?.split('.').pop(), 'nothingToDelete');
   assert.equal(mod.deleteBlockKey(grid(), [1]), null);
   const context = mod.readSearch(filter()).context;
-  assert.deepEqual(mod.buildDeleteCommand(context, grid(), [1, 0]), { ...context, weekdays: [1, 0] });
+  assert.deepEqual(mod.buildDeleteCommand(context, grid(), [1, 0]), { ...context, weekdays: [1, 0], expectedCount: mod.countDeletable(grid(), [1, 0]) });
+  assert.ok(mod.countDeletable(grid(), [1, 0]) > 0, 'ca kiểm phải có ô để xoá');
 });
 
 test('Hàng bảng: ô đổi hiện giá mới + giá cũ; ô chưa có «—» khác ô giá 0; T7 / CN đánh dấu; mảng mới mỗi lần', () => {

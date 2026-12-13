@@ -27,11 +27,11 @@
 
 ## Việc kế tiếp
 
-- Phiên 2026-12-13 ĐÃ ĐÓNG; CHƯA commit. Commit: chỉ lấy tệp của module (cây dùng chung nhiều phiên).
-- API dev 5701 đã build lại 2026-12-13 01:48 ⇒ đang chạy luật sao chép mới «ngày đích = ngày nguồn».
+- MODULE ĐÃ ĐÓNG 2026-12-13 (đã commit, chưa push; `git log` lọc TicketPriceForDay). Sau đóng còn thêm #38 (xoá giá kiểm số ô).
+- API dev 5701 cần khởi động lại để có luật xoá #38 (luật sao chép #33 đã chạy từ bản build 01:48).
 - Chưa chụp kiểm bằng ui-snap bản cuối (thanh một hàng, hộp sao chép, ô giá sai) — dev xem trên màn thật.
 - Còn treo, dev chưa chốt: biểu tượng ở ô bất thường; ô Loại phòng ghi «Tất cả (n)».
-- Ngoài module: Partner / Customer / báo cáo còn chữ «Nhóm nguồn khách»; `ct-money` của lõi không nhận `aria-label` (ui-debt.md).
+- Ngoài module (chưa làm): chữ «Nhóm nguồn khách» còn ở Partner, Customer, báo cáo, giá theo giờ, phụ phí sớm / muộn và tệp mẫu nhập Excel Đối tác; `ct-money` của lõi không nhận `aria-label` (ui-debt.md).
 
 ## Không đụng
 

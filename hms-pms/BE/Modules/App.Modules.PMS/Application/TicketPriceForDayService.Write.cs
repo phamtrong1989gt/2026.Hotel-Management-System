@@ -149,6 +149,9 @@ public partial class TicketPriceForDayService
                 var targets = current.Values.Where(x => weekdays.Contains(x.Date.DayOfWeek)).OrderBy(x => x.RoomTypeId).ThenBy(x => x.Date).ToList();
                 if (targets.Count == 0)
                     return Reject<DayPriceWriteResultDTO>(DayPriceMessages.NothingToDelete);
+                // [Guard] Số ô đang có khác số người dùng đã xác nhận (người khác vừa ghi / xoá) ⇒ không xoá ô nào (R-04-01-27).
+                if (command.ExpectedCount is { } expected && expected != targets.Count)
+                    return Reject<DayPriceWriteResultDTO>(DayPriceMessages.PriceChanged);
 
                 var references = new List<DayPriceReferenceCountDTO>();
                 foreach (var batch in targets.Select(x => x.Id).Chunk(DayPriceRules.ReferenceBatchSize))

@@ -58,8 +58,8 @@ commands:
     fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId, Cells]
     note: "Cells[] = DayPriceCellCommand { RoomTypeId, Date, OldPrice (null = lúc Tìm kiếm chưa có bản ghi), NewPrice }"
   DeleteDayPriceCommand:
-    fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId, Weekdays]
-    note: "Weekdays[] = 0 (Chủ nhật) … 6 (Thứ bảy)"
+    fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId, Weekdays, ExpectedCount]
+    note: "Weekdays[] = 0 (Chủ nhật) … 6 (Thứ bảy). ExpectedCount = số ô hộp xác nhận đã nêu; số ô đang có lúc xoá khác đi ⇒ PRICE_CHANGED, không xoá ô nào (R-04-01-27)"
   CopyDayPriceCommand:
     fields: [SourcePartnerGroupId, SourceFromDate, SourceToDate, TargetPartnerGroupId, TargetFromDate, RoomTypeIds, AdjustMode, AdjustDirection, AdjustValue, OverwriteMode]
     note: "Chép trên CÙNG khoảng ngày: TargetFromDate phải bằng SourceFromDate và hai nhóm phải khác nhau (R-04-01-30, dev chốt 2026-12-13)"

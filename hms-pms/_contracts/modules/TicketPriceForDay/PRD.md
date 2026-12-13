@@ -49,7 +49,7 @@ Theo khách sạn (H1) · audit AUD4 (R-04-01-48) · không soft-delete · khôn
 6. Ô có giá mới bằng giá hiện có và IsNET đã true: không ghi (đếm `SkippedCount`); không ô nào đổi ⇒ NO_CHANGE, không EV-22 (R-04-01-45).
 
 ### 5.2 DeletePrices
-Ngữ cảnh + thứ đã tick (≥ 1) → trong một giao dịch: nhóm + loại phòng cùng khách sạn → một loại phòng được gửi đã Ngừng sử dụng ⇒ ROOM_TYPE_INACTIVE, không xoá ô nào (R-04-01-51) → chọn ô đang có giá trong ngữ cảnh có thứ khớp (R-04-01-19, 27) → không có ô ⇒ NOTHING_TO_DELETE → đếm tham chiếu DC-12 theo lô ≤ 100 (R-04-01-28; `IDayPriceReferenceCounter`, giai đoạn 1 không bảng nào tham chiếu) → > 0 ⇒ IN_USE, không xoá ô nào → xoá thật, nhật ký giá cũ, MỘT dòng nhật ký thao tác tổng, một EV-22. Giao diện chỉ gửi `RoomTypeIds` là hàng của lưới.
+Ngữ cảnh + thứ đã tick (≥ 1) → trong một giao dịch: nhóm + loại phòng cùng khách sạn → một loại phòng được gửi đã Ngừng sử dụng ⇒ ROOM_TYPE_INACTIVE, không xoá ô nào (R-04-01-51) → chọn ô đang có giá trong ngữ cảnh có thứ khớp (R-04-01-19, 27) → không có ô ⇒ NOTHING_TO_DELETE → số ô đang có khác `ExpectedCount` (số ô hộp xác nhận đã nêu) ⇒ PRICE_CHANGED, không xoá ô nào → đếm tham chiếu DC-12 theo lô ≤ 100 (R-04-01-28; `IDayPriceReferenceCounter`, giai đoạn 1 không bảng nào tham chiếu) → > 0 ⇒ IN_USE, không xoá ô nào → xoá thật, nhật ký giá cũ, MỘT dòng nhật ký thao tác tổng, một EV-22. Giao diện chỉ gửi `RoomTypeIds` là hàng của lưới.
 
 ### 5.3 CopyPreview / CopyApply
 - Điều kiện R-04-01-30; khoảng đích TRÙNG khoảng nguồn và hai nhóm khác nhau (dev chốt 2026-12-13); điều chỉnh R-04-01-32; trạng thái ô theo thứ tự R-04-01-34: `BO_QUA_NGUON_TRONG` → `BO_QUA_DICH_CO_GIA` → `LOI_GIA_AM` / `LOI_VUOT_TRAN` → `BO_QUA_KHONG_DOI` → `TAO_MOI` / `CAP_NHAT`.

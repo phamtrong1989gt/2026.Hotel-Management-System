@@ -11,4 +11,8 @@ public class DeleteDayPriceCommand : DayPriceContextCommand
     [Required(ErrorMessage = "Bạn chưa chọn thứ trong tuần")]
     [MinLength(1, ErrorMessage = "Bạn chưa chọn thứ trong tuần")]
     public List<int> Weekdays { get; set; } = [];
+
+    /// <summary>Số ô có giá mà hộp xác nhận đã nêu; khác số ô đang có lúc xoá ⇒ từ chối cả lệnh (R-04-01-27).</summary>
+    [Required(ErrorMessage = DayPriceMessages.ContextMismatch)]
+    public int? ExpectedCount { get; set; }
 }
