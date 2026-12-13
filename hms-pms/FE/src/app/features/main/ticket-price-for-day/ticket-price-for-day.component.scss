@@ -1,0 +1,17 @@
+// ticket-price-for-day.component.scss — hàng lọc một hàng, mỗi ô rộng vừa đủ (không kéo giãn hết màn); hẹp thì xuống lưới hai cột. Token lõi.
+.tpfd__filter {
+  --tpfd-date: 10rem;
+  --tpfd-rooms: 18rem;
+  --tpfd-group: 14rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, var(--tpfd-date))) minmax(0, var(--tpfd-rooms)) minmax(0, var(--tpfd-group)) auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--g-space-2);
+  flex: 0 0 auto;
+}
+@media (max-width: 959px) {
+  .tpfd__filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+// Ô màu chú giải cuối tuần: đúng màu ô trong lưới, có viền để nhìn ra.
+.tpfd__weekend { padding: 0 var(--g-space-2); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-md); background: var(--g-color-surface-container); }

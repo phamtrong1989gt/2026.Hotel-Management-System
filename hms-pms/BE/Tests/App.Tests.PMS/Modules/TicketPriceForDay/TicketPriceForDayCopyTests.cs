@@ -13,7 +13,6 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     private readonly int _target;
     private readonly int _room;
     private static readonly DateTime S0 = new(2026, 11, 1);
-    private static readonly DateTime T0 = new(2026, 12, 1);
 
     public TicketPriceForDayCopyTests()
     {
@@ -32,7 +31,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         command.TargetPartnerGroupId = _target;
         command.SourceFromDate = S0;
         command.SourceToDate = S0.AddDays(days - 1);
-        command.TargetFromDate = T0;
+        command.TargetFromDate = S0;
         command.RoomTypeIds = [_room];
         command.AdjustMode = mode;
         command.AdjustDirection = mode == EDayPriceAdjustMode.Keep ? null : direction;
@@ -57,8 +56,8 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     {
         _rig.SeedPrice(_source, _room, S0, 100m);                 // ô 0: đích trống → TAO_MOI (nhưng trừ 200 → LOI_GIA_AM)
         _rig.SeedPrice(_source, _room, S0.AddDays(1), 100m);      // ô 1: đích đã có + Bỏ qua → BO_QUA_DICH_CO_GIA (không tính nên không lỗi)
-        _rig.SeedPrice(_target, _room, T0.AddDays(1), 7m);
-        _rig.SeedPrice(_target, _room, T0.AddDays(2), 9m);        // ô 2: nguồn trống thắng đích đã có → BO_QUA_NGUON_TRONG
+        _rig.SeedPrice(_target, _room, S0.AddDays(1), 7m);
+        _rig.SeedPrice(_target, _room, S0.AddDays(2), 9m);        // ô 2: nguồn trống thắng đích đã có → BO_QUA_NGUON_TRONG
         var before = _rig.Cells();
 
         var response = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand(), mode: EDayPriceAdjustMode.Amount, value: 200m, direction: EDayPriceAdjustDirection.Subtract));
@@ -67,9 +66,9 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         var data = response.Data!;
         data.Items.Select(x => x.Status).Should().Equal(DayPriceCopyStatus.ErrorNegative, DayPriceCopyStatus.SkipTargetHasPrice, DayPriceCopyStatus.SkipSourceEmpty);
         data.Items.Select(x => x.NewPrice).Should().Equal(-100m, null, null);
-        data.Items.Select(x => x.TargetDate).Should().Equal("2026-12-01", "2026-12-02", "2026-12-03");
+        data.Items.Select(x => x.TargetDate).Should().Equal("2026-11-01", "2026-11-02", "2026-11-03");
         (data.NegativeCount, data.SkipTargetHasPriceCount, data.SkipSourceEmptyCount, data.CreateCount, data.TotalRows).Should().Be((1, 1, 1, 0, 3));
-        data.TargetToDate.Should().Be("2026-12-03");
+        data.TargetToDate.Should().Be("2026-11-03");
         data.PreviewDigest.Should().HaveLength(64);
         _rig.Cells().Should().Equal(before);
         _rig.LogActions().Should().BeEmpty();
@@ -79,9 +78,9 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     public async Task XemTruoc_GhiDe_KhongDoi_CapNhat_VuotTran()
     {
         _rig.SeedPrice(_source, _room, S0, 100m);
-        _rig.SeedPrice(_target, _room, T0, 100m);                                // bằng giá + NET → BO_QUA_KHONG_DOI
+        _rig.SeedPrice(_target, _room, S0, 100m);                                // bằng giá + NET → BO_QUA_KHONG_DOI
         _rig.SeedPrice(_source, _room, S0.AddDays(1), 100m);
-        _rig.SeedPrice(_target, _room, T0.AddDays(1), 100m, isNet: null);        // bằng giá nhưng NET trống → CAP_NHAT
+        _rig.SeedPrice(_target, _room, S0.AddDays(1), 100m, isNet: null);        // bằng giá nhưng NET trống → CAP_NHAT
         _rig.SeedPrice(_source, _room, S0.AddDays(2), 9999999999999m);
 
         var same = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand(), overwrite: EDayPriceOverwriteMode.Overwrite));
@@ -118,8 +117,8 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     {
         _rig.SeedPrice(_source, _room, S0, 500000m, isNet: false);
         _rig.SeedPrice(_source, _room, S0.AddDays(1), 600000m);
-        _rig.SeedPrice(_target, _room, T0.AddDays(1), 1m);
-        _rig.SeedPrice(_target, _room, T0.AddDays(2), 9m);   // nguồn trống: giữ nguyên
+        _rig.SeedPrice(_target, _room, S0.AddDays(1), 1m);
+        _rig.SeedPrice(_target, _room, S0.AddDays(2), 9m);   // nguồn trống: giữ nguyên
         var preview = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand(), mode: EDayPriceAdjustMode.Percent, value: 5m, overwrite: EDayPriceOverwriteMode.Overwrite));
         var request = _rig.Request();
 
@@ -129,15 +128,15 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         response.Status.Should().BeTrue(response.Message + " " + request.Errors);
         (response.Data!.CreatedCount, response.Data.UpdatedCount, response.Data.SkippedCount).Should().Be((1, 1, 1));
         _rig.Cells().Where(x => x.StartsWith($"1|{_target}|")).Should().Equal(
-            $"1|{_target}|{_room}|2026-12-01|525000|1",
-            $"1|{_target}|{_room}|2026-12-02|630000|1",
-            $"1|{_target}|{_room}|2026-12-03|9|1");
+            $"1|{_target}|{_room}|2026-11-01|525000|1",
+            $"1|{_target}|{_room}|2026-11-02|630000|1",
+            $"1|{_target}|{_room}|2026-11-03|9|1");
         _rig.FieldLogActions().Should().HaveCount(3, "ô mới 2 trường, ô cập nhật chỉ Giá");
         var published = request.Events.Published.Should().ContainSingle().Subject;
         published.PartnerGroupId.Should().Be(_target);
         published.RoomTypeIds.Should().Equal(_room);
-        published.FromDate.Should().Be(T0);
-        published.ToDate.Should().Be(T0.AddDays(2));
+        published.FromDate.Should().Be(S0);
+        published.ToDate.Should().Be(S0.AddDays(2));
     }
 
     [Theory]
@@ -146,7 +145,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     public async Task ApDungSaoChep_DuLieuDoiSauXemTruoc_TuChoi_KhongGhi(string change)
     {
         var sourceId = _rig.SeedPrice(_source, _room, S0, 100m);
-        var targetId = _rig.SeedPrice(_target, _room, T0, 7m);
+        var targetId = _rig.SeedPrice(_target, _room, S0, 7m);
         var preview = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand(), overwrite: EDayPriceOverwriteMode.Overwrite));
         using (var command = _rig.Connection.CreateCommand())
         {
@@ -171,7 +170,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         _rig.SeedPrice(_source, _room, S0, 100m);
         var preview = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand()));
         var race = new ConcurrentWriteInterceptor(
-            $"INSERT INTO TicketPriceForDay (HotelId, PartnerGroupId, RoomTypeId, \"Date\", Price, IsNET, CreatedDate, CreatedUser) VALUES (1, {_target}, {_room}, '2026-12-01 00:00:00', '5.0', 1, '2026-11-16 00:00:00', 0)");
+            $"INSERT INTO TicketPriceForDay (HotelId, PartnerGroupId, RoomTypeId, \"Date\", Price, IsNET, CreatedDate, CreatedUser) VALUES (1, {_target}, {_room}, '2026-11-01 00:00:00', '5.0', 1, '2026-11-16 00:00:00', 0)");
         var request = _rig.Request(interceptors: race);
 
         var response = await request.Service.ApplyCopyAsync(Fill(new ApplyCopyDayPriceCommand { PreviewDigest = preview.Data!.PreviewDigest }));
@@ -206,29 +205,21 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         nothing.Message.Should().Be(DayPriceMessages.NoChange);
     }
 
-    [Fact]
-    public async Task SaoChep_CungNhom_KhoangGiaoNhau_ChepTuGiaTruocKhiGhi()
+    [Theory]
+    [InlineData(1)]     // đích lệch sau
+    [InlineData(-1)]    // đích lệch trước
+    public async Task SaoChep_NgayDichKhacNgayNguon_TuChoi_KhongGhi(int shift)
     {
         _rig.SeedPrice(_source, _room, S0, 100m);
-        _rig.SeedPrice(_source, _room, S0.AddDays(1), 200m);
-        CopyDayPriceCommand Shift(CopyDayPriceCommand c)
-        {
-            c.TargetPartnerGroupId = _source;
-            c.TargetFromDate = S0.AddDays(1);
-            return c;
-        }
+        var command = Fill(new ApplyCopyDayPriceCommand { PreviewDigest = "x" });
+        command.TargetFromDate = S0.AddDays(shift);
 
-        var preview = (CopyDayPricePreviewCommand)Shift(Fill(new CopyDayPricePreviewCommand(), days: 2, overwrite: EDayPriceOverwriteMode.Overwrite));
-        var shown = await _rig.Request().Service.PreviewCopyAsync(preview);
-        var apply = (ApplyCopyDayPriceCommand)Shift(Fill(new ApplyCopyDayPriceCommand { PreviewDigest = shown.Data!.PreviewDigest }, days: 2, overwrite: EDayPriceOverwriteMode.Overwrite));
+        var response = await _rig.Request().Service.ApplyCopyAsync(command);
 
-        var response = await _rig.Request().Service.ApplyCopyAsync(apply);
-
-        response.Status.Should().BeTrue(response.Message);
-        _rig.Cells().Should().Equal(
-            $"1|{_source}|{_room}|2026-11-01|100|1",
-            $"1|{_source}|{_room}|2026-11-02|100|1",
-            $"1|{_source}|{_room}|2026-11-03|200|1");
+        response.Status.Should().BeFalse();
+        response.Message.Should().Be(DayPriceMessages.CopyDatesMustMatch);
+        response.Field.Should().Be(nameof(command.TargetFromDate));
+        _rig.Cells().Should().HaveCount(1);
     }
 
     [Theory]
@@ -248,7 +239,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
         var command = Fill(new CopyDayPricePreviewCommand());
         switch (scenario)
         {
-            case "same": command.TargetPartnerGroupId = _source; command.TargetFromDate = S0; break;
+            case "same": command.TargetPartnerGroupId = _source; break;
             case "range93": command.SourceToDate = S0.AddDays(92); break;
             case "reversed": command.SourceToDate = S0.AddDays(-1); break;
             case "noValue": command.AdjustMode = EDayPriceAdjustMode.Percent; command.AdjustDirection = EDayPriceAdjustDirection.Add; break;
@@ -265,6 +256,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
 
         response.Status.Should().BeFalse();
         response.Message.Should().Be(message);
+        if (scenario == "same") response.Field.Should().Be(nameof(command.TargetPartnerGroupId), "giao diện đặt câu lỗi dưới ô nhóm đích");
     }
 
     [Fact]

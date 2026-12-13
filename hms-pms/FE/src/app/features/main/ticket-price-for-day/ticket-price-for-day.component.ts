@@ -1,19 +1,17 @@
-// ticket-price-for-day.component.ts — M1 «Giá theo ngày» (screens.yaml TicketPriceForDayBoard, khuôn analytics-dashboard tĩnh; F-04-01 mục «Giao diện», UI-04-01-1…10): hàng lọc → khối «Giá mới» → lưới loại phòng × ngày.
-// Trạng thái: NGỮ CẢNH = lần Tìm kiếm gần nhất thành công (R-04-01-19) — đổi một ô chọn ⇒ xoá lưới + Lưu tạm; Lưu tạm chỉ tính trên màn (R-04-01-20, 21); Áp dụng mở khoá sau Lưu tạm (R-04-01-22).
-// Lưới = g-simple-table với cột sinh lúc chạy (DEV CHỐT 1); mọi phép tính nằm ở ticket-price-for-day.util.ts (có test node).
+// ticket-price-for-day.component.ts — M1 «Giá theo ngày» (screens.yaml TicketPriceForDayBoard; F-04-01 mục «Giao diện», decisions #20…#28): hàng lọc → thanh «Áp cho · Áp dụng · Xoá giá» → lưới loại phòng × ngày có ô «Giá mới» cạnh tên loại phòng.
+// Trạng thái: NGỮ CẢNH = lần Tìm kiếm gần nhất thành công (R-04-01-19) — đổi một ô chọn ⇒ xoá lưới; gõ giá là lưới hiện ngay giá mới (tính trên màn, không gọi máy chủ — R-04-01-20, 21), «Áp dụng» mới ghi.
+// Thanh giá mới + lưới = parts/ (khối hiển thị thuần); mọi phép tính nằm ở ticket-price-for-day.util.ts (có test node).
 // Kế thừa BaseMainModuleComponent CHỈ để có g-header / roleKey / «Lịch sử» (isStaticData — không máy bảng).
 
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
-import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
-import type { SimpleTableColumn } from '@ui/simple-table';
-import type { ControlOptions } from '@core/models/app.model';
+import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
 import { RANGE_MESSAGE_ERROR_KEY, requiredWithMessage } from '@core/utils/field-validators.util';
 import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
@@ -23,12 +21,14 @@ import {
 import { TicketPriceForDayService } from './ticket-price-for-day.service';
 import {
   DAY_PRICE_WEEKDAYS, DayPriceRowView, DayPriceStagedCell, buildApplyCommand, buildDeleteCommand, buildRows, countDeletable, deleteBlockKey,
-  confirmOutcome, dayRangeIssue, displayDate, firstAbnormal, groupChoices, isGridLoaded, isHotelSwitch, isRoomTypeRejection, isValidDayPrice, keepOfferedRoomTypes, priceText, readSearch,
-  sameContext, shortDate, stagePrices, todayVn, weekdayOf,
+  confirmOutcome, datesInRange, dateValueToIso, dayRangeIssue, displayDate, firstAbnormal, groupChoices, isGridLoaded, isHotelSwitch, isRoomTypeRejection, isValidDayPrice, keepOfferedRoomTypes, priceText, readSearch,
+  sameContext, stagePrices, monthRange,
 } from './ticket-price-for-day.util';
 import { TicketPriceForDayCopyComponent } from './copy/ticket-price-for-day-copy.component';
+import { TpfdPriceBarComponent } from './parts/tpfd-price-bar.component';
+import { TpfdPriceGridComponent } from './parts/tpfd-price-grid.component';
 
-/** Ô giá: trống được; có chữ thì phải là số nguyên đồng 0..9.999.999.999.999 (R-04-01-8) — câu lỗi hiện dưới đúng ô. */
+/** Ô giá: trống được; có chữ thì phải là số nguyên đồng 0..9.999.999.999.999 (R-04-01-8) — sai thì đúng ô đó đỏ kèm câu lỗi (ô trong bảng: viền đỏ + biểu tượng, rê chuột đọc câu). */
 const dayPriceValidator = (control: AbstractControl): ValidationErrors | null =>
   control.value === null || control.value === undefined || control.value === '' || isValidDayPrice(control.value)
     ? null
@@ -37,7 +37,8 @@ const dayPriceValidator = (control: AbstractControl): ValidationErrors | null =>
 @Component({
   selector: 'app-ticket-price-for-day',
   templateUrl: './ticket-price-for-day.component.html',
-  imports: [SharedModule, NgTemplateOutlet, RouterLink, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
+  styleUrl: './ticket-price-for-day.component.scss',
+  imports: [SharedModule, RouterLink, GErrorStateComponent, GSkeletonComponent, TpfdPriceBarComponent, TpfdPriceGridComponent],
   providers: [TicketPriceForDayService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -58,6 +59,7 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   roomPriceForm!: FormGroup;
   filterOptions: Record<string, ControlOptions> = {};
   priceOptions: Record<string, ControlOptions> = {};
+  /** Ô «Giá mới» theo loại phòng (`r<roomTypeId>`) — ô của lõi chỉ vẽ được lỗi khi nối qua `[options]`; không đặt nhãn (cột đã có tiêu đề). */
   roomPriceOptions: Record<string, ControlOptions> = {};
 
   options: DayPriceOptionsDTO | null = null;
@@ -70,16 +72,23 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   context: DayPriceContextCommand | null = null;
   private pendingContext: DayPriceContextCommand | null = null;
 
-  /** Các ô đánh dấu đổi của lần Lưu tạm gần nhất. */
+  /** Các ô đang đổi theo giá đang gõ (chưa ghi). */
   staged: DayPriceStagedCell[] = [];
-  /** Đã Lưu tạm thành công (kể cả 0 ô đổi) ⇒ Áp dụng mở khoá. */
-  isStaged = false;
+  abnormalCount = 0;
+  /** Đang bật «chỉ điền ô trống hoặc giá 0» mà giá gõ không đổi được ô nào. */
+  noMissing = false;
+  /** Khoá bản dịch của lý do không xem trước được (giá sai, chưa chọn thứ…); '' = không có. */
+  problem = '';
+  /** Khoá bản dịch của lý do khoá «Xoá giá»; '' = bấm được. */
+  deleteBlocked = '';
   isWriting = false;
-
-  columns: SimpleTableColumn<DayPriceRowView>[] = [];
-  dayKeys: string[] = [];
   rows: DayPriceRowView[] = [];
-  readonly trackRow = (_: number, row: DayPriceRowView) => row.roomTypeId;
+  /** Ngày của đầu bảng: của lưới đã tải; chưa tải thì theo khoảng ngày đang chọn. */
+  gridDates: readonly string[] = [];
+  /** Khoảng ngày + nhóm của bộ ô «Giá mới» đang dựng. */
+  private typedKey = '';
+  /** Chờ ô chọn về để chọn sẵn mọi loại phòng (mở màn, đổi khách sạn). */
+  private pickAllRooms = true;
 
   private readonly formBuilder: FormBuilder;
   /** Đơn vị (⇒ khách sạn) của lưới / ô chọn đang hiện (A-145). */
@@ -89,6 +98,7 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   private gridSubscription?: Subscription;
   private optionsSubscription?: Subscription;
   private readonly subscriptions = new Subscription();
+  private roomPriceSubscription?: Subscription;
   /** Phần tử gốc của màn — `focusFirstInvalid` của lõi tìm ô lỗi ĐẦU (hàng lọc) theo DOM trong phần tử này. */
   private readonly host: HTMLElement;
 
@@ -111,9 +121,11 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   override ngOnInit() {
     super.ngOnInit();
     this.subscriptions.add(this.filterForm.valueChanges.subscribe(() => this.onFilterChanged()));
+    this.subscriptions.add(this.priceForm.valueChanges.subscribe(() => this.preview()));
     // Lỗi chéo hai ô: đổi «Từ ngày» ⇒ kiểm lại khoảng ở ô «Đến ngày» (dayRangeIssue).
     this.subscriptions.add(this.filterForm.get('fromDate')!.valueChanges.subscribe(() => this.filterForm.get('toDate')!.updateValueAndValidity({ emitEvent: false })));
     this.subscriptions.add(this.translate.onLangChange.subscribe(() => this.render()));
+    this.syncGridDates();
     if (this.hasRole(this.roleKey.Index)) this.loadOptions();
   }
 
@@ -121,12 +133,13 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   ngOnDestroy() {
     this.gridSubscription?.unsubscribe();
     this.optionsSubscription?.unsubscribe();
+    this.roomPriceSubscription?.unsubscribe();
     this.subscriptions.unsubscribe();
   }
 
   /**
-   * Sự kiện `account` (A-10, A-145): CÙNG khách sạn (làm mới tài khoản / quyền) ⇒ giữ lưới, Lưu tạm, giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi ⇒ tăng lượt,
-   * bỏ lưới, Lưu tạm, giá đã gõ, thứ đã tick và ô chọn của khách sạn cũ rồi nạp ô chọn mới. Danh mục dùng chung đổi thì giữ nguyên.
+   * Sự kiện `account` (A-10, A-145): CÙNG khách sạn (làm mới tài khoản / quyền) ⇒ giữ lưới, giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi ⇒ tăng lượt,
+   * bỏ lưới, giá đã gõ, thứ đã tick và ô chọn của khách sạn cũ rồi nạp ô chọn mới. Danh mục dùng chung đổi thì giữ nguyên.
    */
   protected override onContextChanged(change: ContextChange) {
     if (change.kind !== 'account' || !this.filterForm) return;
@@ -142,6 +155,8 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     this.optionsSubscription?.unsubscribe();   // lượt nạp ô chọn của khách sạn cũ không được ghi đè
     this.options = null;
     this.render();
+    this.filterForm.get('roomTypeIds')!.setValue([]);   // loại phòng của khách sạn cũ
+    this.pickAllRooms = true;
     if (this.hasRole(this.roleKey.Index)) this.loadOptions();
   }
 
@@ -160,29 +175,30 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   }
 
   /**
-   * Dựng form hàng lọc (ngày điền sẵn hôm nay UTC+7), form giá chung + bảy thứ, form giá riêng. Luật Tìm kiếm (R-04-01-14, 15 — cùng `readSearch`) = VALIDATOR của ô hàng lọc
+   * Dựng form hàng lọc (khoảng ngày điền sẵn: đầu tháng → cuối tháng theo giờ Việt Nam), form thanh giá mới (công tắc + bảy thứ), form ô «Giá mới». Luật Tìm kiếm (R-04-01-14, 15 — cùng `readSearch`) = VALIDATOR của ô hàng lọc
    * (câu nghiệp vụ `ticket-price-for-day.err.*` dưới ô — Validate = CHỈ lõi, UL34; không snack khi form sai).
    */
   private initForms() {
-    const today = todayVn();
+    const month = monthRange();
     this.filterForm = this.formBuilder.group({
-      fromDate: [today, [Validators.required, requiredWithMessage('ticket-price-for-day.err.noDateRange')]],
-      toDate: [today, [Validators.required, requiredWithMessage('ticket-price-for-day.err.noDateRange'), (c: AbstractControl) => dayRangeIssue(c.parent?.get('fromDate')?.value, c.value)]],
+      fromDate: [month.fromDate, [Validators.required, requiredWithMessage('ticket-price-for-day.err.noDateRange')]],
+      toDate: [month.toDate, [Validators.required, requiredWithMessage('ticket-price-for-day.err.noDateRange'), (c: AbstractControl) => dayRangeIssue(c.parent?.get('fromDate')?.value, c.value)]],
       roomTypeIds: [[], [Validators.required, requiredWithMessage('ticket-price-for-day.err.noRoomType')]],
       partnerGroupId: [null, [Validators.required, requiredWithMessage('ticket-price-for-day.err.noGroup')]],
     });
     const weekdayControls = Object.fromEntries(this.weekdays.map((day) => [`d${day}`, this.formBuilder.nonNullable.control(true)]));
-    this.priceForm = this.formBuilder.group({ commonPrice: [null, [dayPriceValidator]], ...weekdayControls });
+    this.priceForm = this.formBuilder.group({ onlyMissing: this.formBuilder.nonNullable.control(false), ...weekdayControls });
     this.roomPriceForm = this.formBuilder.group({});
     this.filterOptions = this.appCommon.getAllControlOptions(this.filterForm, this.modulePrefix);
     this.priceOptions = this.appCommon.getAllControlOptions(this.priceForm, this.modulePrefix);
   }
 
-  /** Đưa khối «Giá mới» về mặc định: trống giá chung, bỏ mọi ô giá riêng, tick lại cả bảy thứ. */
+  /** Đưa phần giá mới về mặc định: bỏ mọi ô «Giá mới», tắt công tắc, tick lại cả bảy thứ. */
   private resetPriceInputs() {
-    this.priceForm.reset();   // ô thứ khai nonNullable nên reset về true; giá chung về null
+    this.priceForm.reset();   // công tắc và ô thứ khai nonNullable nên reset về tắt / tick
     this.roomPriceForm = this.formBuilder.group({});
     this.roomPriceOptions = {};
+    this.typedKey = '';
   }
 
   /** Nạp ô chọn + cờ «chưa có giá» — lúc mở màn, sau mỗi lần ghi thành công (R-04-01-39a) và khi bị từ chối vì loại phòng đã ngừng (`dropStopped`: bỏ loại đó khỏi ô đã chọn — R-04-01-51). */
@@ -195,6 +211,8 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
         this.options = this.responseAdapter.payload<DayPriceOptionsDTO>(res) ?? null;
         this.render();
         if (dropStopped && this.options) this.dropStoppedRooms();
+        // Chọn sẵn mọi loại phòng MỘT lần; các lượt nạp lại sau giữ nguyên lựa chọn của người dùng.
+        if (this.pickAllRooms && this.options) { this.pickAllRooms = false; this.selectAllRooms(true); }
         this.cdr.markForCheck();
       },
     });
@@ -207,20 +225,31 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     if (kept.length !== (control.value ?? []).length) control.setValue(kept);
   }
 
-  /** Đổi một ô chọn sau Tìm kiếm ⇒ xoá lưới và Lưu tạm, khoá ba nút (R-04-01-19, 22); lượt tải đang chạy cũng bỏ. */
+  /** Đổi một ô chọn sau Tìm kiếm ⇒ xoá lưới và các ô đang đổi (R-04-01-19, 22); lượt tải đang chạy cũng bỏ. */
   private onFilterChanged() {
     const held = this.context ?? this.pendingContext;
     if (held && !sameContext(held, this.filterForm.getRawValue())) this.clearGrid();
+    this.syncGridDates();
   }
 
-  /** Bỏ lưới, ngữ cảnh, bản Lưu tạm và khoá Áp dụng (R-04-01-19, 22). */
+  /** Đầu bảng theo lưới đã tải, chưa có thì theo khoảng ngày đang chọn; chỉ đổi mảng khi khác để bảng không dựng lại cột. */
+  private syncGridDates() {
+    const value = this.filterForm.getRawValue();
+    const next = this.grid?.dates ?? datesInRange(dateValueToIso(value.fromDate), dateValueToIso(value.toDate));
+    if (next.join() !== this.gridDates.join()) this.gridDates = next;
+  }
+
+  /** Bỏ lưới, ngữ cảnh và các ô đang đổi (R-04-01-19, 22). */
   private clearGrid() {
     this.gridSubscription?.unsubscribe();
     this.pendingContext = null;
     this.context = null;
     this.grid = null;
     this.staged = [];
-    this.isStaged = false;
+    this.abnormalCount = 0;
+    this.noMissing = false;
+    this.problem = '';
+    this.deleteBlocked = '';
     this.loadState = 'idle';
     this.errorMessage = '';
     this.render();
@@ -247,11 +276,10 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     await focusFirstInvalid(this.host);
   }
 
-  /** Xóa lọc: đưa hàng lọc về mặc định và bỏ lưới. */
+  /** Xóa lọc: đưa hàng lọc về mặc định (cả tháng, mọi loại phòng) và bỏ lưới. */
   resetFilter() {
     this.clearGrid();
-    const today = todayVn();
-    this.filterForm.reset({ fromDate: today, toDate: today, roomTypeIds: [], partnerGroupId: null });
+    this.filterForm.reset({ ...monthRange(), roomTypeIds: this.roomChoices.map((x) => x.id), partnerGroupId: null });
   }
 
   /** Tải lại lưới sau lỗi tải. */
@@ -260,7 +288,7 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     if (read.context) this.loadGrid(read.context);
   }
 
-  /** Tải lưới của một ngữ cảnh; thành công thì ngữ cảnh đó khoá ba nút. */
+  /** Tải lưới của một ngữ cảnh; thành công thì ngữ cảnh đó là đích của Áp dụng / Xoá giá. */
   private loadGrid(context: DayPriceContextCommand) {
     this.clearGrid();
     this.pendingContext = context;
@@ -276,9 +304,10 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
         } else {
           this.grid = grid;
           this.context = context;
-          this.buildRoomPriceControls(grid);
+          this.buildRoomPriceControls(grid, context);
           this.loadState = 'ready';
           this.render();
+          this.preview();
         }
         this.cdr.markForCheck();
       },
@@ -286,31 +315,25 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     });
   }
 
-  /** Mỗi loại phòng đang hiển thị một ô «Giá riêng» (UI-04-01-2); chữ đã gõ của loại còn hiển thị được giữ. */
-  private buildRoomPriceControls(grid: DayPriceGridDTO) {
-    const previous = this.roomPriceForm.getRawValue() as Record<string, number | null>;
+  /** Mỗi loại phòng đang hiển thị một ô «Giá mới»; chữ đã gõ chỉ được giữ khi vẫn CÙNG khoảng ngày và nhóm — giá gõ cho kỳ / nhóm khác không được đè nhầm. */
+  private buildRoomPriceControls(grid: DayPriceGridDTO, context: DayPriceContextCommand) {
+    const key = `${context.fromDate}|${context.toDate}|${context.partnerGroupId}`;
+    const previous = (key === this.typedKey ? this.roomPriceForm.getRawValue() : {}) as Record<string, number | null>;
+    this.typedKey = key;
     this.roomPriceForm = this.formBuilder.group(Object.fromEntries(
       grid.rows.map((row) => [`r${row.roomTypeId}`, new FormControl(previous[`r${row.roomTypeId}`] ?? null, [dayPriceValidator])]),
     ));
-    this.roomPriceOptions = this.appCommon.getAllControlOptions(this.roomPriceForm, this.modulePrefix);
+    this.roomPriceOptions = Object.fromEntries(Object.keys(this.roomPriceForm.controls).map((name) => [name, new ControlOptions({ form: this.roomPriceForm, key: name })]));
+    this.roomPriceSubscription?.unsubscribe();
+    this.roomPriceSubscription = this.roomPriceForm.valueChanges.subscribe(() => this.preview());
   }
 
-  /** Dựng lại ô chọn, cột ngày sinh lúc chạy và hàng bảng (tham chiếu mới). */
+  /** Dựng lại ô chọn và hàng bảng (tham chiếu mới) — không tính lại các ô đang đổi. */
   private render() {
     this.roomChoices = this.options?.roomTypes ?? [];
     this.groupSelect = groupChoices(this.options?.partnerGroups ?? [], this.translate.instant('ticket-price-for-day.noPriceSuffix'));
-    const dates = this.grid?.dates ?? [];
-    this.dayKeys = dates.map((_, i) => `d${i}`);
-    this.columns = [
-      { key: 'room', label: 'ticket-price-for-day.roomType' },
-      ...dates.map((date, i): SimpleTableColumn<DayPriceRowView> => ({
-        key: `d${i}`,
-        label: { key: 'ticket-price-for-day.dayHead', params: { weekday: this.translate.instant(`ticket-price-for-day.weekdayShort.${weekdayOf(date)}`), date: shortDate(date) } },
-        align: 'end',
-        value: (row) => row.cells[i],
-      })),
-    ];
     this.rows = buildRows(this.grid, this.staged);
+    this.syncGridDates();
   }
 
   /** Các thứ đang tick (0 = Chủ nhật). */
@@ -318,58 +341,36 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     return this.weekdays.filter((day) => this.priceForm.get(`d${day}`)?.value === true);
   }
 
-  // ── LƯU TẠM (chỉ tính trên màn hình, KHÔNG gọi máy chủ) ─────────────────────
+  // ── XEM TRƯỚC (chỉ tính trên màn hình, KHÔNG gọi máy chủ) ───────────────────
 
-  /** Lưu tạm trên màn hình, báo số ô đổi / bất thường / giá 0. Có ô giá không hợp lệ ⇒ không tính, bỏ bản Lưu tạm cũ (khoá Áp dụng). */
-  stage() {
-    const roomPrices = Object.fromEntries((this.grid?.rows ?? []).map((row) => [row.roomTypeId, this.roomPriceForm.get(`r${row.roomTypeId}`)?.value]));
+  /** Tính ngay các ô sẽ đổi theo giá đang gõ, từ giá lúc Tìm kiếm, không cộng dồn (R-04-01-20, 21). Ô giá không hợp lệ ⇒ bỏ mọi ô đang đổi và nêu lý do ở thanh giá mới. */
+  private preview() {
+    const grid = this.gridLoaded ? this.grid : null;
+    const weekdays = this.tickedWeekdays();
+    const onlyMissing = this.priceForm.get('onlyMissing')?.value === true;
     const result = stagePrices({
-      grid: this.gridLoaded ? this.grid : null,
-      commonPrice: this.priceForm.get('commonPrice')?.value,
-      roomPrices,
-      weekdays: this.tickedWeekdays(),
+      grid,
+      roomPrices: Object.fromEntries((grid?.rows ?? []).map((row) => [row.roomTypeId, this.roomPriceForm.get(`r${row.roomTypeId}`)?.value])),
+      weekdays,
       groupSelected: !!this.filterForm.get('partnerGroupId')?.value,
       invalidPrice: this.priceForm.invalid || this.roomPriceForm.invalid,
+      onlyMissing,
     });
-    if (!result.cells) {
-      if (result.discardStaged) this.discardStaged();
-      // Ô giá sai ⇒ lỗi đã là validator của ô (lõi hiện dưới ô) ⇒ chỉ hiện lỗi + nhảy tới ô đầu, KHÔNG thông báo nổi (UL34 — kinds/form-dialog.md «Validate = CHỈ lõi»).
-      if (this.priceForm.invalid || this.roomPriceForm.invalid) { void this.revealPriceErrors(); return; }
-      // Còn lại là ĐIỀU KIỆN THAO TÁC, không thuộc một ô (chưa nhập giá nào · chưa chọn nhóm / thứ · chưa có lưới) ⇒ thông báo nhanh.
-      this.gSnack.warn({ title: this.translate.instant(result.errorKey!) });
-      return;
-    }
-    this.staged = result.cells;
-    this.isStaged = true;
-    this.render();
-    const zero = result.cells.filter((c) => c.newPrice === 0).length;
-    const text = this.translate.instant('ticket-price-for-day.stageSummary', { changed: result.cells.length, abnormal: result.abnormalCount });
-    const title = zero ? `${text} ${this.translate.instant('ticket-price-for-day.stageZero', { n: zero })}` : text;
-    if (result.abnormalCount || zero) this.gSnack.warn({ title });
-    else this.gSnack.success({ title });
-  }
-
-  /** Hiện lỗi của MỌI ô giá (giá chung + giá theo loại phòng) rồi nhảy tới ô lỗi ĐẦU theo DOM — `focusFirstInvalid` của lõi (vẽ lại trước để ô mang `ng-invalid`). */
-  private async revealPriceErrors(): Promise<void> {
-    this.priceForm.markAllAsTouched();
-    this.roomPriceForm.markAllAsTouched();
-    this.cdr.detectChanges();
-    await focusFirstInvalid(this.host);
-  }
-
-  /** Bỏ bản Lưu tạm đang hiện trên lưới và khoá Áp dụng (R-04-01-22). */
-  private discardStaged() {
-    this.staged = [];
-    this.isStaged = false;
-    this.render();
+    this.staged = result.cells ?? [];
+    this.abnormalCount = result.cells ? result.abnormalCount : 0;
+    this.noMissing = onlyMissing && !!result.cells && !result.cells.length;
+    this.problem = grid && result.errorKey && !result.errorKey.endsWith('.err.noPrice') ? result.errorKey : '';
+    this.deleteBlocked = onlyMissing ? 'ticket-price-for-day.deleteBlockedMissing' : (grid ? deleteBlockKey(grid, weekdays) ?? '' : '');
+    this.rows = buildRows(this.grid, this.staged);
+    this.cdr.markForCheck();
   }
 
   // ── ÁP DỤNG (M3) ────────────────────────────────────────────────────────────
 
-  /** Áp dụng: hộp M3 rồi gửi các ô đã đánh dấu theo ngữ cảnh lần Tìm kiếm. */
+  /** Áp dụng: hộp M3 rồi gửi các ô đang đổi theo ngữ cảnh lần Tìm kiếm. */
   async apply() {
-    if (!this.context || !this.isStaged || this.isWriting) return;
-    // Không ô nào đánh dấu: báo ngay, không hộp, không gọi máy chủ (R-04-01-23).
+    if (!this.context || this.isWriting) return;
+    // Không ô nào đổi: báo ngay, không hộp, không gọi máy chủ (R-04-01-23).
     if (!this.staged.length) { this.gSnack.warn({ title: this.translate.instant('ticket-price-for-day.err.noChange') }); return; }
     const context = this.context;
     const grid = this.grid;
@@ -390,7 +391,7 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
       okLabel: this.translate.instant('ticket-price-for-day.apply'),
       cancelLabel: this.translate.instant('ticket-price-for-day.cancel'),
     });
-    // Từ chối, hoặc ngữ cảnh / bản Lưu tạm đã đổi trong lúc hộp mở ⇒ không ghi; khách sạn đổi trong lúc hộp mở ⇒ không ghi VÀ báo (A-145).
+    // Từ chối, hoặc ngữ cảnh / các ô đang đổi đã khác trong lúc hộp mở ⇒ không ghi; khách sạn đổi trong lúc hộp mở ⇒ không ghi VÀ báo (A-145).
     if (!this.proceedAfterConfirm(ok, turn, this.context === context && this.staged === cells)) return;
     this.send(this.service.apply(buildApplyCommand(context, grid, cells)), context, turn, (data) =>
       this.translate.instant('ticket-price-for-day.applied', { created: data.createdCount, updated: data.updatedCount }));
@@ -409,7 +410,16 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
     if (blocked) { this.gSnack.warn({ title: this.translate.instant(blocked) }); return; }
     const ok = await this.confirm({
       title: this.translate.instant('ticket-price-for-day.confirm.delete.title', { n: countDeletable(this.grid, weekdays) }),
-      message: this.translate.instant('ticket-price-for-day.confirm.delete.message'),
+      // Nêu đúng phạm vi sẽ xoá (nhóm · khoảng ngày · thứ · số loại phòng) trước câu hậu quả.
+      message: [
+        this.translate.instant('ticket-price-for-day.confirm.delete.scope', {
+          group: this.options?.partnerGroups.find((g) => g.id === context.partnerGroupId)?.name ?? '',
+          from: displayDate(context.fromDate), to: displayDate(context.toDate),
+          days: weekdays.map((day) => this.translate.instant(`ticket-price-for-day.weekdayShort.${day}`)).join(', '),
+          rooms: grid?.rows.length ?? 0,
+        }),
+        this.translate.instant('ticket-price-for-day.confirm.delete.message'),
+      ].join('\n'),
       variant: 'danger',
       okLabel: this.translate.instant('ticket-price-for-day.delete'),
       cancelLabel: this.translate.instant('ticket-price-for-day.cancel'),
@@ -427,7 +437,7 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
   }
 
   /**
-   * Gửi một lệnh ghi: lỗi ⇒ giữ nguyên lưới + bản Lưu tạm, riêng từ chối vì loại phòng đã ngừng thì bỏ cả hai và nạp lại ô chọn (R-04-01-51); thành công ⇒ báo, tải lại lưới, tính lại nhãn «(chưa có giá)».
+   * Gửi một lệnh ghi: lỗi ⇒ giữ nguyên lưới + giá đã gõ, riêng từ chối vì loại phòng đã ngừng thì bỏ cả hai và nạp lại ô chọn (R-04-01-51); thành công ⇒ báo, xoá trắng ô «Giá mới», tải lại lưới, tính lại nhãn «(chưa có giá)».
    * Trả lời về sau khi khách sạn đã đổi (lượt `turn` cũ) ⇒ chỉ báo kết quả, không đụng lưới / ô chọn của khách sạn mới (A-145).
    */
   private send(call: ReturnType<TicketPriceForDayService['apply']>, context: DayPriceContextCommand, turn: number, successText: (data: any) => string) {
@@ -444,13 +454,15 @@ export class TicketPriceForDayComponent extends BaseMainModuleComponent<DayPrice
         }
         if (!result.ok) {
           this.gSnack.warn({ title: result.message ?? '' });
-          // Lưới và bản Lưu tạm còn hàng của loại đã ngừng ⇒ đã cũ: bỏ, người dùng chọn lại rồi Tìm kiếm lại (R-04-01-19, 22, 51).
+          // Lưới và các ô đang đổi còn hàng của loại đã ngừng ⇒ đã cũ: bỏ, người dùng chọn lại rồi Tìm kiếm lại (R-04-01-19, 22, 51).
           if (isRoomTypeRejection(result.field)) {
             if (this.context === context) this.clearGrid();
             this.loadOptions(true);
           }
         } else {
           this.gSnack.success({ title: successText(this.responseAdapter.payload<any>(res) ?? {}) });
+          // Ghi xong thì xoá trắng ô «Giá mới» — giá vừa áp không được đè lên lần sau (decisions #28).
+          if (this.context === context) this.roomPriceForm.reset();
           if (this.context === context) this.loadGrid(context);
           this.loadOptions();
         }

@@ -182,12 +182,12 @@ public partial class TicketPriceForDayService
         var days = DayPriceRules.InclusiveDays(from, to);
         if (days > DayPriceRules.MaxGridDays)
             return (DayPriceMessages.RangeTooLarge, nameof(command.SourceToDate));
-        // [Guard] Khoảng đích vượt trần của kiểu ngày ⇒ coi như chưa chọn được ngày đích hợp lệ.
-        if (target.Date > DateTime.MaxValue.Date.AddDays(1 - days))
-            return (DayPriceMessages.CopyNoTargetFrom, nameof(command.TargetFromDate));
-        // [Guard] Cùng nhóm và cùng ngày đầu ⇒ chép đè lên chính nó (R-04-01-30).
-        if (command.SourcePartnerGroupId == command.TargetPartnerGroupId && target.Date == from.Date)
-            return (DayPriceMessages.CopySameTarget, nameof(command.TargetFromDate));
+        // [Guard] Chép giữa hai nhóm trên CÙNG khoảng ngày (R-04-01-30): ngày đích phải trùng ngày nguồn.
+        if (target.Date != from.Date)
+            return (DayPriceMessages.CopyDatesMustMatch, nameof(command.TargetFromDate));
+        // [Guard] Cùng nhóm ⇒ chép đè lên chính nó.
+        if (command.SourcePartnerGroupId == command.TargetPartnerGroupId)
+            return (DayPriceMessages.CopySameTarget, nameof(command.TargetPartnerGroupId));
 
         return null;
     }

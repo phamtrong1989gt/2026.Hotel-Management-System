@@ -36,10 +36,22 @@ export function dateValueToIso(value: unknown): string | null {
   return match ? match[1] : null;
 }
 
-/** Ngày hiện tại giờ Việt Nam (UTC+7) dưới dạng Date 00:00 giờ máy — giá trị điền sẵn Từ ngày / Đến ngày (R-04-01-16). */
+/** Ngày hiện tại giờ Việt Nam (UTC+7) dưới dạng Date 00:00 giờ máy — mốc tính tháng điền sẵn của hàng lọc (R-04-01-16). */
 export function todayVn(now: Date = new Date()): Date {
   const vn = new Date(now.getTime() + 7 * 3_600_000);
   return new Date(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
+}
+
+/** Khoảng điền sẵn của hàng lọc: ngày đầu → ngày cuối của tháng chứa `today` (R-04-01-16). */
+export function monthRange(today: Date = todayVn()): { fromDate: Date; toDate: Date } {
+  return { fromDate: new Date(today.getFullYear(), today.getMonth(), 1), toDate: new Date(today.getFullYear(), today.getMonth() + 1, 0) };
+}
+
+/** Các ngày yyyy-MM-dd của khoảng — đầu bảng lúc chưa Tìm kiếm; thiếu, ngược hoặc quá DAY_PRICE_MAX_DAYS ngày ⇒ []. */
+export function datesInRange(from: string | null, to: string | null): string[] {
+  if (!from || !to) return [];
+  const days = inclusiveDays(from, to);
+  return days < 1 || days > DAY_PRICE_MAX_DAYS ? [] : Array.from({ length: days }, (_, i) => addDaysIso(from, i));
 }
 
 /** Mốc UTC của chuỗi yyyy-MM-dd (cộng trừ ngày không lệch múi giờ). */
@@ -174,13 +186,14 @@ export interface DayPriceStagedCell {
 
 export interface DayPriceStageInput {
   grid: DayPriceGridDTO | null;
-  commonPrice: number | null | undefined;
-  /** Giá riêng theo Id loại phòng; trống ⇒ lấy giá chung. */
+  /** Giá mới theo Id loại phòng; trống ⇒ loại đó không đổi. */
   roomPrices: Record<number, number | null | undefined>;
   weekdays: readonly number[];
   groupSelected: boolean;
   /** Một trong hai form giá đang KHÔNG hợp lệ. Ô tiền chế độ từ chối đẩy `null` ra mô hình ⇒ chỉ đọc giá thì ô bị từ chối trông như ô TRỐNG. */
   invalidPrice: boolean;
+  /** «Chỉ điền ô trống hoặc giá 0»: ô đang có giá > 0 giữ nguyên. */
+  onlyMissing?: boolean;
 }
 
 export type DayPriceStageResult =
@@ -190,31 +203,31 @@ export type DayPriceStageResult =
 const hasValue = (v: unknown) => v !== null && v !== undefined && v !== '';
 
 /**
- * Lưu tạm — tính TRÊN MÀN HÌNH từ giá lúc Tìm kiếm (không cộng dồn lần trước), không gọi máy chủ (R-04-01-20, 21).
- * Có ô giá không hợp lệ ⇒ báo giá không hợp lệ TRƯỚC mọi điều kiện, không tính và yêu cầu bỏ bản Lưu tạm cũ (`discardStaged`);
- * sau đó thiếu điều kiện theo thứ tự: có giá → đã chọn nhóm → có thứ → lưới đã tải; giá sai miền ⇒ báo giá không hợp lệ.
+ * Tính các ô sẽ đổi — TRÊN MÀN HÌNH từ giá lúc Tìm kiếm (không cộng dồn lần trước), không gọi máy chủ (R-04-01-20, 21).
+ * Có ô giá không hợp lệ ⇒ báo giá không hợp lệ TRƯỚC mọi điều kiện, không tính ô nào (`discardStaged`);
+ * sau đó thiếu điều kiện theo thứ tự: lưới đã tải → có giá → đã chọn nhóm → có thứ; giá sai miền ⇒ báo giá không hợp lệ.
  */
 export function stagePrices(input: DayPriceStageInput): DayPriceStageResult {
-  // Xét TRƯỚC khi đọc giá: ô bị từ chối mang null, nếu không sẽ bị giá chung áp thay hoặc bị bỏ lặng lẽ (R-04-01-8, 21).
+  // Xét TRƯỚC khi đọc giá: ô bị từ chối mang null, nếu không sẽ bị bỏ lặng lẽ (R-04-01-8, 21).
   if (input.invalidPrice) return { errorKey: `${PREFIX}.err.priceInvalid`, discardStaged: true };
-  const rows = input.grid?.rows ?? [];
-  const entered = [input.commonPrice, ...rows.map((r) => input.roomPrices[r.roomTypeId])].filter(hasValue);
+  if (!isGridLoaded(input.grid)) return { errorKey: `${PREFIX}.err.noData` };
+  const rows = input.grid!.rows;
+  const entered = rows.map((r) => input.roomPrices[r.roomTypeId]).filter(hasValue);
   if (!entered.length) return { errorKey: `${PREFIX}.err.noPrice` };
   if (!input.groupSelected) return { errorKey: `${PREFIX}.err.noGroup` };
   if (!input.weekdays.length) return { errorKey: `${PREFIX}.err.noWeekday` };
-  if (!isGridLoaded(input.grid)) return { errorKey: `${PREFIX}.err.noData` };
   if (!entered.every(isValidDayPrice)) return { errorKey: `${PREFIX}.err.priceInvalid` };
 
   const weekdays = new Set(input.weekdays);
   const cells: DayPriceStagedCell[] = [];
   const dates = input.grid!.dates;
   for (const row of rows) {
-    const own = input.roomPrices[row.roomTypeId];
-    const price = hasValue(own) ? own : input.commonPrice;
-    if (!hasValue(price)) continue;   // cả hai trống ⇒ loại phòng không đổi
+    const price = input.roomPrices[row.roomTypeId];
+    if (!hasValue(price)) continue;
     dates.forEach((date, index) => {
       const current = row.prices[index] ?? null;
       if (!weekdays.has(weekdayOf(date)) || current === price) return;
+      if (input.onlyMissing && current !== null && current > 0) return;
       cells.push({ roomTypeId: row.roomTypeId, roomCode: row.code, date, oldPrice: current, newPrice: price as number, abnormal: isAbnormalPrice(price as number, current) });
     });
   }

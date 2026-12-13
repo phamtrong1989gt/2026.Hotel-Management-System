@@ -92,7 +92,7 @@ public sealed class TicketPriceForDayGridScopeTests : IDisposable
             command.TargetPartnerGroupId = target;
             command.SourceFromDate = Mon;
             command.SourceToDate = Tue;
-            command.TargetFromDate = Mon.AddDays(30);
+            command.TargetFromDate = Mon;
             command.RoomTypeIds = [_active];
             command.AdjustMode = EDayPriceAdjustMode.Keep;
             command.OverwriteMode = EDayPriceOverwriteMode.SkipExisting;
@@ -103,7 +103,7 @@ public sealed class TicketPriceForDayGridScopeTests : IDisposable
         Summaries().Should().BeEmpty("Xem trước không ghi gì");
         await _rig.Request().Service.ApplyCopyAsync((ApplyCopyDayPriceCommand)Fill(new ApplyCopyDayPriceCommand { PreviewDigest = preview.Data!.PreviewDigest }));
 
-        Summaries().Should().Equal($"0|{DayPriceRig.Dept1}|Sao chép giá theo ngày: tạo mới 1 ô, cập nhật 0 ô, bỏ qua 1 ô (từ nhóm 'Khách lẻ' sang nhóm 'Công ty', ngày đích 16/12/2026 - 17/12/2026)");
+        Summaries().Should().Equal($"0|{DayPriceRig.Dept1}|Sao chép giá theo ngày: tạo mới 1 ô, cập nhật 0 ô, bỏ qua 1 ô (từ nhóm 'Khách lẻ' sang nhóm 'Công ty', ngày đích 16/11/2026 - 17/11/2026)");
     }
 
     [Theory]

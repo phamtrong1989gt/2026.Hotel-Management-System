@@ -4,7 +4,7 @@ import {
   DAY_PRICE_ADJUST, DAY_PRICE_OVERWRITE,
   type CopyDayPriceCommand, type DayPriceCopyPreviewDTO, type DayPriceCopyStatus,
 } from './ticket-price-for-day.model';
-import { DAY_PRICE_MAX_DAYS, addDaysIso, dateValueToIso, inclusiveDays, isValidDayPrice } from './ticket-price-for-day.util';
+import { DAY_PRICE_MAX_DAYS, dateValueToIso, inclusiveDays, isValidDayPrice } from './ticket-price-for-day.util';
 
 const PREFIX = 'ticket-price-for-day';
 
@@ -13,7 +13,6 @@ export interface DayPriceCopyFormValue {
   sourceFromDate: unknown;
   sourceToDate: unknown;
   targetPartnerGroupId: number | null | undefined;
-  targetFromDate: unknown;
   roomTypeIds: number[] | null | undefined;
   adjustMode: number | null | undefined;
   adjustDirection: number | null | undefined;
@@ -28,22 +27,12 @@ export interface DayPriceCopyError {
   key: string;
 }
 
-/** Ngày cuối khoảng đích = ngày đầu đích + (số ngày nguồn − 1); thiếu dữ liệu ⇒ null (dòng chỉ đọc của nhóm «Đích»). */
-export function targetToIso(value: Pick<DayPriceCopyFormValue, 'sourceFromDate' | 'sourceToDate' | 'targetFromDate'>): string | null {
-  const from = dateValueToIso(value.sourceFromDate);
-  const to = dateValueToIso(value.sourceToDate);
-  const target = dateValueToIso(value.targetFromDate);
-  if (!from || !to || !target) return null;
-  const days = inclusiveDays(from, to);
-  return days < 1 || days > DAY_PRICE_MAX_DAYS ? null : addDaysIso(target, days - 1);
-}
-
 /** Loại control của từng ô hộp sao chép — quyết định dạng lỗi control đó vẽ được. */
-export type DayPriceCopyControlKind = 'date' | 'select' | 'choice' | 'value';
+export type DayPriceCopyControlKind = 'date' | 'select' | 'radio' | 'value';
 
 export const DAY_PRICE_COPY_CONTROLS: Readonly<Record<DayPriceCopyField, DayPriceCopyControlKind>> = {
-  sourcePartnerGroupId: 'select', sourceFromDate: 'date', sourceToDate: 'date', targetPartnerGroupId: 'select', targetFromDate: 'date', roomTypeIds: 'select',
-  adjustMode: 'choice', adjustDirection: 'choice', adjustValue: 'value', overwriteMode: 'choice',
+  sourcePartnerGroupId: 'select', sourceFromDate: 'date', sourceToDate: 'date', targetPartnerGroupId: 'select', roomTypeIds: 'select',
+  adjustMode: 'select', adjustDirection: 'select', adjustValue: 'value', overwriteMode: 'radio',
 };
 
 export interface DayPriceCopyFieldError {
@@ -54,15 +43,15 @@ export interface DayPriceCopyFieldError {
 
 /**
  * Chỗ hiện một câu lỗi (câu đã dịch của giao diện hoặc câu của máy chủ, tên trường C# hay camelCase).
- * ct-date / ô số / ô tiền vẽ lỗi dạng `{ messageKey }`; ô chọn danh sách vẽ khoá `server`; nhóm nút KHÔNG vẽ lỗi nào.
- * @returns null khi không ô nào vẽ được (không rõ trường, nhóm nút, ô điều chỉnh đang ẩn, câu rỗng) ⇒ nơi gọi báo bằng thông báo nhanh.
+ * ct-date / ô số / ô tiền vẽ lỗi dạng `{ messageKey }`; ô chọn danh sách và nút chọn tròn (radio có nhãn) vẽ khoá `server` (UI/UX đợt 3: ba nhóm nút liền khối cũ đã đổi sang ô chọn / nút chọn tròn).
+ * @returns null khi không ô nào vẽ được (không rõ trường, ô điều chỉnh đang ẩn, câu rỗng) ⇒ nơi gọi báo bằng thông báo nhanh.
  */
 export function copyFieldError(field: string | null | undefined, message: string | null | undefined, adjustMode: number | null | undefined): DayPriceCopyFieldError | null {
   const name = (field ? field.charAt(0).toLowerCase() + field.slice(1) : '') as DayPriceCopyField;
   if (!message || !Object.prototype.hasOwnProperty.call(DAY_PRICE_COPY_CONTROLS, name)) return null;
   const kind = DAY_PRICE_COPY_CONTROLS[name];
-  if (kind === 'choice' || (name === 'adjustValue' && adjustMode === DAY_PRICE_ADJUST.keep)) return null;
-  return { field: name, errors: kind === 'select' ? { server: message } : { copyRule: { messageKey: message } } };
+  if (name === 'adjustValue' && adjustMode === DAY_PRICE_ADJUST.keep) return null;
+  return { field: name, errors: kind === 'select' || kind === 'radio' ? { server: message } : { copyRule: { messageKey: message } } };
 }
 
 /** Phần của một AbstractControl mà {@link placeCopyFieldError} cần. */
@@ -123,8 +112,6 @@ export function copyError(value: DayPriceCopyFormValue): DayPriceCopyError | nul
   const to = dateValueToIso(value.sourceToDate);
   if (!from) return error('sourceFromDate', 'copyNoSourceRange');
   if (!to) return error('sourceToDate', 'copyNoSourceRange');
-  const target = dateValueToIso(value.targetFromDate);
-  if (!target) return error('targetFromDate', 'copyNoTargetFrom');
   if (!(value.roomTypeIds ?? []).length) return error('roomTypeIds', 'noRoomType');
   if (value.adjustMode === null || value.adjustMode === undefined) return error('adjustMode', 'adjustChoice');
   if (value.overwriteMode !== DAY_PRICE_OVERWRITE.skip && value.overwriteMode !== DAY_PRICE_OVERWRITE.overwrite) return error('overwriteMode', 'adjustChoice');
@@ -133,7 +120,7 @@ export function copyError(value: DayPriceCopyFormValue): DayPriceCopyError | nul
   const days = inclusiveDays(from, to);
   if (days < 1) return error('sourceToDate', 'dateRangeInvalid');
   if (days > DAY_PRICE_MAX_DAYS) return error('sourceToDate', 'rangeTooLarge');
-  if (Number(value.sourcePartnerGroupId) === Number(value.targetPartnerGroupId) && target === from) return error('targetFromDate', 'copySameTarget');
+  if (Number(value.sourcePartnerGroupId) === Number(value.targetPartnerGroupId)) return error('targetPartnerGroupId', 'copySameTarget');
   return null;
 }
 
@@ -145,7 +132,7 @@ export function buildCopyCommand(value: DayPriceCopyFormValue): CopyDayPriceComm
     sourceFromDate: dateValueToIso(value.sourceFromDate)!,
     sourceToDate: dateValueToIso(value.sourceToDate)!,
     targetPartnerGroupId: Number(value.targetPartnerGroupId),
-    targetFromDate: dateValueToIso(value.targetFromDate)!,
+    targetFromDate: dateValueToIso(value.sourceFromDate)!,   // đích CÙNG khoảng ngày với nguồn (R-04-01-30)
     roomTypeIds: (value.roomTypeIds ?? []).map(Number),
     adjustMode: Number(value.adjustMode),
     adjustDirection: keep ? null : Number(value.adjustDirection),
@@ -159,7 +146,7 @@ export function copyFingerprint(value: DayPriceCopyFormValue): string {
   const keep = value.adjustMode === DAY_PRICE_ADJUST.keep;
   return JSON.stringify([
     value.sourcePartnerGroupId ?? null, dateValueToIso(value.sourceFromDate), dateValueToIso(value.sourceToDate),
-    value.targetPartnerGroupId ?? null, dateValueToIso(value.targetFromDate),
+    value.targetPartnerGroupId ?? null,
     [...(value.roomTypeIds ?? [])].map(Number).sort((a, b) => a - b),
     value.adjustMode ?? null, keep ? null : value.adjustDirection ?? null, keep ? null : value.adjustValue ?? null, value.overwriteMode ?? null,
   ]);

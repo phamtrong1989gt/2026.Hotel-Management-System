@@ -1,7 +1,7 @@
 // copy/ticket-price-for-day-copy.component.ts — M2 «Hộp sao chép giá» (screens.yaml TicketPriceForDayCopyForm, form-dialog `dialog-xl`; F-04-01 R-04-01-29…39): ba nhóm Nguồn · Đích · Điều chỉnh + bảng xem trước phân trang máy chủ.
 // Xem trước KHÔNG ghi; đổi một tham số ⇒ xoá bảng, khoá «Áp dụng sao chép»; áp dụng gửi lại đúng tham số + PreviewDigest, hộp xác nhận M5. Thiết kế UI/UX HOÃN (DEV CHỐT 5) — bản cơ bản theo control sẵn có.
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
@@ -9,6 +9,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -17,9 +18,9 @@ import {
   DayPriceCopyCellDTO, DayPriceCopyPreviewDTO, DayPriceOptionsDTO, DayPriceRoomTypeOptionDTO, DayPriceWriteResultDTO,
 } from '../ticket-price-for-day.model';
 import { TicketPriceForDayService } from '../ticket-price-for-day.service';
-import { displayDate, groupChoices, isRoomTypeRejection, keepOfferedRoomTypes, priceText } from '../ticket-price-for-day.util';
+import { displayDate, groupChoices, isRoomTypeRejection, keepOfferedRoomTypes, monthRange, priceText } from '../ticket-price-for-day.util';
 import {
-  DayPriceCopyFormValue, buildCopyCommand, clearCopyFieldErrors, copyBlockReason, copyError, copyErrorCount, copyFieldError, copyFingerprint, copySkipCount, copyStatusView, placeCopyFieldError, targetToIso,
+  DayPriceCopyFormValue, buildCopyCommand, clearCopyFieldErrors, copyBlockReason, copyError, copyErrorCount, copyFieldError, copyFingerprint, copySkipCount, copyStatusView, placeCopyFieldError,
 } from '../ticket-price-for-day-copy.util';
 
 @Component({
@@ -31,6 +32,8 @@ import {
   standalone: true,
 })
 export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<DayPriceCopyPreviewDTO, CopyDayPriceCommand, TicketPriceForDayService> implements OnInit, OnDestroy {
+  /** Phần tử gốc của hộp — vùng `focusFirstInvalid` tìm ô lỗi đầu khi bấm «Xem trước» còn ô sai. */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   override moduleName = 'TicketPriceForDay';
   override modulePrefix = 'ticket-price-for-day';
 
@@ -55,8 +58,7 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
   readonly columns: SimpleTableColumn<DayPriceCopyCellDTO>[] = [
     { key: 'no', label: 'ticket-price-for-day.col.no', type: 'number', width: '4rem' },
     { key: 'roomTypeCode', label: 'ticket-price-for-day.col.roomType', value: (row) => `${row.roomTypeCode} — ${row.roomTypeName}` },
-    { key: 'sourceDay', label: 'ticket-price-for-day.col.sourceDate', value: (row) => displayDate(row.sourceDate) },
-    { key: 'targetDay', label: 'ticket-price-for-day.col.targetDate', value: (row) => displayDate(row.targetDate) },
+    { key: 'day', label: 'ticket-price-for-day.col.date', value: (row) => displayDate(row.sourceDate) },
     { key: 'sourcePrice', label: 'ticket-price-for-day.col.sourcePrice', align: 'end', value: (row) => priceText(row.sourcePrice) },
     { key: 'targetPrice', label: 'ticket-price-for-day.col.targetPrice', align: 'end', value: (row) => priceText(row.targetPrice) },
     { key: 'newPrice', label: 'ticket-price-for-day.col.newPrice', align: 'end', value: (row) => priceText(row.newPrice) },
@@ -78,12 +80,12 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     injector: Injector,
   ) {
     super(injector, TicketPriceForDayService, dialogRef);
+    const month = monthRange();
     this.form = this.fb.group({
       sourcePartnerGroupId: [null, [Validators.required]],
-      sourceFromDate: [null, [Validators.required]],
-      sourceToDate: [null, [Validators.required]],
+      sourceFromDate: [month.fromDate, [Validators.required]],
+      sourceToDate: [month.toDate, [Validators.required]],
       targetPartnerGroupId: [null, [Validators.required]],
-      targetFromDate: [null, [Validators.required]],
       roomTypeIds: [[], [Validators.required]],
       adjustMode: [DAY_PRICE_ADJUST.keep],
       adjustDirection: [DAY_PRICE_DIRECTION.add],
@@ -145,12 +147,6 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
   /** Có chọn điều chỉnh (hiện ô Hướng và Giá trị). */
   get hasAdjust(): boolean {
     return this.form.get('adjustMode')?.value !== this.keepMode;
-  }
-
-  /** Chữ «dd/MM/yyyy» của ngày cuối khoảng đích tự tính; null khi chưa đủ dữ liệu. */
-  get targetTo(): string | null {
-    const iso = targetToIso(this.value);
-    return iso ? displayDate(iso) : null;
   }
 
   /** Lý do đang khoá Áp dụng sao chép của bảng đang hiện. */
@@ -224,6 +220,8 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     if (error) {
       this.form.markAllAsTouched();
       this.showError(error.field, this.translate.instant(error.key));
+      this.cdr.detectChanges();
+      void focusFirstInvalid(this.host.nativeElement);   // con trỏ tới ô lỗi ĐẦU theo DOM (luật «Validate chuẩn form» (4); ui-snap probe bước c)
       return;
     }
     const command = buildCopyCommand(this.value);
@@ -289,6 +287,11 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     placeCopyFieldError(control, placed.errors);
   }
 
+  /** Tên một nhóm đối tác trong ô chọn đã nạp ('' khi không còn). */
+  private groupName(id: number): string {
+    return this.options?.partnerGroups.find((g) => g.id === id)?.name ?? '';
+  }
+
   /** «Áp dụng sao chép»: hộp M5 (số ô tạo mới, cập nhật) → máy chủ tính lại và so PreviewDigest (R-04-01-37). Lỗi ⇒ giữ hộp. */
   async applyCopy() {
     if (!this.canApply || !this.preview || !this.previewCommand) return;
@@ -296,7 +299,14 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     const command = this.previewCommand;
     const data: ConfirmationDialogData = {
       title: this.translate.instant('ticket-price-for-day.confirm.copy.title'),
-      message: this.translate.instant('ticket-price-for-day.confirm.copy.message', { created: preview.createCount, updated: preview.updateCount }),
+      // Nêu chiều chép và khoảng ngày trước câu hậu quả (cùng kiểu hộp Xoá giá).
+      message: [
+        this.translate.instant('ticket-price-for-day.confirm.copy.scope', {
+          source: this.groupName(command.sourcePartnerGroupId), target: this.groupName(command.targetPartnerGroupId),
+          from: displayDate(command.sourceFromDate), to: displayDate(command.sourceToDate),
+        }),
+        this.translate.instant('ticket-price-for-day.confirm.copy.message', { created: preview.createCount, updated: preview.updateCount }),
+      ].join('\n'),
       variant: 'primary',
       okLabel: this.translate.instant('ticket-price-for-day.copy.apply'),
       cancelLabel: this.translate.instant('ticket-price-for-day.cancel'),

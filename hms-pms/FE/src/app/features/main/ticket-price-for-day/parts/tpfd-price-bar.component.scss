@@ -1,0 +1,21 @@
+// parts/tpfd-price-bar.component.scss — token lõi, không màu / cỡ cứng.
+:host {
+  display: block;
+  flex: 0 0 auto;
+  --mat-slide-toggle-touch-target-display: none;
+  // Bảy ô thứ xếp khít: thu vùng đệm quanh ô tích (mặc định 40px làm hàng dài hết màn).
+  --mat-checkbox-touch-target-display: none;
+  --mat-checkbox-state-layer-size: 28px;
+}
+.tpb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-space-2) var(--g-space-3);
+}
+.tpb__delete { padding-inline-start: var(--g-space-3); border-inline-start: 1px solid var(--g-color-outline-variant); }
+.tpb__days { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-space-1); }
+// Trạng thái nằm CUỐI hàng, nhận phần còn lại: bề rộng gốc cố định (không theo độ dài câu) và không xuống dòng ⇒ gõ giá thì lưới không nhảy. Chưa có gì để nói thì không chiếm chỗ.
+.tpb__status { display: flex; align-items: center; gap: var(--g-space-2); flex: 1 1 14rem; min-width: 0; white-space: nowrap; }
+.tpb__status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tpb__status:empty { flex-basis: 0; }

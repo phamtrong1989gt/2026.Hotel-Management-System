@@ -15,10 +15,14 @@ const routes = readFileSync(process.env.TICKET_PRICE_FOR_DAY_ROUTES || join(APP,
 
 const page = read('ticket-price-for-day.component.ts');
 const pageHtml = read('ticket-price-for-day.component.html');
+const bar = read('parts', 'tpfd-price-bar.component.ts');
+const barHtml = read('parts', 'tpfd-price-bar.component.html');
+const gridPart = read('parts', 'tpfd-price-grid.component.ts');
+const gridHtml = read('parts', 'tpfd-price-grid.component.html');
 const dialog = read('copy', 'ticket-price-for-day-copy.component.ts');
 const dialogHtml = read('copy', 'ticket-price-for-day-copy.component.html');
 const service = read('ticket-price-for-day.service.ts');
-const sources = [page, pageHtml, dialog, dialogHtml, read('ticket-price-for-day.util.ts'), read('ticket-price-for-day-copy.util.ts')].join('\n');
+const sources = [page, pageHtml, bar, barHtml, gridPart, gridHtml, dialog, dialogHtml, read('ticket-price-for-day.util.ts'), read('ticket-price-for-day-copy.util.ts')].join('\n');
 
 const flatten = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? flatten(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
 const dict = (lang) => new Set(flatten(JSON.parse(read('i18n', `${lang}.json`))));
@@ -38,21 +42,24 @@ test('service gọi đủ sáu endpoint của api.yaml đúng tên', () => {
 
 test('quyền: Sao chép giá và Áp dụng theo Edit, Xoá giá theo Delete, mọi tải theo Index', () => {
   assert.match(page, /pageBtn\('content_copy',[^\n]*role: this\.roleKey\.Edit/);
-  assert.match(pageHtml, /\[disabled\]="!isStaged \|\| isWriting \|\| !hasRole\(roleKey\.Edit\)"[^\n]*\(click\)="apply\(\)"/);
-  assert.match(pageHtml, /@if \(hasRole\(roleKey\.Delete\)\) \{\s*<g-button[^\n]*\(click\)="deletePrices\(\)"/);
+  assert.match(pageHtml, /\[canApply\]="hasRole\(roleKey\.Edit\)" \[canDelete\]="hasRole\(roleKey\.Delete\)" \[busy\]="isWriting"/);
+  assert.match(barHtml, /\[disabled\]="!changed\(\) \|\| busy\(\) \|\| !canApply\(\)"[^\n]*\(click\)="applyPrices\.emit\(\)"/);
+  assert.match(barHtml, /@if \(canDelete\(\)\) \{[\s\S]*?\[disabled\]="busy\(\) \|\| !!deleteBlocked\(\)" \(click\)="deletePrices\.emit\(\)"/);
   assert.match(page, /if \(!this\.hasRole\(this\.roleKey\.Index\) \|\| this\.loadState === 'loading'\) return;/);
   assert.match(page, /this\.historyPageAction,/);
 });
 
-test('ngữ cảnh và Lưu tạm: đổi ô chọn xoá lưới; Lưu tạm không gọi service; Áp dụng 0 ô không mở hộp, không gọi máy chủ (R-04-01-19, 21, 23)', () => {
+test('ngữ cảnh và xem trước: đổi ô chọn xoá lưới; gõ giá không gọi service; Áp dụng 0 ô không mở hộp, không gọi máy chủ (R-04-01-19, 21, 23)', () => {
   assert.match(page, /filterForm\.valueChanges\.subscribe\(\(\) => this\.onFilterChanged\(\)\)/);
   assert.match(page, /if \(held && !sameContext\(held, this\.filterForm\.getRawValue\(\)\)\) this\.clearGrid\(\);/);
-  const stageBody = page.slice(page.indexOf('  stage() {'), page.indexOf('  async apply() {'));
-  assert.ok(stageBody.length > 100);
-  assert.doesNotMatch(stageBody, /this\.service\./, 'Lưu tạm chỉ tính trên màn hình');
+  const preview = page.slice(page.indexOf('  private preview() {'), page.indexOf('  async apply() {'));
+  assert.ok(preview.length > 100);
+  assert.doesNotMatch(preview, /this\.service\./, 'xem trước chỉ tính trên màn hình');
+  assert.match(page, /priceForm\.valueChanges\.subscribe\(\(\) => this\.preview\(\)\)/);
+  assert.match(page, /this\.roomPriceSubscription = this\.roomPriceForm\.valueChanges\.subscribe\(\(\) => this\.preview\(\)\);/);
   assert.match(page, /if \(!this\.staged\.length\) \{[^\n]*err\.noChange[^\n]*return; \}[\s\S]*?await this\.confirm\(/);
   const clear = page.slice(page.indexOf('  private clearGrid() {'), page.indexOf('  selectAllRooms('));
-  assert.match(clear, /this\.staged = \[\];\s*this\.isStaged = false;/);
+  assert.match(clear, /this\.staged = \[\];/);
 });
 
 test('Xoá giá: hộp nguy hiểm; thành công thì tải lại lưới và nhãn nhóm', () => {
@@ -60,12 +67,20 @@ test('Xoá giá: hộp nguy hiểm; thành công thì tải lại lưới và nh
   assert.match(page, /if \(this\.context === context\) this\.loadGrid\(context\);\s*this\.loadOptions\(\);/);
 });
 
-test('lưới: g-simple-table nhận cột sinh lúc chạy, mỗi cột ngày một ô tuỳ biến cùng khoá d<i> (DEV CHỐT 1)', () => {
-  assert.match(pageHtml, /<g-simple-table \[columns\]="columns" \[rows\]="rows"/);
-  assert.match(pageHtml, /@for \(key of dayKeys; track key\) \{\s*<ng-template \[gSimpleCell\]="key" let-cell="value">/);
-  assert.match(page, /this\.dayKeys = dates\.map\(\(_, i\) => `d\$\{i\}`\);/);
-  assert.match(page, /key: `d\$\{i\}`,/);
-  assert.match(page, /value: \(row\) => row\.cells\[i\],/);
+test('vào trang là thấy công cụ và đầu bảng: thanh giá và lưới không chờ Tìm kiếm; chưa có lưới thì khoá Xoá giá (decisions #32)', () => {
+  assert.doesNotMatch(pageHtml, /@if \(gridLoaded\)|g-empty-state/);
+  assert.match(pageHtml, /\[deleteBlocked\]="gridLoaded \? deleteBlocked : 'ticket-price-for-day\.deleteBlockedNoGrid'"/);
+  assert.match(pageHtml, /\[emptyText\]="grid \? 'ticket-price-for-day\.err\.noData' : 'ticket-price-for-day\.idle'"/);
+  assert.match(page, /const next = this\.grid\?\.dates \?\? datesInRange\(/);
+});
+
+test('lưới: g-simple-table nhận cột sinh lúc chạy, mỗi cột ngày một ô tuỳ biến cùng khoá d<i> (DEV CHỐT 1); đầu bảng gộp theo tháng', () => {
+  assert.match(pageHtml, /<app-tpfd-price-grid \[dates\]="gridDates" \[rows\]="rows" \[roomPriceOptions\]="roomPriceOptions" /);
+  assert.match(gridHtml, /<g-simple-table [^\n]*\[columns\]="columns\(\)" \[rows\]="rows\(\)"/);
+  assert.match(gridHtml, /<ng-template \[gSimpleCell\]="day\.key" let-cell="value">/);
+  assert.match(gridPart, /key: `d\$\{i\}`,/);
+  assert.match(gridPart, /value: \(row\) => row\.cells\[i\],/);
+  assert.match(gridPart, /group: \{ key: 'ticket-price-for-day\.monthHead'/);
 });
 
 test('hộp sao chép: đổi tham số xoá bảng; nút Áp dụng khoá theo canApply; gửi lại đúng PreviewDigest; đóng trả nhóm đích', () => {
@@ -88,9 +103,9 @@ test('mọi khoá i18n mà mã / mẫu dùng đều có ở cả vi và en; hai 
   for (const name of [...dialog.matchAll(/text\('([\w.]+)'\)/g)].map((m) => m[1])) used.add(`ticket-price-for-day.${name}`);
   for (let d = 0; d <= 6; d++) { used.add(`ticket-price-for-day.weekdayShort.${d}`); used.add(`ticket-price-for-day.d${d}`); }
   for (const s of ['TAO_MOI', 'CAP_NHAT', 'BO_QUA_NGUON_TRONG', 'BO_QUA_DICH_CO_GIA', 'BO_QUA_KHONG_DOI', 'LOI_GIA_AM', 'LOI_VUOT_TRAN']) used.add(`ticket-price-for-day.status.${s}`);
-  for (const form of ['fromDate', 'toDate', 'roomTypeIds', 'partnerGroupId', 'commonPrice', 'sourcePartnerGroupId', 'sourceFromDate', 'sourceToDate', 'targetPartnerGroupId', 'targetFromDate', 'adjustMode', 'adjustDirection', 'adjustValue', 'overwriteMode', 'title', 'helpTitle', 'helpBody'])
+  for (const form of ['fromDate', 'toDate', 'roomTypeIds', 'partnerGroupId', 'onlyMissing', 'sourcePartnerGroupId', 'sourceFromDate', 'sourceToDate', 'targetPartnerGroupId', 'adjustMode', 'adjustDirection', 'adjustValue', 'overwriteMode', 'title', 'helpTitle', 'helpBody'])
     used.add(`ticket-price-for-day.${form}`);
-  for (const key of used) if (/.(component|html|model|service|util)$/.test(key)) used.delete(key);   // tên tệp trong import / templateUrl, không phải khoá
+  for (const key of used) if (/.(component|html|scss|model|service|util)$/.test(key)) used.delete(key);   // tên tệp trong import / templateUrl, không phải khoá
   assert.ok(used.size > 80, `chỉ thấy ${used.size} khoá — biểu thức gom khoá hỏng`);
   assert.deepEqual([...used].filter((k) => !vi.has(k)).sort(), []);
 });
@@ -108,7 +123,7 @@ test('lệnh ghi dựng theo HÀNG lưới: component truyền grid cho buildApp
 });
 
 test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày / số / tiền vẽ messageKey, ô chọn và nhóm nút vẽ serverError (nhóm nút: lõi 7.2), nhóm nút vẽ cả messageKey trên dòng cảnh báo riêng (lõi 2026-12-06), không mat-error', () => {
-  for (const file of [['ct-date', 'ct-date.component.html'], ['ct-numberbox', 'ct-numberbox.component.html'], ['ct-money', 'ct-money.component.html']])
+  for (const file of [['ct-quick-date', 'ct-quick-date.component.html'], ['ct-numberbox', 'ct-numberbox.component.html'], ['ct-money', 'ct-money.component.html']])
     assert.match(core(...file), /customError\.messageKey \| translate/, file[0]);
   assert.match(core('ct-select-for-storage', 'ct-select-for-storage.component.html'), /serverError && !hasProjectedError/);
   // Lõi 7.2 thêm dòng lỗi MÁY CHỦ theo trường cho nhóm nút (khoá `server`); lõi 2026-12-06 cho dòng đó hiện cả lỗi bắt buộc và lỗi mang câu `{ key: { messageKey } }` (`customError`).
@@ -121,11 +136,11 @@ test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày /
 
 test('bảng loại control của hộp sao chép khớp mẫu thật của từng ô', () => {
   const kinds = Object.fromEntries([...copyUtil.slice(copyUtil.indexOf('DAY_PRICE_COPY_CONTROLS'), copyUtil.indexOf('export interface DayPriceCopyFieldError'))
-    .matchAll(/(\w+): '(date|select|choice|value)'/g)].map((m) => [m[1], m[2]]));
-  assert.equal(Object.keys(kinds).length, 10);
-  const allowed = { date: /^<ct-date |type="date"/, select: /type="(multi-)?select"/, choice: /type="choice"/, value: /type="(number|money)"/ };
+    .matchAll(/(\w+): '(date|select|radio|value)'/g)].map((m) => [m[1], m[2]]));
+  assert.equal(Object.keys(kinds).length, 9);
+  const allowed = { date: /type="quick-date"/, select: /type="(multi-)?select"/, radio: /type="radio"/, value: /type="(number|money)"/ };
   for (const [field, kind] of Object.entries(kinds)) {
-    const used = [...tags(dialogHtml, 'ct-field'), ...tags(dialogHtml, 'ct-date')].filter((t) => t.includes(`controlOptions.${field}"`));
+    const used = tags(dialogHtml, 'ct-field').filter((t) => t.includes(`controlOptions.${field}"`));
     assert.ok(used.length >= 1, field);
     for (const tag of used) assert.match(tag, allowed[kind], `${field}: ${tag}`);
   }
@@ -135,9 +150,28 @@ test('bảng loại control của hộp sao chép khớp mẫu thật của từ
   assert.doesNotMatch(dialog, /placeServerFieldError/);
 });
 
+test('ô «Giá mới» nối qua [options] của lõi (nhánh duy nhất vẽ được lỗi), không nhãn; ô mang tên loại phòng cho trình đọc màn hình (R-04-01-8)', () => {
+  const cell = tags(gridHtml, 'ct-money');
+  assert.equal(cell.length, 1);
+  assert.match(cell[0], /\[options\]="roomPriceOptions\(\)\['r' \+ row\.roomTypeId\]"/);
+  assert.doesNotMatch(cell[0], /formControl|ngModel/);
+  assert.match(gridHtml, /<div role="group" \[attr\.aria-label\]="\('ticket-price-for-day\.newPriceCol' \| translate\) \+ ' ' \+ row\.room">/);
+  assert.match(page, /new ControlOptions\(\{ form: this\.roomPriceForm, key: name \}\)/);
+  assert.match(core('ct-money', 'ct-money.component.html'), /^[\s\S]*@if\(options && options\.form\)[\s\S]*customError\.messageKey[\s\S]*@else \{/);
+});
+
+test('đang ghi ⇒ khoá cả vùng lọc · thanh giá · lưới (không đổi lọc hay gõ giá giữa chừng)', () => {
+  assert.match(pageHtml, /<div class="g-fill g-stack g-stack--sm" \[attr\.inert\]="isWriting \? '' : null">/);
+});
+
+test('hộp Xoá giá và hộp sao chép nêu tên nhóm đối tác sẽ bị ghi', () => {
+  assert.match(page, /group: this\.options\?\.partnerGroups\.find\(\(g\) => g\.id === context\.partnerGroupId\)\?\.name/);
+  assert.match(dialog, /source: this\.groupName\(command\.sourcePartnerGroupId\), target: this\.groupName\(command\.targetPartnerGroupId\),/);
+});
+
 test('ô tiền cho gõ dấu âm để validator TỪ CHỐI (không lặng lẽ đổi thành số dương); phần trăm là ô số', () => {
-  const money = [...tags(pageHtml, 'ct-field'), ...tags(dialogHtml, 'ct-field')].filter((t) => t.includes('type="money"'));
-  assert.equal(money.length, 3);
+  const money = [...tags(gridHtml, 'ct-money'), ...tags(dialogHtml, 'ct-field').filter((t) => t.includes('type="money"'))];
+  assert.equal(money.length, 2);
   for (const tag of money) assert.match(tag, /\[allowNegative\]="true"/);
   assert.match(dialogHtml, /@if \(form\.get\('adjustMode'\)\?\.value === percentMode\) \{\s*<ct-field type="number" \[options\]="controlOptions\.adjustValue"/);
 });
@@ -161,7 +195,21 @@ test('đang Áp dụng sao chép: nút Đóng khoá và dấu × bị chặn', (
   assert.match(dialogHtml, /icon="close" \[disabled\]="isApplying" \(click\)="close\(\)"/);
 });
 
-test('đổi khách sạn (A-145): cùng khách sạn chỉ nạp lại ô chọn, GIỮ lưới + giá đã gõ; khách sạn khác ⇒ tăng lượt, xoá giá chung, giá riêng, tick lại bảy thứ; lượt nạp ô chọn trước bị huỷ', () => {
+test('mọi ô ngày của module là ô gõ nhanh của lõi — hàng lọc và hộp Sao chép giá (decisions #29, #31)', () => {
+  const all = read('ticket-price-for-day.component.html') + dialogHtml;
+  assert.equal(all.match(/<ct-field type="quick-date"/g).length, 4);
+  assert.doesNotMatch(all, /<ct-date[ >]|type="date(time)?"/);
+});
+
+test('loại phòng chọn sẵn tất cả: lượt nạp ô chọn đầu, Xóa lọc, đổi khách sạn; nạp lại sau đó giữ lựa chọn (decisions #30)', () => {
+  assert.match(page, /private pickAllRooms = true;/);
+  assert.match(page, /if \(this\.pickAllRooms && this\.options\) \{ this\.pickAllRooms = false; this\.selectAllRooms\(true\); \}/);
+  assert.match(page, /roomTypeIds: this\.roomChoices\.map\(\(x\) => x\.id\), partnerGroupId: null \}\);/);
+  const changed = page.slice(page.indexOf('protected override onContextChanged'), page.indexOf('get pageActions()'));
+  assert.match(changed, /this\.filterForm\.get\('roomTypeIds'\)!\.setValue\(\[\]\);[^\n]*\n\s*this\.pickAllRooms = true;/);
+});
+
+test('đổi khách sạn (A-145): cùng khách sạn chỉ nạp lại ô chọn, GIỮ lưới + giá đã gõ; khách sạn khác ⇒ tăng lượt, xoá giá đã gõ, tick lại bảy thứ; lượt nạp ô chọn trước bị huỷ', () => {
   const changed = page.slice(page.indexOf('protected override onContextChanged'), page.indexOf('get pageActions()'));
   const same = changed.slice(0, changed.indexOf('this.hotelTurn++'));
   assert.match(changed, /if \(!isHotelSwitch\(this\.loadedDepartment, department\)\) \{\s*if \(this\.hasRole\(this\.roleKey\.Index\)\) this\.loadOptions\(\);\s*return;\s*\}\s*this\.loadedDepartment = department;\s*this\.hotelTurn\+\+;\s*this\.resetFilter\(\);/);
@@ -173,7 +221,7 @@ test('đổi khách sạn (A-145): cùng khách sạn chỉ nạp lại ô chọ
   assert.match(page, /loadOptions\(dropStopped = false\) \{\s*this\.optionsSubscription\?\.unsubscribe\(\);[^\n]*\n\s*this\.optionsSubscription = this\.service\.options\(\)\.subscribe\(/);
 });
 
-test('bị từ chối vì loại phòng đã ngừng — trang: lỗi lệnh ghi mang trường RoomTypeIds ⇒ bỏ lưới + Lưu tạm, nạp lại ô chọn và bỏ loại đã ngừng; lỗi khác giữ nguyên (R-04-01-25, 51)', () => {
+test('bị từ chối vì loại phòng đã ngừng — trang: lỗi lệnh ghi mang trường RoomTypeIds ⇒ bỏ lưới + giá đã gõ, nạp lại ô chọn và bỏ loại đã ngừng; lỗi khác giữ nguyên (R-04-01-25, 51)', () => {
   const send = page.slice(page.indexOf('  private send('), page.indexOf('  private async confirm('));
   assert.ok(send.length > 100);
   assert.match(send, /if \(!result\.ok\) \{\s*this\.gSnack\.warn\(\{ title: result\.message \?\? '' \}\);\s*(?:\/\/[^\n]*\s*)*if \(isRoomTypeRejection\(result\.field\)\) \{\s*if \(this\.context === context\) this\.clearGrid\(\);\s*this\.loadOptions\(true\);\s*\}\s*\} else \{/);
@@ -195,25 +243,30 @@ test('bị từ chối vì loại phòng đã ngừng — hộp sao chép: Xem t
   assert.match(dialog, /ngOnInit\(\) \{[\s\S]*?this\.loadOptions\(\);\s*\}/);
 });
 
-test('hàng lọc: cụm flex của lõi, mọi ô cỡ sm; nhóm nút ẩn nhãn có tên cho trình đọc màn hình', () => {
+test('hàng lọc: bốn ô cỡ sm rộng vừa đủ; hộp sao chép không còn nhóm nút liền khối', () => {
   const filterRow = pageHtml.slice(pageHtml.indexOf('<form [formGroup]="filterForm"'), pageHtml.indexOf('</form>'));
-  assert.match(filterRow, /^<form \[formGroup\]="filterForm" class="g-cluster"/);
+  assert.match(filterRow, /^<form \[formGroup\]="filterForm" class="tpfd__filter"/);
   const fields = tags(filterRow, 'ct-field');
   assert.equal(fields.length, 4);
   for (const tag of fields) assert.match(tag, /size="sm"/);
-  const choices = tags(dialogHtml, 'ct-field').filter((t) => t.includes('type="choice"'));
-  assert.equal(choices.length, 3);
-  for (const tag of choices) assert.match(tag, /\[hideLabel\]="true" \[ariaLabel\]=/);
+  assert.equal(tags(dialogHtml, 'ct-field').filter((t) => t.includes('type="choice"')).length, 0);
+  assert.equal(tags(dialogHtml, 'ct-field').filter((t) => t.includes('type="radio"')).length, 1, 'Ô đích đã có giá = radio có nhãn');
 });
 
 
-test('Lưu tạm xét hợp lệ CẢ HAI form giá trước khi đọc giá; ô không hợp lệ ⇒ bỏ bản Lưu tạm, khoá Áp dụng, lỗi hiện TRÊN ô + nhảy tới ô đầu, KHÔNG snack (R-04-01-8, 21, 22; UL34 2026-12-05)', () => {
-  const stageBody = page.slice(page.indexOf('  stage() {'), page.indexOf('  async apply() {'));
-  assert.match(stageBody, /invalidPrice: this\.priceForm\.invalid \|\| this\.roomPriceForm\.invalid,/);
-  assert.match(stageBody, /if \(!result\.cells\) \{\s*if \(result\.discardStaged\) this\.discardStaged\(\);[^\n]*\n[^\n]*\n\s*if \(this\.priceForm\.invalid \|\| this\.roomPriceForm\.invalid\) \{ void this\.revealPriceErrors\(\); return; \}/, 'ô giá sai ⇒ hiện lỗi trên ô, return TRƯỚC snack');
-  assert.match(page, /private async revealPriceErrors\(\): Promise<void> \{\s*this\.priceForm\.markAllAsTouched\(\);\s*this\.roomPriceForm\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.host\);\s*\}/);
-  assert.doesNotMatch(stageBody.slice(0, stageBody.indexOf('this.staged = result.cells')), /markAllAsTouched\(\);\s*[^\n]*gSnack/, 'không snack ngay sau markAllAsTouched');
-  assert.match(page, /private discardStaged\(\) \{\s*this\.staged = \[\];\s*this\.isStaged = false;\s*this\.render\(\);\s*\}/);
+test('xem trước xét hợp lệ cả thanh giá mới lẫn ô «Giá mới»; ô không hợp lệ ⇒ không ô nào đang đổi (Áp dụng khoá), lý do hiện ở thanh giá mới, không snack (R-04-01-8, 21, 22)', () => {
+  const preview = page.slice(page.indexOf('  private preview() {'), page.indexOf('  async apply() {'));
+  assert.match(preview, /invalidPrice: this\.priceForm\.invalid \|\| this\.roomPriceForm\.invalid,/);
+  assert.match(preview, /this\.staged = result\.cells \?\? \[\];/);
+  assert.match(preview, /this\.problem = grid && result\.errorKey/);
+  assert.doesNotMatch(preview, /gSnack/);
+  assert.match(barHtml, /@else if \(problem\(\)\) \{\s*<span class="g-text--warn">\{\{ problem\(\) \| translate \}\}<\/span>/);
+});
+
+test('giá đã gõ không đè nhầm: đổi khoảng ngày / nhóm thì bỏ, ghi xong thì xoá trắng (decisions #28)', () => {
+  assert.match(page, /const key = `\$\{context\.fromDate\}\|\$\{context\.toDate\}\|\$\{context\.partnerGroupId\}`;\s*const previous = \(key === this\.typedKey \? this\.roomPriceForm\.getRawValue\(\) : \{\}\)/);
+  const send = page.slice(page.indexOf('  private send('), page.indexOf('  private async confirm('));
+  assert.match(send, /if \(this\.context === context\) this\.roomPriceForm\.reset\(\);\s*if \(this\.context === context\) this\.loadGrid\(context\);/);
 });
 
 // ─── A-142 (Dev chốt theo đề xuất reviewer 2026-12-03): hộp Sao chép giá chặn khi đổi khách sạn — có CA ĐỘT BIẾN trên bản sao chuỗi ───

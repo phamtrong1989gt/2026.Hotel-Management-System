@@ -1,0 +1,43 @@
+// parts/tpfd-price-grid.component.scss — chỉ nối chuỗi lấp khung (host mang `.g-fill`).
+:host { min-width: 0; }
+// Khung lưới cao cố định: lấp phần còn lại của màn dù ít hay nhiều hàng; bảng cuộn bên trong.
+.tpg__frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+  background: var(--g-color-surface);
+}
+
+// VẠCH DỌC mảnh giữa các cột (dev: «lưới table border slim»): bảng lõi chỉ kẻ ngang ⇒ màn tự kẻ, cùng cách lưới Sơ đồ phòng (phiếu lõi đã có 2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang).
+// Ô tiêu đề dính: viền border-collapse không đi theo ⇒ vẽ bằng ::before; cột dính bên trong lõi tắt vạch ::after ⇒ bật lại.
+.tpg__frame ::ng-deep .g-table-lite > tbody > tr:not(.g-simple-table__empty) > td:not(.g-simple-table__sticky) {
+  border-inline-start: 1px solid var(--g-color-outline-variant);
+}
+.tpg__frame ::ng-deep .g-table-lite > thead > tr > th:not(.g-simple-table__sticky)::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--g-color-outline-variant);
+  pointer-events: none;
+}
+.tpg__frame ::ng-deep .g-table-lite > * > tr > .g-simple-table__sticky--inner::after { content: ''; }
+
+// Tiêu đề tháng và dòng rỗng trải hết mọi cột (rộng hơn màn) mà lõi canh giữa ⇒ chữ nằm ngoài khung. Đặt chữ ở ĐẦU ô: `text-align-last` không đụng `.g-cell-center` (!important) của lõi.
+.tpg__frame ::ng-deep .g-table-lite > thead > tr > th.g-simple-table__group { font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); text-align-last: start; }
+.tpg__frame ::ng-deep .g-table-lite > tbody > tr.g-simple-table__empty > td { text-align-last: start; }
+
+// Ô đã đổi có chữ `g-sr-only` (position: absolute) ⇒ phải có khối định vị tại chỗ, không thì chữ ẩn thoát khỏi khung cuộn và làm CẢ TRANG cuộn ngang.
+.tpg__changed { position: relative; }
+
+// Hai cột đứng yên tô nền RẤT NHẠT (nhạt hơn nền cuối tuần); ô nhập giữ nền trắng để thấy là chỗ gõ được.
+.tpg__frame ::ng-deep .g-simple-table__tone--muted.g-simple-table__sticky { background: var(--g-color-surface-container-low); }
+.tpg__frame ::ng-deep .g-simple-table__sticky .mat-mdc-text-field-wrapper { background: var(--g-color-surface); }
+
+// «Loại phòng» · «Giá mới» trải hai tầng đầu bảng: căn GIỮA theo chiều cao (lõi canh đáy; chuỗi lớp dài để thắng độ ưu tiên của lõi).
+.tpg__frame ::ng-deep .g-simple-table--sticky-header > .g-table-lite > thead > tr > th[rowspan].g-simple-table__sticky.g-simple-table__tone--muted { vertical-align: middle; }

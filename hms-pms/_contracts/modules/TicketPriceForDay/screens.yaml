@@ -6,7 +6,7 @@ module: TicketPriceForDay
 
 screenCount: 2
 
-uxBrief: "Quản lý khách sạn xem giá từng đêm theo loại phòng của một nhóm nguồn khách, tính thử (Lưu tạm) rồi Áp dụng, xoá giá, hoặc chép giá sang nhóm / khoảng ngày khác."
+uxBrief: "Quản lý khách sạn xem giá từng đêm theo loại phòng của một nhóm nguồn khách, gõ giá mới ngay trên lưới, xem trước rồi Áp dụng, xoá giá, hoặc chép giá sang nhóm khác trên cùng khoảng ngày."
 
 feDomain:
   parent: features
@@ -16,10 +16,10 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # M1: hàng lọc (có nút Tìm kiếm — UI-04-01-3) → khối «Giá mới» (chỉ sau Tìm kiếm) → lưới chỉ đọc. Ô đổi: viền + biểu tượng, tooltip «Giá hiện có → giá mới»; ô bất thường thêm biểu tượng cảnh báo; T7 / CN nền khác; ô chưa có giá «—» (R-04-01-9, 11, 16, 21).
-  # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): thông báo nhanh câu của máy chủ, xoá lưới + Lưu tạm, nạp lại ô chọn, bỏ loại đã ngừng khỏi ô Loại phòng.
-  # Lõi báo `account` (A-145): cùng khách sạn ⇒ giữ lưới / Lưu tạm / giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi (isHotelSwitch) ⇒ hotelTurn++ và bỏ hết của khách sạn cũ; đổi trong lúc hộp M3 / M4 mở ⇒ không gửi, toast ticket-price-for-day.hotelChanged (confirmOutcome).
-  # Khác bản duyệt, dev chấp nhận 2026-11-28 (bảng lõi): cột loại phòng không dính trái, tiêu đề ngày một dòng, nền T7 / CN chỉ phủ nội dung ô.
+  # M1 (dev duyệt bản mẫu 2026-12-12, decisions #20…#28): hàng lọc (nút Tìm kiếm — UI-04-01-3) → thanh Giá mới (luôn hiện, chưa có lưới thì khoá hai nút: Áp cho · công tắc ô trống · Áp dụng · Xoá giá · dòng trạng thái) → lưới lấp màn, hai cột trái dính (Loại phòng · Giá mới nhập tại chỗ), đầu bảng hai tầng. Ô đổi / bất thường / T7-CN tô nền cả ô; ô chưa có giá «—» (R-04-01-9, 11, 16, 20…22).
+  # Cột «Giá mới» và cột ngày sinh trong mã (parts/tpfd-price-grid) nên khối readonly-table chỉ khai cột đầu.
+  # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): thông báo nhanh câu của máy chủ, xoá lưới, nạp lại ô chọn, bỏ loại đã ngừng khỏi ô Loại phòng.
+  # Lõi báo `account` (A-145): cùng khách sạn ⇒ giữ lưới / giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi (isHotelSwitch) ⇒ hotelTurn++ và bỏ hết của khách sạn cũ; đổi trong lúc hộp M3 / M4 mở ⇒ không gửi, toast ticket-price-for-day.hotelChanged (confirmOutcome).
   - name: TicketPriceForDayBoard
     type: analytics-dashboard
     ui: { goal: "Xem và sửa hàng loạt giá từng đêm theo loại phòng của một nhóm nguồn khách.", emphasis: [fromDate, toDate, roomTypeIds, partnerGroupId] }
@@ -28,8 +28,8 @@ screens:
       - kind: form
         name: filter
         nodes:
-          - [ { field: fromDate, control: date },
-              { field: toDate, control: date },
+          - [ { field: fromDate, control: quick-date },
+              { field: toDate, control: quick-date },
               { field: roomTypeIds, control: multi-select },
               { field: partnerGroupId, control: select, key: partnerGroups } ]
       - kind: readonly-table
@@ -40,39 +40,38 @@ screens:
         columns:
           - { field: name }
 
-  # M2: dialog-xl, ba nhóm Nguồn · Đích · Điều chỉnh + vùng xem trước (cột: STT · Loại phòng · Ngày nguồn · Ngày đích · Giá nguồn · Giá đích hiện có · Giá mới · Trạng thái; phân trang máy chủ 50, tối đa 100). Nút Xem trước · Áp dụng sao chép · Đóng (R-04-01-30…37). HOÃN thiết kế UI/UX (DEV CHỐT 5).
+  # M2: dialog-xl, tham số (một khoảng ngày cho cả nguồn và đích — decisions #33) · Điều chỉnh + vùng xem trước (cột: STT · Loại phòng · Ngày · Giá nguồn · Giá đích hiện có · Giá mới · Trạng thái; phân trang máy chủ 50, tối đa 100). Nút Xem trước · Áp dụng sao chép · Đóng (R-04-01-30…37). HOÃN thiết kế UI/UX (DEV CHỐT 5).
   # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): hộp không đóng, xoá bảng xem trước, nạp lại ô chọn, bỏ loại đã ngừng, câu báo dưới ô Loại phòng.
-  # Dev chấp nhận 2026-11-28: lựa chọn «Bỏ qua ô đã có giá» · «Ghi đè ô đã có giá», ẩn ba nhãn nhóm nút (vẫn có tên cho trình đọc màn hình).
+  # UI/UX đợt 3 (dev duyệt 2026-12-09, thay quyết định 2026-11-28 «ẩn ba nhãn nhóm nút»): không dùng nhóm nút liền khối — «Điều chỉnh» và «Hướng» là ô chọn, «Ô đích đã có giá» là radio có nhãn (Bỏ qua · Ghi đè). Bấm «Xem trước» khi còn ô sai ⇒ nhảy tới ô lỗi đầu.
+  # Trang chính: hàng lọc = lưới 4 cột (Từ ngày · Đến ngày · Loại phòng · Nhóm đối tác), nút Tìm kiếm cùng hàng.
   - name: TicketPriceForDayCopyForm
     type: form-dialog
     mode: create-only
-    ui: { goal: "Chép giá ngày sang nhóm / khoảng ngày khác, xem trước từng ô rồi mới ghi.", emphasis: [sourcePartnerGroupId, targetPartnerGroupId] }
+    ui: { goal: "Chép giá ngày sang nhóm khác trên cùng khoảng ngày, xem trước từng ô rồi mới ghi.", emphasis: [sourcePartnerGroupId, targetPartnerGroupId] }
     dialog: { size: xl, variant: primary }
     dto: DayPriceCopyPreviewDTO
     command: CopyDayPriceCommand
     uses: [CopyPreview, CopyApply]
     # Đổi khách sạn khi hộp mở (sameHotel) ⇒ hotelChanged: bỏ bảng xem trước, khoá Áp dụng sao chép, chặn Xem trước / Áp dụng kèm câu ticket-price-for-day.hotelChanged (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
     nodes:
+      # targetFromDate của lệnh = sourceFromDate (FE điền, máy chủ bắt trùng — R-04-01-30) nên không có ô.
       - kind: form
-        title: "Nguồn"
+        title: "Tham số chép"
         nodes:
-          - { field: sourcePartnerGroupId, control: select, key: partnerGroups }
-          - [ { field: sourceFromDate, control: date },
-              { field: sourceToDate, control: date } ]
-      - kind: form
-        title: "Đích"
-        nodes:
-          - [ { field: targetPartnerGroupId, control: select, key: partnerGroups },
-              { field: targetFromDate, control: date } ]
+          - [ { field: sourcePartnerGroupId, control: select, key: partnerGroups },
+              { field: targetPartnerGroupId, control: select, key: partnerGroups } ]
           - { field: roomTypeIds, control: multi-select }
+          - [ { field: sourceFromDate, control: quick-date },
+              { field: sourceToDate, control: quick-date } ]
       - kind: form
         title: "Điều chỉnh"
         nodes:
-          - [ { field: adjustMode, control: choice },
-              { field: adjustDirection, control: choice, visibleWhen: "adjustMode in [1, 2]" } ]
-          # adjustValue: kiểu phần trăm = ô số (number, ≤ 2 lẻ); kiểu số tiền FE đổi sang ô tiền ct-money cùng form control. Ba nhóm nút ẩn nhãn (U15) — tên lựa chọn tự đủ nghĩa.
-          - [ { field: adjustValue, control: number, visibleWhen: "adjustMode in [1, 2]", requiredWhen: "adjustMode in [1, 2]" },
-              { field: overwriteMode, control: choice } ]
+          # Một hàng 3 cột: Điều chỉnh · Hướng · Giá trị; hàng dưới là radio «Ô đích đã có giá». Danh sách chọn do FE dựng (adjustModes, adjustDirections), không phải danh mục máy chủ.
+          - [ { field: adjustMode, control: select, key: adjustModes },
+              { field: adjustDirection, control: select, key: adjustDirections, visibleWhen: "adjustMode in [1, 2]" },
+              { field: adjustValue, control: number, visibleWhen: "adjustMode in [1, 2]", requiredWhen: "adjustMode in [1, 2]" } ]
+          # adjustValue: kiểu phần trăm = ô số (number, ≤ 2 lẻ); kiểu số tiền FE đổi sang ô tiền ct-money cùng form control. Ba ô điều chỉnh đều có nhãn (không còn nhóm nút ẩn nhãn).
+          - { field: overwriteMode, control: radio }
 
 relations: []
 

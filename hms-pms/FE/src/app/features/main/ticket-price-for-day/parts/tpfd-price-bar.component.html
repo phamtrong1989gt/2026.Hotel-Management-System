@@ -1,0 +1,30 @@
+<!-- parts/tpfd-price-bar.component.html — MỘT hàng dồn trái (hẹp thì xuống dòng): «Áp cho» T2…CN · công tắc chỉ ô chưa có giá · Áp dụng │ Xoá giá · câu đếm ô đang đổi / câu hướng dẫn ở cuối hàng. -->
+<form class="tpb" [formGroup]="priceForm()" [attr.aria-label]="'ticket-price-for-day.sectionNewPrice' | translate">
+  <div class="tpb__days" role="group" [attr.aria-label]="'ticket-price-for-day.applyWeekdays' | translate">
+    <span class="g-text--sm g-text--muted">{{ 'ticket-price-for-day.applyFor' | translate }}</span>
+    @for (day of weekdays; track day) {
+      <ct-checkbox [options]="priceOptions()['d' + day]" [label]="'ticket-price-for-day.weekdayShort.' + day" />
+    }
+  </div>
+  <ct-slide-toggle [options]="priceOptions()['onlyMissing']" [label]="'ticket-price-for-day.onlyMissing'" />
+  <g-button color="primary" size="sm" icon="save" buttonType="button" [disabled]="!changed() || busy() || !canApply()" [loading]="busy()" (click)="applyPrices.emit()">{{ 'ticket-price-for-day.apply' | translate }}</g-button>
+  <!-- «Xoá giá» ngay sau «Áp dụng», ngăn bằng vạch để không bấm nhầm; khung bọc giữ được chú thích lý do khi nút bị khoá. -->
+  @if (canDelete()) {
+    <span class="tpb__delete" [matTooltip]="deleteBlocked() ? (deleteBlocked() | translate) : ''">
+      <g-button type="outlined" color="danger" size="sm" icon="delete" buttonType="button" [disabled]="busy() || !!deleteBlocked()" (click)="deletePrices.emit()">{{ 'ticket-price-for-day.delete' | translate }}</g-button>
+    </span>
+  }
+  <span class="g-text--sm tpb__status" role="status">
+    @if (!ready()) {
+    } @else if (problem()) {
+      <span class="g-text--warn">{{ problem() | translate }}</span>
+    } @else if (changed()) {
+      <span class="g-text--strong">{{ 'ticket-price-for-day.changeCount' | translate: { n: changed() } }}</span>
+      @if (abnormal()) { <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'ticket-price-for-day.abnormalCount' | translate: { n: abnormal() } }}</span> }
+    } @else if (noMissing()) {
+      <span class="g-text--warn">{{ 'ticket-price-for-day.noMissing' | translate }}</span>
+    } @else {
+      <span class="g-text--muted">{{ 'ticket-price-for-day.typeHint' | translate }}</span>
+    }
+  </span>
+</form>

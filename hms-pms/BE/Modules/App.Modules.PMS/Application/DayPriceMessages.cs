@@ -68,6 +68,9 @@ public static class DayPriceMessages
     /// <summary>COPY_INCOMPLETE — thiếu giá trị điều chỉnh.</summary>
     public const string CopyNoAdjustValue = "Bạn chưa nhập giá trị điều chỉnh";
 
+    /// <summary>COPY_DATES_DIFFER (R-04-01-30) — khoảng đích không trùng khoảng nguồn [AI-PROPOSED].</summary>
+    public const string CopyDatesMustMatch = "Khoảng ngày đích phải trùng khoảng ngày nguồn";
+
     /// <summary>COPY_SAME_TARGET (R-04-01-30).</summary>
     public const string CopySameTarget = "Nguồn và đích trùng nhau";
 

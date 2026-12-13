@@ -13,7 +13,7 @@ module:
   dataContext: B
   dbSchema: dbo
   dbTable: TicketPriceForDay
-  description: "Giá theo ngày (MOD-04 · F-04-01): lưới loại phòng × ngày của MỘT khách sạn cho một nhóm nguồn khách (Tìm kiếm → Lưu tạm trên màn → Áp dụng), Xoá giá, Sao chép giá có xem trước, dịch vụ tra giá ngày nội bộ (VW-08)."
+  description: "Giá theo ngày (MOD-04 · F-04-01): lưới loại phòng × ngày của MỘT khách sạn cho một nhóm nguồn khách (Tìm kiếm → gõ giá, lưới xem trước ngay → Áp dụng), Xoá giá, Sao chép giá có xem trước, dịch vụ tra giá ngày nội bộ (VW-08)."
 
 rootFeatures: []
 

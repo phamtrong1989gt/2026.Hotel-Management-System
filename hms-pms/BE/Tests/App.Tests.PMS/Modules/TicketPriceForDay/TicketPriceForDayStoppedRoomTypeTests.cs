@@ -20,7 +20,7 @@ public sealed class TicketPriceForDayStoppedRoomTypeTests : IDisposable
     private readonly int _other;
     private static readonly DateTime Mon = DayPriceRig.Monday;
     private static readonly DateTime Tue = Mon.AddDays(1);
-    private static readonly DateTime TargetFrom = Mon.AddDays(30);
+    private static readonly DateTime TargetFrom = Mon;   // đích trùng ngày nguồn (R-04-01-30)
 
     public TicketPriceForDayStoppedRoomTypeTests()
     {

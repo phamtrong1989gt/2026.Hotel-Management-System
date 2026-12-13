@@ -48,7 +48,7 @@ public class TicketPriceForDayController : BaseController<TicketPriceForDay, ITi
     // ── WRITE
     // ──────────────────────────────────────────
 
-    /// <summary>Áp dụng các ô giá đã Lưu tạm trong một giao dịch.</summary>
+    /// <summary>Áp dụng các ô giá đang đổi trên màn trong một giao dịch.</summary>
     /// <param name="value">Ngữ cảnh và các ô đổi.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả ghi.</returns>

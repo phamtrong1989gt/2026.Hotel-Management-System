@@ -1,0 +1,35 @@
+<!-- parts/tpfd-price-grid.component.html — g-simple-table: hai cột trái dính (Loại phòng · Giá mới), đầu bảng dính hai tầng (tháng · năm / thứ · ngày), cuộn trong khung. Khung `.tpg__frame` cao cố định (lấp tới đáy màn) dù ít hay nhiều loại phòng. -->
+<div class="tpg__frame">
+<g-simple-table fillHeight [framed]="false" dense fixed stickyHeader [stickyStart]="2" [columns]="columns()" [rows]="rows()" [trackBy]="trackRow" ariaLabel="ticket-price-for-day.gridLabel" [emptyText]="emptyText()">
+  <ng-template gSimpleCell="room" let-row><span class="g-text--strong" [title]="row.room">{{ row.room }}</span></ng-template>
+  <ng-template gSimpleCell="newPrice" let-row>
+    <!-- Ô không có nhãn riêng: nhóm mang tên «Giá mới + loại phòng» cho trình đọc màn hình. -->
+    <div role="group" [attr.aria-label]="('ticket-price-for-day.newPriceCol' | translate) + ' ' + row.room">
+      <ct-money class="input-sm g-w-100 mb-0" [options]="roomPriceOptions()['r' + row.roomTypeId]" (keydown.enter)="focusNext($event)" [maxDecimals]="2" [allowNegative]="true" />
+    </div>
+  </ng-template>
+  @for (day of days(); track day.key) {
+    <ng-template [gSimpleHead]="day.key">
+      <div [class.g-text--strong]="day.weekday === 0 || day.weekday === 6">{{ 'ticket-price-for-day.weekdayShort.' + day.weekday | translate }}</div>
+      <div class="g-text--xs g-text--muted">{{ day.short }}</div>
+    </ng-template>
+    <ng-template [gSimpleCell]="day.key" let-cell="value">
+      <ng-container [ngTemplateOutlet]="priceCell" [ngTemplateOutletContext]="{ cell: cell }" />
+    </ng-template>
+  }
+</g-simple-table>
+</div>
+
+<!-- Một ô giá (cột hẹp 92px): đã đổi / bất thường = TÔ NỀN cả ô (cellTone ở .ts) + chữ đậm; trình đọc màn hình đọc câu trạng thái (g-sr-only), rê chuột xem «giá cũ → giá mới»; giá 0 kèm biểu tượng nhắc (R-04-01-9, 11, 21). -->
+<ng-template #priceCell let-cell="cell">
+  @if (cell.changed) {
+    <span class="g-text--strong tpg__changed" [matTooltip]="'ticket-price-for-day.changeTooltip' | translate: { old: cell.oldText, new: cell.text }">
+      <span class="g-sr-only">{{ (cell.abnormal ? 'ticket-price-for-day.legendAbnormal' : 'ticket-price-for-day.legendChanged') | translate }}: {{ cell.oldText }} → </span>{{ cell.text }}
+    </span>
+  } @else {
+    <span [class.g-text--muted]="cell.price === null">{{ cell.text }}</span>
+  }
+  @if (cell.zero) {
+    <mat-icon class="g-icon-baseline g-text--warn" [matTooltip]="'ticket-price-for-day.zeroPrice' | translate" [attr.aria-label]="'ticket-price-for-day.zeroPrice' | translate">info</mat-icon>
+  }
+</ng-template>

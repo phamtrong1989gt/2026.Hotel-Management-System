@@ -16,16 +16,10 @@ const { mod, cleanup } = await loadTs(join(DIR, 'ticket-price-for-day-copy.util.
 after(cleanup);
 
 const form = (over = {}) => ({
-  sourcePartnerGroupId: 1, sourceFromDate: new Date(2026, 10, 1), sourceToDate: new Date(2026, 10, 30), targetPartnerGroupId: 2, targetFromDate: new Date(2026, 11, 1),
+  sourcePartnerGroupId: 1, sourceFromDate: new Date(2026, 10, 1), sourceToDate: new Date(2026, 10, 30), targetPartnerGroupId: 2,
   roomTypeIds: [3, 4], adjustMode: 0, adjustDirection: 0, adjustValue: null, overwriteMode: 0, ...over,
 });
 const preview = (over = {}) => ({ createCount: 0, updateCount: 0, skipSourceEmptyCount: 0, skipTargetHasPriceCount: 0, skipUnchangedCount: 0, negativeCount: 0, overMaxCount: 0, ...over });
-
-test('Ngày cuối khoảng đích dài đúng bằng khoảng nguồn (R-04-01-30)', () => {
-  assert.equal(mod.targetToIso(form()), '2026-12-30');
-  assert.equal(mod.targetToIso(form({ targetFromDate: null })), null);
-  assert.equal(mod.targetToIso(form({ sourceToDate: new Date(2026, 9, 1) })), null);
-});
 
 test('Điều kiện Xem trước: lỗi đặt đúng ô và đúng câu; đủ thì null (R-04-01-30, 32)', () => {
   assert.equal(mod.copyError(form()), null);
@@ -34,7 +28,6 @@ test('Điều kiện Xem trước: lỗi đặt đúng ô và đúng câu; đủ
   assert.equal(err({ targetPartnerGroupId: 0 }), 'targetPartnerGroupId:copyNoTargetGroup');
   assert.equal(err({ sourceFromDate: null }), 'sourceFromDate:copyNoSourceRange');
   assert.equal(err({ sourceToDate: null }), 'sourceToDate:copyNoSourceRange');
-  assert.equal(err({ targetFromDate: null }), 'targetFromDate:copyNoTargetFrom');
   assert.equal(err({ roomTypeIds: [] }), 'roomTypeIds:noRoomType');
   assert.equal(err({ adjustMode: 1 }), 'adjustValue:noAdjustValue');
   assert.equal(err({ adjustMode: 1, adjustValue: 5, adjustDirection: null }), 'adjustDirection:adjustChoice');
@@ -48,8 +41,7 @@ test('Điều kiện Xem trước: lỗi đặt đúng ô và đúng câu; đủ
   assert.equal(err({ sourceToDate: new Date(2026, 9, 31) }), 'sourceToDate:dateRangeInvalid');
   assert.equal(err({ sourceToDate: new Date(2027, 0, 31) }), null, '92 ngày');
   assert.equal(err({ sourceToDate: new Date(2027, 1, 1) }), 'sourceToDate:rangeTooLarge', '93 ngày');
-  assert.equal(err({ targetPartnerGroupId: 1, targetFromDate: new Date(2026, 10, 1) }), 'targetFromDate:copySameTarget');
-  assert.equal(err({ targetPartnerGroupId: 1 }), null, 'cùng nhóm khác ngày đầu được chép');
+  assert.equal(err({ targetPartnerGroupId: 1 }), 'targetPartnerGroupId:copySameTarget', 'một khoảng ngày cho cả hai đầu ⇒ hai nhóm phải khác nhau');
 });
 
 test('Lệnh sao chép LUÔN đủ mười trường; không điều chỉnh ⇒ hướng và giá trị null dù ô còn chữ', () => {
@@ -58,6 +50,7 @@ test('Lệnh sao chép LUÔN đủ mười trường; không điều chỉnh ⇒
   assert.equal(keep.adjustDirection, null);
   assert.equal(keep.adjustValue, null);
   assert.equal(keep.sourceToDate, '2026-11-30');
+  assert.equal(keep.targetFromDate, keep.sourceFromDate, 'đích cùng khoảng ngày với nguồn (R-04-01-30)');
   const amount = mod.buildCopyCommand(form({ adjustMode: 2, adjustDirection: 1, adjustValue: 9, overwriteMode: 1 }));
   assert.deepEqual([amount.adjustMode, amount.adjustDirection, amount.adjustValue, amount.overwriteMode], [2, 1, 9, 1]);
 });
@@ -65,7 +58,7 @@ test('Lệnh sao chép LUÔN đủ mười trường; không điều chỉnh ⇒
 test('Đổi BẤT KỲ tham số nào làm đổi dấu vân ⇒ bảng xem trước bị xoá (R-04-01-36)', () => {
   const base = mod.copyFingerprint(form({ adjustMode: 1, adjustValue: 5 }));
   for (const over of [
-    { sourcePartnerGroupId: 9 }, { sourceFromDate: new Date(2026, 10, 2) }, { sourceToDate: new Date(2026, 10, 29) }, { targetPartnerGroupId: 9 }, { targetFromDate: new Date(2026, 11, 2) },
+    { sourcePartnerGroupId: 9 }, { sourceFromDate: new Date(2026, 10, 2) }, { sourceToDate: new Date(2026, 10, 29) }, { targetPartnerGroupId: 9 },
     { roomTypeIds: [3] }, { adjustMode: 2 }, { adjustDirection: 1 }, { adjustValue: 6 }, { overwriteMode: 1 },
   ]) assert.notEqual(mod.copyFingerprint(form({ adjustMode: 1, adjustValue: 5, ...over })), base, JSON.stringify(over));
   assert.equal(mod.copyFingerprint(form({ adjustMode: 1, adjustValue: 5, roomTypeIds: [4, 3] })), base, 'thứ tự chọn loại phòng không tính');
@@ -88,13 +81,13 @@ test('Pill trạng thái: bảy mã, lỗi màu đỏ, bỏ qua màu xám', () =
   assert.equal(mod.copyStatusView('LOI_GIA_AM').key, 'ticket-price-for-day.status.LOI_GIA_AM');
 });
 
-test('đường hiện lỗi theo LOẠI CONTROL: ngày / số nhận { messageKey }, ô chọn nhận khoá server, nhóm nút và trường lạ rơi về thông báo nhanh', () => {
+test('đường hiện lỗi theo LOẠI CONTROL: ngày / số nhận { messageKey }, ô chọn và nút chọn tròn nhận khoá server, trường lạ rơi về thông báo nhanh', () => {
   const place = (field, mode = 1) => mod.copyFieldError(field, 'Câu lỗi', mode);
-  for (const field of ['sourceFromDate', 'sourceToDate', 'targetFromDate', 'adjustValue'])
+  for (const field of ['sourceFromDate', 'sourceToDate', 'adjustValue'])
     assert.deepEqual(place(field), { field, errors: { copyRule: { messageKey: 'Câu lỗi' } } }, field);
-  for (const field of ['sourcePartnerGroupId', 'targetPartnerGroupId', 'roomTypeIds'])
+  for (const field of ['sourcePartnerGroupId', 'targetPartnerGroupId', 'roomTypeIds', 'adjustMode', 'adjustDirection', 'overwriteMode'])
     assert.deepEqual(place(field), { field, errors: { server: 'Câu lỗi' } }, field);
-  for (const field of ['adjustMode', 'adjustDirection', 'overwriteMode', 'previewDigest', 'unknown', '', null, undefined, 'toString'])
+  for (const field of ['previewDigest', 'unknown', '', null, undefined, 'toString'])
     assert.equal(place(field), null, String(field));
   assert.equal(place('SourceToDate').field, 'sourceToDate', 'tên trường C# của máy chủ');
   assert.equal(place('TargetPartnerGroupId').errors.server, 'Câu lỗi');
@@ -102,11 +95,11 @@ test('đường hiện lỗi theo LOẠI CONTROL: ngày / số nhận { messageK
   assert.equal(mod.copyFieldError('sourceFromDate', '', 1), null);
 });
 
-test('mọi lỗi mà kiểm điều kiện trả về đều có chỗ hiện: hoặc đặt được dưới ô, hoặc ô là nhóm nút (thông báo nhanh)', () => {
+test('mọi lỗi mà kiểm điều kiện trả về đều có chỗ hiện: đặt được dưới ô (không còn nhóm nút liền khối)', () => {
   for (const field of Object.keys(form())) {
     const kind = mod.DAY_PRICE_COPY_CONTROLS[field];
-    assert.ok(['date', 'select', 'choice', 'value'].includes(kind), field);
-    assert.equal(mod.copyFieldError(field, 'x', 1) === null, kind === 'choice', field);
+    assert.ok(['date', 'select', 'radio', 'value'].includes(kind), field);
+    assert.notEqual(mod.copyFieldError(field, 'x', 1), null, field);
   }
 });
 
@@ -123,8 +116,8 @@ const place = (group, field, message) => {
 
 for (const [name, field, other, value] of [
   ['trần 92 ngày ở Đến ngày rồi sửa Từ ngày', 'sourceToDate', 'sourceFromDate', new Date(2026, 10, 20)],
-  ['nguồn trùng đích ở Từ ngày đích rồi đổi nhóm', 'targetFromDate', 'targetPartnerGroupId', 9],
-  ['lỗi máy chủ ở ô chọn nhóm rồi sửa ngày', 'SourcePartnerGroupId', 'targetFromDate', new Date(2026, 11, 5)],
+  ['hai nhóm trùng nhau rồi đổi nhóm nguồn', 'targetPartnerGroupId', 'sourcePartnerGroupId', 9],
+  ['lỗi máy chủ ở ô chọn nhóm rồi sửa ngày', 'SourcePartnerGroupId', 'sourceFromDate', new Date(2026, 10, 5)],
 ]) {
   test(`lỗi đặt tay được xoá khi sửa Ô KHÁC: ${name}`, () => {
     const group = angularForm();

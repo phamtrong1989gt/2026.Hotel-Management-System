@@ -14,11 +14,11 @@ tra_ngay:                 # điền khi da-tra
 | M2 — Hộp sao chép giá | form-dialog `dialog-xl` | khoảng 10 ô · 3 nhóm · Hướng và Giá trị phụ thuộc Điều chỉnh · 1 bảng xem trước · 0 tab | ≥ 3 nhóm; ô phụ thuộc | `FE/src/app/features/main/ticket-price-for-day/copy/` |
 
 ## Dev đã chấp nhận (2026-11-28) — KHÔNG còn là nợ
-- Lưới M1: cột loại phòng không dính trái, tiêu đề ngày một dòng, nền thứ Bảy / Chủ nhật chỉ phủ nội dung ô (bảng chỉ đọc của lõi; decisions #12).
-- Hộp M2: đổi chữ hai lựa chọn «Ô đích đã có giá» và ẩn ba nhãn nhóm nút (decisions #8, #12).
+- Hộp M2: đổi chữ hai lựa chọn «Ô đích đã có giá» (decisions #8, #12). Điểm ẩn ba nhãn nhóm nút và các điểm lưới M1 (cột không dính, tiêu đề một dòng, nền cuối tuần) đã hết từ 2026-12-09 / 2026-12-12.
 
 ## Còn nợ
 - Thiết kế UI/UX tổng thể của hộp M2 (DEV CHỐT 5) chưa làm.
+- Ô «Giá mới» trong lưới chưa có tên gắn thẳng vào ô nhập cho trình đọc màn hình (`ct-money` không nhận `aria-label`; màn đặt tên ở nhóm bao ngoài) — cần lõi bổ sung.
 
 ## Trả nợ
 1. `/ui-design TicketPriceForDay --tra-no` → viết `ui-design.md`; `trang_thai: dang-lam`.

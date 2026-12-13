@@ -18,16 +18,20 @@
 
 ## Trạng thái hiện tại
 
-- Dòng lịch sử cuối: 2026-12-03 (FIX, A-142) — `fp` xem cột `fp` của [history.md](history.md).
+- Dòng lịch sử cuối: 2026-12-13 (VIBE, rà soát độc lập) — `fp` xem cột `fp` của [history.md](history.md).
 - Đã sinh: spec 5 tệp · BE · FE 10 tệp · script sso-083 (đã chạy trên HMS.SSO, cấp quyền bằng sso-086; nhóm hai vùng A-140 C1).
 - Đã làm và đã review: VIBE R-04-01-51 (từ chối cả lệnh khi gửi loại phòng đã ngừng), A-142 (bế tắc ⇒ ConcurrentWrite, giữ ReadCommitted — decisions #15; hộp Sao chép chặn đổi khách sạn — #17).
-- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: màn M1 chỉ bỏ lưới / Lưu tạm / giá đã gõ khi khách sạn THẬT SỰ đổi (`isHotelSwitch` + `hotelTurn`); khách sạn đổi trong lúc hộp M3 / M4 mở ⇒ không gửi, toast `hotelChanged` (`confirmOutcome`) — decisions #18; test node thuần + nối dây.
+- Đã làm và đã review 2026-12-13: A-145 (đổi khách sạn) và đợt thiết kế lại #20…#34; rà soát độc lập báo 1 lỗi chặn (giá sai không đỏ), đã sửa cùng các lỗi nhỏ (#35…#37).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Coder xem màn trên trình duyệt (đổi vai trò khác khách sạn khi đang mở hộp Áp dụng).
+- Phiên 2026-12-13 ĐÃ ĐÓNG; CHƯA commit. Commit: chỉ lấy tệp của module (cây dùng chung nhiều phiên).
+- API dev 5701 đã build lại 2026-12-13 01:48 ⇒ đang chạy luật sao chép mới «ngày đích = ngày nguồn».
+- Chưa chụp kiểm bằng ui-snap bản cuối (thanh một hàng, hộp sao chép, ô giá sai) — dev xem trên màn thật.
+- Còn treo, dev chưa chốt: biểu tượng ở ô bất thường; ô Loại phòng ghi «Tất cả (n)».
+- Ngoài module: Partner / Customer / báo cáo còn chữ «Nhóm nguồn khách»; `ct-money` của lõi không nhận `aria-label` (ui-debt.md).
 
 ## Không đụng
 
