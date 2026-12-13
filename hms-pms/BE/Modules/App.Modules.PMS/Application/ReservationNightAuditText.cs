@@ -34,6 +34,16 @@ public static class ReservationNightAuditText
         return rows.ToDictionary(x => x.Id, x => x.Code);
     }
 
+    /// <summary>Nhãn phòng-đơn chưa xếp phòng (hoặc không đọc được phòng) trong thông điệp kiểm.</summary>
+    public const string NoRoom = "Phòng chưa xếp";
+
+    /// <summary>Hàm làm gì: nhãn phòng của một phòng-đơn trong thông điệp kiểm — không hiện Id nội bộ. Tham số: phòng đã xếp (null = chưa xếp), mã phòng theo Id. Trả về: «Phòng [mã]» hoặc <see cref="NoRoom"/>. Tác dụng phụ: không.</summary>
+    /// <param name="roomId">Phòng đã xếp.</param>
+    /// <param name="codes">Id phòng → mã.</param>
+    /// <returns>Nhãn.</returns>
+    public static string RoomLabel(int? roomId, IReadOnlyDictionary<int, string> codes)
+        => roomId is { } id && codes.TryGetValue(id, out var code) ? $"Phòng {code}" : NoRoom;
+
     /// <summary>Hàm làm gì: chữ trạng thái phòng-đơn cho thông điệp GATE-06. Tham số: trạng thái. Trả về: chữ. Tác dụng phụ: không.</summary>
     /// <param name="status">Trạng thái.</param>
     /// <returns>Chữ.</returns>

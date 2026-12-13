@@ -7,7 +7,7 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// NA-07 <c>SO_DU_DON_KHAC_0</c> (Chặn) — kiểm MOD-08 đăng ký vào GATE-05 (F-08-09 R-08-09-43; F-11-02 R-11-02-24; A-114 mục 2). Lớp MỚI của module Folio, dùng lại VW-22 <see cref="IFolioBalanceView.GetBillsAsync"/> (DC-16 của MOD-08,
 /// KHÔNG viết lại). CHỈ ĐỌC. Đơn đã vào trạng thái CUỐI (Checkout / Cancel / NoShow) trong ngày D (đọc <c>StatusDateSystem</c> của phòng-đơn): mỗi bill khác 0 là một vướng.
-/// Người thực hiện của bill (người ghi giao dịch mới nhất) CHƯA trả ở VW-22 ⇒ để trống («Không xác định») [AI-PROPOSED].
+/// Người thực hiện = người ghi giao dịch mới nhất của bill vướng (R-08-09-43) — VW-22 không trả nên đọc thêm một lần theo các đơn còn số dư.
 /// </summary>
 public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
 {
@@ -19,16 +19,23 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
     private readonly IReservationRoomRepository _rooms;
     private readonly IReservationRepository _reservations;
     private readonly IFolioBalanceView _balances;
+    private readonly IRoomRepository _catalog;
+    private readonly ITransactionRepository _transactions;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn, VW-06 / VW-22. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn, VW-06 / VW-22, phòng, giao dịch. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="rooms">Repository phòng-đơn.</param>
     /// <param name="reservations">Repository đơn.</param>
     /// <param name="balances">VW-06 / VW-22.</param>
-    public FolioClosedOrderBalanceNightAuditCheck(IReservationRoomRepository rooms, IReservationRepository reservations, IFolioBalanceView balances)
+    /// <param name="catalog">Repository phòng (tên Folio theo mã phòng).</param>
+    /// <param name="transactions">Repository giao dịch (người ghi gần nhất của bill).</param>
+    public FolioClosedOrderBalanceNightAuditCheck(IReservationRoomRepository rooms, IReservationRepository reservations, IFolioBalanceView balances, IRoomRepository catalog,
+        ITransactionRepository transactions)
     {
         _rooms = rooms;
         _reservations = reservations;
         _balances = balances;
+        _catalog = catalog;
+        _transactions = transactions;
     }
 
     /// <inheritdoc />
@@ -53,13 +60,23 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
 
         // VW-22 chỉ nhận tối đa 100 đơn mỗi lần — ngày đông đơn đóng phải chia lô, không thì kiểm hỏng (KIEM_TRA_LOI) và chặn đóng ngày.
         var issues = new List<NightAuditIssue>();
-        foreach (var bill in (await FolioNightAuditText.BillsAsync(_balances, orders.Keys, ct)).Where(x => x.Balance != 0))
+        var owing = (await FolioNightAuditText.BillsAsync(_balances, orders.Keys, ct)).Where(x => x.Balance != 0).ToList();
+        if (owing.Count == 0)
+            return NightAuditCheckResult.Pass();
+
+        var owingIds = owing.Select(x => x.ReservationId).Distinct().ToList();
+        var written = (await _transactions.SearchAsync(predicate: x => owingIds.Contains(x.ReservationId),
+                select: x => new { x.Id, x.ReservationId, x.FolioReservationRoomId, x.Page, x.CreatedUser, x.CreatedDate }, cancellationToken: ct))
+            .GroupBy(x => (x.ReservationId, x.FolioReservationRoomId, x.Page))
+            .ToDictionary(g => g.Key, g => g.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).Last());
+        var labels = await FolioNightAuditText.StayLabelsAsync(_rooms, _catalog, owing.Where(x => x.FolioReservationRoomId != null).Select(x => x.FolioReservationRoomId!.Value).ToList(), ct);
+        foreach (var bill in owing)
         {
             var booking = orders.GetValueOrDefault(bill.ReservationId, bill.ReservationId.ToString(CultureInfo.InvariantCulture));
-            var folio = bill.FolioReservationRoomId is { } roomId ? $"phòng-đơn {roomId.ToString(CultureInfo.InvariantCulture)}" : "MAIN";
+            var last = written.GetValueOrDefault((bill.ReservationId, bill.FolioReservationRoomId, bill.Page));
             issues.Add(new NightAuditIssue(IssueCode,
-                $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của Folio {folio} còn số dư {bill.Balance.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))}",
-                NightAuditIssueLevel.Block, $"Đơn {booking}", null, null, $"/main/folio?reservationId={bill.ReservationId.ToString(CultureInfo.InvariantCulture)}"));
+                $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)} còn số dư {FolioNightAuditText.Money(bill.Balance)}",
+                NightAuditIssueLevel.Block, $"Đơn {booking}", last?.CreatedUser, last?.CreatedDate, FolioNightAuditText.FolioLink(bill.ReservationId)));
         }
 
         return NightAuditCheckResult.From(issues);

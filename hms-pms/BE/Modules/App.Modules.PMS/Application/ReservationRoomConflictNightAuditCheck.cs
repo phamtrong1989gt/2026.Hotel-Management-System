@@ -114,7 +114,7 @@ public sealed class ReservationRoomConflictNightAuditCheck : INightAuditCheck
             NightAuditIssueLevel.Block, $"Đơn {Booking(x.Later)}", x.Later.ChangedBy, x.Later.ChangedAt, Link(x.Later))));
         // Không màn nào sửa được «In-house mà không có phòng» ⇒ không đường dẫn sửa, giao diện hiện nút nhờ hỗ trợ (R-06-07-43).
         issues.AddRange(missingRoom.Select(x => new NightAuditIssue(CodeMissingRoom,
-            $"Đơn {Booking(x)}: phòng-đơn {x.Id.ToString(CultureInfo.InvariantCulture)} đang In-house nhưng không có phòng. Cần kỹ thuật viên hỗ trợ",
+            $"Đơn {Booking(x)}: có một phòng đang In-house nhưng chưa xếp số phòng. Cần kỹ thuật viên hỗ trợ",
             NightAuditIssueLevel.Block, $"Đơn {Booking(x)}", x.ChangedBy, x.ChangedAt)));
         issues.AddRange(overlaps.Select(x => new NightAuditIssue(CodeOverlap,
             $"Phòng {Room(x.Later)}: lịch của đơn {Booking(x.First)} ({Span(x.First)}) giao với đơn {Booking(x.Later)} ({Span(x.Later)})",

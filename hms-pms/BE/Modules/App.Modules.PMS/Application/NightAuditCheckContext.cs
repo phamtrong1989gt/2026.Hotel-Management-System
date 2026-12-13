@@ -50,6 +50,12 @@ public sealed class NightAuditCheckContext
     /// <summary>Dòng Close mới nhất chưa bị Mở lại, kèm bốn số niêm phong đã lưu (cho NA-34) — hoặc null. Chế độ Scan: dòng Close chưa bị Mở lại CỦA NGÀY D (null khi D chưa đóng — R-11-06-15 NA-34).</summary>
     public NightAuditLog? LatestOpenClose { get; init; }
 
+    /// <summary>Chế độ Scan: ngày hệ thống hiện tại (trống ở Đóng ngày / GATE-06).</summary>
+    public DateTime? SystemDate { get; init; }
+
+    /// <summary>Chế độ Scan: ngày cuối của khoảng đang rà soát — vướng không gắn một ngày (R-12-05-37 phần (a)) chỉ báo ở ngày này.</summary>
+    public DateTime? ScanToDate { get; init; }
+
     /// <summary>Người thực hiện lệnh (hoặc người đang xem trước) — NA-08 bỏ ca của chính người này (R-10-07-24).</summary>
     public int ActingUserId { get; init; }
 

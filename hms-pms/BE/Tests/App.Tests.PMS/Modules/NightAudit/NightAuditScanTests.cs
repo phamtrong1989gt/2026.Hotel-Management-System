@@ -259,7 +259,7 @@ public sealed class NightAuditScanTests : IDisposable
     }
 
     [Fact]
-    public void KiemThat_KhaNangScan_DungDanhSachDaXacMinh()   // A-135 mục 3: chỉ THÊM khi đọc theo ngày; NA-21 kho KHÔNG hỗ trợ
+    public void KiemThat_KhaNangScan_DungDanhSachDaXacMinh()   // A-135 mục 3: chỉ THÊM khi đọc theo ngày; NA-21 kho theo R-12-05-37
     {
         Supports<FolioRoomChargeNightAuditCheck>().Should().BeTrue();
         Supports<FolioClosedOrderBalanceNightAuditCheck>().Should().BeTrue();
@@ -269,7 +269,7 @@ public sealed class NightAuditScanTests : IDisposable
         Supports<ShiftClosedAuditNightAuditCheck>().Should().BeTrue();
         Supports<StockTransactionMismatchNightAuditCheck>().Should().BeTrue();
         Supports<StockNegativeNightAuditCheck>().Should().BeTrue();
-        Supports<StockWrongDateNightAuditCheck>().Should().BeFalse();
+        Supports<StockWrongDateNightAuditCheck>().Should().BeTrue();
         Supports<ShiftOpenNightAuditCheck>().Should().BeFalse();   // NA-08 cột «Không»
         // MOD-06 / MOD-08 bổ sung (NA-21 phần sổ cái chỉ xét (b) theo ngày; NA-24 không rà soát).
         Supports<FolioDuplicateRoomChargeNightAuditCheck>().Should().BeTrue();

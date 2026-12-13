@@ -15,14 +15,17 @@ public sealed class ReservationNotArrivedNightAuditCheck : INightAuditCheck
 
     private readonly IReservationRoomRepository _rooms;
     private readonly IReservationRepository _reservations;
+    private readonly IRoomRepository _catalog;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn, phòng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="rooms">Repository phòng-đơn.</param>
     /// <param name="reservations">Repository đơn.</param>
-    public ReservationNotArrivedNightAuditCheck(IReservationRoomRepository rooms, IReservationRepository reservations)
+    /// <param name="catalog">Repository phòng (mã phòng cho thông điệp).</param>
+    public ReservationNotArrivedNightAuditCheck(IReservationRoomRepository rooms, IReservationRepository reservations, IRoomRepository catalog)
     {
         _rooms = rooms;
         _reservations = reservations;
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -35,7 +38,7 @@ public sealed class ReservationNotArrivedNightAuditCheck : INightAuditCheck
         var rows = await _rooms.SearchAsync(
             predicate: x => x.Status == EReservationRoomStatus.Booked && x.CheckInTime < dayAfter,
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
-            select: x => new { x.Id, x.ReservationId, x.CheckInTime },
+            select: x => new { x.Id, x.ReservationId, x.RoomId, x.CheckInTime },
             cancellationToken: ct);
         if (rows.Count == 0)
             return NightAuditCheckResult.Pass();
@@ -43,11 +46,12 @@ public sealed class ReservationNotArrivedNightAuditCheck : INightAuditCheck
         var reservationIds = rows.Select(x => x.ReservationId).Distinct().ToList();
         var orders = (await _reservations.SearchAsync(predicate: x => reservationIds.Contains(x.Id), select: x => new { x.Id, x.BookingReference, x.CreatedUser, x.CreatedDate }, cancellationToken: ct))
             .ToDictionary(x => x.Id);
+        var codes = await ReservationNightAuditText.RoomCodesAsync(_catalog, rows.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value), ct);
         var issues = rows.Select(x =>
         {
             var order = orders.GetValueOrDefault(x.ReservationId);
             var booking = order?.BookingReference ?? x.ReservationId.ToString(CultureInfo.InvariantCulture);
-            return new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id} của đơn {booking} chưa đến, ngày nhận {NightAuditRules.Day(x.CheckInTime)}: đánh dấu NoShow hoặc sửa ngày",
+            return new NightAuditIssue(IssueCode, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} của đơn {booking} chưa đến, ngày nhận {NightAuditRules.Day(x.CheckInTime)}: đánh dấu NoShow hoặc sửa ngày",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", order?.CreatedUser, order?.CreatedDate, $"/main/reservation?reservationId={x.ReservationId}");
         });
         return NightAuditCheckResult.From(issues);

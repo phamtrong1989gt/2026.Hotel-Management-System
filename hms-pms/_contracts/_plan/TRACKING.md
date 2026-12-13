@@ -1,54 +1,21 @@
-# Theo dõi module PMS — 17:32:04 1/12/2026
+# Theo dõi module PMS — 10:56:41 13/12/2026
 
 | Nhóm | Số lượng |
 |---|---|
-| ĐANG CHẠY | 10 |
-| DỞ, CHƯA CHẠY | 3 |
-| CHƯA LÀM | 4 |
-| TẠM DỪNG | 2 |
-| XONG | 29 |
+| ĐANG CHẠY | 0 |
+| DỞ, CHƯA CHẠY | 1 |
+| CHƯA LÀM | 0 |
+| TẠM DỪNG | 0 |
+| XONG | 47 |
 | **Tổng** | **48** |
 
-## ĐANG CHẠY (10)
+## DỞ, CHƯA CHẠY (1)
 
 | # | Module | Kế hoạch (MODULES.md) | Chuỗi máy |
 |---|---|---|---|
-| 20 | Customer | một phần (D-32) | đang chạy — 3 BE |
-| 24 | NightAudit | một phần (D-31) | đang chạy — đợt 2 · sửa (vòng 1 sau review, A-122/A-123) |
-| 28 | Reservation | một phần (D-47) | đang chạy — đợt 2 · 3 BE |
-| 29 | RoomPlan | chưa làm | đang chạy — 3 BE |
-| 30 | Housekeeping | chưa làm | đang chạy — 4b review |
-| 32 | PartnerReceipt | chưa làm | đang chạy — 4b review |
-| 37 | Declaration | chưa làm | đang chạy — 3 BE |
-| 38 | Stock | chưa làm | đang chạy — 4 FE |
-| 41 | Complaint | chưa làm | đang chạy — 3 BE |
-| 46 | RevenueReport | chưa làm | đang chạy — 2 spec |
-
-## DỞ, CHƯA CHẠY (3)
-
-| # | Module | Kế hoạch (MODULES.md) | Chuỗi máy |
-|---|---|---|---|
-| 26 | Shift | một phần (D-46) | — |
-| 31 | Folio | một phần (D-49, D-50) | — |
 | 43 | NotificationRule | một phần (D-45) | — |
 
-## CHƯA LÀM (4)
-
-| # | Module | Kế hoạch (MODULES.md) | Chuỗi máy |
-|---|---|---|---|
-| 39 | StockCount | chưa làm | — |
-| 45 | NotificationLog | chưa làm | — |
-| 47 | OperationsReport | chưa làm | — |
-| 48 | GuestReport | chưa làm | — |
-
-## TẠM DỪNG (2)
-
-| # | Module | Kế hoạch (MODULES.md) | Chuỗi máy |
-|---|---|---|---|
-| 34 | EInvoice | tạm dừng (A-103) | — |
-| 35 | EInvoiceLog | tạm dừng (A-103) | — |
-
-## XONG (29)
+## XONG (47)
 
 | # | Module | Kế hoạch (MODULES.md) | Chuỗi máy |
 |---|---|---|---|
@@ -71,13 +38,31 @@
 | 17 | TaxAndServiceCharge | xong (D-27) | — |
 | 18 | PartnerGroup | xong (D-28) | — |
 | 19 | Partner | xong (D-30) | — |
+| 20 | Customer | xong (D-32, D-57) | — |
 | 21 | TicketPriceForDay | xong (D-36) | — |
 | 22 | TicketPriceForHour | xong (D-37) | — |
 | 23 | TicketPriceEarlyLate | xong (D-38) | — |
+| 24 | NightAudit | xong (D-31, D-54, D-65) | — |
 | 25 | ShiftDefinition | xong (D-29) | — |
+| 26 | Shift | xong (D-46, D-60) | — |
 | 27 | ShiftCashMovement | xong (D-51) | — |
+| 28 | Reservation | xong (D-47, D-52, D-63, D-69) | tệp state cũ đã xong mọi bước (nên dọn) |
+| 29 | RoomPlan | xong (D-62) | — |
+| 30 | Housekeeping | xong (D-55) | — |
+| 31 | Folio | xong (D-49, D-50, D-68) | tệp state cũ đã xong mọi bước (nên dọn) |
+| 32 | PartnerReceipt | xong (D-58) | — |
 | 33 | EInvoiceProvider | xong (D-42) | — |
+| 34 | EInvoice | xong (D-70) | — |
+| 35 | EInvoiceLog | xong (D-71) | — |
 | 36 | DeclarationSetting | xong (D-40) | — |
+| 37 | Declaration | xong (D-59) | — |
+| 38 | Stock | xong (D-53) | — |
+| 39 | StockCount | xong (D-66) | — |
 | 40 | StockTransfer | xong (D-41) | — |
+| 41 | Complaint | xong (D-61) | — |
 | 42 | NotificationTemplate | xong (D-43) | — |
 | 44 | NotificationSetting | xong (D-44) | — |
+| 45 | NotificationLog | xong (D-72) | — |
+| 46 | RevenueReport | xong (D-56) | — |
+| 47 | OperationsReport | xong (D-64) | — |
+| 48 | GuestReport | xong (D-67) | — |

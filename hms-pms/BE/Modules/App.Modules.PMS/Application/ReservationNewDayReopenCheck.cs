@@ -18,14 +18,17 @@ public sealed class ReservationNewDayReopenCheck : INightAuditCheck
 
     private readonly IReservationRoomRepository _rooms;
     private readonly IReservationRepository _reservations;
+    private readonly IRoomRepository _catalog;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, đơn, phòng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="rooms">Repository phòng-đơn.</param>
     /// <param name="reservations">Repository đơn.</param>
-    public ReservationNewDayReopenCheck(IReservationRoomRepository rooms, IReservationRepository reservations)
+    /// <param name="catalog">Repository phòng (mã phòng cho thông điệp).</param>
+    public ReservationNewDayReopenCheck(IReservationRoomRepository rooms, IReservationRepository reservations, IRoomRepository catalog)
     {
         _rooms = rooms;
         _reservations = reservations;
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -38,33 +41,34 @@ public sealed class ReservationNewDayReopenCheck : INightAuditCheck
         var rows = await _rooms.SearchAsync(
             predicate: x => x.Status != EReservationRoomStatus.Booked && x.StatusDateSystem != null && x.StatusDateSystem >= from,
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
-            select: x => new { x.Id, x.ReservationId, x.Status, x.StatusDateSystem, x.UpdatedUser, x.UpdatedDate },
+            select: x => new { x.Id, x.ReservationId, x.RoomId, x.Status, x.StatusDateSystem, x.UpdatedUser, x.UpdatedDate },
             cancellationToken: ct);
         // [Rule] R-11-05-14 (đợt 3, A-135): Sửa ngày hệ thống với N > ngày hệ thống (NewDate > FromDate) ⇒ thêm vướng cho MỌI phòng-đơn đang Check-in (không nhảy qua đêm của phòng đang ở).
         var inHouse = context.Operation == ENightAuditAction.SetDate && context.NewDate is { } newDate && newDate.Date > context.BusinessDate.Date
             ? await _rooms.SearchAsync(
                 predicate: x => x.Status == EReservationRoomStatus.Checkin,
                 orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
-                select: x => new { x.Id, x.ReservationId, x.Status, x.StatusDateSystem, x.UpdatedUser, x.UpdatedDate },
+                select: x => new { x.Id, x.ReservationId, x.RoomId, x.Status, x.StatusDateSystem, x.UpdatedUser, x.UpdatedDate },
                 cancellationToken: ct)
             : [];
         if (rows.Count == 0 && inHouse.Count == 0)
             return NightAuditCheckResult.Pass();
 
         var bookings = await ReservationNightAuditText.BookingReferencesAsync(_reservations, rows.Concat(inHouse).Select(x => x.ReservationId), ct);
+        var codes = await ReservationNightAuditText.RoomCodesAsync(_catalog, rows.Concat(inHouse).Where(x => x.RoomId != null).Select(x => x.RoomId!.Value), ct);
         var action = context.Operation == ENightAuditAction.SetDate ? "sửa ngày hệ thống" : "mở lại ngày";
         var issues = rows.Select(x =>
         {
             var booking = bookings.GetValueOrDefault(x.ReservationId, x.ReservationId.ToString(CultureInfo.InvariantCulture));
             var day = NightAuditRules.Day(x.StatusDateSystem!.Value.ToDateTime(TimeOnly.MinValue));
-            return new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id} của đơn {booking} đã {ReservationNightAuditText.StatusText(x.Status)} ngày {day}: hoàn tác thao tác đó trước khi {action}",
+            return new NightAuditIssue(IssueCode, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} của đơn {booking} đã {ReservationNightAuditText.StatusText(x.Status)} ngày {day}: hoàn tác thao tác đó trước khi {action}",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", x.UpdatedUser, x.UpdatedDate, $"/main/reservation?reservationId={x.ReservationId}");
         });
         var counted = rows.Select(x => x.Id).ToHashSet();
         var stays = inHouse.Where(x => !counted.Contains(x.Id)).Select(x =>
         {
             var booking = bookings.GetValueOrDefault(x.ReservationId, x.ReservationId.ToString(CultureInfo.InvariantCulture));
-            return new NightAuditIssue(IssueInHouse, $"Phòng-đơn {x.Id} của đơn {booking} đang ở (Check-in): không sửa ngày hệ thống vượt qua đêm của phòng đang ở",
+            return new NightAuditIssue(IssueInHouse, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} của đơn {booking} đang ở (Check-in): không sửa ngày hệ thống vượt qua đêm của phòng đang ở",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", x.UpdatedUser, x.UpdatedDate, $"/main/reservation?reservationId={x.ReservationId}");
         });
         return NightAuditCheckResult.From(issues.Concat(stays));

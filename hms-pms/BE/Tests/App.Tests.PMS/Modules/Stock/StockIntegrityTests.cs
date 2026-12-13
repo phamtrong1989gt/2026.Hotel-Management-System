@@ -140,6 +140,33 @@ public sealed class StockIntegrityTests : IDisposable
     }
 
     [Fact]
+    public async Task NA21_RaSoat_NgayDaDongSoVoiLanDongCuaNgayDo_NgayHeThongNhuDongNgay()
+    {
+        var today = StockRig.Today;
+        var yesterday = today.AddDays(-1);
+        _rig.Movement(_rig.Beer, _rig.Main, 0, 1m, date: yesterday, createdDate: "2026-11-21 08:00:00");   // ghi sau khi đã đóng hôm qua
+        _rig.Movement(_rig.Beer, _rig.Main, 0, 1m, date: yesterday, createdDate: "2026-11-20 10:00:00");   // ghi trong ngày: không vướng
+        _rig.Movement(_rig.Beer, _rig.Main, 0, 1m, date: today.AddDays(1));                                // ngày tương lai
+        var check = new StockWrongDateNightAuditCheck(_rig.Request().Collector);
+        var closedYesterday = yesterday.AddHours(23);
+
+        NightAuditCheckContext Scan(DateTime day, DateTime? closedAt) => new()
+        {
+            HotelId = 1, Gate = NightAuditGate.Close, Mode = NightAuditCheckMode.Scan, Operation = ENightAuditAction.Close, BusinessDate = day, Now = today.AddHours(9), LastCloseAt = closedYesterday,
+            LatestOpenClose = closedAt is { } at ? new NightAuditLog { CreatedDate = at } : null, SystemDate = today, ScanToDate = today,
+        };
+
+        var closed = await check.RunAsync(Scan(yesterday, closedYesterday), CancellationToken.None);
+        var current = await check.RunAsync(Scan(today, null), CancellationToken.None);
+        var skipped = await check.RunAsync(Scan(today.AddDays(-5), null), CancellationToken.None);
+
+        Assert.True(check.SupportsScan);
+        Assert.Contains("nhưng ghi sau lần đóng ngày", Assert.Single(closed.Issues).Message);
+        Assert.Equal(2, current.Issues.Count);   // dòng tương lai (báo ở ngày cuối khoảng) + dòng lùi ngày ghi sau lần đóng gần nhất
+        Assert.Empty(skipped.Issues);            // ngày đã qua không có dòng đóng: không có mốc để so
+    }
+
+    [Fact]
     public async Task NA27_PhieuChoDuyet_HoacNhapLapTruocNgay_Bao()
     {
         _rig.Base.SeedRaw("StockCount", ("HotelId", 1), ("WarehouseId", _rig.Main), ("Status", 1), ("CountDate", StockRig.Text(StockRig.Today.AddDays(-5))), ("Reason", "Kiểm cuối tháng"),

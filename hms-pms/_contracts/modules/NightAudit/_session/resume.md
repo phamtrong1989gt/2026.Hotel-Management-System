@@ -18,19 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `0d1d8566cb054ea1`
-- Đã sinh (2026-11-26, đợt 1 F-11-01): spec 5 tệp · BE + H3 + script `sso-080` · FE `main/night-audit` · test BE 31 ca / FE 11 ca. Đã review độc lập vòng một (0 blocker / 6 major / 8 minor) và sửa vòng hai; CHƯA review lại, CHƯA chạy SQL / trình duyệt.
-- Đợt 2 (A-114, 2026-12-01, pt-dev `spec,be`): spec cập nhật (PRD §13, 10 endpoint, 7 màn) · BE Đóng ngày / Mở lại ngày / Nhật ký + cơ chế `INightAuditCheck` + 9 kiểm ở module chủ · `sso-102` · test BE `Modules/NightAudit` 78 ca. FE đợt 2 + đợt 3 đã làm.
-- 2026-12-12: màn Đóng ngày vẽ lại (decisions #40), rồi theo decisions #41: bỏ lối tính tiền phòng (chuyển sang đầu trang màn Folio, NA-06 có fixLink sang Folio của đơn), nút «Đóng ngày» nằm trong dải trạng thái khi đóng được, tác vụ bảng Vướng là icon. Chưa commit.
+- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `ee307154b2bf3b45`
+- Đã sinh 2026-11-26 → 12-01 (ba đợt, F-11-01…06, spec + BE + FE); 2026-12-12 / 13 vẽ lại giao diện (một trang «Ngày hệ thống» + các hộp, decisions #40…#46), soát lệch BE↔FE (#47, #48), bỏ hoá đơn điện tử khỏi đóng ngày (#49), dọn để đóng (#50). Bảng `NightAuditLog` + quyền đã có ở CSDL dev (hộp Đóng ngày chạy được trên màn thật).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Khởi động lại API PMS để lối sửa mới, câu báo mang tên module và luật «Sửa ngày» theo ngày hệ thống có hiệu lực (FE đã đọc được bản mới).
-- Chờ dev xem hộp xác nhận đóng ngày, hộp xem nhật ký, hộp rà soát trên màn thật (chưa chụp).
-- Xoá bản mẫu `features/sample/night-audit-close-preview` + dòng route sau khi dev đã xem trạng thái xanh.
-- (ghi từ 2026-12-01, chưa xác nhận lại) Dev: chạy `sso-080` (nếu chưa) + `2026-12-01_sso-102_night-audit-dot-2.sql`, cấp quyền `NightAudit/CloseDay` · `ReopenDay` · `Detail`; tạo bảng `dbo.NightAuditLog` ở CSDL PMS; thử khoá XLOCK / HOLDLOCK trên SQL Server thật.
+- **TẠM ĐÓNG 2026-12-13** (dev: «tạm đóng sẽ chờ yêu cầu test full luồng sau»). Phần dọn (decisions #50) đã commit cục bộ, chưa push; BE trên bản sạch 4598/4598. Chờ dev yêu cầu **test full luồng**.
+- Khi test full luồng: xem cả hộp xác nhận đóng ngày, Nhật ký, Rà soát trên màn thật (chưa chụp); thử khoá XLOCK / HOLDLOCK của Đóng ngày trên SQL Server thật (mới kiểm bằng giàn SQLite).
+- Chờ dev chốt: NA-19 phòng đã Check-out thiếu tiền đêm cũ — link sang Folio nhưng không ghi được đêm đó (chỉ gặp với dữ liệu bất thường).
 
 ## Không đụng
 

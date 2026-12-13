@@ -81,6 +81,48 @@ public sealed class StockIntegrityCollector
     public async Task<List<StockIntegrityFinding>> WrongDateAsync(DateTime day, DateTime? lastCloseAt, CancellationToken ct)
     {
         var d = day.Date;
+        var result = await FutureRowsAsync(d, ct);
+        result.AddRange(await LateRowsAsync(d, lastCloseAt, ct));
+        return result;
+    }
+
+    /// <summary>
+    /// Hàm làm gì: NA-21 phần kho khi Rà soát dữ liệu (R-12-05-37). (a) dòng có <c>Date</c> lớn hơn ngày hệ thống — một lần, ở ngày cuối của khoảng; (b) ngày D đã đóng: dòng mang ngày D ghi sau lần đóng
+    /// ngày của D; D là ngày hệ thống (chưa đóng): như Đóng ngày. Ngày đã qua mà không có dòng đóng thì không có mốc để so. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="day">Ngày đang rà soát D.</param>
+    /// <param name="systemDate">Ngày hệ thống hiện tại.</param>
+    /// <param name="scanToDate">Ngày cuối của khoảng.</param>
+    /// <param name="closedAt">Lúc đóng ngày D (null = D chưa đóng).</param>
+    /// <param name="lastCloseAt">Lúc đóng ngày gần nhất.</param>
+    /// <param name="ct">Token huỷ.</param>
+    /// <returns>Các vướng.</returns>
+    public async Task<List<StockIntegrityFinding>> WrongDateScanAsync(DateTime day, DateTime? systemDate, DateTime? scanToDate, DateTime? closedAt, DateTime? lastCloseAt, CancellationToken ct)
+    {
+        var d = day.Date;
+        var result = d == scanToDate?.Date && systemDate is { } today ? await FutureRowsAsync(today.Date, ct) : [];
+        if (closedAt is { } after)
+        {
+            var next = d.AddDays(1);
+            var late = await _movements.SearchAsync(
+                predicate: x => x.Date >= d && x.Date < next && x.CreatedDate > after,
+                select: x => new { x.Id, x.ProductId, x.Date, x.CreatedUser, x.CreatedDate },
+                cancellationToken: ct);
+            result.AddRange(late.Select(x => Finding(CheckWrongDate, IssueWrongDate, NightAuditIssueLevel.ReasonWarning,
+                $"Dòng kho {Num(x.Id)} mang ngày {Day(x.Date)} nhưng ghi sau lần đóng ngày lúc {after.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+                x.Date, x.ProductId, x.Id, x.CreatedUser, x.CreatedDate, LedgerLink(x.ProductId, x.Date))));
+        }
+        else if (d == systemDate?.Date)
+        {
+            result.AddRange(await LateRowsAsync(d, lastCloseAt, ct));
+        }
+
+        return result;
+    }
+
+    /// <summary>Phần (a): dòng kho mang ngày sau <paramref name="d"/>, trừ cặp dòng tự sinh của giao dịch bán đã huỷ.</summary>
+    private async Task<List<StockIntegrityFinding>> FutureRowsAsync(DateTime d, CancellationToken ct)
+    {
         var future = await _movements.SearchAsync(
             predicate: x => x.Date > d,
             select: x => new { x.Id, x.ProductId, x.Type, x.Date, x.ReferenceTransactionItemId, x.CreatedUser, x.CreatedDate },
@@ -90,24 +132,26 @@ public sealed class StockIntegrityCollector
             .Where(g => g.Any(x => x.Type == EStockMovementType.Export) && g.Any(x => x.Type == EStockMovementType.Import))
             .Select(g => g.Key)
             .ToHashSet();
-        var result = future
+        return future
             .Where(x => x.ReferenceTransactionItemId is not { } r || !pairedRefs.Contains(r))
             .Select(x => Finding(CheckWrongDate, IssueWrongDate, NightAuditIssueLevel.ReasonWarning,
                 $"Dòng kho {Num(x.Id)} mang ngày {Day(x.Date)} lớn hơn ngày {Day(d)}", x.Date, x.ProductId, x.Id, x.CreatedUser, x.CreatedDate, LedgerLink(x.ProductId, x.Date)))
             .ToList();
+    }
 
-        if (lastCloseAt is { } closedAt)
-        {
-            var late = await _movements.SearchAsync(
-                predicate: x => x.Date < d && x.CreatedDate > closedAt,
-                select: x => new { x.Id, x.ProductId, x.Date, x.CreatedUser, x.CreatedDate },
-                cancellationToken: ct);
-            result.AddRange(late.Select(x => Finding(CheckWrongDate, IssueWrongDate, NightAuditIssueLevel.ReasonWarning,
+    /// <summary>Phần (b) như Đóng ngày: dòng mang ngày trước <paramref name="d"/> mà ghi sau lần đóng ngày gần nhất (chưa từng đóng ⇒ rỗng).</summary>
+    private async Task<List<StockIntegrityFinding>> LateRowsAsync(DateTime d, DateTime? lastCloseAt, CancellationToken ct)
+    {
+        if (lastCloseAt is not { } closedAt)
+            return [];
+        var late = await _movements.SearchAsync(
+            predicate: x => x.Date < d && x.CreatedDate > closedAt,
+            select: x => new { x.Id, x.ProductId, x.Date, x.CreatedUser, x.CreatedDate },
+            cancellationToken: ct);
+        return late.Select(x => Finding(CheckWrongDate, IssueWrongDate, NightAuditIssueLevel.ReasonWarning,
                 $"Dòng kho {Num(x.Id)} mang ngày {Day(x.Date)} trước ngày {Day(d)} nhưng ghi sau lần đóng ngày lúc {closedAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
-                x.Date, x.ProductId, x.Id, x.CreatedUser, x.CreatedDate, LedgerLink(x.ProductId, x.Date))));
-        }
-
-        return result;
+                x.Date, x.ProductId, x.Id, x.CreatedUser, x.CreatedDate, LedgerLink(x.ProductId, x.Date)))
+            .ToList();
     }
 
     /// <summary>

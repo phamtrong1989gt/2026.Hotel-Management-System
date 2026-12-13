@@ -49,8 +49,8 @@ public sealed class FolioRoomDayBindingNightAuditCheck : INightAuditCheck
         }
 
         // Chỉ chặn đường khi THẬT SỰ còn đêm phải ghi tiền — dùng đúng phép đếm của NA-06 (một nguồn định nghĩa «đêm thiếu tiền»).
-        var missing = await new FolioRoomChargeNightAuditCheck(_stays, _transactions, _prices).RunAsync(context, ct);
-        if (missing.Total == 0)
+        var missing = await FolioRoomChargeNightAuditCheck.MissingAsync(_stays, _transactions, _prices, context, ct);
+        if (missing.Count == 0)
             return NightAuditCheckResult.Pass();
 
         var message = bound.Count == 0

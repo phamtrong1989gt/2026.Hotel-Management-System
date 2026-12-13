@@ -96,7 +96,7 @@ public sealed class FolioDuplicateRoomChargeNightAuditCheck : INightAuditCheck
         var issues = groups.OrderBy(x => x.ReservationId).ThenBy(x => x.Stay).ThenBy(x => x.BindingCode, StringComparer.Ordinal).Select(x =>
         {
             var booking = bookings.GetValueOrDefault(x.ReservationId, FolioNightAuditText.Number(x.ReservationId));
-            var label = labels.GetValueOrDefault(x.Stay, $"Phòng-đơn {FolioNightAuditText.Number(x.Stay)}");
+            var label = labels.GetValueOrDefault(x.Stay, ReservationNightAuditText.NoRoom);
             return new NightAuditIssue(IssueCode,
                 $"{label} (đơn {booking}) có {FolioNightAuditText.Number(x.Count)} giao dịch {FolioNightAuditText.BindingName(x.BindingCode)} ghi trùng. Có {total} bộ tiền phòng ghi trùng ngày {dayText}",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", x.CreatedUser, x.CreatedDate, closed ? null : FolioNightAuditText.FolioLink(x.ReservationId));

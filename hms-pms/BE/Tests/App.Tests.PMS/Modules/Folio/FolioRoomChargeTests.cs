@@ -335,13 +335,15 @@ public sealed class FolioRoomChargeTests : IDisposable
         _rig.SeedNight(_rig.Room, 1_000_000m);
         var request = _rig.Request();
         var check = new FolioRoomChargeNightAuditCheck(new ReservationRoomRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel),
-            new TransactionRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel), new ReservationRoomPriceRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel));
+            new TransactionRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel), new ReservationRoomPriceRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel),
+            new RoomRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel), new ReservationRepository(request.Db, new MemoryCache(new MemoryCacheOptions()), request.Hotel));
         var context = new NightAuditCheckContext { HotelId = 1, Now = AppClock.Now, BusinessDate = FolioRig.Today };
-        (await check.RunAsync(context, default)).Issues.Should().Contain(x => x.Message.Contains($"Phòng-đơn {_rig.Room} "), "trước khi ghi: thiếu tiền phòng");
+        (await check.RunAsync(context, default)).Issues.Should().ContainSingle(x => x.GroupKey == "Đơn BK-1", "trước khi ghi: thiếu tiền phòng")
+            .Which.Message.Should().StartWith("Phòng chưa xếp chưa ghi tiền phòng ngày ");   // giàn không xếp số phòng: không hiện Id phòng-đơn
 
         (await request.Service.PostRoomCharge(FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "na-1", (_rig.Room, FolioMath.Compute(1_000_000m, 1, 0, 0, 8, 5, false).Total)))).Data.CountProcessed.Should().Be(1);
 
         request.Db.ChangeTracker.Clear();
-        (await check.RunAsync(context, default)).Issues.Should().NotContain(x => x.Message.Contains($"Phòng-đơn {_rig.Room} "), "F-08-06 là đường ghi thoả NA-06 (một định nghĩa «đủ tiền phòng»)");
+        (await check.RunAsync(context, default)).Issues.Should().NotContain(x => x.GroupKey == "Đơn BK-1", "F-08-06 là đường ghi thoả NA-06 (một định nghĩa «đủ tiền phòng»)");
     }
 }

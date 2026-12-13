@@ -165,7 +165,7 @@ public sealed class NightAuditCloseDayTests : IDisposable
         var result = await _rig.Request().Service.CloseDay(_rig.Close());
 
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeGateBlocked);
-        result.Data.Preview!.Issues.Should().Contain(x => x.IssueCode == "THIEU_TIEN_PHONG" && x.Module == "MOD-08" && x.Message == "Phòng-đơn " + _rig.Folio.Room + " chưa ghi tiền phòng ngày 21/11/2026");   // đêm 21/11 chưa ghi tiền phòng (VW-06)
+        result.Data.Preview!.Issues.Should().Contain(x => x.IssueCode == "THIEU_TIEN_PHONG" && x.Module == "MOD-08" && x.Message.StartsWith("Phòng ") && x.Message.EndsWith(" chưa ghi tiền phòng ngày 21/11/2026") && x.GroupKey!.StartsWith("Đơn "));   // đêm 21/11 chưa ghi tiền phòng (VW-06)
         result.Data.Preview.Issues.Should().NotContain(x => x.IssueCode == "PHONG_DEN_HAN_TRA");   // chưa tới hạn trả: NA-02 không chặn
     }
 

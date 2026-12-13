@@ -18,18 +18,22 @@ public sealed class FolioClosedOrderTransactionNightAuditCheck : INightAuditChec
     private readonly IReservationRoomRepository _stays;
     private readonly IReservationRepository _reservations;
     private readonly IFolioBalanceView _balances;
+    private readonly IRoomRepository _catalog;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository giao dịch, phòng-đơn, đơn; VW-06 / VW-22. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository giao dịch, phòng-đơn, đơn; VW-06 / VW-22; phòng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="transactions">Repository giao dịch.</param>
     /// <param name="stays">Repository phòng-đơn.</param>
     /// <param name="reservations">Repository đơn.</param>
     /// <param name="balances">VW-06 / VW-22.</param>
-    public FolioClosedOrderTransactionNightAuditCheck(ITransactionRepository transactions, IReservationRoomRepository stays, IReservationRepository reservations, IFolioBalanceView balances)
+    /// <param name="catalog">Repository phòng (tên Folio theo mã phòng).</param>
+    public FolioClosedOrderTransactionNightAuditCheck(ITransactionRepository transactions, IReservationRoomRepository stays, IReservationRepository reservations, IFolioBalanceView balances,
+        IRoomRepository catalog)
     {
         _transactions = transactions;
         _stays = stays;
         _reservations = reservations;
         _balances = balances;
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -67,6 +71,8 @@ public sealed class FolioClosedOrderTransactionNightAuditCheck : INightAuditChec
         var totals = await _balances.GetOrderBalancesAsync(old, ct);
         var bills = (await FolioNightAuditText.BillsAsync(_balances, old, ct)).Where(x => x.Balance != 0).ToLookup(x => x.ReservationId);
         var dayText = NightAuditRules.Day(day);
+        var labels = await FolioNightAuditText.StayLabelsAsync(_stays, _catalog,
+            bills.SelectMany(x => x).Where(x => x.FolioReservationRoomId != null).Select(x => x.FolioReservationRoomId!.Value).ToList(), ct);
         var issues = new List<NightAuditIssue>();
         foreach (var id in old.Order())
         {
@@ -78,7 +84,7 @@ public sealed class FolioClosedOrderTransactionNightAuditCheck : INightAuditChec
             // Tổng đơn lệch ⇒ nêu tổng; tổng 0 mà một bill lệch (lệch chéo giữa hai bill) ⇒ nêu bill đầu tiên.
             var amount = total != 0
                 ? FolioNightAuditText.Money(total)
-                : $"{FolioNightAuditText.Money(bill!.Balance)} ở {FolioRules.BillName(bill.FolioReservationRoomId, bill.Page)}{(bill.FolioReservationRoomId is null ? $", trang {FolioNightAuditText.Number(bill.Page)}" : string.Empty)}";
+                : $"{FolioNightAuditText.Money(bill!.Balance)} ở {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)}, trang {FolioNightAuditText.Number(bill.Page)}";
             var last = rows.Where(x => x.ReservationId == id).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).Last();
             var booking = orders[id];
             issues.Add(new NightAuditIssue(IssueCode, $"Đơn {booking} đã đóng từ trước nhưng có giao dịch ngày {dayText} và còn số dư {amount}",

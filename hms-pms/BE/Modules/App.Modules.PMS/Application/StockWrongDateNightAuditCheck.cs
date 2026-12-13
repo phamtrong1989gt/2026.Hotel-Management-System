@@ -16,10 +16,16 @@ public sealed class StockWrongDateNightAuditCheck : INightAuditCheck
     public NightAuditCheckDescriptor Descriptor { get; } = new(StockIntegrityCollector.CheckWrongDate, StockIntegrityCollector.Module, NightAuditGate.Close);
 
     /// <inheritdoc />
+    /// <remarks>Rà soát dữ liệu (R-12-05-36, 37): chế độ Scan chạy theo từng ngày của khoảng.</remarks>
+    public bool SupportsScan => true;
+
+    /// <inheritdoc />
     /// <remarks>[Rule] Một dòng kết quả kể cả khi đạt; tối đa 200 dòng chi tiết + bảng đếm theo người (do <see cref="NightAuditCheckResult.From"/>).</remarks>
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
-        var findings = await _collector.WrongDateAsync(context.BusinessDate, context.LastCloseAt, ct);
+        var findings = context.Mode == NightAuditCheckMode.Scan
+            ? await _collector.WrongDateScanAsync(context.BusinessDate, context.SystemDate, context.ScanToDate, context.LatestOpenClose?.CreatedDate, context.LastCloseAt, ct)
+            : await _collector.WrongDateAsync(context.BusinessDate, context.LastCloseAt, ct);
         return findings.Count == 0 ? NightAuditCheckResult.Pass() : NightAuditCheckResult.From(findings.Select(x => x.ToIssue()));
     }
 }

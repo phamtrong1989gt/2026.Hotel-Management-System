@@ -70,6 +70,12 @@ Ngày hệ thống (ngày kinh doanh) của từng khách sạn (MOD-11 · F-11-
 - Điểm nối / tệp module khác đã THÊM: `PmsModule.cs` (2 dòng), `main.routes.ts` (2 route), `scripts/sql/README.md` (1 dòng), `AppLogObjectIdRulesTests` (Allow runId); `SupportsScan` ở Folio NA-06 (+ nhánh Scan) / 07 / 34, Shift NA-11 / 12 / 13, Stock NA-28 / 29; `ReservationNewDayReopenCheck` (PHONG_DANG_O).
 - FE: `set-date/` (trang + hộp + util) · `scan/` (trang + util) · bảng Vướng chế độ `scan` · i18n · test node `night-audit-dot3*.test.mjs`.
 
+## 2026-12-12 / 13 — giao diện mới, soát lại, dọn để đóng (decisions #40…#50)
+
+- FE: MỘT trang «Ngày hệ thống»; Đóng ngày · Mở lại · Sửa ngày · Rà soát · Nhật ký đều mở bằng HỘP (không còn route riêng). «Mở chỗ sửa» mở tab mới.
+- Đóng ngày không tính tiền phòng (ở màn Folio); hoá đơn điện tử không liên quan (bỏ NA-30) — còn 30 cặp kiểm bắt buộc.
+- Thông điệp kiểm gọi phòng bằng số phòng, Folio bằng «sổ quỹ chung» / «Folio Phòng N»; ngữ cảnh kiểm có `SystemDate` / `ScanToDate` cho Rà soát.
+
 ## Việc còn mở
 
-- Chuyển #12 / #15 sang VW-01 (A-96) · dev chạy `sso-080` + `sso-102` + cấp quyền · thử thật SQL Server (khoá XLOCK / HOLDLOCK) / trình duyệt · FE đợt 2 (lượt riêng) · kiểm của module chưa sinh (backlog) · đợt 3 F-11-05 / 06.
+- Xem [backlog.md](backlog.md) (phần đầu: của module này; phần «Chờ lõi hoặc module khác» không chặn việc đóng) và [resume.md](resume.md).

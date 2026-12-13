@@ -120,7 +120,7 @@ public sealed class FolioFinalRoomNightAuditCheck : INightAuditCheck
         foreach (var stay in scope.OrderBy(x => x.ReservationId).ThenBy(x => x.Id))
         {
             var booking = bookings.GetValueOrDefault(stay.ReservationId, FolioNightAuditText.Number(stay.ReservationId));
-            var subject = $"{labels.GetValueOrDefault(stay.Id, $"Phòng-đơn {FolioNightAuditText.Number(stay.Id)}")} (đơn {booking})";
+            var subject = $"{labels.GetValueOrDefault(stay.Id, ReservationNightAuditText.NoRoom)} (đơn {booking})";
             var actor = stay.UpdatedUser ?? stay.CreatedUser;
             var at = stay.UpdatedDate ?? stay.CreatedDate;
             var link = FolioNightAuditText.FolioLink(stay.ReservationId);

@@ -47,7 +47,7 @@ public static class FolioNightAuditText
     };
 
     /// <summary>
-    /// Hàm làm gì: nhãn «Phòng [mã]» của các phòng-đơn (chưa gán phòng ⇒ «Phòng-đơn [mã]») — hai lần đọc theo danh sách Id. Tham số: repository phòng-đơn, phòng; các Id phòng-đơn; token huỷ.
+    /// Hàm làm gì: nhãn «Phòng [mã]» của các phòng-đơn (chưa gán phòng ⇒ «Phòng chưa xếp») — hai lần đọc theo danh sách Id. Tham số: repository phòng-đơn, phòng; các Id phòng-đơn; token huỷ.
     /// Trả về: từ điển Id phòng-đơn → nhãn. Tác dụng phụ: chỉ đọc.
     /// </summary>
     /// <param name="stays">Repository phòng-đơn.</param>
@@ -62,8 +62,15 @@ public static class FolioNightAuditText
         var list = stayIds.Distinct().ToList();
         var rows = await stays.SearchAsync(predicate: x => list.Contains(x.Id), select: x => new { x.Id, x.RoomId }, cancellationToken: ct);
         var codes = await ReservationNightAuditText.RoomCodesAsync(rooms, rows.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value), ct);
-        return rows.ToDictionary(x => x.Id, x => x.RoomId is { } roomId && codes.TryGetValue(roomId, out var code) ? $"Phòng {code}" : $"Phòng-đơn {Number(x.Id)}");
+        return rows.ToDictionary(x => x.Id, x => ReservationNightAuditText.RoomLabel(x.RoomId, codes));
     }
+
+    /// <summary>Hàm làm gì: tên Folio trong thông điệp kiểm — «sổ quỹ chung» hoặc «Folio Phòng [mã]», không hiện Id phòng-đơn. Tham số: phòng-đơn của Folio (null = sổ quỹ chung), nhãn từ <see cref="StayLabelsAsync"/>. Trả về: tên. Tác dụng phụ: không.</summary>
+    /// <param name="folioStayId">Phòng-đơn của Folio.</param>
+    /// <param name="stayLabels">Id phòng-đơn → nhãn.</param>
+    /// <returns>Tên Folio.</returns>
+    public static string FolioLabel(int? folioStayId, IReadOnlyDictionary<int, string> stayLabels)
+        => folioStayId is { } id ? $"Folio {stayLabels.GetValueOrDefault(id, ReservationNightAuditText.NoRoom)}" : "sổ quỹ chung";
 
     /// <summary>
     /// Hàm làm gì: MỌI bill (VW-22, không trang 100) của các đơn — chia lô 100 đơn (trần của VW-22) và đi hết các trang, nên ngày có hơn 100 đơn không làm kiểm lỗi.

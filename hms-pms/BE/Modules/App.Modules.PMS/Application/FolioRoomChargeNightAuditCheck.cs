@@ -1,4 +1,3 @@
-using System.Globalization;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
 
@@ -24,16 +23,23 @@ public sealed class FolioRoomChargeNightAuditCheck : INightAuditCheck
     private readonly IReservationRoomRepository _rooms;
     private readonly ITransactionRepository _transactions;
     private readonly IReservationRoomPriceRepository _prices;
+    private readonly IRoomRepository _catalog;
+    private readonly IReservationRepository _reservations;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, giao dịch, giá chốt (có phạm vi khách sạn). Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository phòng-đơn, giao dịch, giá chốt, phòng, đơn (có phạm vi khách sạn). Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="rooms">Repository phòng-đơn.</param>
     /// <param name="transactions">Repository giao dịch.</param>
     /// <param name="prices">Repository giá chốt.</param>
-    public FolioRoomChargeNightAuditCheck(IReservationRoomRepository rooms, ITransactionRepository transactions, IReservationRoomPriceRepository prices)
+    /// <param name="catalog">Repository phòng (mã phòng cho thông điệp).</param>
+    /// <param name="reservations">Repository đơn (mã đơn cho cột Đối tượng).</param>
+    public FolioRoomChargeNightAuditCheck(IReservationRoomRepository rooms, ITransactionRepository transactions, IReservationRoomPriceRepository prices, IRoomRepository catalog,
+        IReservationRepository reservations)
     {
         _rooms = rooms;
         _transactions = transactions;
         _prices = prices;
+        _catalog = catalog;
+        _reservations = reservations;
     }
 
     /// <inheritdoc />
@@ -46,34 +52,56 @@ public sealed class FolioRoomChargeNightAuditCheck : INightAuditCheck
     /// <inheritdoc />
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
+        var missing = await MissingAsync(_rooms, _transactions, _prices, context, ct);
+        if (missing.Count == 0)
+            return NightAuditCheckResult.Pass();
+
+        var codes = await ReservationNightAuditText.RoomCodesAsync(_catalog, missing.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value), ct);
+        var bookings = await ReservationNightAuditText.BookingReferencesAsync(_reservations, missing.Select(x => x.ReservationId), ct);
+        var day = NightAuditRules.Day(context.BusinessDate.Date);
+        var issues = missing.Select(x => new NightAuditIssue(IssueCode, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} chưa ghi tiền phòng ngày {day}", NightAuditIssueLevel.Block,
+            $"Đơn {bookings.GetValueOrDefault(x.ReservationId, FolioNightAuditText.Number(x.ReservationId))}",
+            FixLink: FolioNightAuditText.DayClosed(context) ? null : FolioNightAuditText.FolioLink(x.ReservationId)));
+        return NightAuditCheckResult.From(issues);
+    }
+
+    /// <summary>Phòng-đơn thuê ngày còn thiếu tiền phòng đêm D.</summary>
+    internal sealed record MissingNight(int Id, int ReservationId, int? RoomId);
+
+    /// <summary>Hàm làm gì: các phòng-đơn còn thiếu tiền phòng đêm D — MỘT định nghĩa «đêm thiếu tiền» cho NA-06 và NA-24. Tham số: repository phòng-đơn, giao dịch, giá chốt; ngữ cảnh; token huỷ. Trả về: danh sách. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="stays">Repository phòng-đơn.</param>
+    /// <param name="transactions">Repository giao dịch.</param>
+    /// <param name="prices">Repository giá chốt.</param>
+    /// <param name="context">Ngữ cảnh cổng.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn thiếu tiền.</returns>
+    internal static async Task<List<MissingNight>> MissingAsync(IReservationRoomRepository stays, ITransactionRepository transactions, IReservationRoomPriceRepository prices,
+        NightAuditCheckContext context, CancellationToken ct)
+    {
         var night = context.BusinessDate.Date;
         var next = night.AddDays(1);
         // Rà soát (R-11-06-15): ngày đã qua ⇒ phòng-đơn ở đêm D có thể đã Check-out — chế độ Scan xét cả Checkout; Đóng ngày giữ nguyên (chỉ Checkin).
         var scan = context.Mode == NightAuditCheckMode.Scan;
-        var rows = await _rooms.SearchAsync(
+        var rows = await stays.SearchAsync(
             predicate: x => (x.Status == EReservationRoomStatus.Checkin || (scan && x.Status == EReservationRoomStatus.Checkout)) && x.RentalType == ERentalType.Day && x.CheckInTime < next && x.CheckOutTime >= next,
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
-            select: x => new { x.Id, x.ReservationId },
+            select: x => new { x.Id, x.ReservationId, x.RoomId },
             cancellationToken: ct);
         if (rows.Count == 0)
-            return NightAuditCheckResult.Pass();
+            return [];
 
         var ids = rows.Select(x => x.Id).ToList();
-        var paid = (await _transactions.SearchAsync(
+        var paid = (await transactions.SearchAsync(
                 predicate: x => x.DateSystem >= night && x.DateSystem < next && x.BindingCode == RoomDay && x.Page != FolioRules.CancelledPage
                                 && x.ReferentType != ReferentPartialAdjust && x.PostMode != PostModeAdjustment && x.UseReservationRoomId != null && ids.Contains(x.UseReservationRoomId.Value),
                 select: x => x.UseReservationRoomId!.Value, cancellationToken: ct))
             .ToHashSet();
-        var prices = await _prices.SearchAsync(predicate: x => ids.Contains(x.ReservationRoomId) && x.Date >= night && x.Date < next, select: x => new { x.ReservationRoomId, x.IsEffective, x.Price }, cancellationToken: ct);
-        var exempt = prices.GroupBy(x => x.ReservationRoomId)
+        var frozen = await prices.SearchAsync(predicate: x => ids.Contains(x.ReservationRoomId) && x.Date >= night && x.Date < next, select: x => new { x.ReservationRoomId, x.IsEffective, x.Price }, cancellationToken: ct);
+        var exempt = frozen.GroupBy(x => x.ReservationRoomId)
             .Where(g => g.All(x => !x.IsEffective) || g.Any(x => x.IsEffective && x.Price == 0))
             .Select(g => g.Key)
             .ToHashSet();
 
-        var day = NightAuditRules.Day(night);
-        var issues = rows.Where(x => !paid.Contains(x.Id) && !exempt.Contains(x.Id))
-            .Select(x => new NightAuditIssue(IssueCode, $"Phòng-đơn {x.Id.ToString(CultureInfo.InvariantCulture)} chưa ghi tiền phòng ngày {day}", NightAuditIssueLevel.Block,
-                $"Đơn {x.ReservationId.ToString(CultureInfo.InvariantCulture)}", FixLink: FolioNightAuditText.DayClosed(context) ? null : FolioNightAuditText.FolioLink(x.ReservationId)));
-        return NightAuditCheckResult.From(issues);
+        return rows.Where(x => !paid.Contains(x.Id) && !exempt.Contains(x.Id)).Select(x => new MissingNight(x.Id, x.ReservationId, x.RoomId)).ToList();
     }
 }

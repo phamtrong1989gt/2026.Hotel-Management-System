@@ -17,14 +17,20 @@ public sealed class FolioCancelPairNightAuditCheck : INightAuditCheck
 
     private readonly ITransactionRepository _transactions;
     private readonly IReservationRepository _reservations;
+    private readonly IReservationRoomRepository _stays;
+    private readonly IRoomRepository _catalog;
 
-    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository giao dịch, đơn (có phạm vi khách sạn). Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng kiểm. Tham số: repository giao dịch, đơn, phòng-đơn, phòng (có phạm vi khách sạn). Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="transactions">Repository giao dịch.</param>
     /// <param name="reservations">Repository đơn.</param>
-    public FolioCancelPairNightAuditCheck(ITransactionRepository transactions, IReservationRepository reservations)
+    /// <param name="stays">Repository phòng-đơn (tên Folio trong thông điệp).</param>
+    /// <param name="catalog">Repository phòng.</param>
+    public FolioCancelPairNightAuditCheck(ITransactionRepository transactions, IReservationRepository reservations, IReservationRoomRepository stays, IRoomRepository catalog)
     {
         _transactions = transactions;
         _reservations = reservations;
+        _stays = stays;
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -83,11 +89,13 @@ public sealed class FolioCancelPairNightAuditCheck : INightAuditCheck
 
         // Tổng theo (đơn, Folio): chỉ báo thêm khi nhóm đó chưa có vướng theo cặp (khỏi nêu hai lần cùng một chỗ lệch).
         var flagged = problems.Select(x => (x.ReservationId, x.Folio)).ToHashSet();
-        foreach (var group in rows.GroupBy(x => (x.ReservationId, Folio: x.FolioReservationRoomId)).Where(g => g.Sum(x => x.Total) != 0 && !flagged.Contains(g.Key)))
+        var unbalanced = rows.GroupBy(x => (x.ReservationId, Folio: x.FolioReservationRoomId)).Where(g => g.Sum(x => x.Total) != 0 && !flagged.Contains(g.Key)).ToList();
+        var labels = await FolioNightAuditText.StayLabelsAsync(_stays, _catalog, unbalanced.Where(g => g.Key.Folio != null).Select(g => g.Key.Folio!.Value).ToList(), ct);
+        foreach (var group in unbalanced)
         {
             var last = group.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).Last();
             problems.Add((last.Id, group.Key.ReservationId, group.Key.Folio,
-                $"Trang 100 của Folio {FolioRules.FolioName(group.Key.Folio)} còn {FolioNightAuditText.Money(group.Sum(x => x.Total))}", last.CreatedUser, last.CreatedDate));
+                $"Trang 100 của {FolioNightAuditText.FolioLabel(group.Key.Folio, labels)} còn {FolioNightAuditText.Money(group.Sum(x => x.Total))}", last.CreatedUser, last.CreatedDate));
         }
 
         if (problems.Count == 0)

@@ -189,7 +189,7 @@ public sealed partial class NightAuditScanService : INightAuditScanService
                 snapshot.Actors.RemoveAll(x => x.Date == day);
                 var plan = BuildPlan(snapshot.Module, snapshot.CheckCode);
                 var window = await LoadWindowAsync(day, day, ct);
-                var dayDto = await RunDayAsync(snapshot, plan.Daily, day, window, hotel, limits, ct);
+                var dayDto = await RunDayAsync(snapshot, plan.Daily, day, systemDate.Date, window, hotel, limits, ct);
                 await FillNamesAsync(snapshot.Issues.Where(x => x.Date == day), snapshot.Actors.Where(x => x.Date == day), ct);
                 var index = snapshot.Days.FindIndex(x => x.Date == day);
                 if (index >= 0) snapshot.Days[index] = dayDto; else snapshot.Days.Add(dayDto);
@@ -234,7 +234,7 @@ public sealed partial class NightAuditScanService : INightAuditScanService
                 continue;
             }
 
-            snapshot.Days.Add(await RunDayAsync(snapshot, plan.Daily, day, window, hotel, limits, ct));
+            snapshot.Days.Add(await RunDayAsync(snapshot, plan.Daily, day, systemDate, window, hotel, limits, ct));
             EnsureWithinCap(snapshot);
         }
 
@@ -258,16 +258,17 @@ public sealed partial class NightAuditScanService : INightAuditScanService
         snapshot.Rows.RemoveAll(x => x.Status == NightAuditScanRules.StatusNotScanned);
         if (current.Count == 0)
             return;
-        var context = Context(systemDate, window, hotel);
+        var context = Context(systemDate, systemDate, snapshot.ToDate, window, hotel);
         var run = await _runner.RunChecksAsync(current, context, limits, ct);
         Append(snapshot, run, null, NightAuditScanRules.KindCurrent);
         await FillNamesAsync(snapshot.Issues.Where(x => x.Date is null && x.ActorName is null), snapshot.Actors.Where(x => x.Date is null && x.UserName is null), ct);
         EnsureWithinCap(snapshot);
     }
 
-    private async Task<NightAuditScanDayDTO> RunDayAsync(NightAuditScanSnapshot snapshot, IReadOnlyList<INightAuditCheck> daily, DateTime day, ScanWindow window, Hotel hotel, NightAuditGateLimits limits, CancellationToken ct)
+    private async Task<NightAuditScanDayDTO> RunDayAsync(NightAuditScanSnapshot snapshot, IReadOnlyList<INightAuditCheck> daily, DateTime day, DateTime systemDate, ScanWindow window, Hotel hotel,
+        NightAuditGateLimits limits, CancellationToken ct)
     {
-        var context = Context(day, window, hotel);
+        var context = Context(day, systemDate, snapshot.ToDate, window, hotel);
         var run = await _runner.RunChecksAsync(daily, context, limits, ct);
         Append(snapshot, run, day, NightAuditScanRules.KindDaily);
         // R-11-06-16: kiểm quá hạn (CF-12) hoặc lượt một ngày vượt CF-31 ⇒ ngày «Chưa rà soát xong», chạy lại riêng ngày.
@@ -276,7 +277,7 @@ public sealed partial class NightAuditScanService : INightAuditScanService
     }
 
     /// <summary>[Rule] R-11-06-14: <c>ScanDate</c> = D; <c>LastCloseAt</c> = Close mới nhất chưa bị Mở lại; <c>DayStartAt</c> = Close của D − 1 (hoặc 00:00 của D); <c>DayEndAt</c> = Close của D (hoặc giờ chạy); <c>LatestOpenClose</c> = Close của D (NA-34).</summary>
-    private NightAuditCheckContext Context(DateTime day, ScanWindow window, Hotel hotel)
+    private NightAuditCheckContext Context(DateTime day, DateTime systemDate, DateTime toDate, ScanWindow window, Hotel hotel)
     {
         var now = Clock();
         window.OpenCloses.TryGetValue(day.AddDays(-1), out var previous);
@@ -294,6 +295,8 @@ public sealed partial class NightAuditScanService : INightAuditScanService
             DayEndAt = close?.CreatedDate ?? now,
             LatestLog = window.Latest,
             LatestOpenClose = close,
+            SystemDate = systemDate,
+            ScanToDate = toDate,
             ActingUserId = _currentUser.UserId,
             ReopenDayWithinHours = hotel.ReopenDayWithinHours,
         };
