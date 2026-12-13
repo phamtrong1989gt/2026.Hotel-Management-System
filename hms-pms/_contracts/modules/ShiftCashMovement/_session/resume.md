@@ -19,7 +19,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `21a391868af4836c`
+- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `cecd2759d667c86b`
 - Đã sinh (2026-12-01, gen-module #27): spec 6 tệp · BE 15 tệp + điểm nối Shift · FE 13 tệp + i18n · test BE 64 ca + node 25 ca · script SSO sso-100
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

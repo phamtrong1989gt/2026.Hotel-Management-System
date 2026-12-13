@@ -1,5 +1,5 @@
 <!-- add/shift-cash-movement-add-form.component.html — M2 «Hộp ghi khoản» (form-dialog create-only, dialog-md; ux/kinds/form-dialog). Đầu thân: «Trong két phải có» (chỉ người đọc được phiếu đóng ca).
-     Ô: Số tiền* → dòng «Còn lại sau khi nộp / chi» (LUÔN chiếm chỗ để hộp không nhảy khi gõ) → Nộp: nút lấy phần vượt tiền đầu ca, Người nhận → Lý do* (khoản Nộp điền sẵn). Vượt tiền trong két / vượt hạn mức chỉ CẢNH BÁO.
+     Ô: Số tiền* → dòng «Còn lại sau khi nộp / chi» (LUÔN chiếm chỗ để hộp không nhảy khi gõ; vượt tiền trong két thì đổi thành khung cảnh báo) → Nộp: nút lấy phần vượt tiền đầu ca, Người nhận → Lý do* (khoản Nộp điền sẵn). Vượt tiền trong két / vượt hạn mức chỉ CẢNH BÁO.
      Footer: nút chính mang số tiền + Đóng (KHÔNG «Lưu và thêm mới»). -->
 <g-dialog-header [data]="data" [title]="titleText" [icon]="isDrop ? 'savings' : 'payments'" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -27,13 +27,16 @@
         </div>
         @if (drawer) {
           @let after = hint;
-          <p class="g-m-0 g-text--xs" [class.g-text--muted]="!after.overDrawer" [class.g-text--warn]="after.overDrawer" role="status">
-            @if (after.overDrawer) {
-              {{ 'shift-cash-movement.form.overDrawer' | translate }}
-            } @else {
+          @if (after.overDrawer) {
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon>warning</mat-icon>
+              <span class="g-note__body">{{ 'shift-cash-movement.form.overDrawer' | translate }}</span>
+            </div>
+          } @else {
+            <p class="g-m-0 g-text--xs g-text--muted" role="status">
               {{ (isDrop ? 'shift-cash-movement.form.afterDrop' : 'shift-cash-movement.form.afterPayout') | translate: { amount: after.remaining === null ? '—' : money(after.remaining) + ' đ' } }}
-            }
-          </p>
+            </p>
+          }
         }
         @if (surplus > 0) {
           <div>
