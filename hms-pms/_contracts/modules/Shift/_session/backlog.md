@@ -4,14 +4,8 @@ Việc còn mở và **đề xuất cho lõi** (không tự vá lõi — ghi ở
 
 Đợt UI/UX đã đóng 2026-12-13. Không mục nào dưới đây chặn việc dùng màn.
 
-## Chờ dev chốt (đang chạy theo mặc định)
+## Ý để sau (chưa hỏi chốt, đang chạy như hiện tại)
 
-- [ ] decisions #11: thêm hai cột `ShiftId` / `CountedCash` vào `CommandRequest` bằng migration, hay giữ trong `ResultJson` (mặc định: giữ) · LÕI · SQL
-- [ ] decisions #16: vị trí menu «Thu ngân» theo sso-096 · SPEC
-- [ ] decisions #25: NA-12 có cần đọc chéo khách sạn để nêu chủ ca khách sạn khác không (mặc định: không) · SPEC · BE
-- [ ] decisions #26: màn «Nhật ký mốc đóng ngày» (M10-F07-VIEW, quyền `ShiftDayCut/Index`, R-10-07-9 / 10) — chưa làm; làm thì cần script sso-113 · SPEC · BE+FE
-- [ ] decisions #27: mốc mới nhất là Reopen thì GATE-06 giữ Chặn hay hạ Cảnh báo (mặc định: Chặn) · SPEC · BE
-- [ ] decisions #34: ca chưa đóng có đứng đầu cả khi người dùng sắp theo cột không · SPEC · BE
 - [ ] Báo cáo bàn giao vẫn giấu số tiền mặt với chủ ca của ca chưa đóng (A-108 `NumbersHidden`) trong khi phiếu đóng ca đã cho xem — có bỏ giấu không · NGHIỆP VỤ
 - [ ] `ViewDifference` của chủ ca và CF-20 «số lần đếm lại tối đa» không còn màn nào dùng (#39; ô tham số đã ẩn) — bỏ hẳn endpoint / cột hay giữ · BE
 - [ ] Cảnh báo NA-13 «ghi sau lần đếm đầu» chỉ còn xảy ra sau khi yêu cầu đóng ca bị từ chối / rút (#39) — nếu cần giữ chốt này thì ghi dấu đếm lúc mở phiếu · NGHIỆP VỤ
@@ -46,6 +40,7 @@ Việc còn mở và **đề xuất cho lõi** (không tự vá lõi — ghi ở
 
 ## Đã đóng
 
+- decisions #11, #16, #25, #26, #27, #34: dev chốt giữ theo cách đang chạy (2026-12-13). #26 = không làm màn «Nhật ký mốc đóng ngày» (nếu sau này làm thì cần script sso-113).
 - F-10-07 đợt 2 (A-126): bên nhận EV-10 / EV-11, NA-11…14, GATE-06 — 2026-12-01.
 - #27 nối Nộp két / Chi vào `ShiftCashMovement` và bảng khoản; thiết kế lại màn theo bản mẫu (#32), bản mẫu đã xoá — 2026-12-11.
 - `FixLink` phần Ca (`?shiftId=`); nút dòng dùng `show` thay `visible`; số két rút khỏi `GetCurrent` (#39) — 2026-12-11.

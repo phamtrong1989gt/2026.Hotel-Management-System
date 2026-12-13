@@ -26,7 +26,8 @@
 
 ## Việc kế tiếp
 
-- [backlog.md](backlog.md): 6 quyết định nghiệp vụ chờ chốt · các hộp chưa bấm thử vì dev thiếu dữ liệu · #31 (Folio) · mục lõi.
+- Không còn quyết định treo trong [decisions.md](decisions.md) (6 mục chốt 2026-12-13).
+- [backlog.md](backlog.md): các hộp chưa bấm thử vì dev thiếu dữ liệu · #31 (Folio) · mục lõi · vài ý để sau.
 
 ## Không đụng
 
