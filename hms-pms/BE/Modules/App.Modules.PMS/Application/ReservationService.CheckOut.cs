@@ -15,6 +15,9 @@ namespace App.Modules.PMS.Application;
 /// <summary>Check-out — K07 <c>CheckOut</c> (F-06-07, TX-04) và dữ liệu hộp Check-out. Tiền / bill CHỈ qua Folio (<see cref="IFolioCheckoutGate"/>, <see cref="IFolioBalanceView"/>) — A-113 mục 2.</summary>
 public partial class ReservationService
 {
+    /// <summary>Mã vướng «về muộn chưa có phụ phí» của GATE-03 (R-06-07-14) — chép từ hằng riêng của <c>FolioCheckoutGate</c>; kiểm thử chống lệch đọc hằng đó.</summary>
+    private const string FolioLateFeeCode = "THIEU_PHU_PHI_EAL_OUT";
+
     /// <inheritdoc />
     /// <remarks>[Rule] R-06-07-4…6, -20, -26, -30: câu xác nhận, giờ rời mặc định (giờ máy chủ, hoặc giờ ra đã dùng của tiền giờ / phụ phí), rời sớm, công tắc 0 đêm, bill còn số dư của Folio phòng-đơn (VW-22), vướng GATE-03 (chỉ đọc). Không ghi.</remarks>
     public async Task<APIResponse<ReservationCheckOutPrecheckDTO>> GetCheckOutPrecheck(int reservationRoomId, CancellationToken ct = default)
@@ -58,7 +61,9 @@ public partial class ReservationService
             var facts = await _folioBalance.GetRoomFactsAsync(room.Id, plan.CheckoutDate, false, ct);
             // dev 2026-12-03 (review vệ tinh A — G5): ngữ cảnh tiền phòng cho khối tiền của hộp (chỉ đọc; máy chủ vẫn kiểm GATE-03 dưới khoá khi lưu).
             dto.RoomTypeName = (await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct))?.Name;
-            dto.CheckOutTimeStandard = (await CurrentHotelAsync(ct))?.SettingCheckOutTime;
+            var hotel = await CurrentHotelAsync(ct);
+            dto.CheckOutTimeStandard = room.StdCheckOutTime?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? hotel?.SettingCheckOutTime;
+            dto.MinutesBlock = hotel?.MinutesBlock ?? 0;
             if (facts is not null)
             {
                 dto.RoomFeeEnough = facts.RoomFeeEnough;
@@ -67,7 +72,7 @@ public partial class ReservationService
                 dto.RoomHourTotal = facts.HasRoomHour || facts.RoomHourTotal != 0 ? facts.RoomHourTotal : null;
             }
 
-            if (facts is { HasHourOrSurcharge: true })
+            if (ReservationActualTimeRules.LocksCheckOut(facts))
             {
                 dto.ActualTimeLocked = true;
                 dto.DefaultCheckOutTime = facts.ChargedToTime ?? NotBefore(ReservationActualTimeRules.ActualStamp(now, system.Date), room.ActualCheckInTime);
@@ -85,6 +90,7 @@ public partial class ReservationService
             var issues = await _folioGate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation.Id, room.Id, plan.CheckoutDate, false, dto.DefaultCheckOutTime), ct);
             dto.Blocks = issues.Where(x => x.Level == FolioGateLevel.Block).Select(IssueText).ToList();
             dto.Warnings = issues.Where(x => x.Level == FolioGateLevel.Warn).Select(IssueText).ToList();
+            dto.LateFeeWarning = issues.Where(x => x.Level == FolioGateLevel.Warn && x.Code == FolioLateFeeCode).Select(IssueText).FirstOrDefault();
             return APIResponseWith<ReservationCheckOutPrecheckDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationCheckOutPrecheckDTO>(ex); }
@@ -154,14 +160,14 @@ public partial class ReservationService
         DateTime actual;
         if (actualEdited)
         {
-            if (facts is { HasHourOrSurcharge: true })
+            if (ReservationActualTimeRules.LocksCheckOut(facts))
                 return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeActualTimeInvalid, ReservationEditRules.MsgActualLocked);
             actual = ReservationActualTimeRules.Minute(model.ActualCheckOutTime!.Value);
             if (ReservationActualTimeRules.CheckOutIssue(actual, now, systemDate, room.ActualCheckInTime) is { } actualIssue)
                 return StopAt<ReservationRoomSaveResultDTO>(nameof(model.ActualCheckOutTime), actualIssue);   // lỗi đúng ô (trước: mã ACTUAL_TIME_INVALID không gắn ô)
         }
         else
-            actual = facts is { HasHourOrSurcharge: true, ChargedToTime: { } charged } ? charged : defaultStamp;   // R-06-07-6; không gửi giờ ⇒ ngày hệ thống + giờ hiện tại (#102), không trước giờ nhận
+            actual = ReservationActualTimeRules.LocksCheckOut(facts) && facts.ChargedToTime is { } charged ? charged : defaultStamp;   // R-06-07-6; không gửi giờ ⇒ ngày hệ thống + giờ hiện tại (#102), không trước giờ nhận
 
         if (plan.CutNights.Count > 0 && await FirstChargedNightAsync(room, plan.CutNights, systemDate, ct) is { } chargedNight)
             return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNightHasCharge, ReservationEditRules.MsgNightHasCharge(chargedNight));

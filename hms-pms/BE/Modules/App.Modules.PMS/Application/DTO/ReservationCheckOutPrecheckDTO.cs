@@ -35,10 +35,10 @@ public class ReservationCheckOutPrecheckDTO
     /// <summary>Ngày giờ trả hiện tại.</summary>
     public DateTime CheckOutTime { get; set; }
 
-    /// <summary>Giờ rời mặc định (NGÀY HỆ THỐNG + giờ hiện tại của máy chủ UTC+7 lúc mở hộp — ĐỔI 2026-12-04 theo dev, decisions #102 mục 4; hoặc giờ ra đã dùng của tiền giờ / phụ phí — R-06-07-6).</summary>
+    /// <summary>Giờ rời mặc định (NGÀY HỆ THỐNG + giờ hiện tại của máy chủ UTC+7 lúc mở hộp — ĐỔI 2026-12-04 theo dev, decisions #102 mục 4; hoặc giờ ra đã dùng của tiền giờ / phụ phí về muộn — R-06-07-6).</summary>
     public DateTime DefaultCheckOutTime { get; set; }
 
-    /// <summary>Ô Giờ rời thực chỉ đọc vì đã có tiền giờ / phụ phí hiệu lực (R-06-07-6).</summary>
+    /// <summary>Ô Giờ rời thực chỉ đọc vì đã có tiền giờ / phụ phí về muộn hiệu lực (R-06-07-6).</summary>
     public bool ActualTimeLocked { get; set; }
 
     /// <summary>Rời sớm (thuê ngày, ngày trả &gt; ngày hệ thống + 1).</summary>
@@ -71,8 +71,14 @@ public class ReservationCheckOutPrecheckDTO
     /// <summary>Tên loại phòng (dev 2026-12-03, review vệ tinh A — khối đối tượng hộp Check-out). Chỉ đọc.</summary>
     public string? RoomTypeName { get; set; }
 
-    /// <summary>Giờ chuẩn trả phòng <c>HH:mm</c> của khách sạn (G5, F-06-07 M2 (3)). Chỉ đọc.</summary>
+    /// <summary>Giờ chuẩn trả phòng <c>HH:mm</c> (G5, F-06-07 M2 (3)): của phòng-đơn, trống thì của khách sạn — cùng thứ tự với phép tính phụ phí của Folio. Chỉ đọc.</summary>
     public string? CheckOutTimeStandard { get; set; }
+
+    /// <summary>Phút ân hạn của khách sạn (<c>Hotel.MinutesBlock</c>): trong khoảng này hộp không tính phụ phí về muộn (R-06-07-48). Chỉ đọc.</summary>
+    public int MinutesBlock { get; set; }
+
+    /// <summary>Câu cảnh báo «về muộn chưa có phụ phí» (R-06-07-14) nếu GATE-03 trả — cũng nằm trong <see cref="Warnings"/>; hộp bỏ dòng đó khi đang hiện khối phụ phí (R-06-07-48).</summary>
+    public string? LateFeeWarning { get; set; }
 
     /// <summary>Đã ghi đủ tiền phòng theo VW-06 (G5): thuê ngày = mọi đêm tới ngày trả sau khi cắt; thuê giờ = có <c>ROOM_HOUR</c>. Trống khi Folio chưa trả được.</summary>
     public bool? RoomFeeEnough { get; set; }

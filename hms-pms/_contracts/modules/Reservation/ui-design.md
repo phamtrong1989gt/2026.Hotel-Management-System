@@ -8,6 +8,72 @@
 
 ---
 
+## v4 — Phụ phí đến sớm / về muộn thu tại chỗ (bản mẫu 2026-12-13 — DEV ĐÃ CHỐT và ĐÃ ÁP vào màn thật cùng ngày)
+
+### v4.1 Yêu cầu của dev (tích luỹ)
+| # | Yêu cầu | Nguồn / vòng | Trạng thái |
+|---|---|---|---|
+| 1 | «Phụ phí đến sớm và về muộn xử lý UI UX sao cho dễ hiểu dễ sử dụng nhất» | 2026-12-13, vòng 0 | đạt (đã áp) |
+| 2 | Vẽ bản mẫu hộp Trả phòng và Nhận phòng theo đề xuất «thấy tiền và thu ngay tại chỗ» | 2026-12-13 («ok, vẽ…») | đạt |
+| 3 | Đưa vào hộp Check-in và Check-out thật | 2026-12-13 («ok chốt…») | đạt — xem v4.7 |
+| 4 | Khách sạn chưa khai dịch vụ phụ phí ⇒ ẩn khối; giữ luật «đã ghi phí thì khoá giờ trả» (R-06-07-6) | 2026-12-13 («ok làm, theo hai mặc định») | đạt |
+| 5 | «ok, đổi đi, phí đến sớm không khoá giờ trả» — thay một phần dòng 4: chỉ tiền giờ / phụ phí VỀ MUỘN mới khoá giờ trả | 2026-12-13 | đã làm ở máy chủ, chờ khởi động lại API (#165) |
+
+### v4.2 Người dùng và việc chính
+Lễ tân tại quầy, khách đang đứng chờ. Việc: biết khách có phải trả thêm không, bao nhiêu, thu hay không — ngay trong hộp đang mở. Lỗi hay gặp: quên thu vì phải sang Folio → menu → bảng xem trước.
+
+### v4.3 Sơ đồ khối (thứ tự đọc = thứ tự Tab)
+- **Check-out** (`dialog-lg`, giữ nguyên khung hộp thật): đầu hộp (dải ngữ cảnh) → hai cột `.g-sidebar`: trái = tiền; phải = thẻ «Rời phòng»: ô giờ → câu so giờ chuẩn → **khối phụ phí** (MỚI) → lý do rút ngày trả (chỉ khi rời sớm).
+- **Câu so giờ** ngắn, một dòng ở cột hẹp: «Muộn 2 giờ 20 phút (chuẩn 12:00)»; chỉ tô cảnh báo khi có phát sinh tiền.
+- **Khối phụ phí** (`parts/surcharge-block`, một `.g-note` của lõi): tên khoản + số tiền cùng hàng → cách tính một câu → nút «Ghi vào bill» (**nút viền** — trong hộp chỉ nút chân là nút đặc). Ghi xong: tông xanh «Đã ghi vào bill trang 1» + «Giờ trả đã khoá. Muốn đổi thì huỷ khoản phí ở Folio.», bảng bill hiện số dư, nút Check-out khoá tới khi thu tiền (luật hiện có). Phải ghi bằng chữ vì theme lõi vẽ ô khoá giống ô đang mở (`theme/styles/_custom.scss`, chỉ đổi con trỏ).
+- **Check-in** (`dialog-md`): thẻ «Giờ nhận phòng» thêm một dòng «sẽ hỏi ngay sau khi Check-in». Sau khi Check-in xong mở **hộp nhỏ** (`dialog-sm`): câu đến sớm → khối phụ phí (không nút) → chân hộp «Để sau» · «Ghi vào bill».
+- Lý do tách hai bước ở Check-in: phụ phí đến sớm chỉ ghi được cho phòng đã Check-in (F-08-06 R-08-06-7), xem trước cũng chỉ có sau đó.
+- Ví dụ doc-v3 của khối phụ phí: `cards/cards-note`.
+
+### v4.4 SRS ↔ bản mẫu ↔ màn thật (chỉ chỗ KHÁC)
+| Điểm | SRS / đặc tả | Màn thật | Bản mẫu | Loại |
+|---|---|---|---|---|
+| Số tiền phụ phí ở hộp Check-in / Check-out | F-06-05, F-06-07: chỉ cảnh báo | chỉ câu nhắc «ghi ở Folio» | hiện số tiền + nút ghi | LỆCH — dev duyệt hướng 2026-12-13 |
+| Mã `EAL_IN`, `EAL_OUT` trong câu nhắc | — | có hiện | bỏ | khớp luật «không hiện mã kỹ thuật» |
+| Trong phút ân hạn | R-08-06-7/8: không tính | vẫn nhắc phụ phí | «trong N phút ân hạn, không tính phụ phí» | khớp SRS |
+| Rời trước ngày trả dự kiến | phút muộn tính theo ngày trả dự kiến ⇒ không phát sinh (`FolioRules.LateMinutes`) | câu so giờ vẫn là «muộn» | thêm «rời trước ngày trả nên không tính phụ phí», không tô cảnh báo | khớp mã BE |
+| Tên khoản | nhiều tên | «phụ thu nhận sớm», «Phí Check-in sớm»… | «Phụ phí đến sớm / về muộn» | LỆCH — chờ dev (menu Folio, tab khai giá chưa đổi) |
+| Cảnh báo «chưa có phụ phí về muộn» ở hộp «Cần lưu ý» | R-06-07-14 | có | không vẽ (khối phụ phí thay) | ĐÃ XỬ: máy chủ trả riêng câu cảnh báo (`lateFeeWarning`), hộp bỏ dòng đó khi đang hiện khối (R-06-07-48) |
+| Bước xác nhận Check-out khi chưa ghi phí | SRS im lặng | — | thêm câu «Chưa ghi phụ phí về muộn N» | MỚI — đã áp theo bản mẫu đã chốt |
+| Không vẽ lại | | khung xương / lỗi của cả hộp, công tắc 0 đêm, khách VIP, hộp chặn | — | giữ nguyên |
+
+### v4.5 Lệch luật lõi — CHỜ DEV DUYỆT
+Không có.
+
+### v4.6 Điểm đã quyết (dev chốt theo cột «Đề xuất mặc định»)
+| Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
+|---|---|---|
+| UI-v4-1 | Check-in: hỏi thu ở hộp nhỏ sau khi nhận phòng | Gộp vào hộp Check-in bằng một công tắc «Thu phụ phí»: cần máy chủ trả số tiền trước khi nhận (sửa BE) |
+| UI-v4-2 | Nút «Để sau» (không ghi gì; ghi sau trong ngày ở Folio) | «Không thu» + lưu lý do: cần bảng / trường mới |
+| UI-v4-3 | Ghi vào Folio của phòng, trang 1, không hỏi | Cho chọn trang như hộp «Tính tiền phòng» |
+
+### v4.7 ĐÃ ÁP (2026-12-13)
+| Tệp (`features/main/reservation`) | Thay đổi |
+|---|---|
+| `surcharge/surcharge-block.*` | khối hiển thị, chuyển từ bản mẫu; bản mẫu trỏ lại đây |
+| `surcharge/surcharge.util.ts`, `surcharge/early-fee-dialog.*` | đọc xem trước / dựng lệnh ghi một dòng trang 1; hộp nhỏ hỏi thu sau Check-in |
+| `check-out/*` | khối phụ phí dưới ô giờ (xem trước `EAL_OUT` theo giờ đang chọn), «Ghi vào bill», câu nhắc «chưa ghi» ở bước xác nhận |
+| `check-in/*` | câu so giờ mới, dòng báo trước; sau Check-in xem trước `EAL_IN` rồi mở hộp nhỏ |
+| BE | kiểm trước Check-in trả thêm `minutesBlock`; Check-out thêm `minutesBlock`, `lateFeeWarning`; giờ chuẩn lấy của phòng trước, khách sạn sau |
+
+Khác bản mẫu: chưa khai dịch vụ phụ phí ⇒ KHÔNG hiện khối (bản mẫu từng hiện hộp báo). Hộp nhỏ đọc lại số hỏng ⇒ khối lỗi có «Thử lại», khoá nút ghi.
+
+**Đã chạy trên màn thật (2026-12-13, đơn thử BK-2026-00009 đã huỷ; ảnh `.local/ui-ops/20261213-phu-phi-that/`, ngoài git):** cảnh báo thiếu mốc giá sau Check-in · hộp hỏi thu 200.000 · «Để sau» không ghi · khối về muộn 150.000, ghi, khoá giờ trả · huỷ ở Folio thì mở khoá · trong ân hạn · quá mốc cao nhất; không lỗi console. Sửa sau khi thử: phòng rời trước ngày trả thì ẩn luôn cảnh báo «chưa có phụ phí về muộn» (trái với câu dưới ô giờ). Còn chờ dev: thu phí đến sớm làm khoá giờ trả (backlog B97). Chưa thử: hộp nhỏ khi ghi lỗi / số tiền vừa đổi.
+
+### v4.8 Bản mẫu (module sample)
+- **Mở xem:** `/manage/<vai trò>/sample/early-late-fee` (chạy ngoài production; chọn ca bằng nút, hoặc `?state=<ca>&box=checkout|checkin|after` — `after` là hộp nhỏ sau Check-in, ca `early` / `posterror`).
+- Ca `noconfig` nay không vẽ khối (theo quyết định ẩn). Ca Check-out: `late` `posted` `grace` `ontime` `overmax` `noprice` `noconfig` `norole` `loading` `error` `early`. Ca Check-in: `early` `posterror` `grace` `ontime` `noprice` `noconfig` `norole`.
+- Số tiền, mốc giá, ân hạn 10 phút là GIẢ, chỉ để bấm thử; màn thật lấy số máy chủ tính.
+- Đã kiểm: `ngc --noEmit` 0 lỗi, `fe-layout-lint` 0 lỗi, `check:i18n` đạt. `ui-snap` (dev cho phép 2026-12-13): mã 0, 0 vấn đề; đã xem ảnh 1366 (các ca về muộn, đã ghi, trong ân hạn, đúng giờ, vượt mốc, chưa khai giá, chưa cấu hình, không quyền, đang tính, lỗi, rời sớm; hộp Check-in đến sớm và hộp nhỏ sau Check-in) và 1920 (ca đã ghi). Ảnh ở `0.Core/.local/ui-snap/20261213-1150 · 1158 · 1202 · 1205` (ngoài git).
+- **Chưa kiểm:** bấm «Ghi vào bill» / hộp xác nhận / báo lỗi ô lý do (công cụ không bấm nút ghi), thứ tự Tab.
+
+---
+
 ## v3-Đ3 — Đợt 3: khách trong phòng và sửa đơn (bản mẫu 2026-12-09 — DEV ĐÃ CHỐT cùng ngày, ĐÃ ÁP vào màn thật, decisions #124)
 
 > Dev xem bản mẫu và nói «chốt theo mặc định, ghép thực tế đi» (2026-12-09) ⇒ **đã áp vào màn thật** (chỉ FE; không đổi máy chủ, quyền, lệnh ghi). Bản mẫu (dữ liệu giả) từng ở `features/sample` — ĐÃ XOÁ 2026-12-09 (#127). Nội dung theo màn thật + bảng UI của F-06-04 / 09 / 13 (không rà lại từng dòng R-…); hình thức theo «ngôn ngữ hộp chung» đã chốt ở đợt 2. Cỡ hộp giữ nguyên như màn thật. Ảnh màn thật TRƯỚC khi áp: `.local/ui-snap/300-d3-that-*`; SAU khi áp: `123-*` (Đ3.5).

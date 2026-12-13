@@ -151,7 +151,9 @@ test('Không mất khi áp (Đ2.3): chặn / cảnh báo / lối ra / khoá củ
 
   const checkOut = html('check-out', BOXES['check-out']);
   assert.match(checkOut, /@for \(b of precheck\.blocks; track b\)/);
-  assert.match(checkOut, /@for \(w of precheck\.warnings; track w\)/);
+  // R-06-07-48: dòng «về muộn chưa có phụ phí» nhường cho khối phụ phí; mọi cảnh báo khác vẫn liệt kê
+  assert.match(checkOut, /@for \(w of attention; track w\)/);
+  assert.match(readFileSync(join(DIR, 'check-out', 'reservation-check-out-form.component.ts'), 'utf8'), /this\.attention = \(this\.precheck\?\.warnings \?\? \[\]\)\.filter\(\(w\) => w !== covered\)/);
   assert.match(checkOut, /\(click\)="openFolio\(\)"/);
   assert.match(checkOut, /row\.hasDeposit/);
   assert.match(checkOut, /err\.shortenNotAllowed/);

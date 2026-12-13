@@ -4,10 +4,13 @@
 // giao dịch tiền giờ / phụ phí; CHỈ gửi khi người dùng đổi giờ (kèm lý do). Rời sớm / Ra trong ngày nhận phòng cần ShortenStay + lý do. Lỗi ô = lỗi đỏ trên ô (Validators — C3); nút chính khoá chỉ khi vướng không
 // thuộc ô (C4). ExpectedStatus / ExpectedRoomId / ExpectedDate theo bản đọc; RequestId theo ý định (lessons #22); dừng sau await (lessons #25).
 // Đợt 2 UI (bản mẫu dev chốt 2026-12-09): đối tượng + «Còn phải xử lý» ở dải ngữ cảnh đầu hộp; thân hộp hai cột (tiền | rời phòng).
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@angular/core';
+// R-06-07-48 (dev 2026-12-13): khối «Phụ phí về muộn» dưới ô giờ — số tiền do Folio tính (RoomChargePreview EAL_OUT), «Ghi vào bill» ghi một dòng trang 1 rồi nạp lại hộp.
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
+import { debounceTime, tap } from 'rxjs';
 import { notBlank, requiredWithMessage } from '@core/utils/field-validators.util';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { roleKeyOf } from '@ui/base/object-history';
 import { SharedModule } from '@ui/shared.module';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { SimpleTableColumn } from '@ui/simple-table';
@@ -23,12 +26,19 @@ import { buildCheckOut, dayOf, needsEarlyReason, nonZeroBills, stampChanged } fr
 import { toStamp } from '../reservation.form.util';
 import { withDisabled } from '../reservation.ui.util';
 import { ReservationService } from '../reservation.service';
-import { takeReady } from '../../../shared/stable-load.util';
+import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
 import { formatDateTime } from '@core/utils/date.util';
 import {
   DIALOG_DAY, DIALOG_STAMP, actualIssue, actualNow, billTotal, checkOutEligible, checkOutKind, composeActual, durationText, timeOfStamp, vsStandard,
 } from '../reservation.dialog.util';
+import { FolioService } from '../../folio/folio.service';
+import type { FolioBatchResultDTO, FolioRoomChargePreviewDTO } from '../../folio/folio.model';
+import { SurchargeBlockComponent, SurchargeView } from '../surcharge/surcharge-block.component';
+import { SurchargeLine, SurchargeQuote, readSurcharge, surchargeParams, surchargePayload, surchargePostState } from '../surcharge/surcharge.util';
+
+/** Đợi người dùng gõ xong giờ trả rồi mới hỏi lại số tiền phụ phí. */
+const FEE_DEBOUNCE_MS = 350;
 
 export interface ReservationCheckOutData extends ReservationWriteData {
   room: ReservationRoomDTO;
@@ -37,8 +47,8 @@ export interface ReservationCheckOutData extends ReservationWriteData {
 @Component({
   selector: 'app-reservation-check-out-form',
   templateUrl: './reservation-check-out-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationContextBandComponent],
-  providers: [ReservationService],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationContextBandComponent, SurchargeBlockComponent],
+  providers: [ReservationService, FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
@@ -61,6 +71,20 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   private defaultActual: string | null = null;
   private readonly intent: RequestIntent;
 
+  /** Khối phụ phí về muộn (R-06-07-48). */
+  surcharge: SurchargeView = { kind: 'none' };
+  /** Dòng «Cần lưu ý» đang vẽ — bỏ cảnh báo về muộn khi khối phụ phí đã hiện. */
+  attention: string[] = [];
+  readonly loadingFee: SurchargeView = { kind: 'loading', shown: true };
+  /** Khung xương của khối phụ phí chỉ hiện khi Folio trả lời chậm (chống nháy). */
+  readonly feeGate = new LoadGate(() => this.cdr.markForCheck());
+  private feeLine: SurchargeLine | null = null;
+  /** Số tiền vừa ghi từ CHÍNH hộp này (xem trước chỉ báo «đã có», không trả lại số đã ghi). */
+  private postedFee: number | null = null;
+  private feeSeq = 0;
+  private readonly feeIntent: RequestIntent;
+  private readonly folio: FolioService;
+
   /** Dựng form (giờ rời thực, lý do sửa giờ, công tắc 0 đêm, lý do rút ngày trả) + bộ giữ mã theo phòng-đơn. Lỗi ô = validator mang câu (lỗi đỏ trên ô, chỉ sau khi chạm / bấm — Y2). */
   constructor(
     dialogRef: MatDialogRef<ReservationCheckOutFormComponent>,
@@ -69,6 +93,9 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   ) {
     super(injector, dialogRef);
     this.intent = this.newIntent(`checkout:${data.room.id}`);
+    this.feeIntent = this.newIntent(`eal-out:${data.room.id}`);
+    this.folio = injector.get(FolioService);
+    injector.get(DestroyRef).onDestroy(() => this.feeGate.dispose());
     this.form = this.fb.group({
       // Bắt buộc khai ở FormControl (FORM-REQ-04 — decisions #106 mục 6): Validators.required cấp dấu *, requiredWithMessage giữ câu «Nhập giờ trả thực tế»; ô khoá (giờ đã tính tiền) ⇒ Angular bỏ qua validator
       actualCheckOutTime: [null as string | null, [Validators.required, requiredWithMessage('reservation.checkOut.err.actual.required'), (c: AbstractControl) => this.actualIssue(c)]],   // «HH:mm» — ngày = ngày của mốc mặc định (dev chốt 2026-12-04, decisions #101)
@@ -94,6 +121,8 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     }
     // dấu * / giới hạn độ dài của actualCheckOutTime, earlyReason lấy từ validator của ô (không gán tay — FORM-REQ-04)
 
+    // đổi giờ trả ⇒ số đang hiện hết đúng (mờ + khoá nút ngay), gõ xong mới hỏi lại Folio
+    this.form.get('actualCheckOutTime')!.valueChanges.pipe(tap(() => this.staleFee()), debounceTime(FEE_DEBOUNCE_MS)).subscribe(() => { if (!this.destroyed) this.loadFee(); });
     this.buildBand(null);
     this.loadPrecheck();
   }
@@ -139,16 +168,108 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     return this.defaultActual && this.defaultActual > client ? this.defaultActual : client;
   }
 
-  /** So giờ trả thực tế với giờ chuẩn trả phòng: «Muộn 2 giờ so với giờ trả chuẩn 12:00 — phụ thu về muộn (EAL_OUT) ghi ở Folio nếu khách sạn thu» (R-06-07-14, luật tiền hiện có). */
+  /** So giờ trả thực tế với giờ chuẩn trả phòng: «Muộn 2 giờ (chuẩn 12:00)»; thuê ngày nói rõ khi KHÔNG tính phụ phí (trong ân hạn · rời trước ngày trả). */
   get vsText(): string {
     const v = vsStandard(this.actualStamp, this.precheck?.checkOutTimeStandard, 'out');
     if (!v) return '';
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
-    return t(`reservation.checkOut.vs.${v.tone}`, { d: durationText(v.minutes, t), std: this.precheck?.checkOutTimeStandard ?? '' });
+    const std = this.precheck?.checkOutTimeStandard ?? '';
+    if (v.tone !== 'late') return t('reservation.checkOut.vs.normal', { std });
+    const grace = this.precheck?.minutesBlock ?? 0;
+    const key = this.precheck?.rentalType !== 0 ? 'vsLate' : v.minutes <= grace ? 'vsLateGrace' : this.beforeDeparture ? 'vsLateBeforeDeparture' : 'vsLate';
+    return t(`reservation.surcharge.${key}`, { d: durationText(v.minutes, t), std, grace });
   }
 
-  /** Giờ trả thực tế muộn hơn giờ chuẩn (tô cảnh báo dòng so sánh). */
-  get late(): boolean { return vsStandard(this.actualStamp, this.precheck?.checkOutTimeStandard, 'out')?.tone === 'late'; }
+  /** Tô cảnh báo dòng so sánh khi muộn CÓ phát sinh tiền (thuê ngày: quá ân hạn và không rời trước ngày trả). */
+  get late(): boolean {
+    const day = this.precheck?.rentalType === 0;
+    return this.minutesLate > (day ? this.precheck?.minutesBlock ?? 0 : 0) && !(day && this.beforeDeparture);
+  }
+
+  /** Số phút giờ trả đang chọn muộn hơn giờ chuẩn (0 khi không muộn hoặc chưa biết giờ chuẩn). */
+  private get minutesLate(): number {
+    const v = vsStandard(this.actualStamp, this.precheck?.checkOutTimeStandard, 'out');
+    return v?.tone === 'late' ? v.minutes : 0;
+  }
+
+  /** Rời trước ngày trả dự kiến — Folio không tính phụ phí về muộn (phút muộn tính theo ngày trả). */
+  private get beforeDeparture(): boolean { return (dayOf(this.precheck?.checkOutTime) ?? '') > (dayOf(this.precheck?.systemDate) ?? ''); }
+
+  /** Quyền ghi tiền phòng hệ thống (Folio/PostRoomCharge) — chưa cấp ⇒ không hiện khối phụ phí. */
+  get surchargeAllowed(): boolean {
+    const key = roleKeyOf(this.roleContext, 'Folio', 'PostRoomCharge');
+    return !!key && this.hasRole(key);
+  }
+
+  /** Khối đang vẽ: chưa có gì mà Folio trả lời chậm ⇒ khung xương. */
+  get feeView(): SurchargeView { return this.surcharge.kind === 'none' && this.feeGate.shown ? this.loadingFee : this.surcharge; }
+
+  /** Đọc phụ phí về muộn theo giờ đang chọn (máy chủ tính); lượt cũ về muộn bị bỏ. Thuê giờ · rời trước ngày trả · trong ân hạn · không quyền ⇒ ẩn khối. */
+  loadFee(): void {
+    const p = this.precheck;
+    const seq = ++this.feeSeq;
+    const stamp = this.actualStamp;
+    const actual = this.form.get('actualCheckOutTime')!;
+    if (!p || p.blockCode || p.rentalType !== 0 || this.beforeDeparture || !stamp || !this.surchargeAllowed || (actual.enabled && actual.invalid)
+      || (!!p.checkOutTimeStandard && this.minutesLate <= (p.minutesBlock ?? 0))) {
+      this.feeGate.set(false);
+      this.showFee({ kind: 'none' });
+      return;
+    }
+    if (this.surcharge.kind !== 'amount' && this.surcharge.kind !== 'posted') {
+      this.feeGate.set(true);
+      this.attention = p.warnings.filter((w) => w !== p.lateFeeWarning);   // khối sắp hiện — không chớp dòng cảnh báo rồi mất
+    }
+    const done = (view: SurchargeView): void => { this.feeGate.set(false); this.showFee(view); };
+    this.folio.roomChargePreview(surchargeParams('EAL_OUT', p.reservationId, p.reservationRoomId, stamp)).subscribe({
+      next: (res) => {
+        if (seq !== this.feeSeq || this.destroyed) return;
+        const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res) : null;
+        done(dto ? this.feeViewOf(readSurcharge(dto, p.reservationRoomId), p.minutesBlock ?? 0) : { kind: 'error' });
+      },
+      error: () => { if (seq === this.feeSeq && !this.destroyed) done({ kind: 'error' }); },
+    });
+  }
+
+  /** Đổi kết quả xem trước thành khối để vẽ, giữ dòng giá cho nút ghi; `grace` = phút ân hạn. */
+  private feeViewOf(quote: SurchargeQuote, grace: number): SurchargeView {
+    this.feeLine = quote.kind === 'amount' ? quote.line : null;
+    if (quote.kind === 'amount') { this.postedFee = null; return { kind: 'amount', amount: quote.line.total, hours: quote.line.hours, grace, overMax: quote.line.overMax, busy: false }; }
+    if (quote.kind === 'posted') return { kind: 'posted', amount: this.postedFee };
+    return quote.kind === 'noPrice' ? { kind: 'noPrice', message: quote.message } : { kind: 'none' };
+  }
+
+  /** Đổi khối phụ phí + danh sách «Cần lưu ý»: khối (hoặc câu «rời trước ngày trả nên không tính phụ phí» dưới ô giờ) đã nói về khoản về muộn thì bỏ dòng cảnh báo trùng / trái ngược. */
+  private showFee(view: SurchargeView): void {
+    this.surcharge = view;
+    const earlyLeave = this.precheck?.rentalType === 0 && this.beforeDeparture;   // Folio chỉ ghi EAL_OUT khi ngày trả = ngày hệ thống
+    const covered = (view.kind === 'none' || view.kind === 'error') && !earlyLeave ? null : this.precheck?.lateFeeWarning;
+    this.attention = (this.precheck?.warnings ?? []).filter((w) => w !== covered);
+    this.cdr.markForCheck();
+  }
+
+  /** Giờ trả vừa đổi: số đang hiện mờ + khoá nút ghi tới khi Folio trả số mới. */
+  private staleFee(): void {
+    if (this.surcharge.kind === 'amount') this.surcharge = { ...this.surcharge, busy: true };
+  }
+
+  /** «Ghi vào bill»: ghi MỘT dòng phụ phí về muộn vào trang 1 Folio phòng theo số đang hiện, rồi nạp lại hộp (giờ rời khoá, bill hiện số dư — R-06-07-48). */
+  async postFee(): Promise<void> {
+    const p = this.precheck;
+    const view = this.surcharge;
+    const line = this.feeLine;
+    const stamp = this.actualStamp;
+    if (!p || !line || !stamp || view.kind !== 'amount' || view.busy || this.busy || this.loading || this.hotelChanged || !this.surchargeAllowed) return;
+    const draft = surchargePayload('EAL_OUT', p.reservationId, p.reservationRoomId, line, stamp, '');
+    const result = await this.write<FolioBatchResultDTO>(this.feeIntent, draft, (requestId) => this.folio.postRoomCharge({ ...draft, requestId }),
+      (saved) => surchargePostState(saved) === 'done', 'reservation.surcharge.postFailed');
+    if (!result.done) return;
+    const state = surchargePostState(result.saved);
+    if (state !== 'done') this.topNote = { tone: state === 'stale' ? 'warn' : 'error', text: result.saved?.rows[0]?.message || this.translate.instant('reservation.surcharge.postFailed') };
+    if (state === 'failed') { this.cdr.markForCheck(); return; }
+    if (state === 'done') { this.postedFee = line.total; this.data.onChanged?.(); }
+    this.loadPrecheck();
+  }
 
   /** Tổng số dư các bill khác 0 (khối tiền — A5-1). */
   get total(): number { return billTotal(this.bills); }
@@ -212,6 +333,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
 
         this.buildBand(this.precheck);
         this.loading = false;
+        if (this.precheck) this.loadFee();
         this.cdr.markForCheck();
       },
       // đọc hỏng ⇒ dải về «—» (không giữ số cũ); `failed` khoá nút chính (blockKey). Bản đọc cũ vẫn giữ để lần Thử lại không điền đè giờ người dùng đã sửa.
@@ -245,7 +367,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     this.defaultActual = toStamp(p.defaultCheckOutTime);
     const actual = this.form.get('actualCheckOutTime')!;
     if ((!wasEdited || p.actualTimeLocked) && this.defaultActual) actual.setValue(timeOfStamp(this.defaultActual), { emitEvent: false });   // mặc định giờ máy chủ; đã sửa thì giữ khi Làm mới
-    // dev chốt 2026-12-04 (decisions #101): giờ trả thực tế SỬA TUỲ Ý (không cần EditActualCheckOut); CHỈ khoá khi đã có tiền giờ / phụ phí (R-06-07-6 — luật tiền giữ nguyên)
+    // dev chốt 2026-12-04 (decisions #101): giờ trả thực tế SỬA TUỲ Ý (không cần EditActualCheckOut); CHỈ khoá khi đã có tiền giờ / phụ phí về muộn (R-06-07-6, dev 2026-12-13: phụ phí đến sớm không khoá)
     if (p.actualTimeLocked) actual.disable({ emitEvent: false }); else actual.enable({ emitEvent: false });
     const sameDay = this.form.get('sameDayCheckout')!;
     if (!p.canSameDayCheckout) sameDay.setValue(false, { emitEvent: false });
@@ -301,7 +423,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
       icon: 'logout', variant: 'primary', okLabel: this.confirmText, cancelLabel: this.translate.instant('reservation.cancel'), focusOk: true,
     });
     if (!ok || this.afterAwaitStopped(turn)) return;   // lessons #25
-    // gửi ĐÚNG giờ đã xác nhận (kể cả khi không sửa); đã có tiền giờ / phụ phí ⇒ không gửi (máy chủ dùng giờ ra đã tính — R-06-07-6)
+    // gửi ĐÚNG giờ đã xác nhận (kể cả khi không sửa); đã có tiền giờ / phụ phí về muộn ⇒ không gửi (máy chủ dùng giờ ra đã tính — R-06-07-6)
     const draft = buildCheckOut(p, { actual, defaultActual: actual ? null : this.defaultActual, actualReason: v.actualReason, sameDay: v.sameDayCheckout === true, earlyReason: v.earlyReason }, '');
     const result = await this.write<ReservationRoomSaveResultDTO>(this.intent, draft, (requestId) => this.service.checkOut({ ...draft, requestId }),
       (saved) => saved?.reservationRoomId === p.reservationRoomId && saved?.status === RESERVATION_STATUS.Checkout, 'reservation.checkOut.failed');
@@ -321,6 +443,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
     const parts = [t('reservation.checkOut.summaryAt', { at: stamp ? formatDateTime(stamp, DIALOG_STAMP) || stamp : '—', vs: this.vsText })];
     parts.push(t('reservation.checkOut.summaryMoney', { amount: this.money(this.total) }));
+    if (this.surcharge.kind === 'amount') parts.push(t('reservation.surcharge.notPosted', { amount: this.money(this.surcharge.amount) }));
     const a = this.action;
     if (a.kind === 'early') parts.push(t('reservation.checkOut.summaryEarly', { n: a.nights }));
     if (a.kind === 'sameDay') parts.push(t('reservation.checkOut.summarySameDay'));

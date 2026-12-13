@@ -91,6 +91,8 @@ export interface ReservationCheckInPrecheckDTO {
   warnings: string[]; guests: ReservationGuestDTO[]; consentCandidateIds: number[]; vipGuests: ReservationVipGuestDTO[];
   /** dev chốt 2026-12-04 (decisions #101): giờ nhận thực tế mặc định = giờ máy chủ lúc mở hộp; giờ chuẩn nhận phòng «HH:mm». */
   defaultActualCheckInTime?: string | null; checkInTimeStandard?: string | null;
+  /** Phút ân hạn của khách sạn (R-06-05-31) — trong khoảng này không báo phụ phí đến sớm. */
+  minutesBlock?: number;
 }
 export interface ReservationRoomSaveResultDTO {
   reservationRoomId: number; reservationId: number; status: number; roomId?: number | null; systemDate?: string | null; consentMessages: string[]; warnings?: string[]; isDuplicate: boolean; resultCode: string;

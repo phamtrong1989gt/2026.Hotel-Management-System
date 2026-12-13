@@ -1,0 +1,37 @@
+<!-- check-in-box.sample.component.html — thân giống hộp Check-in thật; MỚI: câu so giờ không còn mã kỹ thuật + một dòng báo trước sẽ hỏi thu phụ phí. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="login" [close]="close">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-stack g-stack--sm pms-cards-dense">
+      <section class="g-card g-fg pms-card-raised">
+        <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'reservation.checkIn.actualGroup' | translate }}</span><span class="g-text--xs g-text--muted">{{ 'reservation.dlg.businessDay' | translate: { day: actualDay } }}</span></h3>
+        <form [formGroup]="form" class="g-field" autocomplete="off">
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="time" [options]="controlOptions['actualCheckInTime']" [labelTooltip]="'reservation.checkIn.actualTip' | translate: { day: actualDay }" />
+          </div>
+          <p class="g-field__note" [class.g-field__note--warn]="early" aria-live="polite">{{ vsText }}</p>
+          @if (willAsk) { <p class="g-field__note">{{ 'reservation.surcharge.askAfter' | translate }}</p> }
+        </form>
+      </section>
+      <section class="g-card g-fg pms-card-raised">
+        <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>groups</mat-icon></span><span>{{ 'reservation.checkIn.guestsTitle' | translate: { n: precheck.guests.length } }}</span></h3>
+        <g-simple-table class="pms-table-m3" [columns]="guestColumns" [rows]="precheck.guests" caption="reservation.checkIn.guestsTitle" dense fixed>
+          <ng-template gSimpleCell="documentState" let-row>
+            <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ ('reservation.doc.' + row.documentState) | translate }}</span>
+          </ng-template>
+          <ng-template gSimpleCell="consent" let-row>
+            <ct-checkbox [ngModel]="consent.has(row.customerId)" (ngModelChange)="toggleConsent(row.customerId, $event)" [label]="''"><span class="g-sr-only">{{ 'reservation.checkIn.consentFor' | translate: { name: row.fullName } }}</span></ct-checkbox>
+          </ng-template>
+        </g-simple-table>
+        <span class="g-text--xs g-text--muted">{{ 'reservation.checkIn.consequenceShort' | translate }}</span>
+      </section>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised icon="login" (click)="confirm()">{{ confirmText }}</g-button>
+</mat-dialog-actions>

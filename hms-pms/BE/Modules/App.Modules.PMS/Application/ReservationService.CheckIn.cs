@@ -1,4 +1,5 @@
 using PTCore.Application;
+using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
@@ -31,10 +32,12 @@ public partial class ReservationService
             if (room.Status != EReservationRoomStatus.Booked)
                 return APIResponseWith<ReservationCheckInPrecheckDTO>.WithMessage(false, ReservationRules.MsgStateChanged);
 
+            var hotel = await CurrentHotelAsync(ct);
             var dto = new ReservationCheckInPrecheckDTO
             {
                 ReservationRoomId = room.Id, ExpectedRoomId = room.RoomId, DefaultActualCheckInTime = AppClock.Now,   // [giờ-thật] chưa có ngày hệ thống ⇒ giờ máy chủ (hộp bị chặn NO_SYSTEM_DATE)
-                CheckInTimeStandard = (await CurrentHotelAsync(ct))?.SettingCheckInTime,
+                CheckInTimeStandard = room.StdCheckInTime?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? hotel?.SettingCheckInTime,
+                MinutesBlock = hotel?.MinutesBlock ?? 0,
             };
             var system = await _timeSystem.GetAsync(ct);
             if (system is not null)

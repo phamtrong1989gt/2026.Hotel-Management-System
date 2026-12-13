@@ -18,6 +18,9 @@ public class ReservationCheckInPrecheckDTO
     /// <summary>Giờ nhận thực tế MẶC ĐỊNH = NGÀY HỆ THỐNG + giờ hiện tại của máy chủ UTC+7 lúc mở hộp (dev chốt 2026-12-04, decisions #101; ĐỔI 2026-12-04 #102 mục 4 — trước: ngày đồng hồ) — người dùng sửa GIỜ rồi xác nhận.</summary>
     public DateTime DefaultActualCheckInTime { get; set; }
 
-    /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c> của khách sạn (so sớm / muộn ở hộp — R-06-05-13 (b)). Chỉ đọc.</summary>
+    /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c> (so sớm / muộn ở hộp — R-06-05-13 (b)): của phòng-đơn, trống thì của khách sạn — cùng thứ tự với phép tính phụ phí của Folio. Chỉ đọc.</summary>
     public string? CheckInTimeStandard { get; set; }
+
+    /// <summary>Phút ân hạn của khách sạn (<c>Hotel.MinutesBlock</c>): trong khoảng này hộp không báo phụ phí đến sớm (R-06-05-31). Chỉ đọc.</summary>
+    public int MinutesBlock { get; set; }
 }

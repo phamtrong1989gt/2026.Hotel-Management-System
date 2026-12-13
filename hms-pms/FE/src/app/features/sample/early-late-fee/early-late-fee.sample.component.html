@@ -1,0 +1,24 @@
+<!-- early-late-fee.sample.component.html — trang chọn ca của bản mẫu: hai thẻ (Check-out · Check-in), bấm một ca là mở hộp. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header icon="more_time" title="Phụ phí đến sớm và về muộn — bản mẫu" [actions]="[]" [roleCheck]="allow" />
+    <div class="g-grid-2 g-p-3">
+      <section class="g-card g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon aria-hidden="true">logout</mat-icon><span>Hộp Check-out — chọn ca</span></h3>
+        <div class="g-cluster">
+          @for (item of checkOutCases; track item[0]) {
+            <g-button type="outlined" color="neutral" size="sm" shape="pill" (click)="open('checkout', item[0])">{{ item[1] }}</g-button>
+          }
+        </div>
+      </section>
+      <section class="g-card g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon aria-hidden="true">login</mat-icon><span>Hộp Check-in — chọn ca</span></h3>
+        <div class="g-cluster">
+          @for (item of checkInCases; track item[0]) {
+            <g-button type="outlined" color="neutral" size="sm" shape="pill" (click)="open('checkin', item[0])">{{ item[1] }}</g-button>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

@@ -231,7 +231,6 @@
       "actualGroup": "Giờ nhận phòng",
       "actualTip": "Ngày {{day}} · mặc định giờ hiện tại; sửa được giờ (không sau giờ hiện tại, không trước 00:00 ngày này).",
       "vs": {
-        "early": "Sớm {{d}} so với giờ nhận chuẩn {{std}} — phụ thu nhận sớm (EAL_IN) ghi ở Folio nếu khách sạn thu",
         "normal": "Không sớm hơn giờ nhận chuẩn {{std}}",
         "late": "Không sớm hơn giờ nhận chuẩn {{std}}"
       },
@@ -831,7 +830,7 @@
       "folio": "Folio",
       "balance": "Số dư",
       "actualGroup": "Giờ rời thực",
-      "actualLocked": "Đã có giao dịch tiền giờ / phụ phí: giờ rời theo giờ ra đã dùng",
+      "actualLocked": "Đã có tiền giờ / phụ phí về muộn: giờ rời theo giờ ra đã tính",
       "shortenGroup": "Rút ngày trả",
       "sameDayNote": "Ra trong ngày nhận phòng: hệ thống không tự tính tiền phòng, hãy ghi khoản phí trong ngày bằng dịch vụ ở Folio nếu có thu.",
       "earlyNote": "Phòng {{room}} của đơn {{ref}} có ngày trả {{departure}}. Check-out hôm nay sẽ rút ngày trả về {{to}} và bỏ {{n}} đêm.",
@@ -871,7 +870,6 @@
       "okRoom": "Check-out phòng {{room}}",
       "standard": "giờ chuẩn {{at}}",
       "vs": {
-        "late": "Muộn {{d}} so với giờ trả chuẩn {{std}} — phụ thu về muộn (EAL_OUT) ghi ở Folio nếu khách sạn thu",
         "normal": "Không muộn hơn giờ trả chuẩn {{std}}",
         "early": "Không muộn hơn giờ trả chuẩn {{std}}"
       },
@@ -1543,6 +1541,31 @@
       "roomRef": "#{{id}}",
       "roomTypeRef": "Loại phòng #{{id}}",
       "user": "Người dùng #{{id}}"
+    },
+    "surcharge": {
+      "titleIn": "Phụ phí đến sớm",
+      "titleOut": "Phụ phí về muộn",
+      "vsEarly": "Sớm {{d}} (chuẩn {{std}})",
+      "vsLate": "Muộn {{d}} (chuẩn {{std}})",
+      "vsEarlyGrace": "Sớm {{d}} (chuẩn {{std}}) — trong {{grace}} phút ân hạn, không tính phụ phí",
+      "vsLateGrace": "Muộn {{d}} (chuẩn {{std}}) — trong {{grace}} phút ân hạn, không tính phụ phí",
+      "vsLateBeforeDeparture": "Muộn {{d}} (chuẩn {{std}}) — rời trước ngày trả nên không tính phụ phí",
+      "basis": "Tính {{hours}} giờ: trừ {{grace}} phút ân hạn, làm tròn lên",
+      "overMax": "Quá mốc cao nhất của bảng giá nên lấy giá mốc đó",
+      "post": "Ghi vào bill",
+      "posted": "Đã ghi vào bill trang 1",
+      "lockedShort": "Giờ trả đã khoá. Muốn đổi thì huỷ khoản phí ở Folio.",
+      "noPrice": "{{message}}. Chưa thu được — báo quản lý khai giá.",
+      "error": "Không tính được phụ phí",
+      "notPosted": "Chưa ghi phụ phí về muộn {{amount}}.",
+      "askAfter": "Nếu khách sạn thu phụ phí đến sớm, bạn sẽ được hỏi ngay sau khi Check-in.",
+      "askTitle": "Đã Check-in phòng {{room}}",
+      "skip": "Để sau",
+      "later": "Có thể ghi sau trong ngày ở Folio → Tiền phòng hệ thống.",
+      "postFailed": "Chưa ghi được phụ phí. Bấm «Ghi vào bill» để thử lại.",
+      "done": "Đã ghi phụ phí đến sớm {{amount}}",
+      "postedEarlier": "Đã ghi vào bill",
+      "previewFailed": "Chưa tính được phụ phí đến sớm. Ghi ở Folio → Tiền phòng hệ thống nếu khách sạn thu."
     },
     "dlg": {
       "businessDay": "Ngày hệ thống {{day}}",

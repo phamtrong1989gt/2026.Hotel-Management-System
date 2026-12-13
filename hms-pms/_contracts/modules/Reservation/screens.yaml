@@ -4,7 +4,7 @@
 # Lượt FE (lượt 2) đọc tệp này + ui-debt.md; spec khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống ⇒ dựng bằng g-form-sections + bảng con (ghi nợ UI-06-01-1).
 module: Reservation
 
-screenCount: 23
+screenCount: 24
 
 uxBrief: "Lễ tân xem danh sách đơn của khách sạn đang mở, mở hộp đơn xem phòng-đơn / giá / khách, tạo đơn mới theo loại phòng, xếp phòng, Check-in và quản lý khách trong phòng."
 
@@ -220,6 +220,15 @@ screens:
     uses: [GetCheckInPrecheck, CheckIn]
     # v3-Đ2 (2026-12-09): dải «Phòng · Lưu trú»; thứ tự khối = ghi chú VIP › cảnh báo › thẻ «Giờ nhận phòng» (ô giờ + chú thích tĩnh) › thẻ bảng khách (tick từng khách) › câu hệ quả ngắn.
     # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ nhận thực tế» (ct-field time, ngày = ngày thao tác) mặc định giờ máy chủ, sửa được (không sau hiện tại, không trước ngày hệ thống), so giờ chuẩn nhận; bấm Check-in ⇒ hộp xác nhận tóm tắt rồi mới ghi (CheckInCommand.ActualCheckInTime).
+    # THÊM 2026-12-13 theo dev (R-06-05-31): đến sớm quá ân hạn, phòng thuê ngày, có quyền Folio/PostRoomCharge ⇒ một dòng báo trước; Check-in xong đọc Folio/RoomChargePreview (EAL_IN), có số tiền ⇒ mở ReservationEarlyFeeDialog.
+
+  # ─── Hỏi thu phụ phí đến sớm NGAY sau Check-in (R-06-05-31) — hộp nhỏ; số tiền do Folio tính, ghi qua Folio/PostRoomCharge; KHÔNG có action riêng của Đặt phòng. ───
+  - name: ReservationEarlyFeeDialog
+    type: confirm
+    ui: { goal: "Thu hoặc để sau phụ phí đến sớm của phòng vừa Check-in.", emphasis: [] }
+    dialog: { size: sm, variant: primary }
+    uses: []
+    # «Để sau» không ghi gì; «Ghi vào bill» ghi một dòng EAL_IN trang 1 Folio phòng; ghi lỗi giữ hộp (phòng vẫn đã Check-in).
 
   # ─── M21–M28: Khách trong phòng (F-06-09) — khối ở khối IV của hộp đơn + hộp chọn / thêm / giờ / gỡ / xem ───
   - name: ReservationGuestList
@@ -473,7 +482,8 @@ screens:
     # v3-Đ2 (2026-12-09): dải «Phòng · Giờ nhận thực tế · Ngày trả dự kiến · Còn lại (số dư có dấu, đỏ khi còn bill)»; ghi chú rời sớm trên cùng; hai cột .g-sidebar — trái: thẻ tiền (Làm mới, Mở Folio, tiền phòng,
     # bảng bill) + vướng / cảnh báo; phải: thẻ «Rời phòng» (giờ trả thực tế, công tắc, lý do).
     # ĐỔI 2026-12-04 theo dev (decisions #102 mục 4): ngày của ô = NGÀY HỆ THỐNG (hiện ở tiêu đề khối «Ngày hệ thống dd/MM/yyyy»), mặc định ngày hệ thống + giờ hiện tại; cùng cho hộp Check-in và lô (chú thích ô nêu ngày hệ thống).
-    # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ trả thực tế» (ct-field time) mặc định giờ máy chủ, sửa TUỲ Ý trong giới hạn (không cần EditActualCheckOut / lý do), so giờ chuẩn trả; xác nhận tóm tắt trước khi ghi; khoá khi đã có tiền giờ / phụ phí (R-06-07-6).
+    # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ trả thực tế» (ct-field time) mặc định giờ máy chủ, sửa TUỲ Ý trong giới hạn (không cần EditActualCheckOut / lý do), so giờ chuẩn trả; xác nhận tóm tắt trước khi ghi; khoá khi đã có tiền giờ / phụ phí về muộn (R-06-07-6; ĐỔI 2026-12-13: phụ phí đến sớm không khoá).
+    # THÊM 2026-12-13 theo dev (R-06-07-48): khối «Phụ phí về muộn» dưới ô giờ (Folio/RoomChargePreview EAL_OUT, nút «Ghi vào bill» = Folio/PostRoomCharge, trang 1) — chỉ phòng thuê ngày, ngày trả = ngày hệ thống, có quyền; khối đang hiện thì «Cần lưu ý» bỏ dòng cảnh báo về muộn.
 
   # ─── F-06-08 M1: Hộp Huỷ / NoShow MỘT phòng-đơn (bill còn số dư, ô Phí huỷ + nút Ghi phí huỷ, lý do) — hộp tự dựng (UI-06-08-1, ghi nợ) ───
   - name: ReservationCancelDialog

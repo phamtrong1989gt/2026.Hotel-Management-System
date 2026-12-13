@@ -98,10 +98,10 @@ public partial class ReservationBatchService
             }
             case EReservationBatchOperation.CheckOut:
             {
-                // SỬA 2026-12-04 (review độc lập, dev chốt phương án a — decisions #106 mục 2): phòng-đơn ĐÃ có tiền giờ / phụ phí (ROOM_HOUR / EAL_IN / EAL_OUT — VW-06 HasHourOrSurcharge)
+                // SỬA 2026-12-04 (review độc lập, dev chốt phương án a — decisions #106 mục 2): phòng-đơn ĐÃ có tiền giờ / phụ phí về muộn (ReservationActualTimeRules.LocksCheckOut; dev 2026-12-13: phụ phí đến sớm không khoá)
                 // KHÔNG nhận giờ chung của lô ⇒ không gửi giờ, máy chủ dùng giờ ra đã tính tiền (ChargedToTime) như lệnh đơn / hộp Check-out đơn (R-06-07-6). Quyết định LÚC CHẠY dòng
                 // ⇒ Thử lại / Tiếp tục lô cũ (ParamsJson có giờ chung) cũng qua.
-                var locked = (await _folioBalance.GetRoomFactsAsync(rrId, null, false, ct)) is { HasHourOrSurcharge: true };
+                var locked = ReservationActualTimeRules.LocksCheckOut(await _folioBalance.GetRoomFactsAsync(rrId, null, false, ct));
                 return Map(await _single.CheckOut(new CheckOutCommand
                 {
                     ReservationRoomId = rrId, ExpectedStatus = EReservationRoomStatus.Checkin, ExpectedRoomId = rr!.RoomId, ExpectedDate = expectedDate,

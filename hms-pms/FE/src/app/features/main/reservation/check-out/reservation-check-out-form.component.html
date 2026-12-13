@@ -12,7 +12,7 @@
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
       </div>
     }
-    @if (loading) {
+    @if (loading && !precheck) {
       <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="7" height="28px" />
     } @else if (failed) {
       <g-error-state compact title="reservation.checkOut.loadError" (retry)="loadPrecheck()" />
@@ -64,13 +64,13 @@
                   </div>
                 </div>
               }
-              @if (precheck.warnings.length > 0) {
+              @if (attention.length > 0) {
                 <div class="g-note g-note--warn" role="status">
                   <mat-icon>warning</mat-icon>
                   <div class="g-note__body">
-                    <span class="g-note__title">{{ 'reservation.dlg.attention' | translate: { n: precheck.warnings.length } }}</span>
+                    <span class="g-note__title">{{ 'reservation.dlg.attention' | translate: { n: attention.length } }}</span>
                     <ul class="g-meta-list g-meta-list--wrap g-m-0">
-                      @for (w of precheck.warnings; track w) { <li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ w }}</span></li> }
+                      @for (w of attention; track w) { <li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ w }}</span></li> }
                     </ul>
                   </div>
                 </div>
@@ -84,6 +84,8 @@
                   <ct-field type="time" [options]="controlOptions.actualCheckOutTime" [labelTooltip]="actualTip" />
                   <p class="g-field__note" [class.g-field__note--warn]="late" aria-live="polite">{{ vsText }}</p>
                 </div>
+                <!-- R-06-07-48: phụ phí về muộn thu ngay tại đây — số do Folio tính, ghi xong thì giờ khoá và bill hiện số dư -->
+                @if (feeView.kind !== 'none') { <app-surcharge-block direction="out" [view]="feeView" (post)="postFee()" (retry)="loadFee()" /> }
                 @if (precheck.canSameDayCheckout) {
                   <ct-field type="toggle" [options]="controlOptions.sameDayCheckout" [labelTooltip]="'reservation.checkOut.sameDayNote' | translate" />
                   @if (sameDay) { <ct-field type="textarea" [options]="controlOptions.earlyReason" [rows]="2" [labelTooltip]="'reservation.dlg.reasonTip' | translate" /> }

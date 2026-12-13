@@ -7,7 +7,7 @@ namespace App.Tests.PMS.Modules.Reservation;
 
 /// <summary>
 /// Review độc lập 2026-12-04 (Reservation decisions #106) — phần khung lô F-06-11:
-/// mục 2 (dev chốt phương án a) Check-out lô: phòng-đơn ĐÃ có tiền giờ / phụ phí (<c>ROOM_HOUR</c> / <c>EAL_IN</c> / <c>EAL_OUT</c> — VW-06 <c>HasHourOrSurcharge</c>) KHÔNG nhận giờ rời
+/// mục 2 (dev chốt phương án a) Check-out lô: phòng-đơn ĐÃ có tiền giờ / phụ phí về muộn (<c>ROOM_HOUR</c> / <c>EAL_OUT</c>; dev 2026-12-13: <c>EAL_IN</c> KHÔNG còn khoá) KHÔNG nhận giờ rời
 /// chung của lô mà dùng giờ trả đã tính tiền như lệnh đơn (R-06-07-6); xem trước ghi chú dòng «dùng giờ trả đã tính tiền»; Thử lại lô cũ cũng qua;
 /// mục 1 (đường lô) «Đổi ngày trả» gia hạn khách Checkin quá hạn không báo <c>HET_PHONG</c> oan (lô gọi EditRoom đơn lẻ).
 /// Rig: loại «Loai 1» có HAI phòng (101, 102), ngày hệ thống 21/11/2026 (đồng hồ đã qua ngày ⇒ «bây giờ» nghiệp vụ = 21/11 23:59).
@@ -63,21 +63,24 @@ public sealed class ReservationBatchReviewFixTests : IDisposable
     [InlineData("EAL_IN", false)]
     [InlineData("ROOM_HOUR", true)]
     [InlineData("EAL_OUT", true)]
-    public async Task CheckOutLo_Phong101CoTienGioHoacPhuPhi_DungGioDaTinhTien_CaHaiPhongQua(string binding, bool hasChargedTo)
+    public async Task CheckOutLo_Phong101DaGhiPhi_ChiTienGioVaVeMuonDungGioDaTinh_CaHaiPhongQua(string binding, bool locked)
     {
         var (reservation, r101, r102) = Staying();
         var chargedTo = T.AddHours(13);
-        Charged(reservation, r101, binding, hasChargedTo ? chargedTo : null);
+        Charged(reservation, r101, binding, locked ? chargedTo : null);
         var (r, batch, _, _) = _rig.Request();
         var command = CheckOut(reservation, "lo-co-" + binding, r101, r102);
 
         var preview = await batch.Preview(command, ReservationBatchPermissions.All);
         preview.Status.Should().BeTrue(preview.Message);
         var row101 = preview.Data!.Rows.Single(x => x.ReservationRoomId == r101);
-        row101.Level.Should().Be(EReservationBatchRowLevel.Warning, "dòng có ghi chú «dùng giờ đã tính tiền»");
-        row101.Warnings.Should().Contain(x => x.StartsWith("Phòng đã có tiền giờ / phụ phí: dùng giờ trả đã tính tiền", StringComparison.Ordinal));
-        if (hasChargedTo)
+        if (locked)
+        {
+            row101.Level.Should().Be(EReservationBatchRowLevel.Warning, "dòng có ghi chú «dùng giờ đã tính tiền»");
             row101.Warnings.Should().Contain(ReservationBatchRules.MsgChargedTimeUsed(chargedTo));
+        }
+        else
+            row101.Warnings.Should().NotContain(x => x.StartsWith("Phòng đã có tiền giờ", StringComparison.Ordinal), "phụ phí đến sớm không khoá giờ trả");
         preview.Data.Rows.Single(x => x.ReservationRoomId == r102).Warnings.Should().NotContain(x => x.StartsWith("Phòng đã có tiền giờ", StringComparison.Ordinal));
 
         var run = await batch.Run(command, ReservationBatchPermissions.All);
@@ -87,10 +90,7 @@ public sealed class ReservationBatchReviewFixTests : IDisposable
         Items(id, EBatchItemResult.Processed).Should().Be(2, "cả hai phòng Check-out (trước khi sửa: 101 bị từ chối «giờ đã khoá»)");
         _rig.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE ReservationId = {reservation} AND Status = 4").Should().Be(2);
         OutAt(r102, T.AddHours(11)).Should().Be(1, "phòng không có tiền giờ / phụ phí dùng giờ rời CHUNG");
-        if (hasChargedTo)
-            OutAt(r101, chargedTo).Should().Be(1, "giờ trả = giờ ra đã tính tiền (R-06-07-6), không phải giờ chung");
-        else
-            OutAt(r101, T.AddHours(11)).Should().Be(0, "EAL_IN: không nhận giờ chung — máy chủ tự lấy giờ mặc định như hộp Check-out đơn");
+        OutAt(r101, locked ? chargedTo : T.AddHours(11)).Should().Be(1, "đã tính tiền giờ / về muộn ⇒ giờ đã tính; chỉ đến sớm ⇒ giờ chung của lô (R-06-07-6)");
     }
 
     [Fact]

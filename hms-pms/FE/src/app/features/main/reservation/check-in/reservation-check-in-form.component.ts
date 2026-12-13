@@ -3,6 +3,7 @@
 // RequestId theo ý định (lessons #22); ERR-DAY / ERR-STATE ⇒ nạp lại kiểm trước; lỗi giữ hộp. Hộp tự dựng vì cần ô tick THEO TỪNG khách (UI-06-05-6).
 // dev chốt 2026-12-03 (decisions #92, review A4): dialog-md; MỘT hộp «Cần lưu ý»; bảng khách; chặn vì khách ⇒ nút «Mở khách trong phòng» đóng hộp với kết quả 'openGuests' (hộp đơn chọn phòng-đơn).
 // Đợt 2 UI (bản mẫu dev chốt 2026-12-09): đối tượng = dải ngữ cảnh ở đầu hộp (thay bảng nhiều dòng), hậu quả = một câu ngắn dưới bảng khách.
+// R-06-05-31 (dev 2026-12-13): Check-in xong phòng thuê ngày đến sớm ⇒ hỏi thu phụ phí đến sớm ở hộp nhỏ (surcharge/early-fee-dialog) — Folio tính, «Để sau» không ghi gì.
 import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { requiredWithMessage } from '@core/utils/field-validators.util';
@@ -30,6 +31,11 @@ import { DIALOG_DAY, DIALOG_STAMP, actualIssue, actualMinStamp, actualNow, clock
 import { BandCell, roomBandCell, stayBandCell } from '../reservation.band.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
+import { roleKeyOf } from '@ui/base/object-history';
+import { FolioService } from '../../folio/folio.service';
+import type { FolioRoomChargePreviewDTO } from '../../folio/folio.model';
+import { ReservationEarlyFeeData, ReservationEarlyFeeDialogComponent } from '../surcharge/early-fee-dialog.component';
+import { readSurcharge, surchargeParams } from '../surcharge/surcharge.util';
 
 /** Kết quả đóng hộp khi người dùng bấm «Mở khách trong phòng» ở trạng thái chặn (G8 — hộp đơn chọn phòng-đơn, mở khu khách). */
 export const CHECK_IN_OPEN_GUESTS = 'openGuests';
@@ -51,7 +57,7 @@ export interface ReservationCheckInData {
   selector: 'app-reservation-check-in-form',
   templateUrl: './reservation-check-in-form.component.html',
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationContextBandComponent],
-  providers: [ReservationService],
+  providers: [ReservationService, FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
@@ -85,6 +91,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   private readonly openedDepartment = this.roleContext.currentDepartment;
   /** Phần tử gốc của hộp — `revealInvalidFields` (write-base; `focusFirstInvalid` của lõi) tìm ô lỗi ĐẦU theo DOM trong phần tử này (#115). */
   private readonly host: HTMLElement;
+  private readonly folio: FolioService;
 
   /** Dựng form / bộ giữ mã lệnh theo người dùng + khách sạn + việc và gắn dịch vụ đơn đặt phòng cho hộp. */
   constructor(
@@ -94,6 +101,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   ) {
     super(injector, ReservationService, dialogRef);
     this.host = injector.get(ElementRef).nativeElement as HTMLElement;
+    this.folio = injector.get(FolioService);
     // dev chốt 2026-12-04 (decisions #101): «Giờ nhận thực tế» = ngày của mốc mặc định (giờ máy chủ lúc mở hộp) + giờ người dùng chọn; lỗi đỏ trên ô (validator)
     // Bắt buộc khai ở FormControl (FORM-REQ-04 — decisions #106 mục 6): Validators.required cấp dấu *, requiredWithMessage giữ đúng câu «Nhập giờ nhận thực tế» như trước
     this.form = this.fb.group({
@@ -219,16 +227,57 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     return issue ? { actualCheckIn: { messageKey: `reservation.checkIn.err.actual.${key}` } } : null;
   }
 
-  /** So giờ nhận thực tế với giờ chuẩn nhận phòng: «Sớm 3 giờ 10 phút so với giờ nhận chuẩn 14:00 — phụ thu nhận sớm (EAL_IN) ghi ở Folio nếu khách sạn thu» (R-06-05-13 (b), luật tiền hiện có). */
+  /** So giờ nhận thực tế với giờ chuẩn nhận phòng: «Sớm 3 giờ 10 phút (chuẩn 14:00)»; thuê ngày trong ân hạn nói rõ không tính phụ phí (R-06-05-13 (b)). */
   get vsText(): string {
     const v = vsStandard(this.actualStamp, this.precheck?.checkInTimeStandard, 'in');
     if (!v) return '';
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
-    return t(`reservation.checkIn.vs.${v.tone}`, { d: durationText(v.minutes, t), std: this.precheck?.checkInTimeStandard ?? '' });
+    const std = this.precheck?.checkInTimeStandard ?? '';
+    if (v.tone !== 'early') return t(`reservation.checkIn.vs.${v.tone}`, { std });
+    const grace = this.precheck?.minutesBlock ?? 0;
+    const key = this.data.room.rentalType === 0 && v.minutes <= grace ? 'vsEarlyGrace' : 'vsEarly';
+    return t(`reservation.surcharge.${key}`, { d: durationText(v.minutes, t), std, grace });
   }
 
-  /** Giờ nhận thực tế sớm hơn giờ chuẩn (tô cảnh báo dòng so sánh). */
-  get early(): boolean { return vsStandard(this.actualStamp, this.precheck?.checkInTimeStandard, 'in')?.tone === 'early'; }
+  /** Giờ nhận thực tế sớm tới mức đáng chú ý (thuê ngày: quá ân hạn) — tô cảnh báo dòng so sánh. */
+  get early(): boolean {
+    const v = vsStandard(this.actualStamp, this.precheck?.checkInTimeStandard, 'in');
+    return v?.tone === 'early' && v.minutes > (this.data.room.rentalType === 0 ? this.precheck?.minutesBlock ?? 0 : 0);
+  }
+
+  /** Chỉ phòng thuê NGÀY và có quyền ghi tiền phòng hệ thống (Folio/PostRoomCharge) mới hỏi thu phụ phí đến sớm. */
+  private get feeCandidate(): boolean {
+    if (this.data.room.rentalType !== 0) return false;
+    const key = roleKeyOf(this.roleContext, 'Folio', 'PostRoomCharge');
+    return !!key && this.hasRole(key);
+  }
+
+  /** Báo trước sẽ hỏi thu sau khi Check-in. */
+  get willAsk(): boolean { return this.early && this.feeCandidate; }
+
+  /** Phụ phí đến sớm của phòng vừa Check-in (R-06-05-31): có số tiền ⇒ dữ liệu hộp hỏi thu; thiếu giá / đọc hỏng ⇒ chỉ báo; không phải thu ⇒ null. */
+  private async earlyFeeOffer(): Promise<ReservationEarlyFeeData | null> {
+    if (!this.feeCandidate) return null;
+    const room = this.data.room;
+    const warn = (key: string, params?: Record<string, unknown>): void => {
+      this.gSnack.warn({ title: this.translate.instant('reservation.surcharge.titleIn'), description: this.translate.instant(key, params), duration: 9000 });
+    };
+    try {
+      const res = await firstValueFrom(this.folio.roomChargePreview(surchargeParams('EAL_IN', room.reservationId, room.id)));
+      const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res) : null;
+      if (!dto) { warn('reservation.surcharge.previewFailed'); return null; }
+      const quote = readSurcharge(dto, room.id);
+      if (quote.kind === 'noPrice') warn('reservation.surcharge.noPrice', { message: quote.message });
+      if (quote.kind !== 'amount') return null;
+      return {
+        reservationId: room.reservationId, reservationRoomId: room.id, roomCode: this.roomLabel, line: quote.line, vsText: this.vsText, grace: this.precheck?.minutesBlock ?? 0,
+        modulePrefix: this.data.modulePrefix, moduleName: this.data.moduleName, roleKey: this.data.roleKey, onChanged: this.data.onChanged,
+      };
+    } catch {
+      warn('reservation.surcharge.previewFailed');
+      return null;
+    }
+  }
 
   /** Bước XÁC NHẬN tóm tắt (dev chốt 2026-12-04): phòng, giờ nhận thực tế, so giờ chuẩn / phụ thu — hộp xác nhận ngắn của lõi. */
   private async confirmSummary(stamp: string): Promise<boolean> {
@@ -267,7 +316,11 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
         this.data.onChanged?.();
         const messages = this.responseAdapter.payload<{ consentMessages?: string[] }>(sent.res)?.consentMessages ?? [];
         if (messages.length > 0) this.gSnack.info({ title: this.translate.instant('reservation.checkIn.consentDone'), description: messages.join(' '), duration: 6000 });
+        const offer = await this.earlyFeeOffer();   // hỏi Folio khi hộp còn mở (nút đang bận) rồi mới đóng
+        if (this.destroyed) return;
         this.close(true);
+        // đổi khách sạn trong lúc hỏi Folio ⇒ không mở hộp thu của phòng khách sạn cũ
+        if (offer && turn === this.roleContext.currentDepartment) this.dialog.open(ReservationEarlyFeeDialogComponent,{ data: offer, autoFocus: false, panelClass: ['dialog-sm'], disableClose: true });
         return;
       }
       if (kind === 'dup') {

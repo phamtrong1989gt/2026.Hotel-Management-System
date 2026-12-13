@@ -52,6 +52,7 @@
                 <ct-field type="time" [options]="controlOptions.actualCheckInTime" [labelTooltip]="'reservation.checkIn.actualTip' | translate: { day: actualDay }" />
               </div>
               <p class="g-field__note" [class.g-field__note--warn]="early" aria-live="polite">{{ vsText }}</p>
+              @if (willAsk) { <p class="g-field__note">{{ 'reservation.surcharge.askAfter' | translate }}</p> }
             </div>
           </section>
           <section class="g-card g-fg pms-card-raised">

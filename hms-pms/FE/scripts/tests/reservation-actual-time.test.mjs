@@ -102,8 +102,8 @@ test('i18n vi / en đủ khoá giờ thực tế', () => {
   const get = (o, k) => k.split('.').reduce((a, p) => (a && typeof a === 'object' ? a[p] : undefined), o);
   for (const lang of ['vi', 'en']) {
     const j = JSON.parse(raw(DIR, 'i18n', `${lang}.json`));
-    for (const k of ['actualCheckInTime', 'checkIn.form.actualCheckInTime', 'checkIn.vs.early', 'checkIn.err.actual.future', 'checkIn.err.actual.before', 'checkIn.summaryTitle', 'checkIn.summary',
-      'checkOut.form.actualCheckOutTime', 'checkOut.vs.late', 'checkOut.err.actual.before', 'checkOut.summaryTitle', 'checkOut.summaryAt', 'batch.form.actualCheckInTime', 'batch.actualInNote', 'dlg.hm']) {
+    for (const k of ['actualCheckInTime', 'checkIn.form.actualCheckInTime', 'surcharge.vsEarly', 'checkIn.err.actual.future', 'checkIn.err.actual.before', 'checkIn.summaryTitle', 'checkIn.summary',
+      'checkOut.form.actualCheckOutTime', 'surcharge.vsLate', 'checkOut.err.actual.before', 'checkOut.summaryTitle', 'checkOut.summaryAt', 'batch.form.actualCheckInTime', 'batch.actualInNote', 'dlg.hm']) {
       assert.equal(typeof get(j.reservation, k), 'string', `${lang} thiếu reservation.${k}`);
     }
   }

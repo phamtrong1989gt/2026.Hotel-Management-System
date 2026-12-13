@@ -26,6 +26,8 @@ export interface ReservationCheckOutPrecheckDTO {
   blockCode?: string | null; blockMessage?: string | null;
   /** dev 2026-12-03 (review vệ tinh A — G5): tên loại, giờ chuẩn trả, tiền phòng đã ghi / đêm thiếu (VW-06), tiền giờ — chỉ đọc. */
   roomTypeName?: string | null; checkOutTimeStandard?: string | null; roomFeeEnough?: boolean | null; chargedNightCount?: number; missingNights?: string[]; roomHourTotal?: number | null;
+  /** Phút ân hạn và câu «về muộn chưa có phụ phí» (R-06-07-48) — câu này cũng nằm trong `warnings`, hộp bỏ khi hiện khối phụ phí. */
+  minutesBlock?: number; lateFeeWarning?: string | null;
 }
 
 /** Dữ liệu hộp Huỷ / NoShow (GetCancelPrecheck — chỉ đọc). */

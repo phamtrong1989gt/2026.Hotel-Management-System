@@ -1,0 +1,18 @@
+<!-- early-fee-dialog.component.html — một việc duy nhất: thu hay để sau. Nút chính ở chân hộp nên khối phụ phí không vẽ nút riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="check_circle" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack g-stack--sm" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon aria-hidden="true">{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <p class="g-m-0">{{ data.vsText }}</p>
+    <app-surcharge-block direction="in" [view]="view" [showAction]="false" (retry)="reload()" />
+    <span class="g-text--xs g-text--muted">{{ 'reservation.surcharge.later' | translate }}</span>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" (click)="close()">{{ 'reservation.surcharge.skip' | translate }}</g-button>
+  <g-button shape="pill" raised icon="add_card" [loading]="busy" [disabled]="hotelChanged || !canPost" (click)="post()">{{ 'reservation.surcharge.post' | translate }}</g-button>
+</mat-dialog-actions>

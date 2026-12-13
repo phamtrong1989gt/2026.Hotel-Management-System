@@ -1,0 +1,63 @@
+<!-- Khối phụ phí: MỘT hộp ghi chú của lõi, tông theo tình trạng. Số tiền cùng hàng với tên khoản để mắt đọc «khoản gì — bao nhiêu» rồi tới nút. -->
+@switch (view.kind) {
+  @case ('loading') {
+    <div class="g-note g-note--info" role="status">
+      <mat-icon aria-hidden="true">more_time</mat-icon>
+      <div class="g-note__body g-flex-1">
+        <span class="g-note__title">{{ titleKey | translate }}</span>
+        <g-skeleton [class.is-invisible]="!view.shown" [rows]="2" height="18px" />
+      </div>
+    </div>
+  }
+  @case ('amount') {
+    <div class="g-note g-note--info" role="status" [attr.aria-busy]="view.busy">
+      <mat-icon aria-hidden="true">more_time</mat-icon>
+      <div class="g-note__body g-flex-1">
+        <div class="g-cluster g-cluster--between">
+          <span class="g-note__title">{{ titleKey | translate }}</span>
+          <span class="g-h6 g-m-0 g-num" [class.g-text--muted]="view.busy">{{ money(view.amount) }}</span>
+        </div>
+        <span class="g-text--xs g-text--muted">{{ 'reservation.surcharge.basis' | translate: { hours: view.hours, grace: view.grace } }}</span>
+        @if (view.overMax) { <span class="g-text--xs g-text--muted">{{ 'reservation.surcharge.overMax' | translate }}</span> }
+        @if (showAction) {
+          <div class="g-cluster g-cluster--end">
+            <g-button type="outlined" size="sm" shape="pill" icon="add_card" [loading]="view.busy" [disabled]="view.busy" (click)="post.emit()">{{ 'reservation.surcharge.post' | translate }}</g-button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+  @case ('posted') {
+    <div class="g-note g-note--success" role="status">
+      <mat-icon aria-hidden="true">check_circle</mat-icon>
+      <div class="g-note__body g-flex-1">
+        <div class="g-cluster g-cluster--between">
+          <span class="g-note__title">{{ titleKey | translate }}</span>
+          @if (view.amount !== null) { <span class="g-h6 g-m-0 g-num">{{ money(view.amount) }}</span> }
+        </div>
+        <span class="g-text--xs g-text--muted">{{ (view.amount !== null ? 'reservation.surcharge.posted' : 'reservation.surcharge.postedEarlier') | translate }}</span>
+        <!-- Theme lõi vẽ ô khoá GIỐNG ô đang mở ⇒ phải nói bằng chữ là giờ đã khoá. -->
+        @if (direction === 'out') { <span class="g-text--xs g-text--muted">{{ 'reservation.surcharge.lockedShort' | translate }}</span> }
+      </div>
+    </div>
+  }
+  @case ('noPrice') {
+    <div class="g-note g-note--warn" role="status">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <div class="g-note__body">
+        <span class="g-note__title">{{ titleKey | translate }}</span>
+        <span>{{ 'reservation.surcharge.noPrice' | translate: { message: view.message } }}</span>
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="g-note g-note--error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <div class="g-note__body">
+        <span class="g-note__title">{{ titleKey | translate }}</span>
+        <span>{{ 'reservation.surcharge.error' | translate }}</span>
+        <div class="g-cluster"><g-button type="outlined" size="sm" shape="pill" icon="refresh" (click)="retry.emit()">{{ 'reservation.retry' | translate }}</g-button></div>
+      </div>
+    </div>
+  }
+}

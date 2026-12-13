@@ -14,6 +14,8 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 
 ## Chưa xem trên màn thật / chưa kiểm
 
+- [ ] **B98** Hộp Check-in: tiêu đề ẩn của bảng khách đọc nguyên «Khách trong phòng ({{n}})» (chỉ trình đọc màn hình; có từ trước #164). · FIX · FE
+- [ ] **B96** Tên khoản phụ phí chưa thống nhất: hộp Check-in / Check-out ghi «Phụ phí đến sớm / về muộn», menu Folio và tab khai giá còn tên khác — chờ dev chọn một tên. · VIBE · FE
 - [ ] **B10** Cần dữ liệu có phòng đang ở: Check-out, Đổi phòng, Hoàn tác Check-in / Check-out, Gỡ khách, Không đến một phòng, popup Rút ngày trả, ô khoá ở hộp Check-out; kèm `--probe-form`. (#115, #122, #124) · TEST · DỮ LIỆU
 - [ ] **B11** Lô (xem trước, Không đến, Đổi ngày trả, Thêm nhiều phòng, nhập khách xem trước / kết quả); trạng thái bị chặn, lỗi tải, lỗi nạp khách; khách đoàn, tạm giữ, thuê giờ, chỉ xem, hồ sơ đã gắn; Xuất Excel + hộp Khách sau #118. (#122, #124, #128) · TEST
 - [ ] **B12** Hộp Chi tiết / Tạo đơn: chế độ «Sửa giá» (tài khoản chụp thiếu quyền `EditRoomPrice`), ✎ giá tay, cọc + mã tham chiếu, «Khách có hồ sơ», nạp lại không chớp / giữ con trỏ, hai lớp mờ chồng, Sửa đơn chỉ xem, tiếng Anh, khổ < 961px, đi Tab bằng bàn phím. (#118, #120, #121, #125) · TEST

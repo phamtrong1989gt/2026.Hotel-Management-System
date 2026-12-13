@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- 2026-12-13 (Reservation #165): phụ phí đến sớm không còn khoá giờ trả; cờ VW-06 `HasHourOrSurcharge` hiện không còn bên đọc (đã sửa câu ở R-08-09-22, KHÔNG sửa mã Folio).
 - 2026-12-12 (#81): đầu trang danh sách Folio có nút «Tính tiền phòng toàn khách sạn» (chuyển từ Đóng ngày); chờ dev xem. Đã soát độc lập + kiểm lại 2026-12-13.
 - 2026-12-12: sửa theo soát độc lập (decisions #79, #80): huỷ / điều chỉnh một phần khi đơn có đền bù ⇒ khoá Reservation độc quyền; Chia chuẩn hoá trùng đích theo phòng thực tế; «Cancelled» ở câu loại trừ hàng loạt Reservation; api.yaml thêm `RoomDue` + `COMPENSATION_OVER`. API đang chạy cần khởi động lại để nạp; chưa review độc lập, chưa commit.
 - 2026-12-11: «Chia cho các phòng» (#71) xong máy chủ + màn thật + đặc tả, đã bấm thử tới hộp hỏi lại (CHƯA bấm ghi thật); API đang chạy cần khởi động lại; chưa review độc lập, chưa commit.

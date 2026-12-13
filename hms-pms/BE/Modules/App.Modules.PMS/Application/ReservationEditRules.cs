@@ -63,7 +63,7 @@ public static class ReservationEditRules
     public const string MsgOnlyCreator = "Chỉ người tạo đơn hoặc quản trị viên được huỷ đơn tạm giữ";
     public const string MsgActualAfterNow = "Giờ rời thực không được sau giờ hiện tại";
     public const string MsgActualBeforeIn = "Giờ rời thực không được trước giờ vào thực";
-    public const string MsgActualLocked = "Phòng-đơn đã có giao dịch tiền giờ hoặc phụ phí; huỷ giao dịch đó trước (XF-08) rồi mới đổi giờ rời";
+    public const string MsgActualLocked = "Phòng đã ghi tiền giờ hoặc phụ phí về muộn; huỷ khoản đó ở Folio rồi mới đổi giờ trả";
 
     /// <summary>Câu chặn đêm bị cắt đã có tiền phòng (R-06-04-14, R-06-07-23) — nguyên văn SRS.</summary>
     public static string MsgNightHasCharge(DateTime night)

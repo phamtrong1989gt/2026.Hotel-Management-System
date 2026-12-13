@@ -231,7 +231,6 @@
       "actualGroup": "Arrival time",
       "actualTip": "Date {{day}} · defaults to now; the time can be edited (not after now, not before 00:00 of that date).",
       "vs": {
-        "early": "{{d}} earlier than the standard check-in {{std}} — early arrival fee (EAL_IN) is posted in Folio if charged",
         "normal": "Not earlier than the standard check-in {{std}}",
         "late": "Not earlier than the standard check-in {{std}}"
       },
@@ -831,7 +830,7 @@
       "folio": "Folio",
       "balance": "Balance",
       "actualGroup": "Actual departure",
-      "actualLocked": "Hourly / surcharge posted: departure follows the charged time",
+      "actualLocked": "Hourly / late check-out fee posted: departure follows the charged time",
       "shortenGroup": "Shorten stay",
       "sameDayNote": "Same-day departure: room charge is not posted automatically; post a day-use service in Folio if charged.",
       "earlyNote": "Room {{room}} of {{ref}} departs on {{departure}}. Checking out today moves departure to {{to}} and drops {{n}} night(s).",
@@ -871,7 +870,6 @@
       "okRoom": "Check out room {{room}}",
       "standard": "standard {{at}}",
       "vs": {
-        "late": "{{d}} later than the standard check-out {{std}} — late departure fee (EAL_OUT) is posted in Folio if charged",
         "normal": "Not later than the standard check-out {{std}}",
         "early": "Not later than the standard check-out {{std}}"
       },
@@ -1543,6 +1541,31 @@
       "roomRef": "#{{id}}",
       "roomTypeRef": "Room type #{{id}}",
       "user": "User #{{id}}"
+    },
+    "surcharge": {
+      "titleIn": "Early arrival surcharge",
+      "titleOut": "Late departure surcharge",
+      "vsEarly": "{{d}} early (standard {{std}})",
+      "vsLate": "{{d}} late (standard {{std}})",
+      "vsEarlyGrace": "{{d}} early (standard {{std}}) — within the {{grace}}-minute grace period, no surcharge",
+      "vsLateGrace": "{{d}} late (standard {{std}}) — within the {{grace}}-minute grace period, no surcharge",
+      "vsLateBeforeDeparture": "{{d}} late (standard {{std}}) — leaving before the departure date, so no surcharge",
+      "basis": "Charged as {{hours}} h: minus {{grace}} grace minutes, rounded up",
+      "overMax": "Above the highest tier of the price table, so that tier applies",
+      "post": "Add to bill",
+      "posted": "Added to bill page 1",
+      "lockedShort": "Departure time is locked. Cancel the charge in Folio to change it.",
+      "noPrice": "{{message}}. Nothing can be charged until a manager adds the price.",
+      "error": "Could not calculate the surcharge",
+      "notPosted": "Late departure surcharge {{amount}} is not posted.",
+      "askAfter": "If the hotel charges early arrival, you will be asked right after check-in.",
+      "askTitle": "Room {{room}} checked in",
+      "skip": "Later",
+      "later": "You can post it later today in Folio → System room charges.",
+      "postFailed": "The surcharge was not posted. Press “Post to bill” to try again.",
+      "done": "Early arrival surcharge {{amount}} posted",
+      "postedEarlier": "Already posted to the bill",
+      "previewFailed": "The early arrival surcharge could not be calculated. Post it in Folio → system room charges if the hotel charges it."
     },
     "dlg": {
       "businessDay": "Business date {{day}}",

@@ -7,4 +7,5 @@ import { Routes } from '@angular/router';
 export const SAMPLE_ROUTES: Routes = [
   // mỗi màn mẫu MỘT khối: { path: '<kebab màn>', loadComponent: () => import('./<kebab>/<kebab>.sample.component').then(c => c.<Pascal>SampleComponent), data: { breadcrumb: '' } }
   { path: 'folio-adjust-preview', loadComponent: () => import('./folio-adjust-preview/folio-adjust-preview.sample.component').then(c => c.FolioAdjustPreviewSampleComponent), data: { breadcrumb: '' } },
+  { path: 'early-late-fee', loadComponent: () => import('./early-late-fee/early-late-fee.sample.component').then(c => c.EarlyLateFeeSampleComponent), data: { breadcrumb: '' } },
 ];

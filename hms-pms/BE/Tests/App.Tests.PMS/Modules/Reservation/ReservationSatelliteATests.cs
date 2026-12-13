@@ -1,3 +1,4 @@
+using System.Reflection;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
@@ -72,6 +73,83 @@ public sealed class ReservationSatelliteATests : IDisposable
         result.Data.ChargedNightCount.Should().Be(0);
         result.Data.MissingNights.Should().NotBeEmpty().And.OnlyContain(x => x.Date >= start.Date && x.Date < ReservationRig.Today.AddDays(2));
         result.Data.IsEarlyDeparture.Should().BeTrue("ngày trả T+2 > ngày hệ thống + 1 ⇒ hộp hiện hậu quả rời sớm NGAY khi mở (dev 2026-12-03 chốt 1)");
+    }
+
+    /// <summary>Gieo một phòng-đơn đang ở tại phòng 101, nhận từ hôm qua và tới hạn trả hôm nay.</summary>
+    private int SeedInHouseOverdueToday(string reference)
+    {
+        var start = ReservationRig.Today.AddDays(-1).AddHours(14);
+        var (reservation, room) = _rig.SeedBooking(reference, roomId: _rig.Room101, checkIn: start, days: 1);
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET Status = 3, ActualCheckInTime = '{ReservationRig.Text(start)}', StatusDateSystem = '{start:yyyy-MM-dd}' WHERE Id = {room}");
+        _rig.Base.Execute($"UPDATE \"Reservation\" SET Status = 3 WHERE Id = {reservation}");
+        return room;
+    }
+
+    /// <summary>Kiểm trước Check-out trả phút ân hạn và tách riêng câu «về muộn chưa có phụ phí», vẫn giữ nguyên danh sách cảnh báo.</summary>
+    [Fact]
+    public async Task CheckOutPrecheck_TraAnHan_VaCauVeMuonTachRieng()
+    {
+        _rig.Base.Execute("UPDATE \"Hotel\" SET MinutesBlock = 15 WHERE Id = 1");
+        var room = SeedInHouseOverdueToday("BK-2026-00004");
+        var request = _rig.Request();
+        var lateCode = (string)typeof(FolioCheckoutGate).GetField("CodeLateFee", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!;   // chống lệch: mã chép ở ReservationService
+        request.Gate.ForcedIssues.Add(new FolioGateIssue(lateCode, "Về muộn chưa có phụ phí", FolioGateLevel.Warn));
+        request.Gate.ForcedIssues.Add(new FolioGateIssue("KHAC", "Cảnh báo khác", FolioGateLevel.Warn));
+
+        var result = await request.Service.GetCheckOutPrecheck(room);
+
+        result.Status.Should().BeTrue(result.Message);
+        result.Data.MinutesBlock.Should().Be(15);
+        result.Data.LateFeeWarning.Should().Be("Về muộn chưa có phụ phí");
+        result.Data.Warnings.Should().Contain(["Về muộn chưa có phụ phí", "Cảnh báo khác"], "hộp tự bỏ dòng về muộn khi hiện khối phụ phí, máy chủ không bớt cảnh báo");
+    }
+
+    /// <summary>Giờ chuẩn ở hai lượt kiểm trước lấy của phòng-đơn trước, khách sạn sau.</summary>
+    [Fact]
+    public async Task Precheck_GioChuan_LayCuaPhongDonTruocKhachSan()
+    {
+        _rig.Base.Execute("UPDATE \"Hotel\" SET SettingCheckOutTime = '12:00', SettingCheckInTime = '14:00', MinutesBlock = 10 WHERE Id = 1");
+        var room = SeedInHouseOverdueToday("BK-2026-00005");
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET StdCheckOutTime = '11:30:00' WHERE Id = {room}");
+        var (_, booked) = _rig.SeedBooking("BK-2026-00006", roomId: _rig.Room102, checkIn: ReservationRig.Today.AddHours(14));
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET StdCheckInTime = '13:00:00' WHERE Id = {booked}");
+
+        var checkOut = await _rig.Request().Service.GetCheckOutPrecheck(room);
+        var checkIn = await _rig.Request().Service.GetCheckInPrecheck(booked);
+
+        checkOut.Data.CheckOutTimeStandard.Should().Be("11:30");
+        (checkIn.Data.CheckInTimeStandard, checkIn.Data.MinutesBlock).Should().Be(("13:00", 10));
+    }
+
+    /// <summary>R-06-07-6 (dev 2026-12-13): giờ trả chỉ khoá khi đã có tiền giờ hoặc phụ phí VỀ MUỘN; phụ phí đến sớm không khoá — hộp và lệnh cùng một luật.</summary>
+    [Theory]
+    [InlineData("EAL_IN", false)]
+    [InlineData("ROOM_HOUR", true)]
+    [InlineData("EAL_OUT", true)]
+    public async Task GioTraThucTe_ChiKhoaKhiCoTienGioHoacPhuPhiVeMuon(string binding, bool locked)
+    {
+        var room = SeedInHouseOverdueToday("BK-2026-00007");
+        var reservation = (int)_rig.Base.Count($"SELECT ReservationId FROM \"ReservationRoom\" WHERE Id = {room}");
+        _rig.SeedPrice(room, ReservationRig.Today.AddDays(-1), 0, physicalRoom: _rig.Room101, status: 3);
+        _rig.SeedTransaction(reservation, room, room, 0, binding, ReservationRig.Today.AddDays(-1));
+        var typed = ReservationRig.Today.AddHours(10);
+
+        var precheck = await _rig.Request().Service.GetCheckOutPrecheck(room);
+        var request = _rig.Request();
+        var result = await request.Service.CheckOut(new CheckOutCommand
+        {
+            ReservationRoomId = room, ExpectedStatus = EReservationRoomStatus.Checkin, ExpectedRoomId = _rig.Room101, ExpectedDate = "2026-11-21",
+            ActualCheckOutTime = typed, RequestId = "co-khoa-" + binding,
+        }, true);
+
+        precheck.Data.ActualTimeLocked.Should().Be(locked);
+        if (locked)
+            result.Message.Should().Be(ReservationEditRules.MsgActualLocked);
+        else
+        {
+            result.Status.Should().BeTrue(request.Errors + result.Message);
+            _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 4 AND ActualCheckOutTime = '{ReservationRig.Text(typed)}'").Should().Be(1, "giờ người dùng sửa được ghi");
+        }
     }
 
     public void Dispose() => _rig.Dispose();

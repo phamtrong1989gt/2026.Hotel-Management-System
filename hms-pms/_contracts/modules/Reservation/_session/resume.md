@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `42b83ba6d6fc020e`
+- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `9218c11ceb82471d`
 - Đã sinh (2026-11-29, gen-module #28 lượt 1): spec 7 tệp · BE ~75 tệp (service 8 partial, 21 endpoint) · test BE 60 ca · script SSO `sso-095` (chưa chạy) · FE CHƯA (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 12 (xem [decisions.md](decisions.md))
@@ -27,7 +27,7 @@
 - ĐỢT 4 (A-137, 2026-12-01, lượt `spec,be`): khung lô F-06-11 / 12 / 13 (+11 endpoint, 52 tổng); migration cột BatchOperation* + sso-117 (CHƯA chạy); FE lượt sau.
 
 ## Việc kế tiếp
-
+- PHỤ PHÍ THU TẠI CHỖ (2026-12-13, #164, #165): đã vào hộp Check-out / Check-in (`reservation/surcharge/`), đã thử trên màn thật; #165 phí đến sớm KHÔNG còn khoá giờ trả — API 5701 đã khởi động lại, đã thử màn thật (check-out 11:30 lưu đúng; phí về muộn vẫn khoá). Còn lại trên CSDL dev: đơn thử BK-2026-00010 (Checked out, 1.200.000 tiền phòng + chuyển khoản, Folio đóng sổ).
 - (2026-12-11, #157) Tab «Lịch sử» ĐÃ có mục «Tiền», CHƯA commit, API 5701 đã khởi động lại. Mục Tiền chỉ cần quyền xem đơn (dev chọn 2026-12-11) — bản này CHỜ khởi động lại API 5701.
 - (2026-12-11, #156) Tab «Giao dịch» của hộp đơn ĐÃ làm xong (thay tab «Thanh toán»), CHƯA commit. API `GetTransactions` thay `SearchPayments`: API chạy bản cũ thì tab báo lỗi tải. Chưa rà độc lập. Rà bố cục toàn app (khối dính, bảng thừa 2px, vạch hàng dính) đã sửa, CHƯA commit; bảng có vạch vá tạm ở `FE/src/styles.scss`.
 - (2026-12-11, #146) Dải đầu hộp đơn bỏ ô «Tiền phòng» (cùng đầu Folio); chia tiền theo loại ở BÁO CÁO dev để sau.

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace App.Modules.PMS.Application;
 
 /// <summary>
@@ -24,6 +26,11 @@ public static class ReservationActualTimeRules
     public const string MsgCheckInBeforeToday = "Giờ nhận thực tế không được trước ngày hiện tại";
 
     public const string MsgCheckOutBeforeToday = "Giờ rời thực không được trước ngày hiện tại";
+
+    /// <summary>
+    /// Giờ trả thực tế bị KHOÁ khi đã có tiền giờ hoặc phụ phí VỀ MUỘN — hai khoản tính theo giờ trả (R-06-07-6, dev 2026-12-13). Phụ phí ĐẾN SỚM tính theo giờ nhận nên không khoá.
+    /// </summary>
+    public static bool LocksCheckOut([NotNullWhen(true)] FolioRoomFacts? facts) => facts is { HasRoomHour: true } or { HasEalOut: true };
 
     /// <summary>Bỏ giây / phần nhỏ hơn phút (ô giờ của giao diện chỉ tới phút).</summary>
     public static DateTime Minute(DateTime value) => new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, value.Kind);
