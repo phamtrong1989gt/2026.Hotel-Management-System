@@ -21,7 +21,7 @@ namespace App.Modules.PMS.Application;
 public class HotelServiceBindingService : IHotelServiceBindingService
 {
     /// <summary>Số mục tối đa của ô chọn dịch vụ.</summary>
-    private const int MaxLookupItems = 50;
+    private const int MaxLookupItems = 500;   // hộp Gán / Đổi lọc theo tên + loại NGAY TRÊN danh sách trả về ⇒ phải đủ cả danh mục
 
     private const string MSG_SERVICE_REQUIRED = "Dịch vụ không được để trống";
     private const string MSG_CODE_INVALID = "Mã cấu hình không hợp lệ";
@@ -121,7 +121,7 @@ public class HotelServiceBindingService : IHotelServiceBindingService
     /// <summary>Ô chọn dịch vụ ở hộp Gán / Đổi (R-02-12-10).</summary>
     /// <param name="command">Mã cấu hình + khách sạn + từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Tối đa 50 dịch vụ theo Mã tăng dần.</returns>
+    /// <returns>Tối đa 500 dịch vụ theo Mã tăng dần.</returns>
     /// <remarks>
     /// [Rule] Dịch vụ thoả R-02-12-4 (cùng khách sạn, loại Revenue + RequireRoom, Status true), <c>IsDiscountTrans</c> false, <c>BillType</c> 0, chưa gán cho mã KHÁC (dịch vụ đang gán cho chính mã này vẫn hiện); <c>CANCEL_FEE</c> / <c>COMPENSATION</c> chỉ hiện thêm dịch vụ IsNET true. <c>DEPOSIT</c> thay R-02-12-4 bằng R-02-12-20 (loại Payment + PaymentKind Deposit, loại đang Sử dụng).
     /// Máy chủ vẫn kiểm lại mọi điều kiện ở <see cref="SaveBinding"/> (R-02-12-9). [Side-effect] Không ghi.

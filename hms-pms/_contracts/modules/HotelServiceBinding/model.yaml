@@ -12,7 +12,7 @@ root:
   entity: HotelServiceBinding
   implements: IAggregateRoot, IHotelScoped
   fields:
-    # Khoá chính TỔ HỢP (HotelId, BindingCode): không có Id (DDL). HotelId do máy chủ gán từ vai trò (A-83); màn Gán nhận `hotelId` chỉ như LỰA CHỌN, máy chủ kiểm thuộc tập được phép, khác ⇒ 403 (A-88).
+    # Khoá chính TỔ HỢP (HotelId, BindingCode): không có Id (DDL). HotelId do máy chủ gán từ vai trò (A-83); API nhận `hotelId` chỉ như LỰA CHỌN (FE không gửi từ 2026-12-13), máy chủ kiểm thuộc tập được phép, khác ⇒ 403 (A-88).
     - { name: HotelId, type: int, key: true, serverComputed: true, immutable: true }      # R-02-12-1
     - { name: BindingCode, type: string, key: true, required: true, maxLength: 20, immutable: true, sqlType: "varchar(20)" }   # R-02-12-2/3 — bảy mã cố định (DEPOSIT thêm cuối 2026-12-03); mã mới chỉ thêm ở cuối
     - { name: ServiceId, type: int, required: true }                                                                          # R-02-12-4…8; duy nhất (HotelId, ServiceId)
@@ -23,6 +23,12 @@ root:
 
   indexes:
     - { name: UX_HotelServiceBinding_HotelId_ServiceId, pattern: uniqueIndex, columns: [HotelId, ServiceId], unique: true }   # R-02-12-3
+
+  # Bảng cố định bảy dòng: không ô lọc ở cột (FIND-NA, UI-02-12-5).
+  search:
+    filters: []
+    advancedExclude:
+      - { field: BindingCode, reason: "Bảng cố định bảy dòng, không lọc; mã kỹ thuật ẩn mặc định (FIND-NA, UI-02-12-5)" }
 
   # Bảng cố định SÁU dòng: không hàng tìm, không phân trang, không Excel (UI-02-12-5, prep-prompt mục 3) ⇒ không có SearchPaged / Export / Import.
   listStandard:

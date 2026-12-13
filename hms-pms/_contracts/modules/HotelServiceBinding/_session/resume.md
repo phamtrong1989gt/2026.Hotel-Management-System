@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-04 (FIX) · `fp` = `bf90c9ca14184256`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `a1afbcf5a633b997`
 - Đã sinh: spec 4 tệp + PRD · BE (xem module Service) · test 9 ca
 - Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): `ExpectedServiceId` ở Gán / Đổi / Bỏ gán + Serializable + deadlock ⇒ ConcurrentWrite (decisions #5 #6), sso-072 bỏ `Detail` (#7 — RoleAction Detail cũ ĐÃ GỠ trên HMS.SSO dev 2026-12-03, A-142(10)), FE đổi khách sạn khuôn Floor (#8); test BE `HotelServiceBindingStateTests` (6 ca) + node util / wiring
 - Sửa 2026-12-03 (rereview đợt 2, A-143): hộp Gán / Đổi trả `[hideSaveNew]` — miễn trừ UL22 (#9); PRD menu «Thiết lập ▸ Dịch vụ và sản phẩm» (sso-096); test bind thật `HotelServiceBindingBindingTests`
@@ -28,7 +28,9 @@
 
 ## Việc kế tiếp
 
-- Điều phối ghi history + review độc lập lượt A-145. Chưa xem màn bằng mắt (hộp khoá khi đổi khách sạn) / chưa thử SQL Server thật.
+- 2026-12-13 (decisions #13, A-185): bỏ ô chọn Khách sạn + ẩn cột mã — ĐÃ soi màn thật (ui-snap 20261213-2319, đạt). Còn hai việc ở backlog.md (API SearchHotels hết nơi gọi · mã kỹ thuật còn lộ từ máy chủ).
+- 2026-12-13 / 14 (decisions #14, #15): hộp Gán / Đổi chọn bằng bảng, lọc theo tên + loại — đã soi hộp Đổi trên màn thật (ui-snap 20261214-0018, 0024). Chờ dev: khởi động lại API (trần 50 → 500) · thử gõ tên (công cụ chụp không gõ được) · xem hộp Gán.
+- Còn từ trước: chưa xem hộp khoá khi đổi khách sạn / chưa thử SQL Server thật (A-145).
 
 ## Không đụng
 

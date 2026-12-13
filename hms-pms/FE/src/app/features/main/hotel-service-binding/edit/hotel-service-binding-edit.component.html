@@ -1,39 +1,78 @@
-<!-- hotel-service-binding-edit.component.html — G2 «Hộp Gán / Đổi dịch vụ» (screens.yaml HotelServiceBindingForm: dialog-md, 2 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). <g-dialog-header [title]> (tiêu đề dựng riêng nêu mã + ý nghĩa)
+<!-- hotel-service-binding-edit.component.html — G2 «Hộp Gán / Đổi dịch vụ» (screens.yaml HotelServiceBindingForm: dialog-lg, MỘT khối không tiêu đề). <g-dialog-header [title]> (tiêu đề dựng riêng nêu ý nghĩa của mục)
      + MỘT <form class="body-modal"> + <g-dialog-footer> (KHÔNG nút Xóa — không truyền [deleteApi]; Bỏ gán là nút dòng + hộp xác nhận ở màn danh sách).
-     KHÁCH SẠN: `ct-field type="select"` DISABLED (một mục = khách sạn đang chọn ở ô lọc, A-88). DỊCH VỤ: `ct-select-for-api` DÙNG THẲNG với `[errorText]` (§B27 mục 2) — lỗi «bắt buộc» + lỗi MÁY CHỦ (SERVICE_*) hiện dưới ô, giữ hộp; `[selectedLabel]` để Đổi hiện đúng tên dịch vụ đang gán ngay khi mở.
-     Khối CHỈ ĐỌC (ct-info) Giá · Thuế suất · Phí dịch vụ · Giá đã gồm thuế phí của dịch vụ đang chọn (R-02-12-13; riêng CANCEL_FEE do kế toán thuế cấu hình, không có mặc định) + ghi chú «Muốn đổi, dùng nút Đổi giá, thuế, phí ở màn Dịch vụ». Danh sách rỗng ⇒ g-note kèm điều kiện. -->
+     KHÔNG ô Khách sạn (decisions #13 — khách sạn = đơn vị của vai trò). CHỌN DỊCH VỤ BẰNG BẢNG (dev 2026-12-13, decisions #14): mọi dịch vụ đủ điều kiện hiện sẵn kèm Giá · Thuế · Phí · Giá đã gồm thuế phí (R-02-12-13), dịch vụ đang gán đứng đầu;
+     ô chọn mỗi dòng = g-button dạng radio (CTRL-05 cấm mat-radio viết tay), bấm cả dòng cũng chọn (nút nổi sự kiện lên hàng — `rowClickable`). Hàng lọc (decisions #15): gõ tên + chọn Loại; bảng cao quá thì cuộn trong khung, tiêu đề và hàng lọc đứng yên. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="link" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
-      <div class="g-form-row g-form-row--1">
-        <ct-field type="select" [options]="controlOptions.hotelId" [dataSource]="hotelChoices" prefixIcon="apartment" [note]="'hotel-service-binding.note.hotelLocked'" />
-        <ct-select-for-api [dataSource]="serviceApiUrl" valueField="id" nameField="displayName" label="hotel-service-binding.serviceId" placeholder="hotel-service-binding.servicePlaceholder" placeholderLabel="hotel-service-binding.serviceSearch"
-                           [required]="true" [disabled]="hotelChanged" [searchBlocked]="hotelChanged" [filteredOptions]="eligible$" [selectedValue]="form.get('serviceId')?.value" [selectedLabel]="currentLabel" [errorText]="serviceError" (valueChange)="onServicePicked($event)" />
-      </div>
       @if (hotelChanged) {
         <div class="g-note g-note--warn">
           <mat-icon>warning</mat-icon>
           <div class="g-note__body"><span>{{ 'hotel-service-binding.hotelChanged' | translate }}</span></div>
         </div>
       }
-      @if (showEmptyHint && !hotelChanged) {
+      @if (showNoEligible && !hotelChanged) {
         <div class="g-note g-note--warn">
           <mat-icon>info</mat-icon>
           <div class="g-note__body"><span>{{ noEligibleKey | translate }}</span></div>
         </div>
       }
-      @if (previewFacts.length) {
-        <ct-info [options]="previewFacts" layout="inline" [dense]="true" />
-        <div class="g-note">
-          <mat-icon>info</mat-icon>
-          <div class="g-note__body"><span>{{ 'hotel-service-binding.note.pricingReadonly' | translate }}</span></div>
+      @if (showTable) {
+        <div #tableBox [style.min-height.px]="tableMinHeight">
+        <g-simple-table class="hsb-choices" dense fixed stickyHeader [columns]="columns" [rows]="choices" [trackBy]="trackById" [rowTone]="toneOf" [rowClickable]="!hotelChanged" [invalid]="!!serviceError" [findDebounce]="300"
+                        caption="hotel-service-binding.serviceId" emptyText="hotel-service-binding.choice.notFound" (rowClick)="onServicePicked($event.row.id)" (findChange)="onFind($event)">
+          <ng-template gSimpleCell="pick" [gSimpleCellRows]="choices" let-row>
+            <g-button type="text" size="sm" iconOnly toggle [pressed]="row.id === selectedId" [disabled]="hotelChanged" [icon]="row.id === selectedId ? 'radio_button_checked' : 'radio_button_unchecked'"
+                      [ariaLabel]="'hotel-service-binding.choice.pickAria' | translate: { name: row.name }" />
+          </ng-template>
+          <ng-template gSimpleCell="name" [gSimpleCellRows]="choices" let-row>
+            <span>{{ row.name }}</span>
+            @if (row.isCurrent) { <span class="g-text--xs g-text--primary"> · {{ 'hotel-service-binding.choice.current' | translate }}</span> }
+          </ng-template>
+          <ng-template gSimpleCell="priceText" [gSimpleCellRows]="choices" let-row>
+            <div>{{ row.priceText }}</div>
+            @if (priceMode === 'mixed') { <div class="g-text--xs g-text--muted">{{ (row.isNET ? 'hotel-service-binding.choice.net' : 'hotel-service-binding.choice.gross') | translate }}</div> }
+          </ng-template>
+        </g-simple-table>
         </div>
       }
+      @if (hiddenSelectedName) {
+        <p class="g-field__note" role="status">{{ 'hotel-service-binding.choice.selected' | translate: { name: hiddenSelectedName } }}</p>
+      }
+      @if (!eligibleLoaded) {
+        <p class="g-field__note" role="status">{{ 'hotel-service-binding.choice.loading' | translate }}</p>
+      }
+      @if (loadFailed && !hotelChanged) {
+        <div class="g-note g-note--warn" role="alert">
+          <mat-icon>error</mat-icon>
+          <div class="g-note__body">
+            <span>{{ 'hotel-service-binding.choice.loadFailed' | translate }}</span>
+            <g-button type="text" color="primary" size="sm" icon="refresh" (click)="loadChoices()">{{ 'hotel-service-binding.choice.retry' | translate }}</g-button>
+          </div>
+        </div>
+      }
+      <!-- NOFIELD-OK: chọn bằng bảng, không có ô mat-form-field để gắn câu lỗi (bắt buộc khi Gán + lỗi máy chủ SERVICE_*) -->
+      @if (serviceError) {
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon>error</mat-icon>
+          <div class="g-note__body"><span>{{ serviceError }}</span></div>
+        </div>
+      }
+      @if (showOnlyCurrent && !hotelChanged) {
+        <div class="g-note">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'hotel-service-binding.note.onlyCurrent' | translate }}</span></div>
+        </div>
+      }
+      <p class="g-field__note">
+        @if (isChange) { <span>{{ 'hotel-service-binding.note.effectChange' | translate }} </span> }
+        <span>{{ 'hotel-service-binding.note.pricingReadonly' | translate }}</span>
+      </p>
     </section>
   </form>
 </mat-dialog-content>
 <!-- SAVENEW-NA: [hideSaveNew]="true" CÓ CHỦ ĐÍCH — miễn trừ UL22 (A-143, decisions #9, dev chốt theo đề xuất reviewer 2026-12-03): bảng gán là 6 dòng CỐ ĐỊNH (sáu mã BindingCode), lệnh Gán / Đổi luôn không có Id
      ⇒ khung coi là chế độ Thêm và nút phụ thành «Lưu và thêm mới» — không có «bản ghi kế tiếp» để thêm, form giữ data.dto cũ ⇒ lần Lưu thứ hai ERR-STATE. Chân hộp: Đóng · «Lưu & đóng».
-     [readonly]="hotelChanged" (A-145): khách sạn đổi khi hộp mở ⇒ chân hộp chỉ còn Đóng; ô Dịch vụ [disabled] + [searchBlocked] (không gọi tìm với khách sạn cũ). -->
+     [readonly]="hotelChanged" (A-145): khách sạn đổi khi hộp mở ⇒ chân hộp chỉ còn Đóng; nút chọn khoá, bấm dòng / tìm không còn tác dụng. -->
 <g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [jumpToInvalid]="true" [hideSaveNew]="true" [readonly]="hotelChanged" [closeAction]="close.bind(this)" />

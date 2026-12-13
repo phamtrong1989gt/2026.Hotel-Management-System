@@ -19,7 +19,7 @@ module:
   dataContext: B
   dbSchema: dbo
   dbTable: HotelServiceBinding
-  description: "Gán dịch vụ cấu hình: bảy mã cố định (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION · DEPOSIT — DEPOSIT trỏ tới dịch vụ Payment + PaymentKind Deposit, R-02-12-20) mỗi mã trỏ tới MỘT dịch vụ Revenue của khách sạn (R-02-12-2…8). Lưới sáu dòng cố định; Gán / Đổi / Bỏ gán; ô lọc Khách sạn (A-88): danh sách do máy chủ trả theo quyền, hotelId chỉ là lựa chọn — khác tập được phép ⇒ 403. Không Excel, không phân trang."
+  description: "Gán dịch vụ cấu hình: bảy mã cố định (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION · DEPOSIT — DEPOSIT trỏ tới dịch vụ Payment + PaymentKind Deposit, R-02-12-20) mỗi mã trỏ tới MỘT dịch vụ Revenue của khách sạn (R-02-12-2…8). Lưới bảy dòng cố định; Gán / Đổi / Bỏ gán; KHÔNG ô chọn Khách sạn trên màn (dev 2026-12-13 — khách sạn = đơn vị của vai trò); API vẫn nhận hotelId như lựa chọn (A-88) — khác tập được phép ⇒ 403. Không Excel, không phân trang."
 
 rootFeatures: []
 
@@ -36,7 +36,7 @@ notes:
   root: |
     HotelServiceBinding là root DUY NHẤT (sở hữu). Khoá tổ hợp (HotelId, BindingCode) ⇒ KHÔNG hàm theo Id (GetByIdAsync / GetByIdsAsync); đọc / ghi bằng điều kiện trên repository có phạm vi.
   hotelScope: |
-    HotelId luôn lấy từ ngữ cảnh khách sạn của request (repository có phạm vi). `hotelId` client gửi (ô lọc / hộp Gán) CHỈ là lựa chọn: máy chủ kiểm thuộc tập được phép (hiện = khách sạn của vai trò — Q-75 mở), khác ⇒ HotelAccessDeniedException ⇒ 403 (A-88).
+    HotelId luôn lấy từ ngữ cảnh khách sạn của request (repository có phạm vi). `hotelId` client gửi (FE không còn gửi từ 2026-12-13) CHỈ là lựa chọn: máy chủ kiểm thuộc tập được phép (hiện = khách sạn của vai trò — Q-75 mở), khác ⇒ HotelAccessDeniedException ⇒ 403 (A-88).
   binding: |
     Điều kiện dịch vụ được gán (R-02-12-4…8, kiểm lại ở máy chủ): cùng khách sạn · loại Revenue + RequireRoom (DEPOSIT: loại Payment + PaymentKind Deposit, loại Status true — R-02-12-20) · Status true · BillType 0 · IsDiscountTrans false · CANCEL_FEE / COMPENSATION cần IsNET true · chưa gán cho mã khác.
     Đổi gán một mã giải phóng dịch vụ cũ trong cùng giao dịch (R-02-12-8); chọn lại chính dịch vụ đang gán ⇒ không đổi gì.

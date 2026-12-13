@@ -1,7 +1,7 @@
 // =============================================================================
 // hotel-service-binding.util.test.mjs — canh các HÀM THUẦN của màn «Gán dịch vụ cấu hình» (src/app/features/main/hotel-service-binding/hotel-service-binding.util.ts).
-//   Vì sao: (1) `hotelId` chỉ là LỰA CHỌN (A-88) — thân SaveBinding không được tự mặc định Id / dịch vụ (thiếu ⇒ máy chủ báo REQUIRED, KHÔNG gán nhầm); (2) phản hồi SearchHotels / SearchEligibleServices là DỮ LIỆU ngoài — phần tử lạ
-//   phải bị bỏ chứ không làm hộp vỡ (fail-closed); (3) khách sạn CHỌN SẴN ở ô lọc phải là khách sạn của vai trò (`isCurrent`), không phải mục đầu tiên bất kỳ; (4) dòng CHƯA gán mới có nhãn «Chưa gán» + hậu quả, riêng ROOM_DAY thêm nhãn «Bắt buộc…».
+//   Vì sao: (1) thân SaveBinding không mang khách sạn (máy chủ suy từ vai trò) và không tự mặc định dịch vụ (thiếu ⇒ máy chủ báo REQUIRED, KHÔNG gán nhầm); (2) phản hồi SearchEligibleServices là DỮ LIỆU ngoài — phần tử lạ
+//   phải bị bỏ chứ không làm hộp vỡ (fail-closed); (3) dòng CHƯA gán mới có nhãn «Chưa gán» + hậu quả, riêng ROOM_DAY thêm nhãn «Bắt buộc…».
 //   Nguồn kiểm: hotel-service-binding.util.ts nạp bằng `typescript.transpileModule` (scripts/tests/_ts-loader.mjs; KHÔNG thêm gói npm, KHÔNG cần Angular / DOM).
 //   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `HSB_UTIL_DIR` (thư mục module) trỏ tới bản sao đã bị phá.
 //   Chạy: `npm run check:unit` (thuộc chuỗi `npm run check`) hoặc `node --test scripts/tests/hotel-service-binding.util.test.mjs`.
@@ -46,44 +46,21 @@ test('isBindingCode: chỉ nhận đúng sáu mã (phân biệt hoa / thường)
   for (const bad of ['room_day', 'ROOM_DAYS', '', null, undefined, 1]) assert.equal(util.isBindingCode(bad), false);
 });
 
-test('hotelOptionsOf: bỏ phần tử lạ (không đối tượng · id không dương · trùng id); displayName thiếu ⇒ «Mã - Tên»; phản hồi không phải mảng ⇒ rỗng', () => {
-  assert.deepEqual(util.hotelOptionsOf(null), []);
-  assert.deepEqual(util.hotelOptionsOf({ id: 1 }), []);
-  const out = util.hotelOptionsOf([
-    null, 'x', { id: 0 }, { id: -3 }, { id: 'abc' },
-    { id: 2, code: 'HN', name: 'Hà Nội', displayName: 'HN - Hà Nội', isCurrent: true },
-    { id: 2, code: 'DUP', name: 'dup' },
-    { id: 5, code: 'SG', name: 'Sài Gòn' },
-  ]);
-  assert.deepEqual(out.map((h) => h.id), [2, 5]);
-  assert.equal(out[0].isCurrent, true);
-  assert.equal(out[1].displayName, 'SG - Sài Gòn');
-  assert.equal(out[1].isCurrent, false);
+test('positiveIdOrNull: Id số dương ⇒ số; chuỗi rỗng · 0 · âm · chuỗi lạ ⇒ null', () => {
+  assert.equal(util.positiveIdOrNull('12'), 12);
+  assert.equal(util.positiveIdOrNull(3), 3);
+  for (const bad of ['', 0, -1, 'x', null, undefined]) assert.equal(util.positiveIdOrNull(bad), null);
 });
 
-test('initialHotelId: chọn sẵn khách sạn `isCurrent` của vai trò (KHÔNG phải mục đầu); không có mà chỉ MỘT mục ⇒ mục đó; nhiều mục không đánh dấu ⇒ null (để máy chủ dùng khách sạn của vai trò); danh sách rỗng ⇒ null', () => {
-  const hotels = [{ id: 1, isCurrent: false }, { id: 7, isCurrent: true }, { id: 9, isCurrent: false }];
-  assert.equal(util.initialHotelId(hotels), 7);
-  assert.equal(util.initialHotelId([{ id: 4, isCurrent: false }]), 4);
-  assert.equal(util.initialHotelId([{ id: 4, isCurrent: false }, { id: 5, isCurrent: false }]), null);
-  assert.equal(util.initialHotelId([]), null);
-});
-
-test('hotelIdOrNull: Id số dương ⇒ số; mục «tất cả» (chuỗi rỗng) · 0 · âm · chuỗi lạ ⇒ null', () => {
-  assert.equal(util.hotelIdOrNull('12'), 12);
-  assert.equal(util.hotelIdOrNull(3), 3);
-  for (const bad of ['', 0, -1, 'x', null, undefined]) assert.equal(util.hotelIdOrNull(bad), null);
-});
-
-test('buildSavePayload: ĐỦ bốn khoá (null tường minh); hotelId chỉ là lựa chọn; serviceId trống / 0 / lạ ⇒ null (máy chủ báo REQUIRED, KHÔNG mặc định); bindingCode cắt khoảng trắng; expectedServiceId = dịch vụ đang thấy (A-142)', () => {
-  const p = util.buildSavePayload(' 4', ' ROOM_DAY ', '15', 9);
-  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['bindingCode', 'expectedServiceId', 'hotelId', 'serviceId']);
-  assert.deepEqual(p, { hotelId: 4, bindingCode: 'ROOM_DAY', serviceId: 15, expectedServiceId: 9 });
-  const none = util.buildSavePayload(null, 'EAL_IN', '');
-  assert.deepEqual(none, { hotelId: null, bindingCode: 'EAL_IN', serviceId: null, expectedServiceId: null }, 'Gán dòng «Chưa gán» ⇒ expectedServiceId null TƯỜNG MINH (máy chủ so «đang trống»)');
-  assert.equal(util.buildSavePayload(1, 'EAL_IN', 0).serviceId, null);
-  assert.equal(util.buildSavePayload(1, undefined, 3).bindingCode, '');
-  assert.equal(util.buildSavePayload(1, 'EAL_IN', 3, 0).expectedServiceId, null, 'Id 0 / âm không phải dịch vụ đang gán');
+test('buildSavePayload: ĐỦ ba khoá (null tường minh), KHÔNG mang khách sạn; serviceId trống / 0 / lạ ⇒ null (máy chủ báo REQUIRED, KHÔNG mặc định); bindingCode cắt khoảng trắng; expectedServiceId = dịch vụ đang thấy (A-142)', () => {
+  const p = util.buildSavePayload(' ROOM_DAY ', '15', 9);
+  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['bindingCode', 'expectedServiceId', 'serviceId']);
+  assert.deepEqual(p, { bindingCode: 'ROOM_DAY', serviceId: 15, expectedServiceId: 9 });
+  const none = util.buildSavePayload('EAL_IN', '');
+  assert.deepEqual(none, { bindingCode: 'EAL_IN', serviceId: null, expectedServiceId: null }, 'Gán dòng «Chưa gán» ⇒ expectedServiceId null TƯỜNG MINH (máy chủ so «đang trống»)');
+  assert.equal(util.buildSavePayload('EAL_IN', 0).serviceId, null);
+  assert.equal(util.buildSavePayload(undefined, 3).bindingCode, '');
+  assert.equal(util.buildSavePayload('EAL_IN', 3, 0).expectedServiceId, null, 'Id 0 / âm không phải dịch vụ đang gán');
 });
 
 test('expectedServiceIdOf (A-142): dòng ĐÃ gán ⇒ Id dịch vụ; dòng «Chưa gán» ⇒ null kể cả khi còn sót serviceId; dữ liệu lạ ⇒ null', () => {
@@ -95,11 +72,10 @@ test('expectedServiceIdOf (A-142): dòng ĐÃ gán ⇒ Id dịch vụ; dòng «C
   assert.equal(util.expectedServiceIdOf(undefined), null);
 });
 
-test('deleteParamsOf: query Bỏ gán chỉ mang khoá CÓ giá trị (không gửi chữ «null»); hotelId + expectedServiceId số dương', () => {
-  assert.deepEqual(util.deleteParamsOf(3, 12), { hotelId: 3, expectedServiceId: 12 });
-  assert.deepEqual(util.deleteParamsOf(null, 12), { expectedServiceId: 12 }, 'hotelId null = khách sạn của vai trò (máy chủ tự suy)');
-  assert.deepEqual(util.deleteParamsOf(' 3', null), { hotelId: 3 }, 'thiếu dịch vụ đang thấy ⇒ không gửi (máy chủ từ chối — [Required])');
-  assert.deepEqual(util.deleteParamsOf(0, -1), {});
+test('deleteParamsOf: query Bỏ gán chỉ mang dịch vụ đang thấy khi CÓ giá trị (không gửi chữ «null»), không mang khách sạn', () => {
+  assert.deepEqual(util.deleteParamsOf(12), { expectedServiceId: 12 });
+  assert.deepEqual(util.deleteParamsOf(' 3'), { expectedServiceId: 3 });
+  for (const bad of [null, undefined, 0, -1, '']) assert.deepEqual(util.deleteParamsOf(bad), {}, 'thiếu dịch vụ đang thấy ⇒ không gửi (máy chủ từ chối — [Required])');
 });
 
 test('isStaleBindingReply: CHỈ phong bì lỗi gắn trường ExpectedServiceId (không phân biệt hoa / thường) là ERR-STATE; lỗi khác / thành công ⇒ false', () => {
@@ -112,7 +88,7 @@ test('isStaleBindingReply: CHỈ phong bì lỗi gắn trường ExpectedService
   assert.equal(util.isStaleBindingReply(null), false);
 });
 
-test('contextChangeAction (khuôn Floor, lessons #25): chỉ sự kiện account; cùng đơn vị ⇒ reload (giữ khách sạn đang chọn); đơn vị khác ⇒ reset (bỏ hotelId cũ — Id cũ ⇒ 403)', () => {
+test('contextChangeAction (khuôn Floor, lessons #25): chỉ sự kiện account; cùng đơn vị ⇒ reload; đơn vị khác ⇒ reset (bỏ dòng cũ của khách sạn trước)', () => {
   assert.equal(util.contextChangeAction('account', 21, 21), 'reload');
   assert.equal(util.contextChangeAction('account', 21, 30), 'reset');
   assert.equal(util.contextChangeAction('account', null, 0), 'reload', 'null và 0 cùng nghĩa «chưa có đơn vị»');
@@ -131,16 +107,6 @@ test('dialogShouldLock (A-145, hộp Gán / Đổi): CHỈ sự kiện account m
   assert.equal(util.dialogShouldLock(undefined, false, 21, 30), false);
 });
 
-test('acceptHotels: danh sách về muộn sau khi ĐỔI khách sạn ⇒ bỏ (không chọn sẵn Id khách sạn cũ); đúng lượt ⇒ giữ lựa chọn của người dùng, chưa chọn ⇒ khách sạn của vai trò; SearchHotels lỗi (rỗng) ⇒ hotelId giữ nguyên', () => {
-  const list = [{ id: 7, code: 'B', name: 'B', displayName: 'B', isCurrent: false }, { id: 5, code: 'A', name: 'A', displayName: 'A', isCurrent: true }];
-  assert.equal(util.acceptHotels(0, 1, null, list), null, 'lượt cũ ⇒ bỏ');
-  assert.deepEqual(util.acceptHotels(1, 1, null, list), { hotels: list, hotelId: 5 });
-  assert.equal(util.acceptHotels(1, 1, 7, list).hotelId, 7, 'giữ khách sạn người dùng đã chọn');
-  assert.deepEqual(util.acceptHotels(2, 2, null, []), { hotels: [], hotelId: null }, 'SearchHotels lỗi ⇒ null = khách sạn của vai trò, KHÔNG Id cũ');
-  const accepted = util.acceptHotels(1, 1, null, list);
-  assert.notEqual(accepted.hotels, list, 'bản sao — không giữ tham chiếu mảng của lượt trước');
-});
-
 test('eligibleOptionsOf: đọc Giá · Thuế · Phí · IsNET; thiếu ⇒ 0 / false; bỏ phần tử lạ / trùng id; displayName thiếu ⇒ «Mã - Tên»', () => {
   const out = util.eligibleOptionsOf([
     { id: 1, code: 'P1', name: 'Phòng 1', serviceTypeName: 'Phòng', price: 500000, taxRate: 8, serviceCharge: 5, isNET: true },
@@ -154,14 +120,53 @@ test('eligibleOptionsOf: đọc Giá · Thuế · Phí · IsNET; thiếu ⇒ 0 /
   assert.deepEqual(util.eligibleOptionsOf('x'), []);
 });
 
-test('previewOf: tra Giá · Thuế · Phí của dịch vụ đang chọn từ danh sách đủ điều kiện; không có ⇒ dùng CHÍNH dòng đang Đổi nếu cùng Id; còn lại null (khối xem trước ẩn)', () => {
-  const options = [{ id: 1, price: 100, taxRate: 8, serviceCharge: 5, isNET: true }];
-  assert.deepEqual(util.previewOf('1', options, null), { price: 100, taxRate: 8, serviceCharge: 5, isNET: true });
-  const current = { serviceId: 9, price: 300, taxRate: 10, serviceCharge: 0, isNET: true };
-  assert.deepEqual(util.previewOf(9, options, current), { price: 300, taxRate: 10, serviceCharge: 0, isNET: true });
-  assert.equal(util.previewOf(9, options, null), null, 'Gán mới mà danh sách không có ⇒ không bịa số');
-  assert.equal(util.previewOf(null, options, current), null);
-  assert.equal(util.previewOf(2, options, current), null, 'Id khác dòng đang Đổi ⇒ không dùng nhầm');
+test('choiceRowsOf: dịch vụ đang gán đứng đầu và được đánh dấu; chữ Giá · Thuế · Phí theo định dạng Việt Nam; giữ Giá đã gồm thuế phí (R-02-12-13); không trùng', () => {
+  const options = [
+    { id: 1, code: 'A1', name: 'A', serviceTypeName: 'Phòng', price: 500000, taxRate: 8, serviceCharge: 5.5, isNET: true },
+    { id: 9, code: 'B9', name: 'B', serviceTypeName: 'Khác', price: 300, taxRate: 10, serviceCharge: 0, isNET: false },
+  ];
+  const current = { isAssigned: true, serviceId: 9, serviceName: 'B cũ', price: 1, taxRate: 1, serviceCharge: 1, isNET: true };
+  const rows = util.choiceRowsOf(options, current);
+  assert.deepEqual(rows.map((r) => [r.id, r.isCurrent]), [[9, true], [1, false]]);
+  assert.deepEqual(rows[0], { id: 9, code: 'B9', name: 'B', typeName: 'Khác', priceText: '300', taxText: '10%', chargeText: '0%', isNET: false, isCurrent: true }, 'số mới từ danh sách, không lấy số cũ của dòng lưới');
+  assert.deepEqual([rows[1].priceText, rows[1].chargeText], ['500.000', '5,5%']);
+});
+
+test('choiceRowsOf: dịch vụ đang gán không còn trong danh sách vẫn hiện (lấy từ dòng lưới); không trùng; Gán mới không ghim gì', () => {
+  const listed = [{ id: 2, code: 'B', name: 'Ăn sáng', serviceTypeName: 'Ăn uống', price: 1, taxRate: 0, serviceCharge: 0, isNET: false }];
+  const current = { isAssigned: true, serviceId: 9, serviceName: 'Cũ', price: 1, taxRate: 0, serviceCharge: 0, isNET: false };
+  assert.deepEqual(util.choiceRowsOf(listed, current).map((r) => [r.id, r.typeName]), [[9, ''], [2, 'Ăn uống']]);
+  assert.equal(util.choiceRowsOf([], current)[0].name, 'Cũ');
+  assert.deepEqual(util.choiceRowsOf(listed, null).map((r) => [r.id, r.isCurrent]), [[2, false]]);
+  assert.deepEqual(util.choiceRowsOf([], { isAssigned: false, serviceId: 9 }), [], 'dòng chưa gán còn sót serviceId ⇒ không ghim');
+});
+
+test('typeItemsOf + filterChoiceRows: loại không trùng, xếp theo tiếng Việt; lọc theo tên HOẶC mã và theo loại, ô trống không lọc', () => {
+  const rows = [
+    { id: 1, code: 'DV01', name: 'Giặt ủi', typeName: 'Giặt là' },
+    { id: 2, code: 'DV02', name: 'Ăn sáng', typeName: 'Ăn uống' },
+    { id: 3, code: 'DV03', name: 'Ăn tối', typeName: 'Ăn uống' },
+    { id: 4, code: 'DV04', name: 'Cũ', typeName: '' },
+  ];
+  assert.deepEqual(util.typeItemsOf(rows), [{ id: 'Ăn uống', name: 'Ăn uống' }, { id: 'Giặt là', name: 'Giặt là' }]);
+  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const matches = (fields, keyword) => fields.some((f) => fold(f).includes(fold(keyword)));
+  const ids = (find) => util.filterChoiceRows(rows, find, matches).map((r) => r.id);
+  assert.deepEqual(ids({}), [1, 2, 3, 4]);
+  assert.deepEqual(ids({ name: 'an sang' }), [2], 'không cần gõ dấu');
+  assert.deepEqual(ids({ name: 'dv01' }), [1], 'khớp mã');
+  assert.deepEqual(ids({ typeName: 'Ăn uống' }), [2, 3]);
+  assert.deepEqual(ids({ typeName: 'Ăn uống', name: 'toi' }), [3]);
+  assert.deepEqual(ids({ name: '  ', typeName: '' }), [1, 2, 3, 4]);
+});
+
+test('priceModeOf: mọi dịch vụ giống nhau thì nói một lần ở tiêu đề cột; lẫn lộn, rỗng hoặc danh sách chạm trần ⇒ ghi từng dòng', () => {
+  const net = { isNET: true }, gross = { isNET: false };
+  assert.equal(util.priceModeOf([net, net], false), 'net');
+  assert.equal(util.priceModeOf([gross], false), 'gross');
+  assert.equal(util.priceModeOf([net, gross], false), 'mixed');
+  assert.equal(util.priceModeOf([], false), 'mixed');
+  assert.equal(util.priceModeOf([net, net], true), 'mixed', 'còn dịch vụ chưa thấy ⇒ không nói chung');
 });
 
 test('Định dạng Việt Nam: 10.5 → «10,5», phần trăm «10,5%»; trống / lạ ⇒ rỗng (lưới) hoặc «—» (khối xem trước)', () => {

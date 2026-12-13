@@ -15,7 +15,7 @@ root:
     route: SearchHotels
     permission: Index
     response: "List<HotelServiceBindingHotelOptionDTO>"
-    note: "Danh sách khách sạn ĐƯỢC PHÉP của người dùng do MÁY CHỦ trả (A-88): hiện CHỈ khách sạn của vai trò (H1 / A-83; Q-75 mở). Mục: Id · Code · Name · DisplayName."
+    note: "Danh sách khách sạn ĐƯỢC PHÉP của người dùng do MÁY CHỦ trả (A-88): hiện CHỈ khách sạn của vai trò (H1 / A-83; Q-75 mở). FE KHÔNG còn gọi từ 2026-12-13 (bỏ ô chọn Khách sạn — decisions #13); API giữ nguyên. Mục: Id · Code · Name · DisplayName."
 
   - action: SearchEligibleServices
     method: GET
@@ -23,7 +23,7 @@ root:
     permission: Index
     query: "HotelServiceBindingServiceLookupCommand"   # BindingCode (bắt buộc), HotelId, Key
     response: "List<HotelServiceBindingServiceOptionDTO>"
-    note: "R-02-12-10: dịch vụ thoả R-02-12-4 (cùng khách sạn, Revenue + RequireRoom, Status true) — riêng DEPOSIT thoả R-02-12-20 (loại Payment + PaymentKind Deposit, loại + dịch vụ Status true), IsDiscountTrans false, BillType 0, chưa gán cho mã khác (dịch vụ đang gán cho CHÍNH mã này vẫn hiện); CANCEL_FEE / COMPENSATION chỉ hiện thêm dịch vụ IsNET true. Tối đa 50 mục, lọc từ khoá Mã / Tên, Mã tăng dần. Mỗi mục kèm Giá · Thuế · Phí · IsNET để xem trước (R-02-12-13)."
+    note: "R-02-12-10: dịch vụ thoả R-02-12-4 (cùng khách sạn, Revenue + RequireRoom, Status true) — riêng DEPOSIT thoả R-02-12-20 (loại Payment + PaymentKind Deposit, loại + dịch vụ Status true), IsDiscountTrans false, BillType 0, chưa gán cho mã khác (dịch vụ đang gán cho CHÍNH mã này vẫn hiện); CANCEL_FEE / COMPENSATION chỉ hiện thêm dịch vụ IsNET true. Tối đa 500 mục (FE lọc theo tên + loại trên danh sách trả về, decisions #15), Key lọc Mã / Tên, Mã tăng dần. Mỗi mục kèm Giá · Thuế · Phí · IsNET để xem trước (R-02-12-13)."
 
   - action: SaveBinding
     method: POST

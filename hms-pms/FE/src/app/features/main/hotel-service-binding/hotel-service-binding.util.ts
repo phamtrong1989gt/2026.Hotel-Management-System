@@ -1,9 +1,9 @@
-// hotel-service-binding.util.ts — HÀM THUẦN của màn «Gán dịch vụ cấu hình» (KHÔNG import Angular / DOM ⇒ nạp được vào `node --test`, xem scripts/tests/hotel-service-binding.util.test.mjs): đọc phản hồi khách sạn / dịch vụ đủ điều kiện (fail-closed:
-// phần tử lạ bị bỏ), chọn khách sạn ban đầu của ô lọc, dựng thân SaveBinding, gắn chữ «Ý nghĩa» / hậu quả / nhãn «Chưa gán» cho sáu dòng, xem trước Giá · Thuế · Phí của dịch vụ đã chọn.
+// hotel-service-binding.util.ts — HÀM THUẦN của màn «Gán dịch vụ cấu hình» (KHÔNG import Angular / DOM ⇒ nạp được vào `node --test`, xem scripts/tests/hotel-service-binding.util.test.mjs): đọc phản hồi dịch vụ đủ điều kiện (fail-closed:
+// phần tử lạ bị bỏ), dựng thân SaveBinding, gắn chữ «Ý nghĩa» / hậu quả / nhãn «Chưa gán» cho các dòng, dựng dòng của bảng chọn dịch vụ.
 // Chỉ import tương đối (`./hotel-service-binding.model`) — loader test (`_ts-loader.mjs`) từ chối import không tương đối.
 
 import { BINDING_CODES, BINDING_PAYMENT_CODES, BINDING_REQUIRED_CODE } from './hotel-service-binding.model';
-import type { DeleteHotelServiceBindingParams, EligibleServiceOptionDTO, HotelOptionDTO, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
+import type { DeleteHotelServiceBindingParams, EligibleServiceOptionDTO, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
 
 /** Tên trường máy chủ gắn vào phong bì ERR-STATE khi dịch vụ đang gán đã đổi (BE `SaveHotelServiceBindingCommand.ExpectedServiceId` / `DeleteHotelServiceBindingCommand.ExpectedServiceId`). */
 export const STALE_BINDING_FIELD = 'ExpectedServiceId';
@@ -43,51 +43,18 @@ export function isBindingCode(v: unknown): boolean {
   return typeof v === 'string' && (BINDING_CODES as readonly string[]).includes(v);
 }
 
-/**
- * Danh sách khách sạn ĐƯỢC PHÉP từ phần `data` của SearchHotels: phần tử không phải đối tượng / thiếu `id` số dương bị bỏ; trùng `id` chỉ giữ một. `displayName` thiếu ⇒ «Mã - Tên». Tham số: `payload` giá trị bất kỳ.
- * Trả về: mảng mục (rỗng khi lạ).
- */
-export function hotelOptionsOf(payload: unknown): HotelOptionDTO[] {
-  if (!Array.isArray(payload)) return [];
-  const seen = new Set<number>();
-  const out: HotelOptionDTO[] = [];
-  for (const row of payload) {
-    if (row === null || typeof row !== 'object') continue;
-    const r = row as Partial<HotelOptionDTO>;
-    const id = numOrNull(r.id);
-    if (id === null || id <= 0 || seen.has(id)) continue;
-    seen.add(id);
-    const code = typeof r.code === 'string' ? r.code : '';
-    const name = typeof r.name === 'string' ? r.name : '';
-    const display = typeof r.displayName === 'string' && r.displayName.trim() ? r.displayName : [code, name].filter(Boolean).join(' - ');
-    out.push({ id, code, name, displayName: display, isCurrent: r.isCurrent === true });
-  }
-  return out;
-}
-
-/**
- * Khách sạn CHỌN SẴN ở ô lọc lúc mở màn (A-88): khách sạn đánh dấu `isCurrent` (của vai trò); không có mà danh sách chỉ MỘT mục ⇒ mục đó; còn lại ⇒ null (để máy chủ dùng khách sạn của vai trò).
- * Tham số: `hotels` danh sách đã đọc. Trả về: Id khách sạn hoặc null.
- */
-export function initialHotelId(hotels: readonly HotelOptionDTO[]): number | null {
-  const current = hotels.find((h) => h.isCurrent);
-  if (current) return current.id;
-  return hotels.length === 1 ? hotels[0].id : null;
-}
-
-/** Giá trị ô chọn Khách sạn → Id số dương hoặc null ('' của mục «tất cả» / chuỗi lạ ⇒ null). Tham số: `v` giá trị ô chọn phát ra. Trả về: Id hoặc null. */
-export function hotelIdOrNull(v: unknown): number | null {
+/** Id số dương hoặc null ('' / 0 / âm / chuỗi lạ ⇒ null). Tham số: `v` giá trị bất kỳ. Trả về: Id hoặc null. */
+export function positiveIdOrNull(v: unknown): number | null {
   const n = numOrNull(v);
   return n !== null && n > 0 ? n : null;
 }
 
 /**
- * Thân SaveBinding từ giá trị hộp Gán / Đổi: `hotelId` là LỰA CHỌN (khoá, lấy từ ô lọc); `bindingCode` cắt khoảng trắng; `serviceId` chỉ nhận số dương (trống ⇒ null ⇒ máy chủ báo REQUIRED, KHÔNG mặc định).
- * Mọi khoá luôn có mặt (null tường minh). Tham số: `hotelId`, `bindingCode`, `serviceId` giá trị thô. Trả về: lệnh.
+ * Thân SaveBinding từ giá trị hộp Gán / Đổi: `bindingCode` cắt khoảng trắng; `serviceId` chỉ nhận số dương (trống ⇒ null ⇒ máy chủ báo REQUIRED, KHÔNG mặc định). KHÔNG mang khách sạn (máy chủ suy từ vai trò).
+ * Mọi khoá luôn có mặt (null tường minh). Tham số: `bindingCode`, `serviceId`, `expectedServiceId` giá trị thô. Trả về: lệnh.
  */
-export function buildSavePayload(hotelId: unknown, bindingCode: unknown, serviceId: unknown, expectedServiceId: number | null = null): SaveHotelServiceBindingPayload {
-  const sid = numOrNull(serviceId);
-  return { hotelId: hotelIdOrNull(hotelId), bindingCode: typeof bindingCode === 'string' ? bindingCode.trim() : '', serviceId: sid !== null && sid > 0 ? sid : null, expectedServiceId: hotelIdOrNull(expectedServiceId) };
+export function buildSavePayload(bindingCode: unknown, serviceId: unknown, expectedServiceId: number | null = null): SaveHotelServiceBindingPayload {
+  return { bindingCode: typeof bindingCode === 'string' ? bindingCode.trim() : '', serviceId: positiveIdOrNull(serviceId), expectedServiceId: positiveIdOrNull(expectedServiceId) };
 }
 
 /**
@@ -95,19 +62,15 @@ export function buildSavePayload(hotelId: unknown, bindingCode: unknown, service
  * Tham số: `row` dòng của lưới (có thể null). Trả về: Id hoặc null.
  */
 export function expectedServiceIdOf(row: Pick<HotelServiceBindingDTO, 'isAssigned' | 'serviceId'> | null | undefined): number | null {
-  return row?.isAssigned === true ? hotelIdOrNull(row.serviceId) : null;
+  return row?.isAssigned === true ? positiveIdOrNull(row.serviceId) : null;
 }
 
 /**
- * Tham số query của Bỏ gán: `hotelId` (lựa chọn, CHỤP lúc bấm — không phải khách sạn đang chọn lúc gửi) + `expectedServiceId`; khoá null bị BỎ (không gửi «null» thành chữ). Tham số: giá trị thô. Trả về: bản ghi query.
+ * Tham số query của Bỏ gán: `expectedServiceId` (dịch vụ đang thấy); trống ⇒ BỎ khoá (không gửi «null» thành chữ). Tham số: giá trị thô. Trả về: bản ghi query.
  */
-export function deleteParamsOf(hotelId: unknown, expectedServiceId: unknown): DeleteHotelServiceBindingParams {
-  const out: DeleteHotelServiceBindingParams = {};
-  const h = hotelIdOrNull(hotelId);
-  const e = hotelIdOrNull(expectedServiceId);
-  if (h !== null) out.hotelId = h;
-  if (e !== null) out.expectedServiceId = e;
-  return out;
+export function deleteParamsOf(expectedServiceId: unknown): DeleteHotelServiceBindingParams {
+  const e = positiveIdOrNull(expectedServiceId);
+  return e === null ? {} : { expectedServiceId: e };
 }
 
 /** Phong bì ghi là ERR-STATE «dòng đã được người khác thay đổi» (trường `ExpectedServiceId`, không phân biệt hoa / thường). Tham số: `m` kết quả đã chuẩn hoá của adapter. Trả về: true ⇒ nạp lại bảng, KHÔNG đặt lỗi dưới ô. */
@@ -116,8 +79,7 @@ export function isStaleBindingReply(m: { ok: boolean; field?: string | null } | 
 }
 
 /**
- * Ngữ cảnh đổi (`onContextChanged`, sự kiện `account`) — khuôn Floor (A-140 C7, lessons #25): cùng đơn vị ⇒ `reload` (tải lại bảng, GIỮ khách sạn đang chọn); đơn vị khác ⇒ `reset` (khách sạn khác: tăng lượt, bỏ `hotelId` cũ — Id cũ ngoài tập được phép ⇒ 403 đá /error —,
- * nạp LẠI danh sách khách sạn rồi tải bảng của khách sạn mới); sự kiện khác ⇒ `ignore`. Tham số: `kind` loại sự kiện; `loadedDepartment` đơn vị ứng với dữ liệu đang hiện; `currentDepartment` đơn vị hiện tại. Trả về: việc cần làm.
+ * Ngữ cảnh đổi (`onContextChanged`, sự kiện `account`) — khuôn Floor (A-140 C7, lessons #25): cùng đơn vị ⇒ `reload` (tải lại bảng); đơn vị khác ⇒ `reset` (khách sạn khác: tăng lượt, bỏ dòng cũ rồi tải bảng của khách sạn mới); sự kiện khác ⇒ `ignore`. Tham số: `kind` loại sự kiện; `loadedDepartment` đơn vị ứng với dữ liệu đang hiện; `currentDepartment` đơn vị hiện tại. Trả về: việc cần làm.
  */
 export function contextChangeAction(kind: unknown, loadedDepartment: number | null | undefined, currentDepartment: number | null | undefined): 'ignore' | 'reload' | 'reset' {
   if (kind !== 'account') return 'ignore';
@@ -126,20 +88,11 @@ export function contextChangeAction(kind: unknown, loadedDepartment: number | nu
 
 /**
  * Hộp Gán / Đổi đang mở mà ngữ cảnh đổi: có KHOÁ hộp NGAY lượt này không (A-145, khuôn room-connection-pick — lessons #25). Chỉ sự kiện `account` mà đơn vị KHÁC lúc mở hộp (khách sạn THẬT SỰ đổi, cùng
- * nghĩa `sameHotel`: null = 0) và hộp CHƯA khoá ⇒ true (bật `hotelChanged`: ô chọn Dịch vụ khoá + ngừng gọi SearchEligibleServices với khách sạn cũ — tránh 403 ⇒ /error + sự kiện bảo mật giả —, footer chỉ còn Đóng, báo MỘT lần).
+ * nghĩa `sameHotel`: null = 0) và hộp CHƯA khoá ⇒ true (bật `hotelChanged`: nút chọn khoá, «Thử lại» ẩn — không gọi SearchEligibleServices với khách sạn cũ, tránh 403 ⇒ /error + sự kiện bảo mật giả —, footer chỉ còn Đóng, báo MỘT lần).
  * Làm mới tài khoản cùng đơn vị, sự kiện khác, hoặc đã khoá ⇒ false. Tham số: `kind` loại sự kiện; `locked` hộp đã khoá chưa; `openedDepartment` đơn vị lúc mở hộp; `currentDepartment` đơn vị hiện tại. Không tác dụng phụ.
  */
 export function dialogShouldLock(kind: unknown, locked: boolean, openedDepartment: number | null | undefined, currentDepartment: number | null | undefined): boolean {
   return kind === 'account' && !locked && (openedDepartment ?? 0) !== (currentDepartment ?? 0);
-}
-
-/**
- * Áp danh sách khách sạn (SearchHotels) về muộn: chỉ áp khi còn ĐÚNG lượt khách sạn lúc gọi (đổi khách sạn giữa chừng ⇒ bỏ, không chọn sẵn Id của khách sạn cũ); áp ⇒ giữ `hotelId` người dùng đã chọn, chưa chọn ⇒ `initialHotelId`.
- * SearchHotels lỗi ⇒ `list` rỗng ⇒ `hotelId` giữ nguyên (null = khách sạn của vai trò — máy chủ tự suy), KHÔNG rơi về Id cũ. Tham số: `startTurn` / `currentTurn` lượt; `currentHotelId` ô lọc hiện tại; `list` danh sách. Trả về: `null` = bỏ; ngược lại trạng thái mới.
- */
-export function acceptHotels(startTurn: number, currentTurn: number, currentHotelId: number | null, list: readonly HotelOptionDTO[]): { hotels: HotelOptionDTO[]; hotelId: number | null } | null {
-  if (startTurn !== currentTurn) return null;
-  return { hotels: [...list], hotelId: currentHotelId ?? initialHotelId(list) };
 }
 
 /**
@@ -168,22 +121,71 @@ export function eligibleOptionsOf(payload: unknown): EligibleServiceOptionDTO[] 
   return out;
 }
 
-/** Bốn giá trị xem trước (R-02-12-13) của dịch vụ đã chọn ở hộp Gán / Đổi. */
-export interface ServicePreview { price: number; taxRate: number; serviceCharge: number; isNET: boolean; }
+/** Số mục tối đa máy chủ trả (SearchEligibleServices) — trả đủ chừng này thì có thể còn dịch vụ chưa thấy. */
+export const CHOICE_LIMIT = 500;
+
+/** Cách nói «Giá đã gồm thuế phí» của bảng chọn: `net` / `gross` — mọi dịch vụ giống nhau, nói MỘT lần ở tiêu đề cột; `mixed` — ghi ở từng dòng. */
+export type PriceMode = 'net' | 'gross' | 'mixed';
+
+/** Tham số: `rows` các dòng của lượt nạp đầu; `truncated` danh sách đã chạm trần (còn dịch vụ chưa thấy ⇒ không được nói chung). Trả về: cách nói; rỗng ⇒ `mixed`. */
+export function priceModeOf(rows: readonly { isNET: boolean }[], truncated: boolean): PriceMode {
+  if (truncated || rows.length === 0) return 'mixed';
+  if (rows.every((r) => r.isNET)) return 'net';
+  return rows.every((r) => !r.isNET) ? 'gross' : 'mixed';
+}
+
+/** Một dòng của bảng chọn dịch vụ ở hộp Gán / Đổi: chữ đã định dạng theo tiếng Việt + Giá · Thuế · Phí · Giá đã gồm thuế phí (R-02-12-13). */
+export interface ServiceChoiceRow {
+  id: number;
+  /** Mã dịch vụ: KHÔNG hiện, chỉ để ô lọc khớp được. */
+  code: string;
+  name: string;
+  /** Tên loại dịch vụ ('' khi dịch vụ đang gán không còn trong danh sách). */
+  typeName: string;
+  priceText: string;
+  taxText: string;
+  chargeText: string;
+  isNET: boolean;
+  /** Dịch vụ ĐANG GÁN cho mục này. */
+  isCurrent: boolean;
+}
+
+/** Phần của dòng lưới cần để dựng dòng «Đang gán» khi danh sách đủ điều kiện không trả nó. */
+export type CurrentBinding = Pick<HotelServiceBindingDTO, 'isAssigned' | 'serviceId' | 'serviceName' | 'price' | 'taxRate' | 'serviceCharge' | 'isNET'>;
 
 /**
- * Giá · Thuế · Phí · IsNET để XEM TRƯỚC của dịch vụ đang chọn: tìm trong danh sách đủ điều kiện theo `serviceId`; không có (vd dịch vụ đang gán nhưng danh sách tìm không trả) ⇒ dùng chính dòng đang Đổi nếu khớp Id;
- * còn lại ⇒ null (khối xem trước ẩn). Tham số: `serviceId` dịch vụ đang chọn; `options` danh sách đủ điều kiện; `current` dòng đang Đổi (null khi Gán). Trả về: bản xem trước hoặc null.
+ * Dòng của bảng chọn: dịch vụ ĐANG GÁN đứng đầu (lấy từ danh sách nếu có, không thì từ chính dòng lưới — dịch vụ không còn đủ điều kiện vẫn phải thấy), rồi phần còn lại theo thứ tự máy chủ. Không trùng Id.
+ * Tham số: `options` danh sách đủ điều kiện; `current` dòng lưới (null / chưa gán ⇒ không ghim). Trả về: mảng dòng MỚI.
  */
-export function previewOf(serviceId: unknown, options: readonly EligibleServiceOptionDTO[], current: Pick<HotelServiceBindingDTO, 'serviceId' | 'price' | 'taxRate' | 'serviceCharge' | 'isNET'> | null): ServicePreview | null {
-  const id = numOrNull(serviceId);
-  if (id === null || id <= 0) return null;
-  const hit = options.find((o) => o.id === id);
-  if (hit) return { price: hit.price, taxRate: hit.taxRate, serviceCharge: hit.serviceCharge, isNET: hit.isNET };
-  if (current && numOrNull(current.serviceId) === id) {
-    return { price: current.price ?? 0, taxRate: current.taxRate ?? 0, serviceCharge: current.serviceCharge ?? 0, isNET: current.isNET === true };
+export function choiceRowsOf(options: readonly EligibleServiceOptionDTO[], current: CurrentBinding | null | undefined): ServiceChoiceRow[] {
+  const currentId = current?.isAssigned ? positiveIdOrNull(current.serviceId) : null;
+  const ordered: EligibleServiceOptionDTO[] = [];
+  if (currentId !== null && current) {
+    ordered.push(options.find((o) => o.id === currentId) ?? {
+      id: currentId, code: '', name: current.serviceName, displayName: current.serviceName, serviceTypeName: '',
+      price: current.price ?? 0, taxRate: current.taxRate ?? 0, serviceCharge: current.serviceCharge ?? 0, isNET: current.isNET === true,
+    });
   }
-  return null;
+  ordered.push(...options);
+  const seen = new Set<number>();
+  return ordered.filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true))).map((o) => ({
+    id: o.id, code: o.code, name: o.name, typeName: o.serviceTypeName, priceText: formatVnNumber(o.price), taxText: formatPercent(o.taxRate), chargeText: formatPercent(o.serviceCharge), isNET: o.isNET, isCurrent: o.id === currentId,
+  }));
+}
+
+/** Mục của ô lọc «Loại»: các tên loại có trong danh sách, không trùng, xếp theo tiếng Việt. Tham số: `rows` dòng của bảng. Trả về: mảng `{ id, name }` (id = tên loại). */
+export function typeItemsOf(rows: readonly { typeName: string }[]): { id: string; name: string }[] {
+  return [...new Set(rows.map((r) => r.typeName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')).map((t) => ({ id: t, name: t }));
+}
+
+/**
+ * Lọc dòng của bảng chọn theo hàng lọc: `name` = chữ gõ (khớp Tên hoặc Mã), `typeName` = loại đã chọn; ô trống ⇒ không lọc theo ô đó.
+ * Tham số: `rows` mọi dòng; `find` giá trị hàng lọc; `matches` hàm so khớp chữ (màn truyền `matchVi` của lõi — không phân biệt dấu). Trả về: mảng MỚI.
+ */
+export function filterChoiceRows(rows: readonly ServiceChoiceRow[], find: Record<string, unknown>, matches: (fields: string[], keyword: string) => boolean): ServiceChoiceRow[] {
+  const keyword = String(find['name'] ?? '').trim();
+  const type = String(find['typeName'] ?? '');
+  return rows.filter((r) => (type === '' || r.typeName === type) && (keyword === '' || matches([r.name, r.code], keyword)));
 }
 
 /** Chữ FE (đã dịch) cho sáu dòng: ý nghĩa + hậu quả theo từng mã (`meaning` / `consequence` do nơi gọi tra từ i18n) và hai nhãn cố định. */

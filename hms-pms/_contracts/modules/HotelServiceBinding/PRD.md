@@ -21,7 +21,7 @@ status: reviewed
 - **Rủi ro chính:** (1) lệnh nhận `hotelId` như LỰA CHỌN (A-88) — phải kiểm thuộc tập được phép, khác ⇒ 403; hiện tập = khách sạn của vai trò (Q-75 mở) `[NEEDS CONFIRMATION: Q-75]`; (2) khoá tổ hợp ⇒ không dùng hàm theo `Id` của repository.
 
 ## 1. Mục đích
-Màn riêng route `hotel-service-binding`: bảng SÁU dòng cố định, Gán / Đổi / Bỏ gán từng mã. Đầu màn có ô lọc **Khách sạn** do máy chủ trả theo quyền; hộp Gán / Đổi có ô Khách sạn chọn sẵn theo ô lọc và KHOÁ. Không Excel, không phân trang.
+Màn riêng route `hotel-service-binding`: bảng SÁU dòng cố định, Gán / Đổi / Bỏ gán từng mã. KHÔNG ô chọn Khách sạn (dev 2026-12-13, decisions #13): khách sạn = đơn vị của vai trò, máy chủ tự suy. Cột «Mã cấu hình» ẩn mặc định; hộp và câu báo nêu ý nghĩa, không nêu mã. Không Excel, không phân trang.
 
 ## 5. Functions / Endpoints (5 action)
 | Action | Quyền | Luật |
@@ -47,6 +47,6 @@ Khoá tổ hợp `(HotelId, BindingCode)`, KHÔNG `Id` ⇒ nhật ký ghi bằng
 ## 12. Screen inventory
 | Màn | Loại | uses |
 |---|---|---|
-| HotelServiceBindingList (G1) | list cố định 6 dòng | GetBindings · SearchHotels · DeleteBinding |
+| HotelServiceBindingList (G1) | list cố định 6 dòng | GetBindings · DeleteBinding |
 | HotelServiceBindingForm (G2) | form-dialog·dual `dialog-md` | SaveBinding · SearchEligibleServices |
 | Xác nhận Bỏ gán (G3) | confirm `dialog-md` (extraScreens) | DeleteBinding |

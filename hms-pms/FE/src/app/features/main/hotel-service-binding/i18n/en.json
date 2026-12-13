@@ -4,13 +4,7 @@
     "title-l": "Configuration service bindings",
     "modal-create": "Assign service",
     "modal-edit": "Change service",
-    "hotelFilter": "Hotel",
-    "hotelPlaceholder": "Hotel of the current role",
-    "hotelSearch": "Type the hotel code or name",
-    "hotelId": "Hotel",
     "serviceId": "Service",
-    "servicePlaceholder": "Pick a service",
-    "serviceSearch": "Type the service code or name",
     "bindingCode": "Configuration code",
     "meaning": "Meaning",
     "serviceCode": "Service code",
@@ -23,7 +17,7 @@
     "requiredForReadiness": "Required to pass the readiness check",
     "unassignDone": "Unassigned",
     "empty": "No configuration data",
-    "emptyHint": "The configuration table always has seven codes; reload the screen.",
+    "emptyHint": "The configuration table always has seven items; reload the screen.",
     "loadError": {
       "title": "Could not load the configuration service bindings",
       "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
@@ -62,32 +56,44 @@
       }
     },
     "dialog": {
-      "titleAssign": "Assign a service to {{code}} — {{meaning}}",
-      "titleChange": "Change the service of {{code}} — {{meaning}}"
+      "titleAssign": "Assign service — {{meaning}}",
+      "titleChange": "Change service — {{meaning}}"
     },
     "note": {
-      "hotelLocked": "The hotel follows the filter at the top of the screen and cannot be changed in this box.",
-      "noEligible": "No suitable service for this configuration. The service must be a revenue service of a type that requires a room, in use, billed as one line, not a Discount transaction and not bound to another code; for Cancellation fee and Compensation, Price includes tax and charge must be on.",
-      "pricingReadonly": "To change price, tax or charge, use the Change price, tax, charge button on the Service screen.",
-      "noEligibleDeposit": "No suitable service for this setting. The service must belong to a Payment service type whose payment kind is Deposit, both active, single-line bill, not a Discount transaction and not bound to another code."
-    },
-    "preview": {
-      "price": "List price",
-      "taxRate": "Tax rate",
-      "serviceCharge": "Service charge",
-      "isNET": "Price includes tax and charge"
+      "noEligible": "No suitable service for this configuration. The service must be a revenue service of a type that requires a room, in use, billed as one line, not a Discount transaction and not bound to another item; for Cancellation fee and Compensation, Price includes tax and charge must be on.",
+      "pricingReadonly": "Change price, tax and charge on the Services screen.",
+      "noEligibleDeposit": "No suitable service for this setting. The service must belong to a Payment service type whose payment kind is Deposit, both active, single-line bill, not a Discount transaction and not bound to another item.",
+      "effectChange": "Amounts already posted keep the old service.",
+      "onlyCurrent": "No other eligible service yet. Add a suitable one on the Services screen."
     },
     "confirm": {
       "unassign": {
         "title": "Unassign the service?",
-        "target": "Configuration code {{code}} is assigned to service {{service}}.",
+        "target": "«{{meaning}}» is assigned to service {{service}}.",
         "history": "Transactions already posted keep the old service.",
         "ok": "Unassign",
         "cancel": "Cancel"
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "Pick the service that stands for each of the seven codes: the six things the system posts money for by itself (room charge by day, room charge by hour, early arrival surcharge, late departure surcharge, cancellation fee and compensation) and the deposit method. DEPOSIT is the deposit method pre-selected on the Create reservation form, not something the system posts by itself. Done once when the hotel is set up, rarely edited afterwards.\nPick the hotel in the filter at the top (for now only the hotel of your role). Press Assign on an unassigned row, Change or Unassign on an assigned row. Room charge by day is the only code required for the hotel to pass the readiness check; any other unassigned code only blocks what needs that code.\nChanging or unassigning only affects transactions posted afterwards; transactions already posted keep the old service. A service that is assigned cannot be set to Not in use or deleted on the Service screen.",
-    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted)."
+    "helpBody": "Pick the service that stands for each of the seven items: the six things the system posts money for by itself (room charge by day, room charge by hour, early arrival surcharge, late departure surcharge, cancellation fee and compensation) and the deposit method. Deposit is the method pre-selected on the Create reservation form, not something the system posts by itself. Done once when the hotel is set up, rarely edited afterwards.\nPress Assign on an unassigned row, Change or Unassign on an assigned row. Room charge by day is the only item required for the hotel to pass the readiness check; any other unassigned item only blocks what needs that item.\nChanging or unassigning only affects transactions posted afterwards; transactions already posted keep the old service. A service that is assigned cannot be set to Not in use or deleted on the Service screen.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
+    "choice": {
+      "pick": "Select",
+      "pickAria": "Select service {{name}}",
+      "current": "Current",
+      "tax": "Tax",
+      "charge": "Charge",
+      "net": "tax and charge included",
+      "gross": "tax and charge excluded",
+      "loading": "Loading services…",
+      "notFound": "No matching service",
+      "loadFailed": "Could not load the service list.",
+      "retry": "Retry",
+      "priceNet": "Price (tax included)",
+      "priceGross": "Price (before tax)",
+      "type": "Type",
+      "selected": "Selected: {{name}}"
+    }
   }
 }
