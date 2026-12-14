@@ -1,83 +1,115 @@
-// ticket-price-for-hour.util.ts — HÀM THUẦN của màn giá theo giờ (F-04-02): kiểm giá, dựng thân lệnh, khoá công tắc Hoạt động, tiêu đề đang bật khác, cảnh báo thiếu mốc, giá bất thường, tham số giá giờ.
-// Không phụ thuộc Angular (chỉ import kiểu + hằng) để bài thử node nạp được (scripts/tests/ticket-price-for-hour-*.test.mjs).
+// ticket-price-for-hour.util.ts — HÀM THUẦN của màn «Giá theo giờ» (F-04-02): trạng thái giá từng loại phòng, bảng đang xem, bảng mới, thân lệnh lưu cả bảng, giữ bản không đổi khi nạp lại,
+// giá bất thường và tham số giá giờ. Không phụ thuộc Angular để bài thử node nạp được (scripts/tests/ticket-price-for-hour-*.test.mjs).
 
-import {
-  HOUR_MODE_LARGEST, HOUR_MODE_SMALLEST,
-} from './ticket-price-for-hour.model';
 import type {
-  TicketPriceForHourDTO, TicketPriceHourSettingDTO, TicketPriceHourSettingWarningsDTO,
+  SaveTicketPriceForHourTableCommand, TicketPriceForHourTierCommand, TicketPriceForHourGroupDTO, TicketPriceForHourRoomDTO, TicketPriceHourSettingDTO, TicketPriceHourSettingWarningsDTO,
 } from './ticket-price-for-hour.model';
-import { RATE_PRICE_FIELDS, isActiveLocked as lockedByItems, numOrNull, ratePriceValidator } from '../../shared/rate-price.util';
+import { numOrNull, ratePriceValidator } from '../../shared/rate-price.util';
 import { editStamp } from '../../shared/catalog-edit-stamp.util';
-import type { RatePriceField, RatePriceWarning, RateTierValue } from '../../shared/rate-price.util';
+import { HOUR_BOARD_DAYS } from './parts/tpfh-board.model';
+import type { HourBoardDay, TpfhBoardSave, TpfhRoomStatus, TpfhRoomView, TpfhTable, TpfhTierDraft } from './parts/tpfh-board.model';
+import { gapUpTo, validHours } from './parts/tpfh-tier-range.util';
 
-// Phần chung với phụ phí đến sớm / về muộn nằm ở features/shared/rate-price.util; tệp này xuất lại dưới tên của màn.
-export { buildEditPayload, decideActive, decideName, findAbnormalPrices, findOtherActive, isZeroPrice, numOrNull, syncActiveSwitch } from '../../shared/rate-price.util';
-
-/** Bảy ô giá theo ĐÚNG thứ tự màn: Chủ nhật, Thứ hai … Thứ bảy (UI-04-02-9). */
-export const HOUR_PRICE_FIELDS = RATE_PRICE_FIELDS;
-
-/** Tên một ô giá. */
-export type HourPriceField = RatePriceField;
+// Phần chung với phụ phí đến sớm / về muộn nằm ở features/shared/rate-price.util; tệp này xuất lại để màn chỉ nhập một nơi.
+export { findAbnormalPrices, isZeroPrice, numOrNull } from '../../shared/rate-price.util';
 
 /** Validator một ô giá (R-04-02-17): số lẻ, âm, quá trần bị TỪ CHỐI kèm câu của màn. */
 export const priceValidator = ratePriceValidator('ticket-price-for-hour.priceInvalid');
 
-/** Giá trị form của hộp tiêu đề (getRawValue). */
-export interface HourHeaderForm {
-  name?: string | null;
-  roomTypeId?: number | null;
-  partnerGroupId?: number | null;
-  isActive?: boolean | null;
+/** Bảy ô giá còn trống. */
+export function emptyPrices(): Record<HourBoardDay, number | null> {
+  return Object.fromEntries(HOUR_BOARD_DAYS.map((day) => [day, null])) as Record<HourBoardDay, number | null>;
 }
 
-/** Thân lệnh THÊM tiêu đề: chỉ tên (đã cắt), loại phòng, nhóm — KHÔNG mang `isActive` (R-04-02-9). */
-export function buildCreatePayload(value: HourHeaderForm): { name: string; roomTypeId: number | null; partnerGroupId: number | null } {
-  return { name: (value.name ?? '').trim(), roomTypeId: numOrNull(value.roomTypeId), partnerGroupId: numOrNull(value.partnerGroupId) };
-}
-
-/** Số mốc theo bản chi tiết; chưa biết (bản của lưới chưa có số đếm) ⇒ null. */
-export function itemCountOf(dto: Partial<TicketPriceForHourDTO> | null | undefined): number | null {
-  return numOrNull(dto?.itemCount);
-}
-
-/** Công tắc Hoạt động có bị KHOÁ không (R-04-02-9/10, UI-04-02-7): luật chung `isActiveLocked` với số mốc của tiêu đề. */
-export function isActiveLocked(isCreate: boolean, dto: Partial<TicketPriceForHourDTO> | null | undefined): boolean {
-  return lockedByItems(isCreate, dto, itemCountOf(dto));
-}
-
-/** Dải cảnh báo thiếu mốc trên bảng mốc: khoá i18n + tham số. */
-export interface HourTierWarning {
-  key: string;
-  params: Record<string, unknown>;
+/** Bảng đang xem của một loại phòng: bảng được chọn, không có thì bảng đang áp dụng, không có nữa thì bảng đầu; chưa có bảng ⇒ null. */
+export function tableOf<T extends TpfhTable>(tables: readonly T[], roomTypeId: number | null, tableId: number | null): T | null {
+  const list = tables.filter((t) => t.roomTypeId === roomTypeId);
+  return list.find((t) => t.id === tableId) ?? list.find((t) => t.isActive) ?? list[0] ?? null;
 }
 
 /**
- * Cảnh báo thiếu mốc (R-04-02-28), chỉ cho tiêu đề ĐANG BẬT: (a) chưa có mốc nào ⇒ nêu loại phòng và nhóm; (b) máy chủ trả số giờ thiếu (cách chọn 1, mốc nhỏ nhất lớn hơn 1) ⇒ «từ 1 đến N».
- * Không cảnh báo ⇒ null.
+ * Cột loại phòng: mỗi loại một trạng thái theo bảng ĐANG ÁP DỤNG của nhóm đang xem — chưa có bảng · có bảng nhưng tắt · áp dụng mà chưa có mốc ·
+ * áp dụng mà thiếu giá giờ đầu (cách «mốc thấp hơn», R-04-02-28) · đủ. Tham số: loại phòng, mọi bảng của nhóm, cách chọn mốc.
  */
-export function tierWarningOf(dto: Partial<TicketPriceForHourDTO> | null | undefined): HourTierWarning | null {
-  if (dto?.isActive !== true) return null;
-  if (itemCountOf(dto) === 0) {
-    return { key: 'ticket-price-for-hour.missing.noItems', params: { roomType: dto.roomTypeName ?? '', group: dto.partnerGroupName ?? '' } };
-  }
-  const to = numOrNull(dto.missingToHour);
-  return to !== null && to > 0 ? { key: 'ticket-price-for-hour.missing.range', params: { to } } : null;
+export function roomViews(rooms: readonly TicketPriceForHourRoomDTO[], tables: readonly TpfhTable[], mode: number): TpfhRoomView[] {
+  return rooms.map((room) => {
+    const active = tables.find((t) => t.roomTypeId === room.id && t.isActive);
+    const shown = tableOf(tables, room.id, null);
+    let status: TpfhRoomStatus = 'none';
+    if (active) {
+      status = !active.items.length ? 'noTier' : gapUpTo(validHours(active.items.map((item) => item.hour)), mode) !== null ? 'gap' : 'ok';
+    } else if (shown) {
+      status = 'off';
+    }
+    return { id: room.id, name: room.name, stopped: !room.status, status, tiers: shown?.items.length ?? 0 };
+  });
 }
 
-/** Giá trị form của hộp mốc. */
-export type HourItemForm = RateTierValue;
-
-/** Thân lệnh ghi mốc: tiêu đề cha do màn truyền (không lấy từ ô nhập), giờ + bảy giá; `id` chỉ khi Sửa. */
-export function buildItemPayload(value: HourItemForm, context: { headerId: number; id?: number | null }): Record<string, number | null> {
-  const payload: Record<string, number | null> = { ticketPriceForHourId: context.headerId, hour: numOrNull(value.hour) };
-  for (const field of HOUR_PRICE_FIELDS) payload[field] = numOrNull(value[field]);
-  if (context.id) payload['id'] = context.id;
-  return payload;
+/** Bảng mới chưa lưu của một (loại phòng, nhóm): hai mốc 1 và 2 giờ để trống giá; bật sẵn khi chưa có bảng nào đang áp dụng (dev duyệt 2026-12-13). */
+export function draftTable(roomTypeId: number, partnerGroupId: number, roomName: string, groupName: string, tables: readonly TpfhTable[]): TpfhTable {
+  const siblings = tables.filter((t) => t.roomTypeId === roomTypeId && t.partnerGroupId === partnerGroupId);
+  const blank = (hour: number): TpfhTierDraft => ({ id: 0, hour, ...emptyPrices() });
+  return {
+    id: 0,
+    roomTypeId,
+    partnerGroupId,
+    name: `${roomName} · ${groupName}${siblings.length ? ` (${siblings.length + 1})` : ''}`,
+    isActive: !siblings.some((t) => t.isActive),
+    items: [blank(1), blank(2)],
+  };
 }
 
-/** Một điểm bất thường của giá mốc (R-04-02-18). */
-export type HourPriceWarning = RatePriceWarning;
+/**
+ * Thân lệnh lưu cả bảng. Bảng mới mà tên còn nguyên tên gợi ý ⇒ gửi TRỐNG để máy chủ tự đặt (và tự thêm «(n)» khi trùng). Sửa ⇒ kèm mốc của bản ĐANG SỬA.
+ * Mốc mới gửi `id` null; ô trống giữ null (không thành 0).
+ */
+export function savePayload(table: TpfhTable, value: TpfhBoardSave): SaveTicketPriceForHourTableCommand {
+  const isNew = !table.id;
+  return {
+    id: isNew ? null : table.id,
+    roomTypeId: table.roomTypeId,
+    partnerGroupId: table.partnerGroupId,
+    name: isNew && value.name === table.name ? '' : value.name,
+    isActive: value.isActive,
+    items: value.items.map((item): TicketPriceForHourTierCommand => ({
+      id: item.id || null,
+      hour: numOrNull(item.hour),
+      ...(Object.fromEntries(HOUR_BOARD_DAYS.map((day) => [day, numOrNull(item[day])])) as Record<HourBoardDay, number | null>),
+    })),
+    expectedUpdatedDate: isNew ? null : editStamp(table),
+  };
+}
+
+/** Hai danh sách mốc cùng giờ và cùng bảy giá (không xét Id và thứ tự). */
+export function sameTiers(a: readonly Pick<TpfhTierDraft, 'hour' | HourBoardDay>[], b: readonly Pick<TpfhTierDraft, 'hour' | HourBoardDay>[]): boolean {
+  const key = (list: typeof a) => list.map((t) => [t.hour, ...HOUR_BOARD_DAYS.map((day) => t[day])].join('|')).sort().join(';');
+  return key(a) === key(b);
+}
+
+/** Danh sách bảng sau khi máy chủ lưu `saved`: thay / thêm theo Id; `saved` đang áp dụng thì bảng đang áp dụng khác của cùng loại phòng tắt (R-04-02-11). Cùng một nhóm đối tác. */
+export function withSaved<T extends TpfhTable>(tables: readonly T[], saved: T): T[] {
+  const others = tables
+    .filter((t) => t.id !== saved.id)
+    .map((t) => (saved.isActive && t.isActive && t.roomTypeId === saved.roomTypeId ? { ...t, isActive: false } : t));
+  return [...others, saved].sort((a, b) => a.id - b.id);
+}
+
+/** Nạp lại: bảng có CÙNG mốc phiên bản giữ nguyên đối tượng cũ (lưới không dựng lại, không mất ô đang gõ); bảng đã đổi lấy bản mới. */
+export function keepUnchanged<T extends TpfhTable>(previous: readonly T[], next: readonly T[]): T[] {
+  return next.map((table) => {
+    const old = previous.find((p) => p.id === table.id);
+    const stamp = editStamp(table);
+    return old && stamp !== null && editStamp(old) === stamp ? old : table;
+  });
+}
+
+/** Lựa chọn của ô «Nhóm đối tác»: thêm hậu tố cho nhóm đã ngừng sử dụng và nhóm chưa có giá giờ đang áp dụng (R-04-02-29). */
+export function groupChoices(groups: readonly TicketPriceForHourGroupDTO[], suffix: { noPrice: string; stopped: string }): { id: number; name: string }[] {
+  return groups.map((group) => ({
+    id: group.id,
+    name: [group.name, group.status ? '' : suffix.stopped, group.hasActivePrice ? '' : suffix.noPrice].filter(Boolean).join(' '),
+  }));
+}
 
 // ─── Tham số giá giờ (R-04-02-30…33) ─────────────────────────────────────────
 
@@ -112,7 +144,7 @@ export function buildSettingSaveBody(value: { hourTierMode?: unknown; hourToDayA
 }
 
 /**
- * Lỗi mức form «chưa đổi» để nút «Lưu tham số» khoá (R-04-02-31): chưa nạp được giá trị đang dùng (`baseline` null) hoặc hai ô bằng giá trị đang dùng ⇒ `{ unchanged: true }`; đã đổi ⇒ null.
+ * Lỗi mức form «chưa đổi» để nút «Lưu» khoá (R-04-02-31): chưa nạp được giá trị đang dùng (`baseline` null) hoặc hai ô bằng giá trị đang dùng ⇒ `{ unchanged: true }`; đã đổi ⇒ null.
  * Ô trống và null là một.
  */
 export function settingUnchangedError(baseline: HourSettingValue | null, value: { hourTierMode?: unknown; hourToDayAfterHours?: unknown }): { unchanged: true } | null {
@@ -122,42 +154,12 @@ export function settingUnchangedError(baseline: HourSettingValue | null, value: 
   return same ? { unchanged: true } : null;
 }
 
-/** Một lựa chọn «Cách chọn mốc». */
-export interface HourTierModeOption { id: number; name: string; }
-
-/**
- * Hai lựa chọn của ô «Cách chọn mốc»: tên lấy từ categoryData `hourTierModes` (enum của máy chủ), vắng thì dùng nhãn i18n; lựa chọn mặc định (0) thêm hậu tố «(mặc định)».
- */
-export function tierModeOptions(category: unknown, labels: { smallest: string; largest: string; defaultSuffix: string }): HourTierModeOption[] {
-  const list = Array.isArray(category) ? (category as Array<{ id?: unknown; name?: unknown }>) : [];
-  const nameOf = (id: number, fallback: string) => {
-    const found = list.find((x) => numOrNull(x?.id) === id);
-    return typeof found?.name === 'string' && found.name.trim() !== '' ? found.name : fallback;
-  };
-  return [
-    { id: HOUR_MODE_SMALLEST, name: `${nameOf(HOUR_MODE_SMALLEST, labels.smallest)} ${labels.defaultSuffix}` },
-    { id: HOUR_MODE_LARGEST, name: nameOf(HOUR_MODE_LARGEST, labels.largest) },
-  ];
-}
-
-/** Dải tóm tắt tham số dưới tiêu đề màn danh sách (UI-04-02-6): khoá i18n của hai phần; chưa đọc được ⇒ null (không hiện giá trị đoán). */
-export function settingSummary(setting: TicketPriceHourSettingDTO | null | undefined): { modeKey: string; dayKey: string; hours: number | null } | null {
-  const mode = numOrNull(setting?.hourTierMode);
-  if (mode !== HOUR_MODE_SMALLEST && mode !== HOUR_MODE_LARGEST) return null;
-  const hours = numOrNull(setting?.hourToDayAfterHours);
-  return {
-    modeKey: `ticket-price-for-hour.summary.mode-${mode}`,
-    dayKey: hours === null ? 'ticket-price-for-hour.summary.noDay' : 'ticket-price-for-hour.summary.day',
-    hours,
-  };
-}
-
 /** Một dòng của hộp cảnh báo sau lưu (M9): câu nguyên văn của máy chủ (`text`) hoặc khoá i18n + tham số. */
 export type HourSettingWarningLine = { text: string } | { key: string; params: Record<string, unknown> };
 
 /**
  * Các dòng của hộp M9 (R-04-02-33): (a) câu của máy chủ rồi mỗi cặp (loại phòng, nhóm) một dòng, thừa quá danh sách trả về thì một dòng «còn N cặp»;
- * (b) số và tên tiêu đề giá giờ, rồi số và tên tiêu đề phụ phí có mốc nhỏ nhất lớn hơn 1. Không có cảnh báo ⇒ mảng rỗng (không mở hộp).
+ * (b) số và tên bảng giá giờ, rồi số và tên bảng phụ phí có mốc nhỏ nhất lớn hơn 1. Không có cảnh báo ⇒ mảng rỗng (không mở hộp).
  */
 export function settingWarningLines(warnings: TicketPriceHourSettingWarningsDTO | null | undefined): HourSettingWarningLine[] {
   if (!warnings) return [];
@@ -174,4 +176,14 @@ export function settingWarningLines(warnings: TicketPriceHourSettingWarningsDTO 
   const ealNames = warnings.ealHeaderNames ?? [];
   if (ealNames.length) lines.push({ key: 'ticket-price-for-hour.warning.ealHeaders', params: { n: ealNames.length, names: ealNames.join(', ') } });
   return lines;
+}
+
+/**
+ * Lưới đang hiện có ĐÚNG như bảng `table` không: tên (bỏ khoảng trắng đầu / cuối), «Đang áp dụng», số mốc, giờ và bảy giá — các mốc của bảng xếp giờ tăng dần, `rows` theo thứ tự đang hiện.
+ * Dùng cho hai việc: vừa lưu xong thì giữ nguyên lưới; bảng MỚI đã bị người dùng đổi gì chưa (đổi rồi thì rời phải hỏi).
+ */
+export function sameAsShown(table: Pick<TpfhTable, 'name' | 'isActive' | 'items'>, name: string | null, isActive: boolean, rows: readonly Pick<TpfhTierDraft, 'hour' | HourBoardDay>[]): boolean {
+  const items = [...table.items].sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0));
+  return (name ?? '').trim() === table.name.trim() && isActive === table.isActive && items.length === rows.length
+    && items.every((item, index) => rows[index].hour === item.hour && HOUR_BOARD_DAYS.every((day) => rows[index][day] === item[day]));
 }

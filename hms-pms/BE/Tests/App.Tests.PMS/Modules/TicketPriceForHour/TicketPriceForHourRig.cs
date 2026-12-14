@@ -27,7 +27,7 @@ using PTCore.Tests.TestHelpers;
 namespace App.Tests.PMS.Modules.TicketPriceForHour;
 
 /// <summary>
-/// Giàn thử module giá theo giờ: SQLite in-memory (một kết nối giữ mở) + <c>OperationalContext</c> THẬT của host (bộ lọc phạm vi khách sạn) + repository, <c>HotelContext</c>, <c>TransactionExecutor</c>, <c>LogService</c>, <c>BatchActionExecutor</c> THẬT.
+/// Giàn thử module giá theo giờ: SQLite in-memory (một kết nối giữ mở) + <c>OperationalContext</c> THẬT của host (bộ lọc phạm vi khách sạn) + repository, <c>HotelContext</c>, <c>TransactionExecutor</c>, <c>LogService</c> THẬT.
 /// Hai khách sạn (đơn vị <see cref="Dept1"/> → 1, <see cref="Dept2"/> → 2), mỗi khách sạn có loại phòng và nhóm nguồn khách nạp bằng SQL thô. Bảng so sánh bỏ dấu của SQL Server được khai trên SQLite chỉ để câu truy vấn chạy được (so theo byte).
 /// </summary>
 public sealed class TicketPriceForHourRig : IDisposable
@@ -82,23 +82,15 @@ public sealed class TicketPriceForHourRig : IDisposable
 
     /// <summary>
     /// Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/> trên repository thật. Tham số: <paramref name="departmentId"/>; <paramref name="counter"/> — bộ đếm DC-12 (mặc định bản thật trả rỗng);
-    /// <paramref name="itemRepository"/> — bộ bọc repository mốc để dựng tình huống đua; <paramref name="interceptors"/> — chen vào lúc lưu. Trả về: request. Tác dụng phụ: mở context trên kết nối chung.
+    /// <paramref name="interceptors"/> — chen vào lúc lưu. Trả về: request. Tác dụng phụ: mở context trên kết nối chung.
     /// </summary>
     /// <param name="departmentId">Đơn vị của vai trò.</param>
     /// <param name="counter">Bộ đếm tham chiếu.</param>
-    /// <param name="itemRepository">Bọc repository mốc.</param>
     /// <param name="interceptors">Interceptor của EF.</param>
     /// <returns>Request giả.</returns>
-    /// <summary>Log kỹ thuật của executor lô của lần <c>Request</c> gần nhất — ca test kiểm «không LogError giả» (A-145: từ chối nghiệp vụ trong lô là <see cref="PTCore.Domain.Core.BatchRowException"/>).</summary>
-    public Moq.Mock<ILogger<BatchActionExecutor>> ExecutorLog { get; private set; } = new();
-
-    /// <summary>Số lần executor lô của lần <c>Request</c> gần nhất ghi log mức Error.</summary>
-    public int ExecutorErrors => ExecutorLog.Invocations.Count(i => i.Method.Name == nameof(ILogger.Log) && i.Arguments[0] is LogLevel level && level >= LogLevel.Error);
-
     public TicketPriceForHourRequest Request(
         int departmentId = Dept1,
         ITicketPriceForHourReferenceCounter? counter = null,
-        Func<ITicketPriceForHourItemRepository, ITicketPriceForHourItemRepository>? itemRepository = null,
         params IInterceptor[] interceptors)
     {
         var builder = new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection);
@@ -114,8 +106,7 @@ public sealed class TicketPriceForHourRig : IDisposable
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var transaction = new TransactionExecutor(db);
         var headers = new TicketPriceForHourRepository(db, _cache, hotel);
-        ITicketPriceForHourItemRepository items = new TicketPriceForHourItemRepository(db, _cache);
-        if (itemRepository != null) items = itemRepository(items);
+        var items = new TicketPriceForHourItemRepository(db, _cache);
         var settings = new TicketPriceHourSettingRepository(db, _cache, hotel);
         var roomTypes = new RoomTypeRepository(db, _cache, hotel);
         var groups = new PartnerGroupRepository(db, _cache, hotel);
@@ -124,44 +115,29 @@ public sealed class TicketPriceForHourRig : IDisposable
         var surchargeItems = new TicketPriceEALCheckInItemRepository(db, _cache);
         var events = new TicketPriceForHourRecordingPublisher();
         var references = counter ?? new NoTicketPriceForHourReferenceCounter();
-        var response = new ResponseService(mapper, new NoOpUserMappingService());
-        var batch = new BatchActionExecutor(
-            (IDbContext)db, user, logService, new Moq.Mock<IMemoryCacheService>().Object,
-            new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
-            transaction, (ExecutorLog = new Moq.Mock<ILogger<BatchActionExecutor>>()).Object);
 
         var serviceLog = new ListLogger<TicketPriceForHourService>();
-        var itemLog = new ListLogger<TicketPriceForHourItemService>();
         var settingLog = new ListLogger<TicketPriceHourSettingService>();
-        var service = new TicketPriceForHourService(serviceLog, headers, items, settings, roomTypes, groups, references, events, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
-        var itemService = new TicketPriceForHourItemService(itemLog, items, headers, references, events, logService, response, mapper, transaction);
+        var service = new TicketPriceForHourService(serviceLog, headers, items, settings, roomTypes, groups, new HotelRepository(db, _cache), hotel, references, events, logService, user, mapper, transaction);
         var settingService = new TicketPriceHourSettingService(settingLog, settings, headers, items, surcharges, surchargeItems, days, roomTypes, groups, events, logService, user, transaction, hotel);
         var lookup = new HourPriceLookup(headers, items, settings, days, roomTypes, groups, new HotelRepository(db, _cache), hotel);
-        return new TicketPriceForHourRequest(db, hotel, service, itemService, settingService, lookup, events, serviceLog, itemLog, settingLog, headers);
+        return new TicketPriceForHourRequest(db, hotel, service, settingService, lookup, events, serviceLog, settingLog, headers);
     }
 
-    /// <summary>Thêm tiêu đề bằng dịch vụ; khẳng định thành công.</summary>
-    /// <param name="name">Tên.</param>
-    /// <param name="roomTypeId">Loại phòng.</param>
-    /// <param name="partnerGroupId">Nhóm.</param>
-    /// <param name="departmentId">Đơn vị.</param>
-    /// <returns>Id tiêu đề.</returns>
-    public async Task<int> CreateHeaderAsync(string name, int roomTypeId = Deluxe, int partnerGroupId = Walkin, int departmentId = Dept1)
+    /// <summary>Lệnh TẠO bảng.</summary>
+    public static SaveTicketPriceForHourTableCommand NewTable(string name, int roomTypeId = Deluxe, int partnerGroupId = Walkin, bool isActive = false, params TicketPriceForHourTierCommand[] tiers) => new()
     {
-        var request = Request(departmentId);
-        var response = await request.Service.Create(new CreateTicketPriceForHourCommand { Name = name, RoomTypeId = roomTypeId, PartnerGroupId = partnerGroupId });
-        if (!response.Status) throw new InvalidOperationException("Create thất bại: " + response.Message + " " + request.Errors);
-        return response.Data!.Id;
-    }
+        Name = name,
+        RoomTypeId = roomTypeId,
+        PartnerGroupId = partnerGroupId,
+        IsActive = isActive,
+        Items = [.. tiers],
+    };
 
-    /// <summary>Lệnh thêm mốc với bảy giá bằng <paramref name="price"/> + chỉ số thứ (Thứ hai = +1 … Chủ nhật = +7) để phân biệt cột.</summary>
-    /// <param name="headerId">Tiêu đề.</param>
-    /// <param name="hour">Giờ.</param>
-    /// <param name="price">Giá gốc.</param>
-    /// <returns>Lệnh.</returns>
-    public static CreateTicketPriceForHourItemCommand NewItem(int headerId, int hour, decimal price = 100000) => new()
+    /// <summary>Một mốc mới với bảy giá bằng <paramref name="price"/> + chỉ số thứ (Thứ hai = +1 … Chủ nhật = +7) để phân biệt cột.</summary>
+    public static TicketPriceForHourTierCommand Tier(int hour, decimal price = 100000, int? id = null) => new()
     {
-        TicketPriceForHourId = headerId,
+        Id = id,
         Hour = hour,
         PriceMonday = price + 1,
         PriceTuesday = price + 2,
@@ -172,64 +148,70 @@ public sealed class TicketPriceForHourRig : IDisposable
         PriceSunday = price + 7,
     };
 
-    /// <summary>Lệnh sửa mốc chép từ lệnh thêm.</summary>
-    /// <param name="id">Id mốc.</param>
-    /// <param name="source">Giá trị.</param>
-    /// <returns>Lệnh sửa.</returns>
-    public EditTicketPriceForHourItemCommand EditOf(int id, CreateTicketPriceForHourItemCommand source) => new()
+    /// <summary>Lệnh SỬA dựng từ dữ liệu đang lưu (đọc thẳng CSDL) — đúng thứ giao diện gửi lại khi chưa đổi gì.</summary>
+    public SaveTicketPriceForHourTableCommand TableOf(int tableId)
     {
-        Id = id,
-        TicketPriceForHourId = source.TicketPriceForHourId,
-        Hour = source.Hour,
-        PriceMonday = source.PriceMonday,
-        PriceTuesday = source.PriceTuesday,
-        PriceWednesday = source.PriceWednesday,
-        PriceThursday = source.PriceThursday,
-        PriceFriday = source.PriceFriday,
-        PriceSaturday = source.PriceSaturday,
-        PriceSunday = source.PriceSunday,
-        Expected = ExpectedOf(id),
-    };
+        var header = Rows($"SELECT Name, IsActive, RoomTypeId, PartnerGroupId FROM \"TicketPriceForHour\" WHERE Id = {tableId}").Single().Split('|');
+        var rows = Rows($"SELECT Id, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday FROM \"TicketPriceForHourItem\" WHERE TicketPriceForHourId = {tableId} ORDER BY Hour");
+        return new SaveTicketPriceForHourTableCommand
+        {
+            Id = tableId,
+            Name = header[0],
+            IsActive = header[1] == "1",
+            RoomTypeId = int.Parse(header[2], System.Globalization.CultureInfo.InvariantCulture),
+            PartnerGroupId = int.Parse(header[3], System.Globalization.CultureInfo.InvariantCulture),
+            ExpectedUpdatedDate = Stamp(tableId),
+            Items = rows.Select(row =>
+            {
+                var v = row.Split('|');
+                decimal P(int i) => decimal.Parse(v[i], System.Globalization.CultureInfo.InvariantCulture);
+                return new TicketPriceForHourTierCommand
+                {
+                    Id = int.Parse(v[0], System.Globalization.CultureInfo.InvariantCulture),
+                    Hour = int.Parse(v[1], System.Globalization.CultureInfo.InvariantCulture),
+                    PriceMonday = P(2), PriceTuesday = P(3), PriceWednesday = P(4), PriceThursday = P(5), PriceFriday = P(6), PriceSaturday = P(7), PriceSunday = P(8),
+                };
+            }).ToList(),
+        };
+    }
 
-    /// <summary>Thêm mốc bằng dịch vụ; khẳng định thành công.</summary>
-    /// <param name="headerId">Tiêu đề.</param>
-    /// <param name="hour">Giờ.</param>
-    /// <param name="price">Giá gốc.</param>
-    /// <param name="departmentId">Đơn vị.</param>
-    /// <returns>Id mốc.</returns>
-    public async Task<int> CreateItemAsync(int headerId, int hour, decimal price = 100000, int departmentId = Dept1)
+    /// <summary>Lưu bảng bằng dịch vụ (đủ quyền xoá); khẳng định thành công.</summary>
+    /// <returns>Id bảng.</returns>
+    public async Task<int> SaveAsync(SaveTicketPriceForHourTableCommand command, int departmentId = Dept1)
     {
         var request = Request(departmentId);
-        var response = await request.Items.Create(NewItem(headerId, hour, price));
-        if (!response.Status) throw new InvalidOperationException("Create mốc thất bại: " + response.Message + " " + request.Errors);
+        var response = await request.Service.SaveTableAsync(command, canRemoveTiers: true);
+        if (!response.Status) throw new InvalidOperationException("Lưu bảng thất bại: " + response.Message + " " + request.Errors);
         return response.Data!.Id;
     }
 
-    /// <summary>Bật tiêu đề bằng dịch vụ; khẳng định thành công.</summary>
-    /// <param name="headerId">Tiêu đề.</param>
-    /// <param name="name">Tên hiện tại.</param>
-    /// <returns>Tác vụ.</returns>
-    public async Task ActivateAsync(int headerId, string name)
+    /// <summary>Thêm bảng chưa áp dụng, chưa có mốc.</summary>
+    /// <returns>Id bảng.</returns>
+    public Task<int> CreateHeaderAsync(string name, int roomTypeId = Deluxe, int partnerGroupId = Walkin, int departmentId = Dept1)
+        => SaveAsync(NewTable(name, roomTypeId, partnerGroupId), departmentId);
+
+    /// <summary>Thêm một mốc vào bảng.</summary>
+    /// <returns>Id mốc.</returns>
+    public async Task<int> CreateItemAsync(int tableId, int hour, decimal price = 100000, int departmentId = Dept1)
     {
-        var request = Request();
-        var response = await request.Service.Edit(new EditTicketPriceForHourCommand { Id = headerId, Name = name, IsActive = true, ExpectedUpdatedDate = Stamp(headerId) });
-        if (!response.Status) throw new InvalidOperationException("Bật thất bại: " + response.Message + " " + request.Errors);
+        var command = TableOf(tableId);
+        command.Items!.Add(Tier(hour, price));
+        await SaveAsync(command, departmentId);
+        return (int)Count($"SELECT Id FROM \"TicketPriceForHourItem\" WHERE TicketPriceForHourId = {tableId} AND Hour = {hour}");
     }
 
-    /// <summary>Tạo tiêu đề đã bật có các mốc cho trước.</summary>
-    /// <param name="name">Tên.</param>
-    /// <param name="roomTypeId">Loại phòng.</param>
-    /// <param name="partnerGroupId">Nhóm.</param>
-    /// <param name="hours">Giờ các mốc; giá gốc của mốc = giờ × 1000.</param>
-    /// <returns>Id tiêu đề.</returns>
-    public async Task<int> CreateActiveAsync(string name, int roomTypeId, int partnerGroupId, params int[] hours)
+    /// <summary>Bật «đang áp dụng».</summary>
+    public async Task ActivateAsync(int tableId)
     {
-        var id = await CreateHeaderAsync(name, roomTypeId, partnerGroupId);
-        foreach (var hour in hours)
-            await CreateItemAsync(id, hour, hour * 1000);
-        await ActivateAsync(id, name);
-        return id;
+        var command = TableOf(tableId);
+        command.IsActive = true;
+        await SaveAsync(command);
     }
+
+    /// <summary>Tạo bảng đang áp dụng có các mốc cho trước; giá gốc của mốc = giờ × 1000.</summary>
+    /// <returns>Id bảng.</returns>
+    public Task<int> CreateActiveAsync(string name, int roomTypeId, int partnerGroupId, params int[] hours)
+        => SaveAsync(NewTable(name, roomTypeId, partnerGroupId, true, [.. hours.Select(hour => Tier(hour, hour * 1000))]));
 
     /// <summary>Nạp một loại phòng.</summary>
     /// <param name="id">Id.</param>
@@ -270,22 +252,6 @@ public sealed class TicketPriceForHourRig : IDisposable
     /// <param name="hotelId">Khách sạn.</param>
     /// <returns>Mốc hoặc null.</returns>
     public DateTime? SettingStamp(int hotelId = 1) => ReadDate($"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"TicketPriceHourSetting\" WHERE HotelId = {hotelId}");
-
-    /// <summary>Bản chụp giờ + bảy giá ĐANG LƯU của một mốc (đọc thẳng CSDL) — giá trị giao diện gửi lại ở lệnh Sửa mốc (A-142); null khi không còn mốc.</summary>
-    /// <param name="itemId">Id mốc.</param>
-    /// <returns>Bản chụp hoặc null.</returns>
-    public TicketPriceItemExpected? ExpectedOf(int itemId)
-    {
-        var rows = Rows($"SELECT Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday FROM \"TicketPriceForHourItem\" WHERE Id = {itemId}");
-        if (rows.Count == 0) return null;
-        var v = rows[0].Split('|');
-        decimal P(int i) => decimal.Parse(v[i], System.Globalization.CultureInfo.InvariantCulture);
-        return new TicketPriceItemExpected
-        {
-            Hour = int.Parse(v[0], System.Globalization.CultureInfo.InvariantCulture),
-            PriceMonday = P(1), PriceTuesday = P(2), PriceWednesday = P(3), PriceThursday = P(4), PriceFriday = P(5), PriceSaturday = P(6), PriceSunday = P(7),
-        };
-    }
 
     /// <summary>Đọc một ô ngày giờ từ câu SQL thô (chuỗi <c>datetime</c> của SQLite) — null khi không có dòng / ô trống.</summary>
     /// <param name="sql">Câu SELECT một cột.</param>

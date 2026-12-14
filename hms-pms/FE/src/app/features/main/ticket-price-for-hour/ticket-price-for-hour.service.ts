@@ -1,8 +1,6 @@
-// ticket-price-for-hour.service.ts — gen bởi fe-developer (extends BaseCrudService). baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/TicketPriceForHour' (api.yaml baseRoute).
-// BaseCrudService CHO SẴN searchPaged · getById · create · edit · delete · batchDelete (R53) — KHÔNG override. KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-27).
-// Module CHỈ thêm endpoint riêng của api.yaml mà màn THỰC SỰ gọi: Count (hàng chip) · SearchActiveRoomTypes / SearchActivePartnerGroups (ô chọn của hộp Thêm; ô LỌC gọi SearchRoomTypes / SearchPartnerGroups qua g-cell-find)
-// · BatchDeactivate · GetSetting / SaveSetting (tham số giá giờ) · năm action của con TicketPriceForHourItem (quy ước `item_{action}` trên service cha, R88).
-// THEO KHÁCH SẠN (H1, A-83): KHÔNG tham số HotelId ở bất kỳ hàm nào; 403 / 400 khách sạn do interceptor chung xử lý.
+// ticket-price-for-hour.service.ts — API của màn «Giá theo giờ». baseUrl = serverAPI + '/api/main/TicketPriceForHour' (api.yaml baseRoute).
+// Màn không có danh sách / hộp Thêm - Sửa - Xoá theo dòng nên KHÔNG dùng searchPaged · create · edit · delete của BaseCrudService (lớp nền giữ để dùng chung quyền / lịch sử).
+// THEO KHÁCH SẠN (A-83): KHÔNG tham số HotelId ở bất kỳ hàm nào của bảng giá; 403 / 400 khách sạn do interceptor chung xử lý.
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -11,15 +9,13 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
-import { BulkResult } from '@core/models/bulk-result.model';
-import type { StatusCountRow } from '@ui/status-chips';
-import {
-  TicketPriceForHourCommand, TicketPriceForHourDTO, TicketPriceForHourItemDTO, TicketPriceForHourOptionDTO, TicketPriceHourSettingDTO,
+import type {
+  DeleteTicketPriceForHourTableCommand, SaveTicketPriceForHourTableCommand, TicketPriceForHourBoardDTO, TicketPriceForHourTableDTO, TicketPriceHourSettingDTO,
 } from './ticket-price-for-hour.model';
 import type { HourSettingValue } from './ticket-price-for-hour.util';
 
 @Injectable()
-export class TicketPriceForHourService extends BaseCrudService<TicketPriceForHourDTO, TicketPriceForHourCommand> {
+export class TicketPriceForHourService extends BaseCrudService<TicketPriceForHourTableDTO, SaveTicketPriceForHourTableCommand> {
   constructor(
     http: HttpClient,
     appClientSettings: AppClientSettings,
@@ -28,30 +24,20 @@ export class TicketPriceForHourService extends BaseCrudService<TicketPriceForHou
     super(http, appCommon, appClientSettings.settings.serverAPI + '/api/main/TicketPriceForHour');
   }
 
-  /** Địa chỉ ô chọn Loại phòng của hộp Thêm (chỉ đang Sử dụng, R-04-02-2); ô chọn tự nối `?key=`. */
-  get activeRoomTypeSearchUrl(): string { return `${this.url}/SearchActiveRoomTypes`; }
-
-  /** Địa chỉ ô chọn Nhóm nguồn khách của hộp Thêm (chỉ đang Sử dụng, nhãn «chưa có giá giờ» — R-04-02-29). */
-  get activePartnerGroupSearchUrl(): string { return `${this.url}/SearchActivePartnerGroups`; }
-
-  /** Số đếm cho hàng chip Hoạt động (GET /Count, quyền Index) theo bộ lọc đang áp. */
-  count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StatusCountRow[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
+  /** Mọi thứ của một nhóm đối tác (GET /GetBoard, quyền Index); `partnerGroupId` trống ⇒ máy chủ chọn nhóm đầu đang có giá. */
+  getBoard(partnerGroupId: number | null): Observable<ApiResponseData<TicketPriceForHourBoardDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<TicketPriceForHourBoardDTO>>(
+      this.url + '/GetBoard', this.appCommon.getHeaders(partnerGroupId ? { partnerGroupId } : {})));
   }
 
-  /** Danh sách ban đầu của ô chọn Loại phòng (tối đa 20; `key` rỗng = đầu danh sách). */
-  searchActiveRoomTypes(key = ''): Observable<ApiResponseData<TicketPriceForHourOptionDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<TicketPriceForHourOptionDTO[]>>(this.activeRoomTypeSearchUrl, this.appCommon.getHeaders({ key })));
+  /** Tạo hoặc sửa một bảng cùng mọi mốc (POST /SaveTable, quyền Edit; bỏ mốc đang có đòi thêm quyền Delete). */
+  saveTable(command: SaveTicketPriceForHourTableCommand): Observable<ApiResponseData<TicketPriceForHourTableDTO>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<TicketPriceForHourTableDTO>>(this.url + '/SaveTable', command));
   }
 
-  /** Danh sách ban đầu của ô chọn Nhóm nguồn khách (tối đa 20). */
-  searchActivePartnerGroups(key = ''): Observable<ApiResponseData<TicketPriceForHourOptionDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<TicketPriceForHourOptionDTO[]>>(this.activePartnerGroupSearchUrl, this.appCommon.getHeaders({ key })));
-  }
-
-  /** Ngừng hoạt động hàng loạt (POST /BatchDeactivate, quyền Edit; R-04-02-46): trả kết quả từng dòng. */
-  batchDeactivate(ids: number[], note?: string): Observable<ApiResponseData<BulkResult>> {
-    return this.batchAction('/BatchDeactivate', { selectedIds: ids, note });
+  /** Xoá một bảng cùng mọi mốc (POST /DeleteTable, quyền Delete). */
+  deleteTable(command: DeleteTicketPriceForHourTableCommand): Observable<ApiResponseData<TicketPriceForHourTableDTO>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<TicketPriceForHourTableDTO>>(this.url + '/DeleteTable', command));
   }
 
   // ── Tham số giá giờ (một dòng mỗi khách sạn) ──────────────────────────────
@@ -64,33 +50,5 @@ export class TicketPriceForHourService extends BaseCrudService<TicketPriceForHou
   /** Lưu tham số (PUT /SaveSetting, quyền Edit); phản hồi kèm cảnh báo mềm. */
   saveSetting(command: HourSettingValue): Observable<ApiResponseData<TicketPriceHourSettingDTO>> {
     return this.applyMutationPipe(this.http.put<ApiResponseData<TicketPriceHourSettingDTO>>(this.url + '/SaveSetting', command));
-  }
-
-  // ── CON: mốc giờ (TicketPriceForHourItem) ─────────────────────────────────
-
-  /** Một trang mốc của MỘT tiêu đề (GET .../TicketPriceForHourItem/SearchPaged, quyền Index). */
-  item_searchPaged(headerId: number, params: Record<string, unknown> = {}): Observable<ApiResponseData<TicketPriceForHourItemDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<TicketPriceForHourItemDTO[]>>(
-      `${this.url}/TicketPriceForHourItem/SearchPaged`, this.appCommon.getHeaders({ ...params, ticketPriceForHourId: headerId })));
-  }
-
-  /** Một mốc mới nhất theo Id (hộp Sửa mốc nạp lại trước khi sửa). */
-  item_getById(id: number): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<TicketPriceForHourItemDTO>>(`${this.url}/TicketPriceForHourItem/GetById/${id}`));
-  }
-
-  /** Thêm mốc (quyền Edit). */
-  item_create(command: Record<string, number | null>): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
-    return this.applyMutationPipe(this.http.post<ApiResponseData<TicketPriceForHourItemDTO>>(`${this.url}/TicketPriceForHourItem/Create`, command));
-  }
-
-  /** Sửa mốc (quyền Edit). */
-  item_edit(command: Record<string, unknown>): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
-    return this.applyMutationPipe(this.http.put<ApiResponseData<TicketPriceForHourItemDTO>>(`${this.url}/TicketPriceForHourItem/Edit`, command));
-  }
-
-  /** Xoá thật một mốc (quyền Delete). */
-  item_delete(id: number): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
-    return this.applyMutationPipe(this.http.delete<ApiResponseData<TicketPriceForHourItemDTO>>(`${this.url}/TicketPriceForHourItem/Delete/${id}`));
   }
 }

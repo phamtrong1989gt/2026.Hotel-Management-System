@@ -1,12 +1,11 @@
 # SCREEN SPEC — TicketPriceForHour — format SLS 3.1.0 (cây `nodes`)
-# NGUỒN: F-04-02 mục Giao diện (M1–M9, dev duyệt 2026-11-21, sửa 2026-11-27 A-98) · prep-prompt.md. Gate R66: _bmad/tests/screens-check.ps1.
-# Thiết kế UI/UX HOÃN (DEV CHỐT 5): bản cơ bản theo ux/kinds + control có sẵn; nợ UI/UX ở _session/backlog.md.
+# NGUỒN: F-04-02 mục Giao diện (dev duyệt 2026-12-13 trên bản mẫu) · ui-design.md. Gate R66: _bmad/tests/screens-check.ps1.
 
 module: TicketPriceForHour
 
-screenCount: 4
+screenCount: 2
 
-uxBrief: "Quản lý khách sạn khai giá thuê phòng theo giờ cho từng cặp loại phòng và nhóm nguồn khách. Mỗi cặp chỉ một tiêu đề đang bật; mốc giờ nhập bảy giá trong tuần; kèm tham số chọn mốc và chuyển sang giá ngày."
+uxBrief: "Quản lý khách sạn đặt giá thuê phòng theo giờ cho từng loại phòng và nhóm đối tác: chọn loại phòng, gõ thẳng lên lưới mốc giờ và bảy thứ rồi lưu cả bảng; kèm cách tính giờ của khách sạn."
 
 feDomain:
   parent: features
@@ -16,97 +15,35 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M1: Danh sách tiêu đề ──────────────────────────────────────────────────
-  # Cột: ô chọn dòng · STT · Hoạt động · Tên · Loại phòng · Nhóm nguồn khách · Ngày tạo · Ngày sửa; Id, người tạo, người sửa ẩn mặc định.
-  # Tìm ở TIÊU ĐỀ CỘT (UI-04-02-1). Sắp mặc định Id giảm dần, 50 dòng, tối đa 100 (R-04-02-24). KHÔNG Xuất / Nhập (DEV CHỐT 2).
-  # Đầu trang thêm nút «Tham số giá giờ» (mở M8) và dải tóm tắt chỉ đọc đọc từ GetSetting (UI-04-02-6) — FE dựng tay.
-  # Hành động hàng loạt: Ngừng hoạt động (BatchDeactivate, quyền Edit) · Xoá (BatchDelete, quyền Delete — cuối). KHÔNG Bật hàng loạt.
-  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở chân hộp M2 — M7).
-  - name: TicketPriceForHourList
-    # Đổi khách sạn (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; lessons #25): tăng lượt hotelTurn, bỏ dòng + lựa chọn + chip + bộ lọc của khách sạn cũ rồi tải lại; lô bắt đầu ở lượt cũ (hộp xác nhận, «Thử lại») báo ticket-price-for-hour.hotelChanged, không gửi.
-    type: list
-    ui: { goal: "Xem, tìm và thao tác nhiều dòng tiêu đề giá theo giờ của khách sạn đang mở.", emphasis: [isActive, name] }
-    filterRow: true
-    uses: [SearchPaged, Count, SearchRoomTypes, SearchPartnerGroups, GetSetting, BatchDeactivate, BatchDelete]
-    columns:
-      - { field: isActive, cell: status, preset: active, find: bool }   # UL27 / L10: cột cờ KHÔNG khai độ rộng — lõi tự tính (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
-      - { field: name, cell: name, sticky: true, find: text }
-      - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/TicketPriceForHour/SearchRoomTypes, filterParam: roomTypeId, width: 200 }
-      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/TicketPriceForHour/SearchPartnerGroups, filterParam: partnerGroupId, width: 220 }
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
-      - { field: id, cell: text, hidden: true, width: 90 }
-      - { field: createdUserObject, cell: user, hidden: true, width: 160 }
-      - { field: updatedUserObject, cell: user, hidden: true, width: 160 }
-    filters: [name, roomTypeId, partnerGroupId, isActive]
-    rowActions: [edit]
-    bulkActions: [custom, delete]
-    statusChips: { field: isActive }
-
-  # ─── M2: Hộp tiêu đề (master-detail, dialog-xl, dùng chung thêm + sửa) ──────
-  # Phần cha: Tên* · Loại phòng* (khoá khi đã lưu) · Nhóm nguồn khách* (khoá khi đã lưu) · Hoạt động (khoá khi thêm / chưa có mốc, ghi chú «Chỉ bật được khi có ít nhất một mốc giờ»).
-  # Ô Tên chưa sửa lấy giá trị mới nhất khi Lưu (đọc lại bản ghi) và sau mỗi thao tác mốc; ô đã sửa giữ chữ người dùng (R-04-02-48).
-  # Lưới con «Mốc giờ»: khoá khi chưa có Id («Lưu tiêu đề trước để thêm mốc giờ»); cột Giờ, Chủ nhật … Thứ bảy (UI-04-02-9); nút Tải lại.
-  # Dưới lưới: ghi chú «Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên» và dải cảnh báo thiếu mốc theo isActive + itemCount / missingToHour (R-04-02-28).
-  - name: TicketPriceForHourForm
-    # Khoá lạc quan A-141 (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Lưu gửi ExpectedUpdatedDate của bản LÚC MỞ (chụp trước khi đọc lại); ERR-STATE ⇒ báo câu máy chủ, giữ hộp (bản mới đã đổ vào ô chưa chạm). Đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu / Xoá.
-    type: master-detail-dialog
-    ui: { goal: "Thêm hoặc sửa một tiêu đề giá giờ và các mốc giờ của nó.", emphasis: [name] }
-    mode: dual
-    dialog: { size: xl, variant: primary }
-    createFlow: two-phase
-    dto: TicketPriceForHourDTO
-    command: TicketPriceForHourCommand
-    uses: [GetById, Create, Edit, Delete, SearchActiveRoomTypes, SearchActivePartnerGroups, TicketPriceForHourItem.SearchPaged, TicketPriceForHourItem.Delete]
+  # M1: một trang lấp khung (fix-page--fill + .g-split). Ô «Nhóm đối tác» nằm đầu cột trái (nhóm chưa có bảng áp dụng ghi «(chưa có giá giờ)» — R-04-02-29).
+  # Cột trái: «đã có giá n/N» + loại phòng là TAB DỌC (kiểu màn Folio), mỗi tab một dòng: tên + biểu tượng trạng thái (chú giải: n mốc · đang tắt · chưa có giá · thiếu giá giờ đầu); ≤ 1100px thành hàng ngang.
+  # Cột phải: thẻ bảng giá — đầu thẻ (loại phòng · nhóm, chọn bảng khi ≥ 2, công tắc «Đang áp dụng», ⋮ Đổi tên · Thêm bảng giá khác · Xoá bảng giá · Lịch sử); thân: lưới mốc (parts/tpfh-price-board) + «Thêm mốc giờ»; chân đứng yên: trạng thái · Hoàn tác · Lưu bảng giá.
+  # Cột «Số giờ» (hẹp) và bảy cột giá T2 … CN (chia đều) là ô nhập trong mã (parts) nên khối readonly-table chỉ khai cột đầu. Nút ⓘ ở tiêu đề cột giờ diễn giải mốc (R-04-02-35/37).
+  # Đầu bảng tô màu (cuối tuần đậm hơn), viền dọc mảnh. Ô sai chỉ viền đỏ; câu lỗi đọc ở chân thẻ kèm thứ và mốc.
+  # Gõ một giá rồi rời ô ⇒ ô trống cùng mốc tự điền (R-04-02-16). Bỏ mốc chỉ có hiệu lực khi Lưu. Đầu trang: «Cách tính giờ» (M2), «Lịch sử».
+  # Đổi khách sạn: bỏ dữ liệu của khách sạn cũ rồi nạp lại; lệnh đang chờ xác nhận ở lượt cũ không gửi. Lưu / xoá bị ERR-STATE ⇒ báo câu máy chủ rồi nạp lại.
+  # Quyền: chỉ xem ⇒ giá hiện bằng chữ, không nút ghi; bỏ mốc và xoá bảng cần quyền Delete.
+  - name: TicketPriceForHourBoard
+    type: analytics-dashboard
+    ui: { goal: "Xem và sửa giá thuê giờ của từng loại phòng theo nhóm đối tác, lưu cả bảng một lần.", emphasis: [partnerGroupId] }
+    uses: [GetBoard, SaveTable, DeleteTable]
     nodes:
       - kind: form
+        name: filter
         nodes:
-          - [ { field: name, control: text }, { field: isActive, control: toggle, lockedWhen: create } ]
-          - [ { field: roomTypeId, control: select-api, apiUrl: api/main/TicketPriceForHour/SearchActiveRoomTypes, readonlyWhenEdit: true }, { field: partnerGroupId, control: select-api, apiUrl: api/main/TicketPriceForHour/SearchActivePartnerGroups, readonlyWhenEdit: true } ]
-      - kind: child-grid
-        title: "Mốc giờ"
-        entity: TicketPriceForHourItem
+          - { field: partnerGroupId, control: select, key: partnerGroups }
+      - kind: readonly-table
+        title: "Lưới mốc giờ"
+        dto: TicketPriceForHourItemDTO
+        uses: [GetBoard]
+        actions: [SaveTable, DeleteTable]
         columns:
-          - { field: hour, cell: text, width: 80 }
-          - { field: priceSunday, cell: price, width: 120 }
-          - { field: priceMonday, cell: price, width: 120 }
-          - { field: priceTuesday, cell: price, width: 120 }
-          - { field: priceWednesday, cell: price, width: 120 }
-          - { field: priceThursday, cell: price, width: 120 }
-          - { field: priceFriday, cell: price, width: 120 }
-          - { field: priceSaturday, cell: price, width: 120 }
-        rowActions: [edit, delete]
+          - { field: hour }
 
-  # ─── M3: Hộp mốc giờ (form-dialog, dialog-lg) ───────────────────────────────
-  # Tiêu đề «Thêm mốc giờ» / «Sửa mốc giờ»; tiêu đề cha do hộp cha truyền. «Mốc giờ đã tồn tại» dưới ô Giờ.
-  # Cảnh báo giá bất thường (R-04-02-18) tính ở giao diện ⇒ hộp M5 trước khi ghi; giá 0 cảnh báo mềm «Giá bằng 0» (R-04-02-17).
-  - name: TicketPriceForHourItemForm
-    # Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Sửa gửi Expected = giờ + bảy giá lúc mở (data.dto); ERR-STATE ⇒ báo + nạp lại mốc, không đóng.
-    type: form-dialog
-    ui: { goal: "Nhập một mốc giờ với đủ bảy giá theo thứ trong tuần.", emphasis: [hour] }
-    mode: dual
-    dialog: { size: lg, variant: primary }
-    dto: TicketPriceForHourItemDTO
-    command: TicketPriceForHourItemCommand
-    uses: [TicketPriceForHourItem.GetById, TicketPriceForHourItem.Create, TicketPriceForHourItem.Edit]
-    nodes:
-      - kind: form
-        title: "Mốc"
-        nodes:
-          - { field: hour, control: number }
-      - kind: form
-        title: "Giá theo thứ trong tuần"
-        nodes:
-          - [ { field: priceSunday, control: money }, { field: priceMonday, control: money } ]
-          - [ { field: priceTuesday, control: money }, { field: priceWednesday, control: money } ]
-          - [ { field: priceThursday, control: money }, { field: priceFriday, control: money } ]
-          - { field: priceSaturday, control: money }
-
-  # ─── M8: Hộp tham số giá giờ (form-dialog, dialog-md) ───────────────────────
-  # «Lưu tham số» khoá khi chưa đổi, chưa hợp lệ hoặc đang xử lý (R-04-02-31); ghi chú ô số giờ «Áp cho giá giờ, không áp cho phụ phí»; sau lưu có cảnh báo ⇒ M9.
-  # Hộp singleton: chỉ có sửa (GetSetting rồi SaveSetting), không có thêm / xoá.
+  # M2: hộp «Cách tính giờ» (tham số giá giờ, form-dialog dialog-md). Hai lựa chọn «Mốc cao hơn» / «Mốc thấp hơn» kèm câu ví dụ; ô «vượt mốc cuối từ N giờ thì tính giá ngày»; ghi chú phạm vi áp dụng.
+  # «Lưu» khoá khi chưa đổi, chưa hợp lệ hoặc đang xử lý (R-04-02-31); sau lưu có cảnh báo ⇒ hộp cảnh báo. Hộp singleton: chỉ có sửa (GetSetting rồi SaveSetting).
   - name: TicketPriceHourSettingForm
-    # ƯU TIÊN (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu + báo (trước đây ghi nhầm vào khách sạn mới); thân lưu mang hotelId + expectedUpdatedDate của bản GetSetting; ERR-STATE ⇒ báo + nạp lại.
+    # A-142: đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu + báo; thân lưu mang hotelId + expectedUpdatedDate của bản GetSetting; ERR-STATE ⇒ báo + nạp lại.
     type: form-dialog
     ui: { goal: "Chọn cách tính mốc giờ và số giờ chuyển sang giá ngày của khách sạn.", emphasis: [hourTierMode] }
     mode: edit
@@ -120,41 +57,32 @@ screens:
           - { field: hourTierMode, control: radio, source: categoryData, key: hourTierModes }
           - { field: hourToDayAfterHours, control: text }   # ô chữ có chủ đích: ô số trả trống khi gõ chữ không đọc được; validator số nguyên 1..24 (R-04-02-31)
 
-relations:
-  - { type: one-to-many, entity: TicketPriceForHourItem }
+relations: []
 
 # ─── extraScreens — hộp xác nhận (STUB) ──────────────────────────────────────
-# M4 Bật tiêu đề khi có tiêu đề bật khác (R-04-02-11): đọc SearchPaged (roomTypeId + partnerGroupId + isActive=true) lấy tên; «Bật» ⇒ Edit.
-# M5 Giá bất thường (R-04-02-18): «Vẫn lưu» / «Sửa lại». M6 Xoá mốc (R-04-02-23). M7 Xoá tiêu đề (R-04-02-21): còn mốc thì KHÔNG mở hộp, báo «Không thể xoá vì còn N mốc giờ».
-# M9 Cảnh báo sau lưu tham số (R-04-02-33): chỉ nút «Đóng», dữ liệu từ phản hồi của SaveSetting.
+# Giá bất thường (R-04-02-18): «Vẫn lưu» / «Sửa lại». Bật bảng khi cặp đang có bảng áp dụng khác (R-04-02-11): nêu tên bảng sẽ bị tắt.
+# Xoá bảng (R-04-02-21): nêu tên và số mốc. Cảnh báo sau lưu tham số (R-04-02-33): chỉ nút «Đóng». «Bỏ thay đổi?» dùng hộp của khung lõi.
 extraScreens:
+  - name: TicketPriceForHourPriceConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: SaveTicketPriceForHourTableCommand
+    endpoint: { save: SaveTable }
+    stub: true
   - name: TicketPriceForHourActivateConfirm
     type: confirm
     dialog: { size: md, variant: warn }
     trigger: row
-    command: TicketPriceForHourCommand
-    endpoint: { get: SearchPaged, save: Edit }
-    stub: true
-  - name: TicketPriceForHourItemPriceConfirm
-    type: confirm
-    dialog: { size: md, variant: warn }
-    trigger: row
-    command: TicketPriceForHourItemCommand
-    endpoint: { get: TicketPriceForHourItem.SearchPaged, save: TicketPriceForHourItem.Edit }
-    stub: true
-  - name: TicketPriceForHourItemDeleteConfirm
-    type: confirm
-    dialog: { size: sm, variant: danger }
-    trigger: row
-    command: TicketPriceForHourItemCommand
-    endpoint: { save: TicketPriceForHourItem.Delete }
+    command: SaveTicketPriceForHourTableCommand
+    endpoint: { save: SaveTable }
     stub: true
   - name: TicketPriceForHourDeleteConfirm
     type: confirm
-    dialog: { size: sm, variant: danger }
+    dialog: { size: md, variant: danger }
     trigger: row
-    command: TicketPriceForHourCommand
-    endpoint: { get: GetById, save: Delete }
+    command: DeleteTicketPriceForHourTableCommand
+    endpoint: { save: DeleteTable }
     stub: true
   - name: TicketPriceHourSettingWarningConfirm
     type: confirm

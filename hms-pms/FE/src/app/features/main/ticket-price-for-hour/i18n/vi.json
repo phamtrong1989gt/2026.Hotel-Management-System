@@ -2,23 +2,7 @@
   "ticket-price-for-hour": {
     "title": "Giá theo giờ",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
-    "title-l": "Danh sách giá theo giờ",
-    "modal-create": "Thêm tiêu đề giá giờ",
-    "modal-edit": "Sửa tiêu đề giá giờ",
-    "id": "ID",
-    "name": "Tên",
-    "isActive": "Hoạt động",
-    "isActive-label": "Hoạt động",
-    "roomTypeId": "Loại phòng",
-    "partnerGroupId": "Nhóm nguồn khách",
-    "roomTypeName": "Loại phòng",
-    "partnerGroupName": "Nhóm nguồn khách",
-    "createdDate": "Ngày tạo",
-    "updatedDate": "Ngày sửa",
-    "createdUserObject": "Người tạo",
-    "updatedUserObject": "Người sửa",
     "hour": "Số giờ",
-    "hourColumn": "Giờ",
     "priceSunday": "Chủ nhật",
     "priceMonday": "Thứ hai",
     "priceTuesday": "Thứ ba",
@@ -29,75 +13,24 @@
     "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
     "priceZero": "Giá bằng 0",
     "hourInvalid": "Số giờ phải là số nguyên từ 0 đến 24",
-    "hourTierMode": "Cách chọn mốc",
-    "hourToDayAfterHours": "Chuyển giá ngày sau N giờ vượt mốc cao nhất",
-    "tierModeInvalid": "Cách chọn mốc không hợp lệ",
     "toDayHoursInvalid": "Số giờ chuyển giá ngày phải là số nguyên từ 1 đến 24",
-    "sectionHour": "Mốc",
-    "sectionPrices": "Giá theo thứ trong tuần",
-    "sectionItems": "Mốc giờ",
-    "pickPlaceholder": "Chọn",
-    "pickSearch": "Tìm theo tên",
     "save": "Lưu",
-    "saveClose": "Lưu & đóng",
-    "settingButton": "Tham số giá giờ",
-    "chipsLabel": "Lọc theo trạng thái",
-    "chipAria": "{{label}}, {{count}} tiêu đề",
-    "empty": "Chưa có bảng giá giờ",
-    "emptyFiltered": "Không có tiêu đề nào khớp bộ lọc.",
-    "emptyAdd": "Thêm tiêu đề",
-    "emptyClear": "Xóa bộ lọc",
     "loadError": {
-      "title": "Không tải được danh sách giá theo giờ",
+      "title": "Không tải được giá theo giờ",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "bulkDeactivate": "Ngừng hoạt động",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các tiêu đề đã chọn",
-    "bulkDeleteMessage": "Xóa các tiêu đề đã chọn? Tiêu đề còn mốc giờ sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
-    "deleteBlocked": "Không thể xoá vì còn {{n}} mốc giờ",
-    "note": {
-      "activeLocked": "Chỉ bật được khi có ít nhất một mốc giờ",
-      "saveFirst": "Lưu tiêu đề trước để thêm mốc giờ"
-    },
-    "summary": {
-      "line": "Cách chọn mốc: {{mode}} · Chuyển giá ngày: {{day}}",
-      "mode-0": "mốc nhỏ nhất không nhỏ hơn số giờ tính",
-      "mode-1": "mốc lớn nhất không vượt quá số giờ tính",
-      "day": "sau {{n}} giờ vượt mốc cao nhất",
-      "noDay": "không chuyển"
-    },
-    "setting": {
-      "title": "Tham số giá giờ",
-      "mode-0": "Mốc nhỏ nhất không nhỏ hơn số giờ tính",
-      "mode-1": "Mốc lớn nhất không vượt quá số giờ tính",
-      "defaultSuffix": "(mặc định)",
-      "toDayNote": "Trống thì không chuyển. Áp cho giá giờ, không áp cho phụ phí",
-      "effectNote": "Có hiệu lực từ lần tra giá sau",
-      "save": "Lưu tham số"
-    },
     "warning": {
-      "title": "Đã lưu tham số. Lưu ý:",
+      "title": "Đã lưu cách tính giờ. Lưu ý:",
       "close": "Đóng",
       "pair": "• {{roomType}} — {{group}}",
       "morePairs": "… còn {{n}} cặp khác",
-      "hourHeaders": "{{n}} tiêu đề giá giờ đang bật có mốc nhỏ nhất lớn hơn 1: {{names}}",
-      "ealHeaders": "{{n}} tiêu đề phụ phí đang bật có một loại mốc có mốc nhỏ nhất lớn hơn 1: {{names}}"
+      "hourHeaders": "{{n}} bảng giá giờ đang áp dụng có mốc nhỏ nhất lớn hơn 1: {{names}}",
+      "ealHeaders": "{{n}} bảng phụ phí đang áp dụng có một loại mốc có mốc nhỏ nhất lớn hơn 1: {{names}}"
     },
     "confirm": {
       "cancel": "Huỷ",
-      "delete": {
-        "message": "Xoá tiêu đề '{{name}}'? Tiêu đề không còn mốc nào; tên dùng lại được."
-      },
       "activate": {
-        "title": "Bật tiêu đề '{{name}}'?",
-        "message": "Tiêu đề đang bật '{{other}}' của cùng loại phòng và nhóm nguồn khách sẽ bị tắt.",
         "ok": "Bật"
-      },
-      "itemDelete": {
-        "title": "Xoá mốc {{hour}} giờ?",
-        "message": "Lần tra giá giờ sau có thể báo thiếu mốc; giao dịch đã ghi không đổi.",
-        "ok": "Xoá"
       },
       "abnormal": {
         "title": "Giá của mốc có vẻ bất thường",
@@ -110,18 +43,106 @@
     },
     "item": {
       "add": "Thêm mốc",
-      "reload": "Tải lại",
-      "delete": "Xoá",
-      "empty": "Chưa có mốc giờ",
-      "titleCreate": "Thêm mốc giờ",
-      "titleEdit": "Sửa mốc giờ",
-      "priceNote": "Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên"
-    },
-    "missing": {
-      "noItems": "Tiêu đề này chưa có mốc giờ: thuê giờ của {{roomType}}, {{group}} sẽ bị chặn cho tới khi thêm mốc",
-      "range": "Chưa có giá cho số giờ tính từ 1 đến {{to}}: thuê giờ ở khoảng này sẽ bị chặn"
+      "delete": "Xoá"
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Khai giá thuê phòng theo giờ: mỗi tiêu đề gắn một loại phòng và một nhóm nguồn khách, gồm các mốc giờ với bảy giá theo thứ trong tuần.\nMỗi cặp loại phòng và nhóm nguồn khách chỉ một tiêu đề đang bật; bật tiêu đề khác sẽ tắt tiêu đề đang bật. Chỉ bật được khi tiêu đề có ít nhất một mốc.\nNút Tham số giá giờ đặt cách chọn mốc và số giờ vượt mốc cao nhất thì chuyển sang giá ngày; tham số áp cho lần tra giá sau.\nTìm theo tên, loại phòng, nhóm nguồn khách hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng để ngừng hoạt động hoặc xóa hàng loạt.\nChỉ xóa được tiêu đề không còn mốc giờ nào; nếu còn, hãy xóa các mốc trước hoặc tắt Hoạt động."
+    "helpBody": "Đặt giá thuê phòng theo giờ cho từng nhóm đối tác.\nChọn nhóm đối tác, rồi chọn loại phòng ở cột trái (cột này cho biết loại phòng nào đã có giá, loại nào chưa).\nGõ giá thẳng vào bảng: mỗi dòng là một mốc giờ, mỗi cột là một thứ trong tuần. Gõ một giá rồi rời ô thì các ô còn trống cùng dòng tự điền theo. Bấm «Lưu bảng giá» để lưu cả bảng một lần.\nBiểu tượng ⓘ cạnh cột giờ cho biết mỗi mốc áp cho khách ở bao lâu. Nút «Cách tính giờ» đặt cách chọn mốc và khi nào chuyển sang giá ngày, áp cho cả khách sạn.\nMỗi loại phòng và nhóm đối tác chỉ một bảng giá đang áp dụng; bật bảng khác sẽ tắt bảng đang áp dụng.",
+    "board": {
+      "group": "Nhóm đối tác",
+      "noPriceSuffix": "(chưa có giá giờ)",
+      "rooms": "Loại phòng",
+      "priced": "{{n}}/{{total}} có giá",
+      "status": {
+        "ok": "{{n}} mốc giờ",
+        "off": "Đang tắt",
+        "none": "Chưa có giá",
+        "gap": "Thiếu giá giờ đầu",
+        "noTier": "Đang áp dụng, chưa có mốc"
+      },
+      "guestOf": "Giá cho {{group}}",
+      "active": "Đang áp dụng",
+      "active-label": "Đang áp dụng",
+      "tableName": "Tên bảng giá",
+      "more": "Thao tác khác",
+      "rename": "Đổi tên bảng giá",
+      "addTable": "Thêm bảng giá khác",
+      "removeTable": "Xoá bảng giá",
+      "history": "Lịch sử",
+      "empty": {
+        "title": "Phòng này chưa có giá theo giờ",
+        "hint": "Nhóm «{{group}}» chưa thuê giờ được phòng này.",
+        "action": "Tạo bảng giá"
+      },
+      "noRoomType": "Chưa có loại phòng",
+      "noRoomTypeHint": "Khai loại phòng ở danh mục Loại phòng rồi quay lại đặt giá giờ.",
+      "gap": "Chưa có giá cho khách ở đến {{to}} giờ: thuê giờ trong khoảng này sẽ bị chặn.",
+      "gridLabel": "Bảng giá theo mốc giờ và thứ trong tuần",
+      "noTier": "Chưa có mốc giờ",
+      "hourCol": "Số giờ",
+      "pricesGroup": "Giá theo thứ (đồng)",
+      "range": {
+        "grace": "trong phút ân hạn",
+        "upTo": "đến {{to}} giờ",
+        "over": "trên {{from}} giờ",
+        "between": "trên {{from}} đến {{to}} giờ",
+        "all": "mọi số giờ"
+      },
+      "removeTier": "Xoá mốc {{hour}} giờ",
+      "fillHint": "Gõ giá vào một ô, các ô còn trống cùng mốc tự điền theo.",
+      "beyond": {
+        "keep": "Ở quá {{max}} giờ: vẫn tính giá mốc {{max}} giờ.",
+        "keepThenDay": "Ở quá {{max}} đến {{to}} giờ: vẫn tính giá mốc {{max}} giờ · quá {{to}} giờ: tính giá ngày.",
+        "day": "Ở quá {{max}} giờ: tính giá ngày."
+      },
+      "grace": "Số giờ tính đã trừ {{n}} phút ân hạn.",
+      "changeMode": "Đổi cách tính",
+      "state": {
+        "empty": "Còn {{n}} ô chưa nhập",
+        "changed": "{{n}} ô đã đổi",
+        "unsaved": "Có thay đổi chưa lưu",
+        "saved": "Đã lưu",
+        "abnormal": "{{n}} ô giá bất thường",
+        "priceError": "{{day}}, mốc {{hour}} giờ: {{message}}",
+        "hourError": "Ô giờ {{hour}}: {{message}}",
+        "hourEmpty": "Có mốc chưa nhập số giờ"
+      },
+      "undo": "Hoàn tác",
+      "save": "Lưu bảng giá",
+      "saved": "Đã lưu bảng giá",
+      "hourDuplicate": "Trùng số giờ với mốc khác",
+      "confirm": {
+        "activate": {
+          "title": "Áp dụng bảng giá «{{name}}»?",
+          "message": "Bảng giá «{{other}}» đang áp dụng cho cùng loại phòng và nhóm đối tác sẽ bị tắt."
+        },
+        "remove": {
+          "title": "Xoá bảng giá «{{name}}»?",
+          "message": "Xoá cả {{n}} mốc giờ của bảng. Giao dịch đã ghi giữ nguyên; lần tính tiền sau có thể báo thiếu giá."
+        }
+      },
+      "setting": {
+        "title": "Cách tính giờ",
+        "mode": "Khách ở lẻ giữa hai mốc thì tính theo",
+        "higher": "Mốc cao hơn (mặc định)",
+        "lower": "Mốc thấp hơn",
+        "exampleHigher": "Ví dụ có mốc 1 giờ và 3 giờ, khách ở 2 giờ: tính giá mốc 3 giờ.",
+        "exampleLower": "Ví dụ có mốc 1 giờ và 3 giờ, khách ở 2 giờ: tính giá mốc 1 giờ.",
+        "toDay": "Vượt mốc cuối từ mấy giờ thì tính giá ngày?",
+        "toDayNote": "Để trống: không chuyển, vẫn tính giá mốc cuối. Chỉ áp cho giá giờ.",
+        "scope": "Áp dụng cho cả khách sạn, từ lần tính tiền sau khi lưu.",
+        "saved": "Đã lưu cách tính giờ"
+      },
+      "priceNote": "Giá mới áp cho lần tính tiền sau khi lưu.",
+      "explain": "Mốc nào được tính",
+      "tierName": "Mốc {{hour}} giờ",
+      "stopped": "(ngừng sử dụng)",
+      "noAccess": "Bạn không có quyền xem giá theo giờ",
+      "noGroup": "Chưa có nhóm đối tác",
+      "noGroupHint": "Khai nhóm đối tác ở danh mục Nhóm đối tác rồi quay lại đặt giá giờ.",
+      "updating": "Đang cập nhật…",
+      "removed": "Đã xoá bảng giá",
+      "saveFailed": "Chưa lưu được bảng giá",
+      "replaced": "Bảng giá vừa được người khác sửa — đã nạp lại, các giá chưa lưu đã bỏ."
+    }
   }
 }

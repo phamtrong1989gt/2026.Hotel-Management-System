@@ -26,16 +26,20 @@ scope:
 
 ## Ý nghĩa module
 
-Bảng giá thuê theo giờ của MỘT khách sạn: tiêu đề (loại phòng × nhóm nguồn khách, tối đa một tiêu đề bật), mốc giờ với bảy giá theo thứ, tham số giá giờ của khách sạn; dịch vụ tra giá giờ cho module khác (F-04-02).
+Bảng giá thuê theo giờ của MỘT khách sạn: bảng giá (loại phòng × nhóm đối tác, tối đa một bảng đang áp dụng), mốc giờ với bảy giá theo thứ, tham số giá giờ của khách sạn; dịch vụ tra giá giờ cho module khác (F-04-02).
 
 ## Đã sinh và đã vibe
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
 | Spec | PRD · module · model · api · screens · flow (2026-11-27) | — |
-| BE | tiêu đề + tham số giờ có sẵn model (thêm 2 hàm repository) · mốc (model, cấu hình, repository) · 3 dịch vụ + tra giá giờ · controller 19 action · script sso-084 (cấp quyền sso-086; đã chạy trên HMS.SSO 2026-11-28, điều phối chạy) | — |
-| FE | `features/main/ticket-price-for-hour/`: danh sách + dải tham số · hộp tiêu đề + lưới mốc · hộp mốc · hộp tham số + cảnh báo · i18n vi / en (2026-11-28) | — |
+| BE | tiêu đề + tham số giờ có sẵn model · mốc (model, cấu hình, repository) · dịch vụ + tra giá giờ · script sso-084 (cấp quyền sso-086; đã chạy trên HMS.SSO 2026-11-28) | 2026-12-13: controller còn 5 action (xem dưới), API cũ đã gỡ |
+| FE | (bản đầu 2026-11-28: danh sách + hộp — ĐÃ THAY) | 2026-12-13…14: trang 2 cột `features/main/ticket-price-for-hour/` |
 | Test | `Modules/TicketPriceForHour/` (SQLite + dịch vụ thật) · FE node `scripts/tests/ticket-price-for-hour-{util,wiring}.test.mjs` | — |
+
+Vibe 2026-12-13 (dev chốt trên bản mẫu, `ui-design.md`): màn thật là MỘT trang 2 cột `features/main/ticket-price-for-hour/` (`ticket-price-for-hour.component.*` + `parts/tpfh-{price-board,room-list,setting-fields}` + `setting/`), thay danh sách + hộp tiêu đề + hộp mốc; BE còn 5 action: `GetBoard` · `SaveTable` · `DeleteTable` · `GetSetting` · `SaveSetting` (lưu cả bảng một giao dịch: `TicketPriceForHourService.{Save,Delete,Read}.cs`); API cũ đã gỡ. Quyết định #44…#49.
+
+Chỉnh UI 2026-12-13…14 (#50…#52): loại phòng là tab dọc kiểu Folio (chỉ tên + biểu tượng trạng thái), ô «Nhóm đối tác» đầu cột đó; lưới đầu bảng tô màu, viền mảnh, cột «Số giờ» 84px; ô sai chỉ viền đỏ, câu lỗi ở chân thẻ; ≤ 1100px tab thành hàng ngang. Đang chạy được: đường `/manage/<vai trò>/ticket-price-for-hour`.
 
 Vibe 2026-11-28: R-04-02-48 — ô Tên chưa sửa của hộp tiêu đề lấy giá trị mới nhất (`decideName` trong `features/shared/rate-price.util.ts`); ghi chép các điểm giao diện dev chấp nhận.
 
@@ -53,4 +57,4 @@ Vibe 2026-11-28: R-04-02-48 — ô Tên chưa sửa của hộp tiêu đề lấ
 
 ## Việc còn mở
 
-- Nợ ghi ở `backlog.md`; điểm chờ coder chốt ở `decisions.md` (#11).
+- Nợ ghi ở `backlog.md`; không còn điểm chờ coder chốt trong `decisions.md`.

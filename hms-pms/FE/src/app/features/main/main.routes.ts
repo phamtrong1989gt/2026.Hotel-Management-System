@@ -203,7 +203,8 @@ export const MAIN_ROUTES: Routes = [
   {
     path: 'ticket-price-for-hour',   // = RouterLink của adm.RoleController TicketPriceForHour (script sso-084) — KHÔNG đổi
     loadComponent: () => import('./ticket-price-for-hour/ticket-price-for-hour.component').then(c => c.TicketPriceForHourComponent),
-    data: { breadcrumb: '' }
+    data: { breadcrumb: '' },
+    canDeactivate: [unsavedChangesGuard],   // rời trang khi còn giá đã gõ chưa lưu ⇒ hỏi (guard của lõi)
   },
   // ── hết module 22 ──
 

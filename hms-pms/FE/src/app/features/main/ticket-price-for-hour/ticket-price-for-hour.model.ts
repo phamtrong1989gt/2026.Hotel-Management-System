@@ -1,20 +1,13 @@
-// ticket-price-for-hour.model.ts — gen bởi fe-developer (gradus-native) từ _contracts/modules/TicketPriceForHour (api.yaml · model.yaml · screens.yaml). Controller = entity gốc = TicketPriceForHour, con 1-N TicketPriceForHourItem, tham số một dòng mỗi khách sạn TicketPriceHourSetting.
-// Vai trò TÁCH BẠCH: *DTO (đọc, khớp DTO của BE — KHÔNG có HotelId: khách sạn do máy chủ suy từ vai trò, A-83) · *Command (ghi — trường của form; thân gửi thật do hàm thuần ở ticket-price-for-hour.util.ts dựng).
-// Lệnh Thêm tiêu đề KHÔNG mang `isActive` (R-04-02-9: máy chủ luôn ghi tắt); lệnh Sửa mang đủ `isActive` + loại phòng / nhóm ĐÃ LƯU (máy chủ từ chối giá trị khác — R-04-02-8).
-// Kiểu lô (BatchActionRequest, BulkResult) lấy từ `@core/models/*` — KHÔNG khai lại.
-
-/** Cỡ trang MẶC ĐỊNH của danh sách tiêu đề = 50 (R-04-02-24; model.yaml listStandard.pageSize.default). BE tự ép 50 khi không gửi, cắt ở 100. */
-export const HOUR_PAGE_SIZE = 50;
-
-/** Cỡ trang của lưới mốc = 50, lớn hơn tối đa 25 mốc nên luôn một trang (R-04-02-26, UI-04-02-5). */
-export const HOUR_ITEM_PAGE_SIZE = 50;
-
-/** Cỡ trang khi lấy MỌI mốc của tiêu đề để so giá bất thường (≤ 25 mốc — một lần gọi là đủ). */
-export const HOUR_ITEM_COMPARE_SIZE = 100;
+// ticket-price-for-hour.model.ts — kiểu và hằng của màn «Giá theo giờ» (F-04-02; _contracts/modules/TicketPriceForHour/api.yaml).
+// Màn MỘT TRANG: đọc cả nhóm đối tác (GetBoard), lưu cả bảng một lần (SaveTable), xoá bảng (DeleteTable), tham số (GetSetting / SaveSetting).
+// KHÔNG có HotelId ở dữ liệu bảng giá: khách sạn do máy chủ suy từ vai trò (A-83).
 
 /** Miền số giờ của mốc (R-04-02-14). */
 export const HOUR_MIN = 0;
 export const HOUR_MAX = 24;
+
+/** Số mốc tối đa của một bảng (giờ 0..24 không trùng — R-04-02-26). */
+export const HOUR_MAX_TIERS = 25;
 
 /** Độ dài tối đa của Tên (R-04-02-5). */
 export const HOUR_NAME_MAX_LENGTH = 200;
@@ -23,64 +16,10 @@ export const HOUR_NAME_MAX_LENGTH = 200;
 export const HOUR_TO_DAY_MIN = 1;
 export const HOUR_TO_DAY_MAX = 24;
 
-/** EHourTierMode.SmallestNotBelow — mốc nhỏ nhất không nhỏ hơn số giờ tính (mặc định). */
+/** EHourTierMode.SmallestNotBelow — mốc nhỏ nhất không nhỏ hơn số giờ tính (mặc định, «mốc cao hơn»). */
 export const HOUR_MODE_SMALLEST = 0;
-/** EHourTierMode.LargestNotAbove — mốc lớn nhất không vượt quá số giờ tính. */
+/** EHourTierMode.LargestNotAbove — mốc lớn nhất không vượt quá số giờ tính («mốc thấp hơn»). */
 export const HOUR_MODE_LARGEST = 1;
-
-/** Địa chỉ TƯƠNG ĐỐI của hai ô LỌC ở tiêu đề cột (g-cell-find ghép `serverAPI`): mọi trạng thái, của khách sạn đang mở. */
-export const HOUR_ROOM_TYPE_FILTER_API = 'api/main/TicketPriceForHour/SearchRoomTypes';
-export const HOUR_PARTNER_GROUP_FILTER_API = 'api/main/TicketPriceForHour/SearchPartnerGroups';
-
-/** Tham chiếu tối thiểu tới người tạo / người sửa (MinApplicationUserDTO của BE). */
-export interface MinUserRef { id: number; displayName: string; avatar?: string | null; }
-
-// ─── Tiêu đề ────────────────────────────────────────────────────────────────
-
-/** Tiêu đề giá giờ. Các trường «chỉ chi tiết» (cách chọn mốc, số mốc, giờ thiếu) chỉ có ở GetById / Create / Edit (danh sách để trống). */
-export class TicketPriceForHourDTO {
-  id: number;
-  roomTypeId: number;
-  roomTypeName?: string | null;
-  partnerGroupId: number;
-  partnerGroupName?: string | null;
-  name: string;
-  isActive: boolean;
-  hourTierMode?: number | null;
-  itemCount?: number | null;
-  missingToHour?: number | null;
-  createdDate: Date;
-  createdUser: number;
-  createdUserObject?: MinUserRef | null;
-  updatedDate?: Date | null;
-  updatedUser?: number | null;
-  updatedUserObject?: MinUserRef | null;
-}
-
-/** Lệnh ghi của form tiêu đề (CreateTicketPriceForHourCommand / EditTicketPriceForHourCommand). */
-export class TicketPriceForHourCommand {
-  id?: number;
-  name?: string;
-  roomTypeId?: number | null;
-  roomTypeName?: string | null;
-  partnerGroupId?: number | null;
-  partnerGroupName?: string | null;
-  isActive: boolean;
-
-  /** Dựng lệnh từ bản ghi đọc: có `dto` ⇒ chép mọi trường (hộp Sửa nạp sẵn); không truyền ⇒ lệnh trống (Thêm mới). */
-  constructor(dto?: TicketPriceForHourDTO) {
-    if (dto) { Object.assign(this, dto); }
-  }
-}
-
-/** Một mục ô chọn / ô lọc loại phòng, nhóm nguồn khách (`displayName` đã gồm nhãn «(chưa có giá giờ)» do máy chủ dựng — R-04-02-29). */
-export interface TicketPriceForHourOptionDTO {
-  id: number;
-  name: string;
-  displayName: string;
-}
-
-// ─── Mốc giờ ────────────────────────────────────────────────────────────────
 
 /** Một mốc giờ kèm bảy giá theo thứ. */
 export class TicketPriceForHourItemDTO {
@@ -97,23 +36,78 @@ export class TicketPriceForHourItemDTO {
   isNET?: boolean | null;
 }
 
-/** Lệnh ghi mốc (Create / Edit; Edit thêm `id`). Tiêu đề cha do màn truyền, người dùng không chọn (R-04-02-20). */
-export class TicketPriceForHourItemCommand {
-  id?: number;
-  ticketPriceForHourId?: number | null;
-  hour?: number | null;
-  priceMonday?: number | null;
-  priceTuesday?: number | null;
-  priceWednesday?: number | null;
-  priceThursday?: number | null;
-  priceFriday?: number | null;
-  priceSaturday?: number | null;
-  priceSunday?: number | null;
+/** Một bảng giá (loại phòng × nhóm đối tác) kèm mọi mốc. `updatedDate ?? createdDate` là phiên bản của CẢ bảng (R-04-02-48). */
+export class TicketPriceForHourTableDTO {
+  id: number;
+  roomTypeId: number;
+  partnerGroupId: number;
+  name: string;
+  isActive: boolean;
+  createdDate: string;
+  updatedDate?: string | null;
+  items: TicketPriceForHourItemDTO[];
+}
 
-  /** Dựng lệnh từ mốc đọc được; không truyền ⇒ lệnh trống. */
-  constructor(dto?: TicketPriceForHourItemDTO) {
-    if (dto) { Object.assign(this, dto); }
-  }
+/** Một nhóm đối tác của ô chọn. */
+export interface TicketPriceForHourGroupDTO {
+  id: number;
+  name: string;
+  /** Đang Sử dụng. */
+  status: boolean;
+  /** Có ít nhất một bảng đang áp dụng (R-04-02-29). */
+  hasActivePrice: boolean;
+}
+
+/** Một loại phòng ở cột trái. */
+export interface TicketPriceForHourRoomDTO {
+  id: number;
+  code: string;
+  name: string;
+  /** Đang Sử dụng (loại đã ngừng chỉ có mặt khi còn bảng giá). */
+  status: boolean;
+}
+
+/** Toàn bộ dữ liệu của màn cho một nhóm đối tác (GET GetBoard). */
+export interface TicketPriceForHourBoardDTO {
+  /** Nhóm của `tables`; null khi khách sạn chưa có nhóm đối tác. */
+  partnerGroupId: number | null;
+  partnerGroups: TicketPriceForHourGroupDTO[];
+  roomTypes: TicketPriceForHourRoomDTO[];
+  tables: TicketPriceForHourTableDTO[];
+  hourTierMode: number;
+  hourToDayAfterHours?: number | null;
+  graceMinutes: number;
+}
+
+/** Một mốc trong lệnh lưu bảng: `id` trống = mốc mới; giá để trống giữ null (máy chủ báo thiếu, không ghi 0). */
+export interface TicketPriceForHourTierCommand {
+  id: number | null;
+  hour: number | null;
+  priceMonday: number | null;
+  priceTuesday: number | null;
+  priceWednesday: number | null;
+  priceThursday: number | null;
+  priceFriday: number | null;
+  priceSaturday: number | null;
+  priceSunday: number | null;
+}
+
+/** Lệnh lưu CẢ MỘT bảng (POST SaveTable): `items` là toàn bộ mốc sau khi lưu — mốc đang có mà vắng = bị xoá. */
+export interface SaveTicketPriceForHourTableCommand {
+  id: number | null;
+  roomTypeId: number;
+  partnerGroupId: number;
+  /** Để trống khi thêm mới ⇒ máy chủ đặt «{loại phòng} · {nhóm}». */
+  name: string;
+  isActive: boolean;
+  items: TicketPriceForHourTierCommand[];
+  expectedUpdatedDate: string | null;
+}
+
+/** Lệnh xoá một bảng cùng mọi mốc (POST DeleteTable). */
+export interface DeleteTicketPriceForHourTableCommand {
+  id: number;
+  expectedUpdatedDate: string | null;
 }
 
 // ─── Tham số giá giờ (một dòng mỗi khách sạn) ───────────────────────────────

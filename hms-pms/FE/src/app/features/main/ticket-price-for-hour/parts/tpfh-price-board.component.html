@@ -1,0 +1,167 @@
+<!-- parts/tpfh-price-board.component.html — thẻ: đầu (loại phòng · nhóm, chọn bảng, «Đang áp dụng», ⋮) → thân (lưới mốc + «Thêm mốc giờ» + câu diễn giải) → chân đứng yên (trạng thái · Hoàn tác · Lưu). -->
+<section class="g-card g-fill tpfh__panel" id="tpfh-panel" role="tabpanel" [attr.aria-label]="roomName()">
+  <div class="g-card__header">
+    @if (renaming) {
+      <ct-textbox class="input-sm mb-0 tpfh__name" [options]="nameOptions" (keydown.enter)="renaming = form.controls.name.invalid" />
+    } @else {
+      <h3 class="g-card__title g-cluster tpfh__title">
+        <span [title]="roomName()" class="g-text--truncate">{{ roomName() }}</span>
+        <span class="g-text--muted g-text--sm g-text--truncate tpfh__group" [title]="groupName()">{{ 'ticket-price-for-hour.board.guestOf' | translate: { group: groupName() } }}</span>
+      </h3>
+    }
+    @if (table(); as current) {
+      <div class="g-cluster tpfh__tools">
+        @if (tables().length > 1) {
+          <g-button type="outlined" color="neutral" size="sm" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="tableMenu">{{ form.controls.name.value }}</g-button>
+          <mat-menu #tableMenu="matMenu" class="g-action-menu">
+            @for (t of tables(); track t.id) {
+              <button mat-menu-item type="button" (click)="pickTable.emit(t.id)">
+                <mat-icon>{{ t.id === current.id ? 'check' : t.isActive ? 'check_circle' : 'pause_circle' }}</mat-icon>
+                <span>{{ t.name }} · {{ (t.isActive ? 'ticket-price-for-hour.board.active' : 'ticket-price-for-hour.board.status.off') | translate }}</span>
+              </button>
+            }
+          </mat-menu>
+        }
+        <ct-field type="toggle" class="mb-0" [options]="activeOptions" />
+        @if (canEdit() || canDelete() || canHistory()) {
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="more_vert" [ariaLabel]="'ticket-price-for-hour.board.more' | translate" [matTooltip]="'ticket-price-for-hour.board.more' | translate" [matMenuTriggerFor]="moreMenu" />
+        }
+        <mat-menu #moreMenu="matMenu" class="g-action-menu">
+          @if (canEdit()) {
+            <button mat-menu-item type="button" (click)="startRename()"><mat-icon>edit</mat-icon><span>{{ 'ticket-price-for-hour.board.rename' | translate }}</span></button>
+            <button mat-menu-item type="button" [disabled]="isNew" (click)="addTable.emit()"><mat-icon>library_add</mat-icon><span>{{ 'ticket-price-for-hour.board.addTable' | translate }}</span></button>
+          }
+          @if (canDelete()) {
+            <button mat-menu-item type="button" [disabled]="isNew || saving()" (click)="removeTable.emit()"><mat-icon>delete</mat-icon><span>{{ 'ticket-price-for-hour.board.removeTable' | translate }}</span></button>
+          }
+          @if (canHistory()) {
+            <button mat-menu-item type="button" [disabled]="isNew" (click)="showHistory.emit()"><mat-icon>history</mat-icon><span>{{ 'ticket-price-for-hour.board.history' | translate }}</span></button>
+          }
+        </mat-menu>
+      </div>
+    }
+  </div>
+
+  @if (!table()) {
+    <div class="g-card__body g-fill">
+      <g-empty-state icon="money_off" title="ticket-price-for-hour.board.empty.title" [description]="'ticket-price-for-hour.board.empty.hint' | translate: { group: groupName() }"
+                     [actionLabel]="canEdit() ? 'ticket-price-for-hour.board.empty.action' : ''" (action)="createTable.emit()" />
+    </div>
+  } @else {
+    <div class="g-card__body g-fill g-stack g-stack--sm">
+      @if (gapTo !== null) {
+        <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">warning</mat-icon><span class="g-note__body">{{ 'ticket-price-for-hour.board.gap' | translate: { to: gapTo } }}</span></div>
+      }
+      <!-- ⓘ ở tiêu đề cột giờ: mỗi mốc áp cho khách ở bao lâu, quá mốc cuối thì sao, ân hạn, và lối đổi cách tính. -->
+      <ng-template #explain let-popover>
+        <div class="g-stack g-stack--sm g-text--sm">
+          @for (row of rows; track row.uid) {
+            @if (row.range) {
+              <div class="g-cluster g-cluster--between">
+                <span class="g-text--strong">{{ 'ticket-price-for-hour.board.tierName' | translate: { hour: row.group.controls.hour.value } }}</span>
+                <span>{{ 'ticket-price-for-hour.board.range.' + row.range.key | translate: row.range.params }}</span>
+              </div>
+            }
+          }
+          @if (beyond) {
+            <div>{{ 'ticket-price-for-hour.board.beyond.' + beyond.key | translate: beyond.params }}</div>
+          }
+          @if (graceMinutes()) {
+            <div class="g-text--muted">{{ 'ticket-price-for-hour.board.grace' | translate: { n: graceMinutes() } }}</div>
+          }
+          @if (canEdit()) {
+            <div>
+              <g-button type="text" size="sm" icon="tune" (click)="popover.close(false); openSetting.emit()">{{ 'ticket-price-for-hour.board.changeMode' | translate }}</g-button>
+            </div>
+          }
+        </div>
+      </ng-template>
+      <div class="tpfh__grid">
+        <g-simple-table dense fixed stickyHeader [stickyStart]="1" [columns]="columns" [rows]="rows" [trackBy]="trackRow" ariaLabel="ticket-price-for-hour.board.gridLabel" emptyText="ticket-price-for-hour.board.noTier">
+          <ng-template gSimpleHead="hour">
+            <span>{{ 'ticket-price-for-hour.board.hourCol' | translate }}</span>
+            <button type="button" class="g-cell-btn tpfh__info" [gPopover]="explain" [gPopoverTitle]="'ticket-price-for-hour.board.explain' | translate" gPopoverShowClose [gPopoverWidth]="320"
+                    [attr.aria-label]="'ticket-price-for-hour.board.explain' | translate" [matTooltip]="'ticket-price-for-hour.board.explain' | translate">
+              <mat-icon class="g-icon-baseline" aria-hidden="true">info</mat-icon>
+            </button>
+          </ng-template>
+          <ng-template gSimpleCell="hour" let-row>
+            <div class="tpfh__hour" role="group" [attr.aria-label]="'ticket-price-for-hour.hour' | translate" (focusout)="onHourBlur()">
+              @if (canEdit()) {
+                <ct-field type="number" size="sm" class="g-w-100 mb-0" [options]="row.hourOptions" (keydown.enter)="focusNext($event)" />
+              } @else {
+                <span class="g-text--strong g-num">{{ row.group.controls.hour.value }}</span>
+              }
+            </div>
+          </ng-template>
+          @for (day of days; track day) {
+            <ng-template [gSimpleCell]="day" let-row>
+              @if (canEdit()) {
+                <div role="group" [attr.aria-label]="('ticket-price-for-hour.' + day | translate) + ', ' + ('ticket-price-for-hour.hour' | translate) + ' ' + (row.group.controls.hour.value ?? '')"
+                     (focusin)="onFocus($event, row, day)" (focusout)="onBlur($event, row, day)">
+                  <ct-money class="input-sm g-w-100 mb-0" [options]="row.priceOptions[day]" [currency]="null" [maxDecimals]="2" [allowNegative]="true" (keydown.enter)="focusNext($event)" />
+                </div>
+              } @else {
+                <span class="g-num">{{ money(row.group.controls[day].value) }}</span>
+              }
+            </ng-template>
+          }
+          <ng-template gSimpleCell="remove" let-row>
+            @if (canEdit() && (row.tierId === 0 || canDelete())) {
+              <g-button type="text" color="neutral" size="sm" iconOnly icon="close" [ariaLabel]="'ticket-price-for-hour.board.removeTier' | translate: { hour: row.group.controls.hour.value ?? '' }"
+                        [matTooltip]="'ticket-price-for-hour.item.delete' | translate" (click)="removeTier(row)" />
+            }
+          </ng-template>
+        </g-simple-table>
+      </div>
+
+      @if (canEdit()) {
+        <div class="g-cluster">
+          <g-button type="outlined" color="neutral" size="sm" icon="add" [disabled]="isFull" (click)="addTier()">{{ 'ticket-price-for-hour.item.add' | translate }}</g-button>
+          @if (emptyCount) {
+            <span class="g-text--muted g-text--sm">{{ 'ticket-price-for-hour.board.fillHint' | translate }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="tpfh__foot">
+      <div class="g-cluster g-text--sm" role="status">
+        @if (hasDuplicateHour) {
+          <span class="g-text--error">{{ 'ticket-price-for-hour.board.hourDuplicate' | translate }}</span>
+        }
+        @if (problem && !problem.day && problem.hour === '') {
+          <span class="g-text--error">{{ 'ticket-price-for-hour.board.state.hourEmpty' | translate }}</span>
+        } @else if (problem) {
+          <span class="g-text--error">{{ (problem.day ? 'ticket-price-for-hour.board.state.priceError' : 'ticket-price-for-hour.board.state.hourError') | translate: { day: (problem.day ? ('ticket-price-for-hour.' + problem.day | translate) : ''), hour: problem.hour, message: (problem.messageKey | translate: problem.params) } }}</span>
+        }
+        @if (emptyCount) {
+          <span class="g-text--warn">{{ 'ticket-price-for-hour.board.state.empty' | translate: { n: emptyCount } }}</span>
+        } @else if (changedCount) {
+          <span class="g-badge g-badge--info">{{ 'ticket-price-for-hour.board.state.changed' | translate: { n: changedCount } }}</span>
+        } @else if (dirty) {
+          <span class="g-badge g-badge--info">{{ 'ticket-price-for-hour.board.state.unsaved' | translate }}</span>
+        } @else {
+          <span class="g-text--muted">{{ 'ticket-price-for-hour.board.state.saved' | translate }}</span>
+        }
+        @if (abnormalCount) {
+          <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'ticket-price-for-hour.board.state.abnormal' | translate: { n: abnormalCount } }}</span>
+        }
+        @if (hasZero) {
+          <span class="g-text--warn">{{ 'ticket-price-for-hour.priceZero' | translate }}</span>
+        }
+        <span class="g-text--muted">{{ 'ticket-price-for-hour.board.priceNote' | translate }}</span>
+      </div>
+      @if (canEdit()) {
+        <div class="g-cluster tpfh__actions">
+          @if (isNew) {
+            <g-button type="outlined" color="neutral" (click)="removeTable.emit()">{{ 'ticket-price-for-hour.confirm.cancel' | translate }}</g-button>
+          } @else {
+            <g-button type="outlined" color="neutral" [disabled]="!dirty" (click)="load()">{{ 'ticket-price-for-hour.board.undo' | translate }}</g-button>
+          }
+          <g-button icon="save" [loading]="saving()" [disabled]="!dirty" (click)="submit()">{{ 'ticket-price-for-hour.board.save' | translate }}</g-button>
+        </div>
+      }
+    </div>
+  }
+</section>

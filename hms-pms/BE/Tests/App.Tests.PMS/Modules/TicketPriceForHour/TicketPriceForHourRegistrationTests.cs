@@ -41,7 +41,7 @@ public sealed class TicketPriceForHourRegistrationTests : IDisposable
         sp.GetRequiredService<ITicketPriceForHourReferenceCounter>().Should().BeOfType<NoTicketPriceForHourReferenceCounter>();
         var result = await sp.GetRequiredService<IHourPriceLookup>().LookupAsync(new HourPriceRequest(1, Rig.Deluxe, Rig.Walkin, Rig.MinutesBlock + 1, Rig.Monday));
         (result.Success, result.Price, result.AppliedHour).Should().Be((true, (decimal?)1001m, (int?)1));
-        services.Count(x => x.ServiceType == typeof(ITicketPriceForHourService) || x.ServiceType == typeof(ITicketPriceForHourItemService) || x.ServiceType == typeof(ITicketPriceHourSettingService))
-            .Should().Be(3, "ba dịch vụ của module đăng ký đúng một lần");
+        services.Count(x => x.ServiceType == typeof(ITicketPriceForHourService) || x.ServiceType == typeof(ITicketPriceHourSettingService))
+            .Should().Be(2, "hai dịch vụ của module đăng ký đúng một lần");
     }
 }

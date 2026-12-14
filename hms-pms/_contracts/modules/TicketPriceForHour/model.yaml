@@ -27,7 +27,7 @@ root:
     - { name: UpdatedUser, type: "int?",      audit: true }
     # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
     - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
-    # UpdatedDate là CONCURRENCY TOKEN (TicketPriceForHourConfiguration): mọi đường ghi (Sửa, tắt tiêu đề cùng bộ ba khi bật, lô Ngừng hoạt động, Xoá) bắt DbUpdateConcurrencyException ⇒ ERR-STATE / câu xung đột bật; mốc mới = CatalogEditStamp.Next (lô: Next(…, ctx.Now)) — A-142 — Dev chốt theo đề xuất reviewer 2026-12-03.
+    # UpdatedDate của BẢNG là CONCURRENCY TOKEN (TicketPriceForHourConfiguration) và là PHIÊN BẢN CỦA CẢ BẢNG (tiêu đề + mốc): Lưu / Xoá bảng gửi mốc lúc đọc, lệch hoặc bị ghi chen ⇒ ERR-STATE; mốc mới = CatalogEditStamp.Next — R-04-02-48, dev chốt 2026-12-13.
 
   indexes:
     - { name: UX_TicketPriceForHour_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }          # R-04-02-6
@@ -36,47 +36,12 @@ root:
     - { name: IX_TicketPriceForHour_PartnerGroupId, pattern: compositeIndex, columns: [PartnerGroupId] }
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Module KHÔNG có màn danh sách (F-04-02, dev duyệt 2026-12-13): một trang hai cột đọc cả nhóm nguồn khách một lần (GetBoard) ⇒ không phân trang, không tìm, không hàng loạt.
   listStandard:
-    pageSize: { default: 50, max: 100 }     # R-04-02-24
     exclude: [export, import]
-    reason: "DEV CHỐT 2 — dev duyệt 2026-11-27 (A-98): SRS MOD-04 không có xuất file hay in; tiêu đề nhập vào chưa có mốc thì không bật được."
+    reason: "Không có màn danh sách (dev duyệt 2026-12-13); SRS MOD-04 không có xuất file hay in (DEV CHỐT 2, A-98)."
 
-  # R83 LS6: không xuất Excel ở danh sách nên cũng không có Xuất chi tiết.
-  detailExport: { enabled: false, reason: "dev duyệt 2026-11-27 (DEV CHỐT 2, A-98): SRS MOD-04 không có xuất file hay in." }
-
-  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
-  # DEV CHỐT 1: Ngừng hoạt động (quyền Edit) + Xoá (quyền Delete); KHÔNG Bật hàng loạt. Cả hai atomic: false — mỗi dòng MỘT giao dịch (PerRow tự bọc ITransactionExecutor).
-  batchActions:
-    enabled: true
-    maxBatchSize: 100               # = cỡ trang tối đa (R-04-02-24)
-    auditSummary: true
-    actions:
-      - name: Delete                # → BatchDelete (R-04-02-47)
-        description: "Xoá hàng loạt: dòng còn mốc bị từ chối HAS_ITEMS; DC-12; đếm + xoá trong cùng giao dịch của dòng"
-        atomic: false
-        irreversible: true
-        permission: Delete
-      - name: Deactivate            # → BatchDeactivate (R-04-02-46)
-        description: "Ngừng hoạt động hàng loạt (IsActive = false); dòng đã tắt = không đổi; mỗi dòng đổi ghi nhật ký trường + EV-22"
-        atomic: false
-        irreversible: false
-        permission: Edit
-        mutation:
-          - { field: IsActive, value: false }
-          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — không lùi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03); MapFailure = HotelCatalogWriteErrors.MapBatchFailure
-          - { field: UpdatedUser, value: currentUser }
-        idempotentSkip: "entity => entity.IsActive == false"
-
-  # ─── SEARCH SPEC (R-04-02-24/25) ────────────────────────────────────────────
-  search:
-    filters:
-      - { field: Name, mode: contains }      # không phân biệt hoa thường + dấu: điều kiện riêng ở repository ([SearchIgnore] trên lệnh)
-      - { field: RoomTypeId }
-      - { field: PartnerGroupId }
-      - { field: IsActive }
-    defaultSort:
-      - { field: Id, direction: desc, order: 1 }
-    sortableFields: [Id, Name, IsActive, CreatedDate, UpdatedDate]
+  detailExport: { enabled: false, reason: "Không có màn danh sách (dev duyệt 2026-12-13); SRS MOD-04 không có xuất file hay in (A-98)." }
 
   backend:
     modulePrefix: App
@@ -104,17 +69,9 @@ children:
       - { name: PriceSaturday,  type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
       - { name: PriceSunday,    type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
       - { name: IsNET, type: "bool?", serverComputed: true }                                   # R-04-02-19: mọi lần ghi đặt true
-    # KHOÁ LẠC QUAN CỦA MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; bảng không có UpdatedDate): Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceForHourItemConfiguration);
-    # lệnh Sửa mốc mang Expected = TicketPriceItemExpected (giờ + bảy giá LÚC MỞ hộp, [Required]) — lệch giá trị đang lưu / người khác ghi chen ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi.
-    # Xoá mốc: giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); Thêm / Sửa / Xoá mốc: deadlock 1205 ⇒ CONCURRENT_WRITE.
+    # Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceForHourItemConfiguration); khoá lạc quan phía người dùng là UpdatedDate của BẢNG (R-04-02-48, dev chốt 2026-12-13).
     indexes:
       - { name: UX_TicketPriceForHourItem_TicketPriceForHourId_Hour, pattern: uniqueIndex, columns: [TicketPriceForHourId, Hour], unique: true }
-    search:
-      filters:
-        - { field: TicketPriceForHourId }   # bắt buộc
-      defaultSort:
-        - { field: Hour, direction: asc, order: 1 }
-      sortableFields: [Id, Hour]
     backend:
       dbTable: TicketPriceForHourItem
       dbSchema: dbo

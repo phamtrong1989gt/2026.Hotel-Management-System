@@ -1,6 +1,6 @@
-// setting/ticket-price-for-hour-setting.component.ts — M8 «Hộp tham số giá giờ» (screens.yaml TicketPriceHourSettingForm, form-dialog dialog-md, mode edit) + M9 «Cảnh báo sau lưu» (hộp thông báo một nút). Gen bởi fe-developer.
+// setting/ticket-price-for-hour-setting.component.ts — M8 hộp «Cách tính giờ» (screens.yaml TicketPriceHourSettingForm, form-dialog dialog-md, mode edit) + M9 «Cảnh báo sau lưu» (hộp thông báo một nút). Hai ô ở parts/tpfh-setting-fields.
 // Một dòng mỗi khách sạn (R-04-02-30): mở hộp thì lớp nền gọi GetSetting; chỉ có sửa, không thêm / xoá. Thân lưu LUÔN đủ hai trường.
-// «Lưu tham số» khoá khi chưa đổi giá trị, giá trị chưa hợp lệ hoặc đang xử lý (R-04-02-31): chân hộp của lõi khoá theo `form.valid` nên «chưa đổi» là một lỗi mức form.
+// «Lưu» khoá khi chưa đổi giá trị, giá trị chưa hợp lệ hoặc đang xử lý (R-04-02-31): chân hộp của lõi khoá theo `form.valid` nên «chưa đổi» là một lỗi mức form.
 // ĐỔI KHÁCH SẠN khi hộp đang mở (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; khuôn floor-edit, lessons #25): `hotelChanged` chặn Lưu + báo; thân lưu mang `hotelId` lúc mở để máy chủ từ chối thêm một lần
 // và `expectedUpdatedDate` (mốc dòng tham số) — lệch ⇒ ERR-STATE ⇒ báo + nạp lại (thay «người ghi sau thắng»).
 // ⚠️ ngOnInit KHÔNG `override`.
@@ -19,14 +19,15 @@ import {
 } from '../ticket-price-for-hour.model';
 import { TicketPriceForHourService } from '../ticket-price-for-hour.service';
 import {
-  HourSettingValue, HourSettingWarningLine, HourTierModeOption, buildSettingPayload, buildSettingSaveBody, settingUnchangedError, settingWarningLines, tierModeOptions,
+  HourSettingValue, HourSettingWarningLine, buildSettingPayload, buildSettingSaveBody, settingUnchangedError, settingWarningLines,
 } from '../ticket-price-for-hour.util';
+import { TpfhSettingFieldsComponent } from '../parts/tpfh-setting-fields.component';
 import { isStaleReply, sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 @Component({
   selector: 'app-ticket-price-for-hour-setting',
   templateUrl: './ticket-price-for-hour-setting.component.html',
-  imports: [SharedModule],
+  imports: [SharedModule, TpfhSettingFieldsComponent],
   providers: [TicketPriceForHourService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -36,9 +37,6 @@ export class TicketPriceHourSettingComponent
   implements OnInit {
 
   override modulePrefix = 'ticket-price-for-hour';
-
-  /** Hai lựa chọn của ô «Cách chọn mốc» (dựng một lần khi mở hộp — tham chiếu ổn định). */
-  tierModes: HourTierModeOption[] = [];
 
   /** Giá trị đang dùng đọc từ máy chủ; null = chưa đọc được (nút Lưu khoá). */
   private baseline: HourSettingValue | null = null;
@@ -57,13 +55,8 @@ export class TicketPriceHourSettingComponent
     }, { validators: [(group: AbstractControl) => settingUnchangedError(this.baseline, (group as FormGroup).getRawValue())] });   // FORM-REQ-NA: «chưa đổi» chỉ khoá nút Lưu (R-04-02-31), không phải luật bắt buộc nhập
   }
 
-  /** Dựng lựa chọn rồi nhờ base nạp form bằng GetSetting; nạp xong chụp giá trị đang dùng. */
+  /** Nhờ base nạp form bằng GetSetting; nạp xong chụp giá trị đang dùng. */
   ngOnInit() {
-    this.tierModes = tierModeOptions(this.categoryData?.hourTierModes, {
-      smallest: this.translate.instant('ticket-price-for-hour.setting.mode-0'),
-      largest: this.translate.instant('ticket-price-for-hour.setting.mode-1'),
-      defaultSuffix: this.translate.instant('ticket-price-for-hour.setting.defaultSuffix'),
-    });
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => this.captureBaseline(rs),

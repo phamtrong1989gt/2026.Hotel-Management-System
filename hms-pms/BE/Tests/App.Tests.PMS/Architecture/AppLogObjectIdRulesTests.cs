@@ -20,8 +20,6 @@ public sealed class AppLogObjectIdRulesTests : LogObjectIdRulesBase
     {
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/TicketPriceEALCheckInItemService.cs", "item.TicketPriceEALCheckInId")] =
             "Mốc phụ phí ghi nhật ký DƯỚI TIÊU ĐỀ CHA (R-04-03-41, R-04-03-21): tên đối tượng truyền tường minh = tên controller TicketPriceEarlyLate, Id = tiêu đề đã kiểm thuộc khách sạn đang mở.",
-        [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/TicketPriceForHourItemService.cs", "item.TicketPriceForHourId")] =
-            "Mốc giá giờ ghi nhật ký DƯỚI TIÊU ĐỀ CHA (R-04-02-42, R-04-02-20): tên đối tượng truyền tường minh = tên controller TicketPriceForHour, Id = tiêu đề đã kiểm thuộc khách sạn đang mở.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationBatchService.cs", "batch.ReservationId ?? 0")] =
             "Dòng nhật ký KẾT THÚC lô MOD-06 (A-137, R-06-11-35) ghi DƯỚI ĐƠN CHA của lô (ObjectType Reservation, Id = đơn) để hiện ở lịch sử đơn; lô MOD-06 luôn có ReservationId (FindBatchAsync lọc), ?? 0 chỉ để thoả kiểu.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationService.Helpers.cs", "reservationId")] =

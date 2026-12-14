@@ -68,7 +68,7 @@ public static class TicketPriceForHourChangeLog
     /// <param name="before">Mốc đang lưu.</param>
     /// <param name="command">Lệnh sửa đã kiểm.</param>
     /// <returns>Các dòng.</returns>
-    public static List<string> ItemChanged(TicketPriceForHourItem before, TicketPriceForHourItemCommandBase command)
+    public static List<string> ItemChanged(TicketPriceForHourItem before, TicketPriceForHourTierCommand command)
     {
         var after = new TicketPriceForHourItem
         {

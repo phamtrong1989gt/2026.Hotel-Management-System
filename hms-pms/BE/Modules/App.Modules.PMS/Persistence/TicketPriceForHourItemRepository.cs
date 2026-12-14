@@ -21,17 +21,4 @@ public class TicketPriceForHourItemRepository : RoutedEntityRepository<TicketPri
     {
     }
 
-    /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên cột đứng đầu của chỉ mục duy nhất <c>(TicketPriceForHourId, Hour)</c>; danh sách rỗng ⇒ không truy vấn.</remarks>
-    public Task<Dictionary<int, int>> CountByHeaderAsync(IReadOnlyCollection<int> headerIds, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(headerIds);
-        var ids = headerIds.Distinct().ToList();
-        if (ids.Count == 0) return Task.FromResult(new Dictionary<int, int>());
-
-        return _context.Set<TicketPriceForHourItem>()
-            .AsNoTracking()
-            .Where(x => ids.Contains(x.TicketPriceForHourId))
-            .CountByKeyAsync(x => x.TicketPriceForHourId, ct);
-    }
 }

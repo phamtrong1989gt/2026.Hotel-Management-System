@@ -1,8 +1,9 @@
 // =============================================================================
-// ticket-price-for-hour-util.test.mjs — canh HÀM THUẦN của màn giá theo giờ (F-04-02): giá bị TỪ CHỐI (không làm tròn, không bỏ dấu âm), thân lệnh (Thêm không mang isActive, Sửa luôn mang),
-//   khoá công tắc Hoạt động, hỏi khi bật, cảnh báo thiếu mốc, giá bất thường, tham số giá giờ (luôn đủ hai trường, khoá khi chưa đổi, cảnh báo sau lưu) (R-04-02-9/10/11/17/18/28/30/31/33).
-//   Nguồn: src/app/features/main/ticket-price-for-hour/ticket-price-for-hour.util.ts nạp bằng _ts-loader.mjs (không Angular / DOM). Chạy: `node --test scripts/tests/ticket-price-for-hour-util.test.mjs`.
-//   Đột biến thử trên BẢN SAO: đặt `HOUR_WIRING_DIR` trỏ tới thư mục module bản sao.
+// ticket-price-for-hour-util.test.mjs — canh HÀM THUẦN của trang «Giá theo giờ» (F-04-02): giá bị TỪ CHỐI (không làm tròn, không bỏ dấu âm), trạng thái giá từng loại phòng, bảng đang xem,
+//   bảng mới bật sẵn khi chưa có bảng đang áp dụng, thân lệnh lưu cả bảng (mốc vắng = xoá; ô trống giữ null; mốc phiên bản), nạp lại không dựng lại bảng không đổi, câu diễn giải mốc giờ,
+//   giá bất thường, tham số giá giờ (luôn đủ hai trường, khoá khi chưa đổi, cảnh báo sau lưu) (R-04-02-10/17/18/26/28/30/31/33/35/37/48).
+//   Nguồn: ticket-price-for-hour.util.ts và parts/tpfh-tier-range.util.ts nạp bằng _ts-loader.mjs (không Angular / DOM). Chạy: `node --test scripts/tests/ticket-price-for-hour-util.test.mjs`.
+//   Đột biến thử trên BẢN SAO: đặt `HOUR_WIRING_DIR` trỏ tới thư mục module bản sao (đặt cạnh thư mục `shared` như bản thật).
 // =============================================================================
 
 import test, { after, before } from 'node:test';
@@ -12,16 +13,26 @@ import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.HOUR_WIRING_DIR || join(APP, 'features', 'main', 'ticket-price-for-hour');
 let u;
-let cleanup;
+let r;
+const cleanups = [];
 
 before(async () => {
-  const loaded = await loadTs(join(DIR, 'ticket-price-for-hour.util.ts'));
-  u = loaded.mod;
-  cleanup = loaded.cleanup;
+  const util = await loadTs(join(DIR, 'ticket-price-for-hour.util.ts'));
+  const range = await loadTs(join(DIR, 'parts', 'tpfh-tier-range.util.ts'));
+  u = util.mod;
+  r = range.mod;
+  cleanups.push(util.cleanup, range.cleanup);
 });
 
-after(() => cleanup?.());
+after(() => cleanups.forEach((done) => done()));
 
+const DAYS = ['priceMonday', 'priceTuesday', 'priceWednesday', 'priceThursday', 'priceFriday', 'priceSaturday', 'priceSunday'];
+const prices = (value) => Object.fromEntries(DAYS.map((day) => [day, value]));
+const tier = (id, hour, price) => ({ id, hour, ...prices(price) });
+const table = (id, roomTypeId, isActive, items = [tier(id * 10, 1, 100)], extra = {}) => ({
+  id, roomTypeId, partnerGroupId: 2, name: `Bảng ${id}`, isActive, items, createdDate: '2026-12-01T08:00:00', updatedDate: null, ...extra,
+});
+const room = (id, status = true) => ({ id, code: `R${id}`, name: `Phòng ${id}`, status });
 const bad = { priceRange: { messageKey: 'ticket-price-for-hour.priceInvalid' } };
 
 test('R-04-02-17: giá là số nguyên đồng 0..9999999999999 — số lẻ, ÂM, quá trần, chữ bị TỪ CHỐI kèm câu; 0 và trần hợp lệ; trống để required lo', () => {
@@ -31,106 +42,120 @@ test('R-04-02-17: giá là số nguyên đồng 0..9999999999999 — số lẻ, 
   assert.strictEqual(u.numOrNull(0), 0);
 });
 
-test('Bảy ô giá theo thứ tự Chủ nhật → Thứ bảy (UI-04-02-9)', () => {
-  assert.deepEqual([...u.HOUR_PRICE_FIELDS], ['priceSunday', 'priceMonday', 'priceTuesday', 'priceWednesday', 'priceThursday', 'priceFriday', 'priceSaturday']);
+test('Cột loại phòng: theo bảng ĐANG ÁP DỤNG — chưa có bảng · chỉ có bảng tắt · đủ · áp dụng chưa có mốc · thiếu giá giờ đầu (chỉ cách «mốc thấp hơn»)', () => {
+  const rooms = [room(1), room(2), room(3), room(4), room(5, false)];
+  const tables = [table(1, 1, true), table(2, 2, false), table(3, 3, true, []), table(4, 4, true, [tier(1, 3, 100), tier(2, 5, 200)]), table(5, 5, false, [tier(3, 1, 1), tier(4, 2, 2)]), table(6, 5, true)];
+  const byMode = (mode) => u.roomViews(rooms, tables, mode).map((v) => [v.id, v.status, v.tiers, v.stopped]);
+  assert.deepEqual(byMode(0), [[1, 'ok', 1, false], [2, 'off', 1, false], [3, 'noTier', 0, false], [4, 'ok', 2, false], [5, 'ok', 1, true]]);
+  assert.equal(byMode(1)[3][1], 'gap', 'mốc đầu 3 giờ + cách mốc thấp hơn ⇒ khách ở đến 2 giờ chưa có giá');
+  assert.deepEqual(u.roomViews([room(9)], tables, 0)[0], { id: 9, name: 'Phòng 9', stopped: false, status: 'none', tiers: 0 });
 });
 
-test('R-04-02-9: lệnh Thêm chỉ mang tên đã cắt, loại phòng, nhóm — KHÔNG có khoá isActive kể cả khi form có true', () => {
-  const payload = u.buildCreatePayload({ name: '  Giá giờ  ', roomTypeId: '3', partnerGroupId: 4, isActive: true });
-  assert.deepEqual(payload, { name: 'Giá giờ', roomTypeId: 3, partnerGroupId: 4 });
-  assert.ok(!('isActive' in payload));
+test('Bảng đang xem: bảng được chọn → bảng đang áp dụng → bảng đầu → null; chỉ trong loại phòng đó', () => {
+  const tables = [table(1, 1, false), table(2, 1, true), table(3, 2, true)];
+  assert.equal(u.tableOf(tables, 1, 1).id, 1);
+  assert.equal(u.tableOf(tables, 1, null).id, 2);
+  assert.equal(u.tableOf(tables, 1, 3).id, 2, 'Id của loại phòng khác không được lấy');
+  assert.equal(u.tableOf([table(1, 1, false)], 1, null).id, 1);
+  assert.equal(u.tableOf(tables, 7, null), null);
+  assert.equal(u.tableOf(tables, null, null), null);
 });
 
-test('lessons #13 + R-04-02-8: lệnh Sửa LUÔN mang isActive (boolean) và loại phòng / nhóm ĐÃ LƯU, không lấy từ ô trên màn', () => {
-  const dto = { id: 9, roomTypeId: 1, partnerGroupId: 2 };
-  assert.deepEqual(u.buildEditPayload({ name: ' A ', roomTypeId: 77, partnerGroupId: 88, isActive: true }, dto), { id: 9, name: 'A', isActive: true, roomTypeId: 1, partnerGroupId: 2 });
-  for (const isActive of [false, null, undefined]) assert.strictEqual(u.buildEditPayload({ name: 'A', isActive }, dto).isActive, false);
+test('Bảng mới: bật sẵn khi chưa có bảng đang áp dụng của (loại phòng, nhóm); hai mốc 1 và 2 giờ để trống giá; tên gợi ý thêm (n) khi đã có bảng', () => {
+  const first = u.draftTable(1, 2, 'Deluxe', 'Khách lẻ', []);
+  assert.equal(first.id, 0);
+  assert.equal(first.name, 'Deluxe · Khách lẻ');
+  assert.equal(first.isActive, true);
+  assert.deepEqual(first.items.map((i) => [i.id, i.hour, i.priceMonday, i.priceSunday]), [[0, 1, null, null], [0, 2, null, null]]);
+  assert.deepEqual([u.draftTable(1, 2, 'Deluxe', 'Khách lẻ', [table(1, 1, true)]).isActive, u.draftTable(1, 2, 'Deluxe', 'Khách lẻ', [table(1, 1, true)]).name], [false, 'Deluxe · Khách lẻ (2)']);
+  assert.equal(u.draftTable(1, 2, 'D', 'K', [table(1, 1, false)]).isActive, true, 'bảng cũ đang tắt ⇒ bảng mới vẫn bật');
+  assert.equal(u.draftTable(1, 2, 'D', 'K', [table(1, 9, true)]).name, 'D · K', 'bảng của loại phòng khác không tính');
 });
 
-test('R-04-02-10 / UI-04-02-7: công tắc khoá khi Thêm; tiêu đề tắt chưa có mốc / chưa biết số mốc ⇒ khoá; có mốc ⇒ mở; đang bật ⇒ luôn mở (kể cả hết mốc)', () => {
-  assert.equal(u.isActiveLocked(true, null), true);
-  assert.equal(u.isActiveLocked(true, { isActive: false, itemCount: 2 }), true);
-  assert.equal(u.isActiveLocked(false, { isActive: false }), true, 'bản của lưới chưa có số đếm ⇒ khoá (fail-closed)');
-  assert.equal(u.isActiveLocked(false, { isActive: false, itemCount: 0 }), true);
-  assert.equal(u.isActiveLocked(false, { isActive: false, itemCount: 1 }), false);
-  assert.equal(u.isActiveLocked(false, { isActive: true, itemCount: 0 }), false);
-  assert.equal(u.itemCountOf({}), null);
-  assert.equal(u.itemCountOf({ itemCount: 0 }), 0);
+test('Thân lệnh lưu cả bảng: bảng mới để tên gợi ý ⇒ gửi tên TRỐNG, không mốc phiên bản; mốc mới id null; ô trống giữ null (không thành 0)', () => {
+  const draft = u.draftTable(1, 2, 'Deluxe', 'Khách lẻ', []);
+  const items = [{ id: 0, hour: 1, ...prices(100), priceSunday: null }];
+  const body = u.savePayload(draft, { name: draft.name, isActive: true, items });
+  assert.deepEqual(body, { id: null, roomTypeId: 1, partnerGroupId: 2, name: '', isActive: true, expectedUpdatedDate: null, items: [{ id: null, hour: 1, ...prices(100), priceSunday: null }] });
+  assert.equal(u.savePayload(draft, { name: 'Giá lễ', isActive: false, items }).name, 'Giá lễ', 'người dùng đã đổi tên thì gửi đúng tên đó');
 });
 
-test('R-04-02-11: tiêu đề bật khác bỏ chính nó và dòng đang tắt; phản hồi lạ ⇒ undefined (không ghi)', () => {
-  const rows = [{ id: 1, isActive: true, name: 'chính nó' }, { id: 2, isActive: false }, { id: 3, isActive: true, name: 'khác' }];
-  assert.equal(u.findOtherActive(rows, 1).name, 'khác');
-  assert.equal(u.findOtherActive(rows.slice(0, 2), 1), null);
-  assert.equal(u.findOtherActive([], 1), null);
-  for (const strange of [undefined, null, 'x', {}]) assert.equal(u.findOtherActive(strange, 1), undefined);
+test('R-04-02-48: Sửa gửi Id bảng + mốc phiên bản của bản ĐANG SỬA (updatedDate, chưa sửa lần nào thì createdDate) NGUYÊN CHUỖI; tên gửi nguyên; mốc vắng không có trong lệnh', () => {
+  const saved = table(7, 1, true);
+  const body = u.savePayload(saved, { name: saved.name, isActive: true, items: [{ id: 70, hour: '2', ...prices(5) }] });
+  assert.equal(body.id, 7);
+  assert.equal(body.name, 'Bảng 7');
+  assert.equal(body.expectedUpdatedDate, '2026-12-01T08:00:00');
+  assert.deepEqual(body.items.map((i) => [i.id, i.hour]), [[70, 2]]);
+  assert.equal(u.savePayload({ ...saved, updatedDate: '2026-12-02T09:30:00.1234567' }, { name: 'x', isActive: false, items: [] }).expectedUpdatedDate, '2026-12-02T09:30:00.1234567');
 });
 
-test('R-04-02-11 · DỮ LIỆU CŨ: công tắc CHƯA chạm gửi giá trị VỪA ĐỌC (không phải giá trị lúc mở hộp); giá trị sắp gửi là true thì LUÔN phải tìm tiêu đề bật khác để hỏi', () => {
-  // (a) mở hộp khi X bật, người khác bật Y (X thành tắt), người này chỉ đổi tên: KHÔNG bật lại X
-  assert.deepEqual(u.decideActive(true, false, { isActive: false }), { isActive: false, askOther: false });
-  // (b) mở hộp khi X tắt, người khác bật X, người này thêm mốc / đổi tên: KHÔNG tắt X
-  assert.deepEqual(u.decideActive(false, false, { isActive: true }), { isActive: true, askOther: true });
-  // người dùng tự chọn thì theo người dùng
-  assert.deepEqual(u.decideActive(true, true, { isActive: false }), { isActive: true, askOther: true });
-  assert.deepEqual(u.decideActive(true, true, { isActive: true }), { isActive: true, askOther: true }, 'chạm rồi gạt về bật: vẫn phải hỏi');
-  assert.deepEqual(u.decideActive(false, true, { isActive: true }), { isActive: false, askOther: false });
-  // bản vừa đọc thiếu cờ ⇒ coi như tắt
-  assert.deepEqual(u.decideActive(true, false, {}), { isActive: false, askOther: false });
-  assert.deepEqual(u.decideActive(undefined, true, { isActive: true }), { isActive: false, askOther: false });
+test('Nạp lại: bảng cùng mốc phiên bản giữ NGUYÊN đối tượng cũ (ô đang gõ không mất); bảng đã đổi / mới lấy bản mới; bảng đã xoá không còn', () => {
+  const old = [table(1, 1, true), table(2, 2, true), table(3, 3, true)];
+  const next = [{ ...old[0] }, { ...old[1], updatedDate: '2026-12-05T00:00:00' }, table(4, 4, false)];
+  const kept = u.keepUnchanged(old, next);
+  assert.strictEqual(kept[0], old[0]);
+  assert.strictEqual(kept[1], next[1]);
+  assert.strictEqual(kept[2], next[2]);
+  assert.equal(kept.length, 3);
+  const noStamp = [{ ...old[0], createdDate: null }];
+  assert.strictEqual(u.keepUnchanged(noStamp, noStamp.map((t) => ({ ...t })))[0] === noStamp[0], false, 'không có mốc ⇒ không đoán là không đổi');
 });
 
-test('R-04-02-11 · DỮ LIỆU CŨ: áp bản vừa đọc vào công tắc — chưa chạm thì đồng bộ theo bản đọc; đã chạm giữ lựa chọn; đang khoá thì tắt và bỏ dấu «đã chạm»', () => {
-  assert.deepEqual(u.syncActiveSwitch(false, false, false, { isActive: true }), { value: true, touched: false });
-  assert.deepEqual(u.syncActiveSwitch(false, false, true, { isActive: false }), { value: false, touched: false });
-  assert.deepEqual(u.syncActiveSwitch(false, true, true, { isActive: false }), { value: true, touched: true });
-  assert.deepEqual(u.syncActiveSwitch(false, true, false, { isActive: true }), { value: false, touched: true });
-  assert.deepEqual(u.syncActiveSwitch(true, true, true, { isActive: false }), { value: false, touched: false });
-  assert.deepEqual(u.syncActiveSwitch(false, false, true, null), { value: false, touched: false });
+test('R-04-02-11 · sau khi lưu: bảng vừa lưu thay theo Id (mới thì thêm); đang áp dụng ⇒ chỉ bảng đang áp dụng của CÙNG loại phòng tắt; lưu bảng tắt không đụng bảng khác', () => {
+  const list = [table(1, 1, true), table(2, 1, false), table(3, 2, true)];
+  const added = u.withSaved(list, table(4, 1, true));
+  assert.deepEqual(added.map((t) => [t.id, t.isActive]), [[1, false], [2, false], [3, true], [4, true]]);
+  assert.strictEqual(added[2], list[2], 'bảng loại phòng khác giữ nguyên đối tượng');
+  assert.equal(list[0].isActive, true, 'không sửa danh sách cũ');
+  const off = u.withSaved(list, table(2, 1, false));
+  assert.deepEqual(off.map((t) => [t.id, t.isActive]), [[1, true], [2, false], [3, true]]);
 });
 
-test('R-04-02-48 · DỮ LIỆU CŨ: ô Tên CHƯA sửa hiện và gửi tên VỪA ĐỌC (người khác vừa đổi tên), không ghi đè bằng tên lúc mở hộp', () => {
-  // mở hộp thấy «Giá giờ cũ», người khác đổi thành «Giá giờ mới», người này không gõ vào ô Tên rồi bấm Lưu
-  const fresh = { id: 9, name: 'Giá giờ mới', roomTypeId: 1, partnerGroupId: 2, isActive: false };
-  const name = u.decideName('Giá giờ cũ', false, fresh);
-  assert.strictEqual(name, 'Giá giờ mới');
-  assert.strictEqual(u.buildEditPayload({ name, isActive: false }, fresh).name, 'Giá giờ mới');
+test('Lệnh tạo mất phản hồi: chỉ nhận bảng có ĐÚNG giờ và bảy giá vừa gửi (không xét Id, thứ tự)', () => {
+  const tier = (id, hour, price) => ({ id, hour, ...Object.fromEntries(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ['price' + d, price])) });
+  const sent = [tier(null, 1, 100), tier(null, 2, 200)];
+  assert.equal(u.sameTiers([tier(8, 2, 200), tier(7, 1, 100)], sent), true);
+  assert.equal(u.sameTiers([tier(7, 1, 100), tier(8, 2, 201)], sent), false, 'một giá khác ⇒ bảng của người khác');
+  assert.equal(u.sameTiers([tier(7, 1, 100)], sent), false);
+  assert.equal(u.sameTiers([tier(7, 1, 100), tier(8, 3, 200)], sent), false);
 });
 
-test('R-04-02-48: ô Tên người dùng ĐÃ sửa giữ chữ của họ (kể cả gõ lại đúng tên cũ, hoặc xoá trắng); bản đọc không mang tên thì không xoá trắng ô', () => {
-  const fresh = { name: 'Giá giờ mới' };
-  assert.strictEqual(u.decideName('Tên tôi gõ', true, fresh), 'Tên tôi gõ');
-  assert.strictEqual(u.decideName('Giá giờ cũ', true, fresh), 'Giá giờ cũ', 'đã gõ vào ô thì là lựa chọn của người dùng');
-  assert.strictEqual(u.decideName('', true, fresh), '');
-  assert.strictEqual(u.decideName(null, true, fresh), null);
-  for (const strange of [null, undefined, {}, { name: null }]) assert.strictEqual(u.decideName('Giá giờ cũ', false, strange), 'Giá giờ cũ');
-  assert.strictEqual(u.decideName(null, false, fresh), 'Giá giờ mới', 'ô còn trống (bản của lưới chưa mang tên) thì nhận tên vừa đọc');
+test('Ô chọn nhóm: nhóm ngừng sử dụng và nhóm chưa có giá đang áp dụng được nói rõ (R-04-02-29)', () => {
+  const suffix = { noPrice: '(chưa có giá giờ)', stopped: '(ngừng sử dụng)' };
+  const list = u.groupChoices([
+    { id: 1, name: 'Lẻ', status: true, hasActivePrice: true },
+    { id: 2, name: 'OTA', status: true, hasActivePrice: false },
+    { id: 3, name: 'Cũ', status: false, hasActivePrice: false },
+  ], suffix);
+  assert.deepEqual(list, [{ id: 1, name: 'Lẻ' }, { id: 2, name: 'OTA (chưa có giá giờ)' }, { id: 3, name: 'Cũ (ngừng sử dụng) (chưa có giá giờ)' }]);
 });
 
-test('R-04-02-28: cảnh báo chỉ cho tiêu đề ĐANG BẬT — hết mốc nêu loại phòng + nhóm; thiếu khoảng đầu nêu số giờ; tắt / đủ ⇒ không', () => {
-  const base = { isActive: true, roomTypeName: 'Deluxe', partnerGroupName: 'Khách lẻ' };
-  assert.deepEqual(u.tierWarningOf({ ...base, itemCount: 0, missingToHour: null }), { key: 'ticket-price-for-hour.missing.noItems', params: { roomType: 'Deluxe', group: 'Khách lẻ' } });
-  assert.deepEqual(u.tierWarningOf({ ...base, itemCount: 2, missingToHour: 3 }), { key: 'ticket-price-for-hour.missing.range', params: { to: 3 } });
-  assert.equal(u.tierWarningOf({ ...base, itemCount: 2, missingToHour: null }), null);
-  assert.equal(u.tierWarningOf({ ...base, itemCount: 2, missingToHour: 0 }), null);
-  assert.equal(u.tierWarningOf({ ...base, isActive: false, itemCount: 0, missingToHour: 3 }), null);
-  assert.equal(u.tierWarningOf({ ...base }), null, 'chưa biết số mốc ⇒ không đoán');
-  assert.equal(u.tierWarningOf(null), null);
+test('R-04-02-35/37: câu «mốc áp cho khách ở bao lâu» theo hai cách chọn mốc', () => {
+  const hours = r.validHours([3, 1, 3, null, 'x', 30, 6]);
+  assert.deepEqual(hours, [1, 3, 6]);
+  assert.deepEqual(hours.map((h) => r.tierRange(h, hours, 0, null)), [{ key: 'upTo', params: { to: 1 } }, { key: 'between', params: { from: 1, to: 3 } }, { key: 'between', params: { from: 3, to: 6 } }]);
+  assert.deepEqual(hours.map((h) => r.tierRange(h, hours, 1, null)), [{ key: 'upTo', params: { to: 2 } }, { key: 'between', params: { from: 2, to: 5 } }, { key: 'over', params: { from: 5 } }]);
+  assert.deepEqual(r.tierRange(0, [0, 2], 0, null), { key: 'grace' });
+  assert.equal(r.tierRange(9, hours, 0, null), null);
 });
 
-test('Thân lệnh mốc: tiêu đề cha lấy từ ngữ cảnh của hộp, đủ bảy giá, id chỉ khi Sửa; trống giữ null (không thành 0)', () => {
-  const value = { hour: '2', priceSunday: 1, priceMonday: 2, priceTuesday: 3, priceWednesday: 4, priceThursday: 5, priceFriday: 6, priceSaturday: null, ticketPriceForHourId: 999 };
-  assert.deepEqual(u.buildItemPayload(value, { headerId: 7, id: null }), { ticketPriceForHourId: 7, hour: 2, priceSunday: 1, priceMonday: 2, priceTuesday: 3, priceWednesday: 4, priceThursday: 5, priceFriday: 6, priceSaturday: null });
-  assert.equal(u.buildItemPayload(value, { headerId: 7, id: 11 }).id, 11);
+test('R-04-02-28/37: thiếu giá giờ đầu chỉ với cách «mốc thấp hơn»; câu «quá mốc cuối» theo số giờ chuyển giá ngày', () => {
+  assert.equal(r.gapUpTo([3, 5], 1), 2);
+  assert.equal(r.gapUpTo([1, 5], 1), null);
+  assert.equal(r.gapUpTo([3, 5], 0), null);
+  assert.equal(r.gapUpTo([], 1), null);
+  assert.deepEqual(r.beyondText([1, 3], 0, null), { key: 'keep', params: { max: 3, to: 3 } });
+  assert.deepEqual(r.beyondText([1, 3], 0, 1), { key: 'day', params: { max: 3, to: 3 } });
+  assert.deepEqual(r.beyondText([1, 3], 0, 4), { key: 'keepThenDay', params: { max: 3, to: 6 } });
+  assert.deepEqual(r.beyondText([1, 3], 1, 2), { key: 'day', params: { max: 4, to: 4 } });
+  assert.equal(r.beyondText([1, 3], 1, null), null);
+  assert.equal(r.beyondText([], 0, 2), null);
 });
-
-const tier = (id, hour, price) => ({ id, hour, priceSunday: price, priceMonday: price, priceTuesday: price, priceWednesday: price, priceThursday: price, priceFriday: price, priceSaturday: price });
 
 test('R-04-02-18 (a): lớn hơn 50,000,000 mới cảnh báo (đúng ngưỡng không)', () => {
-  const at = u.findAbnormalPrices({ ...tier(null, 1, 50000000) }, []);
-  assert.deepEqual(at, []);
-  const over = u.findAbnormalPrices({ ...tier(null, 1, 1), priceFriday: 50000001 }, []);
-  assert.deepEqual(over, [{ kind: 'over', field: 'priceFriday', hour: 1, price: 50000001 }]);
+  assert.deepEqual(u.findAbnormalPrices(tier(null, 1, 50000000), []), []);
+  assert.deepEqual(u.findAbnormalPrices({ ...tier(null, 1, 1), priceFriday: 50000001 }, []), [{ kind: 'over', field: 'priceFriday', hour: 1, price: 50000001 }]);
 });
 
 test('R-04-02-18 (c): mốc giờ lớn hơn thấp hơn mốc giờ nhỏ hơn cùng thứ — cả hai chiều; bằng nhau, chính mốc, trùng giờ không tính', () => {
@@ -138,9 +163,9 @@ test('R-04-02-18 (c): mốc giờ lớn hơn thấp hơn mốc giờ nhỏ hơn 
   assert.deepEqual(higherCheaper, [{ kind: 'lower', field: 'priceMonday', higherHour: 3, higherPrice: 90, lowerHour: 1, lowerPrice: 100 }]);
   const lowerDearer = u.findAbnormalPrices({ ...tier(null, 1, 100), priceSunday: 150 }, [tier(2, 3, 100)]);
   assert.deepEqual(lowerDearer, [{ kind: 'lower', field: 'priceSunday', higherHour: 3, higherPrice: 100, lowerHour: 1, lowerPrice: 150 }]);
-  assert.deepEqual(u.findAbnormalPrices({ ...tier(null, 3, 100) }, [tier(1, 1, 100)]), []);
-  assert.deepEqual(u.findAbnormalPrices({ ...tier(5, 3, 1) }, [tier(5, 1, 100), tier(6, 3, 100)]), []);
-  assert.deepEqual(u.findAbnormalPrices({ ...tier(null, null, 1) }, [tier(1, 1, 100)]), []);
+  assert.deepEqual(u.findAbnormalPrices(tier(null, 3, 100), [tier(1, 1, 100)]), []);
+  assert.deepEqual(u.findAbnormalPrices(tier(5, 3, 1), [tier(5, 1, 100), tier(6, 3, 100)]), []);
+  assert.deepEqual(u.findAbnormalPrices(tier(null, null, 1), [tier(1, 1, 100)]), []);
 });
 
 test('Giá 0 có ghi chú mềm; trống không phải 0', () => {
@@ -175,20 +200,7 @@ test('R-04-02-31: «chưa đổi» hoặc chưa nạp được giá trị đang 
   assert.equal(u.settingUnchangedError({ hourTierMode: 0, hourToDayAfterHours: 3 }, { hourTierMode: 0, hourToDayAfterHours: null }), null);
 });
 
-test('Lựa chọn cách chọn mốc: tên từ categoryData, vắng thì nhãn i18n; chỉ lựa chọn 0 mang «(mặc định)»', () => {
-  const labels = { smallest: 'Nhỏ', largest: 'Lớn', defaultSuffix: '(mặc định)' };
-  assert.deepEqual(u.tierModeOptions(undefined, labels), [{ id: 0, name: 'Nhỏ (mặc định)' }, { id: 1, name: 'Lớn' }]);
-  assert.deepEqual(u.tierModeOptions([{ id: 1, name: 'Máy chủ 1' }, { id: 0, name: 'Máy chủ 0' }], labels), [{ id: 0, name: 'Máy chủ 0 (mặc định)' }, { id: 1, name: 'Máy chủ 1' }]);
-});
-
-test('UI-04-02-6: dải tóm tắt theo giá trị đang dùng; chưa đọc được ⇒ null (không đoán)', () => {
-  assert.equal(u.settingSummary(null), null);
-  assert.equal(u.settingSummary({}), null);
-  assert.deepEqual(u.settingSummary({ hourTierMode: 0, hourToDayAfterHours: null }), { modeKey: 'ticket-price-for-hour.summary.mode-0', dayKey: 'ticket-price-for-hour.summary.noDay', hours: null });
-  assert.deepEqual(u.settingSummary({ hourTierMode: 1, hourToDayAfterHours: 3 }), { modeKey: 'ticket-price-for-hour.summary.mode-1', dayKey: 'ticket-price-for-hour.summary.day', hours: 3 });
-});
-
-test('R-04-02-33: không cảnh báo ⇒ không dòng; (a) câu máy chủ + từng cặp + «còn N cặp»; (b) số và tên tiêu đề giá giờ rồi phụ phí', () => {
+test('R-04-02-33: không cảnh báo ⇒ không dòng; (a) câu máy chủ + từng cặp + «còn N cặp»; (b) số và tên bảng giá giờ rồi phụ phí', () => {
   assert.deepEqual(u.settingWarningLines(null), []);
   assert.deepEqual(u.settingWarningLines({ hasWarnings: false, missingDayPricePairCount: 0, missingDayPricePairs: [], missingDayPriceMessage: null, hourHeaderNames: [], ealHeaderNames: [] }), []);
   const lines = u.settingWarningLines({
@@ -206,37 +218,28 @@ test('R-04-02-33: không cảnh báo ⇒ không dòng; (a) câu máy chủ + t�
   ]);
 });
 
-// ─── A-142 (Dev chốt theo đề xuất reviewer 2026-12-03): hộp tham số mang khách sạn + mốc; mốc mang bản chụp giá ────────────────
-
 test('A-142 · thân lưu tham số: hai tham số + hotelId của hộp LÚC MỞ + mốc dòng tham số (updatedDate ?? createdDate); chưa có dòng / hotelId sai ⇒ null', () => {
   const dto = { hourTierMode: 0, hourToDayAfterHours: 3, hotelId: 7, createdDate: '2026-12-01T08:00:00', updatedDate: '2026-12-02T09:30:00.1234567' };
   assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: '1', hourToDayAfterHours: ' 5 ' }, dto),
     { hourTierMode: 1, hourToDayAfterHours: 5, hotelId: 7, expectedUpdatedDate: '2026-12-02T09:30:00.1234567' });
-  // chưa sửa lần nào ⇒ mốc = createdDate NGUYÊN CHUỖI
   assert.equal(u.buildSettingSaveBody({ hourTierMode: 0 }, { ...dto, updatedDate: null }).expectedUpdatedDate, '2026-12-01T08:00:00');
-  // khách sạn chưa có dòng (isDefault) ⇒ không mốc, máy chủ thêm mới; hotelId vẫn gửi (GetSetting điền khách sạn đang làm việc)
   assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: 0, hourToDayAfterHours: '' }, { hourTierMode: 0, isDefault: true, hotelId: 7 }),
     { hourTierMode: 0, hourToDayAfterHours: null, hotelId: 7, expectedUpdatedDate: null });
-  // ĐỘT BIẾN: hotelId không phải số dương / dto rỗng ⇒ null (không đoán khách sạn)
   for (const hotelId of [0, -1, '7', null, undefined]) assert.equal(u.buildSettingSaveBody({ hourTierMode: 0 }, { ...dto, hotelId }).hotelId, null, String(hotelId));
   assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: 0 }, null), { hourTierMode: 0, hourToDayAfterHours: null, hotelId: null, expectedUpdatedDate: null });
 });
 
-test('A-142 · lệnh Sửa mốc mang bản chụp giờ + bảy giá LÚC MỞ (`expected`), không đổi thân gốc; không có dto ⇒ expected null (máy chủ từ chối «thiếu mốc»)', async () => {
-  const shared = await loadTs(join(APP, 'features', 'shared', 'rate-price.util.ts'));
-  try {
-    const r = shared.mod;
-    const dto = { id: 9, hour: 3, priceSunday: 7, priceMonday: 1, priceTuesday: 2, priceWednesday: 3, priceThursday: 4, priceFriday: 5, priceSaturday: 6, isNET: true };
-    const body = { id: 9, ticketPriceForHourId: 2, hour: 4, priceMonday: 10 };
-    const sent = r.withTierStamp(body, dto);
-    assert.deepEqual(sent.expected, { hour: 3, priceSunday: 7, priceMonday: 1, priceTuesday: 2, priceWednesday: 3, priceThursday: 4, priceFriday: 5, priceSaturday: 6 });
-    assert.equal(sent.hour, 4, 'giá trị MỚI giữ nguyên');
-    assert.ok(!('expected' in body), 'không sửa thân gốc');
-    assert.ok(!('id' in sent.expected) && !('isNET' in sent.expected), 'chỉ tám cột khoá');
-    assert.equal(r.withTierStamp(body, null).expected, null);
-    // ĐỘT BIẾN: ô giá chuỗi số ⇒ số; ô trống ⇒ null (máy chủ thấy lệch ⇒ ERR-STATE, không đoán)
-    assert.deepEqual(r.tierSnapshot({ hour: '2', priceMonday: '' }), { hour: 2, priceSunday: null, priceMonday: null, priceTuesday: null, priceWednesday: null, priceThursday: null, priceFriday: null, priceSaturday: null });
-  } finally {
-    shared.cleanup();
-  }
+test('sameAsShown: vừa lưu xong giữ lưới / bảng mới đã bị đổi — đổi mốc, giờ, giá, tên hay cờ đều ra khác; chỉ khoảng trắng quanh tên và thứ tự mốc của bảng thì không', () => {
+  const draft = u.draftTable(1, 2, 'Deluxe', 'Khách lẻ', []);
+  const rows = draft.items.map(({ id, ...row }) => ({ ...row }));
+  const same = (name = draft.name, active = draft.isActive, list = rows) => u.sameAsShown(draft, name, active, list);
+  assert.equal(same(), true, 'bảng mới còn y như lúc mở');
+  assert.equal(same(` ${draft.name} `), true);
+  assert.equal(u.sameAsShown({ ...draft, items: [...draft.items].reverse() }, draft.name, draft.isActive, rows), true);
+  assert.equal(same('Tên khác'), false);
+  assert.equal(same(draft.name, !draft.isActive), false);
+  assert.equal(same(draft.name, draft.isActive, [...rows, { ...rows[0], hour: 4 }]), false, 'thêm mốc');
+  assert.equal(same(draft.name, draft.isActive, rows.slice(1)), false, 'bỏ mốc');
+  assert.equal(same(draft.name, draft.isActive, [{ ...rows[0], hour: 6 }, ...rows.slice(1)]), false, 'đổi giờ, chưa gõ giá');
+  assert.equal(same(draft.name, draft.isActive, [{ ...rows[0], priceSunday: 0 }, ...rows.slice(1)]), false, 'giá 0 khác ô trống');
 });

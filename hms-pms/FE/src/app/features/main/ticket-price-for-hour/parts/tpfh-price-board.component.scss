@@ -1,0 +1,87 @@
+// parts/tpfh-price-board.component.scss — nối chuỗi lấp khung + chân thẻ đứng yên + cỡ ô trong lưới. Token lõi; không màu / cỡ chữ cứng.
+:host { min-width: 0; }
+
+// Khung bên phải của cột tab: viền cùng màu viền tab để tab đang chọn liền khối.
+.tpfh__panel { border-color: var(--g-color-outline-variant); box-shadow: none; }
+
+// Đầu thẻ một dòng: tên co được, cụm chọn bảng · công tắc · ⋮ giữ nguyên bề rộng.
+// Cao cố định: phòng chưa có giá không có cụm công cụ, đầu thẻ thấp đi thì cả thẻ nhảy khi đổi loại phòng.
+.tpfh__title { min-inline-size: 0; min-block-size: 2rem; flex-wrap: nowrap; }
+
+// Tên nhóm dài cắt «…» (rê chuột xem đủ), không đẩy đầu thẻ thành hai dòng.
+.tpfh__group { min-inline-size: 6rem; }
+
+.tpfh__tools {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+
+  > ct-field { flex: 0 0 auto; inline-size: auto; }
+}
+
+.tpfh__name { inline-size: 20rem; max-inline-size: 100%; }
+
+// Lưới cao theo số mốc (không kéo giãn khi ít mốc), nhiều mốc thì co lại và cuộn bên trong.
+.tpfh__grid {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 8rem;
+
+  > g-simple-table { flex: 0 1 auto; min-height: 0; }
+
+  // Chỉ cột giờ (84px) và cột bỏ mốc (36px) có bề rộng; bảy cột giá không khai ⇒ chia đều phần còn lại (cột giờ không phình theo màn rộng).
+  // min = 84 + 7 × 92 + 36: khung hẹp hơn thì cuộn ngang, số tiền không bị cắt.
+  ::ng-deep .g-table-lite { min-inline-size: 764px; }
+
+  // Bảy cột giá phải vừa khung 1366: đệm ô và đệm trong ô nhập hẹp hơn mặc định để số tiền không bị cắt.
+  ::ng-deep .g-table-lite > * > tr > td { padding-inline: var(--g-space-1); }
+  ::ng-deep .g-table-lite > tbody .mat-mdc-text-field-wrapper { padding-inline: var(--g-space-2); }
+  // Số tiền sát phải, thẳng với tiêu đề thứ.
+  ::ng-deep .g-table-lite > tbody ct-money input { text-align: end; }
+
+  // Ô lưới HẸP: biểu tượng lỗi của lõi đè lên số, hộp câu lỗi rộng bằng ô (cao vài trăm px, đè cả lưới) ⇒ ô chỉ giữ viền đỏ + nền đỏ nhạt, câu lỗi đọc ở chân thẻ
+  // (`aria-describedby` vẫn đọc được câu ẩn).
+  ::ng-deep .g-table-lite > tbody .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-flex::after { content: none; }
+  ::ng-deep .g-table-lite > tbody .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-subscript-wrapper { display: none; }
+
+  // VIỀN MẢNH giữa các cột (dev: «table slim border», cùng kiểu lưới giá theo ngày). Ô tiêu đề dính: viền border-collapse không đi theo ⇒ vẽ bằng ::before.
+  ::ng-deep .g-table-lite > tbody > tr:not(.g-simple-table__empty) > td:not(.g-simple-table__sticky) { border-inline-start: 1px solid var(--g-color-outline-variant); }
+  ::ng-deep .g-table-lite > thead > tr > th:not(.g-simple-table__sticky)::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: var(--g-color-outline-variant);
+    pointer-events: none;
+  }
+  ::ng-deep .g-table-lite > * > tr > .g-simple-table__sticky--inner::after { content: ''; }
+
+  // ĐẦU BẢNG TÔ MÀU (cuối tuần đậm hơn). Đổi biến nền tại ô: luật tiêu đề dính của lõi đọc `--g-color-surface` nên ăn theo, khỏi đua độ ưu tiên.
+  ::ng-deep .g-table-lite > thead {
+    --tpfh-head: color-mix(in srgb, var(--g-color-primary) 12%, var(--g-color-surface));
+    --tpfh-head-weekend: color-mix(in srgb, var(--g-color-primary) 22%, var(--g-color-surface));
+  }
+  ::ng-deep .g-table-lite > thead > tr > th { --g-color-surface: var(--tpfh-head); background: var(--g-color-surface); color: var(--g-color-on-surface); }
+  ::ng-deep .g-table-lite > thead > tr > th.tpfh__weekend { --g-color-surface: var(--tpfh-head-weekend); }
+}
+
+// Điện thoại: tên phòng và cụm công cụ không đủ một dòng ⇒ xuống dòng, khỏi cắt tên còn hai chữ.
+@media (max-width: 600px) {
+  .tpfh__panel > .g-card__header { flex-wrap: wrap; }
+}
+
+.tpfh__info { margin-inline-start: var(--g-space-1); vertical-align: baseline; }
+
+.tpfh__foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-space-2) var(--g-space-3);
+  padding: var(--g-space-2) var(--g-space-3);
+  border-block-start: 1px solid var(--g-color-outline-variant);
+}
+
+.tpfh__actions { margin-inline-start: auto; }

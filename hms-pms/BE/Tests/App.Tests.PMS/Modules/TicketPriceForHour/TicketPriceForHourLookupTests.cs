@@ -142,7 +142,7 @@ public sealed class TicketPriceForHourLookupTests : IDisposable
         (none.Reason, none.ChargedHours, none.Price).Should().Be(("THIEU_MOC_GIO", (int?)2, null));
         none.Message.Should().Contain("2").And.Contain("Deluxe").And.Contain("Khach le");
 
-        await _rig.ActivateAsync(off, "Tat");
+        await _rig.ActivateAsync(off);
         _rig.Execute("DELETE FROM \"TicketPriceForHourItem\"");
         _rig.SeedSetting(EHourTierMode.SmallestNotBelow, 1);
         _rig.SeedDayPrice(Rig.Deluxe, Rig.Walkin, Rig.Monday, 500000);

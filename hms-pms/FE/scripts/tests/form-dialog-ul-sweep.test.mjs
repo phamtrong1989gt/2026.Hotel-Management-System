@@ -31,8 +31,8 @@ const EDIT_DIALOGS = [
   'payment-method/edit/payment-method-edit', 'product/edit/product-edit', 'room/edit/room-edit', 'room-type/edit/room-type-edit',
   'service/edit/service-edit', 'service-type/edit/service-type-edit', 'shift-definition/edit/shift-definition-edit',
   'tax-and-service-charge/edit/tax-and-service-charge-edit', 'ticket-price-early-late/edit/ticket-price-early-late-edit',
-  'ticket-price-early-late/item-edit/ticket-price-early-late-item-edit', 'ticket-price-for-hour/edit/ticket-price-for-hour-edit',
-  'ticket-price-for-hour/item-edit/ticket-price-for-hour-item-edit', 'warehouse/edit/warehouse-edit', 'zone/edit/zone-edit',
+  'ticket-price-early-late/item-edit/ticket-price-early-late-item-edit',
+  'warehouse/edit/warehouse-edit', 'zone/edit/zone-edit',
 ];
 
 test('UL22: mọi hộp thêm / sửa cũ có g-dialog-footer với saveApi và KHÔNG ẩn nút phụ', () => {
@@ -50,7 +50,7 @@ test('UL22 MIỄN TRỪ (A-143, HotelServiceBinding decisions #9): hộp Gán / 
 
 test('UL22: nhãn nút chính tự đặt «Lưu» (đóng hộp) bị bỏ — nút phụ «Lưu» của lõi đã giữ hộp, hai nút cùng chữ «Lưu» là trùng nghĩa', () => {
   for (const f of ['customer/edit/customer-edit', 'partner/edit/partner-edit', 'einvoice-tax-rate-map/edit/einvoice-tax-rate-map-edit', 'shift-definition/edit/shift-definition-edit',
-    'ticket-price-early-late/item-edit/ticket-price-early-late-item-edit', 'ticket-price-for-hour/item-edit/ticket-price-for-hour-item-edit']) {
+    'ticket-price-early-late/item-edit/ticket-price-early-late-item-edit']) {
     assert.doesNotMatch(footerOf(read(`${f}.component.html`)), /saveLabel/, f);
   }
 });

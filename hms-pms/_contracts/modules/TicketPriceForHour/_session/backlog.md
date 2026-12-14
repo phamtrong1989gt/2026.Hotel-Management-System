@@ -2,18 +2,23 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
-- [ ] Nợ UI/UX (DEV CHỐT 5): M2 hộp tiêu đề có lưới con (UI-04-02-3/4/5/8) — sinh bản cơ bản ở lượt FE, thiết kế sau · VIBE · FE
-- [ ] Cảnh báo thiếu giá ngày khi lưu tham số hỏi «tồn tại» MỖI cặp đang bật (repository giá ngày chưa có truy vấn gom theo cặp): sau khi #21 xong, thêm một hàm gom vào `ITicketPriceForDayRepository` rồi thay vòng lặp · VIBE · BE
-- [ ] Kiểm tìm Tên bỏ dấu trên SQL Server thật (R-04-02-25; kể cả «đ») — bài thử SQLite chỉ khoá câu SQL dịch ra · FIX · BE
-- [ ] Kiểm đua thêm mốc / xoá tiêu đề trên SQL Server thật (đọc lại cha sau khi ghi + giao dịch Serializable khi xoá) · FIX · BE
-- [x] Hàm số giờ tính, miền giá và số giờ thiếu mốc đang gọi từ lớp quy tắc của phụ phí (`TicketPriceEALRules`) và dòng nhật ký cờ Hoạt động từ `TicketPriceEALChangeLog`: đổi sang lớp trung tính của module khi sửa #23 · VIBE · BE — ĐÓNG 28/11: hai module đã gọi lớp trung tính `Application/{RatePriceRules,RatePriceChangeLog}.cs`
+## Còn mở
+
+- [ ] (2026-12-13) Chưa chạy trên SQL Server thật bằng tay: xoá bảng giá, lưu khi người khác vừa sửa (ERR-STATE), đổi khách sạn lúc đang mở trang; Lưu bảng giá thì dev đã thử được (bảng Standard đơn). Tự điền ô trống, hỏi bỏ thay đổi, tạo bảng, thêm mốc đã thử trên trình duyệt · UI · FE+BE
+- [ ] (2026-12-13, review FE) Tự điền ô trống khi rời ô và `submit()` của bảng giá chỉ có test soi chuỗi (component cần Angular) · UI · FE
+- [ ] (2026-12-13, review FE) Lệnh TẠO bảng mất phản hồi: giao diện đọc lại và nhận bảng đã ghi; nếu lần đọc lại cũng lỗi thì bấm Lưu lại vẫn có thể sinh bảng «(2)» — muốn chặn hẳn phải có khoá chống gửi trùng ở máy chủ · VIBE · BE+FE (chờ dev chốt)
+- [ ] (2026-12-14) Bề rộng 1024 phải cuộn ngang mới thấy Chủ nhật (bảy cột giá tối thiểu 92px); cỡ điện thoại chỉ xem được tạm — làm riêng nếu dev cần nhập giá trên máy nhỏ · UI · FE
+- [ ] Lõi: hộp lỗi nổi + biểu tượng lỗi của ô `ct-money` / `ct-field` đè lên số trong ô bảng hẹp; màn này tự ẩn (decisions #51) — lõi nên có chế độ cho ô lưới · LÕI · FE
+- [ ] (2026-12-14, review FE — cải tiến, không phải lỗi) Chú giải trạng thái chỉ hiện khi rê chuột vào biểu tượng (người dùng bàn phím không thấy); `aria-orientation` giữ «dọc» khi tab đã nằm ngang; dòng chân thẻ `role="status"` bọc cả câu cố định; `adopt()` và tự điền mới dò bằng chuỗi (phần so bảng đã thành hàm thuần `sameAsShown` có test) · UI · FE
 - [ ] Lõi: bộ nhận deadlock `SqlDeadlock` nằm ở module IdP, module nghiệp vụ không dùng được; chuyển về Framework · LÕI · BE
-- [ ] Lõi: chưa có hàm tìm chuỗi không phân biệt dấu dùng chung (module tự có `AccentInsensitiveSearch`) · LÕI · BE
+- [ ] Lõi: chưa có hàm tìm chuỗi không phân biệt dấu dùng chung · LÕI · BE
 - [ ] EV-22 chờ outbox của lõi (A-55) · SPEC · BE
-- [ ] Lõi / test: `HttpContextStub` dùng chung một `DefaultHttpContext` tĩnh ⇒ chạy song song có lúc hỏng `FeatureCollection` và đỏ dây chuyền (lượt 28/11: 553/1515 đỏ, hai lượt chạy lại xanh; đã ghi ở backlog module Customer) · LÕI · BE
-- [x] Bài thử mức cô lập khi xoá của phụ phí (#23) đọc mức từ giao dịch SQLite nên không phân biệt được ReadCommitted / Serializable: đổi sang ghi mức được yêu cầu (mẫu `TicketPriceForHourIsolationRecorder`) · FIX · BE — ĐÓNG 28/11: #23 đã có `TicketPriceEarlyLateIsolationRecorder` ghi mức được yêu cầu
-- [x] Hộp sửa tiêu đề gửi tên cũ đè tên người khác vừa đổi khi người dùng chưa chạm ô Tên (R-04-02-48) · FIX · FE — ĐÓNG 28/11: `decideName` trong `features/shared/rate-price.util.ts`, test dữ liệu cũ + đột biến trên bản sao
-- [ ] Còn khoảng hở của R-04-02-48: bản ghi không có phiên bản, người khác đổi tên / cờ SAU lần đọc lại và TRƯỚC lệnh ghi (kể cả lúc hộp M4 đang mở) vẫn bị ghi đè; muốn đóng hẳn phải có kiểm phiên bản ở máy chủ · VIBE · BE+FE (chờ dev chốt)
-- [ ] Cùng kiểu «ô chưa chạm gửi giá trị lúc mở hộp», CHƯA sửa (ngoài hai hộp tiêu đề): hộp mốc M3 (giờ + bảy giá) và hộp tham số M8 (cách chọn mốc, số giờ chuyển giá ngày) · FIX · FE (chờ dev chốt)
-- [ ] (A-142, 2026-12-03) `Persistence/ConcurrentWriteConflict.cs` (helper bế tắc tự viết) — module này đã thôi dùng (`RatePriceRules.IsWriteConflict` = lõi `SqlConcurrencyErrors` + `IsUniqueViolation`); tệp còn được Declaration / EInvoiceProvider / EInvoiceTaxRateMap / NotificationSetting gọi ⇒ chuyển các module đó rồi xoá tệp — ngoài phạm vi module · BE.
-- [ ] (A-142, 2026-12-03) Hộp Thêm / Sửa MỐC chưa theo dõi đổi khách sạn (`hotelChanged`): máy chủ đã chặn (tiêu đề cha theo khách sạn ⇒ «Dữ liệu không tồn tại»); thêm chặn ở giao diện nếu dev muốn đồng bộ với hộp tiêu đề — VIBE · FE.
+- [ ] Lõi / test: `HttpContextStub` dùng chung một `DefaultHttpContext` tĩnh ⇒ chạy song song có lúc hỏng `FeatureCollection` và đỏ dây chuyền (đã ghi ở backlog module Customer) · LÕI · BE
+- [ ] (A-142) `Persistence/ConcurrentWriteConflict.cs` — module này đã thôi dùng; tệp còn được Declaration / EInvoiceProvider / EInvoiceTaxRateMap / NotificationSetting gọi ⇒ chuyển các module đó rồi xoá tệp — ngoài phạm vi module · BE
+
+## Đã đóng
+
+- [x] 2026-11-28 — hàm số giờ tính / miền giá / nhãn nhật ký dùng chung với #23 (`RatePriceRules`, `RatePriceChangeLog`); bài thử mức cô lập của #23; hộp sửa tiêu đề không còn gửi tên cũ đè tên mới.
+- [x] 2026-12-03 — cảnh báo thiếu giá ngày đếm bằng một truy vấn (`PricedPairsAsync`, decisions #34).
+- [x] 2026-12-13 — HẾT HIỆU LỰC vì màn đã thay bằng trang 2 cột (danh sách + hộp tiêu đề + hộp mốc đã gỡ, decisions #44 / #46): nợ UI/UX M2; ảnh các hộp mốc / xoá / bật; «ô chưa chạm gửi giá trị lúc mở hộp»; hộp mốc chưa theo dõi đổi khách sạn; khoảng hở R-04-02-48 (nay cả bảng khoá theo `UpdatedDate`); kiểm tìm Tên bỏ dấu và đua thêm mốc / xoá tiêu đề (API tìm và API mốc đã gỡ).
+- [ ] (2026-12-14, lượt TicketPriceEarlyLate) `features/shared/rate-price.util.ts` đã bỏ các hàm không còn ai gọi (màn giá theo giờ không đổi). Cùng module đó chờ dev chốt decisions #43 (đọc lại trước khi hỏi bật bảng); dọn `RatePriceRules.SameTier` + `TicketPriceItemExpected` chỉ còn bài thử của module này gọi · VIBE · BE+FE

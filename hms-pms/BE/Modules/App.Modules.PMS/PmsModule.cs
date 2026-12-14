@@ -339,7 +339,6 @@ public static class PmsModule
         // bộ đếm tham chiếu DC-12 mặc định trả rỗng, TryAdd để module giữ khoá ngoại về sau đè. KHÔNG Xuất / Nhập Excel; KHÔNG AddOperationalCategoryCache.
         services.AddRoutedRepository<ITicketPriceForHourItemRepository, TicketPriceForHourItemRepository>(RepositoryRole.Operational);
         services.AddRoleService<ITicketPriceForHourService, TicketPriceForHourService>(RepositoryRole.Operational);
-        services.AddRoleService<ITicketPriceForHourItemService, TicketPriceForHourItemService>(RepositoryRole.Operational);
         services.AddRoleService<ITicketPriceHourSettingService, TicketPriceHourSettingService>(RepositoryRole.Operational);
         services.AddRoleService<IHourPriceLookup, HourPriceLookup>(RepositoryRole.Operational);
         services.TryAddScoped<ITicketPriceForHourReferenceCounter, NoTicketPriceForHourReferenceCounter>();

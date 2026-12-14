@@ -1,0 +1,15 @@
+<!-- parts/tpfh-setting-fields.component.html — radio + ví dụ đổi theo lựa chọn, ô số giờ, một dòng phạm vi áp dụng. -->
+<!-- .g-form: khoảng giữa các khối ô nhập do lõi quản (U24). -->
+<div class="g-form">
+  <div class="g-stack g-stack--sm">
+    <ct-radio-group [options]="modeOptions" [dataSource]="modes" direction="column" />
+    <div class="g-note g-note--info">
+      <mat-icon aria-hidden="true">lightbulb</mat-icon>
+      <span class="g-note__body">{{ exampleKey | translate }}</span>
+    </div>
+  </div>
+  <div class="g-form-row g-form-row--1">
+    <ct-field type="text" [options]="toDayOptions" prefixIcon="timer" note="ticket-price-for-hour.board.setting.toDayNote" />
+  </div>
+  <p class="g-text--sm g-text--muted g-m-0">{{ 'ticket-price-for-hour.board.setting.scope' | translate }}</p>
+</div>

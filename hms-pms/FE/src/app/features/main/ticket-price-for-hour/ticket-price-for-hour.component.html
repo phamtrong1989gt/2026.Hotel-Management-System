@@ -1,28 +1,38 @@
-<!-- M1 «Danh sách tiêu đề giá giờ» — biến thể list-chips + dải tóm tắt tham số (UI-04-02-6). Tìm / lọc ở tiêu đề cột (g-table-template). Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng; lỗi tải có nút «Thử lại» do g-table-template vẽ. -->
-<ng-template #emptyTpl>
-  @if (hasActiveFilter) {
-    <g-empty-state icon="filter_alt_off" title="ticket-price-for-hour.emptyFiltered" actionLabel="ticket-price-for-hour.emptyClear" (action)="setDefaultFind()" />
-  } @else {
-    <g-empty-state icon="timer" title="ticket-price-for-hour.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'ticket-price-for-hour.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
-  }
-</ng-template>
-<div class="fix-page">
+<!-- «Giá theo giờ»: g-header → .g-split (cột trái: ô «Nhóm đối tác» + tab dọc loại phòng | bảng giá) — khuôn cột Folio. -->
+<div class="fix-page fix-page--fill tps">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'timer'" />
-    @if (summaryText) {
-      <div class="g-note g-note--info">
-        <mat-icon>tune</mat-icon>
-        <div class="g-note__body"><span>{{ summaryText }}</span></div>
+    @if (!canView) {
+      <g-empty-state icon="lock" title="ticket-price-for-hour.board.noAccess" />
+    } @else if (!boardData) {
+      @if (loadFailed) {
+        <g-error-state title="ticket-price-for-hour.loadError.title" [description]="errorMessage || 'ticket-price-for-hour.loadError.hint'" (retry)="load()" />
+      } @else {
+        <!-- Khung chờ đúng hình màn thật (cột tab loại phòng · lưới giá) để dữ liệu về không xô bố cục. -->
+        <div class="g-split tps__split">
+          <section class="g-split__aside"><g-skeleton [rows]="7" height="44px" /></section>
+          <section class="g-card g-fill g-split__main"><g-skeleton [rows]="7" height="32px" /></section>
+        </div>
+      }
+    } @else if (!boardData.partnerGroups.length) {
+      <g-empty-state icon="groups" title="ticket-price-for-hour.board.noGroup" description="ticket-price-for-hour.board.noGroupHint" />
+    } @else if (!boardData.roomTypes.length) {
+      <g-empty-state icon="meeting_room" title="ticket-price-for-hour.board.noRoomType" description="ticket-price-for-hour.board.noRoomTypeHint" />
+    } @else {
+      <div class="g-split tps__split" [class.tps__split--frozen]="frozen" [attr.aria-busy]="updating || saving">
+        <app-tpfh-room-list class="g-split__aside" [rooms]="roomViews" [selectedId]="roomId" [locked]="frozen || saving" (pick)="selectRoom($event)">
+          <!-- Đang ghi thì khoá ô chọn nhóm; đang nạp nhóm khác vẫn đổi được. -->
+          <div class="g-cluster tps__filter" [attr.inert]="saving ? '' : null">
+            <ct-field type="select" size="sm" class="mb-0 tps__group" [options]="groupOptions" [dataSource]="choices" valueField="id" nameField="name" [isNumber]="true" />
+            <!-- Chỉ trình đọc màn hình: mắt đã có lớp mờ; chữ hiện ra ở đây sẽ đẩy tab (và bảng giá ở màn hẹp) xuống một dòng. Vùng live có sẵn thì mới được đọc. -->
+            <span class="g-sr-only" role="status">{{ updating && frozen ? ('ticket-price-for-hour.board.updating' | translate) : '' }}</span>
+          </div>
+        </app-tpfh-room-list>
+        <app-tpfh-price-board class="g-split__main" [attr.inert]="frozen || saving ? '' : null" [roomName]="roomName" [groupName]="groupName" [tables]="roomTables" [table]="current" [setting]="setting"
+                              [graceMinutes]="boardData.graceMinutes" [canEdit]="canEdit" [canDelete]="canDelete" [canHistory]="canHistory" [saving]="saving"
+                              (saveTable)="saveTable($event)" (pickTable)="pickTable($event)" (addTable)="addTable()" (createTable)="createTable()"
+                              (removeTable)="removeTable()" (showHistory)="history()" (openSetting)="openSetting()" />
       </div>
     }
-    @if (hasRole(roleKey.Index)) {
-      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="ticket-price-for-hour.chipsLabel" ariaKey="ticket-price-for-hour.chipAria" (chipSelect)="selectStatusChip($event)" />
-    }
-    <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="ticket-price-for-hour.loadError.title" errorDescription="ticket-price-for-hour.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
-      <g-table-footer [host]="this">
-        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
-      </g-table-footer>
-    </div>
   </div>
 </div>

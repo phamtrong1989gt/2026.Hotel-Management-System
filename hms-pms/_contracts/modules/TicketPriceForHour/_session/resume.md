@@ -18,15 +18,19 @@
 
 ## Trạng thái hiện tại
 
-- Dòng lịch sử cuối: 2026-12-03 (FIX, A-143) — `fp` xem cột `fp` của [history.md](history.md).
-- Đã sinh: spec 6 tệp · BE · test BE · script `sso-084` (đã chạy trên HMS.SSO, cấp quyền bằng `sso-086`) · FE 15 tệp + 1 route.
-- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: lô Xoá từ chối dòng bằng `BatchRowException` (bỏ từ điển `raced`, không LogError giả); Thêm tiêu đề đọc lại loại phòng / nhóm TRONG giao dịch Serializable, bế tắc ⇒ CONCURRENT_WRITE (decisions #40–#41; test `TicketPriceForHourCreateRecheckTests`, `TicketPriceReferenceReadProbe` dùng chung với giàn phụ phí).
-- Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+- Lượt VIBE 2026-12-13 (dev chốt): trang 2 cột + `GetBoard` / `SaveTable` / `DeleteTable`, đã gỡ API + hộp cũ + bản mẫu; spec đã đồng bộ (quyết định #44…#49).
+- Đã kiểm: BE toàn bộ App.Tests.PMS 4633 / 0 · `ngc` + `tsc` 0 · `screens-check` PASS. `npm run check` còn đỏ 2 cổng của tệp phiên khác (chú thích hàm Reservation, ô Khai báo «Khách giao công an»); ESLint chưa cài.
+- Review độc lập BE + FE xong, đã sửa; dòng lịch sử VIBE 2026-12-13 đã ghi. Sau sửa: module + kiến trúc BE 264 / 0, test FE module 68 / 0, `ngc` 0.
+- Màn thật đã chụp và thử (tự điền, đổi loại phòng, hỏi bỏ thay đổi); dev chê «giật» + cột loại phòng ⇒ đã sửa (#50, ui-design vòng thật-1), test FE module 46 / 0, `ngc` + `tsc` 0. Lượt sửa này tự kiểm, chưa review độc lập. Chưa bấm Lưu / Xoá thật.
+- Lượt 2026-12-13 tiếp (#51): loại phòng thành tab dọc kiểu Folio (ô nhóm đối tác nằm đầu cột), đầu bảng tô màu + viền mảnh, ô giá sai chỉ viền đỏ + câu lỗi ở chân thẻ. Test FE module 48 / 0, `ngc` 0. Tự kiểm, chưa review độc lập.
+- Lượt 2026-12-14 (#52): tab phòng chỉ tên + biểu tượng, cột «Số giờ» 84px, màn ≤ 1100px tab thành hàng ngang, ô lọc bỏ dấu *. Đã chụp 1024 / 1366 / 1920 + phòng chưa có giá, bảng mới, tự điền, thêm mốc, hộp Cách tính giờ.
+- **Đóng phiên 2026-12-14 (#53)**: review FE độc lập #50…#52 (BLOCK: mở lại trang nhảy sang nhóm đối tác khác) → sửa đủ 7 điểm, chưa review lại lần hai; đã thử lại điểm nặng trên màn thật. Test module (util + wiring) 41 / 0 · `tsc` + `ngc` 0 · `screens-check` PASS. Test FE toàn app bỏ `room-plan-create.test.mjs` (treo): 7068 đạt / 1 đỏ (phiên khác) / 20 bỏ qua. `npm run check` đỏ ở method-docs (Đặt phòng, Kiểm kê); các cổng sau đó chạy riêng đều qua.
+- Chưa commit. Drift OPEN: 0
 
 ## Việc kế tiếp
 
-- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Coder xem màn trên trình duyệt; kiểm Serializable / bế tắc trên SQL Server thật (SQLite chỉ đo mức yêu cầu).
+- Chờ dev xem lại tab loại phòng / bảng giá (#50…#53) và chốt: ô giá sai chỉ viền đỏ, câu lỗi ở chân thẻ (ui-design.md mục 3 — lệch luật chung); dev thử Lưu / Xoá bảng giá trên CSDL dev.
+- (2026-12-14) Phụ phí đến sớm / về muộn đổi sang trang hai cột; còn chung câu hỏi «đọc lại trước khi hỏi bật bảng» (TicketPriceEarlyLate decisions #43).
 
 ## Không đụng
 

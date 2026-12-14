@@ -48,11 +48,26 @@ public static class TicketPriceForHourRules
     /// <summary>Đổi nhóm sau lần lưu đầu (R-04-02-8). [AI-PROPOSED] câu chữ.</summary>
     public const string MsgPartnerGroupImmutable = "Không thể đổi nhóm đối tác sau khi đã lưu";
 
-    /// <summary>Bật khi chưa có mốc (R-04-02-10).</summary>
-    public const string MsgNoItems = "Tiêu đề chưa có mốc giờ, hãy thêm ít nhất một mốc trước khi bật Hoạt động";
+    /// <summary>Áp dụng bảng chưa có mốc (R-04-02-10).</summary>
+    public const string MsgNoItems = "Bảng giá chưa có mốc giờ — thêm ít nhất một mốc rồi mới áp dụng được";
 
     /// <summary>Xung đột khi hai người bật cùng lúc (R-04-02-12).</summary>
-    public const string MsgActiveConflict = "Tiêu đề đang bật của cặp loại phòng và nhóm đối tác này vừa đổi, hãy tải lại danh sách và thử lại";
+    public const string MsgActiveConflict = "Bảng giá đang áp dụng của loại phòng và nhóm đối tác này vừa đổi, hãy tải lại và thử lại";
+
+    /// <summary>Sửa bảng mà bỏ trống tên (R-04-02-5).</summary>
+    public const string MsgNameMissing = "Bạn chưa nhập tên";
+
+    /// <summary>Lệnh lưu bảng bỏ bớt mốc nhưng người gọi không giữ quyền Xoá.</summary>
+    public const string MsgTierDeleteForbidden = "Bạn không có quyền xoá mốc giờ";
+
+    /// <summary>Số mốc tối đa của một bảng (giờ 0..24 không trùng).</summary>
+    public const int MaxTiers = MaxHour - MinHour + 1;
+
+    /// <summary>Lệnh lưu bảng quá số mốc tối đa.</summary>
+    public const string MsgTooManyTiers = "Một bảng giá có tối đa 25 mốc giờ";
+
+    /// <summary>Lệnh lưu bảng nêu cùng một mốc hai lần. [AI-PROPOSED] câu chữ.</summary>
+    public const string MsgTierRepeated = "Mốc giờ bị gửi lặp — hãy tải lại rồi làm lại";
 
     /// <summary>Cách chọn mốc ngoài 0 / 1 (R-04-02-31).</summary>
     public const string MsgTierModeInvalid = "Cách chọn mốc không hợp lệ";
@@ -69,14 +84,6 @@ public static class TicketPriceForHourRules
     /// <summary>Câu khi lệnh lưu Tham số giá giờ thiếu khách sạn của hộp (A-143 — HotelId bắt buộc). [AI-PROPOSED] câu chữ.</summary>
     public const string MsgSettingHotelMissing = "Thiếu khách sạn của hộp tham số — đóng hộp này rồi mở lại từ danh sách";
 
-    /// <summary>Hậu tố của nhóm đang Sử dụng chưa có tiêu đề giá giờ đang bật nào (R-04-02-29).</summary>
-    public const string NoActivePriceSuffix = " (chưa có giá giờ)";
-
-    /// <summary>Hàm làm gì: câu chặn xoá tiêu đề còn mốc (R-04-02-21). Tham số: <paramref name="count"/> — số mốc. Trả về: câu báo. Tác dụng phụ: không.</summary>
-    /// <param name="count">Số mốc còn lại.</param>
-    /// <returns>Câu báo.</returns>
-    public static string HasItemsMessage(int count) => $"Không thể xoá vì còn {count} mốc giờ";
-
     /// <summary>Hàm làm gì: câu chặn xoá còn bản ghi tham chiếu, nêu bảng và số lượng (R-04-02-22). Tham số: <paramref name="references"/>. Trả về: câu báo. Tác dụng phụ: không.</summary>
     /// <param name="references">Số tham chiếu theo bảng (mỗi số &gt; 0).</param>
     /// <returns>Câu báo.</returns>
@@ -91,25 +98,37 @@ public static class TicketPriceForHourRules
         => $"Có {pairCount} cặp đang bật giá giờ nhưng chưa có giá ngày: khách ở lâu đến mức vượt mốc cao nhất của cặp đủ {afterHours} giờ sẽ bị báo thiếu giá ngày";
 
     /// <summary>
-    /// Hàm làm gì: kiểm giá trị của một lệnh mốc (phòng khi đường gọi không qua bộ kiểm của API): giờ 0..24, đủ bảy giá nguyên đồng (R-04-02-14/16/17).
-    /// Tham số: <paramref name="command"/>. Trả về: «tên trường, câu báo» của lỗi đầu tiên hoặc <c>null</c>. Tác dụng phụ: không.
+    /// Hàm làm gì: kiểm danh sách mốc của lệnh lưu bảng (phòng khi đường gọi không qua bộ kiểm của API): tối đa 25 mốc; mỗi mốc giờ 0..24, đủ bảy giá nguyên đồng (R-04-02-14/16/17); giờ không trùng (R-04-02-15); không nêu một mốc hai lần.
+    /// Tham số: <paramref name="tiers"/>. Trả về: «tên trường, câu báo» của lỗi đầu tiên hoặc <c>null</c>. Tác dụng phụ: không.
     /// </summary>
-    /// <param name="command">Lệnh Thêm / Sửa mốc.</param>
+    /// <param name="tiers">Các mốc của lệnh.</param>
     /// <returns>Lỗi đầu tiên.</returns>
-    public static (string Field, string Message)? ValidateItem(TicketPriceForHourItemCommandBase command)
+    public static (string Field, string Message)? ValidateTiers(IReadOnlyList<TicketPriceForHourTierCommand> tiers)
     {
-        if (command.Hour is not (>= MinHour and <= MaxHour))
-            return (nameof(command.Hour), MsgHourInvalid);
+        if (tiers.Count > MaxTiers)
+            return (nameof(SaveTicketPriceForHourTableCommand.Items), MsgTooManyTiers);
 
-        (string Field, decimal? Price)[] prices =
-        [
-            (nameof(command.PriceMonday), command.PriceMonday), (nameof(command.PriceTuesday), command.PriceTuesday), (nameof(command.PriceWednesday), command.PriceWednesday),
-            (nameof(command.PriceThursday), command.PriceThursday), (nameof(command.PriceFriday), command.PriceFriday), (nameof(command.PriceSaturday), command.PriceSaturday),
-            (nameof(command.PriceSunday), command.PriceSunday),
-        ];
-        foreach (var (field, price) in prices)
-            if (!RatePriceRules.IsValidPrice(price))
-                return (field, MsgPriceInvalid);
+        var hours = new HashSet<int>();
+        var ids = new HashSet<int>();
+        foreach (var tier in tiers)
+        {
+            if (tier.Hour is not { } hour || hour < MinHour || hour > MaxHour)
+                return (nameof(tier.Hour), MsgHourInvalid);
+            if (!hours.Add(hour))
+                return (nameof(tier.Hour), MsgDuplicateHour);
+            if (tier.Id is > 0 && !ids.Add(tier.Id.Value))
+                return (nameof(tier.Id), MsgTierRepeated);
+
+            (string Field, decimal? Price)[] prices =
+            [
+                (nameof(tier.PriceMonday), tier.PriceMonday), (nameof(tier.PriceTuesday), tier.PriceTuesday), (nameof(tier.PriceWednesday), tier.PriceWednesday),
+                (nameof(tier.PriceThursday), tier.PriceThursday), (nameof(tier.PriceFriday), tier.PriceFriday), (nameof(tier.PriceSaturday), tier.PriceSaturday),
+                (nameof(tier.PriceSunday), tier.PriceSunday),
+            ];
+            foreach (var (field, price) in prices)
+                if (!RatePriceRules.IsValidPrice(price))
+                    return (field, MsgPriceInvalid);
+        }
 
         return null;
     }

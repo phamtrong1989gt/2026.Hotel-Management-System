@@ -7,18 +7,15 @@
 ## (đọc) RoomType@Main · PartnerGroup@Main · Hotel@Main · TicketPriceForDay@Main · TicketPriceEALCheckIn(+Item)@Main — lookup, external
 ##
 ## Atomic API scopes:
-##   Create                  → INSERT tiêu đề (IsActive LUÔN false — R-04-02-9) + nhật ký từng trường + EV-22, MỘT giao dịch
-##   Edit                    → UPDATE Name / IsActive; bật ⇒ tắt tiêu đề đang bật khác của bộ ba trong CÙNG giao dịch (R-04-02-10/11/12)
-##   Delete                  → đếm mốc (R-04-02-21) + DC-12 (R-04-02-22) + DELETE trong MỘT giao dịch
-##   Item Create/Edit/Delete → nạp tiêu đề cha qua phạm vi khách sạn rồi ghi MỘT mốc + nhật ký theo cha + EV-22, MỘT giao dịch
-##   SaveSetting             → tạo hoặc cập nhật MỘT dòng tham số + nhật ký + EV-22, MỘT giao dịch; trả cảnh báo mềm (R-04-02-30…33)
-##   BatchDeactivate         → từng dòng một giao dịch (R-04-02-46)
-##   BatchDelete             → từng dòng một giao dịch, đếm + xoá cùng giao dịch (R-04-02-47)
+##   GetBoard     → chỉ đọc: nhóm, loại phòng, bảng + mốc của một nhóm, tham số, phút ân hạn (R-04-02-24)
+##   SaveTable    → tạo / sửa MỘT bảng cùng TOÀN BỘ mốc + tắt bảng đang áp dụng khác của bộ ba + nhật ký + EV-22, MỘT giao dịch Serializable (R-04-02-10…22)
+##   DeleteTable  → DC-12 + DELETE bảng cùng mọi mốc + nhật ký + EV-22, MỘT giao dịch Serializable (R-04-02-21/22)
+##   SaveSetting  → tạo hoặc cập nhật MỘT dòng tham số + nhật ký + EV-22, MỘT giao dịch; trả cảnh báo mềm (R-04-02-30…33)
 ## Dịch vụ nội bộ (DI, KHÔNG controller): IHourPriceLookup — VW-08 phần giá giờ (R-04-02-34…39; dev chốt 2026-11-27)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — TicketPriceForHour (Giá theo giờ)
-## Nguồn: PRD.md v1 · F-04-02 (R-04-02-1…47) · prep-prompt.md (dev chốt 2026-11-27, A-98) · _plan/prompts/22-TicketPriceForHour.md
+## Nguồn: PRD.md v1 · F-04-02 (R-04-02-1…48; màn một trang dev chốt 2026-12-13) · prep-prompt.md (dev chốt 2026-11-27, A-98) · _plan/prompts/22-TicketPriceForHour.md
 
 module:
   name: TicketPriceForHour               # = tên thư mục spec = tên controller = screens.yaml module; quyền TicketPriceForHour/Index|Edit|Delete
@@ -31,15 +28,11 @@ module:
   description: "Giá thuê phòng theo giờ của MỘT khách sạn: tiêu đề (loại phòng × nhóm nguồn khách, tối đa một tiêu đề đang bật) chứa các mốc giờ với bảy giá theo thứ, kèm tham số giá giờ của khách sạn; dịch vụ nội bộ tra giá giờ cho module khác (F-04-02)."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
-# Demand-driven từ màn (PRD §12). KHÔNG export / import (dev chốt 2026-11-27 — DEV CHỐT 2). KHÔNG batchActivate (R-04-02-46).
+# Demand-driven từ màn một trang (dev chốt 2026-12-13): không còn danh sách / hộp tiêu đề / hộp mốc / hàng loạt; không export / import (DEV CHỐT 2).
 rootFeatures:
-  - searchPaged
-  - getById
-  - create
-  - edit
-  - delete
-  - batchDelete
-  - batchDeactivate
+  - getBoard
+  - saveTable
+  - deleteTable
 
 # ─── RELATED TABLES ──────────────────────────────────────────────────────────
 # Bảng ngoài chỉ đọc: RoomType / PartnerGroup / Hotel / TicketPriceForDay / TicketPriceEALCheckIn(+Item) — model + repository ĐÃ CÓ, dùng nguyên, KHÔNG đăng ký DI lại.
@@ -75,16 +68,15 @@ notes:
     Mốc KHÔNG có HotelId (R-04-02-20): repository thường, mọi đọc / ghi nạp tiêu đề cha bằng TRUY VẤN THEO ĐIỀU KIỆN trên repository có phạm vi ⇒ cha khách sạn khác = "Dữ liệu không tồn tại".
     RoomTypeId / PartnerGroupId kiểm cùng khách sạn (ExistsInSameHotelAsync) trước khi thêm (R-04-02-2). KHÔNG UpdateWhereAsync / ExecuteUpdate / IPmsDbContext trong dịch vụ.
   activation: |
-    R-04-02-10/11/12: bật chỉ khi có ≥ 1 mốc; trong MỘT giao dịch: tắt tiêu đề đang bật khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi bật tiêu đề này
-    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật (hàm chung ConcurrentWriteConflict) ⇒ câu R-04-02-12, rollback toàn bộ.
+    R-04-02-10/11/12: áp dụng chỉ khi bảng có ≥ 1 mốc; trong MỘT giao dịch: tắt bảng đang áp dụng khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi bật bảng này
+    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ câu R-04-02-12, rollback toàn bộ.
   transactions: |
-    Xoá tiêu đề (đơn + từng dòng của lô): mức cô lập Serializable để phép đếm mốc và lệnh xoá cùng giao dịch không bị chèn mốc xen giữa (R-04-02-21/47). Thêm mốc: đọc lại tiêu đề cha sau khi ghi, mất cha ⇒ huỷ giao dịch. Các lệnh ghi khác: mức mặc định của ITransactionExecutor.
-  search: |
-    R-04-02-25: tìm Tên không phân biệt hoa thường VÀ dấu — hàm chung AccentInsensitiveSearch (REPLACE đ→d + COLLATE Latin1_General_100_CI_AI, SQL Server); Contains ⇒ ký tự đặc biệt là ký tự thường; chuỗi trống sau khi cắt = không lọc.
+    SaveTable và DeleteTable: mức cô lập Serializable (kiểm loại phòng / nhóm, DC-12 và ghi cùng giao dịch). Khoá lạc quan một mốc cho CẢ BẢNG: UpdatedDate đẩy ở mọi lần lưu có đổi (R-04-02-48).
+    Thứ tự ghi khi sửa: tắt bảng khác → bảng này → xoá mốc → sửa mốc → thêm mốc; mốc đổi giờ cho nhau thì xoá rồi chèn lại (chỉ mục duy nhất (bảng, giờ)).
   events: |
     R-04-02-41 / EV-22: RatePriceChangedEvent(HotelId, "Hour", [RoomTypeId], PartnerGroupId, null, null); sửa tham số: ([] , null) = mọi cặp của khách sạn. Phát qua IEventPublisher TRONG giao dịch ghi; chỉ khi dữ liệu thật sự đổi (DEV CHỐT 4; outbox chờ A-55).
   audit: |
-    R-04-02-42: adm.Log MỘT dòng mỗi trường đổi "trường: cũ → mới"; mốc ghi theo tiêu đề cha (objectName "TicketPriceForHour", objectId = Id tiêu đề); tham số: cùng objectName, objectId 0. Lô: mỗi dòng đổi / xoá vẫn có dòng từng trường (ngoại lệ có điều kiện của R53.E — decisions.md #7).
+    R-04-02-42: adm.Log MỘT dòng mỗi trường đổi "trường: cũ → mới"; mốc ghi theo bảng (objectName "TicketPriceForHour", objectId = Id bảng); tham số: cùng objectName, objectId 0.
   referenceCount: |
     R-04-02-22 (DC-12): ITicketPriceForHourReferenceCounter — giai đoạn 1 không bảng nào tham chiếu hai bảng giá giờ nên bản mặc định trả rỗng; xoá vẫn gọi và chặn nếu > 0.
   lookup: |

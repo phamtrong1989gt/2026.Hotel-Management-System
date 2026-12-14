@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Một mục của ô chọn / ô lọc loại phòng.</summary>
-public class TicketPriceForHourRoomTypeOptionDTO
+/// <summary>Một loại phòng ở cột trái của màn «Giá theo giờ».</summary>
+public class TicketPriceForHourRoomDTO
 {
     /// <summary>Id loại phòng.</summary>
     public int Id { get; set; }
@@ -12,6 +12,6 @@ public class TicketPriceForHourRoomTypeOptionDTO
     /// <summary>Tên.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Nhãn hiện trong ô chọn.</summary>
-    public string DisplayName { get; set; } = string.Empty;
+    /// <summary>Đang Sử dụng (loại đã ngừng chỉ xuất hiện khi còn bảng giá của nhóm đang xem).</summary>
+    public bool Status { get; set; }
 }

@@ -1,0 +1,25 @@
+<!-- parts/tpfh-room-list.component.html — cột trái kiểu Folio: đầu «Loại phòng · đã có giá n/N» + ô chọn nhóm (màn chiếu vào) → tab DỌC liền khối với thẻ giá bên phải. -->
+<div class="tpfh-rail__head">
+  <h3 class="g-h6 g-m-0 g-cluster tpfh-rail__title">
+    <mat-icon aria-hidden="true">meeting_room</mat-icon>
+    <span>{{ 'ticket-price-for-hour.board.rooms' | translate }}</span>
+    <span class="g-badge" [class.g-badge--warn]="priced() < rooms().length">{{ 'ticket-price-for-hour.board.priced' | translate: { n: priced(), total: rooms().length } }}</span>
+  </h3>
+  <ng-content />
+</div>
+<div class="tpfh-rail__scroll" [attr.inert]="locked() ? '' : null">
+  <div class="tpfh-tabs" role="tablist" aria-orientation="vertical" [attr.aria-label]="'ticket-price-for-hour.board.rooms' | translate" (keydown)="onKeys($event)">
+    @for (room of rooms(); track room.id) {
+      <button type="button" role="tab" class="tpfh-tab" aria-controls="tpfh-panel" [class.is-sel]="selectedId() === room.id"
+              [attr.aria-selected]="selectedId() === room.id" [attr.tabindex]="selectedId() === room.id ? 0 : -1" (click)="pick.emit(room.id)">
+        <span class="tpfh-tab__name" [title]="room.name">{{ room.name }}</span>
+        @if (room.stopped) {
+          @let stoppedText = 'ticket-price-for-hour.board.stopped' | translate;
+          <mat-icon class="tpfh-tab__icon g-text--muted" role="img" aria-hidden="false" [attr.aria-label]="stoppedText" [matTooltip]="stoppedText">block</mat-icon>
+        }
+        @let statusText = 'ticket-price-for-hour.board.status.' + room.status | translate: { n: room.tiers };
+        <mat-icon class="tpfh-tab__icon" [class]="statusTone[room.status]" role="img" aria-hidden="false" [attr.aria-label]="statusText" [matTooltip]="statusText">{{ statusIcon[room.status] }}</mat-icon>
+      </button>
+    }
+  </div>
+</div>

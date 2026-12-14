@@ -2,23 +2,7 @@
   "ticket-price-for-hour": {
     "title": "Hourly price",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
-    "title-l": "Hourly price list",
-    "modal-create": "Add hourly price header",
-    "modal-edit": "Edit hourly price header",
-    "id": "ID",
-    "name": "Name",
-    "isActive": "Active",
-    "isActive-label": "Active",
-    "roomTypeId": "Room type",
-    "partnerGroupId": "Guest source group",
-    "roomTypeName": "Room type",
-    "partnerGroupName": "Guest source group",
-    "createdDate": "Created",
-    "updatedDate": "Updated",
-    "createdUserObject": "Created by",
-    "updatedUserObject": "Updated by",
     "hour": "Number of hours",
-    "hourColumn": "Hours",
     "priceSunday": "Sunday",
     "priceMonday": "Monday",
     "priceTuesday": "Tuesday",
@@ -29,75 +13,24 @@
     "priceInvalid": "Price must be a whole dong amount from 0 to 9,999,999,999,999",
     "priceZero": "Price is 0",
     "hourInvalid": "Hours must be a whole number from 0 to 24",
-    "hourTierMode": "Tier selection",
-    "hourToDayAfterHours": "Switch to day price N hours above the highest tier",
-    "tierModeInvalid": "Invalid tier selection",
     "toDayHoursInvalid": "Hours before switching to day price must be a whole number from 1 to 24",
-    "sectionHour": "Tier",
-    "sectionPrices": "Price by day of week",
-    "sectionItems": "Hour tiers",
-    "pickPlaceholder": "Select",
-    "pickSearch": "Search by name",
     "save": "Save",
-    "saveClose": "Save & close",
-    "settingButton": "Hourly price settings",
-    "chipsLabel": "Filter by status",
-    "chipAria": "{{label}}, {{count}} headers",
-    "empty": "No hourly price yet",
-    "emptyFiltered": "No header matches the filter.",
-    "emptyAdd": "Add header",
-    "emptyClear": "Clear filter",
     "loadError": {
-      "title": "Could not load the hourly price list",
+      "title": "Could not load the hourly prices",
       "hint": "If the message says the current role has no hotel, choose a role that belongs to a hotel and try again."
     },
-    "bulkDeactivate": "Deactivate",
-    "bulkDelete": "Delete selected",
-    "bulkDeleteTitle": "Delete the selected headers",
-    "bulkDeleteMessage": "Delete the selected headers? Headers that still have tiers are kept and reported row by row. This cannot be undone.",
-    "deleteBlocked": "Cannot delete because {{n}} tiers remain",
-    "note": {
-      "activeLocked": "Can be activated only when it has at least one tier",
-      "saveFirst": "Save the header first to add tiers"
-    },
-    "summary": {
-      "line": "Tier selection: {{mode}} · Switch to day price: {{day}}",
-      "mode-0": "smallest tier not below the charged hours",
-      "mode-1": "largest tier not above the charged hours",
-      "day": "{{n}} hours above the highest tier",
-      "noDay": "never"
-    },
-    "setting": {
-      "title": "Hourly price settings",
-      "mode-0": "Smallest tier not below the charged hours",
-      "mode-1": "Largest tier not above the charged hours",
-      "defaultSuffix": "(default)",
-      "toDayNote": "Leave empty to never switch. Applies to hourly price, not to surcharges",
-      "effectNote": "Takes effect from the next price lookup",
-      "save": "Save settings"
-    },
     "warning": {
-      "title": "Settings saved. Please note:",
+      "title": "Hour charging rule saved. Please note:",
       "close": "Close",
       "pair": "• {{roomType}} — {{group}}",
       "morePairs": "… and {{n}} more pairs",
-      "hourHeaders": "{{n}} active hourly headers have a smallest tier greater than 1: {{names}}",
-      "ealHeaders": "{{n}} active surcharge headers have a tier type whose smallest tier is greater than 1: {{names}}"
+      "hourHeaders": "{{n}} hourly price tables in use have a smallest tier greater than 1: {{names}}",
+      "ealHeaders": "{{n}} surcharge tables in use have a tier type whose smallest tier is greater than 1: {{names}}"
     },
     "confirm": {
       "cancel": "Cancel",
-      "delete": {
-        "message": "Delete header '{{name}}'? It has no tiers left; the name can be used again."
-      },
       "activate": {
-        "title": "Activate header '{{name}}'?",
-        "message": "The active header '{{other}}' of the same room type and guest source group will be deactivated.",
         "ok": "Activate"
-      },
-      "itemDelete": {
-        "title": "Delete the {{hour}}-hour tier?",
-        "message": "The next hourly price lookup may report a missing tier; recorded transactions do not change.",
-        "ok": "Delete"
       },
       "abnormal": {
         "title": "The tier price looks unusual",
@@ -110,18 +43,106 @@
     },
     "item": {
       "add": "Add tier",
-      "reload": "Reload",
-      "delete": "Delete",
-      "empty": "No tier yet",
-      "titleCreate": "Add hour tier",
-      "titleEdit": "Edit hour tier",
-      "priceNote": "New prices apply only to money recorded after saving; recorded transactions stay the same"
-    },
-    "missing": {
-      "noItems": "This header has no hour tier: hourly stays of {{roomType}}, {{group}} are blocked until a tier is added",
-      "range": "No price for charged hours from 1 to {{to}}: hourly stays in this range will be blocked"
+      "delete": "Delete"
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "Set hourly room rates: each header belongs to one room type and one guest source group and holds hour tiers with seven prices by day of week.\nEach room type and guest source group pair has only one active header; activating another one deactivates it. A header can only be activated when it has at least one tier.\nThe Hourly price settings button chooses how a tier is picked and when charges above the highest tier switch to the day price; settings apply to the next lookup.\nSearch by name, room type, guest source group or status in the column headers; double-click a row to edit. Select rows to deactivate or delete them together.\nOnly headers without any hour tier can be deleted; otherwise delete the tiers first or switch Active off."
+    "helpBody": "Set hourly room prices for each partner group.\nPick a partner group, then a room type on the left (that column shows which room types already have prices).\nType prices straight into the table: each row is an hour tier, each column a weekday. When you leave a cell, the empty cells of that row are filled with the same price. \"Save price table\" saves the whole table at once.\nThe ⓘ icon next to the hour column shows how long a stay each tier covers. \"Hour charging rule\" sets how a tier is picked and when the day price applies, for the whole hotel.\nEach room type and partner group has only one price table in use; turning another one on turns it off.",
+    "board": {
+      "group": "Partner group",
+      "noPriceSuffix": "(no hourly price yet)",
+      "rooms": "Room types",
+      "priced": "{{n}}/{{total}} priced",
+      "status": {
+        "ok": "{{n}} hour tiers",
+        "off": "Turned off",
+        "none": "No price",
+        "gap": "First hours unpriced",
+        "noTier": "In use, no hour tier"
+      },
+      "guestOf": "Price for {{group}}",
+      "active": "In use",
+      "active-label": "In use",
+      "tableName": "Price table name",
+      "more": "More actions",
+      "rename": "Rename price table",
+      "addTable": "Add another price table",
+      "removeTable": "Delete price table",
+      "history": "History",
+      "empty": {
+        "title": "This room type has no hourly price",
+        "hint": "Group «{{group}}» cannot book this room type by the hour.",
+        "action": "Create price table"
+      },
+      "noRoomType": "No room types yet",
+      "noRoomTypeHint": "Add room types in the Room types list, then set hourly prices here.",
+      "gap": "No price for stays up to {{to}} hours: hourly booking in this range is blocked.",
+      "gridLabel": "Prices by hour tier and weekday",
+      "noTier": "No hour tiers yet",
+      "hourCol": "Hours",
+      "pricesGroup": "Price by weekday (VND)",
+      "range": {
+        "grace": "within grace minutes",
+        "upTo": "up to {{to}} h",
+        "over": "over {{from}} h",
+        "between": "over {{from}} up to {{to}} h",
+        "all": "any length"
+      },
+      "removeTier": "Delete the {{hour}}-hour tier",
+      "fillHint": "Type a price in one cell and the empty cells of that tier are filled in.",
+      "beyond": {
+        "keep": "Stays over {{max}} h: still charged at the {{max}}-hour price.",
+        "keepThenDay": "Stays over {{max}} up to {{to}} h: still the {{max}}-hour price · over {{to}} h: day price.",
+        "day": "Stays over {{max}} h: day price."
+      },
+      "grace": "{{n}} grace minutes are deducted from the charged hours.",
+      "changeMode": "Change the rule",
+      "state": {
+        "empty": "{{n}} cells still empty",
+        "changed": "{{n}} cells changed",
+        "unsaved": "Unsaved changes",
+        "saved": "Saved",
+        "abnormal": "{{n}} unusual prices",
+        "priceError": "{{day}}, {{hour}} h tier: {{message}}",
+        "hourError": "Hour cell {{hour}}: {{message}}",
+        "hourEmpty": "A tier has no number of hours"
+      },
+      "undo": "Undo",
+      "save": "Save price table",
+      "saved": "Price table saved",
+      "hourDuplicate": "Another tier already has this number of hours",
+      "confirm": {
+        "activate": {
+          "title": "Use price table «{{name}}»?",
+          "message": "Price table «{{other}}», in use for the same room type and partner group, will be turned off."
+        },
+        "remove": {
+          "title": "Delete price table «{{name}}»?",
+          "message": "Its {{n}} hour tiers are deleted too. Recorded charges stay as they are; later charges may report a missing price."
+        }
+      },
+      "setting": {
+        "title": "Hour charging rule",
+        "mode": "A stay between two tiers is charged at",
+        "higher": "The higher tier (default)",
+        "lower": "The lower tier",
+        "exampleHigher": "Example: tiers of 1 h and 3 h, a 2-hour stay is charged the 3-hour price.",
+        "exampleLower": "Example: tiers of 1 h and 3 h, a 2-hour stay is charged the 1-hour price.",
+        "toDay": "How many hours past the last tier switches to the day price?",
+        "toDayNote": "Empty: never switch, keep the last tier price. Applies to hourly prices only.",
+        "scope": "Applies to the whole hotel, from the next charge after saving.",
+        "saved": "Hour charging rule saved"
+      },
+      "priceNote": "New prices apply to charges made after saving.",
+      "explain": "How tiers apply",
+      "tierName": "{{hour}}-hour tier",
+      "stopped": "(discontinued)",
+      "noAccess": "You are not allowed to view hourly prices",
+      "noGroup": "No partner group yet",
+      "noGroupHint": "Add partner groups in the Partner groups list, then set hourly prices here.",
+      "updating": "Updating…",
+      "removed": "Price table deleted",
+      "saveFailed": "The price table was not saved",
+      "replaced": "This price table was changed by someone else — reloaded; unsaved prices were discarded."
+    }
   }
 }
