@@ -7,17 +7,14 @@
 ## (đọc) TicketPriceHourSetting@Main — bảng của module #22 (TicketPriceForHour): CHỈ model + repository, đọc HourTierMode (R-04-03-32)
 ##
 ## Atomic API scopes:
-##   Create                  → INSERT tiêu đề (IsActive LUÔN false — R-04-03-9) + nhật ký từng trường + EV-22, MỘT giao dịch
-##   Edit                    → UPDATE Name / IsActive; bật ⇒ tắt tiêu đề đang bật khác của bộ ba trong CÙNG giao dịch (R-04-03-10/11/12)
-##   Delete                  → đếm mốc (R-04-03-22) + DC-12 (R-04-03-23) + DELETE trong MỘT giao dịch
-##   Item Create/Edit/Delete → nạp tiêu đề cha qua phạm vi khách sạn rồi ghi MỘT mốc + nhật ký theo cha + EV-22, MỘT giao dịch
-##   BatchDeactivate         → từng dòng một giao dịch (R-04-03-45)
-##   BatchDelete             → từng dòng một giao dịch, đếm + xoá cùng giao dịch (R-04-03-46)
+##   GetBoard     → chỉ đọc: nhóm, loại phòng, bảng + mốc của một nhóm, cách chọn mốc, phút ân hạn, giờ chuẩn (R-04-03-25)
+##   SaveTable    → tạo / sửa MỘT bảng cùng TOÀN BỘ mốc + tắt bảng đang áp dụng khác của bộ ba + nhật ký + EV-22, MỘT giao dịch Serializable (R-04-03-10…23)
+##   DeleteTable  → DC-12 + DELETE bảng cùng mọi mốc + nhật ký + EV-22, MỘT giao dịch Serializable (R-04-03-22/23)
 ## Dịch vụ nội bộ (DI, KHÔNG controller): IEarlyLatePriceLookup — VW-08 phần phụ phí (R-04-03-33…38; dev chốt 2026-11-27)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — TicketPriceEarlyLate (Phụ phí đến sớm và về muộn)
-## Nguồn: PRD.md v1 · F-04-03 (R-04-03-1…46) · prep-prompt.md (dev chốt 2026-11-27, A-98) · _plan/prompts/23-TicketPriceEarlyLate.md
+## Nguồn: PRD.md v1 · F-04-03 (R-04-03-1…48; màn một trang dev chốt 2026-12-14) · prep-prompt.md (dev chốt 2026-11-27, A-98) · _plan/prompts/23-TicketPriceEarlyLate.md
 
 module:
   name: TicketPriceEarlyLate             # = tên thư mục spec = tên controller = screens.yaml module; quyền TicketPriceEarlyLate/Index|Edit|Delete
@@ -30,15 +27,11 @@ module:
   description: "Phụ phí đến sớm và về muộn của MỘT khách sạn: tiêu đề (loại phòng × nhóm nguồn khách, tối đa một tiêu đề đang bật) chứa các mốc giờ lệch hai loại, mỗi mốc bảy giá theo thứ; kèm dịch vụ nội bộ tra phụ phí cho module khác (F-04-03)."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
-# Demand-driven từ màn (PRD §12). KHÔNG export / import (dev chốt 2026-11-27 — DEV CHỐT 2). KHÔNG batchActivate (R-04-03-45).
+# Demand-driven từ màn một trang (dev chốt 2026-12-14): không còn danh sách / hộp tiêu đề / hộp mốc / hàng loạt; không export / import (DEV CHỐT 2).
 rootFeatures:
-  - searchPaged
-  - getById
-  - create
-  - edit
-  - delete
-  - batchDelete
-  - batchDeactivate
+  - getBoard
+  - saveTable
+  - deleteTable
 
 # ─── RELATED TABLES (bảng ngoài, chỉ đọc) ────────────────────────────────────
 # RoomType / PartnerGroup / Hotel: model + repository ĐÃ CÓ ⇒ dùng nguyên (entity-reuse-check). TicketPriceHourSetting: CHƯA có ⇒ tạo model + cấu hình EF +
@@ -73,16 +66,14 @@ notes:
     Mốc KHÔNG có HotelId (R-04-03-21): repository thường, mọi đọc / ghi nạp tiêu đề cha bằng TRUY VẤN THEO ĐIỀU KIỆN trên repository có phạm vi ⇒ cha khách sạn khác = "Dữ liệu không tồn tại".
     RoomTypeId / PartnerGroupId kiểm cùng khách sạn (ExistsInSameHotelAsync) trước khi thêm (R-04-03-2). KHÔNG UpdateWhereAsync / ExecuteUpdate / IPmsDbContext trong dịch vụ.
   activation: |
-    R-04-03-10/11/12: bật chỉ khi có ≥ 1 mốc; trong MỘT giao dịch: tắt tiêu đề đang bật khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi bật tiêu đề này
-    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ "Tiêu đề đang bật của cặp loại phòng và nhóm nguồn khách này vừa đổi, hãy tải lại danh sách và thử lại", rollback toàn bộ.
+    R-04-03-10/11/12: áp dụng chỉ khi bảng có ≥ 1 mốc; trong MỘT giao dịch: tắt bảng đang áp dụng khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi ghi bảng này
+    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ "Bảng phụ phí đang áp dụng của loại phòng và nhóm đối tác này vừa đổi, hãy tải lại và thử lại", rollback toàn bộ.
   transactions: |
-    Xoá tiêu đề (đơn + từng dòng của lô): mức cô lập Serializable để phép đếm mốc và lệnh xoá cùng giao dịch không bị chèn mốc xen giữa (R-04-03-22/46). Các lệnh ghi khác: mức mặc định của ITransactionExecutor.
-  search: |
-    R-04-03-26: tìm Tên không phân biệt hoa thường VÀ dấu — repository dựng điều kiện REPLACE đ→d + COLLATE Latin1_General_100_CI_AI (SQL Server); Contains ⇒ ký tự đặc biệt là ký tự thường; chuỗi trống sau khi cắt = không lọc.
+    Lưu bảng và xoá bảng chạy mức cô lập Serializable trong MỘT giao dịch: lỗi ở bất kỳ bước nào thì không ghi dòng nào (R-04-03-22/48).
   events: |
     R-04-03-40 / EV-22: RatePriceChangedEvent(HotelId, "EAL", [RoomTypeId], PartnerGroupId, null, null) phát qua IEventPublisher TRONG giao dịch ghi; chỉ khi dữ liệu thật sự đổi (DEV CHỐT 4; outbox chờ A-55).
   audit: |
-    R-04-03-41: adm.Log MỘT dòng mỗi trường đổi "trường: cũ → mới"; mốc ghi theo tiêu đề cha (objectName "TicketPriceEarlyLate", objectId = Id tiêu đề). Lô: mỗi dòng đổi / xoá vẫn có dòng từng trường (ngoại lệ có điều kiện của R53.E — decisions.md #7).
+    R-04-03-41: adm.Log MỘT dòng mỗi trường đổi "trường: cũ → mới"; mốc ghi theo bảng cha (objectName "TicketPriceEarlyLate", objectId = Id bảng).
   referenceCount: |
     R-04-03-23 (DC-12): ITicketPriceEALReferenceCounter — giai đoạn 1 không bảng nào tham chiếu hai bảng phụ phí nên bản mặc định trả rỗng; xoá vẫn gọi và chặn nếu > 0.
   seed: |

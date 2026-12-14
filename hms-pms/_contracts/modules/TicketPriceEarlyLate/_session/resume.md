@@ -18,16 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Dòng lịch sử cuối: 2026-12-03 (FIX, A-143) — `fp` xem cột `fp` của [history.md](history.md).
-- Đã sinh: spec 6 tệp · 17 endpoint · FE 13 tệp + route · script sso-085 (đã chạy trên HMS.SSO, cấp quyền bằng sso-086).
-- Hàm dùng chung với giá theo giờ: `Application/RatePriceRules.cs`, `Application/RatePriceChangeLog.cs`; test dùng chung `TicketPriceForHour/TicketPriceReferenceReadProbe.cs`, `TicketPriceDeadlockInterceptor.cs`.
-- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: lô Xoá từ chối dòng bằng `BatchRowException` (bỏ từ điển `raced`); Thêm tiêu đề đọc lại loại phòng / nhóm TRONG giao dịch Serializable, bế tắc ⇒ CONCURRENT_WRITE (decisions #33–#34; test `TicketPriceEarlyLateCreateRecheckTests`).
+- Dòng lịch sử cuối: 2026-12-14 (VIBE, màn một trang) — `fp` xem cột `fp` của [history.md](history.md).
+- Hiện có: 3 action (GetBoard · SaveTable · DeleteTable) · trang hai cột `features/main/ticket-price-early-late/` · spec đồng bộ. Bản thiết kế đã chốt: `ui-design.md`.
+- Mã CHƯA commit. API PMS đang chạy có thể còn là bản cũ (chưa có GetBoard) ⇒ khởi động lại trước khi thử màn.
+- Hàm dùng chung với giá theo giờ: `Application/RatePriceRules.cs`, `Application/RatePriceChangeLog.cs`, `features/shared/rate-price.util.ts`; test dùng chung `TicketPriceForHour/TicketPriceReferenceReadProbe.cs`, `TicketPriceDeadlockInterceptor.cs`, `TicketPriceForHourRaceInterceptor.cs`, `TicketPriceForHourIsolationRecorder.cs`.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Coder xem màn trên trình duyệt; kiểm Serializable / bế tắc trên SQL Server thật.
+- Đã thử trên màn thật 2026-12-14; chờ dev xem rồi đóng `ui-debt.md`.
+- Kiểm Serializable / bế tắc trên SQL Server thật.
 
 ## Không đụng
 

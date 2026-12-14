@@ -29,6 +29,7 @@
 - **TẠM ĐÓNG 2026-12-13** (dev: «tạm đóng sẽ chờ yêu cầu test full luồng sau»). Phần dọn (decisions #50) đã commit cục bộ, chưa push; BE trên bản sạch 4598/4598. Chờ dev yêu cầu **test full luồng**.
 - Khi test full luồng: xem cả hộp xác nhận đóng ngày, Nhật ký, Rà soát trên màn thật (chưa chụp); thử khoá XLOCK / HOLDLOCK của Đóng ngày trên SQL Server thật (mới kiểm bằng giàn SQLite).
 - Chờ dev chốt: NA-19 phòng đã Check-out thiếu tiền đêm cũ — link sang Folio nhưng không ghi được đêm đó (chỉ gặp với dữ liệu bất thường).
+- (2026-12-14) Lượt phụ phí đến sớm / về muộn chạm `PmsModule.cs` ở khối riêng của nó — không có việc cho module này.
 
 ## Không đụng
 

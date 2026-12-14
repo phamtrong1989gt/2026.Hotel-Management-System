@@ -1,78 +1,140 @@
-// ticket-price-early-late.util.ts — HÀM THUẦN của màn phụ phí đến sớm / về muộn (F-04-03): kiểm giá, dựng thân lệnh, khoá công tắc Hoạt động, tiêu đề đang bật khác, chặn xoá, giá bất thường.
-// Không phụ thuộc Angular (chỉ import kiểu + hằng) để bài thử node nạp được (scripts/tests/ticket-price-early-late-*.test.mjs).
+// ticket-price-early-late.util.ts — HÀM THUẦN của màn «Phụ phí đến sớm và về muộn» (F-04-03): đổi bản máy chủ sang bảng hai phần, trạng thái từng loại phòng, bảng đang xem, bảng mới,
+// thân lệnh lưu cả bảng, giữ bản không đổi khi nạp lại, ô chọn nhóm. Không phụ thuộc Angular để bài thử node nạp được (scripts/tests/ticket-price-early-late-util.test.mjs).
 
-import {
-  EAL_TYPE_CHECK_IN,
-} from './ticket-price-early-late.model';
+import { EAL_TYPE_CHECK_IN, EAL_TYPE_CHECK_OUT } from './ticket-price-early-late.model';
 import type {
-  TicketPriceEALCheckInDTO, TicketPriceEALCheckInItemDTO,
+  SaveTicketPriceEALTableCommand, TicketPriceEALGroupDTO, TicketPriceEALRoomDTO, TicketPriceEALTableDTO, TicketPriceEALTierCommand,
 } from './ticket-price-early-late.model';
-import {
-  RATE_PRICE_FIELDS, findAbnormalPrices as findAbnormalAmong, isActiveLocked as lockedByItems, numOrNull, ratePriceValidator,
-} from '../../shared/rate-price.util';
-import type { RatePriceField, RatePriceWarning, RateTierValue } from '../../shared/rate-price.util';
+import { numOrNull } from '../../shared/rate-price.util';
+import { editStamp } from '../../shared/catalog-edit-stamp.util';
+import { TPEL_DAYS, TPEL_PHASES } from './parts/tpel-board.model';
+import type { TpelBoardSave, TpelDay, TpelPhase, TpelRoomStatus, TpelRoomView, TpelTable, TpelTier } from './parts/tpel-board.model';
+import { gapUpTo, validHours } from './parts/tpel-tier-range.util';
 
-// Phần chung với giá theo giờ nằm ở features/shared/rate-price.util; tệp này xuất lại dưới tên của màn.
-export { buildEditPayload, decideActive, decideName, findOtherActive, isZeroPrice, numOrNull, syncActiveSwitch } from '../../shared/rate-price.util';
+/** Bảng đang hiện trên màn: hai phần tách sẵn + mốc phiên bản của bản đã lưu. */
+export type TpelView = TpelTable & { createdDate?: string | null; updatedDate?: string | null };
 
-/** Bảy ô giá theo ĐÚNG thứ tự màn: Chủ nhật, Thứ hai … Thứ bảy (UI-04-03-10). */
-export const EAL_PRICE_FIELDS = RATE_PRICE_FIELDS;
+/** Loại mốc của máy chủ ứng với mỗi phần của lưới. */
+export const PHASE_TYPE: Record<TpelPhase, number> = { early: EAL_TYPE_CHECK_IN, late: EAL_TYPE_CHECK_OUT };
 
-/** Tên một ô giá. */
-export type EalPriceField = RatePriceField;
-
-/** Validator một ô giá (R-04-03-18): số lẻ, âm, quá trần bị TỪ CHỐI kèm câu của màn. */
-export const priceValidator = ratePriceValidator('ticket-price-early-late.priceInvalid');
-
-/** Giá trị form của hộp tiêu đề (getRawValue). */
-export interface EalHeaderForm {
-  name?: string | null;
-  roomTypeId?: number | null;
-  partnerGroupId?: number | null;
-  isActive?: boolean | null;
+/** Bảy giá của một mốc. */
+function pricesOf(source: Partial<Record<TpelDay, unknown>>): Record<TpelDay, number | null> {
+  return Object.fromEntries(TPEL_DAYS.map((day) => [day, numOrNull(source[day])])) as Record<TpelDay, number | null>;
 }
 
-/** Thân lệnh THÊM tiêu đề: chỉ tên (đã cắt), loại phòng, nhóm — KHÔNG mang `isActive` (R-04-03-9). */
-export function buildCreatePayload(value: EalHeaderForm): { name: string; roomTypeId: number | null; partnerGroupId: number | null } {
-  return { name: (value.name ?? '').trim(), roomTypeId: numOrNull(value.roomTypeId), partnerGroupId: numOrNull(value.partnerGroupId) };
+/** Bảy ô giá còn trống. */
+export function emptyPrices(): Record<TpelDay, number | null> {
+  return pricesOf({});
 }
 
-/** Tổng số mốc của hai loại theo bản chi tiết; chưa biết (bản của lưới, chưa có số đếm) ⇒ null. */
-export function itemTotalOf(dto: Partial<TicketPriceEALCheckInDTO> | null | undefined): number | null {
-  const early = numOrNull(dto?.checkInSomItemCount);
-  const late = numOrNull(dto?.checkOutMuonItemCount);
-  return early === null || late === null ? null : early + late;
+/** Bản máy chủ ⇒ bảng hai phần của lưới (mốc tách theo loại, giờ tăng dần). */
+export function viewOf(dto: TicketPriceEALTableDTO): TpelView {
+  const tiers = (phase: TpelPhase): TpelTier[] => dto.items
+    .filter((item) => item.type === PHASE_TYPE[phase])
+    .sort((a, b) => a.hour - b.hour)
+    .map((item) => ({ id: item.id, hour: item.hour, ...pricesOf(item) }));
+  return {
+    id: dto.id,
+    roomTypeId: dto.roomTypeId,
+    partnerGroupId: dto.partnerGroupId,
+    name: dto.name,
+    isActive: dto.isActive,
+    createdDate: dto.createdDate,
+    updatedDate: dto.updatedDate,
+    early: tiers('early'),
+    late: tiers('late'),
+  };
 }
 
-/** Công tắc Hoạt động có bị KHOÁ không (R-04-03-9/10, UI-04-03-7): luật chung `isActiveLocked` với tổng số mốc hai loại. */
-export function isActiveLocked(isCreate: boolean, dto: Partial<TicketPriceEALCheckInDTO> | null | undefined): boolean {
-  return lockedByItems(isCreate, dto, itemTotalOf(dto));
+/** Bảng đang xem của một loại phòng: bảng được chọn, không có thì bảng đang áp dụng, không có nữa thì bảng đầu; chưa có bảng ⇒ null. */
+export function tableOf<T extends TpelTable>(tables: readonly T[], roomTypeId: number | null, tableId: number | null): T | null {
+  const list = tables.filter((t) => t.roomTypeId === roomTypeId);
+  return list.find((t) => t.id === tableId) ?? list.find((t) => t.isActive) ?? list[0] ?? null;
 }
 
-/** Số giờ cuối chưa có giá của một loại mốc để hiện dải cảnh báo (R-04-03-31); không cảnh báo ⇒ null. */
-export function missingToHourOf(dto: Partial<TicketPriceEALCheckInDTO> | null | undefined, type: number): number | null {
-  const n = numOrNull(type === EAL_TYPE_CHECK_IN ? dto?.checkInSomMissingToHour : dto?.checkOutMuonMissingToHour);
-  return n !== null && n > 0 ? n : null;
+/**
+ * Cột loại phòng: mỗi loại một trạng thái của bảng đang xét (đang áp dụng, không có thì bảng đầu) — chưa có bảng · đang tắt ·
+ * áp dụng mà một phần thiếu giá giờ đầu (cách «mốc thấp hơn», R-04-03-31) · đủ. Kèm số mốc mỗi phần.
+ */
+export function roomViews(rooms: readonly TicketPriceEALRoomDTO[], tables: readonly TpelTable[], mode: number): TpelRoomView[] {
+  return rooms.map((room) => {
+    const table = tableOf(tables, room.id, null);
+    let status: TpelRoomStatus = 'none';
+    if (table) {
+      const gap = TPEL_PHASES.some((phase) => gapUpTo(validHours(table[phase].map((t) => t.hour)), mode) !== null);
+      status = !table.isActive ? 'off' : gap ? 'gap' : 'ok';
+    }
+    return { id: room.id, name: room.name, stopped: !room.status, status, early: table?.early.length ?? 0, late: table?.late.length ?? 0 };
+  });
 }
 
-/** Giá trị form của hộp mốc. */
-export type EalItemForm = RateTierValue;
-
-/** Thân lệnh ghi mốc: tiêu đề cha + loại do màn truyền (không lấy từ ô nhập), giờ + bảy giá; `id` chỉ khi Sửa. */
-export function buildItemPayload(value: EalItemForm, context: { headerId: number; type: number; id?: number | null }): Record<string, number | null> {
-  const payload: Record<string, number | null> = { ticketPriceEALCheckInId: context.headerId, type: context.type, hour: numOrNull(value.hour) };
-  for (const field of EAL_PRICE_FIELDS) payload[field] = numOrNull(value[field]);
-  if (context.id) payload['id'] = context.id;
-  return payload;
+/** Bảng mới chưa lưu của một (loại phòng, nhóm): mỗi phần một mốc 1 giờ để trống giá; bật sẵn khi chưa có bảng nào đang áp dụng. */
+export function draftTable(roomTypeId: number, partnerGroupId: number, roomName: string, groupName: string, tables: readonly TpelTable[]): TpelView {
+  const siblings = tables.filter((t) => t.roomTypeId === roomTypeId && t.partnerGroupId === partnerGroupId);
+  const blank = (): TpelTier => ({ id: 0, hour: 1, ...emptyPrices() });
+  return {
+    id: 0,
+    roomTypeId,
+    partnerGroupId,
+    name: `${roomName} · ${groupName}${siblings.length ? ` (${siblings.length + 1})` : ''}`,
+    isActive: !siblings.some((t) => t.isActive),
+    early: [blank()],
+    late: [blank()],
+  };
 }
 
-/** Một điểm bất thường của giá mốc (R-04-03-19). */
-export type EalPriceWarning = RatePriceWarning;
+/**
+ * Thân lệnh lưu cả bảng. Bảng mới mà tên còn nguyên tên gợi ý ⇒ gửi TRỐNG để máy chủ tự đặt (và tự thêm «(n)» khi trùng). Sửa ⇒ kèm mốc của bản ĐANG SỬA.
+ * Mốc mới gửi `id` null; ô trống giữ null (không thành 0). Phần quyết định loại mốc.
+ */
+export function savePayload(table: TpelView, value: TpelBoardSave): SaveTicketPriceEALTableCommand {
+  const isNew = !table.id;
+  return {
+    id: isNew ? null : table.id,
+    roomTypeId: table.roomTypeId,
+    partnerGroupId: table.partnerGroupId,
+    name: isNew && value.name === table.name ? '' : value.name,
+    isActive: value.isActive,
+    items: TPEL_PHASES.flatMap((phase) => value[phase].map((tier): TicketPriceEALTierCommand => ({
+      id: tier.id || null, type: PHASE_TYPE[phase], hour: numOrNull(tier.hour), ...pricesOf(tier),
+    }))),
+    expectedUpdatedDate: isNew ? null : editStamp(table),
+  };
+}
 
-/** Giá bất thường của mốc SẮP LƯU (R-04-03-19): chỉ so với các mốc CÙNG LOẠI, theo luật chung `findAbnormalPrices`. */
-export function findAbnormalPrices(
-  candidate: EalItemForm & { id?: number | null; type: number },
-  siblings: ReadonlyArray<TicketPriceEALCheckInItemDTO>,
-): EalPriceWarning[] {
-  return findAbnormalAmong(candidate, siblings.filter((s) => s.type === candidate.type));
+/** Bảng đã lưu có đúng các mốc vừa gửi không (cùng phần, giờ, bảy giá; không xét Id và thứ tự). */
+export function sameTiers(table: TpelTable, items: readonly TicketPriceEALTierCommand[]): boolean {
+  const key = (type: number, tier: Partial<Record<TpelDay, number | null>> & { hour: number | null }) => [type, tier.hour, ...TPEL_DAYS.map((day) => tier[day])].join('|');
+  const saved = TPEL_PHASES.flatMap((phase) => table[phase].map((tier) => key(PHASE_TYPE[phase], tier)));
+  return saved.sort().join(';') === items.map((item) => key(item.type, item)).sort().join(';');
+}
+
+/** Danh sách bảng sau khi máy chủ lưu `saved`: thay / thêm theo Id; `saved` đang áp dụng thì bảng đang áp dụng khác của cùng loại phòng tắt (R-04-03-11). Cùng một nhóm đối tác. */
+export function withSaved<T extends TpelTable>(tables: readonly T[], saved: T): T[] {
+  const others = tables
+    .filter((t) => t.id !== saved.id)
+    .map((t) => (saved.isActive && t.isActive && t.roomTypeId === saved.roomTypeId ? { ...t, isActive: false } : t));
+  return [...others, saved].sort((a, b) => a.id - b.id);
+}
+
+/** Bảng KHÁC cùng loại phòng đang áp dụng (một cặp chỉ một bảng áp dụng) — bật `shown` thì bảng này bị tắt. Cùng một nhóm đối tác. */
+export function activeRival<T extends Pick<TpelTable, 'id' | 'roomTypeId' | 'isActive'>>(tables: readonly T[], shown: Pick<TpelTable, 'id' | 'roomTypeId'>): T | null {
+  return tables.find((t) => t.isActive && t.roomTypeId === shown.roomTypeId && t.id !== shown.id) ?? null;
+}
+
+/** Nạp lại: bảng có CÙNG mốc phiên bản giữ nguyên đối tượng cũ (lưới không dựng lại, không mất ô đang gõ); bảng đã đổi lấy bản mới. */
+export function keepUnchanged<T extends TpelView>(previous: readonly T[], next: readonly T[]): T[] {
+  return next.map((table) => {
+    const old = previous.find((p) => p.id === table.id);
+    const stamp = editStamp(table);
+    return old && stamp !== null && editStamp(old) === stamp ? old : table;
+  });
+}
+
+/** Lựa chọn của ô «Nhóm đối tác»: thêm hậu tố cho nhóm đã ngừng sử dụng và nhóm chưa có phụ phí đang áp dụng (R-04-03-30). */
+export function groupChoices(groups: readonly TicketPriceEALGroupDTO[], suffix: { noPrice: string; stopped: string }): { id: number; name: string }[] {
+  return groups.map((group) => ({
+    id: group.id,
+    name: [group.name, group.status ? '' : suffix.stopped, group.hasActivePrice ? '' : suffix.noPrice].filter(Boolean).join(' '),
+  }));
 }

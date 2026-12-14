@@ -21,7 +21,7 @@
 
 ## Việc kế tiếp
 - (A-190 · A-193) Hội trường: đã có mã; SQL trước API. (A-187) Nhà hàng: hoãn.
-- (A-182 · A-183, 2026-12-13) Phụ phí đến sớm / về muộn thu tại chỗ; phí đến sớm không khoá giờ trả (đã thử trên màn thật).
+- (A-182 · A-183) Phụ phí đến sớm / về muộn thu tại chỗ, đã thử màn thật. (A-189) Bảng giá: đã thử, đã commit.
 0. (A-149, A-150, A-153, A-156…A-163) RoomPlan lên màn thật, gồm quét giờ và mọi hộp con mới; đã commit và đã lên origin đến A-163 (`9f81ad4`); chờ dev xem trên trình duyệt thật. A-164 (Room đếm lô Buồng phòng + chỉ mục `IX_BatchOperationItem_TargetId`; script CHỜ dev chạy TRƯỚC API) CHƯA commit. (A-151, A-152, A-154) Folio lên màn thật, đã chốt đích thu, chờ dev xem.
 1. ✔ **XONG 2026-11-21 (A-81):** dev chốt đợt 2 đến 5 và Q-60…Q-73 theo mặc định toàn bộ; tệp luồng KHÔNG sửa; 127/127 `chot`; 38 prompt module còn lại đã sinh (48/48, `_plan/prompts/`, D-15 ở `MODULES.md`).
 2. ✔ **XONG 2026-11-21 (A-81):** đã thêm cột `ReservationRoom.PrevHousekeepingStatus` (F-06-07 ghi, F-06-14 đọc; `sql/schema.current.sql` dựng lại, 86 bảng); thêm cột bằng script migration (CR-01) khi sinh mã. **CHƯA chạy `verify.ps1`** (cần SQL Server + hỏi dev). Nơi giữ danh sách tham chiếu logic cho DC-12 = `sql-table/_config.json` (mặc định, làm khi sinh mã).

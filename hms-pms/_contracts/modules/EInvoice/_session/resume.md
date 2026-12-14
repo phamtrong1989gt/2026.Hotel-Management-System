@@ -24,6 +24,7 @@
 - Quyết định chờ coder chốt: 7 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- (2026-12-14) Lượt phụ phí đến sớm / về muộn chạm `PmsModule.cs`, `main.routes.ts` ở khối riêng của nó — không có việc cho module này.
 
 - Điều phối: kiểm lại sửa vòng 1, chạy sso-118 + tạo 6 bảng + baseline R79, ghi dòng history GEN; dev xem mắt giao diện (ui-snap bỏ qua).
 

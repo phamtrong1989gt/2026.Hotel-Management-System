@@ -1,199 +1,59 @@
-## ═══════════════════════════════════════════════════════════════════════════
-## ENTITY TREE — TicketPriceEarlyLate module                  (v3.0.0 pattern)
-## ═══════════════════════════════════════════════════════════════════════════
-## TicketPriceEALCheckIn (root) — controller = TicketPriceEarlyLate; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
-##   └─ TicketPriceEALCheckInItem — partial controller TicketPriceEarlyLateController.Item
-##
-## URL: L0 /api/main/TicketPriceEarlyLate/{action} · L1 /api/main/TicketPriceEarlyLate/TicketPriceEALCheckInItem/{action}
-## ═══════════════════════════════════════════════════════════════════════════
-
-## API Spec — DEMAND-DRIVEN từ screens.yaml. KHÔNG Export / Import (DEV CHỐT 2), KHÔNG BatchActivate (R-04-03-45).
-## KHÔNG API cho VW-08: tra phụ phí là dịch vụ nội bộ IEarlyLatePriceLookup (DEV CHỐT 3).
-## KHÔNG tham số HotelId ở bất kỳ action nào (A-83).
+# API CONTRACT — TicketPriceEarlyLate (Phụ phí đến sớm và về muộn) — MOD-04 · F-04-03; quyền R67: Index · Edit · Delete (A-09; không Detail / Export / Import — DEV CHỐT 2)
+# Màn một trang (dev chốt 2026-12-14, cùng kiểu «Giá theo giờ»): một lệnh ĐỌC theo nhóm đối tác, một lệnh LƯU cả bảng, một lệnh XOÁ bảng. API danh sách / tiêu đề / mốc / hàng loạt / ô chọn của bản cũ đã GỠ.
+# KHÔNG API cho VW-08: tra phụ phí là dịch vụ nội bộ IEarlyLatePriceLookup (DEV CHỐT 3).
+# KHÔNG tham số HotelId (A-83). Lỗi nghiệp vụ trả Status false + Message (+ Field); bản ghi khách sạn khác theo Id ⇒ 403.
 
 baseRoute: api/main/TicketPriceEarlyLate
 
 root:
-  - action: SearchPaged
+  - action: GetBoard
     method: GET
-    route: SearchPaged
+    route: GetBoard
     permission: Index
-    query: "TicketPriceEALCheckInSearchPagedCommand"
-    response: List<TicketPriceEALCheckInDTO>
-    note: "Mặc định 50 dòng, tối đa 100, Id giảm dần (R-04-03-25). Lọc Name (không phân biệt hoa thường + dấu — R-04-03-26), roomTypeId, partnerGroupId, isActive. FE dùng cùng action (roomTypeId + partnerGroupId + isActive=true) để lấy tên tiêu đề sẽ bị tắt cho hộp M4 (R-04-03-11)."
+    query: "GetTicketPriceEALBoardCommand"
+    response: "TicketPriceEALBoardDTO"
+    note: "Toàn bộ dữ liệu của màn cho MỘT nhóm đối tác (R-04-03-25): partnerGroupId trống / không thuộc danh sách ⇒ nhóm đang Sử dụng đầu tiên đang có bảng áp dụng, không có thì nhóm đầu. Nhóm: đang Sử dụng + nhóm ngừng còn bảng (kèm HasActivePrice — R-04-03-30); loại phòng: đang Sử dụng + loại ngừng còn bảng của nhóm; bảng kèm mốc (đến sớm trước, mỗi loại Hour tăng dần); hourTierMode, graceMinutes, checkInTime, checkOutTime. Chỉ đọc, hai truy vấn cho bảng + mốc."
 
-  - action: Count
-    method: GET
-    route: Count
-    permission: Index
-    query: "TicketPriceEALCheckInCountCommand"
-    response: "List<StatusCountDTO<EFlagStatus>>"
-    note: "Hàng chip theo IsActive (bool); cùng bộ lọc SearchPaged, bỏ cột chip."
-
-  - action: GetById
-    method: GET
-    route: GetById/{id}
-    permission: Index
-    params: [id: int]
-    response: "TicketPriceEALCheckInDTO"
-    note: "Kèm hourTierMode của khách sạn, số mốc từng loại và số giờ thiếu mốc từng loại (R-04-03-27/31/32); KHÔNG nhúng danh sách mốc (R88). Khách sạn khác ⇒ 403; không còn ⇒ \"Dữ liệu không tồn tại\"."
-
-  - action: Create
+  - action: SaveTable
     method: POST
-    route: Create
+    route: SaveTable
     permission: Edit
-    body: CreateTicketPriceEALCheckInCommand
-    response: "TicketPriceEALCheckInDTO"
-    note: "Name cắt khoảng trắng, bắt buộc, ≤ 200 (R-04-03-5); trùng Name trong khách sạn ⇒ \"Tên đã tồn tại\" (R-04-03-6); loại phòng + nhóm cùng khách sạn (R-04-03-2/7); IsActive luôn false (R-04-03-9)."
+    body: SaveTicketPriceEALTableCommand
+    response: "TicketPriceEALTableDTO"
+    note: "Tạo (id trống / 0) hoặc sửa một bảng cùng TOÀN BỘ mốc hai phần trong một giao dịch Serializable; lỗi thì không ghi dòng nào. Kiểm mốc (R-04-03-14…18; giờ không trùng trong cùng loại); tên (R-04-03-5/6; tạo để trống ⇒ «{loại phòng} · {nhóm}»); tạo: loại phòng + nhóm cùng khách sạn đọc TRONG giao dịch (A-145); sửa: khoá lạc quan ExpectedUpdatedDate (R-04-03-48), không đổi loại phòng / nhóm (R-04-03-8), không đổi loại của mốc đã lưu (R-04-03-14). Áp dụng: có ≥ 1 mốc (R-04-03-10), tắt bảng đang áp dụng khác của bộ ba (R-04-03-11), xung đột ⇒ câu R-04-03-12. Mốc vắng trong lệnh bị xoá: cần thêm quyền Delete (PermissionFilter.Holds — thiếu ⇒ «Bạn không có quyền xoá mốc giờ») và DC-12 (R-04-03-23). Không đổi gì ⇒ không ghi, không nhật ký, không EV-22; có đổi ⇒ nhật ký từng trường dưới Id bảng + một EV-22 (R-04-03-40/41); mốc UpdatedDate = CatalogEditStamp.Next."
 
-  - action: Edit
-    method: PUT
-    route: Edit
-    permission: Edit
-    body: EditTicketPriceEALCheckInCommand
-    response: "TicketPriceEALCheckInDTO"
-    note: "Chỉ Name + IsActive; gửi RoomTypeId / PartnerGroupId khác giá trị đã lưu ⇒ từ chối (R-04-03-8); bật: có mốc (R-04-03-10), tắt tiêu đề đang bật khác cùng giao dịch (R-04-03-11), xung đột ⇒ câu R-04-03-12. Khoá lạc quan (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): ExpectedUpdatedDate bắt buộc, so CatalogEditStamp.Matches — lệch / người khác ghi chen (UpdatedDate là concurrency token) ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi; mốc mới = CatalogEditStamp.Next; tiêu đề cùng bộ ba bị đổi chen khi đang tắt nó ⇒ câu R-04-03-12; deadlock khi không bật ⇒ CONCURRENT_WRITE."
-
-  - action: Delete
-    method: DELETE
-    route: Delete/{id}
+  - action: DeleteTable
+    method: POST
+    route: DeleteTable
     permission: Delete
-    params: [id: int]
-    response: "TicketPriceEALCheckInDTO"
-    note: "Còn mốc ⇒ \"Không thể xoá vì còn N mốc giờ\" (R-04-03-22); DC-12 > 0 ⇒ \"Không thể xoá vì còn N bản ghi tham chiếu\" (R-04-03-23). Nạp + đếm + xoá trong MỘT giao dịch SERIALIZABLE (nạp lại sau khi khoá); deadlock 1205 ⇒ CONCURRENT_WRITE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
-
-  - action: BatchDelete
-    method: POST
-    route: BatchDelete
-    permission: Delete
-    body: BatchActionRequest
-    response: "BatchActionResult"
-    note: "Xoá hàng loạt, từng dòng một giao dịch (R-04-03-46); ConfirmIrreversible bắt buộc. MapFailure = HotelCatalogWriteErrors.MapBatchFailure: deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
-
-  - action: BatchDeactivate
-    method: POST
-    route: BatchDeactivate
-    permission: Edit
-    body: BatchActionRequest
-    response: "BatchActionResult"
-    note: "Ngừng hoạt động hàng loạt, từng dòng một giao dịch (R-04-03-45). Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (không lùi); MapFailure = HotelCatalogWriteErrors.MapBatchFailure (deadlock ⇒ CONCURRENT_WRITE, người khác ghi chen ⇒ ERR-STATE) (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
-
-  - action: SearchRoomTypes
-    method: GET
-    route: SearchRoomTypes
-    permission: Index
-    query: "TicketPriceEALOptionLookupCommand"
-    response: "List<TicketPriceEALRoomTypeOptionDTO>"
-    note: |
-      **Use case:** ô lọc cột «Loại phòng» của danh sách (R-04-03-25).
-      **Why exist:** loại phòng là danh mục theo khách sạn, không có categoryData; người dùng module không nhất thiết có RoomType/Index.
-      **Performance:** tối đa 20 mục theo từ khoá.
-      **Security:** chỉ Id, Mã, Tên, nhãn của khách sạn đang mở.
-
-  - action: SearchActiveRoomTypes
-    method: GET
-    route: SearchActiveRoomTypes
-    permission: Index
-    query: "TicketPriceEALOptionLookupCommand"
-    response: "List<TicketPriceEALRoomTypeOptionDTO>"
-    note: |
-      **Use case:** ô chọn «Loại phòng» khi thêm tiêu đề — chỉ loại đang Sử dụng (R-04-03-2).
-      **Why exist:** tách khỏi ô lọc (ô lọc cần cả loại đã ngừng).
-      **Performance:** tối đa 20 mục.
-      **Security:** chỉ khách sạn đang mở.
-
-  - action: SearchPartnerGroups
-    method: GET
-    route: SearchPartnerGroups
-    permission: Index
-    query: "TicketPriceEALOptionLookupCommand"
-    response: "List<TicketPriceEALPartnerGroupOptionDTO>"
-    note: |
-      **Use case:** ô lọc cột «Nhóm nguồn khách»; nhóm đang Sử dụng chưa có tiêu đề bật nào ghi "(chưa có phụ phí)" (R-04-03-30).
-      **Why exist:** chỉ đọc Id, Tên, trạng thái, khách sạn của PartnerGroup (R-04-03-3).
-      **Performance:** tối đa 20 mục + một truy vấn tiêu đề đang bật của các nhóm đó.
-      **Security:** chỉ khách sạn đang mở.
-
-  - action: SearchActivePartnerGroups
-    method: GET
-    route: SearchActivePartnerGroups
-    permission: Index
-    query: "TicketPriceEALOptionLookupCommand"
-    response: "List<TicketPriceEALPartnerGroupOptionDTO>"
-    note: |
-      **Use case:** ô chọn «Nhóm nguồn khách» khi thêm tiêu đề — chỉ nhóm đang Sử dụng (R-04-03-2/30).
-      **Why exist:** như SearchPartnerGroups nhưng lọc trạng thái.
-      **Performance:** tối đa 20 mục.
-      **Security:** chỉ khách sạn đang mở.
-
-children:
-  TicketPriceEALCheckInItem:
-    parent: TicketPriceEALCheckIn
-    endpoints:
-      - action: SearchPaged
-        method: GET
-        route: SearchPaged
-        permission: Index
-        query: "TicketPriceEALCheckInItemSearchPagedCommand"
-        response: List<TicketPriceEALCheckInItemDTO>
-        note: "Bắt buộc ticketPriceEALCheckInId + type; Hour tăng dần; mặc định 50 (R-04-03-27, R88). Tiêu đề cha khách sạn khác / không còn ⇒ \"Dữ liệu không tồn tại\" (R-04-03-21)."
-
-      - action: GetById
-        method: GET
-        route: GetById/{id}
-        permission: Index
-        params: [id: int]
-        response: "TicketPriceEALCheckInItemDTO"
-        note: "Nối qua tiêu đề cha (R-04-03-21)."
-
-      - action: Create
-        method: POST
-        route: Create
-        permission: Edit
-        body: CreateTicketPriceEALCheckInItemCommand
-        response: "TicketPriceEALCheckInItemDTO"
-        note: "Type do màn gán theo tab (R-04-03-14); Hour 0..24 không trùng cùng loại (R-04-03-15/16); đủ bảy giá nguyên đồng (R-04-03-17/18); IsNET true (R-04-03-20)."
-
-      - action: Edit
-        method: PUT
-        route: Edit
-        permission: Edit
-        body: EditTicketPriceEALCheckInItemCommand
-        response: "TicketPriceEALCheckInItemDTO"
-        note: "Không đổi Type và tiêu đề cha (R-04-03-14/21); trùng giờ loại trừ chính mốc (R-04-03-16). Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Expected (giờ + bảy giá LÚC MỞ hộp, TicketPriceItemExpected) bắt buộc — lệch giá trị đang lưu / người khác ghi chen (tám cột là concurrency token) ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi; deadlock ⇒ CONCURRENT_WRITE."
-
-      - action: Delete
-        method: DELETE
-        route: Delete/{id}
-        permission: Delete
-        params: [id: int]
-        response: "TicketPriceEALCheckInItemDTO"
-        note: "Không bị chặn bởi giá (R-04-03-24); DC-12 (R-04-03-23). Giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); deadlock ⇒ CONCURRENT_WRITE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03). DELETE chạm 0 dòng (giờ + bảy giá là concurrency token): mốc CÒN ⇒ ERR-STATE như nhánh Sửa; mốc MẤT ⇒ «Dữ liệu không tồn tại» (A-143)."
+    body: DeleteTicketPriceEALTableCommand
+    response: "TicketPriceEALTableDTO"
+    note: "Xoá thật bảng cùng mọi mốc của hai phần trong một giao dịch Serializable (R-04-03-22): khoá lạc quan ExpectedUpdatedDate (lệch ⇒ ERR-STATE) → DC-12 bảng + từng mốc, gộp theo tên bảng dữ liệu (R-04-03-23) → DELETE + nhật ký + EV-22. POST (không DELETE) vì mang thân có mốc khoá."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH — chỉ khai chỗ LỆCH suy diễn từ model.yaml
 # ═════════════════════════════════════════════════════════════════════════════
 commands:
-  CreateTicketPriceEALCheckInCommand:
-    fields: [RoomTypeId, PartnerGroupId, Name]
-    reason: "R-04-03-9: IsActive luôn false khi thêm — lệnh không mang trường này (client gửi true bị bỏ)."
-  EditTicketPriceEALCheckInCommand:
-    fields: [Id, Name, IsActive, RoomTypeId, PartnerGroupId, ExpectedUpdatedDate]
-    reason: "R-04-03-8 đòi máy chủ TỪ CHỐI lệnh đổi RoomTypeId / PartnerGroupId ⇒ lệnh sửa nhận hai trường (tuỳ chọn) chỉ để đối chiếu, không bao giờ ghi; IsActive bool? + [Required] (lessons #13). ExpectedUpdatedDate DateTime? + [Required] (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
-  CreateTicketPriceEALCheckInItemCommand:
-    fields: [TicketPriceEALCheckInId, Type, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday]
-    reason: "IsNET do máy chủ đặt (R-04-03-20); Type / Hour / giá là kiểu ? + [Required] (thiếu ⇒ báo thiếu, không ghi 0)."
-  EditTicketPriceEALCheckInItemCommand:
-    fields: [Id, TicketPriceEALCheckInId, Type, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday, Expected]
-    reason: "TicketPriceEALCheckInId + Type chỉ để đối chiếu (R-04-03-14/21): khác giá trị đã lưu ⇒ từ chối. Expected = TicketPriceItemExpected (giờ + bảy giá lúc mở hộp, [Required]) — khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
+  GetTicketPriceEALBoardCommand:
+    fields: [PartnerGroupId]
+    reason: "Nhóm muốn xem, tuỳ chọn."
+  SaveTicketPriceEALTableCommand:
+    fields: [Id, RoomTypeId, PartnerGroupId, Name, IsActive, Items, ExpectedUpdatedDate]
+    reason: "Lưu cả bảng một lần. RoomTypeId / PartnerGroupId bắt buộc khi tạo, khi sửa chỉ để đối chiếu (R-04-03-8). IsActive bool? + [Required]. Items[] = TicketPriceEALTierCommand { Id (trống / 0 = mốc mới), Type, Hour, PriceMonday … PriceSunday } — loại / giờ / giá kiểu ? + [Required]; [Required][MaxLength(50)] (mỗi loại tối đa 25 vì giờ 0..24 không trùng); IsNET do máy chủ đặt (R-04-03-20). ExpectedUpdatedDate bắt buộc khi sửa."
+  DeleteTicketPriceEALTableCommand:
+    fields: [Id, ExpectedUpdatedDate]
+    reason: "Cả hai [Required]."
 
 dtoVariants:
-  TicketPriceEALCheckInDTO:
-    extra:
-      - RoomTypeName
-      - PartnerGroupName
-      - HourTierMode                    # chỉ GetById / Create / Edit (R-04-03-32)
-      - CheckInSomItemCount
-      - CheckOutMuonItemCount
-      - CheckInSomMissingToHour         # R-04-03-31: null = không cảnh báo
-      - CheckOutMuonMissingToHour
+  TicketPriceEALBoardDTO:
+    purpose: "Dữ liệu của màn cho một nhóm đối tác"
+    fields: [PartnerGroupId, PartnerGroups, RoomTypes, Tables, HourTierMode, GraceMinutes, CheckInTime, CheckOutTime]
+  TicketPriceEALGroupDTO:
+    purpose: "Một nhóm đối tác trong ô chọn (chỉ Id, Tên, trạng thái — R-04-03-3)"
+    fields: [Id, Name, Status, HasActivePrice]
+  TicketPriceEALRoomDTO:
+    purpose: "Một loại phòng ở cột trái"
+    fields: [Id, Code, Name, Status]
+  TicketPriceEALTableDTO:
+    purpose: "Một bảng phụ phí kèm mốc (TicketPriceEALCheckIn + Items)"
+    fields: [Id, RoomTypeId, PartnerGroupId, Name, IsActive, CreatedDate, UpdatedDate, Items]

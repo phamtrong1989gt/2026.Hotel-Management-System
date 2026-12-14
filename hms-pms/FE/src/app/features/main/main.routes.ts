@@ -213,7 +213,8 @@ export const MAIN_ROUTES: Routes = [
   {
     path: 'ticket-price-early-late',   // = RouterLink của adm.RoleController TicketPriceEarlyLate (script sso-085) — KHÔNG đổi
     loadComponent: () => import('./ticket-price-early-late/ticket-price-early-late.component').then(c => c.TicketPriceEarlyLateComponent),
-    data: { breadcrumb: '' }
+    data: { breadcrumb: '' },
+    canDeactivate: [unsavedChangesGuard],   // rời trang khi còn giá đã gõ chưa lưu ⇒ hỏi (guard của lõi)
   },
   // ── hết module 23 ──
 

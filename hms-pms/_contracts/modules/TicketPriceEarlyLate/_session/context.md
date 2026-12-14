@@ -28,18 +28,16 @@ scope:
 
 ## Ý nghĩa module
 
-Phụ phí đến sớm và về muộn của MỘT khách sạn: tiêu đề (loại phòng × nhóm nguồn khách, tối đa một tiêu đề bật), mốc giờ lệch hai loại với bảy giá theo thứ; dịch vụ tra phụ phí cho module khác (F-04-03).
+Phụ phí đến sớm và về muộn của MỘT khách sạn: bảng phụ phí (loại phòng × nhóm đối tác, tối đa một bảng đang áp dụng), mốc giờ lệch hai phần «Đến sớm» / «Về muộn» với bảy giá theo thứ; dịch vụ tra phụ phí cho module khác (F-04-03).
 
 ## Đã sinh và đã vibe
 
-| Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
+| Lớp | Sinh bởi bộ sinh | Đang là (sau vibe 2026-12-14: màn một trang) |
 |---|---|---|
-| Spec | PRD · module · model · api · screens · flow (2026-11-27) | — |
-| BE | entity gốc có sẵn (thêm 2 hàm repository) · mốc + tham số giờ (model, cấu hình, repository) · 2 dịch vụ + tra phụ phí · controller 17 action · script sso-085 (cấp quyền sso-086; đã chạy trên HMS.SSO 2026-11-28, điều phối chạy) | — |
-| FE | `features/main/ticket-price-early-late/` 13 tệp (list · hộp tiêu đề hai tab · lưới mốc · hộp mốc · util · i18n) | — |
-| Test | BE `Modules/TicketPriceEarlyLate/` (SQLite + dịch vụ thật) · FE `scripts/tests/ticket-price-early-late-{util,wiring}.test.mjs` | — |
-
-Vibe 2026-11-28: R-04-03-47 — ô Tên chưa sửa của hộp tiêu đề lấy giá trị mới nhất (`decideName` trong `features/shared/rate-price.util.ts`); ghi chép các điểm giao diện dev chấp nhận.
+| Spec | PRD · module · model · api · screens · flow (2026-11-27) | đồng bộ màn một trang |
+| BE | entity gốc có sẵn · mốc + tham số giờ (model, cấu hình, repository) · dịch vụ + tra phụ phí · controller · script sso-085 (cấp quyền sso-086; đã chạy trên HMS.SSO 2026-11-28) | `TicketPriceEALCheckInService{,.Read,.Save,.Delete,.Helpers}.cs` · 3 action GetBoard / SaveTable / DeleteTable |
+| FE | `features/main/ticket-price-early-late/` | trang hai cột + `parts/` (cột loại phòng, lưới hai phần, hàm diễn giải mốc); không còn danh sách / hộp |
+| Test | BE `Modules/TicketPriceEarlyLate/` · FE `scripts/tests/ticket-price-early-late-{util,wiring}.test.mjs` | `TicketPriceEarlyLate{Table,ControllersPermission,Lookup}Tests`; dùng chung bộ chen ngang của «Giá theo giờ» |
 
 ## Điểm nối dùng chung đã sửa
 
@@ -47,8 +45,7 @@ Vibe 2026-11-28: R-04-03-47 — ô Tên chưa sửa của hộp tiêu đề lấ
 - `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — 2 `DbSet`: `TicketPriceEALCheckInItems`, `TicketPriceHourSettings`.
 - `BE/Modules/App.Modules.PMS/Application/PmsMappingProfile.cs` — khối ánh xạ đọc (2 cặp).
 - `BE/Modules/App.Modules.PMS/README.md` — 1 dòng bảng «Hiện có gì».
-- `BE/Tests/App.Tests.PMS/Architecture/AppLogObjectIdRulesTests.cs` — thêm `Allow` (mốc ghi nhật ký theo cha).
-- `BE/Modules/App.Modules.PMS/Persistence/{I,}TicketPriceEALCheckInRepository.cs` (module #10 tạo) — thêm `CountByStatusAsync`, `NameContains`.
+- `BE/Tests/App.Tests.PMS/Architecture/AppLogObjectIdRulesTests.cs` — đã gỡ `Allow` của dịch vụ mốc cũ (dịch vụ không còn).
 - Dùng nguyên: `Application/Events/RatePriceChangedEvent.cs` (module #21 tạo).
 - Dùng CHUNG với #22 giá theo giờ (sửa ở đây phải chạy test cả hai module): `Application/RatePriceRules.cs` (miền giá, số giờ tính, giờ thiếu mốc) · `Application/RatePriceChangeLog.cs` (dòng nhật ký cờ Hoạt động). Vòng sửa 2026-11-28 đổi đúng chỗ gọi ở `HourPriceLookup.cs`, `TicketPriceForHour{Rules,ChangeLog,Service.Batch,Service.Helpers}.cs`.
 - `FE/src/app/features/main/main.routes.ts` — khối «module 23 TicketPriceEarlyLate» (route `ticket-price-early-late`).
@@ -56,4 +53,4 @@ Vibe 2026-11-28: R-04-03-47 — ô Tên chưa sửa của hộp tiêu đề lấ
 
 ## Việc còn mở
 
-- Nợ UI/UX M2 (`backlog.md`); script `sso-085` / `sso-086` đã chạy trên HMS.SSO 2026-11-28; xem màn bằng mắt.
+- Đã thử trên màn thật 2026-12-14; chờ dev xem rồi đóng `ui-debt.md`.

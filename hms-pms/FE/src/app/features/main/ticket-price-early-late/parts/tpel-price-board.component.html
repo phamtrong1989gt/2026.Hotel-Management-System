@@ -1,0 +1,185 @@
+<!-- parts/tpel-price-board.component.html — thẻ: đầu (loại phòng · nhóm, chọn bảng, «Đang áp dụng», ⋮) → MỘT lưới hai phần «Đến sớm» / «Về muộn» → chân đứng yên (trạng thái · Hoàn tác · Lưu). -->
+<section class="g-card g-fill tpel__panel" id="tpel-panel" role="tabpanel" [attr.aria-label]="roomName()">
+  <div class="g-card__header">
+    @if (renaming) {
+      <ct-textbox class="input-sm mb-0 tpel__name" [options]="nameOptions" (keydown.enter)="renaming = form.controls.name.invalid" />
+    } @else {
+      <h3 class="g-card__title g-cluster tpel__title">
+        <span [title]="roomName()" class="g-text--truncate">{{ roomName() }}</span>
+        <span class="g-text--muted g-text--sm g-text--truncate tpel__group" [title]="groupName()">{{ 'ticket-price-early-late.board.guestOf' | translate: { group: groupName() } }}</span>
+      </h3>
+    }
+    @if (table(); as current) {
+      <div class="g-cluster tpel__tools">
+        @if (tables().length > 1) {
+          <g-button type="outlined" color="neutral" size="sm" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="tableMenu">{{ form.controls.name.value }}</g-button>
+          <mat-menu #tableMenu="matMenu" class="g-action-menu">
+            @for (t of tables(); track t.id) {
+              <button mat-menu-item type="button" (click)="pickTable.emit(t.id)">
+                <mat-icon>{{ t.id === current.id ? 'check' : t.isActive ? 'check_circle' : 'pause_circle' }}</mat-icon>
+                <span>{{ t.name }} · {{ (t.isActive ? 'ticket-price-early-late.board.active' : 'ticket-price-early-late.board.status.off') | translate }}</span>
+              </button>
+            }
+          </mat-menu>
+        }
+        <ct-field type="toggle" class="mb-0" [options]="activeOptions" />
+        @if (canEdit() || canDelete() || canHistory()) {
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="more_vert" [ariaLabel]="'ticket-price-early-late.board.more' | translate" [matTooltip]="'ticket-price-early-late.board.more' | translate" [matMenuTriggerFor]="moreMenu" />
+        }
+        <mat-menu #moreMenu="matMenu" class="g-action-menu">
+          @if (canEdit()) {
+            <button mat-menu-item type="button" (click)="startRename()"><mat-icon>edit</mat-icon><span>{{ 'ticket-price-early-late.board.rename' | translate }}</span></button>
+            <button mat-menu-item type="button" [disabled]="isNew || !canCreate()" (click)="addTable.emit()"><mat-icon>library_add</mat-icon><span>{{ 'ticket-price-early-late.board.addTable' | translate }}</span></button>
+          }
+          @if (canDelete()) {
+            <button mat-menu-item type="button" [disabled]="isNew || saving()" (click)="removeTable.emit()"><mat-icon>delete</mat-icon><span>{{ 'ticket-price-early-late.board.removeTable' | translate }}</span></button>
+          }
+          @if (canHistory()) {
+            <button mat-menu-item type="button" [disabled]="isNew" (click)="showHistory.emit()"><mat-icon>history</mat-icon><span>{{ 'ticket-price-early-late.board.history' | translate }}</span></button>
+          }
+        </mat-menu>
+      </div>
+    }
+  </div>
+
+  @if (!table()) {
+    <div class="g-card__body g-fill">
+      <g-empty-state icon="money_off" title="ticket-price-early-late.board.empty.title" [description]="'ticket-price-early-late.board.empty.hint' | translate: { group: groupName() }"
+                     [actionLabel]="canEdit() && canCreate() ? 'ticket-price-early-late.board.empty.action' : ''" (action)="createTable.emit()" />
+    </div>
+  } @else {
+    <div class="g-card__body g-fill g-stack g-stack--sm">
+      <!-- ⓘ ở tiêu đề cột giờ: mỗi mốc áp cho khách đến sớm / về muộn bao lâu, quá mốc cuối thì sao, ân hạn, cách tính. -->
+      <ng-template #explainBox>
+        <div class="g-stack g-stack--sm g-text--sm">
+          @for (part of explain; track part.phase) {
+            @if (part.tiers.length) {
+              <div class="g-text--strong">{{ 'ticket-price-early-late.board.phase.' + part.phase | translate }}</div>
+              @for (tier of part.tiers; track tier.uid) {
+                <div class="g-cluster g-cluster--between">
+                  <span>{{ 'ticket-price-early-late.board.tierName' | translate: { hour: tier.hour } }}</span>
+                  <span>{{ 'ticket-price-early-late.board.range.' + tier.range.key | translate: tier.range.params }}</span>
+                </div>
+              }
+              <div class="g-text--muted">{{ 'ticket-price-early-late.board.beyond' | translate: { max: part.maxHour } }}</div>
+            }
+          }
+          @if (setting().graceMinutes) {
+            <div class="g-text--muted">{{ 'ticket-price-early-late.board.grace' | translate: { n: setting().graceMinutes } }}</div>
+          }
+          <div class="g-text--muted">{{ 'ticket-price-early-late.board.mode-' + setting().hourTierMode | translate }}</div>
+        </div>
+      </ng-template>
+      <div class="tpel__grid">
+        <!-- KHÔNG ghim cột giờ: lõi không cho ô trải (`cellSpan`) vượt khối dính ⇒ hàng tiêu đề phần sẽ bó vào một cột. -->
+        <g-simple-table dense fixed stickyHeader [columns]="columns" [rows]="rows" [trackBy]="trackRow" [cellSpan]="spanRow" [rowTone]="toneRow" ariaLabel="ticket-price-early-late.board.gridLabel">
+          <ng-template gSimpleHead="hour">
+            <span>{{ 'ticket-price-early-late.board.hourCol' | translate }}</span>
+            <button type="button" class="g-cell-btn tpel__info" [gPopover]="explainBox" [gPopoverTitle]="'ticket-price-early-late.board.explain' | translate" gPopoverShowClose [gPopoverWidth]="320"
+                    [attr.aria-label]="'ticket-price-early-late.board.explain' | translate" [matTooltip]="'ticket-price-early-late.board.explain' | translate">
+              <mat-icon class="g-icon-baseline" aria-hidden="true">info</mat-icon>
+            </button>
+          </ng-template>
+
+          <ng-template gSimpleCell="hour" let-row>
+            @if (row.kind === 'head') {
+              <div class="g-cluster tpel__section">
+                <mat-icon class="icon-sm" aria-hidden="true">{{ row.phase === 'early' ? 'login' : 'logout' }}</mat-icon>
+                <span class="g-text--strong">{{ 'ticket-price-early-late.board.phase.' + row.phase | translate }}</span>
+                <span class="g-text--muted g-text--sm">{{ 'ticket-price-early-late.board.phaseHint.' + row.phase | translate: { time: row.phase === 'early' ? setting().checkInTime : setting().checkOutTime } }}</span>
+                @if (row.gapTo !== null) {
+                  <span class="g-badge g-badge--warn" role="status"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'ticket-price-early-late.board.gap' | translate: { to: row.gapTo } }}</span>
+                }
+              </div>
+            } @else if (row.kind === 'add') {
+              <div class="g-cluster">
+                @if (canEdit()) {
+                  <g-button type="text" size="sm" icon="add" [disabled]="isFull(row.phase)" (click)="addTier(row.phase)">{{ 'ticket-price-early-late.board.addTier.' + row.phase | translate }}</g-button>
+                }
+                @if (!row.count) {
+                  <span class="g-text--muted g-text--sm">{{ 'ticket-price-early-late.board.noTier.' + row.phase | translate }}</span>
+                }
+              </div>
+            } @else {
+              <div class="tpel__hour" role="group" [attr.data-row]="row.uid" [attr.aria-label]="'ticket-price-early-late.hour' | translate" (focusout)="onHourBlur()">
+                @if (canEdit()) {
+                  <ct-field type="number" size="sm" class="g-w-100 mb-0" [options]="row.hourOptions" (keydown.enter)="focusNext($event)" />
+                } @else {
+                  <span class="g-text--strong g-num">{{ row.group.controls.hour.value }}</span>
+                }
+              </div>
+            }
+          </ng-template>
+
+          @for (day of days; track day) {
+            <ng-template [gSimpleCell]="day" let-row>
+              @if (row.kind === 'tier') {
+                @if (canEdit()) {
+                  <div role="group" [attr.aria-label]="('ticket-price-early-late.' + day | translate) + ', ' + ('ticket-price-early-late.hour' | translate) + ' ' + (row.group.controls.hour.value ?? '')"
+                       (focusin)="onFocus($event, row, day)" (focusout)="onBlur($event, row, day)">
+                    <ct-money class="input-sm g-w-100 mb-0" [options]="row.priceOptions[day]" [currency]="null" [maxDecimals]="2" [allowNegative]="true" (keydown.enter)="focusNext($event)" />
+                  </div>
+                } @else {
+                  <span class="g-num">{{ money(row.group.controls[day].value) }}</span>
+                }
+              }
+            </ng-template>
+          }
+
+          <ng-template gSimpleCell="remove" let-row>
+            @if (row.kind === 'tier' && canEdit() && (row.tierId === 0 || canDelete())) {
+              <g-button type="text" color="neutral" size="sm" iconOnly icon="close" [ariaLabel]="'ticket-price-early-late.board.removeTier' | translate: { hour: row.group.controls.hour.value ?? '' }"
+                        [matTooltip]="'ticket-price-early-late.item.delete' | translate" (click)="removeTier(row)" />
+            }
+          </ng-template>
+        </g-simple-table>
+      </div>
+
+      @if (canEdit() && emptyCount) {
+        <span class="g-text--muted g-text--sm">{{ 'ticket-price-early-late.board.fillHint' | translate }}</span>
+      }
+    </div>
+
+    <div class="tpel__foot">
+      <div class="g-cluster g-text--sm" role="status">
+        @if (hasDuplicateHour) {
+          <span class="g-text--error">{{ 'ticket-price-early-late.board.hourDuplicate' | translate }}</span>
+        }
+        @if (problem && !problem.day && problem.hour === '') {
+          <span class="g-text--error">{{ 'ticket-price-early-late.board.state.hourEmpty' | translate: { phase: ('ticket-price-early-late.board.phase.' + problem.phase | translate) } }}</span>
+        } @else if (problem) {
+          <span class="g-text--error">{{ (problem.day ? 'ticket-price-early-late.board.state.priceError' : 'ticket-price-early-late.board.state.hourError') | translate: { phase: ('ticket-price-early-late.board.phase.' + problem.phase | translate), day: (problem.day ? ('ticket-price-early-late.' + problem.day | translate) : ''), hour: problem.hour, message: (problem.messageKey | translate: problem.params) } }}</span>
+        }
+        @if (emptyCount) {
+          <span class="g-text--warn">{{ 'ticket-price-early-late.board.state.empty' | translate: { n: emptyCount } }}</span>
+        } @else if (changedCount) {
+          <span class="g-badge g-badge--info">{{ 'ticket-price-early-late.board.state.changed' | translate: { n: changedCount } }}</span>
+        } @else if (dirty) {
+          <span class="g-badge g-badge--info">{{ 'ticket-price-early-late.board.state.unsaved' | translate }}</span>
+        } @else {
+          <span class="g-text--muted">{{ 'ticket-price-early-late.board.state.saved' | translate }}</span>
+        }
+        @if (abnormalCount) {
+          <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'ticket-price-early-late.board.state.abnormal' | translate: { n: abnormalCount } }}</span>
+        }
+        @if (hasZero) {
+          <span class="g-text--warn">{{ 'ticket-price-early-late.priceZero' | translate }}</span>
+        }
+        <!-- Đang có lỗi / còn ô trống thì nhường chỗ cho câu lỗi: chân thẻ giữ một dòng. -->
+        @if (!problem && !hasDuplicateHour && !emptyCount) {
+          <span class="g-text--muted">{{ 'ticket-price-early-late.board.priceNote' | translate }}</span>
+        }
+      </div>
+      @if (canEdit()) {
+        <div class="g-cluster tpel__actions">
+          @if (isNew) {
+            <g-button type="outlined" color="neutral" (click)="removeTable.emit()">{{ 'ticket-price-early-late.confirm.cancel' | translate }}</g-button>
+          } @else {
+            <g-button type="outlined" color="neutral" [disabled]="!dirty" (click)="load()">{{ 'ticket-price-early-late.board.undo' | translate }}</g-button>
+          }
+          <g-button icon="save" [loading]="saving()" [disabled]="!dirty" (click)="submit()">{{ 'ticket-price-early-late.board.save' | translate }}</g-button>
+        </div>
+      }
+    </div>
+  }
+</section>

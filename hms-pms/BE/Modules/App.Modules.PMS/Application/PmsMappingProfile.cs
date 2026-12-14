@@ -189,9 +189,9 @@ public class PmsMappingProfile : IRegister
         config.NewConfig<Customer, CustomerExportRowDTO>();
 
         // ── TicketPriceEarlyLate (MOD-04 · F-04-03, module #23; THEO KHÁCH SẠN) ──
-        // CHỈ chiều đọc: RoomTypeName / PartnerGroupName / cách chọn mốc / số mốc / cảnh báo thiếu mốc của TicketPriceEALCheckInDTO KHÔNG có nguồn ở entity — dịch vụ gắn; người tạo / sửa gắn bằng IUserMappingService.
-        // Lệnh Thêm / Sửa (tiêu đề, mốc) KHÔNG ánh xạ bằng Mapster: dịch vụ gán TƯỜNG MINH (ô «chọn» là kiểu `?` + [Required] — lessons #13; loại phòng / nhóm bất biến — R-04-03-8). TicketPriceHourSetting: chỉ model + repository, KHÔNG DTO.
-        config.NewConfig<TicketPriceEALCheckIn, TicketPriceEALCheckInDTO>();
+        // CHỈ chiều đọc: mốc của bảng (TicketPriceEALTableDTO.Items) do dịch vụ gắn.
+        // Lệnh lưu (bảng, mốc) KHÔNG ánh xạ bằng Mapster: dịch vụ gán TƯỜNG MINH (ô «chọn» là kiểu `?` + [Required] — lessons #13; loại phòng / nhóm bất biến — R-04-03-8). TicketPriceHourSetting: chỉ model + repository, KHÔNG DTO.
+        config.NewConfig<TicketPriceEALCheckIn, TicketPriceEALTableDTO>();
         config.NewConfig<TicketPriceEALCheckInItem, TicketPriceEALCheckInItemDTO>();
 
         // ── TicketPriceForHour (MOD-04 · F-04-02, module #22; THEO KHÁCH SẠN) ──

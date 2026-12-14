@@ -1,23 +1,22 @@
 # Flow — TicketPriceEarlyLate
 
-## Sửa tiêu đề (bật / tắt) — một giao dịch (R-04-03-10…12, 40, 41)
-0. Giao diện đọc lại bản ghi trước khi ghi (không đọc được ⇒ không ghi): ô Tên và công tắc người dùng chưa sửa lấy giá trị vừa đọc (R-04-03-11, R-04-03-47).
-1. Nạp tiêu đề theo Id (khách sạn khác ⇒ 403; không còn ⇒ "Dữ liệu không tồn tại").
-2. Từ chối đổi `RoomTypeId` / `PartnerGroupId` (R-04-03-8); kiểm trùng Tên (R-04-03-6).
-3. Không đổi gì ⇒ trả bản ghi, không ghi.
-4. Bật (`false → true`): đếm mốc cả hai loại = 0 ⇒ NO_ITEMS; tắt các tiêu đề đang bật khác của (khách sạn, loại phòng, nhóm), nhật ký, **lưu trước**.
-5. Cập nhật tiêu đề, nhật ký từng trường, lưu, phát EV-22 một lần, commit.
-6. Vi phạm chỉ mục duy nhất lọc hoặc deadlock khi đang bật ⇒ rollback toàn bộ, câu R-04-03-12.
+## Lưu bảng phụ phí — một giao dịch Serializable (R-04-03-2, 5…23, 40, 41, 48)
+```
+kiểm mốc (loại, giờ, giá, trùng giờ trong cùng loại) · áp dụng thì ≥ 1 mốc
+TẠO : loại phòng rồi nhóm cùng khách sạn (đọc trong giao dịch — A-145) → tên trống: «{loại phòng} · {nhóm}» (trùng thì đánh số)
+      → bật: tắt bảng đang áp dụng khác của bộ ba và LƯU trước → INSERT bảng → INSERT mốc
+SỬA : nạp bảng (khách sạn khác ⇒ 403) → mốc khoá ExpectedUpdatedDate → loại phòng / nhóm không đổi → tên
+      → mốc gửi lên phải còn và không đổi loại → mốc vắng trong lệnh: cần quyền Delete + DC-12 → không đổi gì ⇒ dừng, không ghi
+      → tắt bảng khác → bảng (UpdatedDate mới) → xoá mốc → sửa mốc → thêm mốc (mốc đổi giờ cho nhau thì xoá rồi chèn lại)
+nhật ký từng trường dưới Id bảng → một EV-22 → commit
+```
+Lỗi: mốc khoá lệch / người khác ghi chen ⇒ ERR-STATE; vi phạm chỉ mục lọc hoặc bế tắc khi đang bật, bảng bị tắt vừa đổi ⇒ câu R-04-03-12; bế tắc khi không bật ⇒ CONCURRENT_WRITE. Mọi lỗi rollback toàn bộ.
 
-## Thêm tiêu đề — một giao dịch Serializable (R-04-03-2, 6, 7, 9; A-145)
-bắt buộc chọn → trùng Tên → TRONG giao dịch Serializable: đọc lại loại phòng rồi nhóm cùng khách sạn (khác ⇒ 403, không còn ⇒ lỗi dưới đúng ô) → INSERT (`IsActive` = false) + nhật ký từng trường + EV-22 → commit. Không có khoá ngoại ⇒ xoá loại phòng / nhóm chen giữa không để lại tiêu đề mồ côi; bế tắc 1205 ⇒ CONCURRENT_WRITE («thử lại»), không ghi.
+## Xoá bảng phụ phí — Serializable (R-04-03-22/23)
+nạp bảng → mốc khoá → DC-12 bảng + từng mốc (gộp theo tên) > 0 ⇒ IN_USE · ngược lại DELETE bảng + mọi mốc + nhật ký (giá trị mới trống) + EV-22.
 
-## Xoá tiêu đề (đơn và từng dòng của lô) — Serializable (R-04-03-22/23/46)
-Lô Xoá: dòng bị chặn (mốc / DC-12 chen vào giữa bước kiểm gom và giao dịch của dòng) ném `BatchRowException(câu, HAS_ITEMS | IN_USE)` — executor trả đúng câu + mã, không ghi lỗi kỹ thuật (A-145).
-đếm mốc > 0 ⇒ HAS_ITEMS · DC-12 > 0 ⇒ IN_USE · ngược lại DELETE + nhật ký (giá trị mới trống) + EV-22.
-
-## Ghi mốc (R-04-03-14…21, 24)
-nạp tiêu đề cha theo điều kiện trong phạm vi khách sạn → kiểm loại, giờ, giá, trùng → ghi mốc (`IsNET` = true) + nhật ký theo cha + EV-22, một giao dịch.
+## Đọc màn (R-04-03-25, 30)
+nhóm đang Sử dụng + nhóm ngừng còn bảng → chọn nhóm (yêu cầu, không thuộc danh sách thì nhóm đầu đang có phụ phí) → bảng + mốc của nhóm → loại phòng → cách chọn mốc, phút ân hạn, giờ chuẩn. Chỉ đọc.
 
 ## Tra phụ phí — `IEarlyLatePriceLookup` (chỉ đọc, R-04-03-33…38)
 ```

@@ -1,0 +1,25 @@
+<!-- parts/tpel-room-list.component.html — đầu «Loại phòng · đã có phụ phí n/N» + ô chọn nhóm (màn chiếu vào) → tab DỌC liền khối với thẻ giá bên phải. -->
+<div class="tpel-rail__head">
+  <h3 class="g-h6 g-m-0 g-cluster tpel-rail__title">
+    <mat-icon aria-hidden="true">meeting_room</mat-icon>
+    <span>{{ 'ticket-price-early-late.board.rooms' | translate }}</span>
+    <span class="g-badge" [class.g-badge--warn]="priced() < rooms().length">{{ 'ticket-price-early-late.board.priced' | translate: { n: priced(), total: rooms().length } }}</span>
+  </h3>
+  <ng-content />
+</div>
+<div class="tpel-rail__scroll" [attr.inert]="locked() ? '' : null">
+  <div class="tpel-tabs" role="tablist" aria-orientation="vertical" [attr.aria-label]="'ticket-price-early-late.board.rooms' | translate" (keydown)="onKeys($event)">
+    @for (room of rooms(); track room.id) {
+      <button type="button" role="tab" class="tpel-tab" aria-controls="tpel-panel" [class.is-sel]="selectedId() === room.id"
+              [attr.aria-selected]="selectedId() === room.id" [attr.tabindex]="selectedId() === room.id ? 0 : -1" (click)="pick.emit(room.id)">
+        <span class="tpel-tab__name" [title]="room.name">{{ room.name }}</span>
+        @if (room.stopped) {
+          @let stoppedText = 'ticket-price-early-late.board.stopped' | translate;
+          <mat-icon class="tpel-tab__icon g-text--muted" role="img" aria-hidden="false" [attr.aria-label]="stoppedText" [matTooltip]="stoppedText">block</mat-icon>
+        }
+        @let statusText = 'ticket-price-early-late.board.status.' + room.status | translate: { early: room.early, late: room.late };
+        <mat-icon class="tpel-tab__icon" [class]="statusTone[room.status]" role="img" aria-hidden="false" [attr.aria-label]="statusText" [matTooltip]="statusText">{{ statusIcon[room.status] }}</mat-icon>
+      </button>
+    }
+  </div>
+</div>

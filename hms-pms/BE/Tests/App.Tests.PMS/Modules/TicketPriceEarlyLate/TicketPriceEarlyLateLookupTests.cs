@@ -122,7 +122,7 @@ public sealed class TicketPriceEarlyLateLookupTests : IDisposable
         var header = await _rig.CreateHeaderAsync("A");
         await _rig.CreateItemAsync(header, 2, price: 2000);
         await _rig.CreateItemAsync(header, 5, price: 5000);
-        await _rig.ActivateAsync(header, "A");
+        await _rig.ActivateAsync(header);
         return header;
     }
 }

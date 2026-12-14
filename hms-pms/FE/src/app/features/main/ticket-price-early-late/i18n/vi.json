@@ -1,24 +1,7 @@
 {
   "ticket-price-early-late": {
     "title": "Phụ phí đến sớm và về muộn",
-    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
-    "title-l": "Danh sách phụ phí đến sớm và về muộn",
-    "modal-create": "Thêm tiêu đề phụ phí",
-    "modal-edit": "Sửa tiêu đề phụ phí",
-    "id": "ID",
-    "name": "Tên",
-    "isActive": "Hoạt động",
-    "isActive-label": "Hoạt động",
-    "roomTypeId": "Loại phòng",
-    "partnerGroupId": "Nhóm nguồn khách",
-    "roomTypeName": "Loại phòng",
-    "partnerGroupName": "Nhóm nguồn khách",
-    "createdDate": "Ngày tạo",
-    "updatedDate": "Ngày sửa",
-    "createdUserObject": "Người tạo",
-    "updatedUserObject": "Người sửa",
     "hour": "Giờ lệch so với giờ chuẩn",
-    "hourColumn": "Giờ",
     "priceSunday": "Chủ nhật",
     "priceMonday": "Thứ hai",
     "priceTuesday": "Thứ ba",
@@ -26,53 +9,17 @@
     "priceThursday": "Thứ năm",
     "priceFriday": "Thứ sáu",
     "priceSaturday": "Thứ bảy",
-    "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
+    "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999",
     "priceZero": "Giá bằng 0",
     "hourInvalid": "Số giờ phải là số nguyên từ 0 đến 24",
-    "sectionHour": "Mốc",
-    "sectionPriceSunday": "Giá theo thứ trong tuần",
-    "tabCheckInSom": "CheckIn sớm",
-    "tabCheckOutMuon": "CheckOut muộn",
-    "hourTierModeLine": "Cách chọn mốc đang dùng: {{mode}} (sửa ở màn Giá theo giờ)",
-    "hourTierMode-0": "mốc nhỏ nhất không nhỏ hơn số giờ tính",
-    "hourTierMode-1": "mốc lớn nhất không vượt quá số giờ tính",
-    "pickPlaceholder": "Chọn",
-    "pickSearch": "Tìm theo tên",
-    "save": "Lưu",
-    "saveClose": "Lưu & đóng",
-    "chipsLabel": "Lọc theo trạng thái",
-    "chipAria": "{{label}}, {{count}} tiêu đề",
-    "empty": "Chưa có phụ phí đến sớm và về muộn",
-    "emptyFiltered": "Không có tiêu đề nào khớp bộ lọc.",
-    "emptyAdd": "Thêm tiêu đề",
-    "emptyClear": "Xóa bộ lọc",
     "loadError": {
-      "title": "Không tải được danh sách phụ phí",
+      "title": "Không tải được phụ phí",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
-    },
-    "bulkDeactivate": "Ngừng hoạt động",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các tiêu đề đã chọn",
-    "bulkDeleteMessage": "Xóa các tiêu đề đã chọn? Tiêu đề còn mốc giờ sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
-    "deleteBlocked": "Không thể xoá vì còn {{n}} mốc giờ",
-    "note": {
-      "activeLocked": "Chỉ bật được khi có ít nhất một mốc giờ",
-      "saveFirst": "Lưu tiêu đề trước để thêm mốc giờ"
     },
     "confirm": {
       "cancel": "Huỷ",
-      "delete": {
-        "message": "Xoá tiêu đề '{{name}}'? Tiêu đề không còn mốc nào; tên dùng lại được."
-      },
       "activate": {
-        "title": "Bật tiêu đề '{{name}}'?",
-        "message": "Tiêu đề đang bật '{{other}}' của cùng loại phòng và nhóm nguồn khách sẽ bị tắt.",
         "ok": "Bật"
-      },
-      "itemDelete": {
-        "title": "Xoá mốc {{hour}} giờ ({{kind}})?",
-        "message": "Lần tra phụ phí sau có thể báo thiếu mốc; giao dịch đã ghi không đổi.",
-        "ok": "Xoá"
       },
       "abnormal": {
         "title": "Giá của mốc có vẻ bất thường",
@@ -84,19 +31,105 @@
       }
     },
     "item": {
-      "add": "Thêm mốc",
-      "reload": "Tải lại",
-      "delete": "Xoá",
-      "empty": "Chưa có mốc giờ",
-      "titleCreate": "Thêm mốc {{kind}}",
-      "titleEdit": "Sửa mốc {{kind}}",
-      "priceNote": "Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên"
-    },
-    "missing": {
-      "checkIn": "Chưa có giá cho số giờ tính từ 1 đến {{to}}: phụ phí đến sớm ở khoảng này sẽ báo thiếu mốc",
-      "checkOut": "Chưa có giá cho số giờ tính từ 1 đến {{to}}: phụ phí về muộn ở khoảng này sẽ báo thiếu mốc"
+      "delete": "Xoá"
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Khai phụ phí khi khách nhận phòng sớm hoặc trả phòng muộn: mỗi tiêu đề gắn một loại phòng và một nhóm nguồn khách, gồm các mốc giờ lệch với bảy giá theo thứ trong tuần.\nMỗi cặp loại phòng và nhóm nguồn khách chỉ một tiêu đề đang bật; bật tiêu đề khác sẽ tắt tiêu đề đang bật. Chỉ bật được khi tiêu đề có ít nhất một mốc.\nTìm theo tên, loại phòng, nhóm nguồn khách hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng để ngừng hoạt động hoặc xóa hàng loạt.\nChỉ xóa được tiêu đề không còn mốc giờ nào; nếu còn, hãy xóa các mốc trước hoặc tắt Hoạt động."
+    "helpBody": "Đặt phụ phí khi khách nhận phòng sớm hoặc trả phòng muộn cho từng nhóm đối tác.\nChọn nhóm đối tác, rồi chọn loại phòng ở cột trái (cột này cho biết số mốc đến sớm, về muộn của từng loại phòng).\nGõ giá thẳng vào bảng: phần «Đến sớm» và phần «Về muộn», mỗi dòng là một mốc giờ, mỗi cột là một thứ trong tuần. Gõ một giá rồi rời ô thì các ô còn trống cùng dòng tự điền theo. Bấm «Lưu bảng phụ phí» để lưu cả hai phần một lần.\nBiểu tượng ⓘ cạnh cột giờ cho biết mỗi mốc áp cho khách đến sớm, về muộn bao lâu. Cách chọn mốc đặt ở màn «Giá theo giờ».\nMỗi loại phòng và nhóm đối tác chỉ một bảng đang áp dụng; bật bảng khác sẽ tắt bảng đang áp dụng.",
+    "board": {
+      "group": "Nhóm đối tác",
+      "noPriceSuffix": "(chưa có phụ phí)",
+      "rooms": "Loại phòng",
+      "priced": "{{n}}/{{total}} có phụ phí",
+      "stopped": "(ngừng sử dụng)",
+      "status": {
+        "ok": "{{early}} mốc sớm · {{late}} mốc muộn",
+        "off": "Đang tắt",
+        "none": "Chưa có giá",
+        "gap": "Thiếu giá giờ đầu"
+      },
+      "guestOf": "Phụ phí cho {{group}}",
+      "active": "Đang áp dụng",
+      "active-label": "Đang áp dụng",
+      "tableName": "Tên bảng phụ phí",
+      "more": "Thao tác khác",
+      "rename": "Đổi tên bảng",
+      "addTable": "Thêm bảng khác",
+      "removeTable": "Xoá bảng phụ phí",
+      "history": "Lịch sử",
+      "empty": {
+        "title": "Phòng này chưa có phụ phí",
+        "hint": "Khách của nhóm «{{group}}» đến sớm hay về muộn đều chưa có phụ phí để thu.",
+        "action": "Tạo bảng phụ phí"
+      },
+      "noRoomType": "Chưa có loại phòng",
+      "noRoomTypeHint": "Khai loại phòng ở danh mục Loại phòng rồi quay lại đặt phụ phí.",
+      "gridLabel": "Bảng phụ phí theo số giờ đến sớm, về muộn và thứ trong tuần",
+      "hourCol": "Số giờ",
+      "pricesGroup": "Giá theo thứ (đồng)",
+      "phase": {
+        "early": "Đến sớm",
+        "late": "Về muộn"
+      },
+      "phaseHint": {
+        "early": "nhận phòng trước {{time}}",
+        "late": "trả phòng sau {{time}}"
+      },
+      "addTier": {
+        "early": "Thêm mốc đến sớm",
+        "late": "Thêm mốc về muộn"
+      },
+      "noTier": {
+        "early": "Chưa có mốc: khách đến sớm chưa có phụ phí để thu.",
+        "late": "Chưa có mốc: khách về muộn chưa có phụ phí để thu."
+      },
+      "gap": "Chưa có giá đến {{to}} giờ",
+      "removeTier": "Xoá mốc {{hour}} giờ",
+      "fillHint": "Gõ giá vào một ô, các ô còn trống cùng mốc tự điền theo.",
+      "explain": "Mốc nào được tính",
+      "tierName": "Mốc {{hour}} giờ",
+      "range": {
+        "upTo": "đến {{to}} giờ",
+        "over": "trên {{from}} giờ",
+        "between": "trên {{from}} đến {{to}} giờ",
+        "all": "mọi số giờ",
+        "unused": "không dùng đến"
+      },
+      "beyond": "Quá mốc {{max}} giờ: vẫn tính giá mốc {{max}} giờ.",
+      "grace": "Số giờ đã trừ {{n}} phút ân hạn và làm tròn lên.",
+      "mode-0": "Số giờ lẻ tính theo mốc cao hơn (đổi ở màn Giá theo giờ).",
+      "mode-1": "Số giờ lẻ tính theo mốc thấp hơn (đổi ở màn Giá theo giờ).",
+      "state": {
+        "empty": "Còn {{n}} ô chưa nhập",
+        "changed": "{{n}} ô đã đổi",
+        "unsaved": "Có thay đổi chưa lưu",
+        "saved": "Đã lưu",
+        "abnormal": "{{n}} ô giá bất thường",
+        "priceError": "{{phase}}, {{day}}, mốc {{hour}} giờ: {{message}}",
+        "hourError": "{{phase}}, ô giờ {{hour}}: {{message}}",
+        "hourEmpty": "{{phase}}: có mốc chưa nhập số giờ"
+      },
+      "priceNote": "Giá mới áp cho lần thu phụ phí sau khi lưu.",
+      "undo": "Hoàn tác",
+      "save": "Lưu bảng phụ phí",
+      "saved": "Đã lưu bảng phụ phí",
+      "hourDuplicate": "Trùng số giờ với mốc khác cùng phần",
+      "confirm": {
+        "activate": {
+          "title": "Áp dụng bảng «{{name}}»?",
+          "message": "Bảng «{{other}}» đang áp dụng cho cùng loại phòng và nhóm đối tác sẽ bị tắt."
+        },
+        "remove": {
+          "title": "Xoá bảng «{{name}}»?",
+          "message": "Xoá cả {{n}} mốc giờ của bảng. Khoản đã thu giữ nguyên; lần sau sẽ không có phụ phí để thu.",
+          "messageEmpty": "Bảng này chưa có mốc giờ nào. Khoản đã thu giữ nguyên."
+        }
+      },
+      "noAccess": "Bạn không có quyền xem phụ phí đến sớm và về muộn",
+      "noGroup": "Chưa có nhóm đối tác",
+      "noGroupHint": "Khai nhóm đối tác ở danh mục Nhóm đối tác rồi quay lại đặt phụ phí.",
+      "updating": "Đang cập nhật…",
+      "saveFailed": "Chưa lưu được bảng phụ phí",
+      "removed": "Đã xoá bảng phụ phí"
+    }
   }
 }

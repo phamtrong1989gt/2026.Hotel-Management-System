@@ -20,31 +20,4 @@ public class TicketPriceEALCheckInItemRepository : RoutedEntityRepository<Ticket
     public TicketPriceEALCheckInItemRepository(DbContext context, IMemoryCache cache) : base(context, cache)
     {
     }
-
-    /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên cột đứng đầu của chỉ mục duy nhất <c>(TicketPriceEALCheckInId, Type, Hour)</c>; danh sách rỗng ⇒ không truy vấn.</remarks>
-    public Task<Dictionary<int, int>> CountByHeaderAsync(IReadOnlyCollection<int> headerIds, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(headerIds);
-        var ids = headerIds.Distinct().ToList();
-        if (ids.Count == 0) return Task.FromResult(new Dictionary<int, int>());
-
-        return _context.Set<TicketPriceEALCheckInItem>()
-            .AsNoTracking()
-            .Where(x => ids.Contains(x.TicketPriceEALCheckInId))
-            .CountByKeyAsync(x => x.TicketPriceEALCheckInId, ct);
-    }
-
-    /// <inheritdoc />
-    /// <remarks>[Rule] <c>COUNT</c> + <c>MIN(Hour)</c> gom theo <c>Type</c>, lọc theo cột đứng đầu của chỉ mục duy nhất <c>(TicketPriceEALCheckInId, Type, Hour)</c>.</remarks>
-    public async Task<Dictionary<ETicketPriceEALCheckInItemType, TicketPriceEALItemTypeSummary>> SummarizeByTypeAsync(int headerId, CancellationToken ct = default)
-    {
-        var rows = await _context.Set<TicketPriceEALCheckInItem>()
-            .AsNoTracking()
-            .Where(x => x.TicketPriceEALCheckInId == headerId)
-            .GroupBy(x => x.Type)
-            .Select(g => new { Type = g.Key, Count = g.Count(), MinHour = g.Min(x => x.Hour) })
-            .ToListAsync(ct);
-        return rows.ToDictionary(x => x.Type, x => new TicketPriceEALItemTypeSummary(x.Count, x.MinHour));
-    }
 }

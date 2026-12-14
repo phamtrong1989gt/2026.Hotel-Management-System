@@ -330,7 +330,6 @@ public static class PmsModule
         services.AddRoutedRepository<ITicketPriceEALCheckInItemRepository, TicketPriceEALCheckInItemRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<ITicketPriceHourSettingRepository, TicketPriceHourSettingRepository>(RepositoryRole.Operational);
         services.AddRoleService<ITicketPriceEALCheckInService, TicketPriceEALCheckInService>(RepositoryRole.Operational);
-        services.AddRoleService<ITicketPriceEALCheckInItemService, TicketPriceEALCheckInItemService>(RepositoryRole.Operational);
         services.AddRoleService<IEarlyLatePriceLookup, EarlyLatePriceLookup>(RepositoryRole.Operational);
         services.TryAddScoped<ITicketPriceEALReferenceCounter, NoTicketPriceEALReferenceCounter>();
 

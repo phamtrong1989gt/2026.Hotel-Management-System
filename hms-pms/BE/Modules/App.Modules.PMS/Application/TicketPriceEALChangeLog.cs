@@ -7,7 +7,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Dựng các dòng nhật ký đổi giá trị của phụ phí đến sớm / về muộn — MỘT dòng cho mỗi trường nghiệp vụ đổi, dạng «trường: cũ → mới»; thêm: giá trị cũ trống, xoá: giá trị mới trống (R-04-03-41, A-67).
-/// Dòng của mốc mang tiền tố «Mốc {loại} {giờ} giờ» vì mọi dòng ghi dưới tiêu đề cha. Hàm thuần, không đụng CSDL.
+/// Dòng của mốc mang tiền tố «Mốc {loại} {giờ} giờ» vì mọi dòng ghi dưới bảng. Hàm thuần, không đụng CSDL.
 /// </summary>
 public static class TicketPriceEALChangeLog
 {
@@ -72,14 +72,21 @@ public static class TicketPriceEALChangeLog
         => Fields(item).Select(f => $"{Prefix(item)}{f.Label}: {f.Value} → {ChangeLogText.Empty}").ToList();
 
     /// <summary>
-    /// Hàm làm gì: so mốc hiện có với giá trị mới của lệnh sửa (cờ NET mới luôn «Có» — R-04-03-20), một dòng cho mỗi trường đổi. Phải gọi TRƯỚC khi gán lên entity; lệnh đã qua <see cref="TicketPriceEALRules.ValidateItem"/>.
+    /// Hàm làm gì: so mốc hiện có với giá trị mới của lệnh sửa (cờ NET mới luôn «Có» — R-04-03-20), một dòng cho mỗi trường đổi. Phải gọi TRƯỚC khi gán lên entity; mốc đã qua <see cref="TicketPriceEALRules.ValidateTiers"/>.
     /// Tham số: <paramref name="before"/> — mốc cũ; <paramref name="command"/> — lệnh sửa. Trả về: danh sách dòng (rỗng = không đổi). Tác dụng phụ: không.
     /// </summary>
     /// <param name="before">Mốc hiện có.</param>
     /// <param name="command">Lệnh sửa.</param>
     /// <returns>Các dòng nhật ký.</returns>
-    public static List<string> ItemChanged(TicketPriceEALCheckInItem before, EditTicketPriceEALCheckInItemCommand command)
+    public static List<string> ItemChanged(TicketPriceEALCheckInItem before, TicketPriceEALTierCommand command)
     {
+        // Giờ và bảy giá không đổi ⇒ mốc không bị ghi lại, kể cả mốc nạp ngoài còn trống cờ NET (R-04-03-20 «cột trống giữ nguyên»).
+        if (before.Hour == command.Hour
+            && before.PriceMonday == command.PriceMonday && before.PriceTuesday == command.PriceTuesday && before.PriceWednesday == command.PriceWednesday
+            && before.PriceThursday == command.PriceThursday && before.PriceFriday == command.PriceFriday && before.PriceSaturday == command.PriceSaturday
+            && before.PriceSunday == command.PriceSunday)
+            return [];
+
         var after = new TicketPriceEALCheckInItem
         {
             Type = before.Type,

@@ -18,8 +18,6 @@ public sealed class AppLogObjectIdRulesTests : LogObjectIdRulesBase
     /// <summary>Lời gọi ghi nhật ký bằng Id KHÔNG phải của chính bản ghi (đã rà, kèm lý do). Khoá = tệp tính từ <c>src/</c> + biểu thức Id đúng như trong mã.</summary>
     protected override IReadOnlyDictionary<(string File, string Id), string> Allow => new Dictionary<(string File, string Id), string>
     {
-        [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/TicketPriceEALCheckInItemService.cs", "item.TicketPriceEALCheckInId")] =
-            "Mốc phụ phí ghi nhật ký DƯỚI TIÊU ĐỀ CHA (R-04-03-41, R-04-03-21): tên đối tượng truyền tường minh = tên controller TicketPriceEarlyLate, Id = tiêu đề đã kiểm thuộc khách sạn đang mở.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationBatchService.cs", "batch.ReservationId ?? 0")] =
             "Dòng nhật ký KẾT THÚC lô MOD-06 (A-137, R-06-11-35) ghi DƯỚI ĐƠN CHA của lô (ObjectType Reservation, Id = đơn) để hiện ở lịch sử đơn; lô MOD-06 luôn có ReservationId (FindBatchAsync lọc), ?? 0 chỉ để thoả kiểu.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationService.Helpers.cs", "reservationId")] =

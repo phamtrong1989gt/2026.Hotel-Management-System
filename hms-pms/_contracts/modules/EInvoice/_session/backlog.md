@@ -15,3 +15,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] FE: lưới dòng M5 sửa tại chỗ (đang dùng bảng chỉ xem + ô sửa dưới bảng); bộ lọc Đối tác (PartnerId) của M2 / M3 chưa có ô chọn — đang lọc theo tên đối tác (Keyword) · FE
 - [ ] FE test hàm thuần (e-invoice.util: signActions / issuedActions / commandFingerprint) — hoãn theo D-32 · FE
 - [ ] [review vòng 2 mục 9] CancelIssued (Relation.cs ~166–194): nhà cung cấp đã huỷ mà lần kiểm lại dưới khoá TX-15 chặn ⇒ cục bộ còn Issued. Cần: luồng đối soát (tra cứu thấy Cancelled ⇒ ghi huỷ cục bộ) hoặc cờ lệch hiển thị ở M8 — decisions #29, chờ coder chốt.
+- [x] 2026-12-14 (lượt TicketPriceEarlyLate) `PmsModule.cs` và `main.routes.ts` chỉ đổi ở khối phụ phí đến sớm / về muộn; khối của module này không đổi · VIBE · BE+FE

@@ -150,7 +150,10 @@
         @if (hasZero) {
           <span class="g-text--warn">{{ 'ticket-price-for-hour.priceZero' | translate }}</span>
         }
-        <span class="g-text--muted">{{ 'ticket-price-for-hour.board.priceNote' | translate }}</span>
+        <!-- Đang có lỗi / còn ô trống thì nhường chỗ cho câu lỗi: chân thẻ giữ một dòng (cùng kiểu màn phụ phí). -->
+        @if (!problem && !hasDuplicateHour && !emptyCount) {
+          <span class="g-text--muted">{{ 'ticket-price-for-hour.board.priceNote' | translate }}</span>
+        }
       </div>
       @if (canEdit()) {
         <div class="g-cluster tpfh__actions">

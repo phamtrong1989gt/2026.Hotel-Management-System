@@ -2,7 +2,7 @@
 ## ENTITY TREE — TicketPriceEarlyLate module                  (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
 ## TicketPriceEALCheckIn (root, IHotelScoped)
-##   └─ TicketPriceEALCheckInItem (one-to-many; API riêng — R88)
+##   └─ TicketPriceEALCheckInItem (one-to-many; ghi cùng bảng cha qua SaveTable)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — TicketPriceEarlyLate
@@ -18,15 +18,15 @@ root:
     - { name: PartnerGroupId, type: int, required: true, immutable: true }                # R-04-03-7/8; kiểm cùng khách sạn (R-04-03-2)
     - { name: RoomTypeId, type: int, required: true, immutable: true }                    # R-04-03-7/8; kiểm cùng khách sạn (R-04-03-2)
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-04-03-5/6
-    # IsActive: máy chủ luôn ghi false khi thêm (R-04-03-9) ⇒ KHÔNG ở lệnh Thêm (api.yaml commands); lệnh Sửa: bool? + [Required] (lessons #13).
+    # IsActive: nhận theo lệnh lưu cả bảng, kể cả khi tạo (R-04-03-9/10): bool? + [Required] (lessons #13).
     - { name: IsActive, type: bool, default: false }                                      # R-04-03-9/10/11/13; DDL DF_TicketPriceEALCheckIn_IsActive
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }         # R-04-03-43
     - { name: CreatedUser, type: int,         audit: true }
     - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
     - { name: UpdatedUser, type: "int?",      audit: true }
-    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+    # ExpectedUpdatedDate: lệnh Lưu (khi sửa) và Xoá bảng — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc đọc; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-141, R-04-03-48).
     - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
-    # UpdatedDate là CONCURRENCY TOKEN (TicketPriceEALCheckInConfiguration): mọi đường ghi (Sửa, tắt tiêu đề cùng bộ ba khi bật, lô Ngừng hoạt động, Xoá) bắt DbUpdateConcurrencyException ⇒ ERR-STATE / câu xung đột bật; mốc mới = CatalogEditStamp.Next (lô: Next(…, ctx.Now)) — A-142 — Dev chốt theo đề xuất reviewer 2026-12-03.
+    # UpdatedDate của BẢNG là CONCURRENCY TOKEN (TicketPriceEALCheckInConfiguration) và là PHIÊN BẢN CỦA CẢ BẢNG (tiêu đề + mốc hai phần); mốc mới = CatalogEditStamp.Next.
 
   indexes:
     - { name: UX_TicketPriceEALCheckIn_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }          # R-04-03-6
@@ -35,47 +35,12 @@ root:
     - { name: IX_TicketPriceEALCheckIn_PartnerGroupId, pattern: compositeIndex, columns: [PartnerGroupId] }
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Module KHÔNG có màn danh sách (F-04-03, dev chốt 2026-12-14): một trang hai cột đọc cả nhóm đối tác một lần (GetBoard) ⇒ không phân trang, không tìm, không hàng loạt.
   listStandard:
-    pageSize: { default: 50, max: 100 }     # R-04-03-25
     exclude: [export, import]
-    reason: "DEV CHỐT 2 — dev duyệt 2026-11-27 (A-98): SRS MOD-04 không có xuất file hay in; tiêu đề nhập vào chưa có mốc thì không bật được."
+    reason: "Không có màn danh sách (dev chốt 2026-12-14); SRS MOD-04 không có xuất file hay in (DEV CHỐT 2, A-98)."
 
-  # R83 LS6: không xuất Excel ở danh sách nên cũng không có Xuất chi tiết.
-  detailExport: { enabled: false, reason: "dev duyệt 2026-11-27 (DEV CHỐT 2, A-98): SRS MOD-04 không có xuất file hay in." }
-
-  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
-  # DEV CHỐT 1: Ngừng hoạt động (quyền Edit) + Xoá (quyền Delete); KHÔNG Bật hàng loạt. Cả hai atomic: false — mỗi dòng MỘT giao dịch (PerRow tự bọc ITransactionExecutor).
-  batchActions:
-    enabled: true
-    maxBatchSize: 100               # = cỡ trang tối đa (R-04-03-25)
-    auditSummary: true
-    actions:
-      - name: Delete                # → BatchDelete (R-04-03-46)
-        description: "Xoá hàng loạt: dòng còn mốc bị từ chối HAS_ITEMS; DC-12; đếm + xoá trong cùng giao dịch của dòng"
-        atomic: false
-        irreversible: true
-        permission: Delete
-      - name: Deactivate            # → BatchDeactivate (R-04-03-45)
-        description: "Ngừng hoạt động hàng loạt (IsActive = false); dòng đã tắt = không đổi; mỗi dòng đổi ghi nhật ký trường + EV-22"
-        atomic: false
-        irreversible: false
-        permission: Edit
-        mutation:
-          - { field: IsActive, value: false }
-          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — không lùi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03); MapFailure = HotelCatalogWriteErrors.MapBatchFailure
-          - { field: UpdatedUser, value: currentUser }
-        idempotentSkip: "entity => entity.IsActive == false"
-
-  # ─── SEARCH SPEC (R-04-03-25/26) ────────────────────────────────────────────
-  search:
-    filters:
-      - { field: Name, mode: contains }      # không phân biệt hoa thường + dấu: điều kiện riêng ở repository ([SearchIgnore] trên lệnh)
-      - { field: RoomTypeId }
-      - { field: PartnerGroupId }
-      - { field: IsActive }
-    defaultSort:
-      - { field: Id, direction: desc, order: 1 }
-    sortableFields: [Id, Name, IsActive, CreatedDate, UpdatedDate]
+  detailExport: { enabled: false, reason: "Không có màn danh sách (dev chốt 2026-12-14); SRS MOD-04 không có xuất file hay in (A-98)." }
 
   backend:
     modulePrefix: App
@@ -111,18 +76,9 @@ children:
         values:
           - { name: CheckInSom,   value: 0, displayName: "CheckIn sớm" }
           - { name: CheckOutMuon, value: 1, displayName: "CheckOut muộn" }
-    # KHOÁ LẠC QUAN CỦA MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; bảng không có UpdatedDate): Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceEALCheckInItemConfiguration);
-    # lệnh Sửa mốc mang Expected = TicketPriceItemExpected (giờ + bảy giá LÚC MỞ hộp, [Required]) — lệch giá trị đang lưu / người khác ghi chen ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi.
-    # Xoá mốc: giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); Thêm / Sửa / Xoá mốc: deadlock 1205 ⇒ CONCURRENT_WRITE.
+    # Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceEALCheckInItemConfiguration); khoá lạc quan phía người dùng là UpdatedDate của BẢNG (R-04-03-48, dev chốt 2026-12-14).
     indexes:
       - { name: UX_TicketPriceEALCheckInItem_TicketPriceEALCheckInId_Type_Hour, pattern: uniqueIndex, columns: [TicketPriceEALCheckInId, Type, Hour], unique: true }
-    search:
-      filters:
-        - { field: TicketPriceEALCheckInId }   # bắt buộc
-        - { field: Type }                      # bắt buộc (mỗi tab một loại — R-04-03-27)
-      defaultSort:
-        - { field: Hour, direction: asc, order: 1 }
-      sortableFields: [Id, Hour]
     backend:
       dbTable: TicketPriceEALCheckInItem
       dbSchema: dbo
