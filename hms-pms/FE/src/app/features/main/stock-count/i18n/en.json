@@ -49,8 +49,8 @@
     },
     "form": {
       "title": "Stock count {{id}} · {{warehouse}}",
-      "warehouseId": "Warehouse *",
-      "reason": "Reason *",
+      "warehouseId": "Warehouse",
+      "reason": "Reason",
       "lines": "Count lines",
       "productPlaceholder": "Choose a product",
       "productSearch": "Type product code or name",
@@ -75,7 +75,23 @@
       "linesFailed": "Could not load the count lines",
       "loadError": "Could not load the stock count",
       "loadErrorHint": "Check the connection and try again.",
-      "missing": "Data does not exist"
+      "missing": "Data does not exist",
+      "history": "History",
+      "searchLine": "Search this sheet",
+      "searchHint": "Code or name",
+      "chipMissing": "Not counted",
+      "chipChanged": "Stock changed",
+      "noneMissing": "Every line is counted",
+      "noneMatched": "No matching lines",
+      "emptyHint": "Add every stock-tracked product of this warehouse, or pick products one by one above.",
+      "countedProgress": "Counted {{done}}/{{total}} · {{n}} lines left",
+      "allCounted": "All {{total}} lines counted",
+      "fixInvalid": "Fix the highlighted counted quantity, then try again.",
+      "countFirst": "{{n}} lines are not counted — moved to the first one",
+      "nothingToSave": "No changes to save",
+      "added": "Added {{product}}",
+      "removeTitle": "Remove this line?",
+      "removeMessage": "{{product}} already has a count or note; removing the line loses it."
     },
     "line": {
       "stt": "No.",
@@ -89,7 +105,12 @@
       "currentDifferenceValue": "Current difference value",
       "result": "Result",
       "note": "Line note",
-      "over": "Over threshold"
+      "over": "Over threshold",
+      "unit": "Unit",
+      "action": "Actions",
+      "stockAtPosting": "Stock at posting",
+      "newDifference": "New difference",
+      "postedDifference": "Posted difference"
     },
     "post": {
       "button": "Post count",
@@ -120,13 +141,21 @@
       "empty": "No counts pending approval",
       "overdue": "Overdue",
       "stockDiffers": "Stock changed from {{from}} to {{to}}",
-      "changedNote": "{{n}} lines have changed stock: review them, then approve again"
+      "changedNote": "{{n}} lines have changed stock: review them, then approve again",
+      "summary": "{{lines}} lines · {{diff}} with difference",
+      "summaryOver": " · {{over}} over threshold",
+      "approvedBy": "Approved by",
+      "approvedAt": "Approved at",
+      "rejectedBy": "Rejected by",
+      "rejectedAt": "Rejected at",
+      "chipDiff": "With difference",
+      "guide": "Current stock is the stock as you view it. Approving posts the difference between the count and this stock."
     },
     "approve": {
       "button": "Approve",
       "title": "Approve count {{id}}",
       "consequence": "Posts the adjustment lines of the count to the stock ledger of {{date}} at current stock; posted lines cannot be edited or deleted.",
-      "note": "Approval note *",
+      "note": "Approval note",
       "ok": "Confirm approval",
       "done": "Count {{id}} approved",
       "partial": "Count {{id}} partly approved: Posted {{posted}} · Matched {{matched}} · Stock changed {{changed}} · Skipped {{skipped}}"
@@ -135,7 +164,7 @@
       "button": "Reject",
       "title": "Reject count {{id}}",
       "consequence": "The count becomes Rejected and nothing is posted; create a new count to recount.",
-      "note": "Rejection reason *",
+      "note": "Rejection reason",
       "ok": "Confirm rejection",
       "done": "Count {{id}} rejected"
     },
@@ -157,7 +186,13 @@
       "pageBlocked": "Fix invalid counts before moving to another page.",
       "approve": { "required": "Please enter a note.", "tooLong": "The note is at most 500 characters." },
       "reject": { "required": "Please enter the rejection reason.", "tooLong": "The note is at most 500 characters." },
-      "threshold": { "invalid": "The approval threshold must be a whole number from 0.", "tooLong": "The approval threshold is at most 13 digits." }
+      "threshold": { "invalid": "The approval threshold must be a whole number from 0.", "tooLong": "The approval threshold is at most 13 digits." },
+      "countRequired": "Count is required"
+    },
+    "list": {
+      "count": "Count",
+      "review": "Review",
+      "view": "View"
     }
   }
 }

@@ -1,12 +1,13 @@
 # SCREEN SPEC — StockCount (Kiểm kê kho) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: mục «Giao diện» của F-12-04 (M1–M6) và F-12-06 (M1–M5) — dev duyệt 2026-11-21 (A-81) · prep-prompt.md «DEV CHỐT (A-132)» · R-12-04-*, R-12-06-*.
-# Đánh số màn THEO MODULE (prompt 39): M1 danh sách phiếu · M2 lập phiếu · M3 phiếu kiểm kê · M4 danh sách phiếu để duyệt · M5 màn phiếu để duyệt · M6 đặt ngưỡng.
-# Hộp xác nhận (F-12-04 M4 / M5 / M6, F-12-06 M3 / M4) ở extraScreens. Route FE: `stock-count` (M1) · `stock-count/approve` (M4; NA-27 của #38 trỏ `/main/stock-count/approve?id=`, phiếu Nháp `/main/stock-count?id=`).
+# [dev duyệt 2026-12-14] L1–L9 theo bản mẫu đã «chốt UI» (ui-design.md): M4 (danh sách duyệt riêng) GỘP vào M1; M3 chỉ cho phiếu Nháp; M5 là màn xem cho mọi phiếu không phải Nháp.
+# Đánh số màn THEO MODULE (prompt 39): M1 danh sách phiếu · M2 lập phiếu · M3 phiếu kiểm kê khi đếm · (M4 đã gộp vào M1) · M5 màn xem / duyệt · M6 đặt ngưỡng.
+# Hộp xác nhận (F-12-04 M4 / M5 / M6, F-12-06 M3 / M4) ở extraScreens. Route FE: `stock-count` (M1) · `stock-count/approve` (chuyển hướng về `stock-count`: không `?id=` ⇒ lọc Chờ duyệt, có `?id=` ⇒ mở đúng hộp theo trạng thái; NA-27 của #38 trỏ `/main/stock-count/approve?id=`, phiếu Nháp `/main/stock-count?id=`).
 # KHÔNG Xuất / Nhập Excel, KHÔNG ô chọn dòng / hàng loạt (UI-12-04-9, UI-12-06-8). Nút «Lịch sử» mở nhật ký thao tác của lõi.
-# ĐẾM MÙ (DEV CHỐT 1): ở M3 phiếu Nháp, cột Tồn lúc bắt đầu đếm / Lệch dự kiến / Giá trị lệch / Vượt ngưỡng hiện «—» cho dòng có StockHidden = true (máy chủ không trả giá trị); M4 (xác nhận ghi) KHÔNG dự báo «ghi ngay / chờ duyệt» theo từng dòng.
+# ĐẾM MÙ (DEV CHỐT 1): ở M3 phiếu Nháp, cột Tồn lúc bắt đầu đếm / Lệch dự kiến / Giá trị lệch / Vượt ngưỡng hiện «—» cho dòng có StockHidden = true (máy chủ không trả giá trị); hộp xác nhận ghi KHÔNG dự báo «ghi ngay / chờ duyệt» theo từng dòng. [dev duyệt 2026-12-14] phiếu đếm mù không có cột toàn «—»: lời «không hiện tồn» là chú thích ở tiêu đề cột Số đếm (L7).
 module: StockCount
 
-screenCount: 6
+screenCount: 5
 
 uxBrief: "Quản lý kho lập phiếu kiểm kê cho một kho, nhập số đếm từng sản phẩm mà không thấy tồn sổ, lưu nháp theo trang rồi ghi phiếu: lệch trong ngưỡng duyệt được ghi ngay vào sổ kho, có dòng vượt ngưỡng thì phiếu chờ người thứ hai duyệt hoặc từ chối. Quản lý đặt ngưỡng duyệt của khách sạn."
 
@@ -19,20 +20,20 @@ feDomain:
 
 screens:
   # ─── M1: Danh sách phiếu kiểm kê (list) — F-12-04 M1 ───
-  # Đầu trang: «Lập phiếu» (chính, quyền Create; khoá + dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày), «Duyệt phiếu» (mở M4), «Lịch sử», trợ giúp. Chip Trạng thái kèm số (Count), mặc định Tất cả (UI-12-04-8).
-  # Cột hiện mặc định 8 (STT + 7); ẩn: Người lập · Người gửi · Người duyệt hoặc từ chối · Ngày tạo (UI-12-04-6). Pill trạng thái: Nháp xám · Chờ duyệt cam · Đã ghi xanh · Từ chối đỏ (có chữ).
-  # Bấm đúp / «Mở phiếu» ⇒ M3. Rỗng: «Chưa có phiếu kiểm kê» + «Lập phiếu»; rỗng do lọc: «Xóa bộ lọc»; lỗi tải: «Thử lại». Số dòng lệch của phiếu Nháp hiện «—» (đếm mù).
+  # [dev duyệt 2026-12-14] (L1, L2) Một danh sách cho cả đếm và duyệt. Đầu trang: «Lập phiếu» (chính, quyền Create; khoá + dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày), «Đặt ngưỡng» (quyền StockSetting/Edit — mở M6), «Lịch sử», trợ giúp. Dải ngưỡng CF-21 dưới đầu trang. Chip Trạng thái kèm số (Count), mặc định Tất cả.
+  # Cột hiện mặc định 8 (STT + 7); ẩn: Người lập · Người gửi · Người duyệt hoặc từ chối · Ngày tạo (UI-12-04-6). Pill trạng thái: Nháp xám · Chờ duyệt cam · Đã ghi xanh · Từ chối đỏ (có chữ). Pill cam «Quá ngày» ở Ngày đếm của phiếu Chờ duyệt IsOverdue.
+  # Cột «Hành động» (nút chữ theo trạng thái): Đếm (Nháp) · Duyệt (Chờ duyệt, có quyền Duyệt / Từ chối) · Xem (còn lại); bấm đúp mở cùng màn: Nháp ⇒ M3, khác ⇒ M5. Lọc Kho: danh sách nạp sẵn từ GetFormContext (chọn nhiều). Rỗng: «Chưa có phiếu kiểm kê» + «Lập phiếu»; rỗng do lọc: «Xóa bộ lọc»; lỗi tải: «Thử lại». Số dòng lệch của phiếu Nháp hiện «—» (đếm mù).
   - name: StockCountList
     type: list
-    ui: { goal: "Xem các phiếu kiểm kê của khách sạn, lọc theo trạng thái, kho, ngày đếm và mở một phiếu để làm tiếp.", emphasis: [id, status, warehouseName] }
+    ui: { goal: "Xem các phiếu kiểm kê của khách sạn, lọc theo trạng thái, kho, ngày đếm và mở một phiếu để đếm, duyệt hoặc xem.", emphasis: [id, status, warehouseName] }
     filterRow: true
     statusChips: { field: status }
     uses: [SearchPaged, Count, GetFormContext]
     columns:
       - { field: id, cell: text, find: number, filterParam: id, width: 100 }
-      - { field: countDate, cell: date, find: dateRange, width: 150 }
+      - { field: countDate, cell: date, find: dateRange, width: 180 }
       - { field: warehouseName, cell: text, find: select-api, apiUrl: api/main/StockCount/GetFormContext, filterParam: warehouseId, width: 180 }
-      - { field: status, cell: category, key: stockCountStatuses, find: select, filterParam: status, width: 140 }
+      - { field: status, cell: category, key: stockCountStatuses, find: select, filterParam: status }
       - { field: reason, cell: text, width: 280 }
       - { field: lineCount, cell: text, width: 100 }
       - { field: diffLineCount, cell: text, width: 120 }
@@ -45,6 +46,7 @@ screens:
     bulkActions: []
 
   # ─── M2: Hộp lập phiếu (form-dialog create, dialog-md) — F-12-04 M2, K60 ───
+  # Dev duyệt 2026-12-09 (UI/UX đợt 4): nhãn không gõ tay «*» (lõi vẽ); nút chính [jumpToInvalid] — thiếu ô thì bấm hiện lỗi và nhảy tới ô, chỉ khoá khi chưa có ngày hệ thống / đang nạp / đang xử lý (áp cho M2, hộp Duyệt / Từ chối, M6).
   # Dải chỉ đọc «Ngày đếm [dd/MM/yyyy] (ngày hệ thống)». Kho* (kho đang Sử dụng, mặc định Kho chính; mở từ màn tồn kho #38 ⇒ kho của bộ lọc khi đúng một kho + sản phẩm của dòng), Lý do* (≤ 400, đếm ký tự).
   # RequestId sinh khi mở hộp, giữ khi bấm lại. Thành công: đóng M2, mở M3 của phiếu mới, toast «Đã lập phiếu kiểm kê [số phiếu]». KHÔNG «Lập và thêm mới».
   - name: StockCountCreateForm
@@ -61,14 +63,14 @@ screens:
           - { field: warehouseId, control: select-api, apiUrl: api/main/StockCount/GetFormContext }
           - { field: reason, control: textarea, rows: 3 }
 
-  # ─── M3: Hộp phiếu kiểm kê (master-detail-dialog, dialog-3xl) — F-12-04 M3 ───
-  # Đầu hộp «Phiếu kiểm kê [số phiếu] · [Kho]» + pill trạng thái; nút «Lịch sử» + menu ⋮ («Lấy lại tồn», «Xoá phiếu nháp» nguy hiểm cuối menu — chỉ phiếu Nháp không có dòng Đã ghi / Khớp / Bỏ qua).
-  # Khối cha ct-info chỉ đọc; g-note theo trạng thái (Tồn đã đổi vàng · Chờ duyệt · chế độ đọc). Khối dòng: hàng công cụ ô chọn Sản phẩm + «Thêm sản phẩm» + «Thêm mọi sản phẩm theo dõi kho» (chỉ Nháp).
-  # GAP khung (UI-12-04-2): child-grid CHƯA có ô nhập số tại chỗ — Số đếm / Ghi chú dòng nhập trong lưới, lưu theo trang bằng «Lưu nháp» (đổi trang khi có số sai ⇒ «Sửa số đếm sai trước khi sang trang khác.»).
-  # Footer (chỉ Nháp): «Đóng» · «Lưu nháp» · «Ghi phiếu» (hoặc «Xác nhận tồn mới và ghi lại» khi có dòng Tồn đã đổi). Đóng khi còn thay đổi chưa lưu ⇒ hỏi «Bỏ các thay đổi chưa lưu?».
+  # ─── M3: Hộp phiếu kiểm kê khi đếm (master-detail-dialog, dialog-3xl) — F-12-04 M3 ───
+  # [dev duyệt 2026-12-14] (L2–L8) Chỉ phiếu Nháp. Đầu hộp «Phiếu kiểm kê [số phiếu] · [Kho]» + pill trạng thái; nút «Lịch sử» + menu ⋮ («Thêm mọi sản phẩm theo dõi kho» khi đã có dòng, «Lấy lại tồn», «Xoá phiếu nháp» nguy hiểm cuối menu — chỉ phiếu không có dòng Đã ghi / Khớp / Bỏ qua).
+  # Khối cha ct-info một hàng: Ngày đếm · Người lập · Lý do (L3). g-note vàng khi có dòng Tồn đã đổi. Hàng công cụ (L4, L5): chip Tất cả · Chưa đếm (NotCounted) · Tồn đã đổi (Result = 3, chỉ khi có) + ô «Tìm trong phiếu» (Key) + ô «Thêm sản phẩm» (chọn là thêm).
+  # GAP khung (UI-12-04-2): bảng gọn lõi g-simple-table + ô ct-money theo dòng; Số đếm / Ghi chú dòng lưu theo trang bằng «Lưu nháp» (đổi trang / chip / tìm khi có số sai ⇒ «Sửa số đếm sai trước khi sang trang khác.»). Cột: STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú · Hành động (bỏ dòng, hỏi khi đã có số đếm / ghi chú); trang có dòng Tồn đã đổi thêm Tồn lúc bắt đầu đếm · Tồn lúc ghi · Lệch mới (số đếm − tồn lúc ghi, tính ở giao diện).
+  # Footer: «Đã đếm x/y · còn n dòng» · «Đóng» · «Lưu nháp» (khoá khi không có gì để lưu / số sai) · «Ghi phiếu» (hoặc «Xác nhận tồn mới và ghi lại»; không khoá vì thiếu số đếm — L6: bấm thì chỉ ra dòng thiếu). Sau Ghi phiếu mà phiếu rời Nháp ⇒ đóng và mở M5 (L8). Đóng khi còn thay đổi chưa lưu ⇒ hỏi «Bỏ các thay đổi chưa lưu?».
   - name: StockCountForm
     type: master-detail-dialog
-    ui: { goal: "Nhập số đếm từng sản phẩm của một phiếu, lưu nháp và ghi phiếu vào sổ kho.", emphasis: [status, countedQuantity] }
+    ui: { goal: "Nhập số đếm từng sản phẩm của một phiếu, lưu nháp và ghi phiếu vào sổ kho.", emphasis: [countedQuantity] }
     mode: edit
     dialog: { size: 3xl, variant: primary }
     guardUnsaved: true
@@ -78,71 +80,36 @@ screens:
     nodes:
       - kind: detail
         nodes:
-          - { field: id }
           - { field: countDate }
-          - { field: warehouseName }
-          - { field: status }
-          - { field: reason }
           - { field: createdUser }
-          - { field: submittedUser }
-          - { field: resolvedUser }
+          - { field: reason }
       - kind: child-grid
         title: "Dòng kiểm kê"
         entity: StockCountLine
         columns:
-          - { field: productName, cell: name, find: text, filterParam: key, width: 240 }
-          - { field: expectedStock, cell: number, width: 130 }
-          - { field: countedQuantity, cell: number, width: 130 }
-          - { field: expectedDifference, cell: number, width: 120 }
-          - { field: differenceValue, cell: money, width: 150 }
-          - { field: result, cell: category, key: stockCountLineResults, find: select, filterParam: result, width: 140 }
-          - { field: note, cell: text, width: 220 }
-          - { field: stockAtPosting, cell: number, width: 130, hidden: true }
-          - { field: difference, cell: number, width: 120, hidden: true }
+          - { field: productName, cell: name, find: text, filterParam: key, width: 220 }
+          - { field: unitName, cell: text, width: 70 }
+          - { field: expectedStock, cell: number, width: 156 }
+          - { field: stockAtPosting, cell: number, width: 104 }
+          - { field: countedQuantity, cell: number, width: 136 }
+          - { field: note, cell: text, width: 260 }
         rowActions: [delete]
 
-  # ─── M4: Danh sách phiếu để duyệt (list) — F-12-06 M1 ───
-  # Đầu trang: «Đặt ngưỡng» (phụ, quyền StockSetting/Edit — mở M6), «Làm mới», «Lịch sử», trợ giúp. g-note: «Ngưỡng duyệt hiện tại: [số] đồng (so từng dòng)» hoặc «Chưa dùng ngưỡng duyệt».
-  # Chip: Chờ duyệt (mặc định) · Đã ghi · Từ chối · Tất cả (CountReview). Cột 8 hiện; ẩn: Người lập · Ngưỡng lúc gửi · Người duyệt hoặc từ chối · Thời điểm duyệt. Pill cam «Quá ngày» cạnh Ngày đếm khi IsOverdue (UI-12-06-10).
-  # Cột tác vụ «Mở phiếu» ⇒ M5. Rỗng với chip Chờ duyệt: «Không có phiếu nào chờ duyệt».
-  - name: StockCountReviewList
-    type: list
-    ui: { goal: "Xem các phiếu kiểm kê chờ người thứ hai duyệt, phiếu gửi sớm nhất trước, và mở phiếu để quyết định.", emphasis: [id, submittedDate, status] }
-    filterRow: true
-    statusChips: { field: status, default: 1 }   # 1 = PendingApproval (Chờ duyệt — UI-12-06-6)
-    uses: [SearchReview, CountReview, GetFormContext]
-    columns:
-      - { field: id, cell: text, find: number, filterParam: id, width: 100 }
-      - { field: countDate, cell: date, find: dateRange, width: 170 }
-      - { field: warehouseName, cell: text, find: select-api, apiUrl: api/main/StockCount/GetFormContext, filterParam: warehouseId, width: 180 }
-      - { field: status, cell: category, key: stockCountStatuses, find: select, filterParam: status, width: 140 }
-      - { field: reason, cell: text, width: 260 }
-      - { field: submittedUser, cell: user, object: submittedUserObject, width: 160 }
-      - { field: submittedDate, cell: dateTime, width: 160 }
-      - { field: createdUser, cell: user, object: createdUserObject, width: 160, hidden: true }
-      - { field: thresholdAtSubmit, cell: money, width: 140, hidden: true }
-      - { field: resolvedUser, cell: user, object: resolvedUserObject, width: 160, hidden: true }
-      - { field: resolvedDate, cell: dateTime, width: 160, hidden: true }
-    filters: [id, status, warehouseId, countDate]
-    rowActions: [detail]
-    bulkActions: []
-
-  # ─── M5: Màn phiếu để duyệt (detail-dialog, dialog-fullscreen, KHÔNG footer) — F-12-06 M2 ───
-  # Đầu hộp: «Duyệt» (chính), «Từ chối», «Lịch sử» — chỉ phiếu Chờ duyệt; khoá kèm title khi CanResolve false (người lập / người gửi) hoặc IsOverdue (chỉ Duyệt) — câu ở ResolveBlockedMessage.
-  # Cột trái ct-info (đầu phiếu + Ngưỡng lúc gửi + Ghi chú duyệt / lý do từ chối) + g-note hướng dẫn (R-12-06-6, 9). Cột phải lưới dòng chỉ đọc: Tồn lúc bắt đầu đếm · Tồn hiện tại (cảnh báo khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch hiện tại · Kết quả.
+  # ─── M5: Màn xem / duyệt phiếu (detail-dialog, dialog-fullscreen, KHÔNG footer) — F-12-06 M2 ───
+  # [dev duyệt 2026-12-14] (L2, L3, L9) Mở cho mọi phiếu không phải Nháp (Đã ghi không qua duyệt cũng vậy: không có người gửi / ngưỡng lúc gửi). Đầu hộp: pill trạng thái (+ «Quá ngày»); «Duyệt» (chính), «Từ chối», «Lịch sử» — Duyệt / Từ chối chỉ phiếu Chờ duyệt; khoá kèm title khi CanResolve false (người lập / người gửi) hoặc IsOverdue (chỉ Duyệt) — câu ở ResolveBlockedMessage.
+  # Cột trái 264px ct-info (chỉ hiện ô có giá trị) + g-note hướng dẫn (R-12-06-6, 9). Cột phải: tóm tắt «N dòng · M dòng lệch · K dòng vượt ngưỡng» (LineCount · ViewDiffLineCount · OverThresholdLineCount); chip Tất cả · Có lệch (HasDifference) · Vượt ngưỡng (OverThreshold, chỉ khi K > 0) + ô tìm (Key); lưới chỉ đọc.
+  # Cột theo trạng thái (đơn vị cùng dòng, không cột ẩn): Chờ duyệt: Tồn lúc bắt đầu đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch hiện tại (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo Lệch đã ghi — R-12-04-16) · Kết quả · Ghi chú. Từ chối: Tồn lúc bắt đầu đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú.
+  # [dev duyệt 2026-12-14] (L9 bổ sung): cột Kết quả (title = resultMessage, có chữ khi có câu) khi có dòng khác «Chưa ghi» hoặc có resultMessage (phiếu Đã ghi luôn có). [điều phối 2026-12-14 — CHỜ DEV XEM] chip «Tồn đã đổi» (Result) khi StockChangedLineCount > 0. Màn đếm M3 hiện resultMessage dưới tên sản phẩm.
   - name: StockCountReviewDetail
     type: detail-dialog
-    ui: { goal: "Xem đủ một phiếu chờ duyệt cùng tồn hiện tại từng dòng để duyệt hoặc từ chối.", emphasis: [status, currentDifferenceValue] }
+    ui: { goal: "Xem đủ một phiếu kiểm kê theo trạng thái và duyệt hoặc từ chối phiếu đang chờ.", emphasis: [currentDifferenceValue] }
     dialog: { size: fullscreen, variant: primary }
     dto: StockCountDetailDTO
     uses: [GetById, StockCountLine.SearchPaged, Approve, Reject]
     nodes:
       - kind: detail
         nodes:
-          - { field: id }
           - { field: countDate }
-          - { field: warehouseName }
-          - { field: status }
           - { field: reason }
           - { field: createdUser }
           - { field: submittedUser }
@@ -156,15 +123,18 @@ screens:
         entity: StockCountLine
         columns:
           - { field: productName, cell: name, find: text, filterParam: key, width: 240 }
-          - { field: expectedStock, cell: number, width: 130 }
+          - { field: unitName, cell: text, width: 70 }
+          - { field: expectedStock, cell: number, width: 150 }
           - { field: currentStock, cell: number, width: 130 }
-          - { field: countedQuantity, cell: number, width: 120 }
+          - { field: stockAtPosting, cell: number, width: 120 }
+          - { field: countedQuantity, cell: number, width: 110 }
+          - { field: expectedDifference, cell: number, width: 120 }
           - { field: currentDifference, cell: number, width: 120 }
+          - { field: difference, cell: number, width: 120 }
+          - { field: differenceValue, cell: money, width: 140 }
           - { field: currentDifferenceValue, cell: money, width: 150 }
-          - { field: result, cell: category, key: stockCountLineResults, find: select, filterParam: result, width: 140 }
-          - { field: stockAtPosting, cell: number, width: 130, hidden: true }
-          - { field: difference, cell: number, width: 120, hidden: true }
-          - { field: note, cell: text, width: 200, hidden: true }
+          - { field: result, cell: category, key: stockCountLineResults, width: 140 }
+          - { field: note, cell: text, width: 200 }
         rowActions: []
 
   # ─── M6: Hộp đặt ngưỡng (form-dialog, dialog-md) — F-12-06 M5 ───
@@ -228,5 +198,6 @@ extraScreens:
     stub: true
 
 supportActions:
-  # GAP C38: gate đòi action tên ĐÚNG «Count» cho MỌI màn có hàng chip; M4 đếm trên tập phiếu đã gửi duyệt qua CountReview (tập khác M1). FE M4 nối countReview; Count là chip của M1.
-  - { action: Count, purpose: "Đếm chip Trạng thái của M1; khai thêm ở đây để M4 qua C38 — M4 thực gọi CountReview (R-12-06-31)" }
+  # [dev duyệt 2026-12-14] (L1): màn danh sách duyệt đã gộp vào M1; hai endpoint đọc này giữ ở máy chủ nhưng giao diện không còn gọi.
+  - { action: SearchReview, purpose: "Giữ endpoint; giao diện không còn gọi sau khi gộp danh sách duyệt vào M1 (R-12-06-31)" }
+  - { action: CountReview, purpose: "Giữ endpoint; giao diện không còn gọi sau khi gộp danh sách duyệt vào M1 (R-12-06-31)" }

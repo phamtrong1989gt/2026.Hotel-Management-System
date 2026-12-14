@@ -1,0 +1,4 @@
+// Cột thông tin hẹp hơn mặc định của lõi (320px) để bảng dòng đủ chỗ cho tên sản phẩm ở 1366.
+@media (min-width: 961px) {
+  .sc-view { grid-template-columns: 264px minmax(0, 1fr); }
+}

@@ -49,8 +49,8 @@
     },
     "form": {
       "title": "Phiếu kiểm kê {{id}} · {{warehouse}}",
-      "warehouseId": "Kho *",
-      "reason": "Lý do *",
+      "warehouseId": "Kho",
+      "reason": "Lý do",
       "lines": "Dòng kiểm kê",
       "productPlaceholder": "Chọn sản phẩm",
       "productSearch": "Gõ mã hoặc tên sản phẩm",
@@ -75,7 +75,23 @@
       "linesFailed": "Không tải được dòng của phiếu",
       "loadError": "Không tải được phiếu kiểm kê",
       "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
-      "missing": "Dữ liệu không tồn tại"
+      "missing": "Dữ liệu không tồn tại",
+      "history": "Lịch sử",
+      "searchLine": "Tìm trong phiếu",
+      "searchHint": "Mã hoặc tên",
+      "chipMissing": "Chưa đếm",
+      "chipChanged": "Tồn đã đổi",
+      "noneMissing": "Đã đếm đủ mọi dòng",
+      "noneMatched": "Không có dòng nào khớp",
+      "emptyHint": "Thêm mọi sản phẩm theo dõi kho của kho này, hoặc chọn từng sản phẩm ở ô trên.",
+      "countedProgress": "Đã đếm {{done}}/{{total}} · còn {{n}} dòng chưa đếm",
+      "allCounted": "Đã đếm đủ {{total}} dòng",
+      "fixInvalid": "Sửa ô số đếm đang báo lỗi rồi thử lại.",
+      "countFirst": "Còn {{n}} dòng chưa đếm — đã chuyển tới dòng đầu tiên",
+      "nothingToSave": "Chưa có thay đổi để lưu",
+      "added": "Đã thêm {{product}}",
+      "removeTitle": "Bỏ dòng này?",
+      "removeMessage": "{{product}} đã có số đếm hoặc ghi chú; bỏ dòng sẽ mất các số này."
     },
     "line": {
       "stt": "STT",
@@ -89,7 +105,12 @@
       "currentDifferenceValue": "Giá trị lệch hiện tại",
       "result": "Kết quả",
       "note": "Ghi chú dòng",
-      "over": "Vượt ngưỡng"
+      "over": "Vượt ngưỡng",
+      "unit": "Đơn vị",
+      "action": "Hành động",
+      "stockAtPosting": "Tồn lúc ghi",
+      "newDifference": "Lệch mới",
+      "postedDifference": "Lệch đã ghi"
     },
     "post": {
       "button": "Ghi phiếu",
@@ -120,13 +141,21 @@
       "empty": "Không có phiếu nào chờ duyệt",
       "overdue": "Quá ngày",
       "stockDiffers": "Tồn đã đổi từ {{from}} sang {{to}}",
-      "changedNote": "{{n}} dòng có tồn đã đổi: xem lại rồi bấm Duyệt tiếp"
+      "changedNote": "{{n}} dòng có tồn đã đổi: xem lại rồi bấm Duyệt tiếp",
+      "summary": "{{lines}} dòng · {{diff}} dòng lệch",
+      "summaryOver": " · {{over}} dòng vượt ngưỡng",
+      "approvedBy": "Người duyệt",
+      "approvedAt": "Thời điểm duyệt",
+      "rejectedBy": "Người từ chối",
+      "rejectedAt": "Thời điểm từ chối",
+      "chipDiff": "Có lệch",
+      "guide": "Tồn hiện tại là tồn lúc bạn đang xem. Duyệt sẽ ghi chênh lệch giữa số đếm và tồn này vào sổ kho."
     },
     "approve": {
       "button": "Duyệt",
       "title": "Duyệt phiếu {{id}}",
       "consequence": "Ghi các dòng điều chỉnh của phiếu vào sổ kho ngày {{date}} theo tồn hiện tại; dòng đã ghi không sửa, không xoá được.",
-      "note": "Ghi chú duyệt *",
+      "note": "Ghi chú duyệt",
       "ok": "Xác nhận duyệt",
       "done": "Đã duyệt phiếu {{id}}",
       "partial": "Duyệt dở dang phiếu {{id}}: Đã ghi {{posted}} · Khớp {{matched}} · Tồn đã đổi {{changed}} · Bỏ qua {{skipped}}"
@@ -135,7 +164,7 @@
       "button": "Từ chối",
       "title": "Từ chối phiếu {{id}}",
       "consequence": "Phiếu chuyển Từ chối, không ghi gì vào kho; muốn đếm lại thì lập phiếu mới.",
-      "note": "Lý do từ chối *",
+      "note": "Lý do từ chối",
       "ok": "Xác nhận từ chối",
       "done": "Đã từ chối phiếu {{id}}"
     },
@@ -152,12 +181,18 @@
       "range": "Từ ngày không được lớn hơn Đến ngày.",
       "warehouseRequired": "Vui lòng chọn kho.",
       "reason": { "required": "Vui lòng nhập lý do kiểm kê.", "tooLong": "Lý do kiểm kê tối đa 400 ký tự." },
-      "count": "Số đếm phải từ 0 đến 9,999,999.999",
+      "count": "Số đếm phải từ 0 đến 9.999.999,999",
       "lineNote": "Ghi chú dòng tối đa 400 ký tự.",
       "pageBlocked": "Sửa số đếm sai trước khi sang trang khác.",
       "approve": { "required": "Vui lòng nhập ghi chú.", "tooLong": "Ghi chú tối đa 500 ký tự." },
       "reject": { "required": "Vui lòng nhập lý do từ chối.", "tooLong": "Ghi chú tối đa 500 ký tự." },
-      "threshold": { "invalid": "Ngưỡng duyệt phải là số nguyên từ 0 trở lên.", "tooLong": "Ngưỡng duyệt tối đa 13 chữ số." }
+      "threshold": { "invalid": "Ngưỡng duyệt phải là số nguyên từ 0 trở lên.", "tooLong": "Ngưỡng duyệt tối đa 13 chữ số." },
+      "countRequired": "Chưa nhập số đếm"
+    },
+    "list": {
+      "count": "Đếm",
+      "review": "Duyệt",
+      "view": "Xem"
     }
   }
 }

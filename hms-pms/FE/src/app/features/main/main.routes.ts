@@ -14,6 +14,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, Routes } from '@an
 import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { shiftCashUrl, shiftRequestsUrl } from './shift/shift.util';
 import { declarationRedirectUrl } from './declaration/declaration.util';
+import { stockCountApproveUrl } from './stock-count/stock-count.util';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -284,9 +285,9 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'stock-count/approve',   // M4 «Phiếu để duyệt» — cùng controller StockCount (quyền Index / Detail / Approve / Reject); = đích lối sửa NA-27 `/main/stock-count/approve?id=`
-    loadComponent: () => import('./stock-count/review/stock-count-review.component').then(c => c.StockCountReviewComponent),
-    data: { breadcrumb: '' }
+    path: 'stock-count/approve',   // đường dẫn cũ của danh sách duyệt (đã gộp vào M1); đích lối sửa NA-27 và liên kết từ màn tồn kho — chuyển hướng: không ?id= ⇒ lọc Chờ duyệt, có ?id= ⇒ mở đúng phiếu
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(stockCountApproveUrl(state.url))],
+    children: []
   },
   // ── hết module 39 ──
 

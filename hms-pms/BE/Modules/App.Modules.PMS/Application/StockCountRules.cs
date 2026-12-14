@@ -102,7 +102,7 @@ public static class StockCountRules
     public const string MsgLineDuplicate = "Sản phẩm đã có trong phiếu";
 
     /// <summary>R-12-04-15.</summary>
-    public const string MsgCountInvalid = "Số đếm phải từ 0 đến 9,999,999.999";
+    public const string MsgCountInvalid = "Số đếm phải từ 0 đến 9.999.999,999";
 
     /// <summary>R-12-04-15.</summary>
     public const string MsgCountRequired = "Dòng chưa có số đếm";
@@ -162,7 +162,7 @@ public static class StockCountRules
     public const string MsgApproverIsSubmitter = "Người duyệt phải khác người gửi phiếu.";
 
     /// <summary>R-12-06-6 — dòng hướng dẫn khi khoá nút.</summary>
-    public const string MsgSecondPersonGuide = "Phiếu này chờ người khác duyệt (khác người lập và người gửi). Khách sạn chưa có người thứ hai có mã Duyệt thì nhờ quản trị cấp mã Duyệt cho người thứ hai ở core.";
+    public const string MsgSecondPersonGuide = "Phiếu này chờ người khác duyệt (khác người lập và người gửi). Khách sạn chưa có người thứ hai có mã Duyệt thì nhờ quản trị cấp mã Duyệt cho người thứ hai.";
 
     /// <summary>R-12-06-7.</summary>
     public const string MsgApproveNoteRequired = "Vui lòng nhập ghi chú.";
@@ -180,7 +180,7 @@ public static class StockCountRules
     public const string MsgThresholdTooLong = "Ngưỡng duyệt tối đa 13 chữ số.";
 
     /// <summary>R-12-06-29.</summary>
-    public const string MsgSecondPersonReminder = "Cần có ít nhất người thứ hai, khác người lập và người gửi phiếu, được cấp mã Duyệt ở core; chưa có thì phiếu vượt ngưỡng sẽ kẹt ở Chờ duyệt và bị NA-27 báo mỗi lần Đóng ngày.";
+    public const string MsgSecondPersonReminder = "Cần có ít nhất người thứ hai, khác người lập và người gửi phiếu, được cấp mã Duyệt; chưa có thì phiếu vượt ngưỡng sẽ kẹt ở Chờ duyệt và bị nhắc mỗi lần Đóng ngày.";
 
     /// <summary>Lần ghi đã bị mất cuộc đua (vỡ khoá duy nhất dòng) — dùng làm câu ERR-STATE dự phòng.</summary>
     public const string MsgStateFallback = "Phiếu kiểm kê đã đổi từ lúc bạn mở; tải lại phiếu rồi làm lại.";

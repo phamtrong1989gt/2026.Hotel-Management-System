@@ -25,7 +25,7 @@ Kiểm kê kho MOD-12 phần 2 (module #39): Quản lý kho lập phiếu kiểm
 |---|---|---|
 | Spec | PRD · module · model · api (19 endpoint gốc + 1 con) · screens (M1–M6 + 5 hộp xác nhận) · flow (2026-12-01, lượt 1) | — |
 | BE | `StockCountService` (.Read / .Draft / .Post / .Setting) · `StockCountRules` · `IStockCountRowLock` + `StockCountRepository.Locks.cs` · 14 lệnh / 7 DTO · `StockCountController` · script `sso-113` (chưa chạy) | — |
-| FE | `features/main/stock-count` — M1 danh sách · M2 lập phiếu · M3 phiếu (bảng có ô nhập — ui-debt UI-39-1) · M4 phiếu để duyệt (route `stock-count/approve`) · M5 màn duyệt fullscreen · M6 ngưỡng + hộp Duyệt / Từ chối; RequestIntent mỗi việc; test node `stock-count-util` + `stock-count-wiring` | — |
+| FE | `features/main/stock-count` — M1 một danh sách (gộp duyệt; `stock-count/approve` chuyển hướng) · M2 lập phiếu · M3 đếm (`parts/count-lines`) · M5 xem / duyệt fullscreen (`parts/count-view-lines`) · M6 ngưỡng + hộp Duyệt / Từ chối; RequestIntent mỗi việc; test node `stock-count-util` + `-wiring` + `-screens` | — |
 | Test | BE `Tests/App.Tests.PMS/Modules/StockCount` — 77 ca (xem STATE) | — |
 
 ## Điểm nối dùng chung đã sửa

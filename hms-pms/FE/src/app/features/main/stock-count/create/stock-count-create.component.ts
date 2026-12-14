@@ -2,7 +2,7 @@
 // Dải chỉ đọc «Ngày đếm [dd/MM/yyyy] (ngày hệ thống)»; Kho* (kho đang Sử dụng, mặc định Kho chính; mở từ màn tồn kho #38 ⇒ kho của bộ lọc + sản phẩm của dòng — R-12-04-8); Lý do* ≤ 400 đếm ký tự.
 // RequestId sinh khi mở hộp, giữ khi bấm lại / mất phản hồi (R-12-04-38). Thành công: đóng M2 với phiếu vừa lập ⇒ màn danh sách mở M3. KHÔNG «Lập và thêm mới».
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
@@ -40,8 +40,8 @@ export class StockCountCreateComponent extends StockCountWriteBase implements On
     super(injector, dialogRef);
     this.intent = this.newIntent('create');
     this.form = this.fb.group({
-      warehouseId: [null, [(c: AbstractControl) => this.warehouseRule(c)]],
-      reason: ['', [(c: AbstractControl) => this.reasonRule(c)]],
+      warehouseId: [null, [Validators.required, (c: AbstractControl) => this.warehouseRule(c)]],
+      reason: ['', [Validators.required, (c: AbstractControl) => this.reasonRule(c)]],
     });
   }
 
@@ -49,7 +49,7 @@ export class StockCountCreateComponent extends StockCountWriteBase implements On
   ngOnInit(): void {
     this.initFormWithDto();
     const warehouse = this.controlOptions?.['warehouseId'];
-    if (warehouse) warehouse.label = 'stock-count.form.warehouseId';
+    if (warehouse) warehouse.label = 'stock-count.form.warehouseId';   // dấu * do lõi suy ra từ `Validators.required` trên FormControl (FORM-REQ-04)
     const reason = this.controlOptions?.['reason'];
     if (reason) reason.label = 'stock-count.form.reason';
     this.loadContext();
@@ -91,12 +91,15 @@ export class StockCountCreateComponent extends StockCountWriteBase implements On
   /** Số ký tự lý do (sau cắt). */
   get reasonLength(): number { return trimmed(this.form.get('reason')?.value).length; }
 
-  /** Lập phiếu khoá: chưa có ngày hệ thống, form sai, đang xử lý (R-12-04-3, 5, 9). */
-  get canSave(): boolean { return !this.busy && this.contextState === 'ready' && !!this.systemDate && this.form.valid && !this.reloadable; }
+  /** Lập phiếu khoá THEO TRẠNG THÁI (không theo lỗi ô): chưa nạp xong ngữ cảnh, chưa có ngày hệ thống, đang xử lý, phiếu cần «Tải lại» (R-12-04-3, 9). Ô sai thì nút vẫn bấm được ⇒ `save()` hiện lỗi + nhảy tới ô lỗi đầu. */
+  get blocked(): boolean { return this.busy || this.contextState !== 'ready' || !this.systemDate || this.reloadable; }
+
+  /** Đủ điều kiện gửi: không bị khoá theo trạng thái và form hợp lệ (R-12-04-3, 5). */
+  get canSave(): boolean { return !this.blocked && this.form.valid; }
 
   /** Kho bắt buộc (R-12-04-3) — câu khớp máy chủ. */
   private warehouseRule(control: AbstractControl): ValidationErrors | null {
-    return idOrNull(control.value) === null ? { server: this.translate.instant('stock-count.err.warehouseRequired') } : null;
+    return idOrNull(control.value) === null ? { required: { messageKey: 'stock-count.err.warehouseRequired' } } : null;
   }
 
   /** Lý do 1…400 sau cắt (R-12-04-5). */
@@ -107,7 +110,8 @@ export class StockCountCreateComponent extends StockCountWriteBase implements On
 
   /** Gửi K60. */
   async save(): Promise<void> {
-    if (!this.canSave) { this.form.markAllAsTouched(); return; }
+    if (this.blocked) return;
+    if (!this.form.valid) { await this.revealErrors(); return; }
     const raw = this.form.getRawValue();
     const draft = { warehouseId: idOrNull(raw.warehouseId), reason: trimmed(raw.reason), productId: this.data.prefill?.productId ?? null, expectedDate: this.systemDate };
     const result = await this.submit<StockCountSaveResultDTO>(this.intent, draft, (requestId) => this.service.createCount({ ...draft, requestId }), (saved) => !!saved?.id);

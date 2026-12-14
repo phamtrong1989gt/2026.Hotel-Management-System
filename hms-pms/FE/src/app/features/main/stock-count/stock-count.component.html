@@ -1,14 +1,20 @@
-<!-- stock-count.component.html — M1 «Danh sách phiếu kiểm kê» (list; ux/kinds/list.md). Hàng chip Trạng thái = <g-status-chips> của lõi (chọn nhiều, Count). Dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày.
-     #findTpl (khoá `<cột>_find`): ô Kho chọn NHIỀU; ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»); cột khác <g-cell-find>. #cellTpl: Kho (tên), Số dòng lệch («—» khi đếm mù). -->
+<!-- stock-count.component.html — M1 «Danh sách phiếu kiểm kê» (list; ux/kinds/list.md). Dải ngưỡng CF-21 + hàng chip Trạng thái = <g-status-chips> của lõi (chọn nhiều, Count). Dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày.
+     Ô lọc cột dùng mặc định của lõi (g-cell-find theo `col.find`; Kho = danh sách nạp sẵn). #cellTpl: Ngày đếm (+«Quá ngày»), Kho (tên), Số dòng lệch («—» khi đếm mù). #actionTpl: nút chữ theo trạng thái. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock-count.emptyFiltered" actionLabel="stock-count.emptyClear" (action)="setDefaultFind()" />
+  } @else if (statusEmptyKey) {
+    <g-empty-state icon="filter_alt_off" [title]="statusEmptyKey" />
   } @else {
     <g-empty-state icon="fact_check" title="stock-count.empty" [actionLabel]="hasRole(roleKey.Create) && !noSystemDate ? 'stock-count.create.button' : ''" (action)="openCreate(null)" />
   }
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
+    @case ('countDate') {
+      <span>{{ countDateText(element) }}</span>
+      @if (element.isOverdue && element.status === 1) { <span class="g-badge g-badge--warn">{{ 'stock-count.review.overdue' | translate }}</span> }
+    }
     @case ('warehouseId') {
       <span [attr.title]="element.warehouseName">{{ element.warehouseName || '—' }}@if (!element.warehouseActive) { {{ 'stock-count.stoppedSuffix' | translate }} }</span>
     }
@@ -20,16 +26,10 @@
     }
   }
 </ng-template>
-<ng-template #findTpl let-col="col">
-  @switch (col.key) {
-    @case ('warehouseId_find') {
-      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
-        [ngModel]="params['warehouseId']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
-    }
-    @default {
-      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
-        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-    }
+<ng-template #actionTpl let-element="element">
+  @if (hasRole(roleKey.Detail)) {
+    <g-button size="sm" shape="pill" [type]="actionKind(element) === 'view' ? 'text' : 'tonal'" [color]="actionKind(element) === 'view' ? 'neutral' : 'primary'"
+      [ariaLabel]="(('stock-count.list.' + actionKind(element)) | translate) + ' ' + element.id" (click)="openRow(element)">{{ ('stock-count.list.' + actionKind(element)) | translate }}</g-button>
   }
 </ng-template>
 <div class="fix-page">
@@ -38,11 +38,14 @@
     @if (noSystemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-count.noSystemDate' | translate }}</span></p>
     }
+    @if (context) {
+      <div class="g-note g-mb-2" role="status"><mat-icon>tune</mat-icon><span class="g-note__body">{{ thresholdText }}</span></div>
+    }
     <div class="g-cluster g-gap-2">
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock-count.chipsLabel" ariaKey="stock-count.chipAria" (chipSelect)="selectStatusChip($event)" />
     </div>
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock-count.loadError.title" errorDescription="stock-count.loadError.hint" (rowDblClick)="openCount($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [actionTemplate]="actionTpl" errorTitle="stock-count.loadError.title" errorDescription="stock-count.loadError.hint" (rowDblClick)="openRow($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

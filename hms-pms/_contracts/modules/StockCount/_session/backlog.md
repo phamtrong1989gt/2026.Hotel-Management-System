@@ -10,3 +10,29 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Gửi lại cùng RequestId sau khi lệnh nhiều giao dịch đứt giữa chừng ⇒ ERR-STATE thay vì chạy tiếp (decisions #15) · FIX · BE — điều phối chốt giữ (2026-12-01).
 - [ ] `ct-money` của lõi nên chuyển tiếp NG_VALIDATORS khi dùng `[ngModel]` / `[formControl]` trên thẻ (hiện chỉ chế độ `[options]` mang lỗi `moneyInput`) — #39 đã chuyển ô Số đếm sang FormGroup + ControlOptions · LÕI · FE.
 - [ ] Ghi chú cấp quyền cho quản trị: vai trò có `StockCount/Edit` không kèm `Stock/Index` nếu muốn đếm mù có hiệu lực (A-139 (5)) · VIBE · tài liệu.
+- [ ] (UI/UX đợt 4, 2026-12-09) Chưa mở thật để chụp trên dev (không có dữ liệu phiếu): hộp Duyệt / Từ chối, hộp Đặt ngưỡng, form phiếu kiểm kê 3xl — chỉ có test nối dây (`lot4-dialog-ux.test.mjs`); hộp Lập phiếu đã chụp, probe XANH · UI · FE.
+
+## Rà UI / thao tác 2026-12-13 (đọc mã, CHƯA nhìn màn thật) — đã áp 2026-12-14
+
+- [x] Mở phiếu Chờ duyệt từ danh sách chính không có Duyệt / Từ chối (đề xuất gộp M4 vào M1, mở hộp theo trạng thái) · VIBE · FE + spec.
+- [x] M3 không hiện lý do từ chối / ghi chú duyệt · FIX · FE.
+- [x] M5 thiếu cột Ghi chú dòng, không đánh dấu dòng vượt ngưỡng · FIX · FE.
+- [x] Phiếu Đã ghi / Từ chối: M5 ba cột «—»; `difference` (lệch đã ghi) không màn nào hiện · FIX · FE.
+- [x] «Ghi phiếu» khoá không nói lý do, không có «đã đếm x/y»; `missingCountLineCount` cũ sau lưu ngầm · FIX · FE.
+- [x] M3 / M5 dùng lớp không tồn tại (`g-table`, `g-grid--sidebar`, `g-row--warn`) ⇒ chuyển `g-simple-table dense` (trả UI-39-1, UI-39-4) · FIX · FE.
+- [x] M3 nạp lại cả thân hộp bằng skeleton sau mỗi lệnh, mất vị trí cuộn · FIX · FE.
+- [x] Trạng thái trong hộp là chữ trơn (không dùng `cell` của lưới); khối thông tin lặp Số phiếu / Kho · VIBE · FE.
+- [ ] M1 / M4: ô lọc Kho tự viết `#findTpl`; `width` tay (UL27 ×2), cột hành động giãn; máy chủ không lọc qua `SearchBuilder`; hai màn cùng tiêu đề · VIBE · FE + BE.
+- [x] Câu máy chủ lộ «NA-27», «core» (`MsgSecondPersonGuide`, `MsgSecondPersonReminder`) · FIX · BE.
+- [x] Đếm mù: ẩn cột toàn «—»; CTA «Thêm mọi sản phẩm» ở khung rỗng; thêm theo mã sản phẩm; Enter nhảy ô kế; lọc «Chưa đếm» (cần tham số BE) · VIBE · FE + BE.
+- [x] Bỏ dòng không hỏi (mất số đã đếm) · VIBE · FE.
+- [ ] Cổng `check:controls` chỉ bắt `g-table-lite` viết tay, không bắt lớp `g-table` · LÕI · FE.
+
+## Còn lại sau lượt áp 2026-12-14
+
+- [ ] Phiếu Đã ghi: dòng ghi lệch 0 vẫn có thể mang dấu «Vượt ngưỡng» (cờ theo lệch dự kiến lúc gửi) · nghiệp vụ, chỉ làm khi dev yêu cầu.
+- [ ] `SearchReview` / `CountReview` FE không gọi nữa — giữ hay bỏ (contract) · VIBE · BE + spec.
+- [ ] Lọc «Có lệch» / «Vượt ngưỡng» đọc mọi dòng của phiếu (≤ 1.000) rồi lọc theo Id; chưa đo trên SQL Server thật · PERF · BE.
+- [ ] Cột Kết quả ở màn xem xét theo đầu phiếu + trang đang xem: dòng lỗi còn «Chưa ghi» ở trang sau chỉ lộ khi mở trang đó · FIX · BE (trả số dòng có câu lỗi).
+- [ ] Mô tả controller ẩn `StockSetting` trong `sso-113` còn ghi «mở từ màn duyệt phiếu» · tài liệu · SQL (không đáng chạy riêng).
+- [ ] Chưa thao tác thật các nút ghi trên trình duyệt (ảnh `ui-snap` chỉ mở màn).

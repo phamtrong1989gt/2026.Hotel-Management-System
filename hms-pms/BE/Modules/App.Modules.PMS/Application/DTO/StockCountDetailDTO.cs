@@ -26,4 +26,10 @@ public class StockCountDetailDTO : StockCountDTO
 
     /// <summary>CF-21 hiện tại của khách sạn (null = không dùng ngưỡng).</summary>
     public decimal? CurrentThreshold { get; set; }
+
+    /// <summary>Số dòng có lệch đang hiện ở màn xem khác 0 — cùng điều kiện bộ lọc HasDifference (R-12-06-36); null = phiếu Nháp (đếm mù).</summary>
+    public int? ViewDiffLineCount { get; set; }
+
+    /// <summary>Số dòng có cờ Vượt ngưỡng — cùng điều kiện bộ lọc OverThreshold (R-12-06-36); null = phiếu Nháp (đếm mù).</summary>
+    public int? OverThresholdLineCount { get; set; }
 }

@@ -24,16 +24,6 @@ export class StockCountService extends BaseCrudService<StockCountDTO, CreateStoc
     return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
   }
 
-  /** M4 — phiếu đã gửi duyệt (GET /SearchReview, quyền Index). */
-  searchReview(params: Record<string, unknown>): Observable<ApiResponseData<StockCountDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StockCountDTO[]>>(this.url + '/SearchReview', this.appCommon.getHeaders(params)));
-  }
-
-  /** Chip Trạng thái của M4 (GET /CountReview, quyền Index). */
-  countReview(params: Record<string, unknown>): Observable<ApiResponseData<unknown[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown[]>>(this.url + '/CountReview', this.appCommon.getHeaders(params)));
-  }
-
   /** Đầu phiếu (GET /GetById/{id}, quyền Detail). */
   detail(id: number): Observable<ApiResponseData<StockCountDetailDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockCountDetailDTO>>(`${this.url}/GetById/${id}`));
@@ -49,7 +39,7 @@ export class StockCountService extends BaseCrudService<StockCountDTO, CreateStoc
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockCountFormContextDTO>>(this.url + '/GetFormContext'));
   }
 
-  /** Đường dẫn ô chọn sản phẩm (`ct-select-for-api` tự gắn `?key=`). */
+  /** Đường dẫn ô chọn sản phẩm (`ct-select-for-api` tự gắn `?key=` và `queryParams`). */
   get productSearchUrl(): string { return this.url + '/SearchProducts'; }
 
   /** K60 Lập phiếu (POST /Create, quyền Create). */

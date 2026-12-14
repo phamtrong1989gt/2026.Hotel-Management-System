@@ -105,12 +105,11 @@ test('người thứ hai + quá ngày (R-12-06-4, 8, 9)', () => {
 
 test('Ghi phiếu / Xoá phiếu nháp bật đúng điều kiện', () => {
   const d = { status: 0, systemDate: '2026-11-21', lineCount: 2, missingCountLineCount: 0, doneLineCount: 0 };
-  assert.equal(u.postAllowed(d, false), true);
-  assert.equal(u.postAllowed({ ...d, systemDate: null }, false), false);
-  assert.equal(u.postAllowed({ ...d, lineCount: 0 }, false), false);
-  assert.equal(u.postAllowed({ ...d, missingCountLineCount: 1 }, false), false);
-  assert.equal(u.postAllowed(d, true), false);
-  assert.equal(u.postAllowed({ ...d, status: 1 }, false), false);
+  assert.equal(u.postAllowed(d), true);
+  assert.equal(u.postAllowed({ ...d, systemDate: null }), false);
+  assert.equal(u.postAllowed({ ...d, lineCount: 0 }), false);
+  assert.equal(u.postAllowed({ ...d, missingCountLineCount: 1 }), true, 'thiếu số đếm KHÔNG khoá nút — bấm thì chỉ ra dòng thiếu (L6)');
+  assert.equal(u.postAllowed({ ...d, status: 1 }), false);
   assert.equal(u.deleteAllowed(d), true);
   assert.equal(u.deleteAllowed({ ...d, doneLineCount: 1 }), false);
   assert.equal(u.deleteAllowed({ ...d, status: 1 }), false);
@@ -219,5 +218,42 @@ test('model: trạng thái / kết quả khớp enum máy chủ; quyền đủ t
   assert.deepEqual(m.STOCK_COUNT_LINE_RESULT, { NotPosted: 0, Posted: 1, Matched: 2, StockChanged: 3, Skipped: 4 });
   assert.deepEqual([...m.STOCK_COUNT_ROLE_ACTIONS], ['Index', 'Detail', 'Create', 'Edit', 'Post', 'Delete', 'Approve', 'Reject']);
   assert.equal(m.STOCK_SETTING_CONTROLLER, 'StockSetting');
-  assert.deepEqual([...m.STOCK_COUNT_REVIEW_ORDER], [1, 2, 3]);
+});
+
+test('L6: số «chưa đếm» tính cả số vừa gõ chưa lưu; dòng không cần ghi không tính', () => {
+  const rows = [line({ id: 1 }), line({ id: 2, countedQuantity: 3 }), line({ id: 3, result: 1 })];
+  assert.equal(u.missingNow(4, rows, new Map()), 4);
+  assert.equal(u.missingNow(4, rows, new Map([[1, { countedQuantity: 0, note: null }]])), 3, 'gõ 0 là đã đếm');
+  assert.equal(u.missingNow(4, rows, new Map([[2, { countedQuantity: null, note: null }]])), 5, 'xoá số đã lưu');
+  assert.equal(u.missingNow(4, rows, new Map([[1, { countedQuantity: null, note: 'x' }]])), 4, 'chỉ sửa ghi chú');
+  assert.equal(u.missingNow(4, rows, new Map([[3, { countedQuantity: 9, note: null }]])), 4);
+  assert.equal(u.missingNow(0, rows, new Map([[1, { countedQuantity: 1, note: null }]])), 0, 'không âm');
+});
+
+test('L6: ô trống bị đánh dấu countRequired vẫn là bản sửa hợp lệ, không khoá Lưu nháp', () => {
+  assert.deepEqual(u.countInputState(null, { countRequired: { messageKey: 'x' } }), { bad: false, value: null });
+  assert.deepEqual(u.countInputState(2, { countRequired: {} }), { bad: false, value: 2 });
+  assert.equal(u.countInputState(null, { countRequired: {}, moneyInput: {} }).bad, true);
+});
+
+test('L4: tham số SearchLines của màn đếm và màn xem (lọc ở máy chủ)', () => {
+  assert.deepEqual(u.countLineQuery(5, 'all', '  ', 1, 50), { stockCountId: 5, pageIndex: 1, pageSize: 50 });
+  assert.deepEqual(u.countLineQuery(5, 'missing', ' bia ', 2, 100), { stockCountId: 5, pageIndex: 2, pageSize: 100, key: 'bia', notCounted: true });
+  assert.deepEqual(u.countLineQuery(5, 'changed', '', 1, 50), { stockCountId: 5, pageIndex: 1, pageSize: 50, result: 3 });
+  assert.deepEqual(u.viewLineQuery(5, 'all', '', 1, 50), { stockCountId: 5, pageIndex: 1, pageSize: 50 });
+  assert.deepEqual(u.viewLineQuery(5, 'diff', 'x', 1, 50), { stockCountId: 5, pageIndex: 1, pageSize: 50, key: 'x', hasDifference: true });
+  assert.deepEqual(u.viewLineQuery(5, 'over', '', 3, 50), { stockCountId: 5, pageIndex: 3, pageSize: 50, overThreshold: true });
+});
+
+test('L2: chữ nút dòng theo trạng thái và quyền', () => {
+  const all = { count: true, resolve: true };
+  assert.deepEqual([0, 1, 2, 3].map((s) => u.listActionKind(s, all)), ['count', 'review', 'view', 'view']);
+  assert.equal(u.listActionKind(0, { count: false, resolve: true }), 'view');
+  assert.equal(u.listActionKind(1, { count: true, resolve: false }), 'view', 'không có quyền Duyệt / Từ chối ⇒ «Xem»');
+});
+
+test('L1: đường dẫn cũ stock-count/approve chuyển về danh sách phiếu', () => {
+  assert.equal(u.stockCountApproveUrl('/main/stock-count/approve'), '/main/stock-count?status=1');
+  assert.equal(u.stockCountApproveUrl('/main/stock-count/approve?id=15'), '/main/stock-count?id=15', 'có id ⇒ KHÔNG thêm lọc trạng thái');
+  assert.equal(u.stockCountApproveUrl('/main/stock-count/approve?id=abc'), '/main/stock-count?status=1');
 });

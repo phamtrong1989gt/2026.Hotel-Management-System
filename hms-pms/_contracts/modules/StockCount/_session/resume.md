@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `5aefeb5c2bf64f3d`
-- Đã sinh: spec 6 tệp (20 endpoint, 6 màn + 5 hộp) · BE 31 tệp mới + 3 tệp nối · test BE 77 ca · FE 21 tệp (6 màn + hộp) · test node 2 tệp
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `3962fd1c92a9fcf4`
+- Màn: M1 một danh sách (gộp duyệt) · M2 lập phiếu · M3 đếm (dialog-3xl, `parts/count-lines`) · M5 xem / duyệt (fullscreen, `parts/count-view-lines`) · M6 ngưỡng; `stock-count/approve` = chuyển hướng
+- Test: BE StockCount 86 ca (cả bộ PMS 4679/4679 trước lượt sửa giá trị lệch) · FE node `stock-count-{util,wiring,screens}`
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+- Chờ dev: xem màn thật; chip «Tồn đã đổi» + câu lỗi dòng ở màn đếm (decisions #27, phần chưa hỏi)
 
 ## Việc kế tiếp
 
-- Review (pt-rev) rồi điều phối ghi dòng GEN.
+- Dev xem màn thật và bấm thử các thao tác ghi: gõ số + Enter, thêm / bỏ dòng, Lưu nháp rồi sửa tiếp, lọc «Chưa đếm» trên phiếu dài, Ghi phiếu, Duyệt / Từ chối.
+- Dev chốt màn thật ⇒ `ui-debt.md` → `da-tra` + dòng `D-xx` ở `_plan/MODULES.md`.
 
 ## Không đụng
 

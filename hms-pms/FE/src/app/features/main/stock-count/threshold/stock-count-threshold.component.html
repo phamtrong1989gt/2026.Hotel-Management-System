@@ -17,5 +17,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-count.close' | translate }}</g-button>
-  <g-button icon="save" [disabled]="!canSave" (click)="save()">{{ 'stock-count.threshold.ok' | translate }}</g-button>
+  <g-button icon="save" [disabled]="blocked" (click)="save()">{{ 'stock-count.threshold.ok' | translate }}</g-button>
 </mat-dialog-actions>

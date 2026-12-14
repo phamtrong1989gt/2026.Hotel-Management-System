@@ -2,7 +2,7 @@
 // Thứ tự: hậu quả đứng đầu (g-note) · đối tượng (ct-info: Số phiếu · Kho · Ngày đếm · Số dòng cần ghi · Số dòng tồn đã đổi) · ô Ghi chú duyệt* / Lý do từ chối* ≤ 500 đếm ký tự.
 // RequestId sinh khi mở hộp, giữ khi bấm lại / mất phản hồi (R-12-06-22). Lỗi ERR-STATE / ERR-DAY / ERR-BUSY: g-note đầu hộp, GIỮ ghi chú (không mất). Duyệt mang tồn hiện tại đã hiện (R-12-06-11).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@angular/core';
-import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
@@ -45,14 +45,14 @@ export class StockCountResolveComponent extends StockCountWriteBase implements O
   ) {
     super(injector, dialogRef);
     this.intent = this.newIntent(`${data.mode}:${data.detail.id}`);
-    this.form = this.fb.group({ note: ['', [(c: AbstractControl) => this.noteRule(c)]] });
+    this.form = this.fb.group({ note: ['', [Validators.required, (c: AbstractControl) => this.noteRule(c)]] });
   }
 
   /** Dựng nhãn / danh mục đã dịch rồi nạp dữ liệu ban đầu. */
   ngOnInit(): void {
     this.initFormWithDto();
     const options = this.controlOptions?.['note'];
-    if (options) options.label = `stock-count.${this.data.mode}.note`;
+    if (options) options.label = `stock-count.${this.data.mode}.note`;   // dấu * do lõi suy ra từ `Validators.required` trên FormControl (FORM-REQ-04)
     const d = this.data.detail;
     const row = (key: string, value: unknown): CtInfoOption => ({ label: this.translate.instant(`stock-count.${key}`), isTranslate: false, value });
     this.facts = [
@@ -73,8 +73,11 @@ export class StockCountResolveComponent extends StockCountWriteBase implements O
   /** Số ký tự ghi chú đã nhập (sau cắt khoảng trắng). */
   get length(): number { return trimmed(this.form.get('note')?.value).length; }
 
-  /** Nút xác nhận bật khi form hợp lệ và không đang gửi lệnh. */
-  get canSave(): boolean { return !this.busy && this.form.valid; }
+  /** Nút xác nhận khoá THEO TRẠNG THÁI (đang gửi lệnh), không theo lỗi ô: ghi chú trống thì vẫn bấm được ⇒ `save()` hiện lỗi + nhảy tới ô. */
+  get blocked(): boolean { return this.busy; }
+
+  /** Đủ điều kiện gửi: không đang gửi và form hợp lệ. */
+  get canSave(): boolean { return !this.blocked && this.form.valid; }
 
   /** Ghi chú bắt buộc 1…500 (R-12-06-7, 17) — câu khớp máy chủ. */
   private noteRule(control: AbstractControl): ValidationErrors | null {
@@ -84,7 +87,8 @@ export class StockCountResolveComponent extends StockCountWriteBase implements O
 
   /** Gửi K63 / K64 (mốc của bản đang mở). */
   async save(): Promise<void> {
-    if (!this.canSave) { this.form.markAllAsTouched(); return; }
+    if (this.blocked) return;
+    if (!this.form.valid) { await this.revealErrors(); return; }
     const d = this.data.detail;
     const note = trimmed(this.form.get('note')!.value);
     if (this.mode === 'approve') {

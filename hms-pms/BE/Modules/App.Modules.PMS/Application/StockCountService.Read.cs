@@ -101,6 +101,13 @@ public partial class StockCountService
             dto.DoneLineCount = stat.LineCount - dto.PendingLineCount;
             dto.SystemDate = day;
             dto.CurrentThreshold = await ThresholdAsync(ct);
+            if (count.Status != EStockCountStatus.Draft)
+            {
+                // R-12-06-36: đếm bằng ĐÚNG điều kiện của bộ lọc SearchLines (phiếu Nháp để null — đếm mù).
+                var flags = await ViewFlagsAsync(count, count.ThresholdAtSubmit, await CurrentStockAsync(count, day, ct), ct);
+                dto.ViewDiffLineCount = flags.Count(x => x.HasDifference);
+                dto.OverThresholdLineCount = flags.Count(x => x.OverThreshold);
+            }
 
             var me = _currentUser.UserId;
             if (count.Status == EStockCountStatus.PendingApproval)
@@ -148,10 +155,25 @@ public partial class StockCountService
                 : [];
             var results = command.Result.Distinct().ToList();
             var anyResult = results.Count > 0;
+            var threshold = count.Status == EStockCountStatus.Draft ? await ThresholdAsync(ct) : count.ThresholdAtSubmit;
+            var current = await CurrentStockAsync(count, count.Status == EStockCountStatus.PendingApproval ? await SystemDateAsync(ct) : null, ct);
+
+            // Có lệch / Vượt ngưỡng tính ra từ DTO (không lưu) ⇒ lọc Id ở máy chủ rồi mới phân trang (R-12-06-36).
+            var byFlag = command.HasDifference || command.OverThreshold;
+            List<int> flaggedIds = byFlag
+                ? (await ViewFlagsAsync(count, threshold, current, ct))
+                    .Where(x => (!command.HasDifference || x.HasDifference) && (!command.OverThreshold || x.OverThreshold))
+                    .Select(x => x.Id).ToList()
+                : [];
+            var notCounted = command.NotCounted;
+            const EStockCountLineResult notPosted = EStockCountLineResult.NotPosted, changed = EStockCountLineResult.StockChanged;
+
             var (page, size) = Paging(command.PageIndex, command.PageSize);
             var paged = await _lines.SearchPagedAsync(
                 page, size,
-                x => x.StockCountId == countId && (!keyed || productIds.Contains(x.ProductId)) && (!anyResult || results.Contains(x.Result)),
+                x => x.StockCountId == countId && (!keyed || productIds.Contains(x.ProductId)) && (!anyResult || results.Contains(x.Result))
+                    && (!byFlag || flaggedIds.Contains(x.Id))
+                    && (!notCounted || ((x.Result == notPosted || x.Result == changed) && x.CountedQuantity == null)),
                 q => q.OrderBy(x => x.Id),
                 cancellationToken: ct);
             var rows = paged.Data ?? [];
@@ -159,10 +181,6 @@ public partial class StockCountService
             var ids = rows.Select(x => x.ProductId).Distinct().ToList();
             var products = ids.Count == 0 ? [] : (await _products.GetAllAsync(x => ids.Contains(x.Id), ct)).ToDictionary(x => x.Id);
             var units = await UnitNamesAsync(products.Values, ct);
-            var threshold = count.Status == EStockCountStatus.Draft ? await ThresholdAsync(ct) : count.ThresholdAtSubmit;
-            Dictionary<int, decimal>? current = null;
-            if (count.Status == EStockCountStatus.PendingApproval && await SystemDateAsync(ct) is { } day)
-                current = await WarehouseStockAsync(count.WarehouseId, day, ct);
 
             var items = rows.Select(line => ToLineDto(count, line, products.GetValueOrDefault(line.ProductId), units, threshold, current)).ToList();
             return APIResponse<List<StockCountLineDTO>>.CreatePaged(items, paged.Total, paged.PageSize > 0 ? paged.PageSize : size, paged.PageIndex > 0 ? paged.PageIndex : page);
@@ -279,6 +297,33 @@ public partial class StockCountService
         return Expression.Lambda<Func<StockCount, bool>>(Expression.AndAlso(left.Body, body), left.Parameters[0]);
     }
 
+    /// <summary>Tồn hiện tại theo sản phẩm tại ngày hệ thống — chỉ phiếu Chờ duyệt đã có ngày (R-12-06-10); còn lại null.</summary>
+    private async Task<Dictionary<int, decimal>?> CurrentStockAsync(StockCount count, DateTime? day, CancellationToken ct)
+        => count.Status == EStockCountStatus.PendingApproval && day is { } d ? await WarehouseStockAsync(count.WarehouseId, d, ct) : null;
+
+    /// <summary>
+    /// Hàm làm gì: cờ «Có lệch» / «Vượt ngưỡng» của MỌI dòng một phiếu (≤ 1000 — R-12-04-12), lấy từ chính <see cref="ToLineDto"/> nên bộ lọc, số đếm và cột màn xem luôn khớp;
+    /// dòng đang ẩn tồn (đếm mù) không có lệch / cờ nên không bao giờ khớp (R-12-06-36). Tham số: phiếu, ngưỡng áp dụng, tồn hiện tại. Trả về: cờ theo Id dòng. Tác dụng phụ: không.
+    /// </summary>
+    private async Task<List<(int Id, bool HasDifference, bool OverThreshold)>> ViewFlagsAsync(StockCount count, decimal? threshold, Dictionary<int, decimal>? current, CancellationToken ct)
+    {
+        var countId = count.Id;
+        var lines = await _lines.SearchAsync(x => x.StockCountId == countId, cancellationToken: ct);
+        var noUnits = new Dictionary<int, string>();
+        return lines.Select(line =>
+        {
+            var dto = ToLineDto(count, line, null, noUnits, threshold, current);
+            // Cột lệch của màn xem theo trạng thái: Đã ghi = Lệch đã ghi; Chờ duyệt = theo tồn hiện tại; còn lại = theo tồn lúc bắt đầu đếm.
+            var shown = count.Status switch
+            {
+                EStockCountStatus.Posted => dto.Difference,
+                EStockCountStatus.PendingApproval => dto.CurrentDifference,
+                _ => dto.ExpectedDifference,
+            };
+            return (line.Id, shown is { } d && d != 0, dto.OverThreshold == true);
+        }).ToList();
+    }
+
     /// <summary>Đổi một tham số của cây biểu thức sang tham số khác.</summary>
     private sealed class ParameterSwap(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
     {
@@ -360,6 +405,10 @@ public partial class StockCountService
             dto.DifferenceValue = StockCountRules.DifferenceValue(difference, line.UnitPrice);
             dto.OverThreshold = StockCountRules.OverThreshold(difference, line.UnitPrice, threshold);
         }
+
+        // R-12-04-16: phiếu Đã ghi hiện «Lệch đã ghi» ⇒ giá trị tính theo đúng số đó; dòng không ghi gì (Bỏ qua) để trống.
+        if (count.Status == EStockCountStatus.Posted)
+            dto.DifferenceValue = line.Difference is { } recorded ? StockCountRules.DifferenceValue(recorded, line.UnitPrice) : null;
 
         if (current is not null && StockCountRules.NeedsPosting(line.Result))
         {

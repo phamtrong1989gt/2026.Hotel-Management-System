@@ -58,8 +58,11 @@ export class StockCountThresholdComponent extends StockCountWriteBase implements
     control.updateValueAndValidity({ emitEvent: false });
   }
 
-  /** Nút xác nhận bật khi form hợp lệ và không đang gửi lệnh. */
-  get canSave(): boolean { return !this.busy && this.form.valid; }
+  /** Nút «Lưu» khoá THEO TRẠNG THÁI (đang gửi lệnh), không theo lỗi ô: ngưỡng sai thì vẫn bấm được ⇒ `save()` hiện lỗi + nhảy tới ô. */
+  get blocked(): boolean { return this.busy; }
+
+  /** Đủ điều kiện gửi: không đang gửi và form hợp lệ. */
+  get canSave(): boolean { return !this.blocked && this.form.valid; }
 
   /** Số nguyên ≥ 0, ≤ 13 chữ số (R-12-06-27) — câu khớp máy chủ; ô tắt không kiểm. */
   private thresholdRule(control: AbstractControl): ValidationErrors | null {
@@ -70,8 +73,9 @@ export class StockCountThresholdComponent extends StockCountWriteBase implements
 
   /** Gửi lệnh ghi của hộp theo ý định RequestId; thành công thì báo và đóng hộp. */
   async save(): Promise<void> {
-    if (!this.canSave) { this.form.markAllAsTouched(); return; }
-    const use = !!this.form.get('useThreshold')?.value;
+    if (this.blocked) return;
+    if (!this.form.valid) { await this.revealErrors(); return; }
+    const use =!!this.form.get('useThreshold')?.value;
     const draft = { useThreshold: use, threshold: use ? numberOrNull(this.form.get('threshold')?.value) : null };
     const result = await this.submit<StockCountSettingResultDTO>(this.intent, draft, (requestId) => this.service.setThreshold({ ...draft, requestId }), (saved) => (saved?.threshold ?? null) === draft.threshold);
     if (!result.done) return;

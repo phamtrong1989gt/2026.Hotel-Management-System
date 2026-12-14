@@ -1,12 +1,14 @@
 // stock-count.write-base.ts — khung CHUNG của các hộp GHI của phiếu kiểm kê (M2 lập phiếu, M3 phiếu, M5 màn duyệt, hộp Duyệt / Từ chối, M6 ngưỡng): gửi MỘT lệnh theo ý định (RequestIntent — lessons #22),
 // phân loại kết cục (ERR-DUP chỉ là thành công khi đúng lần đang làm; ERR-STATE / ERR-DAY ⇒ g-note + nút Tải lại), dừng NGAY sau await khi hộp đóng / khách sạn đổi / hộp «bỏ thay đổi» đang mở (lessons #25),
 // hộp xác nhận ngắn của lõi (ConfirmationDialogComponent). KHÔNG @Component ở lớp nền; mỗi hộp con khai template riêng.
-import { DestroyRef, Injector } from '@angular/core';
+import { DestroyRef, ElementRef, Injector } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, firstValueFrom } from 'rxjs';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { StockCountDTO } from './stock-count.model';
 import { StockCountService } from './stock-count.service';
@@ -35,6 +37,24 @@ export abstract class StockCountWriteBase extends BaseDialogModuleComponent<Stoc
   protected constructor(injector: Injector, dialogRef: MatDialogRef<any>) {
     super(injector, StockCountService, dialogRef);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
+    this.hostElement = injector.get(ElementRef);
+  }
+
+  /** Phần tử gốc của hộp — vùng `focusFirstInvalid` tìm ô lỗi đầu. */
+  private readonly hostElement: ElementRef<HTMLElement>;
+
+  /** Bộ của LÕI cho nút tự dựng (doc-v3 form-standard-validation): hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU theo DOM (`focusFirstInvalid`). Nút chính của hộp KHÔNG khoá theo lỗi ô — chỉ theo trạng thái (đang gửi / chưa có ngày hệ thống…). */
+  protected async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
+  }
+
+  /** Như {@link revealErrors} cho một form khác `this.form` (ô số đếm theo dòng của M3): hiện lỗi mọi ô rồi đưa con trỏ tới ô lỗi đầu. */
+  protected async revealFormErrors(form: AbstractControl): Promise<void> {
+    form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
   }
 
   /** Khách sạn lúc mở hộp. */

@@ -26,8 +26,6 @@ export const STOCK_COUNT_DRAFT_LINES_MAX = 100;
 export const STOCK_COUNT_STATUS = { Draft: 0, PendingApproval: 1, Posted: 2, Rejected: 3 } as const;
 /** Thứ tự chip M1 (Tất cả · Nháp · Chờ duyệt · Đã ghi · Từ chối — UI-12-04-8). */
 export const STOCK_COUNT_LIST_ORDER: readonly number[] = [0, 1, 2, 3];
-/** Thứ tự chip M4 (Chờ duyệt · Đã ghi · Từ chối — mặc định Chờ duyệt, UI-12-06-6). */
-export const STOCK_COUNT_REVIEW_ORDER: readonly number[] = [1, 2, 3];
 /** Khoá i18n của trạng thái phiếu. */
 export const STOCK_COUNT_STATUS_KEYS: Record<number, string> = { 0: 'draft', 1: 'pending', 2: 'posted', 3: 'rejected' };
 
@@ -57,7 +55,7 @@ export const STOCK_COUNT_RESULT = {
 
 export interface MinUserRef { id: number; userName?: string; displayName?: string }
 
-/** Một dòng M1 / M4 (StockCountDTO). */
+/** Một dòng M1 (StockCountDTO). */
 export interface StockCountDTO {
   id: number;
   countDate: string;
@@ -94,6 +92,10 @@ export interface StockCountDetailDTO extends StockCountDTO {
   canResolve: boolean;
   resolveBlockedMessage: string | null;
   currentThreshold: number | null;
+  /** Số dòng có lệch đang hiện ở màn xem (R-12-06-36; null = phiếu Nháp). */
+  viewDiffLineCount: number | null;
+  /** Số dòng vượt ngưỡng (null = phiếu Nháp). */
+  overThresholdLineCount: number | null;
 }
 
 /** Một dòng lưới M3 / M5 (StockCountLineDTO). */

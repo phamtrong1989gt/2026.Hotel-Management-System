@@ -29,7 +29,7 @@ root:
     permission: Index
     query: "StockCountSearchPagedCommand"
     response: List<StockCountDTO>
-    note: "M4 — F-12-06 (R-12-06-31, 32). CHỈ phiếu đã gửi duyệt (SubmittedUser có giá trị — Chờ duyệt / Đã ghi sau duyệt / Từ chối) [AI-PROPOSED]; cùng tham số SearchPaged; sắp mặc định SubmittedDate TĂNG dần rồi Id. Chip mặc định Chờ duyệt do màn đặt (statusChips.default)."
+    note: "M4 — F-12-06 (R-12-06-31, 32). CHỈ phiếu đã gửi duyệt (SubmittedUser có giá trị — Chờ duyệt / Đã ghi sau duyệt / Từ chối) [AI-PROPOSED]; cùng tham số SearchPaged; sắp mặc định SubmittedDate TĂNG dần rồi Id. [dev duyệt 2026-12-14] (L1) giao diện không còn gọi (danh sách duyệt gộp vào M1); endpoint giữ nguyên."
 
   - action: CountReview
     method: GET
@@ -37,14 +37,14 @@ root:
     permission: Index
     query: "StockCountSearchPagedCommand"
     response: List<StatusCountDTO<EStockCountStatus>>
-    note: "Hàng chip của M4: Chờ duyệt · Đã ghi · Từ chối (Tất cả đầu) trên tập SearchReview trừ Status."
+    note: "Hàng chip của M4: Chờ duyệt · Đã ghi · Từ chối (Tất cả đầu) trên tập SearchReview trừ Status. [dev duyệt 2026-12-14] (L1) giao diện không còn gọi; endpoint giữ nguyên."
 
   - action: GetById
     method: GET
     route: GetById/{id}
     permission: Detail
     response: StockCountDetailDTO
-    note: "M3 / M5 — đầu phiếu + đếm dòng (LineCount · PendingLineCount · MissingCountLineCount · StockChangedLineCount · DoneLineCount), SystemDate, IsOverdue, CanResolve + ResolveBlockedMessage (người lập / người gửi — R-12-06-4, 6; quá ngày — R-12-06-8, 9), CurrentThreshold (CF-21 hiện tại). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+    note: "M3 / M5 — đầu phiếu + đếm dòng (LineCount · PendingLineCount · MissingCountLineCount · StockChangedLineCount · DoneLineCount), SystemDate, IsOverdue, CanResolve + ResolveBlockedMessage (người lập / người gửi — R-12-06-4, 6; quá ngày — R-12-06-8, 9), CurrentThreshold (CF-21 hiện tại). [dev duyệt 2026-12-14] Phiếu không phải Nháp thêm ViewDiffLineCount (dòng có lệch đang hiện khác 0) và OverThresholdLineCount (dòng có cờ OverThreshold) tính bằng đúng điều kiện của bộ lọc SearchLines (R-12-06-36); phiếu Nháp trả null (đếm mù). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
 
   - action: GetFormContext
     method: GET
@@ -75,7 +75,7 @@ root:
     permission: Edit                            # thao tác con của K60 (DEV CHỐT 5)
     body: SaveStockCountDraftCommand
     response: StockCountSaveResultDTO
-    note: "Lưu nháp theo trang (R-12-04-18, 35). TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE, lưu) → phiếu phải Nháp (NOT_SUPPORTED) → Lines ≤ 100, LineId không trùng, thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi → CountedQuantity null hoặc 0…9,999,999.999 ≤ 3 số lẻ («Số đếm phải từ 0 đến 9,999,999.999», field Lines[i].CountedQuantity) → Note (cắt) ≤ 400 («Ghi chú dòng tối đa 400 ký tự.») → UPDATE dòng đổi + UpdatedDate phiếu → nhật ký một dòng mỗi trường đổi → CommandRequest OK }. Không ghi StockMovement."
+    note: "Lưu nháp theo trang (R-12-04-18, 35). TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE, lưu) → phiếu phải Nháp (NOT_SUPPORTED) → Lines ≤ 100, LineId không trùng, thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi → CountedQuantity null hoặc 0…9,999,999.999 ≤ 3 số lẻ («Số đếm phải từ 0 đến 9.999.999,999», field Lines[i].CountedQuantity) → Note (cắt) ≤ 400 («Ghi chú dòng tối đa 400 ký tự.») → UPDATE dòng đổi + UpdatedDate phiếu → nhật ký một dòng mỗi trường đổi → CommandRequest OK }. Không ghi StockMovement."
 
   - action: AddLine
     method: POST
@@ -169,15 +169,15 @@ children:
         permission: Detail
         query: "StockCountLineSearchCommand"
         response: "List<StockCountLineDTO>"
-        note: "Lưới dòng của M3 / M5 (R-12-04-44, R-12-06-10; R88). Bắt buộc StockCountId; Key (Mã / Tên sản phẩm) · Result (chuỗi nối phẩy, binder A-131); Id tăng dần; 50 / tối đa 100. Phiếu khách sạn khác / không còn ⇒ «Dữ liệu không tồn tại». Phiếu Nháp: dòng Result = Chưa ghi ⇒ ExpectedStock / ExpectedDifference / DifferenceValue / OverThreshold = null, StockHidden = true (DEV CHỐT 1; A-139 (3) ẩn theo Kết quả). Phiếu Chờ duyệt: CurrentStock (tồn hiện tại tại ngày hệ thống, MỘT câu GROUP BY) + CurrentDifference + CurrentDifferenceValue + StockDiffers cho dòng cần ghi (R-12-06-10). Giá trị lệch = |lệch| × UnitPrice làm tròn nửa lên về đồng."
+        note: "Lưới dòng của M3 / M5 (R-12-04-44, R-12-06-10; R88). Bắt buộc StockCountId; Key (Mã / Tên sản phẩm) · Result (chuỗi nối phẩy, binder A-131); Id tăng dần; 50 / tối đa 100. Phiếu khách sạn khác / không còn ⇒ «Dữ liệu không tồn tại». Phiếu Nháp: dòng Result = Chưa ghi ⇒ ExpectedStock / ExpectedDifference / DifferenceValue / OverThreshold = null, StockHidden = true (DEV CHỐT 1; A-139 (3) ẩn theo Kết quả). Phiếu Chờ duyệt: CurrentStock (tồn hiện tại tại ngày hệ thống, MỘT câu GROUP BY) + CurrentDifference + CurrentDifferenceValue + StockDiffers cho dòng cần ghi (R-12-06-10). Giá trị lệch = |lệch| × UnitPrice làm tròn nửa lên về đồng. [dev duyệt 2026-12-14] Phiếu Đã ghi: DifferenceValue tính theo Difference (lệch đã ghi), Difference trống ⇒ DifferenceValue null; phiếu khác: theo ExpectedDifference. OverThreshold không đổi. [dev duyệt 2026-12-14] Lọc thêm: NotCounted (dòng Chưa ghi / Tồn đã đổi có CountedQuantity trống — cùng điều kiện MissingCountLineCount) · HasDifference (lệch đang hiện ở màn xem khác 0: Đã ghi = Difference; Từ chối = số đếm − ExpectedStock; Chờ duyệt = số đếm − tồn hiện tại) · OverThreshold (đúng cờ OverThreshold của dòng) — lọc ở máy chủ rồi mới phân trang; dòng đang ẩn tồn không bao giờ khớp HasDifference / OverThreshold (R-12-04-44, R-12-06-36)."
 
 commandVariants:
   StockCountSearchPagedCommand:
     purpose: "Tham số M1 / M4: Id · Status (nối phẩy) · WarehouseId (nối phẩy) · DateFrom · DateTo + PageIndex · PageSize · SortBy · SortType"
     fields: [Id, Status, WarehouseId, DateFrom, DateTo]
   StockCountLineSearchCommand:
-    purpose: "Tham số lưới dòng: StockCountId (bắt buộc) · Key · Result (nối phẩy) + phân trang"
-    fields: [StockCountId, Key, Result]
+    purpose: "Tham số lưới dòng: StockCountId (bắt buộc) · Key · Result (nối phẩy) · NotCounted · HasDifference · OverThreshold [dev duyệt 2026-12-14] + phân trang"
+    fields: [StockCountId, Key, Result, NotCounted, HasDifference, OverThreshold]
   StockCountProductLookupCommand:
     purpose: "Ô chọn sản phẩm: Key (tuỳ chọn) · StockCountId (tuỳ chọn — bỏ sản phẩm đã có dòng)"
     fields: [Key, StockCountId]
@@ -217,7 +217,7 @@ dtoVariants:
     fields: [Id, CountDate, WarehouseId, WarehouseName, WarehouseActive, Status, Reason, LineCount, DiffLineCount, IsOverdue, ThresholdAtSubmit, CreatedDate, CreatedUser, CreatedUserObject, SubmittedUser, SubmittedUserObject, SubmittedDate, ResolvedUser, ResolvedUserObject, ResolvedDate, ResolveNote, UpdatedDate, UpdatedUser]
   StockCountDetailDTO:
     purpose: "Đầu phiếu M3 / M5: StockCountDTO + đếm dòng + ngày hệ thống + quyền quyết định của người xem"
-    fields: [PendingLineCount, MissingCountLineCount, StockChangedLineCount, DoneLineCount, SystemDate, CanResolve, ResolveBlockedMessage, CurrentThreshold]
+    fields: [PendingLineCount, MissingCountLineCount, StockChangedLineCount, DoneLineCount, SystemDate, CanResolve, ResolveBlockedMessage, CurrentThreshold, ViewDiffLineCount, OverThresholdLineCount]
   StockCountLineDTO:
     purpose: "Một dòng lưới M3 / M5"
     fields: [Id, StockCountId, ProductId, ProductCode, ProductName, UnitName, ExpectedStock, CountedQuantity, UnitPrice, Result, StockAtPosting, Difference, StockMovementId, ResultMessage, Note, StockHidden, ExpectedDifference, DifferenceValue, OverThreshold, CurrentStock, CurrentDifference, CurrentDifferenceValue, StockDiffers, UpdatedDate]

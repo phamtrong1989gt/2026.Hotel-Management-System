@@ -1,0 +1,32 @@
+<g-simple-table [columns]="columns" [rows]="lines" [trackBy]="trackBy" [rowTone]="rowTone" [sttOffset]="sttOffset" [emptyText]="emptyText" caption="stock-count.form.lines" dense fixed>
+  <ng-template gSimpleCell="product" let-row>
+    <div class="g-text--strong g-text--truncate" [attr.title]="row.productName + ' (' + row.productCode + ')'">
+      @if (edited.has(row.id)) { <span class="g-text--warn" [attr.title]="'stock-count.form.unsavedRow' | translate">● </span> }{{ row.productName }} ({{ row.productCode }})
+    </div>
+    <!-- kết quả máy chủ ghi cho dòng sau Ghi / Duyệt dở dang (F-12-04 bước 6) -->
+    @if (row.resultMessage) { <div class="g-text--warn" [attr.title]="row.resultMessage">{{ row.resultMessage }}</div> }
+  </ng-template>
+  <ng-template gSimpleCell="counted" let-row>
+    @if (countOptions[row.id]; as options) {
+      <div [attr.data-count]="row.id" (keydown.enter)="focusNext($event)">
+        <ct-money class="input-sm mb-0 sc-count" [options]="options" [maxDecimals]="3" [currency]="''" />
+      </div>
+    } @else {
+      {{ qty(row.countedQuantity) }}
+    }
+  </ng-template>
+  <ng-template gSimpleCell="note" let-row>
+    @if (countOptions[row.id]) {
+      <ct-textbox class="input-sm mb-0" [plain]="true" [label]="''" [maxlength]="noteMax" [ngModel]="notes.get(row.id) ?? row.note ?? ''"
+        (ngModelChange)="noteChange.emit({ line: row, value: $event })" />
+    } @else {
+      {{ row.note || '—' }}
+    }
+  </ng-template>
+  <ng-template gSimpleCell="action" let-row>
+    @if (countOptions[row.id]) {
+      <g-button type="text" size="sm" color="neutral" shape="circle" iconOnly icon="delete_outline" [ariaLabel]="('stock-count.form.removeLine' | translate) + ' — ' + row.productName"
+        [matTooltip]="'stock-count.form.removeLine' | translate" (click)="remove.emit(row)" />
+    }
+  </ng-template>
+</g-simple-table>

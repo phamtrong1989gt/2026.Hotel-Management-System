@@ -59,7 +59,7 @@ public class StockCountLineDTO
     /// <summary>Lệch dự kiến = số đếm − tồn lúc bắt đầu đếm (Tồn đã đổi: số đếm − tồn lúc ghi = «Lệch mới»).</summary>
     public decimal? ExpectedDifference { get; set; }
 
-    /// <summary>Giá trị lệch = |lệch dự kiến| × đơn giá, làm tròn về đồng.</summary>
+    /// <summary>Giá trị lệch = |lệch| × đơn giá, làm tròn về đồng: phiếu Đã ghi theo lệch ĐÃ GHI (không ghi gì ⇒ trống), phiếu khác theo lệch dự kiến.</summary>
     public decimal? DifferenceValue { get; set; }
 
     /// <summary>Vượt ngưỡng CF-21 (ngưỡng lúc gửi với phiếu đã gửi; ngưỡng hiện tại với phiếu Nháp).</summary>

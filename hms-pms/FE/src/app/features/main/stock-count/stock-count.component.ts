@@ -1,25 +1,31 @@
-// stock-count.component.ts — M1 «Danh sách phiếu kiểm kê» (screens.yaml StockCountList, type: list; F-12-04 M1; route `stock-count` = RouterLink của sso-113).
-// Đầu trang: «Lập phiếu» (quyền Create; khoá + dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày — R-12-04-9) · «Duyệt phiếu» (mở M4) · Lịch sử · trợ giúp. Hàng chip Trạng thái kèm số (Count), mặc định Tất cả.
+// stock-count.component.ts — M1 «Danh sách phiếu kiểm kê» (screens.yaml StockCountList, type: list; F-12-04 M1; route `stock-count` = RouterLink của sso-113). MỘT danh sách cho cả đếm và duyệt (dev duyệt 2026-12-14, L1).
+// Đầu trang: «Lập phiếu» (quyền Create; khoá + dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày — R-12-04-9) · «Đặt ngưỡng» (StockSetting/Edit — controller ẨN, DEV CHỐT 6) · Lịch sử · trợ giúp. Dải ngưỡng CF-21. Hàng chip Trạng thái kèm số (Count), mặc định Tất cả.
 // Cột hiện 8 (STT + 7); ẩn: Người lập · Người gửi · Người duyệt · Ngày tạo. Số dòng lệch của phiếu Nháp «—» (đếm mù — DEV CHỐT 1). KHÔNG Excel, KHÔNG chọn dòng / hàng loạt (UI-12-04-9).
-// Mở từ màn tồn kho #38 (`?productId=&warehouseId=`) ⇒ mở M2 điền sẵn (R-12-04-8). Lối sửa NA-27 (`?id=`) ⇒ lọc số phiếu + mở M3. THEO KHÁCH SẠN (H1): đổi vai trò ⇒ bỏ lọc kho, nạp lại kho / ngày hệ thống.
+// Cột «Hành động» theo trạng thái: Đếm (Nháp) · Duyệt (Chờ duyệt, có quyền Duyệt / Từ chối) · Xem. Nháp ⇒ màn đếm M3; trạng thái khác ⇒ màn xem M5.
+// Mở từ màn tồn kho #38 (`?productId=&warehouseId=`) ⇒ mở M2 điền sẵn (R-12-04-8). `?id=` (lối sửa NA-27, và `stock-count/approve?id=` chuyển hướng tới) ⇒ lọc số phiếu + mở đúng hộp theo trạng thái thật.
+// THEO KHÁCH SẠN (H1): đổi vai trò ⇒ bỏ lọc kho, nạp lại kho / ngày hệ thống.
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
-  BaseMainModuleComponent, TableColumnConfig, col, colStt, colAction, pageBtn, rowBtn, cellText, cellDate, cellPill, cellUser, cellCreatedDate, findNumber, findDateRange,
+  BaseMainModuleComponent, TableColumnConfig, col, colStt, colAction, pageBtn, cellText, cellDate, cellPill, cellUser, cellCreatedDate, findNumber, findDateRange,
 } from '@ui/base/base-main-module.component';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { StatusOption } from '@ui/status-chips';
 import type { ContextChange } from '@core/services/role-context.service';
 import {
-  STOCK_COUNT_LIST_ORDER, STOCK_COUNT_PAGE_SIZE, STOCK_COUNT_ROLE_ACTIONS, STOCK_COUNT_STATUS_PILL, StockCountDTO, StockCountFormContextDTO, StockCountPrefill, StockCountSaveResultDTO,
+  STOCK_COUNT_LIST_ORDER, STOCK_COUNT_PAGE_SIZE, STOCK_COUNT_ROLE_ACTIONS, STOCK_COUNT_STATUS, STOCK_COUNT_STATUS_PILL, STOCK_SETTING_CONTROLLER, StockCountDTO, StockCountDetailDTO, StockCountFormContextDTO, StockCountPrefill,
+  StockCountSaveResultDTO,
 } from './stock-count.model';
 import { StockCountService } from './stock-count.service';
-import { dateOnly, idOrNull, prefillOf, statusKey } from './stock-count.util';
+import { StockCountListAction, dateOnly, formatDmy, idOrNull, listActionKind, prefillOf, statusKey } from './stock-count.util';
 import { dateRangeInvalid, failClosedRoleKeys } from '../stock-transfer/stock-transfer.util';
 import { StockCountCreateComponent } from './create/stock-count-create.component';
 import { StockCountFormComponent } from './form/stock-count-form.component';
+import { StockCountReviewDetailComponent } from './review-detail/stock-count-review-detail.component';
+import { StockCountThresholdComponent } from './threshold/stock-count-threshold.component';
 
 @Component({
   selector: 'app-stock-count',
@@ -37,13 +43,14 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('id', { width: '100px', codeLength: 8, cell: cellText('strong'), find: { ...findNumber(), param: 'id' } }),
-    col('countDate', { width: '150px', cell: cellDate(), find: { ...findDateRange(), param: 'date' } }),
-    // Ô lọc Kho chọn NHIỀU (#findTpl, khoá `<cột>_find`); `param` BẮT BUỘC (cột hiện tên kho — lessons #23).
-    col('warehouseId', { field: 'warehouseName', width: '180px', sortable: false, cell: cellText(), find: { ...findNumber(), param: 'warehouseId' } }),
-    col('status', { cell: cellPill(STOCK_COUNT_STATUS_PILL), find: { type: 'select', items: () => this.statusOptions, isNumber: true, multi: true, param: 'status' } }),
-    col('reason', { width: '280px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
-    col('lineCount', { width: '100px', sortable: false, cell: cellText() }),
-    col('diffLineCount', { width: '120px', sortable: false, cell: cellText() }),
+    col('countDate', { width: '170px', cell: cellDate(), find: { ...findDateRange(), param: 'date' } }),
+    // Ô lọc Kho chọn NHIỀU, danh sách nạp sẵn từ GetFormContext; `param` BẮT BUỘC (cột hiện tên kho — lessons #23).
+    col('warehouseId', { field: 'warehouseName', width: '140px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.warehouseFilterOptions, isNumber: true, multi: true, param: 'warehouseId' } }),
+    // WIDTH-OK: độ rộng lõi tự tính (~127px) cắt «Chờ duyệt» ở ô lọc (decisions #25)
+    col('status', { width: '160px', cell: cellPill(STOCK_COUNT_STATUS_PILL), find: { type: 'select', items: () => this.statusOptions, isNumber: true, multi: true, param: 'status' } }),
+    col('reason', { width: '150px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
+    col('lineCount', { width: '90px', sortable: false, cell: cellText() }),
+    col('diffLineCount', { width: '110px', sortable: false, cell: cellText() }),
     col('createdUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('createdUserObject') }),
     col('submittedUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('submittedUserObject') }),
     col('resolvedUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('resolvedUserObject') }),
@@ -117,7 +124,7 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
     if (this.openId !== null) {
       const id = this.openId;
       this.openId = null;
-      this.openCount({ id } as StockCountDTO);
+      this.openById(id);
     } else if (this.prefill) {
       const prefill = this.prefill;
       this.prefill = null;
@@ -159,35 +166,51 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
   /** Khách sạn chưa có ngày hệ thống (dải thông tin, khoá Lập phiếu). */
   get noSystemDate(): boolean { return !!this.context && !this.context.systemDate; }
 
+  /** Đang lọc theo chip trạng thái (chip không tính vào `hasActiveFilter`) ⇒ trang rỗng không được nói «chưa có phiếu». */
+  get statusEmptyKey(): string | null {
+    const raw = (this.params as Record<string, unknown> | undefined)?.['status'];
+    const ids = (Array.isArray(raw) ? raw : raw === undefined || raw === null || raw === '' ? [] : String(raw).split(',')).map(Number);
+    if (ids.length === 0) return null;
+    return ids.length === 1 && ids[0] === STOCK_COUNT_STATUS.PendingApproval ? 'stock-count.review.empty' : 'stock-count.emptyFiltered';
+  }
+
   /** Số dòng lệch: «—» cho phiếu Nháp (đếm mù). */
   diffText(row: StockCountDTO): string { return row.diffLineCount === null || row.diffLineCount === undefined ? '—' : String(row.diffLineCount); }
 
-  readonly runSearch = (): void => this.search();
+  /** Ngày đếm dd/MM/yyyy (kèm pill «Quá ngày» ở ô khi phiếu Chờ duyệt đã qua ngày). */
+  countDateText(row: StockCountDTO): string { return formatDmy(row.countDate); }
 
-  /** Tên tham số lọc của một cột (ưu tiên `find.param`). */
-  findKey(col: any): string { return col?.find?.param || this.getParamKey(col); }
-
-  /** Ghi giá trị một ô lọc vào `params` (khoảng ngày do ô khoảng của lõi giữ Từ ≤ Đến; `searchPage` vẫn chặn khoảng sai trước khi gọi máy chủ). */
-  setFindValue(col: any, value: unknown): void {
-    (this.params as any)[this.findKey(col)] = value;
+  /** Dải ngưỡng duyệt hiện tại (F-12-06). */
+  get thresholdText(): string {
+    const t = this.context?.threshold;
+    return t === null || t === undefined
+      ? this.translate.instant('stock-count.review.noThreshold')
+      : this.translate.instant('stock-count.review.threshold', { value: formatMoneyVi(t) });
   }
 
-  /** Nút trang: Lập phiếu (Create) · Duyệt phiếu (M4) · Lịch sử · chung · trợ giúp. KHÔNG Xuất / Nhập Excel. */
+  /** Quyền đặt ngưỡng: `StockSetting/Edit` (controller ẨN — DEV CHỐT 6); RoleAction chưa có ⇒ ẩn (fail-closed). */
+  get canSetThreshold(): boolean {
+    const actions = (this.categoryData?.roleControllers ?? []).find((m: any) => m.id === STOCK_SETTING_CONTROLLER)?.roleActions ?? [];
+    const edit = actions.find((a: any) => a.actionName === 'Edit');
+    return !!edit?.hashRole && this.hasRole(edit.hashRole);
+  }
+
+  /** Nút trang: Lập phiếu (Create) · Đặt ngưỡng (StockSetting/Edit) · Lịch sử · chung · trợ giúp. KHÔNG Xuất / Nhập Excel. */
   get pageActions() {
     return [
       pageBtn('fact_check', this.translate.instant('stock-count.create.button'), () => this.openCreate(null), { role: this.roleKey.Create, primary: true, out: true, disabled: this.noSystemDate } as any),
-      pageBtn('verified', this.translate.instant('stock-count.review.button'), () => this.openReview(), { role: this.roleKey.Index, out: true }),
+      ...(this.canSetThreshold ? [pageBtn('tune', this.translate.instant('stock-count.threshold.button'), () => this.openThreshold(), { out: true })] : []),
       this.historyPageAction,
       ...this.basePageActions,
       this.baseHelpAction,
     ];
   }
 
-  /** Cột tác vụ «Mở phiếu» (quyền Detail) — bấm đúp cũng mở. */
-  get rowActions() {
-    return [
-      rowBtn('open_in_new', (el: StockCountDTO) => this.openCount(el), { label: this.translate.instant('stock-count.open'), tooltip: this.translate.instant('stock-count.open'), role: this.roleKey.Detail, out: true }),
-    ];
+  /** Chữ nút dòng: Đếm / Duyệt / Xem theo trạng thái và quyền (L2). */
+  actionKind(row: StockCountDTO): StockCountListAction {
+    return listActionKind(row.status, {
+      count: this.hasRole(this.roleKey.Edit) || this.hasRole(this.roleKey.Post), resolve: this.hasRole(this.roleKey.Approve) || this.hasRole(this.roleKey.Reject),
+    });
   }
 
   /** M2 lập phiếu; thành công ⇒ mở M3 của phiếu vừa lập. */
@@ -199,14 +222,46 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
     }, { prefill });
   }
 
-  /** M3 phiếu kiểm kê (dialog-3xl); đóng ⇒ nạp lại lưới. */
-  openCount(row: Pick<StockCountDTO, 'id'> | null): void {
+  /** Một cửa mở phiếu (quyền Detail): Nháp ⇒ màn đếm; trạng thái khác ⇒ màn xem. */
+  openRow(row: StockCountDTO | null): void {
     if (!row || !this.hasRole(this.roleKey.Detail)) return;
-    super.openEditDialog(StockCountFormComponent, row as StockCountDTO, 'dialog-3xl', () => this.search(), { moduleName: this.moduleName }, { disableClose: true } as any);
+    if (row.status === STOCK_COUNT_STATUS.Draft) this.openCount(row);
+    else this.openView(row);
   }
 
-  /** M4 danh sách phiếu để duyệt. */
-  openReview(): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count', 'approve']);
+  /** Mở từ `?id=`: đọc đầu phiếu lấy trạng thái thật rồi mở đúng hộp; đọc lỗi ⇒ màn đếm (hộp tự báo «không còn»). */
+  private openById(id: number): void {
+    if (!this.hasRole(this.roleKey.Detail)) return;
+    this.service.detail(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<StockCountDetailDTO>(res) : null;
+        if (dto) this.openRow(dto);
+        else this.openCount({ id } as StockCountDTO);
+      },
+      error: () => this.openCount({ id } as StockCountDTO),
+    });
+  }
+
+  /** M3 phiếu kiểm kê đang đếm (dialog-3xl); đóng ⇒ nạp lại lưới. Kết quả `view` = phiếu đã rời Nháp ⇒ mở màn xem (L8). */
+  openCount(row: Pick<StockCountDTO, 'id'>): void {
+    if (!this.hasRole(this.roleKey.Detail)) return;
+    super.openEditDialog(StockCountFormComponent, row as StockCountDTO, 'dialog-3xl', (result: unknown) => {
+      this.search();
+      if (result === 'view') this.openView(row);
+    }, { moduleName: this.moduleName });
+  }
+
+  /** M5 màn xem / duyệt (fullscreen); đóng ⇒ nạp lại lưới + chip. */
+  openView(row: Pick<StockCountDTO, 'id'>): void {
+    if (!this.hasRole(this.roleKey.Detail)) return;
+    super.openEditDialog(StockCountReviewDetailComponent, row as StockCountDTO, 'dialog-fullscreen', () => this.search(), { moduleName: this.moduleName });
+  }
+
+  /** M6 đặt ngưỡng; lưu xong ⇒ cập nhật dải ngưỡng. */
+  openThreshold(): void {
+    super.openEditDialog(StockCountThresholdComponent, null, 'dialog-md', (saved: { threshold?: number | null } | null) => {
+      if (saved && typeof saved === 'object' && this.context) this.context = { ...this.context, threshold: saved.threshold ?? null };
+      this.cdr.markForCheck();
+    }, { threshold: this.context?.threshold ?? null });
   }
 }

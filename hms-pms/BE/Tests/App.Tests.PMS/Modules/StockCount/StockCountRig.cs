@@ -94,10 +94,10 @@ public sealed class StockCountRig : IDisposable
     }
 
     /// <summary>Gieo một dòng phiếu.</summary>
-    public int Line(int countId, int productId, decimal expected, decimal? counted, decimal unitPrice = 0m, EStockCountLineResult result = EStockCountLineResult.NotPosted, int hotelId = 1, decimal? stockAtPosting = null)
+    public int Line(int countId, int productId, decimal expected, decimal? counted, decimal unitPrice = 0m, EStockCountLineResult result = EStockCountLineResult.NotPosted, int hotelId = 1, decimal? stockAtPosting = null, decimal? difference = null)
         => Stock.Base.SeedRaw("StockCountLine",
             ("StockCountId", countId), ("HotelId", hotelId), ("ProductId", productId), ("ExpectedStock", Number(expected)), ("CountedQuantity", counted is { } c ? Number(c) : null),
-            ("UnitPrice", Number(unitPrice)), ("Result", (int)result), ("StockAtPosting", stockAtPosting is { } s ? Number(s) : null), ("CreatedDate", Stamp), ("CreatedUser", Creator));
+            ("UnitPrice", Number(unitPrice)), ("Result", (int)result), ("StockAtPosting", stockAtPosting is { } s ? Number(s) : null), ("Difference", difference is { } d ? Number(d) : null), ("CreatedDate", Stamp), ("CreatedUser", Creator));
 
     /// <summary>Đặt CF-21 của khách sạn 1 (một dòng StockSetting).</summary>
     public void Threshold(decimal? value)

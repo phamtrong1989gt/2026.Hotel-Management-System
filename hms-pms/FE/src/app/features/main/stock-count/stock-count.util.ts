@@ -149,9 +149,81 @@ export function rejectAllowed(detail: Pick<StockCountDetailDTO, 'status' | 'canR
   return detail.status === STOCK_COUNT_STATUS.PendingApproval && detail.canResolve;
 }
 
-/** Ghi phiếu bật (R-12-04-9, 15, 20): Nháp, có ngày hệ thống, có dòng, không dòng cần ghi thiếu số đếm, không sửa dở sai. */
-export function postAllowed(detail: Pick<StockCountDetailDTO, 'status' | 'systemDate' | 'lineCount' | 'missingCountLineCount'>, invalidEdit: boolean): boolean {
-  return detail.status === STOCK_COUNT_STATUS.Draft && !!detail.systemDate && detail.lineCount > 0 && detail.missingCountLineCount === 0 && !invalidEdit;
+/** Nút Ghi phiếu bật (R-12-04-9, 20): Nháp, có ngày hệ thống, có dòng. Thiếu hoặc sai số đếm KHÔNG khoá nút — bấm thì chỉ ra ô lỗi (dev duyệt 2026-12-14, L6). */
+export function postAllowed(detail: Pick<StockCountDetailDTO, 'status' | 'systemDate' | 'lineCount'>): boolean {
+  return detail.status === STOCK_COUNT_STATUS.Draft && !!detail.systemDate && detail.lineCount > 0;
+}
+
+/** Số dòng còn chưa đếm kể cả số vừa gõ chưa lưu: số của máy chủ, chỉnh theo bản sửa của các dòng cần ghi đang hiện (R-12-04-15). */
+export function missingNow(serverMissing: number, lines: readonly Pick<StockCountLineDTO, 'id' | 'countedQuantity' | 'result'>[], edits: ReadonlyMap<number, LineEdit>): number {
+  let missing = serverMissing;
+  for (const line of lines) {
+    const edit = edits.get(line.id);
+    if (!edit || !needsPosting(line.result)) continue;
+    const saved = line.countedQuantity ?? null;
+    if (saved === null && edit.countedQuantity !== null) missing--;
+    else if (saved !== null && edit.countedQuantity === null) missing++;
+  }
+  return Math.max(0, missing);
+}
+
+/** Bộ lọc dòng của màn đếm (L4). */
+export type StockCountCountFilter = 'all' | 'missing' | 'changed';
+/** Bộ lọc dòng của màn xem (L4; «Tồn đã đổi» bổ sung 2026-12-14). */
+export type StockCountViewFilter = 'all' | 'diff' | 'changed' | 'over';
+
+/** Trang đang xem không còn dòng nào vì đã vượt trang cuối ⇒ số trang cuối cần nạp lại; còn lại null. */
+export function pageBeyondEnd(page: number, pageSize: number, total: number, rows: number): number | null {
+  if (rows > 0 || page <= 1) return null;
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  return last < page ? last : null;
+}
+
+/** Đang lọc «Chưa đếm»: các dòng của trang đang xem đã có số đếm rời khỏi tập lọc ở máy chủ, nên trang SAU phải lùi lại để không nhảy qua dòng chưa xem. */
+export function pageAfterCounted(target: number, current: number, pageSize: number, counted: number): number {
+  return target > current && counted > 0 ? Math.max(current, target - Math.ceil(counted / pageSize)) : target;
+}
+
+/** Tham số chung của một trang dòng (bỏ từ khoá trống). */
+function pageQuery(stockCountId: number, key: string, pageIndex: number, pageSize: number): Record<string, unknown> {
+  const q: Record<string, unknown> = { stockCountId, pageIndex, pageSize };
+  if (key.trim()) q['key'] = key.trim();
+  return q;
+}
+
+/** Tham số GET SearchLines của màn đếm: chip «Chưa đếm» = notCounted, «Tồn đã đổi» = result (R-12-04-44). */
+export function countLineQuery(stockCountId: number, filter: StockCountCountFilter, key: string, pageIndex: number, pageSize: number): Record<string, unknown> {
+  const q = pageQuery(stockCountId, key, pageIndex, pageSize);
+  if (filter === 'missing') q['notCounted'] = true;
+  if (filter === 'changed') q['result'] = STOCK_COUNT_LINE_RESULT.StockChanged;
+  return q;
+}
+
+/** Tham số GET SearchLines của màn xem: chip «Có lệch» = hasDifference, «Tồn đã đổi» = result, «Vượt ngưỡng» = overThreshold (R-12-06-36). */
+export function viewLineQuery(stockCountId: number, filter: StockCountViewFilter, key: string, pageIndex: number, pageSize: number): Record<string, unknown> {
+  const q = pageQuery(stockCountId, key, pageIndex, pageSize);
+  if (filter === 'diff') q['hasDifference'] = true;
+  if (filter === 'changed') q['result'] = STOCK_COUNT_LINE_RESULT.StockChanged;
+  if (filter === 'over') q['overThreshold'] = true;
+  return q;
+}
+
+/** Chữ nút dòng của danh sách. */
+export type StockCountListAction = 'count' | 'review' | 'view';
+
+/** Nút dòng theo trạng thái (L2): Nháp ⇒ «Đếm» (người được sửa / ghi); Chờ duyệt ⇒ «Duyệt» (người được Duyệt / Từ chối); còn lại ⇒ «Xem». */
+export function listActionKind(status: unknown, can: { count: boolean; resolve: boolean }): StockCountListAction {
+  if (status === STOCK_COUNT_STATUS.Draft && can.count) return 'count';
+  if (status === STOCK_COUNT_STATUS.PendingApproval && can.resolve) return 'review';
+  return 'view';
+}
+
+/** Đường dẫn cũ «…/stock-count/approve» (danh sách duyệt đã gộp — L1) → danh sách phiếu: có `?id=` ⇒ chỉ mang id (mở đúng phiếu theo trạng thái thật); không ⇒ lọc «Chờ duyệt». */
+export function stockCountApproveUrl(url: string): string {
+  const [path, query = ''] = url.split('?');
+  const id = idOrNull(new URLSearchParams(query).get('id'));
+  const base = path.replace(/\/approve\/?$/, '');
+  return id === null ? `${base}?status=${STOCK_COUNT_STATUS.PendingApproval}` : `${base}?id=${id}`;
 }
 
 /** Xoá phiếu nháp hiện (R-12-04-39): Nháp và chưa có dòng Đã ghi / Khớp / Bỏ qua. */
@@ -234,7 +306,8 @@ export function lineErrorsOf(lines: readonly { lineId: number; message: string |
 
 /** Kết cục một lần gõ ô Số đếm (A-139 (4)): ô báo lỗi (`moneyInput` của lõi, `countInvalid` của màn) ⇒ `bad`, GIỮ bản sửa cũ (không coi null của chuỗi xấu là «xoá số đếm» — lessons #18). */
 export function countInputState(value: unknown, errors: Record<string, unknown> | null | undefined): { bad: boolean; value: number | null } {
-  if (errors && Object.keys(errors).length > 0) return { bad: true, value: null };
+  // `countRequired` (ô trống sau khi bấm Ghi phiếu) không phải chuỗi xấu: xoá số đếm vẫn là một bản sửa.
+  if (errors && Object.keys(errors).some((k) => k !== 'countRequired')) return { bad: true, value: null };
   const n = numberOrNull(value);
   if (n === null && value !== null && value !== undefined && value !== '') return { bad: true, value: null };
   return countError(n) ? { bad: true, value: null } : { bad: false, value: n };

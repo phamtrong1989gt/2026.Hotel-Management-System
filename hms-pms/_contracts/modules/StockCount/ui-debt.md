@@ -1,6 +1,6 @@
 ---
 module: StockCount
-trang_thai: no            # no | dang-lam | da-tra
+trang_thai: dang-lam            # no | dang-lam | da-tra
 ghi_ngay: 2026-12-01
 tra_ngay:                 # điền khi da-tra
 ---

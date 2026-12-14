@@ -1,5 +1,5 @@
 <!-- create/stock-count-create.component.html — M2 «Hộp lập phiếu» (form-dialog create, dialog-md; ux/kinds/form-dialog). Đầu thân: ghi chú sau lệnh bị từ chối · lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống.
-     Footer: «Đóng» + «Lập phiếu» (khoá khi form sai / chưa có ngày hệ thống / đang xử lý); KHÔNG «Lập và thêm mới». -->
+     Footer: «Đóng» + «Lập phiếu» (khoá THEO TRẠNG THÁI: chưa có ngày hệ thống / đang xử lý; ô sai thì vẫn bấm được ⇒ hiện lỗi + nhảy tới ô lỗi đầu — đợt 4, 2026-12-09); KHÔNG «Lập và thêm mới». -->
 <g-dialog-header [data]="data" [title]="'stock-count.create.title' | translate" icon="fact_check" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
@@ -34,5 +34,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-count.close' | translate }}</g-button>
-  <g-button icon="fact_check" [disabled]="!canSave" (click)="save()">{{ 'stock-count.create.ok' | translate }}</g-button>
+  <g-button icon="fact_check" [disabled]="blocked" (click)="save()">{{ 'stock-count.create.ok' | translate }}</g-button>
 </mat-dialog-actions>

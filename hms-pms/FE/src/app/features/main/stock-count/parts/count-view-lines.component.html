@@ -1,0 +1,23 @@
+<g-simple-table [columns]="columns" [rows]="lines" [trackBy]="trackBy" [rowTone]="rowTone" [sttOffset]="sttOffset" emptyText="stock-count.form.noneMatched" caption="stock-count.form.lines" dense fixed>
+  <ng-template gSimpleCell="product" let-row>
+    <div class="g-text--strong g-text--truncate" [attr.title]="row.productName + ' (' + row.productCode + ') · ' + row.unitName">{{ row.productName }} ({{ row.productCode }}) <span class="g-text--muted">· {{ row.unitName }}</span></div>
+  </ng-template>
+  <ng-template gSimpleCell="current" let-row>
+    @if (row.stockDiffers) {
+      <mat-icon class="g-icon-baseline g-text--warn" [matTooltip]="'stock-count.review.stockDiffers' | translate: { from: qty(row.expectedStock), to: qty(row.currentStock) }"
+        [attr.aria-label]="'stock-count.review.stockDiffers' | translate: { from: qty(row.expectedStock), to: qty(row.currentStock) }" role="img">warning</mat-icon>
+    }
+    {{ qty(row.currentStock) }}
+  </ng-template>
+  <ng-template gSimpleCell="value" let-row>
+    @if (row.overThreshold) {
+      <span class="g-status g-status--sm g-status--warn" [matTooltip]="'stock-count.line.over' | translate"><mat-icon aria-hidden="true">priority_high</mat-icon>{{ money(row) }}</span>
+    } @else {
+      {{ money(row) }}
+    }
+  </ng-template>
+  <ng-template gSimpleCell="result" let-row>
+    <span class="g-status g-status--sm" [class.g-status--success]="row.result === 1" [class.g-status--warn]="!!row.resultMessage" [class.g-status--muted]="row.result !== 1 && !row.resultMessage" [attr.title]="row.resultMessage || null"><mat-icon aria-hidden="true">{{ row.result === 1 ? 'task_alt' : row.result === 2 ? 'done_all' : row.resultMessage ? 'warning' : 'remove_done' }}</mat-icon>{{ resultKey(row.result) | translate }}</span>
+    @if (row.resultMessage) { <div class="g-text--muted" [attr.title]="row.resultMessage">{{ row.resultMessage }}</div> }
+  </ng-template>
+</g-simple-table>
