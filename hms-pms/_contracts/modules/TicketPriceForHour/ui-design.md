@@ -1,6 +1,6 @@
 # UI/UX — TicketPriceForHour (làm lại màn «Giá theo giờ»)
 
-> **Trạng thái:** ĐÃ LÀM MÀN THẬT (dev chốt bản mẫu 2026-12-13, bản mẫu đã gỡ) · chỉnh UI 2026-12-13…14 (0b #6…#11, decisions #50…#53) · các dòng «chờ dev xem» chưa được dev xác nhận từng điểm. Nguồn: `_architecture/features/F-04-02-gia-theo-gio.md` (R-04-02-…), `modules/TicketPriceForHour/{screens.yaml,_session/decisions.md}`, màn thật đang chạy, ví dụ `doc-v3`. Nhìn ảnh: chưa (thiết kế từ mã + ví dụ sống; ảnh chụp bản mẫu ghi ở mục 7b).
+> **Trạng thái:** ĐÃ LÀM MÀN THẬT (dev chốt bản mẫu 2026-12-13, bản mẫu đã gỡ) · chỉnh UI 2026-12-13…14 (0b #6…#11, decisions #50…#53) · dev xem màn thật và chốt toàn màn 2026-12-14 (decisions #55) ⇒ các dòng «chờ dev xem» bên dưới đã hết chờ. Nguồn: `_architecture/features/F-04-02-gia-theo-gio.md` (R-04-02-…), `modules/TicketPriceForHour/{screens.yaml,_session/decisions.md}`, màn thật đang chạy, ví dụ `doc-v3`. Nhìn ảnh: chưa (thiết kế từ mã + ví dụ sống; ảnh chụp bản mẫu ghi ở mục 7b).
 
 ## 0. Vì sao màn này đi qua thiết kế
 | Màn | Loại | Tiêu chí PHỨC TẠP đạt | Số đo |

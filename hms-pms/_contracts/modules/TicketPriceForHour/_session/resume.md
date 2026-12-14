@@ -26,7 +26,7 @@
 
 ## Việc kế tiếp
 
-- Chờ dev xem màn và chốt: ô giá sai chỉ viền đỏ, câu lỗi ở chân thẻ (ui-design.md mục 3 — lệch luật chung); chốt xong thì đóng `ui-debt.md`.
+- Dev đã chốt màn 2026-12-14 (decisions #55); nợ UI/UX đã đóng (`MODULES.md` D-75).
 - Chờ dev thử trên CSDL dev: xoá bảng giá · lưu khi người khác vừa sửa · đổi khách sạn khi trang đang mở.
 - Việc còn lại (review độc lập, gộp phần dùng chung với màn phụ phí, dọn mã không ai gọi) ở `backlog.md`.
 
