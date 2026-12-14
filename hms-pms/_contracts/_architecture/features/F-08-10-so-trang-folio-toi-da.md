@@ -36,7 +36,7 @@ Chức năng KHÔNG thuộc key nào: ở tệp luồng `16_NEW_BusinessFlow.md`
 **Sửa và lưu** (M08-F10-EDIT)
 1. Người dùng đổi một hoặc nhiều giá trị rồi bấm Lưu (khoá khi một giá trị chưa hợp lệ hoặc đang xử lý).
 2. Máy chủ tra `RequestId` (đã có kết quả Thành công hoặc `ERR-STATE` thì trả kết quả cũ, không ghi lần hai), rồi so `ExpectedUpdatedDate` với dòng hiện có: người khác đã sửa, hoặc chưa có dòng lúc mở mà nay đã có, thì `ERR-STATE`, không ghi gì.
-3. Máy chủ kiểm `MaxPage` 1 đến 99, `MaxQuantity` 1 đến 9,999.999 (tối đa 3 chữ số thập phân); khi giảm `MaxPage` kiểm thêm trang lớn nhất đang có giao dịch hiệu lực của khách sạn. Sai thì chặn, giữ hộp, không ghi.
+3. Máy chủ kiểm `MaxPage` 1 đến 99, `MaxQuantity` 1 đến 9.999,999 (tối đa 3 chữ số thập phân); khi giảm `MaxPage` kiểm thêm trang lớn nhất đang có giao dịch hiệu lực của khách sạn. Sai thì chặn, giữ hộp, không ghi.
 4. Hợp lệ: trong MỘT giao dịch, chưa có dòng thì tạo dòng (lưu lần đầu), có dòng thì cập nhật cả ba giá trị cùng một lần; điền cột kiểm toán; lưu kết quả ở `CommandRequest`; lõi ghi nhật ký cùng giao dịch.
 5. Đóng hộp. Từ lúc đó các hộp ghi, huỷ, chuyển lấy số trang tối đa mới cho thao tác mới; giao dịch cũ không đổi.
 
@@ -49,7 +49,7 @@ Chức năng KHÔNG thuộc key nào: ở tệp luồng `16_NEW_BusinessFlow.md`
 | R-08-10-4 | `MaxPage` (CF-08) là bắt buộc, số nguyên từ 1 đến 99, mặc định 6; giá trị 100 bị loại vì trang 100 dành riêng cho giao dịch đã huỷ; sai thì chặn "Số trang tối đa phải là số nguyên từ 1 đến 99". Ràng buộc `CK_FolioSetting_MaxPage` của CSDL là lưới an toàn. | BR-M08-109, CF-08, Q-63 |
 | R-08-10-5 | `MaxPage` là số bill (trang) chọn được của một Folio; dùng bao nhiêu trang do người ghi chọn, hệ thống KHÔNG tự tạo trang theo số khách. Hộp thoại hiện hướng dẫn nguyên văn: "Mỗi trang là một bill của Folio; muốn mỗi người trả riêng một bill thì đặt số trang tối đa không nhỏ hơn số bill cần dùng." | BR-M08-109, D36 |
 | R-08-10-6 | Đổi `MaxPage` chỉ áp cho thao tác mới, KHÔNG đổi `Page` của giao dịch cũ. Giảm `MaxPage` xuống thấp hơn trang lớn nhất đang có giao dịch hiệu lực (chưa ở trang 100) của khách sạn thì chặn "Không thể giảm xuống [N]: khách sạn đang có giao dịch ở trang [M]"; giao dịch hiệu lực của đơn đã hoàn tất cũng tính, vì thẻ Trang chỉ liệt kê trang từ 1 đến CF-08 nên giao dịch ở trang lớn hơn sẽ không còn thấy. | BR-M08-110, OQ-M08-074, CF-08, INV-01 |
-| R-08-10-7 | `MaxQuantity` (CF-43) là bắt buộc, số từ 1 đến 9,999.999 và tối đa 3 chữ số thập phân, mặc định 100 khi chưa có dòng hoặc cột trống; sai thì chặn "Số lượng tối đa phải từ 1 đến 9,999.999". Giá trị này là giới hạn số lượng một dòng giao dịch ở kiểm GATE-09 của F-08-02 ("Số lượng vượt giới hạn [N]"). | BR-M08-203, BR-M08-195, CF-43, CR-07, AC-M08-287 |
+| R-08-10-7 | `MaxQuantity` (CF-43) là bắt buộc, số từ 1 đến 9.999,999 và tối đa 3 chữ số thập phân, mặc định 100 khi chưa có dòng hoặc cột trống; sai thì chặn "Số lượng tối đa phải từ 1 đến 9.999,999". Giá trị này là giới hạn số lượng một dòng giao dịch ở kiểm GATE-09 của F-08-02 ("Số lượng vượt giới hạn [N]"). | BR-M08-203, BR-M08-195, CF-43, CR-07, AC-M08-287 |
 | R-08-10-8 | Hạ `MaxQuantity` KHÔNG bị chặn bởi giao dịch cũ có số lượng lớn hơn; giao dịch cũ không đổi, chỉ áp cho lần ghi sau. | BR-M08-203, AC-M08-287 |
 | R-08-10-9 | `AllowManualHourPrice` (CF-46) là bắt buộc, bật hoặc tắt, mặc định tắt; bật thì hộp thoại Check-out cho nhập tiền giờ bằng tay khi thiếu mốc giờ (VW-08 trả `THIEU_MOC_GIO`); MOD-06 đọc cờ này qua VW-06. | BR-M08-203, BR-M08-202, CF-46, F-08-09 |
 | R-08-10-10 | Ba giá trị lưu CHUNG một lần, cùng một dòng `FolioSetting`, trong một giao dịch: một giá trị sai thì không ghi gì. Đổi giá trị chỉ áp cho thao tác mới, không đổi giao dịch đã ghi. | BR-M08-203, BR-M08-110 |
@@ -71,7 +71,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
 | `MaxPage` ngoài 1 đến 99 hoặc không phải số nguyên | MAX_PAGE_INVALID | "Số trang tối đa phải là số nguyên từ 1 đến 99" dưới ô; Lưu khoá; máy chủ từ chối, không ghi |
-| `MaxQuantity` ngoài 1 đến 9,999.999 hoặc quá 3 chữ số thập phân | MAX_QUANTITY_INVALID | "Số lượng tối đa phải từ 1 đến 9,999.999" dưới ô; Lưu khoá; máy chủ từ chối, không ghi |
+| `MaxQuantity` ngoài 1 đến 9.999,999 hoặc quá 3 chữ số thập phân | MAX_QUANTITY_INVALID | "Số lượng tối đa phải từ 1 đến 9.999,999" dưới ô; Lưu khoá; máy chủ từ chối, không ghi |
 | Giảm `MaxPage` xuống thấp hơn trang đang có giao dịch hiệu lực | MAX_PAGE_IN_USE | "Không thể giảm xuống [N]: khách sạn đang có giao dịch ở trang [M]"; giữ hộp, không ghi; không lưu theo `RequestId` |
 | Dòng đã được người khác sửa, hoặc chưa có dòng lúc mở mà nay đã có | ERR-STATE | "Cấu hình số trang Folio đã được người khác sửa, hãy mở lại hộp thoại"; không ghi; lưu theo `RequestId`; giao diện sinh `RequestId` mới |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Trả kết quả lần đầu, không ghi lần hai, không thêm dòng nhật ký |
@@ -103,7 +103,7 @@ Nhật ký thao tác và nhật ký đổi giá trị từng trường ghi vào 
 
 **M1 — Hộp Cấu hình Folio.** Đầu hộp `g-dialog-header`: tiêu đề "Cấu hình Folio · [Tên khách sạn]"; nút `Lịch sử` (nhật ký của lõi) ở `[actions]`, khoá kèm tooltip "Chưa có lịch sử" khi khách sạn chưa có dòng. Thân (3 ô, một lưới, không chia nhóm vì dưới 5 ô):
 - **Số trang Folio tối đa*** — ô số nguyên (`ct-field type="number"`), từ 1 đến 99, điền sẵn 6 khi chưa có dòng. Ghi chú dưới ô (đúng hướng dẫn SRS): "Mỗi trang là một bill của Folio; muốn mỗi người trả riêng một bill thì đặt số trang tối đa không nhỏ hơn số bill cần dùng." Lỗi dưới ô: "Số trang tối đa phải là số nguyên từ 1 đến 99".
-- **Số lượng tối đa của một dòng giao dịch*** — ô số (`ct-field type="number"`), từ 1 đến 9,999.999, tối đa 3 chữ số thập phân, điền sẵn 100. Ghi chú: "Áp khi ghi dịch vụ; dòng vượt giới hạn bị từ chối." Lỗi: "Số lượng tối đa phải từ 1 đến 9,999.999".
+- **Số lượng tối đa của một dòng giao dịch*** — ô số (`ct-field type="number"`), từ 1 đến 9.999,999, tối đa 3 chữ số thập phân, điền sẵn 100. Ghi chú: "Áp khi ghi dịch vụ; dòng vượt giới hạn bị từ chối." Lỗi: "Số lượng tối đa phải từ 1 đến 9.999,999".
 - **Cho nhập tay tiền giờ khi thiếu mốc giờ** — công tắc (`ct-field type="toggle"`), tắt mặc định. Ghi chú: "Bật: hộp thoại Check-out cho nhập tiền giờ bằng tay khi bảng giá giờ thiếu mốc giờ."
 Dải `g-note` tông info ở đầu thân chỉ khi chưa có dòng: "Khách sạn chưa lưu cấu hình Folio: đang dùng giá trị mặc định (6 trang, số lượng 100, tắt nhập tay tiền giờ)". Dòng gợi ý cuối thân: "Đổi giá trị chỉ áp cho thao tác mới; giao dịch đã ghi không đổi. Có hiệu lực ngay."
 Chân hộp `g-dialog-footer`: `Đóng` (phụ) và `Lưu` (chính; khoá khi form chưa hợp lệ, chưa đổi gì hoặc đang xử lý; quay khi lưu). Không `Xoá`, không "Lưu và thêm mới".

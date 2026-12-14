@@ -223,7 +223,7 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   get pageActions() {
     return [
       pageBtn('add_box', this.translate.instant('stock.receive'), () => this.openReceive(), { role: this.roleKey.Receive, primary: true, out: true }),
-      pageBtn('swap_horiz', this.translate.instant('stock.transfer'), () => this.openTransfer(), { out: true, readSafe: true }),
+      pageBtn('swap_horiz', this.translate.instant('stock.transfer'), () => this.openTransfer(), { out: true }),
       pageBtn('fact_check', this.translate.instant('stock.countSlips'), () => this.openCounts(), { readSafe: true }),
       ...this.basePageActions,
       this.baseHelpAction,

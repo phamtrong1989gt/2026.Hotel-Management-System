@@ -714,7 +714,7 @@
       "allowManualHourPriceNote": "Bật: hộp thoại Check-out cho nhập tiền giờ bằng tay khi bảng giá giờ thiếu mốc giờ.",
       "appliesNote": "Đổi giá trị chỉ áp cho thao tác mới; giao dịch đã ghi không đổi. Có hiệu lực ngay.",
       "errMaxPage": "Số trang tối đa phải là số nguyên từ 1 đến 99",
-      "errMaxQuantity": "Số lượng tối đa phải từ 1 đến 9,999.999",
+      "errMaxQuantity": "Số lượng tối đa phải từ 1 đến 9.999,999",
       "save": "Lưu",
       "saved": "Đã lưu cấu hình Folio",
       "unchanged": "Chưa đổi giá trị nào",

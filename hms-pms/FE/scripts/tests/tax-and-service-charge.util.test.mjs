@@ -124,15 +124,15 @@ test('pill «Mặc định của khách sạn»: dòng mặc định nhận nhã
   assert.deepEqual(util.withDefaultLabel([null, 5, 'a'], 'x'), [null, 5, 'a'], 'phần tử lạ không ném lỗi');
 });
 
-test('tên dòng cho hộp xác nhận / bảng kết quả: «Thuế 10%», «Phí dịch vụ 7.5%»; thiếu dữ liệu ⇒ rỗng', () => {
+test('tên dòng cho hộp xác nhận / bảng kết quả: «Thuế 10%», «Phí dịch vụ 7,5%»; thiếu dữ liệu ⇒ rỗng', () => {
   const labels = { tax: 'Thuế', serviceCharge: 'Phí dịch vụ' };
   assert.equal(util.levelName({ type: 0, percentage: 10 }, labels), 'Thuế 10%');
-  assert.equal(util.levelName({ type: 1, percentage: 7.5 }, labels), 'Phí dịch vụ 7.5%');
+  assert.equal(util.levelName({ type: 1, percentage: 7.5 }, labels), 'Phí dịch vụ 7,5%');
   assert.equal(util.levelName({ type: 1, percentage: 5 }, labels), 'Phí dịch vụ 5%');
   assert.equal(util.levelName({ type: 9, percentage: 5 }, labels), '5%');
   assert.equal(util.levelName({ type: 0 }, labels), '');
   assert.equal(util.levelName(null, labels), '');
-  assert.equal(util.formatPercentage(7.505), '7.51', 'tối đa 2 chữ số thập phân');
+  assert.equal(util.formatPercentage(7.505), '7,51', 'tối đa 2 chữ số thập phân, dấu phẩy kiểu Việt');
   assert.equal(util.formatPercentage('abc'), '');
 });
 

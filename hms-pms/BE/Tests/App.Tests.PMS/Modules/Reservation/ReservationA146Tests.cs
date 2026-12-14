@@ -206,7 +206,7 @@ public sealed class ReservationA146Tests : IDisposable
         var result = await r.Service.CreateReservation(command, true);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
-        LogCount("Giá nhập tay: loại phòng %: 21/11/2026 giá bảng giá trống → giá nhập 700,000; 22/11/2026–23/11/2026 giá bảng giá 500,000 → giá nhập 700,000; lý do 'Khách quen'%")
+        LogCount("Giá nhập tay: loại phòng %: 21/11/2026 giá bảng giá trống → giá nhập 700.000; 22/11/2026–23/11/2026 giá bảng giá 500.000 → giá nhập 700.000; lý do 'Khách quen'%")
             .Should().Be(1, "R-06-02-13/33, INV-21: nhật ký nêu giá bảng giá (trống khi thiếu) và giá nhập, gộp đêm liền nhau cùng cặp giá");
         _rig.Base.Count("SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE CAST(Price AS REAL) = 700000 AND IsNET = 1").Should().Be(3, "giá ghi vẫn là giá nhập (bảng giá chỉ để ghi nhật ký)");
     }

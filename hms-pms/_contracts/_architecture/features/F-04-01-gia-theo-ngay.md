@@ -72,7 +72,7 @@ Là cấu hình giá, nằm ở bảng "chức năng không đổi trạng thái
 | R-04-01-5 | Giá theo ngày, giá theo giờ và phụ phí là ba bộ giá độc lập, mỗi bộ một bảng: ghi bộ giá ngày KHÔNG làm đổi bộ kia. | BR-M04-003 |
 | R-04-01-6 | Khi thiếu giá KHÔNG được thay bằng giá của nhóm nguồn khách khác, loại phòng khác, ngày khác hay bộ giá khác; chỉ trả lý do thiếu giá. Sao chép giá tạo ô thật của nhóm đích trước khi tra; VW-08 không đọc ô của nhóm nguồn khi tra cho nhóm đích. | BR-M04-004, BR-M04-059 |
 | R-04-01-7 | Mỗi (`HotelId`, `PartnerGroupId`, `RoomTypeId`, `Date`) có tối đa MỘT ô giá (chỉ mục duy nhất thường); `Date` chỉ dùng phần ngày (CHECK ở CSDL); mỗi ô là giá một đêm có ngày là `Date`. Áp dụng ghi cập nhật nếu ô đã có, tạo mới nếu chưa. | BR-M04-017, A-60 |
-| R-04-01-8 | `Price` là số nguyên đồng VND từ 0 đến 9999999999999, kiểu `decimal(15,2)` kèm CHECK nguyên đồng ở CSDL; giá âm, có phần thập phân, không phải số hoặc lớn hơn trần bị từ chối ở giao diện lẫn máy chủ, lỗi dưới ô giá "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999". | BR-M04-005, BR-M04-090, DC-11, A-68, Q-60, OQ-M04-001 |
+| R-04-01-8 | `Price` là số nguyên đồng VND từ 0 đến 9999999999999, kiểu `decimal(15,2)` kèm CHECK nguyên đồng ở CSDL; giá âm, có phần thập phân, không phải số hoặc lớn hơn trần bị từ chối ở giao diện lẫn máy chủ, lỗi dưới ô giá "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999". | BR-M04-005, BR-M04-090, DC-11, A-68, Q-60, OQ-M04-001 |
 | R-04-01-9 | Giá 0 là giá hợp lệ: lưu được, hiện cảnh báo mềm "Giá bằng 0", và KHÔNG bị coi là thiếu giá (VW-08 trả `Price` 0 không kèm lý do); muốn đưa ô về chưa có giá thì dùng Xoá giá. | BR-M04-005, BR-M04-014, OQ-M04-001, OQ-M04-006 |
 | R-04-01-10 | Cảnh báo giá bất thường là cảnh báo mềm ở giao diện, KHÔNG chặn ở máy chủ: (a) giá mới đã gõ lớn hơn 50,000,000 (đúng 50,000,000 không cảnh báo; hằng cố định của đợt 1); (b) giá mới của ô đã có bản ghi, với giá hiện có lớn hơn 0, mà lớn hơn 3 lần giá hiện có hoặc 3 lần giá mới nhỏ hơn giá hiện có (đúng 3 lần hoặc đúng một phần ba không cảnh báo). Sao chép giá không có cảnh báo này. | BR-M04-091, OQ-M04-021 |
 | R-04-01-11 | Lưới tô màu cảnh báo các ô thuộc (a) hoặc (b) của R-04-01-10 ngay khi gõ và báo số ô ở dòng trạng thái; hộp xác nhận của Áp dụng nhắc lại số ô và nêu ba ô đầu (loại phòng, ngày, giá hiện có, giá mới); xác nhận thì ghi bình thường, từ chối thì không ghi. | BR-M04-091 |
@@ -126,7 +126,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Từ ngày lớn hơn Đến ngày | DATE_RANGE_INVALID | "Ngày bắt đầu không thể lớn hơn ngày kết thúc"; không gọi máy chủ |
 | Khoảng ngày lớn hơn 92 ngày (lưới, Sao chép giá nguồn; máy chủ cũng kiểm) | RANGE_TOO_LARGE | "Khoảng ngày tối đa 92 ngày" |
 | Đã gõ giá nhưng chưa tick thứ nào, hoặc lưới không còn hàng | STAGE_INCOMPLETE | "Bạn chưa chọn thứ trong tuần" / "Không tồn tại dữ liệu nào" ở dòng trạng thái; không ô nào đổi, Áp dụng khoá |
-| Giá âm, thập phân, không phải số hoặc lớn hơn trần | PRICE_INVALID | "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999" dưới ô giá, không ghi |
+| Giá âm, thập phân, không phải số hoặc lớn hơn trần | PRICE_INVALID | "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999" dưới ô giá, không ghi |
 | Áp dụng không có ô nào đổi | NO_CHANGE | "Không có dữ liệu thay đổi, không cần cập nhật"; không hộp, không gọi máy chủ (lệnh gửi thẳng: máy chủ từ chối cùng câu) |
 | Ô đã đổi sau lúc Tìm kiếm | PRICE_CHANGED | "Giá của một số ô đã đổi sau lúc tìm kiếm, hãy tìm kiếm lại"; huỷ cả lệnh, giữ giá đã gõ |
 | Lệnh có ô, ngày hoặc loại phòng ngoài ngữ cảnh lần Tìm kiếm | CONTEXT_MISMATCH | Máy chủ từ chối cả lệnh, không ghi [AI đề xuất tên mã] |
@@ -139,7 +139,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sao chép giá thiếu điều kiện | COPY_INCOMPLETE | "Bạn chưa chọn nhóm nguồn khách để chép từ" / "Bạn chưa chọn nhóm nguồn khách để chép đến" / "Bạn chưa chọn khoảng ngày" / "Bạn chưa chọn loại phòng nào" / "Bạn chưa nhập giá trị điều chỉnh"; không gọi máy chủ |
 | Hai nhóm trùng nhau | COPY_SAME_TARGET | "Nguồn và đích trùng nhau" |
 | Lệnh gửi ngày đích khác ngày nguồn | COPY_DATES_DIFFER | Máy chủ từ chối "Khoảng ngày đích phải trùng khoảng ngày nguồn", không ghi [AI đề xuất tên mã] |
-| Phần trăm điều chỉnh ngoài 0 đến 1000 hoặc quá hai chữ số thập phân; số tiền điều chỉnh âm, thập phân hoặc quá trần | ADJUST_INVALID | "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân" / "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9,999,999,999,999" |
+| Phần trăm điều chỉnh ngoài 0 đến 1000 hoặc quá hai chữ số thập phân; số tiền điều chỉnh âm, thập phân hoặc quá trần | ADJUST_INVALID | "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân" / "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9.999.999.999.999" |
 | Giá mới của ô xem trước nhỏ hơn 0 hoặc lớn hơn trần | LOI_GIA_AM / LOI_VUOT_TRAN | Ô có trạng thái lỗi; khoá Áp dụng sao chép, nêu số ô lỗi |
 | Xem trước lệch lúc xác nhận | PREVIEW_STALE | "Dữ liệu giá đã thay đổi sau lúc xem trước, hãy xem trước lại"; không ghi |
 | Ghi lỗi giữa chừng (Áp dụng, Sao chép giá, Xoá giá) | WRITE_FAILED | Huỷ cả giao dịch, không ô nào đổi, không EV-22, giữ hộp hoặc giá đã gõ, báo lỗi |

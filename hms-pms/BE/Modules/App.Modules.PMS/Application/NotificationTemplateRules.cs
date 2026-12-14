@@ -139,7 +139,7 @@ public static partial class NotificationTemplateRules
         var max = MaxBodyLength(channel);
         // Một ký tự Unicode tối đa 2 đơn vị UTF-16 ⇒ dài hơn 2 × giới hạn thì chắc chắn vượt, khỏi đếm.
         var invalid = string.IsNullOrWhiteSpace(body) || body.Length > max * 2 || body.EnumerateRunes().Count() > max;
-        return invalid ? new NotificationTemplateError("BodyTemplate", "BODY_INVALID", $"Nội dung không được trống và tối đa {max} ký tự") : null;
+        return invalid ? new NotificationTemplateError("BodyTemplate", "BODY_INVALID", $"Nội dung không được trống và tối đa {FolioRules.Num(max)} ký tự") : null;
     }
 
     /// <summary>

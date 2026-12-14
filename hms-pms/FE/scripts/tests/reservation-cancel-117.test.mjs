@@ -23,7 +23,7 @@ const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*
 const body = (src, start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start) + start.length));
 
 const FEE_MAX = 9_999_999_999_999;
-const MAX_TEXT = '9,999,999,999,999';   // R-06-08-13 — dạng nhóm phẩy, cùng chữ với thông điệp máy chủ
+const MAX_TEXT = '9.999.999.999.999';   // R-06-08-13 — dạng nhóm chấm, cùng chữ với thông điệp máy chủ
 const AMOUNT_ERR = { feeAmount: { messageKey: 'reservation.cancelRoom.feeErr.amount', params: { max: MAX_TEXT } } };
 const PAGE_ERR = { page: { messageKey: 'reservation.cancelRoom.feeErr.page' } };
 
@@ -125,7 +125,7 @@ test('5: nối dây hộp Huỷ — không còn cờ feeTried / feeFieldIssue / 
 });
 
 test('6 (W2): câu lỗi ô Phí theo R-06-08-13 — «từ 1 đến {{max}}», trần lấy từ hằng RESERVATION_FEE_MAX (không gõ cứng); vi + en đều nhận {{max}}; nội suy vi = đúng câu của máy chủ', () => {
-  assert.equal(u.CANCEL_FEE_MAX_TEXT, MAX_TEXT, 'trần dạng nhóm phẩy = đúng 9,999,999,999,999 (từ hằng của mã)');
+  assert.equal(u.CANCEL_FEE_MAX_TEXT, MAX_TEXT, 'trần dạng nhóm chấm = đúng 9.999.999.999.999 (từ hằng của mã)');
   const interpolate = (text, params) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k]));
   const error = u.cancelFeeValidator({ value: -1 }).feeAmount;
   assert.equal(error.messageKey, 'reservation.cancelRoom.feeErr.amount');
@@ -135,7 +135,7 @@ test('6 (W2): câu lỗi ô Phí theo R-06-08-13 — «từ 1 đến {{max}}», 
     assert.doesNotMatch(text, /9[.,]999/, lang + ': không gõ cứng số trần');
   }
   const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json')).reservation.cancelRoom.feeErr.amount;
-  assert.equal(interpolate(vi, error.params), 'Phí huỷ phải là số nguyên đồng từ 1 đến 9,999,999,999,999', 'cùng chữ R-06-08-13 / FolioService.CancelFee MsgFeeAmountInvalid');
+  assert.equal(interpolate(vi, error.params), 'Phí huỷ phải là số nguyên đồng từ 1 đến 9.999.999.999.999', 'cùng chữ R-06-08-13 / FolioService.CancelFee MsgFeeAmountInvalid');
 });
 
 test('7 (W1): điền sẵn Phí — CHỈ khi khối Phí HIỆN và gợi ý là số nguyên đồng dương ≤ trần; khối ẩn / gợi ý lẻ / quá trần / không hợp lệ ⇒ ô trống; trang = số nguyên ≥ 1 của máy chủ, ngược lại 1', () => {

@@ -46,8 +46,8 @@ public partial class ProductService
     private static APIResponse<ProductDTO> Fail(string message, string? field = null)
         => APIResponseWith<ProductDTO>.WithMessage(false, message, field);
 
-    /// <summary>Số trong dòng nhật ký: bỏ số 0 thừa, tối đa 2 chữ số thập phân, dấu chấm thập phân.</summary>
-    private static string FormatNumber(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>Số trong dòng nhật ký: bỏ số 0 thừa, tối đa 2 chữ số thập phân, kiểu Việt Nam («1.234,5»).</summary>
+    private static string FormatNumber(decimal value) => value.ToString("#,##0.##", FolioRules.VietnameseNumbers);
 
     /// <summary>Như <see cref="FormatNumber(decimal)"/>; giá trị trống ghi bằng chữ trống chuẩn của lõi.</summary>
     private static string FormatNumber(decimal? value) => value is { } number ? FormatNumber(number) : ChangeLogText.Empty;
@@ -197,7 +197,7 @@ public partial class ProductService
     /// <returns>Câu báo kèm tên kho và số lượng.</returns>
     private static string StockRemainsMessage(IReadOnlyList<(string WarehouseName, decimal Stock)> remaining)
     {
-        var parts = remaining.Select(x => $"{x.WarehouseName} ({x.Stock.ToString("0.####", CultureInfo.InvariantCulture)})");
+        var parts = remaining.Select(x => $"{x.WarehouseName} ({x.Stock.ToString("#,##0.####", FolioRules.VietnameseNumbers)})");
         return $"Còn tồn ở kho {string.Join(", ", parts)}; hãy xuất hoặc điều chỉnh tồn về 0 trước khi tắt Theo dõi tồn kho";
     }
 

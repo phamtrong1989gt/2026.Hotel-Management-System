@@ -18,6 +18,6 @@ public class DayPriceCellCommand
     public decimal? OldPrice { get; set; }
 
     /// <summary>Giá mới.</summary>
-    [Required(ErrorMessage = "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999")]
+    [Required(ErrorMessage = "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999")]
     public decimal? NewPrice { get; set; }
 }

@@ -142,7 +142,7 @@
       "noPrice": "Bạn chưa nhập giá",
       "noWeekday": "Bạn chưa chọn thứ trong tuần",
       "noData": "Không tồn tại dữ liệu nào",
-      "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
+      "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999",
       "noChange": "Không có dữ liệu thay đổi, không cần cập nhật",
       "nothingToDelete": "Không có ô giá nào để xoá",
       "copyNoSourceGroup": "Bạn chưa chọn nhóm đối tác để chép từ",
@@ -151,7 +151,7 @@
       "noAdjustValue": "Bạn chưa nhập giá trị điều chỉnh",
       "copySameTarget": "Nguồn và đích trùng nhau",
       "adjustPercent": "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân",
-      "adjustAmount": "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
+      "adjustAmount": "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9.999.999.999.999",
       "adjustChoice": "Lựa chọn điều chỉnh không hợp lệ",
       "previewStale": "Dữ liệu giá đã thay đổi sau lúc xem trước, hãy xem trước lại"
     }

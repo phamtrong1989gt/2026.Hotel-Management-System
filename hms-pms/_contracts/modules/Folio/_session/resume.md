@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `cd4b67e3c575962e`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `4cf1e5c2d7eb041e`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))

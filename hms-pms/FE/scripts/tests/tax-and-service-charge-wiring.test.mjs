@@ -50,6 +50,10 @@ test('NỐI DÂY pill «Mặc định của khách sạn»: cột Mức đọc s
   assert.match(model, /isHotelDefault: boolean/, 'DTO mang cờ do máy chủ tính (R-02-13-10)');
 });
 
+test('NỐI DÂY sắp xếp cột Mức: ô hiện percentageText nhưng máy chủ nhận Percentage (percentageText không nằm trong danh sách được sắp)', () => {
+  assert.match(list, /override handleSortData\(e: any\) \{\s*super\.handleSortData\(e\.active === 'percentage' \? \{ \.\.\.e, active: 'Percentage' \} : e\);\s*\}/);
+});
+
 test('danh sách chuẩn ĐẦY ĐỦ (A-92 mục 3): Thêm · Xuất Excel · Nhập Excel · Lịch sử; menu hàng loạt Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá (CUỐI); quyền theo hành động đơn; cỡ trang 50', () => {
   for (const token of ['addBtn(', 'exportBtn(() => this.exportExcel(), this.roleKey.Export)', 'importBtn(() => this.openImportDialog(), this.roleKey.Edit)', 'this.historyPageAction', 'exportSelectedBulk(() => this.exportSelected(), this.roleKey.Export)', 'this.service.batchActivate(rows)', 'this.service.batchDeactivate(rows)']) {
     assert.ok(list.includes(token), `thiếu: ${token}`);

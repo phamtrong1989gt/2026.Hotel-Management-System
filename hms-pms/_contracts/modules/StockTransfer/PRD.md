@@ -61,7 +61,7 @@ Quyền `Create` là quyền RIÊNG của luồng (K58, R-12-07-31): tên action
 - Nhật ký `adm.Log`: MỘT dòng thao tác `TransferStock` mỗi phiếu, cùng giao dịch (R-12-07-29).
 - EV-13: `StockNegativeEvent` phát qua `IEventPublisher` sau MỖI dòng ghi có tồn < 0, trước commit; chưa có bên nhận (A-100, DEV CHỐT 4).
 - Giao diện cơ bản theo `ux/kinds` (UI/UX hộp M2 HOÃN — DEV CHỐT 5, `ui-debt.md`).
-- Không làm: lối mở từ F-12-01 / F-12-02 (R-12-07 UI-12-07-10, sinh sau); phiếu nhiều dòng (OQ-M12-029); outbox (A-55).
+- Không làm: phiếu nhiều dòng (OQ-M12-029); outbox (A-55).
 
 ## 11. CategoryData
 Không enum mới, không sqlCache (mọi bảng theo khách sạn — A-84 mục 4). `EStockMovementType` đã có; FE hiện «Xuất kho» / «Nhập kho» bằng i18n (dev duyệt 2026-12-13).

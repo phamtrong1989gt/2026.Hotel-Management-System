@@ -84,6 +84,8 @@ export class RequestIntent {
   private ownSent = false;
   /** Mã của lần gửi gần nhất; chỉ dùng lại khi nó vẫn đang chờ. */
   private heldId: string | null = null;
+  /** Nội dung mà nơi gọi vừa được báo là đan với một lần chờ khác ({@link needsCheck}). */
+  private checked: string | null = null;
   private entries: PendingRequest[];
 
   /** `memory` / `random` chỉ để test dựng «trang mới» và cố định mã. */
@@ -97,10 +99,23 @@ export class RequestIntent {
     this.entries = this.restore();
   }
 
+  /**
+   * `true` ĐÚNG MỘT LẦN cho mỗi nội dung rơi vào thế hai lần chờ đan nhau: mã đang giữ (nội dung khác) và nội dung sắp gửi đều chưa rõ kết quả (StockTransfer decisions #22).
+   * Nơi gọi chưa gửi, nhắc người dùng kiểm lại; lần gửi sau dùng mã của CHÍNH nội dung đó nên không ghi lần hai. Nơi không gọi hàm này giữ nguyên cách chọn mã.
+   */
+  needsCheck(fingerprint: string): boolean {
+    const held = this.entries.find((e) => e.requestId === this.heldId);
+    if (!held || held.fingerprints.includes(fingerprint) || this.checked === fingerprint) return false;
+    if (!this.entries.some((e) => e.fingerprints.includes(fingerprint))) return false;
+    this.checked = fingerprint;
+    return true;
+  }
+
   /** Mã cho lần gửi sắp tới; ghi lần chờ TRƯỚC khi gọi API (mất phản hồi vẫn còn mã). */
   next(fingerprint: string): RequestAttempt {
-    const held = this.entries.some((e) => e.requestId === this.heldId) ? this.heldId : null;
-    const requestId = held ?? this.entries.find((e) => e.fingerprints.includes(fingerprint))?.requestId ?? this.ownId;
+    const held = this.entries.find((e) => e.requestId === this.heldId)?.requestId;
+    const matched = this.entries.find((e) => e.fingerprints.includes(fingerprint))?.requestId;
+    const requestId = (this.checked === fingerprint ? matched : undefined) ?? held ?? matched ?? this.ownId;
     const own = requestId === this.ownId;
     const ownRepeat = own && this.ownSent;
     if (own) this.ownSent = true;

@@ -230,7 +230,7 @@ public sealed class RoomPlanCreateByRoomExtrasTests : IDisposable
         var result = await service.CreateReservation(command, true);
 
         result.Status.Should().BeTrue(inner.Errors + result.Message);
-        R.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%giá nhập tay mỗi đêm: phòng ''101'' 700,000, phòng ''102'' 800,000%'")
+        R.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%giá nhập tay mỗi đêm: phòng ''101'' 700.000, phòng ''102'' 800.000%'")
             .Should().Be(1, "hai phòng cùng loại, hai giá ⇒ nhật ký nói rõ giá nào của phòng nào");
     }
 

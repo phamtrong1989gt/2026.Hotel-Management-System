@@ -70,6 +70,7 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
   private filterOptionsSubscription?: Subscription;
   private readonly transferEntry: StockTransferEntry;
 
+  /** Gắn service vào lớp nền, dựng lối mở hộp dùng chung và huỷ lượt đang chờ khi rời màn. */
   constructor(injector: Injector) {
     super(injector, StockTransferService);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
     this.transferEntry = new StockTransferEntry(this.service, this.roleContext);

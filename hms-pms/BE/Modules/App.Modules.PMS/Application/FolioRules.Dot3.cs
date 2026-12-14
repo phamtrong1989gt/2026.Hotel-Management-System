@@ -115,10 +115,10 @@ public static partial class FolioRules
     public const string MsgBatchNotWired = "Máy chủ chưa cấu hình chức năng ghi theo lô, hãy báo quản trị";
 
     /// <summary>Câu ERR-LIMIT của lô một đơn (R-08-06-23) [AI đề xuất câu chữ].</summary>
-    public static string MsgBatchLimit(int max) => $"Mỗi lô tối đa {max} dòng";
+    public static string MsgBatchLimit(int max) => $"Mỗi lô tối đa {Num(max)} dòng";
 
     /// <summary>Câu ERR-LIMIT của một lần điều chỉnh (R-08-08-23).</summary>
-    public static string MsgAdjustLimit(int max) => $"Mỗi lần điều chỉnh tối đa {max} dòng";
+    public static string MsgAdjustLimit(int max) => $"Mỗi lần điều chỉnh tối đa {Num(max)} dòng";
 
     /// <summary>Câu «Khách sạn chưa cấu hình dịch vụ [loại]» của biến thể (R-08-06-4).</summary>
     public static string MsgRoomChargeNotConfigured(string bindingCode) => "Khách sạn chưa cấu hình dịch vụ " + bindingCode switch

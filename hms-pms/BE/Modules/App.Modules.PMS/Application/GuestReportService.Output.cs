@@ -164,7 +164,7 @@ public partial class GuestReportService
         };
         result.Header = await HeaderAsync(EGuestReportKind.ServiceUsage, UsageFilterText(query, from, to), systemDate, dataAt, mark, ct);
         if (result.MismatchCount > 0)
-            result.Header.Notes.Add($"Có {result.MismatchCount} dòng lệch Tổng cộng với Doanh thu thuần + Phí dịch vụ + Thuế (tổng lệch {result.MismatchAmount:#,0} đồng).");
+            result.Header.Notes.Add($"Có {result.MismatchCount} dòng lệch Tổng cộng với Doanh thu thuần + Phí dịch vụ + Thuế (tổng lệch {FolioRules.FormatMoney(result.MismatchAmount)} đồng).");
         if (result.HasSystemDay)
             result.Header.Notes.Add(GuestReportRules.MsgProvisional(systemDate));
         return result;

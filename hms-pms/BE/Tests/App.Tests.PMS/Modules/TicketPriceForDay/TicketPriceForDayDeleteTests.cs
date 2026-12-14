@@ -45,9 +45,9 @@ public sealed class TicketPriceForDayDeleteTests : IDisposable
             $"1|{_group}|{_roomB}|2026-11-16|2|1",
             $"1|{_otherGroup}|{_roomA}|2026-11-16|3|1");
         _rig.FieldLogActions().Should().Equal(
-            "Giá: 500,000 → (trống) (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
+            "Giá: 500.000 → (trống) (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
             "Giá đã gồm thuế phí: Có → (trống) (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
-            "Giá: 800,000 → (trống) (ngày 22/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')");
+            "Giá: 800.000 → (trống) (ngày 22/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')");
         var published = request.Events.Published.Should().ContainSingle().Subject;
         published.RoomTypeIds.Should().Equal(_roomA);
         published.FromDate.Should().Be(Mon);

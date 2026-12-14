@@ -20,7 +20,7 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
         created.Data!.Status.Should().BeTrue();
         _rig.Rows($"SELECT HotelId, Type, CAST(Percentage AS REAL), Status, CreatedUser, IFNULL(UpdatedUser, '') FROM \"TaxAndServiceCharge\" WHERE Id = {created.Data.Id}")
             .Should().Equal(["1|1|7.5|1|7|"], "HotelId = khách sạn của vai trò (không từ client), CreatedUser = người đăng nhập, UpdatedUser trống");
-        _rig.LogLines(created.Data.Id).Should().Equal("Loại: (trống) → Phí dịch vụ", "Mức (%): (trống) → 7.5", "Trạng thái: (trống) → Sử dụng");
+        _rig.LogLines(created.Data.Id).Should().Equal("Loại: (trống) → Phí dịch vụ", "Mức (%): (trống) → 7,5", "Trạng thái: (trống) → Sử dụng");
     }
 
     [Theory]
@@ -93,7 +93,7 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
 
         edited.Status.Should().BeTrue(edited.Message + " " + request.Errors);
         _rig.Rows($"SELECT HotelId, Type, CAST(Percentage AS REAL), Status, IFNULL(UpdatedUser, '') FROM \"TaxAndServiceCharge\" WHERE Id = {id}").Should().Equal(["1|1|6.5|0|7"]);
-        _rig.LogLines(id).Skip(3).Should().Equal("Mức (%): 6 → 6.5", "Trạng thái: Sử dụng → Ngừng sử dụng");   // sau ba dòng của lần Thêm: đúng hai trường đổi, KHÔNG dòng cho Loại (không đổi)
+        _rig.LogLines(id).Skip(3).Should().Equal("Mức (%): 6 → 6,5", "Trạng thái: Sử dụng → Ngừng sử dụng");   // sau ba dòng của lần Thêm: đúng hai trường đổi, KHÔNG dòng cho Loại (không đổi)
     }
 
     [Fact]

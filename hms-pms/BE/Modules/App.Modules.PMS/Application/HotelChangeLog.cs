@@ -124,5 +124,5 @@ public static class HotelChangeLog
     /// <summary>Hàm làm gì: hiện một phần trăm (có thể null) trong dòng nhật ký — tối đa ba số lẻ kèm «%» hoặc «(trống)». Tham số: <paramref name="value"/> — phần trăm. Trả về: chuỗi hiển thị.</summary>
     /// <param name="value">Giá trị phần trăm (có thể null).</param>
     /// <returns>Chuỗi «x%» hoặc «(trống)».</returns>
-    private static string Percent(decimal? value) => value is null ? Empty : $"{value.Value.ToString("0.###", CultureInfo.InvariantCulture)}%";
+    private static string Percent(decimal? value) => value is null ? Empty : $"{FolioRules.Num(value.Value)}%";
 }

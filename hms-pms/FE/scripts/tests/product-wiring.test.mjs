@@ -257,8 +257,8 @@ test('Chữ người dùng KHÔNG mang mã nội bộ «MOD-…»; câu nhắc t
   }
   const rules = readBe('Application', 'ProductRules.cs');
   if (rules !== null) assert.match(rules, /\$"\{label\} không được vượt quá \{MaxInventory/);
-  assert.equal(vi.minimumInventoryMax, 'Tồn tối thiểu không được vượt quá 99,999,999.99');
-  assert.equal(vi.maximumInventoryMax, 'Tồn tối đa không được vượt quá 99,999,999.99');
+  assert.equal(vi.minimumInventoryMax, 'Tồn tối thiểu không được vượt quá 99.999.999,99');
+  assert.equal(vi.maximumInventoryMax, 'Tồn tối đa không được vượt quá 99.999.999,99');
 });
 
 test('Khoá đơn vị theo tham chiếu: đếm khi Sửa, > 0 hoặc không đếm được thì GIỮ khoá; máy chủ từ chối đơn vị thì chép lại giá trị gốc', () => {

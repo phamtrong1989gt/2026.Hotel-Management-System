@@ -136,6 +136,7 @@ public partial class StockTransferService
         catch (Exception ex) { return _logger.LogErrorAndReturn<StockTransferFilterOptionsDTO>(ex); }
     }
 
+    /// <summary>Chữ tìm sản phẩm đã bỏ khoảng trắng đầu cuối, chữ thường.</summary>
     private static string LookupKey(StockTransferProductLookupCommand command) => (command.Key ?? string.Empty).Trim().ToLower();
 
     /// <summary>Dựng mục ô chọn «Mã · Tên» + tên đơn vị tính, một truy vấn đơn vị cho cả danh sách.</summary>
@@ -198,11 +199,14 @@ public partial class StockTransferService
         catch (Exception ex) { return _logger.LogErrorAndReturn<StockTransferStockDTO>(ex); }
     }
 
+    /// <summary>Tồn của một kho trong lượt đọc: kho chưa chọn hoặc không thuộc danh sách ⇒ null; chưa có sổ ⇒ 0.</summary>
     private static decimal? StockOf(int? warehouseId, List<int> known, Dictionary<int, decimal> stock)
         => warehouseId is { } id && known.Contains(id) ? stock.GetValueOrDefault(id) : null;
 
+    /// <summary>Kho chính của khách sạn (so mã, không phân biệt hoa thường).</summary>
     private static bool IsMainWarehouse(Warehouse warehouse) => string.Equals(warehouse.Code, Warehouse.MainWarehouseCode, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Một dòng sổ kho của phiếu chuyển kèm tên, trạng thái kho và mức tăng giảm tồn.</summary>
     private static StockTransferMovementDTO ToMovementDto(StockMovement movement, Dictionary<int, Warehouse> warehouses)
     {
         var warehouse = warehouses.GetValueOrDefault(movement.WarehouseId);

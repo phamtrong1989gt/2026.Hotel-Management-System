@@ -67,7 +67,7 @@ Quản lý dịch vụ của khách sạn đang làm việc: thêm / sửa / xo�
 
 ## 6. Validation rules
 
-Mã ≤ 50 / Tên ≤ 200, cắt khoảng trắng đầu-cuối ở máy chủ (R-02-10-2) · trùng Mã / Tên theo khách sạn, kể cả Ngừng sử dụng (R-02-10-3/4) · `Price` số nguyên đồng 0…9,999,999,999,999 (`PRICE_RANGE`, R-02-10-9) · `TaxRate` 0–100, ≤ 2 chữ số thập phân (`TAX_RATE_INVALID` «Thuế suất phải từ 0 đến 100», R-02-10-10) · `ServiceCharge` 0–100, ≤ 2 chữ số thập phân (`SERVICE_CHARGE_RANGE`, R-02-10-11) · ô theo `Nature` (R-02-10-7/8) · `IsCash` bắt buộc khi thêm Payment kind 0/1/2, cấm true ở Receivable (R-02-10-24/25) · Kho xuất chỉ khi `BillType` 1 (R-02-10-30) · ngày hiệu lực chỉ khi `IsDiscountTrans` (R-02-10-32) · `Price` / `Quantity` không có luật làm tròn ở module này (DC-04 thuộc MOD-08).
+Mã ≤ 50 / Tên ≤ 200, cắt khoảng trắng đầu-cuối ở máy chủ (R-02-10-2) · trùng Mã / Tên theo khách sạn, kể cả Ngừng sử dụng (R-02-10-3/4) · `Price` số nguyên đồng 0…9.999.999.999.999 (`PRICE_RANGE`, R-02-10-9) · `TaxRate` 0–100, ≤ 2 chữ số thập phân (`TAX_RATE_INVALID` «Thuế suất phải từ 0 đến 100», R-02-10-10) · `ServiceCharge` 0–100, ≤ 2 chữ số thập phân (`SERVICE_CHARGE_RANGE`, R-02-10-11) · ô theo `Nature` (R-02-10-7/8) · `IsCash` bắt buộc khi thêm Payment kind 0/1/2, cấm true ở Receivable (R-02-10-24/25) · Kho xuất chỉ khi `BillType` 1 (R-02-10-30) · ngày hiệu lực chỉ khi `IsDiscountTrans` (R-02-10-32) · `Price` / `Quantity` không có luật làm tròn ở module này (DC-04 thuộc MOD-08).
 
 ## 7. Permission matrix
 

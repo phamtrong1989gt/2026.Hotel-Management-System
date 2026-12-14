@@ -75,7 +75,7 @@ root:
     permission: Edit                            # thao tác con của K60 (DEV CHỐT 5)
     body: SaveStockCountDraftCommand
     response: StockCountSaveResultDTO
-    note: "Lưu nháp theo trang (R-12-04-18, 35). TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE, lưu) → phiếu phải Nháp (NOT_SUPPORTED) → Lines ≤ 100, LineId không trùng, thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi → CountedQuantity null hoặc 0…9,999,999.999 ≤ 3 số lẻ («Số đếm phải từ 0 đến 9.999.999,999», field Lines[i].CountedQuantity) → Note (cắt) ≤ 400 («Ghi chú dòng tối đa 400 ký tự.») → UPDATE dòng đổi + UpdatedDate phiếu → nhật ký một dòng mỗi trường đổi → CommandRequest OK }. Không ghi StockMovement."
+    note: "Lưu nháp theo trang (R-12-04-18, 35). TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE, lưu) → phiếu phải Nháp (NOT_SUPPORTED) → Lines ≤ 100, LineId không trùng, thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi → CountedQuantity null hoặc 0…9.999.999,999 ≤ 3 số lẻ («Số đếm phải từ 0 đến 9.999.999,999», field Lines[i].CountedQuantity) → Note (cắt) ≤ 400 («Ghi chú dòng tối đa 400 ký tự.») → UPDATE dòng đổi + UpdatedDate phiếu → nhật ký một dòng mỗi trường đổi → CommandRequest OK }. Không ghi StockMovement."
 
   - action: AddLine
     method: POST

@@ -16,6 +16,8 @@ import { MovementRow, formatDmy, movementRows, warehouseLabel } from '../stock-t
 import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { movementColumns } from './stock-transfer-detail.columns';
 import { TransferDetailLoad, loadTransferDetail } from './stock-transfer-detail.source';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 /** Một dòng bảng sổ kho kèm nhãn Loại đã dịch. */
 type MovementViewRow = MovementRow & { typeText: string };
@@ -47,6 +49,14 @@ export class StockTransferDetailComponent extends BaseDialogModuleComponent<Stoc
 
   /** Khung xương có trễ: API về nhanh thì không thấy chớp. */
   readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
+
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp: phiếu đang xem là của khách sạn cũ. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
+  }
 
   /** Gắn service và dialogRef vào lớp nền; form rỗng vì hộp chỉ đọc. */
   constructor(

@@ -326,7 +326,7 @@ public static class EInvoiceRules
     public const string MsgTotalNotPositive = "Tổng tiền hoá đơn phải lớn hơn 0";
 
     /// <summary>Tổng vượt trần.</summary>
-    public const string MsgTotalTooLarge = "Tổng tiền hoá đơn vượt 9,999,999,999,999 đồng, hãy bỏ bớt bill";
+    public const string MsgTotalTooLarge = "Tổng tiền hoá đơn vượt 9.999.999.999.999 đồng, hãy bỏ bớt bill";
 
     /// <summary>Chưa cấu hình nhà cung cấp.</summary>
     public const string MsgProviderNotConfigured = "Khách sạn chưa cấu hình nhà cung cấp hoá đơn điện tử đang hiệu lực";
@@ -461,7 +461,7 @@ public static class EInvoiceRules
     /// <param name="count">Số giao dịch.</param>
     /// <returns>Câu lỗi.</returns>
     public static string MsgTaxUnmapped(IEnumerable<decimal> rates, int count)
-        => $"Mức thuế {string.Join(", ", rates.Select(x => x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%"))} của {count} giao dịch chưa được ánh xạ sang loại thuế suất của hoá đơn; vào Ánh xạ mức thuế để thêm rồi lập lại";
+        => $"Mức thuế {string.Join(", ", rates.Select(x => EInvoiceTaxRateRules.Format(x) + "%"))} của {count} giao dịch chưa được ánh xạ sang loại thuế suất của hoá đơn; vào Ánh xạ mức thuế để thêm rồi lập lại";
 
     /// <summary>Dòng âm (R-09-01-14).</summary>
     /// <param name="count">Số dòng âm.</param>

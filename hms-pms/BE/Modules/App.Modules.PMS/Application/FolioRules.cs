@@ -110,11 +110,11 @@ public static partial class FolioRules
     public const string MsgNoPageInfo = "Đơn không có thông tin khách của bill";
     public const string MsgSettingChanged = "Cấu hình số trang Folio đã được người khác sửa, hãy mở lại hộp thoại";
     public const string MsgMaxPageInvalid = "Số trang tối đa phải là số nguyên từ 1 đến 99";
-    public const string MsgMaxQuantityInvalid = "Số lượng tối đa phải từ 1 đến 9,999.999";
+    public const string MsgMaxQuantityInvalid = "Số lượng tối đa phải từ 1 đến 9.999,999";
     public const string MsgQuantityZero = "Thêm thất bại, số lượng phải khác 0";
     public const string MsgQuantityNegative = "Số lượng phải lớn hơn 0";
     public const string MsgPriceNegative = "Giá không được âm";
-    public const string MsgPriceLimit = "Giá vượt giới hạn 9,999,999,999,999";
+    public const string MsgPriceLimit = "Giá vượt giới hạn 9.999.999.999.999";
     public const string MsgTotalLimit = "Thành tiền vượt giới hạn";
     public const string MsgRoomRequired = "Dịch vụ này bắt buộc chọn phòng";
     public const string MsgNoProductLinked = "Dịch vụ chưa gắn sản phẩm nào, chưa ghi giao dịch được";
@@ -159,10 +159,13 @@ public static partial class FolioRules
     /// <returns>Chuỗi đã cắt hoặc null.</returns>
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>Định dạng tiền VND có dấu phẩy nghìn (R-08-01-17).</summary>
+    /// <summary>Ngăn nghìn «.», lẻ «,» kiểu Việt Nam cho số trong câu và nhật ký — khai tay để không phụ thuộc culture / ICU của máy.</summary>
+    public static readonly NumberFormatInfo VietnameseNumbers = NumberFormatInfo.ReadOnly(new NumberFormatInfo { NumberGroupSeparator = ".", NumberDecimalSeparator = "," });
+
+    /// <summary>Định dạng tiền VND nguyên đồng kiểu Việt Nam (R-08-01-17).</summary>
     /// <param name="value">Số tiền.</param>
-    /// <returns>Chuỗi «1,234,000».</returns>
-    public static string FormatMoney(decimal value) => value.ToString("#,##0", CultureInfo.InvariantCulture);
+    /// <returns>Chuỗi «1.234.000».</returns>
+    public static string FormatMoney(decimal value) => value.ToString("#,##0", VietnameseNumbers);
 
     /// <summary>Ngày dd/MM/yyyy (R-08-01-17).</summary>
     /// <param name="value">Ngày.</param>
@@ -267,8 +270,8 @@ public static partial class FolioRules
         };
     }
 
-    /// <summary>Tiền hiện ở dòng nhật ký có dấu: «1,234».</summary>
+    /// <summary>Số lượng / phần trăm trong câu và nhật ký, ngăn nghìn bằng dấu chấm, lẻ bằng dấu phẩy: «9.999,999», «12,5».</summary>
     /// <param name="value">Số.</param>
     /// <returns>Chuỗi.</returns>
-    public static string Num(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+    public static string Num(decimal value) => value.ToString("#,##0.###", VietnameseNumbers);
 }

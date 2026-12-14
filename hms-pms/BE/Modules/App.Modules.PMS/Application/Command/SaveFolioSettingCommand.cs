@@ -10,7 +10,7 @@ public class SaveFolioSettingCommand
     public int? MaxPage { get; set; }
 
     /// <summary>CF-43: số lượng tối đa 1..9,999.999, tối đa 3 chữ số thập phân (R-08-10-7).</summary>
-    [Required(ErrorMessage = "Số lượng tối đa phải từ 1 đến 9,999.999")]
+    [Required(ErrorMessage = "Số lượng tối đa phải từ 1 đến 9.999,999")]
     public decimal? MaxQuantity { get; set; }
 
     /// <summary>CF-46 (bắt buộc).</summary>

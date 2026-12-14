@@ -31,7 +31,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await BillIssues(request, _rig.Room)).Where(x => x.FolioReservationRoomId == _rig.Room).Should().ContainSingle().Which;
 
-        var original = $"Trang 1 của Folio {_rig.Room} còn 500,000";
+        var original = $"Trang 1 của Folio {_rig.Room} còn 500.000";
         issue.Message.Should().Be($"{original}. {Hint}");
         issue.Message.Should().StartWith(original, "câu gốc R-08-09-34 đứng nguyên ở đầu");
         (issue.Level, issue.FolioReservationRoomId, issue.Page, issue.Balance).Should().Be((FolioGateLevel.Block, _rig.Room, 1, 500_000m), "cấu trúc vướng không đổi");
@@ -47,7 +47,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await BillIssues(request, _rig.Room)).Should().ContainSingle().Which;
 
-        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 500,000", "tiền không nằm ở sổ quỹ chung ⇒ không nói «ở sổ quỹ chung»");
+        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 500.000", "tiền không nằm ở sổ quỹ chung ⇒ không nói «ở sổ quỹ chung»");
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await BillIssues(request, _rig.Room)).Should().ContainSingle().Which;
 
-        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 300,000", "tiền thu đã ở Folio phòng ⇒ không gợi ý");
+        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 300.000", "tiền thu đã ở Folio phòng ⇒ không gợi ý");
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await BillIssues(request, _rig.Room)).Should().ContainSingle().Which;
 
-        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 20,000", "không có tiền đã thu ngoài Folio ⇒ không gợi ý");
+        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 20.000", "không có tiền đã thu ngoài Folio ⇒ không gợi ý");
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await BillIssues(request, _rig.Room)).Where(x => x.FolioReservationRoomId == _rig.Room).Should().ContainSingle().Which;
 
-        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn -20,000", "bill không dương ⇒ không gợi ý");
+        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn -20.000", "bill không dương ⇒ không gợi ý");
     }
 
     [Fact]
@@ -101,8 +101,8 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
         var issues = await BillIssues(request, _rig.Room);   // phòng cuối ⇒ kiểm cả MAIN và Folio phòng đã trả
 
         issues.Single(x => x.FolioReservationRoomId == _rig.Room).Message.Should().EndWith(Hint);
-        issues.Single(x => x.FolioReservationRoomId == closed).Message.Should().Be($"Trang 1 của Folio {closed} còn 3,000", "vướng của Folio khác không thêm gợi ý");
-        issues.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -500,000");
+        issues.Single(x => x.FolioReservationRoomId == closed).Message.Should().Be($"Trang 1 của Folio {closed} còn 3.000", "vướng của Folio khác không thêm gợi ý");
+        issues.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -500.000");
     }
 
     // ───────────── R-08-09-38: cùng gợi ý ở cổng Huỷ / NoShow ─────────────
@@ -116,8 +116,8 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issues = (await request.Gate.CheckCancelAsync(new FolioCancelGateRequest(_rig.Reservation, [_rig.Room]))).Where(x => x.Code == "SO_DU_BILL").ToList();   // phòng cuối ⇒ kiểm cả MAIN
 
-        issues.Single(x => x.FolioReservationRoomId == _rig.Room).Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100,000. {Hint}");
-        issues.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -200,000", "vướng của sổ quỹ chung không thêm gợi ý");
+        issues.Single(x => x.FolioReservationRoomId == _rig.Room).Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100.000. {Hint}");
+        issues.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -200.000", "vướng của sổ quỹ chung không thêm gợi ý");
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var issue = (await _rig.Request(FolioRig.Owner).Gate.CheckCancelAsync(new FolioCancelGateRequest(_rig.Reservation, [_rig.Room]))).Where(x => x.Code == "SO_DU_BILL").Should().ContainSingle().Which;
 
-        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100,000", "không có tiền đã thu ở sổ quỹ chung ⇒ không gợi ý");
+        issue.Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100.000", "không có tiền đã thu ở sổ quỹ chung ⇒ không gợi ý");
     }
 
     [Fact]
@@ -140,8 +140,8 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
         var withFee = (await request.Gate.CheckCancelAsync(new FolioCancelGateRequest(_rig.Reservation, [_rig.Room]) { PlannedAmounts = [new FolioPlannedAmount(_rig.Room, 1, 100_000m)] })).Where(x => x.Code == "SO_DU_BILL").ToList();
 
         withoutFee.Should().ContainSingle("chỉ còn cọc ở sổ quỹ chung").Which.FolioReservationRoomId.Should().BeNull();
-        withFee.Single(x => x.FolioReservationRoomId == _rig.Room).Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100,000. {Hint}", "phí dự kiến cộng vào bill phòng, cọc vẫn ở sổ quỹ chung");
-        withFee.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -200,000");
+        withFee.Single(x => x.FolioReservationRoomId == _rig.Room).Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 100.000. {Hint}", "phí dự kiến cộng vào bill phòng, cọc vẫn ở sổ quỹ chung");
+        withFee.Single(x => x.FolioReservationRoomId is null).Message.Should().Be("Trang 1 của Folio MAIN còn -200.000");
     }
 
     // ───────────── R-08-03-13: gợi ý ở REFUND_CAP ─────────────
@@ -163,7 +163,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var (message, _) = await RefundAsync(50_000m);
 
-        message.Should().Be("Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở sổ quỹ chung (100,000), hãy hoàn ở đó");
+        message.Should().Be("Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở sổ quỹ chung (100.000), hãy hoàn ở đó");
         message.Should().StartWith("Hoàn tiền vượt số khách đang thừa 0", "câu gốc R-08-03-13 đứng nguyên ở đầu");
     }
 
@@ -175,7 +175,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var (message, _) = await RefundAsync(10_000m);
 
-        message.Should().Be("Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở sổ quỹ chung (60,000), hãy hoàn ở đó");
+        message.Should().Be("Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở sổ quỹ chung (60.000), hãy hoàn ở đó");
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var (message, _) = await RefundAsync(150_000m);
 
-        message.Should().Be("Hoàn tiền vượt số khách đang thừa 100,000", "bill đích có thừa ⇒ chỉ câu gốc");
+        message.Should().Be("Hoàn tiền vượt số khách đang thừa 100.000", "bill đích có thừa ⇒ chỉ câu gốc");
     }
 
     [Fact]
@@ -212,6 +212,6 @@ public sealed class FolioCollectedElsewhereHintTests : IDisposable
 
         var (message, _) = await RefundAsync(10_000m);
 
-        message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio {other}, trang 3 (90,000), hãy hoàn ở đó");
+        message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio {other}, trang 3 (90.000), hãy hoàn ở đó");
     }
 }

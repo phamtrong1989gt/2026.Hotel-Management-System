@@ -239,7 +239,7 @@ public static class OperationsReportRules
     /// <param name="amount">Số lệch.</param>
     /// <returns>Thông điệp.</returns>
     public static string MsgMismatch(decimal amount)
-        => $"Doanh thu thuần, Phí dịch vụ và Thuế cộng lại lệch Tổng doanh thu {amount.ToString("#,0", CultureInfo.InvariantCulture)} đồng, xem Doanh thu theo nhóm dịch vụ để tìm nhóm lệch";
+        => $"Doanh thu thuần, Phí dịch vụ và Thuế cộng lại lệch Tổng doanh thu {amount.ToString("#,0", FolioRules.VietnameseNumbers)} đồng, xem Doanh thu theo nhóm dịch vụ để tìm nhóm lệch";
 
     /// <summary>Hàm làm gì: «Kết quả vượt [trần] dòng, hãy thu hẹp bộ lọc» (R-15-05-44), số theo dấu chấm vi-VN («50.000» / «2.000» — review #47 minor 10). Tác dụng phụ: không.</summary>
     /// <param name="limit">Trần.</param>

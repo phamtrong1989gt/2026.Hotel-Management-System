@@ -40,7 +40,7 @@ public sealed class ShiftSettingTests : IDisposable
         _rig.Base.Rows("SELECT HotelId, CAST(DifferenceThreshold AS REAL), MaxRecountCount, SharedCashDrawer, MaxShiftHours, CreatedDate = UpdatedDate, UpdatedUser IS NULL FROM \"ShiftSetting\"")
             .Should().Equal("1|100000|2|0|12|1|1");
         _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo(
-            "DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "SharedCashDrawer: Bật → Tắt", "MaxShiftHours: (trống) → 12");
+            "DifferenceThreshold: (trống) → 100.000", "MaxRecountCount: (trống) → 2", "SharedCashDrawer: Bật → Tắt", "MaxShiftHours: (trống) → 12");
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ShiftSettingTests : IDisposable
         (await _rig.Request().Service.SaveSetting(Save(shared: true))).Status.Should().BeTrue();
 
         _rig.Base.Rows("SELECT Action FROM \"Log\"").Should().BeEquivalentTo(
-            new[] { "DifferenceThreshold: (trống) → 100000", "MaxRecountCount: (trống) → 2", "MaxShiftHours: (trống) → 12" }, "không đổi công tắc két chung thì không ghi dòng két chung");
+            new[] { "DifferenceThreshold: (trống) → 100.000", "MaxRecountCount: (trống) → 2", "MaxShiftHours: (trống) → 12" }, "không đổi công tắc két chung thì không ghi dòng két chung");
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class ShiftSettingTests : IDisposable
         var changed = await _rig.Request(ShiftRig.Manager).Service.SaveSetting(Save(first.Data.Setting!.UpdatedDate, "s2", threshold: 200_000m, shared: true));
 
         changed.Data.Changed.Should().BeTrue();
-        _rig.Base.Rows("SELECT Action FROM \"Log\" ORDER BY Id DESC LIMIT 2").Should().BeEquivalentTo("DifferenceThreshold: 100000 → 200000", "SharedCashDrawer: Tắt → Bật");
+        _rig.Base.Rows("SELECT Action FROM \"Log\" ORDER BY Id DESC LIMIT 2").Should().BeEquivalentTo("DifferenceThreshold: 100.000 → 200.000", "SharedCashDrawer: Tắt → Bật");
         _rig.Base.Rows("SELECT UpdatedUser FROM \"ShiftSetting\"").Should().Equal(ShiftRig.Manager.ToString());
         changed.Data.Setting!.UpdatedDate.Should().BeAfter(first.Data.Setting!.UpdatedDate!.Value);
     }

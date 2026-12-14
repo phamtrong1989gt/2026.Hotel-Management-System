@@ -138,9 +138,9 @@ public sealed class ReservationCreateReviewTests : IDisposable
     [Fact]
     public void MoneyVi_DauChamNganNghin_KhongTheoVanHoaMay()
     {
-        ReservationEditRules.MoneyVi(500_000).Should().Be("500.000");
-        ReservationEditRules.MoneyVi(1_234_567_890).Should().Be("1.234.567.890");
-        ReservationEditRules.MoneyVi(0).Should().Be("0");
+        ReservationEditRules.Money(500_000).Should().Be("500.000");
+        ReservationEditRules.Money(1_234_567_890).Should().Be("1.234.567.890");
+        ReservationEditRules.Money(0).Should().Be("0");
     }
 
     [Fact]

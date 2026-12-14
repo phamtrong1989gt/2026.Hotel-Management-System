@@ -49,8 +49,8 @@ public partial class ServiceService
     private static APIResponse<ServiceDTO> Fail(string message, string? field = null)
         => APIResponseWith<ServiceDTO>.WithMessage(false, message, field);
 
-    /// <summary>Hàm làm gì: chữ số hiển thị trong nhật ký — bỏ số 0 thừa sau dấu thập phân, luôn dấu chấm (cố định văn hoá). Trả về: chuỗi. Tác dụng phụ: không.</summary>
-    private static string FormatNumber(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>Hàm làm gì: chữ số hiển thị trong nhật ký — bỏ số 0 thừa sau dấu thập phân, kiểu Việt Nam («1.234,5»). Trả về: chuỗi. Tác dụng phụ: không.</summary>
+    private static string FormatNumber(decimal value) => value.ToString("#,##0.##", FolioRules.VietnameseNumbers);
 
     /// <summary>Hàm làm gì: ngày hiển thị trong nhật ký (dd/MM/yyyy) hoặc «(trống)». Trả về: chuỗi. Tác dụng phụ: không.</summary>
     private static string FormatDate(DateOnly? value) => value is { } date ? ChangeLogText.Quote(date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)) : ChangeLogText.Empty;

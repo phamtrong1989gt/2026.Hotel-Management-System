@@ -14,7 +14,7 @@ public static class ProductRules
     public const decimal MaxInventory = 99_999_999.99m;
 
     /// <summary>Thông điệp PRICE_RANGE (R-02-11-7).</summary>
-    public const string MsgPriceRange = "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string MsgPriceRange = "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
 
     /// <summary>Thông điệp khi tồn tối đa nhỏ hơn tồn tối thiểu (R-02-11-8).</summary>
     public const string MsgMaxLessThanMin = "Tồn tối đa không được nhỏ hơn tồn tối thiểu";
@@ -42,7 +42,7 @@ public static class ProductRules
     {
         if (value is not { } number) return null;
         if (number < 0 || decimal.Round(number, 2) != number) return $"{label} phải từ 0 và tối đa 2 chữ số thập phân";
-        if (number > MaxInventory) return $"{label} không được vượt quá {MaxInventory.ToString("N2", CultureInfo.InvariantCulture)}";
+        if (number > MaxInventory) return $"{label} không được vượt quá {MaxInventory.ToString("N2", FolioRules.VietnameseNumbers)}";
         return null;
     }
 }

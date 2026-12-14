@@ -133,7 +133,7 @@ public sealed class FolioPageInfoSettingTests : IDisposable
         same.Data.Changed.Should().BeFalse();
         _rig.Base.Count("SELECT COUNT(*) FROM \"FolioSetting\" WHERE UpdatedDate IS NULL").Should().Be(1, "y nguyên ⇒ KHÔNG đổi UpdatedDate (R-08-10-18)");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'MaxPage: 6 → 8'").Should().Be(1);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'MaxQuantity: 100 → 50.5'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'MaxQuantity: 100 → 50,5'").Should().Be(1);
         request.Journal.Should().Contain("setting:X:tx=True");
         var edited = await request.Service.SaveSetting(new SaveFolioSettingCommand { MaxPage = 9, MaxQuantity = 50.5m, AllowManualHourPrice = true, ExpectedUpdatedDate = created.Data.Setting.Version, RequestId = "s-3" });
         edited.Status.Should().BeTrue(edited.Message);
@@ -158,7 +158,7 @@ public sealed class FolioPageInfoSettingTests : IDisposable
         tooLow.Message.Should().Contain("trang 3");
         stale.Data.ResultCode.Should().Be("ERR-STATE");
         badPage.Message.Should().Contain("1 đến 99");
-        badQuantity.Message.Should().Contain("9,999.999");
+        badQuantity.Message.Should().Contain("9.999,999");
         ok.Status.Should().BeTrue(ok.Message + request.Errors);
         _rig.Base.Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE RequestId IN ('s-2','s-4','s-5')").Should().Be(0, "từ chối giá trị sai / MAX_PAGE_IN_USE KHÔNG lưu theo RequestId");
         _rig.Base.Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE RequestId = 's-3'").Should().Be(1, "ERR-STATE lưu theo RequestId");

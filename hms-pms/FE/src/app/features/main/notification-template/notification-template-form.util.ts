@@ -109,10 +109,10 @@ export function subjectError(value: unknown): { subjectInvalid: { messageKey: st
 }
 
 /** Lỗi ô Nội dung: trống hoặc vượt giới hạn của kênh — câu của đặc tả kèm số tối đa (R-14-01-8). Chưa biết kênh ⇒ chỉ đòi không trống. */
-export function bodyError(value: unknown, rule: NotificationChannelRule | null): { bodyInvalid: { messageKey: string; params?: { max: number } } } | null {
+export function bodyError(value: unknown, rule: NotificationChannelRule | null): { bodyInvalid: { messageKey: string; params?: { max: string } } } | null {
   const blank = text(value).trim() === '';
   if (!rule) return blank ? { bodyInvalid: { messageKey: ERROR_BODY_REQUIRED_KEY } } : null;
-  return blank || countCharacters(value) > rule.maxBodyLength ? { bodyInvalid: { messageKey: ERROR_BODY_KEY, params: { max: rule.maxBodyLength } } } : null;
+  return blank || countCharacters(value) > rule.maxBodyLength ? { bodyInvalid: { messageKey: ERROR_BODY_KEY, params: { max: rule.maxBodyLength.toLocaleString('vi-VN') } } } : null;
 }
 
 /**

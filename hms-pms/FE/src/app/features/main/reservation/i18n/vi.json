@@ -1072,7 +1072,7 @@
         "ack": "Hãy tích «Tôi đã đọc cảnh báo».",
         "reason": "Lý do không được để trống",
         "reasonLong": "Lý do tối đa 500 ký tự",
-        "fee": "Phí huỷ phải là số nguyên đồng từ 0 đến 9,999,999,999,999"
+        "fee": "Phí huỷ phải là số nguyên đồng từ 0 đến 9.999.999.999.999"
       },
       "status": {
         "awaiting": "Chờ xác nhận",

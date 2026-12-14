@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `077890baa69f0f7d`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `964d1d0b20f154bc`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 10 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))

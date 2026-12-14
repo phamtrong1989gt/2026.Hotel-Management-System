@@ -75,9 +75,9 @@ public static class TaxAndServiceChargeRules
     public static decimal Normalize(decimal value) => value / 1.000000000000000000000000000000000m;
 
     /// <summary>
-    /// Hàm làm gì: hiện số phần trăm cho dòng nhật ký / câu báo — tối đa 2 chữ số thập phân, dấu chấm thập phân bất biến (5 ⇒ «5», 5,5 ⇒ «5.5»). Tham số: <paramref name="value"/> — số phần trăm. Trả về: chuỗi hiển thị. Tác dụng phụ: không.
+    /// Hàm làm gì: hiện số phần trăm cho dòng nhật ký / câu báo — tối đa 2 chữ số thập phân, dấu phẩy thập phân (5 ⇒ «5», 5,5 ⇒ «5,5»). Tham số: <paramref name="value"/> — số phần trăm. Trả về: chuỗi hiển thị. Tác dụng phụ: không.
     /// </summary>
     /// <param name="value">Số phần trăm.</param>
     /// <returns>Chuỗi hiển thị.</returns>
-    public static string FormatPercentage(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    public static string FormatPercentage(decimal value) => value.ToString("0.##", FolioRules.VietnameseNumbers);
 }

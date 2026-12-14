@@ -142,7 +142,7 @@ children:
       - { name: Id, type: int, key: true }
       - { name: HotelId, type: int, serverComputed: true, immutable: true }
       - { name: MaxPage, type: int, required: true, default: 6 }                                  # CF-08: 1..99 (R-08-10-4)
-      - { name: MaxQuantity, type: decimal, required: true, sqlType: "decimal(15,3)", default: 100 }   # CF-43: 1..9,999.999 (R-08-10-7)
+      - { name: MaxQuantity, type: decimal, required: true, sqlType: "decimal(15,3)", default: 100 }   # CF-43: 1..9.999,999 (R-08-10-7)
       - { name: AllowManualHourPrice, type: bool, required: true, default: false }                # CF-46 (R-08-10-9)
       - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
       - { name: CreatedUser, type: int, audit: true }

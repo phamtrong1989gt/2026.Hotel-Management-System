@@ -203,6 +203,7 @@
       "noteTooLong": "Ghi chú tối đa 500 ký tự.",
       "range": "Từ ngày không được lớn hơn Đến ngày."
     },
+    "helpTitle": "Tồn kho",
     "helpBody": "Kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá.",
     "warehouseId": "Kho",
     "expectedDate": "Ngày"

@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `abcd40a7505e267e`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `9661a349b3910965`
 - Đã sinh: BE 60 tệp mới (50 mã + 10 test, kể cả script SSO 064) · FE 9 tệp + 1 test node (16 ca) · test `Modules/Hotel` 77 ca (tổng `App.Tests.PMS` 549/549)
 - Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): khoá lạc quan Sửa / ChannelSync (decisions #18), Ngừng KHÔNG Serializable + deadlock ⇒ ConcurrentWrite (#17), ListStandard (#19), CF-27 bắt buộc (#20), nhãn 75 bảng (#21); test `HotelStampAndIsolationTests` (6 ca)
 - Sửa 2026-12-03 (rereview đợt 2, A-143 — điều phối ghi history): ChannelSync mang mốc + FE đổ lại form sau ChannelSync (#22), M2 «Lưu và thêm mới» không mở M3 — chấp nhận (#23), CF-27 FE thiếu ⇒ null (#24), UL14 nợ / UL27 bỏ width (#25)

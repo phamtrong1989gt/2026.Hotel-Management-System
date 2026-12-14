@@ -128,8 +128,8 @@ public static class TicketPriceEALChangeLog
         ("Giá NET", item.IsNET is { } net ? ChangeLogText.FlagText(net, "Có", "Không") : ChangeLogText.Empty),
     ];
 
-    /// <summary>Hàm làm gì: hiện số tiền đồng có phân tách nghìn, văn hoá bất biến. Tham số: <paramref name="value"/>. Trả về: chuỗi (vd «80,000»). Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: hiện số tiền đồng có phân tách nghìn kiểu Việt Nam. Tham số: <paramref name="value"/>. Trả về: chuỗi (vd «80.000»). Tác dụng phụ: không.</summary>
     /// <param name="value">Số tiền.</param>
     /// <returns>Chuỗi hiển thị.</returns>
-    private static string Money(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
+    private static string Money(decimal value) => value.ToString("N0", FolioRules.VietnameseNumbers);
 }

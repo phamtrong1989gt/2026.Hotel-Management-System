@@ -69,7 +69,7 @@ public sealed class TaxAndServiceChargeImportService : CatalogImportBase<CreateT
         Columns =
         [
             new() { Header = "Loại", Property = nameof(CreateTaxAndServiceChargeCommand.Type), Required = true, Example = "ServiceCharge", Note = "Tax (Thuế) / ServiceCharge (Phí dịch vụ) hoặc 0–1", Resolver = ResolveTypeAsync },
-            new() { Header = "Mức (%)", Property = nameof(CreateTaxAndServiceChargeCommand.Percentage), Required = true, Example = "7.5", Note = "Thuế: 0, 5, 8, 10 · Phí dịch vụ: 0–100, tối đa 2 chữ số thập phân · số thường, không kèm %", Resolver = ResolvePercentAsync },
+            new() { Header = "Mức (%)", Property = nameof(CreateTaxAndServiceChargeCommand.Percentage), Required = true, Example = "7,5", Note = "Thuế: 0, 5, 8, 10 · Phí dịch vụ: 0–100, tối đa 2 chữ số thập phân · số thường, không kèm %", Resolver = ResolvePercentAsync },
         ],
     };
 

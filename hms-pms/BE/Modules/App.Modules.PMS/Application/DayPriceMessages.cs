@@ -24,7 +24,7 @@ public static class DayPriceMessages
     public const string LookupRangeTooLarge = "Khoảng ngày tối đa 720 ngày";
 
     /// <summary>PRICE_INVALID (R-04-01-8).</summary>
-    public const string PriceInvalid = "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string PriceInvalid = "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
 
     /// <summary>NO_CHANGE (R-04-01-23, 36).</summary>
     public const string NoChange = "Không có dữ liệu thay đổi, không cần cập nhật";
@@ -78,7 +78,7 @@ public static class DayPriceMessages
     public const string AdjustPercentInvalid = "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân";
 
     /// <summary>ADJUST_INVALID — số tiền.</summary>
-    public const string AdjustAmountInvalid = "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string AdjustAmountInvalid = "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
 
     /// <summary>Lựa chọn điều chỉnh thiếu / ngoài miền [AI-PROPOSED].</summary>
     public const string AdjustChoiceInvalid = "Lựa chọn điều chỉnh không hợp lệ";

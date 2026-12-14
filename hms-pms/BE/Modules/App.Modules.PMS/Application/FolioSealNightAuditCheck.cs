@@ -68,7 +68,7 @@ public sealed class FolioSealNightAuditCheck : INightAuditCheck
         if (stored is null || stored.Value == actual)
             return;
         issues.Add(new NightAuditIssue(IssueCode,
-            $"Niêm phong ngày {day} lệch ở {label}: đã lưu {stored.Value.ToString("N2", CultureInfo.InvariantCulture)}, tính lại {actual.ToString("N2", CultureInfo.InvariantCulture)}. Cần hỗ trợ kỹ thuật.",
+            $"Niêm phong ngày {day} lệch ở {label}: đã lưu {stored.Value.ToString("N2", FolioRules.VietnameseNumbers)}, tính lại {actual.ToString("N2", FolioRules.VietnameseNumbers)}. Cần hỗ trợ kỹ thuật.",
             NightAuditIssueLevel.HighWarning, $"Ngày {day}"));
     }
 }

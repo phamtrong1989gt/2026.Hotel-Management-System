@@ -2,7 +2,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Luật miền giá trị THUẦN của dịch vụ (không đụng CSDL) — một nguồn cho Thêm, Đổi giá thuế phí, Đổi hàng loạt và Nhập Excel:
-/// giá niêm yết số nguyên đồng 0…9,999,999,999,999 (R-02-10-9), thuế suất 0…100 ≤ 2 chữ số thập phân (R-02-10-10, A-87 — nới D92 CHO RIÊNG Service), phí dịch vụ 0…100 ≤ 2 chữ số thập phân (R-02-10-11).
+/// giá niêm yết số nguyên đồng 0…9.999.999.999.999 (R-02-10-9), thuế suất 0…100 ≤ 2 chữ số thập phân (R-02-10-10, A-87 — nới D92 CHO RIÊNG Service), phí dịch vụ 0…100 ≤ 2 chữ số thập phân (R-02-10-11).
 /// </summary>
 public static class ServiceRules
 {
@@ -16,7 +16,7 @@ public static class ServiceRules
     public const int PercentDecimals = 2;
 
     /// <summary>Câu báo giá sai miền (PRICE_RANGE, R-02-10-9).</summary>
-    public const string MsgPriceRange = "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string MsgPriceRange = "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
 
     /// <summary>Câu báo thuế suất sai miền hoặc quá 2 chữ số thập phân (TAX_RATE_INVALID, R-02-10-10).</summary>
     public const string MsgTaxRate = "Thuế suất phải từ 0 đến 100";

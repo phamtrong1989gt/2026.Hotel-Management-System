@@ -29,7 +29,7 @@ public sealed class ServiceNatureRulesTests : IDisposable
         response.Status.Should().BeTrue(response.Message);
         _rig.Rows("SELECT HotelId, Code, Price, TaxRate, ServiceCharge, IsNET, BillType, IsCash, RequirePaymentRef, Status, CreatedUser FROM \"Service\"")
             .Should().Equal("1|TP_NGAY|500000|10.5|5.4|1|0|0|0|1|7");   // HotelId do máy chủ gán từ vai trò (R-02-10-1); thuế / phí thập phân giữ nguyên (A-87)
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Thuế suất: (trống) → 10.5'").Should().Be(1, "nhật ký MỘT dòng mỗi trường (A-67)");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Thuế suất: (trống) → 10,5'").Should().Be(1, "nhật ký MỘT dòng mỗi trường (A-67)");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Mã:%' OR Action LIKE 'Giá: %' OR Action LIKE 'Phí dịch vụ:%'").Should().Be(3);
     }
 
@@ -75,7 +75,7 @@ public sealed class ServiceNatureRulesTests : IDisposable
         var response = await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewRevenue(_revenueType, _unit, "G", price: (decimal)price));
 
         response.Status.Should().BeFalse();
-        (response.Message, response.Field).Should().Be(("Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999", "Price"));
+        (response.Message, response.Field).Should().Be(("Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999", "Price"));
     }
 
     [Theory]

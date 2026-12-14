@@ -212,6 +212,7 @@ public partial class StockTransferService
             result.UnitName = await UnitNameAsync(product.UnitId, ct);
     }
 
+    /// <summary>Phần nghiệp vụ của phiếu để lưu theo RequestId (không kèm tên).</summary>
     private static StockTransferDTO ToStoredDto(StockTransfer transfer) => new()
     {
         Id = transfer.Id, Date = transfer.Date, ProductId = transfer.ProductId, FromWarehouseId = transfer.FromWarehouseId, ToWarehouseId = transfer.ToWarehouseId,
@@ -227,6 +228,7 @@ public partial class StockTransferService
         => $"TransferStock: chuyển {StockTransferRules.FormatQuantity(transfer.Quantity)} {unitName} sản phẩm {ChangeLogText.Quote(product.Name)} ({product.Code}) "
            + $"từ kho {ChangeLogText.Quote(source.Name)} sang kho {ChangeLogText.Quote(target.Name)}, ngày {StockTransferRules.FormatDate(transfer.Date)} (phiếu {transfer.Id})";
 
+    /// <summary>Phong bì từ chối mang mã kết quả.</summary>
     private static APIResponse<StockTransferSaveResultDTO> Reject(string code, string message)
     {
         var response = APIResponseWith<StockTransferSaveResultDTO>.WithMessage(false, message);
@@ -234,8 +236,10 @@ public partial class StockTransferService
         return response;
     }
 
+    /// <summary>Dừng giao dịch với một mã từ chối, không ghi gì.</summary>
     private static TransferAttempt Stop(string code, string message) => new(Reject(code, message));
 
+    /// <summary>Dừng giao dịch với lỗi gắn vào một ô, không ghi gì.</summary>
     private static TransferAttempt StopAt(string field, string message)
         => new(APIResponseWith<StockTransferSaveResultDTO>.WithMessage(false, message, field));
 

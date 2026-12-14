@@ -259,7 +259,7 @@ public static class ShiftRules
     /// <summary>Hàm làm gì: định dạng số tiền VND nguyên có dấu phân cách hàng nghìn (R-10-05-32). Trả về: chuỗi. Tác dụng phụ: không.</summary>
     /// <param name="value">Số tiền.</param>
     /// <returns>Chuỗi đã định dạng.</returns>
-    public static string FormatMoney(decimal value) => value.ToString("#,0", CultureInfo.InvariantCulture);
+    public static string FormatMoney(decimal value) => value.ToString("#,0", FolioRules.VietnameseNumbers);
 
     /// <summary>Hàm làm gì: định dạng giờ trong thông điệp (<c>dd/MM/yyyy HH:mm</c>). Trả về: chuỗi. Tác dụng phụ: không.</summary>
     /// <param name="value">Thời điểm.</param>

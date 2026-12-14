@@ -33,7 +33,7 @@ public sealed class ShiftGateCheckTests : IDisposable
         result.Issues.Select(x => (x.IssueCode, x.Level, x.ActorUser, x.FixLink)).Should().Equal(   // sắp mã đơn rồi CreatedDate (R-10-07-13)
             (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)8, "/main/folio?reservationId=1"),   // màn Folio mở theo đơn
             (ShiftDayCutRules.CashNoShift, NightAuditIssueLevel.Block, (int?)7, "/main/folio?reservationId=2"));
-        result.Issues[1].Message.Should().Be($"Giao dịch tiền mặt {a} ngày 02/01/2026, -500,000, của 7 ghi lúc 02/01/2026 09:00 không gắn ca. Ngày 02/01/2026 có 2 giao dịch như vậy, 1 giao dịch của 7. Cần hỗ trợ kỹ thuật: gắn ca ngoài ứng dụng.");
+        result.Issues[1].Message.Should().Be($"Giao dịch tiền mặt {a} ngày 02/01/2026, -500.000, của 7 ghi lúc 02/01/2026 09:00 không gắn ca. Ngày 02/01/2026 có 2 giao dịch như vậy, 1 giao dịch của 7. Cần hỗ trợ kỹ thuật: gắn ca ngoài ứng dụng.");
         _rig.GateChecks().Na11.Descriptor.Should().Be(new NightAuditCheckDescriptor("NA-11", "MOD-10", NightAuditGate.Close));
     }
 

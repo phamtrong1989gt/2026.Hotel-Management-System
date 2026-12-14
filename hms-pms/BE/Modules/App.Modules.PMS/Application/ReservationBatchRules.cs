@@ -167,7 +167,7 @@ public static class ReservationBatchRules
     public static string MsgChargedTimeUsed(DateTime at)
         => $"Phòng đã có tiền giờ / phụ phí về muộn: dùng giờ trả đã tính tiền ({at.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}), không áp giờ rời chung";
     public const string MsgCheckOutFuture = "Giờ rời thực không được sau thời điểm hiện tại";
-    public const string MsgFee = "Phí huỷ phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string MsgFee = "Phí huỷ phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
     public const string MsgNoCancelFeeBinding = "Chưa gán dịch vụ phí huỷ, chỉ huỷ được khi mọi bill bằng 0";
     public const string MsgHoldNoFee = "Đơn tạm giữ không ghi phí huỷ";
     public const string MsgNotArrived = "Chưa đến ngày nhận phòng";

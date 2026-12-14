@@ -89,7 +89,7 @@ test('chèn biến tại con trỏ / thay phần bôi đen / không biết vị 
 test('ô Nội dung: trống hoặc vượt giới hạn của kênh ⇒ câu của đặc tả kèm số tối đa, đếm theo ký tự Unicode (R-14-01-8)', () => {
   assert.equal(u.countCharacters('😀'.repeat(500)), 500);
   const sms = u.channelRule(catalog, 1, 1);
-  const invalid = { bodyInvalid: { messageKey: 'notification-template.error.body', params: { max: 500 } } };
+  const invalid = { bodyInvalid: { messageKey: 'notification-template.error.body', params: { max: '500' } } };
   assert.equal(u.bodyError('😀'.repeat(500), sms), null);
   assert.deepEqual(u.bodyError('a'.repeat(501), sms), invalid);
   assert.deepEqual(u.bodyError('  \n ', sms), invalid);

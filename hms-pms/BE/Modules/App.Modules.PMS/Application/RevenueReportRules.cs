@@ -112,10 +112,10 @@ public static class RevenueReportRules
     /// <returns>Câu báo lỗi.</returns>
     public static string MsgDateAfterSystem(DateTime systemDate) => $"Đến ngày không được lớn hơn ngày hệ thống {Day(systemDate)}";
 
-    /// <summary>Hàm làm gì: câu vượt trần «Kết quả vượt [trần] dòng, hãy thu hẹp bộ lọc» (R-15-01-37; dấu phân cách nghìn là dấu phẩy). Tham số: <paramref name="limit"/>. Trả về: câu. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: câu vượt trần «Kết quả vượt [trần] dòng, hãy thu hẹp bộ lọc» (R-15-01-37; dấu phân cách nghìn là dấu chấm). Tham số: <paramref name="limit"/>. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="limit">Trần dòng.</param>
     /// <returns>Câu báo lỗi.</returns>
-    public static string MsgLimit(int limit) => $"Kết quả vượt {limit.ToString("#,0", CultureInfo.InvariantCulture)} dòng, hãy thu hẹp bộ lọc";
+    public static string MsgLimit(int limit) => $"Kết quả vượt {limit.ToString("#,0", FolioRules.VietnameseNumbers)} dòng, hãy thu hẹp bộ lọc";
 
     /// <summary>Hàm làm gì: chuỗi ngày dd/MM/yyyy. Tham số: <paramref name="date"/>. Trả về: chuỗi. Tác dụng phụ: không.</summary>
     /// <param name="date">Ngày.</param>

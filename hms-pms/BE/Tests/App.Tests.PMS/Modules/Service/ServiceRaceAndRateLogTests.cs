@@ -122,7 +122,7 @@ public sealed class ServiceRaceAndRateLogTests : IDisposable
 
         var tax = await _rig.Request(ServiceServiceRig.Dept1).Service.BatchSetTaxRateAsync(new ServiceBatchRateRequest { SelectedIds = [a, b, same], Value = 8.5m });
         tax.Data!.SuccessIds.Should().BeEquivalentTo([a, b, same]);
-        _rig.Rows("SELECT ObjectId, Action FROM \"Log\" WHERE ObjectId <> '0' ORDER BY Id").Should().Equal($"{a}|Thuế suất: 10 → 8.5", $"{b}|Thuế suất: 10 → 8.5");
+        _rig.Rows("SELECT ObjectId, Action FROM \"Log\" WHERE ObjectId <> '0' ORDER BY Id").Should().Equal($"{a}|Thuế suất: 10 → 8,5", $"{b}|Thuế suất: 10 → 8,5");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE ObjectId = '0'").Should().Be(1, "dòng tổng kết của lô vẫn giữ");
 
         _rig.Execute("DELETE FROM \"Log\"");

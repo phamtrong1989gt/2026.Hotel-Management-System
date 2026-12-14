@@ -61,7 +61,7 @@ public sealed class FolioLockOrderTests : IDisposable
 
         tooMuch.Status.Should().BeFalse();
         tooMuch.Data.ResultCode.Should().Be("REFUND_CAP");
-        tooMuch.Message.Should().Contain("100,000");
+        tooMuch.Message.Should().Contain("100.000");
         request.Journal.Should().Contain($"reservation:{_rig.Reservation}:X:tx=True");
         _rig.Transactions().Should().Be(1);
     }

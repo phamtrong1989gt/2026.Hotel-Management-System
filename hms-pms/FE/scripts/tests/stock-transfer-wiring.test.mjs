@@ -120,14 +120,18 @@ test('lối mở hộp dùng chung: nạp trước rồi mở (openWhenReady), q
 
 test('M2: mã từ lần chờ theo người dùng + khách sạn (RequestIntent dùng chung, khoá lưu giữ nguyên); ghi trước khi gửi; khép CHỈ khi settled, bỏ CHỈ khi bị từ chối rõ', () => {
   assert.match(form, /this\.intent = new RequestIntent\(appSessionStorage, pendingKey\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment\)\);/);
-  assert.match(form, /const \{ requestId, ownRepeat \} = this\.intent\.next\(transferFingerprint\(raw\)\);[\s\S]*?createTransfer\(payload\)/);
+  assert.match(form, /const content = transferFingerprint\(raw\);[\s\S]*?const \{ requestId, ownRepeat \} = this\.intent\.next\(content\);[\s\S]*?createTransfer\(payload\)/);
   assert.match(form, /if \(outcome\.settled\) this\.intent\.settle\(requestId\);\s*else if \(outcome\.rejected\) this\.intent\.reject\(requestId\);\s*if \(outcome\.duplicate\) return this\.showDuplicate\(res, payload, ownRepeat\);/);
-  assert.equal([...form.matchAll(/this\.intent\.\w+\(/g)].length, 3, 'chỉ next, settle, reject trên đường gửi — không làm mới / bỏ lần chờ khi nạp ngữ cảnh hay tồn');
+  assert.equal([...form.matchAll(/this\.intent\.\w+\(/g)].length, 4, 'chỉ needsCheck, next, settle, reject trên đường gửi — không làm mới / bỏ lần chờ khi nạp ngữ cảnh hay tồn');
   assert.doesNotMatch(form, /newRequestId|TransferIntent/);
   assert.doesNotMatch(read(DIR, 'stock-transfer.util.ts'), /class TransferIntent|parsePendingTransfers/);
   const useNewDate = form.slice(form.indexOf('useNewDate(): void'), form.indexOf('override saveApi'));
   assert.doesNotMatch(useNewDate, /intent/);
   assert.match(useNewDate, /this\.loadContext\(true\)/);
+});
+
+test('M2: hai lần gửi chưa rõ kết quả đan nhau ⇒ nhắc kiểm sổ và KHÔNG gửi ở lần bấm đó (decisions #22)', () => {
+  assert.match(form, /if \(this\.intent\.needsCheck\(content\)\) \{[^}]*'stock-transfer\.checkLedger'[^}]*\}[^}]*return null;\s*\}\s*const \{ requestId, ownRepeat \} = this\.intent\.next\(content\);/);
 });
 
 test('M2: điền sẵn từ nơi gọi (sản phẩm hiện đúng nhãn, kho nguồn), điền kho đích khi chỉ có một, dùng lượt nạp trước một lần', () => {

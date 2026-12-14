@@ -96,7 +96,7 @@ public sealed class FolioDiscountCompensationTests : IDisposable
 
         var tooMuch = await request.Service.PostCompensation(Compensation(50_000m, "c-1"));
         await _rig.AssertRejectedAsync(request, tooMuch, "COMPENSATION_CAP", 1);
-        tooMuch.Message.Should().Contain("40,000");
+        tooMuch.Message.Should().Contain("40.000");
         var fits = await request.Service.PostCompensation(Compensation(30_000m, "c-2"));
         fits.Status.Should().BeTrue(fits.Message + request.Errors);
         var row = (await request.RowsAsync()).Single(x => x.BindingCode == "COMPENSATION");

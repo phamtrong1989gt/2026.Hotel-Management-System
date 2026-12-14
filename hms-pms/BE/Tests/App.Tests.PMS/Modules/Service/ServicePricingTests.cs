@@ -32,7 +32,7 @@ public sealed class ServicePricingTests : IDisposable
         response.Status.Should().BeTrue(response.Message);
         _rig.Rows($"SELECT Price, TaxRate, ServiceCharge, IsNET, UpdatedUser FROM \"Service\" WHERE Id = {id}").Should().Equal("120000|8|7.5|0|7");
         _rig.Rows("SELECT Action FROM \"Log\" ORDER BY Id").Should().Equal(
-            "Giá: 100000 → 120000", "Thuế suất: 10 → 8", "Phí dịch vụ: 5 → 7.5", "Giá đã gồm thuế phí: Có → Không");
+            "Giá: 100.000 → 120.000", "Thuế suất: 10 → 8", "Phí dịch vụ: 5 → 7,5", "Giá đã gồm thuế phí: Có → Không");
 
         _rig.Execute("DELETE FROM \"Log\"");
         var onlyTax = await _rig.Request(ServiceServiceRig.Dept1).Service.ChangePricing(Change(id, price: 120000, tax: 10, charge: 7.5m, net: false));
@@ -66,7 +66,7 @@ public sealed class ServicePricingTests : IDisposable
     }
 
     [Theory]
-    [InlineData(100.5, 10, 5, "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999", "Price")]
+    [InlineData(100.5, 10, 5, "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999", "Price")]
     [InlineData(100, 101, 5, "Thuế suất phải từ 0 đến 100", "TaxRate")]
     [InlineData(100, 10, 5.555, "Phí dịch vụ tối đa 2 chữ số thập phân", "ServiceCharge")]
     public async Task GiaTriSaiMien_BiTuChoiDuoiDungO_KhongGhi(double price, double tax, double charge, string message, string field)

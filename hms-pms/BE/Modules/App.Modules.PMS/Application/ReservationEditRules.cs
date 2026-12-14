@@ -161,12 +161,6 @@ public static class ReservationEditRules
     /// <summary>Số nguyên đồng 1…9.999.999.999.999 (R-06-08-13).</summary>
     public static bool FeeValid(decimal? fee) => fee is { } value && value >= 1 && value <= MaxFee && value == decimal.Truncate(value);
 
-    /// <summary>Hiển thị số tiền dạng 1,155,000 trong câu thông báo.</summary>
-    public static string Money(decimal value) => value.ToString("#,##0", CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// Hàm làm gì: số tiền nguyên đồng dạng tiếng Việt «500.000» (dấu chấm ngăn nghìn — review Tạo đơn #27: nhật ký đặt cọc lúc tạo đơn). Định dạng cố định, KHÔNG theo văn hoá của máy chủ.
-    /// Tham số: số tiền. Trả về: chuỗi. Tác dụng phụ: không.
-    /// </summary>
-    public static string MoneyVi(decimal value) => Money(value).Replace(',', '.');
+    /// <summary>Số tiền nguyên đồng kiểu Việt «1.155.000» dùng trong câu thông báo và nhật ký.</summary>
+    public static string Money(decimal value) => value.ToString("#,##0", FolioRules.VietnameseNumbers);
 }

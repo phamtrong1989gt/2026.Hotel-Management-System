@@ -118,7 +118,7 @@ public sealed class ProductWriteTests : IDisposable
 
         changed.Status.Should().BeTrue(changed.Message);
         changed.Data!.NeedsOpeningStock.Should().BeTrue("Không → Có (R-02-11-18)");
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action IN ('Giá bán: 25000 → 26000', 'Theo dõi tồn kho: Không → Có')").Should().Be(2);
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action IN ('Giá bán: 25.000 → 26.000', 'Theo dõi tồn kho: Không → Có')").Should().Be(2);
         _rig.Count("SELECT COUNT(*) FROM \"Warehouse\" WHERE HotelId = 1 AND Code = 'KHO_CHINH'").Should().Be(1);
     }
 

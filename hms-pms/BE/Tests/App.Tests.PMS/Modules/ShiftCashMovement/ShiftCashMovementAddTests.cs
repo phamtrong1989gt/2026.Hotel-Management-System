@@ -48,7 +48,7 @@ public sealed class ShiftCashMovementAddTests : IDisposable
         request.Journal[0].Should().StartWith("time:").And.EndWith("tx=True");
         request.Journal[1].Should().Be($"shift:{shiftId}:tx=True");
         _rig.Shift.Base.Rows($"SELECT ResultCode FROM \"CommandRequest\" WHERE RequestId = 'd1'").Should().Equal("OK");
-        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{response.Data.MovementId}' ORDER BY Id").Should().Contain(x => x.StartsWith("AddCashMovement")).And.Contain("Amount: → 200,000");
+        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{response.Data.MovementId}' ORDER BY Id").Should().Contain(x => x.StartsWith("AddCashMovement")).And.Contain("Amount: → 200.000");
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class ShiftCashMovementAddTests : IDisposable
         response.Data.ApprovalStatus.Should().Be(EShiftCashApprovalStatus.Pending);
         response.Data.OverLimit.Should().BeTrue();
         response.Data.PayoutApprovalLimit.Should().Be(500_000m);
-        response.Message.Should().Be("Khoản chi vượt hạn mức 500,000, chờ người thứ hai xác nhận.");
+        response.Message.Should().Be("Khoản chi vượt hạn mức 500.000, chờ người thứ hai xác nhận.");
         var numbers = await _rig.ShiftNumbersAsync(shiftId);
         numbers.Payout.Should().Be(500_001m, "Chờ xác nhận VẪN trừ — tiền đã ra khỏi két (DEV CHỐT 2)");
         numbers.Expected.Should().Be(499_999m);

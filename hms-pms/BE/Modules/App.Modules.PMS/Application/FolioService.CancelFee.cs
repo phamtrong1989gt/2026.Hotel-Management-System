@@ -11,7 +11,7 @@ public partial class FolioService : IFolioCancelFeePoster
     private const string CodeFeeAmountInvalid = "FEE_AMOUNT_INVALID";
     private const string CodeFeeBindingMissing = "FEE_BINDING_MISSING";
     private const string CodeHoldNoFee = "HOLD_NO_FEE";
-    private const string MsgFeeAmountInvalid = "Phí huỷ phải là số nguyên đồng từ 1 đến 9,999,999,999,999";
+    private const string MsgFeeAmountInvalid = "Phí huỷ phải là số nguyên đồng từ 1 đến 9.999.999.999.999";
     private const string MsgFeeBindingMissing = "Khách sạn chưa cấu hình dịch vụ Phí huỷ phòng";
     private const string MsgHoldNoFee = "Đơn tạm giữ huỷ không tính phí huỷ";
 

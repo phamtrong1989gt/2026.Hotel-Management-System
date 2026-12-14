@@ -231,7 +231,7 @@ public partial class ReservationService
             depositId = await PostDepositAsync(reservation.Id, deposit, systemDate, ct);
 
         // Nhật ký (A-67): MỘT dòng Create + MỘT dòng mỗi dòng loại phòng có giá nhập tay; KHÔNG giá trị cá nhân của người đặt (R-06-02-33). Có cọc ⇒ dòng Create nêu số tiền + giao dịch (Folio ghi dòng PostPayment riêng).
-        var depositText = input.Deposit is { } paid ? $", đặt cọc {ReservationEditRules.MoneyVi(paid.Amount)} vào sổ quỹ chung trang 1 (giao dịch {depositId})" : string.Empty;   // «500.000» dạng vi (review #27)
+        var depositText = input.Deposit is { } paid ? $", đặt cọc {ReservationEditRules.Money(paid.Amount)} vào sổ quỹ chung trang 1 (giao dịch {depositId})" : string.Empty;   // «500.000» dạng vi (review #27)
         await LogAsync(reservation.Id, $"Create: tạo đơn {reservation.BookingReference} gồm {created.Count} phòng-đơn ({ChangeLogText.Quote(input.Rental.ToDisplayName())}), đối tác {ChangeLogText.Quote(partner.Name)}{depositText}");
 
         foreach (var line in lines.Where(x => x.Source.UseManualPrice))

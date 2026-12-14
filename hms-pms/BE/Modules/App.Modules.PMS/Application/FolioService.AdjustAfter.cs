@@ -95,7 +95,7 @@ public partial class FolioService
                     if (line.ServiceId is null)
                         return RejectField<FolioAdjustResultDTO>(nameof(line.ServiceId), "Dòng bổ sung phải chọn dịch vụ");
                     if (line.Price is { } price && (price < 0 || price > FolioRules.MaxPrice || !FolioRules.IsWhole(price)))
-                        return RejectField<FolioAdjustResultDTO>(nameof(line.Price), "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999");
+                        return RejectField<FolioAdjustResultDTO>(nameof(line.Price), "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999");
                     if (line.Products is not null && line.Products.Any(x => x is null))
                         return RejectField<FolioAdjustResultDTO>(nameof(line.Products), FolioRules.MsgNullLine);
                     break;

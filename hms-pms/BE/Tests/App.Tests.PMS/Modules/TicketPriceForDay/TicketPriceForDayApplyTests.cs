@@ -43,7 +43,7 @@ public sealed class TicketPriceForDayApplyTests : IDisposable
 
         // Một dòng cho MỖI trường đổi của mỗi ô, ObjectId = Id ô, đơn vị của vai trò (R-04-01-46).
         _rig.FieldLogActions().Should().Equal(
-            "Giá: 500,000 → 700,000 (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
+            "Giá: 500.000 → 700.000 (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
             "Giá đã gồm thuế phí: (trống) → Có (ngày 16/11/2026, loại phòng 'DLX', nhóm 'Khách lẻ')",
             "Giá: (trống) → 0 (ngày 18/11/2026, loại phòng 'STE', nhóm 'Khách lẻ')",
             "Giá đã gồm thuế phí: (trống) → Có (ngày 18/11/2026, loại phòng 'STE', nhóm 'Khách lẻ')");

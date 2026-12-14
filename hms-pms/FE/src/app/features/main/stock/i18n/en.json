@@ -203,6 +203,7 @@
       "noteTooLong": "The note is at most 500 characters.",
       "range": "The start date cannot be after the end date."
     },
+    "helpTitle": "Stock on hand",
     "helpBody": "Stock shows the stock of each product (all warehouses or per warehouse, on any date) with its status against thresholds, the stock ledger, receiving goods into a warehouse, and reconciliation of the stock lines written automatically when products are sold plus the stock integrity checks of the day close. The ledger is append-only: no edit, no delete.",
     "warehouseId": "Warehouse",
     "expectedDate": "Date"

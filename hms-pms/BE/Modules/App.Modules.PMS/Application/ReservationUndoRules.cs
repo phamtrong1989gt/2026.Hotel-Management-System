@@ -118,7 +118,7 @@ public static class ReservationUndoRules
     /// <param name="amount">Tổng phí huỷ hiệu lực.</param>
     /// <returns>Câu thông báo.</returns>
     public static string MsgCancelFee(decimal amount)
-        => $"Phòng-đơn còn phí huỷ {amount.ToString("#,0", CultureInfo.InvariantCulture)}; hãy huỷ giao dịch phí huỷ cùng ngày hệ thống trước bằng Huỷ giao dịch rồi hoàn tác lại; "
+        => $"Phòng-đơn còn phí huỷ {amount.ToString("#,0", FolioRules.VietnameseNumbers)}; hãy huỷ giao dịch phí huỷ cùng ngày hệ thống trước bằng Huỷ giao dịch rồi hoàn tác lại; "
            + "sau khi hoàn tác thì huỷ khoản cân bill ghi cùng phí huỷ (công nợ đối tác hoặc thanh toán của phí huỷ) nếu có";
 
     /// <summary>Cảnh báo (không chặn) khi phòng của phòng-đơn đã bị phòng-đơn khác giữ ⇒ bỏ gán phòng để xếp lại (R-06-15-12) [AI đề xuất câu].</summary>

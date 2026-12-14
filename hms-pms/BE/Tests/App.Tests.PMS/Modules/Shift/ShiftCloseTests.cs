@@ -167,7 +167,7 @@ public sealed class ShiftCloseTests : IDisposable
         var noReason = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_100_000m, ExpectedCashSeen = Expected, RequestId = "c1" });
         noReason.Status.Should().BeFalse();
         noReason.Field.Should().Be("DifferenceReason");
-        noReason.Message.Should().Be("Chênh lệch -150,000 khác 0, vui lòng nhập lý do.");
+        noReason.Message.Should().Be("Chênh lệch -150.000 khác 0, vui lòng nhập lý do.");
         _rig.ShiftsWithStatus(0).Should().Be(1);
 
         var closed = await _rig.Request().Service.Close(new CloseShiftCommand { CountedCash = 1_100_000m, ExpectedCashSeen = Expected, DifferenceReason = "x", RequestId = "c2" });

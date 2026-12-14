@@ -86,6 +86,6 @@ public sealed class ServiceImportScopeTests : IDisposable
             .Should().Equal($"TM|2|{payment}|0|0|1|1|7", $"TP10|2|{type2}|10.5|5.4|0|1|7");   // HotelId = 2 (vai trò), không phải khách sạn có mã loại PHONG đầu tiên
         _rig.Count("SELECT COUNT(*) FROM \"Service\" WHERE HotelId = 1").Should().Be(0, "khách sạn 1 không bị đụng");
         _rig.Rows("SELECT UnitId FROM \"Service\" WHERE Code = 'TP10'").Should().Equal([unit2.ToString()], "Mã đơn vị tra TRONG khách sạn của vai trò (R-02-10-8, A-97)");
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Thuế suất: (trống) → 10.5'").Should().Be(1, "nhật ký từng trường vì đi qua Create đơn (A-67)");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Thuế suất: (trống) → 10,5'").Should().Be(1, "nhật ký từng trường vì đi qua Create đơn (A-67)");
     }
 }

@@ -1,7 +1,7 @@
 // form/stock-transfer-form.component.ts — M2 «Hộp Chuyển kho» (screens.yaml StockTransferForm, form-dialog create, dialog-lg, hai nhóm «Hàng chuyển» · «Tuỳ chọn khác» (đợt 4: bỏ nhóm «Kho», ô Ngày thành dòng chữ); K58; F-12-07 M12-F07-ADD).
 // Mở từ dòng Tồn kho / Sổ biến động (R-12-07-31): sản phẩm + kho nguồn điền sẵn qua `StockTransferDialogData`; quyền nút Lưu = StockTransfer/Create do nơi mở đưa vào `roleKey`. Ngữ cảnh được nạp TRƯỚC khi mở (`ready`).
 // Đổi sản phẩm / kho: tồn cũ giữ lại (mờ) tới khi số mới về — CHỈ để hiển thị; kiểm thiếu hàng, `expectedStock` và khoá nút luôn đọc `stock` của ĐÚNG cặp đang chọn.
-// RequestId (R-12-07-19, `RequestIntent` dùng chung): trong một hộp GIỮ NGUYÊN khi bấm lại / gửi lại / «Dùng ngày mới», kể cả đổi nội dung, chừng nào mã còn đang chờ; đóng mở lại hộp / tải lại trang dùng lại khi nội dung trùng một lần đã gửi; khép sau Thành công / ERR-DUP / ERR-STATE; từ chối rõ mà chưa lần nào mất kết quả ⇒ bỏ khỏi danh sách chờ.
+// RequestId (R-12-07-19, `RequestIntent` dùng chung): trong một hộp GIỮ NGUYÊN khi bấm lại / gửi lại / «Dùng ngày mới», kể cả đổi nội dung, chừng nào mã còn đang chờ (nội dung mới trùng một lần gửi còn chờ dưới mã khác ⇒ chưa gửi, nhắc kiểm Sổ biến động; bấm lần nữa mới dùng mã đó); đóng mở lại hộp / tải lại trang dùng lại khi nội dung trùng một lần đã gửi; khép sau Thành công / ERR-DUP / ERR-STATE; từ chối rõ mà chưa lần nào mất kết quả ⇒ bỏ khỏi danh sách chờ.
 // ERR-DUP KHÔNG báo như vừa chuyển: nêu phiếu đã ghi (nội dung thật); chỉ đóng khi chính hộp này đã gửi mã đó, phiếu mang ngày hệ thống hiện tại và trùng nội dung, còn lại giữ hộp kèm cảnh báo. ExpectedDate = ngày hệ thống hộp đã đọc (VW-01); ExpectedStock = tồn kho nguồn ĐANG HIỆN.
 // Lỗi theo ô đúng câu R-12-07-4…13 (máy chủ gắn `field` ⇒ footer của lõi đặt lên đúng ô); lỗi không gắn ô (ERR-STATE / ERR-DAY / ERR-BUSY / ERR-INPUT / lỗi ghi) hiện `g-note` đầu thân, GIỮ giá trị.
 // Nút «Chuyển kho» khoá khi form chưa hợp lệ, chưa có ngày hệ thống, chưa đủ hai kho hoặc chưa biết tồn kho nguồn (fail-closed). Bản giao diện cơ bản theo ux/kinds (nợ UI/UX — ui-debt.md), KHÔNG CSS riêng.
@@ -22,6 +22,8 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { RequestIntent } from '../../../shared/request-intent.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { takeReady } from '../../../shared/stable-load.util';
 import {
   CreateStockTransferPayload, STOCK_TRANSFER_DECIMALS, StockTransferDTO, StockTransferFormContextDTO, StockTransferProductOptionDTO, StockTransferSaveResultDTO, StockTransferStockDTO,
@@ -103,6 +105,14 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
   private stockSubscription?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp: kho, tồn và mã chờ đang giữ là của khách sạn cũ. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
+  }
+
   /** Dựng form sáu ô kèm bộ kiểm mang đúng câu của F-12-07 và bộ kiểm cấp hộp khoá nút Lưu. */
   constructor(
     dialogRef: MatDialogRef<StockTransferFormComponent>,
@@ -131,10 +141,11 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     this.form.get('productId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadStock());
     this.form.get('fromWarehouseId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.fillOnlyTarget();
+      this.topNote = null;
       this.revalidate('toWarehouseId');
       this.loadStock();
     });
-    this.form.get('toWarehouseId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadStock());
+    this.form.get('toWarehouseId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.topNote = null; this.loadStock(); });
     const quantity = this.form.get('quantity');
     quantity?.statusChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.relabelQuantityRejection());
     this.productOptions$ = this.service.searchProducts().pipe(map((res) => (this.responseAdapter.payload<StockTransferProductOptionDTO[]>(res) ?? [])));
@@ -155,6 +166,9 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
       options.label = `stock-transfer.form.${name}`;   // dấu * do lõi suy ra từ `Validators.required` trên FormControl (FORM-REQ-04), không gán tay
     }
   }
+
+  /** Có quyền StockTransfer/Create; không thì nút «Chuyển kho» ẩn và hộp nói rõ lý do (R-12-07-31). */
+  get canTransfer(): boolean { return this.hasRole(this.data.roleKey?.Create); }
 
   /** «dd/MM/yyyy» của ngày hệ thống (dòng «Ngày ghi sổ»); chưa có ngày ⇒ rỗng. */
   get postingDateText(): string { return formatDmy(this.systemDate); }
@@ -359,7 +373,13 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
   private async send(): Promise<any> {
     this.topNote = null;
     const raw = this.form.getRawValue() as TransferFormValues;
-    const { requestId, ownRepeat } = this.intent.next(transferFingerprint(raw));
+    const content = transferFingerprint(raw);
+    if (this.intent.needsCheck(content)) {
+      this.topNote = { tone: 'warn', text: this.translate.instant('stock-transfer.checkLedger'), useNewDate: false };
+      this.cdr.markForCheck();
+      return null;
+    }
+    const { requestId, ownRepeat } = this.intent.next(content);
     const payload = buildTransferPayload(raw, this.systemDate, this.stock?.fromStock ?? null, requestId);
     const res = await firstValueFrom(this.service.createTransfer(payload));
     const outcome = readTransferOutcome(res);
@@ -369,7 +389,7 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     if (outcome.ok) return { ...res, message: this.successText(this.responseAdapter.payload<StockTransferSaveResultDTO>(res)) };
     if (outcome.field) return res;
     this.topNote = noteOfOutcome({ code: outcome.code, message: outcome.message || this.translate.instant('stock-transfer.saveFailed') });
-    if (outcome.settled) this.applyChangedStock(outcome.currentSourceStock);
+    if (outcome.settled) this.applyChangedStock(outcome.currentSourceStock, payload);
     this.cdr.markForCheck();
     return null;
   }
@@ -394,9 +414,10 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     return null;
   }
 
-  /** ERR-STATE: hiện tồn kho nguồn mới (giữ số lượng đã nhập); máy chủ không kèm số ⇒ đọc lại. */
-  private applyChangedStock(current: number | null): void {
-    if (current === null || !this.stock) {
+  /** ERR-STATE: hiện tồn kho nguồn mới (giữ số lượng đã nhập); máy chủ không kèm số, hoặc đã đổi sản phẩm / kho nguồn trong lúc chờ ⇒ đọc lại cặp đang chọn. */
+  private applyChangedStock(current: number | null, sent: CreateStockTransferPayload): void {
+    const samePair = sent.productId === idOrNull(this.form.get('productId')?.value) && sent.fromWarehouseId === idOrNull(this.form.get('fromWarehouseId')?.value);
+    if (current === null || !this.stock || !samePair) {
       this.loadStock();
       return;
     }

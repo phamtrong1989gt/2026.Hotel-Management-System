@@ -64,10 +64,10 @@ public static class DayPriceRules
         => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// Hàm làm gì: hiện giá có phân tách nghìn (vd <c>700,000</c>) dùng trong nhật ký. Tham số: <paramref name="price"/> — giá. Trả về: chuỗi giá. Tác dụng phụ: không.
+    /// Hàm làm gì: hiện giá có phân tách nghìn (vd <c>700.000</c>) dùng trong nhật ký. Tham số: <paramref name="price"/> — giá. Trả về: chuỗi giá. Tác dụng phụ: không.
     /// </summary>
     /// <param name="price">Giá.</param>
     /// <returns>Chuỗi giá.</returns>
     public static string PriceText(decimal price)
-        => price.ToString("#,##0.##", CultureInfo.InvariantCulture);
+        => price.ToString("#,##0.##", FolioRules.VietnameseNumbers);
 }

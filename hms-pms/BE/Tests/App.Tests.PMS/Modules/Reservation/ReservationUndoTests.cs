@@ -255,7 +255,7 @@ public sealed class ReservationUndoTests : IDisposable
         var fee = _rig.SeedTransaction(reservation, room, room, 250_000, "CANCEL_FEE");
         var blocked = await _rig.Request().Service.UndoCancel(Undo(room, EReservationRoomStatus.Cancel, null, "c-1"));
         blocked.Data.ResultCode.Should().Be("CON_PHI_HUY");
-        blocked.Message.Should().StartWith("Phòng-đơn còn phí huỷ 250,000;");
+        blocked.Message.Should().StartWith("Phòng-đơn còn phí huỷ 250.000;");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 2").Should().Be(1);
 
         _rig.Base.Execute($"UPDATE \"Transaction\" SET Page = 100 WHERE Id = {fee}");
@@ -391,7 +391,7 @@ public sealed class ReservationUndoTests : IDisposable
         _rig.SeedTransaction(feeReservation, fee, fee, 90_000, "CANCEL_FEE");
         var feeDto = (await _rig.Request().Service.GetUndoPrecheck(fee)).Data;
         feeDto.BlockCode.Should().Be("CON_PHI_HUY");
-        feeDto.BlockMessage.Should().StartWith("Phòng-đơn còn phí huỷ 90,000;");
+        feeDto.BlockMessage.Should().StartWith("Phòng-đơn còn phí huỷ 90.000;");
 
         var (_, noRoom) = Seed(EReservationRoomStatus.NoShow, null, "BK-2026-00003", changedAt: Recent(60), fromDay: 1, days: 1);
         _rig.SeedBooking("BK-2026-00004", checkIn: ReservationRig.Today.AddDays(1).AddHours(14), days: 1);

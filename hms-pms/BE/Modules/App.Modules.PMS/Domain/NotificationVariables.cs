@@ -133,7 +133,7 @@ public static class NotificationVariables
         new(OptOutText, "Hướng dẫn từ chối nhận thông báo", "Để ngừng nhận thông báo này, vui lòng liên hệ 0900000000."),
         new(ShiftId, "Mã ca", "12"),
         new(ShiftUserId, "Mã người dùng đã bấm đóng ca", "5"),
-        new(ShiftDifference, "Chênh lệch tiền mặt của ca", "-50,000"),
+        new(ShiftDifference, "Chênh lệch tiền mặt của ca", "-50.000"),
         new(HoldUntil, "Hạn giữ phòng (dd/MM/yyyy HH:mm)", "10/12/2026 18:00"),
         new(WarningCount, "Số vướng mức Cảnh báo khi đóng ngày", "3"),
         new(HighWarningCount, "Số vướng mức Cảnh báo cao", "1"),

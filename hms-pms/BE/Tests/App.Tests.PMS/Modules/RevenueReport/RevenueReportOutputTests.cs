@@ -90,7 +90,7 @@ public sealed class RevenueReportOutputTests : IDisposable
         });
 
         result.Status.Should().BeFalse();
-        result.Message.Should().Be("Kết quả vượt 2,000 dòng, hãy thu hẹp bộ lọc");
+        result.Message.Should().Be("Kết quả vượt 2.000 dòng, hãy thu hẹp bộ lọc");
         _rig.Logs().Should().Be(before, "vượt trần ⇒ KHÔNG ghi nhật ký");
         request.Log.Invocations.Should().BeEmpty();
 

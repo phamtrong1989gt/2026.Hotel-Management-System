@@ -30,7 +30,7 @@ Chuyển hàng của MỘT sản phẩm từ kho này sang kho khác của cùng
 | Spec | PRD · module · model · api (8 endpoint) · screens (M1–M3) · flow (2026-11-28) | 2026-12-13: `GetFilterOptions` thay `SearchFilterProducts`; bộ lọc Số phiếu / Người tạo; lối mở từ màn Kho |
 | BE | `StockTransferService` (.Read / .Write) · `StockTransferRules` · lệnh / DTO · `StockNegativeEvent` · `IStockTransferRowLock` (trong `StockTransferRepository.Locks.cs`) · `StockTransferLockTimeoutException` · `GetStockByWarehouseAsync` · `StockTransferController` · script `sso-088` (chưa chạy) | 2026-12-13: hai tham số lọc `Id` · `CreatedUser`; `GetFilterOptions`; số trong câu kiểu Việt Nam (`FormatSentenceQuantity`) |
 | FE | `features/main/stock-transfer`: danh sách · `form/` (M2) · `detail/` (M3) · model / service / util · i18n vi + en | 2026-12-13: `form/stock-transfer-entry.ts` (lối mở dùng chung cho màn Kho) · `detail/stock-transfer-detail.source.ts` · `RequestIntent` dùng chung |
-| Test | BE `Tests/App.Tests.PMS/Modules/StockTransfer` (xem STATE) · FE `scripts/tests/stock-transfer-{util,wiring}.test.mjs` (67 ca) | — |
+| Test | BE `Tests/App.Tests.PMS/Modules/StockTransfer` (xem STATE) · FE `scripts/tests/stock-transfer-{util,wiring}.test.mjs` | — |
 
 ## Điểm nối dùng chung đã sửa
 

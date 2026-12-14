@@ -44,5 +44,5 @@ public sealed class ReservationUndoRulesTests
     }
 
     [Fact]
-    public void MsgCancelFee_SoTienPhanNghin() => ReservationUndoRules.MsgCancelFee(1_250_000m).Should().StartWith("Phòng-đơn còn phí huỷ 1,250,000;");
+    public void MsgCancelFee_SoTienPhanNghin() => ReservationUndoRules.MsgCancelFee(1_250_000m).Should().StartWith("Phòng-đơn còn phí huỷ 1.250.000;");
 }

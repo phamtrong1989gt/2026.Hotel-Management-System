@@ -17,7 +17,7 @@ root:
     - { name: FromWarehouseId, type: int, required: true }                                          # R-12-07-5
     - { name: ToWarehouseId, type: int, required: true }                                            # R-12-07-6 / 7
     - { name: ProductId, type: int, required: true }                                                # R-12-07-4
-    - { name: Quantity, type: decimal, required: true, sqlType: "decimal(10,3)" }                   # R-12-07-8 — > 0, tối đa 9,999,999.999, ≤ 3 số lẻ
+    - { name: Quantity, type: decimal, required: true, sqlType: "decimal(10,3)" }                   # R-12-07-8 — > 0, tối đa 9.999.999,999, ≤ 3 số lẻ
     - { name: Date, type: DateTime, serverComputed: true, sqlType: "datetime2" }                    # R-12-07-12 — ngày hệ thống lúc ghi
     - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                     # R-12-07-13
     - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }

@@ -702,9 +702,9 @@ export class HotelEditComponent
 
   /** Đổi danh sách mức của BE thành mục chọn (giá trị = phần trăm, tên «5%»), giữ MỨC ĐANG LƯU làm một mục nếu không còn trong danh sách (để ô không trống; máy chủ sẽ kiểm khi Lưu). Tham số: `list` danh sách BE; `current` mức đang lưu. */
   private toRateItems(list: HotelRateOptionDTO[] | undefined, current: unknown): HotelRateSelectItem[] {
-    const items: HotelRateSelectItem[] = (list ?? []).map((x) => ({ value: Number(x.percentage), name: `${Number(x.percentage)}%` }));
+    const items: HotelRateSelectItem[] = (list ?? []).map((x) => ({ value: Number(x.percentage), name: `${String(Number(x.percentage)).replace('.', ',')}%` }));
     const cur = numOrNull(current);
-    if (cur !== null && !items.some((x) => x.value === cur)) items.push({ value: cur, name: `${cur}%` });
+    if (cur !== null && !items.some((x) => x.value === cur)) items.push({ value: cur, name: `${String(cur).replace('.', ',')}%` });
     return items;
   }
 

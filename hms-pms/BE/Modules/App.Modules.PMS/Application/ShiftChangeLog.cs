@@ -32,7 +32,7 @@ public static class ShiftChangeLog
             lines.Add($"{label}: {before} → {after}");
     }
 
-    private static string Money(decimal? value) => value is { } v ? v.ToString("0", CultureInfo.InvariantCulture) : Empty;
+    private static string Money(decimal? value) => value is { } v ? ShiftRules.FormatMoney(v) : Empty;
 
     private static string Number(int? value) => value is { } v ? v.ToString(CultureInfo.InvariantCulture) : Empty;
 

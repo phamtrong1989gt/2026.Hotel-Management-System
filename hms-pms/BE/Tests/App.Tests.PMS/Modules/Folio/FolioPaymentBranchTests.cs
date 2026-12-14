@@ -37,7 +37,7 @@ public sealed class FolioPaymentBranchTests : IDisposable
 
         var tooMuch = await request.Service.PostPayment(_rig.Payment(receivable, 50_000m, kind: 3, requestId: "r-1"));
         await _rig.AssertRejectedAsync(request, tooMuch, "RECEIVABLE_CAP", 1);
-        tooMuch.Message.Should().Contain("40,000");
+        tooMuch.Message.Should().Contain("40.000");
         var exact = await request.Service.PostPayment(_rig.Payment(receivable, 40_000m, kind: 3, requestId: "r-2"));
         var again = await request.Service.PostPayment(_rig.Payment(receivable, 1m, kind: 3, requestId: "r-3"));
 
@@ -73,7 +73,7 @@ public sealed class FolioPaymentBranchTests : IDisposable
 
         var tooMuch = await request.Service.PostPayment(_rig.Payment(refund, 150_000m, kind: 2, requestId: "h-1"));
         await _rig.AssertRejectedAsync(request, tooMuch, "REFUND_CAP", 1);
-        tooMuch.Message.Should().Contain("100,000");
+        tooMuch.Message.Should().Contain("100.000");
         var exact = await request.Service.PostPayment(_rig.Payment(refund, 100_000m, kind: 2, requestId: "h-2"));
 
         exact.Status.Should().BeTrue(exact.Message + request.Errors);

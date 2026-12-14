@@ -49,7 +49,7 @@ Post / ConfirmPost(cmd)
  ├─ mỗi sản phẩm (ProductId ↑) TX-13 { S TimeSystem (ERR-DAY ⇒ dừng) → X StockCount (Status lệch ⇒ ERR-STATE, dừng)
  │       → X Product → đọc lại Kết quả (xong ⇒ bỏ qua) → UseWarehouse false ⇒ Bỏ qua                              R-12-04-25, 30
  │       → S = tồn (kho của phiếu, ngày hệ thống) ≠ ExpectedStock ⇒ Tồn đã đổi                                    R-12-04-26
- │       → lệch = số đếm − S: 0 ⇒ Khớp · |lệch| > 9,999,999.999 ⇒ giữ Chưa ghi · khác ⇒ INSERT Adjustment ⇒ Đã ghi  R-12-04-27…29
+ │       → lệch = số đếm − S: 0 ⇒ Khớp · |lệch| > 9.999.999,999 ⇒ giữ Chưa ghi · khác ⇒ INSERT Adjustment ⇒ Đã ghi  R-12-04-27…29
  │       → UpdatedDate phiếu + dòng → nhật ký dòng }  (lỗi một dòng ⇒ hoàn dòng đó, ghi ResultMessage)             R-12-04-31
  └─ TX trạng thái { S TimeSystem → X StockCount (so Status) → có dòng và mọi dòng xong ⇒ Posted → nhật ký PostStockCount → OK }   R-12-04-32
 ```

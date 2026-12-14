@@ -129,7 +129,7 @@ export function rateLevelOptions(levels: unknown): { id: number; name: string }[
     const r = row as Partial<ServiceRateLevelDTO>;
     const p = typeof r.percentage === 'number' && Number.isFinite(r.percentage) ? r.percentage : null;
     if (p === null || p < SERVICE_RATE_MIN || p > SERVICE_RATE_MAX || seen.has(p)) continue;
-    seen.set(p, typeof r.displayName === 'string' && r.displayName.trim() ? r.displayName.trim() : `${p}%`);
+    seen.set(p, typeof r.displayName === 'string' && r.displayName.trim() ? r.displayName.trim() : formatPercent(p));
   }
   return [...seen.entries()].sort((a, b) => a[0] - b[0]).map(([id, name]) => ({ id, name }));
 }

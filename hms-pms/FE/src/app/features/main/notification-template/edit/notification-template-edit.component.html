@@ -49,7 +49,7 @@
         <div class="g-field" data-field="bodyTemplate" (focusin)="focused = 'bodyTemplate'">
           <ct-field type="textarea" [options]="controlOptions.bodyTemplate" [rows]="8" />
           @if (currentRule; as rule) {
-            <p class="g-field__note" [class.g-field__note--warn]="bodyCount > rule.maxBodyLength">{{ 'notification-template.note.counter' | translate: { n: bodyCount, max: rule.maxBodyLength } }}</p>
+            <p class="g-field__note" [class.g-field__note--warn]="bodyCount > rule.maxBodyLength">{{ 'notification-template.note.counter' | translate: { n: bodyCount.toLocaleString('vi-VN'), max: rule.maxBodyLength.toLocaleString('vi-VN') } }}</p>
           }
         </div>
         @if (variables.length) {

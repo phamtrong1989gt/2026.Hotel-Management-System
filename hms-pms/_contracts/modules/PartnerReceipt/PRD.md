@@ -29,7 +29,7 @@ DEV CHỐT (A-115, chép đủ ở `_session/decisions.md` #1–#10): chặn thu
 Đọc ×7: SearchPaged (M1) · Count (số đếm «Tất cả · Còn nợ · Hết nợ») · GetPartnerDebt (M2 KPI) · SearchReceivables (M2 nhóm 1) · SearchReceipts (M2 nhóm 2) · GetById (M2 dòng mở rộng) · GetCreateContext (M3). Xuất ×2: Export (danh sách theo bộ lọc) · ExportReceivables (khoản công nợ của một đối tác). Ghi ×2: Create (K20) · Reverse (K21). Dịch vụ trong tiến trình: `IPartnerDebtView` (VW-20, R-08-11-43…46) · `IPartnerReceiptAllocationCheck` (R-08-11-39, cho Folio).
 
 ## 6. Validation / 9. Edge cases (trỏ quy tắc)
-- Số tiền số nguyên đồng 1..9,999,999,999,999 (R-08-11-18); không vượt công nợ (R-08-11-19, hai lớp — decisions #16).
+- Số tiền số nguyên đồng 1..9.999.999.999.999 (R-08-11-18); không vượt công nợ (R-08-11-19, hai lớp — decisions #16).
 - Dịch vụ Payment không tiền mặt đang dùng (R-08-11-15…17); mã tham chiếu bắt buộc theo `RequirePaymentRef` (R-08-11-20); trùng mã ⇒ cảnh báo mềm (R-08-11-21).
 - Phân bổ: 0..phần còn nợ, nguyên đồng, tổng ≤ số tiền, ≤ 200 dòng, dòng trùng cộng dồn (R-08-11-24…27, decisions #15).
 - RequestId / ERR-DUP / ERR-STATE / ERR-DAY / ERR-INPUT / ERR-BUSY (R-08-11-32…34).

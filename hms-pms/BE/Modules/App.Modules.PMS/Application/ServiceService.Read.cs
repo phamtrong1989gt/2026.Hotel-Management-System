@@ -277,7 +277,7 @@ public partial class ServiceService
             var rows = await _taxRepository.GetAllAsync(x => x.Type == type && x.Status, ct);
             var levels = rows
                 .OrderBy(x => x.Percentage)
-                .Select(x => new ServiceRateLevelDTO { Percentage = x.Percentage, DisplayName = $"{x.Percentage.ToString("0.##", CultureInfo.InvariantCulture)}%" })
+                .Select(x => new ServiceRateLevelDTO { Percentage = x.Percentage, DisplayName = $"{x.Percentage.ToString("0.##", FolioRules.VietnameseNumbers)}%" })
                 .Where(x => key.Length == 0 || x.DisplayName.Contains(key, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             return APIResponseWith<List<ServiceRateLevelDTO>>.StatusOk(levels);

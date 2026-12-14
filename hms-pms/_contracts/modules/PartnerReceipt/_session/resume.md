@@ -19,7 +19,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (FIX) · `fp` = `174b2be9c8a41a77`
+- Lần kiểm cuối: 2026-12-14 (SPEC) · `fp` = `6f2076ff1df2b9ae`
 - Đã sinh (2026-12-01, gen-module #32): spec 6 tệp · BE + điểm nối Folio (3 tệp mới) · FE 16 tệp + i18n · test BE + node · script SSO sso-103, sso-122, sso-124 (Export), sso-125 (cấp Export cho `QUAN_TRI`; đã chạy CSDL dev)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

@@ -94,7 +94,7 @@ public sealed class TaxAndServiceChargeRulesTests
         normalized.ToString(System.Globalization.CultureInfo.InvariantCulture).Should().Be("5", "5,00 ⇒ «5» để so chữ trên SQLite và nhật ký cùng một dạng");
         TaxAndServiceChargeRules.Normalize(7.50m).ToString(System.Globalization.CultureInfo.InvariantCulture).Should().Be("7.5");
         TaxAndServiceChargeRules.FormatPercentage(5m).Should().Be("5");
-        TaxAndServiceChargeRules.FormatPercentage(7.5m).Should().Be("7.5");
-        TaxAndServiceChargeRules.FormatPercentage(7.55m).Should().Be("7.55");
+        TaxAndServiceChargeRules.FormatPercentage(7.5m).Should().Be("7,5");
+        TaxAndServiceChargeRules.FormatPercentage(7.55m).Should().Be("7,55");
     }
 }

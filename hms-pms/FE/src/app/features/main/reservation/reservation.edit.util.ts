@@ -118,8 +118,8 @@ export function cancelPageFormat(value: unknown): 'page' | null {
   return Number.isInteger(n) && n >= 1 ? null : 'page';
 }
 
-/** Trần phí huỷ viết dạng nhóm phẩy «9,999,999,999,999» — lấy từ hằng `RESERVATION_FEE_MAX` (không gõ cứng), cùng chữ với thông điệp máy chủ (R-06-08-13). */
-export const CANCEL_FEE_MAX_TEXT = String(RESERVATION_FEE_MAX).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+/** Trần phí huỷ viết dạng nhóm chấm «9.999.999.999.999» — lấy từ hằng `RESERVATION_FEE_MAX` (không gõ cứng), cùng chữ với thông điệp máy chủ (R-06-08-13). */
+export const CANCEL_FEE_MAX_TEXT = String(RESERVATION_FEE_MAX).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 /** Validator trên ô Phí huỷ (#117; câu theo R-06-08-13): sai ĐỊNH DẠNG ⇒ `{ feeAmount: { messageKey, params: { max } } }` — ô lõi tự đỏ và mang câu «Phí huỷ phải là số nguyên đồng từ 1 đến {{max}}»; trống / hợp lệ ⇒ null. Nhận bất kỳ ô có `value`. */
 export function cancelFeeValidator(control: { value: unknown }): { feeAmount: { messageKey: string; params: { max: string } } } | null {

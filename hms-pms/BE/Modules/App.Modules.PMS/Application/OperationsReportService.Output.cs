@@ -171,8 +171,8 @@ public partial class OperationsReportService
     /// <returns>Dòng.</returns>
     internal static List<OperationsReportFlashLineDTO> FlashLines(OperationsReportDailyFlashDTO flash)
     {
-        static string Money(decimal? v) => v is { } x ? x.ToString("#,0", CultureInfo.InvariantCulture) : "-";
-        static string Pct(decimal? v) => v is { } x ? x.ToString("0.0", CultureInfo.InvariantCulture) + "%" : "-";
+        static string Money(decimal? v) => v is { } x ? x.ToString("#,0", FolioRules.VietnameseNumbers) : "-";
+        static string Pct(decimal? v) => v is { } x ? x.ToString("0.0", FolioRules.VietnameseNumbers) + "%" : "-";
         var state = flash.DataState switch { EOperationsDataState.Closed => "Đã chốt", EOperationsDataState.Provisional => "Tạm tính", _ => "Chưa có số chốt" };
         var lines = new List<OperationsReportFlashLineDTO>
         {

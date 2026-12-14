@@ -23,6 +23,7 @@ export class TaxAndServiceChargeDTO {
   isHotelDefault: boolean;
   /** Chữ pill «Mặc định của khách sạn» do LƯỚI gắn sau khi tải (cell lõi `cellName(…, { suffixText })` đọc trường chuỗi này); KHÔNG do máy chủ trả. */
   defaultLabel?: string;
+  percentageText?: string;
   createdDate: Date;
   createdUser: number;
   createdUserObject?: MinUserRef | null;

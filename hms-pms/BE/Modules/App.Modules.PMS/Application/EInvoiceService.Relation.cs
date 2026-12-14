@@ -132,7 +132,7 @@ public partial class EInvoiceService
             ApplyTotals(invoice, content.Lines);
             Touch(invoice);
             await WriteContentAsync(invoice, content.Lines, keys, ct);
-            var logLines = new List<string> { $"Bill điều chỉnh: {keys.Count}; dòng: {content.Lines.Count}", $"Tổng tiền: {oldTotal:N0} → {invoice.TotalAmount:N0}" };
+            var logLines = new List<string> { $"Bill điều chỉnh: {keys.Count}; dòng: {content.Lines.Count}", $"Tổng tiền: {FolioRules.FormatMoney(oldTotal)} → {FolioRules.FormatMoney(invoice.TotalAmount)}" };
             if (!string.Equals(oldReason, invoice.RelationReason, StringComparison.Ordinal))
                 logLines.Add($"Lý do: {ChangeLogText.Quote(oldReason, 500)} → {ChangeLogText.Quote(invoice.RelationReason, 500)}");
             await WriteLogAsync(invoice.Id, $"EditInvoiceAdjustment: sửa nháp điều chỉnh số {invoice.Id}", logLines);

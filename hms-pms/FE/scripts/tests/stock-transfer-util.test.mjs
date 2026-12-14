@@ -356,6 +356,29 @@ test('lần chờ chỉ bị bỏ khi MỌI lần gửi của mã đều bị t�
   }
 });
 
+for (const second of ['lost-unwritten', 'generic']) {
+  test(`chuỗi D (#22): X mất (đã ghi) → hộp mới gửi Z hỏng (${second}) → đổi về X ⇒ nhắc kiểm sổ, chưa gửi; bấm lại dùng mã của X, một phiếu`, () => {
+    const Z = { ...X, quantity: 5 };
+    const w = world();
+    const x = w.send(w.open(), X, 'lost-written');
+    const intent = w.open();
+    w.send(intent, Z, second);
+    assert.equal(intent.needsCheck(u.transferFingerprint(X)), true);
+    assert.equal(intent.needsCheck(u.transferFingerprint(X)), false, 'bấm lần nữa thì đi tiếp');
+    assert.equal(w.send(intent, X).requestId, x.requestId);
+    assert.equal(w.slips.length, 1);
+  });
+}
+
+test('không đan nhau thì không nhắc: lần đầu, bấm lại cùng nội dung, sửa sang nội dung chưa từng gửi', () => {
+  const w = world();
+  const intent = w.open();
+  assert.equal(intent.needsCheck(u.transferFingerprint(X)), false);
+  w.send(intent, X, 'lost-unwritten');
+  assert.equal(intent.needsCheck(u.transferFingerprint(X)), false);
+  assert.equal(intent.needsCheck(u.transferFingerprint({ ...X, quantity: 5 })), false);
+});
+
 test('chuỗi A: X mất (đã ghi) → hộp mới gửi Z bị từ chối → đổi về X ⇒ ra mã của X, không ghi lần hai, giữ hộp', () => {
   const Z = { ...X, quantity: 5 };
   const w = world();

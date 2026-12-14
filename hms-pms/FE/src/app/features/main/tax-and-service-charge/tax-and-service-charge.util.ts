@@ -56,10 +56,10 @@ export function percentageDomain(type: unknown): PercentageDomain {
   return 'none';
 }
 
-/** Hiện số phần trăm cho nhãn (tối đa 2 chữ số thập phân, bỏ số 0 thừa): 5 ⇒ «5», 7.5 ⇒ «7.5». Tham số: `value`. Trả về: chuỗi ('' khi không phải số). */
+/** Hiện số phần trăm cho nhãn (tối đa 2 chữ số thập phân, bỏ số 0 thừa): 5 ⇒ «5», 7.5 ⇒ «7,5». Tham số: `value`. Trả về: chuỗi ('' khi không phải số). */
 export function formatPercentage(value: unknown): string {
   const n = toNumber(value);
-  return n === null ? '' : String(Math.round(n * 100) / 100);
+  return n === null ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
 }
 
 /** Danh sách ô chọn mức thuế: «0%», «5%», «8%», «10%» (id = số phần trăm). Trả về: mảng mới mỗi lần gọi (không dùng chung tham chiếu). */
@@ -120,12 +120,14 @@ export function defaultLockedNoteKey(type: unknown, status?: unknown): 'defaultL
 export function withDefaultLabel<T>(rows: T, label: string): T {
   if (!Array.isArray(rows)) return rows;
   for (const row of rows) {
-    if (row !== null && typeof row === 'object') (row as { defaultLabel?: string }).defaultLabel = isHotelDefaultRow(row) ? label : '';
+    if (row === null || typeof row !== 'object') continue;
+    (row as { defaultLabel?: string }).defaultLabel = isHotelDefaultRow(row) ? label : '';
+    (row as { percentageText?: string }).percentageText = formatPercentage((row as { percentage?: unknown }).percentage);   // cột Mức hiện số kiểu Việt «7,5»
   }
   return rows;
 }
 
-/** Tên hiển thị một mức trong hộp xác nhận / bảng kết quả từng dòng: «Thuế 10%», «Phí dịch vụ 7.5%». Tham số: `row` dòng (type, percentage); `labels` nhãn Loại đã dịch. Trả về: chuỗi ('' khi thiếu dữ liệu). */
+/** Tên hiển thị một mức trong hộp xác nhận / bảng kết quả từng dòng: «Thuế 10%», «Phí dịch vụ 7,5%». Tham số: `row` dòng (type, percentage); `labels` nhãn Loại đã dịch. Trả về: chuỗi ('' khi thiếu dữ liệu). */
 export function levelName(row: unknown, labels: { tax: string; serviceCharge: string }): string {
   if (row === null || typeof row !== 'object') return '';
   const r = row as { type?: unknown; percentage?: unknown };

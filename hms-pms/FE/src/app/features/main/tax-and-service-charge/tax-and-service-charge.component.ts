@@ -48,7 +48,7 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
     // Loại = enum object-backed (C15 / C16): cellCategory + findSelect CÙNG key `taxServiceChargeTypes`; pill KHÔNG màu (trung tính) + icon theo giá trị.
     col('type', { cell: cellCategory('taxServiceChargeTypes', { pill: true, icons: TAX_AND_SERVICE_CHARGE_TYPE_ICONS }), find: findSelect('taxServiceChargeTypes', { multi: true }) }),
     // Mức (%): số phần trăm; pill «Mặc định của khách sạn» đọc `defaultLabel` (afterLoadData). Không ô lọc (prep-prompt mục 4: lọc Loại + Trạng thái).
-    col('percentage', { width: '260px', cell: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) }),
+    col('percentage', { field: 'percentageText', width: '260px', cell: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) }),
     col('status', { cell: cellStatus('active'), find: findBool() }),   // icon ✓ / ✗ như Zone / BookingStatus
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
@@ -140,6 +140,11 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
     withDefaultLabel(this.listData, this.translate.instant('tax-and-service-charge.defaultPill'));
   }
 
+  /** Cột «Mức (%)» hiện chữ `percentageText` (dấu phẩy thập phân) nhưng máy chủ chỉ sắp theo `Percentage`: đổi tên cột trước khi lõi ghép `sortby`. */
+  override handleSortData(e: any) {
+    super.handleSortData(e.active === 'percentage' ? { ...e, active: 'Percentage' } : e);
+  }
+
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
   // Nút trang theo screens.yaml: Thêm mới (form-dialog) · Xuất Excel (POST /Export, quyền Export, gửi bộ lọc đang áp — base R47) · Nhập Excel (hộp GImportDialog của lõi, quyền Edit) · Lịch sử (lõi).
   get pageActions() {
@@ -172,7 +177,7 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
     ];
   }
 
-  /** Tên hiển thị của một dòng trong hộp xác nhận xoá hàng loạt và bảng kết quả từng dòng (BulkResultDialog): «Thuế 10%» / «Phí dịch vụ 7.5%» (hàm thuần `levelName`). Tham số: `item` dòng đã chọn. */
+  /** Tên hiển thị của một dòng trong hộp xác nhận xoá hàng loạt và bảng kết quả từng dòng (BulkResultDialog): «Thuế 10%» / «Phí dịch vụ 7,5%» (hàm thuần `levelName`). Tham số: `item` dòng đã chọn. */
   protected override bulkItemName(item: any): string {
     return levelName(item, {
       tax: this.translate.instant('tax-and-service-charge.typeTax'),

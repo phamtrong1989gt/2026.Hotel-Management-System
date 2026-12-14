@@ -115,7 +115,7 @@ public sealed class RevenueReportMathTests
         RevenueReportRules.TransactionKind(100, 1).Should().Be("Giao dịch đảo dấu");
         RevenueReportRules.TransactionKind(100, 3).Should().Be("Đã huỷ");
         RevenueReportRules.TransactionKind(1, 2).Should().Be("Điều chỉnh");
-        RevenueReportRules.MsgLimit(50_000).Should().Be("Kết quả vượt 50,000 dòng, hãy thu hẹp bộ lọc");
+        RevenueReportRules.MsgLimit(50_000).Should().Be("Kết quả vượt 50.000 dòng, hãy thu hẹp bộ lọc");
     }
 
     private static RevenueReportStayRow Stay(EReservationRoomStatus status, DateTime checkIn, DateTime checkOut, ERentalType rental = ERentalType.Day, int typeId = 1)

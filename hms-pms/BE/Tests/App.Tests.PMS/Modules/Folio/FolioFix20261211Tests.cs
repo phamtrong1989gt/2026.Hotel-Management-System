@@ -123,7 +123,7 @@ public sealed class FolioFix20261211Tests : IDisposable
 
         alone.Status.Should().BeFalse("huỷ dòng dịch vụ còn đền bù ⇒ bill âm 500,000 ⇒ rút tiền khống");
         alone.Data.ResultCode.Should().Be(FolioRules.CodeCompensationOver, alone.Message);
-        alone.Message.Should().Contain("huỷ dòng đền bù").And.Contain("500,000");
+        alone.Message.Should().Contain("huỷ dòng đền bù").And.Contain("500.000");
         _rig.Transactions().Should().Be(2, "từ chối ⇒ không ghi gì");
 
         var both = await request.Service.CancelTransaction(_rig.Cancel("x-2", "Ghi nhầm", service, compensation));
@@ -302,7 +302,7 @@ public sealed class FolioFix20261211Tests : IDisposable
 
         first.Status.Should().BeTrue(first.Message + request.Errors);
         second.Status.Should().BeFalse("phòng đã ghi phí huỷ 300,000 (R-06-11-16)");
-        second.Message.Should().Contain("300,000");
+        second.Message.Should().Contain("300.000");
         again.Status.Should().BeTrue("gửi lại cùng mã vẫn trả kết quả cũ");
         _rig.Transactions().Should().Be(1);
 

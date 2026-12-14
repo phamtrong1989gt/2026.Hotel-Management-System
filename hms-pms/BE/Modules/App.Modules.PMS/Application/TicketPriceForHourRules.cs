@@ -25,7 +25,7 @@ public static class TicketPriceForHourRules
     public const int MaxWarningPairs = 10;
 
     /// <summary>Câu lỗi giá (R-04-02-17).</summary>
-    public const string MsgPriceInvalid = "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999";
+    public const string MsgPriceInvalid = "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999";
 
     /// <summary>Câu lỗi số giờ (R-04-02-14).</summary>
     public const string MsgHourInvalid = "Số giờ phải là số nguyên từ 0 đến 24";

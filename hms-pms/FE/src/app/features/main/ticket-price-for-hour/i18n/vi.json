@@ -10,7 +10,7 @@
     "priceThursday": "Thứ năm",
     "priceFriday": "Thứ sáu",
     "priceSaturday": "Thứ bảy",
-    "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
+    "priceInvalid": "Giá phải là số nguyên đồng từ 0 đến 9.999.999.999.999",
     "priceZero": "Giá bằng 0",
     "hourInvalid": "Số giờ phải là số nguyên từ 0 đến 24",
     "toDayHoursInvalid": "Số giờ chuyển giá ngày phải là số nguyên từ 1 đến 24",

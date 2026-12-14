@@ -38,6 +38,8 @@
     "stockLine": "Current stock {{current}} → After transfer {{after}}",
     "stockFailed": "Could not read the stock",
     "contextFailed": "Could not load the system date and warehouses",
+    "noPermission": "You do not have permission to transfer stock, so this dialog has no Transfer button. Contact your administrator.",
+    "checkLedger": "Two earlier attempts have no confirmed result. Check the stock ledger first; if this transfer is not there, press Transfer again.",
     "noSystemDate": "The hotel has no system date yet",
     "notEnoughWarehouses": "The hotel needs at least two warehouses to transfer stock. Add a warehouse in the warehouse catalog.",
     "success": "Transferred {{quantity}} {{unit}} {{product}} from {{from}} to {{to}} (slip {{id}})",
@@ -82,6 +84,7 @@
       "noteTooLong": "The note is at most 500 characters.",
       "range": "The start date cannot be after the end date."
     },
+    "helpTitle": "Stock transfer",
     "helpBody": "A transfer records one slip and two stock ledger lines (export at the source, import at the destination) on the system date. Slips are append-only: reverse a mistake with a new transfer."
   }
 }

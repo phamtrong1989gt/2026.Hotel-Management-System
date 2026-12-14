@@ -55,8 +55,8 @@ public sealed class ProductServiceLookupTests : IDisposable
     }
 
     [Theory]
-    [InlineData(ProductRules.LabelMinimumInventory, "Tồn tối thiểu không được vượt quá 99,999,999.99")]
-    [InlineData(ProductRules.LabelMaximumInventory, "Tồn tối đa không được vượt quá 99,999,999.99")]
+    [InlineData(ProductRules.LabelMinimumInventory, "Tồn tối thiểu không được vượt quá 99.999.999,99")]
+    [InlineData(ProductRules.LabelMaximumInventory, "Tồn tối đa không được vượt quá 99.999.999,99")]
     public void NguongTonVuotTran_CauTuChoiKhongLapChu(string label, string expected)
     {
         ProductRules.InventoryError(100_000_000m, label).Should().Be(expected);

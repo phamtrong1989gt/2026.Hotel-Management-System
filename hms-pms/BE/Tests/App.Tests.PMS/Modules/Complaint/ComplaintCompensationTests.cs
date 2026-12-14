@@ -63,7 +63,7 @@ public sealed class ComplaintCompensationTests : IDisposable
 
         response.Status.Should().BeFalse();
         response.Data.ResultCode.Should().Be("COMPENSATION_CAP");
-        response.Message.Should().Be("Đền bù vượt số khách còn nợ 500,000; phần vượt xử lý ngoài hệ thống");
+        response.Message.Should().Be("Đền bù vượt số khách còn nợ 500.000; phần vượt xử lý ngoài hệ thống");
         _rig.CompensationRows().Should().Be(0);
         (await _rig.StateAsync(id)).Transaction.Should().BeNull();
         _rig.Base.Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE RequestId = 'c1'").Should().Be(0, "từ chối khác ERR-STATE không lưu");

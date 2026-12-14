@@ -108,7 +108,7 @@ public sealed class NotificationTemplateWriteTests : IDisposable
             ("Subject", "tối đa 200 ký tự", c => c.Subject = new string('a', 201)),
             ("Subject", "không xuống dòng", c => c.Subject = "dòng 1\ndòng 2"),
             ("Subject", "Mẫu có biến không hợp lệ: {{BookingTerms}}", c => c.Subject = "{{BookingTerms}}"),
-            ("BodyTemplate", "tối đa 20000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
+            ("BodyTemplate", "tối đa 20.000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
             ("BodyTemplate", "Mẫu có biến không hợp lệ: {{IdentificationCard}}", c => c.BodyTemplate = "{{IdentificationCard}}"),
             ("BodyTemplate", "tối đa 500 ký tự", c => { c.Channel = ENotificationChannel.Sms; c.Subject = null; c.BodyTemplate = new string('a', 501); }),
             ("Subject", "SMS không có tiêu đề", c => c.Channel = ENotificationChannel.Sms),
@@ -149,7 +149,7 @@ public sealed class NotificationTemplateWriteTests : IDisposable
             (email, "Subject", "Tiêu đề không được trống", c => c.Subject = "   "),
             (email, "BodyTemplate", "Mẫu có biến không hợp lệ: {{Sai}}", c => c.BodyTemplate = "{{Sai}}"),
             (email, "BodyTemplate", "Mẫu có biến không hợp lệ: {{GuestName", c => c.BodyTemplate = "{{GuestName"),
-            (email, "BodyTemplate", "tối đa 20000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
+            (email, "BodyTemplate", "tối đa 20.000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
             (sms, "Subject", "SMS không có tiêu đề", c => c.Subject = "Có tiêu đề"),
             (sms, "BodyTemplate", "tối đa 500 ký tự", c => c.BodyTemplate = new string('a', 501)),
         };
@@ -184,7 +184,7 @@ public sealed class NotificationTemplateWriteTests : IDisposable
             ("Channel", "Loại thông báo này không dùng kênh đã chọn", c => c.Channel = ENotificationChannel.Internal),
             ("Subject", "Mẫu có biến không hợp lệ: {{Sai}}", c => c.Subject = "{{Sai}}"),
             ("BodyTemplate", "Mẫu có biến không hợp lệ: }}", c => c.BodyTemplate = "a }}"),
-            ("BodyTemplate", "tối đa 20000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
+            ("BodyTemplate", "tối đa 20.000 ký tự", c => c.BodyTemplate = new string('a', 20001)),
             ("Subject", "tối đa 200 ký tự", c => c.Subject = new string('a', 201)),
             ("Subject", "SMS không có tiêu đề", c => c.Channel = ENotificationChannel.Sms),
         };

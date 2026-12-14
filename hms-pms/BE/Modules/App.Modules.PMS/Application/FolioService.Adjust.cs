@@ -202,7 +202,7 @@ public partial class FolioService
                     var remain = remains[root.Id];
                     var qty = Math.Min(Math.Max(Math.Round(remain.Quantity * share / remain.Total, 3, MidpointRounding.AwayFromZero), 0.001m), remain.Quantity);
                     if (share < remain.Total && remain.Quantity <= 0.001m)
-                        return Stop("ADJUST_MIN_QTY", $"Giao dịch {root.Id} chỉ còn số lượng 0.001, chỉ giảm hết được");
+                        return Stop("ADJUST_MIN_QTY", $"Giao dịch {root.Id} chỉ còn số lượng 0,001, chỉ giảm hết được");
                     if (share == remain.Total)
                     {
                         created.Add(NewAdjustment(root, -remain.Quantity, -remain.Discount, -remain.First, -remain.Service, -remain.Tax, reason, date));

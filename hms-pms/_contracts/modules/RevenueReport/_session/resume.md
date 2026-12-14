@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `e7e0f2ead34011b9`
+- Lần kiểm cuối: 2026-12-14 (SPEC) · `fp` = `62ba4c68792cc040`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 14 endpoint · screens 8 màn) · BE ≈ 45 tệp mới (+1 dòng DI PmsModule) · 7 export.json · sso-110 · test 7 tệp · FE 29 tệp `features/main/revenue-report/` + 6 route + 2 test node (nợ UI: `../ui-debt.md`)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))

@@ -70,7 +70,7 @@ Hành vi: R-12-06-3…22. Người thứ hai (DEV CHỐT 2); phiếu qua ngày c
 Hành vi: R-12-06-26…30; quyền `StockSetting/Edit` (DEV CHỐT 6).
 
 ## 6. Validation rules
-Theo «Ngoại lệ & mã lỗi» của F-12-04 / F-12-06: `Reason` 1…400 sau cắt; `Note` dòng ≤ 400; `CountedQuantity` 0…9,999,999.999, ≤ 3 số lẻ; ghi chú duyệt / lý do từ chối 1…500; CF-21 số nguyên ≥ 0, ≤ 13 chữ số; `RequestId` ≤ 64.
+Theo «Ngoại lệ & mã lỗi» của F-12-04 / F-12-06: `Reason` 1…400 sau cắt; `Note` dòng ≤ 400; `CountedQuantity` 0…9.999.999,999, ≤ 3 số lẻ; ghi chú duyệt / lý do từ chối 1…500; CF-21 số nguyên ≥ 0, ≤ 13 chữ số; `RequestId` ≤ 64.
 
 ## 7. Permission matrix
 | Thao tác | Quyền |

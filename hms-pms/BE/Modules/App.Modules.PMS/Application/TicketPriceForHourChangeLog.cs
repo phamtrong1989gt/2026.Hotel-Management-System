@@ -134,6 +134,6 @@ public static class TicketPriceForHourChangeLog
         ("Giá NET", item.IsNET is { } net ? ChangeLogText.FlagText(net, "Có", "Không") : ChangeLogText.Empty),
     ];
 
-    /// <summary>Hàm làm gì: tiền đồng có phân tách nghìn theo văn hoá bất biến. Tham số: <paramref name="value"/>. Trả về: chuỗi. Tác dụng phụ: không.</summary>
-    private static string Money(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
+    /// <summary>Hàm làm gì: tiền đồng có phân tách nghìn kiểu Việt Nam. Tham số: <paramref name="value"/>. Trả về: chuỗi. Tác dụng phụ: không.</summary>
+    private static string Money(decimal value) => value.ToString("N0", FolioRules.VietnameseNumbers);
 }

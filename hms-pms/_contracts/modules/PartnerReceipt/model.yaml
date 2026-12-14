@@ -21,7 +21,7 @@ root:
     - { name: PartnerId, type: int, required: true, immutable: true }                            # R-08-11-4 — khác Khách lẻ, cùng khách sạn
     - { name: ServiceId, type: int, required: true, immutable: true }                            # R-08-11-15 — Payment không tiền mặt; phiếu đảo chép của phiếu gốc
     - { name: Kind, type: byte, sqlType: tinyint, serverComputed: true, immutable: true }   # EPartnerReceiptKind theo GIÁ TRỊ: 0 Receipt · 1 Reversal (R-08-11-9); cột byte ĐÃ CÓ — hằng ở PartnerReceiptRules
-    - { name: Amount, type: decimal, required: true, immutable: true, sqlType: "decimal(15,2)" }   # nguyên đồng 1..9,999,999,999,999 (R-08-11-18)
+    - { name: Amount, type: decimal, required: true, immutable: true, sqlType: "decimal(15,2)" }   # nguyên đồng 1..9.999.999.999.999 (R-08-11-18)
     - { name: PaymentRef, type: "string?", immutable: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-08-11-20; phiếu đảo trống
     - { name: ReversesReceiptId, type: "int?", serverComputed: true, immutable: true }           # chỉ phiếu đảo (R-08-11-2)
     - { name: Note, type: "string?", immutable: true, maxLength: 500, sqlType: "nvarchar(500)" }  # ghi chú; lý do đảo bắt buộc ở phiếu đảo (R-08-11-35)

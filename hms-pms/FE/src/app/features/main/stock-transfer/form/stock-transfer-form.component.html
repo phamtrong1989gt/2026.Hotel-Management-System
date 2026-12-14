@@ -3,6 +3,7 @@
 <g-dialog-header [data]="data" [title]="'stock-transfer.modal-create' | translate" icon="swap_horiz" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
+    <!-- NOFIELD-OK: câu từ chối của cả lệnh (ngày hệ thống, khoá bận, tồn vừa đổi, lỗi ghi), không thuộc ô nào -->
     @if (topNote) {
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
@@ -12,6 +13,10 @@
         }
       </div>
     }
+    @if (!canTransfer) {
+      <p class="g-note g-note--warn"><mat-icon>lock</mat-icon><span class="g-note__body">{{ 'stock-transfer.noPermission' | translate }}</span></p>
+    }
+    <!-- NOFIELD-OK: không đọc được ngày hệ thống và danh sách kho, kèm nút «Thử lại» -->
     @if (contextState === 'failed') {
       <div class="g-note g-note--error" role="alert">
         <mat-icon>error</mat-icon>
@@ -20,10 +25,10 @@
       </div>
     }
     @if (contextState === 'ready' && !systemDate) {
-      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-transfer.noSystemDate' | translate }}</span></p>
+      <p class="g-note g-note--warn"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-transfer.noSystemDate' | translate }}</span></p>
     }
     @if (contextState === 'ready' && !enough) {
-      <p class="g-note g-note--warn g-m-0"><mat-icon>warehouse</mat-icon><span class="g-note__body">{{ 'stock-transfer.notEnoughWarehouses' | translate }}</span></p>
+      <p class="g-note g-note--warn"><mat-icon>warehouse</mat-icon><span class="g-note__body">{{ 'stock-transfer.notEnoughWarehouses' | translate }}</span></p>
     }
     <!-- Ngày ghi sổ = ngày hệ thống (ô `expectedDate` khoá cứng, vẫn nằm trong form để gửi) ⇒ dòng chữ, không chiếm nửa hàng như một ô nhập (dev duyệt 2026-12-09). -->
     @if (contextState === 'loading') {
@@ -45,6 +50,7 @@
         <ct-field type="select" [options]="controlOptions.toWarehouseId" [dataSource]="targetOptions" valueField="id" nameField="name" />
       </div>
       <ct-info [options]="stockInfo" layout="inline" [columns]="2" />
+      <!-- NOFIELD-OK: không đọc được tồn, kèm nút «Thử lại» -->
       @if (stockFailed) {
         <div class="g-note g-note--error" role="alert">
           <mat-icon>error</mat-icon>

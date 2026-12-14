@@ -235,7 +235,7 @@ public partial class EInvoiceService
             if (before.LinesMerged != invoice.LinesMerged)
                 logLines.Add($"Gộp dòng: {ChangeLogText.FlagText(before.LinesMerged, "Có", "Không")} → {ChangeLogText.FlagText(invoice.LinesMerged, "Có", "Không")}");
             if (oldTotal != invoice.TotalAmount)
-                logLines.Add($"Tổng tiền: {oldTotal:N0} → {invoice.TotalAmount:N0}");
+                logLines.Add($"Tổng tiền: {FolioRules.FormatMoney(oldTotal)} → {FolioRules.FormatMoney(invoice.TotalAmount)}");
             if (clearedRecheck)
                 logLines.Add("Cần kiểm lại: Có → Không");
             logLines.AddRange(lineLog);

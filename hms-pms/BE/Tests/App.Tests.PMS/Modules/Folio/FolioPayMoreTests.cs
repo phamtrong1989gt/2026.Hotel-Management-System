@@ -49,7 +49,7 @@ public sealed class FolioPayMoreTests : IDisposable
         noDebt.Data.ResultCode.Should().Be("BILL_NO_DEBT");
         noDebt.Message.Should().Be("Bill không có số còn nợ để thanh toán thay");
         tooMuch.Data.ResultCode.Should().Be("ONBEHALF_CAP");
-        tooMuch.Message.Should().Be("Số tiền vượt số còn nợ 40,000 của bill");
+        tooMuch.Message.Should().Be("Số tiền vượt số còn nợ 40.000 của bill");
         exact.Status.Should().BeTrue(exact.Message + request.Errors);
         again.Data.ResultCode.Should().Be("BILL_NO_DEBT", "bill đã về 0 ⇒ không còn nợ để trả thay");
         _rig.Transactions().Should().Be(rowsBefore + 1, "chỉ lần ghi đúng số nợ thành công");
@@ -160,7 +160,7 @@ public sealed class FolioPayMoreTests : IDisposable
 
         stale.Status.Should().BeFalse();
         stale.Data.ResultCode.Should().Be("ERR-STATE");
-        stale.Message.Should().Be($"Số dư của bill (Folio {_rig.Room}, trang 2) đã đổi từ 99,000 sang 20,000, hãy mở lại hộp thoại");
+        stale.Message.Should().Be($"Số dư của bill (Folio {_rig.Room}, trang 2) đã đổi từ 99.000 sang 20.000, hãy mở lại hộp thoại");
         staleAgain.Data.ResultCode.Should().Be("ERR-STATE", "ERR-STATE lưu theo RequestId ⇒ phát lại câu cũ");
         _rig.Transactions().Should().Be(rowsBefore, "một bill lệch ⇒ KHÔNG ghi dòng nào (kể cả bill đúng)");
     }

@@ -153,7 +153,7 @@ public sealed class ReservationFix20261211Tests : IDisposable
 
         var row = preview.Data!.Rows.Single(x => x.ReservationRoomId == r1);
         row.Level.Should().Be(EReservationBatchRowLevel.Block, "−500,000 + phí 300,000 = −200,000 ⇒ cổng huỷ sẽ từ chối");
-        row.Message.Should().Contain("200,000");
+        row.Message.Should().Contain("200.000");
         run.Status.Should().BeTrue(run.Message);
         Fees().Should().Be(0, "huỷ không được thì không ghi phí");
         Rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {r1} AND Status = 1").Should().Be(1);
