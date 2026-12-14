@@ -21,4 +21,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] 2026-11-28 — hàm số giờ tính / miền giá / nhãn nhật ký dùng chung với #23 (`RatePriceRules`, `RatePriceChangeLog`); bài thử mức cô lập của #23; hộp sửa tiêu đề không còn gửi tên cũ đè tên mới.
 - [x] 2026-12-03 — cảnh báo thiếu giá ngày đếm bằng một truy vấn (`PricedPairsAsync`, decisions #34).
 - [x] 2026-12-13 — HẾT HIỆU LỰC vì màn đã thay bằng trang 2 cột (danh sách + hộp tiêu đề + hộp mốc đã gỡ, decisions #44 / #46): nợ UI/UX M2; ảnh các hộp mốc / xoá / bật; «ô chưa chạm gửi giá trị lúc mở hộp»; hộp mốc chưa theo dõi đổi khách sạn; khoảng hở R-04-02-48 (nay cả bảng khoá theo `UpdatedDate`); kiểm tìm Tên bỏ dấu và đua thêm mốc / xoá tiêu đề (API tìm và API mốc đã gỡ).
-- [ ] (2026-12-14, lượt TicketPriceEarlyLate) `features/shared/rate-price.util.ts` đã bỏ các hàm không còn ai gọi (màn giá theo giờ không đổi). Cùng module đó chờ dev chốt decisions #43 (đọc lại trước khi hỏi bật bảng); dọn `RatePriceRules.SameTier` + `TicketPriceItemExpected` chỉ còn bài thử của module này gọi · VIBE · BE+FE
+- [x] 2026-12-14 — đọc lại trước khi hỏi bật bảng (#54, cùng `TicketPriceEarlyLate` #43): đã làm, thử màn thật, commit `6f13b27`.
+- [ ] (2026-12-14) `RatePriceRules.SameTier` + `Command/TicketPriceItemExpected.cs` chỉ còn bài thử của module này gọi ⇒ dọn · VIBE · BE
+- [ ] (2026-12-14, đóng phiên) Các sửa sau review FE (#53) và phần #54 chưa review độc lập · FE
+- [ ] (2026-12-14) Cột loại phòng và bảng giá gần giống màn phụ phí ⇒ gộp vào `features/shared`; điều kiện chờ («Giá theo giờ» đã commit) đã đạt · VIBE · FE

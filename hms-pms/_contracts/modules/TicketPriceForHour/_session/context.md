@@ -37,23 +37,23 @@ Bảng giá thuê theo giờ của MỘT khách sạn: bảng giá (loại phòn
 | FE | (bản đầu 2026-11-28: danh sách + hộp — ĐÃ THAY) | 2026-12-13…14: trang 2 cột `features/main/ticket-price-for-hour/` |
 | Test | `Modules/TicketPriceForHour/` (SQLite + dịch vụ thật) · FE node `scripts/tests/ticket-price-for-hour-{util,wiring}.test.mjs` | — |
 
-Vibe 2026-12-13 (dev chốt trên bản mẫu, `ui-design.md`): màn thật là MỘT trang 2 cột `features/main/ticket-price-for-hour/` (`ticket-price-for-hour.component.*` + `parts/tpfh-{price-board,room-list,setting-fields}` + `setting/`), thay danh sách + hộp tiêu đề + hộp mốc; BE còn 5 action: `GetBoard` · `SaveTable` · `DeleteTable` · `GetSetting` · `SaveSetting` (lưu cả bảng một giao dịch: `TicketPriceForHourService.{Save,Delete,Read}.cs`); API cũ đã gỡ. Quyết định #44…#49.
+Vibe 2026-12-13 (dev chốt trên bản mẫu, `ui-design.md`): màn thật là MỘT trang 2 cột `features/main/ticket-price-for-hour/` (`ticket-price-for-hour.component.*` + `parts/tpfh-{price-board,room-list,setting-fields}` + `setting/`), thay danh sách + hộp tiêu đề + hộp mốc; BE còn 5 action: `GetBoard` · `SaveTable` · `DeleteTable` · `GetSetting` · `SaveSetting` (lưu cả bảng một giao dịch: `TicketPriceForHourService.{Save,Delete,Read}.cs`); API cũ đã gỡ. Quyết định #44…#49, #54 (sắp bật bảng thì đọc lại `GetBoard` rồi mới hỏi). Đã commit + push: `f37f9df`, `6f13b27`.
 
 Chỉnh UI 2026-12-13…14 (#50…#52): loại phòng là tab dọc kiểu Folio (chỉ tên + biểu tượng trạng thái), ô «Nhóm đối tác» đầu cột đó; lưới đầu bảng tô màu, viền mảnh, cột «Số giờ» 84px; ô sai chỉ viền đỏ, câu lỗi ở chân thẻ; ≤ 1100px tab thành hàng ngang. Đang chạy được: đường `/manage/<vai trò>/ticket-price-for-hour`.
 
-Vibe 2026-11-28: R-04-02-48 — ô Tên chưa sửa của hộp tiêu đề lấy giá trị mới nhất (`decideName` trong `features/shared/rate-price.util.ts`); ghi chép các điểm giao diện dev chấp nhận.
+Vibe 2026-11-28 (lịch sử): R-04-02-48 ở hộp tiêu đề cũ (`decideName`) — hộp và hàm đã gỡ; nay cả bảng khoá theo `UpdatedDate`.
 
 ## Điểm nối dùng chung đã sửa
 
-- `BE/Modules/App.Modules.PMS/PmsModule.cs` — khối «F-04-02 Giá theo giờ» (6 đăng ký; không đăng ký lại repository tiêu đề và tham số giờ).
+- `BE/Modules/App.Modules.PMS/PmsModule.cs` — khối «F-04-02 Giá theo giờ» (5 đăng ký; không đăng ký lại repository tiêu đề và tham số giờ).
 - `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — `DbSet<TicketPriceForHourItem>`.
 - `BE/Modules/App.Modules.PMS/Application/PmsMappingProfile.cs` — khối 2 ánh xạ.
 - `BE/Modules/App.Modules.PMS/README.md` — 2 dòng bảng «Hiện có gì».
-- `BE/Tests/App.Tests.PMS/Architecture/AppLogObjectIdRulesTests.cs` — một dòng Allow cho dịch vụ mốc.
-- `FE/src/app/features/main/main.routes.ts` — khối «module 22» (một route `ticket-price-for-hour`).
+- `FE/src/app/features/main/main.routes.ts` — khối «module 22» (một route `ticket-price-for-hour`, có `canDeactivate` hỏi khi còn giá chưa lưu).
+- `FE/src/app/features/shared/screen-snapshot.util.ts` — bản chụp hiện ngay khi mở lại màn (dùng chung, màn này gọi).
 - Tách dùng chung `Persistence/{AccentInsensitiveSearch,ConcurrentWriteConflict}.cs`; sửa theo ở #23: `TicketPriceEALCheckInRepository.cs` (NameContains gọi hàm chung), `TicketPriceEALCheckInService.cs` (bộ lọc catch), xoá `TicketPriceEALConflict.cs`, test `TicketPriceEarlyLateHeaderTests.cs`.
 
-- Dùng chung với #23 (giá theo ngày không dùng): `BE/Modules/App.Modules.PMS/Application/{RatePriceRules,RatePriceChangeLog}.cs` (hàm số giờ tính, miền giá, nhãn / dòng nhật ký cờ Hoạt động) và `FE/src/app/features/shared/rate-price.util.ts` (ô giá, thân lệnh Sửa, quyết định công tắc Hoạt động trên dữ liệu vừa đọc lại, tiêu đề bật khác, cảnh báo giá); sửa các tệp này phải chạy test của CẢ HAI module.
+- Dùng chung với #23 (giá theo ngày không dùng): `BE/Modules/App.Modules.PMS/Application/{RatePriceRules,RatePriceChangeLog}.cs` (hàm số giờ tính, miền giá, nhãn / dòng nhật ký cờ Hoạt động) và `FE/src/app/features/shared/rate-price.util.ts` (bảy trường giá, miền giá, kiểm ô, cảnh báo giá bất thường / bằng 0); sửa các tệp này phải chạy test của CẢ HAI module.
 
 ## Việc còn mở
 
