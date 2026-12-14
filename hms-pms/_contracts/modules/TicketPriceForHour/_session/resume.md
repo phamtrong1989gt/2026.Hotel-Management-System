@@ -25,12 +25,12 @@
 - Lượt 2026-12-13 tiếp (#51): loại phòng thành tab dọc kiểu Folio (ô nhóm đối tác nằm đầu cột), đầu bảng tô màu + viền mảnh, ô giá sai chỉ viền đỏ + câu lỗi ở chân thẻ. Test FE module 48 / 0, `ngc` 0. Tự kiểm, chưa review độc lập.
 - Lượt 2026-12-14 (#52): tab phòng chỉ tên + biểu tượng, cột «Số giờ» 84px, màn ≤ 1100px tab thành hàng ngang, ô lọc bỏ dấu *. Đã chụp 1024 / 1366 / 1920 + phòng chưa có giá, bảng mới, tự điền, thêm mốc, hộp Cách tính giờ.
 - **Đóng phiên 2026-12-14 (#53)**: review FE độc lập #50…#52 (BLOCK: mở lại trang nhảy sang nhóm đối tác khác) → sửa đủ 7 điểm, chưa review lại lần hai; đã thử lại điểm nặng trên màn thật. Test module (util + wiring) 41 / 0 · `tsc` + `ngc` 0 · `screens-check` PASS. Test FE toàn app bỏ `room-plan-create.test.mjs` (treo): 7068 đạt / 1 đỏ (phiên khác) / 20 bỏ qua. `npm run check` đỏ ở method-docs (Đặt phòng, Kiểm kê); các cổng sau đó chạy riêng đều qua.
-- Chưa commit. Drift OPEN: 0
+- Đã commit (`f37f9df` và lượt #54 sau đó), chưa push. Drift OPEN: 0
 
 ## Việc kế tiếp
 
 - Chờ dev xem lại tab loại phòng / bảng giá (#50…#53) và chốt: ô giá sai chỉ viền đỏ, câu lỗi ở chân thẻ (ui-design.md mục 3 — lệch luật chung); dev thử Lưu / Xoá bảng giá trên CSDL dev.
-- (2026-12-14) Phụ phí đến sớm / về muộn đổi sang trang hai cột; còn chung câu hỏi «đọc lại trước khi hỏi bật bảng» (TicketPriceEarlyLate decisions #43).
+- (2026-12-14, #54) Đọc lại trước khi hỏi bật bảng: đã làm cả hai màn và thử màn thật; phần #54 đã commit, chưa review độc lập.
 
 ## Không đụng
 

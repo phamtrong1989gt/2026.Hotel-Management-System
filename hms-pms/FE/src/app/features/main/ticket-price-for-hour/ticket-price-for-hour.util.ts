@@ -94,6 +94,11 @@ export function withSaved<T extends TpfhTable>(tables: readonly T[], saved: T): 
   return [...others, saved].sort((a, b) => a.id - b.id);
 }
 
+/** Bảng KHÁC cùng loại phòng đang áp dụng (một cặp chỉ một bảng áp dụng) — bật `shown` thì bảng này bị tắt. Cùng một nhóm đối tác. */
+export function activeRival<T extends Pick<TpfhTable, 'id' | 'roomTypeId' | 'isActive'>>(tables: readonly T[], shown: Pick<TpfhTable, 'id' | 'roomTypeId'>): T | null {
+  return tables.find((t) => t.isActive && t.roomTypeId === shown.roomTypeId && t.id !== shown.id) ?? null;
+}
+
 /** Nạp lại: bảng có CÙNG mốc phiên bản giữ nguyên đối tượng cũ (lưới không dựng lại, không mất ô đang gõ); bảng đã đổi lấy bản mới. */
 export function keepUnchanged<T extends TpfhTable>(previous: readonly T[], next: readonly T[]): T[] {
   return next.map((table) => {

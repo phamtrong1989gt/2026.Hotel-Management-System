@@ -28,7 +28,7 @@
             <span class="g-sr-only" role="status">{{ updating && frozen ? ('ticket-price-for-hour.board.updating' | translate) : '' }}</span>
           </div>
         </app-tpfh-room-list>
-        <app-tpfh-price-board class="g-split__main" [attr.inert]="frozen || saving ? '' : null" [roomName]="roomName" [groupName]="groupName" [tables]="roomTables" [table]="current" [setting]="setting"
+        <app-tpfh-price-board class="g-split__main" [attr.inert]="frozen || saving ? '' : null" [roomName]="roomName" [groupName]="groupName" [tables]="roomTables" [table]="current" [readRival]="readRival" [setting]="setting"
                               [graceMinutes]="boardData.graceMinutes" [canEdit]="canEdit" [canDelete]="canDelete" [canHistory]="canHistory" [saving]="saving"
                               (saveTable)="saveTable($event)" (pickTable)="pickTable($event)" (addTable)="addTable()" (createTable)="createTable()"
                               (removeTable)="removeTable()" (showHistory)="history()" (openSetting)="openSetting()" />

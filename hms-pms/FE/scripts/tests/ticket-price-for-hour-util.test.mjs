@@ -102,6 +102,14 @@ test('Nạp lại: bảng cùng mốc phiên bản giữ NGUYÊN đối tượng
   assert.strictEqual(u.keepUnchanged(noStamp, noStamp.map((t) => ({ ...t })))[0] === noStamp[0], false, 'không có mốc ⇒ không đoán là không đổi');
 });
 
+test('R-04-02-11 · bảng sẽ bị tắt khi bật: bảng KHÁC đang áp dụng của cùng loại phòng; không tính chính nó, bảng tắt hay loại phòng khác', () => {
+  const tables = [{ id: 1, roomTypeId: 6, isActive: false }, { id: 2, roomTypeId: 6, isActive: true }, { id: 3, roomTypeId: 8, isActive: true }];
+  assert.equal(u.activeRival(tables, { id: 1, roomTypeId: 6 }), tables[1]);
+  assert.equal(u.activeRival(tables, { id: 0, roomTypeId: 8 }), tables[2], 'bảng mới');
+  assert.equal(u.activeRival(tables, { id: 2, roomTypeId: 6 }), null, 'chính nó');
+  assert.equal(u.activeRival(tables, { id: 0, roomTypeId: 9 }), null);
+});
+
 test('R-04-02-11 · sau khi lưu: bảng vừa lưu thay theo Id (mới thì thêm); đang áp dụng ⇒ chỉ bảng đang áp dụng của CÙNG loại phòng tắt; lưu bảng tắt không đụng bảng khác', () => {
   const list = [table(1, 1, true), table(2, 1, false), table(3, 2, true)];
   const added = u.withSaved(list, table(4, 1, true));

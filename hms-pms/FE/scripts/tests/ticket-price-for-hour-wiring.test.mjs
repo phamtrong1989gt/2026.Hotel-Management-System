@@ -160,7 +160,7 @@ test('Review độc lập 2026-12-14: đọc lại đúng nhóm của bản ch�
   assert.match(boardHtml, /board\.state\.hourEmpty/);
   assert.match(bodyOf(page, 'private afterSend\\('), /focus\(\{ preventScroll: true \}\)/);
   assert.match(read('parts', 'tpfh-room-list.component.scss'), /max-height: 160px;/);
-  assert.match(board, /\(this\.isNew \|\| !this\.table\(\)\?\.isActive\)/);
+  assert.match(board, /\(this\.isNew \|\| !shown\.isActive\)/);
 });
 
 test('A-142 · đổi khách sạn khi trang đang mở: chỉ khi khách sạn THẬT đổi — tăng lượt, bỏ dữ liệu / bảng nháp / lựa chọn, đọc lại', () => {
@@ -182,6 +182,19 @@ test('R-04-02-16 (dev đổi 2026-12-13): rời một ô giá vừa gõ ⇒ ch�
   assert.match(blur, /if \(value === null \|\| source\.invalid \|\| value === this\.focusValue\) return;/);
   assert.match(blur, /if \(other !== day && control\.value === null && !control\.errors\?\.\['moneyInput'\]\) control\.setValue\(value\);/);
   assert.match(boardHtml, /\(focusout\)="onBlur\(\$event, row, day\)"/);
+});
+
+test('R-04-02-11: sắp bật bảng thì ĐỌC LẠI rồi mới hỏi; không đọc được hoặc đã sang bảng khác thì không lưu; bản đọc lại không áp lên màn', () => {
+  const submit = bodyOf(board, 'async submit\\(\\): Promise<void> \\{');
+  assert.match(submit, /if \(save\.isActive && \(this\.isNew \|\| !shown\.isActive\)\) \{/);
+  const read = submit.indexOf('await this.readRival()(shown)');
+  assert.ok(read > 0 && read < submit.indexOf('this.confirmActivate(') && read < submit.indexOf('this.saveTable.emit'));
+  assert.match(submit, /if \(rival === undefined \|\| this\.table\(\) !== shown \|\| this\.destroyRef\.destroyed\) return;/);
+  const reread = /readonly readRival = async[\s\S]*?\n  \};/.exec(page)?.[0] ?? '';
+  assert.match(reread, /this\.service\.getBoard\(shown\.partnerGroupId\)/);
+  assert.match(reread, /return activeRival\(dto\.tables, shown\);/);
+  assert.doesNotMatch(reread, /this\.(apply|load|sync|snapshot)\b/);
+  assert.match(pageHtml, /\[readRival\]="readRival"/);
 });
 
 test('R-04-02-18 / 10 / 11: giá bất thường và «bật thay bảng đang áp dụng» hỏi TRƯỚC khi phát lệnh lưu; không còn mốc thì công tắc khoá', () => {

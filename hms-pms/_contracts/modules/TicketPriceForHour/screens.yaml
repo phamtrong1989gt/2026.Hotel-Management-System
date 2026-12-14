@@ -60,7 +60,7 @@ screens:
 relations: []
 
 # ─── extraScreens — hộp xác nhận (STUB) ──────────────────────────────────────
-# Giá bất thường (R-04-02-18): «Vẫn lưu» / «Sửa lại». Bật bảng khi cặp đang có bảng áp dụng khác (R-04-02-11): nêu tên bảng sẽ bị tắt.
+# Giá bất thường (R-04-02-18): «Vẫn lưu» / «Sửa lại». Bật bảng khi cặp đang có bảng áp dụng khác (R-04-02-11): đọc lại GetBoard ngay trước khi hỏi, nêu tên bảng sẽ bị tắt.
 # Xoá bảng (R-04-02-21): nêu tên và số mốc. Cảnh báo sau lưu tham số (R-04-02-33): chỉ nút «Đóng». «Bỏ thay đổi?» dùng hộp của khung lõi.
 extraScreens:
   - name: TicketPriceForHourPriceConfirm

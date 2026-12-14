@@ -49,7 +49,7 @@ Là cấu hình giá, nằm ở bảng "chức năng không đổi trạng thái
 
 **Sửa bảng giá** (M04-F02-EDIT, -ITEM_ADD, -ITEM_EDIT, -ITEM_DELETE; LF-M04-07, LF-M04-09)
 1. Sửa thẳng trên lưới: đổi giá, đổi giờ, thêm mốc, bỏ mốc, đổi tên, bật / tắt «Đang áp dụng». Chưa Lưu thì chưa ghi gì; «Hoàn tác» trả về bản đã lưu.
-2. «Lưu bảng giá»: ô thiếu hoặc sai thì báo đỏ, đưa con trỏ tới ô đầu; giá bất thường thì hỏi «Vẫn lưu» / «Sửa lại» (R-04-02-18); bật bảng khi cặp đang có bảng áp dụng khác thì xác nhận nêu tên bảng sẽ bị tắt.
+2. «Lưu bảng giá»: ô thiếu hoặc sai thì báo đỏ, đưa con trỏ tới ô đầu; giá bất thường thì hỏi «Vẫn lưu» / «Sửa lại» (R-04-02-18); bật bảng khi cặp đang có bảng áp dụng khác thì xác nhận nêu tên bảng sẽ bị tắt. Sắp bật bảng thì màn đọc lại dữ liệu ngay trước khi hỏi, để không tắt bảng người khác vừa bật mà không báo.
 3. Máy chủ: mốc khoá lạc quan của bảng (R-04-02-48), loại phòng / nhóm không đổi, tên, mốc bị bỏ (quyền Xoá, DC-12), rồi ghi, nhật ký từng trường, EV-22. Người khác vừa sửa thì báo lỗi và màn nạp lại.
 
 **Xoá bảng giá** (M04-F02-DELETE, -ITEM_DELETE; LF-M04-08)

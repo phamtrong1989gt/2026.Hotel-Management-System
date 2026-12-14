@@ -24,7 +24,7 @@ import { HOUR_MODE_SMALLEST } from './ticket-price-for-hour.model';
 import type { SaveTicketPriceForHourTableCommand, TicketPriceForHourBoardDTO, TicketPriceForHourTableDTO } from './ticket-price-for-hour.model';
 import { TicketPriceForHourService } from './ticket-price-for-hour.service';
 import { TicketPriceForHourSnapshot } from './ticket-price-for-hour.snapshot';
-import { draftTable, groupChoices, keepUnchanged, roomViews, sameTiers, savePayload, tableOf, withSaved } from './ticket-price-for-hour.util';
+import { activeRival, draftTable, groupChoices, keepUnchanged, roomViews, sameTiers, savePayload, tableOf, withSaved } from './ticket-price-for-hour.util';
 import type { TpfhBoardSave, TpfhRoomView, TpfhTable } from './parts/tpfh-board.model';
 import { TpfhPriceBoardComponent } from './parts/tpfh-price-board.component';
 import { TpfhRoomListComponent } from './parts/tpfh-room-list.component';
@@ -237,6 +237,26 @@ export class TicketPriceForHourComponent
       () => this.dropTable(table.id),
     );
   }
+
+  /**
+   * Đọc lại ngay trước khi hỏi «bật bảng này thì tắt bảng kia»: người khác có thể vừa bật bảng khác sau lúc mở màn.
+   * Trả bảng khác đang áp dụng, null = không có, undefined = không đọc được (không lưu). Không áp bản vừa đọc lên màn — bảng đang sửa giữ mốc khoá cũ.
+   * Tác dụng phụ: GET GetBoard.
+   */
+  readonly readRival = async (shown: TpfhTable): Promise<TpfhTable | null | undefined> => {
+    const department = this.department;
+    try {
+      const res = await firstValueFrom(this.service.getBoard(shown.partnerGroupId));
+      if (department !== this.department || this.pageDestroyRef.destroyed) return undefined;
+      const outcome = this.responseAdapter.mutation(res);
+      const dto = outcome.ok ? this.responseAdapter.payload<TicketPriceForHourBoardDTO>(res) : null;
+      if (dto) return activeRival(dto.tables, shown);
+      this.gSnack.warn({ title: outcome.message || this.translate.instant('ticket-price-for-hour.board.saveFailed') });
+    } catch {
+      // lỗi mạng / HTTP: interceptor chung đã báo
+    }
+    return undefined;
+  };
 
   /** «Lưu bảng giá»: gửi cả bảng một lần. */
   async saveTable(value: TpfhBoardSave): Promise<void> {

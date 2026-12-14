@@ -69,6 +69,8 @@ export class TpfhPriceBoardComponent implements OnChanges {
   readonly canDelete = input(true);
   readonly canHistory = input(true);
   readonly saving = input(false);
+  /** Đọc lại ngay trước khi hỏi bật bảng: bảng khác cùng loại phòng đang áp dụng theo dữ liệu lúc này; `undefined` = không đọc được. */
+  readonly readRival = input.required<(shown: TpfhTable) => Promise<TpfhTable | null | undefined>>();
   /** Số phút ân hạn của khách sạn (trừ trước khi làm tròn lên giờ) — chỉ để diễn giải. */
   readonly graceMinutes = input(0);
 
@@ -167,12 +169,6 @@ export class TpfhPriceBoardComponent implements OnChanges {
   /** Đủ 25 mốc (giờ 0..24 không trùng) ⇒ không thêm nữa. */
   get isFull(): boolean { return this.rows.length >= HOUR_MAX_TIERS; }
 
-  /** Một bảng khác của cùng cặp đang áp dụng (chỉ một bảng được áp dụng). */
-  private get otherActive(): TpfhTable | null {
-    const current = this.table();
-    return this.tables().find((t) => t.isActive && t.id !== current?.id) ?? null;
-  }
-
   /** Dựng lại form từ bảng đang chọn (cũng là «Hoàn tác»). */
   load(): void {
     this.formSub?.unsubscribe();
@@ -261,7 +257,7 @@ export class TpfhPriceBoardComponent implements OnChanges {
     inputs[inputs.indexOf(event.target as HTMLInputElement) + 1]?.focus();
   }
 
-  /** Lưu cả bảng: còn ô lỗi ⇒ nhảy tới ô đầu; giá bất thường ⇒ hỏi; đang áp dụng mà bảng khác cũng đang áp dụng ⇒ hỏi. */
+  /** Lưu cả bảng: còn ô lỗi ⇒ nhảy tới ô đầu; giá bất thường ⇒ hỏi; sắp bật bảng ⇒ đọc lại, có bảng khác đang áp dụng thì hỏi. */
   async submit(): Promise<void> {
     if (this.busy || this.saving() || !this.canEdit()) return;
     if (this.form.invalid) {
@@ -275,14 +271,21 @@ export class TpfhPriceBoardComponent implements OnChanges {
     try {
       const warnings = this.warnings();
       if (warnings.length && !(await this.confirmAbnormal(warnings))) return;
+      const shown = this.table();
+      if (!shown) return;
       const value = this.form.getRawValue();
-      const other = this.otherActive;
-      if (value.isActive && other && (this.isNew || !this.table()?.isActive) && !(await this.confirmActivate(value.name ?? '', other.name))) return;
-      this.saveTable.emit({
+      const save: TpfhBoardSave = {
         name: (value.name ?? '').trim(),
         isActive: value.isActive === true,
         items: this.rows.map((row) => ({ id: row.tierId, ...row.group.getRawValue() })).sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0)),
-      });
+      };
+      if (save.isActive && (this.isNew || !shown.isActive)) {
+        const rival = await this.readRival()(shown);
+        // Không đọc được, hoặc trong lúc đọc đã sang bảng khác ⇒ không lưu, giữ ô đang gõ.
+        if (rival === undefined || this.table() !== shown || this.destroyRef.destroyed) return;
+        if (rival && !(await this.confirmActivate(save.name, rival.name))) return;
+      }
+      this.saveTable.emit(save);
     } finally {
       this.busy = false;
     }
