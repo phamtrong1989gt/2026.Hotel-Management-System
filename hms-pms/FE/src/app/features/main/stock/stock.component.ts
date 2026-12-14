@@ -1,8 +1,8 @@
 // stock.component.ts — M1 «Danh sách tồn kho» (screens.yaml StockInventoryList, type: list, CHỈ ĐỌC; F-12-01). Route `stock` = RouterLink của adm.RoleController Stock (script sso-106).
-// Đầu trang: hàng tab chung của module Kho (UI-12-01-1) · nút chung của lõi (Làm mới…) + trợ giúp; KHÔNG Thêm / Xuất / Lịch sử / chọn dòng (UI-12-01-9; decisions #3).
+// Đầu trang: hàng tab chung của module Kho (UI-12-01-1) · «Nhập kho» (chính, quyền Receive — R-12-01-20) · nút chung của lõi (Làm mới…) + trợ giúp; KHÔNG Thêm / Xuất / Lịch sử / chọn dòng (UI-12-01-9; decisions #3).
 // Hàng chip Tình trạng có số đếm qua CountInventory (UI-12-01-2; decisions #17). Cụm tham số VW-13 ở hàng công cụ (UI-12-01-7, không là ô lọc cột): Ngày tra · Kho (chọn nhiều, kèm «(đã ngừng)») · Xem theo từng kho.
 // Cột Kho chỉ hiện khi bật «Xem theo từng kho»; chú thích «Ngưỡng là của sản phẩm» dưới lưới khi đang chọn kho hoặc bật công tắc (R-12-01-14). Tìm sản phẩm bằng Key ở tiêu đề cột Sản phẩm (R-12-01-17).
-// Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (M4, chỉ UseWarehouse + Status, quyền Receive) · Chuyển kho (#40). Bấm đúp ⇒ Xem biến động (UI-12-01-8). «Kiểm kê» (#39) chưa có màn ⇒ chưa có mục.
+// Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (M4, chỉ UseWarehouse + Status, quyền Receive) · Chuyển kho (mở hộp của #40 tại chỗ, điền sẵn; nút lưu theo StockTransfer/Create). Bấm đúp ⇒ Xem biến động (UI-12-01-8). «Kiểm kê» (#39) chưa có màn ⇒ chưa có mục.
 // THEO KHÁCH SẠN (H1): đổi vai trò thì bỏ lọc kho, nạp lại ngày hệ thống + danh sách kho và lưới.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
@@ -12,7 +12,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
   BaseMainModuleComponent, TableColumnConfig,
-  col, colStt, colAction, rowBtn, cellName, cellText, cellPill, findText, findNumber,
+  col, colStt, colAction, pageBtn, rowBtn, cellName, cellText, cellPill, findText, findNumber,
 } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -25,6 +25,9 @@ import {
 } from './stock.util';
 import { StockTabsComponent } from './parts/stock-tabs.component';
 import { StockReceiveFormComponent } from './receive/stock-receive-form.component';
+import { StockTransferService } from '../stock-transfer/stock-transfer.service';
+import { StockTransferFormComponent } from '../stock-transfer/form/stock-transfer-form.component';
+import { StockTransferEntry } from '../stock-transfer/form/stock-transfer-entry';
 import { stableDayDate } from '../../shared/stable-day-date.util';
 
 /** Pill Tình trạng (UI-12-01-6): Tồn âm đỏ · Dưới tối thiểu cam · Vượt tối đa xanh dương · Bình thường xám · Đã tắt theo dõi xám có biểu tượng. Chữ Việt nguyên văn + khoá dịch (luật PILL-01). */
@@ -40,7 +43,7 @@ export const STOCK_LEVEL_PILL = {
   selector: 'app-stock',
   templateUrl: './stock.component.html',
   imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
-  providers: [StockService],
+  providers: [StockService, StockTransferService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
@@ -56,10 +59,11 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     col('productName', { width: '260px', sticky: true, cell: cellName(), find: { ...findText(), param: 'key' } }),
     col('warehouseName', { width: '180px', sortable: false, cell: cellText() }),
     col('unitName', { width: '110px', sortable: false, cell: cellText() }),
-    col('stock', { width: '150px', cell: cellText() }),
-    col('minimumInventory', { width: '120px', sortable: false, cell: cellText() }),
-    col('maximumInventory', { width: '120px', sortable: false, cell: cellText() }),
+    col('stock', { width: '130px', align: 'right', cell: cellText() }),
+    col('minimumInventory', { width: '120px', align: 'right', sortable: false, cell: cellText() }),
+    col('maximumInventory', { width: '120px', align: 'right', sortable: false, cell: cellText() }),
     // Ô lọc Tình trạng = chọn NHIỀU từ danh mục tĩnh (#findTpl); đồng bộ với hàng chip qua cùng khoá `level`.
+    // WIDTH-OK: giữ bề rộng đang dùng cho ô lọc chọn nhiều tự vẽ (#findTpl) và nhãn «Đã tắt theo dõi».
     col('level', { width: '170px', sortable: false, cell: cellPill(STOCK_LEVEL_PILL), find: { ...findNumber(), param: 'level' } }),
     colAction(),
   ];
@@ -80,11 +84,14 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   levelOptions: StatusOption[] = [];
 
   private contextSubscription?: Subscription;
+  private readonly transferEntry: StockTransferEntry;
 
   /** Gắn StockService vào lớp nền rồi bật hàng chip Tình trạng (đếm qua GET CountInventory, chọn nhiều). */
   constructor(injector: Injector) {
     super(injector, StockService);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
     this.initStatusChips({ param: 'level', multi: true }, () => this.levelOptions, (p) => this.service.countInventory(p));
+    this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
+    injector.get(DestroyRef).onDestroy(() => this.transferEntry.dispose());
   }
 
   /** Cỡ trang mặc định 50 (R-12-01-16). */
@@ -130,6 +137,7 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
 
   /** Đổi VAI TRÒ ⇒ khách sạn khác: bỏ lọc kho / ngày tra, nạp lại ngữ cảnh và lưới. «Tải lại tất cả» ⇒ chỉ nạp lại ngữ cảnh. */
   protected override onContextChanged(change: ContextChange): void {
+    this.transferEntry.dispose();
     this.contextSubscription?.unsubscribe();
     this.contextLoaded = false;
     this.systemDate = null;
@@ -206,9 +214,9 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix);
   }
 
-  /** Tồn tại ngày tra: đủ 3 chữ số thập phân, số âm có dấu trừ (UI-12-01-5). */
+  /** Tồn tại ngày tra: tối đa 3 chữ số thập phân, không đệm số 0 (96 ⇒ «96», 1,5 ⇒ «1,5»), số âm có dấu trừ (UI-12-01-5). */
   stockText(value: number): string {
-    return formatMoneyVi(value, { maxDecimals: STOCK_DECIMALS, minDecimals: STOCK_DECIMALS });
+    return formatMoneyVi(value, { maxDecimals: STOCK_DECIMALS });
   }
 
   /** Ngưỡng của sản phẩm (trống ⇒ «—»). */
@@ -229,9 +237,18 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     (this.params as any)[this.findKey(col)] = value;
   }
 
-  /** Nút trang: nút chung của lõi (Làm mới, cấu hình cột) + trợ giúp. KHÔNG Thêm / Xuất / Lịch sử (UI-12-01-9). */
+  /** Nút trang: «Nhập kho» (chính, quyền Receive) + nút chung của lõi (Làm mới, cấu hình cột) + trợ giúp. KHÔNG Thêm / Xuất / Lịch sử (UI-12-01-9). */
   get pageActions() {
-    return [...this.basePageActions, this.baseHelpAction];
+    return [
+      pageBtn('add_box', this.translate.instant('stock.receive'), () => this.openNewReceive(), { role: this.roleKey.Receive, primary: true, out: true }),
+      ...this.basePageActions,
+      this.baseHelpAction,
+    ];
+  }
+
+  /** «Nhập kho» ở đầu trang: hộp không điền sẵn sản phẩm (R-12-01-20); đóng thì lớp nền tải lại lưới. */
+  openNewReceive(): void {
+    super.openEditDialog(StockReceiveFormComponent, null, 'dialog-md');
   }
 
   /** Menu ⋮ dòng (R-12-01-20): Xem biến động (luôn) · Nhập kho / Chuyển kho (chỉ sản phẩm theo dõi kho và đang dùng). */
@@ -239,7 +256,7 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     return [
       rowBtn('timeline', (el: StockInventoryDTO) => this.openMovement(el), { label: this.translate.instant('stock.viewMovement'), role: this.roleKey.Index, out: false, readSafe: true }),
       rowBtn('add_box', (el: StockInventoryDTO) => this.openReceive(el), { label: this.translate.instant('stock.receive'), role: this.roleKey.Receive, out: false, show: (el: StockInventoryDTO) => receiveAllowed(el) }),
-      rowBtn('swap_horiz', () => this.openTransfer(), { label: this.translate.instant('stock.transfer'), out: false, show: (el: StockInventoryDTO) => receiveAllowed(el) }),
+      rowBtn('swap_horiz', (el: StockInventoryDTO) => this.openTransfer(el), { label: this.translate.instant('stock.transfer'), out: false, show: (el: StockInventoryDTO) => receiveAllowed(el) }),
       rowBtn('fact_check', (el: StockInventoryDTO) => this.openCount(el), { label: this.translate.instant('stock.count'), role: this.countCreateRole, out: false, show: (el: StockInventoryDTO) => !!el.useWarehouse }),   // #39: lối «Kiểm kê» (R-12-01-20, R-12-04-8) — quyền StockCount/Create
     ];
   }
@@ -273,8 +290,10 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count'], { queryParams });
   }
 
-  /** «Chuyển kho» mở màn Chuyển kho của #40 (hộp của #40 chưa nhận sản phẩm điền sẵn — DEVIATION ghi ở báo cáo FE). Quyền do màn #40 kiểm. */
-  openTransfer(): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-transfer']);
+  /** Hộp «Chuyển kho» của #40 mở TẠI CHỖ (R-12-07-31): sản phẩm của dòng + kho của dòng làm kho nguồn khi xem theo từng kho; chuyển xong lớp nền tải lại lưới. Nút lưu theo StockTransfer/Create. */
+  openTransfer(row: StockInventoryDTO): void {
+    if (!receiveAllowed(row)) return;
+    const prefill = { productId: row.productId, productLabel: productLabel(row.productCode, row.productName), warehouseId: this.byWarehouse ? row.warehouseId ?? null : null };
+    this.transferEntry.openForm(prefill, (extra) => super.openEditDialog(StockTransferFormComponent, null, 'dialog-lg', undefined, extra));
   }
 }

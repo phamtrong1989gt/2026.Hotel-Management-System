@@ -11,10 +11,10 @@ public sealed class StockTransferReadTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _rig.Dispose();
 
-    private int Transfer(int from, int to, int product, DateTime date, int hotelId = 1, string quantity = "1.0")
+    private int Transfer(int from, int to, int product, DateTime date, int hotelId = 1, string quantity = "1.0", int user = StockTransferRig.ActorId)
         => _rig.Base.SeedRaw("StockTransfer",
             ("HotelId", hotelId), ("FromWarehouseId", from), ("ToWarehouseId", to), ("ProductId", product), ("Quantity", quantity), ("Date", StockTransferRig.Text(date)),
-            ("Note", null), ("CreatedDate", "2026-11-21 08:00:00"), ("CreatedUser", StockTransferRig.ActorId));
+            ("Note", null), ("CreatedDate", "2026-11-21 08:00:00"), ("CreatedUser", user));
 
     private (int First, int Second, int Third, int Snack) SeedList()
     {
@@ -94,11 +94,13 @@ public sealed class StockTransferReadTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, null)]
-    [InlineData(null, -1)]
-    public async Task BoLocNgoaiMien_TuChoi(int? productId, int? warehouseId)
+    [InlineData(0, null, null, null)]
+    [InlineData(null, -1, null, null)]
+    [InlineData(null, null, 0, null)]
+    [InlineData(null, null, null, -1)]
+    public async Task BoLocNgoaiMien_TuChoi(int? productId, int? warehouseId, int? id, int? createdUser)
     {
-        var response = await _rig.Request().Service.SearchPagedAsync(new() { PageIndex = 1, ProductId = productId, ToWarehouseId = warehouseId is { } id ? [id] : null });
+        var response = await _rig.Request().Service.SearchPagedAsync(new() { PageIndex = 1, ProductId = productId, ToWarehouseId = warehouseId is { } w ? [w] : null, Id = id, CreatedUser = createdUser });
 
         response.Status.Should().BeFalse();
         response.Message.Should().Be("Bộ lọc không hợp lệ.");
@@ -205,32 +207,63 @@ public sealed class StockTransferReadTests : IDisposable
     }
 
     [Fact]
-    public async Task OLocSanPham_GomCaDaNgungVaThoiTheoDoi_NhanNeuTinhTrang_ChiKhachSanCuaMinh_ToiDa20()
+    public async Task OLocNapSan_MoiSanPhamKeCaDaNgung_ChuLaTen_KhongCat20_ChiKhachSanCuaMinh()
     {
         var untracked = _rig.SeedProduct(1, "NT", "Không theo dõi", _rig.Bottle, tracked: false);
         var stopped = _rig.SeedProduct(1, "NG", "Đã ngừng", _rig.Bottle, active: false);
         var both = _rig.SeedProduct(1, "NN", "Cả hai", _rig.Bottle, tracked: false, active: false);
+        var oldBeer = _rig.SeedProduct(1, "BIA999", "Bia cũ", _rig.Bottle, active: false);   // tên sản phẩm là DUY NHẤT trong khách sạn (UX_Product_HotelId_Name)
         var old = Transfer(_rig.Main, _rig.Bar, stopped, new DateTime(2026, 11, 1));
 
-        var all = await _rig.Request().Service.SearchFilterProducts(new StockTransferProductLookupCommand());
+        var all = await _rig.Request().Service.GetFilterOptions();
         var form = await _rig.Request().Service.SearchProducts(new StockTransferProductLookupCommand());
 
-        all.Data.Select(x => (x.Id, x.DisplayName)).Should().BeEquivalentTo(new[]
+        all.Status.Should().BeTrue(all.Message);
+        all.Data.Products.Select(x => (x.Id, x.Name)).Should().BeEquivalentTo(new[]
         {
-            (_rig.Beer, "BIA333 · Bia 333 lon"),
-            (untracked, "NT · Không theo dõi (không theo dõi kho)"),
-            (stopped, "NG · Đã ngừng (đã ngừng)"),
-            (both, "NN · Cả hai (đã ngừng, không theo dõi kho)"),
-        }, "sản phẩm cùng mã của khách sạn 2 không lọt");
+            (_rig.Beer, "Bia 333 lon"),
+            (oldBeer, "Bia cũ (đã ngừng)"),
+            (untracked, "Không theo dõi (không theo dõi kho)"),
+            (stopped, "Đã ngừng (đã ngừng)"),
+            (both, "Cả hai (đã ngừng, không theo dõi kho)"),
+        }, "chữ hiện là tên kèm đuôi tình trạng; sản phẩm cùng mã của khách sạn 2 không lọt");
         form.Data.Select(x => x.Id).Should().Equal(new[] { _rig.Beer }, "ô chọn của hộp vẫn chỉ sản phẩm còn chuyển được");
         (await Ids(new() { PageIndex = 1, ProductId = stopped })).Should().Equal(old);
 
         for (var i = 0; i < 25; i++)
             _rig.SeedProduct(1, $"SP{i:00}", $"Hàng {i:00}", _rig.Bottle, active: false);
-        var capped = await _rig.Request().Service.SearchFilterProducts(new StockTransferProductLookupCommand { Key = "hàng " });
-        var byCode = await _rig.Request().Service.SearchFilterProducts(new StockTransferProductLookupCommand { Key = "sp" });
-        byCode.Data.Should().HaveCount(20);
-        capped.Data.Should().HaveCount(20);
+        (await _rig.Request().Service.GetFilterOptions()).Data.Products.Should().HaveCount(30, "danh sách nạp sẵn không cắt 20 mục");
+    }
+
+    [Fact]
+    public async Task OLocNapSan_NguoiTao_ChiNguoiDaTaoPhieuCuaKhachSan_MoiNguoiMotMuc()
+    {
+        Transfer(_rig.Main, _rig.Bar, _rig.Beer, new DateTime(2026, 11, 1), user: 7);
+        Transfer(_rig.Main, _rig.Bar, _rig.Beer, new DateTime(2026, 11, 2), user: 7);
+        Transfer(_rig.Bar, _rig.Main, _rig.Beer, new DateTime(2026, 11, 3), user: 8);
+        Transfer(_rig.Bar, _rig.Main, _rig.Beer, new DateTime(2026, 11, 4), user: 9);
+        Transfer(_rig.OtherWarehouse, _rig.OtherWarehouse + 1, _rig.OtherProduct, new DateTime(2026, 11, 5), hotelId: 2, user: 10);
+        var names = new NamedStockUserMappingService(new() { [7] = "Lan", [8] = "Lan", [10] = "Khách sạn 2" });
+
+        var options = await _rig.Request(userNames: names).Service.GetFilterOptions();
+
+        options.Status.Should().BeTrue(options.Message);
+        options.Data.Creators.Select(x => (x.Id, x.Name)).Should().Equal((7, "Lan"), (8, "Lan"), (9, "9"));
+        var other = await _rig.Request(StockTransferRig.Dept2, names).Service.GetFilterOptions();
+        other.Data.Creators.Select(x => x.Id).Should().Equal(10);
+    }
+
+    [Fact]
+    public async Task Loc_SoPhieu_VaNguoiTao()
+    {
+        var mine = Transfer(_rig.Main, _rig.Bar, _rig.Beer, new DateTime(2026, 11, 19), user: 7);
+        var theirs = Transfer(_rig.Main, _rig.Bar, _rig.Beer, new DateTime(2026, 11, 20), user: 8);
+        var foreign = Transfer(_rig.OtherWarehouse, _rig.OtherWarehouse + 1, _rig.OtherProduct, new DateTime(2026, 11, 21), hotelId: 2, user: 7);
+
+        (await Ids(new() { PageIndex = 1, Id = theirs })).Should().Equal(theirs);
+        (await Ids(new() { PageIndex = 1, CreatedUser = 7 })).Should().Equal(mine);
+        (await Ids(new() { PageIndex = 1, Id = mine, CreatedUser = 8 })).Should().BeEmpty();
+        (await Ids(new() { PageIndex = 1, Id = foreign })).Should().BeEmpty("phiếu khách sạn khác");
     }
 
     [Fact]

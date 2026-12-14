@@ -6,6 +6,7 @@
     "tabs": {
       "inventory": "Tồn kho",
       "movement": "Sổ biến động",
+      "transfer": "Chuyển kho",
       "reconciliation": "Đối soát kho",
       "autoLines": "Dòng kho tự sinh",
       "integrity": "Kiểm toàn vẹn kho"
@@ -13,19 +14,19 @@
     "productName": "Sản phẩm",
     "warehouseName": "Kho",
     "unitName": "Đơn vị tính",
-    "stock": "Tồn tại ngày tra",
+    "stock": "Tồn",
     "minimumInventory": "Tối thiểu",
     "maximumInventory": "Tối đa",
     "level": "Tình trạng",
     "date": "Ngày",
     "type": "Loại",
+    "operation": "Nghiệp vụ",
+    "document": "Chứng từ",
     "quantity": "Số lượng",
     "stockChange": "Thay đổi tồn",
-    "isAuto": "Nguồn",
-    "transferId": "Phiếu chuyển kho",
     "note": "Ghi chú",
-    "createdUser": "Người tạo",
-    "createdDate": "Thời điểm tạo",
+    "createdUser": "Người ghi",
+    "createdDate": "Ghi lúc",
     "sourceKind": "Nguồn dòng",
     "transactionId": "Mã giao dịch",
     "referenceTransactionItemId": "Mã dòng chi tiết giao dịch",
@@ -53,14 +54,17 @@
     },
     "viewMovement": "Xem biến động",
     "receive": "Nhập kho",
+    "receiveNext": "Nhập và nhập tiếp",
     "transfer": "Chuyển kho",
     "count": "Kiểm kê",
     "view": "Xem",
     "viewStock": "Xem tồn",
     "viewTransaction": "Xem giao dịch",
+    "viewTransfer": "Xem phiếu chuyển kho",
+    "countSlips": "Phiếu kiểm kê",
+    "viewCount": "Xem phiếu kiểm kê",
     "noTransaction": "Không tìm thấy giao dịch nguồn của dòng kho này",
     "openFix": "Mở chỗ sửa",
-    "refresh": "Làm mới",
     "close": "Đóng",
     "retry": "Thử lại",
     "useNewDate": "Dùng ngày mới",
@@ -79,9 +83,33 @@
       "1": "Xuất kho",
       "2": "Điều chỉnh"
     },
-    "sources": {
-      "0": "Thủ công",
-      "1": "Tự sinh"
+    "operations": {
+      "0": "Nhập hàng",
+      "1": "Bán hàng",
+      "2": "Trả hàng",
+      "3": "Huỷ bán",
+      "4": "Huỷ trả hàng",
+      "5": "Chuyển đi",
+      "6": "Chuyển đến",
+      "7": "Kiểm kê"
+    },
+    "operationGroups": {
+      "0": "Nhập hàng",
+      "1": "Bán hàng",
+      "2": "Chuyển kho",
+      "3": "Kiểm kê"
+    },
+    "documents": {
+      "transfer": "Phiếu chuyển #{{id}}",
+      "count": "Phiếu kiểm kê #{{id}}",
+      "transaction": "Giao dịch #{{id}}"
+    },
+    "checks": {
+      "NA-21": "Dòng kho ghi sai ngày",
+      "NA-27": "Phiếu kiểm kê treo",
+      "NA-28": "Tồn kho âm",
+      "NA-29": "Kho lệch giao dịch bán",
+      "other": "Kiểm khác"
     },
     "sourceKinds": {
       "0": "Bán hàng",
@@ -97,7 +125,7 @@
     },
     "movement": {
       "title": "Sổ biến động kho",
-      "chipsLabel": "Lọc theo loại",
+      "chipsLabel": "Lọc theo nghiệp vụ",
       "empty": "Chưa có biến động kho nào.",
       "emptyFiltered": "Không có biến động khớp bộ lọc.",
       "loadError": "Không tải được sổ biến động kho"
@@ -123,8 +151,7 @@
       "title": "Đối soát kho",
       "checkDate": "Ngày kiểm",
       "currentStateNote": "Kiểm này theo trạng thái hiện tại.",
-      "checkCode": "Mã kiểm",
-      "issueCode": "Mã vướng",
+      "checkCode": "Kiểm",
       "level": "Mức khi đóng ngày",
       "message": "Thông điệp",
       "date": "Ngày",
@@ -133,7 +160,6 @@
       "objectId": "Mã đối tượng",
       "actedAt": "Thời điểm ghi",
       "groupIssue": "Vướng",
-      "detailTitle": "{{check}} · {{issue}}",
       "empty": "Không có vướng nào ở ngày {{date}}.",
       "emptyFiltered": "Không có vướng khớp bộ lọc.",
       "loadError": "Không chạy được kiểm toàn vẹn kho"
@@ -144,16 +170,16 @@
       "loadErrorHint": "Kiểm tra kết nối rồi thử lại."
     },
     "form": {
-      "productId": "Sản phẩm *",
-      "warehouseId": "Kho *",
-      "quantity": "Số lượng *",
-      "expectedDate": "Ngày",
+      "productId": "Sản phẩm",
+      "warehouseId": "Kho",
+      "quantity": "Số lượng",
       "note": "Ghi chú"
     },
     "productPlaceholder": "Chọn sản phẩm",
     "productSearch": "Gõ mã hoặc tên sản phẩm",
-    "sectionWhere": "Nhập vào đâu",
-    "sectionHowMuch": "Nhập bao nhiêu",
+    "sectionGoods": "Hàng nhập",
+    "sectionOther": "Tuỳ chọn khác",
+    "postingDate": "Ngày ghi sổ {{date}} (ngày hệ thống)",
     "stockCurrent": "Tồn hiện tại ở {{warehouse}}",
     "stockAfter": "Tồn sau nhập",
     "stillNegative": "Kho này vẫn âm sau khi nhập.",
@@ -172,7 +198,7 @@
       "productRequired": "Vui lòng chọn sản phẩm.",
       "warehouseRequired": "Vui lòng chọn kho.",
       "quantityPositive": "Số lượng nhập phải lớn hơn 0",
-      "quantityTooLarge": "Số lượng nhập tối đa 9,999,999.999",
+      "quantityTooLarge": "Số lượng nhập tối đa 9.999.999,999",
       "quantityScale": "Số lượng nhập tối đa 3 chữ số thập phân",
       "noteTooLong": "Ghi chú tối đa 500 ký tự.",
       "range": "Từ ngày không được lớn hơn Đến ngày."

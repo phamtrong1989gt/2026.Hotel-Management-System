@@ -31,6 +31,29 @@ public sealed class StockRulesTests
     public void SourceKind_KhongThayDongChiTiet_Null() => Assert.Null(StockRules.SourceKind(EStockMovementType.Export, null));
 
     [Theory]
+    [InlineData(EStockMovementType.Import, false, null, null, EStockOperation.Receive)]
+    [InlineData(EStockMovementType.Export, true, null, 2, EStockOperation.Sale)]
+    [InlineData(EStockMovementType.Import, true, null, -2, EStockOperation.Return)]
+    [InlineData(EStockMovementType.Import, true, null, 2, EStockOperation.SaleCancelled)]
+    [InlineData(EStockMovementType.Export, true, null, -2, EStockOperation.ReturnCancelled)]
+    [InlineData(EStockMovementType.Export, false, 7, null, EStockOperation.TransferOut)]
+    [InlineData(EStockMovementType.Import, false, 7, null, EStockOperation.TransferIn)]
+    [InlineData(EStockMovementType.Adjustment, false, null, null, EStockOperation.Count)]
+    [InlineData(EStockMovementType.Export, false, null, null, null)]   // không nơi ghi nào tạo dòng xuất tay
+    [InlineData(EStockMovementType.Export, true, null, null, null)]    // mất dòng chi tiết nguồn
+    public void Operation_TheoNoiGhi(EStockMovementType type, bool isAuto, int? transferId, int? itemQuantity, EStockOperation? expected)
+        => Assert.Equal(expected, StockRules.Operation(type, isAuto, transferId, itemQuantity));
+
+    [Theory]
+    [InlineData(true, false, EStockMovementType.Export, EStockOperationGroup.Sale)]
+    [InlineData(false, true, EStockMovementType.Import, EStockOperationGroup.Transfer)]
+    [InlineData(false, false, EStockMovementType.Adjustment, EStockOperationGroup.Count)]
+    [InlineData(false, false, EStockMovementType.Import, EStockOperationGroup.Receive)]
+    [InlineData(false, false, EStockMovementType.Export, null)]
+    public void OperationGroupOf_UuTienTuSinhRoiChuyenKho(bool isAuto, bool isTransfer, EStockMovementType type, EStockOperationGroup? expected)
+        => Assert.Equal(expected, StockRules.OperationGroupOf(isAuto, isTransfer, type));
+
+    [Theory]
     [InlineData("0.001", null)]
     [InlineData("9999999.999", null)]
     [InlineData("9999999.9991", StockRules.MsgQuantityTooLarge)]   // quá trần xét TRƯỚC số lẻ

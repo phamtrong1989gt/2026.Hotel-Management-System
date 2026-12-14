@@ -1,6 +1,6 @@
 // movement-detail/stock-movement-detail.component.ts — M3 «Hộp xem một dòng sổ» (screens.yaml StockMovementDetail, detail-dialog `dialog-lg`, CHỈ ĐỌC, footer chỉ «Đóng»; F-12-02, quyền Detail).
-// Đầu hộp «[Loại] · [Sản phẩm] · [dd/MM/yyyy]»; nút phụ «Xem tồn» và (dòng Tự sinh có giao dịch nguồn) «Xem giao dịch». Ba nhóm ct-info table (Biến động · Nguồn · Ghi nhận); ô rỗng «—».
-// Mã dòng chi tiết chỉ ở dòng Tự sinh; số phiếu chuyển kho chỉ ở dòng chuyển kho (F-12-02 M2). Nạp g-skeleton · không còn g-empty-state «Dữ liệu không tồn tại» · lỗi g-error-state + «Thử lại».
+// Đầu hộp «[Nghiệp vụ] · [Sản phẩm] · [dd/MM/yyyy]» (cùng tên với cột Nghiệp vụ của lưới); nút phụ «Xem tồn», (dòng Tự sinh có giao dịch nguồn) «Xem giao dịch», (dòng chuyển kho, quyền StockTransfer/Detail) «Xem phiếu chuyển kho» và (dòng kiểm kê, quyền StockCount/Detail) «Xem phiếu kiểm kê». Ba nhóm ct-info table (Biến động · Nguồn · Ghi nhận); ô rỗng «—».
+// Nhóm «Nguồn»: Nghiệp vụ · Chứng từ (khớp lưới — R-12-02-25, 26) · mã dòng chi tiết (chỉ dòng Tự sinh) · Ghi chú. Nạp g-skeleton · không còn g-empty-state «Dữ liệu không tồn tại» · lỗi g-error-state + «Thử lại».
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -14,8 +14,12 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_DECIMALS, StockMovementDTO, StockMovementDetailDTO } from '../stock.model';
 import { StockService } from '../stock.service';
-import { formatDmy, mustStop, signedChange, warehouseLabel } from '../stock.util';
+import { documentOf, formatDmy, minusNumber, mustStop, signedChange, warehouseLabel } from '../stock.util';
 import { openSourceTransaction } from '../parts/stock-transaction';
+import { documentRoleKey } from '../parts/stock-document';
+import { StockTransferService } from '../../stock-transfer/stock-transfer.service';
+import { StockTransferDetailComponent } from '../../stock-transfer/detail/stock-transfer-detail.component';
+import { StockTransferEntry } from '../../stock-transfer/form/stock-transfer-entry';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -23,7 +27,7 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
   selector: 'app-stock-movement-detail',
   templateUrl: './stock-movement-detail.component.html',
   imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
-  providers: [StockService],
+  providers: [StockService, StockTransferService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
@@ -45,6 +49,7 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
 
   private loadSubscription?: Subscription;
   private destroyed = false;
+  private readonly transferEntry: StockTransferEntry;
 
   /** Gắn service và dialogRef vào lớp nền; form rỗng vì hộp chỉ đọc. */
   constructor(
@@ -54,7 +59,8 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
   ) {
     super(injector, StockService, dialogRef);
     this.form = this.fb.group({});
-    injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.loadSubscription?.unsubscribe(); });
+    this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
+    injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.loadSubscription?.unsubscribe(); this.transferEntry.dispose(); });
   }
 
   /** Mở hộp thì nạp dòng (GET GetById). */
@@ -70,19 +76,37 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** «[Loại] · [Sản phẩm] · [dd/MM/yyyy]» (lấy từ dòng danh sách để hiện ngay). */
+  /** «[Nghiệp vụ] · [Sản phẩm] · [dd/MM/yyyy]» (lấy từ dòng danh sách để hiện ngay); dòng không có Nghiệp vụ thì dùng Loại. */
   get titleText(): string {
     const row = this.detail ?? this.data.dto;
-    return this.translate.instant('stock.movementDetail.title', { type: this.translate.instant(`stock.types.${row?.type ?? 0}`), product: row?.productName ?? '', date: formatDmy(row?.date) });
+    const operation = row?.operation;
+    const kind = operation === null || operation === undefined ? `stock.types.${row?.type ?? 0}` : `stock.operations.${operation}`;
+    return this.translate.instant('stock.movementDetail.title', { type: this.translate.instant(kind), product: row?.productName ?? '', date: formatDmy(row?.date) });
   }
 
-  /** Nút đầu hộp: «Xem tồn» (M1 lọc mã sản phẩm) · «Xem giao dịch» (chỉ dòng Tự sinh có giao dịch nguồn). */
+  /** Nút đầu hộp: «Xem tồn» (M1 lọc mã sản phẩm) · «Xem giao dịch» (chỉ dòng Tự sinh có giao dịch nguồn) · «Xem phiếu chuyển kho» (dòng chuyển kho, có StockTransfer/Detail) · «Xem phiếu kiểm kê» (dòng kiểm kê, có StockCount/Detail). */
   get headerActions(): HeaderAction[] {
     const row = this.detail;
     if (!row) return [];
     const actions = [pageBtn('inventory', this.translate.instant('stock.viewStock'), () => this.openInventory(row), { out: true, readSafe: true })];
     if (row.isAuto && row.transactionId) actions.push(pageBtn('receipt_long', this.translate.instant('stock.viewTransaction'), () => openSourceTransaction(this.dialog, row.transactionId), { out: true, readSafe: true }));
+    if (row.transferId && this.hasRole(this.transferEntry.roleKey['Detail'])) actions.push(pageBtn('swap_horiz', this.translate.instant('stock.viewTransfer'), () => this.openTransferSlip(row), { out: true, readSafe: true }));
+    const count = row.stockCountId;
+    if (count && this.hasRole(documentRoleKey(this.roleContext, 'count', ''))) actions.push(pageBtn('fact_check', this.translate.instant('stock.viewCount'), () => this.openCountSlip(count), { out: true, readSafe: true }));
     return actions;
+  }
+
+  /** «Xem phiếu kiểm kê»: đóng hộp rồi mở màn phiếu kiểm kê với số phiếu (`stock-count?id=`). */
+  private openCountSlip(id: number): void {
+    this.close();
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count'], { queryParams: { id } });
+  }
+
+  /** Mở «Hộp xem phiếu» chuyển kho chồng lên hộp này (đóng nó trở lại dòng sổ). */
+  private openTransferSlip(row: StockMovementDetailDTO): void {
+    const id = row.transferId;
+    if (!id) return;
+    this.transferEntry.openDetail(id, (extra) => this.openEditDialog(StockTransferDetailComponent, { id, date: row.date }, 'dialog-lg', () => undefined, extra));
   }
 
   /** Nạp lại dòng theo Id (huỷ lượt cũ nếu còn). */
@@ -122,13 +146,14 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
       row('productName', [dto.productName, dto.productCode ? `(${dto.productCode})` : ''].filter(Boolean).join(' ')),
       row('unitName', dto.unitName),
       row('warehouseName', warehouseLabel(dto.warehouseName, dto.warehouseActive, suffix)),
-      row('quantity', number(dto.quantity)),
+      row('quantity', minusNumber(dto.quantity, number)),
       row('stockChange', signedChange(dto.stockChange, number), { valueClass: 'g-text--strong' }),
     ];
+    const document = documentOf(dto);
     this.sourceInfo = [
-      row('isAuto', this.translate.instant(`stock.sources.${dto.isAuto ? 1 : 0}`)),
+      row('operation', dto.operation === null || dto.operation === undefined ? null : this.translate.instant(`stock.operations.${dto.operation}`)),
+      row('document', document ? this.translate.instant(`stock.documents.${document.kind}`, { id: document.id }) : null),
       ...(dto.isAuto ? [row('referenceTransactionItemId', dto.referenceTransactionItemId ?? null)] : []),
-      ...(dto.transferId ? [row('transferId', dto.transferId)] : []),
     ];
     this.noteInfo = [row('note', dto.note ?? '')];
     this.recordInfo = [

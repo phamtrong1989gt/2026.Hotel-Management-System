@@ -6,6 +6,7 @@
     "tabs": {
       "inventory": "Stock on hand",
       "movement": "Stock ledger",
+      "transfer": "Stock transfer",
       "reconciliation": "Stock reconciliation",
       "autoLines": "Automatic stock lines",
       "integrity": "Stock integrity checks"
@@ -13,19 +14,19 @@
     "productName": "Product",
     "warehouseName": "Warehouse",
     "unitName": "Unit",
-    "stock": "Stock on date",
+    "stock": "Stock",
     "minimumInventory": "Minimum",
     "maximumInventory": "Maximum",
     "level": "Status",
     "date": "Date",
     "type": "Type",
+    "operation": "Operation",
+    "document": "Document",
     "quantity": "Quantity",
     "stockChange": "Stock change",
-    "isAuto": "Source",
-    "transferId": "Transfer slip",
     "note": "Note",
-    "createdUser": "Created by",
-    "createdDate": "Created at",
+    "createdUser": "Recorded by",
+    "createdDate": "Recorded at",
     "sourceKind": "Line source",
     "transactionId": "Transaction",
     "referenceTransactionItemId": "Transaction item",
@@ -53,14 +54,17 @@
     },
     "viewMovement": "View movements",
     "receive": "Receive stock",
+    "receiveNext": "Receive and continue",
     "transfer": "Transfer stock",
     "count": "Stock count",
     "view": "View",
     "viewStock": "View stock",
     "viewTransaction": "View transaction",
+    "viewTransfer": "View transfer slip",
+    "countSlips": "Count slips",
+    "viewCount": "View count slip",
     "noTransaction": "The source transaction of this stock line was not found",
     "openFix": "Open fix location",
-    "refresh": "Refresh",
     "close": "Close",
     "retry": "Retry",
     "useNewDate": "Use new date",
@@ -79,9 +83,33 @@
       "1": "Stock out",
       "2": "Adjustment"
     },
-    "sources": {
-      "0": "Manual",
-      "1": "Automatic"
+    "operations": {
+      "0": "Receipt",
+      "1": "Sale",
+      "2": "Return",
+      "3": "Sale cancelled",
+      "4": "Return cancelled",
+      "5": "Transfer out",
+      "6": "Transfer in",
+      "7": "Stock count"
+    },
+    "operationGroups": {
+      "0": "Receipts",
+      "1": "Sales",
+      "2": "Transfers",
+      "3": "Stock counts"
+    },
+    "documents": {
+      "transfer": "Transfer #{{id}}",
+      "count": "Count slip #{{id}}",
+      "transaction": "Transaction #{{id}}"
+    },
+    "checks": {
+      "NA-21": "Stock lines on the wrong date",
+      "NA-27": "Pending stock counts",
+      "NA-28": "Negative stock",
+      "NA-29": "Stock differs from sales",
+      "other": "Other check"
     },
     "sourceKinds": {
       "0": "Sale",
@@ -97,7 +125,7 @@
     },
     "movement": {
       "title": "Stock ledger",
-      "chipsLabel": "Filter by type",
+      "chipsLabel": "Filter by operation",
       "empty": "No stock movements yet.",
       "emptyFiltered": "No movements match the filter.",
       "loadError": "Could not load the stock ledger"
@@ -124,7 +152,6 @@
       "checkDate": "Check date",
       "currentStateNote": "This check uses the current state.",
       "checkCode": "Check",
-      "issueCode": "Issue code",
       "level": "Day close level",
       "message": "Message",
       "date": "Date",
@@ -133,7 +160,6 @@
       "objectId": "Object",
       "actedAt": "Recorded at",
       "groupIssue": "Issue",
-      "detailTitle": "{{check}} · {{issue}}",
       "empty": "No issues on {{date}}.",
       "emptyFiltered": "No issues match the filter.",
       "loadError": "Could not run the stock integrity checks"
@@ -144,16 +170,16 @@
       "loadErrorHint": "Check the connection and retry."
     },
     "form": {
-      "productId": "Product *",
-      "warehouseId": "Warehouse *",
-      "quantity": "Quantity *",
-      "expectedDate": "Date",
+      "productId": "Product",
+      "warehouseId": "Warehouse",
+      "quantity": "Quantity",
       "note": "Note"
     },
     "productPlaceholder": "Select a product",
     "productSearch": "Type a product code or name",
-    "sectionWhere": "Receive into",
-    "sectionHowMuch": "Quantity received",
+    "sectionGoods": "Goods received",
+    "sectionOther": "Other options",
+    "postingDate": "Posting date {{date}} (system date)",
     "stockCurrent": "Current stock in {{warehouse}}",
     "stockAfter": "Stock after receiving",
     "stillNegative": "This warehouse is still negative after receiving.",
@@ -172,7 +198,7 @@
       "productRequired": "Please select a product.",
       "warehouseRequired": "Please select a warehouse.",
       "quantityPositive": "Quantity received must be greater than 0",
-      "quantityTooLarge": "Quantity received is at most 9,999,999.999",
+      "quantityTooLarge": "Quantity received is at most 9.999.999,999",
       "quantityScale": "Quantity received allows at most 3 decimal places",
       "noteTooLong": "The note is at most 500 characters.",
       "range": "The start date cannot be after the end date."

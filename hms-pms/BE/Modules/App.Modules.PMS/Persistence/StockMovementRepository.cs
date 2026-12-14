@@ -102,10 +102,21 @@ public class StockMovementRepository : HotelScopedRepository<StockMovement, ISto
 
     /// <inheritdoc />
     /// <remarks>[Rule] Một câu GROUP BY trên <c>Type</c> của truy vấn đã lọc theo khách sạn (thay ba lần đếm).</remarks>
-    public async Task<Dictionary<EStockMovementType, int>> CountByTypeAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default)
+    public async Task<Dictionary<(bool IsAuto, bool IsTransfer, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(predicate);
         var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
-        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.Type, ct);
+        var rows = await query.AsNoTracking().Where(predicate)
+            .GroupBy(x => new { IsAuto = x.ReferenceTransactionItemId != null, IsTransfer = x.TransferId != null, x.Type })
+            .Select(g => new { g.Key.IsAuto, g.Key.IsTransfer, g.Key.Type, Count = g.Count() })
+            .ToListAsync(ct);
+        return rows.ToDictionary(x => (x.IsAuto, x.IsTransfer, x.Type), x => x.Count);
+    }
+
+    /// <inheritdoc />
+    public async Task<List<int>> GetCreatorIdsAsync(CancellationToken ct = default)
+    {
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        return await query.AsNoTracking().Select(x => x.CreatedUser).Distinct().OrderBy(x => x).ToListAsync(ct);
     }
 }

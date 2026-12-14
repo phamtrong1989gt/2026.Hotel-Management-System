@@ -1,5 +1,5 @@
 <!-- reconciliation/stock-reconciliation.component.html — M5 «Đối soát dòng kho tự sinh» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung + hàng tab con «Dòng kho tự sinh | Kiểm toàn vẹn kho» (UI-12-05-1). KHÔNG chip (UI-12-05-2).
-     #findTpl (`[headerFind]`, khoá `<cột>_find`): Kho (chọn NHIỀU) · Loại (chọn một: Nhập kho / Xuất kho); ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»); cột khác <g-cell-find> mặc định.
+     Ô lọc do LÕI vẽ (khai `find` ở cột): Sản phẩm · Kho (chọn NHIỀU) · Loại (chọn một) từ danh sách nạp sẵn; ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»).
      #cellTpl: Sản phẩm (tên + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Số lượng · Nguồn dòng trống «-» · Số lượng dòng chi tiết (có dấu) · Trang («Đã huỷ» khi 100); cột khác <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
@@ -44,28 +44,12 @@
     }
   }
 </ng-template>
-<ng-template #findTpl let-col="col">
-  @switch (col.key) {
-    @case ('warehouseName_find') {
-      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
-        [ngModel]="warehouseValue()" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
-    }
-    @case ('type_find') {
-      <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="typeOptions"
-        [ngModel]="typeValue()" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
-    }
-    @default {
-      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
-        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-    }
-  }
-</ng-template>
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'fact_check'" [title]="'stock.reconciliation.title' | translate" />
     <app-stock-tabs page="reconciliation" />
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock.reconciliation.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock.reconciliation.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

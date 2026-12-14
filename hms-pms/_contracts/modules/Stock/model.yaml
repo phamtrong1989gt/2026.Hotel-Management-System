@@ -28,6 +28,8 @@ root:
 
   enums:
     EStockMovementType: { values: { Import: 0, Export: 1, Adjustment: 2 }, labels: { Import: "Nhập kho", Export: "Xuất kho", Adjustment: "Điều chỉnh" } }   # R-12-02-4 (đã có ở Domain)
+    EStockOperation: { values: { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7 }, labels: { Receive: "Nhập hàng", Sale: "Bán hàng", Return: "Trả hàng", SaleCancelled: "Huỷ bán", ReturnCancelled: "Huỷ trả hàng", TransferOut: "Chuyển đi", TransferIn: "Chuyển đến", Count: "Kiểm kê" } }   # R-12-02-25 (tính ra, không lưu)
+    EStockOperationGroup: { values: { Receive: 0, Sale: 1, Transfer: 2, Count: 3 }, labels: { Receive: "Nhập hàng", Sale: "Bán hàng", Transfer: "Chuyển kho", Count: "Kiểm kê" } }   # R-12-02-27 (tính ra, không lưu)
 
   # ─── CHỈ MỤC (R82) — đã có ở DDL / cấu hình EF ─────────────────────────────
   indexes:
@@ -55,11 +57,16 @@ root:
       - { field: Date, mode: range }                 # R-12-02-11
       - { field: ProductId, multiValue: false }
       - { field: WarehouseId, multiValue: true }
-      - { field: Type, multiValue: true }            # chip Loại (UI-12-02-3)
+      - { field: Type, multiValue: true }            # tham số địa chỉ cũ (R-12-02-11); lưới lọc theo OperationGroup
       - { field: ReferenceTransactionItemId, mode: presence }   # Nguồn: Thủ công (trống) / Tự sinh (có) — R-12-02-7
+      - { field: OperationGroup, multiValue: true }  # chip + ô lọc cột Nghiệp vụ (R-12-02-27) — suy từ ReferenceTransactionItemId · TransferId · Type, KHÔNG phải cột
+      - { field: CreatedUser, multiValue: false }    # ô lọc cột Người ghi (R-12-02-16); 0 = Hệ thống
     defaultSort:
       - { field: Date, direction: desc, order: 1 }   # R-12-02-13
       - { field: Id, direction: desc, order: 2 }
+    advancedExclude:                               # [AI-PROPOSED] cột lưới CỐ Ý không mở lọc (C48)
+      - { field: CreatedDate, reason: "Cột Ghi lúc ẩn mặc định (giờ ghi ở dòng phụ của Người ghi); sổ tra theo thời gian bằng cột Ngày (ngày ghi sổ, R-12-02-11); Ghi lúc chỉ để sắp và đối chiếu" }
+      - { field: Note, reason: "Ghi chú tự do, cột ẩn mặc định, không thuộc bộ lọc của R-12-02-11" }
     sortableFields: [Id, Date, Type, Quantity, CreatedDate]   # [AI-PROPOSED] tên sản phẩm / kho tra bảng khác nên không sắp ở máy chủ
 
   backend:

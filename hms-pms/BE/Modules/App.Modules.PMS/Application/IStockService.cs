@@ -30,11 +30,11 @@ public interface IStockService : IService<StockMovement>
     /// <returns>Trang dòng sổ.</returns>
     Task<APIResponse<List<StockMovementDTO>>> SearchPagedAsync(StockMovementSearchPagedCommand command, CancellationToken ct = default);
 
-    /// <summary>Hàng chip Loại của M2 (UI-12-02-3). Trả về: «Tất cả» + ba chip. Tác dụng phụ: chỉ đọc.</summary>
-    /// <param name="command">Tham số (bỏ qua Loại).</param>
+    /// <summary>Hàng chip Nghiệp vụ của M2 (UI-12-02-3, R-12-02-27). Trả về: «Tất cả» + bốn chip. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="command">Tham số (bỏ qua nhóm Nghiệp vụ).</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Danh sách chip.</returns>
-    Task<APIResponse<List<StatusCountDTO<EStockMovementType>>>> Count(StockMovementSearchPagedCommand command, CancellationToken ct = default);
+    Task<APIResponse<List<StatusCountDTO<EStockOperationGroup>>>> Count(StockMovementSearchPagedCommand command, CancellationToken ct = default);
 
     /// <summary>M3 — một dòng sổ. Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại».</summary>
     /// <param name="id">Id dòng sổ.</param>
@@ -48,11 +48,10 @@ public interface IStockService : IService<StockMovement>
     /// <returns>Tối đa 20 mục.</returns>
     Task<APIResponse<List<StockProductOptionDTO>>> SearchProducts(StockProductLookupCommand command, CancellationToken ct = default);
 
-    /// <summary>Ô lọc sản phẩm của M2 / M5 (mọi sản phẩm của khách sạn — R-12-02-10).</summary>
-    /// <param name="command">Từ khoá.</param>
+    /// <summary>Danh sách nạp sẵn của ô lọc M2 / M5: mọi sản phẩm của khách sạn (R-12-02-10) và người ghi.</summary>
     /// <param name="ct">Token huỷ.</param>
-    /// <returns>Tối đa 20 mục.</returns>
-    Task<APIResponse<List<StockProductOptionDTO>>> SearchFilterProducts(StockProductLookupCommand command, CancellationToken ct = default);
+    /// <returns>Mục ô lọc.</returns>
+    Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct = default);
 
     /// <summary>Ngày hệ thống + danh sách kho.</summary>
     /// <param name="ct">Token huỷ.</param>

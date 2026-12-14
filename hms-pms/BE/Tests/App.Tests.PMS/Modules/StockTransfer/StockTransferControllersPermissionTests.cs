@@ -16,7 +16,7 @@ public sealed class StockTransferControllersPermissionTests
         ["GetById"] = "Detail",                 // xem một phiếu — quyền RIÊNG (R-12-07-31)
         ["GetMovements"] = "Detail",            // hai dòng sổ kho của phiếu (hộp xem)
         ["SearchProducts"] = "Index",           // ô chọn sản phẩm (đọc nông)
-        ["SearchFilterProducts"] = "Index",     // ô lọc Sản phẩm của danh sách — cùng người xem được danh sách
+        ["GetFilterOptions"] = "Index",         // danh sách nạp sẵn của ô lọc Sản phẩm / Người tạo — cùng người xem được danh sách
         ["GetFormContext"] = "Index",           // ngày hệ thống + danh sách kho
         ["GetStock"] = "Index",                 // tồn hai kho của hộp
         ["CreateStockTransfer"] = "Create",     // K58 — quyền RIÊNG (tên action khác bảng R67: Create ⇒ Edit)

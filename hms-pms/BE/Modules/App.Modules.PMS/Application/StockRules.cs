@@ -46,7 +46,7 @@ public static class StockRules
     public const string MsgQuantityNotPositive = "Số lượng nhập phải lớn hơn 0";
 
     /// <summary>Thông điệp số lượng nhập quá trần (R-12-03-5).</summary>
-    public const string MsgQuantityTooLarge = "Số lượng nhập tối đa 9,999,999.999";
+    public const string MsgQuantityTooLarge = "Số lượng nhập tối đa 9.999.999,999";
 
     /// <summary>Thông điệp quá 3 chữ số thập phân (R-12-03-5).</summary>
     public const string MsgQuantityScale = "Số lượng nhập tối đa 3 chữ số thập phân";
@@ -116,6 +116,54 @@ public static class StockRules
         (EStockMovementType.Export, < 0) => EStockSourceKind.ReturnCancelled,
         _ => null,
     };
+
+    /// <summary>Tên hiện của người ghi 0 (R-12-02-16).</summary>
+    public const string SystemUserName = "Hệ thống";
+
+    /// <summary>
+    /// Hàm làm gì: Nghiệp vụ của một dòng sổ (R-12-02-25). Dòng tự sinh suy như «Nguồn dòng» (<see cref="SourceKind"/>); dòng có số phiếu chuyển là Chuyển đi / đến; Điều chỉnh là Kiểm kê; Import còn lại là Nhập hàng.
+    /// Tham số: loại dòng, dòng tự sinh hay không, số phiếu chuyển, số lượng có dấu của dòng chi tiết nguồn (dòng tự sinh). Trả về: nghiệp vụ; null khi không suy được. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="type">Loại dòng kho.</param>
+    /// <param name="isAuto">Dòng tự sinh (có mã dòng chi tiết).</param>
+    /// <param name="transferId">Số phiếu chuyển kho.</param>
+    /// <param name="itemQuantity">Số lượng có dấu của dòng chi tiết nguồn; null khi không tìm thấy.</param>
+    /// <returns>Nghiệp vụ hoặc null.</returns>
+    public static EStockOperation? Operation(EStockMovementType type, bool isAuto, int? transferId, decimal? itemQuantity)
+    {
+        if (isAuto)
+        {
+            return SourceKind(type, itemQuantity) switch
+            {
+                EStockSourceKind.Sale => EStockOperation.Sale,
+                EStockSourceKind.PartialReturn => EStockOperation.Return,
+                EStockSourceKind.SaleCancelled => EStockOperation.SaleCancelled,
+                EStockSourceKind.ReturnCancelled => EStockOperation.ReturnCancelled,
+                _ => null,
+            };
+        }
+
+        if (transferId != null)
+            return type switch { EStockMovementType.Export => EStockOperation.TransferOut, EStockMovementType.Import => EStockOperation.TransferIn, _ => null };
+        return type switch { EStockMovementType.Adjustment => EStockOperation.Count, EStockMovementType.Import => EStockOperation.Receive, _ => null };
+    }
+
+    /// <summary>
+    /// Hàm làm gì: nhóm Nghiệp vụ của một dòng (R-12-02-27) — cùng thứ tự ưu tiên với bộ lọc sổ: tự sinh ⇒ Bán hàng; có phiếu chuyển ⇒ Chuyển kho; Điều chỉnh ⇒ Kiểm kê; Import ⇒ Nhập hàng.
+    /// Tham số: tự sinh, có phiếu chuyển, loại dòng. Trả về: nhóm; null khi không nơi ghi nào tạo ra dòng như vậy (Export tay không phiếu). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="isAuto">Dòng tự sinh.</param>
+    /// <param name="isTransfer">Dòng có số phiếu chuyển.</param>
+    /// <param name="type">Loại dòng kho.</param>
+    /// <returns>Nhóm hoặc null.</returns>
+    public static EStockOperationGroup? OperationGroupOf(bool isAuto, bool isTransfer, EStockMovementType type)
+    {
+        if (isAuto)
+            return EStockOperationGroup.Sale;
+        if (isTransfer)
+            return EStockOperationGroup.Transfer;
+        return type switch { EStockMovementType.Adjustment => EStockOperationGroup.Count, EStockMovementType.Import => EStockOperationGroup.Receive, _ => null };
+    }
 
     /// <summary>Ghi chú của dòng Import trả hàng một phần (R-12-05-6).</summary>
     /// <param name="originalTransactionId">Mã giao dịch gốc.</param>

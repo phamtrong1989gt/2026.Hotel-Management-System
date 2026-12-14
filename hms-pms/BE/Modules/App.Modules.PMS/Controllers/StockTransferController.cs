@@ -63,14 +63,13 @@ public class StockTransferController : BaseController<StockTransfer, IStockTrans
     public async Task<APIResponse<List<StockTransferProductOptionDTO>>> SearchProducts([FromQuery] StockTransferProductLookupCommand model, CancellationToken ct)
         => await Service.SearchProducts(model, ct);
 
-    /// <summary>Ô lọc Sản phẩm của danh sách (mọi sản phẩm của khách sạn, kể cả đã ngừng / thôi theo dõi kho — R-12-07-25).</summary>
-    /// <param name="model">Từ khoá.</param>
+    /// <summary>Danh sách nạp sẵn của hai ô lọc chọn (Sản phẩm: mọi sản phẩm của khách sạn — R-12-07-25 · Người tạo: ai đã tạo phiếu).</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Tối đa 20 sản phẩm.</returns>
+    /// <returns>Hai danh sách.</returns>
     [AuthorizePermission("Index")]
-    [HttpGet("SearchFilterProducts")]
-    public async Task<APIResponse<List<StockTransferProductOptionDTO>>> SearchFilterProducts([FromQuery] StockTransferProductLookupCommand model, CancellationToken ct)
-        => await Service.SearchFilterProducts(model, ct);
+    [HttpGet("GetFilterOptions")]
+    public async Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct)
+        => await Service.GetFilterOptions(ct);
 
     /// <summary>Ngày hệ thống và danh sách kho cho hộp «Chuyển kho» và hàng lọc.</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>

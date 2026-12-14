@@ -1,8 +1,8 @@
 // =============================================================================
 // stock-transfer-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module Chuyển kho: NỐI DÂY giữa component / mẫu HTML / service / route / i18n và hàm thuần:
 //   (1) service: đúng baseUrl và đúng đường dẫn; lệnh ghi qua mutation pipe; KHÔNG create / edit / delete / export;
-//   (2) M1: cột + ô lọc (khoá `<cột>_find` đối chiếu tệp lõi — lessons #1), KHÔNG chọn dòng / hàng loạt / Excel / Lịch sử, chặn gọi khi khoảng ngày sai, «Xem» + bấm đúp theo quyền Detail;
-//   (3) M2: mã lấy từ `TransferIntent` (khoá người dùng + khách sạn, ghi TRƯỚC khi gửi, khép chỉ khi `settled`); ERR-DUP đi đường riêng; thân lệnh gửi ngày hệ thống + tồn đang hiện; ô số 3 lẻ có đổi câu từ chối; footer theo quyền Create;
+//   (2) M1: cột + ô lọc do lõi vẽ (chọn nạp sẵn `items`; tham số khớp máy chủ — lessons #23), hàng tab chung của module Kho, KHÔNG chọn dòng / hàng loạt / Excel / Lịch sử, chặn gọi khi khoảng ngày sai, «Xem» + bấm đúp theo quyền Detail;
+//   (3) M2: mã lấy từ `RequestIntent` dùng chung (khoá người dùng + khách sạn, ghi TRƯỚC khi gửi, khép chỉ khi `settled`); ERR-DUP đi đường riêng; thân lệnh gửi ngày hệ thống + tồn đang hiện; ô số 3 lẻ có đổi câu từ chối; footer theo quyền Create;
 //   (4) M3 chỉ đọc; (5) route + RouterLink khớp script SSO; quyền khớp api.yaml + script; (6) i18n vi/en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ.
 //   Vì sao đọc chuỗi: cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó». Giới hạn: KHÔNG dựng component / gọi BE / xem trình duyệt.
 //   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `STOCK_TRANSFER_WIRING_DIR` (thư mục module), `STOCK_TRANSFER_WIRING_ROUTES`.
@@ -30,40 +30,40 @@ const form = read(DIR, 'form', 'stock-transfer-form.component.ts');
 const formHtml = read(DIR, 'form', 'stock-transfer-form.component.html');
 const detail = read(DIR, 'detail', 'stock-transfer-detail.component.ts');
 const detailHtml = read(DIR, 'detail', 'stock-transfer-detail.component.html');
+const detailSource = read(DIR, 'detail', 'stock-transfer-detail.source.ts');
+const entry = read(DIR, 'form', 'stock-transfer-entry.ts');
 const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
 const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
 
 const leaves = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
 
-test('service: baseUrl, sáu đường dẫn riêng, lệnh ghi qua mutation pipe, không create / edit / delete / export', () => {
+test('service: baseUrl, bảy đường dẫn riêng, lệnh ghi qua mutation pipe, không create / edit / delete / export', () => {
   assert.match(service, /serverAPI \+ '\/api\/main\/StockTransfer'/);
-  for (const path of ['/SearchProducts', '/GetFormContext', '/GetStock', '/GetById/', '/GetMovements/', '/CreateStockTransfer']) assert.ok(service.includes(path), path);
+  for (const path of ['/SearchProducts', '/GetFilterOptions', '/GetFormContext', '/GetStock', '/GetById/', '/GetMovements/', '/CreateStockTransfer']) assert.ok(service.includes(path), path);
   assert.match(service, /applyMutationPipe\(this\.http\.post<[^;]+?\+ '\/CreateStockTransfer', payload\)\)/);
   assert.doesNotMatch(service, /\/(Edit|Delete|Export|BatchDelete|Import)\b/);
 });
 
-test('M1: cột theo spec; ô lọc kho khớp khoá `<cột>_find` mà lõi dựng', () => {
-  const base = readFileSync(join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'FE', 'platform', 'ui', 'base', 'base-main-module.component.ts'), 'utf8');
-  assert.match(base, /key: c\.key \+ '_find'/, 'lõi đổi cách đặt khoá hàng lọc ⇒ xem lại #findTpl');
+test('M1: cột theo spec; ô lọc là ô của lõi — chọn NẠP SẴN (items), hai kho chọn nhiều; không tự vẽ ô lọc', () => {
   const keys = [...list.matchAll(/\bcol\('([A-Za-z]+)'/g)].map((x) => x[1]);
   assert.deepEqual(keys, ['id', 'date', 'productId', 'fromWarehouseId', 'toWarehouseId', 'quantity', 'createdUser', 'note', 'createdDate']);
-  for (const key of ['fromWarehouseId', 'toWarehouseId']) {
-    const block = listHtml.slice(listHtml.indexOf(`@case ('${key}_find')`));
-    assert.ok(listHtml.includes(`@case ('${key}_find')`), `${key}_find`);
-    assert.ok(block.slice(0, 400).includes(`params['${key}']`), `ô lọc ${key} ghi đúng tham số`);
-    assert.ok(listHtml.includes(`@case ('${key}')`), `ô lưới ${key} (không hậu tố)`);
-  }
-  // ô ngày = ô khoảng của lõi (không cho Từ > Đến); KHÔNG chữ lỗi tự vẽ dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34 chu-loi-tu-ve)
-  assert.doesNotMatch(listHtml, /rangeInvalid|g-field__note--warn/);
+  assert.match(list, /col\('id', \{[^}]*find: \{ \.\.\.findNumber\(\), param: 'id' \}/);
   assert.match(list, /col\('date', \{[^}]*find: findDateRange\(\)/);
-  assert.match(list, /col\('productId', \{[^}]*find: findSelectApi\(STOCK_TRANSFER_PRODUCT_FILTER_API, \{ param: 'productId' \}\)/);
+  assert.match(list, /col\('productId', \{.*find: \{ type: 'select', param: 'productId', items: \(\) => this\.productFilterOptions \}/);
+  assert.match(list, /col\('createdUser', \{.*find: \{ type: 'select', param: 'createdUser', items: \(\) => this\.creatorFilterOptions \}/);
+  for (const key of ['fromWarehouseId', 'toWarehouseId']) {
+    assert.match(list, new RegExp(`col\\('${key}', \\{.*find: \\{ type: 'select', multi: true, param: '${key}', items: \\(\\) => this\\.warehouseFilterOptions \\}`));
+    assert.ok(listHtml.includes(`@case ('${key}')`), `ô lưới ${key}`);
+  }
+  // ô lọc do lõi vẽ: không #findTpl / headerFind, không ô tìm qua API (mở ra rỗng), không chữ lỗi tự vẽ dưới ô lọc (UL34)
+  assert.doesNotMatch(listHtml, /findTpl|headerFind|g-cell-find|ct-select-for-storage|rangeInvalid|g-field__note--warn/);
+  assert.doesNotMatch(list, /findSelectApi|select-api/);
   assert.match(list, /col\('note', \{[^}]*hidden: true/);
   assert.match(list, /col\('createdDate', \{[^}]*hidden: true/);
+  assert.match(listHtml, /<app-stock-tabs page="transfer" \/>/);
 });
 
-test('M1: tham số của MỌI cột lọc trùng khoá ô lọc ghi và khoá máy chủ đọc', () => {
-  const base = readFileSync(join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'FE', 'platform', 'ui', 'base', 'base-main-module.component.ts'), 'utf8');
-  assert.match(base, /return col\.field \|\| col\.key\.replace\('_find', ''\);/, 'lõi đổi cách suy tên tham số lọc ⇒ xem lại khai báo cột');
+test('M1: tham số của MỌI cột lọc là khoá máy chủ đọc; đổi khách sạn thì bỏ lọc theo Id', () => {
   const command = raw(REPO, 'BE', 'Modules', 'App.Modules.PMS', 'Application', 'Command', 'StockTransferSearchPagedCommand.cs');
   const serverKeys = new Set([...command.matchAll(/public [\w<>?]+\?? (\w+) \{ get; set; \}/g)].map((x) => x[1][0].toLowerCase() + x[1].slice(1)));
   const columns = list.split('\n').filter((line) => /\bcol\('/.test(line) && /\bfind: /.test(line)).map((line) => {
@@ -72,28 +72,22 @@ test('M1: tham số của MỌI cột lọc trùng khoá ô lọc ghi và khoá 
     const param = line.match(/\bparam: '(\w+)'/)?.[1];
     return { key, param: param || field || key, range: /findDateRange\(\)/.test(line) };
   });
-  assert.deepEqual(columns.map((c) => c.key), ['date', 'productId', 'fromWarehouseId', 'toWarehouseId']);
+  assert.deepEqual(columns.map((c) => c.key), ['id', 'date', 'productId', 'fromWarehouseId', 'toWarehouseId', 'createdUser']);
   for (const column of columns) {
     for (const sent of column.range ? [`${column.param}From`, `${column.param}To`] : [column.param]) assert.ok(serverKeys.has(sent), `cột ${column.key} gửi «${sent}» mà máy chủ không đọc`);
+    if (!column.range) assert.match(list, new RegExp(`delete params\\['${column.param}'\\];`), `đổi vai trò phải bỏ lọc ${column.param}`);
   }
-  for (const key of ['fromWarehouseId', 'toWarehouseId']) {
-    const start = listHtml.indexOf(`@case ('${key}_find')`);
-    const block = listHtml.slice(start, listHtml.indexOf('</ct-select-for-storage>', start));
-    const read = block.match(/\[ngModel\]="params\['(\w+)'\]"/)[1];
-    assert.equal(read, columns.find((c) => c.key === key).param, `ô lọc ${key}: đọc «${read}» phải trùng khoá ghi`);
-    assert.match(list, new RegExp(`delete params\\['${read}'\\];`), `đổi vai trò phải bỏ lọc ${read}`);
-  }
-  assert.match(list, /delete params\['productId'\];/);
-  assert.match(list, /findKey\(col: any\): string \{\s*return col\?\.find\?\.param \|\| this\.getParamKey\(col\);/);
 });
 
-test('ô lọc Sản phẩm dùng đường gồm cả sản phẩm đã ngừng; ô của hộp dùng đường chỉ sản phẩm chuyển được; cả hai quyền Index', () => {
-  const model = read(DIR, 'stock-transfer.model.ts');
-  assert.match(model, /STOCK_TRANSFER_PRODUCT_FILTER_API = 'api\/main\/StockTransfer\/SearchFilterProducts';/);
+test('ô lọc Sản phẩm / Người tạo nạp sẵn qua GetFilterOptions (quyền Index); ô chọn của hộp vẫn chỉ sản phẩm chuyển được', () => {
+  assert.match(service, /filterOptions\(\)[\s\S]*?\+ '\/GetFilterOptions'/);
   assert.match(service, /get productSearchUrl\(\): string \{\s*return this\.url \+ '\/SearchProducts';/);
-  assert.doesNotMatch(form, /SearchFilterProducts|STOCK_TRANSFER_PRODUCT_FILTER_API/);
+  assert.doesNotMatch(form, /filterOptions|GetFilterOptions/);
+  assert.doesNotMatch(service + list + read(DIR, 'stock-transfer.model.ts'), /SearchFilterProducts|STOCK_TRANSFER_PRODUCT_FILTER_API/);
+  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*this\.loadWarehouses\(\);\s*this\.loadFilterOptions\(\);/);
   const api = raw(REPO, '_contracts', 'modules', 'StockTransfer', 'api.yaml').replace(/\r\n/g, '\n');
-  for (const action of ['SearchFilterProducts', 'SearchProducts', 'SearchPaged']) {
+  assert.doesNotMatch(api, /SearchFilterProducts/);
+  for (const action of ['GetFilterOptions', 'SearchProducts', 'SearchPaged']) {
     assert.match(api, new RegExp(`- action: ${action}\\n(?:    .*\\n)*?    permission: Index\\n`), action);
   }
 });
@@ -108,21 +102,52 @@ test('M1: khoảng ngày sai thì KHÔNG gọi máy chủ; «Chuyển kho» theo
   assert.match(list, /pageBtn\('swap_horiz'[^\n]*role: this\.roleKey\.Create/);
   assert.match(list, /rowBtn\('visibility'[\s\S]*?role: this\.roleKey\.Detail/);
   assert.match(list, /openDetail\(row[^)]*\): void \{\s*if \(!row \|\| !this\.hasRole\(this\.roleKey\.Detail\)\) return;/);
-  assert.match(list, /openEditDialog\(StockTransferFormComponent, null, 'dialog-lg'\)/);
-  assert.match(list, /openEditDialog\(StockTransferDetailComponent, row, 'dialog-lg', \(\) => undefined\)/);
+  assert.match(list, /this\.transferEntry\.openForm\(\{\}, \(extra\) => \{[\s\S]*?super\.openEditDialog\(StockTransferFormComponent, null, 'dialog-lg', undefined, extra\);/);
+  assert.match(list, /this\.transferEntry\.openDetail\(row\.id, \(extra\) => super\.openEditDialog\(StockTransferDetailComponent, row, 'dialog-lg', \(\) => undefined, extra\)\);/);
   assert.match(listHtml, /\(rowDblClick\)="openDetail\(\$event\)"/);
   assert.match(list, /get defaultPageSize\(\): number \{ return STOCK_TRANSFER_PAGE_SIZE; \}/);
 });
 
-test('M2: mã từ lần chờ theo người dùng + khách sạn; ghi trước khi gửi; khép CHỈ khi settled, bỏ CHỈ khi bị từ chối rõ; đọc lại dữ liệu không đụng lần chờ', () => {
-  assert.match(form, /this\.intent = new TransferIntent\(appSessionStorage, pendingKey\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment\)\);/);
+test('lối mở hộp dùng chung: nạp trước rồi mở (openWhenReady), quyền theo controller StockTransfer, không mở hai lần, huỷ khi đổi khách sạn / rời màn', () => {
+  assert.match(entry, /openWhenReady\(this\.service\.formContext\(\), \(ready\) => open\(\{ \.\.\.prefill, ready, \.\.\.this\.identity\(\) \}\)/);
+  assert.match(entry, /openWhenReady\(loadTransferDetail\(this\.service, id\)/);
+  assert.match(entry, /transferRoleKey\(\(action\) => roleKeyOf\(this\.roleContext, 'StockTransfer', action\)\)/);
+  assert.match(entry, /if \(this\.busy\) return;/);
+  assert.match(entry, /modulePrefix: 'stock-transfer', moduleName: 'StockTransfer'/);
+  assert.match(list, /injector\.get\(DestroyRef\)\.onDestroy\(\(\) => this\.transferEntry\.dispose\(\)\);/);
+  assert.match(list, /onContextChanged\(change: ContextChange\): void \{\s*this\.transferEntry\.dispose\(\);/);
+});
+
+test('M2: mã từ lần chờ theo người dùng + khách sạn (RequestIntent dùng chung, khoá lưu giữ nguyên); ghi trước khi gửi; khép CHỈ khi settled, bỏ CHỈ khi bị từ chối rõ', () => {
+  assert.match(form, /this\.intent = new RequestIntent\(appSessionStorage, pendingKey\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment\)\);/);
   assert.match(form, /const \{ requestId, ownRepeat \} = this\.intent\.next\(transferFingerprint\(raw\)\);[\s\S]*?createTransfer\(payload\)/);
   assert.match(form, /if \(outcome\.settled\) this\.intent\.settle\(requestId\);\s*else if \(outcome\.rejected\) this\.intent\.reject\(requestId\);\s*if \(outcome\.duplicate\) return this\.showDuplicate\(res, payload, ownRepeat\);/);
   assert.equal([...form.matchAll(/this\.intent\.\w+\(/g)].length, 3, 'chỉ next, settle, reject trên đường gửi — không làm mới / bỏ lần chờ khi nạp ngữ cảnh hay tồn');
-  assert.doesNotMatch(form, /newRequestId/);
+  assert.doesNotMatch(form, /newRequestId|TransferIntent/);
+  assert.doesNotMatch(read(DIR, 'stock-transfer.util.ts'), /class TransferIntent|parsePendingTransfers/);
   const useNewDate = form.slice(form.indexOf('useNewDate(): void'), form.indexOf('override saveApi'));
   assert.doesNotMatch(useNewDate, /intent/);
   assert.match(useNewDate, /this\.loadContext\(true\)/);
+});
+
+test('M2: điền sẵn từ nơi gọi (sản phẩm hiện đúng nhãn, kho nguồn), điền kho đích khi chỉ có một, dùng lượt nạp trước một lần', () => {
+  assert.match(form, /productId: \[idOrNull\(data\.productId\), \[Validators\.required,/);
+  assert.match(formHtml, /\[selectedLabel\]="productLabel"/);
+  assert.match(form, /takeReady\(this\.data, \(\) => this\.service\.formContext\(\)\)\.subscribe/);
+  assert.match(form, /source\.setValue\(initialSourceId\(context\.warehouses, this\.data\.warehouseId\), \{ emitEvent: false \}\);\s*this\.fillOnlyTarget\(\);/);
+  assert.match(form, /get\('fromWarehouseId'\)\?\.valueChanges[^;]*subscribe\(\(\) => \{\s*this\.fillOnlyTarget\(\);/);
+  assert.match(form, /autoTargetId\(this\.warehouses, this\.form\.get\('fromWarehouseId'\)\?\.value, target\.value\)/);
+});
+
+test('M2: đổi sản phẩm / kho giữ số cũ CHỈ để hiển thị — kiểm thiếu hàng, expectedStock và khoá nút chỉ đọc tồn của đúng cặp', () => {
+  assert.match(form, /this\.stockSubscription\?\.unsubscribe\(\);\s*this\.previousStock = this\.shownStock;\s*this\.stock = null;/);
+  assert.match(form, /get shownStock\(\): StockTransferStockDTO \| null \{ return this\.stock \?\? this\.previousStock; \}/);
+  const rules = form.slice(form.indexOf('private quantityRule('), form.indexOf('get productError('));
+  assert.ok(rules.length > 0);
+  assert.doesNotMatch(rules, /shownStock|previousStock/);
+  const send = form.slice(form.indexOf('private async send('), form.indexOf('private showDuplicate('));
+  assert.doesNotMatch(send, /shownStock|previousStock/);
+  assert.match(form, /valueClass: 'g-text--muted'/);
 });
 
 test('M2: ERR-DUP không báo như vừa chuyển — câu từ phiếu máy chủ trả; không chắc là chính lần đang làm thì giữ hộp, cảnh báo và đọc lại tồn', () => {
@@ -151,7 +176,6 @@ test('M2: thân lệnh gửi ngày hệ thống đã đọc + tồn kho nguồn 
   assert.match(form, /message: this\.successText\(/);
   assert.match(form, /transferBlocked\(this\.systemDate, this\.enough, this\.stock\?\.fromStock \?\? null\)/);
   assert.match(form, /get\('fromWarehouseId'\)\?\.valueChanges[\s\S]*?this\.revalidate\('toWarehouseId'\);\s*this\.loadStock\(\);/);
-  assert.match(form, /this\.stockSubscription\?\.unsubscribe\(\);\s*this\.stock = null;/);
 });
 
 test('M2: ô số 3 chữ số lẻ, cho số âm đi vào để báo đúng câu, đổi câu từ chối; ô sản phẩm tìm ở máy chủ; footer theo Create', () => {
@@ -161,7 +185,8 @@ test('M2: ô số 3 chữ số lẻ, cho số âm đi vào để báo đúng câ
   assert.match(formHtml, /\[dataSource\]="productApiUrl"[\s\S]*?\[errorText\]="productError"/);
   assert.match(formHtml, /\[roleEdit\]="data\.roleKey\.Create"/);
   assert.match(formHtml, /\[hideSaveNew\]="true"/);
-  assert.doesNotMatch(formHtml, /jumpToInvalid|deleteApi/);
+  assert.match(formHtml, /\[jumpToInvalid\]="true"/);   // đợt 4: nút Chuyển kho luôn bấm được, thiếu ô ⇒ nhảy tới ô lỗi
+  assert.doesNotMatch(formHtml, /deleteApi/);
   assert.match(formHtml, /controlOptions\.toWarehouseId" \[dataSource\]="targetOptions"/);
   assert.match(formHtml, /controlOptions\.fromWarehouseId" \[dataSource\]="sourceOptions"/);
   assert.match(form, /this\.targetOptions = warehouseOptions\(context\.warehouses, true, suffix\);/);
@@ -169,12 +194,16 @@ test('M2: ô số 3 chữ số lẻ, cho số âm đi vào để báo đúng câ
   assert.match(form, /expectedDate: \[\{ value: null, disabled: true \}\]/);
 });
 
-test('M3: chỉ đọc — footer chỉ «Đóng», bảng sổ kho là g-simple-table', () => {
+test('M3: chỉ đọc — footer chỉ «Đóng», bảng sổ kho là g-simple-table gọn; nạp trước rồi mở, khung xương có trễ', () => {
   assert.doesNotMatch(detailHtml, /g-dialog-footer|history|edit/i);
-  assert.match(detailHtml, /<g-simple-table \[columns\]="columns" \[rows\]="rows"/);
+  assert.match(detailHtml, /<g-simple-table \[columns\]="columns" \[rows\]="rows" \[dense\]="true"/);
   assert.equal([...detailHtml.matchAll(/<g-button/g)].length, 1);
-  assert.match(detail, /forkJoin\(\{ slip: this\.service\.detail\(id\), lines: this\.service\.movements\(id\) \}\)/);
+  assert.match(detailSource, /forkJoin\(\{ slip: service\.detail\(id\), lines: service\.movements\(id\) \}\)/);
+  assert.match(detail, /takeReady\(this\.data, \(\) => loadTransferDetail\(this\.service, this\.data\.dto\.id\)\)/);
   assert.match(detail, /this\.show\(dto, this\.responseAdapter\.payload<StockTransferMovementDTO\[\]>\(lines\) \?\? \[\]\)/);
+  assert.match(detailHtml, /\[class\.is-invisible\]="!loadGate\.shown"/);
+  assert.equal(vi['stock-transfer'].movementExport, 'Xuất kho');
+  assert.equal(vi['stock-transfer'].movementImport, 'Nhập kho');
 });
 
 test('route + quyền: RouterLink khớp script SSO; ba hành động khớp api.yaml và script', () => {

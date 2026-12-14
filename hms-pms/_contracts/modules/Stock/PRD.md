@@ -29,14 +29,14 @@ Module #38 (MOD-12 phần 1) cho Quản lý kho xem tồn tính ra từ sổ (`S
 
 ## 3. SQL (đọc từ tệp, không dán)
 - OWNED: `sql-table/StockMovement.sql` (model + EF + repository ĐÃ CÓ — dùng nguyên, chỉ thêm hàm đọc), `sql-table/StockSetting.sql` (TỰ TẠO model + EF + repository).
-- LOOKUP (external, chỉ đọc): Product, Warehouse, Unit, TimeSystem, Hotel, Transaction, TransactionItem, Service, StockCount, NightAuditLog. ĐỌC-GHI: CommandRequest (#12).
+- LOOKUP (external, chỉ đọc): Product, Warehouse, Unit, TimeSystem, Hotel, Transaction, TransactionItem, Service, StockCount, StockCountLine, NightAuditLog. ĐỌC-GHI: CommandRequest (#12).
 
 ## 4. Entity tree
 ```
 StockMovement (root, IAggregateRoot, IHotelScoped) — chỉ ghi thêm
 ├── (đọc) Product · Warehouse · Unit · TimeSystem · Hotel
 ├── (đọc) Transaction · TransactionItem · Service — nguồn dòng tự sinh (VW-05 chưa có mã)
-├── (đọc) StockCount · NightAuditLog — kiểm NA-27, NA-21 Scan
+├── (đọc) StockCount · StockCountLine (chứng từ «Phiếu kiểm kê» của dòng sổ) · NightAuditLog — kiểm NA-27, NA-21 Scan
 └── StockSetting (bảng riêng theo khách sạn, repo-only ở lượt này — F-12-06 #39 dùng)
 ```
 
@@ -44,9 +44,9 @@ StockMovement (root, IAggregateRoot, IHotelScoped) — chỉ ghi thêm
 ### 5.1 Xem tồn (M1) — F-12-01
 Input: Ngày tra (trống = ngày hệ thống; chưa có ngày ⇒ mọi dòng), Kho (nhiều, ≤ 100), Xem theo từng kho, Tình trạng, từ khoá (Mã / Tên), trang, sắp. Hành vi: R-12-01-3, 5, 11…18. Kết quả: trang dòng (sản phẩm hoặc kho × sản phẩm) + tổng; hàng chip đếm theo Tình trạng ([9.1](#91-khách-sạn-chưa-có-ngày-hệ-thống)).
 ### 5.2 Sổ biến động (M2, M3) — F-12-02
-Input: Sản phẩm, Kho (nhiều), Loại, Nguồn, Từ / Đến ngày. Hành vi: R-12-02-4…16; xem một dòng nạp lại theo Id. Kết quả: trang dòng + chip đếm theo Loại ([9.2](#92-từ-ngày-lớn-hơn-đến-ngày)).
+Input: Sản phẩm, Kho (nhiều), nhóm Nghiệp vụ, Người ghi, Từ / Đến ngày (Loại, Nguồn vẫn nhận ở địa chỉ). Hành vi: R-12-02-4…16, 25…28; xem một dòng nạp lại theo Id. Kết quả: trang dòng (Nghiệp vụ, Chứng từ, Ghi lúc, Người ghi) + chip đếm theo 4 nhóm Nghiệp vụ ([9.2](#92-từ-ngày-lớn-hơn-đến-ngày)).
 ### 5.3 Nhập kho (M4) — F-12-03, K57
-Input: Sản phẩm, Kho, Số lượng, Ghi chú, `ExpectedDate`, `RequestId`. Hành vi: R-12-03-1…25 (thứ tự kiểm ở api.yaml). Kết quả: đúng MỘT dòng Import + nhật ký `ReceiveStock` + `CommandRequest` OK; EV-13 khi tồn kho còn âm ([9.3](#93-gửi-lại-cùng-requestid), [9.4](#94-ngày-hệ-thống-đổi)).
+Input: Sản phẩm, Kho, Số lượng, Ghi chú, `ExpectedDate`, `RequestId`. Hành vi: R-12-03-1…25 (thứ tự kiểm ở api.yaml); «Nhập và nhập tiếp» giữ hộp và Kho, mỗi lần ghi một `RequestId` mới (UI-12-03-2). Kết quả: đúng MỘT dòng Import mỗi lần ghi + nhật ký `ReceiveStock` + `CommandRequest` OK; EV-13 khi tồn kho còn âm ([9.3](#93-gửi-lại-cùng-requestid), [9.4](#94-ngày-hệ-thống-đổi)).
 ### 5.4 Ghi kho tự động (không màn) — F-12-05, K59
 Folio gọi bên nhận trong giao dịch ghi tiền sau khi lưu dòng sản phẩm. Hành vi: R-12-05-3…19. Lỗi ⇒ giao dịch ghi tiền không thành công ([9.5](#95-giao-dịch-folio-thất-bại-ở-bên-nhận)).
 ### 5.5 Đối soát dòng tự sinh (M5, M6) — F-12-05
@@ -55,7 +55,7 @@ Input: Sản phẩm, Kho, Loại (Import / Export), Từ / Đến ngày. Hành v
 Input: Kiểm (Tất cả / NA-21 / NA-27 / NA-28 / NA-29), Ngày (≤ ngày hệ thống). Hành vi: R-12-05-27…39. Kết quả: mọi vướng, phân trang; M8 xem từ dòng đã tải.
 
 ## 6. Validation rules
-Theo R-12-03-3…8, 12 (Nhập kho), R-12-01 Ngoại lệ (FILTER_INVALID), R-12-02-12 / R-12-05-23 (RANGE_INVALID). `Quantity` decimal(10,3) > 0, ≤ 9,999,999.999, ≤ 3 số lẻ; `Note` ≤ 500.
+Theo R-12-03-3…8, 12 (Nhập kho), R-12-01 Ngoại lệ (FILTER_INVALID), R-12-02-12 / R-12-05-23 (RANGE_INVALID). `Quantity` decimal(10,3) > 0, ≤ 9.999.999,999, ≤ 3 số lẻ; `Note` ≤ 500.
 
 ## 7. Permission matrix
 | Thao tác | Quyền |
@@ -92,10 +92,10 @@ Không có danh mục cache (entity theo khách sạn — A-84 mục 4). Enum `E
 | # | Màn | Loại | API |
 |---|---|---|---|
 | M1 | StockInventoryList — tồn kho (chip Tình trạng) | list | SearchInventory, CountInventory, GetFormContext |
-| M2 | StockMovementList — sổ biến động (chip Loại) | list | SearchPaged, Count, SearchFilterProducts, GetFormContext |
+| M2 | StockMovementList — sổ biến động (chip 4 nhóm Nghiệp vụ) | list | SearchPaged, Count, GetFilterOptions, GetFormContext |
 | M3 | StockMovementDetail — xem một dòng | detail-dialog lg | GetById |
 | M4 | StockReceiveForm — Nhập kho | form-dialog md | SearchProducts, GetFormContext, GetStock, Receive |
-| M5 | StockReconciliationList — dòng kho tự sinh | list | SearchReconciliation, SearchFilterProducts, GetFormContext |
+| M5 | StockReconciliationList — dòng kho tự sinh | list | SearchReconciliation, GetFilterOptions, GetFormContext |
 | M6 | StockReconciliationDetail — chi tiết dòng kho | detail-dialog xl | GetReconciliationById |
 | M7 | StockIntegrityList — kiểm toàn vẹn kho | list | SearchIntegrity |
 | M8 | StockIntegrityDetail — chi tiết vướng | detail-dialog md | (dữ liệu dòng M7) |

@@ -56,11 +56,19 @@ public interface IStockMovementRepository : IEntityBaseRepository<StockMovement>
     Task<List<StockTotalRow>> GetStockTotalsAsync(IReadOnlyCollection<int>? warehouseIds, DateTime? asOf, bool byWarehouse, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: đếm dòng sổ theo Loại bằng MỘT câu GROUP BY (hàng chip Loại của sổ biến động — UI-12-02-3), CHỈ trong khách sạn của request.
-    /// Tham số: <paramref name="predicate"/> — bộ lọc sổ (không gồm Loại); <paramref name="ct"/> — token huỷ. Trả về: «Loại → số dòng» chỉ gồm Loại CÓ dòng. Tác dụng phụ: một lần đọc, không ghi.
+    /// Hàm làm gì: đếm dòng sổ theo NƠI GHI (tự sinh, có phiếu chuyển, Loại) bằng MỘT câu GROUP BY (hàng chip Nghiệp vụ của sổ biến động — R-12-02-27), CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="predicate"/> — bộ lọc sổ (không gồm nhóm Nghiệp vụ); <paramref name="ct"/> — token huỷ. Trả về: số dòng theo khoá chỉ gồm khoá CÓ dòng. Tác dụng phụ: một lần đọc, không ghi.
     /// </summary>
     /// <param name="predicate">Bộ lọc sổ.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Số dòng theo Loại.</returns>
-    Task<Dictionary<EStockMovementType, int>> CountByTypeAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default);
+    /// <returns>Số dòng theo (tự sinh, chuyển kho, Loại).</returns>
+    Task<Dictionary<(bool IsAuto, bool IsTransfer, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: các người ghi đã có dòng sổ (ô lọc «Người ghi» nạp sẵn), lọc trùng ở CSDL, CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="ct"/> — token huỷ. Trả về: Id người ghi tăng dần (0 = Hệ thống). Tác dụng phụ: một lần đọc, không ghi.
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Id người ghi.</returns>
+    Task<List<int>> GetCreatorIdsAsync(CancellationToken ct = default);
 }

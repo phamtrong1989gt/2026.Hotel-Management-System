@@ -16,8 +16,6 @@ export const STOCK_DECIMALS = 3;
 /** Trang «Đã huỷ» của Folio (`Transaction.Page` = 100 — F-12-05 M2 cột Trang). */
 export const STOCK_CANCELLED_PAGE = 100;
 
-/** Ô LỌC Sản phẩm ở tiêu đề cột của M2 / M5: MỌI sản phẩm của khách sạn kể cả đã tắt theo dõi / ngừng (R-12-02-10). Ô chọn của hộp Nhập kho dùng `SearchProducts`. */
-export const STOCK_PRODUCT_FILTER_API = 'api/main/Stock/SearchFilterProducts';
 
 /** Hành động của controller `Stock` ở SSO (script sso-106; decisions #4): đủ ba, không Edit / Delete / Export. */
 export const STOCK_ROLE_ACTIONS = ['Index', 'Detail', 'Receive'] as const;
@@ -40,8 +38,11 @@ export const STOCK_LEVEL = { Disabled: 0, Negative: 1, BelowMinimum: 2, AboveMax
 /** Loại dòng sổ kho (`EStockMovementType`). */
 export const STOCK_MOVEMENT_TYPE = { Import: 0, Export: 1, Adjustment: 2 } as const;
 
-/** Nguồn dòng sổ (tham số `Source` của M2 — R-12-02-11; BE `StockRules.SourceManual` / `SourceAuto`). */
-export const STOCK_SOURCE = { Manual: 0, Auto: 1 } as const;
+/** Nghiệp vụ của một dòng sổ (`EStockOperation` — R-12-02-25; tính ra ở máy chủ). */
+export const STOCK_OPERATION = { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7 } as const;
+
+/** Nhóm Nghiệp vụ của hàng chip và ô lọc M2 (`EStockOperationGroup` — R-12-02-27; tham số `OperationGroup`). */
+export const STOCK_OPERATION_GROUP = { Receive: 0, Sale: 1, Transfer: 2, Count: 3 } as const;
 
 /** Nguồn dòng tự sinh (`EStockSourceKind` — R-12-05-22). */
 export const STOCK_SOURCE_KIND = { Sale: 0, PartialReturn: 1, SaleCancelled: 2, ReturnCancelled: 3 } as const;
@@ -95,16 +96,18 @@ export interface StockMovementDTO {
   isAuto: boolean;
   referenceTransactionItemId?: number | null;
   transferId?: number | null;
+  operation?: number | null;
+  transactionId?: number | null;
+  stockCountId?: number | null;
   note?: string | null;
   createdDate: string;
   createdUser: number;
   createdUserObject?: MinUserRef | null;
 }
 
-/** Hộp M3 (StockMovementDetailDTO): mọi trường dòng sổ + đơn vị tính + giao dịch nguồn. */
+/** Hộp M3 (StockMovementDetailDTO): mọi trường dòng sổ + đơn vị tính. */
 export interface StockMovementDetailDTO extends StockMovementDTO {
   unitName: string;
-  transactionId?: number | null;
 }
 
 /** Một mục ô chọn sản phẩm (StockProductOptionDTO). */

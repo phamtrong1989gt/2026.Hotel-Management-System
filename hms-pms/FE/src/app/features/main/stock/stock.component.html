@@ -1,7 +1,7 @@
 <!-- stock.component.html — M1 «Danh sách tồn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (UI-12-01-1 — g-header giữ nút trang: nợ UI/UX, ui-debt.md).
      Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Cụm tham số VW-13 (Ngày tra · Kho · Xem theo từng kho) là hàng riêng
      dưới chip (UI-12-01-7), ô cỡ sm (UL6). #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột khác vẽ <g-cell-find> mặc định.
-     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (3 chữ số lẻ) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (tối đa 3 chữ số lẻ, không đệm số 0) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
@@ -57,11 +57,14 @@
     @if (hasRole(roleKey.Index)) {
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock.chipsLabel" ariaKey="stock.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
-    <div class="g-cluster g-cluster--center">
+    <!-- Cụm tham số = lưới 3 cột của lõi (g-form-row--3): trước đây cụm flex-wrap khiến mỗi ô chiếm trọn một dòng (UI/UX đợt 4, 2026-12-09). -->
+    <div class="g-form-row g-form-row--3 g-mb-2">
       <ct-date class="input-sm mb-0" label="stock.asOfDate" [ngModel]="asOfDateValue" (ngModelChange)="setAsOfDate($event)" />
       <ct-select-for-storage class="input-sm mb-0" label="stock.warehouseFilter" placeholder="stock.allWarehouses" [multiline]="true" [isNumber]="true"
         valueField="id" nameField="name" [dataSource]="warehouseFilterOptions" [ngModel]="warehouseValue" (ngModelChange)="setWarehouses($event)"></ct-select-for-storage>
-      <ct-slide-toggle label="stock.byWarehouse" [ngModel]="byWarehouse" (ngModelChange)="setByWarehouse($event)" />
+      <div class="g-cluster">
+        <ct-slide-toggle label="stock.byWarehouse" [ngModel]="byWarehouse" (ngModelChange)="setByWarehouse($event)" />
+      </div>
     </div>
     @if (showFutureHint) {
       <p class="g-field__note g-m-0">{{ 'stock.futureHint' | translate }}</p>

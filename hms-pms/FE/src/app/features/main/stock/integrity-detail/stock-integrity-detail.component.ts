@@ -10,7 +10,7 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { StockIntegrityIssueDTO } from '../stock.model';
 import { StockService } from '../stock.service';
-import { resolveStockFixLink } from '../stock.util';
+import { checkNameKey, resolveStockFixLink } from '../stock.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -45,8 +45,7 @@ export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<Sto
     const row = (key: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption =>
       ({ label: this.translate.instant(`stock.integrity.${key}`), isTranslate: false, value: value === '' || value === undefined ? null : value, ...extra });
     this.info = [
-      row('checkCode', dto.checkCode),
-      row('issueCode', dto.issueCode),
+      row('checkCode', this.translate.instant(checkNameKey(dto.checkCode))),
       row('level', this.translate.instant(`stock.issueLevels.${dto.level}`)),
       row('date', dto.date ?? null, { type: 'date' }),
       row('productName', dto.productName ?? ''),
@@ -64,9 +63,9 @@ export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<Sto
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** «[Mã kiểm] · [Mã vướng]». */
+  /** Tên kiểm đọc được (không hiện mã). */
   get titleText(): string {
-    return this.translate.instant('stock.integrity.detailTitle', { check: this.data.dto.checkCode, issue: this.data.dto.issueCode });
+    return this.translate.instant(checkNameKey(this.data.dto.checkCode));
   }
 
   /** Nút đầu hộp «Mở chỗ sửa» (khi có đích thật). */

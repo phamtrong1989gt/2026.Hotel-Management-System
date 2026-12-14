@@ -18,15 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `25291d709ad27b96`
-- Đã sinh: spec 7 tệp (13 endpoint, 8 màn) · BE ~45 tệp mới + 7 tệp nối · test BE 72 ca · FE CHƯA (lượt 2)
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `cf8b7ef02faf7782`
+- Đã sinh: spec 7 tệp + `ui-design.md` (13 endpoint, 8 màn) · BE + FE 8 màn · test BE `Modules/Stock` + FE `scripts/tests/stock-*`
+- Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; `history.md` đã ghi.
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-14) Dev bấm thử «Nhập và nhập tiếp» bằng một lần lưu thật; chốt decisions #28, #29.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
-- Lượt 2 gen-module: FE 8 màn (phase fe) rồi review; điều phối ghi dòng GEN sau review.
+- Còn ở `backlog.md`: tab #39 trong hàng tab chung; số bất biến ở module StockCount; M1 «Làm mới» chưa đọc lại ngày hệ thống; nợ lõi nhãn nút «Lưu và thêm mới».
 
 ## Không đụng
 

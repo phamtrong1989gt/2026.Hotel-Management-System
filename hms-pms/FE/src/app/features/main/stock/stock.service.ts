@@ -37,12 +37,17 @@ export class StockService extends BaseCrudService<StockMovementDTO, ReceiveStock
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockCountRow[]>>(this.url + '/CountInventory', this.appCommon.getHeaders(params)));
   }
 
-  /** Hàng chip Loại của M2 (GET /Count, quyền Index): cùng bộ lọc sổ trừ Type. */
+  /** Hàng chip Nghiệp vụ của M2 (GET /Count, quyền Index): cùng bộ lọc sổ trừ OperationGroup. */
   count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StockCountRow[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockCountRow[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
   }
 
-  /** M3 — một dòng sổ kèm đơn vị tính và giao dịch nguồn (GET /GetById/{id}, quyền Detail). */
+  /** Danh sách nạp sẵn của ô lọc Sản phẩm / Người ghi ở M2, M5 (GET /GetFilterOptions, quyền Index): mọi sản phẩm của khách sạn và người đã ghi sổ. */
+  filterOptions(): Observable<ApiResponseData<unknown>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown>>(this.url + '/GetFilterOptions'));
+  }
+
+  /** M3 — một dòng sổ kèm đơn vị tính (GET /GetById/{id}, quyền Detail). */
   movementDetail(id: number): Observable<ApiResponseData<StockMovementDetailDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockMovementDetailDTO>>(`${this.url}/GetById/${id}`));
   }

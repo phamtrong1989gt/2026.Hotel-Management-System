@@ -5,7 +5,7 @@ import { formatDmy, toDateOnlyString, dateOnlyToDate } from '../room-block/room-
 import { readCommandOutcome } from '../../shared/request-intent.util';
 import type { CommandOutcome } from '../../shared/request-intent.util';
 import {
-  STOCK_CURRENT_STATE_CHECKS, STOCK_DECIMALS, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX, STOCK_RESULT,
+  STOCK_CURRENT_STATE_CHECKS, STOCK_DECIMALS, STOCK_INTEGRITY_CHECKS, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX, STOCK_RESULT,
   ReceiveStockPayload, StockFormContextDTO, StockMovementDTO, StockReceiveStockDTO, StockWarehouseOptionDTO,
 } from './stock.model';
 
@@ -70,7 +70,7 @@ export function flagOn(v: unknown): boolean {
 export type QuantityError = 'quantityPositive' | 'quantityTooLarge' | 'quantityScale';
 
 /**
- * Kiểm số lượng nhập theo R-12-03-5, đúng MỘT lỗi theo thứ tự: trống / ≤ 0 → vượt 9,999,999.999 → quá 3 chữ số lẻ (như BE `StockRules.CheckQuantity`). KHÔNG làm tròn.
+ * Kiểm số lượng nhập theo R-12-03-5, đúng MỘT lỗi theo thứ tự: trống / ≤ 0 → vượt 9.999.999,999 → quá 3 chữ số lẻ (như BE `StockRules.CheckQuantity`). KHÔNG làm tròn.
  * Tham số: `v` giá trị ô. Trả về: khoá lỗi hoặc null.
  */
 export function quantityError(v: unknown): QuantityError | null {
@@ -91,10 +91,15 @@ export function quantityMessageOfRejection(coreKey: unknown): string | null {
   }
 }
 
-/** Số trong CÂU thông báo: bất biến «1,234.5» như máy chủ; trống ⇒ ''. */
+/** Số trong CÂU thông báo: kiểu Việt Nam «1.234,5» như máy chủ, không theo ngôn ngữ máy; trống ⇒ ''. */
 export function sentenceNumber(v: unknown): string {
   const n = numberOrNull(v);
-  return n === null ? '' : new Intl.NumberFormat('en-US', { maximumFractionDigits: STOCK_DECIMALS }).format(n);
+  return n === null ? '' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: STOCK_DECIMALS }).format(n);
+}
+
+/** «Nhập và nhập tiếp» (UI-12-03-2): giá trị form cho lượt kế tiếp — xoá Sản phẩm / Số lượng / Ghi chú, giữ Kho vừa nhập và ngày ghi sổ. */
+export function nextEntryValues(sentWarehouseId: number | null, systemDate: string | null) {
+  return { productId: null, warehouseId: sentWarehouseId, expectedDate: dateOnlyToDate(systemDate), quantity: null, note: null };
 }
 
 /** Tồn sau nhập (R-12-03-10) = tồn hiện tại + số lượng HỢP LỆ; chưa biết tồn hoặc số lượng chưa hợp lệ ⇒ null. */
@@ -110,11 +115,28 @@ export function stillNegative(stock: number | null | undefined, quantity: unknow
   return after !== null && after < 0;
 }
 
+/** Chứng từ nguồn của một dòng sổ (R-12-02-26): phiếu chuyển kho · phiếu kiểm kê · giao dịch bán. */
+export type StockDocumentKind = 'transfer' | 'count' | 'transaction';
+export interface StockDocumentRef { kind: StockDocumentKind; id: number; }
+
+/** Chứng từ của dòng: số phiếu chuyển, không có thì số phiếu kiểm kê, không có thì giao dịch nguồn; dòng nhập tay ⇒ null. */
+export function documentOf(row: { transferId?: unknown; stockCountId?: unknown; transactionId?: unknown } | null | undefined): StockDocumentRef | null {
+  const found: [StockDocumentKind, number | null][] = [['transfer', idOrNull(row?.transferId)], ['count', idOrNull(row?.stockCountId)], ['transaction', idOrNull(row?.transactionId)]];
+  const hit = found.find((x): x is [StockDocumentKind, number] => x[1] !== null);
+  return hit ? { kind: hit[0], id: hit[1] } : null;
+}
+
 /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7: không tô đỏ); 0 ⇒ «0». `format` định dạng phần trị tuyệt đối. */
 export function signedChange(value: number | null | undefined, format: (n: number) => string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '';
   if (value === 0) return format(0);
   return `${value < 0 ? '−' : '+'}${format(Math.abs(value))}`;
+}
+
+/** Số có dấu trừ «−» giống cột «Thay đổi tồn», số dương KHÔNG thêm «+»: −2 ⇒ «−2», 5 ⇒ «5»; trống ⇒ chuỗi rỗng. */
+export function minusNumber(value: number | null | undefined, format: (n: number) => string): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
+  return value < 0 ? `−${format(Math.abs(value))}` : format(value);
 }
 
 // ───────────────────────────── Kho, ngữ cảnh ─────────────────────────────
@@ -208,6 +230,12 @@ export function dateRangeInvalid(params: Record<string, unknown>): boolean {
 }
 
 // ───────────────────────────── M7 kiểm toàn vẹn ─────────────────────────────
+
+/** Khoá i18n TÊN đọc được của một kiểm (R-12-05-39: không hiện mã trên màn); mã lạ ⇒ «Kiểm khác». */
+export function checkNameKey(checkCode: unknown): string {
+  const code = typeof checkCode === 'string' ? checkCode.trim().toUpperCase() : '';
+  return `stock.checks.${(STOCK_INTEGRITY_CHECKS as readonly string[]).includes(code) ? code : 'other'}`;
+}
 
 /** Ô Ngày kiểm bị khoá khi lọc một kiểm theo trạng thái hiện tại (NA-27, NA-28 — UI-12-05-6). */
 export function integrityDateLocked(checkCode: unknown): boolean {

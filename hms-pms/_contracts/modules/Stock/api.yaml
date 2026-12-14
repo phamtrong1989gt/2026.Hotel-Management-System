@@ -29,22 +29,22 @@ root:
     permission: Index
     query: "StockMovementSearchPagedCommand"
     response: List<StockMovementDTO>
-    note: "M2 — F-12-02 (R-12-02-4…16). Lọc ProductId · WarehouseId (nhiều) · Type (nhiều) · Source (0 Thủ công · 1 Tự sinh) · DateFrom / DateTo (gồm hai đầu). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id ≤ 0 / Source ngoài 0–1 ⇒ «Bộ lọc không hợp lệ.». Sắp Date giảm dần rồi Id giảm dần; cột sắp Id · Date · Type · Quantity · CreatedDate. DTO mang mã / tên sản phẩm, tên + cờ kho, StockChange (tính ra), IsAuto (tính ra), CreatedUserObject."
+    note: "M2 — F-12-02 (R-12-02-4…16, 25…28). Lọc ProductId · WarehouseId (nhiều) · Type (nhiều) · Source (0 Thủ công · 1 Tự sinh) · DateFrom / DateTo (gồm hai đầu) · OperationGroup (EStockOperationGroup, nhiều) · CreatedUser (0 = Hệ thống). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id ≤ 0 / Source ngoài 0–1 / OperationGroup ngoài 0–3 / CreatedUser < 0 ⇒ «Bộ lọc không hợp lệ.». Sắp Date giảm dần rồi Id giảm dần; cột sắp Id · Date · Type · Quantity · CreatedDate. DTO mang mã / tên sản phẩm, tên + cờ kho, StockChange (tính ra), IsAuto (tính ra), CreatedUserObject, Operation + TransactionId (dòng Tự sinh, từ dòng chi tiết giao dịch) + StockCountId (dòng kiểm kê, từ StockCountLine.StockMovementId — chỉ đọc, cách ly khách sạn)."
 
   - action: Count
     method: GET
     route: Count
     permission: Index
     query: "StockMovementSearchPagedCommand"
-    response: List<StatusCountDTO<EStockMovementType>>
-    note: "Hàng chip Loại của M2 (UI-12-02-3): cùng bộ lọc SearchPaged trừ Type; StatusCountBuilder.BuildAllValues."
+    response: List<StatusCountDTO<EStockOperationGroup>>
+    note: "Hàng chip 4 nhóm Nghiệp vụ của M2 (R-12-02-27, UI-12-02-3): cùng bộ lọc SearchPaged trừ OperationGroup, đếm ở máy chủ; «Tất cả» đầu (StatusCountBuilder.BuildAllValues)."
 
   - action: GetById
     method: GET
     route: GetById/{id}
     permission: Detail
     response: StockMovementDetailDTO
-    note: "M3 — một dòng sổ kèm đơn vị tính, mã dòng chi tiết giao dịch, giao dịch nguồn (TransactionId) (R-12-02 Xem một dòng). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+    note: "M3 — một dòng sổ (mọi trường của StockMovementDTO, gồm Operation / TransactionId / StockCountId) kèm đơn vị tính (R-12-02 Xem một dòng). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
 
   - action: SearchProducts
     method: GET
@@ -54,13 +54,12 @@ root:
     response: List<StockProductOptionDTO>
     note: "Ô chọn sản phẩm của hộp M4: chỉ UseWarehouse và Status true (R-12-03-3), tìm Mã / Tên (Key), tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]."
 
-  - action: SearchFilterProducts
+  - action: GetFilterOptions
     method: GET
-    route: SearchFilterProducts
+    route: GetFilterOptions
     permission: Index
-    query: "StockProductLookupCommand"
-    response: List<StockProductOptionDTO>
-    note: "Ô LỌC Sản phẩm của M2 / M5: mọi sản phẩm của khách sạn (R-12-02-10: kể cả đã tắt theo dõi / ngừng, nhãn kèm tình trạng), tối đa 20 mục."
+    response: StockTransferFilterOptionsDTO
+    note: "Danh sách NẠP SẴN cho ô lọc của M2 / M5, không tham số, không cắt số mục (dev chốt 2026-12-13, cùng mẫu M1 của Chuyển kho). Products: mọi sản phẩm của khách sạn đang làm việc (R-12-02-10, 14: kể cả đã tắt theo dõi / ngừng), nhãn = tên, trùng tên mới kèm mã. Creators: người đã ghi ít nhất một dòng sổ của khách sạn; 0 = «Hệ thống»."
 
   - action: GetFormContext
     method: GET
@@ -113,8 +112,8 @@ commandVariants:
     purpose: "Tham số M1: AsOfDate · WarehouseId (chuỗi Id nối phẩy) · ByWarehouse · Level (chuỗi số nối phẩy) · Key · ProductId + PageIndex · PageSize · SortBy · SortType"
     fields: [AsOfDate, WarehouseId, ByWarehouse, Level, Key, ProductId]
   StockMovementSearchPagedCommand:
-    purpose: "Tham số M2: ProductId · WarehouseId · Type · Source · DateFrom · DateTo + phân trang"
-    fields: [ProductId, WarehouseId, Type, Source, DateFrom, DateTo]
+    purpose: "Tham số M2: ProductId · WarehouseId · Type · Source · DateFrom · DateTo · OperationGroup · CreatedUser + phân trang"
+    fields: [ProductId, WarehouseId, Type, Source, DateFrom, DateTo, OperationGroup, CreatedUser]
   StockProductLookupCommand:
     purpose: "Từ khoá tìm sản phẩm theo Mã / Tên (Key, tuỳ chọn)"
     fields: [Key]
@@ -139,16 +138,19 @@ dtoVariants:
     fields: [ProductId, ProductCode, ProductName, ProductActive, UseWarehouse, UnitName, WarehouseId, WarehouseName, WarehouseActive, Stock, MinimumInventory, MaximumInventory, Level, AsOfDate]
   StockMovementDTO:
     purpose: "Một dòng sổ M2 (R-12-02-5…17)"
-    fields: [Id, Date, ProductId, ProductCode, ProductName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransferId, Note, CreatedDate, CreatedUser, CreatedUserObject]
+    fields: [Id, Date, ProductId, ProductCode, ProductName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransferId, Operation, TransactionId, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
   StockMovementDetailDTO:
-    purpose: "Hộp M3: mọi trường StockMovementDTO + UnitName + TransactionId (giao dịch nguồn của dòng tự sinh)"
-    fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransactionId, TransferId, Note, CreatedDate, CreatedUser, CreatedUserObject]
+    purpose: "Hộp M3: mọi trường StockMovementDTO + UnitName"
+    fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransactionId, TransferId, Operation, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
   StockProductOptionDTO:
     purpose: "Một mục ô chọn sản phẩm"
     fields: [Id, Code, Name, DisplayName, UnitName]
   StockWarehouseOptionDTO:
     purpose: "Một kho của ô chọn / lọc"
     fields: [Id, Code, Name, IsActive, IsMain]
+  StockTransferFilterOptionsDTO:
+    purpose: "Danh sách ô lọc nạp sẵn (DTO dùng chung với module StockTransfer): Products + Creators, mỗi mục Id + Name"
+    fields: [Products, Creators]
   StockFormContextDTO:
     purpose: "Ngày hệ thống + danh sách kho"
     fields: [SystemDate, Warehouses]

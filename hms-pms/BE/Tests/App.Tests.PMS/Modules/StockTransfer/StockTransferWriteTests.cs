@@ -39,6 +39,18 @@ public sealed class StockTransferWriteTests : IDisposable
     }
 
     [Fact]
+    public async Task NhatKy_SoLuongKieuVietNam()
+    {
+        _rig.Movement(_rig.Beer, _rig.Main, 0, 2000m);
+
+        var (response, request) = await SendAsync(_rig.Command(quantity: 1234.5m, expectedStock: 2024m));
+
+        response.Status.Should().BeTrue(response.Message + request.Errors);
+        _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{response.Data.Transfer!.Id}'").Should().ContainSingle()
+            .Which.Should().StartWith("TransferStock: chuyển 1.234,5 chai ");
+    }
+
+    [Fact]
     public async Task ThanhCong_MotPhieu_HaiDongDungThuTu_MotNhatKy_VaLuuRequestId()
     {
         var command = _rig.Command();
@@ -123,10 +135,10 @@ public sealed class StockTransferWriteTests : IDisposable
         { "same", "ToWarehouseId", "Kho nguồn và kho đích phải khác nhau" },
         { "quantity-null", "Quantity", "Số lượng chuyển phải lớn hơn 0" },
         { "quantity-zero", "Quantity", "Số lượng chuyển phải lớn hơn 0" },
-        { "quantity-large", "Quantity", "Số lượng chuyển tối đa 9,999,999.999" },
+        { "quantity-large", "Quantity", "Số lượng chuyển tối đa 9.999.999,999" },
         { "quantity-scale", "Quantity", "Số lượng chuyển tối đa 3 chữ số thập phân" },
         { "note-long", "Note", "Ghi chú tối đa 500 ký tự." },
-        { "insufficient", "Quantity", "Kho nguồn chỉ còn 24 chai; không chuyển được 24.001." },
+        { "insufficient", "Quantity", "Kho nguồn chỉ còn 24 chai; không chuyển được 24,001." },
         // Nhiều lỗi cùng lúc: câu của lỗi ĐỨNG TRƯỚC theo R-12-07-9
         { "order-product-first", "ProductId", "Sản phẩm không theo dõi kho" },
         { "order-source-before-target", "FromWarehouseId", "Vui lòng chọn kho nguồn." },

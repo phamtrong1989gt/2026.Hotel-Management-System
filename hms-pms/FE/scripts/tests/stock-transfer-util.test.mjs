@@ -16,14 +16,17 @@ import { APP, loadTs } from './_ts-loader.mjs';
 const DIR = process.env.STOCK_TRANSFER_FE_DIR || join(APP, 'features', 'main', 'stock-transfer');
 let u;
 let m;
+let r;   // features/shared/request-intent.util — bộ ý định RequestId mà hộp dùng
 const cleanups = [];
 
 before(async () => {
   const util = await loadTs(join(DIR, 'stock-transfer.util.ts'));
   const model = await loadTs(join(DIR, 'stock-transfer.model.ts'));
+  const intent = await loadTs(join(APP, 'features', 'shared', 'request-intent.util.ts'));
   u = util.mod;
   m = model.mod;
-  cleanups.push(util.cleanup, model.cleanup);
+  r = intent.mod;
+  cleanups.push(util.cleanup, model.cleanup, intent.cleanup);
 });
 
 after(() => cleanups.forEach((c) => c && c()));
@@ -52,8 +55,9 @@ test('câu từ chối của ô số lõi đổi sang câu của R-12-07-8; kho�
   assert.equal(u.quantityMessageOfRejection(undefined), null);
 });
 
-test('số trong câu thông báo: bất biến, tối đa 3 lẻ', () => {
-  assert.equal(u.sentenceNumber(1234.5), '1,234.5');
+test('số trong câu thông báo: kiểu Việt Nam, tối đa 3 lẻ', () => {
+  assert.equal(u.sentenceNumber(1234.5), '1.234,5');
+  assert.equal(u.sentenceNumber(9999999.999), '9.999.999,999');
   assert.equal(u.sentenceNumber(-3), '-3');
   assert.equal(u.sentenceNumber(null), '');
 });
@@ -164,7 +168,7 @@ function world({ broken = false } = {}) {
   let today = '2026-11-21';
   const nextDay = (day) => { today = day; };
   const key = u.pendingKey(7, 11);
-  const open = () => new u.TransferIntent(storage, key, memory, () => `id-${++counter}`);
+  const open = () => new r.RequestIntent(storage, key, memory, () => `id-${++counter}`);
   const reload = () => { memory = new Map(); };
   /** `network`: 'ok' · 'lost-written' (máy chủ ghi, mất phản hồi) · 'lost-unwritten' (không tới máy chủ) · 'field' hoặc mã từ chối KHÔNG lưu ('ERR-BUSY' …) · 'generic' (lỗi chung không mã không ô). Máy chủ giả tra RequestId TRƯỚC (R-12-07-19). */
   const send = (intent, form, network = 'ok') => {
@@ -192,7 +196,7 @@ function world({ broken = false } = {}) {
     return { requestId, ownRepeat, outcome, kind: outcome.duplicate ? u.duplicateKind(slip, sent) : null, view: outcome.duplicate ? u.duplicateView(slip, sent, ownRepeat) : null };
   };
   /** Các lần chờ đang nằm trong kho phiên. */
-  const pending = () => u.parsePendingTransfers(storage.data.get(key));
+  const pending = () => r.parsePendingRequests(storage.data.get(key));
   return { storage, slips, open, reload, send, key, pending, nextDay };
 }
 
@@ -476,7 +480,7 @@ test('khoá lưu theo người dùng + khách sạn; chưa biết người dùng
   const storage = fakeStorage();
   const memory = new Map();
   let n = 0;
-  const open = (key) => new u.TransferIntent(storage, key, memory, () => `k-${++n}`);
+  const open = (key) => new r.RequestIntent(storage, key, memory, () => `k-${++n}`);
   const idOf = (intent, form) => intent.next(u.transferFingerprint(form)).requestId;
   const mine = idOf(open(u.pendingKey(7, 11)), X);
   assert.notEqual(idOf(open(u.pendingKey(8, 11)), X), mine);
@@ -489,22 +493,22 @@ test('khoá lưu theo người dùng + khách sạn; chưa biết người dùng
 });
 
 test('đọc kho hỏng / rác ⇒ rỗng; quá trần thì bỏ lần chờ cũ nhất', () => {
-  assert.deepEqual(u.parsePendingTransfers('{'), []);
-  assert.deepEqual(u.parsePendingTransfers('{"requestId":"a"}'), []);
+  assert.deepEqual(r.parsePendingRequests('{'), []);
+  assert.deepEqual(r.parsePendingRequests('{"requestId":"a"}'), []);
   const raw = [{ requestId: '', fingerprints: ['f'] }, null, { requestId: 'b', fingerprints: [] }, { requestId: 'c', fingerprint: 'f' }, { requestId: 'x'.repeat(65), fingerprints: ['f'] }, { requestId: 'a', fingerprints: ['f', '', 5, 'g'] }];
-  assert.deepEqual(u.parsePendingTransfers(JSON.stringify(raw)), [{ requestId: 'a', fingerprints: ['f', 'g'], open: 1 }]);
+  assert.deepEqual(r.parsePendingRequests(JSON.stringify(raw)), [{ requestId: 'a', fingerprints: ['f', 'g'], open: 1 }]);
   for (const [stored, open] of [[3, 3], [0, 1], [-2, 1], [1.5, 1], ['2', 1], [undefined, 1]]) {
-    assert.equal(u.parsePendingTransfers(JSON.stringify([{ requestId: 'a', fingerprints: ['f'], open: stored }]))[0].open, open, String(stored));
+    assert.equal(r.parsePendingRequests(JSON.stringify([{ requestId: 'a', fingerprints: ['f'], open: stored }]))[0].open, open, String(stored));
   }
   const storage = fakeStorage();
   const memory = new Map();
   let n = 0;
-  const ids = Array.from({ length: 12 }, (_, i) => new u.TransferIntent(storage, 'k', memory, () => `c-${++n}`).next(`f${i}`).requestId);
+  const ids = Array.from({ length: 12 }, (_, i) => new r.RequestIntent(storage, 'k', memory, () => `c-${++n}`).next(`f${i}`).requestId);
   assert.equal(new Set(ids).size, 12);
   const kept = JSON.parse(storage.data.get('k'));
   assert.equal(kept.length, 10);
   assert.deepEqual(kept[0].fingerprints, ['f2']);
-  const one = new u.TransferIntent(storage, 'k', new Map(), () => `d-${++n}`);
+  const one = new r.RequestIntent(storage, 'k', new Map(), () => `d-${++n}`);
   const own = one.next('f5').requestId;
   one.next('f5');
   one.next('z');
@@ -560,7 +564,37 @@ test('quyền FAIL-CLOSED: hành động thiếu nhận khoá giả khi controll
   assert.deepEqual(u.failClosedRoleKeys({}, false, m.STOCK_TRANSFER_ROLE_ACTIONS), {});
 });
 
-test('RequestId: không rỗng, tối đa 64', () => {
-  assert.equal(u.newRequestId(() => 'x'.repeat(80)).length, 64);
-  assert.ok(u.newRequestId(() => '  ').length > 0);
+test('kho đích điền sẵn: chỉ khi đúng MỘT kho đang dùng khác nguồn và ô trống / trùng nguồn — không đè lựa chọn hợp lệ', () => {
+  assert.equal(u.autoTargetId(warehouses, 1, null), 2, 'khách sạn còn đúng một kho đích');
+  assert.equal(u.autoTargetId(warehouses, 2, 2), 1, 'đổi nguồn trùng đích ⇒ lấy kho còn lại');
+  assert.equal(u.autoTargetId(warehouses, 1, 2), null, 'đã chọn hợp lệ ⇒ giữ');
+  assert.equal(u.autoTargetId(warehouses, 3, null), null, 'nguồn là kho đã ngừng ⇒ còn hai kho đích, không đoán');
+  assert.equal(u.autoTargetId(warehouses, null, null), null);
+  assert.equal(u.autoTargetId([...warehouses, { id: 4, code: 'K4', name: 'Kho 4', isActive: true, isMain: false }], 1, null), null, 'hai ứng viên ⇒ người dùng tự chọn');
+});
+
+test('kho nguồn khi mở hộp: kho nơi gọi đưa vào đè Kho chính; không có / lạ ⇒ Kho chính', () => {
+  assert.equal(u.initialSourceId(warehouses, 2), 2);
+  assert.equal(u.initialSourceId(warehouses, 3), 3, 'kho đã ngừng vẫn chuyển hàng RA được');
+  assert.equal(u.initialSourceId(warehouses, null), 1);
+  assert.equal(u.initialSourceId(warehouses, 99), 1);
+});
+
+test('danh sách ô lọc nạp sẵn: xếp theo tên, người tạo trùng tên thêm số; dữ liệu lạ ⇒ null', () => {
+  const options = u.filterOptionsOf({ products: [{ id: 2, name: 'Lạc' }, { id: 1, name: 'Bia' }], creators: [{ id: 8, name: 'An' }, { id: 7, name: 'An' }, { id: 9, name: 'Bình' }] });
+  assert.deepEqual(options.products.map((x) => x.id), [1, 2]);
+  assert.deepEqual(options.creators.map((x) => x.name), ['An (#7)', 'An (#8)', 'Bình']);
+  assert.equal(u.filterOptionsOf(null), null);
+  assert.equal(u.filterOptionsOf({ products: [] }), null);
+});
+
+test('mở hộp từ màn Stock: quyền đọc theo controller StockTransfer, hành động thiếu nhận khoá giả', () => {
+  const keys = u.transferRoleKey((action) => (action === 'Create' ? 'h-create' : undefined));
+  assert.deepEqual(keys, { Index: '__no-role-StockTransfer-Index__', Detail: '__no-role-StockTransfer-Detail__', Create: 'h-create' });
+});
+
+test('khoá lưu lần chờ giữ nguyên chuỗi cũ (lần chờ đã lưu trước đó còn đọc được)', () => {
+  assert.equal(u.pendingKey(7, 11), 'stock-transfer:pending:7:11');
+  assert.equal(u.pendingKey(0, 11), null);
+  assert.equal(u.pendingKey(7, 0), null);
 });

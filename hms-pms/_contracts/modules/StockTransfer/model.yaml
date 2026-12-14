@@ -44,13 +44,19 @@ root:
     reason: "Phiếu chỉ ghi thêm: không sửa, không xoá, không đổi trạng thái (R-12-07-20; DEV CHỐT 1)"
 
   # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
-  # R-12-07-25: Sản phẩm (một) · Kho nguồn / Kho đích (chọn nhiều, trống = mọi kho) · Từ ngày / Đến ngày theo Date (cho phép một đầu).
+  # R-12-07-25: Sản phẩm (một) · Kho nguồn / Kho đích (chọn nhiều, trống = mọi kho) · Từ ngày / Đến ngày theo Date (cho phép một đầu). Số phiếu và Người tạo (một) — dev duyệt 2026-12-13.
   search:
     filters:
       - { field: Date, mode: range }
       - { field: ProductId, multiValue: false }
       - { field: FromWarehouseId, multiValue: true }
       - { field: ToWarehouseId, multiValue: true }
+      - { field: Id, multiValue: false }
+      - { field: CreatedUser, multiValue: false }
+    advancedExclude:                                       # C48: cột còn lại của lưới, cố ý không mở ô lọc
+      - { field: Quantity, reason: "Tra phiếu theo sản phẩm / kho / ngày / số phiếu; lọc theo số lượng không nằm trong R-12-07-25" }
+      - { field: Note, reason: "Ghi chú tự do, cột ẩn mặc định; không nằm trong R-12-07-25" }
+      - { field: CreatedDate, reason: "Cột ẩn mặc định; đã lọc theo Ngày phiếu (Date)" }
     defaultSort:
       - { field: Date, direction: desc, order: 1 }        # R-12-07-26
       - { field: Id, direction: desc, order: 2 }

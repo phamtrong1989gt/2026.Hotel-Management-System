@@ -12,7 +12,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { APP, loadTs } from './_ts-loader.mjs';
+import { APP, ROOT, extractExportedFunctions, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.STOCK_FE_DIR || join(APP, 'features', 'main', 'stock');
 let u;
@@ -69,6 +69,11 @@ test('thay đổi tồn có dấu rõ «+10» / «−4», 0 không dấu', () =>
   assert.equal(u.signedChange(-4, f), '−4');
   assert.equal(u.signedChange(0, f), '0');
   assert.equal(u.signedChange(null, f), '');
+  // «Số lượng» ở hộp xem: cùng dấu trừ «−», số dương không thêm «+».
+  assert.equal(u.minusNumber(-2, f), '−2');
+  assert.equal(u.minusNumber(5, f), '5');
+  assert.equal(u.minusNumber(0, f), '0');
+  assert.equal(u.minusNumber(undefined, f), '');
 });
 
 test('kho: ô Nhập kho chỉ kho đang dùng; ô lọc gồm kho đã ngừng kèm nhãn; kho điền sẵn = kho của dòng nếu còn dùng, không thì Kho chính', () => {
@@ -289,4 +294,70 @@ test('dừng sau await khi hộp đóng, khách sạn đổi hoặc hộp «bỏ
   assert.equal(u.mustStop(true, 3, 3, false), true);
   assert.equal(u.mustStop(false, 3, 4, false), true);
   assert.equal(u.mustStop(false, 3, 3, true), true);
+});
+
+test('số trong câu thông báo: kiểu Việt Nam «1.234,5» như máy chủ, tối đa 3 số lẻ, không bù số 0', () => {
+  assert.equal(u.sentenceNumber(1234.5), '1.234,5');
+  assert.equal(u.sentenceNumber(9999999.999), '9.999.999,999');
+  assert.equal(u.sentenceNumber(96), '96');
+  assert.equal(u.sentenceNumber(1.5), '1,5');
+  assert.equal(u.sentenceNumber(-3), '-3');
+  assert.equal(u.sentenceNumber(null), '');
+});
+
+test('chứng từ của dòng sổ: phiếu chuyển → phiếu kiểm kê → giao dịch; nhập tay ⇒ không có (R-12-02-26)', () => {
+  assert.deepEqual(u.documentOf({ transferId: 4 }), { kind: 'transfer', id: 4 });
+  assert.deepEqual(u.documentOf({ stockCountId: 9 }), { kind: 'count', id: 9 });
+  assert.deepEqual(u.documentOf({ transactionId: 120 }), { kind: 'transaction', id: 120 });
+  assert.deepEqual(u.documentOf({ transferId: 4, stockCountId: 9, transactionId: 120 }), { kind: 'transfer', id: 4 });
+  assert.equal(u.documentOf({ transferId: null, stockCountId: null, transactionId: null }), null);
+  assert.equal(u.documentOf(null), null);
+});
+
+test('quyền mở Chứng từ: đúng controller + action Detail của màn đích; thiếu quyền ⇒ khoá giả, ô chỉ là chữ (R-12-02-26, RD-75)', async () => {
+  // Dùng ĐÚNG hàm `roleKeyOf` thật của lõi làm stub ⇒ đổi 'Detail' thành 'Index' trong stock-document.ts là test đỏ.
+  const coreBase = join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'FE', 'platform', 'ui', 'base');
+  const loaded = await loadTs(join(DIR, 'parts', 'stock-document.ts'), { stubs: { '@ui/base/object-history': extractExportedFunctions(join(coreBase, 'object-history.ts'), ['roleKeyOf']) } });
+  cleanups.push(loaded.cleanup);
+  const key = loaded.mod.documentRoleKey;
+  const controller = (id, actions) => ({ id, roleActions: actions.map((actionName) => ({ actionName, hashRole: `${id}/${actionName}` })) });
+  const context = (...roleControllers) => ({ categoryData: { roleControllers } });
+  const full = context(controller('StockCount', ['Index', 'Detail']), controller('Folio', ['Index', 'Detail']));
+  assert.equal(key(full, 'count', ''), 'StockCount/Detail');
+  assert.equal(key(full, 'transaction', ''), 'Folio/Detail');
+  assert.equal(key(full, 'transfer', 'quyen-chuyen-kho'), 'quyen-chuyen-kho');
+  const indexOnly = context(controller('StockCount', ['Index']), controller('Folio', ['Index']));
+  assert.equal(key(indexOnly, 'count', ''), '__no-role-StockCount-Detail__');
+  assert.equal(key(indexOnly, 'transaction', ''), '__no-role-Folio-Detail__');
+  assert.equal(key(context(), 'count', ''), '__no-role-StockCount-Detail__');
+});
+
+test('tên kiểm đọc được thay mã: bốn kiểm có khoá riêng, mã lạ / trống ⇒ «Kiểm khác» (R-12-05-39)', () => {
+  for (const code of m.STOCK_INTEGRITY_CHECKS) assert.equal(u.checkNameKey(code), `stock.checks.${code}`);
+  assert.equal(u.checkNameKey('NA-99'), 'stock.checks.other');
+  assert.equal(u.checkNameKey(undefined), 'stock.checks.other');
+});
+
+test('«Nhập và nhập tiếp»: giữ Kho + ngày ghi sổ, xoá Sản phẩm / Số lượng / Ghi chú (UI-12-03-2)', () => {
+  const next = u.nextEntryValues(2, '2026-12-01');
+  assert.equal(next.productId, null);
+  assert.equal(next.quantity, null);
+  assert.equal(next.note, null);
+  assert.equal(next.warehouseId, 2);
+  assert.equal(u.toDateOnlyString(next.expectedDate), '2026-12-01');
+  assert.equal(u.nextEntryValues(2, null).expectedDate, null);
+});
+
+test('«Nhập và nhập tiếp»: mỗi lần ghi một RequestId MỚI — nhập lại đúng nội dung cũ vẫn ra dòng mới, không bị coi là gửi trùng', () => {
+  const server = fakeServer();
+  const intent = new ri.RequestIntent(memStore(), key(), new Map(), seq());
+  const raw = { productId: 7, warehouseId: 2, quantity: 24, note: null };
+  const ids = [1, 2, 3].map(() => {
+    const sent = press(intent, server, { ...u.nextEntryValues(2, '2026-12-01'), ...raw }, '2026-12-01');
+    assert.equal(sent.outcome.ok, true);
+    assert.equal(sent.outcome.duplicate, false);
+    return sent.attempt.requestId;
+  });
+  assert.equal(new Set(ids).size, 3);
+  assert.equal(server.rows.length, 3);
 });

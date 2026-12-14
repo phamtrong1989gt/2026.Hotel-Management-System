@@ -1,5 +1,7 @@
-// form/stock-transfer-form.component.ts — M2 «Hộp Chuyển kho» (screens.yaml StockTransferForm, form-dialog create, dialog-lg, hai nhóm «Hàng chuyển» · «Kho»; K58; F-12-07 M12-F07-ADD).
-// RequestId (R-12-07-19, `TransferIntent`): trong một hộp GIỮ NGUYÊN khi bấm lại / gửi lại / «Dùng ngày mới», kể cả đổi nội dung, chừng nào mã còn đang chờ; đóng mở lại hộp / tải lại trang dùng lại khi nội dung trùng một lần đã gửi; khép sau Thành công / ERR-DUP / ERR-STATE; từ chối rõ mà chưa lần nào mất kết quả ⇒ bỏ khỏi danh sách chờ.
+// form/stock-transfer-form.component.ts — M2 «Hộp Chuyển kho» (screens.yaml StockTransferForm, form-dialog create, dialog-lg, hai nhóm «Hàng chuyển» · «Tuỳ chọn khác» (đợt 4: bỏ nhóm «Kho», ô Ngày thành dòng chữ); K58; F-12-07 M12-F07-ADD).
+// Mở từ dòng Tồn kho / Sổ biến động (R-12-07-31): sản phẩm + kho nguồn điền sẵn qua `StockTransferDialogData`; quyền nút Lưu = StockTransfer/Create do nơi mở đưa vào `roleKey`. Ngữ cảnh được nạp TRƯỚC khi mở (`ready`).
+// Đổi sản phẩm / kho: tồn cũ giữ lại (mờ) tới khi số mới về — CHỈ để hiển thị; kiểm thiếu hàng, `expectedStock` và khoá nút luôn đọc `stock` của ĐÚNG cặp đang chọn.
+// RequestId (R-12-07-19, `RequestIntent` dùng chung): trong một hộp GIỮ NGUYÊN khi bấm lại / gửi lại / «Dùng ngày mới», kể cả đổi nội dung, chừng nào mã còn đang chờ; đóng mở lại hộp / tải lại trang dùng lại khi nội dung trùng một lần đã gửi; khép sau Thành công / ERR-DUP / ERR-STATE; từ chối rõ mà chưa lần nào mất kết quả ⇒ bỏ khỏi danh sách chờ.
 // ERR-DUP KHÔNG báo như vừa chuyển: nêu phiếu đã ghi (nội dung thật); chỉ đóng khi chính hộp này đã gửi mã đó, phiếu mang ngày hệ thống hiện tại và trùng nội dung, còn lại giữ hộp kèm cảnh báo. ExpectedDate = ngày hệ thống hộp đã đọc (VW-01); ExpectedStock = tồn kho nguồn ĐANG HIỆN.
 // Lỗi theo ô đúng câu R-12-07-4…13 (máy chủ gắn `field` ⇒ footer của lõi đặt lên đúng ô); lỗi không gắn ô (ERR-STATE / ERR-DAY / ERR-BUSY / ERR-INPUT / lỗi ghi) hiện `g-note` đầu thân, GIỮ giá trị.
 // Nút «Chuyển kho» khoá khi form chưa hợp lệ, chưa có ngày hệ thống, chưa đủ hai kho hoặc chưa biết tồn kho nguồn (fail-closed). Bản giao diện cơ bản theo ux/kinds (nợ UI/UX — ui-debt.md), KHÔNG CSS riêng.
@@ -8,8 +10,10 @@
 import { Component, OnInit, OnDestroy, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { AbstractControl, ValidationErrors, FormGroup } from '@angular/forms';
+import { AbstractControl, ValidationErrors, FormGroup, Validators } from '@angular/forms';
+import { requiredWithMessage } from '@core/utils/field-validators.util';
 import { Observable, Subscription, firstValueFrom, map, of } from 'rxjs';
+import type { ApiResponseData } from '@core/models/app.model';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -17,13 +21,16 @@ import { serverErrorText } from '@core/utils/server-field-error.util';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
+import { RequestIntent } from '../../../shared/request-intent.util';
+import { takeReady } from '../../../shared/stable-load.util';
 import {
-  CreateStockTransferPayload, STOCK_TRANSFER_DECIMALS, StockTransferDTO, StockTransferProductOptionDTO, StockTransferSaveResultDTO, StockTransferStockDTO, StockTransferWarehouseDTO,
+  CreateStockTransferPayload, STOCK_TRANSFER_DECIMALS, StockTransferDTO, StockTransferFormContextDTO, StockTransferProductOptionDTO, StockTransferSaveResultDTO, StockTransferStockDTO,
+  StockTransferWarehouseDTO,
 } from '../stock-transfer.model';
 import { StockTransferService } from '../stock-transfer.service';
 import {
-  TransferFormValues, TransferIntent, WarehouseOption, buildTransferPayload, dateOnlyToDate, defaultSourceId, duplicateView, enoughWarehouses, formContextOf, formatDmyHm, idOrNull, isInsufficient,
-  noteOfOutcome, noteTooLong, pendingKey, quantityError, quantityMessageOfRejection, readTransferOutcome, sentenceNumber, stockAfter, stockOf, targetErrorKey, transferBlocked,
+  TransferFormValues, WarehouseOption, autoTargetId, buildTransferPayload, dateOnlyToDate, duplicateView, enoughWarehouses, formContextOf, formatDmy, formatDmyHm, idOrNull, initialSourceId,
+  isInsufficient, noteOfOutcome, noteTooLong, pendingKey, quantityError, quantityMessageOfRejection, readTransferOutcome, sentenceNumber, stockAfter, stockOf, targetErrorKey, transferBlocked,
   transferFingerprint, warehouseOptions,
 } from '../stock-transfer.util';
 
@@ -32,6 +39,18 @@ interface TopNote {
   tone: 'warn' | 'error';
   text: string;
   useNewDate: boolean;
+}
+
+/** Dữ liệu mở hộp: sản phẩm / kho nguồn điền sẵn khi mở từ dòng Tồn kho; `ready` = lượt nạp ngữ cảnh đã gọi trước khi mở. */
+export interface StockTransferDialogData {
+  dto: StockTransferDTO | null;
+  modulePrefix: string;
+  roleKey: any;
+  moduleName?: string;
+  productId?: number | null;
+  productLabel?: string | null;
+  warehouseId?: number | null;
+  ready?: Observable<ApiResponseData<StockTransferFormContextDTO>> | null;
 }
 
 @Component({
@@ -64,6 +83,9 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
 
   stockFailed = false;
 
+  /** Số đọc được gần nhất, giữ lại trong lúc đọc cặp mới — CHỈ để hiển thị (mờ); mọi luật dùng `stock`. */
+  private previousStock: StockTransferStockDTO | null = null;
+
   /** Ghi chú đầu thân sau lệnh bị từ chối; null = không. */
   topNote: TopNote | null = null;
 
@@ -72,8 +94,11 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
 
   readonly productApiUrl: string;
 
+  /** Nhãn sản phẩm điền sẵn (mở từ dòng Tồn kho mà sản phẩm không nằm trong danh sách ban đầu). */
+  readonly productLabel: string | null;
+
   /** Mã ý định + các lần chờ của người dùng ở khách sạn đang mở (R-12-07-19). */
-  private readonly intent: TransferIntent;
+  private readonly intent: RequestIntent;
   private contextSubscription?: Subscription;
   private stockSubscription?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
@@ -81,19 +106,20 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
   /** Dựng form sáu ô kèm bộ kiểm mang đúng câu của F-12-07 và bộ kiểm cấp hộp khoá nút Lưu. */
   constructor(
     dialogRef: MatDialogRef<StockTransferFormComponent>,
-    @Inject(MAT_DIALOG_DATA) public override data: { dto: StockTransferDTO | null; modulePrefix: string; roleKey: any; moduleName?: string },
+    @Inject(MAT_DIALOG_DATA) public override data: StockTransferDialogData,
     injector: Injector,
   ) {
     super(injector, StockTransferService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
     this.productApiUrl = this.service.productSearchUrl;
-    this.intent = new TransferIntent(appSessionStorage, pendingKey(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment));
+    this.productLabel = data.productLabel ?? null;
+    this.intent = new RequestIntent(appSessionStorage, pendingKey(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment));
     // Ô chọn: lỗi mang khoá `server` (control chọn của lõi chỉ hiện `required` / `server`) để giữ ĐÚNG câu của F-12-07; ô số / ghi chú: lỗi mang `messageKey`.
     this.form = this.fb.group({
-      productId: [null, [(c: AbstractControl) => this.productRule(c)]],
-      quantity: [null, [(c: AbstractControl) => this.quantityRule(c)]],
+      productId: [idOrNull(data.productId), [Validators.required, (c: AbstractControl) => this.productRule(c)]],
+      quantity: [null, [Validators.required, requiredWithMessage('stock-transfer.err.quantityPositive'), (c: AbstractControl) => this.quantityRule(c)]],
       expectedDate: [{ value: null, disabled: true }],
-      fromWarehouseId: [null, [(c: AbstractControl) => this.sourceRule(c)]],
-      toWarehouseId: [null, [(c: AbstractControl) => this.targetRule(c)]],
+      fromWarehouseId: [null, [Validators.required, (c: AbstractControl) => this.sourceRule(c)]],
+      toWarehouseId: [null, [Validators.required, (c: AbstractControl) => this.targetRule(c)]],
       note: [null, [(c: AbstractControl) => this.noteRule(c)]],
     }, { validators: [() => this.groupRule()] });   // FORM-REQ-NA: luật cấp hộp (ngày hệ thống · đủ kho · tồn đã đọc) chỉ khoá nút Lưu
   }
@@ -104,6 +130,7 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     this.labelDialogOnlyControls();
     this.form.get('productId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadStock());
     this.form.get('fromWarehouseId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.fillOnlyTarget();
       this.revalidate('toWarehouseId');
       this.loadStock();
     });
@@ -120,21 +147,23 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     this.stockSubscription?.unsubscribe();
   }
 
-  /** Nhãn có dấu * của các ô bắt buộc (không dùng `Validators.required` vì câu lỗi phải đúng chữ F-12-07). */
+  /** Nhãn ô (dấu * do LÕI vẽ theo `options.required`, KHÔNG gõ tay trong nhãn). `expectedDate` khoá cứng ⇒ không vẽ ô, chỉ hiện dòng «Ngày ghi sổ». */
   private labelDialogOnlyControls(): void {
     for (const name of ['productId', 'quantity', 'fromWarehouseId', 'toWarehouseId']) {
       const options = this.controlOptions?.[name];
-      if (options) options.label = `stock-transfer.form.${name}`;
+      if (!options) continue;
+      options.label = `stock-transfer.form.${name}`;   // dấu * do lõi suy ra từ `Validators.required` trên FormControl (FORM-REQ-04), không gán tay
     }
-    const date = this.controlOptions?.['expectedDate'];
-    if (date) date.label = 'stock-transfer.form.expectedDate';
   }
 
-  /** Nạp ngày hệ thống và danh sách kho; mở hộp thì điền sẵn Kho chính làm kho nguồn. `keepSource` = đọc lại sau «Dùng ngày mới» (giữ mọi giá trị đã chọn). */
+  /** «dd/MM/yyyy» của ngày hệ thống (dòng «Ngày ghi sổ»); chưa có ngày ⇒ rỗng. */
+  get postingDateText(): string { return formatDmy(this.systemDate); }
+
+  /** Nạp ngày hệ thống và danh sách kho; mở hộp thì điền sẵn kho nguồn (kho nơi gọi đưa vào, không thì Kho chính) và kho đích khi chỉ có một. `keepSource` = đọc lại sau «Dùng ngày mới» (giữ mọi giá trị đã chọn). */
   loadContext(keepSource = false): void {
     this.contextSubscription?.unsubscribe();
     this.contextState = 'loading';
-    this.contextSubscription = this.service.formContext().subscribe({
+    this.contextSubscription = takeReady(this.data, () => this.service.formContext()).subscribe({
       next: (res) => {
         const context = this.responseAdapter.mutation(res).ok ? formContextOf(this.responseAdapter.payload<unknown>(res)) : null;
         if (!context) {
@@ -154,7 +183,9 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
           this.updateControlOptionsValueByName('toWarehouseId');   // ô chụp `disabled` lúc dựng — dựng lại tuỳ chọn rồi gắn lại nhãn có dấu *
           this.labelDialogOnlyControls();
           const source = this.form.get('fromWarehouseId');
-          if (!keepSource && source && !source.value) source.setValue(defaultSourceId(context.warehouses), { emitEvent: false });
+          if (!keepSource && source && !source.value) source.setValue(initialSourceId(context.warehouses, this.data.warehouseId), { emitEvent: false });
+          this.fillOnlyTarget();
+          this.revalidate('toWarehouseId');
           this.loadStock();
         }
         this.form.updateValueAndValidity();
@@ -164,13 +195,23 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     });
   }
 
-  /** Đọc tồn hai kho cho cặp đang chọn (huỷ lượt cũ). Chưa chọn sản phẩm ⇒ xoá tồn. Trong lúc đọc, `stock` = null nên nút Lưu khoá. */
+  /** Chỉ có MỘT kho đích hợp lệ mà ô đang trống / trùng nguồn ⇒ điền sẵn (không đè lựa chọn hợp lệ — R-12-07-6). */
+  private fillOnlyTarget(): void {
+    const target = this.form.get('toWarehouseId');
+    if (!target || target.disabled) return;
+    const id = autoTargetId(this.warehouses, this.form.get('fromWarehouseId')?.value, target.value);
+    if (id !== null) target.setValue(id, { emitEvent: false });
+  }
+
+  /** Đọc tồn hai kho cho cặp đang chọn (huỷ lượt cũ). Chưa chọn sản phẩm ⇒ xoá tồn. Trong lúc đọc, `stock` = null nên nút Lưu khoá; số cũ chỉ còn để hiển thị. */
   loadStock(): void {
     this.stockSubscription?.unsubscribe();
+    this.previousStock = this.shownStock;
     this.stock = null;
     this.stockFailed = false;
     const productId = idOrNull(this.form.get('productId')?.value);
     if (productId === null) {
+      this.previousStock = null;
       this.afterStockChange();
       return;
     }
@@ -180,10 +221,11 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     this.stockSubscription = this.service.stock(productId, fromId, toId).subscribe({
       next: (res) => {
         this.stock = this.responseAdapter.mutation(res).ok ? stockOf(this.responseAdapter.payload<unknown>(res)) : null;
+        this.previousStock = null;
         this.stockFailed = this.stock === null;
         this.afterStockChange();
       },
-      error: () => { this.stockFailed = true; this.afterStockChange(); },
+      error: () => { this.previousStock = null; this.stockFailed = true; this.afterStockChange(); },
     });
   }
 
@@ -209,12 +251,13 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
 
   /** Ô Sản phẩm bắt buộc (R-12-07-4). */
   private productRule(control: AbstractControl): ValidationErrors | null {
-    return this.serverRule(idOrNull(control.value) === null ? 'stock-transfer.err.productRequired' : '');
+    // Ô sản phẩm gắn `[fieldControl]` của lõi ⇒ lỗi «bắt buộc» mang câu qua `messageKey` (hiện SAU khi chạm / khi bấm nút chính); dùng khoá `server` thì lõi hiện ngay lúc mở hộp.
+    return idOrNull(control.value) === null ? { required: { messageKey: 'stock-transfer.err.productRequired' } } : null;
   }
 
   /** Ô Kho nguồn bắt buộc (R-12-07-5). */
   private sourceRule(control: AbstractControl): ValidationErrors | null {
-    return this.serverRule(idOrNull(control.value) === null ? 'stock-transfer.err.sourceRequired' : '');
+    return idOrNull(control.value) === null ? { required: { messageKey: 'stock-transfer.err.sourceRequired' } } : null;
   }
 
   /** Ô Kho đích bắt buộc và khác kho nguồn (R-12-07-6, -7). */
@@ -222,7 +265,7 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     const fromId = (control.parent as FormGroup | null)?.get('fromWarehouseId')?.value;
     const key = targetErrorKey(fromId, control.value);
     if (key === 'stock-transfer.err.sameWarehouse') control.markAsTouched();   // trùng kho: báo ngay dưới ô (R-12-07-7)
-    return this.serverRule(key);
+    return key === 'stock-transfer.err.targetRequired' ? { required: { messageKey: key } } : this.serverRule(key);
   }
 
   /** Số lượng (R-12-07-8) rồi thiếu hàng (R-12-07-10) — đúng MỘT câu. */
@@ -269,8 +312,11 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     this.topNote = null;
   }
 
+  /** Số để VẼ: của cặp đang chọn, đang đọc thì số trước đó. KHÔNG dùng cho luật. */
+  get shownStock(): StockTransferStockDTO | null { return this.stock ?? this.previousStock; }
+
   /** Hậu tố ô Số lượng = tên đơn vị tính (rỗng khi chưa biết). */
-  get unitName(): string { return this.stock?.unitName ?? ''; }
+  get unitName(): string { return this.shownStock?.unitName ?? ''; }
 
   /** Số ký tự ghi chú đang gõ. */
   get noteLength(): number { return (this.form.get('note')?.value ?? '').length; }
@@ -278,10 +324,12 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
   /** Dải chỉ đọc hai cột «Tồn hiện tại → Tồn sau chuyển» của kho nguồn và kho đích (R-12-07-23). */
   get stockInfo(): CtInfoOption[] {
     const quantity = this.form.get('quantity')?.value;
-    return [
-      this.stockOption('fromWarehouseId', 'stock-transfer.fromWarehouseName', this.stock?.fromStock, quantity, -1),
-      this.stockOption('toWarehouseId', 'stock-transfer.toWarehouseName', this.stock?.toStock, quantity, 1),
+    const shown = this.shownStock;
+    const rows = [
+      this.stockOption('fromWarehouseId', 'stock-transfer.fromWarehouseName', shown?.fromStock, quantity, -1),
+      this.stockOption('toWarehouseId', 'stock-transfer.toWarehouseName', shown?.toStock, quantity, 1),
     ];
+    return this.stock === null && shown !== null ? rows.map((r) => ({ ...r, valueClass: 'g-text--muted' })) : rows;
   }
 
   /** Một cột của dải tồn: tên kho đang chọn + tồn hiện tại → tồn sau chuyển. */

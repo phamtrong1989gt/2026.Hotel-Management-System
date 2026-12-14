@@ -1,10 +1,10 @@
 // detail/stock-transfer-detail.component.ts — M3 «Hộp xem phiếu» (screens.yaml StockTransferDetail, detail-dialog `dialog-lg`, CHỈ ĐỌC, footer chỉ «Đóng»; F-12-07 «Xem một phiếu», quyền Detail).
 // Đầu hộp «Phiếu chuyển kho [số] · [dd/MM/yyyy]»; hai nhóm ct-info (Phiếu · Kho và người ghi, ô rỗng «—») + bảng chỉ xem «Hai dòng sổ kho của phiếu». KHÔNG Sửa / Huỷ / Lịch sử.
-// Nạp g-skeleton · phiếu không còn (hoặc khách sạn khác) g-empty-state «Dữ liệu không tồn tại» · lỗi tải g-error-state + «Thử lại». changeDetection PHẢI tường minh: Eager.
+// Danh sách nạp TRƯỚC khi mở (`data.ready`, form/stock-transfer-entry) nên hộp mở ra đã đủ nội dung; chậm thì khung xương có trễ (`LoadGate`). Phiếu không còn (hoặc khách sạn khác) g-empty-state «Dữ liệu không tồn tại» · lỗi tải g-error-state + «Thử lại». changeDetection PHẢI tường minh: Eager.
 
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Subscription, forkJoin } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
@@ -13,7 +13,9 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_TRANSFER_DECIMALS, StockTransferDTO, StockTransferDetailDTO, StockTransferMovementDTO } from '../stock-transfer.model';
 import { StockTransferService } from '../stock-transfer.service';
 import { MovementRow, formatDmy, movementRows, warehouseLabel } from '../stock-transfer.util';
+import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { movementColumns } from './stock-transfer-detail.columns';
+import { TransferDetailLoad, loadTransferDetail } from './stock-transfer-detail.source';
 
 /** Một dòng bảng sổ kho kèm nhãn Loại đã dịch. */
 type MovementViewRow = MovementRow & { typeText: string };
@@ -43,10 +45,13 @@ export class StockTransferDetailComponent extends BaseDialogModuleComponent<Stoc
 
   private loadSubscription?: Subscription;
 
+  /** Khung xương có trễ: API về nhanh thì không thấy chớp. */
+  readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
+
   /** Gắn service và dialogRef vào lớp nền; form rỗng vì hộp chỉ đọc. */
   constructor(
     dialogRef: MatDialogRef<StockTransferDetailComponent>,
-    @Inject(MAT_DIALOG_DATA) public override data: { dto: StockTransferDTO; modulePrefix: string; roleKey: any; moduleName?: string },
+    @Inject(MAT_DIALOG_DATA) public override data: { dto: StockTransferDTO; modulePrefix: string; roleKey: any; moduleName?: string; ready?: Observable<TransferDetailLoad> | null },
     injector: Injector,
   ) {
     super(injector, StockTransferService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
@@ -61,6 +66,7 @@ export class StockTransferDetailComponent extends BaseDialogModuleComponent<Stoc
   /** Huỷ lượt đọc còn đang bay khi đóng hộp. */
   ngOnDestroy() {
     this.loadSubscription?.unsubscribe();
+    this.loadGate.dispose();
   }
 
   /** «Phiếu chuyển kho [số] · [dd/MM/yyyy]» (lấy từ dòng danh sách để hiện ngay). */
@@ -68,14 +74,15 @@ export class StockTransferDetailComponent extends BaseDialogModuleComponent<Stoc
     return this.translate.instant('stock-transfer.modal-detail', { id: this.data.dto?.id ?? '', date: formatDmy(this.data.dto?.date) });
   }
 
-  /** Nạp lại phiếu và hai dòng sổ kho theo Id (huỷ lượt cũ nếu còn); đủ cả hai mới hiện. */
+  /** Nạp phiếu và hai dòng sổ kho theo Id (huỷ lượt cũ nếu còn); đủ cả hai mới hiện. Lần đầu dùng lượt nạp trước của nơi mở hộp, «Thử lại» gọi mới. */
   reload(): void {
     this.loadSubscription?.unsubscribe();
     this.loadState = 'loading';
     this.errorMessage = '';
-    const id = this.data.dto.id;
-    this.loadSubscription = forkJoin({ slip: this.service.detail(id), lines: this.service.movements(id) }).subscribe({
+    this.loadGate.start();
+    this.loadSubscription = takeReady(this.data, () => loadTransferDetail(this.service, this.data.dto.id)).subscribe({
       next: ({ slip, lines }) => {
+        this.loadGate.stop();
         const result = this.responseAdapter.mutation(slip);
         const dto = result.ok ? this.responseAdapter.payload<StockTransferDetailDTO>(slip) : null;
         if (!dto) {
@@ -89,7 +96,7 @@ export class StockTransferDetailComponent extends BaseDialogModuleComponent<Stoc
         }
         this.cdr.markForCheck();
       },
-      error: () => { this.loadState = 'error'; this.cdr.markForCheck(); },
+      error: () => { this.loadGate.stop(); this.loadState = 'error'; this.cdr.markForCheck(); },
     });
   }
 

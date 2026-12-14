@@ -1,11 +1,12 @@
 using System.Globalization;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Luật THUẦN và câu thông báo của chuyển kho (F-12-07 R-12-07-4…18) — không đọc CSDL, không trạng thái; câu giữ NGUYÊN VĂN bảng «Ngoại lệ & mã lỗi».
-/// Số trong câu định dạng BẤT BIẾN «#,##0.###» (cùng kiểu câu nguồn «tối đa 9,999,999.999»).
+/// Số trong câu của chuyển kho viết kiểu Việt Nam «1.234,5» (R-12-07-8), không phụ thuộc culture của máy.
 /// </summary>
 public static class StockTransferRules
 {
@@ -64,7 +65,7 @@ public static class StockTransferRules
     public const string MsgQuantityNotPositive = "Số lượng chuyển phải lớn hơn 0";
 
     /// <summary>Câu: số lượng vượt trần.</summary>
-    public const string MsgQuantityTooLarge = "Số lượng chuyển tối đa 9,999,999.999";
+    public const string MsgQuantityTooLarge = "Số lượng chuyển tối đa 9.999.999,999";
 
     /// <summary>Câu: số lượng quá 3 chữ số lẻ.</summary>
     public const string MsgQuantityScale = "Số lượng chuyển tối đa 3 chữ số thập phân";
@@ -91,6 +92,8 @@ public static class StockTransferRules
     public const string MsgFilterInvalid = "Bộ lọc không hợp lệ.";
 
     private static readonly string[] _businessDateFormats = ["yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm:ss"];
+
+    private static readonly NumberFormatInfo _sentenceNumbers = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
     /// <summary>
     /// Hàm làm gì: kiểm số lượng theo R-12-07-8, đúng MỘT câu theo thứ tự trống / ≤ 0 → vượt trần → quá 3 chữ số lẻ. Tham số: <paramref name="quantity"/> — giá trị client gửi.
@@ -146,6 +149,25 @@ public static class StockTransferRules
         return full[..length];
     }
 
+    /// <summary>
+    /// Hàm làm gì: dựng mục của ô lọc Sản phẩm (R-12-07-25): chữ là tên, kèm đuôi tình trạng (<see cref="ProductStateSuffix"/>); HAI sản phẩm trở lên trùng tên (không phân biệt hoa thường) thì các mục đó thêm « · [mã]» sau tên.
+    /// Tham số: <paramref name="products"/> — sản phẩm của khách sạn. Trả về: mục theo Mã. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="products">Sản phẩm.</param>
+    /// <returns>Mục ô lọc.</returns>
+    public static List<StockTransferFilterOptionDTO> ProductFilterOptions(IEnumerable<Product> products)
+    {
+        var list = products.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase).Select(x => (Product: x, Name: string.IsNullOrWhiteSpace(x.Name) ? x.Code : x.Name.Trim())).ToList();
+        var repeated = list.GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return list
+            .Select(x => new StockTransferFilterOptionDTO
+            {
+                Id = x.Product.Id,
+                Name = (repeated.Contains(x.Name) ? $"{x.Name} · {x.Product.Code}" : x.Name) + ProductStateSuffix(x.Product.Status, x.Product.UseWarehouse),
+            })
+            .ToList();
+    }
+
     /// <summary>Hàm làm gì: đuôi nhãn nêu sản phẩm không còn chuyển được ở ô lọc [AI-PROPOSED]. Tham số: cờ Sử dụng và cờ theo dõi kho. Trả về: «» khi còn chuyển được, ngược lại «(đã ngừng)» / «(không theo dõi kho)» / cả hai. Tác dụng phụ: không.</summary>
     /// <param name="active">Sản phẩm đang Sử dụng.</param>
     /// <param name="tracked">Sản phẩm theo dõi tồn kho.</param>
@@ -164,10 +186,12 @@ public static class StockTransferRules
     /// <returns>Thay đổi tồn.</returns>
     public static decimal StockChange(EStockMovementType type, decimal quantity) => type == EStockMovementType.Export ? -quantity : quantity;
 
-    /// <summary>Hàm làm gì: hiện số lượng / tồn trong câu thông báo và nhật ký (tối đa 3 chữ số lẻ, bất biến). Tham số: <paramref name="value"/>. Trả về: chuỗi. Tác dụng phụ: không.</summary>
+    /// <summary>
+    /// Hàm làm gì: hiện số lượng / tồn / số tiền trong CÂU thông báo và nhật ký của kho (chuyển kho, Kiểm kê, Nhập kho, Kiểm toàn vẹn) theo kiểu Việt Nam «1.234,5» (tối đa 3 chữ số lẻ), không phụ thuộc culture của máy. Tham số: <paramref name="value"/>. Trả về: chuỗi. Tác dụng phụ: không.
+    /// </summary>
     /// <param name="value">Số.</param>
     /// <returns>Chuỗi.</returns>
-    public static string FormatQuantity(decimal value) => value.ToString("#,##0.###", CultureInfo.InvariantCulture);
+    public static string FormatQuantity(decimal value) => value.ToString("#,##0.###", _sentenceNumbers);
 
     /// <summary>Hàm làm gì: hiện ngày trong câu thông báo. Tham số: <paramref name="day"/>. Trả về: <c>dd/MM/yyyy</c>. Tác dụng phụ: không.</summary>
     /// <param name="day">Ngày.</param>

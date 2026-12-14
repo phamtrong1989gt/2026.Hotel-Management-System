@@ -43,6 +43,7 @@ relatedTables:
   - { entity: TransactionItem, modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }  # chi-doc: dòng chi tiết nguồn
   - { entity: Service,         modulePrefix: App, moduleName: Main, repo: IServiceRepository }          # chi-doc: tên dịch vụ
   - { entity: StockCount,      modulePrefix: App, moduleName: Main, repo: IStockCountRepository }       # chi-doc: NA-27
+  - { entity: StockCountLine,  modulePrefix: App, moduleName: Main, repo: IStockCountLineRepository }   # chi-doc: chứng từ «Phiếu kiểm kê» của dòng sổ (R-12-02-26)
   - { entity: NightAuditLog,   modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }    # chi-doc: dòng Close (VW-14)
   - { entity: CommandRequest,  modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ (#12)
 

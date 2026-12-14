@@ -15,7 +15,7 @@ public sealed class StockControllersPermissionTests
         ["Count"] = "Index",
         ["GetById"] = "Detail",
         ["SearchProducts"] = "Index",
-        ["SearchFilterProducts"] = "Index",
+        ["GetFilterOptions"] = "Index",
         ["GetFormContext"] = "Index",
         ["GetStock"] = "Index",
         ["Receive"] = "Receive",                // K57 — quyền RIÊNG (R-12-03-25)

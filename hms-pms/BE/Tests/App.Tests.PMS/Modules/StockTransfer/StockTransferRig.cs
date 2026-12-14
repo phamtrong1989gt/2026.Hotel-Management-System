@@ -96,8 +96,9 @@ public sealed class StockTransferRig : IDisposable
     /// Trả về: gói yêu cầu. Tác dụng phụ: mở DbContext mới (dọn khi <see cref="Dispose"/>).
     /// </summary>
     /// <param name="departmentId">Đơn vị của vai trò.</param>
+    /// <param name="userNames">Giả đọc tên người dùng của dịch vụ; trống = không gắn tên.</param>
     /// <returns>Gói yêu cầu.</returns>
-    public StockTransferRequest Request(int departmentId = Dept1)
+    public StockTransferRequest Request(int departmentId = Dept1, IUserMappingService? userNames = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -122,7 +123,7 @@ public sealed class StockTransferRig : IDisposable
             serviceLog, new StockTransferRepository(db, _cache, hotel), locks, movements,
             new ProductRepository(db, _cache, hotel), new WarehouseRepository(db, _cache, hotel), new UnitRepository(db, _cache, hotel), new HotelRepository(db, _cache),
             hotel, new TimeSystemView(timeSystem, hotel), new CommandRequestRepository(db, _cache, hotel), events,
-            logService, response, user, transaction, new NoOpUserMappingService());
+            logService, response, user, transaction, userNames ?? new NoOpUserMappingService());
         return new StockTransferRequest(db, hotel, service, locks, events, transaction, journal, serviceLog);
     }
 

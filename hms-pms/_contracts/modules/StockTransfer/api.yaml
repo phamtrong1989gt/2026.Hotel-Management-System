@@ -12,7 +12,7 @@ root:
     permission: Index
     query: "StockTransferSearchPagedCommand"
     response: List<StockTransferDTO>
-    note: "R-12-07-25 / 26 / 27. Lọc ProductId · FromWarehouseId (nhiều) · ToWarehouseId (nhiều) · DateFrom / DateTo (theo Date, gồm hai đầu). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id lọc <= 0 ⇒ «Bộ lọc không hợp lệ.». PageSize mặc định 50 / tối đa 100; sắp Date giảm dần rồi Id giảm dần; cột sắp cho phép Id · Date · Quantity · CreatedDate. DTO mang tên + mã sản phẩm, tên + cờ IsActive hai kho, CreatedUserObject. Trang vượt tổng ⇒ rỗng kèm tổng."
+    note: "R-12-07-25 / 26 / 27. Lọc Id (số phiếu) · CreatedUser (người tạo) · ProductId · FromWarehouseId (nhiều) · ToWarehouseId (nhiều) · DateFrom / DateTo (theo Date, gồm hai đầu). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); mọi Id lọc (kể cả số phiếu, người tạo) <= 0 ⇒ «Bộ lọc không hợp lệ.». PageSize mặc định 50 / tối đa 100; sắp Date giảm dần rồi Id giảm dần; cột sắp cho phép Id · Date · Quantity · CreatedDate. DTO mang tên + mã sản phẩm, tên + cờ IsActive hai kho, CreatedUserObject. Trang vượt tổng ⇒ rỗng kèm tổng."
 
   - action: GetById
     method: GET
@@ -36,13 +36,12 @@ root:
     response: List<StockTransferProductOptionDTO>
     note: "Ô chọn sản phẩm của HỘP M2: tìm theo Mã hoặc Tên (tham số Key), chỉ UseWarehouse và Status true của khách sạn đang làm việc (R-12-07-4), tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]."
 
-  - action: SearchFilterProducts
+  - action: GetFilterOptions
     method: GET
-    route: SearchFilterProducts
+    route: GetFilterOptions
     permission: Index
-    query: "StockTransferProductLookupCommand"
-    response: List<StockTransferProductOptionDTO>
-    note: "Ô LỌC Sản phẩm của danh sách M1 (R-12-07-25 không hạn chế): mọi sản phẩm của khách sạn đang làm việc, kể cả đã ngừng sử dụng / thôi theo dõi kho (nhãn kèm «(đã ngừng)» / «(không theo dõi kho)» [AI-PROPOSED]) để tra phiếu cũ; tối đa 20 mục sắp theo Mã. Cùng quyền với người xem được danh sách."
+    response: StockTransferFilterOptionsDTO
+    note: "Hai danh sách NẠP SẴN cho ô lọc của M1 (R-12-07-25), không tham số, không cắt số mục. Products: mọi sản phẩm của khách sạn đang làm việc, kể cả đã ngừng sử dụng / thôi theo dõi kho (tên kèm «(đã ngừng)» / «(không theo dõi kho)», chỉ thêm mã khi trùng tên [AI-PROPOSED]), sắp theo Mã. Creators: mỗi người đã tạo phiếu của khách sạn đang làm việc một mục (tên hiển thị). Cùng quyền với người xem được danh sách."
 
   - action: GetFormContext
     method: GET
@@ -69,8 +68,8 @@ root:
 
 commandVariants:
   StockTransferSearchPagedCommand:
-    purpose: "Tham số danh sách: ProductId · FromWarehouseId · ToWarehouseId (chuỗi Id nối phẩy) · DateFrom · DateTo (DateOnly) + PageIndex · PageSize · SortBy · SortType"
-    fields: [ProductId, FromWarehouseId, ToWarehouseId, DateFrom, DateTo]
+    purpose: "Tham số danh sách: Id · CreatedUser · ProductId · FromWarehouseId · ToWarehouseId (chuỗi Id nối phẩy) · DateFrom · DateTo (DateOnly) + PageIndex · PageSize · SortBy · SortType"
+    fields: [Id, CreatedUser, ProductId, FromWarehouseId, ToWarehouseId, DateFrom, DateTo]
   StockTransferProductLookupCommand:
     purpose: "Từ khoá tìm sản phẩm theo Mã / Tên (Key, tuỳ chọn)"
     fields: [Key]
@@ -99,6 +98,12 @@ dtoVariants:
   StockTransferWarehouseOptionDTO:
     purpose: "Một kho của ô chọn"
     fields: [Id, Code, Name, IsActive, IsMain]
+  StockTransferFilterOptionDTO:
+    purpose: "Một mục của ô lọc nạp sẵn (sản phẩm hoặc người tạo)"
+    fields: [Id, Name]
+  StockTransferFilterOptionsDTO:
+    purpose: "Hai danh sách ô lọc của M1"
+    fields: [Products, Creators]
   StockTransferFormContextDTO:
     purpose: "Ngày hệ thống + danh sách kho"
     fields: [SystemDate, Warehouses]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -10,7 +11,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần ĐỌC của <see cref="StockTransferService"/>: SearchPaged · GetById · GetMovements · SearchProducts · SearchFilterProducts · GetFormContext · GetStock. Chỉ dữ liệu của khách sạn đang làm việc (repository có phạm vi); KHÔNG ghi gì.
+/// Phần ĐỌC của <see cref="StockTransferService"/>: SearchPaged · GetById · GetMovements · SearchProducts · GetFilterOptions · GetFormContext · GetStock. Chỉ dữ liệu của khách sạn đang làm việc (repository có phạm vi); KHÔNG ghi gì.
 /// </summary>
 public partial class StockTransferService
 {
@@ -23,7 +24,8 @@ public partial class StockTransferService
     {
         try
         {
-            if (command.ProductId is <= 0 || command.FromWarehouseId?.Any(x => x <= 0) == true || command.ToWarehouseId?.Any(x => x <= 0) == true)
+            if (command.Id is <= 0 || command.CreatedUser is <= 0 || command.ProductId is <= 0
+                || command.FromWarehouseId?.Any(x => x <= 0) == true || command.ToWarehouseId?.Any(x => x <= 0) == true)
                 return APIResponseWith<List<StockTransferDTO>>.WithMessage(false, StockTransferRules.MsgFilterInvalid);
             if (command.DateFrom is { } from && command.DateTo is { } to && from > to)
                 return APIResponseWith<List<StockTransferDTO>>.WithMessage(false, StockTransferRules.MsgRangeInvalid, nameof(StockTransferSearchPagedCommand.DateFrom));
@@ -106,27 +108,37 @@ public partial class StockTransferService
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] Bộ lọc Sản phẩm của danh sách KHÔNG hạn chế theo cờ (R-12-07-25): phiếu cũ của sản phẩm đã ngừng / thôi theo dõi kho vẫn phải tra được; nhãn kèm «(đã ngừng)» / «(không theo dõi kho)» [AI-PROPOSED].
-    /// Vẫn chỉ sản phẩm của khách sạn đang làm việc (repository có phạm vi). [Side-effect] Không ghi.
+    /// [Rule] Danh sách NẠP SẴN của hai ô lọc chọn (R-12-07-25 không hạn chế bộ lọc): MỌI sản phẩm của khách sạn đang làm việc — kể cả đã ngừng / thôi theo dõi kho — chữ là tên kèm «(đã ngừng)» / «(không theo dõi kho)» [AI-PROPOSED],
+    /// thêm mã CHỈ khi trùng tên; người tạo = tài khoản đã tạo ít nhất một phiếu của khách sạn (repository có phạm vi), chữ là tên hiển thị (trùng tên thì FE thêm số, như ô lọc người của Ca). [Side-effect] Đọc sản phẩm, cột người tạo của phiếu, tên người dùng; không ghi.
     /// </remarks>
-    public async Task<APIResponse<List<StockTransferProductOptionDTO>>> SearchFilterProducts(StockTransferProductLookupCommand command, CancellationToken ct = default)
+    public async Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct = default)
     {
         try
         {
-            var key = LookupKey(command);
-            var products = await _products.SearchTopAsync(
-                MaxLookupItems,
-                x => key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key),
-                q => q.OrderBy(x => x.Code),
-                cancellationToken: ct);
-            return APIResponseWith<List<StockTransferProductOptionDTO>>.StatusOk(await ToProductOptionsAsync(products, ct));
+            var products = await _products.GetAllAsync(ct);
+            var creatorIds = (await _repository.SearchAsync<int>(select: x => x.CreatedUser, cancellationToken: ct)).Distinct().Order().ToList();
+            var creators = creatorIds.Select(x => new StockTransferDTO { CreatedUser = x }).ToList();
+            if (creators.Count > 0)
+                await _userMapping.MapUserObjectsAsync<StockTransferDTO, MinApplicationUserDTO>(creators);
+
+            return APIResponseWith<StockTransferFilterOptionsDTO>.StatusOk(new StockTransferFilterOptionsDTO
+            {
+                Products = StockTransferRules.ProductFilterOptions(products),
+                Creators = creators
+                    .Select(x => new StockTransferFilterOptionDTO
+                    {
+                        Id = x.CreatedUser,
+                        Name = string.IsNullOrWhiteSpace(x.CreatedUserObject?.DisplayName) ? x.CreatedUser.ToString(CultureInfo.InvariantCulture) : x.CreatedUserObject.DisplayName,
+                    })
+                    .ToList(),
+            });
         }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StockTransferProductOptionDTO>>(ex); }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<StockTransferFilterOptionsDTO>(ex); }
     }
 
     private static string LookupKey(StockTransferProductLookupCommand command) => (command.Key ?? string.Empty).Trim().ToLower();
 
-    /// <summary>Dựng mục ô chọn «Mã · Tên» (kèm tình trạng khi sản phẩm không còn chuyển được) + tên đơn vị tính, một truy vấn đơn vị cho cả danh sách.</summary>
+    /// <summary>Dựng mục ô chọn «Mã · Tên» + tên đơn vị tính, một truy vấn đơn vị cho cả danh sách.</summary>
     private async Task<List<StockTransferProductOptionDTO>> ToProductOptionsAsync(List<Product> products, CancellationToken ct)
     {
         var unitIds = products.Select(x => x.UnitId).Distinct().ToList();
@@ -135,7 +147,7 @@ public partial class StockTransferService
         return products
             .Select(x => new StockTransferProductOptionDTO
             {
-                Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} · {x.Name}{StockTransferRules.ProductStateSuffix(x.Status, x.UseWarehouse)}",
+                Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} · {x.Name}",
                 UnitName = unitNames.GetValueOrDefault(x.UnitId, string.Empty),
             })
             .ToList();

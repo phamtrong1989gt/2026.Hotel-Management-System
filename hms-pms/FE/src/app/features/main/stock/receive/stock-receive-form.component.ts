@@ -1,15 +1,17 @@
-// receive/stock-receive-form.component.ts — M4 «Hộp Nhập kho» (screens.yaml StockReceiveForm, form-dialog create, dialog-md, hai nhóm «Nhập vào đâu» · «Nhập bao nhiêu»; K57; F-12-03).
+// receive/stock-receive-form.component.ts — M4 «Hộp Nhập kho» (screens.yaml StockReceiveForm, form-dialog create, dialog-md, hai nhóm «Hàng nhập» · «Tuỳ chọn khác» (đợt 4: ô Ngày thành dòng chữ); K57; F-12-03).
 // RequestId theo Ý ĐỊNH (R-12-03-15; lessons #22): `RequestIntent` dùng chung — giữ mã khi bấm lại / gửi lại / «Dùng ngày mới», mã mới chỉ sau OK / ERR-DUP / ERR-STATE; dấu nội dung KHÔNG gồm ngày hệ thống.
 // ERR-DUP KHÔNG báo như vừa nhập: chỉ đóng khi chính hộp này đã gửi mã đó, mọi lần gửi cùng nội dung VÀ dòng máy chủ trả khớp nội dung + ngày; còn lại giữ hộp kèm cảnh báo.
 // Lỗi theo ô đúng câu của BE (máy chủ gắn `field` ⇒ footer của lõi đặt lên đúng ô); lỗi không gắn ô (ERR-DAY / ERR-BUSY / ERR-INPUT / NO_SYSTEM_DATE / lỗi ghi) = `g-note` đầu thân, GIỮ giá trị (UI-12-03-6).
 // Nút «Nhập kho» khoá tới khi ngữ cảnh nạp xong, có ngày hệ thống và đã đọc được tồn của ĐÚNG cặp đang chọn (lessons #27 — fail-closed). Sau mỗi `await` dừng nếu hộp đóng / khách sạn đổi / hộp bỏ thay đổi mở (lessons #25).
 // Ô Số lượng mang `moneyInput` của lõi: chuỗi bị từ chối ⇒ đổi câu sang câu của R-12-03-5, KHÔNG đọc `.value` coi như trống, không đè lỗi (lessons #18). Bản giao diện cơ bản theo ux/kinds (nợ UI/UX — ui-debt.md), KHÔNG CSS riêng.
+// «Nhập và nhập tiếp» (UI-12-03-2, dev chốt 2026-12-13) = luồng «lưu và thêm mới» của lõi (`footer.save(1)`): ghi xong giữ hộp + Kho, xoá Sản phẩm / Số lượng / Ghi chú (`afterResetForNext`), mã ý định mới; lưới màn mở tải lại khi đóng.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
+import { requiredWithMessage } from '@core/utils/field-validators.util';
 import { Observable, Subscription, firstValueFrom, map, of } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
@@ -25,7 +27,7 @@ import { ReceiveStockPayload, STOCK_DECIMALS, StockMovementDTO, StockProductOpti
 import { StockService } from '../stock.service';
 import {
   ReceiveFormValues, STOCK_INTENT_PREFIX, STOCK_INTENT_SCOPE, WarehouseOption, buildReceivePayload, dateOnlyToDate, defaultReceiveWarehouseId, fieldKey, formContextOf, formatDmy,
-  idOrNull, movementMatches, mustStop, noteOfOutcome, noteTooLong, quantityError, quantityMessageOfRejection, readCommandOutcome, receiveBlocked, receiveFingerprint, receiveStockOf,
+  idOrNull, movementMatches, mustStop, nextEntryValues, noteOfOutcome, noteTooLong, quantityError, quantityMessageOfRejection, readCommandOutcome, receiveBlocked, receiveFingerprint, receiveStockOf,
   sentenceNumber, stillNegative, stockAfterReceive, warehouseOptions,
 } from '../stock.util';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -91,6 +93,8 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
   private stockSubscription?: Subscription;
   private destroyed = false;
   private readonly destroyRef = inject(DestroyRef);
+  /** Kho của lệnh vừa gửi — «Nhập và nhập tiếp» giữ lại cho lượt kế tiếp. */
+  private sentWarehouseId: number | null = null;
 
   /** Dựng form năm ô kèm bộ kiểm mang đúng câu của F-12-03 và bộ kiểm cấp hộp khoá nút Lưu. */
   constructor(
@@ -109,10 +113,10 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
     });
     // Ô chọn: lỗi mang khoá `server` (control chọn của lõi chỉ hiện `required` / `server`) để giữ ĐÚNG câu của F-12-03; ô số / ghi chú: lỗi mang `messageKey`.
     this.form = this.fb.group({
-      productId: [idOrNull(data.productId), [(c: AbstractControl) => this.productRule(c)]],
-      warehouseId: [null, [(c: AbstractControl) => this.warehouseRule(c)]],
+      productId: [idOrNull(data.productId), [Validators.required, (c: AbstractControl) => this.productRule(c)]],
+      warehouseId: [null, [Validators.required, (c: AbstractControl) => this.warehouseRule(c)]],
       expectedDate: [{ value: null, disabled: true }],
-      quantity: [null, [(c: AbstractControl) => this.quantityRule(c)]],
+      quantity: [null, [Validators.required, requiredWithMessage('stock.err.quantityPositive'), (c: AbstractControl) => this.quantityRule(c)]],
       note: [null, [(c: AbstractControl) => this.noteRule(c)]],
     }, { validators: [() => this.groupRule()] });   // FORM-REQ-NA: luật cấp hộp (ngữ cảnh đã nạp · ngày hệ thống · tồn đã đọc) chỉ khoá nút Lưu
   }
@@ -136,17 +140,17 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Nhãn có dấu * của các ô bắt buộc (không dùng `Validators.required` vì câu lỗi phải đúng chữ F-12-03). */
+  /** Nhãn ô (dấu * do LÕI vẽ theo `options.required`, KHÔNG gõ tay trong nhãn). `expectedDate` khoá cứng ⇒ không vẽ ô, chỉ hiện dòng «Ngày ghi sổ». */
   private labelDialogOnlyControls(): void {
-    for (const name of ['productId', 'warehouseId', 'quantity']) {
+    for (const name of ['productId', 'warehouseId', 'quantity', 'note']) {
       const options = this.controlOptions?.[name];
-      if (options) options.label = `stock.form.${name}`;
-    }
-    for (const name of ['expectedDate', 'note']) {
-      const options = this.controlOptions?.[name];
-      if (options) options.label = `stock.form.${name}`;
+      if (!options) continue;
+      options.label = `stock.form.${name}`;   // dấu * do lõi suy ra từ `Validators.required` trên FormControl (FORM-REQ-04), không gán tay
     }
   }
+
+  /** «dd/MM/yyyy» của ngày hệ thống (dòng «Ngày ghi sổ»); chưa có ngày ⇒ rỗng. */
+  get postingDateText(): string { return formatDmy(this.systemDate); }
 
   /** Nạp ngày hệ thống và danh sách kho; mở hộp thì điền sẵn kho của dòng / Kho chính. `keepValues` = đọc lại sau «Dùng ngày mới» (giữ mọi giá trị đã chọn). */
   loadContext(keepValues = false): void {
@@ -213,12 +217,13 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
 
   /** Ô Sản phẩm bắt buộc (R-12-03-3). */
   private productRule(control: AbstractControl): ValidationErrors | null {
-    return this.serverRule(idOrNull(control.value) === null ? 'stock.err.productRequired' : '');
+    // Ô sản phẩm gắn `[fieldControl]` của lõi ⇒ lỗi «bắt buộc» mang câu qua `messageKey` (hiện SAU khi chạm / khi bấm nút chính); dùng khoá `server` thì lõi hiện ngay lúc mở hộp.
+    return idOrNull(control.value) === null ? { required: { messageKey: 'stock.err.productRequired' } } : null;
   }
 
   /** Ô Kho bắt buộc (R-12-03-4). */
   private warehouseRule(control: AbstractControl): ValidationErrors | null {
-    return this.serverRule(idOrNull(control.value) === null ? 'stock.err.warehouseRequired' : '');
+    return idOrNull(control.value) === null ? { required: { messageKey: 'stock.err.warehouseRequired' } } : null;
   }
 
   /** Số lượng (R-12-03-5) — đúng MỘT câu. */
@@ -298,11 +303,22 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
     return this.send();
   };
 
+  /**
+   * Lõi gọi sau khi «Nhập và nhập tiếp» ghi xong và đã đưa form về lúc mở (F-12-03 UI-12-03-2): xoá Sản phẩm / Số lượng / Ghi chú — kể cả sản phẩm điền sẵn lúc mở —
+   * giữ Kho vừa nhập và ngày ghi sổ đang dùng. Không tự đặt focus.
+   */
+  afterResetForNext(): void {
+    this.topNote = null;
+    this.form.patchValue(nextEntryValues(this.sentWarehouseId, this.systemDate));
+    this.cdr.markForCheck();
+  }
+
   /** Gửi MỘT lệnh POST Receive rồi đọc kết cục: khép / bỏ lần chờ, đặt ghi chú đầu thân. */
   private async send(): Promise<any> {
     this.topNote = null;
     const turn = this.roleContext.currentDepartment;
     const raw = this.form.getRawValue() as ReceiveFormValues;
+    this.sentWarehouseId = idOrNull(raw.warehouseId);
     const attempt = this.intent.next(receiveFingerprint(raw));   // ghi lần chờ TRƯỚC khi gọi API (mất phản hồi vẫn còn mã)
     const payload = buildReceivePayload(raw, this.systemDate, attempt.requestId);
     const res = await firstValueFrom(this.service.receive(payload));

@@ -1,6 +1,6 @@
 // integrity/stock-integrity.component.ts — M7 «Kiểm toàn vẹn kho» (screens.yaml StockIntegrityList, type: list, CHỈ ĐỌC; F-12-05 R-12-05-38, 39). Route `stock/integrity` — trang «Đối soát kho», tab con «Kiểm toàn vẹn kho».
-// Hàng công cụ: ô Ngày kiểm (mặc định ngày hệ thống, không chọn quá ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc NA-27 / NA-28 — UI-12-05-6) + nút «Làm mới» (sm — UL9).
-// Lọc ở tiêu đề cột: Mã kiểm (chọn một trong bốn). Mức khi Đóng ngày là pill (Cảnh báo cần lý do cam · Cảnh báo vàng). Thông điệp cắt một dòng có `title`. Người thực hiện trống ⇒ «Không xác định».
+// Hàng công cụ: ô Ngày kiểm (mặc định ngày hệ thống, không chọn quá ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc NA-27 / NA-28 — UI-12-05-6). KHÔNG nút «Làm mới» riêng: biểu tượng làm mới của lưới (và ⋮ «Tải lại») đọc lại ngày hệ thống rồi kiểm lại.
+// Lọc ở tiêu đề cột: Kiểm (chọn một trong bốn, hiện TÊN — không hiện mã kỹ thuật). Mức khi Đóng ngày là pill (Cảnh báo cần lý do cam · Cảnh báo vàng). Thông điệp cắt một dòng có `title`. Người thực hiện trống ⇒ «Không xác định».
 // Cột tác vụ «Mở chỗ sửa» (chỉ khi `FixLink` trỏ màn CÓ THẬT) + «Xem» (M8 — dữ liệu dòng đã tải, không endpoint riêng); bấm đúp ⇒ M8. Chưa có ngày hệ thống ⇒ g-note, ô ngày khoá, KHÔNG gọi kiểm.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
@@ -10,13 +10,13 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
   BaseMainModuleComponent, TableColumnConfig,
-  col, colStt, colAction, rowBtn, cellText, cellDate, cellDateTime, cellUser, cellPill, findText,
+  col, colStt, colAction, rowBtn, cellText, cellDate, cellDateTime, cellUser, cellPill,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { STOCK_INTEGRITY_CHECKS, STOCK_ISSUE_LEVEL, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, StockIntegrityIssueDTO } from '../stock.model';
 import { StockService } from '../stock.service';
 import {
-  StockFixTarget, failClosedRoleKeys, formContextOf, formatDmy, integrityDateInvalid, integrityDateLocked, resolveStockFixLink, toDateOnlyString,
+  StockFixTarget, checkNameKey, failClosedRoleKeys, formContextOf, formatDmy, integrityDateInvalid, integrityDateLocked, resolveStockFixLink, toDateOnlyString,
 } from '../stock.util';
 import { StockTabsComponent } from '../parts/stock-tabs.component';
 import { StockIntegrityDetailComponent } from '../integrity-detail/stock-integrity-detail.component';
@@ -40,14 +40,14 @@ export const STOCK_ISSUE_LEVEL_PILL = {
 })
 export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegrityIssueDTO, StockService> implements OnInit {
   override moduleName = 'Stock';                        // = id adm.RoleController (script sso-106) — quyền Index (decisions #7)
-  override tableColumnSettingKey = 'StockIntegrity';    // khoá lưu cấu hình cột riêng của M7
+  override tableColumnSettingKey = 'StockIntegrityV2';  // khoá lưu cấu hình cột riêng của M7 (khoá mới: bản cũ còn cột «Mã vướng»)
   override modulePrefix = 'stock';
 
   // Cột theo screens.yaml StockIntegrityList.columns. Máy chủ sắp cố định Mã kiểm tăng dần rồi Thời điểm ghi giảm dần (R-12-05-38) ⇒ mọi cột `sortable: false`.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('checkCode', { label: 'stock.integrity.checkCode', width: '130px', codeLength: 5, sortable: false, cell: cellText('strong'), find: { ...findText(), param: 'checkCode' } }),
-    col('issueCode', { label: 'stock.integrity.issueCode', width: '200px', sortable: false, cell: cellText() }),
+    col('checkCode', { label: 'stock.integrity.checkCode', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'checkCode', isNumber: false, items: () => this.checkOptions } }),
+    // WIDTH-OK: giữ bề rộng đang dùng cho tiêu đề «Mức khi Đóng ngày» và nhãn «Cảnh báo cần lý do».
     col('level', { label: 'stock.integrity.level', width: '170px', sortable: false, cell: cellPill(STOCK_ISSUE_LEVEL_PILL) }),
     col('message', { label: 'stock.integrity.message', width: '360px', sortable: false, cell: cellText() }),
     col('date', { label: 'stock.integrity.date', width: '130px', sortable: false, cell: cellDate() }),
@@ -64,8 +64,11 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
   /** Đã nạp ngữ cảnh cho vai trò hiện tại. */
   contextLoaded = false;
 
-  /** Bốn mã kiểm cho ô lọc Mã kiểm. */
-  readonly checkOptions = STOCK_INTEGRITY_CHECKS.map((code) => ({ id: code, name: code }));
+  /** Bốn kiểm cho ô lọc Kiểm: giá trị là mã (máy chủ lọc theo mã), chữ là tên đọc được. */
+  checkOptions: { id: string; name: string }[] = [];
+
+  /** Biểu tượng làm mới ở đầu cột thao tác: đọc lại ngày hệ thống rồi kiểm lại. */
+  override headerActions = { action: [{ icon: 'refresh', tooltip: 'Tải lại', click: () => this.refresh() }] };
 
   private contextSubscription?: Subscription;
 
@@ -75,6 +78,15 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
 
   /** Cỡ trang mặc định 50 (R-12-05-38). */
   protected override get defaultPageSize(): number { return STOCK_PAGE_SIZE; }
+
+  /** Dựng tên bốn kiểm đã dịch rồi chạy vòng đời lớp nền. */
+  override ngOnInit() {
+    this.checkOptions = STOCK_INTEGRITY_CHECKS.map((code) => ({ id: code, name: this.translate.instant(checkNameKey(code)) }));
+    super.ngOnInit();
+  }
+
+  /** Tên đọc được của kiểm (không hiện mã). */
+  checkName(row: StockIntegrityIssueDTO): string { return this.translate.instant(checkNameKey(row.checkCode)); }
 
   /** FAIL-CLOSED quyền (RD-75). */
   override initGetRoleKey() {
@@ -146,36 +158,19 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
     this.search();
   }
 
-  /** Nút «Làm mới»: chạy lại kiểm cho ngày đang chọn. */
-  refresh(): void { this.search(); }
+  /** Làm mới: đọc lại ngày hệ thống (vừa Đóng ngày thì khác) rồi kiểm lại cho ngày đang chọn. */
+  refresh(): void {
+    this.contextSubscription?.unsubscribe();
+    this.contextLoaded = false;
+    this.loadContext();
+  }
 
   /** Đích «Mở chỗ sửa» của một vướng (null = màn chưa có ⇒ không hiện nút). */
   fixTarget(row: StockIntegrityIssueDTO): StockFixTarget | null { return resolveStockFixLink(row.fixLink, row.productName); }
 
-  /** Ô lọc đóng danh sách / Enter ⇒ tìm. */
-  readonly runSearch = (): void => this.search();
-
-  /** Tên tham số lọc của một cột ở hàng lọc. */
-  findKey(col: any): string {
-    return col?.find?.param || this.getParamKey(col);
-  }
-
-  /** Ghi giá trị ô lọc Mã kiểm rồi tìm lại. */
-  setCheckCode(value: unknown): void {
-    const params = this.params as unknown as Record<string, unknown>;
-    if (typeof value === 'string' && value !== '') params['checkCode'] = value;
-    else delete params['checkCode'];
-    this.search();
-  }
-
-  /** Ghi giá trị một ô lọc vào `params`. */
-  setFindValue(col: any, value: unknown): void {
-    (this.params as any)[this.findKey(col)] = value;
-  }
-
-  /** Nút trang: nút chung của lõi + trợ giúp (không Thêm / Xuất — UI-12-05-7). */
+  /** Nút trang: nút chung của lõi («Tải lại» đi qua {@link refresh}) + trợ giúp (không Thêm / Xuất — UI-12-05-7). */
   get pageActions() {
-    return [...this.basePageActions, this.baseHelpAction];
+    return [...this.basePageActions.map((a) => (a.icon === 'refresh' ? { ...a, click: () => this.refresh() } : a)), this.baseHelpAction];
   }
 
   /** Cột tác vụ: «Mở chỗ sửa» (khi có đích thật) · «Xem» (M8). */

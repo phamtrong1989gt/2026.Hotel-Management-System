@@ -11,7 +11,7 @@ import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
   CreateStockTransferPayload, StockTransferDTO, StockTransferDetailDTO, StockTransferFormContextDTO, StockTransferProductOptionDTO, StockTransferSaveResultDTO,
-  StockTransferStockDTO, StockTransferMovementDTO,
+  StockTransferStockDTO, StockTransferMovementDTO, StockTransferFilterOptionsDTO,
 } from './stock-transfer.model';
 
 @Injectable()
@@ -37,6 +37,11 @@ export class StockTransferService extends BaseCrudService<StockTransferDTO, Crea
   /** Ngày hệ thống + danh sách kho (GET /GetFormContext, quyền Index). */
   formContext(): Observable<ApiResponseData<StockTransferFormContextDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockTransferFormContextDTO>>(this.url + '/GetFormContext'));
+  }
+
+  /** Sản phẩm (mọi tình trạng) và người đã tạo phiếu cho hai ô lọc nạp sẵn (GET /GetFilterOptions, quyền Index). */
+  filterOptions(): Observable<ApiResponseData<StockTransferFilterOptionsDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<StockTransferFilterOptionsDTO>>(this.url + '/GetFilterOptions'));
   }
 
   /** Tồn của sản phẩm ở kho nguồn / kho đích (GET /GetStock, quyền Index). Tham số trống không gửi. */

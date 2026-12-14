@@ -128,7 +128,7 @@ test('M2 / M5 / M7: `param` của ô lọc ⊂ thuộc tính lệnh tìm của B
   const params = (src) => [...new Set([...src.matchAll(/find: [^\n]*?param: '(\w+)'/g)].map((x) => x[1]))];
   const ledger = csProps(join(BE, 'Application', 'Command', 'StockMovementSearchPagedCommand.cs'));
   for (const p of params(m2)) assert.ok(ledger.includes(p), `M2 param ${p} không có ở lệnh BE`);
-  assert.deepEqual(params(m2).sort(), ['productId', 'source', 'type', 'warehouseId']);
+  assert.deepEqual(params(m2).sort(), ['createdUser', 'operationGroup', 'productId', 'warehouseId']);
   const recon = csProps(join(BE, 'Application', 'Command', 'StockReconciliationSearchCommand.cs'));
   for (const p of params(m5)) assert.ok(recon.includes(p), `M5 param ${p} không có ở lệnh BE`);
   assert.deepEqual(params(m5).sort(), ['productId', 'type', 'warehouseId']);
@@ -136,11 +136,19 @@ test('M2 / M5 / M7: `param` của ô lọc ⊂ thuộc tính lệnh tìm của B
   for (const p of params(m7)) assert.ok(integ.includes(p), `M7 param ${p} không có ở lệnh BE`);
   assert.ok(m7.includes("params['date']") && integ.includes('date'));
   for (const p of ['dateFrom', 'dateTo']) assert.ok(ledger.includes(p) && recon.includes(p), `khoảng ngày ${p}`);
-  for (const k of ['warehouseName_find', 'type_find', 'isAuto_find']) assert.ok(m2Html.includes(`@case ('${k}')`), `M2 #findTpl ${k}`);
-  for (const k of ['warehouseName_find', 'type_find']) assert.ok(m5Html.includes(`@case ('${k}')`), `M5 #findTpl ${k}`);
-  assert.ok(m7Html.includes("@case ('checkCode_find')"));
+  // M2: ô lọc do LÕI vẽ với danh sách nạp sẵn (dev chốt 2026-12-13) — không ô tìm qua API, không #findTpl tự viết.
+  assert.doesNotMatch(m2Html, /_find'|headerFind/);
+  assert.doesNotMatch(m2 + m5, /select-api|findSelectApi|SearchFilterProducts/);
+  for (const p of ['productId', 'warehouseId', 'operationGroup', 'createdUser']) assert.match(m2, new RegExp(`find: \\{ type: 'select', (?:multi: true, )?param: '${p}', items: \\(\\) => this\\.\\w+ \\}`), `M2 ô lọc ${p}`);
+  assert.match(m2, /col\('date', \{[^}]*find: findDateRange\(\{ compact: true \}\) \}/);
+  assert.match(m2, /this\.service\.filterOptions\(\)/);
+  // M5 «Kho» / «Loại», M7 «Kiểm»: ô lọc chọn của LÕI với danh sách nạp sẵn — không #findTpl tự viết.
+  assert.doesNotMatch(m5Html + m7Html, /_find'|headerFind|findTpl/);
+  assert.match(m5, /find: \{ type: 'select', multi: true, param: 'warehouseId', items: \(\) => this\.warehouseFilterOptions \}/);
+  assert.match(m5, /find: \{ type: 'select', param: 'type', items: \(\) => this\.typeOptions \}/);
+  assert.match(m7, /find: \{ type: 'select', param: 'checkCode', isNumber: false, items: \(\) => this\.checkOptions \}/);
   for (const c of [m2, m5]) assert.match(c, /searchPage\(\): void \{\s*this\.rangeInvalid = dateRangeInvalid\([^)]*\);\s*if \(this\.rangeInvalid\) \{[\s\S]*?return;\s*\}\s*super\.searchPage\(\);/);
-  assert.match(m2, /initStatusChips\(\{ param: 'type', multi: true \}, \(\) => this\.typeOptions, \(p\) => this\.service\.count\(p\)\)/);
+  assert.match(m2, /initStatusChips\(\{ param: 'operationGroup', multi: true \}, \(\) => this\.groupOptions, \(p\) => this\.service\.count\(p\)\)/);
   assert.doesNotMatch(m5 + m7, /initStatusChips/, 'M5 / M7 không chip (UI-12-05-2)');
   assert.match(m5, /return this\.service\.searchReconciliation\(/);
   assert.match(m7, /return this\.service\.searchIntegrity\(/);
@@ -201,8 +209,10 @@ test('DTO FE = DTO BE (đủ trường); enum FE = enum BE', () => {
   const collector = raw(BE, 'Application', 'StockIntegrityCollector.cs');
   const checks = ['CheckWrongDate', 'CheckPendingCount', 'CheckNegative', 'CheckMismatch'].map((c) => new RegExp(`${c} = "([^"]+)"`).exec(collector)[1]);
   assert.match(model, new RegExp(`STOCK_INTEGRITY_CHECKS = \\[${checks.map((c) => `'${c}'`).join(', ')}\\] as const`));
-  const rules = raw(BE, 'Application', 'StockRules.cs');
-  assert.match(model, new RegExp(`STOCK_SOURCE = \\{ Manual: ${/SourceManual = (\d+)/.exec(rules)[1]}, Auto: ${/SourceAuto = (\d+)/.exec(rules)[1]} \\}`));
+  for (const [name, file] of [['STOCK_OPERATION', 'EStockOperation'], ['STOCK_OPERATION_GROUP', 'EStockOperationGroup']]) {
+    const members = Object.entries(csEnum(join(domain, `${file}.cs`), file)).map(([k, v]) => `${k}: ${v}`).join(', ');
+    assert.match(model, new RegExp(`${name} = \\{ ${members} \\}`), name);
+  }
 });
 
 test('lối sửa của BE trỏ route CÓ THẬT ở main.routes.ts và có trong danh sách cho phép', () => {
@@ -233,7 +243,18 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu lỗi KHỚP câu m
   const viKeys = new Set(leaves(vi).map((k) => k));
   const all = [service, util, m1, m1Html, m2, m2Html, m3, m3Html, m4, m4Html, m5, m5Html, m6, m7, m7Html, m8, tabs];
   for (const k of usedKeys(...all)) assert.ok(viKeys.has(k), `thiếu khoá ${k}`);
-  for (const prefix of ['levels', 'types', 'sources', 'sourceKinds', 'issueLevels']) assert.ok(vi.stock[prefix]['0'], `danh mục ${prefix}`);
+  for (const prefix of ['levels', 'types', 'operations', 'operationGroups', 'sourceKinds', 'issueLevels']) assert.ok(vi.stock[prefix]['0'], `danh mục ${prefix}`);
+  for (const [prefix, file] of [['operations', 'EStockOperation'], ['operationGroups', 'EStockOperationGroup']]) {
+    assert.deepEqual(vi.stock[prefix], csEnumDisplay(join(BE, 'Domain', `${file}.cs`)), `nhãn ${prefix} = BE`);
+  }
+  // Khoá ghép từ mã kiểm / loại chứng từ không lộ ra ở usedKeys ⇒ kiểm riêng.
+  const collectorSrc = raw(BE, 'Application', 'StockIntegrityCollector.cs');
+  for (const c of ['CheckWrongDate', 'CheckPendingCount', 'CheckNegative', 'CheckMismatch']) {
+    const code = new RegExp(`${c} = "([^"]+)"`).exec(collectorSrc)[1];
+    assert.ok(vi.stock.checks[code], `tên kiểm ${code}`);
+    assert.doesNotMatch(vi.stock.checks[code] + en.stock.checks[code], /NA-\d|[A-Z]{2,}_[A-Z]/, `tên kiểm ${code} không chứa mã`);
+  }
+  for (const kind of ['transfer', 'count', 'transaction']) assert.match(vi.stock.documents[kind], /\{\{id\}\}/, `chứng từ ${kind}`);
   const rules = raw(BE, 'Application', 'StockRules.cs');
   const tr = raw(BE, 'Application', 'StockTransferRules.cs');
   const msg = (src, name) => new RegExp(`${name} = "([^"]+)"`).exec(src)[1];
@@ -259,4 +280,93 @@ test('tệp mẫu HTML không còn chỗ giữ chỗ khuôn (`{{` lạc, `${`)',
     assert.equal((html.match(/\{\{/g) ?? []).length, (html.match(/\}\}/g) ?? []).length);
   }
   assert.ok(existsSync(join(DIR, 'integrity-detail', 'stock-integrity-detail.component.html')));
+});
+
+test('M2: thứ tự cột; Người ghi hai dòng có giờ ghi, Ghi lúc ẩn mặc định; tổng bề rộng vừa màn 1366; khoá lưu cấu hình MỚI; cột số canh phải', () => {
+  const columns = [...m2.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].map((x) => [x[1], x[2]]);
+  assert.deepEqual(columns.map((x) => x[0]), ['date', 'productName', 'warehouseName', 'operation', 'document', 'stockChange', 'createdDate', 'createdUser', 'note']);
+  assert.deepEqual(columns.filter((x) => x[1].includes('hidden: true')).map((x) => x[0]), ['createdDate', 'note']);
+  // Giờ ghi phải THẤY được: cột ẩn dùng ô ngày-giờ; ô «Người ghi» vẽ dòng phụ dd/MM/yyyy HH:mm (ô createdDate của lõi chỉ vẽ ngày).
+  assert.match(m2, /col\('createdDate', \{ width: '\d+px', hidden: true, cell: cellDateTime\(\) \}\)/);
+  assert.doesNotMatch(m2, /cellCreatedDate/);
+  const creatorCell = /@case \('createdUser'\) \{[\s\S]*?\n    \}/.exec(m2Html)?.[0] ?? '';
+  assert.match(creatorCell, /class="g-stack"/);
+  assert.match(creatorCell, /'stock\.systemUser' \| translate/);
+  assert.match(creatorCell, /\{\{ element\.createdDate \| date: 'dd\/MM\/yyyy HH:mm' \}\}/);
+  // Khung bảng ở 1366 ~1055px: tổng bề rộng cột hiện mặc định + STT 50 + cột tác vụ ~82 không được vượt.
+  const shown = columns.filter((x) => !x[1].includes('hidden: true')).map((x) => Number(/width: '(\d+)px'/.exec(x[1])?.[1] ?? Number.NaN));
+  assert.ok(shown.every((w) => w > 0), 'mọi cột hiện mặc định khai bề rộng');
+  assert.ok(shown.reduce((a, b) => a + b, 0) + 50 + 82 <= 1055, `tổng bề rộng ${shown.reduce((a, b) => a + b, 0) + 132}`);
+  assert.match(m2, /col\('productName', \{[^}]*sticky: true/);
+  assert.match(m2, /tableColumnSettingKey = 'StockMovementV3'/);
+  const transfer = read(DIR, '..', 'stock-transfer', 'stock-transfer.component.ts');
+  for (const [source, keys] of [[m1, ['stock', 'minimumInventory', 'maximumInventory']], [m2, ['stockChange']], [m5, ['quantity', 'itemQuantity']], [transfer, ['quantity']]]) {
+    for (const k of keys) assert.match(source, new RegExp(`col\\('${k}', \\{[^}]*align: 'right'`), `canh phải ${k}`);
+  }
+  assert.doesNotMatch(m1, /minDecimals/, 'không bù số 0');
+});
+
+test('M1 nút trang «Nhập kho»; M2 menu trang «Phiếu kiểm kê» và cột Chứng từ mở đúng đích theo quyền', () => {
+  assert.match(m1, /pageBtn\('add_box', this\.translate\.instant\('stock\.receive'\), \(\) => this\.openNewReceive\(\), \{ role: this\.roleKey\.Receive, primary: true, out: true \}\)/);
+  assert.match(m1, /openNewReceive\(\): void \{\s*super\.openEditDialog\(StockReceiveFormComponent, null, 'dialog-md'\);\s*\}/);
+  assert.match(m2, /pageBtn\('fact_check', this\.translate\.instant\('stock\.countSlips'\), \(\) => this\.openCounts\(\)/);
+  assert.match(m2Html, /@case \('document'\)/);
+  assert.match(m2, /canOpenDocument/);
+  assert.match(m2, /documentRoleKey\(this\.roleContext, /);
+});
+
+test('M2: đóng hộp «Nhập kho» / «Chuyển kho» ⇒ đọc lại danh sách ô lọc (người ghi / sản phẩm mới) cùng lưới', () => {
+  assert.match(m2, /reloadAfterWriteDialog = \(\): void => \{\s*if \(this\.viewGone\) return;\s*this\.filterOptionsSubscription\?\.unsubscribe\(\);\s*this\.filterOptionsLoaded = false;\s*this\.searchPage\(\);\s*\};/);
+  assert.match(m2, /super\.openEditDialog\(StockReceiveFormComponent, null, 'dialog-md', this\.reloadAfterWriteDialog\);/);
+  assert.match(m2, /super\.openEditDialog\(StockTransferFormComponent, null, 'dialog-lg', this\.reloadAfterWriteDialog, extra\)/);
+});
+
+test('M3: tiêu đề dùng tên Nghiệp vụ (cùng cột lưới); «Số lượng» dùng dấu trừ như «Thay đổi tồn»', () => {
+  assert.match(m3, /const kind = operation === null \|\| operation === undefined \? `stock\.types\.\$\{row\?\.type \?\? 0\}` : `stock\.operations\.\$\{operation\}`;/);
+  assert.match(m3, /row\('quantity', minusNumber\(dto\.quantity, number\)\)/);
+});
+
+test('M4 «Nhập và nhập tiếp»: nút chiếu vào chân hộp chạy luồng «lưu và thêm mới» của lõi; form về lượt kế tiếp; không tự đặt focus', () => {
+  assert.match(m4Html, /<g-dialog-footer #footer [^\n]*\[hideSaveNew\]="true"/);
+  const button = /<g-button ng-right[\s\S]*?<\/g-button>/.exec(m4Html)?.[0] ?? '';
+  assert.match(button, /\[roles-is\]="data\.roleKey\.Receive"/);
+  assert.match(button, /\(click\)="footer\.save\(1\)"/);
+  assert.match(button, /\[loading\]="footer\.isProcess\.saveAndNew"/);
+  assert.match(button, /\[disabled\]="footer\.isProcess\.saveAndClose \|\| footer\.busy \|\| form\.pending"/);
+  assert.match(button, /'stock\.receiveNext' \| translate/);
+  assert.match(m4, /afterResetForNext\(\): void \{[^}]*this\.form\.patchValue\(nextEntryValues\(this\.sentWarehouseId, this\.systemDate\)\);/);
+  assert.match(m4, /this\.sentWarehouseId = idOrNull\(raw\.warehouseId\);/);
+  assert.doesNotMatch(m4, /\.focus\(/);
+});
+
+test('M7 / M8: không mã kỹ thuật trên màn; không nút «Làm mới» riêng — biểu tượng làm mới của lưới đọc lại ngày hệ thống', () => {
+  assert.doesNotMatch(m7 + m8, /col\('issueCode'|field: 'issueCode'|row\.issueCode/);
+  assert.match(m7Html, /@case \('checkCode'\)/);
+  assert.match(m7, /checkNameKey\(/);
+  assert.match(m8, /checkNameKey\(/);
+  assert.doesNotMatch(m7Html, /stock\.refresh|icon="refresh"[^>]*\(click\)="refresh\(\)"/);
+  assert.match(m7, /override headerActions = \{ action: \[\{ icon: 'refresh', tooltip: 'Tải lại', click: \(\) => this\.refresh\(\) \}\] \};/);
+  assert.match(m7, /refresh\(\): void \{[^}]*this\.contextLoaded = false;[^}]*this\.loadContext\(\);/);
+});
+
+test('chuyển kho (#40) mở TẠI CHỖ từ Tồn kho và Sổ biến động: điền sẵn sản phẩm + kho của dòng, quyền theo StockTransfer; dòng chuyển kho mở được phiếu', () => {
+  assert.match(m1, /rowBtn\('swap_horiz', \(el: StockInventoryDTO\) => this\.openTransfer\(el\)[^\n]*show: \(el: StockInventoryDTO\) => receiveAllowed\(el\)/);
+  assert.match(m1, /const prefill = \{ productId: row\.productId, productLabel: productLabel\(row\.productCode, row\.productName\), warehouseId: this\.byWarehouse \? row\.warehouseId \?\? null : null \};/);
+  assert.match(m1, /this\.transferEntry\.openForm\(prefill, \(extra\) => super\.openEditDialog\(StockTransferFormComponent, null, 'dialog-lg', undefined, extra\)\);/);
+  assert.match(m2, /this\.transferEntry\.openForm\(\{\}, \(extra\) => super\.openEditDialog\(StockTransferFormComponent, null, 'dialog-lg', this\.reloadAfterWriteDialog, extra\)\);/);
+  for (const source of [m1, m2]) {
+    assert.doesNotMatch(source, /'stock-transfer'\]/, 'không còn điều hướng sang danh sách phiếu');
+    assert.match(source, /providers: \[StockService, StockTransferService\]/);
+    assert.match(source, /onContextChanged\(change: ContextChange\): void \{\s*this\.transferEntry\.dispose\(\);/);
+  }
+  assert.match(m2, /rowBtn\('swap_horiz', \(el: StockMovementDTO\) => this\.openTransferSlip\(el\), \{[^}]*role: this\.transferEntry\.roleKey\['Detail'\][^}]*show: \(el: StockMovementDTO\) => !!el\.transferId/);
+  assert.match(m3, /if \(row\.transferId && this\.hasRole\(this\.transferEntry\.roleKey\['Detail'\]\)\) actions\.push\(pageBtn\('swap_horiz', this\.translate\.instant\('stock\.viewTransfer'\)/);
+  assert.match(m3, /this\.openEditDialog\(StockTransferDetailComponent, \{ id, date: row\.date \}, 'dialog-lg', \(\) => undefined, extra\)/);
+});
+
+test('hàng tab chung: Tồn kho · Sổ biến động · Chuyển kho · Đối soát kho', () => {
+  const main = tabs.slice(tabs.indexOf('STOCK_MAIN_TABS'), tabs.indexOf('STOCK_RECONCILIATION_TABS'));
+  assert.deepEqual([...main.matchAll(/key: '(stock\.tabs\.\w+)'/g)].map((x) => x[1]), ['stock.tabs.inventory', 'stock.tabs.movement', 'stock.tabs.transfer', 'stock.tabs.reconciliation']);
+  assert.match(main, /path: \['stock-transfer'\]/);
+  assert.match(tabs, /page === 'inventory' \? 0 : page === 'movement' \? 1 : page === 'transfer' \? 2 : 3/);
 });

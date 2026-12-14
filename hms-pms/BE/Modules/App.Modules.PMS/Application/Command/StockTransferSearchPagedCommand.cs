@@ -11,6 +11,12 @@ namespace App.Modules.PMS.Application.Command;
 /// </summary>
 public class StockTransferSearchPagedCommand : BaseSearchPagedCommand
 {
+    /// <summary>Số phiếu (<c>Id</c>, khớp đúng); trống = mọi phiếu.</summary>
+    public int? Id { get; set; }
+
+    /// <summary>Người tạo phiếu (chọn MỘT trong danh sách <c>GetFilterOptions</c>); trống = mọi người.</summary>
+    public int? CreatedUser { get; set; }
+
     /// <summary>Sản phẩm (chọn MỘT); trống = mọi sản phẩm.</summary>
     public int? ProductId { get; set; }
 

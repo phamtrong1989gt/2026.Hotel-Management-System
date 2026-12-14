@@ -1,6 +1,6 @@
 // reconciliation/stock-reconciliation.component.ts — M5 «Đối soát dòng kho tự sinh» (screens.yaml StockReconciliationList, type: list, CHỈ ĐỌC; F-12-05). Route `stock/reconciliation` — trang «Đối soát kho», tab con «Dòng kho tự sinh» (UI-12-05-1).
-// KHÔNG chip (UI-12-05-2), KHÔNG Xuất / Thêm / Sửa / Xoá / Lịch sử (UI-12-05-7). Tìm ở TIÊU ĐỀ CỘT (L4): Ngày (khoảng; Từ > Đến ⇒ báo và không tải — R-12-05-23) · Sản phẩm (chọn qua API) · Kho (chọn nhiều, kèm «(đã ngừng)») ·
-// Loại (Nhập kho / Xuất kho). Nguồn dòng là pill CHỈ HIỂN THỊ, không lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9) + «Xem» (M6); bấm đúp ⇒ M6.
+// KHÔNG chip (UI-12-05-2), KHÔNG Xuất / Thêm / Sửa / Xoá / Lịch sử (UI-12-05-7). Tìm ở TIÊU ĐỀ CỘT (L4): Ngày (khoảng; Từ > Đến ⇒ báo và không tải — R-12-05-23) · Sản phẩm · Kho (chọn nhiều, kèm «(đã ngừng)») ·
+// Loại (Nhập kho / Xuất kho) — ô lọc do lõi vẽ, danh sách nạp sẵn. Nguồn dòng là pill CHỈ HIỂN THỊ, không lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9) + «Xem» (M6); bấm đúp ⇒ M6.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,18 +9,20 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
   BaseMainModuleComponent, TableColumnConfig,
-  col, colStt, colAction, rowBtn, cellText, cellDate, cellPill, findNumber, findDateRange, findSelectApi,
+  col, colStt, colAction, rowBtn, cellText, cellDate, cellPill, findDateRange,
 } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
 import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import {
-  STOCK_CANCELLED_PAGE, STOCK_DECIMALS, STOCK_MOVEMENT_TYPE, STOCK_PAGE_SIZE, STOCK_PRODUCT_FILTER_API, STOCK_ROLE_ACTIONS, STOCK_SOURCE_KIND, StockReconciliationDTO,
+  STOCK_CANCELLED_PAGE, STOCK_DECIMALS, STOCK_MOVEMENT_TYPE, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, STOCK_SOURCE_KIND, StockReconciliationDTO,
 } from '../stock.model';
 import { StockService } from '../stock.service';
-import { WarehouseOption, codeList, dateRangeInvalid, failClosedRoleKeys, formContextOf, idList, warehouseLabel, warehouseOptions, stableList } from '../stock.util';
+import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, formContextOf, warehouseLabel, warehouseOptions } from '../stock.util';
 import { StockTabsComponent } from '../parts/stock-tabs.component';
 import { openSourceTransaction } from '../parts/stock-transaction';
+import { filterOptionsOf } from '../../stock-transfer/stock-transfer.util';
+import type { StockTransferFilterOptionDTO } from '../../stock-transfer/stock-transfer.model';
 import { StockReconciliationDetailComponent } from '../reconciliation-detail/stock-reconciliation-detail.component';
 
 /** Pill Loại của dòng tự sinh (F-12-05 M1: Nhập kho xanh, Xuất kho cam). Chữ Việt nguyên văn + khoá dịch (PILL-01). */
@@ -54,16 +56,18 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('date', { width: '150px', sortable: false, cell: cellDate(), find: findDateRange() }),
-    col('productName', { width: '240px', sortable: false, cell: cellText('strong'), find: findSelectApi(STOCK_PRODUCT_FILTER_API, { param: 'productId' }) }),
-    col('warehouseName', { width: '180px', sortable: false, cell: cellText(), find: { ...findNumber(), param: 'warehouseId' } }),
-    col('type', { width: '130px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { ...findNumber(), param: 'type' } }),
-    col('quantity', { width: '110px', sortable: false, cell: cellText() }),
+    col('productName', { width: '240px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('warehouseName', { width: '180px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
+    // WIDTH-OK: giữ bề rộng đang dùng (cột không đổi khi nhãn đổi).
+    col('type', { width: '130px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { type: 'select', param: 'type', items: () => this.typeOptions } }),
+    col('quantity', { width: '110px', align: 'right', sortable: false, cell: cellText() }),
+    // WIDTH-OK: giữ bề rộng đang dùng cho nhãn dài «Huỷ giao dịch trả hàng».
     col('sourceKind', { width: '190px', sortable: false, cell: cellPill(STOCK_SOURCE_KIND_PILL) }),
     col('transactionId', { width: '130px', sortable: false, cell: cellText() }),
     col('referenceTransactionItemId', { width: '140px', hidden: true, sortable: false, cell: cellText() }),
     col('transactionDate', { width: '150px', hidden: true, sortable: false, cell: cellDate() }),
     col('serviceName', { width: '200px', hidden: true, sortable: false, cell: cellText() }),
-    col('itemQuantity', { width: '140px', hidden: true, sortable: false, cell: cellText() }),
+    col('itemQuantity', { width: '140px', align: 'right', hidden: true, sortable: false, cell: cellText() }),
     col('page', { width: '100px', hidden: true, sortable: false, cell: cellText() }),
     colAction(),
   ];
@@ -77,8 +81,13 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   /** Danh mục tĩnh của Loại (chỉ Nhập kho / Xuất kho — dòng tự sinh). */
   typeOptions: StatusOption[] = [];
 
+  /** Danh sách nạp sẵn của ô lọc Sản phẩm (GET GetFilterOptions). */
+  productFilterOptions: StockTransferFilterOptionDTO[] = [];
+
   private warehousesLoaded = false;
   private warehouseSubscription?: Subscription;
+  private filterOptionsLoaded = false;
+  private filterOptionsSubscription?: Subscription;
 
   constructor(injector: Injector) {
     super(injector, StockService);
@@ -113,7 +122,23 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   /** Lưới đọc SearchReconciliation; nạp danh sách kho cho ô lọc nếu chưa có. */
   override searchPageApi(): Observable<any> {
     this.loadWarehouses();
+    this.loadFilterOptions();
     return this.service.searchReconciliation(this.convertArrayParamsToString(this.params));
+  }
+
+  /** Nạp sản phẩm cho ô lọc (GET GetFilterOptions) một lần mỗi vai trò; thiếu quyền Index thì không gọi. */
+  private loadFilterOptions(): void {
+    if (this.filterOptionsLoaded || (this.filterOptionsSubscription && !this.filterOptionsSubscription.closed) || !this.hasRole(this.roleKey.Index)) return;
+    this.filterOptionsSubscription = this.service.filterOptions().pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
+      next: (res) => {
+        const options = this.responseAdapter.mutation(res).ok ? filterOptionsOf(this.responseAdapter.payload<unknown>(res)) : null;
+        if (!options) return;
+        this.filterOptionsLoaded = true;
+        this.productFilterOptions = options.products;
+        this.cdr.markForCheck();
+      },
+      error: () => undefined,
+    });
   }
 
   /** Nạp danh sách kho (GET GetFormContext) một lần mỗi vai trò; thiếu quyền Index thì không gọi. */
@@ -136,6 +161,9 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
     this.warehouseSubscription?.unsubscribe();
     this.warehousesLoaded = false;
     this.warehouseFilterOptions = [];
+    this.filterOptionsSubscription?.unsubscribe();
+    this.filterOptionsLoaded = false;
+    this.productFilterOptions = [];
     if (change.kind === 'account') {
       const params = this.params as unknown as Record<string, unknown>;
       delete params['productId'];
@@ -143,6 +171,7 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
       this.search();
     } else {
       this.loadWarehouses();
+      this.loadFilterOptions();
     }
   }
 
@@ -157,24 +186,6 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
 
   /** Trang 100 = «Đã huỷ» (F-12-05 M1). */
   isCancelledPage(page: number | null | undefined): boolean { return page === STOCK_CANCELLED_PAGE; }
-
-  /** Giá trị ô lọc. */
-  warehouseValue(): number[] { return stableList(idList((this.params as any)['warehouseId'])); }
-  /** Loại đang lọc (0 Nhập kho · 1 Xuất kho) hoặc null = tất cả. */
-  typeValue(): number | null { const v = codeList((this.params as any)['type']); return v.length ? v[0] : null; }
-
-  /** Ô lọc đóng danh sách / Enter ⇒ tìm. */
-  readonly runSearch = (): void => this.search();
-
-  /** Tên tham số lọc của một cột ở hàng lọc. */
-  findKey(col: any): string {
-    return col?.find?.param || this.getParamKey(col);
-  }
-
-  /** Ghi giá trị một ô lọc vào `params` (khoảng ngày do ô khoảng của lõi giữ Từ ≤ Đến; `searchPage` vẫn chặn khoảng sai trước khi gọi máy chủ). */
-  setFindValue(col: any, value: unknown): void {
-    (this.params as any)[this.findKey(col)] = value;
-  }
 
   /** Nút trang: nút chung của lõi + trợ giúp (không Thêm / Xuất — UI-12-05-7). */
   get pageActions() {

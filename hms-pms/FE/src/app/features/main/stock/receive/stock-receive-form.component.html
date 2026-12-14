@@ -1,5 +1,6 @@
-<!-- receive/stock-receive-form.component.html — M4 «Hộp Nhập kho» (form-dialog create, dialog-md, 5 ô ⇒ HAI nhóm có tiêu đề + icon (UL24); ux/kinds/form-dialog). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
-     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống. Footer: «Nhập kho» + «Đóng» + biểu tượng hợp lệ; KHÔNG Xoá, KHÔNG «Lưu và thêm mới» (UI-12-03-2 — hộp THAO TÁC ghi sổ, không phải hộp thêm / sửa). -->
+<!-- receive/stock-receive-form.component.html — M4 «Hộp Nhập kho» (form-dialog create, dialog-md; UI/UX đợt 4, dev duyệt 2026-12-09: «Hàng nhập» = Sản phẩm · Số lượng | Kho + tồn; «Tuỳ chọn khác» = Ghi chú; thứ tự Tab theo cách gõ). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
+     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống · dòng «Ngày ghi sổ». Footer: «Nhập kho» + «Đóng» + biểu tượng hợp lệ, `[jumpToInvalid]` (nút luôn bấm được; thiếu ô ⇒ hiện lỗi + nhảy tới ô lỗi đầu; khoá chỉ khi đang nạp ngữ cảnh);
+     KHÔNG Xoá. «Nhập và nhập tiếp» (UI-12-03-2, dev chốt 2026-12-13): chạy luồng «lưu và thêm mới» của lõi (`footer.save(1)`); lõi không cho đổi nhãn nút đó ⇒ ẩn nó (`hideSaveNew`) và chiếu nút vào khe `ng-right`. -->
 <g-dialog-header [data]="data" [title]="'stock.modal-create' | translate" icon="add_box" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -22,22 +23,20 @@
     @if (contextState === 'ready' && !systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }
+    <!-- Ngày ghi sổ = ngày hệ thống (ô `expectedDate` khoá cứng, vẫn nằm trong form để gửi) ⇒ dòng chữ, không chiếm nửa hàng như một ô nhập (dev duyệt 2026-12-09). -->
+    @if (systemDate) {
+      <div class="g-note" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock.postingDate' | translate: { date: postingDateText } }}</span></div>
+    }
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">warehouse</mat-icon><span>{{ 'stock.sectionWhere' | translate }}</span></h3>
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'stock.sectionGoods' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
         <ct-select-for-api class="g-col-full" [dataSource]="productApiUrl" valueField="id" nameField="displayName" label="stock.form.productId" placeholder="stock.productPlaceholder"
                            placeholderLabel="stock.productSearch" [required]="true" [filteredOptions]="productOptions$" [selectedValue]="form.get('productId')?.value"
-                           [selectedLabel]="productLabel" [errorText]="productError" (valueChange)="onProductPicked($event)" />
+                           [selectedLabel]="productLabel" [fieldControl]="form.get('productId')" [errorText]="productError" (valueChange)="onProductPicked($event)" />
       </div>
       <div class="g-form-row">
-        <ct-field type="select" [options]="controlOptions.warehouseId" [dataSource]="warehouseChoices" valueField="id" nameField="name" />
-        <ct-field type="date" [options]="controlOptions.expectedDate" />
-      </div>
-    </section>
-    <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'stock.sectionHowMuch' | translate }}</span></h3>
-      <div class="g-form-row g-form-row--1">
         <ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [allowNegative]="true" [currency]="unitName" />
+        <ct-field type="select" [options]="controlOptions.warehouseId" [dataSource]="warehouseChoices" valueField="id" nameField="name" />
       </div>
       <ct-info [options]="stockInfo" layout="inline" [columns]="2" />
       @if (negativeAfter) {
@@ -53,6 +52,9 @@
           <g-button type="text" size="sm" icon="refresh" (click)="loadStock()">{{ 'stock.retry' | translate }}</g-button>
         </div>
       }
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'stock.sectionOther' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
         <ct-textarea [options]="controlOptions.note" [rows]="2">
           <mat-hint align="end">{{ noteLength }}/500</mat-hint>
@@ -61,4 +63,7 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Receive" [saveApi]="saveApi" [saveLabel]="'stock.receive' | translate" saveIcon="add_box" [hideSaveNew]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer #footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Receive" [saveApi]="saveApi" [saveLabel]="'stock.receive' | translate" saveIcon="add_box" [hideSaveNew]="true" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)">
+  <g-button ng-right type="outlined" shape="pill" [roles-is]="data.roleKey.Receive" [loading]="footer.isProcess.saveAndNew"
+            [disabled]="footer.isProcess.saveAndClose || footer.busy || form.pending" (click)="footer.save(1)">{{ 'stock.receiveNext' | translate }}</g-button>
+</g-dialog-footer>

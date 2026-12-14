@@ -1,5 +1,5 @@
-<!-- integrity/stock-integrity.component.html — M7 «Kiểm toàn vẹn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung + tab con (UI-12-05-1). Hàng công cụ: Ngày kiểm (ô sm) + «Làm mới» (g-button sm — UL9).
-     #findTpl (`[headerFind]`, khoá `<cột>_find`): Mã kiểm chọn MỘT trong bốn mã. #cellTpl: Thông điệp cắt một dòng có `title` · Người thực hiện («Không xác định» khi trống); cột khác <g-cell>. -->
+<!-- integrity/stock-integrity.component.html — M7 «Kiểm toàn vẹn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung + tab con (UI-12-05-1). Hàng công cụ: Ngày kiểm (ô sm); làm mới = biểu tượng của lưới.
+     Ô lọc Kiểm do LÕI vẽ: chọn MỘT trong bốn (chữ là tên, giá trị là mã). #cellTpl: Kiểm hiện TÊN · Thông điệp cắt một dòng có `title` · Người thực hiện («Không xác định» khi trống); cột khác <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.integrity.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
@@ -11,6 +11,9 @@
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
+    @case ('checkCode') {
+      <span class="g-text--strong" [attr.title]="checkName(element)">{{ checkName(element) }}</span>
+    }
     @case ('message') {
       <span class="g-text--truncate" [attr.title]="element.message">{{ element.message }}</span>
     }
@@ -26,18 +29,6 @@
     }
   }
 </ng-template>
-<ng-template #findTpl let-col="col">
-  @switch (col.key) {
-    @case ('checkCode_find') {
-      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="checkOptions"
-        [ngModel]="params['checkCode']" (ngModelChange)="setCheckCode($event)"></ct-select-for-storage>
-    }
-    @default {
-      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
-        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-    }
-  }
-</ng-template>
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'rule'" [title]="'stock.integrity.title' | translate" />
@@ -45,15 +36,15 @@
     @if (contextLoaded && !systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }
-    <div class="g-cluster g-cluster--center">
+    <!-- Hàng công cụ = lưới 4 cột của lõi (g-form-row--4): trước đây cụm flex-wrap khiến ô ngày kéo hết bề rộng (UI/UX đợt 4, 2026-12-09). -->
+    <div class="g-form-row g-form-row--4 g-mb-2">
       <ct-date class="input-sm mb-0" label="stock.integrity.checkDate" [ngModel]="dateValue" [maxDate]="maxDate!" [disabled]="dateLocked" (ngModelChange)="setDate($event)" />
-      <g-button type="outlined" size="sm" icon="refresh" [disabled]="!systemDate" (click)="refresh()">{{ 'stock.refresh' | translate }}</g-button>
-      @if (currentStateNote) {
-        <span class="g-field__note g-m-0">{{ 'stock.integrity.currentStateNote' | translate }}</span>
-      }
     </div>
+    @if (currentStateNote) {
+      <p class="g-field__note g-m-0">{{ 'stock.integrity.currentStateNote' | translate }}</p>
+    }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock.integrity.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock.integrity.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

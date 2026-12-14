@@ -1,13 +1,14 @@
 // stock-transfer.util.ts — HÀM THUẦN của module Chuyển kho (không Angular / DOM ⇒ chạy được trong node test). Luật theo F-12-07; máy chủ kiểm lại mọi điều ở đây.
-// Ngày chỉ-NGÀY và mã RequestId DÙNG LẠI của module Khoá phòng (cùng luật, không chép bản mới).
+// Ngày chỉ-NGÀY dùng lại của module Khoá phòng; chữ «Người tạo» trùng tên dùng lại của module Ca làm việc; mã RequestId theo ý định = `RequestIntent` dùng chung (features/shared).
 
-import { formatDmy, newRequestId, toDateOnlyString, dateOnlyToDate } from '../room-block/room-block.util';
+import { formatDmy, toDateOnlyString, dateOnlyToDate } from '../room-block/room-block.util';
+import { userFilterOptions } from '../shift/shift.util';
 import {
-  STOCK_TRANSFER_DECIMALS, STOCK_TRANSFER_NOTE_MAX, STOCK_TRANSFER_QUANTITY_MAX, STOCK_TRANSFER_RESULT, STOCK_TRANSFER_MOVEMENT,
-  CreateStockTransferPayload, StockTransferDTO, StockTransferFormContextDTO, StockTransferMovementDTO, StockTransferStockDTO, StockTransferWarehouseDTO,
+  STOCK_TRANSFER_DECIMALS, STOCK_TRANSFER_NOTE_MAX, STOCK_TRANSFER_QUANTITY_MAX, STOCK_TRANSFER_RESULT, STOCK_TRANSFER_MOVEMENT, STOCK_TRANSFER_ROLE_ACTIONS,
+  CreateStockTransferPayload, StockTransferDTO, StockTransferFilterOptionDTO, StockTransferFormContextDTO, StockTransferMovementDTO, StockTransferStockDTO, StockTransferWarehouseDTO,
 } from './stock-transfer.model';
 
-export { formatDmy, newRequestId, toDateOnlyString, dateOnlyToDate };
+export { formatDmy, toDateOnlyString, dateOnlyToDate };
 
 /** Giá trị thô của form hộp «Chuyển kho». */
 export interface TransferFormValues {
@@ -41,7 +42,7 @@ function milli(v: number): number {
 export type QuantityError = 'quantityPositive' | 'quantityTooLarge' | 'quantityScale';
 
 /**
- * Kiểm số lượng theo R-12-07-8, đúng MỘT lỗi theo thứ tự: trống / ≤ 0 → vượt 9,999,999.999 → quá 3 chữ số lẻ. KHÔNG làm tròn. Tham số: `v` giá trị ô. Trả về: khoá lỗi hoặc null.
+ * Kiểm số lượng theo R-12-07-8, đúng MỘT lỗi theo thứ tự: trống / ≤ 0 → vượt 9.999.999,999 → quá 3 chữ số lẻ. KHÔNG làm tròn. Tham số: `v` giá trị ô. Trả về: khoá lỗi hoặc null.
  */
 export function quantityError(v: unknown): QuantityError | null {
   const n = numberOrNull(v);
@@ -64,10 +65,10 @@ export function quantityMessageOfRejection(coreKey: unknown): string | null {
   }
 }
 
-/** Số trong CÂU thông báo: bất biến «1,234.5» như máy chủ và câu nguồn của F-12-07; trống ⇒ ''. */
+/** Số trong CÂU thông báo: kiểu Việt Nam «1.234,5» như máy chủ (R-12-07-8), không theo ngôn ngữ máy; trống ⇒ ''. */
 export function sentenceNumber(v: unknown): string {
   const n = numberOrNull(v);
-  return n === null ? '' : new Intl.NumberFormat('en-US', { maximumFractionDigits: STOCK_TRANSFER_DECIMALS }).format(n);
+  return n === null ? '' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: STOCK_TRANSFER_DECIMALS }).format(n);
 }
 
 /** Thiếu hàng: số lượng HỢP LỆ lớn hơn tồn kho nguồn (kể cả tồn 0 hoặc âm) — R-12-07-10. Chưa biết tồn ⇒ false (nút khoá bằng đường khác). */
@@ -105,6 +106,23 @@ export function warehouseOptions(warehouses: readonly StockTransferWarehouseDTO[
 /** Kho nguồn điền sẵn = Kho chính (R-12-07-5); không có ⇒ null. */
 export function defaultSourceId(warehouses: readonly StockTransferWarehouseDTO[]): number | null {
   return warehouses.find((w) => w.isMain)?.id ?? null;
+}
+
+/** Kho nguồn khi mở hộp: kho nơi gọi đưa vào (dòng Tồn kho đang xem theo từng kho) đè Kho chính; không có / không còn trong danh sách ⇒ Kho chính. */
+export function initialSourceId(warehouses: readonly StockTransferWarehouseDTO[], preferredId: unknown): number | null {
+  const preferred = idOrNull(preferredId);
+  return preferred !== null && warehouses.some((w) => w.id === preferred) ? preferred : defaultSourceId(warehouses);
+}
+
+/**
+ * Kho đích điền sẵn (R-12-07-6): ĐÚNG MỘT kho đang Sử dụng khác kho nguồn và ô đích đang trống / trùng nguồn ⇒ kho đó; còn lại null = không đụng tới lựa chọn của người dùng.
+ */
+export function autoTargetId(warehouses: readonly StockTransferWarehouseDTO[], fromId: unknown, toId: unknown): number | null {
+  const from = idOrNull(fromId);
+  const to = idOrNull(toId);
+  if (from === null || (to !== null && to !== from)) return null;
+  const others = warehouses.filter((w) => w.isActive && w.id !== from);
+  return others.length === 1 ? others[0].id : null;
 }
 
 /** Đủ kho để chuyển (R-12-07-30): ít nhất hai kho và ít nhất một kho đang Sử dụng làm đích. */
@@ -164,36 +182,10 @@ export function buildTransferPayload(raw: TransferFormValues, expectedDate: stri
   };
 }
 
-// ─── RequestId theo ý định, sống qua tải lại trang (R-12-07-19) ───
+// ─── RequestId theo ý định, sống qua tải lại trang (R-12-07-19): `RequestIntent` của features/shared ───
 
-/** Một lần chờ (có lần gửi CHƯA rõ kết quả): mã + MỌI «dấu» nội dung đã gửi dưới mã đó + số lần gửi chưa được máy chủ từ chối rõ. */
-export interface PendingTransfer {
-  requestId: string;
-  fingerprints: string[];
-  open: number;
-}
-
-/** Mã của một lần gửi; `ownRepeat` = mã do CHÍNH hộp này sinh và đã gửi ít nhất một lần trước lần này (mã lấy từ kho thì false). */
-export interface TransferAttempt {
-  requestId: string;
-  ownRepeat: boolean;
-}
-
-/** Kho giữ lần chờ qua tải lại trang (phiên trình duyệt có namespace của lõi) — có thể ném khi trình duyệt chặn lưu trữ. */
-export interface PendingStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
-/** Tiền tố khoá lưu lần chờ; khoá đầy đủ theo NGƯỜI DÙNG + đơn vị của vai trò (= khách sạn, A-83). */
+/** Tiền tố khoá lưu lần chờ; khoá đầy đủ theo NGƯỜI DÙNG + đơn vị của vai trò (= khách sạn, A-83). Giữ NGUYÊN chuỗi khoá để lần chờ đã lưu trước đó còn đọc được. */
 export const STOCK_TRANSFER_PENDING_PREFIX = 'stock-transfer:pending:';
-
-/** Số lần chờ tối đa giữ cho một khoá (cũ nhất bị bỏ). */
-export const STOCK_TRANSFER_PENDING_LIMIT = 10;
-
-/** Lần chờ của phiên trang (nguồn đúng khi đóng / mở lại hộp, kể cả khi kho trình duyệt ném). Mất khi tải lại trang — khi đó đọc từ kho. */
-const pageMemory = new Map<string, PendingTransfer[]>();
 
 /**
  * Dấu nội dung NGƯỜI DÙNG chọn: sản phẩm, kho nguồn, kho đích, số lượng, ghi chú (đã chuẩn hoá). KHÔNG gồm `expectedDate` / `expectedStock`: hai giá trị đó đổi chính do lệnh đã ghi,
@@ -209,114 +201,6 @@ export function pendingKey(userId: unknown, departmentId: unknown): string | nul
   const user = String(userId ?? '').trim();
   const department = idOrNull(departmentId);
   return user === '' || user === '0' || department === null ? null : `${STOCK_TRANSFER_PENDING_PREFIX}${user}:${department}`;
-}
-
-/** Đọc các lần chờ từ chuỗi đã lưu; vắng / hỏng ⇒ rỗng, mục thiếu mã hoặc không còn dấu nào bị bỏ. */
-export function parsePendingTransfers(text: string | null | undefined): PendingTransfer[] {
-  if (!text) return [];
-  try {
-    const list = JSON.parse(text) as unknown;
-    if (!Array.isArray(list)) return [];
-    return (list as Array<{ requestId?: unknown; fingerprints?: unknown; open?: unknown } | null>)
-      .flatMap((x) => {
-        const requestId = typeof x?.requestId === 'string' && x.requestId.length <= 64 ? x.requestId : '';
-        const fingerprints = Array.isArray(x?.fingerprints) ? x.fingerprints.filter((f): f is string => typeof f === 'string' && f !== '') : [];
-        const open = typeof x?.open === 'number' && Number.isInteger(x.open) && x.open > 0 ? x.open : 1;   // không rõ ⇒ coi là còn chờ
-        return requestId && fingerprints.length ? [{ requestId, fingerprints, open }] : [];
-      })
-      .slice(-STOCK_TRANSFER_PENDING_LIMIT);
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Ý định chuyển kho của MỘT lần mở hộp (R-12-07-19: mã sinh MỘT lần khi mở hộp, GIỮ khi bấm lại / gửi lại / tải lại, chỉ sinh mới sau Thành công hoặc `ERR-STATE`).
- * Chọn mã cho mỗi lần gửi theo thứ tự: (1) mã hộp đang giữ mà CÒN ĐANG CHỜ — giữ NGUYÊN dù người dùng đổi nội dung (đã ghi thì máy chủ trả phiếu cũ `ERR-DUP`, chưa ghi thì ghi nội dung mới);
- * (2) lần chờ trong phiên có nội dung TRÙNG một dấu đã gửi (hộp mở lại / tải lại trang) — từ đó hộp giữ mã ấy; (3) mã của hộp.
- * Khép (`settle`) khi máy chủ trả kết quả đã lưu (`OK` · `ERR-DUP` · `ERR-STATE`). Bị từ chối RÕ (`reject`) mà mã chưa từng có lần gửi mất kết quả ⇒ bỏ khỏi danh sách chờ (hộp vẫn giữ mã của mình);
- * mất phản hồi / lỗi chung không gọi gì nên mã còn chờ. KHÔNG làm mới / bỏ lần chờ theo dữ liệu đọc lại trước khi gửi.
- * Lần chờ giữ ở trường + bộ nhớ phiên trang; kho trình duyệt chỉ để sống qua tải lại trang (ném thì bỏ qua).
- */
-export class TransferIntent {
-  /** Mã của hộp: sinh khi mở hộp và sau mỗi lần khép. */
-  private ownId: string;
-  /** Mã của hộp đã được gửi ít nhất một lần. */
-  private ownSent = false;
-  /** Mã của lần gửi gần nhất (null = chưa gửi gì); chỉ được dùng lại khi nó vẫn đang chờ. */
-  private heldId: string | null = null;
-  private entries: PendingTransfer[];
-
-  /** Mở hộp: sinh mã và khôi phục các lần chờ của khoá. `memory` / `random` chỉ để test dựng «trang mới» và cố định mã. */
-  constructor(
-    private readonly storage: PendingStorage,
-    private readonly key: string | null,
-    private readonly memory: Map<string, PendingTransfer[]> = pageMemory,
-    private readonly random?: () => string,
-  ) {
-    this.ownId = newRequestId(random);
-    this.entries = this.restore();
-  }
-
-  /** Mã cho lần gửi sắp tới (thứ tự chọn ở chú thích lớp); ghi lần chờ TRƯỚC khi gọi API (mất phản hồi vẫn còn mã). */
-  next(fingerprint: string): TransferAttempt {
-    const held = this.entries.some((e) => e.requestId === this.heldId) ? this.heldId : null;
-    const requestId = held ?? this.entries.find((e) => e.fingerprints.includes(fingerprint))?.requestId ?? this.ownId;
-    const own = requestId === this.ownId;
-    const ownRepeat = own && this.ownSent;
-    if (own) this.ownSent = true;
-    this.heldId = requestId;
-    this.remember(requestId, fingerprint);
-    return { requestId, ownRepeat };
-  }
-
-  /** Khép lần chờ đã RÕ kết quả: bỏ khỏi danh sách; lần gửi sau là ý định MỚI. */
-  settle(requestId: string): void {
-    this.ownId = newRequestId(this.random);
-    this.ownSent = false;
-    this.keep(this.entries.filter((e) => e.requestId !== requestId));
-  }
-
-  /** Máy chủ từ chối RÕ lần gửi này (chắc chắn không ghi): trừ lần gửi đó; không còn lần nào chưa rõ ⇒ bỏ lần chờ. Hộp vẫn giữ mã của mình cho lần gửi sau. */
-  reject(requestId: string): void {
-    this.keep(this.entries.flatMap((e) => (e.requestId !== requestId ? [e] : e.open > 1 ? [{ ...e, open: e.open - 1 }] : [])));
-  }
-
-  /** Ghi một lần gửi: thêm dấu vào lần chờ của mã (giữ vị trí cũ); mã chưa có thì thêm cuối, quá trần bỏ lần chờ cũ nhất. */
-  private remember(requestId: string, fingerprint: string): void {
-    const known = this.entries.find((e) => e.requestId === requestId);
-    if (!known) {
-      this.keep([...this.entries, { requestId, fingerprints: [fingerprint], open: 1 }].slice(-STOCK_TRANSFER_PENDING_LIMIT));
-      return;
-    }
-    const fingerprints = known.fingerprints.includes(fingerprint) ? known.fingerprints : [...known.fingerprints, fingerprint];
-    this.keep(this.entries.map((e) => (e === known ? { requestId, fingerprints, open: e.open + 1 } : e)));
-  }
-
-  /** Khôi phục các lần chờ của khoá: bộ nhớ phiên trang trước, sau đó kho trình duyệt (kho ném / hỏng ⇒ rỗng). */
-  private restore(): PendingTransfer[] {
-    if (this.key === null) return [];
-    const remembered = this.memory.get(this.key);
-    if (remembered) return remembered;
-    try {
-      return parsePendingTransfers(this.storage.getItem(this.key));
-    } catch {
-      return [];
-    }
-  }
-
-  /** Giữ ở trường + bộ nhớ phiên trang rồi chép ra kho (lỗi kho không ảnh hưởng trang đang mở). */
-  private keep(entries: PendingTransfer[]): void {
-    this.entries = entries;
-    if (this.key === null) return;
-    this.memory.set(this.key, entries);
-    try {
-      if (entries.length) this.storage.setItem(this.key, JSON.stringify(entries));
-      else this.storage.removeItem(this.key);
-    } catch {
-      // trình duyệt chặn lưu trữ: chỉ mất khả năng giữ mã qua tải lại trang
-    }
-  }
 }
 
 /** Câu cho lần gửi nhận lại kết quả CŨ: `same` = phiếu đã ghi đúng nội dung đang gửi · `changed` = phiếu đã ghi KHÁC nội dung đang gửi (nội dung này chưa ghi) · `unknown` = phản hồi không kèm phiếu. */
@@ -423,6 +307,31 @@ export function movementRows(movements: readonly StockTransferMovementDTO[] | nu
     quantity: m.quantity,
     change: `${m.stockChange < 0 ? '−' : '+'}${format(Math.abs(m.stockChange))}`,
   }));
+}
+
+/** Hai danh sách của ô lọc nạp sẵn (GET /GetFilterOptions), xếp theo tên. */
+export interface FilterOptions {
+  products: StockTransferFilterOptionDTO[];
+  creators: StockTransferFilterOptionDTO[];
+}
+
+/** Đọc `data` của GetFilterOptions; lạ ⇒ null. Người tạo trùng tên được thêm «(#Id)» (cùng cách của màn Ca làm việc). */
+export function filterOptionsOf(payload: unknown): FilterOptions | null {
+  if (payload === null || typeof payload !== 'object') return null;
+  const p = payload as { products?: unknown; creators?: unknown };
+  if (!Array.isArray(p.products) || !Array.isArray(p.creators)) return null;
+  const byName = (a: StockTransferFilterOptionDTO, b: StockTransferFilterOptionDTO): number => a.name.localeCompare(b.name, 'vi');
+  return {
+    products: [...(p.products as StockTransferFilterOptionDTO[])].sort(byName),
+    creators: userFilterOptions((p.creators as StockTransferFilterOptionDTO[]).map((c) => ({ id: c.id, displayName: c.name }))).sort(byName),
+  };
+}
+
+/** Quyền StockTransfer của vai trò khi mở hộp từ màn của controller KHÁC (Tồn kho, Sổ biến động): hành động chưa có RoleAction ⇒ khoá giả ⇒ nút ẩn (fail-closed, RD-75). */
+export function transferRoleKey(lookup: (action: string) => string | undefined): Record<string, string> {
+  const keys: Record<string, string> = {};
+  for (const action of STOCK_TRANSFER_ROLE_ACTIONS) keys[action] = lookup(action) ?? `__no-role-StockTransfer-${action}__`;
+  return keys;
 }
 
 /** Quyền của controller FAIL-CLOSED (RD-75): hành động khai mà DB chưa có RoleAction nhận khoá giả ⇒ nút ẩn. Chỉ áp khi phần mềm đã đăng ký controller. */

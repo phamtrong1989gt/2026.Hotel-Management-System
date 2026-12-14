@@ -50,13 +50,13 @@ public class StockController : BaseController<StockMovement, IStockService>
     public async Task<APIResponse<List<StockMovementDTO>>> SearchPaged([FromQuery] StockMovementSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
 
-    /// <summary>Hàng chip Loại của M2.</summary>
+    /// <summary>Hàng chip Nghiệp vụ của M2.</summary>
     /// <param name="model">Tham số.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Danh sách chip.</returns>
     [AuthorizePermission("Index")]
     [HttpGet("Count")]
-    public async Task<APIResponse<List<StatusCountDTO<EStockMovementType>>>> Count([FromQuery] StockMovementSearchPagedCommand model, CancellationToken ct)
+    public async Task<APIResponse<List<StatusCountDTO<EStockOperationGroup>>>> Count([FromQuery] StockMovementSearchPagedCommand model, CancellationToken ct)
         => await Service.Count(model, ct);
 
     /// <summary>M3 — xem một dòng sổ.</summary>
@@ -77,14 +77,13 @@ public class StockController : BaseController<StockMovement, IStockService>
     public async Task<APIResponse<List<StockProductOptionDTO>>> SearchProducts([FromQuery] StockProductLookupCommand model, CancellationToken ct)
         => await Service.SearchProducts(model, ct);
 
-    /// <summary>Ô lọc sản phẩm của M2 / M5.</summary>
-    /// <param name="model">Từ khoá.</param>
+    /// <summary>Danh sách nạp sẵn của ô lọc M2 / M5 (Sản phẩm, Người ghi).</summary>
     /// <param name="ct">Token huỷ.</param>
-    /// <returns>Danh sách mục.</returns>
+    /// <returns>Mục ô lọc.</returns>
     [AuthorizePermission("Index")]
-    [HttpGet("SearchFilterProducts")]
-    public async Task<APIResponse<List<StockProductOptionDTO>>> SearchFilterProducts([FromQuery] StockProductLookupCommand model, CancellationToken ct)
-        => await Service.SearchFilterProducts(model, ct);
+    [HttpGet("GetFilterOptions")]
+    public async Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct)
+        => await Service.GetFilterOptions(ct);
 
     /// <summary>Ngày hệ thống + danh sách kho.</summary>
     /// <param name="ct">Token huỷ.</param>

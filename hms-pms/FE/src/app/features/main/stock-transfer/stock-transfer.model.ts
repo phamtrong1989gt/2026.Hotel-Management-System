@@ -12,8 +12,17 @@ export const STOCK_TRANSFER_QUANTITY_MAX = 9999999.999;
 /** Số chữ số thập phân của số lượng / tồn (R-12-07-8, -23). */
 export const STOCK_TRANSFER_DECIMALS = 3;
 
-/** Đường dẫn ô lọc Sản phẩm ở tiêu đề cột (tìm phía máy chủ, tham số `key`): MỌI sản phẩm, kể cả đã ngừng / thôi theo dõi kho (R-12-07-25). Ô chọn của hộp dùng đường khác (`SearchProducts`). */
-export const STOCK_TRANSFER_PRODUCT_FILTER_API = 'api/main/StockTransfer/SearchFilterProducts';
+/** Một mục của ô lọc nạp sẵn (GET /GetFilterOptions): sản phẩm (tên kèm đuôi tình trạng — R-12-07-25) hoặc người tạo phiếu. */
+export interface StockTransferFilterOptionDTO {
+  id: number;
+  name: string;
+}
+
+/** Hai danh sách của ô lọc nạp sẵn (StockTransferFilterOptionsDTO). */
+export interface StockTransferFilterOptionsDTO {
+  products: StockTransferFilterOptionDTO[];
+  creators: StockTransferFilterOptionDTO[];
+}
 
 /** Mã kết quả của lệnh chuyển kho (`data.resultCode`). */
 export const STOCK_TRANSFER_RESULT = {

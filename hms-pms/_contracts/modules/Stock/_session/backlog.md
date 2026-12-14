@@ -5,11 +5,35 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] FE 8 màn M1–M8 (lượt 2 của gen-module, DEV CHỐT 6) · VIBE · FE — xong 2026-12-01 (nợ UI/UX: `ui-debt.md`).
 - [ ] BE `StockService.SearchInventory` so tên cột sắp PHÂN BIỆT hoa / thường sau `ValidateSortBy` (`"ProductName"`, `"Stock"`) — FE đang đổi khoá cột về chữ BE (`inventorySortBy`); nên so `OrdinalIgnoreCase` ở BE · FIX · BE.
 - [ ] Màn Đóng ngày / Mở lại ngày (#NightAudit) chưa mở lối sửa của bốn kiểm kho: `NIGHT_AUDIT_FIX_ROUTES` thiếu `stock`, `stock/movement` (route đã có từ #38) · VIBE · FE (module NightAudit).
-- [ ] Lối tắt «Kiểm kê» (M1 ⋮), «Phiếu kiểm kê» (M2 ⋮ trang), tab #39 và lối sửa `stock-count…` chờ #39 sinh màn · VIBE · FE.
-- [ ] «Chuyển kho» từ M1 chỉ mở màn #40 — hộp #40 chưa nhận sản phẩm / kho điền sẵn (R-12-01-20) · VIBE · FE (module StockTransfer).
+- [ ] Lối tắt «Kiểm kê» (M1 ⋮), «Phiếu kiểm kê» (M2 ⋮ trang), tab #39 và lối sửa `stock-count…` chờ #39 sinh màn · VIBE · FE. (2026-12-13: M2 ⋮ trang «Phiếu kiểm kê» đã có; còn tab #39 trong hàng tab chung.)
+- [x] «Chuyển kho» từ M1 / M2 mở hộp #40 tại chỗ, điền sẵn sản phẩm / kho (R-12-01-20) — xong 2026-12-13 · VIBE · FE.
 - [ ] `g-header` của lõi chưa có khe đặt hàng tab THAY tiêu đề trang (UI-12-01-1) — đang đặt `g-tabs headerOnly` dưới đầu trang · LÕI · FE.
 - [ ] Chế độ `Scan` (XF-33) của bốn kiểm khi MOD-11 có chế độ này (R-12-05-36, 37) · VIBE · BE.
 - [ ] Khung `screens-check` C38 đòi action tên đúng `Count` cho MỌI màn có hàng chip — module có hai hàng chip trên hai tập dữ liệu (M1 Tình trạng, M2 Loại) phải khai `supportActions: Count` cho M1 · LÕI · spec.
 - [ ] Lõi chưa có hàm khoá hàng (chia sẻ / độc quyền, có thời hạn) dùng chung — dùng lại `IStockTransferRowLock` của #40 · LÕI · BE.
 - [ ] Khi outbox / inbox của lõi có (A-55): đổi điểm nối `IFolioStockSink` sang EV-05 / EV-06 thật (quy tắc R-12-05-4…19 không đổi) · VIBE · BE.
+- [ ] (UI/UX đợt 4, 2026-12-09) NỢ LÕI (ghi nhận, không vá ở PMS): (1) `ct-select-for-api` — dải lỗi dưới ô chồng lên nhãn của hàng ô bên dưới; (2) `ct-select-for-api` kèm `[fieldControl]` hiện lỗi `{server}` ngay khi mở hộp (PMS đã đổi sang `{required:{messageKey}}`); (3) bấm nút chính `[jumpToInvalid]` khi chỉ có lỗi cấp NHÓM (group validator) thì không hiện gì — hộp Nhập kho đã có ghi chú giải thích · LÕI · FE.
+- [ ] (UI/UX đợt 4, 2026-12-09) Màn Nhập kho đã chụp ui-snap (probe XANH); các hàng lọc M1 / Toàn vẹn đã chụp sau khi đổi lưới · UI · FE (đã xong, ghi để theo dõi).
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. Chỉ dòng tiêu đề đã vào git, phần còn lại của lượt sửa trước ở tệp đó vẫn chưa commit. · FIX · FE
+- [ ] (2026-12-13) Câu thông báo / nhật ký của Kiểm kê, Nhập kho, cổng toàn vẹn kho còn viết số bất biến «1,234.5» — đã chốt đổi kiểu Việt «1.234,5» (StockTransfer decisions #28). XONG: máy chủ `StockTransferRules.FormatQuantity` (nhật ký Nhập kho / Kiểm kê, câu cổng toàn vẹn kho dùng hàm này); Nhập kho FE `sentenceNumber` + câu vượt trần (FE + `StockRules.MsgQuantityTooLarge`). CÒN (module StockCount): câu «Số đếm phải từ 0 đến 9,999,999.999» ở `StockCountRules.MsgCountInvalid` và `stock-count/i18n/{vi,en}.json` · FIX · BE + FE.
+- [x] (2026-12-13) Ô lọc Sản phẩm của M2 sổ biến động và M5 dòng kho tự sinh: đã đổi sang chọn nạp sẵn (`GetFilterOptions`) — xong 2026-12-13 · FIX · BE + FE + spec.
+
+## Rà UI / thao tác 2026-12-13 (đã nhìn màn thật: .local/ui-snap/review-ton-kho-*) — DEV DUYỆT 2026-12-13 («ok làm đi, thêm cả nút Nhập và nhập tiếp»); CHỜ phiên «Chuyển kho chuẩn core» xong rồi sửa (trùng tệp stock/)
+
+- [x] M1 «Tồn» ép 3 số lẻ: 96 hiện «96,000» — xong 2026-12-13 (UI-12-01-5) · FIX · FE + spec.
+- [x] M2 cột «Nghiệp vụ» + «Chứng từ», chip 4 nhóm — xong 2026-12-13 · VIBE · BE + FE + spec. CÒN để dev cân nhắc: bỏ tab «Dòng kho tự sinh» khi sổ đã đủ thông tin.
+- [x] M2 «Ghi lúc» / «Người ghi» hiện mặc định, bỏ «Nguồn» / «Số lượng» / «Loại» khỏi lưới — xong 2026-12-13 · VIBE · FE + spec. (2026-12-14: giờ ghi gộp vào dòng phụ của «Người ghi», decisions #28 chờ dev.)
+- [x] M1 nút trang «Nhập kho» — xong 2026-12-13 · VIBE · FE + spec.
+- [x] «Nhập và nhập tiếp» giữ kho (đảo UI-12-03-2, dev chốt) — xong 2026-12-13 · VIBE · FE + spec.
+- [x] Tab «Kiểm toàn vẹn kho» không còn mã kỹ thuật, bỏ nút «Làm mới» trùng — xong 2026-12-13 · FIX · FE + spec.
+- [x] Cột số canh phải ở M1, M2, M5 và lưới Chuyển kho — xong 2026-12-13 · FIX · FE + spec.
+- [x] Tiêu đề «Tồn» — xong 2026-12-13 · FIX · FE.
+- [x] M2 menu trang «Phiếu kiểm kê» (R-12-02-18) — xong 2026-12-13 · VIBE · FE.
+- [ ] (2026-12-13) CHỜ DEV: `g-dialog-footer` của lõi không cho đổi nhãn nút «Lưu và thêm mới» và không có khe đặt nút phụ TRƯỚC nút chính — «Nhập và nhập tiếp» đang nằm SAU nút «Nhập kho» (khe `ng-right`) · LÕI · FE.
+- [ ] (2026-12-14) CHỜ DEV: nút «Xem giao dịch» (M2 ⋮, M3, M5) hiện cả khi vai trò không có Folio/Detail — R-12-02-18 / UI-12-05-9 nói luôn hiện, R-12-02-26 chỉ cho Chứng từ mở khi có quyền đích; cần chốt một luật · SPEC + FE.
+- [ ] (2026-12-14) CHỜ DEV (DDL phải duyệt): index cho `StockCountLine.StockMovementId` — sổ biến động đọc số phiếu kiểm kê theo cột này · sql · BE.
+- [ ] (2026-12-14) M5 «Dòng kho tự sinh» ở 1366 còn cuộn ngang và ô lọc «Ngày» cắt chữ gợi ý (có từ trước) · VIBE · FE.
+- [ ] (2026-12-14) M1 ô lọc «Tình trạng» còn `#findTpl` tự viết; lint UL21 ở M1 / M7 (`g-mb-2` trên `g-form-row`) chưa sửa vì bỏ đi đổi khoảng cách · FIX · FE.
+- [ ] (2026-12-13) M1 «Làm mới» không đọc lại ngày hệ thống (R-12-01-19) — có từ trước lượt này · FIX · FE.
+- [ ] (2026-12-13) `screens-check` C48: M5 cột Số lượng chưa lọc nâng cao được · VIBE · BE + spec (chờ dev cần). (M2 Ghi lúc / Ghi chú đã khai `advancedExclude` 2026-12-14.)
+- [ ] (2026-12-13) Chưa xem trên trình duyệt: cột / chip / ô lọc mới của M2, liên kết Chứng từ, chân hộp Nhập kho, tab Kiểm toàn vẹn (không chạy `ui-snap` trong lượt) · UI · FE.

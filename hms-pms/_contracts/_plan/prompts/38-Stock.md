@@ -18,6 +18,7 @@ tables:
   - sql-table/Product.sql | chi-doc
   - sql-table/Service.sql | chi-doc
   - sql-table/StockCount.sql | chi-doc
+  - sql-table/StockCountLine.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
   - sql-table/TransactionItem.sql | chi-doc
@@ -51,6 +52,7 @@ Module #38/48 · lớp L9 · loại 🔁 · luồng ✅ (mọi chức năng đã
 - sql-table/Product.sql
 - sql-table/Service.sql
 - sql-table/StockCount.sql
+- sql-table/StockCountLine.sql
 - sql-table/TimeSystem.sql
 - sql-table/Transaction.sql
 - sql-table/TransactionItem.sql

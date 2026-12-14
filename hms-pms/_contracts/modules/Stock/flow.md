@@ -41,7 +41,7 @@ Huỷ và ghi lại (TX-21): Folio ghi giao dịch đảo dấu TRƯỚC (EV-06 
 
 ## 4. Đọc
 - Tồn (M1): GROUP BY `StockMovement` (Date ≤ ngày tra, kho lọc) → ghép sản phẩm R-12-01-5 → Tình trạng R-12-01-13 → lọc / sắp / trang.
-- Sổ (M2, M3), đối soát (M5, M6), kiểm toàn vẹn (M7, M8): chỉ đọc, không khoá, không nhật ký (R-12-01-23, R-12-02-22, R-12-05-42).
+- Sổ (M2, M3), đối soát (M5, M6), kiểm toàn vẹn (M7, M8): chỉ đọc, không khoá, không nhật ký (R-12-01-23, R-12-02-22, R-12-05-42). Sổ suy Nghiệp vụ + Chứng từ cho đúng trang đang đọc: dòng tự sinh ← TransactionItem (giao dịch, số lượng), dòng kiểm kê ← StockCountLine.StockMovementId, dòng chuyển kho ← TransferId (R-12-02-25, 26).
 
 ## 5. Edge cases
 Xem PRD §9; thêm: kho khác khách sạn trong bộ lọc ⇒ «Bộ lọc không hợp lệ.» (HOTEL_MISMATCH, không đọc); Ngày kiểm > ngày hệ thống ⇒ «Bộ lọc không hợp lệ.».

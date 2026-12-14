@@ -50,6 +50,15 @@ public class StockMovementDTO
     /// <summary>Số phiếu chuyển kho (R-12-02-8).</summary>
     public int? TransferId { get; set; }
 
+    /// <summary>Nghiệp vụ tính ra (R-12-02-25); null khi không suy được.</summary>
+    public EStockOperation? Operation { get; set; }
+
+    /// <summary>Giao dịch nguồn của dòng Tự sinh (cột Chứng từ, nút «Xem giao dịch»).</summary>
+    public int? TransactionId { get; set; }
+
+    /// <summary>Số phiếu kiểm kê đã ghi dòng này (cột Chứng từ — R-12-02-26).</summary>
+    public int? StockCountId { get; set; }
+
     /// <summary>Ghi chú.</summary>
     public string? Note { get; set; }
 

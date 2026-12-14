@@ -18,13 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-02 (VIBE) · `fp` = `0acf306e81d861d2`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `67f72f7c64676f13`
 - Đã sinh (2026-11-28, gen-module #40): spec 6 tệp · BE 22 tệp mới + sửa tệp nối chung · FE 12 tệp · test BE module + node 67 ca (sau các vòng sửa review) · script SSO `sso-088` (chưa chạy)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-14, phiên rà tồn kho) Cột «Số lượng» của danh sách phiếu đã canh phải (một thuộc tính ở `stock-transfer.component.ts`); sổ biến động của Stock mở phiếu chuyển và dùng kiểu danh sách lọc của module này (A-192).
+- (2026-12-13) Khởi động lại API PMS (đổi endpoint / tham số lọc / câu số), rồi chụp màn kiểm đợt sửa (decisions #24); review độc lập. KHÔNG làm «Chuyển và tiếp tục», không đổi thứ tự chọn mã (#22).
 - Review độc lập (điều phối) → ghi dòng `row` đầu tiên; kiểm khoá TX-28 trên SQL Server thật.
 
 ## Không đụng

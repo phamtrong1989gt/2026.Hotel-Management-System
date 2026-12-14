@@ -36,11 +36,10 @@ public interface IStockTransferService : IService<StockTransfer>
     /// <returns>Danh sách chọn.</returns>
     Task<APIResponse<List<StockTransferProductOptionDTO>>> SearchProducts(StockTransferProductLookupCommand command, CancellationToken ct = default);
 
-    /// <summary>Hàm làm gì: tìm sản phẩm cho Ô LỌC của danh sách phiếu — MỌI sản phẩm của khách sạn, kể cả đã ngừng sử dụng hoặc thôi theo dõi kho, để tra phiếu cũ (R-12-07-25); nhãn nêu tình trạng. Tham số: từ khoá; token huỷ. Trả về: tối đa 20 sản phẩm theo Mã. Tác dụng phụ: chỉ đọc.</summary>
-    /// <param name="command">Từ khoá.</param>
+    /// <summary>Hàm làm gì: danh sách nạp sẵn của hai Ô LỌC chọn ở danh sách phiếu — MỌI sản phẩm của khách sạn (kể cả đã ngừng / thôi theo dõi kho, để tra phiếu cũ — R-12-07-25) và các người đã tạo phiếu. Tham số: token huỷ. Trả về: hai danh sách. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Danh sách chọn của ô lọc.</returns>
-    Task<APIResponse<List<StockTransferProductOptionDTO>>> SearchFilterProducts(StockTransferProductLookupCommand command, CancellationToken ct = default);
+    /// <returns>Danh sách của hai ô lọc.</returns>
+    Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: ngày hệ thống (VW-01) và danh sách kho cho hộp và hàng lọc. Tham số: token huỷ. Trả về: ngữ cảnh. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="ct">Mã thông báo huỷ.</param>

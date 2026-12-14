@@ -1,5 +1,5 @@
-<!-- form/stock-transfer-form.component.html — M2 «Hộp Chuyển kho» (form-dialog create, dialog-lg, 6 ô ⇒ HAI nhóm có tiêu đề; ux/kinds/form-dialog). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
-     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống · chưa đủ hai kho. Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ; không Xoá, không «Lưu và thêm mới» (UI-12-07-4). -->
+<!-- form/stock-transfer-form.component.html — M2 «Hộp Chuyển kho» (form-dialog create, dialog-lg; UI/UX đợt 4, dev duyệt 2026-12-09: «Hàng chuyển» = Sản phẩm · Số lượng | Kho nguồn | Kho đích + tồn hai kho; «Tuỳ chọn khác» = Ghi chú; thứ tự Tab theo cách gõ). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
+     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống · chưa đủ hai kho · dòng «Ngày ghi sổ». Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ, `[jumpToInvalid]` (nút luôn bấm được; thiếu ô ⇒ hiện lỗi + nhảy tới ô lỗi đầu); không Xoá, không «Lưu và thêm mới» (UI-12-07-4). -->
 <g-dialog-header [data]="data" [title]="'stock-transfer.modal-create' | translate" icon="swap_horiz" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -25,21 +25,22 @@
     @if (contextState === 'ready' && !enough) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>warehouse</mat-icon><span class="g-note__body">{{ 'stock-transfer.notEnoughWarehouses' | translate }}</span></p>
     }
+    <!-- Ngày ghi sổ = ngày hệ thống (ô `expectedDate` khoá cứng, vẫn nằm trong form để gửi) ⇒ dòng chữ, không chiếm nửa hàng như một ô nhập (dev duyệt 2026-12-09). -->
+    @if (contextState === 'loading') {
+      <div class="g-note is-invisible" aria-hidden="true"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock-transfer.postingDate' | translate: { date: '' } }}</span></div>
+    }
+    @if (systemDate) {
+      <div class="g-note" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock-transfer.postingDate' | translate: { date: postingDateText } }}</span></div>
+    }
     <section class="g-fg">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'stock-transfer.sectionGoods' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
         <ct-select-for-api [dataSource]="productApiUrl" valueField="id" nameField="displayName" label="stock-transfer.form.productId" placeholder="stock-transfer.productPlaceholder"
                            placeholderLabel="stock-transfer.productSearch" [required]="true" [filteredOptions]="productOptions$" [selectedValue]="form.get('productId')?.value"
-                           [errorText]="productError" (valueChange)="onProductPicked($event)" />
+                           [selectedLabel]="productLabel" [fieldControl]="form.get('productId')" [errorText]="productError" (valueChange)="onProductPicked($event)" />
       </div>
-      <div class="g-form-row">
+      <div class="g-form-row g-form-row--3">
         <ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [allowNegative]="true" [currency]="unitName" />
-        <ct-field type="date" [options]="controlOptions.expectedDate" />
-      </div>
-    </section>
-    <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">warehouse</mat-icon><span>{{ 'stock-transfer.sectionWarehouses' | translate }}</span></h3>
-      <div class="g-form-row">
         <ct-field type="select" [options]="controlOptions.fromWarehouseId" [dataSource]="sourceOptions" valueField="id" nameField="name" />
         <ct-field type="select" [options]="controlOptions.toWarehouseId" [dataSource]="targetOptions" valueField="id" nameField="name" />
       </div>
@@ -51,6 +52,9 @@
           <g-button type="text" size="sm" icon="refresh" (click)="loadStock()">{{ 'stock-transfer.retry' | translate }}</g-button>
         </div>
       }
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'stock-transfer.sectionOther' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
         <ct-textarea [options]="controlOptions.note" [rows]="2">
           <mat-hint align="end">{{ noteLength }}/500</mat-hint>
@@ -59,4 +63,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-transfer.transfer' | translate" saveIcon="swap_horiz" [hideSaveNew]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-transfer.transfer' | translate" saveIcon="swap_horiz" [hideSaveNew]="true" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />

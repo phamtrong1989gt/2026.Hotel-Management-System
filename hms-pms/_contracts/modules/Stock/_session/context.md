@@ -31,10 +31,10 @@ Kho tối thiểu MOD-12 phần 1 (module #38): xem tồn TÍNH RA từ sổ `St
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
-| Spec | PRD · module · model · api (13 endpoint) · screens (M1–M8) · flow (2026-12-01, lượt 1) | — |
-| BE | `StockService` (.Inventory / .Ledger / .Receive / .Reconciliation) · `StockRules` · `StockFolioSink` (+ `IFolioStockSink` phía Folio) · `StockIntegrityCollector` + 4 kiểm GATE-05 + 1 kiểm GATE-06 · lệnh / DTO · `EStockLevel`, `EStockSourceKind` · `StockSetting` (model + EF + repository) · `GetStockTotalsAsync` · `StockController` · script `sso-106` (chưa chạy) | — |
-| FE | CHƯA — lượt 2 (DEV CHỐT 6) | — |
-| Test | BE `Tests/App.Tests.PMS/Modules/Stock` (xem STATE) | — |
+| Spec | PRD · module · model · api (13 endpoint) · screens (M1–M8) · flow (2026-12-01, lượt 1) | 2026-12-13: Nghiệp vụ / Chứng từ / chip 4 nhóm, `GetFilterOptions`, «Nhập và nhập tiếp», tên kiểm đọc được; thêm `ui-design.md` (yêu cầu UI tích luỹ) — decisions #20–#27 |
+| BE | `StockService` (.Inventory / .Ledger / .Receive / .Reconciliation) · `StockRules` · `StockFolioSink` (+ `IFolioStockSink` phía Folio) · `StockIntegrityCollector` + 4 kiểm GATE-05 + 1 kiểm GATE-06 · lệnh / DTO · `EStockLevel`, `EStockSourceKind` · `StockSetting` (model + EF + repository) · `GetStockTotalsAsync` · `StockController` · script `sso-106` | 2026-12-13: `EStockOperation`, `EStockOperationGroup`, sổ đọc `StockCountLine` (chỉ đọc), `CountByOriginAsync` / `GetCreatorIdsAsync`; dùng lại DTO + luật nhãn ô lọc của Chuyển kho |
+| FE | 8 màn M1–M8 (lượt 2, 2026-12-01; `features/main/stock`) | 2026-12-13: cột M2 theo thứ tự dev duyệt (khoá `StockMovementV3` từ 2026-12-14: giờ ghi ở dòng phụ «Người ghi», vừa 1366; ô lọc Ngày bản gọn; decisions #28, #29), `parts/stock-document.ts`, «Nhập và nhập tiếp», nút «Nhập kho» ở M1, cột số canh phải |
+| Test | BE `Tests/App.Tests.PMS/Modules/Stock` (xem STATE) | 2026-12-13: thêm ca Nghiệp vụ / Chứng từ / chip / người ghi / cách ly khách sạn; FE `scripts/tests/stock-{util,wiring}.test.mjs` |
 
 ## Điểm nối dùng chung đã sửa
 
@@ -45,6 +45,7 @@ Kho tối thiểu MOD-12 phần 1 (module #38): xem tồn TÍNH RA từ sổ `St
 - `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — `DbSet<StockSetting>`.
 - `BE/Modules/App.Modules.PMS/Persistence/{IStockMovementRepository,StockMovementRepository}.cs` — thêm `GetStockTotalsAsync` (+ `StockTotalRow`).
 - `scripts/sql/README.md` — dòng `sso-106`.
+- (2026-12-13) `StockService` nhận thêm `IStockCountLineRepository`; `IStockMovementRepository` đổi `CountByTypeAsync` thành `CountByOriginAsync`, thêm `GetCreatorIdsAsync`; `FE/.../stock-transfer/stock-transfer.component.ts` — MỘT thuộc tính `align: 'right'` ở cột Số lượng.
 
 ## Việc còn mở
 

@@ -1,5 +1,5 @@
 // request-intent.util.ts — HÀM THUẦN dùng chung (không Angular / DOM; test node `scripts/tests/einvoice-provider-util.test.mjs`): `requestId` THEO Ý ĐỊNH của một lệnh ghi (R-09-04-33, R-09-05-19) sống qua đóng / mở lại hộp và tải lại trang.
-// Cùng cách làm đã review của `TransferIntent` (stock-transfer.util.ts, #40), viết chung để module sau không chép lần nữa (chuyển #40 sang bản này: backlog).
+// Cách làm đã review ở hộp «Chuyển kho» (#40), viết chung cho mọi module; #40 dùng bản này từ 2026-12-13 (khoá lưu riêng `stock-transfer:pending:{người dùng}:{khách sạn}`, dựng ở stock-transfer.util).
 // [Bảo mật] «Dấu» nội dung (`fingerprint`) do NƠI GỌI dựng và KHÔNG được chứa giá trị bí mật: kho trình duyệt chỉ giữ mã + dấu.
 
 /** Một lần chờ (có lần gửi CHƯA rõ kết quả): mã + MỌI dấu nội dung đã gửi dưới mã đó + số lần gửi chưa được máy chủ từ chối rõ. */

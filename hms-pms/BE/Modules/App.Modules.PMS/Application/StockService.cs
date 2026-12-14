@@ -36,6 +36,7 @@ public partial class StockService : IStockService
     private readonly ITransactionExecutor _transaction;
     private readonly IUserMappingService _userMapping;
     private readonly StockIntegrityCollector _integrity;
+    private readonly IStockCountLineRepository _countLines;
     private readonly CommandRequestGuard _guard;
 
     /// <summary>
@@ -62,6 +63,7 @@ public partial class StockService : IStockService
     /// <param name="transaction">Bộ chạy giao dịch.</param>
     /// <param name="userMapping">Ánh xạ tên người dùng.</param>
     /// <param name="integrity">Bộ thu vướng (dùng chung với kiểm GATE-05).</param>
+    /// <param name="countLines">Dòng phiếu kiểm kê (MOD-12 #39, CHỈ ĐỌC — số phiếu ở cột Chứng từ).</param>
     public StockService(
         ILogger<StockService> logger,
         IStockMovementRepository movements,
@@ -82,7 +84,8 @@ public partial class StockService : IStockService
         ICurrentUserService currentUser,
         ITransactionExecutor transaction,
         IUserMappingService userMapping,
-        StockIntegrityCollector integrity)
+        StockIntegrityCollector integrity,
+        IStockCountLineRepository countLines)
     {
         _logger = logger;
         _movements = movements;
@@ -103,6 +106,7 @@ public partial class StockService : IStockService
         _transaction = transaction;
         _userMapping = userMapping;
         _integrity = integrity;
+        _countLines = countLines;
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
     }
 
@@ -138,7 +142,7 @@ public partial class StockService : IStockService
     private async Task<bool> ProductValidAsync(int? productId, CancellationToken ct)
         => productId is not { } id || (id > 0 && await _products.AnyAsync(x => x.Id == id, ct));
 
-    /// <summary>Gắn mã / tên sản phẩm, tên + cờ kho và người tạo cho các dòng sổ (một truy vấn mỗi bảng).</summary>
+    /// <summary>Gắn mã / tên sản phẩm, tên + cờ kho, người ghi, Nghiệp vụ và chứng từ (giao dịch nguồn, phiếu kiểm kê) cho các dòng sổ (một truy vấn mỗi bảng).</summary>
     private async Task HydrateMovementsAsync<TDto>(List<TDto>? rows, CancellationToken ct) where TDto : StockMovementDTO
     {
         if (rows is not { Count: > 0 })
@@ -162,7 +166,34 @@ public partial class StockService : IStockService
             }
         }
 
+        await HydrateOriginAsync(rows, ct);
         await _userMapping.MapUserObjectsAsync<TDto, MinApplicationUserDTO>(rows);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: gắn giao dịch nguồn (dòng tự sinh), số phiếu kiểm kê (dòng Điều chỉnh) và Nghiệp vụ (R-12-02-25, 26). Chỉ đọc; không dòng tự sinh / Điều chỉnh thì không truy vấn bảng tương ứng;
+    /// dòng khách sạn khác không thấy (repository có phạm vi) ⇒ trống.
+    /// </summary>
+    private async Task HydrateOriginAsync<TDto>(List<TDto> rows, CancellationToken ct) where TDto : StockMovementDTO
+    {
+        var itemIds = rows.Where(x => x.ReferenceTransactionItemId != null).Select(x => x.ReferenceTransactionItemId!.Value).Distinct().ToList();
+        var items = itemIds.Count == 0 ? [] : (await _items.GetAllAsync(x => itemIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
+        var countedIds = rows.Where(x => x.Type == EStockMovementType.Adjustment).Select(x => x.Id).ToList();
+        var slips = countedIds.Count == 0 ? [] : (await _countLines.GetAllAsync(x => x.StockMovementId != null && countedIds.Contains(x.StockMovementId.Value), ct))
+            .GroupBy(x => x.StockMovementId!.Value).ToDictionary(x => x.Key, x => x.First().StockCountId);
+        foreach (var row in rows)
+        {
+            decimal? itemQuantity = null;
+            if (row.ReferenceTransactionItemId is { } itemId && items.TryGetValue(itemId, out var item))
+            {
+                row.TransactionId = item.TransactionId;
+                itemQuantity = item.Quantity;
+            }
+
+            row.Operation = StockRules.Operation(row.Type, row.IsAuto, row.TransferId, itemQuantity);
+            if (slips.TryGetValue(row.Id, out var slip))
+                row.StockCountId = slip;
+        }
     }
 
     /// <summary>Dòng sổ → DTO (Thay đổi tồn, Nguồn tính ra — R-12-02-6, 7).</summary>

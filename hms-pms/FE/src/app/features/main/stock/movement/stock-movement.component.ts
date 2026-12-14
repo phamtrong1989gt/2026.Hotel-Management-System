@@ -1,8 +1,8 @@
 // movement/stock-movement.component.ts — M2 «Danh sách sổ biến động» (screens.yaml StockMovementList, type: list, CHỈ ĐỌC; F-12-02). Route `stock/movement` — cùng controller Stock (quyền Index / Detail / Receive).
-// Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, quyền Receive — M4), «Chuyển kho» (viền, #40 — UI-12-02-5), nút chung của lõi, trợ giúp. KHÔNG Xuất / Lịch sử / chọn dòng (UI-12-02-9).
-// Hàng chip Loại có số đếm qua Count (UI-12-02-3). Tìm ở TIÊU ĐỀ CỘT (R-12-02-11, 14): Ngày (khoảng) · Sản phẩm (chọn một, tìm qua API — mọi sản phẩm kể cả đã tắt theo dõi) · Kho (chọn nhiều, kèm «(đã ngừng)») ·
-// Loại (đồng bộ chip) · Nguồn (Thủ công / Tự sinh). Từ > Đến ⇒ lỗi dưới ô ngày và KHÔNG gọi máy chủ (R-12-02-12). Thay đổi tồn có dấu rõ, không tô đỏ (UI-12-02-7).
-// Cột tác vụ: «Xem» (M3) + menu ⋮ «Xem tồn» (M1 lọc sản phẩm) · «Xem giao dịch» (dòng Tự sinh — hộp giao dịch của MOD-08). Bấm đúp ⇒ M3. «Phiếu kiểm kê» (#39) chưa có màn ⇒ chưa có nút (GAP).
+// Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, quyền Receive — M4), «Chuyển kho» (viền, mở hộp của #40 tại chỗ — UI-12-02-5), ⋮ «Phiếu kiểm kê» (R-12-02-18), nút chung của lõi, trợ giúp. KHÔNG Xuất / Lịch sử / chọn dòng (UI-12-02-9).
+// Hàng chip theo bốn nhóm Nghiệp vụ, đếm qua Count (R-12-02-27). Cột (R-12-02-28): Ngày · Sản phẩm (ghim) · Kho · Nghiệp vụ · Chứng từ · Thay đổi tồn · Người ghi (hai dòng: tên + dd/MM/yyyy HH:mm) — vừa màn 1366 không cuộn ngang; «Ghi lúc» và Ghi chú ẩn mặc định. Tìm ở TIÊU ĐỀ CỘT: Ngày (khoảng) · Sản phẩm · Kho (chọn nhiều, kèm «(đã ngừng)») · Nghiệp vụ (đồng bộ chip) · Người ghi — danh sách NẠP SẴN (GetFilterOptions).
+// Từ > Đến ⇒ KHÔNG gọi máy chủ (R-12-02-12). Thay đổi tồn có dấu rõ, không tô đỏ (UI-12-02-7). Chứng từ bấm mở được khi có quyền màn đích (R-12-02-26).
+// Cột tác vụ: «Xem» (M3) + menu ⋮ «Xem tồn» (M1 lọc sản phẩm) · «Xem giao dịch» (dòng Tự sinh — hộp giao dịch của MOD-08) · «Xem phiếu chuyển kho» (dòng có số phiếu, quyền StockTransfer/Detail). Bấm đúp ⇒ M3.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,60 +11,68 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
   BaseMainModuleComponent, TableColumnConfig,
-  col, colStt, colAction, pageBtn, rowBtn, cellText, cellDate, cellUser, cellCreatedDate, cellPill, findNumber, findDateRange, findSelectApi,
+  col, colStt, colAction, pageBtn, rowBtn, cellText, cellDate, cellUser, cellDateTime, cellPill, findDateRange,
 } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
 import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
-import { STOCK_DECIMALS, STOCK_MOVEMENT_TYPE, STOCK_PAGE_SIZE, STOCK_PRODUCT_FILTER_API, STOCK_ROLE_ACTIONS, STOCK_SOURCE, StockMovementDTO } from '../stock.model';
+import { STOCK_DECIMALS, STOCK_OPERATION, STOCK_OPERATION_GROUP, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, StockMovementDTO } from '../stock.model';
 import { StockService } from '../stock.service';
-import { WarehouseOption, codeList, dateRangeInvalid, failClosedRoleKeys, formContextOf, idList, signedChange, warehouseLabel, warehouseOptions, stableList } from '../stock.util';
+import { StockDocumentRef, WarehouseOption, dateRangeInvalid, documentOf, failClosedRoleKeys, formContextOf, signedChange, warehouseLabel, warehouseOptions } from '../stock.util';
 import { StockTabsComponent } from '../parts/stock-tabs.component';
 import { openSourceTransaction } from '../parts/stock-transaction';
+import { documentRoleKey } from '../parts/stock-document';
+import { filterOptionsOf } from '../../stock-transfer/stock-transfer.util';
+import type { StockTransferFilterOptionDTO } from '../../stock-transfer/stock-transfer.model';
 import { StockReceiveFormComponent } from '../receive/stock-receive-form.component';
 import { StockMovementDetailComponent } from '../movement-detail/stock-movement-detail.component';
+import { StockTransferService } from '../../stock-transfer/stock-transfer.service';
+import { StockTransferFormComponent } from '../../stock-transfer/form/stock-transfer-form.component';
+import { StockTransferDetailComponent } from '../../stock-transfer/detail/stock-transfer-detail.component';
+import { StockTransferEntry } from '../../stock-transfer/form/stock-transfer-entry';
 
-/** Pill Loại của sổ (pill xám có biểu tượng — F-12-02 M1). Chữ Việt nguyên văn + khoá dịch (luật PILL-01). */
-export const STOCK_TYPE_PILL = {
-  [STOCK_MOVEMENT_TYPE.Import]: { text: 'Nhập kho', textKey: 'stock.types.0', icon: 'login', color: 'muted' as const },
-  [STOCK_MOVEMENT_TYPE.Export]: { text: 'Xuất kho', textKey: 'stock.types.1', icon: 'logout', color: 'muted' as const },
-  [STOCK_MOVEMENT_TYPE.Adjustment]: { text: 'Điều chỉnh', textKey: 'stock.types.2', icon: 'tune', color: 'muted' as const },
-};
-
-/** Pill Nguồn (Thủ công / Tự sinh) theo `IsAuto` (R-12-02-7). */
-export const STOCK_SOURCE_PILL = {
-  false: { text: 'Thủ công', textKey: 'stock.sources.0', icon: 'edit_note', color: 'muted' as const },
-  true: { text: 'Tự sinh', textKey: 'stock.sources.1', icon: 'autorenew', color: 'muted' as const },
+/** Pill Nghiệp vụ của sổ (pill xám có biểu tượng — R-12-02-25). Chữ Việt nguyên văn + khoá dịch (luật PILL-01). */
+export const STOCK_OPERATION_PILL = {
+  [STOCK_OPERATION.Receive]: { text: 'Nhập hàng', textKey: 'stock.operations.0', icon: 'login', color: 'muted' as const },
+  [STOCK_OPERATION.Sale]: { text: 'Bán hàng', textKey: 'stock.operations.1', icon: 'point_of_sale', color: 'muted' as const },
+  [STOCK_OPERATION.Return]: { text: 'Trả hàng', textKey: 'stock.operations.2', icon: 'undo', color: 'muted' as const },
+  [STOCK_OPERATION.SaleCancelled]: { text: 'Huỷ bán', textKey: 'stock.operations.3', icon: 'remove_shopping_cart', color: 'muted' as const },
+  [STOCK_OPERATION.ReturnCancelled]: { text: 'Huỷ trả hàng', textKey: 'stock.operations.4', icon: 'redo', color: 'muted' as const },
+  [STOCK_OPERATION.TransferOut]: { text: 'Chuyển đi', textKey: 'stock.operations.5', icon: 'north_east', color: 'muted' as const },
+  [STOCK_OPERATION.TransferIn]: { text: 'Chuyển đến', textKey: 'stock.operations.6', icon: 'south_west', color: 'muted' as const },
+  [STOCK_OPERATION.Count]: { text: 'Kiểm kê', textKey: 'stock.operations.7', icon: 'fact_check', color: 'muted' as const },
 };
 
 @Component({
   selector: 'app-stock-movement',
   templateUrl: './stock-movement.component.html',
   imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
-  providers: [StockService],
+  providers: [StockService, StockTransferService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class StockMovementComponent extends BaseMainModuleComponent<StockMovementDTO, StockService> implements OnInit {
   override moduleName = 'Stock';                         // = id adm.RoleController (script sso-106)
-  override tableColumnSettingKey = 'StockMovement';      // khoá lưu cấu hình cột riêng của M2
+  override tableColumnSettingKey = 'StockMovementV3';    // khoá mới: cấu hình cột đã lưu của bản cũ giữ độ rộng / cột hiện cũ (đổi 2026-12-14)
   override modulePrefix = 'stock';
 
   // Cột theo screens.yaml StockMovementList.columns. Máy chủ sắp Id · Date · Type · Quantity · CreatedDate (api.yaml SearchPaged) ⇒ cột khác `sortable: false`.
+  // Bề rộng: mọi cột hiện mặc định phải vừa màn 1366 (khung ~1055–1073px), không cuộn ngang — tổng khai 962 + cột tác vụ ~82 (R-12-02-28).
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('date', { width: '150px', cell: cellDate(), find: findDateRange() }),
+    // Cột hẹp ⇒ ô lọc ngày bản GỌN của lõi (một nút tóm tắt), cùng tham số dateFrom / dateTo.
+    col('date', { width: '108px', cell: cellDate(), find: findDateRange({ compact: true }) }),
     // `param` BẮT BUỘC (lessons #23): cột khai bằng tên hiển thị, không có `param` thì lõi gửi `productName` / `warehouseName` — máy chủ bỏ qua, lọc vô tác dụng.
-    col('productName', { width: '240px', sortable: false, cell: cellText('strong'), find: findSelectApi(STOCK_PRODUCT_FILTER_API, { param: 'productId' }) }),
-    col('warehouseName', { width: '180px', sortable: false, cell: cellText(), find: { ...findNumber(), param: 'warehouseId' } }),
-    col('type', { width: '140px', cell: cellPill(STOCK_TYPE_PILL), find: { ...findNumber(), param: 'type' } }),
-    col('quantity', { width: '120px', cell: cellText() }),
-    col('stockChange', { width: '130px', sortable: false, cell: cellText() }),
-    col('isAuto', { width: '120px', sortable: false, cell: cellPill(STOCK_SOURCE_PILL), find: { ...findNumber(), param: 'source' } }),
-    col('transferId', { width: '130px', hidden: true, sortable: false, cell: cellText() }),
+    col('productName', { width: '170px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('warehouseName', { width: '108px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
+    // WIDTH-OK: khai tay để bảng vừa màn 1366 (lõi tự tính ~148px); nhãn dài nhất «Huỷ trả hàng» ~110px, ô trạng thái không cắt chữ.
+    col('operation', { width: '132px', sortable: false, cell: cellPill(STOCK_OPERATION_PILL), find: { type: 'select', multi: true, param: 'operationGroup', items: () => this.groupOptions } }),
+    col('document', { width: '154px', sortable: false, cell: cellText() }),
+    col('stockChange', { width: '106px', align: 'right', sortable: false, cell: cellText() }),
+    // «Ghi lúc» ẩn mặc định (giờ ghi ở dòng phụ của «Người ghi»); bật ở «Cấu hình cột», vẫn sắp được.
+    col('createdDate', { width: '150px', hidden: true, cell: cellDateTime() }),
+    col('createdUser', { width: '134px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
     col('note', { width: '240px', hidden: true, sortable: false, cell: cellText(undefined, { wrap: true }) }),
-    col('createdUser', { width: '160px', hidden: true, sortable: false, cell: cellUser('createdUserObject') }),
-    col('createdDate', { width: '170px', hidden: true, cell: cellCreatedDate() }),
     colAction(),
   ];
 
@@ -74,17 +82,27 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   /** Danh sách kho cho ô lọc (gồm kho đã ngừng kèm nhãn). */
   warehouseFilterOptions: WarehouseOption[] = [];
 
-  /** Danh mục tĩnh của Loại (chip + ô lọc) và Nguồn (ô lọc). */
-  typeOptions: StatusOption[] = [];
-  sourceOptions: StatusOption[] = [];
+  /** Danh mục tĩnh của bốn nhóm Nghiệp vụ (chip + ô lọc). */
+  groupOptions: StatusOption[] = [];
+
+  /** Danh sách nạp sẵn của ô lọc Sản phẩm và Người ghi (GET GetFilterOptions). */
+  productFilterOptions: StockTransferFilterOptionDTO[] = [];
+  creatorFilterOptions: StockTransferFilterOptionDTO[] = [];
 
   private warehousesLoaded = false;
   private warehouseSubscription?: Subscription;
+  private filterOptionsLoaded = false;
+  private filterOptionsSubscription?: Subscription;
+  private readonly transferEntry: StockTransferEntry;
+  /** Màn đã rời (hộp bị đóng theo) ⇒ không tải lại gì. */
+  private viewGone = false;
 
-  /** Gắn StockService vào lớp nền rồi bật hàng chip Loại (đếm qua GET Count, chọn nhiều). */
+  /** Gắn StockService vào lớp nền rồi bật hàng chip Nghiệp vụ (đếm qua GET Count, chọn nhiều). */
   constructor(injector: Injector) {
     super(injector, StockService);
-    this.initStatusChips({ param: 'type', multi: true }, () => this.typeOptions, (p) => this.service.count(p));
+    this.initStatusChips({ param: 'operationGroup', multi: true }, () => this.groupOptions, (p) => this.service.count(p));
+    this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
+    injector.get(DestroyRef).onDestroy(() => { this.viewGone = true; this.transferEntry.dispose(); });
   }
 
   /** Cỡ trang mặc định 50 (R-12-02-13). */
@@ -92,8 +110,7 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
 
   /** Dựng danh mục tĩnh đã dịch rồi chạy vòng đời lớp nền. */
   override ngOnInit() {
-    this.typeOptions = Object.values(STOCK_MOVEMENT_TYPE).map((id) => ({ id, name: this.translate.instant(`stock.types.${id}`) }));
-    this.sourceOptions = Object.values(STOCK_SOURCE).map((id) => ({ id, name: this.translate.instant(`stock.sources.${id}`) }));
+    this.groupOptions = Object.values(STOCK_OPERATION_GROUP).map((id) => ({ id, name: this.translate.instant(`stock.operationGroups.${id}`) }));
     super.ngOnInit();
   }
 
@@ -114,10 +131,27 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     super.searchPage();
   }
 
-  /** Nạp luôn danh sách kho cho ô lọc nếu chưa có rồi gọi SearchPaged của lớp nền. */
+  /** Nạp luôn danh sách của các ô lọc nếu chưa có rồi gọi SearchPaged của lớp nền. */
   override searchPageApi(): Observable<any> {
     this.loadWarehouses();
+    this.loadFilterOptions();
     return super.searchPageApi();
+  }
+
+  /** Nạp sản phẩm và người ghi cho ô lọc (GET GetFilterOptions) một lần mỗi vai trò; thiếu quyền Index thì không gọi. */
+  private loadFilterOptions(): void {
+    if (this.filterOptionsLoaded || (this.filterOptionsSubscription && !this.filterOptionsSubscription.closed) || !this.hasRole(this.roleKey.Index)) return;
+    this.filterOptionsSubscription = this.service.filterOptions().pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
+      next: (res) => {
+        const options = this.responseAdapter.mutation(res).ok ? filterOptionsOf(this.responseAdapter.payload<unknown>(res)) : null;
+        if (!options) return;
+        this.filterOptionsLoaded = true;
+        this.productFilterOptions = options.products;
+        this.creatorFilterOptions = options.creators.map((c) => (c.id === 0 ? { id: 0, name: this.translate.instant('stock.systemUser') } : c));
+        this.cdr.markForCheck();
+      },
+      error: () => undefined,
+    });
   }
 
   /** Nạp danh sách kho (GET GetFormContext) một lần mỗi vai trò; thiếu quyền Index thì không gọi. */
@@ -135,18 +169,25 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     });
   }
 
-  /** Đổi VAI TRÒ ⇒ khách sạn khác: bỏ lọc theo Id, nạp lại danh sách kho và lưới. «Tải lại tất cả» ⇒ chỉ nạp lại danh sách kho. */
+  /** Đổi VAI TRÒ ⇒ khách sạn khác: bỏ lọc theo Id, nạp lại danh sách của ô lọc và lưới. «Tải lại tất cả» ⇒ chỉ nạp lại danh sách của ô lọc. */
   protected override onContextChanged(change: ContextChange): void {
+    this.transferEntry.dispose();
     this.warehouseSubscription?.unsubscribe();
     this.warehousesLoaded = false;
     this.warehouseFilterOptions = [];
+    this.filterOptionsSubscription?.unsubscribe();
+    this.filterOptionsLoaded = false;
+    this.productFilterOptions = [];
+    this.creatorFilterOptions = [];
     if (change.kind === 'account') {
       const params = this.params as unknown as Record<string, unknown>;
       delete params['productId'];
       delete params['warehouseId'];
+      delete params['createdUser'];
       this.search();
     } else {
       this.loadWarehouses();
+      this.loadFilterOptions();
     }
   }
 
@@ -156,40 +197,42 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   /** Tên kho ở ô lưới (kho đã ngừng kèm «(đã ngừng)»). */
   warehouseText(row: StockMovementDTO): string { return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix); }
 
-  /** Số lượng đúng giá trị lưu, kiểu Việt Nam, tối đa 3 chữ số lẻ. */
-  quantityText(value: number): string { return formatMoneyVi(value, { maxDecimals: STOCK_DECIMALS }); }
-
-  /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7). */
+  /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7), tối đa 3 chữ số lẻ. */
   changeText(value: number): string { return signedChange(value, (n) => formatMoneyVi(n, { maxDecimals: STOCK_DECIMALS })); }
 
-  /** Giá trị ô lọc chọn nhiều (mảng cho `ct-select-for-storage`). */
-  warehouseValue(): number[] { return stableList(idList((this.params as any)['warehouseId'])); }
-  /** Loại đang lọc (mảng mã, có mã 0 Nhập kho) cho ô chọn nhiều — đồng bộ với hàng chip. */
-  typeValue(): number[] { return stableList(codeList((this.params as any)['type'])); }
-  /** Nguồn đang lọc (0 Thủ công · 1 Tự sinh) hoặc null = tất cả. */
-  sourceValue(): number | null { const v = codeList((this.params as any)['source']); return v.length ? v[0] : null; }
+  /** Chứng từ của dòng (phiếu chuyển · phiếu kiểm kê · giao dịch); dòng nhập tay ⇒ null. */
+  documentRef(row: StockMovementDTO): StockDocumentRef | null { return documentOf(row); }
 
-  /** Ô lọc đóng danh sách / Enter ⇒ tìm. */
-  readonly runSearch = (): void => this.search();
+  /** «Phiếu chuyển #n» / «Phiếu kiểm kê #n» / «Giao dịch #n» đã dịch. */
+  documentText(ref: StockDocumentRef): string { return this.translate.instant(`stock.documents.${ref.kind}`, { id: ref.id }); }
 
-  /** Tên tham số lọc của một cột ở hàng lọc. */
-  findKey(col: any): string {
-    return col?.find?.param || this.getParamKey(col);
+  /** Có quyền mở chứng từ ở màn đích (controller khác màn Kho). */
+  canOpenDocument(ref: StockDocumentRef): boolean {
+    return this.hasRole(documentRoleKey(this.roleContext, ref.kind, this.transferEntry.roleKey['Detail']));
   }
 
-  /** Ghi giá trị một ô lọc vào `params` (khoảng ngày do ô khoảng của lõi giữ Từ ≤ Đến; `searchPage` vẫn chặn khoảng sai trước khi gọi máy chủ). */
-  setFindValue(col: any, value: unknown): void {
-    (this.params as any)[this.findKey(col)] = value;
+  /** Bấm ô Chứng từ: phiếu chuyển mở tại chỗ · phiếu kiểm kê mở màn `stock-count?id=` · giao dịch mở hộp của MOD-08. */
+  openDocument(row: StockMovementDTO, ref: StockDocumentRef, event?: Event): void {
+    event?.stopPropagation();
+    if (ref.kind === 'transfer') this.openTransferSlip(row);
+    else if (ref.kind === 'count') void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count'], { queryParams: { id: ref.id } });
+    else this.openTransaction(row);
   }
 
-  /** Nút trang: «Nhập kho» (quyền Receive) · «Chuyển kho» (#40) · nút chung của lõi · trợ giúp (R-12-02-18, 19). */
+  /** Nút trang: «Nhập kho» (quyền Receive) · «Chuyển kho» (#40) · ⋮ «Phiếu kiểm kê» · nút chung của lõi · trợ giúp (R-12-02-18, 19). */
   get pageActions() {
     return [
       pageBtn('add_box', this.translate.instant('stock.receive'), () => this.openReceive(), { role: this.roleKey.Receive, primary: true, out: true }),
       pageBtn('swap_horiz', this.translate.instant('stock.transfer'), () => this.openTransfer(), { out: true, readSafe: true }),
+      pageBtn('fact_check', this.translate.instant('stock.countSlips'), () => this.openCounts(), { readSafe: true }),
       ...this.basePageActions,
       this.baseHelpAction,
     ];
+  }
+
+  /** ⋮ «Phiếu kiểm kê» (R-12-02-18): mở màn phiếu kiểm kê; quyền do màn đó kiểm. */
+  openCounts(): void {
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count']);
   }
 
   /** Cột tác vụ: «Xem» (M3, quyền Detail) + ⋮ «Xem tồn» · «Xem giao dịch» (chỉ dòng Tự sinh — R-12-02-18). */
@@ -202,17 +245,36 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
       rowBtn('receipt_long', (el: StockMovementDTO) => this.openTransaction(el), {
         label: this.translate.instant('stock.viewTransaction'), role: this.roleKey.Detail, out: false, readSafe: true, show: (el: StockMovementDTO) => el.isAuto === true,
       }),
+      rowBtn('swap_horiz', (el: StockMovementDTO) => this.openTransferSlip(el), {
+        label: this.translate.instant('stock.viewTransfer'), role: this.transferEntry.roleKey['Detail'], out: false, readSafe: true, show: (el: StockMovementDTO) => !!el.transferId,
+      }),
     ];
   }
 
-  /** M4 «Nhập kho» (không điền sẵn sản phẩm); nhập xong lớp nền tải lại lưới. */
+  /** Đóng hộp «Nhập kho» / «Chuyển kho» ⇒ có thể đã thêm người ghi / sản phẩm mới: đọc lại danh sách của ô lọc cùng lưới (giữ danh sách cũ tới khi về). */
+  private readonly reloadAfterWriteDialog = (): void => {
+    if (this.viewGone) return;
+    this.filterOptionsSubscription?.unsubscribe();
+    this.filterOptionsLoaded = false;
+    this.searchPage();
+  };
+
+  /** M4 «Nhập kho» (không điền sẵn sản phẩm); đóng hộp thì tải lại lưới và danh sách ô lọc. */
   openReceive(): void {
-    super.openEditDialog(StockReceiveFormComponent, null, 'dialog-md');
+    super.openEditDialog(StockReceiveFormComponent, null, 'dialog-md', this.reloadAfterWriteDialog);
   }
 
-  /** «Chuyển kho» mở màn Chuyển kho của #40 (quyền do màn đó kiểm). */
+  /** Hộp «Chuyển kho» của #40 mở TẠI CHỖ (R-12-07-31); đóng hộp thì tải lại sổ và danh sách ô lọc. Nút lưu theo StockTransfer/Create. */
   openTransfer(): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-transfer']);
+    this.transferEntry.openForm({}, (extra) => super.openEditDialog(StockTransferFormComponent, null, 'dialog-lg', this.reloadAfterWriteDialog, extra));
+  }
+
+  /** «Xem phiếu chuyển kho» của dòng sổ (quyền StockTransfer/Detail); đóng KHÔNG tải lại lưới. */
+  openTransferSlip(row: StockMovementDTO): void {
+    const id = row.transferId;
+    if (!id) return;
+    const slip = { id, date: row.date };   // đầu hộp hiện ngay; phần còn lại hộp đọc theo số phiếu
+    this.transferEntry.openDetail(id, (extra) => super.openEditDialog(StockTransferDetailComponent, slip as any, 'dialog-lg', () => undefined, extra));
   }
 
   /** M3 «Hộp xem một dòng» (`dialog-lg`, chỉ đọc) — chỉ khi có quyền Detail; đóng KHÔNG tải lại lưới. */
@@ -226,16 +288,8 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock'], { queryParams: { key: row.productCode } });
   }
 
-  /** «Xem giao dịch»: đọc mã giao dịch nguồn của dòng (GET GetById — DTO lưới không mang) rồi mở hộp giao dịch của MOD-08. */
+  /** «Xem giao dịch»: hộp giao dịch nguồn của MOD-08 (mã giao dịch có sẵn ở dòng); không tìm thấy thì báo. */
   openTransaction(row: StockMovementDTO): void {
-    this.service.movementDetail(row.id).pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
-      next: (res) => {
-        const mutation = this.responseAdapter.mutation(res);
-        const detail = mutation.ok ? this.responseAdapter.payload<{ transactionId?: number | null }>(res) : null;
-        if (!mutation.ok) { this.gSnack.warn({ title: mutation.message ?? '' }); return; }
-        if (!openSourceTransaction(this.dialog, detail?.transactionId)) this.gSnack.warn({ title: this.translate.instant('stock.noTransaction') });
-      },
-      error: () => undefined,
-    });
+    if (!openSourceTransaction(this.dialog, row.transactionId)) this.gSnack.warn({ title: this.translate.instant('stock.noTransaction') });
   }
 }

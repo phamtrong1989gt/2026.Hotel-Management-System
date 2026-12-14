@@ -38,7 +38,7 @@ public sealed class StockRig : IDisposable
 
     public const string TodayText = "2026-11-21";
 
-    private const string Stamp = "2026-01-01 00:00:00";
+    public const string Stamp = "2026-01-01 00:00:00";
 
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly List<IDisposable> _owned = [];
@@ -116,7 +116,7 @@ public sealed class StockRig : IDisposable
         var service = new StockService(
             serviceLog, movements, locks, products, warehouses, new UnitRepository(db, _cache, hotel), hotels, transactions, items, new ServiceRepository(db, _cache, hotel),
             new NightAuditLogRepository(db, _cache, hotel), hotel, timeView, new CommandRequestRepository(db, _cache, hotel), events, logService, user, transaction,
-            new NoOpUserMappingService(), collector);
+            new NoOpUserMappingService(), collector, new StockCountLineRepository(db, _cache, hotel));
         var sink = new StockFolioSink(new ListLogger<StockFolioSink>(), movements, products, warehouses, items, timeView, locks, events);
         return new StockRequest(db, hotel, service, sink, collector, locks, events, transaction, journal, serviceLog);
     }
@@ -126,10 +126,10 @@ public sealed class StockRig : IDisposable
         ProductId = productId == -1 ? Beer : productId, WarehouseId = warehouseId == -1 ? Main : warehouseId, Quantity = quantity, ExpectedDate = expected, RequestId = requestId,
     };
 
-    public int Movement(int productId, int warehouseId, int type, decimal quantity, DateTime? date = null, int hotelId = 1, int? referenceItemId = null, string createdDate = Stamp, int createdUser = 0)
+    public int Movement(int productId, int warehouseId, int type, decimal quantity, DateTime? date = null, int hotelId = 1, int? referenceItemId = null, string createdDate = Stamp, int createdUser = 0, int? transferId = null)
         => Base.SeedRaw("StockMovement",
             ("HotelId", hotelId), ("ProductId", productId), ("WarehouseId", warehouseId), ("Type", type), ("Quantity", Number(quantity)),
-            ("Date", Text(date ?? Today)), ("ReferenceTransactionItemId", referenceItemId), ("Note", type == 2 ? "điều chỉnh" : null), ("CreatedDate", createdDate), ("CreatedUser", createdUser));
+            ("Date", Text(date ?? Today)), ("ReferenceTransactionItemId", referenceItemId), ("TransferId", transferId), ("Note", type == 2 ? "điều chỉnh" : null), ("CreatedDate", createdDate), ("CreatedUser", createdUser));
 
     /// <summary>Gieo một giao dịch (bán sản phẩm) — chỉ các cột bộ nhận / kiểm đọc; cột NOT NULL khác lấy mặc định của giàn.</summary>
     public int Transaction(int hotelId = 1, DateTime? date = null, int page = 1, int? referentId = null, byte? referentType = null, int serviceId = 0, int createdUser = ActorId)

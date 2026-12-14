@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
 using PTCore.Domain.Core;
+using PTCore.Modules.Identity.Application.DTO;
 
 namespace App.Modules.PMS.Application;
 
@@ -18,8 +20,8 @@ public partial class StockService
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] Từ ngày &gt; Đến ngày ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc — R-12-02-12); sản phẩm / kho khách sạn khác, Id ≤ 0, Loại / Nguồn ngoài giá trị ⇒ «Bộ lọc không hợp lệ.» (R-12-02-3).
-    /// Sắp mặc định <c>Date</c> giảm dần rồi <c>Id</c> giảm dần (R-12-02-13). [Side-effect] Một đọc trang + sản phẩm + kho + người dùng.
+    /// [Rule] Từ ngày &gt; Đến ngày ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc — R-12-02-12); sản phẩm / kho khách sạn khác, Id ≤ 0, Loại / Nguồn / nhóm Nghiệp vụ ngoài giá trị, người ghi âm ⇒ «Bộ lọc không hợp lệ.» (R-12-02-3).
+    /// Sắp mặc định <c>Date</c> giảm dần rồi <c>Id</c> giảm dần (R-12-02-13). [Side-effect] Một đọc trang + sản phẩm + kho + người dùng + dòng chi tiết (dòng tự sinh) + dòng kiểm kê (dòng Điều chỉnh).
     /// </remarks>
     public async Task<APIResponse<List<StockMovementDTO>>> SearchPagedAsync(StockMovementSearchPagedCommand command, CancellationToken ct = default)
     {
@@ -29,7 +31,7 @@ public partial class StockService
             if (invalid is not null)
                 return invalid;
 
-            var predicate = LedgerFilter(command, ParseTypes(command.Type));
+            var predicate = LedgerFilter(command, ParseTypes(command.Type), ParseGroups(command.OperationGroup));
             var sortBy = ListStandard.ValidateSortBy(command.SortBy, _ledgerSortable);
             var ascending = ListStandard.IsAscending(command.SortType);
             var (page, size) = Paging(command.PageIndex, command.PageSize);
@@ -47,18 +49,27 @@ public partial class StockService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Cùng bộ lọc trừ Loại; MỘT câu GROUP BY theo Loại. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<List<StatusCountDTO<EStockMovementType>>>> Count(StockMovementSearchPagedCommand command, CancellationToken ct = default)
+    /// <remarks>[Rule] Cùng bộ lọc trừ nhóm Nghiệp vụ; MỘT câu GROUP BY theo nơi ghi rồi cộng vào bốn nhóm (R-12-02-27); «Tất cả» = mọi dòng khớp. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<APIResponse<List<StatusCountDTO<EStockOperationGroup>>>> Count(StockMovementSearchPagedCommand command, CancellationToken ct = default)
     {
         try
         {
-            var invalid = await ValidateLedgerAsync<List<StatusCountDTO<EStockMovementType>>>(command, ct);
+            var invalid = await ValidateLedgerAsync<List<StatusCountDTO<EStockOperationGroup>>>(command, ct);
             if (invalid is not null)
                 return invalid;
-            var counts = await _movements.CountByTypeAsync(LedgerFilter(command, null), ct);   // MỘT GROUP BY theo Loại
-            return APIResponseWith<List<StatusCountDTO<EStockMovementType>>>.StatusOk(StatusCountBuilder.BuildAllValues(counts));
+            var origins = await _movements.CountByOriginAsync(LedgerFilter(command, ParseTypes(command.Type), null), ct);
+            var counts = new Dictionary<EStockOperationGroup, int>();
+            foreach (var ((isAuto, isTransfer, type), count) in origins)
+            {
+                if (StockRules.OperationGroupOf(isAuto, isTransfer, type) is { } group)
+                    counts[group] = counts.GetValueOrDefault(group) + count;
+            }
+
+            var chips = StatusCountBuilder.BuildAllValues(counts);
+            chips[0].Count = origins.Values.Sum();   // «Tất cả» khớp danh sách kể cả dòng không thuộc nhóm nào
+            return APIResponseWith<List<StatusCountDTO<EStockOperationGroup>>>.StatusOk(chips);
         }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EStockMovementType>>>(ex); }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EStockOperationGroup>>>(ex); }
     }
 
     /// <inheritdoc />
@@ -74,8 +85,6 @@ public partial class StockService
             var product = await _products.FirstOrDefaultAsync(x => x.Id == entity.ProductId, cancellationToken: ct);
             if (product != null)
                 dto.UnitName = await UnitNameAsync(product.UnitId, ct);
-            if (entity.ReferenceTransactionItemId is { } itemId)
-                dto.TransactionId = (await _items.FirstOrDefaultAsync(x => x.Id == itemId, cancellationToken: ct))?.TransactionId;
             await HydrateMovementsAsync([dto], ct);
             return APIResponseWith<StockMovementDetailDTO>.StatusOk(dto);
         }
@@ -100,20 +109,33 @@ public partial class StockService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Mọi sản phẩm của khách sạn (kể cả đã tắt theo dõi / ngừng — R-12-02-10); nhãn kèm tình trạng. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<List<StockProductOptionDTO>>> SearchFilterProducts(StockProductLookupCommand command, CancellationToken ct = default)
+    /// <remarks>
+    /// [Rule] Danh sách NẠP SẴN của ô lọc: mọi sản phẩm của khách sạn kể cả đã tắt theo dõi / ngừng (R-12-02-10; nhãn như ô lọc Chuyển kho) và các người ghi đã có dòng sổ (0 = «Hệ thống»). [Side-effect] Chỉ đọc.
+    /// </remarks>
+    public async Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct = default)
     {
         try
         {
-            var key = (command.Key ?? string.Empty).Trim().ToLower();
-            var products = await _products.SearchTopAsync(
-                StockRules.MaxLookupItems,
-                x => key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key),
-                q => q.OrderBy(x => x.Code),
-                cancellationToken: ct);
-            return APIResponseWith<List<StockProductOptionDTO>>.StatusOk(await ToProductOptionsAsync(products, ct));
+            var products = await _products.GetAllAsync(ct);
+            var creators = (await _movements.GetCreatorIdsAsync(ct)).Select(x => new StockMovementDTO { CreatedUser = x }).ToList();
+            var named = creators.Where(x => x.CreatedUser > 0).ToList();
+            if (named.Count > 0)
+                await _userMapping.MapUserObjectsAsync<StockMovementDTO, MinApplicationUserDTO>(named);
+
+            return APIResponseWith<StockTransferFilterOptionsDTO>.StatusOk(new StockTransferFilterOptionsDTO
+            {
+                Products = StockTransferRules.ProductFilterOptions(products),
+                Creators = creators
+                    .Select(x => new StockTransferFilterOptionDTO
+                    {
+                        Id = x.CreatedUser,
+                        Name = x.CreatedUser == 0 ? StockRules.SystemUserName
+                            : string.IsNullOrWhiteSpace(x.CreatedUserObject?.DisplayName) ? x.CreatedUser.ToString(CultureInfo.InvariantCulture) : x.CreatedUserObject.DisplayName,
+                    })
+                    .ToList(),
+            });
         }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StockProductOptionDTO>>(ex); }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<StockTransferFilterOptionsDTO>(ex); }
     }
 
     /// <inheritdoc />
@@ -167,14 +189,21 @@ public partial class StockService
         if (command.DateFrom is { } from && command.DateTo is { } to && from > to)
             return APIResponseWith<TResult>.WithMessage(false, StockTransferRules.MsgRangeInvalid, nameof(StockMovementSearchPagedCommand.DateFrom));
         if (ParseTypes(command.Type) is null || command.Source is not (null or StockRules.SourceManual or StockRules.SourceAuto)
+            || ParseGroups(command.OperationGroup) is null || command.CreatedUser < 0
             || !await ProductValidAsync(command.ProductId, ct) || !await WarehousesValidAsync(command.WarehouseId, ct))
             return APIResponseWith<TResult>.WithMessage(false, StockTransferRules.MsgFilterInvalid);
         return null;
     }
 
-    /// <summary>Biểu thức lọc sổ (mọi biến bắt null = không lọc phía đó — R-12-02-11).</summary>
-    private static Expression<Func<StockMovement, bool>> LedgerFilter(StockMovementSearchPagedCommand command, List<EStockMovementType>? types)
+    /// <summary>Biểu thức lọc sổ (mọi biến bắt null = không lọc phía đó — R-12-02-11; nhóm Nghiệp vụ cùng thứ tự ưu tiên với <see cref="StockRules.OperationGroupOf"/>).</summary>
+    private static Expression<Func<StockMovement, bool>> LedgerFilter(StockMovementSearchPagedCommand command, List<EStockMovementType>? types, List<EStockOperationGroup>? groups)
     {
+        var createdUser = command.CreatedUser;
+        var anyGroup = groups is { Count: > 0 };
+        var receive = anyGroup && groups!.Contains(EStockOperationGroup.Receive);
+        var sale = anyGroup && groups!.Contains(EStockOperationGroup.Sale);
+        var transfer = anyGroup && groups!.Contains(EStockOperationGroup.Transfer);
+        var counted = anyGroup && groups!.Contains(EStockOperationGroup.Count);
         var productId = command.ProductId;
         var warehouses = command.WarehouseId is { Count: > 0 } w ? w.Distinct().ToList() : null;
         var typeList = types is { Count: > 0 } ? types : null;
@@ -185,8 +214,24 @@ public partial class StockService
             && (warehouses == null || warehouses.Contains(x.WarehouseId))
             && (typeList == null || typeList.Contains(x.Type))
             && (auto == null || (auto == true ? x.ReferenceTransactionItemId != null : x.ReferenceTransactionItemId == null))
+            && (createdUser == null || x.CreatedUser == createdUser)
+            && (!anyGroup
+                || (sale && x.ReferenceTransactionItemId != null)
+                || (transfer && x.ReferenceTransactionItemId == null && x.TransferId != null)
+                || (counted && x.ReferenceTransactionItemId == null && x.TransferId == null && x.Type == EStockMovementType.Adjustment)
+                || (receive && x.ReferenceTransactionItemId == null && x.TransferId == null && x.Type == EStockMovementType.Import))
             && (from == null || x.Date >= from)
             && (to == null || x.Date <= to);
+    }
+
+    /// <summary>Danh sách số → nhóm Nghiệp vụ; ngoài 0–3 ⇒ null (bộ lọc sai); rỗng ⇒ rỗng.</summary>
+    private static List<EStockOperationGroup>? ParseGroups(List<int>? values)
+    {
+        if (values is not { Count: > 0 })
+            return [];
+        if (values.Any(x => x is < 0 or > 255 || !Enum.IsDefined(typeof(EStockOperationGroup), (byte)x)))
+            return null;
+        return values.Select(x => (EStockOperationGroup)(byte)x).Distinct().ToList();
     }
 
     /// <summary>Danh sách số → Loại; ngoài 0–2 ⇒ null (bộ lọc sai); rỗng ⇒ rỗng.</summary>
