@@ -1,0 +1,39 @@
+<!-- parts/partner-receivable-table.component.html — nhóm «Giao dịch công nợ» (khung nhóm chuẩn .g-fg): tiêu đề + công tắc lọc + Xuất Excel (theo công tắc), bảng khoản công nợ (cũ nhất trước); hết dòng ⇒ dòng rỗng của bảng. -->
+<section class="g-fg">
+  <div class="g-cluster g-cluster--between">
+    <h3 class="g-h6 g-m-0 g-cluster">
+      <mat-icon class="g-icon-baseline" aria-hidden="true">receipt_long</mat-icon>
+      <span>{{ 'partner-receipt.tab.receivables' | translate }}</span>
+      @if (!loading() && !error()) {
+        <span class="g-text--muted">({{ total() }})</span>
+      }
+    </h3>
+    <span class="g-cluster">
+      <ct-slide-toggle label="partner-receipt.debtView.showSettled" [ngModel]="!onlyOutstanding()" (ngModelChange)="onlyOutstandingChange.emit(!$event)" />
+      @if (allowExport() && !loading() && !error()) {
+        <g-button type="text" color="neutral" size="sm" icon="file_download" (click)="exportLines.emit()">{{ 'partner-receipt.export' | translate }}</g-button>
+      }
+    </span>
+  </div>
+  @if (loading()) {
+    <g-skeleton [class.is-invisible]="!skeletonShown()" [rows]="4" height="28px" />
+  } @else if (error()) {
+    <g-error-state title="partner-receipt.loadError.title" [compact]="true" (retry)="retry.emit()" />
+  } @else {
+    <g-simple-table dense [columns]="columns" [rows]="rows()" [sttOffset]="(pageIndex() - 1) * pageSize()" caption="partner-receipt.tab.receivables" emptyText="partner-receipt.receivable.empty">
+      <ng-template gSimpleCell="bookingReference" let-row><strong>{{ row.bookingReference }}</strong></ng-template>
+      <ng-template gSimpleCell="ageDays" let-row><span [class]="ageTone(row)">{{ 'partner-receipt.ageValue' | translate: { n: row.ageDays } }}</span></ng-template>
+      <ng-template gSimpleCell="outstanding" let-row>
+        <span class="g-cluster g-cluster--end">
+          @if (row.allocatedAmount || row.reversedAmount) {
+            <mat-icon class="icon-sm g-text--muted" tabindex="0" role="img" [matTooltip]="settledTip(row)" [attr.aria-label]="settledTip(row)">info</mat-icon>
+          }
+          <strong class="g-num">{{ money(row.outstanding) }}</strong>
+        </span>
+      </ng-template>
+    </g-simple-table>
+    @if (total() > pageSize()) {
+      <mat-paginator class="paginator-table" [length]="total()" [pageSize]="pageSize()" [pageIndex]="pageIndex() - 1" [hidePageSize]="true" (page)="page.emit($event)" />
+    }
+  }
+</section>

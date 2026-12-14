@@ -139,11 +139,6 @@ export function isBlocked(block: CreateBlock): boolean {
 
 // ── Nhãn ──
 
-/** Khoá i18n của loại phiếu. */
-export function kindKey(kind: number): string {
-  return kind === PR_KIND.Receipt ? 'receipt' : kind === PR_KIND.Reversal ? 'reversal' : 'unknown';
-}
-
 /** Khoá i18n trạng thái phiếu (PT.DaGhi / PT.DaDao); phiếu đảo ⇒ null (trống — UI-08-11-6). */
 export function statusKey(row: Pick<PartnerReceiptItemDTO, 'kind' | 'isReversed'>): string | null {
   if (row.kind !== PR_KIND.Receipt) return null;

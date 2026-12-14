@@ -1,6 +1,6 @@
-// create/partner-receipt-create-form.component.ts — M3 «Hộp Phiếu thu công nợ» (form-dialog create, dialog-2xl, có footer; F-08-11 R-08-11-15…34, 41; UI-08-11-7/8) + M4 «Xác nhận thu» (ConfirmationDialog).
-// Dải chỉ đọc: Công nợ còn lại · Dư chưa phân bổ hiện có · Ngày hệ thống (= ExpectedDate, đọc lại lúc ghi). Khối «Thông tin phiếu»: Dịch vụ* (Payment không tiền mặt) · Số tiền* (nguyên đồng) · Mã tham chiếu (* theo cờ dịch vụ) · Ghi chú.
-// Khối «Phân bổ vào giao dịch công nợ»: nút Tự phân bổ (cũ nhất trước, ≤ 200 dòng) · tóm tắt A / B · C (đỏ khi A > B) · bảng ô tiền mỗi dòng (0..phần còn nợ), phân trang máy khách 50 dòng (UI-08-11-7, decisions #23).
+// create/partner-receipt-create-form.component.ts — M3 «Hộp Thu công nợ» (form-dialog create, dialog-lg, có footer; F-08-11 R-08-11-15…34, 41; UI-08-11-7/8) + M4 «Xác nhận thu» (ConfirmationDialog).
+// Thân ở parts/partner-receive-body: còn nợ + «Thu đủ» · Số tiền* (nguyên đồng) · Dịch vụ* (Payment không tiền mặt) · Mã tham chiếu (* theo cờ dịch vụ) · Ghi chú; ngày hệ thống = ExpectedDate, đọc lại lúc ghi.
+// Phân bổ TỰ TÍNH khi đổi số tiền (cũ nhất trước, ≤ 200 dòng); người dùng sửa một dòng thì thôi tính, «Tự phân bổ lại» trả về tự động. Bảng ô tiền đóng sẵn, mở khi «Sửa phân bổ» hoặc có ô sai.
 // `requestId` theo ý định (lessons #22): giữ khi bấm lại / mất phản hồi; mã mới sau OK / ERR-STATE. ERR-STATE ⇒ nạp lại công nợ + phần còn nợ, giữ giá trị; ERR-DAY ⇒ làm mới ngày; ERR-BUSY ⇒ giữ hộp + mã.
 // Ô tiền `moneyInput` (lessons #18): chuỗi xấu ⇒ mô hình null ⇒ coi như thiếu / sai, KHÔNG đọc `.value` để tự điền. Dừng sau await khi hộp đóng / đổi khách sạn (lessons #25).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
@@ -12,19 +12,20 @@ import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-c
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
-import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { notBlank } from '@core/utils/field-validators.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { PR_PAGE_SIZE, PR_REF_MAX, PR_TEXT_MAX, PartnerReceiptCreateContextDTO, PartnerReceiptSaveResultDTO, PartnerReceiptServiceOptionDTO, PartnerReceivableLineDTO } from '../partner-receipt.model';
+import { PR_REF_MAX, PR_TEXT_MAX, PartnerReceiptCreateContextDTO, PartnerReceiptSaveResultDTO, PartnerReceiptServiceOptionDTO, PartnerReceivableLineDTO } from '../partner-receipt.model';
 import { PartnerReceiptService } from '../partner-receipt.service';
 import {
-  AllocationSummary, CreateBlock, allocationSummary, allocationValid, autoAllocate, buildCreatePayload, cleanText, createBlock, fingerprintOf, formFieldOf, formatDate, isBlocked, isValidAmount, mustStop,
+  AllocationSummary, CreateBlock, allocationSummary, allocationValid, autoAllocate, buildCreatePayload, cleanText, createBlock, fingerprintOf, formFieldOf, isBlocked, isValidAmount, mustStop,
   outcomeKind, sameHotelTurn, trimmedMaxLength, allocationGroupError,
 } from '../partner-receipt.util';
+import { PartnerReceiveBodyComponent } from '../parts/partner-receive-body.component';
 import { dupIsSame, newReceiptIntent, sendWithIntent } from '../partner-receipt.intent';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { LoadGate } from '../../../shared/stable-load.util';
 
 interface TopNote {
   tone: 'warn' | 'error';
@@ -44,7 +45,7 @@ export interface PartnerReceiptCreateData {
 @Component({
   selector: 'app-partner-receipt-create-form',
   templateUrl: './partner-receipt-create-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, PartnerReceiveBodyComponent],
   providers: [PartnerReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -53,7 +54,6 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
   override moduleName = 'PartnerReceipt';
   override modulePrefix = 'partner-receipt';
 
-  readonly pageSize = PR_PAGE_SIZE;
   state: 'loading' | 'ready' | 'failed' = 'loading';
   saving = false;
   topNote: TopNote | null = null;
@@ -61,7 +61,15 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
   /** Ô phân bổ: một control `t<TransactionId>` mỗi Receivable còn nợ. */
   allocForm = new FormGroup<Record<string, FormControl<number | null>>>({});
   allocOptions: any = {};
-  allocPage = 1;
+  /** Người dùng đã sửa số phân bổ khác đề xuất ⇒ thôi tự tính. */
+  manual = false;
+  /** Người dùng mở bảng phân bổ. */
+  editing = false;
+  /** Đang tự điền: bỏ qua sự kiện đổi giá trị của chính mình. */
+  private filling = false;
+  private allocSubscription?: Subscription;
+  /** Khung xương chỉ hiện khi chờ lâu (không nháy lúc mở hộp). */
+  readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
 
   private readonly intent: RequestIntent;
   private loadSubscription?: Subscription;
@@ -96,6 +104,7 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
       if (options) options.label = `partner-receipt.form.${name}`;
     }
     this.subscriptions.push(this.form.get('serviceId')!.valueChanges.subscribe(() => this.syncPaymentRefRule()));
+    this.subscriptions.push(this.form.get('amount')!.valueChanges.subscribe(() => { if (!this.manual) this.fill(); }));   // R-08-11-23
     this.load();
   }
 
@@ -103,7 +112,9 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
   ngOnDestroy(): void {
     this.destroyed = true;
     this.loadSubscription?.unsubscribe();
+    this.allocSubscription?.unsubscribe();
     this.subscriptions.forEach((s) => s.unsubscribe());
+    this.loadGate.dispose();
   }
 
   /** Khách sạn lúc mở hộp. */
@@ -114,8 +125,8 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề «Phiếu thu công nợ · [Mã] [Tên đối tác]». */
-  get titleText(): string { return this.translate.instant('partner-receipt.create.title', { code: this.context?.partnerCode ?? '', name: this.context?.partnerName ?? '' }); }
+  /** Tiêu đề «Thu công nợ · [Mã] [Tên đối tác]». */
+  get titleText(): string { return this.translate.instant('partner-receipt.receiveForm.title', { code: this.context?.partnerCode ?? '', name: this.context?.partnerName ?? '' }); }
 
   /** Dịch vụ chọn được (R-08-11-15). */
   get services(): PartnerReceiptServiceOptionDTO[] { return this.context?.services ?? []; }
@@ -131,9 +142,6 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
 
   /** Receivable còn nợ, cũ nhất trước. */
   get lines(): PartnerReceivableLineDTO[] { return this.context?.receivables ?? []; }
-
-  /** Trang dòng phân bổ đang hiện (phân trang máy khách 50). */
-  get pagedLines(): PartnerReceivableLineDTO[] { return this.lines.slice((this.allocPage - 1) * this.pageSize, this.allocPage * this.pageSize); }
 
   /** Giá trị phân bổ theo giao dịch. */
   get allocationValues(): Record<number, unknown> {
@@ -152,27 +160,14 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
   /** Nút xác nhận khoá. */
   get blocked(): boolean { return this.state !== 'ready' || this.noService || !this.selectedService || isBlocked(this.block); }
 
-  /** Dải chỉ đọc đầu thân: Công nợ còn lại · Dư chưa phân bổ hiện có · Ngày hệ thống (dd/MM/yyyy). */
-  get infoStrip(): CtInfoOption[] {
-    const row = (label: string, value: string) => ({ label: this.translate.instant(label), value, isTranslate: false }) as CtInfoOption;
-    return [
-      row('partner-receipt.debt', this.money(this.context?.debt)),
-      row('partner-receipt.unallocated', this.money(this.context?.unallocated)),
-      row('partner-receipt.systemDate', formatDate(this.context?.systemDate)),
-    ];
-  }
-
   /** Số tiền VND nguyên. */
   money(value: number | null | undefined): string { return formatMoneyVi(value ?? 0, { maxDecimals: 0 }); }
-
-  /** Ngày dd/MM/yyyy. */
-  date(value: string | null | undefined): string { return formatDate(value); }
 
   /** Nạp ngữ cảnh; bản đọc về chỉ gộp khi còn cùng khách sạn (lessons #25). Giữ số phân bổ đã nhập của các dòng còn trong danh sách mới (ERR-STATE / ERR-DAY). */
   load(): void {
     this.loadSubscription?.unsubscribe();
     const turn = this.roleContext.currentDepartment;
-    if (!this.context) this.state = 'loading';
+    if (!this.context) { this.state = 'loading'; this.loadGate.start(); }
     this.loadSubscription = this.service.createContext(this.data.partnerId).subscribe({
       next: (res) => {
         if (this.destroyed || !sameHotelTurn(turn, this.roleContext.currentDepartment)) return;
@@ -183,24 +178,46 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
           this.applyContext(context);
           this.state = 'ready';
         }
+        this.loadGate.stop();
         this.cdr.markForCheck();
       },
-      error: () => { this.state = this.context ? 'ready' : 'failed'; this.cdr.markForCheck(); },
+      error: () => { this.state = this.context ? 'ready' : 'failed'; this.loadGate.stop(); this.cdr.markForCheck(); },
     });
   }
 
-  /** «Tự phân bổ»: chạy lại đề xuất cũ nhất trước theo số tiền hiện tại (R-08-11-23). */
-  autoAllocate(): void {
+  /** Bảng phân bổ đang mở: người dùng mở, hoặc có ô sai (để nút chính còn nhảy tới được ô lỗi). */
+  get allocationOpen(): boolean { return this.editing || this.summary.invalid; }
+
+  /** «Thu đủ»: số tiền = công nợ còn lại. */
+  payAll(): void {
+    const control = this.form.get('amount')!;
+    control.setValue(this.context?.debt ?? null);
+    control.markAsDirty();
+  }
+
+  /** «Tự phân bổ lại»: bỏ phần đã sửa tay, chạy lại đề xuất cũ nhất trước (R-08-11-23). */
+  autoAgain(): void {
+    this.manual = false;
+    this.fill();
+  }
+
+  /** Điền đề xuất cũ nhất trước theo số tiền hiện tại vào các ô phân bổ. Đặt từng ô tại chỗ rồi tính lại form MỘT lần (chạy mỗi lần gõ, tối đa vài trăm dòng). */
+  private fill(): void {
     const suggestion = autoAllocate(this.lines, this.amountValue);
-    for (const line of this.lines) this.allocForm.get(this.key(line.transactionId))?.setValue(suggestion[line.transactionId] ?? null);
+    this.filling = true;
+    for (const line of this.lines) this.allocForm.get(this.key(line.transactionId))?.setValue(suggestion[line.transactionId] ?? null, { onlySelf: true });
+    this.allocForm.updateValueAndValidity();
+    this.filling = false;
     this.cdr.markForCheck();
   }
 
-  /** Đổi trang lưới phân bổ. */
-  setAllocPage(page: number): void { this.allocPage = page; }
-
-  /** Số trang lưới phân bổ. */
-  get allocPages(): number { return Math.max(1, Math.ceil(this.lines.length / this.pageSize)); }
+  /** Ô phân bổ đổi: khác đề xuất theo số tiền hiện tại ⇒ người dùng đang tự phân bổ. */
+  private onAllocationChanged(): void {
+    if (this.filling) return;
+    const suggestion = autoAllocate(this.lines, this.amountValue);
+    this.manual = this.lines.some((line) => (this.allocForm.get(this.key(line.transactionId))?.value || 0) !== (suggestion[line.transactionId] ?? 0));
+    this.cdr.markForCheck();
+  }
 
   /** Tên control của một dòng. */
   key(transactionId: number): string { return `t${transactionId}`; }
@@ -216,10 +233,7 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
     const amount = this.amountValue ?? 0;
     const ok = await this.ask({
       title: this.translate.instant('partner-receipt.confirm.title', { name: this.context?.partnerName ?? '' }),
-      message: this.translate.instant('partner-receipt.confirm.message', {
-        service: this.selectedService?.name ?? '', ref: cleanText(this.form.get('paymentRef')?.value) ?? '—', amount: this.money(amount), count: summary.count,
-        allocated: this.money(summary.total), left: this.money(summary.left), after: this.money((this.context?.debt ?? 0) - amount),
-      }),
+      message: this.confirmMessage(summary, amount),
       icon: 'payments', variant: 'info', okLabel: this.translate.instant('partner-receipt.confirm.ok'), focusOk: true,
     });
     if (!ok) return null;
@@ -230,6 +244,20 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
       result = await this.save(true);
     }
     return result === 'dupRef' ? null : result;
+  }
+
+  /** Câu xác nhận M4, mỗi ý một dòng (hộp lõi tách theo xuống dòng). */
+  private confirmMessage(summary: AllocationSummary, amount: number): string {
+    const line = (key: string, params: Record<string, unknown> = {}): string => this.translate.instant(`partner-receipt.receiveForm.confirm.${key}`, params);
+    return [
+      line('amount', { amount: this.money(amount) }),
+      line('service', { service: this.selectedService?.name ?? '' }),
+      line('ref', { ref: cleanText(this.form.get('paymentRef')?.value) ?? '—' }),
+      line('allocated', { count: summary.count, total: this.money(summary.total) }),
+      line('left', { left: this.money(summary.left) }),
+      line('after', { after: this.money((this.context?.debt ?? 0) - amount) }),
+      line('warning'),
+    ].join('\n');
   }
 
   /** Hộp xác nhận lõi; true khi bấm xác nhận. */
@@ -275,7 +303,7 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
   }
 
   /** Số tiền đã nhập (null khi trống / chuỗi xấu — lessons #18). */
-  private get amountValue(): number | null {
+  get amountValue(): number | null {
     const value = this.form?.get('amount')?.value;
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
   }
@@ -319,9 +347,11 @@ export class PartnerReceiptCreateFormComponent extends BaseDialogModuleComponent
     this.allocForm = group;
     this.form.setControl('alloc', group);   // giữ lưới là control con của form footer (luật nhóm chạy lại)
     this.allocOptions = this.appCommon.getAllControlOptions(group, 'partner-receipt.alloc');
-    for (const option of Object.values(this.allocOptions) as any[]) option.label = 'partner-receipt.columns.allocation';
-    this.allocPage = Math.min(this.allocPage, Math.max(1, Math.ceil(context.receivables.length / this.pageSize)));
+    for (const option of Object.values(this.allocOptions) as any[]) option.label = '';   // tên đã ở tiêu đề cột — ô trong bảng không lặp nhãn
+    this.allocSubscription?.unsubscribe();
+    this.allocSubscription = group.valueChanges.subscribe(() => this.onAllocationChanged());
     this.form.get('amount')?.updateValueAndValidity({ emitEvent: false });
+    if (!this.manual) this.fill();   // danh sách khoản nợ mới ⇒ đề xuất lại; đang tự phân bổ thì giữ số đã nhập
     this.syncPaymentRefRule();
     if (context.services.length === 0) this.topNote = { tone: 'error', text: this.translate.instant('partner-receipt.err.noService') };
   }

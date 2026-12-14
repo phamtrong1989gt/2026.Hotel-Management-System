@@ -1,0 +1,15 @@
+{
+  "SheetName": "Công nợ chi tiết",
+  "FileName": "CongNoChiTietDoiTac",
+  "Columns": [
+    { "PropertyName": "PartnerCode", "Header": "Mã đối tác" },
+    { "PropertyName": "PartnerName", "Header": "Tên đối tác" },
+    { "PropertyName": "DateSystem", "Header": "Ngày ghi nợ", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "BookingReference", "Header": "Mã đặt phòng" },
+    { "PropertyName": "AgeDays", "Header": "Tuổi nợ (ngày)" },
+    { "PropertyName": "Amount", "Header": "Số tiền", "Format": "#,##0" },
+    { "PropertyName": "ReversedAmount", "Header": "Đã đảo", "Format": "#,##0" },
+    { "PropertyName": "AllocatedAmount", "Header": "Đã thu", "Format": "#,##0" },
+    { "PropertyName": "Outstanding", "Header": "Còn nợ", "Format": "#,##0" }
+  ]
+}

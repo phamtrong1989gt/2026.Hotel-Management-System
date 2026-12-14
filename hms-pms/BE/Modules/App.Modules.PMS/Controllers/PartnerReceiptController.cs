@@ -3,14 +3,15 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using Microsoft.AspNetCore.Mvc;
+using PTCore.Application;
 using PTCore.AspNetCore;
 using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// API Thu công nợ đối tác (MOD-08 · F-08-11, module #32) — <c>api/main/PartnerReceipt</c>. Quyền theo <c>Controller/Action</c> ở SSO (A-09, R-08-11-53): đọc Index / Detail; K20 <c>Create</c>; K21 <c>Reverse</c>.
-/// KHÔNG Edit / Delete (R-08-11-8 — chỉ ghi thêm), KHÔNG Export / Import (R-08-11-52, UI-08-11-2).
+/// API Thu công nợ đối tác (MOD-08 · F-08-11, module #32) — <c>api/main/PartnerReceipt</c>. Quyền theo <c>Controller/Action</c> ở SSO (A-09, R-08-11-53): đọc Index / Detail; K20 <c>Create</c>; K21 <c>Reverse</c>; xuất Excel <c>Export</c>.
+/// KHÔNG Edit / Delete (R-08-11-8 — chỉ ghi thêm), KHÔNG Import (R-08-11-52).
 /// </summary>
 [Route("api/main/[controller]")]
 [ApiController]
@@ -32,6 +33,33 @@ public class PartnerReceiptController : BaseController<PartnerReceipt, IPartnerR
     [HttpGet("SearchPaged")]
     public async Task<APIResponse<List<PartnerDebtItemDTO>>> SearchPaged([FromQuery] PartnerDebtSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
+
+    /// <summary>M1 — số đối tác mỗi chip công nợ (Tất cả · Còn nợ · Hết nợ).</summary>
+    /// <param name="model">Bộ lọc của danh sách.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đếm theo chip.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("Count")]
+    public async Task<APIResponse<List<StatusCountDTO<EPartnerDebtState>>>> Count([FromQuery] PartnerDebtSearchPagedCommand model, CancellationToken ct)
+        => await Service.Count(model, ct);
+
+    /// <summary>M1 — xuất Excel danh sách công nợ theo bộ lọc.</summary>
+    /// <param name="request">Thân xuất chuẩn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tệp .xlsx hoặc lỗi.</returns>
+    [AuthorizePermission("Export")]
+    [HttpPost("Export")]
+    public async Task<IActionResult> Export([FromBody] ExportRequest<PartnerDebtSearchPagedCommand> request, CancellationToken ct = default)
+        => ExportResultHelper.ToFileOrBadRequest(await Service.Export(request, ct));
+
+    /// <summary>M2 — xuất Excel khoản công nợ của một đối tác.</summary>
+    /// <param name="request">Thân xuất chuẩn: đối tác + «chỉ còn nợ».</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tệp .xlsx hoặc lỗi.</returns>
+    [AuthorizePermission("Export")]
+    [HttpPost("ExportReceivables")]
+    public async Task<IActionResult> ExportReceivables([FromBody] ExportRequest<PartnerReceivableSearchPagedCommand> request, CancellationToken ct = default)
+        => ExportResultHelper.ToFileOrBadRequest(await Service.ExportReceivables(request, ct));
 
     /// <summary>M2 — đầu hộp + KPI công nợ của một đối tác.</summary>
     /// <param name="partnerId">Đối tác.</param>

@@ -16,7 +16,7 @@ Kế toán xem công nợ còn lại và tuổi nợ của từng đối tác (R
 ## 1. Phạm vi (DEV CHỐT A-115)
 | Mã | Chức năng | Key / quyền |
 |---|---|---|
-| F-08-11 | Xem công nợ đối tác, tuổi nợ, Receivable còn nợ, phiếu thu (M1, M2, M6) | `PartnerReceipt/Index`, `Detail` (không là key) |
+| F-08-11 | Xem công nợ đối tác, tuổi nợ, Receivable còn nợ, phiếu thu (M1, M2) | `PartnerReceipt/Index`, `Detail` (không là key) |
 | F-08-11 | Thu công nợ (M3, M4) | K20 `CreatePartnerReceipt` — `PartnerReceipt/Create` |
 | F-08-11 | Đảo phiếu (M5) | K21 `ReversePartnerReceipt` — `PartnerReceipt/Reverse` |
 
@@ -25,8 +25,8 @@ DEV CHỐT (A-115, chép đủ ở `_session/decisions.md` #1–#10): chặn thu
 ## 2. Schema
 2 entity sở hữu (R33): `PartnerReceipt` (12 cột; model + EF + repository ĐÃ CÓ — dùng lại, chỉ thêm hàm) · `PartnerReceiptAllocation` (7 cột; TẠO model + EF + repository + DbSet + DI). Bảng ngoài: `Transaction` (Receivable — chỉ qua `IFolioReceivableView` của Folio) · `Reservation` · `Partner` · `Service` · `ServiceType` · `TimeSystem` · `Hotel` (CF-31) · `CommandRequest`. Chi tiết: `model.yaml`.
 
-## 5. Functions / Endpoints (8 action) — `api.yaml`
-Đọc ×6: SearchPaged (M1) · GetPartnerDebt (M2 KPI) · SearchReceivables (M2 tab 1) · SearchReceipts (M2 tab 2) · GetById (M6) · GetCreateContext (M3). Ghi ×2: Create (K20) · Reverse (K21). Dịch vụ trong tiến trình: `IPartnerDebtView` (VW-20, R-08-11-43…46) · `IPartnerReceiptAllocationCheck` (R-08-11-39, cho Folio).
+## 5. Functions / Endpoints (11 action) — `api.yaml`
+Đọc ×7: SearchPaged (M1) · Count (số đếm «Tất cả · Còn nợ · Hết nợ») · GetPartnerDebt (M2 KPI) · SearchReceivables (M2 nhóm 1) · SearchReceipts (M2 nhóm 2) · GetById (M2 dòng mở rộng) · GetCreateContext (M3). Xuất ×2: Export (danh sách theo bộ lọc) · ExportReceivables (khoản công nợ của một đối tác). Ghi ×2: Create (K20) · Reverse (K21). Dịch vụ trong tiến trình: `IPartnerDebtView` (VW-20, R-08-11-43…46) · `IPartnerReceiptAllocationCheck` (R-08-11-39, cho Folio).
 
 ## 6. Validation / 9. Edge cases (trỏ quy tắc)
 - Số tiền số nguyên đồng 1..9,999,999,999,999 (R-08-11-18); không vượt công nợ (R-08-11-19, hai lớp — decisions #16).
@@ -50,13 +50,12 @@ Phiếu thu (không có cột trạng thái — R-08-11-2): — → `PT.DaGhi` (
 ## 11. CategoryData
 Không `[CategorySql]` / cache (entity theo khách sạn — A-84 mục 4). Enum: `EPartnerReceiptKind` (0 Receipt, 1 Reversal).
 
-## 12. Màn hình (F-08-11 mục Giao diện, dev duyệt 2026-11-21)
+## 12. Màn hình (F-08-11 mục Giao diện, dev duyệt 2026-11-21; thiết kế lại, dev chốt UI 2026-12-13)
 | # | Màn | Loại | Dùng action |
 |---|---|---|---|
 | M1 | Danh sách công nợ đối tác (route `partner-receipt`) | list | SearchPaged |
-| M2 | Hộp công nợ của đối tác (fullscreen, KPI + 2 tab) | detail-dialog | GetPartnerDebt, SearchReceivables, SearchReceipts |
-| M3 | Hộp Phiếu thu công nợ (dialog-2xl, lưới phân bổ) | form-dialog create | GetCreateContext, Create |
+| M2 | Hộp công nợ của đối tác (dialog-xl, dòng tóm tắt + hai nhóm bảng; bấm dòng phiếu mở rộng chi tiết) | detail-dialog | GetPartnerDebt, SearchReceivables, SearchReceipts, GetById |
+| M3 | Hộp Thu công nợ (dialog-lg, tự phân bổ) | form-dialog create | GetCreateContext, Create |
 | M4 | Xác nhận thu | confirm | Create |
 | M5 | Hộp lý do đảo phiếu | confirm | Reverse |
-| M6 | Chi tiết phiếu (dialog-xl) | detail-dialog | GetById |
-Không chip trạng thái, không Xuất Excel, không nút Thêm ở M1 (UI-08-11-2).
+M1 có ba lựa chọn «Tất cả · Còn nợ (mặc định) · Hết nợ» và Xuất Excel; M2 xuất khoản công nợ (dev yêu cầu 2026-12-13, thay UI-08-11-2; decisions #31, #32). Không nút Thêm, không Nhập Excel.

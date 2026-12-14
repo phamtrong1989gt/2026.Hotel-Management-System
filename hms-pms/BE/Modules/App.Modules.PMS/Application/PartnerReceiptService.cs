@@ -34,6 +34,7 @@ public partial class PartnerReceiptService : IPartnerReceiptService
     private readonly ICurrentUserService _currentUser;
     private readonly ITransactionExecutor _transaction;
     private readonly IUserMappingService _userMapping;
+    private readonly IExportService _export;
     private readonly CommandRequestGuard _guard;
     private readonly PartnerDebtReader _debts;
 
@@ -54,6 +55,7 @@ public partial class PartnerReceiptService : IPartnerReceiptService
     /// <param name="currentUser">Người dùng hiện tại.</param>
     /// <param name="transaction">Bộ thực thi giao dịch.</param>
     /// <param name="userMapping">Dịch vụ ánh xạ người dùng.</param>
+    /// <param name="export">Xuất Excel của lõi (<c>Export/PartnerReceipt/…/export.json</c>).</param>
     public PartnerReceiptService(
         ILogger<PartnerReceiptService> logger,
         IPartnerReceiptRepository receipts,
@@ -70,7 +72,8 @@ public partial class PartnerReceiptService : IPartnerReceiptService
         ILogService logService,
         ICurrentUserService currentUser,
         ITransactionExecutor transaction,
-        IUserMappingService userMapping)
+        IUserMappingService userMapping,
+        IExportService export)
     {
         _logger = logger;
         _receipts = receipts;
@@ -87,6 +90,7 @@ public partial class PartnerReceiptService : IPartnerReceiptService
         _currentUser = currentUser;
         _transaction = transaction;
         _userMapping = userMapping;
+        _export = export;
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
         _debts = new PartnerDebtReader(receivables, receipts, allocations);
     }

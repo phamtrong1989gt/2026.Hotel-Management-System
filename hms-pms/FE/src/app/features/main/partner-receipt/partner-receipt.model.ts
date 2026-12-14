@@ -15,8 +15,14 @@ export const PR_REF_MAX = 50;
 /** Số tiền tối đa (R-08-11-18). */
 export const PR_MONEY_MAX = 9_999_999_999_999;
 
-/** Hành động của controller `PartnerReceipt` ở SSO (script sso-103; R-08-11-53): KHÔNG Edit / Delete / Export / Import. */
-export const PR_ROLE_ACTIONS = ['Index', 'Detail', 'Create', 'Reverse'] as const;
+/** Hành động của controller `PartnerReceipt` ở SSO (script sso-103 + sso-124 cho Export; R-08-11-53): KHÔNG Edit / Delete / Import. */
+export const PR_ROLE_ACTIONS = ['Index', 'Detail', 'Create', 'Reverse', 'Export'] as const;
+
+/** Chip công nợ của M1 (`EPartnerDebtState`); không gửi = tất cả đối tác đã phát sinh công nợ. */
+export const PR_DEBT_STATE = { Owing: 1, Settled: 2 } as const;
+
+/** Tham số lọc của chip công nợ. */
+export const PR_DEBT_STATE_PARAM = 'debtState';
 
 /** `PartnerReceipt.Kind` (EPartnerReceiptKind). */
 export const PR_KIND = { Receipt: 0, Reversal: 1 } as const;

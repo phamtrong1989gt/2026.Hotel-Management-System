@@ -1,5 +1,5 @@
-// partner-receipt.service.ts — gọi 8 endpoint của `api/main/PartnerReceipt` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId);
-// KHÔNG create / edit / delete / export của khung (BE không có — R-08-11-8, R-08-11-52).
+// partner-receipt.service.ts — gọi các endpoint của `api/main/PartnerReceipt` (api.yaml). Lệnh ghi qua mutation pipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId);
+// `count` (chip) và `exportRequest` (Excel) là của khung; KHÔNG create / edit / delete của khung (BE không có — R-08-11-8).
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -7,6 +7,7 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
+import type { StatusCountRow } from '@ui/status-chips';
 import {
   CreatePayload, PartnerDebtItemDTO, PartnerDebtSummaryDTO, PartnerReceiptCreateContextDTO, PartnerReceiptDetailDTO, PartnerReceiptItemDTO, PartnerReceiptSaveResultDTO,
   PartnerReceivableLineDTO, ReversePayload,
@@ -19,6 +20,11 @@ export class PartnerReceiptService extends BaseCrudService<PartnerDebtItemDTO, C
   }
 
   // ── Đọc ──
+  /** M1 — số đối tác mỗi chip công nợ (Tất cả · Còn nợ · Hết nợ) theo bộ lọc đang áp (lớp nền đã bỏ tham số chip và phân trang). */
+  count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StatusCountRow[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
+  }
+
   /** M2 — đầu hộp + KPI công nợ của một đối tác. */
   partnerDebt(partnerId: number): Observable<ApiResponseData<PartnerDebtSummaryDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<PartnerDebtSummaryDTO>>(`${this.url}/GetPartnerDebt/${partnerId}`));

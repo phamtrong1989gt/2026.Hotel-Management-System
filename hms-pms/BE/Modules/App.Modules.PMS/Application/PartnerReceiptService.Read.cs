@@ -15,8 +15,8 @@ public partial class PartnerReceiptService
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] R-08-11-5 / 42: sổ công nợ của MỌI đối tác tại ngày hệ thống (<see cref="PartnerDebtReader.LoadAllAsync"/>), giữ đối tác có công nợ khác 0 (kể cả Ngừng sử dụng), đối tác chỉ lấy trong khách sạn (H1).
-    /// Lọc Mã / Tên chứa chuỗi (không phân biệt hoa thường) → sắp (mặc định công nợ giảm dần rồi Id) → trang 50 / tối đa 100 (DC-14). [Side-effect] chỉ đọc.
+    /// [Rule] R-08-11-5 / 42: sổ công nợ của MỌI đối tác tại ngày hệ thống (<see cref="PartnerDebtReader.LoadAllAsync"/>); chip <c>DebtState</c> chọn còn nợ (công nợ khác 0) / hết nợ / tất cả đối tác đã phát sinh công nợ,
+    /// kể cả đối tác Ngừng sử dụng; đối tác chỉ lấy trong khách sạn (H1). Sắp (mặc định công nợ giảm dần rồi Id) → trang 50 / tối đa 100 (DC-14). [Side-effect] chỉ đọc.
     /// </remarks>
     public async Task<APIResponse<List<PartnerDebtItemDTO>>> SearchPagedAsync(PartnerDebtSearchPagedCommand command, CancellationToken ct = default)
     {
@@ -28,31 +28,112 @@ public partial class PartnerReceiptService
             if (await SystemDateAsync(ct) is not { } today)
                 return APIResponseWith<List<PartnerDebtItemDTO>>.WithMessage(false, FolioRules.MsgNoSystemDate);
 
-            var ledgers = (await _debts.LoadAllAsync(today, ct)).Where(x => x.Debt != 0).ToList();
-            var ids = ledgers.Select(x => x.PartnerId).ToList();
-            var partners = ids.Count == 0 ? [] : (await _partners.GetAllAsync(x => ids.Contains(x.Id), ct)).ToDictionary(x => x.Id);
-            var code = FolioRules.Clean(command.Code);
-            var name = FolioRules.Clean(command.Name);
-            var rows = ledgers.Where(x => partners.ContainsKey(x.PartnerId))
-                .Select(x => ToItem(new PartnerDebtItemDTO(), partners[x.PartnerId], x))
-                .Where(x => (code == null || x.Code.Contains(code, StringComparison.OrdinalIgnoreCase)) && (name == null || x.Name.Contains(name, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
-
-            var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableFields);
-            var ascending = ListStandard.IsAscending(command.SortType);
-            IOrderedEnumerable<PartnerDebtItemDTO> sorted = sortBy switch
-            {
-                "Code" => ascending ? rows.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase) : rows.OrderByDescending(x => x.Code, StringComparer.OrdinalIgnoreCase),
-                "Name" => ascending ? rows.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase) : rows.OrderByDescending(x => x.Name, StringComparer.OrdinalIgnoreCase),
-                "Unallocated" => ascending ? rows.OrderBy(x => x.Unallocated) : rows.OrderByDescending(x => x.Unallocated),
-                "Debt" when ascending => rows.OrderBy(x => x.Debt),
-                _ => rows.OrderByDescending(x => x.Debt),
-            };
-            var page = sorted.ThenBy(x => x.Id).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+            var rows = SortRows(await DebtRowsAsync(command, today, ct), command);
+            var page = rows.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
             return APIResponse<List<PartnerDebtItemDTO>>.CreatePaged(page, rows.Count, pageSize, pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<PartnerDebtItemDTO>>(ex); }
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Cùng tập dòng với danh sách, BỎ chip <c>DebtState</c> để mỗi chip tự đếm nhóm của nó. [Side-effect] chỉ đọc.</remarks>
+    public async Task<APIResponse<List<StatusCountDTO<EPartnerDebtState>>>> Count(PartnerDebtSearchPagedCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(command);
+            if (await SystemDateAsync(ct) is not { } today)
+                return APIResponseWith<List<StatusCountDTO<EPartnerDebtState>>>.WithMessage(false, FolioRules.MsgNoSystemDate);
+
+            var counts = (await DebtRowsAsync(command, today, ct)).GroupBy(StateOf).ToDictionary(g => g.Key, g => g.Count());
+            return APIResponseWith<List<StatusCountDTO<EPartnerDebtState>>>.StatusOk(StatusCountBuilder.Build(counts, [EPartnerDebtState.Owing, EPartnerDebtState.Settled]));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EPartnerDebtState>>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Đúng bộ lọc + thứ tự của danh sách, mọi trang; KHÔNG xuất theo dòng chọn (màn không chọn dòng). [Side-effect] một dòng nhật ký «Kết xuất dữ liệu» của lõi.</remarks>
+    public async Task<APIResponse<ExportFileDto>> Export(ExportRequest<PartnerDebtSearchPagedCommand> request, CancellationToken ct = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (request.SelectedIds is { Count: > 0 })
+                return APIResponseWith<ExportFileDto>.WithMessage(false, PartnerReceiptRules.MsgExportByFilterOnly);
+            if (await SystemDateAsync(ct) is not { } today)
+                return APIResponseWith<ExportFileDto>.WithMessage(false, FolioRules.MsgNoSystemDate);
+
+            var command = request.Search ?? new PartnerDebtSearchPagedCommand();
+            var rows = SortRows(await DebtRowsAsync(command, today, ct), command);
+            return await _export.ExportRowsAsync(rows, PartnerReceiptRules.LogObject, "export", ct);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<ExportFileDto>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Khoản công nợ của MỘT đối tác, cũ nhất trước; OnlyOutstanding trống = true như bảng ở hộp. [Side-effect] một dòng nhật ký «Kết xuất dữ liệu» của lõi.</remarks>
+    public async Task<APIResponse<ExportFileDto>> ExportReceivables(ExportRequest<PartnerReceivableSearchPagedCommand> request, CancellationToken ct = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (request.SelectedIds is { Count: > 0 } || request.Search is not { } command)
+                return APIResponseWith<ExportFileDto>.WithMessage(false, PartnerReceiptRules.MsgExportByFilterOnly);
+            var partner = await _partners.GetByIdAsync(command.PartnerId, cancellationToken: ct);
+            if (partner is null)
+                return APIResponseWith<ExportFileDto>.WithMessage(false, FolioRules.MsgNotFound);
+
+            var ledger = await _debts.LoadAsync(partner.Id, await SystemDateAsync(ct) ?? AppClock.Now.Date, ct);
+            var rows = ledger.Lines.Where(x => command.OnlyOutstanding == false || x.Outstanding > 0).Select(x => ToExportRow(partner, x)).ToList();
+            return await _export.ExportRowsAsync(rows, $"{PartnerReceiptRules.LogObject}/Receivables", "export", ct);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<ExportFileDto>(ex); }
+    }
+
+    /// <summary>
+    /// Mọi đối tác đã phát sinh công nợ, khớp Mã / Tên / Trạng thái và «Bộ lọc nâng cao» (đi qua <see cref="SearchBuilder"/> trên bảng Đối tác, hoa / thường theo collation CSDL),
+    /// CHƯA lọc chip công nợ — dùng chung cho danh sách, số đếm chip và tệp Excel.
+    /// </summary>
+    private async Task<List<PartnerDebtItemDTO>> DebtRowsAsync(PartnerDebtSearchPagedCommand command, DateTime today, CancellationToken ct)
+    {
+        var ledgers = await _debts.LoadAllAsync(today, ct);
+        var ids = ledgers.Select(x => x.PartnerId).ToList();
+        command.Code = FolioRules.Clean(command.Code);
+        command.Name = FolioRules.Clean(command.Name);
+        var predicate = SearchBuilder.BuildPredicate<Partner, PartnerDebtSearchPagedCommand>(command, x => ids.Contains(x.Id));
+        var partners = (await _partners.GetAllAsync(predicate, ct)).ToDictionary(x => x.Id);
+        return ledgers.Where(x => partners.ContainsKey(x.PartnerId))
+            .Select(x => ToItem(new PartnerDebtItemDTO(), partners[x.PartnerId], x))
+            .ToList();
+    }
+
+    /// <summary>Lọc chip công nợ rồi sắp theo cột đang chọn (mặc định công nợ giảm dần), khoá phụ Id.</summary>
+    private static List<PartnerDebtItemDTO> SortRows(List<PartnerDebtItemDTO> all, PartnerDebtSearchPagedCommand command)
+    {
+        var rows = command.DebtState is { } state ? all.Where(x => StateOf(x) == state) : all;
+        var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableFields);
+        var ascending = ListStandard.IsAscending(command.SortType);
+        IOrderedEnumerable<PartnerDebtItemDTO> sorted = sortBy switch
+        {
+            "Code" => ascending ? rows.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase) : rows.OrderByDescending(x => x.Code, StringComparer.OrdinalIgnoreCase),
+            "Name" => ascending ? rows.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase) : rows.OrderByDescending(x => x.Name, StringComparer.OrdinalIgnoreCase),
+            "Unallocated" => ascending ? rows.OrderBy(x => x.Unallocated) : rows.OrderByDescending(x => x.Unallocated),
+            "Debt" when ascending => rows.OrderBy(x => x.Debt),
+            _ => rows.OrderByDescending(x => x.Debt),
+        };
+        return sorted.ThenBy(x => x.Id).ToList();
+    }
+
+    /// <summary>Công nợ khác 0 (kể cả âm) = còn nợ.</summary>
+    private static EPartnerDebtState StateOf(PartnerDebtItemDTO row) => row.Debt != 0 ? EPartnerDebtState.Owing : EPartnerDebtState.Settled;
+
+    /// <summary>Gán tường minh từng trường của một dòng Excel khoản công nợ.</summary>
+    private static PartnerReceivableExportRowDTO ToExportRow(Partner partner, PartnerDebtLine x) => new()
+    {
+        PartnerCode = partner.Code, PartnerName = partner.Name,
+        TransactionId = x.TransactionId, ReservationId = x.ReservationId, BookingReference = x.BookingReference, DateSystem = x.DateSystem, AgeDays = x.AgeDays,
+        Amount = x.Amount, ReversedAmount = x.ReversedAmount, AllocatedAmount = x.AllocatedAmount, Outstanding = x.Outstanding,
+    };
 
     /// <inheritdoc />
     /// <remarks>[Rule] R-08-11-4 / 10…14 / 41: <c>GetByIdAsync</c> (khách sạn khác ⇒ 403); CanReceive = không mặc định và công nợ &gt; 0. [Side-effect] chỉ đọc.</remarks>

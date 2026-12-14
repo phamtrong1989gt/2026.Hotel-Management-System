@@ -22,33 +22,23 @@
       "age31To60": "31–60 days",
       "age61To90": "61–90 days",
       "ageOver90": "Over 90 days",
-      "id": "Receipt no.",
-      "kind": "Type",
       "receiptStatus": "Status",
       "dateSystem": "Date",
       "bookingReference": "Booking",
       "ageDays": "Age",
       "amount": "Amount",
-      "reversedAmount": "Reversed",
-      "allocatedAmount": "Allocated",
       "outstanding": "Outstanding",
       "allocation": "Allocation",
       "serviceName": "Service",
       "paymentRef": "Payment reference",
-      "createdUser": "Recorded by",
-      "createdDate": "Recorded at",
-      "partner": "Partner",
-      "note": "Note",
-      "reason": "Reversal reason"
+      "partner": "Partner"
     },
     "statusValue": {
       "active": "Active",
       "inactive": "Inactive"
     },
     "kindValue": {
-      "receipt": "Receipt",
-      "reversal": "Reversal",
-      "unknown": "—"
+      "reversal": "Reversal"
     },
     "receiptStatus": {
       "recorded": "Recorded",
@@ -60,6 +50,16 @@
     "close": "Close",
     "receive": "Collect debt",
     "empty": "No partner has outstanding debt",
+    "emptySettled": "No partner is fully settled",
+    "emptyAll": "No partner has any debt yet",
+    "chipsLabel": "Filter by debt",
+    "chipAria": "{{label}}, {{count}} partners",
+    "debtState": {
+      "owing": "Owing",
+      "settled": "Settled"
+    },
+    "export": "Export Excel",
+    "exportFailed": "Excel export failed",
     "emptyFiltered": "No partner matches the filter",
     "emptyClear": "Clear filter",
     "loadError": {
@@ -74,11 +74,6 @@
       "receivables": "Receivable transactions",
       "receipts": "Receipts"
     },
-    "chip": {
-      "label": "Filter receivable transactions",
-      "outstanding": "Outstanding",
-      "all": "All"
-    },
     "receivable": {
       "empty": "No outstanding receivable transaction"
     },
@@ -88,7 +83,6 @@
     "debtBox": {
       "title": "Partner debt · {{code}} {{name}}",
       "kpi": "Debt and ageing",
-      "unallocatedLine": "Unallocated balance: {{amount}}",
       "missing": "Data does not exist"
     },
     "form": {
@@ -99,18 +93,13 @@
       "note": "Note"
     },
     "create": {
-      "title": "Debt receipt · {{code}} {{name}}",
-      "groupInfo": "Receipt information",
       "groupAllocation": "Allocation to receivable transactions",
-      "auto": "Auto allocate",
-      "summary": "Allocated {{a}} / Receipt amount {{b}} · Unallocated {{c}}",
       "capped": "Showing the {{shown}} oldest outstanding items ({{total}} in total)",
       "ok": "Confirm",
       "done": "Collected {{amount}} from {{name}}"
     },
     "confirm": {
       "title": "Collect debt from {{name}}?",
-      "message": "Receipts are append-only and cannot be edited or deleted; reverse a wrong receipt instead. Service: {{service}} · Reference: {{ref}} · Amount: {{amount}} · Allocated to {{count}} transactions, total {{allocated}} · Unallocated: {{left}} · Debt after collection: {{after}}",
       "ok": "Confirm"
     },
     "dupRef": {
@@ -127,14 +116,46 @@
     },
     "detail": {
       "title": "Receipt {{id}}",
-      "groupReceipt": "Receipt information",
-      "groupAllocation": "Allocations",
       "noAllocation": "The receipt has no allocation",
-      "allocated": "Total allocated",
       "unallocated": "Unallocated amount of the receipt",
       "reversedBy": "Reversed by receipt {{id}} on {{date}}",
       "reversalOf": "Reversal of receipt {{id}}",
       "missing": "Data does not exist"
+    },
+    "debtView": {
+      "showSettled": "Include settled items",
+      "settledTip": "Collected {{allocated}} · Reversed {{reversed}}",
+      "unallocatedTip": "Money collected but not yet applied to any debt item",
+      "detailColumn": "Details",
+      "actionColumn": "Actions",
+      "expand": "Show details of receipt {{id}}",
+      "collapse": "Hide details of receipt {{id}}",
+      "appliedTo": "Applied to",
+      "recordedBy": "Recorded by {{name}} · {{time}}",
+      "noteLine": "Note: {{note}}",
+      "reasonLine": "Reason: {{note}}",
+      "receiptHistory": "Receipt history",
+      "history": "History"
+    },
+    "receiveForm": {
+      "title": "Collect debt · {{code}} {{name}}",
+      "payAll": "Collect in full",
+      "autoHint": "Enter the amount, it is applied to the oldest items automatically",
+      "autoLine": "Applied to the {{count}} oldest items · unapplied {{left}}",
+      "manualLine": "Manual allocation {{total}} · unapplied {{left}}",
+      "overLine": "Total allocation {{total}} exceeds the receipt amount",
+      "edit": "Edit allocation",
+      "collapse": "Hide",
+      "autoAgain": "Allocate automatically again",
+      "confirm": {
+        "amount": "Amount: {{amount}}",
+        "service": "Service: {{service}}",
+        "ref": "Payment reference: {{ref}}",
+        "allocated": "Applied to {{count}} items, total {{total}}",
+        "left": "Unallocated: {{left}}",
+        "after": "Debt after collection: {{after}}",
+        "warning": "A receipt cannot be edited or deleted; reverse a wrong receipt instead."
+      }
     },
     "page": {
       "prev": "Previous",

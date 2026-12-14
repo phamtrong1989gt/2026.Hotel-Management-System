@@ -1,0 +1,15 @@
+{
+  "SheetName": "Công nợ đối tác",
+  "FileName": "CongNoDoiTac",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên đối tác" },
+    { "PropertyName": "Debt", "Header": "Công nợ còn lại", "Format": "#,##0" },
+    { "PropertyName": "Age0To30", "Header": "0–30 ngày", "Format": "#,##0" },
+    { "PropertyName": "Age31To60", "Header": "31–60 ngày", "Format": "#,##0" },
+    { "PropertyName": "Age61To90", "Header": "61–90 ngày", "Format": "#,##0" },
+    { "PropertyName": "AgeOver90", "Header": "Trên 90 ngày", "Format": "#,##0" },
+    { "PropertyName": "Unallocated", "Header": "Dư chưa phân bổ", "Format": "#,##0" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" }
+  ]
+}

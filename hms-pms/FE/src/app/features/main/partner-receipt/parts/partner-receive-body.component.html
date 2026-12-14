@@ -1,0 +1,69 @@
+<!-- parts/partner-receive-body.component.html — nhập nhanh: số tiền đứng đầu; phân bổ tự làm, chỉ xem / sửa khi cần. Lỗi của từng ô hiện dưới ô do lõi. -->
+<div class="g-form">
+  <div class="g-cluster g-cluster--between">
+    <p class="g-m-0 g-cluster">
+      <span class="g-text--muted">{{ 'partner-receipt.debt' | translate }}</span>
+      <strong class="g-h5">{{ money(debt()) }}</strong>
+      <g-button type="tonal" size="sm" shape="pill" icon="done_all" [disabled]="debt() <= 0" (click)="payAll.emit()">{{ 'partner-receipt.receiveForm.payAll' | translate }}</g-button>
+    </p>
+    <span class="g-text--muted">{{ 'partner-receipt.systemDate' | translate }} {{ (systemDate() | date:'dd/MM/yyyy') || '—' }}</span>
+  </div>
+
+  <form [formGroup]="form()" autocomplete="off">
+    <!-- .g-fg: khung nhóm của lõi bỏ lề 12 của ct-* ⇒ hàng cách hàng đúng 24 (U24) -->
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--4">
+        <ct-field class="g-col-2" type="money" [options]="options()['amount']" [maxDecimals]="0" />
+        <ct-field class="g-col-2" type="select" [options]="options()['serviceId']" [dataSource]="services()" valueField="id" nameField="name" [isNumber]="true" />
+        <ct-field class="g-col-2" type="text" [options]="options()['paymentRef']" />
+        <ct-field class="g-col-2" type="text" [options]="options()['note']" />
+      </div>
+    </section>
+  </form>
+
+  <div class="g-cluster g-cluster--between">
+    <p class="g-m-0 g-cluster" role="status">
+      <mat-icon class="g-text--muted" aria-hidden="true">call_split</mat-icon>
+      @if (amount() === null) {
+        <span class="g-text--muted">{{ 'partner-receipt.receiveForm.autoHint' | translate }}</span>
+      } @else if (summary().over) {
+        <span class="g-text--error">{{ 'partner-receipt.receiveForm.overLine' | translate: { total: money(summary().total) } }}</span>
+      } @else if (manual()) {
+        <span>{{ 'partner-receipt.receiveForm.manualLine' | translate: { total: money(summary().total), left: money(summary().left) } }}</span>
+      } @else {
+        <span>{{ 'partner-receipt.receiveForm.autoLine' | translate: { count: summary().count, left: money(summary().left) } }}</span>
+      }
+    </p>
+    <div class="g-cluster">
+      @if (manual()) {
+        <g-button type="text" size="sm" icon="auto_fix_high" (click)="autoAgain.emit()">{{ 'partner-receipt.receiveForm.autoAgain' | translate }}</g-button>
+      }
+      <g-button type="text" size="sm" [icon]="editing() ? 'expand_less' : 'edit'" [disabled]="lines().length === 0" [ariaExpanded]="editing()" (click)="editingChange.emit(!editing())">
+        {{ (editing() ? 'partner-receipt.receiveForm.collapse' : 'partner-receipt.receiveForm.edit') | translate }}
+      </g-button>
+    </div>
+  </div>
+
+  <!-- NOFIELD-OK: quá 200 dòng phân bổ là luật SỐ DÒNG của cả phiếu (R-08-11-27, lỗi nhóm `allocation` của form), không thuộc ô nào -->
+  @if (summary().tooMany) {
+    <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">error</mat-icon><span class="g-note__body">{{ 'partner-receipt.err.tooMany' | translate }}</span></div>
+  }
+
+  @if (editing() && lines().length > 0) {
+    @if (lineTotal() > lines().length) {
+      <p class="g-text--muted g-text--sm g-m-0">{{ 'partner-receipt.create.capped' | translate: { shown: lines().length, total: lineTotal() } }}</p>
+    }
+    <g-simple-table dense [columns]="columns" [rows]="pagedLines" [trackBy]="trackLine" caption="partner-receipt.create.groupAllocation">
+      <ng-template gSimpleCell="bookingReference" let-row><strong class="g-num">{{ row.bookingReference }}</strong></ng-template>
+      <ng-template gSimpleCell="ageDays" let-row>{{ 'partner-receipt.ageValue' | translate: { n: row.ageDays } }}</ng-template>
+      <ng-template gSimpleCell="allocation" let-row><ct-field class="mb-0" type="money" size="sm" [options]="allocOptions()['t' + row.transactionId]" [maxDecimals]="0" /></ng-template>
+    </g-simple-table>
+    @if (pages > 1) {
+      <div class="g-cluster g-cluster--end">
+        <g-button type="text" size="sm" icon="chevron_left" [disabled]="currentPage <= 1" (click)="setPage(currentPage - 1)">{{ 'partner-receipt.page.prev' | translate }}</g-button>
+        <span>{{ 'partner-receipt.page.of' | translate: { page: currentPage, pages: pages } }}</span>
+        <g-button type="text" size="sm" icon="chevron_right" [disabled]="currentPage >= pages" (click)="setPage(currentPage + 1)">{{ 'partner-receipt.page.next' | translate }}</g-button>
+      </div>
+    }
+  }
+</div>

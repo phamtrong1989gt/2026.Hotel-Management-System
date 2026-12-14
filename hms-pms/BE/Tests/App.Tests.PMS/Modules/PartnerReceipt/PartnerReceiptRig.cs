@@ -11,8 +11,10 @@ using App.Tests.PMS.Modules.StockTransfer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using PTCore.Application;
 using PTCore.Application.Mapping;
+using PTCore.Domain.Core;
 using PTCore.Modules.AuditLog.Application;
 using PTCore.Modules.AuditLog.Persistence;
 using PTCore.Modules.Identity.Application;
@@ -97,11 +99,14 @@ public sealed class PartnerReceiptRig : IDisposable
         var partners = new PartnerRepository(db, _cache, hotel);
         var receivables = new FolioReceivableView(new TransactionRepository(db, _cache, hotel), new ReservationRepository(db, _cache, hotel), folioLocks);
         var timeView = new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel);
+        var export = new Mock<IExportService>();
+        export.Setup(x => x.ExportRowsAsync(It.IsAny<IReadOnlyList<It.IsAnyType>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = "x.xlsx", Content = [1] }));
         var service = new PartnerReceiptService(
             serviceLog, receipts, allocations, locks, receivables, partners, new ServiceRepository(db, _cache, hotel), new ServiceTypeRepository(db, _cache, hotel), timeView,
-            new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel, logService, user, transaction, new NoOpUserMappingService());
+            new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel, logService, user, transaction, new NoOpUserMappingService(), export.Object);
         var view = new PartnerDebtView(receivables, partners, receipts, allocations, timeView);
-        return new PartnerReceiptRequest(db, hotel, service, locks, folioLocks, journal, serviceLog, view, new PartnerReceiptAllocationCheck(receipts, allocations));
+        return new PartnerReceiptRequest(db, hotel, service, locks, folioLocks, journal, serviceLog, view, new PartnerReceiptAllocationCheck(receipts, allocations), export);
     }
 
     /// <summary>

@@ -1,38 +1,42 @@
 <!-- partner-receipt.component.html — M1 «Danh sách công nợ đối tác» (list; ux/kinds/list). Mẫu theo shift-cash-movement.
-     #emptyTpl: chưa có dữ liệu ⇒ «Chưa có đối tác nào còn công nợ»; rỗng do lọc ⇒ câu riêng + «Xóa bộ lọc»; lỗi tải ⇒ «Thử lại» (errorTitle của g-table-template).
-     #cellTpl: Trạng thái (pill có viền) · các cột tiền. #findTpl: ô tìm ở tiêu đề cột Mã / Tên (khoá `code` / `name` — lessons #23). -->
+     Hàng chip «Tất cả / Còn nợ / Hết nợ» (mặc định Còn nợ). #emptyTpl: rỗng theo chip ⇒ câu của chip đó; rỗng do lọc ⇒ câu riêng + «Xóa bộ lọc»; lỗi tải ⇒ «Thử lại» (errorTitle của g-table-template).
+     #cellTpl (ô riêng): Tên (một dòng, biểu tượng khi ngừng sử dụng) · các cột tiền (tuổi nợ 0 hiện «—»; 61–90 tô cảnh báo, trên 90 tô lỗi); cột khác (kể cả Trạng thái) và hàng ô lọc do lõi vẽ. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="partner-receipt.emptyFiltered" actionLabel="partner-receipt.emptyClear" (action)="setDefaultFind()" />
   } @else {
-    <g-empty-state icon="handshake" title="partner-receipt.empty" />
+    <g-empty-state icon="handshake" [title]="emptyTitle" />
   }
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
-    @case ('status') {
-      <span class="g-badge" [class.g-badge--success]="element.status" [class.g-badge--muted]="!element.status">{{ (element.status ? 'partner-receipt.statusValue.active' : 'partner-receipt.statusValue.inactive') | translate }}</span>
+    @case ('name') {
+      <span class="g-flex g-items-center g-gap-2 g-min-w-0" [attr.title]="element.name">
+        <span class="g-text--truncate g-min-w-0">{{ element.name }}</span>
+        @if (!element.status) {
+          <mat-icon class="icon-sm g-text--muted" role="img" [matTooltip]="'partner-receipt.statusValue.inactive' | translate" [attr.aria-label]="'partner-receipt.statusValue.inactive' | translate">block</mat-icon>
+        }
+      </span>
     }
-    @case ('debt') { <span class="g-text--strong">{{ money(element.debt) }}</span> }
-    @case ('unallocated') { <span>{{ money(element.unallocated) }}</span> }
-    @case ('age0To30') { <span>{{ money(element.age0To30) }}</span> }
-    @case ('age31To60') { <span>{{ money(element.age31To60) }}</span> }
-    @case ('age61To90') { <span>{{ money(element.age61To90) }}</span> }
-    @case ('ageOver90') { <span>{{ money(element.ageOver90) }}</span> }
+    @case ('debt') { <span class="g-num g-text--strong">{{ money(element.debt) }}</span> }
+    @case ('unallocated') { <span class="g-num">{{ money(element.unallocated) }}</span> }
+    @case ('age0To30') { <span class="g-num" [class.g-text--muted]="!element.age0To30">{{ element.age0To30 ? money(element.age0To30) : '—' }}</span> }
+    @case ('age31To60') { <span class="g-num" [class.g-text--muted]="!element.age31To60">{{ element.age31To60 ? money(element.age31To60) : '—' }}</span> }
+    @case ('age61To90') { <span class="g-num" [class.g-text--muted]="!element.age61To90" [class.g-text--warn]="element.age61To90">{{ element.age61To90 ? money(element.age61To90) : '—' }}</span> }
+    @case ('ageOver90') { <span class="g-num" [class.g-text--muted]="!element.ageOver90" [class.g-text--error]="element.ageOver90">{{ element.ageOver90 ? money(element.ageOver90) : '—' }}</span> }
     @default {
       <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
     }
   }
 </ng-template>
-<ng-template #findTpl let-col="col">
-  <g-cell-find class="input-sm" [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="params[findKey(col)] = $event" [search]="runSearch"
-    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-</ng-template>
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'handshake'" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="partner-receipt.chipsLabel" ariaKey="partner-receipt.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="partner-receipt.loadError.title" errorDescription="partner-receipt.loadError.hint" (rowDblClick)="openDebt($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [isShowFindRow]="true" errorTitle="partner-receipt.loadError.title" errorDescription="partner-receipt.loadError.hint" (rowDblClick)="openDebt($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

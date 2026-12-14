@@ -13,13 +13,40 @@ namespace App.Modules.PMS.Application;
 public interface IPartnerReceiptService : IService<PartnerReceipt>
 {
     /// <summary>
-    /// Hàm làm gì: danh sách công nợ đối tác (M1 — R-08-11-5, R-08-11-42): đối tác có công nợ khác 0, lọc Mã / Tên, sắp (mặc định công nợ giảm dần), phân trang ở máy chủ.
+    /// Hàm làm gì: danh sách công nợ đối tác (M1 — R-08-11-5, R-08-11-42): đối tác đã phát sinh công nợ, chip còn nợ / hết nợ, lọc Mã / Tên, sắp (mặc định công nợ giảm dần), phân trang ở máy chủ.
     /// Tham số: <paramref name="command"/> — lọc + trang; <paramref name="ct"/> — token huỷ. Trả về: trang dòng + tổng. Tác dụng phụ: chỉ đọc.
     /// </summary>
     /// <param name="command">Lọc và phân trang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Trang công nợ đối tác.</returns>
     Task<APIResponse<List<PartnerDebtItemDTO>>> SearchPagedAsync(PartnerDebtSearchPagedCommand command, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: số đối tác mỗi chip công nợ (Tất cả · Còn nợ · Hết nợ) theo đúng bộ lọc của danh sách trừ chip. Tham số: <paramref name="command"/>, <paramref name="ct"/>.
+    /// Trả về: một dòng mỗi chip. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="command">Bộ lọc của danh sách.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đếm theo chip.</returns>
+    Task<APIResponse<List<StatusCountDTO<EPartnerDebtState>>>> Count(PartnerDebtSearchPagedCommand command, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: xuất Excel danh sách công nợ theo bộ lọc đang chọn (mọi trang). Tham số: <paramref name="request"/>, <paramref name="ct"/>.
+    /// Trả về: tệp .xlsx hoặc lý do từ chối. Tác dụng phụ: ghi nhật ký kết xuất.
+    /// </summary>
+    /// <param name="request">Thân xuất chuẩn của lõi (chỉ nhận bộ lọc).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tệp Excel.</returns>
+    Task<APIResponse<ExportFileDto>> Export(ExportRequest<PartnerDebtSearchPagedCommand> request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: xuất Excel khoản công nợ của một đối tác (kèm khoản đã trả khi <c>OnlyOutstanding = false</c>). Tham số: <paramref name="request"/>, <paramref name="ct"/>.
+    /// Trả về: tệp .xlsx; đối tác khách sạn khác ⇒ 403. Tác dụng phụ: ghi nhật ký kết xuất.
+    /// </summary>
+    /// <param name="request">Thân xuất chuẩn: <c>Search.PartnerId</c>, <c>Search.OnlyOutstanding</c>.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tệp Excel.</returns>
+    Task<APIResponse<ExportFileDto>> ExportReceivables(ExportRequest<PartnerReceivableSearchPagedCommand> request, CancellationToken ct = default);
 
     /// <summary>
     /// Hàm làm gì: đầu hộp + KPI công nợ của một đối tác (M2). Tham số: <paramref name="partnerId"/>, <paramref name="ct"/>.

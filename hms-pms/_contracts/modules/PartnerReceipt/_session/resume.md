@@ -19,15 +19,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `cbdfa73d9f8f764c`
-- Đã sinh (2026-12-01, gen-module #32): spec 6 tệp · BE + điểm nối Folio (3 tệp mới) · FE 16 tệp + i18n · test BE + node · script SSO sso-103
+- Lần kiểm cuối: 2026-12-14 (FIX) · `fp` = `174b2be9c8a41a77`
+- Đã sinh (2026-12-01, gen-module #32): spec 6 tệp · BE + điểm nối Folio (3 tệp mới) · FE 16 tệp + i18n · test BE + node · script SSO sso-103, sso-122, sso-124 (Export), sso-125 (cấp Export cho `QUAN_TRI`; đã chạy CSDL dev)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
-- Review độc lập (điều phối); chạy sso-103 (`@ConfirmDb`, `@DryRun = 1` trước); tạo bảng `dbo.PartnerReceiptAllocation`; nối R-08-11-39 ở Folio khi chuỗi #28 / #41 nhả tệp.
+- **Đóng phiên 2026-12-14:** dev xem giao diện «oke»; Xuất Excel + «Tất cả · Còn nợ · Hết nợ» + soát độc lập xong. **ĐÃ COMMIT** 2026-12-14 trên `feat/arch-init-pms` (chưa push), gồm cả đợt thiết kế lại từ 2026-12-13. Kiểm bản sạch: BE PMS 4629/4629, `ngc` sạch, test FE module 34/34; `check:unit` còn 24 đỏ ở module khác (`room-plan-create.test.mjs` treo, phải tắt tay). Chỉ `lot2-dialog-ux.test.mjs` (lẫn 5 module) chưa vào git.
+- Khởi động lại API PMS để nhận câu lỗi / định dạng số mới. Bản sửa sau soát (trackBy, giữ bộ lọc, lỗi xuất) CHƯA xem trên trình duyệt.
+- Còn: chụp hộp Thu công nợ khi có đối tác còn nợ; mở thử hai tệp Excel; test hành vi bảng phân bổ (backlog). Dev xem thêm #30, #32, #33.
+- Môi trường khác: chạy sso-103, sso-122, sso-124, sso-125; nối R-08-11-39 ở F-08-08 khi sinh.
 
 ## Không đụng
 

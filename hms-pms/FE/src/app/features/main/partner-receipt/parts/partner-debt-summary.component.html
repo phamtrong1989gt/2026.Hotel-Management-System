@@ -1,0 +1,22 @@
+<!-- parts/partner-debt-summary.component.html — dòng tóm tắt công nợ: bên trái số còn nợ, bên phải tuổi nợ. -->
+<div class="g-cluster g-cluster--between">
+  <p class="g-m-0 g-cluster">
+    <mat-icon class="g-text--muted" aria-hidden="true">account_balance_wallet</mat-icon>
+    <span class="g-text--muted">{{ 'partner-receipt.debt' | translate }}</span>
+    <strong class="g-h5">{{ money(summary().debt) }}</strong>
+  </p>
+  <p class="g-m-0 g-cluster" role="group" [attr.aria-label]="'partner-receipt.debtBox.kpi' | translate">
+    @for (b of buckets(); track b.key) {
+      <span class="g-mr-3">
+        <span class="g-text--muted">{{ 'partner-receipt.' + b.key | translate }}</span>
+        <strong class="g-ml-1" [class]="b.tone">{{ money(b.value) }}</strong>
+      </span>
+    }
+    @if (summary().unallocated > 0) {
+      <span [matTooltip]="'partner-receipt.debtView.unallocatedTip' | translate">
+        <span class="g-text--muted">{{ 'partner-receipt.unallocated' | translate }}</span>
+        <strong class="g-ml-1">{{ money(summary().unallocated) }}</strong>
+      </span>
+    }
+  </p>
+</div>

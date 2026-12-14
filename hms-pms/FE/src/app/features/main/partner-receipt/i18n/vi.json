@@ -22,33 +22,23 @@
       "age31To60": "31–60 ngày",
       "age61To90": "61–90 ngày",
       "ageOver90": "Trên 90 ngày",
-      "id": "Số phiếu",
-      "kind": "Loại",
       "receiptStatus": "Trạng thái",
       "dateSystem": "Ngày",
       "bookingReference": "Mã đơn",
       "ageDays": "Tuổi nợ",
       "amount": "Số tiền",
-      "reversedAmount": "Đã đảo dấu",
-      "allocatedAmount": "Đã phân bổ",
       "outstanding": "Còn nợ",
       "allocation": "Số phân bổ",
       "serviceName": "Dịch vụ",
       "paymentRef": "Mã tham chiếu",
-      "createdUser": "Người ghi",
-      "createdDate": "Thời điểm ghi",
-      "partner": "Đối tác",
-      "note": "Ghi chú",
-      "reason": "Lý do đảo"
+      "partner": "Đối tác"
     },
     "statusValue": {
       "active": "Sử dụng",
       "inactive": "Ngừng sử dụng"
     },
     "kindValue": {
-      "receipt": "Phiếu thu",
-      "reversal": "Phiếu đảo",
-      "unknown": "—"
+      "reversal": "Phiếu đảo"
     },
     "receiptStatus": {
       "recorded": "Đã ghi",
@@ -60,6 +50,16 @@
     "close": "Đóng",
     "receive": "Thu công nợ",
     "empty": "Chưa có đối tác nào còn công nợ",
+    "emptySettled": "Chưa có đối tác nào đã hết nợ",
+    "emptyAll": "Chưa có đối tác nào phát sinh công nợ",
+    "chipsLabel": "Lọc theo công nợ",
+    "chipAria": "{{label}}, {{count}} đối tác",
+    "debtState": {
+      "owing": "Còn nợ",
+      "settled": "Hết nợ"
+    },
+    "export": "Xuất Excel",
+    "exportFailed": "Xuất Excel thất bại",
     "emptyFiltered": "Không có đối tác nào khớp bộ lọc",
     "emptyClear": "Xóa bộ lọc",
     "loadError": {
@@ -74,11 +74,6 @@
       "receivables": "Giao dịch công nợ",
       "receipts": "Phiếu thu"
     },
-    "chip": {
-      "label": "Lọc giao dịch công nợ",
-      "outstanding": "Còn nợ",
-      "all": "Tất cả"
-    },
     "receivable": {
       "empty": "Không có giao dịch công nợ còn nợ"
     },
@@ -88,7 +83,6 @@
     "debtBox": {
       "title": "Công nợ đối tác · {{code}} {{name}}",
       "kpi": "Công nợ và tuổi nợ",
-      "unallocatedLine": "Dư chưa phân bổ: {{amount}}",
       "missing": "Dữ liệu không tồn tại"
     },
     "form": {
@@ -99,18 +93,13 @@
       "note": "Ghi chú"
     },
     "create": {
-      "title": "Phiếu thu công nợ · {{code}} {{name}}",
-      "groupInfo": "Thông tin phiếu",
       "groupAllocation": "Phân bổ vào giao dịch công nợ",
-      "auto": "Tự phân bổ",
-      "summary": "Tổng phân bổ {{a}} / Số tiền phiếu {{b}} · Dư chưa phân bổ của phiếu {{c}}",
       "capped": "Hiện {{shown}} khoản còn nợ cũ nhất (tổng {{total}} khoản)",
       "ok": "Xác nhận thực hiện",
       "done": "Đã thu công nợ {{amount}} của {{name}}"
     },
     "confirm": {
       "title": "Thu công nợ {{name}}?",
-      "message": "Phiếu chỉ ghi thêm, không sửa hay xoá được; ghi sai thì đảo phiếu. Dịch vụ: {{service}} · Mã tham chiếu: {{ref}} · Số tiền: {{amount}} · Phân bổ {{count}} giao dịch, tổng {{allocated}} · Dư chưa phân bổ của phiếu: {{left}} · Công nợ còn lại sau khi thu: {{after}}",
       "ok": "Xác nhận"
     },
     "dupRef": {
@@ -127,14 +116,46 @@
     },
     "detail": {
       "title": "Phiếu {{id}}",
-      "groupReceipt": "Thông tin phiếu",
-      "groupAllocation": "Phân bổ",
       "noAllocation": "Phiếu không có dòng phân bổ",
-      "allocated": "Tổng phân bổ",
       "unallocated": "Dư chưa phân bổ của phiếu",
       "reversedBy": "Đã bị đảo bởi phiếu {{id}} ngày {{date}}",
       "reversalOf": "Đảo của phiếu {{id}}",
       "missing": "Dữ liệu không tồn tại"
+    },
+    "debtView": {
+      "showSettled": "Cả khoản đã trả",
+      "settledTip": "Đã thu {{allocated}} · Đã đảo dấu {{reversed}}",
+      "unallocatedTip": "Tiền đã thu nhưng chưa trừ vào khoản nợ nào",
+      "detailColumn": "Chi tiết",
+      "actionColumn": "Hành động",
+      "expand": "Xem chi tiết phiếu {{id}}",
+      "collapse": "Thu gọn phiếu {{id}}",
+      "appliedTo": "Trừ vào",
+      "recordedBy": "Người ghi: {{name}} · {{time}}",
+      "noteLine": "Ghi chú: {{note}}",
+      "reasonLine": "Lý do: {{note}}",
+      "receiptHistory": "Lịch sử phiếu",
+      "history": "Lịch sử"
+    },
+    "receiveForm": {
+      "title": "Thu công nợ · {{code}} {{name}}",
+      "payAll": "Thu đủ",
+      "autoHint": "Nhập số tiền, hệ thống tự trừ vào các khoản nợ cũ nhất",
+      "autoLine": "Tự trừ vào {{count}} khoản cũ nhất · còn dư {{left}}",
+      "manualLine": "Phân bổ tay {{total}} · còn dư {{left}}",
+      "overLine": "Tổng phân bổ {{total}} vượt số tiền phiếu",
+      "edit": "Sửa phân bổ",
+      "collapse": "Thu gọn",
+      "autoAgain": "Tự phân bổ lại",
+      "confirm": {
+        "amount": "Số tiền: {{amount}}",
+        "service": "Dịch vụ: {{service}}",
+        "ref": "Mã tham chiếu: {{ref}}",
+        "allocated": "Trừ vào {{count}} khoản nợ, tổng {{total}}",
+        "left": "Dư chưa phân bổ: {{left}}",
+        "after": "Công nợ còn lại sau khi thu: {{after}}",
+        "warning": "Phiếu không sửa hay xoá được; ghi sai thì đảo phiếu."
+      }
     },
     "page": {
       "prev": "Trước",
@@ -142,7 +163,7 @@
       "of": "Trang {{page}} / {{pages}}"
     },
     "err": {
-      "amount": "Số tiền phải là số nguyên đồng từ 1 đến 9,999,999,999,999",
+      "amount": "Số tiền phải là số nguyên đồng từ 1 đến 9.999.999.999.999",
       "amountZero": "Số tiền không thể bằng 0",
       "overDebt": "Số tiền vượt công nợ còn lại {{debt}}",
       "allocation": "Số phân bổ từ 0 đến phần còn nợ của giao dịch {{max}}",

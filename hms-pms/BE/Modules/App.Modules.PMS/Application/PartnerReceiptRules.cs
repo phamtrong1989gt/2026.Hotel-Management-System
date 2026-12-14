@@ -106,7 +106,7 @@ public static class PartnerReceiptRules
     public const string MsgAmountZero = "Số tiền không thể bằng 0";
 
     /// <summary>Thông điệp AmountInvalid (F-08-11 «Ngoại lệ &amp; mã lỗi»).</summary>
-    public const string MsgAmountInvalid = "Số tiền phải là số nguyên đồng từ 1 đến 9,999,999,999,999";   // [AI đề xuất]
+    public const string MsgAmountInvalid = "Số tiền phải là số nguyên đồng từ 1 đến 9.999.999.999.999";   // [AI đề xuất]
 
     /// <summary>Thông điệp PaymentRefTooLong (F-08-11 «Ngoại lệ &amp; mã lỗi»).</summary>
     public const string MsgPaymentRefTooLong = "Mã tham chiếu tối đa 50 ký tự";
@@ -116,6 +116,9 @@ public static class PartnerReceiptRules
 
     /// <summary>Thông điệp AllocationExceedsAmount (F-08-11 «Ngoại lệ &amp; mã lỗi»).</summary>
     public const string MsgAllocationExceedsAmount = "Tổng phân bổ vượt số tiền phiếu";
+
+    /// <summary>Yêu cầu xuất Excel kèm dòng chọn / thiếu bộ lọc (màn công nợ không chọn dòng).</summary>
+    public const string MsgExportByFilterOnly = "Công nợ đối tác chỉ xuất Excel theo bộ lọc đang chọn";   // [AI đề xuất]
 
     /// <summary>Thông điệp AllocationTooMany (F-08-11 «Ngoại lệ &amp; mã lỗi»).</summary>
     public const string MsgAllocationTooMany = "Phiếu tối đa 200 dòng phân bổ, hãy chia thành nhiều phiếu";

@@ -29,9 +29,9 @@ Thu công nợ đối tác (MOD-08 · F-08-11): kế toán xem công nợ còn l
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
-| Spec | PRD · module · model (2 entity) · api (8 action + 2 dịch vụ trong tiến trình) · screens (6 màn) · flow (2026-12-01) | — |
+| Spec | PRD · module · model (2 entity) · api (8 action + 2 dịch vụ trong tiến trình) · screens (5 màn) · flow (2026-12-01) | — |
 | BE | Domain 1 (PartnerReceiptAllocation) · Persistence 5 (EF, repository, khoá TX-19) · Application 29 (dịch vụ 3 partial, luật, công thức, bộ đọc, VW-20, kiểm R-08-11-39, điểm nối Folio 3, 6 lệnh, 9 DTO) · Controller 1 (8 endpoint) | — |
-| FE | features/main/partner-receipt: M1 list · M2 hộp công nợ (fullscreen, KPI + 2 tab) · M3 hộp lập phiếu (lưới phân bổ) + M4 xác nhận · M5 hộp đảo phiếu · M6 chi tiết · i18n vi/en | — |
+| FE | features/main/partner-receipt: M1 list · M2 hộp công nợ (xl, dòng tóm tắt + hai nhóm bảng, mở chi tiết phiếu tại dòng) · M3 hộp thu (lg, tự phân bổ) + M4 xác nhận · M5 hộp đảo phiếu · parts/ (4 khối trình bày) · i18n vi/en | thiết kế lại + sửa 2 lỗi (2026-12-13, dev «chốt UI») |
 | Test | BE Modules.PartnerReceipt (công thức, K20, K21, đọc, VW-20, quyền) + node 23 ca (util, wiring) | — |
 
 ## Điểm nối dùng chung đã sửa

@@ -1,7 +1,7 @@
-// debt/partner-receipt-debt.component.ts — M2 «Hộp công nợ của đối tác» (detail-dialog FULLSCREEN, KHÔNG footer; F-08-11 UI-08-11-4/5/6; R-08-11-10…14, 41).
-// Đầu hộp: «Công nợ đối tác · [Mã] [Tên]» + Tải lại (icon) + MỘT nút chính «Thu công nợ» (khoá + tooltip khi Khách lẻ / công nợ 0) + Lịch sử. KPI g-stat-tiles LUÔN đủ ô (mặc định 0) + dòng «Dư chưa phân bổ».
-// Hai tab nạp lười: «Giao dịch công nợ» (chip Còn nợ · Tất cả, 50 dòng máy chủ) · «Phiếu thu» (mới nhất trước; bấm dòng mở M6; «Đảo phiếu» trên dòng phiếu thu chưa đảo — M5).
-// Bản đọc về chỉ gộp khi còn cùng khách sạn của lượt gọi; đổi khách sạn ⇒ đóng hộp (lessons #25).
+// debt/partner-receipt-debt.component.ts — M2 «Hộp công nợ của đối tác» (detail-dialog, dialog-xl, footer chỉ «Đóng»; F-08-11 UI-08-11-4/5/6/11; R-08-11-10…14, 41).
+// Đầu hộp: «Công nợ đối tác · [Mã] [Tên]» + Tải lại (icon) · «Lịch sử» (nhật ký HỒ SƠ ĐỐI TÁC) · MỘT nút chính «Thu công nợ» (khoá + tooltip khi Khách lẻ / công nợ 0).
+// Thân: một dòng tóm tắt, rồi hai nhóm xếp dọc, mỗi nhóm một bảng phân trang máy chủ (parts/): «Giao dịch công nợ» (còn nợ; công tắc cả khoản đã trả) · «Phiếu thu» (mới nhất trước; bấm dòng mở rộng tại chỗ).
+// Nạp lại KHÔNG xoá nội dung cũ (stable-load); bản đọc về chỉ gộp khi còn cùng khách sạn của lượt gọi; đổi khách sạn ⇒ đóng hộp (lessons #25).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -9,18 +9,20 @@ import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { DialogHeaderAction } from '@ui/dialogs/dialog-header/dialog-header.component';
+import { OBJECT_HISTORY_OPENER, historyRoleKey, openObjectHistory } from '@ui/base/object-history';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
-import { GTabsComponent, GTabDef } from '@ui/tabs/g-tabs.component';
-import { GTabDirective } from '@ui/tabs/g-tab.directive';
-import { formatMoneyVi } from '@core/utils/money.util';
-import { PR_PAGE_SIZE, PartnerDebtItemDTO, PartnerDebtSummaryDTO, PartnerReceiptItemDTO, PartnerReceivableLineDTO } from '../partner-receipt.model';
+import { PartnerDebtItemDTO, PartnerDebtSummaryDTO, PartnerReceiptDetailDTO, PartnerReceiptItemDTO, PartnerReceivableLineDTO } from '../partner-receipt.model';
 import { PartnerReceiptService } from '../partner-receipt.service';
-import { canReceive, canReverse, formatDate, kindKey, sameHotelTurn, statusKey } from '../partner-receipt.util';
+import { canReceive, canReverse, sameHotelTurn } from '../partner-receipt.util';
 import { PartnerReceiptCreateFormComponent } from '../create/partner-receipt-create-form.component';
 import { PartnerReceiptReverseDialogComponent } from '../reverse/partner-receipt-reverse-dialog.component';
-import { PartnerReceiptDetailComponent } from '../detail/partner-receipt-detail.component';
+import { PartnerDebtSummaryComponent } from '../parts/partner-debt-summary.component';
+import { PartnerReceivableTableComponent } from '../parts/partner-receivable-table.component';
+import { PartnerReceiptTableComponent } from '../parts/partner-receipt-table.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { LoadGate } from '../../../shared/stable-load.util';
 
 export interface PartnerDebtData {
   dto: PartnerDebtItemDTO;
@@ -30,17 +32,21 @@ export interface PartnerDebtData {
   moduleName?: string;
 }
 
+/** Một nhóm bảng phân trang máy chủ. `loaded` = đã có ít nhất một lượt nạp được (từ đó nạp lại thì giữ dòng cũ). */
 interface PageState<T> {
   rows: T[];
   total: number;
   pageIndex: number;
-  state: 'idle' | 'loading' | 'ready' | 'error';
+  loaded: boolean;
+  error: boolean;
 }
+
+const emptyPage = <T>(): PageState<T> => ({ rows: [], total: 0, pageIndex: 1, loaded: false, error: false });
 
 @Component({
   selector: 'app-partner-receipt-debt',
   templateUrl: './partner-receipt-debt.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, GTabDirective],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, PartnerDebtSummaryComponent, PartnerReceivableTableComponent, PartnerReceiptTableComponent],
   providers: [PartnerReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -49,16 +55,26 @@ export class PartnerReceiptDebtComponent extends BaseDialogModuleComponent<Partn
   override moduleName = 'PartnerReceipt';
   override modulePrefix = 'partner-receipt';
 
-  readonly pageSize = PR_PAGE_SIZE;
-  loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
+  /** Mỗi nhóm 10 dòng một trang: nhóm sau không bị đẩy quá xa, không cần cuộn lồng. */
+  readonly pageSize = 10;
   summary: PartnerDebtSummaryDTO | null = null;
-  tabs: GTabDef[] = [];
-  tabIndex = 0;
+  summaryState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   onlyOutstanding = true;
-  receivables: PageState<PartnerReceivableLineDTO> = { rows: [], total: 0, pageIndex: 1, state: 'idle' };
-  receipts: PageState<PartnerReceiptItemDTO> = { rows: [], total: 0, pageIndex: 1, state: 'idle' };
+  receivables: PageState<PartnerReceivableLineDTO> = emptyPage();
+  receipts: PageState<PartnerReceiptItemDTO> = emptyPage();
+  openedId: number | null = null;
+  /** Chi tiết / lỗi theo số phiếu — thay đối tượng mỗi lần đổi để bảng con vẽ lại. */
+  details: Record<number, PartnerReceiptDetailDTO> = {};
+  detailErrors: Record<number, 'missing' | 'error'> = {};
 
-  private readonly subscriptions: Subscription[] = [];
+  readonly summaryGate = new LoadGate(() => this.cdr.markForCheck());
+  readonly receivableGate = new LoadGate(() => this.cdr.markForCheck());
+  readonly receiptGate = new LoadGate(() => this.cdr.markForCheck());
+
+  private summarySubscription?: Subscription;
+  private receivableSubscription?: Subscription;
+  private receiptSubscription?: Subscription;
+  private readonly detailSubscriptions = new Map<number, Subscription>();
   private destroyed = false;
 
   /** Giữ dòng đối tác được chọn; hộp chỉ đọc (form rỗng). */
@@ -71,19 +87,23 @@ export class PartnerReceiptDebtComponent extends BaseDialogModuleComponent<Partn
     this.form = this.fb.group({});
   }
 
-  /** Dựng hai tab rồi nạp KPI và tab đầu. */
+  /** Nạp tóm tắt và trang đầu của hai nhóm. */
   ngOnInit(): void {
-    this.tabs = [
-      { id: 'receivables', label: this.translate.instant('partner-receipt.tab.receivables') },
-      { id: 'receipts', label: this.translate.instant('partner-receipt.tab.receipts') },
-    ];
-    this.refresh();
+    this.loadSummary();
+    this.loadReceivables(1);
+    this.loadReceipts(1);
   }
 
-  /** Huỷ các lượt nạp đang chờ. */
+  /** Huỷ các lượt nạp đang chờ và hẹn giờ khung xương. */
   ngOnDestroy(): void {
     this.destroyed = true;
-    this.subscriptions.forEach((s) => s.unsubscribe());
+    this.summarySubscription?.unsubscribe();
+    this.receivableSubscription?.unsubscribe();
+    this.receiptSubscription?.unsubscribe();
+    this.dropDetails();
+    this.summaryGate.dispose();
+    this.receivableGate.dispose();
+    this.receiptGate.dispose();
   }
 
   /** Khách sạn lúc mở hộp. */
@@ -103,138 +123,218 @@ export class PartnerReceiptDebtComponent extends BaseDialogModuleComponent<Partn
   /** Nút «Thu công nợ» bấm được (R-08-11-41). */
   get receiveEnabled(): boolean { return canReceive(this.summary); }
 
-  /** Nút đầu hộp: Tải lại (icon) · Thu công nợ (chính; khoá + tooltip) · Lịch sử của khung. */
+  /** Xem được chi tiết phiếu (mở rộng dòng = GetById). */
+  get allowDetail(): boolean { return this.hasRole(this.data.roleKey.Detail); }
+
+  /** Được đảo phiếu (cần tóm tắt: hộp đảo lấy ngày hệ thống và tên đối tác từ đó). */
+  get allowReverse(): boolean { return !!this.summary && this.hasRole(this.data.roleKey.Reverse); }
+
+  /** Xem được nhật ký hành động: CÙNG quyền cho nút đầu hộp và nút «Lịch sử phiếu» ở dòng mở rộng. */
+  get allowHistory(): boolean { return this.hasRole(historyRoleKey(this.roleContext)); }
+
+  /** Nút đầu hộp: Tải lại (icon) · Lịch sử hồ sơ đối tác · Thu công nợ (chính; khoá + tooltip). */
   get headerActions(): DialogHeaderAction[] {
     const enabled = this.receiveEnabled;
-    const tip = enabled ? '' : this.translate.instant(this.summary?.isDefault ? 'partner-receipt.lock.default' : 'partner-receipt.lock.noDebt');
+    const tip = enabled || !this.summary ? '' : this.translate.instant(this.summary.isDefault ? 'partner-receipt.lock.default' : 'partner-receipt.lock.noDebt');
     return [
-      { icon: 'refresh', label: '', tooltip: this.translate.instant('partner-receipt.refresh'), out: true, click: () => this.refresh(), readSafe: true, loading: this.loadState === 'loading' },
+      { icon: 'refresh', label: '', tooltip: this.translate.instant('partner-receipt.refresh'), out: true, click: () => this.refresh(), readSafe: true, loading: this.summaryState === 'loading' },
+      { icon: 'history', label: this.translate.instant('partner-receipt.debtView.history'), out: true, readSafe: true, role: historyRoleKey(this.roleContext), click: () => this.openPartnerHistory() },
       { icon: 'add_card', label: this.translate.instant('partner-receipt.receive'), out: true, primary: true, role: this.data.roleKey.Create, click: () => this.openCreate(), disabled: !enabled, tooltip: tip },
-      ...this.dialogHeaderActions,
     ] as DialogHeaderAction[];
   }
 
-  /** Số tiền VND nguyên. */
-  money(value: number | null | undefined): string { return formatMoneyVi(value ?? 0, { maxDecimals: 0 }); }
-
-  /** Ngày dd/MM/yyyy. */
-  date(value: string | null | undefined): string { return formatDate(value); }
-
-  /** Nhãn loại phiếu. */
-  kindText(row: PartnerReceiptItemDTO): string { return this.translate.instant(`partner-receipt.kindValue.${kindKey(row.kind)}`); }
-
-  /** Nhãn trạng thái phiếu (trống ở phiếu đảo — UI-08-11-6). */
-  statusText(row: PartnerReceiptItemDTO): string {
-    const key = statusKey(row);
-    return key ? this.translate.instant(`partner-receipt.receiptStatus.${key}`) : '';
-  }
-
-  /** Nút «Đảo phiếu» trên dòng (R-08-11-36). */
-  reversible(row: PartnerReceiptItemDTO): boolean { return canReverse(row) && this.hasRole(this.data.roleKey.Reverse); }
-
-  /** Nạp lại KPI và tab đang mở (nút Tải lại, sau mỗi lệnh ghi). */
+  /** Nút «Tải lại»: nạp lại tại trang đang xem, giữ dòng đang mở (nội dung cũ hiện tới khi có bản mới). */
   refresh(): void {
+    const opened = this.openedId;
+    this.dropDetails(opened);
     this.loadSummary();
-    this.receivables = { ...this.receivables, state: 'idle' };
-    this.receipts = { ...this.receipts, state: 'idle' };
-    this.loadTab(this.tabIndex);
+    this.loadReceivables(this.receivables.pageIndex);
+    this.loadReceipts(this.receipts.pageIndex);
+    if (opened !== null && this.allowDetail) this.loadDetail(opened);
   }
 
-  /** Đổi tab: nạp lười tab mới lần đầu. */
-  selectTab(index: number): void {
-    this.tabIndex = index;
-    this.loadTab(index);
+  /** Được xuất Excel khoản công nợ. */
+  get allowExport(): boolean { return this.hasRole(this.data.roleKey.Export); }
+
+  /** Xuất Excel khoản công nợ của đối tác theo công tắc đang chọn (mọi trang). */
+  exportReceivables(): void {
+    const search = { partnerId: this.data.partnerId, onlyOutstanding: this.onlyOutstanding };
+    this.service.exportRequest({ search }, '/ExportReceivables').subscribe({
+      next: (res) => { if (res.body) downloadBlob(res.body, fileNameFromContentDisposition(res.headers.get('content-disposition'), 'CongNoChiTietDoiTac.xlsx')); },
+      error: (err: { error?: unknown }) => void this.reportExportError(err),
+    });
   }
 
-  /** Chip «Còn nợ · Tất cả» (UI-08-11-5). */
+  /** Báo lỗi xuất Excel kèm lý do của máy chủ (`exportRequest` không qua câu báo chung; thân lỗi là Blob JSON). */
+  private async reportExportError(err: { error?: unknown }): Promise<void> {
+    let reason = '';
+    try {
+      const body = err?.error;
+      const text = body instanceof Blob ? await body.text() : typeof body === 'string' ? body : '';
+      const message: unknown = text ? JSON.parse(text)?.message : '';
+      if (typeof message === 'string') reason = message;
+    } catch { /* thân không phải JSON ⇒ giữ câu chung */ }
+    const title = this.translate.instant('partner-receipt.exportFailed');
+    this.gSnack.error({ title: reason ? `${title}: ${reason}` : title });
+  }
+
+  /** Công tắc «Cả khoản đã trả» (UI-08-11-5). */
   setOnlyOutstanding(value: boolean): void {
     if (this.onlyOutstanding === value) return;
     this.onlyOutstanding = value;
     this.loadReceivables(1);
   }
 
-  /** Phân trang tab «Giao dịch công nợ». */
+  /** Phân trang nhóm «Giao dịch công nợ». */
   onReceivablePage(event: PageEvent): void { this.loadReceivables(event.pageIndex + 1); }
 
-  /** Phân trang tab «Phiếu thu». */
-  onReceiptPage(event: PageEvent): void { this.loadReceipts(event.pageIndex + 1); }
+  /** Phân trang nhóm «Phiếu thu» (đóng dòng đang mở). */
+  onReceiptPage(event: PageEvent): void {
+    this.openedId = null;
+    this.loadReceipts(event.pageIndex + 1);
+  }
 
-  /** Mở M3 «Phiếu thu công nợ» (2xl); ghi xong ⇒ nạp lại KPI và hai tab. */
+  /** «Thử lại» của nhóm «Giao dịch công nợ». */
+  retryReceivables(): void { this.loadReceivables(this.receivables.pageIndex); }
+
+  /** «Thử lại» của nhóm «Phiếu thu». */
+  retryReceipts(): void { this.loadReceipts(this.receipts.pageIndex); }
+
+  /** Mở / đóng dòng phiếu; mở lần đầu thì nạp chi tiết (quyền Detail). */
+  toggle(row: PartnerReceiptItemDTO): void {
+    if (!this.allowDetail) return;
+    this.openedId = this.openedId === row.id ? null : row.id;
+    if (this.openedId !== null && !this.details[row.id]) this.loadDetail(row.id);
+  }
+
+  /** «Thử lại» của dòng đang mở. */
+  retryDetail(row: PartnerReceiptItemDTO): void { this.loadDetail(row.id); }
+
+  /** Mở M3 «Thu công nợ»; ghi xong ⇒ nạp lại từ trang đầu. */
   openCreate(): void {
     if (!this.receiveEnabled || !this.hasRole(this.data.roleKey.Create)) return;
     this.dialog.open(PartnerReceiptCreateFormComponent, {
-      data: { dto: null, partnerId: this.data.partnerId, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.refresh() },
-      autoFocus: false, disableClose: true, panelClass: ['dialog-2xl'],
-    });
-  }
-
-  /** Mở M6 chi tiết phiếu (quyền Detail). */
-  openDetail(row: PartnerReceiptItemDTO): void {
-    if (!this.hasRole(this.data.roleKey.Detail)) return;
-    this.dialog.open(PartnerReceiptDetailComponent, {
-      data: { dto: row, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey }, autoFocus: false, panelClass: ['dialog-xl'],
+      data: { dto: null, partnerId: this.data.partnerId, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.reloadAfterWrite() },
+      autoFocus: false, disableClose: true, panelClass: ['dialog-lg'],
     });
   }
 
   /** Mở M5 «Đảo phiếu thu?» (lý do bắt buộc). */
-  openReverse(row: PartnerReceiptItemDTO, event?: Event): void {
-    event?.stopPropagation();
-    if (!this.reversible(row)) return;
+  openReverse(row: PartnerReceiptItemDTO): void {
+    if (!this.allowReverse || !canReverse(row)) return;
     this.dialog.open(PartnerReceiptReverseDialogComponent, {
-      data: { dto: row, partner: this.summary, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.refresh() },
+      data: { dto: row, partner: this.summary, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.reloadAfterWrite() },
       autoFocus: false, disableClose: true, panelClass: ['dialog-md'],
     });
   }
 
-  /** Nạp lười tab lần đầu mở (UI-08-11-4). */
-  private loadTab(index: number): void {
-    if (index === 0 && this.receivables.state === 'idle') this.loadReceivables(1);
-    if (index === 1 && this.receipts.state === 'idle') this.loadReceipts(1);
+  /** Nhật ký của HỒ SƠ ĐỐI TÁC (hộp này đứng trên một đối tác, không phải một phiếu). */
+  openPartnerHistory(): void {
+    this.openHistory('Partner', this.data.partnerId, this.summary?.name ?? this.data.dto?.name);
   }
 
-  /** Nạp đầu hộp + KPI (GetPartnerDebt); bản đọc về chỉ gộp khi còn cùng khách sạn. */
+  /** Nhật ký của một phiếu thu. */
+  openReceiptHistory(row: PartnerReceiptItemDTO): void {
+    this.openHistory('PartnerReceipt', row.id, this.translate.instant('partner-receipt.detail.title', { id: row.id }));
+  }
+
+  /** Mở lịch sử của (đối tượng, id) như nút chuẩn của khung: có hộp popup thì mở chồng, không thì đóng hộp rồi sang màn Nhật ký. */
+  private openHistory(objectName: string, id: number, label?: string): void {
+    const opener = this.injector.get(OBJECT_HISTORY_OPENER, null);
+    if (!opener) this.close();
+    openObjectHistory(this.router, this.roleContext, objectName, id, opener, label);
+  }
+
+  /** Sau lệnh ghi (thu / đảo): số đã đổi ⇒ bỏ chi tiết đã lưu, đóng dòng mở, về trang đầu (phiếu mới đứng trên cùng). */
+  private reloadAfterWrite(): void {
+    this.openedId = null;
+    this.dropDetails();
+    this.loadSummary();
+    this.loadReceivables(1);
+    this.loadReceipts(1);
+  }
+
+  /** Huỷ lượt nạp chi tiết và bỏ bản đã lưu (giữ lại `keep` để dòng đang mở không chớp). */
+  private dropDetails(keep: number | null = null): void {
+    this.detailSubscriptions.forEach((s) => s.unsubscribe());
+    this.detailSubscriptions.clear();
+    this.details = keep !== null && this.details[keep] ? { [keep]: this.details[keep] } : {};
+    this.detailErrors = {};
+  }
+
+  /** Nạp đầu hộp (GetPartnerDebt); đang có bản cũ thì giữ nguyên cho tới khi có bản mới. */
   private loadSummary(): void {
     const turn = this.roleContext.currentDepartment;
-    this.loadState = 'loading';
-    this.subscriptions.push(this.service.partnerDebt(this.data.partnerId).subscribe({
+    this.summaryState = 'loading';
+    if (!this.summary) this.summaryGate.start();
+    this.summarySubscription?.unsubscribe();
+    this.summarySubscription = this.service.partnerDebt(this.data.partnerId).subscribe({
       next: (res) => {
         if (this.destroyed || !sameHotelTurn(turn, this.roleContext.currentDepartment)) return;
         const outcome = this.responseAdapter.mutation(res);
         this.summary = outcome.ok ? this.responseAdapter.payload<PartnerDebtSummaryDTO>(res) : null;
-        this.loadState = this.summary ? 'ready' : 'missing';
+        this.summaryState = this.summary ? 'ready' : 'missing';
+        this.summaryGate.stop();
         this.cdr.markForCheck();
       },
-      error: () => { this.loadState = 'error'; this.cdr.markForCheck(); },
-    }));
+      error: () => { this.summaryState = 'error'; this.summaryGate.stop(); this.cdr.markForCheck(); },
+    });
   }
 
-  /** Nạp một trang tab «Giao dịch công nợ» theo chip Còn nợ / Tất cả. */
+  /** Nạp một trang «Giao dịch công nợ» theo công tắc Còn nợ / cả khoản đã trả. */
   private loadReceivables(pageIndex: number): void {
     const turn = this.roleContext.currentDepartment;
-    this.receivables = { ...this.receivables, pageIndex, state: 'loading' };
-    this.subscriptions.push(this.service.receivables({ partnerId: this.data.partnerId, onlyOutstanding: this.onlyOutstanding, pageIndex, pageSize: this.pageSize }).subscribe({
+    this.receivables = { ...this.receivables, error: false };
+    if (!this.receivables.loaded) this.receivableGate.start();
+    this.receivableSubscription?.unsubscribe();
+    this.receivableSubscription = this.service.receivables({ partnerId: this.data.partnerId, onlyOutstanding: this.onlyOutstanding, pageIndex, pageSize: this.pageSize }).subscribe({
       next: (res) => {
         if (this.destroyed || !sameHotelTurn(turn, this.roleContext.currentDepartment)) return;
         const ok = this.responseAdapter.mutation(res).ok;
-        this.receivables = { rows: ok ? this.responseAdapter.payload<PartnerReceivableLineDTO[]>(res) ?? [] : [], total: Number((res as any)?.total ?? 0), pageIndex, state: ok ? 'ready' : 'error' };
+        const rows = ok ? this.responseAdapter.payload<PartnerReceivableLineDTO[]>(res) ?? [] : [];
+        const total = Number((res as any)?.total ?? 0);
+        if (ok && rows.length === 0 && total > 0 && pageIndex > 1) { this.loadReceivables(1); return; }   // trang đang xem không còn (đã thu hết) ⇒ về đầu
+        this.receivables = { rows, total, pageIndex, loaded: ok, error: !ok };
+        this.receivableGate.stop();
         this.cdr.markForCheck();
       },
-      error: () => { this.receivables = { ...this.receivables, state: 'error' }; this.cdr.markForCheck(); },
-    }));
+      error: () => { this.receivables = { ...this.receivables, pageIndex, error: true }; this.receivableGate.stop(); this.cdr.markForCheck(); },
+    });
   }
 
-  /** Nạp một trang tab «Phiếu thu» (mới nhất trước). */
+  /** Nạp một trang «Phiếu thu» (mới nhất trước). */
   private loadReceipts(pageIndex: number): void {
     const turn = this.roleContext.currentDepartment;
-    this.receipts = { ...this.receipts, pageIndex, state: 'loading' };
-    this.subscriptions.push(this.service.receipts({ partnerId: this.data.partnerId, pageIndex, pageSize: this.pageSize }).subscribe({
+    this.receipts = { ...this.receipts, error: false };
+    if (!this.receipts.loaded) this.receiptGate.start();
+    this.receiptSubscription?.unsubscribe();
+    this.receiptSubscription = this.service.receipts({ partnerId: this.data.partnerId, pageIndex, pageSize: this.pageSize }).subscribe({
       next: (res) => {
         if (this.destroyed || !sameHotelTurn(turn, this.roleContext.currentDepartment)) return;
         const ok = this.responseAdapter.mutation(res).ok;
-        this.receipts = { rows: ok ? this.responseAdapter.payload<PartnerReceiptItemDTO[]>(res) ?? [] : [], total: Number((res as any)?.total ?? 0), pageIndex, state: ok ? 'ready' : 'error' };
+        this.receipts = { rows: ok ? this.responseAdapter.payload<PartnerReceiptItemDTO[]>(res) ?? [] : [], total: Number((res as any)?.total ?? 0), pageIndex, loaded: ok, error: !ok };
+        this.receiptGate.stop();
         this.cdr.markForCheck();
       },
-      error: () => { this.receipts = { ...this.receipts, state: 'error' }; this.cdr.markForCheck(); },
+      error: () => { this.receipts = { ...this.receipts, pageIndex, error: true }; this.receiptGate.stop(); this.cdr.markForCheck(); },
+    });
+  }
+
+  /** Nạp chi tiết một phiếu (GetById) cho dòng mở rộng. */
+  private loadDetail(id: number): void {
+    const turn = this.roleContext.currentDepartment;
+    const { [id]: _cleared, ...errors } = this.detailErrors;
+    this.detailErrors = errors;
+    this.detailSubscriptions.get(id)?.unsubscribe();
+    this.detailSubscriptions.set(id, this.service.receipt(id).subscribe({
+      next: (res) => {
+        if (this.destroyed || !sameHotelTurn(turn, this.roleContext.currentDepartment)) return;
+        const detail = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<PartnerReceiptDetailDTO>(res) : null;
+        if (detail) this.details = { ...this.details, [id]: detail };
+        else this.detailErrors = { ...this.detailErrors, [id]: 'missing' };
+        this.cdr.markForCheck();
+      },
+      error: () => { this.detailErrors = { ...this.detailErrors, [id]: 'error' }; this.cdr.markForCheck(); },
     }));
   }
 }

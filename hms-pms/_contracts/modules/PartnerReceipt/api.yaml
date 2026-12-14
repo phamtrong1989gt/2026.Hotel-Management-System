@@ -1,6 +1,6 @@
 # API CONTRACT — PartnerReceipt (Thu công nợ đối tác) — MOD-08 · F-08-11, module #32
 # Nguồn: _architecture/features/F-08-11 (R-08-11-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-115) · conventions §3 (H1, A-83/84).
-# 8 endpoint: đọc ×6 (Index ×4 · Detail ×1 · Create ×1) · ghi ×2. KHÔNG Export / Import / Delete / Edit / Batch (R-08-11-8, R-08-11-52, UI-08-11-2 — decisions #11).
+# 11 endpoint: đọc ×7 (Index ×5 · Detail ×1 · Create ×1) · xuất Excel ×2 (Export) · ghi ×2. KHÔNG Import / Delete / Edit / Batch (R-08-11-8). Xuất Excel + chip công nợ: dev yêu cầu 2026-12-13 (decisions #31).
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (R-08-11-1, R-08-11-53): Create (K20) · Reverse (K21).
 # Công nợ / tuổi nợ / phần còn nợ TÍNH RA tại D = ngày hệ thống hiện tại (R-08-11-10…14), đọc Receivable QUA IFolioReceivableView (DEV CHỐT 4).
 
@@ -13,7 +13,28 @@ root:
     permission: Index
     query: "PartnerDebtSearchPagedCommand"
     response: List<PartnerDebtItemDTO>
-    note: "M1 (R-08-11-5, R-08-11-42): đối tác có công nợ khác 0 ở khách sạn đã chọn (kể cả Ngừng sử dụng; trừ Khách lẻ không có Receivable). Lọc Code / Name (chứa, không phân biệt hoa thường). Sắp mặc định Debt giảm dần rồi Id; SortBy ∈ Code · Name · Debt · Unallocated. 50 / tối đa 100. Mỗi dòng: Debt, Unallocated, 4 thẻ tuổi nợ."
+    note: "M1 (R-08-11-5, R-08-11-42): đối tác đã phát sinh công nợ (Receivable hoặc phiếu) ở khách sạn đã chọn, kể cả Ngừng sử dụng; DebtState 1 = còn nợ (công nợ khác 0) · 2 = hết nợ · trống = tất cả (FE mở màn với 1). Lọc Code / Name (chứa; hoa thường theo collation CSDL) / Status và «Bộ lọc nâng cao» (Filter / FilterMeta) qua SearchBuilder. Sắp mặc định Debt giảm dần rồi Id; SortBy ∈ Code · Name · Debt · Unallocated. 50 / tối đa 100. Mỗi dòng: Debt, Unallocated, 4 thẻ tuổi nợ."
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "PartnerDebtSearchPagedCommand"
+    response: List<StatusCountDTO<EPartnerDebtState>>
+    note: "Số đối tác mỗi chip (Tất cả · Còn nợ · Hết nợ) theo đúng bộ lọc của danh sách, BỎ DebtState."
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<PartnerDebtSearchPagedCommand>
+    response: File
+    note: "Excel danh sách công nợ: đúng bộ lọc (kể cả DebtState, «Bộ lọc nâng cao») và thứ tự của lưới, mọi trang; SelectedIds ⇒ từ chối. Cột ở {app_api}/Export/PartnerReceipt/export.json. Nhật ký «Kết xuất dữ liệu» của lõi."
+  - action: ExportReceivables
+    method: POST
+    route: ExportReceivables
+    permission: Export
+    body: ExportRequest<PartnerReceivableSearchPagedCommand>
+    response: File
+    note: "Excel khoản công nợ của MỘT đối tác (M2): search.PartnerId, search.OnlyOutstanding (trống = true; false = kèm khoản đã trả), mọi trang, cũ nhất trước. Đối tác khách sạn khác ⇒ 403. Cột ở {app_api}/Export/PartnerReceipt/Receivables/export.json."
   - action: GetPartnerDebt
     method: GET
     route: GetPartnerDebt/{partnerId}
@@ -39,7 +60,7 @@ root:
     route: GetById/{id}
     permission: Detail
     response: PartnerReceiptDetailDTO
-    note: "M6 chi tiết phiếu (chỉ đọc): thông tin phiếu + dòng liên kết (đã bị đảo bởi phiếu [số] ngày [ngày] / đảo của phiếu [số]) + dòng phân bổ (Mã đơn, Ngày ghi nợ, Số phân bổ — phiếu gốc khi là phiếu đảo: không có dòng) + Tổng phân bổ, Dư chưa phân bổ của phiếu. Khách sạn khác ⇒ 403 (GetByIdAsync)."
+    note: "Chi tiết phiếu (chỉ đọc; M2 mở rộng tại dòng): thông tin phiếu + dòng liên kết (đã bị đảo bởi phiếu [số] ngày [ngày] / đảo của phiếu [số]) + dòng phân bổ (Mã đơn, Ngày ghi nợ, Số phân bổ — phiếu gốc khi là phiếu đảo: không có dòng) + Tổng phân bổ, Dư chưa phân bổ của phiếu. Khách sạn khác ⇒ 403 (GetByIdAsync)."
   - action: GetCreateContext
     method: GET
     route: GetCreateContext/{partnerId}
@@ -64,8 +85,8 @@ root:
 
 commandVariants:
   PartnerDebtSearchPagedCommand:
-    fields: [Code, Name]
-    reason: "Ô tìm ở tiêu đề cột Mã / Tên (UI-08-11-3); PageIndex / PageSize / SortBy / SortType của BaseSearchPagedCommand."
+    fields: [Code, Name, Status, DebtState]
+    reason: "Ô tìm ở tiêu đề cột Mã / Tên (UI-08-11-3), cột Trạng thái (ẩn mặc định), DebtState = chip công nợ ([SearchIgnore], lọc trên sổ công nợ); PageIndex / PageSize / SortBy / SortType / Filter / FilterMeta của BaseSearchPagedCommand."
   PartnerReceivableSearchPagedCommand:
     fields: [PartnerId, OnlyOutstanding]
     reason: "OnlyOutstanding bool? — trống = true (chip «Còn nợ» mặc định, UI-08-11-5)."
@@ -87,14 +108,17 @@ dtoVariants:
   PartnerReceivableLineDTO:
     purpose: "Phần còn nợ của một Receivable gốc (M2 tab 1, M3 lưới phân bổ)"
     fields: [TransactionId, ReservationId, BookingReference, DateSystem, AgeDays, Amount, ReversedAmount, AllocatedAmount, Outstanding]
+  PartnerReceivableExportRowDTO:
+    purpose: "Một dòng Excel khoản công nợ của đối tác (kế thừa PartnerReceivableLineDTO)"
+    fields: [PartnerCode, PartnerName, TransactionId, ReservationId, BookingReference, DateSystem, AgeDays, Amount, ReversedAmount, AllocatedAmount, Outstanding]
   PartnerReceiptItemDTO:
     purpose: "Một phiếu (M2 tab 2)"
     fields: [Id, Kind, ServiceId, ServiceName, PaymentRef, Amount, DateSystem, Note, ReversesReceiptId, IsReversed, ReversedById, AllocatedAmount, AllocationCount, CreatedDate, CreatedUser, CreatedUserObject]
   PartnerReceiptDetailDTO:
-    purpose: "M6 chi tiết phiếu"
+    purpose: "Chi tiết một phiếu (M2 dòng mở rộng)"
     fields: [Id, Kind, PartnerId, PartnerCode, PartnerName, ServiceId, ServiceName, PaymentRef, Amount, DateSystem, Note, ReversesReceiptId, IsReversed, ReversedById, ReversedByDate, AllocatedAmount, Unallocated, Allocations, CreatedDate, CreatedUser, CreatedUserObject]
   PartnerReceiptAllocationLineDTO:
-    purpose: "Một dòng phân bổ của phiếu (M6)"
+    purpose: "Một dòng phân bổ của phiếu (dòng mở rộng ở M2)"
     fields: [TransactionId, ReservationId, BookingReference, DateSystem, Amount]
   PartnerReceiptServiceOptionDTO:
     purpose: "Một dịch vụ chọn được ở M3"

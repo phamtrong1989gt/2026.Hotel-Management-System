@@ -36,7 +36,7 @@ Phiếu đảo (Kind 1) không có trạng thái riêng, không đảo được;
 
 ## Màn
 
-M1 `partner-receipt` (SearchPaged) → M2 hộp công nợ (GetPartnerDebt + SearchReceivables + SearchReceipts) → M3 hộp lập phiếu (GetCreateContext → Create, qua M4) · M5 đảo phiếu (Reverse) · M6 chi tiết (GetById). Sau OK / ERR-DUP: đóng hộp, nạp lại M2 + M1. ERR-STATE: giữ M3, nạp lại ngữ cảnh, RequestId mới. ERR-DAY: giữ hộp, làm mới ExpectedDate. ERR-BUSY: giữ hộp và RequestId (bài học #22).
+M1 `partner-receipt` (SearchPaged) → M2 hộp công nợ (GetPartnerDebt + SearchReceivables + SearchReceipts) → M3 hộp thu công nợ (GetCreateContext → Create, qua M4) · M5 đảo phiếu (Reverse) · bấm dòng phiếu ở M2 ⇒ mở rộng chi tiết tại dòng (GetById). Sau OK / ERR-DUP: đóng hộp, nạp lại M2 + M1. ERR-STATE: giữ M3, nạp lại ngữ cảnh, RequestId mới. ERR-DAY: giữ hộp, làm mới ExpectedDate. ERR-BUSY: giữ hộp và RequestId (bài học #22).
 
 ## Điểm nối
 

@@ -1,0 +1,78 @@
+<!-- parts/partner-receipt-table.component.html — nhóm «Phiếu thu» (khung nhóm chuẩn .g-fg): tiêu đề + bảng phiếu thu (mới nhất trước) với dòng mở rộng; chưa có phiếu ⇒ dòng rỗng của bảng. -->
+<section class="g-fg">
+  <h3 class="g-h6 g-m-0 g-cluster">
+    <mat-icon class="g-icon-baseline" aria-hidden="true">payments</mat-icon>
+    <span>{{ 'partner-receipt.tab.receipts' | translate }}</span>
+    @if (!loading() && !error()) {
+      <span class="g-text--muted">({{ total() }})</span>
+    }
+  </h3>
+  @if (loading()) {
+    <g-skeleton [class.is-invisible]="!skeletonShown()" [rows]="4" height="28px" />
+  } @else if (error()) {
+    <g-error-state title="partner-receipt.loadError.title" [compact]="true" (retry)="retry.emit()" />
+  } @else {
+    <g-simple-table dense [rowClickable]="allowDetail()" [columns]="columns()" [rows]="rows()" [rowTone]="toneOf" [rowDetailTemplate]="more" [rowExpanded]="isOpen"
+                    caption="partner-receipt.tab.receipts" emptyText="partner-receipt.receipt.empty" (rowClick)="toggled.emit($event.row)">
+      <ng-template gSimpleCell="toggle" let-row let-open="expanded" let-did="detailId">
+        <g-button type="text" color="neutral" size="sm" iconOnly [icon]="open ? 'expand_less' : 'expand_more'" [ariaLabel]="toggleLabel(row, open)"
+                  [ariaExpanded]="open" [ariaControls]="open ? did : undefined" (click)="onToggle(row, $event)" />
+      </ng-template>
+      <ng-template gSimpleCell="status" let-row>
+        @switch (statusOf(row)) {
+          @case ('recorded') { <span class="g-badge g-badge--success">{{ 'partner-receipt.receiptStatus.recorded' | translate }}</span> }
+          @case ('reversed') { <span class="g-badge g-badge--muted">{{ 'partner-receipt.receiptStatus.reversed' | translate }}</span> }
+          @default { <span class="g-badge g-badge--muted">{{ 'partner-receipt.kindValue.reversal' | translate }}</span> }
+        }
+      </ng-template>
+      <ng-template gSimpleCell="action" let-row>
+        @if (reversible(row)) {
+          <g-button type="text" size="sm" icon="undo" color="danger" (click)="onReverse(row, $event)">{{ 'partner-receipt.reverse.open' | translate }}</g-button>
+        }
+      </ng-template>
+    </g-simple-table>
+
+    <ng-template #more let-row>
+      <div class="g-stack g-stack--sm g-pt-2">
+        @if (details()[row.id]; as d) {
+          @if (d.kind === 0) {
+            <p class="g-m-0 g-cluster">
+              <span class="g-text--muted">{{ 'partner-receipt.debtView.appliedTo' | translate }}:</span>
+              @for (a of d.allocations; track a.transactionId) {
+                <span class="g-mr-3"><strong>{{ a.bookingReference || '—' }}</strong> {{ money(a.amount) }}</span>
+              } @empty {
+                <span class="g-text--muted">{{ 'partner-receipt.detail.noAllocation' | translate }}</span>
+              }
+              @if (d.unallocated > 0) {
+                <span><span class="g-text--muted">{{ 'partner-receipt.detail.unallocated' | translate }}:</span> {{ money(d.unallocated) }}</span>
+              }
+            </p>
+            @if (d.reversedById) {
+              <p class="g-m-0 g-text--error">{{ 'partner-receipt.detail.reversedBy' | translate: { id: d.reversedById, date: date(d.reversedByDate) } }}</p>
+            }
+            @if (d.note) {
+              <p class="g-m-0">{{ 'partner-receipt.debtView.noteLine' | translate: { note: d.note } }}</p>
+            }
+          } @else {
+            <p class="g-m-0">{{ 'partner-receipt.detail.reversalOf' | translate: { id: d.reversesReceiptId } }}</p>
+            <p class="g-m-0">{{ 'partner-receipt.debtView.reasonLine' | translate: { note: d.note } }}</p>
+          }
+          <p class="g-m-0 g-cluster g-cluster--between">
+            <span class="g-text--muted g-text--sm">{{ 'partner-receipt.detail.title' | translate: { id: d.id } }} · {{ 'partner-receipt.debtView.recordedBy' | translate: { name: d.createdUserObject?.displayName || d.createdUser, time: dateTime(d.createdDate) } }}</span>
+            @if (allowHistory()) {
+              <g-button type="text" color="neutral" size="sm" icon="history" (click)="history.emit(row)">{{ 'partner-receipt.debtView.receiptHistory' | translate }}</g-button>
+            }
+          </p>
+        } @else if (detailErrors()[row.id]; as reason) {
+          <g-error-state [title]="reason === 'missing' ? 'partner-receipt.detail.missing' : 'partner-receipt.loadError.title'" [compact]="true" (retry)="retryDetail.emit(row)" />
+        } @else {
+          <g-skeleton [rows]="2" height="20px" />
+        }
+      </div>
+    </ng-template>
+
+    @if (total() > pageSize()) {
+      <mat-paginator class="paginator-table" [length]="total()" [pageSize]="pageSize()" [pageIndex]="pageIndex() - 1" [hidePageSize]="true" (page)="page.emit($event)" />
+    }
+  }
+</section>

@@ -40,10 +40,10 @@ root:
     - { name: IX_PartnerReceipt_HotelId_DateSystem, pattern: compositeIndex, columns: [HotelId, DateSystem] }
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
-  # UI-08-11-2 (dev duyệt) + R-08-11-52: KHÔNG Xuất / Nhập Excel; không hàng loạt (DEV CHỐT 5, nhánh «cấm tường minh» — decisions #11).
+  # R-08-11-52: CÓ Xuất Excel (dev yêu cầu 2026-12-13, decisions #31), KHÔNG Nhập; không hàng loạt (DEV CHỐT 5, nhánh «cấm tường minh» — decisions #11).
   listStandard:
-    exclude: [export, import]
-    reason: "UI-08-11-2 (dev duyệt 2026-11-21): không Xuất Excel (báo cáo công nợ ở F-15-05); R-08-11-52 không xuất file hay in"
+    exclude: [import]
+    reason: "Phiếu thu chỉ lập tại hộp Thu công nợ, không nhập từ tệp; báo cáo công nợ tổng hợp ở F-15-05; R-08-11-52 không in"
     pageSize: { default: 50, max: 100 }     # R-08-11-42 (DC-14)
 
   batchActions:
