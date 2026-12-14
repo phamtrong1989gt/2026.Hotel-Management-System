@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Persistence.Configurations;
 public sealed class StockCountLineConfiguration : IEntityTypeConfiguration<StockCountLine>
 {
     /// <summary>
-    /// Hàm làm gì: khai tên bảng + lược đồ, chỉ mục duy nhất (phiếu, sản phẩm) và <c>IX_StockCountLine_ProductId</c> (đếm tham chiếu sản phẩm — R-02-11-19, DC-12).
+    /// Hàm làm gì: khai tên bảng + lược đồ, chỉ mục duy nhất (phiếu, sản phẩm), <c>IX_StockCountLine_ProductId</c> (đếm tham chiếu sản phẩm — R-02-11-19, DC-12) và <c>IX_StockCountLine_StockMovementId</c> (sổ biến động lọc dòng phiếu theo dòng kho).
     /// Tham số: <paramref name="builder"/> — bộ dựng thực thể. Trả về: không. Tác dụng phụ: cấu hình model EF.
     /// </summary>
     /// <param name="builder">Bộ dựng cấu hình thực thể.</param>
@@ -21,5 +21,6 @@ public sealed class StockCountLineConfiguration : IEntityTypeConfiguration<Stock
 
         builder.HasIndex(x => new { x.StockCountId, x.ProductId }).IsUnique().HasDatabaseName("UX_StockCountLine_StockCountId_ProductId");
         builder.HasIndex(x => x.ProductId).HasDatabaseName("IX_StockCountLine_ProductId");
+        builder.HasIndex(x => x.StockMovementId).HasDatabaseName("IX_StockCountLine_StockMovementId");
     }
 }

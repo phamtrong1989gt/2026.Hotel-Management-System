@@ -26,7 +26,7 @@ import type { RequestAttempt } from '../../../shared/request-intent.util';
 import { ReceiveStockPayload, STOCK_DECIMALS, StockMovementDTO, StockProductOptionDTO, StockReceiveResultDTO, StockReceiveStockDTO, StockWarehouseOptionDTO } from '../stock.model';
 import { StockService } from '../stock.service';
 import {
-  ReceiveFormValues, STOCK_INTENT_PREFIX, STOCK_INTENT_SCOPE, WarehouseOption, buildReceivePayload, dateOnlyToDate, defaultReceiveWarehouseId, fieldKey, formContextOf, formatDmy,
+  ReceiveFormValues, STOCK_INTENT_PREFIX, STOCK_INTENT_SCOPE, WarehouseOption, buildReceivePayload, dateOnlyToDate, defaultReceiveWarehouseId, dropWriteReply, fieldKey, formContextOf, formatDmy,
   idOrNull, movementMatches, mustStop, nextEntryValues, noteOfOutcome, noteTooLong, quantityError, quantityMessageOfRejection, readCommandOutcome, receiveBlocked, receiveFingerprint, receiveStockOf,
   sentenceNumber, stillNegative, stockAfterReceive, warehouseOptions,
 } from '../stock.util';
@@ -325,7 +325,8 @@ export class StockReceiveFormComponent extends BaseDialogModuleComponent<StockMo
     const outcome = readCommandOutcome(res);
     if (outcome.settled) this.intent.settle(attempt.requestId);
     else if (outcome.rejected) this.intent.reject(attempt.requestId);
-    if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return null;
+    // Máy chủ VỪA ghi thì vẫn trả phản hồi cho footer (báo thành công + đóng) dù hộp đã đóng bằng × hay hộp «bỏ thay đổi» đang mở.
+    if (dropWriteReply(outcome, this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return null;
     const result = this.responseAdapter.payload<StockReceiveResultDTO>(res);
     if (outcome.duplicate) return this.showDuplicate(res, result, payload, attempt);
     if (outcome.ok) return { ...res, message: this.successText(result) };

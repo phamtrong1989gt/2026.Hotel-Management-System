@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 
@@ -148,6 +149,10 @@ public static class StockTransferRules
         var length = char.IsHighSurrogate(full[NoteMaxLength - 1]) ? NoteMaxLength - 1 : NoteMaxLength;
         return full[..length];
     }
+
+    /// <summary>Phép chiếu của truy vấn nạp ô lọc Sản phẩm: ĐÚNG các cột mà <see cref="ProductFilterOptions"/> đọc, không nạp nguyên bản ghi sản phẩm.</summary>
+    public static readonly Expression<Func<Product, Product>> ProductFilterColumns =
+        x => new Product { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status, UseWarehouse = x.UseWarehouse };
 
     /// <summary>
     /// Hàm làm gì: dựng mục của ô lọc Sản phẩm (R-12-07-25): chữ là tên, kèm đuôi tình trạng (<see cref="ProductStateSuffix"/>); HAI sản phẩm trở lên trùng tên (không phân biệt hoa thường) thì các mục đó thêm « · [mã]» sau tên.

@@ -49,21 +49,22 @@ export const STOCK_SOURCE_KIND_PILL = {
 })
 export class StockReconciliationComponent extends BaseMainModuleComponent<StockReconciliationDTO, StockService> implements OnInit {
   override moduleName = 'Stock';                           // = id adm.RoleController (script sso-106) — quyền Index / Detail (decisions #7)
-  override tableColumnSettingKey = 'StockReconciliation';  // khoá lưu cấu hình cột riêng của M5
+  override tableColumnSettingKey = 'StockReconciliationV2';  // khoá MỚI: cột đã lưu theo bề rộng cũ làm bảng cuộn ngang ở 1366
   override modulePrefix = 'stock';
 
   // Cột theo screens.yaml StockReconciliationList.columns. Máy chủ sắp cố định Date giảm dần rồi Id giảm dần (R-12-05-23) ⇒ mọi cột `sortable: false`.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('date', { width: '150px', sortable: false, cell: cellDate(), find: findDateRange() }),
-    col('productName', { width: '240px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
-    col('warehouseName', { width: '180px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
-    // WIDTH-OK: giữ bề rộng đang dùng (cột không đổi khi nhãn đổi).
-    col('type', { width: '130px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { type: 'select', param: 'type', items: () => this.typeOptions } }),
-    col('quantity', { width: '110px', align: 'right', sortable: false, cell: cellText() }),
+    // Bề rộng cộng STT + cột tác vụ vừa khung bảng ở 1366 (~1055px), như sổ biến động: ô Ngày là bản gọn của lõi (decisions #29).
+    col('date', { width: '108px', sortable: false, cell: cellDate(), find: findDateRange({ compact: true }) }),
+    col('productName', { width: '170px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('warehouseName', { width: '112px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
+    // WIDTH-OK: khai tay để bảng vừa màn 1366; hai nhãn «Nhập kho» / «Xuất kho» không bị cắt.
+    col('type', { width: '124px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { type: 'select', param: 'type', items: () => this.typeOptions } }),
+    col('quantity', { width: '90px', align: 'right', sortable: false, cell: cellText() }),
     // WIDTH-OK: giữ bề rộng đang dùng cho nhãn dài «Huỷ giao dịch trả hàng».
     col('sourceKind', { width: '190px', sortable: false, cell: cellPill(STOCK_SOURCE_KIND_PILL) }),
-    col('transactionId', { width: '130px', sortable: false, cell: cellText() }),
+    col('transactionId', { width: '112px', sortable: false, cell: cellText() }),
     col('referenceTransactionItemId', { width: '140px', hidden: true, sortable: false, cell: cellText() }),
     col('transactionDate', { width: '150px', hidden: true, sortable: false, cell: cellDate() }),
     col('serviceName', { width: '200px', hidden: true, sortable: false, cell: cellText() }),

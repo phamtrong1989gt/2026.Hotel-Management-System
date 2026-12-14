@@ -115,7 +115,7 @@ public partial class StockTransferService
     {
         try
         {
-            var products = await _products.GetAllAsync(ct);
+            var products = await _products.SearchAsync(select: StockTransferRules.ProductFilterColumns, cancellationToken: ct);
             var creatorIds = (await _repository.SearchAsync<int>(select: x => x.CreatedUser, cancellationToken: ct)).Distinct().Order().ToList();
             var creators = creatorIds.Select(x => new StockTransferDTO { CreatedUser = x }).ToList();
             if (creators.Count > 0)

@@ -18,7 +18,7 @@ feDomain:
 
 screens:
   # ─── M1: Danh sách tồn kho (list, chỉ đọc) — F-12-01 ───
-  # Đầu trang: hàng tab chung (tab «Tồn kho»); nút «Nhập kho» (chính, quyền Stock/Receive — mở M4 không điền sẵn; R-12-01-20, dev chốt 2026-12-13) + «Làm mới» + trợ giúp (UI-12-01-9: KHÔNG Thêm / Xuất / Lịch sử). Hàng chip Tình trạng có số đếm (UI-12-01-2). Cột «Tồn» và hai ngưỡng canh phải; số tối đa 3 chữ số lẻ, không bù số 0.
+  # Đầu trang: hàng tab chung (tab «Tồn kho»); nút «Nhập kho» (chính, quyền Stock/Receive — mở M4 không điền sẵn; R-12-01-20, dev chốt 2026-12-13) + «Làm mới» (nút ↻ của bảng và «Tải lại»: đọc lại ngày hệ thống và danh sách kho rồi tính lại lưới, giữ ngày tra người dùng tự chọn — R-12-01-19) + trợ giúp (UI-12-01-9: KHÔNG Thêm / Xuất / Lịch sử). Hàng chip Tình trạng có số đếm (UI-12-01-2). Cột «Tồn» và hai ngưỡng canh phải; số tối đa 3 chữ số lẻ, không bù số 0.
   # Cụm tham số VW-13 ở hàng công cụ (UI-12-01-7, KHÔNG là ô lọc cột): Ngày tra (điền sẵn ngày hệ thống) · Kho (chọn nhiều, «(đã ngừng)») · công tắc «Xem theo từng kho».
   # Cột Kho chỉ hiện khi bật «Xem theo từng kho». Chú thích «Ngưỡng là của sản phẩm» dưới lưới khi đang chọn kho hoặc bật công tắc (R-12-01-14).
   # Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (M4, chỉ UseWarehouse + Status) · Chuyển kho (cùng điều kiện; mở hộp StockTransferForm của #40 TẠI CHỖ, điền sẵn sản phẩm và — khi xem theo từng kho — kho nguồn; nút lưu theo StockTransfer/Create; xong nạp lại lưới) · Kiểm kê (#39, chỉ UseWarehouse). Bấm đúp ⇒ Xem biến động (UI-12-01-8).
@@ -133,6 +133,7 @@ screens:
   # ─── M5: Đối soát dòng kho tự sinh (list, chỉ đọc) — F-12-05 ───
   # Trang «Đối soát kho», tab «Dòng kho tự sinh» (UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
   # Nguồn dòng là pill chỉ hiển thị, KHÔNG lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9); bấm đúp ⇒ M6.
+  # Vừa màn 1366 không cuộn ngang, một dòng mỗi bản ghi như sổ biến động: Sản phẩm ghim, tên dài cắt chữ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV2.
   - name: StockReconciliationList
     type: list
     ui: { goal: "Đối chiếu các dòng kho do hệ thống tự ghi với giao dịch bán, trả, huỷ nguồn.", emphasis: [productName, sourceKind, transactionId] }
@@ -143,13 +144,13 @@ screens:
       - { field: CreatedUser, reason: "Người ghi của dòng tự sinh không phải tiêu chí đối soát" }
     uses: [SearchReconciliation, GetFilterOptions, GetFormContext]
     columns:
-      - { field: date, cell: date, find: dateRange, width: 150 }
-      - { field: productName, cell: name, find: select, key: stockFilterProducts, filterParam: productId, width: 240 }
-      - { field: warehouseName, cell: text, find: select, key: stockFilterWarehouses, filterParam: warehouseId, width: 180 }
-      - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 130 }
-      - { field: quantity, cell: text, align: right, width: 110 }
+      - { field: date, cell: date, find: dateRange, width: 108 }          # ô lọc bản gọn của lõi
+      - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 170 }
+      - { field: warehouseName, cell: text, find: select, key: stockFilterWarehouses, filterParam: warehouseId, width: 112 }
+      - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 124 }
+      - { field: quantity, cell: text, align: right, width: 90 }
       - { field: sourceKind, cell: category, key: stockSourceKinds, width: 190 }
-      - { field: transactionId, cell: text, width: 130 }
+      - { field: transactionId, cell: text, width: 112 }
       - { field: referenceTransactionItemId, cell: text, width: 140, hidden: true }
       - { field: transactionDate, cell: date, width: 150, hidden: true }
       - { field: serviceName, cell: text, width: 200, hidden: true }

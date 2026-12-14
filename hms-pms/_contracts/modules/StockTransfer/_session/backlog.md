@@ -8,9 +8,11 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (UI/UX đợt 4, 2026-12-09) Cùng nợ lõi với Stock (`ct-select-for-api` dải lỗi chồng nhãn hàng dưới; lỗi `{server}` hiện ngay khi có `[fieldControl]`; bấm nút chính khi chỉ có lỗi nhóm thì im lặng) — xem backlog Stock · LÕI · FE.
 - [x] (2026-12-13) Mục «Export» / «Import» ở hộp xem phiếu (nêu ở «Rà UI» dưới) đã sửa thành «Xuất kho» / «Nhập kho» · FIX · FE.
 - [ ] (2026-12-13) Danh sách «Người tạo» của ô lọc đọc cột `CreatedUser` rồi bỏ trùng trong bộ nhớ; khi số phiếu lớn thì thêm truy vấn DISTINCT ở repository (decisions #27) · VIBE · BE.
-- [ ] (2026-12-13) Chú thích trong `sso-088` còn nhắc `SearchFilterProducts` (endpoint đã đổi thành `GetFilterOptions`, cùng quyền Index — không đổi dữ liệu script) · SPEC · sql.
+- [x] (2026-12-14) Test khoá ghi tồn trên SQL Server thật (`Tests/App.Tests.PMS/Modules/StockTransfer/StockLockSqlServer*.cs`, biến `TEST_PMS_SQLSERVER`) đã viết; chạy 2026-12-14 trên SQL Server cục bộ (bản sạch, READ_COMMITTED_SNAPSHOT tắt và bật): 6/6 ca đạt, CSDL tạm đã xoá. Không đặt biến môi trường thì 6 ca này BỎ QUA · TEST · BE.
+- [ ] (2026-12-14) Lõi để `SsoSyncSqlServerDatabase` là `internal` nên test trên chép lại phần «chỉ nhận máy cục bộ»; cần trợ giúp test SQL Server dùng chung · LÕI · BE.
+- [x] (2026-12-13) Chú thích trong `sso-088` còn nhắc `SearchFilterProducts` (endpoint đã đổi thành `GetFilterOptions`, cùng quyền Index — không đổi dữ liệu script) · SPEC · sql. — xong 2026-12-14 (cả `sso-106`).
 
 ## Rà UI / thao tác 2026-12-13 — chờ dev duyệt
 
-- [ ] Hộp xem phiếu hiện «Export» / «Import» trong bản tiếng Việt (`stock-transfer.movementExport` / `movementImport`) · FIX · FE.
+- [x] Hộp xem phiếu hiện «Export» / «Import» trong bản tiếng Việt (`stock-transfer.movementExport` / `movementImport`) · FIX · FE. — đã sửa (i18n `movementExport` / `movementImport` = «Xuất kho» / «Nhập kho»).
 - [x] (2026-12-14, phiên rà tồn kho) Cột «Số lượng» của danh sách phiếu chuyển canh phải (`stock-transfer.component.ts`, một thuộc tính) · FIX · FE · A-192; ghi ở Stock history 2026-12-14.

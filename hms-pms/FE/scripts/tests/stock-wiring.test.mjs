@@ -162,7 +162,7 @@ test('M4: RequestIntent dùng chung — ghi lần chờ TRƯỚC khi gửi, khé
   const send = /private async send\(\)[\s\S]*?\n  \}/.exec(m4)?.[0] ?? '';
   const iNext = send.indexOf('this.intent.next(receiveFingerprint(raw))');
   const iCall = send.indexOf('this.service.receive(payload)');
-  const iStop = send.indexOf('mustStop(');
+  const iStop = send.indexOf('dropWriteReply(outcome,');
   assert.ok(iNext > 0 && iCall > iNext, 'mã lấy từ RequestIntent TRƯỚC khi gọi API');
   assert.ok(iStop > iCall, 'dừng sau await');
   assert.match(send, /buildReceivePayload\(raw, this\.systemDate, attempt\.requestId\)/);
@@ -304,6 +304,26 @@ test('M2: thứ tự cột; Người ghi hai dòng có giờ ghi, Ghi lúc ẩn 
     for (const k of keys) assert.match(source, new RegExp(`col\\('${k}', \\{[^}]*align: 'right'`), `canh phải ${k}`);
   }
   assert.doesNotMatch(m1, /minDecimals/, 'không bù số 0');
+});
+
+test('M1 «Làm mới» (R-12-01-19): cả nút ↻ của bảng lẫn «Tải lại» ở đầu trang đọc lại ngày hệ thống + kho rồi mới tính lại lưới, không xoá ngày tra người dùng chọn', () => {
+  const refresh = /  refresh\(\): void \{[\s\S]*?\n  \}/.exec(m1)?.[0] ?? '';
+  assert.match(refresh, /this\.contextSubscription\?\.unsubscribe\(\);\s*this\.contextLoaded = false;\s*this\.search\(\);/);
+  assert.doesNotMatch(refresh, /asOfDate|systemDate = null/);
+  assert.match(m1, /override headerActions = \{ action: \[\{ icon: 'refresh', tooltip: 'Tải lại', click: \(\) => this\.refresh\(\) \}\] \};/);
+  assert.match(m1, /this\.basePageActions\.map\(\(a\) => \(a\.icon === 'refresh' \? \{ \.\.\.a, click: \(\) => this\.refresh\(\) \} : a\)\)/);
+});
+
+test('M5: vừa màn 1366 — ô Ngày bản gọn của lõi, một dòng mỗi bản ghi (tên sản phẩm cắt chữ, cột ghim), tổng bề rộng trong khung, khoá lưu cấu hình MỚI', () => {
+  const shown = [...m5.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].filter((x) => !x[2].includes('hidden: true'));
+  assert.deepEqual(shown.map((x) => x[1]), ['date', 'productName', 'warehouseName', 'type', 'quantity', 'sourceKind', 'transactionId']);
+  const widths = shown.map((x) => Number(/width: '(\d+)px'/.exec(x[2])?.[1] ?? Number.NaN));
+  assert.ok(widths.every((w) => w > 0), 'mọi cột hiện mặc định khai bề rộng');
+  assert.ok(widths.reduce((a, b) => a + b, 0) + 50 + 82 <= 1055, `tổng bề rộng ${widths.reduce((a, b) => a + b, 0) + 132}`);
+  assert.match(m5, /col\('date', \{[^\n]*findDateRange\(\{ compact: true \}\)/);
+  assert.match(m5, /col\('productName', \{[^}]*sticky: true/);
+  assert.match(m5Html, /class="g-text--strong g-text--truncate" \[attr\.title\]="element\.productName"/);
+  assert.match(m5, /tableColumnSettingKey = 'StockReconciliationV2'/);
 });
 
 test('M1 nút trang «Nhập kho»; M2 menu trang «Phiếu kiểm kê» và cột Chứng từ mở đúng đích theo quyền', () => {

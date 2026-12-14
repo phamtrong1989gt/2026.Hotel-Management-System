@@ -23,8 +23,8 @@ tra_ngay:                 # điền khi da-tra
 - «Chuyển kho» từ M1 / M2 mở hộp #40 tại chỗ, điền sẵn (2026-12-13) — CHƯA xem trên trình duyệt, cùng mục «Xem phiếu chuyển kho» ở M2 / M3.
 - M7 ô lọc Sản phẩm (chữ) ở tiêu đề cột chưa có: BE `StockIntegritySearchCommand` chỉ có `Date` · `CheckCode` (screens.yaml filterGaps).
 - M8 khối Thông điệp là đoạn văn thường (lõi không có lớp `g-text-block` dùng chung).
-- M5 «Dòng kho tự sinh» ở 1366: cuộn ngang và ô lọc «Ngày» cắt chữ gợi ý (có từ trước; M2 đã đổi ô gọn 2026-12-14, M5 chưa đổi vì ô gọn bỏ lọc một đầu).
-- UL21 còn 2 cảnh báo: M1 (`g-form-row--3 g-mb-2`) và M7 (`g-form-row--4 g-mb-2`) — bỏ `g-mb-2` làm đổi khoảng cách tới lưới, chưa sửa.
+- M5 «Dòng kho tự sinh» ở 1366: ĐÃ SỬA 2026-12-14 (ô Ngày bản gọn của lõi — decisions #29, thu cột, một dòng mỗi bản ghi, khoá cột `StockReconciliationV2`); CHƯA xem trên trình duyệt.
+- UL21 ở M1 / M7: ĐÃ SỬA 2026-12-14 (bỏ `g-mb-2` trên hàng công cụ); CHƯA xem khoảng cách tới lưới trên trình duyệt.
 - M1 ô lọc «Tình trạng» còn là `#findTpl` tự viết (M5 / M7 đã chuyển sang ô chọn của lõi 2026-12-14).
 
 ## Gợi ý sớm

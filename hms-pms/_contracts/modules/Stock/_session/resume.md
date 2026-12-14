@@ -18,17 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `cf8b7ef02faf7782`
+- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `01524c76786df387`
 - Đã sinh: spec 7 tệp + `ui-design.md` (13 endpoint, 8 màn) · BE + FE 8 màn · test BE `Modules/Stock` + FE `scripts/tests/stock-*`
-- Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; `history.md` đã ghi.
+- Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; việc còn lại sau 07350b3 (gồm test khoá ghi tồn trên SQL Server thật) đã làm; `history.md` đã ghi.
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- (2026-12-14) Dev bấm thử «Nhập và nhập tiếp» bằng một lần lưu thật; chốt decisions #28, #29.
+- (2026-12-14) Dev bấm thử «Nhập và nhập tiếp» bằng một lần lưu thật; môi trường khác còn phải chạy `sso-088` · `sso-106` · `2026-12-14_stock-count-line-movement-index.sql`, triển khai API và FE cùng đợt.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
-- Còn ở `backlog.md`: tab #39 trong hàng tab chung; số bất biến ở module StockCount; M1 «Làm mới» chưa đọc lại ngày hệ thống; nợ lõi nhãn nút «Lưu và thêm mới».
+- Còn ở `backlog.md`: tab #39 trong hàng tab chung; số bất biến ở module StockCount; nợ lõi nhãn nút «Lưu và thêm mới».
 
 ## Không đụng
 

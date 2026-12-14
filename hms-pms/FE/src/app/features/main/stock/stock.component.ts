@@ -83,6 +83,9 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   /** Danh mục tĩnh của Tình trạng (chip + ô lọc). */
   levelOptions: StatusOption[] = [];
 
+  /** Nút ↻ ở đầu cột tác vụ: cùng đường «Làm mới» với nút «Tải lại» của trang (R-12-01-19). */
+  override headerActions = { action: [{ icon: 'refresh', tooltip: 'Tải lại', click: () => this.refresh() }] };
+
   private contextSubscription?: Subscription;
   private readonly transferEntry: StockTransferEntry;
 
@@ -133,6 +136,13 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
       },
       error: () => undefined,   // interceptor đã báo; lượt tải lưới sau nạp lại
     });
+  }
+
+  /** «Làm mới» (R-12-01-19): đọc lại NGÀY HỆ THỐNG và danh sách kho rồi tính lại lưới; ngày tra người dùng tự chọn (`asOfDate` trên tham số) được giữ. */
+  refresh(): void {
+    this.contextSubscription?.unsubscribe();
+    this.contextLoaded = false;
+    this.search();
   }
 
   /** Đổi VAI TRÒ ⇒ khách sạn khác: bỏ lọc kho / ngày tra, nạp lại ngữ cảnh và lưới. «Tải lại tất cả» ⇒ chỉ nạp lại ngữ cảnh. */
@@ -237,11 +247,11 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     (this.params as any)[this.findKey(col)] = value;
   }
 
-  /** Nút trang: «Nhập kho» (chính, quyền Receive) + nút chung của lõi (Làm mới, cấu hình cột) + trợ giúp. KHÔNG Thêm / Xuất / Lịch sử (UI-12-01-9). */
+  /** Nút trang: «Nhập kho» (chính, quyền Receive) + nút chung của lõi («Tải lại» đi qua {@link refresh}, cấu hình cột) + trợ giúp. KHÔNG Thêm / Xuất / Lịch sử (UI-12-01-9). */
   get pageActions() {
     return [
       pageBtn('add_box', this.translate.instant('stock.receive'), () => this.openNewReceive(), { role: this.roleKey.Receive, primary: true, out: true }),
-      ...this.basePageActions,
+      ...this.basePageActions.map((a) => (a.icon === 'refresh' ? { ...a, click: () => this.refresh() } : a)),
       this.baseHelpAction,
     ];
   }

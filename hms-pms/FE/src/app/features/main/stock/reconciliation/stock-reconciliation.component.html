@@ -12,7 +12,7 @@
   @switch (col.key) {
     @case ('productName') {
       <div class="g-stack">
-        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
+        <span class="g-text--strong g-text--truncate" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
         <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
       </div>
     }

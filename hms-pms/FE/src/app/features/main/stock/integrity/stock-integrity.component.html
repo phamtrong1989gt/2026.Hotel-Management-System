@@ -37,7 +37,7 @@
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }
     <!-- Hàng công cụ = lưới 4 cột của lõi (g-form-row--4): trước đây cụm flex-wrap khiến ô ngày kéo hết bề rộng (UI/UX đợt 4, 2026-12-09). -->
-    <div class="g-form-row g-form-row--4 g-mb-2">
+    <div class="g-form-row g-form-row--4">
       <ct-date class="input-sm mb-0" label="stock.integrity.checkDate" [ngModel]="dateValue" [maxDate]="maxDate!" [disabled]="dateLocked" (ngModelChange)="setDate($event)" />
     </div>
     @if (currentStateNote) {

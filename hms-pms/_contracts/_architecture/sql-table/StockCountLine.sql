@@ -1,7 +1,7 @@
 -- StockCountLine — Dòng phiếu kiểm kê: mỗi dòng một sản phẩm của phiếu, kèm tồn lúc bắt đầu đếm, số đếm và kết quả ghi (MOD-12, F04, F06).
 -- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockCountLine") và 04_F04, F06_*.md (bảng Trường dữ liệu); BR-M12-030, BR-M12-031, BR-M12-035, BR-M12-052 đến BR-M12-055, BR-M12-081. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
 -- Enum: Result = EStockCountLineResult. Duy nhất (StockCountId, ProductId): mỗi sản phẩm tối đa một dòng trong một phiếu (BR-M12-052). ProductId là khoá tham chiếu tới Product nên hàm đếm DC-12 đếm cả bảng này khi xoá sản phẩm. Các cột Lệch dự kiến, Giá trị lệch, Vượt ngưỡng là cột TÍNH RA, không lưu (BR-M12-034).
--- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockCountLine_Result, _CountedQuantity, _UnitPrice, _StockMovement; UnitPrice không DEFAULT; chỉ mục thường IX_StockCountLine_ProductId. Tên cột do người viết SRS đặt (OQ-M12-011 còn mở).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockCountLine_Result, _CountedQuantity, _UnitPrice, _StockMovement; UnitPrice không DEFAULT; chỉ mục thường IX_StockCountLine_ProductId và IX_StockCountLine_StockMovementId (sổ biến động lọc dòng phiếu theo StockMovementId, 2026-12-14). Tên cột do người viết SRS đặt (OQ-M12-011 còn mở).
 CREATE TABLE dbo.StockCountLine (
     Id                            int             IDENTITY(1,1) NOT NULL,
     StockCountId                  int             NOT NULL, -- phiếu cha
@@ -28,3 +28,4 @@ CREATE TABLE dbo.StockCountLine (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_StockCountLine_StockCountId_ProductId ON dbo.StockCountLine (StockCountId, ProductId);
 CREATE NONCLUSTERED INDEX IX_StockCountLine_ProductId ON dbo.StockCountLine (ProductId);
+CREATE NONCLUSTERED INDEX IX_StockCountLine_StockMovementId ON dbo.StockCountLine (StockMovementId);

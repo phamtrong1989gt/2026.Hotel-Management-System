@@ -296,6 +296,21 @@ test('dừng sau await khi hộp đóng, khách sạn đổi hoặc hộp «bỏ
   assert.equal(u.mustStop(false, 3, 3, true), true);
 });
 
+test('phản hồi của lệnh GHI: máy chủ vừa ghi thì không bao giờ bỏ (hộp đã đóng, đổi khách sạn, hộp «bỏ thay đổi» mở); kết quả cũ / từ chối vẫn dừng', () => {
+  const written = { ok: true, duplicate: false };
+  const old = { ok: true, duplicate: true };
+  const refused = { ok: false, duplicate: false };
+  assert.equal(u.dropWriteReply(written, false, 3, 3, true), false, 'hộp «bỏ thay đổi» mở: im lặng thì bấm «Nhập» lại là ghi lần hai');
+  assert.equal(u.dropWriteReply(written, true, 3, 3, false), false, 'đóng bằng × lúc đang gửi: vẫn báo đã ghi');
+  assert.equal(u.dropWriteReply(written, false, 3, 4, false), false);
+  assert.equal(u.dropWriteReply(old, false, 3, 3, true), false, 'kết quả cũ, hộp còn đó: vẫn xử lý');
+  assert.equal(u.dropWriteReply(old, true, 3, 3, false), true);
+  assert.equal(u.dropWriteReply(old, false, 3, 4, false), true);
+  assert.equal(u.dropWriteReply(refused, false, 3, 3, true), true);
+  assert.equal(u.dropWriteReply(refused, true, 3, 3, false), true);
+  assert.equal(u.dropWriteReply(refused, false, 3, 3, false), false);
+});
+
 test('số trong câu thông báo: kiểu Việt Nam «1.234,5» như máy chủ, tối đa 3 số lẻ, không bù số 0', () => {
   assert.equal(u.sentenceNumber(1234.5), '1.234,5');
   assert.equal(u.sentenceNumber(9999999.999), '9.999.999,999');

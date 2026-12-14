@@ -116,7 +116,7 @@ public partial class StockService
     {
         try
         {
-            var products = await _products.GetAllAsync(ct);
+            var products = await _products.SearchAsync(select: StockTransferRules.ProductFilterColumns, cancellationToken: ct);
             var creators = (await _movements.GetCreatorIdsAsync(ct)).Select(x => new StockMovementDTO { CreatedUser = x }).ToList();
             var named = creators.Where(x => x.CreatedUser > 0).ToList();
             if (named.Count > 0)

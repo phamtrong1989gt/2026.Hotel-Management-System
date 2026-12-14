@@ -3,7 +3,7 @@
        Menu nay: StockTransfer → «Nghiệp vụ» ▸ «Kho hàng». Tên vùng gốc cũ «Kho hàng» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-28 — sso-088 (PMS): ĐĂNG KÝ CHỨC NĂNG «Chuyển kho» (StockTransfer — MOD-12 · F-12-07, module #40; phiếu THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        StockTransfer — danh sách phiếu chuyển kho (chỉ đọc), xem một phiếu kèm hai dòng sổ kho, lệnh chuyển kho (K58). KHÔNG sửa, KHÔNG xoá, KHÔNG hàng loạt, KHÔNG Xuất / Nhập Excel (A-100, DEV CHỐT 1).
-   Nguồn quyền: src/Apps/PMS/_contracts/modules/StockTransfer/api.yaml (SearchPaged · SearchProducts · SearchFilterProducts · GetFormContext · GetStock ⇒ Index · GetById · GetMovements ⇒ Detail · CreateStockTransfer ⇒ Create). CHỈ đăng ký BA hành động đang dùng (DEV CHỐT 2, A-100).
+   Nguồn quyền: src/Apps/PMS/_contracts/modules/StockTransfer/api.yaml (SearchPaged · SearchProducts · GetFilterOptions · GetFormContext · GetStock ⇒ Index · GetById · GetMovements ⇒ Detail · CreateStockTransfer ⇒ Create). CHỈ đăng ký BA hành động đang dùng (DEV CHỐT 2, A-100).
        Script này KHÔNG cấp quyền cho vai trò nào — người quản trị cấp ở màn Vai trò của SSO sau khi chạy.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms.
    Menu: vùng gốc MỚI «Kho hàng» (MOD-12; GKey KHOH, icon inventory, thứ tự 5 — A-100; tìm theo (AppId, cha, tên) nên chạy lặp / sau các màn kho anh em không tạo trùng) ▸ mục «Chuyển kho» (icon swap_horiz [AI-PROPOSED], route FE stock-transfer; IsShow = 1).

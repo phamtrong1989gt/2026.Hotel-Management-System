@@ -349,6 +349,16 @@ export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unkno
   return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
+/**
+ * Có BỎ phản hồi của một lệnh GHI (Nhập kho) sau `await` không. Máy chủ VỪA ghi dòng mới thì không bao giờ bỏ: mã lần chờ đã khép, im lặng thì người dùng bấm lại
+ * hoặc nhập lại là ghi lần hai (kể cả hộp đã đóng bằng × lúc đang gửi — footer vẫn báo thành công). Kết quả cũ (ERR-DUP) và lời từ chối theo {@link mustStop};
+ * hộp «bỏ thay đổi» đang mở chỉ chặn lời TỪ CHỐI.
+ */
+export function dropWriteReply(outcome: Pick<CommandOutcome, 'ok' | 'duplicate'>, destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
+  if (outcome.ok && !outcome.duplicate) return false;
+  return mustStop(destroyed, turnBefore, turnNow, !outcome.ok && unsavedDialogOpen);
+}
+
 // ───────────────────────────── Quyền ─────────────────────────────
 
 /** Quyền của controller FAIL-CLOSED (RD-75): hành động khai mà DB chưa có RoleAction nhận khoá giả ⇒ nút ẩn. Chỉ áp khi phần mềm đã đăng ký controller. */

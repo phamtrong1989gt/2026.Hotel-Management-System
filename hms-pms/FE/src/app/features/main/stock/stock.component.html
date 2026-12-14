@@ -58,7 +58,7 @@
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock.chipsLabel" ariaKey="stock.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
     <!-- Cụm tham số = lưới 3 cột của lõi (g-form-row--3): trước đây cụm flex-wrap khiến mỗi ô chiếm trọn một dòng (UI/UX đợt 4, 2026-12-09). -->
-    <div class="g-form-row g-form-row--3 g-mb-2">
+    <div class="g-form-row g-form-row--3">
       <ct-date class="input-sm mb-0" label="stock.asOfDate" [ngModel]="asOfDateValue" (ngModelChange)="setAsOfDate($event)" />
       <ct-select-for-storage class="input-sm mb-0" label="stock.warehouseFilter" placeholder="stock.allWarehouses" [multiline]="true" [isNumber]="true"
         valueField="id" nameField="name" [dataSource]="warehouseFilterOptions" [ngModel]="warehouseValue" (ngModelChange)="setWarehouses($event)"></ct-select-for-storage>

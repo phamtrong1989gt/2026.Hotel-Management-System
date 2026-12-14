@@ -70,7 +70,7 @@
 | `ShiftDefinition` | [ShiftDefinition.sql](ShiftDefinition.sql) | 3 (2) | MOD-10 | chưa |
 | `StockMovement` | [StockMovement.sql](StockMovement.sql) | 8 (7) | MOD-12 | chưa |
 | `StockCount` | [StockCount.sql](StockCount.sql) | 3 (2) | MOD-12 | chưa |
-| `StockCountLine` | [StockCountLine.sql](StockCountLine.sql) | 3 (2) | MOD-12 | chưa |
+| `StockCountLine` | [StockCountLine.sql](StockCountLine.sql) | 4 (3) | MOD-12 | chưa |
 | `StockSetting` | [StockSetting.sql](StockSetting.sql) | 2 (1) | MOD-12 | chưa |
 | `StockTransfer` | [StockTransfer.sql](StockTransfer.sql) | 5 (4) | MOD-12 | chưa |
 | `Complaint` | [Complaint.sql](Complaint.sql) | 10 (9) | MOD-13 | chưa |
