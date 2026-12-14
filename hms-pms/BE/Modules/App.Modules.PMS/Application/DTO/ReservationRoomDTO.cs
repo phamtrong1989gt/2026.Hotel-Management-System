@@ -9,6 +9,9 @@ public class ReservationRoomDTO
     public int ReservationId { get; set; }
     public int RoomTypeId { get; set; }
     public string? RoomTypeName { get; set; }
+
+    /// <summary>Loại phòng «Không lưu trú» (R-02-04-22) — màn không nhắc thiếu khách.</summary>
+    public bool IsNonLodging { get; set; }
     public int? RoomId { get; set; }
     public string? RoomCode { get; set; }
     public string? FloorName { get; set; }

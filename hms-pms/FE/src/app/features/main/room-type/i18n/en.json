@@ -11,6 +11,8 @@
     "order": "Order",
     "status": "Status",
     "status-label": "In use",
+    "isNonLodging": "Non-lodging",
+    "isNonLodging-label": "Non-lodging",
     "createdDate": "Created date",
     "updatedDate": "Updated date",
     "sectionCode": "Main information",
@@ -43,6 +45,7 @@
     },
     "note": {
       "guestNumber": "A whole number from 1 to 20.",
+      "isNonLodging": "For halls and meeting rooms: check-in does not require a guest with ID documents, and no stay declaration is made.",
       "order": "A whole number from 0 to 9999. When adding, the next number is filled in for you and you can change it.",
       "childActive": "This room type still has {{n}} room(s) in use, so it cannot be set to Not in use yet. Set those rooms to Not in use first, then come back and turn this switch off. To save your other changes now, turn the switch back on."
     },

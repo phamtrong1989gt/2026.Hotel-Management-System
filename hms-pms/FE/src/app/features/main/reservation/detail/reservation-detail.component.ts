@@ -1232,7 +1232,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** Chữ MỘT dòng của ô Phòng-đơn: loại · khách/sức chứa (· thuê giờ) — KHÔNG mã phòng-đơn nội bộ (dev chốt vòng 4); tooltip = mã phòng · trạng thái · chữ đủ (+ «chưa có khách»). */
   private roomTexts(row: ReservationPriceGridRowDTO, room: ReservationRoomDTO | null, hourlyText: string): { subText: string; roomTip: string; noGuest: boolean; guestsText: string } {
     const guests = room ? `${room.guestCount}/${room.adults + room.childrens}` : '';
-    const noGuest = !!room && room.guestCount === 0;
+    const noGuest = !!room && !room.isNonLodging && room.guestCount === 0;   // hội trường không bắt có khách (R-06-05-32)
     const subText = [row.roomTypeName ?? room?.roomTypeName ?? '', hourlyText].filter((x) => !!x).join(' · ');
     const label = row.roomCode ? this.roomCodeText(row.roomCode) : this.translate.instant('reservation.grid.unassigned');
     const roomTip = [label, this.statusText(row.status), subText, guests, noGuest ? this.translate.instant('reservation.grid.noGuestTip') : ''].filter((x) => !!x).join(' · ');
@@ -1579,7 +1579,9 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const present = list ? list.guests.filter((g) => !g.checkOutTime) : null;
     const kind = checkInBlock({
       isHold: !!this.reservation?.isHold, checkInDay: dayKey(room.checkInTime), systemDay: dayKey(this.systemDate),
-      presentGuests: present ? present.length : (room.guestCount ?? null), missingDocs: present ? present.filter((g) => g.documentState === 'Missing').length : null,
+      // Loại «Không lưu trú» (R-06-05-32): máy chủ không kiểm khách / giấy tờ ⇒ máy khách cũng không khoá nút Check-in vì hai lý do đó
+      presentGuests: room.isNonLodging ? null : present ? present.length : (room.guestCount ?? null),
+      missingDocs: room.isNonLodging || !present ? null : present.filter((g) => g.documentState === 'Missing').length,
     });
     if (!kind) return null;
     const t = (k: string, p?: object) => this.translate.instant(k, p);

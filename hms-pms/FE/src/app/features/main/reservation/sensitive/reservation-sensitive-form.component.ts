@@ -407,7 +407,8 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
     const rows = this.responseAdapter.payload<any[]>(optionsRes as never) ?? [];
     const before = { stocks: this.stocks, options: this.options, groups: this.groupOptions };   // nạp lại mà nội dung không đổi ⇒ giữ CHÍNH mảng cũ (ô chọn không nhận nguồn mới ⇒ không chớp)
     if (this.mode === 'roomType') {
-      this.stocks = rows as ReservationAvailabilityDTO[];
+      // R-06-04-34: chỉ loại cùng kiểu lưu trú / «Không lưu trú» với phòng-đơn (máy chủ chặn lại khi ghi).
+      this.stocks = (rows as ReservationAvailabilityDTO[]).filter((s) => !!s.isNonLodging === !!this.room?.isNonLodging);
       this.options = this.stocks.map((s) => ({ id: s.roomTypeId, name: s.roomTypeName ?? String(s.roomTypeId), current: s.roomTypeId === this.room?.roomTypeId }));
     } else {
       this.groupOptions = partnerGroupChoices(rows as ReservationPartnerGroupOption[]);

@@ -52,6 +52,11 @@ public class EditRoomTypeCommand
     public bool? Status { get; set; }
 
     /// <summary>
+    /// «Không lưu trú» (R-02-04-22) — bỏ trường (<c>null</c>) = GIỮ NGUYÊN giá trị đang lưu, không lặng lẽ tắt. Đổi giá trị khi loại phòng còn phòng-đơn Booked / Checkin bị chặn (R-02-04-23).
+    /// </summary>
+    public bool? IsNonLodging { get; set; }
+
+    /// <summary>
     /// Mốc của loại phòng lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>), giao diện nạp lại (A-140 C2; <see cref="CatalogEditStamp"/>).
     /// Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối (không mặc định).
     /// </summary>

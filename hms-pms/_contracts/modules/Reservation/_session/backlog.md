@@ -82,3 +82,5 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 - [ ] **B80** Máy / môi trường khác: chạy script chỉ mục 2026-12-10 + `reservation-room-price-is-manual` (trước API), `hsb-binding-deposit`, sso-121 rồi cấp quyền `EditRoomPrice` / `SetManualPrice`; xuất lại baseline / `schema.current.sql`. (chưa kiểm dev đã chạy hết chưa) · SQL
 - [ ] **B81** Dữ liệu cũ: đêm giá 0 (chạy script chỉ đọc `2026-12-04_kiem-dem-gia-tay-gia-0.sql`) · đơn đã đặt vượt tồn — dev quyết cách dọn. (#95, #97) · DATA
 - [ ] **B82** Người đã lưu cấu hình cột trước #119 còn thấy bộ cột cũ ⇒ bấm «Khôi phục mặc định»; chưa đo thời gian sắp «Lưu trú» trên dữ liệu lớn. · DATA
+- [x] Phòng-đơn Booked còn đổi được loại phòng giữa loại hội trường và loại thường (A-190) — 2026-12-14 dev chốt chặn: R-06-04-34 (A-193) · VIBE · BE+FE
+- [ ] Công suất / RevPAR còn tính hội trường; chưa in / thu gộp đơn sảnh + đơn phòng (A-186 hoãn) · VIBE · BE+FE

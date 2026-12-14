@@ -65,12 +65,28 @@ public partial class StayDeclarationRepository
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một truy vấn dạng tập: phòng-đơn Checkin có giờ Check-in thực (trống thì giờ nhận) không muộn hơn <paramref name="checkedInBefore"/> mà KHÔNG có dòng hồ sơ <c>IsObsolete</c> false (R-07-04-18, 19, 24).</remarks>
+    public async Task<HashSet<int>> FindNonLodgingRoomIdsAsync(IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(reservationRoomIds);
+        var ids = reservationRoomIds.Distinct().ToList();
+        if (ids.Count == 0) return [];
+        var nonLodging = Other<RoomType>().Where(t => t.IsNonLodging);
+        var found = await Other<ReservationRoom>()
+            .Where(r => ids.Contains(r.Id) && nonLodging.Any(t => t.Id == r.RoomTypeId))
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+        return [.. found];
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một truy vấn dạng tập: phòng-đơn Checkin có giờ Check-in thực (trống thì giờ nhận) không muộn hơn <paramref name="checkedInBefore"/> mà KHÔNG có dòng hồ sơ <c>IsObsolete</c> false (R-07-04-18, 19, 24); không tính loại phòng «Không lưu trú» (R-07-01-52).</remarks>
     public async Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutDeclarationAsync(DateTime checkedInBefore, CancellationToken ct = default)
     {
         var declarations = (await ScopedQueryAsync(ct)).AsNoTracking();
+        var nonLodging = Other<RoomType>().Where(t => t.IsNonLodging);
         var rows = await Other<ReservationRoom>()
             .Where(r => r.Status == EReservationRoomStatus.Checkin
+                        && !nonLodging.Any(t => t.Id == r.RoomTypeId)
                         && (r.ActualCheckInTime ?? r.CheckInTime) <= checkedInBefore
                         && !declarations.Any(d => d.ReservationRoomId == r.Id && !d.IsObsolete))
             .Select(r => new { r.Id, r.ReservationId, CheckInAt = r.ActualCheckInTime ?? r.CheckInTime })

@@ -124,6 +124,8 @@ public partial class DeclarationService
             var outDay = (x.ActualCheckOutTime ?? x.CheckOutTime).Date;
             return inDay == outDay ? inDay >= first && inDay <= last : inDay <= last && outDay > first;
         }).ToList();
+        var nonLodging = await _declarations.FindNonLodgingRoomIdsAsync(stays.Select(x => x.Id).ToList(), ct);
+        stays.RemoveAll(x => nonLodging.Contains(x.Id));                                                   // R-07-01-52: loại «Không lưu trú» không vào danh sách giao công an
         var roomCodes = await RoomCodesAsync(stays.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value), ct);
         var roomFilter = command.RoomCode?.Trim();
         if (!string.IsNullOrEmpty(roomFilter))

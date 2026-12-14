@@ -39,7 +39,11 @@ root:
     # Mặc định true CHỈ khi THÊM (R-02-04-14); lệnh SỬA KHÔNG có giá trị mặc định cho bool (probe edit-command-bool-default — client bỏ trường không được lặng lẽ BẬT LẠI loại phòng đang Ngừng sử dụng).
     - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-02-04-14, BR-M02-009, A-60) ⇒ KHÔNG stateMachine; true→false: chặn khi còn phòng đang Sử dụng (R-02-04-11) + cảnh báo khi còn tham chiếu (R-02-04-12)
 
-    # Không cờ xác nhận phụ ở máy chủ (F-02-04): Create = [Code, Name, GuestNumber, Order, Status]; Edit = [Id, Code, Name, GuestNumber, Order, Status, ExpectedUpdatedDate]
+    # «Không lưu trú» (R-02-04-22, A-186): phòng cho thuê không ở qua đêm; DDL DF_RoomType_IsNonLodging. Đổi giá trị khi còn phòng-đơn Booked / Checkin ⇒ chặn dưới ô (R-02-04-23).
+    # Lệnh Sửa khai bool? — bỏ trường = GIỮ NGUYÊN (không lặng lẽ tắt).
+    - { name: IsNonLodging, type: bool, default: false }
+
+    # Không cờ xác nhận phụ ở máy chủ (F-02-04): Create = [Code, Name, GuestNumber, Order, Status, IsNonLodging]; Edit = [Id, Code, Name, GuestNumber, Order, Status, IsNonLodging, ExpectedUpdatedDate]
     # (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Edit thêm MỘT trường chỉ-ở-lệnh (A-140 C2):
     # ── Trường CHỈ-Ở-LỆNH (commandOnly) — KHÔNG map cột DB, KHÔNG lưu, KHÔNG vào DTO đọc ──
     # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-140 C2; PRD 9.20).

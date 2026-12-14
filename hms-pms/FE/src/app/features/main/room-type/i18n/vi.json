@@ -11,6 +11,8 @@
     "order": "Thứ tự",
     "status": "Trạng thái",
     "status-label": "Sử dụng",
+    "isNonLodging": "Không lưu trú",
+    "isNonLodging-label": "Không lưu trú",
     "createdDate": "Ngày tạo",
     "updatedDate": "Ngày sửa",
     "sectionCode": "Thông tin chính",
@@ -43,6 +45,7 @@
     },
     "note": {
       "guestNumber": "Số nguyên từ 1 đến 20.",
+      "isNonLodging": "Dùng cho hội trường, phòng họp: Check-in không bắt có khách kèm giấy tờ, không khai báo lưu trú.",
       "order": "Số nguyên từ 0 đến 9999. Khi thêm mới được điền sẵn số tiếp theo, bạn có thể sửa.",
       "childActive": "Loại phòng còn {{n}} phòng đang Sử dụng nên chưa ngừng sử dụng được. Hãy ngừng sử dụng các phòng đó trước, rồi quay lại tắt công tắc này. Muốn lưu các thay đổi khác ngay, hãy bật lại công tắc."
     },

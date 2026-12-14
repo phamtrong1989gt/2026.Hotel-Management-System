@@ -111,6 +111,7 @@ public sealed class DeclarationRefresher
         var now = AppClock.Now;
         var pending = new List<(StayDeclaration Row, EStayDeclarationStatus? From, EStayDeclarationStatus To, string Trigger, string? Detail)>();
         int created = 0, updated = 0, obsoleted = 0;
+        var nonLodging = await _declarations.FindNonLodgingRoomIdsAsync(ids, ct);
 
         foreach (var room in rooms.OrderBy(x => x.Id))
         {
@@ -127,6 +128,10 @@ public sealed class DeclarationRefresher
 
                 continue;
             }
+
+            // R-07-01-52: loại phòng «Không lưu trú» — không lập / cập nhật hồ sơ (kể cả dòng thiếu khách); hồ sơ cũ (nếu có từ trước khi bật ô) giữ nguyên làm lịch sử.
+            if (nonLodging.Contains(room.Id))
+                continue;
 
             var arrivedAt = room.ActualCheckInTime ?? (DateTime?)room.CheckInTime;   // R-07-01-11
             var roomGuests = guests.Where(x => x.ReservationRoomId == room.Id)

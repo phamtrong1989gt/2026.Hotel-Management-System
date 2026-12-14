@@ -39,6 +39,9 @@ public partial class RoomTypeService
     /// <returns>Câu báo "Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng".</returns>
     private static string ChildActiveMessage(int rooms) => $"Loại phòng còn {rooms} phòng đang Sử dụng, không thể ngừng sử dụng";
 
+    /// <summary>Câu báo chặn đổi ô «Không lưu trú» (R-02-04-23).</summary>
+    private static string NonLodgingInUseMessage(int reservationRooms) => $"Không đổi được ô Không lưu trú: loại phòng đang có {reservationRooms} phòng-đơn đã đặt hoặc đang ở";
+
     /// <summary>
     /// Hàm làm gì: ánh xạ entity sang <see cref="RoomTypeDTO"/> và gắn người tạo / sửa (<see cref="MinApplicationUserDTO"/>) qua <see cref="IUserMappingService"/>.
     /// </summary>
@@ -74,23 +77,35 @@ public partial class RoomTypeService
     /// <summary>
     /// Hàm làm gì: kiểm luật CHẶN của Sửa dựa trên số phòng hiện có — gọi TRONG giao dịch ghi, TRƯỚC khi ánh xạ lệnh đè lên <paramref name="existing"/> (cần Trạng thái CŨ).
     /// Status true → false mà còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE dưới ô Trạng thái, nêu số phòng (R-02-04-11). Không rơi vào trường hợp đó ⇒ KHÔNG đếm (không tốn truy vấn). Đổi Trạng thái false → true: không điều kiện.
+    /// Đổi ô «Không lưu trú» (một trong hai chiều) mà còn phòng-đơn Booked / Checkin của loại phòng ⇒ từ chối dưới đúng ô, nêu số phòng-đơn (R-02-04-23); ô không đổi thì không đếm.
     /// </summary>
     /// <param name="existing">Loại phòng hiện có (chưa đổi).</param>
     /// <param name="newStatus">Trạng thái mới.</param>
+    /// <param name="newNonLodging">Giá trị mới của ô «Không lưu trú».</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Phản hồi lỗi kèm khoá trường, hoặc <c>null</c> = cho qua.</returns>
-    private async Task<APIResponse<RoomTypeDTO>?> CheckEditGuardsAsync(RoomType existing, bool newStatus, CancellationToken ct)
+    private async Task<APIResponse<RoomTypeDTO>?> CheckEditGuardsAsync(RoomType existing, bool newStatus, bool newNonLodging, CancellationToken ct)
     {
         var deactivates = existing.Status && !newStatus;
-        if (!deactivates)
-            return null;
+        if (deactivates)
+        {
+            var rooms = await _roomRepository.CountByRoomTypeAsync([existing.Id], ct);
+            var active = rooms.TryGetValue(existing.Id, out var count) ? count.Active : 0;
 
-        var rooms = await _roomRepository.CountByRoomTypeAsync([existing.Id], ct);
-        var active = rooms.TryGetValue(existing.Id, out var count) ? count.Active : 0;
+            // [Guard] CHILD_ACTIVE: còn phòng ĐANG Sử dụng mà ngừng sử dụng → từ chối dưới ô Trạng thái, nêu số phòng (R-02-04-11).
+            if (active > 0)
+                return APIResponseWith<RoomTypeDTO>.WithMessage(false, ChildActiveMessage(active), nameof(EditRoomTypeCommand.Status));
+        }
 
-        // [Guard] CHILD_ACTIVE: còn phòng ĐANG Sử dụng mà ngừng sử dụng → từ chối dưới ô Trạng thái, nêu số phòng (R-02-04-11).
-        if (active > 0)
-            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ChildActiveMessage(active), nameof(EditRoomTypeCommand.Status));
+        if (existing.IsNonLodging != newNonLodging)
+        {
+            var open = await _reservationRoomRepository.CountAsync(
+                x => x.RoomTypeId == existing.Id && (x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin), ct);
+
+            // [Guard] Đổi ô «Không lưu trú» (cả hai chiều) khi còn phòng-đơn đã đặt / đang ở → từ chối dưới đúng ô, nêu số dòng, không ghi (R-02-04-23).
+            if (open > 0)
+                return APIResponseWith<RoomTypeDTO>.WithMessage(false, NonLodgingInUseMessage(open), nameof(EditRoomTypeCommand.IsNonLodging));
+        }
 
         return null;
     }
@@ -108,6 +123,7 @@ public partial class RoomTypeService
             $"Sức chứa: (trống) → {data.GuestNumber}",
             $"Thứ tự: (trống) → {data.Order}",
             $"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
+            $"Không lưu trú: (trống) → {ChangeLogText.FlagText(data.IsNonLodging, "Có", "Không")}",
         ];
 
     /// <summary>
@@ -129,6 +145,8 @@ public partial class RoomTypeService
             lines.Add($"Thứ tự: {before.Order} → {order}");
         if (after.Status is { } newStatus && before.Status != newStatus)
             lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(newStatus, "Sử dụng", "Ngừng sử dụng")}");
+        if (after.IsNonLodging is { } nonLodging && before.IsNonLodging != nonLodging)
+            lines.Add($"Không lưu trú: {ChangeLogText.FlagText(before.IsNonLodging, "Có", "Không")} → {ChangeLogText.FlagText(nonLodging, "Có", "Không")}");
         return lines;
     }
 

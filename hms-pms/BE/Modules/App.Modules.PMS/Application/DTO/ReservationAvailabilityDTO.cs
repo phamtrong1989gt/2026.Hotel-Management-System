@@ -10,6 +10,9 @@ public class ReservationAvailabilityDTO
     public int HeldRooms { get; set; }
     public int Available { get; set; }
 
+    /// <summary>Loại «Không lưu trú» (R-02-04-22): hộp Đổi loại phòng chỉ liệt kê loại cùng kiểu (R-06-04-34). Do <c>GetByWindowAsync</c> (API GetAvailability) điền.</summary>
+    public bool IsNonLodging { get; set; }
+
     /// <summary>Tồn TỪNG ĐÊM của khoảng [nhận, trả), đêm tăng dần (THÊM 2026-12-04 theo dev, decisions #102 mục 1 — tooltip cột «Còn trống»); <see cref="Available"/> = nhỏ nhất của danh sách này.</summary>
     public List<ReservationStockNightDTO> Nights { get; set; } = [];
 }

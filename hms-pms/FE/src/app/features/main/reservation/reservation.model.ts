@@ -58,6 +58,8 @@ export interface ReservationRoomDTO {
   id: number; reservationId: number; roomTypeId: number; roomTypeName?: string | null; roomId?: number | null; roomCode?: string | null; floorName?: string | null;
   status: number; rentalType: number; checkInTime: string; checkOutTime: string; nights: number; adults: number; childrens: number; babies: number;
   isBreakfast: boolean; note?: string | null; isDefaultPrice: boolean; price: number; actualCheckInTime?: string | null; guestCount: number;
+  /** Loại phòng «Không lưu trú» (hội trường — R-02-04-22): không bắt có khách, không nhắc thiếu khách. */
+  isNonLodging?: boolean;
   representativeGuestName?: string | null; needsReassign: boolean; folioBalance?: number | null;
   /** (#113) Folio CỦA phòng-đơn (VW-06, không trang 100 — decisions #94.6): «Tiền DV» = Σ phí giữ dấu · «Đã TT» = Σ thanh toán ĐỔI DẤU (số dương) · tiền phòng đã ghi trong «Tiền DV»; null khi máy chủ không đọc. */
   folioCharges?: number | null; folioPaid?: number | null; folioRoomPosted?: number | null;

@@ -71,6 +71,15 @@ public interface IStayDeclarationRepository : IEntityBaseRepository<StayDeclarat
     Task<List<StayRoomToRefresh>> FindRoomsToRefreshAsync(DateTime from, DateTime toExclusive, CancellationToken ct = default);
 
     /// <summary>
+    /// Hàm làm gì: trong các phòng-đơn đưa vào, phòng-đơn nào thuộc loại phòng «Không lưu trú» (R-02-04-22) — không lập hồ sơ khai báo, không vào danh sách giao công an (R-07-01-52).
+    /// Tham số: mã phòng-đơn; token huỷ. Trả về: tập mã phòng-đơn không lưu trú. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="reservationRoomIds">Phòng-đơn cần xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mã phòng-đơn không lưu trú.</returns>
+    Task<HashSet<int>> FindNonLodgingRoomIdsAsync(IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default);
+
+    /// <summary>
     /// Hàm làm gì: phòng-đơn đang Checkin từ trước <paramref name="checkedInBefore"/> mà chưa có hồ sơ còn hiệu lực (thẻ «Phòng đang ở chưa có hồ sơ», NA-31 — R-07-04-18).
     /// Tham số: mốc giờ (giờ truy vấn trừ 15 phút); token huỷ. Trả về: phòng-đơn kèm đơn và giờ Check-in. Tác dụng phụ: một lần đọc.
     /// </summary>

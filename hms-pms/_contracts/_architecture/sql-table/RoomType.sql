@@ -9,6 +9,7 @@ CREATE TABLE dbo.RoomType (
     GuestNumber                   int             NOT NULL CONSTRAINT DF_RoomType_GuestNumber DEFAULT (2), -- sức chứa mặc định 1..20 (BR-M02-030)
     [Order]                       int             NOT NULL, -- 0..9999
     Status                        bit             NOT NULL CONSTRAINT DF_RoomType_Status DEFAULT (1),
+    IsNonLodging                  bit             NOT NULL CONSTRAINT DF_RoomType_IsNonLodging DEFAULT (0), -- Không lưu trú (hội trường, phòng họp): Check-in không bắt khách, không khai báo (A-186)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate                   datetime2       NULL,

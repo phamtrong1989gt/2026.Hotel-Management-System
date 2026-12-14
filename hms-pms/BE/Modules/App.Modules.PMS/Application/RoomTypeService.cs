@@ -18,7 +18,7 @@ namespace App.Modules.PMS.Application;
 /// Dịch vụ nghiệp vụ của loại phòng (MOD-02 · F-02-04) — danh mục THEO KHÁCH SẠN: mọi thao tác chỉ trong khách sạn của vai trò đang dùng (R-02-04-1, A-83, A-84) nhờ repository có phạm vi (<c>HotelScopedRepository</c>); dịch vụ KHÔNG tiêm <c>IPmsDbContext</c>,
 /// KHÔNG <c>UpdateWhereAsync</c> / <c>ExecuteUpdate</c> (nạp bản ghi có phạm vi rồi cập nhật THEO DÕI + <c>SaveChangesAsync</c>), KHÔNG cache danh mục (A-84 mục 4).
 /// <para>Phần ghi (tệp này): Create / Edit / Delete — kiểm miền Sức chứa 1..20 và Thứ tự 0..9999 (R-02-04-7/8; việc cắt khoảng trắng đầu / cuối của Mã, Tên đã làm ở setter của <c>CreateRoomTypeCommand</c> / <c>EditRoomTypeCommand</c>), kiểm trùng Mã / Tên TRONG khách sạn không phân biệt hoa thường (kể cả Ngừng sử dụng — R-02-04-4/5/6),
-/// chặn Ngừng sử dụng khi còn phòng đang Sử dụng (CHILD_ACTIVE — R-02-04-11), đếm lại tham chiếu 8 cột của 7 bảng TRONG cùng giao dịch xoá (IN_USE — R-02-04-13/20), nhật ký một dòng mỗi trường (A-67).
+/// chặn Ngừng sử dụng khi còn phòng đang Sử dụng (CHILD_ACTIVE — R-02-04-11), chặn đổi ô «Không lưu trú» khi còn phòng-đơn Booked / Checkin (R-02-04-23), đếm lại tham chiếu 8 cột của 7 bảng TRONG cùng giao dịch xoá (IN_USE — R-02-04-13/20), nhật ký một dòng mỗi trường (A-67).
 /// Phần đọc: <c>RoomTypeService.Read.cs</c>; thao tác hàng loạt: <c>RoomTypeService.Batch.cs</c>; hàm dùng chung: <c>RoomTypeService.Helpers.cs</c>. Export có HAI chế độ: theo bộ lọc dùng <c>SearchPagedAsync</c> (dịch vụ là <c>ISearchPagedService</c>, lặp từng trang); «dòng đã chọn» (<c>SelectedIds</c>) KHÔNG qua dịch vụ mà <c>ExportService</c> đọc bằng <c>GetByIdsAsync</c> của repository có phạm vi
 /// ⇒ <c>HotelAccessDeniedException</c> (403) khi danh sách chứa Id khách sạn khác, không sinh tệp. Import đi qua <c>RoomTypeImportService</c> → <see cref="Create"/>.</para>
 /// Phụ thuộc: <see cref="IRoomTypeRepository"/>; sáu repository CHỈ ĐỌC để đếm (<see cref="IRoomRepository"/> · <see cref="IReservationRoomRepository"/> · <see cref="IRoomMoveHistoryRepository"/> · <see cref="ITicketPriceForDayRepository"/> · <see cref="ITicketPriceForHourRepository"/> · <see cref="ITicketPriceEALCheckInRepository"/>)
@@ -234,6 +234,7 @@ public partial class RoomTypeService : IRoomTypeService
                 return range;
 
             var newStatus = model.Status.Value;
+            var newNonLodging = model.IsNonLodging ?? existing.IsNonLodging;   // bỏ trường = giữ nguyên (R-02-04-22)
 
             var dup = await DuplicateValidator.ValidateFields<RoomType>(
                 _repository,
@@ -253,11 +254,12 @@ public partial class RoomTypeService : IRoomTypeService
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomTypeDTO>?>(async () =>
             {
-                var guard = await CheckEditGuardsAsync(existing, newStatus, ct);
+                var guard = await CheckEditGuardsAsync(existing, newStatus, newNonLodging, ct);
                 if (guard != null) return guard;
 
                 var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
+                existing.IsNonLodging = newNonLodging;   // ánh xạ bool? trống sẽ thành false — đặt lại đúng giá trị đã chốt
                 existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 

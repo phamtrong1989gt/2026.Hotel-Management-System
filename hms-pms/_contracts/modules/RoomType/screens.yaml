@@ -74,6 +74,7 @@ screens:
           - { field: guestNumber, control: number, default: 2 }
           - { field: order, control: number }
           - { field: status, control: toggle, default: true }
+          - { field: isNonLodging, control: toggle, default: false }   # «Không lưu trú» (R-02-04-22); ghi chú dưới ô; máy chủ chặn đổi khi còn phòng-đơn (R-02-04-23)
 
 relations: []
 

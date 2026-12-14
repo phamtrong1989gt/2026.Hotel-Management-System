@@ -35,6 +35,7 @@ Một màn «Khai báo lưu trú» cho K43…K49: lọc chip trạng thái / «Q
 
 1. Đọc phòng-đơn (trạng thái, phòng, giờ nhận thực / dự kiến, giờ trả, `StatusDateSystem`) → khách trong phòng (`CheckOutTime`, `NoIdDocument`) → khách (9 cột R-07-01-35, cùng khách sạn; khách không thấy ⇒ bỏ qua) → quốc tịch (kể cả ngừng dùng).
 2. Phòng-đơn ngoài {Checkin, Checkout} ⇒ hồ sơ chưa Declared đặt `IsObsolete` (+ dòng OBSOLETE); Declared giữ (R-07-01-4, 49).
+Phòng-đơn thuộc loại «Không lưu trú» (A-186, R-07-01-52): dừng sau bước 2 — không lập, không cập nhật hồ sơ; hồ sơ cũ giữ nguyên.
 3. Mỗi khách (không `IsAnonymized`, R-07-01-6): nội dung (họ tên, quốc tịch, số / loại giấy tờ, giờ đến) khác ⇒ `ContentVersion` + 1 (R-07-01-16); `MissingCodes` theo R-07-01-13 + miễn tuổi R-07-01-26; trạng thái theo `DeclarationRules.Evaluate` (R-07-01-19…22).
 4. Không khách ⇒ một dòng thiếu khách; có khách ⇒ dòng thiếu khách `IsObsolete` (R-07-01-8, 9).
 5. Hồ sơ đóng băng (`IsPersonalDataCleared` / `ErasureRequestedAt`) bỏ qua (R-07-01-36).

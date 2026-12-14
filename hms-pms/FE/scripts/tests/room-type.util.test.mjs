@@ -31,9 +31,11 @@ const raw = (over = {}) => ({ id: 0, code: '  STD ', name: ' Standard  ', guestN
 /** Danh sách khoá lá của một đối tượng i18n lồng nhau (đường dẫn chấm), đã sắp. */
 const leaves = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => (v !== null && typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`])).sort();
 
-test('buildSavePayload: Thêm KHÔNG có id, đúng năm khoá, Mã / Tên đã cắt khoảng trắng', () => {
+test('buildSavePayload: Thêm KHÔNG có id, đúng sáu khoá, Mã / Tên đã cắt khoảng trắng', () => {
   const p = util.buildSavePayload(raw(), false);
-  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['code', 'guestNumber', 'name', 'order', 'status']);
+  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['code', 'guestNumber', 'isNonLodging', 'name', 'order', 'status']);
+  assert.equal(p.isNonLodging, false);
+  assert.equal(util.buildSavePayload(raw({ isNonLodging: true }), false).isNonLodging, true);
   assert.equal(p.code, 'STD');
   assert.equal(p.name, 'Standard');
   assert.equal(p.guestNumber, 2);
@@ -44,7 +46,7 @@ test('buildSavePayload: thân gửi KHÔNG có hotelId dù form / getRawValue c�
   for (const isEdit of [false, true]) {
     const wire = JSON.parse(JSON.stringify(util.buildSavePayload(raw({ id: 3, hotelId: 5, HotelId: 5 }), isEdit)));
     assert.ok(!('hotelId' in wire) && !('HotelId' in wire), `thân ${isEdit ? 'Sửa' : 'Thêm'} không được có hotelId`);
-    assert.deepEqual(Object.keys(wire).sort(), isEdit ? ['code', 'guestNumber', 'id', 'name', 'order', 'status'] : ['code', 'guestNumber', 'name', 'order', 'status']);
+    assert.deepEqual(Object.keys(wire).sort(), isEdit ? ['code', 'guestNumber', 'id', 'isNonLodging', 'name', 'order', 'status'] : ['code', 'guestNumber', 'isNonLodging', 'name', 'order', 'status']);
   }
 });
 

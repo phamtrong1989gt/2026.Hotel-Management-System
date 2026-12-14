@@ -107,6 +107,23 @@ function sensitiveHarness({ mode = 'partner', granted = ['cpg', 'cp', 'crt'] } =
   };
 }
 
+test('Đổi loại phòng: ô chọn chỉ liệt kê loại cùng kiểu lưu trú / «Không lưu trú» với phòng-đơn (R-06-04-34)', () => {
+  const rows = [...STOCKS, { roomTypeId: 20, roomTypeName: 'Hội trường', available: 1, isNonLodging: true }, { roomTypeId: 21, roomTypeName: 'Hội trường nhỏ', available: 1, isNonLodging: true }];
+  const ids = (h) => h.x.options.map((o) => o.id);
+
+  const lodging = sensitiveHarness({ mode: 'roomType' });
+  lodging.x.load();
+  lodging.respond(RES, CONTEXT, rows);
+  assert.deepEqual(ids(lodging), [10, 11]);
+
+  const hall = sensitiveHarness({ mode: 'roomType' });
+  Object.assign(hall.room, { roomTypeId: 20, isNonLodging: true });
+  hall.x.load();
+  hall.respond(RES, CONTEXT, rows);
+  assert.deepEqual(ids(hall), [20, 21]);
+  assert.deepEqual(hall.x.stocks.map((s) => s.roomTypeId), [20, 21]);
+});
+
 // ───────────────────────── Hộp Thêm / sửa phòng (giả) ─────────────────────────
 
 const ROOM_HEADS = ['load(', 'private settle(', 'private failLoad(', 'private buildBand(', 'private fill(', 'private syncStayLocks(', 'private revalidateStay(', 'private applyStock(', 'get rentalType(', 'get checkedIn(',

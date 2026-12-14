@@ -245,7 +245,7 @@ public partial class ReservationService
                 CancelOrNoShow = rows.Count(x => x.Status is EReservationRoomStatus.Cancel or EReservationRoomStatus.NoShow),
                 Cancel = rows.Count(x => x.Status == EReservationRoomStatus.Cancel), NoShow = rows.Count(x => x.Status == EReservationRoomStatus.NoShow),   // chip riêng của hộp chi tiết (2026-12-03)
                 Unassigned = rows.Count(x => x.RoomId is null),
-                NoGuest = rows.Count(x => x.GuestCount == 0),
+                NoGuest = rows.Count(x => x.GuestCount == 0 && !x.IsNonLodging),   // hội trường không bắt có khách ⇒ không tính là «chưa có khách» (A-186)
                 Adults = rows.Sum(x => x.Adults), Childrens = rows.Sum(x => x.Childrens), Babies = rows.Sum(x => x.Babies),
                 // #114b: danh mục ô lọc cột «Loại phòng» = loại CÓ trong đơn (cùng tập dòng — 0 truy vấn thêm)
                 RoomTypes = rows.Where(x => x.RoomTypeId > 0).GroupBy(x => x.RoomTypeId)
@@ -284,14 +284,15 @@ public partial class ReservationService
             var guests = await BuildGuestsAsync(room.HotelId, lines, ct);
             var present = guests.Where(x => x.CheckOutTime == null).ToList();
             var dto = new ReservationRoomGuestsDTO { ReservationRoomId = room.Id, Guests = guests, CanWrite = room.Status is EReservationRoomStatus.Booked or EReservationRoomStatus.Checkin };
-            if (room.Status == EReservationRoomStatus.Booked)
+            var roomType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct);
+            if (room.Status == EReservationRoomStatus.Booked && roomType?.IsNonLodging != true)   // loại Không lưu trú: Check-in không cần khách ⇒ không nhắc
             {
                 var missing = present.Count(x => x.DocumentState == ReservationRules.DocMissing);
                 dto.Hint = present.Count == 0 ? ReservationRules.MsgHintMissingGuest
                     : missing > 0 ? $"Có {missing} khách thiếu giấy tờ. Phòng-đơn chưa Check-in được cho tới khi bổ sung giấy tờ hoặc tick Không có giấy tờ." : null;
             }
 
-            var capacity = (await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct))?.GuestNumber;
+            var capacity = roomType?.GuestNumber;
             dto.Capacity = capacity;   // FE hộp chi tiết đọc số, không bóc từ câu cảnh báo (2026-12-03)
             if (capacity is { } max && (present.Count > max || room.Adults + room.Childrens > max))
                 dto.CapacityWarning = $"Số khách vượt sức chứa {max} của loại phòng";
@@ -375,7 +376,7 @@ public partial class ReservationService
         if (command.RoomTypeId is { } typeId) query = query.Where(x => x.RoomTypeId == typeId);
         if (command.FloorId is { } floorId) query = query.Where(x => x.RoomId is { } id && physical.TryGetValue(id, out var r) && r.FloorId == floorId);
         if (command.Unassigned == true) query = query.Where(x => x.RoomId is null);
-        if (command.NoGuest == true) query = query.Where(x => x.GuestCount == 0);
+        if (command.NoGuest == true) query = query.Where(x => x.GuestCount == 0 && !x.IsNonLodging);
         if (command.BlockedRoom == true) query = query.Where(x => x.NeedsReassign);
         if (keyword is not null)
             query = query.Where(x => Folded(x.RoomCode).Contains(Folded(keyword))
@@ -424,7 +425,7 @@ public partial class ReservationService
         var roomIds = rooms.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value).Distinct().ToList();
         var physical = roomIds.Count == 0 ? [] : (await _rooms.GetAllAsync(x => roomIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
         var typeIds = rooms.Select(x => x.RoomTypeId).Distinct().ToList();
-        var types = (await _roomTypes.GetAllAsync(x => typeIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
+        var types = (await _roomTypes.GetAllAsync(x => typeIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
         var floorIds = physical.Values.Select(x => x.FloorId).Distinct().ToList();
         var floors = floorIds.Count == 0 ? [] : (await _floors.GetAllAsync(x => floorIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
         var allIds = rooms.Select(x => x.Id).ToList();
@@ -458,7 +459,8 @@ public partial class ReservationService
             var money = roomMoney?.GetValueOrDefault(room.Id);   // phòng-đơn chưa có giao dịch hiệu lực ⇒ 0 / 0 / 0 (như số dư)
             rows.Add(new ReservationRoomDTO
             {
-                Id = room.Id, ReservationId = room.ReservationId, RoomTypeId = room.RoomTypeId, RoomTypeName = types.GetValueOrDefault(room.RoomTypeId),
+                Id = room.Id, ReservationId = room.ReservationId, RoomTypeId = room.RoomTypeId, RoomTypeName = types.GetValueOrDefault(room.RoomTypeId)?.Name,
+                IsNonLodging = types.GetValueOrDefault(room.RoomTypeId)?.IsNonLodging == true,
                 RoomId = room.RoomId, RoomCode = actual?.Code, FloorName = actual is null ? null : floors.GetValueOrDefault(actual.FloorId), Status = room.Status, RentalType = room.RentalType,
                 CheckInTime = room.CheckInTime, CheckOutTime = room.CheckOutTime, Nights = ReservationRules.Nights(room.RentalType, room.CheckInTime, room.CheckOutTime),
                 Adults = room.Adults, Childrens = room.Childrens, Babies = room.Babies, IsBreakfast = room.IsBreakfast, Note = room.Note, IsDefaultPrice = room.IsDefaultPrice, Price = room.Price,

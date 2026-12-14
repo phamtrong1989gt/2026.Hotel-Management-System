@@ -20,6 +20,9 @@ public sealed class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
     {
         builder.ToTable("RoomType", "dbo");
 
+        // DEFAULT (0) của DDL trùng mặc định CLR (false) nên khai được: EF bỏ cột khi false, CSDL điền đúng false (như ReservationRoomPrice.IsManual).
+        builder.Property(x => x.IsNonLodging).HasDefaultValue(false);
+
         builder.HasIndex(x => new { x.HotelId, x.Code }).IsUnique().HasDatabaseName("UX_RoomType_HotelId_Code");
         builder.HasIndex(x => new { x.HotelId, x.Name }).IsUnique().HasDatabaseName("UX_RoomType_HotelId_Name");
         // Khoá lạc quan của lệnh Sửa (A-140 C2, CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ ERR-STATE. Không đổi lược đồ.

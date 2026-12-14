@@ -473,7 +473,7 @@
                           <g-error-state compact title="reservation.panel.guestsFailed" retryLabel="reservation.retry" (retry)="retryGuests()" />
                         } @else {
                         <!-- #121: đang nạp khách của phòng vừa chọn — thẻ khung xương đúng số khách của phòng (không vẽ khách của phòng cũ); 0 khách ⇒ giữ chỗ bằng câu «chưa có khách» -->
-                        @if (room.guestCount === 0) {
+                        @if (room.guestCount === 0 && !room.isNonLodging) {
                           <ul class="g-meta-list g-meta-list--wrap g-m-0"><li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">person_off</mat-icon><span class="g-meta-list__value g-text--xs">{{ noGuestText(room) }}</span></li></ul>
                         } @else {
                           @for (i of ghostsOf(room); track i) {
@@ -485,7 +485,7 @@
                         }
                         }
                       } @else {
-                        @if (guests.guests.length === 0) {
+                        @if (guests.guests.length === 0 && !room.isNonLodging) {
                           <!-- MỘT câu ngắn (gộp câu máy chủ + câu màn — dev: ghi chú ngắn không dùng box to) -->
                           <ul class="g-meta-list g-meta-list--wrap g-m-0"><li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">person_off</mat-icon><span class="g-meta-list__value g-text--xs">{{ noGuestText(room) }}</span></li></ul>
                         }

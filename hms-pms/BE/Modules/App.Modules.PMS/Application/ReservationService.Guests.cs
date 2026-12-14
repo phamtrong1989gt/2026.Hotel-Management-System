@@ -48,13 +48,16 @@ public partial class ReservationService
         return leave < checkIn ? ReservationRules.MsgTimeOutBeforeIn : null;
     }
 
-    /// <summary>Phòng-đơn Checkin luôn còn ít nhất một khách chưa rời (R-06-09-19): đặt giờ rời cho khách cuối ⇒ chặn, đếm DƯỚI khoá.</summary>
+    /// <summary>Phòng-đơn Checkin luôn còn ít nhất một khách chưa rời (R-06-09-19): đặt giờ rời cho khách cuối ⇒ chặn, đếm DƯỚI khoá. Trừ loại phòng «Không lưu trú».</summary>
     private async Task<string?> LastGuestMessageAsync(ReservationRoom room, ReservationRoomCustomer line, CancellationToken ct)
     {
         if (room.Status != EReservationRoomStatus.Checkin || line.CheckOutTime is not null)
             return null;
         var others = await _guests.CountAsync(x => x.ReservationRoomId == room.Id && x.CheckOutTime == null && x.Id != line.Id, ct);
         if (others > 0)
+            return null;
+        // Loại phòng «Không lưu trú» không bắt có khách (R-06-05-32) ⇒ gỡ hết được (ngoại lệ của R-06-09-19).
+        if (await _roomTypes.AnyAsync(x => x.Id == room.RoomTypeId && x.IsNonLodging, ct))
             return null;
         var code = room.RoomId is { } roomId ? (await _rooms.FirstOrDefaultAsync(x => x.Id == roomId, cancellationToken: ct))?.Code : null;
         return $"Đây là khách cuối cùng trong phòng {code}. Hãy thêm khách khác trước khi gỡ, hoặc Check-out phòng.";

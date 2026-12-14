@@ -21,7 +21,7 @@ public partial class ReservationService
     private sealed record CheckInEvaluation(CheckInBlock? Block, List<string> Warnings, List<ReservationGuestDTO> Guests);
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Thứ tự kiểm CHẶN R-06-05-4 (dừng ở lỗi đầu): (1) RoomId · (2) phòng dùng được · (2A) đơn không tạm giữ · (2B) đã gán dịch vụ tiền phòng · (3) ngày nhận = ngày hệ thống · (4) không phòng-đơn Checkin khác · giấy tờ khách; rồi cảnh báo mềm. Không ghi.</remarks>
+    /// <remarks>[Rule] Thứ tự kiểm CHẶN R-06-05-4 (dừng ở lỗi đầu): (1) RoomId · (2) phòng dùng được · (2A) đơn không tạm giữ · (2B) đã gán dịch vụ tiền phòng · (3) ngày nhận = ngày hệ thống · (4) không phòng-đơn Checkin khác · giấy tờ khách (bỏ qua với loại phòng Không lưu trú, R-06-05-32); rồi cảnh báo mềm. Không ghi.</remarks>
     public async Task<APIResponse<ReservationCheckInPrecheckDTO>> GetCheckInPrecheck(int reservationRoomId, CancellationToken ct = default)
     {
         try
@@ -101,9 +101,11 @@ public partial class ReservationService
 
         var lines = (await _guests.GetAllAsync(x => x.ReservationRoomId == room.Id && x.CheckOutTime == null, ct)).ToList();
         guests = await BuildGuestsAsync(reservation.HotelId, lines, ct);
-        if (guests.Count == 0)
+        // Phòng loại «Không lưu trú» (R-06-05-32): không bắt có khách, không kiểm giấy tờ, không nhắc đủ khách — mọi đường vào, kể cả lô.
+        var nonLodging = await _roomTypes.AnyAsync(x => x.Id == room.RoomTypeId && x.IsNonLodging, ct);
+        if (!nonLodging && guests.Count == 0)
             return Blocked(ReservationRules.CodeNoGuest, ReservationRules.MsgNoGuest, true);
-        var lacking = guests.Where(x => x.DocumentState == ReservationRules.DocMissing).OrderBy(x => x.Id).ToList();
+        var lacking = nonLodging ? [] : guests.Where(x => x.DocumentState == ReservationRules.DocMissing).OrderBy(x => x.Id).ToList();
         if (lacking.Count > 0)
         {
             var shown = string.Join("; ", lacking.Take(10).Select(x => $"{x.FullName} ({x.DocumentReason})"));
@@ -114,7 +116,7 @@ public partial class ReservationService
 
         if (physical.HousekeepingStatus is EHousekeepingStatus.Dirty or EHousekeepingStatus.Cleaning or EHousekeepingStatus.DoNotDisturb)
             warnings.Add($"Phòng {physical.Code} chưa sạch (trạng thái buồng phòng: {physical.HousekeepingStatus.ToDisplayName()})");
-        if (guests.Count < room.Adults + room.Childrens)
+        if (!nonLodging && guests.Count < room.Adults + room.Childrens)
             warnings.Add($"Phòng {physical.Code} có {guests.Count} khách đã gán, ít hơn số khách đặt ({room.Adults} người lớn, {room.Childrens} trẻ em)");
         var lag = (AppClock.Now.Date - systemDate.Date).Days;   // [giờ-thật] cảnh báo ngày hệ thống trễ ngày ĐỒNG HỒ — cố ý so hai ngày
         if (lag >= 2)

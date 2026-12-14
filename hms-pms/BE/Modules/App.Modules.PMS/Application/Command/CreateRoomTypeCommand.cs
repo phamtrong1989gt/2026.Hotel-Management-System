@@ -44,4 +44,7 @@ public class CreateRoomTypeCommand
 
     /// <summary>Sử dụng / Ngừng sử dụng — mặc định bật khi THÊM (R-02-04-14).</summary>
     public bool Status { get; set; } = true;
+
+    /// <summary>«Không lưu trú» (R-02-04-22) — mặc định Tắt; thêm mới đặt tự do.</summary>
+    public bool IsNonLodging { get; set; }
 }

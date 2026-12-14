@@ -23,7 +23,7 @@ public partial class ReservationService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-06-06-5/6: phòng Sử dụng của khách sạn (mọi loại) thuộc khu vực loại Hotel (cùng tập phòng của Tồn — <see cref="RentalRoomsAsync"/>, A-146), TRỪ phòng hiện tại, không khoá hiệu lực, không trùng lịch Booked / Checkin cho [ngày hệ thống, ngày trả) kèm đệm CF-17, không phòng-đơn Checkin khác; sắp Inspected → Clean → còn lại, rồi tầng / thứ tự / mã. Không ghi.</remarks>
+    /// <remarks>[Rule] R-06-06-5/6, -33: phòng Sử dụng của khách sạn (mọi loại phòng cùng kiểu lưu trú / «Không lưu trú» với phòng đang ở) thuộc khu vực loại Hotel (cùng tập phòng của Tồn — <see cref="RentalRoomsAsync"/>, A-146), TRỪ phòng hiện tại, không khoá hiệu lực, không trùng lịch Booked / Checkin cho [ngày hệ thống, ngày trả) kèm đệm CF-17, không phòng-đơn Checkin khác; sắp Inspected → Clean → còn lại, rồi tầng / thứ tự / mã. Không ghi.</remarks>
     public async Task<APIResponse<ReservationEmptyRoomsDTO>> GetMoveRooms(int reservationRoomId, CancellationToken ct = default)
     {
         try
@@ -61,15 +61,17 @@ public partial class ReservationService
             var zones = zoneIds.Count == 0 ? [] : (await _zones.GetAllAsync(x => zoneIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
             static int Rank(EHousekeepingStatus status) => status switch { EHousekeepingStatus.Inspected => 0, EHousekeepingStatus.Clean => 1, _ => 2 };
             // dev 2026-12-03 (review vệ tinh A — G3): loại phòng của phòng trống — hộp Đổi phòng chỉ hỏi «Cách tính giá» khi khác loại hiện tại (một lần đọc loại, không N+1).
-            var typeIds = free.Select(x => x.RoomTypeId).Distinct().ToList();
-            var typeNames = typeIds.Count == 0 ? [] : (await _roomTypes.GetAllAsync(x => typeIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
+            var typeIds = free.Select(x => x.RoomTypeId).Append(current.RoomTypeId).Distinct().ToList();
+            var types = (await _roomTypes.GetAllAsync(x => typeIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
+            bool NonLodging(int typeId) => types.GetValueOrDefault(typeId)?.IsNonLodging == true;
             var rooms = free
+                .Where(x => NonLodging(x.RoomTypeId) == NonLodging(current.RoomTypeId))   // R-06-06-33: chỉ phòng cùng kiểu lưu trú / không lưu trú
                 .OrderBy(x => Rank(x.HousekeepingStatus))
                 .ThenBy(x => floors.TryGetValue(x.FloorId, out var floor) ? floor.Order : int.MaxValue).ThenBy(x => x.Order).ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
                 .Select(x => new ReservationEmptyRoomDTO
                 {
                     RoomId = x.Id, Code = x.Code, FloorName = floors.TryGetValue(x.FloorId, out var f) ? f.Name : null, ZoneName = zones.GetValueOrDefault(x.ZoneId), HousekeepingStatus = x.HousekeepingStatus,
-                    RoomTypeId = x.RoomTypeId, RoomTypeName = typeNames.GetValueOrDefault(x.RoomTypeId),
+                    RoomTypeId = x.RoomTypeId, RoomTypeName = types.GetValueOrDefault(x.RoomTypeId)?.Name,
                 }).ToList();
             return APIResponseWith<ReservationEmptyRoomsDTO>.StatusOk(new ReservationEmptyRoomsDTO
             {
@@ -160,6 +162,10 @@ public partial class ReservationService
         var oldTypeId = room.RoomTypeId;
         var typeChanged = target.RoomTypeId != oldTypeId;
         var newType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == target.RoomTypeId, cancellationToken: ct);
+        var oldType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == oldTypeId, cancellationToken: ct);
+        // [Guard] Đổi qua lại giữa phòng lưu trú và phòng «Không lưu trú» → chặn dưới ô Phòng mới, không ghi (R-06-06-33).
+        if ((oldType?.IsNonLodging == true) != (newType?.IsNonLodging == true))
+            return StopAt<ReservationRoomSaveResultDTO>(nameof(model.RoomId), ReservationEditRules.MsgAcrossLodging);
         var group = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == reservation.PartnerGroupId, cancellationToken: ct);
         var changes = new List<PriceChange>();
         if (typeChanged && room.RentalType == ERentalType.Hour)
@@ -182,7 +188,6 @@ public partial class ReservationService
         // ── Ghi (TX-02) ──
         var now = AppClock.Now;
         var oldRoom = await _rooms.FirstOrDefaultAsync(x => x.Id == oldRoomId, cancellationToken: ct);
-        var oldType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == oldTypeId, cancellationToken: ct);
         await LogAsync(reservation.Id, $"ChangeRoom: phòng-đơn {room.Id} của đơn {reservation.BookingReference}: RoomId: {ChangeLogText.Quote(oldRoom?.Code)} → {ChangeLogText.Quote(target.Code)}"
             + (typeChanged ? $"; RoomTypeId: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(newType?.Name)}" : string.Empty)
             + $"; lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");

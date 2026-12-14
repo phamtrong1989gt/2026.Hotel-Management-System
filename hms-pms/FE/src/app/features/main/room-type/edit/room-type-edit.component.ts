@@ -1,5 +1,5 @@
 // edit/room-type-edit.component.ts — M2 «Hộp thêm / sửa loại phòng» (screens.yaml RoomTypeForm, form-dialog dual, dialog-md) + hai hộp xác nhận bespoke M3 / M4 (extraScreens RoomTypeDeleteConfirm / RoomTypeDeactivateConfirm, STUB).
-// Gen bởi fe-developer (extends BaseDialogModuleComponent). M6 (hàng loạt) nằm ở màn danh sách. Năm ô chia HAI nhóm có tiêu đề (gate C30, ≥ 5 ô): «Thông tin chính» (Mã* · Tên*) và «Thiết lập» (Sức chứa* · Thứ tự* · Trạng thái).
+// Gen bởi fe-developer (extends BaseDialogModuleComponent). M6 (hàng loạt) nằm ở màn danh sách. Sáu ô chia HAI nhóm có tiêu đề (gate C30, ≥ 5 ô): «Thông tin chính» (Mã* · Tên*) và «Thiết lập» (Sức chứa* · Thứ tự* · Trạng thái · Không lưu trú).
 //   • SỨC CHỨA (R-02-04-7): số nguyên 1–20, nút tăng giảm (ct-numberbox = input type=number), ĐIỀN SẴN 2. Miền kiểm ở giao diện (Validators.min / max + số nguyên) LẪN máy chủ (lỗi gắn đúng ô, ct-numberbox tự hiện).
 //   • THỨ TỰ (R-02-04-8, R-02-04-9): số nguyên 0–9999. Mở hộp THÊM ⇒ gọi GetNextOrder (lớn nhất + 1 của khách sạn, 1 khi chưa có) rồi `setValue` MỘT lần (field node screens.yaml chỉ có `default` tĩnh ⇒ GAP G1); hộp SỬA không gọi.
 //     Người dùng sửa được; XOÁ TRẮNG ⇒ Lưu khoá (Validators.required) và KHÔNG điền lại (không có `valueChanges` nào điền; điền chỉ khi ô còn trống VÀ chưa bị đụng — `canPrefillOrder`).
@@ -75,6 +75,7 @@ export class RoomTypeEditComponent
       guestNumber: [ROOM_TYPE_GUEST_NUMBER_DEFAULT, [Validators.required, ...intRange(ROOM_TYPE_GUEST_NUMBER_MIN, ROOM_TYPE_GUEST_NUMBER_MAX)]],                  // R-02-04-7 · 1–20, điền sẵn 2
       order: [null, [Validators.required, ...intRange(ROOM_TYPE_ORDER_MIN, ROOM_TYPE_ORDER_MAX)]],                                                                  // R-02-04-8/9 · 0–9999, điền sẵn bằng GetNextOrder khi Thêm; xoá trắng ⇒ Lưu khoá
       status: [true],                                                                                                                                                // R-02-04-14 · mặc định bật (Sử dụng)
+      isNonLodging: [false],                                                                                                                                         // R-02-04-22 · «Không lưu trú», mặc định tắt; máy chủ chặn đổi khi còn phòng-đơn (R-02-04-23)
     });
   }
 

@@ -27,6 +27,8 @@ export class RoomTypeDTO {
   guestNumber: number;
   order: number;
   status: boolean;
+  /** «Không lưu trú» — phòng cho thuê không ở qua đêm như hội trường (R-02-04-22). */
+  isNonLodging: boolean;
   createdDate: Date;
   createdUser: number;
   createdUserObject?: MinUserRef | null;
@@ -45,6 +47,7 @@ export class RoomTypeCommand {
   guestNumber: number | null = ROOM_TYPE_GUEST_NUMBER_DEFAULT;
   order?: number | null;
   status: boolean;
+  isNonLodging?: boolean;
 
   /** Dựng lệnh ghi từ bản ghi đọc: có `dto` ⇒ sao chép mọi trường của DTO vào lệnh (hộp Sửa nạp sẵn dữ liệu); không truyền ⇒ lệnh trống (Thêm mới, Sức chứa mặc định 2). */
   constructor(dto?: RoomTypeDTO) {

@@ -14,6 +14,7 @@ export interface RoomTypeSavePayload {
   guestNumber: number | null;
   order: number | null;
   status: boolean;
+  isNonLodging: boolean;
 }
 
 /** Số hữu hạn từ giá trị thô của ô số (`number` hoặc chuỗi số); mọi thứ khác (rỗng, NaN, chuỗi chữ) ⇒ null. Tham số: `v` giá trị bất kỳ. Trả về: số hoặc null. */
@@ -42,6 +43,7 @@ export function buildSavePayload(raw: Record<string, unknown>, isEdit: boolean):
     guestNumber: toNumberOrNull(raw['guestNumber']),
     order: toNumberOrNull(raw['order']),
     status: raw['status'] === true,
+    isNonLodging: raw['isNonLodging'] === true,
   };
   if (!isEdit) return payload;
   const id = toNumberOrNull(raw['id']);

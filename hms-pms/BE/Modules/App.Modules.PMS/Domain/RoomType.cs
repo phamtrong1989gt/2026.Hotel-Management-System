@@ -41,6 +41,12 @@ public class RoomType : IAggregateRoot, IHotelScoped
     /// <summary>Sử dụng (true) / Ngừng sử dụng (false) — phân loại, KHÔNG vòng đời (R-02-04-11/12/14, A-60); mặc định bật.</summary>
     public bool Status { get; set; } = true;
 
+    /// <summary>
+    /// «Không lưu trú» (A-186) — phòng cho thuê không ở qua đêm như hội trường, mặc định Tắt. Bật thì Check-in không bắt khách kèm giấy tờ (R-06-05-32), không lập hồ sơ khai báo lưu trú (R-07-01-52) và không đổi phòng qua lại với loại lưu trú (R-06-06-33);
+    /// không đổi được khi loại phòng còn phòng-đơn Booked / Checkin (R-02-04-23).
+    /// </summary>
+    public bool IsNonLodging { get; set; }
+
     /// <summary>Ngày tạo (AUD4, A-59) — máy chủ điền khi tạo.</summary>
     public DateTime CreatedDate { get; set; }
 

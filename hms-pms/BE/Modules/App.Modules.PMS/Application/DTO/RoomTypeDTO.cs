@@ -26,6 +26,9 @@ public class RoomTypeDTO
     /// <summary>Sử dụng (true) / Ngừng sử dụng (false).</summary>
     public bool Status { get; set; }
 
+    /// <summary>«Không lưu trú» — phòng cho thuê không ở qua đêm (R-02-04-22).</summary>
+    public bool IsNonLodging { get; set; }
+
     /// <summary>Ngày tạo.</summary>
     public DateTime CreatedDate { get; set; }
 

@@ -57,6 +57,9 @@ public static class ReservationEditRules
     public const string MsgShortenNotAllowed = "Bạn không có quyền rút ngắn ngày trả; ngày trả mới không được sớm hơn ngày trả hiện tại";
     public const string MsgShortenForbiddenCheckout = "Bạn không có quyền rút ngày trả khi Check-out. Sửa ngày trả bằng Sửa đơn rồi Check-out lại.";
     public const string MsgSameRoom = "Phòng mới phải khác phòng hiện tại";
+
+    /// <summary>Đổi phòng (R-06-06-33) hoặc đổi loại phòng (R-06-04-34) qua lại giữa loại lưu trú và loại «Không lưu trú».</summary>
+    public const string MsgAcrossLodging = "Không đổi được giữa phòng lưu trú và phòng không lưu trú";
     /// <summary>Q1 (điều phối chốt 2026-12-01): Cập nhật phòng-đơn chỉ đổi phòng KÈM đổi ngày; không đổi ngày ⇒ dùng Xếp phòng / Đổi phòng.</summary>
     public const string MsgRoomChangeWithoutDates = "Không đổi ngày thì đổi phòng bằng chức năng Xếp phòng (phòng-đơn đã đặt) hoặc Đổi phòng (phòng-đơn đã Check-in)";
     public const string MsgNotYetArrival = "Chưa đến ngày nhận phòng";

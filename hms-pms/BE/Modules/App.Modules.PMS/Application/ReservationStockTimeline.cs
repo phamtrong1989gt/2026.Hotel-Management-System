@@ -268,7 +268,7 @@ public static class ReservationStockTimeline
             var worst = windows.Select((w, i) => (w, i)).OrderBy(x => x.w.Available).First().w;   // OrderBy ổn định ⇒ đêm SỚM NHẤT trong các đêm ít trống nhất (như GetByRoomTypeAsync)
             result.Add(new ReservationAvailabilityDTO
             {
-                RoomTypeId = type.Id, RoomTypeName = type.Name, GuestNumber = type.GuestNumber, TotalRooms = worst.TotalRooms, HeldRooms = worst.HeldRooms, Available = worst.Available,
+                RoomTypeId = type.Id, RoomTypeName = type.Name, GuestNumber = type.GuestNumber, IsNonLodging = type.IsNonLodging, TotalRooms = worst.TotalRooms, HeldRooms = worst.HeldRooms, Available = worst.Available,
                 Nights = [.. windows.Select((w, i) => new ReservationStockNightDTO { Night = nights[Math.Min(i, nights.Count - 1)], TotalRooms = w.TotalRooms, Available = w.Available })],
             });
         }

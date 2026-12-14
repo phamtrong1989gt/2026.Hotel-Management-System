@@ -294,7 +294,8 @@ test('B5: đổi phòng đang chọn — xoá khách / lịch sử của phòng 
   assert.match(select, /this\.selected\?\.id !== room\.id\) return;\s*this\.guestsGate\.stop\(\);/);
   const page = html();
   const loading = between(page, '@if (guests === null || guestsGate.pending) {', '@for (g of guests.guests; track g.id) {');
-  assert.match(loading, /@if \(room\.guestCount === 0\) \{\s*<ul [^>]*><li class="g-meta-list__row g-meta-list__row--warn">/);
+  // Loại «Không lưu trú» (hội trường — R-06-05-32) không nhắc «chưa có khách»
+  assert.match(loading, /@if \(room\.guestCount === 0 && !room\.isNonLodging\) \{\s*<ul [^>]*><li class="g-meta-list__row g-meta-list__row--warn">/);
   assert.match(loading, /@for \(i of ghostsOf\(room\); track i\) \{\s*<div class="rv-guest" aria-hidden="true" \[class\.is-invisible\]="!guestsGate\.shown">/);
   assert.match(page, /'reservation\.panel\.guests' \| translate: \{ n: guests\?\.guests\?\.length \?\? room\.guestCount \}/);
 });

@@ -174,14 +174,14 @@ root:
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH (khối `commands:`) — CHỈ EditRoomTypeCommand lệch tập suy diễn: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu — A-140 C2, 2026-12-01)
-# Tập suy ra từ model.yaml (R56): CreateRoomTypeCommand = [Code, Name, GuestNumber, Order, Status]; EditRoomTypeCommand = [Id, Code, Name, GuestNumber, Order, Status].
+# Tập suy ra từ model.yaml (R56): CreateRoomTypeCommand = [Code, Name, GuestNumber, Order, Status, IsNonLodging]; EditRoomTypeCommand = [Id, Code, Name, GuestNumber, Order, Status, IsNonLodging].
 # HotelId là serverComputed + immutable ⇒ KHÔNG có ở cả hai lệnh. Không có trường commandOnly ⇒ không lệch suy diễn ⇒ không cần khối commands.
 # GuestNumber / Order: thuộc tính lệnh int? + [Required] + [Range] để client bỏ trường bị từ chối (xem model.yaml).
 # ═════════════════════════════════════════════════════════════════════════════
 
 commands:
   EditRoomTypeCommand:
-    fields: [Id, Code, Name, GuestNumber, Order, Status, ExpectedUpdatedDate]
+    fields: [Id, Code, Name, GuestNumber, Order, Status, IsNonLodging, ExpectedUpdatedDate]
     reason: "ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
 
 # ═════════════════════════════════════════════════════════════════════════════

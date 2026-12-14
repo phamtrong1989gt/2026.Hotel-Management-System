@@ -163,7 +163,7 @@ public partial class ReservationService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] R-06-04-20: CHỈ phòng-đơn Booked; lý do bắt buộc; TX-01 { khoá chia sẻ <c>TimeSystem</c> → <c>ExpectedDate</c> → applock tồn (A-109) → khoá <c>Room</c> → khoá độc quyền <c>Reservation</c> → khoá độc quyền <c>ReservationRoom</c>
-    /// → <c>Expected*</c> → loại mới đang Sử dụng cùng khách sạn, khác loại hiện tại → Tồn THẬT của loại mới (<c>HET_PHONG</c>, ĐỔI 2026-12-04 — decisions #95) → <c>PriceMode</c> 1 ⇒ giá VW-08 theo loại mới từ ngày hệ thống (<c>THIEU_GIA</c>) }.
+    /// → <c>Expected*</c> → loại mới đang Sử dụng cùng khách sạn, khác loại hiện tại, cùng kiểu lưu trú / «Không lưu trú» (R-06-04-34) → Tồn THẬT của loại mới (<c>HET_PHONG</c>, ĐỔI 2026-12-04 — decisions #95) → <c>PriceMode</c> 1 ⇒ giá VW-08 theo loại mới từ ngày hệ thống (<c>THIEU_GIA</c>) }.
     /// [Side-effect] UPDATE <c>RoomTypeId</c>; phòng đã gán khác loại ⇒ <c>RoomId</c> về trống (cả dòng giá hiệu lực); nhật ký trước / sau; EV-20 <c>DOI_LOAI_PHONG</c>, KHÔNG EV-09.
     /// </remarks>
     public Task<APIResponse<ReservationRoomSaveResultDTO>> ChangeRoomType(ChangeReservationRoomTypeCommand model, CancellationToken ct = default)
@@ -205,6 +205,10 @@ public partial class ReservationService
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.RoomTypeId), ReservationRules.MsgRoomTypeInvalid);
         if (type.Id == room.RoomTypeId)
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.RoomTypeId), "Loại phòng mới phải khác loại phòng hiện tại");
+        var oldType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct);
+        // [Guard] Đổi loại phòng qua lại giữa lưu trú và «Không lưu trú» → chặn dưới ô Loại phòng mới, không ghi (R-06-04-34).
+        if ((oldType?.IsNonLodging == true) != type.IsNonLodging)
+            return StopAt<ReservationRoomSaveResultDTO>(nameof(model.RoomTypeId), ReservationEditRules.MsgAcrossLodging);
 
         var hotel = (await CurrentHotelAsync(ct))!;
         var warnings = new List<string>();
@@ -224,7 +228,6 @@ public partial class ReservationService
         }
 
         // ── Ghi ──
-        var oldType = await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct);
         var physical = room.RoomId is { } assigned ? await _rooms.FirstOrDefaultAsync(x => x.Id == assigned, cancellationToken: ct) : null;
         var unassign = physical is not null && physical.RoomTypeId != type.Id;
         await LogAsync(reservation.Id, $"ChangeRoomType: phòng-đơn {room.Id}: RoomTypeId: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(type.Name)}, cách tính giá {model.PriceMode.Value.ToString(CultureInfo.InvariantCulture)}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}"

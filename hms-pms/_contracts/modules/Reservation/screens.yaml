@@ -454,6 +454,7 @@ screens:
     dto: ReservationRoomDTO
     command: ChangeReservationRoomTypeCommand
     uses: [GetRoom, GetAvailability, PreviewChange, ChangeRoomType]
+    # R-06-04-34: ô Loại phòng mới chỉ liệt kê loại cùng kiểu lưu trú / «Không lưu trú» với phòng-đơn (isNonLodging của GetAvailability).
     # dev chốt 2026-12-03 nhóm B: Cách tính giá = radio có nhãn; khối «Ảnh hưởng khi lưu» (giá giữ / tính lại, bỏ xếp chắc chắn kèm mã phòng, tồn) từ PreviewChange; bỏ hộp xác nhận thứ hai (Q3).
     nodes:
       - kind: form

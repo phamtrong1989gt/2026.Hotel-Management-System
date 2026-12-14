@@ -17,6 +17,8 @@ export interface ReservationDepositServiceDTO { id: number; name: string; isCash
 export interface ReservationStockNightDTO { night: string; totalRooms: number; available: number }
 export interface ReservationAvailabilityDTO {
   roomTypeId: number; roomTypeName?: string | null; guestNumber: number; totalRooms: number; heldRooms: number; available: number;
+  /** Loại «Không lưu trú» — hộp Đổi loại phòng chỉ liệt kê loại cùng kiểu (R-06-04-34). */
+  isNonLodging?: boolean;
   /** Tồn TỪNG ĐÊM [nhận, trả) — tooltip cột «Còn trống» (#102 mục 1); `available` = nhỏ nhất của danh sách. */
   nights?: ReservationStockNightDTO[] | null;
 }
