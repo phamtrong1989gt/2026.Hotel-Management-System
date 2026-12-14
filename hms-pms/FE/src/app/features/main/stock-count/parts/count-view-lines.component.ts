@@ -30,7 +30,7 @@ export class StockCountViewLinesComponent implements OnChanges {
       ({ key, label, align: 'end', width, value, format: (v) => this.qty(v as number | null) });
     const counted = qty('counted', 'stock-count.line.counted', (l) => l.countedQuantity, '72px');
     const pending = this.status === STOCK_COUNT_STATUS.PendingApproval;
-    const value: SimpleTableColumn<StockCountLineDTO> = { key: 'value', label: pending ? 'stock-count.line.currentDifferenceValue' : 'stock-count.line.differenceValue', align: 'end', width: pending ? '164px' : '112px' };
+    const value: SimpleTableColumn<StockCountLineDTO> = { key: 'value', label: pending ? 'stock-count.line.currentDifferenceValue' : 'stock-count.line.differenceValue', align: 'end', width: '112px' };
     const posted = this.status === STOCK_COUNT_STATUS.Posted;
     const rejected = this.status === STOCK_COUNT_STATUS.Rejected;
     const hasMessage = this.lines.some((l) => !!l.resultMessage);
@@ -38,18 +38,19 @@ export class StockCountViewLinesComponent implements OnChanges {
     const result: SimpleTableColumn<StockCountLineDTO> = { key: 'result', label: 'stock-count.line.result', width: hasMessage ? '220px' : '112px' };
     this.columns = [
       { key: 'stt', type: 'stt', width: '48px' },
-      { key: 'product', label: 'stock-count.line.product', width: '150px', fill: true },
+      { key: 'product', label: 'stock-count.line.product', width: '296px' },
       ...(posted ? [
-        qty('atPosting', 'stock-count.line.stockAtPosting', (l) => l.stockAtPosting, '104px'), counted, qty('diff', 'stock-count.line.postedDifference', (l) => l.difference, '108px'),
+        qty('atPosting', 'stock-count.line.stockAtPosting', (l) => l.stockAtPosting), counted, qty('diff', 'stock-count.line.postedDifference', (l) => l.difference, '92px'),
         value,
       ] : rejected ? [
-        qty('expected', 'stock-count.line.expectedStock', (l) => l.expectedStock, '156px'), counted, qty('diff', 'stock-count.line.expectedDifference', (l) => l.expectedDifference, '108px'), value,
+        qty('expected', 'stock-count.line.expectedStock', (l) => l.expectedStock, '96px'), counted, qty('diff', 'stock-count.line.expectedDifference', (l) => l.expectedDifference, '96px'), value,
       ] : [
-        qty('expected', 'stock-count.line.expectedStock', (l) => l.expectedStock, '150px'), { key: 'current', label: 'stock-count.line.currentStock', align: 'end' as const, width: '96px' }, counted,
-        qty('diff', 'stock-count.line.currentDifference', (l) => l.currentDifference, '112px'), value,
+        qty('expected', 'stock-count.line.expectedStock', (l) => l.expectedStock, '96px'), { key: 'current', label: 'stock-count.line.currentStock', align: 'end' as const, width: '96px' }, counted,
+        qty('diff', 'stock-count.line.currentDifference', (l) => l.currentDifference, '96px'), value,
       ]),
       ...(showResult ? [result] : []),
-      { key: 'note', label: 'stock-count.line.note', width: '112px', ellipsis: true },
+      // Ghi chú lấp phần rộng còn lại: người duyệt đọc câu này để hiểu vì sao lệch. Cột số chỉ rộng vừa tiêu đề để nhường chỗ.
+      { key: 'note', label: 'stock-count.line.note', width: '140px', fill: true, ellipsis: true },
     ];
   }
 

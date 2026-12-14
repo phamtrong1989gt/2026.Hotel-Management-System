@@ -51,7 +51,7 @@ Màn thật giữ `g-table-template` và lọc ở tiêu đề cột; bảng tro
 | Thông tin | hàng 1 | Ngày đếm · Người lập · Lý do (một hàng) | |
 | Cảnh báo | hàng 2, chỉ khi có | «N dòng có tồn đã đổi…» | |
 | Hàng công cụ | hàng 3 | chip Tất cả · Chưa đếm · Tồn đã đổi — ô «Tìm trong phiếu» — ô «Thêm sản phẩm» (chọn là thêm) | |
-| Dòng đếm | chính | STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú dòng · Hành động (bỏ dòng). Có dòng Tồn đã đổi ⇒ thêm Tồn lúc bắt đầu đếm · Tồn lúc ghi · Lệch mới | rỗng (nút «Thêm mọi sản phẩm») · chỉ xem · đang tải · lỗi |
+| Dòng đếm | chính | STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú dòng · Hành động (bỏ dòng). Có dòng Tồn đã đổi ⇒ thêm Tồn lúc đếm · Tồn lúc ghi · Lệch mới | rỗng (nút «Thêm mọi sản phẩm») · chỉ xem · đang tải · lỗi |
 | Chân hộp | dính | «Đã đếm 41/62 · còn 21 dòng chưa đếm» — Đóng · Lưu nháp · Ghi phiếu \| Xác nhận tồn mới và ghi lại | |
 
 **Thao tác:** Enter ở ô Số đếm ⇒ ô đếm dòng dưới. Bấm Ghi phiếu khi còn thiếu ⇒ lọc «Chưa đếm», ô trống báo đỏ, con trỏ tới ô đầu tiên. Bỏ dòng đã có số đếm / ghi chú ⇒ hỏi trước. Đổi dữ liệu không xoá màn để vẽ khung xương lại.
@@ -63,7 +63,7 @@ Màn thật giữ `g-table-template` và lọc ở tiêu đề cột; bảng tro
 | Thông tin | cột trái 264px | Ngày đếm · Lý do · Người lập · Người gửi · Thời điểm gửi · Ngưỡng lúc gửi · người / lúc / ghi chú duyệt hoặc từ chối; dưới là câu vì sao khoá hoặc câu hướng dẫn |
 | Tóm tắt | cột phải | «62 dòng · 14 dòng lệch · 1 dòng vượt ngưỡng» |
 | Hàng công cụ | cột phải | chip Tất cả · Có lệch · Vượt ngưỡng — ô tìm |
-| Dòng | cột phải | Chờ duyệt: Tồn lúc bắt đầu đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch hiện tại (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo lệch đã ghi) · Kết quả · Ghi chú. Từ chối: Tồn lúc bắt đầu đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú |
+| Dòng | cột phải | Chờ duyệt: Tồn lúc đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo lệch đã ghi) · Kết quả · Ghi chú. Từ chối: Tồn lúc đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú |
 
 Hộp Lập phiếu, Duyệt, Từ chối, Đặt ngưỡng: **không đổi** (đã duyệt đợt 4), không vẽ lại.
 
@@ -130,3 +130,4 @@ Không.
 | Vòng | Ngày | Ảnh | Dev nhận xét | Loại | Kết quả |
 |---|---|---|---|---|---|
 | mẫu-1 | 2026-12-13 | mục 7b | — | — | dev «chốt UI» 2026-12-14 |
+| thật-1 | 2026-12-14 | `hms-pms/.local/ui-ops/20261214-kiem-ke-thu/` | «oke đóng nợ giao diện kiểm kê đi» | — | nợ đã trả (D-74) |

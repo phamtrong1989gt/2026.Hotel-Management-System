@@ -4,7 +4,7 @@
 # Đánh số màn THEO MODULE (prompt 39): M1 danh sách phiếu · M2 lập phiếu · M3 phiếu kiểm kê khi đếm · (M4 đã gộp vào M1) · M5 màn xem / duyệt · M6 đặt ngưỡng.
 # Hộp xác nhận (F-12-04 M4 / M5 / M6, F-12-06 M3 / M4) ở extraScreens. Route FE: `stock-count` (M1) · `stock-count/approve` (chuyển hướng về `stock-count`: không `?id=` ⇒ lọc Chờ duyệt, có `?id=` ⇒ mở đúng hộp theo trạng thái; NA-27 của #38 trỏ `/main/stock-count/approve?id=`, phiếu Nháp `/main/stock-count?id=`).
 # KHÔNG Xuất / Nhập Excel, KHÔNG ô chọn dòng / hàng loạt (UI-12-04-9, UI-12-06-8). Nút «Lịch sử» mở nhật ký thao tác của lõi.
-# ĐẾM MÙ (DEV CHỐT 1): ở M3 phiếu Nháp, cột Tồn lúc bắt đầu đếm / Lệch dự kiến / Giá trị lệch / Vượt ngưỡng hiện «—» cho dòng có StockHidden = true (máy chủ không trả giá trị); hộp xác nhận ghi KHÔNG dự báo «ghi ngay / chờ duyệt» theo từng dòng. [dev duyệt 2026-12-14] phiếu đếm mù không có cột toàn «—»: lời «không hiện tồn» là chú thích ở tiêu đề cột Số đếm (L7).
+# ĐẾM MÙ (DEV CHỐT 1): ở M3 phiếu Nháp, cột Tồn lúc đếm / Lệch dự kiến / Giá trị lệch / Vượt ngưỡng hiện «—» cho dòng có StockHidden = true (máy chủ không trả giá trị); hộp xác nhận ghi KHÔNG dự báo «ghi ngay / chờ duyệt» theo từng dòng. [dev duyệt 2026-12-14] phiếu đếm mù không có cột toàn «—»: lời «không hiện tồn» là chú thích ở tiêu đề cột Số đếm (L7).
 module: StockCount
 
 screenCount: 5
@@ -66,7 +66,7 @@ screens:
   # ─── M3: Hộp phiếu kiểm kê khi đếm (master-detail-dialog, dialog-3xl) — F-12-04 M3 ───
   # [dev duyệt 2026-12-14] (L2–L8) Chỉ phiếu Nháp. Đầu hộp «Phiếu kiểm kê [số phiếu] · [Kho]» + pill trạng thái; nút «Lịch sử» + menu ⋮ («Thêm mọi sản phẩm theo dõi kho» khi đã có dòng, «Lấy lại tồn», «Xoá phiếu nháp» nguy hiểm cuối menu — chỉ phiếu không có dòng Đã ghi / Khớp / Bỏ qua).
   # Khối cha ct-info một hàng: Ngày đếm · Người lập · Lý do (L3). g-note vàng khi có dòng Tồn đã đổi. Hàng công cụ (L4, L5): chip Tất cả · Chưa đếm (NotCounted) · Tồn đã đổi (Result = 3, chỉ khi có) + ô «Tìm trong phiếu» (Key) + ô «Thêm sản phẩm» (chọn là thêm).
-  # GAP khung (UI-12-04-2): bảng gọn lõi g-simple-table + ô ct-money theo dòng; Số đếm / Ghi chú dòng lưu theo trang bằng «Lưu nháp» (đổi trang / chip / tìm khi có số sai ⇒ «Sửa số đếm sai trước khi sang trang khác.»). Cột: STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú · Hành động (bỏ dòng, hỏi khi đã có số đếm / ghi chú); trang có dòng Tồn đã đổi thêm Tồn lúc bắt đầu đếm · Tồn lúc ghi · Lệch mới (số đếm − tồn lúc ghi, tính ở giao diện).
+  # GAP khung (UI-12-04-2): bảng gọn lõi g-simple-table + ô ct-money theo dòng; Số đếm / Ghi chú dòng lưu theo trang bằng «Lưu nháp» (đổi trang / chip / tìm khi có số sai ⇒ «Sửa số đếm sai trước khi sang trang khác.»). Cột: STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú · Hành động (bỏ dòng, hỏi khi đã có số đếm / ghi chú); trang có dòng Tồn đã đổi thêm Tồn lúc đếm · Tồn lúc ghi · Lệch mới (số đếm − tồn lúc ghi, tính ở giao diện).
   # Footer: «Đã đếm x/y · còn n dòng» · «Đóng» · «Lưu nháp» (khoá khi không có gì để lưu / số sai) · «Ghi phiếu» (hoặc «Xác nhận tồn mới và ghi lại»; không khoá vì thiếu số đếm — L6: bấm thì chỉ ra dòng thiếu). Sau Ghi phiếu mà phiếu rời Nháp ⇒ đóng và mở M5 (L8). Đóng khi còn thay đổi chưa lưu ⇒ hỏi «Bỏ các thay đổi chưa lưu?».
   - name: StockCountForm
     type: master-detail-dialog
@@ -98,7 +98,7 @@ screens:
   # ─── M5: Màn xem / duyệt phiếu (detail-dialog, dialog-fullscreen, KHÔNG footer) — F-12-06 M2 ───
   # [dev duyệt 2026-12-14] (L2, L3, L9) Mở cho mọi phiếu không phải Nháp (Đã ghi không qua duyệt cũng vậy: không có người gửi / ngưỡng lúc gửi). Đầu hộp: pill trạng thái (+ «Quá ngày»); «Duyệt» (chính), «Từ chối», «Lịch sử» — Duyệt / Từ chối chỉ phiếu Chờ duyệt; khoá kèm title khi CanResolve false (người lập / người gửi) hoặc IsOverdue (chỉ Duyệt) — câu ở ResolveBlockedMessage.
   # Cột trái 264px ct-info (chỉ hiện ô có giá trị) + g-note hướng dẫn (R-12-06-6, 9). Cột phải: tóm tắt «N dòng · M dòng lệch · K dòng vượt ngưỡng» (LineCount · ViewDiffLineCount · OverThresholdLineCount); chip Tất cả · Có lệch (HasDifference) · Vượt ngưỡng (OverThreshold, chỉ khi K > 0) + ô tìm (Key); lưới chỉ đọc.
-  # Cột theo trạng thái (đơn vị cùng dòng, không cột ẩn): Chờ duyệt: Tồn lúc bắt đầu đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch hiện tại (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo Lệch đã ghi — R-12-04-16) · Kết quả · Ghi chú. Từ chối: Tồn lúc bắt đầu đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú.
+  # Cột theo trạng thái (đơn vị cùng dòng, không cột ẩn): Chờ duyệt: Tồn lúc đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo Lệch đã ghi — R-12-04-16) · Kết quả · Ghi chú. Từ chối: Tồn lúc đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú.
   # [dev duyệt 2026-12-14] (L9 bổ sung): cột Kết quả (title = resultMessage, có chữ khi có câu) khi có dòng khác «Chưa ghi» hoặc có resultMessage (phiếu Đã ghi luôn có). [điều phối 2026-12-14 — CHỜ DEV XEM] chip «Tồn đã đổi» (Result) khi StockChangedLineCount > 0. Màn đếm M3 hiện resultMessage dưới tên sản phẩm.
   - name: StockCountReviewDetail
     type: detail-dialog

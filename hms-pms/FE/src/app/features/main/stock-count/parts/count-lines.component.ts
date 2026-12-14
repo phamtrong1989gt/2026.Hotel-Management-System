@@ -49,7 +49,7 @@ export class StockCountLinesComponent implements OnChanges {
       { key: 'product', label: 'stock-count.line.product', width: '220px', fill: true },
       { key: 'unitName', label: 'stock-count.line.unit', width: '64px' },
       ...(showStock ? [
-        { ...number('expected', 'stock-count.line.expectedStock', (l) => (stockShown(l) ? l.expectedStock : null)), width: '156px' },
+        number('expected', 'stock-count.line.expectedStock', (l) => (stockShown(l) ? l.expectedStock : null)),
         number('atPosting', 'stock-count.line.stockAtPosting', (l) => (stockShown(l) ? l.stockAtPosting : null)),
       ] : []),
       { key: 'counted', label: 'stock-count.line.counted', align: 'end', width: '136px', headerTooltip: showStock ? undefined : 'stock-count.form.blindNote' },

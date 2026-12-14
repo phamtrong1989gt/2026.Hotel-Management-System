@@ -22,12 +22,13 @@
 - Màn: M1 một danh sách (gộp duyệt) · M2 lập phiếu · M3 đếm (dialog-3xl, `parts/count-lines`) · M5 xem / duyệt (fullscreen, `parts/count-view-lines`) · M6 ngưỡng; `stock-count/approve` = chuyển hướng
 - Test: BE StockCount 86 ca (cả bộ PMS 4679/4679 trước lượt sửa giá trị lệch) · FE node `stock-count-{util,wiring,screens}`
 - Drift OPEN: 0
-- Chờ dev: xem màn thật; chip «Tồn đã đổi» + câu lỗi dòng ở màn đếm (decisions #27, phần chưa hỏi)
+- Nợ UI/UX: đã trả 2026-12-14 (D-74)
+- Chờ dev: chip «Tồn đã đổi» + câu lỗi dòng ở màn đếm (decisions #27, phần chưa hỏi)
 
 ## Việc kế tiếp
 
-- Dev xem màn thật và bấm thử các thao tác ghi: gõ số + Enter, thêm / bỏ dòng, Lưu nháp rồi sửa tiếp, lọc «Chưa đếm» trên phiếu dài, Ghi phiếu, Duyệt / Từ chối.
-- Dev chốt màn thật ⇒ `ui-debt.md` → `da-tra` + dòng `D-xx` ở `_plan/MODULES.md`.
+- Chưa bấm thử trên màn thật: Ghi phiếu đủ số, Duyệt / Từ chối (cần phiếu Chờ duyệt), lọc «Chưa đếm» trên phiếu trên 50 dòng.
+- Màn xem: cột «Ghi chú dòng» đã nới, hai tiêu đề rút thành «Tồn lúc đếm» / «Giá trị lệch» (màn, `screens.yaml`, F-12-04, F-12-06 — 2026-12-15).
 
 ## Không đụng
 

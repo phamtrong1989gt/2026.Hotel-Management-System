@@ -1,10 +1,22 @@
 ---
 module: StockCount
-trang_thai: dang-lam            # no | dang-lam | da-tra
+trang_thai: da-tra              # no | dang-lam | da-tra
 ghi_ngay: 2026-12-01
-tra_ngay:                 # điền khi da-tra
+tra_ngay: 2026-12-14      # điền khi da-tra
 ---
 # Nợ UI/UX — StockCount
+
+## Kết quả trả nợ (2026-12-14, D-74 ở `_plan/MODULES.md`)
+Hai bảng «Màn còn nợ» và «Mục nợ» bên dưới ghi hiện trạng lúc hoãn (2026-12-01). Thiết kế đã áp: `ui-design.md`.
+
+| Mã | Kết quả |
+|---|---|
+| UI-39-1 | Còn: khung chưa có bảng con có ô nhập; màn đếm dùng `g-simple-table` + `ct-money` theo dòng (`parts/count-lines`). Đề xuất lên lõi ở `ui-design.md` mục 5b |
+| UI-39-2 | Giữ (đúng DEV CHỐT 1 — đếm mù) |
+| UI-39-3 | Giữ: hộp xác nhận tồn mới vẫn liệt kê dòng chữ |
+| UI-39-4 | Hết: lọc bằng chip và ô tìm trên thanh công cụ, tiêu đề cột không còn ô lọc |
+| UI-39-5 | Hết: còn một danh sách, bỏ màn danh sách duyệt |
+| UI-39-6 | Chưa bấm kiểm: CSDL dev không có phiếu Chờ duyệt |
 
 > Gen-module 2026-12-01 (state Bước 1b «UI/UX HOÃN»): 6 màn + 5 hộp sinh bản CƠ BẢN theo `ux/kinds/{list,form-dialog,master-detail-dialog,detail-dialog,confirm}` + control có sẵn của lõi, KHÔNG CSS riêng. Tệp này là sổ nợ; chạy `/ui-design StockCount --tra-no` để trả.
 
