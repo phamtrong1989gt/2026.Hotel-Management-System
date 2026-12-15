@@ -87,7 +87,8 @@ test('lưới: đọc GetOverview (phong bì lỗi ⇒ trạng thái lỗi), kh�
   assert.doesNotMatch(pageHtml, /mat-paginator|g-table-footer/);
   assert.match(pageHtml, /\[isShowFindRow\]="false"/);
   assert.match(pageHtml, /<g-table-template\b[^>]*\sfitContent[\s>]/, 'lưới cao theo nội dung — trang không cuộn dọc vì khung cố định 700px');
-  // Đầu trang không có nút Tải lại riêng (lưới lõi đã có).
+  // Đầu trang chỉ có «Thêm» và «Thêm ba mức phổ biến» — không nút Tải lại riêng (lưới lõi đã có), không nút lạ nào khác.
+  assert.deepEqual([...page.matchAll(/\bpageBtn\('([A-Za-z_]+)'/g)].map((x) => x[1]), ['add', 'playlist_add']);
   assert.doesNotMatch(page, /icon: 'refresh'|t\('reload'\)/);
 });
 
