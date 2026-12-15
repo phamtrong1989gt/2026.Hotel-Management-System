@@ -27,7 +27,7 @@ screens:
     uses: [GetOverview, SeedDefault]
     columns:
       - { field: taxRate, cell: text, sticky: true, width: 130 }
-      - { field: taxRateType, cell: category, key: taxRateTypes, width: 320 }
+      - { field: taxRateType, cell: category, key: taxRateTypes }   # pill XÁM kèm icon (cellPill + textKey; chữ dịch lúc vẽ), bề rộng do lõi tính
       - { field: createdDate, cell: dateTime, width: 170 }
       - { field: updatedDate, cell: dateTime, width: 170 }
     filters: []

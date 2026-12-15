@@ -73,6 +73,16 @@ test('lưới: đọc GetOverview (phong bì lỗi ⇒ trạng thái lỗi), kh�
   const keys = [...page.matchAll(/\bcol\('([A-Za-z]+)', \{([^}]*)\}/g)];
   assert.deepEqual(keys.map((x) => x[1]), ['taxRate', 'taxRateType', 'createdDate', 'updatedDate']);
   for (const [, key, opts] of keys) assert.match(opts, /sortable: false/, key);
+  // «Loại thuế suất» là pill XÁM của lõi (cellPill, có icon — UL25), KHÔNG vẽ tay `.g-badge` và không khai bề rộng (lõi tự tính — UL27); chữ dịch LÚC VẼ qua textKey.
+  assert.match(keys.find((x) => x[1] === 'taxRateType')[2], /^\s*sortable: false, cell: cellPill\(EINVOICE_TAX_RATE_TYPE_PILL\)\s*$/);
+  assert.doesNotMatch(pageHtml, /g-badge|taxRateType/);
+  const pills = readFileSync(join(DIR, 'einvoice-tax-rate-map.pills.ts'), 'utf8');
+  const entries = [...code(pills).matchAll(/\b(\d): \{ text: '([^']+)', textKey: 'einvoice-tax-rate-map\.type\.(\d)', icon: '([a-z_]+)', color: 'muted' as const \}/g)];
+  assert.deepEqual(entries.map((e) => e[1]), ['0', '1', '2', '3', '4', '5']);
+  for (const [, id, text, keyId] of entries) {
+    assert.equal(keyId, id, `textKey của loại ${id} trỏ nhầm loại`);
+    assert.equal(text, vi['einvoice-tax-rate-map'].type[id], `chữ mặc định của pill loại ${id} lệch bản dịch vi`);
+  }
   assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|bulk/);
   assert.doesNotMatch(pageHtml, /mat-paginator|g-table-footer/);
   assert.match(pageHtml, /\[isShowFindRow\]="false"/);
@@ -147,7 +157,12 @@ test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu
   assert.match(dialogHtml, /@if \(zeroRate\)/);
   // Mức khoá khi Sửa: chữ chỉ đọc (ct-info), KHÔNG dựng ô khoá — theme lõi tô ô khoá giống hệt ô sửa được; Thêm vẫn là ô tiền.
   assert.match(dialogHtml, /@if \(isEdit\) \{\s*<ct-info layout="stacked" \[options\]="rateInfo" \/>\s*\} @else \{\s*<ct-field type="money" \[options\]="controlOptions\.taxRate"/);
-  assert.match(body(dialog, 'ngOnInit(): void'), /if \(this\.data\.dto\) this\.rateInfo = \[\{ label: `\$\{this\.modulePrefix\}\.taxRate`, value: formatRate\(this\.data\.dto\.taxRate\)[^\]]*hint: this\.t\('taxRateLockedNote'\)/);
+  // Chữ dựng sẵn (dòng «Mức thuế» chỉ đọc, tên loại) dựng ở ngOnInit và DỰNG LẠI khi đổi ngôn ngữ lúc hộp đang mở; thôi theo dõi khi đóng.
+  const build = body(dialog, 'private buildRateInfo(): void');
+  assert.match(build, /this\.rateInfo = row \? \[\{ label: `\$\{this\.modulePrefix\}\.taxRate`, value: formatRate\(row\.taxRate\)[^\]]*hint: this\.t\('taxRateLockedNote'\)[^\]]*\] : \[\];/);
+  before(body(dialog, 'ngOnInit(): void'), 'this.buildRateInfo();', 'this.translate.onLangChange.subscribe(');
+  assert.match(body(dialog, 'ngOnInit(): void'), /this\.langSub = this\.translate\.onLangChange\.subscribe\(\(\) => \{ this\.syncTypes\(\); this\.buildRateInfo\(\); this\.cdr\.markForCheck\(\); \}\);/);
+  assert.match(body(dialog, 'ngOnDestroy(): void'), /this\.langSub\?\.unsubscribe\(\);/);
   assert.match(dialog, /get rateNote\(\): string \{ return this\.t\('taxRateNote'\); \}/);
   // UL22 (lõi 2026-11-30): hộp thêm / sửa đủ nút của lõi — KHÔNG ẩn nút phụ, nhãn nút chính mặc định (bỏ saveLabel «Lưu» cũ).
   assert.doesNotMatch(dialogHtml, /hideSaveNew|saveLabel/);

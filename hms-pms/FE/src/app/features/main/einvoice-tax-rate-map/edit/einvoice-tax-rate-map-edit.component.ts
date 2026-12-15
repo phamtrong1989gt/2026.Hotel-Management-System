@@ -51,6 +51,7 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   /** Chỉ những loại gán được cho mức đang nhập (R-09-05-6). */
   typeChoices: { id: number; name: string }[] = [];
   private rateSub?: Subscription;
+  private langSub?: Subscription;
 
   private readonly saveIntent: RequestIntent;
   private readonly removeIntent: RequestIntent;
@@ -84,7 +85,7 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   /** Ghi chú dưới ô mức thuế khi Thêm. */
   get rateNote(): string { return this.t('taxRateNote'); }
 
-  /** Khi Sửa: mức thuế hiện bằng chữ chỉ đọc (không dựng ô khoá) kèm lý do không đổi được. Dựng MỘT lần ở ngOnInit (mức không đổi khi sửa) để `ct-info` không nhận mảng mới mỗi lần kiểm thay đổi. */
+  /** Khi Sửa: mức thuế hiện bằng chữ chỉ đọc (không dựng ô khoá) kèm lý do không đổi được. Là TRƯỜNG dựng ở `buildRateInfo` (lúc mở và khi đổi ngôn ngữ) để `ct-info` không nhận mảng mới mỗi lần kiểm thay đổi. */
   rateInfo: CtInfoOption[] = [];
 
   /** Mức đang nhập đúng bằng 0 (hiện dải cảnh báo). */
@@ -99,8 +100,10 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   ngOnInit(): void {
     // Lọc TRƯỚC khi footer chụp giá trị lúc mở (dùng cho «Lưu và thêm mới»).
     this.syncTypes();
-    if (this.data.dto) this.rateInfo = [{ label: `${this.modulePrefix}.taxRate`, value: formatRate(this.data.dto.taxRate), hint: this.t('taxRateLockedNote') }];
+    this.buildRateInfo();
     this.rateSub = this.form.get('taxRate')!.valueChanges.subscribe(() => this.syncTypes());
+    // Chữ dựng sẵn (tên loại, ghi chú mức khoá) dịch theo ngôn ngữ LÚC DỰNG ⇒ đổi ngôn ngữ khi hộp đang mở thì dựng lại.
+    this.langSub = this.translate.onLangChange.subscribe(() => { this.syncTypes(); this.buildRateInfo(); this.cdr.markForCheck(); });
     this.controlOptions = {
       taxRate: new ControlOptions({ form: this.form, key: 'taxRate', label: `${this.modulePrefix}.taxRate`, required: true, disabled: this.isEdit }),
       taxRateType: new ControlOptions({ form: this.form, key: 'taxRateType', label: `${this.modulePrefix}.taxRateType`, required: true }),
@@ -111,12 +114,19 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   ngOnDestroy(): void {
     this.destroyed = true;
     this.rateSub?.unsubscribe();
+    this.langSub?.unsubscribe();
   }
 
   /** «Lưu và thêm mới»: mức điền sẵn đã ánh xạ xong ⇒ bỏ trống mức cho bản ghi kế. */
   afterResetForNext(): void {
     this.topNote = null;
     this.form.get('taxRate')!.reset(null);
+  }
+
+  /** Dựng dòng chữ chỉ đọc «Mức thuế» của hộp Sửa (mức không đổi khi sửa; chữ dịch theo ngôn ngữ hiện tại). Hộp Thêm ⇒ rỗng. */
+  private buildRateInfo(): void {
+    const row = this.data.dto;
+    this.rateInfo = row ? [{ label: `${this.modulePrefix}.taxRate`, value: formatRate(row.taxRate), hint: this.t('taxRateLockedNote') }] : [];
   }
 
   /** Danh sách loại theo mức đang nhập: chỉ một loại thì chọn sẵn; loại đang chọn không còn hợp thì bỏ. */

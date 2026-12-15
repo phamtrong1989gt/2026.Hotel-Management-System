@@ -25,3 +25,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] Review 2026-12-15: câu `PAIR_MISMATCH` lặp chữ («Loại thuế suất Thuế suất 10% …») — `EInvoiceTaxRateRules.PairMismatch` + 4 ca test · FIX · BE
 - [x] Review 2026-12-15 (nhỏ): Sửa không đổi gì vẫn báo «Đã đổi loại thuế suất»; thẻ «chưa ánh xạ» hiện sau khi nạp làm lưới bị đẩy xuống · VIBE · FE
 - [x] Review 2026-12-15 (nhỏ): ô «Mức thuế» khoá khi Sửa trông như nhập được — theme lõi cố ý tô ô khoá giống ô sửa được; hộp Sửa nay hiện chữ chỉ đọc (ct-info) thay ô khoá (dev chốt sửa 2026-12-15, decisions #42) · VIBE · FE+spec
+- [x] /fe-review 2026-12-15 «Ánh xạ mức thuế» (dev chốt sửa 2026-12-15, decisions #44): cột «Loại thuế suất» dùng `.g-badge` vẽ tay ⇒ `cellPill` xám + icon; chữ ghi chú / tên loại của hộp Sửa không đổi theo ngôn ngữ khi hộp đang mở ⇒ dựng lại · VIBE · FE

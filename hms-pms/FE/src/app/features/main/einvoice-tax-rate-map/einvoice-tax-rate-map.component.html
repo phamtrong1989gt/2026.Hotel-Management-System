@@ -13,9 +13,6 @@
     @case ('taxRate') {
       <span>{{ formatRate(element.taxRate) }}</span>
     }
-    @case ('taxRateType') {
-      <span class="g-badge">{{ 'einvoice-tax-rate-map.type.' + element.taxRateType | translate }}</span>
-    }
     @default {
       @if (col.key === 'updatedDate' && !element.updatedDate) {
         <span class="g-text--muted">—</span>

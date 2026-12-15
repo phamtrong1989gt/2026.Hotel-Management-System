@@ -10,7 +10,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import {
-  BaseMainModuleComponent, TableColumnConfig, cellDateTime, col, colAction, colStt, editRow, pageBtn,
+  BaseMainModuleComponent, TableColumnConfig, cellDateTime, cellPill, col, colAction, colStt, editRow, pageBtn,
 } from '@ui/base/base-main-module.component';
 import { GEmptyStateComponent, GSkeletonComponent } from '@ui/states';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/request-intent.util';
@@ -18,6 +18,7 @@ import {
   EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapOverviewDTO, EInvoiceTaxRateMapSaveResultDTO,
 } from './einvoice-tax-rate-map.model';
 import { EInvoiceTaxRateMapService } from './einvoice-tax-rate-map.service';
+import { EINVOICE_TAX_RATE_TYPE_PILL } from './einvoice-tax-rate-map.pills';
 import { SEED_FINGERPRINT, formatRate, isUnmappedOpen } from './einvoice-tax-rate-map.util';
 import { EInvoiceTaxRateMapEditComponent } from './edit/einvoice-tax-rate-map-edit.component';
 
@@ -38,7 +39,7 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('taxRate', { width: '130px', sortable: false }),
-    col('taxRateType', { width: '320px', sortable: false }),
+    col('taxRateType', { sortable: false, cell: cellPill(EINVOICE_TAX_RATE_TYPE_PILL) }),
     col('createdDate', { width: '170px', sortable: false, cell: cellDateTime() }),
     col('updatedDate', { width: '170px', sortable: false, cell: cellDateTime() }),
     colAction(),
