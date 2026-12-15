@@ -56,4 +56,4 @@ Cấu hình hoá đơn điện tử của MỘT khách sạn: dòng cấu hình 
 
 ## Việc còn mở
 
-- Xem trình duyệt hai màn; nợ UI/UX (`ui-debt.md`); R-09-04-17; Kiểm tra kết nối; giới hạn khi mất khoá chủ — `backlog.md`. Bốn quyết định chờ coder: `decisions.md` #10, #14, #20, #25.
+- Xem trình duyệt màn cấu hình (màn «Ánh xạ mức thuế» đã xem và chốt sửa 2026-12-15 — decisions #40); nợ UI/UX (`ui-debt.md`); R-09-04-17; Kiểm tra kết nối; giới hạn khi mất khoá chủ — `backlog.md`. Bốn quyết định chờ coder: `decisions.md` #10, #14, #20, #25.

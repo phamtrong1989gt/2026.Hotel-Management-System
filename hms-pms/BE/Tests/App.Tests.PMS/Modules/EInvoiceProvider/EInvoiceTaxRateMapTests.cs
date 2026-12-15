@@ -46,10 +46,10 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
     }
 
     [Theory]
-    [InlineData("8", ETaxRateType.Percent10, "PAIR_MISMATCH", "Loại thuế suất Thuế suất 10% không khớp mức thuế 8%")]
-    [InlineData("5", ETaxRateType.KCT_KhongChiuThue, "PAIR_MISMATCH", "Loại thuế suất Không chịu thuế không khớp mức thuế 5%")]
-    [InlineData("3.5", ETaxRateType.Percent5, "PAIR_MISMATCH", "Loại thuế suất Thuế suất 5% không khớp mức thuế 3,5%")]
-    [InlineData("100", ETaxRateType.Percent10, "PAIR_MISMATCH", "Loại thuế suất Thuế suất 10% không khớp mức thuế 100%")]
+    [InlineData("8", ETaxRateType.Percent10, "PAIR_MISMATCH", "Loại «Thuế suất 10%» không khớp mức thuế 8%")]
+    [InlineData("5", ETaxRateType.KCT_KhongChiuThue, "PAIR_MISMATCH", "Loại «Không chịu thuế» không khớp mức thuế 5%")]
+    [InlineData("3.5", ETaxRateType.Percent5, "PAIR_MISMATCH", "Loại «Thuế suất 5%» không khớp mức thuế 3,5%")]
+    [InlineData("100", ETaxRateType.Percent10, "PAIR_MISMATCH", "Loại «Thuế suất 10%» không khớp mức thuế 100%")]
     [InlineData("-1", ETaxRateType.Percent0, "TAX_RATE_INVALID", "Mức thuế phải từ 0 đến 100, tối đa 3 chữ số thập phân")]
     [InlineData("100.5", ETaxRateType.Percent10, "TAX_RATE_INVALID", "Mức thuế phải từ 0 đến 100, tối đa 3 chữ số thập phân")]
     [InlineData("8.1234", ETaxRateType.Percent8, "TAX_RATE_INVALID", "Mức thuế phải từ 0 đến 100, tối đa 3 chữ số thập phân")]

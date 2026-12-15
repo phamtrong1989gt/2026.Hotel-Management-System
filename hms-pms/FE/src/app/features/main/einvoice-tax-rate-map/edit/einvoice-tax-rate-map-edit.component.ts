@@ -5,7 +5,7 @@
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -13,11 +13,11 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../../shared/request-intent.util';
 import {
-  CreateEInvoiceTaxRateMapPayload, EINVOICE_TAX_RATE_MAP_CODES, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapSaveResultDTO, EditEInvoiceTaxRateMapPayload, TAX_RATE_TYPES,
+  CreateEInvoiceTaxRateMapPayload, EINVOICE_TAX_RATE_MAP_CODES, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapSaveResultDTO, EditEInvoiceTaxRateMapPayload,
 } from '../einvoice-tax-rate-map.model';
 import { EInvoiceTaxRateMapService } from '../einvoice-tax-rate-map.service';
 import {
-  buildCreatePayload, buildEditPayload, deleteFingerprint, formatRate, isTaxRateInvalid, isZeroRate, saveFingerprint,
+  allowedTaxRateTypes, buildCreatePayload, buildEditPayload, deleteFingerprint, formatRate, isTaxRateUnmappable, isZeroRate, pickTaxRateType, saveFingerprint,
 } from '../einvoice-tax-rate-map.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -47,7 +47,9 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   /** Hộp đã đóng: không đụng hộp nữa, chỉ nạp lại màn khi lệnh đã ghi. */
   private destroyed = false;
   topNote: { tone: 'warn' | 'error'; text: string } | null = null;
+  /** Chỉ những loại gán được cho mức đang nhập (R-09-05-6). */
   typeChoices: { id: number; name: string }[] = [];
+  private rateSub?: Subscription;
 
   private readonly saveIntent: RequestIntent;
   private readonly removeIntent: RequestIntent;
@@ -64,7 +66,7 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
     this.removeIntent = this.newIntent(`delete:${row?.id ?? 0}`);
     this.form = this.fb.group({
       taxRate: [row?.taxRate ?? data.presetRate ?? null,
-        [Validators.required, (c: AbstractControl) => (isTaxRateInvalid(c.value) ? { taxRate: { messageKey: 'einvoice-tax-rate-map.taxRateInvalid' } } : null)]],
+        [Validators.required, (c: AbstractControl) => (isTaxRateUnmappable(c.value) ? { taxRate: { messageKey: 'einvoice-tax-rate-map.taxRateUnmappable' } } : null)]],
       taxRateType: [row?.taxRateType ?? null, [Validators.required]],
     });
     if (row) this.form.get('taxRate')!.disable({ emitEvent: false });
@@ -89,9 +91,11 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
     return `${this.t('deleteTitle', { rate: formatRate(this.data.dto?.taxRate) })}\n${this.t('deleteMessage')}`;
   }
 
-  /** Dựng danh mục sáu loại và tuỳ chọn của hai ô. */
+  /** Lọc loại theo mức đang có và dựng tuỳ chọn của hai ô. */
   ngOnInit(): void {
-    this.typeChoices = TAX_RATE_TYPES.map((id) => ({ id, name: this.t(`type.${id}`) }));
+    // Lọc TRƯỚC khi footer chụp giá trị lúc mở (dùng cho «Lưu và thêm mới»).
+    this.syncTypes();
+    this.rateSub = this.form.get('taxRate')!.valueChanges.subscribe(() => this.syncTypes());
     this.controlOptions = {
       taxRate: new ControlOptions({ form: this.form, key: 'taxRate', label: `${this.modulePrefix}.taxRate`, required: true, disabled: this.isEdit }),
       taxRateType: new ControlOptions({ form: this.form, key: 'taxRateType', label: `${this.modulePrefix}.taxRateType`, required: true }),
@@ -99,7 +103,25 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   }
 
   /** Ghi nhớ hộp đã đóng. */
-  ngOnDestroy(): void { this.destroyed = true; }
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.rateSub?.unsubscribe();
+  }
+
+  /** «Lưu và thêm mới»: mức điền sẵn đã ánh xạ xong ⇒ bỏ trống mức cho bản ghi kế. */
+  afterResetForNext(): void {
+    this.topNote = null;
+    this.form.get('taxRate')!.reset(null);
+  }
+
+  /** Danh sách loại theo mức đang nhập: chỉ một loại thì chọn sẵn; loại đang chọn không còn hợp thì bỏ. */
+  private syncTypes(): void {
+    const allowed = allowedTaxRateTypes(this.form.getRawValue().taxRate);
+    this.typeChoices = allowed.map((id) => ({ id, name: this.t(`type.${id}`) }));
+    const type = this.form.get('taxRateType')!;
+    const next = pickTaxRateType(allowed, type.value);
+    if (next !== type.value) type.setValue(next);
+  }
 
   /** Khách sạn lúc mở hộp. */
   private readonly openedHotel = this.roleContext.currentDepartment;
@@ -158,7 +180,9 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
       const outcome = readCommandOutcome(res);
       if (outcome.settled) this.saveIntent.settle(attempt.requestId);
       else if (outcome.rejected) this.saveIntent.reject(attempt.requestId);
-      const saved = { ...res, message: this.t(row ? 'edited' : 'added', { rate: formatRate(payload.taxRate) }) };
+      // Sửa mà loại giữ nguyên: máy chủ không ghi gì ⇒ không báo «đã đổi».
+      const unchanged = !!row && payload.taxRateType === row.taxRateType;
+      const saved = { ...res, message: this.t(unchanged ? 'unchanged' : row ? 'edited' : 'added', { rate: formatRate(payload.taxRate) }) };
       if (this.destroyed) {   // hộp đóng giữa lúc gửi: lần chờ đã khép / bỏ ở trên; đã ghi thì nạp lại màn
         if (outcome.ok) this.data.onRecorded?.();
         return null;

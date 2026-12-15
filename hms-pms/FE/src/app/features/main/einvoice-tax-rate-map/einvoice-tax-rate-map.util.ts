@@ -12,12 +12,26 @@ export function numberOrNull(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Mức thuế hợp lệ: 0 đến 100, tối đa 3 chữ số thập phân (R-09-05-3). Ô trống KHÔNG tính ở đây (do `required`). */
-export function isTaxRateInvalid(v: unknown): boolean {
+/** Loại gán được cho từng mức — cùng bảng cặp với máy chủ (`EInvoiceTaxRateRules.Pairs`, R-09-05-6). */
+const ALLOWED_TYPES: Readonly<Record<number, readonly number[]>> = { 0: [0, 4, 5], 5: [1], 8: [2], 10: [3] };
+
+/** Các loại gán được cho mức đang nhập; ô trống hoặc mức không ánh xạ được ⇒ rỗng. */
+export function allowedTaxRateTypes(rate: unknown): number[] {
+  const n = numberOrNull(rate);
+  return n === null ? [] : [...(ALLOWED_TYPES[n] ?? [])];
+}
+
+/** Mức đã nhập mà không có loại nào gán được. Ô trống KHÔNG tính ở đây (do `required`). */
+export function isTaxRateUnmappable(v: unknown): boolean {
   if (v === null || v === undefined || v === '') return false;
-  const n = numberOrNull(v);
-  if (n === null || n < 0 || n > 100) return true;
-  return Math.abs(n * 1000 - Math.round(n * 1000)) > 1e-6;
+  return allowedTaxRateTypes(v).length === 0;
+}
+
+/** Loại chọn sau khi đổi mức: chỉ một loại ⇒ chọn luôn; nhiều loại ⇒ giữ loại đang chọn nếu còn hợp; không thì để trống. */
+export function pickTaxRateType(allowed: readonly number[], current: unknown): number | null {
+  if (allowed.length === 1) return allowed[0];
+  const value = numberOrNull(current);
+  return value !== null && allowed.includes(value) ? value : null;
 }
 
 /** «8%», «3,5%» — dấu phẩy thập phân, bỏ số 0 thừa (R-09-05-23); không phải số ⇒ ''. */

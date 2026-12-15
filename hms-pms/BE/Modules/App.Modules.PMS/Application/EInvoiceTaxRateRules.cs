@@ -61,11 +61,11 @@ public static class EInvoiceTaxRateRules
     /// <returns>Chuỗi không có dấu %.</returns>
     public static string Format(decimal rate) => rate.ToString("0.###", Vietnamese);
 
-    /// <summary>Câu «Loại thuế suất [tên] không khớp mức thuế [x]%».</summary>
+    /// <summary>Câu «Loại «[tên]» không khớp mức thuế [x]%» (tên loại tự mở đầu bằng «Thuế suất» nên câu không lặp cụm đó).</summary>
     /// <param name="rate">Mức.</param>
     /// <param name="type">Loại.</param>
     /// <returns>Câu.</returns>
-    public static string PairMismatch(decimal rate, ETaxRateType type) => $"Loại thuế suất {type.ToDisplayName()} không khớp mức thuế {Format(rate)}%";
+    public static string PairMismatch(decimal rate, ETaxRateType type) => $"Loại «{type.ToDisplayName()}» không khớp mức thuế {Format(rate)}%";
 
     /// <summary>Dòng nhật ký thêm (R-09-05-22).</summary>
     /// <param name="rate">Mức.</param>

@@ -16,3 +16,11 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Chỉ mục cho câu đếm mức thuế của khung «chưa ánh xạ» (`TransactionRepository.CountRevenueByTaxRateAsync`: lọc HotelId · Nature · Page, nhóm TaxRate): đo trên dữ liệu lớn trước rồi mới đề xuất; lượt này KHÔNG đổi DDL · FIX · sql
 - [ ] Ghi nợ A-140: ApiEndpoint nhận được chuỗi query chứa token (vd ?token=…) và lưu rõ, hiện ở nhật ký / lưới — mặc định KHÔNG chặn; khi chặn: từ chối query có khoá dạng token / key / secret hoặc chuyển sang ô khoá mã hoá · VIBE · BE+FE
 - [ ] A-140 review (lessons #13): EditEInvoiceSettingCommand.LateInvoiceWarnDays là int? KHÔNG [Required] (trống = tắt cảnh báo — R-09-04-29) ⇒ client bỏ trường cũng lặng lẽ tắt cảnh báo; FE luôn gửi đủ. Khi sửa: tách «trống có chủ đích» khỏi «thiếu trường» (vd cờ riêng hoặc [Required] + giá trị 0 = tắt) · VIBE · BE+FE.
+- [x] Review 2026-12-15 «Ánh xạ mức thuế» (dev chốt sửa hết 2026-12-15): trang cuộn dọc ở 1366×768 vì lưới cao cố định 700px (`isAutoHeightTable = false`, thiếu `fitContent`) · FIX · FE
+- [x] Review 2026-12-15: hai nút tải lại (đầu trang và đầu cột hành động) — bỏ nút đầu trang (F-09-05 M1 còn ghi «Tải lại») · VIBE · FE+spec
+- [x] Review 2026-12-15: mã kỹ thuật trên màn (`Percent8`, `KCT_KhongChiuThue`, `KKKNT_KhongKeKhai`) ở lưới, ô chọn, cảnh báo 0% — dùng tên đọc được; đổi R-09-05-23 / UI-09-05-7 · VIBE · FE+spec
+- [x] Review 2026-12-15: ô «Loại thuế suất» cho chọn cả loại sai cặp (mức 5/8/10 chỉ có 1 loại đúng ⇒ Sửa không đổi được gì) — lọc theo mức, tự chọn khi 1 loại, chặn mức ngoài 0/5/8/10 ngay ở ô; đổi UI-09-05-6 (cần dev chốt) · VIBE · FE+spec
+- [x] Review 2026-12-15: bảng «chưa ánh xạ» viết `<table>` tay, lệch kiểu lưới, cột hành động giãn, số giao dịch không phân cách nghìn — dùng `g-simple-table` · VIBE · FE
+- [x] Review 2026-12-15: câu `PAIR_MISMATCH` lặp chữ («Loại thuế suất Thuế suất 10% …») — `EInvoiceTaxRateRules.PairMismatch` + 4 ca test · FIX · BE
+- [x] Review 2026-12-15 (nhỏ): Sửa không đổi gì vẫn báo «Đã đổi loại thuế suất»; thẻ «chưa ánh xạ» hiện sau khi nạp làm lưới bị đẩy xuống · VIBE · FE
+- [ ] Review 2026-12-15 (nhỏ, chưa nằm trong đợt sửa): ô «Mức thuế» khoá khi Sửa trông như nhập được — kiểu ô khoá của theme lõi, không vá ở module · CHORE · lõi

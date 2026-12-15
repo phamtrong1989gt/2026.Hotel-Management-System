@@ -16,11 +16,11 @@ feDomain:
 
 screens:
   # ─── M6: Màn «Ánh xạ mức thuế» ─────────────────────────────────────────────
-  # Đầu trang: Thêm ánh xạ (Create) · Thêm ba mức phổ biến (SeedDefault; chỉ khi canSeedDefault — R-09-05-9) · Tải lại · Lịch sử · Trợ giúp. Dải thông tin dưới đầu trang.
-  # Khung «Mức thuế chưa ánh xạ (N)» ĐẶT TRÊN LƯỚI, thu gọn được, chỉ đọc: mức · số giao dịch · canMap ⇒ nút «Thêm ánh xạ» điền sẵn mức (quyền Create); không canMap ⇒ chữ «Sửa tay trên hoá đơn», KHÔNG nút (R-09-05-16, DEV CHỐT 2).
+  # Đầu trang: Thêm ánh xạ (Create) · Thêm ba mức phổ biến (SeedDefault; chỉ khi canSeedDefault — R-09-05-9) · Lịch sử · Trợ giúp. KHÔNG nút Tải lại (đầu cột hành động của lưới đã có — dev 2026-12-15). Dải thông tin dưới đầu trang.
+  # Khung «Mức thuế chưa ánh xạ (N)» ĐẶT TRÊN LƯỚI, thu gọn được, chỉ đọc (g-simple-table viền mảnh; lúc nạp lần đầu giữ chỗ bằng khung xương): mức · số giao dịch (căn phải, phân cách nghìn) · Hành động (hẹp): canMap ⇒ nút «Thêm ánh xạ» điền sẵn mức (quyền Create); không canMap ⇒ chữ «Sửa tay trên hoá đơn», KHÔNG nút (R-09-05-16, DEV CHỐT 2).
   #   Khung này nuôi bằng cùng GetOverview với lưới; loại màn `list` không có khối riêng trên lưới trong từ vựng khung nên mô tả ở đây và ở ui.brief.
-  # Lưới KHÔNG phân trang, KHÔNG ô tìm, KHÔNG sắp, mức tăng dần: Mức thuế (vi-VN, bỏ số 0 thừa «8%», «3,5%» — R-09-05-23) · Loại thuế suất · Ngày tạo · Ngày sửa («—» khi trống). Nút dòng: Sửa · Lịch sử.
-  #   Chữ loại thuế suất do FE khai (vi / en) đúng R-09-05-23: «0% (Percent0)» … «Không chịu thuế (KCT_KhongChiuThue)», «Không kê khai nộp thuế (KKKNT_KhongKeKhai)».
+  # Lưới KHÔNG phân trang, KHÔNG ô tìm, KHÔNG sắp, cao theo số dòng (fitContent — trang không cuộn dọc ở 1366×768), mức tăng dần: Mức thuế (vi-VN, bỏ số 0 thừa «8%», «3,5%» — R-09-05-23) · Loại thuế suất · Ngày tạo · Ngày sửa («—» khi trống). Nút dòng: Sửa · Lịch sử.
+  #   Chữ loại thuế suất do FE khai (vi / en) đúng R-09-05-23, KHÔNG tên giá trị enum: «0%», «5%», «8%», «10%», «Không chịu thuế», «Không kê khai, không nộp thuế».
   - name: EInvoiceTaxRateMapList
     type: list
     ui: { goal: "Xem ánh xạ mức thuế và mức chưa ánh xạ của khách sạn.", emphasis: [taxRate, taxRateType], brief: "Khung Mức thuế chưa ánh xạ đặt trên lưới, thu gọn được; mức không ánh xạ được chỉ hiện chữ Sửa tay trên hoá đơn, không có nút." }
@@ -34,8 +34,9 @@ screens:
     rowActions: [edit]
 
   # ─── M7: Hộp ánh xạ (dialog-md, thêm + sửa) ────────────────────────────────
-  # Mức thuế* (0…100, tối đa 3 chữ số lẻ — ô cho gõ 4 để chữ số thứ tư bị từ chối chứ không tự cắt; khoá khi sửa — R-09-05-13).
-  # Loại thuế suất*: ô chọn đủ SÁU loại, không chọn sẵn, không lọc theo mức (sai cặp thì máy chủ từ chối — R-09-05-6); mục do FE khai, cùng chữ với lưới. Mức đúng bằng 0 ⇒ dải cảnh báo (R-09-05-11).
+  # Mức thuế* (chỉ nhận 0 · 5 · 8 · 10, mức khác báo dưới ô — ô cho gõ 4 chữ số lẻ để «8,0001» bị từ chối chứ không tự cắt thành 8; khoá khi sửa — R-09-05-13).
+  # Loại thuế suất*: ô chọn CHỈ liệt kê loại khớp mức (R-09-05-6; dev 2026-12-15): 5 / 8 / 10 một loại ⇒ tự chọn; 0 ba loại, không chọn sẵn; chưa có mức hợp lệ ⇒ trống. Máy chủ vẫn kiểm cặp. Mục do FE khai, cùng chữ với lưới. Mức đúng bằng 0 ⇒ dải cảnh báo (R-09-05-11).
+  # «Lưu và thêm mới» ⇒ ô Mức thuế trống lại (kể cả khi mở từ khung «chưa ánh xạ»). Sửa mà không đổi loại ⇒ báo «Không có thay đổi nào để lưu».
   # Footer khi sửa: Xoá (hộp xác nhận M8 của footer lõi). Một RequestId mỗi ý định (lưu và xoá riêng); ERR-DUP luôn cảnh báo và nạp lại, không báo «đã lưu».
   # Sửa gửi expectedUpdatedDate = mốc của `data.dto` HIỆN TẠI lúc bấm Lưu (A-145); «Lưu» giữ hộp ⇒ data.dto = bản ghi vừa lưu (mốc mới). ERR-STATE ⇒ hộp đọc lại dòng (GetById): thay mốc + đặt ô Loại về giá trị đang lưu, dải cảnh báo câu máy chủ, nạp lại màn.
   - name: EInvoiceTaxRateMapForm

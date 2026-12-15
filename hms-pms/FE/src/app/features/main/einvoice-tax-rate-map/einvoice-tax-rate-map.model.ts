@@ -6,9 +6,6 @@ export const EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS = ['Index', 'Create', 'Edit', 'D
 /** Mã kết quả giao diện xử lý riêng. */
 export const EINVOICE_TAX_RATE_MAP_CODES = { NotFound: 'NOT_FOUND', ErrState: 'ERR-STATE' } as const;
 
-/** Sáu giá trị của `ETaxRateType` (0 Percent0 … 5 KKKNT_KhongKeKhai) — thứ tự của ô chọn. */
-export const TAX_RATE_TYPES = [0, 1, 2, 3, 4, 5] as const;
-
 export interface EInvoiceTaxRateMapDTO {
   id: number;
   taxRate: number;

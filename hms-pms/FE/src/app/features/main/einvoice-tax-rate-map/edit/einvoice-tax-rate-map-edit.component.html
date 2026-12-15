@@ -22,4 +22,4 @@
     }
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [roleDelete]="isEdit ? data.roleKey.Delete : ''" [deleteApi]="deleteApi" [confirmMessage]="deleteMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [roleDelete]="isEdit ? data.roleKey.Delete : ''" [deleteApi]="deleteApi" [confirmMessage]="deleteMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

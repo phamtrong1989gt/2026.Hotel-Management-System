@@ -76,10 +76,21 @@ test('lưới: đọc GetOverview (phong bì lỗi ⇒ trạng thái lỗi), kh�
   assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|bulk/);
   assert.doesNotMatch(pageHtml, /mat-paginator|g-table-footer/);
   assert.match(pageHtml, /\[isShowFindRow\]="false"/);
+  assert.match(pageHtml, /<g-table-template\b[^>]*\sfitContent[\s>]/, 'lưới cao theo nội dung — trang không cuộn dọc vì khung cố định 700px');
+  // Đầu trang không có nút Tải lại riêng (lưới lõi đã có).
+  assert.doesNotMatch(page, /icon: 'refresh'|t\('reload'\)/);
 });
 
 test('khung «chưa ánh xạ» đứng TRÊN lưới; mức lạ chỉ có chữ «Sửa tay», không nút; mức ánh xạ được mới có nút (khi có quyền Create) và điền sẵn mức', () => {
   before(pageHtml, 'einvoice-tax-rate-map.unmappedTitle', '<g-table-template');
+  assert.match(pageHtml, /<g-simple-table class="pms-table-bordered"[^>]*\[columns\]="unmappedColumns" \[rows\]="overview\.unmapped" caption="einvoice-tax-rate-map\.unmappedCaption">/);
+  assert.doesNotMatch(pageHtml, /<table\b/);
+  assert.match(page, /key: 'transactionCount', label: 'einvoice-tax-rate-map\.transactionCount', type: 'number'/, 'số giao dịch có phân cách nghìn, canh phải');
+  // Lần nạp đầu giữ chỗ cho thẻ (lưới không nhảy); đọc hỏng thì bỏ khung chờ.
+  assert.match(pageHtml, /\} @else if \(!loadFailed\) \{\s*<section class="g-card g-card--titled" aria-busy="true">[\s\S]*?<g-skeleton /);
+  assert.match(body(page, 'override searchPageApi(): Observable<any>'), /this\.loadFailed = false;/);
+  assert.match(page, /tap\(\{ error: \(\) => \{ this\.loadFailed = true;/);
+  assert.match(page, /imports: \[SharedModule, GEmptyStateComponent, GSkeletonComponent\]/);
   assert.match(pageHtml, /@if \(!row\.canMap\) \{\s*<span class="g-text--muted">\{\{ 'einvoice-tax-rate-map\.editByHand' \| translate \}\}<\/span>\s*\} @else if \(canCreate\) \{\s*<g-button [^>]*\(click\)="openMap\(null, row\.taxRate\)"/);
   assert.equal([...pageHtml.matchAll(/openMap\(null, row\.taxRate\)/g)].length, 1);
   assert.match(body(page, 'openMap(row'), /command: row \? \{ id: row\.id \} : null, presetRate/);
@@ -98,6 +109,14 @@ test('«Thêm ba mức phổ biến»: chặn bấm đôi, mã theo ý định l
 
 test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu và mã xoá RIÊNG, theo người dùng + khách sạn; ERR-DUP luôn giữ hộp + nạp lại; đóng giữa lúc gửi vẫn nạp lại', () => {
   assert.match(dialog, /taxRateType: \[row\?\.taxRateType \?\? null, \[Validators\.required\]\]/);
+  // Loại lọc theo mức: lọc ngay lúc mở (trước khi footer chụp giá trị lúc tạo) và mỗi lần đổi mức; «Lưu và thêm mới» bỏ trống mức.
+  before(body(dialog, 'ngOnInit(): void'), 'this.syncTypes();', 'valueChanges.subscribe(() => this.syncTypes())');
+  const sync = body(dialog, 'private syncTypes(): void');
+  assert.match(sync, /allowedTaxRateTypes\(this\.form\.getRawValue\(\)\.taxRate\)/);
+  assert.match(sync, /pickTaxRateType\(allowed, type\.value\)/);
+  assert.match(body(dialog, 'afterResetForNext(): void'), /this\.form\.get\('taxRate'\)!\.reset\(null\);/);
+  assert.match(body(dialog, 'ngOnDestroy(): void'), /this\.rateSub\?\.unsubscribe\(\);/);
+  assert.match(dialog, /isTaxRateUnmappable\(c\.value\)/);
   assert.match(dialog, /if \(row\) this\.form\.get\('taxRate'\)!\.disable/);
   assert.match(dialog, /this\.saveIntent = this\.newIntent\(row \? `edit:\$\{row\.id\}` : 'create'\);\s*this\.removeIntent = this\.newIntent\(`delete:\$\{row\?\.id \?\? 0\}`\);/);
   assert.match(dialog, /pendingKey\('einvoice-tax-rate-map', this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, scope\)/);
@@ -106,6 +125,9 @@ test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu
   assert.match(send, /if \(outcome\.settled\) this\.saveIntent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) this\.saveIntent\.reject\(attempt\.requestId\);/);
   assert.match(send, /if \(outcome\.duplicate\) \{\s*this\.data\.onRecorded\?\.\(\);\s*this\.topNote = \{ tone: 'warn', text: this\.t\('duplicateCheck'\) \};\s*return null;\s*\}/);
   before(send, 'if (outcome.duplicate)', 'if (outcome.ok) return result?.item ? { ...saved, data: result.item } : saved;');
+  // Sửa mà loại giữ nguyên: không báo «đã đổi».
+  assert.match(send, /const unchanged = !!row && payload\.taxRateType === row\.taxRateType;/);
+  assert.match(send, /this\.t\(unchanged \? 'unchanged' : row \? 'edited' : 'added'/);
   // A-145: mốc đọc ở LÚC GỬI từ `data.dto` hiện tại; «Lưu» giữ hộp trả BẢN GHI (item) để footer thay data.dto bằng bản có mốc mới; ERR-STATE ⇒ nạp lại dòng vào hộp.
   assert.match(send, /const row = this\.data\.dto;[\s\S]*?buildEditPayload\(row, raw, ''\)/);
   assert.match(send, /if \(outcome\.code === EINVOICE_TAX_RATE_MAP_CODES\.ErrState && row\) \{\s*[\s\S]*?await this\.reloadRow\(row\.id, /);
@@ -156,10 +178,12 @@ test('i18n: vi / en cùng khoá; đủ khoá dùng; sáu loại thuế suất v�
   ]);
   for (const key of used) assert.ok(have.has(key), key);
   for (let i = 0; i < 6; i++) assert.ok(have.has(`einvoice-tax-rate-map.type.${i}`), `type.${i}`);
-  for (const key of ['title', 'helpTitle', 'helpBody', 'taxRate', 'taxRateType', 'createdDate', 'updatedDate', 'edited', 'added']) assert.ok(have.has(`einvoice-tax-rate-map.${key}`), key);
+  for (const key of ['title', 'helpTitle', 'helpBody', 'taxRate', 'taxRateType', 'createdDate', 'updatedDate', 'edited', 'added', 'unchanged', 'unmappedCaption', 'taxRateLockedNote', 'taxRateNote']) assert.ok(have.has(`einvoice-tax-rate-map.${key}`), key);
   const t = vi['einvoice-tax-rate-map'];
-  assert.equal(t.type['4'], 'Không chịu thuế (KCT_KhongChiuThue)');
-  assert.equal(t.type['5'], 'Không kê khai nộp thuế (KKKNT_KhongKeKhai)');
+  assert.deepEqual(Object.values(t.type), ['0%', '5%', '8%', '10%', 'Không chịu thuế', 'Không kê khai, không nộp thuế']);
+  // Không hiện tên kỹ thuật của loại thuế trên màn (cả hai ngôn ngữ).
+  for (const bundle of [vi, en]) assert.doesNotMatch(JSON.stringify(bundle), /Percent\d|KCT_|KKKNT_/);
+  assert.equal(t.taxRateUnmappable, 'Mức thuế chỉ nhận 0, 5, 8 hoặc 10');
   assert.equal(t.deleteMessage, 'Hoá đơn đã ký không đổi. Nháp có dòng thuộc mức này sẽ bị chặn lập và ký cho tới khi thêm lại ánh xạ.');
   assert.equal(t.editByHand, 'Sửa tay trên hoá đơn');
 });

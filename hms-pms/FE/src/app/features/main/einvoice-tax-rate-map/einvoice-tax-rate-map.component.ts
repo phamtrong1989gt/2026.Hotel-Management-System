@@ -4,14 +4,15 @@
 // «Thêm ba mức phổ biến»: chạy ngay, `requestId` theo `RequestIntent` (R-09-05-19); mức lạ không có nút Thêm ánh xạ (A-100).
 
 import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import {
   BaseMainModuleComponent, TableColumnConfig, cellDateTime, col, colAction, colStt, editRow, pageBtn,
 } from '@ui/base/base-main-module.component';
-import { GEmptyStateComponent } from '@ui/states';
+import { GEmptyStateComponent, GSkeletonComponent } from '@ui/states';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/request-intent.util';
 import {
   EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapOverviewDTO, EInvoiceTaxRateMapSaveResultDTO,
@@ -23,7 +24,7 @@ import { EInvoiceTaxRateMapEditComponent } from './edit/einvoice-tax-rate-map-ed
 @Component({
   selector: 'app-einvoice-tax-rate-map',
   templateUrl: './einvoice-tax-rate-map.component.html',
-  imports: [SharedModule, GEmptyStateComponent],
+  imports: [SharedModule, GEmptyStateComponent, GSkeletonComponent],
   providers: [EInvoiceTaxRateMapService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -44,6 +45,14 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
   ];
 
   readonly formatRate = formatRate;
+  /** Cột của bảng «Mức thuế chưa ánh xạ» (ô «Hành động» vẽ ở template). */
+  readonly unmappedColumns: SimpleTableColumn[] = [
+    { key: 'taxRate', label: 'einvoice-tax-rate-map.taxRate', width: '8rem', fill: true, format: (v) => formatRate(v) },
+    { key: 'transactionCount', label: 'einvoice-tax-rate-map.transactionCount', type: 'number', width: '10rem' },
+    { key: 'action', label: 'base.action', width: '14rem' },
+  ];
+  /** Lượt đọc gần nhất hỏng ⇒ bỏ khung chờ của thẻ (lưới đã có «Thử lại»). */
+  loadFailed = false;
   /** Bản đọc gần nhất (khung «chưa ánh xạ», cờ nút nạp mặc định). */
   overview: EInvoiceTaxRateMapOverviewDTO | null = null;
   collapsedByUser = false;
@@ -69,13 +78,14 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
 
   /** Lưới và khung cùng một lượt đọc; phong bì lỗi ⇒ ném để lưới hiện «Thử lại». */
   override searchPageApi(): Observable<any> {
+    this.loadFailed = false;
     return this.service.overview().pipe(map((res) => {
       const outcome = this.responseAdapter.mutation(res);
       const overview = outcome.ok ? this.responseAdapter.payload<EInvoiceTaxRateMapOverviewDTO>(res) : null;
       if (!overview) throw new Error(outcome.message || 'GetOverview');
       this.overview = overview;
       return { status: true, data: overview.items, totalRecord: overview.items.length, page: 1 };
-    }));
+    }), tap({ error: () => { this.loadFailed = true; this.cdr.markForCheck(); } }));
   }
 
   /** Đổi vai trò (khách sạn khác): bỏ bản đang hiện, tải lại; lần chờ theo khách sạn mới. */
@@ -87,12 +97,11 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
     this.searchPage();
   }
 
-  /** Nút đầu trang: Thêm ánh xạ · Thêm ba mức phổ biến (chỉ khi còn thiếu) · Tải lại · Lịch sử · Trợ giúp. */
+  /** Nút đầu trang: Thêm ánh xạ · Thêm ba mức phổ biến (chỉ khi còn thiếu) · Lịch sử · Trợ giúp (tải lại: nút của lưới lõi). */
   get pageActions() {
     return [
       pageBtn('add', this.t('add'), () => this.openMap(null), { role: this.roleKey.Create, primary: true }),
       pageBtn('playlist_add', this.t('seed'), () => this.seed(), { role: this.roleKey.SeedDefault, show: !!this.overview?.canSeedDefault, disabled: this.seeding }),
-      { label: '', icon: 'refresh', out: true, tooltip: this.t('reload'), click: () => this.search() },
       { ...this.historyPageAction, out: true },
       this.baseHelpAction,
     ];

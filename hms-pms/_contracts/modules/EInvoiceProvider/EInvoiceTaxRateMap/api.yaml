@@ -26,7 +26,7 @@ root:
     permission: Create                          # DEV CHỐT 3
     body: CreateEInvoiceTaxRateMapCommand
     response: "EInvoiceTaxRateMapSaveResultDTO"
-    note: "RequestId → tra → REQUIRED → TAX_RATE_INVALID → TAX_RATE_TYPE_INVALID → DUPLICATE_TAX_RATE «Mức thuế đã được ánh xạ» (kể cả khi chỉ mục duy nhất vỡ đồng thời) → PAIR_MISMATCH «Loại thuế suất [tên] không khớp mức thuế [x]%» → MỘT giao dịch dòng + nhật ký + CommandRequest(OK)."
+    note: "RequestId → tra → REQUIRED → TAX_RATE_INVALID → TAX_RATE_TYPE_INVALID → DUPLICATE_TAX_RATE «Mức thuế đã được ánh xạ» (kể cả khi chỉ mục duy nhất vỡ đồng thời) → PAIR_MISMATCH «Loại «[tên]» không khớp mức thuế [x]%» → MỘT giao dịch dòng + nhật ký + CommandRequest(OK)."
 
   - action: Edit
     method: PUT

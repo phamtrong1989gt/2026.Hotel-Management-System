@@ -30,7 +30,7 @@
   <div class="box-sh">
     <g-header [host]="this" [icon]="'percent'" />
 
-    <div class="g-stack">
+    <div class="g-stack g-stack--md">
       <div class="g-note g-note--info" role="status">
         <mat-icon>info</mat-icon>
         <div class="g-note__body"><span>{{ 'einvoice-tax-rate-map.intro' | translate }}</span></div>
@@ -53,38 +53,30 @@
           </div>
           @if (unmappedOpen) {
             <div class="g-card__body">
-              <table class="g-table-bordered g-table-striped g-table-compact g-w-100">
-                <thead>
-                  <tr>
-                    <th>{{ 'einvoice-tax-rate-map.taxRate' | translate }}</th>
-                    <th>{{ 'einvoice-tax-rate-map.transactionCount' | translate }}</th>
-                    <th>{{ 'base.action' | translate }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of overview.unmapped; track row.taxRate) {
-                    <tr>
-                      <td>{{ formatRate(row.taxRate) }}</td>
-                      <td>{{ row.transactionCount }}</td>
-                      <td>
-                        @if (!row.canMap) {
-                          <span class="g-text--muted">{{ 'einvoice-tax-rate-map.editByHand' | translate }}</span>
-                        } @else if (canCreate) {
-                          <g-button type="text" size="sm" icon="add" (click)="openMap(null, row.taxRate)">{{ 'einvoice-tax-rate-map.add' | translate }}</g-button>
-                        }
-                      </td>
-                    </tr>
+              <g-simple-table class="pms-table-bordered" dense fixed [columns]="unmappedColumns" [rows]="overview.unmapped" caption="einvoice-tax-rate-map.unmappedCaption">
+                <ng-template gSimpleCell="action" let-row>
+                  @if (!row.canMap) {
+                    <span class="g-text--muted">{{ 'einvoice-tax-rate-map.editByHand' | translate }}</span>
+                  } @else if (canCreate) {
+                    <g-button type="text" size="sm" icon="add" (click)="openMap(null, row.taxRate)">{{ 'einvoice-tax-rate-map.add' | translate }}</g-button>
                   }
-                </tbody>
-              </table>
+                </ng-template>
+              </g-simple-table>
             </div>
           }
+        </section>
+      } @else if (!loadFailed) {
+        <!-- Giữ chỗ cho thẻ «chưa ánh xạ» khi nạp lần đầu để lưới không nhảy xuống -->
+        <section class="g-card g-card--titled" aria-busy="true">
+          <div class="g-card__header">
+            <div class="g-stack g-stack--xs g-min-w-0 g-w-100"><g-skeleton [rows]="2" height="20px" /></div>
+          </div>
         </section>
       }
 
       <div class="tParentLoading">
         <!-- FIND-NA: tối đa bốn dòng (một dòng mỗi mức 0 / 5 / 8 / 10), không phân trang (R-09-05-17; F-09-05 mục Giao diện M1) -->
-        <g-table-template [host]="this" [content]="cellTpl" [emptyTemplate]="emptyTpl" [isShowFindRow]="false" errorTitle="einvoice-tax-rate-map.loadError" (rowDblClick)="openMap($event)"></g-table-template>
+        <g-table-template [host]="this" [content]="cellTpl" [emptyTemplate]="emptyTpl" fitContent [isShowFindRow]="false" errorTitle="einvoice-tax-rate-map.loadError" (rowDblClick)="openMap($event)"></g-table-template>
       </div>
     </div>
   </div>
