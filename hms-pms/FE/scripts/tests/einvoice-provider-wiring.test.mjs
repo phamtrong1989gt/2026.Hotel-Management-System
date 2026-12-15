@@ -150,8 +150,8 @@ test('hộp: khoá form khi lưu / nạp mà không mất chữ; Lưu chặn khi
 
 test('hộp: ô của form phẳng; ô chọn môi trường không chọn sẵn; ô «Hiệu lực đến» và công tắc chỉ khi sửa; ô bị khoá theo lockedFields', () => {
   assert.match(form, /environmentLabel: \[null, \[Validators\.required\]\]/);
-  assert.match(formHtml, /@if \(isEdit\) \{\s*<div class="g-stack g-stack--xs g-min-w-0">\s*<ct-field type="datetime" \[options\]="controlOptions\.effectiveTo"/);
-  assert.match(formHtml, /@if \(isEdit\) \{\s*<div class="g-form-row g-form-row--1">\s*<ct-field type="toggle" \[options\]="controlOptions\.isActive"/);
+  // Đợt 5: «Hiệu lực đến» và công tắc «Đang hoạt động» xuống nhóm «Tuỳ chọn khác», nhóm chỉ vẽ khi Sửa.
+  assert.match(formHtml, /@if \(isEdit\) \{\s*<section class="g-fg">\s*<h3[^\n]*einvoice-provider\.sectionOther[\s\S]*?<ct-field type="datetime" \[options\]="controlOptions\.effectiveTo"[\s\S]*?<ct-field type="toggle" \[options\]="controlOptions\.isActive"/);
   assert.match(body(form, 'private rebuildKeys(): void'), /lockedControls\(this\.detail\?\.lockedFields\)\) this\.form\.get\(name\)\?\.disable/);
   assert.match(body(form, 'private rebuildOptions(): void'), /disabled: this\.form\.get\(name\)!\.disabled/);
 });
@@ -172,7 +172,7 @@ test('hộp: bộ giả lập theo Môi trường (decisions #33) — đổi Mô
   for (const lang of [vi, en]) assert.ok(lang['einvoice-provider'].simulatorRealCleared, 'khoá i18n đủ vi + en');
 });
 
-test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; cỡ trang 50 / 100; không sắp, không hàng tìm, không chọn dòng / Xuất / Nhập / Xoá', () => {
+test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; bảng gọn một trang 100 dòng, thứ tự thẻ; không sắp, không hàng tìm, không chọn dòng / Xuất / Nhập / Xoá', () => {
   const sql = raw(SQL);
   const actions = [...sql.matchAll(/\(N'EInvoiceProvider', N'([A-Za-z]+)'/g)].map((x) => x[1]);
   assert.deepEqual(actions, ['Index', 'Create', 'Edit', 'EditSetting']);
@@ -187,14 +187,32 @@ test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; c
   assert.match(page, /get canEditSetting\(\): boolean \{ return this\.hasRole\(this\.roleKey\.EditSetting\); \}/);
   assert.match(pageHtml, /@if \(canCreate\) \{\s*<g-button size="sm" icon="add"/);
   assert.match(pageHtml, /@if \(canEditSetting\) \{\s*<div class="g-form-actions">/);
-  const keys = [...page.matchAll(/\bcol\('([A-Za-z]+)', \{([^}]*)\}/g)];
-  assert.deepEqual(keys.map((x) => x[1]), ['providerCode', 'templateNo', 'seriesSymbol', 'environmentLabel', 'effectiveFrom', 'effectiveTo', 'state', 'apiEndpoint', 'apiUsername', 'usedCount']);
-  for (const [, key, opts] of keys) assert.match(opts, /sortable: false/, key);
-  assert.deepEqual(keys.filter((x) => /hidden: true/.test(x[2])).map((x) => x[1]), ['apiEndpoint', 'apiUsername', 'usedCount']);
-  assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|deleteRow|bulk/);
-  assert.match(pageHtml, /\[isShowFindRow\]="false"/);
+  // Bảng gọn (decisions #41): năm cột + thao tác, không ô lọc / sắp, không phân trang / ghim cột, nút dòng hiện thẳng.
+  const providerBlock = page.slice(page.indexOf('readonly providerColumns'), page.indexOf('readonly trackConfig'));
+  assert.deepEqual([...providerBlock.matchAll(/\{ key: '([A-Za-z]+)'/g)].map((x) => x[1]), ['providerCode', 'series', 'environmentLabel', 'effective', 'state', 'action']);
+  assert.doesNotMatch(providerBlock, /sortable|find|hidden|sticky/);
+  assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|deleteRow|bulk|colStt|colAction|\bcol\(/);
+  assert.match(pageHtml, /<g-simple-table \[columns\]="providerColumns" \[rows\]="listData" \[trackBy\]="trackConfig"[^>]*\bdense\b/);
+  assert.doesNotMatch(pageHtml, /g-table-template|g-table-footer|mat-paginator|isShowFindRow/);
+  assert.match(pageHtml, /<g-row-actions \[actions\]="rowActions" \[element\]="row" \[roleCheck\]="hasRole\.bind\(this\)" \/>/);
+  assert.match(page, /\{ \.\.\.this\.historyRowAction, out: true \}/, 'Lịch sử hiện thẳng, không menu «…» một mục');
+  // Một trang cỡ tối đa (100) đủ cho mọi cấu hình; không đọc / ghi địa chỉ trang; vượt thì báo «Hiện n / tổng».
   assert.match(page, /return EINVOICE_PROVIDER_PAGE_SIZE; \}/);
-  assert.match(model, /EINVOICE_PROVIDER_PAGE_SIZE = 50;/);
+  assert.match(page, /override isChangeUrl = false;/);
+  assert.match(page, /override isPathToParrams = false;/);
+  assert.match(model, /EINVOICE_PROVIDER_PAGE_SIZE = 100;/);
+  assert.match(body(page, 'override searchPageApi()'), /paged<EInvoiceProviderConfigDTO>\(res\)\.total/);
+  assert.match(pageHtml, /@if \(listTotal > listData\.length\)/);
+  // Không còn g-table-template tự gọi lần nạp đầu ⇒ trang tự gọi trong ngOnInit (không thì thẻ kẹt ở khung chờ).
+  assert.match(body(page, 'override ngOnInit()'), /super\.ngOnInit\(\);[\s\S]*this\.searchPage\(\);[\s\S]*this\.loadOverview\(\);/);
+  // Thứ tự thẻ: Nhà cung cấp → Thiết lập → Nguồn tra cứu MST → Bộ chuyển đổi (chỉ xem, đứng cuối).
+  before(pageHtml, 'einvoice-provider.cardProvider', 'einvoice-provider.cardSetting');
+  before(pageHtml, 'einvoice-provider.cardSetting', 'einvoice-provider.cardAdapters');
+  // Hai cột chữ dài của bộ chuyển đổi xuống dòng, không cắt «…».
+  const adapterBlock = page.slice(page.indexOf('readonly adapterColumns'), page.indexOf('readonly trackAdapter'));
+  assert.doesNotMatch(adapterBlock, /ellipsis/);
+  assert.match(adapterBlock, /value: \(a\) => capabilityText\(a, '1'\)/);
+  assert.match(adapterBlock, /value: \(a\) => capabilityText\(a, '20'\)/);
 });
 
 test('thiết lập: khoá form khi lưu; đọc lại + gộp TRƯỚC khi lấy mã; bản đọc lại không đụng lần chờ; khép / bỏ theo kết cục; ERR-DUP LUÔN cảnh báo + đọc lại, không báo «đã lưu»', () => {
@@ -215,7 +233,7 @@ test('thiết lập: khoá form khi lưu; đọc lại + gộp TRƯỚC khi lấ
   assert.match(page, /canLeave\(\): boolean \| Observable<boolean>/);
   assert.match(page, /@HostListener\('window:beforeunload'/);
   assert.match(pageHtml, /\[disabled\]="!canSaveSetting"/);
-  assert.match(page, /return this\.canEditSetting && !!this\.setting && !this\.settingLoading && !this\.settingSaving && this\.settingForm\.valid && \(this\.settingChanged \|\| this\.settingUnconfirmed\);/);
+  assert.match(page, /return this\.canEditSetting && !!this\.setting && !this\.settingLoading && !this\.settingSaving && \(this\.settingChanged \|\| this\.settingUnconfirmed\);/);
   assert.match(body(page, 'private applySetting('), /if \(this\.canEditSetting\) this\.settingForm\.enable[\s\S]*?else this\.settingForm\.disable/);
 });
 

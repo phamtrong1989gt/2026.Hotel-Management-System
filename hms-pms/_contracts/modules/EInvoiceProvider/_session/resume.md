@@ -26,6 +26,8 @@
 
 ## Việc kế tiếp
 
+- **UI M1 (decisions #41, 2026-12-15): XONG** — màn thật theo bố cục A đã dựng, bản mẫu đã xoá, spec đã đồng bộ. Còn mở: M2 hộp Thêm/Sửa + hộp Bảng khả năng chưa đụng (ui-debt.md); thẻ MST báo 404 tới khi dev build lại BE (controller EInvoiceTaxLookup viết sau lần build 14/12 23:59) và chạy sso-126 / sso-127.
+
 - Điều phối: chạy `npm run i18n:build` + `npm run check`, ghi dòng lịch sử A-145. Coder: chạy sso-089, cấp quyền, dựng FE và xem hai màn (thử: đổi khách sạn lúc đang Lưu thiết lập; hai người sửa cùng một ánh xạ mức thuế).
 
 ## Không đụng

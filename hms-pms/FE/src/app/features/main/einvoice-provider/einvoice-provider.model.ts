@@ -10,8 +10,8 @@ export const EINVOICE_PROVIDER_CODES = {
   ErrState: 'ERR-STATE',
 } as const;
 
-/** Cỡ trang của lưới cấu hình (R-09-04-40). */
-export const EINVOICE_PROVIDER_PAGE_SIZE = 50;
+/** Cỡ trang của danh sách cấu hình (R-09-04-40): cỡ TỐI ĐA của máy chủ — bảng gọn không phân trang, một trang đủ cho mọi cấu hình (decisions #41). */
+export const EINVOICE_PROVIDER_PAGE_SIZE = 100;
 
 /** Nhãn môi trường (`EInvoiceEnvironment`). */
 export const EINVOICE_ENVIRONMENT = { Thu: 0, That: 1 } as const;

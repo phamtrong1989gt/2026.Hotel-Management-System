@@ -1,23 +1,24 @@
 // einvoice-provider.component.ts — M1 «Cấu hình hoá đơn điện tử» (screens.yaml EInvoiceProviderPage, settings-page; MOD-09 · F-09-04, module #33). Gen bởi fe-developer.
-// Dải cảnh báo → ba thẻ: (1) lưới cấu hình (phân trang 50 / 100, thứ tự cố định của máy chủ — R-09-04-40; không Xoá / Excel / hàng tìm); (2) thiết lập, MỘT nút Lưu riêng; (3) bộ chuyển đổi đã cài, chỉ đọc.
+// Bố cục A (dev chốt bản mẫu 2026-12-15, decisions #41): dải cảnh báo → (1) bảng gọn các cấu hình (MỘT trang 100 dòng, thứ tự cố định của máy chủ — R-09-04-40; không phân trang / Xoá / Excel / hàng tìm); (2) thiết lập, MỘT nút Lưu riêng;
+// (3) nguồn tra cứu MST (thẻ riêng); (4) bộ chuyển đổi đã cài, chỉ đọc, đứng cuối.
 // Quyền (R-09-04-35): Index xem · Create «Thêm cấu hình» · Edit «Sửa» · EditSetting ô + «Lưu thiết lập».
 // Thiết lập: trước khi Lưu đọc lại, ô chưa chạm lấy giá trị mới (lessons #20) — bản đọc lại KHÔNG đụng lần chờ; `requestId` theo `RequestIntent` (R-09-04-33). Đang lưu / nạp ⇒ form `inert`. Đổi khách sạn giữa vòng Lưu ⇒ dừng sau mỗi `await` + báo `hotelChanged` (A-145).
 
-import { Component, DestroyRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
 import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
-import {
-  BaseMainModuleComponent, TableColumnConfig, cellDateTime, cellName, cellText, col, colAction, colStt, editRow,
-} from '@ui/base/base-main-module.component';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
+import { BaseMainModuleComponent, TableColumnConfig, editRow } from '@ui/base/base-main-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
-import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import type { SimpleTableColumn } from '@ui/simple-table';
+import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/request-intent.util';
 import {
@@ -43,7 +44,7 @@ function settingValidators(key: Parameters<typeof settingRange>[0], required: bo
 @Component({
   selector: 'app-einvoice-provider',
   templateUrl: './einvoice-provider.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
   providers: [EInvoiceProviderService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -53,25 +54,40 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   override tableColumnSettingKey = this.moduleName;
   override modulePrefix = 'einvoice-provider';
   override isAutoHeightTable = false;
-  override pageSizeOptions = [EINVOICE_PROVIDER_PAGE_SIZE, 100];
-  /** Cỡ trang mặc định của lưới cấu hình (R-09-04-40). */
+  // Bảng gọn, không phân trang: một trang cỡ tối đa của máy chủ (100) đủ cho mọi cấu hình của khách sạn; trang không đọc / ghi `pageIndex` `pageSize` lên địa chỉ.
+  override isChangeUrl = false;
+  override isPathToParrams = false;
+  override pageSizeOptions = [EINVOICE_PROVIDER_PAGE_SIZE];
+  /** Cỡ trang của danh sách cấu hình (R-09-04-40). */
   protected override get defaultPageSize(): number { return EINVOICE_PROVIDER_PAGE_SIZE; }
 
-  /** Tám cột hiện mặc định (UI-09-04-4); địa chỉ, tên đăng nhập, số hoá đơn đã dùng ẩn. Không sắp (thứ tự cố định R-09-04-40), không ô lọc (SearchPaged chỉ đọc trang). */
-  override columnConfigs: TableColumnConfig[] = [
-    colStt(),
-    col('providerCode', { width: '170px', codeLength: 8, sticky: true, sortable: false, cell: cellName() }),   // MINVOICE · FAST · VIETTEL
-    col('templateNo', { width: '120px', codeLength: 20, sortable: false, cell: cellText() }),   // nvarchar(20)
-    col('seriesSymbol', { width: '130px', sortable: false, cell: cellText() }),
-    col('environmentLabel', { width: '120px', sortable: false }),
-    col('effectiveFrom', { width: '170px', sortable: false, cell: cellDateTime() }),
-    col('effectiveTo', { width: '170px', sortable: false, cell: cellDateTime() }),
-    col('state', { width: '150px', sortable: false }),
-    col('apiEndpoint', { width: '260px', sortable: false, hidden: true, cell: cellText() }),
-    col('apiUsername', { width: '180px', sortable: false, hidden: true, cell: cellText() }),
-    col('usedCount', { width: '180px', sortable: false, hidden: true, cell: cellText() }),
-    colAction(),
+  /** Không còn lưới `g-table-template` (bảng gọn `g-simple-table` ở `providerColumns`); lớp nền vẫn đọc mảng này nên để rỗng. */
+  override columnConfigs: TableColumnConfig[] = [];
+
+  /**
+   * Năm cột + thao tác (bản mẫu đã chốt): «Mẫu số · Ký hiệu» và «Hiệu lực từ → đến» mỗi cái một cột; địa chỉ kết nối, tên đăng nhập, số hoá đơn đã dùng chỉ còn trong hộp Sửa.
+   * Không sắp (thứ tự cố định R-09-04-40), không ô lọc (SearchPaged chỉ đọc trang).
+   */
+  readonly providerColumns: readonly SimpleTableColumn<EInvoiceProviderConfigDTO>[] = [
+    { key: 'providerCode', label: 'einvoice-provider.providerCode', width: '12rem' },
+    { key: 'series', label: 'einvoice-provider.seriesColumn', width: '11rem', value: (r) => `${r.templateNo} · ${r.seriesSymbol}` },
+    { key: 'environmentLabel', label: 'einvoice-provider.environmentLabel', width: '8rem' },
+    { key: 'effective', label: 'einvoice-provider.effectiveRange', value: (r) => this.effectiveText(r) },
+    { key: 'state', label: 'einvoice-provider.state', width: '9rem' },
+    { key: 'action', label: 'base.action', width: '6rem', align: 'center' },
   ];
+  readonly trackConfig = (_index: number, row: EInvoiceProviderConfigDTO): number => row.id;
+
+  /** Bốn cột chỉ xem của bộ chuyển đổi + nút «Xem khả năng»; hai cột chữ dài để xuống dòng (không `ellipsis`). */
+  readonly adapterColumns: readonly SimpleTableColumn<EInvoiceProviderAdapterDTO>[] = [
+    { key: 'providerCode', label: 'einvoice-provider.providerCode', width: '10rem' },
+    { key: 'issueMode', label: 'einvoice-provider.issueMode', value: (a) => capabilityText(a, '1') },
+    { key: 'supportsConnectionTest', label: 'einvoice-provider.connectionTest', width: '9rem' },
+    { key: 'viewIssued', label: 'einvoice-provider.viewIssued', value: (a) => capabilityText(a, '20') },
+    { key: 'keyCount', label: 'einvoice-provider.keyCount', width: '8rem', type: 'number', decimals: 0, value: (a) => a.keys.length },
+    { key: 'action', label: 'base.action', width: '10rem', align: 'center' },
+  ];
+  readonly trackAdapter = (_index: number, row: EInvoiceProviderAdapterDTO): string => row.providerCode;
 
   /** Nút «Lịch sử» của trang xem nhật ký cả cấu hình lẫn thiết lập. */
   override get historyObjectNames(): string[] { return [this.moduleName, 'EInvoiceSetting']; }
@@ -81,9 +97,9 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
 
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly environment = EINVOICE_ENVIRONMENT;
-  readonly capabilityText = capabilityText;
 
   overview: EInvoiceProviderOverviewDTO | null = null;
   overviewFailed = false;
@@ -128,11 +144,12 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     if (declared) for (const a of EINVOICE_PROVIDER_ROLE_ACTIONS) this.roleKey[a] ??= `__no-role-${a}__`;
   }
 
-  /** Lớp nền lo quyền + lưới; trang nạp thêm đầu trang, thiết lập, bộ chuyển đổi. */
+  /** Lớp nền lo quyền + tham số; trang nạp danh sách cấu hình (không còn `g-table-template` để tự gọi lần nạp đầu), đầu trang, thiết lập, bộ chuyển đổi. */
   override ngOnInit() {
     super.ngOnInit();
     this.settingHotel = this.roleContext.currentDepartment;
     this.settingIntent = this.newSettingIntent();
+    this.searchPage();
     this.loadOverview();
     this.loadSetting();
     this.loadAdapters();
@@ -160,12 +177,27 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     ];
   }
 
-  /** Nút dòng: Sửa (quyền Edit) và Lịch sử của dòng cấu hình. */
+  /** Nút dòng, hiện thẳng (không menu «…» một mục): Sửa (quyền Edit) và Lịch sử của dòng cấu hình. */
   get rowActions() {
     return [
       editRow((el: EInvoiceProviderConfigDTO) => this.openConfig(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
+  }
+
+  /** Tổng số cấu hình của khách sạn (một trang 100 dòng đủ; vượt thì trang báo «Hiện n / tổng»). */
+  listTotal = 0;
+
+  /** Đọc thêm tổng số dòng từ phản hồi — lớp nền chỉ giữ tổng ở bộ phân trang, mà trang này không còn bộ phân trang. */
+  override searchPageApi(): Observable<unknown> {
+    return super.searchPageApi().pipe(tap((res) => { this.listTotal = this.responseAdapter.paged<EInvoiceProviderConfigDTO>(res).total; }));
+  }
+
+  /** «Hiệu lực» của một dòng: «từ → đến»; chưa có ngày đến ⇒ «Từ …». */
+  effectiveText(row: EInvoiceProviderConfigDTO): string {
+    const from = displayMoment(row.effectiveFrom);
+    const to = displayMoment(row.effectiveTo);
+    return to ? `${from}  →  ${to}` : this.t('effectiveOpen', { from });
   }
 
   /** Có quyền thêm cấu hình. */
@@ -186,9 +218,19 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   /** Form thiết lập khác bản đã lưu. */
   private get settingChanged(): boolean { return isSettingChanged(this.settingForm.getRawValue() as EInvoiceSettingForm, this.savedSetting); }
 
-  /** Nút «Lưu thiết lập» bật khi: có quyền, đã nạp, hợp lệ, không bận, và có thay đổi (hoặc lần trước chưa rõ kết quả). */
+  /**
+   * Nút «Lưu thiết lập» bật khi: có quyền, đã nạp, không bận, và có thay đổi (hoặc lần trước chưa rõ kết quả). Lỗi ô KHÔNG khoá nút (dev duyệt UI/UX đợt 5, 2026-12-09):
+   * bấm khi còn ô sai thì `saveSetting()` hiện mọi lỗi và nhảy tới ô lỗi đầu.
+   */
   get canSaveSetting(): boolean {
-    return this.canEditSetting && !!this.setting && !this.settingLoading && !this.settingSaving && this.settingForm.valid && (this.settingChanged || this.settingUnconfirmed);
+    return this.canEditSetting && !!this.setting && !this.settingLoading && !this.settingSaving && (this.settingChanged || this.settingUnconfirmed);
+  }
+
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.settingForm.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
   }
 
   /** Thêm (row null) hoặc sửa một dòng cấu hình. */
@@ -267,6 +309,7 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
       if (this.canEditSetting) this.settingForm.markAllAsTouched();
       return;
     }
+    if (!this.settingForm.valid) { await this.revealErrors(); return; }
     const hotel = this.settingHotel;   // khách sạn của những ô người dùng đang sửa — mọi bước sau phải đúng khách sạn này
     this.settingSaving = true;
     this.settingNote = null;

@@ -19,35 +19,33 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M1: Trang «Cấu hình hoá đơn điện tử» — ba thẻ theo ĐÚNG thứ tự: Nhà cung cấp hoá đơn · Thiết lập · Bộ chuyển đổi đã cài ──
+  # ─── M1: Trang «Cấu hình hoá đơn điện tử» — bốn thẻ theo ĐÚNG thứ tự: Nhà cung cấp hoá đơn · Thiết lập · Nguồn tra cứu MST (thẻ riêng của EInvoice #41, không khai ở đây) · Bộ chuyển đổi đã cài (chỉ xem, đứng cuối). Dev chốt bản mẫu 2026-12-15 (decisions #41) ──
   # Đầu trang g-header: tiêu đề · Tải lại · Lịch sử (nút lõi; gồm cả đối tượng EInvoiceSetting) · Trợ giúp. KHÔNG nút thêm ở đầu trang.
   # Dải đỏ khi IsTestEnvironment: «Cấu hình nhà cung cấp đang ở chế độ Thử: hoá đơn phát hành lúc này đi vào môi trường thử của nhà cung cấp, không phải hoá đơn thật» (R-09-04-20).
   # HasEffectiveConfig = false ⇒ dải cảnh báo «Khách sạn chưa cấu hình nhà cung cấp hoá đơn điện tử; lập được nháp nhưng chưa ký và phát hành được» (R-09-04-42).
-  # Thẻ 1: tên khách sạn dưới tiêu đề; nút «Thêm cấu hình» (quyền Create) Ở ĐẦU THẺ; lưới phân trang 50 / 100, thứ tự cố định (R-09-04-40), không sắp, không hàng tìm, không chọn dòng, không Excel.
+  # Thẻ 1: tên khách sạn dưới tiêu đề; nút «Thêm cấu hình» (quyền Create) Ở ĐẦU THẺ; BẢNG GỌN (`g-simple-table dense`, không phân trang / ghim cột / cuộn ngang; FE xin MỘT trang cỡ tối đa 100, nhiều hơn thì dòng chú «Chỉ hiện n / tổng»), thứ tự cố định (R-09-04-40), không sắp, không hàng tìm, không chọn dòng, không Excel.
   #   Cột trạng thái = bốn giá trị FE tính từ isActive / isEffective / effectiveFrom: Đang hiệu lực · Chưa hiệu lực · Đã đóng · Tắt. Môi trường: «Thử» / «Thật» / «—» (coi là Thử). HasAdapter = false ⇒ biểu tượng cảnh báo cạnh mã (R-09-04-23).
-  #   Nút dòng: Sửa (quyền Edit) · Lịch sử (chỉ đối tượng EInvoiceProvider). KHÔNG Xoá, KHÔNG Kiểm tra kết nối (đợt sau).
-  # Thẻ 2 (form riêng, nút «Lưu thiết lập», quyền EditSetting): sáu ô, ghi chú mặc định; LateInvoiceWarnDays điền sẵn 3 ở lần đầu, xoá được (R-09-04-29); khoá nút khi chưa đổi.
+  #   Năm cột: Nhà cung cấp · «Mẫu số · Ký hiệu» · Môi trường · «Hiệu lực» (từ → đến; chưa có ngày đến thì «Từ …») · Trạng thái; địa chỉ kết nối / tên đăng nhập / số hoá đơn đã dùng chỉ ở hộp Sửa.
+  #   Nút dòng (icon hiện thẳng): Sửa (quyền Edit) · Lịch sử (chỉ đối tượng EInvoiceProvider). KHÔNG Xoá, KHÔNG Kiểm tra kết nối (đợt sau).
+  # Thẻ 2 (form riêng, nút «Lưu thiết lập», quyền EditSetting): sáu ô, ghi chú mặc định; LateInvoiceWarnDays điền sẵn 3 ở lần đầu, xoá được (R-09-04-29); khoá nút khi chưa đổi / thiếu quyền / đang xử lý; ô còn lỗi thì bấm Lưu hiện lỗi và nhảy tới ô (đợt 5). Hai công tắc có nhãn vi + en (khoá `-label`).
   # Lưu thiết lập (A-145, lessons #25): chụp khách sạn lúc bấm Lưu; sau mỗi `await` (đọc lại / PUT) trang đã huỷ / hộp «Bỏ thay đổi?» đang mở ⇒ dừng im lặng; khách sạn đã đổi ⇒ dừng, báo `einvoice-provider.hotelChanged`, nạp lại cả trang khi vòng Lưu xong. Làm mới tài khoản CÙNG khách sạn ⇒ không nạp lại (giữ chữ đang sửa).
-  # Thẻ 3 (bảng nhỏ chỉ xem, mỗi bộ một dòng): Nhà cung cấp · Kiểu phát hành (câu của khả năng 1) · Kiểm tra kết nối Có / Không · Xem file hoá đơn (câu của khả năng 20) · Số khoá riêng · nút «Xem khả năng» mở M5.
+  # Thẻ 4 (bảng gọn chỉ xem, đứng cuối, mỗi bộ một dòng; hai cột chữ dài xuống dòng, không cắt «…»; «Cập nhật lần cuối» của thẻ 2 nằm ở phụ đề thẻ): Nhà cung cấp · Kiểu phát hành (câu của khả năng 1) · Kiểm tra kết nối Có / Không · Xem file hoá đơn (câu của khả năng 20) · Số khoá riêng · nút «Xem khả năng» mở M5.
   - name: EInvoiceProviderPage
     type: settings-page
-    ui: { goal: "Xem và quản cấu hình nhà cung cấp, lưu thiết lập hoá đơn, xem bộ chuyển đổi.", emphasis: [providerCode, effectiveFrom], brief: "Ba thẻ theo thứ tự: lưới cấu hình có nút Thêm cấu hình ở đầu thẻ, form thiết lập có nút lưu riêng, bảng bộ chuyển đổi chỉ xem. Đầu trang không có nút thêm." }
+    ui: { goal: "Xem và quản cấu hình nhà cung cấp, lưu thiết lập hoá đơn, xem bộ chuyển đổi.", emphasis: [providerCode, effectiveFrom], brief: "Bốn thẻ theo thứ tự: bảng gọn cấu hình có nút Thêm cấu hình ở đầu thẻ, form thiết lập có nút lưu riêng, nguồn tra cứu MST, bảng bộ chuyển đổi chỉ xem đứng cuối. Đầu trang không có nút thêm." }
     uses: [GetOverview, SearchPaged, GetSetting, EditSetting, GetAdapters]
     nodes:
       - kind: child-grid
         title: "Nhà cung cấp hoá đơn"
         entity: EInvoiceProviderConfig
         columns:
-          - { field: providerCode, cell: text, sticky: true, width: 170 }
-          - { field: templateNo, cell: text, width: 120 }
+          - { field: providerCode, cell: text, width: 170 }
+          - { field: templateNo, cell: text, width: 120 }        # gộp một cột «Mẫu số · Ký hiệu» với seriesSymbol
           - { field: seriesSymbol, cell: text, width: 130 }
           - { field: environmentLabel, cell: category, key: invoiceEnvironments, width: 120 }
-          - { field: effectiveFrom, cell: dateTime, width: 170 }
+          - { field: effectiveFrom, cell: dateTime, width: 170 } # gộp một cột «Hiệu lực» (từ → đến) với effectiveTo
           - { field: effectiveTo, cell: dateTime, width: 170 }
           - { field: isEffective, cell: badge, width: 150 }
-          - { field: apiEndpoint, cell: text, width: 260, hidden: true }
-          - { field: apiUsername, cell: text, width: 180, hidden: true }
-          - { field: usedCount, cell: text, width: 180, hidden: true }
       - kind: form
         title: "Thiết lập hoá đơn điện tử"
         command: EditEInvoiceSettingCommand
@@ -61,12 +59,12 @@ screens:
 
   # ─── M2: Hộp cấu hình (dialog-lg, một hộp thêm + sửa) ──────────────────────
   # Đầu hộp: tiêu đề «Thêm cấu hình nhà cung cấp» / «Sửa cấu hình [mã] · [Mẫu số] [Ký hiệu]», nút Lịch sử khi sửa. Dải thông tin khi dòng đã dùng.
-  # Nhóm «Kết nối»: Nhà cung cấp* · Môi trường* (không chọn sẵn) · Mẫu số* · Ký hiệu* · Địa chỉ kết nối* (cả hàng) · Tên đăng nhập · Khoá · Hiệu lực từ* (ngày giờ, điền sẵn hiện tại) · Hiệu lực đến + Đang hoạt động chỉ khi sửa.
+  # Ba nhóm (đợt 5, dev duyệt 2026-12-09 «ok duyệt, làm đi»: ô bắt buộc trước, ô ít dùng xuống cuối). Nhóm «Kết nối»: Nhà cung cấp* | Môi trường* (không chọn sẵn) → Mẫu số* | Ký hiệu* | Hiệu lực từ* (ngày giờ, điền sẵn hiện tại) → Địa chỉ kết nối* (cả hàng) → Tên đăng nhập | Khoá. Nhóm «Tuỳ chọn khác» (CHỈ khi sửa, đứng cuối, sau «Khoá riêng»): Hiệu lực đến (+ «Bỏ ngày kết thúc») | Đang hoạt động.
   # Nhóm «Khoá riêng của [Nhà cung cấp]»: ô dựng ĐỘNG theo khoá của bộ chuyển đổi (GetAdapters + GetById.keys), nhãn = KeyName; ba bộ thật hiện toàn khoá chữ, SIMULATOR không có khoá riêng. Từ vựng khung không diễn đạt ô động nên khai một field `keys`.
   # Ô khoá: trống kèm «Đã đặt» / «Chưa đặt»; nút «Xoá giá trị» khi được xoá; để trống gửi null (R-09-04-9). Thêm: điền sẵn defaultValue của khoá. Đổi nhà cung cấp ⇒ ô khoá riêng đổi theo, giá trị bộ cũ bỏ.
   # Danh sách ô «Nhà cung cấp» lấy từ GetAdapters (kèm mã đang lưu nếu mất bộ) — gồm cả SIMULATOR (#34, đứng cuối); FE lọc theo Môi trường (decisions #33): Môi trường = «Thật» ⇒ bỏ SIMULATOR khỏi danh sách; đang chọn SIMULATOR mà đổi sang «Thật» ⇒ xoá chọn, báo dưới ô Nhà cung cấp «simulatorRealCleared» (ô đang khoá theo LockedFields thì giữ); máy chủ vẫn chặn SIMULATOR_REAL_ENVIRONMENT (field EnvironmentLabel ⇒ lỗi dưới ô Môi trường). Ô «Môi trường»: hai mục cố định «Thử» / «Thật» do FE khai (chữ vi / en), không đọc categoryData.
   # Ô khoá theo LockedFields khi dòng đã dùng (R-09-04-16). Một RequestId mỗi ý định; giữ khi chưa rõ kết quả; mới sau OK / ERR-STATE (R-09-04-33). Dấu «chưa chạm Hiệu lực từ» là hằng mặc định (không mang phút điền sẵn).
-  # Lỗi chặn của máy chủ ở ghi chú đầu thân; lỗi gắn field của ô chữ / ô mật khẩu / ô Môi trường hiện dưới ô. Chân hộp: Lưu · Đóng. KHÔNG Xoá, KHÔNG «Lưu và thêm mới».
+  # Lỗi chặn của máy chủ ở ghi chú đầu thân; lỗi gắn field của ô chữ / ô mật khẩu / ô Môi trường hiện dưới ô. Chân hộp: Lưu · Đóng; Lưu chỉ khoá khi đang xử lý / thiếu quyền, ô còn lỗi thì bấm Lưu hiện đủ lỗi và nhảy tới ô sai đầu tiên. KHÔNG Xoá, KHÔNG «Lưu và thêm mới».
   - name: EInvoiceProviderForm
     type: form-dialog
     ui: { goal: "Thêm cấu hình nhà cung cấp mới hoặc sửa dòng đang chọn.", emphasis: [providerCode, environmentLabel, effectiveFrom], brief: "Khoá bí mật là ô mật khẩu luôn mở trống, không bao giờ đổ giá trị đã lưu; để trống là giữ, nút Xoá giá trị là xoá. Ô khoá riêng dựng theo nhà cung cấp đang chọn, mở trống, tắt tự điền." }
@@ -80,16 +78,18 @@ screens:
         title: "Kết nối"
         nodes:
           - [ { field: providerCode, control: select, key: providerOptions }, { field: environmentLabel, control: select, key: invoiceEnvironments } ]
-          - [ { field: templateNo, control: text }, { field: seriesSymbol, control: text } ]
+          - [ { field: templateNo, control: text }, { field: seriesSymbol, control: text }, { field: effectiveFrom, control: datetime } ]
           - { field: apiEndpoint, control: text }
           # apiSecret: MẬT KHẨU, chỉ đi vào (write-only); không có trong DTO đọc — đừng nối giá trị.
           - [ { field: apiUsername, control: text }, { field: apiSecret, control: password } ]
-          - [ { field: effectiveFrom, control: datetime }, { field: effectiveTo, control: datetime, visibleWhen: edit } ]
-          - { field: isActive, control: toggle, visibleWhen: edit }
       - kind: form
         title: "Khoá riêng của nhà cung cấp"
         nodes:
           - { field: keys, control: text }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          - [ { field: effectiveTo, control: datetime, visibleWhen: edit }, { field: isActive, control: toggle, visibleWhen: edit } ]
 
   # ─── M5: Hộp bảng khả năng (detail-dialog xl, chỉ đọc, footer Đóng) ────────
   # Tiêu đề «Khả năng của [mã]»; bảng hai cột (mục · khai báo) 20 mục; mục không có = câu chung chữ mờ. KHÔNG hiện mức bằng chứng (UI-09-04-9).

@@ -1,6 +1,6 @@
 ---
 module: EInvoiceProvider
-trang_thai: no            # no | dang-lam | da-tra
+trang_thai: dang-lam      # no | dang-lam | da-tra
 ghi_ngay: 2026-11-28
 tra_ngay:                 # điền khi da-tra
 ---
@@ -11,13 +11,14 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| M2 — Hộp thêm / sửa cấu hình nhà cung cấp | form-dialog `dialog-lg` | 9 ô chung + tới 5 khoá riêng đổi theo nhà cung cấp · 2 nhóm · ô phụ thuộc: khoá ô khi dòng đã dùng, trạng thái «Đã đặt» / «Xoá giá trị» · 0 lưới con | ô phụ thuộc, ≥ 5 ô và ≥ 2 nhóm | `FE/src/app/features/main/einvoice-provider/form/einvoice-provider-form.component.{ts,html}` |
-| M1 — Trang cấu hình hoá đơn điện tử | `settings-page` ba thẻ | lưới cấu hình + form thiết lập 6 ô + bảng khả năng | trang nhiều nhóm | `FE/src/app/features/main/einvoice-provider/einvoice-provider.component.{ts,html}` · bảng khả năng `capability/` |
+| M2 — Hộp thêm / sửa cấu hình nhà cung cấp | form-dialog `dialog-lg` | 9 ô chung + tới 5 khoá riêng đổi theo nhà cung cấp · 3 nhóm (Kết nối · Khoá riêng · Tuỳ chọn khác khi Sửa) · ô phụ thuộc: khoá ô khi dòng đã dùng, trạng thái «Đã đặt» / «Xoá giá trị» · 0 lưới con | ô phụ thuộc, ≥ 5 ô và ≥ 2 nhóm | `FE/src/app/features/main/einvoice-provider/form/einvoice-provider-form.component.{ts,html}` |
+
+> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). Còn nợ: M2 và hộp Bảng khả năng.
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
 Ghi 2026-11-28 sau lượt FE; chưa xem trên trình duyệt.
 1. M1 thẻ Thiết lập: dòng «Cập nhật lần cuối» không có «bởi [tên]» — hợp đồng chỉ trả `updatedUser` (Id), không trả tên.
-2. M1 thẻ Bộ chuyển đổi: cột «Kiểu phát hành» và «Xem file hoá đơn» hiện nguyên câu mô tả khả năng (1) / (20) thay vì «một bước / hai bước», «Có / Không» — bảng khả năng không có cờ cấu trúc cho hai mục này.
+2. M1 thẻ Bộ chuyển đổi: cột «Kiểu phát hành» và «Xem file hoá đơn» vẫn là câu mô tả khả năng (1) / (20) (nay xuống dòng, không cắt «…») thay vì «một bước / hai bước», «Có / Không» — bảng khả năng không có cờ cấu trúc cho hai mục này.
 3. M2: mọi khoá riêng là ô chữ (chưa dựng ô số / công tắc theo `dataType`; ba bộ hiện khai toàn khoá chữ). Trạng thái «Đã đặt» / «Chưa đặt» nằm ở ghi chú dưới ô, chưa cạnh ô.
 4. M2: lỗi của máy chủ ở ô chọn và ô ngày giờ hiện ở ghi chú đầu hộp (control lõi không vẽ lỗi máy chủ dưới ô).
 5. M3: danh sách hoá đơn đã ký chưa phát hành là câu chữ trong hộp xác nhận của lõi, chưa phải `g-note` riêng cuộn được.

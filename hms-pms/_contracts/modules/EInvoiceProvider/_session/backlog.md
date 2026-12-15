@@ -16,6 +16,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Chỉ mục cho câu đếm mức thuế của khung «chưa ánh xạ» (`TransactionRepository.CountRevenueByTaxRateAsync`: lọc HotelId · Nature · Page, nhóm TaxRate): đo trên dữ liệu lớn trước rồi mới đề xuất; lượt này KHÔNG đổi DDL · FIX · sql
 - [ ] Ghi nợ A-140: ApiEndpoint nhận được chuỗi query chứa token (vd ?token=…) và lưu rõ, hiện ở nhật ký / lưới — mặc định KHÔNG chặn; khi chặn: từ chối query có khoá dạng token / key / secret hoặc chuyển sang ô khoá mã hoá · VIBE · BE+FE
 - [ ] A-140 review (lessons #13): EditEInvoiceSettingCommand.LateInvoiceWarnDays là int? KHÔNG [Required] (trống = tắt cảnh báo — R-09-04-29) ⇒ client bỏ trường cũng lặng lẽ tắt cảnh báo; FE luôn gửi đủ. Khi sửa: tách «trống có chủ đích» khỏi «thiếu trường» (vd cờ riêng hoặc [Required] + giá trị 0 = tắt) · VIBE · BE+FE.
+- [x] UI/UX đợt 5 (2026-12-09): hộp nhà cung cấp — bắt buộc trước, «Tuỳ chọn khác» khi Sửa; sửa nhãn hai công tắc; Lưu thiết lập không khoá theo lỗi ô — decisions #38.
 - [x] Review 2026-12-15 «Ánh xạ mức thuế» (dev chốt sửa hết 2026-12-15): trang cuộn dọc ở 1366×768 vì lưới cao cố định 700px (`isAutoHeightTable = false`, thiếu `fitContent`) · FIX · FE
 - [x] Review 2026-12-15: hai nút tải lại (đầu trang và đầu cột hành động) — bỏ nút đầu trang (F-09-05 M1 còn ghi «Tải lại») · VIBE · FE+spec
 - [x] Review 2026-12-15: mã kỹ thuật trên màn (`Percent8`, `KCT_KhongChiuThue`, `KKKNT_KhongKeKhai`) ở lưới, ô chọn, cảnh báo 0% — dùng tên đọc được; đổi R-09-05-23 / UI-09-05-7 · VIBE · FE+spec
