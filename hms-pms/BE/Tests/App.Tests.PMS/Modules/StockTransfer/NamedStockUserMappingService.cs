@@ -28,6 +28,12 @@ public sealed class NamedStockUserMappingService(Dictionary<int, string> display
                 dto.CreatedUserObject = new MinApplicationUserDTO { Id = dto.CreatedUser, DisplayName = name };
         }
 
+        foreach (var dto in dtos.OfType<StockReceiptDTO>())
+        {
+            if (displayNames.TryGetValue(dto.CreatedUser, out var name))
+                dto.CreatedUserObject = new MinApplicationUserDTO { Id = dto.CreatedUser, DisplayName = name };
+        }
+
         return Task.CompletedTask;
     }
 }

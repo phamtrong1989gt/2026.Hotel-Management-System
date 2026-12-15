@@ -1,0 +1,38 @@
+<!-- stock-receipt.component.html — M1 «Danh sách phiếu nhập kho» (list, chỉ đọc + lập / huỷ qua hộp; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (tab «Phiếu nhập»), hàng chip Trạng thái = <g-status-chips> của LÕI
+     nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip), chỉ khi có quyền Index (Count cùng quyền). Ô lọc cột do LÕI vẽ theo `col.find` (ô ngày = nút khoảng gọn; KHÔNG vẽ chữ lỗi dưới ô lọc).
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Kho (kèm «(đã ngừng)») · Sản phẩm «A, B +N»; cột khác vẽ <g-cell>. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="stock-receipt.emptyFiltered" actionLabel="stock-receipt.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="post_add" title="stock-receipt.empty" [actionLabel]="hasRole(roleKey.Create) ? 'stock-receipt.receive' : ''" (action)="openForm()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('warehouseId') {
+      <span [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>
+    }
+    @case ('productId') {
+      <span [attr.title]="productsText(element)">{{ productsText(element) || '—' }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'post_add'" />
+    <app-stock-tabs page="receipt" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock-receipt.chipsLabel" ariaKey="stock-receipt.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock-receipt.loadError.title" errorDescription="stock-receipt.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

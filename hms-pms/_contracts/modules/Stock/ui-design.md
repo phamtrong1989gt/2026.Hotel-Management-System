@@ -11,10 +11,12 @@
 | 4 | Chứng từ (Phiếu chuyển / Phiếu kiểm kê / Giao dịch) bấm mở được khi có quyền; nhập tay «—». | dev duyệt 2026-12-13 | đã sửa |
 | 5 | Giờ ghi và người ghi thấy được mặc định, cả ở màn 1366 không phải cuộn ngang: cột «Người ghi» hai dòng (tên · dd/MM/yyyy HH:mm); «Ghi lúc» ẩn mặc định, bật ở Cấu hình cột; cấu hình cột đã lưu không làm mất cột mới. (2026-12-13 dev duyệt «Ghi lúc» + «Người ghi» hiện; cách hiện hai dòng là mặc định đã báo dev 2026-12-14, CHỜ phản hồi.) | dev duyệt 2026-12-13; vòng sửa 2026-12-14 | đã sửa |
 | 6 | Màn «Tồn kho» có nút trang «Nhập kho» (chính); tiêu đề cột «Tồn». | dev duyệt 2026-12-13 | đã sửa |
-| 7 | Hộp Nhập kho có nút «Nhập và nhập tiếp»: giữ hộp và Kho, xoá Sản phẩm / Số lượng / Ghi chú. | chat dev 2026-12-13 «ok làm đi, thêm cả nút Nhập và nhập tiếp» | đã sửa |
+| 7 | Hộp Nhập kho có nút «Nhập và nhập tiếp»: giữ hộp và Kho, xoá Sản phẩm / Số lượng / Ghi chú. | chat dev 2026-12-13 «ok làm đi, thêm cả nút Nhập và nhập tiếp» | đã sửa; từ 2026-12-15 hộp nhập một sản phẩm bị thay bằng phiếu nhiều dòng (dòng 12), nút này không còn |
 | 8 | Kiểm toàn vẹn kho: không hiện mã kỹ thuật; không có nút «Làm mới» trùng biểu tượng làm mới của lưới. | dev duyệt 2026-12-13 | đã sửa |
 | 9 | Cột số canh phải ở các lưới kho và lưới Chuyển kho. | dev duyệt 2026-12-13 | đã sửa |
 | 10 | Menu trang của Sổ biến động có «Phiếu kiểm kê». | dev duyệt 2026-12-13 | đã sửa |
+| 11 | Tồn kho: không còn hàng ba ô phía trên bảng. Cột «Kho» luôn hiện, ô lọc ở đầu cột chọn MỘT trong: cộng tất cả kho (mặc định) · tách từng kho · một kho (bỏ công tắc «Xem theo từng kho», bỏ cộng riêng vài kho). Ngày tra thành ô lọc của cột «Tồn đến ngày». Dev chọn trên hai hình vẽ chữ, không dựng bản mẫu `features/sample`. | chat dev 2026-12-15 | đã sửa |
+| 12 | Nhập kho là PHIẾU nhiều dòng có danh sách, không nhập từng sản phẩm một: gõ từng dòng (tìm sản phẩm → số lượng → Enter); bấm «Nhập kho» là vào kho ngay, sai thì «Huỷ phiếu» (ghi dòng đối ứng, không xoá); thêm ô «Nhà cung cấp» gõ tay, không giá / số hoá đơn. | chat dev 2026-12-15 | dev chốt trên bản mẫu 2026-12-15 («ok làm thật đi»); đã sửa lớp kiến trúc (F-12-03, A-197: đảo R-12-03-20, nới R-12-03-19); màn thật đã dựng 2026-12-15 ở `features/main/stock-receipt` (M9 danh sách · M10 hộp Nhập kho · M11 xem / huỷ; tab «Phiếu nhập»), bản mẫu `features/sample/stock-receipt` đã xoá, hộp nhập một sản phẩm `stock/receive` đã bỏ; sau khi huỷ hộp xem GIỮ MỞ và hiện «Đã huỷ» |
 
 ## Quy ước chung đã chốt (áp cho phần chạm tới)
 - Ô lọc chọn ở cột / Bộ lọc nâng cao: danh sách nạp sẵn (không tìm qua API, mở ra phải có mục); do lõi vẽ; chữ lựa chọn = tên (trùng mới kèm mã).

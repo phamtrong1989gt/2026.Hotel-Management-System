@@ -20,6 +20,7 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder.ToTable("StockMovement", "dbo");
 
         builder.HasIndex(x => new { x.Type, x.ReferenceTransactionItemId }).IsUnique().HasFilter("[ReferenceTransactionItemId] IS NOT NULL").HasDatabaseName("UX_StockMovement_Type_ReferenceTransactionItemId");
+        builder.HasIndex(x => new { x.StockReceiptId, x.ProductId, x.Type }).IsUnique().HasFilter("[StockReceiptId] IS NOT NULL").HasDatabaseName("UX_StockMovement_StockReceiptId_ProductId_Type");   // F-12-03 R-12-03-27: mỗi (phiếu, sản phẩm) tối đa một Import và một Export
         builder.HasIndex(x => new { x.HotelId, x.WarehouseId, x.ProductId, x.Date }).HasDatabaseName("IX_StockMovement_HotelId_WarehouseId_ProductId_Date");
         builder.HasIndex(x => new { x.HotelId, x.ProductId, x.Date }).HasDatabaseName("IX_StockMovement_HotelId_ProductId_Date");
         builder.HasIndex(x => new { x.HotelId, x.Date }).HasDatabaseName("IX_StockMovement_HotelId_Date");

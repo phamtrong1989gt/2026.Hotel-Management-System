@@ -1,6 +1,6 @@
 <!-- stock.component.html — M1 «Danh sách tồn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (UI-12-01-1 — g-header giữ nút trang: nợ UI/UX, ui-debt.md).
-     Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Cụm tham số VW-13 (Ngày tra · Kho · Xem theo từng kho) là hàng riêng
-     dưới chip (UI-12-01-7), ô cỡ sm (UL6). #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột khác vẽ <g-cell-find> mặc định.
+     Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Tham số VW-13 nằm ở hàng lọc (UI-12-01-7).
+     #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột Kho = ô chọn một (cộng / tách / một kho); cột Tồn = ô Ngày tra; cột khác vẽ <g-cell-find> mặc định.
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (tối đa 3 chữ số lẻ, không đệm số 0) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
@@ -18,7 +18,7 @@
       </div>
     }
     @case ('warehouseName') {
-      <span [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>
+      <span [class.g-text--muted]="!rowWarehouseId(element)" [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>
     }
     @case ('stock') {
       <span class="g-text--strong">{{ stockText(element.stock) }}</span>
@@ -40,6 +40,12 @@
       <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="levelOptions"
         [ngModel]="levelValue" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
     }
+    @case ('warehouseName_find') {
+      <g-cell-find [col]="col" [value]="warehouseChoice" (valueChange)="setWarehouseChoice($event)" [search]="runSearch" />
+    }
+    @case ('stock_find') {
+      <g-cell-find [col]="col" [value]="asOfDateValue" (valueChange)="setAsOfDate($event)" [search]="runSearch" />
+    }
     @default {
       <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
         [params]="params" [paramKey]="findKey(col)"></g-cell-find>
@@ -57,15 +63,6 @@
     @if (hasRole(roleKey.Index)) {
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock.chipsLabel" ariaKey="stock.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
-    <!-- Cụm tham số = lưới 3 cột của lõi (g-form-row--3): trước đây cụm flex-wrap khiến mỗi ô chiếm trọn một dòng (UI/UX đợt 4, 2026-12-09). -->
-    <div class="g-form-row g-form-row--3">
-      <ct-date class="input-sm mb-0" label="stock.asOfDate" [ngModel]="asOfDateValue" (ngModelChange)="setAsOfDate($event)" />
-      <ct-select-for-storage class="input-sm mb-0" label="stock.warehouseFilter" placeholder="stock.allWarehouses" [multiline]="true" [isNumber]="true"
-        valueField="id" nameField="name" [dataSource]="warehouseFilterOptions" [ngModel]="warehouseValue" (ngModelChange)="setWarehouses($event)"></ct-select-for-storage>
-      <div class="g-cluster">
-        <ct-slide-toggle label="stock.byWarehouse" [ngModel]="byWarehouse" (ngModelChange)="setByWarehouse($event)" />
-      </div>
-    </div>
     @if (showFutureHint) {
       <p class="g-field__note g-m-0">{{ 'stock.futureHint' | translate }}</p>
     }

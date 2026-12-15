@@ -45,6 +45,19 @@ public sealed class StockRulesTests
         => Assert.Equal(expected, StockRules.Operation(type, isAuto, transferId, itemQuantity));
 
     [Theory]
+    [InlineData(EStockMovementType.Import, EStockOperation.Receive)]            // dòng Nhập của phiếu nhập
+    [InlineData(EStockMovementType.Export, EStockOperation.ReceiptCancelled)]   // dòng Xuất đối ứng của huỷ phiếu nhập (R-12-03-28)
+    [InlineData(EStockMovementType.Adjustment, null)]
+    public void Operation_DongCuaPhieuNhap(EStockMovementType type, EStockOperation? expected)
+        => Assert.Equal(expected, StockRules.Operation(type, false, null, null, stockReceiptId: 5));
+
+    [Theory]
+    [InlineData(EStockMovementType.Import)]
+    [InlineData(EStockMovementType.Export)]
+    public void OperationGroupOf_DongCuaPhieuNhap_ThuocNhomNhapHang(EStockMovementType type)
+        => Assert.Equal(EStockOperationGroup.Receive, StockRules.OperationGroupOf(false, false, type, isReceipt: true));
+
+    [Theory]
     [InlineData(true, false, EStockMovementType.Export, EStockOperationGroup.Sale)]
     [InlineData(false, true, EStockMovementType.Import, EStockOperationGroup.Transfer)]
     [InlineData(false, false, EStockMovementType.Adjustment, EStockOperationGroup.Count)]

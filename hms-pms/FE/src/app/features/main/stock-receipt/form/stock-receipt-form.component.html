@@ -1,0 +1,74 @@
+<!-- form/stock-receipt-form.component.html — M2 «Hộp Phiếu nhập kho» (form-dialog create, dialog-xl; dev duyệt bản mẫu 2026-12-15). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối · không có quyền · lỗi nạp ngữ cảnh + «Thử lại» ·
+     chưa có ngày hệ thống · chưa có kho · dòng «Ngày ghi sổ». Ba nhóm `section.g-fg`: Thông tin phiếu (Kho · Nhà cung cấp) → Hàng nhập (tìm · SL · Enter, bảng dòng) → Tuỳ chọn khác (Ghi chú).
+     Footer: «N sản phẩm» bên trái, «Nhập kho» + «Đóng», `[jumpToInvalid]` (nút luôn bấm được; thiếu ô ⇒ lõi hiện lỗi + nhảy tới ô lỗi đầu); không Xoá, không «Lưu và thêm mới». KHÔNG hộp xác nhận trước khi lưu. -->
+<g-dialog-header [data]="data" [title]="'stock-receipt.modal-create' | translate" icon="add_box" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <!-- NOFIELD-OK: câu từ chối của cả lệnh (ngày hệ thống, khoá bận, dòng sai, lỗi ghi), không thuộc ô nào -->
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (!canReceive) {
+      <p class="g-note g-note--warn"><mat-icon>lock</mat-icon><span class="g-note__body">{{ 'stock-receipt.noPermission' | translate }}</span></p>
+    }
+    <!-- NOFIELD-OK: không đọc được ngày hệ thống, kho và sản phẩm, kèm nút «Thử lại» -->
+    @if (contextState === 'failed') {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <span class="g-note__body">{{ 'stock-receipt.contextFailed' | translate }}</span>
+        <g-button type="text" size="sm" icon="refresh" (click)="loadContext()">{{ 'stock-receipt.retry' | translate }}</g-button>
+      </div>
+    }
+    @if (contextState === 'ready' && !systemDate) {
+      <p class="g-note g-note--warn"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-receipt.noSystemDate' | translate }}</span></p>
+    }
+    @if (contextState === 'ready' && warehouseOptions.length === 0) {
+      <p class="g-note g-note--warn"><mat-icon>warehouse</mat-icon><span class="g-note__body">{{ 'stock-receipt.noWarehouse' | translate }}</span></p>
+    }
+    <!-- Ngày ghi sổ = ngày hệ thống (máy chủ tự gán, không có ô) ⇒ dòng chữ; dòng vô hình khi đang nạp để hộp không nhảy. -->
+    @if (contextState === 'loading') {
+      <div class="g-note is-invisible" aria-hidden="true"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock-receipt.postingDate' | translate: { date: '' } }}</span></div>
+    }
+    @if (systemDate) {
+      <div class="g-note" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock-receipt.postingDate' | translate: { date: postingDateText } }}</span></div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">assignment</mat-icon><span>{{ 'stock-receipt.sectionHeader' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--4">
+        <ct-field class="g-col-2" type="select" [options]="controlOptions.warehouseId" [dataSource]="warehouseOptions" valueField="id" nameField="name" />
+        <ct-field class="g-col-2" type="text" [options]="controlOptions.supplierName" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'stock-receipt.sectionLines' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--4">
+        <div class="g-col-2" data-pick (keydown.enter)="pickFirst($event)" (input)="onSearchTyped($event)">
+          <ct-autocomplete class="g-w-100" [options]="controlOptions.pickId" [dataSource]="suggestions" valueField="id" nameField="displayName"
+                           [placeholder]="'stock-receipt.productPlaceholder' | translate" (change)="onPicked($event)" />
+        </div>
+        <div data-qty (keydown.enter)="addFromEnter($event)">
+          <ct-money [options]="controlOptions.pickQuantity" [maxDecimals]="3" [allowNegative]="true" [currency]="pickedUnit" />
+        </div>
+        <div>
+          <g-button type="outlined" shape="pill" icon="add" (click)="addLine()">{{ 'stock-receipt.addLine' | translate }}</g-button>
+        </div>
+      </div>
+      @if (notice) { <p class="g-field__note g-field__note--warn g-m-0" role="status">{{ notice }}</p> }
+      <app-stock-receipt-lines [lines]="lines" [options]="options" [highlight]="highlight" emptyText="stock-receipt.emptyLines" (remove)="removeLine($event)" (done)="focusPicker()" />
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'stock-receipt.sectionOther' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <ct-textarea [options]="controlOptions.note" [rows]="2">
+          <mat-hint align="end">{{ noteLength }}/500</mat-hint>
+        </ct-textarea>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-receipt.receive' | translate" saveIcon="add_box" [hideSaveNew]="true" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)">
+  <span ng-left class="g-text--muted" role="status">{{ summary }}</span>
+</g-dialog-footer>

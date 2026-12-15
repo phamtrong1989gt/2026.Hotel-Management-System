@@ -368,6 +368,11 @@ public static class PmsModule
         services.AddScoped<IStockTransferRowLock>(sp => (IStockTransferRowLock)sp.GetRequiredService<IStockTransferRepository>());
         services.AddRoleService<IStockTransferService, StockTransferService>(RepositoryRole.Operational);
 
+        // ── MOD-12 · F-12-03 Phiếu nhập kho (StockReceipt; A-197) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockMovementRepository, IStockTransferRowLock (một chỗ SQL khoá TX-13), IProductRepository, IWarehouseRepository,
+        // IUnitRepository, IHotelRepository, ICommandRequestRepository, IEventPublisher, ITimeSystemView. THÊM: repository phiếu + dịch vụ (ILogService / ITransactionExecutor ⇒ AddRoleService). Thay API Stock/Receive một sản phẩm.
+        services.AddRoutedRepository<IStockReceiptRepository, StockReceiptRepository>(RepositoryRole.Operational);
+        services.AddRoleService<IStockReceiptService, StockReceiptService>(RepositoryRole.Operational);
+
         // ── MOD-12 · F-12-01 / 02 / 03 / 05 Kho (Stock; module #38, A-118) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockMovementRepository, IStockTransferRowLock (#40 — một chỗ SQL khoá TX-13),
         // IProductRepository, IWarehouseRepository, IUnitRepository, IHotelRepository, ITransaction(Item)Repository, IServiceRepository, IStockCountRepository, INightAuditLogRepository, ICommandRequestRepository, IEventPublisher, ITimeSystemView.
         // THÊM: StockSetting (model + repository, F-12-06 #39 dùng) · bộ thu vướng + 4 kiểm GATE-05 (NA-21 / 27 / 28 / 29 của MOD-12) + 1 kiểm GATE-06 · bên nhận K59 IFolioStockSink (FolioService nhận qua tham số tuỳ chọn) · dịch vụ (ILogService / ITransactionExecutor ⇒ AddRoleService).

@@ -13,7 +13,6 @@ tra_ngay:                 # điền khi da-tra
 |---|---|---|---|---|
 | M1 — Danh sách tồn kho | list | 7 cột · hàng chip 6 · cụm tham số 3 ô (Ngày tra · Kho · công tắc) · cột Kho hiện theo công tắc · hàng tab chung | nhiều vùng trên lưới, tab chung | `FE/src/app/features/main/stock/stock.component.{ts,html}` |
 | M2 — Sổ biến động | list | 9 cột (2 ẩn) · chip 4 nhóm Nghiệp vụ · 5 ô lọc cột | hàng tab chung | `…/stock/movement/stock-movement.component.{ts,html}` |
-| M4 — Hộp Nhập kho | form-dialog `dialog-md` | 5 ô · 2 nhóm · dải tồn phụ thuộc (sản phẩm, kho, số lượng) | ô phụ thuộc, dải tồn | `…/stock/receive/stock-receive-form.component.{ts,html}` |
 | M5 / M7 — Đối soát kho (2 tab con) | list ×2 | 12 / 9 cột · hàng tab chung + tab con · ô Ngày kiểm khoá theo ô lọc | tab trong trang | `…/stock/reconciliation/*`, `…/stock/integrity/*` |
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
@@ -29,7 +28,6 @@ tra_ngay:                 # điền khi da-tra
 
 ## Gợi ý sớm
 - Thanh tab thay tiêu đề trang: cần `g-header` nhận khe tiêu đề (hoặc hàng nút trang đứng riêng) — việc lõi, ghi backlog.
-- Dải tồn M4: đổi tông cả dải khi vẫn âm (hiện chỉ đổi màu giá trị + dòng ghi chú).
 
 ## Trả nợ
 1. `/ui-design Stock --tra-no` → viết `ui-design.md`; `trang_thai: dang-lam`.

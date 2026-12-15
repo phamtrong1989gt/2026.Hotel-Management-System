@@ -5,6 +5,7 @@
     "modal-create": "Nhập kho",
     "tabs": {
       "inventory": "Tồn kho",
+      "receipt": "Phiếu nhập",
       "movement": "Sổ biến động",
       "transfer": "Chuyển kho",
       "reconciliation": "Đối soát kho",
@@ -14,7 +15,7 @@
     "productName": "Sản phẩm",
     "warehouseName": "Kho",
     "unitName": "Đơn vị tính",
-    "stock": "Tồn",
+    "stock": "Tồn đến ngày",
     "minimumInventory": "Tối thiểu",
     "maximumInventory": "Tối đa",
     "level": "Tình trạng",
@@ -38,10 +39,9 @@
     "noSystemDate": "Khách sạn chưa có ngày hệ thống",
     "chipsLabel": "Lọc theo tình trạng",
     "chipAria": "{{name}}: {{count}} sản phẩm",
-    "asOfDate": "Ngày tra",
-    "warehouseFilter": "Kho",
     "allWarehouses": "Tất cả kho",
-    "byWarehouse": "Xem theo từng kho",
+    "warehouseSum": "Cộng tất cả kho",
+    "warehouseSplit": "Tách từng kho",
     "futureHint": "Chưa có biến động sau ngày hệ thống; tồn hiện là tồn hiện tại.",
     "thresholdNote": "Ngưỡng là của sản phẩm.",
     "empty": "Khách sạn chưa có sản phẩm theo dõi kho.",
@@ -53,21 +53,19 @@
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
     "viewMovement": "Xem biến động",
-    "receive": "Nhập kho",
-    "receiveNext": "Nhập và nhập tiếp",
     "transfer": "Chuyển kho",
     "count": "Kiểm kê",
     "view": "Xem",
     "viewStock": "Xem tồn",
     "viewTransaction": "Xem giao dịch",
     "viewTransfer": "Xem phiếu chuyển kho",
+    "viewReceipt": "Xem phiếu nhập",
     "countSlips": "Phiếu kiểm kê",
     "viewCount": "Xem phiếu kiểm kê",
     "noTransaction": "Không tìm thấy giao dịch nguồn của dòng kho này",
     "openFix": "Mở chỗ sửa",
     "close": "Đóng",
     "retry": "Thử lại",
-    "useNewDate": "Dùng ngày mới",
     "systemUser": "Hệ thống",
     "unknownUser": "Không xác định",
     "cancelledPage": "Đã huỷ",
@@ -91,7 +89,8 @@
       "4": "Huỷ trả hàng",
       "5": "Chuyển đi",
       "6": "Chuyển đến",
-      "7": "Kiểm kê"
+      "7": "Kiểm kê",
+      "8": "Huỷ nhập"
     },
     "operationGroups": {
       "0": "Nhập hàng",
@@ -101,6 +100,7 @@
     },
     "documents": {
       "transfer": "Phiếu chuyển #{{id}}",
+      "receipt": "Phiếu nhập #{{id}}",
       "count": "Phiếu kiểm kê #{{id}}",
       "transaction": "Giao dịch #{{id}}"
     },
@@ -169,43 +169,10 @@
       "loadError": "Không tải được dòng kho",
       "loadErrorHint": "Kiểm tra kết nối rồi thử lại."
     },
-    "form": {
-      "productId": "Sản phẩm",
-      "warehouseId": "Kho",
-      "quantity": "Số lượng",
-      "note": "Ghi chú"
-    },
-    "productPlaceholder": "Chọn sản phẩm",
-    "productSearch": "Gõ mã hoặc tên sản phẩm",
-    "sectionGoods": "Hàng nhập",
-    "sectionOther": "Tuỳ chọn khác",
-    "postingDate": "Ngày ghi sổ {{date}} (ngày hệ thống)",
-    "stockCurrent": "Tồn hiện tại ở {{warehouse}}",
-    "stockAfter": "Tồn sau nhập",
-    "stillNegative": "Kho này vẫn âm sau khi nhập.",
-    "openingHint": "Sản phẩm chưa có biến động kho; lần nhập này là tồn đầu kỳ.",
-    "stockFailed": "Không đọc được tồn kho",
-    "contextFailed": "Không tải được ngày hệ thống và danh sách kho",
-    "saveFailed": "Không nhập kho được, vui lòng thử lại",
-    "success": "Đã nhập {{quantity}} {{unit}} {{product}} vào {{warehouse}}",
-    "saved": "Đã nhập kho",
-    "duplicate": {
-      "same": "Lần nhập này đã được ghi ở lần gửi trước: {{quantity}} {{unit}} {{product}} vào {{warehouse}} ngày {{date}}. Không ghi thêm.",
-      "check": "Lần gửi trước đã được ghi: {{quantity}} {{unit}} {{product}} vào {{warehouse}} ngày {{date}}. Nội dung đang nhập CHƯA được ghi thêm; kiểm tra tồn rồi bấm «Nhập kho» nếu vẫn cần nhập.",
-      "unknown": "Lần gửi trước đã được ghi. Nội dung đang nhập CHƯA được ghi thêm; kiểm tra sổ biến động trước khi nhập tiếp."
-    },
     "err": {
-      "productRequired": "Vui lòng chọn sản phẩm.",
-      "warehouseRequired": "Vui lòng chọn kho.",
-      "quantityPositive": "Số lượng nhập phải lớn hơn 0",
-      "quantityTooLarge": "Số lượng nhập tối đa 9.999.999,999",
-      "quantityScale": "Số lượng nhập tối đa 3 chữ số thập phân",
-      "noteTooLong": "Ghi chú tối đa 500 ký tự.",
       "range": "Từ ngày không được lớn hơn Đến ngày."
     },
     "helpTitle": "Tồn kho",
-    "helpBody": "Kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá.",
-    "warehouseId": "Kho",
-    "expectedDate": "Ngày"
+    "helpBody": "Kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá."
   }
 }

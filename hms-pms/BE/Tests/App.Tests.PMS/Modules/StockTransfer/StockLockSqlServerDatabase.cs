@@ -38,6 +38,9 @@ internal sealed class StockLockSqlServerDatabase : IAsyncDisposable
     /// <summary>Sản phẩm theo dõi kho đã gieo (tồn 24 ở kho chính).</summary>
     public int ProductId { get; private set; }
 
+    /// <summary>Sản phẩm theo dõi kho thứ hai, Id LỚN HƠN <see cref="ProductId"/> (chưa có tồn) — thử thứ tự khoá tăng dần của phiếu nhập hai dòng.</summary>
+    public int SecondProductId { get; private set; }
+
     /// <summary>Kho chính.</summary>
     public int MainId { get; private set; }
 
@@ -187,6 +190,8 @@ internal sealed class StockLockSqlServerDatabase : IAsyncDisposable
             ("SettingCheckInTime", "14:00"), ("SettingCheckOutTime", "12:00"), ("CreatedDate", now), ("CreatedUser", 0));
         var unit = await InsertAsync("Unit", ("HotelId", HotelId), ("Code", "CHAI"), ("Name", "chai"), ("CreatedDate", now), ("CreatedUser", 0));
         ProductId = await InsertAsync("Product", ("HotelId", HotelId), ("Code", "BIA333"), ("Name", "Bia 333 lon"), ("UnitId", unit), ("Price", 0m), ("ImportPrice", 0m),
+            ("UseWarehouse", true), ("CreatedDate", now), ("CreatedUser", 0));
+        SecondProductId = await InsertAsync("Product", ("HotelId", HotelId), ("Code", "LAC01"), ("Name", "Lạc rang"), ("UnitId", unit), ("Price", 0m), ("ImportPrice", 0m),
             ("UseWarehouse", true), ("CreatedDate", now), ("CreatedUser", 0));
         MainId = await InsertAsync("Warehouse", ("HotelId", HotelId), ("Code", "KHO_CHINH"), ("Name", "Kho chính"), ("CreatedDate", now), ("CreatedUser", 0));
         BarId = await InsertAsync("Warehouse", ("HotelId", HotelId), ("Code", "BAR"), ("Name", "Quầy bar"), ("CreatedDate", now), ("CreatedUser", 0));

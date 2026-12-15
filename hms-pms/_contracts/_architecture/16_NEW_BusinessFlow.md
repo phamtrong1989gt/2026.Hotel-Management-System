@@ -20,7 +20,7 @@ Theo [A-16](_session/decisions.md): 7 tác nhân người + Hệ thống. Giai �
 | **Quản lý (GM)** | QUAN_LY | NG.Mo; CA.ChoDuyet, KT.ChoXacNhan, KK.ChoDuyet (người thứ hai); KP.HieuLuc (khoá phòng, luồng 12) | Duyệt hoặc từ chối chênh lệch ca, xác nhận hoặc từ chối khoản chi vượt hạn mức, duyệt hoặc từ chối phiếu kiểm kê, đóng ca cưỡng bức, mở lại ngày, sửa ngày hệ thống; chạy rà soát dữ liệu; khoá phòng, gia hạn khoá, đóng khoá |
 | **Quản trị viên** | QUAN_TRI | KS.SuDung (khách sạn, luồng 12); KH.BinhThuong (khi ẩn danh hoá hoặc gộp, luồng 10) | Tạo khách sạn; cấu hình danh mục, bảng giá, phòng, dịch vụ; ẩn danh hoá, gộp khách (cả "Người phụ trách dữ liệu" của SRS, A-46) |
 | **Buồng phòng** | BUONG_PHONG | BP.Dirty, BP.Cleaning, BP.Clean, BP.Inspected, BP.DoNotDisturb (trạng thái buồng phòng của phòng, luồng 9) | Cập nhật trạng thái buồng phòng và ghi chú của một hoặc nhiều phòng (Lễ tân và Quản lý cũng cập nhật được, SRS) |
-| **Quản lý kho** | QUAN_LY_KHO | KK.Nhap (phiếu kiểm kê nháp, luồng 8); dòng sổ kho `SK.DaGhi` chỉ ghi thêm nên không ai "giữ" | Nhập kho, chuyển kho; lập, ghi, xoá phiếu kiểm kê; cấu hình sản phẩm và danh mục kho (F-02-11, F-02-16) |
+| **Quản lý kho** | QUAN_LY_KHO | KK.Nhap (phiếu kiểm kê nháp, luồng 8); dòng sổ kho `SK.DaGhi` chỉ ghi thêm nên không ai "giữ" | Lập và huỷ phiếu nhập kho, chuyển kho; lập, ghi, xoá phiếu kiểm kê; cấu hình sản phẩm và danh mục kho (F-02-11, F-02-16) |
 | *Hệ thống* | Hệ thống | — | Khởi tạo ngày hệ thống khi tạo khách sạn (K22); ghi mốc đóng ngày vào ca đang mở (K36); lập và làm mới hồ sơ khai báo theo dữ liệu khách (K43, K44); xoá dữ liệu cá nhân của hồ sơ khi hết thời hạn lưu (K50); che mô tả khiếu nại của khách đã ẩn danh hoá (K56); ghi kho tự động theo giao dịch của Folio (K59); đặt phòng về Dirty khi Check-out, đổi phòng, đóng ngày (K66) và trả trạng thái khi hoàn tác Check-out (K67); gửi thông báo tự động theo sự kiện hoặc lịch và tự thử lại (K73); ghi nhận thư trả lại (K75); che địa chỉ nhận và thông điệp lỗi trong nhật ký gửi khi khách ẩn danh hoá hoặc hết hạn lưu (K76) |
 
 Ghi chú: Owner chỉ xem báo cáo (luồng 13), không có key. Nguồn: `00_danh-sach-module.md` mục 2 và mục 8 — tác nhân là đề xuất của người lập SRS, dev xác nhận ở A-16.
@@ -40,7 +40,7 @@ Một sơ đồ cho cả hệ thống thì quá rối, nên tách **theo nhóm c
 | 5 | Hoá đơn điện tử (MOD-09) | Kế toán chọn bill của đơn hoàn tất để lập hoá đơn | Hoá đơn ở Đã phát hành (khoá bill), hoặc Đã huỷ / Đã thay thế (mở khoá bill), hoặc bản nháp đã bỏ | K37–K42 |
 | 6 | Khai báo lưu trú (MOD-07) | Khách nhận phòng (Check-in) làm phát sinh hồ sơ khai báo | Hồ sơ Đã khai báo, giữ tới hết thời hạn lưu rồi dữ liệu cá nhân bị xoá | K43–K50 |
 | 7 | Khiếu nại và đền bù (MOD-13) | Khách phàn nàn, nhân viên ghi khiếu nại | Khiếu nại ở Đã xong (mở lại được) | K51–K56 |
-| 8 | Kho: nhập, chuyển, kiểm kê (MOD-12) | Hàng về kho, cần điều hàng giữa kho, hoặc kiểm kê; hoặc có giao dịch bán sản phẩm ở Folio | Dòng sổ kho đã ghi (chỉ ghi thêm); phiếu kiểm kê Đã ghi, Từ chối hoặc đã xoá | K57–K64 |
+| 8 | Kho: nhập, chuyển, kiểm kê (MOD-12) | Hàng về kho, cần điều hàng giữa kho, hoặc kiểm kê; hoặc có giao dịch bán sản phẩm ở Folio | Dòng sổ kho đã ghi (chỉ ghi thêm); phiếu nhập kho Đã nhập hoặc Đã huỷ; phiếu kiểm kê Đã ghi, Từ chối hoặc đã xoá | K57–K64, K81 |
 | 9 | Buồng phòng (MOD-05) | Phòng có trạng thái buồng phòng (mọi phòng đang sử dụng) | Không kết thúc: vòng lặp theo vòng đời phòng (bẩn → dọn → sạch → kiểm tra) | K65–K67 |
 | 10 | Hồ sơ khách: tạo, sao chép, ẩn danh hoá, gộp (MOD-03) | Cần hồ sơ cho một khách ở khách sạn (tạo mới hoặc sao chép) | Hồ sơ Đã xoá, Đã ẩn danh hoá hoặc Đã gộp (đều là trạng thái cuối, hai trạng thái sau chỉ đọc) | K68–K72 |
 | 11 | Thông báo tự động (MOD-14) | Có sự kiện nghiệp vụ, đến mốc lịch, hoặc có cảnh báo vận hành | Dòng nhật ký gửi đã ghi với kết quả Sent, Skipped, Failed hoặc Bounced (chỉ ghi thêm) | K73–K76 |
@@ -422,7 +422,8 @@ flowchart TB
     classDef xong fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20,stroke-width:2px
 
     S0(["BẮT ĐẦU<br/>hàng về kho hoặc cần điều hàng giữa các kho"]):::batdau
-    K57["<b>QUẢN LÝ KHO</b><br/>K57 Nhập kho<br/>— → Dòng sổ kho đã ghi"]:::qk
+    K57["<b>QUẢN LÝ KHO</b><br/>K57 Lập phiếu nhập kho (nhiều dòng)<br/>— → Phiếu nhập đã nhập"]:::qk
+    K81["<b>QUẢN LÝ KHO</b><br/>K81 Huỷ phiếu nhập kho<br/>Đã nhập → Đã huỷ"]:::qk
     K58["<b>QUẢN LÝ KHO</b><br/>K58 Chuyển kho giữa hai kho<br/>— → Dòng sổ kho đã ghi"]:::qk
     G0["<b>SỰ KIỆN TỪ LUỒNG 2</b><br/>giao dịch bán sản phẩm,<br/>huỷ hoặc thay thế giao dịch"]:::ht
     K59["<b>HỆ THỐNG</b><br/>K59 Ghi kho tự động theo giao dịch<br/>— → Dòng sổ kho đã ghi"]:::ht
@@ -446,6 +447,8 @@ flowchart TB
     S0 --> K58
     G0 --> K59
     K57 --> E1
+    K57 --> K81
+    K81 --> E1
     K58 --> E1
     K59 --> E1
     G1 -.-> K57
@@ -679,6 +682,8 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 | KN.DangXuLy | Lễ tân (người phụ trách) | K53, K55, K56 |
 | KN.DaXong | Lễ tân | K54, K56 |
 | SK.DaGhi | — (sổ kho chỉ ghi thêm, trạng thái cuối) | — |
+| PN.DaNhap | Quản lý kho | K81 |
+| PN.DaHuy | — (trạng thái cuối) | — |
 | KK.Nhap | Quản lý kho | K61, K62 |
 | KK.ChoDuyet | Quản lý (người thứ hai) | K63, K64 |
 | KK.DaGhi | — (trạng thái cuối) | — |
@@ -763,6 +768,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 - **Tác nhân:** SRS ghi cả F01, F02, F03 là "Lễ tân, Quản lý — hai vai trò cùng dùng mọi mã hành động, core cấu hình sau (D12)". Gán Lễ tân cho K51…K55 (Q-30).
 - **Sổ kho chỉ ghi thêm** (INV-01): Nhập (`Import`), Xuất (`Export`, số lưu dương), Điều chỉnh (`Adjustment`, có dấu). Tồn = Σ Import + Σ Adjustment − Σ Export theo (kho, sản phẩm), **tính khi xem, không lưu** (INV-09); tồn của sản phẩm là tổng các kho (D93). Vì vậy dòng sổ kho chỉ có MỘT trạng thái `SK.DaGhi` và không có key đi ra, giống giao dịch ở luồng 2. Dòng kho chỉ có với sản phẩm bật kho (`Product.UseWarehouse`) và mang ngày hệ thống (INV-20, luồng 4).
 - **K59 (hệ thống) gom ba nguồn ghi tự động** từ giao dịch của luồng 2: bán ghi Export ở kho của dòng bán (kho của dịch vụ, trống thì Kho chính); huỷ giao dịch hoặc dòng điều chỉnh số lượng âm ghi Import đối ứng (chỉ khi giao dịch gốc đã sinh Export, GAP-18); thay thế giao dịch ghi Import rồi Export. **Không chặn bán khi thiếu tồn** (GAP-09); tồn âm thì phát cảnh báo cho quản lý (luồng 11).
+- **K57 Lập phiếu nhập kho và K81 Huỷ phiếu nhập kho (A-197):** một phiếu nhập vào MỘT kho, nhiều sản phẩm (mỗi sản phẩm một dòng, không trùng), ghi trong MỘT giao dịch: mỗi dòng là một dòng `Import` mang `StockReceiptId`. Lưu là vào kho ngay (không nháp, không duyệt). Nhập sai thì K81 huỷ cả phiếu: ghi cho từng dòng một dòng `Export` đối ứng (cùng `StockReceiptId`, ngày hệ thống lúc huỷ), không xoá, không sửa dòng cũ; lý do bắt buộc; tồn âm sau huỷ chỉ cảnh báo (EV-13). Không ghi giá, hoá đơn hay danh mục nhà cung cấp — chỉ tên nhà cung cấp gõ tay. `PN.DaHuy` là trạng thái cuối.
 - **K58 Chuyển kho:** một phiếu một sản phẩm, ghi trong một giao dịch một Export ở kho nguồn và một Import ở kho đích cùng `TransferId`. Hai kho khác nhau và cùng khách sạn; kho đích đang Sử dụng; kho nguồn Sử dụng hoặc Ngừng sử dụng (để chuyển nốt tồn ra khỏi kho đã ngừng, OQ-M12-031); tồn kho nguồn không nhỏ hơn số chuyển (không cho tồn âm).
 - **Phiếu kiểm kê** thuộc đúng một kho. Mỗi dòng là một sản phẩm và được ghi bằng một giao dịch riêng dưới khoá `Product`, lệnh mang `ExpectedStock`: tồn đổi giữa lúc xem và lúc ghi thì hiện lại để xác nhận. **K61 là một key có hai kết cục do hệ thống quyết theo CF-21** (như đóng ca ở luồng 3): không đặt CF-21 hoặc không dòng nào lệch vượt ngưỡng giá trị (số lượng lệch × đơn giá chép lúc ghi dòng) thì Đã ghi ngay và ghi các dòng Adjustment vào sổ kho; có dòng vượt thì Chờ duyệt và **không ghi dòng kho nào** tới khi duyệt. Gửi duyệt chỉ khi ngày kiểm kê không nhỏ hơn ngày hệ thống; phiếu qua ngày chỉ còn Từ chối rồi lập phiếu mới.
 - **K63 Duyệt và K64 Từ chối:** người thứ hai, **khác người lập và người gửi**; ghi chú duyệt hoặc lý do từ chối bắt buộc. Đã ghi và Từ chối là trạng thái cuối; đếm lại thì lập phiếu mới.
@@ -866,7 +872,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 | K54 | 7 | LE_TAN | Mở lại khiếu nại (lý do bắt buộc) | KN.DaXong → KN.Mo | ReopenComplaint | F-13-03 | Complaint/Reopen | chot |
 | K55 | 7 | LE_TAN | Ghi đền bù bằng tiền từ khiếu nại | KN.Mo, KN.DangXuLy → giữ | CompensateComplaint | F-13-02 | Complaint/Compensate | chot |
 | K56 | 7 | Hệ thống | Che mô tả khiếu nại của khách đã ẩn danh hoá, kể cả khiếu nại chưa đóng (nhận EV-24) | KN.Mo, KN.DangXuLy, KN.DaXong → giữ | — | F-13-01 | — | he-thong |
-| K57 | 8 | QUAN_LY_KHO | Nhập kho vào một kho (ghi dòng Import) | — → SK.DaGhi | ReceiveStock | F-12-03 | Stock/Receive | chot |
+| K57 | 8 | QUAN_LY_KHO | Lập phiếu nhập kho vào một kho, nhiều sản phẩm một phiếu (mỗi dòng ghi một dòng Import) | — → PN.DaNhap | ReceiveStock | F-12-03 | StockReceipt/Create | chot |
 | K58 | 8 | QUAN_LY_KHO | Chuyển kho: một phiếu một sản phẩm, ghi Export ở kho nguồn và Import ở kho đích trong một giao dịch | — → SK.DaGhi | TransferStock | F-12-07 | StockTransfer/Create | chot |
 | K59 | 8 | Hệ thống | Ghi kho tự động theo giao dịch của Folio (bán ghi Export; huỷ hoặc thay thế ghi Import đối ứng; nhận EV-05, EV-06) | — → SK.DaGhi | — | F-12-05 | — | he-thong |
 | K60 | 8 | QUAN_LY_KHO | Lập phiếu kiểm kê và nhập số đếm (phiếu thuộc đúng một kho) | — → KK.Nhap | CreateStockCount | F-12-04 | StockCount/Create | chot |
@@ -890,6 +896,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 | K78 | 12 | QUAN_LY | Khoá phòng (hỏng tạm thời hoặc ngừng phục vụ dài hạn; một hoặc nhiều phòng) | — → KP.HieuLuc | CreateRoomBlock | F-02-06 | RoomBlock/Create | chot |
 | K79 | 12 | QUAN_LY | Gia hạn khoá phòng tạm thời: đóng khoá cũ và mở khoá mới cùng lý do trong một giao dịch (khoá mới là hồ sơ mới ở trạng thái đang hiệu lực) | KP.HieuLuc → KP.Dong | ExtendRoomBlock | F-02-06 | RoomBlock/Extend | chot |
 | K80 | 12 | QUAN_LY | Đóng khoá phòng | KP.HieuLuc → KP.Dong | CloseRoomBlock | F-02-06 | RoomBlock/Close | chot |
+| K81 | 8 | QUAN_LY_KHO | Huỷ phiếu nhập kho (lý do bắt buộc): ghi dòng Export đối ứng cho từng dòng của phiếu, không xoá dòng cũ | PN.DaNhap → PN.DaHuy | CancelStockReceipt | F-12-03 | StockReceipt/Cancel | chot |
 
 ## 4. Chức năng không đổi trạng thái (không phải key quy trình)
 
@@ -978,18 +985,18 @@ Mỗi dòng dưới đây được máy kiểm tính lại từ §3–§4 và b�
 
 | Chỉ số | Số |
 |---|---|
-| **Tổng key quy trình** | **80** |
+| **Tổng key quy trình** | **81** |
 | — Lễ tân (K01–K12, K23, K45–K49, K51–K55, K68–K70, K74) | 27 |
 | — Thu ngân (K13–K18, K26–K28, K32–K33) | 11 |
 | — Kế toán (K19–K21, K37–K42) | 9 |
 | — Quản lý (K24–K25, K29–K31, K34–K35, K63–K64, K78–K80) | 12 |
-| — Quản lý kho (K57–K58, K60–K62) | 5 |
+| — Quản lý kho (K57–K58, K60–K62, K81) | 6 |
 | — Buồng phòng (K65) | 1 |
 | — Quản trị viên (K71–K72, K77) | 3 |
 | — Hệ thống (K22, K36, K43–K44, K50, K56, K59, K66–K67, K73, K75–K76) | 12 |
-| Key theo luồng: 1 Đặt phòng và lưu trú / 2 Ghi tiền / 3 Ca làm việc / 4 Đóng ngày / 5 Hoá đơn điện tử / 6 Khai báo lưu trú / 7 Khiếu nại và đền bù / 8 Kho / 9 Buồng phòng / 10 Hồ sơ khách / 11 Thông báo / 12 Khởi tạo khách sạn và cấu hình | 12 / 9 / 11 / 4 / 6 / 8 / 6 / 8 / 3 / 5 / 4 / 4 |
-| Tình trạng `chot` / `hoan` / `he-thong` | 68 / 0 / 12 |
-| Quyền riêng trong mã (đếm `Controller/Action` khác nhau) | 68 |
+| Key theo luồng: 1 Đặt phòng và lưu trú / 2 Ghi tiền / 3 Ca làm việc / 4 Đóng ngày / 5 Hoá đơn điện tử / 6 Khai báo lưu trú / 7 Khiếu nại và đền bù / 8 Kho / 9 Buồng phòng / 10 Hồ sơ khách / 11 Thông báo / 12 Khởi tạo khách sạn và cấu hình | 12 / 9 / 11 / 4 / 6 / 8 / 6 / 9 / 3 / 5 / 4 / 4 |
+| Tình trạng `chot` / `hoan` / `he-thong` | 69 / 0 / 12 |
+| Quyền riêng trong mã (đếm `Controller/Action` khác nhau) | 69 |
 | Chức năng ở §3 / ở §4 / tổng `features/` | 53 / 74 / 127 |
 
 Kiểm: `node scripts/features/check-flow-keys.mjs --app PMS` (ở thư mục dự án) — in lại các con số trên từ bảng và báo lệch.

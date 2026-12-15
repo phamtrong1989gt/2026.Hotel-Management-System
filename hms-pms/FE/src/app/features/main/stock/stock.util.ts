@@ -1,16 +1,10 @@
-// stock.util.ts — HÀM THUẦN của module Kho #38 (không Angular / DOM ⇒ chạy được trong node test `scripts/tests/stock-util.test.mjs`). Luật theo F-12-01, F-12-02, F-12-03, F-12-05; máy chủ kiểm lại mọi điều ở đây.
-// Ngày chỉ-NGÀY DÙNG LẠI của module Khoá phòng (như #40 Chuyển kho); RequestId theo ý định DÙNG LẠI `features/shared/request-intent.util.ts` (lessons #22) — không chép bản mới.
+// stock.util.ts — HÀM THUẦN của module Kho #38 (không Angular / DOM ⇒ chạy được trong node test `scripts/tests/stock-util.test.mjs`). Luật theo F-12-01, F-12-02, F-12-05; máy chủ kiểm lại mọi điều ở đây.
+// Ngày chỉ-NGÀY DÙNG LẠI của module Khoá phòng (như #40 Chuyển kho). Nhập kho đã tách sang màn «Phiếu nhập kho» (features/main/stock-receipt/stock-receipt.util.ts, A-197): hàm của hộp Nhập kho một sản phẩm đã gỡ ở đây.
 
 import { formatDmy, toDateOnlyString, dateOnlyToDate } from '../room-block/room-block.util';
-import { readCommandOutcome } from '../../shared/request-intent.util';
-import type { CommandOutcome } from '../../shared/request-intent.util';
-import {
-  STOCK_CURRENT_STATE_CHECKS, STOCK_DECIMALS, STOCK_INTEGRITY_CHECKS, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX, STOCK_RESULT,
-  ReceiveStockPayload, StockFormContextDTO, StockMovementDTO, StockReceiveStockDTO, StockWarehouseOptionDTO,
-} from './stock.model';
+import { STOCK_CURRENT_STATE_CHECKS, STOCK_INTEGRITY_CHECKS, StockFormContextDTO, StockWarehouseOptionDTO } from './stock.model';
 
-export { formatDmy, toDateOnlyString, dateOnlyToDate, readCommandOutcome };
-export type { CommandOutcome };
+export { formatDmy, toDateOnlyString, dateOnlyToDate };
 
 // ───────────────────────────── Số, Id ─────────────────────────────
 
@@ -26,11 +20,6 @@ export function numberOrNull(v: unknown): number | null {
   if (typeof v !== 'string' || v.trim() === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
-}
-
-/** Số lượng / tồn đổi sang phần nghìn (so sánh và cộng trừ không lệch dấu phẩy động). */
-function milli(v: number): number {
-  return Math.round(v * 10 ** STOCK_DECIMALS);
 }
 
 /** Danh sách Id từ tham số lọc (mảng của ô chọn nhiều, hoặc chuỗi «1,3» đọc từ URL); bỏ giá trị lạ, không trùng. */
@@ -64,64 +53,13 @@ export function flagOn(v: unknown): boolean {
   return v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true');
 }
 
-// ───────────────────────────── Số lượng (R-12-03-5) ─────────────────────────────
-
-/** Khoá câu lỗi của số lượng (i18n `stock.err.<khoá>`). */
-export type QuantityError = 'quantityPositive' | 'quantityTooLarge' | 'quantityScale';
-
-/**
- * Kiểm số lượng nhập theo R-12-03-5, đúng MỘT lỗi theo thứ tự: trống / ≤ 0 → vượt 9.999.999,999 → quá 3 chữ số lẻ (như BE `StockRules.CheckQuantity`). KHÔNG làm tròn.
- * Tham số: `v` giá trị ô. Trả về: khoá lỗi hoặc null.
- */
-export function quantityError(v: unknown): QuantityError | null {
-  const n = numberOrNull(v);
-  if (n === null || n <= 0) return 'quantityPositive';
-  if (n > STOCK_QUANTITY_MAX) return 'quantityTooLarge';
-  const scaled = n * 10 ** STOCK_DECIMALS;
-  return Math.abs(scaled - Math.round(scaled)) > Math.max(1e-6, Math.abs(scaled) * 1e-12) ? 'quantityScale' : null;
-}
-
-/** Câu của ô tiền lõi khi TỪ CHỐI chuỗi gõ (`validate.money*`) đổi sang câu của R-12-03-5; khoá khác ⇒ null = giữ câu của lõi (lessons #18). */
-export function quantityMessageOfRejection(coreKey: unknown): string | null {
-  switch (coreKey) {
-    case 'validate.moneyPrecision': return 'stock.err.quantityScale';
-    case 'validate.moneyTooLarge': return 'stock.err.quantityTooLarge';
-    case 'validate.moneySign': return 'stock.err.quantityPositive';
-    default: return null;
-  }
-}
-
-/** Số trong CÂU thông báo: kiểu Việt Nam «1.234,5» như máy chủ, không theo ngôn ngữ máy; trống ⇒ ''. */
-export function sentenceNumber(v: unknown): string {
-  const n = numberOrNull(v);
-  return n === null ? '' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: STOCK_DECIMALS }).format(n);
-}
-
-/** «Nhập và nhập tiếp» (UI-12-03-2): giá trị form cho lượt kế tiếp — xoá Sản phẩm / Số lượng / Ghi chú, giữ Kho vừa nhập và ngày ghi sổ. */
-export function nextEntryValues(sentWarehouseId: number | null, systemDate: string | null) {
-  return { productId: null, warehouseId: sentWarehouseId, expectedDate: dateOnlyToDate(systemDate), quantity: null, note: null };
-}
-
-/** Tồn sau nhập (R-12-03-10) = tồn hiện tại + số lượng HỢP LỆ; chưa biết tồn hoặc số lượng chưa hợp lệ ⇒ null. */
-export function stockAfterReceive(stock: number | null | undefined, quantity: unknown): number | null {
-  const q = numberOrNull(quantity);
-  if (typeof stock !== 'number' || q === null || quantityError(q) !== null) return null;
-  return (milli(stock) + milli(q)) / 10 ** STOCK_DECIMALS;
-}
-
-/** Kho vẫn âm sau khi nhập (UI-12-03-7; không chặn — R-12-03-16). Chưa tính được ⇒ false. */
-export function stillNegative(stock: number | null | undefined, quantity: unknown): boolean {
-  const after = stockAfterReceive(stock, quantity);
-  return after !== null && after < 0;
-}
-
-/** Chứng từ nguồn của một dòng sổ (R-12-02-26): phiếu chuyển kho · phiếu kiểm kê · giao dịch bán. */
-export type StockDocumentKind = 'transfer' | 'count' | 'transaction';
+/** Chứng từ nguồn của một dòng sổ (R-12-02-26, R-12-02-27): phiếu chuyển kho · phiếu nhập kho (A-197) · phiếu kiểm kê · giao dịch bán. */
+export type StockDocumentKind = 'transfer' | 'receipt' | 'count' | 'transaction';
 export interface StockDocumentRef { kind: StockDocumentKind; id: number; }
 
-/** Chứng từ của dòng: số phiếu chuyển, không có thì số phiếu kiểm kê, không có thì giao dịch nguồn; dòng nhập tay ⇒ null. */
-export function documentOf(row: { transferId?: unknown; stockCountId?: unknown; transactionId?: unknown } | null | undefined): StockDocumentRef | null {
-  const found: [StockDocumentKind, number | null][] = [['transfer', idOrNull(row?.transferId)], ['count', idOrNull(row?.stockCountId)], ['transaction', idOrNull(row?.transactionId)]];
+/** Chứng từ của dòng: số phiếu chuyển, không có thì số phiếu nhập kho, không có thì số phiếu kiểm kê, không có thì giao dịch nguồn; dòng không thuộc chứng từ nào ⇒ null. */
+export function documentOf(row: { transferId?: unknown; stockReceiptId?: unknown; stockCountId?: unknown; transactionId?: unknown } | null | undefined): StockDocumentRef | null {
+  const found: [StockDocumentKind, number | null][] = [['transfer', idOrNull(row?.transferId)], ['receipt', idOrNull(row?.stockReceiptId)], ['count', idOrNull(row?.stockCountId)], ['transaction', idOrNull(row?.transactionId)]];
   const hit = found.find((x): x is [StockDocumentKind, number] => x[1] !== null);
   return hit ? { kind: hit[0], id: hit[1] } : null;
 }
@@ -153,36 +91,46 @@ export function warehouseLabel(name: string | null | undefined, active: boolean 
   return base === '' ? '' : active === false ? `${base} ${stoppedSuffix}` : base;
 }
 
-/** Mục ô chọn kho: `activeOnly` = ô Kho của hộp Nhập kho (chỉ kho đang Sử dụng — R-12-03-4); ngược lại gồm cả kho đã ngừng kèm nhãn (ô lọc). */
+/** Mục ô chọn kho: `activeOnly` = chỉ kho đang Sử dụng; ngược lại gồm cả kho đã ngừng kèm nhãn (ô lọc). */
 export function warehouseOptions(warehouses: readonly StockWarehouseOptionDTO[], activeOnly: boolean, stoppedSuffix: string): WarehouseOption[] {
   return warehouses.filter((w) => !activeOnly || w.isActive).map((w) => ({ id: w.id, name: warehouseLabel(w.name, w.isActive, stoppedSuffix) }));
 }
 
-/** Kho điền sẵn của hộp Nhập kho: kho của dòng (khi mở từ M1 theo từng kho) nếu còn Sử dụng, không thì Kho chính đang dùng; không có ⇒ null (UI-12-03 ô Kho). */
-export function defaultReceiveWarehouseId(warehouses: readonly StockWarehouseOptionDTO[], preferId: unknown): number | null {
-  const prefer = idOrNull(preferId);
-  if (prefer !== null && warehouses.some((w) => w.id === prefer && w.isActive)) return prefer;
-  return warehouses.find((w) => w.isMain && w.isActive)?.id ?? null;
+/** Mục «Tách từng kho» của ô chọn ở cột Kho — không phải Id kho (mọi Id kho đều dương). */
+export const WAREHOUSE_SPLIT = -1;
+
+/** Mục đang chọn của ô lọc cột Kho, đọc từ tham số: một kho ⇒ Id của kho · tách từng kho ⇒ {@link WAREHOUSE_SPLIT} · cộng tất cả kho ⇒ null. */
+export function warehouseChoiceOf(params: Record<string, unknown>): number | null {
+  const ids = idList(params['warehouseId']);
+  if (ids.length === 1) return ids[0];
+  return ids.length === 0 && flagOn(params['byWarehouse']) ? WAREHOUSE_SPLIT : null;
 }
 
-/** Đọc `data` của GetFormContext; lạ ⇒ null (coi như nạp lỗi). Ngày hệ thống đổi về `yyyy-MM-dd` hoặc null khi khách sạn chưa có (R-12-01-9, R-12-03-11). */
+/** Ghi mục vừa chọn thành tham số máy chủ: tách từng kho ⇒ `byWarehouse`; một kho ⇒ `warehouseId`; bỏ lọc ⇒ không tham số (cộng tất cả kho). */
+export function applyWarehouseChoice(params: Record<string, unknown>, choice: unknown): void {
+  delete params['warehouseId'];
+  delete params['byWarehouse'];
+  if (Number(choice) === WAREHOUSE_SPLIT) {
+    params['byWarehouse'] = true;
+    return;
+  }
+  const id = idOrNull(choice);
+  if (id !== null) params['warehouseId'] = [id];
+}
+
+/** Địa chỉ trang lưu từ trước có thể mang nhiều kho, hoặc một kho kèm tách từng kho — ô chọn MỘT không vẽ được ⇒ đưa về trạng thái vẽ được. */
+export function normalizeWarehouseParams(params: Record<string, unknown>): void {
+  const ids = idList(params['warehouseId']);
+  if (ids.length > 1) delete params['warehouseId'];
+  else if (ids.length === 1) delete params['byWarehouse'];
+}
+
+/** Đọc `data` của GetFormContext; lạ ⇒ null (coi như nạp lỗi). Ngày hệ thống đổi về `yyyy-MM-dd` hoặc null khi khách sạn chưa có (R-12-01-9). */
 export function formContextOf(payload: unknown): StockFormContextDTO | null {
   if (payload === null || typeof payload !== 'object') return null;
   const p = payload as { systemDate?: unknown; warehouses?: unknown };
   if (!Array.isArray(p.warehouses)) return null;
   return { systemDate: toDateOnlyString(p.systemDate), warehouses: p.warehouses as StockWarehouseOptionDTO[] };
-}
-
-/** Đọc `data` của GetStock; lạ ⇒ null. */
-export function receiveStockOf(payload: unknown): StockReceiveStockDTO | null {
-  if (payload === null || typeof payload !== 'object') return null;
-  const p = payload as { systemDate?: unknown; unitName?: unknown; stock?: unknown; hasAnyMovement?: unknown };
-  return {
-    systemDate: toDateOnlyString(p.systemDate),
-    unitName: typeof p.unitName === 'string' ? p.unitName : '',
-    stock: numberOrNull(p.stock),
-    hasAnyMovement: p.hasAnyMovement === true,
-  };
 }
 
 /** Nhãn sản phẩm «Mã · Tên» (như `DisplayName` của BE) — để ô chọn hiện đúng tên khi điền sẵn từ dòng M1. */
@@ -277,86 +225,9 @@ export function resolveStockFixLink(link: string | null | undefined, productName
   return { path: route.split('/'), queryParams };
 }
 
-// ───────────────────────────── Nhập kho (K57) ─────────────────────────────
-
-/** Giá trị thô của form hộp «Nhập kho». */
-export interface ReceiveFormValues {
-  productId: unknown;
-  warehouseId: unknown;
-  quantity: unknown;
-  note: unknown;
-}
-
-/** Ghi chú quá 500 ký tự (sau khi cắt khoảng trắng hai đầu, như máy chủ — decisions #15). */
-export function noteTooLong(v: unknown): boolean {
-  return typeof v === 'string' && v.trim().length > STOCK_NOTE_MAX;
-}
-
-/**
- * Điều kiện CHẶN nút «Nhập kho» ngoài lỗi từng ô (lessons #27 — chặn tới khi tải xong): ngữ cảnh chưa nạp xong · chưa có ngày hệ thống (R-12-03-11) · chưa đọc được tồn của ĐÚNG cặp đang chọn.
- */
-export function receiveBlocked(contextReady: boolean, systemDate: string | null, stockLoaded: boolean): boolean {
-  return !contextReady || !systemDate || !stockLoaded;
-}
-
-/** Thân lệnh Nhập kho: LUÔN đủ bảy trường (lessons #13); trống = null tường minh, không âm thầm 0. `date` = ngày hệ thống hộp đã đọc (R-12-03-7). */
-export function buildReceivePayload(raw: ReceiveFormValues, expectedDate: string | null, requestId: string): ReceiveStockPayload {
-  const note = typeof raw.note === 'string' ? raw.note.trim() : '';
-  return {
-    productId: idOrNull(raw.productId),
-    warehouseId: idOrNull(raw.warehouseId),
-    quantity: numberOrNull(raw.quantity),
-    date: expectedDate,
-    note: note === '' ? null : note,
-    expectedDate,
-    requestId,
-  };
-}
-
-/** Tiền tố + phạm vi khoá lưu lần chờ của Nhập kho (`pendingKey` của bản dùng chung: người dùng + khách sạn + việc). */
-export const STOCK_INTENT_PREFIX = 'stock';
-export const STOCK_INTENT_SCOPE = 'receive';
-
-/**
- * Dấu nội dung NGƯỜI DÙNG chọn: sản phẩm, kho, số lượng, ghi chú (đã chuẩn hoá). KHÔNG gồm ngày hệ thống: giá trị đó đổi chính do lệnh đã ghi / ngày mới,
- * đưa vào dấu thì lần gửi lại sau khi mất phản hồi lấy mã mới và ghi hai lần (lessons #22). Không chứa bí mật.
- */
-export function receiveFingerprint(raw: ReceiveFormValues): string {
-  const p = buildReceivePayload(raw, null, '');
-  return JSON.stringify([p.productId, p.warehouseId, p.quantity, p.note]);
-}
-
-/** Dòng sổ máy chủ trả (nội dung THẬT đã ghi) KHỚP thân lệnh vừa gửi: cùng sản phẩm, kho, số lượng, ghi chú VÀ cùng ngày hệ thống. Không kèm dòng ⇒ false. */
-export function movementMatches(movement: StockMovementDTO | null | undefined, sent: ReceiveStockPayload): boolean {
-  if (!movement || sent.quantity === null) return false;
-  return movement.productId === sent.productId && movement.warehouseId === sent.warehouseId && milli(movement.quantity) === milli(sent.quantity)
-    && (movement.note ?? '').trim() === (sent.note ?? '') && toDateOnlyString(movement.date) === sent.expectedDate;
-}
-
-/** Ghi chú đầu thân hộp sau một lệnh bị từ chối KHÔNG gắn ô: ERR-BUSY / ERR-DAY tông cảnh báo, còn lại tông lỗi; ERR-DAY kèm nút «Dùng ngày mới» (UI-12-03-6). */
-export function noteOfOutcome(outcome: Pick<CommandOutcome, 'code' | 'message'>): { tone: 'warn' | 'error'; text: string; useNewDate: boolean } {
-  const warn = outcome.code === STOCK_RESULT.ErrDay || outcome.code === STOCK_RESULT.ErrBusy || outcome.code === STOCK_RESULT.ErrState;
-  return { tone: warn ? 'warn' : 'error', text: outcome.message, useNewDate: outcome.code === STOCK_RESULT.ErrDay };
-}
-
-/** Tên ô form từ tên thuộc tính BE (`Quantity` ⇒ `quantity`) để `g-dialog-footer` đặt lỗi lên đúng ô. */
-export function fieldKey(serverField: string): string {
-  return serverField === '' ? '' : serverField.charAt(0).toLowerCase() + serverField.slice(1);
-}
-
 /** Dừng sau một `await` (lessons #25): hộp đã đóng, khách sạn / vai trò đã đổi, hoặc hộp «bỏ thay đổi» đang mở. */
 export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
   return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
-}
-
-/**
- * Có BỎ phản hồi của một lệnh GHI (Nhập kho) sau `await` không. Máy chủ VỪA ghi dòng mới thì không bao giờ bỏ: mã lần chờ đã khép, im lặng thì người dùng bấm lại
- * hoặc nhập lại là ghi lần hai (kể cả hộp đã đóng bằng × lúc đang gửi — footer vẫn báo thành công). Kết quả cũ (ERR-DUP) và lời từ chối theo {@link mustStop};
- * hộp «bỏ thay đổi» đang mở chỉ chặn lời TỪ CHỐI.
- */
-export function dropWriteReply(outcome: Pick<CommandOutcome, 'ok' | 'duplicate'>, destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  if (outcome.ok && !outcome.duplicate) return false;
-  return mustStop(destroyed, turnBefore, turnNow, !outcome.ok && unsavedDialogOpen);
 }
 
 // ───────────────────────────── Quyền ─────────────────────────────

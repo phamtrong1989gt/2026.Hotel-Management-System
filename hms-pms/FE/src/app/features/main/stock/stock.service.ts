@@ -1,6 +1,6 @@
-// stock.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/Stock' (api.yaml baseRoute api/main/Stock; 13 endpoint).
+// stock.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/Stock' (api.yaml baseRoute api/main/Stock). Nhập kho KHÔNG còn ở đây: màn «Phiếu nhập kho» có service riêng (features/main/stock-receipt, controller StockReceipt).
 // BaseCrudService CHO SẴN searchPaged (GET SearchPaged = sổ biến động M2). KHÔNG create / edit / delete / export / import: sổ chỉ ghi thêm (R-12-02-1, R-12-05-20; decisions #3).
-// THEO KHÁCH SẠN (H1, A-83): KHÔNG có HotelId ở hàm nào — khách sạn do máy chủ suy từ vai trò. Mọi lệnh ĐỌC dùng pipe mặc định; lệnh GHI (Receive) qua mutation pipe (không retry).
+// THEO KHÁCH SẠN (H1, A-83): KHÔNG có HotelId ở hàm nào — khách sạn do máy chủ suy từ vai trò. Mọi lệnh của controller Stock là lệnh ĐỌC (pipe mặc định).
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -10,15 +10,14 @@ import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  ReceiveStockPayload, StockIntegrityIssueDTO, StockInventoryDTO, StockMovementDTO, StockMovementDetailDTO, StockProductOptionDTO,
-  StockReceiveResultDTO, StockReceiveStockDTO, StockReconciliationDTO,
+  StockIntegrityIssueDTO, StockInventoryDTO, StockMovementDTO, StockMovementDetailDTO, StockProductOptionDTO, StockReconciliationDTO,
 } from './stock.model';
 
 /** Một ô đếm chip (`StatusCountDTO<E>` của lõi: «Tất cả» đầu). */
 export interface StockCountRow { status: number | null; count: number; }
 
 @Injectable()
-export class StockService extends BaseCrudService<StockMovementDTO, ReceiveStockPayload> {
+export class StockService extends BaseCrudService<StockMovementDTO, never> {
   constructor(
     http: HttpClient,
     appClientSettings: AppClientSettings,
@@ -52,7 +51,7 @@ export class StockService extends BaseCrudService<StockMovementDTO, ReceiveStock
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockMovementDetailDTO>>(`${this.url}/GetById/${id}`));
   }
 
-  /** Đường dẫn ô chọn sản phẩm của hộp Nhập kho (`ct-select-for-api` tự gắn `?key=`): chỉ sản phẩm theo dõi kho + đang dùng (R-12-03-3). */
+  /** Đường dẫn ô chọn sản phẩm (`ct-select-for-api` tự gắn `?key=`): chỉ sản phẩm theo dõi kho + đang dùng. */
   get productSearchUrl(): string {
     return this.url + '/SearchProducts';
   }
@@ -65,18 +64,6 @@ export class StockService extends BaseCrudService<StockMovementDTO, ReceiveStock
   /** Ngày hệ thống + danh sách kho (GET /GetFormContext, quyền Index). */
   formContext(): Observable<ApiResponseData<unknown>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown>>(this.url + '/GetFormContext'));
-  }
-
-  /** Dải tồn của hộp Nhập kho (GET /GetStock, quyền Index): kho trống thì không gửi (máy chủ trả tồn trống). */
-  stock(productId: number, warehouseId: number | null): Observable<ApiResponseData<StockReceiveStockDTO>> {
-    const params: Record<string, number> = { productId };
-    if (warehouseId !== null) params['warehouseId'] = warehouseId;
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StockReceiveStockDTO>>(this.url + '/GetStock', this.appCommon.getHeaders(params)));
-  }
-
-  /** K57 Nhập kho (POST /Receive, quyền RIÊNG Receive). KHÔNG retry (mutation pipe) — gửi lại an toàn nhờ `requestId`. */
-  receive(payload: ReceiveStockPayload): Observable<ApiResponseData<StockReceiveResultDTO>> {
-    return this.applyMutationPipe(this.http.post<ApiResponseData<StockReceiveResultDTO>>(this.url + '/Receive', payload));
   }
 
   /** M5 — đối soát dòng kho tự sinh (GET /SearchReconciliation, quyền Index). */

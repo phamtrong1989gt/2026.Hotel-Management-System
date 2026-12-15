@@ -1,13 +1,15 @@
 ## ════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — Stock module                                  (v3.0.0 pattern)
 ## ════════════════════════════════════════════════════════════════════════
-## StockMovement (root, IAggregateRoot, IHotelScoped) — CHỈ GHI THÊM (INV-01); THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (dùng nguyên, thêm hàm đọc tổng tồn)
+## StockMovement (root, IAggregateRoot, IHotelScoped) — CHỈ GHI THÊM (INV-01); THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (dùng nguyên, thêm hàm đọc tổng tồn; THÊM cột StockReceiptId, A-197)
+## StockReceipt (root THỨ HAI — controller StockReceipt, F-12-03 / A-197) — phiếu nhập kho nhiều sản phẩm vào một kho; THEO KHÁCH SẠN; dòng phiếu = StockMovement có StockReceiptId (KHÔNG bảng dòng riêng)
 ## StockSetting (bảng riêng theo khách sạn) — TỰ TẠO model + EF + repository (repo-only ở lượt này; F-12-06 #39 dùng)
 ## (đọc) Product · Warehouse · Unit · TimeSystem · Hotel · Transaction · TransactionItem · Service · StockCount · NightAuditLog
 ## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua CommandRequestGuard
 ##
 ## Atomic API scopes:
-##   Receive → [tra RequestId] → ERR-INPUT → TX-13 { khoá S TimeSystem → ERR-DAY → khoá X Product → kiểm → INSERT Import → tồn < 0 ⇒ EV-13 → nhật ký ReceiveStock → CommandRequest(OK) }
+##   StockReceipt/Create → [tra RequestId] → ERR-INPUT → TX-13 { khoá S TimeSystem → ERR-DAY → hình dạng phiếu → khoá X Product MỌI sản phẩm theo Id TĂNG → kiểm kho + từng dòng → INSERT StockReceipt + MỖI dòng một Import → tồn < 0 ⇒ EV-13 mỗi sản phẩm → MỘT nhật ký ReceiveStock → CommandRequest(OK) }
+##   StockReceipt/Cancel → [tra RequestId] → lý do → TX-13 { khoá S TimeSystem → khoá X Product theo Id tăng → ĐỌC LẠI phiếu (ERR-STATE nếu không còn Đã nhập) → MỖI dòng một Export ngày hệ thống lúc huỷ → phiếu Đã huỷ → tồn < 0 ⇒ EV-13 (không chặn) → MỘT nhật ký CancelStockReceipt → CommandRequest(OK) }
 ##   K59 (không API) → trong TX-05 / TX-07 / TX-21 của Folio: IFolioStockSink.OnTransactionInsertedAsync → khoá X Product → INSERT Export / Import tự sinh → EV-13?
 ## ════════════════════════════════════════════════════════════════════════
 
@@ -25,7 +27,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
   dbSchema: dbo
   dbTable: StockMovement
-  description: "Kho tối thiểu (MOD-12 phần 1, Quản lý kho): tồn kho tính ra từ sổ theo sản phẩm / theo kho kèm Tình trạng so ngưỡng (F-12-01), sổ biến động chỉ đọc (F-12-02), nhập kho K57 trong giao dịch có khoá TimeSystem và Product, chống gửi trùng bằng RequestId, EV-13 khi tồn còn âm (F-12-03), ghi kho tự động K59 khi Folio bán / trả / huỷ sản phẩm theo dõi kho + đối soát dòng tự sinh + kiểm toàn vẹn kho (GATE-05, GATE-06) (F-12-05). Sổ chỉ ghi thêm; không Excel, không hàng loạt."
+  description: "Kho tối thiểu (MOD-12 phần 1, Quản lý kho): tồn kho tính ra từ sổ theo sản phẩm / theo kho kèm Tình trạng so ngưỡng (F-12-01), sổ biến động chỉ đọc (F-12-02), nhập kho K57 / huỷ phiếu K81 theo PHIẾU NHIỀU DÒNG (controller StockReceipt, A-197; thay API một sản phẩm Stock/Receive) trong giao dịch có khoá TimeSystem và Product, chống gửi trùng bằng RequestId, EV-13 khi tồn còn âm (F-12-03), ghi kho tự động K59 khi Folio bán / trả / huỷ sản phẩm theo dõi kho + đối soát dòng tự sinh + kiểm toàn vẹn kho (GATE-05, GATE-06) (F-12-05). Sổ chỉ ghi thêm; không Excel, không hàng loạt."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
 rootFeatures:
@@ -44,6 +46,7 @@ relatedTables:
   - { entity: Service,         modulePrefix: App, moduleName: Main, repo: IServiceRepository }          # chi-doc: tên dịch vụ
   - { entity: StockCount,      modulePrefix: App, moduleName: Main, repo: IStockCountRepository }       # chi-doc: NA-27
   - { entity: StockCountLine,  modulePrefix: App, moduleName: Main, repo: IStockCountLineRepository }   # chi-doc: chứng từ «Phiếu kiểm kê» của dòng sổ (R-12-02-26)
+  - { entity: StockReceipt,    modulePrefix: App, moduleName: Main, repo: IStockReceiptRepository }     # root thứ hai: phiếu nhập kho (controller StockReceipt); THEO KHÁCH SẠN, repository có phạm vi
   - { entity: NightAuditLog,   modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }    # chi-doc: dòng Close (VW-14)
   - { entity: CommandRequest,  modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ (#12)
 
@@ -55,7 +58,7 @@ validation:
 # ─── CATEGORY DATA ───────────────────────────────────────────────────────────
 # Entity theo khách sạn ⇒ KHÔNG [CategorySql] / cache danh mục (A-84 mục 4). Enum vào categoryData nhờ [CategoryEnum] nếu FE cần.
 categoryData:
-  enums: [EStockMovementType]
+  enums: [EStockMovementType, EStockReceiptStatus]
   sqlCache: []
 
 # ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
@@ -65,14 +68,18 @@ notes:
   hotelScope: |
     THEO KHÁCH SẠN (H1, A-83 / A-84): HotelId suy từ vai trò; sản phẩm khác khách sạn ⇒ 403 (GetByIdAsync có phạm vi); kho khác khách sạn ⇒ không thấy (truy vấn theo điều kiện có phạm vi) ⇒ câu theo ô; KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql].
   locks: |
-    TX-13 (R-12-03-13): dùng lại IStockTransferRowLock (một chỗ SQL khoá của MOD-12) — khoá chia sẻ TimeSystem rồi khoá độc quyền Product; thời hạn (GateRunTimeoutSeconds ?? 60) + 5 giây ⇒ ERR-BUSY.
+    TX-13 (R-12-03-13): dùng lại IStockTransferRowLock (một chỗ SQL khoá của MOD-12) — khoá chia sẻ TimeSystem rồi khoá độc quyền Product của MỌI sản phẩm trong phiếu theo Id TĂNG DẦN (lập và huỷ phiếu); huỷ phiếu ĐỌC LẠI trạng thái SAU khoá; thời hạn (GateRunTimeoutSeconds ?? 60) + 5 giây ⇒ ERR-BUSY.
   idempotency: |
-    DC-08 (R-12-03-15): CommandRequestGuard; tra TRƯỚC khi so ExpectedDate hay khoá; CHỈ lưu OK (cùng giao dịch); ERR-BUSY / ERR-DAY / ERR-INPUT / từ chối khác không lưu.
+    DC-08 (R-12-03-15): CommandRequestGuard; tra TRƯỚC khi so ExpectedDate hay khoá; CHỈ lưu OK (cùng giao dịch); ERR-BUSY / ERR-DAY / ERR-INPUT / ERR-STATE / từ chối khác không lưu.
   folioHook: |
     K59 (R-12-05-1…19; DEV CHỐT 2): interface hẹp IFolioStockSink phía Folio, gọi MỘT lần trong FolioService.InsertAsync sau khi lưu dòng sản phẩm (Post, Adjust, Cancel, Replace); bên cài StockFolioSink phía Stock. ReferentType 1 (CreateCancel) ⇒ EV-06; khác ⇒ EV-05. Lỗi ⇒ FolioAbortException ⇒ Folio hoàn cả giao dịch. KHÔNG đổi logic tiền / khoá / ca của Folio.
   nightAudit: |
     INightAuditCheck: NA-21 (MOD-12, GHI_SAI_NGAY), NA-27 (KIEM_KE_TREO), NA-28 (TON_AM), NA-29 (KHO_LECH_GIAO_DICH) cho GATE-05; KHO_CO_BIEN_DONG_NGAY_MOI cho GATE-06. Tab Kiểm toàn vẹn chạy lại cùng bộ thu vướng (đủ vướng, không cắt 200). Chế độ Scan (XF-33) chưa có ở MOD-11 ⇒ GAP.
   events: |
-    EV-13 = StockNegativeEvent (có sẵn) phát bằng IEventPublisher TRONG giao dịch sau mỗi dòng ghi làm tồn (kho, sản phẩm) tại ngày hệ thống < 0.
+    EV-13 = StockNegativeEvent (có sẵn) phát bằng IEventPublisher TRONG giao dịch sau mỗi lệnh ghi làm tồn (kho, sản phẩm) tại ngày hệ thống < 0 (phiếu nhập / huỷ phiếu: MỘT EV-13 mỗi sản phẩm còn âm, kèm NegativeProducts trong kết quả; KHÔNG chặn).
   stock: |
     Tồn = Σ Import − Σ Export + Σ Adjustment (có dấu) với Date ≤ ngày tra (LF-M12-02, R-12-01-3); KHÔNG lưu (BR-M12-003).
+  stockReceipt: |
+    A-197 (dev chốt 2026-12-15): nhập kho theo PHIẾU nhiều dòng (≤ 200, mỗi sản phẩm một dòng) vào MỘT kho; bảng StockReceipt + cột StockMovement.StockReceiptId. Huỷ phiếu = MỖI dòng Import sinh MỘT Export (Date = ngày hệ thống lúc huỷ), không xoá, không sửa (R-12-03-18, 26).
+    Số liệu: Operation «Huỷ nhập» (EStockOperation.ReceiptCancelled = 8) thuộc nhóm lọc Nhập hàng; báo cáo kho F-15-09: Nhập = ΣImport − Σ huỷ nhập, Xuất KHÔNG gồm huỷ nhập (OperationsReportService.Stock). BỎ Stock/Receive + Stock/GetStock + quyền Stock/Receive.
+    Tham chiếu DC-12: dòng phiếu chính là StockMovement nên Warehouse / Product đã được đếm tham chiếu qua sổ; cột StockReceipt.WarehouseId không thêm bộ đếm riêng [AI-PROPOSED — xác nhận khi rà DC-12].

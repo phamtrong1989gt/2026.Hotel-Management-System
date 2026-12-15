@@ -4,7 +4,7 @@ using App.Modules.PMS.Domain;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Hằng số, thông điệp và hàm THUẦN của module Kho (#38 — F-12-01, F-12-02, F-12-03, F-12-05). Không chạm CSDL; test được độc lập.
+/// Hằng số, thông điệp và hàm THUẦN của module Kho (#38 — F-12-01, F-12-02, F-12-05 và phần dùng chung của F-12-03; luật riêng của phiếu nhập kho ở <see cref="StockReceiptRules"/>). Không chạm CSDL; test được độc lập.
 /// Phần dùng chung với chuyển kho (#40) gọi thẳng <see cref="StockTransferRules"/> (ngày, ghi chú, định dạng số) — không chép lại.
 /// </summary>
 public static class StockRules
@@ -121,15 +121,16 @@ public static class StockRules
     public const string SystemUserName = "Hệ thống";
 
     /// <summary>
-    /// Hàm làm gì: Nghiệp vụ của một dòng sổ (R-12-02-25). Dòng tự sinh suy như «Nguồn dòng» (<see cref="SourceKind"/>); dòng có số phiếu chuyển là Chuyển đi / đến; Điều chỉnh là Kiểm kê; Import còn lại là Nhập hàng.
-    /// Tham số: loại dòng, dòng tự sinh hay không, số phiếu chuyển, số lượng có dấu của dòng chi tiết nguồn (dòng tự sinh). Trả về: nghiệp vụ; null khi không suy được. Tác dụng phụ: không.
+    /// Hàm làm gì: Nghiệp vụ của một dòng sổ (R-12-02-25, R-12-03-28). Dòng tự sinh suy như «Nguồn dòng» (<see cref="SourceKind"/>); dòng có số phiếu chuyển là Chuyển đi / đến; dòng có số phiếu nhập: Import là Nhập hàng, Export là Huỷ nhập;
+    /// Điều chỉnh là Kiểm kê; Import còn lại là Nhập hàng. Tham số: loại dòng, dòng tự sinh hay không, số phiếu chuyển, số lượng có dấu của dòng chi tiết nguồn (dòng tự sinh), số phiếu nhập. Trả về: nghiệp vụ; null khi không suy được. Tác dụng phụ: không.
     /// </summary>
     /// <param name="type">Loại dòng kho.</param>
     /// <param name="isAuto">Dòng tự sinh (có mã dòng chi tiết).</param>
     /// <param name="transferId">Số phiếu chuyển kho.</param>
     /// <param name="itemQuantity">Số lượng có dấu của dòng chi tiết nguồn; null khi không tìm thấy.</param>
+    /// <param name="stockReceiptId">Số phiếu nhập kho (dòng Import khi lập phiếu, dòng Export khi huỷ phiếu).</param>
     /// <returns>Nghiệp vụ hoặc null.</returns>
-    public static EStockOperation? Operation(EStockMovementType type, bool isAuto, int? transferId, decimal? itemQuantity)
+    public static EStockOperation? Operation(EStockMovementType type, bool isAuto, int? transferId, decimal? itemQuantity, int? stockReceiptId = null)
     {
         if (isAuto)
         {
@@ -145,23 +146,28 @@ public static class StockRules
 
         if (transferId != null)
             return type switch { EStockMovementType.Export => EStockOperation.TransferOut, EStockMovementType.Import => EStockOperation.TransferIn, _ => null };
+        if (stockReceiptId != null)
+            return type switch { EStockMovementType.Export => EStockOperation.ReceiptCancelled, EStockMovementType.Import => EStockOperation.Receive, _ => null };
         return type switch { EStockMovementType.Adjustment => EStockOperation.Count, EStockMovementType.Import => EStockOperation.Receive, _ => null };
     }
 
     /// <summary>
-    /// Hàm làm gì: nhóm Nghiệp vụ của một dòng (R-12-02-27) — cùng thứ tự ưu tiên với bộ lọc sổ: tự sinh ⇒ Bán hàng; có phiếu chuyển ⇒ Chuyển kho; Điều chỉnh ⇒ Kiểm kê; Import ⇒ Nhập hàng.
-    /// Tham số: tự sinh, có phiếu chuyển, loại dòng. Trả về: nhóm; null khi không nơi ghi nào tạo ra dòng như vậy (Export tay không phiếu). Tác dụng phụ: không.
+    /// Hàm làm gì: nhóm Nghiệp vụ của một dòng (R-12-02-27, R-12-03-28) — cùng thứ tự ưu tiên với bộ lọc sổ: tự sinh ⇒ Bán hàng; có phiếu chuyển ⇒ Chuyển kho; có phiếu nhập ⇒ Nhập hàng (cả dòng Import của phiếu lẫn dòng Export «Huỷ nhập»);
+    /// Điều chỉnh ⇒ Kiểm kê; Import ⇒ Nhập hàng. Tham số: tự sinh, có phiếu chuyển, loại dòng, có phiếu nhập. Trả về: nhóm; null khi không nơi ghi nào tạo ra dòng như vậy (Export tay không phiếu). Tác dụng phụ: không.
     /// </summary>
     /// <param name="isAuto">Dòng tự sinh.</param>
     /// <param name="isTransfer">Dòng có số phiếu chuyển.</param>
     /// <param name="type">Loại dòng kho.</param>
+    /// <param name="isReceipt">Dòng có số phiếu nhập kho.</param>
     /// <returns>Nhóm hoặc null.</returns>
-    public static EStockOperationGroup? OperationGroupOf(bool isAuto, bool isTransfer, EStockMovementType type)
+    public static EStockOperationGroup? OperationGroupOf(bool isAuto, bool isTransfer, EStockMovementType type, bool isReceipt = false)
     {
         if (isAuto)
             return EStockOperationGroup.Sale;
         if (isTransfer)
             return EStockOperationGroup.Transfer;
+        if (isReceipt)
+            return type is EStockMovementType.Import or EStockMovementType.Export ? EStockOperationGroup.Receive : null;
         return type switch { EStockMovementType.Adjustment => EStockOperationGroup.Count, EStockMovementType.Import => EStockOperationGroup.Receive, _ => null };
     }
 
@@ -177,27 +183,10 @@ public static class StockRules
     public static string CancelNote(int reversalTransactionId)
         => string.Create(CultureInfo.InvariantCulture, $"Huỷ giao dịch, giao dịch đảo dấu {reversalTransactionId}");
 
-    /// <summary>Thông điệp ngày hệ thống khác <c>Date</c> lệnh gửi (R-12-03-7, R-12-05-44).</summary>
-    /// <param name="systemDate">Ngày hệ thống.</param>
-    /// <returns>Thông điệp.</returns>
-    public static string DateNotSystemMessage(DateTime systemDate) => $"Ngày phải bằng ngày hệ thống {StockTransferRules.FormatDate(systemDate)}";
-
     /// <summary>Thông điệp ngày của giao dịch tiền khác ngày hệ thống (R-12-05-8 — ERR-DAY ở bên nhận K59).</summary>
     /// <param name="payloadDate">Ngày hệ thống trong giao dịch.</param>
     /// <param name="systemDate">Ngày hệ thống đọc lại.</param>
     /// <returns>Thông điệp.</returns>
     public static string SinkDayMessage(DateTime payloadDate, DateTime systemDate)
         => StockTransferRules.DayChangedMessage(payloadDate, systemDate);
-
-    /// <summary>Dòng nhật ký thao tác <c>ReceiveStock</c> (R-12-03-21) — không chép ghi chú.</summary>
-    /// <param name="movementId">Dòng sổ vừa ghi.</param>
-    /// <param name="quantity">Số lượng.</param>
-    /// <param name="unitName">Đơn vị tính.</param>
-    /// <param name="productName">Tên sản phẩm.</param>
-    /// <param name="productCode">Mã sản phẩm.</param>
-    /// <param name="warehouseName">Tên kho.</param>
-    /// <param name="day">Ngày hệ thống.</param>
-    /// <returns>Chuỗi nhật ký.</returns>
-    public static string ReceiveLogText(int movementId, decimal quantity, string unitName, string productName, string productCode, string warehouseName, DateTime day)
-        => $"ReceiveStock: nhập {StockTransferRules.FormatQuantity(quantity)} {unitName} sản phẩm {PTCore.Common.ChangeLogText.Quote(productName)} ({productCode}) vào kho {PTCore.Common.ChangeLogText.Quote(warehouseName)}, ngày {StockTransferRules.FormatDate(day)} (dòng kho {movementId})";
 }

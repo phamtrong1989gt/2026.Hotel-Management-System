@@ -253,6 +253,13 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   // ── hết module 40 ──
+  // ── StockReceipt (MOD-12 · F-12-03; #28 Phiếu nhập kho) ──
+  {
+    path: 'stock-receipt',   // = RouterLink của adm.RoleController StockReceipt (script sso của #28) — KHÔNG đổi
+    loadComponent: () => import('./stock-receipt/stock-receipt.component').then(c => c.StockReceiptComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết StockReceipt ──
 
 
   // ── module 38 Stock (MOD-12 · F-12-01, F-12-02, F-12-03, F-12-05) ──

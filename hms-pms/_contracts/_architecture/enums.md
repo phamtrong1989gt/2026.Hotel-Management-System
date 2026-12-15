@@ -16,7 +16,7 @@
 | `EBindingCode` | `EBindingCode` | `HotelServiceBinding.BindingCode`, `Transaction.BindingCode` | 7 | — (chưa có mã) |
 | `EBatchStatus` | `EBatchStatus` | BatchOperation.Status | 5 | — (chưa có mã) |
 | `EBatchItemResult` | `EBatchItemResult` | BatchOperationItem.Result | 4 | — (chưa có mã) |
-| `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 67 | — (chưa có mã) |
+| `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 68 | — (chưa có mã) |
 | `ESex` | `ESex` | `Customer.Sex` | 3 | — (chưa có mã) |
 | `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType`, `StayDeclaration.IdentificationType` | 5 (cột cho phép trống) | — (chưa có mã) |
 | `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | — (chưa có mã) |
@@ -39,6 +39,7 @@
 | `EShiftCashMovementType` | `EShiftCashMovementType` | `ShiftCashMovement.Type` | 2 | — (chưa có mã) |
 | `EShiftCashApprovalStatus` | `EShiftCashApprovalStatus` | `ShiftCashMovement.ApprovalStatus` | 3 (cột cho phép trống) | — (chưa có mã) |
 | `EStockMovementType` | `EStockMovementType` | `StockMovement.Type` | 3 | — (chưa có mã) |
+| `EStockReceiptStatus` | `EStockReceiptStatus` | `StockReceipt.Status` | 2 | — (chưa có mã) |
 | `EStockCountStatus` | `EStockCountStatus` | `StockCount.Status` | 4 | — (chưa có mã) |
 | `EStockCountLineResult` | `EStockCountLineResult` | `StockCountLine.Result` | 5 | — (chưa có mã) |
 | `EComplaintSeverity` | `EComplaintSeverity` | `Complaint.Severity` | 3 | — (chưa có mã) |
@@ -211,7 +212,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 47 | ResolveComplaint | K53 — Đóng khiếu nại (ghi chú kết quả bắt buộc; đóng ngay không cần xử lý hoặc đóng sau xử lý) |
 | 48 | ReopenComplaint | K54 — Mở lại khiếu nại (lý do bắt buộc) |
 | 49 | CompensateComplaint | K55 — Ghi đền bù bằng tiền từ khiếu nại |
-| 50 | ReceiveStock | K57 — Nhập kho vào một kho (ghi dòng Import) |
+| 50 | ReceiveStock | K57 — Lập phiếu nhập kho vào một kho, nhiều sản phẩm một phiếu (mỗi dòng ghi một dòng Import) |
 | 51 | TransferStock | K58 — Chuyển kho: một phiếu một sản phẩm, ghi Export ở kho nguồn và Import ở kho đích trong một giao dịch |
 | 52 | CreateStockCount | K60 — Lập phiếu kiểm kê và nhập số đếm (phiếu thuộc đúng một kho) |
 | 53 | PostStockCount | K61 — Ghi phiếu kiểm kê (Đã ghi ngay, hoặc Chờ duyệt khi có dòng lệch vượt ngưỡng CF-21) |
@@ -229,6 +230,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 65 | CreateRoomBlock | K78 — Khoá phòng (hỏng tạm thời hoặc ngừng phục vụ dài hạn; một hoặc nhiều phòng) |
 | 66 | ExtendRoomBlock | K79 — Gia hạn khoá phòng tạm thời: đóng khoá cũ và mở khoá mới cùng lý do trong một giao dịch (khoá mới là hồ sơ ... |
 | 67 | CloseRoomBlock | K80 — Đóng khoá phòng |
+| 68 | CancelStockReceipt | K81 — Huỷ phiếu nhập kho (lý do bắt buộc): ghi dòng Export đối ứng cho từng dòng của phiếu, không xoá dòng cũ |
 
 ### `ESex` — giới tính khách (MOD-03, BR-M03-041, SRS DB Phần E; `tinyint`) ◐ tên giá trị trong mã do AI đặt, SRS chỉ ghi nghĩa tiếng Việt và số
 
@@ -429,9 +431,16 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 
 | Giá trị | Tên trong mã | Ý nghĩa |
 |---|---|---|
-| 0 | `Import` | Nhập kho: `Quantity` lớn hơn 0, cộng vào tồn. Sinh từ Nhập kho (F03), từ dòng đối ứng khi huỷ hoặc trả hàng (F05) và từ dòng Import của phiếu chuyển kho (F07, kho đích, có `TransferId`) |
-| 1 | `Export` | Xuất kho: `Quantity` lưu số dương, trừ khi tính tồn. Sinh từ bán hàng ở Folio (F05, `ReferenceTransactionItemId` có giá trị) và từ dòng Export của phiếu chuyển kho (F07, kho nguồn, có `TransferId`) |
+| 0 | `Import` | Nhập kho: `Quantity` lớn hơn 0, cộng vào tồn. Sinh từ phiếu nhập kho (F03, có `StockReceiptId`), từ dòng đối ứng khi huỷ hoặc trả hàng (F05) và từ dòng Import của phiếu chuyển kho (F07, kho đích, có `TransferId`) |
+| 1 | `Export` | Xuất kho: `Quantity` lưu số dương, trừ khi tính tồn. Sinh từ bán hàng ở Folio (F05, `ReferenceTransactionItemId` có giá trị), từ dòng Export của phiếu chuyển kho (F07, kho nguồn, có `TransferId`) và từ dòng đối ứng khi huỷ phiếu nhập kho (F03, có `StockReceiptId`) |
 | 2 | `Adjustment` | Điều chỉnh kiểm kê: `Quantity` khác 0, có dấu (âm giảm tồn, dương tăng tồn); do phiếu kiểm kê sinh (F04, F06); `Note` bắt buộc |
+
+### `EStockReceiptStatus` — trạng thái phiếu nhập kho (MOD-12, F-12-03; `tinyint`, mặc định 1) ◐ tên enum do AI đặt theo quy ước; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 1 | `Posted` | Đã nhập (`PN.DaNhap`): mọi dòng đã vào kho; huỷ được một lần (K81) |
+| 2 | `Cancelled` | Đã huỷ (`PN.DaHuy`): đã ghi dòng Export đối ứng cho từng dòng; trạng thái cuối, không có đường quay lại |
 
 ### `EStockCountStatus` — trạng thái phiếu kiểm kê (MOD-12, BR-M12-049, SM-10 hợp đồng; `tinyint`, mặc định 0) ◐ tên enum do AI đặt theo quy ước, SRS chỉ ghi cột `Status` và bốn giá trị; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
 

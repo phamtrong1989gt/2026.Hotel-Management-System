@@ -1,8 +1,8 @@
-// movement/stock-movement.component.ts — M2 «Danh sách sổ biến động» (screens.yaml StockMovementList, type: list, CHỈ ĐỌC; F-12-02). Route `stock/movement` — cùng controller Stock (quyền Index / Detail / Receive).
-// Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, quyền Receive — M4), «Chuyển kho» (viền, mở hộp của #40 tại chỗ — UI-12-02-5), ⋮ «Phiếu kiểm kê» (R-12-02-18), nút chung của lõi, trợ giúp. KHÔNG Xuất / Lịch sử / chọn dòng (UI-12-02-9).
+// movement/stock-movement.component.ts — M2 «Danh sách sổ biến động» (screens.yaml StockMovementList, type: list, CHỈ ĐỌC; F-12-02). Route `stock/movement` — cùng controller Stock (quyền Index / Detail).
+// Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, mở hộp «Phiếu nhập kho» của #28 tại chỗ, quyền StockReceipt/Create — A-197), «Chuyển kho» (viền, mở hộp của #40 tại chỗ — UI-12-02-5), ⋮ «Phiếu kiểm kê» (R-12-02-18), nút chung của lõi, trợ giúp. KHÔNG Xuất / Lịch sử / chọn dòng (UI-12-02-9).
 // Hàng chip theo bốn nhóm Nghiệp vụ, đếm qua Count (R-12-02-27). Cột (R-12-02-28): Ngày · Sản phẩm (ghim) · Kho · Nghiệp vụ · Chứng từ · Thay đổi tồn · Người ghi (hai dòng: tên + dd/MM/yyyy HH:mm) — vừa màn 1366 không cuộn ngang; «Ghi lúc» và Ghi chú ẩn mặc định. Tìm ở TIÊU ĐỀ CỘT: Ngày (khoảng) · Sản phẩm · Kho (chọn nhiều, kèm «(đã ngừng)») · Nghiệp vụ (đồng bộ chip) · Người ghi — danh sách NẠP SẴN (GetFilterOptions).
 // Từ > Đến ⇒ KHÔNG gọi máy chủ (R-12-02-12). Thay đổi tồn có dấu rõ, không tô đỏ (UI-12-02-7). Chứng từ bấm mở được khi có quyền màn đích (R-12-02-26).
-// Cột tác vụ: «Xem» (M3) + menu ⋮ «Xem tồn» (M1 lọc sản phẩm) · «Xem giao dịch» (dòng Tự sinh — hộp giao dịch của MOD-08) · «Xem phiếu chuyển kho» (dòng có số phiếu, quyền StockTransfer/Detail). Bấm đúp ⇒ M3.
+// Cột tác vụ: «Xem» (M3) + menu ⋮ «Xem tồn» (M1 lọc sản phẩm) · «Xem giao dịch» (dòng Tự sinh — hộp giao dịch của MOD-08) · «Xem phiếu chuyển kho» (dòng có số phiếu, quyền StockTransfer/Detail) · «Xem phiếu nhập» (dòng có số phiếu nhập, quyền StockReceipt/Detail). Bấm đúp ⇒ M3.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,12 +24,15 @@ import { openSourceTransaction } from '../parts/stock-transaction';
 import { documentRoleKey } from '../parts/stock-document';
 import { filterOptionsOf } from '../../stock-transfer/stock-transfer.util';
 import type { StockTransferFilterOptionDTO } from '../../stock-transfer/stock-transfer.model';
-import { StockReceiveFormComponent } from '../receive/stock-receive-form.component';
 import { StockMovementDetailComponent } from '../movement-detail/stock-movement-detail.component';
 import { StockTransferService } from '../../stock-transfer/stock-transfer.service';
 import { StockTransferFormComponent } from '../../stock-transfer/form/stock-transfer-form.component';
 import { StockTransferDetailComponent } from '../../stock-transfer/detail/stock-transfer-detail.component';
 import { StockTransferEntry } from '../../stock-transfer/form/stock-transfer-entry';
+import { StockReceiptService } from '../../stock-receipt/stock-receipt.service';
+import { StockReceiptFormComponent } from '../../stock-receipt/form/stock-receipt-form.component';
+import { StockReceiptDetailComponent } from '../../stock-receipt/detail/stock-receipt-detail.component';
+import { StockReceiptEntry } from '../../stock-receipt/form/stock-receipt-entry';
 
 /** Pill Nghiệp vụ của sổ (pill xám có biểu tượng — R-12-02-25). Chữ Việt nguyên văn + khoá dịch (luật PILL-01). */
 export const STOCK_OPERATION_PILL = {
@@ -41,13 +44,14 @@ export const STOCK_OPERATION_PILL = {
   [STOCK_OPERATION.TransferOut]: { text: 'Chuyển đi', textKey: 'stock.operations.5', icon: 'north_east', color: 'muted' as const },
   [STOCK_OPERATION.TransferIn]: { text: 'Chuyển đến', textKey: 'stock.operations.6', icon: 'south_west', color: 'muted' as const },
   [STOCK_OPERATION.Count]: { text: 'Kiểm kê', textKey: 'stock.operations.7', icon: 'fact_check', color: 'muted' as const },
+  [STOCK_OPERATION.ReceiptCancelled]: { text: 'Huỷ nhập', textKey: 'stock.operations.8', icon: 'block', color: 'muted' as const },
 };
 
 @Component({
   selector: 'app-stock-movement',
   templateUrl: './stock-movement.component.html',
   imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
-  providers: [StockService, StockTransferService],
+  providers: [StockService, StockTransferService, StockReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
@@ -94,6 +98,7 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   private filterOptionsLoaded = false;
   private filterOptionsSubscription?: Subscription;
   private readonly transferEntry: StockTransferEntry;
+  private readonly receiptEntry: StockReceiptEntry;
   /** Màn đã rời (hộp bị đóng theo) ⇒ không tải lại gì. */
   private viewGone = false;
 
@@ -102,7 +107,8 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     super(injector, StockService);
     this.initStatusChips({ param: 'operationGroup', multi: true }, () => this.groupOptions, (p) => this.service.count(p));
     this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
-    injector.get(DestroyRef).onDestroy(() => { this.viewGone = true; this.transferEntry.dispose(); });
+    this.receiptEntry = new StockReceiptEntry(injector.get(StockReceiptService), this.roleContext);
+    injector.get(DestroyRef).onDestroy(() => { this.viewGone = true; this.transferEntry.dispose(); this.receiptEntry.dispose(); });
   }
 
   /** Cỡ trang mặc định 50 (R-12-02-13). */
@@ -172,6 +178,7 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   /** Đổi VAI TRÒ ⇒ khách sạn khác: bỏ lọc theo Id, nạp lại danh sách của ô lọc và lưới. «Tải lại tất cả» ⇒ chỉ nạp lại danh sách của ô lọc. */
   protected override onContextChanged(change: ContextChange): void {
     this.transferEntry.dispose();
+    this.receiptEntry.dispose();
     this.warehouseSubscription?.unsubscribe();
     this.warehousesLoaded = false;
     this.warehouseFilterOptions = [];
@@ -191,6 +198,9 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     }
   }
 
+  /** Quyền StockReceipt của vai trò hiện tại (nút / ô trống «Nhập kho» theo Create). */
+  get receiptRole(): Record<string, string> { return this.receiptEntry.roleKey; }
+
   /** Chữ «(đã ngừng)» đã dịch. */
   get stoppedSuffix(): string { return this.translate.instant('stock.stoppedSuffix'); }
 
@@ -200,10 +210,10 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7), tối đa 3 chữ số lẻ. */
   changeText(value: number): string { return signedChange(value, (n) => formatMoneyVi(n, { maxDecimals: STOCK_DECIMALS })); }
 
-  /** Chứng từ của dòng (phiếu chuyển · phiếu kiểm kê · giao dịch); dòng nhập tay ⇒ null. */
+  /** Chứng từ của dòng (phiếu chuyển · phiếu nhập · phiếu kiểm kê · giao dịch); dòng nhập tay ⇒ null. */
   documentRef(row: StockMovementDTO): StockDocumentRef | null { return documentOf(row); }
 
-  /** «Phiếu chuyển #n» / «Phiếu kiểm kê #n» / «Giao dịch #n» đã dịch. */
+  /** «Phiếu chuyển #n» / «Phiếu nhập #n» / «Phiếu kiểm kê #n» / «Giao dịch #n» đã dịch. */
   documentText(ref: StockDocumentRef): string { return this.translate.instant(`stock.documents.${ref.kind}`, { id: ref.id }); }
 
   /** Có quyền mở chứng từ ở màn đích (controller khác màn Kho). */
@@ -211,18 +221,19 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     return this.hasRole(documentRoleKey(this.roleContext, ref.kind, this.transferEntry.roleKey['Detail']));
   }
 
-  /** Bấm ô Chứng từ: phiếu chuyển mở tại chỗ · phiếu kiểm kê mở màn `stock-count?id=` · giao dịch mở hộp của MOD-08. */
+  /** Bấm ô Chứng từ: phiếu chuyển và phiếu nhập mở tại chỗ · phiếu kiểm kê mở màn `stock-count?id=` · giao dịch mở hộp của MOD-08. */
   openDocument(row: StockMovementDTO, ref: StockDocumentRef, event?: Event): void {
     event?.stopPropagation();
     if (ref.kind === 'transfer') this.openTransferSlip(row);
+    else if (ref.kind === 'receipt') this.openReceiptSlip(row);
     else if (ref.kind === 'count') void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-count'], { queryParams: { id: ref.id } });
     else this.openTransaction(row);
   }
 
-  /** Nút trang: «Nhập kho» (quyền Receive) · «Chuyển kho» (#40) · ⋮ «Phiếu kiểm kê» · nút chung của lõi · trợ giúp (R-12-02-18, 19). */
+  /** Nút trang: «Nhập kho» (quyền StockReceipt/Create) · «Chuyển kho» (#40) · ⋮ «Phiếu kiểm kê» · nút chung của lõi · trợ giúp (R-12-02-18, 19). */
   get pageActions() {
     return [
-      pageBtn('add_box', this.translate.instant('stock.receive'), () => this.openReceive(), { role: this.roleKey.Receive, primary: true, out: true }),
+      pageBtn('add_box', this.translate.instant('stock-receipt.receive'), () => this.openReceive(), { role: this.receiptEntry.roleKey['Create'], primary: true, out: true }),
       pageBtn('swap_horiz', this.translate.instant('stock.transfer'), () => this.openTransfer(), { out: true }),
       pageBtn('fact_check', this.translate.instant('stock.countSlips'), () => this.openCounts(), { readSafe: true }),
       ...this.basePageActions,
@@ -248,6 +259,9 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
       rowBtn('swap_horiz', (el: StockMovementDTO) => this.openTransferSlip(el), {
         label: this.translate.instant('stock.viewTransfer'), role: this.transferEntry.roleKey['Detail'], out: false, readSafe: true, show: (el: StockMovementDTO) => !!el.transferId,
       }),
+      rowBtn('post_add', (el: StockMovementDTO) => this.openReceiptSlip(el), {
+        label: this.translate.instant('stock.viewReceipt'), role: this.receiptEntry.roleKey['Detail'], out: false, readSafe: true, show: (el: StockMovementDTO) => !!el.stockReceiptId,
+      }),
     ];
   }
 
@@ -259,9 +273,17 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     this.searchPage();
   };
 
-  /** M4 «Nhập kho» (không điền sẵn sản phẩm); đóng hộp thì tải lại lưới và danh sách ô lọc. */
+  /** Hộp «Phiếu nhập kho» của #28 mở TẠI CHỖ (không điền sẵn sản phẩm); đóng hộp thì tải lại lưới và danh sách ô lọc. Nút theo StockReceipt/Create. */
   openReceive(): void {
-    super.openEditDialog(StockReceiveFormComponent, null, 'dialog-md', this.reloadAfterWriteDialog);
+    this.receiptEntry.openForm({}, (extra) => super.openEditDialog(StockReceiptFormComponent, null, 'dialog-xl', this.reloadAfterWriteDialog, extra));
+  }
+
+  /** «Xem phiếu nhập» của dòng sổ (quyền StockReceipt/Detail); hộp xem cho huỷ phiếu — đóng có thay đổi (đã huỷ) thì tải lại sổ vì có thêm dòng «Huỷ nhập». */
+  openReceiptSlip(row: StockMovementDTO): void {
+    const id = row.stockReceiptId;
+    if (!id) return;
+    const slip = { id, date: row.date };   // đầu hộp hiện ngay; phần còn lại hộp đọc theo số phiếu
+    this.receiptEntry.openDetail(id, (extra) => super.openEditDialog(StockReceiptDetailComponent, slip as any, 'dialog-lg', (changed: unknown) => { if (changed) this.reloadAfterWriteDialog(); }, extra));
   }
 
   /** Hộp «Chuyển kho» của #40 mở TẠI CHỖ (R-12-07-31); đóng hộp thì tải lại sổ và danh sách ô lọc. Nút lưu theo StockTransfer/Create. */
@@ -277,10 +299,10 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
     this.transferEntry.openDetail(id, (extra) => super.openEditDialog(StockTransferDetailComponent, slip as any, 'dialog-lg', () => undefined, extra));
   }
 
-  /** M3 «Hộp xem một dòng» (`dialog-lg`, chỉ đọc) — chỉ khi có quyền Detail; đóng KHÔNG tải lại lưới. */
+  /** M3 «Hộp xem một dòng» (`dialog-lg`, chỉ đọc) — chỉ khi có quyền Detail; đóng tải lại lưới CHỈ khi phiếu nhập của dòng vừa bị huỷ trong hộp. */
   openDetail(row: StockMovementDTO | null): void {
     if (!row || !this.hasRole(this.roleKey.Detail)) return;
-    super.openEditDialog(StockMovementDetailComponent, row, 'dialog-lg', () => undefined);
+    super.openEditDialog(StockMovementDetailComponent, row, 'dialog-lg', (changed: unknown) => { if (changed === true) this.reloadAfterWriteDialog(); });
   }
 
   /** «Xem tồn»: M1 lọc theo mã sản phẩm của dòng (tìm Mã / Tên — R-12-01-17). */

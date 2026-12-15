@@ -23,7 +23,7 @@ public static class HotelReferenceTables
         "Room", "RoomBlock", "RoomMoveHistory", "RoomType", "Service", "ServiceType",
         "Shift", "ShiftCashMovement", "ShiftCloseRequest", "ShiftDayCut", "ShiftDefinition", "ShiftOpeningEdit", "ShiftSetting",
         "StayDeclaration", "StayDeclarationExport", "StayDeclarationHistory", "StayDeclarationSetting",
-        "StockCount", "StockCountLine", "StockMovement", "StockSetting", "StockTransfer",
+        "StockCount", "StockCountLine", "StockMovement", "StockReceipt", "StockSetting", "StockTransfer",
         "TaxAndServiceCharge", "TicketPriceEALCheckIn", "TicketPriceForDay", "TicketPriceForHour", "TicketPriceHourSetting",
         "TimeSystem", "Transaction", "TransactionItem", "Unit", "Warehouse", "Zone",
     ];

@@ -7,7 +7,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Dịch vụ KHO (module #38 — MOD-12 F-12-01 tồn kho, F-12-02 sổ biến động, F-12-03 nhập kho K57, F-12-05 đối soát + kiểm toàn vẹn). THEO KHÁCH SẠN (H1): mọi đọc / ghi qua repository có phạm vi.
+/// Dịch vụ KHO (module #38 — MOD-12 F-12-01 tồn kho, F-12-02 sổ biến động, F-12-05 đối soát + kiểm toàn vẹn; CHỈ ĐỌC). Nhập kho theo PHIẾU (F-12-03, K57 / K81) ở <see cref="IStockReceiptService"/>. THEO KHÁCH SẠN (H1): mọi đọc qua repository có phạm vi.
 /// K59 (ghi kho tự động) KHÔNG nằm ở đây — xem <see cref="StockFolioSink"/>.
 /// </summary>
 public interface IStockService : IService<StockMovement>
@@ -42,7 +42,7 @@ public interface IStockService : IService<StockMovement>
     /// <returns>Chi tiết dòng sổ.</returns>
     Task<APIResponse<StockMovementDetailDTO>> GetById(int id, CancellationToken ct = default);
 
-    /// <summary>Ô chọn sản phẩm của hộp Nhập kho (UseWarehouse + Status true — R-12-03-3).</summary>
+    /// <summary>Ô chọn sản phẩm đang theo dõi kho (UseWarehouse + Status true).</summary>
     /// <param name="command">Từ khoá.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Tối đa 20 mục.</returns>
@@ -57,18 +57,6 @@ public interface IStockService : IService<StockMovement>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Ngữ cảnh.</returns>
     Task<APIResponse<StockFormContextDTO>> GetFormContext(CancellationToken ct = default);
-
-    /// <summary>Dải tồn của hộp Nhập kho (R-12-03-10).</summary>
-    /// <param name="query">Sản phẩm + kho.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Tồn hiện tại.</returns>
-    Task<APIResponse<StockReceiveStockDTO>> GetStock(StockReceiveStockQuery query, CancellationToken ct = default);
-
-    /// <summary>K57 Nhập kho (R-12-03-1…25). Tác dụng phụ: INSERT một dòng Import + nhật ký + CommandRequest trong giao dịch TX-13; EV-13 khi tồn còn âm.</summary>
-    /// <param name="model">Lệnh.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Kết quả.</returns>
-    Task<APIResponse<StockReceiveResultDTO>> Receive(ReceiveStockCommand model, CancellationToken ct = default);
 
     /// <summary>M5 — đối soát dòng kho tự sinh (R-12-05-21…24).</summary>
     /// <param name="command">Tham số.</param>

@@ -56,13 +56,25 @@ public interface IStockMovementRepository : IEntityBaseRepository<StockMovement>
     Task<List<StockTotalRow>> GetStockTotalsAsync(IReadOnlyCollection<int>? warehouseIds, DateTime? asOf, bool byWarehouse, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: đếm dòng sổ theo NƠI GHI (tự sinh, có phiếu chuyển, Loại) bằng MỘT câu GROUP BY (hàng chip Nghiệp vụ của sổ biến động — R-12-02-27), CHỈ trong khách sạn của request.
+    /// Hàm làm gì: tồn của NHIỀU sản phẩm ở MỘT kho tại một ngày (LF-M12-02: Σ Nhập − Σ Xuất + Σ Điều chỉnh có dấu, chỉ dòng có <c>Date</c> ≤ ngày đó) bằng MỘT câu GROUP BY — phiếu nhập kho (F-12-03) tính tồn sau của MỌI sản phẩm trong phiếu, không hỏi từng sản phẩm một.
+    /// Tham số: <paramref name="productIds"/> — các sản phẩm; <paramref name="warehouseId"/> — kho; <paramref name="asOf"/> — ngày tính (bỏ phần giờ); <paramref name="ct"/> — token huỷ.
+    /// Trả về: từ điển «ProductId → tồn» chỉ gồm sản phẩm CÓ dòng ở kho đó (không có ⇒ tồn 0). Tác dụng phụ: một lần đọc CSDL, không ghi; danh sách rỗng ⇒ không truy vấn; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c>.
+    /// </summary>
+    /// <param name="productIds">Các sản phẩm cần tính.</param>
+    /// <param name="warehouseId">Kho.</param>
+    /// <param name="asOf">Ngày tính tồn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tồn theo sản phẩm.</returns>
+    Task<Dictionary<int, decimal>> GetStockByProductsAsync(IReadOnlyCollection<int> productIds, int warehouseId, DateTime asOf, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm dòng sổ theo NƠI GHI (tự sinh, có phiếu chuyển, có phiếu nhập, Loại) bằng MỘT câu GROUP BY (hàng chip Nghiệp vụ của sổ biến động — R-12-02-27), CHỈ trong khách sạn của request.
     /// Tham số: <paramref name="predicate"/> — bộ lọc sổ (không gồm nhóm Nghiệp vụ); <paramref name="ct"/> — token huỷ. Trả về: số dòng theo khoá chỉ gồm khoá CÓ dòng. Tác dụng phụ: một lần đọc, không ghi.
     /// </summary>
     /// <param name="predicate">Bộ lọc sổ.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Số dòng theo (tự sinh, chuyển kho, Loại).</returns>
-    Task<Dictionary<(bool IsAuto, bool IsTransfer, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default);
+    /// <returns>Số dòng theo (tự sinh, chuyển kho, phiếu nhập, Loại).</returns>
+    Task<Dictionary<(bool IsAuto, bool IsTransfer, bool IsReceipt, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default);
 
     /// <summary>
     /// Hàm làm gì: các người ghi đã có dòng sổ (ô lọc «Người ghi» nạp sẵn), lọc trùng ở CSDL, CHỈ trong khách sạn của request.

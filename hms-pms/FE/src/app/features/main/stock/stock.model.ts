@@ -1,36 +1,18 @@
-// stock.model.ts — kiểu dữ liệu và hằng của module Kho (#38 — api.yaml Stock; F-12-01, F-12-02, F-12-03, F-12-05). DTO ≠ lệnh: lệnh Nhập kho KHÔNG có HotelId / Type (máy chủ suy — A-83, R-12-05-20).
+// stock.model.ts — kiểu dữ liệu và hằng của module Kho (#38 — api.yaml Stock; F-12-01, F-12-02, F-12-05). Nhập kho nay là MÀN RIÊNG «Phiếu nhập kho» (features/main/stock-receipt, controller StockReceipt — A-197): không còn lệnh Nhập kho ở đây.
 // Tên trường chép ĐÚNG các lớp BE `Application/DTO/Stock*.cs` và `Application/Command/*Stock*.cs` (camelCase của JSON).
 
 /** Cỡ trang mặc định của mọi danh sách Kho (R-12-01-16, R-12-02-13, R-12-05-23, R-12-05-38); máy chủ kẹp tối đa 100. */
 export const STOCK_PAGE_SIZE = 50;
 
-/** Độ dài tối đa của ghi chú (R-12-03-8; BE `[MaxLength(500)]` trên `ReceiveStockCommand.Note`). */
-export const STOCK_NOTE_MAX = 500;
-
-/** Số lượng nhập lớn nhất (R-12-03-5; BE `StockRules.MsgQuantityTooLarge`). */
-export const STOCK_QUANTITY_MAX = 9999999.999;
-
-/** Số chữ số thập phân của số lượng / tồn (R-12-01-5, R-12-03-5). */
+/** Số chữ số thập phân của số lượng / tồn (R-12-01-5). */
 export const STOCK_DECIMALS = 3;
 
 /** Trang «Đã huỷ» của Folio (`Transaction.Page` = 100 — F-12-05 M2 cột Trang). */
 export const STOCK_CANCELLED_PAGE = 100;
 
 
-/** Hành động của controller `Stock` ở SSO (script sso-106; decisions #4): đủ ba, không Edit / Delete / Export. */
-export const STOCK_ROLE_ACTIONS = ['Index', 'Detail', 'Receive'] as const;
-
-/** Mã kết quả của lệnh Nhập kho (`data.resultCode`; BE `StockTransferRules.Code*`, `StockRules.CodeHotelMismatch`). */
-export const STOCK_RESULT = {
-  Ok: 'OK',
-  Duplicate: 'ERR-DUP',
-  ErrState: 'ERR-STATE',
-  ErrDay: 'ERR-DAY',
-  ErrBusy: 'ERR-BUSY',
-  ErrInput: 'ERR-INPUT',
-  NoSystemDate: 'NO_SYSTEM_DATE',
-  HotelMismatch: 'HOTEL_MISMATCH',
-} as const;
+/** Hành động của controller `Stock` ở SSO (script sso-106): Index · Detail — «Nhập kho» là quyền của controller StockReceipt (A-197), không còn `Receive` ở đây. */
+export const STOCK_ROLE_ACTIONS = ['Index', 'Detail'] as const;
 
 /** Tình trạng tồn (`EStockLevel`, decisions #8). */
 export const STOCK_LEVEL = { Disabled: 0, Negative: 1, BelowMinimum: 2, AboveMaximum: 3, Normal: 4 } as const;
@@ -39,7 +21,7 @@ export const STOCK_LEVEL = { Disabled: 0, Negative: 1, BelowMinimum: 2, AboveMax
 export const STOCK_MOVEMENT_TYPE = { Import: 0, Export: 1, Adjustment: 2 } as const;
 
 /** Nghiệp vụ của một dòng sổ (`EStockOperation` — R-12-02-25; tính ra ở máy chủ). */
-export const STOCK_OPERATION = { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7 } as const;
+export const STOCK_OPERATION = { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7, ReceiptCancelled: 8 } as const;
 
 /** Nhóm Nghiệp vụ của hàng chip và ô lọc M2 (`EStockOperationGroup` — R-12-02-27; tham số `OperationGroup`). */
 export const STOCK_OPERATION_GROUP = { Receive: 0, Sale: 1, Transfer: 2, Count: 3 } as const;
@@ -99,6 +81,8 @@ export interface StockMovementDTO {
   operation?: number | null;
   transactionId?: number | null;
   stockCountId?: number | null;
+  /** Số phiếu nhập kho của dòng (A-197): dòng Nhập và dòng Xuất đối ứng khi huỷ phiếu; trống = dòng nhập / xuất không thuộc phiếu nhập. */
+  stockReceiptId?: number | null;
   note?: string | null;
   createdDate: string;
   createdUser: number;
@@ -132,35 +116,6 @@ export interface StockWarehouseOptionDTO {
 export interface StockFormContextDTO {
   systemDate: string | null;
   warehouses: StockWarehouseOptionDTO[];
-}
-
-/** Dải tồn của hộp Nhập kho (StockReceiveStockDTO — GET GetStock). */
-export interface StockReceiveStockDTO {
-  systemDate: string | null;
-  unitName: string;
-  stock: number | null;
-  hasAnyMovement: boolean;
-}
-
-/** Thân lệnh Nhập kho (ReceiveStockCommand) — LUÔN đủ bảy trường (lessons #13); trống = null tường minh. */
-export interface ReceiveStockPayload {
-  productId: number | null;
-  warehouseId: number | null;
-  quantity: number | null;
-  date: string | null;
-  note: string | null;
-  expectedDate: string | null;
-  requestId: string;
-}
-
-/** Kết quả lệnh Nhập kho (StockReceiveResultDTO). */
-export interface StockReceiveResultDTO {
-  movement?: StockMovementDTO | null;
-  unitName?: string;
-  isDuplicate?: boolean;
-  resultCode?: string;
-  systemDate?: string | null;
-  stockAfter?: number | null;
 }
 
 /** Một dòng tự sinh M5 / M6 (StockReconciliationDTO — R-12-05-21, 22). */

@@ -353,13 +353,14 @@ public static class OperationsReportRules
         _ => "Đã huỷ",
     };
 
-    /// <summary>Hàm làm gì: nhãn loại biến động kho (R-15-09-22). Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: nhãn loại biến động kho (R-15-09-22); dòng Xuất đối ứng của huỷ phiếu nhập kho mang nhãn «Huỷ nhập» (R-12-03-28, A-197). Tác dụng phụ: không.</summary>
     /// <param name="type">Loại.</param>
+    /// <param name="fromReceipt">Dòng thuộc một phiếu nhập kho (<c>StockReceiptId</c> có giá trị).</param>
     /// <returns>Nhãn.</returns>
-    public static string MovementLabel(EStockMovementType type) => type switch
+    public static string MovementLabel(EStockMovementType type, bool fromReceipt = false) => type switch
     {
         EStockMovementType.Import => "Nhập",
-        EStockMovementType.Export => "Xuất",
+        EStockMovementType.Export => fromReceipt ? "Huỷ nhập" : "Xuất",
         _ => "Điều chỉnh",
     };
 

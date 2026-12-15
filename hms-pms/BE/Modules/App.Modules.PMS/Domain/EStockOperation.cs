@@ -39,4 +39,8 @@ public enum EStockOperation : byte
     /// <summary>Điều chỉnh theo phiếu kiểm kê.</summary>
     [Display(Name = "Kiểm kê")]
     Count = 7,
+
+    /// <summary>Huỷ phiếu nhập kho: dòng Xuất đối ứng mang số phiếu nhập (F-12-03 R-12-03-28, A-197); cùng nhóm «Nhập hàng» với dòng Nhập của phiếu.</summary>
+    [Display(Name = "Huỷ nhập")]
+    ReceiptCancelled = 8,
 }

@@ -5,6 +5,7 @@
     "modal-create": "Receive stock",
     "tabs": {
       "inventory": "Stock on hand",
+      "receipt": "Receipts",
       "movement": "Stock ledger",
       "transfer": "Stock transfer",
       "reconciliation": "Stock reconciliation",
@@ -14,7 +15,7 @@
     "productName": "Product",
     "warehouseName": "Warehouse",
     "unitName": "Unit",
-    "stock": "Stock",
+    "stock": "Stock as of",
     "minimumInventory": "Minimum",
     "maximumInventory": "Maximum",
     "level": "Status",
@@ -38,10 +39,9 @@
     "noSystemDate": "The hotel has no system date yet",
     "chipsLabel": "Filter by status",
     "chipAria": "{{name}}: {{count}} products",
-    "asOfDate": "As of date",
-    "warehouseFilter": "Warehouse",
     "allWarehouses": "All warehouses",
-    "byWarehouse": "Show per warehouse",
+    "warehouseSum": "All warehouses (total)",
+    "warehouseSplit": "Split by warehouse",
     "futureHint": "No movements after the business date yet; the stock shown is the current stock.",
     "thresholdNote": "Thresholds belong to the product.",
     "empty": "The hotel has no stock-tracked products yet.",
@@ -53,21 +53,19 @@
       "hint": "If the message says the current role has no hotel, pick a role that belongs to a hotel and retry."
     },
     "viewMovement": "View movements",
-    "receive": "Receive stock",
-    "receiveNext": "Receive and continue",
     "transfer": "Transfer stock",
     "count": "Stock count",
     "view": "View",
     "viewStock": "View stock",
     "viewTransaction": "View transaction",
     "viewTransfer": "View transfer slip",
+    "viewReceipt": "View receipt",
     "countSlips": "Count slips",
     "viewCount": "View count slip",
     "noTransaction": "The source transaction of this stock line was not found",
     "openFix": "Open fix location",
     "close": "Close",
     "retry": "Retry",
-    "useNewDate": "Use new date",
     "systemUser": "System",
     "unknownUser": "Unknown",
     "cancelledPage": "Cancelled",
@@ -91,7 +89,8 @@
       "4": "Return cancelled",
       "5": "Transfer out",
       "6": "Transfer in",
-      "7": "Stock count"
+      "7": "Stock count",
+      "8": "Receipt cancelled"
     },
     "operationGroups": {
       "0": "Receipts",
@@ -101,6 +100,7 @@
     },
     "documents": {
       "transfer": "Transfer #{{id}}",
+      "receipt": "Receipt #{{id}}",
       "count": "Count slip #{{id}}",
       "transaction": "Transaction #{{id}}"
     },
@@ -169,43 +169,10 @@
       "loadError": "Could not load the stock line",
       "loadErrorHint": "Check the connection and retry."
     },
-    "form": {
-      "productId": "Product",
-      "warehouseId": "Warehouse",
-      "quantity": "Quantity",
-      "note": "Note"
-    },
-    "productPlaceholder": "Select a product",
-    "productSearch": "Type a product code or name",
-    "sectionGoods": "Goods received",
-    "sectionOther": "Other options",
-    "postingDate": "Posting date {{date}} (system date)",
-    "stockCurrent": "Current stock in {{warehouse}}",
-    "stockAfter": "Stock after receiving",
-    "stillNegative": "This warehouse is still negative after receiving.",
-    "openingHint": "The product has no stock movements yet; this receipt is the opening stock.",
-    "stockFailed": "Could not read the stock",
-    "contextFailed": "Could not load the system date and warehouses",
-    "saveFailed": "Could not receive stock, please try again",
-    "success": "Received {{quantity}} {{unit}} {{product}} into {{warehouse}}",
-    "saved": "Stock received",
-    "duplicate": {
-      "same": "This receipt was already recorded by a previous submission: {{quantity}} {{unit}} {{product}} into {{warehouse}} on {{date}}. Nothing more was recorded.",
-      "check": "A previous submission was recorded: {{quantity}} {{unit}} {{product}} into {{warehouse}} on {{date}}. The current entry was NOT recorded; check the stock and press «Receive stock» if you still need to receive.",
-      "unknown": "A previous submission was recorded. The current entry was NOT recorded; check the stock ledger before receiving again."
-    },
     "err": {
-      "productRequired": "Please select a product.",
-      "warehouseRequired": "Please select a warehouse.",
-      "quantityPositive": "Quantity received must be greater than 0",
-      "quantityTooLarge": "Quantity received is at most 9.999.999,999",
-      "quantityScale": "Quantity received allows at most 3 decimal places",
-      "noteTooLong": "The note is at most 500 characters.",
       "range": "The start date cannot be after the end date."
     },
     "helpTitle": "Stock on hand",
-    "helpBody": "Stock shows the stock of each product (all warehouses or per warehouse, on any date) with its status against thresholds, the stock ledger, receiving goods into a warehouse, and reconciliation of the stock lines written automatically when products are sold plus the stock integrity checks of the day close. The ledger is append-only: no edit, no delete.",
-    "warehouseId": "Warehouse",
-    "expectedDate": "Date"
+    "helpBody": "Stock shows the stock of each product (all warehouses or per warehouse, on any date) with its status against thresholds, the stock ledger, receiving goods into a warehouse, and reconciliation of the stock lines written automatically when products are sold plus the stock integrity checks of the day close. The ledger is append-only: no edit, no delete."
   }
 }

@@ -10,7 +10,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Controller KHO (module #38 — MOD-12 F-12-01, F-12-02, F-12-03, F-12-05), route <c>api/main/Stock</c>. Quyền (A-118 DEV CHỐT 4): <c>Stock/Index</c> (danh sách, ô chọn, ngữ cảnh, đếm chip) · <c>Stock/Detail</c> (xem một dòng) · <c>Stock/Receive</c> (K57).
+/// Controller KHO (module #38 — MOD-12 F-12-01, F-12-02, F-12-05), route <c>api/main/Stock</c>. Quyền (A-118 DEV CHỐT 4): <c>Stock/Index</c> (danh sách, ô chọn, ngữ cảnh, đếm chip) · <c>Stock/Detail</c> (xem một dòng). Nhập kho theo PHIẾU (K57 / K81) ở <see cref="StockReceiptController"/>; API nhập một sản phẩm <c>Stock/Receive</c> và <c>Stock/GetStock</c> đã BỎ (A-197).
 /// KHÔNG Edit / Delete / Export / Import / Batch (sổ chỉ ghi thêm — R-12-02-1, R-12-05-20). K59 không có endpoint (bên nhận <see cref="StockFolioSink"/>).
 /// </summary>
 [Route("api/main/[controller]")]
@@ -92,24 +92,6 @@ public class StockController : BaseController<StockMovement, IStockService>
     [HttpGet("GetFormContext")]
     public async Task<APIResponse<StockFormContextDTO>> GetFormContext(CancellationToken ct)
         => await Service.GetFormContext(ct);
-
-    /// <summary>Dải tồn của hộp Nhập kho.</summary>
-    /// <param name="model">Sản phẩm + kho.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Tồn hiện tại.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("GetStock")]
-    public async Task<APIResponse<StockReceiveStockDTO>> GetStock([FromQuery] StockReceiveStockQuery model, CancellationToken ct)
-        => await Service.GetStock(model, ct);
-
-    /// <summary>K57 Nhập kho (F-12-03) — quyền RIÊNG <c>Receive</c>.</summary>
-    /// <param name="value">Lệnh.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Kết quả.</returns>
-    [AuthorizePermission("Receive")]
-    [HttpPost("Receive")]
-    public async Task<APIResponse<StockReceiveResultDTO>> Receive([FromBody] ReceiveStockCommand value, CancellationToken ct)
-        => await Service.Receive(value, ct);
 
     /// <summary>M5 — đối soát dòng kho tự sinh (F-12-05).</summary>
     /// <param name="model">Tham số.</param>

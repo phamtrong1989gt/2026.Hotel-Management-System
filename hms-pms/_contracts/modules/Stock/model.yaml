@@ -2,11 +2,12 @@
 ## ENTITY TREE — Stock module                                  (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
 ## StockMovement (root, IAggregateRoot, IHotelScoped) — chỉ ghi thêm; không con khai trong model
+## StockReceipt (root THỨ HAI, IAggregateRoot, IHotelScoped) — phiếu nhập kho (F-12-03, A-197); KHÔNG bảng dòng riêng: dòng phiếu = StockMovement có StockReceiptId = Id phiếu (khối `extraRoots` cuối tệp)
 ## StockSetting — bảng riêng theo khách sạn (một dòng mỗi khách sạn), KHÔNG là con của StockMovement ⇒ khai ở module.yaml notes.root (repo-only)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — Stock
-## Nguồn: _architecture/sql-table/StockMovement.sql, StockSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 · F-12-01…03, 05
+## Nguồn: _architecture/sql-table/StockMovement.sql, StockReceipt.sql, StockSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 · F-12-01…03, 05
 ## StockMovement ĐÃ CÓ ở mã (#14 / #40) — dùng nguyên. AUD2: chỉ CreatedDate / CreatedUser, không Status, không cột sửa.
 
 root:
@@ -22,13 +23,14 @@ root:
     - { name: Date, type: DateTime, serverComputed: true, sqlType: "datetime2" }                          # R-12-03-7 — ngày hệ thống lúc ghi
     - { name: ReferenceTransactionItemId, type: "int?", serverComputed: true }                            # R-12-05-8 — chỉ dòng tự sinh
     - { name: TransferId, type: "int?", serverComputed: true }                                            # R-12-02-8 — chỉ dòng chuyển kho (#40)
+    - { name: StockReceiptId, type: "int?", serverComputed: true }                                        # R-12-03-9, 26 (A-197) — dòng Import khi lập phiếu + dòng Export đối ứng khi huỷ phiếu; CK_StockMovement_Receipt: chỉ Type 0 / 1, không TransferId, không ReferenceTransactionItemId
     - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                           # R-12-03-8
     - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
     - { name: CreatedUser, type: int, audit: true }
 
   enums:
     EStockMovementType: { values: { Import: 0, Export: 1, Adjustment: 2 }, labels: { Import: "Nhập kho", Export: "Xuất kho", Adjustment: "Điều chỉnh" } }   # R-12-02-4 (đã có ở Domain)
-    EStockOperation: { values: { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7 }, labels: { Receive: "Nhập hàng", Sale: "Bán hàng", Return: "Trả hàng", SaleCancelled: "Huỷ bán", ReturnCancelled: "Huỷ trả hàng", TransferOut: "Chuyển đi", TransferIn: "Chuyển đến", Count: "Kiểm kê" } }   # R-12-02-25 (tính ra, không lưu)
+    EStockOperation: { values: { Receive: 0, Sale: 1, Return: 2, SaleCancelled: 3, ReturnCancelled: 4, TransferOut: 5, TransferIn: 6, Count: 7, ReceiptCancelled: 8 }, labels: { Receive: "Nhập hàng", Sale: "Bán hàng", Return: "Trả hàng", SaleCancelled: "Huỷ bán", ReturnCancelled: "Huỷ trả hàng", TransferOut: "Chuyển đi", TransferIn: "Chuyển đến", Count: "Kiểm kê", ReceiptCancelled: "Huỷ nhập" } }   # R-12-02-25, R-12-03-28 (tính ra, không lưu; ReceiptCancelled = dòng Export có StockReceiptId, thuộc nhóm Nhập hàng)
     EStockOperationGroup: { values: { Receive: 0, Sale: 1, Transfer: 2, Count: 3 }, labels: { Receive: "Nhập hàng", Sale: "Bán hàng", Transfer: "Chuyển kho", Count: "Kiểm kê" } }   # R-12-02-27 (tính ra, không lưu)
 
   # ─── CHỈ MỤC (R82) — đã có ở DDL / cấu hình EF ─────────────────────────────
@@ -37,6 +39,7 @@ root:
     - { name: IX_StockMovement_HotelId_WarehouseId_ProductId_Date, pattern: compositeIndex, columns: [HotelId, WarehouseId, ProductId, Date] }
     - { name: IX_StockMovement_HotelId_ProductId_Date, pattern: compositeIndex, columns: [HotelId, ProductId, Date] }
     - { name: IX_StockMovement_HotelId_Date, pattern: compositeIndex, columns: [HotelId, Date] }
+    - { name: UX_StockMovement_StockReceiptId_ProductId_Type, pattern: filteredIndex, unique: true, columns: [StockReceiptId, ProductId, Type], filter: "StockReceiptId IS NOT NULL" }   # R-12-03-27 — mỗi (phiếu, sản phẩm) tối đa một Import + một Export
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
   # DEV CHỐT 3 (A-118): KHÔNG Nhập Excel; Xuất theo đặc tả ⇒ đặc tả không có Xuất (R-12-01-24, R-12-02-23, UI-12-05-7).
@@ -59,7 +62,7 @@ root:
       - { field: WarehouseId, multiValue: true }
       - { field: Type, multiValue: true }            # tham số địa chỉ cũ (R-12-02-11); lưới lọc theo OperationGroup
       - { field: ReferenceTransactionItemId, mode: presence }   # Nguồn: Thủ công (trống) / Tự sinh (có) — R-12-02-7
-      - { field: OperationGroup, multiValue: true }  # chip + ô lọc cột Nghiệp vụ (R-12-02-27) — suy từ ReferenceTransactionItemId · TransferId · Type, KHÔNG phải cột
+      - { field: OperationGroup, multiValue: true }  # chip + ô lọc cột Nghiệp vụ (R-12-02-27) — suy từ ReferenceTransactionItemId · TransferId · StockReceiptId · Type, KHÔNG phải cột; nhóm Nhập hàng gồm dòng Import không tự sinh / không chuyển kho VÀ mọi dòng của phiếu nhập (cả Export huỷ nhập — R-12-03-28)
       - { field: CreatedUser, multiValue: false }    # ô lọc cột Người ghi (R-12-02-16); 0 = Hệ thống
     defaultSort:
       - { field: Date, direction: desc, order: 1 }   # R-12-02-13
@@ -79,3 +82,48 @@ root:
 # ═════════════════════════════════════════════════════════════════════════════
 # CHILDREN — không có (StockSetting là bảng riêng, xem module.yaml notes.root)
 # ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# EXTRA ROOTS — StockReceipt: Phiếu nhập kho (F-12-03, A-197; controller StockReceipt, xem api.yaml extraControllers)
+# Nguồn: _architecture/sql-table/StockReceipt.sql (kiểu cột CHÉP NGUYÊN VĂN). AUD2 + thông tin huỷ: KHÔNG UpdatedDate / UpdatedUser; Status chỉ đổi MỘT lần 1 → 2 (R-12-03-26).
+# ═════════════════════════════════════════════════════════════════════════════
+extraRoots:
+  - entity: StockReceipt
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }                                                                      # số phiếu = StockReceiptId của các dòng sổ
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }                                     # R-12-03-2 — máy chủ gán (A-83)
+      - { name: WarehouseId, type: int, required: true, immutable: true }                                       # R-12-03-4 — một phiếu một kho đang Sử dụng
+      - { name: Date, type: DateTime, serverComputed: true, immutable: true, sqlType: "datetime2" }             # R-12-03-7 — ngày hệ thống lúc lập (ngày thuần)
+      - { name: SupplierName, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }                       # R-12-03-19 — chữ gõ tay, KHÔNG danh mục nhà cung cấp
+      - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                               # R-12-03-8
+      - { name: Status, type: EStockReceiptStatus, required: true, serverComputed: true, sqlType: tinyint }     # R-12-03-26 — Posted → Cancelled một lần
+      - { name: CancelledDate, type: "DateTime?", serverComputed: true, sqlType: "datetime2" }                  # giờ thật UTC+7 lúc huỷ
+      - { name: CancelledUser, type: "int?", serverComputed: true }
+      - { name: CancelReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                       # R-12-03-26 — bắt buộc khi huỷ
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+      - { name: CreatedUser, type: int, audit: true }
+    enums:
+      EStockReceiptStatus: { values: { Posted: 1, Cancelled: 2 }, labels: { Posted: "Đã nhập", Cancelled: "Đã huỷ" } }   # R-12-03-26; giá trị mới chỉ thêm ở cuối (CR-02)
+    indexes:
+      - { name: IX_StockReceipt_HotelId_Date, pattern: compositeIndex, columns: [HotelId, Date] }
+      - { name: IX_StockReceipt_WarehouseId, pattern: singleIndex, columns: [WarehouseId] }                     # cột tham chiếu (DC-12)
+    listStandard:
+      exclude: [export, import]
+      reason: "A-197: phiếu không xuất file, không in (như sổ — R-12-03-18); phiếu không sửa, không xoá"
+      pageSize: { default: 50, max: 100 }
+    batchActions:
+      enabled: false
+      presets: []
+      reason: "Phiếu chỉ có hai lệnh Create (K57) và Cancel (K81), mỗi lệnh một giao dịch TX-13 mang RequestId — không hàng loạt"
+    search:
+      filters: [Id, Status, WarehouseId (nhiều), ProductId (phiếu CÓ dòng), SupplierName (chứa), Date (range), CreatedUser (người lập hoặc huỷ)]
+      defaultSort:
+        - { field: Id, direction: desc, order: 1 }
+      sortableFields: [Id, Date, CreatedDate]
+    backend:
+      modulePrefix: App
+      moduleName: Main
+      namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+      dbTable: StockReceipt
+      dbSchema: dbo

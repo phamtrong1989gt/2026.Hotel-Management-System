@@ -1,7 +1,8 @@
-# API CONTRACT — Stock (Kho) — MOD-12 · F-12-01, F-12-02, F-12-03, F-12-05 (Quản lý kho), module #38
+# API CONTRACT — Stock (Kho) — MOD-12 · F-12-01, F-12-02, F-12-03, F-12-05 (Quản lý kho), module #38 (+ controller StockReceipt của F-12-03, A-197)
 # Nguồn: _architecture/features/F-12-0{1,2,3,5}-*.md (R-12-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-118) · conventions §3 (H1, A-83/84).
-# 13 endpoint: đọc ×12 (Index ×10 · Detail ×2) · ghi ×1 (Receive). KHÔNG Edit / Delete / Export / Import / Batch (sổ chỉ ghi thêm; DEV CHỐT 3).
-# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG `Receive` (K57, R-12-03-25) khai tường minh.
+# controller Stock: 11 endpoint, CHỈ ĐỌC (Index ×9 · Detail ×2). KHÔNG Edit / Delete / Export / Import / Batch (sổ chỉ ghi thêm; DEV CHỐT 3).
+# controller StockReceipt (khối `extraControllers` dưới): 7 endpoint — đọc ×5 (Index ×4 · Detail ×1) · ghi ×2 (Create K57 · Cancel K81). Thay `Stock/Receive` + `Stock/GetStock` của bản một sản phẩm (BỎ cùng quyền `Stock/Receive`, A-197, R-12-03-25).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG `StockReceipt/Create` · `StockReceipt/Cancel` · `StockReceipt/Detail` khai tường minh.
 # K59 (ghi kho tự động) KHÔNG có endpoint: bên nhận IFolioStockSink chạy trong giao dịch của Folio (module.yaml notes.folioHook).
 
 baseRoute: api/main/Stock
@@ -29,7 +30,7 @@ root:
     permission: Index
     query: "StockMovementSearchPagedCommand"
     response: List<StockMovementDTO>
-    note: "M2 — F-12-02 (R-12-02-4…16, 25…28). Lọc ProductId · WarehouseId (nhiều) · Type (nhiều) · Source (0 Thủ công · 1 Tự sinh) · DateFrom / DateTo (gồm hai đầu) · OperationGroup (EStockOperationGroup, nhiều) · CreatedUser (0 = Hệ thống). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id ≤ 0 / Source ngoài 0–1 / OperationGroup ngoài 0–3 / CreatedUser < 0 ⇒ «Bộ lọc không hợp lệ.». Sắp Date giảm dần rồi Id giảm dần; cột sắp Id · Date · Type · Quantity · CreatedDate. DTO mang mã / tên sản phẩm, tên + cờ kho, StockChange (tính ra), IsAuto (tính ra), CreatedUserObject, Operation + TransactionId (dòng Tự sinh, từ dòng chi tiết giao dịch) + StockCountId (dòng kiểm kê, từ StockCountLine.StockMovementId — chỉ đọc, cách ly khách sạn)."
+    note: "M2 — F-12-02 (R-12-02-4…16, 25…28). Lọc ProductId · WarehouseId (nhiều) · Type (nhiều) · Source (0 Thủ công · 1 Tự sinh) · DateFrom / DateTo (gồm hai đầu) · OperationGroup (EStockOperationGroup, nhiều) · CreatedUser (0 = Hệ thống). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id ≤ 0 / Source ngoài 0–1 / OperationGroup ngoài 0–3 / CreatedUser < 0 ⇒ «Bộ lọc không hợp lệ.». Sắp Date giảm dần rồi Id giảm dần; cột sắp Id · Date · Type · Quantity · CreatedDate. DTO mang mã / tên sản phẩm, tên + cờ kho, StockChange (tính ra), IsAuto (tính ra), CreatedUserObject, Operation + TransactionId (dòng Tự sinh, từ dòng chi tiết giao dịch) + StockCountId (dòng kiểm kê, từ StockCountLine.StockMovementId — chỉ đọc, cách ly khách sạn) + StockReceiptId (A-197: dòng Nhập của phiếu nhập = «Nhập kho» (Operation Receive), dòng Xuất đối ứng của huỷ phiếu = «Huỷ nhập» (Operation ReceiptCancelled = 8); nhóm lọc «Nhập hàng» (OperationGroup 0) gồm CẢ HAI dòng; dòng huỷ nhập KHÔNG thuộc nhóm nào khác — R-12-03-28)."
 
   - action: Count
     method: GET
@@ -52,7 +53,7 @@ root:
     permission: Index
     query: "StockProductLookupCommand"
     response: List<StockProductOptionDTO>
-    note: "Ô chọn sản phẩm của hộp M4: chỉ UseWarehouse và Status true (R-12-03-3), tìm Mã / Tên (Key), tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]."
+    note: "Ô chọn sản phẩm (UseWarehouse + Status true, tìm Mã / Tên, tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]). Hộp «Nhập kho» MỚI (StockReceipt) KHÔNG còn dùng — nó nạp mọi sản phẩm một lần qua StockReceipt/GetFormContext; giữ endpoint chờ dev quyết bỏ [NEEDS CONFIRMATION: bỏ SearchProducts + StockProductLookupCommand?]."
 
   - action: GetFilterOptions
     method: GET
@@ -67,22 +68,6 @@ root:
     permission: Index
     response: StockFormContextDTO
     note: "Ngày hệ thống (VW-01; trống khi chưa có — R-12-01-9, R-12-03-11) + mọi kho của khách sạn (Id · Code · Name · IsActive · IsMain) cho bộ lọc Kho và ô Kho của M4 (chỉ kho đang Sử dụng chọn được)."
-
-  - action: GetStock
-    method: GET
-    route: GetStock
-    permission: Index
-    query: "StockReceiveStockQuery"
-    response: StockReceiveStockDTO
-    note: "Dải tồn của M4 (R-12-03-10): tồn hiện tại của (kho, sản phẩm) tại ngày hệ thống + đơn vị tính + HasAnyMovement (gợi ý tồn đầu kỳ). Chưa có ngày hệ thống ⇒ tồn trống. Sản phẩm không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại». Chỉ đọc, không khoá."
-
-  - action: Receive
-    method: POST
-    route: Receive
-    permission: Receive                         # K57 ReceiveStock (R-12-03-1, R-12-03-25)
-    body: ReceiveStockCommand
-    response: StockReceiveResultDTO
-    note: "K57 (R-12-03-1…25). Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ kết quả cũ, IsDuplicate) → ExpectedDate thiếu / sai ⇒ ERR-INPUT → giao dịch TX-13: khoá chia sẻ TimeSystem + đọc lại ngày (NO_SYSTEM_DATE · ERR-DAY kèm SystemDate) → ProductId trống ⇒ «Vui lòng chọn sản phẩm.» → khoá độc quyền Product → sản phẩm (khác khách sạn ⇒ HOTEL_MISMATCH; UseWarehouse false; Status false) → kho (trống; khác khách sạn / ngừng) → Quantity (R-12-03-5) → Date (nếu gửi, phải = ngày hệ thống — R-12-03-7) → Note ≤ 500 → INSERT Import → tồn < 0 ⇒ EV-13 → nhật ký ReceiveStock → CommandRequest OK. ERR-BUSY khi chờ khoá quá (GateRunTimeoutSeconds ?? 60) + 5 giây. Chỉ OK được lưu theo RequestId. Data.ResultCode: OK · ERR-DUP · ERR-DAY · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · HOTEL_MISMATCH."
 
   - action: SearchReconciliation
     method: GET
@@ -107,6 +92,59 @@ root:
     response: List<StockIntegrityIssueDTO>
     note: "M7 — tab Kiểm toàn vẹn kho (R-12-05-38, 39): chạy lại bốn kiểm (NA-21 phần kho, NA-27, NA-28, NA-29) chỉ đọc cho ngày đã chọn (Date ≤ ngày hệ thống; trống = ngày hệ thống), lọc CheckCode, trả MỌI vướng (không cắt 200), sắp Mã kiểm tăng dần rồi ActedAt giảm dần (trống cuối), 50 / tối đa 100. Chưa có ngày hệ thống ⇒ NO_SYSTEM_DATE «Khách sạn chưa có ngày hệ thống», không chạy. M8 hiện từ dòng đã tải (không endpoint riêng)."
 
+# ─── CONTROLLER THỨ HAI: StockReceipt — Phiếu nhập kho (F-12-03, A-197; thay API một sản phẩm Stock/Receive) ───
+# route api/main/StockReceipt · BaseController<StockReceipt, IStockReceiptService> · THEO KHÁCH SẠN (H1): HotelId KHÔNG ở tham số nào, máy chủ suy từ vai trò (A-83). Phiếu KHÔNG sửa, KHÔNG xoá (R-12-03-18).
+extraControllers:
+  - name: StockReceipt
+    baseRoute: api/main/StockReceipt
+    root:
+      - action: SearchPaged
+        method: GET
+        route: SearchPaged
+        permission: Index
+        query: "StockReceiptSearchPagedCommand"
+        response: List<StockReceiptDTO>
+        note: "Danh sách phiếu (R-12-03-29…30). Lọc Id · Status (EStockReceiptStatus 1 Đã nhập · 2 Đã huỷ) · WarehouseId (chuỗi Id nối phẩy, ≤ 100) · ProductId (phiếu CÓ dòng của sản phẩm) · SupplierName (chứa, không phân biệt hoa thường) · DateFrom / DateTo (gồm hai đầu, theo Date của phiếu) · CreatedUser (người LẬP hoặc người HUỶ [AI-PROPOSED]). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom); Id / CreatedUser / ProductId ≤ 0, kho ≤ 0 hoặc > 100, Status lạ ⇒ «Bộ lọc không hợp lệ.». Sắp mặc định Id giảm dần; cột sắp Id · Date · CreatedDate; 50 / tối đa 100. DTO mang tên + cờ Sử dụng của kho, SỐ DÒNG (LineCount), tên HAI sản phẩm đầu (ProductNames, theo thứ tự dòng), người lập / người huỷ. Đọc bằng truy vấn gộp (không N+1)."
+      - action: Count
+        method: GET
+        route: Count
+        permission: Index
+        query: "StockReceiptSearchPagedCommand"
+        response: StockReceiptCountDTO
+        note: "Ba số của hàng chip trạng thái: cùng bộ lọc SearchPaged TRỪ Status; All = Posted + Cancelled."
+      - action: GetFilterOptions
+        method: GET
+        route: GetFilterOptions
+        permission: Index
+        response: StockReceiptFilterOptionsDTO
+        note: "Danh sách NẠP SẴN của ô lọc (R-12-03-29): Warehouses = MỌI kho (kể cả ngừng, kèm Active) sắp theo Mã; Products = MỌI sản phẩm UseWarehouse (kể cả ngừng) sắp theo Mã; Users = tài khoản đã LẬP hoặc HUỶ ít nhất một phiếu (0 = «Hệ thống»)."
+      - action: GetFormContext
+        method: GET
+        route: GetFormContext
+        permission: Index
+        response: StockReceiptFormContextDTO
+        note: "Hộp «Nhập kho» (R-12-03-3, 4, 10, 11): SystemDate (VW-01; trống khi chưa có) + kho ĐANG Sử dụng (Id · Code · Name · IsMain = KHO_CHINH) sắp theo Mã + sản phẩm UseWarehouse và Status true (Id · Code · Name · UnitName · Stocks = tồn từng kho đang Sử dụng tại ngày hệ thống, BỎ dòng tồn 0) — tồn bằng MỘT câu GROUP BY. Chưa có ngày hệ thống ⇒ không tính tồn."
+      - action: GetById
+        method: GET
+        route: GetById/{id}
+        permission: Detail
+        response: StockReceiptDetailDTO
+        note: "Xem một phiếu (R-12-03-25, 30): mọi trường StockReceiptDTO + Lines (ProductId · ProductCode · ProductName · UnitName · Quantity · CurrentStock — tồn của (kho phiếu, sản phẩm) tại ngày hệ thống, MỘT câu GROUP BY; dòng theo Id sổ tăng) + SystemDate. Không còn / khách sạn khác ⇒ «Không tìm thấy phiếu nhập». [DEVIATION R88: Lines nằm trong GetById theo contract của dev, dù luật R88 v2 muốn danh sách con lấy riêng.]"
+      - action: Create
+        method: POST
+        route: Create
+        permission: Create                          # K57 ReceiveStock (R-12-03-1, R-12-03-25)
+        body: CreateStockReceiptCommand
+        response: StockReceiptSaveResultDTO
+        note: "K57 lập phiếu nhiều dòng (R-12-03-1…24). MỘT giao dịch TX-13 ReadCommitted. Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ kết quả cũ, IsDuplicate, ERR-DUP) → ExpectedDate thiếu / sai ⇒ ERR-INPUT (trước khi lấy khoá) → giao dịch { khoá chia sẻ TimeSystem + đọc lại ngày (NO_SYSTEM_DATE · ERR-DAY kèm SystemDate) → hình dạng phiếu (Lines trống / > 200 / dòng thiếu ProductId «Dòng N: Vui lòng chọn sản phẩm.»; WarehouseId trống) → khoá độc quyền Product của MỌI sản phẩm theo Id TĂNG DẦN → kho (khác khách sạn / ngừng ⇒ «Kho không thuộc khách sạn này hoặc đã ngừng sử dụng») → sản phẩm (khác khách sạn ⇒ HOTEL_MISMATCH; không có ⇒ «Sản phẩm không tồn tại») → từng dòng theo thứ tự gửi: UseWarehouse · Status · trùng sản phẩm «Sản phẩm X bị nhập hai dòng» · số lượng (R-12-03-5), lỗi nêu «Tên sản phẩm: …» ở field Lines → SupplierName ≤ 200 · Note ≤ 500 → ghi StockReceipt + MỖI dòng một StockMovement Import (Date = ngày hệ thống, StockReceiptId) → tồn sau ghi: mỗi sản phẩm còn < 0 ⇒ MỘT EV-13 + NegativeProducts (KHÔNG chặn) → MỘT dòng nhật ký ReceiveStock → CommandRequest OK }. ERR-BUSY khi chờ khoá quá (GateRunTimeoutSeconds ?? 60) + 5 giây. Chỉ OK được lưu theo RequestId. Data.ResultCode: OK · ERR-DUP · ERR-DAY · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · HOTEL_MISMATCH."
+      - action: Cancel
+        method: POST
+        route: Cancel
+        permission: Cancel                          # K81 CancelStockReceipt (R-12-03-26)
+        body: CancelStockReceiptCommand
+        response: StockReceiptSaveResultDTO
+        note: "K81 huỷ phiếu (R-12-03-13, 16, 26, 27). Lý do bắt buộc (sau cắt khoảng trắng) ≤ 500: «Vui lòng nhập lý do huỷ.» / «Lý do huỷ tối đa 500 ký tự.» (field Reason). MỘT giao dịch TX-13: khoá chia sẻ TimeSystem → khoá Product theo Id tăng → ĐỌC LẠI phiếu SAU khoá → không còn / khách sạn khác ⇒ «Không tìm thấy phiếu nhập»; không còn Đã nhập ⇒ ERR-STATE «Phiếu này đã được huỷ» (KHÔNG lưu theo RequestId) → mỗi dòng Import sinh MỘT dòng Export (cùng sản phẩm · kho · số lượng, Date = ngày hệ thống lúc huỷ, StockReceiptId, Note «Huỷ phiếu nhập số N») → phiếu chuyển Đã huỷ kèm CancelledDate · CancelledUser · CancelReason → tồn âm KHÔNG chặn: MỘT EV-13 mỗi sản phẩm + NegativeProducts → MỘT dòng nhật ký CancelStockReceipt (kèm lý do) → CommandRequest OK. Không mang ExpectedDate. Data.ResultCode: OK · ERR-DUP · ERR-STATE · ERR-BUSY · NO_SYSTEM_DATE · HOTEL_MISMATCH."
+
 commandVariants:
   StockInventorySearchCommand:
     purpose: "Tham số M1: AsOfDate · WarehouseId (chuỗi Id nối phẩy) · ByWarehouse · Level (chuỗi số nối phẩy) · Key · ProductId + PageIndex · PageSize · SortBy · SortType"
@@ -117,9 +155,9 @@ commandVariants:
   StockProductLookupCommand:
     purpose: "Từ khoá tìm sản phẩm theo Mã / Tên (Key, tuỳ chọn)"
     fields: [Key]
-  StockReceiveStockQuery:
-    purpose: "ProductId (bắt buộc) · WarehouseId (tuỳ chọn)"
-    fields: [ProductId, WarehouseId]
+  StockReceiptSearchPagedCommand:
+    purpose: "Tham số danh sách + đếm phiếu nhập (StockReceipt): Id · Status · CreatedUser · ProductId · WarehouseId (chuỗi Id nối phẩy, CommaSeparatedIntListBinder) · SupplierName · DateFrom · DateTo + phân trang"
+    fields: [Id, Status, CreatedUser, ProductId, WarehouseId, SupplierName, DateFrom, DateTo]
   StockReconciliationSearchCommand:
     purpose: "Tham số M5: ProductId · WarehouseId · Type · DateFrom · DateTo + phân trang"
     fields: [ProductId, WarehouseId, Type, DateFrom, DateTo]
@@ -128,9 +166,15 @@ commandVariants:
     fields: [Date, CheckCode]
 
 commands:
-  ReceiveStockCommand:
-    fields: [ProductId, WarehouseId, Quantity, Date, Note, ExpectedDate, RequestId]
-    reason: "Hai Id và Quantity là kiểu `?` KHÔNG [Required] để dịch vụ kiểm ĐÚNG thứ tự và câu của R-12-03-3…5; Date (tuỳ chọn, chuỗi yyyy-MM-dd) chỉ để từ chối ghi lùi / tương lai khi gọi thẳng (R-12-03-7); ExpectedDate chuỗi yyyy-MM-dd (thiếu / sai ⇒ ERR-INPUT); Note cắt khoảng trắng khi gán rồi ≤ 500 (R78); RequestId bắt buộc ≤ 64 (R-12-03-15); KHÔNG HotelId, KHÔNG Type (luôn Import — R-12-05-20)."
+  CreateStockReceiptCommand:
+    fields: [WarehouseId, SupplierName, Note, Lines, ExpectedDate, RequestId]
+    reason: "WarehouseId là kiểu ? KHÔNG [Required] để dịch vụ kiểm ĐÚNG thứ tự và câu của R-12-03-4; Lines = StockReceiptLineItem[] (1…200 dòng, mỗi sản phẩm tối đa một dòng — R-12-03-20); SupplierName / Note cắt khoảng trắng khi gán rồi ≤ 200 / ≤ 500 (R78, R-12-03-8); ExpectedDate chuỗi yyyy-MM-dd (thiếu / sai ⇒ ERR-INPUT); RequestId bắt buộc ≤ 64 (R-12-03-15); KHÔNG HotelId, KHÔNG Date (luôn ngày hệ thống — R-12-03-7), KHÔNG Type (luôn Import)."
+  StockReceiptLineItem:
+    fields: [ProductId, Quantity]
+    reason: "Một dòng phiếu; cả hai là kiểu ? KHÔNG [Required] để dịch vụ báo «Dòng N: Vui lòng chọn sản phẩm.» / câu số lượng kèm tên sản phẩm (R-12-03-3, 5)."
+  CancelStockReceiptCommand:
+    fields: [Id, Reason, RequestId]
+    reason: "Reason cắt khoảng trắng khi gán rồi bắt buộc ≤ 500 (R-12-03-26); RequestId bắt buộc ≤ 64; KHÔNG ExpectedDate (dòng đối ứng luôn mang ngày hệ thống lúc huỷ — R-12-03-12)."
 
 dtoVariants:
   StockInventoryDTO:
@@ -138,10 +182,10 @@ dtoVariants:
     fields: [ProductId, ProductCode, ProductName, ProductActive, UseWarehouse, UnitName, WarehouseId, WarehouseName, WarehouseActive, Stock, MinimumInventory, MaximumInventory, Level, AsOfDate]
   StockMovementDTO:
     purpose: "Một dòng sổ M2 (R-12-02-5…17)"
-    fields: [Id, Date, ProductId, ProductCode, ProductName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransferId, Operation, TransactionId, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
+    fields: [Id, Date, ProductId, ProductCode, ProductName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransferId, StockReceiptId, Operation, TransactionId, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
   StockMovementDetailDTO:
     purpose: "Hộp M3: mọi trường StockMovementDTO + UnitName"
-    fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransactionId, TransferId, Operation, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
+    fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransactionId, TransferId, StockReceiptId, Operation, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
   StockProductOptionDTO:
     purpose: "Một mục ô chọn sản phẩm"
     fields: [Id, Code, Name, DisplayName, UnitName]
@@ -154,12 +198,27 @@ dtoVariants:
   StockFormContextDTO:
     purpose: "Ngày hệ thống + danh sách kho"
     fields: [SystemDate, Warehouses]
-  StockReceiveStockDTO:
-    purpose: "Dải tồn hộp Nhập kho"
-    fields: [SystemDate, UnitName, Stock, HasAnyMovement]
-  StockReceiveResultDTO:
-    purpose: "Kết quả K57: Movement · UnitName · IsDuplicate · ResultCode · SystemDate (ERR-DAY) · StockAfter"
-    fields: [Movement, UnitName, IsDuplicate, ResultCode, SystemDate, StockAfter]
+  StockReceiptDTO:
+    purpose: "Một phiếu nhập (danh sách + phần đầu của chi tiết + kết quả Create / Cancel): R-12-03-9, 26, 29"
+    fields: [Id, Date, WarehouseId, WarehouseName, WarehouseActive, SupplierName, Note, Status, LineCount, ProductNames, CreatedDate, CreatedUser, CreatedUserObject, CancelledDate, CancelledUser, CancelledUserObject, CancelReason]
+  StockReceiptLineDTO:
+    purpose: "Một dòng của phiếu (hộp xem): tồn hiện tại của (kho phiếu, sản phẩm) tại ngày hệ thống"
+    fields: [ProductId, ProductCode, ProductName, UnitName, Quantity, CurrentStock]
+  StockReceiptDetailDTO:
+    purpose: "Hộp xem phiếu: mọi trường StockReceiptDTO + Lines + SystemDate (R88 deviation: Lines trong GetById theo contract của dev)"
+    fields: [Lines, SystemDate]
+  StockReceiptCountDTO:
+    purpose: "Hàng chip trạng thái"
+    fields: [All, Posted, Cancelled]
+  StockReceiptFilterOptionsDTO:
+    purpose: "Danh sách ô lọc nạp sẵn: Warehouses (Id · Name · Active) · Products (Id · Code · Name) · Users (Id · Name)"
+    fields: [Warehouses, Products, Users]
+  StockReceiptFormContextDTO:
+    purpose: "Hộp «Nhập kho»: SystemDate + Warehouses (Id · Code · Name · IsMain) + Products (Id · Code · Name · UnitName · Stocks[WarehouseId · Quantity])"
+    fields: [SystemDate, Warehouses, Products]
+  StockReceiptSaveResultDTO:
+    purpose: "Kết quả K57 / K81: Receipt · IsDuplicate · ResultCode · SystemDate (ERR-DAY và OK) · NegativeProducts (ProductId · ProductName · StockAfter — sản phẩm còn âm sau ghi)"
+    fields: [Receipt, IsDuplicate, ResultCode, SystemDate, NegativeProducts]
   StockReconciliationDTO:
     purpose: "Một dòng tự sinh M5 / M6 (R-12-05-21, 22)"
     fields: [Id, Date, ProductId, ProductCode, ProductName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, SourceKind, Note, ReferenceTransactionItemId, TransactionId, TransactionDate, ServiceName, ItemQuantity, Page, CreatedDate, CreatedUser, CreatedUserObject]

@@ -48,7 +48,7 @@ public partial class OperationsReportService
             var names = warehouses.Count > 0 ? warehouses : (await _warehouses.GetAllAsync(token)).ToDictionary(x => x.Id);
             var rows = page.Select(x => new OperationsReportStockMovementRowDTO
             {
-                Id = x.Id, Date = x.Date, Type = x.Type, TypeLabel = OperationsReportRules.MovementLabel(x.Type), WarehouseName = names.GetValueOrDefault(x.WarehouseId)?.Name ?? string.Empty,
+                Id = x.Id, Date = x.Date, Type = x.Type, TypeLabel = OperationsReportRules.MovementLabel(x.Type, x.StockReceiptId != null), WarehouseName = names.GetValueOrDefault(x.WarehouseId)?.Name ?? string.Empty,
                 Quantity = x.Quantity, Note = x.Note, TransactionId = x.ReferenceTransactionItemId is { } item && links.TryGetValue(item, out var tx) ? tx : null, CreatedUser = x.CreatedUser, CreatedDate = x.CreatedDate,
             }).ToList();
             await _userMapping.MapUserObjectsAsync<OperationsReportStockMovementRowDTO, MinApplicationUserDTO>(rows);
@@ -86,8 +86,11 @@ public partial class OperationsReportService
         if (await _movements.CountAsync(x => x.Date >= from && x.Date < end && (filterIds.Count == 0 || filterIds.Contains(x.WarehouseId)), ct) > ScanLimitMovements)
             throw TooHeavy();   // A-131 mục 2: đếm ở CSDL TRƯỚC khi đọc biến động của kỳ (review #47 blocker 2)
         var period = await _movements.SearchAsync(predicate: x => x.Date >= from && x.Date < end && (filterIds.Count == 0 || filterIds.Contains(x.WarehouseId)), orderBy: q => q.OrderBy(x => x.Id),
-            select: x => new StockMovement { ProductId = x.ProductId, WarehouseId = x.WarehouseId, Type = x.Type, Quantity = x.Quantity }, cancellationToken: ct);
-        var sums = period.GroupBy(x => (x.ProductId, WarehouseId: byWarehouse ? x.WarehouseId : (int?)null, x.Type)).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+            select: x => new StockMovement { ProductId = x.ProductId, WarehouseId = x.WarehouseId, Type = x.Type, Quantity = x.Quantity, StockReceiptId = x.StockReceiptId }, cancellationToken: ct);
+        // A-197 (R-12-03-28): dòng Export đối ứng của HUỶ phiếu nhập KHÔNG tính vào cột Xuất mà TRỪ khỏi cột Nhập (Nhập = ΣImport − Σ huỷ nhập); công thức Đầu + Nhập + Điều chỉnh − Xuất = Cuối vẫn đúng.
+        var receiptCancelled = period.Where(x => x.Type == EStockMovementType.Export && x.StockReceiptId != null)
+            .GroupBy(x => (x.ProductId, WarehouseId: byWarehouse ? x.WarehouseId : (int?)null)).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+        var sums = period.Where(x => !(x.Type == EStockMovementType.Export && x.StockReceiptId != null)).GroupBy(x => (x.ProductId, WarehouseId: byWarehouse ? x.WarehouseId : (int?)null, x.Type)).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
         var moved = period.Select(x => (x.ProductId, WarehouseId: byWarehouse ? x.WarehouseId : (int?)null)).ToHashSet();
         var products = (await _products.GetAllAsync(ct)).ToDictionary(x => x.Id);
         var unitIds = products.Values.Select(x => x.UnitId).Distinct().ToList();
@@ -104,7 +107,7 @@ public partial class OperationsReportService
             if (!OperationsReportMath.Matches(key, product.Code, product.Name))
                 continue;
             var row = StockRow(product, k.WarehouseId is { } w ? warehouses.GetValueOrDefault(w) : null, units.GetValueOrDefault(product.UnitId, string.Empty), opening.GetValueOrDefault(k), closing.GetValueOrDefault(k),
-                sums.GetValueOrDefault((k.ProductId, k.WarehouseId, EStockMovementType.Import)), sums.GetValueOrDefault((k.ProductId, k.WarehouseId, EStockMovementType.Export)),
+                sums.GetValueOrDefault((k.ProductId, k.WarehouseId, EStockMovementType.Import)) - receiptCancelled.GetValueOrDefault((k.ProductId, k.WarehouseId)), sums.GetValueOrDefault((k.ProductId, k.WarehouseId, EStockMovementType.Export)),
                 sums.GetValueOrDefault((k.ProductId, k.WarehouseId, EStockMovementType.Adjustment)), moved.Contains(k));
             if (!onlyWarning || row.Level != EStockLevel.Normal)
                 rows.Add(row);
@@ -129,8 +132,8 @@ public partial class OperationsReportService
     /// <param name="unitName">Đơn vị tính.</param>
     /// <param name="opening">Tồn đầu kỳ.</param>
     /// <param name="closing">Tồn cuối kỳ.</param>
-    /// <param name="import">Nhập.</param>
-    /// <param name="export">Xuất.</param>
+    /// <param name="import">Nhập (đã trừ số huỷ phiếu nhập).</param>
+    /// <param name="export">Xuất (không gồm dòng huỷ phiếu nhập).</param>
     /// <param name="adjustment">Điều chỉnh.</param>
     /// <param name="hasMovement">Có biến động trong kỳ.</param>
     /// <returns>Dòng.</returns>

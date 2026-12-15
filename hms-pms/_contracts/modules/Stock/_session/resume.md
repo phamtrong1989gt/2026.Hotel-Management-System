@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `01524c76786df387`
+- Lần kiểm cuối: 2026-12-15 (VIBE) · `fp` = `435fef3ab0cc5b32`
 - Đã sinh: spec 7 tệp + `ui-design.md` (13 endpoint, 8 màn) · BE + FE 8 màn · test BE `Modules/Stock` + FE `scripts/tests/stock-*`
 - Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; việc còn lại sau 07350b3 (gồm test khoá ghi tồn trên SQL Server thật) đã làm; `history.md` đã ghi.
 - Drift OPEN: 0
@@ -26,6 +26,9 @@
 
 ## Việc kế tiếp
 
+- (2026-12-15) **Phiếu nhập kho** (decisions #32, kiến trúc A-197) ĐÃ DỰNG XONG, chưa commit: kiến trúc F-12-03 + `StockReceipt.sql`, SQL dev (`2026-12-15_stock-receipt.sql`, `sso-128` đăng ký, `sso-129` cấp QUAN_TRI), BE controller `StockReceipt` (bỏ `Stock/Receive`), FE `features/main/stock-receipt` (M9–M11; bỏ hộp cũ + bản mẫu), review độc lập đã sửa, API chạy lại. Còn: dev bấm thử MỘT lần lưu + MỘT lần huỷ thật trên màn (chưa thử qua giao diện thật); môi trường khác chạy 3 script SQL trước khi triển khai BE, cấp `StockReceipt/*` cho vai trò khác QUAN_TRI; endpoint chết `Stock/SearchProducts` còn giữ chờ dev quyết bỏ.
+
+- (2026-12-15) Màn Tồn kho đã chuyển Kho / Ngày tra vào hàng lọc (decisions #31), đã thao tác thật; chưa commit.
 - (2026-12-14) Dev bấm thử «Nhập và nhập tiếp» bằng một lần lưu thật; môi trường khác còn phải chạy `sso-088` · `sso-106` · `2026-12-14_stock-count-line-movement-index.sql`, triển khai API và FE cùng đợt.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Còn ở `backlog.md`: tab #39 trong hàng tab chung; số bất biến ở module StockCount; nợ lõi nhãn nút «Lưu và thêm mới».

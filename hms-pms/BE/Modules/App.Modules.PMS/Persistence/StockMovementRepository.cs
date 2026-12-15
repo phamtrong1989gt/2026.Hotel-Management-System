@@ -50,6 +50,24 @@ public class StockMovementRepository : HotelScopedRepository<StockMovement, ISto
     }
 
     /// <inheritdoc />
+    /// <remarks>[Rule] Như <see cref="GetStockByWarehouseAsync"/> nhưng gom theo SẢN PHẨM của một kho: một câu GROUP BY trên <c>ProductId</c> (chỉ mục <c>IX_StockMovement_HotelId_WarehouseId_ProductId_Date</c>), danh sách Id rỗng ⇒ không truy vấn.</remarks>
+    public async Task<Dictionary<int, decimal>> GetStockByProductsAsync(IReadOnlyCollection<int> productIds, int warehouseId, DateTime asOf, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(productIds);
+        var ids = productIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        var day = asOf.Date;
+        var rows = await query.AsNoTracking()
+            .Where(x => x.WarehouseId == warehouseId && ids.Contains(x.ProductId) && x.Date <= day)
+            .GroupBy(x => x.ProductId)
+            .Select(g => new { ProductId = g.Key, Stock = g.Sum(x => x.Type == EStockMovementType.Export ? -x.Quantity : x.Quantity) })
+            .ToListAsync(ct);
+        return rows.ToDictionary(x => x.ProductId, x => x.Stock);
+    }
+
+    /// <inheritdoc />
     /// <remarks>[Rule] Chỉ dòng <c>Export</c> đổi dấu; <c>Adjustment</c> lưu số có dấu nên cộng thẳng (BR-M12-004). Chỉ mục <c>IX_StockMovement_HotelId_WarehouseId_ProductId_Date</c>.</remarks>
     public async Task<Dictionary<int, decimal>> GetStockByWarehouseAsync(int productId, IReadOnlyCollection<int> warehouseIds, DateTime asOf, CancellationToken ct = default)
     {
@@ -102,15 +120,15 @@ public class StockMovementRepository : HotelScopedRepository<StockMovement, ISto
 
     /// <inheritdoc />
     /// <remarks>[Rule] Một câu GROUP BY trên <c>Type</c> của truy vấn đã lọc theo khách sạn (thay ba lần đếm).</remarks>
-    public async Task<Dictionary<(bool IsAuto, bool IsTransfer, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default)
+    public async Task<Dictionary<(bool IsAuto, bool IsTransfer, bool IsReceipt, EStockMovementType Type), int>> CountByOriginAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(predicate);
         var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
         var rows = await query.AsNoTracking().Where(predicate)
-            .GroupBy(x => new { IsAuto = x.ReferenceTransactionItemId != null, IsTransfer = x.TransferId != null, x.Type })
-            .Select(g => new { g.Key.IsAuto, g.Key.IsTransfer, g.Key.Type, Count = g.Count() })
+            .GroupBy(x => new { IsAuto = x.ReferenceTransactionItemId != null, IsTransfer = x.TransferId != null, IsReceipt = x.StockReceiptId != null, x.Type })
+            .Select(g => new { g.Key.IsAuto, g.Key.IsTransfer, g.Key.IsReceipt, g.Key.Type, Count = g.Count() })
             .ToListAsync(ct);
-        return rows.ToDictionary(x => (x.IsAuto, x.IsTransfer, x.Type), x => x.Count);
+        return rows.ToDictionary(x => (x.IsAuto, x.IsTransfer, x.IsReceipt, x.Type), x => x.Count);
     }
 
     /// <inheritdoc />

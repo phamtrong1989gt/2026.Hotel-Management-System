@@ -12,7 +12,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần SỔ BIẾN ĐỘNG + ô chọn + ngữ cảnh của <see cref="StockService"/> (F-12-02; ô chọn / dải tồn của F-12-03). Chỉ đọc (R-12-02-1, 22).
+/// Phần SỔ BIẾN ĐỘNG + ô chọn + ngữ cảnh của <see cref="StockService"/> (F-12-02). Chỉ đọc (R-12-02-1, 22).
 /// </summary>
 public partial class StockService
 {
@@ -59,9 +59,9 @@ public partial class StockService
                 return invalid;
             var origins = await _movements.CountByOriginAsync(LedgerFilter(command, ParseTypes(command.Type), null), ct);
             var counts = new Dictionary<EStockOperationGroup, int>();
-            foreach (var ((isAuto, isTransfer, type), count) in origins)
+            foreach (var ((isAuto, isTransfer, isReceipt, type), count) in origins)
             {
-                if (StockRules.OperationGroupOf(isAuto, isTransfer, type) is { } group)
+                if (StockRules.OperationGroupOf(isAuto, isTransfer, type, isReceipt) is { } group)
                     counts[group] = counts.GetValueOrDefault(group) + count;
             }
 
@@ -158,31 +158,6 @@ public partial class StockService
         catch (Exception ex) { return _logger.LogErrorAndReturn<StockFormContextDTO>(ex); }
     }
 
-    /// <inheritdoc />
-    /// <remarks>[Rule] Tồn tại ngày hệ thống, không khoá (lúc ghi tính lại dưới khoá); kho không thuộc khách sạn ⇒ tồn trống. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<StockReceiveStockDTO>> GetStock(StockReceiveStockQuery query, CancellationToken ct = default)
-    {
-        try
-        {
-            if (query.ProductId is not { } productId)
-                return APIResponseWith<StockReceiveStockDTO>.WithMessage(false, StockTransferRules.MsgProductRequired, nameof(StockReceiveStockQuery.ProductId));
-            var product = await _products.FirstOrDefaultAsync(x => x.Id == productId, cancellationToken: ct);
-            if (product == null)
-                return APIResponseWith<StockReceiveStockDTO>.WithMessage(false, ResponseMessages.NotFound, nameof(StockReceiveStockQuery.ProductId));
-
-            var systemDate = await SystemDateAsync(ct);
-            var result = new StockReceiveStockDTO
-            {
-                SystemDate = systemDate, UnitName = await UnitNameAsync(product.UnitId, ct),
-                HasAnyMovement = await _movements.AnyAsync(x => x.ProductId == product.Id, ct),
-            };
-            if (systemDate is { } day && query.WarehouseId is { } warehouseId && await _warehouses.AnyAsync(x => x.Id == warehouseId, ct))
-                result.Stock = (await _movements.GetStockByWarehouseAsync(product.Id, [warehouseId], day, ct)).GetValueOrDefault(warehouseId);
-            return APIResponseWith<StockReceiveStockDTO>.StatusOk(result);
-        }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<StockReceiveStockDTO>(ex); }
-    }
-
     /// <summary>Kiểm bộ lọc sổ (R-12-02-3, 11, 12); null = hợp lệ.</summary>
     private async Task<APIResponse<TResult>?> ValidateLedgerAsync<TResult>(StockMovementSearchPagedCommand command, CancellationToken ct)
     {
@@ -219,7 +194,7 @@ public partial class StockService
                 || (sale && x.ReferenceTransactionItemId != null)
                 || (transfer && x.ReferenceTransactionItemId == null && x.TransferId != null)
                 || (counted && x.ReferenceTransactionItemId == null && x.TransferId == null && x.Type == EStockMovementType.Adjustment)
-                || (receive && x.ReferenceTransactionItemId == null && x.TransferId == null && x.Type == EStockMovementType.Import))
+                || (receive && x.ReferenceTransactionItemId == null && x.TransferId == null && (x.Type == EStockMovementType.Import || x.StockReceiptId != null)))   // nhóm «Nhập hàng» gồm cả dòng Export «Huỷ nhập» của phiếu (R-12-03-28)
             && (from == null || x.Date >= from)
             && (to == null || x.Date <= to);
     }

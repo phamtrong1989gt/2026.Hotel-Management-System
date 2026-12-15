@@ -42,6 +42,12 @@ public class StockMovement : IAggregateRoot, IHotelScoped
     /// <summary>Phiếu chuyển kho — chỉ có với hai dòng (Xuất + Nhập) của một phiếu chuyển kho (BR-M12-010, BR-M12-087); NULL ở dòng khác.</summary>
     public int? TransferId { get; set; }
 
+    /// <summary>
+    /// Phiếu nhập kho (F-12-03, A-197) — có với dòng <c>Import</c> khi lập phiếu và dòng <c>Export</c> đối ứng khi huỷ phiếu; NULL ở mọi dòng khác (<c>CK_StockMovement_Receipt</c>: chỉ đi với Import / Export không có <c>TransferId</c> và <c>ReferenceTransactionItemId</c>).
+    /// Chỉ mục duy nhất lọc <c>UX_StockMovement_StockReceiptId_ProductId_Type</c>: mỗi (phiếu, sản phẩm) tối đa một Import và một Export.
+    /// </summary>
+    public int? StockReceiptId { get; set; }
+
     /// <summary>Ghi chú — bắt buộc với Điều chỉnh (BR-M12-033), ≤ 500.</summary>
     [MaxLength(500)]
     public string? Note { get; set; }

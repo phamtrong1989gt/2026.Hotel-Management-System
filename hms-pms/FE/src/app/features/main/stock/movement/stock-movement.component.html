@@ -4,7 +4,7 @@
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.movement.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
   } @else {
-    <g-empty-state icon="receipt_long" title="stock.movement.empty" [actionLabel]="hasRole(roleKey.Receive) ? 'stock.receive' : ''" (action)="openReceive()" />
+    <g-empty-state icon="receipt_long" title="stock.movement.empty" [actionLabel]="hasRole(receiptRole['Create']) ? 'stock-receipt.receive' : ''" (action)="openReceive()" />
   }
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">

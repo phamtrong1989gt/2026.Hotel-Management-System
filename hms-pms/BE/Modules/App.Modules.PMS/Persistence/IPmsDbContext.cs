@@ -122,6 +122,9 @@ public interface IPmsDbContext : IDbContext
     /// <summary>Phiếu chuyển kho (MOD-12 · F07) — entity THEO KHÁCH SẠN của module khác; ở module Warehouse CHỈ ĐỌC để đếm <c>FromWarehouseId</c> + <c>ToWarehouseId</c> (R-02-16-12/14, DC-12; luật B1–B2); bảng <c>dbo.StockTransfer</c>.</summary>
     DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
 
+    /// <summary>Phiếu nhập kho (MOD-12 · F-12-03, A-197; module Stock #38) — entity THEO KHÁCH SẠN; dòng của phiếu là các dòng <see cref="StockMovement"/> mang <c>StockReceiptId</c>; bảng <c>dbo.StockReceipt</c>.</summary>
+    DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
+
     /// <summary>Cấu hình kho theo khách sạn (MOD-12 · F06 — CF-21; module #38 tạo model + repository, F-12-06 #39 dùng) — MỘT hàng mỗi khách sạn; bảng <c>dbo.StockSetting</c>.</summary>
     DbSet<StockSetting> StockSettings => Set<StockSetting>();
 

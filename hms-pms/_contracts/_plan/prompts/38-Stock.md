@@ -11,6 +11,7 @@ phu_thuoc: [16, 14, 31]
 features: [F-12-01, F-12-02, F-12-03, F-12-05]
 tables:
   - sql-table/StockMovement.sql | chu-dinh-nghia
+  - sql-table/StockReceipt.sql | chu-dinh-nghia
   - sql-table/StockSetting.sql | chu-dinh-nghia
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Hotel.sql | chi-doc
@@ -45,6 +46,7 @@ Module #38/48 · lớp L9 · loại 🔁 · luồng ✅ (mọi chức năng đã
 ## SQL
 
 - sql-table/StockMovement.sql
+- sql-table/StockReceipt.sql
 - sql-table/StockSetting.sql
 - sql-table/CommandRequest.sql
 - sql-table/Hotel.sql

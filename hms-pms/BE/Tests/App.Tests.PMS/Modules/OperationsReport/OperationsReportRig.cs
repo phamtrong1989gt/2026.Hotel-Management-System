@@ -351,9 +351,9 @@ public sealed class OperationsReportRig : IDisposable
         => Base.SeedRaw("Product", ("HotelId", hotelId), ("Code", code), ("Name", name), ("UnitId", unitId), ("Price", "0.0"), ("ImportPrice", "0.0"), ("UseWarehouse", useWarehouse ? 1 : 0),
             ("MinimumInventory", min is { } a ? Dec(a) : null), ("MaximumInventory", max is { } b ? Dec(b) : null), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
 
-    internal int SeedMovement(int hotelId, int productId, int warehouseId, int type, decimal quantity, DateTime date, int? referenceItemId = null)
+    internal int SeedMovement(int hotelId, int productId, int warehouseId, int type, decimal quantity, DateTime date, int? referenceItemId = null, int? receiptId = null)
         => Base.SeedRaw("StockMovement", ("HotelId", hotelId), ("ProductId", productId), ("WarehouseId", warehouseId), ("Type", type), ("Quantity", Dec(quantity)), ("Date", Text(date)),
-            ("ReferenceTransactionItemId", referenceItemId), ("Note", type == 2 ? "điều chỉnh kiểm kê" : null), ("CreatedDate", Text(date.AddHours(9))), ("CreatedUser", 7));
+            ("ReferenceTransactionItemId", referenceItemId), ("StockReceiptId", receiptId), ("Note", type == 2 ? "điều chỉnh kiểm kê" : null), ("CreatedDate", Text(date.AddHours(9))), ("CreatedUser", 7));
 
     private void SeedHotel(int id, int departmentId)
     {

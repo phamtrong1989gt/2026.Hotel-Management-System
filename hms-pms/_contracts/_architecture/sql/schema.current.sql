@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 85 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 86 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -1753,7 +1753,7 @@ CREATE NONCLUSTERED INDEX IX_ShiftDefinition_HotelId_IsActive_Order ON dbo.Shift
 -- StockMovement — Sổ biến động kho: dòng Nhập kho (Import), Xuất kho (Export) và Điều chỉnh kiểm kê (Adjustment) theo (kho, sản phẩm) (MOD-12, F01, F02, F03, F04, F05, F07). CHỈ GHI THÊM: không sửa, không xoá qua ứng dụng (INV-01, BR-M12-002).
 -- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockMovement") và 04_F02, F03, F05, F07_*.md (bảng Trường dữ liệu); BR-M12-003, BR-M12-004, BR-M12-010, BR-M12-080. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
 -- Biến thể AUD2 (BR-M12-008): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Tồn KHÔNG lưu: luôn tính ra từ bảng này (BR-M12-003); không có giá vốn (BR-M12-015). Enum: Type = EStockMovementType. Duy nhất (Type, ReferenceTransactionItemId) CHỈ khi ReferenceTransactionItemId không trống (BR-M12-010): chỉ mục LỌC theo SRS, nếu không thì mọi dòng thủ công (cột này trống) đụng nhau.
--- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CreatedUser NOT NULL, 0 = Hệ thống thay cho NULL của SRS (BR-M12-079, A-59); WarehouseId, Date, CreatedDate không DEFAULT; CK_StockMovement_Date, _Quantity, _Note, _Reference, _Transfer; ba chỉ mục thường IX_StockMovement_ProductId, _WarehouseId, _TransferId (ba chỉ mục tính tồn và theo ngày là của SRS, BR-M12-003).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CreatedUser NOT NULL, 0 = Hệ thống thay cho NULL của SRS (BR-M12-079, A-59); WarehouseId, Date, CreatedDate không DEFAULT; CK_StockMovement_Date, _Quantity, _Note, _Reference, _Transfer, _Receipt (A-197); ba chỉ mục thường IX_StockMovement_ProductId, _WarehouseId, _TransferId (ba chỉ mục tính tồn và theo ngày là của SRS, BR-M12-003).
 CREATE TABLE dbo.StockMovement (
     Id                            int             IDENTITY(1,1) NOT NULL,
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, bằng HotelId của sản phẩm và của kho (BR-M12-001)
@@ -1764,6 +1764,7 @@ CREATE TABLE dbo.StockMovement (
     Date                          datetime2       NOT NULL, -- ngày thuần (giờ 00:00:00), bằng ngày hệ thống lúc ghi (BR-M12-006)
     ReferenceTransactionItemId    int             NULL,     -- dòng chi tiết giao dịch nguồn: chỉ có với dòng Export/Import tự sinh (BR-M12-010); trống với dòng thủ công
     TransferId                    int             NULL,     -- phiếu chuyển kho: chỉ có với hai dòng (một Export, một Import) của một phiếu chuyển kho (BR-M12-010, BR-M12-087)
+    StockReceiptId                int             NULL,     -- phiếu nhập kho (F03): có với dòng Import khi lập phiếu và dòng Export đối ứng khi huỷ phiếu (A-197); trống với mọi dòng khác
     Note                          nvarchar(500)   NULL,     -- ghi chú; bắt buộc với Adjustment (BR-M12-033)
     CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M12-007)
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59): cũng là giá trị của dòng tự sinh khi phong bì sự kiện thiếu người thực hiện (BR-M12-079)
@@ -1773,9 +1774,11 @@ CREATE TABLE dbo.StockMovement (
     CONSTRAINT CK_StockMovement_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2)),
     CONSTRAINT CK_StockMovement_Note CHECK (Type <> 2 OR (Note IS NOT NULL AND LEN(LTRIM(RTRIM(Note))) > 0)),
     CONSTRAINT CK_StockMovement_Reference CHECK (ReferenceTransactionItemId IS NULL OR (Type IN (0, 1) AND TransferId IS NULL)),
-    CONSTRAINT CK_StockMovement_Transfer CHECK (TransferId IS NULL OR Type IN (0, 1))
+    CONSTRAINT CK_StockMovement_Transfer CHECK (TransferId IS NULL OR Type IN (0, 1)),
+    CONSTRAINT CK_StockMovement_Receipt CHECK (StockReceiptId IS NULL OR (Type IN (0, 1) AND TransferId IS NULL AND ReferenceTransactionItemId IS NULL))
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_StockMovement_Type_ReferenceTransactionItemId ON dbo.StockMovement (Type, ReferenceTransactionItemId) WHERE ReferenceTransactionItemId IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UX_StockMovement_StockReceiptId_ProductId_Type ON dbo.StockMovement (StockReceiptId, ProductId, Type) WHERE StockReceiptId IS NOT NULL;
 CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_WarehouseId_ProductId_Date ON dbo.StockMovement (HotelId, WarehouseId, ProductId, Date);
 CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_ProductId_Date ON dbo.StockMovement (HotelId, ProductId, Date);
 CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_Date ON dbo.StockMovement (HotelId, Date);
@@ -1889,6 +1892,35 @@ CREATE NONCLUSTERED INDEX IX_StockTransfer_HotelId_Date ON dbo.StockTransfer (Ho
 CREATE NONCLUSTERED INDEX IX_StockTransfer_ProductId ON dbo.StockTransfer (ProductId);
 CREATE NONCLUSTERED INDEX IX_StockTransfer_FromWarehouseId ON dbo.StockTransfer (FromWarehouseId);
 CREATE NONCLUSTERED INDEX IX_StockTransfer_ToWarehouseId ON dbo.StockTransfer (ToWarehouseId);
+
+-- StockReceipt — Phiếu nhập kho: nhiều sản phẩm vào MỘT kho trong một lần lưu (MOD-12, F03, K57 / K81). Lưu là vào kho ngay (không nháp, không duyệt); sai thì HUỶ cả phiếu bằng dòng Export đối ứng, không xoá, không sửa dòng sổ kho cũ.
+-- Nguồn: F-12-03-nhap-kho.md (R-12-03-26…30); quyết định A-197 (dev chốt 2026-12-15 trên bản mẫu features/sample/stock-receipt: «nhập kho phải theo danh sách, lập đơn để nhập»). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Dòng của phiếu = các dòng StockMovement có StockReceiptId = Id của phiếu (Import khi lập phiếu; thêm một Export mỗi sản phẩm khi huỷ): KHÔNG có bảng dòng riêng. Mỗi (phiếu, sản phẩm) có tối đa một Import và một Export (chỉ mục duy nhất lọc ở StockMovement).
+-- Biến thể AUD2 + thông tin huỷ (BR-M12-008): CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser; Status chỉ đổi MỘT lần từ 1 (Posted) sang 2 (Cancelled) kèm CancelledDate / CancelledUser / CancelReason (CK_StockReceipt_Cancel). Enum: Status = EStockReceiptStatus. Tên nhà cung cấp là chữ gõ tay, không có danh mục nhà cung cấp, không có giá, không có số hoá đơn (R-12-03-19).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt: CK_StockReceipt_Date, _Status, _Cancel; hai chỉ mục IX_StockReceipt_HotelId_Date (cho danh sách, lọc theo ngày) và IX_StockReceipt_WarehouseId (cột tham chiếu, DC-12); không FK (R-sql).
+CREATE TABLE dbo.StockReceipt (
+    Id                            int             IDENTITY(1,1) NOT NULL, -- số phiếu; bằng StockReceiptId của các dòng StockMovement của phiếu
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của kho và của mọi sản phẩm trong phiếu (BR-M12-001)
+    WarehouseId                   int             NOT NULL, -- kho nhập, đang Sử dụng lúc lập phiếu (BR-M12-083); một phiếu một kho
+    Date                          datetime2       NOT NULL, -- ngày thuần (giờ 00:00:00), bằng ngày hệ thống lúc lập phiếu (BR-M12-006)
+    SupplierName                  nvarchar(200)   NULL,     -- nhà cung cấp gõ tay, tối đa 200 ký tự; không có danh mục nhà cung cấp
+    Note                          nvarchar(500)   NULL,     -- ghi chú, tối đa 500 ký tự
+    Status                        tinyint         NOT NULL, -- EStockReceiptStatus: 1 Posted (Đã nhập), 2 Cancelled (Đã huỷ); giá trị mới chỉ thêm ở cuối (CR-02)
+    CancelledDate                 datetime2       NULL,     -- thời điểm huỷ, giờ Việt Nam UTC+7; chỉ có khi Status = 2
+    CancelledUser                 int             NULL,     -- người huỷ; chỉ có khi Status = 2
+    CancelReason                  nvarchar(500)   NULL,     -- lý do huỷ, bắt buộc khi Status = 2, tối đa 500 ký tự
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm lập, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- người bấm Lưu; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_StockReceipt PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockReceipt_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2)),
+    CONSTRAINT CK_StockReceipt_Status CHECK (Status IN (1, 2)),
+    CONSTRAINT CK_StockReceipt_Cancel CHECK (
+        (Status = 1 AND CancelledDate IS NULL AND CancelledUser IS NULL AND CancelReason IS NULL)
+        OR (Status = 2 AND CancelledDate IS NOT NULL AND CancelledUser IS NOT NULL AND CancelReason IS NOT NULL AND LEN(LTRIM(RTRIM(CancelReason))) > 0)
+    )
+);
+CREATE NONCLUSTERED INDEX IX_StockReceipt_HotelId_Date ON dbo.StockReceipt (HotelId, Date);
+CREATE NONCLUSTERED INDEX IX_StockReceipt_WarehouseId ON dbo.StockReceipt (WarehouseId);
 
 -- Complaint — Khiếu nại của khách gắn với một đơn đặt phòng; đền bù và hoàn tiền chỉ được trỏ tới bằng mã giao dịch (MOD-13, F01 ghi khiếu nại, F02 đền bù, F03 theo dõi xử lý, F04 danh sách).
 -- Nguồn: doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md và 04_F01..F04_*.md (bảng Trường dữ liệu); hợp đồng 03 mục 2.3 hàng Complaint, SM-08, DC-12, VW-16. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).

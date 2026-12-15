@@ -50,6 +50,9 @@ public class StockMovementDTO
     /// <summary>Số phiếu chuyển kho (R-12-02-8).</summary>
     public int? TransferId { get; set; }
 
+    /// <summary>Số phiếu nhập kho (F-12-03, A-197) — có với dòng Nhập của phiếu và dòng Xuất «Huỷ nhập»; FE dựng chứng từ «Phiếu nhập #n» (R-12-02-26).</summary>
+    public int? StockReceiptId { get; set; }
+
     /// <summary>Nghiệp vụ tính ra (R-12-02-25); null khi không suy được.</summary>
     public EStockOperation? Operation { get; set; }
 

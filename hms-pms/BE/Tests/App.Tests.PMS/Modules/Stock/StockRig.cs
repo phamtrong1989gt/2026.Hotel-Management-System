@@ -2,6 +2,7 @@ using System.Globalization;
 using App.Api.PMS.Persistence;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
@@ -87,7 +88,7 @@ public sealed class StockRig : IDisposable
     public int OtherWarehouse { get; }
 
     /// <summary>Dựng một «request» của khách sạn theo đơn vị <paramref name="departmentId"/>: dịch vụ kho, bên nhận K59, bộ thu vướng, khoá giả, bộ phát sự kiện ghi nhận.</summary>
-    public StockRequest Request(int departmentId = Dept1)
+    public StockRequest Request(int departmentId = Dept1, Dictionary<int, string>? names = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -99,6 +100,8 @@ public sealed class StockRig : IDisposable
         var logService = new LogService(new LogRepository(db, _cache), user);
         var transaction = new RecordingTransactionExecutor(new TransactionExecutor(db));
         var serviceLog = new ListLogger<StockService>();
+        var receiptLog = new ListLogger<StockReceiptService>();
+        IUserMappingService mapping = names is null ? new NoOpUserMappingService() : new NamedStockUserMappingService(names);
         var journal = new List<string>();
         bool InTransaction() => db.Database.CurrentTransaction is not null;
         var timeSystem = new TimeSystemRepository(db, _cache, hotel);
@@ -113,23 +116,31 @@ public sealed class StockRig : IDisposable
         var timeView = new TimeSystemView(timeSystem, hotel);
         var collector = new StockIntegrityCollector(movements, new StockCountRepository(db, _cache, hotel), products, warehouses, transactions, items);
 
+        var units = new UnitRepository(db, _cache, hotel);
         var service = new StockService(
-            serviceLog, movements, locks, products, warehouses, new UnitRepository(db, _cache, hotel), hotels, transactions, items, new ServiceRepository(db, _cache, hotel),
-            new NightAuditLogRepository(db, _cache, hotel), hotel, timeView, new CommandRequestRepository(db, _cache, hotel), events, logService, user, transaction,
-            new NoOpUserMappingService(), collector, new StockCountLineRepository(db, _cache, hotel));
+            serviceLog, movements, products, warehouses, units, transactions, items, new ServiceRepository(db, _cache, hotel),
+            new NightAuditLogRepository(db, _cache, hotel), timeView, mapping, collector, new StockCountLineRepository(db, _cache, hotel));
+        var receipts = new StockReceiptService(
+            receiptLog, new StockReceiptRepository(db, _cache, hotel), locks, movements, products, warehouses, units, hotels, hotel, timeView,
+            new CommandRequestRepository(db, _cache, hotel), events, logService, user, transaction, mapping);
         var sink = new StockFolioSink(new ListLogger<StockFolioSink>(), movements, products, warehouses, items, timeView, locks, events);
-        return new StockRequest(db, hotel, service, sink, collector, locks, events, transaction, journal, serviceLog);
+        return new StockRequest(db, hotel, service, receipts, sink, collector, locks, events, transaction, journal, serviceLog, receiptLog);
     }
 
-    public ReceiveStockCommand Receive(decimal? quantity = 10m, int? productId = -1, int? warehouseId = -1, string requestId = "req-1", string? expected = TodayText) => new()
+    /// <summary>Lệnh lập phiếu nhập: kho chính + ngày hệ thống + RequestId mặc định; <paramref name="lines"/> trống = một dòng Bia 10 lon.</summary>
+    public CreateStockReceiptCommand Receipt(int? warehouseId = -1, string requestId = "req-1", string? expected = TodayText, string? supplier = null, string? note = null, params (int? ProductId, decimal? Quantity)[] lines) => new()
     {
-        ProductId = productId == -1 ? Beer : productId, WarehouseId = warehouseId == -1 ? Main : warehouseId, Quantity = quantity, ExpectedDate = expected, RequestId = requestId,
+        WarehouseId = warehouseId == -1 ? Main : warehouseId, SupplierName = supplier, Note = note, ExpectedDate = expected, RequestId = requestId,
+        Lines = (lines.Length == 0 ? [(Beer, 10m)] : lines).Select(x => new StockReceiptLineItem { ProductId = x.ProductId, Quantity = x.Quantity }).ToList(),
     };
 
-    public int Movement(int productId, int warehouseId, int type, decimal quantity, DateTime? date = null, int hotelId = 1, int? referenceItemId = null, string createdDate = Stamp, int createdUser = 0, int? transferId = null)
+    /// <summary>Lệnh huỷ phiếu.</summary>
+    public CancelStockReceiptCommand CancelReceipt(int? id, string? reason = "Nhập nhầm", string requestId = "cancel-1") => new() { Id = id, Reason = reason, RequestId = requestId };
+
+    public int Movement(int productId, int warehouseId, int type, decimal quantity, DateTime? date = null, int hotelId = 1, int? referenceItemId = null, string createdDate = Stamp, int createdUser = 0, int? transferId = null, int? receiptId = null)
         => Base.SeedRaw("StockMovement",
             ("HotelId", hotelId), ("ProductId", productId), ("WarehouseId", warehouseId), ("Type", type), ("Quantity", Number(quantity)),
-            ("Date", Text(date ?? Today)), ("ReferenceTransactionItemId", referenceItemId), ("TransferId", transferId), ("Note", type == 2 ? "điều chỉnh" : null), ("CreatedDate", createdDate), ("CreatedUser", createdUser));
+            ("Date", Text(date ?? Today)), ("ReferenceTransactionItemId", referenceItemId), ("TransferId", transferId), ("StockReceiptId", receiptId), ("Note", type == 2 ? "điều chỉnh" : null), ("CreatedDate", createdDate), ("CreatedUser", createdUser));
 
     /// <summary>Gieo một giao dịch (bán sản phẩm) — chỉ các cột bộ nhận / kiểm đọc; cột NOT NULL khác lấy mặc định của giàn.</summary>
     public int Transaction(int hotelId = 1, DateTime? date = null, int page = 1, int? referentId = null, byte? referentType = null, int serviceId = 0, int createdUser = ActorId)

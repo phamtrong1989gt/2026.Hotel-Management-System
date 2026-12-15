@@ -31,6 +31,7 @@ public sealed class StockLockSqlServerTests
     private const string CountTransfers = "SELECT COUNT(*) FROM dbo.StockTransfer";
     private const string CountTransferMovements = "SELECT COUNT(*) FROM dbo.StockMovement WHERE TransferId IS NOT NULL";
     private const string CountMovements = "SELECT COUNT(*) FROM dbo.StockMovement";
+    private const string CountReceipts = "SELECT COUNT(*) FROM dbo.StockReceipt";
 
     private static readonly DateTime Today = new(2026, 11, 21);
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(120);
@@ -40,7 +41,7 @@ public sealed class StockLockSqlServerTests
     {
         var batches = StockLockSqlServerDatabase.SchemaBatches();
 
-        foreach (var table in new[] { "Hotel", "Unit", "Product", "Warehouse", "TimeSystem", "StockMovement", "StockTransfer", "CommandRequest" })
+        foreach (var table in new[] { "Hotel", "Unit", "Product", "Warehouse", "TimeSystem", "StockMovement", "StockTransfer", "StockReceipt", "CommandRequest" })
             batches.Should().Contain(x => x.Contains($"CREATE TABLE dbo.{table} (", StringComparison.Ordinal), table);
         batches.Should().Contain(x => x.Contains("CREATE TABLE [adm].[Log]", StringComparison.Ordinal));
         batches.Should().NotContain(x => x.Trim() == "GO");
@@ -111,10 +112,7 @@ public sealed class StockLockSqlServerTests
         var receive = Receive(database);
         var transfer = Transfer(database);
 
-        var receiving = Task.Run(() => receive.Service.Receive(new ReceiveStockCommand
-        {
-            ProductId = database.ProductId, WarehouseId = database.MainId, Quantity = 10m, ExpectedDate = TodayText, RequestId = "sql-receive",
-        }));
+        var receiving = Task.Run(() => receive.Service.Create(ReceiptCommand(database, "sql-receive", database.ProductId)));
         await database.WaitForLockWaitersAsync(1);
         var transferring = Task.Run(() => transfer.Service.CreateStockTransfer(TransferCommand(database, "sql-after-receive")));
         await database.WaitForLockWaitersAsync(2);
@@ -130,6 +128,40 @@ public sealed class StockLockSqlServerTests
         (await database.ScalarAsync<int>(CountMovements)).Should().Be(2);
         await DisposeAsync([receive.Db, transfer.Db]);
     }
+
+    /// <summary>
+    /// Hai phiếu nhập CHỒNG sản phẩm nhưng liệt kê NGƯỢC thứ tự ([A, B] và [B, A]) cùng chờ khoá sản phẩm A: nhờ khoá theo Id TĂNG DẦN (R-12-03-13) cả hai cùng xếp hàng ở A rồi ghi lần lượt — KHÔNG có lệnh nào bị chọn làm nạn nhân bế tắc.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HaiPhieuNhapChongSanPham_LietKeNguocThuTu_KhoaTangDan_KhongBeTac(bool readCommittedSnapshot)
+    {
+        await using var database = await StockLockSqlServerDatabase.CreateAsync(readCommittedSnapshot, Today, Department);
+        var held = await database.HoldProductLockAsync();
+        var first = Receive(database);
+        var second = Receive(database);
+
+        var firstTask = Task.Run(() => first.Service.Create(ReceiptCommand(database, "sql-order-1", database.ProductId, database.SecondProductId)));
+        await database.WaitForLockWaitersAsync(1);
+        var secondTask = Task.Run(() => second.Service.Create(ReceiptCommand(database, "sql-order-2", database.SecondProductId, database.ProductId)));
+        await database.WaitForLockWaitersAsync(2);
+        await held.DisposeAsync();
+        var firstResult = await firstTask.WaitAsync(Deadline);
+        var secondResult = await secondTask.WaitAsync(Deadline);
+
+        firstResult.Status.Should().BeTrue(string.Join(" | ", first.Log.Entries.Select(x => x.Exception?.Message ?? x.Message)));
+        secondResult.Status.Should().BeTrue(string.Join(" | ", second.Log.Entries.Select(x => x.Exception?.Message ?? x.Message)));
+        (await database.ScalarAsync<int>(CountReceipts)).Should().Be(2);
+        (await database.ScalarAsync<int>(CountMovements)).Should().Be(5, "một dòng tồn đầu + hai phiếu × hai dòng");
+        await DisposeAsync([first.Db, second.Db]);
+    }
+
+    private static CreateStockReceiptCommand ReceiptCommand(StockLockSqlServerDatabase database, string requestId, params int[] productIds) => new()
+    {
+        WarehouseId = database.MainId, ExpectedDate = TodayText, RequestId = requestId,
+        Lines = productIds.Select(x => new StockReceiptLineItem { ProductId = x, Quantity = 10m }).ToList(),
+    };
 
     private static CreateStockTransferCommand TransferCommand(StockLockSqlServerDatabase database, string requestId) => new()
     {
@@ -169,25 +201,19 @@ public sealed class StockLockSqlServerTests
         return (service, log, db);
     }
 
-    private static (StockService Service, ListLogger<StockService> Log, DbContext Db) Receive(StockLockSqlServerDatabase database)
+    private static (StockReceiptService Service, ListLogger<StockReceiptService> Log, DbContext Db) Receive(StockLockSqlServerDatabase database)
     {
         var hotel = Hotel(database);
         var db = database.NewContext(hotel);
         var cache = new MemoryCache(new MemoryCacheOptions());
         var user = new FakeCurrentUserService(Department);
-        var log = new ListLogger<StockService>();
+        var log = new ListLogger<StockReceiptService>();
         var timeSystem = new TimeSystemRepository(db, cache, hotel);
-        var movements = new StockMovementRepository(db, cache, hotel);
-        var products = new ProductRepository(db, cache, hotel);
-        var warehouses = new WarehouseRepository(db, cache, hotel);
-        var transactions = new TransactionRepository(db, cache, hotel);
-        var items = new TransactionItemRepository(db, cache, hotel);
-        var collector = new StockIntegrityCollector(movements, new StockCountRepository(db, cache, hotel), products, warehouses, transactions, items);
-        var service = new StockService(
-            log, movements, new StockTransferRepository(db, cache, hotel), products, warehouses, new UnitRepository(db, cache, hotel), new HotelRepository(db, cache), transactions, items,
-            new ServiceRepository(db, cache, hotel), new NightAuditLogRepository(db, cache, hotel), hotel, new TimeSystemView(timeSystem, hotel), new CommandRequestRepository(db, cache, hotel),
-            new RecordingStockPublisher(() => true, () => 0), new LogService(new LogRepository(db, cache), user), user, new TransactionExecutor(db),
-            new NoOpUserMappingService(), collector, new StockCountLineRepository(db, cache, hotel));
+        var service = new StockReceiptService(
+            log, new StockReceiptRepository(db, cache, hotel), new StockTransferRepository(db, cache, hotel), new StockMovementRepository(db, cache, hotel),
+            new ProductRepository(db, cache, hotel), new WarehouseRepository(db, cache, hotel), new UnitRepository(db, cache, hotel), new HotelRepository(db, cache),
+            hotel, new TimeSystemView(timeSystem, hotel), new CommandRequestRepository(db, cache, hotel), new RecordingStockPublisher(() => true, () => 0),
+            new LogService(new LogRepository(db, cache), user), user, new TransactionExecutor(db), new NoOpUserMappingService());
         return (service, log, db);
     }
 }
