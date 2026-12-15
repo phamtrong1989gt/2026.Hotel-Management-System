@@ -33,8 +33,8 @@
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã đọc mã: `ct-field/ct-field-label-help` (ⓘ cạnh nhãn `labelTooltip`; icon cuối ô `suffixIcon` chỉ cho trạng thái «khoá khi sửa»). Các ví dụ còn lại ở mục 2 (`form/form-group-card`, `form/form-group-grid`, `table/simple-table-rows`, `cards/cards-note`) đã kiểm `ls` có thật, **chưa chụp trang doc-v3** — khối bảng ô nhập dựng theo hộp «Nguồn tra cứu mã số thuế» (EInvoice #41, dev đã chốt, cùng trang này) là mẫu sống trong chính ứng dụng.
 - Luật đã đọc: `ux/kinds/form-dialog.md` (F1–F5, lỗi nhập, T1–T6, E1–E10).
-- Ảnh đã nhìn: màn thật hộp Thêm (`.local/ui-snap/20261215-1630`, ảnh `-click1`); bản mẫu `20261215-1628`, `-1632`, `-1633`, `-1639`, `-1642` (thư mục dưới `hms-pms/.local/ui-snap/`).
-- M5/M6: luật `ux/kinds/detail-dialog.md` (bảng chọn `ct-info`: hộp chỉ đọc ≥ 2 nhóm, ≥ 10 trường ⇒ `table` + `bordered`, có / không bằng chữ, footer chỉ «Đóng»); ví dụ doc-v3 `ct-info/ct-info-sections` (nhóm bằng `{ header, icon }`); dữ liệu thật 22 hàng của `BE/.../EInvoiceProviderAdapters.cs`; hộp hiện có `features/main/einvoice-provider/capability/`. Ảnh: `.local/ui-snap/20261215-1735` … `-1742` (bản mẫu) · `-2210`, `-2212` (hộp thật) (mục 9).
+- Ảnh đã nhìn: màn thật hộp Thêm và năm lượt chụp bản mẫu (ảnh `ui-snap` đã xoá 2026-12-16; còn mô tả ở mục 9).
+- M5/M6: luật `ux/kinds/detail-dialog.md` (bảng chọn `ct-info`: hộp chỉ đọc ≥ 2 nhóm, ≥ 10 trường ⇒ `table` + `bordered`, có / không bằng chữ, footer chỉ «Đóng»); ví dụ doc-v3 `ct-info/ct-info-sections` (nhóm bằng `{ header, icon }`); dữ liệu thật 22 hàng của `BE/.../EInvoiceProviderAdapters.cs`; hộp hiện có `features/main/einvoice-provider/capability/`. Ảnh: bản mẫu và hộp thật đã chụp (ảnh `ui-snap` đã xoá 2026-12-16; mô tả ở mục 9).
 
 ## 1. Người dùng và việc chính
 - Actor: quản trị viên khách sạn / kế toán phụ trách hoá đơn điện tử (khai nhà cung cấp một lần, sửa khi đổi khoá, đổi mẫu số, đổi nhà cung cấp).
@@ -158,7 +158,7 @@
 | Cỡ hộp | E1 | > 12 ô hoặc ≥ 3 nhóm + ô phụ thuộc ⇒ `dialog-fullscreen` | giữ `dialog-lg` | ca đông nhất 15 ô chỉ khi Sửa FAST; mở hiếm; đã cân với bảng gọn | dev (A-81) | dev duyệt 2026-11-21 (A-81) và 2026-12-09 (đợt 5); dev chọn bố cục giữ lg 2026-12-15 |
 | Cặp ngày ở hai hàng | UL11 / E7 | «Hiệu lực từ» và «Hiệu lực đến» cùng một hàng | «Hiệu lực đến» ở nhóm «Tuỳ chọn khác» (chỉ khi Sửa) | ô hiếm dùng xuống cuối | dev (đợt 5) | dev duyệt 2026-12-09 |
 | «Lưu và thêm mới» | F4 / UL22 | có | ẩn (`hideSaveNew`) | mỗi khách sạn một cấu hình mở | dev (#34 / A-145) | dev duyệt (miễn trừ UL22 ở `hms/scripts/ui-known-debt.txt`) |
-| Một cặp mỗi hàng (M5/M6) | `detail-dialog` «chỉ đọc nhiều nhóm» | `ct-info table bordered columns="2"` | `columns="1"` | giá trị dài tới ~120 chữ: ở 2 cặp mỗi hàng giá trị bị bóp còn ~170px, xuống 3–4 dòng, hộp cao gần gấp đôi và hàng lẻ («Thay thế hoá đơn») đứng một mình (ảnh `.local/ui-snap/20261215-1735`); một cặp mỗi hàng mỗi giá trị thường một dòng (ảnh `-1736`) | AI (tự soi ảnh) | dev duyệt 2026-12-15 («chốt UI, dựng hộp khả năng thật đi» sau báo cáo bản mẫu nêu điểm này) |
+| Một cặp mỗi hàng (M5/M6) | `detail-dialog` «chỉ đọc nhiều nhóm» | `ct-info table bordered columns="2"` | `columns="1"` | giá trị dài tới ~120 chữ: ở 2 cặp mỗi hàng giá trị bị bóp còn ~170px, xuống 3–4 dòng, hộp cao gần gấp đôi và hàng lẻ («Thay thế hoá đơn») đứng một mình (ảnh bản mẫu thử 2 cặp mỗi hàng, đã xoá); một cặp mỗi hàng mỗi giá trị thường một dòng (ảnh bản mẫu 1 cặp mỗi hàng, đã xoá) | AI (tự soi ảnh) | dev duyệt 2026-12-15 («chốt UI, dựng hộp khả năng thật đi» sau báo cáo bản mẫu nêu điểm này) |
 | Có / không (M5/M6) | `detail-dialog` | có / không bằng CHỮ, không ✓ ✗ | giữ luật: «không có» là chữ mờ, không vẽ dấu | hình bố cục dev chọn mô tả cột có / không bằng dấu ✔ / ✕; luật lõi bác biểu tượng ✓/✗ (khó phân biệt); dữ liệu còn là CÂU mô tả (không chỉ cờ), nên bản mẫu để chữ mô tả và chữ mờ cho «không có». Nếu dev vẫn muốn dấu: thêm một cột hẹp (cần ý kiến, trái luật) | AI | dev duyệt 2026-12-15 («chốt UI, dựng hộp khả năng thật đi» sau báo cáo bản mẫu nêu điểm này) |
 
 ## 4. Ánh xạ cho `/analyst` (gợi ý — `screens-check` mới chốt)
@@ -196,7 +196,7 @@ Không có — mọi khối dựng bằng control và lớp lõi có sẵn.
 
 ## 7b. Bản mẫu (module sample) — ĐÃ CHUYỂN và XOÁ (2026-12-15)
 - Dev «chốt UI, dựng hộp thật đi» (2026-12-15). `parts/einvoice-provider-credentials.component.{ts,html}` đã chuyển sang `features/main/einvoice-provider/form/`; khối nhóm ① ③ đã vào `einvoice-provider-form.component.html`; trang mẫu, hộp mẫu, `*.sample-data.ts` và dòng route `einvoice-provider-form` ở `sample.routes.ts` đã xoá; khối `sample` trong `i18n` đã xoá.
-- Mô tả bản mẫu (tra cứu lịch sử vòng mẫu-2): 10 ca `?state=` (`add` · `fast` · `edit` · `used` · `clear` · `sim` · `view` · `error` · `load` · `fail`), ảnh ở `.local/ui-snap/20261215-1633` · `-1639` · `-1642`.
+- Mô tả bản mẫu (tra cứu lịch sử vòng mẫu-2): 10 ca `?state=` (`add` · `fast` · `edit` · `used` · `clear` · `sim` · `view` · `error` · `load` · `fail`), ảnh đã xoá 2026-12-16.
 
 ## 7c. Bản mẫu M5/M6 (module sample) — ĐÃ CHUYỂN và XOÁ (2026-12-15)
 - Dev «chốt UI, dựng hộp khả năng thật đi» (2026-12-15). `parts/capability-groups.ts` (gom nhóm) đã chuyển vào `einvoice-provider.util.ts` (`CAPABILITY_GROUPS` + `capabilityOptions`); phần hiển thị (`ct-info` hoặc `g-empty-state`) gộp thẳng vào hộp `capability/` (không giữ part riêng vì chỉ một nơi dùng); trang mẫu, hộp mẫu, `*.sample-data.ts`, dòng route ở `sample.routes.ts` và khối `sample` trong `i18n` đã xoá. Mô tả dưới đây để tra cứu lịch sử vòng mẫu-3.
@@ -231,15 +231,15 @@ Không có — mọi khối dựng bằng control và lớp lõi có sẵn.
 | (iii) xoá `features/sample/einvoice-provider-capability/` + dòng route ở `sample.routes.ts` | theo luật mô-đun mẫu | — | — |
 
 **Phát hiện ngoài phạm vi bản mẫu (lỗi ở hộp THẬT cũ — ĐÃ SỬA khi chuyển):**
-- **F-1 «Hiệu lực từ» để trống ở hộp Thêm — ĐÃ SỬA bằng `toPickerMoment` (ảnh `.local/ui-snap/20261215-1655/…-1366-click1.jpg` hiện «15/12/2026 16:56:00»)** dù UI-09-04-6 ghi điền sẵn giờ hiện tại (ảnh `.local/ui-snap/20261215-1630/…-click1.jpg`). Nghi: `nowMinute()` trả «yyyy-MM-dd HH:mm:ss» (dấu cách) và ô ngày giờ của lõi chỉ đọc chuỗi ISO có «T»; bản mẫu đổi sang «T» thì hiện đúng. Chưa kiểm giá trị trong form khi lưu (ô trống có thể vẫn mang chuỗi).
-- **F-2 Nạp hỏng — ĐÃ SỬA (`[readonly]="state === 'failed'" [loading]="state === 'loading'"`):** `[loading]="state !== 'ready'"` ở chân hộp phủ vòng quay lên khung lỗi, làm mờ nút «Thử lại» (ảnh bản mẫu ca `fail` trước khi sửa: `.local/ui-snap/20261215-1633/…-fai-1366.jpg`).
+- **F-1 «Hiệu lực từ» để trống ở hộp Thêm — ĐÃ SỬA bằng `toPickerMoment` (ảnh hộp thật sau khi sửa hiện «15/12/2026 16:56:00»; ảnh đã xoá 2026-12-16)** dù UI-09-04-6 ghi điền sẵn giờ hiện tại (ảnh hộp thật trước khi sửa; đã xoá). Nghi: `nowMinute()` trả «yyyy-MM-dd HH:mm:ss» (dấu cách) và ô ngày giờ của lõi chỉ đọc chuỗi ISO có «T»; bản mẫu đổi sang «T» thì hiện đúng. Chưa kiểm giá trị trong form khi lưu (ô trống có thể vẫn mang chuỗi).
+- **F-2 Nạp hỏng — ĐÃ SỬA (`[readonly]="state === 'failed'" [loading]="state === 'loading'"`):** `[loading]="state !== 'ready'"` ở chân hộp phủ vòng quay lên khung lỗi, làm mờ nút «Thử lại» (ảnh bản mẫu ca `fail` trước khi sửa; ảnh đã xoá 2026-12-16).
 
 ## 9. Vòng duyệt
-| Vòng | Ngày | Ảnh `ui-snap` | Dev nhận xét → dòng 0b | Loại | Kết quả |
+| Vòng | Ngày | Ảnh `ui-snap` (đã xoá 2026-12-16) | Dev nhận xét → dòng 0b | Loại | Kết quả |
 |---|---|---|---|---|---|
 | mẫu-1 | 2026-12-15 | hai hình bố cục chữ (không ảnh) | dev chọn «Bảng tài khoản và khoá», cho chụp → #4 | bố cục | bản mẫu đã vẽ |
-| mẫu-2 | 2026-12-15 | `.local/ui-snap/20261215-1633` · `-1639` · `-1642` | dev xem bản mẫu: «chốt UI, dựng hộp thật đi» → #11 | bố cục | chốt — dựng hộp thật |
-| thật-1 | 2026-12-15 | `.local/ui-snap/20261215-1655` (Thêm, 1366 + 1920) · `-1656` (Sửa SIMULATOR) · `-1658` (`--probe-form` XANH) · `-1659` (Thêm MINVOICE) · `-1701` (Thêm FAST) | tự soi hộp thật so bản mẫu: cùng bố cục, «Hiệu lực từ» hiện giá trị, hộp Thêm không «Chưa đặt» từng dòng | — | chờ dev xem hộp thật |
-| mẫu-3 | 2026-12-15 | `.local/ui-snap/20261215-1735` (thử 2 cặp mỗi hàng — bỏ) · `-1736` (M-Invoice, 1 cặp mỗi hàng, 1366 + 1920) · `-1738` / `-1739` (Viettel cuộn tới cuối) · `-1740` (FAST) · `-1741` (SIMULATOR) · `-1742` (chưa khai khả năng) | dev chọn «Nhóm theo việc», cho chụp, «tự review test đi để đóng» → #12–#15; tự soi: đổi 2 cặp → 1 cặp mỗi hàng, `labelWidth` 250 → 232px | bố cục | bản mẫu đã vẽ |
+| mẫu-2 | 2026-12-15 | ba lượt chụp bản mẫu | dev xem bản mẫu: «chốt UI, dựng hộp thật đi» → #11 | bố cục | chốt — dựng hộp thật |
+| thật-1 | 2026-12-15 | Thêm 1366 + 1920 · Sửa SIMULATOR · `--probe-form` XANH · Thêm MINVOICE · Thêm FAST | tự soi hộp thật so bản mẫu: cùng bố cục, «Hiệu lực từ» hiện giá trị, hộp Thêm không «Chưa đặt» từng dòng | — | chờ dev xem hộp thật |
+| mẫu-3 | 2026-12-15 | thử 2 cặp mỗi hàng (bỏ) · M-Invoice 1 cặp mỗi hàng, 1366 + 1920 · Viettel cuộn tới cuối (2 lượt) · FAST · SIMULATOR · chưa khai khả năng | dev chọn «Nhóm theo việc», cho chụp, «tự review test đi để đóng» → #12–#15; tự soi: đổi 2 cặp → 1 cặp mỗi hàng, `labelWidth` 250 → 232px | bố cục | bản mẫu đã vẽ |
 | mẫu-4 | 2026-12-15 | — (dev xem bản mẫu) | dev xem bản mẫu và báo cáo hai điểm lệch luật + UI-09-04-17…19: «chốt UI, dựng hộp khả năng thật đi» → #16 | bố cục | chốt — dựng hộp thật |
-| thật-2 | 2026-12-15 | `.local/ui-snap/20261215-2210` (MINVOICE, 1366 + 1920, cuộn tới cuối) · `-2212` (VIETTEL, 1366, cuộn tới cuối) | tự soi hộp thật so bản mẫu: cùng bố cục; nhóm ④ ⑤ thấy khi cuộn; khoá cấu hình dài nhất vẫn một dòng ở 1366; console 0 · mạng 0 · chữ cắt 0 · cuộn ngang 0 | — | chờ dev xem hộp thật |
+| thật-2 | 2026-12-15 | MINVOICE 1366 + 1920, cuộn tới cuối · VIETTEL 1366, cuộn tới cuối | tự soi hộp thật so bản mẫu: cùng bố cục; nhóm ④ ⑤ thấy khi cuộn; khoá cấu hình dài nhất vẫn một dòng ở 1366; console 0 · mạng 0 · chữ cắt 0 · cuộn ngang 0 | — | chờ dev xem hộp thật |
