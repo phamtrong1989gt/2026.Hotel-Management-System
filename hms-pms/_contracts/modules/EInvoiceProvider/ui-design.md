@@ -2,7 +2,7 @@
 
 > **Trạng thái:** bản 2 (2026-12-15) — chế độ trả nợ (`--tra-no`) cho M2 của `ui-debt.md`; dev chọn bố cục «Bảng tài khoản và khoá» (vòng mẫu-1), xem bản mẫu rồi **«chốt UI, dựng hộp thật đi»** (vòng mẫu-2). **ĐÃ DỰNG hộp thật** (`features/main/einvoice-provider/form/`), bản mẫu đã xoá. M1 (trang) đã trả 2026-12-15 (decisions #41).
 >
-> **Bản 3 (2026-12-15):** chế độ trả nợ cho M5/M6 «Hộp Bảng khả năng»; dev chọn bố cục «Nhóm theo việc» (vòng mẫu-3). bản mẫu `features/sample/einvoice-provider-capability` (6 ca, chụp 1366 + 1920) dev xem rồi **«chốt UI, dựng hộp khả năng thật đi»** (vòng mẫu-4). **ĐÃ DỰNG hộp thật** (`features/main/einvoice-provider/capability/`), bản mẫu đã xoá; CHỜ dev xem hộp thật.
+> **Bản 3 (2026-12-15):** chế độ trả nợ cho M5/M6 «Hộp Bảng khả năng»; dev chọn bố cục «Nhóm theo việc» (vòng mẫu-3). bản mẫu `features/sample/einvoice-provider-capability` (6 ca, chụp 1366 + 1920) dev xem rồi **«chốt UI, dựng hộp khả năng thật đi»** (vòng mẫu-4). **ĐÃ DỰNG hộp thật** (`features/main/einvoice-provider/capability/`), bản mẫu đã xoá; dev đã xem hộp thật và đóng nợ giao diện 2026-12-15 (decisions #46).
 
 ## 0. Vì sao màn này đi qua thiết kế
 | Màn | Loại | Tiêu chí PHỨC TẠP đạt | Số đo |
@@ -239,7 +239,7 @@ Không có — mọi khối dựng bằng control và lớp lõi có sẵn.
 |---|---|---|---|---|---|
 | mẫu-1 | 2026-12-15 | hai hình bố cục chữ (không ảnh) | dev chọn «Bảng tài khoản và khoá», cho chụp → #4 | bố cục | bản mẫu đã vẽ |
 | mẫu-2 | 2026-12-15 | ba lượt chụp bản mẫu | dev xem bản mẫu: «chốt UI, dựng hộp thật đi» → #11 | bố cục | chốt — dựng hộp thật |
-| thật-1 | 2026-12-15 | Thêm 1366 + 1920 · Sửa SIMULATOR · `--probe-form` XANH · Thêm MINVOICE · Thêm FAST | tự soi hộp thật so bản mẫu: cùng bố cục, «Hiệu lực từ» hiện giá trị, hộp Thêm không «Chưa đặt» từng dòng | — | chờ dev xem hộp thật |
+| thật-1 | 2026-12-15 | Thêm 1366 + 1920 · Sửa SIMULATOR · `--probe-form` XANH · Thêm MINVOICE · Thêm FAST | tự soi hộp thật so bản mẫu: cùng bố cục, «Hiệu lực từ» hiện giá trị, hộp Thêm không «Chưa đặt» từng dòng | — | dev đã xem, đóng nợ giao diện 2026-12-15 (decisions #46) |
 | mẫu-3 | 2026-12-15 | thử 2 cặp mỗi hàng (bỏ) · M-Invoice 1 cặp mỗi hàng, 1366 + 1920 · Viettel cuộn tới cuối (2 lượt) · FAST · SIMULATOR · chưa khai khả năng | dev chọn «Nhóm theo việc», cho chụp, «tự review test đi để đóng» → #12–#15; tự soi: đổi 2 cặp → 1 cặp mỗi hàng, `labelWidth` 250 → 232px | bố cục | bản mẫu đã vẽ |
 | mẫu-4 | 2026-12-15 | — (dev xem bản mẫu) | dev xem bản mẫu và báo cáo hai điểm lệch luật + UI-09-04-17…19: «chốt UI, dựng hộp khả năng thật đi» → #16 | bố cục | chốt — dựng hộp thật |
-| thật-2 | 2026-12-15 | MINVOICE 1366 + 1920, cuộn tới cuối · VIETTEL 1366, cuộn tới cuối | tự soi hộp thật so bản mẫu: cùng bố cục; nhóm ④ ⑤ thấy khi cuộn; khoá cấu hình dài nhất vẫn một dòng ở 1366; console 0 · mạng 0 · chữ cắt 0 · cuộn ngang 0 | — | chờ dev xem hộp thật |
+| thật-2 | 2026-12-15 | MINVOICE 1366 + 1920, cuộn tới cuối · VIETTEL 1366, cuộn tới cuối | tự soi hộp thật so bản mẫu: cùng bố cục; nhóm ④ ⑤ thấy khi cuộn; khoá cấu hình dài nhất vẫn một dòng ở 1366; console 0 · mạng 0 · chữ cắt 0 · cuộn ngang 0 | — | dev đã xem, đóng nợ giao diện 2026-12-15 (decisions #46) |
