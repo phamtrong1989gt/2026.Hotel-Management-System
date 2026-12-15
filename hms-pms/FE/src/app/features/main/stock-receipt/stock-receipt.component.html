@@ -1,4 +1,4 @@
-<!-- stock-receipt.component.html — M1 «Danh sách phiếu nhập kho» (list, chỉ đọc + lập / huỷ qua hộp; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (tab «Phiếu nhập»), hàng chip Trạng thái = <g-status-chips> của LÕI
+<!-- stock-receipt.component.html — M1 «Danh sách phiếu nhập kho» (list, chỉ đọc + lập / huỷ qua hộp; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Phiếu nhập kho» (A-200: không còn hàng tab chung), hàng chip Trạng thái = <g-status-chips> của LÕI
      nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip), chỉ khi có quyền Index (Count cùng quyền). Ô lọc cột do LÕI vẽ theo `col.find` (ô ngày = nút khoảng gọn; KHÔNG vẽ chữ lỗi dưới ô lọc).
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Kho (kèm «(đã ngừng)») · Sản phẩm «A, B +N»; cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
@@ -24,7 +24,6 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'post_add'" />
-    <app-stock-tabs page="receipt" />
     @if (hasRole(roleKey.Index)) {
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock-receipt.chipsLabel" ariaKey="stock-receipt.chipAria" (chipSelect)="selectStatusChip($event)" />
     }

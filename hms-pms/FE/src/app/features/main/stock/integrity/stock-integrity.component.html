@@ -1,5 +1,5 @@
-<!-- integrity/stock-integrity.component.html — M7 «Kiểm toàn vẹn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung + tab con (UI-12-05-1). Hàng công cụ: Ngày kiểm (ô sm); làm mới = biểu tượng của lưới.
-     Ô lọc Kiểm do LÕI vẽ: chọn MỘT trong bốn (chữ là tên, giá trị là mã). #cellTpl: Kiểm hiện TÊN · Thông điệp cắt một dòng có `title` · Người thực hiện («Không xác định» khi trống); cột khác <g-cell>. -->
+<!-- integrity/stock-integrity.component.html — M7 «Kiểm toàn vẹn kho» (list, chỉ đọc; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Kiểm toàn vẹn kho» (A-200: không còn hàng tab). Hàng công cụ: Ngày kiểm (ô sm); làm mới = biểu tượng của lưới.
+     Ô lọc Kiểm do LÕI vẽ: chọn MỘT trong bốn (chữ là tên, giá trị là mã). #cellTpl: Kiểm hiện TÊN · Người thực hiện («Không xác định» khi trống); cột khác <g-cell> — Thông điệp là cellText wrap (xuống dòng, hiện đủ câu vướng, không cắt «…»). -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.integrity.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
@@ -13,9 +13,6 @@
   @switch (col.key) {
     @case ('checkCode') {
       <span class="g-text--strong" [attr.title]="checkName(element)">{{ checkName(element) }}</span>
-    }
-    @case ('message') {
-      <span class="g-text--truncate" [attr.title]="element.message">{{ element.message }}</span>
     }
     @case ('userId') {
       @if (element.userId) {
@@ -32,7 +29,6 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'rule'" [title]="'stock.integrity.title' | translate" />
-    <app-stock-tabs page="integrity" />
     @if (contextLoaded && !systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }

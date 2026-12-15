@@ -11,13 +11,13 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| M1 — Danh sách tồn kho | list | 7 cột · hàng chip 6 · cụm tham số 3 ô (Ngày tra · Kho · công tắc) · cột Kho hiện theo công tắc · hàng tab chung | nhiều vùng trên lưới, tab chung | `FE/src/app/features/main/stock/stock.component.{ts,html}` |
-| M2 — Sổ biến động | list | 9 cột (2 ẩn) · chip 4 nhóm Nghiệp vụ · 5 ô lọc cột | hàng tab chung | `…/stock/movement/stock-movement.component.{ts,html}` |
-| M5 / M7 — Đối soát kho (2 tab con) | list ×2 | 12 / 9 cột · hàng tab chung + tab con · ô Ngày kiểm khoá theo ô lọc | tab trong trang | `…/stock/reconciliation/*`, `…/stock/integrity/*` |
+| M1 — Danh sách tồn kho | list | 7 cột · hàng chip 6 · ô Kho / Ngày tra ở hàng lọc của lưới (UI-12-01-7) | nhiều vùng trên lưới | `FE/src/app/features/main/stock/stock.component.{ts,html}` |
+| M2 — Sổ biến động | list | 9 cột (2 ẩn) · chip 4 nhóm Nghiệp vụ · 5 ô lọc cột | — | `…/stock/movement/stock-movement.component.{ts,html}` |
+| M5 / M7 — Đối soát kho · Kiểm toàn vẹn kho (hai màn riêng) | list ×2 | 12 / 9 cột · ô Ngày kiểm khoá theo ô lọc (M7) | — | `…/stock/reconciliation/*`, `…/stock/integrity/*` |
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
-- Hàng tab chung (UI-12-01-1, UI-12-05-1) dựng bằng `g-tabs headerOnly` của lõi NẰM DƯỚI `g-header` (giữ tiêu đề trang + nút trang): đặc tả muốn tab THAY tiêu đề trang; `g-header` của lõi chưa có khe đặt tab vào chỗ tiêu đề. M5 / M7 là HAI route (`stock/reconciliation`, `stock/integrity`) + hàng tab con, không phải hai tab trong một component.
-- Tab «Phiếu kiểm kê» chưa có trong hàng tab chung (#39); tab «Chuyển kho» đã có (2026-12-13). M2 ⋮ trang «Phiếu kiểm kê» đã có (2026-12-13, chưa xem trên trình duyệt).
+- ĐÃ TRẢ 2026-12-15 (decisions #34, A-200): hàng tab chung + hàng tab con (UI-12-01-1, UI-12-05-1) bỏ hẳn; mục menu trái phẳng, mỗi màn một controller và một route phẳng (`stock-movement`, `stock-reconciliation`, `stock-integrity`); không còn nợ «g-header chưa có khe đặt tab». CHƯA xem trên màn thật.
+- M2 ⋮ trang «Phiếu kiểm kê» đã có (2026-12-13, chưa xem trên trình duyệt); «Kiểm kê» nay là mục menu riêng (#39) nên menu ⋮ này có thể bỏ nếu dev thấy thừa — chờ dev.
 - M1 cụm tham số là hàng riêng dưới hàng chip (không cùng hàng — tránh SCSS bỏ đệm đáy UL7); tiêu đề hai cột ngưỡng chưa có `title` ở TIÊU ĐỀ cột (chỉ ở ô + chú thích dưới lưới).
 - «Chuyển kho» từ M1 / M2 mở hộp #40 tại chỗ, điền sẵn (2026-12-13) — CHƯA xem trên trình duyệt, cùng mục «Xem phiếu chuyển kho» ở M2 / M3.
 - M7 ô lọc Sản phẩm (chữ) ở tiêu đề cột chưa có: BE `StockIntegritySearchCommand` chỉ có `Date` · `CheckCode` (screens.yaml filterGaps).
@@ -27,7 +27,7 @@ tra_ngay:                 # điền khi da-tra
 - M1 ô lọc «Tình trạng» còn là `#findTpl` tự viết (M5 / M7 đã chuyển sang ô chọn của lõi 2026-12-14).
 
 ## Gợi ý sớm
-- Thanh tab thay tiêu đề trang: cần `g-header` nhận khe tiêu đề (hoặc hàng nút trang đứng riêng) — việc lõi, ghi backlog.
+- (Đã hết cần, 2026-12-15) Thanh tab thay tiêu đề trang không còn: các màn Kho là mục menu phẳng, tiêu đề trang do `g-header` giữ.
 
 ## Trả nợ
 1. `/ui-design Stock --tra-no` → viết `ui-design.md`; `trang_thai: dang-lam`.

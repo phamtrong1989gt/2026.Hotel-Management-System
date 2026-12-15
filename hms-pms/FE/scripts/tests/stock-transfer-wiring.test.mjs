@@ -60,7 +60,10 @@ test('M1: cột theo spec; ô lọc là ô của lõi — chọn NẠP SẴN (it
   assert.doesNotMatch(list, /findSelectApi|select-api/);
   assert.match(list, /col\('note', \{[^}]*hidden: true/);
   assert.match(list, /col\('createdDate', \{[^}]*hidden: true/);
-  assert.match(listHtml, /<app-stock-tabs page="transfer" \/>/);
+  // A-200 (dev 2026-12-15): không còn hàng tab chung của module Kho — «Chuyển kho» là mục menu phẳng (đứng thứ 3 của nhóm «Kho hàng»).
+  assert.doesNotMatch(listHtml, /app-stock-tabs|g-tabs/);
+  assert.doesNotMatch(list, /StockTabsComponent|stock-tabs/);
+  assert.match(listHtml, /<g-header \[host\]="this" \[icon\]="'swap_horiz'" \/>/);
 });
 
 test('M1: tham số của MỌI cột lọc là khoá máy chủ đọc; đổi khách sạn thì bỏ lọc theo Id', () => {

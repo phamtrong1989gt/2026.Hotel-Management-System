@@ -9,6 +9,7 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// Dịch vụ KHO (module #38 — MOD-12 F-12-01 tồn kho, F-12-02 sổ biến động, F-12-05 đối soát + kiểm toàn vẹn; CHỈ ĐỌC). Nhập kho theo PHIẾU (F-12-03, K57 / K81) ở <see cref="IStockReceiptService"/>. THEO KHÁCH SẠN (H1): mọi đọc qua repository có phạm vi.
 /// K59 (ghi kho tự động) KHÔNG nằm ở đây — xem <see cref="StockFolioSink"/>.
+/// MỘT dịch vụ cho BỐN controller đọc (A-200, decisions #34): <see cref="App.Modules.PMS.Controllers.StockController"/> (M1) · <see cref="App.Modules.PMS.Controllers.StockMovementController"/> (M2, M3) · <see cref="App.Modules.PMS.Controllers.StockReconciliationController"/> (M5, M6) · <see cref="App.Modules.PMS.Controllers.StockIntegrityController"/> (M7); GetFormContext / GetFilterOptions được gọi ở nhiều controller vì mỗi màn có quyền riêng.
 /// </summary>
 public interface IStockService : IService<StockMovement>
 {
@@ -64,7 +65,7 @@ public interface IStockService : IService<StockMovement>
     /// <returns>Chi tiết.</returns>
     Task<APIResponse<StockReconciliationDTO>> GetReconciliationById(int id, CancellationToken ct = default);
 
-    /// <summary>M7 — tab Kiểm toàn vẹn kho (R-12-05-38, 39).</summary>
+    /// <summary>M7 — màn Kiểm toàn vẹn kho (R-12-05-38, 39).</summary>
     /// <param name="command">Tham số.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Trang vướng.</returns>

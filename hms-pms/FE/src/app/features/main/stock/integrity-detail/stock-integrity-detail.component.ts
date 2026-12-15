@@ -9,7 +9,7 @@ import { pageBtn } from '@ui/base/base-main-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { StockIntegrityIssueDTO } from '../stock.model';
-import { StockService } from '../stock.service';
+import { StockIntegrityService } from '../integrity/stock-integrity.service';
 import { checkNameKey, resolveStockFixLink } from '../stock.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -18,12 +18,12 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
   selector: 'app-stock-integrity-detail',
   templateUrl: './stock-integrity-detail.component.html',
   imports: [SharedModule],
-  providers: [StockService],
+  providers: [StockIntegrityService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<StockIntegrityIssueDTO, never, StockService> implements OnInit {
-  override moduleName = 'Stock';
+export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<StockIntegrityIssueDTO, never, StockIntegrityService> implements OnInit {
+  override moduleName = 'StockIntegrity';   // = id adm.RoleController (script sso-130)
   override modulePrefix = 'stock';
 
   /** Các hàng chỉ đọc của vướng. */
@@ -35,7 +35,7 @@ export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<Sto
     @Inject(MAT_DIALOG_DATA) public override data: { dto: StockIntegrityIssueDTO; modulePrefix: string; roleKey: any; moduleName?: string },
     injector: Injector,
   ) {
-    super(injector, StockService, dialogRef);
+    super(injector, StockIntegrityService, dialogRef);
     this.form = this.fb.group({});
   }
 

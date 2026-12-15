@@ -1,4 +1,4 @@
-<!-- stock.component.html — M1 «Danh sách tồn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (UI-12-01-1 — g-header giữ nút trang: nợ UI/UX, ui-debt.md).
+<!-- stock.component.html — M1 «Tồn kho» (list, chỉ đọc; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Tồn kho» (A-200: không còn hàng tab chung — liền ngay hàng chip, cùng nhịp với Phiếu nhập kho / Chuyển kho).
      Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Tham số VW-13 nằm ở hàng lọc (UI-12-01-7).
      #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột Kho = ô chọn một (cộng / tách / một kho); cột Tồn = ô Ngày tra; cột khác vẽ <g-cell-find> mặc định.
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (tối đa 3 chữ số lẻ, không đệm số 0) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
@@ -54,8 +54,7 @@
 </ng-template>
 <div class="fix-page">
   <div class="box-sh">
-    <g-header [host]="this" [icon]="'inventory'" />
-    <app-stock-tabs page="inventory" />
+    <g-header [host]="this" [icon]="'inventory_2'" />
     @if (contextLoaded && !systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }

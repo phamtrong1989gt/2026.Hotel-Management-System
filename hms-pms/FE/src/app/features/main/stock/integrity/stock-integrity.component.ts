@@ -1,11 +1,11 @@
-// integrity/stock-integrity.component.ts — M7 «Kiểm toàn vẹn kho» (screens.yaml StockIntegrityList, type: list, CHỈ ĐỌC; F-12-05 R-12-05-38, 39). Route `stock/integrity` — trang «Đối soát kho», tab con «Kiểm toàn vẹn kho».
+// integrity/stock-integrity.component.ts — M7 «Kiểm toàn vẹn kho» (screens.yaml StockIntegrityList, type: list, CHỈ ĐỌC; F-12-05 R-12-05-38, 39). Route phẳng `stock-integrity` = RouterLink của adm.RoleController StockIntegrity (script sso-130; A-200 tách từ Stock) — mục menu «Kiểm toàn vẹn kho» đứng riêng.
 // Hàng công cụ: ô Ngày kiểm (mặc định ngày hệ thống, không chọn quá ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc NA-27 / NA-28 — UI-12-05-6). KHÔNG nút «Làm mới» riêng: biểu tượng làm mới của lưới (và ⋮ «Tải lại») đọc lại ngày hệ thống rồi kiểm lại.
-// Lọc ở tiêu đề cột: Kiểm (chọn một trong bốn, hiện TÊN — không hiện mã kỹ thuật). Mức khi Đóng ngày là pill (Cảnh báo cần lý do cam · Cảnh báo vàng). Thông điệp cắt một dòng có `title`. Người thực hiện trống ⇒ «Không xác định».
+// Lọc ở tiêu đề cột: Kiểm (chọn một trong bốn, hiện TÊN — không hiện mã kỹ thuật). Mức khi Đóng ngày là pill (Cảnh báo cần lý do cam · Cảnh báo vàng). Thông điệp xuống dòng, hiện đủ (cellText wrap). Người thực hiện trống ⇒ «Không xác định».
 // Cột tác vụ «Mở chỗ sửa» (chỉ khi `FixLink` trỏ màn CÓ THẬT) + «Xem» (M8 — dữ liệu dòng đã tải, không endpoint riêng); bấm đúp ⇒ M8. Chưa có ngày hệ thống ⇒ g-note, ô ngày khoá, KHÔNG gọi kiểm.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
@@ -14,11 +14,10 @@ import {
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { STOCK_INTEGRITY_CHECKS, STOCK_ISSUE_LEVEL, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, StockIntegrityIssueDTO } from '../stock.model';
-import { StockService } from '../stock.service';
+import { StockIntegrityService } from './stock-integrity.service';
 import {
   StockFixTarget, checkNameKey, failClosedRoleKeys, formContextOf, formatDmy, integrityDateInvalid, integrityDateLocked, resolveStockFixLink, toDateOnlyString,
 } from '../stock.util';
-import { StockTabsComponent } from '../parts/stock-tabs.component';
 import { StockIntegrityDetailComponent } from '../integrity-detail/stock-integrity-detail.component';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
 
@@ -33,13 +32,13 @@ export const STOCK_ISSUE_LEVEL_PILL = {
 @Component({
   selector: 'app-stock-integrity',
   templateUrl: './stock-integrity.component.html',
-  imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
-  providers: [StockService],
+  imports: [SharedModule, GEmptyStateComponent],
+  providers: [StockIntegrityService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegrityIssueDTO, StockService> implements OnInit {
-  override moduleName = 'Stock';                        // = id adm.RoleController (script sso-106) — quyền Index (decisions #7)
+export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegrityIssueDTO, StockIntegrityService> implements OnInit {
+  override moduleName = 'StockIntegrity';                // = id adm.RoleController (script sso-130) — quyền Index (decisions #34 đảo #7)
   override tableColumnSettingKey = 'StockIntegrityV2';  // khoá lưu cấu hình cột riêng của M7 (khoá mới: bản cũ còn cột «Mã vướng»)
   override modulePrefix = 'stock';
 
@@ -49,7 +48,7 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
     col('checkCode', { label: 'stock.integrity.checkCode', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'checkCode', isNumber: false, items: () => this.checkOptions } }),
     // WIDTH-OK: giữ bề rộng đang dùng cho tiêu đề «Mức khi Đóng ngày» và nhãn «Cảnh báo cần lý do».
     col('level', { label: 'stock.integrity.level', width: '170px', sortable: false, cell: cellPill(STOCK_ISSUE_LEVEL_PILL) }),
-    col('message', { label: 'stock.integrity.message', width: '360px', sortable: false, cell: cellText() }),
+    col('message', { label: 'stock.integrity.message', width: '360px', sortable: false, cell: cellText(undefined, { wrap: true }) }),   // câu vướng dài (tên phiếu + trạng thái + ngày): hiện đủ, xuống dòng — không cắt «…» khi không có tooltip
     col('date', { label: 'stock.integrity.date', width: '130px', sortable: false, cell: cellDate() }),
     col('productName', { label: 'stock.integrity.productName', width: '200px', sortable: false, cell: cellText() }),
     col('userId', { label: 'stock.integrity.userId', width: '170px', sortable: false, cell: cellUser('userObject') }),
@@ -73,7 +72,7 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
   private contextSubscription?: Subscription;
 
   constructor(injector: Injector) {
-    super(injector, StockService);
+    super(injector, StockIntegrityService);
   }
 
   /** Cỡ trang mặc định 50 (R-12-05-38). */
@@ -102,11 +101,6 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
       return false;
     }
     return this.systemDate !== null && !integrityDateInvalid((this.params as any)['date'], this.systemDate);
-  }
-
-  /** Lưới đọc SearchIntegrity (không phải SearchPaged). */
-  override searchPageApi(): Observable<any> {
-    return this.service.searchIntegrity(this.convertArrayParamsToString(this.params));
   }
 
   /** Nạp ngày hệ thống (GET GetFormContext) một lần mỗi vai trò rồi tìm; thiếu quyền Index thì không gọi. */

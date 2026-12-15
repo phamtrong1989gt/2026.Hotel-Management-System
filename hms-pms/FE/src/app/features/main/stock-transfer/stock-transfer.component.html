@@ -1,5 +1,5 @@
 <!-- stock-transfer.component.html — M1 «Danh sách phiếu chuyển kho» (list, chỉ đọc; ux/kinds/list.md). Không hàng chip, không chân hành động hàng loạt.
-     Ô lọc cột do LÕI vẽ theo `col.find` (ô ngày = ô khoảng của lõi, bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). Đầu màn: hàng tab chung của module Kho.
+     Ô lọc cột do LÕI vẽ theo `col.find` (ô ngày = ô khoảng của lõi, bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). Đầu màn: tiêu đề + biểu tượng của mục menu «Chuyển kho» (A-200: không còn hàng tab chung của module Kho).
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên + dòng phụ mã) · hai cột kho (kèm «(đã ngừng)») · Số lượng; cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
@@ -33,7 +33,6 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'swap_horiz'" />
-    <app-stock-tabs page="transfer" />
     <div class="tParentLoading">
       <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock-transfer.loadError.title" errorDescription="stock-transfer.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
       <g-table-footer [host]="this">

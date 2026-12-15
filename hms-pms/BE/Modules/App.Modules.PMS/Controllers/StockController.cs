@@ -10,7 +10,9 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Controller KHO (module #38 — MOD-12 F-12-01, F-12-02, F-12-05), route <c>api/main/Stock</c>. Quyền (A-118 DEV CHỐT 4): <c>Stock/Index</c> (danh sách, ô chọn, ngữ cảnh, đếm chip) · <c>Stock/Detail</c> (xem một dòng). Nhập kho theo PHIẾU (K57 / K81) ở <see cref="StockReceiptController"/>; API nhập một sản phẩm <c>Stock/Receive</c> và <c>Stock/GetStock</c> đã BỎ (A-197).
+/// Controller TỒN KHO (module #38 — MOD-12 F-12-01, M1), route <c>api/main/Stock</c>, 3 endpoint CHỈ ĐỌC, cùng quyền <c>Stock/Index</c> (A-118 DEV CHỐT 4; A-200).
+/// Các màn khác của module Kho là controller riêng (lõi dựng menu MỘT controller = MỘT mục): <see cref="StockMovementController"/> (Sổ biến động), <see cref="StockReconciliationController"/> (Đối soát kho), <see cref="StockIntegrityController"/> (Kiểm toàn vẹn kho); cả bốn dùng chung <see cref="IStockService"/>.
+/// Nhập kho theo PHIẾU (K57 / K81) ở <see cref="StockReceiptController"/>; API nhập một sản phẩm <c>Stock/Receive</c> và <c>Stock/GetStock</c> đã BỎ (A-197).
 /// KHÔNG Edit / Delete / Export / Import / Batch (sổ chỉ ghi thêm — R-12-02-1, R-12-05-20). K59 không có endpoint (bên nhận <see cref="StockFolioSink"/>).
 /// </summary>
 [Route("api/main/[controller]")]
@@ -41,73 +43,11 @@ public class StockController : BaseController<StockMovement, IStockService>
     public async Task<APIResponse<List<StatusCountDTO<EStockLevel>>>> CountInventory([FromQuery] StockInventorySearchCommand model, CancellationToken ct)
         => await Service.CountInventory(model, ct);
 
-    /// <summary>M2 — sổ biến động (F-12-02).</summary>
-    /// <param name="model">Tham số.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Trang dòng sổ.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("SearchPaged")]
-    public async Task<APIResponse<List<StockMovementDTO>>> SearchPaged([FromQuery] StockMovementSearchPagedCommand model, CancellationToken ct)
-        => await Service.SearchPagedAsync(model, ct);
-
-    /// <summary>Hàng chip Nghiệp vụ của M2.</summary>
-    /// <param name="model">Tham số.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Danh sách chip.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("Count")]
-    public async Task<APIResponse<List<StatusCountDTO<EStockOperationGroup>>>> Count([FromQuery] StockMovementSearchPagedCommand model, CancellationToken ct)
-        => await Service.Count(model, ct);
-
-    /// <summary>M3 — xem một dòng sổ.</summary>
-    /// <param name="id">Id dòng sổ.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Chi tiết.</returns>
-    [AuthorizePermission("Detail")]
-    [HttpGet("GetById/{id}")]
-    public async Task<APIResponse<StockMovementDetailDTO>> GetById(int id, CancellationToken ct)
-        => await Service.GetById(id, ct);
-
-    /// <summary>Danh sách nạp sẵn của ô lọc M2 / M5 (Sản phẩm, Người ghi).</summary>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Mục ô lọc.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("GetFilterOptions")]
-    public async Task<APIResponse<StockTransferFilterOptionsDTO>> GetFilterOptions(CancellationToken ct)
-        => await Service.GetFilterOptions(ct);
-
-    /// <summary>Ngày hệ thống + danh sách kho.</summary>
+    /// <summary>Ngày hệ thống + danh sách kho cho ô lọc Kho / Ngày tra của M1.</summary>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Ngữ cảnh.</returns>
     [AuthorizePermission("Index")]
     [HttpGet("GetFormContext")]
     public async Task<APIResponse<StockFormContextDTO>> GetFormContext(CancellationToken ct)
         => await Service.GetFormContext(ct);
-
-    /// <summary>M5 — đối soát dòng kho tự sinh (F-12-05).</summary>
-    /// <param name="model">Tham số.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Trang dòng tự sinh.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("SearchReconciliation")]
-    public async Task<APIResponse<List<StockReconciliationDTO>>> SearchReconciliation([FromQuery] StockReconciliationSearchCommand model, CancellationToken ct)
-        => await Service.SearchReconciliation(model, ct);
-
-    /// <summary>M6 — chi tiết dòng kho tự sinh.</summary>
-    /// <param name="id">Id dòng kho.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Chi tiết.</returns>
-    [AuthorizePermission("Detail")]
-    [HttpGet("GetReconciliationById/{id}")]
-    public async Task<APIResponse<StockReconciliationDTO>> GetReconciliationById(int id, CancellationToken ct)
-        => await Service.GetReconciliationById(id, ct);
-
-    /// <summary>M7 — tab Kiểm toàn vẹn kho.</summary>
-    /// <param name="model">Tham số.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Trang vướng.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("SearchIntegrity")]
-    public async Task<APIResponse<List<StockIntegrityIssueDTO>>> SearchIntegrity([FromQuery] StockIntegritySearchCommand model, CancellationToken ct)
-        => await Service.SearchIntegrity(model, ct);
 }

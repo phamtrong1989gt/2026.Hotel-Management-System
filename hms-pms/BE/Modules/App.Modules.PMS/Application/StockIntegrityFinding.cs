@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Một vướng của bốn kiểm toàn vẹn kho / kiểm GATE-06 của MOD-12 (F-12-05 R-12-05-25…39) — dạng ĐẦY ĐỦ (mọi cột của tab Kiểm toàn vẹn kho); kiểm của cổng đổi sang <see cref="NightAuditIssue"/> bằng <see cref="ToIssue"/>.
+/// Một vướng của bốn kiểm toàn vẹn kho / kiểm GATE-06 của MOD-12 (F-12-05 R-12-05-25…39) — dạng ĐẦY ĐỦ (mọi cột của màn Kiểm toàn vẹn kho); kiểm của cổng đổi sang <see cref="NightAuditIssue"/> bằng <see cref="ToIssue"/>.
 /// </summary>
 /// <param name="CheckCode">Mã kiểm (NA-21 · NA-27 · NA-28 · NA-29 · GATE-06).</param>
 /// <param name="IssueCode">Mã vướng.</param>

@@ -304,7 +304,7 @@ public sealed class StockIntegrityCollector
     }
 
     /// <summary>
-    /// Hàm làm gì: chạy bốn kiểm cho tab Kiểm toàn vẹn kho (R-12-05-38) — NA-21 / NA-29 theo <paramref name="day"/>, NA-27 / NA-28 theo trạng thái hiện tại (ngày hệ thống).
+    /// Hàm làm gì: chạy bốn kiểm cho màn Kiểm toàn vẹn kho (R-12-05-38) — NA-21 / NA-29 theo <paramref name="day"/>, NA-27 / NA-28 theo trạng thái hiện tại (ngày hệ thống).
     /// Tham số: ngày kiểm, ngày hệ thống, thời điểm Đóng ngày gần nhất, mã kiểm lọc (null = tất cả). Trả về: MỌI vướng (không cắt 200). Tác dụng phụ: chỉ đọc.
     /// </summary>
     /// <param name="day">Ngày kiểm.</param>
@@ -345,13 +345,13 @@ public sealed class StockIntegrityCollector
     private static StockIntegrityFinding Mismatch(TransactionItem item, int actor, DateTime actedAt, DateTime day, string message)
         => Finding(CheckMismatch, IssueMismatch, NightAuditIssueLevel.Warning, message, day, item.ProductId, item.TransactionId, actor, actedAt, InventoryLink(item.ProductId));
 
-    /// <summary>Dựng một vướng đầy đủ (mọi cột của tab Kiểm toàn vẹn kho — R-12-05-39).</summary>
+    /// <summary>Dựng một vướng đầy đủ (mọi cột của màn Kiểm toàn vẹn kho — R-12-05-39).</summary>
     private static StockIntegrityFinding Finding(string check, string issue, NightAuditIssueLevel level, string message, DateTime? date, int? productId, int? objectId, int? actor, DateTime? actedAt, string? fixLink)
         => new(check, issue, level, message, date, productId, objectId, actor, actedAt, fixLink);
 
     /// <summary>Lối sửa NA-21: sổ biến động lọc sản phẩm và từ ngày của dòng (R-12-05-31).</summary>
     private static string LedgerLink(int productId, DateTime date)
-        => $"/main/stock/movement?productId={Num(productId)}&dateFrom={date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+        => $"/main/stock-movement?productId={Num(productId)}&dateFrom={date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
 
     /// <summary>Lối sửa NA-29: danh sách tồn lọc theo Id sản phẩm (R-12-05-35).</summary>
     private static string InventoryLink(int productId) => "/main/stock?productId=" + Num(productId);

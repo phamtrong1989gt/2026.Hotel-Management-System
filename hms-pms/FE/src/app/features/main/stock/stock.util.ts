@@ -200,7 +200,7 @@ export function integrityDateInvalid(date: unknown, systemDate: string | null): 
 export interface StockFixTarget { path: string[]; queryParams: Record<string, string>; }
 
 /** Route FE CÓ THẬT mà lối sửa của bốn kiểm được phép mở — ngoài danh sách (vd `stock-count` của #39 chưa có màn) ⇒ không gắn liên kết. */
-export const STOCK_FIX_ROUTES: readonly string[] = ['stock', 'stock/movement', 'stock-transfer', 'stock-count', 'stock-count/approve'];   // #39 thêm hai màn kiểm kê (NA-27)
+export const STOCK_FIX_ROUTES: readonly string[] = ['stock', 'stock-movement', 'stock-transfer', 'stock-count', 'stock-count/approve'];   // #39 thêm hai màn kiểm kê (NA-27)
 
 /**
  * Đổi `FixLink` của máy chủ (`/main/<route>?k=v` — BE `StockIntegrityCollector.LedgerLink` / `InventoryLink`) thành đích TRONG ứng dụng. CHỈ route có thật ({@link STOCK_FIX_ROUTES});

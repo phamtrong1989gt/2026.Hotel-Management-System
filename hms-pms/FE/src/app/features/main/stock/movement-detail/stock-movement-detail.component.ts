@@ -13,10 +13,11 @@ import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_DECIMALS, StockMovementDTO, StockMovementDetailDTO } from '../stock.model';
-import { StockService } from '../stock.service';
+import { StockMovementService } from '../movement/stock-movement.service';
 import { documentOf, formatDmy, minusNumber, mustStop, signedChange, warehouseLabel } from '../stock.util';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import { documentRoleKey } from '../parts/stock-document';
+import { stockRoleKey } from '../parts/stock-role';
 import { StockTransferService } from '../../stock-transfer/stock-transfer.service';
 import { StockTransferDetailComponent } from '../../stock-transfer/detail/stock-transfer-detail.component';
 import { StockTransferEntry } from '../../stock-transfer/form/stock-transfer-entry';
@@ -30,12 +31,12 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
   selector: 'app-stock-movement-detail',
   templateUrl: './stock-movement-detail.component.html',
   imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
-  providers: [StockService, StockTransferService, StockReceiptService],
+  providers: [StockMovementService, StockTransferService, StockReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class StockMovementDetailComponent extends BaseDialogModuleComponent<StockMovementDTO, never, StockService> implements OnInit {
-  override moduleName = 'Stock';
+export class StockMovementDetailComponent extends BaseDialogModuleComponent<StockMovementDTO, never, StockMovementService> implements OnInit {
+  override moduleName = 'StockMovement';   // = id adm.RoleController (script sso-130)
   override modulePrefix = 'stock';
 
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
@@ -63,7 +64,7 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
     @Inject(MAT_DIALOG_DATA) public override data: { dto: StockMovementDTO; modulePrefix: string; roleKey: any; moduleName?: string },
     injector: Injector,
   ) {
-    super(injector, StockService, dialogRef);
+    super(injector, StockMovementService, dialogRef);
     this.form = this.fb.group({});
     this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
     this.receiptEntry = new StockReceiptEntry(injector.get(StockReceiptService), this.roleContext);
@@ -95,7 +96,8 @@ export class StockMovementDetailComponent extends BaseDialogModuleComponent<Stoc
   get headerActions(): HeaderAction[] {
     const row = this.detail;
     if (!row) return [];
-    const actions = [pageBtn('inventory', this.translate.instant('stock.viewStock'), () => this.openInventory(row), { out: true, readSafe: true })];
+    // «Xem tồn» sang màn Tồn kho = controller Stock: kiểm quyền Stock/Index của màn ĐÍCH (fail-closed, RD-75).
+    const actions = [pageBtn('inventory', this.translate.instant('stock.viewStock'), () => this.openInventory(row), { role: stockRoleKey(this.roleContext, 'Stock', 'Index'), out: true, readSafe: true })];
     if (row.isAuto && row.transactionId) actions.push(pageBtn('receipt_long', this.translate.instant('stock.viewTransaction'), () => openSourceTransaction(this.dialog, row.transactionId), { out: true, readSafe: true }));
     if (row.transferId && this.hasRole(this.transferEntry.roleKey['Detail'])) actions.push(pageBtn('swap_horiz', this.translate.instant('stock.viewTransfer'), () => this.openTransferSlip(row), { out: true, readSafe: true }));
     if (row.stockReceiptId && this.hasRole(this.receiptEntry.roleKey['Detail'])) actions.push(pageBtn('post_add', this.translate.instant('stock.viewReceipt'), () => this.openReceiptSlip(row), { out: true, readSafe: true }));

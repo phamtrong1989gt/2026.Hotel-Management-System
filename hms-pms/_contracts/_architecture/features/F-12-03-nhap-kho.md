@@ -42,7 +42,7 @@ Dòng sổ kho chỉ ghi thêm nên `SK.DaGhi` vẫn là trạng thái cuối du
 
 ## Luồng chính
 **Lập phiếu nhập kho — key K57 `ReceiveStock` (— → `PN.DaNhap`)** (M12-F03-ADD, LF-M12-03)
-1. Người dùng mở màn Phiếu nhập kho (tab cạnh Tồn kho) rồi bấm `Nhập kho`, hoặc bấm `Nhập kho` trên một dòng sản phẩm của F-12-01 hay nút `Nhập kho` ở F-12-01 / F-12-02 (phiếu mở với sản phẩm của dòng đã nằm sẵn trong bảng hàng, số lượng để trống). Hệ thống đọc ngày hệ thống từ VW-01 và giữ làm `ExpectedDate`, sinh MỘT `RequestId` cho ý định này và giữ nó khi bấm lại hoặc tải lại, rồi mở hộp lập phiếu (M1). Khách sạn chưa có ngày hệ thống thì hiện "Khách sạn chưa có ngày hệ thống" và khoá nút Lưu.
+1. Người dùng mở màn Phiếu nhập kho (mục menu «Phiếu nhập kho» ngay sau «Tồn kho») rồi bấm `Nhập kho`, hoặc bấm `Nhập kho` trên một dòng sản phẩm của F-12-01 hay nút `Nhập kho` ở F-12-01 / F-12-02 (phiếu mở với sản phẩm của dòng đã nằm sẵn trong bảng hàng, số lượng để trống). Hệ thống đọc ngày hệ thống từ VW-01 và giữ làm `ExpectedDate`, sinh MỘT `RequestId` cho ý định này và giữ nó khi bấm lại hoặc tải lại, rồi mở hộp lập phiếu (M1). Khách sạn chưa có ngày hệ thống thì hiện "Khách sạn chưa có ngày hệ thống" và khoá nút Lưu.
 2. Người dùng chọn kho nhập (mặc định Kho chính) và, tuỳ chọn, gõ tên nhà cung cấp.
 3. Người dùng thêm TỪNG DÒNG: gõ để tìm sản phẩm, nhập số lượng, nhấn Enter (hoặc bấm `Thêm dòng`) thì dòng nằm vào bảng hàng nhập, ô tìm trống lại cho dòng kế. Gõ lại một sản phẩm đã có thì cộng số lượng vào dòng sẵn có và báo. Mỗi dòng hiện đơn vị tính (VW-10), Tồn hiện tại của kho đã chọn và Sau nhập (tính ra, chưa ghi); dòng bỏ được bằng nút xoá của dòng.
 4. Người dùng bấm `Nhập kho`: giao diện gửi lệnh mang `RequestId` và `ExpectedDate` đã giữ, kho, nhà cung cấp, ghi chú và danh sách dòng (sản phẩm, số lượng).
@@ -124,7 +124,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 ## Phạm vi dữ liệu & quyền
 - Quản lý kho chỉ nhập, xem và huỷ phiếu trong kho và sản phẩm của khách sạn đang mở; không thấy hay nhập cho khách sạn khác (A-10). SRS còn cho Thu ngân; tệp luồng gán `QUAN_LY_KHO` cho K57 và K81 (A-40); luồng phẳng D12.
 - Quyền theo `Controller/Action` ở SSO (A-09), tên ở tệp luồng §3: K57 `StockReceipt/Create`, K81 `StockReceipt/Cancel`; xem danh sách `StockReceipt/Index`, xem phiếu `StockReceipt/Detail` (quyền đọc, không phải key). Mã truy vết SRS (không dùng làm tên quyền): M12-F03-ADD.
-- Có màn danh sách riêng (M2, tab «Phiếu nhập» cạnh Tồn kho) và hộp xem phiếu (M3); xem dòng sổ do phiếu ghi ở F-12-02, xem tồn ở F-12-01.
+- Có màn danh sách riêng (M2, mục menu «Phiếu nhập kho» ngay sau «Tồn kho») và hộp xem phiếu (M3); xem dòng sổ do phiếu ghi ở F-12-02, xem tồn ở F-12-01.
 
 ## Tác động bảng
 | Bảng | Thao tác | Cột |
@@ -147,7 +147,7 @@ Sự kiện EV-13 (tồn nhỏ hơn 0 sau dòng ghi) phát qua outbox của lõi
 ## Giao diện
 [dev duyệt 2026-12-15] (bản mẫu `features/sample/stock-receipt`, A-197) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `dialog-xl` trong `fe-ui-catalog.yaml`); bố cục theo bản mẫu dev đã xem (dev: «ok làm thật đi»). Thay hộp một sản phẩm cũ (M1 bản 2026-11-21 / 2026-12-09, dev duyệt theo mặc định A-81).
 
-**Màn và luồng.** Ba màn: M2 Danh sách phiếu nhập (tab «Phiếu nhập» trong hàng tab Tồn kho · Phiếu nhập · Sổ biến động · Chuyển kho · Đối soát kho); M1 Hộp Lập phiếu nhập kho (`form-dialog`, `dialog-xl`) mở từ nút `Nhập kho` của M2, của F-12-01 (nút đầu trang, menu dòng — sản phẩm của dòng nằm sẵn trong bảng hàng, số lượng trống) và của F-12-02; M3 Hộp Xem phiếu (`dialog-lg`) mở từ dòng của M2, có nút `Huỷ phiếu` dẫn tới hộp xác nhận có ô lý do bắt buộc. Lưu thành công → đóng hộp, toast, nạp lại danh sách nơi mở (OQ-M12-007).
+**Màn và luồng.** Ba màn: M2 Danh sách phiếu nhập (mục menu trái «Phiếu nhập kho» của nhóm «Kho hàng»; A-200: không còn hàng tab); M1 Hộp Lập phiếu nhập kho (`form-dialog`, `dialog-xl`) mở từ nút `Nhập kho` của M2, của F-12-01 (nút đầu trang, menu dòng — sản phẩm của dòng nằm sẵn trong bảng hàng, số lượng trống) và của F-12-02; M3 Hộp Xem phiếu (`dialog-lg`) mở từ dòng của M2, có nút `Huỷ phiếu` dẫn tới hộp xác nhận có ô lý do bắt buộc. Lưu thành công → đóng hộp, toast, nạp lại danh sách nơi mở (OQ-M12-007).
 
 **M1 — Hộp Lập phiếu nhập kho (`dialog-xl`).** Tiêu đề «Nhập kho». Đầu thân: dòng chữ chỉ đọc «Ngày ghi sổ [dd/MM/yyyy] (ngày hệ thống)» (vẫn giữ `ExpectedDate`). Hộp KHÔNG tự đưa con trỏ vào ô nào khi mở (UL31). Ba nhóm có tiêu đề (`section.g-fg`):
 - **Thông tin phiếu**: Kho (bắt buộc, ô chọn kho đang Sử dụng, điền sẵn Kho chính) và Nhà cung cấp (chữ, không bắt buộc, 200 ký tự), hai ô cùng hàng.

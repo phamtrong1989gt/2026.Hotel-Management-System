@@ -27,6 +27,6 @@ public sealed class StockNewDayReopenCheck : INightAuditCheck
             return NightAuditCheckResult.Pass();
         var day = StockTransferRules.FormatDate(from);
         var message = $"Kho đã có {count.ToString(CultureInfo.InvariantCulture)} dòng biến động mang ngày từ {day}; sửa số liệu kho bằng kiểm kê ở ngày hiện tại.";
-        return NightAuditCheckResult.From([new NightAuditIssue(StockIntegrityCollector.IssueNewDay, message, NightAuditIssueLevel.Block, $"Từ ngày {day}", null, null, "/main/stock/movement")]);
+        return NightAuditCheckResult.From([new NightAuditIssue(StockIntegrityCollector.IssueNewDay, message, NightAuditIssueLevel.Block, $"Từ ngày {day}", null, null, "/main/stock-movement")]);
     }
 }

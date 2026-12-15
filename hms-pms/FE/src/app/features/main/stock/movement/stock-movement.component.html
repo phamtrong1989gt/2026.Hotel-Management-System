@@ -1,4 +1,4 @@
-<!-- movement/stock-movement.component.html — M2 «Danh sách sổ biến động» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung dưới đầu trang (UI-12-01-1). Hàng chip Nghiệp vụ = <g-status-chips> của LÕI. Ô lọc do LÕI vẽ (khai `find` ở cột).
+<!-- movement/stock-movement.component.html — M2 «Danh sách sổ biến động» (list, chỉ đọc; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Sổ biến động» (A-200: không còn hàng tab chung; liền ngay hàng chip). Hàng chip Nghiệp vụ = <g-status-chips> của LÕI. Ô lọc do LÕI vẽ (khai `find` ở cột).
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Chứng từ (liên kết khi có quyền màn đích) · Thay đổi tồn có dấu · Người ghi (hai dòng: tên, 0 = «Hệ thống» + thời điểm ghi); cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
@@ -52,7 +52,6 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'receipt_long'" [title]="'stock.movement.title' | translate" />
-    <app-stock-tabs page="movement" />
     @if (hasRole(roleKey.Index)) {
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock.movement.chipsLabel" ariaKey="stock.chipAria" (chipSelect)="selectStatusChip($event)" />
     }

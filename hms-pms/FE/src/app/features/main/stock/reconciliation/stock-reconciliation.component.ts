@@ -1,4 +1,4 @@
-// reconciliation/stock-reconciliation.component.ts — M5 «Đối soát dòng kho tự sinh» (screens.yaml StockReconciliationList, type: list, CHỈ ĐỌC; F-12-05). Route `stock/reconciliation` — trang «Đối soát kho», tab con «Dòng kho tự sinh» (UI-12-05-1).
+// reconciliation/stock-reconciliation.component.ts — M5 «Đối soát dòng kho tự sinh» (screens.yaml StockReconciliationList, type: list, CHỈ ĐỌC; F-12-05). Route phẳng `stock-reconciliation` = RouterLink của adm.RoleController StockReconciliation (script sso-130; A-200 tách từ Stock) — mục menu «Đối soát kho» chỉ có bảng «Dòng kho tự sinh» này (không còn hàng tab); «Kiểm toàn vẹn kho» là mục menu riêng (route `stock-integrity`).
 // KHÔNG chip (UI-12-05-2), KHÔNG Xuất / Thêm / Sửa / Xoá / Lịch sử (UI-12-05-7). Tìm ở TIÊU ĐỀ CỘT (L4): Ngày (khoảng; Từ > Đến ⇒ báo và không tải — R-12-05-23) · Sản phẩm · Kho (chọn nhiều, kèm «(đã ngừng)») ·
 // Loại (Nhập kho / Xuất kho) — ô lọc do lõi vẽ, danh sách nạp sẵn. Nguồn dòng là pill CHỈ HIỂN THỊ, không lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9) + «Xem» (M6); bấm đúp ⇒ M6.
 
@@ -17,9 +17,8 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import {
   STOCK_CANCELLED_PAGE, STOCK_DECIMALS, STOCK_MOVEMENT_TYPE, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, STOCK_SOURCE_KIND, StockReconciliationDTO,
 } from '../stock.model';
-import { StockService } from '../stock.service';
+import { StockReconciliationService } from './stock-reconciliation.service';
 import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, formContextOf, warehouseLabel, warehouseOptions } from '../stock.util';
-import { StockTabsComponent } from '../parts/stock-tabs.component';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import { filterOptionsOf } from '../../stock-transfer/stock-transfer.util';
 import type { StockTransferFilterOptionDTO } from '../../stock-transfer/stock-transfer.model';
@@ -42,13 +41,13 @@ export const STOCK_SOURCE_KIND_PILL = {
 @Component({
   selector: 'app-stock-reconciliation',
   templateUrl: './stock-reconciliation.component.html',
-  imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
-  providers: [StockService],
+  imports: [SharedModule, GEmptyStateComponent],
+  providers: [StockReconciliationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class StockReconciliationComponent extends BaseMainModuleComponent<StockReconciliationDTO, StockService> implements OnInit {
-  override moduleName = 'Stock';                           // = id adm.RoleController (script sso-106) — quyền Index / Detail (decisions #7)
+export class StockReconciliationComponent extends BaseMainModuleComponent<StockReconciliationDTO, StockReconciliationService> implements OnInit {
+  override moduleName = 'StockReconciliation';                // = id adm.RoleController (script sso-130) — quyền Index / Detail (decisions #34 đảo #7)
   override tableColumnSettingKey = 'StockReconciliationV2';  // khoá MỚI: cột đã lưu theo bề rộng cũ làm bảng cuộn ngang ở 1366
   override modulePrefix = 'stock';
 
@@ -91,7 +90,7 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   private filterOptionsSubscription?: Subscription;
 
   constructor(injector: Injector) {
-    super(injector, StockService);
+    super(injector, StockReconciliationService);
   }
 
   /** Cỡ trang mặc định 50 (R-12-05-23). */
@@ -120,11 +119,11 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
     super.searchPage();
   }
 
-  /** Lưới đọc SearchReconciliation; nạp danh sách kho cho ô lọc nếu chưa có. */
+  /** Nạp danh sách kho + sản phẩm cho ô lọc nếu chưa có rồi gọi SearchPaged của lớp nền (controller StockReconciliation). */
   override searchPageApi(): Observable<any> {
     this.loadWarehouses();
     this.loadFilterOptions();
-    return this.service.searchReconciliation(this.convertArrayParamsToString(this.params));
+    return super.searchPageApi();
   }
 
   /** Nạp sản phẩm cho ô lọc (GET GetFilterOptions) một lần mỗi vai trò; thiếu quyền Index thì không gọi. */

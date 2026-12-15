@@ -3,15 +3,6 @@
     "title": "Tồn kho",
     "title-l": "Tồn kho",
     "modal-create": "Nhập kho",
-    "tabs": {
-      "inventory": "Tồn kho",
-      "receipt": "Phiếu nhập",
-      "movement": "Sổ biến động",
-      "transfer": "Chuyển kho",
-      "reconciliation": "Đối soát kho",
-      "autoLines": "Dòng kho tự sinh",
-      "integrity": "Kiểm toàn vẹn kho"
-    },
     "productName": "Sản phẩm",
     "warehouseName": "Kho",
     "unitName": "Đơn vị tính",
@@ -124,7 +115,7 @@
       "3": "Cảnh báo"
     },
     "movement": {
-      "title": "Sổ biến động kho",
+      "title": "Sổ biến động",
       "chipsLabel": "Lọc theo nghiệp vụ",
       "empty": "Chưa có biến động kho nào.",
       "emptyFiltered": "Không có biến động khớp bộ lọc.",
@@ -148,7 +139,7 @@
       "groupSource": "Giao dịch nguồn"
     },
     "integrity": {
-      "title": "Đối soát kho",
+      "title": "Kiểm toàn vẹn kho",
       "checkDate": "Ngày kiểm",
       "currentStateNote": "Kiểm này theo trạng thái hiện tại.",
       "checkCode": "Kiểm",
@@ -172,7 +163,7 @@
     "err": {
       "range": "Từ ngày không được lớn hơn Đến ngày."
     },
-    "helpTitle": "Tồn kho",
+    "helpTitle": "Kho hàng",
     "helpBody": "Kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá."
   }
 }

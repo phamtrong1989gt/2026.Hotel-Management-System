@@ -1,5 +1,5 @@
-// stock-receipt.component.ts — M1 «Danh sách phiếu nhập kho» (screens.yaml StockReceiptList, type: list; F-12-03 M1; dev duyệt bản mẫu 2026-12-15; A-197 màn đứng riêng, tab «Phiếu nhập» ngay sau «Tồn kho» của module Kho).
-// Hàng tab chung của module Kho đứng đầu màn; hàng chip Trạng thái (Tất cả · Đã nhập · Đã huỷ, số đếm bằng Count). KHÔNG chọn dòng / hàng loạt, không Excel, không Lịch sử, không Sửa / Xoá, KHÔNG cột / ô lọc Khách sạn.
+// stock-receipt.component.ts — M1 «Danh sách phiếu nhập kho» (screens.yaml StockReceiptList, type: list; F-12-03 M1; dev duyệt bản mẫu 2026-12-15; A-197 màn đứng riêng; A-200: mục menu phẳng «Phiếu nhập kho» của nhóm «Kho hàng», không còn hàng tab chung).
+// Đầu màn là tiêu đề + biểu tượng của mục menu; hàng chip Trạng thái (Tất cả · Đã nhập · Đã huỷ, số đếm bằng Count). KHÔNG chọn dòng / hàng loạt, không Excel, không Lịch sử, không Sửa / Xoá, KHÔNG cột / ô lọc Khách sạn.
 // Tìm ở TIÊU ĐỀ CỘT: Số phiếu · Ngày nhập (khoảng gọn) · Kho (chọn nhiều, gồm kho đã ngừng) · Nhà cung cấp (chữ) · Sản phẩm (chọn một: phiếu CÓ sản phẩm này) · Người nhập (chọn một: người lập hoặc huỷ) · Trạng thái;
 // ba danh sách chọn NẠP SẴN qua GetFilterOptions. Từ > Đến ⇒ KHÔNG gọi máy chủ. Cột «Số dòng» ẩn mặc định; «Người nhập» chỉ hiện sẵn khi cửa sổ rộng (≥ 1700px) để 1366px không phải cuộn ngang.
 // Hành động: «Xem» (Detail) và «Huỷ phiếu» (Cancel, chỉ phiếu Đã nhập — mở hộp xem rồi hỏi lý do); nút trang «Nhập kho» (Create). THEO KHÁCH SẠN (H1): đổi vai trò thì bỏ lọc theo Id và nạp lại danh sách của ô lọc.
@@ -21,7 +21,6 @@ import { FilterOptions, dateRangeInvalid, failClosedRoleKeys, filterOptionsOf, p
 import { StockReceiptFormComponent } from './form/stock-receipt-form.component';
 import { StockReceiptEntry } from './form/stock-receipt-entry';
 import { StockReceiptDetailComponent } from './detail/stock-receipt-detail.component';
-import { StockTabsComponent } from '../stock/parts/stock-tabs.component';
 
 /** Pill Trạng thái phiếu: Đã nhập xanh lá · Đã huỷ đỏ. Chữ Việt nguyên văn + khoá i18n. */
 export const STOCK_RECEIPT_PILL = {
@@ -35,7 +34,7 @@ const STATUS_ORDER = [STOCK_RECEIPT_STATUS.Posted, STOCK_RECEIPT_STATUS.Cancelle
 @Component({
   selector: 'app-stock-receipt',
   templateUrl: './stock-receipt.component.html',
-  imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
+  imports: [SharedModule, GEmptyStateComponent],
   providers: [StockReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

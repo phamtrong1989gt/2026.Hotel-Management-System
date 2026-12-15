@@ -12,7 +12,7 @@ import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_CANCELLED_PAGE, STOCK_DECIMALS, StockReconciliationDTO } from '../stock.model';
-import { StockService } from '../stock.service';
+import { StockReconciliationService } from '../reconciliation/stock-reconciliation.service';
 import { mustStop, warehouseLabel } from '../stock.util';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -22,12 +22,12 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
   selector: 'app-stock-reconciliation-detail',
   templateUrl: './stock-reconciliation-detail.component.html',
   imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent],
-  providers: [StockService],
+  providers: [StockReconciliationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class StockReconciliationDetailComponent extends BaseDialogModuleComponent<StockReconciliationDTO, never, StockService> implements OnInit {
-  override moduleName = 'Stock';
+export class StockReconciliationDetailComponent extends BaseDialogModuleComponent<StockReconciliationDTO, never, StockReconciliationService> implements OnInit {
+  override moduleName = 'StockReconciliation';   // = id adm.RoleController (script sso-130)
   override modulePrefix = 'stock';
 
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
@@ -47,12 +47,12 @@ export class StockReconciliationDetailComponent extends BaseDialogModuleComponen
     @Inject(MAT_DIALOG_DATA) public override data: { dto: StockReconciliationDTO; modulePrefix: string; roleKey: any; moduleName?: string },
     injector: Injector,
   ) {
-    super(injector, StockService, dialogRef);
+    super(injector, StockReconciliationService, dialogRef);
     this.form = this.fb.group({});
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.loadSubscription?.unsubscribe(); });
   }
 
-  /** Mở hộp thì nạp dòng (GET GetReconciliationById). */
+  /** Mở hộp thì nạp dòng (GET GetById). */
   ngOnInit() {
     this.reload();
   }

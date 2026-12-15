@@ -94,6 +94,9 @@ export interface StockMovementDetailDTO extends StockMovementDTO {
   unitName: string;
 }
 
+/** Một ô đếm chip (`StatusCountDTO<E>` của lõi: «Tất cả» đầu) — dùng ở CountInventory (M1) và Count (M2). */
+export interface StockCountRow { status: number | null; count: number; }
+
 /** Một kho của ô chọn / lọc (StockWarehouseOptionDTO). */
 export interface StockWarehouseOptionDTO {
   id: number;

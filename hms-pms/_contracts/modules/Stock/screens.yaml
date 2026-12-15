@@ -1,9 +1,10 @@
 # SCREEN SPEC — Stock (Kho) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: mục «Giao diện» của F-12-01 (M1), F-12-02 (M1, M2), F-12-03 (M1), F-12-05 (M1–M4) — dev duyệt 2026-11-21 (A-81) · prep-prompt.md «DEV CHỐT (A-118)» · R-12-*.
 # Đánh số màn THEO MODULE (prompt 38): M1 tồn kho · M2 sổ biến động · M3 xem một dòng · (M4 «Nhập kho» một sản phẩm đã BỎ 2026-12-15, thay bằng M9–M11 — A-197) · M5 đối soát · M6 chi tiết dòng kho · M7 kiểm toàn vẹn · M8 chi tiết vướng · M9 danh sách phiếu nhập · M10 hộp lập phiếu nhập · M11 hộp xem / huỷ phiếu nhập.
-# M9–M11 thuộc CONTROLLER THỨ HAI `StockReceipt` (api.yaml `extraControllers`, F-12-03); tên action trong `uses` là tên của controller đó (trình kiểm gộp theo tên, không phân biệt controller).
-# Hàng tab chung của module Kho (UI-12-01-1): «Tồn kho» (M1) · «Sổ biến động» (M2) · «Chuyển kho» (màn của #40, route `stock-transfer`; dev duyệt 2026-12-13) · «Đối soát kho» (M5 | M7 — hai tab trong trang, UI-12-05-1). FE ở lượt sau (DEV CHỐT 6).
-# KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG ô chọn dòng / hàng loạt ở mọi màn (DEV CHỐT 3; R-12-01-24, R-12-02-23, UI-12-05-7). Hàng tab chung nay có thêm tab «Phiếu nhập» (M9) ngay sau «Tồn kho» (route FE `stock-receipt`).
+# Màn thuộc NĂM controller (api.yaml, decisions #34, A-200): M1 → `Stock` · M2, M3 → `StockMovement` · M5, M6 → `StockReconciliation` · M7, M8 → `StockIntegrity` · M9–M11 → `StockReceipt` (extraControllers, F-12-03). Tên action trong `uses` là tên của controller của màn đó (trình kiểm gộp theo tên, không phân biệt controller).
+# MENU TRÁI PHẲNG (dev 2026-12-15; đảo UI-12-01-1 / UI-12-05-1): KHÔNG còn hàng tab chung và hàng tab con. Nhóm «Kho hàng» có bảy mục theo thứ tự: Tồn kho (M1, route `stock`) · Phiếu nhập kho (M9, `stock-receipt`) · Chuyển kho (màn của #40, `stock-transfer`) · Kiểm kê (#39, `stock-count`) · Sổ biến động (M2, `stock-movement`) · Đối soát kho (M5, `stock-reconciliation`) · Kiểm toàn vẹn kho (M7, `stock-integrity`).
+# Mỗi màn có tiêu đề + biểu tượng đúng tên mục menu; route PHẲNG (không route con «stock/…» vì lõi làm sáng mục menu theo tiền tố đường dẫn). Đường cũ `stock/movement` · `stock/reconciliation` · `stock/integrity` chỉ còn là chuyển hướng giữ query string.
+# KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG ô chọn dòng / hàng loạt ở mọi màn (DEV CHỐT 3; R-12-01-24, R-12-02-23, UI-12-05-7).
 module: Stock
 
 screenCount: 10
@@ -19,10 +20,10 @@ feDomain:
 
 screens:
   # ─── M1: Danh sách tồn kho (list, chỉ đọc) — F-12-01 ───
-  # Đầu trang: hàng tab chung (tab «Tồn kho»); nút «Nhập kho» (chính, quyền StockReceipt/Create — mở hộp lập phiếu M10 tại chỗ (dialog-xl), không điền sẵn; R-12-01-20, A-197) + «Làm mới» (nút ↻ của bảng và «Tải lại»: đọc lại ngày hệ thống và danh sách kho rồi tính lại lưới, giữ ngày tra người dùng tự chọn — R-12-01-19) + trợ giúp (UI-12-01-9: KHÔNG Thêm / Xuất / Lịch sử). Hàng chip Tình trạng có số đếm (UI-12-01-2). Cột «Tồn» và hai ngưỡng canh phải; số tối đa 3 chữ số lẻ, không bù số 0.
+  # Đầu trang: tiêu đề «Tồn kho» (mục menu trái, controller Stock; không còn hàng tab); nút «Nhập kho» (chính, quyền StockReceipt/Create — mở hộp lập phiếu M10 tại chỗ (dialog-xl), không điền sẵn; R-12-01-20, A-197) + «Làm mới» (nút ↻ của bảng và «Tải lại»: đọc lại ngày hệ thống và danh sách kho rồi tính lại lưới, giữ ngày tra người dùng tự chọn — R-12-01-19) + trợ giúp (UI-12-01-9: KHÔNG Thêm / Xuất / Lịch sử). Hàng chip Tình trạng có số đếm (UI-12-01-2). Cột «Tồn» và hai ngưỡng canh phải; số tối đa 3 chữ số lẻ, không bù số 0.
   # Tham số VW-13 nằm ở hàng lọc của lưới, KHÔNG có hàng ô riêng (UI-12-01-7, dev chốt 2026-12-15): cột Kho LUÔN hiện, ô chọn MỘT «Cộng tất cả kho» (mặc định, gửi không tham số) · «Tách từng kho» (byWarehouse) · một kho (warehouseId, «(đã ngừng)»);
   # cột «Tồn đến ngày» có ô lọc ngày asOfDate (điền sẵn ngày hệ thống). Ô Kho của dòng cộng gộp ghi «Tất cả kho» hoặc tên kho đang chọn. Chú thích «Ngưỡng là của sản phẩm» dưới lưới khi đang chọn kho hoặc tách từng kho (R-12-01-14).
-  # Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (M10 điền sẵn sản phẩm của dòng — số lượng để trống — và kho của dòng khi xem theo từng kho; quyền StockReceipt/Create; chỉ UseWarehouse + Status) · Chuyển kho (cùng điều kiện; mở hộp StockTransferForm của #40 TẠI CHỖ, điền sẵn sản phẩm và — khi xem theo từng kho hoặc đang chọn một kho — kho nguồn; nút lưu theo StockTransfer/Create; xong nạp lại lưới) · Kiểm kê (#39, chỉ UseWarehouse). Bấm đúp ⇒ Xem biến động (UI-12-01-8).
+  # Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm; quyền đích StockMovement/Index) · Nhập kho (M10 điền sẵn sản phẩm của dòng — số lượng để trống — và kho của dòng khi xem theo từng kho; quyền StockReceipt/Create; chỉ UseWarehouse + Status) · Chuyển kho (cùng điều kiện; mở hộp StockTransferForm của #40 TẠI CHỖ, điền sẵn sản phẩm và — khi xem theo từng kho hoặc đang chọn một kho — kho nguồn; nút lưu theo StockTransfer/Create; xong nạp lại lưới) · Kiểm kê (#39, chỉ UseWarehouse). Bấm đúp ⇒ Xem biến động (UI-12-01-8).
   - name: StockInventoryList
     type: list
     ui: { goal: "Xem tồn tại một ngày của mọi sản phẩm theo dõi kho, cộng các kho hoặc theo từng kho, và lọc theo tình trạng so ngưỡng.", emphasis: [productName, stock, level] }
@@ -49,9 +50,9 @@ screens:
     bulkActions: []
 
   # ─── M2: Danh sách sổ biến động (list, chỉ đọc) — F-12-02 ───
-  # Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, quyền StockReceipt/Create — mở hộp lập phiếu M10 tại chỗ), «Chuyển kho» (viền, mở hộp StockTransferForm của #40 tại chỗ — UI-12-02-5), menu ⋮ trang «Phiếu kiểm kê» (#39), trợ giúp.
+  # Đầu trang: tiêu đề «Sổ biến động» (mục menu trái, controller StockMovement; không còn hàng tab); nút «Nhập kho» (chính, quyền StockReceipt/Create — mở hộp lập phiếu M10 tại chỗ), «Chuyển kho» (viền, mở hộp StockTransferForm của #40 tại chỗ — UI-12-02-5), menu ⋮ trang «Phiếu kiểm kê» (#39), trợ giúp.
   # Hàng chip 4 nhóm Nghiệp vụ có số đếm ở máy chủ (R-12-02-27, UI-12-02-3): Nhập hàng (gồm dòng «Huỷ nhập» của phiếu bị huỷ — EStockOperation 8) · Bán hàng · Chuyển kho · Kiểm kê. Thứ tự cột dev duyệt 2026-12-13 (R-12-02-28): Ngày · Sản phẩm (ghim) · Kho · Nghiệp vụ · Chứng từ · Thay đổi tồn · Người ghi — vừa màn 1366 không cuộn ngang (UI-12-02-2). Người ghi HAI DÒNG (tên · dd/MM/yyyy HH:mm); Ghi lúc (ô ngày-giờ) và Ghi chú ẩn mặc định. Thay đổi tồn có dấu rõ, không tô đỏ (UI-12-02-7). Ô lọc do lõi vẽ, danh sách NẠP SẴN (GetFilterOptions · GetFormContext; đọc lại sau khi đóng hộp Nhập kho / Chuyển kho); ô lọc Ngày bản gọn; cột Chứng từ / Thay đổi tồn / Ghi lúc không lọc.
-  # Menu ⋮ dòng: Xem (M3) · Xem tồn (M1 lọc sản phẩm) · Xem giao dịch (dòng Tự sinh, mở MOD-08) · Xem phiếu chuyển kho (dòng có số phiếu, quyền StockTransfer/Detail, mở StockTransferDetail của #40) · Xem phiếu nhập (dòng có số phiếu nhập, quyền StockReceipt/Detail, mở M11). Bấm chữ Chứng từ mở đúng đích khi có quyền đích (phiếu chuyển · phiếu nhập · phiếu kiểm kê `stock-count?id=` · giao dịch). Bấm đúp ⇒ M3.
+  # Menu ⋮ dòng: Xem (M3) · Xem tồn (M1 lọc sản phẩm; quyền đích Stock/Index) · Xem giao dịch (dòng Tự sinh, mở MOD-08) · Xem phiếu chuyển kho (dòng có số phiếu, quyền StockTransfer/Detail, mở StockTransferDetail của #40) · Xem phiếu nhập (dòng có số phiếu nhập, quyền StockReceipt/Detail, mở M11). Bấm chữ Chứng từ mở đúng đích khi có quyền đích (phiếu chuyển · phiếu nhập · phiếu kiểm kê `stock-count?id=` · giao dịch). Bấm đúp ⇒ M3.
   - name: StockMovementList
     type: list
     ui: { goal: "Tra sổ biến động kho của khách sạn theo sản phẩm, kho, nghiệp vụ, người ghi và khoảng ngày; thấy chứng từ sinh ra từng dòng.", emphasis: [date, productName, stockChange] }
@@ -108,7 +109,7 @@ screens:
           - { field: createdDate }
 
   # ─── M5: Đối soát dòng kho tự sinh (list, chỉ đọc) — F-12-05 ───
-  # Trang «Đối soát kho», tab «Dòng kho tự sinh» (UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
+  # Màn «Đối soát kho» riêng (mục menu trái, controller StockReconciliation; chỉ bảng «Dòng kho tự sinh», không còn tab con — đảo UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
   # Nguồn dòng là pill chỉ hiển thị, KHÔNG lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9); bấm đúp ⇒ M6.
   # Vừa màn 1366 không cuộn ngang, một dòng mỗi bản ghi như sổ biến động: Sản phẩm ghim, tên dài cắt chữ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV2.
   - name: StockReconciliationList
@@ -119,7 +120,7 @@ screens:
       - { field: ReferenceTransactionItemId, reason: "Màn chỉ liệt kê dòng tự sinh — điều kiện cố định ở máy chủ (R-12-05-21)" }
       - { field: OperationGroup, reason: "Mọi dòng của màn này thuộc một nhóm Bán hàng" }
       - { field: CreatedUser, reason: "Người ghi của dòng tự sinh không phải tiêu chí đối soát" }
-    uses: [SearchReconciliation, GetFilterOptions, GetFormContext]
+    uses: [SearchPaged, GetFilterOptions, GetFormContext]
     columns:
       - { field: date, cell: date, find: dateRange, width: 108 }          # ô lọc bản gọn của lõi
       - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 170 }
@@ -144,7 +145,7 @@ screens:
     ui: { goal: "Đọc đủ một dòng kho tự sinh cùng giao dịch nguồn.", emphasis: [sourceKind, transactionId] }
     dialog: { size: xl, variant: primary }
     dto: StockReconciliationDTO
-    uses: [GetReconciliationById]
+    uses: [GetById]
     nodes:
       - kind: detail
         title: "Dòng kho"
@@ -169,8 +170,8 @@ screens:
           - { field: page }
 
   # ─── M7: Kiểm toàn vẹn kho (list, chỉ đọc) — F-12-05 ───
-  # Trang «Đối soát kho», tab «Kiểm toàn vẹn kho». Hàng công cụ: ô Ngày kiểm (≤ ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc kiểm tồn âm / phiếu kiểm kê treo — UI-12-05-6). Không có nút «Làm mới» riêng: biểu tượng làm mới của lưới đọc lại ngày hệ thống rồi chạy kiểm (dev chốt 2026-12-13).
-  # Một cột «Kiểm» hiện TÊN ĐỌC ĐƯỢC (không mã NA-nn / mã vướng — R-12-05-39). Mức khi Đóng ngày: pill «Cảnh báo cần lý do» cam / «Cảnh báo» vàng. Thông điệp cắt một dòng có title. Cột tác vụ «Mở chỗ sửa» khi có FixLink; bấm đúp ⇒ M8. Chưa có ngày hệ thống ⇒ g-note, không chạy kiểm.
+  # Màn «Kiểm toàn vẹn kho» riêng (mục menu trái, controller StockIntegrity; không còn tab con — đảo UI-12-05-1). Hàng công cụ: ô Ngày kiểm (≤ ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc kiểm tồn âm / phiếu kiểm kê treo — UI-12-05-6). Không có nút «Làm mới» riêng: biểu tượng làm mới của lưới đọc lại ngày hệ thống rồi chạy kiểm (dev chốt 2026-12-13).
+  # Một cột «Kiểm» hiện TÊN ĐỌC ĐƯỢC (không mã NA-nn / mã vướng — R-12-05-39). Mức khi Đóng ngày: pill «Cảnh báo cần lý do» cam / «Cảnh báo» vàng. Thông điệp xuống dòng, hiện đủ (cellText wrap — câu vướng dài, không cắt «…»). Cột tác vụ «Mở chỗ sửa» khi có FixLink; bấm đúp ⇒ M8. Chưa có ngày hệ thống ⇒ g-note, không chạy kiểm.
   - name: StockIntegrityList
     type: list
     ui: { goal: "Xem đầy đủ các vướng của bốn kiểm toàn vẹn kho của Đóng ngày cho một ngày và mở chỗ sửa.", emphasis: [checkCode, message] }
@@ -182,7 +183,7 @@ screens:
       - { field: ReferenceTransactionItemId, reason: "Như trên" }
       - { field: OperationGroup, reason: "Như trên" }
       - { field: CreatedUser, reason: "Như trên" }
-    uses: [SearchIntegrity]
+    uses: [SearchPaged, GetFormContext]
     columns:
       - { field: checkCode, cell: text, find: select, key: stockIntegrityChecks, filterParam: checkCode, width: 220 }
       - { field: level, cell: category, key: stockIssueLevels, width: 170 }
@@ -203,7 +204,7 @@ screens:
     ui: { goal: "Đọc đủ thông điệp của một vướng kiểm và mở chỗ sửa.", emphasis: [checkCode, message] }
     dialog: { size: md, variant: primary }
     dto: StockIntegrityIssueDTO
-    uses: [SearchIntegrity]
+    uses: [SearchPaged]
     nodes:
       - kind: detail
         nodes:
@@ -217,7 +218,7 @@ screens:
           - { field: message }
 
   # ─── M9: Danh sách phiếu nhập kho (list, chỉ đọc) — F-12-03 (A-197) ───
-  # MÀN RIÊNG route FE `stock-receipt` (menu «Phiếu nhập kho», nhóm «Kho hàng»); hàng tab chung của module Kho có tab «Phiếu nhập» ngay sau «Tồn kho». Dev duyệt bản mẫu 2026-12-15 («ok làm thật đi»).
+  # MÀN RIÊNG route FE `stock-receipt` (menu «Phiếu nhập kho», nhóm «Kho hàng», mục thứ hai sau «Tồn kho»). Dev duyệt bản mẫu 2026-12-15 («ok làm thật đi»).
   # Nút trang: «Nhập kho» (chính, quyền StockReceipt/Create — mở M10) + nút chung của lõi + trợ giúp. KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG ô chọn dòng, KHÔNG cột / ô Khách sạn (một vai trò = một khách sạn).
   # Hàng chip trạng thái có số đếm ở máy chủ (Count: Tất cả · Đã nhập · Đã huỷ). Cột hiện mặc định: STT · Số phiếu · Ngày nhập · Kho (kèm «(đã ngừng)») · Nhà cung cấp · Sản phẩm («A, B +N») · Trạng thái; «Số dòng» ẩn mặc định; «Người nhập» ẩn khi cửa sổ < 1700px (vừa màn 1366 không cuộn ngang).
   # Ô lọc do lõi vẽ, danh sách NẠP SẴN từ GetFilterOptions (Kho gồm kho đã ngừng · Sản phẩm · Người nhập); Từ > Đến ngày ⇒ không gọi máy chủ. Cột tác vụ «Hành động»: «Xem» (Detail) · «Huỷ phiếu» (Cancel, chỉ phiếu Đã nhập — mở M11 rồi hỏi lý do). Bấm đúp ⇒ M11.
@@ -299,4 +300,4 @@ relations: []
 
 supportActions:
   # GAP C38: gate đòi action tên ĐÚNG «Count» cho MỌI màn có hàng chip; M1 đếm Tình trạng qua CountInventory (tập dữ liệu khác M2 — sản phẩm, không phải dòng sổ). FE M1 nối countInventory; Count là đếm Loại của M2.
-  - { action: Count, purpose: "Đếm chip 4 nhóm Nghiệp vụ của M2 (UI-12-02-3); khai thêm ở đây để M1 qua C38 — M1 thực gọi CountInventory (UI-12-01-2)" }
+  - { action: Count, purpose: "Đếm chip 4 nhóm Nghiệp vụ của M2 (UI-12-02-3, controller StockMovement); khai thêm ở đây để M1 qua C38 — M1 thực gọi CountInventory của controller Stock (UI-12-01-2)" }

@@ -22,9 +22,9 @@ Module #38 (MOD-12 phần 1) cho Quản lý kho xem tồn tính ra từ sổ (`S
 ## 2. Schema attributes (vocabulary)
 - audit: AUD2 (`CreatedDate`, `CreatedUser`; không cột sửa, không `Status`) cho `StockMovement`; AUD4 cho `StockSetting`.
 - naturalKey: không có (sổ chỉ ghi thêm; duy nhất lọc `(Type, ReferenceTransactionItemId)` khi cột tham chiếu có giá trị).
-- permission: `Stock/Index` · `Stock/Detail` (tồn, sổ, đối soát, kiểm toàn vẹn) · `StockReceipt/Index` · `Detail` · `Create` · `Cancel` (phiếu nhập kho, A-197; thay `Stock/Receive` đã bỏ; không `Export`, không `Edit` / `Delete`).
+- permission (A-200, decisions #34 — mỗi màn Kho là MỘT controller = MỘT mục menu trái phẳng): `Stock/Index` (Tồn kho) · `StockMovement/Index` · `Detail` (Sổ biến động + hộp xem một dòng) · `StockReconciliation/Index` · `Detail` (Đối soát kho + hộp chi tiết) · `StockIntegrity/Index` (Kiểm toàn vẹn kho) · `StockReceipt/Index` · `Detail` · `Create` · `Cancel` (phiếu nhập kho, A-197; thay `Stock/Receive` đã bỏ; không `Export`, không `Edit` / `Delete`). `Stock/Detail` cũ không còn action nào (hàng SSO mồ côi, giữ nguyên).
 - volume: lớn (mỗi dòng bán sản phẩm sinh một dòng).
-- crud: `Stock` chỉ đọc; ghi qua phiếu nhập kho (`StockReceipt/Create`, `StockReceipt/Cancel`; huỷ = ghi dòng Xuất đối ứng, không xoá); K59 không có API.
+- crud: bốn controller `Stock` · `StockMovement` · `StockReconciliation` · `StockIntegrity` chỉ đọc (cùng một `IStockService`); ghi qua phiếu nhập kho (`StockReceipt/Create`, `StockReceipt/Cancel`; huỷ = ghi dòng Xuất đối ứng, không xoá); K59 không có API.
 - Theo khách sạn (H1, A-83, A-84): `HotelId` suy từ vai trò; repository có phạm vi.
 
 ## 3. SQL (đọc từ tệp, không dán)
@@ -60,8 +60,12 @@ Theo R-12-03-3…8, 12 (Nhập kho), R-12-01 Ngoại lệ (FILTER_INVALID), R-12
 ## 7. Permission matrix
 | Thao tác | Quyền |
 |---|---|
-| M1, M2, M5, M7, ô chọn, ngữ cảnh form, tồn của hộp, đếm chip | `Stock/Index` |
-| M3 (xem một dòng sổ), M6 (chi tiết dòng tự sinh) | `Stock/Detail` |
+| M1 Tồn kho, đếm chip Tình trạng, ngữ cảnh (ngày hệ thống + kho) của M1 | `Stock/Index` |
+| M2 Sổ biến động, đếm chip Nghiệp vụ, ô lọc nạp sẵn, ngữ cảnh của M2 | `StockMovement/Index` |
+| M3 (xem một dòng sổ) | `StockMovement/Detail` |
+| M5 Đối soát kho, ô lọc nạp sẵn, ngữ cảnh của M5 | `StockReconciliation/Index` |
+| M6 (chi tiết dòng tự sinh) | `StockReconciliation/Detail` |
+| M7 Kiểm toàn vẹn kho, ngữ cảnh (ngày hệ thống) của M7; M8 không endpoint | `StockIntegrity/Index` |
 | K57 Nhập kho (lập phiếu) | `StockReceipt/Create` |
 | K81 Huỷ phiếu nhập | `StockReceipt/Cancel` |
 | M9 danh sách phiếu nhập, ô chọn, ngữ cảnh form | `StockReceipt/Index` |
@@ -73,7 +77,7 @@ Không có vòng đời: dòng sổ là trạng thái cuối `SK.DaGhi` (K57, K5
 
 ## 9. Edge cases
 ### 9.1 Khách sạn chưa có ngày hệ thống
-- Trigger: chưa có dòng `TimeSystem`. Detection: VW-01 trả rỗng. Handling: xem tồn / sổ / đối soát vẫn dùng (tồn tính mọi dòng); Nhập kho ⇒ NO_SYSTEM_DATE; tab kiểm không chạy. Confidence: cao (R-12-01-9, R-12-03-11, R-12-05-45).
+- Trigger: chưa có dòng `TimeSystem`. Detection: VW-01 trả rỗng. Handling: xem tồn / sổ / đối soát vẫn dùng (tồn tính mọi dòng); Nhập kho ⇒ NO_SYSTEM_DATE; màn Kiểm toàn vẹn kho không chạy kiểm. Confidence: cao (R-12-01-9, R-12-03-11, R-12-05-45).
 ### 9.2 Từ ngày lớn hơn Đến ngày
 - Trigger: bộ lọc. Detection: máy chủ so. Handling: «Từ ngày không được lớn hơn Đến ngày.», không đọc. Confidence: cao (R-12-02-12).
 ### 9.3 Gửi lại cùng RequestId
@@ -94,12 +98,12 @@ Không có danh mục cache (entity theo khách sạn — A-84 mục 4). Enum `E
 ## 12. Screen inventory
 | # | Màn | Loại | API |
 |---|---|---|---|
-| M1 | StockInventoryList — tồn kho (chip Tình trạng) | list | SearchInventory, CountInventory, GetFormContext |
-| M2 | StockMovementList — sổ biến động (chip 4 nhóm Nghiệp vụ) | list | SearchPaged, Count, GetFilterOptions, GetFormContext |
-| M3 | StockMovementDetail — xem một dòng | detail-dialog lg | GetById |
-| M5 | StockReconciliationList — dòng kho tự sinh | list | SearchReconciliation, GetFilterOptions, GetFormContext |
-| M6 | StockReconciliationDetail — chi tiết dòng kho | detail-dialog xl | GetReconciliationById |
-| M7 | StockIntegrityList — kiểm toàn vẹn kho | list | SearchIntegrity |
+| M1 | StockInventoryList — tồn kho (chip Tình trạng) · controller Stock · mục menu «Tồn kho» | list | SearchInventory, CountInventory, GetFormContext |
+| M2 | StockMovementList — sổ biến động (chip 4 nhóm Nghiệp vụ) · controller StockMovement · mục menu «Sổ biến động» | list | SearchPaged, Count, GetFilterOptions, GetFormContext |
+| M3 | StockMovementDetail — xem một dòng · controller StockMovement | detail-dialog lg | GetById |
+| M5 | StockReconciliationList — dòng kho tự sinh · controller StockReconciliation · mục menu «Đối soát kho» | list | SearchPaged, GetFilterOptions, GetFormContext |
+| M6 | StockReconciliationDetail — chi tiết dòng kho · controller StockReconciliation | detail-dialog xl | GetById |
+| M7 | StockIntegrityList — kiểm toàn vẹn kho · controller StockIntegrity · mục menu «Kiểm toàn vẹn kho» | list | SearchPaged, GetFormContext |
 | M8 | StockIntegrityDetail — chi tiết vướng | detail-dialog md | (dữ liệu dòng M7) |
 | M9 | StockReceiptList — phiếu nhập kho (chip Đã nhập / Đã huỷ) | list | StockReceipt/SearchPaged, Count, GetFilterOptions |
 | M10 | StockReceiptForm — Nhập kho (lập phiếu theo danh sách dòng) | form-dialog xl | StockReceipt/GetFormContext, Create |

@@ -15,6 +15,7 @@ import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes
 import { shiftCashUrl, shiftRequestsUrl } from './shift/shift.util';
 import { declarationRedirectUrl } from './declaration/declaration.util';
 import { stockCountApproveUrl } from './stock-count/stock-count.util';
+import { stockLegacyRouteUrl } from './stock/stock-route.util';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -269,19 +270,35 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'stock/movement',   // M2 «Sổ biến động» — cùng controller Stock (quyền Index / Detail), vào từ hàng tab chung; = đích FixLink `/main/stock/movement` của BE
+    path: 'stock-movement',   // = RouterLink của adm.RoleController StockMovement (script sso-130; A-200 tách từ Stock) — KHÔNG đổi; M2 «Sổ biến động» (+ hộp M3, quyền Detail); = đích FixLink `/main/stock-movement` của BE
     loadComponent: () => import('./stock/movement/stock-movement.component').then(c => c.StockMovementComponent),
     data: { breadcrumb: '' }
   },
   {
-    path: 'stock/reconciliation',   // M5 «Đối soát kho» tab «Dòng kho tự sinh» — cùng controller Stock (quyền Index / Detail)
+    path: 'stock-reconciliation',   // = RouterLink của adm.RoleController StockReconciliation (script sso-130) — KHÔNG đổi; M5 «Đối soát kho» (dòng kho tự sinh, + hộp M6, quyền Detail)
     loadComponent: () => import('./stock/reconciliation/stock-reconciliation.component').then(c => c.StockReconciliationComponent),
     data: { breadcrumb: '' }
   },
   {
-    path: 'stock/integrity',   // M7 «Đối soát kho» tab «Kiểm toàn vẹn kho» — cùng controller Stock (quyền Index)
+    path: 'stock-integrity',   // = RouterLink của adm.RoleController StockIntegrity (script sso-130) — KHÔNG đổi; M7 «Kiểm toàn vẹn kho» (+ hộp M8)
     loadComponent: () => import('./stock/integrity/stock-integrity.component').then(c => c.StockIntegrityComponent),
     data: { breadcrumb: '' }
+  },
+  // Ba đường dẫn CŨ (route con của `stock`) → route phẳng mới, GIỮ truy vấn (bookmark, liên kết đã gửi, FixLink lưu trước A-200). Không phải mục menu nào ⇒ không làm sáng thêm mục.
+  {
+    path: 'stock/movement',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(stockLegacyRouteUrl(state.url))],
+    children: []
+  },
+  {
+    path: 'stock/reconciliation',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(stockLegacyRouteUrl(state.url))],
+    children: []
+  },
+  {
+    path: 'stock/integrity',
+    canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => inject(Router).parseUrl(stockLegacyRouteUrl(state.url))],
+    children: []
   },
   // ── hết module 38 ──
 

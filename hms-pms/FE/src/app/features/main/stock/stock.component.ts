@@ -1,8 +1,8 @@
 // stock.component.ts — M1 «Danh sách tồn kho» (screens.yaml StockInventoryList, type: list, CHỈ ĐỌC; F-12-01). Route `stock` = RouterLink của adm.RoleController Stock (script sso-106).
-// Đầu trang: hàng tab chung của module Kho (UI-12-01-1) · «Nhập kho» (chính, mở hộp «Phiếu nhập kho» của màn StockReceipt, quyền StockReceipt/Create — R-12-01-20, A-197) · nút chung của lõi (Làm mới…) + trợ giúp; KHÔNG Thêm / Xuất / Lịch sử / chọn dòng (UI-12-01-9; decisions #3).
+// Đầu trang: tiêu đề «Tồn kho» (mục menu riêng — A-200, không còn hàng tab chung) · «Nhập kho» (chính, mở hộp «Phiếu nhập kho» của màn StockReceipt, quyền StockReceipt/Create — R-12-01-20, A-197) · nút chung của lõi (Làm mới…) + trợ giúp; KHÔNG Thêm / Xuất / Lịch sử / chọn dòng (UI-12-01-9; decisions #3).
 // Hàng chip Tình trạng có số đếm qua CountInventory (UI-12-01-2; decisions #17). Tham số VW-13 nằm ở hàng lọc của lưới (UI-12-01-7, dev chốt 2026-12-15): cột Kho LUÔN hiện với ô chọn MỘT «Cộng tất cả kho» · «Tách từng kho» · một kho; cột «Tồn đến ngày» mang ô Ngày tra.
 // Chú thích «Ngưỡng là của sản phẩm» dưới lưới khi đang chọn kho hoặc tách từng kho (R-12-01-14). Tìm sản phẩm bằng Key ở tiêu đề cột Sản phẩm (R-12-01-17).
-// Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (hộp «Phiếu nhập kho» điền sẵn sản phẩm + kho của dòng, chỉ UseWarehouse + Status, quyền StockReceipt/Create) · Chuyển kho (mở hộp của #40 tại chỗ, điền sẵn; nút lưu theo StockTransfer/Create). Bấm đúp ⇒ Xem biến động (UI-12-01-8). «Kiểm kê» (#39) chưa có màn ⇒ chưa có mục.
+// Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (hộp «Phiếu nhập kho» điền sẵn sản phẩm + kho của dòng, chỉ UseWarehouse + Status, quyền StockReceipt/Create) · Chuyển kho (mở hộp của #40 tại chỗ, điền sẵn; nút lưu theo StockTransfer/Create). Bấm đúp ⇒ Xem biến động (UI-12-01-8) — cả hai lối kiểm quyền StockMovement/Index của màn ĐÍCH (route `stock-movement`). «Kiểm kê» (#39) chưa có màn ⇒ chưa có mục.
 // THEO KHÁCH SẠN (H1): đổi vai trò thì bỏ lọc kho, nạp lại ngày hệ thống + danh sách kho và lưới.
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
@@ -23,7 +23,7 @@ import {
   WarehouseOption, WAREHOUSE_SPLIT, applyWarehouseChoice, asOfAfterSystemDate, codeList, failClosedRoleKeys, flagOn, formContextOf, inventorySortBy, normalizeWarehouseParams, productLabel, receiveAllowed,
   thresholdNoteShown, toDateOnlyString, warehouseChoiceOf, warehouseLabel, warehouseOptions, stableList,
 } from './stock.util';
-import { StockTabsComponent } from './parts/stock-tabs.component';
+import { stockRoleKey } from './parts/stock-role';
 import { StockReceiptService } from '../stock-receipt/stock-receipt.service';
 import { StockReceiptFormComponent } from '../stock-receipt/form/stock-receipt-form.component';
 import { StockReceiptEntry } from '../stock-receipt/form/stock-receipt-entry';
@@ -44,7 +44,7 @@ export const STOCK_LEVEL_PILL = {
 @Component({
   selector: 'app-stock',
   templateUrl: './stock.component.html',
-  imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
+  imports: [SharedModule, GEmptyStateComponent],
   providers: [StockService, StockTransferService, StockReceiptService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -272,17 +272,20 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   /** Menu ⋮ dòng (R-12-01-20): Xem biến động (luôn) · Nhập kho / Chuyển kho (chỉ sản phẩm theo dõi kho và đang dùng). */
   get rowActions() {
     return [
-      rowBtn('timeline', (el: StockInventoryDTO) => this.openMovement(el), { label: this.translate.instant('stock.viewMovement'), role: this.roleKey.Index, out: false, readSafe: true }),
+      rowBtn('timeline', (el: StockInventoryDTO) => this.openMovement(el), { label: this.translate.instant('stock.viewMovement'), role: this.movementRole, out: false, readSafe: true }),
       rowBtn('add_box', (el: StockInventoryDTO) => this.openReceive(el), { label: this.translate.instant('stock-receipt.receive'), role: this.receiptEntry.roleKey['Create'], out: false, show: (el: StockInventoryDTO) => receiveAllowed(el) }),
       rowBtn('swap_horiz', (el: StockInventoryDTO) => this.openTransfer(el), { label: this.translate.instant('stock.transfer'), out: false, show: (el: StockInventoryDTO) => receiveAllowed(el) }),
       rowBtn('fact_check', (el: StockInventoryDTO) => this.openCount(el), { label: this.translate.instant('stock.count'), role: this.countCreateRole, out: false, show: (el: StockInventoryDTO) => !!el.useWarehouse }),   // #39: lối «Kiểm kê» (R-12-01-20, R-12-04-8) — quyền StockCount/Create
     ];
   }
 
-  /** M2 sổ biến động đã lọc theo sản phẩm của dòng (UI-12-01-8 — cũng là hành động bấm đúp). */
+  /** Quyền StockMovement/Index của vai trò (màn ĐÍCH «Sổ biến động» là controller khác màn này): chưa có RoleAction ⇒ khoá giả ⇒ nút ẩn, bấm đúp không đi (fail-closed, RD-75). */
+  get movementRole(): string { return stockRoleKey(this.roleContext, 'StockMovement', 'Index'); }
+
+  /** M2 sổ biến động (route phẳng `stock-movement`) đã lọc theo sản phẩm của dòng (UI-12-01-8 — cũng là hành động bấm đúp; không đủ quyền màn đích thì không đi). */
   openMovement(row: StockInventoryDTO | null): void {
-    if (!row) return;
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock', 'movement'], { queryParams: { productId: row.productId } });
+    if (!row || !this.hasRole(this.movementRole)) return;
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'stock-movement'], { queryParams: { productId: row.productId } });
   }
 
   /** «Nhập kho» từ một dòng: hộp «Phiếu nhập kho» (`dialog-xl`) có sản phẩm của dòng sẵn trong bảng (số lượng để trống) và kho của dòng khi đang xem theo từng kho; nhập xong lớp nền tải lại lưới. */

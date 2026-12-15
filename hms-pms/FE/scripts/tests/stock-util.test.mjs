@@ -16,14 +16,17 @@ import { APP, ROOT, extractExportedFunctions, loadTs } from './_ts-loader.mjs';
 const DIR = process.env.STOCK_FE_DIR || join(APP, 'features', 'main', 'stock');
 let u;
 let m;
+let routeMod;
 const cleanups = [];
 
 before(async () => {
   const util = await loadTs(join(DIR, 'stock.util.ts'));
   const model = await loadTs(join(DIR, 'stock.model.ts'));
+  const route = await loadTs(join(DIR, 'stock-route.util.ts'));
   u = util.mod;
   m = model.mod;
-  cleanups.push(util.cleanup, model.cleanup);
+  routeMod = route.mod;
+  cleanups.push(util.cleanup, model.cleanup, route.cleanup);
 });
 
 after(() => cleanups.forEach((c) => c && c()));
@@ -115,7 +118,8 @@ test('M7: khoá ô ngày khi lọc NA-27 / NA-28; ngày kiểm sau ngày hệ th
 });
 
 test('M7 lối sửa: chỉ route CÓ THẬT; M1 không lọc theo Id ⇒ đổi sang tìm theo tên; tham số lạ / ra ngoài ⇒ không gắn', () => {
-  assert.deepEqual(u.resolveStockFixLink('/main/stock/movement?productId=7&dateFrom=2026-12-01'), { path: ['stock', 'movement'], queryParams: { productId: '7', dateFrom: '2026-12-01' } });
+  assert.deepEqual(u.resolveStockFixLink('/main/stock-movement?productId=7&dateFrom=2026-12-01'), { path: ['stock-movement'], queryParams: { productId: '7', dateFrom: '2026-12-01' } });   // A-200: route PHẲNG
+  assert.equal(u.resolveStockFixLink('/main/stock/movement?productId=7'), null, 'route con cũ không còn trong danh sách cho phép (FixLink tính lúc chạy, BE chỉ gửi route phẳng)');
   assert.deepEqual(u.resolveStockFixLink('/main/stock?productId=7', 'Bia'), { path: ['stock'], queryParams: { key: 'Bia' } });
   assert.deepEqual(u.resolveStockFixLink('/main/stock?productId=7'), { path: ['stock'], queryParams: {} });
   // NA-28 (review m5): BE gửi productId + warehouseId (Mã có dấu cách / Unicode không đi được qua bộ lọc tham số) ⇒ nút «Mở chỗ sửa» vẫn có, key = tên có dấu cách / Unicode
@@ -126,6 +130,19 @@ test('M7 lối sửa: chỉ route CÓ THẬT; M1 không lọc theo Id ⇒ đổi
   assert.equal(u.resolveStockFixLink('https://x.example/main/stock'), null);
   assert.equal(u.resolveStockFixLink('/main/stock?productId=<script>'), null);
   assert.equal(u.resolveStockFixLink(null), null);
+});
+
+test('A-200: route cũ stock/<màn> → route phẳng stock-<màn>, GIỮ truy vấn và phần đầu đường dẫn; route khác không đổi', () => {
+  const r = routeMod;
+  assert.deepEqual([...r.STOCK_LEGACY_SCREENS], ['movement', 'reconciliation', 'integrity']);
+  assert.equal(r.stockLegacyRouteUrl('/manage/QUAN_TRI/stock/movement?productId=7&dateFrom=2026-12-01'), '/manage/QUAN_TRI/stock-movement?productId=7&dateFrom=2026-12-01');
+  assert.equal(r.stockLegacyRouteUrl('/manage/QUAN_TRI/stock/reconciliation'), '/manage/QUAN_TRI/stock-reconciliation');
+  assert.equal(r.stockLegacyRouteUrl('/manage/QUAN_TRI/stock/integrity?checkCode=NA-27'), '/manage/QUAN_TRI/stock-integrity?checkCode=NA-27');
+  assert.equal(r.stockLegacyRouteUrl('/manage/QUAN_TRI/stock/movement/?productId=7'), '/manage/QUAN_TRI/stock-movement?productId=7', 'gạch chéo cuối bị bỏ');
+  assert.equal(r.stockLegacyRouteUrl('/manage/QUAN_TRI/stock/movement'), '/manage/QUAN_TRI/stock-movement');
+  for (const same of ['/manage/QUAN_TRI/stock-movement?productId=7', '/manage/QUAN_TRI/stock', '/manage/QUAN_TRI/stock?key=Bia', '/manage/QUAN_TRI/stock-count?id=3', '/manage/QUAN_TRI/operations-report/stock']) {
+    assert.equal(r.stockLegacyRouteUrl(same), same);
+  }
 });
 
 test('quyền FAIL-CLOSED: hành động khai mà DB chưa có ⇒ khoá giả; chưa đăng ký controller ⇒ giữ nguyên', () => {

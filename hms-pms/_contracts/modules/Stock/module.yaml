@@ -17,7 +17,8 @@
 ## Nguồn: PRD.md v1 · F-12-01 · F-12-02 · F-12-03 · F-12-05 · prep-prompt.md (dev chốt 2026-12-01, A-118) · _plan/prompts/38-Stock.md · conventions.md §3 (H1)
 ## Tạo bởi: pt-dev (gen-module #38, lượt 1 spec + be)
 ##
-## Tên spec = thư mục = controller = `Stock`; entity gốc `StockMovement` ⇒ khai `rootEntity`.
+## Tên spec = thư mục = controller gốc = `Stock`; entity gốc `StockMovement` ⇒ khai `rootEntity`.
+## NĂM controller (A-200, decisions #34; dev 2026-12-15 «bỏ tab lồng, mỗi màn Kho là mục menu trái phẳng»): Stock (M1 Tồn kho) · StockMovement (M2 Sổ biến động + M3) · StockReconciliation (M5 Đối soát kho + M6) · StockIntegrity (M7 Kiểm toàn vẹn kho + M8) đọc chung MỘT `IStockService`; StockReceipt (M9–M11) có `IStockReceiptService` riêng. Lõi dựng menu MỘT RoleController = MỘT mục ⇒ mỗi màn một controller.
 
 module:
   name: Stock
@@ -74,7 +75,7 @@ notes:
   folioHook: |
     K59 (R-12-05-1…19; DEV CHỐT 2): interface hẹp IFolioStockSink phía Folio, gọi MỘT lần trong FolioService.InsertAsync sau khi lưu dòng sản phẩm (Post, Adjust, Cancel, Replace); bên cài StockFolioSink phía Stock. ReferentType 1 (CreateCancel) ⇒ EV-06; khác ⇒ EV-05. Lỗi ⇒ FolioAbortException ⇒ Folio hoàn cả giao dịch. KHÔNG đổi logic tiền / khoá / ca của Folio.
   nightAudit: |
-    INightAuditCheck: NA-21 (MOD-12, GHI_SAI_NGAY), NA-27 (KIEM_KE_TREO), NA-28 (TON_AM), NA-29 (KHO_LECH_GIAO_DICH) cho GATE-05; KHO_CO_BIEN_DONG_NGAY_MOI cho GATE-06. Tab Kiểm toàn vẹn chạy lại cùng bộ thu vướng (đủ vướng, không cắt 200). Chế độ Scan (XF-33) chưa có ở MOD-11 ⇒ GAP.
+    INightAuditCheck: NA-21 (MOD-12, GHI_SAI_NGAY), NA-27 (KIEM_KE_TREO), NA-28 (TON_AM), NA-29 (KHO_LECH_GIAO_DICH) cho GATE-05; KHO_CO_BIEN_DONG_NGAY_MOI cho GATE-06. Màn Kiểm toàn vẹn kho (controller StockIntegrity) chạy lại cùng bộ thu vướng (đủ vướng, không cắt 200); lối sửa của kiểm trỏ route phẳng `/main/stock-movement` · `/main/stock` (A-200). Chế độ Scan (XF-33) chưa có ở MOD-11 ⇒ GAP.
   events: |
     EV-13 = StockNegativeEvent (có sẵn) phát bằng IEventPublisher TRONG giao dịch sau mỗi lệnh ghi làm tồn (kho, sản phẩm) tại ngày hệ thống < 0 (phiếu nhập / huỷ phiếu: MỘT EV-13 mỗi sản phẩm còn âm, kèm NegativeProducts trong kết quả; KHÔNG chặn).
   stock: |

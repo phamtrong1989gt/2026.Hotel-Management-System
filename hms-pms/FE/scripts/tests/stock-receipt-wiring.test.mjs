@@ -40,7 +40,6 @@ const entry = read(DIR, 'form', 'stock-receipt-entry.ts');
 const detail = read(DIR, 'detail', 'stock-receipt-detail.component.ts');
 const detailHtml = read(DIR, 'detail', 'stock-receipt-detail.component.html');
 const lines = read(DIR, 'parts', 'stock-receipt-lines.component.ts');
-const tabs = read(MAIN, 'stock', 'parts', 'stock-tabs.component.ts');
 const routes = read(ROUTES_FILE);
 const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'))['stock-receipt'];
 const en = JSON.parse(raw(DIR, 'i18n', 'en.json'))['stock-receipt'];
@@ -74,7 +73,10 @@ const tsFiles = (dir) => readdirSync(dir).flatMap((n) => {
 test('service: baseUrl + đủ endpoint của api.yaml (extraControllers) ↔ StockReceiptController; chỉ Create / Cancel ghi qua mutation pipe; không Edit / Delete / Export', () => {
   assert.match(service, /serverAPI \+ '\/api\/main\/StockReceipt'/);
   const apiYaml = raw(SPEC, 'api.yaml');
-  const receiptPart = apiYaml.slice(apiYaml.indexOf('\nextraControllers:'), apiYaml.indexOf('\ncommandVariants:'));
+  // Chỉ khối `- name: StockReceipt` của `extraControllers` (A-200: StockMovement · StockReconciliation · StockIntegrity nằm cùng danh sách — canh ở stock-wiring.test.mjs).
+  const receiptFrom = apiYaml.indexOf('\n  - name: StockReceipt\n');
+  const receiptNext = apiYaml.indexOf('\n  - name: ', receiptFrom + 5);
+  const receiptPart = apiYaml.slice(receiptFrom, receiptNext > 0 ? receiptNext : apiYaml.indexOf('\ncommandVariants:'));
   const routesYaml = [...receiptPart.matchAll(/^\s+route: ([\w/{}]+)/gm)].map((x) => x[1].replace('/{id}', ''));
   assert.equal(routesYaml.length, 7, 'api.yaml khai 7 endpoint của StockReceipt');
   const httpRoutes = [...controller.matchAll(/\[Http(?:Get|Post)\("([\w/{}]+)"\)/g)].map((x) => x[1].replace('/{id}', ''));
@@ -97,11 +99,11 @@ test('quyền: controller = Index · Detail · Create · Cancel = STOCK_RECEIPT_
   assert.match(routes, /path: 'stock-receipt',[\s\S]*?import\('\.\/stock-receipt\/stock-receipt\.component'\)\.then\(c => c\.StockReceiptComponent\)/);
   for (const c of [list, form, detail]) assert.match(c, /moduleName = 'StockReceipt'/);
   for (const c of [list, form, detail]) assert.match(c, /modulePrefix = 'stock-receipt'/);
-  const main = tabs.slice(tabs.indexOf('STOCK_MAIN_TABS'), tabs.indexOf('STOCK_RECONCILIATION_TABS'));
-  const order = [...main.matchAll(/key: '(stock\.tabs\.\w+)'/g)].map((x) => x[1]);
-  assert.equal(order[order.indexOf('stock.tabs.inventory') + 1], 'stock.tabs.receipt');
-  assert.match(main, /key: 'stock\.tabs\.receipt', icon: '[a-z_]+', path: \['stock-receipt'\]/);
-  assert.match(listHtml, /<app-stock-tabs page="receipt" \/>/);
+  // A-200 (dev 2026-12-15): không còn hàng tab chung của module Kho — «Phiếu nhập kho» là mục menu phẳng; đầu trang = tiêu đề + biểu tượng của mục menu.
+  assert.equal(existsSync(join(MAIN, 'stock', 'parts', 'stock-tabs.component.ts')), false, 'stock-tabs.component.ts đã xoá');
+  assert.doesNotMatch(listHtml, /app-stock-tabs|g-tabs/);
+  assert.doesNotMatch(list, /StockTabsComponent|stock-tabs/);
+  assert.match(listHtml, /<g-header \[host\]="this" \[icon\]="'post_add'" \/>/);
 });
 
 test('danh sách: cột theo thứ tự spec; `param` của ô lọc ⊂ lệnh tìm của BE (lessons #23); chip đếm qua Count; KHÔNG Khách sạn / Excel / Lịch sử / chọn dòng', () => {

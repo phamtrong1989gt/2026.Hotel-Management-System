@@ -4,8 +4,8 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 - [x] FE 8 màn M1–M8 (lượt 2 của gen-module, DEV CHỐT 6) · VIBE · FE — xong 2026-12-01 (nợ UI/UX: `ui-debt.md`).
 - [ ] BE `StockService.SearchInventory` so tên cột sắp PHÂN BIỆT hoa / thường sau `ValidateSortBy` (`"ProductName"`, `"Stock"`) — FE đang đổi khoá cột về chữ BE (`inventorySortBy`); nên so `OrdinalIgnoreCase` ở BE · FIX · BE.
-- [ ] Màn Đóng ngày / Mở lại ngày (#NightAudit) chưa mở lối sửa của bốn kiểm kho: `NIGHT_AUDIT_FIX_ROUTES` thiếu `stock`, `stock/movement` (route đã có từ #38) · VIBE · FE (module NightAudit).
-- [ ] Lối tắt «Kiểm kê» (M1 ⋮), «Phiếu kiểm kê» (M2 ⋮ trang), tab #39 và lối sửa `stock-count…` chờ #39 sinh màn · VIBE · FE. (2026-12-13: M2 ⋮ trang «Phiếu kiểm kê» đã có; còn tab #39 trong hàng tab chung.)
+- [x] Màn Đóng ngày / Mở lại ngày (#NightAudit): `NIGHT_AUDIT_FIX_ROUTES` đã có `stock`, `stock-movement` (route phẳng từ A-200, 2026-12-15) cùng `stock-count`, `stock-count/approve` · VIBE · FE (module NightAudit).
+- [ ] Lối tắt «Kiểm kê» (M1 ⋮), «Phiếu kiểm kê» (M2 ⋮ trang), tab #39 và lối sửa `stock-count…` chờ #39 sinh màn · VIBE · FE. (2026-12-13: M2 ⋮ trang «Phiếu kiểm kê» đã có; 2026-12-15: «Kiểm kê» là mục menu riêng, không còn hàng tab chung nên không còn tab #39 phải thêm.)
 - [x] «Chuyển kho» từ M1 / M2 mở hộp #40 tại chỗ, điền sẵn sản phẩm / kho (R-12-01-20) — xong 2026-12-13 · VIBE · FE.
 - [ ] `g-header` của lõi chưa có khe đặt hàng tab THAY tiêu đề trang (UI-12-01-1) — đang đặt `g-tabs headerOnly` dưới đầu trang · LÕI · FE.
 - [ ] Chế độ `Scan` (XF-33) của bốn kiểm khi MOD-11 có chế độ này (R-12-05-36, 37) · VIBE · BE.

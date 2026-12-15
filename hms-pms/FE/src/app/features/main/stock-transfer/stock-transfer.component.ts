@@ -1,6 +1,6 @@
 // stock-transfer.component.ts — M1 «Danh sách phiếu chuyển kho» (screens.yaml StockTransferList, type: list; F-12-07 R-12-07-25…27; A-100 màn đứng riêng).
 // CHỈ ĐỌC: không chọn dòng / hàng loạt, không Excel, không Lịch sử, không Sửa / Xoá, không chip trạng thái (DEV CHỐT 1, UI-12-07-8 / 9). Cột tác vụ chỉ «Xem» (bấm đúp cũng mở M3).
-// Hàng tab chung của module Kho đứng đầu màn (tab «Chuyển kho»).
+// Đầu màn là tiêu đề + biểu tượng của mục menu «Chuyển kho» (A-200: không còn hàng tab chung của module Kho).
 // Tìm ở TIÊU ĐỀ CỘT: Số phiếu · Ngày (khoảng, cho phép một đầu) · Sản phẩm · Người tạo (chọn một, danh sách NẠP SẴN qua GetFilterOptions) · Kho nguồn · Kho đích (chọn nhiều, gồm kho đã ngừng). Từ > Đến ⇒ KHÔNG gọi máy chủ.
 // THEO KHÁCH SẠN (H1): đổi vai trò thì bỏ lọc theo Id và nạp lại danh sách của ô lọc.
 
@@ -22,12 +22,11 @@ import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, filterOptionsOf,
 import { StockTransferFormComponent } from './form/stock-transfer-form.component';
 import { StockTransferEntry } from './form/stock-transfer-entry';
 import { StockTransferDetailComponent } from './detail/stock-transfer-detail.component';
-import { StockTabsComponent } from '../stock/parts/stock-tabs.component';
 
 @Component({
   selector: 'app-stock-transfer',
   templateUrl: './stock-transfer.component.html',
-  imports: [SharedModule, GEmptyStateComponent, StockTabsComponent],
+  imports: [SharedModule, GEmptyStateComponent],
   providers: [StockTransferService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
