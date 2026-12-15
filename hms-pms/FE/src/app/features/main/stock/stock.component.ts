@@ -87,7 +87,7 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   levelOptions: StatusOption[] = [];
 
   /** Nút ↻ ở đầu cột tác vụ: cùng đường «Làm mới» với nút «Tải lại» của trang (R-12-01-19). */
-  override headerActions = { action: [{ icon: 'refresh', tooltip: 'Tải lại', click: () => this.refresh() }] };
+  override headerActions = this.buildHeaderActions();
 
   private contextSubscription?: Subscription;
   private readonly transferEntry: StockTransferEntry;
@@ -100,6 +100,12 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     this.transferEntry = new StockTransferEntry(injector.get(StockTransferService), this.roleContext);
     this.receiptEntry = new StockReceiptEntry(injector.get(StockReceiptService), this.roleContext);
     injector.get(DestroyRef).onDestroy(() => { this.transferEntry.dispose(); this.receiptEntry.dispose(); });
+    this.translate.onLangChange.pipe(takeUntilDestroyed(injector.get(DestroyRef))).subscribe(() => { this.headerActions = this.buildHeaderActions(); });
+  }
+
+  /** Dựng lại nút ↻ (tooltip theo ngôn ngữ đang chọn; dựng lại khi đổi ngôn ngữ). */
+  private buildHeaderActions() {
+    return { action: [{ icon: 'refresh', tooltip: this.translate.instant('stock.reload'), click: () => this.refresh() }] };
   }
 
   /** Cỡ trang mặc định 50 (R-12-01-16). */

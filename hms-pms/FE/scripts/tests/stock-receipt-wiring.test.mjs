@@ -115,7 +115,7 @@ test('danh sách: cột theo thứ tự spec; `param` của ô lọc ⊂ lệnh 
   assert.deepEqual(params.sort(), ['createdUser', 'id', 'productId', 'status', 'supplierName', 'warehouseId']);
   assert.match(list, /col\('date', \{[^\n]*findDateRange\(\{ compact: true \}\)/);
   for (const p of ['dateFrom', 'dateTo']) assert.ok(cmd.includes(p), `lệnh BE thiếu ${p}`);
-  assert.match(list, /initStatusChips\(\{ param: 'status', order: STATUS_ORDER \}, \(\) => this\.statusOptions, \(p\) => this\.service\.count\(p\)\)/);
+  assert.match(list, /initStatusChips\(\{ param: 'status', order: STATUS_ORDER, multi: false \}, \(\) => this\.statusOptions, \(p\) => this\.service\.count\(p\)\)/);
   assert.doesNotMatch(list + listHtml, /hotel|colSelect|exportBtn|importBtn|exportExcel|historyPageAction|historyRowAction|bulkActions|select-api|findSelectApi/i);
   assert.match(listHtml, /<g-header \[host\]="this"/);
   assert.match(listHtml, /<g-table-template \[host\]="this"/);

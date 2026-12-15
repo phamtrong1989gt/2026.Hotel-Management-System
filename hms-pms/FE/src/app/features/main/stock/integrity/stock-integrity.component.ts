@@ -67,12 +67,18 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
   checkOptions: { id: string; name: string }[] = [];
 
   /** Biểu tượng làm mới ở đầu cột thao tác: đọc lại ngày hệ thống rồi kiểm lại. */
-  override headerActions = { action: [{ icon: 'refresh', tooltip: 'Tải lại', click: () => this.refresh() }] };
+  override headerActions = this.buildHeaderActions();
 
   private contextSubscription?: Subscription;
 
   constructor(injector: Injector) {
     super(injector, StockIntegrityService);
+    this.translate.onLangChange.pipe(takeUntilDestroyed(injector.get(DestroyRef))).subscribe(() => { this.headerActions = this.buildHeaderActions(); });
+  }
+
+  /** Dựng lại biểu tượng làm mới (tooltip theo ngôn ngữ đang chọn; dựng lại khi đổi ngôn ngữ). */
+  private buildHeaderActions() {
+    return { action: [{ icon: 'refresh', tooltip: this.translate.instant('stock.reload'), click: () => this.refresh() }] };
   }
 
   /** Cỡ trang mặc định 50 (R-12-05-38). */

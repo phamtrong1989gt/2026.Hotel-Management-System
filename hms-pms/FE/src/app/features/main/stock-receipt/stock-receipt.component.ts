@@ -80,7 +80,7 @@ export class StockReceiptComponent extends BaseMainModuleComponent<StockReceiptD
   /** Gắn service vào lớp nền, bật hàng chip Trạng thái, dựng lối mở hộp dùng chung và huỷ lượt đang chờ khi rời màn. */
   constructor(injector: Injector) {
     super(injector, StockReceiptService);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
-    this.initStatusChips({ param: 'status', order: STATUS_ORDER }, () => this.statusOptions, (p) => this.service.count(p));
+    this.initStatusChips({ param: 'status', order: STATUS_ORDER, multi: false }, () => this.statusOptions, (p) => this.service.count(p));
     this.receiptEntry = new StockReceiptEntry(this.service, this.roleContext);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.receiptEntry.dispose(); });
   }

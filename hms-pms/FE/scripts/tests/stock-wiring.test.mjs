@@ -369,7 +369,10 @@ test('M1 «Làm mới» (R-12-01-19): cả nút ↻ của bảng lẫn «Tải l
   const refresh = /  refresh\(\): void \{[\s\S]*?\n  \}/.exec(m1)?.[0] ?? '';
   assert.match(refresh, /this\.contextSubscription\?\.unsubscribe\(\);\s*this\.contextLoaded = false;\s*this\.search\(\);/);
   assert.doesNotMatch(refresh, /asOfDate|systemDate = null/);
-  assert.match(m1, /override headerActions = \{ action: \[\{ icon: 'refresh', tooltip: 'Tải lại', click: \(\) => this\.refresh\(\) \}\] \};/);
+  assert.match(m1, /override headerActions = this\.buildHeaderActions\(\);/);
+  assert.match(m1, /\{ action: \[\{ icon: 'refresh', tooltip: this\.translate\.instant\('stock\.reload'\), click: \(\) => this\.refresh\(\) \}\] \}/);
+  assert.match(m1, /onLangChange\.pipe\(takeUntilDestroyed\(injector\.get\(DestroyRef\)\)\)\.subscribe\(\(\) => \{ this\.headerActions = this\.buildHeaderActions\(\); \}\)/);
+  assert.doesNotMatch(m1, /tooltip: 'Tải lại'/);
   assert.match(m1, /this\.basePageActions\.map\(\(a\) => \(a\.icon === 'refresh' \? \{ \.\.\.a, click: \(\) => this\.refresh\(\) \} : a\)\)/);
 });
 
@@ -424,7 +427,10 @@ test('M7 / M8: không mã kỹ thuật trên màn; không nút «Làm mới» ri
   assert.match(m7, /checkNameKey\(/);
   assert.match(m8, /checkNameKey\(/);
   assert.doesNotMatch(m7Html, /stock\.refresh|icon="refresh"[^>]*\(click\)="refresh\(\)"/);
-  assert.match(m7, /override headerActions = \{ action: \[\{ icon: 'refresh', tooltip: 'Tải lại', click: \(\) => this\.refresh\(\) \}\] \};/);
+  assert.match(m7, /override headerActions = this\.buildHeaderActions\(\);/);
+  assert.match(m7, /\{ action: \[\{ icon: 'refresh', tooltip: this\.translate\.instant\('stock\.reload'\), click: \(\) => this\.refresh\(\) \}\] \}/);
+  assert.match(m7, /onLangChange\.pipe\(takeUntilDestroyed\(injector\.get\(DestroyRef\)\)\)\.subscribe\(\(\) => \{ this\.headerActions = this\.buildHeaderActions\(\); \}\)/);
+  assert.doesNotMatch(m7, /tooltip: 'Tải lại'/);
   assert.match(m7, /refresh\(\): void \{[^}]*this\.contextLoaded = false;[^}]*this\.loadContext\(\);/);
 });
 

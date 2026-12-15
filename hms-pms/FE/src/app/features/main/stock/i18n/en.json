@@ -55,6 +55,7 @@
     "viewCount": "View count slip",
     "noTransaction": "The source transaction of this stock line was not found",
     "openFix": "Open fix location",
+    "reload": "Reload",
     "close": "Close",
     "retry": "Retry",
     "systemUser": "System",
