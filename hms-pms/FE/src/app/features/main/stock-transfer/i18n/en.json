@@ -39,6 +39,7 @@
     "stockFailed": "Could not read the stock",
     "contextFailed": "Could not load the system date and warehouses",
     "noPermission": "You do not have permission to transfer stock, so this dialog has no Transfer button. Contact your administrator.",
+    "resultUnknown": "No result received for this attempt. Press Transfer again to resend; the transfer will not be recorded twice.",
     "checkLedger": "Two earlier attempts have no confirmed result. Check the stock ledger first; if this transfer is not there, press Transfer again.",
     "noSystemDate": "The hotel has no system date yet",
     "notEnoughWarehouses": "The hotel needs at least two warehouses to transfer stock. Add a warehouse in the warehouse catalog.",

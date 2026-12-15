@@ -29,10 +29,10 @@ screens:
       - { field: id, cell: text, find: number, filterParam: id, width: 110 }
       - { field: date, cell: date, find: dateRange, width: 170 }
       # Ô lọc Sản phẩm NẠP SẴN mọi sản phẩm của khách sạn, gồm cả đã ngừng / thôi theo dõi kho (R-12-07-25) — khác ô chọn của hộp M2.
-      - { field: productName, cell: text, find: select, key: stockTransferFilterProduct, filterParam: productId, width: 240 }
+      - { field: productName, cell: text, find: select, key: stockTransferFilterProduct, filterParam: productId, width: 220 }
       # Kho theo khách sạn (không categoryData): ô lọc chọn NHIỀU, danh sách từ GetFormContext.
-      - { field: fromWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: fromWarehouseId, width: 190 }
-      - { field: toWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: toWarehouseId, width: 190 }
+      - { field: fromWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: fromWarehouseId, width: 160 }
+      - { field: toWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: toWarehouseId, width: 160 }
       - { field: quantity, cell: text, width: 130, align: right }
       - { field: createdUser, cell: user, object: createdUserObject, find: select, key: stockTransferCreator, filterParam: createdUser, width: 160 }
       - { field: note, cell: text, width: 260, hidden: true }
@@ -47,7 +47,7 @@ screens:
   # Nhóm «Tuỳ chọn khác»: Ghi chú (textarea 2 dòng, ≤ 500).
   # Mở từ dòng Tồn kho: sản phẩm điền sẵn (hiện đúng nhãn), Kho nguồn = kho của dòng khi đang xem theo từng kho (đè Kho chính). Chỉ có MỘT kho đích hợp lệ ⇒ điền sẵn Kho đích (cả khi đổi Kho nguồn), không đè lựa chọn hợp lệ.
   # Quyền nút «Chuyển kho» = StockTransfer/Create kể cả khi mở từ màn Stock. Đổi sản phẩm / kho: tồn cũ giữ lại (mờ) tới khi số mới về, chỉ để hiển thị.
-  # Cảnh báo / lỗi đầu thân (g-note): chưa có ngày hệ thống · chưa đủ hai kho (nút chính khoá) · ERR-STATE (giữ số lượng, cập nhật tồn, sinh RequestId mới) · ERR-DUP không chắc là lần đang làm (cảnh báo, giữ hộp) · ERR-DAY (kèm nút «Dùng ngày mới», giữ RequestId) · ERR-BUSY · ERR-INPUT · lỗi ghi. Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ; không Xoá, không «Lưu và thêm mới».
+  # Cảnh báo / lỗi đầu thân (g-note): chưa có ngày hệ thống · chưa đủ hai kho (nút chính khoá) · ERR-STATE (giữ số lượng, cập nhật tồn, sinh RequestId mới) · ERR-DUP không chắc là lần đang làm (cảnh báo, giữ hộp) · ERR-DAY (kèm nút «Dùng ngày mới», giữ RequestId) · ERR-BUSY · ERR-INPUT · lỗi ghi · gửi mà không nhận được kết quả (mất kết nối, lệnh ném lỗi): câu cảnh báo «bấm lần nữa, phiếu không bị ghi trùng», giữ hộp và RequestId. Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ; không Xoá, không «Lưu và thêm mới».
   # Danh sách kho của hai ô chọn lấy từ GetFormContext. Thiếu quyền Create ⇒ câu «chưa được cấp quyền chuyển kho» đầu thân, không có nút chính. Hai lần gửi chưa rõ kết quả đan nhau ⇒ chưa gửi, nhắc kiểm Sổ biến động (R-12-07-19). Đổi khách sạn ⇒ hộp tự đóng.
   - name: StockTransferForm
     type: form-dialog

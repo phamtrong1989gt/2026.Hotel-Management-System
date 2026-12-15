@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `0978d801946c756d`
+- Lần kiểm cuối: 2026-12-15 (VIBE) · `fp` = `8265c5d67162c246`
 - Đã sinh (2026-11-28, gen-module #40): spec 6 tệp · BE 22 tệp mới + sửa tệp nối chung · FE 12 tệp · test BE module + node (sau các vòng sửa review) · script SSO `sso-088` (chưa chạy)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
@@ -26,7 +26,8 @@
 ## Việc kế tiếp
 
 - (2026-12-14, phiên rà tồn kho) Cột «Số lượng» của danh sách phiếu đã canh phải (một thuộc tính ở `stock-transfer.component.ts`); sổ biến động của Stock mở phiếu chuyển và dùng kiểu danh sách lọc của module này (A-192).
-- (2026-12-14) Đã review độc lập và sửa (decisions #29). Còn: xem hộp trên màn thật (chưa có ảnh sau đợt sửa); kiểm khoá TX-28 trên SQL Server thật. KHÔNG làm «Chuyển và tiếp tục».
+- (2026-12-14) Đã review độc lập và sửa (decisions #29). KHÔNG làm «Chuyển và tiếp tục».
+- (2026-12-15) Đã xem hộp trên màn thật và kiểm khoá trên SQL Server cục bộ (25/25 test khoá). Còn nhỏ: chữ gợi ý ô lọc «Số phiếu» bị cắt ở cột 110px; câu thiếu quyền và đổi khách sạn chưa xem được trên màn.
 - Review còn để lại (nhỏ): nút vẫn sáng khi chỉ có lỗi cấp hộp (nợ lõi, backlog.md); `sentenceNumber` dựng Intl riêng; test nối dây còn soi chuỗi.
 
 ## Không đụng

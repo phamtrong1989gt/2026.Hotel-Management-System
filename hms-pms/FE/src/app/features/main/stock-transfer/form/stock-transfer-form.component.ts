@@ -362,7 +362,7 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
 
   /**
    * Lưu CHUẨN của hộp cho `g-dialog-footer`. Thành công ⇒ trả phong bì kèm câu toast có đối tượng; kết quả cũ trùng nội dung ⇒ câu «đã ghi ở lần gửi trước», khác nội dung ⇒ giữ hộp kèm cảnh báo;
-   * lỗi gắn ô ⇒ trả phong bì để footer đặt lên đúng ô; lỗi khác ⇒ `g-note` đầu thân và trả null. Lỗi mạng / HTTP ném cho footer bắt (lần chờ được GIỮ để bấm lại không ghi trùng).
+   * lỗi gắn ô ⇒ trả phong bì để footer đặt lên đúng ô; lỗi khác ⇒ `g-note` đầu thân và trả null. Lỗi mạng / HTTP: đặt ghi chú «chưa nhận được kết quả» rồi ném tiếp cho footer bắt (lần chờ được GIỮ để bấm lại không ghi trùng).
    */
   override saveApi = (_isEdit: boolean): any => {
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
@@ -381,7 +381,15 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     }
     const { requestId, ownRepeat } = this.intent.next(content);
     const payload = buildTransferPayload(raw, this.systemDate, this.stock?.fromStock ?? null, requestId);
-    const res = await firstValueFrom(this.service.createTransfer(payload));
+    let res: ApiResponseData<StockTransferSaveResultDTO>;
+    try {
+      res = await firstValueFrom(this.service.createTransfer(payload));
+    } catch (error) {
+      // Thông báo góc màn tự tắt; dòng này ở lại trong hộp để biết bấm lại không ghi trùng (mã của lần chờ còn giữ).
+      this.topNote = { tone: 'warn', text: this.translate.instant('stock-transfer.resultUnknown'), useNewDate: false };
+      this.cdr.markForCheck();
+      throw error;
+    }
     const outcome = readTransferOutcome(res);
     if (outcome.settled) this.intent.settle(requestId);
     else if (outcome.rejected) this.intent.reject(requestId);

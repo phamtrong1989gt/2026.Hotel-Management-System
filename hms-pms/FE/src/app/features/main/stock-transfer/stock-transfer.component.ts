@@ -43,10 +43,10 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
     // `param` BẮT BUỘC ở mọi ô lọc (lessons #23): không có thì lõi gửi tên trường hiển thị, máy chủ bỏ qua.
     col('id', { width: '110px', cell: cellText(), find: { ...findNumber(), param: 'id' } }),
     col('date', { width: '170px', cell: cellDate(), find: findDateRange() }),
-    col('productId', { field: 'productName', width: '240px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('productId', { field: 'productName', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     // Hai ô kho chọn NHIỀU từ danh sách kho của khách sạn; ô lưới vẽ riêng để thêm «(đã ngừng)».
-    col('fromWarehouseId', { field: 'fromWarehouseName', width: '190px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'fromWarehouseId', items: () => this.warehouseFilterOptions } }),
-    col('toWarehouseId', { field: 'toWarehouseName', width: '190px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'toWarehouseId', items: () => this.warehouseFilterOptions } }),
+    col('fromWarehouseId', { field: 'fromWarehouseName', width: '160px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'fromWarehouseId', items: () => this.warehouseFilterOptions } }),
+    col('toWarehouseId', { field: 'toWarehouseName', width: '160px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'toWarehouseId', items: () => this.warehouseFilterOptions } }),
     col('quantity', { width: '130px', align: 'right', cell: cellText() }),
     col('createdUser', { width: '160px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
     col('note', { width: '260px', hidden: true, sortable: false, cell: cellText(undefined, { wrap: true }) }),

@@ -39,6 +39,7 @@
     "stockFailed": "Không đọc được tồn kho",
     "contextFailed": "Không tải được ngày hệ thống và danh sách kho",
     "noPermission": "Bạn chưa được cấp quyền chuyển kho nên hộp này không có nút «Chuyển kho». Hãy liên hệ quản trị.",
+    "resultUnknown": "Chưa nhận được kết quả của lần gửi này. Bấm «Chuyển kho» lần nữa để gửi lại, phiếu không bị ghi trùng.",
     "checkLedger": "Có hai lần gửi chưa rõ kết quả. Hãy kiểm Sổ biến động trước; nếu chưa thấy phiếu này thì bấm «Chuyển kho» lần nữa.",
     "noSystemDate": "Khách sạn chưa có ngày hệ thống",
     "notEnoughWarehouses": "Khách sạn cần ít nhất hai kho để chuyển kho. Thêm kho ở Danh mục kho.",

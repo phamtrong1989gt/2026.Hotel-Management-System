@@ -134,6 +134,13 @@ test('M2: hai lần gửi chưa rõ kết quả đan nhau ⇒ nhắc kiểm sổ
   assert.match(form, /if \(this\.intent\.needsCheck\(content\)\) \{[^}]*'stock-transfer\.checkLedger'[^}]*\}[^}]*return null;\s*\}\s*const \{ requestId, ownRepeat \} = this\.intent\.next\(content\);/);
 });
 
+test('M2: lệnh ném lỗi (không nhận được kết quả) ⇒ ghi chú tại hộp rồi ném tiếp cho footer; không khép / bỏ lần chờ', () => {
+  const lost = form.match(/res = await firstValueFrom\(this\.service\.createTransfer\(payload\)\);\s*\} catch \(error\) \{([\s\S]*?)throw error;/)?.[1];
+  assert.ok(lost, 'phải bắt lỗi quanh lệnh gửi và ném tiếp');
+  assert.match(lost, /this\.topNote = \{ tone: 'warn', text: this\.translate\.instant\('stock-transfer\.resultUnknown'\)/);
+  assert.doesNotMatch(lost, /intent/);
+});
+
 test('M2: điền sẵn từ nơi gọi (sản phẩm hiện đúng nhãn, kho nguồn), điền kho đích khi chỉ có một, dùng lượt nạp trước một lần', () => {
   assert.match(form, /productId: \[idOrNull\(data\.productId\), \[Validators\.required,/);
   assert.match(formHtml, /\[selectedLabel\]="productLabel"/);
