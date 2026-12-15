@@ -234,6 +234,10 @@ test('M2 / M5 / M7: `param` của ô lọc ⊂ thuộc tính lệnh tìm của B
   assert.doesNotMatch(m5 + m7, /searchReconciliation|searchIntegrity/);
   assert.match(m7, /initCheckParrams\(\): boolean \{[\s\S]*?return this\.systemDate !== null && !integrityDateInvalid\(/);
   assert.match(m7Html, /\[disabled\]="dateLocked"/);
+  // Ô Ngày kiểm nằm TRONG hàng công cụ của lưới (khe [toolbar-actions] của lõi, cùng hàng chip «Tất cả»), không đứng riêng một hàng / không chia lưới 4 cột (dev 2026-12-16 «ngày kiểm to đùng», «cho vào bar trạng thái»).
+  assert.match(m7Html, /<g-table-template [^>]*>\s*(?:<!--[\s\S]*?-->\s*)?<ct-date toolbar-actions /);
+  assert.doesNotMatch(m7Html, /g-form-row|si-toolbar/);
+  assert.doesNotMatch(m7, /styleUrl|styles:/);
 });
 
 test('DTO FE = DTO BE (đủ trường); enum FE = enum BE', () => {

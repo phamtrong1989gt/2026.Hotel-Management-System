@@ -32,15 +32,14 @@
     @if (contextLoaded && !systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
     }
-    <!-- Hàng công cụ = lưới 4 cột của lõi (g-form-row--4): trước đây cụm flex-wrap khiến ô ngày kéo hết bề rộng (UI/UX đợt 4, 2026-12-09). -->
-    <div class="g-form-row g-form-row--4">
-      <ct-date class="input-sm mb-0" label="stock.integrity.checkDate" [ngModel]="dateValue" [maxDate]="maxDate!" [disabled]="dateLocked" (ngModelChange)="setDate($event)" />
-    </div>
     @if (currentStateNote) {
       <p class="g-field__note g-m-0">{{ 'stock.integrity.currentStateNote' | translate }}</p>
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock.integrity.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="stock.integrity.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)">
+        <!-- Ô Ngày kiểm nằm TRONG hàng công cụ của lưới (khe [toolbar-actions] của lõi, cùng hàng chip «Tất cả»), không đứng riêng một hàng (dev 2026-12-16 «cho vào bar trạng thái cho gọn»). -->
+        <ct-date toolbar-actions class="input-sm mb-0" label="stock.integrity.checkDate" [ngModel]="dateValue" [maxDate]="maxDate!" [disabled]="dateLocked" (ngModelChange)="setDate($event)" />
+      </g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>
