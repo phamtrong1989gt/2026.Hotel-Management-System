@@ -1,8 +1,8 @@
 ---
 module: EInvoiceProvider
-trang_thai: dang-lam      # no | dang-lam | da-tra
+trang_thai: da-tra         # no | dang-lam | da-tra
 ghi_ngay: 2026-11-28
-tra_ngay:                 # điền khi da-tra
+tra_ngay: 2026-12-15       # điền khi da-tra
 ---
 # Nợ UI/UX — EInvoiceProvider
 
@@ -11,13 +11,15 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| Hộp Bảng khả năng (M5 / M6) | detail-dialog `dialog-xl` chỉ đọc | bảng hai cột (mục · khai báo) 22 dòng · 5 nhóm sau khi gom · 0 ô nhập · 0 lưới con · 0 tab (đã đo 2026-12-15) | ≥ 2 nhóm, ≥ 10 trường chỉ đọc | `FE/src/app/features/main/einvoice-provider/capability/einvoice-provider-capability.component.{ts,html}` |
+| (không còn) | — | — | — | Cả ba màn đã TRẢ 2026-12-15: M1 trang cấu hình · M2 hộp Thêm / Sửa · M5 / M6 hộp Bảng khả năng (số đo cũ của hộp khả năng: 22 dòng · 5 nhóm · 0 ô nhập). |
 
-> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). **M2 đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp thật đi», decisions #43; hộp thật dựng theo `ui-design.md`, bản mẫu đã xoá). Hộp Bảng khả năng (M5 / M6) — **đã dựng hộp thật 2026-12-15** (dev «chốt UI, dựng hộp khả năng thật đi», decisions #45; bản mẫu `features/sample/einvoice-provider-capability` đã xoá); chờ dev xem hộp thật rồi «đóng nợ giao diện» ⇒ `trang_thai: da-tra` + dòng D-xx ở `MODULES.md`.
+> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). **M2 đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp thật đi», decisions #43; hộp thật dựng theo `ui-design.md`, bản mẫu đã xoá). Hộp Bảng khả năng (M5 / M6) — **đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp khả năng thật đi», decisions #45; bản mẫu `features/sample/einvoice-provider-capability` đã xoá).
+> **ĐÓNG NỢ 2026-12-15:** dev «đóng nợ giao diện einvoice-provider» (decisions #46) ⇒ `trang_thai: da-tra`, `tra_ngay: 2026-12-15`, dòng D-76 ở `_plan/MODULES.md`.
 > M2 (đã trả): trạng thái «Đã đặt» / «Chưa đặt» nay nằm CẠNH ô (cột Trạng thái của bảng «Tài khoản và khoá»); khoá theo `dataType` (hiện chỉ có khoá chữ) và lỗi máy chủ của ô chọn / ngày giờ (mục 3, 4 bên dưới) giữ nguyên.
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
 Ghi 2026-11-28 sau lượt FE; chưa xem trên trình duyệt.
+**Lúc đóng nợ (2026-12-15):** mục 1–5 còn tồn như mô tả (kiểm lại trong mã: model còn `updatedUser` là Id, cột «Kiểu phát hành» của thẻ Bộ chuyển đổi vẫn là câu khả năng, khoá riêng toàn ô chữ, lỗi máy chủ của ô chọn / ngày giờ ở ghi chú đầu hộp, hộp xác nhận lõi cho danh sách hoá đơn chưa phát hành) — KHÔNG xử trong đợt trả nợ này, không chặn đóng. Mục 6–8 thuộc màn Ánh xạ mức thuế, xử theo sổ của màn đó (decisions #40 / #44).
 1. M1 thẻ Thiết lập: dòng «Cập nhật lần cuối» không có «bởi [tên]» — hợp đồng chỉ trả `updatedUser` (Id), không trả tên.
 2. M1 thẻ Bộ chuyển đổi: cột «Kiểu phát hành» và «Xem file hoá đơn» vẫn là câu mô tả khả năng (1) / (20) (nay xuống dòng, không cắt «…») thay vì «một bước / hai bước», «Có / Không» — bảng khả năng không có cờ cấu trúc cho hai mục này.
 3. M2: mọi khoá riêng là ô chữ (chưa dựng ô số / công tắc theo `dataType`; ba bộ hiện khai toàn khoá chữ). (Trạng thái «Đã đặt» / «Chưa đặt» đã chuyển cạnh ô 2026-12-15.)
