@@ -290,6 +290,15 @@ test('hộp cấu hình: bảng «Tài khoản và khoá» là thành phần tr�
   assert.match(raw(DIR, 'form', 'einvoice-provider-form.component.html'), /<!-- NOFIELD-OK: [^\s-][^>]*-->\s*@if \(topNote\) \{/);
 });
 
+test('hộp cấu hình: chữ đã dịch sẵn (tên «Thử» / «Thật», nhãn cột «Mục») dựng lại khi đổi ngôn ngữ lúc hộp mở; huỷ đăng ký khi đóng', () => {
+  assert.match(body(form, 'ngOnInit(): void'), /this\.translate\.onLangChange\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.onLangChanged\(\)\)/);
+  const changed = body(form, 'private onLangChanged(): void');
+  assert.match(changed, /this\.environmentChoices = this\.buildEnvironmentChoices\(\);/);
+  assert.match(changed, /this\.rebuildOptions\(\);/, 'rows (nhãn cột Mục) dựng lại cùng ô');
+  assert.doesNotMatch(changed, /this\.load\(|this\.form\.(reset|patchValue|setValue)|this\.cleared\./, 'đổi ngôn ngữ không nạp lại, không đụng giá trị đang nhập hay dòng chờ xoá');
+  assert.match(body(form, 'private buildEnvironmentChoices(): { id: number; name: string }[] {'), /this\.t\('environment\.trial'\)[\s\S]*this\.t\('environment\.real'\)/);
+});
+
 test('hộp bảng khả năng (M5/M6): MỘT ct-info bảng viền một cặp mỗi hàng, nhóm theo việc, trạng thái rỗng, chân hộp chỉ «Đóng»; i18n đủ khoá nhóm, không còn khoá của bản mẫu / bảng hai cột', () => {
   assert.match(capabilityHtml, /<ct-info \[options\]="options" layout="table" \[bordered\]="true" \[columns\]="1" \[labelWidth\]="labelWidth" \/>/);
   assert.match(capabilityHtml, /<g-empty-state icon="fact_check" title="einvoice-provider\.capabilityEmpty" \/>/);

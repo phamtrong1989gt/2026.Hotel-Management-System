@@ -134,15 +134,28 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
 
   /** Dựng ô chọn, nối đổi nhà cung cấp / «Hiệu lực từ» rồi nạp dữ liệu hộp. */
   ngOnInit(): void {
-    this.environmentChoices = [
-      { id: EINVOICE_ENVIRONMENT.Thu, name: this.t('environment.trial') },
-      { id: EINVOICE_ENVIRONMENT.That, name: this.t('environment.real') },
-    ];
+    this.environmentChoices = this.buildEnvironmentChoices();
     this.rebuildOptions();
     this.form.get('providerCode')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onProviderChanged());
     this.form.get('environmentLabel')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onEnvironmentChanged());
     this.form.get('effectiveFrom')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.get('effectiveTo')!.updateValueAndValidity());
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onLangChanged());
     this.load();
+  }
+
+  /** Hai mục «Thử» / «Thật» của ô Môi trường, chữ theo ngôn ngữ hiện tại. */
+  private buildEnvironmentChoices(): { id: number; name: string }[] {
+    return [
+      { id: EINVOICE_ENVIRONMENT.Thu, name: this.t('environment.trial') },
+      { id: EINVOICE_ENVIRONMENT.That, name: this.t('environment.real') },
+    ];
+  }
+
+  /** Đổi ngôn ngữ lúc hộp đang mở: dựng lại chữ đã dịch sẵn (tên mục của ô Môi trường, nhãn cột «Mục» của bảng khoá). Giá trị đang gõ, ô bị khoá và dòng chờ xoá giữ nguyên (ô trỏ vào control của form). Không gọi API. */
+  private onLangChanged(): void {
+    this.environmentChoices = this.buildEnvironmentChoices();
+    this.rebuildOptions();
+    this.cdr.markForCheck();
   }
 
   /** Đóng hộp: huỷ lượt nạp và xoá mọi giá trị khoá khỏi bộ nhớ form. */
