@@ -12,6 +12,7 @@
     <g-error-state title="einvoice-provider.loadError" (retry)="load()" />
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving || state === 'loading' ? '' : null" [attr.aria-busy]="saving || state === 'loading'">
+      <!-- NOFIELD-OK: lỗi chặn của máy chủ KHÔNG gắn được một ô (lỗi có field đã về đúng ô qua serverFieldControl; còn lại: trạng thái đã đổi ERR-STATE, ghi trùng cần kiểm lại, lỗi chung) -->
       @if (topNote) {
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>

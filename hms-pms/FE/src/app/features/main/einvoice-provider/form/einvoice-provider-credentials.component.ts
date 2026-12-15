@@ -1,6 +1,6 @@
 // einvoice-provider-credentials.component.ts — KHỐI «Tài khoản và khoá» của hộp cấu hình nhà cung cấp (EInvoiceProvider M2). HIỂN THỊ THUẦN: chỉ Input / Output, không gọi API.
 // Mỗi mục một dòng: tên mục · ô nhập · trạng thái («Đã đặt» · «Chưa đặt» · «Sẽ xoá khi lưu» · «Đã có hoá đơn») cạnh ô · nút «Xoá giá trị» / «Hoàn tác» ngay dòng đó.
-// Hộp cha dựng `rows` (tên · ô nhập · trạng thái) từ form + bộ chuyển đổi và nối `clear` vào `toggleClear`; bảng `g-simple-table dense fixed` truyền `trackBy` theo tên control (phân trang / dựng lại không ghi nhầm dòng).
+// Hộp cha dựng `rows` (tên · ô nhập · trạng thái) từ form + bộ chuyển đổi — MỖI LẦN một mảng MỚI (OnPush + signal input: đổi nhà cung cấp, bấm «Xoá giá trị» / «Hoàn tác» đều dựng lại) — và nối `clear` vào `toggleClear`; bảng `g-simple-table dense fixed` truyền `trackBy` theo tên control (phân trang / dựng lại không ghi nhầm dòng).
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ControlOptions } from '@core/models/app.model';
 import { SharedModule } from '@ui/shared.module';
@@ -25,7 +25,7 @@ export interface CredentialRow {
   selector: 'app-einvoice-provider-credentials',
   standalone: true,
   imports: [SharedModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './einvoice-provider-credentials.component.html',
 })
 export class EInvoiceProviderCredentialsComponent {

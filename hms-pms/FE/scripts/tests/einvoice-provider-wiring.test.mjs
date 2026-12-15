@@ -281,6 +281,15 @@ test('trang: dải Thử / chưa cấu hình theo cờ máy chủ; đóng hộp 
   assert.doesNotMatch(page + pageHtml + form + formHtml, /evidence|testConnection/i);
 });
 
+test('hộp cấu hình: bảng «Tài khoản và khoá» là thành phần trình bày OnPush ⇒ cha chỉ được dựng \`rows\` bằng MẢNG MỚI (không sửa tại chỗ); dải lỗi chặn đầu thân có chú thích NOFIELD-OK kèm lý do', () => {
+  assert.match(credentials, /changeDetection: ChangeDetectionStrategy\.OnPush/);
+  assert.match(credentials, /readonly rows = input\.required<readonly CredentialRow\[\]>\(\);/);
+  // Mọi chỗ gán là phép gán mảng literal; không đẩy / cắt / sắp xếp / đổi trường của dòng tại chỗ (OnPush sẽ không vẽ lại).
+  assert.equal((form.match(/this\.rows = \[/g) ?? []).length, (form.match(/this\.rows =/g) ?? []).length, 'mọi phép gán rows là mảng mới');
+  assert.doesNotMatch(form, /this\.rows\.(push|splice|pop|shift|unshift|sort|reverse)\(|this\.rows\[[^\]]+\]\.\w+ =[^=]/);
+  assert.match(raw(DIR, 'form', 'einvoice-provider-form.component.html'), /<!-- NOFIELD-OK: [^\s-][^>]*-->\s*@if \(topNote\) \{/);
+});
+
 test('hộp bảng khả năng (M5/M6): MỘT ct-info bảng viền một cặp mỗi hàng, nhóm theo việc, trạng thái rỗng, chân hộp chỉ «Đóng»; i18n đủ khoá nhóm, không còn khoá của bản mẫu / bảng hai cột', () => {
   assert.match(capabilityHtml, /<ct-info \[options\]="options" layout="table" \[bordered\]="true" \[columns\]="1" \[labelWidth\]="labelWidth" \/>/);
   assert.match(capabilityHtml, /<g-empty-state icon="fact_check" title="einvoice-provider\.capabilityEmpty" \/>/);
