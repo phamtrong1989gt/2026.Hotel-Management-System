@@ -207,7 +207,7 @@ export class EInvoiceDetailDialogSampleComponent {
       return [
         later('e-invoice.validate', 'fact_check'),
         later('e-invoice.preview', 'picture_as_pdf'),
-        ...(this.invoice ? [later('e-invoice.deleteDraft', 'delete', { out: false, color: 'danger' })] : []),
+        ...(this.invoice ? [later('e-invoice.deleteDraft', 'delete', { out: true, color: 'danger' })] : []),
         { label: t('e-invoice.detail.save'), icon: 'save', out: true, primary: true, click: () => this.save() },
       ];
     }

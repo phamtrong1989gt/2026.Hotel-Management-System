@@ -336,6 +336,17 @@ test('i18n: mọi khoá e-invoice.* được gọi trong module đều có trong
   assert.deepEqual([...missing], []);
 });
 
+test('«Xoá nháp» ở đầu hộp nháp (chi tiết + điều chỉnh) hiện THẲNG thành nút nguy hiểm, không giấu trong menu ⋮ (dev 2026-12-15)', () => {
+  for (const f of [['form', 'e-invoice-form.component.ts'], ['adjustment', 'e-invoice-adjustment.component.ts']]) {
+    const text = read(DIR, ...f);
+    const m = /\{\s*label:\s*t\('e-invoice\.deleteDraft'\)[^}]*\}/.exec(text);
+    assert.ok(m, `${f[1]}: không thấy khai nút «Xoá nháp» (e-invoice.deleteDraft)`);
+    assert.match(m[0], /out:\s*true/, `${f[1]}: «Xoá nháp» phải khai out: true (nút riêng ở đầu hộp)`);
+    assert.doesNotMatch(m[0], /out:\s*false/, `${f[1]}: «Xoá nháp» không được vào menu ⋮`);
+    assert.match(m[0], /color:\s*'danger'/, `${f[1]}: «Xoá nháp» là nút nguy hiểm`);
+  }
+});
+
 test('không màu / cỡ cứng, không !important, không ::ng-deep trong scss của màn mới', () => {
   for (const f of SCSS.filter((x) => /\/(form|bill-pick|tax-lookup)\//.test(x.replace(/\\/g, '/')))) {
     const text = code(readFileSync(f, 'utf8'));

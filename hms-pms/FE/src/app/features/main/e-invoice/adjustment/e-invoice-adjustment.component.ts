@@ -238,7 +238,7 @@ export class EInvoiceAdjustmentComponent extends EInvoiceDialogBase<{ id: number
   get afterNegative(): boolean { const t = this.afterTotal; return t != null && t < 0; }
 
   // ── Nút ở đầu hộp ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  /** Kiểm tra (nút) · Lịch sử · Xoá nháp (menu ⋮). Nháp không còn Nháp ⇒ chỉ Lịch sử. */
+  /** Kiểm tra · Xoá nháp (nút hiện thẳng, dev 2026-12-15) · Lịch sử (menu ⋮). Nháp không còn Nháp ⇒ chỉ Lịch sử. */
   get headerActions(): DialogHeaderAction[] {
     const t = (k: string): string => this.translate.instant(k);
     const roles = this.data.roleKey ?? {};
@@ -246,7 +246,7 @@ export class EInvoiceAdjustmentComponent extends EInvoiceDialogBase<{ id: number
     return [
       { label: t('e-invoice.validate'), icon: 'fact_check', out: true, show: this.canEdit && this.hasRole(roles.CreateDraft), disabled: this.busy, click: () => void this.validate() },
       ...this.historyMenuActions,
-      { label: t('e-invoice.deleteDraft'), icon: 'delete', out: false, show: this.canEdit && this.hasRole(roles.DeleteDraft), color: 'danger', disabled: this.busy, click: () => void this.deleteThisDraft(id, this.detail?.displayNumber ?? String(id)) },
+      { label: t('e-invoice.deleteDraft'), icon: 'delete', out: true, show: this.canEdit && this.hasRole(roles.DeleteDraft), color: 'danger', disabled: this.busy, click: () => void this.deleteThisDraft(id, this.detail?.displayNumber ?? String(id)) },
     ];
   }
 

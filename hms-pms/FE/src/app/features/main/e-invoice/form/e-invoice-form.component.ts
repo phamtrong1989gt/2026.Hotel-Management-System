@@ -425,7 +425,7 @@ export class EInvoiceFormComponent extends EInvoiceDraftFormBase<EInvoiceFormDat
         { label: t('e-invoice.validate'), icon: 'fact_check', out: true, disabled: this.busy, click: () => void this.validate() },
         ...(d.relatedInvoiceId == null && this.data.dto.context?.supportsPreviewDraft ? [{ label: t('e-invoice.preview'), icon: 'picture_as_pdf', out: true, click: () => void this.previewSaved() }] : []),
         ...this.historyMenuActions,
-        { label: t('e-invoice.deleteDraft'), icon: 'delete', out: false, show: this.hasRole(roles['DeleteDraft']), color: 'danger' as const, disabled: this.busy, click: () => void this.deleteThisDraft(d.id, d.displayNumber) },
+        { label: t('e-invoice.deleteDraft'), icon: 'delete', out: true, show: this.hasRole(roles['DeleteDraft']), color: 'danger' as const, disabled: this.busy, click: () => void this.deleteThisDraft(d.id, d.displayNumber) },
       ];
     }
     if (!d) return [];

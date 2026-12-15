@@ -74,14 +74,14 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 | 12 | Vượt trần: hộp M10 tự dựng 3 nút `Bật gộp dòng` / `Tách thành k hoá đơn nháp` / `Huỷ` (R-09-01-10) | đúng, `dialog-lg` để 3 nút một hàng; `Huỷ` đóng cả hộp lập; còn vượt trần chưa xử lý thì cột phải có nút `Chọn cách xử lý` để mở lại hộp | hộp thường | KHỚP SRS (cỡ hộp lớn hơn SRS `dialog-md` — SRS im lặng về chiều rộng thật; xem UI-09-01-15) |
 | 13 | Thẻ tóm tắt: N bill · M đơn · K dòng · Tổng tiền · Tổng thuế · Số dòng âm; ghi chú dòng âm; ghi chú bill nằm nháp khác | đúng; thêm «Thành tiền trước thuế» và «Bằng chữ» (R-09-01-18) | khối chỉ đọc | KHỚP (hai dòng thêm lấy từ R-09-01-17 / 18) |
 | 14 | M5 `dialog-fullscreen` KHÔNG footer; khung 1·2; 4 tab (F-09-01 M5) | đúng: thẻ trái + `g-tabs` 4 tab, thân không cuộn, cột tự cuộn | tab thường | KHỚP |
-| 15 | Đầu hộp M5: `Lưu` · `Kiểm tra` · `Xem trước hoá đơn` · `Lịch sử` · `Xoá nháp` (`g-dialog-header [actions]`) | `Lưu` (chính) + `Kiểm tra` + `Xem trước hoá đơn` hiện ngoài; `Lịch sử` + `Xoá nháp` vào ⋮ (nút `out:false`); × hỏi «bỏ thay đổi chưa lưu?» | có | LỆCH — chưa duyệt (UI-09-01-16: nút hiếm dùng vào ⋮ để đầu hộp gọn) |
+| 15 | Đầu hộp M5: `Lưu` · `Kiểm tra` · `Xem trước hoá đơn` · `Lịch sử` · `Xoá nháp` (`g-dialog-header [actions]`) | `Lưu` (chính) + `Kiểm tra` + `Xem trước hoá đơn` + `Xoá nháp` (nguy hiểm) hiện ngoài; chỉ `Lịch sử` vào ⋮ (nút `out:false`, chỉ khi có quyền); × hỏi «bỏ thay đổi chưa lưu?» | có | đạt — dev yêu cầu `Xoá nháp` hiện thẳng 2026-12-15 (decisions #52; đã soi ở 1366: một hàng, không tràn) |
 | 16 | M5 `Lưu` khoá khi chưa đổi hoặc không hợp lệ | KHÔNG khoá khi lỗi (dev #4); nút Lưu nhảy tới ô lỗi đầu, mở đúng tab / dòng / «Tuỳ chọn khác» chứa ô lỗi | — | **LỆCH — chưa duyệt** (L6) |
 | 17 | Tab *Dòng hoá đơn*: STT · Mô tả* · Mã hàng · ĐVT* · SL · Đơn giá · Tiền trước thuế · Loại thuế (pill) · Tiền thuế; dòng giảm giá gắn «Chiết khấu»; dòng gộp có `Bảng kê` | đúng; sửa Mô tả / Mã hàng / ĐVT trong dòng mở rộng (nút bút chì); `Mã hàng` hiện dòng mờ DƯỚI Mô tả; tiêu đề cột «ĐVT», «Trước thuế», «Loại thuế» viết gọn; pill thuế viết gọn (10%, KCT, KKKNT) có `title` đầy đủ | lưới chỉ đọc | LỆCH — chưa duyệt (UI-09-01-18: Mô tả phải đủ rộng ở 1366) |
 | 18 | Tab *Bill*: lưới bill + `Bỏ bill` (hộp xác nhận nêu số dòng bị bỏ) + `Thêm bill` mở danh sách đủ điều kiện (như M3) | đúng; danh sách thêm bill hiện ngay trong tab (không mở hộp thứ hai) | có | KHỚP (cách mở danh sách là SRS im lặng `[AI-PROPOSED]`) |
 | 19 | Tab *Tổng hợp thuế*: bảng chỉ đọc theo loại thuế suất | đúng | có | KHỚP |
 | 20 | Đổi nguồn người mua ⇒ xác nhận «Đổi nguồn sẽ xoá thông tin người mua hiện tại» | đúng (`ConfirmationDialogComponent`) | có | KHỚP |
 | 21 | Nháp không còn Draft: mọi ô chỉ đọc, chỉ còn `Lịch sử` | đúng (`form.disable()`, ghi chú «chỉ xem» ở thẻ trái) | có | KHỚP |
-| 22 | M10 `dialog-2xl`: đầu hộp `Lưu` · `Kiểm tra` · `Xoá nháp` · `Lịch sử` · `Đóng` (F-09-03 M5) | `Lưu` + `Đóng` ở FOOTER (`g-dialog-footer [jumpToInvalid]`); `Kiểm tra` ngoài đầu hộp, `Lịch sử` + `Xoá nháp` vào ⋮ | có | **LỆCH — chưa duyệt** (L7: `master-detail-dialog` / `form-dialog` có footer — nút chính ở chân hộp, nhảy tới ô lỗi) |
+| 22 | M10 `dialog-2xl`: đầu hộp `Lưu` · `Kiểm tra` · `Xoá nháp` · `Lịch sử` · `Đóng` (F-09-03 M5) | `Lưu` + `Đóng` ở FOOTER (`g-dialog-footer [jumpToInvalid]`); `Kiểm tra` + `Xoá nháp` (nguy hiểm) ngoài đầu hộp, chỉ `Lịch sử` vào ⋮ (khi có quyền; decisions #52) | có | **LỆCH — chưa duyệt** (L7: `master-detail-dialog` / `form-dialog` có footer — nút chính ở chân hộp, nhảy tới ô lỗi) |
 | 23 | M10 khối cha `ct-info` 3 cột + ô Lý do* / Số văn bản / Ngày văn bản | `ct-info` 4 cột (số gốc, ký hiệu, ngày lập, người mua, tổng gốc …) + hàng ô (`Lý do` rộng 2 cột) | có | KHỚP |
 | 24 | M10 khối con 1: lưới bill có cột chọn; dòng vướng xám + mã vướng | cột chọn = CÔNG TẮC `ct-slide-toggle` (UL23); dòng vướng xám, công tắc khoá, `title` nêu lý do | `ct-checkbox` ở lưới | **LỆCH — chưa duyệt** (L8: UL23 cấm checkbox trong hộp có chân lưu) |
 | 25 | M10 khối con 2 chỉ xem, KHÔNG nút Thêm dòng; cột «Loại thuế dòng gốc»; cảnh báo cam khi thuế khác | đúng (`showOriginal`); cột viết gọn «Thuế gốc» | có | KHỚP |
@@ -147,17 +147,17 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 **Sơ đồ KHỐI:**
 | Khối | Vị trí | Nội dung chính | Luôn thấy ở 1366×768? | Trạng thái của khối | Ví dụ doc-v3 |
 |---|---|---|---|---|---|
-| Đầu hộp | trên cùng | tiêu đề «Sửa hoá đơn nháp Nháp số N» + pill trạng thái / «Cần kiểm lại» / «Người mua đã bị che»; `Kiểm tra` · `Xem trước hoá đơn` · `Lưu` · ⋮ (Lịch sử, Xoá nháp) · × | có | `Lưu` ẩn khi không còn Draft; lỗi tải ⇒ chỉ ⋮ + × | `dialog-parts/dialog-parts-title-suffix` · `dialog-parts/dialog-parts-slots` |
+| Đầu hộp | trên cùng | tiêu đề «Sửa hoá đơn nháp Nháp số N» + pill trạng thái / «Cần kiểm lại» / «Người mua đã bị che»; `Kiểm tra` · `Xem trước hoá đơn` · `Xoá nháp` · `Lưu` · ⋮ (Lịch sử, chỉ khi có quyền) · × | có | `Lưu` ẩn khi không còn Draft; lỗi tải ⇒ chỉ ⋮ + × | `dialog-parts/dialog-parts-title-suffix` · `dialog-parts/dialog-parts-slots` |
 | Thẻ «Thông tin hoá đơn» | cột trái hẹp (1fr, tối thiểu `--g-split-aside-min`) | `ct-info` 2 cột: Số nháp · Ngày lập · Trạng thái · Trước thuế · Tiền thuế · Tổng tiền · Bằng chữ · Người tạo · Cập nhật cuối; ghi chú «Cần kiểm lại» / «Người mua đã bị che» / «Nháp thay thế …» / «chỉ xem» ngay dưới (KHÔNG banner phía trên tab) | có | skeleton khi tải | `layout/layout-split` · `pattern-multi-tab-dialog/multitab-skeleton` · `ct-info/ct-info-layouts` |
 | Tab 1 «Người mua và thiết lập» | cột phải, tab đầu | khối ① + ② + ③ giống M4 (cùng `parts/`) | có | nhãn «Người mua đã bị che» ở tiêu đề khối khi bị che | như M4 |
 | Tab 2 «Dòng hoá đơn (n)» | cột phải | lưới dòng + dòng mở rộng sửa Mô tả* / Mã hàng / ĐVT* | có (≥ 30 dòng ⇒ cuộn TRONG tab) | dòng lỗi tô đỏ; dòng gộp có `Bảng kê`; dòng giảm giá có nhãn «Chiết khấu» | `table/simple-table-row-detail` · `popover/popover-basic` |
 | Tab 3 «Bill (n)» | cột phải | lưới bill + `Bỏ bill` + `Thêm bill` (danh sách bill đủ điều kiện hiện ngay trong tab) | có | rỗng ⇒ `g-empty-state` + `Thêm bill` | `table/simple-table-custom` · `states/states-lifecycle` |
 | Tab 4 «Tổng hợp thuế» | cột phải | bảng chỉ xem theo loại thuế suất | có | — | `table/simple-table-basic` |
 
-**Thứ tự Tab:** đầu hộp (Kiểm tra → Xem trước → Lưu → ⋮ → ×) → thẻ trái (chỉ đọc) → hàng tab → nội dung tab đang mở. Không tự focus khi mở. **Ô bắt buộc không cuộn:** bốn ô như M4 nằm trong tab 1 (ảnh 1366 mục 7b). **Khối dính:** đầu hộp + thẻ trái + hàng tab (thân hộp không cuộn; từng cột tự cuộn).
+**Thứ tự Tab:** đầu hộp (Kiểm tra → Xem trước → Xoá nháp → Lưu → ⋮ → ×) → thẻ trái (chỉ đọc) → hàng tab → nội dung tab đang mở. Không tự focus khi mở. **Ô bắt buộc không cuộn:** bốn ô như M4 nằm trong tab 1 (ảnh 1366 mục 7b). **Khối dính:** đầu hộp + thẻ trái + hàng tab (thân hộp không cuộn; từng cột tự cuộn).
 **Hình phác:**
 ```
-+-- Sửa hoá đơn nháp Nháp số 131 [Nháp]              [Kiểm tra][Xem trước][Lưu][⋮][x] --+
++-- Sửa hoá đơn nháp Nháp số 131 [Nháp]              [Kiểm tra][Xem trước][Xoá nháp][Lưu][⋮][x] --+
 | +-- Thông tin hoá đơn --+  [Người mua và thiết lập][Dòng hoá đơn 8][Bill 3][Tổng hợp thuế] |
 | | Số nháp  | Ngày lập   |  +---------------------------------------------------------+ |
 | | Trạng thái| Trước thuế |  | ① Người mua   ② Hoá đơn   ③ Tuỳ chọn khác (như M4)     | |
@@ -167,14 +167,14 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 +-----------------------+   (không footer)
 ```
 **Ô trong từng khối:** tab 1 như M4 #1–#13 (cùng khối `parts/`); mỗi dòng ở tab 2 có form riêng: `description` (`ct-field` text, max 500, bắt buộc, rộng 2 cột) · `itemCode` (max 50) · `unit` (max 50, bắt buộc) — nằm trong dòng mở rộng `g-form-row--4`. Ô không sửa được (SL, đơn giá, tiền, thuế) chỉ hiển thị.
-**Nút:** chính `Lưu` (đầu hộp, `createDialogSaveFlow`: toast · lỗi theo ô · nhảy tới ô lỗi đầu, tự chuyển tab / mở dòng / mở «Tuỳ chọn khác»); phụ `Kiểm tra`, `Xem trước hoá đơn`; nguy hiểm `Xoá nháp` (trong ⋮); × hỏi «bỏ thay đổi chưa lưu?» khi đã sửa. Hộp xác nhận: đổi nguồn người mua; bỏ bill (nêu số dòng sẽ bị bỏ).
+**Nút:** chính `Lưu` (đầu hộp, `createDialogSaveFlow`: toast · lỗi theo ô · nhảy tới ô lỗi đầu, tự chuyển tab / mở dòng / mở «Tuỳ chọn khác»); phụ `Kiểm tra`, `Xem trước hoá đơn`; nguy hiểm `Xoá nháp` (nút hiện thẳng ở đầu hộp, decisions #52); × hỏi «bỏ thay đổi chưa lưu?» khi đã sửa. Hộp xác nhận: đổi nguồn người mua; bỏ bill (nêu số dòng sẽ bị bỏ).
 **Chữ giao diện / Tiếp cận:** `e-invoice.editDialog.*`, `e-invoice.tab.*`, `e-invoice.info.title`, `e-invoice.bills.*`, `e-invoice.changeSource.*`, `e-invoice.discard.*`, `e-invoice.removeBillConfirm.*`; tab có số đếm (badge); nút bút chì có `aria-label` + `aria-expanded`.
 
 ### 2.3 M10 — Hộp sửa nháp điều chỉnh (`master-detail-dialog`, `dialog-2xl`)
 **Sơ đồ KHỐI:**
 | Khối | Vị trí | Nội dung chính | Luôn thấy ở 1366×768? | Trạng thái | Ví dụ doc-v3 |
 |---|---|---|---|---|---|
-| Đầu hộp | trên cùng | «Sửa hoá đơn điều chỉnh nháp …» + pill trạng thái; `Kiểm tra` · ⋮ (Lịch sử, Xoá nháp) · × | có | không còn Draft ⇒ chỉ Lịch sử | `dialog-parts/dialog-parts-size` (2xl) |
+| Đầu hộp | trên cùng | «Sửa hoá đơn điều chỉnh nháp …» + pill trạng thái; `Kiểm tra` · `Xoá nháp` · ⋮ (Lịch sử, chỉ khi có quyền) · × | có | không còn Draft ⇒ chỉ Lịch sử | `dialog-parts/dialog-parts-size` (2xl) |
 | ① Cha: thông tin gốc + lý do | hàng 1 | `ct-info` 4 cột (hoá đơn gốc, ký hiệu, ngày lập, người mua, số giấy tờ nguyên văn, tổng gốc) + Lý do* (2 cột) · Số văn bản · Ngày văn bản | có | ô sửa được khoá khi không còn Draft | `ct-info/ct-info-layouts` · `form/form-group-numbered` |
 | ② Con 1: bill điều chỉnh khả dụng | hàng 2 | lưới bill: công tắc chọn · mã đặt phòng · Folio · Trang · Số GD · Tổng Revenue · Có GD điều chỉnh · Điều kiện | có phần đầu; lưới dài cuộn trong thân | dòng vướng xám + công tắc khoá + mã vướng; chưa chọn bill ⇒ viền đỏ + chữ dưới bảng; rỗng ⇒ `g-empty-state` | `table/simple-table-invalid` · `table/simple-table-custom` |
 | ③ Con 2: dòng điều chỉnh | hàng 3 | bảng chỉ xem (không ô nhập / không `Thêm dòng`) + cột «Thuế gốc» + cảnh báo cam khi thuế khác | cuộn | rỗng khi chưa chọn bill | `table/simple-table-custom` |
@@ -183,7 +183,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 
 **Thứ tự Tab:** ô Lý do → Số văn bản → Ngày văn bản → công tắc từng bill → (lưới dòng chỉ đọc) → Đóng → Lưu. **Ô bắt buộc không cuộn:** Lý do*. **Khối dính:** dải tổng + chân hộp.
 **Ô:** `reason` (`ct-field type="textarea"`, 5–500, đếm ký tự, `note` nhắc không ghi dữ liệu cá nhân) · `agreementRef` (text ≤ 100) · `agreementDate` (`ct-field type="date"`, không sau ngày hệ thống do máy chủ kiểm) · `billsPicked` (control ẩn, `required` — gắn lỗi cho bảng) · công tắc chọn mỗi dòng bill (`ct-slide-toggle`, khoá khi `isEligible=false`).
-**Nút:** chính `Lưu`; phụ `Đóng`, `Kiểm tra`; nguy hiểm `Xoá nháp` (⋮). **Chữ / Tiếp cận:** `e-invoice.adjustBox.*`, `e-invoice.adjustDialog.*`; công tắc có nhãn đọc màn hình «Chọn bill {mã} – {folio}»; âm có chữ, không chỉ màu.
+**Nút:** chính `Lưu`; phụ `Đóng`, `Kiểm tra`; nguy hiểm `Xoá nháp` (nút hiện thẳng ở đầu hộp, decisions #52). **Chữ / Tiếp cận:** `e-invoice.adjustBox.*`, `e-invoice.adjustDialog.*`; công tắc có nhãn đọc màn hình «Chọn bill {mã} – {folio}»; âm có chữ, không chỉ màu.
 
 ## 2.0b Vòng 2 — SRS ↔ bản mẫu ↔ màn thật (một danh sách + hộp «Thêm hoá đơn»)
 | # | Điểm (nguồn) | Bản mẫu | Màn thật hiện tại | Trạng thái |
@@ -245,7 +245,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 | L7. M10: `Lưu` ở chân hộp, không ở đầu hộp (SRS F-09-03 M5) | `kinds/master-detail-dialog.md` + `form-dialog.md` (nút chính ở `g-dialog-footer`) | `Lưu` ở đầu hộp (SRS) | `Lưu` + `Đóng` ở footer; `Kiểm tra` ngoài đầu hộp | hộp có footer đã có chỗ chuẩn; tránh hai nút `Lưu` | AI | dev duyệt 2026-12-10 |
 | L8. Cột chọn bill = công tắc `ct-slide-toggle` | UL23 (cấm `ct-checkbox` trong hộp có chân lưu) | checkbox ở lưới | công tắc có nhãn đọc màn hình | UL23 bắt buộc; lưới `g-simple-table` không có cột chọn dựng sẵn (đề xuất 5b-2) | AI | dev duyệt 2026-12-10 |
 | L9. Lỗi «chưa chọn bill» = viền đỏ khung bảng + MỘT dòng chữ dưới bảng | UL34 (cấm chữ lỗi tự vẽ), `NOFIELD-OK` (hộp `g-note--error` cho lỗi không thuộc ô) | `g-note--error` | giữ đúng mẫu lõi `table/simple-table-invalid` (`[invalid]` + dòng chữ), đánh dấu `<!-- VALIDATE-OK: … -->` | lõi tự dùng mẫu này; dòng chữ ngắn nằm dưới bảng, không chen vào luồng form | AI | dev duyệt 2026-12-10 |
-| L10. Đầu hộp M5 có HAI nút chữ + một nút chính + ⋮ | `ux-global` (nút hay dùng không giấu trong ⋮) | — | `Kiểm tra`, `Xem trước hoá đơn` ngoài (`out:true`); `Lịch sử`, `Xoá nháp` vào ⋮ | `Xoá nháp` / `Lịch sử` hiếm dùng | AI | dev duyệt 2026-12-10 |
+| L10. Đầu hộp M5 có BA nút chữ (`Kiểm tra`, `Xem trước hoá đơn`, `Xoá nháp`) + một nút chính + ⋮ | `ux-global` (nút hay dùng không giấu trong ⋮; không menu ⋮ một mục) | — | `Kiểm tra`, `Xem trước hoá đơn`, `Xoá nháp` (nguy hiểm) ngoài (`out:true`); chỉ `Lịch sử` vào ⋮ | ban đầu AI cho `Xoá nháp` vào ⋮ vì hiếm dùng (dev duyệt 2026-12-10); dev yêu cầu hiện thẳng 2026-12-15 vì menu ⋮ chỉ còn một mục | dev | dev yêu cầu 2026-12-15 (decisions #52) |
 | L11. Một danh sách gộp ba góc nhìn thay ba màn `list` chuyển tab | UI-09-01-1 (SRS) | tab theo việc | một danh sách + chip trạng thái | dev yêu cầu (decisions #35) | dev | dev duyệt 2026-12-15 |
 | L12. Ô tick trong hộp chọn (chọn dòng, hiện bill vướng) | UL23 chỉ cấm ở hộp có chân lưu | — | `ct-checkbox` | hộp chọn không phải form nhập, không có chân lưu; màn chọn bill thật cũng dùng ô tick | — | không lệch |
 | L13. Chân hộp chọn dùng `mat-dialog-actions` có dòng tóm tắt, không `g-dialog-footer` | `g-dialog-footer` là chân của form lưu | — | `mat-dialog-actions` | hộp chỉ trả lựa chọn về màn gọi, không lưu | AI | chờ dev |
@@ -278,7 +278,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 | UI-09-01-13 | «Tuỳ chọn khác» thu gọn mặc định đóng, có dòng tóm tắt | luôn mở (thêm ~120 px chiều cao; ô bắt buộc vẫn trong khung 1366×768) |
 | UI-09-01-14 | MST sai định dạng: cảnh báo cam trên ô, thẻ tóm tắt không lặp | thêm dòng «MST sai định dạng» ở thẻ tóm tắt theo đúng chữ SRS (lệch luật lỗi trên ô) |
 | UI-09-01-15 | Hộp vượt trần `dialog-lg` để ba nút một hàng; `Huỷ` đóng cả hộp lập; có nút `Chọn cách xử lý` ở cột phải để mở lại | `dialog-md` đúng chữ SRS (nút xuống hai hàng); `Huỷ` chỉ đóng hộp vượt trần và quay lại form |
-| UI-09-01-16 | M5: `Kiểm tra` + `Xem trước hoá đơn` ngoài đầu hộp; `Lịch sử` + `Xoá nháp` trong ⋮ | cả bốn nút ngoài (đầu hộp chật ở 1366) |
+| UI-09-01-16 | M5: `Kiểm tra` + `Xem trước hoá đơn` + `Xoá nháp` ngoài đầu hộp; chỉ `Lịch sử` trong ⋮ (đổi 2026-12-15 theo dev; đã soi ở 1366: một hàng, không tràn) | cả bốn nút ngoài (`Lịch sử` cũng ngoài) |
 | UI-09-01-17 | M5: `Thêm bill` hiện danh sách bill đủ điều kiện ngay trong tab Bill | mở hộp M3 chồng lên (thêm một lớp hộp) |
 | UI-09-01-18 | Lưới dòng: Mã hàng là dòng mờ dưới Mô tả; tiêu đề cột viết gọn (ĐVT, Trước thuế, Loại thuế); pill thuế viết gọn | giữ cột Mã hàng riêng đúng SRS (Mô tả chỉ còn ~185 px ở 1366 ⇒ cắt «…» sớm) |
 | UI-09-01-19 | Tiêu đề hộp giữ khoá cũ (`e-invoice.editDialog.title`, `e-invoice.adjustDialog.title`) ghép với số nháp ⇒ đọc «Sửa hoá đơn nháp Nháp số 131» (lặp chữ «nháp») | đổi khoá tiêu đề thành «Sửa» + số nháp (đổi chữ khoá cũ — ngoài phạm vi add-only của bản mẫu, để màn thật quyết) |
@@ -314,7 +314,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 - Route (chỉ dev): `/manage/QUAN_TRI-2038/sample/e-invoice-list` · thư mục `FE/src/app/features/sample/e-invoice-list/` · dòng route trong `features/sample/sample.routes.ts` · khoá i18n `e-invoice.unified.*`, `e-invoice.pick.*`, `e-invoice.sample.*`.
 - `parts/` sẽ chuyển sang màn thật: `e-invoice-bill-pick-table`.
 - Ca `?state=`: `default` · `empty` · `loading` · `error` · `warning` · `viewer` · `pick` · `pick-add` · `pick-many` · `pick-loading` · `pick-empty` · `pick-error` · `detail-new` · `detail-draft` · `detail-adjust` · `detail-unit` · `detail-issued` (thanh «Bản mẫu» ở chân trang đổi ca).
-- **Chi tiết hoá đơn (decisions #37, #38):** hộp `e-invoice-detail.dialog.sample` (`dialog-2xl`), MỘT màn cho mọi trạng thái, mở từ «Thêm vào hoá đơn» ở hộp chọn, nút «Sửa» (nháp) hoặc «Xem» trên dòng. Đầu hộp: trạng thái + nút theo trạng thái (nháp: Kiểm tra · Xem trước · Lưu nháp · Xoá nháp trong «…»; đã ký trở đi: nút của màn thật; người chỉ xem: không nút). Bốn nhóm xếp dọc, lưới ô bốn phần:
+- **Chi tiết hoá đơn (decisions #37, #38):** hộp `e-invoice-detail.dialog.sample` (`dialog-2xl`), MỘT màn cho mọi trạng thái, mở từ «Thêm vào hoá đơn» ở hộp chọn, nút «Sửa» (nháp) hoặc «Xem» trên dòng. Đầu hộp: trạng thái + nút theo trạng thái (nháp: Kiểm tra · Xem trước · Xoá nháp · Lưu nháp; đã ký trở đi: nút của màn thật; người chỉ xem: không nút). Bốn nhóm xếp dọc, lưới ô bốn phần:
   1. Người mua: radio Cá nhân / Đơn vị / Người tiêu dùng; «Lấy từ khách của đơn»; công tắc «Khách nước ngoài» đổi CCCD + địa chỉ sang hộ chiếu + quốc tịch.
   2. Hoá đơn: ngày lập, ký hiệu (khoá) · hình thức thanh toán · loại hoá đơn.
   3. Dòng hoá đơn: công tắc «Gom tiền phòng» (mặc định bật) · bảng dòng + dải tổng + bằng chữ là `parts/` của màn thật. Ví dụ: P201 bốn đêm × 1.200.000.

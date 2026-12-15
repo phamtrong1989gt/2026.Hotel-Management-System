@@ -254,3 +254,136 @@ describe('Nháp điều chỉnh (M10): giữ nguyên hộp riêng', () => {
     assert.ok(dialog);
   });
 });
+
+// ── Nút ở đầu hộp nháp (decisions #52: «Xoá nháp» hiện thẳng, không nằm trong menu ⋮) ─────────────────────────────────────────────────────────────
+// Đọc `dialog.headerActions` của mã THẬT (màn chi tiết + hộp điều chỉnh). Bộ quyền: hộp giả mặc định cho mọi quyền; ca nào cần thiếu quyền thì đè `hasRole`.
+const DELETE_LABEL = 'e-invoice.deleteDraft';
+const VALIDATE_LABEL = 'e-invoice.validate';
+const only = (dialog, ...codes) => { dialog.hasRole = (code) => codes.includes(code); return dialog; };
+const deleteAction = (dialog) => dialog.headerActions.find((a) => a.label === DELETE_LABEL);
+/** Nút đang HIỆN (có và không bị `show: false`). */
+const visible = (action) => !!action && action.show !== false;
+const draftWith = (over = {}) => createWorld({ detail: () => ok(detail({ id: 12, ...over })) });
+/** Hộp điều chỉnh nạp thêm bill khả dụng (searchBills) và hoá đơn gốc (detail theo id gốc) — thiếu một trong hai là hộp báo lỗi nạp. */
+const adjustmentWorld = (over = {}) => createWorld({ detail: () => ok(detail({ id: 20, relationType: 0, relatedInvoiceId: 5, ...over })), searchBills: () => ok([]) });
+
+describe('Nút ở đầu hộp nháp (màn chi tiết): «Xoá nháp» hiện thẳng', () => {
+  it('đủ quyền ⇒ «Kiểm tra» rồi «Xoá nháp», cả hai là nút đứng riêng (out: true); «Xoá nháp» viền đỏ, hiện, không khoá', async () => {
+    const world = draftWith();
+    const dialog = await openForm(world, { id: 12 });
+    const actions = dialog.headerActions;
+    assert.ok(actions.length >= 2);
+    const labels = actions.map((a) => a.label);
+    assert.ok(labels.indexOf(VALIDATE_LABEL) >= 0 && labels.indexOf(VALIDATE_LABEL) < labels.indexOf(DELETE_LABEL), 'Kiểm tra đứng trước Xoá nháp');
+    const del = deleteAction(dialog);
+    assert.equal(del.out, true, '«Xoá nháp» hiện thẳng ở đầu hộp, không chui vào menu ⋮');
+    assert.equal(del.color, 'danger');
+    assert.equal(visible(del), true);
+    assert.equal(del.disabled, false);
+    assert.equal(actions.find((a) => a.label === VALIDATE_LABEL).out, true);
+    assert.equal(typeof del.click, 'function');
+  });
+
+  it('Lịch sử vẫn nằm trong menu ⋮ (out: false) và đứng TRƯỚC «Xoá nháp»; «Xoá nháp» vẫn hiện thẳng', async () => {
+    const world = draftWith();
+    const dialog = await openForm(world, { id: 12 });
+    dialog.dialogHeaderActions = [{ role: 'history', label: 'x', icon: 'history' }];
+    const actions = dialog.headerActions;
+    const history = actions.find((a) => a.label === 'e-invoice.history');
+    assert.equal(history.out, false);
+    const del = actions.find((x) => x.label === DELETE_LABEL);
+    assert.ok(actions.indexOf(history) < actions.indexOf(del), 'Lịch sử đứng trước Xoá nháp');
+    assert.equal(del.out, true);
+  });
+
+  it('thiếu quyền «Xoá nháp» (vẫn có quyền lập) ⇒ nút ẩn; «Kiểm tra» vẫn còn', async () => {
+    const world = draftWith();
+    const dialog = only(await openForm(world, { id: 12 }), 'create');
+    assert.equal(visible(deleteAction(dialog)), false);
+    assert.equal(visible(dialog.headerActions.find((a) => a.label === VALIDATE_LABEL)), true);
+  });
+
+  it('người chỉ xem (không có quyền lập, dù có quyền xoá) ⇒ KHÔNG có nút «Xoá nháp» hiện ra', async () => {
+    const world = draftWith();
+    const dialog = only(await openForm(world, { id: 12 }), 'delete');
+    assert.equal(dialog.viewer, true);
+    assert.equal(visible(deleteAction(dialog)), false);
+  });
+
+  it('hoá đơn đã ký ⇒ không còn «Xoá nháp»', async () => {
+    const world = draftWith({ status: model().EINVOICE_STATUS.Signed });
+    const dialog = await openForm(world, { id: 12 });
+    assert.equal(deleteAction(dialog), undefined);
+  });
+
+  it('đang gửi lệnh (busy) ⇒ «Xoá nháp» và «Kiểm tra» bị khoá', async () => {
+    const world = draftWith();
+    const dialog = await openForm(world, { id: 12 });
+    dialog.busy = true;
+    assert.equal(deleteAction(dialog).disabled, true);
+    assert.equal(dialog.headerActions.find((a) => a.label === VALIDATE_LABEL).disabled, true);
+  });
+
+  it('lập mới (chưa có nháp để xoá) ⇒ không có nút nào ở đầu hộp', async () => {
+    const world = createWorld();
+    const dialog = await openForm(world);
+    assert.deepEqual(dialog.headerActions, []);
+  });
+
+  it('bấm «Xoá nháp» ⇒ hỏi xác nhận; trả lời Huỷ ⇒ KHÔNG gọi lệnh xoá', async () => {
+    const world = draftWith();
+    world.confirm = false;
+    const dialog = await openForm(world, { id: 12 });
+    deleteAction(dialog).click();
+    await settle(10);
+    assert.equal(world.asked.length, 1, 'có hộp xác nhận');
+    assert.equal(calls(world, 'deleteDraft').length, 0);
+  });
+});
+
+describe('Nút ở đầu hộp nháp điều chỉnh (M10): «Xoá nháp» hiện thẳng', () => {
+  it('đủ quyền ⇒ «Kiểm tra» rồi «Xoá nháp», cả hai nút đứng riêng; «Xoá nháp» viền đỏ', async () => {
+    const dialog = await openAdjustment(adjustmentWorld());
+    const actions = dialog.headerActions;
+    const labels = actions.map((a) => a.label);
+    assert.ok(labels.indexOf(VALIDATE_LABEL) >= 0 && labels.indexOf(VALIDATE_LABEL) < labels.indexOf(DELETE_LABEL));
+    assert.equal(actions.find((a) => a.label === VALIDATE_LABEL).out, true);
+    const del = deleteAction(dialog);
+    assert.equal(del.out, true);
+    assert.equal(del.color, 'danger');
+    assert.equal(visible(del), true);
+    assert.equal(del.disabled, false);
+  });
+
+  it('Lịch sử vẫn nằm trong menu ⋮ và đứng trước «Xoá nháp»', async () => {
+    const dialog = await openAdjustment(adjustmentWorld());
+    dialog.dialogHeaderActions = [{ role: 'history', label: 'x', icon: 'history' }];
+    const actions = dialog.headerActions;
+    const history = actions.find((a) => a.label === 'e-invoice.history');
+    assert.equal(history.out, false);
+    const del = actions.find((x) => x.label === DELETE_LABEL);
+    assert.ok(actions.indexOf(history) < actions.indexOf(del), 'Lịch sử đứng trước Xoá nháp');
+    assert.equal(del.out, true);
+  });
+
+  it('thiếu quyền xoá ⇒ «Xoá nháp» ẩn, «Kiểm tra» còn; thiếu quyền lập ⇒ «Kiểm tra» ẩn, «Xoá nháp» còn', async () => {
+    const noDelete = only(await openAdjustment(adjustmentWorld()), 'create');
+    assert.equal(visible(deleteAction(noDelete)), false);
+    assert.equal(visible(noDelete.headerActions.find((a) => a.label === VALIDATE_LABEL)), true);
+    const noCreate = only(await openAdjustment(adjustmentWorld()), 'delete');
+    assert.equal(visible(deleteAction(noCreate)), true);
+    assert.equal(visible(noCreate.headerActions.find((a) => a.label === VALIDATE_LABEL)), false);
+  });
+
+  it('hoá đơn không còn là nháp ⇒ cả «Kiểm tra» lẫn «Xoá nháp» ẩn', async () => {
+    const dialog = await openAdjustment(adjustmentWorld({ status: model().EINVOICE_STATUS.Signed }));
+    assert.equal(visible(deleteAction(dialog)), false);
+    assert.equal(visible(dialog.headerActions.find((a) => a.label === VALIDATE_LABEL)), false);
+  });
+
+  it('đang gửi lệnh (busy) ⇒ «Xoá nháp» bị khoá', async () => {
+    const dialog = await openAdjustment(adjustmentWorld());
+    dialog.busy = true;
+    assert.equal(deleteAction(dialog).disabled, true);
+  });
+});
