@@ -298,7 +298,5 @@ screens:
 relations: []
 
 supportActions:
-  # SearchProducts (Stock): hộp «Phiếu nhập kho» MỚI không còn dùng (nạp mọi sản phẩm một lần qua StockReceipt/GetFormContext); api.yaml giữ endpoint chờ dev quyết bỏ [NEEDS CONFIRMATION]. Khai ở đây để gate «orphan» (C5) không đỏ; bỏ dòng này CÙNG lúc BE bỏ endpoint.
-  - { action: SearchProducts, purpose: "Endpoint tìm sản phẩm của hộp Nhập kho một sản phẩm cũ; không màn nào gọi — giữ chờ dev quyết bỏ (api.yaml)" }
   # GAP C38: gate đòi action tên ĐÚNG «Count» cho MỌI màn có hàng chip; M1 đếm Tình trạng qua CountInventory (tập dữ liệu khác M2 — sản phẩm, không phải dòng sổ). FE M1 nối countInventory; Count là đếm Loại của M2.
   - { action: Count, purpose: "Đếm chip 4 nhóm Nghiệp vụ của M2 (UI-12-02-3); khai thêm ở đây để M1 qua C38 — M1 thực gọi CountInventory (UI-12-01-2)" }

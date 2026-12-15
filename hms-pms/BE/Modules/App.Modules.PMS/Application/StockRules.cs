@@ -18,9 +18,6 @@ public static class StockRules
     /// <summary>Số kho tối đa trong một lần gọi VW-13 (R-12-01-10).</summary>
     public const int MaxWarehouseFilter = 100;
 
-    /// <summary>Trần mục của ô chọn sản phẩm [AI-PROPOSED].</summary>
-    public const int MaxLookupItems = 20;
-
     /// <summary><c>Transaction.Page</c> của giao dịch đã huỷ (R-12-05-22).</summary>
     public const int CancelledPage = 100;
 

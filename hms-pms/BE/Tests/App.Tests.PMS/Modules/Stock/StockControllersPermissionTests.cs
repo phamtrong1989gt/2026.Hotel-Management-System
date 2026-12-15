@@ -14,7 +14,6 @@ public sealed class StockControllersPermissionTests
         ["SearchPaged"] = "Index",
         ["Count"] = "Index",
         ["GetById"] = "Detail",
-        ["SearchProducts"] = "Index",
         ["GetFilterOptions"] = "Index",
         ["GetFormContext"] = "Index",
         ["SearchReconciliation"] = "Index",

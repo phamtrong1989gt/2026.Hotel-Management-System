@@ -10,7 +10,7 @@ import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  StockIntegrityIssueDTO, StockInventoryDTO, StockMovementDTO, StockMovementDetailDTO, StockProductOptionDTO, StockReconciliationDTO,
+  StockIntegrityIssueDTO, StockInventoryDTO, StockMovementDTO, StockMovementDetailDTO, StockReconciliationDTO,
 } from './stock.model';
 
 /** Một ô đếm chip (`StatusCountDTO<E>` của lõi: «Tất cả» đầu). */
@@ -49,16 +49,6 @@ export class StockService extends BaseCrudService<StockMovementDTO, never> {
   /** M3 — một dòng sổ kèm đơn vị tính (GET /GetById/{id}, quyền Detail). */
   movementDetail(id: number): Observable<ApiResponseData<StockMovementDetailDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<StockMovementDetailDTO>>(`${this.url}/GetById/${id}`));
-  }
-
-  /** Đường dẫn ô chọn sản phẩm (`ct-select-for-api` tự gắn `?key=`): chỉ sản phẩm theo dõi kho + đang dùng. */
-  get productSearchUrl(): string {
-    return this.url + '/SearchProducts';
-  }
-
-  /** Danh sách chọn BAN ĐẦU của ô sản phẩm (GET /SearchProducts không từ khoá, quyền Index): tối đa 20 sản phẩm theo Mã. */
-  searchProducts(): Observable<ApiResponseData<StockProductOptionDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StockProductOptionDTO[]>>(this.productSearchUrl));
   }
 
   /** Ngày hệ thống + danh sách kho (GET /GetFormContext, quyền Index). */

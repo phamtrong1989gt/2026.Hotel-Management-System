@@ -68,15 +68,6 @@ public class StockController : BaseController<StockMovement, IStockService>
     public async Task<APIResponse<StockMovementDetailDTO>> GetById(int id, CancellationToken ct)
         => await Service.GetById(id, ct);
 
-    /// <summary>Ô chọn sản phẩm của hộp Nhập kho.</summary>
-    /// <param name="model">Từ khoá.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Danh sách mục.</returns>
-    [AuthorizePermission("Index")]
-    [HttpGet("SearchProducts")]
-    public async Task<APIResponse<List<StockProductOptionDTO>>> SearchProducts([FromQuery] StockProductLookupCommand model, CancellationToken ct)
-        => await Service.SearchProducts(model, ct);
-
     /// <summary>Danh sách nạp sẵn của ô lọc M2 / M5 (Sản phẩm, Người ghi).</summary>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Mục ô lọc.</returns>

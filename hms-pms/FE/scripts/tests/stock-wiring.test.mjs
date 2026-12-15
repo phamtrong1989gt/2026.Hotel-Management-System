@@ -1,6 +1,6 @@
 // =============================================================================
 // stock-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module Kho #38: NỐI DÂY giữa component / mẫu HTML / service / route / i18n và hàm thuần, đối chiếu MÃ BE thật:
-//   (1) service ↔ api.yaml + StockController: đủ 11 endpoint CHỈ ĐỌC (sổ chỉ ghi thêm), KHÔNG Receive / GetStock / create / edit / delete / export;
+//   (1) service ↔ api.yaml + StockController: đủ 10 endpoint CHỈ ĐỌC (sổ chỉ ghi thêm), KHÔNG Receive / GetStock / SearchProducts / create / edit / delete / export;
 //   (2) quyền: StockController = Index · Detail = STOCK_ROLE_ACTIONS (quyền «Nhập kho» đã sang StockReceipt/Create — A-197); route `stock` = RouterLink; bốn route trỏ đúng component;
 //   (3) ô lọc `param` (lessons #23) ⊂ thuộc tính lệnh tìm của BE; khoá `<cột>_find` khớp lõi; chip M1 gọi CountInventory, chip M2 gọi Count;
 //   (4) «Nhập kho» ở Tồn kho / Sổ biến động mở hộp Phiếu nhập kho (#28) TẠI CHỖ qua `StockReceiptEntry` (dialog-xl, quyền StockReceipt/Create); dòng sổ có số phiếu nhập mở hộp xem phiếu (StockReceipt/Detail) — luồng lập / huỷ phiếu canh ở `stock-receipt-wiring.test.mjs`;
@@ -74,12 +74,13 @@ test('service: baseUrl + đủ endpoint của api.yaml ↔ StockController; lệ
   const apiYaml = raw(SPEC, 'api.yaml');
   const stockPart = apiYaml.slice(0, apiYaml.indexOf('\nextraControllers:'));
   const actions = [...stockPart.matchAll(/^\s+- action: (\w+)/gm)].map((x) => x[1]);
-  assert.equal(actions.length, 11, 'api.yaml khai 11 endpoint của controller Stock');
+  assert.equal(actions.length, 10, 'api.yaml khai 10 endpoint của controller Stock');
   const httpRoutes = [...controller.matchAll(/\[Http(?:Get|Post)\("(\w+)/g)].map((x) => x[1]);
   assert.deepEqual([...httpRoutes].sort(), [...actions].sort(), 'controller = api.yaml');
   for (const a of actions.filter((x) => x !== 'SearchPaged')) assert.ok((service + model).includes(`/${a}`), `service / model thiếu /${a}`);
   assert.match(service, /extends BaseCrudService</, 'SearchPaged lấy từ BaseCrudService');
-  assert.doesNotMatch(service, /\/(Receive|GetStock|Edit|Delete|Export|BatchDelete|Import|Create)\b/);
+  assert.doesNotMatch(service, /\/(Receive|SearchProducts|GetStock|Edit|Delete|Export|BatchDelete|Import|Create)\b/);
+  assert.doesNotMatch(service, /productSearchUrl|searchProducts/, 'ô chọn sản phẩm theo từ khoá đã bỏ (decisions #33)');
   assert.doesNotMatch(service, /applyMutationPipe|\.post</, 'controller Stock chỉ đọc — không còn lệnh ghi');
 });
 
@@ -167,7 +168,7 @@ test('M2 / M5 / M7: `param` của ô lọc ⊂ thuộc tính lệnh tìm của B
 
 test('DTO FE = DTO BE (đủ trường); enum FE = enum BE', () => {
   const dto = (f) => join(BE, 'Application', 'DTO', `${f}.cs`);
-  for (const name of ['StockInventoryDTO', 'StockMovementDTO', 'StockReconciliationDTO', 'StockIntegrityIssueDTO', 'StockProductOptionDTO', 'StockWarehouseOptionDTO', 'StockFormContextDTO']) {
+  for (const name of ['StockInventoryDTO', 'StockMovementDTO', 'StockReconciliationDTO', 'StockIntegrityIssueDTO', 'StockWarehouseOptionDTO', 'StockFormContextDTO']) {
     const fe = tsFields(name);
     for (const p of csProps(dto(name))) assert.ok(fe.includes(p), `${name} thiếu ${p}`);
   }

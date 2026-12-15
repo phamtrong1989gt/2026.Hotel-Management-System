@@ -47,14 +47,6 @@ root:
     response: StockMovementDetailDTO
     note: "M3 — một dòng sổ (mọi trường của StockMovementDTO, gồm Operation / TransactionId / StockCountId) kèm đơn vị tính (R-12-02 Xem một dòng). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
 
-  - action: SearchProducts
-    method: GET
-    route: SearchProducts
-    permission: Index
-    query: "StockProductLookupCommand"
-    response: List<StockProductOptionDTO>
-    note: "Ô chọn sản phẩm (UseWarehouse + Status true, tìm Mã / Tên, tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]). Hộp «Nhập kho» MỚI (StockReceipt) KHÔNG còn dùng — nó nạp mọi sản phẩm một lần qua StockReceipt/GetFormContext; giữ endpoint chờ dev quyết bỏ [NEEDS CONFIRMATION: bỏ SearchProducts + StockProductLookupCommand?]."
-
   - action: GetFilterOptions
     method: GET
     route: GetFilterOptions
@@ -152,9 +144,6 @@ commandVariants:
   StockMovementSearchPagedCommand:
     purpose: "Tham số M2: ProductId · WarehouseId · Type · Source · DateFrom · DateTo · OperationGroup · CreatedUser + phân trang"
     fields: [ProductId, WarehouseId, Type, Source, DateFrom, DateTo, OperationGroup, CreatedUser]
-  StockProductLookupCommand:
-    purpose: "Từ khoá tìm sản phẩm theo Mã / Tên (Key, tuỳ chọn)"
-    fields: [Key]
   StockReceiptSearchPagedCommand:
     purpose: "Tham số danh sách + đếm phiếu nhập (StockReceipt): Id · Status · CreatedUser · ProductId · WarehouseId (chuỗi Id nối phẩy, CommaSeparatedIntListBinder) · SupplierName · DateFrom · DateTo + phân trang"
     fields: [Id, Status, CreatedUser, ProductId, WarehouseId, SupplierName, DateFrom, DateTo]
@@ -187,7 +176,7 @@ dtoVariants:
     purpose: "Hộp M3: mọi trường StockMovementDTO + UnitName"
     fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, WarehouseId, WarehouseName, WarehouseActive, Type, Quantity, StockChange, IsAuto, ReferenceTransactionItemId, TransactionId, TransferId, StockReceiptId, Operation, StockCountId, Note, CreatedDate, CreatedUser, CreatedUserObject]
   StockProductOptionDTO:
-    purpose: "Một mục ô chọn sản phẩm"
+    purpose: "Một mục ô chọn sản phẩm (chỉ StockCount/SearchProducts trả về; DTO khai ở module Stock). Stock KHÔNG còn endpoint SearchProducts (decisions #33)"
     fields: [Id, Code, Name, DisplayName, UnitName]
   StockWarehouseOptionDTO:
     purpose: "Một kho của ô chọn / lọc"

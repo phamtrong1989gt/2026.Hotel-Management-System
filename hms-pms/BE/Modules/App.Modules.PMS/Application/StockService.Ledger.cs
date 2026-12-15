@@ -92,23 +92,6 @@ public partial class StockService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Chỉ sản phẩm <c>UseWarehouse</c> và <c>Status</c> true (R-12-03-3); tìm chứa Mã / Tên; tối đa 20 mục sắp theo Mã. [Side-effect] Chỉ đọc.</remarks>
-    public async Task<APIResponse<List<StockProductOptionDTO>>> SearchProducts(StockProductLookupCommand command, CancellationToken ct = default)
-    {
-        try
-        {
-            var key = (command.Key ?? string.Empty).Trim().ToLower();
-            var products = await _products.SearchTopAsync(
-                StockRules.MaxLookupItems,
-                x => x.Status && x.UseWarehouse && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
-                q => q.OrderBy(x => x.Code),
-                cancellationToken: ct);
-            return APIResponseWith<List<StockProductOptionDTO>>.StatusOk(await ToProductOptionsAsync(products, ct));
-        }
-        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StockProductOptionDTO>>(ex); }
-    }
-
-    /// <inheritdoc />
     /// <remarks>
     /// [Rule] Danh sách NẠP SẴN của ô lọc: mọi sản phẩm của khách sạn kể cả đã tắt theo dõi / ngừng (R-12-02-10; nhãn như ô lọc Chuyển kho) và các người ghi đã có dòng sổ (0 = «Hệ thống»). [Side-effect] Chỉ đọc.
     /// </remarks>
@@ -217,18 +200,5 @@ public partial class StockService
         if (values.Any(x => x is < 0 or > 255 || !Enum.IsDefined(typeof(EStockMovementType), (byte)x)))
             return null;
         return values.Select(x => (EStockMovementType)(byte)x).Distinct().ToList();
-    }
-
-    /// <summary>Mục ô chọn «Mã · Tên» (kèm tình trạng) + đơn vị tính (một truy vấn đơn vị).</summary>
-    private async Task<List<StockProductOptionDTO>> ToProductOptionsAsync(List<Product> products, CancellationToken ct)
-    {
-        var units = await UnitNamesAsync(products, ct);
-        return products
-            .Select(x => new StockProductOptionDTO
-            {
-                Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} · {x.Name}{StockTransferRules.ProductStateSuffix(x.Status, x.UseWarehouse)}",
-                UnitName = units.GetValueOrDefault(x.UnitId, string.Empty),
-            })
-            .ToList();
     }
 }

@@ -42,12 +42,6 @@ public interface IStockService : IService<StockMovement>
     /// <returns>Chi tiết dòng sổ.</returns>
     Task<APIResponse<StockMovementDetailDTO>> GetById(int id, CancellationToken ct = default);
 
-    /// <summary>Ô chọn sản phẩm đang theo dõi kho (UseWarehouse + Status true).</summary>
-    /// <param name="command">Từ khoá.</param>
-    /// <param name="ct">Token huỷ.</param>
-    /// <returns>Tối đa 20 mục.</returns>
-    Task<APIResponse<List<StockProductOptionDTO>>> SearchProducts(StockProductLookupCommand command, CancellationToken ct = default);
-
     /// <summary>Danh sách nạp sẵn của ô lọc M2 / M5: mọi sản phẩm của khách sạn (R-12-02-10) và người ghi.</summary>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Mục ô lọc.</returns>

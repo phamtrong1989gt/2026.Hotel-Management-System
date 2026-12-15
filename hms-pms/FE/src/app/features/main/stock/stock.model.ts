@@ -94,15 +94,6 @@ export interface StockMovementDetailDTO extends StockMovementDTO {
   unitName: string;
 }
 
-/** Một mục ô chọn sản phẩm (StockProductOptionDTO). */
-export interface StockProductOptionDTO {
-  id: number;
-  code: string;
-  name: string;
-  displayName: string;
-  unitName: string;
-}
-
 /** Một kho của ô chọn / lọc (StockWarehouseOptionDTO). */
 export interface StockWarehouseOptionDTO {
   id: number;
