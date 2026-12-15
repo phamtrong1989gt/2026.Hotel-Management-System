@@ -31,6 +31,8 @@ const page = read(DIR, 'einvoice-provider.component.ts');
 const pageHtml = read(DIR, 'einvoice-provider.component.html');
 const form = read(DIR, 'form', 'einvoice-provider-form.component.ts');
 const formHtml = read(DIR, 'form', 'einvoice-provider-form.component.html');
+const credentials = read(DIR, 'form', 'einvoice-provider-credentials.component.ts');
+const credentialsHtml = read(DIR, 'form', 'einvoice-provider-credentials.component.html');
 const capability = read(DIR, 'capability', 'einvoice-provider-capability.component.ts');
 const capabilityHtml = read(DIR, 'capability', 'einvoice-provider-capability.component.html');
 const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
@@ -72,7 +74,9 @@ test('không rò khoá: module không ghi console, không ghi kho trình duyệt
   }
   assert.match(form, /this\.intent\.next\(providerFingerprint\(draft, this\.prefilledFrom\)\)/);
   assert.match(form, /this\.prefilledFrom = detail \? null : nowMinute\(new Date\(\)\);/);
-  assert.match(form, /effectiveFrom: detail\?\.effectiveFrom \?\? this\.prefilledFrom,/);
+  // Ô ngày giờ CHỈ đọc chuỗi ISO có «T»: dạng dấu cách của nowMinute hiện TRỐNG (F-1) ⇒ đổi dạng khi gán; dấu ý định so theo phút nên không đổi.
+  assert.match(form, /effectiveFrom: toPickerMoment\(detail\?\.effectiveFrom \?\? this\.prefilledFrom\),/);
+  assert.match(form, /effectiveTo: toPickerMoment\(detail\?\.effectiveTo\),/);
   assert.equal([...form.matchAll(/nowMinute\(/g)].length, 1, 'giá trị điền sẵn và mốc so dấu phải là một');
   assert.equal([...form.matchAll(/intent\.next\(/g)].length, 1);
   const print = body(util, 'export function providerFingerprint(');
@@ -85,12 +89,14 @@ test('ô khoá luôn mở trống: đổ chi tiết đặt apiSecret = null; kh�
   assert.match(body(form, 'private apply(detail'), /apiSecret: null,/);
   assert.doesNotMatch(form, /detail\??\.apiSecret/);
   assert.doesNotMatch(model.slice(model.indexOf('interface EInvoiceProviderConfigDTO'), model.indexOf('interface EInvoiceProviderAdapterKeyDTO')), /apiSecret|\bvalue\b/);
-  assert.match(formHtml, /<ct-field type="password" \[options\]="controlOptions\.apiSecret"/);
+  // Tên đăng nhập, Khoá và khoá riêng nằm trong MỘT bảng (khối «Tài khoản và khoá»): ô mật khẩu cho `secret`, ô chữ tắt tự điền cho còn lại.
+  assert.match(credentialsHtml, /<ct-field class="mb-0 g-w-100" type="password" size="sm" \[options\]="row\.options" autocomplete="off" \/>/);
+  assert.match(credentialsHtml, /<ct-field class="mb-0 g-w-100" type="text" size="sm" \[options\]="row\.options" autocomplete="off" \/>/);
   assert.match(formHtml, /<form [^>]*autocomplete="off"/);
-  assert.match(formHtml, /@if \(secretKeepable && !cleared\.has\('apiSecret'\)\)/, 'câu «để trống để giữ» chỉ khi thật có khoá để giữ');
-  assert.match(form, /get secretKeepable\(\): boolean \{ return !!this\.detail\?\.hasApiSecret && storedValuesCount\(this\.detail, this\.providerCode\); \}/);
-  assert.match(formHtml, /\[options\]="controlOptions\.apiUsername" autocomplete="off"/);
-  assert.match(formHtml, /\[options\]="controlOptions\[keyControl\(field\.keyName\)\]" autocomplete="off"/);
+  assert.match(formHtml, /<app-einvoice-provider-credentials \[rows\]="rows" \(clear\)="toggleClear\(\$event\)" \/>/);
+  // Một dòng chú dưới bảng thay «để trống để giữ» từng ô: chỉ khi Sửa VÀ có dòng đã đặt / đã khoá (không hiện khi thật không có khoá để giữ).
+  assert.match(formHtml, /@else if \(isEdit && anyStored\) \{\s*<p[^>]*>\{\{ 'einvoice-provider\.credHint' \| translate \}\}<\/p>/);
+  assert.match(form, /get anyStored\(\): boolean \{ return this\.rows\.some\(\(r\) => r\.status === 'set' \|\| r\.status === 'locked'\); \}/);
   const password = raw(CORE, 'ui', 'forms', 'ct-password', 'ct-password.component.ts') + raw(CORE, 'ui', 'forms', 'ct-password', 'ct-password.component.html').toString();
   assert.match(password, /new-password/);
 });
@@ -140,6 +146,8 @@ test('hộp: Sửa dựng thân lệnh từ bản chi tiết đang mở (mốc �
 
 test('hộp: khoá form khi lưu / nạp mà không mất chữ; Lưu chặn khi chưa sẵn sàng; không Xoá, không «Lưu và thêm mới»; đổi vai trò thì đóng', () => {
   assert.match(formHtml, /\[attr\.inert\]="saving \|\| state === 'loading' \? '' : null"/);
+  // F-2: vòng quay «đang nạp» chỉ khi ĐANG nạp (nạp hỏng thì khung lỗi + «Thử lại» phải bấm được); nạp hỏng chỉ còn nút Đóng.
+  assert.match(formHtml, /\[readonly\]="state === 'failed'" \[loading\]="state === 'loading'"/);
   assert.match(form, /if \(this\.state !== 'ready' \|\| !this\.form\.valid\) return this\.errorResult/);
   assert.match(formHtml, /\[hideSaveNew\]="true"/);
   assert.match(formHtml, /\[roleEdit\]="isEdit \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
@@ -151,9 +159,34 @@ test('hộp: khoá form khi lưu / nạp mà không mất chữ; Lưu chặn khi
 test('hộp: ô của form phẳng; ô chọn môi trường không chọn sẵn; ô «Hiệu lực đến» và công tắc chỉ khi sửa; ô bị khoá theo lockedFields', () => {
   assert.match(form, /environmentLabel: \[null, \[Validators\.required\]\]/);
   // Đợt 5: «Hiệu lực đến» và công tắc «Đang hoạt động» xuống nhóm «Tuỳ chọn khác», nhóm chỉ vẽ khi Sửa.
-  assert.match(formHtml, /@if \(isEdit\) \{\s*<section class="g-fg">\s*<h3[^\n]*einvoice-provider\.sectionOther[\s\S]*?<ct-field type="datetime" \[options\]="controlOptions\.effectiveTo"[\s\S]*?<ct-field type="toggle" \[options\]="controlOptions\.isActive"/);
+  assert.match(formHtml, /@if \(isEdit\) \{\s*<section class="g-fg">\s*<h3[^\n]*einvoice-provider\.sectionOther[\s\S]*?<ct-field type="datetime" \[options\]="controlOptions\.effectiveTo"[\s\S]*?<ct-field class="g-col-2" type="toggle" \[options\]="controlOptions\.isActive"/);
   assert.match(body(form, 'private rebuildKeys(): void'), /lockedControls\(this\.detail\?\.lockedFields\)\) this\.form\.get\(name\)\?\.disable/);
   assert.match(body(form, 'private rebuildOptions(): void'), /disabled: this\.form\.get\(name\)!\.disabled/);
+});
+
+test('hộp: bảng «Tài khoản và khoá» — dòng theo thứ tự Tên đăng nhập → Khoá → khoá riêng; bảng truyền trackBy; trạng thái cạnh ô, nút «Xoá giá trị» ngay dòng; ô khoá khi đã dùng có biểu tượng khoá', () => {
+  const rebuild = body(form, 'private rebuildOptions(): void');
+  const rows = rebuild.slice(rebuild.indexOf('this.rows = ['));
+  before(rows, "key: 'apiUsername'", "key: 'apiSecret'");
+  before(rows, "key: 'apiSecret'", 'this.fields.map(');
+  assert.match(rows, /status: credentialStatus\(\{ storedCounts: counts, isSet: secretSet, locked: false, cleared: this\.cleared\.has\('apiSecret'\) \}\)/);
+  assert.match(rows, /status: credentialStatus\(\{ storedCounts: counts, isSet: field\.isSet, locked: field\.locked, cleared: this\.cleared\.has\(name\) \}\)/);
+  assert.match(rows, /canClear: canClearSecret\(this\.detail, this\.adapter, this\.providerCode\)/);
+  assert.match(rows, /canClear: field\.canClear/);
+  // Ô trong bảng không nhãn (tên mục ở cột «Mục»); ô ngoài bảng giữ nhãn và dấu *.
+  assert.match(rebuild, /label: inTable \? '' : `\$\{this\.modulePrefix\}\.\$\{name\}`, required: !inTable && !!required\[name\]/);
+  // Bảng ô nhập phải truyền trackBy theo tên control (mặc định theo số thứ tự ⇒ dựng lại / đổi nhà cung cấp ghi nhầm dòng).
+  assert.match(credentialsHtml, /<g-simple-table \[columns\]="columns" \[rows\]="rows\(\)" \[trackBy\]="track" caption="einvoice-provider\.groupCredentials" dense fixed>/);
+  assert.match(credentials, /readonly track = \(_index: number, row: CredentialRow\): string => row\.key;/);
+  assert.match(credentialsHtml, /\(click\)="clear\.emit\(row\)"/);
+  assert.match(body(form, 'toggleClear(row: CredentialRow): void'), /const name = row\.key;/);
+  assert.match(formHtml, /\[suffixIcon\]="lockIcon\('templateNo'\)"[^>]*\[suffixTooltip\]="'einvoice-provider\.credLocked' \| translate"/);
+  assert.match(formHtml, /\[suffixIcon\]="lockIcon\('seriesSymbol'\)"[^>]*\[suffixTooltip\]="'einvoice-provider\.credLocked' \| translate"/);
+  assert.match(form, /lockIcon\(control: string\): string \{ return lockedControls\(this\.detail\?\.lockedFields\)\.includes\(control\) \? 'lock' : ''; \}/);
+  // Câu giải thích Môi trường / https đi vào ⓘ cạnh nhãn, không còn dòng chú dưới ô.
+  assert.match(formHtml, /\[labelTooltip\]="'einvoice-provider\.environmentNote' \| translate"/);
+  assert.match(formHtml, /\[labelTooltip\]="'einvoice-provider\.endpointNote' \| translate"/);
+  assert.doesNotMatch(formHtml, /\[note\]=/);
 });
 
 test('hộp: bộ giả lập theo Môi trường (decisions #33) — đổi Môi trường dựng lại mục Nhà cung cấp; giả lập + Thật ⇒ xoá chọn, báo dưới ô bằng khoá riêng; ô đang khoá thì giữ; lỗi máy chủ EnvironmentLabel về ô Môi trường', () => {
@@ -207,7 +240,8 @@ test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; b
   assert.match(body(page, 'override ngOnInit()'), /super\.ngOnInit\(\);[\s\S]*this\.searchPage\(\);[\s\S]*this\.loadOverview\(\);/);
   // Thứ tự thẻ: Nhà cung cấp → Thiết lập → Nguồn tra cứu MST → Bộ chuyển đổi (chỉ xem, đứng cuối).
   before(pageHtml, 'einvoice-provider.cardProvider', 'einvoice-provider.cardSetting');
-  before(pageHtml, 'einvoice-provider.cardSetting', 'einvoice-provider.cardAdapters');
+  before(pageHtml, 'einvoice-provider.cardSetting', '<app-e-invoice-tax-lookup-source-card');
+  before(pageHtml, '<app-e-invoice-tax-lookup-source-card', 'einvoice-provider.cardAdapters');
   // Hai cột chữ dài của bộ chuyển đổi xuống dòng, không cắt «…».
   const adapterBlock = page.slice(page.indexOf('readonly adapterColumns'), page.indexOf('readonly trackAdapter'));
   assert.doesNotMatch(adapterBlock, /ellipsis/);

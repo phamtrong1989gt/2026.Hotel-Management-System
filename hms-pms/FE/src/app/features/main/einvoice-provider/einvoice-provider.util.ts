@@ -48,6 +48,15 @@ export function nowMinute(now: Date): string {
   return momentValue(new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0)) as string;
 }
 
+/**
+ * Giá trị gán vào ô «ct-datetime»: ô CHỈ đọc chuỗi ISO có «T» («yyyy-MM-ddTHH:mm:ss»); chuỗi dùng dấu cách hiện TRỐNG. Trống ⇒ null; đã có «T» ⇒ giữ nguyên.
+ * Chỉ đổi dạng chuỗi để ô hiện đúng — phút và giây giữ nguyên; `minuteOf` / `momentValue` đọc được cả hai dạng nên dấu ý định (R-09-04-33) không đổi.
+ */
+export function toPickerMoment(v: unknown): string | null {
+  const text = momentValue(v);
+  return text === null ? null : text.replace(' ', 'T');
+}
+
 /** «Hiệu lực đến» phải sau «Hiệu lực từ»; thiếu một đầu ⇒ hợp lệ. */
 export function isRangeInvalid(from: unknown, to: unknown): boolean {
   const a = minuteOf(from);
@@ -137,6 +146,19 @@ export function prefillOf(field: KeyFieldState, storedCounts: boolean): string |
 /** Có cho nút «Xoá giá trị» của khoá bí mật: sửa, còn tính giá trị cũ, đã đặt và bộ không bắt buộc (R-09-04-9). */
 export function canClearSecret(detail: EInvoiceProviderConfigDetailDTO | null, adapter: EInvoiceProviderAdapterDTO | null, providerCode: unknown): boolean {
   return storedValuesCount(detail, providerCode) && !!detail!.hasApiSecret && !(adapter?.requiresSecret ?? detail!.requiresSecret);
+}
+
+/** Trạng thái cạnh một dòng của bảng «Tài khoản và khoá»: «Chưa có gì để so» (hộp Thêm / đổi nhà cung cấp) · «Sẽ xoá khi lưu» · «Đã có hoá đơn» · «Đã đặt» · «Chưa đặt». */
+export type CredentialStatus = 'none' | 'set' | 'notSet' | 'willClear' | 'locked';
+
+/**
+ * Trạng thái của MỘT dòng khoá: đã bấm «Xoá giá trị» ⇒ `willClear`; giá trị cũ không còn tính (hộp Thêm / đổi nhà cung cấp) ⇒ `none` (không hiện «Chưa đặt» từng dòng — UI-09-04-13);
+ * còn tính thì ô bị khoá vì hoá đơn đã dùng ⇒ `locked`, đã đặt ⇒ `set`, còn lại ⇒ `notSet`.
+ */
+export function credentialStatus(state: { storedCounts: boolean; isSet: boolean; locked: boolean; cleared: boolean }): CredentialStatus {
+  if (state.cleared) return 'willClear';
+  if (!state.storedCounts) return 'none';
+  return state.locked ? 'locked' : state.isSet ? 'set' : 'notSet';
 }
 
 /** Control bị khoá theo `lockedFields` của máy chủ (R-09-04-16): tên thuộc tính lệnh ⇒ tên control; khoá riêng `AccountTaxCode` ⇒ `key_AccountTaxCode`. */

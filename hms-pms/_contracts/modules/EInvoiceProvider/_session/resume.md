@@ -27,6 +27,7 @@
 ## Việc kế tiếp
 
 - **UI M1 (decisions #41, 2026-12-15): XONG** — màn thật theo bố cục A đã dựng, bản mẫu đã xoá, spec đã đồng bộ. Còn mở: M2 hộp Thêm/Sửa + hộp Bảng khả năng chưa đụng (ui-debt.md); thẻ MST báo 404 tới khi dev build lại BE (controller EInvoiceTaxLookup viết sau lần build 14/12 23:59) và chạy sso-126 / sso-127.
+- **UI M2 (decisions #43, 2026-12-15): XONG** — dev «chốt UI, dựng hộp thật đi»: hộp Thêm/Sửa thật theo bố cục «Bảng tài khoản và khoá» (`form/einvoice-provider-credentials.component.{ts,html}` + HTML hộp ba nhóm); bản mẫu `features/sample/einvoice-provider-form`, dòng route và khối i18n `sample` đã xoá. Sửa kèm F-1 («Hiệu lực từ» hộp Thêm hiện giờ hiện tại, `toPickerMoment`), F-2 (nạp hỏng chỉ còn nút Đóng, khung lỗi bấm được), UI-09-04-16 (`usedNote`). Spec đã đồng bộ (screens.yaml M2, F-09-04 UI-09-04-13…16, ui-debt). Ảnh tự soi `.local/ui-snap/20261215-1655…-1701`, `--probe-form` XANH. CHỜ dev xem hộp thật; còn nợ UI: hộp Bảng khả năng.
 
 - Điều phối: chạy `npm run i18n:build` + `npm run check`, ghi dòng lịch sử A-145. Coder: chạy sso-089, cấp quyền, dựng FE và xem hai màn (thử: đổi khách sạn lúc đang Lưu thiết lập; hai người sửa cùng một ánh xạ mức thuế).
 

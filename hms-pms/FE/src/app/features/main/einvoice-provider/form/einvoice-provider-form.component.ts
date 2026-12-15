@@ -3,6 +3,7 @@
 // không vào kho trình duyệt (dấu nội dung chỉ ghi VIỆC làm với khoá), URL, log hay câu thông báo.
 // `requestId` (R-09-04-33): `RequestIntent` theo người dùng + khách sạn + việc (thêm / sửa dòng). Sửa luôn gửi `expectedIsActive` / `expectedEffectiveTo` của bản chi tiết đang mở (dòng bị đóng giữa chừng ⇒ ERR-STATE).
 // Máy chủ đòi xác nhận (CONFIRM_CLOSE_REQUIRED / REMOVE_VALUE_CONFIRM_REQUIRED) ⇒ hộp M3 / M4 rồi gửi lại. Đang lưu / nạp ⇒ form `inert`.
+// BỐ CỤC (dev chốt UI 2026-12-15, ui-design.md): ① Nhà cung cấp (lưới 4 cột) → ② «Tài khoản và khoá» — tên đăng nhập, khoá và khoá riêng gom MỘT bảng gọn, trạng thái cạnh ô (`rows`) → ③ Tuỳ chọn khác (chỉ khi Sửa).
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,10 +25,12 @@ import {
 } from '../einvoice-provider.model';
 import { EInvoiceProviderService } from '../einvoice-provider.service';
 import {
-  KeyFieldState, adapterOf, buildCreatePayload, buildEditPayload, canClearSecret, carriesSecret, displayMoment, isProviderAllowed, isRangeInvalid, isSecretMissing, keyControlName, keyFields,
-  lockedControls, matchesItem, nowMinute, prefillOf, providerFingerprint, providerOptions, serverFieldControl, storedValuesCount, textOf,
+  KeyFieldState, adapterOf, buildCreatePayload, buildEditPayload, canClearSecret, carriesSecret, credentialStatus, displayMoment, isProviderAllowed, isRangeInvalid, isSecretMissing, keyControlName, keyFields,
+  lockedControls, matchesItem, nowMinute, prefillOf, providerFingerprint, providerOptions, serverFieldControl, storedValuesCount, textOf, toPickerMoment,
 } from '../einvoice-provider.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { EInvoiceProviderCredentialsComponent } from './einvoice-provider-credentials.component';
+import type { CredentialRow } from './einvoice-provider-credentials.component';
 
 /** Dữ liệu mở hộp: `dto` = dòng lưới khi sửa; `onRecorded` = nạp lại lưới khi máy chủ báo lần trước đã ghi. */
 export interface EInvoiceProviderFormData {
@@ -50,7 +53,7 @@ const notBlank: ValidatorFn = (c: AbstractControl) => (textOf(c.value) === '' ? 
 @Component({
   selector: 'app-einvoice-provider-form',
   templateUrl: './einvoice-provider-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, EInvoiceProviderCredentialsComponent],
   providers: [EInvoiceProviderService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -66,6 +69,8 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
   detail: EInvoiceProviderConfigDetailDTO | null = null;
   /** Ô khoá riêng của nhà cung cấp đang chọn. */
   fields: KeyFieldState[] = [];
+  /** Các dòng của bảng «Tài khoản và khoá»: Tên đăng nhập, Khoá, rồi từng khoá riêng của nhà cung cấp (dựng lại cùng `controlOptions`). */
+  rows: CredentialRow[] = [];
   /** Control đã bấm «Xoá giá trị». */
   readonly cleared = new Set<string>();
   providerChoices: { id: string; name: string }[] = [];
@@ -121,11 +126,11 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     return row ? this.t('editTitle', { provider: row.providerCode, template: row.templateNo, series: row.seriesSymbol }) : this.t('createTitle');
   }
 
-  /** Có khoá bí mật đang dùng mà để trống sẽ giữ (sửa, không đổi nhà cung cấp, đã đặt). */
-  get secretKeepable(): boolean { return !!this.detail?.hasApiSecret && storedValuesCount(this.detail, this.providerCode); }
+  /** Có dòng đã đặt hoặc đã khoá (sửa, không đổi nhà cung cấp) ⇒ hiện chú «để trống là giữ nguyên» dưới bảng (UI-09-04-15). */
+  get anyStored(): boolean { return this.rows.some((r) => r.status === 'set' || r.status === 'locked'); }
 
-  /** Nút «Xoá giá trị» của khoá bí mật. */
-  get secretClearable(): boolean { return canClearSecret(this.detail, this.adapter, this.providerCode); }
+  /** Biểu tượng khoá cuối ô chữ bị khoá khi dòng đã dùng (R-09-04-16): theme lõi tô ô khoá giống ô nhập được, nên cách của lõi là `suffixIcon` + `suffixTooltip`. */
+  lockIcon(control: string): string { return lockedControls(this.detail?.lockedFields).includes(control) ? 'lock' : ''; }
 
   /** Dựng ô chọn, nối đổi nhà cung cấp / «Hiệu lực từ» rồi nạp dữ liệu hộp. */
   ngOnInit(): void {
@@ -182,8 +187,9 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     });
   }
 
-  /** «Xoá giá trị» / «Hoàn tác» của một ô khoá: đánh dấu thì ô khoá lại và gửi "" khi lưu. */
-  toggleClear(name: string): void {
+  /** «Xoá giá trị» / «Hoàn tác» của một dòng khoá: đánh dấu thì ô khoá lại và gửi "" khi lưu. */
+  toggleClear(row: CredentialRow): void {
+    const name = row.key;
     const control = this.form.get(name);
     if (!control) return;
     if (this.cleared.has(name)) {
@@ -202,14 +208,6 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
   clearEffectiveTo(): void {
     this.form.get('effectiveTo')!.setValue(null);
     this.form.markAsDirty();
-  }
-
-  /** Trạng thái cạnh ô khoá: «Sẽ xoá khi lưu» · «Đã đặt» (+ để trống để giữ) · «Chưa đặt». */
-  secretStatus(name: string): string {
-    if (this.cleared.has(name)) return this.t('willClear');
-    const counts = storedValuesCount(this.detail, this.providerCode);
-    const set = name === 'apiSecret' ? !!this.detail?.hasApiSecret : !!this.fields.find((f) => keyControlName(f.keyName) === name)?.isSet;
-    return counts && set ? this.t('isSet') : this.t('notSet');
   }
 
   /** Lưu chuẩn của hộp cho `g-dialog-footer`. */
@@ -316,8 +314,8 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
       apiEndpoint: detail?.apiEndpoint ?? null,
       apiUsername: detail?.apiUsername ?? null,
       apiSecret: null,
-      effectiveFrom: detail?.effectiveFrom ?? this.prefilledFrom,
-      effectiveTo: detail?.effectiveTo ?? null,
+      effectiveFrom: toPickerMoment(detail?.effectiveFrom ?? this.prefilledFrom),   // ô ngày giờ chỉ đọc chuỗi ISO có «T»: dạng dấu cách hiện TRỐNG
+      effectiveTo: toPickerMoment(detail?.effectiveTo),
       isActive: detail?.isActive ?? true,
     }, { emitEvent: false });
     this.rebuildKeys();
@@ -398,24 +396,48 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     });
   }
 
-  /** Tuỳ chọn của mọi ô: dấu * chỉ khi để trống là thiếu; `disabled` chép từ control (control của lõi tự bật lại nếu tuỳ chọn không khai). */
+  /**
+   * Tuỳ chọn của mọi ô + các dòng của bảng khoá. Dấu * chỉ khi để trống là thiếu; `disabled` chép từ control (control của lõi tự bật lại nếu tuỳ chọn không khai).
+   * Ô trong bảng KHÔNG nhãn (tên mục nằm ở cột «Mục», dấu * ở đó) nên không đặt `required` cho ô.
+   */
   private rebuildOptions(): void {
     const counts = storedValuesCount(this.detail, this.providerCode);
+    const secretSet = counts && !!this.detail?.hasApiSecret;
     const required: Record<string, boolean> = {
       providerCode: true, environmentLabel: true, templateNo: true, seriesSymbol: true, apiEndpoint: true, effectiveFrom: true,
       apiUsername: !!this.adapter?.requiresUsername,
-      apiSecret: !!this.adapter?.requiresSecret && !(counts && !!this.detail?.hasApiSecret),
+      apiSecret: !!this.adapter?.requiresSecret && !secretSet,
     };
     for (const field of this.fields) required[keyControlName(field.keyName)] = field.required && !field.locked && !(counts && field.isSet);
     const options: Record<string, ControlOptions> = {};
     for (const name of Object.keys(this.form.controls)) {
-      const key = this.fields.find((f) => keyControlName(f.keyName) === name)?.keyName;
+      const inTable = name === 'apiUsername' || name === 'apiSecret' || name.startsWith(keyControlName(''));
+      const isKey = name.startsWith(keyControlName(''));
       options[name] = new ControlOptions({
-        form: this.form, key: name, label: key ?? `${this.modulePrefix}.${name}`, required: !!required[name], disabled: this.form.get(name)!.disabled,
-        maxLength: key ? EINVOICE_PROVIDER_MAX.keyValue : (EINVOICE_PROVIDER_MAX as Record<string, number>)[name],
+        form: this.form, key: name, label: inTable ? '' : `${this.modulePrefix}.${name}`, required: !inTable && !!required[name], disabled: this.form.get(name)!.disabled,
+        maxLength: isKey ? EINVOICE_PROVIDER_MAX.keyValue : (EINVOICE_PROVIDER_MAX as Record<string, number>)[name],   // chặn gõ quá dài (ô mật khẩu của lõi bỏ qua, validator báo)
       });
     }
     this.controlOptions = options;
+    this.rows = [
+      {
+        key: 'apiUsername', label: this.t('apiUsername'), required: required['apiUsername'], secret: false, options: options['apiUsername'],
+        status: 'none', canClear: false,
+      },
+      {
+        key: 'apiSecret', label: this.t('apiSecret'), required: required['apiSecret'], secret: true, options: options['apiSecret'],
+        status: credentialStatus({ storedCounts: counts, isSet: secretSet, locked: false, cleared: this.cleared.has('apiSecret') }),
+        canClear: canClearSecret(this.detail, this.adapter, this.providerCode),
+      },
+      ...this.fields.map((field): CredentialRow => {
+        const name = keyControlName(field.keyName);
+        return {
+          key: name, label: field.keyName, required: required[name], secret: false, options: options[name],
+          status: credentialStatus({ storedCounts: counts, isSet: field.isSet, locked: field.locked, cleared: this.cleared.has(name) }),
+          canClear: field.canClear,
+        };
+      }),
+    ];
   }
 
   /** Xoá giá trị khoá khỏi form (sau khi lưu xong và khi đóng hộp). */

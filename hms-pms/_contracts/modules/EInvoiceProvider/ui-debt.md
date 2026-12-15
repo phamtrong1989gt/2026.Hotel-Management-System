@@ -11,15 +11,16 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| M2 — Hộp thêm / sửa cấu hình nhà cung cấp | form-dialog `dialog-lg` | 9 ô chung + tới 5 khoá riêng đổi theo nhà cung cấp · 3 nhóm (Kết nối · Khoá riêng · Tuỳ chọn khác khi Sửa) · ô phụ thuộc: khoá ô khi dòng đã dùng, trạng thái «Đã đặt» / «Xoá giá trị» · 0 lưới con | ô phụ thuộc, ≥ 5 ô và ≥ 2 nhóm | `FE/src/app/features/main/einvoice-provider/form/einvoice-provider-form.component.{ts,html}` |
+| Hộp Bảng khả năng (M5 / M6) | detail-dialog `dialog-xl` chỉ đọc | bảng hai cột (mục · khai báo) 20 mục · 1 nhóm · 0 ô nhập — CHƯA đo, đo khi trả nợ | — | `FE/src/app/features/main/einvoice-provider/capability/einvoice-provider-capability.component.{ts,html}` |
 
-> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). Còn nợ: M2 và hộp Bảng khả năng.
+> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). **M2 đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp thật đi», decisions #43; hộp thật dựng theo `ui-design.md`, bản mẫu đã xoá). Còn nợ: hộp Bảng khả năng.
+> M2 (đã trả): trạng thái «Đã đặt» / «Chưa đặt» nay nằm CẠNH ô (cột Trạng thái của bảng «Tài khoản và khoá»); khoá theo `dataType` (hiện chỉ có khoá chữ) và lỗi máy chủ của ô chọn / ngày giờ (mục 3, 4 bên dưới) giữ nguyên.
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
 Ghi 2026-11-28 sau lượt FE; chưa xem trên trình duyệt.
 1. M1 thẻ Thiết lập: dòng «Cập nhật lần cuối» không có «bởi [tên]» — hợp đồng chỉ trả `updatedUser` (Id), không trả tên.
 2. M1 thẻ Bộ chuyển đổi: cột «Kiểu phát hành» và «Xem file hoá đơn» vẫn là câu mô tả khả năng (1) / (20) (nay xuống dòng, không cắt «…») thay vì «một bước / hai bước», «Có / Không» — bảng khả năng không có cờ cấu trúc cho hai mục này.
-3. M2: mọi khoá riêng là ô chữ (chưa dựng ô số / công tắc theo `dataType`; ba bộ hiện khai toàn khoá chữ). Trạng thái «Đã đặt» / «Chưa đặt» nằm ở ghi chú dưới ô, chưa cạnh ô.
+3. M2: mọi khoá riêng là ô chữ (chưa dựng ô số / công tắc theo `dataType`; ba bộ hiện khai toàn khoá chữ). (Trạng thái «Đã đặt» / «Chưa đặt» đã chuyển cạnh ô 2026-12-15.)
 4. M2: lỗi của máy chủ ở ô chọn và ô ngày giờ hiện ở ghi chú đầu hộp (control lõi không vẽ lỗi máy chủ dưới ô).
 5. M3: danh sách hoá đơn đã ký chưa phát hành là câu chữ trong hộp xác nhận của lõi, chưa phải `g-note` riêng cuộn được.
 6. Màn Ánh xạ mức thuế, xác nhận xoá: hộp xác nhận của `g-dialog-footer` (câu hỏi + hậu quả, nút «Đồng ý» / «Không», không tiêu đề riêng) thay cho `dialog-sm` có tiêu đề và nút «Xoá» / «Huỷ».

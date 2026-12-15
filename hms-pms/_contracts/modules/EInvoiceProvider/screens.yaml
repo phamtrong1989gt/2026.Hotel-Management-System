@@ -59,9 +59,11 @@ screens:
 
   # ─── M2: Hộp cấu hình (dialog-lg, một hộp thêm + sửa) ──────────────────────
   # Đầu hộp: tiêu đề «Thêm cấu hình nhà cung cấp» / «Sửa cấu hình [mã] · [Mẫu số] [Ký hiệu]», nút Lịch sử khi sửa. Dải thông tin khi dòng đã dùng.
-  # Ba nhóm (đợt 5, dev duyệt 2026-12-09 «ok duyệt, làm đi»: ô bắt buộc trước, ô ít dùng xuống cuối). Nhóm «Kết nối»: Nhà cung cấp* | Môi trường* (không chọn sẵn) → Mẫu số* | Ký hiệu* | Hiệu lực từ* (ngày giờ, điền sẵn hiện tại) → Địa chỉ kết nối* (cả hàng) → Tên đăng nhập | Khoá. Nhóm «Tuỳ chọn khác» (CHỈ khi sửa, đứng cuối, sau «Khoá riêng»): Hiệu lực đến (+ «Bỏ ngày kết thúc») | Đang hoạt động.
-  # Nhóm «Khoá riêng của [Nhà cung cấp]»: ô dựng ĐỘNG theo khoá của bộ chuyển đổi (GetAdapters + GetById.keys), nhãn = KeyName; ba bộ thật hiện toàn khoá chữ, SIMULATOR không có khoá riêng. Từ vựng khung không diễn đạt ô động nên khai một field `keys`.
-  # Ô khoá: trống kèm «Đã đặt» / «Chưa đặt»; nút «Xoá giá trị» khi được xoá; để trống gửi null (R-09-04-9). Thêm: điền sẵn defaultValue của khoá. Đổi nhà cung cấp ⇒ ô khoá riêng đổi theo, giá trị bộ cũ bỏ.
+  # Ba nhóm (dev chốt UI 2026-12-15 «chốt UI, dựng hộp thật đi» — bố cục «Bảng tài khoản và khoá», ui-design.md; trước đó đợt 5 2026-12-09: ô bắt buộc trước, ô ít dùng xuống cuối). Lưới 4 cột chung: hàng 50/50 → hàng 25/25/50 → hàng cả bề rộng.
+  # ① «Nhà cung cấp»: Nhà cung cấp* | Môi trường* (không chọn sẵn; câu giải thích ở ⓘ cạnh nhãn) → Mẫu số* | Ký hiệu* | Hiệu lực từ* (ngày giờ, điền sẵn hiện tại; Mẫu số / Ký hiệu khoá có biểu tượng khoá khi dòng đã dùng) → Địa chỉ kết nối* (cả hàng; ⓘ «Phải bắt đầu bằng https://»).
+  # ② «Tài khoản và khoá [của Nhà cung cấp]»: MỘT bảng gọn (cột Mục · Giá trị · Trạng thái), dòng Tên đăng nhập → Khoá (mật khẩu) → từng khoá riêng của bộ chuyển đổi (GetAdapters + GetById.keys, nhãn = KeyName; ba bộ thật hiện toàn khoá chữ, SIMULATOR không có khoá riêng). Từ vựng khung không diễn đạt bảng ô nhập động nên khai các field một dòng một ô, riêng `keys` = các dòng khoá riêng.
+  # ③ «Tuỳ chọn khác» (CHỈ khi sửa, đứng cuối): Hiệu lực đến (+ «Bỏ ngày kết thúc») | Đang hoạt động.
+  # Dòng của bảng: trạng thái cạnh ô — hộp Thêm / đổi nhà cung cấp KHÔNG hiện trạng thái (UI-09-04-13); hộp Sửa: «Đã đặt» · «Chưa đặt» · «Đã có hoá đơn» (khoá bị khoá); nút «Xoá giá trị» / «Hoàn tác» ngay dòng đó ⇒ «Sẽ xoá khi lưu». Một dòng chú dưới bảng («để trống để giữ», UI-09-04-15) khi Sửa và có khoá đã đặt. Ô khoá mở trống; để trống gửi null (R-09-04-9). Thêm: điền sẵn defaultValue của khoá. Đổi nhà cung cấp ⇒ dòng khoá riêng đổi theo, giá trị bộ cũ bỏ.
   # Danh sách ô «Nhà cung cấp» lấy từ GetAdapters (kèm mã đang lưu nếu mất bộ) — gồm cả SIMULATOR (#34, đứng cuối); FE lọc theo Môi trường (decisions #33): Môi trường = «Thật» ⇒ bỏ SIMULATOR khỏi danh sách; đang chọn SIMULATOR mà đổi sang «Thật» ⇒ xoá chọn, báo dưới ô Nhà cung cấp «simulatorRealCleared» (ô đang khoá theo LockedFields thì giữ); máy chủ vẫn chặn SIMULATOR_REAL_ENVIRONMENT (field EnvironmentLabel ⇒ lỗi dưới ô Môi trường). Ô «Môi trường»: hai mục cố định «Thử» / «Thật» do FE khai (chữ vi / en), không đọc categoryData.
   # Ô khoá theo LockedFields khi dòng đã dùng (R-09-04-16). Một RequestId mỗi ý định; giữ khi chưa rõ kết quả; mới sau OK / ERR-STATE (R-09-04-33). Dấu «chưa chạm Hiệu lực từ» là hằng mặc định (không mang phút điền sẵn).
   # Lỗi chặn của máy chủ ở ghi chú đầu thân; lỗi gắn field của ô chữ / ô mật khẩu / ô Môi trường hiện dưới ô. Chân hộp: Lưu · Đóng; Lưu chỉ khoá khi đang xử lý / thiếu quyền, ô còn lỗi thì bấm Lưu hiện đủ lỗi và nhảy tới ô sai đầu tiên. KHÔNG Xoá, KHÔNG «Lưu và thêm mới».
@@ -75,16 +77,17 @@ screens:
     uses: [GetById, GetAdapters, CreateEInvoiceProvider, Edit]
     nodes:
       - kind: form
-        title: "Kết nối"
+        title: "Nhà cung cấp"
         nodes:
           - [ { field: providerCode, control: select, key: providerOptions }, { field: environmentLabel, control: select, key: invoiceEnvironments } ]
           - [ { field: templateNo, control: text }, { field: seriesSymbol, control: text }, { field: effectiveFrom, control: datetime } ]
           - { field: apiEndpoint, control: text }
-          # apiSecret: MẬT KHẨU, chỉ đi vào (write-only); không có trong DTO đọc — đừng nối giá trị.
-          - [ { field: apiUsername, control: text }, { field: apiSecret, control: password } ]
       - kind: form
-        title: "Khoá riêng của nhà cung cấp"
+        title: "Tài khoản và khoá của nhà cung cấp"
         nodes:
+          - { field: apiUsername, control: text }
+          # apiSecret: MẬT KHẨU, chỉ đi vào (write-only); không có trong DTO đọc — đừng nối giá trị.
+          - { field: apiSecret, control: password }
           - { field: keys, control: text }
       - kind: form
         title: "Tuỳ chọn khác"

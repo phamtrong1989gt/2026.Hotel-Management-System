@@ -234,6 +234,37 @@ test('ngày giờ: so tới phút, «đến» phải sau «từ»; điền sẵn
   assert.equal(U.displayMoment(null), '');
 });
 
+test('ô ngày giờ chỉ đọc ISO có «T»: toPickerMoment đổi dạng dấu cách, giữ phút giây; dấu ý định (so theo phút) không đổi (F-1)', () => {
+  assert.equal(U.toPickerMoment('2026-11-28 09:07:00'), '2026-11-28T09:07:00');
+  assert.equal(U.toPickerMoment(U.nowMinute(new Date(2026, 10, 28, 9, 7, 45))), '2026-11-28T09:07:00', 'giá trị điền sẵn của hộp Thêm');
+  assert.equal(U.toPickerMoment('2026-11-01T08:00:00'), '2026-11-01T08:00:00', 'đã có «T» thì giữ nguyên (gọi lại không đổi gì)');
+  assert.equal(U.toPickerMoment(U.toPickerMoment('2026-11-28 09:07:00')), '2026-11-28T09:07:00');
+  assert.equal(U.toPickerMoment(null), null);
+  assert.equal(U.toPickerMoment(undefined), null);
+  assert.equal(U.toPickerMoment('   '), null);
+  const prefilled = U.nowMinute(new Date(2026, 10, 28, 9, 7, 45));
+  const create = { ...U.buildCreatePayload(raw({ effectiveFrom: U.toPickerMoment(prefilled) }), [], new Set(), 'x'), keys: [] };
+  const untouched = U.providerFingerprint(create, prefilled);
+  assert.equal(untouched, U.providerFingerprint({ ...create, effectiveFrom: prefilled }, prefilled), 'dạng «T» hay dấu cách đều là cùng ý định');
+  assert.ok(untouched.includes(U.PREFILLED_FROM), 'chưa đổi giá trị điền sẵn ⇒ dấu ghi hằng, không ghi phút mở hộp');
+});
+
+test('trạng thái cạnh dòng khoá: Thêm / đổi nhà cung cấp ⇒ không có (không «Chưa đặt» từng dòng); Sửa ⇒ Đã đặt · Chưa đặt · Đã có hoá đơn; bấm «Xoá giá trị» ⇒ Sẽ xoá khi lưu (UI-09-04-13)', () => {
+  const state = (over = {}) => U.credentialStatus({ storedCounts: true, isSet: false, locked: false, cleared: false, ...over });
+  assert.equal(state({ storedCounts: false }), 'none');
+  assert.equal(state({ storedCounts: false, isSet: true }), 'none', 'giá trị cũ không còn tính ⇒ không báo «Đã đặt»');
+  assert.equal(state({ isSet: true }), 'set');
+  assert.equal(state(), 'notSet');
+  assert.equal(state({ isSet: true, locked: true }), 'locked');
+  assert.equal(state({ isSet: true, cleared: true }), 'willClear');
+  assert.equal(state({ storedCounts: false, cleared: true }), 'willClear', 'đã bấm xoá thì luôn báo, kể cả khi vừa đổi cờ');
+  // Khớp việc dựng ô khoá: hộp Sửa cùng nhà cung cấp tính giá trị cũ, đổi nhà cung cấp thì không.
+  const d = detail();
+  const fields = U.keyFields(adapter(), d);
+  assert.deepEqual(fields.map((f) => state({ storedCounts: U.storedValuesCount(d, 'MINVOICE'), isSet: f.isSet, locked: f.locked })), ['set', 'locked'], 'AccountTaxCode của dòng đã dùng bị khoá');
+  assert.deepEqual(U.keyFields(adapter(), d).map((f) => state({ storedCounts: U.storedValuesCount(d, 'FAST'), isSet: f.isSet, locked: f.locked })), ['none', 'none']);
+});
+
 test('trạng thái hiệu lực trên lưới theo cờ máy chủ; dòng chưa tới giờ là «chưa hiệu lực», đã qua mà không hiệu lực là «đã đóng»', () => {
   const now = new Date(2026, 10, 28, 12, 0);
   const row = { isActive: true, isEffective: false, effectiveFrom: '2026-11-28T11:59:00' };

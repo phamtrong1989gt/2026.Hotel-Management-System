@@ -1,6 +1,7 @@
 <!-- form/einvoice-provider-form.component.html — M2 «Hộp cấu hình» (form-dialog lg, F-09-04 mục Giao diện M2; không SCSS riêng).
-     Dev duyệt UI/UX đợt 5 (2026-12-09): ô bắt buộc đứng trước ô tuỳ chọn (Mẫu số | Ký hiệu | Hiệu lực từ một hàng 3 cột; Tên đăng nhập | Khoá sau Địa chỉ kết nối); «Hiệu lực đến» và «Đang hoạt động» (chỉ khi Sửa) xuống «Tuỳ chọn khác».
-     Ba nhóm: «Kết nối», «Khoá riêng của [Nhà cung cấp]» và «Tuỳ chọn khác» (chỉ khi Sửa). Lỗi chặn của máy chủ ở ghi chú đầu thân (giữ mọi giá trị), lỗi theo ô dưới ô; Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi đầu. Footer: Lưu + Đóng; KHÔNG Xoá, KHÔNG «Lưu và thêm mới»
+     Dev chốt UI 2026-12-15 (ui-design.md, bố cục «Bảng tài khoản và khoá»): ba nhóm theo việc — ① «Nhà cung cấp» (lưới 4 cột chung: hàng 50/50 → 25/25/50 → cả bề rộng; ô bắt buộc đứng trước),
+     ② «Tài khoản và khoá» (Tên đăng nhập, Khoá và khoá riêng gom MỘT bảng gọn: tên mục · ô nhập · trạng thái cạnh ô, nút «Xoá giá trị» ngay dòng đó) và ③ «Tuỳ chọn khác» (chỉ khi Sửa: «Hiệu lực đến», «Đang hoạt động»).
+     Lỗi chặn của máy chủ ở ghi chú đầu thân (giữ mọi giá trị), lỗi theo ô dưới ô; Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi đầu. Footer: Lưu + Đóng; KHÔNG Xoá, KHÔNG «Lưu và thêm mới»
      (MIỄN TRỪ UL22 dev chốt — decisions #34 / A-145: mỗi khách sạn một cấu hình mở, Thêm mới ĐÓNG dòng đang mở ⇒ «Lưu và thêm mới» chỉ đóng ngay dòng vừa thêm).
      Ô khoá bí mật kiểu mật khẩu (autocomplete new-password do control lõi đặt); tên đăng nhập và khoá riêng autocomplete off — trình duyệt không tự điền khoá đăng nhập vào đây. -->
 <g-dialog-header [data]="data" [title]="headerTitle" icon="receipt_long" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
@@ -33,65 +34,39 @@
         </div>
       }
       <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">link</mat-icon><span>{{ 'einvoice-provider.sectionConnection' | translate }}</span></h3>
-        <div class="g-form-row">
-          <ct-field type="select" [options]="controlOptions.providerCode" [dataSource]="providerChoices" valueField="id" nameField="name" [isNumber]="false" />
-          <ct-field type="select" [options]="controlOptions.environmentLabel" [dataSource]="environmentChoices" valueField="id" nameField="name" [note]="'einvoice-provider.environmentNote' | translate" />
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">business</mat-icon><span>{{ 'einvoice-provider.groupProvider' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--4">
+          <ct-field class="g-col-2" type="select" [options]="controlOptions.providerCode" [dataSource]="providerChoices" valueField="id" nameField="name" [isNumber]="false" />
+          <ct-field class="g-col-2" type="select" [options]="controlOptions.environmentLabel" [dataSource]="environmentChoices" valueField="id" nameField="name" [labelTooltip]="'einvoice-provider.environmentNote' | translate" />
         </div>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="text" [options]="controlOptions.templateNo" />
-          <ct-field type="text" [options]="controlOptions.seriesSymbol" />
-          <ct-field type="datetime" [options]="controlOptions.effectiveFrom" />
+        <div class="g-form-row g-form-row--4">
+          <ct-field type="text" [options]="controlOptions.templateNo" [suffixIcon]="lockIcon('templateNo')" [suffixTooltip]="'einvoice-provider.credLocked' | translate" />
+          <ct-field type="text" [options]="controlOptions.seriesSymbol" [suffixIcon]="lockIcon('seriesSymbol')" [suffixTooltip]="'einvoice-provider.credLocked' | translate" />
+          <ct-field class="g-col-2" type="datetime" [options]="controlOptions.effectiveFrom" />
         </div>
         <div class="g-form-row g-form-row--1">
-          <ct-field type="text" [options]="controlOptions.apiEndpoint" autocomplete="off" [note]="'einvoice-provider.endpointNote' | translate" />
-        </div>
-        <div class="g-form-row">
-          <ct-field type="text" [options]="controlOptions.apiUsername" autocomplete="off" />
-          <div class="g-stack g-stack--xs g-min-w-0">
-            <ct-field type="password" [options]="controlOptions.apiSecret" [note]="secretStatus('apiSecret')" />
-            @if (secretKeepable && !cleared.has('apiSecret')) {
-              <span class="g-text--sm g-text--muted">{{ 'einvoice-provider.keepHint' | translate }}</span>
-            }
-            @if (secretClearable) {
-              <div class="g-cluster">
-                <g-button type="text" size="sm" [icon]="cleared.has('apiSecret') ? 'undo' : 'delete'" (click)="toggleClear('apiSecret')">
-                  {{ (cleared.has('apiSecret') ? 'einvoice-provider.undoClear' : 'einvoice-provider.clearValue') | translate }}
-                </g-button>
-              </div>
-            }
-          </div>
+          <ct-field type="text" [options]="controlOptions.apiEndpoint" autocomplete="off" [labelTooltip]="'einvoice-provider.endpointNote' | translate" />
         </div>
       </section>
 
       <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">key</mat-icon><span>{{ 'einvoice-provider.sectionKeys' | translate: { provider: providerCode } }}</span></h3>
+        <h3 class="g-h6 g-m-0 g-cluster">
+          <mat-icon class="g-icon-baseline" aria-hidden="true">key</mat-icon>
+          <span>{{ (providerCode ? 'einvoice-provider.groupCredentialsOf' : 'einvoice-provider.groupCredentials') | translate: { provider: providerCode } }}</span>
+        </h3>
+        <app-einvoice-provider-credentials [rows]="rows" (clear)="toggleClear($event)" />
         @if (!providerCode) {
-          <p class="g-text--muted g-m-0">{{ 'einvoice-provider.chooseProvider' | translate }}</p>
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'einvoice-provider.chooseProvider' | translate }}</p>
+        } @else if (isEdit && anyStored) {
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'einvoice-provider.credHint' | translate }}</p>
         }
-        <div class="g-form-row">
-          @for (field of fields; track field.keyName) {
-            @if (controlOptions[keyControl(field.keyName)]) {
-              <div class="g-stack g-stack--xs g-min-w-0">
-                <ct-field type="text" [options]="controlOptions[keyControl(field.keyName)]" autocomplete="off" [note]="secretStatus(keyControl(field.keyName))" />
-                @if (field.canClear) {
-                  <div class="g-cluster">
-                    <g-button type="text" size="sm" [icon]="cleared.has(keyControl(field.keyName)) ? 'undo' : 'delete'" (click)="toggleClear(keyControl(field.keyName))">
-                      {{ (cleared.has(keyControl(field.keyName)) ? 'einvoice-provider.undoClear' : 'einvoice-provider.clearValue') | translate }}
-                    </g-button>
-                  </div>
-                }
-              </div>
-            }
-          }
-        </div>
       </section>
 
       @if (isEdit) {
         <section class="g-fg">
-          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'einvoice-provider.sectionOther' | translate }}</span></h3>
-          <div class="g-form-row">
-            <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">tune</mat-icon><span>{{ 'einvoice-provider.sectionOther' | translate }}</span></h3>
+          <div class="g-form-row g-form-row--4">
+            <div class="g-col-2 g-stack g-stack--xs g-min-w-0">
               <ct-field type="datetime" [options]="controlOptions.effectiveTo" />
               @if (form.get('effectiveTo')?.value) {
                 <div class="g-cluster">
@@ -99,7 +74,7 @@
                 </div>
               }
             </div>
-            <ct-field type="toggle" [options]="controlOptions.isActive" />
+            <ct-field class="g-col-2" type="toggle" [options]="controlOptions.isActive" />
           </div>
         </section>
       }
@@ -107,4 +82,4 @@
   }
 </mat-dialog-content>
 <!-- SAVENEW-NA: decisions #34 / A-145 — mỗi khách sạn một cấu hình mở, Thêm mới ĐÓNG dòng đang mở ⇒ «Lưu và thêm mới» chỉ đóng ngay dòng vừa thêm. -->
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'einvoice-provider.save' | translate" [hideSaveNew]="true" [loading]="state !== 'ready'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'einvoice-provider.save' | translate" [hideSaveNew]="true" [readonly]="state === 'failed'" [loading]="state === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
