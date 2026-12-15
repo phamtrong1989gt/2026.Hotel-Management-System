@@ -30,6 +30,16 @@ public partial class EInvoiceService
         if (!EInvoiceLineBuilder.IsTaxCodeFormatOk(invoice.BuyerTaxCode))
             issues.Add(Issue(EInvoiceRules.CodeTaxCodeFormat, "Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra", EInvoiceIssueLevel.Warn));
 
+        // Người mua theo kiểu (quyết định #38): kiểm lại khi ký; nháp điều chỉnh không có khối người mua nên bỏ qua.
+        if (!isAdjustment && !invoice.BuyerPersonalDataCleared)
+        {
+            var kind = invoice.BuyerKind is { } k ? (EInvoiceBuyerKind)k : (EInvoiceBuyerKind?)null;
+            var foreigner = kind == EInvoiceBuyerKind.Individual && invoice.BuyerIdType == (byte)EInvoiceBuyerIdType.Passport;
+            issues.AddRange(kind is null
+                ? [Issue(EInvoiceRules.CodeBuyerKindMissing, EInvoiceRules.MsgBuyerKindMissingOnDraft, EInvoiceIssueLevel.Block)]
+                : EInvoiceBuyerRules.Check(kind, (EInvoiceBuyerSourceType)invoice.BuyerSourceType, invoice.BuyerTaxCode, invoice.BuyerAddress, invoice.BuyerIdCard, foreigner, invoice.BuyerBudgetUnitCode, invoice.BuyerNationalityId));
+        }
+
         var items = await _items.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct);
         var sources = await _itemSources.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct);
         var billRows = await _invoiceBills.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct);
@@ -65,6 +75,15 @@ public partial class EInvoiceService
                     Code = EInvoiceRules.CodeBillChanged, Message = EInvoiceRules.MsgBillChanged(bill.Name), Level = EInvoiceIssueLevel.Block,
                     ReservationId = bill.Key.ReservationId, FolioReservationRoomId = bill.Key.FolioReservationRoomId, Page = bill.Key.Page,
                 });
+        }
+
+        // Quyết định #39: dòng điều chỉnh tay — tổng dòng phải bằng tổng giao dịch nguồn hiện hành (chặn khi ký).
+        if (invoice.LinesAdjusted && !isAdjustment)
+        {
+            var lineTotal = items.Sum(x => x.AmountBeforeTax + x.TaxAmount);
+            var sourceTotal = txs.Sum(x => x.Total);
+            if (lineTotal != sourceTotal)
+                issues.Add(Issue(EInvoiceRules.CodeTotalMismatch, EInvoiceRules.MsgTotalMismatch(lineTotal, sourceTotal), EInvoiceIssueLevel.Block));
         }
 
         // Lập chậm (CF-23 — R-09-02-35): cảnh báo, không chặn.
@@ -108,7 +127,7 @@ public partial class EInvoiceService
         if (!caps.SupportsDiscountLine && items.Any(x => x.IsDiscountLine || x.AmountBeforeTax < 0))
             issues.Add(Issue(EInvoiceRules.CodeNoDiscountSupport, $"Nhà cung cấp {code} không hỗ trợ dòng chiết khấu / dòng âm", EInvoiceIssueLevel.Block));
         var rateById = txs.ToDictionary(x => x.Id, x => EInvoiceBillReader.MapRate(map, x.TaxRate));
-        var currentTypes = items.Select(x => x.TransactionId is { } t && rateById.TryGetValue(t, out var r) && r is not null ? r.Value : x.TaxRateType).Distinct();
+        var currentTypes = items.Select(x => !invoice.LinesAdjusted && x.TransactionId is { } t && rateById.TryGetValue(t, out var r) && r is not null ? r.Value : x.TaxRateType).Distinct();
         foreach (var type in currentTypes.Where(x => !caps.TaxRateTypes.Contains(x)))
             issues.Add(Issue(EInvoiceRules.CodeTaxTypeUnsupported, $"Nhà cung cấp {code} không nhận loại thuế suất «{type.ToDisplayName()}»; hãy đổi nhà cung cấp hoặc xử lý ngoài phần mềm", EInvoiceIssueLevel.Block));
         if (invoice.RelatedInvoiceId is { } originalId)

@@ -89,8 +89,10 @@
     "buyerBudgetUnitCode": "Budget unit code",
     "buyerEmail": "Email",
     "hasTaxAuthorityCode": "With tax authority code",
+    "hasTaxAuthorityCode-label": "With tax authority code",
     "paymentMethod": "Payment method",
     "linesMerged": "Merge lines",
+    "linesMerged-label": "Merge lines",
     "editLineNo": "Line",
     "editDescription": "Description",
     "editItemCode": "Item code",
@@ -203,7 +205,10 @@
       "reason": {
         "required": "Reason is required",
         "length": "Reason must be 5 to 500 characters"
-      }
+      },
+      "partnerTaxRequired": "The partner has no tax code: enter the tax code or add it in the Partner list",
+      "addressRequired": "An address is required when the source is Partner or a tax code is entered",
+      "taxOrBudget": "Enter a tax code or a budget unit code"
     },
     "yes": "Yes",
     "no": "No",
@@ -253,11 +258,11 @@
       "split": "Split into {{groups}} drafts"
     },
     "editDialog": {
-      "title": "Edit draft {{no}}",
+      "title": "Edit {{no}}",
       "titleReplacement": "Edit replacement draft {{no}}"
     },
     "adjustDialog": {
-      "title": "Edit adjustment draft {{no}}",
+      "title": "Adjust {{no}}",
       "noManualLine": "No manual lines: differences come from adjustment bill transactions"
     },
     "detailDialog": {
@@ -301,6 +306,345 @@
         "note": "Creates a replacement draft with all bills of the original (current amounts).",
         "ok": "Create replacement draft"
       }
+    },
+    "maskedTag": "Buyer masked",
+    "maskedNote": "The buyer data was masked; please enter the buyer again",
+    "tip": {
+      "buyerSourceType": "Choose Manual, Partner or Guest. Changing the source clears the buyer details you entered."
+    },
+    "lookup": {
+      "label": {
+        "0": "Partner / guest",
+        "1": "Find partner",
+        "2": "Find guest"
+      },
+      "hint": {
+        "0": "Only used when the source is Partner or Guest",
+        "1": "Type the partner name",
+        "2": "Type the guest name"
+      },
+      "empty": "— None —"
+    },
+    "more": {
+      "title": "More options",
+      "withCode": "With tax authority code",
+      "noCode": "Without tax authority code",
+      "merged": "Merge lines: on",
+      "notMerged": "Merge lines: off"
+    },
+    "summary": {
+      "title": "Invoice summary",
+      "bills": "Bills",
+      "orders": "Orders",
+      "lines": "Lines",
+      "negative": "Neg. lines",
+      "noteNegative": "The invoice has {{n}} negative line(s)",
+      "noteInDraft": "Bill {{ref}} is already in {{draft}}",
+      "noteSplit": "Will be split into {{groups}} draft invoices on save",
+      "noteOverLimit": "The invoice has {{lines}} lines of {{orders}} orders, over the ceiling: choose how to handle it before saving"
+    },
+    "previewLines": {
+      "title": "Preview invoice lines",
+      "desc": "{{lines}} lines · {{taxes}} tax rates"
+    },
+    "overLimit": {
+      "title": "Invoice over the ceiling",
+      "message": "The selected bills have {{lines}} lines and {{orders}} orders; one invoice allows {{maxLines}} lines and {{maxOrders}} orders.",
+      "help": "Turn on line merging to combine lines with the same service, price and tax rate; or split into several draft invoices; or cancel to pick the bills again.",
+      "choose": "Choose how to handle"
+    },
+    "openTaxMap": "Open tax rate mapping",
+    "loading": "Loading…",
+    "totalTax": "Total tax",
+    "totals": {
+      "aria": "Invoice totals"
+    },
+    "taxShort": {
+      "0": "0%",
+      "1": "5%",
+      "2": "8%",
+      "3": "10%",
+      "4": "Exempt",
+      "5": "No decl."
+    },
+    "discountTag": "Discount",
+    "sources": {
+      "count": "Merged from {{n}} transactions"
+    },
+    "editLine": "Edit line {{n}}",
+    "taxDiffers": "The adjustment line tax rate differs from the original line",
+    "tab": {
+      "buyer": "Buyer and settings",
+      "lines": "Invoice lines",
+      "bills": "Bills",
+      "tax": "Tax summary"
+    },
+    "info": {
+      "title": "Invoice information"
+    },
+    "replacementNote": "Replacement draft for an issued invoice. Reason: {{reason}}",
+    "readOnlyNote": "The invoice is no longer a Draft: view only, it cannot be edited.",
+    "history": "History",
+    "lines": {
+      "desc": "Lines are built from the bills. Use the pencil on a line to edit Description, Item code and Unit.",
+      "descReadOnly": "Invoice lines (view only).",
+      "descRebuilt": "Rebuilt lines are view only — to edit Description, Item code or Unit, save and reopen the draft."
+    },
+    "bills": {
+      "desc": "The draft has {{n}} bill(s). Removing or adding a bill rebuilds the invoice lines.",
+      "pickHint": "only eligible bills can be added",
+      "searchHint": "Enter one or more booking references (up to 50, separated by commas), then press the magnifier."
+    },
+    "tax": {
+      "desc": "Summary by tax rate — view only, calculated from the lines."
+    },
+    "changeSource": {
+      "title": "Change buyer source?",
+      "message": "Changing the source clears the current buyer details.",
+      "ok": "Change source"
+    },
+    "discard": {
+      "title": "Discard unsaved changes?",
+      "message": "Unsaved changes will be lost.",
+      "ok": "Discard changes",
+      "stay": "Stay"
+    },
+    "removeBillConfirm": {
+      "title": "Remove bill from the draft?",
+      "message": "Remove bill {{ref}} ({{folio}}) from the draft? Its {{n}} transaction(s) are dropped and the invoice lines are rebuilt."
+    },
+    "eligible": "Eligible",
+    "adjustBox": {
+      "originalNumber": "Original invoice no.",
+      "originalTotal": "Original total",
+      "issuedTotal": "Issued adjustments",
+      "draftTotal": "This adjustment draft",
+      "draftSub": "Before tax {{before}} · Tax {{tax}}",
+      "afterTotal": "Total after adjustment",
+      "negativeNote": "The total after adjustment cannot be negative",
+      "billsTitle": "Adjustment bills",
+      "billsDesc": "Tick the bills that need an adjustment; adjustment lines come from the bill transactions.",
+      "noBills": "No bills available to adjust",
+      "noBillsHint": "Every bill of the original invoice is already in another adjustment or not eligible.",
+      "pickBill": "Select bill {{ref}} — {{folio}}",
+      "pickRequired": "Select at least one adjustment bill",
+      "stripAria": "Adjustment totals"
+    },
+    "colShort": {
+      "beforeTax": "Before tax",
+      "unit": "UoM",
+      "taxType": "Tax type",
+      "originalTax": "Orig. tax"
+    },
+    "saveBlocked": "Blocking issues remain: resolve the red lines at the top of the box, then save again.",
+    "dropLineEdits": {
+      "title": "Drop unsaved line edits?",
+      "message": "Changing bills or merging rebuilds the lines: your Description, Item code and Unit edits are dropped.",
+      "ok": "Drop edits"
+    },
+    "previewSavedOnly": "The preview shows the saved version — unsaved changes are not in it.",
+    "unified": {
+      "invoiceDate": "Created",
+      "legalDate": "Issued on",
+      "add": "Add invoice",
+      "empty": "No invoices yet"
+    },
+    "pick": {
+      "title": "Add invoice — pick service charges",
+      "titleAdd": "Add bills to {{no}}",
+      "rule": "Finished bookings only (checked out, cancelled or no-show; zero balance). Each row is one uninvoiced folio page.",
+      "showBlocked": "Show rows that cannot be used",
+      "caption": "Service charges",
+      "empty": "No rows match the filter. Unfinished bookings are not listed.",
+      "rangeTooLarge": "The completion date range is 31 days at most (or search by booking code)",
+      "services": "Services charged",
+      "guest": "Guest / Partner",
+      "completedDate": "Completed on",
+      "room": "Room (folio)",
+      "money": "Service amount",
+      "note": "Note",
+      "pickAll": "Select all shown rows",
+      "openLines": "Show services of {{ref}}",
+      "linesTip": "{{n}} charges",
+      "line": {
+        "date": "Date",
+        "service": "Service"
+      },
+      "summary": "{{n}} rows selected · {{orders}} bookings · service amount {{total}}",
+      "none": "Nothing selected",
+      "clear": "Clear selection",
+      "confirm": "Add to invoice ({{n}})",
+      "confirmAdd": "Add to draft ({{n}})",
+      "pickRequired": "Select at least one row",
+      "pickAllFiltered": "Select all {{n}} filtered rows",
+      "findRef": "Code",
+      "findGuest": "Name",
+      "findRoom": "Room",
+      "findNo": "No.",
+      "groupRoom": "Group room charges",
+      "groupRoom-label": "Group room charges"
+    },
+    "sample": {
+      "bar": "Sample",
+      "case": "Case",
+      "reset": "Reset case",
+      "notDrawn": "\"{{name}}\" uses the existing dialog, not redrawn in the sample",
+      "state": {
+        "default": "Default",
+        "empty": "No invoices",
+        "loading": "Loading",
+        "error": "Load error",
+        "warning": "Setup warning",
+        "viewer": "View only",
+        "pick": "Add invoice dialog",
+        "pick-add": "Add bills to a draft",
+        "pick-loading": "Dialog: loading",
+        "pick-empty": "Dialog: no data",
+        "pick-error": "Dialog: load error",
+        "pick-many": "Dialog: many rows",
+        "detail-new": "Detail: new draft",
+        "detail-draft": "Detail: edit draft",
+        "detail-issued": "Detail: issued",
+        "detail-adjust": "Detail: editing lines",
+        "detail-unit": "Detail: tax code lookup"
+      },
+      "saved": "Saved {{no}} (fake data)"
+    },
+    "detail": {
+      "newTitle": "New invoice",
+      "title": "Invoice {{no}}",
+      "save": "Save draft",
+      "kind": "Buyer type",
+      "kinds": {
+        "0": "Individual",
+        "1": "Organisation",
+        "2": "Consumer (no details given)"
+      },
+      "name": "Buyer name",
+      "citizenId": "Citizen ID",
+      "passport": "Passport number",
+      "nationality": "Nationality",
+      "fromGuest": "Fill from booking guest",
+      "noGuest": "This booking has no individual guest to copy from",
+      "consumerName": "Sold to consumer",
+      "consumerNote": "A business cannot book this invoice as an expense.",
+      "sourceBills": "Source bills",
+      "foreigner-label": "Foreign guest",
+      "adjust": "Edit lines",
+      "adjustDone": "Done",
+      "adjustReset": "Discard edits",
+      "adjusted": "Edited by hand",
+      "addLine": "Add line",
+      "removeLine": "Delete line {{n}}",
+      "lastLine": "An invoice needs at least one line",
+      "lineErrors": "Line {{lines}} still has empty fields.",
+      "mismatch": "Invoice total {{total}} differs from the bills’ service charges {{source}} (difference {{diff}}). They must match before saving.",
+      "lockedNote": "Lines are edited by hand. Choose “Discard edits” to add or remove bills, or to regroup room charges.",
+      "lookup": "Look up",
+      "lookupHint": "Fill name and address from the tax code",
+      "lookupNeedCode": "Enter the tax code first",
+      "lookupDone": "Name and address filled from the tax code",
+      "lookupNotFound": "Tax code {{code}} was not found. Enter the name and address by hand.",
+      "signedNote": "This invoice is signed or issued and can no longer be edited.",
+      "mismatchSave": "Not saved: the invoice total must equal the bills’ service charges",
+      "foreigner": "Foreign guest",
+      "lookupStatus": "According to {{source}}: {{status}}",
+      "adjustmentNote": "Adjustment invoice. Reason: {{reason}}",
+      "legacyKind": "This draft was created before the buyer type field existed. Check the buyer type before saving or signing.",
+      "adjustAfterSave": "Save the draft before adjusting again"
+    },
+    "lookupSource": {
+      "pageTitle": "E-invoice settings",
+      "providerCard": "Provider",
+      "providerKept": "Existing card, unchanged (not redrawn in the sample).",
+      "card": "Tax code lookup sources",
+      "cardHint": "Shared by all hotels. “Look up” calls them in order; if one has no result the next is tried.",
+      "add": "Add source",
+      "empty": "No source yet, so tax codes cannot be looked up",
+      "titleNew": "Add lookup source",
+      "titleEdit": "Edit lookup source",
+      "save": "Save",
+      "orderShort": "Order",
+      "order": "Call order",
+      "name": "Source name",
+      "url": "API address",
+      "method": "Method",
+      "body": "Request body (JSON)",
+      "timeoutSeconds": "Timeout (seconds)",
+      "active": "In use",
+      "active-label": "In use",
+      "inactive": "Off",
+      "lastTest": "Last test",
+      "testOk": "Passed · {{at}}",
+      "testBad": "Failed · {{at}}",
+      "notTested": "Not tested",
+      "edit": "Edit source",
+      "delete": "Delete source",
+      "deleteConfirm": "Delete lookup source “{{name}}”?",
+      "saved": "Saved source “{{name}}”",
+      "deleted": "Source deleted",
+      "groupSource": "Source",
+      "groupCall": "API call",
+      "groupTest": "Test call",
+      "groupMap": "Fill into the invoice",
+      "placeholderHint": "Write {mst} where the tax code goes, in the address or in the request body.",
+      "urlHttps": "The address must start with https://",
+      "needPlaceholder": "The address or request body must contain {mst}",
+      "headers": "API key and request headers",
+      "headerName": "Name",
+      "headerValue": "Value",
+      "headerStored": "Saved, not shown again",
+      "headerReplace": "Replace key",
+      "headerAdd": "Add row",
+      "headerRemove": "Delete this row",
+      "value": "Value",
+      "testCode": "Tax code to test",
+      "test": "Test call",
+      "needCode": "Enter a tax code to test",
+      "response": "Response",
+      "testFailed": "Call failed (HTTP {{status}}). Check the address and key.",
+      "testNotFound": "The call worked but the result does not meet the found condition.",
+      "testFound": "Found. Check the “Test value” column below.",
+      "testDone": "The call worked. Pick the result field and a field for each box.",
+      "mapPick": "Pick fields from the response just received.",
+      "mapType": "Run “Test call” to pick fields from the response instead of typing.",
+      "successPath": "Result field",
+      "successValue": "Value when found",
+      "target": "Invoice box",
+      "source": "Taken from field",
+      "sample": "Test value",
+      "mapName": "Organisation name",
+      "mapAddress": "Address",
+      "mapStatus": "Operating status",
+      "mapEmail": "Email",
+      "missing": "Not in the response",
+      "state": {
+        "default": "Source list",
+        "empty": "No source",
+        "add": "Add source",
+        "edit": "Edit source",
+        "tested": "Tested"
+      },
+      "sortOrder": "Call order",
+      "isActive": "In use",
+      "isActive-label": "In use",
+      "namePath": "Company name",
+      "addressPath": "Address",
+      "statusPath": "Operating status",
+      "emailPath": "Email",
+      "range": {
+        "sortOrder": "Order from 0 to 9999",
+        "timeoutSeconds": "Timeout from 1 to 30 seconds"
+      },
+      "headerNameFormat": "A header name may only contain letters, digits and - _ . (no spaces)",
+      "headersUnreadable": "The saved keys can no longer be read (the system encryption key changed). Enter the key values again before saving.",
+      "callChanged": "The call method, address or request body changed: the saved keys are not reused, please enter the key values again.",
+      "urlHost": "The address must be a public domain name (no IP address or internal name).",
+      "urlPort": "The address may only use port 443 or 8443.",
+      "keyInUrlWarn": "Do not put an API key in the address or request body — only the «API key and request headers» section below is encrypted.",
+      "loadFailed": "Could not read this source. Please try again.",
+      "loadError": "Could not load the lookup sources",
+      "deleteFailed": "Could not delete the source. Please try again."
     }
   }
 }

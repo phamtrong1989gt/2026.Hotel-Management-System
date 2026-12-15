@@ -1,0 +1,16 @@
+<!-- parts/e-invoice-totals.component.html — ba ô số + dòng bằng chữ. -->
+<div class="g-band-items eit" role="group" [attr.aria-label]="'e-invoice.totals.aria' | translate">
+  <div class="g-band-item">
+    <span class="g-band-item__label">{{ 'e-invoice.amountBeforeTax' | translate }}</span>
+    <span class="g-band-item__value"><span class="g-num" [class.g-text--error]="beforeTax() < 0">{{ beforeTax() | money }}</span></span>
+  </div>
+  <div class="g-band-item">
+    <span class="g-band-item__label">{{ 'e-invoice.totalTax' | translate }}</span>
+    <span class="g-band-item__value"><span class="g-num" [class.g-text--error]="tax() < 0">{{ tax() | money }}</span></span>
+  </div>
+  <div class="g-band-item">
+    <span class="g-band-item__label">{{ totalLabel() | translate }}</span>
+    <span class="g-band-item__value g-text--strong"><span class="g-num" [class.g-text--error]="total() < 0">{{ total() | money }}</span></span>
+  </div>
+</div>
+@if (words()) { <p class="g-text--sm g-m-0 eit__words"><span class="g-text--muted">{{ 'e-invoice.amountInWords' | translate }}:</span> {{ words() }}</p> }

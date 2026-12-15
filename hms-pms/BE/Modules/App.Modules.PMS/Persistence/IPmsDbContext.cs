@@ -224,6 +224,9 @@ public interface IPmsDbContext : IDbContext
     /// <summary>Hoá đơn điện tử (MOD-09 · F-09-01…03) — entity THEO KHÁCH SẠN của chức năng khác; ở #33 CHỈ ĐỌC (R-09-04-14, -39; luật B1–B2); bảng <c>dbo.EInvoice</c>.</summary>
     DbSet<EInvoice> EInvoices => Set<EInvoice>();
 
+    /// <summary>Nguồn tra cứu mã số thuế dùng chung mọi khách sạn (quyết định EInvoice #41); bảng <c>dbo.EInvoiceTaxLookupSource</c>.</summary>
+    DbSet<EInvoiceTaxLookupSource> EInvoiceTaxLookupSources => Set<EInvoiceTaxLookupSource>();
+
     /// <summary>Dòng hoá đơn điện tử (MOD-09 · F-09-01…03, module EInvoice #34) — entity THEO KHÁCH SẠN; bảng <c>dbo.EInvoiceItem</c>.</summary>
     DbSet<EInvoiceItem> EInvoiceItems => Set<EInvoiceItem>();
 

@@ -3,6 +3,7 @@
   "FileName": "DanhSachHoaDonDienTu",
   "Columns": [
     { "PropertyName": "DisplayNumber", "Header": "Số hoá đơn / số nháp" },
+    { "PropertyName": "BookingReferenceText", "Header": "Mã đặt phòng" },
     { "PropertyName": "Status", "Header": "Trạng thái" },
     { "PropertyName": "InvoiceType", "Header": "Loại hoá đơn" },
     { "PropertyName": "BuyerName", "Header": "Người mua" },

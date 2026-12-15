@@ -31,4 +31,13 @@ public class EInvoiceBuyerDTO
 
     /// <summary>Email.</summary>
     public string? Email { get; set; }
+
+    /// <summary>Kiểu người mua (trống ở hoá đơn lập trước khi có kiểu).</summary>
+    public EInvoiceBuyerKind? Kind { get; set; }
+
+    /// <summary>Quốc tịch (khách nước ngoài).</summary>
+    public int? NationalityId { get; set; }
+
+    /// <summary>Tên quốc tịch chụp lúc lưu.</summary>
+    public string? Nationality { get; set; }
 }

@@ -21,6 +21,8 @@ namespace App.Modules.PMS.Application;
 /// <param name="IsDiscountTrans">Giảm giá toàn đơn.</param>
 /// <param name="DateSystem">Ngày hệ thống của giao dịch.</param>
 /// <param name="TaxRateType">Loại thuế suất đã tra (null = chưa ánh xạ).</param>
+/// <param name="BindingCode">Mã gán dịch vụ lúc ghi (ROOM_DAY = tiền phòng theo ngày).</param>
+/// <param name="IsCorrection">Giao dịch sửa / điều chỉnh (không phải dòng tiền phòng gốc).</param>
 public sealed record EInvoiceSourceRow(
     int TransactionId,
     EInvoiceBillKey Bill,
@@ -37,4 +39,6 @@ public sealed record EInvoiceSourceRow(
     decimal Total,
     bool IsDiscountTrans,
     DateTime DateSystem,
-    ETaxRateType? TaxRateType);
+    ETaxRateType? TaxRateType,
+    string? BindingCode = null,
+    bool IsCorrection = false);

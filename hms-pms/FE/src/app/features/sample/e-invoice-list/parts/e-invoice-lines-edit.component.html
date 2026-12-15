@@ -1,0 +1,21 @@
+<!-- parts/e-invoice-lines-edit.component.html — mọi ô của dòng là ô nhập; nút xoá ở cuối dòng, «Thêm dòng» dưới bảng. -->
+<g-simple-table [columns]="columns" [rows]="rows" [trackBy]="trackRow" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense fixed>
+  <ng-template gSimpleCell="lineNo" let-row>{{ lineNo(row) }}</ng-template>
+  <ng-template gSimpleCell="description" let-row><ct-field class="mb-0 g-w-100" type="text" size="sm" [options]="row.options['description']" /></ng-template>
+  <ng-template gSimpleCell="unit" let-row><ct-field class="mb-0 g-w-100" type="text" size="sm" [options]="row.options['unit']" /></ng-template>
+  <ng-template gSimpleCell="quantity" let-row><ct-field class="mb-0 g-w-100" type="money" size="sm" [options]="row.options['quantity']" [maxDecimals]="3" [currency]="''" /></ng-template>
+  <ng-template gSimpleCell="unitPrice" let-row><ct-field class="mb-0 g-w-100" type="money" size="sm" [options]="row.options['unitPrice']" [maxDecimals]="2" [allowNegative]="true" [currency]="''" /></ng-template>
+  <ng-template gSimpleCell="amountBeforeTax" let-row><ct-field class="mb-0 g-w-100" type="money" size="sm" [options]="row.options['amountBeforeTax']" [maxDecimals]="0" [allowNegative]="true" [currency]="''" /></ng-template>
+  <ng-template gSimpleCell="taxRateType" let-row><ct-field class="mb-0 g-w-100" type="select" size="sm" [options]="row.options['taxRateType']" [dataSource]="taxTypes" valueField="id" nameField="name" [isNumber]="true" /></ng-template>
+  <ng-template gSimpleCell="taxAmount" let-row><ct-field class="mb-0 g-w-100" type="money" size="sm" [options]="row.options['taxAmount']" [maxDecimals]="0" [allowNegative]="true" [currency]="''" /></ng-template>
+  <ng-template gSimpleCell="remove" let-row>
+    <g-button type="text" color="danger" size="sm" icon="delete" iconOnly [ariaLabel]="'e-invoice.detail.removeLine' | translate: { n: lineNo(row) }" [matTooltip]="'e-invoice.detail.removeLine' | translate: { n: lineNo(row) }" (click)="remove(row)" />
+  </ng-template>
+</g-simple-table>
+@if (invalidLines) {
+  <!-- NOFIELD-OK: gom lỗi của các ô hẹp trong bảng -->
+  <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">error</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.lineErrors' | translate: { lines: invalidLines } }}</span></div></div>
+}
+<div class="g-cluster">
+  <g-button type="outlined" size="sm" shape="pill" icon="add" (click)="add()">{{ 'e-invoice.detail.addLine' | translate }}</g-button>
+</div>

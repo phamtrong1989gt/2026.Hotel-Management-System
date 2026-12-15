@@ -1,0 +1,35 @@
+<!-- parts/e-invoice-bill-pick-table.component.html — bảng gọn có viền; tiêu đề + hàng lọc đứng yên, chỉ dòng cuộn. -->
+<div class="g-stack g-stack--sm">
+  <div class="g-cluster g-cluster--between">
+    <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.pick.rule' | translate }}</p>
+    <ct-checkbox [ngModel]="showBlocked()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="showBlockedChange.emit($event)" [label]="'e-invoice.pick.showBlocked' | translate" />
+  </div>
+  <g-simple-table class="eibp" [columns]="columns" [rows]="rows()" caption="e-invoice.pick.caption" [emptyText]="emptyText()" dense fixed stickyHeader
+                  [rowTone]="toneOf" [rowDetailTemplate]="detail" [rowExpanded]="isOpen" [findValue]="find()" (findChange)="findChange.emit($event)" findDebounce="300">
+    <ng-template gSimpleHead="pick">
+      <ct-checkbox [ngModel]="allPicked()" [ngModelOptions]="{ standalone: true }" [indeterminate]="somePicked()" (ngModelChange)="toggleAll()" [label]="''">
+        <span class="g-sr-only">{{ 'e-invoice.pick.pickAll' | translate }}</span>
+      </ct-checkbox>
+    </ng-template>
+    <ng-template gSimpleCell="pick" let-row>
+      <ct-checkbox [ngModel]="picked().has(row.id)" [ngModelOptions]="{ standalone: true }" [disabled]="!row.isEligible" (ngModelChange)="toggle(row)" [label]="''">
+        <span class="g-sr-only">{{ aria(row) }}</span>
+      </ct-checkbox>
+    </ng-template>
+    <ng-template gSimpleCell="open" let-row let-did="detailId">
+      <g-button type="text" color="neutral" size="sm" [icon]="isOpen(row) ? 'expand_less' : 'expand_more'" iconOnly [ariaLabel]="'e-invoice.pick.openLines' | translate: { ref: row.bookingReference }"
+                [ariaExpanded]="isOpen(row)" [ariaControls]="isOpen(row) ? did : undefined" [matTooltip]="'e-invoice.pick.linesTip' | translate: { n: row.revenueCount }" (click)="toggleOpen(row)" />
+    </ng-template>
+    <ng-template gSimpleCell="note" let-row>
+      @if (!row.isEligible) {
+        <span class="g-text--error" [attr.title]="row.eligibilityText">{{ row.eligibilityText }}</span>
+      } @else if (row.inDraftText) {
+        <span class="g-text--warn" [attr.title]="row.inDraftText">{{ row.inDraftText }}</span>
+      }
+    </ng-template>
+  </g-simple-table>
+
+  <ng-template #detail let-row>
+    <g-simple-table [columns]="lineColumns" [rows]="row.lines" caption="e-invoice.pick.services" dense fixed />
+  </ng-template>
+</div>

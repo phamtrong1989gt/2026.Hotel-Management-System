@@ -1,0 +1,188 @@
+<!-- form/e-invoice-form.component.html — bốn nhóm xếp dọc: Người mua · Hoá đơn (+ Tuỳ chọn khác) · Dòng hoá đơn · Bill nguồn. Mọi hàng ô theo một lưới bốn phần. -->
+<g-dialog-header [data]="data" [title]="title" icon="receipt_long" [actions]="headerActions" [saveFlow]="canEdit ? saveFlow : undefined" [saveLabel]="'e-invoice.detail.save' | translate"
+                 [hideSaveNew]="true" [roleEdit]="createRole" [canClose]="canClose" [close]="closeHeader">
+  <span class="g-cluster" title-suffix>
+    @if (phase === 'ready') {
+      <span class="g-status g-status--sm" [ngClass]="'g-status--' + pill.color"><mat-icon aria-hidden="true">{{ pill.icon }}</mat-icon>{{ pill.textKey | translate }}</span>
+    }
+    @if (detail?.needsRecheck) { <span class="g-status g-status--sm g-status--warn"><mat-icon aria-hidden="true">report</mat-icon>{{ 'e-invoice.needsRecheckLabel' | translate }}</span> }
+    @if (masked) { <span class="g-status g-status--sm g-status--muted"><mat-icon aria-hidden="true">visibility_off</mat-icon>{{ 'e-invoice.maskedTag' | translate }}</span> }
+  </span>
+</g-dialog-header>
+<mat-dialog-content>
+  @switch (phase) {
+    @case ('loading') { <div class="body-modal g-w-100"><g-skeleton [rows]="10" /></div> }
+    @case ('error') { <g-error-state title="e-invoice.loadError" description="e-invoice.loadErrorHint" (retry)="load()" /> }
+    @default {
+      <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+        @if (showSignedNote) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">lock</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.signedNote' | translate }}</span></div></div>
+        }
+        @if (detail?.lastError) {
+          <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">error</mat-icon><div class="g-note__body"><span>{{ detail?.lastError }}</span></div></div>
+        }
+        @if (replacement) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">swap_horiz</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.replacementNote' | translate: { reason: detail?.relationReason } }}</span></div></div>
+        }
+        @if (adjustment) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">account_tree</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.adjustmentNote' | translate: { reason: detail?.relationReason } }}</span></div></div>
+        }
+        @if (masked) {
+          <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">visibility_off</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.maskedNote' | translate }}</span></div></div>
+        }
+        @if (legacyKind) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">info</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.legacyKind' | translate }}</span></div></div>
+        }
+        <app-e-invoice-issues [block]="blockIssues" [warn]="warnIssues" [errorText]="errorText" [reloadable]="!!data.dto.id" (openTaxMap)="openTaxMap()" (reload)="load()" />
+
+        <section class="g-fg">
+          <div class="g-cluster g-cluster--between">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">person</mat-icon><span>{{ 'e-invoice.section.buyer' | translate }}</span></h3>
+            @if (!viewer) { <g-button type="text" size="sm" icon="badge" [loading]="findingGuest" [disabled]="readOnly" (click)="fillFromGuest()">{{ 'e-invoice.detail.fromGuest' | translate }}</g-button> }
+          </div>
+          <div class="g-form-row g-form-row--4">
+            <ct-field class="g-col-full" type="radio" [options]="controlOptions['buyerKind']" [dataSource]="buyerKinds" valueField="id" nameField="name" />
+          </div>
+          @if (!readOnly && !isConsumer) {
+            <!-- Tìm trong khách / đối tác rồi điền sẵn (R-09-01-19, 22); ô tìm khoá khi Nhập tay. -->
+            <div class="g-form-row g-form-row--4">
+              <ct-field type="select" [options]="controlOptions['buyerSourceType']" [dataSource]="buyerSources" valueField="id" nameField="name" [isNumber]="true" [labelTooltip]="'e-invoice.tip.buyerSourceType' | translate" />
+              <ct-select-for-api #lookupSelect class="g-col-2" [dataSource]="lookupUrl" valueField="id" nameField="name" [label]="lookupLabel" [placeholder]="'e-invoice.lookup.empty' | translate"
+                                 [placeholderLabel]="lookupPlaceholder" [queryParams]="lookupParams" [loadInitial]="true" [searchBlocked]="!lookupParams" [disabled]="lookupControl.disabled"
+                                 [required]="lookupControl.enabled" [fieldControl]="lookupControl" [selectedValue]="lookupControl.value" [selectedLabel]="lookupSelectedLabel" (valueChange)="onPicked($event)" />
+            </div>
+          }
+          <div class="g-form-row g-form-row--4">
+            @if (isConsumer) {
+              <ct-field class="g-col-2" [options]="controlOptions['consumerName']" />
+            } @else {
+              @if (isUnit) {
+                <!-- Mã số thuế đứng đầu: gõ mã, «Tra cứu» rồi tên + địa chỉ tự điền. -->
+                <div class="eid__lookup">
+                  <ct-field class="eid__code" kind="taxCode" kindMode="warn" [options]="controlOptions['buyerTaxCode']" />
+                  @if (!viewer) {
+                    <g-button type="tonal" size="sm" icon="search" [loading]="looking" [disabled]="readOnly" [matTooltip]="'e-invoice.detail.lookupHint' | translate" (click)="lookupTaxCode()">{{ 'e-invoice.detail.lookup' | translate }}</g-button>
+                  }
+                </div>
+              }
+              <ct-field class="g-col-2" [options]="controlOptions['buyerName']" />
+              @if (isPerson) {
+                @if (foreign) { <ct-field [options]="controlOptions['passport']" [note]="idCardNote" /> }
+                @else { <ct-field [options]="controlOptions['buyerIdCard']" [note]="idCardNote" /> }
+              }
+              <ct-field kind="email" [options]="controlOptions['buyerEmail']" />
+            }
+          </div>
+          @if (!isConsumer) {
+            <div class="g-form-row g-form-row--4">
+              @if (foreign) { <ct-field class="g-col-2" [options]="controlOptions['foreignAddress']" /> }
+              @else { <ct-field class="g-col-2" [options]="controlOptions['buyerAddress']" /> }
+              @if (isUnit) {
+                <ct-field [options]="controlOptions['buyerBudgetUnitCode']" />
+              } @else {
+                @if (foreign) { <ct-field type="select" [options]="controlOptions['buyerNationalityId']" [dataSource]="nationalities" valueField="id" nameField="name" [isNumber]="true" /> }
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions['foreigner']" /></div>
+              }
+            </div>
+            @if (lookupNote) { <p class="g-text--sm g-text--muted g-m-0" role="status">{{ lookupNote }}</p> }
+          } @else {
+            <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.detail.consumerNote' | translate }}</p>
+          }
+        </section>
+
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">receipt</mat-icon><span>{{ 'e-invoice.section.invoice' | translate }}</span></h3>
+          <div class="g-form-row g-form-row--4">
+            <ct-field [options]="controlOptions['invoiceDate']" />
+            <ct-field [options]="controlOptions['seriesSymbol']" />
+            <ct-field type="select" [options]="controlOptions['paymentMethod']" [dataSource]="paymentMethods" valueField="id" nameField="name" [isNumber]="true" />
+            <ct-field type="select" [options]="controlOptions['invoiceType']" [dataSource]="invoiceTypes" valueField="id" nameField="name" [isNumber]="true" />
+          </div>
+          <mat-accordion class="accordion-flat accordion-sm">
+            <mat-expansion-panel [expanded]="moreOpen" (opened)="moreOpen = true" (closed)="moreOpen = false">
+              <mat-expansion-panel-header>
+                <mat-panel-title><mat-icon aria-hidden="true">tune</mat-icon>{{ 'e-invoice.more.title' | translate }}</mat-panel-title>
+              </mat-expansion-panel-header>
+              <div class="g-form-row g-form-row--4">
+                <div class="ct-toggle-field g-col-2"><ct-field type="toggle" [options]="controlOptions['hasTaxAuthorityCode']" /></div>
+                <div class="ct-toggle-field g-col-2"><ct-field type="toggle" [options]="controlOptions['linesMerged']" /></div>
+              </div>
+              @if (canLoadIdCard) {
+                <div class="g-cluster"><g-button type="text" size="sm" icon="badge" (click)="loadIdCard()">{{ 'e-invoice.loadIdCard' | translate }}</g-button></div>
+              }
+            </mat-expansion-panel>
+          </mat-accordion>
+        </section>
+
+        <section class="g-fg">
+          <div class="g-cluster g-cluster--between">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">list_alt</mat-icon><span>{{ 'e-invoice.section.lines' | translate }}</span>
+              @if (adjusted) { <span class="g-badge g-badge--info">{{ 'e-invoice.detail.adjusted' | translate }}</span> }
+            </h3>
+            <div class="g-cluster">
+              @if (!locked) {
+                <div class="ct-toggle-field"><ct-field type="toggle" class="mb-0" [options]="controlOptions['roomNightsGrouped']" /></div>
+              }
+              @if (!viewer) {
+                @if (locked && !readOnly) { <g-button type="text" color="neutral" size="sm" icon="undo" (click)="resetEdit()">{{ 'e-invoice.detail.adjustReset' | translate }}</g-button> }
+                @if (editing) {
+                  <g-button type="tonal" size="sm" shape="pill" icon="check" (click)="finishEdit()">{{ 'e-invoice.detail.adjustDone' | translate }}</g-button>
+                } @else {
+                  <g-button type="outlined" size="sm" shape="pill" icon="edit" [disabled]="readOnly || adjustBlocked" [matTooltip]="adjustBlocked ? ('e-invoice.detail.adjustAfterSave' | translate) : ''"
+                            (click)="startEdit()">{{ 'e-invoice.detail.adjust' | translate }}</g-button>
+                }
+              }
+            </div>
+          </div>
+          @if (editing) {
+            <app-e-invoice-lines-edit [initial]="editStart" (linesChange)="onLines($event)" />
+          } @else {
+            <app-e-invoice-lines-table [lines]="lines" />
+          }
+          <app-e-invoice-totals [beforeTax]="totals.before" [tax]="totals.tax" [total]="totals.total" [words]="words" />
+          @if (mismatch; as m) {
+            <!-- NOFIELD-OK: tổng lệch là lỗi của cả bảng dòng so với giao dịch nguồn, không thuộc ô nào -->
+            <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">error</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.mismatch' | translate: m }}</span></div></div>
+          }
+          @if (negativeLines > 0) {
+            <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">remove_circle_outline</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.summary.noteNegative' | translate: { n: negativeLines } }}</span></div></div>
+          }
+          @if (!readOnly) {
+            @for (b of preview?.bills ?? []; track trackBill($index, b)) {
+              @if (b.inDraftText) {
+                <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">info</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.summary.noteInDraft' | translate: { ref: b.bookingReference, draft: b.inDraftText } }}</span></div></div>
+              }
+            }
+          }
+          @if (overLimit) {
+            <div class="g-note g-note--warn" role="note">
+              <mat-icon aria-hidden="true">call_split</mat-icon>
+              <div class="g-note__body">
+                <span>{{ (split ? 'e-invoice.summary.noteSplit' : 'e-invoice.summary.noteOverLimit') | translate: { groups: preview?.groupCount, lines: preview?.lines?.length, orders: preview?.orderCount } }}</span>
+                @if (!split) { <div class="g-cluster"><g-button type="text" size="sm" icon="call_split" (click)="openOverLimit()">{{ 'e-invoice.overLimit.choose' | translate }}</g-button></div> }
+              </div>
+            </div>
+          }
+          <app-e-invoice-tax-table [summaries]="taxSummaries" />
+        </section>
+
+        <section class="g-fg">
+          <div class="g-cluster g-cluster--between">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">folder_open</mat-icon><span>{{ 'e-invoice.detail.sourceBills' | translate }}</span></h3>
+            @if (!viewer) { <g-button type="outlined" size="sm" shape="pill" icon="add" [disabled]="readOnly || locked" (click)="addBill()">{{ 'e-invoice.addBill' | translate }}</g-button> }
+          </div>
+          @if (!readOnly && locked) { <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.detail.lockedNote' | translate }}</p> }
+          <g-simple-table [columns]="billColumns" [rows]="bills" [trackBy]="trackBill" caption="e-invoice.detail.sourceBills" emptyText="e-invoice.noBills" dense fixed>
+            <ng-template gSimpleCell="remove" [gSimpleCellRows]="bills" let-row>
+              <g-button type="text" color="neutral" size="sm" icon="remove_circle_outline" iconOnly [ariaLabel]="'e-invoice.removeBill' | translate" [matTooltip]="'e-invoice.removeBill' | translate"
+                        [disabled]="readOnly || locked" (click)="removeBill(row)" />
+            </ng-template>
+          </g-simple-table>
+        </section>
+      </form>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="tryClose()">{{ 'e-invoice.close' | translate }}</g-button>
+</mat-dialog-actions>

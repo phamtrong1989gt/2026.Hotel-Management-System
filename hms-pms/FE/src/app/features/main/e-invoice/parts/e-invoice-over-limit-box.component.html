@@ -1,0 +1,22 @@
+<!-- parts/e-invoice-over-limit-box.component.html — hộp vượt trần (dialog-lg — ba nút một hàng). Ghép từ doc-v3: dialog-parts/dialog-parts-size · g-note (cảnh báo hậu quả) · button (nút chính / phụ / chữ). Không ô nhập ⇒ không có lỗi trên ô. -->
+<g-dialog-header [data]="data" [title]="'e-invoice.overLimit.title' | translate" icon="call_split" [close]="choose.bind(this, 'cancel')" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack g-stack--sm">
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <div class="g-note__body">
+        @if (data.maxLines !== null && data.maxOrders !== null) {
+          <span>{{ 'e-invoice.overLimit.message' | translate: { lines: data.lines, orders: data.orders, maxLines: data.maxLines, maxOrders: data.maxOrders } }}</span>
+        } @else {
+          <span>{{ 'e-invoice.createDialog.overLimit' | translate: { lines: data.lines, orders: data.orders } }}</span>
+        }
+      </div>
+    </div>
+    <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.overLimit.help' | translate }}</p>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="choose('cancel')">{{ 'e-invoice.cancel' | translate }}</g-button>
+  <g-button [type]="data.canMerge ? 'outlined' : 'filled'" shape="pill" [raised]="!data.canMerge" icon="call_split" (click)="choose('split')">{{ 'e-invoice.createDialog.split' | translate: { groups: data.groups } }}</g-button>
+  @if (data.canMerge) { <g-button shape="pill" raised icon="merge" (click)="choose('merge')">{{ 'e-invoice.createDialog.merge' | translate }}</g-button> }
+</mat-dialog-actions>

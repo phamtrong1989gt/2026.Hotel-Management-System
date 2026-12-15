@@ -1,9 +1,10 @@
 // e-invoice.util.ts — hàm THUẦN của module Hoá đơn điện tử (kiểm được bằng node, không Angular): quyền fail-closed, dừng sau await (lessons #25), dấu RequestId (lessons #22, KHÔNG chứa dữ liệu
 // cá nhân — chữ tự do / người mua ở dạng BĂM), lý do 5…500, ẩn / hiện nút theo trạng thái + khả năng bộ chuyển đổi (R-09-02-9, 19, 21; R-09-03-3, 4, 13, 17), vướng Chặn / Cảnh báo.
 
+import { formatMoneyVi } from '@core/utils/money.util';
 import {
-  EINVOICE_STATUS, EInvoiceBillDTO, EInvoiceBillInput, EInvoiceBuyer, EInvoiceContextDTO, EInvoiceIssueDTO, EInvoiceListItemDTO, REASON_MAX, REASON_MIN, RELATION_TYPE,
-} from './e-invoice.model';
+  BUYER_ID_TYPE, BUYER_KIND, BUYER_SOURCE, EINVOICE_STATUS, EInvoiceBillDTO, EInvoiceBillInput, EInvoiceBuyer, EInvoiceContextDTO, EInvoiceIssueDTO, EInvoiceLineDTO, EInvoiceLineInput, EInvoiceListItemDTO,
+  REASON_MAX, REASON_MIN, RELATION_TYPE, EInvoiceTaxSummaryDTO } from './e-invoice.model';
 
 /** FAIL-CLOSED quyền (RD-75): màn đã khai controller mà thiếu khoá hành động ⇒ gán khoá không ai có. */
 export function failClosedRoleKeys<T extends Record<string, string | number>>(roleKey: T, declared: boolean, actions: readonly string[]): T {
@@ -77,21 +78,105 @@ export function clean(value: unknown): string | null {
   return t === '' ? null : t;
 }
 
-/** Chuẩn hoá khối người mua trước khi gửi (đủ trường — lessons #13); loại giấy tờ chỉ khi có số. */
+/**
+ * Chuẩn hoá khối người mua trước khi gửi — đúng như máy chủ (EInvoiceBuyerRules.Normalize, decisions #38): bỏ trường mà kiểu người mua không dùng; người tiêu dùng không gửi gì ngoài kiểu;
+ * loại giấy tờ chỉ khi có số (khách nước ngoài luôn là Hộ chiếu để máy chủ đòi hộ chiếu + quốc tịch).
+ */
 export function normalizeBuyer(b: Partial<EInvoiceBuyer>): EInvoiceBuyer {
-  const idCard = clean(b.idCard);
-  const sourceType = Number(b.sourceType ?? 0);
+  const kind = b.kind ?? null;
+  const consumer = kind === BUYER_KIND.Consumer;
+  const person = kind === BUYER_KIND.Individual;
+  const unit = kind === BUYER_KIND.Organization;
+  const sourceType = consumer ? BUYER_SOURCE.Manual : Number(b.sourceType ?? 0);
+  const foreigner = person && Number(b.idType) === BUYER_ID_TYPE.Passport;
+  const idCard = consumer || unit ? null : clean(b.idCard);
   return {
     sourceType,
-    sourceId: sourceType === 0 ? null : (b.sourceId ?? null),
-    name: String(b.name ?? '').trim(),
-    taxCode: clean(b.taxCode),
-    address: clean(b.address),
+    sourceId: sourceType === BUYER_SOURCE.Manual ? null : (b.sourceId ?? null),
+    name: consumer ? '' : String(b.name ?? '').trim(),
+    taxCode: consumer || person ? null : clean(b.taxCode),
+    address: consumer ? null : clean(b.address),
     idCard,
-    idType: idCard ? (b.idType ?? null) : null,
-    budgetUnitCode: clean(b.budgetUnitCode),
-    email: clean(b.email),
+    idType: foreigner ? BUYER_ID_TYPE.Passport : idCard ? (b.idType ?? BUYER_ID_TYPE.CitizenId) : null,
+    budgetUnitCode: consumer || person ? null : clean(b.budgetUnitCode),
+    email: consumer ? null : clean(b.email),
+    kind,
+    nationalityId: foreigner ? (b.nationalityId ?? null) : null,
   };
+}
+
+/** Câu lỗi của một ô người mua (validator trên ô) — null = hợp lệ. */
+export interface BuyerFieldError { messageKey: string; }
+
+const need = (value: unknown, messageKey: string): BuyerFieldError | null => (String(value ?? '').trim() === '' ? { messageKey } : null);
+
+/** Đơn vị phải có mã số thuế HOẶC mã đơn vị quan hệ ngân sách — lỗi hiện ở CẢ HAI ô (decisions #38). */
+export function organizationIdentityError(taxCode: unknown, budgetUnitCode: unknown): BuyerFieldError | null {
+  return String(budgetUnitCode ?? '').trim() === '' ? need(taxCode, 'e-invoice.err.taxOrBudget') : null;
+}
+
+/**
+ * Vướng của màn chi tiết khi dòng đã điều chỉnh tay (decisions #39): tổng hoá đơn (gồm thuế) phải BẰNG tổng tiền giao dịch nguồn. Khớp ⇒ null; lệch ⇒ ba số đã viết kiểu Việt cho câu báo.
+ * Chưa biết tổng nguồn (null) ⇒ không kết luận (máy chủ vẫn chặn).
+ */
+export function totalMismatch(total: number, source: number | null | undefined): { total: string; source: string; diff: string } | null {
+  if (source === null || source === undefined) return null;
+  const diff = total - source;
+  return diff ? { total: moneyText(total), source: moneyText(source), diff: (diff > 0 ? '+' : '') + moneyText(diff) } : null;
+}
+
+/** Tổng trước thuế / thuế / gồm thuế của một danh sách dòng. */
+export function lineTotals(lines: readonly Pick<EInvoiceLineDTO, 'amountBeforeTax' | 'taxAmount'>[] | null | undefined): { before: number; tax: number; total: number } {
+  const before = (lines ?? []).reduce((sum, l) => sum + l.amountBeforeTax, 0);
+  const tax = (lines ?? []).reduce((sum, l) => sum + l.taxAmount, 0);
+  return { before, tax, total: before + tax };
+}
+
+/** Tổng hợp thuế theo loại thuế suất từ danh sách dòng (bảng chỉ xem — đúng một dòng cho mỗi loại có dòng). */
+export function summarizeTax(lines: readonly Pick<EInvoiceLineDTO, 'taxRateType' | 'amountBeforeTax' | 'taxAmount'>[]): EInvoiceTaxSummaryDTO[] {
+  const byType = new Map<number, EInvoiceTaxSummaryDTO>();
+  for (const line of lines) {
+    const row = byType.get(line.taxRateType) ?? { taxRateType: line.taxRateType, totalAmountBeforeTax: 0, totalTaxAmount: 0 };
+    row.totalAmountBeforeTax += line.amountBeforeTax;
+    row.totalTaxAmount += line.taxAmount;
+    byType.set(line.taxRateType, row);
+  }
+  return [...byType.values()].sort((a, b) => a.taxRateType - b.taxRateType);
+}
+
+/** Hai danh sách dòng có cùng nội dung sửa được không (sửa rồi trả về như cũ thì coi như chưa điều chỉnh). */
+export function sameLines(a: readonly EInvoiceLineDTO[], b: readonly EInvoiceLineDTO[]): boolean {
+  const key = (lines: readonly EInvoiceLineDTO[]): string =>
+    JSON.stringify(lines.map((l) => [l.description, l.itemCode ?? '', l.unit, l.quantity, l.unitPrice, l.amountBeforeTax, l.taxRateType, l.taxAmount]));
+  return key(a) === key(b);
+}
+
+/** Dòng đã điều chỉnh ⇒ dòng gửi lên (ĐỦ mọi dòng, kèm giao dịch nguồn; dòng mới có `lineNo` null). */
+export function adjustedLineInputs(lines: readonly EInvoiceLineDTO[]): EInvoiceLineInput[] {
+  return lines.map((l) => ({
+    lineNo: l.originalLineNo !== undefined ? l.originalLineNo : l.lineNo,
+    description: String(l.description ?? '').trim(),
+    itemCode: clean(l.itemCode),
+    unit: String(l.unit ?? '').trim(),
+    quantity: l.quantity,
+    unitPrice: l.unitPrice,
+    amountBeforeTax: l.amountBeforeTax,
+    taxRateType: l.taxRateType,
+    taxAmount: l.taxAmount,
+    sourceTransactionIds: l.sourceTransactionIds ?? [],
+  }));
+}
+
+/** Trần khoảng ngày hoàn tất khi không tìm theo mã đặt phòng (EInvoiceRules — máy chủ từ chối quá 31 ngày). */
+export const BILL_RANGE_MAX_DAYS = 31;
+
+/** Khoảng ngày của hộp chọn bill quá rộng / thiếu (không áp khi tìm theo mã đặt phòng). */
+export function billRangeTooLarge(from: unknown, to: unknown, bookingReference: unknown): boolean {
+  if (String(bookingReference ?? '').trim()) return false;
+  const a = toDateOnly(from);
+  const b = toDateOnly(to);
+  if (!a || !b) return true;
+  return (Date.parse(b) - Date.parse(a)) / 86_400_000 + 1 > BILL_RANGE_MAX_DAYS;
 }
 
 /** Mã số thuế có đủ 10 hoặc 13 chữ số (chỉ cảnh báo — R-09-01-25). Trống ⇒ true. */
@@ -140,4 +225,36 @@ export function toDateOnly(value: unknown): string | null {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
   if (typeof value !== 'string' || value.length < 10) return null;
   return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
+}
+
+/** 'dd/MM/yyyy' từ chuỗi ISO (yyyy-MM-dd…); không đọc được ⇒ '—'. */
+export function dmy(value: string | null | undefined): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return '—';
+  return `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
+}
+
+/** 'dd/MM/yyyy HH:mm' từ chuỗi ISO có giờ (yyyy-MM-ddTHH:mm…); không có giờ ⇒ chỉ ngày; không đọc được ⇒ '—'. */
+export function dmyHm(value: string | null | undefined): string {
+  const day = dmy(value);
+  return day === '—' || !value || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(value) ? day : `${day} ${value.slice(11, 16)}`;
+}
+
+/** Số tiền có dấu phân cách nghìn (vi-VN) cho ô chữ (ô thông tin chỉ đọc); trống ⇒ '0'. Dùng bộ định dạng của lõi. */
+export function moneyText(value: number | null | undefined): string {
+  return formatMoneyVi(Number(value ?? 0));
+}
+
+/** Số dòng âm (tiền trước thuế âm hoặc cả dòng âm — R-09-01-14). */
+export function negativeLineCount(lines: readonly Pick<EInvoiceLineDTO, 'amountBeforeTax' | 'taxAmount'>[] | null | undefined): number {
+  return (lines ?? []).filter((l) => l.amountBeforeTax < 0 || l.amountBeforeTax + l.taxAmount < 0).length;
+}
+
+/** Hoá đơn điều chỉnh khác đã phát hành của cùng gốc có tính vào «tổng sau điều chỉnh» không (đúng điều kiện máy chủ: Điều chỉnh + Issued / Adjusted, không phải nháp này). */
+export function countsAsIssuedAdjustment(rel: { id: number; relationType?: number | null; status: number }, draftId: number): boolean {
+  return rel.id !== draftId && rel.relationType === RELATION_TYPE.Adjustment && (rel.status === EINVOICE_STATUS.Issued || rel.status === EINVOICE_STATUS.Adjusted);
+}
+
+/** Tổng sau điều chỉnh = tổng gốc + các điều chỉnh đã phát hành + nháp này (R-09-03-8); chưa biết đủ số ⇒ null. */
+export function totalAfterAdjust(original: number | null | undefined, issued: number | null | undefined, draft: number): number | null {
+  return original == null || issued == null ? null : original + issued + draft;
 }

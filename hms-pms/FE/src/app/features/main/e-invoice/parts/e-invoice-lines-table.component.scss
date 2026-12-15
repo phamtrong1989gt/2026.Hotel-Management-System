@@ -1,0 +1,9 @@
+// parts/e-invoice-lines-table.component.scss — ô Mô tả: chữ XUỐNG DÒNG cho hiện đủ (dev 2026-12-10: không cắt «…») + nhãn / liên kết sau chữ; dòng mở rộng có đệm. Token lõi; không màu / cỡ cứng, không !important, không ::ng-deep.
+:host { display: block; }
+.eil__desc { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
+.eil__main { display: flex; flex-direction: column; flex: 1 1 auto; min-inline-size: 0; }
+.eil__code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eil__text { white-space: normal; overflow-wrap: anywhere; min-inline-size: 0; }
+.eil__link { flex: 0 0 auto; white-space: nowrap; }
+.eil__orig { gap: var(--g-space-1); flex-wrap: nowrap; }
+.eil__edit { padding: var(--g-space-3) var(--g-space-2); }

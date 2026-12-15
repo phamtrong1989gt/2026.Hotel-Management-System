@@ -22,6 +22,16 @@ public class CreateEInvoiceDraftCommand
     [Required(ErrorMessage = "Tuỳ chọn gộp dòng không được để trống")]
     public bool? LinesMerged { get; set; }
 
+    /// <summary>Gom tiền phòng (trống = bật — quyết định #37).</summary>
+    public bool? RoomNightsGrouped { get; set; }
+
+    /// <summary>Điều chỉnh tay (quyết định #39): <see cref="Lines"/> là ĐỦ mọi dòng sau điều chỉnh.</summary>
+    public bool? ManualAdjusted { get; set; }
+
+    /// <summary>Dòng sau điều chỉnh tay.</summary>
+    [MaxLength(EInvoiceSettingRules.MaxLinesLimit, ErrorMessage = "Hoá đơn tối đa 500 dòng")]
+    public List<EInvoiceLineInput>? Lines { get; set; }
+
     /// <summary>Loại hoá đơn.</summary>
     [Required(ErrorMessage = "Loại hoá đơn không được để trống")]
     public EInvoiceType? InvoiceType { get; set; }

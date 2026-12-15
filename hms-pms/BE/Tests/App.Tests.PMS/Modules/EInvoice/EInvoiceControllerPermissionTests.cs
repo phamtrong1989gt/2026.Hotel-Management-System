@@ -1,4 +1,6 @@
+using System.Reflection;
 using App.Modules.PMS.Controllers;
+using Microsoft.AspNetCore.RateLimiting;
 using PTCore.Tests.Modules.Identity;
 
 namespace App.Tests.PMS.Modules.EInvoice;
@@ -20,6 +22,7 @@ public sealed class EInvoiceControllerPermissionTests
         ["Export"] = "Export",
         ["PrepareDraft"] = "CreateDraft",
         ["SearchBuyers"] = "CreateDraft",
+        ["LookupTaxCode"] = "CreateDraft",        // #41 tra cứu mã số thuế đi cùng quyền lập hoá đơn
         ["CreateDraft"] = "CreateDraft",          // K37
         ["EditDraft"] = "CreateDraft",            // thao tác con K37 (A-18)
         ["Validate"] = "CreateDraft",
@@ -36,4 +39,12 @@ public sealed class EInvoiceControllerPermissionTests
         ["EditAdjustment"] = "CreateDraft",
         ["CancelIssued"] = "CancelIssued",        // K42
     });
+
+    /// <summary>
+    /// Tra cứu mã số thuế phát tới mười cuộc gọi ra ngoài mỗi lần ⇒ chính sách khung THEO TÀI KHOẢN <c>read-user</c> (30 lần / phút / người / endpoint).
+    /// Khung không có chính sách theo tài khoản 20/phút; <c>reveal-secret</c> (20) dành cho endpoint trả bí mật nên không dùng.
+    /// </summary>
+    [Fact]
+    public void LookupTaxCode_GanChinhSachGioiHanTheoTaiKhoan_ReadUser()
+        => Assert.Equal("read-user", typeof(EInvoiceController).GetMethod("LookupTaxCode")!.GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName);
 }

@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PTCore.Application;
 using PTCore.AspNetCore;
 using PTCore.Domain.Core;
@@ -10,7 +11,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Hoá đơn điện tử (<see cref="EInvoice"/>; MOD-09 · F-09-01, 02, 03 — module #34, A-144) — route <c>api/main/EInvoice</c>, 23 endpoint (≤ 25 — R35).
+/// Hoá đơn điện tử (<see cref="EInvoice"/>; MOD-09 · F-09-01, 02, 03 — module #34, A-144) — route <c>api/main/EInvoice</c>, 24 endpoint (≤ 25 — R35).
 /// Quyền (DEV CHỐT 7, tệp luồng §3, R67): đọc Index / Detail / Export; K37 <c>CreateDraft</c> (lập + thao tác con: dựng thử, tìm người mua, sửa, kiểm tra, lấy số giấy tờ, xem trước, nháp quan hệ) ·
 /// K38 <c>DeleteDraft</c> · K39 <c>Sign</c> · K40 <c>Issue</c> (+ thử lại, đối soát, ký và phát hành [AI-PROPOSED]) · K41 <c>CancelSigned</c> · K42 <c>CancelIssued</c>. Mọi lệnh ghi mang <c>RequestId</c> (DC-08).
 /// KHÔNG Create / Edit / Delete chuẩn, KHÔNG Import (DEV CHỐT 6). Không tham số <c>HotelId</c> (A-83).
@@ -20,13 +21,16 @@ namespace App.Modules.PMS.Controllers;
 public class EInvoiceController : BaseController<EInvoice, IEInvoiceService>
 {
     private readonly IExportService _exportService;
+    private readonly IEInvoiceTaxLookupService _taxLookup;
 
     /// <summary>Hàm làm gì: khởi tạo controller. Tham số: dịch vụ hoá đơn, dịch vụ xuất Excel của lõi. Trả về: không.</summary>
     /// <param name="service">Dịch vụ hoá đơn.</param>
     /// <param name="exportService">Dịch vụ xuất Excel.</param>
-    public EInvoiceController(IEInvoiceService service, IExportService exportService) : base(service)
+    /// <param name="taxLookup">Tra cứu mã số thuế (#41).</param>
+    public EInvoiceController(IEInvoiceService service, IExportService exportService, IEInvoiceTaxLookupService taxLookup) : base(service)
     {
         _exportService = exportService;
+        _taxLookup = taxLookup;
     }
 
     // ── ĐỌC ──
@@ -74,6 +78,19 @@ public class EInvoiceController : BaseController<EInvoice, IEInvoiceService>
     [HttpPost("PrepareDraft")]
     public async Task<APIResponse<EInvoiceDraftPreviewDTO>> PrepareDraft([FromBody] EInvoicePrepareDraftCommand model, CancellationToken ct)
         => await Service.PrepareDraft(model, ct);
+
+    /// <summary>
+    /// Tra cứu người mua theo mã số thuế (thao tác con K37, #41) — máy chủ gọi nguồn đã cấu hình. Mỗi lần gọi có thể phát tới mười cuộc gọi ra ngoài ⇒ chính sách khung <c>read-user</c>
+    /// (30 lần / phút / TÀI KHOẢN / endpoint, 429 khi vượt); tổng thời gian một lần tra cứu còn bị chặn ở dịch vụ (20 giây).
+    /// </summary>
+    /// <param name="model">Mã số thuế.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Thông tin tìm được.</returns>
+    [EnableRateLimiting("read-user")]
+    [AuthorizePermission("CreateDraft")]
+    [HttpPost("LookupTaxCode")]
+    public async Task<APIResponse<EInvoiceTaxLookupResultDTO>> LookupTaxCode([FromBody] LookupEInvoiceTaxCodeCommand model, CancellationToken ct)
+        => await _taxLookup.LookupAsync(model, ct);
 
     /// <summary>Tìm người mua (đối tác / khách).</summary>
     /// <param name="model">Bộ lọc.</param>

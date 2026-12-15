@@ -14,6 +14,10 @@ public class EInvoiceBillSearchCommand : BaseSearchPagedCommand
     [MaxLength(200, ErrorMessage = "Ô tìm tối đa 200 ký tự")]
     public string? Keyword { get; set; }
 
+    /// <summary>Số phòng của Folio (chứa).</summary>
+    [MaxLength(50, ErrorMessage = "Số phòng tối đa 50 ký tự")]
+    public string? Room { get; set; }
+
     /// <summary>Từ ngày hoàn tất.</summary>
     public DateTime? CompletedFrom { get; set; }
 

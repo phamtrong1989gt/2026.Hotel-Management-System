@@ -32,6 +32,7 @@ import {
 } from './einvoice-provider.util';
 import { EInvoiceProviderFormComponent } from './form/einvoice-provider-form.component';
 import { EInvoiceProviderCapabilityComponent } from './capability/einvoice-provider-capability.component';
+import { EInvoiceTaxLookupSourceCardComponent } from '../e-invoice/tax-lookup/tax-lookup-source-card.component';
 
 /** Validator của một ô số nguyên của thiết lập, câu nêu khoảng hợp lệ (R-09-04-28). */
 function settingValidators(key: Parameters<typeof settingRange>[0], required: boolean): ValidatorFn[] {
@@ -44,7 +45,7 @@ function settingValidators(key: Parameters<typeof settingRange>[0], required: bo
 @Component({
   selector: 'app-einvoice-provider',
   templateUrl: './einvoice-provider.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, EInvoiceTaxLookupSourceCardComponent],
   providers: [EInvoiceProviderService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

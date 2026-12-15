@@ -37,7 +37,7 @@ public sealed class EncryptedColumnRulesTests
         var found = Encrypted();
 
         found.Select(x => $"{x.Entity.Name}.{x.Property.Name}:{x.Bytes}").Should().Contain(
-            ["EInvoiceProviderConfig.ApiSecret:3072", "EInvoiceProviderConfigValue.Value:6144"], "bộ quét ra thiếu nghĩa là xanh giả");
+            ["EInvoiceProviderConfig.ApiSecret:3072", "EInvoiceProviderConfigValue.Value:6144", "EInvoiceTaxLookupSource.Headers:8000"], "bộ quét ra thiếu nghĩa là xanh giả");
         found.Should().OnlyContain(x => x.Property.PropertyType == typeof(string));
     }
 

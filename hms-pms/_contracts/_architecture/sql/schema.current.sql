@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 86 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 87 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -2004,9 +2004,14 @@ CREATE TABLE dbo.EInvoice (
     BuyerSourceType               tinyint         NOT NULL CONSTRAINT DF_EInvoice_BuyerSourceType DEFAULT (0), -- EInvoiceBuyerSourceType: 0 Manual (nhập tay), 1 Partner (đối tác), 2 Customer (khách) (BR-M09-025, BR-M09-026, BR-M09-027)
     BuyerSourceId                 int             NULL,     -- mã Partner (BuyerSourceType 1) hoặc Customer (2) cùng HotelId, để truy vết và kiểm GATE-11; không khoá ngoại (snapshot); trống khi nhập tay (BR-M09-037, BR-M09-110)
     BuyerPersonalDataCleared      bit             NOT NULL CONSTRAINT DF_EInvoice_BuyerPersonalDataCleared DEFAULT (0), -- true khi EV-24 đã che nháp; nháp này không ký được cho tới khi nhập lại người mua (BR-M09-038)
+    BuyerKind                     tinyint         NULL,     -- EInvoiceBuyerKind: 0 Individual (cá nhân), 1 Organization (đơn vị), 2 Consumer (người tiêu dùng không lấy hoá đơn); NULL = hoá đơn lập trước khi có kiểu người mua (NĐ 254/2026, quyết định EInvoice #38)
+    BuyerNationalityId            int             NULL,     -- quốc tịch của khách nước ngoài (danh mục lõi, không khoá ngoại); chỉ có khi BuyerKind = 0 và BuyerIdType = 2 (#38)
+    BuyerNationality              nvarchar(200)   NULL,     -- tên quốc tịch chụp lúc lưu nháp, gửi nhà cung cấp (#38)
     NeedsRecheck                  bit             NOT NULL CONSTRAINT DF_EInvoice_NeedsRecheck DEFAULT (0), -- true khi nhận EV-11 mà nháp chứa bill của đơn có ngày hoàn tất bằng ngày được mở lại (BR-M09-036)
     PaymentMethod                 tinyint         NOT NULL, -- EPaymentMethodType: 0 TienMat (tiền mặt), 1 ChuyenKhoan (chuyển khoản); bắt buộc chọn, điền sẵn khi suy ra được, không có DEFAULT (BR-M09-029, BR-M09-147)
     LinesMerged                   bit             NOT NULL CONSTRAINT DF_EInvoice_LinesMerged DEFAULT (0), -- true khi nháp dùng tuỳ chọn gộp dòng cùng dịch vụ, cùng đơn giá, cùng thuế suất (BR-M09-098)
+    RoomNightsGrouped             bit             NOT NULL CONSTRAINT DF_EInvoice_RoomNightsGrouped DEFAULT (0), -- true khi nháp gom các đêm liền nhau của một phòng cùng đơn giá và thuế suất thành một dòng tiền phòng (quyết định EInvoice #37)
+    LinesAdjusted                 bit             NOT NULL CONSTRAINT DF_EInvoice_LinesAdjusted DEFAULT (0), -- true khi người dùng điều chỉnh dòng bằng tay; tổng phải bằng tổng giao dịch nguồn, khoá gom / gộp / đổi bill (quyết định EInvoice #39)
     TotalAmountBeforeTax          decimal(15,2)   NOT NULL, -- tổng tiền trước thuế; tính ra, đồng nguyên (BR-M09-007, BR-M09-024)
     TotalTaxAmount                decimal(15,2)   NOT NULL, -- tổng tiền thuế; tính ra, đồng nguyên
     TotalAmount                   decimal(15,2)   NOT NULL, -- tổng tiền = TotalAmountBeforeTax + TotalTaxAmount; hoá đơn thường và thay thế PHẢI > 0, hoá đơn điều chỉnh có thể âm hoặc 0; |TotalAmount| không vượt 9,999,999,999,999 (BR-M09-022, BR-M09-093)
@@ -2037,6 +2042,7 @@ CREATE TABLE dbo.EInvoice (
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_EInvoice PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_EInvoice_InvoiceType CHECK (InvoiceType IN (0, 1)),
+    CONSTRAINT CK_EInvoice_BuyerKind CHECK (BuyerKind IS NULL OR BuyerKind IN (0, 1, 2)), -- quyết định EInvoice #38
     CONSTRAINT CK_EInvoice_Status CHECK (Status IN (0, 1, 2, 3, 4, 5)),
     CONSTRAINT CK_EInvoice_ProviderEnvironment CHECK (ProviderEnvironment IS NULL OR ProviderEnvironment IN (0, 1)),
     CONSTRAINT CK_EInvoice_PaymentMethod CHECK (PaymentMethod IN (0, 1)),
@@ -2311,6 +2317,40 @@ CREATE TABLE dbo.EInvoiceProviderLog (
 );
 CREATE NONCLUSTERED INDEX IX_EInvoiceProviderLog_EInvoiceId_CreatedDate ON dbo.EInvoiceProviderLog (EInvoiceId, CreatedDate); -- nhật ký của một hoá đơn; dòng log đầu tiên mang RequestId để tính hết hạn khoá chống trùng (BR-M09-086, BR-M09-122) ◐
 CREATE NONCLUSTERED INDEX IX_EInvoiceProviderLog_HotelId_CreatedDate ON dbo.EInvoiceProviderLog (HotelId, CreatedDate); -- thẻ Nhật ký nhà cung cấp: bộ lọc khoảng ngày, Hành động, Kết quả theo khách sạn (M09-F06-VIEW_LOG) ◐
+
+-- EInvoiceTaxLookupSource — Nguồn tra cứu mã số thuế người mua (MOD-09, F-09-04; quyết định EInvoice #41): DÙNG CHUNG mọi khách sạn nên KHÔNG có HotelId.
+-- HeadersEnc: danh sách header (tên + giá trị) dạng JSON, MÃ HOÁ bằng cột mã hoá của lõi (AES-256-GCM); giá trị không bao giờ trả về client và không ghi nhật ký.
+-- Chỉ máy chủ gọi URL; chỉ https, cổng 443 hoặc 8443; máy chủ phải là TÊN MIỀN công khai (không IP viết thẳng, không localhost / tên nội bộ); máy chủ phân giải lại ở mỗi lần nối và nối thẳng vào địa chỉ đã kiểm (chặn nội bộ, IPv6 nhúng IPv4, 168.63.129.16), tắt chuyển hướng, giới hạn thời gian (một nguồn 1-30 giây, cả vòng 20 giây) và kích thước phản hồi.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (SRS không có bảng này): toàn bộ tên cột và ràng buộc.
+CREATE TABLE dbo.EInvoiceTaxLookupSource (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    SortOrder                     int             NOT NULL, -- thứ tự gọi: số nhỏ gọi trước
+    Name                          nvarchar(100)   NOT NULL, -- tên nguồn
+    IsActive                      bit             NOT NULL CONSTRAINT DF_EInvoiceTaxLookupSource_IsActive DEFAULT (1),
+    Method                        tinyint         NOT NULL CONSTRAINT DF_EInvoiceTaxLookupSource_Method DEFAULT (0), -- ETaxLookupMethod: 0 Get, 1 Post
+    Url                           nvarchar(500)   NOT NULL, -- địa chỉ https, chứa {mst} (nguồn POST có thể để {mst} ở body)
+    Body                          nvarchar(4000)  NULL,     -- khuôn nội dung gửi của nguồn POST
+    HeadersEnc                    varbinary(8000) NULL,     -- JSON [{name,value}] mã hoá; NULL = không có header
+    TimeoutSeconds                int             NOT NULL CONSTRAINT DF_EInvoiceTaxLookupSource_TimeoutSeconds DEFAULT (10),
+    SuccessPath                   nvarchar(200)   NULL,     -- đường dẫn JSON của điều kiện thành công; lệnh Tạo / Sửa BẮT BUỘC có (cùng SuccessValue) — cột vẫn cho NULL để đọc được hàng ghi tay, hàng đó khi tra cứu chỉ xét mã HTTP
+    SuccessValue                  nvarchar(200)   NULL,     -- giá trị mong đợi ở SuccessPath; lệnh Tạo / Sửa BẮT BUỘC có (xem SuccessPath)
+    NamePath                      nvarchar(200)   NOT NULL, -- đường dẫn JSON của tên đơn vị
+    AddressPath                   nvarchar(200)   NOT NULL, -- đường dẫn JSON của địa chỉ
+    StatusPath                    nvarchar(200)   NULL,     -- đường dẫn JSON của tình trạng hoạt động
+    EmailPath                     nvarchar(200)   NULL,     -- đường dẫn JSON của email
+    LastTestOk                    bit             NULL,     -- kết quả lần «Gọi thử» gần nhất — do MÁY CHỦ ghi từ lần gọi thật trên nguồn đã lưu (không nhận từ client); đổi cấu hình gọi thì về NULL
+    LastTestAt                    datetime2       NULL,     -- giờ lần «Gọi thử» gần nhất
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoiceTaxLookupSource PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceTaxLookupSource_Method CHECK (Method IN (0, 1)),
+    CONSTRAINT CK_EInvoiceTaxLookupSource_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
+    CONSTRAINT CK_EInvoiceTaxLookupSource_Url CHECK (Url LIKE N'https://%'),
+    CONSTRAINT CK_EInvoiceTaxLookupSource_Timeout CHECK (TimeoutSeconds BETWEEN 1 AND 30),
+    CONSTRAINT CK_EInvoiceTaxLookupSource_SortOrder CHECK (SortOrder >= 0)
+);
 
 -- NotificationTemplate — Mẫu thông báo (MOD-14, M14-F01): mỗi mẫu gắn MỘT loại thông báo (TriggerCode) và MỘT kênh (Channel); Subject / BodyTemplate có biến {{Tên}} (BR-M14-013).
 -- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel (dùng chung MOD-03), ENotificationTriggerCode (enums.md).

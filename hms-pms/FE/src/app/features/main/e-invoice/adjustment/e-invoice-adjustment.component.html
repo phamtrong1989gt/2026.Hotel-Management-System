@@ -1,48 +1,104 @@
-<!-- adjustment/e-invoice-adjustment.component.html — M10 «Hộp sửa nháp điều chỉnh» (master-detail-dialog dialog-2xl; HOÃN UI/UX — ui-debt.md). Khối Điều chỉnh (lý do, văn bản) · Bill điều chỉnh (tick) · Dòng chênh lệch (chỉ xem). -->
-<g-dialog-header [data]="data" [title]="titleText" icon="tune" [close]="cancel.bind(this)" />
+<!-- adjustment/e-invoice-adjustment.component.html — M10 «Sửa nháp điều chỉnh» (master-detail-dialog, dialog-2xl): header · thân MỘT cuộn (cha → con 1 → con 2) · dải tổng cuối hộp · footer Đóng · Lưu.
+     Hình thức theo bản mẫu đã chốt (ui-design.md mục 7b). Khung xương CÙNG hình các khối, chỉ hiện khi chờ lâu (stable-load). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="tune" [actions]="headerActions" [close]="closeFn">
+  @if (detail) {
+    <span class="g-cluster" title-suffix>
+      <span class="g-status g-status--sm" [ngClass]="'g-status--' + statusPill.color"><mat-icon aria-hidden="true">{{ statusPill.icon }}</mat-icon>{{ statusPill.textKey | translate }}</span>
+    </span>
+  }
+</g-dialog-header>
 <mat-dialog-content>
-  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
-    @if (loadState === 'loading') {
-      <g-skeleton [rows]="6" height="28px" />
-    } @else if (loadState === 'failed') {
-      <g-error-state title="e-invoice.loadError" (retry)="load()" />
-    } @else {
-      @for (i of blockIssues; track $index) {
-        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ i.code }}: {{ i.message }}</span></div></div>
-      }
-      @for (i of warnIssues; track $index) {
-        <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>
-      }
-      @if (errorText) {
-        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
-      }
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'e-invoice.section.adjustment' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [note]="'e-invoice.noPersonalDataHint' | translate" />
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy || loading">
+    @switch (phase) {
+      @case ('loading') {
+        <div class="g-stack g-stack--md" aria-hidden="true">
+          <div class="g-card" [class.is-invisible]="!loadGate.shown"><g-skeleton [rows]="4" height="28px" /></div>
+          <div class="g-card" [class.is-invisible]="!loadGate.shown"><g-skeleton [rows]="4" height="28px" /></div>
+          <div class="g-card" [class.is-invisible]="!loadGate.shown"><g-skeleton [rows]="3" height="28px" /></div>
         </div>
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="text" [options]="controlOptions.agreementRef" />
-          <ct-field type="date" [options]="controlOptions.agreementDate" />
-        </div>
-      </section>
-      <section class="g-fg">
-        <g-simple-table [columns]="billColumns" [rows]="billRows" caption="e-invoice.section.adjustBills" emptyText="e-invoice.noBills" dense>
-          <ng-template gSimpleCell="select" let-row>
-            <ct-checkbox [ngModel]="isSelected(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(row, $event)" [label]="''" />
-          </ng-template>
-        </g-simple-table>
-        <p class="g-field__note g-m-0">{{ 'e-invoice.adjustDialog.noManualLine' | translate }}</p>
-      </section>
-      <section class="g-fg">
-        <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
-        <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
-        <p class="g-m-0"><strong>{{ 'e-invoice.totalAmount' | translate }}:</strong> {{ (preview?.totalAmount ?? 0) | money }} · {{ preview?.amountInWords }}</p>
-      </section>
+        <span class="g-sr-only" role="status">{{ 'e-invoice.loading' | translate }}</span>
+      }
+      @case ('error') { <g-error-state title="e-invoice.loadError" description="e-invoice.loadErrorHint" (retry)="load()" /> }
+      @default {
+        @if (readOnly) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">lock</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.readOnlyNote' | translate }}</span></div></div>
+        }
+        <app-e-invoice-issues [block]="blockIssues" [warn]="warnIssues" [errorText]="errorText" [reloadable]="true" (openTaxMap)="openTaxMap()" (reload)="load()" />
+        <!-- CHA: thông tin gốc chỉ đọc + ô sửa được. Người mua chép từ gốc, không sửa (số giấy tờ hiện nguyên văn — D90). -->
+        <section class="g-fg g-card eia__section">
+          <h3 class="g-h6 g-m-0 g-cluster eiv-gh"><mat-icon class="g-icon-baseline" aria-hidden="true">tune</mat-icon><span>{{ 'e-invoice.section.adjustment' | translate }}</span></h3>
+          <ct-info [options]="parentInfo" layout="stacked" [columns]="4" dense />
+          <div class="g-form-row g-form-row--4">
+            <ct-field class="g-col-2" type="textarea" [options]="controlOptions['reason']" [rows]="2" [note]="'e-invoice.noPersonalDataHint' | translate" />
+            <ct-field type="text" [options]="controlOptions['agreementRef']" />
+            <ct-field type="date" [options]="controlOptions['agreementDate']" />
+          </div>
+        </section>
+        <!-- CON 1: bill điều chỉnh khả dụng (bật / tắt). Bill vướng xám + công tắc khoá, mã vướng ở cột Điều kiện (hover ra thông điệp đầy đủ). Lỗi «chưa bật bill» dưới bảng. -->
+        <section class="g-fg g-card eia__section" [class.ng-invalid]="billsInvalid">
+          <h3 class="g-h6 g-m-0 g-cluster eiv-gh"><mat-icon class="g-icon-baseline" aria-hidden="true">receipt_long</mat-icon><span>{{ 'e-invoice.adjustBox.billsTitle' | translate }}</span></h3>
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.adjustBox.billsDesc' | translate }}</p>
+          @if (candidates.length === 0) {
+            <g-empty-state icon="receipt_long" title="e-invoice.adjustBox.noBills" description="e-invoice.adjustBox.noBillsHint" [compact]="true" />
+          } @else {
+            <g-simple-table [columns]="billColumns" [rows]="candidates" [trackBy]="trackBill" caption="e-invoice.section.adjustBills" dense [rowTone]="rowTone" [invalid]="billsInvalid">
+              <ng-template gSimpleCell="pick" [gSimpleCellRows]="candidates" let-row>
+                <!-- Chọn bill = công tắc (UL23: không checkbox trong hộp có chân lưu); công tắc đứng riêng (ngModel standalone), nhãn đọc màn hình đặt cạnh. -->
+                <span class="g-sr-only">{{ 'e-invoice.adjustBox.pickBill' | translate: { ref: row.bookingReference, folio: row.folioName } }}</span>
+                <!-- ng-invalid trên ô công tắc: chưa bật bill nào thì lõi nhảy tới công tắc đầu còn bấm được. -->
+                <span [class.ng-invalid]="billsInvalid && !toggleDisabled(row)">
+                  <ct-slide-toggle [ngModel]="isPicked(row)" [ngModelOptions]="{ standalone: true }" [disabled]="toggleDisabled(row)" [attr.title]="reasonOf(row) || null" (ngModelChange)="toggle(row, $event)" />
+                </span>
+              </ng-template>
+              <ng-template gSimpleCell="hasAdjustmentTransaction" [gSimpleCellRows]="candidates" let-row>
+                @if (row.hasAdjustmentTransaction) { <span class="g-badge g-badge--info">{{ 'e-invoice.yes' | translate }}</span> } @else { <span class="g-text--muted">—</span> }
+              </ng-template>
+              <ng-template gSimpleCell="eligibilityText" [gSimpleCellRows]="candidates" let-row>
+                @if (row.isEligible) {
+                  <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'e-invoice.eligible' | translate }}</span>
+                } @else {
+                  <span class="g-status g-status--sm g-status--error" [attr.title]="reasonOf(row)"><mat-icon aria-hidden="true">block</mat-icon>{{ row.issues[0]?.code ?? row.eligibilityText }}</span>
+                }
+              </ng-template>
+            </g-simple-table>
+            <!-- VALIDATE-OK: lỗi «chưa bật bill» thuộc CẢ bảng bật / tắt (không có ô nhập để gắn lỗi) — đúng mẫu lõi doc-v3 table/simple-table-invalid: [invalid] viền khung + chữ lỗi dưới bảng -->
+            @if (billsInvalid) { <p class="g-text--sm g-text--error g-m-0" role="alert">{{ 'e-invoice.adjustBox.pickRequired' | translate }}</p> }
+          }
+        </section>
+        <!-- CON 2: dòng điều chỉnh — CHỈ XEM, không ô nhập, không nút «Thêm dòng» (chênh lệch lấy từ giao dịch của bill điều chỉnh; R-09-03-8). -->
+        <section class="g-fg g-card eia__section">
+          <h3 class="g-h6 g-m-0 g-cluster eiv-gh"><mat-icon class="g-icon-baseline" aria-hidden="true">list_alt</mat-icon><span>{{ 'e-invoice.section.lines' | translate }}</span></h3>
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.adjustDialog.noManualLine' | translate }}</p>
+          <app-e-invoice-lines-table [lines]="lines" [showOriginal]="hasOriginalTax" />
+          @if (anyTaxDiffers) {
+            <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">warning</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.taxDiffers' | translate }}</span></div></div>
+          }
+        </section>
+      }
     }
   </form>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="cancel()">{{ 'e-invoice.close' | translate }}</g-button>
-  <g-button shape="pill" raised icon="save" [loading]="busy" [disabled]="!canSave" (click)="save()">{{ 'e-invoice.save' | translate }}</g-button>
-</mat-dialog-actions>
+@if (phase === 'ready') {
+  <!-- Dải tổng cuối hộp (luôn thấy): Tổng gốc + Đã phát hành + Nháp này = Tổng sau điều chỉnh (âm ⇒ đỏ + câu nói rõ; màu không là kênh duy nhất). Số chưa nạp được hiện «—» (máy chủ vẫn kiểm khi Lưu). -->
+  <div class="eia__strip" role="group" [attr.aria-label]="'e-invoice.adjustBox.stripAria' | translate">
+    @if (afterNegative) {
+      <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">block</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.adjustBox.negativeNote' | translate }}</span></div></div>
+    }
+    <div class="g-band-items eia__band">
+      <div class="g-band-item"><span class="g-band-item__label">{{ 'e-invoice.adjustBox.originalTotal' | translate }}</span><span class="g-band-item__value"><span class="g-num">{{ money(original?.totalAmount) }}</span></span></div>
+      <div class="g-band-item"><span class="g-band-item__label">{{ 'e-invoice.adjustBox.issuedTotal' | translate }}</span><span class="g-band-item__value"><span class="g-num" [class.g-text--error]="(issuedTotal ?? 0) < 0">{{ money(issuedTotal) }}</span></span></div>
+      <div class="g-band-item">
+        <span class="g-band-item__label">{{ 'e-invoice.adjustBox.draftTotal' | translate }}</span>
+        <span class="g-band-item__value"><span class="g-num" [class.g-text--error]="draftTotal < 0">{{ money(draftTotal) }}</span></span>
+        <span class="g-band-item__sub">{{ 'e-invoice.adjustBox.draftSub' | translate: { before: money(preview?.totalAmountBeforeTax ?? 0), tax: money(preview?.totalTaxAmount ?? 0) } }}</span>
+      </div>
+      <div class="g-band-item">
+        <span class="g-band-item__label">{{ 'e-invoice.adjustBox.afterTotal' | translate }}</span>
+        <span class="g-band-item__value g-text--strong"><span class="g-num" [class.g-text--error]="afterNegative">{{ money(afterTotal) }}</span></span>
+      </div>
+    </div>
+  </div>
+}
+<!-- SAVENEW-NA: hộp SỬA một nháp điều chỉnh đã có — «Lưu và thêm mới» không có nghĩa -->
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="'e-invoice.save' | translate" saveIcon="save" [hideSaveNew]="true" [jumpToInvalid]="true" [readonly]="readOnly" [loading]="loading"
+                 [roleEdit]="createRole" [beforeFocusInvalid]="beforeFocusInvalid" [closeAction]="footerClose" />

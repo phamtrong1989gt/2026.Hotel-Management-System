@@ -86,6 +86,7 @@
 | `EInvoiceSetting` | [EInvoiceSetting.sql](EInvoiceSetting.sql) | 2 (1) | MOD-09 | chưa |
 | `EInvoiceTaxRateMap` | [EInvoiceTaxRateMap.sql](EInvoiceTaxRateMap.sql) | 2 (1) | MOD-09 | chưa |
 | `EInvoiceProviderLog` | [EInvoiceProviderLog.sql](EInvoiceProviderLog.sql) | 3 (2) | MOD-09 | chưa |
+| `EInvoiceTaxLookupSource` | [EInvoiceTaxLookupSource.sql](EInvoiceTaxLookupSource.sql) | 2 (1) | MOD-09 | chưa |
 | `NotificationTemplate` | [NotificationTemplate.sql](NotificationTemplate.sql) | 3 (2) | MOD-14 | chưa |
 | `NotificationRule` | [NotificationRule.sql](NotificationRule.sql) | 3 (2) | MOD-14 | chưa |
 | `NotificationBatchItem` | [NotificationBatchItem.sql](NotificationBatchItem.sql) | 6 (5) | MOD-14 | chưa |

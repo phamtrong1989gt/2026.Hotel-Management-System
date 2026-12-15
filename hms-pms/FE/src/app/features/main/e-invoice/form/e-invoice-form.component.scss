@@ -1,0 +1,10 @@
+// form/e-invoice-form.component.scss — ô mã số thuế + nút «Tra cứu» chung một ô lưới.
+.eid__lookup {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g-space-2);
+  min-width: 0;
+
+  .eid__code { flex: 1 1 auto; min-width: 0; }
+  g-button { flex: 0 0 auto; margin-block-start: var(--g-space-1); }
+}

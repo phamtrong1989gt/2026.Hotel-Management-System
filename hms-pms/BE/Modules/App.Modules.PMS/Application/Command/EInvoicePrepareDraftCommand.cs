@@ -12,6 +12,9 @@ public class EInvoicePrepareDraftCommand
     /// <summary>Gộp dòng.</summary>
     public bool? LinesMerged { get; set; }
 
+    /// <summary>Gom tiền phòng theo đêm liền nhau (trống = bật — quyết định #37).</summary>
+    public bool? RoomNightsGrouped { get; set; }
+
     /// <summary>Hoá đơn đang sửa (nháp / nháp thay thế) — bill của nó không bị coi là đã nằm trong hoá đơn khác.</summary>
     public int? EditingInvoiceId { get; set; }
 }

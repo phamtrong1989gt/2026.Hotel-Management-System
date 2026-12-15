@@ -53,6 +53,8 @@ public partial class EInvoiceService
                 RelationAgreementDate = command.AgreementDate is { } d ? DateOnly.FromDateTime(d) : null,
                 BuyerName = original.BuyerName, BuyerTaxCode = original.BuyerTaxCode, BuyerAddress = original.BuyerAddress, BuyerIdCard = original.BuyerIdCard, BuyerIdType = original.BuyerIdType,
                 BuyerBudgetUnitCode = original.BuyerBudgetUnitCode, BuyerEmail = original.BuyerEmail, BuyerSourceType = original.BuyerSourceType, BuyerSourceId = original.BuyerSourceId,
+                BuyerKind = original.BuyerKind, BuyerNationalityId = original.BuyerNationalityId, BuyerNationality = original.BuyerNationality,
+                RoomNightsGrouped = type == EInvoiceRelationType.Replacement && original.RoomNightsGrouped,
                 AmountInWords = EInvoiceMath.AmountInWords(0),
                 CreatedDate = AppClock.Now,
                 CreatedUser = _currentUser.UserId,
@@ -62,7 +64,7 @@ public partial class EInvoiceService
             if (type == EInvoiceRelationType.Replacement)
             {
                 keys = Keys(await _invoiceBills.GetAllAsync(x => x.EInvoiceId == originalId, ct));
-                var content = await BuildContentAsync(keys, draft.LinesMerged, [originalId], ct);
+                var content = await BuildContentAsync(keys, draft.LinesMerged, draft.RoomNightsGrouped, [originalId], ct);
                 var settings = await SettingsAsync(ct);
                 if (content.HasBlock)
                     return RejectIssues(content.Issues);
@@ -86,8 +88,11 @@ public partial class EInvoiceService
     /// <inheritdoc />
     /// <remarks>[Rule] R-09-03-8, 9, 18: bill thuộc đơn của gốc (GATE-10), mọi giao dịch Revenue thành dòng (không gộp, không dòng tay), tổng gốc + điều chỉnh đã Issued + nháp ≥ 0. [Side-effect] MỘT giao dịch.</remarks>
     public Task<APIResponse<EInvoiceWriteResultDTO>> EditAdjustment(EditEInvoiceAdjustmentCommand command, CancellationToken ct = default)
-        => ExecuteAsync(command.RequestId, () => ValidateReason(command.Reason) ?? (Keys(command.Bills).Count == 0 ? Reject(EInvoiceRules.CodeNoAdjustmentBill, EInvoiceRules.MsgNoAdjustmentBill, "Bills") : null), async (requestId, timeout) =>
+        => ExecuteAsync(command.RequestId, () => command.Id is null ? Reject(EInvoiceRules.CodeRequired, EInvoiceRules.MsgNotFound, "Id")
+            : ValidateReason(command.Reason) ?? (Keys(command.Bills).Count == 0 ? Reject(EInvoiceRules.CodeNoAdjustmentBill, EInvoiceRules.MsgNoAdjustmentBill, "Bills") : null), async (requestId, timeout) =>
         {
+            // Khoá hàng hoá đơn TRƯỚC khi đọc (cùng nếp DeleteDraft / Sign): Sign chạy song song không được ghi đè bản sửa.
+            await _rowLock.LockInvoicesAsync([command.Id!.Value], timeout, ct);
             var invoice = await LoadTrackedAsync(command.Id!.Value, ct);
             if (invoice.Status != EInvoiceStatus.Draft || Stamp(invoice) != command.ExpectedStamp)
                 throw new EInvoiceAbortException(EInvoiceRules.ReasonStateChanged, EInvoiceRules.MsgStateChanged, isState: true);
@@ -100,7 +105,7 @@ public partial class EInvoiceService
             var keys = Keys(command.Bills);
             if (keys.Any(x => !allowedReservations.Contains(x.ReservationId)))
                 return Reject(EInvoiceRules.CodeNotRelation, "Bill điều chỉnh phải thuộc các đơn của hoá đơn gốc");
-            var content = await BuildContentAsync(keys, merge: false, [invoice.Id], ct);
+            var content = await BuildContentAsync(keys, merge: false, groupRoom: false, [invoice.Id], ct);
             var settings = await SettingsAsync(ct);
             if (content.HasBlock)
                 return RejectIssues(content.Issues);
@@ -118,8 +123,11 @@ public partial class EInvoiceService
 
             // Cảnh báo thuế suất khác dòng gốc (R-09-03-9) — dòng có giao dịch trỏ ReferentId tới giao dịch thuộc gốc.
             var warnings = content.Issues.Where(x => x.Level == EInvoiceIssueLevel.Warn).ToList();
-            var originalItems = await _items.GetAllAsync(x => x.EInvoiceId == originalId && x.TransactionId != null, ct);
-            var originalTypes = originalItems.GroupBy(x => x.TransactionId!.Value).ToDictionary(x => x.Key, x => x.First().TaxRateType);
+            var originalItems = await _items.GetAllAsync(x => x.EInvoiceId == originalId, ct);
+            var originalSources = await _itemSources.GetAllAsync(x => x.EInvoiceId == originalId, ct);
+            var originalTypes = originalItems.Where(x => x.TransactionId is not null).Select(x => (Id: x.TransactionId!.Value, x.TaxRateType))
+                .Concat(originalSources.Join(originalItems, s => s.EInvoiceItemId, i => i.Id, (s, i) => (Id: s.TransactionId, i.TaxRateType)))
+                .GroupBy(x => x.Id).ToDictionary(x => x.Key, x => x.First().TaxRateType);
             var referents = content.Bills.SelectMany(x => x.Revenue).Where(x => x.ReferentId is not null).ToDictionary(x => x.Id, x => x.ReferentId!.Value);
             foreach (var line in content.Lines.Where(x => x.TransactionId is { } t && referents.TryGetValue(t, out var r) && originalTypes.TryGetValue(r, out var o) && o != x.TaxRateType))
                 warnings.Add(Issue(EInvoiceRules.CodeAdjustTaxDiffers, $"{EInvoiceRules.MsgAdjustTaxDiffers} (dòng {line.LineNo})", EInvoiceIssueLevel.Warn));

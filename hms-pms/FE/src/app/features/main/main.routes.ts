@@ -561,30 +561,15 @@ export const MAIN_ROUTES: Routes = [
 
   // ── module 34 EInvoice (MOD-09 · F-09-01, 02, 03 — A-144) ──
   {
-    path: 'e-invoice',   // = RouterLink của adm.RoleController EInvoice (script sso-118) — KHÔNG đổi; M1 «Hoá đơn nháp»
+    path: 'e-invoice',   // = RouterLink của adm.RoleController EInvoice (script sso-118) — KHÔNG đổi; MỘT danh sách mọi trạng thái (decisions #35)
     loadComponent: () => import('./e-invoice/e-invoice.component').then(c => c.EInvoiceComponent),
     data: { breadcrumb: '' }
   },
-  {
-    path: 'e-invoice/uninvoiced',   // M2 «Bill chưa lập hoá đơn» — quyền Index
-    loadComponent: () => import('./e-invoice/bills/e-invoice-uninvoiced.component').then(c => c.EInvoiceUninvoicedComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'e-invoice/bills',   // M3 «Chọn bill để lập hoá đơn» (+ hộp M4) — quyền Index / CreateDraft
-    loadComponent: () => import('./e-invoice/bills/e-invoice-bill-picker.component').then(c => c.EInvoiceBillPickerComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'e-invoice/sign',   // M6 «Chờ ký và đã ký» (+ hộp M7) — quyền Index / Sign / Issue / CancelSigned
-    loadComponent: () => import('./e-invoice/sign/e-invoice-sign.component').then(c => c.EInvoiceSignComponent),
-    data: { breadcrumb: '' }
-  },
-  {
-    path: 'e-invoice/issued',   // M8 «Đã phát hành» (+ hộp M9 / M10 / M11) — quyền Index / CreateDraft / CancelIssued / Detail
-    loadComponent: () => import('./e-invoice/issued/e-invoice-issued.component').then(c => c.EInvoiceIssuedComponent),
-    data: { breadcrumb: '' }
-  },
+  // Đường của bốn tab cũ (đã gộp vào một danh sách) — giữ để dấu trang cũ không lạc.
+  { path: 'e-invoice/uninvoiced', redirectTo: 'e-invoice', pathMatch: 'full' },
+  { path: 'e-invoice/bills', redirectTo: 'e-invoice', pathMatch: 'full' },
+  { path: 'e-invoice/sign', redirectTo: 'e-invoice', pathMatch: 'full' },
+  { path: 'e-invoice/issued', redirectTo: 'e-invoice', pathMatch: 'full' },
   // ── hết module 34 ──
 
   // ── module 35 EInvoiceLog (MOD-09 · F-09-06 — A-147) ── CHỈ ĐỌC; ba tab (U21)

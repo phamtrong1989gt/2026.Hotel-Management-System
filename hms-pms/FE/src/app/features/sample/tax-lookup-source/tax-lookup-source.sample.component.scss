@@ -1,0 +1,5 @@
+// tax-lookup-source.sample.component.scss — chỉ phần của bản mẫu: thanh dev dưới khung `.box-sh`.
+:host { display: block; }
+.tls-page { display: flex; flex-direction: column; }
+.tls-page > .box-sh { flex: 1 1 auto; min-block-size: 0; overflow: auto; }
+.tls-page__bar { flex: 0 0 auto; padding-block: var(--g-space-1); }

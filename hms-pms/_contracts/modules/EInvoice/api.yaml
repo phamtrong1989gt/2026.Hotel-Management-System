@@ -1,7 +1,7 @@
 # API CONTRACT — EInvoice (Hoá đơn điện tử) — MOD-09 · F-09-01, 02, 03 (K37…K42); bộ sinh #34 (A-144, prep-prompt DEV CHỐT 1–12)
 # Nguồn: _architecture/features/F-09-0n-*.md (R-09-0n-*, KHÔNG chép lại — trích mã) · 16_NEW_BusinessFlow §3 · conventions §3 (H1, A-83/84) · be-core-api.md.
-# 23 endpoint (≤ 25 — R35). KHÔNG Create / Edit / Delete chuẩn, KHÔNG Import (DEV CHỐT 6). KHÔNG tham số HotelId — máy chủ suy từ vai trò (A-83).
-# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso — script scripts/sql/2026-12-03_sso-118_einvoice.sql). Thao tác con theo quyền key chủ (A-18, DEV CHỐT 7).
+# 24 endpoint (≤ 25 — R35; thêm LookupTaxCode — #41) + 6 endpoint của EInvoiceTaxLookup (mục children). Quyết định #35…#41 (2026-12-15) ghi ở cuối note của từng action. KHÔNG Create / Edit / Delete chuẩn, KHÔNG Import (DEV CHỐT 6). KHÔNG tham số HotelId — máy chủ suy từ vai trò (A-83).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso — script scripts/sql/2026-12-03_sso-118_einvoice.sql; #41: scripts/sql/2026-12-15_sso-126_e-invoice-tax-lookup.sql + 2026-12-15_sso-127_e-invoice-tax-lookup-cap-quyen.sql). Thao tác con theo quyền key chủ (A-18, DEV CHỐT 7).
 # Lệnh ghi: RequestId ≤ 64 (DC-08, CommandRequestGuard) — chỉ lưu OK và ERR-STATE; ERR-BUSY / vướng Chặn / từ chối khác KHÔNG lưu.
 # Lỗi nghiệp vụ: `status: false` + `message`; Data.ResultCode mang mã (ERR-STATE · ERR-DUP · ERR-BUSY · mã của bảng «Ngoại lệ & mã lỗi»); Data.Issues = danh sách vướng (mã · thông điệp · mức Chặn / Cảnh báo).
 
@@ -15,7 +15,7 @@ root:
     permission: Index
     query: EInvoiceSearchPagedCommand
     response: "List<EInvoiceListItemDTO>"
-    note: "View = Draft (M1: Status Draft, CreatedDate giảm — R-09-01-55) | Sign (M6: Draft + Signed, CreatedDate tăng — R-09-02-39) | Issued (M8: Issued / Cancelled / Adjusted / Replaced; trống = cả nhóm, màn mở sẵn chip Issued; LegalInvoiceDate giảm — R-09-03-19). Lọc Keyword (BuyerName / BuyerTaxCode), BookingReference, InvoiceNumber, khoảng ngày, NeedsRecheck. Cột tính: số đơn / bill / dòng, ngày hoàn tất đơn lớn nhất, lỗi gần nhất (EInvoiceProviderLog), cảnh báo lập chậm (CF-23). 20 / tối đa 50."
+    note: "View = Draft (M1: Status Draft, CreatedDate giảm — R-09-01-55) | Sign (M6: Draft + Signed, CreatedDate tăng — R-09-02-39) | Issued (M8: Issued / Cancelled / Adjusted / Replaced; trống = cả nhóm, màn mở sẵn chip Issued; LegalInvoiceDate giảm — R-09-03-19). Lọc Keyword (BuyerName / BuyerTaxCode), BookingReference, InvoiceNumber, khoảng ngày, NeedsRecheck. Cột tính: số đơn / bill / dòng, ngày hoàn tất đơn lớn nhất, lỗi gần nhất (EInvoiceProviderLog), cảnh báo lập chậm (CF-23). 20 / tối đa 50. #35: View = All (mọi trạng thái, một danh sách; FE luôn gửi All; ba View cũ giữ để tương thích). Dòng trả thêm BookingReferences (mã đặt phòng của các đơn trong hoá đơn) — cột Excel 'Mã đặt phòng'. Mỗi dòng trả thêm `LinesAdjusted` (dòng đã sửa tay — #39) để danh sách báo «đã điều chỉnh tay»."
 
   - action: Count
     method: GET
@@ -38,7 +38,7 @@ root:
     permission: Index
     query: EInvoiceBillSearchCommand
     response: "List<EInvoiceBillDTO>"
-    note: "M2 (OnlyUninvoiced) / M3 (chọn bill) / bill khả dụng của nháp điều chỉnh (AdjustmentOf). BookingReferences ≤ 50 (bỏ lọc ngày); không có mã đặt phòng / phạm vi nháp điều chỉnh ⇒ BẮT BUỘC CompletedFrom + CompletedTo, From ≤ To, khoảng ≤ 31 ngày (lọc ở CSDL; [AI-PROPOSED] trần 31 ngày — review vòng 1 mục 10, decisions #25; FE mở sẵn 30 ngày gần nhất ở M2 và M3); mỗi bill chạy kiểm sẵn GATE-10 (R-09-01-4: KHAC_KHACH_SAN · BILL_KHONG_CO_DOANH_THU · BILL_DA_HUY · DA_TRONG_HOA_DON) + đơn hoàn tất (IFolioBalanceView, DC-16); bill có vướng IsEligible false kèm Issues; nhãn «Có trong nháp số …» (R-09-01-56). SelectAll ⇒ trả mọi bill đủ điều kiện ≤ 1000 (SELECT_OVER_LIMIT — R-09-01-8). Sắp (ReservationId, Folio sổ quỹ chung trước, Page) — R-09-01-6."
+    note: "M2 (OnlyUninvoiced) / M3 (chọn bill) / bill khả dụng của nháp điều chỉnh (AdjustmentOf). BookingReferences ≤ 50 (bỏ lọc ngày); không có mã đặt phòng / phạm vi nháp điều chỉnh ⇒ BẮT BUỘC CompletedFrom + CompletedTo, From ≤ To, khoảng ≤ 31 ngày (lọc ở CSDL; [AI-PROPOSED] trần 31 ngày — review vòng 1 mục 10, decisions #25; FE mở sẵn 30 ngày gần nhất ở M2 và M3); mỗi bill chạy kiểm sẵn GATE-10 (R-09-01-4: KHAC_KHACH_SAN · BILL_KHONG_CO_DOANH_THU · BILL_DA_HUY · DA_TRONG_HOA_DON) + đơn hoàn tất (IFolioBalanceView, DC-16); bill có vướng IsEligible false kèm Issues; nhãn «Có trong nháp số …» (R-09-01-56). SelectAll ⇒ trả mọi bill đủ điều kiện ≤ 1000 (SELECT_OVER_LIMIT — R-09-01-8). Sắp (ReservationId, Folio sổ quỹ chung trước, Page) — R-09-01-6. #36: CHỈ đơn đã kết thúc (DC-16), KỂ CẢ khi tìm theo mã đặt phòng (đơn chưa kết thúc không liệt kê); một mã ≥ 3 ký tự = tìm chứa (≤ 200 đơn khớp, nhiều hơn ⇒ báo gõ rõ hơn). Thêm lọc Room (phòng của bill), Keyword khớp tên đối tác HOẶC tên khách nhận bill; dòng trả thêm GuestName, ServiceLines (ngày, dịch vụ, SL, đơn giá, tiền)."
 
   - action: PrepareDraft
     method: POST
@@ -46,7 +46,7 @@ root:
     permission: CreateDraft
     body: EInvoicePrepareDraftCommand
     response: "EInvoiceDraftPreviewDTO"
-    note: "Thao tác con của K37 (CHỈ ĐỌC, không RequestId): chạy lại GATE-10, dựng dòng (R-09-01-11…16, 32), tổng hợp thuế (R-09-01-17), số tiền bằng chữ (R-09-01-18), kiểm trần (R-09-01-9, 10: OverLimit + số nhóm khi tách), điền sẵn người mua (R-09-01-26, 27) và PaymentMethod (R-09-01-30), cảnh báo (dòng âm, bill trong nháp khác, thiếu mã hàng, MST sai định dạng, lập chậm)."
+    note: "Thao tác con của K37 (CHỈ ĐỌC, không RequestId): chạy lại GATE-10, dựng dòng (R-09-01-11…16, 32), tổng hợp thuế (R-09-01-17), số tiền bằng chữ (R-09-01-18), kiểm trần (R-09-01-9, 10: OverLimit + số nhóm khi tách), điền sẵn người mua (R-09-01-26, 27) và PaymentMethod (R-09-01-30), cảnh báo (dòng âm, bill trong nháp khác, thiếu mã hàng, MST sai định dạng, lập chậm). #37: RoomNightsGrouped (trống = BẬT) — các đêm liền nhau của một phòng, cùng dịch vụ / tiền đêm / mức thuế thành một dòng (giao dịch gốc BindingCode ROOM_DAY, SL 1, dương; ngày đêm = ngày hệ thống của giao dịch), ĐVT đêm; độc lập với LinesMerged."
 
   - action: SearchBuyers
     method: GET
@@ -56,13 +56,21 @@ root:
     response: "List<EInvoiceBuyerOptionDTO>"
     note: "Kind Partner: đối tác Status true của khách sạn, ≤ 20 (R-09-01-19) — cột Id, Name, TaxCode, Address, Email, IsDefault; Kind Customer: khách chưa ẩn danh hoá, khách gán phòng-đơn của các đơn đã chọn đứng trước (R-09-01-22) — cột Id, FullName, Address, Email (R-09-01-37: KHÔNG số giấy tờ / điện thoại / ngày sinh)."
 
+  - action: LookupTaxCode
+    method: POST
+    route: LookupTaxCode
+    permission: CreateDraft
+    body: LookupEInvoiceTaxCodeCommand
+    response: "EInvoiceTaxLookupResultDTO"
+    note: "#41 (thao tác con K37, CHỈ ĐỌC): mã số thuế 10 / 13 chữ số ⇒ máy chủ gọi các nguồn đang bật theo thứ tự (chỉ https cổng 443 / 8443, máy chủ là tên miền công khai, phân giải lại ở mỗi lần nối và nối thẳng vào địa chỉ đã kiểm, không chuyển hướng, giới hạn thời gian + 256 KB, trần TỔNG 20 giây cho cả vòng — hết trần thì dừng và báo hết giờ), trả tên / địa chỉ / tình trạng / email của nguồn đầu tiên báo thành công. POST để mã không nằm trên địa chỉ. Giới hạn gọi `read-user` (30 lần / phút / tài khoản — chính sách có sẵn của khung; chưa có chính sách ≈ 20 lần, đổi cần phiếu lõi); FE gửi KHÔNG thử lại (applyMutationPipe). Không lưu kết quả (không cache)."
+
   - action: GetById
     method: GET
     route: GetById/{id}
     permission: Detail
     params: [id: int]
     response: "EInvoiceDetailDTO"
-    note: "Mọi cột hoá đơn + dòng (kèm nguồn dòng gộp) + bill + tổng hợp thuế + chuỗi quan hệ hai chiều (R-09-03-19, M11) + lỗi gần nhất + cảnh báo (lập chậm, không trả mã CQT). Khách sạn khác / không còn ⇒ «Dữ liệu không tồn tại». Quyền Detail (có dữ liệu cá nhân người mua — D90)."
+    note: "Mọi cột hoá đơn + dòng (kèm nguồn dòng gộp) + bill + tổng hợp thuế + chuỗi quan hệ hai chiều (R-09-03-19, M11) + lỗi gần nhất + cảnh báo (lập chậm, không trả mã CQT). Khách sạn khác / không còn ⇒ «Dữ liệu không tồn tại». Quyền Detail (có dữ liệu cá nhân người mua — D90). #39: thêm RoomNightsGrouped, LinesAdjusted, SourceTotalAmount (tổng giao dịch nguồn — chỉ nháp đã sửa tay), Items[].SourceTransactionIds; Buyer.Kind / NationalityId / Nationality."
 
   - action: Export
     method: POST
@@ -79,7 +87,7 @@ root:
     permission: CreateDraft
     body: CreateEInvoiceDraftCommand
     response: "EInvoiceWriteResultDTO"
-    note: "K37 (— → HD.Draft): RequestId → GATE-10 → ánh xạ thuế (MUC_THUE_CHUA_ANH_XA) → người mua (R-09-01-19…28, 35, 36) → tổng (TOTAL_INVALID) → trần (vượt mà SplitWhenOverLimit false ⇒ LINES_OVER_LIMIT kèm số nhóm; true ⇒ tách k nháp R-09-01-10). MỘT giao dịch: EInvoice Draft + Item + ItemSource + Reservation (IsLocked false) + TaxSummary + nhật ký CreateInvoiceDraft mỗi nháp + CommandRequest(OK)."
+    note: "K37 (— → HD.Draft): RequestId → GATE-10 → ánh xạ thuế (MUC_THUE_CHUA_ANH_XA) → người mua (R-09-01-19…28, 35, 36) → tổng (TOTAL_INVALID) → trần (vượt mà SplitWhenOverLimit false ⇒ LINES_OVER_LIMIT kèm số nhóm; true ⇒ tách k nháp R-09-01-10). MỘT giao dịch: EInvoice Draft + Item + ItemSource + Reservation (IsLocked false) + TaxSummary + nhật ký CreateInvoiceDraft mỗi nháp + CommandRequest(OK). #37: RoomNightsGrouped. #38: Buyer.Kind bắt buộc (Cá nhân · Đơn vị · Người tiêu dùng) và kiểm đủ trường theo kiểu. #39: ManualAdjusted + Lines = dòng gõ tay (mô tả, ĐVT, SL, đơn giá, tiền trước thuế, loại thuế, tiền thuế; thêm / bỏ dòng) — tổng gồm thuế phải bằng tổng giao dịch nguồn (TONG_LECH_NGUON); không tách nháp khi đã sửa tay."
 
   - action: EditDraft
     method: POST
@@ -87,7 +95,7 @@ root:
     permission: CreateDraft
     body: EditEInvoiceDraftCommand
     response: "EInvoiceWriteResultDTO"
-    note: "Sửa nháp (thao tác con K37; cả nháp thay thế — R-09-03-11): chỉ Draft + ExpectedStamp khớp (ngược lại ERR-STATE); đổi người mua / InvoiceType / PaymentMethod / HasTaxAuthorityCode / gộp dòng / bill (thêm qua GATE-10) / Description · ItemCode · Unit từng dòng (R-09-01-38). Dựng lại dòng khi đổi gộp hoặc bill. Nhật ký mỗi trường đổi; năm cột người mua «Tên trường: đã đổi» (R-09-01-53). Xoá NeedsRecheck khi không còn vướng Chặn. Không dùng cho nháp điều chỉnh (EditAdjustment)."
+    note: "Sửa nháp (thao tác con K37; cả nháp thay thế — R-09-03-11): khoá hàng hoá đơn (LockInvoicesAsync) rồi chỉ Draft + ExpectedStamp khớp (ngược lại ERR-STATE; Signed / Issued / Cancelled không ghi gì); đổi người mua / InvoiceType / PaymentMethod / HasTaxAuthorityCode / gộp dòng / gom tiền phòng / bill (thêm qua GATE-10) / Description · ItemCode · Unit từng dòng (R-09-01-38). Dựng lại dòng khi đổi gộp, gom hoặc bill. ManualAdjusted = true mà Lines rỗng ⇒ từ chối «Hoá đơn phải có ít nhất một dòng» (không dùng lại dòng cũ); Lines ≤ 500 dòng, mỗi dòng ≤ 10.000 giao dịch nguồn; tổng gồm thuế phải bằng tổng giao dịch nguồn (TONG_LECH_NGUON). Nhật ký mỗi trường đổi; năm cột người mua «Tên trường: đã đổi» (R-09-01-53). Xoá NeedsRecheck khi không còn vướng Chặn. Không dùng cho nháp điều chỉnh (EditAdjustment). #37–#39: RoomNightsGrouped, Buyer.Kind, ManualAdjusted + Lines (đủ trường, kèm SourceTransactionIds). Đã sửa tay ⇒ đổi bill / gộp / gom bị chặn (DA_DIEU_CHINH_DONG) tới khi gửi ManualAdjusted = false (bỏ điều chỉnh, dựng lại). #40: chỉ Draft — đã ký trở đi máy chủ từ chối. Nhật ký ghi giá trị trước / sau từng dòng sửa."
 
   - action: DeleteDraft
     method: POST
@@ -103,7 +111,7 @@ root:
     permission: CreateDraft
     body: EInvoiceValidateCommand
     response: "EInvoiceValidationDTO"
-    note: "Kiểm tra (R-09-01-40): mọi kiểm của bước Ký (R-09-02-3, 4, 27…29) — chưa có cấu hình hiệu lực thì kiểm theo khả năng chỉ cảnh báo; KHÔNG đổi dữ liệu trừ xoá NeedsRecheck khi không còn vướng Chặn. Có ghi ⇒ POST + RequestId (DC-08; review vòng 1 mục 14): mã đã lưu ⇒ không xoá cờ lần hai; FE sinh mã mới mỗi lần bấm."
+    note: "Kiểm tra (R-09-01-40): mọi kiểm của bước Ký (R-09-02-3, 4, 27…29) — chưa có cấu hình hiệu lực thì kiểm theo khả năng chỉ cảnh báo; KHÔNG đổi dữ liệu trừ xoá NeedsRecheck khi không còn vướng Chặn. Có ghi ⇒ POST + RequestId (DC-08; review vòng 1 mục 14): mã đã lưu ⇒ không xoá cờ lần hai; FE sinh mã mới mỗi lần bấm. #38 / #39: kiểm kiểu người mua (nháp cũ chưa chọn kiểu ⇒ Chặn NGUOI_MUA_CHUA_CHON_KIEU; nháp điều chỉnh miễn) và tổng dòng đã sửa tay so tổng nguồn (TONG_LECH_NGUON)."
 
   - action: LoadIdCard
     method: GET
@@ -128,7 +136,7 @@ root:
     permission: Sign
     body: EInvoiceSignCommand
     response: "EInvoiceWriteResultDTO"
-    note: "K39 (HD.Draft → HD.Signed; R-09-02-3…8, 27…29, 36, 37): RequestId → kiểm điều kiện + kiểm trước theo khả năng (vướng Chặn ⇒ Issues, không đổi) → TX-15 (TimeSystem chia sẻ → Reservation độc quyền tăng dần → Transaction chia sẻ tăng dần → EInvoice độc quyền → Customer chia sẻ) → đọc lại bill (BILL_DA_THAY_DOI ⇒ ERR-STATE) → IsLocked true (vi phạm UX lọc ⇒ ERR-STATE) → chụp cấu hình / người bán / LegalInvoiceDate → nhật ký SignInvoice. Hoá đơn thay thế: chuyển khoá bill từ gốc (R-09-03-12)."
+    note: "K39 (HD.Draft → HD.Signed; R-09-02-3…8, 27…29, 36, 37): RequestId → kiểm điều kiện + kiểm trước theo khả năng (vướng Chặn ⇒ Issues, không đổi) → TX-15 (TimeSystem chia sẻ → Reservation độc quyền tăng dần → Transaction chia sẻ tăng dần → EInvoice độc quyền → Customer chia sẻ) → đọc lại bill (BILL_DA_THAY_DOI ⇒ ERR-STATE) → IsLocked true (vi phạm UX lọc ⇒ ERR-STATE) → chụp cấu hình / người bán / LegalInvoiceDate → nhật ký SignInvoice. Hoá đơn thay thế: chuyển khoá bill từ gốc (R-09-03-12). #38 / #39: cùng hai kiểm của Validate chạy lại lúc ký; dòng đã sửa tay giữ loại thuế người dùng chọn."
 
   - action: SignIssue
     method: POST
@@ -185,7 +193,7 @@ root:
     permission: CreateDraft
     body: EditEInvoiceAdjustmentCommand
     response: "EInvoiceWriteResultDTO"
-    note: "Sửa nháp điều chỉnh (R-09-03-8, 9, 18): Draft + RelationType 0 + ExpectedStamp; bill chọn từ danh sách khả dụng (đơn của gốc, GATE-10); mọi giao dịch Revenue thành dòng (không gộp, KHÔNG dòng nhập tay — MANUAL_LINE_NOT_ALLOWED); không bill ⇒ NO_ADJUSTMENT_BILL; tổng gốc + điều chỉnh đã Issued + nháp ≥ 0 (TOTAL_AFTER_ADJUST_NEGATIVE); sửa lý do / văn bản."
+    note: "Sửa nháp điều chỉnh (R-09-03-8, 9, 18): khoá hàng hoá đơn rồi Draft + RelationType 0 + ExpectedStamp (không phải Draft ⇒ ERR-STATE); bill chọn từ danh sách khả dụng (đơn của gốc, GATE-10); mọi giao dịch Revenue thành dòng (không gộp, KHÔNG dòng nhập tay — MANUAL_LINE_NOT_ALLOWED); không bill ⇒ NO_ADJUSTMENT_BILL; tổng gốc + điều chỉnh đã Issued + nháp ≥ 0 (TOTAL_AFTER_ADJUST_NEGATIVE); sửa lý do / văn bản."
 
   - action: CancelIssued
     method: POST
@@ -195,12 +203,55 @@ root:
     response: "EInvoiceWriteResultDTO"
     note: "K42 (HD.Issued → HD.Cancelled; R-09-03-5, 15…17, 22): lý do 5…500; không có quan hệ Draft / Signed (RELATION_OPEN_BLOCKS_CANCEL); bộ chuyển đổi có Huỷ ⇒ gọi Huỷ (log Action 3; quá hạn ⇒ tra cứu, Action 6); không có ⇒ cần ManualCancelConfirmed (MANUAL_CANCEL_NOT_CONFIRMED), không gọi, CancelReason ghi thêm. TX-15: Cancelled + văn bản thoả thuận + mở khoá mọi bill + nhật ký CancelIssuedInvoice."
 
+# ── #41 — Nguồn tra cứu mã số thuế DÙNG CHUNG mọi khách sạn. Controller RIÊNG (api/main/EInvoiceTaxLookup, IsShow 0); quyền cấu hình riêng cấp cho QUAN_TRI. Không phản hồi nào mang giá trị khoá.
+children:
+  EInvoiceTaxLookup:
+    - action: GetList
+      method: GET
+      route: GetList
+      permission: Index
+      response: "List<EInvoiceTaxLookupSourceDTO>"
+      note: "Mọi nguồn theo thứ tự gọi (không kèm tên khoá)."
+    - action: GetById
+      method: GET
+      route: GetById/{id}
+      permission: Index
+      response: "EInvoiceTaxLookupSourceDTO"
+      note: "Một nguồn cho hộp sửa: HeaderNames = tên các khoá đã lưu (không có giá trị); HeadersUnreadable khi không giải mã được."
+    - action: Create
+      method: POST
+      route: Create
+      permission: Create
+      body: CreateEInvoiceTaxLookupSourceCommand
+      response: "EInvoiceTaxLookupSourceDTO"
+      note: "≤ 10 nguồn (đếm TRONG giao dịch); tên không trùng, ≤ 100 ký tự; địa chỉ https cổng 443 / 8443, máy chủ là tên miền công khai (không IP viết thẳng, không localhost / tên nội bộ), có chỗ {mst}; SuccessPath + SuccessValue BẮT BUỘC; ≤ 10 khoá (mã hoá khi lưu); nhật ký không ghi giá trị khoá. Máy chủ KHÔNG nhận kết quả thử từ client (LastTestOk để trống tới khi «Gọi thử» trên nguồn đã lưu)."
+    - action: Edit
+      method: PUT
+      route: Edit
+      permission: Edit
+      body: EditEInvoiceTaxLookupSourceCommand
+      response: "EInvoiceTaxLookupSourceDTO"
+      note: "ExpectedUpdatedDate; khoá để trống = giữ, CHỈ khi phương thức + địa chỉ + nội dung gửi KHÔNG đổi so với bản đã lưu (đổi bất kỳ chỗ nào — đường dẫn, tham số, cổng, scheme, viết hoa máy chủ, dấu chấm cuối — phải nhập lại khoá, thông báo nêu rõ); đổi cấu hình gọi hoặc khoá ⇒ LastTestOk / LastTestAt về trống."
+    - action: Delete
+      method: DELETE
+      route: Delete/{id}
+      permission: Delete
+      response: "bool"
+      note: "Xoá cứng, có nhật ký."
+    - action: Test
+      method: POST
+      route: Test
+      permission: Test
+      body: TestEInvoiceTaxLookupCommand
+      response: "EInvoiceTaxLookupTestDTO"
+      note: "Gọi thử lời khai (có thể chưa lưu): trả mã HTTP, JSON (che giá trị khoá) và các đường dẫn trường lá. Khoá đã lưu dùng lại CHỈ khi phương thức + địa chỉ + nội dung gửi không đổi so với bản đã lưu. Giới hạn `send-test` (10 lần / phút / địa chỉ IP); mỗi lần ghi nhật ký máy chủ đích + người gọi (không ghi khoá, không ghi mã số thuế). Chỉ khi gọi trên nguồn ĐÃ LƯU, đúng cấu hình đã lưu, máy chủ mới ghi LastTestOk / LastTestAt từ kết quả thật (Recorded = true); còn lại không ghi gì."
+
 commands:
-  EInvoiceSearchPagedCommand: { fields: [View, Status, Keyword, BookingReference, InvoiceNumber, FromDate, ToDate, NeedsRecheck, PageIndex, PageSize, SortBy, SortType], reason: "Bộ lọc danh sách — không phải tập trường entity." }
-  EInvoiceBillSearchCommand: { fields: [BookingReferences, Keyword, CompletedFrom, CompletedTo, PartnerId, OnlyUninvoiced, ShowIneligible, AdjustmentOf, SelectAll, PageIndex, PageSize], reason: "Bộ lọc bill (R-09-01-6, 56)." }
-  EInvoicePrepareDraftCommand: { fields: [Bills, LinesMerged, EditingInvoiceId], reason: "Dựng thử nháp — CHỈ ĐỌC." }
-  CreateEInvoiceDraftCommand: { fields: [RequestId, Bills, LinesMerged, SplitWhenOverLimit, InvoiceType, HasTaxAuthorityCode, PaymentMethod, Buyer], reason: "Lệnh K37 — bill + người mua (khối Buyer: SourceType, SourceId, Name, TaxCode, Address, IdCard, IdType, BudgetUnitCode, Email)." }
-  EditEInvoiceDraftCommand: { fields: [RequestId, Id, ExpectedStamp, Bills, LinesMerged, InvoiceType, HasTaxAuthorityCode, PaymentMethod, Buyer, Lines], reason: "Sửa nháp — Lines chỉ (LineNo, Description, ItemCode, Unit)." }
+  EInvoiceSearchPagedCommand: { fields: [View, Status, Keyword, BookingReference, InvoiceNumber, InvoiceDateFrom, InvoiceDateTo, LegalInvoiceDateFrom, LegalInvoiceDateTo, CreatedDateFrom, CreatedDateTo, NeedsRecheck, TotalAmountFrom, TotalAmountTo, PageIndex, PageSize, SortBy, SortType], reason: "Bộ lọc danh sách — không phải tập trường entity. BookingReference nếu có phải từ 3 ký tự (MinReferenceFragment), ngắn hơn ⇒ máy chủ từ chối kèm câu nhắc." }
+  EInvoiceBillSearchCommand: { fields: [BookingReferences, Keyword, Room, EditingInvoiceId, CompletedFrom, CompletedTo, PartnerId, OnlyUninvoiced, ShowIneligible, AdjustmentOf, SelectAll, PageIndex, PageSize], reason: "Bộ lọc bill (R-09-01-6, 56)." }
+  EInvoicePrepareDraftCommand: { fields: [Bills, LinesMerged, RoomNightsGrouped, EditingInvoiceId], reason: "Dựng thử nháp — CHỈ ĐỌC." }
+  CreateEInvoiceDraftCommand: { fields: [RequestId, Bills, LinesMerged, RoomNightsGrouped, ManualAdjusted, Lines, SplitWhenOverLimit, InvoiceType, HasTaxAuthorityCode, PaymentMethod, Buyer], reason: "Lệnh K37 — bill + người mua (khối Buyer: SourceType, SourceId, Kind, Name, TaxCode, Address, IdCard, IdType, NationalityId, BudgetUnitCode, Email)." }
+  EditEInvoiceDraftCommand: { fields: [RequestId, Id, ExpectedStamp, Bills, LinesMerged, RoomNightsGrouped, ManualAdjusted, InvoiceType, HasTaxAuthorityCode, PaymentMethod, Buyer, Lines], reason: "Sửa nháp — Lines: LineNo, Description, ItemCode, Unit; khi ManualAdjusted thêm Quantity, UnitPrice, AmountBeforeTax, TaxRateType, TaxAmount, SourceTransactionIds (#39)." }
   DeleteEInvoiceDraftCommand: { fields: [RequestId, Ids], reason: "K38 nhiều nháp một lệnh." }
   EInvoiceSignCommand: { fields: [RequestId, Id], reason: "K39 / Ký và phát hành." }
   EInvoiceIssueCommand: { fields: [RequestId, Id, ManualReconcileConfirmed], reason: "K40 / Thử lại." }
@@ -209,3 +260,7 @@ commands:
   CreateEInvoiceRelationCommand: { fields: [RequestId, OriginalId, Reason, AgreementRef, AgreementDate], reason: "K37 nháp điều chỉnh / thay thế." }
   EditEInvoiceAdjustmentCommand: { fields: [RequestId, Id, ExpectedStamp, Bills, Reason, AgreementRef, AgreementDate], reason: "Sửa nháp điều chỉnh — chỉ bill, không dòng nhập tay." }
   CancelIssuedEInvoiceCommand: { fields: [RequestId, Id, Reason, AgreementRef, AgreementDate, ManualCancelConfirmed], reason: "K42." }
+  LookupEInvoiceTaxCodeCommand: { fields: [TaxCode], reason: "#41 tra cứu." }
+  CreateEInvoiceTaxLookupSourceCommand: { fields: [SortOrder, Name, IsActive, Method, Url, Body, TimeoutSeconds, Headers, SuccessPath, SuccessValue, NamePath, AddressPath, StatusPath, EmailPath], reason: "#41 — Headers: (Name, Value); KHÔNG có TestOk (máy chủ tự ghi)." }
+  EditEInvoiceTaxLookupSourceCommand: { fields: [Id, ExpectedUpdatedDate, SortOrder, Name, IsActive, Method, Url, Body, TimeoutSeconds, Headers, SuccessPath, SuccessValue, NamePath, AddressPath, StatusPath, EmailPath], reason: "#41 — kế thừa lệnh Tạo." }
+  TestEInvoiceTaxLookupCommand: { fields: [Id, Method, Url, Body, TimeoutSeconds, Headers, TaxCode], reason: "#41 gọi thử." }

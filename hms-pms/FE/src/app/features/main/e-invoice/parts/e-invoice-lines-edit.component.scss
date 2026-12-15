@@ -1,0 +1,15 @@
+// parts/e-invoice-lines-edit.component.scss — bảng nhập: đầu bảng tô màu + viền dọc mảnh; ô hẹp chỉ giữ viền đỏ, câu lỗi đọc dưới bảng. Token lõi.
+:host { display: flex; flex-direction: column; gap: var(--g-space-2); min-width: 0; }
+
+:host ::ng-deep .g-table-lite {
+  min-inline-size: 62rem;
+
+  > * > tr > th,
+  > * > tr > td { padding-inline: var(--g-space-1); }
+  > thead > tr > th { background: var(--g-color-surface-container); }
+  > tbody > tr:not(.g-simple-table__empty) > td + td { border-inline-start: 1px solid var(--g-color-outline-variant); }
+  > tbody .mat-mdc-text-field-wrapper { padding-inline: var(--g-space-2); }
+  > tbody ct-money input { text-align: end; }
+  > tbody .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-flex::after { content: none; }
+  > tbody .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-subscript-wrapper { display: none; }
+}

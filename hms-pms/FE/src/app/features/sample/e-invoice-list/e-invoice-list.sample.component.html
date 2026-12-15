@@ -1,0 +1,71 @@
+<!-- e-invoice-list.sample.component.html — MỘT danh sách hoá đơn: g-header → hàng chip trạng thái → bảng (lọc ở tiêu đề cột) → chân bảng. Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<ng-template #emptyTpl>
+  @if (filtered) {
+    <g-empty-state icon="filter_alt_off" title="e-invoice.emptyFiltered" actionLabel="e-invoice.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="receipt_long" title="e-invoice.unified.empty" [actionLabel]="state === 'viewer' ? '' : 'e-invoice.unified.add'" (action)="openPicker()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('displayNumber') {
+      <span class="g-cluster eils__one">
+        <span class="g-text--strong">{{ element.displayNumber }}</span>
+        @if (element.needsRecheck) { <mat-icon class="eils__flag g-text--warn" [matTooltip]="'e-invoice.needsRecheckLabel' | translate" [attr.aria-label]="'e-invoice.needsRecheckLabel' | translate">report</mat-icon> }
+        @if (element.lastError) { <mat-icon class="eils__flag g-text--error" [matTooltip]="element.lastError" [attr.aria-label]="element.lastError">error</mat-icon> }
+      </span>
+    }
+    @case ('buyerName') { <span class="g-text--truncate eils__block" [attr.title]="element.buyerName">{{ element.buyerName }}</span> }
+    @case ('bookingReferences') {
+      <span class="g-cluster eils__one" [attr.title]="element.bookingReferences.join(', ')">
+        <span>{{ references(element) }}</span>
+        @if (moreReferences(element); as more) { <span class="g-text--muted">+{{ more }}</span> }
+      </span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page eils">
+  <div class="box-sh">
+    <g-header [icon]="'receipt_long'" [title]="'e-invoice.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+    @if (warning) {
+      <div class="g-note g-note--warn g-mb-2" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ warning }}</span></div></div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
+        [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [headerActions]="headerActions" [roleCheck]="allow"
+        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="e-invoice.loadError" errorDescription="e-invoice.loadErrorHint"
+        (clearFilter)="setDefaultFind()" (retry)="retry()">
+        <g-list-toolbar table-top [chips]="chips.chips" [isChipActive]="isChipActive" (chipSelect)="chipSelect($event)">
+          <span toolbar-actions>
+            <span class="g-split-btn">
+              <g-button class="g-split-btn__main" size="sm" shape="pill" color="neutral" type="outlined" icon="filter_alt" (click)="notDrawn('Bộ lọc nâng cao')">{{ 'advanced-search.button' | translate }}</g-button>
+              <g-button class="g-split-btn__more" size="sm" shape="pill" color="neutral" type="outlined" iconOnly icon="arrow_drop_down" [ariaLabel]="'advanced-search.saved' | translate" (click)="notDrawn('Bộ lọc đã lưu')" />
+            </span>
+          </span>
+        </g-list-toolbar>
+      </g-table-template>
+      <g-table-footer [total]="total" [selection]="selection" [bulkActions]="bulkActions" [roleCheck]="allow">
+        <mat-paginator footer-paginator class="paginator-table" [length]="total" [pageSize]="params['pageSize']" [pageIndex]="+params['pageIndex']! - 1" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+  <div class="g-cluster eils__bar" role="group" [attr.aria-label]="'e-invoice.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'e-invoice.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'e-invoice.sample.case' | translate }}: {{ 'e-invoice.sample.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'e-invoice.sample.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'e-invoice.sample.reset' | translate }}</g-button>
+  </div>
+</div>

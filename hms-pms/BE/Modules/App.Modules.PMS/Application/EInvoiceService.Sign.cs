@@ -83,7 +83,7 @@ public partial class EInvoiceService
         var txs = (await _transactions.GetAllAsync(x => txIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
         var firstSource = sources.GroupBy(x => x.EInvoiceItemId).ToDictionary(x => x.Key, x => x.First().TransactionId);
         var trackedItems = await _items.SearchAsync(false, x => x.EInvoiceId == id, cancellationToken: ct);
-        foreach (var item in trackedItems)
+        foreach (var item in trackedItems.Where(_ => !invoice.LinesAdjusted))   // điều chỉnh tay (#39): giữ loại thuế người dùng chọn
         {
             var sourceId = item.TransactionId ?? firstSource.GetValueOrDefault(item.Id);
             if (txs.TryGetValue(sourceId, out var tx) && EInvoiceBillReader.MapRate(map, tx.TaxRate) is { } type)

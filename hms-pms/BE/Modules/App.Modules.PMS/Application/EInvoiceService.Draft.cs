@@ -32,9 +32,11 @@ public partial class EInvoiceService
             }
             var settings = await SettingsAsync(ct);
             var merge = command.LinesMerged == true;
-            var content = await BuildContentAsync(keys, merge, ignore, ct);
+            var groupRoom = command.RoomNightsGrouped ?? true;
+            var content = await BuildContentAsync(keys, merge, groupRoom, ignore, ct);
             var dto = new EInvoiceDraftPreviewDTO
             {
+                RoomNightsGrouped = groupRoom,
                 Lines = content.Lines.Select(ToLineDto).ToList(),
                 TaxSummaries = EInvoiceLineBuilder.Summarize(content.Lines).Select(x => new EInvoiceTaxSummaryDTO { TaxRateType = x.TaxRateType, TotalAmountBeforeTax = x.BeforeTax, TotalTaxAmount = x.Tax }).ToList(),
                 Bills = content.Bills.Select(EInvoiceBillReader.ToDto).ToList(),
@@ -50,7 +52,7 @@ public partial class EInvoiceService
             if (content.Lines.Count > settings.MaxLinesPerInvoice || content.OrderCount > settings.MaxOrdersPerInvoice)
             {
                 dto.OverLimit = true;
-                var (groups, oversized) = EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice);
+                var (groups, oversized) = EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice, groupRoom);
                 dto.GroupCount = groups.Count;
                 if (oversized is { } big)
                 {
@@ -79,18 +81,38 @@ public partial class EInvoiceService
         {
             var keys = Keys(command.Bills);
             var merge = command.LinesMerged == true;
+            var groupRoom = command.RoomNightsGrouped ?? true;
             var settings = await SettingsAsync(ct);
             var day = await _timeSystem.GetAsync(ct) ?? throw new EInvoiceAbortException("NO_SYSTEM_DATE", EInvoiceRules.MsgNoSystemDate);
-            var content = await BuildContentAsync(keys, merge, [], ct);
+            var content = await BuildContentAsync(keys, merge, groupRoom, [], ct);
             var (buyer, buyerIssues) = await ValidateBuyerAsync(command.Buyer!, lockCustomer: command.Buyer!.SourceType == EInvoiceBuyerSourceType.Customer, timeout, ct);
             var issues = content.Issues.Concat(buyerIssues).ToList();
             if (issues.Any(x => x.Level == EInvoiceIssueLevel.Block))
                 return RejectIssues(issues);
 
-            List<List<EInvoiceBillKey>> groups = [keys];
-            if (content.Lines.Count > settings.MaxLinesPerInvoice || content.OrderCount > settings.MaxOrdersPerInvoice)
+            // Điều chỉnh tay (quyết định #39): dòng của người dùng phải khớp tổng nguồn; không tách nhiều nháp.
+            var adjusted = false;
+            var adjustLog = new List<string>();
+            if (command.ManualAdjusted == true)
             {
-                var (split, oversized) = EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice);
+                var inputs = command.Lines is { Count: > 0 } ? command.Lines : content.Lines.Select(EInvoiceLineAdjuster.ToInput).ToList();
+                var result = EInvoiceLineAdjuster.Apply(content.Lines, content.Lines, inputs, settings.MaxLinesPerInvoice);
+                if (result.Issues.Count > 0)
+                    return RejectIssues(result.Issues);
+                if (result.Log.Count > 0)
+                {
+                    adjusted = true;
+                    adjustLog = result.Log;
+                    content.Lines = result.Lines;
+                    if (content.OrderCount > settings.MaxOrdersPerInvoice)
+                        return Reject(EInvoiceRules.CodeLinesOverLimit, EInvoiceRules.MsgOverLimit(content.Lines.Count, content.OrderCount, 1));
+                }
+            }
+
+            List<List<EInvoiceBillKey>> groups = [keys];
+            if (!adjusted && (content.Lines.Count > settings.MaxLinesPerInvoice || content.OrderCount > settings.MaxOrdersPerInvoice))
+            {
+                var (split, oversized) = EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice, groupRoom);
                 if (oversized is { } big)
                 {
                     var bill = content.Bills.First(x => x.Key == big.Bill);
@@ -102,7 +124,9 @@ public partial class EInvoiceService
             }
 
             // R-09-01-10: k nháp ghi trong MỘT giao dịch — dựng + kiểm tổng MỌI nhóm TRƯỚC lần ghi đầu (một nhóm lỗi ⇒ không ghi nháp nào).
-            var planned = groups.Select(g => (Group: g, Lines: EInvoiceLineBuilder.Build(content.Rows.Where(x => g.Contains(x.Bill)), merge))).ToList();
+            var planned = adjusted
+                ? [(Group: keys, Lines: content.Lines)]
+                : groups.Select(g => (Group: g, Lines: EInvoiceLineBuilder.Build(content.Rows.Where(x => g.Contains(x.Bill)), merge, groupRoom))).ToList();
             foreach (var (_, groupLines) in planned)
             {
                 if (TotalIssue(groupLines.Sum(x => x.AmountBeforeTax + x.TaxAmount), allowNonPositive: false) is { } bad)
@@ -120,6 +144,8 @@ public partial class EInvoiceService
                     Status = EInvoiceStatus.Draft,
                     PaymentMethod = (byte)command.PaymentMethod!.Value,
                     LinesMerged = merge,
+                    RoomNightsGrouped = groupRoom,
+                    LinesAdjusted = adjusted,
                     CreatedDate = AppClock.Now,
                     CreatedUser = _currentUser.UserId,
                 };
@@ -129,7 +155,7 @@ public partial class EInvoiceService
                 await _invoices.SaveChangesAsync(ct);
                 await WriteContentAsync(invoice, lines, group, ct);
                 await WriteLogAsync(invoice.Id, $"{EInvoiceRules.ActionCreateDraft}: lập hoá đơn nháp số {invoice.Id} ({group.Count} bill, {lines.Count} dòng)",
-                    [$"Trạng thái: {ChangeLogText.Empty} → {EInvoiceStatus.Draft.ToDisplayName()}", .. PersonalFields.Select(f => $"{f}: đã đổi")]);
+                    [$"Trạng thái: {ChangeLogText.Empty} → {EInvoiceStatus.Draft.ToDisplayName()}", .. PersonalFields.Select(f => $"{f}: đã đổi"), $"Kiểu người mua: {KindText(invoice.BuyerKind)}", .. adjustLog]);
                 created.Add(invoice);
             }
             return await SaveOkAsync(requestId, created, ct, issues.Where(x => x.Level == EInvoiceIssueLevel.Warn).ToList());
@@ -141,11 +167,16 @@ public partial class EInvoiceService
         => ExecuteAsync(command.RequestId, () => command.Id is null || command.ExpectedStamp is null ? Reject(EInvoiceRules.CodeRequired, EInvoiceRules.MsgNotFound, "Id")
             : ValidateDraftInput(command.Bills, command.Buyer, command.InvoiceType, command.HasTaxAuthorityCode, command.PaymentMethod, command.LinesMerged), async (requestId, timeout) =>
         {
+            // Khoá hàng hoá đơn TRƯỚC khi đọc (cùng nếp DeleteDraft / Sign: Sign chạy song song không được ghi đè bản sửa, và ngược lại).
+            await _rowLock.LockInvoicesAsync([command.Id!.Value], timeout, ct);
             var invoice = await LoadTrackedAsync(command.Id!.Value, ct);
             if (invoice.Status != EInvoiceStatus.Draft || Stamp(invoice) != command.ExpectedStamp)
                 throw new EInvoiceAbortException(EInvoiceRules.ReasonStateChanged, EInvoiceRules.MsgStateChanged, isState: true);
             if (invoice.RelationType == (byte)EInvoiceRelationType.Adjustment)
                 return Reject(EInvoiceRules.CodeNotRelation, "Nháp điều chỉnh sửa ở hộp Sửa nháp điều chỉnh");
+            // Bật điều chỉnh tay mà không gửi dòng nào: từ chối, không lặng lẽ dùng lại dòng cũ.
+            if (command.ManualAdjusted == true && command.Lines is not { Count: > 0 })
+                return Reject(EInvoiceRules.CodeLineInvalid, EInvoiceRules.MsgNoLines, "Lines");
 
             var isReplacement = invoice.RelationType == (byte)EInvoiceRelationType.Replacement;
             var ignore = new List<int> { invoice.Id };
@@ -153,27 +184,56 @@ public partial class EInvoiceService
                 ignore.Add(originalId);
             var keys = Keys(command.Bills);
             var merge = command.LinesMerged == true;
+            var groupRoom = command.RoomNightsGrouped ?? invoice.RoomNightsGrouped;
+            var manual = command.ManualAdjusted ?? invoice.LinesAdjusted;
             var settings = await SettingsAsync(ct);
             var oldBills = Keys(await _invoiceBills.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct));
-            var content = await BuildContentAsync(keys, merge, ignore, ct);
+            // Quyết định #39: đã điều chỉnh tay mà chưa bỏ điều chỉnh thì khoá đổi bill, gom, gộp.
+            if (manual && invoice.LinesAdjusted && (merge != invoice.LinesMerged || groupRoom != invoice.RoomNightsGrouped || !oldBills.ToHashSet().SetEquals(keys)))
+                return Reject(EInvoiceRules.CodeLinesAdjustedLocked, EInvoiceRules.MsgLinesAdjustedLocked, "Lines");
+            var content = await BuildContentAsync(keys, merge, groupRoom, ignore, ct);
             var (buyer, buyerIssues) = await ValidateBuyerAsync(command.Buyer!, lockCustomer: command.Buyer!.SourceType == EInvoiceBuyerSourceType.Customer, timeout, ct);
             var issues = content.Issues.Concat(buyerIssues).ToList();
             if (TotalIssue(content.Total, allowNonPositive: false) is { } totalIssue)
                 issues.Add(totalIssue);
             if (issues.Any(x => x.Level == EInvoiceIssueLevel.Block))
                 return RejectIssues(issues);
-            if (content.Lines.Count > settings.MaxLinesPerInvoice || content.OrderCount > settings.MaxOrdersPerInvoice)
+            var oldItems = await _items.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct);
+            var lineLog = new List<string>();
+            var adjusted = false;
+            if (manual)
+            {
+                var previous = invoice.LinesAdjusted
+                    ? StoredLines(oldItems, await _itemSources.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct))
+                    : content.Lines;
+                var inputs = command.ManualAdjusted == true ? command.Lines! : previous.Select(EInvoiceLineAdjuster.ToInput).ToList();
+                var result = EInvoiceLineAdjuster.Apply(previous, content.Lines, inputs, settings.MaxLinesPerInvoice);
+                if (result.Issues.Count > 0)
+                    return RejectIssues(result.Issues);
+                adjusted = invoice.LinesAdjusted || result.Log.Count > 0;
+                if (adjusted)
+                {
+                    content.Lines = result.Lines;
+                    lineLog.AddRange(result.Log);
+                    if (content.OrderCount > settings.MaxOrdersPerInvoice)
+                        return Reject(EInvoiceRules.CodeLinesOverLimit, EInvoiceRules.MsgOverLimit(content.Lines.Count, content.OrderCount, 1));
+                }
+            }
+            if (!adjusted && (content.Lines.Count > settings.MaxLinesPerInvoice || content.OrderCount > settings.MaxOrdersPerInvoice))
             {
                 return isReplacement
                     ? Reject(EInvoiceRules.CodeReplacementOverLimit, EInvoiceRules.MsgReplacementOverLimit(content.Lines.Count > settings.MaxLinesPerInvoice ? settings.MaxLinesPerInvoice : settings.MaxOrdersPerInvoice))
-                    : Reject(EInvoiceRules.CodeLinesOverLimit, EInvoiceRules.MsgOverLimit(content.Lines.Count, content.OrderCount, EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice).Groups.Count));
+                    : Reject(EInvoiceRules.CodeLinesOverLimit, EInvoiceRules.MsgOverLimit(content.Lines.Count, content.OrderCount, EInvoiceLineBuilder.SplitByLimit(content.Rows, merge, settings.MaxLinesPerInvoice, settings.MaxOrdersPerInvoice, groupRoom).Groups.Count));
             }
 
             // Sửa tay Mô tả / Mã hàng / Đơn vị tính chỉ áp khi KHÔNG đổi gộp dòng và bill (đổi thì dựng lại dòng, bỏ sửa tay — R-09-01-38).
-            var oldItems = await _items.GetAllAsync(x => x.EInvoiceId == invoice.Id, ct);
-            var structureChanged = merge != invoice.LinesMerged || !oldBills.ToHashSet().SetEquals(keys) || oldItems.Count != content.Lines.Count;
-            var lineLog = new List<string>();
-            if (!structureChanged)
+            var reverted = !adjusted && invoice.LinesAdjusted;
+            var structureChanged = reverted || merge != invoice.LinesMerged || groupRoom != invoice.RoomNightsGrouped || !oldBills.ToHashSet().SetEquals(keys) || oldItems.Count != content.Lines.Count;
+            if (adjusted)
+            {
+                // dòng và nhật ký đã do điều chỉnh tay dựng.
+            }
+            else if (!structureChanged)
             {
                 var edits = (command.Lines ?? []).Where(x => x.LineNo is not null).GroupBy(x => x.LineNo!.Value).ToDictionary(x => x.Key, x => x.Last());
                 var previous = oldItems.ToDictionary(x => x.LineNo);
@@ -197,12 +257,12 @@ public partial class EInvoiceService
                     }
                     if (itemCode != line.ItemCode)
                     {
-                        lineLog.Add($"Dòng {line.LineNo} - Mã hàng: {ChangeLogText.Quote(line.ItemCode)} → {ChangeLogText.Quote(itemCode)}");
+                        lineLog.Add($"Dòng {line.LineNo} - Mã hàng: {ChangeLogText.Quote(line.ItemCode, 50)} → {ChangeLogText.Quote(itemCode, 50)}");
                         line.ItemCode = itemCode;
                     }
                     if (!string.IsNullOrEmpty(unit) && unit != line.Unit)
                     {
-                        lineLog.Add($"Dòng {line.LineNo} - Đơn vị tính: {ChangeLogText.Quote(line.Unit)} → {ChangeLogText.Quote(unit)}");
+                        lineLog.Add($"Dòng {line.LineNo} - Đơn vị tính: {ChangeLogText.Quote(line.Unit, 50)} → {ChangeLogText.Quote(unit, 50)}");
                         line.Unit = unit;
                     }
                 }
@@ -211,6 +271,8 @@ public partial class EInvoiceService
             {
                 lineLog.Add($"Bill: {oldBills.Count} → {keys.Count}; dòng dựng lại: {oldItems.Count} → {content.Lines.Count}");
             }
+            if (reverted)
+                lineLog.Add("Bỏ điều chỉnh: dòng dựng lại từ bill");
 
             var before = BuyerSnapshot(invoice);
             ApplyBuyer(invoice, buyer);
@@ -218,6 +280,8 @@ public partial class EInvoiceService
             invoice.HasTaxAuthorityCode = command.HasTaxAuthorityCode!.Value;
             invoice.PaymentMethod = (byte)command.PaymentMethod!.Value;
             invoice.LinesMerged = merge;
+            invoice.RoomNightsGrouped = groupRoom;
+            invoice.LinesAdjusted = adjusted;
             var oldTotal = invoice.TotalAmount;
             ApplyTotals(invoice, content.Lines);
             var clearedRecheck = invoice.NeedsRecheck;
@@ -234,6 +298,10 @@ public partial class EInvoiceService
                 logLines.Add($"Hình thức thanh toán: {((EPaymentMethodType)before.PaymentMethod).ToDisplayName()} → {((EPaymentMethodType)invoice.PaymentMethod).ToDisplayName()}");
             if (before.LinesMerged != invoice.LinesMerged)
                 logLines.Add($"Gộp dòng: {ChangeLogText.FlagText(before.LinesMerged, "Có", "Không")} → {ChangeLogText.FlagText(invoice.LinesMerged, "Có", "Không")}");
+            if (before.RoomNightsGrouped != invoice.RoomNightsGrouped)
+                logLines.Add($"Gom tiền phòng: {ChangeLogText.FlagText(before.RoomNightsGrouped, "Có", "Không")} → {ChangeLogText.FlagText(invoice.RoomNightsGrouped, "Có", "Không")}");
+            if (before.LinesAdjusted != invoice.LinesAdjusted)
+                logLines.Add($"Đã điều chỉnh dòng: {ChangeLogText.FlagText(before.LinesAdjusted, "Có", "Không")} → {ChangeLogText.FlagText(invoice.LinesAdjusted, "Có", "Không")}");
             if (oldTotal != invoice.TotalAmount)
                 logLines.Add($"Tổng tiền: {FolioRules.FormatMoney(oldTotal)} → {FolioRules.FormatMoney(invoice.TotalAmount)}");
             if (clearedRecheck)
@@ -342,6 +410,7 @@ public partial class EInvoiceService
                 EIdentificationType.Passport => EInvoiceBuyerIdType.Passport,
                 _ => null,
             };
+            dto.NationalityId = dto.IdType == EInvoiceBuyerIdType.Passport && customer.NationalityId > 0 ? customer.NationalityId : null;
             if (dto.IdType is null)
                 dto.Message = "Loại giấy tờ của khách chưa có loại tương ứng trên hoá đơn, hãy chọn loại";
             else if (dto.IdType == EInvoiceBuyerIdType.CitizenId && card.Length > 12)
@@ -446,10 +515,17 @@ public partial class EInvoiceService
             var sameName = infos.Values.All(x => string.Equals(x.ReceiverName!.Trim(), first.ReceiverName!.Trim(), StringComparison.OrdinalIgnoreCase));
             var sameTax = infos.Values.All(x => string.Equals(Clean(x.ReceiverTaxCode), Clean(first.ReceiverTaxCode), StringComparison.Ordinal));
             if (sameName && sameTax)
-                return new EInvoiceBuyerDTO
+            {
+                var fromBill = new EInvoiceBuyerDTO
                 {
                     SourceType = EInvoiceBuyerSourceType.Manual, Name = first.ReceiverName!.Trim(), TaxCode = Clean(first.ReceiverTaxCode), Address = Clean(first.ReceiverAddress), Email = Clean(first.ReceiverEmail),
                 };
+                fromBill.Kind = fromBill.TaxCode is not null ? EInvoiceBuyerKind.Organization
+                    : string.Equals(fromBill.Name, "Khách lẻ", StringComparison.OrdinalIgnoreCase) ? EInvoiceBuyerKind.Consumer : EInvoiceBuyerKind.Individual;
+                if (fromBill.Kind == EInvoiceBuyerKind.Consumer)
+                    EInvoiceBuyerRules.Normalize(fromBill);
+                return fromBill;
+            }
         }
         return partner is null ? null : FromPartner(partner);
     }
@@ -474,5 +550,6 @@ public partial class EInvoiceService
     private static EInvoiceBuyerDTO FromPartner(Partner partner) => new()
     {
         SourceType = EInvoiceBuyerSourceType.Partner, SourceId = partner.Id, Name = partner.Name.Trim(), TaxCode = Clean(partner.TaxCode), Address = Clean(partner.Address), Email = Clean(partner.Email),
+        Kind = EInvoiceBuyerKind.Organization,
     };
 }

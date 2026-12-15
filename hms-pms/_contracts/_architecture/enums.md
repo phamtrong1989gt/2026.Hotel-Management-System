@@ -52,6 +52,8 @@
 | `EInvoiceProviderLogAction` | `EInvoiceProviderLogAction` | `EInvoiceProviderLog.Action` | 9 | — (chưa có mã) |
 | `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | — (chưa có mã) |
 | `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | — (chưa có mã) |
+| `EInvoiceBuyerKind` | `EInvoiceBuyerKind` | `EInvoice.BuyerKind` | 3 (cột cho phép trống; 0 Cá nhân · 1 Đơn vị · 2 Người tiêu dùng) — EInvoice #38 | `Domain/EInvoiceBuyerKind.cs` |
+| `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupSource.Method` | 2 (0 GET · 1 POST) — EInvoice #41 | `Domain/EInvoiceTaxLookupMethod.cs` |
 | `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | — (chưa có mã) |
 | `ENotificationLogStatus` | `ENotificationLogStatus` | `NotificationLog.Status` | 5 (giá trị 0 Pending không được ghi) | — (chưa có mã) |
 | `ENotificationTriggerCode` | `ENotificationTriggerCode` | `NotificationTemplate.TriggerCode`, `NotificationRule.TriggerCode`, `NotificationLog.TriggerCode`, `NotificationBatchItem.TriggerCode` (chỉ EV-03, EV-09, EV-20), `NotificationScheduleState.TriggerCode` (chỉ bốn loại mốc) | 14 | — (chưa có mã) |

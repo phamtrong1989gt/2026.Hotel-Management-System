@@ -49,6 +49,12 @@ scope:
   - src/Apps/PMS/scripts/sql/*e-invoice*
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/EPaymentMethodType.cs
   - src/Apps/PMS/FE/scripts/tests/e-invoice-*.test.mjs
+  - src/Apps/PMS/FE/scripts/tests/_e-invoice-harness.mjs
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/EInvoiceTaxLookup/**
+  - src/Apps/PMS/scripts/sql/*einvoice-nguoi-mua*
+  - _contracts/_architecture/sql-table/EInvoice.sql
+  - _contracts/_architecture/sql-table/EInvoiceTaxLookupSource.sql
+  - _contracts/_architecture/features/F-09-01*
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*EInvoiceProviderA*"
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*EInvoiceProviderC*"
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*EInvoiceProviderE*"

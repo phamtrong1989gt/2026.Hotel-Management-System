@@ -14,7 +14,7 @@ import { newIntentId } from '../../shared/request-intent.util';
 import {
   CancelIssuedEInvoiceCommand, CancelSignedEInvoiceCommand, CreateEInvoiceDraftCommand, CreateEInvoiceRelationCommand, EditEInvoiceAdjustmentCommand, EditEInvoiceDraftCommand,
   EInvoiceBillDTO, EInvoiceBillInput, EInvoiceBuyerOptionDTO, EInvoiceContextDTO, EInvoiceDetailDTO, EInvoiceDraftPreviewDTO, EInvoiceIdCardDTO, EInvoiceIdCommand,
-  EInvoiceIssueCommand, EInvoiceListItemDTO, EInvoiceValidationDTO, EInvoiceWriteResultDTO,
+  EInvoiceIssueCommand, EInvoiceListItemDTO, EInvoiceTaxLookupResultDTO, EInvoiceValidationDTO, EInvoiceWriteResultDTO,
 } from './e-invoice.model';
 
 /** Một ô đếm chip (`StatusCountDTO<EInvoiceStatus>` của lõi). */
@@ -46,12 +46,25 @@ export class EInvoiceService extends BaseCrudService<EInvoiceListItemDTO, never>
   searchBills(params: Record<string, unknown>): Observable<ApiResponseData<EInvoiceBillDTO[]>> { return this.read('/SearchBills', params); }
 
   /** Dựng thử nháp (POST /PrepareDraft, CreateDraft — CHỈ ĐỌC). */
-  prepareDraft(bills: EInvoiceBillInput[], linesMerged: boolean, editingInvoiceId: number | null): Observable<ApiResponseData<EInvoiceDraftPreviewDTO>> {
-    return this.applyDefaultPipe(this.http.post<ApiResponseData<EInvoiceDraftPreviewDTO>>(this.url + '/PrepareDraft', { bills, linesMerged, editingInvoiceId }));
+  prepareDraft(bills: EInvoiceBillInput[], linesMerged: boolean, roomNightsGrouped: boolean, editingInvoiceId: number | null): Observable<ApiResponseData<EInvoiceDraftPreviewDTO>> {
+    return this.applyDefaultPipe(this.http.post<ApiResponseData<EInvoiceDraftPreviewDTO>>(this.url + '/PrepareDraft', { bills, linesMerged, roomNightsGrouped, editingInvoiceId }));
   }
 
-  /** Tìm người mua (GET /SearchBuyers, CreateDraft): kind 1 đối tác · 2 khách. */
-  searchBuyers(params: { kind: number; keyword?: string; reservationIds?: string }): Observable<ApiResponseData<EInvoiceBuyerOptionDTO[]>> { return this.read('/SearchBuyers', params); }
+  /** Khách của các đơn (GET /SearchBuyers kind = 2, CreateDraft) — nút «Lấy từ khách của đơn»; khách gán đơn đứng đầu. */
+  searchGuests(reservationIds: number[]): Observable<ApiResponseData<EInvoiceBuyerOptionDTO[]>> {
+    return this.read('/SearchBuyers', { kind: 2, reservationIds: reservationIds.join(','), keyword: '' });
+  }
+
+  /**
+   * Tra cứu mã số thuế qua các nguồn đã cấu hình (POST /LookupTaxCode, CreateDraft — decisions #41); máy chủ gọi, trình duyệt không gọi nguồn ngoài.
+   * Mỗi lần gọi phát tới mười cuộc gọi ra ngoài nên đi qua pipe GHI (KHÔNG tự gọi lại khi lỗi mạng) — gọi lại là việc của người bấm.
+   */
+  lookupTaxCode(taxCode: string): Observable<ApiResponseData<EInvoiceTaxLookupResultDTO>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<EInvoiceTaxLookupResultDTO>>(this.url + '/LookupTaxCode', { taxCode }));
+  }
+
+  /** Đường tìm người mua (GET /SearchBuyers, CreateDraft; kind 1 đối tác · 2 khách · keyword · reservationIds) — ô chọn gọi API của lõi tự gửi. */
+  get searchBuyersUrl(): string { return this.url + '/SearchBuyers'; }
 
   /** Chi tiết (GET /GetById/{id}, Detail). */
   detail(id: number): Observable<ApiResponseData<EInvoiceDetailDTO>> { return this.read(`/GetById/${id}`); }

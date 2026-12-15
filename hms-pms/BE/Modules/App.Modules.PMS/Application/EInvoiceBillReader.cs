@@ -14,6 +14,7 @@ public sealed class EInvoiceBillReader
     private const byte NatureRevenue = 0;
     private const byte NaturePayment = 1;
     private const byte PostModeAdjustment = 1;
+    private const byte ReferentTypeEdit = 2;
     private const string CommonFolio = "Sổ quỹ chung";
     private const int ReservationChunk = 500;
 
@@ -107,7 +108,8 @@ public sealed class EInvoiceBillReader
         var partnerNames = partnerIds.Count == 0 ? new Dictionary<int, string>()
             : (await _partners.GetAllAsync(x => partnerIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
         var pageInfos = (await _pageInfos.GetAllAsync(x => reservationIds.Contains(x.ReservationId), ct))
-            .Where(x => !string.IsNullOrWhiteSpace(x.ReceiverName)).Select(x => new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page)).ToHashSet();
+            .Where(x => !string.IsNullOrWhiteSpace(x.ReceiverName)).GroupBy(x => new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page))
+            .ToDictionary(x => x.Key, x => x.First().ReceiverName!.Trim());
         var completion = await CompletionAsync(reservationIds.Where(reservations.ContainsKey).ToList(), rooms, ct);
         var (locks, drafts) = await InvoiceUsageAsync(reservationIds, ignoreInvoiceIds, ct);
         var revenueByBill = revenue.GroupBy(x => new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page)).ToDictionary(x => x.Key, x => x.ToList());
@@ -121,7 +123,8 @@ public sealed class EInvoiceBillReader
                 Key = key,
                 FolioName = key.FolioReservationRoomId is { } fid ? folioRooms.GetValueOrDefault(fid, $"#{fid}") : CommonFolio,
                 Revenue = revenueByBill.GetValueOrDefault(key) ?? [],
-                HasGuestInfo = pageInfos.Contains(key),
+                HasGuestInfo = pageInfos.ContainsKey(key),
+                GuestName = pageInfos.GetValueOrDefault(key),
                 RevenuePageCount = pagesByReservation.GetValueOrDefault(key.ReservationId),
             };
             facts.HasAdjustmentTransaction = facts.Revenue.Any(x => x.PostMode == PostModeAdjustment);
@@ -142,7 +145,7 @@ public sealed class EInvoiceBillReader
                 if (done.Error is not null)
                     facts.Issues.Add(Block(EInvoiceRules.CodeGateUnavailable, done.Error, key));
                 else if (!done.Completed)
-                    facts.Issues.Add(Block(EInvoiceRules.CodeOrderNotCompleted, $"Đơn {reservation.BookingReference} chưa hoàn tất (mọi phòng-đơn ở nhóm Cuối và mọi bill bằng 0)", key));
+                    facts.Issues.Add(Block(EInvoiceRules.CodeOrderNotCompleted, $"Đơn {reservation.BookingReference} chưa kết thúc: cần trả hết phòng và mọi bill thanh toán xong", key));
             }
             if (key.Page == EInvoiceRules.CancelledPage)
                 facts.Issues.Add(Block(EInvoiceRules.CodeBillCancelled, $"{facts.Name} là trang giao dịch đã huỷ", key));
@@ -185,7 +188,17 @@ public sealed class EInvoiceBillReader
         {
             if (references.Count > EInvoiceRules.MaxBookingReferences)
                 return ([], EInvoiceRules.MsgBookingReferencesLimit);
-            reservationIds = (await _reservations.SearchAsync(x => references.Contains(x.BookingReference), select: x => x.Id, cancellationToken: ct)).ToList();
+            if (references.Count == 1 && references[0].Length >= EInvoiceRules.MinReferenceFragment)
+            {
+                var fragment = references[0];
+                reservationIds = (await _reservations.SearchAsync(x => x.BookingReference.Contains(fragment), select: x => x.Id, cancellationToken: ct)).ToList();
+                if (reservationIds.Count > EInvoiceRules.MaxReferenceMatches)
+                    return ([], EInvoiceRules.MsgBookingReferenceTooBroad);
+            }
+            else
+            {
+                reservationIds = (await _reservations.SearchAsync(x => references.Contains(x.BookingReference), select: x => x.Id, cancellationToken: ct)).ToList();
+            }
         }
         else
         {
@@ -206,17 +219,19 @@ public sealed class EInvoiceBillReader
         if (reservationIds.Count == 0)
             return ([], null);
 
-        if (command.PartnerId is { } partnerId || !string.IsNullOrWhiteSpace(command.Keyword))
+        var keyword = command.Keyword?.Trim();
+        if (command.PartnerId is not null || !string.IsNullOrEmpty(keyword))
         {
-            var keyword = command.Keyword?.Trim();
             var partnerIds = string.IsNullOrEmpty(keyword) ? null
                 : (await _partners.SearchAsync(x => x.Name.Contains(keyword), select: x => x.Id, cancellationToken: ct)).ToList();
             var filtered = new List<int>();
             foreach (var chunk in reservationIds.Chunk(ReservationChunk))
             {
                 var ids = chunk.ToList();
+                var guestIds = string.IsNullOrEmpty(keyword) ? []
+                    : (await _pageInfos.GetAllAsync(x => ids.Contains(x.ReservationId) && x.ReceiverName != null && x.ReceiverName.Contains(keyword), ct)).Select(x => x.ReservationId).Distinct().ToList();
                 filtered.AddRange(await _reservations.SearchAsync(
-                    x => ids.Contains(x.Id) && (command.PartnerId == null || x.PartnerId == command.PartnerId) && (partnerIds == null || partnerIds.Contains(x.PartnerId)),
+                    x => ids.Contains(x.Id) && (command.PartnerId == null || x.PartnerId == command.PartnerId) && (partnerIds == null || partnerIds.Contains(x.PartnerId) || guestIds.Contains(x.Id)),
                     select: x => x.Id, cancellationToken: ct));
             }
             reservationIds = filtered;
@@ -232,12 +247,17 @@ public sealed class EInvoiceBillReader
                 .Select(x => new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page)));
         }
         var bills = await LoadAsync(keys.Distinct().ToList(), ignoreInvoiceIds, ct);
-        if (reservationScope is null && references.Count == 0)
+        if (reservationScope is null)
         {
-            var from = command.CompletedFrom is { } a ? DateOnly.FromDateTime(a) : (DateOnly?)null;
-            var to = command.CompletedTo is { } b ? DateOnly.FromDateTime(b) : (DateOnly?)null;
+            // Quyết định #36: CHỈ đơn đã kết thúc (DC-16), kể cả khi tìm theo mã đặt phòng; khoảng ngày chỉ áp khi không tìm theo mã.
+            var from = references.Count == 0 && command.CompletedFrom is { } a ? DateOnly.FromDateTime(a) : (DateOnly?)null;
+            var to = references.Count == 0 && command.CompletedTo is { } b ? DateOnly.FromDateTime(b) : (DateOnly?)null;
             bills = bills.Where(x => x.IsCompleted && (from == null || x.CompletedDate >= from) && (to == null || x.CompletedDate <= to)).ToList();
         }
+        if (!string.IsNullOrEmpty(keyword))
+            bills = bills.Where(x => Contains(x.PartnerName, keyword) || Contains(x.GuestName, keyword)).ToList();
+        if (command.Room?.Trim() is { Length: > 0 } room)
+            bills = bills.Where(x => Contains(x.FolioName, room)).ToList();
         if (command.OnlyUninvoiced == true)
             bills = bills.Where(x => x.LockedByInvoiceId is null && x.IsCompleted && x.Revenue.Count > 0).ToList();
         if (command.ShowIneligible == false)
@@ -287,7 +307,7 @@ public sealed class EInvoiceBillReader
             var unitName = service?.UnitId is { } uid ? units.GetValueOrDefault(uid) : null;
             return new EInvoiceSourceRow(
                 x.Id, new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page), x.RoomId, x.RoomId is { } rid ? roomCodes.GetValueOrDefault(rid) : null,
-                x.ServiceId, x.ServiceName, service?.Code, unitName, x.BillType, products.GetValueOrDefault(x.Id) ?? [], x.Quantity, x.TaxRate, x.Total, x.IsDiscountTrans, x.DateSystem, MapRate(map, x.TaxRate));
+                x.ServiceId, x.ServiceName, service?.Code, unitName, x.BillType, products.GetValueOrDefault(x.Id) ?? [], x.Quantity, x.TaxRate, x.Total, x.IsDiscountTrans, x.DateSystem, MapRate(map, x.TaxRate), x.BindingCode, x.PostMode == PostModeAdjustment || x.ReferentType == ReferentTypeEdit);
         }).ToList();
     }
 
@@ -348,7 +368,13 @@ public sealed class EInvoiceBillReader
         RevenuePageCount = facts.RevenuePageCount,
         IsEligible = facts.IsEligible,
         Issues = facts.Issues,
-        EligibilityText = facts.IsEligible ? "Đủ điều kiện" : string.Join("; ", facts.Issues.Where(x => x.Level == EInvoiceIssueLevel.Block).Select(x => $"{x.Code}: {x.Message}")),
+        GuestName = facts.GuestName,
+        ServiceLines = facts.Revenue.OrderBy(x => x.DateSystem).ThenBy(x => x.Id).Select(x => new EInvoiceBillLineDTO
+        {
+            Date = x.DateSystem.Date, ServiceName = x.ServiceName, Quantity = x.Quantity,
+            UnitPrice = x.Quantity == 0 ? x.Total : Math.Round(x.Total / x.Quantity, 2, MidpointRounding.AwayFromZero), Amount = x.Total,
+        }).ToList(),
+        EligibilityText = facts.IsEligible ? "Đủ điều kiện" : string.Join("; ", facts.Issues.Where(x => x.Level == EInvoiceIssueLevel.Block).Select(x => x.Message)),
         InDraftIds = facts.InDraftIds,
         InDraftText = facts.InDraftIds.Count == 0 ? null : $"Có trong nháp số {string.Join(", ", facts.InDraftIds)}",
         HasAdjustmentTransaction = facts.HasAdjustmentTransaction,
@@ -374,7 +400,7 @@ public sealed class EInvoiceBillReader
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                result[id] = (false, null, "Không kiểm tra được điều kiện của MOD-06 / MOD-08, vui lòng thử lại");   // R-09-01-5: kiểm của module khác không trả lời được ⇒ vướng Chặn
+                result[id] = (false, null, "Chưa kiểm tra được đơn đã kết thúc hay chưa, vui lòng thử lại");   // R-09-01-5: kiểm của module khác không trả lời được ⇒ vướng Chặn
             }
         }
         return result;
@@ -399,6 +425,9 @@ public sealed class EInvoiceBillReader
         }
         return (locks, drafts);
     }
+
+    /// <summary>Chuỗi chứa đoạn tìm, không phân biệt hoa thường.</summary>
+    private static bool Contains(string? value, string fragment) => value?.Contains(fragment, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Mã phòng theo Id phòng, để hiển thị trên dòng hoá đơn lẻ.</summary>
     private async Task<Dictionary<int, string>> RoomCodesAsync(IEnumerable<int> roomIds, CancellationToken ct)

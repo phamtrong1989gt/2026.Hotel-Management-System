@@ -1,0 +1,50 @@
+<!-- parts/e-invoice-lines-table.component.html — một bảng cho ba màn. `[fixed]` để cột Mô tả nhận phần dư; chữ dài XUỐNG DÒNG cho hiện đủ (không cắt «…»). -->
+<g-simple-table [columns]="columns()" [rows]="lines()" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense fixed [rowTone]="rowTone"
+                [rowDetailTemplate]="editable() ? detailTpl : null" [rowExpanded]="editable() ? isOpen : null" [trackBy]="trackLine">
+  <ng-template gSimpleCell="description" [gSimpleCellRows]="lines()" let-row>
+    <span class="eil__desc">
+      <span class="eil__main">
+        <span class="eil__text" [attr.title]="val(row, 'description')">{{ val(row, 'description') }}</span>
+        @if (val(row, 'itemCode')) { <span class="eil__code g-text--sm g-text--muted" [attr.title]="'e-invoice.itemCode' | translate">{{ val(row, 'itemCode') }}</span> }
+      </span>
+      @if (row.isDiscountLine) { <span class="g-badge g-badge--info">{{ 'e-invoice.discountTag' | translate }}</span> }
+      @if (row.sourceCount > 0) { <span class="g-badge eil__link">{{ 'e-invoice.sources.count' | translate: { n: row.sourceCount } }}</span> }
+    </span>
+  </ng-template>
+  <ng-template gSimpleCell="unit" [gSimpleCellRows]="lines()" let-row>{{ val(row, 'unit') || '—' }}</ng-template>
+  <ng-template gSimpleCell="unitPrice" [gSimpleCellRows]="lines()" let-row><span class="g-num" [class.g-text--error]="row.unitPrice < 0">{{ row.unitPrice | money }}</span></ng-template>
+  <ng-template gSimpleCell="amountBeforeTax" [gSimpleCellRows]="lines()" let-row><span class="g-num" [class.g-text--error]="row.amountBeforeTax < 0">{{ row.amountBeforeTax | money }}</span></ng-template>
+  <ng-template gSimpleCell="taxAmount" [gSimpleCellRows]="lines()" let-row><span class="g-num" [class.g-text--error]="row.taxAmount < 0">{{ row.taxAmount | money }}</span></ng-template>
+  <ng-template gSimpleCell="taxRateType" [gSimpleCellRows]="lines()" let-row>
+    <span class="g-badge" [attr.title]="taxFull(row.taxRateType)">{{ taxShort(row.taxRateType) }}</span>
+  </ng-template>
+  <ng-template gSimpleCell="originalTaxRateType" [gSimpleCellRows]="lines()" let-row>
+    @if (row.originalTaxRateType === null || row.originalTaxRateType === undefined) {
+      <span class="g-text--muted">—</span>
+    } @else {
+      <span class="g-cluster eil__orig">
+        <span class="g-badge" [attr.title]="taxFull(row.originalTaxRateType)">{{ taxShort(row.originalTaxRateType) }}</span>
+        @if (differsFromOriginal(row)) {
+          <mat-icon class="g-text--warn icon-sm" [matTooltip]="'e-invoice.taxDiffers' | translate" [attr.aria-label]="'e-invoice.taxDiffers' | translate" role="img">warning</mat-icon>
+        }
+      </span>
+    }
+  </ng-template>
+  <ng-template gSimpleCell="edit" [gSimpleCellRows]="lines()" let-row let-open="expanded" let-did="detailId">
+    <g-button type="text" color="neutral" size="sm" [icon]="open ? 'expand_less' : 'edit'" iconOnly [ariaLabel]="'e-invoice.editLine' | translate: { n: row.lineNo }" [matTooltip]="'e-invoice.editLine' | translate: { n: row.lineNo }"
+              [ariaExpanded]="open" [ariaControls]="open ? did : undefined" (click)="toggle.emit(row.lineNo)" />
+  </ng-template>
+</g-simple-table>
+
+<!-- Dòng mở rộng: ba ô SỬA TAY của chính dòng (Mô tả* · Mã hàng · Đơn vị tính*). Lỗi hiện TRÊN ô (lõi); nhập xong đóng lại bằng nút ▲ ở dòng. -->
+<ng-template #detailTpl let-row>
+  @if (row.form && row.options) {
+    <div class="eil__edit" [formGroup]="row.form">
+      <div class="g-form-row g-form-row--4">
+        <ct-field class="g-col-2" type="text" [options]="row.options['description']" />
+        <ct-field type="text" [options]="row.options['itemCode']" />
+        <ct-field type="text" [options]="row.options['unit']" />
+      </div>
+    </div>
+  }
+</ng-template>

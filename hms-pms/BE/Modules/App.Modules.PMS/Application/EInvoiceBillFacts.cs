@@ -21,6 +21,9 @@ public sealed class EInvoiceBillFacts
     /// <summary>Tên đối tác.</summary>
     public string? PartnerName { get; set; }
 
+    /// <summary>Tên khách của bill (FolioPageInfo), nếu có.</summary>
+    public string? GuestName { get; set; }
+
     /// <summary>Đơn hoàn tất (DC-16).</summary>
     public bool IsCompleted { get; set; }
 

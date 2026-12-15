@@ -1,0 +1,3 @@
+// parts/e-invoice-bill-pick-table.component.scss — chỉ chiều cao CỐ ĐỊNH của khung bảng trong hộp (tiêu đề + hàng lọc dính đỉnh khung; số dòng đổi thì hộp không nhảy). Không màu / cỡ chữ, không !important, không ::ng-deep.
+:host { display: block; }
+.eibp { block-size: 52vh; max-block-size: 52vh; }

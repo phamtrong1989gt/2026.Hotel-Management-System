@@ -29,9 +29,14 @@ CREATE TABLE dbo.EInvoice (
     BuyerSourceType               tinyint         NOT NULL CONSTRAINT DF_EInvoice_BuyerSourceType DEFAULT (0), -- EInvoiceBuyerSourceType: 0 Manual (nhập tay), 1 Partner (đối tác), 2 Customer (khách) (BR-M09-025, BR-M09-026, BR-M09-027)
     BuyerSourceId                 int             NULL,     -- mã Partner (BuyerSourceType 1) hoặc Customer (2) cùng HotelId, để truy vết và kiểm GATE-11; không khoá ngoại (snapshot); trống khi nhập tay (BR-M09-037, BR-M09-110)
     BuyerPersonalDataCleared      bit             NOT NULL CONSTRAINT DF_EInvoice_BuyerPersonalDataCleared DEFAULT (0), -- true khi EV-24 đã che nháp; nháp này không ký được cho tới khi nhập lại người mua (BR-M09-038)
+    BuyerKind                     tinyint         NULL,     -- EInvoiceBuyerKind: 0 Individual (cá nhân), 1 Organization (đơn vị), 2 Consumer (người tiêu dùng không lấy hoá đơn); NULL = hoá đơn lập trước khi có kiểu người mua (NĐ 254/2026, quyết định EInvoice #38)
+    BuyerNationalityId            int             NULL,     -- quốc tịch của khách nước ngoài (danh mục lõi, không khoá ngoại); chỉ có khi BuyerKind = 0 và BuyerIdType = 2 (#38)
+    BuyerNationality              nvarchar(200)   NULL,     -- tên quốc tịch chụp lúc lưu nháp, gửi nhà cung cấp (#38)
     NeedsRecheck                  bit             NOT NULL CONSTRAINT DF_EInvoice_NeedsRecheck DEFAULT (0), -- true khi nhận EV-11 mà nháp chứa bill của đơn có ngày hoàn tất bằng ngày được mở lại (BR-M09-036)
     PaymentMethod                 tinyint         NOT NULL, -- EPaymentMethodType: 0 TienMat (tiền mặt), 1 ChuyenKhoan (chuyển khoản); bắt buộc chọn, điền sẵn khi suy ra được, không có DEFAULT (BR-M09-029, BR-M09-147)
     LinesMerged                   bit             NOT NULL CONSTRAINT DF_EInvoice_LinesMerged DEFAULT (0), -- true khi nháp dùng tuỳ chọn gộp dòng cùng dịch vụ, cùng đơn giá, cùng thuế suất (BR-M09-098)
+    RoomNightsGrouped             bit             NOT NULL CONSTRAINT DF_EInvoice_RoomNightsGrouped DEFAULT (0), -- true khi nháp gom các đêm liền nhau của một phòng cùng đơn giá và thuế suất thành một dòng tiền phòng (quyết định EInvoice #37)
+    LinesAdjusted                 bit             NOT NULL CONSTRAINT DF_EInvoice_LinesAdjusted DEFAULT (0), -- true khi người dùng điều chỉnh dòng bằng tay; tổng phải bằng tổng giao dịch nguồn, khoá gom / gộp / đổi bill (quyết định EInvoice #39)
     TotalAmountBeforeTax          decimal(15,2)   NOT NULL, -- tổng tiền trước thuế; tính ra, đồng nguyên (BR-M09-007, BR-M09-024)
     TotalTaxAmount                decimal(15,2)   NOT NULL, -- tổng tiền thuế; tính ra, đồng nguyên
     TotalAmount                   decimal(15,2)   NOT NULL, -- tổng tiền = TotalAmountBeforeTax + TotalTaxAmount; hoá đơn thường và thay thế PHẢI > 0, hoá đơn điều chỉnh có thể âm hoặc 0; |TotalAmount| không vượt 9,999,999,999,999 (BR-M09-022, BR-M09-093)
@@ -62,6 +67,7 @@ CREATE TABLE dbo.EInvoice (
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_EInvoice PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_EInvoice_InvoiceType CHECK (InvoiceType IN (0, 1)),
+    CONSTRAINT CK_EInvoice_BuyerKind CHECK (BuyerKind IS NULL OR BuyerKind IN (0, 1, 2)), -- quyết định EInvoice #38
     CONSTRAINT CK_EInvoice_Status CHECK (Status IN (0, 1, 2, 3, 4, 5)),
     CONSTRAINT CK_EInvoice_ProviderEnvironment CHECK (ProviderEnvironment IS NULL OR ProviderEnvironment IN (0, 1)),
     CONSTRAINT CK_EInvoice_PaymentMethod CHECK (PaymentMethod IN (0, 1)),

@@ -1,0 +1,55 @@
+<!-- tax-lookup-source.sample.component.html — trang «Cấu hình hoá đơn điện tử»: thẻ đang có (không vẽ lại) + thẻ MỚI «Nguồn tra cứu mã số thuế». Thanh dev mỏng ở chân trang. -->
+<div class="fix-page tls-page">
+  <div class="box-sh">
+    <g-header icon="receipt_long" [title]="'e-invoice.lookupSource.pageTitle' | translate" [actions]="[]" [roleCheck]="allow" />
+
+    <div class="g-stack g-stack--md">
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">cloud</mat-icon><span>{{ 'e-invoice.lookupSource.providerCard' | translate }}</span></h3>
+        </div>
+        <div class="g-card__body"><p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.lookupSource.providerKept' | translate }}</p></div>
+      </section>
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">travel_explore</mat-icon><span>{{ 'e-invoice.lookupSource.card' | translate }}</span></h3>
+            <p class="g-card__subtitle">{{ 'e-invoice.lookupSource.cardHint' | translate }}</p>
+          </div>
+          <g-button size="sm" icon="add" (click)="open()">{{ 'e-invoice.lookupSource.add' | translate }}</g-button>
+        </div>
+        <div class="g-card__body">
+          <g-simple-table [columns]="columns" [rows]="sources" [trackBy]="trackSource" caption="e-invoice.lookupSource.card" emptyText="e-invoice.lookupSource.empty" dense fixed>
+            <ng-template gSimpleCell="lastTest" let-row>
+              @if (row.lastTest) {
+                <span class="g-badge" [class.g-badge--success]="row.lastTest.ok" [class.g-badge--warn]="!row.lastTest.ok">{{ (row.lastTest.ok ? 'e-invoice.lookupSource.testOk' : 'e-invoice.lookupSource.testBad') | translate: { at: row.lastTest.at } }}</span>
+              } @else {
+                <span class="g-text--muted">{{ 'e-invoice.lookupSource.notTested' | translate }}</span>
+              }
+            </ng-template>
+            <ng-template gSimpleCell="active" let-row>
+              <span class="g-badge" [class.g-badge--success]="row.active">{{ (row.active ? 'e-invoice.lookupSource.active' : 'e-invoice.lookupSource.inactive') | translate }}</span>
+            </ng-template>
+            <ng-template gSimpleCell="action" let-row>
+              <g-button type="text" color="neutral" size="sm" icon="edit" iconOnly [ariaLabel]="'e-invoice.lookupSource.edit' | translate" [matTooltip]="'e-invoice.lookupSource.edit' | translate" (click)="open(row)" />
+              <g-button type="text" color="danger" size="sm" icon="delete" iconOnly [ariaLabel]="'e-invoice.lookupSource.delete' | translate" [matTooltip]="'e-invoice.lookupSource.delete' | translate" (click)="remove(row)" />
+            </ng-template>
+          </g-simple-table>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="g-cluster tls-page__bar" role="group" [attr.aria-label]="'e-invoice.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'e-invoice.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'e-invoice.sample.case' | translate }}: {{ 'e-invoice.lookupSource.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'e-invoice.lookupSource.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'e-invoice.sample.reset' | translate }}</g-button>
+  </div>
+</div>

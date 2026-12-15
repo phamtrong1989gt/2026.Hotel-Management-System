@@ -95,4 +95,13 @@ public class EInvoiceListItemDTO
 
     /// <summary>Dấu cập nhật (UpdatedDate ?? CreatedDate).</summary>
     public DateTime Stamp { get; set; }
+
+    /// <summary>Mã đặt phòng của các bill trong hoá đơn.</summary>
+    public List<string> BookingReferences { get; set; } = [];
+
+    /// <summary>Mã đặt phòng gộp một chuỗi (cột xuất Excel).</summary>
+    public string BookingReferenceText => string.Join(", ", BookingReferences);
+
+    /// <summary>Nháp đã điều chỉnh tay (khoá gom / gộp và thêm / bỏ bill).</summary>
+    public bool LinesAdjusted { get; set; }
 }

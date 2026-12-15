@@ -11,4 +11,7 @@ public enum EInvoiceListView
 
     /// <summary>Đã phát hành / điều chỉnh / thay thế / huỷ.</summary>
     Issued = 2,
+
+    /// <summary>Mọi trạng thái — danh sách hoá đơn một màn (quyết định #35).</summary>
+    All = 3,
 }

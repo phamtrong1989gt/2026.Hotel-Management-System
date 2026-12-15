@@ -1,0 +1,42 @@
+<!-- tax-lookup-source-card.component.html — thẻ «Nguồn tra cứu mã số thuế» (bản mẫu đã chốt 2026-12-15): bảng nguồn theo thứ tự gọi, Thêm ở đầu thẻ, Sửa / Xoá ở cột thao tác. Không có quyền Index thì không vẽ gì. -->
+@if (canIndex) {
+  <section class="g-card g-card--titled">
+    <div class="g-card__header">
+      <div class="g-stack g-stack--xs g-min-w-0">
+        <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">travel_explore</mat-icon><span>{{ 'e-invoice.lookupSource.card' | translate }}</span></h3>
+        <p class="g-card__subtitle">{{ 'e-invoice.lookupSource.cardHint' | translate }}</p>
+      </div>
+      @if (canCreate) {
+        <g-button size="sm" icon="add" [disabled]="busy()" (click)="open()">{{ 'e-invoice.lookupSource.add' | translate }}</g-button>
+      }
+    </div>
+    <div class="g-card__body">
+      @if (loading() && !sources().length) {
+        <g-skeleton [rows]="3" />
+      } @else if (failed()) {
+        <g-error-state title="e-invoice.lookupSource.loadError" (retry)="load()" />
+      } @else {
+        <g-simple-table [columns]="columns" [rows]="sources()" [trackBy]="trackSource" caption="e-invoice.lookupSource.card" emptyText="e-invoice.lookupSource.empty" dense fixed>
+          <ng-template gSimpleCell="lastTest" let-row>
+            @if (row.lastTestAt) {
+              <span class="g-badge" [class.g-badge--success]="row.lastTestOk" [class.g-badge--warn]="!row.lastTestOk">{{ testText(row) }}</span>
+            } @else {
+              <span class="g-text--muted">{{ 'e-invoice.lookupSource.notTested' | translate }}</span>
+            }
+          </ng-template>
+          <ng-template gSimpleCell="isActive" let-row>
+            <span class="g-badge" [class.g-badge--success]="row.isActive">{{ (row.isActive ? 'e-invoice.lookupSource.active' : 'e-invoice.lookupSource.inactive') | translate }}</span>
+          </ng-template>
+          <ng-template gSimpleCell="action" let-row>
+            @if (canEdit) {
+              <g-button type="text" color="neutral" size="sm" icon="edit" iconOnly [disabled]="busy()" [ariaLabel]="'e-invoice.lookupSource.edit' | translate" [matTooltip]="'e-invoice.lookupSource.edit' | translate" (click)="open(row)" />
+            }
+            @if (canDelete) {
+              <g-button type="text" color="danger" size="sm" icon="delete" iconOnly [disabled]="busy()" [ariaLabel]="'e-invoice.lookupSource.delete' | translate" [matTooltip]="'e-invoice.lookupSource.delete' | translate" (click)="remove(row)" />
+            }
+          </ng-template>
+        </g-simple-table>
+      }
+    </div>
+  </section>
+}

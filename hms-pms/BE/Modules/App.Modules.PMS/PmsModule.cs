@@ -498,10 +498,14 @@ public static class PmsModule
         services.AddRoutedRepository<IEInvoiceProviderConfigRepository, EInvoiceProviderConfigRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IEInvoiceProviderConfigValueRepository, EInvoiceProviderConfigValueRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IEInvoiceSettingRepository, EInvoiceSettingRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceTaxLookupSourceRepository, EInvoiceTaxLookupSourceRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IEInvoiceTaxRateMapRepository, EInvoiceTaxRateMapRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IEInvoiceRepository, EInvoiceRepository>(RepositoryRole.Operational);
         services.AddRoleService<IEInvoiceProviderService, EInvoiceProviderService>(RepositoryRole.Operational);
         services.AddRoleService<IEInvoiceTaxRateMapService, EInvoiceTaxRateMapService>(RepositoryRole.Operational);
+        // #41 — tra cứu mã số thuế: nguồn dùng chung mọi khách sạn; bộ gọi HTTP chắn SSRF dùng chung một HttpClient.
+        services.AddSingleton<IEInvoiceTaxLookupHttp>(_ => new EInvoiceTaxLookupHttp());
+        services.AddRoleService<IEInvoiceTaxLookupService, EInvoiceTaxLookupService>(RepositoryRole.Operational);
 
         // ── MOD-09 · F-09-01 / 02 / 03 Hoá đơn điện tử (EInvoice; module #34, A-144) ── THEO KHÁCH SẠN (H1, A-84): bốn bảng con + hai bảng dùng chung (EInvoiceProviderLog / Ref — B2, chỉ model + EF + repository).
         // Dùng lại đăng ký sẵn (B2): IEInvoiceRepository (#33, thêm đếm theo trạng thái + khoá TX-15), IEInvoiceSetting / ProviderConfig / ConfigValue / TaxRateMap (#33), ITransaction(Item), IFolioPageInfo, IReservation(Room / RoomCustomer),

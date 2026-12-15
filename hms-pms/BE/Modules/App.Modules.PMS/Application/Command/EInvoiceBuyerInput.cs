@@ -36,6 +36,12 @@ public class EInvoiceBuyerInput
     [MaxLength(7, ErrorMessage = "Mã đơn vị quan hệ ngân sách tối đa 7 ký tự")]
     public string? BudgetUnitCode { get; set; }
 
+    /// <summary>Kiểu người mua theo NĐ 254/2026 (bắt buộc khi lưu nháp — quyết định #38).</summary>
+    public EInvoiceBuyerKind? Kind { get; set; }
+
+    /// <summary>Quốc tịch của khách nước ngoài (danh mục quốc tịch).</summary>
+    public int? NationalityId { get; set; }
+
     /// <summary>Email (≤ 100).</summary>
     [MaxLength(100, ErrorMessage = "Email tối đa 100 ký tự")]
     public string? Email { get; set; }

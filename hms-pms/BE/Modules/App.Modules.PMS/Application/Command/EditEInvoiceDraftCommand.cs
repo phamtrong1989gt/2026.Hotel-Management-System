@@ -24,11 +24,18 @@ public class EditEInvoiceDraftCommand
     public List<EInvoiceBillInput>? Bills { get; set; }
 
     /// <summary>Sửa tay dòng (chỉ áp khi không đổi gộp dòng / bill).</summary>
+    [MaxLength(EInvoiceSettingRules.MaxLinesLimit, ErrorMessage = "Hoá đơn tối đa 500 dòng")]
     public List<EInvoiceLineInput>? Lines { get; set; }
 
     /// <summary>Gộp dòng (bắt buộc gửi — lessons #13).</summary>
     [Required(ErrorMessage = "Tuỳ chọn gộp dòng không được để trống")]
     public bool? LinesMerged { get; set; }
+
+    /// <summary>Gom tiền phòng (trống = giữ giá trị đang lưu).</summary>
+    public bool? RoomNightsGrouped { get; set; }
+
+    /// <summary>Điều chỉnh tay (quyết định #39): true = <see cref="Lines"/> là đủ mọi dòng sau điều chỉnh; false = bỏ điều chỉnh, dựng lại từ bill; trống = giữ trạng thái đang lưu.</summary>
+    public bool? ManualAdjusted { get; set; }
 
     /// <summary>Loại hoá đơn.</summary>
     [Required(ErrorMessage = "Loại hoá đơn không được để trống")]

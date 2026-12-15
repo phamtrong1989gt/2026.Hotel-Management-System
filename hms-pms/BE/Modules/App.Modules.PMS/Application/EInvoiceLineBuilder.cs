@@ -21,15 +21,23 @@ public static class EInvoiceLineBuilder
     /// </summary>
     /// <param name="rows">Giao dịch nguồn.</param>
     /// <param name="merge">Gộp dòng.</param>
+    /// <param name="groupRoom">Gom tiền phòng theo đêm liền nhau (độc lập với Gộp dòng).</param>
     /// <returns>Dòng đã dựng.</returns>
-    public static List<EInvoiceBuiltLine> Build(IEnumerable<EInvoiceSourceRow> rows, bool merge)
+    public static List<EInvoiceBuiltLine> Build(IEnumerable<EInvoiceSourceRow> rows, bool merge, bool groupRoom = false)
     {
         var ordered = rows.Where(x => x.TaxRateType is not null).OrderBy(SortKey).ToList();
+        var runs = groupRoom ? RoomRuns(ordered) : [];
         var lines = new List<EInvoiceBuiltLine>();
         var groups = new Dictionary<(int ServiceId, string ServiceName, decimal UnitPrice, ETaxRateType TaxRateType), EInvoiceBuiltLine>();
         var groupRows = new Dictionary<EInvoiceBuiltLine, List<EInvoiceSourceRow>>();
         foreach (var row in ordered)
         {
+            if (runs.TryGetValue(row.TransactionId, out var run))
+            {
+                if (run[0].TransactionId == row.TransactionId)
+                    lines.Add(RoomLine(run));
+                continue;
+            }
             var (before, tax) = EInvoiceMath.Split(row.Total, row.TaxRate);
             if (merge && row.Total > 0 && row.BillType != BillTypeProducts)
             {
@@ -81,8 +89,9 @@ public static class EInvoiceLineBuilder
     /// <param name="merge">Gộp dòng.</param>
     /// <param name="maxLines">Trần dòng.</param>
     /// <param name="maxOrders">Trần đơn.</param>
+    /// <param name="groupRoom">Gom tiền phòng.</param>
     /// <returns>Nhóm bill hoặc bill không tách được.</returns>
-    public static (List<List<EInvoiceBillKey>> Groups, (EInvoiceBillKey Bill, int Lines)? Oversized) SplitByLimit(IReadOnlyList<EInvoiceSourceRow> rows, bool merge, int maxLines, int maxOrders)
+    public static (List<List<EInvoiceBillKey>> Groups, (EInvoiceBillKey Bill, int Lines)? Oversized) SplitByLimit(IReadOnlyList<EInvoiceSourceRow> rows, bool merge, int maxLines, int maxOrders, bool groupRoom = false)
     {
         var bills = rows.Select(x => x.Bill).Distinct().OrderBy(x => x.ReservationId).ThenBy(x => x.FolioReservationRoomId.HasValue).ThenBy(x => x.FolioReservationRoomId).ThenBy(x => x.Page).ToList();
         var byBill = rows.GroupBy(x => x.Bill).ToDictionary(x => x.Key, x => x.ToList());
@@ -90,11 +99,11 @@ public static class EInvoiceLineBuilder
         var current = new List<EInvoiceBillKey>();
         foreach (var bill in bills)
         {
-            var alone = Build(byBill[bill], merge).Count;
+            var alone = Build(byBill[bill], merge, groupRoom).Count;
             if (alone > maxLines)
                 return (groups, (bill, alone));
             var candidate = current.Append(bill).ToList();
-            var lineCount = Build(candidate.SelectMany(x => byBill[x]), merge).Count;
+            var lineCount = Build(candidate.SelectMany(x => byBill[x]), merge, groupRoom).Count;
             var orderCount = candidate.Select(x => x.ReservationId).Distinct().Count();
             if (current.Count > 0 && (lineCount > maxLines || orderCount > maxOrders))
             {
@@ -159,6 +168,50 @@ public static class EInvoiceLineBuilder
             return $"{name} - {total.ToString("0.###", Vi)} {unit}";
         var perRoom = Math.Round(total / rooms, 3, MidpointRounding.AwayFromZero);
         return $"{name} - {rooms} phòng × {perRoom.ToString("0.###", Vi)} {unit}";
+    }
+
+    /// <summary>
+    /// Gom đêm (quyết định #37): dòng tiền phòng theo ngày (<c>ROOM_DAY</c> gốc, một đêm, dương, không chiết khấu) cùng đơn, phòng, dịch vụ, số tiền một đêm và thuế suất, các ngày LIỀN nhau thành một chuỗi.
+    /// Ngày của đêm = ngày hệ thống của giao dịch (Transaction không lưu ngày đêm riêng). Trả về: mã giao dịch → chuỗi của nó (chuỗi xếp theo ngày).
+    /// </summary>
+    private static Dictionary<int, List<EInvoiceSourceRow>> RoomRuns(IReadOnlyList<EInvoiceSourceRow> rows)
+    {
+        var result = new Dictionary<int, List<EInvoiceSourceRow>>();
+        var candidates = rows.Where(x => x.BindingCode == FolioRules.BindingRoomDay && !x.IsCorrection && x.RoomId is not null && x.Total > 0 && x.Quantity == 1 && !x.IsDiscountTrans && x.BillType != BillTypeProducts);
+        foreach (var group in candidates.GroupBy(x => (x.Bill.ReservationId, x.RoomId, x.ServiceId, x.Total, x.TaxRate, x.TaxRateType)))
+        {
+            var open = new List<List<EInvoiceSourceRow>>();
+            foreach (var row in group.OrderBy(x => x.DateSystem.Date).ThenBy(x => x.TransactionId))
+            {
+                var run = open.FirstOrDefault(x => x[^1].DateSystem.Date == row.DateSystem.Date.AddDays(-1));
+                if (run is null)
+                    open.Add(run = []);
+                run.Add(row);
+                result[row.TransactionId] = run;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Một dòng tiền phòng gom: «Tiền phòng {phòng} từ ngày … đến ngày …(đêm cuối + 1)», ĐVT đêm; dòng một đêm giữ mã giao dịch.</summary>
+    private static EInvoiceBuiltLine RoomLine(IReadOnlyList<EInvoiceSourceRow> run)
+    {
+        var first = run[0];
+        var parts = run.Select(x => (Row: x, Money: EInvoiceMath.Split(x.Total, x.TaxRate))).ToList();
+        var before = parts.Sum(x => x.Money.BeforeTax);
+        var tax = parts.Sum(x => x.Money.Tax);
+        var line = NewLine(first, before, tax);
+        line.Description = Cut(EInvoiceRules.MsgRoomNights(first.RoomCode, first.DateSystem.Date, run[^1].DateSystem.Date.AddDays(1)), DescriptionMax);
+        line.Unit = EInvoiceRules.RoomNightUnit;
+        line.Quantity = run.Count;
+        line.UnitPrice = EInvoiceMath.UnitPrice(before, run.Count);
+        if (run.Count > 1)
+        {
+            line.TransactionId = null;
+            line.IsDiscountLine = false;
+            line.Sources.AddRange(parts.Select(x => new EInvoiceBuiltSource(x.Row.TransactionId, x.Row.Quantity, x.Money.BeforeTax, x.Money.Tax)));
+        }
+        return line;
     }
 
     /// <summary>Khoá sắp xếp ổn định cho dòng nguồn (nhóm, loại, ngày, Id).</summary>

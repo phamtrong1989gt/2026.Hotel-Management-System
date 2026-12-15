@@ -10,6 +10,18 @@ public static class EInvoiceRules
     /// <summary>Số mã đặt phòng tối đa mỗi lần tìm (R-09-01-6).</summary>
     public const int MaxBookingReferences = 50;
 
+    /// <summary>Đoạn mã đặt phòng ngắn nhất được tìm gần đúng ở hộp chọn bill.</summary>
+    public const int MinReferenceFragment = 3;
+
+    /// <summary>Số đơn tối đa một đoạn mã được khớp.</summary>
+    public const int MaxReferenceMatches = 200;
+
+    /// <summary>Đoạn mã quá ngắn để lọc danh sách hoá đơn.</summary>
+    public const string MsgBookingReferenceTooShort = "Nhập ít nhất 3 ký tự của mã đặt phòng để lọc";
+
+    /// <summary>Đoạn mã đặt phòng khớp quá nhiều đơn.</summary>
+    public const string MsgBookingReferenceTooBroad = "Nhiều đơn khớp đoạn mã này, hãy nhập thêm ký tự của mã đặt phòng";
+
     /// <summary>Số bill tối đa khi Chọn tất cả (R-09-01-8).</summary>
     public const int MaxSelectAllBills = 1000;
 
@@ -66,6 +78,81 @@ public static class EInvoiceRules
 
     /// <summary>Tên đối tượng nhật ký lõi.</summary>
     public const string LogObject = "EInvoice";
+
+    // ── Người mua theo NĐ 254/2026 (quyết định #38) ──
+    /// <summary>Tên ghi trên hoá đơn khi người mua là người tiêu dùng không lấy hoá đơn.</summary>
+    public const string ConsumerBuyerName = "Bán cho người tiêu dùng";
+
+    /// <summary>Người mua chưa chọn kiểu.</summary>
+    public const string CodeBuyerKindMissing = "NGUOI_MUA_CHUA_CHON_KIEU";
+
+    /// <summary>Người mua thiếu thông tin theo kiểu.</summary>
+    public const string CodeBuyerInfoMissing = "NGUOI_MUA_THIEU_THONG_TIN";
+
+    /// <summary>Chưa chọn kiểu người mua.</summary>
+    public const string MsgBuyerKindRequired = "Hãy chọn kiểu người mua";
+
+    /// <summary>Nháp cũ chưa có kiểu người mua (ký).</summary>
+    public const string MsgBuyerKindMissingOnDraft = "Hãy mở hoá đơn và chọn kiểu người mua trước khi ký";
+
+    /// <summary>Cá nhân thiếu địa chỉ.</summary>
+    public const string MsgIndividualAddress = "Người mua là cá nhân phải có địa chỉ";
+
+    /// <summary>Cá nhân thiếu số định danh.</summary>
+    public const string MsgIndividualId = "Người mua là cá nhân phải có số định danh";
+
+    /// <summary>Khách nước ngoài thiếu hộ chiếu.</summary>
+    public const string MsgForeignerPassport = "Khách nước ngoài phải có số hộ chiếu";
+
+    /// <summary>Khách nước ngoài thiếu quốc tịch.</summary>
+    public const string MsgForeignerNationality = "Khách nước ngoài phải chọn quốc tịch";
+
+    /// <summary>Quốc tịch không có trong danh mục.</summary>
+    public const string MsgNationalityInvalid = "Quốc tịch không hợp lệ";
+
+    /// <summary>Đơn vị thiếu địa chỉ.</summary>
+    public const string MsgOrganizationAddress = "Đơn vị mua hàng phải có địa chỉ";
+
+    /// <summary>Đơn vị thiếu mã số thuế / mã ngân sách.</summary>
+    public const string MsgOrganizationIdentity = "Đơn vị phải có mã số thuế hoặc mã đơn vị quan hệ ngân sách";
+
+    /// <summary>Đối tác phải là đơn vị.</summary>
+    public const string MsgPartnerMustBeOrganization = "Người mua chọn từ đối tác thì chọn kiểu Đơn vị";
+
+    // ── Gom tiền phòng (quyết định #37) ──
+    /// <summary>Đơn vị tính của dòng tiền phòng đã gom.</summary>
+    public const string RoomNightUnit = "đêm";
+
+    /// <summary>Mô tả dòng tiền phòng gom.</summary>
+    /// <param name="roomCode">Số phòng.</param>
+    /// <param name="first">Đêm đầu.</param>
+    /// <param name="until">Ngày rời (đêm cuối + 1).</param>
+    /// <returns>Mô tả.</returns>
+    public static string MsgRoomNights(string? roomCode, DateTime first, DateTime until)
+        => $"Tiền phòng{(string.IsNullOrWhiteSpace(roomCode) ? string.Empty : $" {roomCode}")} từ ngày {first:dd/MM/yyyy} đến ngày {until:dd/MM/yyyy}";
+
+    // ── Điều chỉnh tay (quyết định #39) ──
+    /// <summary>Tổng dòng khác tổng giao dịch nguồn.</summary>
+    public const string CodeTotalMismatch = "TONG_LECH_NGUON";
+
+    /// <summary>Đã điều chỉnh dòng: khoá gom / gộp / đổi bill.</summary>
+    public const string CodeLinesAdjustedLocked = "DA_DIEU_CHINH_DONG";
+
+    /// <summary>Dòng điều chỉnh không hợp lệ.</summary>
+    public const string CodeLineInvalid = "DONG_KHONG_HOP_LE";
+
+    /// <summary>Đã điều chỉnh dòng.</summary>
+    public const string MsgLinesAdjustedLocked = "Hoá đơn đã điều chỉnh dòng bằng tay: hãy bỏ điều chỉnh trước khi đổi bill hoặc đổi cách gom, gộp dòng";
+
+    /// <summary>Không còn dòng nào.</summary>
+    public const string MsgNoLines = "Hoá đơn phải có ít nhất một dòng";
+
+    /// <summary>Tổng dòng lệch nguồn.</summary>
+    /// <param name="total">Tổng các dòng.</param>
+    /// <param name="source">Tổng giao dịch nguồn.</param>
+    /// <returns>Câu báo.</returns>
+    public static string MsgTotalMismatch(decimal total, decimal source)
+        => $"Tổng các dòng {FolioRules.FormatMoney(total)} đ khác tổng giao dịch nguồn {FolioRules.FormatMoney(source)} đ (chênh {FolioRules.FormatMoney(total - source)} đ)";
 
     // ── Hành động nhật ký (tệp luồng §3) ──
     /// <summary>K37.</summary>
@@ -291,6 +378,9 @@ public static class EInvoiceRules
 
     /// <summary>Thiếu người mua.</summary>
     public const string MsgBuyerNameRequired = "Hoá đơn chưa có người mua";
+
+    /// <summary>Nguồn người mua / loại giấy tờ ngoài miền giá trị.</summary>
+    public const string MsgBuyerEnumInvalid = "Nguồn người mua hoặc loại giấy tờ không hợp lệ";
 
     /// <summary>Đối tác thiếu MST / địa chỉ.</summary>
     public const string MsgPartnerIncomplete = "Đối tác phải có mã số thuế và địa chỉ để xuất hoá đơn";

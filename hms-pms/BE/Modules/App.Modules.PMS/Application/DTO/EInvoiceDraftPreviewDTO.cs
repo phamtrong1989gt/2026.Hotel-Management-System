@@ -26,6 +26,9 @@ public class EInvoiceDraftPreviewDTO
     /// <summary>Số tiền bằng chữ.</summary>
     public string AmountInWords { get; set; } = string.Empty;
 
+    /// <summary>Gom tiền phòng đã áp.</summary>
+    public bool RoomNightsGrouped { get; set; }
+
     /// <summary>Số đơn.</summary>
     public int OrderCount { get; set; }
 

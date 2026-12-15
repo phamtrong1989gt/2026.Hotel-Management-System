@@ -1,0 +1,19 @@
+// parts/_ei-visual.scss — HÌNH THỨC MATERIAL dùng chung của các khối giao diện Hoá đơn điện tử (hộp lập / sửa nháp, sửa nháp điều chỉnh) (dev: «không phẳng / khô»). Token lõi (--g-*); không màu / cỡ cứng, không !important, không ::ng-deep.
+// Tiêu đề nhóm có icon trong vòng tô nhạt (lõi chưa có lớp riêng — ĐỀ XUẤT NÂNG LÊN LÕI `.g-fg__title` với đĩa icon, cùng đề xuất của bản mẫu Folio).
+@mixin group-head {
+  .eiv-gh { align-items: center; }
+  .eiv-gh > .mat-icon {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--g-space-7);
+    block-size: var(--g-space-7);
+    border-radius: var(--g-radius-full);
+    font-size: var(--g-text-md);
+    line-height: 1;
+    background: var(--g-surface-primary-subtle);
+    color: var(--g-color-primary);
+  }
+  .eiv-gh__aside { margin-inline-start: auto; }
+}

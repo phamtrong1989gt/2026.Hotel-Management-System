@@ -21,6 +21,8 @@ public partial class EInvoiceService
     {
         try
         {
+            if (ReferenceFilterTooShort(command))
+                return APIResponseWith<List<EInvoiceListItemDTO>>.WithMessage(false, EInvoiceRules.MsgBookingReferenceTooShort, nameof(command.BookingReference));
             var view = command.View ?? EInvoiceListView.Draft;
             var predicate = await PredicateAsync(command, withStatus: true, ct);
             var pageIndex = Math.Max(command.PageIndex, 1);
@@ -48,6 +50,8 @@ public partial class EInvoiceService
     {
         try
         {
+            if (ReferenceFilterTooShort(command))
+                return APIResponseWith<List<StatusCountDTO<EInvoiceStatus>>>.WithMessage(false, EInvoiceRules.MsgBookingReferenceTooShort, nameof(command.BookingReference));
             var counts = await _invoices.CountByStatusAsync(await PredicateAsync(command, withStatus: false, ct), ct);
             var chips = StatusCountBuilder.Build(counts, ViewStatuses(command.View ?? EInvoiceListView.Draft), includeUnlisted: false);
             return APIResponseWith<List<StatusCountDTO<EInvoiceStatus>>>.StatusOk(chips);
@@ -127,6 +131,7 @@ public partial class EInvoiceService
             if (command.SelectAll == true)
             {
                 var eligible = rows.Where(x => x.IsEligible).ToList();
+                eligible.ForEach(x => x.ServiceLines = []);   // chọn tất cả chỉ cần khoá bill, không cần dòng dịch vụ
                 return eligible.Count > EInvoiceRules.MaxSelectAllBills
                     ? APIResponseWith<List<EInvoiceBillDTO>>.WithMessage(false, EInvoiceRules.MsgSelectOverLimit(eligible.Count))
                     : APIResponse<List<EInvoiceBillDTO>>.CreatePaged(eligible, eligible.Count, Math.Max(eligible.Count, 1), 1);
@@ -195,7 +200,8 @@ public partial class EInvoiceService
             if (invoice is null)
                 return APIResponseWith<EInvoiceDetailDTO>.WithMessage(false, EInvoiceRules.MsgNotFound);
             var items = (await _items.GetAllAsync(x => x.EInvoiceId == id, ct)).OrderBy(x => x.LineNo).ToList();
-            var sourceCounts = (await _itemSources.GetAllAsync(x => x.EInvoiceId == id, ct)).GroupBy(x => x.EInvoiceItemId).ToDictionary(x => x.Key, x => x.Count());
+            var sources = await _itemSources.GetAllAsync(x => x.EInvoiceId == id, ct);
+            var sourceIds = sources.ToLookup(x => x.EInvoiceItemId, x => x.TransactionId);
             var billRows = await _invoiceBills.GetAllAsync(x => x.EInvoiceId == id, ct);
             var facts = await _bills.LoadAsync(Keys(billRows), [id], ct);
             var locked = billRows.Where(x => x.IsLocked).Select(x => new EInvoiceBillKey(x.ReservationId, x.FolioReservationRoomId, x.Page)).ToHashSet();
@@ -210,7 +216,9 @@ public partial class EInvoiceService
                 {
                     SourceType = (EInvoiceBuyerSourceType)invoice.BuyerSourceType, SourceId = invoice.BuyerSourceId, Name = invoice.BuyerName, TaxCode = invoice.BuyerTaxCode, Address = invoice.BuyerAddress,
                     IdCard = invoice.BuyerIdCard, IdType = invoice.BuyerIdType is { } t ? (EInvoiceBuyerIdType)t : null, BudgetUnitCode = invoice.BuyerBudgetUnitCode, Email = invoice.BuyerEmail,
+                    Kind = invoice.BuyerKind is { } kind ? (EInvoiceBuyerKind)kind : null, NationalityId = invoice.BuyerNationalityId, Nationality = invoice.BuyerNationality,
                 },
+                RoomNightsGrouped = invoice.RoomNightsGrouped, LinesAdjusted = invoice.LinesAdjusted,
                 BuyerPersonalDataCleared = invoice.BuyerPersonalDataCleared, NeedsRecheck = invoice.NeedsRecheck, PaymentMethod = (EPaymentMethodType)invoice.PaymentMethod, LinesMerged = invoice.LinesMerged,
                 TotalAmountBeforeTax = invoice.TotalAmountBeforeTax, TotalTaxAmount = invoice.TotalTaxAmount, TotalAmount = invoice.TotalAmount, AmountInWords = invoice.AmountInWords,
                 RelatedInvoiceId = invoice.RelatedInvoiceId, RelationType = invoice.RelationType is { } r ? (EInvoiceRelationType)r : null, RelationReason = invoice.RelationReason,
@@ -221,11 +229,17 @@ public partial class EInvoiceService
                 Items = items.Select(x => new EInvoiceLineDTO
                 {
                     LineNo = x.LineNo, Description = x.Description, ItemCode = x.ItemCode, Unit = x.Unit, Quantity = x.Quantity, UnitPrice = x.UnitPrice, AmountBeforeTax = x.AmountBeforeTax,
-                    TaxRateType = x.TaxRateType, TaxAmount = x.TaxAmount, TransactionId = x.TransactionId, IsDiscountLine = x.IsDiscountLine, SourceCount = sourceCounts.GetValueOrDefault(x.Id),
+                    TaxRateType = x.TaxRateType, TaxAmount = x.TaxAmount, TransactionId = x.TransactionId, IsDiscountLine = x.IsDiscountLine, SourceCount = sourceIds[x.Id].Count(),
+                    SourceTransactionIds = x.TransactionId is { } tx ? [tx] : sourceIds[x.Id].ToList(),
                 }).ToList(),
                 Bills = facts.Select(x => { var b = EInvoiceBillReader.ToDto(x); b.IsLocked = locked.Contains(x.Key); return b; }).ToList(),
                 TaxSummaries = summaries.OrderBy(x => x.TaxRateType).Select(x => new EInvoiceTaxSummaryDTO { TaxRateType = x.TaxRateType, TotalAmountBeforeTax = x.TotalAmountBeforeTax, TotalTaxAmount = x.TotalTaxAmount }).ToList(),
             };
+            if (invoice.LinesAdjusted && invoice.Status == EInvoiceStatus.Draft)
+            {
+                var txIds = dto.Items.SelectMany(x => x.SourceTransactionIds).Distinct().ToList();
+                dto.SourceTotalAmount = txIds.Count == 0 ? 0m : (await _transactions.SearchAsync(x => txIds.Contains(x.Id), select: x => x.Total, cancellationToken: ct)).Sum();
+            }
             dto.LastError = (await LastErrorsAsync([id], ct)).GetValueOrDefault(id);
             dto.Relations = await RelationChainAsync(invoice, ct);
             if (invoice.Status is EInvoiceStatus.Issued or EInvoiceStatus.Adjusted or EInvoiceStatus.Replaced && invoice.HasTaxAuthorityCode && string.IsNullOrEmpty(invoice.TaxAuthorityCode))
@@ -238,6 +252,10 @@ public partial class EInvoiceService
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<EInvoiceDetailDTO>(ex); }
     }
+
+    /// <summary>Ô lọc mã đặt phòng có chữ nhưng ngắn hơn <see cref="EInvoiceRules.MinReferenceFragment"/> ký tự (cùng luật ô tìm bill): đoạn quá ngắn khớp gần hết đơn, kéo cả bảng đơn vào bộ nhớ.</summary>
+    private static bool ReferenceFilterTooShort(EInvoiceSearchPagedCommand command)
+        => !string.IsNullOrWhiteSpace(command.BookingReference) && command.BookingReference.Trim().Length < EInvoiceRules.MinReferenceFragment;
 
     /// <summary>Bộ lọc danh sách theo nhóm (View) và các ô lọc; <paramref name="withStatus"/> false cho chip.</summary>
     private async Task<Expression<Func<EInvoice, bool>>> PredicateAsync(EInvoiceSearchPagedCommand command, bool withStatus, CancellationToken ct)
@@ -279,6 +297,7 @@ public partial class EInvoiceService
     {
         EInvoiceListView.Sign => [EInvoiceStatus.Draft, EInvoiceStatus.Signed],
         EInvoiceListView.Issued => [EInvoiceStatus.Issued, EInvoiceStatus.Adjusted, EInvoiceStatus.Replaced, EInvoiceStatus.Cancelled],
+        EInvoiceListView.All => [EInvoiceStatus.Draft, EInvoiceStatus.Signed, EInvoiceStatus.Issued, EInvoiceStatus.Adjusted, EInvoiceStatus.Replaced, EInvoiceStatus.Cancelled],
         _ => [EInvoiceStatus.Draft],
     };
 
@@ -294,6 +313,8 @@ public partial class EInvoiceService
         var completed = reservationIds.Count == 0 ? new Dictionary<int, DateOnly?>()
             : (await _reservationRooms.SearchAsync(x => reservationIds.Contains(x.ReservationId), select: x => new { x.ReservationId, x.StatusDateSystem }, cancellationToken: ct))
                 .GroupBy(x => x.ReservationId).ToDictionary(x => x.Key, x => x.Max(r => r.StatusDateSystem));
+        var references = reservationIds.Count == 0 ? new Dictionary<int, string>()
+            : (await _reservations.SearchAsync(x => reservationIds.Contains(x.Id), select: x => new { x.Id, x.BookingReference }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.BookingReference);
         var relatedIds = invoices.Where(x => x.RelatedInvoiceId is not null).Select(x => x.RelatedInvoiceId!.Value).Distinct().ToList();
         var related = relatedIds.Count == 0 ? new Dictionary<int, string?>()
             : (await _invoices.SearchAsync(x => relatedIds.Contains(x.Id), select: x => new { x.Id, x.InvoiceNumber }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.InvoiceNumber);
@@ -315,7 +336,8 @@ public partial class EInvoiceService
                 RelationText = x.RelationType is { } rt && x.RelatedInvoiceId is { } rid ? $"{((EInvoiceRelationType)rt).ToDisplayName()} {EInvoiceRules.DisplayNumber(related.GetValueOrDefault(rid), rid)}" : null,
                 NeedsRecheck = x.NeedsRecheck, IssueAttemptCount = x.IssueAttemptCount, IssueUnknownResult = x.IssueUnknownResult, LastError = errors.GetValueOrDefault(x.Id),
                 ProviderEnvironment = x.ProviderEnvironment, CompletedDate = done == default ? null : done, IsLate = late, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser,
-                Stamp = Stamp(x),
+                Stamp = Stamp(x), LinesAdjusted = x.LinesAdjusted,
+                BookingReferences = own.Select(b => references.GetValueOrDefault(b.ReservationId)).Where(r => !string.IsNullOrEmpty(r)).Select(r => r!).Distinct().Order(StringComparer.Ordinal).ToList(),
             };
         }).ToList();
         await _userMapping.MapUserObjectsAsync<EInvoiceListItemDTO, MinApplicationUserDTO>(list);   // người tạo qua lõi (§9 — không tự tra bảng người dùng)

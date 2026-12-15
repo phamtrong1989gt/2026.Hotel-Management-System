@@ -41,6 +41,9 @@ public class EInvoiceLineDTO
     /// <summary>Số giao dịch nguồn (dòng gộp).</summary>
     public int SourceCount { get; set; }
 
+    /// <summary>Mã giao dịch nguồn của dòng (gửi lại khi điều chỉnh tay).</summary>
+    public List<int> SourceTransactionIds { get; set; } = [];
+
     /// <summary>Loại thuế suất của dòng gốc (nháp điều chỉnh — R-09-03-9).</summary>
     public ETaxRateType? OriginalTaxRateType { get; set; }
 }

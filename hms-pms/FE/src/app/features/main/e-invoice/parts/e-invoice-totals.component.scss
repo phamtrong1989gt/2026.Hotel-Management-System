@@ -1,0 +1,6 @@
+// parts/e-invoice-totals.component.scss — dòng bằng chữ dưới dải số. Token lõi; không màu / cỡ cứng, không !important, không ::ng-deep.
+:host { display: block; }
+.eit__words { padding-block-start: var(--g-space-2); }
+// Cột hẹp (thẻ tóm tắt / cột trái): nhãn được xuống dòng, giá trị luôn thẳng hàng ở đáy ô — không đè nhãn kế bên.
+.eit .g-band-item { justify-content: space-between; }
+.eit .g-band-item__label { white-space: normal; }

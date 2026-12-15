@@ -1,0 +1,25 @@
+<!-- parts/e-invoice-issues.component.html — khối vướng đầu thân hộp.
+     NOFIELD-OK: vướng Chặn / Cảnh báo của dựng thử + máy chủ và câu lỗi chung là lỗi của CẢ nháp (bill không đủ điều kiện, mức thuế chưa ánh xạ, mất phản hồi, từ chối cả lệnh) — không thuộc một ô nhập nào để gắn lỗi; lỗi của ô nằm trên ô (lõi). -->
+@for (i of block(); track $index) {
+  <div class="g-note g-note--error" role="alert">
+    <mat-icon aria-hidden="true">block</mat-icon>
+    <div class="g-note__body">
+      <span>{{ i.message }}</span>
+      @if (i.code === taxMapCode) {
+        <div class="g-cluster g-gap-2"><g-button type="text" size="sm" icon="open_in_new" (click)="openTaxMap.emit()">{{ 'e-invoice.openTaxMap' | translate }}</g-button></div>
+      }
+    </div>
+  </div>
+}
+@for (i of warn(); track $index) {
+  <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>
+}
+@if (errorText()) {
+  <div class="g-note g-note--error" role="alert">
+    <mat-icon aria-hidden="true">error</mat-icon>
+    <div class="g-note__body">
+      <span>{{ errorText() }}</span>
+      @if (reloadable()) { <g-button type="text" size="sm" icon="refresh" (click)="reload.emit()">{{ 'e-invoice.reload' | translate }}</g-button> }
+    </div>
+  </div>
+}

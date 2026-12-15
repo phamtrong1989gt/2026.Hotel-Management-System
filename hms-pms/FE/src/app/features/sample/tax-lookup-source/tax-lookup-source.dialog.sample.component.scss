@@ -1,0 +1,24 @@
+// tax-lookup-source.dialog.sample.component.scss — ô mã thử + nút «Gọi thử» chung một ô lưới; khung kết quả trả về cuộn trong chiều cao cố định. Token lõi.
+.tls__test {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g-space-2);
+  min-width: 0;
+
+  .tls__code { flex: 1 1 auto; min-width: 0; }
+  g-button { flex: 0 0 auto; margin-block-start: var(--g-space-1); }
+}
+
+.tls__json {
+  margin: 0;
+  max-block-size: 12rem;
+  overflow: auto;
+  padding: var(--g-space-2) var(--g-space-3);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+  background: var(--g-color-surface-container);
+  font-family: var(--g-font-mono);
+  font-size: var(--g-text-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

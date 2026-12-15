@@ -13,4 +13,7 @@ public class EInvoiceIdCardDTO
 
     /// <summary>Thông báo (loại không ánh xạ được, số dài…).</summary>
     public string? Message { get; set; }
+
+    /// <summary>Quốc tịch của khách (điền sẵn ô quốc tịch khi là khách nước ngoài).</summary>
+    public int? NationalityId { get; set; }
 }

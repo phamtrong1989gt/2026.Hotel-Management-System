@@ -1,0 +1,5 @@
+<!-- parts/e-invoice-tax-table.component.html — tổng hợp thuế (chỉ đọc). -->
+<g-simple-table [columns]="columns" [rows]="rows()" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense>
+  <ng-template gSimpleCell="totalAmountBeforeTax" [gSimpleCellRows]="rows()" let-row><span class="g-num" [class.g-text--error]="row.totalAmountBeforeTax < 0">{{ row.totalAmountBeforeTax | money }}</span></ng-template>
+  <ng-template gSimpleCell="totalTaxAmount" [gSimpleCellRows]="rows()" let-row><span class="g-num" [class.g-text--error]="row.totalTaxAmount < 0">{{ row.totalTaxAmount | money }}</span></ng-template>
+</g-simple-table>

@@ -129,6 +129,7 @@ public sealed class EInvoiceSimulatorAdapter : IEInvoiceAdapter
             issueRequestId = document.Invoice.IssueRequestId,
             lines = document.Items.Count,
             totalAmount = document.Invoice.TotalAmount,
+            buyerKind = document.Invoice.BuyerKind,   // #38: kiểu người mua (NĐ 254/2026) — không mang dữ liệu cá nhân
             originalId = document.Original?.Id,
         });
 

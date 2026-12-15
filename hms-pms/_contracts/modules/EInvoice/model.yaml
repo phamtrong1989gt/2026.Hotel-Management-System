@@ -11,6 +11,7 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — EInvoice
+## Quyết định #37…#41 (2026-12-15): EInvoice thêm năm cột (script scripts/sql/2026-12-15_einvoice-nguoi-mua-gom-phong-tra-cuu-mst.sql); thêm bảng dùng chung EInvoiceTaxLookupSource (khối lookupSource cuối tệp).
 ## Nguồn: _architecture/sql-table/EInvoice*.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §4 · F-09-01…03
 ## Không có Status bit: vòng đời = Status (tinyint SM-02). Mọi cột do MÁY CHỦ ghi qua lệnh nghiệp vụ (serverComputed / commandOnly) — không có Create / Edit chuẩn.
 
@@ -42,10 +43,15 @@ root:
     - { name: BuyerEmail, type: "string?", maxLength: 100, sqlType: "nvarchar(100)", commandOnly: true, pii: true }
     - { name: BuyerSourceType, type: byte, sqlType: tinyint, enum: EInvoiceBuyerSourceType, commandOnly: true }
     - { name: BuyerSourceId, type: "int?", commandOnly: true }
+    - { name: BuyerKind, type: "byte?", sqlType: tinyint, enum: EInvoiceBuyerKind, commandOnly: true }          # #38 (NĐ 254/2026); trống = nháp cũ
+    - { name: BuyerNationalityId, type: "int?", commandOnly: true }                                             # #38 khách nước ngoài (danh mục nationalities của lõi)
+    - { name: BuyerNationality, type: "string?", maxLength: 200, sqlType: "nvarchar(200)", serverComputed: true }  # tên quốc tịch chụp lúc lưu
     - { name: BuyerPersonalDataCleared, type: bool, serverComputed: true, default: false }                     # EV-24 (R-09-01-42)
     - { name: NeedsRecheck, type: bool, serverComputed: true, default: false }                                 # EV-11 (R-09-01-41)
     - { name: PaymentMethod, type: byte, sqlType: tinyint, enum: EPaymentMethodType, commandOnly: true }
     - { name: LinesMerged, type: bool, commandOnly: true, default: false }
+    - { name: RoomNightsGrouped, type: bool, commandOnly: true, default: false }                                # #37 gom tiền phòng (lệnh không gửi ⇒ bật)
+    - { name: LinesAdjusted, type: bool, serverComputed: true, default: false }                                 # #39 dòng đã sửa tay
     - { name: TotalAmountBeforeTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
     - { name: TotalTaxAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
     - { name: TotalAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
@@ -134,6 +140,7 @@ root:
       - { field: PartnerId, multiValue: false }             # bill
       - { field: BookingReferences, mode: text, maxLength: 1000 }   # bill: ≤ 50 mã, cách bằng dấu phẩy / xuống dòng (R-09-01-6)
       - { field: ShowIneligible, multiValue: false }        # bill (M3)
+      - { field: Room, mode: text, maxLength: 50 }          # bill: phòng của trang Folio (#36, hộp chọn bill)
     advancedFields: [TotalAmount]
     advancedExclude:
       - { field: BuyerIdCard, reason: "Dữ liệu cá nhân (D90) — không mở lọc." }
@@ -273,3 +280,31 @@ children:
       - { name: CreatedUser, type: int, audit: true }
     indexes:
       - { name: UX_EInvoiceProviderRef_EInvoiceId_RefKey, pattern: uniqueIndex, columns: [EInvoiceId, RefKey], unique: true }
+
+# ─── #41 — Nguồn tra cứu mã số thuế (bảng DÙNG CHUNG, KHÔNG IHotelScoped) ────
+lookupSource:
+  table: EInvoiceTaxLookupSource
+  implements: IAggregateRoot
+  ddl: _architecture/sql-table/EInvoiceTaxLookupSource.sql
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: SortOrder, type: int }
+    - { name: Name, type: string, maxLength: 100, sqlType: "nvarchar(100)" }
+    - { name: IsActive, type: bool }
+    - { name: Method, type: EInvoiceTaxLookupMethod, sqlType: tinyint }
+    - { name: Url, type: string, maxLength: 500, sqlType: "nvarchar(500)" }               # CHECK https://
+    - { name: Body, type: "string?", maxLength: 4000, sqlType: "nvarchar(4000)" }
+    - { name: Headers, type: "string?", encrypted: true, column: HeadersEnc, sqlType: "varbinary(8000)" }   # không trả về client, không ghi log
+    - { name: TimeoutSeconds, type: int, default: 10 }                                     # 1…30
+    - { name: SuccessPath, type: "string?", maxLength: 200 }                               # cột cho NULL; lệnh Tạo / Sửa BẮT BUỘC có cả SuccessPath và SuccessValue
+    - { name: SuccessValue, type: "string?", maxLength: 200 }
+    - { name: NamePath, type: string, maxLength: 200 }
+    - { name: AddressPath, type: string, maxLength: 200 }
+    - { name: StatusPath, type: "string?", maxLength: 200 }
+    - { name: EmailPath, type: "string?", maxLength: 200 }
+    - { name: LastTestOk, type: "bool?" }                                                  # do MÁY CHỦ ghi từ lần «Gọi thử» thật trên nguồn đã lưu; đổi cấu hình gọi ⇒ NULL
+    - { name: LastTestAt, type: "DateTime?", sqlType: datetime2 }
+    - { name: CreatedDate, type: DateTime, audit: true }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true }
+    - { name: UpdatedUser, type: "int?", audit: true }

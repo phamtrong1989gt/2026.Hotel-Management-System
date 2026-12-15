@@ -89,8 +89,10 @@
     "buyerBudgetUnitCode": "Mã đơn vị quan hệ ngân sách",
     "buyerEmail": "Email",
     "hasTaxAuthorityCode": "Có mã của cơ quan thuế",
+    "hasTaxAuthorityCode-label": "Có mã của cơ quan thuế",
     "paymentMethod": "Hình thức thanh toán",
     "linesMerged": "Gộp dòng",
+    "linesMerged-label": "Gộp dòng",
     "editLineNo": "Dòng",
     "editDescription": "Mô tả",
     "editItemCode": "Mã hàng",
@@ -203,7 +205,10 @@
       "reason": {
         "required": "Lý do không được để trống",
         "length": "Lý do từ 5 đến 500 ký tự"
-      }
+      },
+      "partnerTaxRequired": "Đối tác chưa có mã số thuế: nhập mã số thuế hoặc bổ sung ở danh mục Đối tác",
+      "addressRequired": "Cần địa chỉ khi nguồn là Đối tác hoặc đã có mã số thuế",
+      "taxOrBudget": "Nhập mã số thuế hoặc mã đơn vị quan hệ ngân sách"
     },
     "yes": "Có",
     "no": "Không",
@@ -253,11 +258,11 @@
       "split": "Tách thành {{groups}} hoá đơn nháp"
     },
     "editDialog": {
-      "title": "Sửa hoá đơn nháp {{no}}",
+      "title": "Sửa {{no}}",
       "titleReplacement": "Sửa nháp thay thế {{no}}"
     },
     "adjustDialog": {
-      "title": "Sửa nháp điều chỉnh {{no}}",
+      "title": "Điều chỉnh {{no}}",
       "noManualLine": "Không có dòng nhập tay: chênh lệch lấy từ giao dịch của bill điều chỉnh"
     },
     "detailDialog": {
@@ -301,6 +306,345 @@
         "note": "Lập nháp thay thế với mọi bill của hoá đơn gốc (số tiền đọc lại hiện hành).",
         "ok": "Tạo nháp thay thế"
       }
+    },
+    "maskedTag": "Người mua đã bị che",
+    "maskedNote": "Người mua đã bị che, hãy nhập lại người mua",
+    "tip": {
+      "buyerSourceType": "Chọn Nhập tay, Đối tác hoặc Khách. Đổi nguồn sẽ xoá thông tin người mua đang nhập."
+    },
+    "lookup": {
+      "label": {
+        "0": "Đối tác / khách",
+        "1": "Tìm đối tác",
+        "2": "Tìm khách"
+      },
+      "hint": {
+        "0": "Chỉ dùng khi nguồn là Đối tác hoặc Khách",
+        "1": "Gõ tên đối tác",
+        "2": "Gõ tên khách"
+      },
+      "empty": "— Chưa chọn —"
+    },
+    "more": {
+      "title": "Tuỳ chọn khác",
+      "withCode": "Có mã của cơ quan thuế",
+      "noCode": "Không có mã của cơ quan thuế",
+      "merged": "Gộp dòng: bật",
+      "notMerged": "Gộp dòng: tắt"
+    },
+    "summary": {
+      "title": "Tóm tắt hoá đơn",
+      "bills": "Số bill",
+      "orders": "Số đơn",
+      "lines": "Số dòng",
+      "negative": "Dòng âm",
+      "noteNegative": "Hoá đơn có {{n}} dòng âm",
+      "noteInDraft": "Bill {{ref}} đang nằm trong {{draft}}",
+      "noteSplit": "Sẽ tách thành {{groups}} hoá đơn nháp khi lưu",
+      "noteOverLimit": "Hoá đơn có {{lines}} dòng của {{orders}} đơn, vượt trần: chọn cách xử lý trước khi lưu"
+    },
+    "previewLines": {
+      "title": "Xem trước dòng hoá đơn",
+      "desc": "{{lines}} dòng · {{taxes}} loại thuế suất"
+    },
+    "overLimit": {
+      "title": "Hoá đơn vượt trần",
+      "message": "Các bill đã chọn có {{lines}} dòng và {{orders}} đơn, trần một hoá đơn là {{maxLines}} dòng và {{maxOrders}} đơn.",
+      "help": "Bật gộp dòng để gom các dòng cùng dịch vụ, đơn giá, thuế suất; hoặc tách thành nhiều hoá đơn nháp; hoặc huỷ để chọn lại bill.",
+      "choose": "Chọn cách xử lý"
+    },
+    "openTaxMap": "Mở Ánh xạ mức thuế",
+    "loading": "Đang tải…",
+    "totalTax": "Tổng tiền thuế",
+    "totals": {
+      "aria": "Tổng tiền hoá đơn"
+    },
+    "taxShort": {
+      "0": "0%",
+      "1": "5%",
+      "2": "8%",
+      "3": "10%",
+      "4": "KCT",
+      "5": "KKKNT"
+    },
+    "discountTag": "Chiết khấu",
+    "sources": {
+      "count": "Gộp từ {{n}} giao dịch"
+    },
+    "editLine": "Sửa dòng {{n}}",
+    "taxDiffers": "Thuế suất dòng điều chỉnh khác dòng gốc",
+    "tab": {
+      "buyer": "Người mua và thiết lập",
+      "lines": "Dòng hoá đơn",
+      "bills": "Bill",
+      "tax": "Tổng hợp thuế"
+    },
+    "info": {
+      "title": "Thông tin hoá đơn"
+    },
+    "replacementNote": "Nháp thay thế cho một hoá đơn đã phát hành. Lý do: {{reason}}",
+    "readOnlyNote": "Hoá đơn không còn ở trạng thái Nháp: chỉ xem, không sửa được.",
+    "history": "Lịch sử",
+    "lines": {
+      "desc": "Dòng do hệ thống dựng từ bill. Bấm nút bút chì ở dòng để sửa Mô tả, Mã hàng, Đơn vị tính.",
+      "descReadOnly": "Dòng hoá đơn (chỉ xem).",
+      "descRebuilt": "Dòng vừa dựng lại chỉ xem — muốn sửa Mô tả, Mã hàng, Đơn vị tính: Lưu rồi mở lại nháp."
+    },
+    "bills": {
+      "desc": "Nháp có {{n}} bill. Bỏ hoặc thêm bill thì các dòng hoá đơn được dựng lại.",
+      "pickHint": "chỉ bill đủ điều kiện mới thêm được",
+      "searchHint": "Nhập một hoặc nhiều mã đặt phòng (tối đa 50, cách nhau bằng dấu phẩy) rồi bấm kính lúp."
+    },
+    "tax": {
+      "desc": "Tổng hợp theo loại thuế suất — chỉ xem, tự tính từ các dòng."
+    },
+    "changeSource": {
+      "title": "Đổi nguồn người mua?",
+      "message": "Đổi nguồn sẽ xoá thông tin người mua hiện tại.",
+      "ok": "Đổi nguồn"
+    },
+    "discard": {
+      "title": "Bỏ thay đổi chưa lưu?",
+      "message": "Các thay đổi chưa lưu sẽ mất.",
+      "ok": "Bỏ thay đổi",
+      "stay": "Ở lại"
+    },
+    "removeBillConfirm": {
+      "title": "Bỏ bill khỏi nháp?",
+      "message": "Bỏ bill {{ref}} ({{folio}}) khỏi nháp? {{n}} giao dịch của bill này bị bỏ và các dòng hoá đơn được dựng lại."
+    },
+    "eligible": "Đủ điều kiện",
+    "adjustBox": {
+      "originalNumber": "Số hoá đơn gốc",
+      "originalTotal": "Tổng gốc",
+      "issuedTotal": "Điều chỉnh đã phát hành",
+      "draftTotal": "Nháp điều chỉnh này",
+      "draftSub": "Trước thuế {{before}} · Thuế {{tax}}",
+      "afterTotal": "Tổng sau điều chỉnh",
+      "negativeNote": "Tổng sau điều chỉnh không được âm",
+      "billsTitle": "Bill điều chỉnh",
+      "billsDesc": "Tick bill có chênh lệch cần điều chỉnh; dòng điều chỉnh lấy từ giao dịch của bill.",
+      "noBills": "Không có bill khả dụng để điều chỉnh",
+      "noBillsHint": "Mọi bill của hoá đơn gốc đã nằm trong điều chỉnh khác hoặc chưa đủ điều kiện.",
+      "pickBill": "Chọn bill {{ref}} — {{folio}}",
+      "pickRequired": "Chọn ít nhất một bill điều chỉnh",
+      "stripAria": "Tổng hợp điều chỉnh"
+    },
+    "colShort": {
+      "beforeTax": "Trước thuế",
+      "unit": "ĐVT",
+      "taxType": "Loại thuế",
+      "originalTax": "Thuế gốc"
+    },
+    "saveBlocked": "Còn vướng mức Chặn: xử lý theo các dòng đỏ ở đầu hộp rồi lưu lại.",
+    "dropLineEdits": {
+      "title": "Bỏ phần sửa dòng chưa lưu?",
+      "message": "Đổi bill / gộp dòng sẽ dựng lại các dòng: Mô tả, Mã hàng, Đơn vị tính vừa sửa bị bỏ.",
+      "ok": "Bỏ phần sửa"
+    },
+    "previewSavedOnly": "Bản xem trước là bản đã lưu — thay đổi chưa lưu không có trong đó.",
+    "unified": {
+      "invoiceDate": "Ngày lập",
+      "legalDate": "Ngày phát hành",
+      "add": "Thêm hoá đơn",
+      "empty": "Chưa có hoá đơn"
+    },
+    "pick": {
+      "title": "Thêm hoá đơn — chọn dữ liệu phát sinh dịch vụ",
+      "titleAdd": "Thêm bill vào {{no}}",
+      "rule": "Chỉ đơn đã kết thúc (trả phòng hết, huỷ hoặc không đến; không còn số dư). Mỗi dòng là một trang Folio chưa lập hoá đơn.",
+      "showBlocked": "Hiện cả dòng không dùng được",
+      "caption": "Dữ liệu phát sinh dịch vụ",
+      "empty": "Không có dòng khớp bộ lọc. Đơn chưa kết thúc không hiện ở đây.",
+      "rangeTooLarge": "Khoảng ngày hoàn tất tối đa 31 ngày (hoặc tìm theo mã đặt phòng)",
+      "services": "Dịch vụ phát sinh",
+      "guest": "Khách / Đối tác",
+      "completedDate": "Ngày hoàn tất",
+      "room": "Phòng (Folio)",
+      "money": "Tiền DV",
+      "note": "Ghi chú",
+      "pickAll": "Chọn mọi dòng đang hiện",
+      "openLines": "Xem dịch vụ của {{ref}}",
+      "linesTip": "{{n}} lần phát sinh",
+      "line": {
+        "date": "Ngày",
+        "service": "Dịch vụ"
+      },
+      "summary": "Đã chọn {{n}} dòng · {{orders}} đơn · Tiền DV {{total}}",
+      "none": "Chưa chọn dòng nào",
+      "clear": "Bỏ chọn",
+      "confirm": "Thêm vào hoá đơn ({{n}})",
+      "confirmAdd": "Thêm vào nháp ({{n}})",
+      "pickRequired": "Chọn ít nhất một dòng",
+      "pickAllFiltered": "Chọn tất cả {{n}} dòng đang lọc",
+      "findRef": "Mã",
+      "findGuest": "Tên",
+      "findRoom": "Phòng",
+      "findNo": "Số",
+      "groupRoom": "Gom tiền phòng",
+      "groupRoom-label": "Gom tiền phòng"
+    },
+    "sample": {
+      "bar": "Bản mẫu",
+      "case": "Ca",
+      "reset": "Đặt lại ca",
+      "notDrawn": "«{{name}}» dùng hộp đang có, bản mẫu không vẽ lại",
+      "state": {
+        "default": "Bình thường",
+        "empty": "Chưa có hoá đơn",
+        "loading": "Đang tải",
+        "error": "Lỗi tải",
+        "warning": "Cảnh báo cấu hình",
+        "viewer": "Chỉ được xem",
+        "pick": "Hộp Thêm hoá đơn",
+        "pick-add": "Thêm bill vào nháp",
+        "pick-loading": "Hộp: đang tải",
+        "pick-empty": "Hộp: không có dữ liệu",
+        "pick-error": "Hộp: lỗi tải",
+        "pick-many": "Hộp: nhiều dòng",
+        "detail-new": "Chi tiết: nháp mới",
+        "detail-draft": "Chi tiết: sửa nháp",
+        "detail-issued": "Chi tiết: đã phát hành",
+        "detail-adjust": "Chi tiết: điều chỉnh dòng",
+        "detail-unit": "Chi tiết: tra mã số thuế"
+      },
+      "saved": "Đã lưu {{no}} (dữ liệu giả)"
+    },
+    "detail": {
+      "newTitle": "Hoá đơn mới",
+      "title": "Hoá đơn {{no}}",
+      "save": "Lưu nháp",
+      "kind": "Người mua là",
+      "kinds": {
+        "0": "Cá nhân",
+        "1": "Đơn vị",
+        "2": "Người tiêu dùng (không cung cấp thông tin)"
+      },
+      "name": "Tên người mua",
+      "citizenId": "Số định danh (CCCD)",
+      "passport": "Số hộ chiếu",
+      "nationality": "Quốc tịch",
+      "fromGuest": "Lấy từ khách của đơn",
+      "noGuest": "Đơn này không có khách cá nhân để lấy thông tin",
+      "consumerName": "Bán cho người tiêu dùng",
+      "consumerNote": "Doanh nghiệp không dùng được hoá đơn này để hạch toán chi phí.",
+      "sourceBills": "Bill nguồn",
+      "foreigner-label": "Khách nước ngoài",
+      "adjust": "Điều chỉnh tay",
+      "adjustDone": "Xong",
+      "adjustReset": "Bỏ điều chỉnh",
+      "adjusted": "Đã điều chỉnh tay",
+      "addLine": "Thêm dòng",
+      "removeLine": "Xoá dòng {{n}}",
+      "lastLine": "Hoá đơn phải có ít nhất một dòng",
+      "lineErrors": "Dòng {{lines}} còn ô chưa nhập.",
+      "mismatch": "Tổng hoá đơn {{total}} khác tiền dịch vụ của bill {{source}} (lệch {{diff}}). Phải khớp mới lưu được.",
+      "lockedNote": "Dòng đang điều chỉnh tay. Bấm «Bỏ điều chỉnh» để thêm, bỏ bill hoặc gom lại tiền phòng.",
+      "lookup": "Tra cứu",
+      "lookupHint": "Lấy tên và địa chỉ theo mã số thuế",
+      "lookupNeedCode": "Nhập mã số thuế trước khi tra cứu",
+      "lookupDone": "Đã lấy tên và địa chỉ theo mã số thuế",
+      "lookupNotFound": "Không tìm thấy mã số thuế {{code}}. Nhập tên và địa chỉ bằng tay.",
+      "signedNote": "Hoá đơn đã ký hoặc đã phát hành nên không sửa được.",
+      "mismatchSave": "Chưa lưu: tổng hoá đơn phải bằng tiền dịch vụ của bill",
+      "foreigner": "Khách nước ngoài",
+      "lookupStatus": "Theo {{source}}: {{status}}",
+      "adjustmentNote": "Hoá đơn điều chỉnh. Lý do: {{reason}}",
+      "legacyKind": "Nháp này lập trước khi có ô «Người mua là». Kiểm lại kiểu người mua trước khi lưu hoặc ký.",
+      "adjustAfterSave": "Lưu nháp trước rồi mới điều chỉnh tiếp"
+    },
+    "lookupSource": {
+      "pageTitle": "Cấu hình hoá đơn điện tử",
+      "providerCard": "Nhà cung cấp",
+      "providerKept": "Thẻ đang có, giữ nguyên (bản mẫu không vẽ lại).",
+      "card": "Nguồn tra cứu mã số thuế",
+      "cardHint": "Dùng chung cho mọi khách sạn. Nút «Tra cứu» gọi theo thứ tự; nguồn trước không có thì gọi nguồn kế.",
+      "add": "Thêm nguồn",
+      "empty": "Chưa có nguồn nào nên chưa tra cứu được theo mã số thuế",
+      "titleNew": "Thêm nguồn tra cứu",
+      "titleEdit": "Sửa nguồn tra cứu",
+      "save": "Lưu",
+      "orderShort": "Thứ tự",
+      "order": "Thứ tự gọi",
+      "name": "Tên nguồn",
+      "url": "Địa chỉ API",
+      "method": "Cách gọi",
+      "body": "Nội dung gửi kèm (JSON)",
+      "timeoutSeconds": "Chờ tối đa (giây)",
+      "active": "Đang dùng",
+      "active-label": "Đang dùng",
+      "inactive": "Tắt",
+      "lastTest": "Lần thử gần nhất",
+      "testOk": "Đạt · {{at}}",
+      "testBad": "Lỗi · {{at}}",
+      "notTested": "Chưa thử",
+      "edit": "Sửa nguồn",
+      "delete": "Xoá nguồn",
+      "deleteConfirm": "Xoá nguồn tra cứu «{{name}}»?",
+      "saved": "Đã lưu nguồn «{{name}}»",
+      "deleted": "Đã xoá nguồn",
+      "groupSource": "Nguồn",
+      "groupCall": "Lời gọi API",
+      "groupTest": "Gọi thử",
+      "groupMap": "Điền vào hoá đơn",
+      "placeholderHint": "Ghi {mst} vào chỗ cần mã số thuế, trong địa chỉ hoặc trong nội dung gửi kèm.",
+      "urlHttps": "Địa chỉ phải bắt đầu bằng https://",
+      "needPlaceholder": "Địa chỉ hoặc nội dung gửi kèm phải có {mst}",
+      "headers": "Khoá API và tiêu đề gửi kèm",
+      "headerName": "Tên",
+      "headerValue": "Giá trị",
+      "headerStored": "Đã lưu, không hiện lại",
+      "headerReplace": "Thay khoá",
+      "headerAdd": "Thêm dòng",
+      "headerRemove": "Xoá dòng này",
+      "value": "Giá trị",
+      "testCode": "Mã số thuế thử",
+      "test": "Gọi thử",
+      "needCode": "Nhập mã số thuế để gọi thử",
+      "response": "Kết quả trả về",
+      "testFailed": "Không gọi được (HTTP {{status}}). Kiểm lại địa chỉ và khoá.",
+      "testNotFound": "Gọi được nhưng kết quả không thoả điều kiện tìm thấy.",
+      "testFound": "Tìm thấy. Kiểm cột «Giá trị khi gọi thử» bên dưới.",
+      "testDone": "Gọi được. Chọn trường báo kết quả và trường cho từng ô.",
+      "mapPick": "Chọn trường lấy từ kết quả vừa gọi thử.",
+      "mapType": "Bấm «Gọi thử» để chọn trường từ kết quả thay vì gõ.",
+      "successPath": "Trường báo kết quả",
+      "successValue": "Giá trị khi tìm thấy",
+      "target": "Ô trên hoá đơn",
+      "source": "Lấy từ trường",
+      "sample": "Giá trị khi gọi thử",
+      "mapName": "Tên đơn vị",
+      "mapAddress": "Địa chỉ",
+      "mapStatus": "Trạng thái hoạt động",
+      "mapEmail": "Email",
+      "missing": "Không có trong kết quả",
+      "state": {
+        "default": "Danh sách nguồn",
+        "empty": "Chưa có nguồn",
+        "add": "Thêm nguồn",
+        "edit": "Sửa nguồn",
+        "tested": "Đã gọi thử"
+      },
+      "sortOrder": "Thứ tự gọi",
+      "isActive": "Đang dùng",
+      "isActive-label": "Đang dùng",
+      "namePath": "Tên đơn vị",
+      "addressPath": "Địa chỉ",
+      "statusPath": "Trạng thái hoạt động",
+      "emailPath": "Email",
+      "range": {
+        "sortOrder": "Thứ tự từ 0 đến 9999",
+        "timeoutSeconds": "Thời gian chờ từ 1 đến 30 giây"
+      },
+      "headerNameFormat": "Tên tiêu đề chỉ gồm chữ, số và các dấu - _ . (không có khoảng trắng)",
+      "headersUnreadable": "Khoá đã lưu không đọc lại được (khoá mã hoá của hệ thống đã đổi). Hãy nhập lại giá trị khoá trước khi lưu.",
+      "callChanged": "Đã đổi cách gọi, địa chỉ hoặc nội dung gửi: các khoá đã lưu không được dùng lại, hãy nhập lại giá trị khoá.",
+      "urlHost": "Địa chỉ phải là tên miền công khai trên Internet (không dùng địa chỉ IP hay tên nội bộ).",
+      "urlPort": "Địa chỉ chỉ được dùng cổng 443 hoặc 8443.",
+      "keyInUrlWarn": "Đừng đặt khoá API trong địa chỉ hay nội dung gọi — chỉ mục «Khoá API và tiêu đề gửi kèm» bên dưới được mã hoá.",
+      "loadFailed": "Không đọc được nguồn này. Hãy thử lại.",
+      "loadError": "Không tải được danh sách nguồn tra cứu",
+      "deleteFailed": "Không xoá được nguồn. Hãy thử lại."
     }
   }
 }

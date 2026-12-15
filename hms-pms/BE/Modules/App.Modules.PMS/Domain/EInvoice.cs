@@ -96,6 +96,16 @@ public class EInvoice : IAggregateRoot, IHotelScoped
     /// <summary>Mã đối tác / khách nguồn.</summary>
     public int? BuyerSourceId { get; set; }
 
+    /// <summary>Kiểu người mua (EInvoiceBuyerKind); trống ở hoá đơn lập trước khi có kiểu.</summary>
+    public byte? BuyerKind { get; set; }
+
+    /// <summary>Quốc tịch của khách nước ngoài (danh mục lõi).</summary>
+    public int? BuyerNationalityId { get; set; }
+
+    /// <summary>Tên quốc tịch chụp lúc lưu (gửi nhà cung cấp).</summary>
+    [MaxLength(200)]
+    public string? BuyerNationality { get; set; }
+
     /// <summary>Đã che nháp theo EV-24.</summary>
     public bool BuyerPersonalDataCleared { get; set; }
 
@@ -107,6 +117,12 @@ public class EInvoice : IAggregateRoot, IHotelScoped
 
     /// <summary>Đã gộp dòng.</summary>
     public bool LinesMerged { get; set; }
+
+    /// <summary>Đã gom tiền phòng theo đêm liền nhau (quyết định #37).</summary>
+    public bool RoomNightsGrouped { get; set; }
+
+    /// <summary>Đã điều chỉnh dòng bằng tay (quyết định #39): khoá gom / gộp / đổi bill tới khi bỏ điều chỉnh.</summary>
+    public bool LinesAdjusted { get; set; }
 
     /// <summary>Tổng trước thuế.</summary>
     [Precision(15, 2)]

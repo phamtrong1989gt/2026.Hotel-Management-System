@@ -1,0 +1,8 @@
+// e-invoice-list.sample.component.scss — chỉ phần của bản mẫu: thanh dev dưới khung `.box-sh` (màn thật không có) và ô một dòng. Bố cục danh sách là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`).
+:host { display: block; }
+.eils { display: flex; flex-direction: column; }
+.eils > .box-sh { flex: 1 1 auto; min-block-size: 0; }
+.eils__bar { flex: 0 0 auto; padding-block: var(--g-space-1); }
+.eils__one { flex-wrap: nowrap; white-space: nowrap; }
+.eils__block { display: block; }
+.eils__flag { flex: none; inline-size: 18px; block-size: 18px; font-size: 18px; }

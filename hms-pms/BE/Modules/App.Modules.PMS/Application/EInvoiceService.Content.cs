@@ -15,7 +15,7 @@ public partial class EInvoiceService
     /// Dựng nội dung nháp từ bill (R-09-01-4…17, 32; R-09-03-9): GATE-10 kiểm sẵn + DC-16, ánh xạ mức thuế (MUC_THUE_CHUA_ANH_XA một thông báo), dòng + cảnh báo (dòng âm, thiếu mã hàng).
     /// Tham số: bill, gộp dòng, hoá đơn bỏ qua khi xét khoá / nháp khác, token. Trả về: nội dung. Tác dụng phụ: chỉ đọc.
     /// </summary>
-    private async Task<EInvoiceDraftContent> BuildContentAsync(IReadOnlyCollection<EInvoiceBillKey> keys, bool merge, IReadOnlyCollection<int> ignoreInvoiceIds, CancellationToken ct)
+    private async Task<EInvoiceDraftContent> BuildContentAsync(IReadOnlyCollection<EInvoiceBillKey> keys, bool merge, bool groupRoom, IReadOnlyCollection<int> ignoreInvoiceIds, CancellationToken ct)
     {
         var bills = await _bills.LoadAsync(keys, ignoreInvoiceIds, ct);
         var content = new EInvoiceDraftContent { Bills = bills };
@@ -26,7 +26,7 @@ public partial class EInvoiceService
         var unmapped = rows.Where(x => x.TaxRateType is null).ToList();
         if (unmapped.Count > 0)
             content.Issues.Add(Issue(EInvoiceRules.CodeTaxUnmapped, EInvoiceRules.MsgTaxUnmapped(unmapped.Select(x => Math.Round(x.TaxRate, 3)).Distinct().Order(), unmapped.Count), EInvoiceIssueLevel.Block));
-        content.Lines = EInvoiceLineBuilder.Build(rows, merge);
+        content.Lines = EInvoiceLineBuilder.Build(rows, merge, groupRoom);
         var negative = content.Lines.Count(x => x.AmountBeforeTax + x.TaxAmount < 0);
         if (negative > 0)
             content.Issues.Add(Issue(EInvoiceRules.CodeNegativeLines, EInvoiceRules.MsgNegativeLines(negative), EInvoiceIssueLevel.Warn));
@@ -51,7 +51,10 @@ public partial class EInvoiceService
     private async Task<(EInvoiceBuyerDTO Buyer, List<EInvoiceIssueDTO> Issues)> ValidateBuyerAsync(EInvoiceBuyerInput input, bool lockCustomer, TimeSpan timeout, CancellationToken ct)
     {
         var issues = new List<EInvoiceIssueDTO>();
-        var source = input.SourceType ?? EInvoiceBuyerSourceType.Manual;
+        // Số nguyên ngoài miền enum (JSON gửi 99) không được lọt vào cột byte: vướng Chặn, rồi coi như Nhập tay / không loại giấy tờ để phần còn lại vẫn kiểm được.
+        var enumInvalid = input.SourceType is { } rawSource && !Enum.IsDefined(rawSource) || input.IdType is { } rawIdType && !Enum.IsDefined(rawIdType);
+        var source = input.SourceType is { } definedSource && Enum.IsDefined(definedSource) ? definedSource : EInvoiceBuyerSourceType.Manual;
+        var idType = input.IdType is { } definedIdType && Enum.IsDefined(definedIdType) ? definedIdType : (EInvoiceBuyerIdType?)null;
         var buyer = new EInvoiceBuyerDTO
         {
             SourceType = source,
@@ -62,9 +65,18 @@ public partial class EInvoiceService
             IdCard = Clean(input.IdCard),
             BudgetUnitCode = Clean(input.BudgetUnitCode),
             Email = Clean(input.Email),
+            Kind = input.Kind is { } kind && Enum.IsDefined(kind) ? kind : null,
+            NationalityId = input.NationalityId,
+            IdType = idType,
         };
-        buyer.IdType = buyer.IdCard is null ? null : input.IdType;
+        var foreigner = idType == EInvoiceBuyerIdType.Passport;
+        EInvoiceBuyerRules.Normalize(buyer);
+        if (buyer.IdCard is null)
+            buyer.IdType = null;
+        source = buyer.SourceType;
 
+        if (enumInvalid)
+            issues.Add(Issue(EInvoiceRules.CodeBuyerInfoMissing, EInvoiceRules.MsgBuyerEnumInvalid, EInvoiceIssueLevel.Block));
         if (buyer.Name.Length == 0)
             issues.Add(Issue(EInvoiceRules.CodeRequired, EInvoiceRules.MsgBuyerNameRequired, EInvoiceIssueLevel.Block));
         if (source != EInvoiceBuyerSourceType.Manual)
@@ -93,6 +105,13 @@ public partial class EInvoiceService
             issues.Add(Issue(EInvoiceRules.CodeLength, "Email người mua không đúng định dạng", EInvoiceIssueLevel.Block));
         if (buyer.BudgetUnitCode is not null && !buyer.BudgetUnitCode.All(char.IsLetterOrDigit))
             issues.Add(Issue(EInvoiceRules.CodeLength, "Mã đơn vị quan hệ ngân sách chỉ gồm chữ và số, tối đa 7 ký tự", EInvoiceIssueLevel.Block));
+        issues.AddRange(EInvoiceBuyerRules.Check(buyer.Kind, source, buyer.TaxCode, buyer.Address, buyer.IdCard, buyer.Kind == EInvoiceBuyerKind.Individual && foreigner, buyer.BudgetUnitCode, buyer.NationalityId));
+        if (buyer.NationalityId is { } nationalityId)
+        {
+            buyer.Nationality = (await CustomerLookups.NationalityNamesAsync(_nationalities, [nationalityId], ct)).GetValueOrDefault(nationalityId);
+            if (buyer.Nationality is null)
+                issues.Add(Issue(EInvoiceRules.CodeBuyerInfoMissing, EInvoiceRules.MsgNationalityInvalid, EInvoiceIssueLevel.Block));
+        }
         return (buyer, issues);
     }
 
@@ -147,6 +166,9 @@ public partial class EInvoiceService
         invoice.BuyerIdType = buyer.IdType is { } t ? (byte)t : null;
         invoice.BuyerBudgetUnitCode = buyer.BudgetUnitCode;
         invoice.BuyerEmail = buyer.Email;
+        invoice.BuyerKind = buyer.Kind is { } kind ? (byte)kind : null;
+        invoice.BuyerNationalityId = buyer.NationalityId;
+        invoice.BuyerNationality = buyer.Nationality;
         invoice.BuyerPersonalDataCleared = false;
     }
 
@@ -224,7 +246,11 @@ public partial class EInvoiceService
         if (before.BuyerIdType != after.BuyerIdType)
             lines.Add($"Loại giấy tờ người mua: {IdTypeText(before.BuyerIdType)} → {IdTypeText(after.BuyerIdType)}");
         if (!string.Equals(before.BuyerBudgetUnitCode, after.BuyerBudgetUnitCode, StringComparison.Ordinal))
-            lines.Add($"Mã đơn vị quan hệ ngân sách: {ChangeLogText.Quote(before.BuyerBudgetUnitCode)} → {ChangeLogText.Quote(after.BuyerBudgetUnitCode)}");
+            lines.Add($"Mã đơn vị quan hệ ngân sách: {ChangeLogText.Quote(before.BuyerBudgetUnitCode, 20)} → {ChangeLogText.Quote(after.BuyerBudgetUnitCode, 20)}");
+        if (before.BuyerKind != after.BuyerKind)
+            lines.Add($"Kiểu người mua: {KindText(before.BuyerKind)} → {KindText(after.BuyerKind)}");
+        if (before.BuyerNationalityId != after.BuyerNationalityId)
+            lines.Add("Quốc tịch người mua: đã đổi");
         return lines;
     }
 
@@ -234,7 +260,23 @@ public partial class EInvoiceService
         BuyerName = source.BuyerName, BuyerTaxCode = source.BuyerTaxCode, BuyerAddress = source.BuyerAddress, BuyerIdCard = source.BuyerIdCard, BuyerIdType = source.BuyerIdType,
         BuyerBudgetUnitCode = source.BuyerBudgetUnitCode, BuyerEmail = source.BuyerEmail, BuyerSourceType = source.BuyerSourceType, BuyerSourceId = source.BuyerSourceId,
         InvoiceType = source.InvoiceType, PaymentMethod = source.PaymentMethod, HasTaxAuthorityCode = source.HasTaxAuthorityCode, LinesMerged = source.LinesMerged,
+        BuyerKind = source.BuyerKind, BuyerNationalityId = source.BuyerNationalityId, RoomNightsGrouped = source.RoomNightsGrouped, LinesAdjusted = source.LinesAdjusted,
     };
+
+    /// <summary>Tên hiển thị của kiểu người mua cho nhật ký thay đổi.</summary>
+    private static string KindText(byte? value) => value is { } v ? ((EInvoiceBuyerKind)v).ToDisplayName() : ChangeLogText.Empty;
+
+    /// <summary>Dòng đã lưu (kèm nguồn) dưới dạng dòng dựng — nền của điều chỉnh tay.</summary>
+    private static List<EInvoiceBuiltLine> StoredLines(IEnumerable<EInvoiceItem> items, IEnumerable<EInvoiceItemSource> sources)
+    {
+        var byItem = sources.ToLookup(x => x.EInvoiceItemId);
+        return items.OrderBy(x => x.LineNo).Select(x => new EInvoiceBuiltLine
+        {
+            LineNo = x.LineNo, Description = x.Description, ItemCode = x.ItemCode, Unit = x.Unit, Quantity = x.Quantity, UnitPrice = x.UnitPrice, AmountBeforeTax = x.AmountBeforeTax,
+            TaxRateType = x.TaxRateType, TaxAmount = x.TaxAmount, TransactionId = x.TransactionId, IsDiscountLine = x.IsDiscountLine,
+            Sources = byItem[x.Id].Select(s => new EInvoiceBuiltSource(s.TransactionId, s.Quantity, s.AmountBeforeTax, s.TaxAmount)).ToList(),
+        }).ToList();
+    }
 
     /// <summary>Tên hiển thị của loại giấy tờ bên mua cho nhật ký thay đổi.</summary>
     private static string IdTypeText(byte? value) => value is { } v ? ((EInvoiceBuyerIdType)v).ToDisplayName() : ChangeLogText.Empty;
@@ -267,5 +309,6 @@ public partial class EInvoiceService
     {
         LineNo = x.LineNo, Description = x.Description, ItemCode = x.ItemCode, Unit = x.Unit, Quantity = x.Quantity, UnitPrice = x.UnitPrice, AmountBeforeTax = x.AmountBeforeTax,
         TaxRateType = x.TaxRateType, TaxAmount = x.TaxAmount, TransactionId = x.TransactionId, IsDiscountLine = x.IsDiscountLine, SourceCount = x.Sources.Count,
+        SourceTransactionIds = EInvoiceLineAdjuster.SourceIds(x),
     };
 }

@@ -8,4 +8,6 @@ export const SAMPLE_ROUTES: Routes = [
   // mỗi màn mẫu MỘT khối: { path: '<kebab màn>', loadComponent: () => import('./<kebab>/<kebab>.sample.component').then(c => c.<Pascal>SampleComponent), data: { breadcrumb: '' } }
   { path: 'folio-adjust-preview', loadComponent: () => import('./folio-adjust-preview/folio-adjust-preview.sample.component').then(c => c.FolioAdjustPreviewSampleComponent), data: { breadcrumb: '' } },
   { path: 'early-late-fee', loadComponent: () => import('./early-late-fee/early-late-fee.sample.component').then(c => c.EarlyLateFeeSampleComponent), data: { breadcrumb: '' } },
+  { path: 'e-invoice-list', loadComponent: () => import('./e-invoice-list/e-invoice-list.sample.component').then(c => c.EInvoiceListSampleComponent), data: { breadcrumb: '' } },
+  { path: 'tax-lookup-source', loadComponent: () => import('./tax-lookup-source/tax-lookup-source.sample.component').then(c => c.TaxLookupSourceSampleComponent), data: { breadcrumb: '' } },
 ];

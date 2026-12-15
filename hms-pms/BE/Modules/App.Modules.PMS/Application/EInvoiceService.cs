@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
 using PTCore.Domain.Core;
+using PTCore.Modules.Category.Persistence;
 using PTCore.Modules.Identity.Application;
 using PTCore.Persistence.Base;
 
@@ -46,6 +47,7 @@ public partial class EInvoiceService : IEInvoiceService, IExportRowsEnricher<EIn
     private readonly IHotelContext _hotelContext;
     private readonly ITimeSystemView _timeSystem;
     private readonly EInvoiceBillReader _bills;
+    private readonly INationalityRepository _nationalities;
     private readonly IEInvoiceAdapterRegistry _adapters;
     private readonly IEInvoiceIssuedPublisher _issuedPublisher;
     private readonly IUserMappingService _userMapping;
@@ -110,6 +112,7 @@ public partial class EInvoiceService : IEInvoiceService, IExportRowsEnricher<EIn
         IHotelContext hotelContext,
         ITimeSystemView timeSystem,
         EInvoiceBillReader bills,
+        INationalityRepository nationalities,
         IEInvoiceAdapterRegistry adapters,
         IEInvoiceIssuedPublisher issuedPublisher,
         IUserMappingService userMapping,
@@ -140,6 +143,7 @@ public partial class EInvoiceService : IEInvoiceService, IExportRowsEnricher<EIn
         _hotelContext = hotelContext;
         _timeSystem = timeSystem;
         _bills = bills;
+        _nationalities = nationalities;
         _adapters = adapters;
         _issuedPublisher = issuedPublisher;
         _userMapping = userMapping;

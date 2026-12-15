@@ -62,6 +62,15 @@ public class EInvoiceDetailDTO
     /// <summary>Gộp dòng.</summary>
     public bool LinesMerged { get; set; }
 
+    /// <summary>Gom tiền phòng.</summary>
+    public bool RoomNightsGrouped { get; set; }
+
+    /// <summary>Đã điều chỉnh dòng bằng tay.</summary>
+    public bool LinesAdjusted { get; set; }
+
+    /// <summary>Tổng giao dịch nguồn hiện hành (chỉ tính ở nháp đã điều chỉnh tay — để báo lệch).</summary>
+    public decimal? SourceTotalAmount { get; set; }
+
     /// <summary>Tổng trước thuế.</summary>
     public decimal TotalAmountBeforeTax { get; set; }
 

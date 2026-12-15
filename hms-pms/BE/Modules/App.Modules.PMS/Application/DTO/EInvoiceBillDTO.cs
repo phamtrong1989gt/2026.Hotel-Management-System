@@ -57,6 +57,12 @@ public class EInvoiceBillDTO
     /// <summary>Có giao dịch điều chỉnh (PostMode Adjustment — R-09-03-9).</summary>
     public bool HasAdjustmentTransaction { get; set; }
 
+    /// <summary>Tên khách của bill (nếu có).</summary>
+    public string? GuestName { get; set; }
+
+    /// <summary>Các dòng dịch vụ của bill (hộp chọn bill).</summary>
+    public List<EInvoiceBillLineDTO> ServiceLines { get; set; } = [];
+
     /// <summary>Đang khoá trong hoá đơn (bill của hoá đơn — chi tiết).</summary>
     public bool IsLocked { get; set; }
 }
