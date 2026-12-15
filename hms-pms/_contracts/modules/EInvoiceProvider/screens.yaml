@@ -95,7 +95,8 @@ screens:
           - [ { field: effectiveTo, control: datetime, visibleWhen: edit }, { field: isActive, control: toggle, visibleWhen: edit } ]
 
   # ─── M5: Hộp bảng khả năng (detail-dialog xl, chỉ đọc, footer Đóng) ────────
-  # Tiêu đề «Khả năng của [mã]»; bảng hai cột (mục · khai báo) 20 mục; mục không có = câu chung chữ mờ. KHÔNG hiện mức bằng chứng (UI-09-04-9).
+  # Tiêu đề «Khả năng của [mã]»; MỘT bảng nhãn – giá trị (`ct-info layout=table bordered`, một cặp mỗi hàng) chia 5 nhóm THEO VIỆC, 22 khả năng, nhãn = tên khả năng (không số «(3a)»); nhóm là hàng tiêu đề.
+  # Ánh xạ mã → nhóm làm ở FE (UI-09-04-18; mã lạ ⇒ nhóm «Khác»); khả năng không có = câu chung chữ mờ (UI-09-04-17); bộ không khai khả năng nào ⇒ trạng thái rỗng. KHÔNG hiện mức bằng chứng (UI-09-04-9).
   - name: EInvoiceProviderCapabilityDialog
     type: detail-dialog
     ui: { goal: "Xem bảng khả năng của một bộ chuyển đổi đã cài.", emphasis: [name] }
@@ -104,8 +105,25 @@ screens:
     uses: [GetAdapters]
     nodes:
       - kind: detail
+        title: "Phát hành và xem hoá đơn"      # mã 1 · 2 · 13 · 16 · 17 · 20
         nodes:
-          - [ { field: code }, { field: name }, { field: description }, { field: isSupported } ]
+          - [ { field: name }, { field: description } ]
+      - kind: detail
+        title: "Huỷ, điều chỉnh, thay thế"      # mã 3a · 3b · 3c
+        nodes:
+          - [ { field: name }, { field: description } ]
+      - kind: detail
+        title: "Nội dung hoá đơn"               # mã 4 · 5 · 6 · 7 · 8 · 9 · 18
+        nodes:
+          - [ { field: name }, { field: description } ]
+      - kind: detail
+        title: "Người mua, người bán"           # mã 10 · 11 · 12 · 15
+        nodes:
+          - [ { field: name }, { field: description } ]
+      - kind: detail
+        title: "Khoá và mã"                     # mã 14 · 19
+        nodes:
+          - [ { field: name }, { field: description } ]
 
 relations: []
 

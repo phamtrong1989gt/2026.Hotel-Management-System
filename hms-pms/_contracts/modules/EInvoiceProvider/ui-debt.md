@@ -11,9 +11,9 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| Hộp Bảng khả năng (M5 / M6) | detail-dialog `dialog-xl` chỉ đọc | bảng hai cột (mục · khai báo) 20 mục · 1 nhóm · 0 ô nhập — CHƯA đo, đo khi trả nợ | — | `FE/src/app/features/main/einvoice-provider/capability/einvoice-provider-capability.component.{ts,html}` |
+| Hộp Bảng khả năng (M5 / M6) | detail-dialog `dialog-xl` chỉ đọc | bảng hai cột (mục · khai báo) 22 dòng · 5 nhóm sau khi gom · 0 ô nhập · 0 lưới con · 0 tab (đã đo 2026-12-15) | ≥ 2 nhóm, ≥ 10 trường chỉ đọc | `FE/src/app/features/main/einvoice-provider/capability/einvoice-provider-capability.component.{ts,html}` |
 
-> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). **M2 đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp thật đi», decisions #43; hộp thật dựng theo `ui-design.md`, bản mẫu đã xoá). Còn nợ: hộp Bảng khả năng.
+> M1 đã TRẢ 2026-12-15 (dev chốt bản mẫu bố cục A, decisions #41). **M2 đã TRẢ 2026-12-15** (dev «chốt UI, dựng hộp thật đi», decisions #43; hộp thật dựng theo `ui-design.md`, bản mẫu đã xoá). Hộp Bảng khả năng (M5 / M6) — **đã dựng hộp thật 2026-12-15** (dev «chốt UI, dựng hộp khả năng thật đi», decisions #45; bản mẫu `features/sample/einvoice-provider-capability` đã xoá); chờ dev xem hộp thật rồi «đóng nợ giao diện» ⇒ `trang_thai: da-tra` + dòng D-xx ở `MODULES.md`.
 > M2 (đã trả): trạng thái «Đã đặt» / «Chưa đặt» nay nằm CẠNH ô (cột Trạng thái của bảng «Tài khoản và khoá»); khoá theo `dataType` (hiện chỉ có khoá chữ) và lỗi máy chủ của ô chọn / ngày giờ (mục 3, 4 bên dưới) giữ nguyên.
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)

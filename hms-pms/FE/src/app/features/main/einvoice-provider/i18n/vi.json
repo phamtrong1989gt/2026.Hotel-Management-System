@@ -117,8 +117,15 @@
     "keyCount": "Số khoá riêng",
     "viewCapabilities": "Xem khả năng",
     "capabilityTitle": "Khả năng của {{provider}}",
-    "capabilityName": "Khả năng",
-    "capabilityValue": "Khai báo",
-    "notSupported": "Không có (chưa xác nhận hoặc nhà cung cấp không hỗ trợ)"
+    "notSupported": "Không có (chưa xác nhận hoặc nhà cung cấp không hỗ trợ)",
+    "capabilityEmpty": "Bộ chuyển đổi này chưa khai khả năng nào",
+    "capGroup": {
+      "issue": "Phát hành và xem hoá đơn",
+      "revise": "Huỷ, điều chỉnh, thay thế",
+      "content": "Nội dung hoá đơn",
+      "party": "Người mua, người bán",
+      "keys": "Khoá và mã",
+      "other": "Khác"
+    }
   }
 }

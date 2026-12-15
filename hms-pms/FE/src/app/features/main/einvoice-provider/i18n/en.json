@@ -117,8 +117,15 @@
     "keyCount": "Own keys",
     "viewCapabilities": "View capabilities",
     "capabilityTitle": "Capabilities of {{provider}}",
-    "capabilityName": "Capability",
-    "capabilityValue": "Declared",
-    "notSupported": "Not available (unconfirmed or not supported by the provider)"
+    "notSupported": "Not available (unconfirmed or not supported by the provider)",
+    "capabilityEmpty": "This adapter declares no capabilities",
+    "capGroup": {
+      "issue": "Issuing and viewing invoices",
+      "revise": "Cancel, adjust, replace",
+      "content": "Invoice content",
+      "party": "Buyer and seller",
+      "keys": "Keys and codes",
+      "other": "Other"
+    }
   }
 }

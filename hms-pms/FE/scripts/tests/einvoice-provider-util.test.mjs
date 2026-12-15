@@ -274,12 +274,40 @@ test('trạng thái hiệu lực trên lưới theo cờ máy chủ; dòng chưa
   assert.equal(U.configState({ ...row, isActive: false, isEffective: true }, now), 'off');
 });
 
-test('bảng khả năng: mục «không có» hiện câu chung chữ mờ, không lộ mức bằng chứng', () => {
-  const rows = U.capabilityRows(adapter(), 'KHONG-CO');
-  assert.deepEqual(rows, [{ label: '(1) Kiểu phát hành', value: 'Hai bước', muted: false }, { label: '(3b) Điều chỉnh', value: 'KHONG-CO', muted: true }]);
-  assert.ok(!JSON.stringify(rows).includes('KC'));
+const GROUP_TITLE = (key) => `NHOM-${key}`;
+const cap = (code, over = {}) => ({ code, name: `Ten ${code}`, isSupported: true, description: `Mo ta ${code}`, evidence: 'CT-BI-MAT', ...over });
+const CODES_22 = ['1', '2', '3a', '3b', '3c', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'];
+
+test('bảng khả năng: 5 nhóm theo việc, hàng tiêu đề rồi các khả năng của nhóm; «không có» hiện câu chung chữ mờ; không lộ mức bằng chứng; nhãn không số', () => {
+  const rows = U.capabilityOptions(adapter(), GROUP_TITLE, 'KHONG-CO');
+  assert.deepEqual(rows.map((r) => r.header ?? r.label), ['NHOM-issue', 'Kiểu phát hành', 'NHOM-revise', 'Điều chỉnh']);
+  assert.deepEqual(rows[0], { header: 'NHOM-issue', icon: 'send', label: '', value: null, isTranslate: false });
+  assert.deepEqual(rows[1], { label: 'Kiểu phát hành', value: 'Hai bước', isTranslate: false, valueClass: undefined });
+  assert.deepEqual(rows[3], { label: 'Điều chỉnh', value: 'KHONG-CO', isTranslate: false, valueClass: 'g-text--muted' });
+  assert.ok(!JSON.stringify(rows).includes('KC') && !JSON.stringify(rows).includes('CT'));
+  assert.ok(rows.every((r) => !/\(\w+\)/.test(r.label)), 'nhãn không mang số «(3a)»');
   assert.equal(U.capabilityText(adapter(), '1'), 'Hai bước');
   assert.equal(U.capabilityText(adapter(), '20'), '—');
+});
+
+test('bảng khả năng: 22 mã BE vào đủ 5 nhóm, mỗi mã đúng một lần, thứ tự nhóm cố định; không nhóm «Khác» khi mọi mã đều biết', () => {
+  const full = adapter({ capabilities: [...CODES_22].reverse().map((c) => cap(c)) });
+  const rows = U.capabilityOptions(full, GROUP_TITLE, 'KHONG-CO');
+  assert.deepEqual(rows.filter((r) => r.header).map((r) => r.header), ['NHOM-issue', 'NHOM-revise', 'NHOM-content', 'NHOM-party', 'NHOM-keys']);
+  assert.equal(rows.filter((r) => !r.header).length, 22);
+  assert.deepEqual(rows.filter((r) => !r.header).map((r) => r.label).sort(), CODES_22.map((c) => `Ten ${c}`).sort());
+  // Trong nhóm theo thứ tự khai của FE, không theo thứ tự BE trả.
+  const order = rows.filter((r) => !r.header).map((r) => r.label.replace('Ten ', ''));
+  assert.deepEqual(order.slice(0, 6), ['1', '2', '13', '16', '17', '20']);
+  assert.deepEqual(order.slice(6, 9), ['3a', '3b', '3c']);
+  assert.deepEqual(U.CAPABILITY_GROUPS.flatMap((g) => g.codes).sort(), [...CODES_22].sort());
+});
+
+test('bảng khả năng: mã lạ rơi nhóm «Khác» ở cuối (không mất); nhóm không có khả năng nào bị bỏ; bộ không khai gì ⇒ mảng rỗng', () => {
+  const rows = U.capabilityOptions(adapter({ capabilities: [cap('14'), cap('99'), cap('1')] }), GROUP_TITLE, 'KHONG-CO');
+  assert.deepEqual(rows.map((r) => r.header ?? r.label), ['NHOM-issue', 'Ten 1', 'NHOM-keys', 'Ten 14', 'NHOM-other', 'Ten 99']);
+  assert.deepEqual(U.capabilityOptions(adapter({ capabilities: [] }), GROUP_TITLE, 'KHONG-CO'), []);
+  assert.deepEqual(U.capabilityOptions(null, GROUP_TITLE, 'KHONG-CO'), []);
 });
 
 test('thiết lập: ô trống ⇒ null chứ không 0; «đã đổi» so theo giá trị; ô chưa chạm lấy giá trị mới của máy chủ', () => {

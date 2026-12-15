@@ -276,9 +276,27 @@ test('trang: dải Thử / chưa cấu hình theo cờ máy chủ; đóng hộp 
   assert.match(pageHtml, /@if \(overview && !overview\.hasEffectiveConfig\)/);
   assert.match(body(page, 'private afterConfigDialog(): void'), /this\.searchPage\(\);\s*this\.loadOverview\(true\);/);
   assert.match(page, /announceLoss && had && !dto\.hasEffectiveConfig\) this\.gSnack\.warn/);
-  assert.match(capability, /capabilityRows\(data\.adapter/);
+  assert.match(capability, /capabilityOptions\(\s*this\.data\.adapter/);
   assert.doesNotMatch(capability + capabilityHtml, /evidence/);
   assert.doesNotMatch(page + pageHtml + form + formHtml, /evidence|testConnection/i);
+});
+
+test('hộp bảng khả năng (M5/M6): MỘT ct-info bảng viền một cặp mỗi hàng, nhóm theo việc, trạng thái rỗng, chân hộp chỉ «Đóng»; i18n đủ khoá nhóm, không còn khoá của bản mẫu / bảng hai cột', () => {
+  assert.match(capabilityHtml, /<ct-info \[options\]="options" layout="table" \[bordered\]="true" \[columns\]="1" \[labelWidth\]="labelWidth" \/>/);
+  assert.match(capabilityHtml, /<g-empty-state icon="fact_check" title="einvoice-provider\.capabilityEmpty" \/>/);
+  assert.match(capability, /labelWidth = '232px'/);
+  // Chữ nhóm + câu «không có» dựng bằng translate.instant ⇒ phải dựng lại khi đổi ngôn ngữ lúc hộp mở (cùng lỗi fe-review của hộp Sửa ánh xạ mức thuế, decisions #44) và huỷ đăng ký khi đóng.
+  assert.match(capability, /this\.translate\.onLangChange\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.build\(\)\)/);
+  assert.doesNotMatch(capabilityHtml, /<table|g-table/, 'không còn bảng hai cột vẽ tay');
+  assert.equal((capabilityHtml.match(/<g-button/g) ?? []).length, 1, 'chân hộp chỉ một nút «Đóng»');
+  assert.match(capabilityHtml, /<g-button type="outlined" color="neutral" icon="close" \(click\)="close\(\)">/);
+  assert.match(pageHtml + page, /panelClass: 'dialog-xl'/);
+  assert.match(util, /export function capabilityOptions\(/);
+  assert.doesNotMatch(util, /capabilityRows/);
+  const have = new Set(leaves(vi));
+  for (const key of ['issue', 'revise', 'content', 'party', 'keys', 'other']) assert.ok(have.has(`einvoice-provider.capGroup.${key}`), key);
+  assert.ok(have.has('einvoice-provider.capabilityEmpty'));
+  for (const key of ['capabilityName', 'capabilityValue', 'sample.bar']) assert.ok(!have.has(`einvoice-provider.${key}`), `khoá thừa ${key}`);
 });
 
 test('route + RouterLink khớp script SSO; trang có canDeactivate', () => {

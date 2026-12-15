@@ -1,16 +1,11 @@
-<!-- capability/einvoice-provider-capability.component.html — bảng hai cột 20 mục của bảng khả năng; mục «không có» chữ mờ (F-09-04 Giao diện M6). -->
+<!-- capability/einvoice-provider-capability.component.html — bảng khả năng chia 5 nhóm theo việc (nhóm = hàng tiêu đề của ct-info); «không có» chữ mờ (luật detail-dialog: có / không bằng CHỮ, không ✓ ✗); MỘT cặp nhãn–giá trị mỗi hàng vì giá trị dài tới ~120 chữ (F-09-04 Giao diện M5/M6, decisions #45). -->
 <g-dialog-header [data]="data" [title]="'einvoice-provider.capabilityTitle' | translate: { provider: data.adapter.providerCode }" icon="fact_check" [close]="close.bind(this)" />
 <mat-dialog-content>
-  <table class="g-table-bordered g-table-striped g-table-compact g-w-100">
-    <thead>
-      <tr><th>{{ 'einvoice-provider.capabilityName' | translate }}</th><th>{{ 'einvoice-provider.capabilityValue' | translate }}</th></tr>
-    </thead>
-    <tbody>
-      @for (row of rows; track row.label) {
-        <tr><td>{{ row.label }}</td><td [class.g-text--muted]="row.muted">{{ row.value }}</td></tr>
-      }
-    </tbody>
-  </table>
+  @if (options.length) {
+    <ct-info [options]="options" layout="table" [bordered]="true" [columns]="1" [labelWidth]="labelWidth" />
+  } @else {
+    <g-empty-state icon="fact_check" title="einvoice-provider.capabilityEmpty" />
+  }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="outlined" color="neutral" icon="close" (click)="close()">{{ 'einvoice-provider.close' | translate }}</g-button>

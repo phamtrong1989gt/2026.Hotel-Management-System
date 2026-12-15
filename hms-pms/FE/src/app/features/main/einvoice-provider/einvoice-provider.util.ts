@@ -1,12 +1,13 @@
 // einvoice-provider.util.ts — HÀM THUẦN của trang «Cấu hình hoá đơn điện tử» và hộp cấu hình (F-09-04; không Angular / DOM; test node `scripts/tests/einvoice-provider-util.test.mjs`):
-// giữ / thay / xoá khoá (R-09-04-9), ô khoá khi dòng đã dùng (R-09-04-16), payload đủ trường (kèm mốc đối chiếu), dấu nội dung KHÔNG chứa giá trị khoá, thiết lập, bảng khả năng, trạng thái hiệu lực.
+// giữ / thay / xoá khoá (R-09-04-9), ô khoá khi dòng đã dùng (R-09-04-16), payload đủ trường (kèm mốc đối chiếu), dấu nội dung KHÔNG chứa giá trị khoá, thiết lập, bảng khả năng (5 nhóm theo việc), trạng thái hiệu lực.
 
 import {
   ACCOUNT_TAX_CODE_KEY, EINVOICE_ENVIRONMENT, EINVOICE_SETTING_RANGES, EINVOICE_TEST_ONLY_PROVIDERS,
-  type CreateEInvoiceProviderPayload, type EInvoiceProviderAdapterDTO, type EInvoiceProviderConfigDTO, type EInvoiceProviderConfigDetailDTO, type EInvoiceProviderFormValues,
+  type CreateEInvoiceProviderPayload, type EInvoiceProviderAdapterDTO, type EInvoiceProviderCapabilityDTO, type EInvoiceProviderConfigDTO, type EInvoiceProviderConfigDetailDTO, type EInvoiceProviderFormValues,
   type EInvoiceProviderKeyInput, type EInvoiceSettingValuesDTO, type EditEInvoiceProviderPayload, type EditEInvoiceSettingPayload,
 } from './einvoice-provider.model';
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
+import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 
 /** Tiền tố control của khoá riêng trong form phẳng (để máy chủ đặt lỗi đúng ô). */
 export const KEY_CONTROL_PREFIX = 'key_';
@@ -269,13 +270,47 @@ export function configState(row: Pick<EInvoiceProviderConfigDTO, 'isActive' | 'i
   return minuteOf(row.effectiveFrom) > minuteOf(now) ? 'pending' : 'closed';
 }
 
-/** Một dòng của bảng khả năng (hộp M6): mục «không có» hiện câu chung, chữ mờ; KHÔNG hiện mức bằng chứng (UI-09-04-9). */
-export function capabilityRows(adapter: EInvoiceProviderAdapterDTO | null, notSupportedText: string): { label: string; value: string; muted: boolean }[] {
-  return (adapter?.capabilities ?? []).map((c) => ({
-    label: `(${c.code}) ${c.name}`,
-    value: c.isSupported === false ? notSupportedText : c.description,
-    muted: c.isSupported === false,
-  }));
+/** Một nhóm của bảng khả năng (hộp M5/M6): khoá nhóm (khoá i18n `capGroup.<key>`), biểu tượng, và mã các khả năng của nhóm theo thứ tự hiện. */
+export interface CapabilityGroupDef {
+  key: string;
+  icon: string;
+  codes: readonly string[];
+}
+
+/** 5 nhóm THEO VIỆC (decisions #45; ánh xạ mã → nhóm ở FE, thuần trình bày). Mã lạ (bộ mới thêm khả năng) rơi nhóm «Khác» chứ không mất. */
+export const CAPABILITY_GROUPS: readonly CapabilityGroupDef[] = [
+  { key: 'issue', icon: 'send', codes: ['1', '2', '13', '16', '17', '20'] },
+  { key: 'revise', icon: 'edit_note', codes: ['3a', '3b', '3c'] },
+  { key: 'content', icon: 'receipt_long', codes: ['4', '5', '6', '7', '8', '9', '18'] },
+  { key: 'party', icon: 'groups', codes: ['10', '11', '12', '15'] },
+  { key: 'keys', icon: 'key', codes: ['14', '19'] },
+];
+const OTHER_CAPABILITY_GROUP: CapabilityGroupDef = { key: 'other', icon: 'more_horiz', codes: [] };
+
+/**
+ * Dựng mảng `ct-info` của hộp bảng khả năng (R-09-04-26, UI-09-04-9): mỗi nhóm một hàng tiêu đề rồi các khả năng của nhóm; nhóm không có khả năng nào thì bỏ.
+ * Nhãn = tên khả năng (không số «(3a)»); mục «không có» hiện câu chung, chữ mờ; KHÔNG hiện mức bằng chứng. `groupTitle` dịch khoá nhóm; giá trị là chữ đã dịch (`isTranslate: false`).
+ */
+export function capabilityOptions(
+  adapter: EInvoiceProviderAdapterDTO | null,
+  groupTitle: (key: string) => string,
+  notSupportedText: string,
+): CtInfoOption[] {
+  const all = adapter?.capabilities ?? [];
+  const known = new Set(CAPABILITY_GROUPS.flatMap((g) => g.codes));
+  const byGroup: [CapabilityGroupDef, EInvoiceProviderCapabilityDTO[]][] = [
+    ...CAPABILITY_GROUPS.map((g): [CapabilityGroupDef, EInvoiceProviderCapabilityDTO[]] => [g, g.codes.map((code) => all.find((c) => c.code === code)).filter((c): c is EInvoiceProviderCapabilityDTO => !!c)]),
+    [OTHER_CAPABILITY_GROUP, all.filter((c) => !known.has(c.code))],
+  ];
+  return byGroup.filter(([, items]) => items.length > 0).flatMap(([g, items]) => [
+    { header: groupTitle(g.key), icon: g.icon, label: '', value: null, isTranslate: false } as CtInfoOption,
+    ...items.map((c): CtInfoOption => ({
+      label: c.name,
+      value: c.isSupported === false ? notSupportedText : c.description,
+      isTranslate: false,
+      valueClass: c.isSupported === false ? 'g-text--muted' : undefined,
+    })),
+  ]);
 }
 
 /** Mô tả của một khả năng theo số (bảng nhỏ «Bộ chuyển đổi đã cài»). */
