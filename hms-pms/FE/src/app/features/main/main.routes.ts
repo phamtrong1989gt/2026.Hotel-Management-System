@@ -269,7 +269,7 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'stock/movement',   // M2 «Sổ biến động» — cùng controller Stock (quyền Index / Detail / Receive), vào từ hàng tab chung; = đích FixLink `/main/stock/movement` của BE
+    path: 'stock/movement',   // M2 «Sổ biến động» — cùng controller Stock (quyền Index / Detail), vào từ hàng tab chung; = đích FixLink `/main/stock/movement` của BE
     loadComponent: () => import('./stock/movement/stock-movement.component').then(c => c.StockMovementComponent),
     data: { breadcrumb: '' }
   },
