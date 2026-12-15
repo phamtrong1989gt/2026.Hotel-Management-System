@@ -9,6 +9,7 @@ import { Subscription, firstValueFrom } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
+import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../../shared/request-intent.util';
@@ -80,8 +81,11 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
     return this.data.dto ? this.t('editTitle', { rate: formatRate(this.data.dto.taxRate) }) : this.t('createTitle');
   }
 
-  /** Ghi chú dưới ô mức thuế. */
-  get rateNote(): string { return this.t(this.isEdit ? 'taxRateLockedNote' : 'taxRateNote'); }
+  /** Ghi chú dưới ô mức thuế khi Thêm. */
+  get rateNote(): string { return this.t('taxRateNote'); }
+
+  /** Khi Sửa: mức thuế hiện bằng chữ chỉ đọc (không dựng ô khoá) kèm lý do không đổi được. Dựng MỘT lần ở ngOnInit (mức không đổi khi sửa) để `ct-info` không nhận mảng mới mỗi lần kiểm thay đổi. */
+  rateInfo: CtInfoOption[] = [];
 
   /** Mức đang nhập đúng bằng 0 (hiện dải cảnh báo). */
   get zeroRate(): boolean { return isZeroRate(this.form.getRawValue().taxRate); }
@@ -95,6 +99,7 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   ngOnInit(): void {
     // Lọc TRƯỚC khi footer chụp giá trị lúc mở (dùng cho «Lưu và thêm mới»).
     this.syncTypes();
+    if (this.data.dto) this.rateInfo = [{ label: `${this.modulePrefix}.taxRate`, value: formatRate(this.data.dto.taxRate), hint: this.t('taxRateLockedNote') }];
     this.rateSub = this.form.get('taxRate')!.valueChanges.subscribe(() => this.syncTypes());
     this.controlOptions = {
       taxRate: new ControlOptions({ form: this.form, key: 'taxRate', label: `${this.modulePrefix}.taxRate`, required: true, disabled: this.isEdit }),

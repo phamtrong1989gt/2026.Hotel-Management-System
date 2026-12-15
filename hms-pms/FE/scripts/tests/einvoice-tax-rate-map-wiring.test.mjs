@@ -145,6 +145,10 @@ test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu
   assert.match(dialogHtml, /\[attr\.inert\]="saving \? '' : null"/);
   assert.match(dialogHtml, /\[maxDecimals\]="4"/);
   assert.match(dialogHtml, /@if \(zeroRate\)/);
+  // Mức khoá khi Sửa: chữ chỉ đọc (ct-info), KHÔNG dựng ô khoá — theme lõi tô ô khoá giống hệt ô sửa được; Thêm vẫn là ô tiền.
+  assert.match(dialogHtml, /@if \(isEdit\) \{\s*<ct-info layout="stacked" \[options\]="rateInfo" \/>\s*\} @else \{\s*<ct-field type="money" \[options\]="controlOptions\.taxRate"/);
+  assert.match(body(dialog, 'ngOnInit(): void'), /if \(this\.data\.dto\) this\.rateInfo = \[\{ label: `\$\{this\.modulePrefix\}\.taxRate`, value: formatRate\(this\.data\.dto\.taxRate\)[^\]]*hint: this\.t\('taxRateLockedNote'\)/);
+  assert.match(dialog, /get rateNote\(\): string \{ return this\.t\('taxRateNote'\); \}/);
   // UL22 (lõi 2026-11-30): hộp thêm / sửa đủ nút của lõi — KHÔNG ẩn nút phụ, nhãn nút chính mặc định (bỏ saveLabel «Lưu» cũ).
   assert.doesNotMatch(dialogHtml, /hideSaveNew|saveLabel/);
   assert.match(dialogHtml, /<g-dialog-footer\b[^>]*\[saveApi\]="saveApi"/);

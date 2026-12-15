@@ -11,7 +11,12 @@
     }
     <div class="g-form-row">
       <!-- 4 chữ số lẻ để chữ số thứ tư hiện ra và bị từ chối (R-09-05-3), không bị ô tự cắt. -->
-      <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="4" currency="%" [note]="rateNote" />
+      @if (isEdit) {
+        <!-- Mức đã khoá: ô nhập khoá của lõi tô giống ô sửa được (theme lõi cố ý) nên hiện chữ chỉ đọc, không dựng ô (R-09-05-13). -->
+        <ct-info layout="stacked" [options]="rateInfo" />
+      } @else {
+        <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="4" currency="%" [note]="rateNote" />
+      }
       <ct-field type="select" [options]="controlOptions.taxRateType" [dataSource]="typeChoices" valueField="id" nameField="name" />
     </div>
     @if (zeroRate) {

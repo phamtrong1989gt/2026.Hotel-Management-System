@@ -34,7 +34,7 @@ screens:
     rowActions: [edit]
 
   # ─── M7: Hộp ánh xạ (dialog-md, thêm + sửa) ────────────────────────────────
-  # Mức thuế* (chỉ nhận 0 · 5 · 8 · 10, mức khác báo dưới ô — ô cho gõ 4 chữ số lẻ để «8,0001» bị từ chối chứ không tự cắt thành 8; khoá khi sửa — R-09-05-13).
+  # Mức thuế* (chỉ nhận 0 · 5 · 8 · 10, mức khác báo dưới ô — ô cho gõ 4 chữ số lẻ để «8,0001» bị từ chối chứ không tự cắt thành 8; khi sửa KHÔNG dựng ô nhập — hiện chữ chỉ đọc «Mức thuế» + giá trị bằng ct-info xếp chồng, kèm ghi chú «Muốn đổi mức thì xoá và thêm lại»: ô khoá của lõi tô giống ô sửa được — R-09-05-13).
   # Loại thuế suất*: ô chọn CHỈ liệt kê loại khớp mức (R-09-05-6; dev 2026-12-15): 5 / 8 / 10 một loại ⇒ tự chọn; 0 ba loại, không chọn sẵn; chưa có mức hợp lệ ⇒ trống. Máy chủ vẫn kiểm cặp. Mục do FE khai, cùng chữ với lưới. Mức đúng bằng 0 ⇒ dải cảnh báo (R-09-05-11).
   # «Lưu và thêm mới» ⇒ ô Mức thuế trống lại (kể cả khi mở từ khung «chưa ánh xạ»). Sửa mà không đổi loại ⇒ báo «Không có thay đổi nào để lưu».
   # Footer khi sửa: Xoá (hộp xác nhận M8 của footer lõi). Một RequestId mỗi ý định (lưu và xoá riêng); ERR-DUP luôn cảnh báo và nạp lại, không báo «đã lưu».

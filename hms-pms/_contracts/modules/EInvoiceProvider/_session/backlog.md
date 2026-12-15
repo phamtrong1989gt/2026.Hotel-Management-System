@@ -24,4 +24,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] Review 2026-12-15: bảng «chưa ánh xạ» viết `<table>` tay, lệch kiểu lưới, cột hành động giãn, số giao dịch không phân cách nghìn — dùng `g-simple-table` · VIBE · FE
 - [x] Review 2026-12-15: câu `PAIR_MISMATCH` lặp chữ («Loại thuế suất Thuế suất 10% …») — `EInvoiceTaxRateRules.PairMismatch` + 4 ca test · FIX · BE
 - [x] Review 2026-12-15 (nhỏ): Sửa không đổi gì vẫn báo «Đã đổi loại thuế suất»; thẻ «chưa ánh xạ» hiện sau khi nạp làm lưới bị đẩy xuống · VIBE · FE
-- [ ] Review 2026-12-15 (nhỏ, chưa nằm trong đợt sửa): ô «Mức thuế» khoá khi Sửa trông như nhập được — kiểu ô khoá của theme lõi, không vá ở module · CHORE · lõi
+- [x] Review 2026-12-15 (nhỏ): ô «Mức thuế» khoá khi Sửa trông như nhập được — theme lõi cố ý tô ô khoá giống ô sửa được; hộp Sửa nay hiện chữ chỉ đọc (ct-info) thay ô khoá (dev chốt sửa 2026-12-15, decisions #42) · VIBE · FE+spec
