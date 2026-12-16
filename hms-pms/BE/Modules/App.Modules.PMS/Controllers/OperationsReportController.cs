@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Controllers;
 
 /// <summary>
 /// API Báo cáo vận hành (MOD-15 · F-15-05 Sổ công nợ đang mở, F-15-06 Khách đến và đi, F-15-07 Báo cáo nhanh cuối ngày, F-15-09 Tồn kho, F-15-10 Dashboard, F-15-12 Kiểm soát nội bộ — module #47, A-128) —
-/// route <c>api/main/OperationsReport</c>, 16 endpoint. Quyền theo <c>Controller/Action</c> ở SSO (A-09): xem ⇒ <c>Index</c>; hộp chi tiết ⇒ <c>Detail</c>; <c>Export</c>; <c>Print</c>.
+/// route <c>api/main/OperationsReport</c>, 17 endpoint. Quyền theo <c>Controller/Action</c> ở SSO (A-09): xem ⇒ <c>Index</c>; hộp chi tiết ⇒ <c>Detail</c>; <c>Export</c>; <c>Print</c>.
 /// KHÔNG Thêm / Sửa / Xoá / Nhập (module chỉ đọc — R-15-05-2). <c>HotelId</c> KHÔNG do client gửi (suy từ vai trò — A-83).
 /// </summary>
 [Route("api/main/[controller]")]
@@ -85,6 +85,17 @@ public class OperationsReportController : BaseController<ReservationRoom, IOpera
     [HttpGet("GetDashboard")]
     public async Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard([FromQuery] OperationsReportDayQuery model, [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
         => await Service.GetDashboard(model, PermissionFilter.Holds(HttpContext, users, OperationsReportRules.RevenueController, "Index"), ct);
+
+    /// <summary>F-15-10 Dashboard (M9, Gói B): Khách đến và đi, Tình trạng phòng, bộ đếm «Cần chú ý». Quyền TỪNG nguồn (<c>Index</c> của Sơ đồ phòng, Đóng ngày, Ca, Đặt phòng, Khiếu nại) kiểm Ở MÁY CHỦ (R-15-10-41).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetOverview")]
+    public async Task<APIResponse<OperationsReportOverviewDTO>> GetOverview([FromQuery] OperationsReportDayQuery model, [FromServices] IOperationsReportOverviewService overview,
+        [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
+    {
+        bool Holds(string controller) => PermissionFilter.Holds(HttpContext, users, controller, "Index");
+        var rights = new OperationsReportOverviewRights(Holds("RoomPlan"), Holds("NightAudit"), Holds("Shift"), Holds("Reservation"), Holds("Complaint"));
+        return await overview.GetOverview(model, rights, ct);
+    }
 
     /// <summary>F-15-12 Kiểm soát nội bộ (M10).</summary>
     [AuthorizePermission("Index")]

@@ -23,6 +23,20 @@ public partial class OperationsReportService
         }, ct, query);
 
     /// <inheritdoc />
+    /// <remarks>[Rule] Kỳ một ngày (D, D), không lọc Kho / từ khoá, chỉ dòng cảnh báo, mọi dòng (R-15-10-40). [Side-effect] Chỉ đọc.</remarks>
+    public Task<APIResponse<OperationsReportStockWarningDTO>> GetStockWarnings(CancellationToken ct = default)
+        => RunAsync("GetStockWarnings", async token =>
+        {
+            var systemDate = await RequireSystemDateAsync(token);
+            var page = await BuildStockAsync(systemDate, systemDate, null, null, onlyWarning: true, 1, 0, token);
+            return APIResponseWith<OperationsReportStockWarningDTO>.StatusOk(new OperationsReportStockWarningDTO
+            {
+                BelowMinimum = page.Rows.Count(x => x.Level == EStockLevel.BelowMinimum),
+                Negative = page.Rows.Count(x => x.Level == EStockLevel.Negative),
+            });
+        }, ct);
+
+    /// <inheritdoc />
     /// <remarks>[Rule] Sản phẩm / kho không thuộc khách sạn ⇒ NOT_FOUND (R-15-09-3); dòng của sản phẩm trong kỳ (+ kho đã chọn), sắp Date rồi Id; Giao dịch liên kết theo lô ≤ 100 mã dòng chi tiết. [Side-effect] Chỉ đọc.</remarks>
     public Task<APIResponse<List<OperationsReportStockMovementRowDTO>>> GetStockMovements(OperationsReportStockMovementQuery query, CancellationToken ct = default)
         => RunAsync("GetStockMovements", async token =>

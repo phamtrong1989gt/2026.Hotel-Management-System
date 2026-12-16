@@ -174,49 +174,8 @@ public partial class OperationsReportService : IOperationsReportService
     /// <param name="ct">Token huỷ của request.</param>
     /// <param name="filter">Bộ lọc của yêu cầu — chỉ ghi MÃ / ngày / cờ vào log máy chủ (<see cref="OperationsReportRules.LogFilter"/>; từ khoá chỉ ghi «có nhập»).</param>
     /// <returns>Phản hồi.</returns>
-    private async Task<APIResponse<T>> RunAsync<T>(string operation, Func<CancellationToken, Task<APIResponse<T>>> body, CancellationToken ct, object? filter = null)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(OperationsReportRules.QueryTimeout);
-        try
-        {
-            return await body(timeout.Token);
-        }
-        catch (OperationsReportException ex)
-        {
-            if (ex.Code == OperationsReportRules.CodeReportFailed)
-            {
-                _logger.LogWarning("Báo cáo vận hành lỗi phép kiểm {Check} — {Operation}, khách sạn {HotelId}, bộ lọc {Filter}", ex.Field, operation, await HotelForLogAsync(), OperationsReportRules.LogFilter(filter));
-                return APIResponseWith<T>.WithMessage(false, ex.Message);
-            }
-
-            return APIResponseWith<T>.WithMessage(false, ex.Message, ex.Field);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            _logger.LogWarning("Báo cáo vận hành quá {Seconds} giây — {Operation}, khách sạn {HotelId}, bộ lọc {Filter}", OperationsReportRules.QueryTimeout.TotalSeconds, operation, await HotelForLogAsync(), OperationsReportRules.LogFilter(filter));
-            return APIResponseWith<T>.WithMessage(false, OperationsReportRules.MsgReportFailed);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not HotelAccessDeniedException and not HotelContextRequiredException)
-        {
-            _logger.LogError(ex, "Báo cáo vận hành lỗi truy vấn — {Operation}, khách sạn {HotelId}, bộ lọc {Filter}", operation, await HotelForLogAsync(), OperationsReportRules.LogFilter(filter));
-            return APIResponseWith<T>.WithMessage(false, OperationsReportRules.MsgReportFailed);
-        }
-    }
-
-    /// <summary>Hàm làm gì: mã khách sạn của vai trò cho dòng log máy chủ; không đọc được ⇒ null (log không được làm hỏng phản hồi lỗi). Tác dụng phụ: đọc ngữ cảnh khách sạn (đã nạp sẵn).</summary>
-    /// <returns>Mã khách sạn hoặc null.</returns>
-    private async Task<int?> HotelForLogAsync()
-    {
-        try
-        {
-            return await _hotelContext.GetHotelIdAsync(CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            return null;
-        }
-    }
+    private Task<APIResponse<T>> RunAsync<T>(string operation, Func<CancellationToken, Task<APIResponse<T>>> body, CancellationToken ct, object? filter = null)
+        => OperationsReportRunner.RunAsync(_logger, _hotelContext, operation, body, ct, filter);
 
     /// <summary>Hàm làm gì: ngày hệ thống D (VW-01) hoặc ném NO_SYSTEM_DATE (R-15-05-8). Tác dụng phụ: một lần đọc.</summary>
     /// <param name="ct">Token huỷ.</param>

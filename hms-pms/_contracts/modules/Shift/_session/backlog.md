@@ -47,3 +47,4 @@ Việc còn mở và **đề xuất cho lõi** (không tự vá lõi — ghi ở
 - #27 nối Nộp két / Chi vào `ShiftCashMovement` và bảng khoản; thiết kế lại màn theo bản mẫu (#32), bản mẫu đã xoá — 2026-12-11.
 - `FixLink` phần Ca (`?shiftId=`); nút dòng dùng `show` thay `visible`; số két rút khỏi `GetCurrent` (#39) — 2026-12-11.
 - Trang «Ca làm việc» bỏ tab, «Tra cứu ca» / «Yêu cầu đóng ca» thành hộp, lọc cột + chip trạng thái, soát độc lập và sửa (#50…#58); bỏ khoá `shift.lines.reservation` — 2026-12-13.
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IShiftService.Count (chip Open) + CountCloseRequestsAsync (chip Pending) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.

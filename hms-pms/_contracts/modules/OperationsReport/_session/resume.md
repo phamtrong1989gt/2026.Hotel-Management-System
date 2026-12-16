@@ -18,16 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-16 (VIBE) · `fp` = `6310f095c1e97c39`
+- Lần kiểm cuối: 2026-12-17 (VIBE) · `fp` = `f8f97eb267ab1eb8`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 10 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-17) Gói B đã dựng, qua review, đã chụp màn thật (ảnh `20261217-0020`) và commit theo lời dev (chưa push). Việc hoãn ở backlog.
 - (2026-12-16) Dashboard M9 Gói A đã dựng xong (BE + màn thật, đã xoá trang mẫu), đã review và sửa. Đã xem màn thật 2026-12-16 (Dashboard + 5 tab, ảnh `20261216-1647` · `1651` · `1654`).
-- (2026-12-16) Gói A đã commit riêng (chưa push). KHÔNG nằm trong commit đó, còn chưa commit trong cây: hàng lọc đợt UI/UX 6 (09/12, gồm `report-filter.scss`), khoảng cách `g-stack--sm` (11/12), nhãn trạng thái tiếng Anh.
-- Sau đó: Gói B (khách đến / đi, tình trạng phòng, đủ «Cần chú ý»; dùng `ops-dash-movement` · `ops-dash-room-mix` đã chuyển sẵn). Việc hoãn W2 · W5 · W6 · G3 · G6 ở backlog.
+- (2026-12-16) Gói A đã commit và push (4a54bc9). KHÔNG nằm trong commit đó, còn chưa commit trong cây: hàng lọc đợt UI/UX 6 (09/12, gồm `report-filter.scss`), khoảng cách `g-stack--sm` (11/12), nhãn trạng thái tiếng Anh.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - decisions #3 (gộp quyền) chờ coder chốt.
 

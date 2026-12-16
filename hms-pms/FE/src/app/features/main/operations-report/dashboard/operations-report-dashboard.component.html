@@ -1,9 +1,9 @@
-<!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard quản lý khách sạn», GÓI A (ui-design.md, bố cục B; dev chốt 2026-12-16).
+<!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard quản lý khách sạn» (ui-design.md, bố cục B; dev chốt 2026-12-16).
      Khung: fix-page > box-sh > MỘT cột g-stack--md (một nhịp --g-space-3 giữa mọi lớp): tab báo cáo gạch chân → hàng lọc một dòng (cuối hàng: nhãn trạng thái số liệu) → ô số →
-     (khu trái: 7 ngày · dịch vụ doanh thu cao | ray phải «Cần chú ý») → 14 đêm tới · phòng trống đêm mai.
+     (khu trái: khách đến và đi · tình trạng phòng / 7 ngày · dịch vụ doanh thu cao | ray phải «Cần chú ý») → 14 đêm tới · phòng trống đêm mai.
      Tiêu đề trang ẨN (luật lõi ux-global §4b U21: module nhiều màn chung thanh chuyển màn ⇒ đầu trang = hàng tab).
-     GÓI A ẨN hàng «Khách đến và đi · Tình trạng phòng» (chưa có endpoint — không vẽ khung trống) ⇒ hàng «7 ngày · Dịch vụ» lên đầu khu trái, ray «Cần chú ý» vẫn bên phải:
-     chỉ bỏ một hàng của khu trái, không thêm CSS. Thiếu quyền Doanh thu: không có «Dịch vụ doanh thu cao» nên thẻ 7 ngày chiếm trọn khu trái (không để nửa hàng trống). -->
+     Không mở được Sơ đồ phòng: «Khách đến và đi» chiếm trọn hàng (không chừa lỗ). Thiếu quyền Doanh thu: không có «Dịch vụ doanh thu cao» nên thẻ 7 ngày chiếm trọn khu trái (không để nửa hàng trống).
+     Hai lệnh độc lập: khối nào lỗi thì chỉ khối của lệnh đó báo lỗi + «Thử lại» (R-15-10-20, 42). -->
 <div class="fix-page opsd">
   <div class="box-sh">
     <h1 class="g-sr-only">{{ 'operations-report.dashboard.title' | translate }}</h1>
@@ -11,8 +11,9 @@
       <app-operations-report-tabs [page]="page" />
       <ops-dash-filter [date]="asDate(filter.date)" [maxDate]="maxDate" [disabled]="noSystemDate" [busy]="refreshing" [blocked]="!!viewBlockKey"
         [blockTitle]="viewTitleKey ? (viewTitleKey | translate: { day: dmy(systemDate) }) : null" (dateChange)="changeDay($event)" (cleared)="clearDay()" (refresh)="view()" (reset)="resetDay()">
-        @if (contextState !== 'failed' && !noSystemDate && !failed) {
-          <ops-dash-status-band [dashboard]="dashboardData" [phase]="blockPhase" [showMoney]="showMoney" [hasData]="hasData" (retry)="retry()" />
+        @if (contextState !== 'failed' && !noSystemDate) {
+          <ops-dash-status-band [dashboard]="dashboardData" [phase]="blockPhase" [showMoney]="showMoney" [hasData]="hasData"
+            [lagDays]="overviewData?.attention?.nightAuditLagDays ?? null" (retry)="retry()" />
         }
       </ops-dash-filter>
 
@@ -24,17 +25,19 @@
         }
       } @else if (noSystemDate) {
         <g-empty-state icon="event_busy" title="operations-report.noSystemDate" />
-      } @else if (failed) {
-        <!-- Một lệnh đọc nuôi mọi khối ⇒ lỗi là lỗi cả trang, không số nào (UI-15-10-6). -->
-        <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
       } @else {
-        <ops-dash-kpi-row [dashboard]="dashboardData" [previous]="dashboardData?.previous ?? null" [revenue]="dashboardData?.revenue ?? null" [loading]="blockPhase !== 'ready'"
+        <ops-dash-kpi-row [dashboard]="dashboardData" [dashboardFailed]="failed" [previous]="dashboardData?.previous ?? null" [revenue]="dashboardData?.revenue ?? null" [loading]="blockPhase !== 'ready' && !failed"
           [canDetail]="showMoney && canOpenRevenue" [systemDate]="dashboardData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" (detail)="openRevenue($event)" (retry)="retry()" />
 
         <div class="opsd-main">
           <div class="g-sidebar opsd-main__grid">
             <div class="g-stack g-stack--md opsd-main__left">
-              <!-- Gói B: hàng «Khách đến và đi · Tình trạng phòng» (ops-dash-movement · ops-dash-room-mix) đứng TRƯỚC hàng này. -->
+              <div [class.g-grid-2]="showRoomMix">
+                <ops-dash-movement [movement]="movementData?.movement ?? null" [date]="movementData?.date ?? null" [phase]="movementPhase" (open)="openArrivals()" (retry)="retryOverview()" />
+                @if (showRoomMix) {
+                  <ops-dash-room-mix [mix]="overviewData?.roomMix ?? null" [phase]="overviewPhase" [canOpen]="can.roomPlan" (open)="openTarget('roomPlan')" (retry)="retryOverview()" />
+                }
+              </div>
               <div [class.g-grid-2]="showMoney">
                 <ops-dash-trend [days]="dashboardData?.trend ?? null" [phase]="trendPhase" [showMoney]="showMoney" (retry)="retry()" />
                 @if (showMoney) {
@@ -43,8 +46,9 @@
               </div>
             </div>
             <div class="opsd-main__rail">
-              <ops-dash-attention class="opsd-main__attention" [dashboard]="dashboardData" [can]="can" [phase]="blockPhase" [systemDate]="dashboardData?.systemDate ?? null"
-                [showMoney]="showMoney" [hasData]="hasData" (goto)="openTarget($event)" (retry)="retry()" />
+              <ops-dash-attention class="opsd-main__attention" [dashboard]="dashboardData" [dashboardFailed]="failed" [attention]="overviewData?.attention ?? null" [overviewPhase]="overviewPhase" [fresh]="attentionFresh"
+                [can]="can" [phase]="attentionPhase" [systemDate]="dashboardData?.systemDate ?? overviewData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData"
+                (goto)="openTarget($event)" (retry)="retry()" (retryOverview)="retryOverview()" />
             </div>
           </div>
         </div>

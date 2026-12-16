@@ -1,9 +1,10 @@
-// parts/operations-dashboard-data.util.ts — DỮ LIỆU của Dashboard trước khi vẽ (thuần, không Angular): chuẩn hoá phản hồi GetDashboard + bản đã lưu («hiện ngay rồi mới cập nhật»).
+// parts/operations-dashboard-data.util.ts — DỮ LIỆU của Dashboard trước khi vẽ (thuần, không Angular): chuẩn hoá phản hồi GetDashboard / GetOverview + bản đã lưu («hiện ngay rồi mới cập nhật»).
 // TIỀN (R-15-10-29): máy chủ quyết bằng `revenueAllowed`; false ⇒ mọi số tiền bị bỏ ở đây, kể cả khi lỡ có trong dữ liệu. Bản đã lưu còn phải qua quyền Doanh thu mà vai trò đang có,
 // và KHÔNG bao giờ ghi số tiền xuống bộ nhớ trình duyệt (`DASHBOARD_MONEY_FIELDS`).
 
 import { toDateOnly } from '../operations-report.util';
 import type { OperationsReportDashboardDTO } from '../operations-report.model';
+import type { DashPermissions, OperationsReportOverviewDTO } from './operations-dashboard.model';
 
 /** Tên trường số tiền (ở mọi cấp của DTO) — bản ghi xuống sessionStorage thay bằng null; bản đầy đủ chỉ giữ trong bộ nhớ. */
 export const DASHBOARD_MONEY_FIELDS: readonly string[] = ['adr', 'monthAdr', 'revpar', 'monthRevpar', 'revenue', 'topServices'];
@@ -48,6 +49,25 @@ export function normalizeDashboard(dto: OperationsReportDashboardDTO | null | un
     previous: out.previous ? { ...out.previous, adr: null, revpar: null, revenue: null } : out.previous,
     trend: out.trend.map((t) => ({ ...t, revenue: null })),
   };
+}
+
+/**
+ * Chuẩn hoá phản hồi GetOverview (R-15-10-33…43): ngày về `yyyy-MM-dd`, không sửa đầu vào. KHÔNG đổi thuộc tính vắng thành null: vắng = vai trò không có quyền nguồn đó.
+ *
+ * @param dto phản hồi GetOverview (hoặc bản đã lưu)
+ * @param can quyền mở màn của vai trò — chỉ truyền cho bản đã lưu (quyền có thể đã bị gỡ trong lúc bản lưu còn hạn): bỏ mục của nguồn không còn mở được
+ */
+export function normalizeOverview(dto: OperationsReportOverviewDTO | null | undefined, can?: DashPermissions): OperationsReportOverviewDTO | null {
+  if (!dto) return null;
+  const attention = { ...dto.attention };
+  const out: OperationsReportOverviewDTO = { ...dto, date: day(dto.date), systemDate: day(dto.systemDate), attention };
+  if (!can) return out;
+  if (!can.roomPlan) { delete out.roomMix; delete attention.urgentCleanRooms; }
+  if (!can.nightAudit) delete attention.nightAuditLagDays;
+  if (!can.shift) { delete attention.openShifts; delete attention.pendingCloseRequests; }
+  if (!can.reservation) delete attention.overdueHolds;
+  if (!can.complaint) { delete attention.openComplaints; delete attention.highComplaints; }
+  return out;
 }
 
 /**

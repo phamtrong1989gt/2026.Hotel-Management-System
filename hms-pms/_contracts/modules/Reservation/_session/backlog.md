@@ -84,3 +84,4 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 - [ ] **B82** Người đã lưu cấu hình cột trước #119 còn thấy bộ cột cũ ⇒ bấm «Khôi phục mặc định»; chưa đo thời gian sắp «Lưu trú» trên dữ liệu lớn. · DATA
 - [x] Phòng-đơn Booked còn đổi được loại phòng giữa loại hội trường và loại thường (A-190) — 2026-12-14 dev chốt chặn: R-06-04-34 (A-193) · VIBE · BE+FE
 - [ ] Công suất / RevPAR còn tính hội trường; chưa in / thu gộp đơn sảnh + đơn phòng (A-186 hoãn) · VIBE · BE+FE
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IReservationService.GetOverdueHoldCount + chip «Chưa xếp» của CountShortcutsAsync của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.

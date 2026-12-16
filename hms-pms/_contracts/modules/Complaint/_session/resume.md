@@ -27,6 +27,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IComplaintService.Summary của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Điều phối: ghi history lượt A-145; kiểm khoá loại trên SQL Server thật (khoá giả ở SQLite chỉ chứng minh thứ tự + nằm trong giao dịch); chạy `sso-104` (`@ConfirmDb`, `@DryRun = 1` trước) nếu chưa chạy.
 - Dev: tự build FE và xem màn khiếu nại trong trình duyệt. Backlog: [backlog.md](backlog.md).
 

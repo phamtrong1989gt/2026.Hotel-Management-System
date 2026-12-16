@@ -3,7 +3,7 @@
 ## (đọc) Reservation (VW-04) · ReservationRoomCustomer (VW-21) · Customer (VW-09 qua ICustomerDirectory) · Partner · PartnerGroup (VW-09) · Transaction (VW-05; VW-06 / VW-22 qua IFolioBalanceView)
 ##       PartnerReceipt · PartnerReceiptAllocation (VW-20 qua PartnerDebtReader) · NightAuditLog · NightAuditAvailability (VW-14) · Room · RoomType · RoomBlock (VW-02) · Service · ServiceType · HotelServiceBinding
 ##       Product · Unit · Warehouse · StockMovement (VW-13) · TransactionItem · StockCount · StockCountLine · StayDeclaration (VW-15 qua IDeclarationService) · Hotel · TimeSystem (VW-01)
-## Nguồn: PRD.md · F-15-05 (R-15-05-1…50) · F-15-06 (R-15-06-1…34) · F-15-07 (R-15-07-1…31) · F-15-09 (R-15-09-1…32) · F-15-10 (R-15-10-1…23) · F-15-12 (R-15-12-1…38) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md
+## Nguồn: PRD.md · F-15-05 (R-15-05-1…50) · F-15-06 (R-15-06-1…34) · F-15-07 (R-15-07-1…31) · F-15-09 (R-15-09-1…32) · F-15-10 (R-15-10-1…43) · F-15-12 (R-15-12-1…38) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md
 
 module:
   name: OperationsReport

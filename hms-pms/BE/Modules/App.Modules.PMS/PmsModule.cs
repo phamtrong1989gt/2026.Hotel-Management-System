@@ -486,6 +486,7 @@ public static class PmsModule
         // INightAudit* / IRoom* / IService / IHotelServiceBinding / IPartner* / IProduct / IUnit / IWarehouse / IStock* / IHotel, ITimeSystemView (VW-01), IReservationAvailability (VW-02), IFolioBalanceView (VW-06 / 22),
         // IFolioReceivableView (VW-20), ICustomerDirectory (VW-09), IDeclarationService (VW-15). Dịch vụ nhận ILogService (một dòng adm.Log khi Xuất / In) + IExportService ⇒ AddRoleService. KHÔNG AddOperationalCategoryCache.
         services.AddRoleService<IOperationsReportService, OperationsReportService>(RepositoryRole.Operational);
+        services.AddRoleService<IOperationsReportOverviewService, OperationsReportOverviewService>(RepositoryRole.Operational);
 
         // ── MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19 Báo cáo khách (GuestReport; module #48, A-133) ── KHÔNG sở hữu bảng, CHỈ ĐỌC: dùng lại đăng ký sẵn (luật B2) IReservation* / IReservationRoomCustomer /
         // ITransaction* / IGuestClass / IRoomType / IRoom / IService* / IHotelServiceBinding / IPartner* / IPartnerReceipt* / IHotel, INationalityRepository của lõi, ITimeSystemView (VW-01), ICustomerDirectory (VW-09),

@@ -284,7 +284,21 @@ public sealed class OperationsReportRig : IDisposable
             new FolioReceivableView(transactions, reservations, Mock.Of<IFolioRowLock>()), new ProductRepository(db, _cache, hotel), new UnitRepository(db, _cache, hotel),
             new WarehouseRepository(db, _cache, hotel), new StockMovementRepository(db, _cache, hotel), new StockCountRepository(db, _cache, hotel), new StockCountLineRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), hotel, timeView, nightly.Object, balances.Object, customers.Object, declarations.Object, log.Object, export.Object, user, new NoOpUserMappingService());
+        _parts = (hotel, timeView, reservations, reservationRooms);
         return new OperationsReportRequest(service, export, log, logger, journal);
+    }
+
+    private (HotelContext Hotel, TimeSystemView Time, ReservationRepository Reservations, ReservationRoomRepository Rooms) _parts;
+
+    /// <summary>
+    /// Hàm làm gì: dựng một request của GetOverview — ngữ cảnh khách sạn, ngày hệ thống, repository và dịch vụ Báo cáo vận hành (tồn kho) THẬT; nguồn của module khác là giả lập do test khai.
+    /// </summary>
+    public OperationsReportOverviewService Overview(OperationsReportOverviewSources sources, int departmentId = Dept1, IOperationsReportService? reports = null)
+    {
+        var request = Request(departmentId);
+        var (hotel, time, reservations, rooms) = _parts;
+        return new OperationsReportOverviewService(sources.Log, hotel, time, reservations, rooms, reports ?? request.Service,
+            sources.RoomPlan.Object, sources.NightAudit.Object, sources.Shift.Object, sources.Reservation.Object, sources.Complaint.Object);
     }
 
     /// <summary>Khoảng [from, to) của mỗi lần gọi VW-02 (GetNightlyAsync).</summary>

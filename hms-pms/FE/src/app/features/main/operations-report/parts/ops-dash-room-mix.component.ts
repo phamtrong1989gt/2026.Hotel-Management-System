@@ -1,5 +1,5 @@
 // parts/ops-dash-room-mix.component.ts — KHỐI «Tình trạng phòng» (TẠI THỜI ĐIỂM XEM — không theo Ngày xem): DANH SÁCH trạng thái + số (vòng 4, S8: bỏ vòng tròn, số giữa vòng và dòng «khách đang ở» — đơn giản, đọc thẳng).
-// DÙNG Ở GÓI B (chưa nơi nào import): cần `OperationsReport/GetOverview` — chưa có; màn hiện ẨN khối này (decisions #23, không vẽ khung rỗng).
+// Dữ liệu: `roomMix` của GET `OperationsReport/GetOverview` (R-15-10-37); vai trò không mở được Sơ đồ phòng thì trang KHÔNG vẽ khối (R-15-10-41).
 // Nhãn = ĐÚNG nhãn của Sơ đồ phòng (`room-plan.tile.*`): Đang ở · Sắp trả · Đã đặt · Trống · Hỏng; số = đếm của `RoomPlan/GetSummary.counts` (RoomPlanRules.Count): Đang ở + Sắp trả + Đã đặt + Trống = Tổng phòng khả dụng;
 // Hỏng (phòng đang bị khoá hiệu lực) đếm RIÊNG, không nằm trong tổng. KHÁC với «Due out / Due in» của khối «Khách đến và đi» (RoomPlanRules.cs:177,179): «Sắp trả» gồm CẢ phòng khách ở quá hạn trả; «Đã đặt» gồm cả khách đến trễ —
 // ghi ở chú thích dưới danh sách và ở gợi ý từng dòng. «Cần dọn gấp» chuyển lên «Cần chú ý» (không nói hai chỗ); còn dòng Buồng phòng: Bẩn · Đang dọn (đếm theo buồng phòng, không phải phần của Trống).

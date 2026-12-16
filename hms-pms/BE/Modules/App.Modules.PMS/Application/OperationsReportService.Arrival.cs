@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -56,18 +57,13 @@ public partial class OperationsReportService
         var statuses = ParseStatuses(query.Statuses, departures);
         var key = OperationsReportRules.NormalizeKeyword(query.Keyword);
         var day = (query.Date ?? systemDate).Date;
-        var next = day.AddDays(1);
         var dataAt = Now();
         var typeIds = (query.RoomTypeIds ?? []).Distinct().ToList();
         var types = (await _roomTypes.GetAllAsync(ct)).ToDictionary(x => x.Id);
         if (typeIds.Any(x => !types.ContainsKey(x)))
             throw new OperationsReportException(OperationsReportRules.CodeNotFound, OperationsReportRules.MsgNotFound, nameof(query.RoomTypeIds));
 
-        var dateOnly = DateOnly.FromDateTime(day);
-        var candidates = departures
-            ? await _reservationRooms.SearchAsync(predicate: x => (x.Status == EReservationRoomStatus.Checkout && x.StatusDateSystem == dateOnly)
-                || (x.Status == EReservationRoomStatus.Checkin && x.CheckOutTime >= day && x.CheckOutTime < next), orderBy: q => q.OrderBy(x => x.Id), select: StaySelect, cancellationToken: ct)
-            : await _reservationRooms.SearchAsync(predicate: x => x.CheckInTime >= day && x.CheckInTime < next, orderBy: q => q.OrderBy(x => x.Id), select: StaySelect, cancellationToken: ct);
+        var candidates = await _reservationRooms.SearchAsync(predicate: StayPredicate(day, departures), orderBy: q => q.OrderBy(x => x.Id), select: StaySelect, cancellationToken: ct);
         var stays = candidates.Where(x => (typeIds.Count == 0 || typeIds.Contains(x.RoomTypeId)) && (reservationId is null || x.ReservationId == reservationId)).ToList();
 
         var reservations = (await ReservationsAsync(stays.Select(x => x.ReservationId), ct)).ToDictionary(x => x.Id);
@@ -159,6 +155,23 @@ public partial class OperationsReportService
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Hàm làm gì: điều kiện lấy phòng-đơn của MỘT ngày — Khách đến: ngày nhận trong ngày đó; Khách đi: Checkout có ngày hệ thống trả bằng ngày đó, hoặc Checkin có ngày trả bằng ngày đó
+    /// (R-15-06-10, 11). MỘT nơi cho báo cáo Khách đến và đi và Dashboard (R-15-10-34). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="day">Ngày (chỉ phần ngày).</param>
+    /// <param name="departures">Thẻ Khách đi.</param>
+    /// <returns>Vị từ trên phòng-đơn (đã có phạm vi khách sạn của repository).</returns>
+    internal static Expression<Func<ReservationRoom, bool>> StayPredicate(DateTime day, bool departures)
+    {
+        var next = day.AddDays(1);
+        var dateOnly = DateOnly.FromDateTime(day);
+        if (departures)
+            return x => (x.Status == EReservationRoomStatus.Checkout && x.StatusDateSystem == dateOnly)
+                || (x.Status == EReservationRoomStatus.Checkin && x.CheckOutTime >= day && x.CheckOutTime < next);
+        return x => x.CheckInTime >= day && x.CheckInTime < next;
     }
 
     /// <summary>Hàm làm gì: khối tổng hợp (R-15-06-22) — đếm phòng-đơn, KHÔNG theo ô Trạng thái. Tác dụng phụ: không.</summary>

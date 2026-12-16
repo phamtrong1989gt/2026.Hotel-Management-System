@@ -84,6 +84,14 @@ public interface IOperationsReportService : IService<ReservationRoom>
     /// <returns>Một trang biến động.</returns>
     Task<APIResponse<List<OperationsReportStockMovementRowDTO>>> GetStockMovements(OperationsReportStockMovementQuery query, CancellationToken ct = default);
 
+    /// <summary>
+    /// Hàm làm gì: số dòng «Âm» / «Dưới định mức» của báo cáo Tồn kho tại ngày hệ thống D (R-15-10-40) — cùng phép tính với <see cref="GetStock"/>, đếm MỌI dòng. Dùng cho Dashboard (GetOverview).
+    /// Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="ct">Token huỷ.</param>
+    /// <returns>Hai số đếm.</returns>
+    Task<APIResponse<OperationsReportStockWarningDTO>> GetStockWarnings(CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: F-15-10 Dashboard (R-15-10-6…14, 24…31). Tác dụng phụ: chỉ đọc, KHÔNG nhật ký.</summary>
     /// <param name="query">Ngày xem.</param>
     /// <param name="revenueAllowed">Vai trò giữ <c>RevenueReport/Index</c> (nơi gọi kiểm) — false ⇒ không đọc sổ giao dịch, không trả số tiền nào (R-15-10-29).</param>

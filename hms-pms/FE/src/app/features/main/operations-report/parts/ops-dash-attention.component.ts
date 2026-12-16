@@ -1,15 +1,16 @@
 // parts/ops-dash-attention.component.ts — KHỐI «Cần chú ý» (TẠI THỜI ĐIỂM XEM): danh sách việc cần quản lý biết / xử lý hôm nay (doc-v3 `lists/lists-meta-list` --wrap + mức, `screens/screens-workspace`).
 // VÒNG 4 (dev 2026-12-16, S6): làm lại theo nghiệp vụ lưu trú — THỨ TỰ theo độ gấp: việc phải xử lý TRONG NGÀY (đặt vượt đêm mai · đơn đến chưa xếp phòng · quá hạn trả phòng · cần dọn gấp · đóng ngày chậm / bị ca chặn ·
 // ca · giữ chỗ quá hạn · chưa ghi tiền phòng) → tuân thủ (khai báo lưu trú) → kho → khiếu nại. MÀU THEO NGHĨA: ĐỎ = chặn / quá hạn trong ngày · CAM = cần xử lý (kể cả tồn đọng mãn tính) · XÁM = thông tin; icon + chữ cho người không phân biệt màu.
-// Chỉ hiện hàng CÓ việc; phần còn lại gom một dòng «Không có việc ở: …». «Đi tới» dẫn sang màn đích thật (Sơ đồ phòng · Đóng ngày · Ca · Giữ chỗ · Folio · Khai báo · Kho · Khiếu nại) CHỈ khi vai trò mở được.
+// Chỉ hiện hàng CÓ việc; phần còn lại gom một dòng «Không có việc ở: …» (CHỈ khi đủ nguồn). «Đi tới» dẫn sang màn đích thật (Sơ đồ phòng · Đóng ngày · Ca · Giữ chỗ · Folio · Khai báo · Kho · Khiếu nại) CHỈ khi vai trò mở được.
 // Không còn việc: tích xanh «Không có việc cần xử lý» CHỈ khi khách sạn đã có số liệu; khách sạn mới ⇒ trạng thái trống trung tính «Chưa có số liệu». Nguồn thiếu quyền ⇒ máy chủ bỏ hẳn, hàng không hiện.
-// GÓI A (chưa có bộ đếm của Gói B): chỉ kiểm khai báo quá hạn · đặt vượt đêm mai · tiền phòng (tiền phòng CHỈ khi Ngày xem = ngày hệ thống và đã cấu hình ROOM_DAY — thẻ gắn «Hiện tại») ⇒ KHÔNG tích xanh «Không có việc cần xử lý», KHÔNG kể nhóm chưa kiểm; sạch thì nói đúng phạm vi «Không có: …».
+// HAI NGUỒN (R-15-10-42): GetDashboard (khai báo quá hạn · đặt vượt đêm mai · tiền phòng — tiền phòng CHỈ khi Ngày xem = ngày hệ thống và đã cấu hình ROOM_DAY, thẻ gắn «Hiện tại») + bộ đếm GetOverview. Chừng nào lượt đọc đang áp chưa về đủ (`fresh` = false: chờ / đang nạp / lỗi, kể cả khi đang vẽ bản lưu hoặc số lượt trước — số và hàng cũ vẫn giữ) thì KHÔNG tích xanh, KHÔNG câu «Không có việc ở: …» hay câu sạch nào: đang nạp ⇒ khung chờ cuối danh sách; lỗi ⇒ MỘT dòng «Chưa tải được phần còn lại» + thử lại (`retryOverview`).
 // Khối nằm ở RAY PHẢI, cao tối đa = khu trái; danh sách dài thì CUỘN TRONG KHUNG (`scroll`) — thanh tiêu đề và dòng «Không có việc ở: …» đứng yên; ít việc thì thẻ ngắn lại theo nội dung.
 // VÒNG 5 (dev 2026-12-16): «N ca đang mở» chỉ là THÔNG TIN (ca mở trong ngày là bình thường; lý do ca mở chặn Đóng ngày đã nằm ở chi tiết hàng «Đóng ngày chậm … còn N ca mở nên chưa đóng được») ⇒ KHÔNG nút «Đi tới» ở MỌI ca,
 // biểu tượng trung tính (không tô mức), chữ thường, đứng SAU các hàng việc (trước «Không có việc ở: …»); và không ngăn tích xanh «Không có việc cần xử lý». Các hàng việc thật giữ «Đi tới».
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
+import { GSkeletonComponent } from '@ui/states';
 import type { AttentionGoto, AttentionResult, AttentionSummary, DashPermissions, DashPhase, OperationsReportDashboardDTO, OverviewAttentionDTO } from './operations-dashboard.model';
 import { attentionSummary, buildAttention } from './operations-dashboard.util';
 import { OpsDashCardComponent } from './ops-dash-card.component';
@@ -18,7 +19,7 @@ import { injectDashFmt } from './ops-dash-fmt';
 @Component({
   selector: 'ops-dash-attention',
   standalone: true,
-  imports: [SharedModule, OpsDashCardComponent],
+  imports: [SharedModule, GSkeletonComponent, OpsDashCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: contents; }'],
   template: `
@@ -28,11 +29,7 @@ import { injectDashFmt } from './ops-dash-fmt';
       @if (phase() === 'ready' && summary().allClear) {
         <p class="g-cluster g-text--success g-m-0"><mat-icon class="g-icon-baseline">check_circle</mat-icon>{{ 'operations-report.dashboard.attention.none' | translate }}</p>
       }
-      <!-- Mới kiểm một phần nguồn (Gói A) và không có việc ở phần đã kiểm: nói ĐÚNG phạm vi, không tích xanh, không câu «hết việc». -->
-      @if (phase() === 'ready' && summary().partial && !result().items.length && clearText()) {
-        <p class="g-cluster g-text--muted g-m-0"><mat-icon class="g-icon-baseline">info</mat-icon>{{ clearText() }}</p>
-      }
-      @if (phase() === 'ready' && result().items.length) {
+      @if (phase() === 'ready' && (result().items.length || overviewPhase() === 'error')) {
         <div class="g-meta-list g-meta-list--wrap" role="list">
           @for (it of result().items; track it.key) {
             <!-- Dòng CHỈ THÔNG TIN (infoOnly): không tô mức (biểu tượng trung tính của lõi), chữ thường, KHÔNG «Đi tới». -->
@@ -54,10 +51,25 @@ import { injectDashFmt } from './ops-dash-fmt';
               }
             </div>
           }
+          <!-- GetOverview lỗi: MỘT dòng cho cả phần còn lại (không lỗi từng nguồn — R-15-10-42). -->
+          @if (overviewPhase() === 'error') {
+            <div class="g-meta-list__row g-meta-list__row--warn" role="listitem">
+              <mat-icon [matTooltip]="'operations-report.dashboard.attention.level.warn' | translate">sync_problem</mat-icon>
+              <span class="g-flex-1">
+                <span class="g-sr-only">{{ 'operations-report.dashboard.attention.level.warn' | translate }}:</span>
+                <span class="g-meta-list__value">{{ 'operations-report.dashboard.attention.restFailed' | translate }}</span>
+              </span>
+              <g-button size="sm" type="text" icon="refresh" iconOnly [ariaLabel]="'operations-report.retry' | translate" [attr.title]="'operations-report.retry' | translate" (click)="retryOverview.emit()" />
+            </div>
+          }
         </div>
       }
+      <!-- Phần GetOverview đang nạp lần đầu (chậm quá ngưỡng trễ): khung chờ cuối danh sách — chưa nói gì về các nhóm chưa kiểm. -->
+      @if (phase() === 'ready' && overviewPhase() === 'loading') { <g-skeleton [rows]="2" /> }
       @if (phase() === 'ready' && result().items.length && !summary().allClear && clearText()) {
-        <p card-footer class="g-text--xs g-text--muted g-m-0 g-cluster"><mat-icon class="g-icon-baseline">{{ summary().partial ? 'info' : 'check_circle' }}</mat-icon>{{ clearText() }}</p>
+        <div card-footer class="g-meta-list g-meta-list--wrap">
+          <div class="g-meta-list__row g-text--xs"><mat-icon>check_circle</mat-icon><span class="g-flex-1">{{ clearText() }}</span></div>
+        </div>
       }
     </ops-dash-card>
   `,
@@ -66,8 +78,12 @@ export class OpsDashAttentionComponent {
   /** GetDashboard — khai báo quá hạn + đặt vượt đêm mai + chưa ghi tiền phòng. */
   readonly dashboard = input<OperationsReportDashboardDTO | null>(null);
   readonly dashboardFailed = input(false);
-  /** Bộ đếm «cần chú ý» của Gói B (thiếu thuộc tính = thiếu quyền nguồn đó); null = chưa có ⇒ mới kiểm một phần. */
+  /** Bộ đếm «cần chú ý» của GetOverview (thiếu thuộc tính = thiếu quyền nguồn đó); null = chưa về ⇒ mới kiểm một phần, không câu sạch nào. */
   readonly attention = input<OverviewAttentionDTO | null>(null);
+  /** Pha riêng của GetOverview (loading ⇒ khung chờ cuối danh sách; error ⇒ một dòng lỗi + thử lại). */
+  readonly overviewPhase = input<DashPhase>('ready');
+  /** CẢ HAI lệnh của lượt đang áp đã về (R-15-10-42); false ⇒ hàng cũ vẫn hiện nhưng không câu sạch nào. */
+  readonly fresh = input(false);
   readonly can = input.required<DashPermissions>();
   readonly phase = input<DashPhase>('ready');
   /** Ngày hệ thống D. */
@@ -77,7 +93,10 @@ export class OpsDashAttentionComponent {
   /** Khách sạn đã có số liệu (false ⇒ không tích xanh khi trống). */
   readonly hasData = input(true);
   readonly goto = output<AttentionGoto>();
+  /** «Thử lại» của hàng lấy từ GetDashboard. */
   readonly retry = output<void>();
+  /** «Thử lại» của phần GetOverview. */
+  readonly retryOverview = output<void>();
 
   private readonly fmt = injectDashFmt();
   private readonly translate = inject(TranslateService);
@@ -87,13 +106,13 @@ export class OpsDashAttentionComponent {
   }));
 
   /** Tích xanh / khách sạn mới / mới kiểm một phần (luật ở `attentionSummary`). */
-  protected readonly summary = computed<AttentionSummary>(() => attentionSummary(this.result(), this.attention() !== null, this.hasData()));
+  protected readonly summary = computed<AttentionSummary>(() => attentionSummary(this.result(), this.fresh() && this.attention() !== null, this.hasData()));
 
-  /** Nhóm đã kiểm mà không có việc — đủ nguồn: «Không có việc ở: …»; mới kiểm một phần: «Không có: khai báo quá hạn · …»; rỗng khi mọi nhóm đã kiểm đều có việc. */
+  /** «Không có việc ở: …» — CHỈ khi đủ nguồn (lượt đang áp đã về, R-15-10-42); rỗng khi chưa đủ hoặc mọi nhóm đã kiểm đều có việc. */
   protected readonly clearText = computed(() => {
     this.fmt();
-    const partial = this.summary().partial;
-    const groups = this.result().clear.map((k) => this.translate.instant(`operations-report.dashboard.attention.${partial ? 'scope' : 'group'}.${k}`));
-    return groups.length ? this.translate.instant(`operations-report.dashboard.attention.${partial ? 'scopeClear' : 'clear'}`, { list: groups.join(' · ') }) : '';
+    if (this.summary().partial) return '';
+    const groups = this.result().clear.map((k) => this.translate.instant(`operations-report.dashboard.attention.group.${k}`));
+    return groups.length ? this.translate.instant('operations-report.dashboard.attention.clear', { list: groups.join(' · ') }) : '';
   });
 }

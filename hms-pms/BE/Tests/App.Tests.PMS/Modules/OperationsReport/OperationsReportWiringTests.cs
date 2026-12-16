@@ -20,6 +20,16 @@ public sealed class OperationsReportWiringTests
             .Should().ContainSingle(r => r.ServiceType == typeof(IOperationsReportService) && r.ImplementationType == typeof(OperationsReportService) && r.Role == RepositoryRole.Operational);
 
     [Fact]
+    public void DichVuGoiB_DangKyTheoVaiTroOperational_KhongTiemDbContext()
+    {
+        Module.Where(d => d.ServiceType == typeof(RoleServiceRegistration) && d.ImplementationInstance is RoleServiceRegistration)
+            .Select(d => (RoleServiceRegistration)d.ImplementationInstance!)
+            .Should().ContainSingle(r => r.ServiceType == typeof(IOperationsReportOverviewService) && r.ImplementationType == typeof(OperationsReportOverviewService) && r.Role == RepositoryRole.Operational);
+        typeof(OperationsReportOverviewService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType)
+            .Should().NotContain(t => typeof(Microsoft.EntityFrameworkCore.DbContext).IsAssignableFrom(t) || t.Name.Contains("DbContext", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void DichVu_KhongTiemDbContext_ChiRepositoryVaKhungNhin()
     {
         var parameters = typeof(OperationsReportService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType).ToList();

@@ -1,6 +1,6 @@
 # API CONTRACT — OperationsReport (Báo cáo vận hành) — MOD-15 · F-15-05 / 06 / 07 / 09 / 10 / 12 · module #47 (A-128)
 # Nguồn: _architecture/features/F-15-05…F-15-12 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md · định nghĩa chỉ số: PRD.md §3.
-# 16 endpoint (≤ 25 — R35): đọc ×14 (Index ×11 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# 17 endpoint (≤ 25 — R35): đọc ×15 (Index ×12 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
 # KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-05-2). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
 #   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_INVALID · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · KEYWORD_TOO_SHORT · KEYWORD_TOO_BROAD · REPORT_FAILED · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15).
 # Bảng phân trang ở máy chủ (PageSize ∈ {20, 50, 100}, mặc định 50; ngoài ⇒ PARAM_INVALID), hàng Tổng trên TOÀN kết quả, «Số liệu lúc» + D, 60 giây (R-15-05-39, 40, 42).
@@ -114,6 +114,14 @@ root:
     query: OperationsReportDayQuery             # Date (trống = D; ≤ D)
     response: OperationsReportDashboardDTO
     note: "F-15-10 (M9, Gói A): Công suất + Lũy kế tháng (R-15-10-7) · ADR / RevPAR + Lũy kế tháng (R-15-10-8, 9) · «-» chưa cấu hình ROOM_DAY (R-15-10-10) · chưa ghi tiền phòng của ngày chưa đóng (R-15-10-11) · phòng trống đêm D+1 theo loại phòng (VW-02 — R-15-10-12) · Khai báo quá hạn (VW-15 — R-15-10-13) · nhãn số liệu (R-15-10-14) · excludedRooms (R-15-10-30) · revenue {day, monthToDate} (R-15-10-24) · previous (ngày liền trước — R-15-10-25) · trend 7 ngày (R-15-10-26) · forward 14 đêm D+1…D+14 (R-15-10-27: date, totalRooms, heldRooms, freeRooms = Σ theo loại phòng max(0, total − held), overbooked = Σ theo loại phòng max(0, held − total)) · topServices (R-15-10-28). LỖI: DATE_AFTER_SYSTEM (Date > D); DATE_INVALID «Ngày không hợp lệ» (Date < 0001-01-07 — ngày liền trước / X − 6 ra ngoài miền ngày). QUYỀN: thuộc tính revenueAllowed = vai trò giữ RevenueReport/Index (kiểm ở máy chủ, PermissionFilter.Holds — KHÔNG đổi quyền của action); false ⇒ KHÔNG gửi số tiền nào (adr, revpar, monthAdr, monthRevpar = null; revenue, topServices, previous.adr / revpar / revenue, trend[].revenue = null; đường mã hoá của lõi bỏ hẳn trường null ⇒ FE coi THIẾU trường = null; cờ roomRevenueMissing / monthUntilPrevious / roomDayNotConfigured = false) và không đọc sổ giao dịch (R-15-10-29). Mỗi nguồn một lần đọc cho khoảng min(đầu tháng, X−6)…X; VW-02 một lần khi X = D (gộp 14 đêm), hai lần khi X < D (không khoảng nào dài theo D − X) (R-15-10-18). Tự nạp khi mở màn (ngoại lệ C13), đổi Ngày xem và Đặt lại bộ lọc (R-15-10-6); KHÔNG Xuất / In / nhật ký (R-15-10-23)."
+
+  - action: GetOverview
+    method: GET
+    route: GetOverview
+    permission: Index
+    query: OperationsReportDayQuery             # Date (trống = D; ≤ D) — cùng luật ngày với GetDashboard
+    response: OperationsReportOverviewDTO
+    note: "F-15-10 (M9, Gói B — R-15-10-33…43): dataAt · systemDate · date · movement {dueIn, dueOut: {expected, done, pending, noShow}} (đúng phép đếm Khách đến và đi của Ngày xem) · roomMix {total, occupied, dueOut, reserved, vacant, outOfOrder, dirty, cleaning} (số của Sơ đồ phòng, trạng thái hiện tại) · attention {unassignedArrivals (số đơn, ngày D), overdueStays (phòng-đơn Checkin trả < D), urgentCleanRooms, nightAuditLagDays, openShifts, pendingCloseRequests, overdueHolds, openComplaints, highComplaints, stockBelowMinimum, stockNegative (dòng báo cáo Tồn kho ngày D)}. QUYỀN TỪNG NGUỒN (R-15-10-41): RoomPlan/Index → roomMix, urgentCleanRooms · NightAudit/Index → nightAuditLagDays · Shift/Index → openShifts, pendingCloseRequests · Reservation/Index → overdueHolds · Complaint/Index → openComplaints, highComplaints; thiếu quyền ⇒ KHÔNG đọc nguồn đó và KHÔNG có thuộc tính trong phản hồi (FE: thiếu thuộc tính = không quyền). LỖI: một nguồn lỗi hoặc quá 60 giây ⇒ REPORT_FAILED, không số nào (R-15-10-42); DATE_AFTER_SYSTEM / DATE_INVALID / NO_SYSTEM_DATE như GetDashboard. Chỉ đọc, đọc tuần tự, không nhật ký."
 
   - action: GetInternalControl
     method: GET

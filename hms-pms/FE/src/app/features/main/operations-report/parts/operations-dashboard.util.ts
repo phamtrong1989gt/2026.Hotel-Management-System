@@ -1,4 +1,4 @@
-// parts/operations-dashboard.util.ts — LUẬT TRÌNH BÀY của Dashboard (thuần, không Angular): dựng ô chỉ số, hàng «cần chú ý» từ GetDashboard (Gói A; các hàng Gói B chỉ chạy khi có bộ đếm), các dòng tình trạng phòng (Gói B).
+// parts/operations-dashboard.util.ts — LUẬT TRÌNH BÀY của Dashboard (thuần, không Angular): dựng ô chỉ số, hàng «cần chú ý» từ GetDashboard (và từ bộ đếm GetOverview khi đã về), các dòng tình trạng phòng (GetOverview).
 // Không đổi nghiệp vụ: công thức Công suất / ADR / RevPAR do máy chủ tính (F-15-10 R-15-10-7…9); ở đây chỉ chọn chữ, mức màu, thứ tự hiển thị và QUY TẮC SO NGÀY TRƯỚC (D2) / ẨN KHỐI TIỀN (D3).
 import type { DashFmt } from './ops-dash-fmt';
 import type {
@@ -325,8 +325,8 @@ export function buildAttention(i: AttentionInput): AttentionResult {
 }
 
 /**
- * Cách khối nói về phần không có việc. `full` = đã kiểm ĐỦ nguồn (có bộ đếm Gói B); Gói A chỉ kiểm khai báo quá hạn · đặt vượt đêm mai · tiền phòng ⇒
- * KHÔNG tích xanh «Không có việc cần xử lý» và KHÔNG kể nhóm chưa kiểm (`clear` của `buildAttention` chỉ chứa nhóm đã kiểm), chỉ nói đúng phạm vi.
+ * Cách khối nói về phần không có việc. `full` = đã kiểm ĐỦ nguồn (cả hai lệnh của lượt đang áp đã về). Chưa đủ (`partial`) ⇒ KHÔNG tích xanh «Không có việc cần xử lý» và khối KHÔNG nói câu sạch nào
+ * (R-15-10-42; `clear` của `buildAttention` chỉ chứa nhóm đã kiểm).
  */
 export function attentionSummary(result: AttentionResult, full: boolean, hasData: boolean): AttentionSummary {
   return {

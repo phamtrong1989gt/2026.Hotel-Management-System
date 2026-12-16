@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IShiftService.Count (chip Open) + CountCloseRequestsAsync (chip Pending) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Không còn quyết định treo trong [decisions.md](decisions.md) (6 mục chốt 2026-12-13).
 - [backlog.md](backlog.md): các hộp chưa bấm thử vì dev thiếu dữ liệu · #31 (Folio) · mục lõi · vài ý để sau.
 

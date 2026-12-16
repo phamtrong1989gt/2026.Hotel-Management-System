@@ -1,4 +1,4 @@
-// operations-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/OperationsReport' (api.yaml baseRoute api/main/OperationsReport; 16 endpoint).
+// operations-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/OperationsReport' (api.yaml baseRoute api/main/OperationsReport; 17 endpoint).
 // Module CHỈ ĐỌC (R-15-05-2): KHÔNG create / edit / delete / import / searchPaged. THEO KHÁCH SẠN (A-83, decisions #4): KHÔNG có HotelId ở hàm nào — máy chủ suy từ vai trò.
 // Đọc (GetContext · GetPartners · 9 báo cáo / danh sách · 3 chi tiết) qua pipe mặc định. Xuất (POST Export) lấy NGUYÊN phản hồi (blob) + lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối
 // (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST Print — máy chủ ghi nhật ký TRƯỚC) qua mutation pipe (không retry).
@@ -17,6 +17,7 @@ import {
   OperationsReportInternalControlDTO, OperationsReportOptionDTO, OperationsReportOutputCommand, OperationsReportPageDTO, OperationsReportPrintDTO, OperationsReportStockMovementRowDTO,
   OperationsReportStockRowDTO,
 } from './operations-report.model';
+import type { OperationsReportOverviewDTO } from './parts/operations-dashboard.model';
 
 @Injectable()
 export class OperationsReportService extends BaseCrudService<OperationsReportArrivalRowDTO, OperationsReportOutputCommand> {
@@ -74,6 +75,9 @@ export class OperationsReportService extends BaseCrudService<OperationsReportArr
 
   /** M9 Dashboard (GET /GetDashboard, quyền Index). */
   dashboard(params: Record<string, unknown>): Observable<ApiResponseData<OperationsReportDashboardDTO>> { return this.read('/GetDashboard', params); }
+
+  /** M9 Gói B — Khách đến và đi, Tình trạng phòng, bộ đếm «Cần chú ý» (GET /GetOverview, quyền Index; từng nguồn máy chủ kiểm quyền riêng). */
+  overview(params: Record<string, unknown>): Observable<ApiResponseData<OperationsReportOverviewDTO>> { return this.read('/GetOverview', params); }
 
   /** M10 Kiểm soát nội bộ (GET /GetInternalControl, quyền Index). */
   internalControl(params: Record<string, unknown>): Observable<ApiResponseData<OperationsReportInternalControlDTO>> { return this.read('/GetInternalControl', params); }

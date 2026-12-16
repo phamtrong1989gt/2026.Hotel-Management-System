@@ -382,6 +382,7 @@
         "title": "Needs attention",
         "none": "Nothing needs action",
         "clear": "Nothing to do in: {{list}}",
+        "restFailed": "The remaining items could not be loaded",
         "goto": "Go to",
         "failed": "{{name}}: could not be loaded",
         "overbooked": "Tomorrow night overbooked by {{n}} rooms",
@@ -426,13 +427,7 @@
         "roomCharge": "Room charges of the day not posted",
         "roomChargeDetail": "ADR and RevPAR cannot be computed for this day",
         "declarationRecords": "{{n}} overdue stay declaration records",
-        "declarationRecordsDetail": "Vietnamese guests {{vn}} · Foreign guests {{foreign}} · Lines without a guest {{none}}",
-        "scopeClear": "None found: {{list}}",
-        "scope": {
-          "tomorrow": "overbooking tomorrow night",
-          "declaration": "overdue declarations",
-          "roomCharge": "missing room charges"
-        }
+        "declarationRecordsDetail": "Vietnamese guests {{vn}} · Foreign guests {{foreign}} · Lines without a guest {{none}}"
       },
       "trend": {
         "title": "Occupancy and revenue, 7 days",

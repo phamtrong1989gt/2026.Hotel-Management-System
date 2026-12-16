@@ -11,7 +11,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Trần đọc một lần (A-131 mục 2: giao dịch 200.000, biến động kho 200.000, đơn quét từ khoá 100.000 — `OperationsReportRules.MaxScan*`) là chặn tạm; bỏ khi tổng gom / tìm bỏ dấu chuyển xuống CSDL (cột tính sẵn đã bỏ dấu) · VIBE · BE
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE
 - [ ] Dashboard Gói A — FE: dựng màn thật từ bản mẫu `features/sample/operations-dashboard` theo DTO `GetDashboard` mới (`revenueAllowed` false ⇒ không vẽ khối tiền; trường null có thể bị đường mã hoá bỏ hẳn ⇒ FE coi thiếu = null) · VIBE · FE
-- [ ] Dashboard Gói B (sau Gói A, dev D4): «Khách đến và đi», «Tình trạng phòng», đủ «Cần chú ý» — endpoint `GetOverview`; cần sửa R-15-10-4 hoặc module chủ công bố bộ đếm (ui-design mục 3 dòng 14) · SPEC+BE · R-15-10-32
+- [x] (2026-12-17) Dashboard Gói B (sau Gói A, dev D4): «Khách đến và đi», «Tình trạng phòng», đủ «Cần chú ý» — endpoint `GetOverview`; cần sửa R-15-10-4 hoặc module chủ công bố bộ đếm (ui-design mục 3 dòng 14) · SPEC+BE · R-15-10-32
 - [ ] Lõi: catalog `screens.yaml` chưa cho `status-band` / khối số-theo-mốc (`meta-list`, `chart-card`) ở `analytics-dashboard` — M9 đang khai bằng `detail`; đề xuất thêm vào catalog · LÕI · SPEC
 - [ ] Công thức Doanh thu phòng của `RevenueReportMath` còn khác Dashboard / Báo cáo nhanh (dòng giảm giá cả hoá đơn — decisions #21): dev quyết có thống nhất không · VIBE · BE
 - [ ] Dashboard «Xem chi tiết» không mang khoảng ngày sang báo cáo Doanh thu (chạm module RevenueReport) — review Gói A W2 · VIBE · FE
@@ -21,3 +21,6 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] screens.yaml M9 khai `uses: GetContext` — rà lại, review Gói A G6 · SPEC
 - [ ] (2026-12-16, xem màn thật) Dashboard ẩn tiêu đề trang nên hàng tab nhảy lên khoảng 40px khi chuyển qua lại với 5 báo cáo còn lại (đúng bản mẫu đã chốt) · chờ dev quyết · FE
 - [ ] (2026-12-16, xem màn thật) Biểu đồ 7 ngày: chấm viền nét đứt của ngày «Chưa có số chốt» ở cỡ 8px nhìn như bị gãy · đổi kiểu chấm nếu dev muốn · FE
+- [ ] (2026-12-17, Gói B) «Xem danh sách» ở khối «Khách đến và đi» chưa mang Ngày xem sang báo cáo — báo cáo mở ở ngày hệ thống · VIBE · FE
+- [ ] (2026-12-17, Gói B) Đo số truy vấn / thời gian GetOverview trên dữ liệu thật (ước ~30, CHƯA đo); CountShortcutsAsync và GetStockWarnings tính thừa để lấy một số — chậm thì thêm hàm đếm riêng · VIBE · BE
+- [ ] (2026-12-17, Gói B) Lúc «Làm mới» khi không có việc: thẻ «Cần chú ý» trống tới khi số về (đúng R-15-10-42); ô số Gói A còn giữ ngày cũ khi khối đến / đi đã sang ngày mới — dev muốn khung chờ thì làm · VIBE · FE

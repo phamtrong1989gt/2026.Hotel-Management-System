@@ -1,6 +1,6 @@
-// parts/operations-dashboard.model.ts — KIỂU TRÌNH BÀY của Dashboard quản lý (F-15-10, ui-design.md M9 «Gói A»). DTO máy chủ (GetDashboard) ở `../operations-report.model` — chép đúng BE.
-// GÓI A (đã dựng): dải trạng thái · ô số · 7 ngày · dịch vụ doanh thu cao · 14 đêm · phòng trống đêm mai · «Cần chú ý» (ba nguồn của GetDashboard: khai báo quá hạn · đặt vượt đêm mai · chưa ghi tiền phòng).
-// GÓI B (chưa có — `OperationsReport/GetOverview` chưa tồn tại): Khách đến và đi · Tình trạng phòng · các hàng còn lại của «Cần chú ý». Kiểu của Gói B giữ ở đây cho hai khối đã viết, CHƯA nơi nào dùng.
+// parts/operations-dashboard.model.ts — KIỂU TRÌNH BÀY của Dashboard quản lý (F-15-10, ui-design.md M9, bố cục B). DTO máy chủ (GetDashboard) ở `../operations-report.model`, DTO của GetOverview ở cuối phần Gói B dưới đây — chép đúng BE.
+// GÓI A (GetDashboard): dải trạng thái · ô số · 7 ngày · dịch vụ doanh thu cao · 14 đêm · phòng trống đêm mai · «Cần chú ý» ba nguồn (khai báo quá hạn · đặt vượt đêm mai · chưa ghi tiền phòng).
+// GÓI B (GetOverview — F-15-10 R-15-10-33…43): Khách đến và đi · Tình trạng phòng · các hàng còn lại của «Cần chú ý».
 // Quy ước THIẾU QUYỀN (R-15-10-29, D3): máy chủ quyết bằng `revenueAllowed`; thiếu quyền Doanh thu ⇒ không có số tiền nào. Với bộ đếm Gói B: thuộc tính KHÔNG CÓ (undefined) = thiếu quyền nguồn đó; `null` = nguồn nạp lỗi.
 import type {
   OperationsReportArrivalSummaryDTO, OperationsReportDashboardDTO, OperationsReportDashboardForwardNightDTO, OperationsReportDashboardPreviousDTO, OperationsReportDashboardRevenueDTO,
@@ -42,7 +42,7 @@ export type AttentionKey = 'tomorrow' | 'unassigned' | 'overdueStay' | 'urgentCl
 /** Nơi nút «Đi tới» dẫn đến (màn đích thật, không cuộn trang). */
 export type AttentionGoto = 'roomPlan' | 'nightAudit' | 'shift' | 'hold' | 'roomCharge' | 'declaration' | 'stock' | 'complaint';
 
-// ── Gói B (chưa có endpoint) ──
+// ── Gói B (GET OperationsReport/GetOverview) ──
 
 /** Khách đến (Due in) và đi (Due out) của Ngày xem — cùng công thức `GetArrivalDeparture.summary` (F-15-06), đếm phòng đặt. */
 export interface OverviewMovementDTO { dueIn: OperationsReportArrivalSummaryDTO; dueOut: OperationsReportArrivalSummaryDTO; }
@@ -63,7 +63,7 @@ export interface OverviewRoomMixDTO {
 }
 
 /**
- * Bộ đếm «cần chú ý» (Gói B, kiểm quyền TỪNG nguồn): thiếu thuộc tính = vai trò không có quyền xem nguồn đó (máy chủ bỏ hẳn); null = nguồn đó nạp lỗi (hàng hiện «Chưa tải được»).
+ * Bộ đếm «cần chú ý» (Gói B, kiểm quyền TỪNG nguồn): thiếu thuộc tính = vai trò không có quyền xem nguồn đó (máy chủ bỏ hẳn) — KHÔNG đổi thành null (null = nguồn nạp lỗi; máy chủ hiện lỗi cả lệnh).
  * Nguồn: `unassignedArrivals` · `overdueStays` — Khách đến và đi / phòng-đơn (F-15-06; số MỚI cần BE) · `urgentCleanRooms` — RoomPlan counts (RoomPlanRules.cs:200) · `nightAuditLagDays` —
  * NightAudit/CurrentDate · `openShifts` · `pendingCloseRequests` — Shift · `overdueHolds` — Reservation · khiếu nại — Complaint · kho — Stock (BuildStockAsync).
  */
@@ -79,6 +79,16 @@ export interface OverviewAttentionDTO {
   highComplaints?: number | null;
   stockBelowMinimum?: number | null;
   stockNegative?: number | null;
+}
+
+/** Phản hồi GET GetOverview (F-15-10 Gói B — R-15-10-33). `roomMix` vắng = vai trò không mở được Sơ đồ phòng. */
+export interface OperationsReportOverviewDTO {
+  dataAt: string;
+  systemDate: string;
+  date: string;
+  movement: OverviewMovementDTO;
+  roomMix?: OverviewRoomMixDTO;
+  attention: OverviewAttentionDTO;
 }
 
 // ── Kết quả dựng cho màn (dùng chung các khối) ──
@@ -132,7 +142,7 @@ export interface AttentionResult { items: AttentionItem[]; clear: AttentionKey[]
 
 /**
  * Cách khối «Cần chú ý» nói về phần KHÔNG có việc: `allClear` = tích xanh «Không có việc cần xử lý» (chỉ khi đã kiểm ĐỦ nguồn) · `noData` = khách sạn mới ·
- * `partial` = mới kiểm một phần nguồn (Gói A) ⇒ chỉ được nói đúng phạm vi đã kiểm («Không có: …»).
+ * `partial` = mới kiểm một phần nguồn (lượt đang áp chưa về đủ) ⇒ không tích xanh, không câu sạch nào.
  */
 export interface AttentionSummary { allClear: boolean; noData: boolean; partial: boolean; }
 

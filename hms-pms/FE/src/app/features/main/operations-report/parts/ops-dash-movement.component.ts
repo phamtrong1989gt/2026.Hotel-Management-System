@@ -1,5 +1,5 @@
 // parts/ops-dash-movement.component.ts — KHỐI «Khách đến và đi» của Ngày xem: MỘT hàng cho khách đến, MỘT hàng cho khách đi, mỗi hàng «đã xong / dự kiến» + thanh tiến độ + tách trạng thái.
-// DÙNG Ở GÓI B (chưa nơi nào import): cần `OperationsReport/GetOverview` — chưa có; màn hiện ẨN khối này (decisions #23, không vẽ khung rỗng).
+// Dữ liệu: `movement` của GET `OperationsReport/GetOverview` (R-15-10-34); trang nạp song song với GetDashboard, pha nạp / lỗi riêng.
 // Số đếm theo TỪNG PHÒNG ĐẶT (đúng `GetArrivalDeparture.summary`, F-15-06 R-15-06-10 / 11): Khách đến dự kiến = Booked + In-house + Checked out + No-show, đã nhận phòng = In-house + Checked out;
 // Khách đi dự kiến = In-house + Checked out, đã trả = Checked out.
 // Vòng 4 (S9): chữ nhân viên hiểu — «Ngày dd/MM · đếm theo từng phòng đặt» thay nhãn nội bộ; dòng phụ KHÔNG dùng «In-house» cho nghĩa «đã nhận phòng hôm nay» (dễ nhầm với «Đang ở» của khối Tình trạng phòng):

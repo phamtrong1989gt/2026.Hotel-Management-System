@@ -382,6 +382,7 @@
         "title": "Cần chú ý",
         "none": "Không có việc cần xử lý",
         "clear": "Không có việc ở: {{list}}",
+        "restFailed": "Chưa tải được phần còn lại",
         "goto": "Đi tới",
         "failed": "{{name}}: chưa tải được",
         "overbooked": "Đêm mai đặt vượt {{n}} phòng",
@@ -426,13 +427,7 @@
         "roomCharge": "Chưa ghi tiền phòng của ngày",
         "roomChargeDetail": "ADR và RevPAR chưa tính được cho ngày này",
         "declarationRecords": "{{n}} hồ sơ khai báo lưu trú quá hạn",
-        "declarationRecordsDetail": "Khách Việt Nam {{vn}} · Khách nước ngoài {{foreign}} · Dòng chưa nhập khách {{none}}",
-        "scopeClear": "Không có: {{list}}",
-        "scope": {
-          "tomorrow": "đặt vượt đêm mai",
-          "declaration": "khai báo quá hạn",
-          "roomCharge": "thiếu tiền phòng"
-        }
+        "declarationRecordsDetail": "Khách Việt Nam {{vn}} · Khách nước ngoài {{foreign}} · Dòng chưa nhập khách {{none}}"
       },
       "trend": {
         "title": "Công suất và doanh thu 7 ngày",

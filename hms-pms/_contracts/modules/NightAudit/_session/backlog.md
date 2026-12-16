@@ -47,3 +47,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (soát 2026-12-13, nhỏ) Người không có quyền Detail bấm «Mở chỗ sửa» sang Đặt phòng chỉ thấy danh sách, không có lời báo thiếu quyền · VIBE · FE (Reservation).
 - [x] 2026-12-13 (lượt ShiftCashMovement, commit 5239830): test `night-audit-names` bỏ một dòng kiểm đọc tệp màn danh sách thu chi đã xoá. · VIBE · FE
 - [x] 2026-12-14 (lượt TicketPriceEarlyLate) `PmsModule.cs` chỉ đổi ở khối phụ phí đến sớm / về muộn; khối của module này không đổi · VIBE · BE
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc INightAuditService.GetCurrentDate (LagDays) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.

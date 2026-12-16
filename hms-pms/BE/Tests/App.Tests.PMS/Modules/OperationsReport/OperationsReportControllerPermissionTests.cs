@@ -22,6 +22,7 @@ public sealed class OperationsReportControllerPermissionTests
         ["GetDailyFlash"] = "Index",
         ["GetStock"] = "Index",
         ["GetDashboard"] = "Index",
+        ["GetOverview"] = "Index",
         ["GetInternalControl"] = "Index",
         ["GetDepositDetail"] = "Detail",
         ["GetCityLedgerDetail"] = "Detail",

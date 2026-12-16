@@ -1,7 +1,7 @@
 // =============================================================================
 // operations-report-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module Báo cáo vận hành #47: NỐI DÂY giữa component / mẫu HTML / service / route / i18n và hàm thuần,
 // đối chiếu MÃ BE thật (OperationsReportController, DTO / Query / Command OperationsReport*, OperationsReportRules, enum Domain) và spec (api.yaml, screens.yaml, script sso-112):
-//   (1) service ↔ api.yaml + controller: đủ 16 endpoint, Xuất lấy blob + lỗi thô, In qua mutation pipe, KHÔNG create / edit / delete / import;
+//   (1) service ↔ api.yaml + controller: đủ 17 endpoint, Xuất lấy blob + lỗi thô, In qua mutation pipe, KHÔNG create / edit / delete / import;
 //   (2) quyền: controller = Index · Detail · Export · Print = OPERATIONS_REPORT_ROLE_ACTIONS = script sso-112; hộp chi tiết gắn Detail; Xuất / In gắn Export / Print; Dashboard không Xuất / In;
 //   (3) route `operations-report` = RouterLink sso-112; 6 route ↔ 6 tab ↔ component có thật; (4) DTO / enum FE = BE; khoá tham số GET ⊂ thuộc tính Query BE (lessons #23); thân Xuất = OutputCommand;
 //   danh sách của Query / Command BE gắn binder dấu phẩy (A-131 mục 1 — FE gửi «1,2»); (5) cột: khoá ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; Ghi chú biến động KHÔNG vào bản in;
@@ -39,8 +39,8 @@ function csProps(rel) {
   return props;
 }
 /** Trường của một interface TS trong model FE. */
-function tsFields(name) {
-  const text = src('operations-report.model.ts');
+function tsFields(name, file = 'operations-report.model.ts') {
+  const text = src(file);
   const m = new RegExp(`export interface ${name}(?:<\\w+>)?\\s*\\{([^\\n{}]*)\\}\\s*$`, 'm').exec(text)
     ?? new RegExp(`export interface ${name}(?:<\\w+>)?\\s*\\{\\n([\\s\\S]*?)\\n\\}`).exec(text);
   assert.ok(m, `thiếu interface ${name}`);
@@ -60,13 +60,13 @@ const en = () => JSON.parse(read('i18n/en.json'));
 const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v ? flat(v, `${p}${k}.`) : [`${p}${k}`]));
 const get = (o, key) => key.split('.').reduce((a, k) => (a && typeof a === 'object' ? a[k] : undefined), o);
 
-test('service ↔ api.yaml + controller: đủ 16 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
+test('service ↔ api.yaml + controller: đủ 17 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
   const svc = src('operations-report.service.ts');
   const api = readFileSync(join(SPEC, 'api.yaml'), 'utf8');
   const ctl = beFile('Controllers/OperationsReportController.cs');
   const apiRoutes = [...api.matchAll(/^\s+route:\s*(\w+)/gm)].map((x) => x[1]);
   const ctlRoutes = [...ctl.matchAll(/\[Http(?:Get|Post)\("(\w+)"\)\]/g)].map((x) => x[1]);
-  assert.equal(apiRoutes.length, 16);
+  assert.equal(apiRoutes.length, 17);
   assert.deepEqual([...ctlRoutes].sort(), [...apiRoutes].sort(), 'controller = api.yaml');
   for (const r of apiRoutes) assert.match(svc, new RegExp(`['"]/${r}['"]`), `service gọi ${r}`);
   assert.match(svc, /'\/api\/main\/OperationsReport'/);
@@ -125,6 +125,10 @@ test('DTO FE = DTO BE (đủ trường); enum FE = BE; khoá GET ⊂ Query BE (l
     const be = csProps(join(dtoDir, `OperationsReport${name}.cs`)).sort();
     const fe = tsFields(`OperationsReport${name}`).sort();
     assert.deepEqual(fe, be, `OperationsReport${name}`);
+  }
+  // Gói B (GetOverview): model của khối nằm ở parts/operations-dashboard.model.ts, tên FE bắt đầu bằng «Overview».
+  for (const [be, fe] of [['OverviewDTO', 'OperationsReportOverviewDTO'], ['MovementDTO', 'OverviewMovementDTO'], ['RoomMixDTO', 'OverviewRoomMixDTO'], ['AttentionDTO', 'OverviewAttentionDTO']]) {
+    assert.deepEqual(tsFields(fe, join('parts', 'operations-dashboard.model.ts')).sort(), csProps(join(dtoDir, `OperationsReport${be}.cs`)).sort(), fe);
   }
   assert.deepEqual(tsFields('OperationsReportOutputCommand').sort(), csProps(join('Application', 'Command', 'OperationsReportOutputCommand.cs')).sort());
   const enumValues = (rel, name) => {

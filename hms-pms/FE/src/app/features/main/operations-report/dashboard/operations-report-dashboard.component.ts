@@ -1,7 +1,8 @@
 // dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md «Gói A», bố cục B). Route `operations-report/dashboard`.
 // TỰ NẠP khi mở màn (R-15-10-6 — ngoại lệ C13), sau khi đổi khách sạn, khi đổi Ngày xem và khi «Đặt lại bộ lọc» (huỷ lượt đang bay); nút «Làm mới» thay cho «Xem»; KHÔNG Xuất / In / nhật ký (R-15-10-23). Hàng lọc một dòng: Ngày xem (mặc định D, ≤ D).
-// Trang đọc từ trên xuống: tab báo cáo → hàng lọc → dải trạng thái → ô số → [7 ngày · dịch vụ doanh thu cao] cạnh ray «Cần chú ý» → 14 đêm tới · phòng trống đêm mai. Tiêu đề trang ẩn (luật lõi U21).
-// MỘT lệnh đọc `GetDashboard` cho mọi khối ⇒ lỗi là lỗi cả trang (không số nào — UI-15-10-6). Gói B (Khách đến và đi · Tình trạng phòng · hàng còn lại của «Cần chú ý») chưa có endpoint ⇒ ẨN, không khung trống.
+// Trang đọc từ trên xuống: tab báo cáo → hàng lọc → dải trạng thái → ô số → [khách đến và đi · tình trạng phòng / 7 ngày · dịch vụ doanh thu cao] cạnh ray «Cần chú ý» → 14 đêm tới · phòng trống đêm mai. Tiêu đề trang ẩn (luật lõi U21).
+// HAI lệnh đọc độc lập chạy song song (R-15-10-43): `GetDashboard` (số liệu) và `GetOverview` (Khách đến và đi · Tình trạng phòng · bộ đếm «Cần chú ý»). Mỗi lệnh một pha nạp / lỗi riêng: lệnh nào lỗi thì
+// CHỈ khối của lệnh đó báo lỗi + «Thử lại» gọi lại đúng lệnh đó (R-15-10-20, 42); không nạp được ngữ cảnh mới lỗi cả trang.
 // TIỀN theo `revenueAllowed` CỦA MÁY CHỦ (R-15-10-29), không theo quyền suy ở client. NẠP MƯỢT: vẽ ngay bản đã lưu (tài khoản + khách sạn + vai trò + Ngày xem + ngày hệ thống; bản lưu còn phải qua quyền Doanh thu đang có)
 // rồi thay bằng phản hồi; lần đầu chưa có bản lưu thì khung xương trễ (`LoadGate`, stable-load.util) để API nhanh không nháy.
 
@@ -17,18 +18,21 @@ import { OperationsReportService } from '../operations-report.service';
 import { OperationsReportKey, buildQuery, mustStop } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
 import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
-import type { AttentionGoto, DashDetailTarget, DashPermissions, DashPhase } from '../parts/operations-dashboard.model';
+import type { AttentionGoto, DashDetailTarget, DashPermissions, DashPhase, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
 import { ATTENTION_ROUTES, hasActivity } from '../parts/operations-dashboard.util';
-import { dashboardCacheOwner, moneyAwaited, normalizeDashboard, shouldReloadDay } from '../parts/operations-dashboard-data.util';
+import { dashboardCacheOwner, moneyAwaited, normalizeDashboard, normalizeOverview, shouldReloadDay } from '../parts/operations-dashboard-data.util';
 import { OpsDashAttentionComponent } from '../parts/ops-dash-attention.component';
 import { OpsDashFilterComponent } from '../parts/ops-dash-filter.component';
 import { OpsDashForwardComponent } from '../parts/ops-dash-forward.component';
 import { OpsDashKpiRowComponent } from '../parts/ops-dash-kpi-row.component';
+import { OpsDashMovementComponent } from '../parts/ops-dash-movement.component';
+import { OpsDashRoomMixComponent } from '../parts/ops-dash-room-mix.component';
 import { OpsDashStatusBandComponent } from '../parts/ops-dash-status-band.component';
 import { OpsDashTomorrowComponent } from '../parts/ops-dash-tomorrow.component';
 import { OpsDashTopServicesComponent } from '../parts/ops-dash-top-services.component';
 import { OpsDashTrendComponent } from '../parts/ops-dash-trend.component';
 import { OperationsReportDashboardSnapshot } from './operations-report-dashboard.snapshot';
+import { OperationsReportOverviewSnapshot } from './operations-report-overview.snapshot';
 
 /** Đoạn route của báo cáo #46 ứng với nút «Xem chi tiết» của từng ô. */
 const REVENUE_SEGMENTS: Record<DashDetailTarget, string> = { occupancy: '', adr: 'adr', revpar: 'revpar', revenue: 'service-revenue' };
@@ -41,7 +45,7 @@ const NO_PERMISSIONS: DashPermissions = { revenue: false, declaration: false, ni
   styleUrl: './operations-report-dashboard.component.scss',
   imports: [
     SharedModule, GEmptyStateComponent, GErrorStateComponent, OperationsReportTabsComponent, OpsDashFilterComponent, OpsDashStatusBandComponent, OpsDashKpiRowComponent,
-    OpsDashAttentionComponent, OpsDashTrendComponent, OpsDashTopServicesComponent, OpsDashForwardComponent, OpsDashTomorrowComponent,
+    OpsDashAttentionComponent, OpsDashMovementComponent, OpsDashRoomMixComponent, OpsDashTrendComponent, OpsDashTopServicesComponent, OpsDashForwardComponent, OpsDashTomorrowComponent,
   ],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -62,11 +66,24 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
   private readonly gate = new LoadGate(() => this.cdr.markForCheck());
   private readonly savedStore: OperationsReportDashboardSnapshot;
 
+  /** Phần GetOverview đang giữ (bản đã lưu hoặc phản hồi mới nhất), đã chuẩn hoá; pha nạp / lỗi RIÊNG (R-15-10-43). */
+  overview: OperationsReportOverviewDTO | null = null;
+  overviewFailed = false;
+  /** Lượt GetOverview ĐANG ÁP đã về thành công — bản đã lưu / số của lượt trước còn trên màn KHÔNG tính (R-15-10-42). */
+  overviewFresh = false;
+  /** Ngày xem mà phần GetOverview đang giữ được đọc cho (theo ngày YÊU CẦU) — «Khách đến và đi» không vẽ số của ngày khác. */
+  private overviewFor: string | null = null;
+  private overviewSub?: Subscription;
+  private overviewPainted = false;
+  private readonly overviewGate = new LoadGate(() => this.cdr.markForCheck());
+  private readonly overviewStore: OperationsReportOverviewSnapshot;
+
   /** Lấy kho bản lưu của Dashboard và hẹn huỷ đồng hồ khung xương khi trang đóng. */
   constructor(injector: Injector) {
     super(injector);
     this.savedStore = injector.get(OperationsReportDashboardSnapshot);
-    injector.get(DestroyRef).onDestroy(() => this.gate.dispose());
+    this.overviewStore = injector.get(OperationsReportOverviewSnapshot);
+    injector.get(DestroyRef).onDestroy(() => { this.gate.dispose(); this.overviewGate.dispose(); });
   }
 
   /** Báo cáo của trang (Dashboard — không có `EOperationsReportKind`). */
@@ -77,14 +94,14 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
 
   /** Nạp ngữ cảnh: bật khung xương trễ từ đây (lượt đọc Dashboard chạy ngay sau). */
   protected override loadContext(keepFilter: boolean): void {
-    if (!keepFilter) this.gate.start();
+    if (!keepFilter) { this.gate.start(); this.overviewGate.start(); }
     super.loadContext(keepFilter);
   }
 
   /** TỰ NẠP sau khi có ngữ cảnh (R-15-10-6) — chỉ khi khách sạn có D (không thì khoá «Làm mới»). */
   protected override afterContext(_ctx: OperationsReportContextDTO): void {
     if (!this.viewBlockKey) this.view();
-    else this.gate.stop();
+    else { this.gate.stop(); this.overviewGate.stop(); }
     this.can = this.permissions();
   }
 
@@ -108,17 +125,30 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     this.report = null;
     this.reportLoading = false;
     this.painted = false;
+    this.overviewSub?.unsubscribe();
+    this.overview = null;
+    this.overviewFailed = false;
+    this.overviewFresh = false;
+    this.overviewFor = null;
+    this.overviewPainted = false;
     this.can = NO_PERMISSIONS;
     this.gate.stop();
+    this.overviewGate.stop();
+  }
+
+  /** «Làm mới»: đọc HAI phần của Ngày xem song song (mỗi phần huỷ lượt cũ của nó). */
+  protected override onView(): void {
+    const applied = this.applied!;
+    this.loadDashboard(applied);
+    this.loadOverview(applied);
   }
 
   /**
-   * «Làm mới»: GET GetDashboard của Ngày xem. Trước đó vẽ ngay bản đã lưu của đúng Ngày xem (nếu màn chưa hiện ngày đó); đang hiện số thì giữ nguyên bố cục khi nạp lại.
+   * GET GetDashboard của Ngày xem. Trước đó vẽ ngay bản đã lưu của đúng Ngày xem (nếu màn chưa hiện ngày đó); đang hiện số thì giữ nguyên bố cục khi nạp lại.
    * Lỗi ⇒ KHÔNG số nào (UI-15-10-6) và bỏ bản lưu. Kết quả của lượt cũ / khách sạn cũ bị bỏ (`mustStop`).
    */
-  protected override onView(): void {
+  private loadDashboard(applied: OperationsReportFilter): void {
     this.reportSub?.unsubscribe();
-    const applied = this.applied!;
     const gen = this.generation;
     const turn = this.turn;
     if (this.report?.date !== applied.date) {
@@ -147,25 +177,97 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     });
   }
 
+  /**
+   * GET GetOverview của Ngày xem — cùng cách với GetDashboard (bản đã lưu vẽ ngay, giữ số cũ khi nạp lại, bỏ lượt cũ) nhưng pha nạp / lỗi RIÊNG; lỗi ⇒ bỏ số và bản lưu (R-15-10-42, 43).
+   */
+  private loadOverview(applied: OperationsReportFilter): void {
+    this.overviewSub?.unsubscribe();
+    const gen = this.generation;
+    const turn = this.turn;
+    const day = applied.date ?? this.systemDate;
+    if (this.overview?.date !== applied.date) {
+      const saved = normalizeOverview(this.overviewStore.read(this.cacheOwner(applied.date, this.systemDate)), this.permissions());
+      if (saved) { this.overview = saved; this.overviewFor = day; }
+    }
+    this.overviewPainted = !!this.overview;
+    this.overviewFailed = false;
+    this.overviewFresh = false;
+    this.overviewGate.start();
+    this.overviewSub = this.service.overview(buildQuery('dashboard', applied, 1, this.defaultPageSize)).subscribe({
+      next: (res) => {
+        if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
+        const outcome = this.responseAdapter.mutation(res);
+        this.overview = normalizeOverview(outcome.ok ? this.responseAdapter.payload<OperationsReportOverviewDTO>(res) : null);
+        this.overviewFor = day;
+        this.overviewFresh = !!this.overview;
+        this.overviewFailed = !this.overview;
+        this.overviewStore.save(this.cacheOwner(this.overview?.date ?? applied.date, this.overview?.systemDate ?? this.systemDate), this.overview);
+        this.finishOverview();
+      },
+      error: () => {
+        if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
+        this.overview = null;
+        this.overviewFailed = true;
+        this.overviewStore.save(this.cacheOwner(applied.date, this.systemDate), null);
+        this.finishOverview();
+      },
+    });
+  }
+
+  /** «Thử lại» của khối lấy số từ GetDashboard: chỉ đọc lại lệnh đó (R-15-10-20). */
+  override retry(): void {
+    if (!this.applied) return;
+    this.failedMessage = '';
+    this.loadDashboard(this.applied);
+  }
+
+  /** «Thử lại» của khối lấy số từ GetOverview. */
+  retryOverview(): void {
+    if (this.applied) this.loadOverview(this.applied);
+  }
+
+  /** Phần GetOverview đang VẼ (cùng luật giữ khung xương với `dashboardData`). */
+  get overviewData(): OperationsReportOverviewDTO | null { return this.overviewPainted || !this.overviewGate.pending ? this.overview : null; }
+
+  /** Pha của các khối lấy số từ GetOverview. */
+  get overviewPhase(): DashPhase { return this.overviewFailed ? 'error' : this.overviewData ? 'ready' : this.overviewGate.shown ? 'loading' : 'pending'; }
+
+  /** Phần vẽ cho «Khách đến và đi» (số theo Ngày xem): chỉ khi số đang giữ là của đúng ngày đang áp (R-15-10-43). Tình trạng phòng và bộ đếm không theo Ngày xem nên giữ số cũ. */
+  get movementData(): OperationsReportOverviewDTO | null { return this.overviewFor === (this.applied?.date ?? this.systemDate) ? this.overviewData : null; }
+
+  /** Pha của «Khách đến và đi»: đang giữ số của ngày khác ⇒ chờ (khung xương trễ) tới khi lượt này về. */
+  get movementPhase(): DashPhase { return this.overviewFailed ? 'error' : this.movementData ? 'ready' : this.overviewGate.shown ? 'loading' : 'pending'; }
+
+  /** «Cần chú ý» chỉ được khẳng định sạch khi CẢ HAI lệnh của lượt đang áp đã về và số của GetOverview đang được vẽ (R-15-10-42). */
+  get attentionFresh(): boolean { return this.overviewFresh && !!this.overviewData && !this.reportLoading; }
+
+  /** Vẽ «Tình trạng phòng»? Đã có phản hồi ⇒ theo máy chủ (vắng = không quyền); chưa có ⇒ theo quyền Sơ đồ phòng đang có để bố cục không nhảy. */
+  get showRoomMix(): boolean { return this.overviewData ? !!this.overviewData.roomMix : this.can.roomPlan; }
+
+  /** Pha của «Cần chú ý»: GetDashboard lỗi thì khối vẫn vẽ (hàng «chưa tải được» + phần GetOverview). */
+  get attentionPhase(): DashPhase { return this.failed ? 'ready' : this.blockPhase; }
+
   /** Số đang VẼ: lượt đầu giữ khung xương cho đủ thời gian tối thiểu; đã có số trên màn thì vẽ luôn. */
   get dashboardData(): OperationsReportDashboardDTO | null { return this.painted || !this.gate.pending ? this.report : null; }
 
-  /** Pha chung của các khối (một lệnh đọc). */
-  get blockPhase(): DashPhase { return this.dashboardData ? 'ready' : this.gate.shown ? 'loading' : 'pending'; }
+  /** Pha chung của các khối lấy số từ GetDashboard. */
+  get blockPhase(): DashPhase { return this.failed ? 'error' : this.dashboardData ? 'ready' : this.gate.shown ? 'loading' : 'pending'; }
 
   /**
    * Pha của hai khối vẽ tiền (7 ngày · Dịch vụ doanh thu cao): bản đọc lại từ sessionStorage không mang số tiền ⇒ còn đang đọc thì để khung chờ, KHÔNG vẽ cột 0 / «không có dịch vụ».
    */
   get trendPhase(): DashPhase { return this.moneyPhase('trend'); }
+  /** Pha của «Dịch vụ doanh thu cao» — cùng luật khối vẽ tiền như trên. */
   get topServicesPhase(): DashPhase { return this.moneyPhase('topServices'); }
 
+  /** Pha của một khối vẽ tiền: số tiền của khối chưa về thì giữ khung chờ, còn lại theo pha chung của khối. */
   private moneyPhase(block: 'trend' | 'topServices'): DashPhase {
     if (!moneyAwaited(this.dashboardData, this.reportLoading, block)) return this.blockPhase;
     return this.gate.shown ? 'loading' : 'pending';
   }
 
-  /** Vạch tiến trình khi nạp lại trên số đã có (chỉ khi lượt đọc chậm quá ngưỡng trễ). */
-  get refreshing(): boolean { return this.painted && this.gate.shown; }
+  /** Vạch tiến trình khi nạp lại trên số đã có (chỉ khi lượt đọc của một trong hai phần chậm quá ngưỡng trễ). */
+  get refreshing(): boolean { return (this.painted && this.gate.shown) || (this.overviewPainted && this.overviewGate.shown); }
 
   /**
    * Vẽ khối tiền? Đã có số ⇒ theo `revenueAllowed` của máy chủ. Chưa có số (khung nạp, mọi ô «—») ⇒ giữ chỗ theo quyền Doanh thu đang có để bố cục không nhảy —
@@ -217,6 +319,11 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     this.view();
   }
 
+  /** «Xem danh sách» của «Khách đến và đi»: sang báo cáo Khách đến và đi (chỉ điều hướng). */
+  openArrivals(): void {
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'operations-report', 'arrival-departure']);
+  }
+
   /** «Thử lại» sau lỗi nạp ngữ cảnh khách sạn. */
   retryContext(): void { this.loadContext(false); }
 
@@ -249,10 +356,16 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     return dashboardCacheOwner(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, this.roleContext.currentRoleCodePath, date, systemDate);
   }
 
-  /** Kết thúc một lượt đọc (được hay lỗi): tắt cờ đang nạp, dừng khung xương và vẽ lại. */
+  /** Kết thúc một lượt GetDashboard (được hay lỗi): tắt cờ đang nạp, dừng khung xương và vẽ lại. */
   private finishLoading(): void {
     this.reportLoading = false;
     this.gate.stop();
+    this.cdr.markForCheck();
+  }
+
+  /** Kết thúc một lượt GetOverview (được hay lỗi). */
+  private finishOverview(): void {
+    this.overviewGate.stop();
     this.cdr.markForCheck();
   }
 }

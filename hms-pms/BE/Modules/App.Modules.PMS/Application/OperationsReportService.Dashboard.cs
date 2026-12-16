@@ -12,17 +12,27 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class OperationsReportService
 {
+    /// <summary>
+    /// Hàm làm gì: chọn Ngày xem của Dashboard (R-15-10-6, 18) — MỘT luật cho GetDashboard và GetOverview (R-15-10-33). Tham số: ngày gửi lên (trống = D), ngày hệ thống D.
+    /// Trả về: ngày (phần ngày). Ném: ngoài miền ngày ⇒ DATE_INVALID; sau D ⇒ DATE_AFTER_SYSTEM. Tác dụng phụ: không.
+    /// </summary>
+    internal static DateTime ResolveViewDay(DateTime? date, DateTime systemDate)
+    {
+        var day = (date ?? systemDate).Date;
+        // Dưới mốc này ngày liền trước / 7 ngày tới X ra ngoài miền ngày (AddDays ném lỗi) ⇒ ngày sai, không đọc gì (R-15-10-6).
+        if (day < DateTime.MinValue.AddDays(OperationsReportRules.DashboardTrendDays - 1))
+            throw new OperationsReportException(OperationsReportRules.CodeDateInvalid, OperationsReportRules.MsgDayInvalid, "Date");
+        if (day > systemDate)
+            throw new OperationsReportException(OperationsReportRules.CodeDateAfterSystem, OperationsReportRules.MsgDayAfterSystem(systemDate), "Date");
+        return day;
+    }
+
     /// <inheritdoc />
     public Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard(OperationsReportDayQuery query, bool revenueAllowed, CancellationToken ct = default)
         => RunAsync("GetDashboard", async token =>
         {
             var systemDate = await RequireSystemDateAsync(token);
-            var day = (query.Date ?? systemDate).Date;
-            // Dưới mốc này ngày liền trước / 7 ngày tới X ra ngoài miền ngày (AddDays ném lỗi) ⇒ ngày sai, không đọc gì (R-15-10-6).
-            if (day < DateTime.MinValue.AddDays(OperationsReportRules.DashboardTrendDays - 1))
-                throw new OperationsReportException(OperationsReportRules.CodeDateInvalid, OperationsReportRules.MsgDayInvalid, "Date");
-            if (day > systemDate)
-                throw new OperationsReportException(OperationsReportRules.CodeDateAfterSystem, OperationsReportRules.MsgDayAfterSystem(systemDate), "Date");
+            var day = ResolveViewDay(query.Date, systemDate);
             var dataAt = Now();
             var previousDay = day.AddDays(-1);
             var monthStart = new DateTime(day.Year, day.Month, 1);

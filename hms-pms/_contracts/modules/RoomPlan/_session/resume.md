@@ -25,6 +25,7 @@
 - VIBE 2026-12-04 (spec + FE, chưa ghi history — điều phối ghi): decisions #11 ĐỔI = đã chốt — giá tay M5 cần `Reservation/SetManualPrice` (máy chủ chặn MANUAL_PRICE_FORBIDDEN; FE ẩn ô khi thiếu quyền, lỗi về ⇒ câu i18n dưới công tắc); test room-plan util + wiring 25 ca.
 
 ## Việc kế tiếp
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IRoomPlanService.GetSummary (Counts, gồm UrgentClean) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - (2026-12-10, từ Reservation) `room-plan-create.test.mjs` có thể treo khi chạy gộp — xem [backlog.md](backlog.md) mục cuối.
 - **2026-12-10 (dev #23–#25, ĐÃ commit `be45654`, đã lên origin; dev duyệt giao diện):** Bảng phòng cuộn trong khung ở cả hai chế độ · Chế độ gọn mọi tầng cùng bộ cột cố định · hai hộp Tạo đơn: hàng đối tác 2 ô. Còn: ui-snap chưa đăng nhập được (cần tài khoản thử mới); test `room-plan-create` thỉnh thoảng treo khi chạy chung (backlog).
 - **2026-12-10 (dev #22, ui-design 0b / mục 11.4; ĐÃ commit `44ceb6e`, đã lên origin):** hộp Chi tiết phòng — ba thẻ (đơn · Khoá phòng · Vị trí) từ `ct-info table bordered` sang `inline` (hết bảng viền lồng thẻ viền); thẻ Buồng phòng GIỮ dựng tay (cần lõi: giữ xuống dòng + chip xuống dòng — backlog). Rà độc lập PASS-WITH-WARN. **DEV xem trên màn thật** (ui-snap không đăng nhập được — cần tài khoản thử mới); `labelWidth` khoá 136px + chiều cao là ước tính; chờ dev quyết dòng «Lý do» khoá cho trọn hàng (backlog).

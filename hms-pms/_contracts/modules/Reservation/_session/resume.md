@@ -27,6 +27,7 @@
 - ĐỢT 4 (A-137, 2026-12-01, lượt `spec,be`): khung lô F-06-11 / 12 / 13 (+11 endpoint, 52 tổng); migration cột BatchOperation* + sso-117 (CHƯA chạy); FE lượt sau.
 
 ## Việc kế tiếp
+- (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IReservationService.GetOverdueHoldCount + chip «Chưa xếp» của CountShortcutsAsync của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Hội trường «Không lưu trú» (A-190, A-193, 2026-12-14): đã có mã, gồm chặn Đổi loại phòng khác kiểu (R-06-04-34). Khởi động lại API bản mới; CSDL khác chạy `scripts/sql/2026-12-14_room-type-khong-luu-tru.sql` TRƯỚC API; bấm thử khi có loại phòng hội trường.
 - PHỤ PHÍ THU TẠI CHỖ (2026-12-13, #164, #165): đã vào hộp Check-out / Check-in (`reservation/surcharge/`), đã thử trên màn thật; #165 phí đến sớm KHÔNG còn khoá giờ trả — API 5701 đã khởi động lại, đã thử màn thật (check-out 11:30 lưu đúng; phí về muộn vẫn khoá). Còn lại trên CSDL dev: đơn thử BK-2026-00010 (Checked out, 1.200.000 tiền phòng + chuyển khoản, Folio đóng sổ).
 - (2026-12-11, #157) Tab «Lịch sử» ĐÃ có mục «Tiền», CHƯA commit, API 5701 đã khởi động lại. Mục Tiền chỉ cần quyền xem đơn (dev chọn 2026-12-11) — bản này CHỜ khởi động lại API 5701.
