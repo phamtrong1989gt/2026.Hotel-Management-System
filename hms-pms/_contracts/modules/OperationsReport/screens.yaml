@@ -2,7 +2,7 @@
 # NGUỒN: F-15-05 / 06 / 07 / 09 / 10 / 12 mục «Giao diện» (M1–M10; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-128)».
 # MỘT route FE `operations-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành»), sáu báo cáo + Dashboard chọn bằng thanh chọn báo cáo trên đầu trang. Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
 # mở màn KHÔNG tự chạy («Chọn khách sạn và bộ lọc rồi bấm Xem») — TRỪ Dashboard tự nạp (R-15-10-6), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng.
-# DEV CHỐT 3: Dashboard HOÃN UI/UX — dùng control / lưới có sẵn của lõi, KHÔNG CSS riêng; khai bằng khuôn analytics-dashboard (thẻ số + bảng chỉ đọc). FE ở lượt 2.
+# Dashboard (M9): thay «DEV CHỐT 3 — hoãn UI/UX» bằng bản thiết kế dev chốt 2026-12-16 (modules/OperationsReport/ui-design.md — có biểu đồ ECharts, CSS nhỏ bằng token).
 module: OperationsReport
 
 screenCount: 10
@@ -152,22 +152,65 @@ screens:
           - { field: maximumInventory }
           - { field: levelLabel }
 
-  # ─── M9 Dashboard (F-15-10): Ngày xem (mặc định D, tự nạp, nút Làm mới); bốn thẻ chỉ số + thẻ Khai báo quá hạn + bảng phòng trống ngày mai theo loại phòng. Xem chi tiết ⇒ #46 RevenueReport.
+  # ─── M9 Dashboard (F-15-10 — Gói A; dev chốt UI 2026-12-16, bố cục B; ui-design.md mục 2.1 / 4): hàng lọc gọn (Ngày xem, mặc định D, tự nạp) · nhãn trạng thái số liệu ở cuối hàng lọc · ô chỉ số · biểu đồ 7 ngày + dịch vụ doanh thu cao +
+  # «Cần chú ý» · biểu đồ 14 đêm + bảng phòng trống đêm mai. MỘT lệnh GetDashboard; thiếu quyền RevenueReport/Index ⇒ máy chủ không gửi số tiền nào, cờ revenueAllowed = false (R-15-10-29) ⇒ FE bỏ ô / cột / khối tiền.
+  # Từ vựng catalog của analytics-dashboard KHÔNG có status-band (chỉ ops-config-page), meta-list, thẻ ghép: nhãn trạng thái và «Cần chú ý» khai bằng khối detail (phương án gần nhất); FE vẽ g-badge cuối hàng lọc và g-meta-list theo ui-design.
+  # KHÔNG khai title ở khối (title mở MỘT TAB): tiêu đề thẻ ghi ở chú thích. Gói B (Khách đến và đi · Tình trạng phòng · «Cần chú ý» đầy đủ) CHƯA khai — R-15-10-32.
   - name: OperationsDashboard
     type: analytics-dashboard
-    ui: { goal: "Nhìn nhanh tỷ lệ lấp đầy, ADR, RevPAR, phòng còn bán được đêm mai và khai báo lưu trú quá hạn của khách sạn.", emphasis: [occupancyPercent, tomorrowFree] }
+    ui: { goal: "Nhìn nhanh công suất, ADR, RevPAR, tổng doanh thu, xu hướng, phòng đã đặt các đêm tới và việc cần chú ý của khách sạn.", emphasis: [occupancyPercent, revenue] }
     uses: [GetContext, GetDashboard]
     nodes:
+      # Hàng lọc gọn (một dòng)
+      - kind: form
+        name: filter
+        nodes:
+          - [ { field: date } ]
+      # Nhãn trạng thái số liệu (FE: g-badge cuối hàng lọc — Đã chốt xanh · Tạm tính trung tính · Chưa có số chốt vàng)
       - kind: detail
         dto: OperationsReportDashboardDTO
-        uses: [GetContext, GetDashboard]
+        uses: [GetDashboard]
         nodes:
-          - [ { field: date }, { field: dataState }, { field: stateNote } ]
-          - [ { field: occupancyPercent }, { field: monthOccupancyPercent }, { field: adr }, { field: monthAdr } ]
-          - [ { field: revpar }, { field: monthRevpar }, { field: tomorrowFree } ]
-          - [ { field: overdueTotal }, { field: overdueVietnam }, { field: overdueForeign }, { field: overdueNoGuest } ]
+          - [ { field: dataState }, { field: stateNote }, { field: date } ]
+          - [ { field: dataAt }, { field: systemDate } ]
+          - [ { field: roomRevenueMissing }, { field: roomDayNotConfigured }, { field: revenueAllowed } ]
+      # Ô chỉ số: Công suất · ADR · RevPAR · Tổng doanh thu (thiếu quyền Doanh thu: Công suất · Phòng trống đêm mai); so ngày trước chỉ khi hai ngày Đã chốt (R-15-10-25)
+      - kind: stat-card
+        dto: OperationsReportDashboardDTO
+        uses: [GetDashboard]
+        nodes:
+          - [ { field: occupancyPercent }, { field: sold }, { field: available }, { field: excludedRooms }, { field: monthOccupancyPercent } ]
+          - [ { field: adr }, { field: monthAdr }, { field: revpar }, { field: monthRevpar }, { field: monthUntilPrevious } ]
+          - [ { field: revenue }, { field: previous }, { field: tomorrowFree } ]
+      # «Công suất và doanh thu 7 ngày» (cột doanh thu + đường công suất; thiếu quyền Doanh thu: chỉ đường công suất, trải trọn bề ngang)
+      - kind: chart
+        chartType: bar
+        dto: OperationsReportDashboardTrendDayDTO
+        uses: [GetDashboard]
+        nodes:
+          - [ { field: revenue }, { field: occupancyPercent } ]
+      # «Dịch vụ doanh thu cao» (tối đa 5; không mã trên màn; không vẽ khi thiếu quyền Doanh thu)
       - kind: readonly-table
-        title: "Phòng trống đêm mai theo loại phòng"
+        dto: OperationsReportTopServiceDTO
+        uses: [GetDashboard]
+        columns:
+          - { field: name }
+          - { field: total }
+      # «Cần chú ý» (FE: g-meta-list): Đặt vượt đêm mai (tomorrowRows.overbooked) · Chưa ghi tiền phòng (chỉ khi Ngày xem = ngày hệ thống và đã cấu hình ROOM_DAY) · Khai báo quá hạn (R-15-10-31)
+      - kind: detail
+        dto: OperationsReportDashboardDTO
+        uses: [GetDashboard]
+        nodes:
+          - [ { field: overdueTotal }, { field: overdueVietnam }, { field: overdueForeign }, { field: overdueNoGuest } ]
+      # «Phòng đã đặt 14 đêm tới» (từ D+1): đã giữ (heldRooms − overbooked) · còn trống (freeRooms) · vượt (overbooked); máy chủ tính trống / vượt theo từng loại phòng
+      - kind: chart
+        chartType: bar
+        dto: OperationsReportDashboardForwardNightDTO
+        uses: [GetDashboard]
+        nodes:
+          - [ { field: heldRooms }, { field: totalRooms }, { field: freeRooms }, { field: overbooked } ]
+      # «Phòng trống đêm mai theo loại phòng»
+      - kind: readonly-table
         dto: OperationsReportTomorrowRowDTO
         uses: [GetDashboard]
         columns:

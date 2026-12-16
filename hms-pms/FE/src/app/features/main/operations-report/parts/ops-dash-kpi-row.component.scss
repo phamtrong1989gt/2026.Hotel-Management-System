@@ -1,0 +1,28 @@
+// ops-dash-kpi-row.component.scss — thân ô chỉ số xếp dọc đều khoảng cách; mũi tên cùng hàng với chữ; chân ô (liên kết) ghim xuống đáy; icon ⓘ chú giải trong dải tiêu đề. Token lõi.
+.opsd-kpi__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-1);
+  flex: 1 1 auto;   // thân lấp hết chiều cao ô (ô cao bằng nhau do lưới) ⇒ phần thừa nằm GIỮA nội dung và liên kết, không nằm dưới liên kết
+}
+
+.opsd-kpi__body > p { margin: 0; }
+
+.opsd-kpi__delta {
+  gap: var(--g-space-1);
+  color: var(--g-color-on-surface);   // trung tính: tăng hay giảm chưa chắc tốt hay xấu, màu chỉ dành cho cảnh báo
+  flex-wrap: nowrap;   // vòng 5: câu so sánh dài («Giảm 5,0 điểm % so với ngày 13/12») ở ô Công suất hẹp: chữ tự xuống dòng TRONG ô chữ, mũi tên KHÔNG rớt xuống một dòng riêng
+}
+.opsd-kpi__delta > span { min-inline-size: 0; }
+.opsd-kpi__delta > mat-icon { flex: 0 0 auto; }
+
+.opsd-kpi__line { min-inline-size: 0; }
+
+// ⓘ cạnh nhãn ô số (icon thông tin + gợi ý — kiểu `ct-label-help` của lõi, ở đây ngoài ô nhập): con trỏ «trợ giúp», màu và cỡ do `.card-stat__ribbon mat-icon` của lõi quyết.
+.opsd-kpi__help { cursor: help; }
+
+// Liên kết «Xem chi tiết» / «Thử lại»: dồn xuống đáy ô ⇒ các liên kết thẳng hàng trên một đường ngang dù số dòng của từng ô khác nhau.
+.opsd-kpi__foot {
+  margin-block-start: auto;
+  padding-block-start: var(--g-space-1);   // luôn cách dòng cuối ít nhất một nhịp, kể cả ô đầy nhất
+}

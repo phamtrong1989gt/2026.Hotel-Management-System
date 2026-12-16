@@ -11,3 +11,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Đo hiệu năng AC-M15-182 (300 phòng, 366 ngày, 120.000 giao dịch) trước khi cân nhắc chỉ mục / bảng đệm (R-15-01-43, R-15-04-44) · VIBE · BE
 - [ ] TRƯỚC khi lên quy mô lớn (A-131 mục 2): tổng gom GROUP BY / SUM ở CSDL cho VW-03 / VW-05 / VW-14 và đo AC-M15-182 (300 phòng, 366 ngày, 120.000 giao dịch); bỏ trần MaxScanTransactions / MaxScanStays khi xong · VIBE · BE
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE
+- [ ] (2026-12-16, lượt Dashboard của OperationsReport) Nút «Xem chi tiết» ở Dashboard mở báo cáo doanh thu nhưng không mang theo khoảng ngày: cần màn nhận khoảng ngày từ đường dẫn · VIBE · FE

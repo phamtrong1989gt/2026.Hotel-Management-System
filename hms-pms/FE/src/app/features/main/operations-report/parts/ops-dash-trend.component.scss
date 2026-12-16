@@ -1,0 +1,21 @@
+// ops-dash-trend.component.scss — chú giải ba kiểu vẽ (Đã chốt · Tạm tính · Chưa có số chốt) dưới biểu đồ 7 ngày: ô nhỏ cùng kiểu với cột / chấm của biểu đồ. Token lõi; không màu cứng.
+.opsd-key { flex-wrap: wrap; gap: var(--g-space-3); }
+.opsd-key__item { gap: var(--g-space-1); }
+
+.opsd-swatch {
+  flex: 0 0 auto;
+  inline-size: var(--g-space-3);
+  block-size: var(--g-space-3);
+  border: 1.5px solid var(--g-color-primary);
+  box-sizing: border-box;
+}
+.opsd-swatch--bar { border-radius: var(--g-radius-sm); }
+.opsd-swatch--dot { border-radius: var(--g-radius-pill); border-color: var(--g-color-on-surface); }
+
+// 0 = Đã chốt: đặc · 1 = Tạm tính: nhạt / rỗng · 2 = Chưa có số chốt: viền nét đứt, gần trong suốt.
+.opsd-swatch--0 { background: var(--g-color-primary); opacity: 0.75; }
+.opsd-swatch--1 { background: var(--g-color-primary); opacity: 0.3; }
+.opsd-swatch--2 { background: transparent; border-style: dashed; }
+.opsd-swatch--dot.opsd-swatch--0 { background: var(--g-color-on-surface); opacity: 1; }
+.opsd-swatch--dot.opsd-swatch--1 { background: var(--g-color-surface); opacity: 1; }
+.opsd-swatch--dot.opsd-swatch--2 { background: var(--g-color-surface); opacity: 1; }

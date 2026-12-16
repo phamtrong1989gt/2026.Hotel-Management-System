@@ -291,7 +291,171 @@
       "overdueHint": "At viewing time, not by the view date",
       "overdueList": "View list",
       "tomorrowTitle": "Rooms free tomorrow by room type",
-      "overbooked": "Overbooked by {{n}}"
+      "overbooked": "Overbooked by {{n}}",
+      "blockFailed": "This block could not be loaded",
+      "refreshing": "Refreshing figures",
+      "monthLine": "Month to date {{value}}",
+      "monthUntilPreviousLine": "Month to previous day {{value}}",
+      "monthLineProvisional": "Month to date (provisional) {{value}}",
+      "monthUntilPreviousLineProvisional": "Month to previous day (provisional) {{value}}",
+      "tomorrowFreeLabel": "rooms still sellable",
+      "unit": {
+        "money": "VND",
+        "rooms": "rooms"
+      },
+      "basis": {
+        "current": "Now",
+        "currentHint": "Figures at viewing time, not by the view date"
+      },
+      "band": {
+        "loading": "Loading figures…",
+        "failed": "Day metrics could not be loaded",
+        "failedHint": "Press Retry; the other blocks are still available.",
+        "noData": "No data yet",
+        "noDataNote": "No rooms sold in the 7 days up to the view date, no rooms held for the next 14 nights and no overdue stay declarations.",
+        "roomRevenueMissing": "Room charges of the day are not posted yet — ADR and RevPAR cannot be computed, month-to-date runs to the previous day.",
+        "lateClose": "Day not closed: system date {{sys}} is {{n}} days behind the real date {{clock}}."
+      },
+      "kpi": {
+        "occupancy": "Room occupancy",
+        "adr": "ADR",
+        "revpar": "RevPAR",
+        "revenue": "Total revenue",
+        "vsPrevious": "Compared with the previous day",
+        "help": {
+          "occupancy": "Occupancy = rooms sold ÷ available rooms. A sold room is checked in and still staying on the night of the viewed day; bookings not yet arrived and hourly stays are not counted. Locked or inactive rooms are not available rooms.",
+          "adr": "ADR = room revenue ÷ rooms sold. Amounts include tax and service fee; hourly revenue is not part of ADR.",
+          "revpar": "RevPAR = room revenue ÷ available rooms (vacant rooms included). Amounts include tax and service fee; hourly revenue is not part of RevPAR.",
+          "revenue": "Total revenue of the day: rooms, hourly stays and other services, tax and service fee included — the same figure as \"Total revenue\" of the end-of-day flash report.",
+          "tomorrow": "Rooms still sellable tonight+1, summed per room type (an overbooked type does not offset another). Not the number of \"Vacant\" tiles of the Room plan."
+        },
+        "prevRefYesterday": "Yesterday (closed): {{value}}",
+        "prevRefDay": "Previous day {{day}} (closed): {{value}}",
+        "vsPreviousPoints": "Change against the previous day, in percentage points",
+        "deltaNa": "Not comparable with {{day}}",
+        "deltaUpPoints": "Up {{value}} percentage points vs {{day}}",
+        "deltaDownPoints": "Down {{value}} percentage points vs {{day}}",
+        "deltaUpPercent": "Up {{value}}% vs {{day}}",
+        "deltaDownPercent": "Down {{value}}% vs {{day}}",
+        "deltaFlat": "Same as {{day}}",
+        "deltaNaHint": "The previous day is zero or negative, so a percentage change cannot be computed.",
+        "overCapacity": "More rooms sold than available rooms — check shared rooms or the data",
+        "excluded": "{{n}} locked / inactive rooms not counted",
+        "snapshotBase": "Available rooms taken from the day's closing snapshot",
+        "tomorrow": "Vacant rooms tomorrow night",
+        "tomorrowNight": "Night {{day}}"
+      },
+      "movement": {
+        "arrivals": "Arrivals",
+        "departures": "Departures",
+        "rooms": "rooms",
+        "empty": "No arrival or departure today",
+        "open": "View list",
+        "subtitleDay": "Day {{day}} · counted per booked room",
+        "checkedIn": "Checked in",
+        "tipIn": "Expected arrivals = checked in + Due in + No-show. \"Checked in\" covers guests staying and guests already checked out today; Due in are bookings still waiting for the guest.",
+        "tipOut": "Expected departures = Checked out + Due out of the day. Guests staying past their check-out day are not here — see \"Needs attention\"."
+      },
+      "mix": {
+        "title": "Room status",
+        "occupied": "Occupied",
+        "dueOut": "Due out",
+        "reserved": "Reserved",
+        "vacant": "Vacant",
+        "outOfOrder": "Out of order",
+        "housekeeping": "Housekeeping",
+        "dirty": "Dirty",
+        "cleaning": "Cleaning",
+        "empty": "The hotel has no rooms yet",
+        "open": "View room plan",
+        "total": "Total available rooms",
+        "note": "Counted as on the Room plan (differs from Due in / Due out beside)",
+        "tip": {
+          "occupied": "Rooms with a guest staying, not yet at the check-out day.",
+          "dueOut": "Rooms with a guest leaving today, including guests staying past their check-out day.",
+          "reserved": "Rooms with a booking arriving today, including late arrivals not yet checked in.",
+          "vacant": "Rooms with no guest staying and no booking arriving.",
+          "outOfOrder": "Rooms locked or inactive — not part of total available rooms."
+        }
+      },
+      "attention": {
+        "title": "Needs attention",
+        "none": "Nothing needs action",
+        "clear": "Nothing to do in: {{list}}",
+        "goto": "Go to",
+        "failed": "{{name}}: could not be loaded",
+        "overbooked": "Tomorrow night overbooked by {{n}} rooms",
+        "overbookedDetail": "{{types}}",
+        "stockNegative": "{{n}} products with negative stock",
+        "stockBelow": "{{n}} products below minimum stock",
+        "holds": "{{n}} overdue reservation holds",
+        "shiftPending": "{{n}} shifts waiting for close approval",
+        "shiftPendingDetail": "{{open}} shifts open",
+        "shiftOpen": "{{n}} shifts open",
+        "complaintHigh": "{{n}} high-priority complaints unresolved",
+        "complaintHighDetail": "{{total}} unresolved in total",
+        "complaintOpen": "{{n}} complaints unresolved",
+        "group": {
+          "nightAudit": "Night audit",
+          "declaration": "Residence declaration",
+          "tomorrow": "Overbooking",
+          "stock": "Stock",
+          "hold": "Holds",
+          "shift": "Shifts",
+          "complaint": "Complaints",
+          "unassigned": "Unassigned arrivals",
+          "overdueStay": "Past check-out",
+          "urgentClean": "Urgent cleaning",
+          "roomCharge": "Room charge of the day"
+        },
+        "noData": "No data to watch yet",
+        "level": {
+          "error": "Urgent: overdue or blocked",
+          "warn": "Needs handling",
+          "info": "Information"
+        },
+        "unassigned": "{{n}} arrivals today without an assigned room",
+        "unassignedDetail": "Assign rooms before the guests arrive",
+        "overdueStay": "{{n}} rooms past check-out day",
+        "overdueStayDetail": "Past the check-out day without checking out — extend the stay or check the guest out",
+        "urgentClean": "{{n}} rooms to clean urgently",
+        "urgentCleanDetail": "A guest arrives today and the room is not ready",
+        "nightAuditLate": "Night audit {{n}} days behind",
+        "nightAuditLateDetail": "System date {{sys}} is behind the real date {{clock}}",
+        "nightAuditLateOpen": "System date {{sys}} is behind the real date {{clock}} · {{open}} shifts still open, so the day cannot be closed",
+        "roomCharge": "Room charges of the day not posted",
+        "roomChargeDetail": "ADR and RevPAR cannot be computed for this day",
+        "declarationRecords": "{{n}} overdue stay declaration records",
+        "declarationRecordsDetail": "Vietnamese guests {{vn}} · Foreign guests {{foreign}} · Lines without a guest {{none}}",
+        "scopeClear": "None found: {{list}}",
+        "scope": {
+          "tomorrow": "overbooking tomorrow night",
+          "declaration": "overdue declarations",
+          "roomCharge": "missing room charges"
+        }
+      },
+      "trend": {
+        "title": "Occupancy and revenue, 7 days",
+        "subtitle": "From {{from}} to {{to}}",
+        "revenue": "Revenue",
+        "occupancy": "Occupancy",
+        "million": "{{n}}M",
+        "empty": "No figures in the 7 days",
+        "titleOccupancy": "Occupancy, 7 days"
+      },
+      "top": {
+        "title": "Top-earning services",
+        "subtitleDay": "Add-on services · day {{day}}"
+      },
+      "forward": {
+        "held": "Held",
+        "free": "Free",
+        "over": "Over",
+        "tip": "{{held}} / {{total}} rooms ({{pct}}%)",
+        "empty": "The hotel has no available rooms",
+        "titleHeld": "Rooms booked, next 14 nights",
+        "subtitleHeld": "From night {{from}} (tomorrow) to night {{to}} · rooms held out of total available rooms"
+      }
     },
     "control": {
       "title": "Internal control report",

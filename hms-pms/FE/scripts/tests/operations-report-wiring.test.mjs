@@ -6,7 +6,7 @@
 //   (3) route `operations-report` = RouterLink sso-112; 6 route ↔ 6 tab ↔ component có thật; (4) DTO / enum FE = BE; khoá tham số GET ⊂ thuộc tính Query BE (lessons #23); thân Xuất = OutputCommand;
 //   danh sách của Query / Command BE gắn binder dấu phẩy (A-131 mục 1 — FE gửi «1,2»); (5) cột: khoá ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; Ghi chú biến động KHÔNG vào bản in;
 //   (6) mở màn KHÔNG tự chạy (trừ Dashboard); Xuất / In / hộp chi tiết dùng bộ lọc ĐÃ chụp; đổi khách sạn dừng lượt cũ + đóng hộp (lessons #14, #25);
-//   (7) i18n vi / en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ; (8) an toàn + vệ sinh khuôn.
+//   (7) i18n vi / en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ; (8) an toàn + vệ sinh khuôn (biểu đồ / CSS riêng CHỈ ở các khối `ops-dash-*` và trang Dashboard — dev duyệt ui-design.md M9 mục 3, 2026-12-16).
 //   Vì sao đọc chuỗi: cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó». Giới hạn: KHÔNG dựng component / gọi BE / xem trình duyệt.
 //   Đột biến thử trên BẢN SAO ngoài cây git: đặt `OPERATIONS_REPORT_WIRING_DIR` (thư mục module FE), `OPERATIONS_REPORT_WIRING_ROUTES` (main.routes.ts), `OPERATIONS_REPORT_WIRING_BE` (App.Modules.PMS).
 //   Chạy: `node --test scripts/tests/operations-report-wiring.test.mjs` hoặc `npm run check:unit`.
@@ -120,6 +120,7 @@ test('DTO FE = DTO BE (đủ trường); enum FE = BE; khoá GET ⊂ Query BE (l
   const dtoDir = join('Application', 'DTO');
   for (const name of ['ContextDTO', 'HeaderDTO', 'OptionDTO', 'GuestLedgerRowDTO', 'DepositRowDTO', 'DepositBillDTO', 'CityLedgerRowDTO', 'CityLedgerDetailRowDTO', 'ArrivalRowDTO',
     'ArrivalGroupRowDTO', 'ArrivalSummaryDTO', 'ArrivalPageDTO', 'TopServiceDTO', 'DailyFlashDTO', 'StockRowDTO', 'StockMovementRowDTO', 'TomorrowRowDTO', 'DashboardDTO',
+    'DashboardRevenueDTO', 'DashboardPreviousDTO', 'DashboardTrendDayDTO', 'DashboardForwardNightDTO',
     'InternalControlRowDTO', 'InternalStockRowDTO', 'InternalControlDTO', 'PrintDTO', 'PageDTO']) {
     const be = csProps(join(dtoDir, `OperationsReport${name}.cs`)).sort();
     const fe = tsFields(`OperationsReport${name}`).sort();
@@ -277,14 +278,25 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu KHỚP câu máy ch
   assert.match(rules, /Checkin => departures \? "Chờ trả phòng" : "Đã nhận phòng"/);
 });
 
-test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình duyệt / thư viện biểu đồ / CSS riêng; không chỗ giữ chỗ lạc', () => {
+test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình duyệt; biểu đồ + CSS riêng CHỈ ở Dashboard (dev duyệt); không chỗ giữ chỗ lạc', () => {
   for (const file of files()) {
     const raw = readFileSync(file, 'utf8');
     const t = code(raw);
     assert.doesNotMatch(t, /window\.open\(|innerHTML|bypassSecurityTrust|localStorage|sessionStorage|\beval\(/, file);
-    assert.doesNotMatch(t, /echarts|chart\.js|ng2-charts|ngx-charts/i, `${file}: DEV CHỐT 3 không thư viện biểu đồ`);
-    assert.doesNotMatch(t, /styleUrls?:|styles:\s*\[/, `${file}: không CSS riêng`);
+    // Dashboard M9 (dev duyệt 2026-12-16): ECharts CHỈ ở lớp nền biểu đồ + hai khối có biểu đồ; CSS riêng CHỈ ở trang Dashboard và khối `ops-dash-*`. Năm báo cáo còn lại giữ luật cũ.
+    const chartFile = /parts[\\/]ops-dash-(chart\.base|trend\.component|forward\.component)\.ts$/.test(file);
+    const ownCss = /parts[\\/]ops-dash-[\w-]+\.component\.ts$|dashboard[\\/]operations-report-dashboard\.component\.ts$/.test(file);
+    if (!chartFile) assert.doesNotMatch(t, /echarts|chart\.js|ng2-charts|ngx-charts/i, `${file}: không thư viện biểu đồ ngoài khối biểu đồ Dashboard`);
+    assert.doesNotMatch(t, /chart\.js|ng2-charts|ngx-charts/i, `${file}: chỉ ECharts của dự án`);
+    // Đợt 6 (dev duyệt 2026-12-09): DUY NHẤT thanh lọc dùng một tệp CSS chung `report-filter.scss` (hàng ô rộng theo nội dung); màn khác vẫn không CSS riêng.
+    const allowed = /operations-report-toolbar\.component\.ts$/.test(file) ? t.replace("styleUrl: '../../report-filter/report-filter.scss',", '') : t;
+    if (!ownCss) assert.doesNotMatch(allowed, /styleUrls?:|styles:\s*\[/, `${file}: không CSS riêng`);
+    else assert.doesNotMatch(t, /#[0-9a-f]{3,8}\b(?![\w-])[^'"`]*;|rgba?\(|!important|::ng-deep/i, `${file}: CSS trong tệp chỉ dùng token lõi`);
     assert.doesNotMatch(raw, /\$\{\{|TODO|FIXME|scriptssql|\{\{\s*\}\}/, `${file}: chỗ giữ chỗ lạc`);
   }
   assert.equal(existsSync(join(DIR, 'operations-report.component.scss')), false);
+  // Tệp .scss của Dashboard: token lõi — không màu cứng, không ép độ ưu tiên, không xuyên khung.
+  const sheets = ['parts', 'dashboard'].flatMap((d) => readdirSync(join(DIR, d)).filter((f) => f.endsWith('.scss')).map((f) => join(d, f)));
+  assert.ok(sheets.length >= 2);
+  for (const rel of sheets) assert.doesNotMatch(code(read(rel)), /#[0-9a-f]{3,8}\b|rgba?\(|!important|::ng-deep/i, rel);
 });

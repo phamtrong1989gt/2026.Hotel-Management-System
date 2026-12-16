@@ -271,6 +271,10 @@ public sealed class OperationsReportRig : IDisposable
         declarations.Setup(x => x.GetOverdueCountsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(APIResponseWith<DeclarationOverdueCountsDTO>.StatusOk(new DeclarationOverdueCountsDTO { OverdueVietnam = 2, OverdueForeign = 1, OverdueNoGuest = 1, Undetermined = 9 }));
 
+        // VW-02 THẬT, chỉ ghi lại khoảng [from, to) mỗi lần gọi (R-15-10-18: khoảng đọc không được tỉ lệ theo D − Ngày xem).
+        var nightly = new Mock<IReservationAvailability>(MockBehavior.Strict);
+        nightly.Setup(x => x.GetNightlyAsync(It.IsAny<int?>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns((int? type, DateTime from, DateTime to, CancellationToken c) => { NightlyCalls.Add((from, to)); return availability.GetNightlyAsync(type, from, to, c); });
         var logger = new ListLogger<OperationsReportService>();
         var service = new OperationsReportService(
             logger, reservations, reservationRooms, new ReservationRoomCustomerRepository(db, _cache, hotel), transactions, new TransactionItemRepository(db, _cache, hotel),
@@ -279,9 +283,12 @@ public sealed class OperationsReportRig : IDisposable
             new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel),
             new FolioReceivableView(transactions, reservations, Mock.Of<IFolioRowLock>()), new ProductRepository(db, _cache, hotel), new UnitRepository(db, _cache, hotel),
             new WarehouseRepository(db, _cache, hotel), new StockMovementRepository(db, _cache, hotel), new StockCountRepository(db, _cache, hotel), new StockCountLineRepository(db, _cache, hotel),
-            new HotelRepository(db, _cache), hotel, timeView, availability, balances.Object, customers.Object, declarations.Object, log.Object, export.Object, user, new NoOpUserMappingService());
+            new HotelRepository(db, _cache), hotel, timeView, nightly.Object, balances.Object, customers.Object, declarations.Object, log.Object, export.Object, user, new NoOpUserMappingService());
         return new OperationsReportRequest(service, export, log, logger, journal);
     }
+
+    /// <summary>Khoảng [from, to) của mỗi lần gọi VW-02 (GetNightlyAsync).</summary>
+    public List<(DateTime From, DateTime To)> NightlyCalls { get; } = [];
 
     /// <summary>Cỡ lô mỗi lần gọi VW-22 (kiểm «không gọi lô rỗng, không quá 100 mã»).</summary>
     public List<int> BillCalls { get; } = [];

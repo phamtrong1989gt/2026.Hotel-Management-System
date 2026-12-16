@@ -278,7 +278,7 @@ public sealed class OperationsReportReportsTests : IDisposable
     [Fact]
     public async Task Dashboard_NgayDaChot_LuyKeThang_TongChiaTong()
     {
-        var result = await _rig.Request().Service.GetDashboard(new OperationsReportDayQuery { Date = Yesterday });
+        var result = await _rig.Request().Service.GetDashboard(new OperationsReportDayQuery { Date = Yesterday }, revenueAllowed: true);
 
         result.Status.Should().BeTrue(result.Message);
         var d = result.Data;
@@ -297,7 +297,7 @@ public sealed class OperationsReportReportsTests : IDisposable
     [Fact]
     public async Task Dashboard_NgayD_ChuaGhiTienPhong_LuyKeToiNgayTruoc()
     {
-        var result = await _rig.Request().Service.GetDashboard(new OperationsReportDayQuery());
+        var result = await _rig.Request().Service.GetDashboard(new OperationsReportDayQuery(), revenueAllowed: true);
 
         var d = result.Data;
         d.Date.Should().Be(Today);
@@ -367,7 +367,7 @@ public sealed class OperationsReportReportsTests : IDisposable
         foreach (var call in new Func<OperationsReportService, Task<string?>>[]
         {
             async s => (await s.GetDailyFlash(new OperationsReportDayQuery { Date = Yesterday })).Message,
-            async s => (await s.GetDashboard(new OperationsReportDayQuery { Date = Yesterday })).Message,
+            async s => (await s.GetDashboard(new OperationsReportDayQuery { Date = Yesterday }, true)).Message,
             async s => (await s.GetInternalControl(new OperationsReportInternalControlQuery { FromDate = new DateTime(2026, 10, 1), ToDate = Today, PageSize = 20 })).Message,
         })
         {

@@ -18,7 +18,7 @@ Lễ tân, Kế toán và Quản lý khách sạn xem số liệu vận hành c�
 | M6 | Báo cáo nhanh cuối ngày | F-15-07 | GetDailyFlash · Export · Print |
 | M7 | Báo cáo tồn kho | F-15-09 | GetStock · Export · Print |
 | M8 | Hộp biến động kho của sản phẩm | F-15-09 | GetStockMovements |
-| M9 | Dashboard của quản lý khách sạn | F-15-10 | GetDashboard (tự nạp; không Xuất / In) |
+| M9 | Dashboard của quản lý khách sạn (Gói A: ô số, 7 ngày, 14 đêm tới, dịch vụ doanh thu cao, phòng trống đêm mai, cần chú ý; tiền chỉ khi có quyền `RevenueReport/Index`) | F-15-10 | GetDashboard (tự nạp; không Xuất / In) |
 | M10 | Kiểm soát nội bộ (hai bảng) | F-15-12 | GetInternalControl · Export (không In) |
 
 Mở màn KHÔNG tự chạy báo cáo (R-15-05-50, R-15-06-34, R-15-07-31, R-15-09-32, UI-15-12-3) — trừ Dashboard tự nạp (R-15-10-6).
@@ -53,6 +53,9 @@ Ký hiệu: D = ngày hệ thống (VW-01); đêm X = [X, X+1); `RR` = phòng-đ
 | Top 5 dịch vụ | Σ `Total` theo `ServiceId` (`Nature` 0, loại ROOM_DAY, EAL_IN, EAL_OUT, ROOM_HOUR, CANCEL_FEE), > 0, giảm dần rồi `Service.Code` | R-15-07-19 |
 | Lũy kế tháng (F-15-10) | Σ phòng-đêm bán ÷ Σ phòng-đêm khả dụng (và Σ Doanh thu phòng ÷ …) từ đầu tháng chứa X tới X; ngày chưa đóng có Phòng bán > 0 mà Doanh thu phòng = 0 ⇒ ADR / RevPAR «-» + «Chưa ghi tiền phòng của ngày», lũy kế tới ngày liền trước | R-15-10-7, 9, 11 |
 | Phòng trống đêm mai | theo loại phòng VW-02 cho [D+1, D+2): Free = max(0, Total − Held); Vượt N = Held − Total | R-15-10-12 |
+| Số ngày liền trước (Dashboard) | Công suất, ADR, RevPAR, Tổng doanh thu, nhãn số liệu của X − 1, cùng công thức và luật «-» | R-15-10-25 |
+| 7 ngày / 14 đêm (Dashboard) | X − 6 … X: Công suất, Tổng doanh thu, nhãn; D+1 … D+14: Σ TotalRooms / Σ HeldRooms của VW-02, còn trống / vượt tính theo từng loại phòng rồi cộng (không phải dự báo) | R-15-10-26, 27 |
+| Phòng bị loại khỏi mẫu số | số phòng của khách sạn − Σ TotalRooms VW-02 của đêm X (không âm); ngày đã chốt ⇒ không có | R-15-10-30 |
 | Tồn (F-15-09) | Tồn tại X = Σ Import + Σ Adjustment − Σ Export (`Date` ≤ X) — VW-13; Đầu kỳ = tồn tại Từ − 1; Cuối kỳ = tồn tại Đến; phép kiểm Cuối = Đầu + Nhập + Điều chỉnh − Xuất | R-15-09-10…12 |
 | Đền bù / điều chỉnh (F-15-12) | Đền bù: `Nature` 0, `BindingCode` COMPENSATION, `Page` ≠ 100; Điều chỉnh: `Nature` 0, ≠ COMPENSATION, `Page` ≠ 100, (`PostMode` 1) ∪ (`ReferentType` 2 ∧ `PostMode` 0/trống); Tổng cộng / Trong đó thuần = số đối của Σ `Total` / Σ `TotalFirstTax`; Giảm trừ = Tổng cộng đền bù + Tổng cộng điều chỉnh; Tỷ lệ = round½↑(Giảm trừ ÷ Doanh thu phòng × 100, 1) | R-15-12-9…19 |
 | Điều chỉnh kiểm kê | `StockMovement` Adjustment trong kỳ nối `StockCountLine.StockMovementId` ⇒ phiếu (Người lập = `CreatedUser`, Người duyệt = `ResolvedUser`); nhóm (Người lập, Người duyệt, Tuần thứ Hai); giá trị = Σ |Quantity| × `UnitPrice` | R-15-12-23…27 |
@@ -68,7 +71,7 @@ Cộng cột tiền đã lưu, KHÔNG tính lại DC-04, KHÔNG làm tròn lại
 
 ## 5. Quyền (A-128 mục 4; SSO `Controller/Action`)
 
-`OperationsReport/Index` (xem sáu báo cáo + Dashboard + ô lọc) · `OperationsReport/Detail` (M2, M3, M8) · `OperationsReport/Export` · `OperationsReport/Print`. Mã SRS `M15-Fnn-VIEW|VIEW_DETAIL|EXPORT|PRINT` chỉ là cột truy vết (A-09). Script `scripts/sql/2026-12-01_sso-112_operations-report.sql` (menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành», KHÔNG cấp quyền). Gộp quyền: decisions #3 chờ coder chốt.
+`OperationsReport/Index` (xem sáu báo cáo + Dashboard + ô lọc; số tiền trên Dashboard cần thêm `RevenueReport/Index`, máy chủ chặn — R-15-10-29) · `OperationsReport/Detail` (M2, M3, M8) · `OperationsReport/Export` · `OperationsReport/Print`. Mã SRS `M15-Fnn-VIEW|VIEW_DETAIL|EXPORT|PRINT` chỉ là cột truy vết (A-09). Script `scripts/sql/2026-12-01_sso-112_operations-report.sql` (menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành», KHÔNG cấp quyền). Gộp quyền: decisions #3 chờ coder chốt.
 
 ## 6. Dữ liệu cá nhân
 
@@ -76,4 +79,4 @@ Chỉ họ tên khách (`FullName` VW-09; ẩn danh thì giá trị ẩn danh) �
 
 ## 12. Ngoài phạm vi
 
-Bảng đệm / chỉ mục báo cáo (R-15-05-49) · dự báo công suất, so sánh cùng kỳ, biểu đồ xu hướng (R-15-10-17) · thẻ riêng cho đơn chưa Check-in chỉ có dư nợ (OQ-M15-044) · F-15-01…04, 08, 13 (#46).
+Bảng đệm / chỉ mục báo cáo (R-15-05-49) · dự báo công suất, so sánh cùng kỳ, theo kênh bán (R-15-10-17) · Gói B của Dashboard — Khách đến và đi, Tình trạng phòng, «Cần chú ý» đầy đủ (R-15-10-32) · thẻ riêng cho đơn chưa Check-in chỉ có dư nợ (OQ-M15-044) · F-15-01…04, 08, 13 (#46).

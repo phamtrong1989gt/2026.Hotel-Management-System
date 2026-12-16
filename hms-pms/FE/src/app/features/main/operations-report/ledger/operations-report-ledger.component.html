@@ -3,7 +3,7 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'account_balance_wallet'" [title]="'operations-report.ledger.title' | translate" />
-    <app-operations-report-tabs [page]="page" />
+    <app-operations-report-tabs class="g-mb-3" [page]="page" />
     <g-tabs variant="segmented" headerOnly [tabs]="ledgerTabs" [selectedIndex]="ledgerIndex" (selectedIndexChange)="selectLedger($event)" />
     <app-operations-report-toolbar [host]="this">
       @if (hasKeyword) {

@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using Microsoft.AspNetCore.Mvc;
+using PTCore.Application;
 using PTCore.AspNetCore;
 using PTCore.Domain.Core;
 
@@ -79,11 +80,11 @@ public class OperationsReportController : BaseController<ReservationRoom, IOpera
     public async Task<APIResponse<OperationsReportPageDTO<OperationsReportStockRowDTO>>> GetStock([FromQuery] OperationsReportStockQuery model, CancellationToken ct)
         => await Service.GetStock(model, ct);
 
-    /// <summary>F-15-10 Dashboard (M9).</summary>
+    /// <summary>F-15-10 Dashboard (M9). Số tiền chỉ cho vai trò giữ <c>RevenueReport/Index</c> — kiểm Ở MÁY CHỦ (R-15-10-29), không đổi quyền của action.</summary>
     [AuthorizePermission("Index")]
     [HttpGet("GetDashboard")]
-    public async Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard([FromQuery] OperationsReportDayQuery model, CancellationToken ct)
-        => await Service.GetDashboard(model, ct);
+    public async Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard([FromQuery] OperationsReportDayQuery model, [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
+        => await Service.GetDashboard(model, PermissionFilter.Holds(HttpContext, users, OperationsReportRules.RevenueController, "Index"), ct);
 
     /// <summary>F-15-12 Kiểm soát nội bộ (M10).</summary>
     [AuthorizePermission("Index")]

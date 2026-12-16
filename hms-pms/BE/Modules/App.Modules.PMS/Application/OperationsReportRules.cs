@@ -57,6 +57,15 @@ public static class OperationsReportRules
     /// <summary>Số dịch vụ của bảng Top (R-15-07-19).</summary>
     public const int TopServices = 5;
 
+    /// <summary>Số ngày của «Công suất và doanh thu 7 ngày» trên Dashboard (R-15-10-26).</summary>
+    public const int DashboardTrendDays = 7;
+
+    /// <summary>Số đêm từ D+1 của «Phòng đã đặt 14 đêm tới» trên Dashboard (R-15-10-27).</summary>
+    public const int DashboardForwardNights = 14;
+
+    /// <summary>Controller SSO mà quyền <c>Index</c> của nó cho xem số tiền trên Dashboard (R-15-10-29) — module Doanh thu; module này KHÔNG đăng ký khoá quyền mới.</summary>
+    public const string RevenueController = "RevenueReport";
+
     /// <summary>Độ dài tối thiểu / tối đa của ô Tìm kiếm (R-15-05-11).</summary>
     public const int KeywordMin = 2;
 
@@ -113,6 +122,9 @@ public static class OperationsReportRules
     /// <summary>Ngày lớn hơn D.</summary>
     public const string CodeDateAfterSystem = "DATE_AFTER_SYSTEM";
 
+    /// <summary>Ngày xem không dùng được (F-15-10 — bảng lỗi DATE_INVALID).</summary>
+    public const string CodeDateInvalid = "DATE_INVALID";
+
     /// <summary>Khoảng quá 366 ngày.</summary>
     public const string CodeRangeTooLong = "RANGE_TOO_LONG";
 
@@ -153,6 +165,9 @@ public static class OperationsReportRules
 
     /// <summary>R-15-09-6.</summary>
     public const string MsgDateRequired = "Hãy chọn Từ ngày và Đến ngày";
+
+    /// <summary>Ngày xem của Dashboard nằm dưới miền ngày tính được (R-15-10-6).</summary>
+    public const string MsgDayInvalid = "Ngày không hợp lệ";
 
     /// <summary>R-15-09-6.</summary>
     public const string MsgDateOrder = "Từ ngày phải nhỏ hơn hoặc bằng Đến ngày";

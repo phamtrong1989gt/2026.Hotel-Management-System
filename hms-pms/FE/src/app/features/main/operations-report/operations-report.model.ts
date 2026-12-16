@@ -283,7 +283,26 @@ export interface OperationsReportStockMovementRowDTO {
 /** Dòng phòng trống đêm mai theo loại phòng (R-15-10-12). */
 export interface OperationsReportTomorrowRowDTO { roomTypeId: number; roomTypeName: string; totalRooms: number; heldRooms: number; freeRooms: number; overbooked: number; }
 
-/** Dashboard (F-15-10). */
+/** Tổng doanh thu (Tiền DV) của Ngày xem và lũy kế từ ngày 1 — chỉ khi vai trò có quyền Doanh thu (R-15-10-25, 29). */
+export interface OperationsReportDashboardRevenueDTO { day: number; monthToDate: number; }
+
+/** Số của ngày liền trước — chỉ để so sánh (R-15-10-24). Trường null bị lõi bỏ khỏi phản hồi; tiền không quyền ⇒ không gửi. */
+export interface OperationsReportDashboardPreviousDTO {
+  date: string;
+  dataState: number;
+  occupancyPercent?: number | null;
+  adr?: number | null;
+  revpar?: number | null;
+  revenue?: number | null;
+}
+
+/** MỘT ngày của biểu đồ 7 ngày (cũ → mới, R-15-10-26). */
+export interface OperationsReportDashboardTrendDayDTO { date: string; occupancyPercent?: number | null; revenue?: number | null; dataState: number; }
+
+/** MỘT đêm của «Phòng đã đặt 14 đêm tới» (từ D+1, R-15-10-27). `freeRooms` / `overbooked` máy chủ cộng theo TỪNG LOẠI phòng (không bù loại khác) ⇒ có thể cùng khác 0. */
+export interface OperationsReportDashboardForwardNightDTO { date: string; totalRooms: number; heldRooms: number; freeRooms: number; overbooked: number; }
+
+/** Dashboard (F-15-10). Trường null bị đường mã hoá của lõi BỎ ⇒ coi thiếu = null (`normalizeDashboard`). */
 export interface OperationsReportDashboardDTO {
   dataAt: string;
   systemDate: string;
@@ -308,6 +327,14 @@ export interface OperationsReportDashboardDTO {
   overdueVietnam: number;
   overdueForeign: number;
   overdueNoGuest: number;
+  /** Máy chủ quyết theo quyền Doanh thu (R-15-10-29): false ⇒ không có số tiền nào trong phản hồi. */
+  revenueAllowed: boolean;
+  excludedRooms?: number | null;
+  revenue?: OperationsReportDashboardRevenueDTO | null;
+  previous: OperationsReportDashboardPreviousDTO;
+  trend: OperationsReportDashboardTrendDayDTO[];
+  forward: OperationsReportDashboardForwardNightDTO[];
+  topServices?: OperationsReportTopServiceDTO[] | null;
 }
 
 /** Dòng Đền bù và điều chỉnh (F-15-12). */

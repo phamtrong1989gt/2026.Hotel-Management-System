@@ -1,6 +1,6 @@
 // parts/operations-report-tabs.component.ts — THANH CHỌN BÁO CÁO của module Báo cáo vận hành (screens.yaml: MỘT mục menu «Báo cáo ▸ Vận hành», sáu báo cáo chọn trên đầu trang).
 // Mỗi báo cáo là MỘT route con dưới `operations-report` (RouterLink của adm.RoleController OperationsReport — script sso-112): Sổ công nợ (`operations-report`) · Khách đến và đi ·
-// Báo cáo nhanh cuối ngày · Tồn kho · Dashboard · Kiểm soát nội bộ. Dựng bằng `g-tabs headerOnly` của lõi (cùng cách #46); bấm tab ⇒ điều hướng dưới vai trò đang dùng (`/manage/<vai trò>/…`).
+// Báo cáo nhanh cuối ngày · Tồn kho · Dashboard · Kiểm soát nội bộ. Dựng bằng `g-tabs headerOnly` kiểu GẠCH CHÂN mặc định của lõi (dev chốt cho cả 6 báo cáo, decisions #22); bấm tab ⇒ điều hướng dưới vai trò đang dùng (`/manage/<vai trò>/…`).
 
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,7 +27,9 @@ export const OPERATIONS_REPORT_TABS: readonly OperationsReportTab[] = [
   standalone: true,
   imports: [GTabsComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<g-tabs variant="pill" headerOnly [tabs]="tabs" [selectedIndex]="index" (selectedIndexChange)="go($event)" />`,
+  // Khoảng cách dưới dải tab do NƠI DÙNG xếp bằng MỘT nhịp --g-space-3 (hàng lọc chung đã chừa sẵn phía trên; Sổ công nợ / Khách đến và đi thêm g-mb-3 trước ô «Sổ»; Dashboard xếp bằng g-stack--md).
+  host: { class: 'g-stack g-stack--xs' },
+  template: `<g-tabs headerOnly [tabs]="tabs" [selectedIndex]="index" (selectedIndexChange)="go($event)" />`,
 })
 export class OperationsReportTabsComponent {
   /** Trang đang mở. */

@@ -2,7 +2,10 @@ using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Dashboard của quản lý khách sạn (F-15-10 — R-15-10-7…14).</summary>
+/// <summary>
+/// Dashboard của quản lý khách sạn (F-15-10 — R-15-10-7…14, 24…30). QUYỀN (R-15-10-29): <see cref="RevenueAllowed"/> false ⇒ không có số tiền nào — <see cref="Adr"/>, <see cref="Revpar"/>, lũy kế = null,
+/// <see cref="Revenue"/> / <see cref="TopServices"/> / tiền của <see cref="Previous"/> và <see cref="Trend"/> = null (đường mã hoá của lõi bỏ hẳn trường null), các cờ suy từ tiền = false.
+/// </summary>
 public class OperationsReportDashboardDTO
 {
     /// <summary>«Số liệu lúc».</summary>
@@ -74,4 +77,28 @@ public class OperationsReportDashboardDTO
 
     /// <summary>Quá hạn — chưa có khách.</summary>
     public int OverdueNoGuest { get; set; }
+
+    /// <summary>Vai trò giữ quyền Doanh thu <c>RevenueReport/Index</c> (R-15-10-29) — false khác «không tính được»: khi đó FE không vẽ ô / cột / khối tiền.</summary>
+    public bool RevenueAllowed { get; set; }
+
+    /// <summary>Số phòng bị loại khỏi mẫu số của Ngày xem (R-15-10-30); null khi ngày đã chốt lấy mẫu số theo số chốt.</summary>
+    public int? ExcludedRooms { get; set; }
+
+    /// <summary>Tổng doanh thu của Ngày xem + lũy kế tháng (R-15-10-24); null khi thiếu quyền Doanh thu.</summary>
+    public OperationsReportDashboardRevenueDTO? Revenue { get; set; }
+
+    /// <summary>Số của ngày liền trước (R-15-10-25).</summary>
+    public OperationsReportDashboardPreviousDTO Previous { get; set; } = new();
+
+    // R88-OK: dãy ngày TÍNH TOÁN, không phải con 1-N
+    /// <summary>7 ngày tới Ngày xem, cũ → mới (R-15-10-26).</summary>
+    public List<OperationsReportDashboardTrendDayDTO> Trend { get; set; } = [];
+
+    // R88-OK: dãy đêm TÍNH TOÁN, không phải con 1-N
+    /// <summary>14 đêm từ D+1 (R-15-10-27).</summary>
+    public List<OperationsReportDashboardForwardNightDTO> Forward { get; set; } = [];
+
+    // R88-OK: dòng báo cáo TÍNH TOÁN, không phải con 1-N
+    /// <summary>Dịch vụ doanh thu cao của Ngày xem, tối đa 5 (R-15-10-28 = R-15-07-19); null khi thiếu quyền Doanh thu.</summary>
+    public List<OperationsReportTopServiceDTO>? TopServices { get; set; }
 }

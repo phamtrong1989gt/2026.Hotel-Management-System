@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application;
@@ -154,23 +155,40 @@ public partial class OperationsReportService
     private async Task<Dictionary<DateTime, int>> AvailableAsync(IReadOnlyList<DateTime> nights, DateTime systemDate, IReadOnlyDictionary<DateTime, OperationsReportDayState> states,
         IReadOnlyDictionary<int, Dictionary<int, int>> snapshots, CancellationToken ct)
     {
+        var live = LiveNights(nights, systemDate, states, snapshots);
+        var rows = live.Count == 0 ? [] : await _availability.GetNightlyAsync(null, live.Min(), live.Max().AddDays(1), ct);
+        return AvailableFrom(nights, systemDate, states, snapshots, rows);
+    }
+
+    /// <summary>Hàm làm gì: các đêm KHÔNG có số chốt — Phòng khả dụng của chúng phải đọc từ VW-02. Tác dụng phụ: không.</summary>
+    /// <param name="nights">Các đêm.</param>
+    /// <param name="systemDate">D.</param>
+    /// <param name="states">Trạng thái đóng ngày.</param>
+    /// <param name="snapshots">Số chốt.</param>
+    /// <returns>Các đêm cần đọc sống.</returns>
+    private static List<DateTime> LiveNights(IReadOnlyList<DateTime> nights, DateTime systemDate, IReadOnlyDictionary<DateTime, OperationsReportDayState> states,
+        IReadOnlyDictionary<int, Dictionary<int, int>> snapshots)
+        => nights.Where(x => SnapshotOf(x, systemDate, states, snapshots) is null).Select(x => x.Date).ToList();
+
+    /// <summary>
+    /// Hàm làm gì: ghép Phòng khả dụng của từng đêm từ số chốt và dòng VW-02 đã đọc sẵn (dòng của đêm ngoài <paramref name="nights"/> bỏ qua) — cho nơi gọi tự đọc VW-02 để dùng chung (R-15-10-18).
+    /// Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="nights">Các đêm.</param>
+    /// <param name="systemDate">D.</param>
+    /// <param name="states">Trạng thái đóng ngày.</param>
+    /// <param name="snapshots">Số chốt.</param>
+    /// <param name="rows">Dòng (loại phòng, đêm) của VW-02 phủ mọi đêm sống.</param>
+    /// <returns>Đêm → Phòng khả dụng.</returns>
+    private static Dictionary<DateTime, int> AvailableFrom(IReadOnlyList<DateTime> nights, DateTime systemDate, IReadOnlyDictionary<DateTime, OperationsReportDayState> states,
+        IReadOnlyDictionary<int, Dictionary<int, int>> snapshots, IReadOnlyCollection<ReservationNightAvailabilityDTO> rows)
+    {
+        var totals = rows.GroupBy(x => x.Night.Date).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalRooms));
         var result = new Dictionary<DateTime, int>();
-        var live = new List<DateTime>();
         foreach (var night in nights)
         {
             var snapshot = SnapshotOf(night, systemDate, states, snapshots);
-            if (snapshot is null)
-                live.Add(night.Date);
-            else
-                result[night.Date] = snapshot.Values.Sum();
-        }
-
-        if (live.Count > 0)
-        {
-            var rows = await _availability.GetNightlyAsync(null, live.Min(), live.Max().AddDays(1), ct);
-            var totals = rows.GroupBy(x => x.Night.Date).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalRooms));
-            foreach (var night in live)
-                result[night] = totals.GetValueOrDefault(night);
+            result[night.Date] = snapshot is null ? totals.GetValueOrDefault(night.Date) : snapshot.Values.Sum();
         }
 
         return result;

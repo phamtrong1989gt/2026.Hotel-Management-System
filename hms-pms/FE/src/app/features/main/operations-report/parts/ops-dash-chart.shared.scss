@@ -1,0 +1,11 @@
+// ops-dash-chart.shared.scss — dùng chung cho các khối biểu đồ: khối là «hộp trong suốt» của lưới (thẻ lấp đầy ô), vùng vẽ có CHIỀU CAO XÁC ĐỊNH (thiếu là chart cao 0 — doc-v3 analytics-echarts).
+// Chiều cao lấy từ biến `--opsd-chart-h` đặt ở trang (một nguồn cho khung chờ / lỗi / biểu đồ). Token lõi; không màu / cỡ chữ cứng.
+:host { display: contents; }
+
+.opsd-chart {
+  inline-size: 100%;
+  block-size: var(--opsd-chart-h, 16rem);
+}
+
+// Thẻ cao hơn biểu đồ (bảng bên cạnh nhiều dòng) ⇒ biểu đồ đứng ngay dưới dòng phụ đề, không trôi ra giữa thẻ. Khung chờ / trống / lỗi vẫn nằm giữa.
+.opsd-chart--top { margin-block-end: auto; }

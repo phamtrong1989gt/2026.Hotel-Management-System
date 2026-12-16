@@ -84,11 +84,12 @@ public interface IOperationsReportService : IService<ReservationRoom>
     /// <returns>Một trang biến động.</returns>
     Task<APIResponse<List<OperationsReportStockMovementRowDTO>>> GetStockMovements(OperationsReportStockMovementQuery query, CancellationToken ct = default);
 
-    /// <summary>Hàm làm gì: F-15-10 Dashboard (R-15-10-6…14). Tác dụng phụ: chỉ đọc, KHÔNG nhật ký.</summary>
+    /// <summary>Hàm làm gì: F-15-10 Dashboard (R-15-10-6…14, 24…31). Tác dụng phụ: chỉ đọc, KHÔNG nhật ký.</summary>
     /// <param name="query">Ngày xem.</param>
+    /// <param name="revenueAllowed">Vai trò giữ <c>RevenueReport/Index</c> (nơi gọi kiểm) — false ⇒ không đọc sổ giao dịch, không trả số tiền nào (R-15-10-29).</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Dashboard.</returns>
-    Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard(OperationsReportDayQuery query, CancellationToken ct = default);
+    Task<APIResponse<OperationsReportDashboardDTO>> GetDashboard(OperationsReportDayQuery query, bool revenueAllowed, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: F-15-12 Kiểm soát nội bộ (R-15-12-6…30). Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="query">Bộ lọc.</param>

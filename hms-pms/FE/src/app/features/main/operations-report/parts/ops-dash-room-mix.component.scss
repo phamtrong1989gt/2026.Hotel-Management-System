@@ -1,0 +1,38 @@
+// ops-dash-room-mix.component.scss — danh sách trạng thái phòng (chấm màu · tên · số); hàng «Tổng phòng khả dụng» có đường kẻ trên; chấm màu theo token lõi. Token lõi.
+:host { display: contents; }
+
+.opsd-legend {
+  min-inline-size: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-2);
+}
+
+.opsd-legend__row {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  min-inline-size: 0;
+}
+.opsd-legend__row > .g-text--truncate { flex: 1 1 auto; min-inline-size: 0; }
+
+// Tổng phòng khả dụng = Đang ở + Sắp trả + Đã đặt + Trống; «Hỏng» nằm dưới đường kẻ (không nằm trong tổng).
+.opsd-legend__row--total {
+  padding-block-start: var(--g-space-2);
+  border-block-start: 1px solid var(--g-color-outline-variant);
+}
+
+.opsd-dot {
+  flex: 0 0 auto;
+  inline-size: var(--g-space-2);
+  block-size: var(--g-space-2);
+  border-radius: var(--g-radius-pill);
+}
+.opsd-dot--occupied { background: var(--g-color-primary); }
+.opsd-dot--dueOut { background: var(--g-color-info); }
+.opsd-dot--reserved { background: var(--g-color-secondary); }
+.opsd-dot--vacant { background: var(--g-color-success); }
+.opsd-dot--outOfOrder { background: var(--g-color-error); }
+.opsd-dot--none { background: transparent; }

@@ -39,7 +39,10 @@ function walk(dir, out = []) {
 
 test('CHỐT CHẶN: mọi `[ngModel]="asDate(...)"` thuộc component có asDate dùng stableDayDate (trực tiếp hoặc qua lớp nền đã kiểm)', () => {
   const html = walk(join(APP, 'features')).filter((f) => f.endsWith('.html') && /\[ngModel\]="asDate\(/.test(readFileSync(f, 'utf8')));
-  assert.ok(html.length >= 7, `phải thấy các màn đã biết (thấy ${html.length})`);
+  // 2026-12-16: Dashboard M9 đưa ô Ngày xem vào khối `ops-dash-filter` ([ngModel]="date()"), trang truyền `[date]="asDate(...)"` ⇒ còn 6 màn bind thẳng; canh riêng dòng nối đó ở dưới.
+  assert.ok(html.length >= 6, `phải thấy các màn đã biết (thấy ${html.length})`);
+  const dashboard = readFileSync(join(APP, 'features', 'main', 'operations-report', 'dashboard', 'operations-report-dashboard.component.html'), 'utf8');
+  assert.match(dashboard, /<ops-dash-filter \[date\]="asDate\(filter\.date\)" \[maxDate\]="maxDate"/, 'Dashboard: ngày truyền vào khối lọc phải là đối tượng ổn định (asDate / maxDate của lớp nền)');
   const bad = [];
   for (const h of html) {
     const ts = h.replace(/\.html$/, '.ts');

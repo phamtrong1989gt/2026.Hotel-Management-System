@@ -1,0 +1,38 @@
+// ops-dash-filter.component.scss — một hàng: ô ngày (rộng theo nội dung, cùng biến độ rộng với hàng lọc của các báo cáo) + nhóm nút sát nhau. Token lõi; không màu / cỡ chữ cứng.
+// Hàng KHÔNG tự đệm trên / dưới: khoảng với thanh tab phía trên và dải trạng thái phía dưới do cha xếp (`g-stack--md` = một nhịp `--g-space-3`).
+:host {
+  display: block;
+  position: relative;      // mốc cho vạch tiến trình nằm trong khe phía dưới hàng
+  --opsd-w-date: 10.5rem;  // «01/12/2026» + nút lịch — cùng cỡ `--rpt-w-date` của report-filter.scss
+}
+
+.opsd-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-2) var(--g-space-3);
+}
+
+.opsd-filter > ct-date {
+  flex: 0 0 var(--opsd-w-date);
+  max-inline-size: 100%;
+}
+
+// «Làm mới» + «Đặt lại bộ lọc» là MỘT nhóm: sát nhau, xuống dòng thì cùng xuống (không để nút icon mồ côi một mình).
+.opsd-filter__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  flex: 0 0 auto;
+}
+
+// Vạch tiến trình: đặt TUYỆT ĐỐI trong khe `--g-space-3` giữa hàng lọc và dải trạng thái (cách hàng một nhịp nhỏ, cao 4px) — luôn có sẵn chỗ, chỉ hiện khi đang nạp lại ⇒ trang không nhảy.
+.opsd-filter__bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  margin-block-start: var(--g-space-1);
+  pointer-events: none;
+  visibility: hidden;
+}
+.opsd-filter__bar--on { visibility: visible; }

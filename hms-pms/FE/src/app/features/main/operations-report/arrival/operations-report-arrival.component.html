@@ -3,7 +3,7 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'luggage'" [title]="'operations-report.arrival.title' | translate" />
-    <app-operations-report-tabs [page]="page" />
+    <app-operations-report-tabs class="g-mb-3" [page]="page" />
     <g-tabs variant="segmented" headerOnly [tabs]="sideTabs" [selectedIndex]="filter.tab" (selectedIndexChange)="selectSide($event)" />
     <app-operations-report-toolbar [host]="this">
       <ct-date class="input-sm mb-0" label="operations-report.arrival.date" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />

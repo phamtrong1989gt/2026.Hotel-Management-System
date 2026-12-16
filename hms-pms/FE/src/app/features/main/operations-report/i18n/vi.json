@@ -291,7 +291,171 @@
       "overdueHint": "Tại thời điểm xem, không theo Ngày xem",
       "overdueList": "Xem danh sách",
       "tomorrowTitle": "Phòng trống đêm mai theo loại phòng",
-      "overbooked": "Vượt {{n}} phòng"
+      "overbooked": "Vượt {{n}} phòng",
+      "blockFailed": "Không tải được khối này",
+      "refreshing": "Đang làm mới số liệu",
+      "monthLine": "Lũy kế tháng {{value}}",
+      "monthUntilPreviousLine": "Lũy kế tới ngày liền trước {{value}}",
+      "monthLineProvisional": "Lũy kế tháng (tạm tính) {{value}}",
+      "monthUntilPreviousLineProvisional": "Lũy kế tới ngày liền trước (tạm tính) {{value}}",
+      "tomorrowFreeLabel": "phòng còn bán được",
+      "unit": {
+        "money": "đ",
+        "rooms": "phòng"
+      },
+      "basis": {
+        "current": "Hiện tại",
+        "currentHint": "Số liệu tại thời điểm xem, không theo Ngày xem"
+      },
+      "band": {
+        "loading": "Đang tải số liệu…",
+        "failed": "Không tải được chỉ số trong ngày",
+        "failedHint": "Bấm Thử lại; các khối khác vẫn xem được.",
+        "noData": "Chưa có số liệu",
+        "noDataNote": "Chưa thấy phòng bán trong 7 ngày đến Ngày xem, phòng được giữ 14 đêm tới hay khai báo lưu trú quá hạn.",
+        "roomRevenueMissing": "Chưa ghi tiền phòng của ngày — ADR và RevPAR chưa tính được, lũy kế tính tới ngày liền trước.",
+        "lateClose": "Chưa đóng ngày: ngày hệ thống {{sys}} chậm {{n}} ngày so với ngày thực tế {{clock}}."
+      },
+      "kpi": {
+        "occupancy": "Công suất phòng",
+        "adr": "ADR",
+        "revpar": "RevPAR",
+        "revenue": "Tổng doanh thu",
+        "vsPrevious": "So với ngày liền trước",
+        "help": {
+          "occupancy": "Công suất = số phòng bán ÷ số phòng khả dụng. Phòng bán là phòng đã nhận phòng và còn ở trong đêm của Ngày xem; đơn đặt chưa đến và thuê theo giờ không tính. Phòng khoá hoặc ngừng sử dụng không nằm trong số phòng khả dụng.",
+          "adr": "ADR = doanh thu tiền phòng ÷ số phòng bán. Số tiền đã gồm thuế và phí dịch vụ; tiền thuê giờ không tính vào ADR.",
+          "revpar": "RevPAR = doanh thu tiền phòng ÷ số phòng khả dụng (tính cả phòng trống). Số tiền đã gồm thuế và phí dịch vụ; tiền thuê giờ không tính vào RevPAR.",
+          "revenue": "Tổng doanh thu trong ngày: tiền phòng, thuê giờ và dịch vụ khác, đã gồm thuế và phí dịch vụ — cùng con số với «Tổng doanh thu» của Báo cáo nhanh cuối ngày.",
+          "tomorrow": "Số phòng còn bán được cho đêm mai, cộng theo từng loại phòng (loại đặt vượt không bù cho loại khác). Không phải số ô «Trống» của Sơ đồ phòng."
+        },
+        "prevRefYesterday": "Hôm qua (đã chốt): {{value}}",
+        "prevRefDay": "Ngày liền trước {{day}} (đã chốt): {{value}}",
+        "vsPreviousPoints": "Chênh so với ngày liền trước, tính bằng điểm phần trăm",
+        "deltaNa": "Không so được với ngày {{day}}",
+        "deltaUpPoints": "Tăng {{value}} điểm % so với ngày {{day}}",
+        "deltaDownPoints": "Giảm {{value}} điểm % so với ngày {{day}}",
+        "deltaUpPercent": "Tăng {{value}}% so với ngày {{day}}",
+        "deltaDownPercent": "Giảm {{value}}% so với ngày {{day}}",
+        "deltaFlat": "Bằng ngày {{day}}",
+        "deltaNaHint": "Ngày liền trước bằng 0 hoặc âm nên không tính được phần trăm thay đổi.",
+        "overCapacity": "Phòng bán nhiều hơn phòng khả dụng — kiểm tra phòng ghép hoặc số liệu",
+        "excluded": "{{n}} phòng khoá / ngừng bán không tính",
+        "snapshotBase": "Số phòng khả dụng theo số chốt của ngày",
+        "tomorrow": "Phòng trống đêm mai",
+        "tomorrowNight": "Đêm {{day}}"
+      },
+      "movement": {
+        "arrivals": "Khách đến",
+        "departures": "Khách đi",
+        "rooms": "phòng",
+        "empty": "Không có khách đến hoặc đi trong ngày",
+        "open": "Xem danh sách",
+        "subtitleDay": "Ngày {{day}} · đếm theo từng phòng đặt",
+        "checkedIn": "Đã nhận phòng",
+        "tipIn": "Khách đến dự kiến = đã nhận phòng + Due in + No-show. «Đã nhận phòng» gồm khách đang ở và khách đã trả phòng trong ngày; Due in là đơn còn chờ khách đến.",
+        "tipOut": "Khách đi dự kiến = Checked out + Due out của ngày. Khách ở quá ngày trả không nằm ở đây — xem «Cần chú ý»."
+      },
+      "mix": {
+        "title": "Tình trạng phòng",
+        "occupied": "Đang ở",
+        "dueOut": "Sắp trả",
+        "reserved": "Đã đặt",
+        "vacant": "Trống",
+        "outOfOrder": "Hỏng",
+        "housekeeping": "Buồng phòng",
+        "dirty": "Bẩn",
+        "cleaning": "Đang dọn",
+        "empty": "Khách sạn chưa có phòng",
+        "open": "Xem sơ đồ phòng",
+        "total": "Tổng phòng khả dụng",
+        "note": "Đếm theo Sơ đồ phòng (khác Due in / Due out ở khối bên)",
+        "tip": {
+          "occupied": "Phòng đang có khách ở, chưa đến ngày trả.",
+          "dueOut": "Phòng có khách trả trong ngày, kể cả khách ở quá hạn trả chưa trả phòng.",
+          "reserved": "Phòng có đơn đến hôm nay, kể cả khách đến trễ chưa nhận phòng.",
+          "vacant": "Phòng chưa có khách ở và chưa có đơn đến.",
+          "outOfOrder": "Phòng đang bị khoá hoặc ngừng sử dụng — không nằm trong tổng phòng khả dụng."
+        }
+      },
+      "attention": {
+        "title": "Cần chú ý",
+        "none": "Không có việc cần xử lý",
+        "clear": "Không có việc ở: {{list}}",
+        "goto": "Đi tới",
+        "failed": "{{name}}: chưa tải được",
+        "overbooked": "Đêm mai đặt vượt {{n}} phòng",
+        "overbookedDetail": "{{types}}",
+        "stockNegative": "{{n}} sản phẩm tồn âm",
+        "stockBelow": "{{n}} sản phẩm dưới mức tồn tối thiểu",
+        "holds": "{{n}} đơn giữ chỗ quá hạn",
+        "shiftPending": "{{n}} ca chờ duyệt đóng",
+        "shiftPendingDetail": "Đang mở {{open}} ca",
+        "shiftOpen": "{{n}} ca đang mở",
+        "complaintHigh": "{{n}} khiếu nại mức cao chưa xử lý",
+        "complaintHighDetail": "Tổng chưa xử lý {{total}}",
+        "complaintOpen": "{{n}} khiếu nại chưa xử lý",
+        "group": {
+          "nightAudit": "Đóng ngày",
+          "declaration": "Khai báo lưu trú",
+          "tomorrow": "Đặt vượt",
+          "stock": "Tồn kho",
+          "hold": "Giữ chỗ",
+          "shift": "Ca làm việc",
+          "complaint": "Khiếu nại",
+          "unassigned": "Chưa xếp phòng",
+          "overdueStay": "Quá hạn trả phòng",
+          "urgentClean": "Cần dọn gấp",
+          "roomCharge": "Tiền phòng của ngày"
+        },
+        "noData": "Chưa có số liệu để theo dõi",
+        "level": {
+          "error": "Khẩn: quá hạn hoặc bị chặn",
+          "warn": "Cần xử lý",
+          "info": "Thông tin"
+        },
+        "unassigned": "{{n}} đơn đến hôm nay chưa xếp phòng",
+        "unassignedDetail": "Xếp phòng trước giờ khách đến",
+        "overdueStay": "{{n}} phòng khách ở quá hạn trả",
+        "overdueStayDetail": "Quá ngày trả mà chưa trả phòng — gia hạn hoặc làm thủ tục trả phòng",
+        "urgentClean": "{{n}} phòng cần dọn gấp",
+        "urgentCleanDetail": "Có khách đến hôm nay mà phòng chưa sẵn sàng",
+        "nightAuditLate": "Đóng ngày chậm {{n}} ngày",
+        "nightAuditLateDetail": "Ngày hệ thống {{sys}} chậm hơn ngày thực tế {{clock}}",
+        "nightAuditLateOpen": "Ngày hệ thống {{sys}} chậm hơn ngày thực tế {{clock}} · còn {{open}} ca mở nên chưa đóng được",
+        "roomCharge": "Chưa ghi tiền phòng của ngày",
+        "roomChargeDetail": "ADR và RevPAR chưa tính được cho ngày này",
+        "declarationRecords": "{{n}} hồ sơ khai báo lưu trú quá hạn",
+        "declarationRecordsDetail": "Khách Việt Nam {{vn}} · Khách nước ngoài {{foreign}} · Dòng chưa nhập khách {{none}}",
+        "scopeClear": "Không có: {{list}}",
+        "scope": {
+          "tomorrow": "đặt vượt đêm mai",
+          "declaration": "khai báo quá hạn",
+          "roomCharge": "thiếu tiền phòng"
+        }
+      },
+      "trend": {
+        "title": "Công suất và doanh thu 7 ngày",
+        "subtitle": "Từ {{from}} đến {{to}}",
+        "revenue": "Doanh thu",
+        "occupancy": "Công suất",
+        "million": "{{n}} tr",
+        "empty": "Chưa có số liệu trong 7 ngày",
+        "titleOccupancy": "Công suất 7 ngày"
+      },
+      "top": {
+        "title": "Dịch vụ doanh thu cao",
+        "subtitleDay": "Dịch vụ bán thêm · ngày {{day}}"
+      },
+      "forward": {
+        "held": "Đã giữ",
+        "free": "Còn trống",
+        "over": "Vượt",
+        "tip": "{{held}} / {{total}} phòng ({{pct}}%)",
+        "empty": "Khách sạn chưa có phòng khả dụng",
+        "titleHeld": "Phòng đã đặt 14 đêm tới",
+        "subtitleHeld": "Từ đêm {{from}} (ngày mai) đến đêm {{to}} · phòng đã giữ trên tổng phòng khả dụng"
+      }
     },
     "control": {
       "title": "Báo cáo kiểm soát nội bộ",
