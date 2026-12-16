@@ -14,7 +14,9 @@ Việc còn mở và **đề xuất cho lõi** (không tự vá lõi — ghi ở
 
 ## Chưa bấm thử trên màn thật (dữ liệu dev chưa đủ)
 
-- [ ] Hộp Đóng ca · Sửa tiền đầu ca · Đóng cưỡng bức (cả trong hộp báo cáo) · Yêu cầu đóng ca có dữ liệu · hộp «Chi tiết» tiền mặt · VIBE · FE
+- [ ] Sửa tiền đầu ca · Đóng cưỡng bức (cả trong hộp báo cáo) · Yêu cầu đóng ca có dữ liệu · hộp «Chi tiết» tiền mặt · VIBE · FE
+- [x] Hộp Đóng ca + Mở ca: bấm thật trên dev 2026-12-16 (đóng ca #4 khớp 6.770.000, mở lại ca #5 cùng tiền đầu ca; hai lệnh HTTP 200, soát CSDL đúng). Chưa thử nhánh có chênh lệch / chờ duyệt.
+- [x] Câu `shift.sharedFrom` (khối Mở ca) lẫn chữ tiếng Anh: «ca Closed gần nhất» → «ca đã đóng gần nhất» — sửa 2026-12-16.
 - [ ] Liên kết sâu `?shiftId=` từ Đóng ngày · hộp con chồng hộp · nút Back · đổi khách sạn khi hộp đang mở · VIBE · FE
 - [ ] Ô lọc hộp «Chi tiết»: «không phân biệt hoa thường và dấu» trên SQL Server thật (test chỉ canh câu lệnh mang COLLATE; SQLite không kiểm được) · VIBE · BE
 - [ ] Khoá TX-14 trên SQL Server thật · VIBE · BE

@@ -33,7 +33,7 @@
     "editOpening": "Sửa tiền đầu ca",
     "currentOpening": "Tiền đầu ca hiện tại: {{cash}}",
     "useSuggested": "Dùng số bàn giao",
-    "sharedFrom": "Số đếm của ca Closed gần nhất: {{cash}}, ca của {{user}}, đóng lúc {{at}}",
+    "sharedFrom": "Số đếm của ca đã đóng gần nhất: {{cash}}, ca của {{user}}, đóng lúc {{at}}",
     "noDefinitions": "Chưa có danh mục ca",
     "noShift": "Bạn chưa mở ca",
     "pendingPayout": "Còn {{count}} khoản chi tiền mặt chờ xác nhận, chưa đóng được ca.",

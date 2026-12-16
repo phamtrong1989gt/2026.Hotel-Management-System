@@ -11,7 +11,7 @@ public class ShiftOpenContextDTO
     /// <summary>Số bàn giao đầu ca (trống = chưa có — ô lý do không hiện).</summary>
     public decimal? SuggestedOpeningCash { get; set; }
 
-    /// <summary>CF-44 bật: tên chủ ca Closed gần nhất (dòng chỉ đọc «Số đếm của ca Closed gần nhất…»).</summary>
+    /// <summary>CF-44 bật: tên chủ ca Closed gần nhất (dòng chỉ đọc «Số đếm của ca đã đóng gần nhất…»).</summary>
     public string? SuggestedFromUserName { get; set; }
 
     /// <summary>CF-44 bật: giờ đóng của ca Closed gần nhất.</summary>
