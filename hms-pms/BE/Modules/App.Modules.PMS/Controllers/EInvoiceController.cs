@@ -204,16 +204,23 @@ public class EInvoiceController : BaseController<EInvoice, IEInvoiceService>
     /// <param name="users">Nguồn quyền — kiểm THÊM quyền Sign.</param>
     /// <param name="audit">Nhật ký an toàn — một dòng khi từ chối.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Kết quả (hoặc 403).</returns>
+    /// <returns>Kết quả (thiếu quyền Sign ⇒ HTTP 403 + <c>X-Error-Code: ACTION_DENIED</c>, Status false).</returns>
     /// <remarks>Q1 (review vòng 1, điều phối áp fail-closed — decisions #22): thuộc tính giữ <c>Issue</c> (một AuthorizePermission / action — R73), quyền <c>Sign</c> kiểm THÊM trong thân bằng chốt lõi
-    /// <see cref="ExportPermissionGuard.DeniedUnlessHolds"/> (thiếu ⇒ 403 ACTION_DENIED + một dòng nhật ký từ chối).</remarks>
+    /// <see cref="ExportPermissionGuard.DeniedUnlessHolds"/> (thiếu ⇒ 403 ACTION_DENIED + một dòng nhật ký từ chối; mã HTTP 403 tự đặt vì action trả <see cref="APIResponse{T}"/>).
+    /// <para>KHÔNG trả <see cref="IActionResult"/>: lớp mã hoá của lõi (<c>ApiEncryptionMiddleware.ReturnsRawActionResult</c>) coi action trả IActionResult là kết quả THÔ và bỏ qua giải mã thân yêu cầu ⇒
+    /// phong bì mã hoá của FE bị bind thành lệnh rỗng ⇒ 400 «Hoá đơn / Mã yêu cầu không được để trống» (lỗi thật bắt được khi chạy «Ký và phát hành» trên màn, 2026-12-16).
+    /// Vì vậy dùng <see cref="APIResponse{T}"/> như mọi lệnh ghi khác; mã 403 tự đặt, header <c>X-Error-Code</c> do chốt lõi đặt (cùng giá trị <see cref="PermissionFilter.Denied"/>).</para></remarks>
     [AuthorizePermission("Issue")]
     [HttpPost("SignIssue")]
-    public async Task<IActionResult> SignIssue([FromBody] EInvoiceSignCommand model, [FromServices] IAuthorizedUserResolver users, [FromServices] IAuditLogger audit, CancellationToken ct)
+    public async Task<APIResponse<EInvoiceWriteResultDTO>> SignIssue([FromBody] EInvoiceSignCommand model, [FromServices] IAuthorizedUserResolver users, [FromServices] IAuditLogger audit, CancellationToken ct)
     {
-        if (ExportPermissionGuard.DeniedUnlessHolds(this, users, audit, "EInvoice", nameof(SignIssue), "Sign", "Ký và phát hành cần thêm quyền EInvoice/Sign") is { } denied)
-            return denied;
-        return Ok(await Service.SignIssue(model, ct));
+        // Chốt lõi làm đủ ba việc (kiểm quyền · một dòng nhật ký từ chối · header ACTION_DENIED); ở đây chỉ thêm mã HTTP 403 vì action không trả IActionResult.
+        if (ExportPermissionGuard.DeniedUnlessHolds(this, users, audit, "EInvoice", nameof(SignIssue), "Sign", "Ký và phát hành cần thêm quyền EInvoice/Sign") is not null)
+        {
+            HttpContext.Response.StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden;
+            return new APIResponse<EInvoiceWriteResultDTO> { Status = false, Message = "Ký và phát hành cần thêm quyền Ký hoá đơn" };
+        }
+        return await Service.SignIssue(model, ct);
     }
 
     /// <summary>K40 — phát hành / thử lại.</summary>
