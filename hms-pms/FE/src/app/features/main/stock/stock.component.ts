@@ -20,7 +20,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_DECIMALS, STOCK_LEVEL, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, StockInventoryDTO } from './stock.model';
 import { StockService } from './stock.service';
 import {
-  WarehouseOption, WAREHOUSE_SPLIT, applyWarehouseChoice, asOfAfterSystemDate, codeList, failClosedRoleKeys, flagOn, formContextOf, inventorySortBy, normalizeWarehouseParams, productLabel, receiveAllowed,
+  WarehouseOption, WAREHOUSE_SPLIT, applyWarehouseChoice, asOfAfterSystemDate, codeList, failClosedRoleKeys, flagOn, formContextOf, inventorySortBy, normalizeWarehouseParams, productLabel, productTitle, receiveAllowed,
   thresholdNoteShown, toDateOnlyString, warehouseChoiceOf, warehouseLabel, warehouseOptions, stableList,
 } from './stock.util';
 import { stockRoleKey } from './parts/stock-role';
@@ -58,16 +58,18 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     // Ô tìm ở tiêu đề cột Sản phẩm khớp Mã hoặc Tên (UI-12-01-4) — `param` BẮT BUỘC = khoá BE đọc (`Key`) (lessons #23).
-    col('productName', { width: '190px', sticky: true, cell: cellName(), find: { ...findText(), param: 'key' } }),
+    // Ô Sản phẩm vẽ MỘT dòng «tên + mã» (#cellTpl) ⇒ rộng hơn bản hai dòng cũ (190px) để mã khỏi bị cắt.
+    // WIDTH-OK: bề rộng theo chuỗi «Tên (minibar)  MÃ_SẢN_PHẨM» dài nhất đang có.
+    col('productName', { width: '275px', sticky: true, cell: cellName(), find: { ...findText(), param: 'key' } }),
     // Ô chọn kho và ô Ngày tra là #findTpl: giá trị ô không trùng một tham số (xem applyWarehouseChoice · setAsOfDate).
-    col('warehouseName', { width: '170px', sortable: false, cell: cellText(), find: { type: 'select', param: 'warehouseId', placeholder: 'stock.warehouseSum', items: () => this.warehouseChoices } }),
+    col('warehouseName', { width: '168px', sortable: false, cell: cellText(), find: { type: 'select', param: 'warehouseId', placeholder: 'stock.warehouseSum', items: () => this.warehouseChoices } }),
     col('unitName', { width: '100px', sortable: false, cell: cellText() }),
-    col('stock', { width: '140px', align: 'right', cell: cellText(), find: { ...findDate(), param: 'asOfDate' } }),
-    col('minimumInventory', { width: '90px', align: 'right', sortable: false, cell: cellText() }),
-    col('maximumInventory', { width: '90px', align: 'right', sortable: false, cell: cellText() }),
+    col('stock', { width: '130px', align: 'right', cell: cellText(), find: { ...findDate(), param: 'asOfDate' } }),
+    col('minimumInventory', { width: '76px', align: 'right', sortable: false, cell: cellText() }),
+    col('maximumInventory', { width: '76px', align: 'right', sortable: false, cell: cellText() }),
     // Ô lọc Tình trạng = chọn NHIỀU từ danh mục tĩnh (#findTpl); đồng bộ với hàng chip qua cùng khoá `level`.
     // WIDTH-OK: giữ bề rộng đang dùng cho ô lọc chọn nhiều tự vẽ (#findTpl) và nhãn «Đã tắt theo dõi».
-    col('level', { width: '170px', sortable: false, cell: cellPill(STOCK_LEVEL_PILL), find: { ...findNumber(), param: 'level' } }),
+    col('level', { width: '135px', sortable: false, cell: cellPill(STOCK_LEVEL_PILL), find: { ...findNumber(), param: 'level' } }),
     colAction(),
   ];
 
@@ -229,6 +231,11 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     if (row.warehouseId) return row.warehouseId;
     const choice = this.warehouseChoice;
     return choice !== null && choice > 0 ? choice : null;
+  }
+
+  /** Gợi ý (title) của ô Sản phẩm: «Tên · Mã» — ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
+  productTitle(row: StockInventoryDTO): string {
+    return productTitle(row.productName, row.productCode);
   }
 
   /** Chữ ô Kho: tên kho (kho đã ngừng kèm «(đã ngừng)»), dòng cộng mọi kho ghi «Tất cả kho». */

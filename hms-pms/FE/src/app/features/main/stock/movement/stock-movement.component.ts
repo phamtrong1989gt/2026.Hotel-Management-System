@@ -18,7 +18,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_DECIMALS, STOCK_OPERATION, STOCK_OPERATION_GROUP, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, StockMovementDTO } from '../stock.model';
 import { StockMovementService } from './stock-movement.service';
-import { StockDocumentRef, WarehouseOption, dateRangeInvalid, documentOf, failClosedRoleKeys, formContextOf, signedChange, warehouseLabel, warehouseOptions } from '../stock.util';
+import { StockDocumentRef, WarehouseOption, dateRangeInvalid, documentOf, failClosedRoleKeys, formContextOf, productTitle, signedChange, warehouseLabel, warehouseOptions } from '../stock.util';
 import { stockRoleKey } from '../parts/stock-role';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import { documentRoleKey } from '../parts/stock-document';
@@ -61,21 +61,21 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   override modulePrefix = 'stock';
 
   // Cột theo screens.yaml StockMovementList.columns. Máy chủ sắp Id · Date · Type · Quantity · CreatedDate (api.yaml SearchPaged) ⇒ cột khác `sortable: false`.
-  // Bề rộng: mọi cột hiện mặc định phải vừa màn 1366 (khung ~1055–1073px), không cuộn ngang — tổng khai 962 + cột tác vụ ~82 (R-12-02-28).
+  // MỖI BẢN GHI MỘT DÒNG (dev 2026-12-16): ô Sản phẩm = «tên + mã» cạnh nhau (290px, cột ghim), ô Người ghi = «tên + giờ ghi» cạnh nhau (240px) ⇒ ở màn 1366 bảng cuộn ngang, cột Sản phẩm đứng yên (decisions #36; thay hai dòng của #28).
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     // Cột hẹp ⇒ ô lọc ngày bản GỌN của lõi (một nút tóm tắt), cùng tham số dateFrom / dateTo.
     col('date', { width: '108px', cell: cellDate(), find: findDateRange({ compact: true }) }),
     // `param` BẮT BUỘC (lessons #23): cột khai bằng tên hiển thị, không có `param` thì lõi gửi `productName` / `warehouseName` — máy chủ bỏ qua, lọc vô tác dụng.
-    col('productName', { width: '170px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('productName', { width: '290px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     col('warehouseName', { width: '108px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
-    // WIDTH-OK: khai tay để bảng vừa màn 1366 (lõi tự tính ~148px); nhãn dài nhất «Huỷ trả hàng» ~110px, ô trạng thái không cắt chữ.
+    // WIDTH-OK: khai tay cho gọn (lõi tự tính ~148px); nhãn dài nhất «Huỷ trả hàng» ~110px, ô trạng thái không cắt chữ.
     col('operation', { width: '132px', sortable: false, cell: cellPill(STOCK_OPERATION_PILL), find: { type: 'select', multi: true, param: 'operationGroup', items: () => this.groupOptions } }),
     col('document', { width: '154px', sortable: false, cell: cellText() }),
     col('stockChange', { width: '106px', align: 'right', sortable: false, cell: cellText() }),
-    // «Ghi lúc» ẩn mặc định (giờ ghi ở dòng phụ của «Người ghi»); bật ở «Cấu hình cột», vẫn sắp được.
+    // «Ghi lúc» ẩn mặc định (giờ ghi nằm cạnh tên ở ô «Người ghi»); bật ở «Cấu hình cột», vẫn sắp được.
     col('createdDate', { width: '150px', hidden: true, cell: cellDateTime() }),
-    col('createdUser', { width: '134px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
+    col('createdUser', { width: '240px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
     col('note', { width: '240px', hidden: true, sortable: false, cell: cellText(undefined, { wrap: true }) }),
     colAction(),
   ];
@@ -205,6 +205,8 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   get stoppedSuffix(): string { return this.translate.instant('stock.stoppedSuffix'); }
 
   /** Tên kho ở ô lưới (kho đã ngừng kèm «(đã ngừng)»). */
+  /** Gợi ý (title) của ô Sản phẩm: «Tên · Mã» — ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
+  productTitle(row: StockMovementDTO): string { return productTitle(row.productName, row.productCode); }
   warehouseText(row: StockMovementDTO): string { return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix); }
 
   /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7), tối đa 3 chữ số lẻ. */

@@ -138,6 +138,11 @@ export function productLabel(code: string | null | undefined, name: string | nul
   return [code, name].map((x) => (x ?? '').trim()).filter((x) => x !== '').join(' · ');
 }
 
+/** Gợi ý (title) của ô Sản phẩm trong lưới — «Tên · Mã»; ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
+export function productTitle(name: string | null | undefined, code: string | null | undefined): string {
+  return [name, code].map((x) => (x ?? '').trim()).filter((x) => x !== '').join(' · ');
+}
+
 // ───────────────────────────── M1 tồn kho ─────────────────────────────
 
 /** Dòng M1 có lối tắt «Nhập kho» / «Chuyển kho»: sản phẩm theo dõi kho VÀ đang Sử dụng (R-12-01-20). */

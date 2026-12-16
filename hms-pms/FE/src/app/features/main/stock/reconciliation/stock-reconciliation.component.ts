@@ -18,7 +18,7 @@ import {
   STOCK_CANCELLED_PAGE, STOCK_DECIMALS, STOCK_MOVEMENT_TYPE, STOCK_PAGE_SIZE, STOCK_ROLE_ACTIONS, STOCK_SOURCE_KIND, StockReconciliationDTO,
 } from '../stock.model';
 import { StockReconciliationService } from './stock-reconciliation.service';
-import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, formContextOf, warehouseLabel, warehouseOptions } from '../stock.util';
+import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, formContextOf, productTitle, warehouseLabel, warehouseOptions } from '../stock.util';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import { filterOptionsOf } from '../../stock-transfer/stock-transfer.util';
 import type { StockTransferFilterOptionDTO } from '../../stock-transfer/stock-transfer.model';
@@ -54,16 +54,16 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   // Cột theo screens.yaml StockReconciliationList.columns. Máy chủ sắp cố định Date giảm dần rồi Id giảm dần (R-12-05-23) ⇒ mọi cột `sortable: false`.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    // Bề rộng cộng STT + cột tác vụ vừa khung bảng ở 1366 (~1055px), như sổ biến động: ô Ngày là bản gọn của lõi (decisions #29).
+    // MỖI BẢN GHI MỘT DÒNG (dev 2026-12-16): ô Sản phẩm = «tên + mã» cạnh nhau (275px, cột ghim) ⇒ ở màn 1366 bảng cuộn ngang nhẹ, cột Sản phẩm đứng yên (decisions #36). Ô Ngày là bản gọn của lõi (decisions #29).
     col('date', { width: '108px', sortable: false, cell: cellDate(), find: findDateRange({ compact: true }) }),
-    col('productName', { width: '170px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
+    col('productName', { width: '275px', sticky: true, sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     col('warehouseName', { width: '112px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
-    // WIDTH-OK: khai tay để bảng vừa màn 1366; hai nhãn «Nhập kho» / «Xuất kho» không bị cắt.
-    col('type', { width: '124px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { type: 'select', param: 'type', items: () => this.typeOptions } }),
-    col('quantity', { width: '90px', align: 'right', sortable: false, cell: cellText() }),
+    // WIDTH-OK: khai tay cho gọn; hai nhãn «Nhập kho» / «Xuất kho» không bị cắt.
+    col('type', { width: '112px', sortable: false, cell: cellPill(STOCK_AUTO_TYPE_PILL), find: { type: 'select', param: 'type', items: () => this.typeOptions } }),
+    col('quantity', { width: '80px', align: 'right', sortable: false, cell: cellText() }),
     // WIDTH-OK: giữ bề rộng đang dùng cho nhãn dài «Huỷ giao dịch trả hàng».
-    col('sourceKind', { width: '190px', sortable: false, cell: cellPill(STOCK_SOURCE_KIND_PILL) }),
-    col('transactionId', { width: '112px', sortable: false, cell: cellText() }),
+    col('sourceKind', { width: '180px', sortable: false, cell: cellPill(STOCK_SOURCE_KIND_PILL) }),
+    col('transactionId', { width: '100px', sortable: false, cell: cellText() }),
     col('referenceTransactionItemId', { width: '140px', hidden: true, sortable: false, cell: cellText() }),
     col('transactionDate', { width: '150px', hidden: true, sortable: false, cell: cellDate() }),
     col('serviceName', { width: '200px', hidden: true, sortable: false, cell: cellText() }),
@@ -179,6 +179,8 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   get stoppedSuffix(): string { return this.translate.instant('stock.stoppedSuffix'); }
 
   /** Tên kho ở ô lưới. */
+  /** Gợi ý (title) của ô Sản phẩm: «Tên · Mã» — ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
+  productTitle(row: StockReconciliationDTO): string { return productTitle(row.productName, row.productCode); }
   warehouseText(row: StockReconciliationDTO): string { return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix); }
 
   /** Số lượng kiểu Việt Nam, tối đa 3 chữ số lẻ; trống ⇒ «—». */

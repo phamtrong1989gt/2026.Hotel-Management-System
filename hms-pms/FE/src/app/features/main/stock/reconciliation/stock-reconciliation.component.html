@@ -1,6 +1,6 @@
 <!-- reconciliation/stock-reconciliation.component.html — M5 «Đối soát dòng kho tự sinh» (list, chỉ đọc; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Đối soát kho» (A-200: không còn hàng tab chung / tab con; «Kiểm toàn vẹn kho» là mục menu riêng). KHÔNG chip (UI-12-05-2).
      Ô lọc do LÕI vẽ (khai `find` ở cột): Sản phẩm · Kho (chọn NHIỀU) · Loại (chọn một) từ danh sách nạp sẵn; ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»).
-     #cellTpl: Sản phẩm (tên + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Số lượng · Nguồn dòng trống «-» · Số lượng dòng chi tiết (có dấu) · Trang («Đã huỷ» khi 100); cột khác <g-cell>. -->
+     #cellTpl: Sản phẩm (MỘT dòng: tên đậm + mã nhạt cạnh nhau, dài thì cắt «…») · Kho (kèm «(đã ngừng)») · Số lượng · Nguồn dòng trống «-» · Số lượng dòng chi tiết (có dấu) · Trang («Đã huỷ» khi 100); cột khác <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.reconciliation.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
@@ -11,10 +11,7 @@
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
     @case ('productName') {
-      <div class="g-stack">
-        <span class="g-text--strong g-text--truncate" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
-        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
-      </div>
+      <span class="g-text--truncate" [attr.title]="productTitle(element)"><span class="g-text--strong">{{ element.productName || '—' }}</span><span class="g-text--xs g-text--muted g-ml-2">{{ element.productCode }}</span></span>
     }
     @case ('warehouseName') {
       <span [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>

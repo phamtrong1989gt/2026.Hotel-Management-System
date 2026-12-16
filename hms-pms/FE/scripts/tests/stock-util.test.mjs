@@ -195,3 +195,11 @@ test('tên kiểm đọc được thay mã: bốn kiểm có khoá riêng, mã l
   assert.equal(u.checkNameKey('NA-99'), 'stock.checks.other');
   assert.equal(u.checkNameKey(undefined), 'stock.checks.other');
 });
+
+test('productTitle: gợi ý ô Sản phẩm một dòng «Tên · Mã»; thiếu mã hoặc tên thì chỉ phần còn lại, cắt khoảng trắng', () => {
+  assert.equal(u.productTitle('Bia Heineken', 'BAR_BIA_HEINEKEN'), 'Bia Heineken · BAR_BIA_HEINEKEN');
+  assert.equal(u.productTitle('  Mì ly ', ' MB_MI_LY '), 'Mì ly · MB_MI_LY');
+  assert.equal(u.productTitle('Mì ly', ''), 'Mì ly');
+  assert.equal(u.productTitle(null, 'MB_MI_LY'), 'MB_MI_LY');
+  assert.equal(u.productTitle(undefined, undefined), '');
+});

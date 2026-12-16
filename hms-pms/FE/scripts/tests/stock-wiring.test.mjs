@@ -191,6 +191,12 @@ test('M1: cột theo spec; Key ở tiêu đề cột Sản phẩm; Tình trạng
   assert.match(m1, /c\.key === 'warehouseName' \|\| c\.key === 'stock'/);
   assert.match(m1, /normalizeWarehouseParams\(this\.params/);
   assert.match(m1Html, /\(rowDblClick\)="openMovement\(\$event\)"/);
+  // Ô Sản phẩm MỘT dòng (tên đậm + mã nhạt cạnh nhau, cắt «…» + title «Tên · Mã»), không còn hai dòng xếp dọc (dev 2026-12-16: «để 1 hàng chữ thôi cho row nó gọn»).
+  const productCase = /@case \('productName'\) \{([\s\S]*?)\n    \}/.exec(m1Html)?.[1] ?? '';
+  assert.match(productCase, /<span class="g-text--truncate" \[attr\.title\]="productTitle\(element\)">/);
+  assert.match(productCase, /g-text--strong">\{\{ element\.productName \|\| '—' \}\}<\/span><span class="g-text--xs g-text--muted g-ml-2">\{\{ element\.productCode \}\}<\/span>/);
+  assert.doesNotMatch(productCase, /g-stack|<div/);
+  assert.match(m1, /productTitle\(row: StockInventoryDTO\): string \{/);
   assert.match(m1, /role: this\.receiptEntry\.roleKey\['Create'\], out: false, show: \(el: StockInventoryDTO\) => receiveAllowed\(el\)/);
   assert.match(m1, /openReceive\(row: StockInventoryDTO\): void \{\s*if \(!receiveAllowed\(row\)\) return;/);
   const cmd = csProps(join(BE, 'Application', 'Command', 'StockInventorySearchCommand.cs'));
@@ -345,22 +351,24 @@ test('tệp mẫu HTML không còn chỗ giữ chỗ khuôn (`{{` lạc, `${`)',
   assert.ok(existsSync(join(DIR, 'integrity-detail', 'stock-integrity-detail.component.html')));
 });
 
-test('M2: thứ tự cột; Người ghi hai dòng có giờ ghi, Ghi lúc ẩn mặc định; tổng bề rộng vừa màn 1366; khoá lưu cấu hình MỚI; cột số canh phải', () => {
+test('M2: thứ tự cột; MỖI BẢN GHI MỘT DÒNG (Sản phẩm = tên + mã, Người ghi = tên + giờ ghi), Ghi lúc ẩn mặc định; mọi cột khai bề rộng; khoá lưu cấu hình MỚI; cột số canh phải', () => {
   const columns = [...m2.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].map((x) => [x[1], x[2]]);
   assert.deepEqual(columns.map((x) => x[0]), ['date', 'productName', 'warehouseName', 'operation', 'document', 'stockChange', 'createdDate', 'createdUser', 'note']);
   assert.deepEqual(columns.filter((x) => x[1].includes('hidden: true')).map((x) => x[0]), ['createdDate', 'note']);
-  // Giờ ghi phải THẤY được: cột ẩn dùng ô ngày-giờ; ô «Người ghi» vẽ dòng phụ dd/MM/yyyy HH:mm (ô createdDate của lõi chỉ vẽ ngày).
+  // Giờ ghi phải THẤY được: cột ẩn dùng ô ngày-giờ; ô «Người ghi» vẽ giờ dd/MM/yyyy HH:mm CẠNH tên, trên MỘT dòng (ô createdDate của lõi chỉ vẽ ngày). Dev 2026-12-16: không xếp hai dòng làm cao hàng.
   assert.match(m2, /col\('createdDate', \{ width: '\d+px', hidden: true, cell: cellDateTime\(\) \}\)/);
   assert.doesNotMatch(m2, /cellCreatedDate/);
   const creatorCell = /@case \('createdUser'\) \{[\s\S]*?\n    \}/.exec(m2Html)?.[0] ?? '';
-  assert.match(creatorCell, /class="g-stack"/);
+  assert.match(creatorCell, /<div class="g-flex g-text--truncate">/);
+  assert.doesNotMatch(creatorCell, /g-stack/);
   assert.match(creatorCell, /'stock\.systemUser' \| translate/);
   assert.match(creatorCell, /\{\{ element\.createdDate \| date: 'dd\/MM\/yyyy HH:mm' \}\}/);
-  // Khung bảng ở 1366 ~1055px: tổng bề rộng cột hiện mặc định + STT 50 + cột tác vụ ~82 không được vượt.
+  // Mỗi bản ghi MỘT dòng (decisions #36): cột Sản phẩm ghim vẽ tên + mã cạnh nhau ⇒ bảng cuộn ngang ở 1366, KHÔNG còn ép tổng bề rộng vào khung 1055px.
   const shown = columns.filter((x) => !x[1].includes('hidden: true')).map((x) => Number(/width: '(\d+)px'/.exec(x[1])?.[1] ?? Number.NaN));
   assert.ok(shown.every((w) => w > 0), 'mọi cột hiện mặc định khai bề rộng');
-  assert.ok(shown.reduce((a, b) => a + b, 0) + 50 + 82 <= 1055, `tổng bề rộng ${shown.reduce((a, b) => a + b, 0) + 132}`);
   assert.match(m2, /col\('productName', \{[^}]*sticky: true/);
+  assert.match(m2Html, /<span class="g-text--truncate" \[attr\.title\]="productTitle\(element\)"><span class="g-text--strong">\{\{ element\.productName \|\| '—' \}\}<\/span><span class="g-text--xs g-text--muted g-ml-2">\{\{ element\.productCode \}\}<\/span><\/span>/);
+  assert.doesNotMatch(m2Html, /g-stack/);
   assert.match(m2, /tableColumnSettingKey = 'StockMovementV3'/);
   const transfer = read(DIR, '..', 'stock-transfer', 'stock-transfer.component.ts');
   for (const [source, keys] of [[m1, ['stock', 'minimumInventory', 'maximumInventory']], [m2, ['stockChange']], [m5, ['quantity', 'itemQuantity']], [transfer, ['quantity']]]) {
@@ -380,15 +388,15 @@ test('M1 «Làm mới» (R-12-01-19): cả nút ↻ của bảng lẫn «Tải l
   assert.match(m1, /this\.basePageActions\.map\(\(a\) => \(a\.icon === 'refresh' \? \{ \.\.\.a, click: \(\) => this\.refresh\(\) \} : a\)\)/);
 });
 
-test('M5: vừa màn 1366 — ô Ngày bản gọn của lõi, một dòng mỗi bản ghi (tên sản phẩm cắt chữ, cột ghim), tổng bề rộng trong khung, khoá lưu cấu hình MỚI', () => {
+test('M5: ô Ngày bản gọn của lõi, một dòng mỗi bản ghi (Sản phẩm = tên + mã cạnh nhau, cắt chữ, cột ghim), mọi cột khai bề rộng, khoá lưu cấu hình MỚI', () => {
   const shown = [...m5.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].filter((x) => !x[2].includes('hidden: true'));
   assert.deepEqual(shown.map((x) => x[1]), ['date', 'productName', 'warehouseName', 'type', 'quantity', 'sourceKind', 'transactionId']);
   const widths = shown.map((x) => Number(/width: '(\d+)px'/.exec(x[2])?.[1] ?? Number.NaN));
   assert.ok(widths.every((w) => w > 0), 'mọi cột hiện mặc định khai bề rộng');
-  assert.ok(widths.reduce((a, b) => a + b, 0) + 50 + 82 <= 1055, `tổng bề rộng ${widths.reduce((a, b) => a + b, 0) + 132}`);
   assert.match(m5, /col\('date', \{[^\n]*findDateRange\(\{ compact: true \}\)/);
   assert.match(m5, /col\('productName', \{[^}]*sticky: true/);
-  assert.match(m5Html, /class="g-text--strong g-text--truncate" \[attr\.title\]="element\.productName"/);
+  assert.match(m5Html, /<span class="g-text--truncate" \[attr\.title\]="productTitle\(element\)"><span class="g-text--strong">\{\{ element\.productName \|\| '—' \}\}<\/span><span class="g-text--xs g-text--muted g-ml-2">\{\{ element\.productCode \}\}<\/span><\/span>/);
+  assert.doesNotMatch(m5Html, /g-stack/);
   assert.match(m5, /tableColumnSettingKey = 'StockReconciliationV2'/);
 });
 

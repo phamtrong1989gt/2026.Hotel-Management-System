@@ -1,7 +1,7 @@
 <!-- stock.component.html — M1 «Tồn kho» (list, chỉ đọc; ux/kinds/list.md). Đầu trang = tiêu đề + biểu tượng của mục menu «Tồn kho» (A-200: không còn hàng tab chung — liền ngay hàng chip, cùng nhịp với Phiếu nhập kho / Chuyển kho).
      Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Tham số VW-13 nằm ở hàng lọc (UI-12-01-7).
      #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột Kho = ô chọn một (cộng / tách / một kho); cột Tồn = ô Ngày tra; cột khác vẽ <g-cell-find> mặc định.
-     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (tối đa 3 chữ số lẻ, không đệm số 0) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (MỘT dòng: tên đậm + mã nhạt cạnh nhau, dài thì cắt «…») · Kho (kèm «(đã ngừng)») · Tồn (tối đa 3 chữ số lẻ, không đệm số 0) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
@@ -12,10 +12,7 @@
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
     @case ('productName') {
-      <div class="g-stack">
-        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
-        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
-      </div>
+      <span class="g-text--truncate" [attr.title]="productTitle(element)"><span class="g-text--strong">{{ element.productName || '—' }}</span><span class="g-text--xs g-text--muted g-ml-2">{{ element.productCode }}</span></span>
     }
     @case ('warehouseName') {
       <span [class.g-text--muted]="!rowWarehouseId(element)" [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>

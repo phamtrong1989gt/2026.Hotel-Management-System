@@ -38,13 +38,13 @@ screens:
       - { field: CreatedUser, reason: "Tồn không lọc theo người ghi" }
     uses: [SearchInventory, CountInventory, GetFormContext]
     columns:
-      - { field: productName, cell: name, sticky: true, find: text, filterParam: key, width: 190 }
-      - { field: warehouseName, cell: text, find: select, key: stockWarehouseChoices, filterParam: warehouseId, width: 170 }
+      - { field: productName, cell: name, sticky: true, find: text, filterParam: key, width: 275 }   # MỘT dòng: tên đậm + mã nhạt cạnh nhau (decisions #36)
+      - { field: warehouseName, cell: text, find: select, key: stockWarehouseChoices, filterParam: warehouseId, width: 168 }
       - { field: unitName, cell: text, width: 100 }
       - { field: stock, cell: text, align: right, find: date, filterParam: asOfDate, width: 140 }
-      - { field: minimumInventory, cell: text, align: right, width: 90 }
-      - { field: maximumInventory, cell: text, align: right, width: 90 }
-      - { field: level, cell: category, key: stockLevels, find: select, filterParam: level, width: 170 }
+      - { field: minimumInventory, cell: text, align: right, width: 76 }
+      - { field: maximumInventory, cell: text, align: right, width: 76 }
+      - { field: level, cell: category, key: stockLevels, find: select, filterParam: level, width: 135 }
     filters: [key, level, asOfDate, warehouseId, byWarehouse]
     rowActions: [custom]
     bulkActions: []
@@ -64,13 +64,13 @@ screens:
     uses: [SearchPaged, Count, GetFilterOptions, GetFormContext]
     columns:
       - { field: date, cell: date, find: dateRange, width: 108 }          # ô lọc bản gọn của lõi
-      - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 170 }
+      - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 290 }   # MỘT dòng: tên đậm + mã nhạt cạnh nhau (decisions #36)
       - { field: warehouseName, cell: text, find: select, key: stockFilterWarehouses, filterParam: warehouseId, width: 108 }
       - { field: operation, cell: category, key: stockOperationGroups, find: select, filterParam: operationGroup, width: 132 }
       - { field: document, cell: text, width: 154 }
       - { field: stockChange, cell: text, align: right, width: 106 }
       - { field: createdDate, cell: dateTime, width: 150, hidden: true }
-      - { field: createdUser, cell: user, object: createdUserObject, find: select, key: stockFilterCreators, filterParam: createdUser, width: 134 }   # dòng phụ: createdDate dd/MM/yyyy HH:mm
+      - { field: createdUser, cell: user, object: createdUserObject, find: select, key: stockFilterCreators, filterParam: createdUser, width: 240 }   # MỘT dòng: tên + createdDate dd/MM/yyyy HH:mm nhạt cạnh bên (decisions #36)
       - { field: note, cell: text, width: 240, hidden: true }
     filters: [date, productId, warehouseId, operationGroup, createdUser]
     rowActions: [detail, custom]
@@ -111,7 +111,7 @@ screens:
   # ─── M5: Đối soát dòng kho tự sinh (list, chỉ đọc) — F-12-05 ───
   # Màn «Đối soát kho» riêng (mục menu trái, controller StockReconciliation; chỉ bảng «Dòng kho tự sinh», không còn tab con — đảo UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
   # Nguồn dòng là pill chỉ hiển thị, KHÔNG lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9); bấm đúp ⇒ M6.
-  # Vừa màn 1366 không cuộn ngang, một dòng mỗi bản ghi như sổ biến động: Sản phẩm ghim, tên dài cắt chữ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV2.
+  # Một dòng mỗi bản ghi như sổ biến động (decisions #36): Sản phẩm ghim 275px («tên + mã» cạnh nhau, dài cắt chữ), màn 1366 cuộn ngang nhẹ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV2.
   - name: StockReconciliationList
     type: list
     ui: { goal: "Đối chiếu các dòng kho do hệ thống tự ghi với giao dịch bán, trả, huỷ nguồn.", emphasis: [productName, sourceKind, transactionId] }
@@ -123,12 +123,12 @@ screens:
     uses: [SearchPaged, GetFilterOptions, GetFormContext]
     columns:
       - { field: date, cell: date, find: dateRange, width: 108 }          # ô lọc bản gọn của lõi
-      - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 170 }
+      - { field: productName, cell: name, sticky: true, find: select, key: stockFilterProducts, filterParam: productId, width: 275 }   # MỘT dòng: tên đậm + mã nhạt cạnh nhau (decisions #36)
       - { field: warehouseName, cell: text, find: select, key: stockFilterWarehouses, filterParam: warehouseId, width: 112 }
-      - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 124 }
-      - { field: quantity, cell: text, align: right, width: 90 }
-      - { field: sourceKind, cell: category, key: stockSourceKinds, width: 190 }
-      - { field: transactionId, cell: text, width: 112 }
+      - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 112 }
+      - { field: quantity, cell: text, align: right, width: 80 }
+      - { field: sourceKind, cell: category, key: stockSourceKinds, width: 180 }
+      - { field: transactionId, cell: text, width: 100 }
       - { field: referenceTransactionItemId, cell: text, width: 140, hidden: true }
       - { field: transactionDate, cell: date, width: 150, hidden: true }
       - { field: serviceName, cell: text, width: 200, hidden: true }
