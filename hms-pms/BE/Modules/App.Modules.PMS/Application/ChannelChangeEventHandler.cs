@@ -149,7 +149,9 @@ public sealed class ChannelChangeEventHandler :
 
         var today = await TodayAsync(ct);
         // [Rule] Khoá quá ngày dự kiến mà chưa đóng chiếm MỌI đêm về sau (RoomBlockRules.EffectiveTo ⇒ null) nên đóng khoá đó nhả tới hết cửa sổ, không chỉ đêm nay.
-        var to = @event.PlannedEndDate is { } planned && DateOnly.FromDateTime(planned) >= today ? DateOnly.FromDateTime(planned) : DateOnly.MaxValue;
+        // Gia hạn cũng vậy: khoá CŨ có thể đang quá hạn, các đêm sau hạn mới được nhả; sự kiện không mang hạn cũ nên tính tới hết cửa sổ.
+        var endsAtPlanned = @event.ChangeType != RoomBlockChangedEvent.Extended && @event.PlannedEndDate is { } planned && DateOnly.FromDateTime(planned) >= today;
+        var to = endsAtPlanned ? DateOnly.FromDateTime(@event.PlannedEndDate!.Value) : DateOnly.MaxValue;
         await WriteAsync(@event.HotelId, ChannelChangeRules.CodeRoomBlockChanged, null, today, [Span(room.RoomTypeId, (DateOnly.FromDateTime(@event.StartDate), to))], ct);
     }
 

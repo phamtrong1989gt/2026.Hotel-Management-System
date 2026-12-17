@@ -230,6 +230,17 @@ public sealed class ChannelChangeHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task GiaHanKhoa_GhiToiHetCuaSo_ViKhoaCuQuaHanDangChiemMoiDemVeSau()
+    {
+        TurnOn();
+
+        // Khoá cũ quá hạn chiếm mọi đêm; gia hạn tới Day(3) ⇒ từ Day(4) phòng trống lại, hàng đợi phải phủ cả các đêm đó.
+        await FeedAsync(new RoomBlockChangedEvent(1, 5, _rig.Room101, default, Today, Today.AddDays(3), null, "gia hạn", RoomBlockChangedEvent.Extended, PreviousBlockId: 4));
+
+        (await RowsAsync()).Select(x => (x.DateFrom, x.DateTo)).Should().Equal((Day(), Day(ChannelChangeRules.WindowDays - 1)));
+    }
+
+    [Fact]
     public async Task DoiLoaiCuaPhong_GhiCaLoaiCuVaMoi_TuNgayHeThongToiHetCuaSo()
     {
         TurnOn();
