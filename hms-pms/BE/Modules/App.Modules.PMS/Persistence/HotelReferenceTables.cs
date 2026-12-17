@@ -12,7 +12,7 @@ public static class HotelReferenceTables
     /// <summary>Tên các bảng tham chiếu khách sạn (không schema; schema <c>dbo</c>), sắp theo thứ tự chữ cái.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        "AdvancedNote", "BatchOperation", "BookingStatus", "CommandRequest", "Complaint", "ComplaintCategory", "Customer", "CustomerChannelConsent",
+        "AdvancedNote", "BatchOperation", "BookingStatus", "ChannelChange", "CommandRequest", "Complaint", "ComplaintCategory", "Customer", "CustomerChannelConsent",
         "EInvoice", "EInvoiceItem", "EInvoiceItemSource", "EInvoiceProviderConfig", "EInvoiceProviderConfigValue",
         "EInvoiceProviderLog", "EInvoiceProviderRef", "EInvoiceReservation", "EInvoiceSetting", "EInvoiceTaxRateMap", "EInvoiceTaxSummary",
         "Floor", "FolioPageInfo", "FolioSetting", "GuestClass", "HotelServiceBinding", "NightAuditLog",

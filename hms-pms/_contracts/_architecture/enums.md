@@ -52,6 +52,7 @@
 | `EInvoiceProviderLogAction` | `EInvoiceProviderLogAction` | `EInvoiceProviderLog.Action` | 9 | — (chưa có mã) |
 | `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | — (chưa có mã) |
 | `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | — (chưa có mã) |
+| `EChannelChangeStatus` | `EChannelChangeStatus` | `ChannelChange.Status` | 5 | `Domain/EChannelChangeStatus.cs` (MOD-16, A-211) |
 | `EInvoiceBuyerKind` | `EInvoiceBuyerKind` | `EInvoice.BuyerKind` | 3 (cột cho phép trống; 0 Cá nhân · 1 Đơn vị · 2 Người tiêu dùng) — EInvoice #38 | `Domain/EInvoiceBuyerKind.cs` |
 | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupSource.Method` | 2 (0 GET · 1 POST) — EInvoice #41 | `Domain/EInvoiceTaxLookupMethod.cs` |
 | `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | — (chưa có mã) |
@@ -610,3 +611,13 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | `DON_TAM_GIU` | `HeldOrder` | Skipped — EV-01 của đơn tạm giữ (BR-M14-035); mới của bản 0.16 (hợp đồng 0.4.47) |
 | `KHONG_RO_KET_QUA` | `SubmissionUnknown` | Failed — lõi gửi tin trả `SubmissionUnknown` (không rõ đã gửi chưa) ⇒ KHÔNG tự thử lại (tránh gửi trùng), gửi lại tay được; thêm 2026-12-03 (A-147, CR-02) |
 | `CHUA_CAU_HINH_TUYEN` | `RouteNotConfigured` | Skipped — lõi trả `route_not_configured` (chưa có tuyến gửi cho mục đích `pms.notification`); thêm 2026-12-03 (A-147, CR-02) |
+
+### `EChannelChangeStatus` — trạng thái dòng hàng đợi đẩy kênh bán (MOD-16, SM-11; `tinyint`, mặc định 0)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Pending` | Chờ đẩy |
+| 1 | `InProgress` | Job đang xử lý, có hạn thuê `LeaseUntil` |
+| 2 | `Done` | Đã đẩy, hoặc số trên kênh đã khớp |
+| 3 | `Failed` | Kênh từ chối hoặc hết số lần thử |
+| 4 | `Skipped` | Bỏ qua |

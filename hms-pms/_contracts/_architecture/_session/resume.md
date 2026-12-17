@@ -8,7 +8,7 @@
 - **Tài liệu đã có:** bộ SRS PT.Hotel ở `hms-pms/doc/` (từ `_architecture/` là `../../doc/`) — **đọc tại chỗ, KHÔNG chép vào `_architecture/`** (A-03). Thứ tự đọc: `README.md` → `00_danh-sach-module.md` → `01_tong-quan-va-quy-uoc.md`; `02_chuan-md.md` chỉ tra khi cần; `03_luong-xuyen-module.md` (~680KB) **chỉ đọc theo mục cần, không nạp cả tệp**; `modules/MOD-xx_*/` đọc `00_index.md` trước rồi chỉ tệp chức năng cần; `04_…`, `05_…`, `06_ke-hoach-code/` đọc khi cần. Bảng đầy đủ ở [README](../README.md) "Thứ tự đọc". SRS là **bản nháp, chưa người dùng duyệt từng module**.
 - **Vai trò dev đảm nhận trong phiên:** Chủ dự án (người quyết định) — AI tư vấn, không tự chốt
 - **Module nghiệp vụ (moduleName):** Main — route `api/main/<controller>`
-- **Phạm vi giai đoạn hiện tại:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 hoãn (A-05). **GĐ 1, 2, 3 (86 bảng) và 4 (127 chức năng) đã xong và đã soát chéo độc lập (A-76, A-77); đợt 2 đến 5 chờ dev duyệt** — xem "Tiến độ"; việc làm tiếp ở "Việc kế tiếp".
+- **Phạm vi giai đoạn hiện tại:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 mở lại (A-201, A-211). **GĐ 1, 2, 3 (86 bảng) và 4 (127 chức năng) đã xong và đã soát chéo độc lập (A-76, A-77); đợt 2 đến 5 chờ dev duyệt** — xem "Tiến độ"; việc làm tiếp ở "Việc kế tiếp".
 
 ## Tiến độ (2026-11-21): GĐ 3 xong cả 15 module; GĐ 4 ĐỦ 127 / 127 chức năng, cổng đóng đạt
 - **Thứ tự đợt (A-14, SRS):** đợt 1 = MOD-01, MOD-02 (dev duyệt, A-65…A-67) · đợt 2 = MOD-03, MOD-04, MOD-11 · đợt 3 = MOD-06, MOD-08, MOD-05, MOD-07 · đợt 4 = MOD-10, MOD-12, MOD-13 · đợt 5 = MOD-09, MOD-14, MOD-15 — **đợt 2 đến 5 đã viết, CHỜ DEV DUYỆT** (Q-60…Q-71). MOD-16 hoãn (A-05).

@@ -593,6 +593,23 @@ public static class PmsModule
         // K67 (A-146): bên NHẬN EV-27 hoàn tác Check-out — ĐỒNG BỘ trong TX-04 biến thể hoàn tác của MOD-06 (trả PrevHousekeepingStatus, HousekeepingAutoRules.ShouldRestoreOnUndoCheckout).
         services.AddRoleService<IEventHandler<ReservationRoomCheckOutUndoneEvent>, HousekeepingCheckOutUndoneHandler>(RepositoryRole.Operational);
 
+        // ── MOD-16 · M16-F04 Hàng đợi đẩy kênh bán (Hotel Link; A-211) ── sở hữu dbo.ChannelChange. Bên NHẬN ĐỒNG BỘ, cùng giao dịch của lệnh phát; tự bỏ qua khi khách sạn tắt «Kết nối kênh bán».
+        // Dùng lại đăng ký sẵn (luật B2): IHotelRepository · IReservationRoomRepository · IReservationRoomPriceRepository · IRoomRepository · IRoomTypeRepository · ITimeSystemView.
+        services.AddRoutedRepository<IChannelChangeRepository, ChannelChangeRepository>(RepositoryRole.Operational);
+        services.AddRoleService<IEventHandler<ReservationCreatedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);            // EV-01
+        services.AddRoleService<IEventHandler<ReservationRoomMovedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);          // EV-04
+        services.AddRoleService<IEventHandler<ReservationRoomCheckedOutEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);     // EV-08
+        services.AddRoleService<IEventHandler<ReservationRoomCancelledEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);      // EV-09
+        services.AddRoleService<IEventHandler<ReservationChangedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);            // EV-20
+        services.AddRoleService<IEventHandler<RoomBlockChangedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);              // EV-21
+        services.AddRoleService<IEventHandler<ReservationRoomCheckOutUndoneEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational); // EV-27
+        services.AddRoleService<IEventHandler<ReservationRoomCancelUndoneEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);   // EV-28
+        services.AddRoleService<IEventHandler<RoomChangedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);                   // EV-31
+        // Đối soát 3 mức (A-212): job trong API chỉ XẾP hàng đợi cho khách sạn đang bật kênh bán; tài khoản chạy job dùng chung Pms:NotificationScheduler.
+        services.AddOptions<ChannelReconcileOptions>().BindConfiguration(ChannelReconcileOptions.Section);
+        services.AddScoped<IChannelReconcileRunner, ChannelReconcileRunner>();
+        services.AddHostedService<ChannelReconcileScheduler>();   // Pms:ChannelReconcile:Enabled (mặc định bật)
+
         return services;
     }
 
