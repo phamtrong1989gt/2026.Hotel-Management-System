@@ -39,7 +39,7 @@ public static class HotelChangeLog
         Text("Tên công ty", hotel.CompanyName),
         Text("Tiêu đề báo cáo dòng 1", hotel.CompanyReportTitle1),
         Text("Tiêu đề báo cáo dòng 2", hotel.CompanyReportTitle2),
-        Text("Logo", hotel.Logo),
+        Text("Đường dẫn logo (cũ)", hotel.Logo),
         Text("Giờ nhận phòng chuẩn", hotel.SettingCheckInTime),
         Text("Giờ trả phòng chuẩn", hotel.SettingCheckOutTime),
         Number("Phút ân hạn", hotel.MinutesBlock),
@@ -76,6 +76,22 @@ public static class HotelChangeLog
             if (!Equals(before[i].Raw, after[i].Raw))   // GIÁ TRỊ GỐC (chuỗi: so thứ tự ký tự, phân biệt hoa thường — object.Equals) — KHÔNG so chữ hiển thị đã cắt
                 lines.Add($"{before[i].Label}: {before[i].Display} → {after[i].Display}");
         return lines;
+    }
+
+    /// <summary>
+    /// Hàm làm gì: dòng nhật ký của ẢNH LOGO — chỉ nói «đã đặt» (lần đầu) / «đã đổi» / «đã xoá», TUYỆT ĐỐI không ghi nội dung ảnh (decisions #29; ảnh là chuỗi dài, không phải dữ liệu để đọc trong nhật ký). So bằng chuỗi gốc từng ký tự.
+    /// Tham số: <paramref name="before"/> — ảnh đang lưu; <paramref name="after"/> — ảnh sẽ lưu. Trả về: dòng nhật ký, hoặc <c>null</c> khi không đổi. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="before">Ảnh logo đang lưu (null = chưa có).</param>
+    /// <param name="after">Ảnh logo sẽ lưu (null = không có).</param>
+    /// <returns>Dòng nhật ký hoặc <c>null</c>.</returns>
+    public static string? LogoLine(string? before, string? after)
+    {
+        var old = string.IsNullOrEmpty(before) ? null : before;   // rỗng và null cùng nghĩa «không có logo»
+        var now = string.IsNullOrEmpty(after) ? null : after;
+        if (string.Equals(old, now, StringComparison.Ordinal)) return null;
+        if (old is null) return "Logo: đã đặt";
+        return now is null ? "Logo: đã xoá" : "Logo: đã đổi";
     }
 
     /// <summary>Hàm làm gì: hiện trạng thái Sử dụng / Ngừng sử dụng trong dòng nhật ký. Tham số: <paramref name="status"/> — cờ. Trả về: chữ tiếng Việt.</summary>

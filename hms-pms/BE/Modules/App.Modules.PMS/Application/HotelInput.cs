@@ -38,8 +38,11 @@ public sealed class HotelInput
     /// <summary>Tiêu đề báo cáo dòng 2.</summary>
     public string? CompanyReportTitle2 { get; init; }
 
-    /// <summary>Đường dẫn logo.</summary>
+    /// <summary>Đường dẫn logo (cột cũ — giữ nguyên giá trị gửi lên).</summary>
     public string? Logo { get; init; }
+
+    /// <summary>Ảnh logo nhúng đã chuẩn hoá (bỏ khoảng trắng / xuống dòng; trống ⇒ null) — chưa kiểm luật, xem <see cref="HotelLogoImageRules"/>.</summary>
+    public string? LogoImage { get; init; }
 
     /// <summary>Giờ chuẩn nhận phòng.</summary>
     public string SettingCheckInTime { get; init; } = string.Empty;
@@ -105,7 +108,7 @@ public sealed class HotelInput
     {
         Code = c.Code, Name = c.Name, TaxCode = c.TaxCode.Trim(),
         Address = Text(c.Address), Phone = Text(c.Phone), Email = Text(c.Email), Fax = Text(c.Fax),
-        CompanyName = Text(c.CompanyName), CompanyReportTitle1 = Text(c.CompanyReportTitle1), CompanyReportTitle2 = Text(c.CompanyReportTitle2), Logo = Text(c.Logo),
+        CompanyName = Text(c.CompanyName), CompanyReportTitle1 = Text(c.CompanyReportTitle1), CompanyReportTitle2 = Text(c.CompanyReportTitle2), Logo = Text(c.Logo), LogoImage = HotelLogoImageRules.Normalize(c.LogoImage),
         SettingCheckInTime = c.SettingCheckInTime, SettingCheckOutTime = c.SettingCheckOutTime, MinutesBlock = c.MinutesBlock,
         MaxRoomsPerReservation = c.MaxRoomsPerReservation, BatchChunkSize = c.BatchChunkSize, GateCheckTimeoutSeconds = c.GateCheckTimeoutSeconds,
         GuestImportFileRetentionHours = c.GuestImportFileRetentionHours, OverbookingLimit = c.OverbookingLimit, CleaningBufferMinutes = c.CleaningBufferMinutes,
@@ -123,7 +126,7 @@ public sealed class HotelInput
     {
         Code = c.Code, Name = c.Name, TaxCode = c.TaxCode.Trim(),
         Address = Text(c.Address), Phone = Text(c.Phone), Email = Text(c.Email), Fax = Text(c.Fax),
-        CompanyName = Text(c.CompanyName), CompanyReportTitle1 = Text(c.CompanyReportTitle1), CompanyReportTitle2 = Text(c.CompanyReportTitle2), Logo = Text(c.Logo),
+        CompanyName = Text(c.CompanyName), CompanyReportTitle1 = Text(c.CompanyReportTitle1), CompanyReportTitle2 = Text(c.CompanyReportTitle2), Logo = Text(c.Logo), LogoImage = HotelLogoImageRules.Normalize(c.LogoImage),
         SettingCheckInTime = c.SettingCheckInTime, SettingCheckOutTime = c.SettingCheckOutTime, MinutesBlock = c.MinutesBlock ?? 0,
         MaxRoomsPerReservation = c.MaxRoomsPerReservation, BatchChunkSize = c.BatchChunkSize, GateCheckTimeoutSeconds = c.GateCheckTimeoutSeconds,
         GuestImportFileRetentionHours = c.GuestImportFileRetentionHours, OverbookingLimit = c.OverbookingLimit, CleaningBufferMinutes = c.CleaningBufferMinutes,

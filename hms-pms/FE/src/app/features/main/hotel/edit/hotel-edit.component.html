@@ -108,7 +108,7 @@
             </div>
           </ng-template>
 
-          <!-- Phần 3: Công ty và báo cáo — hai ghi chú cũ chỉ lặp nhãn («Tiêu đề dòng 1 / 2 của báo cáo») nên bỏ; Logo giữ ghi chú -->
+          <!-- Phần 3: Công ty và báo cáo — hai ghi chú cũ chỉ lặp nhãn («Tiêu đề dòng 1 / 2 của báo cáo») nên bỏ; Logo = ô chọn ảnh của lõi (UI-02-01-8, decisions #29), ghi chú nằm trong ô -->
           <ng-template [gSection]="sec.company">
             <div class="g-form g-pt-6">
               <div class="g-form-row">
@@ -116,8 +116,7 @@
                 <div class="g-field"><ct-field [options]="controlOptions.companyReportTitle1" /></div>
                 <div class="g-field"><ct-field [options]="controlOptions.companyReportTitle2" /></div>
                 <div class="g-field g-col-full">
-                  <ct-field [options]="controlOptions.logo" prefixIcon="image" />
-                  <p class="g-field__note">{{ 'hotel.note.logo' | translate }}</p>
+                  <g-image-picker [control]="logoImageControl" [label]="'hotel.logoImage' | translate" [hint]="'hotel.note.logoImage' | translate" />
                 </div>
               </div>
             </div>

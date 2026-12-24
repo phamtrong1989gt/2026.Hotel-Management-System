@@ -41,8 +41,12 @@ root:
     - { name: CompanyName, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
     - { name: CompanyReportTitle1, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
     - { name: CompanyReportTitle2, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
-    # Logo lưu ĐƯỜNG DẪN tệp (≤ 200); tải lên bằng File API (R-02-01-9, OQ-M02-009 mở, UI-02-01-8). Dung lượng tối đa do kiến trúc triển khai chọn.
+    # Logo = cột CŨ (đường dẫn tệp ≤ 200): từ 2026-12-21 giao diện KHÔNG còn nhập (ô ẩn, chỉ giữ giá trị đã tải để lệnh Sửa gửi lại, không làm mất — R-02-01-9); hợp đồng API cũ vẫn nhận / trả. Ảnh logo mới nằm ở LogoImage ngay dưới.
     - { name: Logo, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+    # LogoImage = ẢNH LOGO NHÚNG `data:image/png;base64,…` hoặc `data:image/jpeg;base64,…` (R-02-01-9, OQ-M02-009 đóng 2026-12-21, dev duyệt; GAP G8 đóng). Không bắt buộc; ≤ 100.000 ký tự (≈ 75 KB ảnh) — trần ở lệnh Thêm / Sửa.
+    # Luật MÁY CHỦ (DDL không CHECK): chỉ PNG / JPEG, base64 hợp lệ, chữ ký tệp khớp loại (PNG 89 50 4E 47 0D 0A 1A 0A · JPEG FF D8 FF); loại khác (gif / webp / svg / ico) ⇒ từ chối bằng câu tiếng Việt; MỘT lớp luật dùng chung cho kiểm khi lưu và khi đổi sang byte[] lúc in.
+    # Chỉ ở CHI TIẾT / hộp Sửa (api.yaml): DTO danh sách và Xuất Excel KHÔNG mang ảnh; nhật ký chỉ ghi «Logo: đã đặt / đã đổi / đã xoá», KHÔNG ghi nội dung ảnh. Đường nóng KHÔNG được đọc cột này (chiếu cột khi cần — báo cáo in đọc RIÊNG một cột).
+    - { name: LogoImage, type: "string?", maxLength: 100000, sqlType: "nvarchar(max)" }
 
     # ── Giờ chuẩn + phút ân hạn (R-02-01-10…12) ──
     # varchar(10) ở DDL nhưng chỉ nhận HH:mm (5 ký tự) ⇒ maxLength 5 (≤ cột — R78); KHÔNG mặc định; mọi giờ theo giờ Việt Nam UTC+7.

@@ -60,6 +60,9 @@ public partial class HotelService
             // [Guard] Liên trường cứng: thời hạn cả lần chạy không nhỏ hơn thời hạn mỗi kiểm tra (giá trị hiệu lực, kể cả khi chỉ sửa CF-12) — R-02-01-19.
             if (HotelRules.CrossCheck(input) is { } cross)
                 return APIResponseWith<HotelDTO>.WithMessage(false, cross.Message, cross.Field);
+            // [Guard] Ảnh logo nhúng (R-02-01-9): sai loại / chữ ký / quá cỡ ⇒ từ chối CỨNG dưới ô LogoImage, không ghi gì.
+            if (HotelRules.LogoImageCheck(input) is { } logoError)
+                return APIResponseWith<HotelDTO>.WithMessage(false, logoError.Message, logoError.Field);
 
             var dup = await DuplicateValidator.ValidateFields<Hotel>(
                 _repository,
@@ -116,6 +119,7 @@ public partial class HotelService
 
             // Chụp giá trị TRƯỚC khi ghi đè (cần giá trị cũ để ghi «cũ → mới»); mọi kiểm đã xong nên ghi đè entity là an toàn.
             var before = HotelChangeLog.Capture(existing);
+            var oldLogoImage = await _repository.GetLogoImageAsync(existing.Id, ct);   // đọc RIÊNG một cột (Hotel không kéo ảnh theo) — để biết «đã đặt / đã đổi / đã xoá»; Sửa là PUT toàn phần: ảnh trống = xoá logo
             HotelFieldMapper.Apply(input, existing);
             existing.Code = canonicalCode;
             existing.DepartmentMappingId = newDepartmentId;
@@ -123,9 +127,13 @@ public partial class HotelService
             existing.DefaultTaxRate = model.DefaultTaxRate;
             existing.Status = newStatus;
             var changeLines = HotelChangeLog.Diff(before, HotelChangeLog.Capture(existing));
+            // Ảnh logo: nhật ký CHỈ «Logo: đã đặt / đã đổi / đã xoá», KHÔNG ghi nội dung ảnh (decisions #29).
+            var logoLine = HotelChangeLog.LogoLine(oldLogoImage, input.LogoImage);
+            if (logoLine is not null) changeLines.Add(logoLine);
             // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có (A-67 «một dòng mỗi trường đổi»).
             if (changeLines.Count == 0)
-                return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
+                return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, oldLogoImage));
+            if (logoLine is not null) _repository.SetLogoImage(existing, input.LogoImage);   // đánh dấu CHỈ cột ảnh đổi; ghi cùng câu UPDATE + cùng mốc UpdatedDate / khoá lạc quan với các cột khác
 
             // Mốc mới LUÔN lớn hơn mốc cũ (CatalogEditStamp.Next — đồng hồ lùi / trùng tick không để khoá lạc quan đứng yên). UpdatedDate là concurrency token (HotelConfiguration):
             // UPDATE … WHERE UpdatedDate = <mốc đã nạp> ⇒ người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE (catch bên dưới).
@@ -157,7 +165,7 @@ public partial class HotelService
                 _resolverCache.Invalidate(newDepartmentId);
             }
 
-            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
+            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, input.LogoImage));
         }
         catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
         {
@@ -225,7 +233,7 @@ public partial class HotelService
             var current = existing.ChannelSyncEnabled ?? false;   // cột trống đọc là Tắt (R-02-01-40)
             // [Guard] Giá trị BẰNG giá trị hiện có ⇒ thành công, không ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE).
             if (current == enabled)
-                return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
+                return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, ct));
 
             // [Guard] Khách sạn Ngừng sử dụng: ChannelSync CHỈ để TẮT (PRD 5.6 «dùng được cả khi Ngừng sử dụng — để tắt», R-02-01-38, OQ-M02-040; dev chốt 2026-12-03 A-145) ⇒ BẬT bị từ chối dưới ô công tắc, không ghi, không nhật ký.
             if (enabled && !existing.Status)
@@ -252,7 +260,7 @@ public partial class HotelService
                 await _repository.SaveChangesAsync(ct);
             }, cancellationToken: ct);
 
-            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
+            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, ct));
         }
         catch (DbUpdateConcurrencyException)
         {

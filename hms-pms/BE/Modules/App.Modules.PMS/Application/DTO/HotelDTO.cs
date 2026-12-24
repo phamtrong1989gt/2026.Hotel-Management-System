@@ -44,8 +44,13 @@ public class HotelDTO
     /// <summary>Tiêu đề báo cáo dòng 2.</summary>
     public string? CompanyReportTitle2 { get; set; }
 
-    /// <summary>Đường dẫn logo.</summary>
+    /// <summary>Đường dẫn logo (cột CŨ — giao diện không còn nhập).</summary>
     public string? Logo { get; set; }
+
+    /// <summary>
+    /// Ảnh logo nhúng <c>data:image/…;base64,…</c> (R-02-01-9). CHỈ điền ở GetById + phản hồi Thêm / Sửa / ChannelSync (hộp Sửa đổ lại form từ các phản hồi này); danh sách (SearchPaged) và Xuất Excel để <c>null</c> — không đọc cột này.
+    /// </summary>
+    public string? LogoImage { get; set; }
 
     /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c>.</summary>
     public string SettingCheckInTime { get; set; } = string.Empty;

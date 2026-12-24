@@ -57,7 +57,7 @@ CREATE TABLE dbo.Hotel (
     Name nvarchar(200) NOT NULL,
     TaxCode nvarchar(50) NOT NULL,
     Address nvarchar(1000) NULL, Phone nvarchar(20) NULL, Email nvarchar(100) NULL, Fax nvarchar(100) NULL,
-    CompanyName nvarchar(200) NULL, CompanyReportTitle1 nvarchar(200) NULL, CompanyReportTitle2 nvarchar(200) NULL, Logo nvarchar(200) NULL,
+    CompanyName nvarchar(200) NULL, CompanyReportTitle1 nvarchar(200) NULL, CompanyReportTitle2 nvarchar(200) NULL, Logo nvarchar(200) NULL /* cũ — 2026-12-21 */, LogoImage nvarchar(max) NULL /* ảnh logo nhúng PNG/JPEG, R-02-01-9 */,
     SettingCheckInTime varchar(10) NOT NULL, SettingCheckOutTime varchar(10) NOT NULL,   -- HH:mm, KHÔNG mặc định
     MinutesBlock int NOT NULL DEFAULT (10),
     MaxRoomsPerReservation int NOT NULL DEFAULT (100), BatchChunkSize int NOT NULL DEFAULT (50),
@@ -164,7 +164,8 @@ Nuôi HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng
 | Name | string | **có** | điền sẵn từ tên đơn vị | ≤ 200 (R-02-01-2) |
 | TaxCode | string | **có** | — | ≤ 50; cảnh báo mềm (R-02-01-7) |
 | Address · Phone · Email · Fax | string | không | — | ≤ 1000 · 20 · 100 · 100 (R-02-01-8); Email / Phone sai dạng ⇒ cảnh báo mềm |
-| CompanyName · CompanyReportTitle1 · CompanyReportTitle2 · Logo | string | không | — | ≤ 200 mỗi ô; Logo = đường dẫn (R-02-01-8, 9) |
+| CompanyName · CompanyReportTitle1 · CompanyReportTitle2 | string | không | — | ≤ 200 mỗi ô (R-02-01-8) |
+| LogoImage (cột `Logo` đường dẫn là CŨ, giao diện không nhập) | string | không | — | ảnh nhúng `data:image/png;base64,…` hoặc `data:image/jpeg;base64,…`, ≤ 100.000 ký tự (≈ 75 KB); chỉ ở chi tiết, không ở danh sách (R-02-01-9; OQ-M02-009 đóng 2026-12-21) |
 | SettingCheckInTime · SettingCheckOutTime | string | **có** | trống | `HH:mm` 00:00–23:59 (R-02-01-10) |
 | MinutesBlock | int | **có** | 10 | 0–60 (R-02-01-12) |
 | MaxRoomsPerReservation · BatchChunkSize · GateCheckTimeoutSeconds · GuestImportFileRetentionHours · CleaningBufferMinutes | int? | không | 100 · 50 · 15 · 24 · 0 | 1–500 · 10–100 · 5–120 · 1–72 · 0–240; **trống ⇒ máy chủ lưu mặc định** (R-02-01-13, 14) |
@@ -272,7 +273,8 @@ Hai chế độ trong MỘT endpoint: **bộ lọc** (xuất TOÀN BỘ bản gh
 | DepartmentMappingId | máy chủ điền = `adm.Department.Id`; mỗi đơn vị gắn đúng MỘT khách sạn; không có trong lệnh | R-02-01-4, A-83; DDL `UX_Hotel_DepartmentMappingId` |
 | Name | bắt buộc · bỏ khoảng trắng · ≤ 200 · duy nhất như Code | R-02-01-2, 3; BR-M02-006/007/008; DDL `CK_Hotel_Name`, `UX_Hotel_Name` |
 | TaxCode | bắt buộc · ≤ 50 · CẢNH BÁO MỀM khi (sau bỏ khoảng trắng + gạch nối) không đủ 10 hoặc 13 chữ số | R-02-01-7; BR-M02-022 |
-| Address / Phone / Email / Fax / CompanyName / CompanyReportTitle1 / CompanyReportTitle2 / Logo | không bắt buộc · ≤ 1000 / 20 / 100 / 100 / 200 / 200 / 200 / 200 · Email dạng tên@miền.đuôi, Phone chỉ chữ số + dấu cộng + khoảng trắng + chấm + gạch nối: sai ⇒ CẢNH BÁO MỀM | R-02-01-8, 9; BR-M02-022; OQ-M02-009 |
+| Address / Phone / Email / Fax / CompanyName / CompanyReportTitle1 / CompanyReportTitle2 | không bắt buộc · ≤ 1000 / 20 / 100 / 100 / 200 / 200 / 200 · Email dạng tên@miền.đuôi, Phone chỉ chữ số + dấu cộng + khoảng trắng + chấm + gạch nối: sai ⇒ CẢNH BÁO MỀM | R-02-01-8; BR-M02-022 |
+| LogoImage | không bắt buộc · chỉ PNG / JPEG nhúng (`data:image/png;base64,…` hoặc `data:image/jpeg;base64,…`) · base64 hợp lệ · ≤ 100.000 ký tự · chữ ký tệp khớp loại; loại khác / sai chữ ký / quá cỡ ⇒ TỪ CHỐI bằng câu tiếng Việt (KHÔNG cảnh báo mềm) | R-02-01-9; OQ-M02-009 (đóng 2026-12-21) |
 | SettingCheckInTime / SettingCheckOutTime | bắt buộc · `HH:mm` 00:00–23:59 · KHÔNG mặc định · giờ Việt Nam UTC+7 · "Giờ phải có dạng HH:mm từ 00:00 đến 23:59" (cả giao diện lẫn máy chủ) | R-02-01-10; BR-M02-017/020; DDL `CK_Hotel_CheckInTime` / `CheckOutTime` |
 | MinutesBlock | bắt buộc · số nguyên 0–60 · mặc định 10 · "Phút ân hạn phải từ 0 đến 60" | R-02-01-12; BR-M02-018; DDL `CK_Hotel_MinutesBlock` |
 | MaxRoomsPerReservation · BatchChunkSize · GateCheckTimeoutSeconds · GuestImportFileRetentionHours · CleaningBufferMinutes | KHÔNG bắt buộc nhập; 1–500 (100) · 10–100 (50) · 5–120 (15) · 1–72 (24) · 0–240 (0); trống ⇒ lưu mặc định; "Giá trị phải từ [min] đến [max]" — máy chủ kiểm, DDL không CHECK khoảng | R-02-01-13, 14; BR-M02-091/151; A-62; OQ-M02-027 |

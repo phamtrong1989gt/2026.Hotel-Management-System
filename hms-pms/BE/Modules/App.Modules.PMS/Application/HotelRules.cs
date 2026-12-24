@@ -41,6 +41,15 @@ public static class HotelRules
             : null;
 
     /// <summary>
+    /// Hàm làm gì: kiểm ảnh logo nhúng khi LƯU (R-02-01-9, decisions #29): trống được; có thì đúng PNG / JPEG, base64 hợp lệ, ≤ 100.000 ký tự, chữ ký tệp khớp loại — lệnh dùng chung <see cref="HotelLogoImageRules"/> với lúc in. Từ chối CỨNG (không phải cảnh báo mềm).
+    /// Tham số: <paramref name="input"/> — các trường chung đã chuẩn hoá. Trả về: (tên trường, câu tiếng Việt) khi sai; <c>null</c> khi hợp lệ / trống. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="input">Các trường chung đã chuẩn hoá.</param>
+    /// <returns>Lỗi hoặc <c>null</c>.</returns>
+    public static (string Field, string Message)? LogoImageCheck(HotelInput input)
+        => HotelLogoImageRules.Validate(input.LogoImage) is { } message ? (nameof(HotelInput.LogoImage), message) : null;
+
+    /// <summary>
     /// Hàm làm gì: tính các CẢNH BÁO MỀM của lần lưu (MST, email, điện thoại) — mỗi cảnh báo một câu, theo thứ tự trường trên giao diện. Tham số: <paramref name="input"/> — trường đã chuẩn hoá. Trả về: danh sách cảnh báo (rỗng = không có).
     /// Tác dụng phụ: không.
     /// </summary>

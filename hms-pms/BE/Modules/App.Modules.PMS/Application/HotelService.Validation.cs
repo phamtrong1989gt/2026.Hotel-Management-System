@@ -164,9 +164,20 @@ public partial class HotelService
     /// </summary>
     /// <param name="entity">Entity nguồn.</param>
     /// <returns>DTO đã gắn người tạo / sửa.</returns>
-    private async Task<HotelDTO> ToDtoAsync(Hotel entity)
+    private async Task<HotelDTO> ToDtoAsync(Hotel entity, CancellationToken ct = default)
+        => await ToDtoAsync(entity, await _repository.GetLogoImageAsync(entity.Id, ct));
+
+    /// <summary>
+    /// Hàm làm gì: như <see cref="ToDtoAsync(Hotel, CancellationToken)"/> nhưng ảnh logo nhúng do bộ gọi đưa sẵn (đã biết giá trị vừa ghi / vừa đọc nên khỏi đọc lại). Tham số: <paramref name="entity"/> — entity nguồn; <paramref name="logoImage"/> — ảnh logo nhúng hoặc <c>null</c>.
+    /// Trả về: DTO đã gắn người tạo / sửa và <c>LogoImage</c> (ảnh logo chỉ có ở GetById + phản hồi Thêm / Sửa / ChannelSync — danh sách không đi qua hàm này). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="entity">Entity nguồn.</param>
+    /// <param name="logoImage">Ảnh logo nhúng hoặc <c>null</c>.</param>
+    /// <returns>DTO đã gắn người tạo / sửa và ảnh logo.</returns>
+    private async Task<HotelDTO> ToDtoAsync(Hotel entity, string? logoImage)
     {
         var dto = _mapper.Map<HotelDTO>(entity);
+        dto.LogoImage = logoImage;
         await _userMapping.MapUserObjectAsync<HotelDTO, MinApplicationUserDTO>(dto);
         return dto;
     }

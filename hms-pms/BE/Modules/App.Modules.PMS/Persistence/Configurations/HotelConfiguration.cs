@@ -30,6 +30,9 @@ public sealed class HotelConfiguration : IEntityTypeConfiguration<Hotel>
 
         builder.Property(x => x.SettingCheckInTime).HasColumnType("varchar(10)");
         builder.Property(x => x.SettingCheckOutTime).HasColumnType("varchar(10)");
+        // Ảnh logo nhúng (cột LogoImage nvarchar(max)): thực thể phụ chia sẻ bảng (table splitting), KHÔNG kéo theo khi đọc cả dòng Hotel — xem Hotel.LogoPart. Quan hệ 1-1 theo cùng Id, không khoá ngoại vật lý (cùng một dòng).
+        builder.HasOne(x => x.LogoPart).WithOne().HasForeignKey<HotelLogoImage>(x => x.Id);
+
         builder.Property(x => x.DefaultServiceCharge).HasPrecision(5, 3);
         builder.Property(x => x.DefaultTaxRate).HasPrecision(5, 3);
 

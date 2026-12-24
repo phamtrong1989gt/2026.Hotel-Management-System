@@ -29,6 +29,7 @@ public sealed class HotelLookupDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new HotelConfiguration());
+        modelBuilder.ApplyConfiguration(new HotelLogoImageConfiguration());   // thực thể phụ chia sẻ bảng Hotel (LogoImage) — HotelConfiguration có quan hệ 1-1 tới nó
         modelBuilder.Entity<HotelReferenceCountRow>().HasNoKey().ToView(null);
     }
 }

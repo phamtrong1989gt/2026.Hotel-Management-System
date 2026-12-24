@@ -30,7 +30,7 @@ root:
     permission: Index
     query: "HotelSearchPagedCommand"
     response: List<HotelDTO>
-    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sắp Code tăng dần (R-02-01-51). Hiện MỌI khách sạn kể cả Ngừng sử dụng (R-02-01-39). Hotel KHÔNG có HotelId ⇒ controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48, D12). Tìm ở tiêu đề cột Mã / Tên / Mã số thuế / Điện thoại / Email; Địa chỉ không tìm."
+    note: "LogoImage (ảnh logo nhúng, R-02-01-9) KHÔNG điền ở danh sách: phản hồi và Xuất Excel không mang ảnh (cột không được đọc, DTO để trống) — 50-100 dòng × tới 100.000 ký tự là quá nặng. Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sắp Code tăng dần (R-02-01-51). Hiện MỌI khách sạn kể cả Ngừng sử dụng (R-02-01-39). Hotel KHÔNG có HotelId ⇒ controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48, D12). Tìm ở tiêu đề cột Mã / Tên / Mã số thuế / Điện thoại / Email; Địa chỉ không tìm."
 
   # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
@@ -46,7 +46,7 @@ root:
     permission: Detail                            # R67: GetById nhận Index HOẶC Detail; dev chốt bộ quyền Index · Detail · Edit · Export · Create (prep-prompt)
     params: [id: int]
     response: "HotelDTO"
-    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp khách sạn; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-01 luồng Sửa bước 1). DTO mang đủ cột của tab 1 (kể cả ChannelSyncEnabled / ChannelSyncChangedAt cho dải tóm tắt + công tắc kênh bán). KHÔNG nhúng danh sách con (R88)."
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp khách sạn; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-01 luồng Sửa bước 1). DTO mang đủ cột của tab 1 (kể cả ChannelSyncEnabled / ChannelSyncChangedAt cho dải tóm tắt + công tắc kênh bán, và LogoImage — NƠI DUY NHẤT trả ảnh logo cùng phản hồi Thêm / Sửa, R-02-01-9). KHÔNG nhúng danh sách con (R88)."
 
   # ─── K77 — THÊM KHÁCH SẠN ──────────────────────────────────────────────────
   - action: CreateHotel
@@ -159,10 +159,10 @@ root:
 # ═════════════════════════════════════════════════════════════════════════════
 commands:
   CreateHotelCommand:
-    fields: [Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, InitialBusinessDate, ConfirmWarnings]
+    fields: [Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, LogoImage, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, InitialBusinessDate, ConfirmWarnings]
     reason: "K77: máy chủ đặt Status true, DefaultServiceCharge 5, DefaultTaxRate 10 (R-02-01-30/31) nên không nhận; thêm InitialBusinessDate (chỉ khi thêm, R-02-01-27) + ConfirmWarnings (R-02-01-53); ChannelSync* không nhận (R-02-01-40)"
   EditHotelCommand:
-    fields: [Id, Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, DefaultServiceCharge, DefaultTaxRate, Status, ConfirmWarnings, ConfirmDeactivate, ExpectedUpdatedDate]
+    fields: [Id, Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, LogoImage, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, DefaultServiceCharge, DefaultTaxRate, Status, ConfirmWarnings, ConfirmDeactivate, ExpectedUpdatedDate]
     reason: "Sửa nhận hai ô mức mặc định + Status (bool? [Required]) + hai cờ xác nhận ConfirmWarnings / ConfirmDeactivate (R-02-01-45, 53) + ExpectedUpdatedDate (DateTime? [Required], khoá lạc quan A-142); ResetHousekeepingOnDayClose bool? [Required]; KHÔNG InitialBusinessDate (R-02-01-27) và KHÔNG ChannelSync* / ChannelSyncReason (R-02-01-40)"
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -180,6 +180,7 @@ commandVariants:
 # DTO VARIANTS
 # ═════════════════════════════════════════════════════════════════════════════
 # HotelDTO (mirror đủ cột) mặc định luôn có; KHÔNG MinHotelDTO / categoryData trong lượt này (xem module.yaml categoryData).
+# LogoImage (2026-12-21, R-02-01-9): thuộc tính của HotelDTO nhưng CHỈ điền ở GetById + phản hồi Thêm / Sửa; SearchPaged / Export để trống (không đọc cột). Lệnh Thêm / Sửa nhận `logoImage` (trống = không logo / xoá logo — Sửa là PUT toàn phần nên FE chỉ cho Lưu sau khi GetById xong); luật PNG / JPEG ở máy chủ, câu lỗi hiện dưới ô.
 dtoVariants:
   HotelReferenceCountDTO:
     purpose: "Số bản ghi tham chiếu một khách sạn theo từng bảng (chỉ bảng có số đếm > 0) — cho hộp M5 ngừng sử dụng (R-02-01-37)"

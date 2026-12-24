@@ -20,7 +20,7 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MatDialogState, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { FormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, firstValueFrom, map, of, tap } from 'rxjs';
 import { format as formatDate } from 'date-fns';
@@ -35,6 +35,7 @@ import type { GSectionDef } from '@ui/form-sections';
 import { roleKeyOf } from '@ui/base/object-history';
 import type { InvalidFieldInfo } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
+import { GImagePickerComponent } from '@ui/pickers/g-image-picker/g-image-picker.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confirm';
@@ -46,7 +47,7 @@ import {
   HOTEL_FIELD_CONFIRM_WARNINGS, HOTEL_NEW_DEFAULT_SERVICE_CHARGE, HOTEL_NEW_DEFAULT_TAX_RATE, HOTEL_SECTION_IDS, HOTEL_TIME_PATTERN,
   HotelCommand, HotelDTO, HotelDepartmentOptionDTO, HotelFormValue, HotelRateOptionDTO, HotelRateSelectItem, HotelReferenceCountDTO,
 } from '../hotel.model';
-import { buildCreatePayload, buildEditPayload, numOrNull, parseDeactivateMessage, todayInVietnam, trimmed } from '../hotel-payload.util';
+import { buildCreatePayload, buildEditPayload, isSupportedLogoImage, numOrNull, parseDeactivateMessage, todayInVietnam, trimmed } from '../hotel-payload.util';
 import { HotelService } from '../hotel.service';
 import { editStamp, isStaleReply } from '../../../shared/catalog-edit-stamp.util';
 import { channelToggleLocked, runChannelToggle } from '../hotel-channel-sync.util';
@@ -83,7 +84,7 @@ const HOTEL_UNIT_FIELDS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-hotel-edit',
   templateUrl: './hotel-edit.component.html',
-  imports: [SharedModule, GErrorStateComponent, CtSelectForApiComponent],
+  imports: [SharedModule, GErrorStateComponent, CtSelectForApiComponent, GImagePickerComponent],
   providers: [HotelService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -147,7 +148,7 @@ export class HotelEditComponent
   private readonly sectionFields: Readonly<Record<string, readonly string[]>> = {
     [HOTEL_SECTION_IDS[0]]: ['code', 'name', 'taxCode', 'status'],
     [HOTEL_SECTION_IDS[1]]: ['phone', 'email', 'fax', 'address'],
-    [HOTEL_SECTION_IDS[2]]: ['companyName', 'companyReportTitle1', 'companyReportTitle2', 'logo'],
+    [HOTEL_SECTION_IDS[2]]: ['companyName', 'companyReportTitle1', 'companyReportTitle2', 'logoImage'],
     [HOTEL_SECTION_IDS[3]]: ['settingCheckInTime', 'settingCheckOutTime', 'minutesBlock', 'initialBusinessDate'],
     [HOTEL_SECTION_IDS[4]]: [
       'maxRoomsPerReservation', 'batchChunkSize', 'gateCheckTimeoutSeconds', 'guestImportFileRetentionHours', 'overbookingLimit', 'cleaningBufferMinutes', 'resetHousekeepingOnDayClose',
@@ -161,6 +162,14 @@ export class HotelEditComponent
 
   /** Accordion của thân (view query): dùng `revealSection(id)` để MỞ thẻ chứa ô lỗi trước khi nhảy tới ô (`beforeFocusInvalid`). `undefined` khi thân chưa dựng (đang nạp / lỗi nạp). */
   private readonly accordion = viewChild(GSectionAccordionComponent);
+
+  /** Ô chọn ảnh logo của lõi (view query; `undefined` khi thẻ «Công ty và báo cáo» đang đóng) — chỉ để đặt câu báo của CHÍNH ô chọn ảnh khi ảnh bị loại (`rejectUnsupportedLogo`). */
+  private readonly logoPicker = viewChild(GImagePickerComponent);
+
+  /** Control `logoImage` cho ô chọn ảnh (`g-image-picker` đòi `FormControl`). */
+  get logoImageControl(): FormControl {
+    return this.form.get('logoImage') as FormControl;
+  }
 
   /** Hộp Sửa này mở NGAY SAU lúc Thêm (danh sách truyền cờ): thẻ «Thiết lập tiếp theo» mở sẵn (UI-02-01-18). */
   readonly justCreated: boolean;
@@ -217,7 +226,9 @@ export class HotelEditComponent
       companyName: [null, [Validators.maxLength(200)]],
       companyReportTitle1: [null, [Validators.maxLength(200)]],
       companyReportTitle2: [null, [Validators.maxLength(200)]],
-      logo: [null, [Validators.maxLength(200)]],                                                                // R-02-01-9 · đường dẫn ≤ 200 (ô chữ — GAP G8: chưa có tải ảnh)
+      // R-02-01-9 (decisions #29): `logo` = đường dẫn CŨ, KHÔNG còn ô nhập nhưng Sửa là PUT toàn phần ⇒ nạp từ bản ghi rồi gửi lại nguyên (không làm mất giá trị đang lưu); `logoImage` = ảnh nhúng do ô chọn ảnh của lõi ghi (trống = không logo / xoá logo).
+      logo: [null, [Validators.maxLength(200)]],
+      logoImage: [null],
       // ── Giờ chuẩn và ngày hệ thống ──
       settingCheckInTime: [null, [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],   // R-02-01-10 · HH:mm · KHÔNG mặc định
       settingCheckOutTime: [null, [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],
@@ -244,6 +255,7 @@ export class HotelEditComponent
       defaultTaxRate: [null],                                                                                   // R-02-01-45, 46 · Thêm: khoá 10% (máy chủ đặt)
     });
     this.channelForm = this.fb.group({ channelSyncEnabled: [false] });
+    this.rejectUnsupportedLogo();
 
     if (this.isCreate) {
       // K77: máy chủ đặt Status true + 5% + 10% + kênh bán Tắt (R-02-01-30, 31, 40) — các control GIỮ trong form (khoá, mang giá trị) nhưng KHÔNG dựng ô nhập: dải tóm tắt + hai thẻ khoá nêu giá trị (UI-02-01-16); KHÔNG nằm trong CreateHotelCommand.
@@ -295,6 +307,22 @@ export class HotelEditComponent
     this.refreshDerived();   // tiêu đề đầu hộp có ngay (M3: từ dòng lưới, thay bằng bản GetById khi nạp xong)
     // Hộp Sửa: các thẻ mở sẵn CHỐT NGAY LÚC MỞ (T4 — chiều cao hộp không đổi theo kết quả API; mở thẻ SAU khi nạp = hoạt ảnh giãn thẻ trước mắt người dùng). Tập thẻ suy từ dòng lưới (`deactivated`, `nextLinks`), `onDetailLoaded` chỉ đổi khi bản chi tiết làm đổi tập.
     if (!this.isCreate) this.openIds = this.initialOpenIds();
+  }
+
+  /**
+   * Ô chọn ảnh của lõi còn nhận GIF / WEBP / SVG / ICO, mà máy chủ chỉ nhận PNG / JPEG (R-02-01-9) — và ô chọn ảnh KHÔNG hiện khoá lỗi `server`, nên lỗi máy chủ theo trường sẽ vô hình.
+   * Vì vậy ảnh loại khác bị TRẢ VỀ ảnh trước đó ngay khi ghi vào ô, kèm câu báo ở CHÍNH ô chọn ảnh (`error` của ô, cùng chỗ với câu «quá lớn»). Máy chủ vẫn kiểm cuối. Tác dụng phụ: đặt lại giá trị ô `logoImage` (không phát sự kiện).
+   */
+  private rejectUnsupportedLogo(): void {
+    const control = this.form.get('logoImage');
+    let accepted: string | null = null;   // ảnh hợp lệ gần nhất đang nằm trong ô
+    control?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      if (isSupportedLogoImage(value)) { accepted = typeof value === 'string' && value !== '' ? value : null; return; }
+      control.setValue(accepted, { emitEvent: false });
+      const picker = this.logoPicker();
+      if (picker) picker.error = 'hotel.logoImageType';
+      this.cdr.markForCheck();
+    });
   }
 
   /** Id khách sạn đang sửa (từ lệnh hoặc DTO); 0 khi đang Thêm mới. */

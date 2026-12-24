@@ -59,6 +59,8 @@ export class HotelDTO {
   companyReportTitle1?: string | null;
   companyReportTitle2?: string | null;
   logo?: string | null;
+  /** Ảnh logo nhúng `data:image/png|jpeg;base64,…` (R-02-01-9, decisions #29): CHỈ có ở GetById / phản hồi Thêm · Sửa · ChannelSync — danh sách KHÔNG mang ảnh. */
+  logoImage?: string | null;
   settingCheckInTime: string;
   settingCheckOutTime: string;
   minutesBlock: number;
@@ -105,6 +107,8 @@ export class HotelCommand {
   companyReportTitle1?: string | null;
   companyReportTitle2?: string | null;
   logo?: string | null;
+  /** Ảnh logo nhúng `data:image/png|jpeg;base64,…` (R-02-01-9, decisions #29): CHỈ có ở GetById / phản hồi Thêm · Sửa · ChannelSync — danh sách KHÔNG mang ảnh. */
+  logoImage?: string | null;
   settingCheckInTime?: string | null;
   settingCheckOutTime?: string | null;
   minutesBlock?: number | null;
@@ -151,6 +155,8 @@ export interface HotelFormValue {
   companyReportTitle1?: string | null;
   companyReportTitle2?: string | null;
   logo?: string | null;
+  /** Ảnh logo nhúng `data:image/png|jpeg;base64,…` (R-02-01-9, decisions #29): CHỈ có ở GetById / phản hồi Thêm · Sửa · ChannelSync — danh sách KHÔNG mang ảnh. */
+  logoImage?: string | null;
   settingCheckInTime?: string | null;
   settingCheckOutTime?: string | null;
   minutesBlock?: FormNumber;
@@ -188,6 +194,8 @@ export interface HotelPayloadBase {
   companyReportTitle1: string | null;
   companyReportTitle2: string | null;
   logo: string | null;
+  /** Ảnh logo nhúng (null = không logo); Sửa là PUT toàn phần nên trống = XOÁ logo. */
+  logoImage: string | null;
   settingCheckInTime: string;
   settingCheckOutTime: string;
   /** Bắt buộc ở cả hai lệnh (CreateHotelCommand `int`, EditHotelCommand `[Required] int?` — R-02-01-12): giao diện luôn gửi số, không bao giờ null. */

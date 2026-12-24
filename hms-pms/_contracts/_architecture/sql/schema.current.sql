@@ -221,7 +221,8 @@ CREATE TABLE dbo.Hotel (
     CompanyName                   nvarchar(200)   NULL,
     CompanyReportTitle1           nvarchar(200)   NULL,
     CompanyReportTitle2           nvarchar(200)   NULL,
-    Logo                          nvarchar(200)   NULL, -- cách tải lên: OQ-M02-009
+    Logo                          nvarchar(200)   NULL, -- CŨ (đường dẫn tệp): form KHÔNG còn nhập, giữ nguyên giá trị đã có để hợp đồng API cũ vẫn đọc được; ảnh logo mới nằm ở LogoImage (OQ-M02-009 đóng 2026-12-21)
+    LogoImage                     nvarchar(max)   NULL, -- ảnh logo nhúng `data:image/png;base64,…` hoặc `data:image/jpeg;base64,…` (≤ 100.000 ký tự ≈ 75 KB; chữ ký tệp PNG / JPEG khớp loại); trống = không có logo. Máy chủ kiểm khi lưu (R-02-01-9), KHÔNG CHECK ở DB. Danh sách KHÔNG đọc cột này. Thêm bằng scripts/sql/2026-12-21_hotel-logo-image.sql (dev chốt 2026-12-21)
     SettingCheckInTime            varchar(10)     NOT NULL, -- HH:mm 24 giờ, giờ chuẩn nhận phòng (CF-07), không có mặc định
     SettingCheckOutTime           varchar(10)     NOT NULL, -- HH:mm 24 giờ, giờ chuẩn trả phòng (CF-07), không có mặc định
     MinutesBlock                  int             NOT NULL CONSTRAINT DF_Hotel_MinutesBlock DEFAULT (10), -- phút ân hạn 0..60 (BR-M02-018)

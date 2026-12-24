@@ -61,9 +61,15 @@ public class Hotel : IAggregateRoot, IHotelRoot
     [MaxLength(200)]
     public string? CompanyReportTitle2 { get; set; }
 
-    /// <summary>Logo — ĐƯỜNG DẪN tệp do File API trả (R-02-01-9, OQ-M02-009).</summary>
+    /// <summary>Logo — ĐƯỜNG DẪN tệp (cột CŨ, R-02-01-9): giao diện không còn nhập, giữ nguyên giá trị đã có. Ảnh logo mới là <see cref="LogoPart"/> (cột <c>LogoImage</c>).</summary>
     [MaxLength(200)]
     public string? Logo { get; set; }
+
+    /// <summary>
+    /// Ảnh logo nhúng (cột <c>LogoImage</c> nvarchar(max), R-02-01-9) — thực thể phụ CHIA SẺ BẢNG: KHÔNG được nạp khi đọc <c>Hotel</c> (chỉ khi truy vấn riêng hoặc <c>Include</c>), nên các lần đọc cả dòng ở đường nóng không kéo ~200 KB.
+    /// Đọc / ghi qua <c>IHotelRepository.GetLogoImageAsync</c> / <c>SetLogoImage</c>; luật ảnh ở <c>HotelLogoImageRules</c>.
+    /// </summary>
+    public HotelLogoImage? LogoPart { get; set; }
 
     /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c> (giờ Việt Nam UTC+7), KHÔNG mặc định (R-02-01-10; DDL <c>CK_Hotel_CheckInTime</c>).</summary>
     [MaxLength(10)]

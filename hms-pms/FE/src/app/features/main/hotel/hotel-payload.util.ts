@@ -29,6 +29,18 @@ export function optText(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v : null;
 }
 
+/**
+ * Ảnh logo có loại máy chủ NHẬN không (R-02-01-9: chỉ PNG / JPEG nhúng): trống ⇒ true (không logo); ngược lại phải mở đầu `data:image/png;base64,` hoặc `data:image/jpeg;base64,` (không phân biệt hoa thường).
+ * Vì sao ở FE: ô chọn ảnh của lõi còn nhận GIF / WEBP / SVG / ICO, mà máy chủ từ chối chúng — chặn sớm để người dùng thấy câu báo ngay cạnh ô thay vì lỗi vô hình (ô chọn ảnh không hiện khoá lỗi `server`).
+ * Máy chủ vẫn là nơi kiểm cuối (chữ ký tệp, base64, cỡ). Tham số: `v` giá trị ô. Trả về: true khi nhận được.
+ */
+export function isSupportedLogoImage(v: unknown): boolean {
+  if (v === null || v === undefined) return true;
+  if (typeof v !== 'string') return false;
+  if (v.trim() === '') return true;
+  return /^data:image\/(png|jpeg);base64,/i.test(v.trim());
+}
+
 /** Công tắc tuỳ chọn: trống ⇒ null (BE `bool?`); ngược lại đúng `true` / `false`. Tham số: `v` giá trị công tắc. Trả về: boolean hoặc null. */
 export function optBool(v: unknown): boolean | null {
   return v === null || v === undefined ? null : v === true;
@@ -75,7 +87,8 @@ export function buildBase(raw: HotelFormValue, confirmWarnings: boolean): HotelP
     companyName: optText(raw.companyName),
     companyReportTitle1: optText(raw.companyReportTitle1),
     companyReportTitle2: optText(raw.companyReportTitle2),
-    logo: optText(raw.logo),
+    logo: optText(raw.logo),   // đường dẫn CŨ — ô nhập đã bỏ nhưng PUT toàn phần: nạp rồi gửi lại nguyên để không mất giá trị đang lưu
+    logoImage: optText(raw.logoImage),   // ảnh logo nhúng; trống ⇒ null ⇒ máy chủ xoá logo (BE chuẩn hoá cả '' thành không logo)
     settingCheckInTime: trimmed(raw.settingCheckInTime),
     settingCheckOutTime: trimmed(raw.settingCheckOutTime),
     minutesBlock: numOrNull(raw.minutesBlock) ?? HOTEL_DEFAULTS.minutesBlock,

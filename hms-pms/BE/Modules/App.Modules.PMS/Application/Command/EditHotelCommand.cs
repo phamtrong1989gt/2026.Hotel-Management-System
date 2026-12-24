@@ -71,9 +71,16 @@ public class EditHotelCommand
     [MaxLength(200, ErrorMessage = "Tiêu đề báo cáo dòng 2 tối đa 200 ký tự")]
     public string? CompanyReportTitle2 { get; set; }
 
-    /// <summary>Logo — đường dẫn tệp do File API trả (R-02-01-9).</summary>
+    /// <summary>Logo — ĐƯỜNG DẪN tệp (cột CŨ, R-02-01-9): giao diện không còn nhập, gửi lại nguyên giá trị đã tải để lệnh Sửa không làm mất.</summary>
     [MaxLength(200, ErrorMessage = "Đường dẫn logo tối đa 200 ký tự")]
     public string? Logo { get; set; }
+
+    /// <summary>
+    /// Ảnh logo nhúng <c>data:image/png;base64,…</c> hoặc <c>data:image/jpeg;base64,…</c> (R-02-01-9, decisions #29); trống = không có logo (lệnh Sửa là PUT toàn phần: trống = XOÁ logo). Luật loại / chữ ký / cỡ ở <c>HotelLogoImageRules</c>
+    /// (máy chủ kiểm; câu lỗi hiện dưới ô). Trần ký tự khớp <see cref="App.Modules.PMS.Application.HotelLogoImageRules.MaxLength"/>.
+    /// </summary>
+    [MaxLength(App.Modules.PMS.Application.HotelLogoImageRules.MaxLength, ErrorMessage = App.Modules.PMS.Application.HotelLogoImageRules.TooLargeMessage)]
+    public string? LogoImage { get; set; }
 
     /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c> (R-02-01-10).</summary>
     [Required(ErrorMessage = "Giờ nhận phòng chuẩn không được để trống")]

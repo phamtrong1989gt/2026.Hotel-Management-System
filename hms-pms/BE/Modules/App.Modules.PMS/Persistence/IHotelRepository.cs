@@ -19,4 +19,21 @@ public interface IHotelRepository : IEntityBaseRepository<Hotel>, IRoutedReposit
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số bản ghi theo cờ Sử dụng / Ngừng sử dụng.</returns>
     Task<Dictionary<bool, int>> CountByStatusAsync(Expression<Func<Hotel, bool>> predicate, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đọc RIÊNG cột ảnh logo nhúng (<c>LogoImage</c>) của MỘT khách sạn — một câu SELECT một cột theo Id, không theo dõi thực thể (các lần đọc cả dòng <see cref="Hotel"/> KHÔNG kéo cột này).
+    /// Tham số: <paramref name="hotelId"/> — Id khách sạn; <paramref name="ct"/> — token huỷ. Trả về: chuỗi `data:image/…;base64,…` hoặc <c>null</c> (không có logo / không có khách sạn). Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="hotelId">Id khách sạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Chuỗi ảnh hoặc <c>null</c>.</returns>
+    Task<string?> GetLogoImageAsync(int hotelId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đặt ảnh logo nhúng cho khách sạn ĐANG THEO DÕI (đã nạp bằng truy vấn có theo dõi) — chỉ đánh dấu cột <c>LogoImage</c> đổi, ghi cùng lần <c>SaveChanges</c> / cùng câu UPDATE với các cột khác (không nạp ảnh cũ). Tham số: <paramref name="hotel"/> — khách sạn đang theo dõi;
+    /// <paramref name="image"/> — chuỗi ảnh đã kiểm (<c>null</c> = xoá logo). Trả về: không. Tác dụng phụ: đổi trạng thái theo dõi (chưa lưu).
+    /// </summary>
+    /// <param name="hotel">Khách sạn đang theo dõi.</param>
+    /// <param name="image">Chuỗi ảnh đã kiểm hoặc <c>null</c>.</param>
+    void SetLogoImage(Hotel hotel, string? image);
 }

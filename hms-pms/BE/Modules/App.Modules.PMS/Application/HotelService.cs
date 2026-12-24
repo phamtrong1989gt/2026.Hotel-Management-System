@@ -134,6 +134,9 @@ public partial class HotelService : IHotelService
             // [Guard] Liên trường cứng: thời hạn cả lần chạy không nhỏ hơn thời hạn mỗi kiểm tra (giá trị hiệu lực) — R-02-01-19.
             if (HotelRules.CrossCheck(input) is { } cross)
                 return APIResponseWith<HotelDTO>.WithMessage(false, cross.Message, cross.Field);
+            // [Guard] Ảnh logo nhúng (R-02-01-9): trống được; có thì đúng PNG / JPEG, base64 hợp lệ, ≤ 100.000 ký tự, chữ ký tệp khớp — từ chối CỨNG dưới ô LogoImage, không ghi gì.
+            if (HotelRules.LogoImageCheck(input) is { } logoError)
+                return APIResponseWith<HotelDTO>.WithMessage(false, logoError.Message, logoError.Field);
 
             var dup = await DuplicateValidator.ValidateFields<Hotel>(
                 _repository,
@@ -161,6 +164,7 @@ public partial class HotelService : IHotelService
 
             var hotel = new Hotel();
             HotelFieldMapper.Apply(input, hotel);
+            _repository.SetLogoImage(hotel, input.LogoImage);   // ảnh logo nhúng: thực thể phụ chia sẻ bảng — cùng câu INSERT với Hotel (không nhật ký nội dung ảnh)
             hotel.Code = department.Code.Trim();   // R-02-01-4: «ghi Code = MÃ đơn vị» — khớp đơn vị không phân biệt hoa thường nhưng LƯU đúng chữ của đơn vị (không lưu chữ client gõ, vd «ks01» → «KS01»)
             hotel.DepartmentMappingId = department.Id;
             hotel.Status = true;
@@ -200,7 +204,7 @@ public partial class HotelService : IHotelService
 
             _resolverCache.Invalidate(department.Id);   // SAU commit: đơn vị mới vừa được gán khách sạn (PRD 9.14). KHÔNG truyền ct — xoá cache là việc của bộ nhớ trong tiến trình, không được bỏ dở vì client huỷ
 
-            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(hotel));
+            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(hotel, input.LogoImage));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
