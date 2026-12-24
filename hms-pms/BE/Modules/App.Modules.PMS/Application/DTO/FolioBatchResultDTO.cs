@@ -39,6 +39,6 @@ public class FolioBatchResultDTO : ICommandRequestResult
     /// <summary>Chưa xử lý (ERR-DAY).</summary>
     public int CountNotProcessed { get; set; }
 
-    /// <summary>Tổng tiền đã ghi (kết quả) hoặc tạm tính của dòng hợp lệ (xem trước).</summary>
+    /// <summary>Tổng tiền đã ghi của mọi dòng Đã xử lý trong lô, kể cả dòng xong ở lượt trước và bản phát lại ERR-DUP (kết quả); hoặc tạm tính của dòng hợp lệ (xem trước).</summary>
     public decimal Total { get; set; }
 }

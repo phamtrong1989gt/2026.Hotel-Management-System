@@ -331,6 +331,9 @@ public partial class FolioService
             }
         }
 
+        // Tổng tiền đã ghi của CẢ lô = cột Thành tiền của mọi dòng Đã xử lý (khớp CountProcessed). Dòng chạy ở lượt này lấy số của lượt; dòng đã xong ở lượt trước và bản phát lại ERR-DUP lấy số
+        // của dòng lệnh — dòng Đã xử lý luôn ghi đúng số mong đợi, lệch thì thành «Cần xác nhận lại». Không lọc theo mã giao dịch: bản phát lại không có mã (decisions #41) nên từng ra 0.
+        var total = rows.Where(x => x.Result == (byte)EBatchItemResult.Processed).Sum(x => x.Total ?? 0);
         var status = batches.Any(x => x.Status == EBatchStatus.StoppedByDayError) ? EBatchStatus.StoppedByDayError
             : batches.Any(x => x.Status == EBatchStatus.Running) ? EBatchStatus.Running
             : batches.Any(x => x.Status == EBatchStatus.CompletedWithErrors) ? EBatchStatus.CompletedWithErrors
@@ -340,7 +343,7 @@ public partial class FolioService
             IsDuplicate = duplicate, ResultCode = code, BatchRequestId = root, Status = (byte)status, ExpectedDate = batches.FirstOrDefault()?.ExpectedDate, BatchCount = batches.Count, Rows = rows,
             CountProcessed = rows.Count(x => x.Result == (byte)EBatchItemResult.Processed), CountSkipped = rows.Count(x => x.Result == (byte)EBatchItemResult.Skipped),
             CountError = rows.Count(x => x.Result == (byte)EBatchItemResult.Error), CountNotProcessed = rows.Count(x => x.Result == (byte)EBatchItemResult.NotProcessed),
-            Total = rows.Where(x => x.Result == (byte)EBatchItemResult.Processed && x.TransactionId is not null).Sum(x => x.Total ?? 0),
+            Total = total,
         };
     }
 }

@@ -109,12 +109,15 @@ public sealed class FolioRoomChargeTests : IDisposable
     {
         _rig.SeedNight(_rig.Room, 1_000_000m);
         var cmd = FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "rc-3", (_rig.Room, Expected(1_000_000m)));
-        (await _rig.Request().Service.PostRoomCharge(cmd)).Data.CountProcessed.Should().Be(1);
+        var first = await _rig.Request().Service.PostRoomCharge(cmd);
+        first.Data.CountProcessed.Should().Be(1);
+        first.Data.Total.Should().Be(Expected(1_000_000m));
         var after = _rig.Transactions();
 
         var again = await _rig.Request().Service.PostRoomCharge(cmd);
         again.Data.ResultCode.Should().Be("ERR-DUP");
         again.Data.IsDuplicate.Should().BeTrue();
+        (again.Data.CountProcessed, again.Data.Total).Should().Be((1, Expected(1_000_000m)), "bản phát lại trả ĐÚNG tổng của bảng cũ, không 0 (chạy thử full luồng 2026-12-24)");
         _rig.Transactions().Should().Be(after);
 
         var other = await _rig.Request().Service.PostRoomCharge(FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "rc-3b", (_rig.Room, Expected(1_000_000m))));
@@ -161,6 +164,7 @@ public sealed class FolioRoomChargeTests : IDisposable
         var lines = new[] { (_rig.Room, Expected(1_000_000m)), (noPrice, Expected(800_000m)) };
         var first = await _rig.Request().Service.PostRoomCharge(FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "rt-1", lines));
         first.Data.CountError.Should().Be(1);
+        first.Data.Total.Should().Be(Expected(1_000_000m), "dòng Lỗi không cộng vào tổng đã ghi");
 
         _rig.SeedNight(noPrice, 800_000m);
         var retry = FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "rt-2", lines);
@@ -171,12 +175,14 @@ public sealed class FolioRoomChargeTests : IDisposable
         r.Data.Should().NotBeNull(r.Message + rq.Errors);
         r.Data.Rows.Should().OnlyContain(x => x.Result == (byte)EBatchItemResult.Processed, r.Message);
         r.Data.Status.Should().Be((byte)EBatchStatus.Completed);
+        r.Data.Total.Should().Be(Expected(1_000_000m) + Expected(800_000m), "tổng của CẢ lô, khớp CountProcessed — gồm dòng đã ghi ở lượt đầu");
         _rig.Transactions().Should().Be(2, "dòng đã ghi KHÔNG ghi lại");
         _rig.Batches().Should().Be(1, "Thử lại cập nhật CHÍNH lô");
 
         var lost = await _rig.Request().Service.PostRoomCharge(retry);   // mất phản hồi ⇒ bấm lại cùng mã
         lost.Status.Should().BeTrue();
         lost.Data.ResultCode.Should().Be("ERR-DUP", "trả bảng kết quả, không BATCH_STATE_INVALID (review minor 5)");
+        lost.Data.Total.Should().Be(r.Data.Total, "bản phát lại trả đúng tổng của lượt vừa mất phản hồi");
         _rig.Transactions().Should().Be(2);
     }
 

@@ -65,11 +65,16 @@ public sealed class FolioServiceByRoomTests : IDisposable
         var r = await request.Service.PostServiceByRoom(Command(false, "m7-2", (_room101, _rig.WaterService, 1), (_room101, _rig.WaterService, 3)));
 
         r.Data.CountProcessed.Should().Be(2, r.Message + request.Errors);
+        r.Data.Total.Should().Be(80_000m);
         var rows = await request.RowsAsync();
         rows.Should().HaveCount(2);
         rows.Should().OnlyContain(x => x.UseReservationRoomId == _rig.Room && x.FolioReservationRoomId == _rig.Room && x.PostMode == 0 && x.Page == 1);
         rows.Select(x => x.Total).Should().Equal([20_000m, 60_000m], "giá niêm yết, không chiết khấu (R-08-02-35); cùng phòng theo thứ tự bảng nhập");
         _rig.Base.Rows("SELECT OperationType FROM \"BatchOperation\"").Should().Equal([FolioRules.OperationServiceByRoom]);
+
+        var again = await _rig.Request().Service.PostServiceByRoom(Command(false, "m7-2", (_room101, _rig.WaterService, 1), (_room101, _rig.WaterService, 3)));
+        (again.Data.ResultCode, again.Data.CountProcessed, again.Data.Total).Should().Be(("ERR-DUP", 2, 80_000m), "gửi lặp ⇒ bảng cũ với ĐÚNG tổng, không 0");
+        _rig.Transactions().Should().Be(2, "gửi lặp không ghi lần hai");
     }
 
     [Fact]
