@@ -5,6 +5,7 @@ using App.Modules.PMS.Domain;
 using Microsoft.AspNetCore.Mvc;
 using PTCore.AspNetCore;
 using PTCore.Domain.Core;
+using PTCore.Modules.Reporting.Application;
 
 namespace App.Modules.PMS.Controllers;
 
@@ -117,4 +118,29 @@ public class RevenueReportController : BaseController<Transaction, IRevenueRepor
     [HttpPost("Print")]
     public async Task<APIResponse<RevenueReportPrintDTO>> Print([FromBody] RevenueReportOutputCommand model, CancellationToken ct)
         => await Service.Print(model, ct);
+
+    /// <summary>In báo cáo đang xem ra PDF (Report Service). Cùng quyền, trần dòng và nhật ký với <see cref="Print"/>. Tệp nằm trong phản hồi JSON để đi qua lớp mã hoá (không trả tệp thô).</summary>
+    [AuthorizePermission("Print")]
+    [HttpPost("PrintPdf")]
+    public async Task<APIResponse<ExportFileDto>> PrintPdf([FromBody] RevenueReportOutputCommand model, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        var print = await Service.Print(model, ct);
+        if (!print.Status || print.Data is not { } data) return APIResponseWith<ExportFileDto>.WithMessage(false, print.Message);
+        return await printer.RenderAsync(() => PmsReportDocuments.Revenue(data, model, printer.Fields), "BaoCaoDoanhThu", ct);
+    }
+
+    /// <summary>
+    /// Xem báo cáo đang xem trên trình duyệt (viewer). Cùng quyền, trần dòng, nhật ký và nội dung với <see cref="PrintPdf"/> — người xem in / tải PDF được từ đó nên tính là một lần In.
+    /// Tải Excel / Word từ viewer cần thêm quyền <c>Export</c> (như <see cref="Export"/>).
+    /// </summary>
+    [AuthorizePermission("Print")]
+    [HttpPost("ViewPdf")]
+    public async Task<APIResponse<ReportViewSession>> ViewPdf([FromBody] RevenueReportOutputCommand model, [FromServices] IPmsReportPrinter printer,
+        [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
+    {
+        var print = await Service.Print(model, ct);
+        if (!print.Status || print.Data is not { } data) return APIResponseWith<ReportViewSession>.WithMessage(false, print.Message);
+        var office = PermissionFilter.Holds(HttpContext, users, "RevenueReport", "Export");
+        return await printer.ViewAsync(() => PmsReportDocuments.Revenue(data, model, printer.Fields), "BaoCaoDoanhThu", office, ct);
+    }
 }

@@ -123,6 +123,23 @@ root:
     permission: Print
     body: RevenueReportOutputCommand
     response: RevenueReportPrintDTO
-    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 (F-15-08 không tính bảng giao dịch — R-15-08-31) ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện — R-15-01-38) + toàn bộ dòng; FE mở xem trước in."
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 (F-15-08 không tính bảng giao dịch — R-15-08-31) ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện — R-15-01-38) + toàn bộ dòng; FE không còn gọi endpoint này (in bằng PrintPdf)."
+
+  - action: PrintPdf
+    method: POST
+    route: PrintPdf
+    permission: Print
+    body: RevenueReportOutputCommand
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): chạy đúng đường Print (cùng quyền, trần 2.000, nhật ký M15-Fnn-PRINT ghi TRƯỚC) rồi dựng PDF ở Report Service bằng mẫu chung chung-tu; cột và nhãn lấy từ Export/RevenueReport/<báo cáo>/export.json. Trả ExportFileDto trong phản hồi JSON (KHÔNG trả tệp thô: để yêu cầu và tệp qua lớp mã hoá của lõi như Print); từ chối (PRINT_LIMIT · LOG_FAILED · lỗi bộ lọc · dịch vụ báo cáo) ⇒ Status = false, không tệp. FE đổi base64 thành tệp rồi tải."
+
+  - action: ViewPdf
+    method: POST
+    route: ViewPdf
+    permission: Print
+    body: RevenueReportOutputCommand
+    response: ReportViewSession
+    note: "D-CORE-205 đợt viewer (2026-12-20): cùng đường Print như PrintPdf (quyền, trần 2.000, nhật ký M15-Fnn-PRINT ghi TRƯỚC — người xem in / tải được nên tính là một lần In) rồi mở phiên xem ở Report Service cho CHÍNH người đăng nhập; trả { sessionId, expiresAt }. Trình duyệt đọc trang / xuất / in qua api/report-viewer/DXXRDV (controller chuyển tiếp chung của phần mềm, chỉ cần đăng nhập, phiên chỉ chủ đọc được, hết hạn 30 phút)."
+
 
 # Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối Night Audit) — `// R88-OK` ở DTO.

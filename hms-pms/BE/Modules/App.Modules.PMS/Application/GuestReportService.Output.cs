@@ -33,7 +33,7 @@ public partial class GuestReportService
                     var rows = WithTotal(page.Rows, page.Total);
                     rows.AddRange(SummaryLines(page.Summary));
                     rows.AddRange(page.Header.Notes.Select(x => new GuestReportGuestRowDTO { Label = x }));   // chú thích Tạm tính (review #48 minor 11)
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, rows, command.ViewMode == 1 ? "GuestsByClass" : "GuestsByNationality", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, rows, command.ViewMode == 1 ? "GuestsByClass" : "GuestsByNationality", token);
                 }
 
                 case EGuestReportKind.CancelNoShow:
@@ -41,7 +41,7 @@ public partial class GuestReportService
                     var page = await BuildCancelAsync(ToCancel(command), 1, 0, token);
                     var rows = WithTotal(page.Rows, page.Total);
                     rows.AddRange(page.Header.Notes.Select(x => new GuestReportCancelRowDTO { Label = x }));
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, rows, "CancelNoShow", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, rows, "CancelNoShow", token);
                 }
 
                 case EGuestReportKind.StayLength:
@@ -49,7 +49,7 @@ public partial class GuestReportService
                     var page = await BuildStayAsync(ToStay(command), 1, 0, token);
                     var rows = WithTotal(page.Rows, page.Total);
                     rows.AddRange(page.Header.Notes.Select(x => new GuestReportStayRowDTO { Label = x }));
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, rows, "StayLength", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, rows, "StayLength", token);
                 }
 
                 case EGuestReportKind.ServiceUsage:
@@ -64,13 +64,13 @@ public partial class GuestReportService
 
                     if (page.Total is not null)
                         rows.Add(page.Total);
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, rows, "ServiceUsage", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, rows, "ServiceUsage", token);
                 }
 
                 case EGuestReportKind.GuestPayments:
                 {
                     var page = await BuildPaymentsAsync(ToPayment(command), 1, 0, true, null, token, ExportRowLimit, Over);
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, PaymentExportRows(page), "GuestPayments", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, PaymentExportRows(page), "GuestPayments", token);
                 }
 
                 case EGuestReportKind.Orders:
@@ -78,7 +78,7 @@ public partial class GuestReportService
                     var page = await BuildOrdersAsync(ToOrder(command), 1, 0, token, ExportRowLimit, Over);
                     var rows = WithTotal(page.Rows, page.Total);
                     rows.AddRange(page.Header.Notes.Select(x => new GuestReportOrderRowDTO { BookingReference = x, RoomCodes = string.Empty }));
-                    return await ExportRowsAsync(kind, page.Header.FilterText, page.TotalRows, rows, "Orders", token);
+                    return await ExportRowsAsync(kind, page.Header.FilterCodes, page.TotalRows, rows, "Orders", token);
                 }
 
                 default:
@@ -126,7 +126,7 @@ public partial class GuestReportService
 
             if (count > PrintRowLimit)
                 throw Over();
-            await RequireOutputLogAsync("In", kind, print.Header.FilterText, count, token);
+            await RequireOutputLogAsync("In", kind, print.Header.FilterCodes, count, token);
             return APIResponseWith<GuestReportPrintDTO>.StatusOk(print);
         }, ct);
 
@@ -162,7 +162,7 @@ public partial class GuestReportService
                 Tax = rows.Sum(x => x.Tax), Total = rows.Sum(x => x.Total), Mismatch = mismatches.Count == 0 ? null : mismatches.Sum(x => x.Mismatch ?? 0m),
             },
         };
-        result.Header = await HeaderAsync(EGuestReportKind.ServiceUsage, UsageFilterText(query, from, to), systemDate, dataAt, mark, ct);
+        result.Header = await HeaderAsync(EGuestReportKind.ServiceUsage, UsageFilterText(query, from, to), systemDate, dataAt, mark, ct, await UsageShownTextAsync(query, from, to, ct));
         if (result.MismatchCount > 0)
             result.Header.Notes.Add($"Có {result.MismatchCount} dòng lệch Tổng cộng với Doanh thu thuần + Phí dịch vụ + Thuế (tổng lệch {FolioRules.FormatMoney(result.MismatchAmount)} đồng).");
         if (result.HasSystemDay)
@@ -240,9 +240,13 @@ public partial class GuestReportService
     /// <summary>Hàm làm gì: ba khối F-15-18 (theo hình thức · tiền mặt theo ca · giao dịch) thành dòng của MỘT trang tính (R-15-18-38; GAPS G2). Tác dụng phụ: không.</summary>
     /// <param name="page">Kết quả đủ dòng.</param>
     /// <returns>Dòng xuất.</returns>
-    private static List<GuestReportPaymentExportRowDTO> PaymentExportRows(GuestReportPaymentPageDTO page)
+    internal const string PaymentMethodsSection = "Theo hình thức thanh toán";
+
+    internal const string PaymentShiftsSection = "Tiền mặt theo ca";
+
+    internal static List<GuestReportPaymentExportRowDTO> PaymentExportRows(GuestReportPaymentPageDTO page)
     {
-        const string methods = "Theo hình thức thanh toán", shifts = "Tiền mặt theo ca", txs = "Giao dịch";
+        const string methods = PaymentMethodsSection, shifts = PaymentShiftsSection, txs = "Giao dịch";
         var rows = page.Methods.Append(page.MethodTotal).OfType<GuestReportPaymentMethodRowDTO>().Select(x => new GuestReportPaymentExportRowDTO
         {
             Section = methods, Label = x.ServiceName, IsCash = x.IsCash, Payment = x.Payment, Deposit = x.Deposit, Refund = x.Refund, Receivable = x.Receivable, Amount = x.NetReceived,

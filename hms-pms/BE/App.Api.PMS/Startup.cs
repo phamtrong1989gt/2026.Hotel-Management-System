@@ -4,6 +4,7 @@ using App.Api.PMS.Persistence;
 using PTCore.Application;
 using PTCore.Host;
 using PTCore.Modules.FileStorage;
+using PTCore.Modules.ReportCenter;
 using PTCore.Modules.SsoClient;
 
 namespace App.Api.PMS;
@@ -65,7 +66,11 @@ public class Startup : CoreStartup<ApplicationContext>
     /// <param name="isDevelopment">Có phải Development.</param>
     /// <returns>Các assembly controller cần nạp.</returns>
     protected override IEnumerable<Assembly> ProjectControllerAssemblies(bool isDevelopment)
-        => IsLinked ? ProjectComposition.ControllerAssemblies.Append(typeof(SsoClientModule).Assembly) : ProjectComposition.ControllerAssemblies;
+    {
+        // Controller của module LÕI phần mềm tự bật (bảng khoá mức quyền nằm ở lõi) — không đưa vào ProjectComposition (chỉ controller của PMS).
+        var parts = ProjectComposition.ControllerAssemblies.Append(typeof(ReportCenterModule).Assembly);
+        return IsLinked ? parts.Append(typeof(SsoClientModule).Assembly) : parts;
+    }
 
     /// <summary>Assembly sandbox (<c>api/test/*</c>) — PMS không có module sandbox nên là <c>null</c>.</summary>
     protected override Assembly? SandboxAssembly => ProjectComposition.SandboxAssembly;

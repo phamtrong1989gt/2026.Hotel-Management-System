@@ -19,7 +19,7 @@ public class OperationsReportGuestLedgerRowDTO
     public string FolioName { get; set; } = string.Empty;
 
     /// <summary>Trang của bill.</summary>
-    public int Page { get; set; }
+    public int? Page { get; set; }
 
     /// <summary>Khách (≤ 3 tên rồi «và N khách khác»).</summary>
     public string Guests { get; set; } = string.Empty;
@@ -43,5 +43,5 @@ public class OperationsReportGuestLedgerRowDTO
     public decimal Credit { get; set; }
 
     /// <summary>Số bill (hàng Tổng).</summary>
-    public int BillCount { get; set; }
+    public int? BillCount { get; set; }
 }

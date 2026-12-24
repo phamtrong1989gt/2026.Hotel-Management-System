@@ -118,7 +118,9 @@ public partial class OperationsReportService
 
         var result = new OperationsReportArrivalPageDTO
         {
-            Header = await HeaderAsync(EOperationsReportKind.ArrivalDeparture, ArrivalFilter(query, day, statuses, key is not null), systemDate, dataAt, ct), Summary = summary,
+            Header = await HeaderAsync(EOperationsReportKind.ArrivalDeparture, ArrivalFilter(query, day, string.Join(",", statuses.Select(x => (int)x).Order()), string.Join(",", typeIds.Order()), key is not null), systemDate, dataAt, ct,
+                ArrivalFilter(query, day, string.Join(", ", statuses.OrderBy(x => (int)x).Select(x => OperationsReportRules.StatusLabel(x, departures))),
+                    typeIds.Count == 0 ? string.Empty : ReportFilterText.Names(typeIds, types.ToDictionary(x => x.Key, x => x.Value.Name)), key is not null)), Summary = summary,
             PageIndex = pageIndex, PageSize = pageSize, ShowHousekeeping = showHousekeeping,
         };
         if (query.GroupByReservation && !forceRows)
@@ -310,8 +312,8 @@ public partial class OperationsReportService
     /// <param name="statuses">Trạng thái.</param>
     /// <param name="hasKeyword">Có nhập Tìm kiếm.</param>
     /// <returns>Chuỗi.</returns>
-    private static string ArrivalFilter(OperationsReportArrivalQuery query, DateTime day, IEnumerable<EReservationRoomStatus> statuses, bool hasKeyword)
-        => $"Ngày: {OperationsReportRules.Day(day)}; Thẻ: {(query.Tab == 1 ? "Khách đi" : "Khách đến")}; Trạng thái: {string.Join(",", statuses.Select(x => (int)x).Order())}"
-           + (query.RoomTypeIds is { Count: > 0 } t ? $"; Loại phòng: {string.Join(",", t.Distinct().Order())}" : string.Empty)
+    private static string ArrivalFilter(OperationsReportArrivalQuery query, DateTime day, string statuses, string roomTypes, bool hasKeyword)
+        => $"Ngày: {OperationsReportRules.Day(day)}; Thẻ: {(query.Tab == 1 ? "Khách đi" : "Khách đến")}; Trạng thái: {statuses}"
+           + (roomTypes.Length > 0 ? $"; Loại phòng: {roomTypes}" : string.Empty)
            + (hasKeyword ? "; Tìm kiếm: có nhập" : string.Empty) + (query.GroupByReservation ? "; Gom theo đơn" : string.Empty);
 }

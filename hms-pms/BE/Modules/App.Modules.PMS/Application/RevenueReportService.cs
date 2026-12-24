@@ -186,13 +186,17 @@ public partial class RevenueReportService : IRevenueReportService
     /// <param name="readMark">Mốc đọc.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Đầu báo cáo.</returns>
-    private async Task<RevenueReportHeaderDTO> HeaderAsync(ERevenueReportKind kind, string filter, DateTime systemDate, DateTime dataAt, int? readMark, CancellationToken ct)
+    private Task<RevenueReportHeaderDTO> HeaderAsync(ERevenueReportKind kind, string filter, DateTime systemDate, DateTime dataAt, int? readMark, CancellationToken ct, string? display = null)
+        => HeaderAsync(RevenueReportRules.ReportName(kind), filter, systemDate, dataAt, readMark, ct, display);
+
+    /// <summary>Hàm làm gì: như trên, cho báo cáo không nằm trong <see cref="ERevenueReportKind"/> (F-15-11 — không đi đường Xuất / In chung). Tác dụng phụ: một lần đọc khách sạn + ánh xạ tên.</summary>
+    private async Task<RevenueReportHeaderDTO> HeaderAsync(string reportName, string filter, DateTime systemDate, DateTime dataAt, int? readMark, CancellationToken ct, string? display = null)
     {
         var hotel = await CurrentHotelAsync(ct);
         var header = new RevenueReportHeaderDTO
         {
             HotelName = hotel?.Name ?? string.Empty, Address = hotel?.Address, CompanyReportTitle1 = hotel?.CompanyReportTitle1, CompanyReportTitle2 = hotel?.CompanyReportTitle2, Logo = hotel?.Logo,
-            ReportName = RevenueReportRules.ReportName(kind), FilterText = filter, DataAt = dataAt, SystemDate = systemDate, ReadMark = readMark, UserId = _currentUser.UserId,
+            ReportName = reportName, FilterText = display ?? filter, FilterCodes = filter, DataAt = dataAt, SystemDate = systemDate, ReadMark = readMark, UserId = _currentUser.UserId,
         };
         await _userMapping.MapUserObjectAsync<RevenueReportHeaderDTO, MinApplicationUserDTO>(header);
         return header;

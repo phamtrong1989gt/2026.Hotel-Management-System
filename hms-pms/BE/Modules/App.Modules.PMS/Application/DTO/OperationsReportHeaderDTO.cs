@@ -26,6 +26,10 @@ public class OperationsReportHeaderDTO
     /// <summary>Bộ lọc (chuỗi; ô Tìm kiếm chỉ ghi «Tìm kiếm: có nhập»).</summary>
     public string FilterText { get; set; } = string.Empty;
 
+    /// <summary>Bộ lọc dạng MÃ để ghi nhật ký thao tác (đặc tả: nhật ký chỉ ghi ngày, mã, cờ); không trả về giao diện.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public string FilterCodes { get; set; } = string.Empty;
+
     /// <summary>«Số liệu lúc» (UTC+7).</summary>
     public DateTime DataAt { get; set; }
 

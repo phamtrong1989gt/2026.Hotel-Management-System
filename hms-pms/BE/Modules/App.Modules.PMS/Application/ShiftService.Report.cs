@@ -46,10 +46,12 @@ public partial class ShiftService
             var drops = hidden ? [] : await LatestMovementsAsync(id, EShiftCashMovementType.NopKet, ct);
             var payouts = hidden ? [] : await LatestMovementsAsync(id, EShiftCashMovementType.ChiTienMat, ct);
             var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == shift.HotelId, cancellationToken: ct);
+            // Tên ca định nghĩa (A-226, R-10-05-35): chỉ để bản in ghi dòng «Ca»; ca mở không chọn ca định nghĩa ⇒ để trống.
+            var definitionName = shift.ShiftDefinitionId is { } definitionId ? (await _definitions.FirstOrDefaultAsync(x => x.Id == definitionId, cancellationToken: ct))?.Name : null;
 
             var report = new ShiftReportDTO
             {
-                Shift = rows[0], HotelName = hotel?.Name ?? string.Empty, IsDraft = !closed, NumbersHidden = hidden, Status = shift.Status,
+                Shift = rows[0], HotelName = hotel?.Name ?? string.Empty, ShiftDefinitionName = definitionName, IsDraft = !closed, NumbersHidden = hidden, Status = shift.Status,
                 OpeningCashAtOpen = firstEdit?.OldOpeningCash ?? shift.OpeningCash,   // hidden: edits rỗng ⇒ tiền đầu ca hiện tại (chủ ca tự biết số này)
                 SuggestedOpeningCash = shift.SuggestedOpeningCash,   // sửa lỗi #26 (vòng sửa #27): trước đây nằm trong chú thích ⇒ OpeningDelta luôn trống
                 OpeningReason = shift.OpeningReason, RecountCount = shift.RecountCount, OpeningEditCount = editCount,

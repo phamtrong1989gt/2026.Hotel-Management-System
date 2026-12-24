@@ -29,5 +29,6 @@ public sealed class OperationsReportControllerPermissionTests
         ["GetStockMovements"] = "Detail",
         ["Export"] = "Export",
         ["Print"] = "Print",
+        ["PrintPdf"] = "Print",
     });
 }

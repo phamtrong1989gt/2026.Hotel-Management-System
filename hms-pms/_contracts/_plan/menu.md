@@ -15,7 +15,7 @@ Menu lấy từ SSO: **vùng** (nhóm gốc `ParentId = 0`, chữ tiêu đề kh
 | 3 | Kho hàng | `inventory` | Chuyển kho | Tồn kho #38 (1), Kiểm kê #39 (2) |
 | 4 | Khai báo lưu trú | `badge` | — | Khai báo #37 |
 | 5 | Đóng ngày | `event_available` | Ngày hệ thống | |
-| 6 | Báo cáo | `assessment` | — | #46, #47, #48 |
+| 6 | Báo cáo | `assessment` | — | Báo cáo (trung tâm, thứ tự 0), Quản lý báo cáo (9); #46 Doanh thu, #47 Vận hành, #48 Khách ẨN khỏi menu từ 22/12/2026 (`IsShow = 0`, sso-136, A-219) |
 
 ## Vùng «Thiết lập» (thứ tự 2)
 | # | Nhóm | Biểu tượng | Mục |

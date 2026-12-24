@@ -1,6 +1,6 @@
 # API CONTRACT — GuestReport (Báo cáo khách) — MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19 · module #48 (A-133)
 # Nguồn: _architecture/features/F-15-14…F-15-19 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-133)» · _session/decisions.md · công thức: PRD.md §3.
-# 12 endpoint (≤ 25 — R35): đọc ×10 (Index ×9 · Detail ×1) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# 13 endpoint (≤ 25 — R35): đọc ×10 (Index ×9 · Detail ×1) · Export ×1 · Print ×2 (Print · PrintPdf). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
 # KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-14-1). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
 #   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · KIND_REQUIRED · SHIFT_INVALID · ROOM_NOT_FOUND · REPORT_FAILED · RANGE_TOO_HEAVY · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15 + riêng).
 # A-131: danh sách mã của query GET / body (RoomTypeIds, ServiceTypeIds, ServiceIds, CreatedUserIds, PaymentKinds, PartnerIds, ReservationIds) = chuỗi «3,1» (CommaSeparatedIntListBinder + CommaSeparatedListJsonConverter).
@@ -103,6 +103,14 @@ root:
     permission: Print
     body: GuestReportOutputCommand
     response: GuestReportPrintDTO
-    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; KHÔNG Ghi chú; FE mở xem trước in."
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; KHÔNG Ghi chú; FE không còn gọi endpoint này (in bằng PrintPdf)."
+
+  - action: PrintPdf
+    method: POST
+    route: PrintPdf
+    permission: Print
+    body: GuestReportOutputCommand
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): chạy đúng đường Print (cùng quyền, trần 2.000, nhật ký M15-Fnn-PRINT ghi TRƯỚC) rồi dựng PDF ở Report Service bằng mẫu chung chung-tu; cột và nhãn lấy từ Export/GuestReport/<báo cáo>/export.json. Trả ExportFileDto trong phản hồi JSON (KHÔNG trả tệp thô: để yêu cầu và tệp qua lớp mã hoá của lõi như Print); từ chối (PRINT_LIMIT · LOG_FAILED · lỗi bộ lọc · dịch vụ báo cáo) ⇒ Status = false, không tệp. FE đổi base64 thành tệp rồi tải."
 
 # Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, bảng tổng) — `// R88-OK` ở DTO.

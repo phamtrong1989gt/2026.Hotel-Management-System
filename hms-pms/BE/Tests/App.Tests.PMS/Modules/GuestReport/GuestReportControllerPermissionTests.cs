@@ -21,5 +21,6 @@ public sealed class GuestReportControllerPermissionTests
         ["GetOrderDetail"] = "Detail",
         ["Export"] = "Export",
         ["Print"] = "Print",
+        ["PrintPdf"] = "Print",
     });
 }

@@ -47,7 +47,8 @@ public partial class GuestReportService
             throw new GuestReportException(GuestReportRules.CodeReportFailed, GuestReportRules.MsgReportFailed, "SumRows=Total");   // R-15-16-20
         var hourly = await _reservationRooms.CountAsync(x => x.Status == EReservationRoomStatus.Checkout && x.RentalType == ERentalType.Hour && x.CheckOutTime >= from && x.CheckOutTime < toExclusive, ct);
 
-        var header = await HeaderAsync(EGuestReportKind.StayLength, $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Loại phòng {Ids(selected)}", systemDate, dataAt, null, ct);
+        var header = await HeaderAsync(EGuestReportKind.StayLength, $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Loại phòng {Ids(selected)}", systemDate, dataAt, null, ct,
+            $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Loại phòng: {ReportFilterText.Names(selected, typeNames)}");
         header.Notes.Add($"Phòng-đơn thuê giờ không tính: {hourly}");
         var hasD = from <= systemDate && systemDate <= to;
         if (hasD)

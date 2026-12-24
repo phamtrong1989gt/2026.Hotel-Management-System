@@ -192,14 +192,14 @@ public partial class OperationsReportService : IOperationsReportService
     /// <param name="dataAt">«Số liệu lúc».</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Đầu báo cáo.</returns>
-    private async Task<OperationsReportHeaderDTO> HeaderAsync(EOperationsReportKind kind, string filter, DateTime systemDate, DateTime dataAt, CancellationToken ct)
+    private async Task<OperationsReportHeaderDTO> HeaderAsync(EOperationsReportKind kind, string filter, DateTime systemDate, DateTime dataAt, CancellationToken ct, string? display = null)
     {
         var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
         var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct);
         var header = new OperationsReportHeaderDTO
         {
             HotelName = hotel?.Name ?? string.Empty, Address = hotel?.Address, CompanyReportTitle1 = hotel?.CompanyReportTitle1, CompanyReportTitle2 = hotel?.CompanyReportTitle2, Logo = hotel?.Logo,
-            ReportName = OperationsReportRules.ReportName(kind), FilterText = filter, DataAt = dataAt, SystemDate = systemDate, UserId = _currentUser.UserId,
+            ReportName = OperationsReportRules.ReportName(kind), FilterText = display ?? filter, FilterCodes = filter, DataAt = dataAt, SystemDate = systemDate, UserId = _currentUser.UserId,
         };
         await _userMapping.MapUserObjectAsync<OperationsReportHeaderDTO, MinApplicationUserDTO>(header);
         return header;

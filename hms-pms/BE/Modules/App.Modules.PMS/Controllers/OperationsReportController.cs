@@ -141,4 +141,14 @@ public class OperationsReportController : BaseController<ReservationRoom, IOpera
     [HttpPost("Print")]
     public async Task<APIResponse<OperationsReportPrintDTO>> Print([FromBody] OperationsReportOutputCommand model, CancellationToken ct)
         => await Service.Print(model, ct);
+
+    /// <summary>In báo cáo đang xem ra PDF (Report Service). Cùng quyền, trần dòng và nhật ký với <see cref="Print"/>. Tệp nằm trong phản hồi JSON để đi qua lớp mã hoá (không trả tệp thô).</summary>
+    [AuthorizePermission("Print")]
+    [HttpPost("PrintPdf")]
+    public async Task<APIResponse<ExportFileDto>> PrintPdf([FromBody] OperationsReportOutputCommand model, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        var print = await Service.Print(model, ct);
+        if (!print.Status || print.Data is not { } data) return APIResponseWith<ExportFileDto>.WithMessage(false, print.Message);
+        return await printer.RenderAsync(() => PmsReportDocuments.Operations(data, model, printer.Fields), "BaoCaoVanHanh", ct);
+    }
 }

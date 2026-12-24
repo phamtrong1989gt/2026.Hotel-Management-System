@@ -1,6 +1,6 @@
 # API CONTRACT — Declaration (Khai báo lưu trú) — MOD-07 · F-07-01, 02, 03, 04, 06, 07; bộ sinh #37 (A-120, prep-prompt DEV CHỐT 1–7)
 # Nguồn: _architecture/features/F-07-0n-*.md (R-07-0n-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
-# 21 endpoint (≤ 25 — R35). KHÔNG Create / Edit / Delete / Import (R-07-01-49). KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83).
+# 22 endpoint (≤ 25 — R35; +1 PrintGuestListPdf 2026-12-20). KHÔNG Create / Edit / Delete / Import (R-07-01-49). KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83).
 # Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso — script scripts/sql/2026-12-01_sso-108_declaration.sql).
 # Lỗi nghiệp vụ trả `status: false` + `message` (mã gợi ý đứng đầu «MÃ: câu», vd «RANGE_TOO_LARGE: Khoảng ngày đến tối đa 31 ngày»); `field` khi lỗi gắn một ô.
 
@@ -173,7 +173,14 @@ root:
     permission: Export
     body: DeclarationGuestListCommand
     response: "DeclarationGuestListPrintDTO"
-    note: "Dữ liệu cho bản in của trình duyệt (máy chủ KHÔNG dựng PDF — R-07-07-29): đầu in + MỌI dòng (1…5.000); một dòng nhật ký «In» (R-07-07-32); quyền Export (R-07-07-35 — Xuất Excel và In cùng nhóm, [AI-PROPOSED])."
+    note: "Dữ liệu cho bản in của trình duyệt (máy chủ KHÔNG dựng PDF — R-07-07-29): đầu in + MỌI dòng (1…5.000); một dòng nhật ký «In» (R-07-07-32); quyền Export (R-07-07-35 — Xuất Excel và In cùng nhóm, [AI-PROPOSED]). FE không còn gọi endpoint này (in bằng PrintGuestListPdf)."
+  - action: PrintGuestListPdf
+    method: POST
+    route: PrintGuestListPdf
+    permission: Export
+    body: DeclarationGuestListCommand
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): dựng PDF ở Report Service bằng mẫu chung chung-tu, trả ExportFileDto trong phản hồi JSON (qua lớp mã hoá của lõi), Cache-Control no-store. Thay R-07-07-29 «máy chủ không dựng PDF» theo yêu cầu dev chuyển hết bản in sang DevExpress: chạy đúng đường PrintGuestList (cùng quyền, trần 5.000, một dòng nhật ký «In»); đầu in thêm người lập do máy chủ lấy từ tài khoản. Tệp có dữ liệu cá nhân: chỉ dựng trong yêu cầu, không lưu. Đầu trang bản in (A-226, 2026-12-24): đầu trang của khách sạn ĐANG CHỌN do PmsReportPrinter áp (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, MST, điện thoại, email, tên công ty, logo), không lấy từ dữ liệu bản in (trước đây từ data.HotelName / HotelAddress / HotelTaxCode, bỏ qua tiêu đề công ty 1 / 2); in thẳng không qua vị trí in nên chưa nhận «Đầu trang dùng chung» (backlog)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # CON 1-N — lịch sử của hồ sơ (R88: chi tiết KHÔNG nhúng danh sách con)

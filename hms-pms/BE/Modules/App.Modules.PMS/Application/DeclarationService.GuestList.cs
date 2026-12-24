@@ -71,10 +71,12 @@ public partial class DeclarationService
                 return APIResponseWith<DeclarationGuestListPrintDTO>.WithMessage(false, DeclarationRules.MsgLogFailed);
 
             var (from, to) = GuestRange(command);
+            var names = await UserNamesAsync([_currentUser.UserId], ct);
             return APIResponseWith<DeclarationGuestListPrintDTO>.StatusOk(new DeclarationGuestListPrintDTO
             {
                 HotelName = hotel?.Name, HotelAddress = hotel?.Address, HotelTaxCode = hotel?.TaxCode,
                 FromDate = DateOnly.FromDateTime(from!.Value), ToDate = DateOnly.FromDateTime(to!.Value), PrintedAt = AppClock.Now, Rows = rows,
+                PreparedBy = names.GetValueOrDefault(_currentUser.UserId),
             });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationGuestListPrintDTO>(ex); }

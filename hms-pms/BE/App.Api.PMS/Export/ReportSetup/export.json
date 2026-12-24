@@ -1,0 +1,13 @@
+{
+  "SheetName": "Danh sách báo cáo",
+  "FileName": "DanhSachBaoCao",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "CategoryName", "Header": "Loại" },
+    { "PropertyName": "IsSystem", "Header": "Nguồn", "Format": "#bool(Hệ thống,Bản sao)" },
+    { "PropertyName": "SourceName", "Header": "Nguồn dữ liệu" },
+    { "PropertyName": "IsActive", "Header": "Trạng thái", "Format": "#bool(Đang dùng,Ngừng dùng)" },
+    { "PropertyName": "SortOrder", "Header": "Thứ tự" }
+  ]
+}

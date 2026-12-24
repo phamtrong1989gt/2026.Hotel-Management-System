@@ -1,0 +1,185 @@
+using System.Globalization;
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using PTCore.Modules.Identity.Application.DTO;
+using PTCore.Modules.ReportCenter.Application;
+using PTCore.Modules.Reporting.Application;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>
+/// Mẫu in và vị trí in của PMS cho màn «Thiết kế mẫu» của lõi (D-CORE-205 đợt 4 · 4.2): MỖI mẫu và MỖI vị trí khai ở MỘT chỗ này; nút in nào muốn khách sạn dùng bản riêng thì gọi
+/// <see cref="IPmsReportPrinter.RenderAsync(string, Func{PTCore.Modules.Reporting.Application.ReportDocument}, string, CancellationToken)"/> với mã vị trí ở đây. Nút in CHƯA khai thì giữ nguyên đường in cũ (mẫu gốc).
+/// <para>
+/// Báo cáo hệ thống ở trung tâm «Báo cáo» khai theo NHÓM (doanh thu · vận hành · khách) ở <c>PmsReportPrintSlots.Revenue.cs</c> · <c>.Operations.cs</c> · <c>.Guest.cs</c>: MỖI «hình» chứng từ một mẫu + một vị trí in
+/// (<see cref="PmsReportLayout"/>). Báo cáo đổi cột theo cách xem thì mỗi cách xem là một hình riêng. Night Audit (7–9 khối, vượt 4 bảng của lõi) và Thanh toán của khách (1–3 bảng tuỳ dữ liệu) KHÔNG mở sửa mẫu.
+/// </para>
+/// </summary>
+public static partial class PmsReportPrintSlots
+{
+    /// <summary>Mã mẫu «Phiếu thanh toán Folio».</summary>
+    public const string ReceiptTemplate = "phieu-thanh-toan";
+
+    /// <summary>Mã vị trí in của nút «Phiếu thanh toán» ở hộp Folio (<c>FolioController.ReceiptPdf</c>).</summary>
+    public const string ReceiptSlot = "folio-phieu-thanh-toan";
+
+    /// <summary>Mã mẫu «Giá phòng bình quân (ADR)» — báo cáo thí điểm cho sửa mẫu ở trung tâm báo cáo (A-220).</summary>
+    public const string AdrTemplate = "doanh-thu-adr";
+
+    /// <summary>Mã vị trí in của báo cáo ADR ở trung tâm báo cáo (<c>PmsReportSources.Revenue</c> khai cho nguồn <c>pms.revenue.adr</c>).</summary>
+    public const string AdrSlot = "bao-cao-doanh-thu-adr";
+
+    private static readonly Lazy<IReadOnlyList<PmsReportLayout>> AllReportLayouts = new(() => [.. RevenueLayouts, .. OperationsLayouts, .. GuestLayouts]);
+
+    /// <summary>
+    /// MỌI hình sửa được của báo cáo hệ thống ở trung tâm «Báo cáo» (doanh thu + vận hành + khách) — nguồn duy nhất để đăng ký mẫu / vị trí in và để bài kiểm duyệt từng hình.
+    /// Dựng LƯỜI: các hình khai ở nhiều tệp của lớp này, thứ tự chạy khởi tạo tĩnh giữa các tệp không được bảo đảm.
+    /// </summary>
+    public static IReadOnlyList<PmsReportLayout> ReportLayouts => AllReportLayouts.Value;
+
+    /// <summary>Khai mẫu và vị trí in của PMS.</summary>
+    /// <param name="services">Bộ đăng ký DI.</param>
+    /// <returns>Chính <paramref name="services"/>.</returns>
+    public static IServiceCollection AddPmsReportPrintSlots(this IServiceCollection services)
+    {
+        // BẬT «Đầu trang dùng chung» của lõi (A-226, dev duyệt 2026-12-24): hai mẫu đặc biệt (A4 dọc · A4 ngang, KHÔNG có vị trí in — đúng thiết kế lõi) để khách sạn thiết kế MỘT đầu trang rồi ghép vào mọi mẫu `chung-tu`
+        // cho sửa của PMS (phiếu Folio + 19 hình báo cáo). Chưa phát hành đầu trang chung ⇒ bản in KHÔNG đổi. Bật thì mã băm của mẫu nhận đầu trang chung đổi (ReportTemplateShape.SharedHeaderLayoutRevision = 3):
+        // bản riêng đang dùng vẫn in nhưng hiện «Mẫu gốc đã đổi» — chọn «Bắt đầu lại từ mẫu gốc». Dữ liệu đầu trang (tên · địa chỉ · MST · điện thoại · email · tên công ty · logo) do IPmsReportHeader điền, một nguồn.
+        services.AddReportSharedHeader();
+        services
+            .AddReportTemplate(ReceiptTemplate, "Phiếu thanh toán Folio", () => PmsReportDocuments.Receipt(SampleReceipt()))
+            .AddReportPrintSlot(ReceiptSlot, "Phiếu thanh toán Folio", "Folio", ReceiptTemplate);
+        foreach (var layout in ReportLayouts)
+        {
+            // Mỗi hình MỘT mẫu + MỘT vị trí (mẫu ĐẦU của vị trí là mặc định): khách sạn không phải chọn mẫu, chỉ sửa bố cục của mẫu đó.
+            services.AddReportTemplate(layout.TemplateCode, layout.TemplateName, () => layout.Sample());
+            services.AddReportPrintSlot(layout.SlotCode, layout.SlotName, ReportModule, layout.TemplateCode);
+        }
+
+        return services;
+    }
+
+    /// <summary>Tên nhóm hiện ở màn «Thiết kế mẫu» cho mọi vị trí in của báo cáo hệ thống.</summary>
+    public const string ReportModule = "Báo cáo";
+
+    /// <summary>
+    /// Một hình sửa được: mã mẫu = <paramref name="key"/>, mã vị trí = <c>bao-cao-{key}</c>; tên vị trí thêm «Báo cáo» ở đầu khi tên chưa mở đầu bằng chữ đó.
+    /// </summary>
+    /// <param name="key">Mã ngắn (a-z, 0-9, gạch ngang).</param>
+    /// <param name="name">Tên hiện cho người dùng.</param>
+    /// <param name="sample">Dựng dữ liệu mẫu.</param>
+    /// <returns>Hình.</returns>
+    private static PmsReportLayout Layout(string key, string name, Func<ReportDocument> sample)
+        => new($"bao-cao-{key}", name.StartsWith("Báo cáo", StringComparison.Ordinal) ? name : $"Báo cáo {name}", key, name, sample);
+
+    /// <summary>
+    /// Báo cáo ADR MẪU (dữ liệu bịa, không phải của khách): dựng bằng CHÍNH hàm dựng thật <see cref="PmsReportDocuments.Revenue"/> nên nhãn thông tin, cột bảng và dòng Tổng đúng như khi xem.
+    /// Mẫu phải ĐỦ HÌNH: có một ngày «Tạm tính» để cột cuối «Số liệu» có mặt, và cả bốn ghi chú có thể có (bố cục riêng chỉ chừa đúng số dòng ghi chú của mẫu, thiếu thì cảnh báo thật mất).
+    /// Chứng từ thật lệch hình mẫu (bỏ cột trống, mất dòng «Điều kiện lọc»…) không xem bằng bản riêng mà xem bằng mẫu gốc — xem <see cref="PmsReportLayoutFit"/>.
+    /// </summary>
+    /// <returns>Báo cáo ADR một bảng, ba dòng ngày và dòng Tổng.</returns>
+    public static ReportDocument SampleAdr()
+        => PmsReportDocuments.Revenue(SampleAdrPrint(), new RevenueReportOutputCommand { Report = ERevenueReportKind.Adr, ViewMode = 0 }, PmsReportSampleData.Fields);
+
+    /// <summary>Dữ liệu bản in ADR MẪU (bịa) — đầu vào của <see cref="SampleAdr"/>; bài kiểm dùng làm dữ liệu «khớp mẫu» của nguồn báo cáo.</summary>
+    /// <returns>Dữ liệu bản in ADR.</returns>
+    internal static RevenueReportPrintDTO SampleAdrPrint()
+    {
+        static RevenueReportAdrRowDTO Day(int day, decimal roomDay, decimal early, decimal late, int nights, decimal hour, decimal discount, bool provisional = false)
+        {
+            var revenue = roomDay + early + late + hour - discount;
+            return new()
+            {
+                Label = new DateTime(2026, 1, day).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), Period = new DateTime(2026, 1, day), RoomDay = roomDay, EarlyIn = early, LateOut = late,
+                RoomRevenue = revenue, SoldNights = nights, Adr = nights == 0 ? null : Math.Round(revenue / nights, 0), HourRevenue = hour, Discount = discount, Provisional = provisional,
+            };
+        }
+
+        var rows = new List<RevenueReportAdrRowDTO>
+        {
+            Day(1, 8_500_000m, 0, 0, 9, 0, 0),
+            Day(2, 9_350_000m, 200_000m, 0, 10, 300_000m, 150_000m),
+            Day(3, 7_650_000m, 0, 150_000m, 8, 0, 0, provisional: true),
+        };
+        var total = new RevenueReportAdrRowDTO
+        {
+            Label = "Tổng", RoomDay = rows.Sum(x => x.RoomDay), EarlyIn = rows.Sum(x => x.EarlyIn), LateOut = rows.Sum(x => x.LateOut), RoomRevenue = rows.Sum(x => x.RoomRevenue),
+            SoldNights = rows.Sum(x => x.SoldNights), HourRevenue = rows.Sum(x => x.HourRevenue), Discount = rows.Sum(x => x.Discount),
+        };
+        total.Adr = total.SoldNights == 0 ? null : Math.Round((total.RoomRevenue ?? 0) / total.SoldNights, 0);
+
+        var header = new RevenueReportHeaderDTO
+        {
+            HotelName = "Khách sạn mẫu", Address = "1 Đường Mẫu, Quận 1", ReportName = "Giá phòng bình quân (ADR)", FilterText = "Từ 01/01/2026 đến 03/01/2026 · Theo ngày",
+            DataAt = new DateTime(2026, 1, 4, 8, 0, 0, DateTimeKind.Unspecified), SystemDate = new DateTime(2026, 1, 3), UserId = 1, UserObject = new MinApplicationUserDTO { DisplayName = "Nguyễn Văn Mẫu" },
+        };
+        return new RevenueReportPrintDTO
+        {
+            Header = header,
+            Adr = new RevenueReportPageDTO<RevenueReportAdrRowDTO>
+            {
+                Header = header, Rows = rows, Total = total, TotalRows = rows.Count,
+                HasSystemDay = true, HasReopenedDay = true, RoomDayNotConfigured = true, MismatchCount = 1,   // đủ bốn ghi chú có thể có
+            },
+        };
+    }
+
+    /// <summary>
+    /// Thân phiếu MẪU (dữ liệu bịa, không phải của khách): cùng hình với phiếu thật — chạy cùng hàm dựng <see cref="PmsReportDocuments.Receipt"/> nên nhãn thông tin, cột bảng và dòng cộng đúng như khi in.
+    /// Không kèm thông tin người nhận (dòng chỉ có khi người in nhập) để số dòng thông tin của mẫu nằm trong trần của mẫu chung.
+    /// </summary>
+    /// <returns>Thân phiếu mẫu một trang, hai nhóm dịch vụ.</returns>
+    public static FolioReceiptBodyDTO SampleReceipt() => new()
+    {
+        Title = "PHIẾU THANH TOÁN FOLIO",
+        Disclaimer = "Phiếu này không có giá trị hoá đơn",
+        HotelName = "Khách sạn mẫu",
+        BookingReference = "DP-000001",
+        OrdererFullName = "Nguyễn Văn Mẫu",
+        FolioKey = 1,
+        FolioLabel = "FOLIO 1",
+        RoomCode = "101",
+        CheckInTime = new DateTime(2026, 1, 10, 14, 0, 0, DateTimeKind.Unspecified),
+        CheckOutTime = new DateTime(2026, 1, 12, 12, 0, 0, DateTimeKind.Unspecified),
+        PrintedAt = new DateTime(2026, 1, 12, 11, 30, 0, DateTimeKind.Unspecified),
+        Sections =
+        [
+            new FolioReceiptSectionDTO
+            {
+                Page = 1,
+                Groups =
+                [
+                    new FolioReceiptGroupDTO
+                    {
+                        ServiceTypeName = "Tiền phòng",
+                        Lines = [new FolioReceiptLineDTO { Id = 1, DateSystem = new DateTime(2026, 1, 10), ServiceName = "Phòng 101", Quantity = 1, Price = 1_000_000m, TotalDiscount = 0, TotalService = 50_000m, TotalTax = 105_000m, Total = 1_155_000m }],
+                        Total = 1_155_000m,
+                    },
+                    new FolioReceiptGroupDTO
+                    {
+                        ServiceTypeName = "Đồ uống",
+                        Lines =
+                        [
+                            new FolioReceiptLineDTO
+                            {
+                                Id = 2, DateSystem = new DateTime(2026, 1, 11), ServiceName = "Minibar", Quantity = 1, Price = 90_000m, TotalDiscount = 0, TotalService = 0, TotalTax = 9_000m, Total = 99_000m,
+                                Items = [new FolioReceiptItemDTO { ProductName = "Nước suối", Quantity = 2, Price = 15_000m, Total = 30_000m }],
+                            },
+                        ],
+                        Total = 99_000m,
+                    },
+                ],
+                ServiceTotal = 1_254_000m,
+                PaidTotal = 1_254_000m,
+                ReceivableTotal = 0,
+                Balance = 0,
+            },
+        ],
+        ServiceTotal = 1_254_000m,
+        PaidTotal = 1_254_000m,
+        ReceivableTotal = 0,
+        Balance = 0,
+    };
+}

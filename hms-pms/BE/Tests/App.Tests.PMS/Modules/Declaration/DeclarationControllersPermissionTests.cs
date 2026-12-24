@@ -33,5 +33,6 @@ public sealed class DeclarationControllersPermissionTests
         ["SearchGuestList"] = "Index",
         ["ExportGuestList"] = "Export",
         ["PrintGuestList"] = "Export",
+        ["PrintGuestListPdf"] = "Export",
     });
 }

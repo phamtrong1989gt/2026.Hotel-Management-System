@@ -14,6 +14,9 @@ public class ShiftReportDTO
     /// <summary>Tên khách sạn.</summary>
     public string HotelName { get; set; } = string.Empty;
 
+    /// <summary>Tên ca định nghĩa chọn lúc Mở ca (danh mục ca F-10-09, BR-M10-113) — dòng «Ca» của bản in; trống khi mở ca không chọn ca định nghĩa (A-226, R-10-05-35).</summary>
+    public string? ShiftDefinitionName { get; set; }
+
     /// <summary>Ca chưa đóng — dòng «Bản tạm, ca chưa đóng».</summary>
     public bool IsDraft { get; set; }
 

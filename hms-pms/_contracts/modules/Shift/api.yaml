@@ -1,6 +1,6 @@
 # API CONTRACT — Shift (Ca làm việc) — MOD-10 · F-10-01…06 (module #26 ĐỢT 1) · F-10-07 ĐỢT 2 (A-126) KHÔNG thêm endpoint: bên nhận EV-10 / EV-11 + kiểm cổng MOD-11 (xem module.yaml notes.dayCut / gateChecks)
 # Nguồn: _architecture/features/F-10-01…06 (R-10-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-29, A-104) · conventions §3 (H1, A-83/84).
-# 23 endpoint: đọc ×13 (Index ×8 · Detail ×3 · Close ×2) · ghi ×10. KHÔNG Export / Import / Delete / Batch (SRS «không xuất file»; ca Closed bất biến).
+# 24 endpoint (+1 ReportPdf 2026-12-20): đọc ×13 (Index ×8 · Detail ×3 · Close ×2) · ghi ×10. KHÔNG Export / Import / Delete / Batch (SRS «không xuất file»; ca Closed bất biến).
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail (riêng GetCloseSheet · GetCashLines ⇒ Close); ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 6): Open (K26 + Sửa tiền đầu ca, bài học #28) · Close (K27 + phiếu đóng ca + Xem chênh lệch) · WithdrawClose (K28) · Approve (K29) · Reject (K30) · ForceClose (K31 + Xem của quản lý); lưu tham số F-10-06 ⇒ Edit (R67).
 
 baseRoute: api/main/Shift
@@ -58,6 +58,13 @@ root:
     query: "ShiftTransactionSearchPagedCommand"
     response: List<ShiftTransactionDTO>
     note: "Phụ lục «In kèm danh sách giao dịch» (R-10-05-28 / 30): giao dịch có ShiftId = mã ca, sắp CreatedDate tăng dần, 50 / tối đa 100. Qua ITransactionCashReader (đợt 1: rỗng tới khi #31 ghi ShiftId)."
+  - action: ReportPdf
+    method: POST
+    route: ReportPdf
+    permission: Detail
+    body: ShiftReportPdfCommand              # Id · WithAppendix
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): dựng PDF ở Report Service bằng mẫu chung chung-tu, trả ExportFileDto trong phản hồi JSON (qua lớp mã hoá của lõi), Cache-Control no-store. Cùng dữ liệu GetById (chủ ca của ca chưa đóng KHÔNG có khối 3, 4, 5 và phụ lục; sáu số ghi «ẩn tới khi đóng ca»). WithAppendix: máy chủ nạp SearchTransactions từng trang 50, tối đa 200 trang; một trang lỗi ⇒ không tệp. KHÔNG nhật ký (R-10-05-31). Đầu trang bản in (A-226, 2026-12-24): đầu trang của khách sạn ĐANG CHỌN do PmsReportPrinter áp (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, MST, điện thoại, email, tên công ty, logo), không lấy từ dữ liệu bản in; tiêu đề «BÁO CÁO BÀN GIAO CA» không mang số ca (Mã ca ở dòng thông tin, thêm dòng Ca = ShiftReportDTO.ShiftDefinitionName và Ngày kinh doanh); in thẳng không qua vị trí in nên chưa nhận «Đầu trang dùng chung» (backlog)."
   - action: SearchUsers
     method: GET
     route: SearchUsers
@@ -231,7 +238,7 @@ dtoVariants:
     fields: [TransactionId, DateSystem, ServiceName, Total]
   ShiftReportDTO:
     purpose: "Báo cáo bàn giao ca (sáu khối)"
-    fields: [Shift, HotelName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, OpeningEditCount, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, FirstCountedBusinessDate, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
+    fields: [Shift, HotelName, ShiftDefinitionName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, OpeningEditCount, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, FirstCountedBusinessDate, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
   ShiftDayRowDTO:
     fields: [Date, CashIn, CashOut, Settle, NonCashIn, NonCashOut]
   ShiftDayCutDTO:

@@ -40,5 +40,12 @@ public sealed class FolioControllerPermissionTests
         ["PostRoomCharge"] = "PostRoomCharge",          // K14
         ["PostServiceByRoom"] = "PostService",          // M7 — thao tác con của K13 (R-08-02-31)
         ["Adjust"] = "Adjust",                          // K19, nhạy cảm (default: deny)
+        ["ReceiptPdf"] = "ReceiptPrint",                // phiếu ra PDF: ghi lần in; quyền xem phiếu đòi THÊM (test dưới)
     });
+
+    [Fact]
+    public void ReceiptPdf_DoiThemQuyenXemPhieu()
+        => typeof(FolioController).GetMethod(nameof(FolioController.ReceiptPdf))!
+            .GetCustomAttributes(typeof(RequireAlsoPermissionAttribute), false)
+            .Cast<RequireAlsoPermissionAttribute>().Should().ContainSingle().Which.Action.Should().Be("ReceiptView", "tệp trả về nội dung phiếu nên phải qua cả quyền xem");
 }

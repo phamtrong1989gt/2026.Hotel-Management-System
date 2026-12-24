@@ -25,6 +25,10 @@
     <ProjectReference Include="$(PlatformRoot)/src/Core/Modules/PTCore.Modules.FileStorage/PTCore.Modules.FileStorage.csproj" />
     <ProjectReference Include="$(PlatformRoot)/src/Core/Modules/PTCore.Modules.Notification/PTCore.Modules.Notification.csproj" />
     <ProjectReference Include="$(PlatformRoot)/src/Core/Modules/PTCore.Modules.AuditLog/PTCore.Modules.AuditLog.csproj" />
+    <!-- Gọi Report Service để in PDF (không kéo DevExpress vào phần mềm). -->
+    <ProjectReference Include="$(PlatformRoot)/src/Core/Modules/PTCore.Modules.Reporting/PTCore.Modules.Reporting.csproj" />
+    <!-- Module «Báo cáo» và «Quản lý báo cáo» của lõi: PMS khai nguồn dữ liệu (PmsReportSources). -->
+    <ProjectReference Include="$(PlatformRoot)/src/Core/Modules/PTCore.Modules.ReportCenter/PTCore.Modules.ReportCenter.csproj" />
   </ItemGroup>
 
 </Project>

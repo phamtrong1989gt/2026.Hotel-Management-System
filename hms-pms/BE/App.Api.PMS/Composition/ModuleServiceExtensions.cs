@@ -1,5 +1,8 @@
 using App.Api.PMS.Services;
 using App.Modules.PMS;
+using PTCore.Modules.ReportCenter;
+using PTCore.Modules.Reporting;
+using PTCore.Persistence.Sources;
 using PTCore.Host.Composition;
 
 namespace App.Api.PMS.Composition;
@@ -26,10 +29,19 @@ public static class ModuleServiceExtensions
         // Phần cắm của PHẦN MỀM vào khe của lõi: lõi (module Vận hành) định nghĩa việc đo dung lượng đã dùng; phần mềm quy về đơn vị theo dữ liệu nặng của mình (hiện chưa có nên đo rỗng).
         services.AddScoped<PTCore.Modules.Operations.Application.Usage.IUsageStorageMeasureService, UsageStorageMeasureService>();
         services.AddPmsModule();   // nghiệp vụ của phần mềm (kho tệp chỉ qua File API)
+        // In PDF qua Report Service (.env: Reporting__BaseUrl, Reporting__Token). Không khai thì API vẫn chạy, bấm In báo «chưa cấu hình».
+        services.AddReportingModule(configuration ?? new ConfigurationBuilder().Build());
+        // Quản lý báo cáo + module «Báo cáo» (bảng adm.Report* ở CSDL nghiệp vụ).
+        services.AddReportCenterModule(RepositoryRole.Operational);
+        // Báo cáo TỰ TẠO bằng truy vấn: phạm vi dữ liệu + đầu trang là của PMS (khách sạn đang chọn). Đăng ký SAU AddReportCenterModule — bản mặc định của lõi dùng TryAdd nên bản này thắng.
+        // Cần thêm ConnectionStrings__ReportReader (tài khoản chỉ đọc) và script report-reader / report-views; thiếu chuỗi kết nối thì tính năng TẮT (xem docs/bao-cao-tu-tao.md).
+        services.AddScoped<PTCore.Modules.ReportCenter.Application.Query.IReportScopeProvider, App.Modules.PMS.Application.HotelScope.PmsReportScopeProvider>();
+        services.AddScoped<PTCore.Modules.ReportCenter.Application.IReportHeaderProvider, App.Modules.PMS.Application.PmsReportHeaderProvider>();
 
         var projectMappers = new List<System.Reflection.Assembly>
         {
             typeof(PmsModule).Assembly,   // PMS (nghiệp vụ phần mềm)
+            typeof(ReportCenterModule).Assembly,   // Quản lý báo cáo (xuất Excel dòng đã chọn cần cặp ánh xạ của module)
         };
         services.AddCoreMapping(projectMappers);
 

@@ -156,7 +156,14 @@ root:
     permission: ReceiptPrint
     body: LogFolioReceiptPrintCommand
     response: FolioPrintResultDTO
-    note: "M20; F-08-07 (R-08-07-14, 15; LOG-01 / LOG-02). Lệnh NHẸ: KHÔNG ExpectedDate / RequestId / khoá TimeSystem / ghi sổ cái; MỘT dòng adm.Log «ReceiptPrint: đơn, Folio, trang», không dữ liệu cá nhân. Lỗi ghi nhật ký ⇒ «Không ghi nhận được lần in, hãy thử lại» (FE KHÔNG mở hộp in)."
+    note: "M20; F-08-07 (R-08-07-14, 15; LOG-01 / LOG-02). Lệnh NHẸ: KHÔNG ExpectedDate / RequestId / khoá TimeSystem / ghi sổ cái; MỘT dòng adm.Log «ReceiptPrint: đơn, Folio, trang», không dữ liệu cá nhân. Lỗi ghi nhật ký ⇒ «Không ghi nhận được lần in, hãy thử lại». FE không còn gọi endpoint này (in bằng ReceiptPdf)."
+  - action: ReceiptPdf
+    method: POST
+    route: ReceiptPdf
+    permission: ReceiptPrint                 # ĐÒI THÊM ReceiptView (RequireAlsoPermission): tệp trả về nội dung phiếu
+    body: LogFolioReceiptPrintCommand
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): dựng PDF ở Report Service bằng mẫu chung chung-tu, trả ExportFileDto trong phản hồi JSON (qua lớp mã hoá của lõi), Cache-Control no-store. Chạy đúng đường ReceiptView (phiếu trống ⇒ từ chối, không tệp) rồi ReceiptPrint (MỘT dòng nhật ký TRƯỚC khi dựng; ghi lỗi ⇒ không tệp). Đầu trang bản in (A-226, 2026-12-24): đầu trang của khách sạn ĐANG CHỌN do PmsReportPrinter áp (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, MST, điện thoại, email, tên công ty, logo), không lấy từ dữ liệu bản in; đi qua vị trí in folio-phieu-thanh-toan nên nhận «Đầu trang dùng chung» khi khách sạn đã phát hành."
   - action: CheckoutCondition
     method: GET
     route: CheckoutCondition

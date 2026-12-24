@@ -24,3 +24,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (2026-12-17, Gói B) «Xem danh sách» ở khối «Khách đến và đi» chưa mang Ngày xem sang báo cáo — báo cáo mở ở ngày hệ thống · VIBE · FE
 - [ ] (2026-12-17, Gói B) Đo số truy vấn / thời gian GetOverview trên dữ liệu thật (ước ~30, CHƯA đo); CountShortcutsAsync và GetStockWarnings tính thừa để lấy một số — chậm thì thêm hàm đếm riêng · VIBE · BE
 - [ ] (2026-12-17, Gói B) Lúc «Làm mới» khi không có việc: thẻ «Cần chú ý» trống tới khi số về (đúng R-15-10-42); ô số Gói A còn giữ ngày cũ khi khối đến / đi đã sang ngày mới — dev muốn khung chờ thì làm · VIBE · FE
+- [ ] (2026-12-21, lượt Hotel «logo khách sạn», A-216) Bản in PDF và «Xem bản in» của module này nay có LOGO khách sạn ở đầu trang (gắn chung ở `PmsReportPrinter`, không đổi mã của module); ba DTO đầu trang báo cáo trên MÀN HÌNH (`*ReportHeaderDTO.Logo`) vẫn mang đường dẫn cũ, chưa dùng ảnh — chỉ đổi nếu màn cần hiện logo · VIBE · BE+FE

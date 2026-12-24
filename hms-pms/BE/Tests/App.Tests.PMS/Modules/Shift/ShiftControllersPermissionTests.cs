@@ -15,6 +15,7 @@ public sealed class ShiftControllersPermissionTests
         ["Count"] = "Index",                    // hàng chip «Tất cả ca»
         ["GetById"] = "Detail",                 // báo cáo bàn giao ca
         ["SearchTransactions"] = "Detail",
+        ["ReportPdf"] = "Detail",               // báo cáo ra PDF: cùng quyền với hộp báo cáo
         ["SearchCloseRequests"] = "Index",
         ["CountCloseRequests"] = "Index",       // hàng chip «Chờ duyệt»
         ["SearchUsers"] = "Index",              // ô lọc «Người dùng» / «Chủ ca»

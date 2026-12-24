@@ -114,7 +114,9 @@ public partial class GuestReportService
             throw new GuestReportException(GuestReportRules.CodeReportFailed, GuestReportRules.MsgReportFailed, "SumRows=Total");   // R-15-15-24
 
         var filter = $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Xem theo {query.ViewMode}; Tính theo {query.BasisMode}; Loại phòng {Ids(selected)}";
-        var header = await HeaderAsync(EGuestReportKind.CancelNoShow, filter, systemDate, dataAt, mark, ct);
+        var shown = $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Xem theo: {(query.ViewMode == 1 ? "Theo nhóm nguồn khách" : "Theo loại phòng")}; " +
+                    $"Tính theo: {(query.BasisMode == 1 ? "Ngày đặt" : "Ngày nhận")}; Loại phòng: {ReportFilterText.Names(selected, typeNames)}";
+        var header = await HeaderAsync(EGuestReportKind.CancelNoShow, filter, systemDate, dataAt, mark, ct, shown);
         header.Notes.Add(query.BasisMode == 0 ? "Tính theo: Ngày nhận" : "Tính theo: Ngày đặt");
         if (feeNotConfigured)
             header.Notes.Add(GuestReportRules.MsgCancelFeeNotConfigured);

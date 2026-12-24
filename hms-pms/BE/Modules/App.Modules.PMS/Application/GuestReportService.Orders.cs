@@ -117,7 +117,11 @@ public partial class GuestReportService
         }, null, systemDate, ct, pageIndex, pageSize);
         var total = GuestReportMath.OrderTotal(rows);
         var filter = $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Tính theo {query.BasisMode}; Trạng thái đơn {query.OrderStatus}; Đối tác {Ids(partners)}{(roomCode is null ? string.Empty : $"; Số phòng {roomCode}")}";
-        var header = await HeaderAsync(EGuestReportKind.Orders, filter, systemDate, dataAt, mark, ct);
+        var partnerNames = partners.Count == 0 ? [] : (await _partners.SearchAsync(predicate: x => partners.Contains(x.Id), orderBy: null,
+            select: x => new Partner { Id = x.Id, Name = x.Name }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.Name);
+        var shown = $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Tính theo: {query.BasisMode switch { 1 => "Ngày nhận", 2 => "Ngày ghi giao dịch", _ => "Ngày trả" }}; " +
+                    $"Trạng thái đơn: {query.OrderStatus switch { 1 => "In-house", 2 => "Checked out", _ => "Tất cả" }}; Đối tác: {ReportFilterText.Names(partners, partnerNames)}{(roomCode is null ? string.Empty : $"; Số phòng: {roomCode}")}";
+        var header = await HeaderAsync(EGuestReportKind.Orders, filter, systemDate, dataAt, mark, ct, shown);
         header.Notes.Add($"Số tiền luỹ kế đến {header.DataAt:dd/MM/yyyy HH:mm}. {GuestReportRules.MsgOrderMoneyNote}");
         return new GuestReportOrderPageDTO
         {

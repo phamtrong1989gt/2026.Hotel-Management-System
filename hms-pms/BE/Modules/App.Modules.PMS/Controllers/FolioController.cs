@@ -155,6 +155,28 @@ public partial class FolioController : BaseController<Transaction, IFolioService
     public async Task<APIResponse<FolioPrintResultDTO>> ReceiptPrint([FromBody] LogFolioReceiptPrintCommand value, CancellationToken ct)
         => await Service.ReceiptPrint(value, ct);
 
+    /// <summary>
+    /// Phiếu thanh toán ra PDF (M20; F-08-07): dựng nội dung, GHI NHẬN lần in như <c>ReceiptPrint</c> rồi mới tạo tệp; không ghi nhận được thì không trả tệp (R-08-07-14).
+    /// Cần CẢ quyền xem phiếu vì tệp chứa nội dung phiếu. Trả tệp trong JSON để phản hồi được mã hoá như xem trước.
+    /// </summary>
+    [AuthorizePermission("ReceiptPrint")]
+    [RequireAlsoPermission("ReceiptView")]
+    [HttpPost("ReceiptPdf")]
+    public async Task<APIResponse<ExportFileDto>> ReceiptPdf([FromBody] LogFolioReceiptPrintCommand value, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var view = await Service.ReceiptView(new FolioReceiptQuery { ReservationId = value.ReservationId.GetValueOrDefault(), FolioKey = value.FolioKey, Page = value.Page }, ct);
+        if (!view.Status || view.Data?.Body is not { } body)
+            return APIResponseWith<ExportFileDto>.WithMessage(false, view.Message ?? FolioRules.MsgReceiptEmpty);
+        if (body.IsEmpty)
+            return APIResponseWith<ExportFileDto>.WithMessage(false, body.EmptyMessage ?? FolioRules.MsgReceiptEmpty);
+
+        var logged = await Service.ReceiptPrint(value, ct);
+        if (!logged.Status || logged.Data is not { Logged: true })
+            return APIResponseWith<ExportFileDto>.WithMessage(false, logged.Message ?? FolioRules.MsgPrintLogFailed);
+        return await printer.RenderAsync(PmsReportPrintSlots.ReceiptSlot, () => PmsReportDocuments.Receipt(body), "PhieuThanhToan", ct);   // đi qua vị trí in: khách sạn có bản riêng đang dùng thì in bản đó
+    }
+
     /// <summary>Khối «Điều kiện trả phòng» của Folio phòng (M24; F-08-09): kiểm GATE-03 / GATE-04 xem trước. Chỉ đọc.</summary>
     [AuthorizePermission("CheckoutCondition")]
     [HttpGet("CheckoutCondition")]

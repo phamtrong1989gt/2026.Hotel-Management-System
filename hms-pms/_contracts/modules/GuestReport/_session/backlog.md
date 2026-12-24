@@ -10,3 +10,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Lõi: `IExportService.ExportRowsAsync` chưa có dòng tiêu đề (khách sạn, logo, bộ lọc, «Số liệu lúc», người thực hiện) và nhiều trang tính — decisions #17 · LÕI · BE
 - [ ] Lõi / OQ-M15-046: danh sách người dùng của khách sạn cho ô Người ghi F-15-17 (kể cả người đã khoá) — BE chỉ nhận `CreatedUserIds` · LÕI · FE
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE
+- [ ] (2026-12-21, lượt Hotel «logo khách sạn», A-216) Bản in PDF và «Xem bản in» của module này nay có LOGO khách sạn ở đầu trang (gắn chung ở `PmsReportPrinter`, không đổi mã của module); ba DTO đầu trang báo cáo trên MÀN HÌNH (`*ReportHeaderDTO.Logo`) vẫn mang đường dẫn cũ, chưa dùng ảnh — chỉ đổi nếu màn cần hiện logo · VIBE · BE+FE

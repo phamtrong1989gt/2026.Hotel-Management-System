@@ -12,7 +12,7 @@ public partial class RevenueReportService
 {
     /// <inheritdoc />
     public Task<APIResponse<RevenueReportPageDTO<RevenueReportOccupancyRowDTO>>> GetOccupancy(RevenueReportOccupancyQuery query, CancellationToken ct = default)
-        => RunAsync("GetOccupancy " + OccupancyFilter(query), async token =>
+        => RunAsync("GetOccupancy " + OccupancyFilter(query, IdsText(query.RoomTypeIds)), async token =>
         {
             RevenueReportRules.ValidatePage(query.PageIndex, query.PageSize);
             return APIResponseWith<RevenueReportPageDTO<RevenueReportOccupancyRowDTO>>.StatusOk(await BuildOccupancyAsync(query, query.PageIndex, query.PageSize, token));
@@ -68,7 +68,8 @@ public partial class RevenueReportService
 
         return new RevenueReportPageDTO<RevenueReportOccupancyRowDTO>
         {
-            Header = await HeaderAsync(ERevenueReportKind.Occupancy, OccupancyFilter(query), systemDate, dataAt, null, ct),
+            Header = await HeaderAsync(ERevenueReportKind.Occupancy, OccupancyFilter(query, IdsText(query.RoomTypeIds)), systemDate, dataAt, null, ct,
+                OccupancyFilter(query, ReportFilterText.Names(query.RoomTypeIds, types.ToDictionary(x => x.Id, x => x.Name)))),
             Rows = Slice(rows, pageIndex, pageSize), Total = total, TotalRows = rows.Count, PageIndex = pageIndex, PageSize = pageSize,
             HasSystemDay = to >= systemDate, HasReopenedDay = total.Reopened,
         };
@@ -81,9 +82,9 @@ public partial class RevenueReportService
         OccupancyPercent = RevenueReportMath.Percent(sold, available), Provisional = provisional, Reopened = reopened,
     };
 
-    /// <summary>Hàm làm gì: bộ lọc Công suất dạng chuỗi (đầu báo cáo + nhật ký — chỉ ngày và MÃ, R-15-01-40). Tác dụng phụ: không.</summary>
-    private static string OccupancyFilter(RevenueReportOccupancyQuery query)
-        => $"{RangeText(query.FromDate, query.ToDate)}; cách xem {(query.ViewMode == 1 ? "Theo loại phòng" : "Theo ngày")}; loại phòng {IdsText(query.RoomTypeIds)}";
+    /// <summary>Hàm làm gì: bộ lọc Công suất dạng chuỗi; nhật ký truyền MÃ (R-15-01-40), dòng in truyền TÊN. Tác dụng phụ: không.</summary>
+    private static string OccupancyFilter(RevenueReportOccupancyQuery query, string roomTypes)
+        => $"{RangeText(query.FromDate, query.ToDate)}; cách xem {(query.ViewMode == 1 ? "Theo loại phòng" : "Theo ngày")}; loại phòng {roomTypes}";
 
     /// <inheritdoc />
     public Task<APIResponse<List<RevenueReportOccupancyDetailRowDTO>>> GetOccupancyDetail(RevenueReportOccupancyDetailQuery query, CancellationToken ct = default)

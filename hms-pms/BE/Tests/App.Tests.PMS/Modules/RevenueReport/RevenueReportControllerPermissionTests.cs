@@ -26,5 +26,7 @@ public sealed class RevenueReportControllerPermissionTests
         ["GetNightAuditTransactions"] = "Detail",
         ["Export"] = "Export",
         ["Print"] = "Print",
+        ["PrintPdf"] = "Print",
+        ["ViewPdf"] = "Print",
     });
 }

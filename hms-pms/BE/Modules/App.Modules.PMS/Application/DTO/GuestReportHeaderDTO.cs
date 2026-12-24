@@ -26,6 +26,10 @@ public class GuestReportHeaderDTO
     /// <summary>Bộ lọc (chuỗi hiển thị — ngày + mã + cờ, KHÔNG dữ liệu cá nhân).</summary>
     public string FilterText { get; set; } = string.Empty;
 
+    /// <summary>Bộ lọc dạng MÃ để ghi nhật ký thao tác (đặc tả: nhật ký chỉ ghi ngày, mã, cờ); không trả về giao diện.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public string FilterCodes { get; set; } = string.Empty;
+
     /// <summary>«Số liệu lúc» (giờ Việt Nam) của lần đọc đầu.</summary>
     public DateTime DataAt { get; set; }
 

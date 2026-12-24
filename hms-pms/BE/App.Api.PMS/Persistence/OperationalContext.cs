@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PTCore.Domain.SeedWork;
 using PTCore.Host.Persistence;
 using PTCore.Modules.AuditLog.Persistence;
+using PTCore.Modules.ReportCenter.Persistence;
 using PTCore.Persistence.Base;
 
 namespace App.Api.PMS.Persistence;
@@ -23,6 +24,7 @@ public class OperationalContext
     : HotelScopedDbContext,
       IPmsDbContext,
       IAuditLogDbContext,
+      IReportCenterDbContext,
       IUnitOfWork,
       IDbContext
 {
@@ -50,6 +52,8 @@ public class OperationalContext
         // adm.Log của database này (nhật ký đi theo dữ liệu) — assembly AuditLog chỉ khai LogConfiguration.
         builder.ApplyConfigurationsFromAssembly(typeof(IAuditLogDbContext).Assembly);
         builder.ApplyConfigurationsFromAssembly(typeof(IPmsDbContext).Assembly);
+        // Bảng quản lý báo cáo (adm.Report*) của module lõi.
+        builder.ApplyConfigurationsFromAssembly(typeof(IReportCenterDbContext).Assembly);
 
         GlobalModelRules.Apply(builder);
 

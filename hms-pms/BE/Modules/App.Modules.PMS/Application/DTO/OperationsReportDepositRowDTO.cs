@@ -21,11 +21,11 @@ public class OperationsReportDepositRowDTO
     /// <summary>Ngày nhận sớm nhất.</summary>
     public DateTime? EarliestCheckIn { get; set; }
 
-    /// <summary>Số phòng-đơn Booked.</summary>
-    public int RoomCount { get; set; }
+    /// <summary>Số phòng-đơn Booked; trống ở hàng Tổng (R-15-05-25).</summary>
+    public int? RoomCount { get; set; }
 
-    /// <summary>Số bill có cọc (bill âm).</summary>
-    public int DepositBillCount { get; set; }
+    /// <summary>Số bill có cọc (bill âm); trống ở hàng Tổng (R-15-05-25).</summary>
+    public int? DepositBillCount { get; set; }
 
     /// <summary>Tiền cọc nhận trước = Σ |bill âm|.</summary>
     public decimal Deposit { get; set; }
@@ -33,6 +33,6 @@ public class OperationsReportDepositRowDTO
     /// <summary>Dư nợ chưa nhận phòng = Σ bill dương (không bù trừ).</summary>
     public decimal UnpaidDebit { get; set; }
 
-    /// <summary>Số đơn (hàng Tổng).</summary>
-    public int ReservationCount { get; set; }
+    /// <summary>Số đơn — chỉ hàng Tổng, dòng thường để trống.</summary>
+    public int? ReservationCount { get; set; }
 }

@@ -21,6 +21,9 @@ public class DeclarationGuestListPrintDTO
     /// <summary>Thời điểm lập.</summary>
     public DateTime PrintedAt { get; set; }
 
+    /// <summary>Người lập bản in = người đang đăng nhập.</summary>
+    public string? PreparedBy { get; set; }
+
     /// <summary>Mọi dòng theo thứ tự R-07-07-9.</summary>
     public List<DeclarationGuestListRowDTO> Rows { get; set; } = [];
 }

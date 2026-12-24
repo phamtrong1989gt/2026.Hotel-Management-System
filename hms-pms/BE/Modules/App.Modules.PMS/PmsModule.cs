@@ -50,6 +50,11 @@ public static class PmsModule
     public static IServiceCollection AddPmsModule(this IServiceCollection services)
     {
         services.AddScoped<IDepartmentUsageChecker, PmsDepartmentUsage>();
+        services.AddScoped<IPmsReportPrinter, PmsReportPrinter>();   // in PDF qua Report Service; bộ gọi đăng ký ở host (AddReportingModule)
+        services.AddScoped<IPmsReportLogo, PmsReportLogo>();   // logo khách sạn đang chọn (Hotel.LogoImage) cho đầu trang báo cáo in — chỉ PmsReportHeaderProvider gọi (F-02-01 R-02-01-9, A-226)
+        services.AddScoped<IPmsReportHeader, PmsReportHeaderProvider>();   // MỘT cửa đầu trang in (tên · địa chỉ · MST · điện thoại · email · tên công ty · logo của khách sạn đang chọn, A-226): PmsReportPrinter và PmsReportSource thay đầu trang chứng từ qua đây; host đăng ký cùng lớp cho IReportHeaderProvider (báo cáo tự tạo)
+        services.AddPmsReportSources();   // báo cáo có sẵn hiện ở module «Báo cáo» (host bật bằng AddReportCenterModule)
+        services.AddPmsReportPrintSlots();   // mẫu in + vị trí in cho màn «Thiết kế mẫu» (host bật bằng AddReportCenterModule); nút in chưa khai vẫn in mẫu gốc
 
         // ── H1 Ngữ cảnh khách sạn (hạ tầng, A-82 / A-83): IHotelContext + bộ lọc 403 / 400 + IHotelResolver mặc định (module Hotel #7 đăng ký bản thật). Repository có phạm vi kế thừa HotelScopedRepository<,> — xem README ──
         services.AddHotelScope();

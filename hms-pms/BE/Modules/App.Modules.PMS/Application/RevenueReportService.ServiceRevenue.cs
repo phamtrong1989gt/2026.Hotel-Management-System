@@ -14,7 +14,7 @@ public partial class RevenueReportService
 {
     /// <inheritdoc />
     public Task<APIResponse<RevenueReportPageDTO<RevenueReportServiceRowDTO>>> GetServiceRevenue(RevenueReportServiceQuery query, CancellationToken ct = default)
-        => RunAsync("GetServiceRevenue " + ServiceFilter(query), async token =>
+        => RunAsync("GetServiceRevenue " + ServiceFilter(query, IdsText(query.ServiceTypeIds)), async token =>
         {
             RevenueReportRules.ValidatePage(query.PageIndex, query.PageSize);
             return APIResponseWith<RevenueReportPageDTO<RevenueReportServiceRowDTO>>.StatusOk(await BuildServiceRevenueAsync(query, query.PageIndex, query.PageSize, token));
@@ -51,7 +51,8 @@ public partial class RevenueReportService
             await _userMapping.MapUserObjectsAsync<RevenueReportMismatchDTO, MinApplicationUserDTO>(mismatches);   // dải lệch hiện tên người ghi (R-15-04-21, 32)
         return new RevenueReportPageDTO<RevenueReportServiceRowDTO>
         {
-            Header = await HeaderAsync(ERevenueReportKind.ServiceRevenue, ServiceFilter(query), systemDate, dataAt, mark, ct),
+            Header = await HeaderAsync(ERevenueReportKind.ServiceRevenue, ServiceFilter(query, IdsText(query.ServiceTypeIds)), systemDate, dataAt, mark, ct,
+                ServiceFilter(query, ReportFilterText.Names(query.ServiceTypeIds, types.ToDictionary(x => x.Key, x => x.Value.Name)))),
             Rows = Slice(rows, pageIndex, pageSize), Total = total, TotalRows = rows.Count, PageIndex = pageIndex, PageSize = pageSize,
             HasSystemDay = to >= systemDate, MismatchCount = mismatchCount, Mismatches = mismatches,
         };
@@ -159,8 +160,8 @@ public partial class RevenueReportService
     }
 
     /// <summary>Hàm làm gì: bộ lọc F-15-04 dạng chuỗi (ngày + MÃ — R-15-04-41, 42). Tác dụng phụ: không.</summary>
-    private static string ServiceFilter(RevenueReportServiceQuery query)
-        => $"{RangeText(query.FromDate, query.ToDate)}; loại dịch vụ {IdsText(query.ServiceTypeIds)}; xem theo {(query.ViewMode == 1 ? "dịch vụ" : "loại dịch vụ")}; " +
+    private static string ServiceFilter(RevenueReportServiceQuery query, string serviceTypes)
+        => $"{RangeText(query.FromDate, query.ToDate)}; loại dịch vụ {serviceTypes}; xem theo {(query.ViewMode == 1 ? "dịch vụ" : "loại dịch vụ")}; " +
            $"giảm giá toàn đơn {(query.DiscountFilter switch { 1 => "Chỉ khoản giảm", 2 => "Trừ khoản giảm", _ => "Tất cả" })}; chia theo ngày {(query.GroupByDate ? "Có" : "Không")}";
 
     /// <inheritdoc />

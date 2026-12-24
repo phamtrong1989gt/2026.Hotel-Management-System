@@ -35,20 +35,20 @@ public class GuestReportServiceUsageRowDTO
     /// <summary>Đơn giá.</summary>
     public decimal? Price { get; set; }
 
-    /// <summary>Chiết khấu (TotalDiscount).</summary>
-    public decimal Discount { get; set; }
+    /// <summary>Chiết khấu (TotalDiscount); trống ở dòng con sản phẩm (không in số 0 thừa).</summary>
+    public decimal? Discount { get; set; }
 
-    /// <summary>Doanh thu thuần (TotalFirstTax).</summary>
-    public decimal NetAmount { get; set; }
+    /// <summary>Doanh thu thuần (TotalFirstTax); trống ở dòng con sản phẩm.</summary>
+    public decimal? NetAmount { get; set; }
 
-    /// <summary>Phí dịch vụ.</summary>
-    public decimal ServiceCharge { get; set; }
+    /// <summary>Phí dịch vụ; trống ở dòng con sản phẩm.</summary>
+    public decimal? ServiceCharge { get; set; }
 
-    /// <summary>Thuế.</summary>
-    public decimal Tax { get; set; }
+    /// <summary>Thuế; trống ở dòng con sản phẩm.</summary>
+    public decimal? Tax { get; set; }
 
-    /// <summary>Tổng cộng (Total).</summary>
-    public decimal Total { get; set; }
+    /// <summary>Tổng cộng (Total); trống ở dòng con sản phẩm (thành tiền sản phẩm nằm ở <see cref="ItemTotal"/>).</summary>
+    public decimal? Total { get; set; }
 
     /// <summary>Giá đã gồm thuế phí (IsNET) — chỉ hiển thị.</summary>
     public bool? IsNet { get; set; }
@@ -63,7 +63,7 @@ public class GuestReportServiceUsageRowDTO
     public string? Note { get; set; }
 
     /// <summary>Số giao dịch (hàng Tổng).</summary>
-    public int Count { get; set; }
+    public int? Count { get; set; }
 
     /// <summary>Dòng con sản phẩm (Xuất: thành tiền sản phẩm).</summary>
     public decimal? ItemTotal { get; set; }

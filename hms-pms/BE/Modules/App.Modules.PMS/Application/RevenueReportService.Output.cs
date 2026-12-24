@@ -66,7 +66,7 @@ public partial class RevenueReportService
 
             if (count > RevenueReportRules.PrintLimit)
                 throw new RevenueReportException(RevenueReportRules.CodePrintLimit, RevenueReportRules.MsgLimit(RevenueReportRules.PrintLimit));
-            await RequireOutputLogAsync("In", command.Report, print.Header.FilterText, count, token);
+            await RequireOutputLogAsync("In", command.Report, print.Header.FilterCodes, count, token);
             return APIResponseWith<RevenueReportPrintDTO>.StatusOk(print);
         }, ct);
 
@@ -84,7 +84,7 @@ public partial class RevenueReportService
         var count = page.TotalRows;
         if (count > RevenueReportRules.ExportLimit)
             throw new RevenueReportException(RevenueReportRules.CodeExportLimit, RevenueReportRules.MsgLimit(RevenueReportRules.ExportLimit));
-        await RequireOutputLogAsync("Xuất", command.Report, page.Header.FilterText, count, ct);
+        await RequireOutputLogAsync("Xuất", command.Report, page.Header.FilterCodes, count, ct);
         var rows = page.Rows.ToList();
         if (page.Total is not null)
             rows.Add(page.Total);
@@ -121,14 +121,17 @@ public partial class RevenueReportService
     /// <param name="filter">Bộ lọc.</param>
     /// <param name="count">Số dòng.</param>
     /// <param name="ct">Token huỷ.</param>
-    private async Task RequireOutputLogAsync(string operation, ERevenueReportKind kind, string filter, int count, CancellationToken ct)
+    private Task RequireOutputLogAsync(string operation, ERevenueReportKind kind, string filter, int count, CancellationToken ct)
+        => RequireOutputLogAsync(operation, $"{RevenueReportRules.TraceCode(kind)}-{(operation == "In" ? "PRINT" : "EXPORT")}", RevenueReportRules.ReportName(kind), filter, count, ct);
+
+    /// <summary>Hàm làm gì: như trên với mã truy vết và tên báo cáo truyền thẳng (F-15-11). Tác dụng phụ: một dòng adm.Log; lỗi ⇒ ném LOG_FAILED.</summary>
+    private async Task RequireOutputLogAsync(string operation, string trace, string reportName, string filter, int count, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var trace = $"{RevenueReportRules.TraceCode(kind)}-{(operation == "In" ? "PRINT" : "EXPORT")}";
         try
         {
             // Tên đối tượng = controller RevenueReport (= RevenueReportRules.LogObject); Id 0: báo cáo không có bản ghi riêng (module không sở hữu bảng — R-15-01-39).
-            await _logService.AddLogAsync("RevenueReport", 0, $"{operation} {RevenueReportRules.ReportName(kind)} ({trace}): {filter}; {count} dòng");
+            await _logService.AddLogAsync("RevenueReport", 0, $"{operation} {reportName} ({trace}): {filter}; {count} dòng");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

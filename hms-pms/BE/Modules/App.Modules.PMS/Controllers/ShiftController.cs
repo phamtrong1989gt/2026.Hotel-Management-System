@@ -17,6 +17,10 @@ namespace App.Modules.PMS.Controllers;
 [ApiController]
 public class ShiftController : BaseController<Shift, IShiftService>
 {
+    // Phụ lục của bản in: cùng cỡ trang và trần số trang với hộp báo cáo.
+    private const int AppendixPageSize = 50;
+    private const int MaxAppendixPages = 200;
+
     /// <summary>Khởi tạo controller với dịch vụ ca.</summary>
     /// <param name="service">Dịch vụ ca làm việc.</param>
     public ShiftController(IShiftService service) : base(service)
@@ -80,6 +84,35 @@ public class ShiftController : BaseController<Shift, IShiftService>
     [HttpGet("SearchTransactions")]
     public async Task<APIResponse<List<ShiftTransactionDTO>>> SearchTransactions([FromQuery] ShiftTransactionSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchTransactionsAsync(model, ct);
+
+    /// <summary>
+    /// Báo cáo bàn giao ca ra PDF (M15): cùng dữ liệu và cùng quyền Detail với hộp báo cáo (chủ ca của ca chưa đóng vẫn không thấy số tiền kỳ vọng). KHÔNG nhật ký (R-10-05-31).
+    /// </summary>
+    [AuthorizePermission("Detail")]
+    [HttpPost("ReportPdf")]
+    public async Task<APIResponse<ExportFileDto>> ReportPdf([FromBody] ShiftReportPdfCommand model, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var report = await Service.GetById(model.Id, ct);
+        if (!report.Status || report.Data is not { } data)
+            return APIResponseWith<ExportFileDto>.WithMessage(false, report.Message);
+
+        var appendix = new List<ShiftTransactionDTO>();
+        if (model.WithAppendix && !data.NumbersHidden)
+        {
+            for (var page = 1; page <= MaxAppendixPages; page++)
+            {
+                var part = await Service.SearchTransactionsAsync(new ShiftTransactionSearchPagedCommand { ShiftId = model.Id, PageIndex = page, PageSize = AppendixPageSize }, ct);
+                if (!part.Status)
+                    return APIResponseWith<ExportFileDto>.WithMessage(false, "Không nạp đủ danh sách giao dịch, hãy thử lại");
+                appendix.AddRange(part.Data ?? []);
+                if ((part.Data?.Count ?? 0) < AppendixPageSize)
+                    break;
+            }
+        }
+
+        return await printer.RenderAsync(() => PmsReportDocuments.Shift(data, appendix), $"BaoCaoBanGiaoCa_{model.Id}", ct);
+    }
 
     /// <summary>Người có ca ở khách sạn đang làm việc (ô lọc «Người dùng» / «Chủ ca»).</summary>
     [AuthorizePermission("Index")]

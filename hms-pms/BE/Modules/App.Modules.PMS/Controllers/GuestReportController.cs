@@ -105,4 +105,14 @@ public class GuestReportController : BaseController<ReservationRoom, IGuestRepor
     [HttpPost("Print")]
     public async Task<APIResponse<GuestReportPrintDTO>> Print([FromBody] GuestReportOutputCommand model, CancellationToken ct)
         => await Service.Print(model, ct);
+
+    /// <summary>In báo cáo đang xem ra PDF (Report Service). Cùng quyền, trần dòng và nhật ký với <see cref="Print"/>. Tệp nằm trong phản hồi JSON để đi qua lớp mã hoá (không trả tệp thô).</summary>
+    [AuthorizePermission("Print")]
+    [HttpPost("PrintPdf")]
+    public async Task<APIResponse<ExportFileDto>> PrintPdf([FromBody] GuestReportOutputCommand model, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        var print = await Service.Print(model, ct);
+        if (!print.Status || print.Data is not { } data) return APIResponseWith<ExportFileDto>.WithMessage(false, print.Message);
+        return await printer.RenderAsync(() => PmsReportDocuments.Guest(data, model.ViewMode, printer.Fields), "BaoCaoKhach", ct);
+    }
 }

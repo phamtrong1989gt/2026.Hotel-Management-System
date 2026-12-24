@@ -1,6 +1,6 @@
 # API CONTRACT — OperationsReport (Báo cáo vận hành) — MOD-15 · F-15-05 / 06 / 07 / 09 / 10 / 12 · module #47 (A-128)
 # Nguồn: _architecture/features/F-15-05…F-15-12 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md · định nghĩa chỉ số: PRD.md §3.
-# 17 endpoint (≤ 25 — R35): đọc ×15 (Index ×12 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# 18 endpoint (≤ 25 — R35): đọc ×15 (Index ×12 · Detail ×3) · Export ×1 · Print ×2 (Print · PrintPdf). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
 # KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-05-2). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
 #   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_INVALID · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · KEYWORD_TOO_SHORT · KEYWORD_TOO_BROAD · REPORT_FAILED · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15).
 # Bảng phân trang ở máy chủ (PageSize ∈ {20, 50, 100}, mặc định 50; ngoài ⇒ PARAM_INVALID), hàng Tổng trên TOÀN kết quả, «Số liệu lúc» + D, 60 giây (R-15-05-39, 40, 42).
@@ -145,6 +145,14 @@ root:
     permission: Print
     body: OperationsReportOutputCommand
     response: OperationsReportPrintDTO
-    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; FE mở xem trước in. KHÔNG cho Dashboard (R-15-10-23) và Kiểm soát nội bộ (R-15-12-34) ⇒ PARAM_INVALID."
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; FE không còn gọi endpoint này (in bằng PrintPdf). KHÔNG cho Dashboard (R-15-10-23) và Kiểm soát nội bộ (R-15-12-34) ⇒ PARAM_INVALID."
+
+  - action: PrintPdf
+    method: POST
+    route: PrintPdf
+    permission: Print
+    body: OperationsReportOutputCommand
+    response: ExportFileDto
+    note: "D-CORE-205 (dev chốt 2026-12-20): chạy đúng đường Print (cùng quyền, trần 2.000, nhật ký M15-Fnn-PRINT ghi TRƯỚC) rồi dựng PDF ở Report Service bằng mẫu chung chung-tu; cột và nhãn lấy từ Export/OperationsReport/<báo cáo>/export.json. Trả ExportFileDto trong phản hồi JSON (KHÔNG trả tệp thô: để yêu cầu và tệp qua lớp mã hoá của lõi như Print); từ chối (PRINT_LIMIT · LOG_FAILED · lỗi bộ lọc · dịch vụ báo cáo) ⇒ Status = false, không tệp. FE đổi base64 thành tệp rồi tải."
 
 # Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối tổng hợp) — `// R88-OK` ở DTO.

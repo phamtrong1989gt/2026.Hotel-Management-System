@@ -252,4 +252,20 @@ public class DeclarationController : BaseController<StayDeclaration, IDeclaratio
         Response.Headers.CacheControl = NoStore;
         return await Service.PrintGuestListAsync(model, ct);
     }
+
+    /// <summary>Danh sách khách lưu trú ra PDF: cùng dữ liệu, cùng quyền và cùng dòng nhật ký «In» với <c>PrintGuestList</c>.</summary>
+    /// <param name="model">Lệnh.</param>
+    /// <param name="printer">Dựng PDF.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tệp.</returns>
+    [AuthorizePermission("Export")]
+    [HttpPost("PrintGuestListPdf")]
+    public async Task<APIResponse<ExportFileDto>> PrintGuestListPdf([FromBody] DeclarationGuestListCommand model, [FromServices] IPmsReportPrinter printer, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = NoStore;
+        var print = await Service.PrintGuestListAsync(model, ct);
+        if (!print.Status || print.Data is not { } data)
+            return APIResponseWith<ExportFileDto>.WithMessage(false, print.Message);
+        return await printer.RenderAsync(() => PmsReportDocuments.GuestList(data), "DanhSachKhachLuuTru", ct);
+    }
 }

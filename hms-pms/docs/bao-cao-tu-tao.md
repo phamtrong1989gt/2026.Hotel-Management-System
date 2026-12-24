@@ -19,7 +19,7 @@ Câu truy vấn do người dùng gõ **không bao giờ chạy bằng tài kho�
 Khoá khách sạn lấy từ `IHotelContext` (đơn vị đang chọn + vai trò đã kiểm với SSO) — **không** lấy từ tham số của người dùng. Chưa chọn khách sạn / không có vai trò ⇒ phạm vi rỗng ⇒ máy chủ **không chạy** truy vấn.
 Trần mặc định (cấu hình `ReportCenter:Query`): 10 000 dòng, 30 giây, 20 000 ký tự, 30 tham số, 60 cột; xem thử tối đa 100 dòng. **Xem thử chạy trên dữ liệu THẬT của khách sạn đang chọn** (không phải dữ liệu giả).
 
-Tiêu đề bản in (tên khách sạn, địa chỉ, mã số thuế) lấy từ `PmsReportHeaderProvider` — cùng cách dựng với các bản in PDF của PMS (`PmsReportDocuments.HotelHeader`).
+Tiêu đề bản in (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, mã số thuế, điện thoại, email, tên công ty, logo) lấy từ `PmsReportHeaderProvider` — MỘT nguồn đầu trang cho mọi bản in PDF của PMS (`PmsReportDocuments.HotelHeader(Hotel)`; A-226, 2026-12-24). Khi khách sạn đã phát hành «Đầu trang dùng chung» ở «Thiết kế mẫu», các mẫu `chung-tu` cho sửa (kể cả mẫu của báo cáo tự tạo) nhận đầu trang đó.
 
 ## 2. Bật tính năng (thứ tự bắt buộc)
 

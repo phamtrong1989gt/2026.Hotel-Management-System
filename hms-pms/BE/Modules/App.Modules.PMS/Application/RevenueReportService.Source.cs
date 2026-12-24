@@ -13,7 +13,7 @@ public partial class RevenueReportService
 {
     /// <inheritdoc />
     public Task<APIResponse<RevenueReportPageDTO<RevenueReportSourceRowDTO>>> GetRevenueBySource(RevenueReportSourceQuery query, CancellationToken ct = default)
-        => RunAsync("GetRevenueBySource " + SourceFilter(query), async token =>
+        => RunAsync("GetRevenueBySource " + SourceFilter(query, IdsText(query.PartnerGroupIds), IdsText(query.PartnerIds)), async token =>
         {
             RevenueReportRules.ValidatePage(query.PageIndex, query.PageSize);
             return APIResponseWith<RevenueReportPageDTO<RevenueReportSourceRowDTO>>.StatusOk(await BuildRevenueBySourceAsync(query, query.PageIndex, query.PageSize, token));
@@ -125,9 +125,12 @@ public partial class RevenueReportService
         total.Ungrouped = false;
         total.RevenuePercent = totalRevenue != 0 ? 100.0m : null;
         total.NightsPercent = totalNights != 0 ? 100.0m : null;
+        var chosenPartners = partnerFilter.Count == 0 ? [] : (await _partners.SearchAsync(predicate: x => partnerFilter.Contains(x.Id), orderBy: null,
+            select: x => new Partner { Id = x.Id, Name = x.Name }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.Name);
         return new RevenueReportPageDTO<RevenueReportSourceRowDTO>
         {
-            Header = await HeaderAsync(ERevenueReportKind.RevenueBySource, SourceFilter(query), systemDate, dataAt, mark, ct),
+            Header = await HeaderAsync(ERevenueReportKind.RevenueBySource, SourceFilter(query, IdsText(query.PartnerGroupIds), IdsText(query.PartnerIds)), systemDate, dataAt, mark, ct,
+                SourceFilter(query, ReportFilterText.Names(query.PartnerGroupIds, groups), ReportFilterText.Names(query.PartnerIds, chosenPartners))),
             Rows = pageRows, Total = total, TotalRows = totalRows, PageIndex = pageIndex, PageSize = pageSize, HasSystemDay = to >= systemDate,
         };
     }
@@ -142,7 +145,7 @@ public partial class RevenueReportService
     }
 
     /// <summary>Hàm làm gì: bộ lọc F-15-13 dạng chuỗi — CHỈ ngày và MÃ (R-15-13-28). Tác dụng phụ: không.</summary>
-    private static string SourceFilter(RevenueReportSourceQuery query)
-        => $"{RangeText(query.FromDate, query.ToDate)}; xem theo {(query.ViewMode == 1 ? "đối tác" : "nhóm đối tác")}; nhóm {IdsText(query.PartnerGroupIds)}" +
-           $"{(query.IncludeUngrouped ? " + chưa xếp nhóm" : string.Empty)}; đối tác {IdsText(query.PartnerIds)}";
+    private static string SourceFilter(RevenueReportSourceQuery query, string partnerGroups, string partners)
+        => $"{RangeText(query.FromDate, query.ToDate)}; xem theo {(query.ViewMode == 1 ? "đối tác" : "nhóm đối tác")}; nhóm {partnerGroups}" +
+           $"{(query.IncludeUngrouped ? " + chưa xếp nhóm" : string.Empty)}; đối tác {partners}";
 }

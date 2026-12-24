@@ -137,10 +137,12 @@ public partial class OperationsReportService
 
         var sorted = SortLedger(rows, sortBy, sortType);
         var total = new OperationsReportGuestLedgerRowDTO { Label = OperationsReportRules.LabelTotal, BillCount = sorted.Count, Debit = sorted.Sum(x => x.Debit), Credit = sorted.Sum(x => x.Credit) };
-        var filter = $"Loại số dư: {balanceKind}" + (key is null ? string.Empty : "; Tìm kiếm: có nhập");
+        var searched = key is null ? string.Empty : "; Tìm kiếm: có nhập";
+        var filter = $"Loại số dư: {balanceKind}{searched}";
+        var shown = $"Loại số dư: {balanceKind switch { 1 => "Chỉ dư nợ", 2 => "Chỉ dư có", _ => "Tất cả khác 0" }}{searched}";
         return new OperationsReportPageDTO<OperationsReportGuestLedgerRowDTO>
         {
-            Header = await HeaderAsync(EOperationsReportKind.GuestLedger, filter, systemDate, dataAt, ct), Rows = Slice(sorted, pageIndex, pageSize), Total = total, TotalRows = sorted.Count,
+            Header = await HeaderAsync(EOperationsReportKind.GuestLedger, filter, systemDate, dataAt, ct, shown), Rows = Slice(sorted, pageIndex, pageSize), Total = total, TotalRows = sorted.Count,
             PageIndex = pageIndex, PageSize = pageSize,
         };
     }
@@ -261,9 +263,10 @@ public partial class OperationsReportService
         };
         var notes = asOfDate is { } requested && requested.Date > systemDate ? new List<string> { OperationsReportRules.MsgAsOfAfterSystem(systemDate) } : [];
         var filter = $"Đến ngày: {OperationsReportRules.Day(asOf)}" + (partnerId is null ? string.Empty : $"; Đối tác: {partnerId}");
+        var shown = $"Đến ngày: {OperationsReportRules.Day(asOf)}" + (partnerId is { } chosen ? $"; Đối tác: {partners.GetValueOrDefault(chosen)?.Name ?? chosen.ToString()}" : string.Empty);
         return new OperationsReportPageDTO<OperationsReportCityLedgerRowDTO>
         {
-            Header = await HeaderAsync(EOperationsReportKind.CityLedger, filter, systemDate, dataAt, ct), Rows = Slice(sorted, pageIndex, pageSize), Total = total, TotalRows = sorted.Count,
+            Header = await HeaderAsync(EOperationsReportKind.CityLedger, filter, systemDate, dataAt, ct, shown), Rows = Slice(sorted, pageIndex, pageSize), Total = total, TotalRows = sorted.Count,
             PageIndex = pageIndex, PageSize = pageSize, Notes = notes,
         };
     }

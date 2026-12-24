@@ -204,13 +204,13 @@ public partial class GuestReportService : IGuestReportService
     /// <param name="readMark">Mốc đọc.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Đầu báo cáo.</returns>
-    private async Task<GuestReportHeaderDTO> HeaderAsync(EGuestReportKind kind, string filter, DateTime systemDate, DateTime dataAt, int? readMark, CancellationToken ct)
+    private async Task<GuestReportHeaderDTO> HeaderAsync(EGuestReportKind kind, string filter, DateTime systemDate, DateTime dataAt, int? readMark, CancellationToken ct, string? display = null)
     {
         var hotel = await CurrentHotelAsync(ct);
         var header = new GuestReportHeaderDTO
         {
             HotelName = hotel?.Name ?? string.Empty, Address = hotel?.Address, CompanyReportTitle1 = hotel?.CompanyReportTitle1, CompanyReportTitle2 = hotel?.CompanyReportTitle2, Logo = hotel?.Logo,
-            ReportName = GuestReportRules.ReportName(kind), FilterText = filter, DataAt = dataAt, SystemDate = systemDate, ReadMark = readMark, UserId = _currentUser.UserId,
+            ReportName = GuestReportRules.ReportName(kind), FilterText = display ?? filter, FilterCodes = filter, DataAt = dataAt, SystemDate = systemDate, ReadMark = readMark, UserId = _currentUser.UserId,
         };
         await _userMapping.MapUserObjectAsync<GuestReportHeaderDTO, MinApplicationUserDTO>(header);
         return header;

@@ -66,7 +66,7 @@ public partial class OperationsReportService
 
             if (count > OperationsReportRules.PrintLimit)
                 throw new OperationsReportException(OperationsReportRules.CodePrintLimit, OperationsReportRules.MsgLimit(OperationsReportRules.PrintLimit));
-            await RequireOutputLogAsync("In", command.Report.GetValueOrDefault(), print.Header.FilterText, count, token);
+            await RequireOutputLogAsync("In", command.Report.GetValueOrDefault(), print.Header.FilterCodes, count, token);
             return APIResponseWith<OperationsReportPrintDTO>.StatusOk(print);
         }, ct, command);
 
@@ -82,7 +82,7 @@ public partial class OperationsReportService
     private async Task<APIResponse<ExportFileDto>> ExportPageAsync<TRow>(OperationsReportOutputCommand command, OperationsReportPageDTO<TRow> page, string folder, CancellationToken ct) where TRow : class
     {
         var rows = page.Rows.ToList();
-        await RequireExportLogAsync(command.Report.GetValueOrDefault(), page.Header.FilterText, rows.Count, ct);
+        await RequireExportLogAsync(command.Report.GetValueOrDefault(), page.Header.FilterCodes, rows.Count, ct);
         if (page.Total is not null)
             rows.Add(page.Total);
         return await _export.ExportRowsAsync(rows, $"{OperationsReportRules.LogObject}/{folder}", "export", ct);
@@ -95,7 +95,7 @@ public partial class OperationsReportService
     private async Task<APIResponse<ExportFileDto>> ExportArrivalAsync(OperationsReportOutputCommand command, CancellationToken ct)
     {
         var page = await BuildArrivalAsync(ToArrival(command), null, 1, 0, ct);
-        await RequireExportLogAsync(command.Report.GetValueOrDefault(), page.Header.FilterText, page.TotalRows, ct);
+        await RequireExportLogAsync(command.Report.GetValueOrDefault(), page.Header.FilterCodes, page.TotalRows, ct);
         return command.GroupByReservation
             ? await _export.ExportRowsAsync(page.Groups, $"{OperationsReportRules.LogObject}/ArrivalDepartureGroup", "export", ct)
             : await _export.ExportRowsAsync(page.Rows, $"{OperationsReportRules.LogObject}/ArrivalDeparture", "export", ct);
@@ -109,7 +109,7 @@ public partial class OperationsReportService
     {
         var flash = await BuildDailyFlashAsync(command.Date, ct);
         var lines = FlashLines(flash);
-        await RequireExportLogAsync(command.Report.GetValueOrDefault(), flash.Header.FilterText, lines.Count, ct);
+        await RequireExportLogAsync(command.Report.GetValueOrDefault(), flash.Header.FilterCodes, lines.Count, ct);
         return await _export.ExportRowsAsync(lines, $"{OperationsReportRules.LogObject}/DailyFlash", "export", ct);
     }
 
@@ -123,7 +123,7 @@ public partial class OperationsReportService
     private async Task<APIResponse<ExportFileDto>> ExportInternalControlAsync(OperationsReportOutputCommand command, CancellationToken ct)
     {
         var report = await BuildInternalControlAsync(command.FromDate, command.ToDate, command.ViewMode, 1, 0, 1, 0, ct);
-        await RequireExportLogAsync(command.Report.GetValueOrDefault(), report.Header.FilterText, report.TotalRows + report.StockTotalRows, ct);
+        await RequireExportLogAsync(command.Report.GetValueOrDefault(), report.Header.FilterCodes, report.TotalRows + report.StockTotalRows, ct);
         var rows = report.Rows.ToList();
         rows.Add(report.Total);
         return await _export.ExportRowsAsync(rows, $"{OperationsReportRules.LogObject}/InternalControl", "export", ct);

@@ -129,11 +129,13 @@ public partial class OperationsReportService
 
         var sorted = rows.OrderBy(x => x.ProductCode, StringComparer.Ordinal)
             .ThenBy(x => x.WarehouseId is { } w && warehouses.TryGetValue(w, out var wh) ? wh.Code : string.Empty, StringComparer.Ordinal).ToList();
-        var filter = $"Từ ngày: {OperationsReportRules.Day(from)}; Đến ngày: {OperationsReportRules.Day(to)}" + (byWarehouse ? $"; Kho: {string.Join(",", warehouses.Keys.Order())}" : string.Empty)
-            + (key is null ? string.Empty : "; Tìm kiếm: có nhập") + (onlyWarning ? "; Chỉ hiện sản phẩm có cảnh báo" : string.Empty);
+        var range = $"Từ ngày: {OperationsReportRules.Day(from)}; Đến ngày: {OperationsReportRules.Day(to)}";
+        var flags = (key is null ? string.Empty : "; Tìm kiếm: có nhập") + (onlyWarning ? "; Chỉ hiện sản phẩm có cảnh báo" : string.Empty);
+        var filter = range + (byWarehouse ? $"; Kho: {string.Join(",", warehouses.Keys.Order())}" : string.Empty) + flags;
+        var shown = range + (byWarehouse ? $"; Kho: {ReportFilterText.Names(warehouses.Keys, warehouses.ToDictionary(x => x.Key, x => x.Value.Name))}" : string.Empty) + flags;
         return new OperationsReportPageDTO<OperationsReportStockRowDTO>
         {
-            Header = await HeaderAsync(EOperationsReportKind.Stock, filter, systemDate, dataAt, ct), Rows = Slice(sorted, pageIndex, pageSize), TotalRows = sorted.Count, PageIndex = pageIndex, PageSize = pageSize,
+            Header = await HeaderAsync(EOperationsReportKind.Stock, filter, systemDate, dataAt, ct, shown), Rows = Slice(sorted, pageIndex, pageSize), TotalRows = sorted.Count, PageIndex = pageIndex, PageSize = pageSize,
             Notes = byWarehouse ? [OperationsReportRules.MsgThresholdNote] : [],
         };
     }
