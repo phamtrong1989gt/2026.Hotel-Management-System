@@ -12,7 +12,7 @@ Dự án gồm **nhiều thư mục độc lập** (không submodule) đặt **c
 
 ## Các bước (đúng thứ tự)
 
-1. **Clone** lõi và các repo của dự án về đúng bố cục trên (tên thư mục đúng chữ hoa — CI Linux phân biệt hoa thường). Lõi: checkout đúng dòng `7.0.x` (`platform.ref` trong `workspace.json`); bản đang dùng khi dựng khung là `7.0.0`.
+1. **Clone** lõi và các repo của dự án về đúng bố cục trên (tên thư mục đúng chữ hoa — CI Linux phân biệt hoa thường). Lõi: checkout đúng dòng `7.3.x` (`platform.ref` trong `workspace.json`); bản đang dùng hiện nay là `7.3.0` (khi dựng khung là `7.0.0`).
 2. **Cài gói giao diện MỘT lần ở lõi:** `cd <lõi>/src && npm install`. Giao diện của các phần mềm KHÔNG tự `npm install` riêng (npm sẽ xoá bớt gói của bản cài chung).
 3. **Nối `node_modules` cho từng FE:** ở thư mục dự án chạy `node scripts/fe-node-modules.mjs --link` (tạo LIÊN KẾT cục bộ `FE/node_modules` → bản cài ở lõi; liên kết này KHÔNG commit). Kiểm: `node scripts/fe-node-modules.mjs`.
 4. **Lõi nằm chỗ khác bố cục chuẩn?** Tạo `platform.local.props` (KHÔNG commit) ở gốc từng repo phần mềm và thư mục dự án:
