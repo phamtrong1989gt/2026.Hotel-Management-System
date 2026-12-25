@@ -24,7 +24,7 @@ globalThis.__catalogG2World = world;
 
 const rxFromApp = `import { createRequire } from 'node:module';
   const rx = createRequire(${JSON.stringify(join(ROOT, 'package.json'))})('rxjs');
-  export const firstValueFrom = rx.firstValueFrom;`;
+  export const firstValueFrom = rx.firstValueFrom; export const tap = rx.tap;`;
 
 const commonStubs = {
   '@angular/core': 'export const Component = () => (target: any) => target; export const Inject = () => () => {}; export class Injector {} export const ChangeDetectionStrategy = { Eager: 0 };',
@@ -45,6 +45,7 @@ const commonStubs = {
       initFormWithDto(..._a: unknown[]) { this.reloads++; }
       errorResult(message: string) { return { status: false, message }; }
     }`,
+  '@ui/dialogs/count-confirm/count-confirm': 'export const readCountResponse = () => ({ ok: false });',   // câu chặn xoá nêu loại bản ghi (S10 2026-12-24) — hộp này không kiểm phần đó
   '@ui/dialogs/count-confirm/count-confirm.factory': 'export const createCountConfirm = () => ({ inDialog: (o: unknown) => (globalThis as any).__catalogG2World.inDialog(o), deleteGate: async () => ({ ok: true }) });',
 };
 

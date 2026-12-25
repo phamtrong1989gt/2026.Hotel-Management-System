@@ -13,7 +13,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellBoolPillPreset, cellName, cellText, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -44,9 +44,9 @@ export class PaymentMethodComponent extends BaseMainModuleComponent<PaymentDTO, 
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`. Mã khởi tạo dài nhất hiện biết = CHUYEN_KHOAN (12 ký tự), nằm gọn trong 190px.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -114,7 +114,7 @@ export class PaymentMethodComponent extends BaseMainModuleComponent<PaymentDTO, 
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -140,7 +140,7 @@ export class PaymentMethodComponent extends BaseMainModuleComponent<PaymentDTO, 
   get rowActions() {
     return [
       editRow((el: PaymentDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

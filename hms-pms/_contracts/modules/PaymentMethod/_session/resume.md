@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá nêu bảng, chính tả. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: chạy khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-21_sso-063_payment-method.sql` trên SSO dev (xem trước dòng RoleDetail trỏ tới), review lượt A-145 rồi ghi dòng history. Dev: chốt điểm chờ ở `decisions.md` (review 2026-12-03 nêu #17, #22); tự dựng FE và xem bằng mắt. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
