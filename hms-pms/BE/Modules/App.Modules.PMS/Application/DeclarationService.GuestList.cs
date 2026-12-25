@@ -135,9 +135,11 @@ public partial class DeclarationService
         if (stays.Count == 0) return ([], null);
 
         var stayIds = stays.Select(x => x.Id).ToList();
+        var arrivedAt = stays.ToDictionary(x => x.Id, x => x.ActualCheckInTime);
         var guests = (await _roomGuests.GetAllAsync(x => stayIds.Contains(x.ReservationRoomId), ct))
             .Where(x => x.CheckOutTime is not { } left || left.Date >= first)                                // R-07-07-6
-            .GroupBy(x => (x.ReservationRoomId, x.CustomerId)).Select(g => g.First()).ToList();
+            .Where(x => !DeclarationRules.LeftBeforeArrival(x.CheckInTime, x.CheckOutTime, x.CreatedDate, arrivedAt[x.ReservationRoomId]))   // R-07-07-36: đã gỡ trước khi nhận phòng = chưa từng lưu trú
+            .GroupBy(x => (x.ReservationRoomId, x.CustomerId)).Select(g => g.OrderByDescending(x => x.CheckInTime).ThenByDescending(x => x.Id).First()).ToList();   // nhiều dòng còn lại ⇒ lần gán MỚI NHẤT, cùng thứ tự với bước làm mới hồ sơ
         Dictionary<int, Customer> customers;
         try
         {

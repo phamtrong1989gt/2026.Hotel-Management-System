@@ -85,6 +85,7 @@ Chức năng thuộc §4 của tệp luồng `16_NEW_BusinessFlow.md` ("Danh sá
 | R-07-07-33 | Nhật ký của chức năng này chỉ chứa khoảng ngày, bộ lọc và số dòng; KHÔNG chứa số giấy tờ, họ tên, ngày sinh hay địa chỉ của khách, cũng không chứa mã khách của từng dòng. Lõi chỉ ghi thêm, không xoá, nên mọi dữ liệu cá nhân đưa vào nhật ký sẽ ở lại mãi (Q-62 điểm 1). | BR-M07-085, BR-M07-004, D32, Q-62, A-67 [AI đề xuất phần "không có mã khách"] |
 | R-07-07-34 | Nhật ký ghi XONG mới trả dữ liệu: ghi nhật ký lỗi thì KHÔNG trả danh sách, tệp hay số giấy tờ và hiện "Không ghi được nhật ký thao tác, vui lòng thử lại.". | BR-M07-085, AC-M07-108 |
 | R-07-07-35 | Chức năng có ba mã hành động `M07-F07-VIEW`, `M07-F07-EXPORT`, `M07-F07-PRINT`, cả ba khai `default: deny` và không khai `inherit_from`; lõi kiểm quyền theo mã ở mỗi lệnh. Người chỉ có quyền xem xem được danh sách nhưng Xuất Excel và In bị từ chối. Giai đoạn 1 luồng phẳng: mã có sẵn, chưa phân quyền. | BR-M07-086, CR-04, CR-13, D12, AC-M07-109 |
+| R-07-07-36 | Khách đã được gỡ khỏi phòng-đơn TRƯỚC khi phòng nhận phòng (nhận biết theo đúng luật R-07-01-53, cùng một hàm) KHÔNG vào danh sách, ở cả màn, tệp Excel và bản in: người đó chưa từng lưu trú. Khách gỡ rồi gán lại vào cùng phòng-đơn vẫn hiện MỘT dòng, theo lần gán mới nhất (giờ vào lớn nhất, rồi mã dòng lớn nhất: cùng thứ tự với bước làm mới hồ sơ). | Review độc lập 2026-12-25 mục G-1; R-07-01-53 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].

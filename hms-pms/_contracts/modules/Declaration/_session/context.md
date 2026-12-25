@@ -45,5 +45,6 @@ Lễ tân xem khách đã đến cần khai báo lưu trú (hồ sơ `StayDeclar
 
 ## Việc còn mở
 
+- 2026-12-25: «khách đã gỡ trước khi nhận phòng» nhận biết bằng SUY LUẬN từ bốn mốc giờ (#31) vì dòng khách trong phòng không có cột đánh dấu; đổi cách module Đặt phòng ghi giờ vào / rời của khách (gỡ khách, Check-in đóng dấu) thì phải xem lại `DeclarationRules.LeftBeforeArrival` và `DeclarationRemovedBeforeArrivalTests`.
 - Chạy `sso-108` trên CSDL SSO rồi cấp quyền (dev); bảng `StayDeclarationHistory`, `StayDeclarationExport` phải có trong CSDL PMS (DDL `_architecture/sql-table/`) + xuất lại baseline.
 - `decisions.md` #8, #9, #11, #13 chờ chốt. Backlog: nối EV-*, F-07-06, GATE-11 / VW-15, tác vụ nền xoá file. Màn gộp chờ dev xem thật (backlog «Đợt gộp màn»).

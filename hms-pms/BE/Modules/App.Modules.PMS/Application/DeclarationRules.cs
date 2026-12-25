@@ -337,6 +337,28 @@ public static class DeclarationRules
     /// <returns>Thử lại được.</returns>
     public static bool CanRetry(StayDeclaration row) => row.Status == EStayDeclarationStatus.Error && !HasMissing(row);
 
+    /// <summary>
+    /// Hàm làm gì: dòng khách trong phòng thuộc về người CHƯA TỪNG lưu trú (R-07-01-53, R-07-07-36 — review độc lập 2026-12-25 mục G-1): khách đã được gỡ khỏi phòng-đơn TRƯỚC khi phòng nhận phòng.
+    /// Gỡ khách chỉ đặt giờ rời, KHÔNG xoá dòng (R-06-09); lúc nhận phòng chỉ dòng CHƯA có giờ rời được đóng dấu giờ vào = giờ nhận thực tế (R-06-05-19). Dữ liệu không có cột đánh dấu nên luật SUY từ
+    /// bốn mốc và chỉ kết luận khi một khách đã ở thật KHÔNG thể tạo ra cùng hình dạng (nghi ngờ ⇒ giữ khách, thà thừa còn hơn sót người trong hồ sơ nộp công an):
+    /// (0) dòng phải được LẬP trước giờ nhận phòng thực tế — dòng lập sau đó là khách vào thêm, luôn là khách đã ở; dòng có giờ vào ĐÚNG bằng giờ nhận thực tế là dòng được đóng dấu lúc nhận phòng ⇒ không bao giờ bỏ;
+    /// (1) giờ vào TRƯỚC giờ nhận thực tế (phòng nhận đúng / muộn hơn dự kiến) và giờ rời (cắt tới phút) không muộn hơn giờ nhận thực tế;
+    /// (2) giờ vào SAU giờ nhận thực tế (phòng nhận SỚM hơn dự kiến) và dòng không dài phút nào — gỡ trước giờ vào dự kiến thì giờ rời bị kẹp về đúng giờ vào.
+    /// Phòng-đơn chưa có giờ nhận thực tế ⇒ không bỏ ai. Giới hạn đã biết: xem backlog Declaration 2026-12-25 (lễ tân nhập giờ nhận thực tế lùi về trước giờ gỡ khách; ngày hệ thống trễ).
+    /// Tham số: giờ vào, giờ rời, giờ LẬP dòng (giờ thật) của khách; giờ nhận phòng thực tế của phòng-đơn. Trả về: true khi phải bỏ qua dòng khách. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="guestCheckIn">Giờ vào riêng của khách.</param>
+    /// <param name="guestCheckOut">Giờ rời riêng của khách (trống = chưa rời).</param>
+    /// <param name="lineCreatedAt">Giờ lập dòng khách trong phòng (giờ thật).</param>
+    /// <param name="roomArrivedAt">Giờ nhận phòng THỰC TẾ của phòng-đơn (<c>ActualCheckInTime</c>; trống = chưa có).</param>
+    /// <returns>Đã gỡ trước khi nhận phòng.</returns>
+    public static bool LeftBeforeArrival(DateTime guestCheckIn, DateTime? guestCheckOut, DateTime lineCreatedAt, DateTime? roomArrivedAt)
+    {
+        if (guestCheckOut is not { } left || roomArrivedAt is not { } arrived || lineCreatedAt >= arrived)
+            return false;
+        return (guestCheckIn < arrived && ReservationActualTimeRules.Minute(left) <= arrived) || (guestCheckIn > arrived && left <= guestCheckIn);
+    }
+
     /// <summary>Hàm làm gì: hồ sơ bị chặn «Khai báo lại» bất kể trạng thái (R-07-03-14). Tham số: hồ sơ. Trả về: true khi bị chặn. Tác dụng phụ: không.</summary>
     /// <param name="row">Hồ sơ.</param>
     /// <returns>Bị chặn.</returns>

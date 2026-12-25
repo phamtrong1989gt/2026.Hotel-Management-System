@@ -37,6 +37,7 @@ Một màn «Khai báo lưu trú» cho K43…K49: lọc chip trạng thái / «Q
 2. Phòng-đơn ngoài {Checkin, Checkout} ⇒ hồ sơ chưa Declared đặt `IsObsolete` (+ dòng OBSOLETE); Declared giữ (R-07-01-4, 49).
 Phòng-đơn thuộc loại «Không lưu trú» (A-186, R-07-01-52): dừng sau bước 2 — không lập, không cập nhật hồ sơ; hồ sơ cũ giữ nguyên.
 3. Mỗi khách (không `IsAnonymized`, R-07-01-6): nội dung (họ tên, quốc tịch, số / loại giấy tờ, giờ đến) khác ⇒ `ContentVersion` + 1 (R-07-01-16); `MissingCodes` theo R-07-01-13 + miễn tuổi R-07-01-26; trạng thái theo `DeclarationRules.Evaluate` (R-07-01-19…22).
+3a. Khách đã gỡ khỏi phòng-đơn TRƯỚC khi phòng nhận phòng (R-07-01-53, 2026-12-25; `DeclarationRules.LeftBeforeArrival`: dòng đã có giờ rời, lập trước giờ nhận thực tế, và hoặc «giờ vào < giờ nhận thực tế, giờ rời ≤ giờ nhận thực tế» hoặc «giờ vào > giờ nhận thực tế, giờ rời ≤ giờ vào»): KHÔNG lập / cập nhật hồ sơ, không đọc / khoá khách đó; hồ sơ đã lỡ lập mà chưa Declared đặt `IsObsolete` (+ dòng OBSOLETE); gỡ rồi gán lại thì vẫn tính theo dòng còn hiệu lực; mọi khách đều thuộc trường hợp này ⇒ coi như không khách (bước 4). Nghi ngờ thì giữ khách (dòng đóng dấu lúc nhận phòng, dòng lập sau khi nhận phòng không bao giờ bị bỏ).
 4. Không khách ⇒ một dòng thiếu khách; có khách ⇒ dòng thiếu khách `IsObsolete` (R-07-01-8, 9).
 5. Hồ sơ đóng băng (`IsPersonalDataCleared` / `ErasureRequestedAt`) bỏ qua (R-07-01-36).
 6. Ghi trong MỘT giao dịch RepeatableRead (TX-17).

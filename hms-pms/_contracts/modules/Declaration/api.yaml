@@ -52,7 +52,7 @@ root:
     permission: Index
     body: DeclarationRefreshCommand
     response: "DeclarationRefreshResultDTO"
-    note: "[AI-PROPOSED quyền — decisions #8] Nút Làm mới dữ liệu (K44): khoảng bắt buộc (RANGE_REQUIRED) và ≤ 31 ngày (RANGE_TOO_LARGE); phòng-đơn Checkin / Checkout giao khoảng + phòng-đơn có hồ sơ còn hiệu lực đến trong khoảng; mỗi đơn MỘT giao dịch, nhóm lỗi đếm vào FailedRooms và bỏ qua (R-07-01-37, 38); MỘT dòng nhật ký (khoảng ngày + bốn số, không dữ liệu cá nhân). Không RequestId (lặp lại vô hại). A-186 (R-07-01-52): phòng-đơn loại «Không lưu trú» không lập / cập nhật hồ sơ (kể cả dòng thiếu khách) và không tính ở số phòng chưa có hồ sơ / NA-31."
+    note: "[AI-PROPOSED quyền — decisions #8] Nút Làm mới dữ liệu (K44): khoảng bắt buộc (RANGE_REQUIRED) và ≤ 31 ngày (RANGE_TOO_LARGE); phòng-đơn Checkin / Checkout giao khoảng + phòng-đơn có hồ sơ còn hiệu lực đến trong khoảng; mỗi đơn MỘT giao dịch, nhóm lỗi đếm vào FailedRooms và bỏ qua (R-07-01-37, 38); MỘT dòng nhật ký (khoảng ngày + bốn số, không dữ liệu cá nhân). Không RequestId (lặp lại vô hại). A-186 (R-07-01-52): phòng-đơn loại «Không lưu trú» không lập / cập nhật hồ sơ (kể cả dòng thiếu khách) và không tính ở số phòng chưa có hồ sơ / NA-31. R-07-01-53 (2026-12-25): khách đã gỡ khỏi phòng-đơn trước khi phòng nhận phòng không được lập hồ sơ; hồ sơ đã lỡ lập (chưa Declared) hết hiệu lực và tính vào số hồ sơ hết hiệu lực của kết quả."
 
   # ── F-07-02 · M4 / M5 / M6 ──────────────────────────────────────────────
   - action: SearchExportable
@@ -157,7 +157,7 @@ root:
     permission: Index
     query: DeclarationGuestListCommand
     response: "List<DeclarationGuestListRowDTO>"
-    note: "MỘT dòng mỗi (phòng-đơn Checkin / Checkout giao khoảng [ngày nhận, ngày trả), khách) — R-07-07-5…22; khoảng ≤ 31 ngày; thứ tự số phòng tự nhiên → họ tên → mã khách (R-07-07-9); STT liên tục. PageIndex ≤ 1 ⇒ máy chủ ghi MỘT dòng nhật ký TRƯỚC khi trả dữ liệu (R-07-07-32, 34; A-130 mục 3 — cờ LogView không dùng). Không lưu / đệm (R-07-07-3). A-186 (R-07-01-52): không gồm khách của phòng-đơn loại «Không lưu trú» (Xuất / In cùng tập)."
+    note: "MỘT dòng mỗi (phòng-đơn Checkin / Checkout giao khoảng [ngày nhận, ngày trả), khách) — R-07-07-5…22; khoảng ≤ 31 ngày; thứ tự số phòng tự nhiên → họ tên → mã khách (R-07-07-9); STT liên tục. PageIndex ≤ 1 ⇒ máy chủ ghi MỘT dòng nhật ký TRƯỚC khi trả dữ liệu (R-07-07-32, 34; A-130 mục 3 — cờ LogView không dùng). Không lưu / đệm (R-07-07-3). A-186 (R-07-01-52): không gồm khách của phòng-đơn loại «Không lưu trú» (Xuất / In cùng tập). R-07-07-36 (2026-12-25): khách đã gỡ khỏi phòng-đơn trước khi phòng nhận phòng KHÔNG có dòng (màn, Excel, bản in dùng chung một nguồn dòng)."
 
   - action: ExportGuestList
     method: POST

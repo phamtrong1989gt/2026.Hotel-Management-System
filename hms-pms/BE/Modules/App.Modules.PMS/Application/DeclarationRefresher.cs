@@ -7,7 +7,7 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// BƯỚC LÀM MỚI CHUNG của hồ sơ khai báo (K43 + K44 — F-07-01 R-07-01-4…23, 25…29, 51), module #37: đọc phòng-đơn → khách trong phòng → khách → quốc tịch rồi lập / cập nhật hồ sơ của MỘT nhóm phòng-đơn
+/// BƯỚC LÀM MỚI CHUNG của hồ sơ khai báo (K43 + K44 — F-07-01 R-07-01-4…23, 25…29, 51, 53), module #37: đọc phòng-đơn → khách trong phòng → khách → quốc tịch rồi lập / cập nhật hồ sơ của MỘT nhóm phòng-đơn
 /// trong MỘT giao dịch (TX-17). Dữ liệu lấy từ bảng nguồn, KHÔNG tin payload sự kiện (R-07-01-10); chỉ đọc bảng của module khác (R-07-01-34).
 /// Lớp thường (không đăng ký DI): <see cref="DeclarationService"/> dựng trên CÙNG repository / giao dịch của nó.
 /// </summary>
@@ -97,7 +97,10 @@ public sealed class DeclarationRefresher
     {
         var rooms = await _rooms.GetAllAsync(x => ids.Contains(x.Id), ct);
         var guests = await _roomGuests.GetAllAsync(x => ids.Contains(x.ReservationRoomId), ct);
-        var customerIds = guests.Select(x => x.CustomerId).Distinct().OrderBy(x => x).ToList();
+        // R-07-01-53: dòng khách đã gỡ TRƯỚC khi phòng nhận phòng = người chưa từng lưu trú ⇒ không đọc, không khoá khách đó (khách đang được ẩn danh hoá / gộp không làm cả nhóm phòng ERR-BUSY vì một người không hề ở).
+        var arrivals = rooms.ToDictionary(x => x.Id, x => x.ActualCheckInTime);
+        bool NeverStayed(ReservationRoomCustomer x) => DeclarationRules.LeftBeforeArrival(x.CheckInTime, x.CheckOutTime, x.CreatedDate, arrivals.GetValueOrDefault(x.ReservationRoomId));
+        var customerIds = guests.Where(x => !NeverStayed(x)).Select(x => x.CustomerId).Distinct().OrderBy(x => x).ToList();
         // TX-17 (R-07-01-6, 25): khoá CHIA SẺ khách theo mã tăng dần TRƯỚC khi đọc IsAnonymized — ẩn danh hoá / gộp khách chờ tới commit; bận ⇒ cả nhóm lỗi, không ghi gì.
         if (customerIds.Count > 0 && !await _rowLock.LockCustomersSharedAsync(customerIds, CustomerLockTimeout, ct))
             throw new InvalidOperationException("ERR-BUSY: khách đang được ẩn danh hoá / gộp — làm mới lại sau");
@@ -134,9 +137,19 @@ public sealed class DeclarationRefresher
                 continue;
 
             var arrivedAt = room.ActualCheckInTime ?? (DateTime?)room.CheckInTime;   // R-07-01-11
-            var roomGuests = guests.Where(x => x.ReservationRoomId == room.Id)
+            // R-07-01-53: dòng khách đã gỡ TRƯỚC khi phòng nhận phòng (DeclarationRules.LeftBeforeArrival) ⇒ không lập / cập nhật hồ sơ; lọc TRƯỚC khi gom theo khách để «gỡ rồi gán lại» vẫn được tính.
+            var lines = guests.Where(x => x.ReservationRoomId == room.Id).ToList();
+            var roomGuests = lines.Where(x => !NeverStayed(x))
                 .GroupBy(x => x.CustomerId).Select(g => g.OrderByDescending(x => x.CheckInTime).ThenByDescending(x => x.Id).First()).ToList();
             var placeholder = rows.FirstOrDefault(x => x.CustomerId == null);
+            // R-07-01-53: hồ sơ đã lỡ lập cho khách chưa từng lưu trú (mọi dòng của khách đều đã gỡ trước khi nhận phòng) ⇒ hết hiệu lực, giữ Status; Đã khai báo giữ nguyên (R-07-01-49) — như rời tập (R-07-01-4).
+            var stayed = roomGuests.Select(x => x.CustomerId).ToHashSet();
+            var neverStayed = lines.Select(x => x.CustomerId).Where(x => !stayed.Contains(x)).ToHashSet();
+            foreach (var row in rows.Where(x => x.CustomerId is { } id && neverStayed.Contains(id) && !IsFrozen(x) && !x.IsObsolete && x.Status != EStayDeclarationStatus.Declared))
+            {
+                SetObsolete(row, true, now, pending);
+                obsoleted++;
+            }
 
             if (roomGuests.Count == 0)
             {

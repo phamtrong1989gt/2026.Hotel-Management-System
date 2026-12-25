@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `22a5829d2464cec3`
+- Lần kiểm cuối: 2026-12-25 (FIX) · `fp` = `a780b59afb02e43d`
 - Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách), đã rà soát độc lập HAI lần, đã sửa các điểm của lần hai (phần sửa đợt cuối chưa rà lại độc lập). CHƯA đóng: chưa chạy tay luồng xuất file trên màn thật.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- 2026-12-25 (review độc lập G-1, decisions #31, R-07-01-53 / R-07-07-36): khách gỡ TRƯỚC khi phòng nhận phòng không lập hồ sơ, không vào tệp xuất / danh sách giao công an (`DeclarationRules.LeftBeforeArrival`, «nghi ngờ thì giữ khách»). Hồ sơ cũ chỉ hết hiệu lực khi bấm «Làm mới». CHỜ DEV: thêm cột đánh dấu ở module Đặt phòng để hết phải suy luận; hồ sơ Đã khai báo của người chưa đến có cần «Cần huỷ khai báo» không.
 - Hội trường «Không lưu trú» (A-190, 2026-12-14): đã có mã. Khởi động lại API bản mới; CSDL khác chạy `scripts/sql/2026-12-14_room-type-khong-luu-tru.sql` TRƯỚC API; bấm thử khi có loại phòng hội trường.
 
 1. Chạy tay trên màn thật: xuất file → xác nhận → báo lỗi → khai báo lại; in thử (API PMS đã khởi động lại bằng mã mới ngày 2026-12-13).
