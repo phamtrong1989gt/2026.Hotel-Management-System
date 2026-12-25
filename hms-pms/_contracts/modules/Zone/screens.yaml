@@ -26,7 +26,7 @@ screens:
   # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Xuất đã chọn (Export, quyền Export) · Đặt Sử dụng (BatchActivate, quyền Edit) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit; M6 khi còn tham chiếu)
   #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: export · custom (hai nút bật / tắt Status — bulkBtn) · delete.
   # Cột Loại: enum object-backed ⇒ cell category + key zoneTypes CÙNG key với ô lọc (C15 / C16) — pill nhãn tiếng Việt; F-02-02 mô tả «pill xám có icon» (tông màu / icon do FE-gen chọn).
-  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) như BookingStatus / GuestClass / MeasureUnit; F-02-02 M1 viết "pill có viền «Sử dụng» / «Ngừng sử dụng»" ⇒ điểm mở CHUNG
+  # Cột Trạng thái: [ĐỔI 2026-12-24 — dev chốt review UX D13: pill chữ `boolPill` «Sử dụng» / «Ngừng sử dụng» (find: bool; chữ nguyên văn như AdvancedNote / BookingStatus), THAY cột icon ✓ / ✗ cũ (cell bool chuẩn, preset active) — mọi DEVIATION «icon» ở trên không còn hiệu lực] (cũ: cell bool chuẩn của khung, icon ✓ / ✗, preset active) như BookingStatus / GuestClass / MeasureUnit; F-02-02 M1 viết "pill có viền «Sử dụng» / «Ngừng sử dụng»" ⇒ điểm mở CHUNG
   #   [NEEDS CONFIRMATION: icon hay pill chữ — nếu đổi: cell: boolPill + onText/offText, chữ nguyên văn không qua i18n (R-fe.22)] (DEVIATION D7).
   # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2; F-02-02 M1 «menu ⋮ … Xoá» đổi theo — DEVIATION D8).
@@ -40,9 +40,9 @@ screens:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
       - { field: type, cell: category, key: zoneTypes, find: select }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [code, name, type, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]

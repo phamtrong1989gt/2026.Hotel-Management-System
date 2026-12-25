@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá nêu bảng, chính tả. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: gỡ `Zone/Detail` trên CSDL SSO dev bằng khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-066_zone.sql`, khởi động lại API SSO; ghi history.
 - Còn mở (framework, điều phối ghi phiếu lõi): hộp Nhập Excel không theo dõi đổi khách sạn. Kiểm trên SQL Server thật (Serializable / bế tắc chỉ đo ở SQLite). Dev: chốt #8–#10. Backlog: [backlog.md](backlog.md).
 

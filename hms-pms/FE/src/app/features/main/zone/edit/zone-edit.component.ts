@@ -20,6 +20,7 @@ import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
+import { readCountResponse } from '@ui/dialogs/count-confirm/count-confirm';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import { ZONE_TYPE_OTHER, ZoneCommand, ZoneDTO } from '../zone.model';
 import { ZoneService } from '../zone.service';
@@ -209,9 +210,18 @@ export class ZoneEditComponent
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'zone.deleteBlocked' });
+    // Câu chặn nêu LOẠI bản ghi đang dùng (dev 2026-12-24, luật 11): lấy từ chính lần đếm; không đọc được loại ⇒ giữ câu chung có {n}.
+    let blockedBy = '';
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { blockedBy = this.blockingTablesOf(res); })), blockedKey: 'zone.deleteBlocked' });
+    return gate.ok || !blockedBy ? gate : { ...gate, message: this.translate.instant('zone.deleteBlockedBy', { tables: blockedBy }) };
   };
 
+
+  /** Liệt kê loại bản ghi đang tham chiếu từ kết quả đếm («3 Phòng, 2 Tầng»); '' khi không đọc được hoặc không còn tham chiếu. Tham số: `res` phong bì của CountReferences. */
+  private blockingTablesOf(res: unknown): string {
+    const read = readCountResponse(res, this.responseAdapter, '');
+    return read.ok ? read.rows.map((row) => `${(row.count ?? 0).toLocaleString('vi-VN')} ${this.referenceTableLabel(row.tableName ?? '')}`).join(', ') : '';
+  }
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu Mã khu vực đang sửa + lời nhắc «chưa có tầng hay phòng nào; xoá xong mã và tên dùng lại được». */
   get deleteConfirmMessage(): string {
     return this.translate.instant('zone.confirm.delete.message', { code: this.data?.dto?.code ?? this.form.get('code')?.value ?? '' });

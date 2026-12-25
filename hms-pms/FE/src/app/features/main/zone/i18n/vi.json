@@ -18,17 +18,18 @@
     "emptyHint": "Cần ít nhất một khu vực loại Khu phòng nghỉ (Hotel) để tạo phòng.",
     "emptyFiltered": "Không có khu vực nào khớp bộ lọc.",
     "emptyAdd": "Thêm khu vực",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách khu vực",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
+    "deleteBlockedBy": "Không thể xoá vì đang được dùng ở: {{tables}}. Hãy ngừng sử dụng thay vì xoá.",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các khu vực đã chọn",
-    "bulkDeleteMessage": "Xóa các khu vực đã chọn? Khu vực còn tầng hoặc phòng tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các khu vực đã chọn",
+    "bulkDeleteMessage": "Xoá các khu vực đã chọn? Khu vực còn tầng hoặc phòng tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
       "Floor": "Tầng",
       "Room": "Phòng"
@@ -39,7 +40,7 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa khu vực '{{code}}'? Khu vực chưa có tầng hay phòng nào; xóa xong mã và tên dùng lại được."
+        "message": "Xoá khu vực '{{code}}'? Khu vực chưa có tầng hay phòng nào; xoá xong mã và tên dùng lại được."
       },
       "deactivate": {
         "title": "Ngừng sử dụng khu vực?",
@@ -58,7 +59,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các khu vực của khách sạn đang làm việc (khu phòng nghỉ, bếp, SPA, khu khác). Chỉ khu vực loại Khu phòng nghỉ (Hotel) đang Sử dụng mới hiện trên sơ đồ phòng và gán được cho phòng.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhông ngừng sử dụng được khu vực còn tầng hoặc phòng đang Sử dụng; khu vực chỉ còn tầng, phòng đã ngừng thì cần xác nhận trước khi lưu.\nChỉ xóa được khu vực chưa có tầng hay phòng nào; nếu còn, hãy chuyển khu vực sang Ngừng sử dụng.",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các khu vực của khách sạn đang làm việc (khu phòng nghỉ, bếp, SPA, khu khác). Chỉ khu vực loại Khu phòng nghỉ (Hotel) đang Sử dụng mới hiện trên sơ đồ phòng và gán được cho phòng.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nKhông ngừng sử dụng được khu vực còn tầng hoặc phòng đang Sử dụng; khu vực chỉ còn tầng, phòng đã ngừng thì cần xác nhận trước khi lưu.\nChỉ xoá được khu vực chưa có tầng hay phòng nào; nếu còn, hãy chuyển khu vực sang Ngừng sử dụng.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

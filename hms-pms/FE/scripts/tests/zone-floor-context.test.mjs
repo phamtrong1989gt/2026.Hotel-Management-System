@@ -23,7 +23,7 @@ const world = {};
 globalThis.__zoneFloorWorld = world;
 
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'exportBtn', 'importBtn', 'editRow', 'bulkBtn', 'deleteBulk', 'exportSelectedBulk',
-  'cellName', 'cellText', 'cellCategory', 'cellBoolText', 'findNumber', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findSelect', 'findBool', 'findSelectApi'];
+  'cellName', 'cellText', 'cellCategory', 'cellBoolText', 'findNumber', 'cellStatus', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findSelect', 'findBool', 'findSelectApi'];
 
 const baseStub = `${passthrough.map((n) => `export const ${n} = (..._a: any[]) => ({});`).join('\n')}
     export class BaseMainModuleComponent {
@@ -32,11 +32,13 @@ const baseStub = `${passthrough.map((n) => `export const ${n} = (..._a: any[]) =
         const self = this as any;
         self.calls = []; self.roleContext = w.roleContext; self.service = w.service; self.translate = { instant: (k: string) => k };
         self.snacks = []; self.gSnack = { warn: (x: any) => self.snacks.push(x.title) };
+        self.cdr = { markForCheck() {} };   // ô lọc Khu vực nạp sẵn (S7 2026-12-24) vẽ lại khi đổi danh sách
         self.roleKey = {}; self.listData = [{ id: 1 }, { id: 2 }]; self.paginator = { length: 2 };
         self.params = { pageIndex: 3, pageSize: 20, code: 'KV', status: 'true', zoneId: 7 };
         self.selection = { selected: [{ id: 1 }, { id: 2 }], clear() { this.selected = []; } };
       }
       initStatusChips() { (this as any).calls.push('initStatusChips'); }
+      updateTableColumns() {}
       search() { const s = this as any; s.params.pageIndex = 1; s.calls.push('search'); }
       setDefaultFind() { const s = this as any; s.params = { pageIndex: 1, pageSize: s.defaultPageSize }; s.calls.push('setDefaultFind'); }
       runBulk(_label: string, ids: number[], apiCall: (ids: number[]) => any) {
