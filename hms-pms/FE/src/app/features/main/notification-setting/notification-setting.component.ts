@@ -5,7 +5,7 @@
 // Rời trang còn sửa dở: guard + beforeunload của lõi. Đang lưu / đang nạp lại ⇒ form khoá (`inert`). Rời trang giữa lúc Lưu ⇒ vòng Lưu dừng, hộp xác nhận đóng.
 // Khách sạn đổi giữa chừng (làm mới tài khoản): tải lại, đang sửa dở thì hỏi; Lưu DỪNG khi bản đọc lại thuộc khách sạn khác bản đang hiện (A-83).
 
-import { Component, DestroyRef, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ValidatorFn } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -14,6 +14,7 @@ import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { BaseMainModuleComponent, TableColumnConfig } from '@ui/base/base-main-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import type { HasUnsavedChanges } from '@ui/dialogs/unsaved-changes/unsaved-changes';
@@ -25,7 +26,7 @@ import {
 } from './notification-setting.model';
 import { NotificationSettingService } from './notification-setting.service';
 import {
-  NOTIFICATION_SETTING_NUMBER_KEYS, NotificationSettingConfirmation, NotificationSettingKey, NotificationSettingNumberKey, buildPayload, canSave, confirmMessageOf,
+  NOTIFICATION_SETTING_NUMBER_KEYS, NOTIFICATION_SETTING_RETRY_WINDOW_KEYS, NotificationSettingConfirmation, NotificationSettingKey, NotificationSettingNumberKey, buildPayload, canSave, confirmMessageOf,
   confirmedCodesFor, fingerprintOf, formValuesOf, isChanged, isRetryWindowExceeded, isSameHotel, mergeUntouched, serverMarkOf, valueErrorOf, warningsToConfirm,
 } from './notification-setting.util';
 
@@ -47,6 +48,7 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
 
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Đóng / tải lại tab khi còn sửa dở: trình duyệt hỏi. */
   private readonly stopUnloadWarning = warnBeforeUnload(this);
 
@@ -71,8 +73,6 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
   /** Ghi chú dưới từng ô (khoảng giá trị + mặc định). */
   notes: Partial<Record<NotificationSettingKey, string>> = {};
 
-  /** Câu kiểm chéo máy chủ trả về (R-14-03-24); xoá khi đổi bất kỳ ô nào. */
-  private serverCrossError = '';
   /** Giá trị form của bản đã lưu — mốc «đã đổi» và mốc gộp ô chưa chạm. */
   private saved: NotificationSettingFormValues | null = null;
   /** Trang đã bị huỷ: mọi đoạn chạy tiếp sau `await` phải dừng. */
@@ -99,7 +99,7 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
   override ngOnInit() {
     super.ngOnInit();
     this.watchDestroy();
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => (this.serverCrossError = ''));
+    this.watchRetryWindow();
     this.load();
   }
 
@@ -137,18 +137,22 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
   /** Đang lưu hoặc đang nạp (lại): form khoá vì bản nạp về sẽ đổ đè lên mọi ô. */
   get locked(): boolean { return this.saving || this.loading; }
 
-  /** Bốn ô đang vi phạm kiểm chéo thử lại. */
-  get crossInvalid(): boolean { return isRetryWindowExceeded(this.form.getRawValue()); }
-
-  /** Câu kiểm chéo hiện ở thẻ (của giao diện hoặc của máy chủ); rỗng = không có. */
-  get crossMessage(): string { return this.crossInvalid ? this.t('retryWindowExceeded') : this.serverCrossError; }
-
-  /** Nút «Lưu tham số» đang bật hay không (luật thuần `canSave`). */
+  /**
+   * Nút «Lưu tham số» đang bật hay không (luật thuần `canSave`). `valid: true`: lỗi ô KHÔNG khoá nút (dev duyệt UI/UX đợt 5, 2026-12-09) — bấm khi còn ô sai thì `save()`
+   * hiện mọi lỗi và nhảy tới ô lỗi đầu; kiểm chéo thử lại cũng là lỗi của bốn ô (validator từng ô) nên KHÔNG khoá nút (dev 2026-12-24); không quyền, đang lưu, chưa đổi gì vẫn khoá.
+   */
   get canSaveNow(): boolean {
     return canSave({
-      canEdit: this.canEdit, loaded: !!this.dto && !this.loading, valid: this.form.valid, crossInvalid: this.crossInvalid, saving: this.saving,
+      canEdit: this.canEdit, loaded: !!this.dto && !this.loading, valid: true, saving: this.saving,
       isDefault: !!this.dto?.isDefault, changed: this.changed, dirty: this.form.dirty,
     });
+  }
+
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
   }
 
   /** Còn sửa dở mà người dùng lưu được (hợp đồng guard rời trang của lõi). */
@@ -186,6 +190,7 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
       if (this.canEdit) this.form.markAllAsTouched();
       return;
     }
+    if (!this.form.valid) { await this.revealErrors(); return; }
     const hotelId = this.dto?.hotelId;   // khách sạn của những ô người dùng đang sửa — mọi lượt đọc lại phải đúng khách sạn này
     this.saving = true;
     try {
@@ -214,7 +219,7 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
           confirmation = { serverMark, fingerprint, codes: warnings.map((w) => w.code) };
           continue;
         }
-        if (result?.resultCode === NOTIFICATION_SETTING_RETRY_WINDOW_EXCEEDED) this.serverCrossError = outcome.message ?? this.t('retryWindowExceeded');
+        if (result?.resultCode === NOTIFICATION_SETTING_RETRY_WINDOW_EXCEEDED) this.placeRetryWindowServerError(outcome.message ?? this.t('retryWindowExceeded'));
         else if (!placeServerFieldError(this.form, outcome.field, outcome.message)) this.gSnack.warn({ title: outcome.message || this.t('saveFailed') });
         return;
       }
@@ -277,7 +282,7 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
     this.form.patchValue(mergeUntouched(this.form.getRawValue(), this.saved, latest));
     this.dto = fresh;
     this.saved = latest;
-    if (this.form.valid && !this.crossInvalid) return serverMarkOf(fresh);
+    if (this.form.valid) return serverMarkOf(fresh);
     this.form.markAllAsTouched();
     return null;
   }
@@ -295,14 +300,37 @@ export class NotificationSettingComponent extends BaseMainModuleComponent<Notifi
     return this.confirmRef.afterClosed().pipe(map((ok) => ok === true));
   }
 
-  /** Validator của một ô số: câu «để trống» / «phải là số nguyên» / «phải từ … đến …» kèm tên ô (R-14-03-22 / 23). */
+  /**
+   * Validator của một ô số: câu «để trống» / «phải là số nguyên» / «phải từ … đến …» kèm tên ô (R-14-03-22 / 23). Bốn ô của kiểm chéo thử lại (R-14-03-24) còn mang thêm câu chéo
+   * khi chính ô hợp lệ mà cả nhóm vượt tuổi tối đa — đọc ba ô kia qua `control.parent` (dev 2026-12-24, review UX S5a: cả bốn ô cùng đỏ, không còn dải báo dưới thẻ).
+   */
   private valueValidator(key: NotificationSettingNumberKey): ValidatorFn {
+    const inRetryWindow = (NOTIFICATION_SETTING_RETRY_WINDOW_KEYS as readonly string[]).includes(key);
     return (control) => {
       const error = valueErrorOf(key, control.value);
-      if (!error) return null;
-      const params = { ...NOTIFICATION_SETTING_RANGES[key], label: this.t(key) };
-      return { settingValue: { messageKey: `${this.modulePrefix}.error.${error}`, params } };
+      if (error) {
+        const params = { ...NOTIFICATION_SETTING_RANGES[key], label: this.t(key) };
+        return { settingValue: { messageKey: `${this.modulePrefix}.error.${error}`, params } };
+      }
+      if (inRetryWindow && control.parent && isRetryWindowExceeded(control.parent.getRawValue())) {
+        return { settingValue: { messageKey: `${this.modulePrefix}.retryWindowExceeded` } };
+      }
+      return null;
     };
+  }
+
+  /** Đổi một trong bốn ô kiểm chéo ⇒ kiểm lại ba ô kia (không phát sự kiện — cùng cách các form khác của dự án) để cả nhóm đỏ / hết đỏ cùng lúc. */
+  private watchRetryWindow(): void {
+    for (const key of NOTIFICATION_SETTING_RETRY_WINDOW_KEYS) {
+      this.form.get(key)!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        for (const other of NOTIFICATION_SETTING_RETRY_WINDOW_KEYS) if (other !== key) this.form.get(other)!.updateValueAndValidity({ emitEvent: false });
+      });
+    }
+  }
+
+  /** Máy chủ từ chối vì kiểm chéo thử lại (giao diện đã chặn trước, đây là lớp dự phòng): đặt câu của máy chủ lên CẢ BỐN ô thay cho dải báo riêng. */
+  private placeRetryWindowServerError(message: string): void {
+    for (const key of NOTIFICATION_SETTING_RETRY_WINDOW_KEYS) placeServerFieldError(this.form, key, message);
   }
 
   /** Dịch một khoá i18n của trang này (tự nối `modulePrefix`). */

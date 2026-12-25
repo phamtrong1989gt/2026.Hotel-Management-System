@@ -65,7 +65,7 @@ test('Lưu: đọc lại + gộp TRƯỚC khi gửi; cờ lấy từ xác nhận
     'if (this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) return;',
     'this.service.saveSetting(buildPayload(values, confirmedCodesFor(confirmation, serverMark, fingerprint)))', 'if (this.destroyed) return;', 'if (outcome.ok)', 'if (result?.item) this.apply(result.item);',
     'const warnings = warningsToConfirm(result);', 'const agreed = await firstValueFrom(this.askConfirm(warnings));', 'if (this.destroyed || !agreed) return;',
-    'confirmation = { serverMark, fingerprint, codes: warnings.map((w) => w.code) };', 'continue;', 'this.serverCrossError = outcome.message',
+    'confirmation = { serverMark, fingerprint, codes: warnings.map((w) => w.code) };', 'continue;', 'this.placeRetryWindowServerError(outcome.message',
     'placeServerFieldError(this.form, outcome.field, outcome.message)'];
   let at = -1;
   for (const step of order) {
@@ -81,9 +81,10 @@ test('Lưu: đọc lại + gộp TRƯỚC khi gửi; cờ lấy từ xác nhận
   assert.match(bodyOf('override ngOnInit\\(\\)'), /this\.watchDestroy\(\);/, 'đăng ký dừng khi huỷ trang');
 
   assert.match(model, /hotelId: number;/);
-  assert.match(merge, /if \(this\.form\.valid && !this\.crossInvalid\) return serverMarkOf\(fresh\);/);
+  assert.match(merge, /if \(this\.form\.valid\) return serverMarkOf\(fresh\);/, 'kiểm chéo đã nằm trong validator của bốn ô');
   assert.match(bodyOf('private askConfirm'), /map\(\(ok\) => ok === true\)/);
-  assert.match(bodyOf('get canSaveNow'), /crossInvalid: this\.crossInvalid[\s\S]*dirty: this\.form\.dirty/);
+  assert.match(bodyOf('get canSaveNow'), /valid: true, saving: this\.saving[\s\S]*dirty: this\.form\.dirty/);
+  assert.ok(!/crossInvalid/.test(bodyOf('get canSaveNow')), 'nút Lưu không xám theo kiểm chéo (S5a 2026-12-24)');
 });
 
 test('rời trang: guard + beforeunload của lõi; «Tải lại» khi sửa dở hỏi bằng confirmDiscard', () => {
@@ -93,7 +94,7 @@ test('rời trang: guard + beforeunload của lõi; «Tải lại» khi sửa d�
   assert.match(bodyOf('  reload\\(\\)'), /if \(!this\.hasUnsavedChanges\(\)\)[\s\S]*confirmDiscard\(this\.dialog, this\.translate\)[\s\S]*if \(discard && !this\.destroyed\) this\.load\(\)/);
 });
 
-test('mẫu: chín ô đúng loại theo thứ tự, MỘT nút Lưu chỉ khi có quyền và khoá theo canSaveNow, dải mặc định, lỗi kiểm chéo ở thẻ, form khoá khi bận, không CSS riêng', () => {
+test('mẫu: chín ô đúng loại theo thứ tự, MỘT nút Lưu chỉ khi có quyền và khoá theo canSaveNow, dải mặc định, không dải kiểm chéo dưới thẻ, form khoá khi bận, không CSS riêng', () => {
   const fields = [...html.matchAll(/<ct-field type="(\w+)" \[options\]="controlOptions\['(\w+)'\]" \[note\]="notes\.(\w+)"/g)];
   assert.deepEqual(fields.map((m) => m[2]), KEYS);
   assert.deepEqual(fields.map((m) => m[3]), KEYS, 'ghi chú đúng ô');
@@ -101,7 +102,7 @@ test('mẫu: chín ô đúng loại theo thứ tự, MỘT nút Lưu chỉ khi c
   assert.equal(html.split('<g-button').length - 1, 1);
   assert.match(html, /@if \(canEdit\) \{\s*<div class="g-form-actions">\s*<g-button [^>]*\[disabled\]="!canSaveNow"/);
   assert.match(html, /@if \(dto\.isDefault\) \{[\s\S]{0,300}notification-setting\.usingDefaults/);
-  assert.match(html, /@if \(crossMessage\) \{[\s\S]{0,300}\{\{ crossMessage \}\}/);
+  assert.ok(!/crossMessage|g-note--error/.test(html), 'không còn dải đỏ dưới thẻ — kiểm chéo báo ngay dưới bốn ô liên quan (S5a 2026-12-24)');
   assert.match(html, /\[attr\.inert\]="locked \? '' : null"/);
   assert.match(html, /<g-header \[host\]="this" \[title\]="pageTitle"/);
   assert.doesNotMatch(component, /styleUrl|styles:/);

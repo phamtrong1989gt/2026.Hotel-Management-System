@@ -21,6 +21,9 @@ export const NOTIFICATION_SETTING_KEYS = [...NOTIFICATION_SETTING_NUMBER_KEYS, '
 export type NotificationSettingNumberKey = (typeof NOTIFICATION_SETTING_NUMBER_KEYS)[number];
 export type NotificationSettingKey = (typeof NOTIFICATION_SETTING_KEYS)[number];
 
+/** Bốn ô của kiểm chéo thử lại (R-14-03-24): số lần thử lại × (giãn cách + chu kỳ quét) ≤ tuổi tối đa của chuỗi. Vi phạm ⇒ CẢ BỐN ô cùng đỏ kèm một câu (dev 2026-12-24, review UX S5a). */
+export const NOTIFICATION_SETTING_RETRY_WINDOW_KEYS = ['retryCount', 'retryIntervalMinutes', 'scanIntervalMinutes', 'retryWindowHours'] as const;
+
 /** Loại lỗi của một ô số: trống · không phải số nguyên · ngoài khoảng (R-14-03-22 / 23). */
 export type NotificationSettingValueError = 'empty' | 'integer' | 'range';
 
@@ -77,11 +80,12 @@ export function isRetryWindowExceeded(v: NotificationSettingFormValues): boolean
 }
 
 /**
- * Điều kiện bật nút «Lưu tham số»: có quyền + đã nạp + hợp lệ (cả kiểm chéo) + không đang lưu, và đã đổi giá trị.
+ * Điều kiện bật nút «Lưu tham số»: có quyền + đã nạp + hợp lệ + không đang lưu, và đã đổi giá trị. Kiểm chéo thử lại KHÔNG khoá nút: nó là lỗi của bốn ô (validator trên từng ô),
+ * bấm khi còn lỗi ⇒ hiện lỗi dưới ô + nhảy tới ô lỗi đầu (chuẩn lõi form-dialog «Validate chuẩn form»).
  * Chưa có hàng thì chạm ô là đủ (UI-14-03-8: muốn lưu đúng mặc định thì đổi một ô rồi đổi lại).
  */
-export function canSave(state: { canEdit: boolean; loaded: boolean; valid: boolean; crossInvalid: boolean; saving: boolean; isDefault: boolean; changed: boolean; dirty: boolean }): boolean {
-  return state.canEdit && state.loaded && state.valid && !state.crossInvalid && !state.saving && (state.changed || (state.isDefault && state.dirty));
+export function canSave(state: { canEdit: boolean; loaded: boolean; valid: boolean; saving: boolean; isDefault: boolean; changed: boolean; dirty: boolean }): boolean {
+  return state.canEdit && state.loaded && state.valid && !state.saving && (state.changed || (state.isDefault && state.dirty));
 }
 
 /** Trước khi Lưu (lessons #20): ô người dùng CHƯA đổi so với bản lúc nạp lấy giá trị MỚI của máy chủ; ô đã đổi giữ giá trị người dùng. */

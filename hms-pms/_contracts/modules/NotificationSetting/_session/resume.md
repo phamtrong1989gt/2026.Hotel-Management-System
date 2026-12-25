@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-02 (FIX) · `fp` = `78d357b675a292e7`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `b58cb3b0e1b5534d`
 - Đã sinh 2026-11-29 + sửa theo review (F1–F8): spec + sso-092 · BE 17 tệp mới (51 ca test) · FE 7 tệp (30 ca test node)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): kiểm chéo thử lại thành validator trên bốn ô, bỏ hộp đỏ, nút Lưu không xám. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: review độc lập (pt-rev) rồi ghi dòng `row` đầu tiên; dev chạy `sso-092`.
 
 ## Không đụng

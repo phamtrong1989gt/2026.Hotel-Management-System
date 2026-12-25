@@ -65,13 +65,13 @@ test('isChanged: so theo GIÁ TRỊ (đổi rồi đổi lại là chưa đổi;
   assert.equal(util.isChanged(saved, null), false);
 });
 
-test('canSave: có hàng ⇒ phải đổi; chưa có hàng ⇒ đã chạm ô là đủ (UI-14-03-8) nhưng chưa chạm thì khoá; thiếu quyền / chưa nạp / không hợp lệ / kiểm chéo / đang lưu ⇒ khoá', () => {
-  const ok = { canEdit: true, loaded: true, valid: true, crossInvalid: false, saving: false, isDefault: false, changed: true, dirty: true };
+test('canSave: có hàng ⇒ phải đổi; chưa có hàng ⇒ đã chạm ô là đủ (UI-14-03-8) nhưng chưa chạm thì khoá; thiếu quyền / chưa nạp / không hợp lệ / đang lưu ⇒ khoá (kiểm chéo thử lại KHÔNG khoá: là lỗi của bốn ô, 2026-12-24)', () => {
+  const ok = { canEdit: true, loaded: true, valid: true, saving: false, isDefault: false, changed: true, dirty: true };
   assert.equal(util.canSave(ok), true);
   assert.equal(util.canSave({ ...ok, changed: false }), false, 'có hàng, đổi rồi đổi lại ⇒ khoá');
   assert.equal(util.canSave({ ...ok, isDefault: true, changed: false }), true, 'chưa có hàng, đổi rồi đổi lại ⇒ được tạo hàng mặc định');
   assert.equal(util.canSave({ ...ok, isDefault: true, changed: false, dirty: false }), false);
-  for (const patch of [{ canEdit: false }, { loaded: false }, { valid: false }, { crossInvalid: true }, { saving: true }]) {
+  for (const patch of [{ canEdit: false }, { loaded: false }, { valid: false }, { saving: true }]) {
     assert.equal(util.canSave({ ...ok, ...patch }), false, JSON.stringify(patch));
   }
 });

@@ -11,7 +11,7 @@ tra_ngay:                 # điền khi da-tra
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE |
 |---|---|---|---|---|
-| M1 — Trang «Tham số gửi thông báo» | `settings-page` một thẻ | 9 ô · 4 nhóm · ô phụ thuộc: kiểm chéo thử lại ba ô + chu kỳ quét, hai cảnh báo xác nhận | ≥ 5 ô và ≥ 2 nhóm | `FE/src/app/features/main/notification-setting/notification-setting.component.{ts,html}` (+ `notification-setting.util.ts`, `i18n/`) |
+| M1 — Trang «Tham số gửi thông báo» | `settings-page` một thẻ | 9 ô · 3 nhóm · ô phụ thuộc: kiểm chéo thử lại ba ô + chu kỳ quét, hai cảnh báo xác nhận | ≥ 5 ô và ≥ 2 nhóm | `FE/src/app/features/main/notification-setting/notification-setting.component.{ts,html}` (+ `notification-setting.util.ts`, `i18n/`) |
 
 ## Điểm bản cơ bản chưa đạt mục Giao diện (xử khi trả nợ)
 - Hình dạng thật trên trình duyệt CHƯA kiểm (lưới bốn ô một hàng ở màn hẹp, ghi chú khoảng dưới ô, công tắc cạnh ô số, hộp xác nhận hai câu).

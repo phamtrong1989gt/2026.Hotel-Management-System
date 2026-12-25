@@ -18,9 +18,9 @@ feDomain:
 screens:
   # ─── M1: Trang «Tham số gửi thông báo» ────────────────────────────────────
   # Đầu trang: tiêu đề «Tham số gửi thông báo · [Tên khách sạn]» · Tải lại · Lịch sử (nút lõi) · Trợ giúp.
-  # MỘT thẻ g-card--titled, MỘT form, MỘT nút «Lưu tham số» (UI-14-03-4): bốn nhóm có tiêu đề «Gộp và thử lại» (4 ô) · «Chờ gộp lô» (2 ô) · «Quét» (1 ô) · «Lưu trữ và đơn kênh bán» (1 ô số + công tắc);
+  # MỘT thẻ g-card--titled, MỘT form, MỘT nút «Lưu tham số» (UI-14-03-4): ba nhóm có tiêu đề «Gộp và thử lại» (4 ô) · «Chờ gộp lô và quét» (3 ô một hàng) · «Lưu trữ và đơn kênh bán» (1 ô số + công tắc) — UI/UX đợt 5, dev duyệt 2026-12-09;
   #   mỗi ô số ghi chú «a đến b» kèm giá trị mặc định; chưa có hàng ⇒ dải g-note «Chưa lưu: đang dùng giá trị mặc định». (Nhóm con trong một block form một command FE dựng TAY — SLS chưa khai được.)
-  #   Nút khoá khi chưa đổi giá trị / chưa hợp lệ / đang xử lý (chưa có hàng: bật khi đã chạm ô — UI-14-03-8). Lỗi từng ô dưới ô; lỗi kiểm chéo thử lại hiện ở thẻ.
+  #   Nút khoá khi chưa đổi giá trị / đang xử lý (chưa có hàng: bật khi đã chạm ô — UI-14-03-8); KHÔNG khoá theo lỗi ô — ô còn lỗi thì bấm Lưu hiện đủ lỗi dưới ô và nhảy tới ô sai đầu tiên (lõi). Lỗi từng ô dưới ô; lỗi kiểm chéo thử lại («Số lần thử lại nhân giãn cách không được vượt tuổi tối đa của chuỗi thử lại») là validator trên CẢ BỐN ô (Số lần thử lại · Giãn cách thử lại · Chu kỳ quét · Tuổi tối đa của chuỗi) — sửa một ô thì kiểm lại ba ô kia, lỗi máy chủ cùng nội dung cũng đặt lên cả bốn ô; KHÔNG còn hộp đỏ ở thẻ, nút Lưu không bị khoá vì kiểm chéo (review UX 2026-12-24 S5a, dev chốt).
   #   Không có quyền Edit ⇒ ô khoá, ẩn nút. Rời trang khi còn sửa dở: hỏi bỏ thay đổi.
   # M5: hộp xác nhận lõi (confirm) gộp mọi cảnh báo máy chủ trả (CONFIRM_REQUIRED); Xác nhận ⇒ gửi lại kèm cờ; Từ chối ⇒ không ghi.
   - name: NotificationSettingPage
@@ -33,6 +33,5 @@ screens:
         command: EditNotificationSettingCommand
         nodes:
           - [ { field: groupThreshold, control: number }, { field: retryCount, control: number }, { field: retryIntervalMinutes, control: number }, { field: retryWindowHours, control: number } ]
-          - [ { field: batchWaitRetryCount, control: number }, { field: batchWaitMinutes, control: number } ]
-          - [ { field: scanIntervalMinutes, control: number } ]
+          - [ { field: batchWaitRetryCount, control: number }, { field: batchWaitMinutes, control: number }, { field: scanIntervalMinutes, control: number } ]
           - [ { field: addressRetentionDays, control: number }, { field: sendChannelOrderNotices, control: switch } ]
