@@ -10,3 +10,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] EV-22 chuyển sang outbox của lõi khi A-55 xong — BE.
 - [ ] (A-142, 2026-12-03) Áp dụng / Xoá giá đọc lại trạng thái loại phòng ở ReadCommitted — cửa sổ hẹp: loại phòng bị ngừng chen giữa lúc đọc lại và lúc commit vẫn ghi được. Dev chốt GIỮ (decisions #15); nâng lên khoá hàng RoomType / Serializable nếu thấy xảy ra thật — VIBE · BE.
 - [ ] (UI/UX đợt 3, 2026-12-09) Chưa mở thật để chụp trên dev: các hộp xác nhận M3 / M4 / M5 (Áp dụng, Xoá giá, Sao chép, giá bất thường); bản 2026-12-13 (ô giá sai, thanh giá một hàng, hộp sao chép một khoảng ngày) — chỉ có test nối dây, chưa có ảnh ui-snap · UI · FE
+- [ ] **[VIBE] Lối tắt «Cuối tuần / Ngày thường» khi chọn ngày ở màn Giá theo ngày** — VIBE — FE — D-review UX 2026-12-24 — CHƯA làm.

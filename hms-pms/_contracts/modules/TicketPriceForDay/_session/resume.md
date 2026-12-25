@@ -27,8 +27,9 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): trackBy hộp sao chép giá, chính tả «Xoá lọc». Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - MODULE ĐÃ ĐÓNG 2026-12-13 (đã commit, chưa push; `git log` lọc TicketPriceForDay). Sau đóng còn thêm #38 (xoá giá kiểm số ô).
-- API dev 5701 cần khởi động lại để có luật xoá #38 (luật sao chép #33 đã chạy từ bản build 01:48).
+- API dev 5701 đã khởi động lại 2026-12-13 10:52 ⇒ đang chạy luật xoá #38.
 - Chưa chụp kiểm bằng ui-snap bản cuối (thanh một hàng, hộp sao chép, ô giá sai) — dev xem trên màn thật.
 - Còn treo, dev chưa chốt: biểu tượng ở ô bất thường; ô Loại phòng ghi «Tất cả (n)».
 - Ngoài module (chưa làm): chữ «Nhóm nguồn khách» còn ở Partner, Customer, báo cáo, giá theo giờ, phụ phí sớm / muộn và tệp mẫu nhập Excel Đối tác; `ct-money` của lõi không nhận `aria-label` (ui-debt.md).

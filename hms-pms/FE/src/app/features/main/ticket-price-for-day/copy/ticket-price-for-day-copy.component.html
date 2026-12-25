@@ -49,7 +49,7 @@
       @if (blockReason; as reason) {
         <div class="g-note g-note--warn"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ reason.key | translate: reason.params }}</span></div></div>
       }
-      <g-simple-table [columns]="columns" [rows]="preview.items" ariaLabel="ticket-price-for-day.copy.tableLabel" dense>
+      <g-simple-table [columns]="columns" [rows]="preview.items" [trackBy]="trackCell" ariaLabel="ticket-price-for-day.copy.tableLabel" dense>
         <ng-template gSimpleCell="status" let-row="row">
           <span [class]="statusView(row).css">{{ statusView(row).key | translate }}</span>
           @if (row.newPrice === 0) {

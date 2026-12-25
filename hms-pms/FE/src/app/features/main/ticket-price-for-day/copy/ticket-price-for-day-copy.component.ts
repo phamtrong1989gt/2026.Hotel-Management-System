@@ -65,6 +65,9 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     { key: 'status', label: 'ticket-price-for-day.col.status' },
   ];
 
+  /** Khoá theo dõi dòng của bảng xem trước (mặc định của bảng là số thứ tự): số thứ tự ô sao chép (`no`, duy nhất trong một lần xem trước). */
+  readonly trackCell = (_index: number, row: DayPriceCopyCellDTO): number => row.no;
+
   /** Dấu × ở đầu hộp: đang Áp dụng sao chép thì KHÔNG đóng được (g-dialog-header [canClose]). */
   readonly canClose = () => !this.isApplying;
 
