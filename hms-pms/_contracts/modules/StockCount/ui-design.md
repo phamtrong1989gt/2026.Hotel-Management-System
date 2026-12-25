@@ -38,9 +38,9 @@
 | Khối | Nội dung | Trạng thái |
 |---|---|---|
 | Đầu trang | Lập phiếu (chính) · Đặt ngưỡng · Lịch sử | chỉ được xem: chỉ Lịch sử |
-| Dải ngưỡng | «Ngưỡng duyệt hiện tại: … (so từng dòng)» | |
+| Dải ngưỡng | «Ngưỡng duyệt hiện tại: … (so từng dòng)» — vẽ SẴN, chữ «—» tới khi ngữ cảnh về (không nháy; dev chốt review UX 2026-12-24, S6c) | |
 | Chip | Tất cả · Nháp · Chờ duyệt · Đã ghi · Từ chối | |
-| Lưới | STT · Số phiếu · Ngày đếm (+«Quá ngày») · Kho · Trạng thái · Lý do · Số dòng · Số dòng lệch · Hành động (Đếm / Duyệt / Xem) | rỗng · đang tải · lỗi |
+| Lưới | STT · Số phiếu · Ngày đếm (+«Quá ngày» là `g-status` cam) · Kho · Trạng thái · Lý do · Số dòng · Số dòng lệch (hai cột số căn phải — S9) · Hành động (Đếm / Duyệt / Xem) | rỗng · đang tải · lỗi |
 
 Màn thật giữ `g-table-template` và lọc ở tiêu đề cột; bảng trong bản mẫu chỉ là thế chỗ (không vẽ hàng lọc).
 
@@ -52,7 +52,7 @@ Màn thật giữ `g-table-template` và lọc ở tiêu đề cột; bảng tro
 | Cảnh báo | hàng 2, chỉ khi có | «N dòng có tồn đã đổi…» | |
 | Hàng công cụ | hàng 3 | chip Tất cả · Chưa đếm · Tồn đã đổi — ô «Tìm trong phiếu» — ô «Thêm sản phẩm» (chọn là thêm) | |
 | Dòng đếm | chính | STT · Sản phẩm (mã) · Đơn vị · Số đếm · Ghi chú dòng · Hành động (bỏ dòng). Có dòng Tồn đã đổi ⇒ thêm Tồn lúc đếm · Tồn lúc ghi · Lệch mới | rỗng (nút «Thêm mọi sản phẩm») · chỉ xem · đang tải · lỗi |
-| Chân hộp | dính | «Đã đếm 41/62 · còn 21 dòng chưa đếm» — Đóng · Lưu nháp · Ghi phiếu \| Xác nhận tồn mới và ghi lại | |
+| Chân hộp | dính | «Đã đếm 41/62 · còn 21 dòng chưa đếm» — Đóng · Lưu nháp · Ghi phiếu \| Xác nhận tồn mới và ghi lại (mở hộp riêng có bảng nhỏ: Sản phẩm · Tồn lúc đếm · Tồn lúc ghi · Số đếm · Lệch mới — D5b) | |
 
 **Thao tác:** Enter ở ô Số đếm ⇒ ô đếm dòng dưới. Bấm Ghi phiếu khi còn thiếu ⇒ lọc «Chưa đếm», ô trống báo đỏ, con trỏ tới ô đầu tiên. Bỏ dòng đã có số đếm / ghi chú ⇒ hỏi trước. Đổi dữ liệu không xoá màn để vẽ khung xương lại.
 
@@ -65,7 +65,7 @@ Màn thật giữ `g-table-template` và lọc ở tiêu đề cột; bảng tro
 | Hàng công cụ | cột phải | chip Tất cả · Có lệch · Vượt ngưỡng — ô tìm |
 | Dòng | cột phải | Chờ duyệt: Tồn lúc đếm · Tồn hiện tại (⚠ khi khác) · Số đếm · Lệch hiện tại · Giá trị lệch (đánh dấu vượt ngưỡng) · Ghi chú. Đã ghi: Tồn lúc ghi · Số đếm · Lệch đã ghi · Giá trị lệch (theo lệch đã ghi) · Kết quả · Ghi chú. Từ chối: Tồn lúc đếm · Số đếm · Lệch dự kiến · Giá trị lệch · Ghi chú |
 
-Hộp Lập phiếu, Duyệt, Từ chối, Đặt ngưỡng: **không đổi** (đã duyệt đợt 4), không vẽ lại.
+Hộp Lập phiếu, Duyệt, Từ chối, Đặt ngưỡng: **không đổi bố cục** (đã duyệt đợt 4), không vẽ lại; chỉ bọc nhóm ô nhập trong `<section class="g-fg">` (khoảng cách hàng chuẩn 24px — dev chốt review UX 2026-12-24, S10); nhãn «Quá ngày» ở danh sách và đầu màn duyệt là `g-status` cam (không `g-badge` tự dựng).
 
 ## 3. Lệch luật lõi / spec đã duyệt — DEV ĐÃ DUYỆT 2026-12-14
 | Điểm | Quy định hiện hành | Đề xuất | Lý do | Ai đề xuất | Trạng thái |

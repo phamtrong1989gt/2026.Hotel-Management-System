@@ -171,3 +171,52 @@ test('i18n: vi / en cùng bộ khoá; mọi khoá «stock-count.…» đang dùn
   const missing = [...used].filter((k) => !have.has(k) && ![...have].some((h) => h.startsWith(`${k}.`)));
   assert.deepEqual(missing, []);
 });
+
+// ───────────── Review UX độc lập 2026-12-24 (dev chốt): S6c · S9 · S10 · D5b ─────────────
+// Đột biến đã thử 2026-12-24 trên bản sao (STOCK_COUNT_WIRING_DIR / STOCK_COUNT_FE_DIR, đối chứng xanh): dải ngưỡng lại @if (context) · bỏ «—» · bỏ align · bỏ section.g-fg (Lập phiếu, Duyệt) · g-badge · bảng xác nhận bỏ dense / trackBy / align · quay về askConfirm câu dài · đổi dấu «lệch mới» ⇒ mỗi đột biến làm ĐỎ ca của nó.
+
+test('S6c: dải «Ngưỡng duyệt hiện tại» vẽ SẴN (chữ «—» tới khi ngữ cảnh về) — không @if (context) làm danh sách nhảy xuống', () => {
+  assert.doesNotMatch(listHtml, /@if \(context\)/);
+  assert.match(listHtml, /<div class="g-note g-mb-2" role="status"><mat-icon>tune<\/mat-icon><span class="g-note__body">\{\{ thresholdText \}\}<\/span><\/div>/);
+  assert.match(list, /get thresholdText\(\): string \{\s*if \(!this\.context\) return this\.translate\.instant\('stock-count\.review\.thresholdPending'\);/);
+  assert.equal(vi['stock-count'].review.thresholdPending, 'Ngưỡng duyệt hiện tại: —');
+  assert.ok(en['stock-count'].review.thresholdPending.endsWith('—'));
+});
+
+test('S9: cột «Số dòng» và «Số dòng lệch» căn phải', () => {
+  assert.match(list, /col\('lineCount', \{ width: '90px', align: 'right',/);
+  assert.match(list, /col\('diffLineCount', \{ width: '110px', align: 'right',/);
+});
+
+test('S10: ba hộp ghi (Lập phiếu · Đặt ngưỡng · Duyệt / Từ chối) bọc ô nhập trong section.g-fg; nhãn «Quá ngày» là g-status, không g-badge tự dựng', () => {
+  for (const [name, html, inside] of [
+    ['Lập phiếu', read(DIR, 'create', 'stock-count-create.component.html'), ['controlOptions.warehouseId', 'controlOptions.reason']],
+    ['Đặt ngưỡng', read(DIR, 'threshold', 'stock-count-threshold.component.html'), ['controlOptions.useThreshold', 'controlOptions.threshold']],
+    ['Duyệt / Từ chối', read(DIR, 'resolve', 'stock-count-resolve.component.html'), ['controlOptions.note']],
+  ]) {
+    const section = html.match(/<section class="g-fg">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    for (const key of inside) assert.ok(section.includes(key), `${name}: ${key} phải nằm trong section.g-fg`);
+  }
+  assert.doesNotMatch(listHtml, /g-badge/);
+  assert.doesNotMatch(detailHtml, /g-badge/);
+  assert.match(listHtml, /class="g-status g-status--sm g-status--warn[^"]*"><mat-icon aria-hidden="true">schedule<\/mat-icon>\{\{ 'stock-count\.review\.overdue' \| translate \}\}/);
+  assert.match(detailHtml, /class="g-status g-status--sm g-status--warn" title-suffix>[\s\S]*?stock-count\.review\.overdue/);
+});
+
+test('D5b: «Xác nhận tồn mới và ghi lại» mở hộp RIÊNG có g-simple-table dense + trackBy theo Id dòng, năm cột, số căn phải — không còn câu dài bốn số', () => {
+  const confirmTs = read(DIR, 'confirm', 'stock-count-confirm.component.ts');
+  const confirmHtml = read(DIR, 'confirm', 'stock-count-confirm.component.html');
+  assert.match(form, /async confirmStock\(\)[\s\S]*?const ok = await this\.askStockChanges\(confirmRows\(changed\)\);/);
+  assert.doesNotMatch(form, /stock-count\.confirm\.row/);
+  assert.match(read(DIR, 'stock-count.write-base.ts'), /askStockChanges\(rows: readonly StockCountConfirmRow\[\]\)[\s\S]*?this\.dialog\.open\(StockCountConfirmComponent, \{ data: \{ rows \}/);
+  assert.match(confirmHtml, /<g-simple-table \[columns\]="columns" \[rows\]="rows" \[trackBy\]="trackBy" caption="stock-count\.confirm\.caption" dense \/>/);
+  assert.match(confirmTs, /readonly trackBy = \(_: number, row: StockCountConfirmRow\): number => row\.id;/);
+  const keys = [...confirmTs.matchAll(/\{ key: '(\w+)', label: '(stock-count\.confirm\.col\.\w+)'([^}]*)\}/g)];
+  assert.deepEqual(keys.map((k) => k[1]), ['productName', 'expected', 'atPosting', 'counted', 'diff']);
+  for (const k of keys.slice(1)) assert.match(k[3], /align: 'end'/, `cột ${k[1]} căn phải`);
+  assert.deepEqual(Object.keys(vi['stock-count'].confirm.col), ['product', 'expected', 'atPosting', 'counted', 'diff']);
+  assert.deepEqual(Object.keys(en['stock-count'].confirm.col), Object.keys(vi['stock-count'].confirm.col));
+  assert.match(confirmHtml, /\(click\)="cancel\(\)"/);
+  assert.match(confirmTs, /confirm\(\): void \{ this\.dialogRef\.close\(true\); \}/);
+  assert.match(confirmTs, /cancel\(\): void \{ this\.dialogRef\.close\(false\); \}/);
+});

@@ -35,8 +35,8 @@ screens:
       - { field: warehouseName, cell: text, find: select-api, apiUrl: api/main/StockCount/GetFormContext, filterParam: warehouseId, width: 180 }
       - { field: status, cell: category, key: stockCountStatuses, find: select, filterParam: status }
       - { field: reason, cell: text, width: 280 }
-      - { field: lineCount, cell: text, width: 100 }
-      - { field: diffLineCount, cell: text, width: 120 }
+      - { field: lineCount, cell: text, align: right, width: 100 }          # số căn phải (dev chốt review UX 2026-12-24, S9)
+      - { field: diffLineCount, cell: text, align: right, width: 120 }
       - { field: createdUser, cell: user, object: createdUserObject, width: 160, hidden: true }
       - { field: submittedUser, cell: user, object: submittedUserObject, width: 160, hidden: true }
       - { field: resolvedUser, cell: user, object: resolvedUserObject, width: 160, hidden: true }
@@ -158,7 +158,7 @@ relations:
 
 # ─── extraScreens — hộp xác nhận (STUB) ──────────────────────────────────────
 # F-12-04 M4 Ghi phiếu (md): hậu quả g-note (không dự báo từng dòng — đếm mù), ct-info Số phiếu · Kho · Số dòng cần ghi · Số dòng thiếu số đếm; RequestId sinh khi mở hộp.
-# F-12-04 M5 Xác nhận tồn mới (lg): bảng nhỏ các dòng Tồn đã đổi (Sản phẩm · Tồn lúc bắt đầu đếm · Tồn lúc ghi · Số đếm · Lệch mới). F-12-04 M6 Xoá phiếu nháp (md, nguy hiểm, nút không nhận tiêu điểm).
+# F-12-04 M5 Xác nhận tồn mới (lg): hộp RIÊNG (`stock-count/confirm`, dev chốt review UX 2026-12-24 D5b): g-note hậu quả + bảng nhỏ `g-simple-table dense` có `trackBy` theo Id dòng các dòng Tồn đã đổi (Sản phẩm · Tồn lúc đếm · Tồn lúc ghi · Số đếm · Lệch mới; số căn phải), chân hộp «Huỷ» + «Xác nhận và ghi lại». F-12-04 M6 Xoá phiếu nháp (md, nguy hiểm, nút không nhận tiêu điểm).
 # F-12-06 M3 Duyệt / M4 Từ chối (md, confirm có ghi chú ≤ 500 — UI-12-06-2): lỗi ERR-STATE / ERR-DAY / ERR-BUSY hiện g-note đầu hộp, giữ ghi chú.
 extraScreens:
   - name: StockCountPostConfirm

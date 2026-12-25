@@ -12,7 +12,8 @@ import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-inva
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { StockCountDTO } from './stock-count.model';
 import { StockCountService } from './stock-count.service';
-import { StockCountOutcomeKind, dupAccepted, fingerprintOf, mustStop, outcomeKind } from './stock-count.util';
+import { StockCountConfirmRow, StockCountOutcomeKind, dupAccepted, fingerprintOf, mustStop, outcomeKind } from './stock-count.util';
+import { StockCountConfirmComponent } from './confirm/stock-count-confirm.component';
 import { newStockCountIntent, sendWithIntent } from './stock-count.intent';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
@@ -124,6 +125,18 @@ export abstract class StockCountWriteBase extends BaseDialogModuleComponent<Stoc
     this.asking = true;
     try {
       const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: [size, 'dialog-confirmation'] });
+      return !!(await firstValueFrom(ref.afterClosed()));
+    } finally {
+      this.asking = false;
+    }
+  }
+
+  /** Hộp «Xác nhận tồn mới và ghi lại»: bảng dòng Tồn đã đổi (D5b); bấm hai lần không mở hai hộp. */
+  protected async askStockChanges(rows: readonly StockCountConfirmRow[]): Promise<boolean> {
+    if (this.asking) return false;
+    this.asking = true;
+    try {
+      const ref = this.dialog.open(StockCountConfirmComponent, { data: { rows }, disableClose: true, autoFocus: false, panelClass: ['dialog-lg', 'dialog-confirmation'] });
       return !!(await firstValueFrom(ref.afterClosed()));
     } finally {
       this.asking = false;

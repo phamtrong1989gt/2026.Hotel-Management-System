@@ -13,7 +13,7 @@
   @switch (col.key) {
     @case ('countDate') {
       <span>{{ countDateText(element) }}</span>
-      @if (element.isOverdue && element.status === 1) { <span class="g-badge g-badge--warn">{{ 'stock-count.review.overdue' | translate }}</span> }
+      @if (element.isOverdue && element.status === 1) { <span class="g-status g-status--sm g-status--warn g-ml-2"><mat-icon aria-hidden="true">schedule</mat-icon>{{ 'stock-count.review.overdue' | translate }}</span> }
     }
     @case ('warehouseId') {
       <span [attr.title]="element.warehouseName">{{ element.warehouseName || '—' }}@if (!element.warehouseActive) { {{ 'stock-count.stoppedSuffix' | translate }} }</span>
@@ -38,9 +38,8 @@
     @if (noSystemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-count.noSystemDate' | translate }}</span></p>
     }
-    @if (context) {
-      <div class="g-note g-mb-2" role="status"><mat-icon>tune</mat-icon><span class="g-note__body">{{ thresholdText }}</span></div>
-    }
+    <!-- Dải ngưỡng vẽ SẴN (chữ «—» tới khi ngữ cảnh về) để danh sách không bị đẩy xuống khi dải hiện ra (dev chốt review UX 2026-12-24 S6c). -->
+    <div class="g-note g-mb-2" role="status"><mat-icon>tune</mat-icon><span class="g-note__body">{{ thresholdText }}</span></div>
     <div class="g-cluster g-gap-2">
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock-count.chipsLabel" ariaKey="stock-count.chipAria" (chipSelect)="selectStatusChip($event)" />
     </div>

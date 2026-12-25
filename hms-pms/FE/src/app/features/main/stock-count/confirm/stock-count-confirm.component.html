@@ -1,0 +1,12 @@
+<!-- confirm/stock-count-confirm.component.html — hộp «Xác nhận tồn mới và ghi lại» (kinds/confirm: hậu quả → đối tượng → footer). Bảng `g-simple-table dense` có `trackBy`; số căn phải (UI-39-3 đã trả). -->
+<g-dialog-header [data]="data" [title]="'stock-count.confirm.title' | translate" icon="published_with_changes" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'stock-count.confirm.message' | translate }}</span></div>
+    <g-simple-table [columns]="columns" [rows]="rows" [trackBy]="trackBy" caption="stock-count.confirm.caption" dense />
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="cancel()">{{ 'stock-count.cancel' | translate }}</g-button>
+  <g-button icon="published_with_changes" cdkFocusInitial (click)="confirm()">{{ 'stock-count.confirm.ok' | translate }}</g-button>
+</mat-dialog-actions>

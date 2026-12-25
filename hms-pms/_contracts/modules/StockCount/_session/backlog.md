@@ -36,3 +36,6 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Cột Kết quả ở màn xem xét theo đầu phiếu + trang đang xem: dòng lỗi còn «Chưa ghi» ở trang sau chỉ lộ khi mở trang đó · FIX · BE (trả số dòng có câu lỗi).
 - [ ] Mô tả controller ẩn `StockSetting` trong `sso-113` còn ghi «mở từ màn duyệt phiếu» · tài liệu · SQL (không đáng chạy riêng).
 - [ ] Chưa thao tác thật các nút ghi trên trình duyệt (ảnh `ui-snap` chỉ mở màn).
+- [ ] (review UX 2026-12-24, KHÔNG làm theo dev) Enter ở dòng CUỐI một trang của màn đếm sang trang kế · VIBE · FE — dev chưa chốt.
+- [ ] (review UX 2026-12-24, KHÔNG làm theo dev) Màn duyệt kiểm kê: thêm chữ cạnh icon cảnh báo «tồn đã đổi» (hiện chỉ icon + tooltip) · VIBE · FE — dev chưa chốt.
+- [ ] (review UX 2026-12-24, KHÔNG làm — app cố định tiếng Việt) Nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ · VIBE · FE.

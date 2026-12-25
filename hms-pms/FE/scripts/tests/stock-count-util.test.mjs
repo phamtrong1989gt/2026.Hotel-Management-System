@@ -257,3 +257,18 @@ test('L1: đường dẫn cũ stock-count/approve chuyển về danh sách phi�
   assert.equal(u.stockCountApproveUrl('/main/stock-count/approve?id=15'), '/main/stock-count?id=15', 'có id ⇒ KHÔNG thêm lọc trạng thái');
   assert.equal(u.stockCountApproveUrl('/main/stock-count/approve?id=abc'), '/main/stock-count?status=1');
 });
+
+// ───────────── Review UX độc lập 2026-12-24 (dev chốt): D5b bảng «Xác nhận tồn mới và ghi lại» ─────────────
+
+test('D5b: confirmRows — lệch mới = số đếm − tồn lúc ghi; thiếu một số ⇒ null; giữ Id dòng để trackBy', () => {
+  const rows = u.confirmRows([
+    { id: 11, productName: 'Bia', expectedStock: 10, stockAtPosting: 8, countedQuantity: 7.5 },
+    { id: 12, productName: 'Nước', expectedStock: 5, stockAtPosting: null, countedQuantity: 4 },
+    { id: 13, productName: 'Rượu', expectedStock: 3, stockAtPosting: 3, countedQuantity: null },
+  ]);
+  assert.deepEqual(rows.map((r) => r.id), [11, 12, 13]);
+  assert.deepEqual(rows[0], { id: 11, productName: 'Bia', expected: 10, atPosting: 8, counted: 7.5, diff: -0.5 });
+  assert.equal(rows[1].diff, null);
+  assert.equal(rows[2].diff, null);
+  assert.deepEqual(u.confirmRows([]), []);
+});

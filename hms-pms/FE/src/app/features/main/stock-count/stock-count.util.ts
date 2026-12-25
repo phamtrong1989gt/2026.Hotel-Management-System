@@ -126,6 +126,25 @@ export function confirmItems(lines: readonly Pick<StockCountLineDTO, 'id' | 'res
     .map((l) => ({ lineId: l.id, expectedStock: l.stockAtPosting as number }));
 }
 
+/** Một dòng của bảng «Xác nhận tồn mới và ghi lại» (D5b, dev chốt review UX 2026-12-24): Sản phẩm · tồn lúc đếm · tồn lúc ghi · số đếm · lệch mới. */
+export interface StockCountConfirmRow {
+  id: number;
+  productName: string;
+  expected: number | null;
+  atPosting: number | null;
+  counted: number | null;
+  /** Lệch mới = số đếm − tồn lúc ghi; thiếu một trong hai ⇒ null. */
+  diff: number | null;
+}
+
+/** Dòng Tồn đã đổi → dòng bảng xác nhận (cùng phép tính «lệch mới» của câu cũ: số đếm − tồn lúc ghi). */
+export function confirmRows(lines: readonly Pick<StockCountLineDTO, 'id' | 'productName' | 'expectedStock' | 'stockAtPosting' | 'countedQuantity'>[]): StockCountConfirmRow[] {
+  return lines.map((l) => ({
+    id: l.id, productName: l.productName, expected: l.expectedStock, atPosting: l.stockAtPosting, counted: l.countedQuantity,
+    diff: l.countedQuantity !== null && l.stockAtPosting !== null ? l.countedQuantity - l.stockAtPosting : null,
+  }));
+}
+
 /** Duyệt: dòng cần ghi ĐÃ HIỆN ở màn ⇒ ExpectedStock = tồn hiện tại đã hiện; dòng chưa hiện không gửi (máy chủ dùng giá trị đã lưu — R-12-06-11). */
 export function approveItems(seen: ReadonlyMap<number, Pick<StockCountLineDTO, 'id' | 'result' | 'currentStock'>>): StockCountExpectedStockPayload[] {
   const out: StockCountExpectedStockPayload[] = [];

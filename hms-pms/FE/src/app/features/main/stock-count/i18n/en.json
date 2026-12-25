@@ -123,7 +123,8 @@
     "confirm": {
       "button": "Confirm new stock and post again",
       "title": "Confirm new stock and post again?",
-      "row": "{{product}}: stock at count start {{expected}} · stock at posting {{atPosting}} · counted {{counted}} · new difference {{diff}}",
+      "caption": "Lines with changed stock",
+      "col": { "product": "Product", "expected": "Stock at count", "atPosting": "Stock at posting", "counted": "Counted", "diff": "New difference" },
       "message": "Stock of these products changed since you started counting; confirming means you have checked the counts.",
       "ok": "Confirm and post"
     },
@@ -138,6 +139,7 @@
       "backToList": "Count list",
       "threshold": "Current approval threshold: {{value}} VND (per line)",
       "noThreshold": "No approval threshold in use",
+      "thresholdPending": "Current approval threshold: —",
       "empty": "No counts pending approval",
       "overdue": "Overdue",
       "stockDiffers": "Stock changed from {{from}} to {{to}}",

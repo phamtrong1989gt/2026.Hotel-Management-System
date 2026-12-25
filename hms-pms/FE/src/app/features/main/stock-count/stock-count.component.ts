@@ -49,8 +49,8 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
     // WIDTH-OK: độ rộng lõi tự tính (~127px) cắt «Chờ duyệt» ở ô lọc (decisions #25)
     col('status', { width: '160px', cell: cellPill(STOCK_COUNT_STATUS_PILL), find: { type: 'select', items: () => this.statusOptions, isNumber: true, multi: true, param: 'status' } }),
     col('reason', { width: '150px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
-    col('lineCount', { width: '90px', sortable: false, cell: cellText() }),
-    col('diffLineCount', { width: '110px', sortable: false, cell: cellText() }),
+    col('lineCount', { width: '90px', align: 'right', sortable: false, cell: cellText() }),
+    col('diffLineCount', { width: '110px', align: 'right', sortable: false, cell: cellText() }),
     col('createdUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('createdUserObject') }),
     col('submittedUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('submittedUserObject') }),
     col('resolvedUser', { width: '160px', sortable: false, hidden: true, cell: cellUser('resolvedUserObject') }),
@@ -182,7 +182,8 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
 
   /** Dải ngưỡng duyệt hiện tại (F-12-06). */
   get thresholdText(): string {
-    const t = this.context?.threshold;
+    if (!this.context) return this.translate.instant('stock-count.review.thresholdPending');
+    const t = this.context.threshold;
     return t === null || t === undefined
       ? this.translate.instant('stock-count.review.noThreshold')
       : this.translate.instant('stock-count.review.threshold', { value: formatMoneyVi(t) });

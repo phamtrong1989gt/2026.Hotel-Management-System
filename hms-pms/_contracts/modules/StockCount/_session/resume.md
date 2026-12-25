@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `3962fd1c92a9fcf4`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `c738df490b649aa8`
 - Màn: M1 một danh sách (gộp duyệt) · M2 lập phiếu · M3 đếm (dialog-3xl, `parts/count-lines`) · M5 xem / duyệt (fullscreen, `parts/count-view-lines`) · M6 ngưỡng; `stock-count/approve` = chuyển hướng
 - Test: BE StockCount 86 ca (cả bộ PMS 4679/4679 trước lượt sửa giá trị lệch) · FE node `stock-count-{util,wiring,screens}`
 - Drift OPEN: 0
@@ -29,6 +29,7 @@
 
 - Chưa bấm thử trên màn thật: Ghi phiếu đủ số, Duyệt / Từ chối (cần phiếu Chờ duyệt), lọc «Chưa đếm» trên phiếu trên 50 dòng.
 - Màn xem: cột «Ghi chú dòng» đã nới, hai tiêu đề rút thành «Tồn lúc đếm» / «Giá trị lệch» (màn, `screens.yaml`, F-12-04, F-12-06 — 2026-12-15).
+- Review UX 2026-12-24 (dev chốt, cụm F): hộp «Xác nhận tồn mới» có bảng nhỏ (UI-39-3 đã trả), dải ngưỡng vẽ sẵn, ba hộp bọc `.g-fg` — decisions #29; chưa xem trên trình duyệt.
 
 ## Không đụng
 

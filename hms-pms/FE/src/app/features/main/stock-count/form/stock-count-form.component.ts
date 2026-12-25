@@ -27,7 +27,7 @@ import {
 import { StockCountService } from '../stock-count.service';
 import { StockCountWriteBase } from '../stock-count.write-base';
 import {
-  LineEdit, StockCountCountFilter, applySavedStamp, changedLines, confirmItems, countError, countInputState, countLineQuery, currentOf, dateOnly, deleteAllowed, formatDmy, hasInvalidEdit, idOrNull, lineEditable, lineErrorsOf,
+  LineEdit, StockCountCountFilter, applySavedStamp, changedLines, confirmItems, confirmRows, countError, countInputState, countLineQuery, currentOf, dateOnly, deleteAllowed, formatDmy, hasInvalidEdit, idOrNull, lineEditable, lineErrorsOf,
   mergeSavedLines, missingNow, pageAfterCounted, pageBeyondEnd, postAllowed, postPayload, statePayload, summaryParams,
 } from '../stock-count.util';
 import { CountNoteChange, StockCountLinesComponent } from '../parts/count-lines.component';
@@ -600,7 +600,7 @@ export class StockCountFormComponent extends StockCountWriteBase implements OnIn
     this.afterPost(result);
   }
 
-  /** «Xác nhận tồn mới và ghi lại» (R-12-04-34): M5 liệt kê dòng Tồn đã đổi (tồn lúc bắt đầu đếm · tồn lúc ghi · số đếm · lệch mới), lệnh mang tồn lúc ghi đã hiện. */
+  /** «Xác nhận tồn mới và ghi lại» (R-12-04-34): M5 liệt kê dòng Tồn đã đổi trong BẢNG nhỏ (tồn lúc đếm · tồn lúc ghi · số đếm · lệch mới), lệnh mang tồn lúc ghi đã hiện. */
   async confirmStock(): Promise<void> {
     if (!(await this.readyToPost())) return;
     const d = this.detail!;
@@ -619,17 +619,7 @@ export class StockCountFormComponent extends StockCountWriteBase implements OnIn
     }
     const items = confirmItems(changed);
     if (items.length === 0) { this.reload(); return; }
-    const table = changed
-      .map((l) => this.translate.instant('stock-count.confirm.row', {
-        product: l.productName, expected: this.qty(l.expectedStock), atPosting: this.qty(l.stockAtPosting), counted: this.qty(l.countedQuantity),
-        diff: this.qty(l.countedQuantity !== null && l.stockAtPosting !== null ? l.countedQuantity - l.stockAtPosting : null),
-      }))
-      .join('\n');
-    const ok = await this.askConfirm({
-      title: this.translate.instant('stock-count.confirm.title'),
-      message: `${table}\n\n${this.translate.instant('stock-count.confirm.message')}`,
-      variant: 'warn', icon: 'published_with_changes', okLabel: this.translate.instant('stock-count.confirm.ok'), cancelLabel: this.translate.instant('stock-count.cancel'), focusOk: true,
-    }, 'dialog-lg');
+    const ok = await this.askStockChanges(confirmRows(changed));   // hộp riêng có bảng nhỏ (D5b) — không còn mỗi dòng một câu bốn số
     if (!ok || this.stopped(turn)) return;
     const draft = postPayload(d, dateOnly(d.systemDate), items, '');
     const result = await this.submit<StockCountSaveResultDTO>(this.intents.confirm, draft, (requestId) => this.service.confirmPost({ ...draft, requestId }), (saved) => saved?.id === d.id);

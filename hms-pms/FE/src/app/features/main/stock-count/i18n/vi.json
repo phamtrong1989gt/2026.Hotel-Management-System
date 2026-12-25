@@ -26,7 +26,7 @@
     "chipAria": "{{name}}: {{count}} phiếu",
     "open": "Mở phiếu",
     "close": "Đóng",
-    "cancel": "Hủy",
+    "cancel": "Huỷ",
     "retry": "Thử lại",
     "reload": "Tải lại",
     "stoppedSuffix": "(đã ngừng)",
@@ -38,7 +38,7 @@
     "created": "Đã lập phiếu kiểm kê {{id}}",
     "empty": "Chưa có phiếu kiểm kê",
     "emptyFiltered": "Không có phiếu kiểm kê nào khớp bộ lọc.",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": { "title": "Không tải được danh sách phiếu kiểm kê", "hint": "Nếu vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại." },
     "create": {
       "button": "Lập phiếu",
@@ -123,7 +123,8 @@
     "confirm": {
       "button": "Xác nhận tồn mới và ghi lại",
       "title": "Xác nhận tồn mới và ghi lại?",
-      "row": "{{product}}: tồn lúc bắt đầu đếm {{expected}} · tồn lúc ghi {{atPosting}} · số đếm {{counted}} · lệch mới {{diff}}",
+      "caption": "Các dòng có tồn đã đổi",
+      "col": { "product": "Sản phẩm", "expected": "Tồn lúc đếm", "atPosting": "Tồn lúc ghi", "counted": "Số đếm", "diff": "Lệch mới" },
       "message": "Tồn của các sản phẩm này đã đổi từ lúc bạn bắt đầu đếm; xác nhận nghĩa là bạn đã kiểm tra số đếm.",
       "ok": "Xác nhận và ghi lại"
     },
@@ -138,6 +139,7 @@
       "backToList": "Danh sách phiếu",
       "threshold": "Ngưỡng duyệt hiện tại: {{value}} đồng (so từng dòng)",
       "noThreshold": "Chưa dùng ngưỡng duyệt",
+      "thresholdPending": "Ngưỡng duyệt hiện tại: —",
       "empty": "Không có phiếu nào chờ duyệt",
       "overdue": "Quá ngày",
       "stockDiffers": "Tồn đã đổi từ {{from}} sang {{to}}",
