@@ -18,19 +18,18 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `a1afbcf5a633b997`
-- Đã sinh: spec 4 tệp + PRD · BE (xem module Service) · test 9 ca
-- Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): `ExpectedServiceId` ở Gán / Đổi / Bỏ gán + Serializable + deadlock ⇒ ConcurrentWrite (decisions #5 #6), sso-072 bỏ `Detail` (#7 — RoleAction Detail cũ ĐÃ GỠ trên HMS.SSO dev 2026-12-03, A-142(10)), FE đổi khách sạn khuôn Floor (#8); test BE `HotelServiceBindingStateTests` (6 ca) + node util / wiring
-- Sửa 2026-12-03 (rereview đợt 2, A-143): hộp Gán / Đổi trả `[hideSaveNew]` — miễn trừ UL22 (#9); PRD menu «Thiết lập ▸ Dịch vụ và sản phẩm» (sso-096); test bind thật `HotelServiceBindingBindingTests`
-- Sửa 2026-12-03 (A-145, review toàn bộ danh mục): hộp Gán / Đổi KHOÁ khi khách sạn thật sự đổi lúc hộp mở — ô Dịch vụ `[disabled]` + `[searchBlocked]` (ngừng gọi tìm với khách sạn cũ), footer chỉ còn Đóng, g-note + toast; hàm thuần `dialogShouldLock` + test util / wiring (#10). Khối gỡ Detail của sso-072 gồm cả HotelServiceBinding (đã gỡ trên dev — chạy lại xoá 0 dòng)
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `c4d34a09625a053f`
+- **ĐỢT UI ĐÃ ĐÓNG 2026-12-14** — dev duyệt giao diện (decisions #16); không còn việc đang làm.
+- Hiện trạng: màn bảy dòng, không ô Khách sạn, cột mã ẩn · hộp Gán / Đổi chọn bằng bảng có lọc theo tên + loại · `SearchEligibleServices` ≤ 500 · commit `1117fa2`
+- Vẫn giữ từ trước: `ExpectedServiceId` + Serializable ở Gán / Đổi / Bỏ gán (#5 #6) · hộp khoá khi đổi khách sạn (#10) · `[hideSaveNew]` (#9)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- 2026-12-13 (decisions #13, A-185): bỏ ô chọn Khách sạn + ẩn cột mã — ĐÃ soi màn thật (ui-snap 20261213-2319, đạt). Còn hai việc ở backlog.md (API SearchHotels hết nơi gọi · mã kỹ thuật còn lộ từ máy chủ).
-- 2026-12-13 / 14 (decisions #14, #15): hộp Gán / Đổi chọn bằng bảng, lọc theo tên + loại — đã soi hộp Đổi trên màn thật (ui-snap 20261214-0018, 0024). Chờ dev: khởi động lại API (trần 50 → 500) · thử gõ tên (công cụ chụp không gõ được) · xem hộp Gán.
-- Còn từ trước: chưa xem hộp khoá khi đổi khách sạn / chưa thử SQL Server thật (A-145).
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): bấm đúp dòng mở hộp, chữ thống nhất (No-show, «Thường», «Doanh thu» / «Thanh toán»). Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
+- Khởi động lại API để nhận trần 500 (tiến trình đang chạy lúc đóng mở từ 2026-12-13 23:48, trước bản sửa).
+- Không có việc đang làm. Việc để sau (không chặn) ở [backlog.md](backlog.md).
 
 ## Không đụng
 

@@ -8,7 +8,7 @@
   <div class="box-sh">
     <g-header [host]="this" [icon]="'link'" />
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="hotel-service-binding.loadError.title" errorDescription="hotel-service-binding.loadError.hint"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="hotel-service-binding.loadError.title" errorDescription="hotel-service-binding.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
     </div>
   </div>
 </div>

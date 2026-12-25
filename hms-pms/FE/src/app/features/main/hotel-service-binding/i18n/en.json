@@ -44,11 +44,11 @@
       },
       "CANCEL_FEE": {
         "meaning": "Cancellation fee",
-        "consequence": "The cancellation fee field of the Cancel or NoShow box is locked; a single room can only be cancelled when every bill of its folio is zero."
+        "consequence": "The cancellation fee field of the Cancel or No-show box is locked; a single room can only be cancelled when every bill of its folio is zero."
       },
       "COMPENSATION": {
         "meaning": "Compensation",
-        "consequence": "Compensation cannot be posted (the Post compensation button on the folio and from complaints). This service is only used in Normal mode."
+        "consequence": "Compensation cannot be posted (the Post compensation button on the folio and from complaints). This service is only used when posting in the «Normal» post mode."
       },
       "DEPOSIT": {
         "meaning": "Deposit",
@@ -60,9 +60,9 @@
       "titleChange": "Change service — {{meaning}}"
     },
     "note": {
-      "noEligible": "No suitable service for this configuration. The service must be a revenue service of a type that requires a room, in use, billed as one line, not a Discount transaction and not bound to another item; for Cancellation fee and Compensation, Price includes tax and charge must be on.",
+      "noEligible": "No suitable service for this configuration. The service must have the «Revenue» nature, belong to a service type that requires a room, be in use, have «Bill type» set to «Per service», not have «Whole-order discount service» on and not be bound to another item; for Cancellation fee and Compensation, Price includes tax and charge must be on.",
       "pricingReadonly": "Change price, tax and charge on the Services screen.",
-      "noEligibleDeposit": "No suitable service for this setting. The service must belong to a Payment service type whose payment kind is Deposit, both active, single-line bill, not a Discount transaction and not bound to another item.",
+      "noEligibleDeposit": "No suitable service for this setting. The service must belong to a service type with the «Payment» nature and the «Deposit» payment kind, both in use, have «Bill type» set to «Per service», not have «Whole-order discount service» on and not be bound to another item.",
       "effectChange": "Amounts already posted keep the old service.",
       "onlyCurrent": "No other eligible service yet. Add a suitable one on the Services screen."
     },

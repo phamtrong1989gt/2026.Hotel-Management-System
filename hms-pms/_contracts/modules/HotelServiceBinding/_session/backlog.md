@@ -7,3 +7,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] **Gỡ RoleAction `HotelServiceBinding/Detail` ở CSDL SSO đã chạy sso-072 bản cũ** — SQL (coder chạy) — script: khối Rollback cuối `2026-11-22_sso-072_service.sql` (decisions #7). — XONG: đã gỡ trên HMS.SSO dev 2026-12-03 (A-142(10)).
 - [ ] **API `SearchHotels` + `hotelId` tuỳ chọn không còn FE nào dùng** (decisions #13) — VIBE — BE / spec: gỡ là đổi hợp đồng API, chỉ làm khi dev yêu cầu.
 - [ ] **Mã kỹ thuật còn lộ từ máy chủ** — FIX — BE: nhật ký «Lịch sử» ghi «Gán dịch vụ ROOM_DAY…» và câu lỗi IsNET nêu CANCEL_FEE / COMPENSATION; đổi sang tên đọc được khi dev yêu cầu.
+- [ ] **Câu xác nhận Bỏ gán còn hiện «Mã – Tên» dịch vụ**, bảng chọn chỉ hiện tên (review đóng đợt 2026-12-14) — VIBE — FE: đổi khi dev yêu cầu.
+- [ ] **Chưa kiểm trên môi trường thật** (từ A-145): hộp khoá khi đổi khách sạn · ghi đồng thời trên SQL Server thật — KIỂM — FE / BE.

@@ -32,7 +32,7 @@ screens:
       - { field: taxRate, cell: text, width: 70, align: right }
       - { field: serviceCharge, cell: text, width: 90, align: right }
     filters: []
-    rowActions: [edit]
+    rowActions: [edit]   # review UX 2026-12-24 S9: bấm ĐÚP một dòng cũng mở hộp Đổi / Gán (rowDblClick) như mọi màn danh mục
     bulkActions: []
 
   # ─── G2: Hộp Gán / Đổi dịch vụ (dialog-lg, dùng chung) — chọn MỘT dịch vụ bằng BẢNG (dev 2026-12-13, decisions #14: g-simple-table + nút radio g-button, KHÔNG ô chọn xổ xuống); tiêu đề nêu ý nghĩa, không nêu mã.
