@@ -86,7 +86,8 @@ public partial class GuestReportService
             }
         }
 
-        result.Header = await HeaderAsync(EGuestReportKind.GuestPayments, $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; {filterText}", systemDate, dataAt, mark, ct);
+        result.Header = await HeaderAsync(EGuestReportKind.GuestPayments, $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; {filterText}", systemDate, dataAt, mark, ct,
+            await PaymentShownTextAsync(query, from, to, ct));
         if (result.CrossCheckSkipped)
             result.Header.Notes.Add(GuestReportRules.MsgCrossCheckSkipped);
         if (result.HasSystemDay)

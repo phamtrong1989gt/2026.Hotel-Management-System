@@ -42,6 +42,9 @@ public class GuestReportTxRow
     /// <summary>Ca.</summary>
     public int? ShiftId { get; set; }
 
+    /// <summary>EReferentType (4 = cặp chết của lệnh chia — không phải tiền vào / ra).</summary>
+    public byte? ReferentType { get; set; }
+
     /// <summary>Ngày kinh doanh.</summary>
     public DateTime DateSystem { get; set; }
 

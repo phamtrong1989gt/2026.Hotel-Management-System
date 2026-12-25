@@ -214,8 +214,8 @@ public static class GuestReportRules
     public static string TransactionKind(int page, byte? referentType)
     {
         if (page == CancelledPage)
-            return referentType == 1 ? "Giao dịch đảo dấu" : "Đã huỷ";
-        return referentType switch { 2 => "Điều chỉnh", 3 => "Ghi lại", _ => "Giao dịch thường" };
+            return referentType switch { 1 => "Giao dịch đảo dấu", FolioRules.ReferentSplit => "Đã tách", _ => "Đã huỷ" };
+        return referentType switch { 2 => "Điều chỉnh", 3 => "Phần chia", _ => "Giao dịch thường" };
     }
 
     /// <summary>Hàm làm gì: nhãn loại thanh toán theo <c>PaymentKind</c> (R-15-18-21). Tham số: <paramref name="kind"/>. Trả về: nhãn. Tác dụng phụ: không.</summary>

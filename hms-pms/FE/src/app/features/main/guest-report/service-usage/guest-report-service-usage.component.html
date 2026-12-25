@@ -25,7 +25,7 @@
           }
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="guest-report.notViewed" />
         } @else if (failed) {
@@ -42,7 +42,7 @@
               </span>
             </div>
           }
-          <g-simple-table [columns]="columns" [rows]="listData" [footer]="report?.total" footerLabelColumn="serviceName" [sttOffset]="sttStart" caption="guest-report.usage.title" emptyText="guest-report.empty">
+          <g-simple-table [columns]="columns" [rows]="listData" [stickyStart]="2" stickyHeader [footer]="report?.total" footerLabelColumn="serviceName" [sttOffset]="sttStart" caption="guest-report.usage.title" emptyText="guest-report.empty">
             <ng-template gSimpleCell="serviceName" let-row>
               {{ row.serviceName }}
               @for (i of row.items; track $index) { <br /><span class="g-text--xs g-text--muted">· {{ i.productName }} × {{ num(i.quantity, 0) }} = {{ num(i.total) }}</span> }

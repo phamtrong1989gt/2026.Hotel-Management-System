@@ -92,4 +92,4 @@ KHÔNG số giấy tờ, KHÔNG liên hệ khách, KHÔNG `FolioPageInfo` (BR-M1
 
 ## 12. Ngoài phạm vi
 
-Ghi bất kỳ bảng nghiệp vụ nào; bảng đệm EP-06 / chỉ mục mới (DEV CHỐT 6 — backlog); chọn ca từ danh sách VW-11 (D89 phương án B); tách nhãn «Tạm giữ» (OQ-M15-059); dựng PDF ở máy chủ (In = xem trước của trình duyệt).
+Ghi bất kỳ bảng nghiệp vụ nào; bảng đệm EP-06 / chỉ mục mới (DEV CHỐT 6 — backlog); chọn ca từ danh sách VW-11 (D89 phương án B); tách nhãn «Tạm giữ» (OQ-M15-059); dựng PDF ở máy chủ (In = xem trước của trình duyệt). **Đổi 2026-12-20** (dev, QP-11): «In» nay tải PDF dựng ở dịch vụ báo cáo DevExpress, nên mục PDF ở máy chủ không còn ngoài phạm vi.

@@ -48,7 +48,7 @@ public partial class GuestReportService
     private static readonly Expression<Func<Transaction, GuestReportTxRow>> TxSelect = x => new GuestReportTxRow
     {
         Id = x.Id, ReservationId = x.ReservationId, UseReservationRoomId = x.UseReservationRoomId, FolioReservationRoomId = x.FolioReservationRoomId, ServiceId = x.ServiceId, BindingCode = x.BindingCode,
-        IsDiscountTrans = x.IsDiscountTrans, Nature = x.Nature, PaymentKind = x.PaymentKind, IsCash = x.IsCash, HasRealCash = x.HasRealCash, Page = x.Page, ShiftId = x.ShiftId, DateSystem = x.DateSystem, Total = x.Total,
+        IsDiscountTrans = x.IsDiscountTrans, Nature = x.Nature, PaymentKind = x.PaymentKind, IsCash = x.IsCash, HasRealCash = x.HasRealCash, Page = x.Page, ShiftId = x.ShiftId, ReferentType = x.ReferentType, DateSystem = x.DateSystem, Total = x.Total,
     };
 
     /// <summary>Hàm làm gì: ReadMark = <c>Id</c> lớn nhất của <c>Transaction</c> khách sạn lúc đọc (khuôn #46); chưa có giao dịch ⇒ 0. Tác dụng phụ: một lần đọc.</summary>

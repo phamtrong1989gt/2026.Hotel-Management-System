@@ -149,8 +149,7 @@ screens:
           - { field: checkIn }
           - { field: checkOut }
           - { field: nights }
-          - { field: roomCharge }
-          - { field: otherServices }
+          - { field: serviceAmount }   # «Tiền DV» = Tiền phòng + Dịch vụ khác (D12, dev chốt 2026-12-24); roomCharge / otherServices vẫn trong DTO để kiểm Tổng cộng, KHÔNG hiện ở màn và tệp Xuất
           - { field: discount }
           - { field: total }
           - { field: paid }

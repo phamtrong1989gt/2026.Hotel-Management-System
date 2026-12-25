@@ -10,7 +10,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
-import { GUEST_REPORT_PAGE_SIZE, GUEST_REPORT_PAGE_SIZES, GuestReportOrderDetailDTO } from '../guest-report.model';
+import { GUEST_REPORT_PAGE_SIZE, GUEST_REPORT_PAGE_SIZES, GuestReportOrderDetailDTO, GuestReportOrderDetailRowDTO } from '../guest-report.model';
 import { GuestReportService } from '../guest-report.service';
 import { sttOffset } from '../guest-report.util';
 import { orderDetailColumns } from '../parts/guest-report-columns';
@@ -33,6 +33,8 @@ export class GuestReportOrderDetailComponent extends BaseDialogModuleComponent<G
   override modulePrefix = 'guest-report';
 
   readonly columns = orderDetailColumns();
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: GuestReportOrderDetailRowDTO): unknown => row.id;
   readonly pageSizeOptions = [...GUEST_REPORT_PAGE_SIZES];
   detail: GuestReportOrderDetailDTO | null = null;
   pageIndex = 1;

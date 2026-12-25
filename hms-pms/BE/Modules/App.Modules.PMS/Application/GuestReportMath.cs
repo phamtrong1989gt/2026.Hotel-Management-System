@@ -225,7 +225,7 @@ public static class GuestReportMath
     /// <returns>Dòng và hàng Tổng cộng.</returns>
     public static (List<GuestReportShiftRowDTO> Rows, GuestReportShiftRowDTO Total) ShiftRows(IEnumerable<GuestReportTxRow> txs)
     {
-        var rows = txs.Where(x => x.IsCash).GroupBy(x => (x.ShiftId, NoRealCash: !x.HasRealCash)).Select(g =>
+        var rows = txs.Where(x => x.IsCash && x.ReferentType != FolioRules.ReferentSplit).GroupBy(x => (x.ShiftId, NoRealCash: !x.HasRealCash)).Select(g =>
         {
             var cashIn = -g.Where(x => x.Total < 0).Sum(x => x.Total);
             var cashOut = g.Where(x => x.Total > 0).Sum(x => x.Total);
@@ -282,6 +282,7 @@ public static class GuestReportMath
 
         row.RoomCharge = room;
         row.OtherServices = other;
+        row.ServiceAmount = room + other;
         row.Discount = discount;
         row.Total = room + other + discount;
         row.Paid = paid;
@@ -329,7 +330,7 @@ public static class GuestReportMath
         var total = new GuestReportOrderRowDTO
         {
             BookingReference = GuestReportRules.LabelTotal, RoomCodes = string.Empty, Count = rows.Count, Nights = rows.Sum(x => x.Nights ?? 0),
-            RoomCharge = rows.Sum(x => x.RoomCharge), OtherServices = rows.Sum(x => x.OtherServices), Discount = rows.Sum(x => x.Discount), Total = rows.Sum(x => x.Total),
+            RoomCharge = rows.Sum(x => x.RoomCharge), OtherServices = rows.Sum(x => x.OtherServices), ServiceAmount = rows.Sum(x => x.ServiceAmount), Discount = rows.Sum(x => x.Discount), Total = rows.Sum(x => x.Total),
             Paid = rows.Sum(x => x.Paid), Receivable = rows.Sum(x => x.Receivable), Remaining = rows.Sum(x => x.Remaining), PartnerDebtRemaining = rows.Sum(x => x.PartnerDebtRemaining),
         };
         if (total.Total != total.RoomCharge + total.OtherServices + total.Discount || total.Remaining != total.Total - total.Paid)

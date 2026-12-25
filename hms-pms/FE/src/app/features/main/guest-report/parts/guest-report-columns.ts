@@ -92,7 +92,7 @@ export function orderColumns(): SimpleTableColumn<GuestReportOrderRowDTO>[] {
   return [
     stt(), text('bookingReference'), text('orderStatusLabel', 'orderStatus'), { key: 'guestName', label: `${P}.guestName`, ellipsis: true }, text('partnerName', 'partner'), text('roomCodes'),
     { key: 'checkIn', label: `${P}.checkIn`, cell: cellDate() }, { key: 'checkOut', label: `${P}.checkOut`, cell: cellDate() }, count('nights'),
-    money('roomCharge'), money('otherServices'), money('discount'), money('total'), money('paid'), money('receivable'), money('remaining'), money('partnerDebtRemaining'), actions(),
+    money('serviceAmount'), money('discount'), money('total'), money('paid'), money('receivable'), money('remaining'), money('partnerDebtRemaining'), actions(),
   ];
 }
 

@@ -9,7 +9,7 @@
         (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
       <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" [searchable]="true" valueField="id" nameField="name" [dataSource]="methodOptions"
         [label]="'guest-report.payments.methodsFilter' | translate" [placeholder]="'guest-report.all' | translate" [ngModel]="filter.serviceIds" (ngModelChange)="setIds('serviceIds', $event)"></ct-select-for-storage>
-      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="kindOptions"
+      <ct-select-for-storage class="input-sm mb-0 rpt-w-wide" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="kindOptions"
         [label]="'guest-report.payments.kind' | translate" [placeholder]="'guest-report.payments.noKind' | translate" [ngModel]="filter.paymentKinds" (ngModelChange)="setIds('paymentKinds', $event)"></ct-select-for-storage>
       <ct-textbox class="input-sm mb-0" [label]="'guest-report.payments.shift' | translate" [disabled]="filter.unassignedShiftOnly" [ngModel]="shiftText" (ngModelChange)="setShift($event)" (enter)="view()" />
       <ct-checkbox [ngModel]="filter.unassignedShiftOnly" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setUnassigned(!!$event)" [label]="'guest-report.payments.unassignedOnly' | translate" />
@@ -20,7 +20,7 @@
     @if (viewed && !failed && report) {
       <section class="g-card g-card--titled">
         <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">account_balance</mat-icon><span>{{ 'guest-report.payments.methods' | translate }}</span></h3></div>
-        <div class="g-card__body g-stack">
+        <div class="g-card__body g-stack g-stack--sm">
           <g-simple-table [columns]="methodCols" [rows]="report.methods" [footer]="report.methodTotal" footerLabelColumn="serviceName" caption="guest-report.payments.methods" emptyText="guest-report.empty" />
           <p class="g-text--xs g-text--muted g-m-0">{{ 'guest-report.payments.signNote' | translate }}</p>
         </div>
@@ -42,7 +42,7 @@
           }
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="guest-report.notViewed" />
         } @else if (failed) {

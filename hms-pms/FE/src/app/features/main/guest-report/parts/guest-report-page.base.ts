@@ -4,7 +4,7 @@
 //   · mở màn KHÔNG tự chạy (UI-15-14-3): chỉ «Xem» chụp bộ lọc (`applied`) rồi đọc — Xuất / In / đổi trang / hộp chi tiết dùng bộ lọc ĐÃ chụp (lessons #14, #23);
 //   · đang tính quá 10 giây ⇒ chữ chờ (UI-15-xx chung); lỗi máy chủ / quá 60 giây ⇒ g-error-state, không hiện số nào, khoá Xuất / In (R-15-14-28); vượt trần Xuất 50.000 / In 2.000 ⇒ dải g-note;
 //   · đổi khách sạn (vai trò) giữa chừng ⇒ bỏ kết quả lượt cũ, dừng sau mỗi `await` (lessons #25 — `mustStop`).
-// Bản in: POST Print (máy chủ ghi nhật ký TRƯỚC) ⇒ khung in `app-guest-report-print` rồi `window.print()` (bố cục A4 HOÃN — ui-debt.md).
+// Bản in: POST PrintPdf (máy chủ ghi nhật ký TRƯỚC, dựng PDF ở Report Service) ⇒ in thẳng tệp pdf (khung ẩn; lỗi ⇒ tải tệp). Khối in HTML cũ `app-guest-report-print` còn trong mã nhưng không còn được gọi.
 
 import { DestroyRef, Directive, Injector, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
@@ -20,10 +20,11 @@ import {
 } from '../guest-report.model';
 import { GuestReportService } from '../guest-report.service';
 import {
-  GuestReportFilterError, buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, formatDmy, isLimitMessage, metricText, mustStop, outputBlock,
+  GuestReportFilterError, buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, filtersDiffer, formatDmy, isLimitMessage, metricText, mustStop, outputBlock,
   sttOffset, toDateOnly, toIds, toListEnvelope, viewBlock,
 } from '../guest-report.util';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
+import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
 
 /** Phần chung của mọi kết quả đọc. */
 export interface GuestReportResult { header?: GuestReportHeaderDTO | null; rows?: unknown[]; total?: unknown; totalRows?: number; pageIndex?: number; }
@@ -226,9 +227,12 @@ export abstract class GuestReportPageBase<Row extends object> extends BaseMainMo
   /** Lần chạy gần nhất lỗi. */
   get failed(): boolean { return !!this.failedMessage || this.loadError; }
 
+  /** Ô lọc đang chỉnh KHÁC bộ lọc của lần Xem (S8): Xuất / In khoá + nhắc «bấm Xem để cập nhật» — tệp luôn theo bộ lọc ĐÃ Xem. */
+  get filterChanged(): boolean { return this.viewed && filtersDiffer(this.applied, this.filter); }
+
   /** Lý do khoá Xuất / In (khoá i18n) hoặc null. */
   get outputBlockKey(): string | null {
-    const b = outputBlock(this.viewed, this.failed, this.running || this.busy);
+    const b = outputBlock(this.viewed, this.failed, this.running || this.busy, this.filterChanged);
     return b ? `guest-report.block.${b}` : null;
   }
 
@@ -309,7 +313,6 @@ export abstract class GuestReportPageBase<Row extends object> extends BaseMainMo
     const turn = this.turn;
     this.running = true;
     this.limitNote = '';
-    this.gSnack.success({ title: this.translate.instant('guest-report.exporting') });
     try {
       const resp = await firstValueFrom(this.service.exportReport(buildOutputCommand(this.kind, this.applied)));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
@@ -341,7 +344,7 @@ export abstract class GuestReportPageBase<Row extends object> extends BaseMainMo
     return '';
   }
 
-  /** «In» (POST Print — máy chủ ghi nhật ký TRƯỚC): dựng khung in đủ dòng rồi mở hộp in của trình duyệt; vượt trần ⇒ dải g-note, không dựng khung. */
+  /** «In» (POST PrintPdf — máy chủ ghi nhật ký TRƯỚC rồi dựng PDF): in thẳng (khung ẩn; lỗi ⇒ tải tệp); vượt trần ⇒ dải g-note; lỗi khác ⇒ toast đúng câu máy chủ. */
   async print(): Promise<void> {
     if (this.outputBlockKey || !this.applied || !this.showPrint) return;
     const gen = this.generation;
@@ -349,19 +352,17 @@ export abstract class GuestReportPageBase<Row extends object> extends BaseMainMo
     this.running = true;
     this.limitNote = '';
     try {
-      const res = await firstValueFrom(this.service.printReport(buildOutputCommand(this.kind, this.applied)));
+      const res = await firstValueFrom(this.service.printPdf(buildOutputCommand(this.kind, this.applied)));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
       const outcome = this.responseAdapter.mutation(res);
-      const data = outcome.ok ? this.responseAdapter.payload<GuestReportPrintDTO>(res) ?? null : null;
-      if (!data) {
+      const file = outcome.ok ? this.responseAdapter.payload<ReportPdfFile>(res) ?? null : null;
+      if (!file) {
         const message = outcome.message || this.translate.instant('guest-report.printFailed');
         if (isLimitMessage(message)) this.limitNote = message;
         else this.gSnack.error({ title: message });
         return;
       }
-      this.printData = data;
-      this.cdr.detectChanges();
-      window.print();
+      printReportPdf(file);
     } catch {
       if (!mustStop(this.destroyed, turn, this.turn, gen, this.generation)) this.gSnack.error({ title: this.translate.instant('guest-report.printFailed') });
     } finally {

@@ -1,7 +1,7 @@
-// guest-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/GuestReport' (api.yaml baseRoute api/main/GuestReport; 12 endpoint).
+// guest-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/GuestReport' (api.yaml baseRoute api/main/GuestReport; 13 endpoint).
 // Module CHỈ ĐỌC (R-15-14-1): KHÔNG create / edit / delete / import / searchPaged. THEO KHÁCH SẠN (A-83): KHÔNG có HotelId ở hàm nào — máy chủ suy từ vai trò.
 // Đọc (GetContext · GetPartners · 6 báo cáo · GetOrderRows · GetOrderDetail) qua pipe mặc định. Xuất (POST Export) lấy NGUYÊN phản hồi (blob) + lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối
-// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST Print — máy chủ ghi nhật ký TRƯỚC) qua mutation pipe (không retry).
+// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST PrintPdf — máy chủ ghi nhật ký TRƯỚC) qua mutation pipe (không retry).
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
@@ -15,6 +15,7 @@ import {
   GuestReportCancelPageDTO, GuestReportContextDTO, GuestReportGuestPageDTO, GuestReportOptionDTO, GuestReportOrderDetailDTO, GuestReportOrderPageDTO, GuestReportOrderRowDTO,
   GuestReportOutputCommand, GuestReportPaymentPageDTO, GuestReportPrintDTO, GuestReportServiceUsagePageDTO, GuestReportStayPageDTO,
 } from './guest-report.model';
+import type { ReportPdfFile } from '../../shared/report-pdf.util';
 
 @Injectable()
 export class GuestReportService extends BaseCrudService<GuestReportOrderRowDTO, GuestReportOutputCommand> {
@@ -72,5 +73,10 @@ export class GuestReportService extends BaseCrudService<GuestReportOrderRowDTO, 
   /** In (POST /Print, quyền Print): máy chủ ghi nhật ký TRƯỚC rồi trả đầu báo cáo + mọi dòng (≤ 2.000; PRINT_LIMIT). */
   printReport(cmd: GuestReportOutputCommand): Observable<ApiResponseData<GuestReportPrintDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<GuestReportPrintDTO>>(this.url + '/Print', cmd));
+  }
+
+  /** In ra PDF (POST /PrintPdf, quyền Print): máy chủ ghi nhật ký TRƯỚC, dựng ở Report Service rồi trả tệp trong phản hồi JSON; từ chối (PRINT_LIMIT · LOG_FAILED · dịch vụ báo cáo) ⇒ câu máy chủ. */
+  printPdf(cmd: GuestReportOutputCommand): Observable<ApiResponseData<ReportPdfFile>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<ReportPdfFile>>(this.url + '/PrintPdf', cmd));
   }
 }

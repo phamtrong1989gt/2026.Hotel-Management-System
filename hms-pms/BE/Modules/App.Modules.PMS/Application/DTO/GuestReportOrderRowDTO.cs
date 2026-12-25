@@ -39,6 +39,9 @@ public class GuestReportOrderRowDTO
     /// <summary>Dịch vụ khác.</summary>
     public decimal OtherServices { get; set; }
 
+    /// <summary>Tiền DV = Tiền phòng + Dịch vụ khác (review UX 2026-12-24 D12: màn và tệp Xuất chỉ hiện MỘT cột tiền dịch vụ; hai phần giữ lại để kiểm Tổng cộng).</summary>
+    public decimal ServiceAmount { get; set; }
+
     /// <summary>Giảm giá toàn đơn.</summary>
     public decimal Discount { get; set; }
 
@@ -61,5 +64,5 @@ public class GuestReportOrderRowDTO
     public bool HasTransactions { get; set; }
 
     /// <summary>Số đơn (hàng Tổng).</summary>
-    public int Count { get; set; }
+    public int? Count { get; set; }
 }

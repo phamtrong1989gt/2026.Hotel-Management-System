@@ -139,7 +139,7 @@ public sealed class GuestReportReportsTests : IDisposable
         (minibar.Items.Count, minibar.Mismatch, minibar.Note, minibar.RoomCode).Should().Be((2, (decimal?)1m, (string?)"khách gọi thêm", (string?)"103"));
         r.Data.Rows[0].Should().Match<App.Modules.PMS.Application.DTO.GuestReportServiceUsageRowDTO>(x => x.GuestName == "Nguyễn Văn A" && x.BookingReference == "BK-1" && x.RoomCode == "101");
         r.Data.Rows.Single(x => x.Total == -50_000m).GuestName.Should().Be("Người đặt BK-2");
-        r.Data.Rows.Single(x => x.Total == 600_000m).TransactionKind.Should().Be("Ghi lại");
+        r.Data.Rows.Single(x => x.Total == 600_000m).TransactionKind.Should().Be("Phần chia");
     }
 
     [Fact]
@@ -250,6 +250,7 @@ public sealed class GuestReportReportsTests : IDisposable
         (r2.RoomCharge, r2.Discount, r2.Total, r2.Paid, r2.Remaining, r2.RoomCodes, r2.Nights).Should().Be((650_000m, -50_000m, 600_000m, 200_000m, 400_000m, "102, Chưa xếp 1", (int?)4));   // EAL_OUT ngày 17 vẫn tính (cả đời đơn)
         var t = r.Data.Total!;
         (t.Count, t.Nights, t.RoomCharge, t.Total, t.Paid, t.Receivable, t.Remaining, t.PartnerDebtRemaining).Should().Be((2, (int?)6, 1_150_000m, 1_130_000m, 1_200_000m, 400_000m, -70_000m, 400_000m));
+        (r1.ServiceAmount, r2.ServiceAmount, t.ServiceAmount).Should().Be((530_000m, 650_000m, 1_180_000m), "D12: Tiền DV = Tiền phòng + Dịch vụ khác, hàng Tổng cộng dồn");
         r.Data.Header.Notes.Should().Contain(x => x.Contains("luỹ kế", StringComparison.Ordinal));
         _rig.BillCalls.Should().OnlyContain(x => x >= 1 && x <= 100);
     }

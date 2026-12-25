@@ -65,6 +65,7 @@ public sealed class GuestReportMathTests
             Tx(1, null, false, 0, -150_000m), Tx(1, null, false, 1, -100_000m), Tx(1, null, false, 2, 20_000m), Tx(1, null, false, 3, -60_000m),
         ]);
         (row.RoomCharge, row.OtherServices, row.Discount, row.Total, row.Paid, row.Receivable, row.Remaining).Should().Be((250_000m, 100_000m, -30_000m, 320_000m, 230_000m, 60_000m, 90_000m));
+        row.ServiceAmount.Should().Be(350_000m, "D12: Tiền DV = Tiền phòng + Dịch vụ khác (250.000 + 100.000)");
         GuestReportMath.OrderGroup(1, null, false, 2).Should().Be("Hoàn tiền");
     }
 
@@ -94,7 +95,7 @@ public sealed class GuestReportMathTests
     {
         GuestReportRules.TransactionKind(100, 1).Should().Be("Giao dịch đảo dấu");
         GuestReportRules.TransactionKind(100, 3).Should().Be("Đã huỷ");
-        GuestReportRules.TransactionKind(1, 3).Should().Be("Ghi lại");
+        GuestReportRules.TransactionKind(1, 3).Should().Be("Phần chia");
         GuestReportMath.Fold(" Phòng đơn ").Should().Be(GuestReportMath.Fold("PHONG DON"));
     }
 

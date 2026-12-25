@@ -115,7 +115,7 @@ export interface GuestReportServiceItemDTO { productName: string; quantity: numb
 export interface GuestReportServiceUsageRowDTO {
   id: number; dateSystem?: string | null; bookingReference?: string | null; roomCode?: string | null; guestName?: string | null; serviceCode?: string | null; serviceName?: string | null;
   serviceTypeName?: string | null; quantity?: number | null; price?: number | null; discount: number; netAmount: number; serviceCharge: number; tax: number; total: number; isNet?: boolean | null;
-  transactionKind?: string | null; mismatch?: number | null; note?: string | null; count: number; itemTotal?: number | null; createdUser: number; createdUserObject?: GuestReportUserDTO | null;
+  transactionKind?: string | null; mismatch?: number | null; note?: string | null; count: number | null; itemTotal?: number | null; createdUser: number; createdUserObject?: GuestReportUserDTO | null;
   createdUserName: string; items: GuestReportServiceItemDTO[];
 }
 /** F-15-17 — một dòng lệch (dải cảnh báo). */
@@ -142,8 +142,8 @@ export interface GuestReportPaymentPageDTO extends GuestReportPageDTO<GuestRepor
 /** F-15-19 — một đơn (hàng Tổng cùng kiểu). */
 export interface GuestReportOrderRowDTO {
   reservationId: number; bookingReference: string; orderStatus?: number | null; orderStatusLabel?: string | null; guestName?: string | null; partnerName?: string | null; roomCodes: string;
-  checkIn?: string | null; checkOut?: string | null; nights?: number | null; roomCharge: number; otherServices: number; discount: number; total: number; paid: number; receivable: number;
-  remaining: number; partnerDebtRemaining: number; hasTransactions: boolean; count: number;
+  checkIn?: string | null; checkOut?: string | null; nights?: number | null; roomCharge: number; otherServices: number; serviceAmount: number; discount: number; total: number; paid: number; receivable: number;
+  remaining: number; partnerDebtRemaining: number; hasTransactions: boolean; count: number | null;
 }
 /** F-15-19 — kết quả lần gọi đầu. */
 export interface GuestReportOrderPageDTO extends GuestReportPageDTO<GuestReportOrderRowDTO> { orderIds: number[]; }

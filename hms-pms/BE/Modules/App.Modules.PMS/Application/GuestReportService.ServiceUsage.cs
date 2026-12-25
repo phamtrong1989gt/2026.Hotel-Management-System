@@ -64,7 +64,8 @@ public partial class GuestReportService
                         string.Join(",", result.Mismatches.Select(x => x.TransactionId)), await _hotelContext.GetHotelIdAsync(token), UsageFilterText(query, from, to));   // bộ lọc chỉ mã + cờ (R-15-17-38)
             }
 
-            result.Header = await HeaderAsync(EGuestReportKind.ServiceUsage, UsageFilterText(query, from, to), systemDate, dataAt, mark, token);
+            result.Header = await HeaderAsync(EGuestReportKind.ServiceUsage, UsageFilterText(query, from, to), systemDate, dataAt, mark, token,
+                await UsageShownTextAsync(query, from, to, token));
             if (result.HasSystemDay)
                 result.Header.Notes.Add(GuestReportRules.MsgProvisional(systemDate));
             return APIResponseWith<GuestReportServiceUsagePageDTO>.StatusOk(result);

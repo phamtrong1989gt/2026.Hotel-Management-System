@@ -31,6 +31,7 @@ public sealed class GuestReportOutputTests : IDisposable
         var rows = req.Exported.Cast<GuestReportServiceUsageRowDTO>().ToList();
         rows.Select(x => x.ServiceName).Should().Equal("DV " + _rig.SvcRoom, "DV " + _rig.SvcMinibar, "  · Coca", "  · Nước suối", GuestReportRules.LabelTotal);
         rows.Should().OnlyContain(x => x.Note == null);
+        rows.Where(x => x.ServiceName!.StartsWith("  · ")).Should().OnlyContain(x => x.Discount == null && x.NetAmount == null && x.ServiceCharge == null && x.Tax == null && x.Total == null, "dòng con sản phẩm để trống các ô tiền, không ghi số 0");
         rows[^1].Should().Match<GuestReportServiceUsageRowDTO>(x => x.Count == 2 && x.Total == 530_000m && x.Mismatch == 1m);
         _rig.Logs().Should().Be(1);
     }

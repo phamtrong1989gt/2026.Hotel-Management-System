@@ -35,12 +35,8 @@
       "Header": "Số đêm (theo lịch)"
     },
     {
-      "PropertyName": "RoomCharge",
-      "Header": "Tiền phòng (luỹ kế)"
-    },
-    {
-      "PropertyName": "OtherServices",
-      "Header": "Dịch vụ khác (luỹ kế)"
+      "PropertyName": "ServiceAmount",
+      "Header": "Tiền DV (luỹ kế)"
     },
     {
       "PropertyName": "Discount",

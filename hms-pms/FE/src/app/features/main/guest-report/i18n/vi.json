@@ -35,7 +35,6 @@
     "notViewed": "Chọn bộ lọc rồi bấm Xem",
     "empty": "Không có dữ liệu trong khoảng đã chọn",
     "loadFailed": "Lỗi tính báo cáo, vui lòng thử lại.",
-    "exporting": "Đang xuất Excel…",
     "exportFailed": "Không xuất được tệp, vui lòng thử lại.",
     "printFailed": "Không in được, vui lòng thử lại.",
     "printTitle": "Bản in",
@@ -63,7 +62,8 @@
     "block": {
       "notViewed": "Bấm Xem trước khi Xuất / In",
       "failed": "Lần chạy gần nhất lỗi — chạy lại trước khi Xuất / In",
-      "running": "Đang xử lý…"
+      "running": "Đang xử lý…",
+      "changed": "Bộ lọc đã đổi — bấm Xem để cập nhật"
     },
     "col": {
       "nationality": "Quốc tịch",
@@ -125,12 +125,11 @@
       "roomCodes": "Số phòng",
       "checkIn": "Ngày nhận",
       "checkOut": "Ngày trả",
-      "roomCharge": "Tiền phòng",
-      "otherServices": "Dịch vụ khác",
+      "serviceAmount": "Tiền DV",
       "paid": "Đã thanh toán",
       "remaining": "Còn lại",
       "partnerDebtRemaining": "Công nợ đối tác còn lại",
-      "actions": "Tác vụ",
+      "actions": "Hành động",
       "txCode": "Mã giao dịch",
       "group": "Nhóm",
       "storedAmount": "Số tiền (giữ dấu lưu)",
@@ -205,8 +204,8 @@
       "status": "Trạng thái đơn",
       "statuses": {
         "0": "Tất cả",
-        "1": "Đang ở",
-        "2": "Đã trả phòng"
+        "1": "In-house",
+        "2": "Checked out"
       },
       "partners": "Đối tác",
       "partnerSearch": "Tìm đối tác…",

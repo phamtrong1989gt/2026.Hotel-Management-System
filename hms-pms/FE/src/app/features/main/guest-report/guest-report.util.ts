@@ -15,7 +15,7 @@ export type GuestReportFilterError = 'DATE_REQUIRED' | 'DATE_ORDER' | 'DATE_AFTE
 export type GuestReportViewBlock = 'noRole' | 'loadingContext' | 'noContext' | 'noSystemDate' | 'filter' | 'running';
 
 /** Lý do khoá Xuất / In. */
-export type GuestReportOutputBlock = 'notViewed' | 'failed' | 'running';
+export type GuestReportOutputBlock = 'notViewed' | 'failed' | 'running' | 'changed';
 
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 const MS_PER_DAY = 86_400_000;
@@ -121,12 +121,34 @@ export function viewBlock(state: {
 }
 
 /** Hàm làm gì: lý do khoá Xuất / In: chưa chạy, lần chạy gần nhất lỗi, đang xử lý. Bảng rỗng KHÔNG khoá. */
-export function outputBlock(viewed: boolean, failed: boolean, running: boolean): GuestReportOutputBlock | null {
+export function outputBlock(viewed: boolean, failed: boolean, running: boolean, filterChanged = false): GuestReportOutputBlock | null {
   if (!viewed) return 'notViewed';
   if (failed) return 'failed';
   if (running) return 'running';
+  if (filterChanged) return 'changed';
   return null;
 }
+
+/**
+ * Hàm làm gì: bộ lọc đang chỉnh có KHÁC bộ lọc của lần Xem gần nhất không (review UX 2026-12-24 S8) — khác ⇒ khoá Xuất / In và nhắc «bấm Xem để cập nhật», vì tệp xuất / bản in LUÔN theo bộ lọc đã Xem (lessons #14)
+ * nên nếu để mở thì người dùng tưởng tệp theo ô đang thấy. So theo GIÁ TRỊ: chuỗi cắt khoảng trắng đầu / cuối, trống = null = undefined = false, mảng không phân biệt thứ tự.
+ * Tham số: `applied` bộ lọc đã Xem (null ⇒ chưa Xem ⇒ không «đổi»), `current` bộ lọc đang chỉnh. Trả về: true nếu có ô khác. Tác dụng phụ: không.
+ */
+export function filtersDiffer(applied: object | null | undefined, current: object): boolean {
+  if (!applied) return false;
+  const norm = (v: unknown): string => {
+    if (v == null || v === false) return '';
+    if (Array.isArray(v)) return v.map(String).sort().join(',');
+    return typeof v === 'string' ? v.trim() : String(v);
+  };
+  const a = applied as Record<string, unknown>;
+  const c = current as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(a), ...Object.keys(c)])) {
+    if (norm(a[key]) !== norm(c[key])) return true;
+  }
+  return false;
+}
+
 
 /** Ghi một giá trị vào tham số GET (null / chuỗi trống ⇒ không gửi). */
 function put(q: Record<string, unknown>, key: string, value: unknown): void {

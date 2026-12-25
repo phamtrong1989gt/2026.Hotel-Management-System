@@ -32,10 +32,9 @@
     "slow": "The report is still being calculated, please wait…",
     "noSystemDate": "The hotel has no system date yet",
     "contextFailed": "Could not load the hotel filters, please retry.",
-    "notViewed": "Choose the filter then press View",
+    "notViewed": "Choose the filters then click View",
     "empty": "No data in the selected range",
     "loadFailed": "The report could not be computed, please try again.",
-    "exporting": "Exporting…",
     "exportFailed": "Could not export the file, please try again.",
     "printFailed": "Print failed, please retry.",
     "printTitle": "Printout",
@@ -63,7 +62,8 @@
     "block": {
       "notViewed": "Press View before Export / Print",
       "failed": "The last run failed — run again first",
-      "running": "Processing…"
+      "running": "Processing…",
+      "changed": "Filters changed — click View to refresh"
     },
     "col": {
       "nationality": "Nationality",
@@ -125,8 +125,7 @@
       "roomCodes": "Rooms",
       "checkIn": "Check-in",
       "checkOut": "Check-out",
-      "roomCharge": "Room charge",
-      "otherServices": "Other services",
+      "serviceAmount": "Service amount",
       "paid": "Paid",
       "remaining": "Remaining",
       "partnerDebtRemaining": "Partner debt outstanding",
@@ -205,7 +204,7 @@
       "status": "Reservation status",
       "statuses": {
         "0": "All",
-        "1": "In house",
+        "1": "In-house",
         "2": "Checked out"
       },
       "partners": "Partners",

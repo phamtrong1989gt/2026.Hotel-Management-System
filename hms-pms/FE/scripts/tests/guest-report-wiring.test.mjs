@@ -29,7 +29,7 @@ const camel = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Thuộc tính public (có get) của một lớp C# — chỉ của CHÍNH lớp (không lớp cha); `withBase` ⇒ cộng lớp cha GuestReport* cùng thư mục. */
 function csProps(rel, withBase = false) {
-  const text = beFile(rel);
+  const text = beFile(rel).replace(/\[[\w.]*JsonIgnore\]\s*public[^\n]+\n/g, '');
   const props = [...text.matchAll(/public\s+[\w<>?,\s[\]]+?\s+(\w+)\s*\{\s*get;/g), ...text.matchAll(/public\s+[\w<>?,\s[\]]+?\s+(\w+)\s*=>/g)].map((x) => camel(x[1]));
   const base = /class\s+\w+(?:<[^>]+>)?\s*:\s*(GuestReport\w+)/.exec(text);
   if (withBase && base) props.push(...csProps(join(rel.split(/[\\/]/).slice(0, -1).join('/'), `${base[1]}.cs`), true));
@@ -57,20 +57,21 @@ const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 
 const get = (o, key) => key.split('.').reduce((a, k) => (a && typeof a === 'object' ? a[k] : undefined), o);
 const controller = () => beFile(join('Controllers', 'GuestReportController.cs'));
 
-test('service ↔ api.yaml + controller: đủ 12 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
+test('service ↔ api.yaml + controller: đủ 13 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
   const svc = src('guest-report.service.ts');
   const api = readFileSync(join(SPEC, 'api.yaml'), 'utf8');
   const actions = [...api.matchAll(/- action: (\w+)/g)].map((x) => x[1]);
-  assert.equal(actions.length, 12);
+  assert.equal(actions.length, 13);
   const ctl = controller();
   for (const a of actions) {
     assert.match(ctl, new RegExp(`\\[Http(?:Get|Post)\\("${a}"\\)\\]`), `controller thiếu ${a}`);
     if (a === 'GetPartners') assert.match(svc, /url \+ '\/GetPartners'/);
-    else if (a === 'Export' || a === 'Print') assert.match(svc, new RegExp(`'/${a}'`), a);
+    else if (a === 'Export' || a === 'Print' || a === 'PrintPdf') assert.match(svc, new RegExp(`'/${a}'`), a);
     else assert.match(svc, new RegExp(`this\\.read\\('/${a}'`), `service thiếu ${a}`);
   }
   assert.match(svc, /\/Export', cmd, \{ responseType: 'blob', observe: 'response', context: new HttpContext\(\)\.set\(RAW_ERROR, true\) \}/);
   assert.match(svc, /applyMutationPipe\(this\.http\.post<ApiResponseData<GuestReportPrintDTO>>\(this\.url \+ '\/Print'/);
+  assert.match(svc, /applyMutationPipe\(this\.http\.post<ApiResponseData<ReportPdfFile>>\(this\.url \+ '\/PrintPdf'/);
   assert.match(svc, /'\/api\/main\/GuestReport'/);
   assert.doesNotMatch(svc, /\b(create|edit|update|delete|remove|import)\w*\(/i);
   assert.doesNotMatch(svc, /hotelId/i, 'HotelId KHÔNG do client gửi (A-83)');
@@ -199,7 +200,8 @@ test('chạy: mở màn KHÔNG tự chạy; Xem chụp bộ lọc; Xuất / In d
   assert.equal([...base.matchAll(/buildOutputCommand\(this\.kind, this\.applied\)/g)].length, 2, 'Xuất + In');
   assert.match(base, /mustStop\(this\.destroyed, turn, this\.turn, gen, this\.generation\)/);
   assert.match(base, /GUEST_REPORT_SLOW_MS/);
-  assert.match(base, /window\.print\(\)/);
+  assert.match(base, /printPdf\(buildOutputCommand\(this\.kind, this\.applied\)\)[\s\S]*?printReportPdf\(file\)/);
+  assert.doesNotMatch(base, /window\.print\(\);/);
   for (const page of ['guests/guest-report-guests', 'cancel/guest-report-cancel', 'stay/guest-report-stay', 'service-usage/guest-report-service-usage', 'payments/guest-report-payments', 'orders/guest-report-orders']) {
     const t = src(`${page}.component.ts`);
     assert.doesNotMatch(t, /this\.view\(\)/, `${page}: không tự chạy`);
@@ -265,7 +267,9 @@ test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình d
     const t = code(raw);
     assert.doesNotMatch(t, /window\.open\(|innerHTML|bypassSecurityTrust|localStorage|sessionStorage|\beval\(/, file);
     assert.doesNotMatch(t, /echarts|chart\.js|ng2-charts|ngx-charts/i, file);
-    assert.doesNotMatch(t, /styleUrls?:|styles:\s*\[/, `${file}: không CSS riêng`);
+    // Đợt 6 (dev duyệt 2026-12-09): DUY NHẤT thanh lọc dùng một tệp CSS chung `report-filter.scss` (hàng ô rộng theo nội dung); màn khác vẫn không CSS riêng.
+    const allowed = /guest-report-toolbar\.component\.ts$/.test(file) ? t.replace("styleUrl: '../../report-filter/report-filter.scss',", '') : t;
+    assert.doesNotMatch(allowed, /styleUrls?:|styles:\s*\[/, `${file}: không CSS riêng`);
     assert.doesNotMatch(raw, /\$\{\{|TODO|FIXME|scriptssql|\{\{\s*\}\}/, `${file}: chỗ giữ chỗ lạc`);
   }
   assert.doesNotMatch(src('guests/guest-report-guests.component.html'), /fullName|guestName/i);

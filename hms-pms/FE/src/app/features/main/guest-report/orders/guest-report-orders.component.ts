@@ -143,7 +143,7 @@ export class GuestReportOrdersComponent extends GuestReportPageBase<GuestReportO
   /** M7 hộp chi tiết một đơn (dialog-fullscreen, chỉ đọc) — cùng mốc đọc của lần Xem. */
   openDetail(row: GuestReportOrderRowDTO): void {
     if (!this.canOpen(row)) return;
-    this.openEditDialogAny(GuestReportOrderDetailComponent, { reservationId: row.reservationId, bookingReference: row.bookingReference, readMark: this.readMark }, 'dialog-fullscreen', () => undefined);
+    this.openEditDialogAny(GuestReportOrderDetailComponent, { reservationId: row.reservationId, bookingReference: row.bookingReference, readMark: this.readMark }, 'dialog-fullscreen', () => undefined, undefined, { disableClose: false });
   }
 
   /** Nút «Mở Folio» hiện không: có quyền Folio/Index (module KHÁC — khoá đọc từ danh mục quyền; chưa seed ⇒ ẩn — FAIL-CLOSED, DEV CHỐT 8). */

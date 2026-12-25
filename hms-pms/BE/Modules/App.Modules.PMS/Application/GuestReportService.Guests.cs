@@ -73,7 +73,8 @@ public partial class GuestReportService
         var classes = classIds.Count == 0 ? [] : (await _guestClasses.GetAllAsync(x => classIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => (x.Name, Highlighted: x.IsHighlighted));
 
         var (rows, total, summary) = GuestReportMath.GuestRows(guests, nationalities, classes, query.ViewMode, stays.Count - staysWithGuest.Count);
-        var header = await HeaderAsync(EGuestReportKind.GuestsByNationality, RangeText(query, from, to), systemDate, dataAt, null, ct);
+        var header = await HeaderAsync(EGuestReportKind.GuestsByNationality, RangeText(query, from, to), systemDate, dataAt, null, ct,
+            $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Xem theo: {(query.ViewMode == 1 ? "Theo hạng khách" : "Theo quốc tịch")}");
         var hasD = from <= systemDate && systemDate <= to;
         if (hasD)
             header.Notes.Add(GuestReportRules.MsgProvisional(systemDate));

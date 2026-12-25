@@ -38,4 +38,13 @@ public sealed class GuestReportWiringTests
         File.Exists(path).Should().BeTrue(path);
         File.ReadAllText(path).Should().NotContain("\"Note\"", "Ghi chú KHÔNG xuất (OQ-M15-043)").And.NotContain("FullName").And.NotContain("Phone");
     }
+
+    /// <summary>D12 (review UX 2026-12-24): tệp Xuất «Theo đơn» có MỘT cột «Tiền DV» như màn — không còn hai cột Tiền phòng / Dịch vụ khác.</summary>
+    [Fact]
+    public void TepXuatTheoDon_MotCotTienDv_KhopMan()
+    {
+        var text = File.ReadAllText(Path.Combine(RepoPaths.Api, "Export", "GuestReport", "Orders", "export.json"));
+        text.Should().Contain("\"PropertyName\": \"ServiceAmount\"").And.Contain("Tiền DV (luỹ kế)");
+        text.Should().NotContain("\"PropertyName\": \"RoomCharge\"").And.NotContain("\"PropertyName\": \"OtherServices\"");
+    }
 }
