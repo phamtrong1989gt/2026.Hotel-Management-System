@@ -29,6 +29,7 @@
 | 14 | Có / không bằng CHỮ, không biểu tượng ✓ ✗ (hộp chỉ đọc nhiều nhóm); «không có» tô mờ | luật lõi `detail-dialog` (dev bác ✓/✗ ở hộp «Xem camera», 2026-10-21) | đạt — xem mục 3 dòng 5 |
 | 15 | «tự review test đi để đóng» | dev 2026-12-15 | đạt — kiểm nêu ở mục 7 |
 | 16 | «chốt UI, dựng hộp khả năng thật đi» (sau báo cáo bản mẫu nêu hai điểm lệch luật và UI-09-04-17…19) | dev 2026-12-15 (vòng mẫu-4) | đạt (hộp thật dựng đúng bản mẫu; xem mục 8b, 9) |
+| 17 | Đợt review UX độc lập: bỏ cột «Hỗ trợ kiểm tra kết nối» khỏi hộp «Bảng khả năng» (người dùng không cần); trạng thái dùng chữ chung «Sử dụng / Ngừng sử dụng» | dev 2026-12-24 (chốt review UX S1, D13) | đạt — FE bỏ ô, cờ vẫn nhận từ API; chữ trong i18n vi/en |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã đọc mã: `ct-field/ct-field-label-help` (ⓘ cạnh nhãn `labelTooltip`; icon cuối ô `suffixIcon` chỉ cho trạng thái «khoá khi sửa»). Các ví dụ còn lại ở mục 2 (`form/form-group-card`, `form/form-group-grid`, `table/simple-table-rows`, `cards/cards-note`) đã kiểm `ls` có thật, **chưa chụp trang doc-v3** — khối bảng ô nhập dựng theo hộp «Nguồn tra cứu mã số thuế» (EInvoice #41, dev đã chốt, cùng trang này) là mẫu sống trong chính ứng dụng.

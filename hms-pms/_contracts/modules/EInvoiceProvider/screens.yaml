@@ -55,7 +55,7 @@ screens:
       - kind: detail
         title: "Bộ chuyển đổi đã cài"
         nodes:
-          - [ { field: providerCode }, { field: capabilities }, { field: supportsConnectionTest }, { field: keys } ]
+          - [ { field: providerCode }, { field: capabilities }, { field: keys } ]   # review UX 2026-12-24 S1: bỏ ô «Hỗ trợ kiểm tra kết nối» (người dùng không cần; FE vẫn nhận cờ từ API nhưng không hiện)
 
   # ─── M2: Hộp cấu hình (dialog-lg, một hộp thêm + sửa) ──────────────────────
   # Đầu hộp: tiêu đề «Thêm cấu hình nhà cung cấp» / «Sửa cấu hình [mã] · [Mẫu số] [Ký hiệu]», nút Lịch sử khi sửa. Dải thông tin khi dòng đã dùng.

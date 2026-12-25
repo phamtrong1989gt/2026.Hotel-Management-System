@@ -79,11 +79,10 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   ];
   readonly trackConfig = (_index: number, row: EInvoiceProviderConfigDTO): number => row.id;
 
-  /** Bốn cột chỉ xem của bộ chuyển đổi + nút «Xem khả năng»; hai cột chữ dài để xuống dòng (không `ellipsis`). */
+  /** Các cột chỉ xem của bộ chuyển đổi (dev 2026-12-24 chốt review UX S1: bỏ cột «Hỗ trợ thử kết nối» — module không có nút thử kết nối) + nút «Xem khả năng»; hai cột chữ dài để xuống dòng (không `ellipsis`). */
   readonly adapterColumns: readonly SimpleTableColumn<EInvoiceProviderAdapterDTO>[] = [
     { key: 'providerCode', label: 'einvoice-provider.providerCode', width: '10rem' },
     { key: 'issueMode', label: 'einvoice-provider.issueMode', value: (a) => capabilityText(a, '1') },
-    { key: 'supportsConnectionTest', label: 'einvoice-provider.connectionTest', width: '9rem' },
     { key: 'viewIssued', label: 'einvoice-provider.viewIssued', value: (a) => capabilityText(a, '20') },
     { key: 'keyCount', label: 'einvoice-provider.keyCount', width: '8rem', type: 'number', decimals: 0, value: (a) => a.keys.length },
     { key: 'action', label: 'base.action', width: '10rem', align: 'center' },

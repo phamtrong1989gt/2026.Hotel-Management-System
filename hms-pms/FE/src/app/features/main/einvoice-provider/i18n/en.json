@@ -13,8 +13,8 @@
     "apiEndpoint": "Service address",
     "apiUsername": "User name",
     "apiSecret": "Secret",
-    "isActive": "Active",
-    "isActive-label": "Active",
+    "isActive": "In use",
+    "isActive-label": "In use",
     "usedCount": "Used by invoices",
     "maxLinesPerInvoice": "Maximum lines per invoice",
     "maxOrdersPerInvoice": "Maximum orders per invoice",
@@ -55,7 +55,7 @@
       "effective": "In effect",
       "pending": "Not yet in effect",
       "closed": "Closed",
-      "off": "Off"
+      "off": "Out of use"
     },
     "createTitle": "Add provider configuration",
     "editTitle": "Edit configuration {{provider}} · {{template}} {{series}}",

@@ -28,8 +28,8 @@ screens:
     columns:
       - { field: taxRate, cell: text, sticky: true, width: 130 }
       - { field: taxRateType, cell: category, key: taxRateTypes }   # pill XÁM kèm icon (cellPill + textKey; chữ dịch lúc vẽ), bề rộng do lõi tính
-      - { field: createdDate, cell: dateTime, width: 170 }
-      - { field: updatedDate, cell: dateTime, width: 170 }
+      - { field: createdDate, cell: dateTime, hidden: true, width: 170 }
+      - { field: updatedDate, cell: dateTime, hidden: true, width: 170 }
     filters: []
     rowActions: [edit]
 

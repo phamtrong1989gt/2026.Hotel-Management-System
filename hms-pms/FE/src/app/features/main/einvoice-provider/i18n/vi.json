@@ -13,8 +13,8 @@
     "apiEndpoint": "Địa chỉ kết nối",
     "apiUsername": "Tên đăng nhập",
     "apiSecret": "Khoá",
-    "isActive": "Đang hoạt động",
-    "isActive-label": "Đang hoạt động",
+    "isActive": "Sử dụng",
+    "isActive-label": "Sử dụng",
     "usedCount": "Đã dùng bởi hoá đơn",
     "maxLinesPerInvoice": "Số dòng tối đa mỗi hoá đơn",
     "maxOrdersPerInvoice": "Số đơn tối đa mỗi hoá đơn",
@@ -55,7 +55,7 @@
       "effective": "Đang hiệu lực",
       "pending": "Chưa hiệu lực",
       "closed": "Đã đóng",
-      "off": "Tắt"
+      "off": "Ngừng sử dụng"
     },
     "createTitle": "Thêm cấu hình nhà cung cấp",
     "editTitle": "Sửa cấu hình {{provider}} · {{template}} {{series}}",

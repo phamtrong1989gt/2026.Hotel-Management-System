@@ -135,7 +135,6 @@
           } @else {
             <g-simple-table [columns]="adapterColumns" [rows]="adapters" [trackBy]="trackAdapter" caption="einvoice-provider.cardAdapters" emptyText="einvoice-provider.adaptersEmpty" dense fixed>
               <ng-template gSimpleCell="providerCode" let-row><span class="g-text--strong">{{ row.providerCode }}</span></ng-template>
-              <ng-template gSimpleCell="supportsConnectionTest" let-row>{{ (row.supportsConnectionTest ? 'einvoice-provider.yes' : 'einvoice-provider.no') | translate }}</ng-template>
               <ng-template gSimpleCell="action" let-row>
                 <g-button type="text" size="sm" icon="fact_check" (click)="openCapabilities(row)">{{ 'einvoice-provider.viewCapabilities' | translate }}</g-button>
               </ng-template>
