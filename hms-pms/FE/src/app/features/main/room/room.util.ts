@@ -432,3 +432,53 @@ export function roomContextEffect(
     clearCatalogSelection: hotelChanged,
   };
 }
+
+// ── Ô LỌC KHU VỰC / TẦNG / LOẠI PHÒNG NẠP SẴN (dev 2026-12-24 chốt review UX S7) ─────────────────────────
+
+/** Một mục của ô lọc chọn sẵn danh sách: Id + nhãn hiện (chỉ tên; tầng trùng tên thì «Khu · Tầng»). */
+export interface FilterOption { id: number; name: string; }
+
+/** Trần số mục mỗi lần tra của máy chủ (BE RoomService.MaxOptions = 20): danh sách ĐẦY cỡ trần có thể đã bị cắt. */
+export const ROOM_FILTER_LOOKUP_CAP = 20;
+
+/** Danh sách tra cứu có thể đã bị máy chủ cắt không? Đầy cỡ trần (`count >= cap`) ⇒ không chắc đã đủ ⇒ ô lọc giữ lối tìm theo chữ (select-api). Trả về: true khi có thể bị cắt. */
+export function lookupMayBeTruncated(count: number, cap: number): boolean {
+  return count >= cap;
+}
+
+/** Kiểu của ba ô lọc Khu vực / Tầng / Loại phòng: true = select-api (gõ để tìm), false = chọn sẵn danh sách đã nạp. */
+export interface FilterModes { zoneApi: boolean; floorApi: boolean; roomTypeApi: boolean; }
+
+/**
+ * Chọn kiểu cho ba ô lọc từ số mục máy chủ trả (review R12-H, 2026-12-24). Mỗi danh sách ĐẦY cỡ trần ⇒ có thể bị cắt ⇒ ô đó về select-api để không giấu mục nào.
+ * Riêng ô Tầng: tầng được nạp THEO TỪNG khu vực của danh sách khu vực, nên danh sách khu vực bị cắt thì tầng của các khu vực bị cắt cũng thiếu ⇒ ô Tầng về select-api theo cả Khu vực lẫn từng danh sách tầng.
+ * Tham số: `zoneCount` số khu vực; `floorCounts` số tầng của MỖI khu vực; `roomTypeCount` số loại phòng; `cap` trần của máy chủ (mặc định `ROOM_FILTER_LOOKUP_CAP`). Trả về: kiểu của ba ô.
+ */
+export function filterModesOf(zoneCount: number, floorCounts: readonly number[], roomTypeCount: number, cap: number = ROOM_FILTER_LOOKUP_CAP): FilterModes {
+  const zoneApi = lookupMayBeTruncated(zoneCount, cap);
+  return {
+    zoneApi,
+    floorApi: zoneApi || floorCounts.some((count) => lookupMayBeTruncated(count, cap)),
+    roomTypeApi: lookupMayBeTruncated(roomTypeCount, cap),
+  };
+}
+
+/** Mục `{ id, name }` của ô lọc từ danh sách rút gọn (khu vực / loại phòng): nhãn chỉ TÊN (không kèm mã). Phần tử lạ bị bỏ (xem `optionsOf`). */
+export function filterOptionsOf<T extends { id: number; code: string; name: string; displayName: string }>(payload: unknown): FilterOption[] {
+  return optionsOf<T>(payload).map((x) => ({ id: x.id, name: x.name || x.code }));
+}
+
+/**
+ * Mục của ô lọc Tầng từ tầng của MỌI khu vực: nhãn là TÊN tầng; hai tầng TRÙNG TÊN (không phân biệt hoa thường) ở các khu vực khác nhau ⇒ cả hai hiện «<Khu> · <Tầng>» để phân biệt.
+ * Thứ tự: theo khu vực (như danh sách khu vực) rồi theo thứ tự máy chủ trả. Tham số: `zones` khu vực (đã sắp); `floorsByZone` mảng tầng cùng chỉ số với `zones`. Trả về: mục `{ id, name }`.
+ */
+export function floorFilterOptionsOf(zones: readonly FilterOption[], floorsByZone: readonly (readonly { id: number; name: string }[])[]): FilterOption[] {
+  const norm = (x: string): string => x.trim().toLowerCase();
+  const count = new Map<string, number>();
+  for (const floors of floorsByZone) for (const f of floors) count.set(norm(f.name), (count.get(norm(f.name)) ?? 0) + 1);
+  const out: FilterOption[] = [];
+  floorsByZone.forEach((floors, i) => {
+    for (const f of floors) out.push({ id: f.id, name: (count.get(norm(f.name)) ?? 0) > 1 && zones[i] ? `${zones[i].name} · ${f.name}` : f.name });
+  });
+  return out;
+}

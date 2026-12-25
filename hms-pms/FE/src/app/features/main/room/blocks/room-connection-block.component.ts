@@ -62,6 +62,8 @@ export class RoomConnectionBlockComponent {
   /** Lần tải gần nhất lỗi (phong bì lỗi / lỗi mạng) — hiện câu «Không tải được» kèm «Thử lại». */
   readonly failed = signal(false);
   readonly columns = CONNECTION_COLUMNS;
+  /** Khoá theo dõi dòng của bảng (mặc định của bảng là số thứ tự): Id phòng bên kia. */
+  readonly trackRow = (_index: number, row: RoomConnectionDTO): number => row.otherRoomId;
 
   /** Lần tải đang bay (huỷ khi có lần mới / rời hộp). */
   private loadSub?: Subscription;

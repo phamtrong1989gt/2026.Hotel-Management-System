@@ -46,7 +46,7 @@
     "emptyNoZone": "Hãy tạo khu vực loại Hotel trước, rồi quay lại thêm phòng.",
     "emptyFiltered": "Không có phòng nào khớp bộ lọc.",
     "emptyAdd": "Thêm phòng",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phòng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
@@ -57,7 +57,7 @@
       "noRoomType": "Khách sạn chưa có loại phòng đang sử dụng; hãy tạo loại phòng trước khi tạo phòng.",
       "childAfterSave": "Lưu phòng xong, bấm Sửa để thêm phòng thông nhau và ghi chú nâng cao."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
     "lockRoom": "Khoá phòng",
     "bulkChangeType": "Đổi loại phòng",
     "bulkAssignNote": "Gán ghi chú nâng cao",
@@ -137,6 +137,10 @@
       "colVerdict": "Kết quả",
       "colDetail": "Chi tiết",
       "ack": "Tôi đã đọc {{n}} cảnh báo",
+      "ackRequired": "Hãy bật xác nhận đã đọc cảnh báo để chạy",
+      "lockLoading": "Đang kiểm tra các phòng đã chọn, vui lòng đợi",
+      "lockFailed": "Chưa kiểm tra được các phòng đã chọn — bấm «Thử lại» ở bảng kết quả",
+      "lockAllBlocked": "Mọi phòng đã chọn đều bị chặn nên không có phòng nào chạy được",
       "cancel": "Đóng",
       "run": "Xác nhận và chạy"
     },
@@ -190,7 +194,7 @@
     "confirm": {
       "more": "… và {{n}} phòng khác",
       "delete": {
-        "message": "Xóa phòng '{{code}}'? Phòng chưa có đơn, khoá hay giao dịch nào; xóa kèm các liên kết phòng thông nhau và ghi chú gắn phòng. Mã dùng lại được."
+        "message": "Xoá phòng '{{code}}'? Phòng chưa có đơn, khoá hay giao dịch nào; xoá kèm các liên kết phòng thông nhau và ghi chú gắn phòng. Mã dùng lại được."
       },
       "blocked": {
         "title": "Không lưu được phòng '{{code}}'",
@@ -215,7 +219,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm và sửa các phòng của khách sạn đang làm việc. Mỗi phòng thuộc một khu vực, một tầng và một loại phòng; Thứ tự quyết định thứ tự hiện phòng.\nTìm theo mã, khu vực, tầng, loại phòng hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Dùng «Tạo theo dải» hoặc «Nhập Excel» để dựng nhiều phòng một lần; «Xuất Excel» tải danh sách theo bộ lọc.\nChọn các dòng trong trang để đổi loại phòng, gán ghi chú nâng cao hoặc ngừng sử dụng. Đổi loại và ngừng sử dụng có thể bị cổng đặt phòng chặn hoặc cảnh báo — hộp nêu rõ từng phòng.\nTrong hộp Sửa còn có phòng thông nhau và ghi chú nâng cao của phòng, mỗi thao tác lưu riêng. Chỉ xóa được phòng chưa có tham chiếu; nếu còn, hãy chuyển phòng sang Ngừng sử dụng.",
+    "helpBody": "Xem, tìm, thêm và sửa các phòng của khách sạn đang làm việc. Mỗi phòng thuộc một khu vực, một tầng và một loại phòng; Thứ tự quyết định thứ tự hiện phòng.\nTìm theo mã, khu vực, tầng, loại phòng hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Dùng «Tạo theo dải» hoặc «Nhập Excel» để dựng nhiều phòng một lần; «Xuất Excel» tải danh sách theo bộ lọc.\nChọn các dòng trong trang để đổi loại phòng, gán ghi chú nâng cao hoặc ngừng sử dụng. Đổi loại và ngừng sử dụng có thể bị cổng đặt phòng chặn hoặc cảnh báo — hộp nêu rõ từng phòng.\nTrong hộp Sửa còn có phòng thông nhau và ghi chú nâng cao của phòng, mỗi thao tác lưu riêng. Chỉ xoá được phòng chưa có tham chiếu; nếu còn, hãy chuyển phòng sang Ngừng sử dụng.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá / chạy hàng loạt cho phòng của khách sạn cũ)."
   }
 }

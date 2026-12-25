@@ -11,22 +11,25 @@
 
 import { Component, DestroyRef, Injector, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subscription, firstValueFrom, takeWhile } from 'rxjs';
+import { EMPTY, Observable, Subscription, firstValueFrom, forkJoin, map, of, switchMap, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, pageBtn, editRow, rowBtn, bulkBtn, exportSelectedBulk,
-  cellName, cellText, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
+  cellBoolPillPreset, cellName, cellText, cellCategory, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import type { FindDef } from '@ui/table/g-cell-find/find.model';
 import { createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
-import { ROOM_GATE_KIND, ROOM_HOUSEKEEPING_ICONS, ROOM_PAGE_SIZE, ROOM_TYPE_FILTER_API, ROOM_ZONE_FILTER_API, RoomDTO } from './room.model';
+import { ROOM_GATE_KIND, ROOM_HOUSEKEEPING_ICONS, ROOM_PAGE_SIZE, ROOM_TYPE_FILTER_API, ROOM_ZONE_FILTER_API, RoomDTO, RoomFloorOptionDTO, RoomTypeOptionDTO, RoomZoneOptionDTO } from './room.model';
 import { RoomService } from './room.service';
-import { floorFilterApi, gateItemsOf, gateLines, isBatchSizeOk, optionsOf, roomIdsOf, summarizeGate, zoneIdFromFilter } from './room.util';
+import {
+  FilterOption, filterModesOf, filterOptionsOf, floorFilterApi, floorFilterOptionsOf, gateItemsOf, gateLines, isBatchSizeOk, optionsOf, roomIdsOf, summarizeGate, zoneIdFromFilter,
+} from './room.util';
 import { RoomEditComponent } from './edit/room-edit.component';
 import { RoomRangeComponent } from './range/room-range.component';
 import { RoomBulkComponent } from './bulk/room-bulk.component';
@@ -57,16 +60,17 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
     colStt(),
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai CODE-LEN thấp: dùng mặc định «chưa biết độ dài» = 190px (cùng Zone / Floor / Service). Ghim (sticky) theo spec.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
-    // Khu vực / Tầng / Loại phòng: GAP — khung không có lọc chọn nhiều cho khoá ngoại tới danh mục THEO KHÁCH SẠN (không vào categoryData, A-84 mục 4) ⇒ `select-api` chọn MỘT, gõ ≥ 2 ký tự gọi API tìm, gửi `zoneId` / `floorId` / `roomTypeId`.
-    col('zoneName', { width: '160px', sortable: false, cell: cellText(), find: findSelectApi(ROOM_ZONE_FILTER_API, { param: 'zoneId' }) }),
-    // Tầng: SearchFloors chỉ trả tầng của MỘT khu vực (thiếu ZoneId ⇒ rỗng) ⇒ địa chỉ ô lọc được dựng lại kèm `?zoneId=` khi lưới đang lọc đúng một khu vực (`syncFloorFilter`).
-    col('floorName', { width: '140px', sortable: false, cell: cellText(), find: findSelectApi(floorFilterApi(null), { param: 'floorId' }) }),
-    col('roomTypeName', { width: '160px', sortable: false, cell: cellText(), find: findSelectApi(ROOM_TYPE_FILTER_API, { param: 'roomTypeId' }) }),
+    // Khu vực / Tầng / Loại phòng: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng): danh sách `zoneFilterOptions` / `floorFilterOptions` / `roomTypeFilterOptions` do `loadFilterLookups` nạp
+    // (mọi khu vực / tầng / loại phòng, kể cả đã Ngừng sử dụng), nhãn chỉ tên (tầng trùng tên ⇒ «Khu · Tầng»), gửi `zoneId` / `floorId` / `roomTypeId`. Tầng KHÔNG cần chọn Khu vực trước. Nạp lỗi / danh sách đầy cỡ trần 20 của máy chủ (có thể bị cắt)
+    // ⇒ đổi về select-api như cũ (gõ để tìm; Tầng cần Khu vực — xem `syncFloorFilter`) để không giấu mục nào.
+    col('zoneName', { width: '160px', sortable: false, cell: cellText(), find: this.zoneFindSelect() }),
+    col('floorName', { width: '140px', sortable: false, cell: cellText(), find: this.floorFindSelect() }),
+    col('roomTypeName', { width: '160px', sortable: false, cell: cellText(), find: this.roomTypeFindSelect() }),
     col('order', { width: '100px', cell: cellText() }),                                                          // R-02-05-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
     col('housekeepingStatus', { width: '140px', sortable: false, cell: cellCategory('housekeepingStatuses', { pill: true, icons: ROOM_HOUSEKEEPING_ICONS }) }),   // R-02-05-7 · MOD-05 ghi; chỉ hiện
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),                              // icon ✓ / ✗, không pill chữ — như Zone / Floor / Service
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // D13: ẩn mặc định ⇒ 7 cột dữ liệu hiện (≤ 8)
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -108,8 +112,116 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
   /** Lần kiểm «có khu vực Sử dụng không» đang bay (huỷ khi có lần tải mới / rời màn). */
   private zoneCheckSub?: Subscription;
 
-  /** Khu vực đang lọc ở lần dựng ô lọc Tầng gần nhất (để chỉ dựng lại khi khu vực lọc ĐỔI). */
+  /** Khu vực đang lọc ở lần dựng ô lọc Tầng gần nhất (để chỉ dựng lại khi khu vực lọc ĐỔI) — chỉ dùng khi ô lọc Tầng ở chế độ select-api (`floorFilterIsApi`). */
   private floorFilterZone: number | null = null;
+
+  // ── Ô LỌC KHU VỰC / TẦNG / LOẠI PHÒNG NẠP SẴN (dev 2026-12-24 chốt review UX S7) ─────────────────────────
+
+  /** Mục của ba ô lọc (mọi khu vực / tầng / loại phòng của khách sạn, kể cả đã Ngừng sử dụng; nhãn chỉ tên). Mảng được THAY MỚI mỗi lần nạp (ô lọc đọc lại qua `items`). */
+  zoneFilterOptions: FilterOption[] = [];
+  floorFilterOptions: FilterOption[] = [];
+  roomTypeFilterOptions: FilterOption[] = [];
+
+  /** Ô lọc Khu vực / Tầng / Loại phòng đang ở chế độ select-api (nạp lỗi hoặc danh sách đầy cỡ trần có thể bị cắt) — mặc định chọn sẵn danh sách. */
+  private zoneFilterIsApi = false;
+  private floorFilterIsApi = false;
+  private roomTypeFilterIsApi = false;
+  /** Đã (hoặc đang) nạp ba danh sách — lượt kế tiếp chỉ nạp lại sau lỗi / đổi khách sạn. `filterLookupsTurn`: phản hồi của lượt cũ bị bỏ. */
+  private filterLookupsRequested = false;
+  private filterLookupsTurn = 0;
+
+  /** Ô lọc Khu vực chọn sẵn danh sách (id số; nhãn chỉ tên) — tham số `zoneId`. */
+  private zoneFindSelect(): FindDef { return { type: 'select', items: () => this.zoneFilterOptions, param: 'zoneId' }; }
+
+  /** Ô lọc Tầng chọn sẵn danh sách (MỌI tầng, không cần chọn Khu vực trước) — tham số `floorId`. */
+  private floorFindSelect(): FindDef { return { type: 'select', items: () => this.floorFilterOptions, param: 'floorId' }; }
+
+  /** Ô lọc Loại phòng chọn sẵn danh sách — tham số `roomTypeId`. */
+  private roomTypeFindSelect(): FindDef { return { type: 'select', items: () => this.roomTypeFilterOptions, param: 'roomTypeId' }; }
+
+  /**
+   * Nạp (một lần cho mỗi khách sạn) ba danh sách cho ô lọc: khu vực + loại phòng song song, rồi tầng của TỪNG khu vực (SearchFloors chỉ trả tầng của MỘT khu vực ⇒ một lệnh cho mỗi khu vực; khách sạn thường chỉ có vài khu vực).
+   * Mọi phong bì lỗi / lỗi mạng ⇒ `applyFilterLookups(null)` (về select-api như cũ, lượt sau nạp lại). Thiếu quyền Index ⇒ không gọi. Tác dụng phụ: GET SearchZones / SearchRoomTypes / SearchFloors (Index, chỉ đọc).
+   */
+  private loadFilterLookups(): void {
+    if (this.filterLookupsRequested || !this.hasRole(this.roleKey.Index)) return;
+    this.filterLookupsRequested = true;
+    const turn = ++this.filterLookupsTurn;
+    const payloadOf = (res: unknown): unknown => (this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<unknown>(res) : null);
+    forkJoin({ zones: this.service.searchFilterZones(), roomTypes: this.service.searchFilterRoomTypes() }).pipe(
+      switchMap(({ zones, roomTypes }) => {
+        const zonePayload = payloadOf(zones);
+        const typePayload = payloadOf(roomTypes);
+        if (!Array.isArray(zonePayload) || !Array.isArray(typePayload)) return of(null);
+        const zoneRows = optionsOf<RoomZoneOptionDTO>(zonePayload);
+        const floorCalls = zoneRows.map((z) => this.service.searchFilterFloors(z.id));
+        return (floorCalls.length ? forkJoin(floorCalls) : of([] as unknown[])).pipe(
+          map((floorResponses) => {
+            const floorPayloads = floorResponses.map(payloadOf);
+            if (floorPayloads.some((p) => !Array.isArray(p))) return null;
+            return { zoneRows, typeRows: optionsOf<RoomTypeOptionDTO>(typePayload), floorsByZone: floorPayloads.map((p) => optionsOf<RoomFloorOptionDTO>(p)) };
+          }),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (result) => { if (turn === this.filterLookupsTurn) this.applyFilterLookups(result); },
+      error: () => { if (turn === this.filterLookupsTurn) this.applyFilterLookups(null); },   // interceptor đã báo lỗi mạng
+    });
+  }
+
+  /**
+   * Nhận kết quả nạp: `null` (lỗi) ⇒ ba ô lọc về select-api (như trước) và lượt sau nạp lại; có dữ liệu ⇒ ghi ba danh sách, ô nào ĐẦY cỡ trần 20 (có thể bị cắt) ⇒ ô đó về select-api, còn lại chọn sẵn danh sách.
+   * Chỉ cập nhật cột khi kiểu ô lọc ĐỔI. Tác dụng phụ: đổi `find` của các cột, `updateTableColumns()`, đánh dấu vẽ lại.
+   */
+  private applyFilterLookups(result: { zoneRows: RoomZoneOptionDTO[]; typeRows: RoomTypeOptionDTO[]; floorsByZone: RoomFloorOptionDTO[][] } | null): void {
+    if (!result) {
+      this.filterLookupsRequested = false;
+      this.setFilterModes(true, true, true);
+      return;
+    }
+    const zones = result.zoneRows.map((z) => ({ id: z.id, name: z.name || z.code }));
+    this.zoneFilterOptions = zones;
+    this.floorFilterOptions = floorFilterOptionsOf(zones, result.floorsByZone);
+    this.roomTypeFilterOptions = filterOptionsOf<RoomTypeOptionDTO>(result.typeRows);
+    // Kiểu ô lọc do `filterModesOf` quyết: khu vực đầy cỡ trần ⇒ ô Khu vực VÀ ô Tầng về select-api (tầng nạp theo từng khu vực của danh sách khu vực bị cắt nên cũng thiếu).
+    const modes = filterModesOf(result.zoneRows.length, result.floorsByZone.map((floors) => floors.length), result.typeRows.length);
+    this.setFilterModes(modes.zoneApi, modes.floorApi, modes.roomTypeApi);
+  }
+
+  /**
+   * «Tải lại tất cả» của người dùng: nạp lại cả ba danh sách của ô lọc (khu vực / tầng / loại phòng mới thêm sau khi mở màn phải hiện được). Phản hồi của lượt nạp đang bay bị bỏ.
+   * Giữ danh sách và kiểu ô lọc hiện có cho tới khi kết quả mới về (không nháy ô lọc rỗng). Tác dụng phụ: GET SearchZones / SearchRoomTypes / SearchFloors (Index, chỉ đọc); thiếu quyền Index ⇒ không gọi.
+   */
+  private reloadFilterLookups(): void {
+    this.filterLookupsRequested = false;   // `loadFilterLookups` tăng `filterLookupsTurn` ⇒ phản hồi của lượt đang bay (turn cũ) bị bỏ
+    this.loadFilterLookups();
+  }
+
+  /** Đặt kiểu ô lọc của ba cột (true = select-api, false = chọn sẵn danh sách); chỉ đụng cột nào kiểu ĐỔI. Tác dụng phụ: đổi `find`, `updateTableColumns()`, `markForCheck()`. */
+  private setFilterModes(zoneApi: boolean, floorApi: boolean, roomTypeApi: boolean): void {
+    let changed = false;
+    const set = (key: string, current: boolean, wantApi: boolean, api: () => FindDef, preloaded: () => FindDef): void => {
+      if (current === wantApi) return;
+      const column = this.columnConfigs.find((c) => c.key === key);
+      if (column) { column.find = wantApi ? api() : preloaded(); changed = true; }
+    };
+    set('zoneName', this.zoneFilterIsApi, zoneApi, () => findSelectApi(ROOM_ZONE_FILTER_API, { param: 'zoneId' }), () => this.zoneFindSelect());
+    set('floorName', this.floorFilterIsApi, floorApi, () => findSelectApi(floorFilterApi(zoneIdFromFilter(this.params['zoneId'])), { param: 'floorId' }), () => this.floorFindSelect());
+    set('roomTypeName', this.roomTypeFilterIsApi, roomTypeApi, () => findSelectApi(ROOM_TYPE_FILTER_API, { param: 'roomTypeId' }), () => this.roomTypeFindSelect());
+    this.zoneFilterIsApi = zoneApi;
+    this.floorFilterIsApi = floorApi;
+    this.roomTypeFilterIsApi = roomTypeApi;
+    if (floorApi) this.floorFilterZone = zoneIdFromFilter(this.params['zoneId']);
+    if (changed) this.updateTableColumns();
+    this.cdr.markForCheck();
+  }
+
+  /** Lượt gọi lưới của lớp nền: nạp luôn ba danh sách cho ô lọc nếu chưa có (lần mở màn, sau đổi khách sạn, hoặc lượt nạp trước lỗi). */
+  override searchPageApi(): Observable<any> {
+    this.loadFilterLookups();
+    return super.searchPageApi();
+  }
 
   /**
    * Dựng màn danh sách: gắn service vào lớp nền rồi bật hàng chip trạng thái bằng MỘT dòng `initStatusChips` (SAU `super(...)`). Cột `status` là bool (`find: findBool()`) ⇒ bản BOOL:
@@ -137,6 +249,7 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
    * khách sạn cũ) và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay; ô lọc Tầng về địa chỉ trần). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
    */
   protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'catalog' && change.manual === true) { this.reloadFilterLookups(); return; }   // «Tải lại tất cả»: nạp lại ba ô lọc nạp sẵn (khuôn Floor / Service); danh mục lõi tự thay, lưới không cần tải lại
     if (change.kind !== 'account') return;
     const department = this.roleContext.currentDepartment;
     if (department === this.loadedDepartment) {
@@ -146,6 +259,9 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
     this.loadedDepartment = department;
     this.hotelTurn++;
     this.zoneCheckSub?.unsubscribe();
+    this.filterLookupsTurn++;            // phản hồi nạp ô lọc của khách sạn cũ bị bỏ
+    this.filterLookupsRequested = false; // lượt tải kế tiếp nạp lại khu vực / tầng / loại phòng của khách sạn mới
+    this.zoneFilterOptions = []; this.floorFilterOptions = []; this.roomTypeFilterOptions = [];
     this.noActiveZone = null;
     this.listData = [];
     this.selection.clear();
@@ -167,7 +283,7 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /** Cỡ trang MẶC ĐỊNH của màn = 50 (R-02-05-19; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền — dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100. */
@@ -202,10 +318,11 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
   }
 
   /**
-   * Đồng bộ ô lọc Tầng với khu vực đang lọc: SearchFloors chỉ trả tầng của MỘT khu vực ⇒ khi khu vực lọc ĐỔI, dựng lại `find` của cột Tầng với địa chỉ kèm `?zoneId=` và BỎ giá trị Tầng đang lọc (tầng cũ có thể thuộc khu vực cũ), rồi cập nhật cột.
+   * Đồng bộ ô lọc Tầng với khu vực đang lọc — CHỈ khi ô lọc Tầng đang ở chế độ select-api (nạp sẵn lỗi / danh sách có thể bị cắt): SearchFloors chỉ trả tầng của MỘT khu vực ⇒ khi khu vực lọc ĐỔI, dựng lại `find` của cột Tầng với địa chỉ kèm `?zoneId=` và BỎ giá trị Tầng đang lọc (tầng cũ có thể thuộc khu vực cũ), rồi cập nhật cột.
    * Khu vực lọc không đổi ⇒ không làm gì. Tác dụng phụ: đổi `columnConfigs` + `params.floorId`, gọi `updateTableColumns()`.
    */
   private syncFloorFilter(): void {
+    if (!this.floorFilterIsApi) return;   // ô lọc Tầng chọn sẵn MỌI tầng: không phụ thuộc Khu vực
     const zone = zoneIdFromFilter(this.params['zoneId']);
     if (zone === this.floorFilterZone) return;
     this.floorFilterZone = zone;
@@ -234,8 +351,8 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
   get rowActions() {
     return [
       editRow((el: RoomDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      rowBtn('lock', (el: RoomDTO) => this.openLockList(el), { label: this.translate.instant('room.lockRoom'), role: this.roomBlockKeys.Index }),
-      this.historyRowAction,
+      rowBtn('lock', (el: RoomDTO) => this.openLockList(el), { label: this.translate.instant('room.lockRoom'), tooltip: this.translate.instant('room.lockRoom'), role: this.roomBlockKeys.Index, out: true }),   // dev 2026-12-24: menu «⋮» chỉ còn một mục ⇒ nút thẳng
+      { ...this.historyRowAction, out: true },
     ];
   }
 

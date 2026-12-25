@@ -36,7 +36,7 @@
             </p>
           }
           @case ('ready') {
-            <g-simple-table [columns]="columns" [rows]="gateItems" caption="room.bulk.gateTitle" emptyText="room.bulk.gateEmpty">
+            <g-simple-table [columns]="columns" [rows]="gateItems" [trackBy]="trackGate" caption="room.bulk.gateTitle" emptyText="room.bulk.gateEmpty">
               <ng-template gSimpleCell="verdict" let-row>
                 @switch (row.verdict) {
                   @case (2) { <span class="g-cluster g-gap-1 g-text--error"><mat-icon class="g-icon-baseline" aria-hidden="true">block</mat-icon><span>{{ 'room.gate.blocked' | translate }}</span></span> }
@@ -46,7 +46,7 @@
               </ng-template>
             </g-simple-table>
             @if (summary.warning > 0) {
-              <ct-field type="checkbox" [options]="controlOptions.ack" [label]="ackLabel" />
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.ack" [label]="ackLabel" /></div>
             }
           }
         }
@@ -56,5 +56,6 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room.bulk.cancel' | translate }}</g-button>
-  <g-button shape="pill" raised color="primary" icon="play_arrow" [disabled]="!canConfirm" (click)="confirm()">{{ 'room.bulk.run' | translate }}</g-button>
+  <!-- Nút KHÔNG xám theo lỗi nhập (chuẩn lõi, dev 2026-12-24): bấm khi thiếu giá trị / chưa bật công tắc ⇒ hiện lỗi dưới ô + nhảy tới ô đầu. Chỉ khoá có chủ ý (`lockReasonKey`), kèm tooltip lý do. -->
+  <span [matTooltip]="lockReason"><g-button shape="pill" raised color="primary" icon="play_arrow" [disabled]="!!lockReasonKey" (click)="confirm()">{{ 'room.bulk.run' | translate }}</g-button></span>
 </mat-dialog-actions>

@@ -50,6 +50,8 @@ export class RoomRangeComponent
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly columns = RANGE_COLUMNS;
+  /** Khoá theo dõi dòng của bảng (mặc định của bảng là số thứ tự trong TRANG): số thứ tự dòng của dải. */
+  readonly trackItem = (_index: number, row: RoomRangeItemDTO): number => row.index;
   readonly pageSize = ROOM_RANGE_PAGE_SIZE;
   readonly resultKeys = ROOM_RANGE_RESULT;
 

@@ -65,7 +65,7 @@ export class RoomNotePickComponent
   ) {
     super(injector, RoomAdvancedNoteService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
     this.form = this.fb.group({
-      advancedNoteId: [null, [Validators.required]],   // R-02-08-1/2 · nút Lưu khoá khi chưa chọn nhãn; máy chủ kiểm lại (nhãn đang Sử dụng, chưa gắn)
+      advancedNoteId: [null, [Validators.required]],   // R-02-08-1/2 · bấm Lưu khi chưa chọn ⇒ lỗi dưới ô; máy chủ kiểm lại (nhãn đang Sử dụng, chưa gắn)
     });
     this.searchUrl = this.service.noteSearchUrl(this.data.roomId);
   }
@@ -101,6 +101,11 @@ export class RoomNotePickComponent
     ctrl.markAsDirty();
     ctrl.markAsTouched();
     this.cdr.markForCheck();
+  }
+
+  /** Ô `ct-select-for-api` chỉ mang `ng-invalid` sau khi câu lỗi được vẽ ⇒ vẽ lại trước khi footer `[jumpToInvalid]` tìm ô lỗi đầu. */
+  beforeFocusInvalid(): void {
+    this.cdr.detectChanges();
   }
 
   /** Câu lỗi hiện dưới ô chọn: lỗi MÁY CHỦ đã đặt lên ô (khoá `server`) hoặc «bắt buộc» sau khi chạm ô; '' khi hợp lệ. Lỗi máy chủ tự mất khi người dùng chọn lại nhãn. */

@@ -71,7 +71,7 @@ test('decisions #6: KHÔNG xoá hàng loạt, KHÔNG bật lại hàng loạt �
     assert.ok(!/deleteBulk|bulkDelete|batchDelete|BatchDelete|bulkActivate|batchActivate|BatchActivate/i.test(text), `${name} nhắc xoá / bật lại hàng loạt`);
   }
   assert.ok(!/deleteRow\(/.test(list), 'không nút xoá ở dòng — Xoá MỘT phòng nằm ở footer hộp Sửa');
-  assert.match(list, /get rowActions\(\) \{\s*return \[\s*editRow\([^)]*\)[^\]]*this\.historyRowAction,\s*\];/);
+  assert.match(list, /get rowActions\(\) \{\s*return \[\s*editRow\([^)]*\)[^\]]*\{ \.\.\.this\.historyRowAction, out: true \},\s*\];/, '«Lịch sử» là nút thẳng, không menu «⋮» (S9 2026-12-24)');
 });
 
 test('Menu «Hành động (N)»: Xuất đã chọn · Đổi loại phòng · Gán ghi chú · Ngừng sử dụng (phá huỷ đặt CUỐI), quyền Edit / Export theo hành động', () => {
@@ -97,17 +97,32 @@ test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã �
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   const orderCol = /col\('order', \{[^}]*\}\)/.exec(list)?.[0] ?? '';
   assert.ok(orderCol && !/find:|order: true/.test(orderCol), 'cột Thứ tự không có ô tìm và KHÔNG order: true (sẽ ghi đè thứ tự hai khoá của BE)');
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'trạng thái «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!list.includes("cellStatus('active')"));
+  assert.match(list, /col\('createdDate', \{[^}]*hidden: true/);
+  assert.match(list, /col\('updatedDate', \{[^}]*hidden: true/);
+  const visible = [...list.matchAll(/^    col\('(\w+)', \{([^\n]*)\}\),?/gm)].filter((m) => !/hidden: true/.test(m[2])).map((m) => m[1]);
+  assert.ok(visible.length <= 8, `Room hiện mặc định tối đa 8 cột dữ liệu (D13), đang ${visible.length}: ${visible.join(', ')}`);
   assert.match(list, /col\('housekeepingStatus', \{[^}]*sortable: false[^}]*cellCategory\('housekeepingStatuses'/);
   assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}/);
   assert.match(list, /protected override get defaultPageSize\(\): number \{ return ROOM_PAGE_SIZE; \}/);
   assert.match(model, /export const ROOM_PAGE_SIZE = 50;/);
 });
 
-test('Ba ô lọc Khu vực / Tầng / Loại phòng: chọn MỘT qua API, đúng tham số zoneId / floorId / roomTypeId, TẮT nút sắp (BE chỉ sắp theo ZoneId… — bấm sắp sẽ rơi im về mặc định)', () => {
-  assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_ZONE_FILTER_API, \{ param: 'zoneId' \}\)/);
-  assert.match(list, /col\('floorName', \{[^}]*sortable: false[^}]*find: findSelectApi\(floorFilterApi\(null\), \{ param: 'floorId' \}\)/);
-  assert.match(list, /col\('roomTypeName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_TYPE_FILTER_API, \{ param: 'roomTypeId' \}\)/);
+test('Ba ô lọc Khu vực / Tầng / Loại phòng: chọn MỘT NẠP SẴN khi mở màn (S7 2026-12-24), đúng tham số zoneId / floorId / roomTypeId, TẮT nút sắp (BE chỉ sắp theo ZoneId… — bấm sắp sẽ rơi im về mặc định); Tầng không cần chọn Khu vực trước', () => {
+  assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: this\.zoneFindSelect\(\)/);
+  assert.match(list, /col\('floorName', \{[^}]*sortable: false[^}]*find: this\.floorFindSelect\(\)/);
+  assert.match(list, /col\('roomTypeName', \{[^}]*sortable: false[^}]*find: this\.roomTypeFindSelect\(\)/);
+  assert.match(list, /private zoneFindSelect\(\): FindDef \{ return \{ type: 'select', items: \(\) => this\.zoneFilterOptions, param: 'zoneId' \}; \}/);
+  assert.match(list, /private floorFindSelect\(\): FindDef \{ return \{ type: 'select', items: \(\) => this\.floorFilterOptions, param: 'floorId' \}; \}/);
+  assert.match(list, /private roomTypeFindSelect\(\): FindDef \{ return \{ type: 'select', items: \(\) => this\.roomTypeFilterOptions, param: 'roomTypeId' \}; \}/);
+  // nạp sẵn khi mở màn: khu vực + loại phòng song song, rồi tầng của TỪNG khu vực (SearchFloors thiếu ZoneId trả rỗng); lỗi / danh sách đầy cỡ trần ⇒ về select-api như cũ
+  assert.match(bodyOf(list, 'override searchPageApi\\(\\): Observable<any> \\{', '  '), /this\.loadFilterLookups\(\);\s*return super\.searchPageApi\(\);/);
+  assert.match(list, /forkJoin\(\{ zones: this\.service\.searchFilterZones\(\), roomTypes: this\.service\.searchFilterRoomTypes\(\) \}\)/);
+  assert.match(list, /this\.service\.searchFilterFloors\(/);
+  assert.match(service, /searchFilterZones\(\)[\s\S]*?SearchZones\?\$\{ROOM_ALL_STATES_PARAM\}/);
+  assert.match(bodyOf(list, 'private syncFloorFilter\\(\\): void \\{', '  '), /if \(!this\.floorFilterIsApi\) return;/, 'chỉ dựng lại ô lọc Tầng theo Khu vực khi đã về select-api');
+  assert.match(list, /set\('zoneName', this\.zoneFilterIsApi, zoneApi, \(\) => findSelectApi\(ROOM_ZONE_FILTER_API, \{ param: 'zoneId' \}\)/);
   assert.match(model, /ROOM_ALL_STATES_PARAM = 'activeOnly=false'/);   // ô lọc chọn được cả mục đã Ngừng sử dụng (review Room 2026-12-02)
   assert.match(model, /ROOM_ZONE_FILTER_API = `api\/main\/Room\/SearchZones\?\$\{ROOM_ALL_STATES_PARAM\}`/);
   assert.match(model, /ROOM_FLOOR_FILTER_API = 'api\/main\/Room\/SearchFloors'/);
@@ -154,7 +169,12 @@ test('decisions #14 hàng loạt «nhập MỘT giá trị»: màn gọi runBulk
   assert.match(bodyOf(list, '\\n  bulkAssignNote\\(\\) \\{', '  '), /if \(res\?\.advancedNoteId && turn === this\.hotelTurn\) this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchAssignNote\(rows, res\.advancedNoteId!\)\)\)/);
   assert.ok(!/batch(ChangeRoomType|AssignNote|Deactivate)|createRange|\.create\(|\.edit\(/.test(bulk), 'hộp M4a / M4b không được ghi gì — chỉ đóng kèm giá trị');
   assert.match(bulk, /this\.service\.checkGate\(this\.data\.roomIds, ROOM_GATE_KIND\.ChangeRoomType\)/);
-  assert.match(bodyOf(bulk, 'get canConfirm\\(\\)', '  '), /this\.gateState === 'ready'[\s\S]*this\.summary\.valid \+ this\.summary\.warning > 0[\s\S]*this\.summary\.warning === 0 \|\| this\.form\.get\('ack'\)\?\.value === true/, 'khoá nút chạy khi cổng chưa đọc được / mọi phòng Chặn / chưa tích «đã đọc cảnh báo»');
+  // S5b (2026-12-24): nút KHÔNG xám theo lỗi nhập; chỉ khoá CÓ CHỦ Ý (lockReasonKey) khi cổng chưa đọc được / đang kiểm / mọi phòng Chặn / khách sạn đổi — kèm tooltip lý do
+  const lock = bodyOf(bulk, 'get lockReasonKey\\(\\)', '  ');
+  assert.match(lock, /if \(this\.hotelChanged\) return 'room\.hotelChanged';/);
+  assert.match(lock, /if \(this\.gateState === 'failed'\) return 'room\.bulk\.lockFailed';[\s\S]*if \(this\.gateState !== 'ready'\) return 'room\.bulk\.lockLoading';/);
+  assert.match(lock, /this\.summary\.valid \+ this\.summary\.warning > 0 \? null : 'room\.bulk\.lockAllBlocked'/);
+  assert.match(bodyOf(bulk, 'get canConfirm\\(\\)', '  '), /return this\.lockReasonKey === null && this\.form\.valid;/);
   assert.match(bulk, /this\.close\(this\.isChangeType \? \{ roomTypeId:/);
   assert.match(bulkHtml, /\(click\)="confirm\(\)"/);
   assert.ok(!/<g-dialog-footer/.test(bulkHtml), 'hộp không «Lưu» — footer lưu sẽ toast sai nghĩa');
@@ -258,7 +278,7 @@ test('decisions #1 / #20 hai khối con: chỉ vẽ trong hộp Sửa (Thêm ⇒
   assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="hotelChanged"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
   assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="hotelChanged"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
   // Dev 2026-12-09 (đợt «dễ nhập»): hộp THÊM không vẽ hai khối bị khoá mà chỉ MỘT dòng gợi ý; hai khối chỉ vẽ khi Sửa (`@else`).
-  assert.match(editHtml, /@if \(isCreate\) \{\s*<div class="g-note">[\s\S]*?room\.hint\.childAfterSave[\s\S]*?\} @else \{\s*<app-room-connection-block[\s\S]*?<app-room-note-block[\s\S]*?\}\s*<\/mat-dialog-content>/);
+  assert.match(editHtml, /@if \(isCreate\) \{\s*<div class="g-note(?: g-mt-2)?">[\s\S]*?room\.hint\.childAfterSave[\s\S]*?\} @else \{\s*<app-room-connection-block[\s\S]*?<app-room-note-block[\s\S]*?\}\s*<\/mat-dialog-content>/);
   for (const lang of ['vi', 'en']) assert.equal(typeof i18n(lang).room.hint.childAfterSave, 'string', 'room.hint.childAfterSave thiếu ở ' + lang + '.json');
   assert.match(edit, /^\s*hotelChanged = false;$/m, 'tên thuộc tính mẫu HTML dùng phải có thật trên component');
   // review Room 2026-12-02 (câu khoá): đã đổi khách sạn ⇒ khối con KHÔNG được nói «Lưu phòng trước…» — cha truyền lý do khoá [hotelChanged], khối hiện câu theo blockLockKey (Thêm ⇒ saveFirst).
@@ -443,7 +463,7 @@ test('Đổi khách sạn khi hộp HÀNG LOẠT / TẠO THEO DẢI mở: roomCo
   assert.match(bulk, /const effect = roomContextEffect\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\);/);
   assert.match(bulk, /if \(effect\.hotelChanged\) this\.hotelChanged = true;/);
   assert.match(bulk, /if \(this\.isChangeType\) \{[\s\S]*?if \(effect\.clearCatalogSelection\) this\.form\.get\('roomTypeId'\)\?\.setValue\(null\);[\s\S]*?if \(effect\.reloadLookups\) this\.roomTypeOptions\$ = this\.loadRoomTypes\(\);/);
-  assert.match(bulk, /get canConfirm\(\): boolean \{\s*if \(this\.hotelChanged\) return false;/);
+  assert.match(bulk, /get lockReasonKey\(\): string \| null \{\s*if \(this\.hotelChanged\) return 'room\.hotelChanged';/);
   assert.match(bulk, /confirm\(\): void \{\s*if \(this\.hotelChanged\)/);
   assert.match(bulkHtml, /@if \(hotelChanged\)/);
   assert.match(range, /const effect = roomContextEffect\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\);/);

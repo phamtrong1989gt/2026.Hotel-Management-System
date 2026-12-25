@@ -21,7 +21,7 @@
           <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'room.blocks.retry' | translate }}</g-button>
         </p>
       }
-      <g-simple-table [columns]="columns" [rows]="rows()" caption="room.connection.title" emptyText="room.connection.empty">
+      <g-simple-table [columns]="columns" [rows]="rows()" [trackBy]="trackRow" caption="room.connection.title" emptyText="room.connection.empty">
         <ng-template gSimpleCell="status" let-row>
           @if (row.otherStatus) { <span>{{ 'room.statusActive' | translate }}</span> } @else { <span class="g-text--muted">{{ 'room.statusInactive' | translate }}</span> }
         </ng-template>

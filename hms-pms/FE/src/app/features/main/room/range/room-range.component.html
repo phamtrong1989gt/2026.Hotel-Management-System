@@ -16,7 +16,7 @@
       }
     </div>
   </div>
-  <g-simple-table [columns]="columns" [rows]="pageRows" caption="room.range.tableCaption" emptyText="room.range.tableEmpty">
+  <g-simple-table [columns]="columns" [rows]="pageRows" [trackBy]="trackItem" caption="room.range.tableCaption" emptyText="room.range.tableEmpty">
     <ng-template gSimpleCell="result" let-row>
       @switch (row.result) {
         @case (resultKeys.Valid) { <span class="g-cluster g-gap-1 g-text--success"><mat-icon class="g-icon-baseline" aria-hidden="true">check_circle</mat-icon><span>{{ resultKey(row.result) | translate }}</span></span> }

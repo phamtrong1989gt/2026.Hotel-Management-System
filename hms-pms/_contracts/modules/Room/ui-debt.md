@@ -18,7 +18,7 @@ tra_ngay:                 # điền khi da-tra
 | M4 — Hộp hàng loạt (Đổi loại phòng / Gán ghi chú) | form-dialog hai chế độ + bảng kết quả (lõi) | 1 ô chọn mỗi chế độ · 0 nhóm | (không phức tạp — ghi để đối chiếu khi trả nợ M2 / M3) | `FE/src/app/features/main/room/bulk/**` |
 
 ## Gợi ý sớm
-- Ô Tầng phụ thuộc Khu vực ở LƯỚI chỉ lọc được sau khi lọc Khu vực (FE dựng lại `find.apiUrl` kèm `?zoneId=`) — khi thiết kế lại, nếu muốn lọc Tầng độc lập cần BE nhận lọc tầng không kèm khu vực (hỏi dev; xem `_pending` «ô chọn phụ thuộc select-api»).
+- **ĐÃ TRẢ MỘT PHẦN 2026-12-24 (review UX S7):** FE nạp sẵn danh sách Khu vực / Tầng / Loại phòng cho ô lọc (Tầng nạp theo từng khu vực, nhãn «Khu · Tầng» khi tên tầng trùng) nên Tầng không còn phải lọc Khu vực trước; chỉ khi một danh sách chạm trần 20 dòng thì FE quay về cách cũ dưới đây (BE vẫn chưa nhận lọc tầng không kèm khu vực — việc BE, xem backlog). — Ô Tầng phụ thuộc Khu vực ở LƯỚI chỉ lọc được sau khi lọc Khu vực (FE dựng lại `find.apiUrl` kèm `?zoneId=`) — khi thiết kế lại, nếu muốn lọc Tầng độc lập cần BE nhận lọc tầng không kèm khu vực (hỏi dev; xem `_pending` «ô chọn phụ thuộc select-api»).
 - Hộp «Vẫn lưu» / «Chặn» của cổng GATE-08 ở nút Lưu (Sửa) dùng `ConfirmationDialogComponent` + `countConfirmDialogConfig` (decisions #13 / #23) — giữ một xác nhận cho cả cảnh báo đếm tham chiếu lẫn cảnh báo cổng.
 - Hai khối con cùng nằm trong hộp Sửa, mỗi khối một lưới nhỏ + nút Thêm / Gỡ; không route / menu riêng.
 - «Chọn tất cả N phòng khớp bộ lọc» chưa có (BE chỉ nhận `SelectedIds`) — việc khác UI, cần quyết định riêng.

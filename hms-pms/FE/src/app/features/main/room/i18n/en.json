@@ -57,7 +57,7 @@
       "noRoomType": "The hotel has no active room type; create a room type before creating rooms.",
       "childAfterSave": "After saving the room, click Edit to add connecting rooms and advanced notes."
     },
-    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it. Stop using it instead of deleting.",
     "lockRoom": "Block room",
     "bulkChangeType": "Change room type",
     "bulkAssignNote": "Assign advanced note",
@@ -137,6 +137,10 @@
       "colVerdict": "Result",
       "colDetail": "Details",
       "ack": "I have read {{n}} warnings",
+      "ackRequired": "Turn on the confirmation that you have read the warnings to run",
+      "lockLoading": "Checking the selected rooms, please wait",
+      "lockFailed": "The selected rooms could not be checked - press «Retry» in the result table",
+      "lockAllBlocked": "Every selected room is blocked, so no room can be run",
       "cancel": "Close",
       "run": "Confirm and run"
     },

@@ -1,6 +1,6 @@
 // room-connection-pick.component.ts — M6 «Hộp chọn phòng thông nhau» (RoomConnection screens.yaml RoomConnectionForm, form-dialog create, dialog-sm compact; UI/UX HOÃN — bản cơ bản theo ux/kinds/form-dialog).
 // MỘT ô «Phòng» = `ct-select-for-api` (tìm theo mã, phân trang ở máy chủ — SearchRooms; chỉ phòng đang Sử dụng, khác phòng đang mở, chưa thông nhau với nó, R-02-07-5/11). DÙNG THẲNG ct-select-for-api (không CVA ⇒ truyền
-// `[errorText]` để lỗi máy chủ «Một phòng không thể thông nhau với chính nó» / «Chỉ chọn được phòng đang sử dụng» / «Hai phòng này đã thông nhau» hiện dưới ô — fe-patterns §B27 mục 2). Nút Lưu khoá khi chưa chọn phòng / đang xử lý (footer).
+// `[errorText]` để lỗi máy chủ «Một phòng không thể thông nhau với chính nó» / «Chỉ chọn được phòng đang sử dụng» / «Hai phòng này đã thông nhau» hiện dưới ô — fe-patterns §B27 mục 2). Bấm Lưu khi chưa chọn phòng ⇒ lỗi dưới ô (`[jumpToInvalid]`); nút khoá khi đang xử lý (footer).
 // Danh sách phòng THEO KHÁCH SẠN: nạp bằng bộ nạp theo SỐ LƯỢT `createTurnLoader` (như hộp ghi chú); hộp ghi đè `onContextChanged` theo `pickContextEffect` (decisions #12, #14): đổi khách sạn ⇒ KHOÁ hộp + báo `room.blocks.hotelChanged`;
 // làm mới tài khoản CÙNG khách sạn ⇒ giữ phòng đang chọn; «Tải lại tất cả» ⇒ nạp lại.
 // Lưu = Create của RoomConnection (quyền Edit CỦA controller con, KHÔNG quyền Room); thành công ⇒ footer toast + đóng và trả phong bì cho khối cha tải lại lưới nhỏ.
@@ -102,6 +102,11 @@ export class RoomConnectionPickComponent
     ctrl.markAsDirty();
     ctrl.markAsTouched();
     this.cdr.markForCheck();
+  }
+
+  /** Ô `ct-select-for-api` chỉ mang `ng-invalid` sau khi câu lỗi được vẽ ⇒ vẽ lại trước khi footer `[jumpToInvalid]` tìm ô lỗi đầu. */
+  beforeFocusInvalid(): void {
+    this.cdr.detectChanges();
   }
 
   /** Câu lỗi hiện dưới ô chọn: lỗi MÁY CHỦ đã đặt lên ô (khoá `server`) hoặc «bắt buộc» sau khi chạm ô; '' khi hợp lệ. Lỗi máy chủ tự mất khi người dùng chọn lại phòng. */

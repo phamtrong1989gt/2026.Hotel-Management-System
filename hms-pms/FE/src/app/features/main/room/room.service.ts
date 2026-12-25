@@ -16,7 +16,7 @@ import { BatchActionRequest } from '@core/models/batch-action.model';
 import { BulkResult } from '@core/models/bulk-result.model';
 import type { StatusCountRow } from '@ui/status-chips';
 import {
-  RoomBatchReferenceCountDTO, RoomCommand, RoomDTO, RoomFloorOptionDTO, RoomGateItemDTO, RoomGateKind, RoomNextOrderDTO, RoomNoteOptionDTO, RoomRangePayload, RoomRangeResultDTO,
+  ROOM_ALL_STATES_PARAM, RoomBatchReferenceCountDTO, RoomCommand, RoomDTO, RoomFloorOptionDTO, RoomGateItemDTO, RoomGateKind, RoomNextOrderDTO, RoomNoteOptionDTO, RoomRangePayload, RoomRangeResultDTO,
   RoomReferenceCountDTO, RoomTypeOptionDTO, RoomZoneOptionDTO,
 } from './room.model';
 import { buildAssignNoteBody, buildChangeTypeBody, buildGateBody } from './room.util';
@@ -77,6 +77,24 @@ export class RoomService extends BaseCrudService<RoomDTO, RoomCommand> {
   /** Nạp Loại phòng ban đầu cho ô chọn (GET /SearchRoomTypes, quyền Index): loại phòng đang Sử dụng. Tham số: `key`. Trả về: phong bì có `data` là mảng loại phòng rút gọn. */
   searchRoomTypes(key = ''): Observable<ApiResponseData<RoomTypeOptionDTO[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomTypeOptionDTO[]>>(this.url + '/SearchRoomTypes', this.appCommon.getHeaders({ key })));
+  }
+
+  /**
+   * Nạp MỌI khu vực (kể cả đã Ngừng sử dụng — phòng cũ vẫn nằm ở đó) cho ô LỌC cột Khu vực nạp sẵn khi mở màn (GET /SearchZones?activeOnly=false, quyền Index): tối đa 20 mục theo Mã.
+   * Trả về: phong bì có `data` là mảng khu vực rút gọn. Lệnh ĐỌC nên dùng pipe mặc định.
+   */
+  searchFilterZones(): Observable<ApiResponseData<RoomZoneOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomZoneOptionDTO[]>>(`${this.url}/SearchZones?${ROOM_ALL_STATES_PARAM}`, this.appCommon.getHeaders({ key: '' })));
+  }
+
+  /** Nạp MỌI tầng (kể cả đã Ngừng sử dụng) của MỘT khu vực cho ô LỌC cột Tầng (GET /SearchFloors?zoneId=&activeOnly=false, quyền Index): tối đa 20 mục theo Thứ tự rồi Mã. Tham số: `zoneId`. Trả về: phong bì có `data` là mảng tầng rút gọn. */
+  searchFilterFloors(zoneId: number): Observable<ApiResponseData<RoomFloorOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomFloorOptionDTO[]>>(`${this.url}/SearchFloors?${ROOM_ALL_STATES_PARAM}`, this.appCommon.getHeaders({ zoneId, key: '' })));
+  }
+
+  /** Nạp MỌI loại phòng (kể cả đã Ngừng sử dụng) cho ô LỌC cột Loại phòng (GET /SearchRoomTypes?activeOnly=false, quyền Index): tối đa 20 mục theo Thứ tự rồi Mã. Trả về: phong bì có `data` là mảng loại phòng rút gọn. */
+  searchFilterRoomTypes(): Observable<ApiResponseData<RoomTypeOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomTypeOptionDTO[]>>(`${this.url}/SearchRoomTypes?${ROOM_ALL_STATES_PARAM}`, this.appCommon.getHeaders({ key: '' })));
   }
 
   /** Nạp Ghi chú ban đầu cho hộp «Gán ghi chú» (GET /SearchAdvancedNotes, quyền Index): ghi chú đang Sử dụng của khách sạn đang mở (A-97). Tham số: `key`. Trả về: phong bì có `data` là mảng ghi chú rút gọn. */

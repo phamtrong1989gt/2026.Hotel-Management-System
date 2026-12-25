@@ -21,7 +21,7 @@
           <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'room.blocks.retry' | translate }}</g-button>
         </p>
       }
-      <g-simple-table [columns]="columns" [rows]="rows()" caption="room.note.title" emptyText="room.note.empty">
+      <g-simple-table [columns]="columns" [rows]="rows()" [trackBy]="trackRow" caption="room.note.title" emptyText="room.note.empty">
         <ng-template gSimpleCell="type" let-row>
           <span [class.g-text--muted]="row.type === null || row.type === undefined">{{ typeText(row) }}</span>
         </ng-template>
