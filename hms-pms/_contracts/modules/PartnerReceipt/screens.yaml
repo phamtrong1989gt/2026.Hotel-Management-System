@@ -3,6 +3,7 @@
 # MÀN RIÊNG route FE `partner-receipt` (menu «Nghiệp vụ ▸ Thu ngân ▸ Công nợ đối tác»). M1 list → M2 hộp công nợ (xl, một dòng tóm tắt + hai nhóm bảng xếp dọc) → M3 hộp thu (lg, tự phân bổ) → M4 xác nhận;
 # trong M2 nhóm «Phiếu thu»: bấm dòng ⇒ mở rộng TẠI DÒNG (GetById, quyền Detail); «Đảo phiếu» → M5 (confirmWithNote). M1 có chip công nợ và Xuất Excel, M2 xuất Excel khoản công nợ (dev yêu cầu 2026-12-13, decisions #31); KHÔNG Thêm; không sửa / xoá phiếu (R-08-11-8).
 # UI-08-11-7 (lưới phân bổ có ô nhập số — chưa có tiền lệ khung): g-simple-table trong form-dialog, ô ct-money mỗi dòng, bảng đóng sẵn, phân trang máy khách 50 dòng (decisions #23).
+# [dev 2026-12-24 chốt review UX, decisions #34] Phiếu thu trong dòng mở rộng (M2) và nhãn nút / nhật ký gọi bằng TÊN «Phiếu thu ngày 12/12/2026 (500.000)» (không Id); phiếu đảo «Đã bị đảo ngày … (500.000)» / «Đảo phiếu thu ngày … (500.000)»; bảng phiếu thu / khoản nợ có [trackBy] theo Id thật. Chỉ FE.
 module: PartnerReceipt
 
 screenCount: 5

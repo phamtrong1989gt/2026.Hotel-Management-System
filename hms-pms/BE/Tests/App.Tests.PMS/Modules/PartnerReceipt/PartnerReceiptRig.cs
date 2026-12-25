@@ -111,9 +111,9 @@ public sealed class PartnerReceiptRig : IDisposable
 
     /// <summary>
     /// <see cref="FolioService"/> THẬT (cùng cách dựng của <see cref="FolioRig.Request"/>) để thử R-08-11-39 qua lệnh Huỷ giao dịch của Folio; <paramref name="withCheck"/> = false ⇒ không tiêm
-    /// <see cref="IPartnerReceiptAllocationCheck"/> (đối chứng đột biến «bỏ kiểm»).
+    /// <see cref="IPartnerReceiptAllocationCheck"/> (đối chứng đột biến «bỏ kiểm»); <paramref name="withDebtCheck"/> = false ⇒ không tiêm <see cref="IPartnerDebtCancelCheck"/> (R-08-11-54, cùng cách đối chứng).
     /// </summary>
-    public FolioService FolioCancelService(bool withCheck = true)
+    public FolioService FolioCancelService(bool withCheck = true, bool withDebtCheck = true)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -133,12 +133,28 @@ public sealed class PartnerReceiptRig : IDisposable
         var balanceView = new FolioBalanceView(transactions, reservationRepo, roomRepo, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
         var gate = new FolioCheckoutGate(transactions, roomRepo, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel));
         var check = withCheck ? new PartnerReceiptAllocationCheck(new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel)) : null;
+        var debtCheck = withDebtCheck
+            ? new PartnerDebtCancelCheck(new FolioReceivableView(transactions, reservationRepo, locks), new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel))
+            : null;
         return new FolioService(
             new ListLogger<FolioService>(), transactions, new TransactionItemRepository(db, _cache, hotel), new FolioPageInfoRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), locks,
             reservationRepo, roomRepo, new RoomRepository(db, _cache, hotel), new ServiceRepository(db, _cache, hotel),
             new ServiceTypeRepository(db, _cache, hotel), new HotelServiceBindingRepository(db, _cache, hotel), new ProductRepository(db, _cache, hotel), new ProductsServiceRepository(db, _cache),
             new WarehouseRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel), new HotelRepository(db, _cache), new CommandRequestRepository(db, _cache, hotel), hotel,
-            timeView, logService, response, user, transaction, users, balanceView, gate, stockSink: null, allocationCheck: check);
+            timeView, logService, response, user, transaction, users, balanceView, gate, stockSink: null, allocationCheck: check, partnerDebtCheck: debtCheck);
+    }
+
+    /// <summary><see cref="PartnerDebtCancelCheck"/> THẬT (R-08-11-54) trên CÙNG CSDL của giàn — gọi thẳng để thử hợp đồng của kiểm (đầu vào có dòng đã huỷ, nhiều đối tác) ngoài đường lệnh Huỷ của Folio.</summary>
+    public PartnerDebtCancelCheck DebtCancelCheck()
+    {
+        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        _owned.Add(db);
+        var hotel = new HotelContext(new FakeCurrentUserService(RoomServiceRig.Dept1), Base.Users, Base.Resolver, NullLogger<HotelContext>.Instance);
+        hotel.PrefetchAsync().GetAwaiter().GetResult();
+        db.Ambient = hotel;
+        var locks = new FakeFolioRowLock([], () => db.Database.CurrentTransaction is not null, Today);
+        var transactions = new TransactionRepository(db, _cache, hotel);
+        return new PartnerDebtCancelCheck(new FolioReceivableView(transactions, new ReservationRepository(db, _cache, hotel), locks), new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel));
     }
 
     /// <summary>Gieo một đối tác của khách sạn 1.</summary>

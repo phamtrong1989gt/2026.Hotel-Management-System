@@ -12,7 +12,7 @@
   } @else if (error()) {
     <g-error-state title="partner-receipt.loadError.title" [compact]="true" (retry)="retry.emit()" />
   } @else {
-    <g-simple-table dense [rowClickable]="allowDetail()" [columns]="columns()" [rows]="rows()" [rowTone]="toneOf" [rowDetailTemplate]="more" [rowExpanded]="isOpen"
+    <g-simple-table dense [rowClickable]="allowDetail()" [columns]="columns()" [rows]="rows()" [trackBy]="trackRow" [rowTone]="toneOf" [rowDetailTemplate]="more" [rowExpanded]="isOpen"
                     caption="partner-receipt.tab.receipts" emptyText="partner-receipt.receipt.empty" (rowClick)="toggled.emit($event.row)">
       <ng-template gSimpleCell="toggle" let-row let-open="expanded" let-did="detailId">
         <g-button type="text" color="neutral" size="sm" iconOnly [icon]="open ? 'expand_less' : 'expand_more'" [ariaLabel]="toggleLabel(row, open)"
@@ -48,17 +48,17 @@
               }
             </p>
             @if (d.reversedById) {
-              <p class="g-m-0 g-text--error">{{ 'partner-receipt.detail.reversedBy' | translate: { id: d.reversedById, date: date(d.reversedByDate) } }}</p>
+              <p class="g-m-0 g-text--error">{{ reversedByText(d) }}</p>
             }
             @if (d.note) {
               <p class="g-m-0">{{ 'partner-receipt.debtView.noteLine' | translate: { note: d.note } }}</p>
             }
           } @else {
-            <p class="g-m-0">{{ 'partner-receipt.detail.reversalOf' | translate: { id: d.reversesReceiptId } }}</p>
+            <p class="g-m-0">{{ reversalOfText(d) }}</p>
             <p class="g-m-0">{{ 'partner-receipt.debtView.reasonLine' | translate: { note: d.note } }}</p>
           }
           <p class="g-m-0 g-cluster g-cluster--between">
-            <span class="g-text--muted g-text--sm">{{ 'partner-receipt.detail.title' | translate: { id: d.id } }} · {{ 'partner-receipt.debtView.recordedBy' | translate: { name: d.createdUserObject?.displayName || d.createdUser, time: dateTime(d.createdDate) } }}</span>
+            <span class="g-text--muted g-text--sm">{{ titleText(d) }} · {{ 'partner-receipt.debtView.recordedBy' | translate: { name: d.createdUserObject?.displayName || d.createdUser, time: dateTime(d.createdDate) } }}</span>
             @if (allowHistory()) {
               <g-button type="text" color="neutral" size="sm" icon="history" (click)="history.emit(row)">{{ 'partner-receipt.debtView.receiptHistory' | translate }}</g-button>
             }

@@ -20,7 +20,7 @@
   } @else if (error()) {
     <g-error-state title="partner-receipt.loadError.title" [compact]="true" (retry)="retry.emit()" />
   } @else {
-    <g-simple-table dense [columns]="columns" [rows]="rows()" [sttOffset]="(pageIndex() - 1) * pageSize()" caption="partner-receipt.tab.receivables" emptyText="partner-receipt.receivable.empty">
+    <g-simple-table dense [columns]="columns" [rows]="rows()" [trackBy]="trackRow" [sttOffset]="(pageIndex() - 1) * pageSize()" caption="partner-receipt.tab.receivables" emptyText="partner-receipt.receivable.empty">
       <ng-template gSimpleCell="bookingReference" let-row><strong>{{ row.bookingReference }}</strong></ng-template>
       <ng-template gSimpleCell="ageDays" let-row><span [class]="ageTone(row)">{{ 'partner-receipt.ageValue' | translate: { n: row.ageDays } }}</span></ng-template>
       <ng-template gSimpleCell="outstanding" let-row>

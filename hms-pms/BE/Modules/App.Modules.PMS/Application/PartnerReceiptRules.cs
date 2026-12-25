@@ -90,6 +90,14 @@ public static class PartnerReceiptRules
     /// <summary>Thông điệp R-08-11-39.</summary>
     public const string MsgReceivableAllocated = "Khoản công nợ đã có phiếu thu phân bổ, đảo phiếu thu trước";
 
+    /// <summary>Mã lỗi R-08-11-54: huỷ Receivable làm công nợ đối tác SAU huỷ nhỏ hơn 0 — Folio dùng (F-08-04). [AI-PROPOSED] tên mã theo khuôn `RECEIVABLE_ALLOCATED`.</summary>
+    public const string CodeDebtNegativeAfterCancel = "DEBT_NEGATIVE_AFTER_CANCEL";
+
+    /// <summary>Thông điệp R-08-11-54 — <paramref name="debtAfter"/> = công nợ của đối tác SAU huỷ (số âm); câu báo nêu số âm đó theo kiểu Việt. [AI-PROPOSED] câu chữ.</summary>
+    /// <param name="debtAfter">Công nợ sau huỷ (nhỏ hơn 0).</param>
+    /// <returns>Câu thông báo.</returns>
+    public static string MsgDebtNegativeAfterCancel(decimal debtAfter) => $"Huỷ khoản này làm công nợ đối tác âm {FolioRules.FormatMoney(-debtAfter)}, đảo phiếu thu đã thu dư trước";
+
     /// <summary>Thông điệp NoDebt (F-08-11 «Ngoại lệ &amp; mã lỗi»).</summary>
     public const string MsgNoDebt = "Đối tác không có công nợ cần thu";
 

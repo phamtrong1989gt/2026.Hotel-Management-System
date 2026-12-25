@@ -13,7 +13,8 @@ import { OBJECT_HISTORY_OPENER, historyRoleKey, openObjectHistory } from '@ui/ba
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { PartnerDebtItemDTO, PartnerDebtSummaryDTO, PartnerReceiptDetailDTO, PartnerReceiptItemDTO, PartnerReceivableLineDTO } from '../partner-receipt.model';
 import { PartnerReceiptService } from '../partner-receipt.service';
-import { canReceive, canReverse, sameHotelTurn } from '../partner-receipt.util';
+import { canReceive, canReverse, originalOfReversal, receiptName, sameHotelTurn } from '../partner-receipt.util';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { PartnerReceiptCreateFormComponent } from '../create/partner-receipt-create-form.component';
 import { PartnerReceiptReverseDialogComponent } from '../reverse/partner-receipt-reverse-dialog.component';
 import { PartnerDebtSummaryComponent } from '../parts/partner-debt-summary.component';
@@ -235,7 +236,8 @@ export class PartnerReceiptDebtComponent extends BaseDialogModuleComponent<Partn
 
   /** Nhật ký của một phiếu thu. */
   openReceiptHistory(row: PartnerReceiptItemDTO): void {
-    this.openHistory('PartnerReceipt', row.id, this.translate.instant('partner-receipt.detail.title', { id: row.id }));
+    // Tên của dòng ĐẢO là «Đảo phiếu thu ngày …» (không trùng tên phiếu gốc) — cùng chữ với bảng phiếu thu (review R12-C).
+    this.openHistory('PartnerReceipt', row.id, receiptName(row, originalOfReversal(row, this.receipts.rows), (key, params) => this.translate.instant(key, params), (v) => formatMoneyVi(v, { maxDecimals: 0 })));
   }
 
   /** Mở lịch sử của (đối tượng, id) như nút chuẩn của khung: có hộp popup thì mở chồng, không thì đóng hộp rồi sang màn Nhật ký. */

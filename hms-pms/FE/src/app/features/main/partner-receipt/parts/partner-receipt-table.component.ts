@@ -9,7 +9,7 @@ import type { SimpleTableCellTone, SimpleTableColumn } from '@ui/simple-table/si
 import { formatMoneyVi } from '@core/utils/money.util';
 import { PR_KIND } from '../partner-receipt.model';
 import type { PartnerReceiptDetailDTO, PartnerReceiptItemDTO } from '../partner-receipt.model';
-import { canReverse, formatDate, formatDateTime, statusKey } from '../partner-receipt.util';
+import { canReverse, formatDate, formatDateTime, originalOfReversal, receiptName, statusKey } from '../partner-receipt.util';
 
 @Component({
   selector: 'app-partner-receipt-table',
@@ -22,6 +22,8 @@ export class PartnerReceiptTableComponent {
   private readonly translate = inject(TranslateService);
 
   readonly rows = input.required<PartnerReceiptItemDTO[]>();
+  /** Khoá theo dõi dòng: Id phiếu (dòng mở rộng đi theo phiếu, không theo chỉ số; dev 2026-12-24, S4). */
+  readonly trackRow = (_index: number, row: PartnerReceiptItemDTO): number => row.id;
   /** Chi tiết đã nạp theo số phiếu (hộp chứa thay ĐỐI TƯỢNG mỗi lần đổi để dòng mở rộng vẽ lại). */
   readonly details = input<Record<number, PartnerReceiptDetailDTO>>({});
   /** Phiếu nạp chi tiết không được: `missing` = máy chủ không trả bản ghi, `error` = lỗi mạng / máy chủ. */
@@ -80,9 +82,29 @@ export class PartnerReceiptTableComponent {
   /** Phiếu thu chưa đảo và người dùng có quyền đảo. */
   reversible(row: PartnerReceiptItemDTO): boolean { return this.allowReverse() && canReverse(row); }
 
-  /** Nhãn đọc màn hình của nút mở / thu gọn dòng. */
+  /** Tên đọc được của một dòng (phiếu thu «Phiếu thu ngày …»; dòng đảo «Đảo phiếu thu ngày …» — không trùng tên phiếu gốc; không Id, dev 2026-12-24, S1f, review R12-C). */
+  rowName(row: PartnerReceiptItemDTO): string {
+    return receiptName(row, originalOfReversal(row, this.rows()), (key, params) => this.translate.instant(key, params), (v) => this.money(v));
+  }
+
+  /** Nhãn đọc màn hình của nút mở / thu gọn dòng: «Xem chi tiết: {tên dòng}». */
   toggleLabel(row: PartnerReceiptItemDTO, open: boolean): string {
-    return this.translate.instant(open ? 'partner-receipt.debtView.collapse' : 'partner-receipt.debtView.expand', { id: row.id });
+    return this.translate.instant(open ? 'partner-receipt.debtView.collapse' : 'partner-receipt.debtView.expand', { name: this.rowName(row) });
+  }
+
+  /** Tên đọc được của dòng đang mở rộng (chân phần mở rộng) — cùng tên với nhãn nút và tiêu đề nhật ký. */
+  titleText(d: PartnerReceiptDetailDTO): string {
+    return this.rowName(d);
+  }
+
+  /** «Đã bị đảo ngày 20/12/2026 (500.000)» — phiếu đảo toàn phần nên số tiền bằng phiếu gốc. */
+  reversedByText(d: PartnerReceiptDetailDTO): string {
+    return this.translate.instant('partner-receipt.detail.reversedBy', { date: this.date(d.reversedByDate), amount: this.money(d.amount) });
+  }
+
+  /** «Đảo phiếu thu ngày 12/12/2026 (500.000)» — dòng đầu của phần mở rộng một phiếu ĐẢO (cùng chữ với tên dòng, `receiptName`). */
+  reversalOfText(d: PartnerReceiptDetailDTO): string {
+    return this.rowName(d);
   }
 
   /** Bấm nút mũi tên: chặn nổi lên hàng để không đóng mở hai lần. */

@@ -115,12 +115,13 @@
       "done": "Receipt reversed"
     },
     "detail": {
-      "title": "Receipt {{id}}",
+      "title": "Receipt of {{date}} ({{amount}})",
       "noAllocation": "The receipt has no allocation",
       "unallocated": "Unallocated amount of the receipt",
-      "reversedBy": "Reversed by receipt {{id}} on {{date}}",
-      "reversalOf": "Reversal of receipt {{id}}",
-      "missing": "Data does not exist"
+      "reversedBy": "Reversed on {{date}} ({{amount}})",
+      "reversalOf": "Reversal of the receipt of {{date}} ({{amount}})",
+      "missing": "Data does not exist",
+      "reversalOfUnknown": "Reversal of a receipt ({{amount}})"
     },
     "debtView": {
       "showSettled": "Include settled items",
@@ -128,8 +129,8 @@
       "unallocatedTip": "Money collected but not yet applied to any debt item",
       "detailColumn": "Details",
       "actionColumn": "Actions",
-      "expand": "Show details of receipt {{id}}",
-      "collapse": "Hide details of receipt {{id}}",
+      "expand": "Show details: {{name}}",
+      "collapse": "Hide details: {{name}}",
       "appliedTo": "Applied to",
       "recordedBy": "Recorded by {{name}} · {{time}}",
       "noteLine": "Note: {{note}}",

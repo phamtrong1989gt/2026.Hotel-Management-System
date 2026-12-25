@@ -145,6 +145,36 @@ export function statusKey(row: Pick<PartnerReceiptItemDTO, 'kind' | 'isReversed'
   return row.isReversed ? 'reversed' : 'recorded';
 }
 
+/**
+ * Tham số để gọi TÊN một phiếu thu bằng chữ đọc được: «Phiếu thu ngày 12/12/2026 (500.000)» (ngày + số tiền) thay cho «Phiếu 15» (dev 2026-12-24, S1f). Id phiếu KHÔNG lên chữ chính;
+ * Id chỉ giữ làm SỐ CHỨNG TỪ ở báo cáo giao dịch (decisions D16). `money` là bộ định dạng tiền có sẵn của nơi gọi (hàm này thuần, không kéo lõi vào).
+ */
+export function receiptNameParams(dateSystem: string | null | undefined, amount: number | null | undefined, money: (value: number) => string): { date: string; amount: string } {
+  return { date: formatDate(dateSystem), amount: typeof amount === 'number' && Number.isFinite(amount) ? money(amount) : '—' };
+}
+
+/**
+ * TÊN đọc được của MỘT dòng ở bảng phiếu thu — nhãn đọc màn hình của nút mở rộng, dòng chân của phần mở rộng, tiêu đề nhật ký (dev 2026-12-24, S1f; review độc lập R12-C):
+ * phiếu thu ⇒ «Phiếu thu ngày 12/12/2026 (500.000)»; dòng ĐẢO ⇒ «Đảo phiếu thu ngày 12/12/2026 (500.000)» (ngày của phiếu GỐC) — KHÔNG trùng tên với phiếu gốc;
+ * không thấy phiếu gốc (nằm ở trang khác của bảng) ⇒ «Đảo một phiếu thu (500.000)» (số tiền phiếu đảo = phiếu gốc vì đảo toàn phần).
+ * @param row dòng cần gọi tên. @param original phiếu gốc của dòng đảo nếu thấy trong trang đang hiện (bỏ qua với phiếu thu).
+ * @param translate bộ dịch khoá i18n. @param money bộ định dạng tiền có sẵn của nơi gọi.
+ */
+export function receiptName(
+  row: Pick<PartnerReceiptItemDTO, 'kind' | 'dateSystem' | 'amount'>, original: Pick<PartnerReceiptItemDTO, 'dateSystem' | 'amount'> | null | undefined,
+  translate: (key: string, params?: object) => string, money: (value: number) => string,
+): string {
+  if (row.kind !== PR_KIND.Reversal) return translate('partner-receipt.detail.title', receiptNameParams(row.dateSystem, row.amount, money));
+  return original
+    ? translate('partner-receipt.detail.reversalOf', receiptNameParams(original.dateSystem, original.amount, money))
+    : translate('partner-receipt.detail.reversalOfUnknown', { amount: receiptNameParams(null, row.amount, money).amount });
+}
+
+/** Phiếu GỐC của một dòng đảo trong danh sách đang hiện (theo `reversesReceiptId`); phiếu thu thường hoặc không thấy ⇒ undefined. */
+export function originalOfReversal<T extends Pick<PartnerReceiptItemDTO, 'id' | 'kind' | 'reversesReceiptId'>>(row: Pick<PartnerReceiptItemDTO, 'kind' | 'reversesReceiptId'>, rows: readonly T[]): T | undefined {
+  return row.kind === PR_KIND.Reversal && row.reversesReceiptId !== null ? rows.find((r) => r.id === row.reversesReceiptId) : undefined;
+}
+
 /** Ngày `yyyy-MM-dd…` ⇒ `dd/MM/yyyy`; trống ⇒ «—». */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';

@@ -134,4 +134,4 @@ inProcessViews:
   IPartnerDebtView:
     note: "VW-20 cho MOD-15 (R-08-11-43…46): GetAsync(PartnerDebtViewQuery { PartnerId, AsOfDate, ReservationIds, FromDate, ToDate, PageIndex, PageSize }) ⇒ PartnerDebtViewResult (IsAccepted, ErrorMessage, Debt, Unallocated, 4 thẻ, Lines (phần còn nợ kể cả 0, có ReservationId), LineTotal, Receipts (Id, Kind, Amount, DateSystem)). Lỗi: LIST_EMPTY / LIST_TOO_LONG / DATE_RANGE_INVALID."
   IPartnerReceiptAllocationCheck:
-    note: "R-08-11-39 cho Folio (F-08-04 / F-08-08): GetAllocatedAsync(transactionIds) — tập giao dịch đang được phân bổ bởi phiếu thu CHƯA bị đảo (rỗng = không). Chưa có bên gọi (backlog Folio — decisions #22)."
+    note: "R-08-11-39 cho Folio (F-08-04 / F-08-08): GetAllocatedAsync(transactionIds) — tập giao dịch đang được phân bổ bởi phiếu thu CHƯA bị đảo (rỗng = không). Bên gọi: FolioService.CancelTransaction (F-08-04) và đảo dấu F-08-08. Thêm 2026-12-23 (R-08-11-54, Folio #86): IPartnerDebtCancelCheck.GetNegativeAfterCancelAsync(receivableIds, asOf) — Id giao dịch mà công nợ đối tác SAU huỷ nhỏ hơn 0 (công thức R-08-11-10; cộng gộp theo đối tác; đúng 0 được); chỉ F-08-04 gọi."

@@ -61,7 +61,7 @@
     "export": "Xuất Excel",
     "exportFailed": "Xuất Excel thất bại",
     "emptyFiltered": "Không có đối tác nào khớp bộ lọc",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được dữ liệu",
       "hint": "Kiểm tra kết nối rồi bấm Thử lại"
@@ -115,12 +115,13 @@
       "done": "Đã đảo phiếu thu"
     },
     "detail": {
-      "title": "Phiếu {{id}}",
+      "title": "Phiếu thu ngày {{date}} ({{amount}})",
       "noAllocation": "Phiếu không có dòng phân bổ",
       "unallocated": "Dư chưa phân bổ của phiếu",
-      "reversedBy": "Đã bị đảo bởi phiếu {{id}} ngày {{date}}",
-      "reversalOf": "Đảo của phiếu {{id}}",
-      "missing": "Dữ liệu không tồn tại"
+      "reversedBy": "Đã bị đảo ngày {{date}} ({{amount}})",
+      "reversalOf": "Đảo phiếu thu ngày {{date}} ({{amount}})",
+      "missing": "Dữ liệu không tồn tại",
+      "reversalOfUnknown": "Đảo một phiếu thu ({{amount}})"
     },
     "debtView": {
       "showSettled": "Cả khoản đã trả",
@@ -128,8 +129,8 @@
       "unallocatedTip": "Tiền đã thu nhưng chưa trừ vào khoản nợ nào",
       "detailColumn": "Chi tiết",
       "actionColumn": "Hành động",
-      "expand": "Xem chi tiết phiếu {{id}}",
-      "collapse": "Thu gọn phiếu {{id}}",
+      "expand": "Xem chi tiết: {{name}}",
+      "collapse": "Thu gọn: {{name}}",
       "appliedTo": "Trừ vào",
       "recordedBy": "Người ghi: {{name}} · {{time}}",
       "noteLine": "Ghi chú: {{note}}",

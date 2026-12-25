@@ -41,5 +41,5 @@ M1 `partner-receipt` (SearchPaged) → M2 hộp công nợ (GetPartnerDebt + Sea
 ## Điểm nối
 
 - Folio (#31): tệp MỚI `IFolioReceivableView` / `FolioReceivableView` / `FolioReceivableRow` (đọc Receivable, tra trùng mã Payment, khoá Receivable qua `IFolioRowLock`).
-- Folio chặn huỷ / đảo dấu Receivable đã phân bổ (R-08-11-39): `IPartnerReceiptAllocationCheck` đã công bố; nối vào `FolioService.Cancel` / `.Adjust` ở backlog Folio (decisions #22).
+- Folio chặn huỷ / đảo dấu Receivable đã phân bổ (R-08-11-39): `IPartnerReceiptAllocationCheck` đã công bố và nối vào `FolioService.Cancel` / `.AdjustAfter`. Thêm 2026-12-23 (R-08-11-54): huỷ Receivable làm công nợ đối tác sau huỷ nhỏ hơn 0 bị chặn `DEBT_NEGATIVE_AFTER_CANCEL` qua `IPartnerDebtCancelCheck` (cùng công thức R-08-11-10; đúng 0 được).
 - MOD-15 (VW-20): `IPartnerDebtView` (chưa có bên gọi).

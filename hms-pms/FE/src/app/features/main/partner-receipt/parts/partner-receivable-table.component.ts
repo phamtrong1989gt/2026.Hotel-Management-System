@@ -21,6 +21,8 @@ export class PartnerReceivableTableComponent {
   private readonly translate = inject(TranslateService);
 
   readonly rows = input.required<PartnerReceivableLineDTO[]>();
+  /** Khoá theo dõi dòng: giao dịch công nợ (ổn định khi đổi trang / nạp lại; dev 2026-12-24, S4). */
+  readonly trackRow = (_index: number, row: PartnerReceivableLineDTO): number => row.transactionId;
   readonly total = input(0);
   readonly pageIndex = input(1);
   readonly pageSize = input(10);
