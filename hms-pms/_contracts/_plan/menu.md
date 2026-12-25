@@ -10,12 +10,13 @@ Menu lấy từ SSO: **vùng** (nhóm gốc `ParentId = 0`, chữ tiêu đề kh
 ## Vùng «Nghiệp vụ» (thứ tự 1)
 | # | Nhóm | Biểu tượng | Mục hiện có | Mục sắp có (module) |
 |---|---|---|---|---|
+| 0 | Dashboard | `dashboard` | Dashboard (#47 `OperationsReport`, route `operations-report`) — nhóm MỘT mục nên hiện thẳng, là mục đầu tiên sau «Bàn làm việc» (sso-140, A-228, 25/12/2026) | |
 | 1 | Lễ tân | `concierge` | Khách hàng | Đặt phòng #28 (thứ tự 1), Sơ đồ phòng #29 (2), Buồng phòng #30 (3), Khiếu nại #41 (5) |
 | 2 | Thu ngân | `point_of_sale` | — | Ca làm việc #26 (1), Thu chi tiền mặt #27 (2), Folio #31 (3), Thu tiền đối tác #32 (4) |
 | 3 | Kho hàng | `inventory` | Chuyển kho | Tồn kho #38 (1), Kiểm kê #39 (2) |
 | 4 | Khai báo lưu trú | `badge` | — | Khai báo #37 |
 | 5 | Đóng ngày | `event_available` | Ngày hệ thống | |
-| 6 | Báo cáo | `assessment` | — | Báo cáo (trung tâm, thứ tự 0), Quản lý báo cáo (9); #46 Doanh thu, #47 Vận hành, #48 Khách ẨN khỏi menu từ 22/12/2026 (`IsShow = 0`, sso-136, A-219) |
+| 6 | Báo cáo | `assessment` | — | Báo cáo (trung tâm, thứ tự 0), Quản lý báo cáo (9); #46 Doanh thu, #48 Khách ẨN khỏi menu từ 22/12/2026 (`IsShow = 0`, sso-136, A-219); #47 Vận hành chuyển lên nhóm «Dashboard» từ 25/12/2026 (sso-140, A-228) |
 
 ## Vùng «Thiết lập» (thứ tự 2)
 | # | Nhóm | Biểu tượng | Mục |

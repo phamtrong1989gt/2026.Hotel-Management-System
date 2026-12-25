@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-25) Menu có lại mục «Dashboard», mục đầu tiên sau «Bàn làm việc» (decisions #37, A-228, script sso-140 đã chạy trên CSDL SSO dev; không đổi mã). Mục menu mở route `operations-report`: Dashboard là màn đầu của route này nhờ D4a (decisions #30, đợt review UX 24/12) — đợt đó commit SAU thì trước lúc ấy bản đã commit mở «Sổ công nợ đang mở». Ba chú thích đường menu ở `screens.yaml`, `main.routes.ts`, `operations-report-tabs.component.ts` đã sửa trong cây làm việc, đi cùng commit của đợt review UX (nằm trên dòng của đợt đó). Máy chủ khác: chạy sso-140 sau sso-136.
 - (2026-12-17) Gói B đã dựng, qua review, đã chụp màn thật (ảnh `20261217-0020`) và commit theo lời dev (chưa push). Việc hoãn ở backlog.
 - (2026-12-16) Dashboard M9 Gói A đã dựng xong (BE + màn thật, đã xoá trang mẫu), đã review và sửa. Đã xem màn thật 2026-12-16 (Dashboard + 5 tab, ảnh `20261216-1647` · `1651` · `1654`).
 - (2026-12-16) Gói A đã commit và push (4a54bc9). KHÔNG nằm trong commit đó, còn chưa commit trong cây: hàng lọc đợt UI/UX 6 (09/12, gồm `report-filter.scss`), khoảng cách `g-stack--sm` (11/12), nhãn trạng thái tiếng Anh.
