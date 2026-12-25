@@ -53,6 +53,14 @@ export const historyMod = {
   openObjectHistory: (_router, _roles, names, id, opener, label) => { histories.push({ names, id, opener, label }); return !!opener; },
 };
 
+/** `sessionStorage` giả: `texts` = khoá → chuỗi đã ghi (ca test đọc để soi cái gì xuống trình duyệt). */
+export const browserStore = {
+  texts: new Map(),
+  getItem: (key) => browserStore.texts.get(key) ?? null,
+  setItem: (key, value) => { browserStore.texts.set(key, value); },
+  removeItem: (key) => { browserStore.texts.delete(key); },
+};
+
 const STUBS = {
   '@angular/core': core,
   // DestroyRef có luồng `destroyed$` ⇒ huỷ đăng ký THẬT như Angular khi component bị huỷ (đóng hộp); không có ⇒ giữ nguyên luồng.
@@ -71,6 +79,10 @@ const STUBS = {
     FormBuilder: token('FormBuilder'),
   },
   '@angular/material/dialog': dialogMod,
+  // sessionStorage giả (bản chụp màn — room-plan.snapshot); `world()` xoá giữa các ca.
+  '@core/storage/ns-storage': { appSessionStorage: browserStore, appLocalStorage: browserStore },
+  // Bộ định dạng số của lõi (Intl thật như bản lõi): số trong câu báo kiểu Việt Nam «1.000» (picker.sentenceNumber).
+  '@core/utils/number-format.util': { resolveNumberLocale: () => 'vi-VN', formatNumberText: (n, locale, d) => new Intl.NumberFormat(locale, { minimumFractionDigits: d.min, maximumFractionDigits: d.max }).format(n) },
   '@ngx-translate/core': translateMod,
   '@ui/feedback/g-snackbar/g-snackbar.service': snackMod,
   '@core/services/role-context.service': roleMod,
@@ -424,6 +436,11 @@ export function world(opts = {}) {
   di.set(RoomPlanStore, st);
   const picker = new RoomPlanPicker();
   di.set(RoomPlanPicker, picker);
+  // Bản chụp: mặc định mỗi «trang» một bản trống; `opts.saved` = bản của trang trước (vào lại trang).
+  const { RoomPlanSnapshot } = rp('room-plan.snapshot');
+  if (!opts.saved) browserStore.texts.clear();
+  const saved = opts.saved ?? new RoomPlanSnapshot();
+  di.set(RoomPlanSnapshot, saved);
   const loader = new RoomPlanLoader();
   di.set(RoomPlanLoader, loader);
   const hk = new RoomPlanHousekeeping();
@@ -433,7 +450,7 @@ export function world(opts = {}) {
   server.planContext = { ...st.context };
 
   return {
-    st, picker, loader, hk, finder, host, server, snacks, actions, dialogs,
+    st, picker, loader, hk, finder, host, server, snacks, actions, dialogs, saved,
     start() { loader.load(true, false, false); return this; },
     dispose() { loader.dispose(); hk.dispose(); },
   };

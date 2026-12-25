@@ -58,7 +58,14 @@ class FakeDialogBase {
     };
   }
 
-  initFormWithDto() { /* hộp không nạp chi tiết */ }
+  /** Như LÕI: dto không có `id` thì bản mặc định NÉM — hộp không có bản ghi để nạp phải ghi đè trả `EMPTY`. */
+  detailApi() {
+    if (this.data?.dto?.id != null) return rxjs.EMPTY;
+    throw new Error('detailApi: getById not implemented or id missing');
+  }
+
+  /** Như LÕI: có dto thì gọi `detailApi()` ngay trong `ngOnInit` (lỗi ném ra chặn mọi lệnh đứng sau). */
+  initFormWithDto() { if (this.data?.dto) this.detailApi()?.subscribe(); }
   onContextChanged() { /* không dùng */ }
   copyWithToast() { return Promise.resolve(true); }
   close(input) { this.dialogRef.close(input); }
@@ -397,7 +404,7 @@ export async function openBatch(roomIds = [101, 103], { systemDate, holdContext 
   };
   const { HousekeepingBatchComponent } = load(join(DIR, 'batch', 'housekeeping-batch.component.ts'));
   const rooms = [...server.rooms.values()].map((r) => ({ roomId: r.id, code: r.code, housekeepingStatus: r.housekeepingStatus }));
-  const comp = new HousekeepingBatchComponent({ close: (r) => { closed.push(r); comp.ngOnDestroy(); } }, { dto: { rooms, roleKey: {} } }, env);
+  const comp = new HousekeepingBatchComponent({ close: (r) => { closed.push(r); comp.ngOnDestroy(); }, addPanelClass: () => {}, removePanelClass: () => {} }, { dto: { rooms, roleKey: {} } }, env);
   comp.ngOnInit();
   await settle();
 

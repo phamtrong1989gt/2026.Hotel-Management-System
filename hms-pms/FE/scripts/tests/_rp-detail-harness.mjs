@@ -29,9 +29,12 @@ input.required = () => input(undefined);
 
 const translateMod = { TranslateService: token('TranslateService') };
 const ReservationDetailComponent = token('ReservationDetailComponent');
+const RoomBlockComponent = token('RoomBlockComponent');   // hộp danh sách khoá của RoomBlock (nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp — dev 2026-12-24)
 const housekeepingMod = { HousekeepingService: token('HousekeepingService') };
 /** Danh mục quyền theo vai trò: «Controller/Action» → khoá quyền. */
 const ROLE_KEYS = { 'Housekeeping/Index': 'hk.index', 'Housekeeping/Update': 'hk.update', 'Reservation/Detail': 'rsv.detail' };
+/** Quyền RoomBlock của nút «Khoá phòng…» / «Mở khoá…» — KHÔNG có trong ROLE_KEYS mặc định (fail-closed); ca test nào cần thì thêm vào `w.roleContext.catalog` + `allowActions`. */
+export const ROOM_BLOCK_KEYS = { 'RoomBlock/Index': 'rb.index', 'RoomBlock/Create': 'rb.create', 'RoomBlock/Close': 'rb.close' };
 
 let world = null;
 
@@ -69,6 +72,7 @@ const STUBS = {
   '../reservation/reservation.model': { RESERVATION_ROLE_ACTIONS: ['Index', 'Detail', 'Create'] },
   '../reservation/detail/reservation-detail.component': { ReservationDetailComponent },
   '../reservation/create/reservation-create-form.component': { ReservationCreateFormComponent: token('ReservationCreateFormComponent') },
+  '../room-block/room-block.component': { RoomBlockComponent },
   '../../housekeeping/housekeeping.service': housekeepingMod,
 };
 
@@ -182,6 +186,7 @@ function renderDialog(comp) {
     root, header, chips, pill, nodes, cards,
     title: header.inputs.title,
     button: shown[0] ?? null,
+    actions: shown,
     footerButtons: root.filter((e) => e.name === 'g-button'),
     skeletons: nodes.filter((e) => e.name === 'g-skeleton').length,
     progress: nodes.some((e) => e.name === 'mat-progress-bar'),
@@ -250,4 +255,4 @@ export const hkDialogClass = () => load(join(DIR, 'parts', 'room-plan-hk-dialog.
 /** Dựng component hộp buồng phòng cho hộp con đã mở. */
 export const mountHk = (w, ref, extra = {}) => mountHkDialog({ translate: w.translate, gSnack: w.gSnack, roleContext: w.roleContext, ...extra }, ref);
 
-export { ReservationDetailComponent };
+export { ReservationDetailComponent, RoomBlockComponent };

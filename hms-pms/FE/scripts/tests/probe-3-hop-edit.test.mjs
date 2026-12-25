@@ -150,7 +150,9 @@ test('3: form HỢP LỆ ⇒ Lưu & đóng vẫn gọi saveApi đúng một lầ
 test('4 (nối dây Customer): footer có [jumpToInvalid]="true" và KHÔNG khoá nút theo form; vẫn giữ [readonly]="isViewOnly" (chỉ xem ẩn Lưu) + [saveApi]; chú thích đầu tệp không còn nói «khoá khi form chưa hợp lệ»', () => {
   const tag = footerTag(customerHtml);
   assert.match(tag, /\[jumpToInvalid\]="true"/);
-  assert.match(tag, /\[readonly\]="isViewOnly"/, 'chỉ xem: chân hộp chỉ còn Đóng — giữ');
+  // 2026-12-24 (review UX S6, dev chốt): chân hộp chỉ-xem theo isFooterReadonly = khoá / nạp lỗi (KHÔNG tính lúc đang nạp, để nút không ẩn rồi nhảy); chỗ chặn ghi vẫn dùng isViewOnly.
+  assert.match(tag, /\[readonly\]="isFooterReadonly"/, 'chỉ xem: chân hộp chỉ còn Đóng — giữ');
+  assert.match(customerTs, /get isFooterReadonly\(\): boolean \{\s*return this\.isEditing && \(this\.lockKey !== '' \|\| this\.detailState === 'failed'\);/, 'isFooterReadonly = hồ sơ khoá hoặc nạp lỗi');
   assert.match(tag, /\[saveApi\]="saveApi"/);
   assert.doesNotMatch(tag, /\[disabled\]|\[loading\]|form\.invalid|!form\.valid/, 'KHÔNG tự khoá nút theo form (luật «Validate = CHỈ lõi»)');
   assert.doesNotMatch(files.customerHtml, /khoá khi form chưa hợp lệ/, 'chú thích cũ mô tả nút khoá theo form lỗi — đã sai');

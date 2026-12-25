@@ -31,7 +31,7 @@ cpSync(join(FEATURES, 'shared'), join(TMP, 'shared'), { recursive: true });
 const MODULES = [
   { dir: 'guest-class', edit: 'guest-class-edit.component.ts', list: 'guest-class.component.ts', service: 'GuestClassService', editClass: 'GuestClassEditComponent', sameCall: 'searchPage',
     formValue: { id: 5, code: 'VIP', name: 'Khach VIP', note: null, isHighlighted: false, status: true } },
-  { dir: 'measure-unit', edit: 'measure-unit-edit.component.ts', list: 'measure-unit.component.ts', service: 'MeasureUnitService', editClass: 'MeasureUnitEditComponent', sameCall: 'search',
+  { dir: 'measure-unit', edit: 'measure-unit-edit.component.ts', list: 'measure-unit.component.ts', service: 'MeasureUnitService', editClass: 'MeasureUnitEditComponent', sameCall: 'search', deleteBy: true,
     formValue: { id: 5, code: 'LON', name: 'Lon', status: true } },
   { dir: 'booking-status', edit: 'booking-status-edit.component.ts', list: 'booking-status.component.ts', service: 'BookingStatusService', editClass: 'BookingStatusEditComponent', sameCall: 'search',
     formValue: { id: 5, code: 'OTA', name: 'Booking OTA', status: true } },
@@ -61,13 +61,15 @@ const stubs = (m) => ({
   '@angular/forms': 'export const Validators = { required: () => null, maxLength: () => () => null };',
   rxjs: `import { createRequire } from 'node:module';
     const rx = createRequire(${JSON.stringify(join(ROOT, 'package.json'))})('rxjs');
-    export const firstValueFrom = rx.firstValueFrom; export const EMPTY = rx.EMPTY; export const takeWhile = rx.takeWhile;`,
+    export const firstValueFrom = rx.firstValueFrom; export const EMPTY = rx.EMPTY; export const takeWhile = rx.takeWhile; export const tap = rx.tap;`,
   '@core/utils/field-validators.util': 'export const notBlank = () => null; export const patternWithMessage = () => () => null;',
+  '@core/utils/money.util': 'export const formatMoneyVi = (n: number) => String(n);',   // số đếm trong câu chặn xoá qua bộ định dạng (review 24/12 cụm F)
   '@ui/shared.module': 'export class SharedModule {}',
   '@ui/states': 'export class GEmptyStateComponent {}',
   '@ui/status-chips': 'export {};',
   '@ui/dialogs/confirmation/confirmation.component': 'export class ConfirmationDialogComponent {}',
   '@ui/dialogs/dialog-footer/dialog-footer.component': 'export {};',
+  '@ui/dialogs/count-confirm/count-confirm': 'export const readCountResponse = () => ({ ok: false });',   // câu chặn xoá nêu loại bản ghi (S10 2026-12-24)
   '@ui/dialogs/count-confirm/count-confirm.factory': `export const createGuardedBulkConfirm = () => ({ run: () => undefined });
     export const createCountConfirm = () => {
       const w = (globalThis as any).__catalogStampG1World;
@@ -80,7 +82,7 @@ const stubs = (m) => ({
       constructor(_i: any, _s: any, _r: any) {
         const w = (globalThis as any).__catalogStampG1World; const s = this as any;
         s.roleContext = w.roleContext; s.service = w.service; s.dialog = w.dialog;
-        s.translate = { instant: (k: string, p?: any) => (p && 'n' in p ? k + '#' + p.n : k) };
+        s.translate = { instant: (k: string, p?: any) => (p && 'n' in p ? k + '#' + p.n : p && 'list' in p ? k + '#' + p.list : k) };
         s.fb = { group: () => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: (n: string) => ({ value: w.formValue[n], enabled: true, disable() {}, enable() {}, setValue() {} }) }) };   // disable / enable cho khoá ô Mã + Tên khi Sửa (dev 2026-12-09)
         s.cdr = { markForCheck() {} };
         s.responseAdapter = { mutation: (r: any) => ({ ok: r?.status === true, field: r?.field, message: r?.message }), payload: (r: any) => r?.data };
@@ -89,10 +91,11 @@ const stubs = (m) => ({
       errorResult(message: string) { return { status: false, message }; }
       updateControlOptionsValueByName(_n: string) {}
       initFormWithDto(..._a: any[]) { (globalThis as any).__catalogStampG1World.calls.push(['reload']); }
+      async reloadDetailAfterCreate() { (globalThis as any).__catalogStampG1World.calls.push(['reload']); return 'loaded'; }   // ERR-STATE nạp lại không ẩn thân hộp (review 24/12 R12-F)
       onContextChanged(_c: any) {}
     }`,
   '@ui/base/base-main-module.component': `${['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'exportBtn', 'importBtn', 'editRow', 'bulkBtn', 'deleteBulk', 'exportSelectedBulk', 'cellName', 'cellText',
-      'cellBoolIcon', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'].map((n) => `export const ${n} = (..._a: any[]) => ({});`).join('\n')}
+      'cellBoolIcon', 'cellStatus', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'].map((n) => `export const ${n} = (..._a: any[]) => ({});`).join('\n')}
     export class BaseMainModuleComponent {
       constructor() {
         const w = (globalThis as any).__catalogStampG1World; const s = this as any;
@@ -271,7 +274,12 @@ for (const m of MODULES) {
     const gate = await blocked.c.checkDelete();
     assert.equal(gate.ok, false);
     assert.match(gate.message, new RegExp(`^${m.dir}\\.deleteBlocked`));
-    assert.match(gate.message, /3$/, 'tổng của mọi bảng');
+    if (m.deleteBy) {
+      // 2026-12-24 (review UX S10 / luật 11, dev chốt): câu chặn xoá nêu LOẠI + số của TỪNG bảng (deleteBlockedBy), không còn tổng «N bản ghi»
+      assert.match(gate.message, new RegExp(`^${m.dir}\\.deleteBlockedBy#`), 'câu theo loại');
+      assert.match(gate.message, /\b2\b/, 'số của bảng thứ nhất');
+      assert.match(gate.message, /\b1\b/, 'số của bảng thứ hai');
+    } else assert.match(gate.message, /3$/, 'tổng của mọi bảng');
     assert.deepEqual(world.confirms, []);
     assert.deepEqual(await dialog(m, { dto: DTO, refs: [] }).c.checkDelete(), { ok: true });
     const failed = await dialog(m, { dto: DTO, countReply: { status: false, message: 'Lỗi đếm' } }).c.checkDelete();
