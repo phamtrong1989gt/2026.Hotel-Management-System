@@ -18,7 +18,7 @@
     "decisionNote": "Note",
     "voidedByName": "Voided by",
     "updatedDate": "Voided at",
-    "marks": "Marks",
+    "marks": "Shift note",
     "columns": {
       "id": "Movement no.",
       "shiftId": "Shift no.",
@@ -36,7 +36,7 @@
       "decisionNote": "Note",
       "voidedByName": "Voided by",
       "updatedDate": "Voided at",
-      "marks": "Marks"
+      "marks": "Shift note"
     },
     "addDrop": "Cash drop",
     "addPayout": "Cash payout",
@@ -74,7 +74,7 @@
       "recipient": "Recipient",
       "payoutReason": "Paid to whom, for what",
       "dropReason": "Cash drop during the shift",
-      "drawer": "Cash expected in drawer",
+      "drawer": "Cash that should be in the drawer",
       "afterDrop": "Left after the drop: {{amount}}",
       "afterPayout": "Left after the payout: {{amount}}",
       "overDrawer": "This is more than the cash expected in the drawer. Check before saving.",

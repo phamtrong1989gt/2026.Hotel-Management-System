@@ -66,7 +66,7 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề «Khoản [loại] [số tiền] đ» (mã khoản nằm trong khung thông tin). */
+  /** Tiêu đề «Khoản [loại] [số tiền] đ» (không hiện mã khoản — dev 2026-12-24 S1d). */
   get titleText(): string {
     const dto = this.movement ?? this.data.dto;
     const type = this.translate.instant(`shift-cash-movement.typeInline.${typeKey(dto?.type ?? -1)}`);
@@ -100,8 +100,8 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
     const row = (key: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption =>
       ({ label: this.translate.instant(`shift-cash-movement.columns.${key}`), isTranslate: false, value: value === '' || value === undefined ? null : value, ...extra });
     const approval = approvalKey(dto.approvalStatus);
+    // Không hiện «Mã khoản» (id nội bộ, dev 2026-12-24 chốt review UX): đầu hàng là Loại, số tiền in đậm.
     this.movementInfo = [
-      row('id', dto.id, { valueClass: 'g-text--strong' }),
       row('type', this.translate.instant(`shift-cash-movement.typeValue.${typeKey(dto.type)}`)),
       row('amount', formatMoneyVi(dto.amount, { maxDecimals: 0 }), { valueClass: 'g-text--strong' }),
       row('reason', dto.reason),

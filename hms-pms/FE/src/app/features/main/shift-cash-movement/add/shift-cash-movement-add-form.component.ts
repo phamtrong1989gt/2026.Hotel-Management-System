@@ -103,6 +103,9 @@ export class ShiftCashMovementAddFormComponent extends BaseDialogModuleComponent
   /** Gợi ý quanh ô Số tiền: còn lại trong két, vượt tiền trong két, vượt hạn mức chi. */
   get hint(): DrawerHint { return drawerHint(this.data.type, this.form.get('amount')?.value, this.drawer?.expected ?? null, this.context?.payoutApprovalLimit); }
 
+  /** Đang chờ phiếu đóng ca để hiện «Tiền phải có trong két» (người đọc được phiếu): giữ chỗ bằng khung chờ cùng cỡ. */
+  get drawerPending(): boolean { return this.state === 'loading' && !!this.data.showDrawer && !this.drawer; }
+
   /** Phần vượt tiền đầu ca để gợi ý nộp; khoản Chi hoặc chưa biết tiền trong két ⇒ 0 (nút ẩn). */
   get surplus(): number { return this.isDrop && this.drawer ? surplusOverOpening(this.drawer.expected, this.drawer.opening) : 0; }
 

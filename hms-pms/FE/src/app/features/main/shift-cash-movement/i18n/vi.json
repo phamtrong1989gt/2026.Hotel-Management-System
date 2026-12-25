@@ -18,7 +18,7 @@
     "decisionNote": "Ghi chú",
     "voidedByName": "Người huỷ",
     "updatedDate": "Giờ huỷ",
-    "marks": "Dấu",
+    "marks": "Ghi chú ca",
     "columns": {
       "id": "Mã khoản",
       "shiftId": "Mã ca",
@@ -36,7 +36,7 @@
       "decisionNote": "Ghi chú",
       "voidedByName": "Người huỷ",
       "updatedDate": "Giờ huỷ",
-      "marks": "Dấu"
+      "marks": "Ghi chú ca"
     },
     "addDrop": "Nộp quỹ",
     "addPayout": "Chi tiền mặt",
@@ -74,7 +74,7 @@
       "recipient": "Người nhận",
       "payoutReason": "Chi cho ai, việc gì",
       "dropReason": "Nộp tiền trong ca",
-      "drawer": "Trong két phải có",
+      "drawer": "Tiền phải có trong két",
       "afterDrop": "Còn lại sau khi nộp: {{amount}}",
       "afterPayout": "Còn lại sau khi chi: {{amount}}",
       "overDrawer": "Số này lớn hơn tiền phải có trong két, kiểm lại trước khi ghi.",

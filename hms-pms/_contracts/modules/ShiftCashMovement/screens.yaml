@@ -41,6 +41,7 @@ screens:
 
   # ─── M2: Hộp ghi khoản (form-dialog create-only, dialog-md; MỘT hộp hai chế độ theo nút — UI-10-08-2) ───
   # Đầu thân «Trong két phải có» (quyền Shift/Close, đọc Shift/GetCloseSheet; không đọc được thì ẩn) → Số tiền → «Còn lại sau khi nộp / chi» → cảnh báo mềm vượt két / vượt hạn mức (không chặn) → Nộp: «Nộp phần vượt tiền đầu ca», Người nhận, Lý do điền sẵn; Chi: «Chi cho ai, việc gì» + câu R-10-08-8. Nút chính mang số tiền.
+  # dev 2026-12-24 chốt review UX S6: ô vẽ NGAY khi mở; chỉ dòng «Tiền phải có trong két» + «Còn lại sau…» giữ khung chờ cùng cỡ (người đọc được phiếu); nạp lỗi ⇒ báo lỗi phía trên form; footer [loading] + [jumpToInvalid]. Một tên «Tiền phải có trong két» (S3).
   - name: ShiftCashMovementAddForm
     type: form-dialog
     ui: { goal: "Ghi một khoản nộp quỹ hoặc chi tiền mặt vào ca đang mở.", emphasis: [amount] }
@@ -73,6 +74,7 @@ screens:
     uses: [Confirm, Reject]
 
   # ─── M5: Hộp xem khoản (detail-dialog, dialog-xl, chỉ đọc, footer Đóng, nút Lịch sử) ───
+  # dev 2026-12-24 chốt review UX S1d: KHÔNG hiện dòng «Mã khoản»; nhãn «Ghi chú ca» (đã đổi từ «Dấu hiệu»).
   - name: ShiftCashMovementDetail
     type: detail-dialog
     ui: { goal: "Đọc đủ một khoản: số tiền, lý do, trạng thái, quyết định, huỷ.", emphasis: [amount, approvalStatus] }
