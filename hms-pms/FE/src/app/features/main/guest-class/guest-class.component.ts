@@ -10,7 +10,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colStt, colAction,
   addBtn, editRow,
-  cellName, cellText, cellBoolIcon, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellBoolPillPreset, cellName, cellText, cellBoolIcon, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { StatusOption } from '@ui/status-chips';
@@ -35,13 +35,13 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
   // `note` KHÔNG sắp được: BE chỉ cho sắp Id, Code, Name, IsHighlighted, Status, CreatedDate, UpdatedDate (model.yaml search.sortableFields) — cột lạ rơi về thứ tự mặc định, nên tắt `sortable` cho khỏi hứa suông.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('code', { sticky: true, cell: cellName(), find: findText() }),
+    col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('note', { cell: cellText(), sortable: false }),
+    col('note', { width: '190px', cell: cellText(undefined, { wrap: true }), sortable: false }),
     col('isHighlighted', { cell: cellBoolIcon('check_circle', '', 'success', undefined, this.translate.instant('guest-class.isHighlightedTip')) }),   // [AI-PROPOSED] spec không khai tham số boolIcon: chỉ hiện dấu ✓ khi nổi bật (PRD §12 «dấu ✓»), tắt thì để trống
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột cờ / trạng thái KHÔNG khai độ rộng — lõi tự tính
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -71,7 +71,7 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -117,7 +117,7 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
   get rowActions() {
     return [
       editRow((el: GuestClassDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

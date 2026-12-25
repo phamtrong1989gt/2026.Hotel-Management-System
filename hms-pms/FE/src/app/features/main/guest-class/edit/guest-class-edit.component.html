@@ -8,7 +8,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">info</mat-icon><span>{{ 'guest-class.sectionCode' | translate }}</span></h3>
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'guest-class.sectionCode' | translate }}</span></h3>
       <div class="g-form-row">
         <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
@@ -25,4 +25,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

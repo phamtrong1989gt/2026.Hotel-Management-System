@@ -27,6 +27,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá nêu bảng, chính tả. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Điều phối: review lượt A-145 rồi ghi dòng history (agent không ghi). Dev: chốt 5 điểm chờ ở `decisions.md` (review 2026-12-03 nêu #5, #6, #16, #17, #20, #25); tự dựng FE và xem M1–M4 bằng mắt. Backlog: [backlog.md](backlog.md).
 

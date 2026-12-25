@@ -14,11 +14,12 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 import { notBlank, patternWithMessage } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
+import { readCountResponse } from '@ui/dialogs/count-confirm/count-confirm';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
@@ -163,9 +164,18 @@ export class GuestClassEditComponent
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'guest-class.deleteBlocked' });   // data không phải mảng ⇒ chặn (fail-closed)
+    // Câu chặn nêu LOẠI bản ghi đang dùng (dev 2026-12-24, luật 11): lấy từ chính lần đếm; không đọc được loại ⇒ giữ câu chung có {n}.
+    let blockedBy = '';
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { blockedBy = this.blockingTablesOf(res); })), blockedKey: 'guest-class.deleteBlocked' });   // data không phải mảng ⇒ chặn (fail-closed)
+    return gate.ok || !blockedBy ? gate : { ...gate, message: this.translate.instant('guest-class.deleteBlockedBy', { tables: blockedBy }) };
   };
 
+
+  /** Liệt kê loại bản ghi đang tham chiếu từ kết quả đếm («3 Phòng, 2 Tầng»); '' khi không đọc được hoặc không còn tham chiếu. Tham số: `res` phong bì của CountReferences. */
+  private blockingTablesOf(res: unknown): string {
+    const read = readCountResponse(res, this.responseAdapter, '');
+    return read.ok ? read.rows.map((row) => `${(row.count ?? 0).toLocaleString('vi-VN')} ${this.referenceTableLabel(row.tableName ?? '')}`).join(', ') : '';
+  }
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu tên hạng khách đang sửa. */
   get deleteConfirmMessage(): string {
     return this.translate.instant('guest-class.confirm.delete.message', { name: this.data?.dto?.name ?? this.form.get('name')?.value ?? '' });

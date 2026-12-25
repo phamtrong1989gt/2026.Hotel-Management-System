@@ -23,15 +23,16 @@
     "empty": "Chưa có hạng khách",
     "emptyFiltered": "Không có hạng khách nào khớp bộ lọc.",
     "emptyAdd": "Thêm hạng khách",
-    "emptyClear": "Xóa bộ lọc",
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "emptyClear": "Xoá bộ lọc",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
+    "deleteBlockedBy": "Không thể xoá vì đang được dùng ở: {{tables}}. Hãy ngừng sử dụng thay vì xoá.",
     "refTable": {
       "Customer": "Khách hàng"
     },
     "confirm": {
       "delete": {
-        "title": "Xóa hạng khách",
-        "message": "Xóa hạng khách '{{name}}'? Hành động này không thể hoàn tác."
+        "title": "Xoá hạng khách",
+        "message": "Xoá hạng khách '{{name}}'? Hành động này không thể hoàn tác."
       },
       "deactivate": {
         "title": "Ngừng sử dụng hạng khách?",
@@ -42,7 +43,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm và mở sửa các hạng khách của khách sạn đang mở (ví dụ Thường, VIP, VVIP). Mỗi khách sạn có danh mục riêng. Hạng khách chỉ là nhãn phân loại, không ảnh hưởng giá.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nHạng bật «Nổi bật» sẽ hiện banner khi mở đơn / Check-in.\nChỉ xóa được hạng chưa có khách hàng nào dùng; nếu còn khách đang dùng, hãy chuyển hạng sang Không sử dụng.",
+    "helpBody": "Xem, tìm và mở sửa các hạng khách của khách sạn đang mở (ví dụ Thường, VIP, VVIP). Mỗi khách sạn có danh mục riêng. Hạng khách chỉ là nhãn phân loại, không ảnh hưởng giá.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nHạng bật «Nổi bật» sẽ hiện banner khi mở đơn / Check-in.\nChỉ xoá được hạng chưa có khách hàng nào dùng; nếu còn khách đang dùng, hãy chuyển hạng sang «Ngừng sử dụng».",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }
