@@ -18,13 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (SPEC) · `fp` = `62ba4c68792cc040`
-- Đã sinh: spec 5 tệp (PRD · module · model · api 14 endpoint · screens 8 màn) · BE ≈ 45 tệp mới (+1 dòng DI PmsModule) · 7 export.json · sso-110 · test 7 tệp · FE 29 tệp `features/main/revenue-report/` + 6 route + 2 test node (nợ UI: `../ui-debt.md`)
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `36006a93cf5a97d4`
+- Đã sinh: spec 5 tệp (PRD · module · model · api 17 endpoint · screens 9 màn) · BE ≈ 45 tệp mới (+1 dòng DI PmsModule) · 7 export.json · sso-110 + sso-132 (đã chạy HMS.SSO dev; hai quyền Reconciliation chưa cấp vai trò nào) · test 7 tệp · FE 29 tệp `features/main/revenue-report/` + 7 route + 2 test node (nợ UI: `../ui-debt.md`)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-24) Đợt review UX: khoá Xuất / In khi ô lọc đã đổi; nhận `?date=` từ Dashboard vận hành; «Ca {{n}}», «Doanh thu ghi sổ», thuế «8%», «đ» ở Night Audit. Cần ghi history sau review độc lập.
+- (2026-12-21) Logo khách sạn đã lên mọi bản in (Hotel · A-216): khi nghiệm thu bản in, kiểm góc trái đầu trang có logo và không lệch bảng.
+- (2026-12-20) F-15-11 Đối chiếu hoá đơn đã có mã và đã rà độc lập (đã sửa 2 lỗi nặng): cấp quyền cho vai trò rồi xem trên màn thật (ui-snap chưa chạy). Chờ dev: ngày hệ thống trễ giờ thật thì hoá đơn ký hôm nay không vào kỳ; trang cần cả quyền `Index` + `Reconciliation`; chữ «Chưa gán phòng»; Excel chưa có Logo.
 - (2026-12-16) Từ Dashboard (OperationsReport): màn báo cáo doanh thu cần nhận khoảng ngày từ đường dẫn — xem backlog.
 
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).

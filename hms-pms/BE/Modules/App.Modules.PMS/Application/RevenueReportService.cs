@@ -42,11 +42,13 @@ public partial class RevenueReportService : IRevenueReportService
     private readonly IExportService _export;
     private readonly ICurrentUserService _currentUser;
     private readonly IUserMappingService _userMapping;
+    private readonly IEInvoiceReportView _invoiceView;
+    private readonly IEInvoiceReservationRepository _invoiceBills;
 
     /// <summary>
     /// Hàm làm gì: khởi tạo dịch vụ (đăng ký bằng <c>AddRoleService</c> — database Operational). Tham số: log kỹ thuật; repository có phạm vi của giao dịch / phòng-đơn / đơn / nhật ký đóng ngày / loại phòng / phòng /
     /// dịch vụ / loại dịch vụ / gán dịch vụ / đối tác / nhóm / phiếu thu đối tác / khách sạn; số chốt khả dụng (không có HotelId — chỉ đọc theo mã dòng Close đã lọc); ngữ cảnh khách sạn; VW-01; VW-02; VW-22;
-    /// nhật ký lõi; xuất Excel lõi; người dùng hiện tại; ánh xạ tên người dùng. Trả về: không. Tác dụng phụ: không.
+    /// nhật ký lõi; xuất Excel lõi; người dùng hiện tại; ánh xạ tên người dùng; VW-12 và bill của hoá đơn (F-15-11). Trả về: không. Tác dụng phụ: không.
     /// </summary>
     /// <param name="logger">Log kỹ thuật.</param>
     /// <param name="transactions">Giao dịch (VW-05).</param>
@@ -71,6 +73,8 @@ public partial class RevenueReportService : IRevenueReportService
     /// <param name="export">Xuất Excel lõi.</param>
     /// <param name="currentUser">Người dùng hiện tại.</param>
     /// <param name="userMapping">Ánh xạ tên người dùng.</param>
+    /// <param name="invoiceView">VW-12 (hoá đơn điện tử).</param>
+    /// <param name="invoiceBills">Bill đang nằm trong hoá đơn.</param>
     public RevenueReportService(
         ILogger<RevenueReportService> logger,
         ITransactionRepository transactions,
@@ -94,7 +98,9 @@ public partial class RevenueReportService : IRevenueReportService
         ILogService logService,
         IExportService export,
         ICurrentUserService currentUser,
-        IUserMappingService userMapping)
+        IUserMappingService userMapping,
+        IEInvoiceReportView invoiceView,
+        IEInvoiceReservationRepository invoiceBills)
     {
         _logger = logger;
         _transactions = transactions;
@@ -119,6 +125,8 @@ public partial class RevenueReportService : IRevenueReportService
         _export = export;
         _currentUser = currentUser;
         _userMapping = userMapping;
+        _invoiceView = invoiceView;
+        _invoiceBills = invoiceBills;
     }
 
     /// <summary>

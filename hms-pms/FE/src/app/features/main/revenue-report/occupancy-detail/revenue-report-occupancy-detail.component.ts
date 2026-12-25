@@ -32,6 +32,8 @@ export class RevenueReportOccupancyDetailComponent extends BaseDialogModuleCompo
   override modulePrefix = 'revenue-report';
 
   readonly columns = occupancyDetailColumns();
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: RevenueReportOccupancyDetailRowDTO): unknown => row.reservationRoomId;
   readonly pageSizeOptions = [...REVENUE_REPORT_PAGE_SIZES];
   rows: RevenueReportOccupancyDetailRowDTO[] = [];
   total = 0;

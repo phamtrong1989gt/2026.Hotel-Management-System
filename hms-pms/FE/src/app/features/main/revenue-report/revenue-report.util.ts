@@ -6,7 +6,8 @@
 import {
   REVENUE_REPORT_KIND, REVENUE_REPORT_MAX_DAYS, REVENUE_REPORT_UNGROUPED_ID,
   RevenueReportClosedDayDTO, RevenueReportContextDTO, RevenueReportFilter, RevenueReportKind, RevenueReportOccupancyRowDTO, RevenueReportOptionDTO,
-  RevenueReportOutputCommand, RevenueReportPageDTO, RevenueReportServiceRowDTO,
+  RevenueReportOutputCommand, RevenueReportPageDTO, RevenueReportPageKind, RevenueReportReconciliationDTO, RevenueReportReconciliationPage,
+  RevenueReportReconciliationRowDTO, RevenueReportServiceRowDTO,
 } from './revenue-report.model';
 
 /** Lỗi bộ lọc (mã chung C15 — cùng thứ tự kiểm của máy chủ). */
@@ -16,7 +17,7 @@ export type RevenueReportFilterError = 'DATE_REQUIRED' | 'DATE_ORDER' | 'DATE_AF
 export type RevenueReportViewBlock = 'noRole' | 'loadingContext' | 'noContext' | 'noSystemDate' | 'noClosedDay' | 'filter' | 'running';
 
 /** Lý do khoá Xuất / In (khoá i18n `revenue-report.block.<lý do>`). */
-export type RevenueReportOutputBlock = 'notViewed' | 'failed' | 'running';
+export type RevenueReportOutputBlock = 'notViewed' | 'failed' | 'running' | 'changed';
 
 /** Dòng chú thích dưới bảng: khoá i18n + tham số. */
 export interface RevenueReportNote { key: string; params?: Record<string, unknown>; }
@@ -71,7 +72,7 @@ export function emptyFilter(): RevenueReportFilter {
  * Công suất: D − 6 … D (R-15-01-9) · ADR / RevPAR / nhóm dịch vụ / nguồn khách: ngày đầu tháng chứa D … D (R-15-02-9) · Night Audit: ngày Close mới nhất (R-15-08-6).
  * Tham số: `kind` — báo cáo; `ctx` — ngữ cảnh (null ⇒ ngày trống). Trả về: bộ lọc mới. Tác dụng phụ: không.
  */
-export function defaultFilter(kind: RevenueReportKind, ctx: RevenueReportContextDTO | null): RevenueReportFilter {
+export function defaultFilter(kind: RevenueReportPageKind, ctx: RevenueReportContextDTO | null): RevenueReportFilter {
   const f = emptyFilter();
   const d = toDateOnly(ctx?.systemDate);
   if (kind === REVENUE_REPORT_KIND.NightAudit) {
@@ -83,12 +84,32 @@ export function defaultFilter(kind: RevenueReportKind, ctx: RevenueReportContext
   return f;
 }
 
+/** Tham số URL do Dashboard vận hành truyền sang khi bấm «Xem chi tiết» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem của Dashboard. */
+export interface RevenueDrill { date: string }
+
+/** Hàm làm gì: đọc `date` từ URL (đúng dạng ngày, không thì bỏ). Tham số: `get` — lấy một tham số query theo tên. Trả về: drill hoặc null. Tác dụng phụ: không. */
+export function readDrill(get: (key: string) => string | null): RevenueDrill | null {
+  const date = toDateOnly(get('date'));
+  return date ? { date } : null;
+}
+
+/**
+ * Hàm làm gì: áp ngày của Dashboard vào bộ lọc: Công suất / ADR / RevPAR / Doanh thu theo nhóm dịch vụ nhận `Từ ngày = Đến ngày = date` (ngày sau D thì bỏ — máy chủ từ chối). Trang khác ⇒ null (không tự Xem).
+ * Tham số: `kind` — báo cáo; `filter` — bộ lọc đang có; `drill` — tham số đã đọc; `systemDate` — D. Trả về: bộ lọc mới hoặc null. Tác dụng phụ: không.
+ */
+export function applyDrill(kind: RevenueReportPageKind, filter: RevenueReportFilter, drill: RevenueDrill | null, systemDate: string | null): RevenueReportFilter | null {
+  const K = REVENUE_REPORT_KIND;
+  if (!drill || (kind !== K.Occupancy && kind !== K.Adr && kind !== K.Revpar && kind !== K.ServiceRevenue)) return null;
+  if (systemDate && drill.date > systemDate) return null;
+  return { ...filter, fromDate: drill.date, toDate: drill.date };
+}
+
 /**
  * Hàm làm gì: lỗi bộ lọc theo ĐÚNG thứ tự kiểm của máy chủ (`RevenueReportRules.ValidateRange`: trống → thứ tự → quá D → quá 366 ngày); Night Audit chỉ cần Ngày kinh doanh.
  * Tham số: `kind`, `f` — bộ lọc; `systemDate` — D (`yyyy-MM-dd`, null = chưa có); `maxDays` — trần ngày (vắng ⇒ 366).
  * Trả về: mã lỗi hoặc null. Tác dụng phụ: không.
  */
-export function filterError(kind: RevenueReportKind, f: RevenueReportFilter, systemDate: string | null, maxDays: number = REVENUE_REPORT_MAX_DAYS): RevenueReportFilterError | null {
+export function filterError(kind: RevenueReportPageKind, f: RevenueReportFilter, systemDate: string | null, maxDays: number = REVENUE_REPORT_MAX_DAYS): RevenueReportFilterError | null {
   if (kind === REVENUE_REPORT_KIND.NightAudit) return f.date ? null : 'DATE_REQUIRED';
   if (!f.fromDate || !f.toDate) return 'DATE_REQUIRED';
   if (f.fromDate > f.toDate) return 'DATE_ORDER';
@@ -101,7 +122,7 @@ export function filterError(kind: RevenueReportKind, f: RevenueReportFilter, sys
  * Hàm làm gì: lý do khoá nút Xem (UI-15-01-3: khoá khi chưa có khách sạn / ngày hệ thống, Night Audit chưa đóng ngày nào, bộ lọc lỗi, đang chạy; không quyền Index).
  * Trả về: lý do đầu tiên gặp hoặc null (Xem được). Tác dụng phụ: không.
  */
-export function viewBlock(kind: RevenueReportKind, state: {
+export function viewBlock(kind: RevenueReportPageKind, state: {
   hasIndex: boolean; contextState: 'loading' | 'ready' | 'failed'; ctx: RevenueReportContextDTO | null; closedDayCount: number; filterError: RevenueReportFilterError | null; running: boolean;
 }): RevenueReportViewBlock | null {
   if (!state.hasIndex) return 'noRole';
@@ -118,12 +139,34 @@ export function viewBlock(kind: RevenueReportKind, state: {
  * Hàm làm gì: lý do khoá Xuất / In (UI-15-01-4, 5): chưa chạy, lần chạy gần nhất lỗi, đang xử lý. Bảng rỗng KHÔNG khoá (rỗng không phải lỗi — tệp vẫn có hàng Tổng).
  * Trả về: lý do hoặc null. Tác dụng phụ: không.
  */
-export function outputBlock(viewed: boolean, failed: boolean, running: boolean): RevenueReportOutputBlock | null {
+export function outputBlock(viewed: boolean, failed: boolean, running: boolean, filterChanged = false): RevenueReportOutputBlock | null {
   if (!viewed) return 'notViewed';
   if (failed) return 'failed';
   if (running) return 'running';
+  if (filterChanged) return 'changed';
   return null;
 }
+
+/**
+ * Hàm làm gì: bộ lọc đang chỉnh có KHÁC bộ lọc của lần Xem gần nhất không (review UX 2026-12-24 S8) — khác ⇒ khoá Xuất / In và nhắc «bấm Xem để cập nhật», vì tệp xuất / bản in LUÔN theo bộ lọc đã Xem (lessons #14)
+ * nên nếu để mở thì người dùng tưởng tệp theo ô đang thấy. So theo GIÁ TRỊ: chuỗi cắt khoảng trắng đầu / cuối, trống = null = undefined = false, mảng không phân biệt thứ tự.
+ * Tham số: `applied` bộ lọc đã Xem (null ⇒ chưa Xem ⇒ không «đổi»), `current` bộ lọc đang chỉnh. Trả về: true nếu có ô khác. Tác dụng phụ: không.
+ */
+export function filtersDiffer(applied: object | null | undefined, current: object): boolean {
+  if (!applied) return false;
+  const norm = (v: unknown): string => {
+    if (v == null || v === false) return '';
+    if (Array.isArray(v)) return v.map(String).sort().join(',');
+    return typeof v === 'string' ? v.trim() : String(v);
+  };
+  const a = applied as Record<string, unknown>;
+  const c = current as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(a), ...Object.keys(c)])) {
+    if (norm(a[key]) !== norm(c[key])) return true;
+  }
+  return false;
+}
+
 
 /** Hàm làm gì: tách mục «Chưa xếp nhóm» (mã giả) khỏi danh sách nhóm nguồn khách ⇒ `PartnerGroupIds` + `IncludeUngrouped` của BE (R-15-13-13). */
 export function splitPartnerGroups(ids: readonly number[]): { partnerGroupIds: number[]; includeUngrouped: boolean } {
@@ -256,7 +299,7 @@ export function provisionalTitleKey(row: { provisional?: boolean; reopened?: boo
  * Hàm làm gì: dòng chú thích dưới bảng của một lần Xem (UI-15-01-10, 12; R-15-01-13): khoảng có D ⇒ «số liệu của ngày D là Tạm tính»; có ngày đã mở lại ⇒ câu Tạm tính;
  * Công suất theo loại phòng ⇒ câu đổi loại phòng. Tham số: `kind`, `viewMode`, `page`. Trả về: danh sách chú thích (có thể rỗng). Tác dụng phụ: không.
  */
-export function pageNotes(kind: RevenueReportKind, viewMode: number, page: Pick<RevenueReportPageDTO<unknown>, 'hasSystemDay' | 'hasReopenedDay' | 'header'> | null): RevenueReportNote[] {
+export function pageNotes(kind: RevenueReportPageKind, viewMode: number, page: Pick<RevenueReportPageDTO<unknown>, 'hasSystemDay' | 'hasReopenedDay' | 'header'> | null): RevenueReportNote[] {
   if (!page) return [];
   const notes: RevenueReportNote[] = [];
   if (page.hasSystemDay) notes.push({ key: 'revenue-report.note.includesSystemDay', params: { day: formatDmy(page.header?.systemDate) } });
@@ -271,6 +314,27 @@ export function pageNotes(kind: RevenueReportKind, viewMode: number, page: Pick<
  */
 export function toListEnvelope<T>(page: RevenueReportPageDTO<T> | null, pageIndex: number): { status: boolean; data: T[]; totalRecord: number; page: number } {
   return { status: true, data: page?.rows ?? [], totalRecord: page?.totalRows ?? 0, page: page?.pageIndex || pageIndex };
+}
+
+/**
+ * Hàm làm gì: đổi kết quả đối chiếu (F-15-11) thành một trang của bảng bill để lớp nền phân trang như các báo cáo khác; kết quả gốc đi kèm ở `source` (bảng nhóm thuế suất).
+ * Tác dụng phụ: không.
+ */
+export function toReconciliationPage(dto: RevenueReportReconciliationDTO): RevenueReportReconciliationPage {
+  return {
+    header: dto.header, rows: dto.bills, total: null, totalRows: dto.billCount, pageIndex: dto.pageIndex, pageSize: dto.pageSize,
+    hasSystemDay: false, hasReopenedDay: false, roomDayNotConfigured: false, mismatchCount: 0, mismatches: [], source: dto,
+  };
+}
+
+/** Hàm làm gì: các nhóm thuế suất có Tổng cộng khác Trước thuế + Thuế (dải cảnh báo, tối đa 20 — R-15-11-16). Tác dụng phụ: không. */
+export function mismatchedGroups(dto: RevenueReportReconciliationDTO | null): RevenueReportReconciliationRowDTO[] {
+  return (dto?.rows ?? []).filter((r) => r.mismatch !== 0).slice(0, 20);
+}
+
+/** Hàm làm gì: kỳ không có giao dịch doanh thu lẫn tiền hoá đơn nào ⇒ hiện câu «Không có dữ liệu» cạnh bảng số 0. Tác dụng phụ: không. */
+export function isEmptyReconciliation(dto: RevenueReportReconciliationDTO | null): boolean {
+  return !!dto && dto.rows.every((r) => !r.ledgerBeforeTax && !r.ledgerTax && !r.ledgerTotal && !r.invoiceTotal);
 }
 
 /** Hàm làm gì: số thứ tự bắt đầu của trang (trang 2 × 50 ⇒ 50) cho cột STT của bảng. */

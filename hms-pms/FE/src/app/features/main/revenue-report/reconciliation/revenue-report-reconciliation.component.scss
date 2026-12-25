@@ -1,0 +1,24 @@
+// Bảng đối chiếu (F-15-11, UI-15-11-9 và 10): ba nhóm cột có vạch ngăn; ô Chênh lệch khác 0 nền cảnh báo nhạt kèm chữ đậm (không chỉ dựa vào màu).
+// Nền bảng do .g-table-wrap + .g-table-lite của lõi lo. Chỉ token lõi; không !important.
+
+.rr-recon {
+  thead th.rr-recon__head {
+    text-align: center;
+  }
+
+  th.rr-recon__start,
+  td.rr-recon__start {
+    border-inline-start: 1px solid var(--g-color-outline-variant);
+  }
+
+  tbody td.rr-recon__diff,
+  tfoot td.rr-recon__diff {
+    background: var(--g-color-warn-container);
+    font-weight: var(--g-weight-semibold);
+  }
+}
+
+// Mỗi dòng lệch của dải cảnh báo đứng riêng một dòng chữ.
+.rr-recon__note {
+  display: block;
+}

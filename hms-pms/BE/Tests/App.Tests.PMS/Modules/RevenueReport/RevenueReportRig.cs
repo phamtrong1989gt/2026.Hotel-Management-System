@@ -14,6 +14,7 @@ using PTCore.Application;
 using PTCore.Domain.Core;
 using PTCore.Modules.AuditLog.Application;
 using PTCore.Modules.AuditLog.Persistence;
+using PTCore.Modules.Identity.Application;
 using HotelEntity = App.Modules.PMS.Domain.Hotel;
 
 namespace App.Tests.PMS.Modules.RevenueReport;
@@ -143,7 +144,7 @@ public sealed class RevenueReportRig : IDisposable
     public int Close20 { get; }
 
     /// <summary>Hàm làm gì: dựng MỘT request (một DbContext, một ngữ cảnh khách sạn) với dịch vụ THẬT. Tham số: đơn vị của vai trò; VW-22 giả (tuỳ chọn); log lỗi (tuỳ chọn). Tác dụng phụ: không.</summary>
-    public RevenueReportRequest Request(int departmentId = Dept1, IFolioBalanceView? balances = null, bool failLog = false)
+    public RevenueReportRequest Request(int departmentId = Dept1, IFolioBalanceView? balances = null, bool failLog = false, Func<IEInvoiceReportView, IEInvoiceReportView>? invoiceView = null, IUserMappingService? userMapping = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -170,12 +171,15 @@ public sealed class RevenueReportRig : IDisposable
         var reservationRooms = new ReservationRoomRepository(db, _cache, hotel);
         var availability = new ReservationAvailability(rooms, roomTypes, new ZoneRepository(db, _cache, hotel), new RoomBlockRepository(db, _cache, hotel), reservationRooms, timeView);
         var logger = new ListLogger<RevenueReportService>();
+        IEInvoiceReportView invoices = new EInvoiceReportView(new EInvoiceRepository(db, _cache, hotel), new EInvoiceReservationRepository(db, _cache, hotel), new EInvoiceTaxSummaryRepository(db, _cache, hotel));
         var service = new RevenueReportService(
             logger, new TransactionRepository(db, _cache, hotel), reservationRooms, new ReservationRepository(db, _cache, hotel), new NightAuditLogRepository(db, _cache, hotel),
             new NightAuditAvailabilityRepository(db, _cache), roomTypes, rooms, new ServiceRepository(db, _cache, hotel), new ServiceTypeRepository(db, _cache, hotel),
             new HotelServiceBindingRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new PartnerGroupRepository(db, _cache, hotel),
             new PartnerReceiptRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel, timeView, availability, balances ?? bills.Object,
-            log.Object, export.Object, user, new NoOpUserMappingService());
+            log.Object, export.Object, user, userMapping ?? new NoOpUserMappingService(),
+            invoiceView?.Invoke(invoices) ?? invoices,
+            new EInvoiceReservationRepository(db, _cache, hotel));
         return new RevenueReportRequest(service, export, log, logger, journal);
     }
 

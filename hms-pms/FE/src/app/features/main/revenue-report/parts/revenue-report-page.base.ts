@@ -4,10 +4,11 @@
 //   · mở màn KHÔNG tự chạy (UI-15-01-3): chỉ «Xem» chụp bộ lọc (`applied`) rồi đọc — Xuất / In / đổi trang dùng bộ lọc ĐÃ chụp (lessons #14);
 //   · lỗi máy chủ / quá 60 giây ⇒ không hiện số nào, khoá Xuất / In (R-15-01-35); vượt trần Xuất 50.000 / In 2.000 ⇒ dải g-note dưới hàng lọc (không toast); lỗi nhật ký ⇒ toast (UI-15-01-4, 5);
 //   · đổi khách sạn (vai trò) giữa chừng ⇒ bỏ kết quả lượt cũ, dừng sau mỗi `await` (lessons #25 — `mustStop`).
-// Bản in: máy chủ trả MỌI dòng + đầu báo cáo (POST Print, ghi nhật ký TRƯỚC) ⇒ khối in `app-revenue-report-print` rồi `window.print()` (in cả khung — nợ đã biết UI-08-07-1; bố cục A4 HOÃN, ui-debt.md).
+// Bản in: POST PrintPdf (máy chủ ghi nhật ký TRƯỚC, dựng PDF ở Report Service) ⇒ in thẳng tệp pdf (khung ẩn; lỗi ⇒ tải tệp); «Xem bản in»: POST ViewPdf ⇒ hộp xem (viewer DevExpress). Khối in HTML cũ `app-revenue-report-print` còn trong mã nhưng không còn được gọi.
 
 import { DestroyRef, Directive, Injector, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription, filter as rxFilter, firstValueFrom, map } from 'rxjs';
 import { BaseMainModuleComponent } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -16,16 +17,18 @@ import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/downlo
 import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
 import {
   REVENUE_REPORT_KIND, REVENUE_REPORT_PAGE_SIZE, REVENUE_REPORT_PAGE_SIZES, REVENUE_REPORT_ROLE_ACTIONS,
-  RevenueReportContextDTO, RevenueReportFilter, RevenueReportKind, RevenueReportPageDTO, RevenueReportPrintDTO,
+  REVENUE_REPORT_RECONCILIATION, RevenueReportContextDTO, RevenueReportFilter, RevenueReportKind, RevenueReportPageDTO, RevenueReportPageKind, RevenueReportPrintDTO,
 } from '../revenue-report.model';
 import { RevenueReportService } from '../revenue-report.service';
 import {
-  RevenueReportFilterError, RevenueReportNote, RevenueReportOutputBlock, RevenueReportViewBlock,
-  buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, formatDmy, isLimitMessage, metricText, mustStop, outputBlock, pageNotes,
-  sttOffset, toDateOnly, toListEnvelope, viewBlock,
+  RevenueDrill, RevenueReportFilterError, RevenueReportNote, RevenueReportOutputBlock, RevenueReportViewBlock,
+  applyDrill, buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, filtersDiffer, formatDmy, isLimitMessage, metricText, mustStop, outputBlock, pageNotes,
+  readDrill, sttOffset, toDateOnly, toListEnvelope, viewBlock,
 } from '../revenue-report.util';
 import type { RevenueReportColumnText } from './revenue-report-columns';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
+import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
+import { ReportViewSession, openReportViewer } from '../../../shared/report-view.util';
 
 @Directive()
 export abstract class RevenueReportPageBase<Row extends object> extends BaseMainModuleComponent<Row, RevenueReportService> implements OnInit {
@@ -37,7 +40,11 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   override isChangeUrl = false;
 
   /** Báo cáo của trang. */
-  abstract readonly kind: RevenueReportKind;
+  abstract readonly kind: RevenueReportPageKind;
+  /** Hành động quyền của nút «Xuất Excel» (trang đối chiếu có quyền Xuất riêng). */
+  readonly exportAction: string = 'Export';
+  /** Báo cáo có nút «In» (trang đối chiếu chỉ Xem và Xuất — R-15-11-30). */
+  readonly printable: boolean = true;
 
   /** Ngữ cảnh khách sạn (null = chưa nạp / lỗi). */
   context: RevenueReportContextDTO | null = null;
@@ -63,10 +70,14 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   protected generation = 0;
   protected destroyed = false;
   private contextSub?: Subscription;
+  /** Tham số Dashboard vận hành truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là null để đổi khách sạn / nạp lại ngữ cảnh KHÔNG tự Xem lần nữa (D4b). */
+  private drill: RevenueDrill | null = null;
 
-  /** Gắn RevenueReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25). */
+  /** Gắn RevenueReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25); đọc tham số URL của Dashboard. */
   constructor(injector: Injector) {
     super(injector, RevenueReportService);
+    const route = injector.get(ActivatedRoute, null);
+    this.drill = readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
 
@@ -162,6 +173,7 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
         this.contextState = ctx ? 'ready' : 'failed';
         if (ctx && !keepFilter) this.filter = defaultFilter(this.kind, ctx);
         if (ctx) this.afterContext(ctx);
+        if (ctx && !keepFilter) this.runDrill();
         this.cdr.markForCheck();
       },
       error: () => {
@@ -170,6 +182,16 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Mở từ Dashboard vận hành (`?date=`): áp ngày vào ô lọc rồi «Xem» đúng MỘT lần (D4b); không có tham số / trang không nhận ⇒ không làm gì (mở màn vẫn KHÔNG tự chạy — UI-15-01-3). */
+  private runDrill(): void {
+    const drill = this.drill;
+    this.drill = null;
+    const next = applyDrill(this.kind, this.filter, drill, this.systemDate);
+    if (!next) return;
+    this.filter = next;
+    this.view();
   }
 
   /** Ngày hệ thống D (`yyyy-MM-dd`) hoặc null. */
@@ -187,6 +209,7 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   get filterErrorKey(): string | null {
     const code = this.filterErrorCode;
     if (code === 'DATE_AFTER_SYSTEM' && this.kind === REVENUE_REPORT_KIND.Occupancy) return 'revenue-report.err.DATE_AFTER_SYSTEM_OCCUPANCY';   // câu riêng của F-15-01 (MsgOccupancyAfterSystem)
+    if (code === 'DATE_AFTER_SYSTEM' && this.kind === REVENUE_REPORT_RECONCILIATION) return 'revenue-report.err.DATE_AFTER_SYSTEM_RECONCILIATION';   // câu riêng của F-15-11
     return code ? `revenue-report.err.${code}` : null;
   }
 
@@ -208,9 +231,12 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   /** Lần chạy gần nhất lỗi (câu máy chủ hoặc lỗi mạng). */
   get failed(): boolean { return !!this.failedMessage || this.loadError; }
 
+  /** Ô lọc đang chỉnh KHÁC bộ lọc của lần Xem (S8): Xuất / In khoá + nhắc «bấm Xem để cập nhật» — tệp luôn theo bộ lọc ĐÃ Xem. */
+  get filterChanged(): boolean { return this.viewed && filtersDiffer(this.applied, this.filter); }
+
   /** Lý do khoá Xuất / In (khoá i18n) hoặc null. */
   get outputBlockKey(): string | null {
-    const b: RevenueReportOutputBlock | null = outputBlock(this.viewed, this.failed, this.running || this.busy);
+    const b: RevenueReportOutputBlock | null = outputBlock(this.viewed, this.failed, this.running || this.busy, this.filterChanged);
     return b ? `revenue-report.block.${b}` : null;
   }
 
@@ -273,22 +299,27 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
     return metricText(value, (n) => formatNumberText(n, locale, { min: decimals, max: decimals }));
   }
 
+  /** Thuế suất kèm «%» («8%», «5,5%»): tối đa 2 số lẻ, bỏ số 0 thừa; null ⇒ «—» (review UX 2026-12-24 S2). */
+  pct(value: number | null | undefined): string {
+    const locale = resolveNumberLocale(this.translate.getCurrentLang());
+    return metricText(value, (n) => `${formatNumberText(n, locale, { min: 0, max: 2 })}%`);
+  }
+
   /** Chữ dùng ở cột chữ của bản in / bảng (đã dịch). */
   protected columnText(): RevenueReportColumnText {
     const t = (k: string) => this.translate.instant(`revenue-report.${k}`);
-    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), matched: t('matched'), mismatched: t('mismatched') };
+    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), shift: t('shiftOf'), matched: t('matched'), mismatched: t('mismatched') };
   }
 
   /** «Xuất Excel» (POST Export, bộ lọc của lần Xem): tệp ⇒ tải; vượt trần ⇒ dải g-note; lỗi khác (LOG_FAILED…) ⇒ toast đúng câu máy chủ. */
   async exportReport(): Promise<void> {
-    if (this.outputBlockKey || !this.applied || !this.hasRole(this.roleKey['Export'])) return;
+    if (this.outputBlockKey || !this.applied || !this.hasRole(this.roleKey[this.exportAction])) return;
     const gen = this.generation;
     const turn = this.turn;
     this.running = true;
     this.limitNote = '';
-    this.gSnack.success({ title: this.translate.instant('revenue-report.exporting') });
     try {
-      const resp = await firstValueFrom(this.service.exportReport(buildOutputCommand(this.kind, this.applied)));
+      const resp = await firstValueFrom(this.requestExportFile(this.applied));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
       const message = await this.saveFile(resp);
       if (message && isLimitMessage(message)) this.limitNote = message;
@@ -299,6 +330,11 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
       this.running = false;
       this.cdr.markForCheck();
     }
+  }
+
+  /** Lệnh Xuất của trang (mặc định: POST Export của sáu báo cáo). */
+  protected requestExportFile(applied: RevenueReportFilter): Observable<HttpResponse<Blob>> {
+    return this.service.exportReport(buildOutputCommand(this.kind as RevenueReportKind, applied));
   }
 
   /** Tệp ⇒ tải về, trả ''; JSON từ chối ⇒ trả câu máy chủ. */
@@ -317,27 +353,41 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
     return '';
   }
 
-  /** «In» (POST Print — máy chủ ghi nhật ký TRƯỚC): dựng khối in đủ dòng rồi mở hộp in của trình duyệt; vượt trần ⇒ dải g-note, không dựng khung. */
+  /** «In» (POST PrintPdf — máy chủ ghi nhật ký TRƯỚC rồi dựng PDF): in thẳng (khung ẩn; lỗi ⇒ tải tệp). */
   async print(): Promise<void> {
+    await this.runPrint(
+      (applied) => this.service.printPdf(buildOutputCommand(this.kind as RevenueReportKind, applied)),
+      (file: ReportPdfFile) => printReportPdf(file),
+    );
+  }
+
+  /** «Xem bản in» (POST ViewPdf — cùng quyền, trần và nhật ký với «In»): mở hộp xem trên trình duyệt. */
+  async preview(): Promise<void> {
+    await this.runPrint(
+      (applied) => this.service.viewPdf(buildOutputCommand(this.kind as RevenueReportKind, applied)),
+      (session: ReportViewSession) => openReportViewer(this.dialog, session, this.result?.header?.reportName || this.translate.instant('revenue-report.preview')),
+    );
+  }
+
+  /** Phần chung của «In» và «Xem bản in»: vượt trần ⇒ dải g-note; lỗi khác ⇒ toast đúng câu máy chủ; lượt cũ (đổi khách sạn / Xem lại) bị bỏ. */
+  private async runPrint<T>(request: (applied: RevenueReportFilter) => Observable<ApiResponseData<T>>, deliver: (result: T) => void | Promise<void>): Promise<void> {
     if (this.outputBlockKey || !this.applied || !this.hasRole(this.roleKey['Print'])) return;
     const gen = this.generation;
     const turn = this.turn;
     this.running = true;
     this.limitNote = '';
     try {
-      const res = await firstValueFrom(this.service.printReport(buildOutputCommand(this.kind, this.applied)));
+      const res = await firstValueFrom(request(this.applied));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
       const outcome = this.responseAdapter.mutation(res);
-      const data = outcome.ok ? this.responseAdapter.payload<RevenueReportPrintDTO>(res) ?? null : null;
-      if (!data) {
+      const result = outcome.ok ? this.responseAdapter.payload<T>(res) ?? null : null;
+      if (!result) {
         const message = outcome.message || this.translate.instant('revenue-report.printFailed');
         if (isLimitMessage(message)) this.limitNote = message;
         else this.gSnack.error({ title: message });
         return;
       }
-      this.printData = data;
-      this.cdr.detectChanges();
-      window.print();
+      await deliver(result);
     } catch {
       if (!mustStop(this.destroyed, turn, this.turn, gen, this.generation)) this.gSnack.error({ title: this.translate.instant('revenue-report.printFailed') });
     } finally {

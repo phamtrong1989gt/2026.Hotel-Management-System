@@ -84,6 +84,6 @@ export class RevenueReportServiceRevenueComponent extends RevenueReportPageBase<
     if (!this.applied || !this.canOpen(row)) return;
     const query = serviceDetailQuery(this.applied, row, 1, this.defaultPageSize, this.result?.header?.readMark);
     if (!query) return;
-    this.openEditDialogAny(RevenueReportServiceRevenueDetailComponent, { query, row, day: this.applied.groupByDate ? this.dmy(row.date) : '' }, 'dialog-fullscreen', () => undefined);
+    this.openEditDialogAny(RevenueReportServiceRevenueDetailComponent, { query, row, day: this.applied.groupByDate ? this.dmy(row.date) : '' }, 'dialog-fullscreen', () => undefined, undefined, { disableClose: false });
   }
 }

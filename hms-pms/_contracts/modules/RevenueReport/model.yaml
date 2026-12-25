@@ -51,5 +51,5 @@ root:
 # Bảng ĐỌC (lookup, external — ĐÃ CÓ model + EF + repository, dùng nguyên; KHÔNG tạo mới, KHÔNG sửa — rules.md B1–B2):
 #   TimeSystem (VW-01 ITimeSystemView) · Hotel · HotelServiceBinding · RoomType · Room · Zone / RoomBlock (qua VW-02 IReservationAvailability)
 #   ReservationRoom (VW-03) · Reservation (VW-04) · NightAuditLog · NightAuditAvailability (VW-14) · Service · ServiceType · Partner · PartnerGroup (VW-09 nhóm a) · PartnerReceipt (VW-20)
-#   Bill âm của đơn Booked: IFolioBalanceView.GetBillsAsync (VW-22). KHÔNG đọc EInvoice* (F-15-11 hoãn), Customer, StayDeclaration, ShiftDayCut.
+#   Bill âm của đơn Booked: IFolioBalanceView.GetBillsAsync (VW-22). F-15-11 (từ 2026-12-20) chỉ ĐỌC hoá đơn qua IEInvoiceReportView (VW-12) và EInvoiceReservation.IsLocked. KHÔNG đọc Customer, StayDeclaration, ShiftDayCut.
 sharedTables: []

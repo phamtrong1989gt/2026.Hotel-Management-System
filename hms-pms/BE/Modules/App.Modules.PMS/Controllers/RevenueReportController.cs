@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Controllers;
 
 /// <summary>
 /// API Báo cáo doanh thu (MOD-15 · F-15-01 Công suất, F-15-02 ADR, F-15-03 RevPAR, F-15-04 Doanh thu theo nhóm dịch vụ, F-15-08 Night Audit, F-15-13 Nguồn khách — module #46, A-124) — route
-/// <c>api/main/RevenueReport</c>, 14 endpoint. Quyền theo <c>Controller/Action</c> ở SSO (A-09): xem ⇒ <c>Index</c>; hộp chi tiết / bảng giao dịch ⇒ <c>Detail</c>; <c>Export</c>; <c>Print</c>.
+/// <c>api/main/RevenueReport</c>. F-15-11 Đối chiếu doanh thu và hoá đơn dùng hai quyền riêng <c>Reconciliation</c> / <c>ReconciliationExport</c>. Quyền theo <c>Controller/Action</c> ở SSO (A-09): xem ⇒ <c>Index</c>; hộp chi tiết / bảng giao dịch ⇒ <c>Detail</c>; <c>Export</c>; <c>Print</c>.
 /// KHÔNG Thêm / Sửa / Xoá / Nhập (module chỉ đọc — R-15-01-2). <c>HotelId</c> KHÔNG do client gửi (suy từ vai trò — A-83).
 /// </summary>
 [Route("api/main/[controller]")]
@@ -99,6 +99,25 @@ public class RevenueReportController : BaseController<Transaction, IRevenueRepor
     [HttpGet("GetNightAuditTransactions")]
     public async Task<APIResponse<List<RevenueReportTransactionRowDTO>>> GetNightAuditTransactions([FromQuery] RevenueReportNightAuditTransactionQuery model, CancellationToken ct)
         => await Service.GetNightAuditTransactions(model, ct);
+
+    // ── F-15-11 (quyền riêng — có số liệu hoá đơn) ──
+
+    /// <summary>F-15-11 Đối chiếu doanh thu và hoá đơn (M8).</summary>
+    [AuthorizePermission("Reconciliation")]
+    [HttpGet("GetReconciliation")]
+    public async Task<APIResponse<RevenueReportReconciliationDTO>> GetReconciliation([FromQuery] RevenueReportReconciliationQuery model, CancellationToken ct)
+        => await Service.GetReconciliation(model, ct);
+
+    /// <summary>F-15-11 Xuất Excel hai trang tính.</summary>
+    [AuthorizePermission("ReconciliationExport")]
+    [HttpPost("ExportReconciliation")]
+    public async Task<IActionResult> ExportReconciliation([FromBody] RevenueReportReconciliationExportCommand model, CancellationToken ct)
+    {
+        var result = await Service.ExportReconciliation(model, ct);
+        return result.Status && result.Data is { } file
+            ? File(file.Content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file.FileName)
+            : Ok(result);
+    }
 
     // ── EXPORT / PRINT ──
 

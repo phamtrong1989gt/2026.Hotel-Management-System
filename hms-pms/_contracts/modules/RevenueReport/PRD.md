@@ -1,6 +1,6 @@
 # PRD — RevenueReport (Báo cáo doanh thu) — MOD-15 · module #46 (A-124)
 
-> Nguồn: `_plan/prompts/46-RevenueReport.md` · `prep-prompt.md` «DEV CHỐT (A-124)» (chép ở `_session/decisions.md`) · tệp chức năng F-15-01, F-15-02, F-15-03, F-15-04, F-15-08, F-15-13 ở `_architecture/features/` (quy tắc `R-…` là nguồn chuẩn — trích mã, KHÔNG chép) · conventions.md (H1, A-83). F-15-11 (M8) HOÃN.
+> Nguồn: `_plan/prompts/46-RevenueReport.md` · `prep-prompt.md` «DEV CHỐT (A-124)» (chép ở `_session/decisions.md`) · tệp chức năng F-15-01, F-15-02, F-15-03, F-15-04, F-15-08, F-15-13 ở `_architecture/features/` (quy tắc `R-…` là nguồn chuẩn — trích mã, KHÔNG chép) · conventions.md (H1, A-83). F-15-11 (M8) dựng sau, 2026-12-20 (A-215).
 
 ## 0. Mục tiêu
 
@@ -69,4 +69,4 @@ KHÔNG số giấy tờ, KHÔNG liên hệ khách (BR-M15-012). M2 hiện `Order
 
 ## 12. Ngoài phạm vi
 
-F-15-11 (M8 đối chiếu doanh thu – hoá đơn, #34 tạm dừng) · bảng đệm / chỉ mục báo cáo (R-15-01-43) · Dashboard F-15-10.
+bảng đệm / chỉ mục báo cáo (R-15-01-43) · Dashboard F-15-10.

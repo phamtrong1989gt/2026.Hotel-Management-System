@@ -26,4 +26,6 @@ public sealed class RevenueReportTxRow
     public decimal Total { get; init; }
     public int? ShiftId { get; init; }
     public int CreatedUser { get; init; }
+    public byte? ReferentType { get; init; }
+    public byte? PostMode { get; init; }
 }

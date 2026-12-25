@@ -215,6 +215,29 @@ public sealed class RevenueReportReportsTests : IDisposable
     }
 
     [Fact]
+    public async Task NightAudit_KhoiKiem_HienTenKiemChuCuaMucVaTenNguoi_KhongHienMa()
+    {
+        var named = await _rig.Request(userMapping: new NamedCheckUserMappingService(new Dictionary<int, string> { [3] = "Lê Thu Ngân" }))
+            .Service.GetNightAudit(new RevenueReportNightAuditQuery { Date = From.AddDays(2) });
+
+        named.Status.Should().BeTrue(named.Message);
+        named.Data.Checks.Select(x => (x.CheckName, x.LevelLabel, x.ByUser)).Should().Equal(
+            ("Hồ sơ khai báo lưu trú quá hạn", "Cảnh báo cao", "Lê Thu Ngân: 1"),
+            ("Ngày hệ thống so với ngày đồng hồ", "Cảnh báo", "Người khác: 1"));
+
+        var unknown = await _rig.Request().Service.GetNightAudit(new RevenueReportNightAuditQuery { Date = From.AddDays(2) });
+        unknown.Data.Checks[0].ByUser.Should().Be("Không xác định: 1", "lõi không tra ra người thì không để lộ mã u3");
+    }
+
+    [Fact]
+    public void NightAudit_TenKiem_MaChuaCoTenHienChinMa_MucLaHienChuKhac()
+    {
+        NightAuditCheckNames.Name("NA-99").Should().Be("NA-99");
+        NightAuditCheckNames.LevelLabel("?").Should().Be("Khác");
+        NightAuditCheckNames.All.Values.Should().OnlyContain(x => x.Length > 0 && !x.StartsWith("NA-"));
+    }
+
+    [Fact]
     public async Task NightAudit_NgayDaMoLai_DoiChieuGach_VaNgayKhongDong_ThamSoKhongHopLe()
     {
         var reopened = await _rig.Request().Service.GetNightAudit(new RevenueReportNightAuditQuery { Date = From.AddDays(1) });

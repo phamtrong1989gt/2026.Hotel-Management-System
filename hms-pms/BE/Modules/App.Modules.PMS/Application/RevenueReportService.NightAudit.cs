@@ -64,7 +64,8 @@ public partial class RevenueReportService
         var partnerCollection = receipts.Where(x => x.Kind == 0).Sum(x => x.Amount) - receipts.Where(x => x.Kind == 1).Sum(x => x.Amount);
 
         // (d) theo ca (R-15-08-15) — mỗi giao dịch vào ca và dấu của chính nó (không triệt tiêu)
-        var shifts = paymentTxs.GroupBy(x => x.ShiftId).OrderBy(x => x.Key is null).ThenBy(x => x.Key)
+        var shiftTxs = paymentTxs.Where(x => x.ReferentType != FolioRules.ReferentSplit).ToList();   // cặp chết của lệnh chia không phải tiền vào / ra
+        var shifts = shiftTxs.GroupBy(x => x.ShiftId).OrderBy(x => x.Key is null).ThenBy(x => x.Key)
             .Select(g => new RevenueReportShiftRowDTO
             {
                 ShiftId = g.Key,
@@ -72,14 +73,14 @@ public partial class RevenueReportService
                 NonCashIn = Math.Abs(g.Where(x => !x.IsCash && x.Total < 0).Sum(x => x.Total)), NonCashOut = g.Where(x => !x.IsCash && x.Total > 0).Sum(x => x.Total),
                 NoRealCash = g.Where(x => x.IsCash && !x.HasRealCash).Sum(x => Math.Abs(x.Total)), TransactionCount = g.Count(),
             }).ToList();
-        RevenueReportMath.EnsureSum("NightAudit.Shifts", shifts.Sum(x => x.TransactionCount), paymentTxs.Count);
+        RevenueReportMath.EnsureSum("NightAudit.Shifts", shifts.Sum(x => x.TransactionCount), shiftTxs.Count);
 
         // (h) niêm phong (R-15-08-20, 21) — số trên báo cáo đổi về dấu lưu
         var reportPayment = paymentTxs.Sum(x => x.Total);
         var reportCash = paymentTxs.Where(x => x.IsCash).Sum(x => x.Total);
         var seal = new List<RevenueReportSealRowDTO>
         {
-            SealRow("Số giao dịch", close.SealTransactionCount, txs.Count, reopened),
+            SealRow("Số giao dịch", close.SealTransactionCount, txs.Count(x => x.PostMode != FolioRules.PostModeSplit), reopened),
             SealRow("Tổng doanh thu", close.SealRevenue, typeTotal.Total, reopened),
             SealRow("Tổng thanh toán", close.SealPayment, reportPayment, reopened),
             SealRow("Tổng tiền mặt", close.SealCash, reportCash, reopened),
@@ -98,7 +99,7 @@ public partial class RevenueReportService
             Deposit = latestClosedDay == day ? await DepositAsync(ct) : null,
             CheckCount = close.CheckCount, WarningCount = close.WarningCount, HighWarningCount = NightAuditSummary.HighWarningCount(close.CheckSummary),
             CheckSeconds = close.CheckDurationMs is { } ms ? RevenueReportMath.RoundHalfUp(ms / 1000m, 1) : null,
-            Checks = CheckRows(close.CheckSummary), Seal = seal, TransactionCount = txs.Count,
+            Checks = await CheckRowsAsync(close.CheckSummary), Seal = seal, TransactionCount = txs.Count,
         };
         await _userMapping.MapUserObjectAsync<RevenueReportNightAuditDTO, MinApplicationUserDTO>(result);
         if (result.Mismatches.Count > 0)
@@ -151,16 +152,30 @@ public partial class RevenueReportService
         return sum;
     }
 
-    /// <summary>Hàm làm gì: khối (g) chi tiết từ <c>CheckSummary</c> (R-15-08-18): tách bằng bộ tách của MOD-11 (<see cref="NightAuditSummary.Parse"/>), mức nặng trước (H, R, W) rồi mã kiểm. Tác dụng phụ: không.</summary>
-    private static List<RevenueReportCheckRowDTO> CheckRows(string? summary)
-        => NightAuditSummary.Parse(summary).Where(x => x.Parsed)
-            .OrderBy(x => x.Level switch { "H" => 0, "R" => 1, _ => 2 }).ThenBy(x => x.CheckCode, StringComparer.Ordinal)
-            .Select(x => new RevenueReportCheckRowDTO
-            {
-                CheckCode = x.CheckCode ?? string.Empty, Level = x.Level ?? string.Empty, IssueCount = x.IssueCount,
-                ByUser = string.Join(", ", x.ByUser.Select(u => $"{(u.Key == "khac" ? "Người khác" : string.IsNullOrEmpty(u.Key) ? "Không xác định" : u.UserName ?? u.Key)}: {u.Count}")),
-                Reason = x.Level == "R" ? x.Reason : null,
-            }).ToList();
+    /// <summary>
+    /// Hàm làm gì: khối (g) chi tiết từ <c>CheckSummary</c> (R-15-08-18): tách bằng bộ tách của MOD-11 (<see cref="NightAuditSummary.Parse"/>), mức nặng trước (H, R, W) rồi mã kiểm.
+    /// Màn và bản in hiện TÊN kiểm, chữ của mức và TÊN người dùng (lõi), không hiện mã <c>NA-nn</c> / <c>R</c> / <c>u91</c>. Tác dụng phụ: một lần tra tên người dùng của lõi (không gọi khi không có người nào).
+    /// </summary>
+    private async Task<List<RevenueReportCheckRowDTO>> CheckRowsAsync(string? summary)
+    {
+        var lines = NightAuditSummary.Parse(summary).Where(x => x.Parsed)
+            .OrderBy(x => x.Level switch { "H" => 0, "R" => 1, _ => 2 }).ThenBy(x => x.CheckCode, StringComparer.Ordinal).ToList();
+        var people = lines.SelectMany(x => x.ByUser).Where(x => x.UserId is not null).Select(x => x.UserId!.Value).Distinct().Select(id => new RevenueReportCheckUserDTO { UserId = id }).ToList();
+        if (people.Count > 0)
+            await _userMapping.MapUserObjectsAsync<RevenueReportCheckUserDTO, MinApplicationUserDTO>(people);
+        var names = people.Where(x => x.UserObject is { DisplayName.Length: > 0 }).ToDictionary(x => x.UserId, x => x.UserObject!.DisplayName);
+
+        string Person(NightAuditUserCountDTO user)
+            => user.Key == "khac" ? "Người khác" : user.UserId is { } id && names.TryGetValue(id, out var name) ? name : "Không xác định";
+
+        return lines.Select(x => new RevenueReportCheckRowDTO
+        {
+            CheckCode = x.CheckCode ?? string.Empty, CheckName = NightAuditCheckNames.Name(x.CheckCode ?? string.Empty),
+            Level = x.Level ?? string.Empty, LevelLabel = NightAuditCheckNames.LevelLabel(x.Level ?? string.Empty), IssueCount = x.IssueCount,
+            ByUser = string.Join(", ", x.ByUser.Select(u => $"{Person(u)}: {u.Count}")),
+            Reason = x.Level == "R" ? x.Reason : null,
+        }).ToList();
+    }
 
     /// <summary>Hàm làm gì: một dòng niêm phong (R-15-08-20, 21): Đối chiếu «-» khi ngày đã mở lại hoặc dòng Close cũ chưa niêm phong. Tác dụng phụ: không.</summary>
     private static RevenueReportSealRowDTO SealRow(string label, decimal? sealedValue, decimal reported, bool reopened) => new()

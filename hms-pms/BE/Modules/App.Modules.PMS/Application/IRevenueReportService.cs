@@ -53,4 +53,10 @@ public interface IRevenueReportService : IService<Transaction>
 
     /// <summary>In (LF-M15-02): chạy lại, trần 2.000, ghi nhật ký TRƯỚC rồi trả đầu báo cáo + mọi dòng.</summary>
     Task<APIResponse<RevenueReportPrintDTO>> Print(RevenueReportOutputCommand command, CancellationToken ct = default);
+
+    /// <summary>F-15-11 Đối chiếu doanh thu và hoá đơn: bảng đối chiếu theo nhóm thuế suất + một trang bill chưa có hoá đơn (quyền Reconciliation).</summary>
+    Task<APIResponse<RevenueReportReconciliationDTO>> GetReconciliation(RevenueReportReconciliationQuery query, CancellationToken ct = default);
+
+    /// <summary>F-15-11 Xuất Excel hai trang tính; ghi một dòng adm.Log TRƯỚC (quyền ReconciliationExport).</summary>
+    Task<APIResponse<ExportFileDto>> ExportReconciliation(RevenueReportReconciliationExportCommand command, CancellationToken ct = default);
 }

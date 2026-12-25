@@ -2,8 +2,11 @@
 // (`BE/Modules/App.Modules.PMS/Application/DTO/RevenueReport*DTO.cs`, `Application/Command/RevenueReport*Query.cs`, `Domain/ERevenueReportKind.cs`) — JSON camelCase.
 // Module CHỈ ĐỌC (R-15-01-2): không lệnh ghi; Xuất / In dùng MỘT lệnh `RevenueReportOutputCommand` có trường `report` (decisions #2). HotelId KHÔNG do client gửi (A-83, decisions #4).
 
-/** Bốn hành động của controller RevenueReport (script sso-110; decisions #3): Index đọc 9 endpoint · Detail 3 chi tiết · Export · Print. */
-export const REVENUE_REPORT_ROLE_ACTIONS = ['Index', 'Detail', 'Export', 'Print'] as const;
+/** Sáu hành động của controller RevenueReport: Index đọc 9 endpoint · Detail 3 chi tiết · Export · Print (script sso-110; decisions #3) · Reconciliation · ReconciliationExport (F-15-11, script sso-132). */
+export const REVENUE_REPORT_ROLE_ACTIONS = ['Index', 'Detail', 'Export', 'Print', 'Reconciliation', 'ReconciliationExport'] as const;
+
+/** Trang «Đối chiếu doanh thu và hoá đơn» (F-15-11): giá trị CHỈ của FE — trang này có endpoint Xem / Xuất riêng, không đi qua lệnh Xuất / In chung nên BE không có kind này. */
+export const REVENUE_REPORT_RECONCILIATION = -1;
 
 /** `ERevenueReportKind` của BE (trường `Report` của lệnh Xuất / In). */
 export const REVENUE_REPORT_KIND = {
@@ -17,6 +20,9 @@ export const REVENUE_REPORT_KIND = {
 
 /** Một giá trị của {@link REVENUE_REPORT_KIND}. */
 export type RevenueReportKind = (typeof REVENUE_REPORT_KIND)[keyof typeof REVENUE_REPORT_KIND];
+
+/** Báo cáo của một trang: sáu báo cáo của BE, hoặc trang đối chiếu. */
+export type RevenueReportPageKind = RevenueReportKind | typeof REVENUE_REPORT_RECONCILIATION;
 
 /** Cỡ trang cho phép (`RevenueReportRules.PageSizes`; ngoài tập ⇒ PARAM_INVALID — R-15-01-34). */
 export const REVENUE_REPORT_PAGE_SIZES: readonly number[] = [20, 50, 100];
@@ -217,7 +223,7 @@ export interface RevenueReportShiftRowDTO {
 }
 
 /** Dòng kết quả kiểm của M7 khối (g) (`RevenueReportCheckRowDTO`). */
-export interface RevenueReportCheckRowDTO { checkCode: string; level: string; issueCount: number; byUser: string; reason?: string | null; }
+export interface RevenueReportCheckRowDTO { checkCode: string; checkName: string; level: string; levelLabel: string; issueCount: number; byUser: string; reason?: string | null; }
 
 /** Dòng niêm phong của M7 khối (h) (`RevenueReportSealRowDTO`; `matched` null = không đối chiếu được). */
 export interface RevenueReportSealRowDTO { label: string; sealed?: number | null; reported: number; matched?: boolean | null; difference?: number | null; }
@@ -297,6 +303,56 @@ export interface RevenueReportOutputCommand {
   includeUngrouped: boolean;
   partnerIds: number[];
   date: string | null;
+}
+
+/** Một dòng bảng đối chiếu (`RevenueReportReconciliationRowDTO`): nhóm thuế suất hoặc hàng Tổng; phía hoá đơn và Chênh lệch null khi khách sạn chưa có hoá đơn đã phát hành. */
+export interface RevenueReportReconciliationRowDTO {
+  label: string;
+  ledgerBeforeTax: number;
+  ledgerTax: number;
+  ledgerTotal: number;
+  invoiceBeforeTax?: number | null;
+  invoiceTax?: number | null;
+  invoiceTotal?: number | null;
+  diffBeforeTax?: number | null;
+  diffTax?: number | null;
+  diffTotal?: number | null;
+  mismatch: number;
+}
+
+/** Một bill của đơn hoàn tất chưa nằm trong hoá đơn (`RevenueReportUnbilledRowDTO`). */
+export interface RevenueReportUnbilledRowDTO {
+  reservationId: number;
+  folioReservationRoomId?: number | null;
+  page: number;
+  bookingReference: string;
+  partnerName?: string | null;
+  completedDate: string;
+  folioName: string;
+  transactionCount: number;
+  revenueTotal: number;
+}
+
+/** Kết quả một lần Xem đối chiếu (`RevenueReportReconciliationDTO` — GET GetReconciliation). */
+export interface RevenueReportReconciliationDTO {
+  header: RevenueReportHeaderDTO;
+  rows: RevenueReportReconciliationRowDTO[];
+  total: RevenueReportReconciliationRowDTO;
+  hasInvoices: boolean;
+  bills: RevenueReportUnbilledRowDTO[];
+  billCount: number;
+  billRevenueTotal: number;
+  pageIndex: number;
+  pageSize: number;
+}
+
+/** Trang của bảng bill kèm TOÀN BỘ kết quả đối chiếu của cùng lượt đọc (chỉ của FE — để lớp nền phân trang, bỏ lượt cũ và xử lý lỗi như sáu báo cáo kia). */
+export interface RevenueReportReconciliationPage extends RevenueReportPageDTO<RevenueReportUnbilledRowDTO> { source: RevenueReportReconciliationDTO; }
+
+/** Thân lệnh Xuất đối chiếu (`RevenueReportReconciliationExportCommand`). */
+export interface RevenueReportReconciliationExportCommand {
+  fromDate: string | null;
+  toDate: string | null;
 }
 
 /** Bộ lọc của màn (ô đang chỉnh, hoặc bản chụp lúc bấm Xem). Ngày dạng `yyyy-MM-dd`. */

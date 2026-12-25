@@ -1,7 +1,7 @@
-// revenue-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/RevenueReport' (api.yaml baseRoute api/main/RevenueReport; 14 endpoint).
+// revenue-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/RevenueReport' (api.yaml baseRoute api/main/RevenueReport; 17 endpoint).
 // Module CHỈ ĐỌC (R-15-01-2): KHÔNG create / edit / delete / import / searchPaged. THEO KHÁCH SẠN (A-83, decisions #4): KHÔNG có HotelId ở hàm nào — máy chủ suy từ vai trò.
-// Đọc (GetContext · GetPartners · GetClosedDays · 6 báo cáo · 3 chi tiết) qua pipe mặc định. Xuất (POST Export) lấy NGUYÊN phản hồi (blob) + lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối
-// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST Print — máy chủ ghi một dòng nhật ký TRƯỚC) qua mutation pipe (không retry).
+// Đọc (GetContext · GetPartners · GetClosedDays · 6 báo cáo · 3 chi tiết · đối chiếu hoá đơn) qua pipe mặc định. Xuất (POST Export, ExportReconciliation) lấy NGUYÊN phản hồi (blob) + lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối
+// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST PrintPdf) và Xem bản in (POST ViewPdf) — máy chủ ghi một dòng nhật ký TRƯỚC — qua mutation pipe (không retry).
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
@@ -14,8 +14,10 @@ import { ApiResponseData } from '@core/models/app.model';
 import {
   RevenueReportAdrRowDTO, RevenueReportClosedDayDTO, RevenueReportContextDTO, RevenueReportNightAuditDTO, RevenueReportOccupancyDetailRowDTO, RevenueReportOccupancyRowDTO,
   RevenueReportOptionDTO, RevenueReportOutputCommand, RevenueReportPageDTO, RevenueReportPrintDTO, RevenueReportRevparRowDTO, RevenueReportServiceRowDTO, RevenueReportSourceRowDTO,
-  RevenueReportTransactionRowDTO,
+  RevenueReportReconciliationDTO, RevenueReportReconciliationExportCommand, RevenueReportTransactionRowDTO,
 } from './revenue-report.model';
+import type { ReportPdfFile } from '../../shared/report-pdf.util';
+import type { ReportViewSession } from '../../shared/report-view.util';
 
 @Injectable()
 export class RevenueReportService extends BaseCrudService<RevenueReportTransactionRowDTO, RevenueReportOutputCommand> {
@@ -73,8 +75,26 @@ export class RevenueReportService extends BaseCrudService<RevenueReportTransacti
     return this.http.post(this.url + '/Export', cmd, { responseType: 'blob', observe: 'response', context: new HttpContext().set(RAW_ERROR, true) });
   }
 
+  /** F-15-11 Đối chiếu doanh thu và hoá đơn (GET /GetReconciliation, quyền Reconciliation): bảng nhóm thuế suất + một trang bill chưa có hoá đơn. */
+  reconciliation(params: Record<string, unknown>): Observable<ApiResponseData<RevenueReportReconciliationDTO>> { return this.read('/GetReconciliation', params); }
+
+  /** Xuất đối chiếu (POST /ExportReconciliation, quyền ReconciliationExport): tệp xlsx hai trang tính hoặc JSON từ chối. */
+  exportReconciliation(cmd: RevenueReportReconciliationExportCommand): Observable<HttpResponse<Blob>> {
+    return this.http.post(this.url + '/ExportReconciliation', cmd, { responseType: 'blob', observe: 'response', context: new HttpContext().set(RAW_ERROR, true) });
+  }
+
   /** In (POST /Print, quyền Print): máy chủ ghi nhật ký TRƯỚC rồi trả đầu báo cáo + mọi dòng (≤ 2.000; PRINT_LIMIT). */
   printReport(cmd: RevenueReportOutputCommand): Observable<ApiResponseData<RevenueReportPrintDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<RevenueReportPrintDTO>>(this.url + '/Print', cmd));
+  }
+
+  /** In ra PDF (POST /PrintPdf, quyền Print): máy chủ ghi nhật ký TRƯỚC, dựng ở Report Service rồi trả tệp trong phản hồi JSON; từ chối (PRINT_LIMIT · LOG_FAILED · dịch vụ báo cáo) ⇒ câu máy chủ. */
+  printPdf(cmd: RevenueReportOutputCommand): Observable<ApiResponseData<ReportPdfFile>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<ReportPdfFile>>(this.url + '/PrintPdf', cmd));
+  }
+
+  /** Xem bản in trên trình duyệt (POST /ViewPdf, quyền Print): cùng đường và nhật ký với In, nhưng máy chủ mở phiên xem ở Report Service và trả mã phiên. */
+  viewPdf(cmd: RevenueReportOutputCommand): Observable<ApiResponseData<ReportViewSession>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<ReportViewSession>>(this.url + '/ViewPdf', cmd));
   }
 }

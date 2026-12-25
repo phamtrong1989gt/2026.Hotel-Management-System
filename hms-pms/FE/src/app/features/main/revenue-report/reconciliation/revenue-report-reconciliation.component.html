@@ -1,0 +1,128 @@
+<!-- reconciliation/revenue-report-reconciliation.component.html — M8 «Đối chiếu doanh thu và hoá đơn» (F-15-11; bố cục dev duyệt 2026-11-21): hàng lọc → «Đi tới» → hai thẻ xếp dọc. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'receipt_long'" [title]="'revenue-report.reconciliation.title' | translate" />
+    <app-revenue-report-tabs [kind]="kind" />
+    <app-revenue-report-toolbar [host]="this">
+      <ct-date-range class="input-sm mb-0" label="revenue-report.range" [ngModelFrom]="asDate(filter.fromDate)" [ngModelTo]="asDate(filter.toDate)" [maxDate]="maxDate!"
+        (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
+    </app-revenue-report-toolbar>
+
+    <div class="g-cluster g-mb-2">
+      <span class="g-text--xs g-text--muted">{{ 'revenue-report.reconciliation.goTo' | translate }}:</span>
+      <g-button size="sm" type="text" color="neutral" (click)="reconciliationCard.scrollIntoView({ behavior: 'smooth', block: 'start' })">{{ 'revenue-report.reconciliation.card' | translate }}</g-button>
+      <g-button size="sm" type="text" color="neutral" (click)="billCard.scrollIntoView({ behavior: 'smooth', block: 'start' })">{{ 'revenue-report.reconciliation.billCard' | translate }}</g-button>
+    </div>
+
+    <section #reconciliationCard class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">balance</mat-icon><span>{{ 'revenue-report.reconciliation.card' | translate }}</span></h3>
+          @if (report; as r) {
+            <p class="g-card__subtitle">
+              {{ 'revenue-report.reconciliation.subtitle' | translate: { hotel: context?.hotelName ?? '', from: dmy(applied?.fromDate), to: dmy(applied?.toDate) } }}
+              · {{ 'revenue-report.dataAtLine' | translate: { at: (r.header.dataAt | date: 'dd/MM/yyyy HH:mm') } }}
+              · {{ 'revenue-report.systemDateLine' | translate: { day: dmy(r.header.systemDate) } }}
+            </p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack g-stack--sm">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
+        } @else if (report) {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          @if (!report.hasInvoices) {
+            <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'revenue-report.reconciliation.noInvoices' | translate }}</span></p>
+          }
+          @if (mismatched.length > 0) {
+            <div class="g-note g-note--warn g-m-0" role="alert">
+              <mat-icon>warning</mat-icon>
+              <span class="g-note__body">
+                {{ 'revenue-report.reconciliation.mismatchBand' | translate: { n: mismatched.length } }}
+                @for (row of mismatched; track row.label) {
+                  <span class="rr-recon__note">{{ row.label }} — {{ 'revenue-report.mismatchLabel' | translate: { amount: amount(row.mismatch) } }}</span>
+                }
+              </span>
+            </div>
+          }
+          <div class="g-table-wrap">
+            <table class="g-table-lite rr-recon">
+              <caption class="g-sr-only">{{ 'revenue-report.reconciliation.card' | translate }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2">{{ 'revenue-report.reconciliation.group' | translate }}</th>
+                  @for (group of groups; track group) {
+                    <th scope="colgroup" colspan="3" class="rr-recon__head rr-recon__start">{{ 'revenue-report.reconciliation.' + group | translate }}</th>
+                  }
+                </tr>
+                <tr>
+                  @for (group of groups; track group) {
+                    @for (measure of measures; track measure) {
+                      <th scope="col" class="g-num" [class.rr-recon__start]="measure === 'beforeTax'">{{ 'revenue-report.reconciliation.' + measure | translate }}</th>
+                    }
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of report.rows; track row.label) {
+                  <tr>
+                    <th scope="row">
+                      {{ row.label }}
+                      @if (row.mismatch) { <span class="g-text--xs g-text--muted">{{ 'revenue-report.mismatchLabel' | translate: { amount: amount(row.mismatch) } }}</span> }
+                    </th>
+                    @for (cell of cells; track cell.key) {
+                      <td class="g-num" [class.rr-recon__start]="cell.start" [class.rr-recon__diff]="cell.diff && !!row[cell.key]">{{ amount(row[cell.key]) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">
+                    {{ report.total.label }}
+                    @if (report.total.mismatch) { <span class="g-text--xs g-text--muted">{{ 'revenue-report.mismatchLabel' | translate: { amount: amount(report.total.mismatch) } }}</span> }
+                  </th>
+                  @for (cell of cells; track cell.key) {
+                    <td class="g-num" [class.rr-recon__start]="cell.start" [class.rr-recon__diff]="cell.diff && !!report.total[cell.key]">{{ amount(report.total[cell.key]) }}</td>
+                  }
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          @if (emptyPeriod) {
+            <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.empty' | translate }}</p>
+          }
+        } @else {
+          <g-skeleton [rows]="6" />
+        }
+      </div>
+    </section>
+
+    <section #billCard class="g-card g-card--titled">
+      <div class="g-card__header">
+        <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">request_quote</mat-icon><span>{{ 'revenue-report.reconciliation.billCard' | translate }}</span></h3>
+        @if (invoiceAllowed) {
+          <g-button size="sm" type="outlined" color="neutral" icon="open_in_new" (click)="openInvoiceScreen()">{{ 'revenue-report.reconciliation.openInvoice' | translate }}</g-button>
+        }
+      </div>
+      <div class="g-card__body g-stack g-stack--sm">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
+        } @else if (report) {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="billColumns" [rows]="listData" [footer]="billFooter" footerLabelColumn="bookingReference"
+            [footerLabel]="{ key: 'revenue-report.reconciliation.billFooter', params: { n: report.billCount } }" [sttOffset]="sttStart"
+            caption="revenue-report.reconciliation.billCaption" emptyText="revenue-report.empty" />
+        } @else {
+          <g-skeleton [rows]="6" />
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+  </div>
+</div>

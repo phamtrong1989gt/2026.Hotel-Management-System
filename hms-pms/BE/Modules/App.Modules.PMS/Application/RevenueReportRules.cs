@@ -43,6 +43,30 @@ public static class RevenueReportRules
     /// <summary>Số nhóm lệch tối đa ở dải cảnh báo (R-15-04-21).</summary>
     public const int MaxMismatches = 20;
 
+    /// <summary>Trần CỨNG số hoá đơn một lần đối chiếu đọc qua VW-12 (F-15-11) [AI-PROPOSED].</summary>
+    public const int MaxScanInvoices = 100_000;
+
+    /// <summary>Tên «Đối chiếu doanh thu và hoá đơn» (F-15-11) cho đầu tệp và nhật ký.</summary>
+    public const string ReconciliationName = "Đối chiếu doanh thu và hoá đơn";
+
+    /// <summary>Mã truy vết của F-15-11.</summary>
+    public const string ReconciliationTrace = "M15-F11";
+
+    /// <summary>Năm nhóm thuế suất của bảng đối chiếu (R-15-11-13) theo thứ tự hiện.</summary>
+    public static readonly IReadOnlyList<string> ReconciliationGroups = ["0%", "5%", "8%", "10%", "Khác"];
+
+    /// <summary>Mức thuế của bốn nhóm đầu; mức khác vào «Khác».</summary>
+    public static readonly IReadOnlyList<decimal> ReconciliationRates = [0m, 5m, 8m, 10m];
+
+    /// <summary>Nhãn bill không gắn phòng.</summary>
+    public const string LabelCommonFolio = "Sổ quỹ chung";
+
+    /// <summary>Câu riêng của F-15-11 khi Đến ngày vượt ngày hệ thống (R-15-11-6).</summary>
+    public const string MsgReconciliationAfterSystem = "Đối chiếu chỉ tính tới ngày hệ thống.";
+
+    /// <summary>Chú thích khi phía hoá đơn hiện «-» (dev chốt 2026-12-20, thay câu của R-15-11-18).</summary>
+    public const string MsgNoInvoiceNote = "Chưa có hoá đơn đã phát hành trong kỳ";
+
     /// <summary>Số mã đơn tối đa mỗi lô đọc VW-04 / VW-22 (R-15-13-20, R-15-08-17).</summary>
     public const int ReservationBatch = 100;
 
@@ -106,6 +130,8 @@ public static class RevenueReportRules
     public const string LabelTotal = "Tổng";
     public const string LabelUngrouped = "Chưa xếp nhóm";
     public const string LabelUnknownPartner = "Không rõ đối tác";
+    /// <summary>Cột Folio khi phòng-đơn của Folio chưa được gán phòng (R-15-11-21) [AI-PROPOSED].</summary>
+    public const string LabelNoRoomFolio = "Chưa gán phòng";
 
     /// <summary>Hàm làm gì: câu «Đến ngày không được lớn hơn ngày hệ thống [D]» (R-15-02-10). Tham số: <paramref name="systemDate"/> — D. Trả về: câu. Tác dụng phụ: không.</summary>
     /// <param name="systemDate">Ngày hệ thống.</param>
@@ -130,14 +156,15 @@ public static class RevenueReportRules
     /// <summary>
     /// Hàm làm gì: kiểm khoảng ngày theo THỨ TỰ của R-15-01-10 / R-15-02-10 (lỗi đầu tiên): trống ⇒ DATE_REQUIRED; Từ &gt; Đến ⇒ DATE_ORDER; Đến &gt; D ⇒ DATE_AFTER_SYSTEM; quá 366 ngày ⇒ RANGE_TOO_LONG.
     /// Tham số: <paramref name="from"/> / <paramref name="to"/> — hai đầu (phần giờ bị bỏ); <paramref name="systemDate"/> — D; <paramref name="occupancy"/> — dùng câu riêng của F-15-01 cho bước 3.
-    /// Trả về: (Từ, Đến) đã chuẩn hoá. Tác dụng phụ: ném <see cref="RevenueReportException"/> khi sai.
+    /// <paramref name="afterSystemMessage"/> — câu riêng cho bước 3 (F-15-11). Trả về: (Từ, Đến) đã chuẩn hoá. Tác dụng phụ: ném <see cref="RevenueReportException"/> khi sai.
     /// </summary>
     /// <param name="from">Từ ngày.</param>
     /// <param name="to">Đến ngày.</param>
     /// <param name="systemDate">Ngày hệ thống D.</param>
     /// <param name="occupancy">Báo cáo công suất (F-15-01).</param>
+    /// <param name="afterSystemMessage">Câu báo khi Đến ngày vượt D.</param>
     /// <returns>Khoảng đã chuẩn hoá.</returns>
-    public static (DateTime From, DateTime To) ValidateRange(DateTime? from, DateTime? to, DateTime systemDate, bool occupancy = false)
+    public static (DateTime From, DateTime To) ValidateRange(DateTime? from, DateTime? to, DateTime systemDate, bool occupancy = false, string? afterSystemMessage = null)
     {
         if (from is null || to is null)
             throw new RevenueReportException(CodeDateRequired, MsgDateRequired, from is null ? "FromDate" : "ToDate");
@@ -146,7 +173,7 @@ public static class RevenueReportRules
         if (f > t)
             throw new RevenueReportException(CodeDateOrder, MsgDateOrder, "FromDate");
         if (t > systemDate.Date)
-            throw new RevenueReportException(CodeDateAfterSystem, occupancy ? MsgOccupancyAfterSystem : MsgDateAfterSystem(systemDate), "ToDate");
+            throw new RevenueReportException(CodeDateAfterSystem, afterSystemMessage ?? (occupancy ? MsgOccupancyAfterSystem : MsgDateAfterSystem(systemDate)), "ToDate");
         if ((t - f).Days + 1 > MaxDays)
             throw new RevenueReportException(CodeRangeTooLong, MsgRangeTooLong, "ToDate");
         return (f, t);
@@ -181,8 +208,8 @@ public static class RevenueReportRules
     public static string TransactionKind(int page, byte? referentType)
     {
         if (page == CancelledPage)
-            return referentType == 1 ? "Giao dịch đảo dấu" : "Đã huỷ";
-        return referentType switch { 2 => "Điều chỉnh", 3 => "Ghi lại", _ => "Giao dịch thường" };
+            return referentType switch { 1 => "Giao dịch đảo dấu", FolioRules.ReferentSplit => "Đã tách", _ => "Đã huỷ" };
+        return referentType switch { 2 => "Điều chỉnh", 3 => "Phần chia", _ => "Giao dịch thường" };
     }
 
     /// <summary>Hàm làm gì: nhãn loại thanh toán theo <c>PaymentKind</c> (R-15-08-14). Tham số: <paramref name="kind"/>. Trả về: nhãn. Tác dụng phụ: không.</summary>

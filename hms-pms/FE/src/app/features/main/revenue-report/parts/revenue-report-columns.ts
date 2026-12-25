@@ -8,7 +8,7 @@ import { cellDate, cellDateTime, cellPill } from '@ui/table/g-cell/cell.model';
 import { RESERVATION_ROOM_STATUS } from '../revenue-report.model';
 import type {
   RevenueReportAdrRowDTO, RevenueReportCheckRowDTO, RevenueReportOccupancyDetailRowDTO, RevenueReportOccupancyRowDTO, RevenueReportPaymentRowDTO, RevenueReportRevparRowDTO,
-  RevenueReportSealRowDTO, RevenueReportServiceRowDTO, RevenueReportShiftRowDTO, RevenueReportSourceRowDTO, RevenueReportTransactionRowDTO,
+  RevenueReportSealRowDTO, RevenueReportServiceRowDTO, RevenueReportShiftRowDTO, RevenueReportSourceRowDTO, RevenueReportTransactionRowDTO, RevenueReportUnbilledRowDTO,
 } from '../revenue-report.model';
 
 /** Chữ dùng ở cột chữ của bản in (đã dịch). */
@@ -17,6 +17,8 @@ export interface RevenueReportColumnText {
   yes: string;
   no: string;
   noShift: string;
+  /** «Ca {{n}}» — `{{n}}` thay bằng số ca (không `#id` trên màn — review UX 2026-12-24 S1b). */
+  shift: string;
   matched: string;
   mismatched: string;
 }
@@ -33,11 +35,11 @@ const quantity = <R>(key: string, label: string): SimpleTableColumn<R> => ({ key
 /** Cột nhãn Tạm tính (màn vẽ pill; bản in chữ). */
 const provisional = <R>(t: RevenueReportColumnText): SimpleTableColumn<R> => ({ key: 'provisional', label: `${P}.provisional`, format: (v) => (v ? t.provisional : '') });
 
-/** Pill Trạng thái phòng-đơn ở M2 (UI-15-01-15: Đã nhận phòng info · Đã trả phòng success). Chữ Việt nguyên văn + khoá dịch (PILL-01). */
+/** Pill Trạng thái phòng-đơn ở M2 (UI-15-01-15: In-house info · Checked out success). Chữ mặc định + khoá dịch (PILL-01). */
 export const OCCUPANCY_DETAIL_STATUS_PILL = {
-  [RESERVATION_ROOM_STATUS.Checkin]: { text: 'Đã nhận phòng', textKey: 'revenue-report.roomStatus.3', icon: 'login', color: 'info' as const },
-  [RESERVATION_ROOM_STATUS.Checkout]: { text: 'Đã trả phòng', textKey: 'revenue-report.roomStatus.4', icon: 'logout', color: 'success' as const },
-  [RESERVATION_ROOM_STATUS.Booked]: { text: 'Đã đặt', textKey: 'revenue-report.roomStatus.1', icon: 'event', color: 'muted' as const },
+  [RESERVATION_ROOM_STATUS.Checkin]: { text: 'In-house', textKey: 'revenue-report.roomStatus.3', icon: 'login', color: 'info' as const },
+  [RESERVATION_ROOM_STATUS.Checkout]: { text: 'Checked out', textKey: 'revenue-report.roomStatus.4', icon: 'logout', color: 'success' as const },
+  [RESERVATION_ROOM_STATUS.Booked]: { text: 'Booked', textKey: 'revenue-report.roomStatus.1', icon: 'event', color: 'muted' as const },
 };
 
 /** M1 Công suất: Theo ngày 8 cột (STT · Ngày · Phòng khả dụng · Phòng bán · Đã đặt chưa đến · Phòng chưa bán · Công suất (%) · Số liệu); Theo loại phòng 6 cột (UI-15-01-12). */
@@ -106,6 +108,20 @@ export function serviceRevenueColumns(viewMode: number, groupByDate: boolean): S
     money('tax', 'tax'),
     money('total', 'total'),
     percent('sharePercent', 'sharePercent'),
+  ];
+}
+
+/** F-15-11 bảng «Bill chưa có hoá đơn»: 8 cột theo R-15-11-21, thứ tự dòng cố định ở máy chủ. */
+export function unbilledBillColumns(): SimpleTableColumn<RevenueReportUnbilledRowDTO>[] {
+  return [
+    { key: 'stt', type: 'stt' },
+    { key: 'bookingReference', label: `${P}.bookingReference` },
+    { key: 'partnerName', label: `${P}.partnerName` },
+    { key: 'completedDate', label: `${P}.completedDate`, cell: cellDate() },
+    { key: 'folioName', label: `${P}.folioName` },
+    count('page', 'page'),
+    count('transactionCount', 'effectiveTransactionCount'),
+    money('revenueTotal', 'revenueTotal'),
   ];
 }
 
@@ -196,7 +212,7 @@ export function nightAuditPaymentColumns(t: RevenueReportColumnText): SimpleTabl
 /** M7 khối (d) theo ca: Ca · Tiền mặt thu / chi · Không tiền mặt thu / chi · Sửa sổ không có tiền thật · Số giao dịch. */
 export function nightAuditShiftColumns(t: RevenueReportColumnText): SimpleTableColumn<RevenueReportShiftRowDTO>[] {
   return [
-    { key: 'shiftId', label: `${P}.shift`, format: (v) => (v == null ? t.noShift : `#${v}`) },
+    { key: 'shiftId', label: `${P}.shift`, format: (v) => (v == null ? t.noShift : t.shift.replace('{{n}}', String(v))) },
     money('cashIn', 'cashIn'),
     money('cashOut', 'cashOut'),
     money('nonCashIn', 'nonCashIn'),
@@ -206,11 +222,11 @@ export function nightAuditShiftColumns(t: RevenueReportColumnText): SimpleTableC
   ];
 }
 
-/** M7 khối (g) kết quả kiểm: Mã kiểm · Mức · Số vướng · Số vướng theo người · Lý do. */
+/** M7 khối (g) kết quả kiểm: Nội dung kiểm · Mức · Số vướng · Số vướng theo người · Lý do (tên đọc được, không hiện mã NA-nn / R / W / H). */
 export function nightAuditCheckColumns(): SimpleTableColumn<RevenueReportCheckRowDTO>[] {
   return [
-    { key: 'checkCode', label: `${P}.checkCode`, mono: true },
-    { key: 'level', label: `${P}.checkLevel` },
+    { key: 'checkName', label: `${P}.checkName` },
+    { key: 'levelLabel', label: `${P}.checkLevel` },
     count('issueCount', 'issueCount'),
     { key: 'byUser', label: `${P}.byUser`, ellipsis: true },
     { key: 'reason', label: `${P}.reason`, ellipsis: true },

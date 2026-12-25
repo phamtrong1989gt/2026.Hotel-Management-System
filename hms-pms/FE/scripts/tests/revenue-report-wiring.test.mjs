@@ -1,10 +1,10 @@
 // =============================================================================
 // revenue-report-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module Báo cáo doanh thu #46: NỐI DÂY giữa component / mẫu HTML / service / route / i18n và hàm thuần,
-// đối chiếu MÃ BE thật (RevenueReportController, DTO / Query / Command RevenueReport*, RevenueReportRules, ERevenueReportKind) và spec (api.yaml, screens.yaml, script sso-110):
-//   (1) service ↔ api.yaml + controller: đủ 14 endpoint, Xuất lấy blob + lỗi thô, In qua mutation pipe, KHÔNG create / edit / delete / import;
-//   (2) quyền: controller = Index · Detail · Export · Print = REVENUE_REPORT_ROLE_ACTIONS = script sso-110; nút / hộp chi tiết gắn ĐÚNG hành động; route `revenue-report` = RouterLink; 6 route ↔ 6 tab;
+// đối chiếu MÃ BE thật (RevenueReportController, DTO / Query / Command RevenueReport*, RevenueReportRules, ERevenueReportKind) và spec (api.yaml, screens.yaml, script sso-110 + sso-132):
+//   (1) service ↔ api.yaml + controller: đủ 18 endpoint, Xuất lấy blob + lỗi thô, In qua mutation pipe, KHÔNG create / edit / delete / import;
+//   (2) quyền: controller = Index · Detail · Export · Print · Reconciliation · ReconciliationExport = REVENUE_REPORT_ROLE_ACTIONS = script sso-110 + sso-132; nút / hộp chi tiết gắn ĐÚNG hành động; route `revenue-report` = RouterLink; 7 route ↔ 7 tab;
 //   (3) DTO / enum FE = BE; khoá cột bảng ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; (4) mở màn KHÔNG tự chạy; Xuất / In dùng bộ lọc ĐÃ chụp; đổi khách sạn dừng lượt cũ;
-//   (5) i18n vi / en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ; (6) Ghi chú giao dịch KHÔNG vào bản in; KHÔNG M8; hộp M6 toàn màn hình không footer; vệ sinh khuôn.
+//   (5) i18n vi / en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ; (6) Ghi chú giao dịch KHÔNG vào bản in; hộp M6 toàn màn hình không footer; vệ sinh khuôn.
 //   Vì sao đọc chuỗi: cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó». Giới hạn: KHÔNG dựng component / gọi BE / xem trình duyệt.
 //   Đột biến thử trên BẢN SAO ngoài cây git: đặt `REVENUE_REPORT_WIRING_DIR` (thư mục module FE), `REVENUE_REPORT_WIRING_ROUTES` (main.routes.ts).
 //   Chạy: `node --test scripts/tests/revenue-report-wiring.test.mjs` hoặc `npm run check:unit`.
@@ -33,6 +33,7 @@ const PAGES = {
   service: ['service-revenue', 'revenue-report-service-revenue'],
   night: ['night-audit', 'revenue-report-night-audit'],
   source: ['source', 'revenue-report-source'],
+  reconciliation: ['reconciliation', 'revenue-report-reconciliation'],
   m2: ['occupancy-detail', 'revenue-report-occupancy-detail'],
   m6: ['service-revenue-detail', 'revenue-report-service-revenue-detail'],
 };
@@ -55,12 +56,13 @@ const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
 const controller = raw(BE, 'Controllers', 'RevenueReportController.cs');
 const rules = raw(BE, 'Application', 'RevenueReportRules.cs');
 const sso = raw(REPO, 'scripts', 'sql', '2026-12-01_sso-110_revenue-report.sql');
+const sso132 = raw(REPO, 'scripts', 'sql', '2026-12-20_sso-132_revenue-report-reconciliation.sql');
 const apiYaml = raw(SPEC, 'api.yaml');
 const screensYaml = raw(SPEC, 'screens.yaml');
 
 const leaves = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
 /** Thuộc tính public của một lớp C# (camelCase; bỏ dòng `class`, thuộc tính tính toán `=>` vẫn tính). */
-const csProps = (file) => [...raw(file).matchAll(/public\s+(?!class\b|enum\b|interface\b|static\b|async\b|override\b|sealed\b)[\w<>?,[\]]+\s+(\w+)\s*(?:\{|=>)/g)].map((x) => x[1].charAt(0).toLowerCase() + x[1].slice(1));
+const csProps = (file) => [...raw(file).replace(/\[[\w.]*JsonIgnore\]\s*public[^\n]+\n/g, '').matchAll(/public\s+(?!class\b|enum\b|interface\b|static\b|async\b|override\b|sealed\b)[\w<>?,[\]]+\s+(\w+)\s*(?:\{|=>)/g)].map((x) => x[1].charAt(0).toLowerCase() + x[1].slice(1));
 /** Trường của một interface TS trong revenue-report.model.ts. */
 const tsFields = (name) => {
   const one = new RegExp(`export interface ${name}(?:<\\w+>)? \\{([^\\n]*)\\}\\s*$`, 'm').exec(model);   // khai một dòng
@@ -86,25 +88,28 @@ const colKeys = (name) => {
 const usedKeys = (...texts) => [...new Set(texts.flatMap((t) => [...t.matchAll(/['"`](revenue-report\.[A-Za-z0-9_.-]+)['"`]/g)].map((x) => x[1])))].filter((k) => !k.endsWith('.'));
 const msg = (name) => new RegExp(`${name} = "([^"]+)"`).exec(rules)[1];
 
-test('service ↔ api.yaml + controller: đủ 14 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
+test('service ↔ api.yaml + controller: đủ 18 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
   const routesBe = [...controller.matchAll(/\[Http(Get|Post)\("(\w+)"\)\]/g)].map((x) => x[2]);
   const routesSpec = [...apiYaml.matchAll(/^\s+route: (\w+)/gm)].map((x) => x[1]);
-  assert.equal(routesBe.length, 14);
+  assert.equal(routesBe.length, 18);
   assert.deepEqual([...routesBe].sort(), [...routesSpec].sort());
   for (const r of routesBe) assert.match(service, new RegExp(`'/${r}'`), `service thiếu /${r}`);
   assert.match(service, /'\/api\/main\/RevenueReport'/);
   assert.match(service, /exportReport\(cmd: RevenueReportOutputCommand\)[\s\S]*?responseType: 'blob'[\s\S]*?RAW_ERROR, true/);
   assert.match(service, /printReport\(cmd: RevenueReportOutputCommand\)[\s\S]*?applyMutationPipe/);
+  assert.match(service, /printPdf\(cmd: RevenueReportOutputCommand\)[\s\S]*?applyMutationPipe[\s\S]*?'\/PrintPdf'/);
+  assert.match(service, /viewPdf\(cmd: RevenueReportOutputCommand\)[\s\S]*?applyMutationPipe[\s\S]*?'\/ViewPdf'/);
+  assert.match(service, /exportReconciliation\(cmd: RevenueReportReconciliationExportCommand\)[\s\S]*?'\/ExportReconciliation'[\s\S]*?responseType: 'blob'[\s\S]*?RAW_ERROR, true/);
   assert.doesNotMatch(service, /override\s+(create|edit|delete|importExcel|searchPaged)\b|\bcreate\(|\bedit\(|\bdelete\(/);
   assert.doesNotMatch(service, /hotelId/i, 'HotelId KHÔNG do client gửi (A-83)');
 });
 
-test('quyền: controller = Index · Detail · Export · Print = REVENUE_REPORT_ROLE_ACTIONS = script sso-110; nút / hộp gắn ĐÚNG hành động', () => {
+test('quyền: controller = REVENUE_REPORT_ROLE_ACTIONS = script sso-110 + sso-132; nút / hộp gắn ĐÚNG hành động', () => {
   const acts = [...new Set([...controller.matchAll(/AuthorizePermission\("(\w+)"\)/g)].map((x) => x[1]))].sort();
-  assert.deepEqual(acts, ['Detail', 'Export', 'Index', 'Print']);
+  assert.deepEqual(acts, ['Detail', 'Export', 'Index', 'Print', 'Reconciliation', 'ReconciliationExport']);
   const fe = /REVENUE_REPORT_ROLE_ACTIONS = \[([^\]]+)\]/.exec(model)[1].match(/'(\w+)'/g).map((s) => s.slice(1, -1)).sort();
   assert.deepEqual(fe, acts);
-  for (const a of acts) assert.match(sso, new RegExp(`\\(N'RevenueReport', N'${a}'`), `sso-110 thiếu ${a}`);
+  for (const a of acts) assert.match(sso + sso132, new RegExp(`\\(N'RevenueReport', N'${a}'`), `script SSO thiếu ${a}`);
   // ba endpoint Detail ⇔ ba lối mở dùng quyền Detail
   const detailRoutes = [...controller.matchAll(/AuthorizePermission\("Detail"\)\]\s*\[HttpGet\("(\w+)"\)/g)].map((x) => x[1]).sort();
   assert.deepEqual(detailRoutes, ['GetNightAuditTransactions', 'GetOccupancyDetail', 'GetServiceRevenueDetail']);
@@ -113,34 +118,42 @@ test('quyền: controller = Index · Detail · Export · Print = REVENUE_REPORT_
   assert.match(ts.night, /this\.report && this\.hasRole\(this\.roleKey\['Detail'\]\)\) this\.search\(\)/);
   assert.match(html.night, /\[hidden\]="!report \|\| !hasRole\(roleKey\['Detail'\]\)"/);
   // Xuất ⇔ Export, In ⇔ Print (nút + hàm)
-  assert.match(toolbar, /@if \(host\.hasRole\(host\.roleKey\['Export'\]\)\) \{[\s\S]*?host\.exportReport\(\)/);
-  assert.match(toolbar, /@if \(host\.hasRole\(host\.roleKey\['Print'\]\)\) \{[\s\S]*?host\.print\(\)/);
-  assert.match(base, /async exportReport\(\)[\s\S]*?this\.hasRole\(this\.roleKey\['Export'\]\)/);
+  assert.match(toolbar, /@if \(host\.hasRole\(host\.roleKey\[host\.exportAction\]\)\) \{[\s\S]*?host\.exportReport\(\)/);
+  assert.match(toolbar, /@if \(host\.printable && host\.hasRole\(host\.roleKey\['Print'\]\)\) \{[\s\S]*?host\.print\(\)/);
+  assert.match(base, /async exportReport\(\)[\s\S]*?this\.hasRole\(this\.roleKey\[this\.exportAction\]\)/);
+  assert.match(base, /readonly exportAction: string = 'Export';/);
+  // F-15-11: quyền Xem / Xuất RIÊNG, không «In»; tab chỉ hiện khi có quyền (fail-closed)
+  assert.match(ts.reconciliation, /override readonly exportAction: string = 'ReconciliationExport';/);
+  assert.match(ts.reconciliation, /override readonly printable: boolean = false;/);
+  assert.match(ts.reconciliation, /return this\.hasRole\(this\.roleKey\['Reconciliation'\]\) \? super\.viewBlockKey : 'revenue-report\.viewBlock\.noRole';/);
+  assert.match(tabs, /action: 'Reconciliation' \}/);
+  assert.match(tabs, /return !!key && CheckRolesDirective\.allowed\(key, this\.roleContext\.allowActions\);/);
+  assert.match(ts.reconciliation, /roleKeyOf\(this\.roleContext, 'EInvoice', 'Index'\);\s*return !!key && CheckRolesDirective\.allowed/);
   assert.match(base, /async print\(\)[\s\S]*?this\.hasRole\(this\.roleKey\['Print'\]\)/);
   assert.match(base, /failClosedRoleKeys\(this\.roleKey, declared, REVENUE_REPORT_ROLE_ACTIONS\)/);
   assert.match(base, /moduleName = 'RevenueReport'/);
 });
 
-test('route: `revenue-report` = RouterLink sso-110; 6 route ↔ 6 tab ↔ component có thật; KHÔNG M8', () => {
+test('route: `revenue-report` = RouterLink sso-110; 7 route ↔ 7 tab ↔ component có thật', () => {
   assert.match(sso, /N'payments', N'revenue-report'/);
   const paths = [...routes.matchAll(/path: '(revenue-report[^']*)',[^\n]*\n\s*loadComponent: \(\) => import\('\.\/([^']+)'\)\.then\(c => c\.(\w+)\)/g)];
-  assert.equal(paths.length, 6);
+  assert.equal(paths.length, 7);
   for (const [, , file, cls] of paths) {
     assert.ok(existsSync(join(DIR, '..', `${file}.ts`)), `thiếu tệp ${file}`);
     assert.match(raw(DIR, '..', `${file}.ts`), new RegExp(`export class ${cls} `));
   }
   const tabPaths = [...tabs.matchAll(/path: \[([^\]]+)\]/g)].map((x) => x[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1)).join('/'));
   assert.deepEqual([...tabPaths].sort(), paths.map((p) => p[1]).sort());
-  assert.doesNotMatch(routes + tabs, /einvoice-report|F-15-11|revenue-report\/einvoice/i);
 });
 
 test('DTO FE = DTO BE (đủ trường); ERevenueReportKind / EReservationRoomStatus FE = BE', () => {
   const dtoDir = join(BE, 'Application', 'DTO');
   for (const name of ['Adr', 'Revpar', 'Occupancy', 'OccupancyDetail', 'Service', 'Source', 'Transaction', 'Payment', 'Shift', 'Check', 'Seal'].map((n) => `RevenueReport${n}RowDTO`)
-    .concat(['RevenueReportContextDTO', 'RevenueReportClosedDayDTO', 'RevenueReportHeaderDTO', 'RevenueReportMismatchDTO', 'RevenueReportNightAuditDTO', 'RevenueReportOptionDTO', 'RevenueReportPageDTO', 'RevenueReportPrintDTO'])) {
+    .concat(['RevenueReportContextDTO', 'RevenueReportClosedDayDTO', 'RevenueReportHeaderDTO', 'RevenueReportMismatchDTO', 'RevenueReportNightAuditDTO', 'RevenueReportOptionDTO', 'RevenueReportPageDTO', 'RevenueReportPrintDTO', 'RevenueReportReconciliationDTO', 'RevenueReportReconciliationRowDTO', 'RevenueReportUnbilledRowDTO'])) {
     const fe = tsFields(name);
     for (const p of csProps(join(dtoDir, `${name}.cs`))) assert.ok(fe.includes(p), `${name} thiếu ${p}`);
   }
+  assert.deepEqual(tsFields('RevenueReportReconciliationExportCommand').sort(), csProps(join(BE, 'Application', 'Command', 'RevenueReportReconciliationExportCommand.cs')).sort());
   const out = tsFields('RevenueReportOutputCommand');
   assert.deepEqual([...out].sort(), csProps(join(BE, 'Application', 'Command', 'RevenueReportOutputCommand.cs')).sort());
   const kinds = Object.fromEntries([...raw(BE, 'Domain', 'ERevenueReportKind.cs').matchAll(/(\w+) = (\d+)/g)].map((x) => [x[1], Number(x[2])]));
@@ -159,6 +172,7 @@ test('cột: khoá ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; Gh
     sourceColumns: 'RevenueReportSourceRowDTO', occupancyDetailColumns: 'RevenueReportOccupancyDetailRowDTO', serviceDetailColumns: 'RevenueReportTransactionRowDTO',
     nightAuditTransactionColumns: 'RevenueReportTransactionRowDTO', nightAuditServiceColumns: 'RevenueReportServiceRowDTO', nightAuditPaymentColumns: 'RevenueReportPaymentRowDTO',
     nightAuditShiftColumns: 'RevenueReportShiftRowDTO', nightAuditCheckColumns: 'RevenueReportCheckRowDTO', nightAuditSealColumns: 'RevenueReportSealRowDTO',
+    unbilledBillColumns: 'RevenueReportUnbilledRowDTO',
   };
   for (const [fn, dto] of Object.entries(map)) {
     const fields = tsFields(dto);
@@ -174,6 +188,11 @@ test('cột: khoá ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; Gh
     RevenueOccupancy: ['occupancyColumns'], RevenueAdr: ['adrColumns'], RevenueRevpar: ['revparColumns'], RevenueServiceRevenue: ['serviceRevenueColumns'], RevenueBySource: ['sourceColumns'],
     RevenueOccupancyDetail: ['occupancyDetailColumns'], RevenueServiceRevenueDetail: ['serviceDetailColumns'],
   };
+  // M8: bảng nhóm thuế suất là HTML tay (khoá ô ở component), bảng bill là g-simple-table
+  const reconciliationCols = new Set(['label', ...[...ts.reconciliation.matchAll(/key: '(\w+)'/g)].map((x) => x[1]), ...colKeys('unbilledBillColumns')]);
+  const reconciliationScreen = screenCols('RevenueReconciliation');
+  assert.equal(reconciliationScreen.length, 17);
+  for (const f of reconciliationScreen) assert.ok(reconciliationCols.has(f), `RevenueReconciliation: thiếu cột ${f}`);
   for (const [screen, fns] of Object.entries(cases)) {
     const have = declared(fns);
     for (const f of screenCols(screen)) if (f !== 'mismatch') assert.ok(have.has(f), `${screen}: thiếu cột ${f}`);
@@ -191,8 +210,12 @@ test('chạy: mở màn KHÔNG tự chạy; Xem chụp bộ lọc; Xuất / In /
   assert.match(base, /override searchPage\(\): void \{\s*if \(!this\.viewed \|\| !this\.applied\) \{/);
   assert.match(base, /view\(\): void \{\s*if \(this\.viewBlockKey\) return;\s*this\.generation\+\+;\s*this\.applied = \{ \.\.\.this\.filter,/);
   assert.match(base, /this\.readPage\(this\.applied!, pageIndex, pageSize\)/);
-  assert.match(base, /exportReport\(buildOutputCommand\(this\.kind, this\.applied\)\)/);
-  assert.match(base, /printReport\(buildOutputCommand\(this\.kind, this\.applied\)\)/);
+  assert.match(base, /firstValueFrom\(this\.requestExportFile\(this\.applied\)\)/);
+  assert.match(base, /return this\.service\.exportReport\(buildOutputCommand\(this\.kind as RevenueReportKind, applied\)\);/);
+  assert.match(base, /printPdf\(buildOutputCommand\(this\.kind as RevenueReportKind, applied\)\)/);
+  assert.match(base, /const res = await firstValueFrom\(request\(this\.applied\)\);/);
+  assert.match(ts.reconciliation, /return this\.service\.reconciliation\(\{ fromDate: applied\.fromDate, toDate: applied\.toDate, pageIndex, pageSize \}\)/);
+  assert.match(ts.reconciliation, /return this\.service\.exportReconciliation\(\{ fromDate: applied\.fromDate, toDate: applied\.toDate \}\);/);
   assert.match(base, /rxFilter\(\(\) => !mustStop\(this\.destroyed, turn, this\.turn, gen, this\.generation\)\)/);
   assert.equal((base.match(/if \(mustStop\(this\.destroyed, turn, this\.turn, gen, this\.generation\)\) return;/g) ?? []).length >= 3, true, 'dừng sau mỗi await / lượt nạp');
   assert.match(base, /if \(change\.kind !== 'account'\)[\s\S]*?this\.generation\+\+;\s*this\.viewed = false;\s*this\.applied = null;/);
@@ -203,15 +226,17 @@ test('chạy: mở màn KHÔNG tự chạy; Xem chụp bộ lọc; Xuất / In /
   assert.match(base, /if \(message && isLimitMessage\(message\)\) this\.limitNote = message;\s*else if \(message\) this\.gSnack\.error/);
   assert.match(base, /if \(isLimitMessage\(message\)\) this\.limitNote = message;\s*else this\.gSnack\.error/);
   assert.match(toolbar, /@if \(host\.limitNote\) \{\s*<p class="g-note g-note--warn/);
-  // In: dựng khối in rồi mới gọi hộp in
-  assert.match(base, /this\.printData = data;\s*this\.cdr\.detectChanges\(\);\s*window\.print\(\);/);
+  // In: tải PDF do máy chủ dựng, KHÔNG in bằng trình duyệt
+  assert.match(base, /if \(!result\) \{[\s\S]*?\}\s*await deliver\(result\);/);
+  assert.match(base, /\(file: ReportPdfFile\) => printReportPdf\(file\)/);
+  assert.doesNotMatch(base, /window\.print\(\);/);
   // từng trang: đọc ĐÚNG endpoint của báo cáo qua buildQuery
   const reads = { occupancy: 'occupancy', adr: 'adr', revpar: 'revpar', service: 'serviceRevenue', source: 'revenueBySource' };
   for (const [page, fn] of Object.entries(reads)) assert.match(ts[page], new RegExp(`return this\\.service\\.${fn}\\(buildQuery\\(this\\.kind, applied, pageIndex, pageSize\\)\\)`), page);
   assert.match(ts.night, /this\.service\.nightAudit\(buildQuery\(this\.kind, applied, 1, this\.defaultPageSize\)\)/);
   assert.match(ts.night, /nightAuditTransactionQuery\(this\.applied\?\.date \?\? null, this\.report\?\.header\?\.readMark, pageIndex, pageSize\)/);
   // mỗi màn: thanh chọn báo cáo + hàng lọc chung + bảng có hàng Tổng
-  for (const page of ['occupancy', 'adr', 'revpar', 'service', 'night', 'source']) {
+  for (const page of ['occupancy', 'adr', 'revpar', 'service', 'night', 'source', 'reconciliation']) {
     assert.match(html[page], /<app-revenue-report-tabs \[kind\]="kind" \/>/, page);
     assert.match(html[page], /<app-revenue-report-toolbar \[host\]="this">/, page);
     assert.match(html[page], /<mat-paginator class="paginator-table"[^>]*\(page\)="handlePage\(\$event\)"/, page);
@@ -250,6 +275,7 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu KHỚP câu máy ch
   for (const [prefix, ids] of [['occupancy.viewModes', [0, 1]], ['service.viewModes', [0, 1]], ['source.viewModes', [0, 1]], ['periodModes', [0, 1]], ['service.discountFilters', [0, 1, 2]]]) {
     for (const id of ids) assert.ok(viKeys.has(`revenue-report.${prefix}.${id}`), `${prefix}.${id}`);
   }
+  for (const k of ['ledger', 'invoice', 'diff', 'beforeTax', 'tax', 'total']) assert.ok(viKeys.has(`revenue-report.reconciliation.${k}`), `reconciliation.${k}`);
   for (const b of ['notViewed', 'failed', 'running']) assert.ok(viKeys.has(`revenue-report.block.${b}`), b);
   for (const b of /export type RevenueReportViewBlock = ([^;]+);/.exec(util)[1].match(/'(\w+)'/g).map((s) => s.slice(1, -1))) assert.ok(viKeys.has(`revenue-report.viewBlock.${b}`), b);
   for (const e of /export type RevenueReportFilterError = ([^;]+);/.exec(util)[1].match(/'(\w+)'/g).map((s) => s.slice(1, -1))) assert.ok(viKeys.has(`revenue-report.err.${e}`), e);
@@ -259,6 +285,8 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu KHỚP câu máy ch
   assert.equal(r.err.DATE_ORDER, msg('MsgDateOrder'));
   assert.equal(r.err.DATE_AFTER_SYSTEM_OCCUPANCY, msg('MsgOccupancyAfterSystem'));
   assert.equal(r.err.RANGE_TOO_LONG, msg('MsgRangeTooLong'));
+  assert.equal(r.err.DATE_AFTER_SYSTEM_RECONCILIATION, msg('MsgReconciliationAfterSystem'));
+  assert.equal(r.reconciliation.noInvoices, msg('MsgNoInvoiceNote'));
   assert.equal(r.loadFailed, msg('MsgReportFailed'));
   assert.equal(r.na.noClosedDay, msg('MsgNoClosedDay'));
   assert.equal(r.roomDayNotConfigured, msg('MsgRoomDayNotConfigured'));
@@ -273,8 +301,8 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu KHỚP câu máy ch
     assert.ok(node['0'] && node['1'], key);
   }
   assert.ok(r.service.discountFilters['2']);
-  assert.equal(r.roomStatus['3'], 'Đã nhận phòng');   // UI-15-01-15
-  assert.equal(r.roomStatus['4'], 'Đã trả phòng');
+  assert.equal(r.roomStatus['3'], 'In-house');   // UI-15-01-15
+  assert.equal(r.roomStatus['4'], 'Checked out');
 });
 
 test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình duyệt; không chỗ giữ chỗ lạc', () => {
@@ -287,4 +315,13 @@ test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình d
     assert.equal((t.match(/\{\{/g) ?? []).length, (t.match(/\}\}/g) ?? []).length);
   }
   assert.doesNotMatch(util, /from '@/, 'hàm thuần không kéo Angular / lõi');
+});
+
+test('Xem bản in: cùng quyền Print + bộ lọc đã chụp; thư viện viewer chỉ nạp khi dùng', () => {
+  assert.match(base, /async preview\(\): Promise<void> \{\s*await this\.runPrint\([\s\S]*?viewPdf\(buildOutputCommand\(this\.kind as RevenueReportKind, applied\)\)[\s\S]*?openReportViewer\(this\.dialog, session, /);   // truyền CẢ phiên (mang cờ officeDownload), không chỉ mã phiên
+  assert.match(base, /private async runPrint<T>[\s\S]*?if \(this\.outputBlockKey \|\| !this\.applied \|\| !this\.hasRole\(this\.roleKey\['Print'\]\)\) return;/);
+  assert.match(toolbar, /@if \(host\.printable && host\.hasRole\(host\.roleKey\['Print'\]\)\) \{[\s\S]*?host\.preview\(\)[\s\S]*?host\.print\(\)/);
+  const util = readFileSync(new URL('../../src/app/features/shared/report-view.util.ts', import.meta.url), 'utf8');
+  assert.match(util, /await import\('@report-viewer\/report-viewer\.dialog\.component'\)/);
+  assert.doesNotMatch(util, /^import [^\n]*@report-viewer/m, 'import tĩnh sẽ kéo DevExpress vào gói đầu');
 });

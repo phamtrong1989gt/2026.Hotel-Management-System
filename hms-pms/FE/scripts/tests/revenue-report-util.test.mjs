@@ -250,3 +250,25 @@ test('nhãn ô lọc: «Mã · Tên» + Ngừng sử dụng; «Chưa xếp nhóm
   assert.deepEqual(u.splitPartnerGroups([m.REVENUE_REPORT_UNGROUPED_ID]), { partnerGroupIds: [], includeUngrouped: true });
   assert.deepEqual(u.splitPartnerGroups([1, 2]), { partnerGroupIds: [1, 2], includeUngrouped: false });
 });
+
+test('đối chiếu (F-15-11): kết quả ⇒ trang của bảng bill; dải lệch chỉ nêu nhóm lệch (≤ 20); kỳ không số liệu; bộ lọc mặc định đầu tháng … D và lỗi quá D', () => {
+  const zero = { ledgerBeforeTax: 0, ledgerTax: 0, ledgerTotal: 0, invoiceTotal: null, mismatch: 0 };
+  const dto = {
+    header: { systemDate: '2026-11-14' }, rows: [{ ...zero, label: '0%' }, { ...zero, label: '10%', ledgerTotal: 11, mismatch: 1 }], total: zero, hasInvoices: false,
+    bills: [{ reservationId: 1 }], billCount: 61, billRevenueTotal: 500, pageIndex: 2, pageSize: 50,
+  };
+  const page = u.toReconciliationPage(dto);
+  assert.deepEqual([page.rows, page.totalRows, page.pageIndex, page.pageSize, page.total, page.source], [dto.bills, 61, 2, 50, null, dto]);
+  assert.deepEqual(u.mismatchedGroups(dto).map((r) => r.label), ['10%']);
+  assert.equal(u.mismatchedGroups({ rows: Array.from({ length: 25 }, () => ({ mismatch: 1 })) }).length, 20);
+  assert.deepEqual(u.mismatchedGroups(null), []);
+  assert.equal(u.isEmptyReconciliation(dto), false);
+  assert.equal(u.isEmptyReconciliation({ rows: [{ ...zero }] }), true);
+  assert.equal(u.isEmptyReconciliation({ rows: [{ ...zero, invoiceTotal: 9 }] }), false);
+  assert.equal(u.isEmptyReconciliation(null), false);
+  const kind = m.REVENUE_REPORT_RECONCILIATION;
+  const f = u.defaultFilter(kind, ctx());
+  assert.deepEqual([f.fromDate, f.toDate], ['2026-11-01', '2026-11-14']);
+  assert.equal(u.filterError(kind, { ...f, toDate: '2026-11-15' }, '2026-11-14'), 'DATE_AFTER_SYSTEM');
+  assert.equal(u.filterError(kind, f, '2026-11-14'), null);
+});

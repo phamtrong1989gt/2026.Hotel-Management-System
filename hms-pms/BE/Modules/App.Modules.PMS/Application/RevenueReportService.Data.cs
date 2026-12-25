@@ -52,7 +52,7 @@ public partial class RevenueReportService
     {
         Id = x.Id, DateSystem = x.DateSystem, ReservationId = x.ReservationId, FolioReservationRoomId = x.FolioReservationRoomId, RoomId = x.RoomId, ServiceId = x.ServiceId,
         BindingCode = x.BindingCode, IsDiscountTrans = x.IsDiscountTrans, Nature = x.Nature, PaymentKind = x.PaymentKind, IsCash = x.IsCash, HasRealCash = x.HasRealCash, Page = x.Page,
-        Quantity = x.Quantity, TaxRate = x.TaxRate, TotalFirstTax = x.TotalFirstTax, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total, ShiftId = x.ShiftId, CreatedUser = x.CreatedUser,
+        Quantity = x.Quantity, TaxRate = x.TaxRate, TotalFirstTax = x.TotalFirstTax, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total, ShiftId = x.ShiftId, CreatedUser = x.CreatedUser, ReferentType = x.ReferentType, PostMode = x.PostMode,
     };
 
     /// <summary>Chiếu cột phòng-đơn.</summary>

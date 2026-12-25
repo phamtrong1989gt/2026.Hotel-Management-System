@@ -1,11 +1,11 @@
 # SCREEN SPEC — RevenueReport (Báo cáo doanh thu) — format SLS 3.1.0
-# NGUỒN: F-15-01 / 02 / 03 / 04 / 08 / 13 mục «Giao diện» (M1–M7, M9; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-124)». M8 (F-15-11) KHÔNG dựng.
-# MỘT route FE `revenue-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Doanh thu»), sáu báo cáo chọn bằng thanh chọn báo cáo trên đầu trang. Bảy điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
-# `ct-date-range` cho khoảng ngày, mở màn KHÔNG tự chạy («Chọn khách sạn và bộ lọc rồi bấm Xem»), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng, nhãn «Tạm tính» ở cột Số liệu.
+# NGUỒN: F-15-01 / 02 / 03 / 04 / 08 / 11 / 13 mục «Giao diện» (M1–M9; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-124)». M8 (F-15-11) dựng 2026-12-20 (dev duyệt).
+# MỘT route FE `revenue-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Doanh thu»), bảy trang chọn bằng thanh chọn báo cáo trên đầu trang (tab «Đối chiếu hoá đơn» chỉ hiện khi có quyền Reconciliation). Bảy điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# `ct-date-range` cho khoảng ngày, mở màn KHÔNG tự chạy («Chọn bộ lọc rồi bấm Xem»), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng, nhãn «Tạm tính» ở cột Số liệu.
 # DEV CHỐT 7: màn bảng điều khiển HOÃN UI/UX — dùng control / lưới có sẵn của lõi, KHÔNG CSS riêng; khai bằng khuôn analytics-dashboard (thẻ số + bảng chỉ đọc). FE ở lượt 2.
 module: RevenueReport
 
-screenCount: 8
+screenCount: 9
 
 uxBrief: "Quản lý, Kế toán và Lễ tân xem số liệu kinh doanh của khách sạn đang chọn trong một khoảng ngày không vượt ngày hệ thống: công suất phòng, ADR, RevPAR, doanh thu theo nhóm dịch vụ, báo cáo một ngày đã đóng và doanh thu theo nguồn khách; bấm Xem mới chạy, Xuất Excel hoặc In đúng bộ lọc vừa xem."
 
@@ -22,13 +22,13 @@ screens:
   - name: RevenueOccupancy
     type: analytics-dashboard
     ui: { goal: "Xem tỷ lệ phòng-đêm đã bán trên phòng-đêm khả dụng theo ngày hoặc theo loại phòng.", emphasis: [occupancyPercent, sold] }
-    uses: [GetContext, GetOccupancy, GetOccupancyDetail, Export, Print]
+    uses: [GetContext, GetOccupancy, GetOccupancyDetail, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: readonly-table
         title: "Công suất phòng"
         dto: RevenueReportOccupancyRowDTO
         uses: [GetContext, GetOccupancy]
-        actions: [GetOccupancyDetail, Export, Print]
+        actions: [GetOccupancyDetail, Export, PrintPdf, ViewPdf]
         columns:
           - { field: label }
           - { field: available }
@@ -42,13 +42,13 @@ screens:
   - name: RevenueAdr
     type: analytics-dashboard
     ui: { goal: "Xem giá phòng bình quân thực thu trên mỗi phòng-đêm bán theo ngày hoặc theo tháng.", emphasis: [adr, roomRevenue] }
-    uses: [GetContext, GetAdr, Export, Print]
+    uses: [GetContext, GetAdr, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: readonly-table
         title: "ADR"
         dto: RevenueReportAdrRowDTO
         uses: [GetContext, GetAdr]
-        actions: [Export, Print]
+        actions: [Export, PrintPdf, ViewPdf]
         columns:
           - { field: label }
           - { field: roomDay }
@@ -65,13 +65,13 @@ screens:
   - name: RevenueRevpar
     type: analytics-dashboard
     ui: { goal: "Xem doanh thu phòng trên mỗi phòng-đêm khả dụng theo ngày hoặc theo tháng.", emphasis: [revpar, roomRevenue] }
-    uses: [GetContext, GetRevpar, Export, Print]
+    uses: [GetContext, GetRevpar, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: readonly-table
         title: "RevPAR"
         dto: RevenueReportRevparRowDTO
         uses: [GetContext, GetRevpar]
-        actions: [Export, Print]
+        actions: [Export, PrintPdf, ViewPdf]
         columns:
           - { field: label }
           - { field: roomRevenue }
@@ -88,13 +88,13 @@ screens:
   - name: RevenueServiceRevenue
     type: analytics-dashboard
     ui: { goal: "Xem doanh thu của từng loại dịch vụ và từng dịch vụ, tách doanh thu thuần, phí dịch vụ và thuế.", emphasis: [total, sharePercent] }
-    uses: [GetContext, GetServiceRevenue, GetServiceRevenueDetail, Export, Print]
+    uses: [GetContext, GetServiceRevenue, GetServiceRevenueDetail, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: readonly-table
         title: "Doanh thu theo nhóm dịch vụ"
         dto: RevenueReportServiceRowDTO
         uses: [GetContext, GetServiceRevenue]
-        actions: [GetServiceRevenueDetail, Export, Print]
+        actions: [GetServiceRevenueDetail, Export, PrintPdf, ViewPdf]
         columns:
           - { field: label }
           - { field: date }
@@ -110,7 +110,7 @@ screens:
   - name: RevenueNightAudit
     type: analytics-dashboard
     ui: { goal: "Xem toàn bộ số liệu của một ngày kinh doanh đã đóng: công suất, doanh thu, thanh toán, ca, kết quả kiểm và niêm phong.", emphasis: [roomRevenue, occupancyPercent] }
-    uses: [GetContext, GetClosedDays, GetNightAudit, GetNightAuditTransactions, Export, Print]
+    uses: [GetContext, GetClosedDays, GetNightAudit, GetNightAuditTransactions, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: detail
         dto: RevenueReportNightAuditDTO
@@ -123,7 +123,7 @@ screens:
         title: "Giao dịch"
         dto: RevenueReportTransactionRowDTO
         uses: [GetNightAuditTransactions]
-        actions: [Export, Print]
+        actions: [Export, PrintPdf, ViewPdf]
         columns:
           - { field: id }
           - { field: createdDate }
@@ -140,19 +140,55 @@ screens:
   - name: RevenueBySource
     type: analytics-dashboard
     ui: { goal: "Xem doanh thu và số đêm phòng của từng nhóm nguồn khách và từng đối tác cùng tỷ trọng.", emphasis: [revenue, nights] }
-    uses: [GetContext, GetPartners, GetRevenueBySource, Export, Print]
+    uses: [GetContext, GetPartners, GetRevenueBySource, Export, PrintPdf, ViewPdf]
     nodes:
       - kind: readonly-table
         title: "Doanh thu theo nguồn khách"
         dto: RevenueReportSourceRowDTO
         uses: [GetContext, GetPartners, GetRevenueBySource]
-        actions: [Export, Print]
+        actions: [Export, PrintPdf, ViewPdf]
         columns:
           - { field: label }
           - { field: revenue }
           - { field: revenuePercent }
           - { field: nights }
           - { field: nightsPercent }
+
+  # ─── M8 Đối chiếu doanh thu và hoá đơn (F-15-11): lọc khoảng ngày (mặc định đầu tháng … D), không chọn khách sạn (suy từ vai trò, A-83); «Đi tới» hai thẻ; KHÔNG «In».
+  # Thẻ 1: bảng HTML tay 5 nhóm thuế suất + Tổng, ba nhóm cột Sổ cái · Hoá đơn · Chênh lệch (tiêu đề gộp — UI-15-11-9), ghi chú «chưa có hoá đơn», dải dòng lệch. Thẻ 2: bảng bill phân trang 20 / 50 / 100, hàng Tổng; nút «Mở màn lập hoá đơn» (quyền EInvoice/Index).
+  - name: RevenueReconciliation
+    type: analytics-dashboard
+    ui: { goal: "Đối chiếu doanh thu của sổ giao dịch với tổng hoá đơn đã phát hành theo nhóm thuế suất và thấy bill chưa có hoá đơn.", emphasis: [diffTotal, revenueTotal] }
+    uses: [GetContext, GetReconciliation, ExportReconciliation]
+    nodes:
+      - kind: readonly-table
+        title: "Đối chiếu theo nhóm thuế suất"
+        dto: RevenueReportReconciliationRowDTO
+        uses: [GetContext, GetReconciliation]
+        actions: [ExportReconciliation]
+        columns:
+          - { field: label }
+          - { field: ledgerBeforeTax }
+          - { field: ledgerTax }
+          - { field: ledgerTotal }
+          - { field: invoiceBeforeTax }
+          - { field: invoiceTax }
+          - { field: invoiceTotal }
+          - { field: diffBeforeTax }
+          - { field: diffTax }
+          - { field: diffTotal }
+      - kind: readonly-table
+        title: "Bill chưa có hoá đơn"
+        dto: RevenueReportUnbilledRowDTO
+        uses: [GetReconciliation]
+        columns:
+          - { field: bookingReference }
+          - { field: partnerName }
+          - { field: completedDate }
+          - { field: folioName }
+          - { field: page }
+          - { field: transactionCount }
+          - { field: revenueTotal }
 
   # ─── M2 Hộp chi tiết Phòng bán (detail-dialog, dialog-xl, chỉ nút Đóng — F-15-01 M2): danh sách phân trang phòng-đơn của ngày X.
   - name: RevenueOccupancyDetail
@@ -200,4 +236,5 @@ relations: []
 
 extraScreens: []
 
-supportActions: []
+supportActions:
+  - { action: Print, purpose: "Trả đầu báo cáo và mọi dòng cho bản in HTML cũ; màn nay in bằng PrintPdf (D-CORE-205), giữ hợp đồng" }

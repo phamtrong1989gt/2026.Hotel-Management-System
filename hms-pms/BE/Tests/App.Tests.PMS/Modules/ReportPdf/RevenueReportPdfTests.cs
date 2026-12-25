@@ -69,6 +69,21 @@ public sealed class RevenueReportPdfTests : IDisposable
     }
 
     [Fact]
+    public async Task NightAudit_BangKiem_HienTenKiemVaChuCuaMuc_KhongHienMaKyThuat()
+    {
+        var command = Command(ERevenueReportKind.NightAudit);
+        var print = await _rig.Request().Service.Print(command);
+
+        var document = PmsReportDocuments.Revenue(print.Data, command, ReportPdfFields.Load);
+
+        var table = document.Tables.Should().ContainSingle(t => t.Columns.Any(c => c.Title == "Nội dung kiểm")).Subject;
+        table.Columns.Select(x => x.Title).Should().StartWith(["Nội dung kiểm", "Mức", "Số vướng", "Số vướng theo người"]).And.NotContain("Mã kiểm");
+        var cells = table.Rows.SelectMany(r => r.Cells).ToList();
+        cells.Should().Contain(["Hồ sơ khai báo lưu trú quá hạn", "Cảnh báo cao", "Ngày hệ thống so với ngày đồng hồ", "Cảnh báo"]);
+        cells.Should().NotContain(x => x.StartsWith("NA-") || x == "R" || x == "W" || x == "H" || x.Contains("u3"), "bản in không hiện mã kiểm, chữ cái mức hay mã người dùng");
+    }
+
+    [Fact]
     public async Task PrintPdf_Duoc_TraTepTrongPhanHoi()
     {
         var printer = new Mock<IPmsReportPrinter>();

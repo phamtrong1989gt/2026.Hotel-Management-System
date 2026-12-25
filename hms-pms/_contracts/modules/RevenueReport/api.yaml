@@ -1,6 +1,6 @@
-# API CONTRACT — RevenueReport (Báo cáo doanh thu) — MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 13 · module #46 (A-124)
+# API CONTRACT — RevenueReport (Báo cáo doanh thu) — MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 11 / 13 · module #46 (A-124)
 # Nguồn: _architecture/features/F-15-01…F-15-13 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-124)» · _session/decisions.md · công thức: PRD.md §3.
-# 14 endpoint (≤ 25 — R35): đọc ×12 (Index ×9 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# 18 endpoint (≤ 25 — R35): đọc ×13 (Index ×9 · Detail ×3 · Reconciliation ×1) · Xuất ×2 (Export · ReconciliationExport) · Print ×3 (Print · PrintPdf · ViewPdf). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
 # KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-01-2). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
 #   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_INVALID · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · NO_CLOSED_DAY · REPORT_FAILED · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15).
 # A-131: danh sách mã của query GET (RoomTypeIds, ServiceTypeIds, PartnerGroupIds, PartnerIds) = chuỗi «3,1» (CommaSeparatedIntListBinder + JsonConverter); trần cứng đọc về 200.000 giao dịch / 100.000 phòng-đơn ⇒ RANGE_TOO_HEAVY.
@@ -141,5 +141,20 @@ root:
     response: ReportViewSession
     note: "D-CORE-205 đợt viewer (2026-12-20): cùng đường Print như PrintPdf (quyền, trần 2.000, nhật ký M15-Fnn-PRINT ghi TRƯỚC — người xem in / tải được nên tính là một lần In) rồi mở phiên xem ở Report Service cho CHÍNH người đăng nhập; trả { sessionId, expiresAt }. Trình duyệt đọc trang / xuất / in qua api/report-viewer/DXXRDV (controller chuyển tiếp chung của phần mềm, chỉ cần đăng nhập, phiên chỉ chủ đọc được, hết hạn 30 phút)."
 
+  - action: GetReconciliation
+    method: GET
+    route: GetReconciliation
+    permission: Reconciliation
+    query: RevenueReportReconciliationQuery    # FromDate · ToDate · PageIndex · PageSize (trang của bảng bill)
+    response: RevenueReportReconciliationDTO
+    note: "F-15-11 (M8): bảng 5 nhóm thuế suất (0% · 5% · 8% · 10% · Khác) + Tổng — Sổ cái (giao dịch Revenue theo DateSystem, thuế suất đã chép) đặt cạnh tổng hoá đơn Issued / Adjusted theo LegalInvoiceDate (VW-12) và Chênh lệch; khách sạn chưa có hoá đơn được tính ⇒ HasInvoices false, phía hoá đơn null (R-15-11-18). Kèm một trang bill của đơn hoàn tất chưa nằm trong hoá đơn còn hiệu lực (R-15-11-19…22), số bill và tổng doanh thu của TOÀN danh sách. Đến ngày lớn hơn D ⇒ DATE_AFTER_SYSTEM «Đối chiếu chỉ tính tới ngày hệ thống.»."
+
+  - action: ExportReconciliation
+    method: POST
+    route: ExportReconciliation
+    permission: ReconciliationExport
+    body: RevenueReportReconciliationExportCommand   # FromDate · ToDate (bộ lọc của lần Xem gần nhất)
+    response: file
+    note: "R-15-11-30…33: xlsx HAI trang tính («Đối chiếu» · «Bill chưa có hoá đơn», mọi dòng) dựng ở module (RevenueReconciliationWorkbook — hàm xuất của lõi chỉ một trang tính; KHÔNG nhúng logo); trần 50.000 bill ⇒ EXPORT_LIMIT, không tệp, không nhật ký; ghi adm.Log TRƯỚC (M15-F11-EXPORT + kỳ + số dòng; lỗi ⇒ LOG_FAILED). KHÔNG có In."
 
 # Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối Night Audit) — `// R88-OK` ở DTO.

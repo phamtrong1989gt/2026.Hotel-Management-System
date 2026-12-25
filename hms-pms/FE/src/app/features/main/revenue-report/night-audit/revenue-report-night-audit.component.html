@@ -32,7 +32,7 @@
           <p class="g-card__subtitle">{{ 'revenue-report.na.transactionSubtitle' | translate: { n: report?.transactionCount ?? 0 } }}</p>
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (transactionMessage || loadError) {
           <g-error-state [title]="transactionMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retryTransactions()" />
         } @else {

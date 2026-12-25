@@ -35,7 +35,7 @@ export class RevenueReportPrintComponent {
   /** Chữ cột chữ (đã dịch). */
   private get text(): RevenueReportColumnText {
     const t = (k: string) => this.translate.instant(`revenue-report.${k}`);
-    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), matched: t('matched'), mismatched: t('mismatched') };
+    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), shift: t('shiftOf'), matched: t('matched'), mismatched: t('mismatched') };
   }
 
   /** Trang dữ liệu của báo cáo đang in (null với Night Audit). */

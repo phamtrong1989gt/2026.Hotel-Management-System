@@ -9,8 +9,8 @@
         (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
       <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" [searchable]="true" valueField="id" nameField="name" [dataSource]="serviceTypeOptions"
         [label]="'revenue-report.serviceTypes' | translate" [placeholder]="'revenue-report.all' | translate" [ngModel]="filter.serviceTypeIds" (ngModelChange)="setIds('serviceTypeIds', $event)"></ct-select-for-storage>
-      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'revenue-report.service.viewMode' | translate" [dataSource]="viewModeOptions"
-        [ngModel]="filter.viewMode" (ngModelChange)="setField('viewMode', +$event)" />
+      <ct-select-for-storage class="input-sm mb-0 rpt-w-mode" [isNumber]="true" valueField="id" nameField="name" [dataSource]="viewModeOptions"
+        [label]="'revenue-report.service.viewMode' | translate" [ngModel]="filter.viewMode" (ngModelChange)="setField('viewMode', +($event ?? 0))"></ct-select-for-storage>
       <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="discountOptions"
         [label]="'revenue-report.service.discountFilter' | translate" [ngModel]="filter.discountFilter" (ngModelChange)="setField('discountFilter', +($event ?? 0))"></ct-select-for-storage>
       <ct-checkbox [ngModel]="filter.groupByDate" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('groupByDate', !!$event)" [label]="'revenue-report.service.groupByDate' | translate" />
@@ -22,7 +22,7 @@
         <div class="g-note__body g-stack g-stack--xs">
           <span>{{ 'revenue-report.mismatchBand' | translate: { n: result!.mismatchCount } }}</span>
           @for (m of result!.mismatches; track $index) {
-            <span class="g-text--xs">{{ 'revenue-report.mismatchLine' | translate: { day: dmy(m.date), service: m.serviceName, rate: num(m.taxRate, 2), user: mismatchUser(m), amount: num(m.amount) } }}</span>
+            <span class="g-text--xs">{{ 'revenue-report.mismatchLine' | translate: { day: dmy(m.date), service: m.serviceName, rate: pct(m.taxRate), user: mismatchUser(m), amount: num(m.amount) } }}</span>
           }
         </div>
       </div>
@@ -36,7 +36,7 @@
           }
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
         } @else if (failed) {

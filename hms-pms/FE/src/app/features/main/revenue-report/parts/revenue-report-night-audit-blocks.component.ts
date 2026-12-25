@@ -29,7 +29,7 @@ export class RevenueReportNightAuditBlocksComponent {
   /** Chữ của cột chữ (đã dịch). */
   private get text(): RevenueReportColumnText {
     const t = (k: string) => this.translate.instant(`revenue-report.${k}`);
-    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), matched: t('matched'), mismatched: t('mismatched') };
+    return { provisional: t('provisional'), yes: t('yes'), no: t('no'), noShift: t('noShift'), shift: t('shiftOf'), matched: t('matched'), mismatched: t('mismatched') };
   }
 
   readonly serviceColumns = nightAuditServiceColumns();
@@ -45,6 +45,11 @@ export class RevenueReportNightAuditBlocksComponent {
   num(value: number | null | undefined, decimals = 0): string {
     const locale = resolveNumberLocale(this.translate.getCurrentLang());
     return metricText(value, (n) => formatNumberText(n, locale, { min: decimals, max: decimals }));
+  }
+
+  /** Số tiền kèm đơn vị «đ» (review UX 2026-12-24 S2); null ⇒ «—» không kèm đơn vị. */
+  money(value: number | null | undefined): string {
+    return value == null ? this.num(value) : `${this.num(value)} ${this.translate.instant('revenue-report.unit.money')}`;
   }
 
   /** Thẻ 1 «Đầu báo cáo» (ct-info hai cột). */

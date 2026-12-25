@@ -85,6 +85,6 @@ export class RevenueReportOccupancyComponent extends RevenueReportPageBase<Reven
     if (!this.applied || !this.canOpen(row)) return;
     const query = occupancyDetailQuery(this.applied, row, 1, this.defaultPageSize);
     if (!query) return;
-    this.openEditDialogAny(RevenueReportOccupancyDetailComponent, { query, day: this.dmy(row.date), sold: row.sold }, 'dialog-xl', () => undefined);
+    this.openEditDialogAny(RevenueReportOccupancyDetailComponent, { query, day: this.dmy(row.date), sold: row.sold }, 'dialog-xl', () => undefined, undefined, { disableClose: false });
   }
 }
