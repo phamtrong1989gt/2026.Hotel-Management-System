@@ -30,7 +30,8 @@ screens:
   #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: custom (hai nút bật / tắt Status — bulkBtn) · delete. KHÔNG `export` (KHÔNG «Xuất đã chọn»). KHÔNG đổi Loại hàng loạt (R-01-05-21).
   # Cột Loại: enum object-backed ⇒ cell category + key advancedNoteTypes CÙNG key với ô lọc (C15 / C16). Giá trị TRỐNG hiện «Chưa phân loại» + lựa chọn «Chưa phân loại» ở ô lọc: FE / BE dựng tay,
   #   KHÔNG có khoá trong screens.yaml (GAP G6 — module.yaml notes.unclassified).
-  # Cột Trạng thái: cột icon (`cell: status`, `preset: active`, `find: bool`) — dev chốt 2026-11-22 (như #8 / #10 / #13); F-01-05 M1 viết "pill có viền «Sử dụng» / «Ngừng sử dụng»" ⇒ DEVIATION D3.
+  # Cột Trạng thái: pill chữ «Sử dụng» / «Ngừng sử dụng» (`cell: boolPill`, `find: bool`) — ĐỔI 2026-12-24 theo dev (review UX D13; thay cột icon chốt 2026-11-22), khớp F-01-05 M1 ⇒ DEVIATION D3 đã đóng. Chữ chip / nút hàng loạt / công tắc cùng từ vựng.
+  #   «Ngày tạo» / «Ngày sửa» ẨN mặc định (`hidden: true`, bật lại ở «Cấu hình cột»); «Lịch sử» ở dòng = NÚT THẲNG (menu «⋮» chỉ còn một mục) — dev chốt 2026-12-24.
   # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2).
   # Rỗng chưa có dữ liệu: "Chưa có ghi chú nâng cao" + nút "Thêm ghi chú nâng cao" (nội dung FE — F-01-05 M1; R-01-05-14 không có dữ liệu khởi tạo).
@@ -43,9 +44,9 @@ screens:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
       - { field: type, cell: category, key: advancedNoteTypes, find: select }   # UL27: độ rộng do lõi tự tính (A-140 C8)
-      - { field: status, cell: status, preset: active, find: bool }   # UL27: độ rộng do lõi tự tính (A-140 C8)
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27: độ rộng do lõi tự tính (A-140 C8)
+      - { field: createdDate, cell: createdDate, width: 120, hidden: true }
+      - { field: updatedDate, cell: updatedDate, width: 120, hidden: true }
     filters: [code, name, type, status]
     rowActions: [edit]
     bulkActions: [custom, delete]

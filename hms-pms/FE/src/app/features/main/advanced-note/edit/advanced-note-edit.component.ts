@@ -46,6 +46,9 @@ export class AdvancedNoteEditComponent
 
   override modulePrefix = 'advanced-note';
 
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T1–T5; dev 2026-12-24 chốt review UX S6). */
+  protected override readonly patchDtoOnce = true;
+
   /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24): dựng ở khởi tạo trường (trong ngữ cảnh inject) để lấy MatDialog · RESPONSE_ADAPTER · GSnackbarService · TranslateService. */
   private readonly refConfirm = createCountConfirm();
 

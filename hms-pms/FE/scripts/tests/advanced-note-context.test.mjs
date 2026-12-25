@@ -19,7 +19,7 @@ const world = {};
 globalThis.__advancedNoteWorld = world;
 
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'editRow', 'bulkBtn', 'deleteBulk',
-  'cellName', 'cellText', 'cellCategory', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findSelect', 'findBool'];
+  'cellName', 'cellText', 'cellCategory', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findSelect', 'findBool'];
 
 const stubs = {
   '@angular/core': 'export const Component = () => (target: any) => target; export const ChangeDetectionStrategy = { Eager: 0 };',

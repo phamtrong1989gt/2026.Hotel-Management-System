@@ -21,6 +21,7 @@
 - Lần ghi history cuối: 2026-12-03 (FIX — tác dụng phụ chéo A-142 / A-143). Lượt A-145 (2026-12-03, dưới đây) **CHƯA ghi history** (điều phối ghi sau gate cuối) ⇒ `module-session-check` S5 FAIL là dự kiến
 - Hiện trạng: danh mục THEO KHÁCH SẠN (A-97) theo chuẩn danh mục A-140 (mốc ExpectedUpdatedDate + concurrency token, Xoá / lô Xoá Serializable, MapFailure, Next(…, ctx.Now), hộp chặn đổi khách sạn); dữ liệu HMS.OPER đã chuyển 2026-11-27
 - A-145: lệnh hàng loạt sau đổi khách sạn báo `advanced-note.hotelChanged` (test node `advanced-note-context` 13 ca, đột biến bỏ báo ⇒ đỏ); `sso-069` bỏ Detail (decisions #23)
+- 2026-12-24 (review UX cụm A, chỉ FE): D13 trạng thái pill «Sử dụng / Ngừng sử dụng», ẩn «Ngày tạo / Ngày sửa», «Lịch sử» nút thẳng; S6 `patchDtoOnce`; S11 chính tả — xem decisions #27. History: điều phối ghi sau review (S5 FAIL dự kiến).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 

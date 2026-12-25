@@ -15,7 +15,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, editRow, bulkBtn, deleteBulk,
-  cellName, cellText, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findSelect, findBool,
+  cellName, cellText, cellCategory, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -47,13 +47,14 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai CODE-LEN thấp để qua máy canh: dùng mặc định «chưa biết độ dài» = 190px (cùng các danh mục #1…#6);
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
-    col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
+    col('name', { cell: cellText('strong', { wrap: true }), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên. KHÔNG khai width: bảng list `table-layout: fixed`, phải có MỘT cột nhận phần dư — mọi cột cố định thì màn rộng giãn cả cột nút dòng
     // Loại = enum object-backed (C15 / C16): cellCategory + findSelect CÙNG key `advancedNoteTypes`, chọn nhiều; pill KHÔNG màu (xám trung tính, như Zone / ServiceType — ux/kinds/list.md L68). Ô lọc THỰC TẾ do `#findTpl` ở .html vẽ (thêm
     // «Chưa phân loại»; hàng lọc của lõi dùng khoá `type_find` — xem chú thích đầu .html); ô lưới Loại trống (NULL) do `#cellTpl` vẽ chữ mờ «Chưa phân loại» (cột dữ liệu giữ khoá `type`).
     col('type', { cell: cellCategory('advancedNoteTypes', { pill: true, icons: ADVANCED_NOTE_TYPE_ICONS }), find: findSelect('advancedNoteTypes', { multi: true }) }),
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // dev 2026-12-24 (D13): chữ «Sử dụng / Ngừng sử dụng» (pill của lõi `base.pill.*` — cùng mẫu Hotel), tắt = xám; «Ngày tạo / Ngày sửa» ẨN mặc định (hiện ở «Cấu hình cột»).
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
+    col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -87,9 +88,9 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
   /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp. */
   private hotelTurn = 0;
 
-  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
+  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Ngừng sử dụng (khớp dây `Count`), nhãn từ khoá RIÊNG của module `advanced-note.chipOn` / `chipOff` (dev 2026-12-24, D13 — mẫu Hotel; không dùng `statusChips.flagOff` «Không sử dụng»). Trả về hai mục theo thứ tự «Sử dụng» rồi «Ngừng sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('advanced-note.chipOn') }, { id: 0, name: this.translate.instant('advanced-note.chipOff') }];
   }
 
   /**
@@ -187,7 +188,7 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
   get rowActions() {
     return [
       editRow((el: AdvancedNoteDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },   // dev 2026-12-24 (D13): menu «⋮» chỉ có «Lịch sử» ⇒ nút thẳng (mẫu einvoice-provider)
     ];
   }
 

@@ -74,7 +74,20 @@ test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã �
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   assert.match(list, /col\('type', \{[^}]*cell: cellCategory\('advancedNoteTypes', \{ pill: true, icons: ADVANCED_NOTE_TYPE_ICONS \}\)[^}]*find: findSelect\('advancedNoteTypes', \{ multi: true \}\)/, 'pill xám trung tính (không colors) nhưng MỌI giá trị có icon + chữ (UL25)');
   assert.match(model, /ADVANCED_NOTE_TYPE_ICONS[^=]*=\s*\{\s*0:\s*'[a-z_]+',\s*1:\s*'[a-z_]+'\s*\}/, 'UL25: đủ icon cho CẢ HAI giá trị enum (0 Khách thấy được · 1 Chỉ nhân viên thấy)');
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('status', \{[^}]*cellBoolPillPreset\('inUse', 'success', 'muted'\)[^}]*findBool\(\)/, 'D13 (dev 2026-12-24): cột Trạng thái là pill «Sử dụng / Ngừng sử dụng» của lõi');
+});
+
+test('D13 (dev 2026-12-24): «Ngày tạo / Ngày sửa» ẩn mặc định (hidden: true); chip + cột + công tắc dùng chữ «Sử dụng / Ngừng sử dụng» của module; «Lịch sử» là NÚT THẲNG (menu «⋮» chỉ có một mục); hộp Sửa nạp dữ liệu một lần (S6)', () => {
+  assert.match(list, /col\('createdDate', \{[^}]*hidden: true[^}]*\}\)/);
+  assert.match(list, /col\('updatedDate', \{[^}]*hidden: true[^}]*\}\)/);
+  assert.match(list, /\{ id: 1, name: this\.translate\.instant\('advanced-note\.chipOn'\) \}, \{ id: 0, name: this\.translate\.instant\('advanced-note\.chipOff'\) \}/);
+  assert.match(list, /\{ \.\.\.this\.historyRowAction, out: true \}/, 'một mục duy nhất ngoài «Sửa» ⇒ không dựng menu «⋮»');
+  assert.match(edit, /protected override readonly patchDtoOnce = true;/, 'S6: hộp Sửa nạp DTO một lần (không đè giá trị người dùng đang gõ)');
+  const vi = i18n('vi')['advanced-note']; const en = i18n('en')['advanced-note'];
+  assert.equal(vi.chipOn, 'Sử dụng');
+  assert.equal(vi.chipOff, 'Ngừng sử dụng');
+  assert.ok(en.chipOn && en.chipOff, 'en cũng phải có chipOn / chipOff');
+  assert.ok(!/[Hh]ủy|[Xx]óa/.test(JSON.stringify(vi)), 'S11: chính tả «huỷ / xoá» (không «hủy / xóa»)');
 });
 
 test('dev chốt 2026-11-22: KHÔNG Xuất / Nhập Excel, KHÔNG «Xuất đã chọn», KHÔNG quyền Export — màn không nhắc nút / hàm / quyền nào của chúng', () => {
