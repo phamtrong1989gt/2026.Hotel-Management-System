@@ -12,3 +12,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **FE: dùng tính năng lõi Platform 2.33.0** — VIBE — FE: bỏ khối `<p g-field__note--warn>` tay, `titleParams` cho M4, token `INLINE_FORBIDDEN_CODES`; chuyển helper `ListStandard` / `ChangeLogText` (BE).
 - Đóng 2026-11-22: mục FE đã sinh; mục LÕI `ExcelImportService.Convert` (enum nền `byte` + ô số) đã sửa ở lõi (`_pending/_done`) — nhánh số của `Resolver` riêng của module còn lại là nợ nhỏ, bỏ khi dev chạy `/vibe`.
 - [ ] Cột «Không lưu trú» ở danh sách, Xuất / Nhập Excel chưa có (A-190) · VIBE · BE+FE
+- [ ] **[LÕI — đề xuất, không tự vá] Hộp xác nhận xoá của lõi (`count-confirm`) chỉ truyền `{n}` vào chữ chặn xoá** — LÕI — LÕI — FE đã bọc `countApi` ở 5 hộp Sửa (RoomType, Floor, Zone, PaymentMethod, GuestClass) để dựng câu «…đang được dùng ở: {bảng}» (`blockingTablesOf`); nếu lõi truyền sẵn danh sách bảng cho `blockedKey` thì bỏ được phần bọc này.

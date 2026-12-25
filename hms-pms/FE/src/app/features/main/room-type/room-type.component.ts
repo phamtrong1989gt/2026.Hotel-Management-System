@@ -19,7 +19,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool,
+  cellBoolPillPreset, cellName, cellText, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool,
 } from '@ui/base/base-main-module.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
@@ -41,20 +41,20 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
   override tableColumnSettingKey = this.moduleName;  // khoá lưu cấu hình cột
   override modulePrefix = 'room-type';               // kebab = khoá i18n gốc = tên thư mục
 
-  // Cột theo screens.yaml RoomTypeList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Thứ tự (chỉ sắp) · Mã (đậm, tìm) · Tên (nhấn, tìm) · Sức chứa (tìm số) · Trạng thái (icon ✓ / ✗ + ô lọc Có/Không)
-  // · Ngày tạo · Ngày sửa (8 cột hiện, không ẩn cột nào). Không cột nào ghim (sticky) ngoài ô chọn + STT: Thứ tự đứng trước Mã nên ghim Mã sẽ KHÔNG liền kề cụm ghim bên trái.
+  // Cột theo screens.yaml RoomTypeList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Mã (ghim, đậm, tìm) · Tên (nhấn, tìm) · Sức chứa (tìm số) · Thứ tự (chỉ sắp) · Trạng thái (icon ✓ / ✗ + ô lọc Có/Không)
+  // · Ngày tạo · Ngày sửa (ẨN mặc định, bật ở «Cấu hình cột»). Dev 2026-12-24 chốt review UX S9: Thứ tự ra sau Tên (như Phòng) để Mã ghim (sticky) liền cụm ghim trái; Tên không đặt width cố định / không xuống dòng.
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
-    col('order', { width: '110px', cell: cellText() }),                                      // R-02-04-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai CODE-LEN thấp để qua máy canh: dùng mặc định «chưa biết độ dài» = 190px (cùng BookingStatus / Zone);
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
-    col('code', { width: '190px', cell: cellName(), find: findText() }),
+    col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),                            // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('guestNumber', { width: '130px', cell: cellText(), find: findNumber() }),            // R-02-04-7 · khớp đúng giá trị (model.yaml search.filters GuestNumber)
-    col('status', { cell: cellStatus('active'), find: findBool() }),         // DEVIATION D6 (PRD §12): icon ✓ / ✗, không pill chữ — như BookingStatus / Zone
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('guestNumber', { width: '110px', cell: cellText(), find: findNumber() }),            // R-02-04-7 · khớp đúng giá trị (model.yaml search.filters GuestNumber)
+    col('order', { width: '90px', cell: cellText() }),                                      // R-02-04-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -128,7 +128,7 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -154,7 +154,7 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
   get rowActions() {
     return [
       editRow((el: RoomTypeDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

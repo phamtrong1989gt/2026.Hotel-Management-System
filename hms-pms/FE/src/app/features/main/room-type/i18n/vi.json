@@ -23,12 +23,13 @@
     "empty": "Chưa có loại phòng",
     "emptyFiltered": "Không có loại phòng nào khớp bộ lọc.",
     "emptyAdd": "Thêm loại phòng",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách loại phòng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
+    "deleteBlockedBy": "Không thể xoá vì đang được dùng ở: {{tables}}. Hãy ngừng sử dụng thay vì xoá.",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
     "bulkDelete": "Xoá hàng loạt",

@@ -22,6 +22,7 @@ import { notBlank, patternWithMessage } from '@core/utils/field-validators.util'
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
+import { readCountResponse } from '@ui/dialogs/count-confirm/count-confirm';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import {
   ROOM_TYPE_GUEST_NUMBER_DEFAULT, ROOM_TYPE_GUEST_NUMBER_MAX, ROOM_TYPE_GUEST_NUMBER_MIN, ROOM_TYPE_ORDER_MAX, ROOM_TYPE_ORDER_MIN,
@@ -235,9 +236,18 @@ export class RoomTypeEditComponent
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'room-type.deleteBlocked' });
+    // Câu chặn nêu LOẠI bản ghi đang dùng (dev 2026-12-24, luật 11): lấy từ chính lần đếm; không đọc được loại ⇒ giữ câu chung có {n}.
+    let blockedBy = '';
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { blockedBy = this.blockingTablesOf(res); })), blockedKey: 'room-type.deleteBlocked' });
+    return gate.ok || !blockedBy ? gate : { ...gate, message: this.translate.instant('room-type.deleteBlockedBy', { tables: blockedBy }) };
   };
 
+
+  /** Liệt kê loại bản ghi đang tham chiếu từ kết quả đếm («3 Phòng, 2 Tầng»); '' khi không đọc được hoặc không còn tham chiếu. Tham số: `res` phong bì của CountReferences. */
+  private blockingTablesOf(res: unknown): string {
+    const read = readCountResponse(res, this.responseAdapter, '');
+    return read.ok ? read.rows.map((row) => `${(row.count ?? 0).toLocaleString('vi-VN')} ${this.referenceTableLabel(row.tableName ?? '')}`).join(', ') : '';
+  }
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu Tên loại phòng đang sửa + lời nhắc «chưa có phòng, đơn hay bảng giá nào tham chiếu; xoá xong mã và tên dùng lại được». */
   get deleteConfirmMessage(): string {
     return this.translate.instant('room-type.confirm.delete.message', { name: this.data?.dto?.name ?? this.form.get('name')?.value ?? '' });
