@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (SPEC) · `fp` = `9f36387318caa73a`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `c899418b43e71195`
 - Đã sinh (2026-11-26): spec (PRD + 4 yaml + ui-debt) · BE (dịch vụ, controller 17 endpoint gồm `SearchUnits` — A-97, nhập / xuất, StockCountLine) · script `sso-078` · FE `features/main/product` (route `product`) · test `Modules/Product` + node `scripts/tests/product-*.test.mjs`
 - Sửa 2026-11-27 (dev chốt + review): tìm dịch vụ phía máy chủ · chữ «phân hệ Kho» · câu trần ngưỡng tồn · chú thích cũ / summary · test nhập dòng lỗi cùng Mã · CHƯA xem trên trình duyệt
 - Sửa 2026-12-03 (A-142, review danh mục đợt 2 — dev chốt theo đề xuất): khoá lạc quan Sửa + Đổi giá (`ExpectedUpdatedDate`, token `UpdatedDate`, `Next`) · Sửa / Xoá đơn Serializable nạp trong giao dịch, bế tắc ⇒ ConcurrentWrite · 3 lô `MapFailure` + `Next(ctx.Now)`, Xoá lô `ValidateInTransaction` · Đặt Sử dụng đọc lại dịch vụ trong PerRow · FE `hotelTurn` / `sameTurn` / `hotelChanged` / `withEditStamp` · cột Trạng thái bỏ width tay · test bind «?unitIds=1,2» (decisions #21–#25)
@@ -31,6 +31,7 @@
 - Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối script trên SSO dev (thu RoleDetail + xoá RoleAction Detail), khởi động lại API SSO.
 - Review độc lập lượt A-145 rồi điều phối ghi dòng `history`; dev xem màn thật (Sửa / Đổi giá hai tab, đổi khách sạn khi hộp mở).
 - Nợ còn: [backlog.md](backlog.md) (Serializable thật trên SQL Server, CHECK 48 advancedExclude, hộp M2 UI/UX).
+- Review UX 2026-12-24 (dev chốt, cụm F): chữ «theo dõi tồn kho» thay «cờ kho», pill trạng thái, «Lịch sử» nút thẳng, hộp Sửa không nháy — decisions #33; chưa xem trên trình duyệt.
 
 ## Không đụng
 

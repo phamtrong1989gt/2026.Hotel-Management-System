@@ -16,8 +16,9 @@ import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
-import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, map, tap } from 'rxjs';
 import { notBlank, requiredWithMessage } from '@core/utils/field-validators.util';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { SelectableOptionsMemo } from '@core/utils/selectable-options-memo.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -30,6 +31,7 @@ import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-
 import {
   PRODUCT_CODE_MAX_LENGTH, PRODUCT_NAME_MAX_LENGTH, PRODUCT_SERVICE_SEARCH_DEBOUNCE_MS, ProductCommand, ProductDTO, ProductReferenceCountDTO, ProductServiceOptionDTO,
 } from '../product.model';
+import { deleteBlockedList } from '../product-references.util';
 import { ServiceChoicePicker } from '../product-service-choices.util';
 import { ProductService } from '../product.service';
 import {
@@ -55,6 +57,9 @@ export class ProductEditComponent
   implements OnInit {
 
   override modulePrefix = 'product';
+
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T2; dev 2026-12-24 chốt review UX S6); việc phụ thuộc giá trị ở `afterDtoApplied`. */
+  protected override readonly patchDtoOnce = true;
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -188,8 +193,11 @@ export class ProductEditComponent
     this.unitLoader.load();
   }
 
-  /** Hook của lớp nền (gọi SAU mỗi lần đổ dữ liệu vào form: lúc mở bằng dòng lưới rồi lúc GetById về): dựng lại lựa chọn dịch vụ theo liên kết ĐÃ LƯU và kiểm lại Tồn tối đa. */
-  afterSetFormFromDto(): void {
+  /**
+   * Móc của lớp nền, chạy MỘT lần sau lần đổ dto CUỐI (`patchDtoOnce` — dev 2026-12-24 chốt review UX S6; trước đây `afterSetFormFromDto` chạy HAI lần: dòng lưới rồi GetById): dựng lại lựa chọn dịch vụ theo liên kết ĐÃ LƯU
+   * và kiểm lại Tồn tối đa (việc phụ thuộc giá trị — ô bị tắt `emitEvent` khi đổ nên không tự kiểm lại).
+   */
+  protected override afterDtoApplied(): void {
     this.refreshServiceOptions();
     this.form.get('maximumInventory')?.updateValueAndValidity({ emitEvent: false });
   }
@@ -371,12 +379,17 @@ export class ProductEditComponent
 
   // ── XOÁ ─────────────────────────────────────────────────────────────────────
 
-  /** Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): còn tham chiếu ⇒ chặn «Không thể xoá vì đã có N bản ghi khác sử dụng», KHÔNG mở hộp xác nhận; không còn ⇒ hộp xác nhận chuẩn rồi `deleteApi` chuẩn (R-02-11-19). */
+  /** Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): còn tham chiếu ⇒ chặn «Không thể xoá vì đang có 3 giao dịch bán, 12 biến động kho… dùng sản phẩm này» (nêu LOẠI qua `refTable` — dev 2026-12-24), KHÔNG mở hộp xác nhận; không còn ⇒ hộp xác nhận chuẩn rồi `deleteApi` chuẩn (R-02-11-19). */
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'product.deleteBlocked' });
+    // Câu chặn nêu LOẠI đang dùng (dev 2026-12-24): lõi `deleteGate` chỉ truyền { n } nên giữ lại phản hồi đếm để dựng câu theo bảng; không dựng được ⇒ giữ câu { n } của lõi.
+    let counted: unknown;
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { counted = res; })), blockedKey: 'product.deleteBlocked' });
+    if (gate.ok) return gate;
+    const list = deleteBlockedList(this.responseAdapter.payload(counted), (table) => this.referenceTableLabel(table), (n) => formatMoneyVi(n, { maxDecimals: 0 }));   // số kiểu Việt «1.234» qua bộ định dạng PMS
+    return list ? { ok: false, message: this.translate.instant('product.deleteBlockedBy', { list }) } : gate;
   };
 
   /** Câu hỏi của hộp xác nhận xoá: nêu Mã sản phẩm và hậu quả (xoá cả liên kết dịch vụ, mã / tên dùng lại được). */

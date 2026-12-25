@@ -87,7 +87,7 @@ test('Lọc tiêu đề cột: Mã / Tên chữ, Đơn vị chọn nhiều gửi
   assert.match(cols.code, /find: findText\(\)/);
   assert.match(cols.name, /find: findText\(\)/);
   assert.match(cols.unitId, /field: 'unitName'[\s\S]*cell: cellText\(\), find: \{ \.\.\.findNumber\(\), param: PRODUCT_UNIT_FILTER_PARAM \}/);
-  assert.match(cols.status, /cell: cellStatus\('active'\), find: findBool\(\)/);
+  assert.match(cols.status, /cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\)/, 'pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24)');
   assert.match(model, /export const PRODUCT_UNIT_FILTER_PARAM = 'unitIds';/);
   assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}, \(\) => this\.flagOptions\(\), \(p\) => this\.service\.count\(p\)\)/);
   assert.deepEqual([...listHtml.matchAll(/col\.key === '(\w+)'/g)].map((m) => m[1]), ['unitId_find'], 'lessons #1: ô lọc tự dựng so khoá hàng lọc `<cột>_find`');
@@ -278,7 +278,8 @@ test('Lưu hộp Sửa: bật → tắt thì đếm + xác nhận TRƯỚC khi g
   assert.ok(gate >= 0 && write > gate, 'đếm trước khi ghi');
   assert.match(save, /if \(isDeactivating\(this\.data\?\.dto\?\.status, payload\.status\)\)/);
   assert.match(save, /if \(gate\.outcome === 'failed'\) return this\.errorResult\(gate\.message\);\s*if \(gate\.outcome === 'cancelled'\) return null;/);
-  assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'product\.deleteBlocked' \}\)/);
+  assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\)\.pipe\(tap\(\(res\) => \{ counted = res; \}\)\), blockedKey: 'product\.deleteBlocked' \}\)/);
+  assert.match(edit, /translate\.instant\('product\.deleteBlockedBy', \{ list \}\)/, 'câu chặn nêu LOẠI (dev 2026-12-24)');
   assert.match(editHtml, /\[beforeDelete\]="checkDelete"/);
 });
 

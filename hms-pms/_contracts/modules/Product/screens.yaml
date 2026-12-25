@@ -2,7 +2,7 @@
 # NGUỒN: PRD.md §12 · prep-prompt.md «DEV CHỐT 2026-11-26» (thắng mục Giao diện cũ của F-02-11) · F-02-11 R-02-11-*.
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
 # MÀN RIÊNG route FE `product` trong menu «Cấu hình khách sạn» (DEV CHỐT 3 — KHÔNG phải tab của hộp khách sạn).
-# Cột hiện mặc định theo UI-02-11-1: STT · Mã · Tên · Dịch vụ liên kết · Đơn vị · Giá bán · Theo dõi tồn kho · Trạng thái; Giá nhập · Tồn tối thiểu · Tồn tối đa · Ngày tạo · Ngày sửa ẨN mặc định (hidden: true).
+# Cột hiện mặc định theo UI-02-11-1: STT · Mã · Tên · Dịch vụ liên kết · Đơn vị · Giá bán · Theo dõi tồn kho · Trạng thái; Giá nhập · Tồn tối thiểu · Tồn tối đa · Ngày tạo · Ngày sửa ẨN mặc định (hidden: true). Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần (`patchDtoOnce`, không nháy — dev chốt review UX 2026-12-24, S6b).
 # Hộp Nhập Excel + hộp xoá hàng loạt / kết quả từng dòng = hộp của LÕI ⇒ KHÔNG khai thành màn.
 
 module: Product
@@ -21,7 +21,7 @@ feDomain:
 screens:
   # ─── M1: Danh sách sản phẩm ────────────────────────────────────────────────
   # Nút trang: Thêm mới (từ form-dialog) · Xuất Excel · Nhập Excel (ImportTemplate + Import → hộp lõi) · Danh mục kho (mở màn route `warehouse`) · Lịch sử (nút lõi).
-  # Nút dòng: Sửa (bấm đúp cũng mở) · Đổi giá, giá nhập và cờ kho (quyền EditPricing — khai ở extraScreens/ProductPricingForm).
+  # Nút dòng: Sửa (bấm đúp cũng mở) · Đổi giá, giá nhập và theo dõi tồn kho (quyền EditPricing — khai ở extraScreens/ProductPricingForm). Menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng (`out: true`); Trạng thái hiện pill «Sử dụng / Ngừng sử dụng» (dev chốt review UX 2026-12-24, D13).
   # Menu «Hành động (N)» + «Bỏ chọn»: Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng (đếm tham chiếu trước, R-02-11-20) · Xoá hàng loạt (đặt CUỐI).
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa).
   # Cột «Dịch vụ liên kết»: chuỗi tên dịch vụ nối «, » do máy chủ trả (serviceNames), dài thì cắt «…» (đủ chữ ở title); không có liên kết ⇒ pill cảnh báo «Chưa gắn dịch vụ» (FE vẽ ở #cellTpl từ HasNoService, R-02-11-21).
@@ -93,8 +93,8 @@ screens:
           - { field: maximumInventory, control: money }
           - { field: status, control: toggle, default: true }
 
-  # ─── M3: Đổi giá, giá nhập và cờ kho (dialog-md) — nút dòng, quyền EditPricing ──
-  # Tên sản phẩm ở đầu hộp; ba ô Giá bán* · Giá nhập* · Theo dõi tồn kho (công tắc, điền sẵn giá trị hiện tại — dev 2026-12-09); ghi chú nổi «Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu».
+  # ─── M3: Đổi giá, giá nhập và theo dõi tồn kho (dialog-md) — nút dòng, quyền EditPricing ──
+  # Tên sản phẩm ở đầu hộp; ba ô Giá bán* · Giá nhập* · Theo dõi tồn kho (công tắc, điền sẵn giá trị hiện tại — dev 2026-12-09); ghi chú nổi «Giá và việc theo dõi tồn kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu».
   # «Lưu thay đổi» khoá khi chưa hợp lệ / chưa đổi gì → xác nhận giá cũ → mới (ProductPricingConfirm); NeedsOpeningStock ⇒ hộp nhắc tồn đầu kỳ (R-02-11-18).
   # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu, báo product.hotelChanged.
   - name: ProductPricingForm
@@ -118,7 +118,7 @@ relations: []
 # ProductDeleteConfirm (confirm, sm): bấm Xoá trong M2 ⇒ CountReferences TRƯỚC; tổng > 0 ⇒ báo chặn IN_USE, KHÔNG hiện hộp; = 0 ⇒ xác nhận ⇒ Delete.
 # ProductDeactivateConfirm (confirm, md, warn): Lưu M2 với Status bật→tắt và có tham chiếu ⇒ hộp nêu số theo bảng ⇒ Edit (R-02-11-20).
 # ProductDeactivateBulkConfirm (confirm, md, warn): «Đặt Ngừng sử dụng» ⇒ CountReferencesBatch; danh sách không rỗng ⇒ MỘT hộp chung ⇒ BatchDeactivate; rỗng ⇒ gọi thẳng.
-# ProductPricingConfirm (confirm, md): sau Lưu ở M3: giá cũ → mới từng trường + câu «Giá và cờ kho mới chỉ áp dụng…» ⇒ EditPricing; nút Xác nhận / Huỷ (R-02-11-17).
+# ProductPricingConfirm (confirm, md): sau Lưu ở M3: giá cũ → mới từng trường + câu «Giá và việc theo dõi tồn kho mới chỉ áp dụng…» ⇒ EditPricing; nút Xác nhận / Huỷ (R-02-11-17).
 # ProductOpeningStockNotice (confirm, sm): sau EditPricing có NeedsOpeningStock ⇒ một nút «Đã hiểu» (UI-02-11-4, R-02-11-18).
 extraScreens:
   - name: ProductDeleteConfirm

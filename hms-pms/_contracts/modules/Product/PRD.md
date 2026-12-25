@@ -26,7 +26,7 @@ status: reviewed
 
 ## 1. Mục đích
 
-Thêm / sửa / xoá sản phẩm của khách sạn đang làm việc, gắn dịch vụ bán, đổi giá - giá nhập - cờ kho (hành động nhạy cảm riêng), ngừng sử dụng, nhập / xuất Excel và thao tác nhiều dòng. `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn RIÊNG route `product` trong menu «Thiết lập ▸ Dịch vụ và sản phẩm» (DEV CHỐT 3; vùng gốc «Cấu hình khách sạn» cũ đổi theo sso-096 — A-140 C1).
+Thêm / sửa / xoá sản phẩm của khách sạn đang làm việc, gắn dịch vụ bán, đổi giá - giá nhập - theo dõi tồn kho (hành động nhạy cảm riêng), ngừng sử dụng, nhập / xuất Excel và thao tác nhiều dòng. `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn RIÊNG route `product` trong menu «Thiết lập ▸ Dịch vụ và sản phẩm» (DEV CHỐT 3; vùng gốc «Cấu hình khách sạn» cũ đổi theo sso-096 — A-140 C1).
 
 ## 2. Schema attributes (vocabulary)
 
@@ -80,7 +80,7 @@ Thứ tự kiểm theo mục Luồng chính của F-02-11 (khách sạn → bắ
 
 ## 7. Permission matrix
 
-`Product/Index · Edit · Delete · Export · EditPricing` (DEV CHỐT 2; `Detail` bỏ 2026-12-03 — A-145). Nhập Excel và bật / tắt hàng loạt = `Edit`; xoá hàng loạt = `Delete`; đổi giá / giá nhập / cờ kho = `EditPricing` (R-02-11-28). `Detail` (bộ chốt ban đầu) ĐÃ BỎ khỏi script 2026-12-03 (A-145): không endpoint nào dùng (không màn xem riêng — D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối script. Script `scripts/sql/2026-11-26_sso-078_product.sql` — dev tự chạy.
+`Product/Index · Edit · Delete · Export · EditPricing` (DEV CHỐT 2; `Detail` bỏ 2026-12-03 — A-145). Nhập Excel và bật / tắt hàng loạt = `Edit`; xoá hàng loạt = `Delete`; đổi giá / giá nhập / theo dõi tồn kho = `EditPricing` (R-02-11-28). `Detail` (bộ chốt ban đầu) ĐÃ BỎ khỏi script 2026-12-03 (A-145): không endpoint nào dùng (không màn xem riêng — D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối script. Script `scripts/sql/2026-11-26_sso-078_product.sql` — dev tự chạy.
 
 ## 8. State machine
 
@@ -94,7 +94,7 @@ Không có. `Status` là bit Sử dụng / Ngừng sử dụng.
 - **9.4** Đổi `UseWarehouse` Không → Có qua EditPricing ⇒ máy chủ trả cờ nhắc nhập tồn đầu kỳ (`NeedsOpeningStock`), không ghi dữ liệu kho (R-02-11-18); Có → Không không nhắc.
 - **9.5** Dịch vụ đã liên kết nay Ngừng sử dụng / đổi `BillType` ⇒ lần Sửa kế tiếp bị từ chối tới khi bỏ liên kết (F-02-11 mục Còn mở `[AI-PROPOSED]` của tệp chức năng).
 - **9.6** Sản phẩm mất hết liên kết (dịch vụ bị xoá) ⇒ nhãn «Chưa gắn dịch vụ»; Sửa phải chọn lại (R-02-11-21). Đổi giá KHÔNG đòi liên kết (không phải trường của thao tác đó) `[AI-PROPOSED]`.
-- **9.7** Xoá: đếm bốn bảng trong giao dịch ghi **Serializable** (9.13); > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; = 0 ⇒ xoá thật sản phẩm + dòng liên kết (R-02-11-19).
+- **9.7** Xoá: đếm bốn bảng trong giao dịch ghi **Serializable** (9.13); > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng» (câu của máy chủ; màn FE nêu từng LOẠI «đang có 3 dịch vụ, 12 giao dịch dùng sản phẩm này. Hãy ngừng sử dụng thay vì xoá.» — dev chốt review UX 2026-12-24, S10; số liệu vẫn từ máy chủ); = 0 ⇒ xoá thật sản phẩm + dòng liên kết (R-02-11-19).
 - **9.8** Ngừng sử dụng khi còn tham chiếu: được phép, cảnh báo và xác nhận là bước của giao diện (CountReferences) — máy chủ không ép cờ xác nhận `[AI-PROPOSED: cùng khuôn Service #15]` (R-02-11-20).
 - **9.9** Hàng loạt (R-02-11-27): Đặt Sử dụng — dòng không có dịch vụ liên kết hợp lệ bị bỏ kèm lý do (cùng luật Lưu, R-02-11-12) `[NEEDS CONFIRMATION: Q1]`; Đặt Ngừng sử dụng — không kiểm liên kết (ngừng là lối thoát duy nhất của sản phẩm đã tham chiếu, R-02-11-15) `[NEEDS CONFIRMATION: Q1]`; dòng đã đúng trạng thái bỏ qua; xoá — `IN_USE` theo dòng.
 - **9.10** Khách sạn khác (bản ghi hoặc dịch vụ liên kết) ⇒ 403 `HotelAccessDeniedException`; đơn vị chưa gán khách sạn ⇒ fail-closed 400 (R-02-11-1, A-84).

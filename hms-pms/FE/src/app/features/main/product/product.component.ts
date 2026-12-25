@@ -14,7 +14,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction, pageBtn,
   addBtn, exportBtn, importBtn, editRow, rowBtn, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellBool, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool,
+  cellName, cellText, cellBool, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -55,7 +55,7 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: PRODUCT_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
     col('useWarehouse', { cell: cellBool() }),   // cột cờ: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145)
-    col('status', { cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» (dev 2026-12-24)
     col('importPrice', { width: '130px', hidden: true, cell: { type: 'price' } }),
     // Ngưỡng tồn: #cellTpl định dạng kiểu Việt Nam (≤ 2 chữ số thập phân), khoá cột GIỮ khoá BE để sắp đúng.
     col('minimumInventory', { width: '120px', hidden: true, cell: cellText() }),
@@ -193,14 +193,14 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     ];
   }
 
-  /** Nút dòng: Sửa (bấm đúp dòng cũng mở) · «Đổi giá, giá nhập và cờ kho» (quyền riêng EditPricing — R-02-11-28) · Lịch sử. KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete). */
+  /** Nút dòng, hiện thẳng: Sửa (bấm đúp dòng cũng mở) · «Đổi giá, giá nhập và theo dõi tồn kho» (quyền riêng EditPricing — R-02-11-28) · Lịch sử. KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete). */
   get rowActions() {
     return [
       editRow((el: ProductDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
       rowBtn('payments', (el: ProductDTO) => this.openPricingDialogLocal(el), {
         tooltip: this.translate.instant('product.rowEditPricing'), role: this.roleKey.EditPricing, out: true,
       }),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },   // menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng (dev 2026-12-24)
     ];
   }
 

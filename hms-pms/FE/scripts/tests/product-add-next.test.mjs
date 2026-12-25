@@ -31,7 +31,7 @@ before(async () => {
       { entry: ['edit', 'product-edit.component.ts'], className: 'ProductEditComponent' },
       { entry: ['pricing', 'product-pricing.component.ts'], className: 'ProductPricingComponent' },
     ],
-    stubs: { '../product.service': 'export class ProductService {}' },
+    stubs: { '../product.service': 'export class ProductService {}', '@core/utils/money.util': 'export const formatMoneyVi = (n: number) => String(n);' },
   });
   Edit = r.classes.ProductEditComponent;
   Pricing = r.classes.ProductPricingComponent;
