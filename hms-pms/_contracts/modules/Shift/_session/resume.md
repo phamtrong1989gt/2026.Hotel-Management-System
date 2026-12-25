@@ -25,6 +25,7 @@
 - Kiểm cuối: BE Shift 352/352 · node Shift 142/142 · tsc, ngc sạch · screens-check PASS. Soát độc lập: 1 lỗi lớn + 3 nhỏ đã sửa (chưa soát lại sau khi sửa).
 
 ## Việc kế tiếp
+- (2026-12-24) dev 2026-12-24 chốt review UX (decisions #60, cụm D): FE-only — Tra cứu ca hai nút, nút chính không khoá theo form, ô vẽ ngay khi mở, bỏ mã ca trên màn; test `shift-ux-review` + đột biến xanh; CHƯA chụp màn thật. Việc chưa làm ở backlog.md.
 
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IShiftService.Count (chip Open) + CountCloseRequestsAsync (chip Pending) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Không còn quyết định treo trong [decisions.md](decisions.md) (6 mục chốt 2026-12-13).

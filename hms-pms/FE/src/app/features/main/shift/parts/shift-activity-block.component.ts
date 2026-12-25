@@ -48,7 +48,7 @@ export class ShiftActivityBlockComponent {
     { key: 'time', label: 'shift.movement.createdDate', width: '104px' },   // giờ trên, dd/MM/yyyy dưới
     { key: 'reason', label: 'shift.movement.content' },
     { key: 'amount', label: 'shift.movement.amount', align: 'end', width: '104px' },
-    { key: 'action', label: 'base.action', hideLabel: true, width: '96px', align: 'end' },
+    { key: 'action', label: 'base.action', width: '96px', align: 'end' },
   ];
 
   /** Dòng này huỷ được: có quyền, ca đang mở, khoản chưa huỷ và không bị từ chối (cùng luật với máy chủ). */

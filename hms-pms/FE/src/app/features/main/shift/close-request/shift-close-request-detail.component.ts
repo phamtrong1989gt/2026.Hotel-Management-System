@@ -9,7 +9,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { formatMoneyVi } from '@core/utils/money.util';
 import { ShiftCloseRequestDTO, ShiftDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
-import { requestStatusKey, systemAt } from '../shift.util';
+import { requestStatusKey, shiftWhoWhen, systemAt } from '../shift.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -60,8 +60,12 @@ export class ShiftCloseRequestDetailComponent extends BaseDialogModuleComponent<
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề hộp, dựng từ khoá dịch kèm mã bản ghi đang mở. */
-  get titleText(): string { return this.translate.instant('shift.request.title', { id: this.data.dto?.id ?? '', shift: this.data.dto?.shiftId ?? '' }); }
+  /** Tiêu đề hộp «Yêu cầu đóng ca của <tên>, mở <giờ ngày>» (dev 2026-12-24 S1d: không hiện mã yêu cầu / mã ca); thiếu tên / giờ thì tiêu đề không tên. */
+  get titleText(): string {
+    const dto = this.data.dto;
+    const who = shiftWhoWhen(dto ? { userObject: dto.createdUserObject, businessDate: dto.openedBusinessDate, openedAt: dto.openedAt } : null);
+    return who.ok ? this.translate.instant('shift.request.title', { user: who.user, at: who.at }) : this.translate.instant('shift.request.titlePlain');
+  }
 
   /** Nạp lại dữ liệu của hộp, thay lượt nạp đang chờ. */
   reload(): void {

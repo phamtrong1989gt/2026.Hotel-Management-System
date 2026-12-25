@@ -12,7 +12,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { SHIFT_PAGE_SIZE, SHIFT_REQUEST_STATUS, SHIFT_ROLE_ACTIONS, MinUserRef, ShiftCloseRequestDTO, ShiftDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
-import { canDecide, failClosedRoleKeys, lookupFlexWidth, requestStatusKey, shiftIdOf, systemAt, userFilterOptions } from '../shift.util';
+import { canDecide, failClosedRoleKeys, lookupFlexWidth, requestStatusKey, shiftIdOf, shiftWhoWhen, systemAt, userFilterOptions } from '../shift.util';
 import { ShiftNoteDialogComponent, ShiftNoteKind } from '../note/shift-note-dialog.component';
 import { ShiftCloseRequestDetailComponent } from './shift-close-request-detail.component';
 
@@ -142,6 +142,13 @@ export class ShiftCloseRequestComponent extends BaseMainModuleComponent<ShiftDTO
   /** Mã ca đang xem riêng (mở từ Đóng ngày); null khi xem cả danh sách. */
   get oneShiftId(): number | null {
     return shiftIdOf((this.params as unknown as Record<string, unknown>)['shiftId']);
+  }
+
+  /** Dòng «Đang xem riêng ca của <tên>, mở <giờ ngày>» (dev 2026-12-24 S1d: không hiện mã ca); danh sách chưa có dòng nào để lấy tên / giờ thì «Đang xem riêng một ca». */
+  get oneShiftLabel(): string {
+    const first = ((this.listData ?? []) as unknown as ShiftCloseRequestDTO[])[0];
+    const who = shiftWhoWhen(first ? { userObject: first.createdUserObject, businessDate: first.openedBusinessDate, openedAt: first.openedAt } : null);
+    return who.ok ? this.translate.instant('shift.oneShift', { user: who.user, at: who.at }) : this.translate.instant('shift.oneShiftPlain');
   }
 
   /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn; trống ⇒ dấu gạch. */

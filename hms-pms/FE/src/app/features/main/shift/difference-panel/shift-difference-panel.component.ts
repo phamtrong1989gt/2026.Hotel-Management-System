@@ -7,6 +7,7 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { ShiftDifferenceResultDTO } from '../shift.model';
+import { trackReportRow } from '../shift.util';
 
 @Component({
   selector: 'app-shift-difference-panel',
@@ -32,6 +33,9 @@ export class ShiftDifferencePanelComponent {
     { key: 'serviceName', label: 'shift.method.name', type: 'text' },
     { key: 'total', label: 'shift.settle.total', type: 'number', decimals: { min: 0, max: 0 } },
   ];
+
+  /** Khoá theo dõi dòng của hai bảng (S4: bảng trong hộp có `[trackBy]`). */
+  readonly trackRow = trackReportRow;
 
   constructor(private readonly translate: TranslateService) {}
 

@@ -16,7 +16,7 @@
       </div>
       <div class="g-cluster">
         @if (!viewed) {
-          <g-button icon="visibility" [disabled]="form.get('countedCash')?.invalid || !hasRole(data.roleKey.ForceClose)" (click)="view()">{{ 'shift.viewDifference' | translate }}</g-button>
+          <g-button icon="visibility" [disabled]="!hasRole(data.roleKey.ForceClose)" (click)="view()">{{ 'shift.viewDifference' | translate }}</g-button>
         } @else {
           <g-button type="text" icon="restart_alt" (click)="recount()">{{ 'shift.recount' | translate }}</g-button>
         }
@@ -33,4 +33,4 @@
     }
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.ForceClose" [saveApi]="saveApi" [saveLabel]="'shift.force.confirm' | translate" saveIcon="gavel" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.ForceClose" [saveApi]="saveApi" [saveLabel]="'shift.force.confirm' | translate" saveIcon="gavel" [hideSaveNew]="true" [closeAction]="close.bind(this)" [jumpToInvalid]="true" />

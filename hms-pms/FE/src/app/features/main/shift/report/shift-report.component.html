@@ -31,39 +31,39 @@
           @if (!report.numbersHidden) {
             <section class="g-fg">
               <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">credit_card</mat-icon><span>{{ 'shift.report.block3' | translate }}</span></h3>
-              <g-simple-table [columns]="methodColumns" [rows]="methods" caption="shift.report.block3" />
+              <g-simple-table [columns]="methodColumns" [rows]="methods" caption="shift.report.block3" dense class="pms-table-bordered" [trackBy]="trackRow" />
               @if (report.settles.length) {
                 <p class="g-text--sm g-text--muted g-m-0">{{ 'shift.report.settles' | translate }}</p>
-                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.settles)" caption="shift.report.settles" />
+                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.settles)" caption="shift.report.settles" dense class="pms-table-bordered" [trackBy]="trackRow" />
               }
             </section>
             <section class="g-fg">
               <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'shift.report.block4' | translate }}</span></h3>
-              <g-simple-table [columns]="dayColumns" [rows]="days" caption="shift.report.block4" />
+              <g-simple-table [columns]="dayColumns" [rows]="days" caption="shift.report.block4" dense class="pms-table-bordered" [trackBy]="trackRow" />
               @if (report.dayCuts.length) {
-                <g-simple-table [columns]="cutColumns" [rows]="cuts" caption="shift.report.cuts" />
+                <g-simple-table [columns]="cutColumns" [rows]="cuts" caption="shift.report.cuts" dense class="pms-table-bordered" [trackBy]="trackRow" />
               }
             </section>
             <section class="g-fg">
               <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory</mat-icon><span>{{ 'shift.report.block5' | translate }}</span></h3>
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.drops' | translate }}</p>
-              <g-simple-table [columns]="movementColumns" [rows]="movementRows('drops')" caption="shift.report.drops" />
+              <g-simple-table [columns]="movementColumns" [rows]="movementRows('drops')" caption="shift.report.drops" dense class="pms-table-bordered" [trackBy]="trackRow" />
               @if (movementNote('drops')) {
                 <p class="g-text--sm g-text--muted g-m-0" role="note">{{ movementNote('drops') }}</p>
               }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.payouts' | translate }}</p>
-              <g-simple-table [columns]="movementColumns" [rows]="movementRows('payouts')" caption="shift.report.payouts" />
+              <g-simple-table [columns]="movementColumns" [rows]="movementRows('payouts')" caption="shift.report.payouts" dense class="pms-table-bordered" [trackBy]="trackRow" />
               @if (movementNote('payouts')) {
                 <p class="g-text--sm g-text--muted g-m-0" role="note">{{ movementNote('payouts') }}</p>
               }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.edits' | translate }}</p>
-              <g-simple-table [columns]="editColumns" [rows]="editRows" caption="shift.report.edits" />
+              <g-simple-table [columns]="editColumns" [rows]="editRows" caption="shift.report.edits" dense class="pms-table-bordered" [trackBy]="trackRow" />
             @if (editsNote) {
               <p class="g-text--sm g-text--muted g-m-0" role="note">{{ editsNote }}</p>
             }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.reversals' | translate: { count: report.reversals.realCount, total: money(report.reversals.realTotal) } }}</p>
               @if (report.reversals.settles.length) {
-                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" caption="shift.report.reversals" />
+                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" caption="shift.report.reversals" dense class="pms-table-bordered" [trackBy]="trackRow" />
               }
             </section>
           }
@@ -75,12 +75,6 @@
               <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.report.signManager' | translate }}</span><span>&nbsp;</span></div>
             </div>
           </section>
-          @if (appendix.length) {
-            <section class="g-fg">
-              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'shift.report.appendix' | translate }}</span></h3>
-              <g-simple-table [columns]="transactionColumns" [rows]="appendixRows" caption="shift.report.appendix" />
-            </section>
-          }
         }
       }
     }
@@ -88,13 +82,13 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   @if (mayForceClose) {
-    <g-button type="outlined" color="danger" icon="gavel" [disabled]="appendixBusy" (click)="openForceClose()">{{ 'shift.force.open' | translate }}</g-button>
+    <g-button type="outlined" color="danger" icon="gavel" [disabled]="printing" (click)="openForceClose()">{{ 'shift.force.open' | translate }}</g-button>
   }
   @if (report && appendixAllowed) {
-    <g-button type="text" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="appendixBusy" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
+    <g-button type="text" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="printing" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
   }
   @if (report) {
-    <g-button icon="print" [disabled]="appendixBusy" (click)="print()">{{ 'shift.report.print' | translate }}</g-button>
+    <g-button icon="print" [disabled]="printing" (click)="print()">{{ 'shift.report.print' | translate }}</g-button>
   }
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
 </mat-dialog-actions>

@@ -24,6 +24,13 @@ const BE = join(REPO, 'BE', 'Modules', 'App.Modules.PMS');
 const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
 const raw = (...p) => readFileSync(join(...p), 'utf8');
 const read = (...p) => code(raw(...p));
+/** Thân một phương thức / getter của lớp: từ chữ ký đến dấu `}` đầu tiên cùng lề 2 khoảng trắng. */
+function method(text, signature) {
+  const start = text.indexOf(signature);
+  assert.ok(start >= 0, `không thấy ${signature}`);
+  const end = text.indexOf('\n  }', start);
+  return text.slice(start, end + 4);
+}
 
 function walk(dir) {
   const out = [];
@@ -56,7 +63,7 @@ test('service: baseUrl api/main/Shift; mọi đường dẫn FE có thật ở S
   const paths = [...service.matchAll(/this\.url \+ '\/(\w+)'|`\$\{this\.url\}\/(\w+)\//g)].map((m) => m[1] ?? m[2]);
   assert.ok(paths.length >= 16, `thiếu đường dẫn: ${paths.join(',')}`);
   const routes = [...controller.matchAll(/\[Http(?:Get|Post)\("(\w+)/g)].map((m) => m[1]);
-  assert.equal(routes.length, 23, 'ShiftController phải đúng 23 endpoint (api.yaml)');
+  assert.equal(routes.length, 24, 'ShiftController phải đúng 24 endpoint (api.yaml)');
   assert.ok(paths.includes('Count') && routes.includes('Count'), 'hàng chip trạng thái đếm qua GET Count');
   for (const p of paths) assert.ok(routes.includes(p), `ShiftController không có ${p}`);
 });
@@ -282,7 +289,7 @@ test('route: MỘT màn shift, route cũ shift/close-requests chuyển hướng;
   assert.match(routes, /path: 'shift',[\s\S]*?ShiftComponent/);
   assert.match(routes, /path: 'shift\/close-requests',\s*canActivate: \[[^\n]*parseUrl\(shiftRequestsUrl\(state\.url\)\)\],\s*children: \[\]/);
   assert.doesNotMatch(routes, /ShiftCloseRequestComponent/, 'yêu cầu đóng ca là hộp của trang Ca làm việc, không còn là màn riêng');
-  assert.match(read(DIR, 'shift.component.ts'), /shiftViewOf\(query\.get\('view'\), query\.get\('shiftId'\)\)/);
+  assert.match(read(DIR, 'shift.component.ts'), /\.subscribe\(\(query\) => this\.openFromAddress\(query\.get\('view'\), query\.get\('shiftId'\)\)\);/);
   const sql = existsSync(join(REPO, 'scripts', 'sql', '2026-11-29_sso-094_shift.sql')) ? raw(REPO, 'scripts', 'sql', '2026-11-29_sso-094_shift.sql') : '';
   assert.match(sql, /N'Shift', 'THUN', N'Ca làm việc'[^\n]*N'shift'/, 'RouterLink của controller Shift phải là shift');
 });
@@ -296,7 +303,7 @@ test('quyền: SHIFT_ROLE_ACTIONS = hành động ở script sso-094 = quyền c
   assert.deepEqual(ctrl, sqlActions);
 });
 
-test('giao diện: SCSS chỉ bố cục, không Excel / chọn dòng / hàng loạt / Lịch sử; báo cáo in bằng window.print', () => {
+test('giao diện: SCSS chỉ bố cục, không Excel / chọn dòng / hàng loạt / Lịch sử; báo cáo in bằng PDF máy chủ dựng', () => {
   const styles = files.filter((f) => /\.s?css$/.test(f)).map((f) => f.slice(DIR.length + 1).replaceAll('\\', '/')).sort();
   assert.deepEqual(styles, [
     'mine/shift-mine.component.scss', 'parts/shift-activity-block.component.scss', 'parts/shift-calc-ladder.component.scss', 'parts/shift-cash-lines-view.component.scss', 'parts/shift-close-body.component.scss',
@@ -309,7 +316,11 @@ test('giao diện: SCSS chỉ bố cục, không Excel / chọn dòng / hàng lo
   }
   const list = read(DIR, 'list', 'shift-list.component.ts');
   assert.doesNotMatch(list, /colCheck|selectColumn|hasSelect/);
-  assert.match(read(DIR, 'report', 'shift-report.component.ts'), /window\.print\(\)/);
+  const printing = read(DIR, 'report', 'shift-report.component.ts');
+  assert.match(printing, /this\.service\.reportPdf\(this\.data\.dto\.id, this\.withAppendix && this\.appendixAllowed\)/, 'phụ lục chỉ xin khi số không bị ẩn');
+  assert.match(printing, /printReportPdf\(file\)/);
+  assert.doesNotMatch(printing, /window\.print/);
+  assert.match(read(DIR, 'shift.service.ts'), /this\.url \+ '\/ReportPdf'/);
   assert.match(list, /canForceClose\(/);
   assert.match(read(DIR, 'close-request', 'shift-close-request.component.ts'), /canDecide\(/);
 });
@@ -357,7 +368,7 @@ test('Nút trên dòng: ẩn / hiện theo dòng khai bằng «show» (lõi khô
 // ── (7) trang «Ca làm việc» + hai hộp danh sách (decisions Shift #53) ──────
 test('trang: nội dung = «Ca của tôi», đầu trang có nút «Tra cứu ca» / «Chờ duyệt (n)» / «Tham số ca» theo quyền Index, không còn tab', () => {
   const page = read(DIR, 'shift.component.html');
-  assert.match(page, /<g-header \[icon\]="'schedule'" \[title\]="'shift\.title' \| translate" \[actions\]="pageActions" \[roleCheck\]="roleCheck" \/>\s*<app-shift-mine \(changed\)="loadCounts\(\)" \(viewUnclosed\)="openLookup\('list'\)" \/>/);
+  assert.match(page, /<g-header \[icon\]="'schedule'" \[title\]="'shift\.title' \| translate" \[actions\]="pageActions" \[roleCheck\]="roleCheck" \/>\s*<app-shift-mine \(changed\)="loadCounts\(\)" \(viewUnclosed\)="openLookup\('list'\)" \(currentChecked\)="onCurrentChecked\(\$event\)" \/>/);
   assert.doesNotMatch(page, /g-tabs|app-shift-list|app-shift-close-request/, 'danh sách chỉ nằm trong hộp');
   const shell = read(DIR, 'shift.component.ts');
   assert.doesNotMatch(shell, /GTabsComponent|styleUrl/);
@@ -374,7 +385,18 @@ test('trang: nội dung = «Ca của tôi», đầu trang có nút «Tra cứu c
 
 test('hộp danh sách: liên kết sâu mở đúng hộp; đóng hộp ⇒ đếm lại, gỡ tham số, có ghi thì «Ca của tôi» đọc lại', () => {
   const shell = read(DIR, 'shift.component.ts');
-  assert.match(shell, /if \(view !== 'payouts'\) this\.payouts\?\.close\(\);\s*if \(view === 'mine' \|\| view === 'payouts'\) this\.lookup\?\.close\(\);\s*if \(view === 'payouts'\) this\.openPayouts\(\);\s*else if \(view !== 'mine'\) this\.openLookup\(view, shiftId\);/);
+  const open = method(shell, 'private openFromAddress(');
+  assert.match(open, /const target = shiftLinkTarget\(viewParam, shiftParam, this\.ownShiftId\);/, 'đích do hàm thuần quyết');
+  assert.match(open, /if \(target !== 'payouts'\) this\.payouts\?\.close\(\);\s*if \(target === 'mine' \|\| target === 'payouts'\) this\.lookup\?\.close\(\);\s*if \(target === 'payouts'\) this\.openPayouts\(\);\s*else if \(target !== 'mine'\) this\.openLookup\(target, shiftId\);/);
+  // D7 (dev 2026-12-24): liên kết «Ca của bạn còn mở» (chỉ ?shiftId= = ca của chính mình) không mở «Tra cứu ca»; chưa biết ca của mình thì chờ «Ca của tôi» nạp xong.
+  assert.match(open, /if \(target === 'wait'\) \{\s*this\.waitingLink = \{ view: viewParam, shiftId: shiftParam \};\s*return;\s*\}/, 'chưa biết ca của mình ⇒ chờ, không mở hộp');
+  assert.match(open, /else if \(shiftId !== null\) this\.clearAddress\(\);/, 'ca của mình ⇒ ở «Ca của tôi», gỡ ?shiftId= khỏi địa chỉ');
+  assert.match(method(shell, 'onCurrentChecked('), /this\.ownShiftId = ownShiftId;[\s\S]*?this\.openFromAddress\(waiting\.view, waiting\.shiftId\);/, 'nạp xong thì quyết liên kết đang chờ');
+  assert.match(read(DIR, 'shift.component.html'), /<app-shift-mine [^>]*\(currentChecked\)="onCurrentChecked\(\$event\)"/);
+  const mine = read(DIR, 'mine', 'shift-mine.component.ts');
+  assert.match(mine, /readonly currentChecked = output<number \| null>\(\);/);
+  assert.match(mine, /this\.current = current;\s*this\.currentChecked\.emit\(current\.hasShift \? current\.shiftId : null\);/, 'nạp xong ca hiện tại thì báo id ca của mình');
+  assert.match(method(mine, 'private loadFailed()'), /this\.currentChecked\.emit\(/, 'nạp lỗi cũng báo (để liên kết đang chờ không treo)');
   assert.match(shell, /panelClass: \['dialog-3xl'\]/);
   assert.match(shell, /if \(changed && !this\.mine\(\)\?\.busy\) this\.mine\(\)\?\.load\(\);\s*if \(this\.lookup !== ref\) return;\s*this\.lookup = undefined;\s*this\.loadPendingCount\(\);\s*this\.clearAddress\(\);/, 'hộp bị thay không gỡ tham số của hộp mới');
   assert.match(shell, /ref\.afterClosed\(\)\.subscribe\(\(\) => \{\s*if \(this\.destroyed\) return;/, 'rời trang thì không đụng địa chỉ');
@@ -526,10 +548,13 @@ test('CF-44 két chung: khách sạn chưa lưu tham số ⇒ MẶC ĐỊNH BẬ
   assert.match(read(DIR, 'setting', 'shift-setting-form.component.ts'), /sharedCashDrawer: \[true\]/, 'form FE khởi tạo cùng mặc định');
 });
 
-// ── (9) cột thao tác một nút, «Đóng cưỡng bức» trong hộp báo cáo (decisions Shift #54) ──
-test('cột thao tác MỘT nút; «Đóng cưỡng bức» ở chân hộp báo cáo, cùng điều kiện và quyền; cột chữ không ghim nhận phần dư', () => {
+// ── (9) cột thao tác HAI nút ở «Tra cứu ca», «Đóng cưỡng bức» cả ở chân hộp báo cáo (dev 2026-12-24 D7 thay decisions Shift #54) ──
+test('cột thao tác HAI nút hiện thẳng (Báo cáo + Đóng cưỡng bức, không menu «…»); «Đóng cưỡng bức» còn ở chân hộp báo cáo, cùng điều kiện và quyền; cột chữ không ghim nhận phần dư', () => {
   const list = read(DIR, 'list', 'shift-list.component.ts');
-  assert.match(list, /get rowActions\(\) \{\s*if \(this\.hasRole\(this\.roleKey\.Detail\)\) \{\s*return \[\s*rowBtn\('description'[\s\S]*?\];\s*\}\s*return \[\s*rowBtn\('gavel'/, 'có Detail ⇒ một nút báo cáo; chỉ có ForceClose ⇒ một nút đóng cưỡng bức');
+  const rows = method(list, 'get rowActions() {');
+  assert.match(rows, /return \[\s*rowBtn\('description'[\s\S]*?role: this\.roleKey\.Detail, out: true,[\s\S]*?rowBtn\('gavel'[\s\S]*?role: this\.roleKey\.ForceClose, out: true,[\s\S]*?show: \(el: ShiftDTO\) => canForceClose\(el, this\.roleContext\.accountInfo\?\.id\),/, 'Báo cáo (Detail) + Đóng cưỡng bức (ForceClose, chỉ ca đang mở của người khác) — cả hai out');
+  assert.doesNotMatch(rows, /if \(this\.hasRole/, 'không còn nhánh «một nút»: quyền nào thì nút đó, lõi tự ẩn');
+  assert.doesNotMatch(rows, /out: false|menu/, 'không nút nào vào menu «…»');
   const report = read(DIR, 'report', 'shift-report.component.ts');
   assert.match(report, /get mayForceClose\(\): boolean \{[^}]*this\.loadState === 'ready'[\s\S]*?this\.hasRole\(key\)\s*&& canForceClose\(this\.report\.shift, this\.roleContext\.accountInfo\?\.id\)/);
   assert.match(report, /if \(!this\.report \|\| !this\.mayForceClose\) return;/, 'lệnh cũng kiểm lại');
@@ -537,11 +562,11 @@ test('cột thao tác MỘT nút; «Đóng cưỡng bức» ở chân hộp báo
   assert.match(read(DIR, 'report', 'shift-report.component.html'), /@if \(mayForceClose\) \{\s*<g-button[^>]*\(click\)="openForceClose\(\)"/);
   assert.match(list, /col\('closeKind', \{ width: lookupFlexWidth\(130, OTHER_COLUMNS_PX, window\.innerWidth\)/);
   assert.match(read(DIR, 'close-request', 'shift-close-request.component.ts'), /col\('differenceReason', \{[^\n]*width: lookupFlexWidth\(180, OTHER_COLUMNS_PX, window\.innerWidth\)/);
-  // Hằng số tổng bề rộng phải khớp các cột hiện sẵn khai trong tệp (cột nút lõi tính 54px cho một nút).
-  for (const [rel, flex] of [['list/shift-list', 'closeKind'], ['close-request/shift-close-request', 'differenceReason']]) {
+  // Hằng số tổng bề rộng phải khớp các cột hiện sẵn khai trong tệp. Cột nút lõi tự tính: 24 đệm + 30 mỗi nút + 2 khe (ở «Tra cứu ca» HAI nút = 86; ở «Yêu cầu đóng ca» MỘT nút = 54).
+  for (const [rel, flex, actionPx] of [['list/shift-list', 'closeKind', 86], ['close-request/shift-close-request', 'differenceReason', 54]]) {
     const src = read(DIR, ...`${rel}.component.ts`.split('/'));
     const sum = [...src.matchAll(/^\s*col\('(\w+)', \{(.*)$/gm)].filter(([, key, rest]) => key !== flex && !rest.includes('hidden: true'))
       .reduce((total, [, , rest]) => total + Number(/width: '(\d+)px'/.exec(rest)[1]), 0);
-    assert.equal(Number(/const OTHER_COLUMNS_PX = (\d+);/.exec(src)[1]), sum + 50 + 54, `${rel}: sửa bề rộng cột thì sửa OTHER_COLUMNS_PX`);
+    assert.equal(Number(/const OTHER_COLUMNS_PX = (\d+);/.exec(src)[1]), sum + 50 + actionPx, `${rel}: sửa bề rộng cột thì sửa OTHER_COLUMNS_PX`);
   }
 });

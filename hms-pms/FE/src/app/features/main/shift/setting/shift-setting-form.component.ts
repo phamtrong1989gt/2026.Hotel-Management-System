@@ -10,11 +10,11 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
-import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { GErrorStateComponent } from '@ui/states';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { ShiftDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
-import { SettingForm, buildSettingPayload, fewUsersWarning, fingerprintOf, isIntInRange, isWholeMoney, mergeSetting, mustStop, outcomeKind, settingFormOf, settingUnchanged } from '../shift.util';
+import { SettingForm, buildSettingPayload, fewUsersWarning, fingerprintOf, isIntInRange, isWholeMoney, mergeSetting, mustStop, outcomeKind, settingFormOf } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -30,7 +30,7 @@ const TOGGLES = new Set(['useThreshold', 'useLimit', 'useRecount', 'sharedCashDr
 @Component({
   selector: 'app-shift-setting-form',
   templateUrl: './shift-setting-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent],
   providers: [ShiftService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -66,7 +66,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
       maxRecountCount: [null, [(c: AbstractControl) => this.rangeRule(c, 0, 99, 'shift.err.recount')]],
       sharedCashDrawer: [true],   // mặc định khi khách sạn chưa lưu tham số (decisions #49); giá trị thật do máy chủ trả rồi nạp vào
       maxShiftHours: [null, [(c: AbstractControl) => (c.value === null || c.value === undefined || c.value === '' ? null : this.rangeRule(c, 1, 168, 'shift.err.hours'))]],
-    }, { validators: [() => (this.unchanged ? { unchanged: true } : null)] });   // FORM-REQ-NA: luật cấp hộp «năm giá trị y nguyên so với bản đã đọc» chỉ khoá nút Lưu (R-10-06-22), không phải ô bắt buộc
+    });   // dev 2026-12-24 (S5c): bỏ luật cấp hộp «y nguyên ⇒ khoá Lưu» — nút chính không khoá theo form; Lưu y nguyên thì máy chủ trả thành công và không ghi gì (R-10-06-22)
   }
 
   /** Gắn nhãn, đăng ký ba công tắc «Dùng …» (tắt ⇒ khoá và xoá ô giá trị) rồi nạp tham số. */
@@ -79,6 +79,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
     for (const [toggle, value] of [['useThreshold', 'differenceThreshold'], ['useLimit', 'payoutApprovalLimit'], ['useRecount', 'maxRecountCount']] as const) {
       this.form.get(toggle)!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((on) => this.syncValue(value, !!on));
     }
+    this.form.disable({ emitEvent: false });   // S6: các ô được VẼ ngay khi mở, khoá (mờ) tới khi giá trị về — `apply()` mở khoá theo quyền
     this.load();
   }
 
@@ -98,9 +99,6 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
 
   /** Có quyền sửa tham số (Edit) hay không. */
   get canEdit(): boolean { return this.hasRole(this.data.roleKey.Edit); }
-
-  /** Năm giá trị y nguyên so với bản đã đọc ⇒ nút Lưu khoá. */
-  get unchanged(): boolean { return !!this.base && settingUnchanged(this.values, this.base); }
 
   /** Giá trị hiện tại của form tham số dưới dạng SettingForm. */
   get values(): SettingForm { return this.form.getRawValue() as SettingForm; }
@@ -133,6 +131,7 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
   /** Đổ một bản tham số (hoặc bản đã gộp) vào form, đặt công tắc, khoá ô theo quyền và đặt lại trạng thái chạm. */
   private apply(dto: ShiftSettingDTO, form: SettingForm = settingFormOf(dto)): void {
     this.base = dto;
+    this.form.enable({ emitEvent: false });
     this.form.reset(form as unknown as Record<string, unknown>, { emitEvent: false });
     this.syncValue('differenceThreshold', form.useThreshold);
     this.form.get('differenceThreshold')!.setValue(form.differenceThreshold, { emitEvent: false });

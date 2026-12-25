@@ -6,9 +6,10 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
+import type { ReportPdfFile } from '../../shared/report-pdf.util';
 import {
   ClosePayload, DecidePayload, ShiftCashLinesPageDTO, ShiftCashLinesQuery, ShiftCloseSheetDTO, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SaveSettingPayload, ShiftCloseRequestDTO, ShiftCurrentDTO, ShiftDTO, ShiftDifferenceResultDTO,
-  ShiftOpenContextDTO, MinUserRef, ShiftReportDTO, ShiftSaveResultDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO, ShiftTransactionDTO, ViewDifferencePayload, WithdrawPayload,
+  ShiftOpenContextDTO, MinUserRef, ShiftReportDTO, ShiftSaveResultDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
 import { lineQueryParams } from './shift.util';
 
@@ -49,9 +50,9 @@ export class ShiftService extends BaseCrudService<ShiftDTO, OpenShiftPayload> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftReportDTO>>(`${this.url}/GetById/${id}`));
   }
 
-  /** Một trang giao dịch của ca (phụ lục in — R-10-05-30). */
-  transactions(shiftId: number, pageIndex: number, pageSize: number): Observable<ApiResponseData<ShiftTransactionDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftTransactionDTO[]>>(this.url + '/SearchTransactions', this.appCommon.getHeaders({ shiftId, pageIndex, pageSize })));
+  /** Báo cáo bàn giao ca ra PDF (POST ReportPdf, quyền Detail); máy chủ tự nạp danh sách giao dịch khi xin in kèm (R-10-05-30). */
+  reportPdf(id: number, withAppendix: boolean): Observable<ApiResponseData<ReportPdfFile>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<ReportPdfFile>>(this.url + '/ReportPdf', { id, withAppendix }));
   }
 
   /** Người có ca ở khách sạn đang làm việc (ô lọc «Người dùng» / «Chủ ca»). */

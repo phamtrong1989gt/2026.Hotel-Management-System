@@ -19,6 +19,7 @@ feDomain:
 
 supportActions:
   - { action: ViewDifference, purpose: "Xem chênh lệch của chủ ca: giữ endpoint nhưng không còn màn nào gọi từ decisions Shift #39 (phiếu đóng ca đọc GetCloseSheet); chờ dev chốt bỏ hay giữ (backlog)" }
+  - { action: SearchTransactions, purpose: "Phụ lục giao dịch của báo cáo ca: máy chủ tự nạp trong ReportPdf, giao diện không còn gọi từ 2026-12-20; giữ hợp đồng" }
 
 screens:
   # ─── M1 / M2 / M4 / M5: «Ca của tôi» (nội dung trang, tại chỗ — KHÔNG hộp; trạng thái quyết khối và nút) ───
@@ -63,6 +64,7 @@ screens:
           - { field: editReason, control: textarea, rows: 2 }
 
   # ─── M4: Hộp «Đóng ca» (form-dialog, dialog-md; decisions #40, #41) — mở bằng nút lớn «Đóng ca» ở «Ca của tôi»; hộp TỰ đọc GetCloseSheet; gõ số đếm thấy thiếu / thừa ngay; nút chính là lời xác nhận (không hộp xác nhận thứ hai); vượt ngưỡng ⇒ «Gửi duyệt» (D3) ───
+  # dev 2026-12-24 chốt review UX S6: ô «Tiền đếm» + dòng chênh lệch + ghi chú vẽ NGAY khi mở; chỉ bảng phép tính giữ khung chờ cùng cỡ; nút chính khoá khi phiếu đang nạp ([loading]).
   - name: ShiftCloseForm
     type: form-dialog
     ui: { goal: "Gõ số đếm, thấy thiếu hoặc thừa ngay rồi đóng ca hoặc gửi duyệt.", emphasis: [countedCash] }
@@ -173,7 +175,8 @@ screens:
   # ─── M12 + M14: hộp «Tra cứu ca» (list trong dialog-3xl) — ca chưa đóng LUÔN hiện, đứng đầu (D1); ca đã đóng theo khoảng ngày, mặc định 6 ngày trước → hôm nay ───
   # Hàng chip trạng thái của lõi (Tất cả · Đang mở · Chờ duyệt đóng · Đã đóng, đếm qua Count; trong hộp màn tự đặt g-status-chips) VÀ ô chọn ở cột Trạng thái cùng tham số status (decisions #54).
   # Hàng lọc do lõi vẽ: Mã ca · Người dùng (nạp sẵn từ SearchUsers) · Trạng thái · Giờ mở · Giờ đóng · Loại đóng; KHÔNG lọc theo cột tiền (đếm mù). Lọc Giờ đóng / Loại đóng thì ca chưa đóng không hiện. Bắt đầu lọc Giờ đóng thì bỏ khoảng Giờ mở còn mặc định, thôi lọc thì đặt lại (decisions #58).
-  # Cột thao tác MỘT nút (báo cáo); Đóng cưỡng bức (M13) ở chân hộp báo cáo M15 — người chỉ có ForceClose (không Detail) thì nút dòng là Đóng cưỡng bức. KHÔNG Xuất Excel (chỉ in ở M15).
+  # Cột thao tác HAI nút hiện thẳng (dev 2026-12-24 chốt review UX D7, thay «MỘT nút» của decisions #54): «Báo cáo bàn giao» (Detail, mọi dòng) + «Đóng cưỡng bức» (ForceClose, chỉ ca ĐANG MỞ của người khác); cột 86px. Đóng cưỡng bức (M13) vẫn còn ở chân hộp báo cáo M15. KHÔNG Xuất Excel (chỉ in ở M15).
+  # Liên kết ?shiftId= = ca của CHÍNH người dùng («Ca của bạn còn mở» từ Đóng ngày) KHÔNG mở hộp này: ở lại «Ca của tôi» (có nút «Đóng ca»); ca người khác / ?view= tường minh thì mở như cũ (dev 2026-12-24 chốt review UX D7).
   # ?shiftId= lọc đúng một ca (ô lọc cột «Mã ca»); xoá ô đó thì đặt lại khoảng ngày mặc định.
   - name: ShiftList
     type: list
@@ -195,10 +198,11 @@ screens:
       - { field: recountCount, cell: text, width: 110, hidden: true }
       - { field: approvedByName, cell: text, width: 170, hidden: true }
     filters: [userId, status, openedAt, closedAt, closeKind]   # cột Mã ca có thêm ô số (tham số id, khai ở advancedFields)
-    rowActions: [detail]
+    rowActions: [detail, custom]   # custom = «Đóng cưỡng bức» (ForceClose; D7 2026-12-24)
     bulkActions: []
 
   # ─── M13: Hộp đóng cưỡng bức (dialog-lg, hai bước đếm mù như M4) ───
+  # dev 2026-12-24 chốt review UX S5c / S6: «Xem chênh lệch» KHÔNG khoá theo ô số đếm (bấm khi ô sai ⇒ lõi tô đỏ + nhảy tới ô); ô «Lý do đóng cưỡng bức» chỉ bắt buộc từ lúc được vẽ (sau «Xem»); footer [jumpToInvalid]; tiêu đề gọi tên ca «của <tên>, mở <giờ>», không mã ca (S1d).
   - name: ShiftForceCloseForm
     type: form-dialog
     ui: { goal: "Quản lý đếm tiền, xem chênh lệch rồi đóng cưỡng bức ca quên đóng.", emphasis: [countedCash, forceReason] }
@@ -213,14 +217,14 @@ screens:
           - { field: countedCash, control: number }
           - { field: forceReason, control: textarea, rows: 3 }
 
-  # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer lưu; chân hộp có «Đóng cưỡng bức» cho ca đang mở của người khác (M13, decisions #54); nút «In báo cáo» = hộp in của trình duyệt) ───
+  # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer lưu; chân hộp có «Đóng cưỡng bức» cho ca đang mở của người khác (M13, decisions #54); nút «In báo cáo» = tải tệp PDF do máy chủ dựng (ReportPdf)) ───
   # Khối 4 «Theo ngày kinh doanh» (R-10-05-20) + bảng «Mốc đóng ngày trong ca» (R-10-05-21; dữ liệu từ bên nhận EV-10 / EV-11 — F-10-07, A-126): Ngày kinh doanh / người thực hiện trống ⇒ «Không rõ» (shift.cut.unknown).
   - name: ShiftReport
     type: detail-dialog
     ui: { goal: "Đọc và in báo cáo bàn giao ca sáu khối.", emphasis: [hotelName] }
     dialog: { size: fullscreen, variant: primary }
     dto: ShiftReportDTO
-    uses: [GetById, SearchTransactions]
+    uses: [GetById, ReportPdf]
     nodes:
       - kind: detail
         nodes:
@@ -235,6 +239,7 @@ screens:
           - { field: differenceReason }
 
   # ─── M16: Hộp tham số kiểm soát ca (form-dialog, dialog-lg, 2 cột) ───
+  # dev 2026-12-24 chốt review UX S5c / S6: ô vẽ NGAY khi mở (khoá tới khi giá trị về, nạp lỗi ⇒ báo lỗi phía trên); nút Lưu KHÔNG khoá khi y nguyên (máy chủ trả thành công, không ghi — R-10-06-22) và không khoá theo form (footer [jumpToInvalid]).
   - name: ShiftSettingForm
     type: form-dialog
     ui: { goal: "Đặt ngưỡng chênh lệch, hạn mức chi, số lần đếm lại và các tham số kiểm soát ca.", emphasis: [differenceThreshold] }

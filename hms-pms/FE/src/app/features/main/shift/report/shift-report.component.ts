@@ -1,6 +1,6 @@
 // report/shift-report.component.ts — M15 «Báo cáo bàn giao ca» (dialog-fullscreen, CHỈ ĐỌC, KHÔNG footer lưu; F-10-05, R-10-05-12…31). Chân hộp có «Đóng cưỡng bức» cho ca đang mở của người khác (quyền ForceClose; decisions #54). SÁU khối: (1) tiêu đề (2) tiền mặt (3) theo phương thức (4) theo ngày kinh doanh + mốc đóng ngày
-// (5) 5a Nộp két · 5b Chi tiền mặt · 5c Sửa tiền đầu ca · 5d đảo dấu (6) chữ ký. In bằng hộp in của trình duyệt (`window.print()`; KHÔNG Xuất Excel). UI/UX + bố cục in A4 HOÃN (ui-debt.md): không SCSS riêng.
-// Ca chưa đóng = «Bản tạm»; với CHÍNH chủ ca máy chủ KHÔNG trả sáu số kỳ vọng (`numbersHidden`) — màn hiện «ẩn tới khi đóng ca». Phụ lục «In kèm danh sách giao dịch» CHỈ khi KHÔNG ẩn số; nạp theo trang, lỗi giữa chừng ⇒ không mở hộp in.
+// (5) 5a Nộp két · 5b Chi tiền mặt · 5c Sửa tiền đầu ca · 5d đảo dấu (6) chữ ký. In = in thẳng tệp PDF máy chủ dựng (`ReportPdf`, D-CORE-205; KHÔNG Xuất Excel). UI/UX hộp HOÃN (ui-debt.md): không SCSS riêng.
+// Ca chưa đóng = «Bản tạm»; với CHÍNH chủ ca máy chủ KHÔNG trả sáu số kỳ vọng (`numbersHidden`) — màn hiện «ẩn tới khi đóng ca». Phụ lục «In kèm danh sách giao dịch» CHỈ khi KHÔNG ẩn số; máy chủ nạp, lỗi giữa chừng ⇒ không có tệp.
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription, firstValueFrom } from 'rxjs';
@@ -10,15 +10,14 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { formatMoneyVi } from '@core/utils/money.util';
-import { SHIFT_CLOSE_KIND, SHIFT_PAGE_SIZE, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO, ShiftTransactionDTO } from '../shift.model';
+import { SHIFT_CLOSE_KIND, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO } from '../shift.model';
 import { formatDmy } from '../../room-block/room-block.util';
 import { ShiftService } from '../shift.service';
-import { canForceClose, dayCutRow, editsTruncation, statusKey, systemAt } from '../shift.util';
+import { canForceClose, dayCutRow, editsTruncation, shiftWhoWhen, statusKey, systemAt, trackReportRow } from '../shift.util';
 import { ShiftForceFormComponent } from '../force/shift-force-form.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
-
-const MAX_APPENDIX_PAGES = 200;
+import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
 
 @Component({
   selector: 'app-shift-report',
@@ -38,8 +37,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
   headerInfo: CtInfoOption[] = [];
   cashInfo: CtInfoOption[] = [];
   withAppendix = false;
-  appendixBusy = false;
-  appendix: ShiftTransactionDTO[] = [];
+  printing = false;
   printNote = '';
 
   private loadSubscription?: Subscription;
@@ -88,16 +86,6 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     { key: 'cutText', label: 'shift.cut.at', type: 'text' },
     { key: 'byText', label: 'shift.cut.by', type: 'text' },
   ];
-  readonly transactionColumns: SimpleTableColumn[] = [
-    { key: 'id', label: 'shift.tx.id', type: 'text' },
-    { key: 'createdText', label: 'shift.tx.createdDate', type: 'text' },
-    { key: 'dateText', label: 'shift.day.date', type: 'text' },
-    { key: 'reservationId', label: 'shift.tx.reservation', type: 'text' },
-    { key: 'serviceName', label: 'shift.method.name', type: 'text' },
-    { key: 'paymentRef', label: 'shift.tx.ref', type: 'text' },
-    { key: 'total', label: 'shift.tx.total', type: 'number', decimals: { min: 0, max: 0 } },
-  ];
-
   /** Dựng form rỗng (báo cáo chỉ đọc). */
   constructor(
     dialogRef: MatDialogRef<ShiftReportComponent>,
@@ -113,7 +101,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     this.reload();
   }
 
-  /** Đánh dấu hộp đã đóng và huỷ lượt nạp báo cáo đang chờ (phụ lục đang nạp dừng ở lần kiểm kế tiếp). */
+  /** Đánh dấu hộp đã đóng và huỷ lượt nạp báo cáo đang chờ (lượt in đang chờ không tải tệp nữa). */
   ngOnDestroy(): void {
     this.destroyed = true;
     this.loadSubscription?.unsubscribe();
@@ -127,8 +115,14 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề hộp, dựng từ khoá dịch kèm mã bản ghi đang mở. */
-  get titleText(): string { return this.translate.instant('shift.report.title', { id: this.data.dto?.id ?? '' }); }
+  /** Tiêu đề hộp «Báo cáo bàn giao ca của <tên>, mở <giờ ngày>» (dev 2026-12-24 S1d: không hiện mã ca); thiếu tên / giờ thì tiêu đề không tên. */
+  get titleText(): string {
+    const who = shiftWhoWhen(this.report?.shift ?? this.data.dto);
+    return who.ok ? this.translate.instant('shift.report.title', { user: who.user, at: who.at }) : this.translate.instant('shift.report.titlePlain');
+  }
+
+  /** Khoá theo dõi dòng của các bảng (S4: bảng trong hộp có `[trackBy]`). */
+  readonly trackRow = trackReportRow;
 
   /** Hiện nút «Đóng cưỡng bức»: báo cáo đã nạp, ca đang mở của người KHÁC và có quyền ForceClose (cùng điều kiện với dòng danh sách trước đây). */
   get mayForceClose(): boolean {
@@ -232,9 +226,6 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
   /** Dòng «Sửa sổ» kèm ngày đã định dạng. */
   settleRows(list: ShiftSettleRowDTO[] | undefined) { return (list ?? []).map((x) => ({ ...x, dateText: this.fmtDate(x.dateSystem) })); }
 
-  /** Dòng phụ lục giao dịch kèm ngày giờ đã định dạng. */
-  get appendixRows() { return this.appendix.map((t) => ({ ...t, createdText: this.fmtDateTime(t.createdDate), dateText: this.fmtDate(t.dateSystem) })); }
-
   /** Các dòng bảng «theo phương thức thanh toán» kèm nhãn Có / Không của cột Tiền mặt. */
   get methods() {
     return (this.report?.methods ?? []).map((m) => ({ ...m, cashText: this.translate.instant(m.isCash ? 'shift.yes' : 'shift.no') }));
@@ -270,37 +261,27 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     return (this.report?.openingEdits ?? []).map((e) => ({ ...e, createdText: this.fmtDateTime(systemAt(e.businessDate, e.createdDate)), markText: e.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '' }));
   }
 
-  /** In: nạp phụ lục (nếu bật) theo trang; lỗi giữa chừng ⇒ KHÔNG mở hộp in (PRINT_APPENDIX_FAILED). Hộp in là của trình duyệt (R-10-05-29). */
+  /** In: máy chủ dựng PDF của đúng báo cáo này (kèm danh sách giao dịch khi bật và số không bị ẩn) rồi in thẳng (khung ẩn; lỗi ⇒ tải về); lỗi ⇒ dòng báo ở đầu thân (R-10-05-29). */
   async print(): Promise<void> {
+    if (!this.report || this.printing) return;
+    const turn = this.roleContext.currentDepartment;
     this.printNote = '';
-    if (this.withAppendix && this.appendixAllowed) {
-      this.appendixBusy = true;
-      try {
-        const rows: ShiftTransactionDTO[] = [];
-        for (let page = 1; page <= MAX_APPENDIX_PAGES; page++) {
-          const res = await firstValueFrom(this.service.transactions(this.data.dto.id, page, SHIFT_PAGE_SIZE));
-          if (this.destroyed) return;
-          if (!this.responseAdapter.mutation(res).ok) throw new Error('appendix');
-          const part = this.responseAdapter.payload<ShiftTransactionDTO[]>(res) ?? [];
-          rows.push(...part);
-          if (part.length < SHIFT_PAGE_SIZE) break;
-        }
-        this.appendix = rows;
-      } catch {
-        this.printNote = this.translate.instant('shift.report.appendixFailed');
-        return;
-      } finally {
-        this.appendixBusy = false;
-        this.cdr.markForCheck();
-      }
-    } else {
-      this.appendix = [];
-    }
-    this.cdr.detectChanges();
+    this.printing = true;
     try {
-      window.print();
+      const res = await firstValueFrom(this.service.reportPdf(this.data.dto.id, this.withAppendix && this.appendixAllowed));
+      if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
+      const outcome = this.responseAdapter.mutation(res);
+      const file = outcome.ok ? this.responseAdapter.payload<ReportPdfFile>(res) : null;
+      if (!file?.content) {
+        this.printNote = outcome.message || this.translate.instant('shift.report.printFailed');
+        return;
+      }
+      printReportPdf(file);
     } catch {
-      this.printNote = this.translate.instant('shift.report.printBlocked');
+      if (!this.destroyed) this.printNote = this.translate.instant('shift.report.printFailed');
+    } finally {
+      this.printing = false;
+      if (!this.destroyed) this.cdr.markForCheck();
     }
   }
 }

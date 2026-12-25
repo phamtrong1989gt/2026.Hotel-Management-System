@@ -3,7 +3,8 @@
     "title": "Work shifts",
     "title-l": "Work shifts",
     "modal-edit-opening": "Edit opening cash",
-    "modal-force": "Force close shift {{id}} · {{user}}",
+    "modal-force": "Force close the shift of {{user}}, opened {{at}}",
+    "modal-force-plain": "Force close shift",
     "modal-setting": "Shift control settings",
     "id": "Shift ID",
     "userId": "User",
@@ -11,7 +12,7 @@
     "closedAt": "Closed at",
     "status": "Status",
     "openingCash": "Opening cash",
-    "expectedCash": "Expected cash",
+    "expectedCash": "Cash that should be in the drawer",
     "countedCash": "Counted cash",
     "difference": "Difference",
     "recountCount": "Recounts",
@@ -44,7 +45,7 @@
     "recount": "Recount",
     "closeShift": "Close shift",
     "closeFailed": "Closing the shift failed, nothing changed. Try again or tell a manager.",
-    "closedSummary": "Shift closed. Expected {{expected}} · counted {{counted}} · difference {{difference}}.",
+    "closedSummary": "Shift closed. Cash that should be in the drawer {{expected}} · counted {{counted}} · difference {{difference}}.",
     "withdraw": "Withdraw close request",
     "saveFailed": "The operation failed, please try again",
     "yes": "Yes",
@@ -117,14 +118,14 @@
       },
       "approve": {
         "title": "Approve shift close",
-        "message": "Approve close request {{id}}: the shift will close with the request's figures.",
+        "message": "Approve this close request: the shift will close with the request's figures.",
         "label": "Approval note",
         "ok": "Approve",
         "done": "Approved, shift closed"
       },
       "reject": {
         "title": "Reject close request",
-        "message": "Reject close request {{id}}: the shift goes back to open and the owner recounts.",
+        "message": "Reject this close request: the shift goes back to open and the owner recounts.",
         "label": "Reason for rejecting",
         "ok": "Reject",
         "done": "Close request rejected"
@@ -139,7 +140,7 @@
       "totalCashOut": "Total cash paid out",
       "totalDrop": "Cash drops",
       "totalPayout": "Cash payouts",
-      "expectedCash": "Expected cash",
+      "expectedCash": "Cash that should be in the drawer",
       "countedCash": "Counted cash",
       "difference": "Difference"
     },
@@ -216,7 +217,8 @@
       "reasonHint": "Do not enter guests' personal information in the reason."
     },
     "request": {
-      "title": "Close request {{id}} · shift {{shift}}",
+      "title": "Close request of {{user}}, shift opened {{at}}",
+      "titlePlain": "Close request",
       "view": "View request",
       "approve": "Approve",
       "reject": "Reject",
@@ -230,7 +232,7 @@
       "createdDate": "Sent at",
       "openedAt": "Shift opened at",
       "openingCash": "Opening cash",
-      "expectedCash": "Expected cash",
+      "expectedCash": "Cash that should be in the drawer",
       "countedCash": "Counted cash",
       "difference": "Difference",
       "thresholdAtRequest": "Threshold when sent",
@@ -243,7 +245,8 @@
       "chipAria": "{{label}}, {{count}} requests"
     },
     "report": {
-      "title": "Shift handover report {{id}}",
+      "title": "Handover report of {{user}}, shift opened {{at}}",
+      "titlePlain": "Shift handover report",
       "loadError": "Could not load the report",
       "loadErrorHint": "Check your connection and try again.",
       "missing": "Data does not exist",
@@ -262,10 +265,7 @@
       "payouts": "Cash payouts",
       "edits": "Opening cash edits",
       "reversals": "Cash reversal transactions with real cash: {{count}} transactions, total {{total}}",
-      "appendix": "Transactions of the shift",
       "withAppendix": "Print with transaction list",
-      "appendixFailed": "The transaction list could not be fully loaded, please try again",
-      "printBlocked": "The browser blocked the print dialog, allow it and print again.",
       "print": "Print report",
       "hotel": "Hotel",
       "shiftId": "Shift ID",
@@ -282,7 +282,7 @@
       "totalCashOut": "Total paid out",
       "totalDrop": "Cash drops",
       "totalPayout": "Cash payouts",
-      "expectedCash": "Expected",
+      "expectedCash": "Cash that should be in the drawer",
       "countedCash": "Counted",
       "firstCountedCash": "First count",
       "firstCountedAt": "First count time",
@@ -294,7 +294,8 @@
       "signReceiver": "Taking over",
       "signManager": "Manager",
       "editsTruncated": "Showing only the latest {{shown}} edits ({{total}} in total)",
-      "movementsTruncated": "Showing the {{shown}} most recent movements ({{total}} in total)"
+      "movementsTruncated": "Showing the {{shown}} most recent movements ({{total}} in total)",
+      "printFailed": "Could not create the print file, please try again."
     },
     "setting": {
       "differenceThreshold": "Difference threshold",
@@ -345,7 +346,8 @@
     },
     "refresh": "Refresh",
     "sendApproval": "Send for approval",
-    "oneShift": "Showing shift #{{id}}",
+    "oneShift": "Showing only the shift of {{user}}, opened {{at}}",
+    "oneShiftPlain": "Showing only one shift",
     "showAll": "Show all shifts",
     "calc": {
       "title": "Calculation",

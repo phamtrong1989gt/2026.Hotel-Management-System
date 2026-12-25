@@ -245,6 +245,41 @@ test('liên kết sâu: ?view= hợp lệ thắng; ?shiftId= mở hộp «Tra c�
   assert.equal(u.shiftViewOf('requests', '12'), 'requests');
 });
 
+test('liên kết ?shiftId= đúng ca CỦA CHÍNH MÌNH ⇒ ở lại «Ca của tôi», không mở «Tra cứu ca» (dev 2026-12-24, D7)', () => {
+  assert.equal(u.shiftLinkTarget(null, '12', 12), 'mine', 'ca của mình ⇒ ở trang «Ca của tôi» (có nút Đóng ca)');
+  assert.equal(u.shiftLinkTarget(null, '12', 7), 'list', 'ca của người khác ⇒ vẫn mở «Tra cứu ca»');
+  assert.equal(u.shiftLinkTarget(null, '12', null), 'list', 'mình không có ca ⇒ mở «Tra cứu ca»');
+  assert.equal(u.shiftLinkTarget(null, '12', undefined), 'wait', '«Ca của tôi» chưa nạp xong ⇒ chờ, chưa mở hộp nào');
+  assert.equal(u.shiftLinkTarget('list', '12', 12), 'list', '?view=list tường minh thì làm đúng như xin');
+  assert.equal(u.shiftLinkTarget('requests', '12', 12), 'requests');
+  assert.equal(u.shiftLinkTarget(null, null, undefined), 'mine', 'không có liên kết sâu: không cần chờ');
+  assert.equal(u.shiftLinkTarget('payouts', null, undefined), 'payouts');
+  assert.equal(u.shiftLinkTarget(null, 'abc', 12), 'list', 'id không phải số ⇒ như cũ (hộp lọc rồi tự bỏ id)');
+});
+
+test('tên ca thay mã ca (dev 2026-12-24 S1d): «<tên>, mở <giờ ngày>» theo NGÀY HỆ THỐNG; thiếu tên hoặc giờ ⇒ ok=false để dùng tiêu đề không tên', () => {
+  assert.equal(u.dayTimeText('2026-12-24T09:05:00'), '24/12/2026 09:05');
+  assert.equal(u.dayTimeText('2026-12-24'), '24/12/2026');
+  assert.equal(u.dayTimeText(null), '');
+  assert.equal(u.dayTimeText('không phải ngày'), '');
+  const shift = { userObject: { displayName: ' Nguyễn Văn A ' }, businessDate: '2026-12-23T00:00:00', openedAt: '2026-12-24T09:05:00' };
+  assert.deepEqual(u.shiftWhoWhen(shift), { user: 'Nguyễn Văn A', at: '23/12/2026 09:05', ok: true }, 'ngày hệ thống ghép với giờ thật (decisions #43)');
+  assert.deepEqual(u.shiftWhoWhen({ ...shift, businessDate: null }), { user: 'Nguyễn Văn A', at: '24/12/2026 09:05', ok: true }, 'ca cũ chưa có ngày hệ thống ⇒ mốc thật');
+  assert.equal(u.shiftWhoWhen({ ...shift, userObject: null }).ok, false);
+  assert.equal(u.shiftWhoWhen({ ...shift, userObject: { displayName: '  ' } }).ok, false);
+  assert.equal(u.shiftWhoWhen({ ...shift, openedAt: null }).ok, false);
+  assert.equal(u.shiftWhoWhen(null).ok, false);
+});
+
+test('khoá theo dõi dòng bảng báo cáo (S4): mã dòng nếu có, không thì số thứ tự', () => {
+  assert.equal(u.trackReportRow(3, { id: 77 }), 77);
+  assert.equal(u.trackReportRow(3, { transactionId: 12 }), 12);
+  assert.equal(u.trackReportRow(3, { serviceId: 5 }), 5);
+  assert.equal(u.trackReportRow(3, { date: '2026-12-01' }), '2026-12-01');
+  assert.equal(u.trackReportRow(3, {}), 3);
+  assert.equal(u.trackReportRow(4, null), 4);
+});
+
 test('đường dẫn cũ «yêu cầu đóng ca» → hộp «Chờ duyệt», giữ shiftId (Đóng ngày NA-08)', () => {
   assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests'), '/manage/r/shift?view=requests');
   assert.equal(u.shiftRequestsUrl('/manage/r/shift/close-requests?shiftId=12'), '/manage/r/shift?view=requests&shiftId=12');

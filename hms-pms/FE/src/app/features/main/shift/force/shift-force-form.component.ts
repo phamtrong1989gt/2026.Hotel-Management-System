@@ -1,16 +1,17 @@
 // force/shift-force-form.component.ts — M13 «Hộp Đóng cưỡng bức» (form-dialog, dialog-lg; F-10-04, R-10-04-1…31). UI/UX HOÃN (ui-debt.md): control có sẵn, không SCSS riêng.
 // Quản lý ĐẾM tiền → «Xem chênh lệch» (lệnh ForceViewDifference, CHỈ tính — không ghi dấu đếm vào ca) → mới thấy sáu số → lý do → «Xác nhận đóng cưỡng bức». Đếm mù: sáu số ẩn tới khi Xem; «Đếm lại» ẩn lại + mở khoá ô.
 // `requestId`: Xem và Đóng mỗi lệnh một ý định theo ca (R-10-04-14); ERR-STATE do số đổi ⇒ giữ số đếm + lý do, cho Xem lại. Lỗi chặn (ca của mình, chờ duyệt, khoản chi chờ) ở ĐẦU thân, giữ giá trị.
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { SHIFT_TEXT_MAX, ShiftDTO, ShiftDifferenceResultDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
-import { buildForcePayload, buildViewPayload, cleanText, fingerprintOf, isWholeMoney, mustStop, outcomeKind } from '../shift.util';
+import { buildForcePayload, buildViewPayload, cleanText, fingerprintOf, isWholeMoney, mustStop, outcomeKind, shiftWhoWhen } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
 import { ShiftDifferencePanelComponent } from '../difference-panel/shift-difference-panel.component';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -43,6 +44,7 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
   private readonly viewIntent: RequestIntent;
   private readonly closeIntent: RequestIntent;
   private destroyed = false;
+  private readonly host: ElementRef<HTMLElement>;
 
   /** Dựng form (số đếm, lý do) và hai bộ giữ mã RequestIntent (Xem, Đóng) theo từng ca. */
   constructor(
@@ -51,12 +53,14 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
     injector: Injector,
   ) {
     super(injector, ShiftService, dialogRef);
+    this.host = injector.get<ElementRef<HTMLElement>>(ElementRef);
     const scope = String(data.dto.id);
     this.viewIntent = newShiftIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `force-view:${scope}`);
     this.closeIntent = newShiftIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `force-close:${scope}`);
     this.form = this.fb.group({
       countedCash: [null, [(c: AbstractControl) => this.countedRule(c)]],
-      forceReason: [null, [(c: AbstractControl) => (cleanText(c.value) === null ? { required: true } : null), Validators.maxLength(SHIFT_TEXT_MAX)]],
+      // Ô lý do chỉ được vẽ sau khi «Xem chênh lệch» ⇒ chỉ bắt buộc từ lúc đó (lỗi luôn nằm ở một ô đang thấy; bấm Xác nhận khi chưa Xem thì máy báo «xem trước»).
+      forceReason: [null, [(c: AbstractControl) => (this.viewed && cleanText(c.value) === null ? { required: true } : null), Validators.maxLength(SHIFT_TEXT_MAX)]],
     });
   }
 
@@ -82,8 +86,11 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Tiêu đề hộp: mã ca và tên chủ ca. */
-  get titleText(): string { return this.translate.instant('shift.modal-force', { id: this.data.dto.id, user: this.data.dto.userObject?.displayName ?? this.data.dto.userId }); }
+  /** Tiêu đề hộp «Đóng cưỡng bức ca của <tên>, mở <giờ ngày>» (dev 2026-12-24 S1d: không hiện mã ca); thiếu tên / giờ thì tiêu đề không tên. */
+  get titleText(): string {
+    const who = shiftWhoWhen(this.data.dto);
+    return who.ok ? this.translate.instant('shift.modal-force', { user: who.user, at: who.at }) : this.translate.instant('shift.modal-force-plain');
+  }
 
   /** Luật ô tiền đếm: bắt buộc, số nguyên đồng từ 0, tối đa 13 chữ số. */
   private countedRule(control: AbstractControl): { [key: string]: unknown } | null {
@@ -95,8 +102,15 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
   /** Bước một của Đóng ca: gửi số đếm để thấy sáu số kỳ vọng (đếm mù); số hiện CHỈ từ kết quả này. */
   async view(): Promise<void> {
     const control = this.form.get('countedCash')!;
-    control.markAsTouched();
-    if (control.invalid || this.busy) return;
+    if (control.invalid) {
+      // Ô số đếm lỗi: lõi tô đỏ ô và nhảy tới ô (nút «Xem chênh lệch» không bị khoá theo form).
+      // CHỈ chạm ô đếm: ô Lý do còn ẩn (chỉ bắt buộc sau khi xem) — `markAllAsTouched` làm nó đỏ sẵn khi hiện (review 24/12 R12-D).
+      control.markAsTouched();
+      this.cdr.detectChanges();
+      await focusFirstInvalid(this.host.nativeElement);
+      return;
+    }
+    if (this.busy) return;
     this.busy = true;
     this.topNote = null;
     const turn = this.roleContext.currentDepartment;
@@ -112,6 +126,7 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
       if (kind === 'ok' || kind === 'dup') {
         this.viewed = this.responseAdapter.payload<ShiftDifferenceResultDTO>(sent.res);
         control.disable({ emitEvent: false });
+        this.form.get('forceReason')!.updateValueAndValidity({ emitEvent: false });
       } else {
         this.topNote = { tone: kind === 'state' || kind === 'busy' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('shift.viewFailed') };
         if (kind === 'state') this.data.onChanged?.();
@@ -128,6 +143,7 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
   recount(): void {
     this.viewed = null;
     this.form.get('countedCash')!.enable({ emitEvent: false });
+    this.form.get('forceReason')!.updateValueAndValidity({ emitEvent: false });
     this.cdr.markForCheck();
   }
 

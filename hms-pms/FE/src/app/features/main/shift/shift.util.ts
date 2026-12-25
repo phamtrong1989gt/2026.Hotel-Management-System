@@ -278,6 +278,21 @@ export function shiftViewOf(view: unknown, shiftId: unknown): ShiftView {
   return shiftId ? 'list' : 'mine';
 }
 
+/** Đích của một địa chỉ trang Ca làm việc; 'wait' = chưa biết ca của chính người dùng nên chưa quyết được. */
+export type ShiftLinkTarget = ShiftView | 'wait';
+
+/**
+ * Đích của liên kết sâu. Như {@link shiftViewOf}, riêng liên kết CHỈ mang `?shiftId=` (không `view`) mà đúng là ca đang mở của chính người dùng
+ * ⇒ 'mine': người đó đã ở «Ca của tôi» (có nút «Đóng ca»), không mở hộp «Tra cứu ca» (dev 2026-12-24, D7).
+ * @param ownShiftId id ca hiện tại của người dùng; `null` = không có ca; `undefined` = «Ca của tôi» chưa nạp xong ⇒ 'wait'.
+ */
+export function shiftLinkTarget(view: unknown, shiftId: unknown, ownShiftId: number | null | undefined): ShiftLinkTarget {
+  const target = shiftViewOf(view, shiftId);
+  if (target !== 'list' || shiftViewOf(view, null) !== 'mine') return target;
+  if (ownShiftId === undefined) return 'wait';
+  return ownShiftId !== null && shiftIdOf(shiftId) === ownShiftId ? 'mine' : 'list';
+}
+
 /** Đường dẫn cũ «…/shift/close-requests» → tab «Chờ duyệt» của trang Ca làm việc, giữ `shiftId` (mở từ vướng Đóng ngày). */
 export function shiftRequestsUrl(url: string): string {
   const [path, query = ''] = url.split('?');
@@ -351,6 +366,29 @@ export function systemAt(businessDate: string | null | undefined, real: string |
   if (!businessDate) return real;
   const time = real.length > 10 ? real.slice(10) : 'T00:00:00';
   return `${businessDate.slice(0, 10)}${time}`;
+}
+
+/** «dd/MM/yyyy HH:mm» của mốc dạng ISO («2026-12-24T09:05:00»); thiếu / sai dạng ⇒ ''. Chỉ cắt chuỗi, không đổi múi giờ. */
+export function dayTimeText(iso: string | null | undefined): string {
+  const match = typeof iso === 'string' ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(iso) : null;
+  if (!match) return '';
+  return `${match[3]}/${match[2]}/${match[1]}${match[4] ? ` ${match[4]}:${match[5]}` : ''}`;
+}
+
+/**
+ * «Ai · lúc nào» của một ca để gọi tên ca trên tiêu đề (thay mã ca — mã nội bộ không hiện trên màn, dev 2026-12-24 S1d): tên người mở + giờ mở theo NGÀY HỆ THỐNG (decisions #43).
+ * Thiếu một trong hai ⇒ `ok = false` (nơi gọi dùng tiêu đề không tên).
+ */
+export function shiftWhoWhen(shift: { userObject?: { displayName?: string | null } | null; businessDate?: string | null; openedAt?: string | null } | null | undefined): { user: string; at: string; ok: boolean } {
+  const user = (shift?.userObject?.displayName ?? '').trim();
+  const at = dayTimeText(systemAt(shift?.businessDate, shift?.openedAt));
+  return { user, at, ok: user !== '' && at !== '' };
+}
+
+/** Khoá theo dõi dòng của bảng báo cáo ca (phân trang / nạp lại không ghi nhầm dòng): mã dòng nếu có, không thì số thứ tự. */
+export function trackReportRow(index: number, row: unknown): unknown {
+  const r = (row ?? {}) as Record<string, unknown>;
+  return r['id'] ?? r['transactionId'] ?? r['serviceId'] ?? r['date'] ?? index;
 }
 
 /** Ngày hệ thống dạng «dd/MM/yyyy» (thanh trên cùng) → Date 00:00 theo giờ máy, làm «hôm nay» của khoảng lọc mặc định (decisions #44); thiếu / sai dạng ⇒ null. */

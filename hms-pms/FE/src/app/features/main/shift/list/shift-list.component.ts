@@ -28,8 +28,8 @@ const FRAME_ONLY_PARAMS = new Set(['pageIndex', 'pageSize', 'sortby', 'sorttype'
 /** Thứ tự chip: Đang mở · Chờ duyệt đóng · Đã đóng («Tất cả» do lõi thêm đầu hàng). */
 const CHIP_ORDER = [SHIFT_STATUS.Open, SHIFT_STATUS.PendingClose, SHIFT_STATUS.Closed];
 
-/** Tổng bề rộng các cột hiện sẵn TRỪ «Loại đóng»: STT 50 · Mã ca 160 · Người dùng 160 · Trạng thái 170 · Giờ mở 210 · Giờ đóng 210 · Chênh lệch 100 · cột nút 54. Đổi bề rộng một cột ⇒ sửa số này. */
-const OTHER_COLUMNS_PX = 1114;
+/** Tổng bề rộng các cột hiện sẵn TRỪ «Loại đóng»: STT 50 · Mã ca 160 · Người dùng 160 · Trạng thái 170 · Giờ mở 210 · Giờ đóng 210 · Chênh lệch 100 · cột nút 86 (HAI nút hiện thẳng: 24 đệm + 2×30 + 2 khe). Đổi bề rộng một cột ⇒ sửa số này. */
+const OTHER_COLUMNS_PX = 1146;
 
 @Component({
   selector: 'app-shift-list',
@@ -215,16 +215,12 @@ export class ShiftListComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
     return row.closeKind === null || row.closeKind === undefined ? '—' : this.translate.instant(row.closeKind === SHIFT_CLOSE_KIND.Forced ? 'shift.closeKindValue.forced' : 'shift.closeKindValue.normal');
   }
 
-  /** Hành động của dòng — MỘT nút (cột gọn): Báo cáo bàn giao (trong đó có «Đóng cưỡng bức»); người không có quyền Detail nhưng có ForceClose thì nút dòng là Đóng cưỡng bức để không mất đường làm. */
+  /** Hành động của dòng (dev 2026-12-24, D7): HAI nút hiện thẳng, không menu «…» — «Báo cáo» (quyền Detail) và «Đóng cưỡng bức» (quyền ForceClose, chỉ ca đang mở của người khác). Vai không có quyền nào thì lõi tự ẩn nút đó. */
   get rowActions() {
-    if (this.hasRole(this.roleKey.Detail)) {
-      return [
-        rowBtn('description', (el: ShiftDTO) => this.openReport(el), {
-          label: this.translate.instant('shift.reportOpen'), tooltip: this.translate.instant('shift.reportOpen'), role: this.roleKey.Detail, out: true,
-        }),
-      ];
-    }
     return [
+      rowBtn('description', (el: ShiftDTO) => this.openReport(el), {
+        label: this.translate.instant('shift.reportOpen'), tooltip: this.translate.instant('shift.reportOpen'), role: this.roleKey.Detail, out: true,
+      }),
       rowBtn('gavel', (el: ShiftDTO) => this.openForceClose(el), {
         label: this.translate.instant('shift.force.open'), tooltip: this.translate.instant('shift.force.open'), role: this.roleKey.ForceClose, out: true,
         show: (el: ShiftDTO) => canForceClose(el, this.roleContext.accountInfo?.id),

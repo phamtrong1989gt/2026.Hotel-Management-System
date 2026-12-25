@@ -79,6 +79,8 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   readonly at = systemAt;
   /** «Xem ca chưa đóng» khi việc mở ca bị chặn. */
   readonly viewUnclosed = output<void>();
+  /** Mỗi lần nạp xong ca hiện tại (hoặc nạp lỗi): id ca của chính người dùng, `null` = không có ca / lỗi. Trang cha dùng để quyết liên kết `?shiftId=` (D7). */
+  readonly currentChecked = output<number | null>();
 
   state: 'loading' | 'ready' | 'failed' = 'loading';
   reloading = false;
@@ -192,6 +194,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
         }
         if (this.current && (this.current.shiftId !== current.shiftId || this.current.status !== current.status)) this.resetClose();
         this.current = current;
+        this.currentChecked.emit(current.hasShift ? current.shiftId : null);
         if (current.hasShift) {
           this.context = null;
           this.loadMovements();
@@ -278,6 +281,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   /** Lỗi nạp: lần đầu hiện màn lỗi; đã có nội dung thì giữ nội dung cũ và báo ở đầu. */
   private loadFailed(): void {
     this.reloading = false;
+    this.currentChecked.emit(this.current?.hasShift ? this.current.shiftId : null);
     if (this.sheet) this.setSheet(null, true);   // không nạp được ca ⇒ bỏ số cũ và hiện «Thử lại», không để khung chờ mãi
     if (this.current && this.state === 'ready') this.topNote = { tone: 'warn', text: this.translate.instant('shift.mineLoadError') };
     else this.state = 'failed';

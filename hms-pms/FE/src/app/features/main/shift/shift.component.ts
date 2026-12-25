@@ -15,7 +15,7 @@ import type { ShiftCashMovementContextDTO } from '../shift-cash-movement/shift-c
 import { ShiftCashMovementPendingDialogComponent } from '../shift-cash-movement/pending/shift-cash-movement-pending-dialog.component';
 import { SHIFT_REQUEST_STATUS, SHIFT_ROLE_ACTIONS, ShiftDTO } from './shift.model';
 import { ShiftService } from './shift.service';
-import { ShiftView, failClosedRoleKeys, shiftIdOf, shiftViewOf } from './shift.util';
+import { ShiftView, failClosedRoleKeys, shiftIdOf, shiftLinkTarget } from './shift.util';
 import { ShiftMineComponent } from './mine/shift-mine.component';
 import { ShiftLookupDialogComponent } from './lookup/shift-lookup-dialog.component';
 import { ShiftSettingFormComponent } from './setting/shift-setting-form.component';
@@ -53,6 +53,10 @@ export class ShiftComponent extends BaseMainModuleComponent<ShiftDTO, ShiftServi
   /** Hộp «Tra cứu ca» / «Chờ duyệt» đang mở. */
   private lookup?: MatDialogRef<ShiftLookupDialogComponent>;
   private destroyed = false;
+  /** Id ca của chính người dùng; `undefined` = «Ca của tôi» chưa nạp xong lần nào. */
+  private ownShiftId: number | null | undefined = undefined;
+  /** Liên kết `?shiftId=` đang chờ biết ca của mình. */
+  private waitingLink: { view: string | null; shiftId: string | null } | null = null;
 
   /** Gắn service vào lớp nền (quyền, hộp thoại). */
   constructor(injector: Injector) {
@@ -72,7 +76,7 @@ export class ShiftComponent extends BaseMainModuleComponent<ShiftDTO, ShiftServi
   override ngOnInit() {
     super.ngOnInit();
     this.injector.get(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed(this.injector.get(DestroyRef)))
-      .subscribe((query) => this.openFromAddress(shiftViewOf(query.get('view'), query.get('shiftId')), shiftIdOf(query.get('shiftId'))));
+      .subscribe((query) => this.openFromAddress(query.get('view'), query.get('shiftId')));
     this.loadCounts();
   }
 
@@ -85,12 +89,31 @@ export class ShiftComponent extends BaseMainModuleComponent<ShiftDTO, ShiftServi
     this.payouts?.close();
   }
 
-  /** Địa chỉ mang liên kết sâu ⇒ mở đúng hộp; địa chỉ không còn tham số ⇒ đóng hộp đang mở. */
-  private openFromAddress(view: ShiftView, shiftId: number | null): void {
-    if (view !== 'payouts') this.payouts?.close();
-    if (view === 'mine' || view === 'payouts') this.lookup?.close();
-    if (view === 'payouts') this.openPayouts();
-    else if (view !== 'mine') this.openLookup(view, shiftId);
+  /**
+   * Địa chỉ mang liên kết sâu ⇒ mở đúng hộp; địa chỉ không còn tham số ⇒ đóng hộp đang mở.
+   * Liên kết chỉ mang `?shiftId=` mà đúng là ca của chính người dùng ⇒ KHÔNG mở «Tra cứu ca», ở lại «Ca của tôi» (D7); chưa biết ca của mình thì chờ «Ca của tôi» nạp xong.
+   */
+  private openFromAddress(viewParam: string | null, shiftParam: string | null): void {
+    this.waitingLink = null;
+    const target = shiftLinkTarget(viewParam, shiftParam, this.ownShiftId);
+    const shiftId = shiftIdOf(shiftParam);
+    if (target === 'wait') {
+      this.waitingLink = { view: viewParam, shiftId: shiftParam };
+      return;
+    }
+    if (target !== 'payouts') this.payouts?.close();
+    if (target === 'mine' || target === 'payouts') this.lookup?.close();
+    if (target === 'payouts') this.openPayouts();
+    else if (target !== 'mine') this.openLookup(target, shiftId);
+    else if (shiftId !== null) this.clearAddress();
+  }
+
+  /** «Ca của tôi» báo id ca của chính người dùng (null = không có ca): nhớ lại, rồi quyết liên kết đang chờ. */
+  onCurrentChecked(ownShiftId: number | null): void {
+    this.ownShiftId = ownShiftId;
+    const waiting = this.waitingLink;
+    if (!waiting) return;
+    this.openFromAddress(waiting.view, waiting.shiftId);
   }
 
   /** Mở hộp «Tra cứu ca» / «Chờ duyệt» (quyền Index — cùng quyền của danh sách); hộp đang mở thì thay. Đóng hộp ⇒ đếm lại số chờ duyệt, gỡ tham số khỏi địa chỉ; có thao tác ghi trong hộp ⇒ «Ca của tôi» đọc lại. */

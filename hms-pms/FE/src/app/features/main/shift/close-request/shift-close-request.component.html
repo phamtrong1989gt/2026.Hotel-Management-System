@@ -37,7 +37,7 @@
 </ng-template>
 @if (oneShiftId !== null) {
   <div class="g-cluster" role="status">
-    <span class="g-text--sm">{{ 'shift.oneShift' | translate: { id: oneShiftId } }}</span>
+    <span class="g-text--sm">{{ oneShiftLabel }}</span>
     <g-button type="text" size="sm" (click)="setDefaultFind()">{{ 'shift.showAll' | translate }}</g-button>
   </div>
 }

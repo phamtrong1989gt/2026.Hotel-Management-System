@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { RequestIntent } from '../../../shared/request-intent.util';
@@ -53,6 +54,9 @@ export class ShiftEditOpeningFormComponent extends BaseDialogModuleComponent<Shi
       editReason: [null, [(c: AbstractControl) => (cleanText(c.value) === null ? { required: true } : null), Validators.maxLength(SHIFT_TEXT_MAX)]],
     });
   }
+
+  /** Tiền đầu ca hiện tại viết kiểu Việt («500.000», không «500000») — dev 2026-12-24 S2. */
+  get currentOpeningText(): string { return formatMoneyVi(this.data.currentOpeningCash, { maxDecimals: 0 }); }
 
   /** Gắn nhãn dịch cho hai ô nhập (hộp không nạp dữ liệu). */
   ngOnInit(): void {

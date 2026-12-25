@@ -5,6 +5,10 @@ Việc còn mở và **đề xuất cho lõi** (không tự vá lõi — ghi ở
 Đợt UI/UX đã đóng 2026-12-13. Không mục nào dưới đây chặn việc dùng màn.
 
 ## Ý để sau (chưa hỏi chốt, đang chạy như hiện tại)
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) «Trễ 1 ngày» ở trang Ngày hệ thống vẫn tông cam như «trễ nhiều ngày» — đổi màu cần dev chốt · FE · Shift/NightAudit
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) «Ca của tôi» vừa đóng xong: ba số (kỳ vọng · đếm · chênh lệch) chưa thẳng hàng với nhau — cần số đo / bản mẫu · FE
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) ScreenSnapshot cho trang «Ca của tôi» (hiện ngay từ cache rồi cập nhật) — chưa có khoá cache theo tài khoản + khách sạn · FE
+- [ ] (dev 2026-12-24 chốt review UX, hỏi lại) Cột «Mã ca» (Tra cứu ca, Yêu cầu đóng ca), dòng «Mã ca» ở báo cáo và «Mã GD» ở bảng khoản vẫn còn vì liên kết sâu ?shiftId= lọc theo mã — nếu muốn bỏ hẳn thì đổi liên kết sang lọc theo chủ ca + ngày · FE
 
 - [ ] Báo cáo bàn giao vẫn giấu số tiền mặt với chủ ca của ca chưa đóng (A-108 `NumbersHidden`) trong khi phiếu đóng ca đã cho xem — có bỏ giấu không · NGHIỆP VỤ
 - [ ] `ViewDifference` của chủ ca và CF-20 «số lần đếm lại tối đa» không còn màn nào dùng (#39; ô tham số đã ẩn) — bỏ hẳn endpoint / cột hay giữ · BE

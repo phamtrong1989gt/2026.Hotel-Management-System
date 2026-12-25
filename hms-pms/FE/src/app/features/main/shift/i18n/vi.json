@@ -3,7 +3,8 @@
     "title": "Ca làm việc",
     "title-l": "Ca làm việc",
     "modal-edit-opening": "Sửa tiền đầu ca",
-    "modal-force": "Đóng cưỡng bức ca {{id}} · {{user}}",
+    "modal-force": "Đóng cưỡng bức ca của {{user}}, mở {{at}}",
+    "modal-force-plain": "Đóng cưỡng bức ca",
     "modal-setting": "Tham số kiểm soát ca",
     "id": "Mã ca",
     "userId": "Người dùng",
@@ -11,7 +12,7 @@
     "closedAt": "Giờ đóng",
     "status": "Trạng thái",
     "openingCash": "Tiền đầu ca",
-    "expectedCash": "Tiền kỳ vọng",
+    "expectedCash": "Tiền phải có trong két",
     "countedCash": "Tiền đếm",
     "difference": "Chênh lệch",
     "recountCount": "Số lần đếm lại",
@@ -44,14 +45,14 @@
     "recount": "Đếm lại",
     "closeShift": "Đóng ca",
     "closeFailed": "Đóng ca không thành công, chưa đổi gì. Thử lại hoặc báo quản lý.",
-    "closedSummary": "Ca đã đóng. Kỳ vọng {{expected}} · đếm {{counted}} · chênh lệch {{difference}}.",
+    "closedSummary": "Ca đã đóng. Tiền phải có trong két {{expected}} · đếm {{counted}} · chênh lệch {{difference}}.",
     "withdraw": "Rút yêu cầu đóng ca",
     "saveFailed": "Thao tác không thành công, vui lòng thử lại",
     "yes": "Có",
     "no": "Không",
     "empty": "Chưa có ca nào",
     "emptyFiltered": "Không có ca nào khớp bộ lọc",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách ca",
       "hint": "Kiểm tra kết nối rồi thử lại."
@@ -107,7 +108,7 @@
       "hours": "Số giờ tối đa của ca phải là số nguyên từ 1 đến 168."
     },
     "note": {
-      "cancel": "Hủy",
+      "cancel": "Huỷ",
       "withdraw": {
         "title": "Rút yêu cầu đóng ca",
         "message": "Rút yêu cầu đóng ca đang chờ duyệt; ca về trạng thái đang mở.",
@@ -117,14 +118,14 @@
       },
       "approve": {
         "title": "Duyệt đóng ca",
-        "message": "Duyệt yêu cầu đóng ca {{id}}: ca sẽ đóng với số liệu của yêu cầu.",
+        "message": "Duyệt yêu cầu đóng ca này: ca sẽ đóng với số liệu của yêu cầu.",
         "label": "Ghi chú duyệt",
         "ok": "Duyệt",
         "done": "Đã duyệt, ca đã đóng"
       },
       "reject": {
         "title": "Từ chối yêu cầu đóng ca",
-        "message": "Từ chối yêu cầu đóng ca {{id}}: ca về trạng thái đang mở, chủ ca đếm lại.",
+        "message": "Từ chối yêu cầu đóng ca này: ca về trạng thái đang mở, chủ ca đếm lại.",
         "label": "Lý do từ chối",
         "ok": "Từ chối",
         "done": "Đã từ chối yêu cầu đóng ca"
@@ -139,7 +140,7 @@
       "totalCashOut": "Tổng chi tiền mặt",
       "totalDrop": "Nộp quỹ",
       "totalPayout": "Chi tiền mặt",
-      "expectedCash": "Tiền mặt kỳ vọng",
+      "expectedCash": "Tiền phải có trong két",
       "countedCash": "Tiền đếm",
       "difference": "Chênh lệch"
     },
@@ -216,7 +217,8 @@
       "reasonHint": "Không nhập thông tin cá nhân của khách vào lý do."
     },
     "request": {
-      "title": "Yêu cầu đóng ca {{id}} · ca {{shift}}",
+      "title": "Yêu cầu đóng ca của {{user}}, mở {{at}}",
+      "titlePlain": "Yêu cầu đóng ca",
       "view": "Xem yêu cầu",
       "approve": "Duyệt",
       "reject": "Từ chối",
@@ -230,7 +232,7 @@
       "createdDate": "Giờ gửi",
       "openedAt": "Giờ mở ca",
       "openingCash": "Tiền đầu ca",
-      "expectedCash": "Tiền kỳ vọng",
+      "expectedCash": "Tiền phải có trong két",
       "countedCash": "Tiền đếm",
       "difference": "Chênh lệch",
       "thresholdAtRequest": "Ngưỡng lúc gửi",
@@ -243,7 +245,8 @@
       "chipAria": "{{label}}, {{count}} yêu cầu"
     },
     "report": {
-      "title": "Báo cáo bàn giao ca {{id}}",
+      "title": "Báo cáo bàn giao ca của {{user}}, mở {{at}}",
+      "titlePlain": "Báo cáo bàn giao ca",
       "loadError": "Không tải được báo cáo",
       "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
       "missing": "Dữ liệu không tồn tại",
@@ -262,10 +265,7 @@
       "payouts": "Chi tiền mặt",
       "edits": "Sửa tiền đầu ca",
       "reversals": "Giao dịch đảo dấu tiền mặt có tiền thật: {{count}} giao dịch, tổng {{total}}",
-      "appendix": "Danh sách giao dịch của ca",
       "withAppendix": "In kèm danh sách giao dịch",
-      "appendixFailed": "Không nạp đủ danh sách giao dịch, hãy thử lại",
-      "printBlocked": "Trình duyệt chặn hộp thoại in, hãy cho phép rồi in lại.",
       "print": "In báo cáo",
       "hotel": "Khách sạn",
       "shiftId": "Mã ca",
@@ -282,7 +282,7 @@
       "totalCashOut": "Tổng chi",
       "totalDrop": "Nộp quỹ",
       "totalPayout": "Chi tiền mặt",
-      "expectedCash": "Kỳ vọng",
+      "expectedCash": "Tiền phải có trong két",
       "countedCash": "Đếm thực tế",
       "firstCountedCash": "Số đếm lần đầu",
       "firstCountedAt": "Thời điểm đếm lần đầu",
@@ -294,7 +294,8 @@
       "signReceiver": "Người nhận ca",
       "signManager": "Quản lý",
       "editsTruncated": "Chỉ hiện {{shown}} lần sửa gần nhất (tổng {{total}} lần)",
-      "movementsTruncated": "Chỉ hiện {{shown}} khoản gần nhất (tổng {{total}} khoản)"
+      "movementsTruncated": "Chỉ hiện {{shown}} khoản gần nhất (tổng {{total}} khoản)",
+      "printFailed": "Không tạo được tệp in, hãy thử lại."
     },
     "setting": {
       "differenceThreshold": "Ngưỡng chênh lệch (đ)",
@@ -345,13 +346,14 @@
     },
     "refresh": "Làm mới",
     "sendApproval": "Gửi duyệt",
-    "oneShift": "Đang xem ca #{{id}}",
+    "oneShift": "Đang xem riêng ca của {{user}}, mở {{at}}",
+    "oneShiftPlain": "Đang xem riêng một ca",
     "showAll": "Xem tất cả ca",
     "calc": {
       "title": "Phép tính",
       "cashIn": "Thu tiền mặt của khách",
       "cashOut": "Hoàn tiền cho khách",
-      "expected": "Tiền mặt phải có trong két",
+      "expected": "Tiền phải có trong két",
       "enterCount": "Nhập số đếm để thấy chênh lệch",
       "loadError": "Không tải được số tiền phải có trong két"
     },
