@@ -61,11 +61,12 @@
               @if (attachedRoom(row.tx); as room) { <span>{{ room }}</span> } @else { <span class="g-text--warn g-text--truncate" [attr.title]="'reservation.tx.noRoom' | translate">{{ 'reservation.tx.noRoomShort' | translate }}</span> }
             }
           </ng-template>
-          <!-- Dòng thanh toán để trống SL / Đơn giá / Giảm giá / Thuế & phí như màn Folio. -->
+          <!-- Dòng thanh toán để trống SL / Đơn giá / Giảm giá / Phí / Thuế. Danh sách chỉ ghi PHẦN TRĂM phí phục vụ và thuế (dev 2026-12-25); số tiền xem ở Màn Folio. -->
           <ng-template gSimpleCell="qty" let-row>@if (row.tx && row.tx.nature === 0) { {{ quantity(row.tx.quantity) }} }</ng-template>
           <ng-template gSimpleCell="price" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.price) }} }</ng-template>
           <ng-template gSimpleCell="discount" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.discount) }} }</ng-template>
-          <ng-template gSimpleCell="taxFee" let-row>@if (row.tx && row.tx.nature === 0) { {{ money(row.tx.taxFee) }} }</ng-template>
+          <ng-template gSimpleCell="feeRate" let-row>@if (row.tx && row.tx.nature === 0) { <span [class.g-text--muted]="!row.tx.serviceRate">{{ rate(row.tx.serviceRate) }}</span> }</ng-template>
+          <ng-template gSimpleCell="taxRate" let-row>@if (row.tx && row.tx.nature === 0) { <span [class.g-text--muted]="!row.tx.taxRate">{{ rate(row.tx.taxRate) }}</span> }</ng-template>
           <ng-template gSimpleCell="total" let-row>
             @if (row.tx) {
               @if (row.tx.isCancelled) {

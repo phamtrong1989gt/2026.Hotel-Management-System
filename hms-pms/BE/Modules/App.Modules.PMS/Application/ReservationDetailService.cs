@@ -117,7 +117,7 @@ public partial class ReservationDetailService : IReservationDetailService
             var items = rows.Take(IFolioTransactionView.MaxLedger).Select(x => new ReservationTransactionDTO
             {
                 Id = x.Id, FolioKey = x.FolioReservationRoomId ?? 0, UseReservationRoomId = x.UseReservationRoomId, Page = x.Page, Nature = x.Nature, PaymentKind = x.PaymentKind,
-                ServiceName = x.ServiceName, PaymentRef = x.PaymentRef, Quantity = x.Quantity, Price = x.Price, Discount = x.Discount, TaxFee = x.TaxFee, Total = x.Total,
+                ServiceName = x.ServiceName, PaymentRef = x.PaymentRef, Quantity = x.Quantity, Price = x.Price, Discount = x.Discount, TaxFee = x.TaxFee, TaxRate = x.TaxRate, ServiceRate = x.ServiceRate, Total = x.Total,
                 IsCancelled = x.Page == FolioRules.CancelledPage, DateSystem = x.DateSystem, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser, Note = x.Note,
             }).ToList();
             await _userMapping.MapUserObjectsAsync<ReservationTransactionDTO, MinApplicationUserDTO>(items);

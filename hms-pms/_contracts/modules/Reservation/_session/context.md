@@ -65,6 +65,7 @@ scope:
 
 ## Việc còn mở
 
+- 2026-12-25: tab «Giao dịch» của chi tiết đơn đọc thuế suất / tỷ lệ phí phục vụ từ dòng sổ VW-05 của Folio (`FolioLedgerRow.TaxRate / ServiceRate`); luật hàng tổng (không cộng lẫn dịch vụ với thanh toán) nằm ở hàm thuần `txSummary` (#170).
 - 2026-12-25: Đổi phòng khác loại đã kiểm Tồn loại đích (#169); luật «loại mà Tồn đếm phòng-đơn» nằm ở MỘT hàm `ReservationStockTimeline.StockTypeOf` — chỗ nào cần biết phòng-đơn thuộc loại nào của Tồn thì gọi hàm này, không tự tính.
 - Lượt FE (lượt 2); GATE-11 / EV-24 / EV-30 / GATE-08 / VW-03 đếm nhóm / VW-04 / VW-21; cảnh báo đơn trùng đối tác / điện thoại; mã nhạy cảm giá nhập tay; bảng đếm `BookingReference` — xem `backlog.md`, `decisions.md` (#12, #13, #14, #20).
 

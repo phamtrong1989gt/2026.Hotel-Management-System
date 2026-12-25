@@ -41,6 +41,12 @@ public class ReservationTransactionDTO
     /// <summary>Phí phục vụ + thuế.</summary>
     public decimal TaxFee { get; set; }
 
+    /// <summary>Thuế suất (%) đã chép lúc ghi — tab chỉ ghi phần trăm, số tiền xem ở Màn Folio (dev 2026-12-25).</summary>
+    public decimal TaxRate { get; set; }
+
+    /// <summary>Tỷ lệ phí phục vụ (%) đã chép lúc ghi.</summary>
+    public decimal ServiceRate { get; set; }
+
     /// <summary>Thành tiền có dấu.</summary>
     public decimal Total { get; set; }
 

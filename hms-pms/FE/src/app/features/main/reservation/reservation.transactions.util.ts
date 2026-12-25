@@ -33,8 +33,12 @@ export interface TxViewRow {
   tx?: ReservationTransactionDTO;
 }
 
-/** Số liệu hàng tổng; `room` có khi đang lọc theo phòng (mọi loại): ba số CỦA PHÒNG — dịch vụ của phòng đã được thanh toán theo phòng chưa. */
-export interface TxSummary { count: number; cancelled: number; discount: number; taxFee: number; total: number; room: TxTotals | null }
+/**
+ * Số liệu hàng tổng (dev 2026-12-25 — cùng kiểu Màn Folio): KHÔNG cộng lẫn dịch vụ với thanh toán. `kind` = loại đang được cộng: «payment» khi đang lọc riêng thanh toán, còn lại «service»;
+ * `count` · `discount` · `total` là của các dòng còn hiệu lực thuộc loại đó; `cancelled` = dòng đã huỷ CÙNG LOẠI đang hiện (nhãn «Tiền DV (n dòng) · k đã huỷ» chỉ nói về một loại);
+ * `shown` = mọi dòng đang hiện, mọi loại, kể cả đã huỷ (còn dòng thì có hàng tổng); `room` có khi đang lọc theo phòng (mọi loại): ba số CỦA PHÒNG — dịch vụ của phòng đã được thanh toán theo phòng chưa.
+ */
+export interface TxSummary { kind: 'service' | 'payment'; count: number; cancelled: number; shown: number; discount: number; total: number; room: TxTotals | null }
 
 /** Cộng tiền một nhóm giao dịch (dòng đã huỷ không tính). Tham số: các dòng. Trả về: tiền DV, tiền thanh toán, số dư. */
 export function txTotals(lines: readonly ReservationTransactionDTO[]): TxTotals {
@@ -112,8 +116,11 @@ export function txSummary(items: readonly ReservationTransactionDTO[], filter: T
   const room = filter.room !== TX_ALL && filter.nature === null
     ? txTotals(items.filter((x) => inFolio(x, filter.folio) && txInRoom(x, filter.room)))
     : null;
+  const kind = filter.nature === TX_NATURE.payment ? 'payment' : 'service';
+  const ofKind = (x: ReservationTransactionDTO): boolean => (x.nature === TX_NATURE.payment) === (kind === 'payment');
+  const summed = live.filter(ofKind);
   return {
-    count: live.length, cancelled: shown.length - live.length, room,
-    discount: live.reduce((s, x) => s + x.discount, 0), taxFee: live.reduce((s, x) => s + x.taxFee, 0), total: live.reduce((s, x) => s + x.total, 0),
+    kind, count: summed.length, cancelled: shown.filter((x) => x.isCancelled && ofKind(x)).length, shown: shown.length, room,
+    discount: summed.reduce((s, x) => s + x.discount, 0), total: summed.reduce((s, x) => s + x.total, 0),
   };
 }

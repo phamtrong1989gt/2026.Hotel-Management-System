@@ -13,6 +13,7 @@ import type { StatusChip } from '@ui/status-chips';
 import { GListToolbarComponent } from '@ui/advanced-search/g-list-toolbar.component';
 import { RESPONSE_ADAPTER } from '@core/base/response-adapter';
 import { formatMoneyVi } from '@core/utils/money.util';
+import { folioRate } from '../../folio/folio.util';
 import { RoleContextService } from '@core/services/role-context.service';
 import { PAYMENT_KIND, ReservationFolioDTO, ReservationTransactionDTO, ReservationTransactionListDTO } from '../reservation.detail.model';
 import { TX_ALL, TX_CANCELLED_PAGE, TX_NATURE, TxFilter, TxViewRow, txChipCounts, txFolios, txOpenKeys, txRows, txSummary } from '../reservation.transactions.util';
@@ -77,7 +78,8 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
     { key: 'qty', label: 'reservation.tx.col.qty', width: '52px', type: 'number', decimals: 0 },
     { key: 'price', label: 'reservation.tx.col.price', width: '112px', type: 'number', decimals: 0 },
     { key: 'discount', label: 'reservation.tx.col.discount', width: '96px', type: 'number', decimals: 0 },
-    { key: 'taxFee', label: 'reservation.tx.col.taxFee', width: '100px', type: 'number', decimals: 0 },
+    { key: 'feeRate', label: 'reservation.tx.col.feeRate', headerTooltip: 'reservation.tx.col.feeRateTip', width: '46px', type: 'number' },
+    { key: 'taxRate', label: 'reservation.tx.col.taxRate', headerTooltip: 'reservation.tx.col.taxRateTip', width: '60px', type: 'number' },
     { key: 'total', label: 'reservation.tx.col.total', width: '156px', type: 'number', decimals: 0 },
     { key: 'user', label: 'reservation.tx.col.user', width: '140px' },
     { key: 'note', label: 'reservation.tx.col.note', width: '140px' },
@@ -87,7 +89,7 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
   readonly trackRow = (_: number, row: TxViewRow): string => row.id;
   readonly rowTone: SimpleTableRowTone<TxViewRow> = (row) => (row.type === 'folio' ? 'primary' : row.type === 'page' ? 'muted' : null);
   /** Dòng nhóm: tiêu đề trải từ «Ngày HT» tới trước cột «Tổng». */
-  readonly cellSpan: SimpleTableCellSpan<TxViewRow> = (row, column) => (row.type !== 'tx' && column.key === 'date' ? 7 : 1);
+  readonly cellSpan: SimpleTableCellSpan<TxViewRow> = (row, column) => (row.type !== 'tx' && column.key === 'date' ? 8 : 1);
 
   /** Nạp khi đổi đơn / phiên bản (không nạp khi khách sạn đã đổi). */
   ngOnChanges(changes: SimpleChanges): void {
@@ -148,14 +150,17 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
     this.allOpen = groups.length > 0 && groups.every((r) => r.open);
 
     const sum = txSummary(items, this.filter);
-    this.footer = sum.count || sum.cancelled ? { discount: sum.discount, taxFee: sum.taxFee, total: sum.total } : null;
+    // Hàng tổng không cộng lẫn dịch vụ với thanh toán (dev 2026-12-25, cùng kiểu Màn Folio): «Tiền DV (n dòng)», hoặc «Tiền thanh toán (n dòng)» khi đang lọc riêng thanh toán; hai cột phần trăm không có tổng.
+    // Đang cộng thanh toán thì ô «Giảm giá» của hàng tổng để trống như các dòng thanh toán (không ghi «0»).
+    this.footer = sum.shown ? (sum.kind === 'payment' ? { total: sum.total } : { discount: sum.discount, total: sum.total }) : null;
     if (sum.room) {
       this.footerLabel = {
         key: 'reservation.tx.footerRoom',
         params: { room: this.roomOptions.find((o) => o.id === this.filter.room)?.name ?? '', service: this.money(sum.room.service), paid: this.money(sum.room.paid), balance: this.balanceText(sum.room.balance) },
       };
     } else {
-      this.footerLabel = { key: sum.cancelled ? 'reservation.tx.footerCancelled' : 'reservation.tx.footer', params: { n: sum.count, k: sum.cancelled } };
+      const base = sum.kind === 'payment' ? 'reservation.tx.footerPaid' : 'reservation.tx.footer';
+      this.footerLabel = { key: sum.cancelled ? `${base}Cancelled` : base, params: { n: sum.count, k: sum.cancelled } };
     }
   }
 
@@ -238,6 +243,9 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
 
   /** Số tiền VND nguyên có phân cách hàng nghìn. */
   money(value: number): string { return formatMoneyVi(value, { maxDecimals: 0 }); }
+
+  /** Phần trăm phí phục vụ / thuế của dòng dịch vụ: «8%» · «8,5%» · «0%»; máy chủ chưa trả tỷ lệ ⇒ «—» — dùng lại hàm của Màn Folio, không viết bản thứ hai. */
+  rate(value: number | null | undefined): string { return folioRate(value); }
 
   /** Số lượng (giữ phần lẻ khi có). */
   quantity(value: number): string { return formatMoneyVi(value, { maxDecimals: 3 }); }

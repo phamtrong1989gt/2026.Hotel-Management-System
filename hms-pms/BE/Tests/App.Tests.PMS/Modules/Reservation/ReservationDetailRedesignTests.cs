@@ -448,6 +448,26 @@ public sealed class ReservationDetailRedesignTests : IDisposable
     }
 
     [Fact]
+    public async Task B4_GiaoDich_TraThueSuatVaTyLePhiPhucVu_CuaTungDong()
+    {
+        var (reservation, room) = SeedMoney();
+        var minibar = _rig.SeedTransaction(reservation, room, room, 100_000);                                // dịch vụ thứ hai, tỷ lệ KHÁC dòng tiền phòng
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET TaxRate = '8.5', ServiceRate = '5.0' WHERE ReservationId = {reservation} AND Nature = 0 AND Id <> {minibar}");
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET TaxRate = '10.0', ServiceRate = '0.0' WHERE Id = {minibar}");
+        var detail = ReservationDetailFactory.Detail(_rig.Request());
+
+        var items = (await detail.GetTransactions(reservation)).Data.Items;
+
+        var services = items.Where(x => x.Nature == 0).ToList();
+        services.Should().HaveCount(2);
+        var second = services.Single(x => x.Id == minibar);
+        (second.TaxRate, second.ServiceRate).Should().Be((10m, 0m), "tỷ lệ của ĐÚNG dòng đó, không chép từ dòng khác");
+        var first = services.Single(x => x.Id != minibar);
+        (first.TaxRate, first.ServiceRate).Should().Be((8.5m, 5m), "tab Giao dịch ghi phần trăm thuế / phí của dòng dịch vụ, giữ số lẻ (dev 2026-12-25)");
+        items.Where(x => x.Nature == 1).Should().NotBeEmpty().And.OnlyContain(x => x.TaxRate == 0 && x.ServiceRate == 0, "thanh toán không có thuế / phí");
+    }
+
+    [Fact]
     public async Task B3_B4_DonKhachSanKhac_KhongTonTai()
     {
         var (reservation, _) = _rig.SeedBooking("BK-2026-00009", hotelId: 2, partnerId: _rig.OtherPartner, typeId: _rig.Type2);

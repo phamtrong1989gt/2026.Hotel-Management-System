@@ -60,7 +60,7 @@ export interface ReservationUserRefDTO { id: number; displayName?: string | null
 /** B4 `GetTransactions/{reservationId}` — một giao dịch của đơn (CHỈ XEM), cùng dấu với sổ: dịch vụ (`nature` 0) DƯƠNG, thanh toán (`nature` 1) ÂM; dòng đã huỷ `isCancelled`, trang 100. */
 export interface ReservationTransactionDTO {
   id: number; folioKey: number; useReservationRoomId?: number | null; page: number; nature: number; paymentKind?: number | null; serviceName: string; paymentRef?: string | null;
-  quantity: number; price: number; discount: number; taxFee: number; total: number; isCancelled: boolean; dateSystem: string; createdDate: string;
+  quantity: number; price: number; discount: number; taxFee: number; taxRate: number; serviceRate: number; total: number; isCancelled: boolean; dateSystem: string; createdDate: string;
   createdUser: number; createdUserObject?: ReservationUserRefDTO | null; note?: string | null;
 }
 /** Một Folio của đơn: `key` 0 = sổ quỹ chung; còn lại = mã phòng-đơn (trùng số Folio ở màn Folio), kèm số phòng và trạng thái phòng-đơn. */
