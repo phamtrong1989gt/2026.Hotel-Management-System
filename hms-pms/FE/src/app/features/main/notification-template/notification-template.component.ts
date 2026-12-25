@@ -11,7 +11,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, editRow, bulkBtn, deleteBulk,
-  cellName, cellText, cellCategory, cellBoolPill, cellCreatedDate, cellUpdatedDate, findText, findSelect,
+  cellName, cellText, cellCategory, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findSelect,
 } from '@ui/base/base-main-module.component';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
@@ -44,17 +44,17 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
     col('name', { cell: cellText('strong'), find: findText() }),
     // Loại: tên + mã nhỏ đứng sau (UI-14-01-7). Dữ liệu ô = triggerName (suy từ danh mục) nên ô lọc PHẢI khai `param` (lessons #23).
     col('triggerCode', {
-      field: 'triggerName', width: '260px',
+      field: 'triggerName', width: '380px',
       cell: cellText(undefined, { suffixText: { field: 'triggerCodeText', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
-    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     col('subject', { cell: cellText(), find: findText() }),
     col('isActive', {
-      cell: cellBoolPill('Hoạt động', 'Ngừng hoạt động', 'success', 'muted'),   // chữ trong ô vẽ nguyên văn (UI-14-01-3)
-      find: { type: 'status' },   // ô lọc cờ của lõi với nhãn «Sử dụng / Không sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
+      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13; UI-14-01-3) — nhãn dịch qua base.pill.*
+      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
     }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),   // D13: Ngày tạo / Ngày sửa ẩn mặc định
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // UI-14-01-4: ≤ 8 cột hiện mặc định
     colAction(),
   ];
@@ -176,7 +176,7 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
   get rowActions() {
     return [
       editRow((el: NotificationTemplateRow) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

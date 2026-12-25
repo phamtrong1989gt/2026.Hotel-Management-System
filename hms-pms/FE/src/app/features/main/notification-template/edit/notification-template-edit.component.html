@@ -1,8 +1,9 @@
-<!-- notification-template-edit.component.html — M2 «Hộp thêm / sửa mẫu» (screens.yaml NotificationTemplateForm: dialog-lg, HAI nhóm «Loại và kênh» / «Nội dung»). UI/UX HOÃN (A-101): bản cơ bản theo ux/kinds/form-dialog, KHÔNG CSS riêng.
+<!-- notification-template-edit.component.html — M2 «Hộp thêm / sửa mẫu» (screens.yaml NotificationTemplateForm: dialog-lg, BA nhóm «Loại và kênh» / «Nội dung» / «Tuỳ chọn khác»; dev duyệt UI/UX đợt 5, 2026-12-09: công tắc «Đang hoạt động» xuống «Tuỳ chọn khác», heading chuẩn, dấu * do lõi vẽ). KHÔNG CSS riêng.
      Lỗi máy chủ theo trường (khoá `server`) do ô chọn LÕI tự hiện dưới ô (ui/forms 1.20.0) — KHÔNG chiếu tay (UL34). Chip biến = g-button nhỏ (rê chuột hiện nghĩa), bấm chèn vào ô đang đứng. Footer: [ng-left] «Xem trước» · Đóng · Xoá (khi sửa) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (luật UL22, coder 2026-11-30; thay quyết định cũ «không Lưu và thêm mới»). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="drafts" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
+    <!-- NOFIELD-OK: khách sạn đang làm việc đã đổi giữa lúc mở hộp — điều kiện của cả hộp, không thuộc ô nhập nào -->
     @if (hotelChanged) {
       <div class="g-note g-note--error">
         <mat-icon>swap_horiz</mat-icon>
@@ -10,6 +11,7 @@
       </div>
     }
     @if (staleMessage) {
+      <!-- NOFIELD-OK: bản ghi đã bị người khác đổi sau lúc mở hộp (khoá lạc quan) — thuộc cả bản ghi, không thuộc ô nhập nào -->
       <div class="g-note g-note--error">
         <mat-icon>sync_problem</mat-icon>
         <div class="g-note__body">
@@ -19,6 +21,7 @@
       </div>
     }
     @if (isEdit && !detailLoaded && !isProcess.initData) {
+      <!-- NOFIELD-OK: không nạp được chi tiết bản ghi để sửa — trạng thái tải của cả hộp, không thuộc ô nhập nào -->
       <div class="g-note g-note--error">
         <mat-icon>cloud_off</mat-icon>
         <div class="g-note__body">
@@ -34,7 +37,6 @@
         <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
         <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
-        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
       </div>
     </section>
     <section class="g-fg">
@@ -57,11 +59,17 @@
             <p class="g-field__note">{{ 'notification-template.note.variables' | translate }}</p>
             <div class="g-cluster">
               @for (variable of variables; track variable.name) {
-                <g-button type="outlined" size="sm" shape="pill" color="neutral" [matTooltip]="variable.meaning" (click)="insertVariable(variable)">{{ tokenOf(variable.name) }}</g-button>
+                <g-button type="outlined" size="sm" shape="pill" color="neutral" [matTooltip]="tokenOf(variable.name)" (click)="insertVariable(variable)">{{ variable.meaning }}</g-button>
               }
             </div>
           </div>
         }
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'notification-template.sectionOther' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
       </div>
     </section>
   </form>

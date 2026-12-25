@@ -116,6 +116,20 @@ export function bodyError(value: unknown, rule: NotificationChannelRule | null):
 }
 
 /**
+ * Ô Tiêu đề trống ⇒ lỗi `required` mang CÂU của đặc tả (cùng khoá với `subjectError`): lõi suy dấu * của nhãn từ khoá `required`, câu giữ nguyên (UI/UX đợt 5 — không gõ « *» vào nhãn).
+ * Chỉ dùng khi ô đang mở (SMS khoá ô thì bỏ bộ kiểm). Không tác dụng phụ.
+ */
+export function subjectRequiredError(value: unknown): { required: { messageKey: string } } | null {
+  return text(value).trim() === '' ? { required: { messageKey: ERROR_SUBJECT_KEY } } : null;
+}
+
+/** Ô Nội dung trống ⇒ lỗi `required` mang câu của đặc tả (kèm số tối đa của kênh khi đã biết kênh); cùng ý với `subjectRequiredError`. Không tác dụng phụ. */
+export function bodyRequiredError(value: unknown, rule: NotificationChannelRule | null): { required: { messageKey: string; params?: { max: string } } } | null {
+  if (text(value).trim() !== '') return null;
+  return rule ? { required: { messageKey: ERROR_BODY_KEY, params: { max: rule.maxBodyLength.toLocaleString('vi-VN') } } } : { required: { messageKey: ERROR_BODY_REQUIRED_KEY } };
+}
+
+/**
  * Chặn Lưu, theo thứ tự: khách sạn đã đổi từ lúc mở hộp (hộp Thêm sẽ tạo mẫu ở khách sạn MỚI — lessons #25, A-140 C7) → Sửa mà chưa nạp được bản đầy đủ (lưới không mang nội dung).
  * Trả khoá câu báo, hoặc null khi được lưu. Không tác dụng phụ.
  */

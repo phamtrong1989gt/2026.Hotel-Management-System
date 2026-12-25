@@ -35,15 +35,15 @@ screens:
       - { field: subject, cell: text, find: text }
       # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
       - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150, hidden: true }
     filters: [code, name, triggerCode, channel, subject, isActive]
     rowActions: [edit]
     bulkActions: [custom, delete]
     statusChips: { field: isActive }
 
-  # Câu lỗi dưới ô theo bảng lỗi F-14-01: Mã (patternWithMessage, nhận khoảng trắng hai đầu), Tiêu đề, Nội dung (kèm số tối đa); dấu * của Tiêu đề / Nội dung nằm ở nhãn. Đổi khách sạn khi hộp mở ⇒ dải «khách sạn đã đổi» (như hộp Quy tắc, A-145), không gửi. Sửa mà chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu.
-  # M2 — dialog lg, hai nhóm (UI-14-01-5). Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Tiêu đề khoá + trống khi SMS («SMS không có tiêu đề»); Nội dung ≥ 6 dòng + bộ đếm «n / giới hạn»;
+  # Câu lỗi dưới ô theo bảng lỗi F-14-01: Mã (patternWithMessage, nhận khoảng trắng hai đầu), Tiêu đề, Nội dung (kèm số tối đa); dấu * của Tiêu đề / Nội dung do lõi vẽ từ bộ kiểm bắt buộc (nhãn không gõ tay, UI/UX đợt 5). Đổi khách sạn khi hộp mở ⇒ dải «khách sạn đã đổi» (như hộp Quy tắc, A-145), không gửi. Sửa mà chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu.
+  # M2 — dialog lg, BA nhóm (UI-14-01-5; đợt 5, dev duyệt 2026-12-09: công tắc Đang hoạt động xuống «Tuỳ chọn khác»; Lưu chỉ khoá khi đang xử lý / thiếu quyền, ô lỗi thì nhảy tới ô). Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Tiêu đề khoá + trống khi SMS («SMS không có tiêu đề»); Nội dung ≥ 6 dòng + bộ đếm «n / giới hạn»;
   # hàng chip biến cho phép (bấm chèn {{Tên}} tại con trỏ — UI-14-01-6). Sửa: Mã, Loại, Kênh readonly. Nút: Lưu · Xem trước · Đóng · Xoá (khi sửa); Lịch sử ở đầu hộp khi sửa. Footer theo luật UL22 (A-140, decisions #24): Thêm «Lưu và thêm mới» + «Lưu & đóng»; Sửa «Lưu» (giữ hộp) + «Lưu & đóng».
   - name: NotificationTemplateForm
     type: form-dialog
@@ -59,12 +59,15 @@ screens:
         nodes:
           - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels } ]
           - [ { field: code, control: text, readonlyWhenEdit: true }, { field: name, control: text } ]
-          - { field: isActive, control: toggle }
       - kind: form
         title: "Nội dung"
         nodes:
           - { field: subject, control: text }
           - { field: bodyTemplate, control: textarea }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          - { field: isActive, control: toggle }
 
 relations: []
 

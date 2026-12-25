@@ -21,9 +21,9 @@ import {
 } from '../notification-template.model';
 import { NotificationTemplateService } from '../notification-template.service';
 import {
-  CODE_PATTERN, ConfirmKind, ERROR_CODE_KEY, VariableTarget, allowedVariables, bodyError, buildCreatePayload, buildEditPayload, buildPreviewPayload, canPreview,
+  CODE_PATTERN, ConfirmKind, ERROR_CODE_KEY, VariableTarget, allowedVariables, bodyError, bodyRequiredError, buildCreatePayload, buildEditPayload, buildPreviewPayload, canPreview,
   channelAfterTriggerChange, channelOptions, channelRule, countCharacters, insertAt, isSubjectLocked, numberOrNull, saveBlockedKey, saveWithConfirmations,
-  subjectError, triggerOptions, variableTarget, variableToken, writeGuard,
+  subjectError, subjectRequiredError, triggerOptions, variableTarget, variableToken, writeGuard,
 } from '../notification-template-form.util';
 import { NotificationTemplatePreviewComponent } from '../preview/notification-template-preview.component';
 
@@ -79,7 +79,7 @@ export class NotificationTemplateEditComponent
       name: [null, [Validators.required, notBlank, Validators.maxLength(200)]],                              // R-14-01-4
       isActive: [true],                                                                                      // R-14-01-13 · bật sẵn CHỈ khi Thêm
       subject: [null],                                                                                       // R-14-01-7 · luật theo kênh — applySubjectRule
-      bodyTemplate: [null, [(c: AbstractControl) => bodyError(c.value, this.currentRule)]],                  // R-14-01-8 · một câu của đặc tả cho cả trống lẫn quá dài
+      bodyTemplate: [null, [(c: AbstractControl) => bodyRequiredError(c.value, this.currentRule), (c: AbstractControl) => bodyError(c.value, this.currentRule)]],   // R-14-01-8 · một câu của đặc tả cho cả trống lẫn quá dài; khoá `required` để lõi vẽ dấu *
     });
     this.form.get('triggerCode')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onTriggerChanged(v));
     this.form.get('channel')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshDependents());
@@ -100,8 +100,6 @@ export class NotificationTemplateEditComponent
       },
       NotificationTemplateCommand,
     );
-    // Ô Nội dung không dùng Validators.required (để hiện đúng câu của đặc tả) ⇒ dấu * nằm ở nhãn.
-    this.controlOptions.bodyTemplate.label = 'notification-template.bodyTemplateRequired';
     this.refreshDependents();
     this.loadCatalog();
   }
@@ -187,13 +185,12 @@ export class NotificationTemplateEditComponent
       if (control.value) control.setValue(null, { emitEvent: false });
       control.disable({ emitEvent: false });
     } else {
-      control.setValidators([(c: AbstractControl) => subjectError(c.value)]);
+      control.setValidators([(c: AbstractControl) => subjectRequiredError(c.value), (c: AbstractControl) => subjectError(c.value)]);   // khoá `required` mang câu của đặc tả ⇒ lõi vẽ dấu * (không gõ vào nhãn)
       control.enable({ emitEvent: false });
     }
     control.updateValueAndValidity({ emitEvent: false });
     if (!this.controlOptions) return;
     this.updateControlOptionsValueByName('subject');
-    if (!this.subjectLocked) this.controlOptions.subject.label = 'notification-template.subjectRequired';
   }
 
   /** Đổi chữ gõ ở ô Mã sang chữ hoa (không phát sự kiện đổi giá trị). */

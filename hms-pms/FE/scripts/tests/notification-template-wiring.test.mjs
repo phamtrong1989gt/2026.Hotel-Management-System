@@ -105,7 +105,7 @@ function statusFilterType(source) {
 
 test('ô lọc Trạng thái dùng kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»), gửi isActive true / false cho thuộc tính bool? của lệnh tìm', () => {
   assert.equal(statusFilterType(component), 'status');
-  assert.equal(statusFilterType(component.replace("find: { type: 'status' },", 'find: findBool(),')), 'Bool', 'đột biến quay về ô «Có / Không» bị thấy');
+  assert.equal(statusFilterType(component.replace(/find: \{ type: 'status'[^}]*\},/, 'find: findBool(),')), 'Bool', 'đột biến quay về ô «Có / Không» bị thấy');
   assert.match(searchCommand, /public bool\? IsActive \{/);
 
   const cell = read(join(CORE_UI, 'table', 'g-cell-find', 'g-cell-find.component.ts'));

@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `7833b525e6a14ba5`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `a0e08939598e5af6`
 - Hiện trạng (2026-12-03, A-145 Lô 6): spec 5 tệp · BE 13 endpoint + test BE 38 ca · FE danh sách + 2 hộp + test node · 2 script SQL
 - A-145: lô Bật / Tắt / Xoá dịch ghi chen (`DbUpdateConcurrencyException`) ⇒ CONCURRENT_WRITE «tải lại»; api.yaml / PRD ghi nhánh bế tắc Sửa / Xoá; hộp có dải «khách sạn đã đổi»; #11 / #13 chốt theo A-84 / A-83 (decisions #29)
 - Drift OPEN: 0
@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill + nhãn lọc, chip biến hiện nghĩa, NOFIELD-OK, chặn xoá thêm câu. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Điều phối: ghi dòng FIX A-145; chốt #14 / #15 / #16 / #19.
 
