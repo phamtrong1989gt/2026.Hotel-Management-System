@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `7ea36be95f4220f8`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `5dae68511842e7fc`
 - Hiện trạng (2026-12-03, A-145 Lô 6): spec 5 tệp · BE + test BE 63 ca (`Modules/NotificationRule`) · FE 7 tệp + i18n + node test · 2 script SQL
 - A-145: `UpdatedDate` là concurrency token; lô `Next(…, ctx.Now)` + MapFailure dịch ghi chen ⇒ ERR-STATE; Sửa / Xoá chạm 0 hàng ⇒ ERR-STATE (còn) / NotFound (mất); hộp có dải stale + «Nạp lại» như hộp Mẫu (decisions #20)
 - Drift OPEN: 0
@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill + nhãn lọc «Sử dụng / Ngừng sử dụng», NOFIELD-OK. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Điều phối: ghi dòng FIX A-145. Đợt 2 (R-14-02-31…71) hỏi dev trước.
 

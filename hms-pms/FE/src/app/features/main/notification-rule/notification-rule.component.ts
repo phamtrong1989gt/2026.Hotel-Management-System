@@ -12,7 +12,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, editRow, bulkBtn, deleteBulk,
-  cellText, cellCategory, cellBoolPill, cellCreatedDate, cellUpdatedDate, findText, findSelect,
+  cellText, cellCategory, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findSelect,
 } from '@ui/base/base-main-module.component';
 import { ConfirmationDialogComponent, type ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confirm';
@@ -44,11 +44,11 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
     colStt(),
     // Loại: tên + mã nhỏ đứng sau (dòng đăng ký: nhãn «Đăng ký của module khác»). Dữ liệu ô = triggerName (suy từ danh mục) nên ô lọc PHẢI khai `param` (lessons #23).
     col('triggerCode', {
-      field: 'triggerName', width: '280px', sticky: true,
+      field: 'triggerName', width: '380px', sticky: true,
       cell: cellText(undefined, { suffixText: { field: 'triggerSuffix', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
-    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     // Mẫu: «Mã — Tên» + nhãn cam «ngừng hoạt động» khi mẫu tắt (R-14-02-6). Ô lọc chữ gửi `templateText` (máy chủ tìm theo Mã / Tên mẫu) — lessons #23.
     col('templateId', {
       field: 'templateText',
@@ -59,10 +59,10 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
     // Giờ gửi HH:mm do máy chủ trả sẵn dạng chữ; hiện bằng ô chữ của cột phụ `sendAtText` (gate UI-07 chưa nhận `cellTime`) — sắp vẫn theo cột thật (handleSortData).
     col('sendAtTime', { field: 'sendAtText', width: '110px', cell: cellText() }),
     col('isActive', {
-      cell: cellBoolPill('Hoạt động', 'Ngừng hoạt động', 'success', 'muted'),   // chữ trong ô vẽ nguyên văn
-      find: { type: 'status' },   // ô lọc cờ của lõi; tham số gửi đi như ô bool: isActive = 'true' | 'false'
+      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13) — nhãn dịch qua base.pill.*
+      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
     }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),   // D13: Ngày tạo / Ngày sửa ẩn mặc định
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // ≤ 8 cột hiện mặc định
     colAction(),
   ];
@@ -197,7 +197,7 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
   get rowActions() {
     return [
       { ...editRow((el: NotificationRuleRow) => this.openEditDialogLocal(el), this.roleKey.Edit), show: (el: NotificationRuleRow) => isEditable(el) },
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

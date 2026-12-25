@@ -36,14 +36,14 @@ screens:
       - { field: sendAtTime, cell: time, width: 110 }
       # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
       - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150, hidden: true }
     filters: [triggerCode, channel, templateId, isActive]
     rowActions: [edit]
     bulkActions: [custom, delete]
     statusChips: { field: isActive }
 
-  # M2 — dialog lg, hai nhóm. Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Số nhắc và Giờ gửi LUÔN hiện, khoá + trống kèm ghi chú khi loại không dùng (UI-14-02-4), điền sẵn theo loại; nhãn Số nhắc đổi theo đơn vị;
+  # M2 — dialog lg, BA nhóm (đợt 5, dev duyệt 2026-12-09: «Áp dụng cho» = Loại | Kênh | Mẫu một hàng ba cột → «Thời điểm gửi» = Số nhắc | Giờ gửi → «Tuỳ chọn khác» = Đang hoạt động; dấu * của Số nhắc / Giờ gửi do lõi vẽ từ bộ kiểm, ô khoá theo loại thì không có *; Lưu chỉ khoá khi đang xử lý / thiếu quyền / chưa có mẫu, ô lỗi thì nhảy tới ô). Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Số nhắc và Giờ gửi LUÔN hiện, khoá + trống kèm ghi chú khi loại không dùng (UI-14-02-4), điền sẵn theo loại; nhãn Số nhắc đổi theo đơn vị;
   # Mẫu nạp theo Loại + Kênh (TemplateOptions), rỗng ⇒ câu «Chưa có mẫu hoạt động phù hợp…» và khoá Lưu. Sửa: Loại, Kênh readonly; chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu. Máy chủ trả ERR-STATE (Field = ExpectedUpdatedDate) ⇒ dải câu máy chủ + «Nạp lại» như hộp Mẫu (A-145); đổi khách sạn khi hộp mở ⇒ dải «khách sạn đã đổi», không gửi.
   # Footer theo luật UL22 (A-140, decisions #16): Đóng · Xoá (khi sửa) · Thêm «Lưu và thêm mới» + «Lưu & đóng»; Sửa «Lưu» (giữ hộp; mỗi lần Lưu đọc lại quy tắc nên mốc ExpectedUpdatedDate luôn mới) + «Lưu & đóng».
   - name: NotificationRuleForm
@@ -58,14 +58,16 @@ screens:
       - kind: form
         title: "Áp dụng cho"
         nodes:
-          - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels } ]
-          - { field: isActive, control: toggle }
-      - kind: form
-        title: "Mẫu và thời điểm"
-        nodes:
           # Mẫu lọc theo CẢ HAI ô Loại và Kênh (TemplateOptions?triggerCode=&channel=); từ vựng chỉ có một dependsOn nên khai theo Kênh (đổi Loại cũng đặt lại Kênh và Mẫu).
-          - { field: templateId, control: select-api, apiUrl: api/main/NotificationRule/TemplateOptions, dependsOn: channel, dependsParam: channel }
+          - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels }, { field: templateId, control: select-api, apiUrl: api/main/NotificationRule/TemplateOptions, dependsOn: channel, dependsParam: channel } ]
+      - kind: form
+        title: "Thời điểm gửi"
+        nodes:
           - [ { field: leadOffset, control: number }, { field: sendAtTime, control: time } ]
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          - { field: isActive, control: toggle }
 
 relations: []
 

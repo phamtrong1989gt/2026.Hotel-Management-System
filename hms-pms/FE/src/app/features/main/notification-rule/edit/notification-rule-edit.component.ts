@@ -19,8 +19,8 @@ import {
 } from '../notification-rule.model';
 import { NotificationRuleService } from '../notification-rule.service';
 import {
-  TimingRule, buildCreatePayload, buildEditPayload, channelAfterTriggerChange, channelOptions, findTrigger, leadError, leadLabelKey, mergeWithFresh,
-  noTemplateAvailable, numberOrNull, saveBlockedKey, writeGuard, saveWithConfirmations, sendAtError, templateAfterOptions, templateChoices, timingDefaults, timingRule, triggerOptions,
+  TimingRule, buildCreatePayload, buildEditPayload, channelAfterTriggerChange, channelOptions, findTrigger, leadError, leadLabelKey, leadRequired, mergeWithFresh,
+  noTemplateAvailable, numberOrNull, saveBlockedKey, writeGuard, saveWithConfirmations, sendAtError, sendAtRequired, templateAfterOptions, templateChoices, timingDefaults, timingRule, triggerOptions,
 } from '../notification-rule-form.util';
 
 @Component({
@@ -74,8 +74,8 @@ export class NotificationRuleEditComponent
       channel: [null, [Validators.required]],                                                  // R-14-02-4
       isActive: [true],                                                                        // R-14-02-10 · bật sẵn CHỈ khi Thêm
       templateId: [null, [Validators.required]],                                               // R-14-02-5
-      leadOffset: [null, [(c: AbstractControl) => leadError(this.timing, c.value)]],           // R-14-02-7
-      sendAtTime: [null, [(c: AbstractControl) => sendAtError(this.timing, c.value)]],         // R-14-02-8
+      leadOffset: [null, [(c: AbstractControl) => leadRequired(this.timing, c.value), (c: AbstractControl) => leadError(this.timing, c.value)]],       // R-14-02-7 · khoá `required` mang câu của đặc tả ⇒ lõi vẽ dấu * (ô khoá không có)
+      sendAtTime: [null, [(c: AbstractControl) => sendAtRequired(this.timing, c.value), (c: AbstractControl) => sendAtError(this.timing, c.value)]],   // R-14-02-8
     });
     this.destroyRef.onDestroy(() => (this.closed = true));
     this.form.get('triggerCode')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onTriggerChanged(v));
@@ -167,7 +167,7 @@ export class NotificationRuleEditComponent
     this.applyLock('sendAtTime', this.timing.sendAtLocked);
     if (this.controlOptions) {
       this.controlOptions.leadOffset.label = `notification-rule.${this.timing.leadLocked ? 'leadOffset' : leadLabelKey(this.timing.leadUnit)}`;
-      this.controlOptions.sendAtTime.label = `notification-rule.${this.timing.sendAtLocked ? 'sendAtTime' : 'sendAtTimeRequired'}`;
+      this.controlOptions.sendAtTime.label = 'notification-rule.sendAtTime';
     }
     this.cdr.markForCheck();
   }

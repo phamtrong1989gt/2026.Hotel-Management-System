@@ -1,15 +1,17 @@
-<!-- notification-rule-edit.component.html — M2 «Hộp thêm / sửa quy tắc» (screens.yaml NotificationRuleForm: dialog-lg, HAI nhóm «Áp dụng cho» / «Mẫu và thời điểm»). UI/UX HOÃN (A-102): bản cơ bản theo ux/kinds/form-dialog, KHÔNG CSS riêng.
+<!-- notification-rule-edit.component.html — M2 «Hộp thêm / sửa quy tắc» (screens.yaml NotificationRuleForm: dialog-lg, BA nhóm «Áp dụng cho» (Sự kiện | Kênh | Mẫu một hàng 3 cột) / «Thời điểm gửi» / «Tuỳ chọn khác» (công tắc); dev duyệt UI/UX đợt 5, 2026-12-09: heading chuẩn, dấu * do lõi vẽ). KHÔNG CSS riêng.
      Lỗi máy chủ theo trường (khoá `server`) do ô chọn LÕI tự hiện dưới ô (ui/forms 1.20.0) — KHÔNG chiếu tay (UL34). Câu «chưa có mẫu phù hợp» là TRẠNG THÁI danh sách mẫu, không phải lỗi kiểm dữ liệu. Số nhắc / Giờ gửi LUÔN hiện, khoá + ghi chú khi loại không dùng. Footer: Đóng · Xoá (khi sửa) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (luật UL22, coder 2026-11-30; thay quyết định cũ «không Lưu và thêm mới»). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="rule" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     @if (hotelChanged) {
+      <!-- NOFIELD-OK: khách sạn đang làm việc đã đổi giữa lúc mở hộp — điều kiện của cả hộp, không thuộc ô nhập nào -->
       <div class="g-note g-note--error">
         <mat-icon>swap_horiz</mat-icon>
         <div class="g-note__body"><span>{{ 'notification-rule.error.hotelChanged' | translate }}</span></div>
       </div>
     }
     @if (staleMessage) {
+      <!-- NOFIELD-OK: bản ghi đã bị người khác đổi sau lúc mở hộp (khoá lạc quan) — thuộc cả bản ghi, không thuộc ô nhập nào -->
       <div class="g-note g-note--error">
         <mat-icon>sync_problem</mat-icon>
         <div class="g-note__body">
@@ -19,6 +21,7 @@
       </div>
     }
     @if (isEdit && !detailLoaded && !isProcess.initData) {
+      <!-- NOFIELD-OK: không nạp được chi tiết bản ghi để sửa — trạng thái tải của cả hộp, không thuộc ô nhập nào -->
       <div class="g-note g-note--error">
         <mat-icon>cloud_off</mat-icon>
         <div class="g-note__body">
@@ -29,15 +32,9 @@
     }
     <section class="g-fg">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">rule</mat-icon><span>{{ 'notification-rule.sectionApply' | translate }}</span></h3>
-      <div class="g-form-row">
+      <div class="g-form-row g-form-row--3">
         <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
         <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
-        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
-      </div>
-    </section>
-    <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">description</mat-icon><span>{{ 'notification-rule.sectionTemplate' | translate }}</span></h3>
-      <div class="g-form-row g-form-row--1">
         <div class="g-field">
           <ct-field type="select" [options]="controlOptions.templateId" [dataSource]="templateList" [optionFormat]="'{name}'" />
           @if (noTemplate) {
@@ -45,6 +42,9 @@
           }
         </div>
       </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'notification-rule.sectionTiming' | translate }}</span></h3>
       <div class="g-form-row">
         <div class="g-field">
           <ct-field type="number" [options]="controlOptions.leadOffset" />
@@ -58,6 +58,12 @@
             <p class="g-field__note">{{ 'notification-rule.note.sendAtLocked' | translate }}</p>
           }
         </div>
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'notification-rule.sectionOther' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
       </div>
     </section>
   </form>

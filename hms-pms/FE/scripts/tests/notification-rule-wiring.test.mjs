@@ -66,8 +66,8 @@ test('vi và en cùng khoá lá, cùng tham số; mọi khoá mã màn dùng đ�
     const found = a[key] !== undefined || Object.keys(a).some((k) => k.startsWith(`${key}.`));
     assert.ok(found, `thiếu khoá i18n ${key}`);
   }
-  // nhãn ô động: `notification-rule.${...}` ghép từ leadOffset / leadOffsetDay / leadOffsetMinute / sendAtTime / sendAtTimeRequired
-  for (const key of ['leadOffset', 'leadOffsetDay', 'leadOffsetMinute', 'sendAtTime', 'sendAtTimeRequired', 'confirm.warnings.title', 'confirm.warningsBulk.title', 'confirm.delete.title']) assert.ok(a[`notification-rule.${key}`], key);
+  // nhãn ô động: `notification-rule.${...}` ghép từ leadOffset / leadOffsetDay / leadOffsetMinute / sendAtTime
+  for (const key of ['leadOffset', 'leadOffsetDay', 'leadOffsetMinute', 'sendAtTime', 'confirm.warnings.title', 'confirm.warningsBulk.title', 'confirm.delete.title']) assert.ok(a[`notification-rule.${key}`], key);
   assert.deepEqual(params(a['notification-rule.confirm.delete.title']), ['channel', 'trigger']);
   assert.deepEqual(params(a['notification-rule.chipAria']), ['count', 'label']);
 });

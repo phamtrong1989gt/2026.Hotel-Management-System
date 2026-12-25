@@ -77,13 +77,26 @@ export function leadText(unit: number | null | undefined, value: number | null |
   return unit === LEAD_UNIT.day ? `${value} ${labels.day}` : unit === LEAD_UNIT.minute ? `${value} ${labels.minute}` : String(value);
 }
 
+/** Khoá câu lỗi của ô Số nhắc theo đơn vị + khoảng của loại (một câu cho cả trống lẫn ngoài khoảng). */
+function leadMessageKey(rule: TimingRule): string {
+  return rule.leadUnit === LEAD_UNIT.day ? 'notification-rule.error.leadDay' : rule.leadMax === 720 ? 'notification-rule.error.leadCheckOut' : 'notification-rule.error.leadHold';
+}
+
 /** Lỗi ô Số nhắc: bắt buộc và trong khoảng của loại; loại không dùng ⇒ ô khoá nên không có lỗi. Câu lỗi lấy ở i18n theo đơn vị + khoảng. */
 export function leadError(rule: TimingRule, value: unknown): { leadInvalid: { messageKey: string } } | null {
   if (rule.leadLocked) return null;
   const n = numberOrNull(value);
   if (n !== null && Number.isInteger(n) && n >= rule.leadMin && n <= rule.leadMax) return null;
-  const key = rule.leadUnit === LEAD_UNIT.day ? 'notification-rule.error.leadDay' : rule.leadMax === 720 ? 'notification-rule.error.leadCheckOut' : 'notification-rule.error.leadHold';
-  return { leadInvalid: { messageKey: key } };
+  return { leadInvalid: { messageKey: leadMessageKey(rule) } };
+}
+
+/**
+ * Ô Số nhắc trống ⇒ lỗi `required` mang CÂU của đặc tả (cùng khoá với `leadError`): lõi suy dấu * của nhãn từ khoá `required` (UI/UX đợt 5 — không gõ « *» vào nhãn).
+ * Loại không dùng ô ⇒ null nên ô khoá không có dấu *. Không tác dụng phụ.
+ */
+export function leadRequired(rule: TimingRule, value: unknown): { required: { messageKey: string } } | null {
+  if (rule.leadLocked) return null;
+  return numberOrNull(value) === null ? { required: { messageKey: leadMessageKey(rule) } } : null;
 }
 
 /** Giờ gửi hợp lệ: HH:mm (giờ 00–23, phút 00–59, không giây). */
@@ -95,6 +108,12 @@ export function isSendAt(value: unknown): boolean {
 export function sendAtError(rule: TimingRule, value: unknown): { sendAtInvalid: { messageKey: string } } | null {
   if (rule.sendAtLocked) return null;
   return isSendAt(value) ? null : { sendAtInvalid: { messageKey: 'notification-rule.error.sendAt' } };
+}
+
+/** Ô Giờ gửi trống ⇒ lỗi `required` mang câu của đặc tả (như `leadRequired`); loại không dùng ô ⇒ null. Không tác dụng phụ. */
+export function sendAtRequired(rule: TimingRule, value: unknown): { required: { messageKey: string } } | null {
+  if (rule.sendAtLocked) return null;
+  return value === null || value === undefined || String(value).trim() === '' ? { required: { messageKey: 'notification-rule.error.sendAt' } } : null;
 }
 
 /** Giờ gửi chuẩn HH:mm từ ô giờ của khung (có thể trả «09:00:00») — không đọc được ⇒ null. */
