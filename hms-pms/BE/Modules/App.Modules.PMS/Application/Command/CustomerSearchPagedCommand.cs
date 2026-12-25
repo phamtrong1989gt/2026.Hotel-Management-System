@@ -16,9 +16,55 @@ public class CustomerSearchPagedCommand : BaseSearchPagedCommand
     [SearchIgnore]
     public int? HotelId { get; set; }
 
-    /// <summary>Ô tìm nhanh ở cột Họ tên: khớp họ tên, email, điện thoại chuẩn hoá, số giấy tờ (R-03-03-40).</summary>
+    // Mỗi cột một ô lọc (dev 2026-12-10): bốn tham số «…Keyword» lọc ĐÚNG cột của mình (khớp đã chuẩn hoá) và ghép VÀ với nhau; tìm gộp là <see cref="Keyword"/>.
+    // Bốn thuộc tính trùng tên cột phía dưới chỉ để «Bộ lọc nâng cao» của lõi nhận ra trường (so đúng chữ đang lưu) — ô lọc cột không dùng.
+
+    /// <summary>Ô lọc cột Khách: chỉ khớp họ tên (không phân biệt hoa thường và dấu).</summary>
     [SearchIgnore]
-    public string FullName { get; set; } = string.Empty;
+    public string? NameKeyword { get; set; }
+
+    /// <summary>Ô lọc cột Điện thoại: khớp chứa sau khi chuẩn hoá cả hai vế (<c>+84</c> = <c>0</c>, bỏ ký tự phân cách).</summary>
+    [SearchIgnore]
+    public string? PhoneKeyword { get; set; }
+
+    /// <summary>Ô lọc cột Email: khớp chứa, không phân biệt hoa thường.</summary>
+    [SearchIgnore]
+    public string? EmailKeyword { get; set; }
+
+    /// <summary>Ô lọc cột Số giấy tờ: từ 4 ký tự khớp chứa, dưới 4 khớp đủ (sau chuẩn hoá).</summary>
+    [SearchIgnore]
+    public string? CardKeyword { get; set; }
+
+    /// <summary>Họ tên — trường của bộ lọc nâng cao.</summary>
+    public string? FullName { get; set; }
+
+    /// <summary>Số giấy tờ — trường của bộ lọc nâng cao.</summary>
+    public string? IdentificationCard { get; set; }
+
+    /// <summary>Điện thoại — trường của bộ lọc nâng cao.</summary>
+    public string? Phone { get; set; }
+
+    /// <summary>Email — trường của bộ lọc nâng cao.</summary>
+    public string? Email { get; set; }
+
+    /// <summary>Địa chỉ — trường của bộ lọc nâng cao.</summary>
+    public string? Address { get; set; }
+
+    /// <summary>Ghi chú — trường của bộ lọc nâng cao.</summary>
+    public string? Note { get; set; }
+
+    /// <summary>Ngày sinh — trường của bộ lọc nâng cao.</summary>
+    public DateTime? Birthday { get; set; }
+
+    /// <summary>Ngày tạo — trường của bộ lọc nâng cao.</summary>
+    public DateTime? CreatedDate { get; set; }
+
+    /// <summary>Ngày sửa — trường của bộ lọc nâng cao.</summary>
+    public DateTime? UpdatedDate { get; set; }
+
+    /// <summary>Tìm gộp một chuỗi ở họ tên, email, điện thoại, số giấy tờ (R-03-03-40) — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (F-03-07).</summary>
+    [SearchIgnore]
+    public string? Keyword { get; set; }
 
     /// <summary>Nhân viên chăm sóc.</summary>
     public int? CareStaffId { get; set; }

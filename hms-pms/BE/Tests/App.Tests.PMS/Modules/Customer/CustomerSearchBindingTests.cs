@@ -52,10 +52,22 @@ public sealed class CustomerSearchBindingTests
     [Fact]
     public async Task QuocTich_DauPhay_QuaController()
     {
-        var (model, state) = await BindAsync("?nationalityId=1,2&fullName=an&pageIndex=2&pageSize=20");
+        var (model, state) = await BindAsync("?nationalityId=1,2&nameKeyword=an&pageIndex=2&pageSize=20");
         state.IsValid.Should().BeTrue("«1,2» là danh sách — binder mặc định đọc thành một số sai ⇒ 400");
         model!.NationalityId.Should().Equal(1, 2);
-        (model.FullName, model.PageIndex, model.PageSize).Should().Be(("an", 2, 20));
+        (model.NameKeyword, model.PageIndex, model.PageSize).Should().Be(("an", 2, 20));
+    }
+
+    [Fact]
+    public async Task OLocTungCot_BinderNhanDuThamSo_VangThiKhongLoc()
+    {
+        var (model, state) = await BindAsync("?phoneKeyword=0901&emailKeyword=a%40b&cardKeyword=B12&keyword=an");
+        state.IsValid.Should().BeTrue();
+        (model!.PhoneKeyword, model.EmailKeyword, model.CardKeyword, model.Keyword).Should().Be(("0901", "a@b", "B12", "an"));
+
+        var (absent, state2) = await BindAsync("?pageIndex=1&nameKeyword=&phoneKeyword=&emailKeyword=&cardKeyword=");
+        state2.IsValid.Should().BeTrue("ô lọc trống không được thành lỗi bắt buộc");
+        (absent!.PhoneKeyword, absent.EmailKeyword, absent.CardKeyword, absent.Keyword).Should().Be((null, null, null, null));
     }
 
     [Fact]

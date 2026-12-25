@@ -62,7 +62,12 @@ root:
   search:
     filters:
       - { field: HotelId }
-      - { field: FullName, mode: contains, orFields: [Email, Phone, IdentificationCard] }
+      # Ô lọc cột (dev 2026-12-10): mỗi tham số lọc đúng một cột, khớp đã chuẩn hoá — điều kiện viết tay (CustomerListFilter, SearchIgnore). Keyword = tìm gộp (R-03-03-40) của hộp Gộp khách.
+      - { field: NameKeyword, mode: contains }
+      - { field: PhoneKeyword, mode: contains }
+      - { field: EmailKeyword, mode: contains }
+      - { field: CardKeyword, mode: contains }
+      - { field: Keyword, mode: contains, orFields: [FullName, Email, Phone, IdentificationCard] }
       - { field: CareStaffId }
       - { field: GuestClassId, multiValue: false }
       - { field: NationalityId, mode: in, multiValue: true }
@@ -71,6 +76,10 @@ root:
       - { field: ConsentSms }
       # Đợt 2 (A-121): ô tìm «hồ sơ còn lại» của hộp Gộp khách chỉ lấy khách chưa ẩn danh hoá, chưa bị gộp (R-03-07-2/4) — cờ lọc tuỳ chọn, SearchIgnore, điều kiện tay [AI-PROPOSED]
       - { field: ExcludeReadOnly }
+    # «Bộ lọc nâng cao» của lõi (dev 2026-12-11): thêm các trường dưới (so đúng chữ đang lưu) ngoài Nhân viên chăm sóc · Quốc tịch · Giới tính.
+    advancedFields: [FullName, IdentificationCard, Phone, Email, Address, Note, Birthday, CreatedDate, UpdatedDate]
+    advancedExclude:
+      - { field: IdentificationType, reason: "R-03-03-41: danh sách không lọc loại giấy tờ" }
     defaultSort:
       - { field: Id, direction: desc, order: 1 }
     sortableFields: [Id, FullName, Sex, Phone, Email, Birthday, NationalityId, GuestClassId, CreatedDate, UpdatedDate]

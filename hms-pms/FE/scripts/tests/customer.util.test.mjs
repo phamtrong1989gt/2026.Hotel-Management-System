@@ -119,14 +119,16 @@ test('Điện thoại (R-03-03-11/12): ba cách viết cùng một số chữ s�
   assert.equal(u.phoneWarningCount('  '), null);
 });
 
-test('Gợi ý đầu số (R-03-03-13): chỉ khi ô trống và quốc tịch có đầu số', () => {
-  const list = [{ id: 1, prefixPhone: '84' }, { id: 2, prefixPhone: '+1' }, { id: 3, prefixPhone: '' }];
-  assert.equal(u.prefixHint(list, 1, ''), '+84');
-  assert.equal(u.prefixHint(list, 2, null), '+1');
-  assert.equal(u.prefixHint(list, 1, '09'), '', 'đã nhập thì không gợi ý');
-  assert.equal(u.prefixHint(list, 3, ''), '');
-  assert.equal(u.prefixHint(null, 1, ''), '');
+test('Bề rộng hai cột nhận phần dư (Họ tên, Email): màn rộng chia đôi phần dư, màn hẹp giữ bề rộng gốc', () => {
+  assert.equal(u.wideColumnWidth(185, 1920), '335px');
+  assert.equal(u.wideColumnWidth(200, 1920), '350px');
+  assert.equal(u.wideColumnWidth(185, 1366), '185px');
+  assert.equal(u.wideColumnWidth(200, 800), '200px');
+});
+
+test('Tên mục danh mục theo id: 0 của enum hợp lệ', () => {
   assert.equal(u.categoryNameOf([{ id: 0, name: 'Không' }], 0), 'Không', 'id 0 của enum hợp lệ');
+  assert.equal(u.categoryNameOf(null, 1), '');
 });
 
 test('Email (R-03-03-14/15): sai dạng chặn khi ĐỔI; email cũ sai giữ nguyên thì lưu được và có cảnh báo', () => {
@@ -217,12 +219,13 @@ test('Lựa chọn ở hộp trùng: dòng chặn thì không bao giờ xác nh�
 
 test('«Dùng hồ sơ này»: tìm theo điện thoại khi trùng điện thoại, theo số giấy tờ khi trùng giấy tờ; bỏ mọi bộ lọc', () => {
   const row = { phone: '0000', identificationCard: 'AB1', fullName: 'Khách Thử' };
-  assert.equal(u.existingSearchKey({ ...row, matchType: 2 }), '0000');
-  assert.equal(u.existingSearchKey({ ...row, matchType: 0 }), 'AB1');
-  assert.equal(u.existingSearchKey({ ...row, matchType: 1 }), 'AB1');
-  assert.equal(u.existingSearchKey({ matchType: 0, phone: null, identificationCard: null, fullName: 'Khách Thử' }), 'Khách Thử');
-  assert.deepEqual(u.paramsForExisting({ pageIndex: 4, pageSize: 30, sortby: 'phone', hotelId: 9, nationalityId: [1], consentSms: 'true' }, 'AB1', 50), { pageIndex: 1, pageSize: 30, fullName: 'AB1', sortby: 'phone' });
-  assert.equal(u.paramsForExisting({}, 'x', 50).pageSize, 50);
+  assert.deepEqual(u.existingSearchOf({ ...row, matchType: 2 }), { name: 'phoneKeyword', value: '0000' });
+  assert.deepEqual(u.existingSearchOf({ ...row, matchType: 0 }), { name: 'cardKeyword', value: 'AB1' });
+  assert.deepEqual(u.existingSearchOf({ ...row, matchType: 1 }), { name: 'cardKeyword', value: 'AB1' });
+  assert.deepEqual(u.existingSearchOf({ ...row, matchType: 0, identificationCard: null }), { name: 'phoneKeyword', value: '0000' });
+  assert.deepEqual(u.existingSearchOf({ matchType: 0, phone: null, identificationCard: null, fullName: 'Khách Thử' }), { name: 'nameKeyword', value: 'Khách Thử' });
+  assert.deepEqual(u.paramsForExisting({ pageIndex: 4, pageSize: 30, sortby: 'phone', hotelId: 9, nationalityId: [1], consentSms: 'true', nameKeyword: 'cũ' }, { name: 'cardKeyword', value: 'AB1' }, 50), { pageIndex: 1, pageSize: 30, cardKeyword: 'AB1', sortby: 'phone' });
+  assert.equal(u.paramsForExisting({}, { name: 'phoneKeyword', value: 'x' }, 50).pageSize, 50);
   assert.equal(u.hasFailedConsent({ consentFailedChannels: [1] }), true);
   for (const p of [null, {}, { consentFailedChannels: [] }]) assert.equal(u.hasFailedConsent(p), false);
 });

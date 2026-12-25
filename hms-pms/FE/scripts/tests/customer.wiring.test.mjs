@@ -8,7 +8,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 
@@ -57,15 +58,21 @@ const tsKeys = (text, name) => {
 };
 
 test('Cột theo screens.yaml: thứ tự, cột ẩn, ô lọc; cỡ trang 50; ô chọn dòng', () => {
-  const keys = ['hotelName', 'fullName', 'identificationType', 'phone', 'email', 'nationalityId', 'consentEmail', 'consentSms', 'sex', 'birthday', 'guestClassId', 'careStaffName', 'createdDate', 'updatedDate'];
+  const keys = ['fullName', 'identificationCard', 'phone', 'email', 'consentEmail', 'consentSms', 'nationalityId', 'guestClassId', 'identificationType', 'sex', 'birthday', 'careStaffName', 'createdDate', 'updatedDate'];
   const order = ['colSelect()', 'colStt()', ...keys.map((k) => `col('${k}'`), 'colAction()'].map((x) => list.indexOf(x));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
   for (const k of keys) {
     const line = list.split('\n').find((l) => l.includes(`col('${k}'`));
-    assert.equal(/hidden: true/.test(line), ['consentSms', 'sex', 'birthday', 'guestClassId', 'careStaffName', 'createdDate', 'updatedDate'].includes(k), `ẩn / hiện: ${k}`);
-    assert.equal(/find:/.test(line), ['hotelName', 'fullName', 'nationalityId', 'consentEmail', 'consentSms', 'sex', 'guestClassId', 'careStaffName'].includes(k), `ô lọc: ${k}`);
+    assert.equal(/hidden: true/.test(line), ['identificationType', 'sex', 'birthday', 'careStaffName', 'createdDate', 'updatedDate'].includes(k), `ẩn / hiện: ${k}`);
+    assert.equal(/find:/.test(line), ['fullName', 'identificationCard', 'phone', 'email', 'nationalityId', 'guestClassId', 'consentEmail', 'consentSms', 'sex', 'careStaffName'].includes(k), `ô lọc: ${k}`);
   }
-  assert.match(list, /col\('hotelName', \{[^}]*find: findSelectApi\(CUSTOMER_HOTEL_FILTER_API, \{ param: CUSTOMER_HOTEL_PARAM \}\)/);
+  // Màn rộng: phần dư chia cho Họ tên và Email; tổng bề rộng gốc phải khớp hằng dùng để tính (lệch ⇒ cột nút giãn).
+  const lineOf = (k) => list.split('\n').find((l) => l.includes(`col('${k}'`));
+  for (const [k, base] of [['fullName', 185], ['email', 200]]) assert.match(lineOf(k), new RegExp(`width: wideColumnWidth\\(${base}, window\\.innerWidth\\)`));
+  const shown = keys.slice(0, 8).map((k) => Number(/width: (?:'(\d+)px'|wideColumnWidth\((\d+),)/.exec(lineOf(k)).slice(1).find(Boolean)));
+  const selectSttAction = 44 + 50 + 82;
+  assert.equal(shown.reduce((a, b) => a + b, 0) + selectSttAction + 292, Number(/CUSTOMER_LIST_FIXED_WIDTH = (\d+);/.exec(util)[1]));
+  assert.ok(!/col\('hotelName'|CUSTOMER_HOTEL_FILTER_API/.test(list + model), 'một vai trò = một khách sạn: không cột / ô lọc Khách sạn');
   assert.match(list, /col\('nationalityId',[^\n]*findSelect\(CUSTOMER_CATEGORY\.nationality, \{ multi: true \}\)/);
   assert.match(list, /col\('careStaffName',[^\n]*param: 'careStaffId', label: 'displayName'/);
   assert.match(list, /col\('guestClassId',[^\n]*cell: cellText\(\), find: findNumber\(\)/);   // danh mục theo khách sạn (A-97): không cellCategory / findSelect
@@ -73,11 +80,11 @@ test('Cột theo screens.yaml: thứ tự, cột ẩn, ô lọc; cỡ trang 50; 
   assert.match(model, /CUSTOMER_PAGE_SIZE = 50;/);
 });
 
-test('DEV CHỐT: chỉ «Xuất đã chọn» ở hàng loạt; không xoá hàng loạt / chip; Ẩn danh hoá / Sao chép / Gộp CHỈ qua hộp đợt 2 (A-121 — customer-ops.test.mjs)', () => {
+test('DEV CHỐT: chỉ «Xuất đã chọn» ở hàng loạt; không xoá hàng loạt; Ẩn danh hoá / Sao chép / Gộp CHỈ qua hộp đợt 2 (A-121 — customer-ops.test.mjs)', () => {
   const bulk = bodyOf(list, 'get bulkActions\\(\\)');
   assert.match(bulk, /return \[\{ \.\.\.exportSelectedBulk\(\(\) => this\.exportChecked\(\), this\.roleKey\.Export\), disabled: this\.readOnly \}\];/);
   for (const text of [list, listHtml, edit, editHtml, service]) {
-    assert.doesNotMatch(text, /deleteBulk|bulkDelete|batchDelete|initStatusChips|g-status-chips|deleteRow/i);
+    assert.doesNotMatch(text, /deleteBulk|bulkDelete|batchDelete|deleteRow/i);
   }
   // Đợt 1 (hộp khách, service đợt 1) KHÔNG gọi endpoint đợt 2; màn danh sách chỉ MỞ HỘP (không gọi API ghi đợt 2 trực tiếp).
   for (const text of [listHtml, edit, editHtml, service]) assert.doesNotMatch(text, /\/Anonymize|\/Merge|\/Copy|\/PreviewCopy|\/CheckMerge|\/CheckAnonymize/i);
@@ -86,39 +93,44 @@ test('DEV CHỐT: chỉ «Xuất đã chọn» ở hàng loạt; không xoá hà
 
 test('Lesson #1: hàng lọc của lõi dựng khoá `<cột>_find` và `#findTpl` so ĐÚNG khoá đó; ô lưới so khoá không hậu tố; template được gắn', () => {
   assert.match(kit('platform', 'ui', 'base', 'base-main-module.component.ts'), /key: c\.key \+ '_find'/);
-  for (const k of ['fullName', 'consentEmail']) {
-    assert.ok(listHtml.includes(`col.key === '${k}_find'`), `ô lọc ${k}`);
-    assert.ok(listHtml.includes(`col.key === '${k}'`), `ô lưới ${k}`);
-  }
+  for (const k of ['fullName', 'identificationCard', 'consentEmail']) assert.ok(listHtml.includes(`col.key === '${k}'`), `ô lưới ${k}`);
+  assert.ok(listHtml.includes("col.key === 'guestClassId_find'"), 'ô lọc guestClassId');
   assert.match(listHtml, /\[content\]="cellTpl"/);
   assert.match(listHtml, /\[headerFind\]="findTpl"/);
-  assert.match(listHtml, /<ct-textbox autocomplete="off" \[ngModel\]="params\['fullName'\]" \(ngModelChange\)="onNameSearchInput\(\$event\)" \(enter\)="onNameSearchEnter\(\)"/);
-  assert.match(listHtml, /setFindParam\('consentEmail', \$event\)/);
-  assert.match(listHtml, /setFindParam\('consentSms', \$event\)/);
-  // Hàng lọc tự vẽ phải đọc `find.param` (hotelName ⇒ hotelId, careStaffName ⇒ careStaffId) — `getParamKey` của lớp nền KHÔNG đọc nó.
+  // MỖI CỘT MỘT Ô (dev 2026-12-10): bốn ô chữ ghi đúng tham số của cột, không còn ô tìm gộp.
+  assert.match(listHtml, /@if \(isTextFilter\(findKey\(col\)\)\) \{\s*<ct-textbox autocomplete="off" \[ngModel\]="params\[findKey\(col\)\]" \(ngModelChange\)="onTextSearchInput\(findKey\(col\), \$event\)" \(enter\)="onTextSearchEnter\(\)"/);
+  assert.match(model, /CUSTOMER_TEXT_FILTERS: readonly string\[\] = \['nameKeyword', 'cardKeyword', 'phoneKeyword', 'emailKeyword'\];/);
+  const search = csProps(be('Application', 'Command', 'CustomerSearchPagedCommand.cs'));
+  for (const p of ['nameKeyword', 'cardKeyword', 'phoneKeyword', 'emailKeyword']) assert.ok(search.includes(p), `máy chủ thiếu tham số lọc ${p}`);
+  for (const [column, p] of [['fullName', 'nameKeyword'], ['identificationCard', 'cardKeyword'], ['phone', 'phoneKeyword'], ['email', 'emailKeyword']]) {
+    assert.ok(list.split('\n').find((l) => l.includes(`col('${column}'`)).includes(`param: '${p}'`), `ô lọc cột ${column} ghi tham số ${p}`);
+  }
+  // Hàng lọc tự vẽ phải đọc `find.param` (careStaffName ⇒ careStaffId) — `getParamKey` của lớp nền KHÔNG đọc nó.
   assert.match(listHtml, /<g-cell-find \[col\]="col" \[type\]="col\.find_type" \[value\]="params\[findKey\(col\)\]" \(valueChange\)="setFindParam\(findKey\(col\), \$event\)" \[search\]="runSearch"\s*\[params\]="params" \[paramKey\]="findKey\(col\)">/);
   assert.doesNotMatch(listHtml, /getParamKey/);
   assert.match(bodyOf(list, 'findKey\\(col: any\\)'), /return findParamKeyOf\(col\);/);
   assert.match(bodyOf(list, 'setFindParam\\(name: string, value: unknown\\)'), /\(this\.params as any\)\[name\] = value;/);
   assert.match(listHtml, /<g-cell \[col\]="col" \[value\]="element\[col\.field \?\? col\.key\]"/);
-  assert.match(listHtml, /\{\{ element\.listName \}\}[\s\S]*?\{\{ cardOf\(element\) \}\}/);
+  assert.match(listHtml, /\{\{ element\.listName \}\}/);
+  assert.match(listHtml, /\{\{ cardOf\(element\) \}\}/);
 });
 
 test('Hạng khách theo khách sạn (A-97, R-03-03-16): ô lưới hiện tên máy chủ trả, ô lọc / ô chọn nạp qua API theo khách sạn, không đọc categoryData', () => {
   assert.match(listHtml, /col\.key === 'guestClassId'\) \{\s*<g-cell \[col\]="col" \[value\]="element\.guestClassName"/);
-  assert.match(listHtml, /col\.key === 'guestClassId_find'\) \{\s*<ct-select-for-storage \[dataSource\]="guestClassOptions" valueField="id" nameField="name" \[ngModel\]="params\['guestClassId'\]" \(ngModelChange\)="setFindParam\('guestClassId', \$event\)" \(enter\)="runSearch\(\)"/);
+  assert.match(listHtml, /col\.key === 'guestClassId_find'\) \{\s*<ct-select-for-storage class="input-sm mb-0" \[dataSource\]="guestClassOptions" valueField="id" nameField="name" \[ngModel\]="guestClassFilter" \(ngModelChange\)="setFindParam\('guestClassId', \$event\)" \(enter\)="runSearch\(\)"/);
   for (const text of [list, listHtml, edit, editHtml, model]) assert.doesNotMatch(text, /guestClasses'|CUSTOMER_CATEGORY\.guestClass|categoryData[^\n]*guestClass/);
   // Danh sách: nạp theo khách sạn đang chọn ở MỌI lượt tải (một lần mỗi khách sạn — bộ nạp); đổi khách sạn ⇒ bỏ giá trị lọc cũ; làm mới tài khoản / «Tải lại tất cả» ⇒ applyGuestClassContext.
   assert.match(bodyOf(list, 'override searchPageApi\\(\\)'), /return EMPTY;\s*this\.loadGuestClasses\(\);/);
   assert.match(bodyOf(list, 'setFindParam\\(name: string, value: unknown\\)'), /name === CUSTOMER_HOTEL_PARAM && this\.guestClassHotel !== hotelBefore\) \{\s*delete \(this\.params as any\)\['guestClassId'\];\s*this\.loadGuestClasses\(\);/);
   const context = bodyOf(list, 'protected override onContextChanged\\(change: ContextChange\\)');
-  assert.match(context, /const reloadGuestClasses = applyGuestClassContext\(change, this\.params as unknown as Record<string, unknown>, this\.guestClassLoader\);\s*if \(change\.kind === 'account'\)/);
+  assert.match(context, /const reloadGuestClasses = applyGuestClassContext\(change, this\.params as unknown as Record<string, unknown>, this\.guestClassLoader\);\s*if \(reloadGuestClasses\) this\.initGuestClassChips\(\);\s*if \(change\.kind === 'account'\)/);
   assert.match(context, /\} else if \(reloadGuestClasses\) \{\s*this\.loadGuestClasses\(\);/);
   const listLoad = bodyOf(list, 'private loadGuestClasses\\(\\)');
-  assert.match(listLoad, /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\s*this\.guestClassLoader\.load\(this\.guestClassHotel\);/);
+  assert.match(listLoad, /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\s*const hotel = this\.guestClassHotel;\s*if \(this\.chipsHotel !== undefined && this\.chipsHotel !== hotel\) this\.initGuestClassChips\(\);[^\n]*\n\s*this\.chipsHotel = hotel;\s*this\.guestClassLoader\.load\(hotel\);/);
   // Cả hai bộ nạp: gọi đúng API, phản hồi lạ / lỗi ⇒ done(null).
   const fetch = /createGuestClassLoader\(\s*\(hotelId, done\) => this\.service\.searchGuestClasses\(hotelId\)\.pipe\([^\n]*\)\.subscribe\(\{\s*next: \(res\) => done\(this\.responseAdapter\.mutation\(res\)\.ok \? guestClassOptionsOf\(this\.responseAdapter\.payload<unknown>\(res\)\) : null\),\s*error: \(\) => done\(null\),/;
-  assert.match(list, fetch);
+  assert.match(list, /\(hotelId, done\) => \{\s*this\.guestClassPending\.next\(this\.guestClassPending\.value \+ 1\);\s*return this\.service\.searchGuestClasses\(hotelId\)\.pipe\(/);
+  assert.match(list, /next: \(res\) => done\(this\.responseAdapter\.mutation\(res\)\.ok \? guestClassOptionsOf\(this\.responseAdapter\.payload<unknown>\(res\)\) : null\),\s*error: \(\) => done\(null\),/);
   assert.match(edit, fetch);
   assert.match(list, /\(options\) => \{ this\.guestClassOptions = options; this\.cdr\.markForCheck\(\); \},/);
   assert.match(edit, /\(options, failed\) => \{ this\.guestClasses = options; this\.guestClassLoadFailed = failed; this\.cdr\.markForCheck\(\); \},/);
@@ -134,14 +146,14 @@ test('Hạng khách theo khách sạn (A-97, R-03-03-16): ô lưới hiện tên
   assert.match(editHtml, /\[note\]="guestClassLoadFailed \? 'customer\.guestClassLoadFailed' : ''"/);
 });
 
-test('Ô tìm nhanh chờ 500 ms: gõ ⇒ ghi fullName + push; Enter ⇒ flush; rời màn / xoá lọc ⇒ huỷ', () => {
-  assert.match(model, /CUSTOMER_NAME_SEARCH_DELAY_MS = 500;/);
-  assert.match(list, /createDebouncer\(CUSTOMER_NAME_SEARCH_DELAY_MS, \(\) => this\.search\(\)\)/);
-  const input = bodyOf(list, 'onNameSearchInput\\(value: unknown\\)');
-  assert.match(input, /\['fullName'\] = value;[\s\S]*this\.nameSearch\.push\(\);/);
-  assert.match(bodyOf(list, 'onNameSearchEnter\\(\\)'), /this\.nameSearch\.flush\(\)/);
-  assert.match(bodyOf(list, 'ngOnDestroy\\(\\)'), /this\.nameSearch\.cancel\(\)/);
-  assert.match(bodyOf(list, 'override setDefaultFind\\(\\)'), /this\.nameSearch\.cancel\(\);\s*super\.setDefaultFind\(\)/);
+test('Ô lọc chữ chờ 500 ms: gõ ⇒ ghi đúng tham số của cột + push; Enter ⇒ flush; rời màn / xoá lọc ⇒ huỷ', () => {
+  assert.match(model, /CUSTOMER_TEXT_SEARCH_DELAY_MS = 500;/);
+  assert.match(list, /createDebouncer\(CUSTOMER_TEXT_SEARCH_DELAY_MS, \(\) => this\.search\(\)\)/);
+  const input = bodyOf(list, 'onTextSearchInput\\(name: string, value: unknown\\)');
+  assert.match(input, /\[name\] = value;[\s\S]*this\.textSearch\.push\(\);/);
+  assert.match(bodyOf(list, 'onTextSearchEnter\\(\\)'), /this\.textSearch\.flush\(\)/);
+  assert.match(bodyOf(list, 'ngOnDestroy\\(\\)'), /this\.textSearch\.cancel\(\)/);
+  assert.match(bodyOf(list, 'override setDefaultFind\\(\\)'), /this\.textSearch\.cancel\(\);\s*super\.setDefaultFind\(\)/);
 });
 
 test('Dữ liệu cá nhân: không đưa tham số lên / đọc từ URL; không console, storage, queryParams; FindDuplicates đi bằng POST', () => {
@@ -159,6 +171,25 @@ test('Dữ liệu cá nhân: không đưa tham số lên / đọc từ URL; khô
   assert.match(service, /findDuplicates\(query: CustomerDuplicateQuery\)[\s\S]*?this\.http\.post<[^\n]*FindDuplicates`, query\)/);
 });
 
+test('Hàng chip hạng khách (dev 2026-12-11): «Tất cả» + hạng đang dùng, đếm qua Customer/Count sau khi tên hạng về', () => {
+  assert.match(bodyOf(list, 'constructor\\(injector: Injector\\)'), /this\.initGuestClassChips\(\);/);
+  const chips = bodyOf(list, 'private initGuestClassChips\\(\\)');
+  assert.match(chips, /\{ param: 'guestClassId' \},\s*\(\) => this\.guestClassOptions\.filter\(\(x\) => x\.status\),/);
+  assert.match(chips, /this\.guestClassPending\.pipe\(filter\(\(pending\) => pending === 0\), take\(1\), switchMap\(\(\) => this\.service\.count\(params\)\)\)/);
+  assert.match(listHtml, /@if \(hasRole\(roleKey\.Index\)\) \{\s*<g-status-chips \[chips\]="statusChipList" \[isActive\]="isStatusChipActive"/);
+});
+
+test('Bộ lọc nâng cao: hai cờ URL chỉ bật khi lớp nền dựng tra cứu, tắt lại trước mọi lượt tìm (dữ liệu cá nhân không lên địa chỉ trang)', () => {
+  assert.match(list, /override isChangeUrl = false;/);
+  assert.match(list, /override isPathToParrams = false;/);
+  assert.match(bodyOf(list, 'override initSettings\\(\\)'), /super\.initSettings\(\);\s*this\.columnConfigs = this\.columnConfigs\.filter\(\(c\) => c\.key !== 'hotelName'\);\s*this\.isChangeUrl = this\.isPathToParrams = true;/);
+  assert.match(list, /override advancedFieldLabels = \{ address: 'customer\.address', note: 'customer\.note' \};/);
+  // Cách làm này dựa vào thứ tự của lớp nền: initSettings → initAdvancedSearch, và lớp nền chỉ dựng tra cứu khi hai cờ bật. Lõi đổi ⇒ bài này đỏ.
+  const base = kit('platform', 'ui', 'base', 'base-main-module.component.ts');
+  assert.match(base, /this\.initSettings\(\);\s*this\.initAdvancedSearch\(\);/);
+  assert.match(base, /if \(!this\.isChangeUrl \|\| !this\.isPathToParrams \|\| !this\.isAutoHeightTable \|\| this\.isStaticData\) return;/);
+});
+
 test('Quyền fail-closed theo mẫu Zone + KHÔNG tự gọi API khi thiếu Index', () => {
   const keys = bodyOf(list, 'override initGetRoleKey\\(\\)');
   assert.match(keys, /super\.initGetRoleKey\(\);/);
@@ -167,7 +198,7 @@ test('Quyền fail-closed theo mẫu Zone + KHÔNG tự gọi API khi thiếu In
   assert.match(bodyOf(list, 'override searchPageApi\\(\\)'), /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return EMPTY;/);
   assert.match(bodyOf(list, 'private loadHotels\\(\\)'), /^\n[^\n]*\n\s*if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\n\s*this\.service\.searchHotels\(\)/);
   assert.doesNotMatch(bodyOf(list, 'constructor\\(injector: Injector\\)'), /loadHotels|this\.service\./, 'constructor chạy trước khi biết quyền');
-  assert.match(bodyOf(list, 'override ngOnInit\\(\\)'), /super\.ngOnInit\(\);\s*this\.loadHotels\(\);/);
+  assert.match(bodyOf(list, 'override ngOnInit\\(\\)'), /super\.ngOnInit\(\);\s*this\.isChangeUrl = this\.isPathToParrams = false;\s*this\.loadHotels\(\);/);
   assert.match(list, /roleKeyOf\(this\.roleContext, 'Partner', 'Edit'\) \?\? '__no-role-Partner-Edit__'/);
   assert.match(list, /roleKeyOf\(this\.roleContext, 'Partner', 'Index'\) \?\? '__no-role-Partner-Index__'/);
 });
@@ -185,13 +216,28 @@ test('Chỉ đọc theo LƯỢT TẢI: nối dây readOnlyReason, chốt khách 
   assert.match(listHtml, /@if \(viewingOtherHotel\) \{[\s\S]*?customer\.readOnlyBanner' \| translate: \{ name: viewedHotelName \}/);
 });
 
+test('Khách sạn khác: chỉ qua menu ⋮ «Sao chép khách từ khách sạn khác» (quyền Copy, có khách sạn nguồn); chọn xong nạp lại danh sách; dải nhãn có nút quay về', () => {
+  assert.match(bodyOf(list, 'get pageActions\\(\\)'), /pageBtn\('domain', this\.translate\.instant\('customer\.pageCopyFromOther'\), \(\) => this\.openCopySource\(\), \{ out: false, role: this\.roleKey\.Copy, show: this\.copySources\.length > 0 \}\)/);
+  assert.match(bodyOf(list, 'get copySources\\(\\)'), /return copySourcesOf\(this\.hotelOptions\);/);
+  const open = bodyOf(list, 'openCopySource\\(\\)');
+  assert.match(open, /if \(!this\.hasRole\(this\.roleKey\.Copy\) \|\| hotels\.length === 0\) return;/);
+  assert.match(open, /super\.openEditDialog\(CustomerCopySourceComponent, null, 'dialog-sm'/);
+  assert.match(open, /if \(hotelId !== null && !this\.destroyed\) this\.viewHotel\(hotelId\);/);
+  assert.match(bodyOf(list, 'viewHotel\\(hotelId: number \\| null\\): void'), /this\.setFindParam\(CUSTOMER_HOTEL_PARAM, hotelId\);\s*this\.search\(\);/);
+  assert.match(bodyOf(list, 'private afterOpsClosed\\(result: unknown\\)'), /this\.viewHotel\(null\);/);
+  assert.match(listHtml, /\(click\)="viewHotel\(null\)">\{\{ 'customer\.backToMine' \| translate \}\}/);
+  assert.match(read('copy-source', 'customer-copy-source.component.ts'), /Validators\.required/);
+  assert.match(read('copy-source', 'customer-copy-source.component.html'), /<ct-field type="select" \[options\]="controlOptions\.sourceHotelId" \[dataSource\]="data\.hotels" valueField="id" nameField="displayName"/);
+});
+
 test('Nút đầu trang / dòng: đúng quyền, khoá khi chỉ đọc; đường ghi / xuất có chốt', () => {
   const page = bodyOf(list, 'get pageActions\\(\\)');
   assert.match(page, /const disabled = this\.readOnly;\s*const why = this\.lockHint;/);
-  for (const [item, role] of [['addBtn(', 'Create'], ['exportBtn(', 'Export'], ['importBtn(', 'Edit']]) {
+  for (const [item, role] of [['addBtn(', 'Create'], ['exportBtn(', 'Export']]) {
     const line = page.split('\n').find((l) => l.includes(item)) ?? '';
     assert.match(line, new RegExp(`this\\.roleKey\\.${role}\\), disabled, tooltip: why`), item);
   }
+  assert.match(page, /importBtn\([^\n]*this\.roleKey\.Edit\), out: false, disabled, tooltip: why/, 'Nhập Excel nằm trong menu ⋮');
   assert.match(page, /this\.historyPageAction,\s*\.\.\.this\.basePageActions/);
   const rows = bodyOf(list, 'get rowActions\\(\\)');
   assert.match(rows, /editRow\([^\n]*this\.roleKey\.Edit\), show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
@@ -206,7 +252,7 @@ test('Nút đầu trang / dòng: đúng quyền, khoá khi chỉ đọc; đườ
   assert.match(open, /if \(!data && \(this\.readOnly \|\| !this\.hasRole\(this\.roleKey\.Create\)\)\) return;/);
   assert.match(open, /screenLocked: data \? this\.rowLocked\(data\) : false/);
   assert.match(open, /\(result\) => this\.afterEditClosed\(result\)/);
-  assert.match(bodyOf(list, 'private afterEditClosed\\(result: unknown\\)'), /paramsForExisting\(this\.params, key, CUSTOMER_PAGE_SIZE\);\s*this\.search\(\);/);
+  assert.match(bodyOf(list, 'private afterEditClosed\\(result: unknown\\)'), /paramsForExisting\(this\.params, existing, CUSTOMER_PAGE_SIZE\);\s*this\.search\(\);/);
   assert.match(listHtml, /\(rowDblClick\)="openEditDialogLocal\(\$event\)"/);
   assert.match(listHtml, /hasRole\(roleKey\.Create\) && !readOnly \? 'customer\.emptyAdd' : ''/);
 });
@@ -219,8 +265,8 @@ test('Hộp khách: nạp theo khách sạn của bản ghi, khoá khi không n�
   assert.match(bodyOf(edit, 'get isViewOnly\\(\\)'), /return this\.isEditing && \(this\.lockKey !== '' \|\| this\.detailState !== 'ready'\);/);
   assert.match(bodyOf(edit, 'get lockKey\\(\\)'), /recordLock\(this\.data\.dto, this\.data\.screenLocked === true\)/);
   assert.match(bodyOf(edit, 'private applyViewLock\\(\\)'), /this\.form\.disable\([\s\S]*this\.syncIdType\(\);\s*this\.controlOptions = this\.appCommon\.getAllControlOptions/);
-  assert.match(editHtml, /<g-dialog-footer [^>]*\[readonly\]="isViewOnly"/);
-  assert.match(editHtml, /\[roleDelete\]="isViewOnly \? '' : data\.roleKey\.Delete"/);
+  assert.match(editHtml, /<g-dialog-footer [^>]*\[readonly\]="isFooterReadonly"/);   // dev 2026-12-24 (S6): chân hộp chỉ khoá khi KHÔNG phải đang nạp (đang nạp: vẽ đủ nút, lõi khoá Lưu)
+  assert.match(editHtml, /\[roleDelete\]="isFooterReadonly \? '' : data\.roleKey\.Delete"/);
   assert.match(editHtml, /\[roleEdit\]="isEditing \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
   // UL22 (lõi 2026-11-30): chân hộp đủ nút — KHÔNG ẩn nút phụ, nhãn nút chính mặc định của lõi (Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng»).
   assert.doesNotMatch(editHtml, /hideSaveNew|saveLabel/);
@@ -231,7 +277,28 @@ test('Hộp khách: nạp theo khách sạn của bản ghi, khoá khi không n�
 test('Hộp khách: 13 ô bốn nhóm; ô tick chỉ khi Thêm; ô Loại nối với ô Số; cảnh báo mềm nối vào [note]', () => {
   const fields = ['fullName', 'sex', 'nationalityId', 'birthday', 'identificationType', 'identificationCard', 'phone', 'email', 'address', 'guestClassId', 'careStaffId', 'note'];
   for (const f of [...fields, 'allowNotification']) assert.equal([...editHtml.matchAll(new RegExp(`controlOptions\\.${f}"`, 'g'))].length, 1, f);
-  assert.equal([...editHtml.matchAll(/<section class="g-fg">/g)].length, 4);
+  // Hai nhóm có tiêu đề, luôn mở: «Thông tin cá nhân» (ô hay gõ, đúng thứ tự Tab) + «Tuỳ chọn khác» (dev 2026-12-11 — không gập).
+  assert.equal([...editHtml.matchAll(/<section class="g-fg">/g)].length, 2);
+  assert.doesNotMatch(editHtml, /mat-expansion-panel|mat-accordion/);
+  // Giới tính = ô chọn (không nhóm nút), điền sẵn «Khác»; Quốc tịch điền sẵn Việt Nam; điền lại sau «Lưu và thêm mới».
+  assert.match(editHtml, /<ct-field type="select" \[options\]="controlOptions\.sex"/);
+  assert.doesNotMatch(editHtml, /type="(radio|choice)"/);
+  assert.match(model, /CUSTOMER_DEFAULT_SEX = 2;/);
+  const defaults = bodyOf(edit, 'private applyCreateDefaults\\(\\)');
+  assert.match(defaults, /if \(this\.isEditing\) return;/);
+  assert.match(defaults, /sex\.setValue\(CUSTOMER_DEFAULT_SEX\)/);
+  assert.match(defaults, /defaultNationalityId\(/);
+  assert.match(bodyOf(edit, 'afterResetForNext\\(\\)'), /this\.applyCreateDefaults\(\)/);
+  // Không gợi ý đầu số dưới ô; cảnh báo mềm nổi (float) để form không nhảy.
+  assert.doesNotMatch(edit + editHtml, /prefixHint|phonePrefixHint/);
+  for (const note of ['phoneWarning', 'cardNote', 'idTypeNote', 'emailNote']) assert.match(editHtml, new RegExp(`\\[note\\]="${note}" noteMode="float"`), note);
+  const at = (needle) => editHtml.indexOf(needle);
+  const order = ['fullName', 'phone', 'nationalityId', 'sex', 'identificationCard', 'identificationType', 'email', 'birthday', 'address'].map((f) => at(`controlOptions.${f}"`));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự Tab: tên · điện thoại · quốc tịch · giới tính · số giấy tờ rồi loại (ô Loại mở khi đã có số) · email · ngày sinh · địa chỉ');
+  const other = at('customer.sectionOther');
+  assert.ok(other > at('controlOptions.address"'), '«Tuỳ chọn khác» đứng sau nhóm chính');
+  for (const f of ['guestClassId', 'careStaffId', 'note', 'allowNotification']) assert.ok(at(`controlOptions.${f}"`) > other, `${f} thuộc «Tuỳ chọn khác»`);
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8')).customer.sectionOther, `thiếu customer.sectionOther (${lang})`);
   // UL23: đúng / sai trong form nhập ⇒ công tắc; ghi chú cùng .g-field; nhãn công tắc khoá {prefix}.{field}-label ở vi + en.
   assert.match(editHtml, /@if \(!isEditing\) \{\s*<div class="g-field g-col-full">\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.allowNotification" \/><\/div>\s*<p class="g-field__note">\{\{ 'customer\.allowNotificationHint' \| translate \}\}<\/p>/);
   assert.doesNotMatch(editHtml, /type="checkbox"/);
@@ -243,11 +310,12 @@ test('Hộp khách: 13 ô bốn nhóm; ô tick chỉ khi Thêm; ô Loại nối 
   assert.match(sync, /addValidators\(Validators\.required\)[\s\S]*removeValidators\(Validators\.required\)[\s\S]*updateControlOptionsValueByName\('identificationType'\)/);
   assert.match(editHtml, /\(focusout\)="onCardBlur\(\)"/);
   assert.match(kit('platform', 'ui', 'base', 'base-dialog-module.component.ts'), /\(this as any\)\.afterSetFormFromDto\(\);/, 'lõi đổi tên móc ⇒ ô ngày mất chuyển đổi');
-  assert.match(bodyOf(edit, 'afterSetFormFromDto\\(\\)'), /control\.setValue\(toLocalDate\(control\.value\)\)/);
-  for (const [ctrl, note] of [['identificationType', 'idTypeNote'], ['identificationCard', 'cardNote'], ['phone', 'phoneNote'], ['email', 'emailNote']]) {
+  assert.match(bodyOf(edit, 'afterSetFormFromDto\\(\\)'), /control\.setValue\(toLocalDate\(control\.value\), \{ emitEvent: false \}\)/);
+  for (const [ctrl, note] of [['identificationType', 'idTypeNote'], ['identificationCard', 'cardNote'], ['phone', 'phoneWarning'], ['email', 'emailNote']]) {
     assert.match(editHtml, new RegExp(`controlOptions\\.${ctrl}"[^>]*\\[note\\]="${note}"`), ctrl);
   }
-  assert.match(editHtml, /type="choice" \[options\]="controlOptions\.sex" \[dataSource\]="categoryData\?\.\[category\.sex\]" \[hideLabel\]="true" \[ariaLabel\]="'customer\.sex' \| translate"/);
+  assert.match(editHtml, /type="select" \[options\]="controlOptions\.sex" \[dataSource\]="categoryData\?\.\[category\.sex\]" \/>/);   // ô chọn Nam / Nữ / Khác (dev 2026-12-10 bỏ nhóm radio)
+  assert.doesNotMatch(editHtml, /type="choice"/);
   assert.match(sync, /card\.disabled \|\| this\.lockKey !== ''\) return;/, 'hồ sơ bị khoá giữ nguyên loại giấy tờ đang hiện');
   assert.match(editHtml, /\[dataSource\]="nationalityOptions"/);
   assert.match(editHtml, /\[dataSource\]="guestClassOptions"/);
@@ -259,7 +327,7 @@ test('Hộp khách: Lưu qua cổng cảnh báo trùng; «Dùng hồ sơ này» 
   assert.match(bodyOf(list, 'openEditDialogLocal\\(data: CustomerDTO \\| null\\)'), /viewedHotelId: this\.viewedHotelId,\s*currentHotelId: this\.currentHotelId,/);
   assert.match(save, /if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);[^\n]*\n\s*const command = \{ \.\.\.payload, confirmWarnings \};\s*return firstValueFrom\(isEdit \? this\.service\.edit\(command\) : this\.service\.create\(command\)\);/);
   assert.match(save, /findDuplicates\(buildDuplicateQuery\(payload\)\)/);
-  assert.match(save, /this\.close\(\{ useExisting: existingSearchKey\(outcome\.row\) \}\)/);
+  assert.match(save, /this\.close\(\{ useExisting: existingSearchOf\(outcome\.row\) \}\)/);
   assert.match(save, /if \(isEdit && isStaleReply\(this\.responseAdapter\.mutation\(outcome\.response\)\)\) return this\.reloadAfterStale\(outcome\.response\);\s*return isEdit \? outcome\.response : this\.reportConsentFailure\(outcome\.response\);/);
   assert.match(bodyOf(edit, 'private reportConsentFailure\\(response: any\\)'), /hasFailedConsent\([\s\S]*message: mutation\.message,[\s\S]*hideCancel: true/);
   assert.match(bodyOf(edit, 'private async askDuplicate\\('), /disableClose: true[\s\S]*duplicateChoiceOf<CustomerDuplicate>\(await firstValueFrom\(ref\.afterClosed\(\)\), hasBlockingRow\(rows\)\)/, 'A-142: dòng chặn cả khi Sửa');
@@ -286,7 +354,9 @@ test('M3: dòng chặn ẩn «Vẫn tạo mới» / «Vẫn lưu» (A-142: Sửa
   assert.match(dupHtml, /blocked \? 'customer\.duplicate\.blocking' : 'customer\.duplicate\.summary'/);
   assert.match(dupHtml, /@if \(!blocked\) \{\s*<g-button [^>]*\(click\)="confirm\(\)">\{\{ 'customer\.duplicate\.createAnyway'/);
   assert.match(dupHtml, /\(click\)="useExisting\(row\)"/);
-  for (const key of ['fullName', 'identificationCard', 'nationalityName', 'phone', 'matchTypeName']) assert.match(dupHtml, new RegExp(`row\\.${key}`), key);
+  // dev 2026-12-24 (S4): bảng g-simple-table dense (cột khai ở .ts; ô «Dùng hồ sơ này» qua gSimpleCell), không còn <table> viết tay.
+  for (const key of ['fullName', 'identificationCard', 'nationalityName', 'phone', 'matchTypeName']) assert.match(dup, new RegExp(`'${key}'`), key);
+  assert.match(dupHtml, /<g-simple-table [^>]*\[trackBy\]="trackId"[^>]*dense/);
 });
 
 test('Đồng ý: nạp mới nhất, chỉ đọc không có công tắc, chỉ gửi kênh đã đổi, quyền Edit, lỗi giữ hộp và nạp lại', () => {
@@ -321,14 +391,14 @@ test('HỢP ĐỒNG: mỗi lời gọi của service có đúng route + động 
   const routes = (file) => [...be('Controllers', file).matchAll(/\[Http(Get|Post|Put|Delete)\("(\w+)/g)].map((m) => `${m[1].toLowerCase()} ${m[2].toLowerCase()}`);
   const own = routes('CustomerController.cs');
   const calls = [...service.matchAll(/this\.http\.(get|post|put|delete)<[^\n]*?>\(`\$\{this\.url\}\/(\w+)/g)].map((m) => `${m[1]} ${m[2].toLowerCase()}`);
-  assert.equal(calls.length, 8, calls.join('; '));
+  assert.equal(calls.length, 9, calls.join('; '));
   for (const call of calls) assert.ok(own.includes(call), `Customer thiếu ${call}`);
   const partnerCalls = [...service.matchAll(/this\.http\.(get|post)<[^\n]*?>\(`\$\{this\.partnerUrl\}\/(\w+)/g)].map((m) => `${m[1]} ${m[2].toLowerCase()}`);
   assert.deepEqual(partnerCalls.sort(), ['get searchgroups', 'post findduplicates']);
   for (const call of partnerCalls) assert.ok(routes('PartnerController.cs').includes(call), `Partner thiếu ${call}`);
   assert.ok(own.includes('get searchcarestaff') && /\$\{this\.url\}\/SearchCareStaff/.test(service));
   assert.match(service, /'\/api\/main\/Customer'/);
-  for (const route of ['api/main/Customer/SearchHotels', 'api/main/Customer/SearchCareStaff']) assert.ok(model.includes(`'${route}'`), route);
+  for (const route of ['api/main/Customer/SearchCareStaff']) assert.ok(model.includes(`'${route}'`), route);
   assert.ok(own.includes('post createcustomer'));
 });
 
@@ -341,7 +411,7 @@ test('HỢP ĐỒNG: khoá payload ↔ lệnh C#; tham số lọc ↔ CustomerSe
   assert.deepEqual(tsKeys(util, 'CustomerDuplicateQuery'), cmd('FindCustomerDuplicatesCommand'));
   assert.deepEqual(tsKeys(util, 'CustomerPartnerPayload'), cmd('CreatePartnerFromCustomerCommand'));
   const search = cmd('CustomerSearchPagedCommand');
-  for (const p of ['hotelId', 'fullName', 'nationalityId', 'consentEmail', 'consentSms', 'sex', 'guestClassId', 'careStaffId']) assert.ok(search.includes(p), `tham số lọc ${p}`);
+  for (const p of ['hotelId', 'nameKeyword', 'fullName', 'address', 'nationalityId', 'consentEmail', 'consentSms', 'sex', 'guestClassId', 'careStaffId']) assert.ok(search.includes(p), `tham số lọc ${p}`);
   const dto = csProps(be('Application', 'DTO', 'CustomerDTO.cs'));
   for (const k of tsKeys(model, 'CustomerDTO')) assert.ok(dto.includes(k), `DTO thiếu ${k}`);
   assert.deepEqual(tsKeys(model, 'CustomerGuestClassOption').sort(), csProps(be('Application', 'DTO', 'MinGuestClassDTO.cs')));
@@ -383,7 +453,7 @@ test('Route `customer` trỏ đúng component; i18n: mọi khoá `customer.*` m�
 });
 
 test('Ô tìm nhanh và ô cá nhân không cho trình duyệt nhớ: autocomplete="off"', () => {
-  assert.match(listHtml, /<ct-textbox autocomplete="off" \[ngModel\]="params\['fullName'\]"/);
+  assert.match(listHtml, /<ct-textbox autocomplete="off" \[ngModel\]="params\[findKey\(col\)\]"/);
 });
 
 test('Tạo đối tác: cảnh báo mềm MST / Địa chỉ dùng ĐÚNG hàm của module Đối tác (R-03-02-13), không chặn Lưu', () => {

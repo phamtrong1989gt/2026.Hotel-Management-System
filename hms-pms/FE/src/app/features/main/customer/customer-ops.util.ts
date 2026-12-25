@@ -3,10 +3,11 @@
 // Thao tác theo DÒNG ĐANG HIỆN (lessons #19): sao chép chỉ lấy dòng đã chọn thuộc khách sạn của lượt tải gần nhất; lô chỉ lấy khách đã quét.
 
 import {
-  CUSTOMER_BATCH_MAX, CUSTOMER_BATCH_RESULT, CUSTOMER_COPY_OUTCOME, CUSTOMER_GATE_LEVEL, CUSTOMER_REASON_MAX,
-  CustomerAnonymizeBatchItem, CustomerAnonymizeBatchResult, CustomerAnonymizeCandidate, CustomerAnonymizeCandidatePage, CustomerCopyPreview, CustomerCopyPreviewRow, CustomerCopyResult,
-  CustomerDTO, CustomerGateIssue, CustomerGateResult,
+  CUSTOMER_BATCH_MAX, CUSTOMER_BATCH_RESULT, CUSTOMER_COPY_OUTCOME, CUSTOMER_COPY_RESULT, CUSTOMER_GATE_LEVEL, CUSTOMER_REASON_MAX,
+  CustomerAnonymizeBatchItem, CustomerAnonymizeBatchResult, CustomerAnonymizeCandidate, CustomerAnonymizeCandidatePage, CustomerCopyPreview, CustomerCopyPreviewRow, CustomerCopyResult, CustomerCopyResultRow,
+  CustomerDTO, CustomerGateIssue, CustomerGateResult, CustomerHotelOption,
 } from './customer.model';
+import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
 import { dateOnlyText, isRowLocked, positiveIntOrNull } from './customer.util';
 
 // ── LÝ DO (R-03-05-3, R-03-07-6) ─────────────────────────────────────────────
@@ -41,6 +42,22 @@ export function reasonValidator(requiredKey: string): (control: { value: unknown
       default: return null;
     }
   };
+}
+
+/** Lỗi bắt buộc theo hình dạng control lõi đọc: khoá `required` mang `{ messageKey }` (ô radio hiện ĐÚNG câu này dưới nhóm; `getAllControlOptions` đọc khoá này để đặt dấu *). */
+export type RequiredMessageErrors = { required: { messageKey: string } };
+
+/**
+ * Validator của ô «Hồ sơ giữ lại» ở hộp Gộp khách (R-03-07-5: KHÔNG chọn sẵn — người dùng phải tự chọn một trong hai hồ sơ).
+ * Ô trống / không phải Id dương ⇒ `{ required: { messageKey } }` (cùng MỘT đối tượng lỗi cho mọi lượt kiểm, để pipe `translate` không thấy tham số «mới»); có Id ⇒ null.
+ * Dùng như `ValidatorFn` của ô: ô đỏ + câu lỗi dưới nhóm sau khi chạm hoặc sau «Tiếp tục» (lõi `markAllAsTouched` + `focusFirstInvalid`), thay cho toast.
+ *
+ * @param requiredKey khoá i18n của câu «Chọn hồ sơ giữ lại»
+ * @returns validator đồng bộ
+ */
+export function keepCustomerValidator(requiredKey: string): (control: { value: unknown }) => RequiredMessageErrors | null {
+  const error: RequiredMessageErrors = { required: { messageKey: requiredKey } };
+  return (control) => (positiveIntOrNull(control.value) === null ? error : null);
 }
 
 // ── GATE-11 (kết quả «Kiểm tra điều kiện» / vướng trả kèm lệnh bị chặn) ───────
@@ -80,6 +97,51 @@ export function hasBlockingIssue(result: { hasBlocking?: unknown; issues?: Reado
 /** Vướng theo mức (bảng Chặn / Cảnh báo). */
 export function issuesAt(issues: ReadonlyArray<CustomerGateIssue>, level: number): CustomerGateIssue[] {
   return issues.filter((x) => x.level === level);
+}
+
+/** Khoá i18n của TÊN đọc được của bên báo vướng (`source` = mã module của máy chủ). Mã lạ ⇒ câu chung — mã kỹ thuật không lên chữ chính (dev 2026-12-24 chốt review UX S1a). */
+const GATE_SOURCE_KEYS: Readonly<Record<string, string>> = {
+  'MOD-03': 'customer.ops.source.customer',
+  'MOD-06': 'customer.ops.source.reservation',
+  'MOD-07': 'customer.ops.source.declaration',
+  'MOD-09': 'customer.ops.source.eInvoice',
+  'MOD-13': 'customer.ops.source.complaint',
+};
+
+/** Khoá i18n tên đọc được của một mã module báo vướng («MOD-13» ⇒ «Khiếu nại»); mã lạ / trống ⇒ khoá câu chung. */
+export function gateSourceKey(source: unknown): string {
+  const key = typeof source === 'string' ? source.trim() : '';
+  return Object.prototype.hasOwnProperty.call(GATE_SOURCE_KEYS, key) ? GATE_SOURCE_KEYS[key] : 'customer.ops.source.other';
+}
+
+/** Số trong CÂU báo kiểu Việt Nam («1.000», «12.000») bằng bộ định dạng số của lõi; không phải số hữu hạn ⇒ ''. */
+export function sentenceNumber(n: unknown): string {
+  return typeof n === 'number' && Number.isFinite(n) ? formatNumberText(n, resolveNumberLocale('vi'), { min: 0, max: 0 }) : '';
+}
+
+/** Khoá theo dõi (`[trackBy]` của g-simple-table) theo `id` ổn định của dòng — ô nhập / công tắc / tick trong bảng không lệch dòng khi lật trang hay đổi danh sách. */
+export const trackById = (_index: number, row: { id: number }): number => row.id;
+
+/** Khoá theo dõi dòng kết quả lô / sao chép theo Id khách của dòng (không theo số thứ tự). */
+export const trackByCustomerId = (_index: number, row: { customerId: number }): number => row.customerId;
+
+/** Khoá theo dõi dòng Xem trước / kết quả sao chép theo Id khách NGUỒN. */
+export const trackBySourceCustomerId = (_index: number, row: { sourceCustomerId: number }): number => row.sourceCustomerId;
+
+/** Khoá theo dõi dòng so sánh hai hồ sơ theo khoá trường. */
+export const trackByKey = (_index: number, row: { key: string }): string => row.key;
+
+/** Khoá theo dõi một vướng GATE-11 (không có Id riêng): khách + bên báo + mã + câu — bảng chỉ đọc. */
+export const trackGateIssue = (_index: number, row: CustomerGateIssue): string => `${row.customerId}|${row.source}|${row.code}|${row.message}`;
+
+/**
+ * Họ tên của các khách ĐÃ CHỌN trong bảng «Lập danh sách» (Id ⇒ họ tên) để bảng KẾT QUẢ lô hiện tên thay cho Id (dev 2026-12-24 chốt D9).
+ * Chỉ sống trong bộ nhớ của hộp: không lưu ở storage / URL, không ghi nhật ký (dữ liệu cá nhân — R-03-03-61). Khách không được chọn không vào bảng.
+ */
+export function batchNamesOf(rows: ReadonlyArray<{ id: number; fullName?: string | null }>, selected: ReadonlySet<number>): Map<number, string> {
+  const names = new Map<number, string>();
+  for (const row of rows) if (selected.has(row.id)) names.set(row.id, typeof row.fullName === 'string' ? row.fullName : '');
+  return names;
 }
 
 /** Dòng «Mô tả của các khiếu nại chưa đóng… sẽ bị ẩn danh» khi có vướng `KHIEU_NAI_CHUA_DONG` (R-03-05-9). */
@@ -403,6 +465,12 @@ export function canCopyFromHotel(hotelOptions: unknown, hotelId: number | null):
   return row?.canCopyFrom === true;
 }
 
+/** Khách sạn được phép làm nguồn của «Sao chép»: `canCopyFrom === true` và không phải khách sạn của vai trò; dữ liệu lạ ⇒ [] (fail-closed). */
+export function copySourcesOf(hotelOptions: unknown): CustomerHotelOption[] {
+  if (!Array.isArray(hotelOptions)) return [];
+  return (hotelOptions as CustomerHotelOption[]).filter((x) => x !== null && typeof x === 'object' && x.canCopyFrom === true && x.isCurrent !== true && positiveIntOrNull(x.id) !== null);
+}
+
 /** Khách đã chọn THUỘC khách sạn của lượt tải gần nhất (dòng đang hiện — lessons #14 / #19). */
 export function copySelection(rows: ReadonlyArray<Pick<CustomerDTO, 'id' | 'hotelId'>>, sourceHotelId: number | null): number[] {
   if (sourceHotelId === null) return [];
@@ -422,6 +490,42 @@ export function copyPreviewOf(payload: unknown): CustomerCopyPreview | null {
 /** Đọc kết quả sao chép; lạ ⇒ null. */
 export function copyResultOf(payload: unknown): CustomerCopyResult | null {
   return isObject(payload) && Array.isArray(payload['rows']) ? (payload as unknown as CustomerCopyResult) : null;
+}
+
+/** Khoá i18n câu «Chi tiết» của dòng Bỏ qua / Lỗi theo mã lý do của máy chủ (`CustomerCopyRules.Code*`): mỗi mã MỘT câu đọc được, không in mã thô lên màn. */
+const COPY_RESULT_DETAIL_KEYS: Readonly<Record<string, string>> = {
+  SOURCE_MERGED: 'customer.copy.detail.sourceMerged',
+  SOURCE_ANONYMIZED: 'customer.copy.detail.sourceAnonymized',
+  ALREADY_EXISTS: 'customer.copy.existing',
+  DUPLICATE_WARNING: 'customer.copy.detail.duplicateWarning',
+  SKIPPED_CHANGED: 'customer.copy.detail.skippedChanged',
+  ROW_ERROR: 'customer.copy.detail.rowError',
+};
+
+/** Câu chung cho mã lý do lạ / thiếu của dòng Bỏ qua / Lỗi («Không sao chép được»). */
+export const COPY_RESULT_DETAIL_UNKNOWN_KEY = 'customer.copy.detail.unknown';
+
+/**
+ * Khoá i18n của cột «Chi tiết» ở khối Kết quả sao chép (dev 2026-12-24 chốt R10: không in mã thô «SOURCE_MERGED»).
+ * Đã sao có khách mới ⇒ «Đã tạo khách mới» (không hiện Id — S1c); Bỏ qua / Lỗi ⇒ câu đọc được theo mã lý do; mã lạ / thiếu ⇒ câu chung; Đã sao mà không có khách mới ⇒ '' (không có gì để nói).
+ *
+ * @param row dòng kết quả (chỉ đọc `result`, `code`, `targetCustomerId`)
+ * @returns khoá i18n, hoặc '' khi không có chi tiết
+ */
+export function copyResultDetailKey(row: Pick<CustomerCopyResultRow, 'result' | 'code' | 'targetCustomerId'>): string {
+  if (row.result === CUSTOMER_COPY_RESULT.copied) return row.targetCustomerId ? 'customer.copy.copiedTo' : '';
+  const code = typeof row.code === 'string' ? row.code.trim() : '';
+  return Object.prototype.hasOwnProperty.call(COPY_RESULT_DETAIL_KEYS, code) ? COPY_RESULT_DETAIL_KEYS[code] : COPY_RESULT_DETAIL_UNKNOWN_KEY;
+}
+
+/**
+ * Mã gốc của dòng Bỏ qua / Lỗi để đặt ở `title` (tooltip) của ô «Chi tiết» — mã không lên chữ chính (dev chốt Q4: tooltip được giữ mã).
+ *
+ * @param row dòng kết quả
+ * @returns mã đã cắt khoảng trắng; dòng Đã sao hoặc không có mã ⇒ ''
+ */
+export function copyResultDetailCode(row: Pick<CustomerCopyResultRow, 'result' | 'code'>): string {
+  return row.result !== CUSTOMER_COPY_RESULT.copied && typeof row.code === 'string' ? row.code.trim() : '';
 }
 
 /** Dải đếm khối B: Hợp lệ · Cảnh báo trùng · Đã có ở đích · Không sao được (gộp + ẩn danh). */

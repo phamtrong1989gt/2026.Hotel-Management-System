@@ -15,7 +15,7 @@
     <p role="status">{{ 'customer.copy.scope' | translate: { source: data.sourceHotelName, target: data.targetHotelName, n: ids.length } }}@if (preview) { {{ 'customer.copy.limit' | translate: { max: preview.limit } }} }</p>
     @switch (step) {
       @case ('select') {
-        <g-simple-table [columns]="selectedColumns" [rows]="data.rows" caption="customer.copy.selectedCaption" dense />
+        <g-simple-table [columns]="selectedColumns" [rows]="data.rows" [trackBy]="trackId" caption="customer.copy.selectedCaption" dense />
         <div class="g-note g-note--info">
           <mat-icon>info</mat-icon>
           <div class="g-note__body"><span>{{ 'customer.copy.fieldsNote' | translate }}</span></div>
@@ -34,15 +34,14 @@
             <div class="g-note__body"><span>{{ 'customer.copy.nothing' | translate }}</span></div>
           </div>
         }
-        <g-simple-table [columns]="previewColumns" [rows]="previewRows" caption="customer.copy.previewCaption" dense>
+        <g-simple-table [columns]="previewColumns" [rows]="previewRows" [trackBy]="trackSource" caption="customer.copy.previewCaption" dense>
           <ng-template gSimpleCell="outcome" let-row>
             <span class="g-status" [class.g-status--success]="row.outcome === outcomes.valid" [class.g-status--warn]="row.outcome === outcomes.duplicateWarning"><mat-icon>{{ outcomeIcon(row.outcome) }}</mat-icon>{{ row.outcomeName }}</span>
           </ng-template>
           <ng-template gSimpleCell="detail" let-row>{{ detailOf(row) }}</ng-template>
           <ng-template gSimpleCell="choice" let-row>
             @if (row.outcome === outcomes.duplicateWarning) {
-              <ct-choice-group [dataSource]="choiceOptions" size="sm" [hideLabel]="true" [ariaLabel]="'customer.copy.choiceAria' | translate: { name: row.fullName }"
-                               [ngModel]="choiceOf(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(row, $event)" />
+              <ct-slide-toggle [ngModel]="choiceOf(row) === 1" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(row, $event ? 1 : 0)" [label]="'customer.copy.forceCreate' | translate" />
             }
           </ng-template>
         </g-simple-table>
@@ -54,11 +53,11 @@
           <span class="g-status"><mat-icon>skip_next</mat-icon>{{ 'customer.copy.countSkipped' | translate: { n: result?.skippedCount ?? 0 } }}</span>
           <span class="g-status g-status--error"><mat-icon>error</mat-icon>{{ 'customer.copy.countError' | translate: { n: result?.errorCount ?? 0 } }}</span>
         </div>
-        <g-simple-table [columns]="resultColumns" [rows]="resultRows" caption="customer.copy.resultCaption" dense>
+        <g-simple-table [columns]="resultColumns" [rows]="resultRows" [trackBy]="trackSource" caption="customer.copy.resultCaption" dense>
           <ng-template gSimpleCell="result" let-row>
             <span class="g-status" [class.g-status--success]="row.result === resultKinds.copied" [class.g-status--error]="row.result === resultKinds.error"><mat-icon>{{ resultIcon(row.result) }}</mat-icon>{{ row.resultName }}</span>
           </ng-template>
-          <ng-template gSimpleCell="detail" let-row>{{ resultDetailOf(row) }}</ng-template>
+          <ng-template gSimpleCell="detail" let-row><span [attr.title]="resultDetailTitle(row) || null">{{ resultDetailOf(row) }}</span></ng-template>
         </g-simple-table>
       }
     }

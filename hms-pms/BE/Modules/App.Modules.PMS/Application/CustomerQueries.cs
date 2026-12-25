@@ -19,31 +19,59 @@ public static class CustomerQueries
         x => x.Phone!.Replace(" ", "").Replace("\t", "").Replace("\r", "").Replace("\n", "").Replace("\u00A0", "").Replace(".", "").Replace("-", "").Replace("(", "").Replace(")", "");
 
     /// <summary>
-    /// Hàm làm gì: điều kiện tìm nhanh — chứa chuỗi ở họ tên / email (không phân biệt hoa thường), ở điện thoại sau chuẩn hoá cả hai vế, ở số giấy tờ (từ 4 ký tự khớp chứa, dưới 4 khớp đủ).
+    /// Hàm làm gì: điều kiện tìm gộp — HOẶC của bốn điều kiện cột (<see cref="ByName"/> · <see cref="ByEmail"/> · <see cref="ByIdentificationCard"/> · <see cref="ByPhone"/>).
     /// Tham số: <paramref name="keyword"/> — chuỗi nhập (khác trống). Trả về: biểu thức. Tác dụng phụ: không.
     /// </summary>
     /// <param name="keyword">Chuỗi nhập.</param>
     /// <returns>Điều kiện.</returns>
     public static Expression<Func<Customer, bool>> QuickSearch(string keyword)
     {
-        var text = keyword.Trim().ToLower();
-        Expression<Func<Customer, bool>> predicate = x => x.FullName.ToLower().Contains(text) || (x.Email != null && x.Email.ToLower().Contains(text));
-        // SỬA 2026-12-05 (#110 A7 — B-7): họ tên tìm KHÔNG phân biệt dấu bằng bộ lọc SẴN CÓ của lõi (như ô tìm đối tác ReservationService.Lookup) — CSDL dev collation
-        // SQL_Latin1_General_CP1_CI_AS phân biệt dấu ⇒ «Nguyen» không ra «Nguyễn». Giữ vế ToLower (CSDL thử SQLite: COLLATE không tham gia instr — xem AccentInsensitiveFilter).
-        if (AccentInsensitiveFilter.Contains<Customer>(keyword, x => x.FullName) is { } folded)
-            predicate = Or(predicate, folded);
-
-        if (CustomerRules.NormalizeIdentificationCard(keyword) is { } card)
-        {
-            predicate = card.Length >= 4
-                ? Or(predicate, x => x.IdentificationCard != null && x.IdentificationCard.Contains(card))
-                : Or(predicate, x => x.IdentificationCard == card);
-        }
-        // Chỉ so điện thoại khi chuỗi nhập có chữ số — chuỗi rỗng sau chuẩn hoá sẽ khớp mọi số.
-        if (CustomerRules.NormalizePhone(keyword) is { } phone && phone.Any(char.IsAsciiDigit))
-            predicate = Or(predicate, PhoneContains(phone));
+        var predicate = Or(ByName(keyword), ByEmail(keyword));
+        if (ByIdentificationCard(keyword) is { } card)
+            predicate = Or(predicate, card);
+        if (ByPhone(keyword) is { } phone)
+            predicate = Or(predicate, phone);
         return predicate;
     }
+
+    /// <summary>Hàm làm gì: họ tên CHỨA chuỗi nhập, không phân biệt hoa thường và dấu.</summary>
+    /// <param name="keyword">Chuỗi nhập.</param>
+    /// <returns>Điều kiện.</returns>
+    public static Expression<Func<Customer, bool>> ByName(string keyword)
+    {
+        var text = keyword.Trim().ToLower();
+        Expression<Func<Customer, bool>> predicate = x => x.FullName.ToLower().Contains(text);
+        // SỬA 2026-12-05 (#110 A7 — B-7): họ tên tìm KHÔNG phân biệt dấu bằng bộ lọc SẴN CÓ của lõi (như ô tìm đối tác ReservationService.Lookup) — CSDL dev collation
+        // SQL_Latin1_General_CP1_CI_AS phân biệt dấu ⇒ «Nguyen» không ra «Nguyễn». Giữ vế ToLower (CSDL thử SQLite: COLLATE không tham gia instr — xem AccentInsensitiveFilter).
+        return AccentInsensitiveFilter.Contains<Customer>(keyword, x => x.FullName) is { } folded ? Or(predicate, folded) : predicate;
+    }
+
+    /// <summary>Hàm làm gì: email CHỨA chuỗi nhập, không phân biệt hoa thường.</summary>
+    /// <param name="keyword">Chuỗi nhập.</param>
+    /// <returns>Điều kiện.</returns>
+    public static Expression<Func<Customer, bool>> ByEmail(string keyword)
+    {
+        var text = keyword.Trim().ToLower();
+        return x => x.Email != null && x.Email.ToLower().Contains(text);
+    }
+
+    /// <summary>Hàm làm gì: số giấy tờ khớp chuỗi nhập đã chuẩn hoá (từ 4 ký tự khớp chứa, dưới 4 khớp đủ).</summary>
+    /// <param name="keyword">Chuỗi nhập.</param>
+    /// <returns>Điều kiện, hoặc null khi chuỗi nhập không còn gì sau chuẩn hoá.</returns>
+    public static Expression<Func<Customer, bool>>? ByIdentificationCard(string keyword)
+    {
+        if (CustomerRules.NormalizeIdentificationCard(keyword) is not { } card)
+            return null;
+        if (card.Length >= 4)
+            return x => x.IdentificationCard != null && x.IdentificationCard.Contains(card);
+        return x => x.IdentificationCard == card;
+    }
+
+    /// <summary>Hàm làm gì: điện thoại CHỨA chuỗi nhập sau chuẩn hoá cả hai vế.</summary>
+    /// <param name="keyword">Chuỗi nhập.</param>
+    /// <returns>Điều kiện, hoặc null khi chuỗi nhập không có chữ số — chuỗi rỗng sau chuẩn hoá sẽ khớp mọi số.</returns>
+    public static Expression<Func<Customer, bool>>? ByPhone(string keyword)
+        => CustomerRules.NormalizePhone(keyword) is { } phone && phone.Any(char.IsAsciiDigit) ? PhoneContains(phone) : null;
 
     /// <summary>Hàm làm gì: khách có điện thoại cùng khoá chuẩn hoá <paramref name="phoneKey"/> (khớp đủ — R-03-03-12).</summary>
     /// <param name="phoneKey">Khoá từ <see cref="CustomerRules.NormalizePhone"/>.</param>

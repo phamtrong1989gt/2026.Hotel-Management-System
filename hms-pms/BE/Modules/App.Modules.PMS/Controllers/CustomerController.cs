@@ -42,6 +42,12 @@ public partial class CustomerController : BaseController<Customer, ICustomerServ
     public async Task<APIResponse<List<CustomerDTO>>> SearchPaged([FromQuery] CustomerSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
 
+    /// <summary>Số khách theo hạng khách cho hàng chip (cùng bộ lọc với SearchPaged).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("Count")]
+    public async Task<APIResponse<List<CustomerGuestClassCountDTO>>> Count([FromQuery] CustomerCountCommand model, CancellationToken ct)
+        => await Service.Count(model, ct);
+
     /// <summary>Một hồ sơ (kèm khách sạn đang xem khi chỉ đọc).</summary>
     [AuthorizePermission("Index")]
     [HttpGet("GetById/{id}")]

@@ -1,8 +1,9 @@
 // edit/customer-edit.component.ts — M2 «Hộp khách thêm / sửa / chỉ đọc» (screens.yaml CustomerForm, form-dialog dual, dialog-lg; F-03-03 R-03-03-6…39) + M4 xác nhận xoá (hộp chuẩn của chân hộp) + mở M3 cảnh báo trùng.
-// 13 ô, bốn nhóm: Thông tin cá nhân · Giấy tờ · Liên hệ · Chăm sóc khách (ô tick đồng ý nhận thông báo chỉ khi Thêm, mặc định không tick — R-03-03-28).
+// 13 ô, hai nhóm luôn hiện: Thông tin cá nhân · Tuỳ chọn khác ( ô tick đồng ý nhận thông báo chỉ khi Thêm, mặc định không tick — R-03-03-28).
+// Hộp Thêm điền sẵn Giới tính «Khác» và Quốc tịch Việt Nam (dev 2026-12-10). Ghi chú dưới ô dùng chế độ `float` để form không nhảy khi gõ.
 // Hạng khách (danh mục theo khách sạn — A-97): nạp qua SearchGuestClasses theo khách sạn của HỒ SƠ; ô chọn chỉ có hạng đang Sử dụng + hạng đang gắn (R-03-03-16); nạp lại khi `account` / «Tải lại tất cả».
 //   • Loại giấy tờ khoá khi số trống, xoá hết số ⇒ tự xoá loại; có số ⇒ bắt buộc (R-03-03-22/23). Số chuẩn hoá khi rời ô (R-03-03-19).
-//   • CẢNH BÁO MỀM do FE tính, không khoá Lưu: mẫu số giấy tờ (R-03-03-21), số chữ số điện thoại (R-03-03-11), gợi ý đầu số (R-03-03-13), email cũ sai dạng (R-03-03-15).
+//   • CẢNH BÁO MỀM do FE tính, không khoá Lưu: mẫu số giấy tờ (R-03-03-21), số chữ số điện thoại (R-03-03-11), email cũ sai dạng (R-03-03-15). KHÔNG gợi ý đầu số dưới ô (R-03-03-13 — dev bỏ 2026-12-10).
 //   • LƯU hai bước (R-03-03-25/26/31): gửi chưa xác nhận → `field = ConfirmWarnings` → FindDuplicates → M3 → «Vẫn tạo mới» / «Vẫn lưu» gửi lại; «Dùng hồ sơ này» đóng cả hộp và lọc danh sách (UI-03-03-6).
 //   • Thêm mà kênh đồng ý chưa ghi được ⇒ hộp thông báo chỉ nút Đóng nêu câu của máy chủ (R-03-03-29, UI-03-03-7).
 //   • XOÁ: móc `[beforeDelete]` đếm CountReferences > 0 ⇒ toast chặn, giữ hộp; = 0 ⇒ hộp xác nhận chuẩn (R-03-03-36/39).
@@ -26,16 +27,17 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
-import { CUSTOMER_CATEGORY, CUSTOMER_MAX_LENGTH, CustomerCommand, CustomerDTO, CustomerDuplicate, CustomerGuestClassOption } from '../customer.model';
+import { CUSTOMER_CATEGORY, CUSTOMER_DEFAULT_SEX, CUSTOMER_MAX_LENGTH, CustomerCommand, CustomerDTO, CustomerDuplicate, CustomerGuestClassOption } from '../customer.model';
 import { CustomerService } from '../customer.service';
 import {
-  CustomerRecordLock, DuplicateChoice, buildDuplicateQuery, buildWritePayload, cardWarningKey, categoryNameOf, createGuestClassLoader, duplicateChoiceOf, duplicateRowsOf, emailRuleBroken, existingSearchKey, guestClassOptionsOf, hasBlockingRow,
-  hasFailedConsent, idTypeState, isBirthdayBroken, isDuplicateWarning, lengthError, normalizeCard, normalizeFullName, phoneWarningCount, positiveIntOrNull, prefixHint, recordLock,
+  CustomerRecordLock, DuplicateChoice, buildDuplicateQuery, buildWritePayload, cardWarningKey, categoryNameOf, createGuestClassLoader, duplicateChoiceOf, duplicateRowsOf, emailRuleBroken, existingSearchOf, guestClassOptionsOf, hasBlockingRow,
+  hasFailedConsent, idTypeState, isBirthdayBroken, isDuplicateWarning, lengthError, normalizeCard, normalizeFullName, phoneWarningCount, positiveIntOrNull, recordLock,
   reloadsGuestClasses, saveWithDuplicateGate, showsOldEmailWarning, textOrNull, todayVietnamText, toLocalDate,
 } from '../customer.util';
 import { CustomerDuplicateComponent } from '../duplicate/customer-duplicate.component';
 import { CustomerConsentComponent } from '../consent/customer-consent.component';
 import { editStamp, isStaleReply, sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { defaultNationalityId } from '../../reservation/reservation.satellite.util';
 
 /** Dữ liệu mở hộp khách do màn danh sách truyền. */
 export interface CustomerEditDialogData {
@@ -70,6 +72,9 @@ export class CustomerEditComponent
   implements OnInit {
 
   override modulePrefix = 'customer';
+
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần, im lặng, thân hộp giữ chỗ tới lúc đó (form-dialog.md T2 — không nháy). */
+  protected override readonly patchDtoOnce = true;
 
   /** Khoá danh mục dùng ở mẫu. */
   readonly category = CUSTOMER_CATEGORY;
@@ -149,6 +154,23 @@ export class CustomerEditComponent
     this.form.get('identificationCard')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.syncIdType());
     this.loadGuestClasses();
     this.loadDetail();
+    this.applyCreateDefaults();
+  }
+
+  /** Hộp THÊM: điền sẵn Giới tính «Khác» và Quốc tịch Việt Nam — chỉ vào ô còn trống, không làm form «đã sửa». */
+  private applyCreateDefaults(): void {
+    if (this.isEditing) return;
+    const sex = this.form.get('sex');
+    if (sex && (sex.value === null || sex.value === undefined)) sex.setValue(CUSTOMER_DEFAULT_SEX);
+    const nationality = this.form.get('nationalityId');
+    const vietnam = defaultNationalityId(this.categoryData?.[CUSTOMER_CATEGORY.nationality]);
+    if (nationality && !nationality.value && vietnam !== null) nationality.setValue(vietnam);
+  }
+
+  /** Móc của chân hộp sau «Lưu và thêm mới»: điền lại giá trị sẵn. */
+  afterResetForNext(): void {
+    this.applyCreateDefaults();
+    this.cdr.markForCheck();
   }
 
   /** Nạp hạng khách của khách sạn của HỒ SƠ (hộp Thêm: khách sạn của vai trò; hồ sơ của khách sạn khác: đọc chéo chỉ đọc — R-03-03-16). */
@@ -164,13 +186,21 @@ export class CustomerEditComponent
     this.loadGuestClasses();
   }
 
-  /** Nạp (hoặc nạp lại) hồ sơ: lớp nền đổ dòng lưới rồi gọi `detailApi`; hộp Thêm chỉ dựng ô. */
+  /**
+   * Nạp (hoặc nạp lại) hồ sơ: `patchDtoOnce` ⇒ lớp nền CHỜ chi tiết (`detailApi`) rồi đổ MỘT lần, không nháy (form-dialog.md T2, T5; dev 2026-12-24 chốt review UX S6); hộp Thêm chỉ dựng ô.
+   * Việc phụ thuộc giá trị (khoá ô theo hồ sơ + dựng lại `controlOptions`) ở `afterDtoApplied()`. Lần gọi sau cùng của hàm này lo hộp Thêm (không có dto ⇒ lớp nền không gọi `afterDtoApplied`).
+   */
   private loadDetail(): void {
     this.initFormWithDto(
       () => { },
-      () => this.applyViewLock(),
+      undefined,
       CustomerCommand,
     );
+    if (!this.data.dto) this.applyViewLock();
+  }
+
+  /** Đổ dto cuối xong (chi tiết về / lỗi / bị từ chối): khoá hoặc mở ô theo hồ sơ MỘT lần, rồi dựng lại `controlOptions` (móc của lớp nền — thay cho lastCallback). */
+  protected override afterDtoApplied(): void {
     this.applyViewLock();
   }
 
@@ -196,7 +226,7 @@ export class CustomerEditComponent
   /** Móc của lớp nền sau mỗi lần đổ DTO vào form: ô Ngày sinh nhận `Date` đúng ngày máy chủ trả. */
   afterSetFormFromDto(): void {
     const control = this.form.get('birthday');
-    if (typeof control?.value === 'string') control.setValue(toLocalDate(control.value));
+    if (typeof control?.value === 'string') control.setValue(toLocalDate(control.value), { emitEvent: false });   // MỘT lần đổ, không phát valueChanges (T5)
   }
 
   // ── CHỈ XEM (UI-03-03-4) ────────────────────────────────────────────────────
@@ -209,6 +239,14 @@ export class CustomerEditComponent
   /** TRUE ⇒ mọi ô khoá, ẩn Lưu và Xoá: hồ sơ bị khoá, hoặc chưa nạp được bản mới nhất. */
   get isViewOnly(): boolean {
     return this.isEditing && (this.lockKey !== '' || this.detailState !== 'ready');
+  }
+
+  /**
+   * Chân hộp CHỈ-XEM (ẩn Xoá / Lưu / Lưu & đóng): hồ sơ bị khoá hoặc nạp lỗi — KHÔNG tính lúc đang nạp: lúc đó chân hộp vẫn VẼ đủ nút ở trạng thái khoá (lõi phủ «Loading» + khoá Lưu theo
+   * `isProcess.initData`), để nạp xong không ẩn rồi nhảy nút (form-dialog.md T4; dev 2026-12-24 chốt review UX S6). Mọi chỗ chặn GHI vẫn dùng `isViewOnly` (đang nạp ⇒ chưa ghi được).
+   */
+  get isFooterReadonly(): boolean {
+    return this.isEditing && (this.lockKey !== '' || this.detailState === 'failed');
   }
 
   /** Khoá / mở mọi ô theo lý do hiện tại rồi áp luật ô Loại giấy tờ và dựng lại `controlOptions` (ct-field đọc trạng thái khoá từ ảnh chụp đó). */
@@ -270,14 +308,6 @@ export class CustomerEditComponent
     return n === null ? '' : this.translate.instant('customer.warn.phoneDigits', { n });
   }
 
-  /** Ghi chú dưới ô Điện thoại: cảnh báo nếu có, không thì gợi ý đầu số của quốc tịch đã chọn khi ô trống (R-03-03-13 — không tự điền). */
-  get phoneNote(): string {
-    if (this.isViewOnly) return '';
-    if (this.phoneWarning) return this.phoneWarning;
-    const prefix = prefixHint(this.categoryData?.[CUSTOMER_CATEGORY.nationality], this.form.get('nationalityId')?.value, this.form.get('phone')?.value);
-    return prefix === '' ? '' : this.translate.instant('customer.phonePrefixHint', { prefix });
-  }
-
   /** Validator email: luật của lõi, miễn khi giữ nguyên email đang lưu (R-03-03-14/15). */
   private emailShape(control: AbstractControl): ValidationErrors | null {
     return emailRuleBroken(control.value, this.data?.dto?.email) ? { customerEmail: { messageKey: 'customer.emailInvalid' } } : null;
@@ -301,10 +331,25 @@ export class CustomerEditComponent
     return this.nationalityMemo.get(this.categoryData?.[CUSTOMER_CATEGORY.nationality], positiveIntOrNull(this.data?.dto?.nationalityId));
   }
 
-  /** Hạng khách của ô chọn: đang Sử dụng + hạng đang gắn (R-03-03-16). */
-  get guestClassOptions() {
-    return this.guestClassMemo.get(this.guestClasses, positiveIntOrNull(this.data?.dto?.guestClassId));
+  /**
+   * Hạng khách của ô chọn: đang Sử dụng + hạng đang gắn (R-03-03-16). Danh sách chưa về (hoặc nạp lỗi) mà hồ sơ đã có hạng ⇒ ô giữ chỗ BẰNG ĐÚNG hạng đang gắn (id + tên của dòng) — ô luôn có mặt,
+   * cùng cỡ, hiện tên ngay, không trống rồi nhảy chữ khi danh sách về (form-dialog.md T4; dev 2026-12-24 chốt review UX S6).
+   */
+  get guestClassOptions(): CustomerGuestClassOption[] {
+    const dto = this.data?.dto;
+    const current = positiveIntOrNull(dto?.guestClassId);
+    if (this.guestClasses.length === 0 && current !== null && textOrNull(dto?.guestClassName) !== null) return this.guestClassHolder(current, String(dto?.guestClassName));
+    return this.guestClassMemo.get(this.guestClasses, current);
   }
+
+  /** Mảng giữ chỗ MỘT mục (cùng tham chiếu khi hạng + tên không đổi — `[dataSource]` đọc mỗi vòng kiểm tra). */
+  private guestClassHolder(id: number, name: string): CustomerGuestClassOption[] {
+    const kept = this.guestClassHolderMemo;
+    if (kept && kept[0].id === id && kept[0].name === name) return kept;
+    this.guestClassHolderMemo = [{ id, code: '', name, isHighlighted: false, status: true }];
+    return this.guestClassHolderMemo;
+  }
+  private guestClassHolderMemo: CustomerGuestClassOption[] | null = null;
 
   /** Tên nhân viên chăm sóc đang gắn (ô chọn qua API chưa có danh sách ban đầu); đã đổi người ⇒ null. */
   get selectedCareStaffName(): string | null {
@@ -322,12 +367,15 @@ export class CustomerEditComponent
 
   // ── ĐẦU HỘP: Lịch sử + Đồng ý nhận thông báo ────────────────────────────────
 
-  /** Nút đầu hộp: thêm «Đồng ý nhận thông báo» (mở chồng, không đóng hộp sửa — F-03-04) trước «Lịch sử» khi hồ sơ ghi được. */
+  /**
+   * Nút đầu hộp: thêm «Đồng ý nhận thông báo» (mở chồng, không đóng hộp sửa — F-03-04) trước «Lịch sử». Hồ sơ khoá / nạp lỗi (`isFooterReadonly`) ⇒ ẩn; ĐANG NẠP ⇒ nút vẫn hiện nhưng KHOÁ
+   * (giữ chỗ — nạp xong nút mở khoá, không nhảy chỗ của «Lịch sử»; R12-B, dev 2026-12-24); `openConsent` cũng chặn khi chưa nạp xong.
+   */
   override get dialogHeaderActions() {
     const base = super.dialogHeaderActions;
-    if (!this.isEditing || this.isViewOnly) return base;
+    if (!this.isEditing || this.isFooterReadonly) return base;
     return [
-      { icon: 'notifications', label: this.translate.instant('customer.rowConsent'), role: this.data.roleKey?.Index, click: () => this.openConsent() },
+      { icon: 'notifications', label: this.translate.instant('customer.rowConsent'), role: this.data.roleKey?.Index, disabled: this.isViewOnly, click: () => this.openConsent() },
       ...base,
     ];
   }
@@ -352,7 +400,7 @@ export class CustomerEditComponent
   };
 
   /**
-   * Ghi qua cổng cảnh báo trùng. «Dùng hồ sơ này» ⇒ đóng hộp, không ghi, trả chuỗi tìm cho danh sách. Mốc khoá lạc quan đọc từ `data.dto` LÚC GỬI (`editStamp`); khách sạn đổi trong lúc hộp M3 mở ⇒ không gửi;
+   * Ghi qua cổng cảnh báo trùng. «Dùng hồ sơ này» ⇒ đóng hộp, không ghi, trả ô lọc cần điền cho danh sách. Mốc khoá lạc quan đọc từ `data.dto` LÚC GỬI (`editStamp`); khách sạn đổi trong lúc hộp M3 mở ⇒ không gửi;
    * Sửa bị ERR-STATE ⇒ báo + nạp lại bản mới nhất, trả null (giữ hộp). Tác dụng phụ: CreateCustomer / Edit, FindDuplicates, GetById khi ERR-STATE.
    */
   private async saveCustomer(isEdit: boolean): Promise<unknown> {
@@ -372,7 +420,7 @@ export class CustomerEditComponent
       },
       ask: (rows) => this.askDuplicate(rows, isEdit),
     });
-    if (outcome.kind === 'use-existing') this.close({ useExisting: existingSearchKey(outcome.row) });
+    if (outcome.kind === 'use-existing') this.close({ useExisting: existingSearchOf(outcome.row) });
     if (outcome.kind !== 'response') return null;
     if (isEdit && isStaleReply(this.responseAdapter.mutation(outcome.response))) return this.reloadAfterStale(outcome.response);
     return isEdit ? outcome.response : this.reportConsentFailure(outcome.response);

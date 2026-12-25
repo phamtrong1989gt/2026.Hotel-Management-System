@@ -4,17 +4,20 @@
 /** Cỡ trang mặc định của danh sách (R-03-03-43); BE kẹp tối đa 100. */
 export const CUSTOMER_PAGE_SIZE = 50;
 
-/** URL ô lọc cột Khách sạn (tương đối — `g-cell-find` tự ghép `serverAPI`). */
-export const CUSTOMER_HOTEL_FILTER_API = 'api/main/Customer/SearchHotels';
-
 /** URL ô lọc cột Nhân viên chăm sóc (tương đối — `g-cell-find` tự ghép `serverAPI`). */
 export const CUSTOMER_CARE_STAFF_FILTER_API = 'api/main/Customer/SearchCareStaff';
 
-/** Tham số lọc của ô Khách sạn (khách sạn đang XEM — đọc chéo chỉ đọc, R-03-03-4/5). */
+/** Tham số khách sạn đang XEM (đọc chéo chỉ đọc khi «Sao chép khách từ khách sạn khác», R-03-03-4/5). */
 export const CUSTOMER_HOTEL_PARAM = 'hotelId';
 
 /** Thời gian chờ sau lần gõ cuối của ô tìm nhanh trước khi tìm (R-03-03-43). */
-export const CUSTOMER_NAME_SEARCH_DELAY_MS = 500;
+export const CUSTOMER_TEXT_SEARCH_DELAY_MS = 500;
+
+/** Giới tính điền sẵn khi THÊM khách = «Khác» (`ESex.Other` — dev 2026-12-10). */
+export const CUSTOMER_DEFAULT_SEX = 2;
+
+/** Cột lọc bằng chữ (tham số cùng tên cột) — mỗi cột một ô, không gộp (dev 2026-12-10). */
+export const CUSTOMER_TEXT_FILTERS: readonly string[] = ['nameKeyword', 'cardKeyword', 'phoneKeyword', 'emailKeyword'];
 
 /**
  * Khoá `categoryData` mà màn đọc. `sexs` (không phải `sexes`): lõi đặt khoá enum bằng cách bỏ chữ `E` rồi thêm `s` (`EnumDiscovery.Pluralize`) và BE khai `[CategoryEnum]` không tên cho `ESex`;
@@ -124,7 +127,7 @@ export class CustomerCommand {
   }
 }
 
-/** Một khách sạn của ô lọc Khách sạn (BE CustomerHotelOptionDTO): `isCurrent` = khách sạn của vai trò. */
+/** Một khách sạn của SearchHotels (BE CustomerHotelOptionDTO): `isCurrent` = khách sạn của vai trò. */
 export interface CustomerHotelOption {
   id: number;
   code: string;
@@ -235,12 +238,10 @@ export const CUSTOMER_GATE_ROWS_MAX = 200;
 /** Số dòng của ô tìm hồ sơ còn lại ở hộp gộp (SearchPaged excludeReadOnly — decisions #44). */
 export const CUSTOMER_MERGE_SEARCH_SIZE = 20;
 
-/** Cột bảng vướng GATE-11 ở hộp ẩn danh hoá / gộp (UI-03-05 M2: Mức · Mã · Thông điệp · Module). */
+/** Cột bảng vướng GATE-11 ở hộp ẩn danh hoá / gộp (UI-03-05 M2, dev 2026-12-24 chốt review UX S1a: CHỈ Mức · Thông điệp — mã vướng và mã module nằm ở title của dòng, không lên chữ chính). */
 export const CUSTOMER_GATE_COLUMNS = [
   { key: 'levelName', label: 'customer.ops.colLevel', width: '8rem' },
-  { key: 'code', label: 'customer.ops.colCode', width: '14rem' },
   { key: 'message', label: 'customer.ops.colMessage' },
-  { key: 'source', label: 'customer.ops.colSource', width: '7rem' },
 ];
 
 /** Mức của một vướng GATE-11 (`ECustomerGateLevel`). */
@@ -255,7 +256,7 @@ export const CUSTOMER_COPY_RESULT = { copied: 1, skipped: 2, error: 3 } as const
 /** Kết quả một dòng lô (`EBatchItemResult`). */
 export const CUSTOMER_BATCH_RESULT = { notProcessed: 0, processed: 1, skipped: 2, error: 3 } as const;
 
-/** Một vướng của GATE-11 (BE CustomerGateIssueDTO). `source` = mã module (MOD-03 · MOD-13 …). */
+/** Một vướng của GATE-11 (BE CustomerGateIssueDTO). `source` = mã module (MOD-03 · MOD-13 …) — chỉ để hiện ở title / tên đọc được (`gateSourceKey`), không lên chữ chính. */
 export interface CustomerGateIssue {
   customerId: number;
   source: string;

@@ -71,6 +71,6 @@ export class CustomerOpsService extends BaseCrudService<CustomerDTO, CustomerCom
 
   /** Ô tìm hồ sơ còn lại của hộp gộp: SearchPaged của khách sạn của vai trò, bỏ hồ sơ đã ẩn danh / đã gộp (`excludeReadOnly` — R-03-07-2/4, decisions #44). */
   searchMergeCandidates(term: string): Observable<ApiResponseData<CustomerDTO[]>> {
-    return this.searchPaged({ fullName: term, excludeReadOnly: true, pageIndex: 1, pageSize: CUSTOMER_MERGE_SEARCH_SIZE });
+    return this.searchPaged({ keyword: term, excludeReadOnly: true, pageIndex: 1, pageSize: CUSTOMER_MERGE_SEARCH_SIZE });
   }
 }

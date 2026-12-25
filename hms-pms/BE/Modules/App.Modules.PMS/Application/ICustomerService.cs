@@ -15,6 +15,9 @@ public interface ICustomerService : IService<Customer>, ISearchPagedService<Cust
     /// <summary>Nạp một hồ sơ; <paramref name="hotelId"/> khác khách sạn của vai trò ⇒ đọc chéo CHỈ ĐỌC.</summary>
     Task<APIResponse<CustomerDTO>> GetById(int id, int? hotelId, CancellationToken ct = default);
 
+    /// <summary>Số khách theo từng hạng khách đang dùng + «Tất cả», cho hàng chip của danh sách.</summary>
+    Task<APIResponse<List<CustomerGuestClassCountDTO>>> Count(CustomerCountCommand command, CancellationToken ct = default);
+
     /// <summary>Khách sạn cho ô lọc Khách sạn (tối đa 10).</summary>
     Task<APIResponse<List<CustomerHotelOptionDTO>>> SearchHotels(string? key, CancellationToken ct = default);
 

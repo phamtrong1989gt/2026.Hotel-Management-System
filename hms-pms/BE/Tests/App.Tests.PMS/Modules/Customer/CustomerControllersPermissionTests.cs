@@ -16,6 +16,7 @@ public sealed class CustomerControllersPermissionTests
     public void BangQuyen_Customer() => ControllerPermissionMap.AssertMatches(typeof(CustomerController), new()
     {
         ["SearchPaged"] = "Index",
+        ["Count"] = "Index",
         ["GetById"] = "Index",
         ["SearchHotels"] = "Index",
         ["SearchCareStaff"] = "Index",

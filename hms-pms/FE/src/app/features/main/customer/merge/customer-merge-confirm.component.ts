@@ -8,6 +8,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { SharedModule } from '@ui/shared.module';
 import { CustomerDTO, CustomerGateIssue } from '../customer.model';
+import { gateSourceKey } from '../customer-ops.util';
 
 /** Kết cục ghi do M9 trả: 'done' xong (đóng hai hộp) · 'back' bị từ chối (về M9, lỗi ở đầu M9) · 'stay' chưa rõ (giữ hộp, bấm lại gửi CÙNG mã). */
 export type MergeSubmitResult = 'done' | 'back' | 'stay';
@@ -34,6 +35,9 @@ export class CustomerMergeConfirmComponent implements OnDestroy {
   readonly data = inject<CustomerMergeConfirmData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<CustomerMergeConfirmComponent, boolean>>(MatDialogRef);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  /** Tên đọc được của bên báo vướng (mã module / mã vướng chỉ ở title — dev 2026-12-24 chốt review UX S1a). */
+  readonly sourceKey = gateSourceKey;
 
   /** Khung đối tượng hai dòng (dựng một lần). */
   readonly keepInfo: CtInfoOption[] = this.infoOf(this.data.keep);

@@ -26,12 +26,11 @@
     "allowNotificationHint": "Có thể bật hoặc tắt sau ở hộp Đồng ý nhận thông báo",
     "createdDate": "Ngày tạo",
     "updatedDate": "Ngày sửa",
-    "consentColumn": "Đồng ý thông báo",
     "consentSms": "Đồng ý SMS",
-    "consentEmailOn": "Email: Đồng ý",
-    "consentEmailOff": "Email: Chưa",
-    "consentSmsOn": "SMS: Đồng ý",
-    "consentSmsOff": "SMS: Chưa",
+    "consentEmailOn": "Đồng ý",
+    "consentEmailOff": "Chưa",
+    "consentSmsOn": "Đồng ý",
+    "consentSmsOff": "Chưa",
     "filterEmailAll": "Email: Tất cả",
     "filterEmailYes": "Email: Có",
     "filterEmailNo": "Email: Không",
@@ -41,35 +40,34 @@
     "empty": "Chưa có khách",
     "emptyFiltered": "Không có khách nào khớp bộ lọc.",
     "emptyAdd": "Thêm khách",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách khách hàng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "readOnlyBanner": "Đang xem khách sạn {{name}} (chỉ đọc)",
+    "readOnlyBanner": "Đang xem khách sạn {{name}} (chỉ đọc). Tích chọn khách để sao chép về khách sạn của bạn.",
     "readOnlyHint": {
       "loading": "Đang tải danh sách khách, chờ tải xong rồi thao tác.",
       "loadFailed": "Chưa tải được danh sách khách. Bấm Thử lại trước khi thêm, xuất hoặc nhập.",
       "unknownHotel": "Chưa xác định được khách sạn đang làm việc nên tạm khoá thao tác. Hãy tải lại trang.",
-      "otherHotel": "Đang xem khách sạn khác — chỉ đọc. Chọn lại khách sạn đang làm việc để thêm, sửa, xuất hoặc nhập.",
-      "pendingFilter": "Ô lọc đang chọn khách sạn khác — chỉ đọc. Chọn lại khách sạn đang làm việc để thêm, sửa, xuất hoặc nhập."
+      "otherHotel": "Đang xem khách sạn khác — chỉ đọc. Bấm «Về khách sạn của tôi» để thêm, sửa, xuất hoặc nhập.",
+      "pendingFilter": "Đang tải khách của khách sạn đã chọn — chỉ đọc."
     },
+    "chipsLabel": "Lọc theo hạng khách",
+    "chipAria": "{{label}}, {{count}} khách",
     "rowConsent": "Đồng ý nhận thông báo",
     "rowCreatePartner": "Tạo đối tác từ khách này",
     "sectionPersonal": "Thông tin cá nhân",
-    "sectionIdentity": "Giấy tờ",
-    "sectionContact": "Liên hệ",
-    "sectionCare": "Chăm sóc khách",
+    "sectionOther": "Tuỳ chọn khác",
     "maxLength": "Tối đa {{n}} ký tự",
     "idTypeRequired": "Hãy chọn loại giấy tờ",
     "emailInvalid": "Email không hợp lệ",
     "birthdayInvalid": "Ngày sinh không hợp lệ",
-    "phonePrefixHint": "Đầu số quốc tế của quốc tịch đã chọn: {{prefix}}",
     "warn": {
       "idTwelve": "Số {{type}} thường gồm 12 chữ số, hãy kiểm tra",
       "idOldCard": "Số {{type}} thường gồm 9 hoặc 12 chữ số, hãy kiểm tra",
       "idPassport": "Số {{type}} thường gồm 6 đến 9 chữ và số, hãy kiểm tra",
-      "phoneDigits": "Số điện thoại có {{n}} chữ số, thường từ 8 đến 15 chữ số, hãy kiểm tra",
+      "phoneDigits": "Có {{n}} chữ số, thường 8–15 — hãy kiểm tra",
       "oldEmail": "Email cũ sai dạng, hãy sửa hoặc xoá"
     },
     "lock": {
@@ -143,10 +141,12 @@
       "createAnyway": "Vẫn tạo mới"
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Quản lý hồ sơ khách (người thực sự ở phòng) của khách sạn đang làm việc: xem, tìm, thêm, sửa, xoá hồ sơ tạo nhầm, nhập và xuất Excel.\nÔ tìm ở cột Họ tên khớp họ tên, email, điện thoại và số giấy tờ; lọc theo khách sạn, quốc tịch, đồng ý nhận thông báo ngay ở tiêu đề cột (bật thêm cột ở Cấu hình cột để lọc giới tính, hạng khách, nhân viên chăm sóc).\nKhi lưu, nếu đã có khách trùng số giấy tờ hoặc điện thoại thì hộp cảnh báo cho chọn dùng hồ sơ có sẵn hoặc ghi tiếp.\nMenu ở cuối mỗi dòng mở Đồng ý nhận thông báo hoặc Tạo đối tác từ khách này.\nChọn khách sạn khác ở cột Khách sạn để xem khách của khách sạn đó ở chế độ chỉ đọc.\nTệp xuất không có số giấy tờ và ngày sinh.",
+    "helpBody": "Quản lý hồ sơ khách (người thực sự ở phòng) của khách sạn đang làm việc: xem, tìm, thêm, sửa, xoá hồ sơ tạo nhầm, nhập và xuất Excel.\nCác cột Họ tên, Số giấy tờ, Điện thoại, Email có ô tìm riêng; quốc tịch, hạng khách, đồng ý nhận thông báo lọc ngay ở tiêu đề cột (bật thêm cột ở Cấu hình cột để lọc giới tính, nhân viên chăm sóc). Cần lọc nhiều điều kiện thì mở «Bộ lọc nâng cao».\nKhi lưu, nếu đã có khách trùng số giấy tờ hoặc điện thoại thì hộp cảnh báo cho chọn dùng hồ sơ có sẵn hoặc ghi tiếp.\nMenu ở cuối mỗi dòng mở Đồng ý nhận thông báo hoặc Tạo đối tác từ khách này.\nLấy khách đã có ở khách sạn khác: menu ⋮ → «Sao chép khách từ khách sạn khác», chọn khách sạn, tích khách rồi bấm «Sao chép về khách sạn của tôi».\nTệp xuất không có số giấy tờ và ngày sinh.",
     "pageAnonymizeBatch": "Ẩn danh hoá theo lô",
     "pageCopy": "Sao chép về khách sạn của tôi",
-    "copyHint": "Hãy đổi bộ lọc Khách sạn sang khách sạn khác, bấm tìm và chọn ít nhất một khách",
+    "pageCopyFromOther": "Sao chép khách từ khách sạn khác",
+    "backToMine": "Về khách sạn của tôi",
+    "copySource": {"title":"Sao chép khách từ khách sạn khác","sourceHotelId":"Khách sạn nguồn","hint":"Chọn khách sạn để xem khách của khách sạn đó (chỉ đọc), rồi tích khách cần sao chép.","ok":"Xem khách"},
     "rowMerge": "Gộp khách",
     "rowAnonymize": "Ẩn danh hoá",
     "reasonTooLong": "Lý do tối đa {{max}} ký tự",
@@ -161,10 +161,16 @@
       "gateSummary": "Chặn: {{block}} · Cảnh báo: {{warn}}",
       "noIssue": "Không có vướng",
       "colLevel": "Mức",
-      "colCode": "Mã",
       "colMessage": "Thông điệp",
-      "colSource": "Module",
-      "truncated": "Danh sách của {{source}} có thể chưa đủ",
+      "truncated": "Danh sách ở mục «{{source}}» có thể chưa đủ",
+      "source": {
+        "customer": "Khách hàng",
+        "reservation": "Đặt phòng",
+        "declaration": "Khai báo lưu trú",
+        "eInvoice": "Hoá đơn điện tử",
+        "complaint": "Khiếu nại",
+        "other": "Khác"
+      },
       "stale": "Dữ liệu đã thay đổi, vui lòng tải lại rồi làm lại",
       "failed": "Không thực hiện được, vui lòng thử lại",
       "lost": "Chưa nhận được phản hồi — bấm lại sẽ gửi đúng yêu cầu cũ (không làm hai lần)",
@@ -178,7 +184,6 @@
       "step1": "Bước 1/2 — Nhập lý do",
       "step2": "Bước 2/2 — Xác nhận",
       "consequence": "Ẩn danh hoá không hoàn tác: họ tên, số giấy tờ, ngày sinh, điện thoại, email, địa chỉ và ghi chú sẽ bị xoá, đồng ý nhận thông báo bị huỷ; đơn, giao dịch và hoá đơn giữ nguyên.",
-      "customerId": "Mã khách",
       "reason": "Lý do ẩn danh hoá",
       "reasonRequired": "Bạn phải nhập lý do ẩn danh hoá",
       "reasonNote": "Lý do chỉ ghi vào nhật ký, không lưu ở hồ sơ khách.",
@@ -189,8 +194,8 @@
       "ack": "Tôi hiểu việc ẩn danh hoá không hoàn tác",
       "ackWarn": "Tôi hiểu việc ẩn danh hoá không hoàn tác và đã đọc {{n}} cảnh báo",
       "confirm": "Xác nhận ẩn danh hoá",
-      "done": "Đã ẩn danh hoá khách #{{id}}",
-      "doneBefore": "Khách #{{id}} đã được ẩn danh hoá ở lần gửi trước"
+      "done": "Đã ẩn danh hoá khách",
+      "doneBefore": "Khách này đã được ẩn danh hoá ở lần gửi trước"
     },
     "batch": {
       "title": "Ẩn danh hoá theo lô",
@@ -232,7 +237,9 @@
       "resultEmpty": "Không có dòng",
       "retry": "Thử lại {{n}} dòng lỗi",
       "copyErrors": "Sao chép danh sách lỗi",
-      "copied": "Đã sao chép danh sách lỗi"
+      "copied": "Đã sao chép danh sách lỗi",
+      "needList": "Bấm «Lập danh sách» trước khi tiếp tục",
+      "needPick": "Chọn ít nhất một khách"
     },
     "merge": {
       "title": "Gộp khách",
@@ -259,7 +266,7 @@
       "reasonRequired": "Bạn phải nhập lý do gộp khách",
       "blocked": "Không thể gộp khách vì còn vướng",
       "reload": "Tải lại",
-      "truncated": "Danh sách khiếu nại chưa đóng ({{source}}) có thể chưa đủ; hãy kiểm tra ở MOD-13 trước khi xác nhận",
+      "truncated": "Danh sách ở mục «{{source}}» có thể chưa đủ; hãy kiểm tra lại trước khi xác nhận",
       "confirmTitle": "Xác nhận gộp khách",
       "consequence": "Gộp khách không hoàn tác. Hồ sơ {{merged}} sẽ bị che (họ tên thành «ĐÃ ẨN DANH»; xoá số giấy tờ, ngày sinh, điện thoại, email, địa chỉ, ghi chú) và trỏ tới hồ sơ {{keep}}; đồng ý nhận thông báo của hồ sơ giữ lấy giá trị chặt nhất.",
       "keepTitle": "Hồ sơ giữ",
@@ -269,7 +276,9 @@
       "cancel": "Huỷ",
       "confirm": "Xác nhận gộp",
       "done": "Đã gộp {{merged}} vào {{keep}}",
-      "doneBefore": "Đã gộp {{merged}} vào {{keep}} ở lần gửi trước"
+      "doneBefore": "Đã gộp {{merged}} vào {{keep}} ở lần gửi trước",
+      "needOther": "Chọn hồ sơ còn lại trước",
+      "needKeep": "Chọn hồ sơ giữ lại"
     },
     "copy": {
       "title": "Sao chép hồ sơ khách về {{target}}",
@@ -297,9 +306,18 @@
       "skip": "Bỏ qua",
       "forceCreate": "Vẫn tạo",
       "choiceAria": "Lựa chọn cho {{name}}",
-      "existing": "Khách #{{id}} ở khách sạn đích",
-      "copiedTo": "Khách mới #{{id}}",
+      "existing": "Đã có ở khách sạn đích",
+      "copiedTo": "Đã tạo khách mới",
+      "detail": {
+        "sourceMerged": "Hồ sơ nguồn đã được gộp vào hồ sơ khác",
+        "sourceAnonymized": "Hồ sơ nguồn đã được ẩn danh hoá",
+        "duplicateWarning": "Nghi trùng với khách đã có ở khách sạn đích, bạn không chọn «Vẫn tạo»",
+        "skippedChanged": "Dữ liệu đã đổi so với lúc xem trước nên không sao chép",
+        "rowError": "Có lỗi khi ghi khách này, chưa sao chép được",
+        "unknown": "Không sao chép được"
+      },
       "done": "Đã sao chép: {{copied}} đã sao, {{skipped}} bỏ qua, {{error}} lỗi"
-    }
+    },
+    "consentEmail": "Đồng ý email"
   }
 }

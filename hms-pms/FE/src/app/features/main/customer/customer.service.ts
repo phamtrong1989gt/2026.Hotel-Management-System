@@ -10,6 +10,7 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
+import type { StatusCountRow } from '@ui/status-chips';
 import {
   CustomerCommand, CustomerConsentSheet, CustomerCreatedPartner, CustomerDTO, CustomerDuplicate, CustomerGuestClassOption, CustomerHotelOption, CustomerPartnerDuplicate, CustomerPartnerGroupOption, CustomerReferenceCountDTO,
 } from './customer.model';
@@ -48,6 +49,11 @@ export class CustomerService extends BaseCrudService<CustomerDTO, CustomerComman
   /** Khách sạn của ô lọc (GET /SearchHotels?key=, quyền Index): phần tử `isCurrent` = khách sạn của vai trò. */
   searchHotels(key = ''): Observable<ApiResponseData<CustomerHotelOption[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<CustomerHotelOption[]>>(`${this.url}/SearchHotels`, this.appCommon.getHeaders({ key })));
+  }
+
+  /** Số khách theo hạng cho hàng chip (GET /Count, quyền Index): cùng tham số lọc với SearchPaged, máy chủ bỏ qua hạng đang chọn. */
+  count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StatusCountRow[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(`${this.url}/Count`, this.appCommon.getHeaders(params)));
   }
 
   /** Hạng khách của ô chọn / ô lọc (GET /SearchGuestClasses?hotelId=, quyền Index; danh mục theo khách sạn — A-97). `hotelId` null = khách sạn của vai trò; khác ⇒ đọc chéo chỉ đọc (R-03-03-16). */

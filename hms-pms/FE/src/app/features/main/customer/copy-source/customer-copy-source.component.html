@@ -1,0 +1,14 @@
+<!-- customer-copy-source.component.html — chọn khách sạn nguồn của «Sao chép khách từ khách sạn khác» (dialog-sm): một ô chọn + Đóng · Xem khách. -->
+<g-dialog-header [data]="data" [title]="'customer.copySource.title' | translate" icon="domain" [close]="closeDialog" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="confirm()">
+    <p class="g-text--muted">{{ 'customer.copySource.hint' | translate }}</p>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="select" [options]="controlOptions.sourceHotelId" [dataSource]="data.hotels" valueField="id" nameField="displayName" [isNumber]="true" placeholder="base.choose" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+  <g-button type="filled" color="primary" shape="pill" icon="visibility" (click)="confirm()">{{ 'customer.copySource.ok' | translate }}</g-button>
+</mat-dialog-actions>

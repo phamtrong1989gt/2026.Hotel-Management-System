@@ -8,6 +8,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
@@ -23,6 +24,7 @@ import { todayVietnamText } from '../customer.util';
 import {
   ScanState, applyScanPage, batchCounts, batchErrorText, batchFingerprint, batchResultOf, batchSelectionError, canContinueBatch, createdBeforeOf, filterBatchItems, isBatchRootId, nextScanPayload,
   opsOutcomeKind, pageCountOf, pageSlice, reasonErrorOf, reasonValidator, selectedCandidateIds, startScan, warnedCount, closesOnHotelChange,
+  batchNamesOf, sentenceNumber, trackByCustomerId, trackById,
 } from '../customer-ops.util';
 import { newCustomerIntent, sendCustomerIntent } from '../customer-ops.intent';
 import { RequestIntent } from '../../../shared/request-intent.util';
@@ -43,14 +45,6 @@ const CANDIDATE_COLUMNS: readonly SimpleTableColumn<CustomerAnonymizeCandidate>[
   { key: 'warningCount', label: 'customer.batch.colWarnings', width: '7rem' },
 ];
 
-/** Cột bảng kết quả (UI-03-05 M3 trạng thái 3): STT · Mã khách · Kết quả · Mã — KHÔNG họ tên. */
-const RESULT_COLUMNS: readonly SimpleTableColumn<CustomerAnonymizeBatchItem>[] = [
-  { key: 'stt', type: 'stt', label: 'customer.batch.colStt', width: '4rem' },
-  { key: 'customerId', label: 'customer.anonymize.customerId', width: '8rem' },
-  { key: 'result', label: 'customer.batch.colResult', width: '10rem' },
-  { key: 'resultCode', label: 'customer.ops.colCode' },
-];
-
 @Component({
   selector: 'app-customer-anonymize-batch',
   templateUrl: './customer-anonymize-batch.component.html',
@@ -63,7 +57,19 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
   override modulePrefix = 'customer.batch';
 
   readonly candidateColumns = CANDIDATE_COLUMNS;
-  readonly resultColumns = RESULT_COLUMNS;
+  /**
+   * Cột bảng kết quả (UI-03-05 M3 trạng thái 3, dev 2026-12-24 chốt D9): STT · Họ tên · Kết quả — Mã khách và mã kết quả KHÔNG lên chữ chính (mã kết quả ở title của nhãn). Họ tên lấy từ họ tên đã hiện ở bước «Lập danh sách», GIỮ TRONG BỘ NHỚ HỘP (`names`) — không lưu ở đâu, không ghi nhật ký, đóng hộp là mất.
+   * Khách không có trong bộ nhớ (không xảy ra với khách đã chọn) ⇒ ô trống, không hiện Id.
+   */
+  readonly resultColumns: readonly SimpleTableColumn<CustomerAnonymizeBatchItem>[] = [
+    { key: 'stt', type: 'stt', label: 'customer.batch.colStt', width: '4rem' },
+    { key: 'fullName', label: 'customer.fullName', value: (row) => this.names.get(row.customerId) ?? '' },
+    { key: 'result', label: 'customer.batch.colResult', width: '10rem' },
+  ];
+  /** Số trong câu / nhãn kiểu Việt Nam («1.000»); khoá theo dõi dòng của hai bảng (S2, S4 — dev 2026-12-24 chốt review UX). */
+  readonly num = sentenceNumber;
+  readonly trackId = trackById;
+  readonly trackByCustomer = trackByCustomerId;
   readonly reasonMax = CUSTOMER_REASON_MAX;
   readonly batchMax = CUSTOMER_BATCH_MAX;
   readonly results = CUSTOMER_BATCH_RESULT;
@@ -89,6 +95,9 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
   /** Kết quả lô gần nhất. */
   result: CustomerAnonymizeBatchResult | null = null;
 
+  /** Họ tên khách đã chọn, chép từ bảng «Lập danh sách» lúc có kết quả — CHỈ trong bộ nhớ hộp (dữ liệu cá nhân: không lưu, không ghi nhật ký). */
+  private names = new Map<number, string>();
+
   /** Mã gốc của lô (Thử lại). */
   rootRequestId = '';
 
@@ -111,7 +120,7 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
   ) {
     super(injector, CustomerOpsService, dialogRef);
     this.form = this.fb.group({
-      createdBefore: [null],
+      createdBefore: [null, [Validators.required]],
       reason: ['', [reasonValidator('customer.anonymize.reasonRequired')]],
       acknowledged: [false],
       retryReason: ['', [reasonValidator('customer.anonymize.reasonRequired')]],
@@ -211,6 +220,7 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
 
   /** «Lập danh sách»: quét 50 khách mỗi lần tới khi máy chủ báo xong; đóng hộp / đổi ngày giữa chừng ⇒ dừng. Lỗi ⇒ giữ phần đã quét + «Thử lại». */
   async build(): Promise<void> {
+    this.form.get('createdBefore')!.markAsTouched();   // chưa chọn ngày ⇒ lỗi «bắt buộc» hiện dưới ô
     const date = this.createdBefore;
     if (date === null || this.scanning || this.data?.currentHotelId == null) return;
     this.resetScan();
@@ -293,6 +303,10 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
 
   /** Bước 1 → 2: dừng quét nếu còn chạy (tập chọn chốt theo khách đã quét). */
   next(): void {
+    if (this.saving || this.data?.currentHotelId == null) return;
+    // Thiếu gì thì báo, không khoá nút câm.
+    const missing = this.scan?.finished !== true ? 'customer.batch.needList' : this.selectedIds.length === 0 ? 'customer.batch.needPick' : '';
+    if (missing) { this.gSnack.warn({ title: this.translate.instant(missing) }); return; }
     if (!this.canContinue) return;
     if (this.scanning) { this.scanToken++; this.scanning = false; }
     this.form.get('acknowledged')!.setValue(false);
@@ -357,11 +371,12 @@ export class CustomerAnonymizeBatchComponent extends BaseDialogModuleComponent<C
     const kind = opsOutcomeKind(outcome);
     if ((kind === 'ok' || kind === 'duplicate') && payload) {
       this.result = payload;
+      this.names = batchNamesOf(this.rows, this.selected);
       this.rootRequestId = payload.requestId || root;
       this.step = 'result';
       this.resultPage = Math.min(this.resultPage, this.resultPageCount - 1);
       const c = batchCounts(payload.items);
-      this.gSnack.success({ title: this.translate.instant('customer.batch.done', { processed: c.processed, skipped: c.skipped, error: c.error }) });
+      this.gSnack.success({ title: this.translate.instant('customer.batch.done', { processed: sentenceNumber(c.processed), skipped: sentenceNumber(c.skipped), error: sentenceNumber(c.error) }) });
       return;
     }
     if (kind === 'fieldError' && outcome.field.toLowerCase() === 'reason') {

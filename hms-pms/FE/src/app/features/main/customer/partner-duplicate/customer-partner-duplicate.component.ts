@@ -3,9 +3,20 @@
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import type { CustomerPartnerDuplicate } from '../customer.model';
 import type { DuplicateChoice } from '../customer.util';
+import { trackById } from '../customer-ops.util';
+
+/** Cột bảng đối tác trùng: Mã · Tên · Mã số thuế · Điện thoại · Hành động («Dùng hồ sơ này»). */
+const COLUMNS: readonly SimpleTableColumn<CustomerPartnerDuplicate>[] = [
+  { key: 'code', label: 'customer.partner.code', width: '8rem' },
+  { key: 'name', label: 'customer.partner.name' },
+  { key: 'taxCode', label: 'customer.partner.taxCode', width: '10rem' },
+  { key: 'phone', label: 'customer.partner.phone', width: '9rem' },
+  { key: 'action', label: 'base.action', width: '11rem' },
+];
 
 /** Dữ liệu mở hộp: danh sách đối tác trùng mềm. */
 export interface CustomerPartnerDuplicateDialogData {
@@ -22,6 +33,9 @@ export interface CustomerPartnerDuplicateDialogData {
 export class CustomerPartnerDuplicateComponent {
   readonly data = inject<CustomerPartnerDuplicateDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<CustomerPartnerDuplicateComponent, DuplicateChoice<CustomerPartnerDuplicate>>>(MatDialogRef);
+  readonly columns = COLUMNS;
+  /** Khoá theo dõi dòng theo id đối tác trùng. */
+  readonly trackId = trackById;
 
   /** «Vẫn tạo mới». */
   confirm(): void {

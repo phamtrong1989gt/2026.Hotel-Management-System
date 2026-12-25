@@ -26,12 +26,11 @@
     "allowNotificationHint": "Can be switched on or off later in the notification consent dialog",
     "createdDate": "Created",
     "updatedDate": "Updated",
-    "consentColumn": "Notification consent",
     "consentSms": "SMS consent",
-    "consentEmailOn": "Email: Agreed",
-    "consentEmailOff": "Email: No",
-    "consentSmsOn": "SMS: Agreed",
-    "consentSmsOff": "SMS: No",
+    "consentEmailOn": "Agreed",
+    "consentEmailOff": "No",
+    "consentSmsOn": "Agreed",
+    "consentSmsOff": "No",
     "filterEmailAll": "Email: All",
     "filterEmailYes": "Email: Yes",
     "filterEmailNo": "Email: No",
@@ -46,30 +45,29 @@
       "title": "Could not load the guest list",
       "hint": "If the message says the current role has no hotel, choose a role that belongs to a hotel and try again."
     },
-    "readOnlyBanner": "Viewing hotel {{name}} (read-only)",
+    "readOnlyBanner": "Viewing hotel {{name}} (read only). Select guests to copy them to your hotel.",
     "readOnlyHint": {
       "loading": "The guest list is loading; wait until it finishes.",
       "loadFailed": "The guest list has not been loaded. Press Retry before adding, exporting or importing.",
       "unknownHotel": "The working hotel is unknown, so actions are locked. Reload the page.",
-      "otherHotel": "Viewing another hotel — read-only. Select the working hotel again to add, edit, export or import.",
-      "pendingFilter": "The hotel filter points to another hotel — read-only. Select the working hotel again to add, edit, export or import."
+      "otherHotel": "Viewing another hotel — read-only. Press “Back to my hotel” to add, edit, export or import.",
+      "pendingFilter": "Loading the guests of the selected hotel — read-only."
     },
+    "chipsLabel": "Filter by guest class",
+    "chipAria": "{{label}}, {{count}} guests",
     "rowConsent": "Notification consent",
     "rowCreatePartner": "Create partner from this guest",
     "sectionPersonal": "Personal information",
-    "sectionIdentity": "Identity document",
-    "sectionContact": "Contact",
-    "sectionCare": "Guest care",
+    "sectionOther": "Other options",
     "maxLength": "At most {{n}} characters",
     "idTypeRequired": "Choose the ID document type",
     "emailInvalid": "Invalid email",
     "birthdayInvalid": "Invalid date of birth",
-    "phonePrefixHint": "International prefix of the chosen nationality: {{prefix}}",
     "warn": {
       "idTwelve": "A {{type}} number usually has 12 digits, please check",
       "idOldCard": "A {{type}} number usually has 9 or 12 digits, please check",
       "idPassport": "A {{type}} number usually has 6 to 9 letters and digits, please check",
-      "phoneDigits": "The phone number has {{n}} digits, usually 8 to 15, please check",
+      "phoneDigits": "{{n}} digits, usually 8–15 — please check",
       "oldEmail": "The saved email is malformed, fix or remove it"
     },
     "lock": {
@@ -143,10 +141,12 @@
       "createAnyway": "Create anyway"
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "Manage the guest records (people who actually stay) of the working hotel: view, search, add, edit, delete records created by mistake, import and export Excel.\nThe search box in the Full name column matches name, email, phone and ID document number; filter by hotel, nationality and notification consent in the column headers (show more columns in Column settings to filter by gender, guest class or care staff).\nWhen saving, if a guest with the same document number or phone exists, a warning lets you use that record or save anyway.\nThe menu at the end of each row opens Notification consent or Create partner from this guest.\nChoose another hotel in the Hotel column to view its guests read-only.\nExported files contain no document number and no date of birth.",
+    "helpBody": "Manage the guest records (people who actually stay) of the working hotel: view, search, add, edit, delete records created by mistake, import and export Excel.\nThe Full name, ID document, Phone and Email columns each have their own search box; filter by nationality, guest class and notification consent in the column headers (show more columns in Column settings to filter by gender or care staff). Use “Advanced filter” for several conditions at once.\nWhen saving, if a guest with the same document number or phone exists, a warning lets you use that record or save anyway.\nThe menu at the end of each row opens Notification consent or Create partner from this guest.\nTo bring over a guest from another hotel: ⋮ menu → “Copy guests from another hotel”, choose the hotel, select the guests, then press the copy-to-my-hotel button.\nExported files contain no document number and no date of birth.",
     "pageAnonymizeBatch": "Batch anonymize",
     "pageCopy": "Copy to my hotel",
-    "copyHint": "Switch the Hotel filter to another hotel, search, then select at least one guest",
+    "pageCopyFromOther": "Copy guests from another hotel",
+    "backToMine": "Back to my hotel",
+    "copySource": {"title":"Copy guests from another hotel","sourceHotelId":"Source hotel","hint":"Choose a hotel to view its guests (read only), then select the guests to copy.","ok":"View guests"},
     "rowMerge": "Merge guests",
     "rowAnonymize": "Anonymize",
     "reasonTooLong": "Reason is at most {{max}} characters",
@@ -161,10 +161,16 @@
       "gateSummary": "Blocking: {{block}} · Warnings: {{warn}}",
       "noIssue": "No issues",
       "colLevel": "Level",
-      "colCode": "Code",
       "colMessage": "Message",
-      "colSource": "Module",
-      "truncated": "The list from {{source}} may be incomplete",
+      "truncated": "The list under «{{source}}» may be incomplete",
+      "source": {
+        "customer": "Guests",
+        "reservation": "Reservations",
+        "declaration": "Stay declarations",
+        "eInvoice": "E-invoices",
+        "complaint": "Complaints",
+        "other": "Other"
+      },
       "stale": "Data has changed, please reload and try again",
       "failed": "Could not complete, please try again",
       "lost": "No response yet — clicking again resends the same request (it will not run twice)",
@@ -178,7 +184,6 @@
       "step1": "Step 1/2 — Enter reason",
       "step2": "Step 2/2 — Confirm",
       "consequence": "Anonymization cannot be undone: full name, ID number, birthday, phone, email, address and note will be erased and notification consent revoked; reservations, transactions and invoices stay unchanged.",
-      "customerId": "Guest ID",
       "reason": "Anonymization reason",
       "reasonRequired": "You must enter an anonymization reason",
       "reasonNote": "The reason is written to the activity log only, not stored on the guest profile.",
@@ -189,8 +194,8 @@
       "ack": "I understand anonymization cannot be undone",
       "ackWarn": "I understand anonymization cannot be undone and have read {{n}} warnings",
       "confirm": "Confirm anonymization",
-      "done": "Guest #{{id}} anonymized",
-      "doneBefore": "Guest #{{id}} was already anonymized by an earlier request"
+      "done": "Guest anonymized",
+      "doneBefore": "This guest was already anonymized by an earlier request"
     },
     "batch": {
       "title": "Batch anonymize",
@@ -232,7 +237,9 @@
       "resultEmpty": "No rows",
       "retry": "Retry {{n}} failed rows",
       "copyErrors": "Copy failed rows",
-      "copied": "Failed rows copied"
+      "copied": "Failed rows copied",
+      "needList": "Build the list before continuing",
+      "needPick": "Select at least one customer"
     },
     "merge": {
       "title": "Merge guests",
@@ -259,7 +266,7 @@
       "reasonRequired": "You must enter a merge reason",
       "blocked": "The guests cannot be merged because of blocking issues",
       "reload": "Reload",
-      "truncated": "The open complaint list ({{source}}) may be incomplete; check MOD-13 before confirming",
+      "truncated": "The list under «{{source}}» may be incomplete; check it again before confirming",
       "confirmTitle": "Confirm guest merge",
       "consequence": "Merging cannot be undone. Profile {{merged}} will be masked (name becomes \"ANONYMIZED\"; ID number, birthday, phone, email, address and note erased) and point to profile {{keep}}; the kept profile takes the strictest notification consent.",
       "keepTitle": "Kept profile",
@@ -269,7 +276,9 @@
       "cancel": "Cancel",
       "confirm": "Confirm merge",
       "done": "Merged {{merged}} into {{keep}}",
-      "doneBefore": "Merged {{merged}} into {{keep}} by an earlier request"
+      "doneBefore": "Merged {{merged}} into {{keep}} by an earlier request",
+      "needOther": "Pick the other profile first",
+      "needKeep": "Choose the profile to keep"
     },
     "copy": {
       "title": "Copy guest profiles to {{target}}",
@@ -297,9 +306,18 @@
       "skip": "Skip",
       "forceCreate": "Create anyway",
       "choiceAria": "Choice for {{name}}",
-      "existing": "Guest #{{id}} in target hotel",
-      "copiedTo": "New guest #{{id}}",
+      "existing": "Already in the target hotel",
+      "copiedTo": "New guest created",
+      "detail": {
+        "sourceMerged": "The source profile has been merged into another profile",
+        "sourceAnonymized": "The source profile has been anonymized",
+        "duplicateWarning": "Possible duplicate of a guest already in the target hotel; \"Create anyway\" was not chosen",
+        "skippedChanged": "The data changed since the preview, so it was not copied",
+        "rowError": "An error occurred while saving this guest; not copied",
+        "unknown": "Could not be copied"
+      },
       "done": "Copy finished: {{copied}} copied, {{skipped}} skipped, {{error}} failed"
-    }
+    },
+    "consentEmail": "Email consent"
   }
 }

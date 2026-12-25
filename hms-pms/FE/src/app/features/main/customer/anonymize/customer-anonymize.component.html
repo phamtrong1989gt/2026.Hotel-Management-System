@@ -48,18 +48,19 @@
             <div class="g-note__body"><span>{{ 'customer.anonymize.blocked' | translate }}</span></div>
           </div>
         }
-        <g-simple-table [columns]="gateColumns" [rows]="gateRows" caption="customer.ops.gateTitle" emptyText="customer.ops.noIssue" dense>
+        <g-simple-table [columns]="gateColumns" [rows]="gateRows" [trackBy]="trackIssue" caption="customer.ops.gateTitle" emptyText="customer.ops.noIssue" dense>
           <ng-template gSimpleCell="levelName" let-row>
             <span class="g-status" [class.g-status--error]="row.level === level.block" [class.g-status--warn]="row.level === level.warn">
               <mat-icon>{{ row.level === level.block ? 'block' : 'warning' }}</mat-icon>{{ row.levelName }}
             </span>
           </ng-template>
+          <ng-template gSimpleCell="message" let-row><span [attr.title]="row.code + ' · ' + row.source">{{ row.message }}</span></ng-template>
         </g-simple-table>
         @if (openComplaint) {
           <p class="g-field__note">{{ 'customer.anonymize.complaintNote' | translate }}</p>
         }
         @for (source of gate?.truncatedSources ?? []; track source) {
-          <p class="g-field__note g-text--warning">{{ 'customer.ops.truncated' | translate: { source: source } }}</p>
+          <p class="g-field__note g-text--warn">{{ 'customer.ops.truncated' | translate: { source: (sourceKey(source) | translate) } }}</p>
         }
         <p class="g-field__note">{{ 'customer.anonymize.reasonShown' | translate }}: {{ form.get('reason')?.value }}</p>
         <ct-checkbox formControlName="acknowledged" [label]="(warnings.length ? 'customer.anonymize.ackWarn' : 'customer.anonymize.ack') | translate: { n: warnings.length }" />
@@ -77,7 +78,7 @@
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
   @if (step === 'reason') {
     <g-button type="outlined" color="neutral" shape="pill" icon="fact_check" [loading]="checking" [disabled]="!writable || checking" (click)="check()">{{ 'customer.ops.check' | translate }}</g-button>
-    <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="!canContinue" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+    <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="!writable || checking || saving" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
   } @else {
     <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="saving" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
     <g-button type="filled" color="danger" shape="pill" icon="person_off" [loading]="saving" [disabled]="!canConfirm" (click)="confirm()">{{ 'customer.anonymize.confirm' | translate }}</g-button>

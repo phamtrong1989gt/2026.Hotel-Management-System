@@ -6,7 +6,7 @@
 ## URL: /api/main/Customer/{action}
 ## ═══════════════════════════════════════════════════════════════════════════
 
-## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 25 action (≤ 25, R35): 16 của đợt 1 + 9 của đợt 2 (A-121: F-03-05 ẩn danh hoá · F-03-07 gộp · F-03-08 sao chép).
+## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 26 action (vượt trần 25 của R35 một action — Count cho hàng chip, decisions #66): 17 của đợt 1 + 9 của đợt 2 (A-121: F-03-05 ẩn danh hoá · F-03-07 gộp · F-03-08 sao chép).
 ## CMD-04 / CMD-09 / VW-09 / VW-18 là hợp đồng DI (ICustomerCommands, ICustomerDirectory), KHÔNG phải endpoint. GATE-11 (ICustomerGate + ICustomerGateCheck do module khác đăng ký) cũng là hợp đồng DI.
 ## Đợt 2 — quyền theo tệp luồng §3 (A-09, A-121 mục 5): Customer/Anonymize (K71, cả theo lô — kế thừa), Customer/Merge (K72), Customer/Copy (K69). Script sso-109, KHÔNG cấp quyền.
 
@@ -19,7 +19,15 @@ root:
     permission: Index
     query: "CustomerSearchPagedCommand"
     response: List<CustomerDTO>
-    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4), trần 1000 khách khớp bộ lọc — quá ⇒ status false «… hãy lọc hẹp hơn» Field = HotelId (A-142). 50 / 100 dòng, Id giảm dần; `fullName` = tìm nhanh (R-03-03-40); không lọc trạng thái. `nationalityId` = danh sách «1,2» hoặc lặp khoá (CommaSeparatedIntListBinder — A-131(1))."
+    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4), trần 1000 khách khớp bộ lọc — quá ⇒ status false «… hãy lọc hẹp hơn» Field = HotelId (A-142). 50 / 100 dòng, Id giảm dần; ô lọc cột: `nameKeyword` · `phoneKeyword` · `emailKeyword` · `cardKeyword` (khớp đã chuẩn hoá, ghép VÀ); `keyword` = tìm gộp (R-03-03-40, hộp Gộp khách); `filter` / `filterMeta` = bộ lọc nâng cao của lõi; không lọc trạng thái. `nationalityId` = danh sách «1,2» hoặc lặp khoá (CommaSeparatedIntListBinder — A-131(1))."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "CustomerCountCommand"
+    response: "List<CustomerGuestClassCountDTO>"
+    note: "Hàng chip hạng khách: dòng đầu `status` null = «Tất cả», sau đó mỗi hạng đang Sử dụng một dòng (`status` = id hạng). Cùng bộ lọc và phạm vi khách sạn với SearchPaged, BỎ `guestClassId`; đọc chéo cùng trần 1000."
 
   - action: GetById
     method: GET
@@ -289,7 +297,7 @@ commands:
     fields: [HotelId, SourceHotelId, CustomerIds, ForceCreateIds, RequestId]
     reason: "HotelId = khách sạn ĐÍCH (đối chiếu vai trò); ForceCreateIds = dòng Cảnh báo trùng chọn «Vẫn tạo» (R-03-08-12); PreviewCopy bỏ qua ForceCreateIds / RequestId"
   CustomerSearchPagedCommand:
-    fields: [HotelId, FullName, CareStaffId, GuestClassId, Sex, NationalityId, ConsentEmail, ConsentSms, ExcludeReadOnly]
+    fields: [HotelId, NameKeyword, PhoneKeyword, EmailKeyword, CardKeyword, Keyword, FullName, IdentificationCard, Phone, Email, Address, Note, Birthday, CreatedDate, UpdatedDate, CareStaffId, GuestClassId, Sex, NationalityId, ConsentEmail, ConsentSms, ExcludeReadOnly]
     reason: "ExcludeReadOnly (đợt 2) = ô tìm hồ sơ còn lại của hộp gộp (R-03-07-2/4)"
 
 dtoVariants:
@@ -305,6 +313,9 @@ dtoVariants:
   CustomerReferenceCountDTO:
     purpose: "Số bản ghi tham chiếu theo bảng"
     fields: [TableName, Count]
+  CustomerGuestClassCountDTO:
+    purpose: "Số khách của một chip hạng khách (Status = id hạng, null = Tất cả)"
+    fields: [Status, Count]
   CustomerConsentSheetDTO:
     purpose: "Hộp Đồng ý nhận thông báo"
     fields: [CustomerId, CustomerName, IsReadOnly, ReadOnlyReason, Channels]

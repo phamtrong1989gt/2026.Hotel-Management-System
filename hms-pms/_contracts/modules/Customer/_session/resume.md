@@ -19,17 +19,20 @@
 
 ## Trạng thái hiện tại
 
-- Dòng lịch sử cuối: 2026-12-03 (FIX, A-142 / A-143) — `fp` xem cột `fp` của [history.md](history.md).
-- Đã có: spec 5 tệp · BE đợt 1 (16 endpoint) + đợt 2 (9 endpoint: Anonymize ×5, Merge ×2, Copy ×2; GATE-11, EV-24/26/30, phía MOD-13 K56) · FE M1–M6 + hộp đợt 2 (M7 / M8 / M9-M10 / M12) · script `sso-081` (5 quyền, bỏ Detail 2026-12-03) + `sso-109`.
-- GATE-11 đã có đủ bên đăng ký MOD-06 (Reservation), MOD-07 (Declaration), MOD-09 (EInvoice), MOD-13 (Complaint) — `PmsModule.cs`.
-- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: câu chặn MOD-09 thêm «của khách sạn [mã]» (R-09-01-43) + test hành vi `CustomerEInvoiceGateTests` (4 ca); hộp M7 / M8 / M9-M10 / M12 chỉ đóng khi khách sạn THẬT SỰ đổi (`closesOnHotelChange`, decisions #58–#59).
+- 2026-12-11 (VIBE): (a) UI/UX màn Khách hàng (decisions #65–#67); (b) bỏ cột / ô lọc «Khách sạn», sao chép khách khách sạn khác vào menu ⋮ (decisions #68).
+- Máy chủ có endpoint MỚI `Customer/Count` và đổi tên tham số ô lọc (`…Keyword`) ⇒ API phải build + khởi động lại; API bản cũ thì chip hiện «–» (404) và ô lọc cột chữ không lọc.
+- Đã có: spec · BE 26 action · FE M1–M6 + hộp đợt 2 · script `sso-081` + `sso-109`.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- **2026-12-24 (dev «sửa theo mặc định» sau review độc lập, decisions #70; CHƯA commit, CHƯA ghi history — điều phối ghi):** R9 hộp Gộp — ô «Hồ sơ giữ lại» bắt buộc, «Tiếp tục» tô đỏ + nhảy tới ô (lõi), bỏ toast · R10 hộp Sao chép — cột «Chi tiết» mỗi mã một câu, mã ở tooltip · R12-B nút chuông hộp Sửa giữ chỗ, khoá khi nạp · F-03-05 M2 khớp mã. Test `customer-review-fix-20261224.test.mjs` 16 ca đạt, đột biến 14/14 đỏ.
+- **2026-12-24 (dev chốt review UX, decisions #69; CHƯA commit, CHƯA ghi history — điều phối ghi):** bảng vướng chỉ Mức + Thông điệp, bỏ #id, trackBy 11 bảng, hộp trùng → `g-simple-table`, hộp Sửa không nháy (`patchDtoOnce`), D9 họ tên ở kết quả lô, số «1.000». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi. Chưa làm (cần BE / lõi): lọc «Nhân viên chăm sóc» nạp sẵn — xem backlog.
 
-- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Còn mở (backlog): kiểm «thời hạn lưu» của lô ẩn danh hoá (`IsBatch`, CON_THOI_HAN_LUU), bên nhận EV-24 / EV-30 của MOD-06 / 07 / 09 / 14 còn thiếu.
-- Dev chạy script bảng + `sso-081` / `sso-109`, mở thử trên trình duyệt; hỏi pháp chế về nhật ký đối tác (decisions #17).
+- 2026-12-11 (dev yêu cầu trong lượt Buồng phòng): icon loại giấy tờ ở cột «Số giấy tờ» thu còn 14px (`customer.component.html` / `.ts`, lớp `.cus-idicon`); đã chụp màn thật; CHƯA commit, nằm chung tệp với đợt UI Khách hàng.
+- 2026-12-11: dev CHỐT màn Khách hàng («Customer chốt nhé») — không sửa thêm giao diện nếu dev không yêu cầu.
+- Khởi động lại API rồi kiểm trên màn thật: số trên chip, bốn ô lọc cột, bộ lọc nâng cao (trường Họ tên / Điện thoại / Ngày sinh…), Xuất theo bộ lọc nâng cao.
+- Backlog còn mở: phiếu lõi «Bộ lọc nâng cao» cho danh sách không ghi URL; SearchHotels trả tối đa 10 khách sạn (hộp chọn khách sạn nguồn).
 
 ## Không đụng
 

@@ -1,10 +1,10 @@
 // merge/customer-merge.component.ts — M9 «Gộp khách» (screens.yaml extraScreens CustomerMergeForm, dialog-xl danger; F-03-07 M1, UI-03-07-1…8). Mở từ menu ⋮ của dòng khách (M1).
 // Bốn khối: Chọn hai hồ sơ (A = dòng, nạp lại; «Hồ sơ còn lại*» = ô tìm gọi SearchPaged `excludeReadOnly=true` — decisions #44, loại A) · So sánh ba cột + «Giữ hồ sơ này» (KHÔNG chọn sẵn — R-03-07-5)
-// · Lý do* (1–500, ghi vào nhật ký) · Kiểm tra điều kiện (GATE-11, không ghi). «Tiếp tục» LUÔN chạy GATE-11: chặn ⇒ vướng hiện trong hộp; không chặn ⇒ M10 xác nhận (customer-merge-confirm) — ghi ở đó.
+// · Lý do* (1–500, ghi vào nhật ký) · Kiểm tra điều kiện (GATE-11, không ghi). «Tiếp tục» khi thiếu hồ sơ giữ / lý do ⇒ ô đỏ + nhảy tới ô (validator của ô + lõi `focusFirstInvalid`, không toast — R9); đủ ⇒ LUÔN chạy GATE-11: chặn ⇒ vướng hiện trong hộp; không chặn ⇒ M10 xác nhận (customer-merge-confirm) — ghi ở đó.
 // Mốc `UpdatedDate` hai hồ sơ gửi lại NGUYÊN CHUỖI (R-03-07-12) từ lần nạp lại GetById (lessons #27: chưa nạp xong ⇒ khoá «Tiếp tục»). RequestId theo ý định (lessons #22). Khách sạn = khách sạn của vai trò.
 // ERR-STATE: g-note lỗi đầu hộp + «Tải lại» (nạp lại hai hồ sơ, mã mới). Thành công: toast «Đã gộp [bị gộp] vào [giữ]», đóng hai hộp, M1 nạp lại. Đổi vai trò ⇒ đóng cả hai hộp (lessons #25).
 
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { formatDate } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -12,15 +12,16 @@ import { firstValueFrom } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { ContextChange } from '@core/services/role-context.service';
 import {
-  CUSTOMER_CATEGORY, CUSTOMER_GATE_COLUMNS, CUSTOMER_GATE_LEVEL, CUSTOMER_NAME_SEARCH_DELAY_MS, CUSTOMER_REASON_MAX, CustomerCommand, CustomerDTO, CustomerGateIssue, CustomerGateResult,
+  CUSTOMER_CATEGORY, CUSTOMER_GATE_COLUMNS, CUSTOMER_GATE_LEVEL, CUSTOMER_TEXT_SEARCH_DELAY_MS, CUSTOMER_REASON_MAX, CustomerCommand, CustomerDTO, CustomerGateIssue, CustomerGateResult,
 } from '../customer.model';
 import { CustomerOpsService } from '../customer-ops.service';
 import { categoryNameOf, createDebouncer, positiveIntOrNull } from '../customer.util';
 import {
   MergeCompareRow, buildMergePayload, canContinueMerge, gateResultOf, hasBlockingIssue, issuesAt, issuesOf, mergeCandidatesOf, mergeCompareRows, mergeFingerprint, mergePair, opsOutcomeKind,
-  reasonValidator, truncatedOf, closesOnHotelChange,
+  keepCustomerValidator, reasonValidator, truncatedOf, closesOnHotelChange, gateSourceKey, trackById, trackByKey, trackGateIssue,
 } from '../customer-ops.util';
 import { newCustomerIntent, sendCustomerIntent } from '../customer-ops.intent';
 import { RequestIntent } from '../../../shared/request-intent.util';
@@ -66,6 +67,11 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
   readonly candidateColumns = CANDIDATE_COLUMNS;
   readonly compareColumns = COMPARE_COLUMNS;
   readonly gateColumns: readonly SimpleTableColumn<CustomerGateIssue>[] = CUSTOMER_GATE_COLUMNS;
+  /** Khoá theo dõi dòng của ba bảng (dev 2026-12-24 chốt review UX S4) + tên đọc được của bên báo vướng (S1a). */
+  readonly trackId = trackById;
+  readonly trackKey = trackByKey;
+  readonly trackIssue = trackGateIssue;
+  readonly sourceKey = gateSourceKey;
   readonly reasonMax = CUSTOMER_REASON_MAX;
   readonly level = CUSTOMER_GATE_LEVEL;
 
@@ -99,18 +105,24 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
   /** Đơn vị (⇒ khách sạn) lúc mở hộp — làm mới tài khoản cùng khách sạn không đóng hộp (A-145). */
   private readonly openedDepartment = this.roleContext.currentDepartment;
   private searchToken = 0;
+  /** Khung hộp — vùng tìm ô lỗi cho `focusFirstInvalid` (nút «Tiếp tục» tự dựng, không qua `g-dialog-footer`). */
+  private readonly hostElement: ElementRef<HTMLElement>;
 
   /** Ô tìm chờ 500 ms sau lần gõ cuối (cùng nhịp ô tìm của M1). */
-  private readonly searchDebounce = createDebouncer(CUSTOMER_NAME_SEARCH_DELAY_MS, () => void this.search());
+  private readonly searchDebounce = createDebouncer(CUSTOMER_TEXT_SEARCH_DELAY_MS, () => void this.search());
 
-  /** Dựng hộp: Hồ sơ giữ* (không chọn sẵn) · Lý do* 1–500. */
+  /** Dựng hộp: Hồ sơ giữ* (không chọn sẵn; chưa chọn ⇒ ô đỏ + câu dưới nhóm khi bấm «Tiếp tục») · Lý do* 1–500. */
   constructor(
     dialogRef: MatDialogRef<CustomerMergeComponent>,
     @Inject(MAT_DIALOG_DATA) public override data: CustomerMergeDialogData,
     injector: Injector,
   ) {
     super(injector, CustomerOpsService, dialogRef);
-    this.form = this.fb.group({ keepCustomerId: [null], reason: ['', [reasonValidator('customer.merge.reasonRequired')]] });
+    this.hostElement = injector.get(ElementRef);
+    this.form = this.fb.group({
+      keepCustomerId: [null, [keepCustomerValidator('customer.merge.needKeep')]],
+      reason: ['', [reasonValidator('customer.merge.reasonRequired')]],
+    });
   }
 
   /** Mở hộp: nhãn ô + nạp lại hồ sơ A. */
@@ -191,12 +203,12 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
     }
   }
 
-  /** Chọn hồ sơ còn lại: NẠP LẠI bản đầy đủ (mốc UpdatedDate, cột so sánh); bỏ lựa chọn giữ và kết quả kiểm. */
+  /** Chọn hồ sơ còn lại: NẠP LẠI bản đầy đủ (mốc UpdatedDate, cột so sánh); bỏ lựa chọn giữ (và dấu «đã chạm» của ô) cùng kết quả kiểm. */
   async pick(row: CustomerDTO): Promise<void> {
     if (!this.a || row.id === this.a.id) return;
     this.loadingB = true;
     this.b = null;
-    this.form.get('keepCustomerId')!.setValue(null);
+    this.form.get('keepCustomerId')!.reset(null);   // reset (không chỉ setValue): bỏ luôn «đã chạm» để hai ô chọn mới không đỏ sẵn
     this.gate = null;
     this.rebuild();
     try {
@@ -248,6 +260,21 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
       && canContinueMerge({ a: this.a, b: this.b, keepId: this.keepId, reason: this.form.get('reason')!.value, busy: this.checking || this.saving });
   }
 
+  /** Nút «Tiếp tục» bấm được (thiếu gì thì bấm sẽ báo, không khoá câm). */
+  get canPressContinue(): boolean {
+    return this.loadState === 'ready' && !this.loadingB && !this.stale && !this.checking && !this.saving && this.data?.currentHotelId != null;
+  }
+
+  /**
+   * Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched` — «Hồ sơ giữ lại», «Lý do»), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`).
+   * Không toast, không cờ «đã bấm», không tự focus khi mở hộp (Validate = chỉ lõi).
+   */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
+  }
+
   /** «Kiểm tra điều kiện» được khi đã có cặp và hồ sơ giữ. */
   get canCheck(): boolean {
     return mergePair(this.a, this.b, this.keepId) !== null && !this.checking && !this.saving && !this.stale && this.data?.currentHotelId != null;
@@ -275,9 +302,14 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
     }
   }
 
-  /** «Tiếp tục»: chạy GATE-11; chặn ⇒ hiện trong hộp; không chặn ⇒ mở M10 (ghi ở đó). Xong ⇒ đóng M9, M1 nạp lại. */
+  /**
+   * «Tiếp tục»: chưa chọn hồ sơ còn lại ⇒ toast (ô tìm không thuộc form); form còn lỗi (chưa chọn hồ sơ giữ, lý do trống…) ⇒ ô đỏ + nhảy tới ô đầu (lõi), không toast;
+   * đủ ⇒ chạy GATE-11; chặn ⇒ hiện trong hộp; không chặn ⇒ mở M10 (ghi ở đó). Xong ⇒ đóng M9, M1 nạp lại.
+   */
   async next(): Promise<void> {
-    this.form.get('reason')!.markAsTouched();
+    if (!this.canPressContinue) return;
+    if (!this.b) { this.gSnack.warn({ title: this.translate.instant('customer.merge.needOther') }); return; }
+    if (this.form.invalid) { await this.revealErrors(); return; }
     if (!this.canContinue || !(await this.check()) || this.closed) return;
     if (this.hasBlocking) { this.topError = this.translate.instant('customer.merge.blocked'); return; }
     const pair = mergePair(this.a, this.b, this.keepId)!;

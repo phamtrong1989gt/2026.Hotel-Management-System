@@ -12,7 +12,7 @@ namespace App.Modules.PMS.Application;
 public static class CustomerListFilter
 {
     /// <summary>
-    /// Hàm làm gì: ghép bộ lọc cột (nhân viên chăm sóc, hạng khách, quốc tịch, giới tính), ô tìm nhanh và hai bộ lọc đồng ý (kênh chưa có dòng = không đồng ý — R-03-04-4).
+    /// Hàm làm gì: ghép bộ lọc cột (họ tên, điện thoại, email, số giấy tờ, nhân viên chăm sóc, hạng khách, quốc tịch, giới tính), ô tìm gộp và hai bộ lọc đồng ý (kênh chưa có dòng = không đồng ý — R-03-04-4).
     /// Tham số: <paramref name="command"/> — lệnh tìm; <paramref name="consents"/> — repository đồng ý; <paramref name="crossHotelId"/> — khách sạn đang đọc chéo, null = khách sạn của vai trò; <paramref name="ct"/> — token huỷ.
     /// Trả về: biểu thức lọc (KHÔNG gồm lọc khách sạn — việc của repository). Tác dụng phụ: tối đa hai lần đọc bảng đồng ý.
     /// </summary>
@@ -24,8 +24,17 @@ public static class CustomerListFilter
     public static async Task<Expression<Func<Customer, bool>>> BuildAsync(CustomerSearchPagedCommand command, ICustomerChannelConsentRepository consents, int? crossHotelId, CancellationToken ct)
     {
         var predicate = SearchBuilder.BuildPredicate<Customer, CustomerSearchPagedCommand>(command);
-        if (!string.IsNullOrWhiteSpace(command.FullName))
-            predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(command.FullName));
+        // Mỗi ô lọc cột một điều kiện (ghép VÀ). Chuỗi không còn gì sau chuẩn hoá (vd chữ cái ở ô Điện thoại) ⇒ không khách nào khớp — KHÔNG được coi là «không lọc».
+        if (!string.IsNullOrWhiteSpace(command.NameKeyword))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.ByName(command.NameKeyword));
+        if (!string.IsNullOrWhiteSpace(command.PhoneKeyword))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.ByPhone(command.PhoneKeyword) ?? (x => false));
+        if (!string.IsNullOrWhiteSpace(command.EmailKeyword))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.ByEmail(command.EmailKeyword));
+        if (!string.IsNullOrWhiteSpace(command.CardKeyword))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.ByIdentificationCard(command.CardKeyword) ?? (x => false));
+        if (!string.IsNullOrWhiteSpace(command.Keyword))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(command.Keyword));
         if (command.ExcludeReadOnly == true)
             predicate = CustomerQueries.And(predicate, x => !x.IsAnonymized && x.MergedIntoId == null);   // R-03-07-2/4: ô tìm hồ sơ còn lại của hộp gộp
 

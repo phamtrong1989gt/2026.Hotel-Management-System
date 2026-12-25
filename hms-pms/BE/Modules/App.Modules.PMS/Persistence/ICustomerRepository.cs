@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Persistence.Base;
@@ -12,4 +13,6 @@ namespace App.Modules.PMS.Persistence;
 /// </summary>
 public interface ICustomerRepository : IEntityBaseRepository<Customer>, IRoutedRepository<ICustomerRepository>, ICrossHotelReadRepository<Customer>
 {
+    /// <summary>Đếm khách của khách sạn của request theo hạng khách (một câu GROUP BY); khoá 0 = chưa gán hạng.</summary>
+    Task<Dictionary<int, int>> CountByGuestClassAsync(Expression<Func<Customer, bool>> predicate, CancellationToken ct = default);
 }

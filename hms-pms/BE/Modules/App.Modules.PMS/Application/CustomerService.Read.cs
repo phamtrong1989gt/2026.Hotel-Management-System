@@ -10,7 +10,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần ĐỌC của <see cref="CustomerService"/>: SearchPaged · GetById · SearchHotels · SearchCareStaff · SearchGuestClasses · FindDuplicates · CountReferences. Không ghi CSDL, không nhật ký.
+/// Phần ĐỌC của <see cref="CustomerService"/>: SearchPaged · Count · GetById · SearchHotels · SearchCareStaff · SearchGuestClasses · FindDuplicates · CountReferences. Không ghi CSDL, không nhật ký.
 /// Mặc định chỉ thấy khách của khách sạn của vai trò; hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403. ĐỌC CHÉO (R-03-03-4/5/16) CHỈ ở SearchPaged / GetById (kèm tên hạng khách) và SearchGuestClasses khi <c>HotelId</c> khác — qua <c>GetAllFromHotelAsync</c>.
 /// </summary>
 public partial class CustomerService
@@ -59,6 +59,44 @@ public partial class CustomerService
             return result;
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerDTO>>(ex); }
+    }
+
+    /// <summary>Đếm cho hàng chip hạng khách: «Tất cả» + từng hạng đang Sử dụng của khách sạn đang xem.</summary>
+    /// <param name="command">Bộ lọc như SearchPaged; <c>GuestClassId</c> và phân trang bị bỏ qua.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Dòng đầu <c>Status = null</c> (tổng), sau đó mỗi hạng một dòng (không có khách = 0).</returns>
+    /// <remarks>[Rule] Cùng phạm vi khách sạn và cùng hàm lọc với lưới (<see cref="CustomerListFilter"/>) nên số trên chip bằng số dòng khi bấm chip; đọc chéo có trần <see cref="MaxCrossHotelRows"/>. [Side-effect] Không ghi.</remarks>
+    public async Task<APIResponse<List<CustomerGuestClassCountDTO>>> Count(CustomerCountCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var view = await ResolveViewHotelAsync(command.HotelId, ct);
+            if (view.Error != null)
+                return APIResponseWith<List<CustomerGuestClassCountDTO>>.WithMessage(false, view.Error, nameof(CustomerSearchPagedCommand.HotelId));
+
+            command.GuestClassId = null;   // chiều của chip: không lọc theo chính nó
+            Dictionary<int, int> counts;
+            if (view.IsCrossHotel)
+            {
+                var predicate = await CustomerListFilter.BuildAsync(command, _consents, view.HotelId, ct);
+                var rows = await _repository.GetAllFromHotelAsync(view.HotelId, predicate, ct);   // CHỈ ĐỌC
+                if (rows.Count > MaxCrossHotelRows)
+                    return APIResponseWith<List<CustomerGuestClassCountDTO>>.WithMessage(false, CrossHotelTooManyMessage, nameof(CustomerSearchPagedCommand.HotelId));
+                counts = rows.GroupBy(x => x.GuestClassId ?? 0).ToDictionary(g => g.Key, g => g.Count());
+            }
+            else
+            {
+                counts = await _repository.CountByGuestClassAsync(await CustomerListFilter.BuildAsync(command, _consents, null, ct), ct);
+            }
+
+            var classes = view.IsCrossHotel
+                ? await _guestClasses.GetAllFromHotelAsync(view.HotelId, cancellationToken: ct)   // CHỈ ĐỌC
+                : await _guestClasses.GetAllAsync(ct);
+            var result = new List<CustomerGuestClassCountDTO> { new() { Status = null, Count = counts.Values.Sum() } };
+            result.AddRange(classes.Where(x => x.Status).Select(x => new CustomerGuestClassCountDTO { Status = x.Id, Count = counts.GetValueOrDefault(x.Id) }));
+            return APIResponseWith<List<CustomerGuestClassCountDTO>>.StatusOk(result);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerGuestClassCountDTO>>(ex); }
     }
 
     /// <summary>Nạp hồ sơ mới nhất trước khi mở hộp.</summary>

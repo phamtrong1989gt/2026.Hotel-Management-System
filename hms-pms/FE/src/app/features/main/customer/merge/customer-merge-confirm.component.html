@@ -16,10 +16,10 @@
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">warning</mat-icon><span>{{ 'customer.merge.warningsTitle' | translate }}</span></h3>
         @for (w of data.warnings; track $index) {
-          <p class="g-field__note"><span class="g-status g-status--warn"><mat-icon>warning</mat-icon>{{ w.code }}</span> {{ w.message }} · {{ w.source }}</p>
+          <p class="g-field__note" [attr.title]="w.code + ' · ' + w.source"><span class="g-status g-status--warn"><mat-icon>warning</mat-icon></span> {{ w.message }}</p>
         }
         @for (source of data.truncatedSources; track source) {
-          <p class="g-field__note g-text--warning">{{ 'customer.merge.truncated' | translate: { source: source } }}</p>
+          <p class="g-field__note g-text--warn">{{ 'customer.merge.truncated' | translate: { source: (sourceKey(source) | translate) } }}</p>
         }
       </section>
     }

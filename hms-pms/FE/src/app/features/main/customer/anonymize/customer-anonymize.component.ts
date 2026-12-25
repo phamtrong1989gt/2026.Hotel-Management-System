@@ -16,7 +16,7 @@ import { CUSTOMER_CATEGORY, CUSTOMER_GATE_COLUMNS, CUSTOMER_GATE_LEVEL, CUSTOMER
 import { CustomerOpsService } from '../customer-ops.service';
 import { categoryNameOf, isRowLocked, positiveIntOrNull } from '../customer.util';
 import {
-  AnonymizeStep, anonymizeFingerprint, buildAnonymizePayload, canConfirmAnonymize, gateResultOf, hasBlockingIssue, hasOpenComplaint, issuesAt, issuesOf, opsOutcomeKind, reasonValidator, truncatedOf, closesOnHotelChange,
+  AnonymizeStep, anonymizeFingerprint, buildAnonymizePayload, canConfirmAnonymize, gateResultOf, hasBlockingIssue, hasOpenComplaint, issuesAt, issuesOf, opsOutcomeKind, reasonValidator, truncatedOf, closesOnHotelChange, gateSourceKey, trackGateIssue,
 } from '../customer-ops.util';
 import { newCustomerIntent, sendCustomerIntent } from '../customer-ops.intent';
 import { RequestIntent } from '../../../shared/request-intent.util';
@@ -45,6 +45,9 @@ export class CustomerAnonymizeComponent extends BaseDialogModuleComponent<Custom
   readonly reasonMax = CUSTOMER_REASON_MAX;
   readonly level = CUSTOMER_GATE_LEVEL;
   readonly gateColumns: readonly SimpleTableColumn<CustomerGateIssue>[] = CUSTOMER_GATE_COLUMNS;
+  /** Khoá theo dõi dòng bảng vướng (S4) + tên đọc được của bên báo vướng (S1a). */
+  readonly trackIssue = trackGateIssue;
+  readonly sourceKey = gateSourceKey;
 
   /** Khung đối tượng (Mã khách · Họ tên · Loại + số giấy tờ nguyên văn) — dựng MỘT lần khi nạp xong (mảng ổn định cho ct-info). */
   info: CtInfoOption[] = [];
@@ -123,11 +126,10 @@ export class CustomerAnonymizeComponent extends BaseDialogModuleComponent<Custom
     return this.loadState === 'ready' && !this.locked && this.data?.currentHotelId != null;
   }
 
-  /** Khung đối tượng của hồ sơ: loại giấy tờ tra danh mục, số nguyên văn (D90). */
+  /** Khung đối tượng của hồ sơ: họ tên + loại giấy tờ tra danh mục, số nguyên văn (D90). KHÔNG hiện Id khách (dev 2026-12-24 chốt review UX: id nội bộ không lên chữ chính). */
   private buildInfo(c: CustomerDTO): CtInfoOption[] {
     const idType = c.identificationCard ? categoryNameOf(this.categoryData?.[CUSTOMER_CATEGORY.identificationType], c.identificationType) : '';
     return [
-      { label: 'customer.anonymize.customerId', value: `#${c.id}` },
       { label: 'customer.fullName', value: c.fullName },
       { label: 'customer.identificationCard', value: [idType, c.identificationCard ?? ''].filter((s) => s !== '').join(' ') },
     ];
@@ -211,7 +213,7 @@ export class CustomerAnonymizeComponent extends BaseDialogModuleComponent<Custom
       switch (opsOutcomeKind(sent.outcome)) {
         case 'ok':
         case 'duplicate':
-          this.gSnack.success({ title: this.translate.instant(sent.outcome.duplicate ? 'customer.anonymize.doneBefore' : 'customer.anonymize.done', { id }) });
+          this.gSnack.success({ title: this.translate.instant(sent.outcome.duplicate ? 'customer.anonymize.doneBefore' : 'customer.anonymize.done') });
           this.closed = true;
           this.close({ reload: true });
           return;

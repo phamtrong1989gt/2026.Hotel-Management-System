@@ -4,7 +4,7 @@
 // KHÔNG ô lý do (R-03-08-25). Đích = khách sạn của vai trò (HotelId chỉ đối chiếu — khác ⇒ 403); nguồn = khách sạn của LƯỢT TẢI gần nhất (lessons #14). RequestId theo ý định (lessons #22).
 // Đang xử lý: «Áp dụng» quay vòng, «Đóng» / «Quay lại» khoá. Đổi vai trò khi hộp mở ⇒ đóng (lessons #25).
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
@@ -16,7 +16,7 @@ import {
 } from '../customer.model';
 import { CustomerOpsService } from '../customer-ops.service';
 import {
-  buildCopyPayload, copyFingerprint, copyPreviewCounts, copyPreviewOf, copyResultOf, copyWriteCount, forceCreateIdsOf, opsOutcomeKind, uniqueIds, closesOnHotelChange,
+  buildCopyPayload, copyFingerprint, copyPreviewCounts, copyPreviewOf, copyResultDetailCode, copyResultDetailKey, copyResultOf, copyWriteCount, forceCreateIdsOf, opsOutcomeKind, uniqueIds, closesOnHotelChange, trackById, trackBySourceCustomerId,
 } from '../customer-ops.util';
 import { newCustomerIntent, sendCustomerIntent } from '../customer-ops.intent';
 import { RequestIntent } from '../../../shared/request-intent.util';
@@ -51,7 +51,7 @@ const PREVIEW_COLUMNS: readonly SimpleTableColumn<CustomerCopyPreviewRow>[] = [
   { key: 'choice', label: 'customer.copy.colChoice', width: '13rem' },
 ];
 
-/** Cột khối C: STT · Họ tên · Số giấy tờ · Kết quả · Chi tiết (mã khách ở đích / mã lý do / mã lỗi). */
+/** Cột khối C: STT · Họ tên · Số giấy tờ · Kết quả · Chi tiết (câu đọc được theo lý do bỏ qua / lỗi; mã gốc chỉ ở tooltip — R10). */
 const RESULT_COLUMNS: readonly SimpleTableColumn<CustomerCopyResultRow>[] = [
   { key: 'stt', type: 'stt', label: 'customer.batch.colStt', width: '4rem' },
   { key: 'fullName', label: 'customer.fullName' },
@@ -68,17 +68,19 @@ const RESULT_COLUMNS: readonly SimpleTableColumn<CustomerCopyResultRow>[] = [
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class CustomerCopyComponent extends BaseDialogModuleComponent<CustomerDTO, CustomerCommand, CustomerOpsService> implements OnInit, OnDestroy {
+export class CustomerCopyComponent extends BaseDialogModuleComponent<CustomerDTO, CustomerCommand, CustomerOpsService> implements OnDestroy {
   override modulePrefix = 'customer.copy';
 
   readonly selectedColumns = SELECTED_COLUMNS;
   readonly previewColumns = PREVIEW_COLUMNS;
   readonly resultColumns = RESULT_COLUMNS;
+  /** Khoá theo dõi dòng của ba bảng — công tắc «Vẫn tạo» không lệch dòng khi danh sách đổi (S4, dev 2026-12-24 chốt review UX). */
+  readonly trackId = trackById;
+  readonly trackSource = trackBySourceCustomerId;
   readonly outcomes = CUSTOMER_COPY_OUTCOME;
   readonly resultKinds = CUSTOMER_COPY_RESULT;
 
   /** Hai lựa chọn của dòng Cảnh báo trùng (UI-03-08-5): 0 Bỏ qua (mặc định) · 1 Vẫn tạo. */
-  choiceOptions: Array<{ id: number; name: string }> = [];
 
   step: 'select' | 'preview' | 'result' = 'select';
   preview: CustomerCopyPreview | null = null;
@@ -108,15 +110,6 @@ export class CustomerCopyComponent extends BaseDialogModuleComponent<CustomerDTO
     this.ids = uniqueIds((data?.rows ?? []).map((x) => x.id));
     this.intent = newCustomerIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `copy:${data?.sourceHotelId ?? 0}`);
   }
-
-  /** Mở hộp: nhãn hai lựa chọn. */
-  ngOnInit(): void {
-    this.choiceOptions = [
-      { id: 0, name: this.translate.instant('customer.copy.skip') },
-      { id: 1, name: this.translate.instant('customer.copy.forceCreate') },
-    ];
-  }
-
   /** Đóng hộp: bỏ phản hồi về muộn. */
   ngOnDestroy(): void {
     this.closed = true;
@@ -151,11 +144,11 @@ export class CustomerCopyComponent extends BaseDialogModuleComponent<CustomerDTO
     this.force = next;
   }
 
-  /** Chi tiết của dòng Xem trước: mã khách ở đích, hoặc danh sách khách trùng (họ tên · số giấy tờ · quốc tịch · điện thoại · tiêu chí). */
+  /** Chi tiết của dòng Xem trước: «Đã có ở khách sạn đích», hoặc danh sách khách trùng (họ tên · số giấy tờ · quốc tịch · điện thoại · tiêu chí) — KHÔNG hiện Id khách (S1c). */
   detailOf(row: CustomerCopyPreviewRow): string {
-    if (row.outcome === CUSTOMER_COPY_OUTCOME.alreadyExists && row.existingCustomerId) return this.translate.instant('customer.copy.existing', { id: row.existingCustomerId });
+    if (row.outcome === CUSTOMER_COPY_OUTCOME.alreadyExists && row.existingCustomerId) return this.translate.instant('customer.copy.existing');
     if (row.outcome === CUSTOMER_COPY_OUTCOME.duplicateWarning) {
-      return (row.duplicates ?? []).map((d) => [`#${d.id}`, d.fullName, d.identificationCard ?? '', d.nationalityName, d.phone ?? '', d.matchTypeName].filter((s) => s !== '').join(' · ')).join('; ');
+      return (row.duplicates ?? []).map((d) => [d.fullName, d.identificationCard ?? '', d.nationalityName, d.phone ?? '', d.matchTypeName].filter((s) => s !== '').join(' · ')).join('; ');
     }
     return '';
   }
@@ -175,11 +168,14 @@ export class CustomerCopyComponent extends BaseDialogModuleComponent<CustomerDTO
     return result === CUSTOMER_COPY_RESULT.copied ? 'check_circle' : result === CUSTOMER_COPY_RESULT.error ? 'error' : 'skip_next';
   }
 
-  /** Chi tiết của dòng kết quả: Đã sao ⇒ mã khách ở đích; Bỏ qua / Lỗi ⇒ mã. */
+  /** Chi tiết của dòng kết quả: Đã sao ⇒ «Đã tạo khách mới» (không hiện Id — S1c); Bỏ qua / Lỗi ⇒ MỘT câu đọc được theo mã lý do, mã lạ ⇒ «Không sao chép được» (R10; mã gốc ở `resultDetailTitle`). */
   resultDetailOf(row: CustomerCopyResultRow): string {
-    if (row.result === CUSTOMER_COPY_RESULT.copied && row.targetCustomerId) return this.translate.instant('customer.copy.copiedTo', { id: row.targetCustomerId });
-    return row.code ?? '';
+    const key = copyResultDetailKey(row);
+    return key ? this.translate.instant(key) : '';
   }
+
+  /** Tooltip của ô «Chi tiết»: mã lý do gốc của dòng Bỏ qua / Lỗi (dev chốt Q4 — tooltip được giữ mã, chữ chính thì không); dòng khác ⇒ ''. */
+  resultDetailTitle(row: CustomerCopyResultRow): string { return copyResultDetailCode(row); }
 
   /** «Xem trước» (POST /PreviewCopy, không ghi): lỗi cả lệnh (nguồn sai, quá CF-11) ⇒ g-note lỗi + «Thử lại», giữ khối A. */
   async runPreview(): Promise<void> {

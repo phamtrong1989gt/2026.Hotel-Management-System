@@ -63,7 +63,7 @@ public sealed class CustomerReviewFixTests : IDisposable
 
         var warned = await _rig.Request(CustomerServiceRig.Dept1).Service.CreateCustomer(CustomerServiceRig.NewCustomer("Trung", phone: "0901000111"));
         (warned.Status, warned.Field).Should().Be((false, "ConfirmWarnings"), warned.Message);
-        var found = await _rig.Request(CustomerServiceRig.Dept1).Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, FullName = "0901000111" });
+        var found = await _rig.Request(CustomerServiceRig.Dept1).Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, PhoneKeyword = "0901000111" });
         found.Data!.Select(x => x.FullName).Should().Equal("Goc");
     }
 

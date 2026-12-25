@@ -4,9 +4,24 @@
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
+import { cellDateTime } from '@ui/base/base-main-module.component';
 import { CUSTOMER_DUPLICATE_TYPE, CustomerDuplicate } from '../customer.model';
 import { DuplicateChoice, hasBlockingRow } from '../customer.util';
+import { trackById } from '../customer-ops.util';
+
+/** Cột bảng khách trùng: STT · Họ tên · Số giấy tờ · Quốc tịch · Điện thoại · Ngày tạo · Tiêu chí khớp · Hành động («Dùng hồ sơ này»). */
+const COLUMNS: readonly SimpleTableColumn<CustomerDuplicate>[] = [
+  { key: 'stt', type: 'stt', label: 'customer.duplicate.no', width: '4rem' },
+  { key: 'fullName', label: 'customer.fullName' },
+  { key: 'identificationCard', label: 'customer.identificationCard', width: '10rem' },
+  { key: 'nationalityName', label: 'customer.nationalityId', width: '9rem' },
+  { key: 'phone', label: 'customer.phone', width: '9rem' },
+  { key: 'createdDate', label: 'customer.createdDate', width: '10rem', cell: cellDateTime() },
+  { key: 'matchTypeName', label: 'customer.duplicate.match', width: '12rem' },
+  { key: 'action', label: 'base.action', width: '11rem' },
+];
 
 /** Dữ liệu mở hộp: danh sách khách trùng và chế độ (Thêm / Sửa). */
 export interface CustomerDuplicateDialogData {
@@ -24,6 +39,10 @@ export interface CustomerDuplicateDialogData {
 export class CustomerDuplicateComponent {
   readonly data = inject<CustomerDuplicateDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<CustomerDuplicateComponent, DuplicateChoice<CustomerDuplicate>>>(MatDialogRef);
+
+  readonly columns = COLUMNS;
+  /** Khoá theo dõi dòng theo id khách trùng. */
+  readonly trackId = trackById;
 
   /** Có khách trùng cả số giấy tờ lẫn quốc tịch (máy chủ đánh dấu `isBlocking`) ⇒ không được tạo / lưu — cả Thêm (R-03-03-26) lẫn Sửa (đổi luật A-142). */
   readonly blocked = hasBlockingRow(this.data.rows);

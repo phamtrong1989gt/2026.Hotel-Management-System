@@ -10,7 +10,7 @@ module: Customer
 
 screenCount: 2
 
-uxBrief: "Danh sách khách của khách sạn đang làm việc; tìm nhanh theo họ tên, email, điện thoại, số giấy tờ; thêm nhanh kèm cảnh báo trùng; đồng ý nhận thông báo; tạo đối tác từ khách còn nợ; xem khách sạn khác chỉ đọc."
+uxBrief: "Danh sách khách của khách sạn đang làm việc; tìm nhanh theo họ tên, email, điện thoại, số giấy tờ; thêm nhanh kèm cảnh báo trùng; đồng ý nhận thông báo; tạo đối tác từ khách còn nợ; lấy khách đã có ở khách sạn khác bằng «Sao chép khách từ khách sạn khác» (xem chỉ đọc rồi sao chép)."
 
 feDomain:
   parent: features
@@ -21,44 +21,51 @@ feDomain:
 
 screens:
   # ─── M1: Danh sách khách ───────────────────────────────────────────────────
-  # Ô Khách sạn = cột «Khách sạn» có ô lọc select-api (cùng cách PartnerGroup / Partner — UI-03-03-1); khác khách sạn đang mở ⇒ CHỈ ĐỌC:
-  #   dải «Đang xem khách sạn <tên> (chỉ đọc)», khoá Thêm mới · Sửa · Xuất · Nhập · đồng ý · tạo đối tác (R-03-03-5).
+  # Một vai trò = một khách sạn (dev 2026-12-11): KHÔNG cột / ô lọc Khách sạn. Khách sạn khác chỉ xem qua menu ⋮ «Sao chép khách từ khách sạn khác» (quyền Copy; ẩn khi không có khách sạn nguồn)
+  #   → hộp M13 → danh sách khách của khách sạn đó CHỈ ĐỌC: dải «Đang xem khách sạn <tên> (chỉ đọc)» + nút «Về khách sạn của tôi», khoá Thêm mới · Sửa · Xuất · Nhập · đồng ý · tạo đối tác (R-03-03-5).
   # Cột Họ tên hai dòng: listName + identificationCard nguyên văn (R-03-03-20/35); ô lọc cột gửi `fullName` (tìm nhanh, chờ ~500 ms).
   # Cột «Đồng ý thông báo»: hai pill Email / SMS (UI-03-03-3 — FE dựng ô); ô lọc consentEmail / consentSms.
   # Chọn dòng + «Xuất đã chọn»; KHÔNG xoá hàng loạt, KHÔNG chip trạng thái (R-03-03-41/64). Xoá một khách = nút Xoá ở M2 (UI-03-03-9).
+  # Hộp Sửa khách (M2): nút chuông «Đồng ý nhận thông báo» ở đầu hộp giữ chỗ — đang nạp hồ sơ thì hiện nhưng KHOÁ, hồ sơ khoá / nạp lỗi thì ẩn (dev 2026-12-24 R12-B).
   # Menu ⋮: Đồng ý nhận thông báo (M6), Tạo đối tác từ khách này (M5, cần CẢ quyền Partner/Edit và Partner/Index), Lịch sử (nút lõi). Khoá theo isReadOnly.
   - name: CustomerList
     type: list
-    ui: { goal: "Tìm, lọc, nhập / xuất khách của khách sạn đang làm việc; xem (chỉ đọc) khách sạn khác.", emphasis: [fullName] }
+    ui: { goal: "Tìm, lọc, nhập / xuất khách của khách sạn đang làm việc; lấy khách từ khách sạn khác (xem chỉ đọc rồi sao chép).", emphasis: [fullName] }
     filterRow: true
-    uses: [SearchPaged, SearchHotels, SearchCareStaff, SearchGuestClasses, Export, ImportTemplate, Import]
+    uses: [SearchPaged, Count, SearchHotels, SearchCareStaff, SearchGuestClasses, Export, ImportTemplate, Import]
     columns:
-      - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchHotels, filterParam: hotelId, width: 170 }
-      - { field: fullName, cell: name, sticky: true, find: text, width: 220 }
-      - { field: identificationType, cell: category, key: identificationTypes, width: 150 }
-      - { field: phone, cell: text, width: 130 }
-      - { field: email, cell: text, width: 190 }
-      - { field: nationalityId, cell: category, key: nationalities, find: select, width: 150 }
-      - { field: consentEmail, cell: boolPill, find: bool, width: 160 }
-      - { field: consentSms, cell: boolPill, find: bool, hidden: true, width: 120 }
+      # Mỗi cột một ô lọc (dev 2026-12-10); ô chữ ghi tham số «…Keyword» (khớp đã chuẩn hoá). Bảy tên cột trùng thực thể trên lệnh tìm chỉ dành cho «Bộ lọc nâng cao».
+      - { field: fullName, cell: name, sticky: true, find: text, filterParam: nameKeyword, width: 185 }
+      - { field: identificationCard, cell: text, find: text, filterParam: cardKeyword, width: 145 }
+      - { field: phone, cell: text, find: text, filterParam: phoneKeyword, width: 142 }
+      - { field: email, cell: text, find: text, filterParam: emailKeyword, width: 200 }
+      - { field: consentEmail, cell: boolPill, find: bool, width: 125 }
+      - { field: consentSms, cell: boolPill, find: bool, width: 125 }
+      - { field: nationalityId, cell: category, key: nationalities, find: select, width: 118 }
+      # Hạng khách theo khách sạn (A-97, R-03-03-16): ô hiện dto.guestClassName (không tra categoryData); ô lọc chọn trong TOÀN BỘ hạng của khách sạn đang xem
+      #   (GET SearchGuestClasses?hotelId=, ct-select-for-storage — từ vựng chỉ có select-api / select theo categoryData); đổi khách sạn thì bỏ giá trị lọc.
+      - { field: guestClassId, cell: text, find: select-api, apiUrl: api/main/Customer/SearchGuestClasses, filterParam: guestClassId, width: 112 }
+      - { field: identificationType, cell: category, key: identificationTypes, hidden: true, width: 150 }
       - { field: sex, cell: category, key: sexes, find: select, hidden: true, width: 110 }
       - { field: birthday, cell: date, hidden: true, width: 120 }
-      # Hạng khách theo khách sạn (A-97, R-03-03-16): ô hiện dto.guestClassName (không tra categoryData); ô lọc chọn trong TOÀN BỘ hạng của khách sạn đang chọn ở ô Khách sạn
-      #   (GET SearchGuestClasses?hotelId=, ct-select-for-storage — từ vựng chỉ có select-api / select theo categoryData); đổi khách sạn thì bỏ giá trị lọc.
-      - { field: guestClassId, cell: text, find: select-api, apiUrl: api/main/Customer/SearchGuestClasses, filterParam: guestClassId, hidden: true, width: 140 }
-      - { field: careStaffName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchCareStaff, filterParam: careStaffId, hidden: true, width: 160 }
+      - { field: careStaffName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchCareStaff, filterParam: careStaffId, hidden: true, width: 180 }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
-    filters: [hotelId, fullName, nationalityId, consentEmail, consentSms, sex, guestClassId, careStaffId]
+      # Màn rộng: phần dư chia cho Họ tên và Email (wideColumnWidth — FE tính lúc mở màn) để cột nút không bị giãn.
+    filters: [nameKeyword, cardKeyword, phoneKeyword, emailKeyword, nationalityId, consentEmail, consentSms, sex, guestClassId, careStaffId]
     filterGaps:
+      - { field: HotelId, reason: "Không là ô lọc (dev 2026-12-11) — chỉ gửi khi xem khách sạn nguồn của «Sao chép khách từ khách sạn khác» (hộp M13)" }
       - { field: ExcludeReadOnly, reason: "Không là ô lọc của M1 — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (M9) gửi excludeReadOnly=true (R-03-07-2/4)" }
+      - { field: Keyword, reason: "Tìm gộp — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (M9)" }
     rowActions: [edit]
     bulkActions: [export]
+    # Hàng chip «Tất cả» + từng hạng khách đang Sử dụng (dev 2026-12-11), đếm qua Count, cùng tham số guestClassId với ô lọc cột. KHÔNG khai khối statusChips: C38 chỉ nhận cột
+    #   find: select + key (categoryData) hoặc bool, còn hạng khách là danh mục theo khách sạn nạp qua API (A-97). FE: initStatusChips trong customer.component.ts.
 
-  # ─── M2: Hộp khách thêm / sửa / chỉ đọc (dialog-lg, 13 ô 4 nhóm) ────────────
+  # ─── M2: Hộp khách thêm / sửa / chỉ đọc (dialog-lg, 13 ô, 2 nhóm: chính + Tuỳ chọn khác) ────────────
   # Lưu ⇒ CreateCustomer / Edit (confirmWarnings = false); field = ConfirmWarnings ⇒ FindDuplicates ⇒ M3; đồng ý ⇒ gửi lại confirmWarnings = true.
   # Loại giấy tờ khoá khi số trống; xoá hết số ⇒ tự xoá loại (R-03-03-22/23). Email cũ sai dạng (dto.emailInvalid) cảnh báo (R-03-03-15).
-  # Cảnh báo mềm FE tính: mẫu số giấy tờ theo loại (R-03-03-21), số chữ số điện thoại 8–15 (R-03-03-11), gợi ý đầu số (R-03-03-13).
+  # Cảnh báo mềm FE tính (nổi trong khe hàng, hộp không nhảy): mẫu số giấy tờ theo loại (R-03-03-21), số chữ số điện thoại 8–15 (R-03-03-11). Gợi ý đầu số quốc tịch (R-03-03-13) đã bỏ — dev 2026-12-10.
   # Sửa: gửi expectedUpdatedDate = editStamp(dto) (updatedDate, chưa sửa lần nào thì createdDate) NGUYÊN CHUỖI, đọc lúc gửi (features/shared/catalog-edit-stamp.util — A-142);
   #   ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản mới nhất, giữ hộp. Đổi khách sạn khi hộp đang mở (lessons #25) ⇒ hotelChanged: chặn Lưu / Xoá / mở Đồng ý, báo customer.hotelChanged.
   #   Lưới không có lệnh ghi trực tiếp (không hàng loạt ghi — DEV CHỐT 4) ⇒ không cần hotelTurn / sameTurn ở lưới.
@@ -74,26 +81,22 @@ screens:
     command: CustomerCommand
     uses: [GetById, SearchCareStaff, SearchGuestClasses, CreateCustomer, Edit, FindDuplicates, CountReferences, Delete]
     nodes:
+      # Bố cục dev duyệt 2026-12-09 (UI/UX đợt 2): MỘT nhóm chính theo thứ tự gõ (tên · điện thoại · quốc tịch · giới tính · loại / số giấy tờ · email · ngày sinh · địa chỉ)
+      # + «Tuỳ chọn khác» (hạng, nhân viên chăm sóc, ghi chú, tick đồng ý) LUÔN MỞ, trình bày như nhóm trên. Giới tính là ô chọn Nam / Nữ / Khác, mặc định «Khác»; quốc tịch mặc định Việt Nam; số giấy tờ đứng trước loại (dev 2026-12-10).
       - kind: form
         title: "Thông tin cá nhân"
         nodes:
           - { field: fullName, control: text }
-          - { field: sex, control: choice, key: sexes }
-          - { field: nationalityId, control: select, key: nationalities }
-          - { field: birthday, control: date }
-      - kind: form
-        title: "Giấy tờ"
-        nodes:
-          - { field: identificationType, control: select, key: identificationTypes }
-          - { field: identificationCard, control: text }
-      - kind: form
-        title: "Liên hệ"
-        nodes:
           - { field: phone, control: text }
+          - { field: nationalityId, control: select, key: nationalities }
+          - { field: sex, control: select, key: sexes, default: 2 }
+          - { field: identificationCard, control: text }
+          - { field: identificationType, control: select, key: identificationTypes }
           - { field: email, control: text }
+          - { field: birthday, control: date }
           - { field: address, control: text }
       - kind: form
-        title: "Chăm sóc khách"
+        title: "Tuỳ chọn khác"
         nodes:
           # Hạng khách theo khách sạn của HỒ SƠ (A-97): nạp cả danh sách qua SearchGuestClasses; chỉ hiện hạng đang Sử dụng + hạng đang gắn (R-03-03-16).
           - { field: guestClassId, control: select-api, apiUrl: api/main/Customer/SearchGuestClasses }
@@ -109,6 +112,7 @@ relations: []
 # M4 Xác nhận xoá (dialog-sm): «Xoá khách [Họ tên]?» + «Hồ sơ và các dòng đồng ý nhận thông báo của khách sẽ bị xoá vĩnh viễn, không hoàn tác».
 # M5 Tạo đối tác từ khách (dialog-lg, 7 ô; cảnh báo mềm dưới ô MST / Địa chỉ như form đối tác — R-03-02-13, không chặn Lưu): Nhóm nguồn khách (api/main/Partner/SearchGroups, không điền sẵn) · Mã «KH{id}» · Tên · Điện thoại điền sẵn · MST · Email · Địa chỉ;
 #    field = ConfirmWarnings ⇒ api/main/Partner/FindDuplicates ⇒ bảng «Dùng hồ sơ này» / «Vẫn tạo mới»; thành công «Đã tạo đối tác [Name]» + «Mở Đối tác».
+# M13 Chọn khách sạn nguồn (dialog-sm, mở từ menu ⋮ M1): một ô «Khách sạn nguồn»* (khách sạn canCopyFrom, không gồm khách sạn của vai trò — SearchHotels) · Đóng · Xem khách; không gọi API ghi ⇒ không khai extraScreen.
 # M6 Đồng ý nhận thông báo (dialog-md): hai hàng công tắc + «Cập nhật bởi … lúc …» + nguồn; khách chỉ đọc ⇒ chỉ ghi chú + Đóng (F-03-04 M1).
 extraScreens:
   - name: CustomerDuplicateConfirm
@@ -178,11 +182,11 @@ extraScreens:
         nodes:
           - { field: reason, control: textarea }
     stub: true
-  # M8 Hộp ẩn danh hoá theo lô (dialog-2xl, F-03-05 M3): «Tạo trước ngày» · «Lập danh sách» (gọi lặp PreviewAnonymizeBatch tới isFinished; «Đã quét a trên b khách, c khách đủ điều kiện») ·
-  #    chọn từng khách / chọn tất cả (chỉ khi quét xong) · Lý do · xác nhận (số khách, số lô) ⇒ AnonymizeBatch ⇒ bảng kết quả + «Thử lại dòng lỗi» (RetryAnonymizeBatch).
+  # M8 Hộp ẩn danh hoá theo lô (dialog-lg, F-03-05 M3): «Tạo trước ngày» · «Lập danh sách» (gọi lặp PreviewAnonymizeBatch tới isFinished; «Đã quét a trên b khách, c khách đủ điều kiện») ·
+  #    chọn từng khách / chọn tất cả (chỉ khi quét xong) · Lý do · xác nhận (số khách, số lô) ⇒ AnonymizeBatch ⇒ bảng kết quả STT · Họ tên · Kết quả (họ tên giữ trong bộ nhớ hộp từ bước «Lập danh sách», không lưu / không nhật ký; không cột Mã khách / Mã — dev 2026-12-24 D9; UI-03-05-10) + «Thử lại dòng lỗi» (RetryAnonymizeBatch). Bảng vướng ở M7 / M8 / M10 chỉ còn Mức + Thông điệp, tên module đọc được («Khiếu nại», «Đặt phòng»…), mã ở tooltip (dev 2026-12-24 S1a).
   - name: CustomerAnonymizeBatchForm
     type: form-dialog
-    dialog: { size: 2xl, variant: danger }
+    dialog: { size: lg, variant: danger }
     trigger: toolbar
     dto: CustomerAnonymizeCandidatePageDTO
     command: AnonymizeBatchCommand
@@ -194,7 +198,7 @@ extraScreens:
           - { field: createdBefore, control: date }
           - { field: reason, control: textarea }
     stub: true
-  # M9 + M10 Hộp gộp khách (dialog-xl, footer) + xác nhận (dialog-lg): hồ sơ của dòng + ô tìm hồ sơ còn lại (SearchPaged excludeReadOnly=true) · CHỌN hồ sơ giữ (không tự chọn) · Lý do ·
+  # M9 + M10 Hộp gộp khách (dialog-xl, footer) + xác nhận (dialog-lg): hồ sơ của dòng + ô tìm hồ sơ còn lại (SearchPaged excludeReadOnly=true) · CHỌN hồ sơ giữ (không tự chọn; ô BẮT BUỘC — chưa chọn thì «Tiếp tục» tô đỏ ô + nhảy tới ô bằng bộ của lõi, không toast; dev 2026-12-24 R9) · Lý do ·
   #    «Kiểm tra điều kiện» (CheckMerge) · xác nhận nêu «Gộp khách không hoàn tác», họ tên / số giấy tờ / quốc tịch / điện thoại hai hồ sơ + cảnh báo ⇒ Merge (expectedKeepUpdatedDate / expectedMergedUpdatedDate NGUYÊN CHUỖI).
   - name: CustomerMergeForm
     type: form-dialog
@@ -208,11 +212,11 @@ extraScreens:
         title: "Gộp khách"
         nodes:
           - { field: mergedCustomerId, control: select-api, apiUrl: api/main/Customer/SearchPaged }
-          - { field: keepCustomerId, control: choice }
+          - { field: keepCustomerId, control: radio }
           - { field: reason, control: textarea }
     stub: true
   # M12 Hộp sao chép (dialog-xl, footer tự dựng, disableClose; F-03-08 M2): khách sạn nguồn / đích / số đã chọn · «Xem trước» (PreviewCopy) · Bỏ qua / Vẫn tạo từng dòng Cảnh báo trùng ·
-  #    «Áp dụng» (Copy) ⇒ bảng kết quả Đã sao / Bỏ qua / Lỗi. Không ô lý do (R-03-08-25).
+  #    «Áp dụng» (Copy) ⇒ bảng kết quả Đã sao / Bỏ qua / Lỗi; cột «Chi tiết» dòng Bỏ qua / Lỗi = MỘT câu đọc được theo mã lý do (mã lạ ⇒ «Không sao chép được»), mã gốc chỉ ở tooltip (dev 2026-12-24 R10). Không ô lý do (R-03-08-25).
   - name: CustomerCopyForm
     type: form-dialog
     dialog: { size: xl, variant: primary }

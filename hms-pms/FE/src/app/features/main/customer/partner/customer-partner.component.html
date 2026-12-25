@@ -36,4 +36,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [readonly]="blocked || !ready" [roleEdit]="data.partnerEditRole + ''" [saveApi]="saveApi" [saveLabel]="'customer.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [readonly]="blocked || !ready" [roleEdit]="data.partnerEditRole + ''" [saveApi]="saveApi" [saveLabel]="'customer.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" [jumpToInvalid]="true" />

@@ -34,7 +34,7 @@
           @if (searching) {
             <p class="g-text--xs g-text--muted" role="status">{{ 'customer.merge.searching' | translate }}</p>
           } @else if (searched) {
-            <g-simple-table [columns]="candidateColumns" [rows]="candidates" caption="customer.merge.candidatesCaption" emptyText="customer.merge.noCandidate" dense>
+            <g-simple-table [columns]="candidateColumns" [rows]="candidates" [trackBy]="trackId" caption="customer.merge.candidatesCaption" emptyText="customer.merge.noCandidate" dense>
               <ng-template gSimpleCell="pick" let-row>
                 <g-button type="text" size="sm" icon="check" [disabled]="loadingB || saving" [ariaLabel]="'customer.merge.pickAria' | translate: { name: row.fullName }" (click)="pick(row)">{{ 'customer.merge.pick' | translate }}</g-button>
               </ng-template>
@@ -45,12 +45,12 @@
         @if (compare.length) {
           <section class="g-fg">
             <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">compare_arrows</mat-icon><span>{{ 'customer.merge.sectionCompare' | translate }}</span></h3>
-            <g-simple-table [columns]="compareColumns" [rows]="compare" caption="customer.merge.sectionCompare" dense>
+            <g-simple-table [columns]="compareColumns" [rows]="compare" [trackBy]="trackKey" caption="customer.merge.sectionCompare" dense>
               <ng-template gSimpleCell="key" let-row>{{ fieldLabel(row.key) | translate }}</ng-template>
               <ng-template gSimpleCell="a" let-row><span [class.g-text--primary]="row.differs">{{ row.a }}</span></ng-template>
               <ng-template gSimpleCell="b" let-row><span [class.g-text--primary]="row.differs">{{ row.b }}</span></ng-template>
             </g-simple-table>
-            <ct-field type="choice" [options]="controlOptions.keepCustomerId" [dataSource]="keepOptions" />
+            <ct-field type="radio" [options]="controlOptions.keepCustomerId" [dataSource]="keepOptions" />
           </section>
         }
         <section class="g-fg">
@@ -65,15 +65,16 @@
             <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="fact_check" [loading]="checking" [disabled]="!canCheck" (click)="check()">{{ 'customer.ops.check' | translate }}</g-button>
           </div>
           @if (gate) {
-            <g-simple-table [columns]="gateColumns" [rows]="gateRows" caption="customer.ops.gateTitle" emptyText="customer.ops.noIssue" dense>
+            <g-simple-table [columns]="gateColumns" [rows]="gateRows" [trackBy]="trackIssue" caption="customer.ops.gateTitle" emptyText="customer.ops.noIssue" dense>
               <ng-template gSimpleCell="levelName" let-row>
                 <span class="g-status" [class.g-status--error]="row.level === level.block" [class.g-status--warn]="row.level === level.warn">
                   <mat-icon>{{ row.level === level.block ? 'block' : 'warning' }}</mat-icon>{{ row.levelName }}
                 </span>
               </ng-template>
+              <ng-template gSimpleCell="message" let-row><span [attr.title]="row.code + ' · ' + row.source">{{ row.message }}</span></ng-template>
             </g-simple-table>
             @for (source of gate.truncatedSources; track source) {
-              <p class="g-field__note g-text--warning">{{ 'customer.merge.truncated' | translate: { source: source } }}</p>
+              <p class="g-field__note g-text--warn">{{ 'customer.merge.truncated' | translate: { source: (sourceKey(source) | translate) } }}</p>
             }
           }
         </section>
@@ -83,5 +84,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
-  <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [loading]="checking" [disabled]="!canContinue" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+  <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [loading]="checking" [disabled]="!canPressContinue" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
 </mat-dialog-actions>

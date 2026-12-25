@@ -1,14 +1,16 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Cài đặt <see cref="ICustomerRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1, A-84; đăng ký bằng <c>AddRoutedRepository</c>).
-/// KHÔNG ghi đè <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (mặc định đóng). Chưa có truy vấn riêng — dịch vụ dùng hàm chuẩn của lớp nền.
+/// KHÔNG ghi đè <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (mặc định đóng). Truy vấn riêng duy nhất: đếm theo hạng khách cho hàng chip.
 /// </summary>
 public partial class CustomerRepository : HotelScopedRepository<Customer, ICustomerRepository>, ICustomerRepository
 {
@@ -22,4 +24,8 @@ public partial class CustomerRepository : HotelScopedRepository<Customer, ICusto
     public CustomerRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
     {
     }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountByGuestClassAsync(Expression<Func<Customer, bool>> predicate, CancellationToken ct = default)
+        => await (await ScopedQueryAsync(ct)).Where(predicate).CountByKeyAsync(x => x.GuestClassId ?? 0, ct);
 }

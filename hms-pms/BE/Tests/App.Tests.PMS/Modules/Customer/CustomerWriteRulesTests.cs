@@ -2,6 +2,7 @@ using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
+using PTCore.Common;
 
 namespace App.Tests.PMS.Modules.Customer;
 
@@ -55,10 +56,100 @@ public sealed class CustomerWriteRulesTests : IDisposable
         await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Bare", phone: "1901000"));
 
         var request = _rig.Request(CustomerServiceRig.Dept1);
-        var result = await request.Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, FullName = keyword });
+        var result = await request.Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, Keyword = keyword });
 
         result.Status.Should().BeTrue(result.Message + request.Errors);
         result.Data!.Select(x => x.FullName.Replace("Khach ", string.Empty)).Should().BeEquivalentTo(expected.Split(',', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Theory]
+    [InlineData("name", "khach pla", "Plain")]
+    [InlineData("name", "0901000111", "")]
+    [InlineData("name", "bimat@", "")]
+    [InlineData("phone", "+84 901", "Plus,Plain")]
+    [InlineData("phone", "khach", "")]
+    [InlineData("email", "BIMAT@", "Plain")]
+    [InlineData("email", "0901", "")]
+    [InlineData("card", "b123", "Plus")]
+    [InlineData("card", "b12", "")]
+    [InlineData("card", "...", "")]
+    [InlineData("card", "khach", "")]
+    public async Task OLocTungCot_ChiKhopDungCotCuaMinh(string column, string keyword, string expected)
+    {
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Plus", "B123456", "+84 (901) 000-111"));
+        var plain = CustomerServiceRig.NewCustomer("Khach Plain", phone: "0901.000.111");
+        plain.Email = "bimat@vidu.vn";
+        plain.ConfirmWarnings = true;
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, plain);
+
+        var command = new CustomerSearchPagedCommand
+        {
+            PageIndex = 1,
+            NameKeyword = column == "name" ? keyword : null,
+            PhoneKeyword = column == "phone" ? keyword : null,
+            EmailKeyword = column == "email" ? keyword : null,
+            CardKeyword = column == "card" ? keyword : null,
+        };
+        var request = _rig.Request(CustomerServiceRig.Dept1);
+        var result = await request.Service.SearchPagedAsync(command);
+
+        result.Status.Should().BeTrue(result.Message + request.Errors);
+        result.Data!.Select(x => x.FullName.Replace("Khach ", string.Empty)).Should().BeEquivalentTo(expected.Split(',', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public async Task OLocNhieuCot_GhepVoiNhauBangVa()
+    {
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Mot", phone: "0901000111"));
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Nguoi Hai", phone: "0902000222"));
+
+        var result = await _rig.Request(CustomerServiceRig.Dept1).Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, NameKeyword = "khach", PhoneKeyword = "0902" });
+
+        result.Data.Should().BeEmpty("tên khớp người này, điện thoại khớp người kia ⇒ không ai khớp cả hai");
+    }
+
+    [Fact]
+    public async Task Count_ChipHangKhach_TongVaTungHangDangDung_BoQuaHangDangChon_CungBoLocVoiLuoi()
+    {
+        var vip = CustomerServiceRig.NewCustomer("Khach Vip", phone: "0901000111");
+        vip.GuestClassId = CustomerServiceRig.Vip;
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, vip);
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Thuong", phone: "0902000222"));
+        await _rig.CreateAsync(CustomerServiceRig.Dept2, CustomerServiceRig.NewCustomer("Khach Khach San Hai"));
+
+        async Task<List<(int? Status, int Count)>> Count(CustomerCountCommand command, int department = CustomerServiceRig.Dept1)
+        {
+            var request = _rig.Request(department);
+            var result = await request.Service.Count(command);
+            result.Status.Should().BeTrue(result.Message + request.Errors);
+            return result.Data!.Select(x => (x.Status, x.Count)).ToList();
+        }
+
+        (await Count(new CustomerCountCommand())).Should().Equal([(null, 2), (CustomerServiceRig.Vip, 1)], "hạng đã Ngừng không có chip; khách sạn khác không tính");
+        (await Count(new CustomerCountCommand { GuestClassId = CustomerServiceRig.Vip })).Should().Equal([(null, 2), (CustomerServiceRig.Vip, 1)], "chiều của chip bị bỏ qua");
+        (await Count(new CustomerCountCommand { PhoneKeyword = "0902" })).Should().Equal([(null, 1), (CustomerServiceRig.Vip, 0)]);
+        (await Count(new CustomerCountCommand { HotelId = 1 }, CustomerServiceRig.Dept2)).Should().Equal([(null, 2), (CustomerServiceRig.Vip, 1)], "đọc chéo đếm đúng khách sạn đang xem");
+    }
+
+    [Fact]
+    public async Task BoLocNangCao_NhanTruongHoTenDienThoai_ApDungVaoLuoi()
+    {
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Mot", phone: "0901000111"));
+        await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Nguoi Hai"));
+
+        var request = _rig.Request(CustomerServiceRig.Dept1);
+        var result = await request.Service.SearchPagedAsync(new CustomerSearchPagedCommand
+        {
+            PageIndex = 1,
+            FilterMeta = true,
+            Filter = """{"op":"and","items":[{"field":"phone","operator":"empty"}]}""",
+        });
+
+        result.Status.Should().BeTrue(result.Message + request.Errors);
+        result.Data!.Select(x => x.FullName).Should().Equal("Nguoi Hai");
+        SearchFilterBuilder.FieldsOf<App.Modules.PMS.Domain.Customer, CustomerSearchPagedCommand>().Select(x => x.Name).Should().Contain(
+            ["fullName", "identificationCard", "phone", "email", "address", "note", "birthday", "createdDate", "updatedDate", "nationalityId", "sex", "careStaffId"])
+            .And.NotContain(["identificationType", "isAnonymized", "hotelId", "mergedIntoId"]);
     }
 
     [Fact]

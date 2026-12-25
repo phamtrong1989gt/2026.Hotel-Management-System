@@ -1,7 +1,7 @@
 // customer.util.ts — HÀM THUẦN của module Khách hàng (không Angular / DOM — chạy được bằng `node --test scripts/tests/customer.util.test.mjs`).
 //   • CHỈ ĐỌC (R-03-03-5) theo khách sạn của LƯỢT TẢI gần nhất, chưa chắc thì KHOÁ, mỗi trạng thái một lý do: `readOnlyReason` · `isOtherHotelOnScreen` · `isRowLocked` · `recordLock`.
 //   • Ô TÌM NHANH chờ 500 ms (R-03-03-43): `createDebouncer`.
-//   • Chuẩn hoá + cảnh báo mềm do FE tính (R-03-03-6/11/13/15/19/21/22; decisions #23): `normalizeCard` · `cardWarningKey` · `phoneDigitCount` · `prefixHint` · `emailRuleBroken`.
+//   • Chuẩn hoá + cảnh báo mềm do FE tính (R-03-03-6/11/13/15/19/21/22; decisions #23): `normalizeCard` · `cardWarningKey` · `phoneDigitCount` · `emailRuleBroken`.
 //   • PAYLOAD GHI ĐỦ TRƯỜNG (lệnh Sửa thay toàn phần — R-03-03-32/33): `buildWritePayload`; mốc đồng thời gửi NGUYÊN CHUỖI.
 //   • CẢNH BÁO TRÙNG hai bước (R-03-03-25/26/31) dùng chung cho khách và đối tác: `saveWithDuplicateGate` · `duplicateChoiceOf`.
 //   • Đồng ý nhận thông báo (F-03-04) và «Tạo đối tác từ khách» (R-03-03-55/56).
@@ -117,7 +117,7 @@ export function recordLock(dto: { isReadOnly?: unknown; isAnonymized?: unknown; 
 // ── Ô LỌC Ở TIÊU ĐỀ CỘT ───────────────────────────────────────────────────────
 
 /**
- * Tên THAM SỐ lọc của một cột ở hàng lọc — CÙNG công thức `g-table-template.findParamKey` của lõi: `find.param` (vd cột `hotelName` lọc `hotelId`) → `field` → khoá cột bỏ hậu tố `_find`.
+ * Tên THAM SỐ lọc của một cột ở hàng lọc — CÙNG công thức `g-table-template.findParamKey` của lõi: `find.param` (vd cột `careStaffName` lọc `careStaffId`) → `field` → khoá cột bỏ hậu tố `_find`.
  * Màn tự vẽ hàng lọc (`#findTpl`) PHẢI dùng hàm này, `getParamKey` của lớp nền không đọc `find.param`.
  */
 export function findParamKeyOf(col: { key?: string; field?: string; find?: { param?: string } } | null | undefined): string {
@@ -200,16 +200,6 @@ export function phoneWarningCount(value: unknown): number | null {
   if (textOrNull(value) === null) return null;
   const n = phoneDigitCount(value);
   return n < 8 || n > 15 ? n : null;
-}
-
-/** Đầu số quốc tế gợi ý khi ô Điện thoại trống (R-03-03-13: KHÔNG tự điền, KHÔNG ép); không có ⇒ ''. */
-export function prefixHint(nationalities: unknown, nationalityId: unknown, phone: unknown): string {
-  const id = positiveIntOrNull(nationalityId);
-  if (id === null || textOrNull(phone) !== null || !Array.isArray(nationalities)) return '';
-  const hit = (nationalities as Array<{ id?: unknown; prefixPhone?: unknown } | null>).find((x) => x?.id === id);
-  const prefix = textOrNull(hit?.prefixPhone);
-  if (prefix === null) return '';
-  return /^\d+$/.test(prefix) ? `+${prefix}` : prefix;
 }
 
 /** Tên của một mục danh mục theo id (0 hợp lệ với enum); không thấy ⇒ ''. */
@@ -391,19 +381,37 @@ export async function saveWithDuplicateGate<R, T>(deps: {
   return { kind: 'back' };
 }
 
-/** Chuỗi điền vào ô tìm khi bấm «Dùng hồ sơ này» (UI-03-03-6): trùng điện thoại ⇒ điện thoại; trùng giấy tờ ⇒ số giấy tờ; thiếu ⇒ họ tên. */
-export function existingSearchKey(row: Pick<CustomerDuplicate, 'matchType' | 'phone' | 'identificationCard' | 'fullName'>): string {
-  const preferred = row.matchType === CUSTOMER_DUPLICATE_TYPE.phone ? row.phone : row.identificationCard;
-  return textOrNull(preferred) ?? textOrNull(row.identificationCard) ?? textOrNull(row.phone) ?? row.fullName;
+/** Ô lọc điền khi bấm «Dùng hồ sơ này» (UI-03-03-6): cột nào, giá trị gì. */
+export interface CustomerExistingSearch { name: 'nameKeyword' | 'phoneKeyword' | 'cardKeyword'; value: string; }
+
+/** Trùng điện thoại ⇒ lọc cột Điện thoại; trùng giấy tờ ⇒ cột Số giấy tờ; thiếu cả hai ⇒ cột Họ tên. */
+export function existingSearchOf(row: Pick<CustomerDuplicate, 'matchType' | 'phone' | 'identificationCard' | 'fullName'>): CustomerExistingSearch {
+  const phone = textOrNull(row.phone);
+  const card = textOrNull(row.identificationCard);
+  if (row.matchType === CUSTOMER_DUPLICATE_TYPE.phone && phone) return { name: 'phoneKeyword', value: phone };
+  if (card) return { name: 'cardKeyword', value: card };
+  if (phone) return { name: 'phoneKeyword', value: phone };
+  return { name: 'nameKeyword', value: row.fullName };
 }
 
-/** Tham số lưới sau «Dùng hồ sơ này»: bỏ MỌI bộ lọc, về trang 1, giữ cỡ trang / sắp xếp, chỉ còn ô tìm. */
-export function paramsForExisting(params: Record<string, unknown>, key: string, defaultPageSize: number): Record<string, unknown> {
-  const next: Record<string, unknown> = { pageIndex: 1, pageSize: params['pageSize'] ?? defaultPageSize, fullName: key };
+/** Tham số lưới sau «Dùng hồ sơ này»: bỏ MỌI bộ lọc, về trang 1, giữ cỡ trang / sắp xếp, chỉ còn ô lọc của hồ sơ đó. */
+export function paramsForExisting(params: Record<string, unknown>, search: CustomerExistingSearch, defaultPageSize: number): Record<string, unknown> {
+  const next: Record<string, unknown> = { pageIndex: 1, pageSize: params['pageSize'] ?? defaultPageSize, [search.name]: search.value };
   for (const name of ['sortby', 'sorttype']) {
     if (params[name] !== undefined) next[name] = params[name];
   }
   return next;
+}
+
+/** Tổng bề rộng các cột hiện sẵn (1328) cộng khung quanh bảng (292): màn rộng hơn mức này thì còn phần dư. */
+export const CUSTOMER_LIST_FIXED_WIDTH = 1620;
+
+/**
+ * Bề rộng một cột «nhận phần dư» (Họ tên và Email chia đôi), tính ra px LÚC MỞ màn. Khai đủ bề rộng cho mọi cột thì lõi chia phần dư cho cả cột nút (giãn quá cỡ), nên phần dư được cộng thẳng
+ * vào hai cột chữ; màn hẹp giữ bề rộng gốc và bảng cuộn ngang. Tham số: `base` bề rộng gốc; `windowWidth` bề rộng cửa sổ.
+ */
+export function wideColumnWidth(base: number, windowWidth: number): string {
+  return `${base + Math.max(0, Math.floor((windowWidth - CUSTOMER_LIST_FIXED_WIDTH) / 2))}px`;
 }
 
 /** Phản hồi Thêm khách có kênh đồng ý CHƯA ghi được không (R-03-03-29). */

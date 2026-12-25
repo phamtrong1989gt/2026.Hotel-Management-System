@@ -73,15 +73,19 @@ public sealed class CustomerExportTests : IDisposable
         await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Nguoi Khac"));
         var foreign = await _rig.CreateAsync(CustomerServiceRig.Dept2, CustomerServiceRig.NewCustomer("Khach Hai"));
 
-        var (request, file) = await ExportAsync(new ExportRequest<CustomerSearchPagedCommand> { Search = new CustomerSearchPagedCommand { FullName = "+84901000111", Sex = ESex.Male } });
+        var (request, file) = await ExportAsync(new ExportRequest<CustomerSearchPagedCommand> { Search = new CustomerSearchPagedCommand { PhoneKeyword = "+84901000111", Sex = ESex.Male } });
         file.Status.Should().BeTrue(file.Message + request.Errors);
-        _rig.ActivityLog().Single(x => x.Contains("ExportCustomer:")).Should().Contain("tìm nhanh: có; giới tính: Nam").And.Contain("số dòng: 1").And.NotContain("901000111");
+        _rig.ActivityLog().Single(x => x.Contains("ExportCustomer:")).Should().Contain("tìm theo điện thoại: có; giới tính: Nam").And.Contain("số dòng: 1").And.NotContain("901000111");
+
+        var (filtered, advanced) = await ExportAsync(new ExportRequest<CustomerSearchPagedCommand> { Search = new CustomerSearchPagedCommand { Filter = """{"op":"and","items":[{"field":"phone","operator":"contains","value":"901000111"}]}""" } });
+        advanced.Status.Should().BeTrue(advanced.Message + filtered.Errors);
+        _rig.ActivityLog().Last(x => x.Contains("ExportCustomer:")).Should().Contain("lọc nâng cao: có").And.Contain("số dòng: 1").And.NotContain("901000111");
 
         var (denied, none) = await ExportAsync(new ExportRequest<CustomerSearchPagedCommand> { SelectedIds = [foreign] });
         none.Status.Should().BeFalse();
         none.Data.Should().BeNull("không sinh tệp");
         denied.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>();
-        _rig.ActivityLog().Count(x => x.Contains("ExportCustomer:")).Should().Be(1, "lần xuất bị từ chối không ghi «đã xuất»");
+        _rig.ActivityLog().Count(x => x.Contains("ExportCustomer:")).Should().Be(2, "chỉ hai lần xuất thành công — lần bị từ chối không ghi «đã xuất»");
     }
 
     private async Task<(CustomerRequest Request, APIResponse<ExportFileDto> File)> ExportAsync(ExportRequest<CustomerSearchPagedCommand> body)

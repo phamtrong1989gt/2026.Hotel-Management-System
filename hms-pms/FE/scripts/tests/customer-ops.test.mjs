@@ -11,7 +11,8 @@
 
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
@@ -19,7 +20,8 @@ const DIR = process.env.CUSTOMER_OPS_DIR || join(APP, 'features', 'main', 'custo
 const BE = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS');
 const KIT = join(ROOT, JSON.parse(readFileSync(join(ROOT, 'fe-app.json'), 'utf8')).kit);
 const contactRules = readFileSync(join(KIT, 'platform', 'core', 'utils', 'contact-rules.util.ts'), 'utf8');
-const { mod: u, cleanup } = await loadTs(join(DIR, 'customer-ops.util.ts'), { stubs: { '@core/utils/contact-rules.util': contactRules } });
+const numberFormat = readFileSync(join(KIT, 'platform', 'core', 'utils', 'number-format.util.ts'), 'utf8');   // hàm thuần (không import) — dùng NGUYÊN VĂN bản thật cho sentenceNumber
+const { mod: u, cleanup } = await loadTs(join(DIR, 'customer-ops.util.ts'), { stubs: { '@core/utils/contact-rules.util': contactRules, '@core/utils/number-format.util': numberFormat } });
 after(cleanup);
 
 const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '').replace(/\r/g, '');
@@ -220,6 +222,9 @@ test('Sao chép: bật chỉ khi dòng đang hiện là khách sạn KHÁC + có
   assert.equal(u.canCopyFromHotel([{ id: 2, canCopyFrom: true }, { id: 3, canCopyFrom: false }], 2), true);
   assert.equal(u.canCopyFromHotel([{ id: 2, canCopyFrom: true }, { id: 3, canCopyFrom: false }], 3), false);
   assert.equal(u.canCopyFromHotel([{ id: 2 }], 2), false, 'thiếu cờ ⇒ fail-closed');
+  const options = [{ id: 1, canCopyFrom: true, isCurrent: true }, { id: 2, canCopyFrom: true }, { id: 3, canCopyFrom: false }, { id: 0, canCopyFrom: true }, null];
+  assert.deepEqual(u.copySourcesOf(options).map((x) => x.id), [2], 'nguồn sao chép: được phép và không phải khách sạn của vai trò');
+  assert.deepEqual(u.copySourcesOf('lạ'), []);
   assert.equal(u.canCopyFromHotel(null, 2), false);
   assert.equal(u.canCopyFromHotel([{ id: 2, canCopyFrom: true }], null), false);
   assert.deepEqual(u.copySelection([{ id: 3, hotelId: 2 }, { id: 1, hotelId: 2 }, { id: 9, hotelId: 1 }], 2), [1, 3], 'dòng của khách sạn khác lượt tải bị bỏ');
@@ -245,9 +250,9 @@ test('HỢP ĐỒNG: 9 lời gọi của CustomerOpsService có đúng route + �
   for (const write of ['anonymize', 'anonymizeBatch', 'retryAnonymizeBatch', 'merge', 'copy']) {
     assert.match(bodyOf(service, `${write}\\(command`), /this\.applyMutationPipe\(/, `${write}: ghi KHÔNG tự thử lại`);
   }
-  assert.match(bodyOf(service, 'searchMergeCandidates\\(term: string\\)'), /this\.searchPaged\(\{ fullName: term, excludeReadOnly: true,/);
+  assert.match(bodyOf(service, 'searchMergeCandidates\\(term: string\\)'), /this\.searchPaged\(\{ keyword: term, excludeReadOnly: true,/);
   const search = csProps(be('Application', 'Command', 'CustomerSearchPagedCommand.cs'));
-  for (const p of ['fullName', 'excludeReadOnly']) assert.ok(search.includes(p), p);
+  for (const p of ['keyword', 'excludeReadOnly']) assert.ok(search.includes(p), p);
   assert.match(service, /'\/api\/main\/Customer'/);
 });
 
@@ -287,11 +292,24 @@ test('HỢP ĐỒNG: khoá payload ↔ lệnh C# (đủ trường); kiểu ↔ D
 
 // ── (3) NỐI DÂY ──────────────────────────────────────────────────────────────
 
+test('Nút tiến bước của ba hộp không khoá câm: thiếu gì thì bấm được và báo (dev 2026-12-10)', () => {
+  const html = (dir) => readFileSync(join(DIR, dir, `customer-${dir}.component.html`), 'utf8');
+  const ts = (dir) => readFileSync(join(DIR, dir, `customer-${dir}.component.ts`), 'utf8').replace(/\r/g, '');
+  assert.match(html('merge'), /\[disabled\]="!canPressContinue" \(click\)="next\(\)"/);
+  // R9 (dev 2026-12-24): thiếu hồ sơ giữ / lý do ⇒ ô đỏ + nhảy tới ô qua lõi (validator của ô), KHÔNG toast; chỉ «chưa chọn hồ sơ còn lại» (ô tìm không thuộc form) còn toast.
+  assert.match(ts('merge'), /if \(!this\.b\) \{ this\.gSnack\.warn\(\{ title: this\.translate\.instant\('customer\.merge\.needOther'\) \}\); return; \}\s*if \(this\.form\.invalid\) \{ await this\.revealErrors\(\); return; \}/);
+  assert.match(html('anonymize'), /\[disabled\]="!writable \|\| checking \|\| saving" \(click\)="next\(\)"/);
+  assert.match(html('anonymize-batch'), /\[disabled\]="scanning" \(click\)="build\(\)"/);
+  assert.match(html('anonymize-batch'), /\[disabled\]="saving" \(click\)="next\(\)"/);
+  assert.match(ts('anonymize-batch'), /createdBefore: \[null, \[Validators\.required\]\]/);
+  assert.match(ts('anonymize-batch'), /'customer\.batch\.needList' : this\.selectedIds\.length === 0 \? 'customer\.batch\.needPick'/);
+});
+
 test('Điểm vào M1: quyền fail-closed Anonymize / Merge / Copy; ẩn / khoá theo chỉ đọc; sao chép theo khách sạn của LƯỢT TẢI', () => {
   assert.match(bodyOf(list, 'override initGetRoleKey\\(\\)'), /\['Index', 'Detail', 'Create', 'Edit', 'Delete', 'Export', 'Anonymize', 'Merge', 'Copy'\]\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`/);
   const page = bodyOf(list, 'get pageActions\\(\\)');
-  assert.match(page, /pageBtn\('group_remove'[^\n]*this\.openAnonymizeBatch\(\), \{ role: this\.roleKey\.Anonymize, color: 'danger', disabled, tooltip: why \}\)/);
-  assert.match(page, /pageBtn\('content_copy'[^\n]*this\.openCopy\(\), \{\s*role: this\.roleKey\.Copy, disabled: !this\.canCopy,/);
+  assert.match(page, /pageBtn\('group_remove'[^\n]*this\.openAnonymizeBatch\(\), \{ out: false, role: this\.roleKey\.Anonymize, color: 'danger', disabled, tooltip: why \}\)/);
+  assert.match(page, /pageBtn\('content_copy'[^\n]*this\.openCopy\(\), \{ role: this\.roleKey\.Copy, show: this\.canCopy \}\)/);   // chỉ hiện khi dùng được
   const rows = bodyOf(list, 'get rowActions\\(\\)');
   assert.match(rows, /rowBtn\('call_merge'[\s\S]*?role: this\.roleKey\.Merge, show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
   assert.match(rows, /rowBtn\('person_off'[\s\S]*?role: this\.roleKey\.Anonymize, color: 'danger', show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
@@ -303,7 +321,7 @@ test('Điểm vào M1: quyền fail-closed Anonymize / Merge / Copy; ẩn / kho�
   const open = bodyOf(list, 'openCopy\\(\\)');
   assert.match(open, /const source = this\.loadedHotelId \?\? null;\s*if \(!this\.canCopy \|\| source === null \|\| !this\.hasRole\(this\.roleKey\.Copy\)\) return;/);
   assert.match(open, /sourceHotelId: source,/);
-  for (const [fn, dlg, size] of [['openAnonymize', 'CustomerAnonymizeComponent', 'dialog-lg'], ['openAnonymizeBatch', 'CustomerAnonymizeBatchComponent', 'dialog-2xl'], ['openMerge', 'CustomerMergeComponent', 'dialog-xl'], ['openCopy', 'CustomerCopyComponent', 'dialog-xl']]) {
+  for (const [fn, dlg, size] of [['openAnonymize', 'CustomerAnonymizeComponent', 'dialog-lg'], ['openAnonymizeBatch', 'CustomerAnonymizeBatchComponent', 'dialog-lg'], ['openMerge', 'CustomerMergeComponent', 'dialog-xl'], ['openCopy', 'CustomerCopyComponent', 'dialog-xl']]) {
     assert.match(bodyOf(list, `${fn}\\(`), new RegExp(`super\\.openEditDialog\\(${dlg}, [^,]+, '${size}', \\(result\\) => this\\.afterOpsClosed\\(result\\), \\{[\\s\\S]*?currentHotelId: this\\.currentHotelId`), fn);
   }
   assert.match(bodyOf(list, 'private afterOpsClosed\\(result: unknown\\)'), /if \(this\.destroyed\) return;/);

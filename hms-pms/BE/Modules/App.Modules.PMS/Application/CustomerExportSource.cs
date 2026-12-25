@@ -124,13 +124,19 @@ public class CustomerExportSource : ICustomerExportSource
         }
     }
 
-    /// <summary>Mô tả bộ lọc cho nhật ký: ô tìm nhanh CHỈ ghi «có» (chuỗi tìm có thể là tên, điện thoại, số giấy tờ).</summary>
+    /// <summary>Mô tả bộ lọc cho nhật ký: các ô tìm bằng chữ CHỈ ghi «có» (giá trị là tên, điện thoại, email, số giấy tờ — dữ liệu cá nhân).</summary>
     private static string Describe(CustomerSearchPagedCommand? search)
     {
         var parts = new List<string>();
         if (search != null)
         {
-            if (!string.IsNullOrWhiteSpace(search.FullName)) parts.Add("tìm nhanh: có");
+            if (!string.IsNullOrWhiteSpace(search.NameKeyword)) parts.Add("tìm theo họ tên: có");
+            if (!string.IsNullOrWhiteSpace(search.PhoneKeyword)) parts.Add("tìm theo điện thoại: có");
+            if (!string.IsNullOrWhiteSpace(search.EmailKeyword)) parts.Add("tìm theo email: có");
+            if (!string.IsNullOrWhiteSpace(search.CardKeyword)) parts.Add("tìm theo số giấy tờ: có");
+            // Bộ lọc nâng cao mang giá trị người dùng gõ (tên, điện thoại, địa chỉ…) ⇒ cũng chỉ ghi «có».
+            if (!string.IsNullOrWhiteSpace(search.Filter)) parts.Add("lọc nâng cao: có");
+            if (!string.IsNullOrWhiteSpace(search.Keyword)) parts.Add("tìm nhanh: có");
             if (search.NationalityId.Count > 0) parts.Add($"quốc tịch: {string.Join(",", search.NationalityId.Select(x => $"#{x}"))}");
             if (search.GuestClassId is { } guestClass) parts.Add($"hạng khách: #{guestClass}");
             if (search.CareStaffId is { } staff) parts.Add($"nhân viên chăm sóc: #{staff}");

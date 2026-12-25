@@ -1,5 +1,6 @@
-<!-- customer-edit.component.html — M2 «Hộp khách» (dialog-lg; bốn nhóm, 13 ô). Cảnh báo mềm = [note] của ct-field (R-03-03-11/13/15/21/22); lỗi cứng tự hiện dưới ô.
+<!-- customer-edit.component.html — M2 «Hộp khách» (dialog-lg; hai nhóm — «Thông tin cá nhân» (9 ô hay gõ, đúng thứ tự Tab: tên · điện thoại · quốc tịch · giới tính · giấy tờ · email · ngày sinh · địa chỉ) và «Tuỳ chọn khác» (hạng, nhân viên chăm sóc, ghi chú, tick đồng ý); 13 ô). Cảnh báo mềm = [note] của ct-field (R-03-03-11/13/15/21/22); lỗi cứng tự hiện dưới ô.
      Ô giấy tờ / điện thoại / email KHÔNG dùng `kind` của lõi: luật của chức năng khác (điện thoại lưu nguyên văn R-03-03-11; email cũ sai dạng được giữ R-03-03-15; GPLX cũng cảnh báo 12 số R-03-03-21).
+     Cảnh báo mềm dùng `noteMode="float"` (nổi trong khoảng hở, không đẩy form). «Tuỳ chọn khác» là nhóm có tiêu đề, luôn mở (dev 2026-12-11 — không gập).
      Màn nhập hồ sơ KHÁCH: autocomplete="off" để trình duyệt không nhớ dữ liệu cá nhân.
      Chỉ xem: dải lý do, mọi ô khoá, chân hộp chỉ còn Đóng. Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ «SRS đóng hộp sau khi lưu»): Đóng · Xoá (chỉ khi sửa) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng»; `[jumpToInvalid]="true"` (probe c′ 2026-12-06): hai nút Lưu KHÔNG khoá theo form lỗi (chỉ khoá khi đang xử lý / chờ kiểm async) — bấm Lưu khi còn ô sai ⇒ lõi đánh dấu mọi ô đã chạm (ô đỏ) + nhảy con trỏ tới ô lỗi đầu, KHÔNG gọi `saveApi`. Công tắc «Đồng ý nhận thông báo» (đúng / sai ⇒ công tắc, luật UL23; nhãn khoá allowNotification-label). -->
 <g-dialog-header [data]="data" [title]="isViewOnly && detailState !== 'loading' ? ('customer.modal-view' | translate) : undefined" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="person" [close]="close.bind(this)" />
@@ -24,34 +25,24 @@
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'customer.sectionPersonal' | translate }}</span></h3>
       <div class="g-form-row">
         <ct-field [options]="controlOptions.fullName" autocomplete="off" prefixIcon="badge" />
-        <ct-field type="choice" [options]="controlOptions.sex" [dataSource]="categoryData?.[category.sex]" [hideLabel]="true" [ariaLabel]="'customer.sex' | translate" />
+        <ct-field [options]="controlOptions.phone" autocomplete="off" prefixIcon="call" [note]="phoneWarning" noteMode="float" />
         <ct-field type="select" [options]="controlOptions.nationalityId" [dataSource]="nationalityOptions" />
-        <ct-field type="date" [options]="controlOptions.birthday" />
-      </div>
-    </section>
-    <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">credit_card</mat-icon><span>{{ 'customer.sectionIdentity' | translate }}</span></h3>
-      <div class="g-form-row">
-        <ct-field type="select" [options]="controlOptions.identificationType" [dataSource]="categoryData?.[category.identificationType]" [note]="idTypeNote" noteMode="warn" />
+        <ct-field type="select" [options]="controlOptions.sex" [dataSource]="categoryData?.[category.sex]" />
         <div (focusout)="onCardBlur()">
-          <ct-field [options]="controlOptions.identificationCard" autocomplete="off" prefixIcon="credit_card" [note]="cardNote" noteMode="warn" />
+          <ct-field [options]="controlOptions.identificationCard" autocomplete="off" prefixIcon="credit_card" [note]="cardNote" noteMode="float" />
         </div>
-      </div>
-    </section>
-    <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">contact_phone</mat-icon><span>{{ 'customer.sectionContact' | translate }}</span></h3>
-      <div class="g-form-row">
-        <ct-field [options]="controlOptions.phone" autocomplete="off" prefixIcon="call" [note]="phoneNote" [noteMode]="phoneWarning ? 'warn' : 'normal'" />
-        <ct-field [options]="controlOptions.email" autocomplete="off" prefixIcon="mail" [note]="emailNote" noteMode="warn" />
+        <ct-field type="select" [options]="controlOptions.identificationType" [dataSource]="categoryData?.[category.identificationType]" [note]="idTypeNote" noteMode="float" />
+        <ct-field [options]="controlOptions.email" autocomplete="off" prefixIcon="mail" [note]="emailNote" noteMode="float" />
+        <ct-field type="date" [options]="controlOptions.birthday" />
         <ct-field class="g-col-full" [options]="controlOptions.address" autocomplete="off" prefixIcon="home" />
       </div>
     </section>
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">support_agent</mat-icon><span>{{ 'customer.sectionCare' | translate }}</span></h3>
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'customer.sectionOther' | translate }}</span></h3>
       <div class="g-form-row">
         <ct-field type="select" [options]="controlOptions.guestClassId" [dataSource]="guestClassOptions" [note]="guestClassLoadFailed ? 'customer.guestClassLoadFailed' : ''" noteMode="warn" />
-        <ct-field type="select-api" [options]="controlOptions.careStaffId" [apiUrl]="careStaffApiUrl" nameField="displayName" [selectedLabel]="selectedCareStaffName" />
-        <ct-textarea class="g-col-full" [options]="controlOptions.note" [rows]="3">
+        <ct-field type="select-api" [options]="controlOptions.careStaffId" [apiUrl]="careStaffApiUrl" nameField="displayName" [selectedLabel]="selectedCareStaffName" placeholder="base.choose" />
+        <ct-textarea class="g-col-full" [options]="controlOptions.note" [rows]="2">
           <mat-hint align="end">{{ noteLength }}/{{ noteMax }}</mat-hint>
         </ct-textarea>
         @if (!isEditing) {
@@ -64,4 +55,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [readonly]="isViewOnly" [roleDelete]="isViewOnly ? '' : data.roleKey.Delete" [roleEdit]="isEditing ? data.roleKey.Edit : data.roleKey.Create" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [readonly]="isFooterReadonly" [roleDelete]="isFooterReadonly ? '' : data.roleKey.Delete" [roleEdit]="isEditing ? data.roleKey.Edit : data.roleKey.Create" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
