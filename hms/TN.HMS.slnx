@@ -21,6 +21,7 @@
     <Project Path="../../0.Core/src/Core/Modules/PTCore.Modules.Notification/PTCore.Modules.Notification.csproj" />
     <Project Path="../../0.Core/src/Core/Modules/PTCore.Modules.Operations/PTCore.Modules.Operations.csproj" />
     <Project Path="../../0.Core/src/Core/Modules/PTCore.Modules.Platform/PTCore.Modules.Platform.csproj" />
+    <Project Path="../../0.Core/src/Core/Modules/PTCore.Modules.Reporting/PTCore.Modules.Reporting.csproj" />
     <Project Path="../../0.Core/src/Core/Modules/PTCore.Modules.SsoClient/PTCore.Modules.SsoClient.csproj" />
     <Project Path="../../0.Core/src/Core/Tests/PTCore.Tests/PTCore.Tests.csproj" />
   </Folder>

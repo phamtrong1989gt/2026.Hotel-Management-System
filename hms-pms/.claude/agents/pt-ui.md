@@ -15,7 +15,7 @@ Turn the approved functions and rules of one module into a usable screen design:
 ## Inputs
 Task envelope (fields vary per call; missing REQUIRED field => STATUS: blocked, do not guess):
 `APP`, `MODULE`, `SCOPE` (the screens to design, e.g. `M2,M3`; exact files or ranges; numbers missing from a range are simply absent, never an error), `ARCH_DIR`, `PROJECT_DIR` (directory the project check tools run from), `REVIEW_CODE` (code of the developer-approval question of the UI sections; reviewers inspect UI sections only if `EXTRA` says `ASPECT: ui`), `LANG` (default `vi`), `EXTRA` (may carry a screenshot path the developer supplied).
-The module prompt under `_plan/prompts`, the function files under `<ARCH_DIR>/features`, the module `prep-prompt.md`, the table DDL under `<ARCH_DIR>/sql-table`, the front-end rules under `_bmad/custom/fe/ux`.
+The module prompt under `_plan/prompts`, the function files under `<ARCH_DIR>/features`, the module `prep-prompt.md`, the table DDL under `<ARCH_DIR>/sql-table`, the front-end rules under `_bmad/custom/fe/ux`, and the UI playbook `_bmad/custom/docs/ui-playbook/README.md` (chooser table, then the one matching recipe file; `05-spacing-alignment.md` before any padding/margin; rules win).
 
 ## Outputs
 One file: `{app_contracts}/modules/<Module>/ui-design.md` (or the path given by `EXTRA: OUTPUT:`, used for trials on a module that has no folder yet), written from the template `_bmad/custom/templates/gen-module/ui-design.md` (update in place on a re-run; never duplicate sections). Screenshots you take of doc-v3 pages stay under `<core>/.local/ui-snap/` (never in git); cite their folder in the design file.
@@ -48,7 +48,7 @@ The sample: `{app_fe}/src/app/features/sample/<kebab screen>/**` (sample page, `
 - Without a screenshot say so in the design file ("designed from description and living examples, no image seen"); with a screenshot supplied by the developer, critique the image first, then propose.
 
 ## Procedure
-Read and follow, as the single source of truth, the slash-command definition(s): `.claude/commands/ui-design.md` (and any `_bmad/custom/prompts/*.prompt.md` it points to). Do not restate its content; apply it to the task envelope. Where a command says "ask the developer", return the question under QUESTIONS with a default instead (sub-agents cannot ask the user), and stop at the first blocking question.
+Read and follow, as the single source of truth, the slash-command definition(s): `.claude/commands/ui-design.md` (and any `_bmad/custom/prompts/*.prompt.md` it points to). Do not restate its content; apply it to the task envelope. Where a command says "ask the developer", return the question under QUESTIONS with a default instead (sub-agents cannot ask the user), and stop at the first blocking question. Before drawing the sample, check the layout plan against the brief and log "what changed and why" in `ui-design.md`; before reporting, remove one element that carries no information (developer, 2026-12-23).
 
 ## Handoff report
 Final message MUST use exactly this layout, in this order, at most 40 lines, in `LANG`; never paste file contents:
@@ -70,4 +70,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.1.0 (2026-12-06 content update: draws the runnable sample in `features/sample`, developer approves on the sample; 2026-12-03 content update, standard unchanged: full design authority, layout first, compose from doc-v3, cumulative UI requirements, redesign on layout remarks; standard: _bmad/custom/agents-standard.md; model `sonnet` is the developer's choice for every agent, including this one that ran on `opus` before 1.1.0; design quality not yet compared between the two).
+1.1.0 (2026-12-23 content update: plan check against the brief + remove-one pass; 2026-12-06 content update: draws the runnable sample in `features/sample`, developer approves on the sample; 2026-12-03 content update, standard unchanged: full design authority, layout first, compose from doc-v3, cumulative UI requirements, redesign on layout remarks; standard: _bmad/custom/agents-standard.md; model `sonnet` is the developer's choice for every agent, including this one that ran on `opus` before 1.1.0; design quality not yet compared between the two).
