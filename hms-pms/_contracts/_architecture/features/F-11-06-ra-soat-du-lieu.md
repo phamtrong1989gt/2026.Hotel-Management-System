@@ -85,7 +85,7 @@ Chức năng nằm ở §4 của tệp luồng (`16_NEW_BusinessFlow.md`, mục 
 | R-11-06-29 | Kiểm đầu vào ở máy chủ, kể cả gọi thẳng API: `ScanFromDate` hoặc `ScanToDate` thiếu hoặc không phải ngày hợp lệ thì "Thiếu khoảng ngày hoặc ngày không hợp lệ."; khoảng vi phạm R-11-06-6; `ModuleFilter` không phải module có kiểm thì "Module không có kiểm để rà soát."; `CheckFilter` không phải mã `NA-nn` của danh mục thì "Mã kiểm không hợp lệ."; `PageIndex` nhỏ hơn 1 hoặc `PageSize` ngoài 1 đến 100 thì "Số trang hoặc cỡ trang không hợp lệ."; đọc kết quả hoặc xuất file thiếu `ScanRunId` thì "Thiếu mã lượt rà soát."; `PageIndex` vượt tổng số trang thì trả rỗng kèm tổng số dòng, không báo lỗi. Các lỗi này trả thông điệp chữ, không nêu mã `ERR-INPUT`. | BR-M11-107, OQ-M11-029 (đã đóng), AC-M11-195 |
 | R-11-06-30 | Xuất file (Excel hoặc CSV, mặc định Excel) đúng kết quả đang hiển thị: mã kiểm, mã vướng, mức khi Đóng ngày, ngày, thông điệp, mã đối tượng, người thực hiện, thời điểm ghi; chỉ gồm tối đa 200 dòng chi tiết mỗi kiểm mỗi ngày như đang hiển thị kèm tổng số vướng thật; đọc từ cùng bản lưu tạm; khoá khi chưa có kết quả hoặc đang chạy. Nhật ký của lõi ghi người chạy, khoảng ngày và người xuất. | BR-M11-096, OQ-M11-020 (mở), AC-M11-146 |
 | R-11-06-31 | Ba mã hành động riêng: `M11-F06-VIEW` (xem), `M11-F06-RUN_SCAN` (Chạy rà soát, Dừng, Chạy lại riêng ngày), `M11-F06-EXPORT` (Xuất file), khai `inherit_from` hoặc `default: deny` (CR-13). Người chỉ có `M11-F06-VIEW` không có nút Dừng, Chạy lại riêng ngày, Xuất file và lệnh gọi thẳng API bị từ chối. Quyền theo `Controller/Action` ở SSO (A-09), giai đoạn 1 luồng phẳng (D12). | BR-M11-097, A-09, CR-13, AC-M11-146, AC-M11-147, AC-M11-196 |
-| R-11-06-32 | Hiển thị điều khiển: nút Chạy rà soát khoá khi khoảng không hợp lệ, khi khách sạn chưa có `TimeSystem` hoặc khi đang chạy; Dừng chỉ hiện khi lượt của người dùng đang chạy; Chạy lại riêng ngày chỉ hiện ở ngày chưa xong và khoá khi đang chạy; Xuất file khoá khi chưa có kết quả hoặc đang chạy. | 04_F06 (Hành động và nút), BR-M11-091 |
+| R-11-06-32 | Hiển thị điều khiển: nút Chạy rà soát khoá khi khách sạn chưa có `TimeSystem` hoặc khi đang chạy — KHÔNG khoá theo khoảng ngày: khoảng sai thì lỗi hiện dưới đúng ô «Từ ngày» / «Đến ngày» (lõi) và bấm nút sẽ tô đỏ + nhảy tới ô [dev 2026-12-24 chốt review UX S5b]; Dừng chỉ hiện khi lượt của người dùng đang chạy; Chạy lại riêng ngày chỉ hiện ở ngày chưa xong và khoá khi đang chạy; Xuất file khoá khi chưa có kết quả hoặc đang chạy. | 04_F06 (Hành động và nút), BR-M11-091 |
 | R-11-06-33 | Hậu điều kiện: `TimeSystem`, `NightAuditLog`, `NightAuditAvailability`, `EventOutbox` và dữ liệu của mọi module giữ nguyên, không giữ khoá; kết quả của lần chạy chỉ nằm ở màn hình hoặc file xuất; chỉ có nhật ký của lõi khi chạy và khi xuất file. | 04_F06 (Hậu điều kiện), BR-M11-092 |
 
 ## Ngoại lệ & mã lỗi
@@ -147,23 +147,23 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 **M2 — Hộp vướng của một kiểm trong một ngày (`dialog-xl`, chỉ đọc, footer `Đóng`).** Đầu hộp: tiêu đề "[Mã kiểm] · [Module] · [Ngày]" kèm pill Trạng thái. Dải tóm tắt (`ct-info layout="inline"`): Tổng số vướng thật · Đang hiện [N ≤ 200] dòng · Số người thực hiện. Lưới vướng (≤ 8 cột): STT · Mã vướng · Mức khi Đóng ngày (pill) · Thông điệp (xuống dòng, có `title`) · Mã đối tượng · Người thực hiện · Thời điểm ghi · tác vụ `Mở chỗ sửa`. Phân trang 50 dòng (tối đa 100) đọc từ bản lưu tạm; khi tổng lớn hơn 200 có liên kết `Xem đầy đủ` cạnh tổng. Dòng có `ActorUser` trống hiện "Không xác định". Lưới không có hàng tìm ở cột (bảng con tối đa 200 dòng, luật L4 miễn lưới con). Rỗng (kiểm đạt): "Không có vướng nào".
 
-**Hình phác (M1 / M2).**
+**Hình phác (M1 / M2).** **[dev 2026-12-24, NightAudit decisions #52 S1]** Chữ trong hình phác theo MÀN HIỆN TẠI: không mã kiểm `NA-nn`, mã vướng, mã module, không cột «ms»; hiện tên đọc được (tên kiểm, tên module), ngày kiểu dd/MM/yyyy; ô lọc gọi là «Kiểm tra» (không «Mã kiểm»), cột nút «Hành động», nút «Đóng»; số đối tượng như «GD-1021» là số của nghiệp vụ, không phải mã kỹ thuật. Mã chỉ còn ở chú giải biểu tượng «Cần hỗ trợ kỹ thuật». Các chữ «Mã kiểm», «ms», «Mã vướng», «Tác vụ» trong phần mô tả M1 / M2 ở trên là chữ gốc của SRS; màn thật không hiện. Bố cục khối của hình phác vẫn là phác SRS; bố cục thật xem `_contracts/modules/NightAudit/ui-design.md`.
 ```
  M1  Rà soát dữ liệu                                     [Xuất file v] [?]
- Từ ngày [11/11/2026] Đến ngày [18/11/2026] Module [Tất cả v] Mã kiểm [Tất cả v]
+ Từ ngày [11/11/2026] Đến ngày [18/11/2026] Module [Tất cả v] Kiểm tra [Tất cả v]
  [Chạy rà soát] [Dừng]  (Tối đa 31 ngày, tính cả hai đầu · Ngày hệ thống 18/11/2026)
  +- Đang rà soát — đã xong 3 trên 8 ngày  [=====>      ] -------------------------+
  [Tổng 12] [Chặn 4] [Cần lý do 3] [Cảnh báo cao 0] [Cảnh báo 5]
- STT Module  Ngày       Mã kiểm Trạng thái        Số vướng ms     Tác vụ
-  1  MOD-08  14/11/2026 NA-15   Chặn              3        410    [Xem vướng]
-  2  MOD-08  14/11/2026 NA-16   Đạt               0        120
-  3  MOD-10  16/11/2026 NA-13   Chưa rà soát xong —        —      [Chạy lại riêng ngày]
- [Theo mã kiểm]   [Theo ngày]   [Theo người thực hiện]
+ STT Module   Ngày       Kiểm tra                Trạng thái        Số vướng  Hành động
+  1  Folio    14/11/2026 Tiền phòng ghi trùng    Chặn              3         [Xem vướng]
+  2  Folio    14/11/2026 Giao dịch sai số tiền   Đạt               0
+  3  Ca làm việc 16/11/2026 Số liệu của ca đã đóng Chưa rà soát xong —       [Chạy lại riêng ngày]
+ [Theo kiểm tra]   [Theo ngày]   [Theo người thực hiện]
 
- M2 (xl)  NA-15 · MOD-08 · 14/11/2026  [Chặn]                          [x]
+ M2 (xl)  Tiền phòng ghi trùng · Folio · 14/11/2026  [Chặn]                          [x]
  Tổng 3 vướng · hiện 3 dòng · 2 người
- STT Mã vướng        Mức  Thông điệp                       Mã đối tượng Người     Thời điểm       Tác vụ
-  1  TIEN_PHONG_TRUNG Chặn Tiền phòng đêm 14/11 ghi trùng   GD-1021      Lê Văn C  14/11 21:05     [Mở chỗ sửa]
+ STT Điều kiện              Mức  Thông điệp                       Đối tượng    Người     Thời điểm       Hành động
+  1  Tiền phòng ghi trùng  Chặn Tiền phòng đêm 14/11 ghi trùng   GD-1021      Lê Văn C  14/11 21:05     [Mở chỗ sửa]
                                                                                                 [Đóng]
 ```
 

@@ -168,7 +168,7 @@ Bảng của MOD-09, MOD-10 và MOD-12 đã có ở `sql-table/` (A-74, A-72) nh
 
 **M2 — Xác nhận Commit (`confirm`, `dialog-md`).** Tiêu đề "Tạo giao dịch tiền phòng". Hậu quả đứng đầu (`g-note` tông info): "Đã chọn [N] dòng, tổng tạm tính [X] đồng; bạn có muốn tạo không?". Đối tượng (`ct-info` bảng có viền): Biến thể · Ngày hệ thống · Trang · Ghi chú · "Chạy [M] lô (tối đa CF-10 dòng mỗi lô)". Một dòng lưu ý: "Dòng có số tiền lệch so với xem trước sẽ không ghi mà trả lại để xác nhận lại; dòng lỗi không chặn dòng khác." Nút `Tạo` (chính, không phải nút nguy hiểm) / `Huỷ`.
 
-**M1 — Kết quả (cùng hộp, `dialog-2xl`).** Thanh tiến độ "Đã xử lý X/Y" khi chạy lô lâu (đóng hộp giữa chừng không dừng lô). Dải tóm tắt: *Đã ghi N · Bỏ qua do trùng N · Cần xác nhận lại N · Lỗi N · Chưa xử lý N*. Bảng kết quả từng dòng, phân trang 50 dòng: Phòng · Đơn · Số tiền (số tiền mới ở dòng "Cần xác nhận lại") · Kết quả (pill) · Mã và thông điệp. Nút: `Thử lại N dòng lỗi` (khi có dòng Lỗi, kể cả `ERR-BUSY`; lệnh mới `RequestId` mới, chỉ dòng Lỗi), `Xác nhận lại N dòng` (khi có dòng "Cần xác nhận lại"; mở M2 cho một lô mới), `Tiếp tục` (khi Dừng do `ERR-DAY`, kèm câu nêu ngày hệ thống cũ và mới để xác nhận), `Sao chép danh sách lỗi`, `Đóng` (chính khi không còn dòng nào chờ xử lý). Đóng hộp thì màn Folio hoặc nơi mở nạp lại.
+**M1 — Kết quả (cùng hộp, `dialog-2xl`).** Thanh tiến độ "Đã xử lý X/Y" khi chạy lô lâu (đóng hộp giữa chừng không dừng lô). Dải tóm tắt: *Đã ghi N · Bỏ qua do trùng N · Cần xác nhận lại N · Lỗi N · Chưa xử lý N*. Bảng kết quả từng dòng, phân trang 50 dòng: Phòng · Đơn · Số tiền (số tiền mới ở dòng "Cần xác nhận lại") · Kết quả (pill) · Ghi chú (dev 2026-12-24 chốt review UX: thay «Mã và thông điệp»; mã kỹ thuật không hiện trên màn). Nút: `Thử lại N dòng lỗi` (khi có dòng Lỗi, kể cả `ERR-BUSY`; lệnh mới `RequestId` mới, chỉ dòng Lỗi), `Xác nhận lại N dòng` (khi có dòng "Cần xác nhận lại"; mở M2 cho một lô mới), `Tiếp tục` (khi Dừng do `ERR-DAY`, kèm câu nêu ngày hệ thống cũ và mới để xác nhận), `Sao chép danh sách lỗi`, `Đóng` (chính khi không còn dòng nào chờ xử lý). Đóng hộp thì màn Folio hoặc nơi mở nạp lại.
 
 **Hình phác (M1 xem trước biến thể giờ; kết quả).**
 ```
@@ -184,7 +184,7 @@ Bảng của MOD-09, MOD-10 và MOD-12 đã có ở `sql-table/` (A-74, A-72) nh
                                                                               [Đóng] [Tạo giao dịch]
  [Trạng thái Kết quả]
  Đã ghi 2 · Bỏ qua do trùng 0 · Cần xác nhận lại 1 · Lỗi 1 · Chưa xử lý 0
- Phòng Đơn          Số tiền   Kết quả            Mã và thông điệp
+ Phòng Đơn          Số tiền   Kết quả            Ghi chú
  201   BK-2026-0500 165,000   Đã ghi
  203   BK-2026-0501 1,260,000 Cần xác nhận lại  Số tiền đổi so với xem trước (1,155,000)
  [Thử lại 1 dòng lỗi] [Xác nhận lại 1 dòng] [Sao chép danh sách lỗi] [Đóng]

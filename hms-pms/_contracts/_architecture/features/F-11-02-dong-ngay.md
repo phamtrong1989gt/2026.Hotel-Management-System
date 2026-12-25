@@ -114,7 +114,7 @@ Màn xem trước điều kiện đóng ngày (`M11-F02-VIEW`) là thao tác ch�
 | R-11-02-51 | Đóng ngày chạy được giữa hai dòng của một lô thao tác hàng loạt (DC-13) và KHÔNG kiểm trạng thái lô: dòng đang chạy hoàn tất rồi Đóng ngày lấy khoá; dòng kế tiếp nhận `ERR-DAY`, lô sang Dừng; dòng đã chạy giữ kết quả và mang ngày vừa đóng. | BR-M11-061, DC-13, AC-M11-081 |
 | R-11-02-52 | `NightAuditLog` và `NightAuditAvailability` chỉ ghi thêm: KHÔNG sửa, KHÔNG xoá qua ứng dụng, kể cả người có quyền cao nhất; lặp Đóng ngày, Mở lại ngày, Đóng ngày mỗi lần ghi thêm một dòng mới, không dùng lại dòng cũ. | BR-M11-005, BR-M11-047, BR-M11-060, INV-01 |
 | R-11-02-53 | Không xây cơ chế khoá kỳ kế toán tháng hay quý riêng: Đóng ngày hằng ngày là cơ chế khoá kỳ. Không có đóng ngày tự động theo giờ: Đóng ngày là nút do người dùng bấm. | BR-M11-009, 00_index mục "Không làm" |
-| R-11-02-54 | Nút Đóng ngày khoá khi còn vướng mức Chặn, khi khách sạn chưa có `TimeSystem`, hoặc khi đang xử lý; nút Xác nhận đóng ngày khoá khi đang xử lý, khi còn mã kiểm mức Cảnh báo cần lý do chưa có lý do hợp lệ, hoặc khi `Note` quá 500 ký tự. | BR-M11-028, BR-M11-029, BR-M11-080 |
+| R-11-02-54 | Nút Đóng ngày khoá khi còn vướng mức Chặn, khi khách sạn chưa có `TimeSystem`, hoặc khi đang xử lý; nút Xác nhận đóng ngày khoá khi đang xử lý hoặc khi hộp bị chặn / chưa có kết quả xem trước; KHÔNG khoá theo ô lý do / `Note`: bấm khi còn ô thiếu / quá 500 ký tự thì lõi tô đỏ mọi ô lỗi và nhảy tới ô đầu tiên, KHÔNG gửi lệnh [dev 2026-12-24 chốt review UX S5a; máy chủ vẫn kiểm lại]. | BR-M11-028, BR-M11-029, BR-M11-080 |
 | R-11-02-55 | Hộp xác nhận chạy lại xem trước không khoá khi mở để danh sách vướng là kết quả mới nhất; nếu lần chạy lại thấy vướng mức Chặn mới thì không cho xác nhận mà quay về màn xem trước. | BR-M11-082, AC-M11-184 |
 | R-11-02-56 | Đóng ngày là hành động nhạy cảm có mã truy vết `M11-F02-CLOSE_DAY` (khai `default: deny`, CR-13) cùng mã xem `M11-F02-VIEW`; mã SRS chỉ là cột truy vết, tên quyền là `Controller/Action` ở SSO; vai trò nào được dùng do lõi cấu hình sau, giai đoạn 1 luồng phẳng. | BR-M11-032, A-09, CR-04, CR-13, D12 |
 
@@ -184,24 +184,24 @@ MỘT thẻ làm việc lấp phần còn lại của khung nhìn (trang không 
 
 **M3 — Kết quả lỗi.** `ERR-DAY`: toast lỗi "Ngày hệ thống đã đổi từ [ngày cũ] sang [ngày mới]. Tải lại màn hình rồi làm lại.", đóng hộp, M1 tải lại. `ERR-STATE` thiếu lý do: giữ hộp, `g-note` lỗi nêu danh sách mã kiểm thiếu, M2 chạy lại xem trước, hiện đúng các ô lý do còn thiếu, giữ lý do đã gõ, sinh `RequestId` mới. `ERR-BUSY`: giữ hộp, `g-note` "Hệ thống đang bận, thử lại sau ít phút", giữ `RequestId`, mở lại nút. Lỗi ghi: `g-note` "Đóng ngày không thành công, chưa đổi gì. Thử lại hoặc báo quản lý." giữ hộp. Thành công: đóng hộp, toast "Đã đóng ngày [D]. Ngày hệ thống hiện tại là [D + 1].", M1 chạy xem trước mới cho ngày [D + 1].
 
-**Hình phác (M1 / M2).**
+**Hình phác (M1 / M2).** **[dev 2026-12-24, NightAudit decisions #52 S1]** Chữ trong hình phác theo MÀN HIỆN TẠI: không mã kiểm `NA-nn`, mã vướng, mã module, không «ms» (cột thời gian, đuôi dải), không «UTC+7»; hiện tên đọc được (tên kiểm, tên module), ngày kiểu dd/MM/yyyy, nhãn «Ngày thật hôm nay» thay «Ngày đồng hồ», cột nút «Hành động», nút «Huỷ». Mã chỉ còn ở chú giải biểu tượng «Cần hỗ trợ kỹ thuật». Các chữ «UTC+7», «ms», «Mã kiểm» trong phần mô tả M1 / M2 ở trên là chữ gốc của SRS; màn thật không hiện. Bố cục khối của hình phác vẫn là phác SRS; bố cục thật xem `_contracts/modules/NightAudit/ui-design.md`.
 ```
  M1  Đóng ngày · KS Demo          [Kiểm tra lại] [Đóng ngày] [Nhật ký đóng ngày]
- Ngày hệ thống 14/11/2026 · Ngày đồng hồ (UTC+7) 15/11/2026 · Ngày sau khi đóng 15/11/2026
- [ĐỎ] Không thể đóng ngày 14/11/2026: còn 2 vướng mức Chặn.            Tổng 7 vướng · 3412 ms
+ Ngày hệ thống 14/11/2026 · Ngày thật hôm nay 15/11/2026 · Ngày sau khi đóng 15/11/2026
+ [ĐỎ] Không thể đóng ngày 14/11/2026: còn 2 vướng mức Chặn.            Tổng 7 vướng
       Việc tiếp theo: mở chỗ sửa ở từng vướng Chặn, xử lý xong bấm Kiểm tra lại.
  [Kiểm đã chạy 35] [Chặn 2] [Cảnh báo cần lý do 1] [Cảnh báo 3] [Cảnh báo cao 1]
  | Vướng (7) | Kết quả kiểm (35) |                        Module [Tất cả v]  Mức [Tất cả v]  (x)
-  Thông điệp                                        Nhóm    Người thực hiện   Tác vụ
-  v [Chặn] THIEU_TIEN_PHONG  NA-06 · MOD-08  2 vướng
-    Phòng-đơn … chưa có tiền phòng đêm 14/11        ĐH-12   Không xác định    [Tính tiền phòng]
+  Thông điệp                                        Nhóm    Người thực hiện   Hành động
+  v [Chặn] Phòng chưa có tiền phòng của ngày · Folio  2 vướng
+    Phòng-đơn … chưa có tiền phòng đêm 14/11        ĐH-12   Không xác định    [Mở chỗ sửa]
  M2 (xl)  Đóng ngày 14/11/2026?
   (!) Ngày hệ thống sẽ chuyển sang 15/11/2026. Giao dịch của ngày 14/11 không huỷ được sau khi đóng.
   Khách sạn KS Demo | Ngày đóng 14/11/2026 | Sau khi đóng 15/11/2026 | Cảnh báo 3 · Cảnh báo cao 1 · Cần lý do 1
-  Cảnh báo sẽ được ghi lại:  NA-04 GIU_PHONG_QUA_HAN  …  | NA-34 NIEM_PHONG_LECH …
-  Lý do cho NA-12 · GIAO_DICH_GAN_CA_SAI*  [ ...................................... ]  0/500
+  Cảnh báo sẽ được ghi lại:  Giữ phòng quá hạn …  | Số liệu ngày đã đóng bị đổi …
+  Lý do cho «Giao dịch gắn sai ca»*  [ ...................................... ]  0/500
   Ghi chú (tuỳ chọn)                        [ ...................................... ]  0/500
-                                                                 [Hủy] [Xác nhận đóng ngày]
+                                                                 [Huỷ] [Xác nhận đóng ngày]
 ```
 
 **Điểm cần dev quyết**

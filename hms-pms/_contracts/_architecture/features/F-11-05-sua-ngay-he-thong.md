@@ -83,7 +83,7 @@ Màn xem trước điều kiện sửa ngày (`M11-F05-VIEW`) là thao tác ch�
 | R-11-05-27 | Sau Sửa ngày hệ thống, dòng `NightAuditLog` mới nhất là SetDate nên Mở lại ngày khoá ("Chỉ mở lại được ngày vừa đóng gần nhất. Dòng nhật ký mới nhất của khách sạn không phải Đóng ngày.") cho tới khi có một Đóng ngày thành công; dòng SetDate không che dòng Close mới nhất chưa bị Mở lại khi đối soát niêm phong ở lần Đóng ngày kế tiếp. | BR-M11-033, BR-M11-099, AC-M11-099, AC-M11-183 |
 | R-11-05-28 | `NightAuditLog` chỉ ghi thêm: KHÔNG sửa, KHÔNG xoá qua ứng dụng, kể cả người có quyền cao nhất. | BR-M11-005, INV-01 |
 | R-11-05-29 | Sửa ngày hệ thống là hành động nhạy cảm có mã truy vết `M11-F05-SET_DATE` (khai `default: deny`, CR-13) cùng mã xem `M11-F05-VIEW`; bắt buộc lý do; mã SRS chỉ là cột truy vết, tên quyền là `Controller/Action` ở SSO; vai trò nào được dùng do lõi cấu hình sau, giai đoạn 1 luồng phẳng. | BR-M11-072, A-09, CR-04, CR-13, D12, AC-M11-100 |
-| R-11-05-30 | Nút Sửa ngày hệ thống khoá khi ô N trống hoặc vi phạm R-11-05-5, R-11-05-6, R-11-05-7, khi bảng Vướng còn vướng, khi khách sạn chưa có `TimeSystem`, hoặc khi đang xử lý; nút Xác nhận sửa ngày khoá khi ô Lý do trống hoặc khi đang xử lý. Ô Ngày mới N luôn nhập được. | 04_F05 Hành động và nút, BR-M11-069 |
+| R-11-05-30 | Nút Sửa ngày hệ thống khoá khi ô N trống hoặc vi phạm R-11-05-5, R-11-05-6, R-11-05-7, khi bảng Vướng còn vướng, khi khách sạn chưa có `TimeSystem`, hoặc khi đang xử lý; nút Xác nhận sửa ngày khoá CHỈ khi đang xử lý; ô Lý do trống thì bấm sẽ tô đỏ ô và nhảy tới ô, không gửi lệnh [dev 2026-12-24 chốt review UX S5a]. Ô Ngày mới N luôn nhập được; lỗi của N hiện NGAY dưới ô N (lõi), không còn khung lỗi rời [dev 2026-12-24 S5b]. | 04_F05 Hành động và nút, BR-M11-069 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` và mã vướng theo hợp đồng và SRS; tên có [AI đề xuất] do AI đặt). Thông điệp theo SRS.
@@ -148,20 +148,20 @@ Trạng thái: bảng Vướng trống (chưa vẽ thẻ) cho tới khi N hợp 
 
 **M3 — Kết quả lỗi.** `ERR-DAY` và `ERR-STATE`: toast lỗi với thông điệp ở R-11-05-19, đóng hộp, M1 tải lại và làm mới `ExpectedDate`, `ExpectedLogId`. Vướng mới phát sinh trong TX-18 hoặc N vi phạm khi kiểm lại dưới khoá: đóng hộp, M1 chạy lại và hiện thông điệp. `ERR-BUSY`: giữ hộp, `g-note` "Hệ thống đang bận, thử lại sau ít phút", giữ `RequestId` và lý do. Lỗi ghi: `g-note` "Sửa ngày hệ thống không thành công, chưa đổi gì. Thử lại hoặc báo quản lý." giữ hộp. Thành công: đóng hộp, toast "Đã sửa ngày hệ thống từ [D] sang [N]. Ngày hệ thống hiện tại là [N].", M1 tải lại.
 
-**Hình phác (M1 / M2).**
+**Hình phác (M1 / M2).** **[dev 2026-12-24, NightAudit decisions #52 S1]** Chữ trong hình phác theo MÀN HIỆN TẠI: không mã kiểm `NA-nn`, mã vướng, mã module, không «ms» (cột thời gian, đuôi dải), không «UTC+7»; hiện tên đọc được (tên kiểm, tên module), ngày kiểu dd/MM/yyyy, nhãn «Ngày thật hôm nay» thay «Ngày đồng hồ», cột nút «Hành động», nút «Huỷ». Mã chỉ còn ở chú giải biểu tượng «Cần hỗ trợ kỹ thuật». Các chữ «UTC+7», «ms», «Mã kiểm» trong phần mô tả M1 / M2 ở trên là chữ gốc của SRS; màn thật không hiện. Bố cục khối của hình phác vẫn là phác SRS; bố cục thật xem `_contracts/modules/NightAudit/ui-design.md`.
 ```
  M1  Sửa ngày hệ thống · KS Demo                                [Kiểm tra lại] [Sửa ngày hệ thống]
- Ngày hệ thống 10/11/2026 · Ngày đồng hồ (UTC+7) 17/11/2026 · Ngày đóng gần nhất Chưa có · Chọn được: đến 18/11/2026
+ Ngày hệ thống 10/11/2026 · Ngày thật hôm nay 17/11/2026 · Ngày đóng gần nhất Chưa có · Chọn được: đến 18/11/2026
  Ngày mới N* [ 17/11/2026 ]   Kiểm dữ liệu từ ngày 10/11/2026
  [ĐỎ] Không thể sửa ngày hệ thống từ 10/11/2026 sang 17/11/2026: còn 6 vướng.        Tổng 6 vướng
  Vướng                                                                                (50 dòng / trang)
-  Mã vướng               Thông điệp                              Module  Nhóm  Số vướng
-  KHAI_BAO_CO_DU_LIEU    Có hồ sơ khai báo mang ngày đến …        MOD-07  Đơn D1   1    [Mở chỗ sửa]
+  Điều kiện                         Thông điệp                              Module            Người thực hiện   Hành động
+  Khai báo lưu trú trong ngày mới   Có hồ sơ khai báo mang ngày đến …        Khai báo lưu trú  Không xác định    [Mở chỗ sửa]
  M2 (md)  Sửa ngày hệ thống?
   (!) Sửa ngày hệ thống từ 10/11/2026 sang 17/11/2026? Mọi form đang mở ở ngày cũ sẽ phải tải lại.
   Khách sạn KS Demo | Từ ngày 10/11/2026 | Sang ngày 17/11/2026 | Kiểm dữ liệu từ ngày 10/11/2026
   Lý do*  [ ............................................ ]  0/500
-                                                   [Hủy] [Xác nhận sửa ngày]
+                                                   [Huỷ] [Xác nhận sửa ngày]
 ```
 
 **Điểm cần dev quyết**

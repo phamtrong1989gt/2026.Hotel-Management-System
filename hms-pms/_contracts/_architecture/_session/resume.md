@@ -20,14 +20,15 @@
 - **GĐ 5 — XONG (2026-11-21):** kế hoạch 48 module ở `_plan/MODULES.md` (A-80): 86 bảng mỗi bảng một ô (81 vào module, 5 hạ tầng), 127 chức năng, 80 key mỗi key một module; 10/48 module ✅ luồng, **10 prompt đã sinh**; khung sửa cùng lượt (khuôn prompt v2 `plan_no`, chữ S7).
 
 ## Việc kế tiếp
+- (A-215, 2026-12-20) Đối chiếu doanh thu – hoá đơn: đã có mã, chưa commit, chưa dùng thử trên màn; muốn dùng phải cấp hai quyền mới cho vai trò.
 - (A-227, 2026-12-25) Review độc lập toàn PMS: 3 mục «Chặn» đã sửa (đổi phòng khác loại kiểm tồn · khách gỡ trước khi nhận phòng không vào khai báo · phát hành hoá đơn bị ngắt không gửi mù); 7 mục «Chặn» + 10 chủ đề T1–T10 chờ dev (`.local/review-20261225/TONG-HOP.md`).
-- (A-196, 2026-12-15) Ánh xạ mức thuế: đã sửa sau review và xem màn thật; đã commit.
 - (A-192) Tồn kho: chờ Stock #28, #29.
 - (A-190 · A-193) Hội trường: đã có mã; SQL trước API. (A-187) Nhà hàng: hoãn.
 - (A-182 · A-183) Phụ phí đến sớm / về muộn thu tại chỗ, đã thử màn thật. (A-189 · A-195) Hai bảng giá: đã commit.
-0. (A-149, A-150, A-153, A-156…A-163) RoomPlan lên màn thật, gồm quét giờ và mọi hộp con mới; đã commit và đã lên origin đến A-163 (`9f81ad4`); chờ dev xem trên trình duyệt thật. A-164 (Room đếm lô Buồng phòng + chỉ mục `IX_BatchOperationItem_TargetId`; script CHỜ dev chạy TRƯỚC API) CHƯA commit. (A-151, A-152, A-154) Folio lên màn thật, đã chốt đích thu, chờ dev xem.
+- (A-169, 2026-12-11) Buồng phòng gọn lại + bộ lọc: đã chạy thật, chưa commit, chờ dev xem.
+- (A-165, 2026-12-10) Reservation: danh sách đơn thêm mã phòng / lối tắt 6 / sắp theo ngày đến + chỉ mục `ReservationRoom`; môi trường khác dev phải chạy script chỉ mục 2026-12-10.
+0. (A-149…A-166) RoomPlan lên màn thật, A-164 (Room đếm lô Buồng phòng): đã lên origin, chờ xem. Chỉ mục A-164 đã chạy ở dev; CSDL khác chạy TRƯỚC API. (A-151…A-154) Folio lên màn thật, chờ xem.
 1. ✔ **XONG 2026-11-21 (A-81):** dev chốt đợt 2 đến 5 và Q-60…Q-73 theo mặc định toàn bộ; tệp luồng KHÔNG sửa; 127/127 `chot`; 38 prompt module còn lại đã sinh (48/48, `_plan/prompts/`, D-15 ở `MODULES.md`).
-2. ✔ **XONG 2026-11-21 (A-81):** đã thêm cột `ReservationRoom.PrevHousekeepingStatus` (F-06-07 ghi, F-06-14 đọc; `sql/schema.current.sql` dựng lại, 86 bảng); thêm cột bằng script migration (CR-01) khi sinh mã. **CHƯA chạy `verify.ps1`** (cần SQL Server + hỏi dev). Nơi giữ danh sách tham chiếu logic cho DC-12 = `sql-table/_config.json` (mặc định, làm khi sinh mã).
 3. **Trước khi push:** thư mục SRS `hms-pms/doc/` chưa được git theo dõi trong khi tệp kiến trúc trỏ tới nó (repo GitHub công khai) — quyết có đưa vào repo không.
 4. **GĐ 6:** kế hoạch ĐÃ chốt ở [`../../_plan/MODULES.md`](../../_plan/MODULES.md) (48 module; A-80). Việc kế: dựng hạ tầng H1–H5 (mục 6 của `MODULES.md`), sinh mã từng module bằng `/gen-module NN` — **đủ 48 prompt ở `_plan/prompts/`** (A-81 / D-15); đã sinh mã #1 GuestClass, #2 MeasureUnit, #3 BookingStatus (D-11, D-12, D-14); thứ tự theo lớp / phụ thuộc (mục 4 của `MODULES.md`).
 5. **Còn phải kiểm lõi / chờ ngoài:** `CreatedUser` của dữ liệu nạp (CO-6, Q-51); xuất file và thời hạn giữ nhật ký (CO-2); API người dùng theo đơn vị (CO-4); Q-05 ẩn danh hoá so với nhật ký bất biến (chờ pháp chế, không chặn); `EventOutbox` / `EventInbox` chờ outbox dùng chung của lõi (A-55); đặt `flow.permissionSource` khi có mã controller.
