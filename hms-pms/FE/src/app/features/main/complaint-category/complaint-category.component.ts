@@ -13,7 +13,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellName, cellText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -45,9 +45,11 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // Nhãn «Sử dụng / Ngừng sử dụng» (từ vựng chung, mẫu hotel.component.ts — review UX 2026-12-24 D13); tắt = xám. UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc).
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
+    // «Ngày tạo / Ngày sửa» ẩn mặc định, bật ở menu cột khi cần (review UX 2026-12-24 D13).
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -121,7 +123,7 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('complaint-category.chipOn') }, { id: 0, name: this.translate.instant('complaint-category.chipOff') }];   // «Ngừng sử dụng», không «Không sử dụng» (D13)
   }
 
   /**
@@ -147,7 +149,7 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
   get rowActions() {
     return [
       editRow((el: ComplaintCategoryDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },   // menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng trên hàng (review UX 2026-12-24 D13)
     ];
   }
 

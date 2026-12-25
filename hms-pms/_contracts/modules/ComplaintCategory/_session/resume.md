@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24) Đợt review UX: trạng thái «Sử dụng / Ngừng sử dụng» bằng chữ, ẩn Ngày tạo / Ngày sửa, «Lịch sử» nút thẳng, nút «Huỷ» ở hộp ngừng sử dụng.
 - Điều phối: gỡ `ComplaintCategory/Detail` trên CSDL SSO dev bằng khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-21_sso-062_complaint-category.sql`, khởi động lại API SSO; `npm run i18n:build` / `npm run check` một lần cuối; ghi history.
 - Còn mở (framework, điều phối ghi phiếu lõi): hộp Nhập Excel không theo dõi đổi khách sạn (lõi `writeStamp` chỉ theo scopeView). Dev: tự build FE và xem M1–M4 / M6 / Xuất / Nhập. Backlog: [backlog.md](backlog.md).
 

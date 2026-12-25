@@ -9,6 +9,8 @@
     "name": "Name",
     "status": "Status",
     "status-label": "In use",
+    "chipOn": "In use",
+    "chipOff": "Out of use",
     "createdDate": "Created date",
     "updatedDate": "Updated date",
     "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
@@ -22,7 +24,7 @@
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "bulkActivate": "Set In use",
-    "bulkDeactivate": "Set Not in use",
+    "bulkDeactivate": "Set Out of use",
     "bulkDelete": "Delete in bulk",
     "bulkDeleteTitle": "Delete the selected complaint categories",
     "bulkDeleteMessage": "Delete the selected complaint categories? Categories used by complaints are kept and reported as errors in the per-row result table. This action cannot be undone.",
@@ -38,14 +40,14 @@
         "summary": "This record is used by {{n}} other records",
         "line": "• {{table}}: {{n}}",
         "ok": "Confirm",
-        "cancel": "Decline"
+        "cancel": "Cancel"
       },
       "deactivateBulk": {
         "title": "Stop using the selected complaint categories?",
         "summary": "The selected categories are used by {{n}} other records in total:",
         "line": "• {{code}} – {{name}}: {{n}}",
         "ok": "Confirm",
-        "cancel": "Decline"
+        "cancel": "Cancel"
       }
     },
     "helpTitle": "What is this screen for?",

@@ -20,7 +20,7 @@ const world = {};
 globalThis.__complaintCategoryWorld = world;
 
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'exportBtn', 'importBtn', 'editRow', 'bulkBtn', 'deleteBulk', 'exportSelectedBulk',
-  'cellName', 'cellText', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
+  'cellName', 'cellText', 'cellStatus', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
 
 const rxFromApp = `import { createRequire } from 'node:module';
     const rx = createRequire(${JSON.stringify(join(ROOT, 'package.json'))})('rxjs');`;

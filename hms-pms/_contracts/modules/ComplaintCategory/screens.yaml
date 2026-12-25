@@ -38,11 +38,11 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: status, cell: status, preset: active, find: bool }   # UL27: độ rộng do lõi tự tính (A-140 C8)
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: status, cell: status, preset: active, find: bool }   # chữ «Sử dụng / Ngừng sử dụng» của lõi (D13, 2026-12-24); UL27: độ rộng do lõi tự tính (A-140 C8)
+      - { field: createdDate, cell: createdDate, width: 150, hidden: true }   # ẨN mặc định (D13, dev chốt 2026-12-24) — hiện lại ở «Cột hiển thị»
+      - { field: updatedDate, cell: updatedDate, width: 150, hidden: true }
     filters: [code, name, status]
-    rowActions: [edit]
+    rowActions: [edit, history]   # «Lịch sử» là nút thẳng trên hàng (D13, dev chốt 2026-12-24)
     bulkActions: [export, custom, delete]
     statusChips: { field: status }
 
