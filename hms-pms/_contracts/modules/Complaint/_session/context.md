@@ -25,9 +25,9 @@ Khiếu nại và đền bù (MOD-13 · F-13-01…04): lễ tân ghi khiếu n�
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
-| Spec | PRD · module · model · api (22 action) · screens (14 màn) · flow (2026-12-01, lượt 1) | — |
-| BE | dịch vụ 4 partial + ComplaintRules + ComplaintAbortException + IComplaintService · controller (22 endpoint) · 11 lệnh · 13 DTO · 3 enum · khoá hàng (IComplaintRowLock + Locks + exception); model / EF / repository DÙNG LẠI của #5, chuyển IHotelScoped; 8 tệp Folio (điểm nối hẹp) | — |
-| FE | (lượt 2) | — |
+| Spec | PRD · module · model · api (22 action) · screens (14 màn) · flow (2026-12-01, lượt 1) | 2026-12-11: `ui-design.md`; api 23 action |
+| BE | dịch vụ 4 partial + ComplaintRules + ComplaintAbortException + IComplaintService · controller (22 endpoint) · 11 lệnh · 13 DTO · 3 enum · khoá hàng (IComplaintRowLock + Locks + exception); model / EF / repository DÙNG LẠI của #5, chuyển IHotelScoped; 8 tệp Folio (điểm nối hẹp) | — · 2026-12-11: `ComplaintAdvancedFilter`, `ComplaintUnassignedRewriter`, `ComplaintService.Options`, DTO chọn đơn |
+| FE | (lượt 2) | 2026-12-11: `parts/complaint-list-cell`, `parts/complaint-form-body`; hộp ghi dùng `g-dialog-footer` |
 | Test | BE Modules/Complaint: 9 tệp (rig, khoá giả, 7 lớp test: ghi / đền bù / gắn / đọc / quyền / nối dây) | — |
 
 ## Điểm nối dùng chung đã sửa

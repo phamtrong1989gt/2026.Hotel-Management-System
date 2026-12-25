@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g-badge {
+  max-inline-size: 100%;
+}

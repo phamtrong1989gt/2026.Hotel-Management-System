@@ -71,8 +71,8 @@ export class ComplaintCloseFormComponent extends ComplaintWriteBase implements O
     return this.unlinkedCount > 0 ? `${head} ${this.translate.instant('complaint.resolve.unlinked', { n: this.unlinkedCount })}` : head;
   }
 
-  /** Xác nhận khoá khi ô lỗi / đang xử lý. */
-  get canSave(): boolean { return !this.busy && this.form.valid && !this.reloadable; }
+  /** Xác nhận khoá khi đang xử lý / cần Tải lại. Ô còn lỗi KHÔNG khoá nút: bấm ⇒ `save()` hiện mọi lỗi dưới ô + nhảy tới ô lỗi đầu. */
+  get canSave(): boolean { return !this.busy && !this.reloadable; }
 
   /** Ô bắt buộc (sau cắt) và không quá trần — câu khớp máy chủ. */
   private noteRule(control: AbstractControl): ValidationErrors | null {
@@ -83,7 +83,8 @@ export class ComplaintCloseFormComponent extends ComplaintWriteBase implements O
 
   /** Gửi K53 / K54 (đủ trường, mốc của bản đang mở). */
   async save(): Promise<void> {
-    if (!this.canSave) { this.form.markAllAsTouched(); return; }
+    if (!this.canSave) return;
+    if (this.form.invalid) { await this.revealErrors(); return; }
     const d = this.data.complaint;
     const note = this.form.get('note')!.value;
     const target = this.mode === 'resolve' ? COMPLAINT_STATUS.Resolved : COMPLAINT_STATUS.Open;

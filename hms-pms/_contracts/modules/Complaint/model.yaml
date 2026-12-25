@@ -67,11 +67,14 @@ root:
       - { field: ComplaintCategoryId, multiValue: false }
       - { field: AssignedUserId, multiValue: false }        # 0 = Chưa phân công (decisions #18)
       - { field: CreatedDate, mode: range }                 # ngày ghi nhận UTC+7 (R-13-04-7)
-      - { field: Compensation, multiValue: false }          # EComplaintCompensationFilter (R-13-04-8 / 9) — ô lọc ở cột Số tiền đền bù
-      - { field: Keyword, mode: text, maxLength: 100 }      # ô tìm nhanh ở cột Mã đặt phòng (UI-13-04-1; R-13-04-10 / 11)
+      - { field: Compensation, multiValue: false }          # EComplaintCompensationFilter (R-13-04-8 / 9) — ô lọc ở cột Đền bù
+      - { field: Keyword, mode: text, maxLength: 100 }      # ô từ khoá ở cột Nội dung (UI-13-04-1; R-13-04-10 / 11)
     advancedExclude:
+      - { field: Description, reason: "Nội dung nội bộ: không mở lọc nâng cao (R-13-04-22); tìm qua ô từ khoá ở cột Nội dung" }
+      - { field: ResolvedNote, reason: "Nội dung nội bộ: không mở lọc nâng cao (R-13-04-22)" }
+      - { field: ResolvedDate, reason: "Ngoài bản mẫu dev duyệt: không mở lọc nâng cao (R-13-04-22)" }
       - { field: Id, reason: "Mã khiếu nại tìm qua ô tìm nhanh (chuỗi toàn số khớp đúng mã — R-13-04-10), không mở ô lọc riêng" }
-      - { field: CreatedUser, reason: "SRS không nêu lọc theo người ghi nhận (F-13-04 bộ lọc R-13-04-3…10); cột ẩn chỉ để xem" }
+      - { field: CreatedUser, reason: "SRS không nêu lọc theo người ghi nhận (F-13-04 bộ lọc R-13-04-3…10); cột chỉ để xem" }
     defaultSort:
       - { field: CreatedDate, direction: desc, order: 1 }   # R-13-04-13
       - { field: Id, direction: desc, order: 2 }

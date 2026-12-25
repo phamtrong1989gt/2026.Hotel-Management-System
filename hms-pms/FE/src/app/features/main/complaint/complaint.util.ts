@@ -1,4 +1,4 @@
-// complaint.util.ts — HÀM THUẦN của module Khiếu nại (#41): tham số lọc gửi BE (chip chọn nhiều, khoảng ngày, chuỗi tìm), điều kiện hiện nút theo trạng thái (F-13-02 M1, F-13-03 M1), dựng thân lệnh LUÔN đủ trường
+// complaint.util.ts — HÀM THUẦN của module Khiếu nại (#41): tham số lọc gửi BE (chip chọn nhiều, khoảng ngày, chuỗi tìm), tuổi của khiếu nại ở lưới, điều kiện hiện nút theo trạng thái (F-13-02 M1, F-13-03 M1), dựng thân lệnh LUÔN đủ trường
 // (lessons #13), dấu nội dung + kết cục lệnh ghi (lessons #22), dừng sau await (lessons #25), ô tiền bị từ chối không coi là trống (lessons #18), số dư bill / trần đền bù. KHÔNG Angular — test node `complaint-util.test.mjs`.
 import { isSameDuplicate, type RequestAttempt } from '../../shared/request-intent.util';
 import {
@@ -87,22 +87,23 @@ export function dateRangeInverted(from: unknown, to: unknown): boolean {
   return !!a && !!b && b < a;
 }
 
-/** Khoá phân trang / sắp xếp / chip — KHÔNG tính vào «Xóa bộ lọc (n)» (UI-13-04-5). */
-const NON_FILTER_KEYS = new Set(['pageIndex', 'pageSize', 'sortby', 'sorttype', 'status']);
-
-/** Số bộ lọc đang bật ngoài chip trạng thái; khoảng ngày Từ–Đến tính MỘT (F-13-04 M1). */
-export function activeFilterCount(params: Record<string, unknown>): number {
-  const keys = Object.keys(params).filter((k) => !NON_FILTER_KEYS.has(k) && params[k] !== null && params[k] !== undefined && params[k] !== '');
-  const dateKeys = keys.filter((k) => k === 'createdDateFrom' || k === 'createdDateTo');
-  return keys.length - dateKeys.length + (dateKeys.length ? 1 : 0);
+/** Tuổi của khiếu nại ở cột «Đã mở»: số phút / giờ / ngày kể từ lúc ghi nhận. */
+export interface ComplaintAge {
+  unit: 'minutes' | 'hours' | 'days';
+  n: number;
 }
 
-/** Ba thẻ đếm bấm được (UI-13-04-2): đặt chip «Chưa xử lý xong» và — tuỳ thẻ — Mức Cao / Người phụ trách là tôi; các bộ lọc khác về mặc định. */
-export function tileParams(tile: 'open' | 'high' | 'mine', me: number | null, pageSize: number): Record<string, unknown> {
-  const params: Record<string, unknown> = { pageIndex: 1, pageSize, status: defaultStatusParam() };
-  if (tile === 'high') params['severity'] = 2;
-  if (tile === 'mine' && me !== null && me > 0) params['assignedUserId'] = me;
-  return params;
+/**
+ * Cột «Đã mở» (R-13-04-14): chỉ khiếu nại CHƯA xử lý xong có tuổi — dưới 60 phút đếm phút [AI-PROPOSED UI-CPL-6], dưới 24 giờ đếm giờ, còn lại đếm ngày; đã xong hoặc ngày không đọc được ⇒ null (màn hiện «—»).
+ * Tham số: `createdDate` lúc ghi nhận · `unresolved` còn Mới ghi nhận / Đang xử lý · `now` mốc so (ms).
+ */
+export function complaintAge(createdDate: string, unresolved: boolean, now: number): ComplaintAge | null {
+  const since = Date.parse(createdDate);
+  if (!unresolved || !Number.isFinite(since)) return null;
+  const minutes = Math.max(0, Math.floor((now - since) / 60_000));
+  if (minutes < 60) return { unit: 'minutes', n: minutes };
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? { unit: 'hours', n: hours } : { unit: 'days', n: Math.floor(hours / 24) };
 }
 
 // ───────────────────────────── Nút theo trạng thái (F-13-03 M1, F-13-02 M1) ─────────────────────────────
@@ -198,6 +199,20 @@ export function billsOf(bills: readonly ComplaintBillDTO[], folio: number | null
 export function billBalance(bills: readonly ComplaintBillDTO[], folio: number | null, page: number | null): number {
   if (page === null) return 0;
   return billsOf(bills, folio).find((b) => b.page === page)?.balance ?? 0;
+}
+
+/** Mã phòng của Folio một phòng-đơn (null = Sổ quỹ chung hoặc phòng không có trong danh sách phòng của đơn) — thay Id phòng-đơn trên màn (review UX 2026-12-24 S1b). */
+export function folioRoomCode(rooms: readonly ComplaintRoomDTO[] | null | undefined, folioReservationRoomId: number | null | undefined): string | null {
+  if (!folioReservationRoomId) return null;
+  const code = (rooms ?? []).find((r) => r.reservationRoomId === folioReservationRoomId)?.roomCode;
+  return code ? code : null;
+}
+
+/** Nhãn «Folio và trang» của một giao dịch: khoá i18n + tham số. Folio phòng ⇒ MÃ PHÒNG (không Id phòng-đơn); không tra được mã ⇒ câu chung, không để lộ Id. */
+export function folioLabel(tx: { folioReservationRoomId: number | null; page: number }, rooms: readonly ComplaintRoomDTO[] | null | undefined): { key: string; params: Record<string, unknown> } {
+  if (!tx.folioReservationRoomId) return { key: 'complaint.tx.folioMain', params: { page: tx.page } };
+  const room = folioRoomCode(rooms, tx.folioReservationRoomId);
+  return room ? { key: 'complaint.tx.folioRoom', params: { room, page: tx.page } } : { key: 'complaint.tx.folioRoomOther', params: { page: tx.page } };
 }
 
 /** Folio chịu ghi: Folio của từng phòng-đơn Giữ chỗ / Đang ở + «Sổ quỹ chung» (id 0) — R-13-02-8. */
@@ -349,12 +364,22 @@ export function fieldKey(field: string | null | undefined): string {
   return f ? f.charAt(0).toLowerCase() + f.slice(1) : '';
 }
 
-/** Gộp bản đọc lại vào hộp CHỈ khi cùng khách sạn và cùng khiếu nại (lessons #20, #25) — khác ⇒ bỏ (null). */
-export function mergeReloaded<T extends { id: number; hotelId: number }>(current: T | null, reloaded: T | null, hotelNow: unknown): T | null {
+/**
+ * Gộp bản đọc lại vào hộp CHỈ khi cùng khiếu nại và cùng khách sạn với bản đang có (lessons #20, #25) — khác ⇒ bỏ (null).
+ * KHÔNG so `hotelId` với đơn vị của vai trò đang đăng nhập: mã đơn vị khác mã khách sạn (máy chủ tự đổi và chặn khách sạn khác);
+ * đổi đơn vị giữa chừng do `mustStop` chặn.
+ */
+export function mergeReloaded<T extends { id: number; hotelId: number }>(current: T | null, reloaded: T | null): T | null {
   if (!reloaded) return null;
-  if (current && current.id !== reloaded.id) return null;
-  const hotel = Number(hotelNow);
-  return Number.isInteger(hotel) && hotel > 0 && reloaded.hotelId !== hotel ? null : reloaded;
+  return current && (current.id !== reloaded.id || current.hotelId !== reloaded.hotelId) ? null : reloaded;
+}
+
+/**
+ * Cấu hình cột lưu TRƯỚC đợt đổi bố cục 2026-12-11 (chưa có cột «Nội dung») phải bỏ để dùng bố cục mặc định mới: lõi giữ thứ tự đã lưu và nối cột mới xuống cuối.
+ * Tham số: `saved` — cấu hình cột đã lưu của người dùng (rỗng = chưa lưu gì). Trả về: true khi phải thay bằng mặc định.
+ */
+export function isOutdatedColumnLayout(saved: readonly { key: string }[]): boolean {
+  return saved.length > 0 && !saved.some((s) => s.key === 'description');
 }
 
 // ───────────────────────────── Hằng xuất cho test ─────────────────────────────

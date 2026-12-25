@@ -14,11 +14,11 @@ import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { formatMoneyVi } from '@core/utils/money.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { COMPLAINT_STATUS, ComplaintDetailDTO, ComplaintLinkKind, ComplaintSaveResultDTO, ComplaintTransactionDTO } from '../complaint.model';
+import { COMPLAINT_STATUS, ComplaintDetailDTO, ComplaintLinkKind, ComplaintRoomDTO, ComplaintSaveResultDTO, ComplaintTransactionDTO } from '../complaint.model';
 import { ComplaintService } from '../complaint.service';
 import { COMPLAINT_SEVERITY_PILL, COMPLAINT_STATUS_PILL } from '../complaint.pills';
 import {
-  buildUnlinkPayload, compensationButtons, detailActions, dupAccepted, fingerprintOf, mergeReloaded, mustStop, outcomeKind, refundButtons, roomStatusKey, stateOf,
+  buildUnlinkPayload, compensationButtons, detailActions, dupAccepted, fingerprintOf, folioLabel, mergeReloaded, mustStop, outcomeKind, refundButtons, roomStatusKey, stateOf,
 } from '../complaint.util';
 import { newComplaintIntent, sendWithIntent } from '../complaint.intent';
 import { ComplaintEditComponent } from '../edit/complaint-edit.component';
@@ -145,7 +145,7 @@ export class ComplaintDetailComponent extends BaseDialogModuleComponent<Complain
       next: (res) => {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const outcome = this.responseAdapter.mutation(res);
-        const dto = outcome.ok ? mergeReloaded(this.complaint, this.responseAdapter.payload<ComplaintDetailDTO>(res) ?? null, this.roleContext.currentDepartment) : null;
+        const dto = outcome.ok ? mergeReloaded(this.complaint, this.responseAdapter.payload<ComplaintDetailDTO>(res) ?? null) : null;
         if (!dto) {
           this.complaint = null;
           this.loadState = 'missing';
@@ -193,15 +193,16 @@ export class ComplaintDetailComponent extends BaseDialogModuleComponent<Complain
       { label: t('complaint.resolvedDate'), value: d.resolvedDate ?? '—', cell: d.resolvedDate ? cellDateTime() : undefined },
       { label: t('complaint.resolvedNote'), value: dash(d.resolvedNote), class: 'g-col-full' },
     ];
-    this.compensationInfo = d.compensation ? this.transactionInfo(d.compensation, true) : [];
-    this.refundInfo = d.refund ? this.transactionInfo(d.refund, false) : [];
+    this.compensationInfo = d.compensation ? this.transactionInfo(d.compensation, true, d.rooms) : [];
+    this.refundInfo = d.refund ? this.transactionInfo(d.refund, false, d.rooms) : [];
   }
 
   /** Một giao dịch đã gắn: Dịch vụ · Số tiền (giá trị tuyệt đối, «Đã huỷ») · Folio và trang · Phòng liên quan · Ngày hệ thống · Người ghi · Lý do / Ghi chú. */
-  private transactionInfo(x: ComplaintTransactionDTO, withRoom: boolean): CtInfoOption[] {
+  private transactionInfo(x: ComplaintTransactionDTO, withRoom: boolean, rooms: readonly ComplaintRoomDTO[]): CtInfoOption[] {
     const t = (key: string, p?: Record<string, unknown>) => this.translate.instant(key, p);
     const amount = formatMoneyVi(Math.abs(x.amount), { maxDecimals: 0 }) + (x.isCancelled ? ` · ${t('complaint.cancelled')}` : '');
-    const folio = x.folioReservationRoomId ? t('complaint.tx.folioRoom', { id: x.folioReservationRoomId, page: x.page }) : t('complaint.tx.folioMain', { page: x.page });
+    const folioText = folioLabel(x, rooms);
+    const folio = t(folioText.key, folioText.params);   // mã phòng, không Id phòng-đơn (review UX 2026-12-24 S1b)
     const rows: CtInfoOption[] = [
       { label: t('complaint.tx.service'), value: x.serviceName || '—' },
       { label: t('complaint.tx.amount'), value: amount, valueClass: x.isCancelled ? 'g-text--muted' : '' },

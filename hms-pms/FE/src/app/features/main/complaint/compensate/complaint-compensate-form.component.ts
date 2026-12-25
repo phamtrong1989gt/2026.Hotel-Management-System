@@ -5,7 +5,7 @@
 // ERR-STATE / ERR-DAY ⇒ nạp lại ngữ cảnh (mã mới). Ô tiền bị từ chối không coi là trống (lessons #18).
 // «Validate = CHỈ lõi» (UL34): bill không còn nợ / vượt trần là lỗi CỦA ô Số tiền (`amountRule` mang câu, lõi hiện dưới ô) — không vẽ chữ đỏ ở dòng số dư. Nút tự dựng (M5 + ý định) nên bấm khi form còn lỗi
 // ⇒ `markAllAsTouched` + `focusFirstInvalid` của lõi; nút chỉ khoá theo điều kiện nghiệp vụ (chưa nạp, bị chặn, thiếu ngày hệ thống, đang xử lý).
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -13,7 +13,6 @@ import { SharedModule } from '@ui/shared.module';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { cellDate } from '@ui/base/base-main-module.component';
-import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { formatMoneyVi } from '@core/utils/money.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { COMPLAINT_MAIN_FOLIO, COMPLAINT_REASON_MAX, ComplaintCompensationContextDTO, ComplaintSaveResultDTO } from '../complaint.model';
@@ -40,8 +39,6 @@ export class ComplaintCompensateFormComponent extends ComplaintWriteBase impleme
   pageOptions: { id: number; name: string }[] = [];
   private readonly intent: RequestIntent;
   private readonly destroyRef = inject(DestroyRef);
-  /** Phần tử gốc của hộp — vùng `focusFirstInvalid` tìm ô lỗi đầu. */
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Dựng form năm ô và bộ giữ mã `compensate:<Id>`. */
   constructor(
@@ -209,12 +206,5 @@ export class ComplaintCompensateFormComponent extends ComplaintWriteBase impleme
       return;
     }
     if (result.kind === 'state' || result.kind === 'day') this.load();
-  }
-
-  /** Bộ của LÕI cho nút tự dựng (doc-v3 form-standard-validation): hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU theo DOM (`focusFirstInvalid`). */
-  private async revealErrors(): Promise<void> {
-    this.form.markAllAsTouched();
-    this.cdr.detectChanges();
-    await focusFirstInvalid(this.host.nativeElement);
   }
 }

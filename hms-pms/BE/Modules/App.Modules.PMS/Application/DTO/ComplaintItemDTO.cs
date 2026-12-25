@@ -2,7 +2,7 @@ using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Một dòng danh sách khiếu nại (M15; F-13-04 R-13-04-14 / 20). Dữ liệu module khác đọc theo LÔ qua khung nhìn (R-13-04-15); KHÔNG có mô tả (R-13-04-17).</summary>
+/// <summary>Một dòng danh sách khiếu nại (M15; F-13-04 R-13-04-14 / 20). Dữ liệu module khác đọc theo LÔ qua khung nhìn (R-13-04-15). Mô tả hiện ở cột «Nội dung» (R-13-04-17).</summary>
 public class ComplaintItemDTO
 {
     /// <summary>Mã khiếu nại.</summary>
@@ -64,4 +64,7 @@ public class ComplaintItemDTO
 
     /// <summary>Tên người ghi nhận (0 = «Hệ thống»).</summary>
     public string? CreatedUserName { get; set; }
+
+    /// <summary>Mô tả khiếu nại (nội bộ; hồ sơ đã che mang «ĐÃ ẨN DANH» — R-13-04-17).</summary>
+    public string Description { get; set; } = string.Empty;
 }

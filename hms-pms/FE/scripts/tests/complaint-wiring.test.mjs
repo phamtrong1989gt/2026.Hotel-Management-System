@@ -1,5 +1,5 @@
 // =============================================================================
-// complaint-wiring.test.mjs — canh NỐI DÂY của module Khiếu nại (#41 lượt FE): service ⇔ ComplaintController (22 endpoint, ghi qua mutation pipe), thân lệnh ⇔ Command BE (ĐỦ trường — lessons #13),
+// complaint-wiring.test.mjs — canh NỐI DÂY của module Khiếu nại (#41 lượt FE): service ⇔ ComplaintController (23 endpoint, trừ hai đường dẫn màn không còn gọi; ghi qua mutation pipe), danh sách / hộp Ghi theo bản mẫu dev chốt 2026-12-11, thân lệnh ⇔ Command BE (ĐỦ trường — lessons #13),
 //   DTO FE ⇔ DTO BE, khoá lọc ở tiêu đề cột ⇔ ComplaintSearchPagedCommand (lessons #23), chip «Chưa xử lý xong» chọn sẵn (decisions #17), MỌI lệnh ghi đi qua RequestIntent (lessons #22) + mustStop sau await
 //   (lessons #25), quyền FE ⇔ [AuthorizePermission] của controller, route `complaint`, i18n vi / en cùng khoá + đủ khoá tĩnh mã dùng, KHÔNG Excel / xoá / hàng loạt (DEV CHỐT 5), không SCSS riêng.
 //   Giới hạn nói thẳng: đọc chuỗi mã nguồn, KHÔNG dựng component / gọi BE. Đột biến thử trên BẢN SAO: `COMPLAINT_FE_DIR` (thư mục module), `COMPLAINT_ROUTES` (tệp route).
@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { APP, ROOT } from './_ts-loader.mjs';
+import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.COMPLAINT_FE_DIR || join(APP, 'features', 'main', 'complaint');
 const ROUTES_FILE = process.env.COMPLAINT_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
@@ -37,13 +37,14 @@ const ifaceFields = (text, iface) => {
   return [...new Set([...own, ...(m[1] ? ifaceFields(text, m[1]) : [])])].sort();
 };
 
-test('Service: 22 đường dẫn có thật ở ComplaintController; lệnh ghi qua applyMutationPipe, đọc qua applyDefaultPipe', () => {
+test('Service: mọi đường dẫn có thật ở ComplaintController (trừ Summary, SearchReservations — còn ở máy chủ, màn không gọi); lệnh ghi qua applyMutationPipe, đọc qua applyDefaultPipe', () => {
   const svc = code(raw(DIR, 'complaint.service.ts'));
   const paths = [...new Set([...svc.matchAll(/this\.url \+ '\/(\w+)'|`\$\{this\.url\}\/(\w+)/g)].map((m) => m[1] || m[2]))];
   const be = raw(BE, 'Controllers', 'ComplaintController.cs');
   const routes = [...be.matchAll(/\[Http(?:Get|Post)\("(\w+)/g)].map((m) => m[1]);
-  assert.equal(routes.length, 22, 'controller có 22 endpoint');
-  for (const r of routes) assert.ok(paths.includes(r), `FE gọi ${r}`);
+  assert.equal(routes.length, 23, 'controller có 23 endpoint');
+  const unused = ['Summary', 'SearchReservations'];   // đổi 2026-12-11: bỏ ba thẻ đếm; ô đơn gộp dùng ReservationOptions
+  for (const r of routes) assert.equal(paths.includes(r), !unused.includes(r), `${r}: FE gọi đúng tập đường dẫn`);
   for (const p of paths) assert.ok(routes.includes(p), `BE có ${p}`);
   for (const post of [...be.matchAll(/\[HttpPost\("(\w+)"\)\]/g)].map((m) => m[1])) {
     const at = svc.indexOf(`'/${post}'`);
@@ -63,7 +64,7 @@ test('Thân lệnh FE ⇔ Command BE: ĐÚNG và ĐỦ trường (lessons #13)',
 
 test('DTO FE ⇔ DTO BE (đọc đúng tên trường camelCase)', () => {
   const m = model();
-  for (const name of ['ComplaintItemDTO', 'ComplaintDetailDTO', 'ComplaintSummaryDTO', 'ComplaintRoomDTO', 'ComplaintTransactionDTO', 'ComplaintReservationOptionDTO', 'ComplaintReservationSearchDTO',
+  for (const name of ['ComplaintItemDTO', 'ComplaintDetailDTO', 'ComplaintRoomDTO', 'ComplaintTransactionDTO',
     'ComplaintReservationDTO', 'ComplaintCategoryOptionDTO', 'ComplaintUserOptionDTO', 'ComplaintBillDTO', 'ComplaintCompensationContextDTO', 'ComplaintSaveResultDTO']) {
     assert.deepEqual(ifaceFields(m, name), dto(name), name);
   }
@@ -76,7 +77,7 @@ test('Lọc ở tiêu đề cột: `param` ⇔ ComplaintSearchPagedCommand (less
     assert.ok(ts.includes(`param: '${key}'`), `cột lọc khai param '${key}'`);
     assert.ok(be.includes(key), `Command BE có ${key}`);
   }
-  assert.ok(/col\('createdDate', \{[^}]*find: findDateRange\(\)/.test(ts), 'Ngày ghi nhận lọc khoảng (createdDateFrom / To)');
+  assert.ok(/col\('createdDate', \{[^}]*find: findDateRange\(\{ compact: true \}\)/.test(ts), 'Ngày ghi nhận lọc khoảng (createdDateFrom / To)');
   for (const key of ['createdDateFrom', 'createdDateTo']) assert.ok(be.includes(key), `Command BE có ${key}`);
   assert.match(ts, /initStatusChips\(\{ param: 'status', multi: true/);
   assert.match(ts, /p\['status'\] = defaultStatusParam\(\)/, 'chọn sẵn «Chưa xử lý xong» khi URL không có trạng thái');
@@ -84,7 +85,7 @@ test('Lọc ở tiêu đề cột: `param` ⇔ ComplaintSearchPagedCommand (less
   assert.ok(!/convertArrayParamsToString/.test(ts), 'KHÔNG nối phẩy (BE không có binder dấu phẩy)');
   // 2026-12-06 (_pending g-cell-find): ô chữ trần 100 của lõi; bộ lọc sai lọt qua URL ⇒ máy chủ từ chối, câu ở vùng rỗng — không chặn lặng lẽ, không g-note riêng.
   const html = code(raw(DIR, 'complaint.component.html'));
-  assert.match(ts, /col\('bookingReference', \{[^}]*findText\(\{ maxLength: COMPLAINT_KEYWORD_MAX \}\)/, 'ô Mã đặt phòng khai trần 100 (find.maxLength)');
+  assert.match(ts, /col\('description', \{[^}]*find: \{ \.\.\.findText\(\{ placeholder: 'complaint\.keywordShort', maxLength: COMPLAINT_KEYWORD_MAX \}\), param: 'keyword' \}/, 'ô từ khoá ở cột «Nội dung», trần 100 (find.maxLength)');
   assert.match(ts, /protected override showSearchRejection = true;/, 'bật câu từ chối của máy chủ ở vùng rỗng');
   assert.ok(!/override searchPage\(\)/.test(ts), 'KHÔNG chặn lặng lẽ trước khi gọi máy chủ');
   assert.ok(!/serverNote/.test(ts + html), 'KHÔNG g-note từ chối riêng (trùng câu của lõi)');
@@ -146,7 +147,7 @@ test('Quyền FE ⇔ [AuthorizePermission] của controller; nút gắn quyền 
   assert.match(list, /this\.historyRowAction/);
 });
 
-test('Route `complaint` ⇒ ComplaintComponent; KHÔNG Excel / xoá / hàng loạt; không SCSS riêng; Eager', () => {
+test('Route `complaint` ⇒ ComplaintComponent; KHÔNG Excel / xoá / hàng loạt; style ở tệp .scss cạnh component; Eager', () => {
   const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
   assert.match(routes, /path: 'complaint',\s*loadComponent: \(\) => import\('\.\/complaint\/complaint\.component'\)\.then\(c => c\.ComplaintComponent\)/);
   for (const f of files()) {
@@ -154,7 +155,9 @@ test('Route `complaint` ⇒ ComplaintComponent; KHÔNG Excel / xoá / hàng lo�
     assert.ok(!/exportExcel|importBtn|exportBtn|openImportDialog|bulkDelete|deleteRow|bulkBtn|colSelect\(/.test(text), `${f}: không Excel / xoá / hàng loạt`);
     if (f.endsWith('.component.ts')) assert.match(text, /ChangeDetectionStrategy\.Eager/, `${f}: Eager`);
   }
-  assert.equal(walk(DIR).filter((f) => f.endsWith('.scss')).length, 0);
+  // Dev 2026-12-20: không viết style trong .ts — style nằm ở tệp .scss cạnh component.
+  for (const f of files()) assert.doesNotMatch(readFileSync(f, 'utf8'), /^\s*styles\s*:/m, `${f}: không khối styles trong .ts`);
+  assert.equal(walk(DIR).filter((f) => f.endsWith('.scss')).length, 1, 'đúng một tệp style: ô danh sách');
 });
 
 test('i18n: vi / en CÙNG bộ khoá; mọi khoá tĩnh `complaint.*` mã dùng đều có', () => {
@@ -170,9 +173,69 @@ test('i18n: vi / en CÙNG bộ khoá; mọi khoá tĩnh `complaint.*` mã dùng 
     if (dynamicPrefixes.some((p) => k === p.slice(0, -1))) continue;
     assert.ok(known.has(k), `thiếu khoá ${k}`);
   }
-  for (const k of ['statusName.open', 'statusName.inProgress', 'statusName.resolved', 'severityName.low', 'severityName.medium', 'severityName.high', 'compensationFilter.0', 'compensationFilter.1', 'compensationFilter.2',
+  for (const k of ['age.minutes', 'age.hours', 'age.days', 'statusName.open', 'statusName.inProgress', 'statusName.resolved', 'severityName.low', 'severityName.medium', 'severityName.high', 'compensationFilter.0', 'compensationFilter.1', 'compensationFilter.2',
     'postBlock.notConfigured', 'postBlock.ended', 'postBlock.stateUnknown', 'err.amount.cap', 'err.amount.notOwing', 'err.amount.notWhole', 'err.resolve.required', 'err.reopen.tooLong',
     'link.compensation.title', 'link.refund.title', 'unlink.compensation.title', 'unlink.refund.title', 'done.link.refund', 'done.unlink.compensation', 'resolve.title', 'reopen.title']) {
     assert.ok(known.has(`complaint.${k}`), `có khoá động complaint.${k}`);
   }
+});
+
+test('Danh sách (dev chốt 2026-12-11): thứ tự cột; Trạng thái không ô lọc; không thẻ đếm / hàng chip tự đặt; từ khoá không lặp trong «Bộ lọc»; cấu hình cột cũ ⇒ bố cục mới', () => {
+  const ts = code(raw(DIR, 'complaint.component.ts'));
+  const html = code(raw(DIR, 'complaint.component.html'));
+  const keys = [...ts.matchAll(/^\s*col\('(\w+)'/gm)].map((m) => m[1]);
+  assert.deepEqual(keys, ['id', 'roomCode', 'severity', 'description', 'assignedUserId', 'status', 'openAge', 'complaintCategoryId', 'bookingReference', 'createdDate', 'compensationAmount',
+    'createdUser', 'currentRoomCode']);
+  assert.match(ts, /col\('status', \{ width: '\d+px', cell: cellPill\(COMPLAINT_STATUS_PILL\) \}\)/, 'cột Trạng thái không có ô lọc (lọc bằng chip)');
+  assert.equal((ts.match(/hidden: true/g) ?? []).length, 1, 'chỉ «Phòng hiện tại» ẩn');
+  assert.match(ts, /col\('currentRoomCode', \{[^}]*hidden: true/);
+  assert.doesNotMatch(html + ts, /g-stat-tile|loadSummary|applyTile|g-status-chips|clearFilterN/);
+  assert.match(html, /<g-table-template \[host\]="this"/, 'chip + «Bộ lọc» do hàng công cụ của lõi vẽ');
+  assert.doesNotMatch(ts, /otherSearchTemplate/);
+  assert.match(ts, /if \(isOutdatedColumnLayout\(saved\)\)/, 'luật bố cục cột cũ là hàm thuần (hành vi test ở complaint-util)');
+});
+
+test('«Bộ lọc» của lõi: chỉ trường máy chủ trả; trường có cột lấy ô chọn của cột; màn không khai trường nâng cao ngoài cột', async () => {
+  assert.doesNotMatch(code(raw(DIR, 'complaint.component.ts')), /advancedFieldLabels/, 'không còn trường nâng cao ngoài cột');
+  const kit = JSON.parse(raw(ROOT, 'fe-app.json')).kit;
+  const { mod, cleanup } = await loadTs(join(ROOT, kit, 'platform', 'ui', 'advanced-search', 'advanced-search.state.ts'));
+  try {
+    const columns = [
+      { key: 'stt' },
+      { key: 'severity', label: 'complaint.severity', find: { type: 'select', param: 'severity' } },
+      { key: 'description', label: 'complaint.colContent', find: { type: 'text', param: 'keyword' } },
+      { key: 'assignedUserId', label: 'complaint.assignedUserId', find: { type: 'select', param: 'assignedUserId' } },
+    ];
+    const server = [
+      { name: 'severity', type: 'enum', operators: ['eq', 'neq', 'in'] },
+      { name: 'assignedUserId', type: 'number', operators: ['eq', 'neq', 'in'] },
+    ];
+    const by = Object.fromEntries(mod.buildFields(server, columns, {}).map((f) => [f.name, f]));
+    assert.deepEqual(Object.keys(by).sort(), ['assignedUserId', 'severity']);
+    assert.equal(by.severity.param, 'severity');
+    assert.equal(by.assignedUserId.param, 'assignedUserId');
+  } finally {
+    cleanup();
+  }
+});
+
+test('Hộp Ghi / Sửa: MỘT ô «Phòng / đơn» tìm ở máy chủ (mở sẵn, không ô «Tìm đơn»); Mức độ là ô chọn; đổi khách sạn đóng hộp nên gợi ý cũ không còn', () => {
+  const edit = code(raw(DIR, 'edit', 'complaint-edit.component.ts'));
+  const body = code(raw(DIR, 'parts', 'complaint-form-body.component.ts'));
+  assert.match(body, /type="select-api" \[options\]="options\(\)\['reservationId'\]" \[apiUrl\]="apiUrl\(\)"/);
+  assert.match(body, /\[selectedLabel\]="selectedLabel\(\)" \[loadInitial\]="true"/);
+  assert.match(body, /type="select" \[options\]="options\(\)\['severity'\]"/);
+  assert.doesNotMatch(edit + body, /reservationKeyword|searchReservations/);
+  assert.match(edit, /get reservationApiUrl\(\): string \{ return this\.service\.reservationOptionsUrl; \}/);
+  assert.match(edit, /class ComplaintEditComponent extends ComplaintWriteBase/);
+  const html = raw(DIR, 'edit', 'complaint-edit.component.html');
+  assert.match(html, /<g-dialog-footer [^>]*\[jumpToInvalid\]="true"[^>]*\[hideSaveNew\]="true"/);
+  assert.match(html, /\[readonly\]="saveUnavailable" \[saveApi\]="saveFromFooter"/);
+  assert.doesNotMatch(html, /mat-dialog-actions/, 'chân hộp là của lõi (form-dialog F1)');
+  assert.match(edit, /readonly saveFromFooter = async \(\): Promise<null> => \{ await this\.save\(\); return null; \};/, 'ghi / báo / đóng do save() lo, chân hộp không làm thêm');
+  assert.match(edit, /beforeFocusInvalid\(\): void \{ this\.cdr\.detectChanges\(\); \}/);
+  assert.doesNotMatch(edit, /revealErrors/, 'không tự viết luồng nhảy tới ô lỗi');
+  assert.doesNotMatch(edit, /onContextChanged/, 'không ghi đè luật đóng hộp của khung ghi chung');
+  const base = code(raw(DIR, 'complaint.write-base.ts'));
+  assert.match(base, /change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\)/);
 });

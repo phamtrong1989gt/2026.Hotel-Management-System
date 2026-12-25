@@ -1,6 +1,6 @@
 // =============================================================================
 // complaint-util.test.mjs — canh HÀM THUẦN của module Khiếu nại (src/app/features/main/complaint/complaint.util.ts, #41 lượt FE):
-//   (1) tham số lọc gửi BE: chip chọn nhiều «0,2» ⇒ MẢNG (BE `List<EComplaintStatus>` không có binder dấu phẩy), chuỗi tìm ≤ 100, khoảng ngày ngược ⇒ không gọi (R-13-04-7, -11), «Xóa bộ lọc (n)», thẻ đếm;
+//   (1) tham số lọc gửi BE: chip chọn nhiều «0,2» ⇒ MẢNG (BE `List<EComplaintStatus>` không có binder dấu phẩy), chuỗi tìm ≤ 100, khoảng ngày ngược ⇒ không gọi (R-13-04-7, -11), tuổi cột «Đã mở»;
 //   (2) nút theo trạng thái (F-13-03 M1) + khối Đền bù / Hoàn tiền (F-13-02 M1 — Gỡ gắn cả khi giao dịch đã huỷ); (3) thân lệnh LUÔN đủ trường (lessons #13) + mốc của bản đã nạp;
 //   (4) ô tiền bị từ chối KHÔNG là trống (lessons #18) + trần đền bù / bill không nợ; (5) RequestIntent THẬT: cảnh báo trùng ⇒ «Vẫn ghi» gửi lại CÙNG mã, mất phản hồi giữ mã, OK / ERR-STATE ⇒ mã mới (lessons #22);
 //   (6) dừng sau await + gộp bản đọc lại theo khách sạn (lessons #25, #20).
@@ -57,17 +57,17 @@ test('Lọc: chuỗi tìm > 100 / khoảng ngày ngược (lọt qua URL) GỬI 
   assert.equal(u.dateRangeInverted('2026-12-01', '2026-12-01'), false);
 });
 
-test('«Xóa bộ lọc (n)»: không tính chip / phân trang / sắp; khoảng ngày tính MỘT', () => {
-  assert.equal(u.activeFilterCount({ pageIndex: 2, pageSize: 20, sortby: 'Id', status: '0,2' }), 0);
-  assert.equal(u.activeFilterCount({ status: '0', createdDateFrom: '2026-01-01', createdDateTo: '2026-01-31', severity: 2, assignedUserId: 0 }), 3);
-  assert.equal(u.activeFilterCount({ keyword: '' }), 0);
-});
-
-test('Thẻ đếm bấm được: đặt chip «Chưa xử lý xong» + Mức Cao / Người phụ trách là tôi', () => {
-  assert.deepEqual(u.tileParams('open', 7, 20), { pageIndex: 1, pageSize: 20, status: '0,2' });
-  assert.equal(u.tileParams('high', 7, 20).severity, 2);
-  assert.equal(u.tileParams('mine', 7, 20).assignedUserId, 7);
-  assert.ok(!('assignedUserId' in u.tileParams('mine', null, 20)));
+test('Cột «Đã mở»: chỉ khiếu nại chưa xong có tuổi — dưới 60 phút đếm phút, dưới 24 giờ đếm giờ, còn lại đếm ngày; đã xong / ngày hỏng ⇒ null', () => {
+  const now = Date.parse('2026-12-11T12:00:00');
+  assert.deepEqual(u.complaintAge('2026-12-11T11:59:30', true, now), { unit: 'minutes', n: 0 });
+  assert.deepEqual(u.complaintAge('2026-12-11T11:01:00', true, now), { unit: 'minutes', n: 59 });
+  assert.deepEqual(u.complaintAge('2026-12-11T11:00:00', true, now), { unit: 'hours', n: 1 });
+  assert.deepEqual(u.complaintAge('2026-12-10T12:01:00', true, now), { unit: 'hours', n: 23 });
+  assert.deepEqual(u.complaintAge('2026-12-10T12:00:00', true, now), { unit: 'days', n: 1 });
+  assert.deepEqual(u.complaintAge('2026-12-01T09:00:00', true, now), { unit: 'days', n: 10 });
+  assert.deepEqual(u.complaintAge('2026-12-11T13:00:00', true, now), { unit: 'minutes', n: 0 }, 'đồng hồ máy trạm chậm ⇒ không số âm');
+  assert.equal(u.complaintAge('2026-12-01T09:00:00', false, now), null);
+  assert.equal(u.complaintAge('', true, now), null);
 });
 
 test('Nút đầu hộp theo trạng thái (UI-13-03-2): Bắt đầu chỉ khi Open (khoá khi chưa phân công); Mở lại chỉ khi Resolved', () => {
@@ -201,10 +201,13 @@ test('ERR-DUP chỉ là thành công khi đúng lần đang làm; dừng sau awa
   assert.equal(u.mustStop(true, 3, 3, false), true);
   assert.equal(u.mustStop(false, 3, 4, false), true);
   assert.equal(u.mustStop(false, 3, 3, true), true);
-  assert.equal(u.mergeReloaded(null, { id: 1, hotelId: 3 }, 3)?.id, 1);
-  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, { id: 1, hotelId: 4 }, 3), null, 'khách sạn khác ⇒ bỏ');
-  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, { id: 2, hotelId: 3 }, 3), null, 'khiếu nại khác ⇒ bỏ');
-  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, null, 3), null);
+  // Mã khách sạn KHÔNG phải mã đơn vị của vai trò (vd khách sạn 1, đơn vị 2038): lần nạp đầu phải nhận bản ghi.
+  assert.equal(u.mergeReloaded(null, { id: 1, hotelId: 1 })?.id, 1);
+  assert.equal(u.mergeReloaded.length, 2, 'không nhận mã đơn vị của vai trò');
+  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, { id: 1, hotelId: 3 })?.id, 1);
+  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, { id: 1, hotelId: 4 }), null, 'khách sạn khác ⇒ bỏ');
+  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, { id: 2, hotelId: 3 }), null, 'khiếu nại khác ⇒ bỏ');
+  assert.equal(u.mergeReloaded({ id: 1, hotelId: 3 }, null), null);
 });
 
 test('Nhãn: trạng thái / mức độ / trạng thái phòng-đơn; nhóm «Chưa xử lý xong» = Open + InProgress', () => {
@@ -216,4 +219,10 @@ test('Nhãn: trạng thái / mức độ / trạng thái phòng-đơn; nhóm «C
   assert.equal(u.roomStatusKey(3), 'checkin');
   assert.deepEqual([0, 1, 2].map(u.isUnresolved), [true, false, true]);
   assert.deepEqual(u.COMPLAINT_LIMITS, { text: 2000, reason: 500, keyword: 100 });
+});
+
+test('cấu hình cột lưu trước khi có «Nội dung» bị thay bằng bố cục mặc định; chưa lưu gì hoặc đã có «Nội dung» thì giữ', () => {
+  assert.equal(u.isOutdatedColumnLayout([]), false);
+  assert.equal(u.isOutdatedColumnLayout([{ key: 'id' }, { key: 'status' }]), true);
+  assert.equal(u.isOutdatedColumnLayout([{ key: 'id' }, { key: 'description' }]), false);
 });

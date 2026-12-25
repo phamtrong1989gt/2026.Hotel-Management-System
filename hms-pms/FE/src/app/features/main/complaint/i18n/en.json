@@ -3,7 +3,7 @@
     "title": "Complaints",
     "title-l": "Complaint list",
     "helpTitle": "What is this screen for?",
-    "helpBody": "Record and follow guest complaints per reservation of the open hotel: assign an owner, start handling, close with a resolution and reopen when the guest replies; post or link a money compensation and a post-checkout refund. The three counters do not follow the filters. No Excel import / export, complaints cannot be deleted.",
+    "helpBody": "Record and follow guest complaints per reservation of the open hotel: assign an owner, start handling, close with a resolution and reopen when the guest replies; post or link a money compensation and a post-checkout refund. No Excel import / export, complaints cannot be deleted.",
     "id": "Complaint ID",
     "createdDate": "Recorded on",
     "bookingReference": "Booking reference",
@@ -27,6 +27,18 @@
     "hasActiveCompensation": "Has active compensation",
     "isAnonymized": "Anonymized",
     "unlinkedCompensationCount": "Unlinked compensations",
+    "colCode": "ID",
+    "colRoom": "Room",
+    "colRoomTip": "Room when the complaint was recorded",
+    "colContent": "Details",
+    "colAge": "Open for",
+    "colAgeTip": "Time since an unresolved complaint was recorded",
+    "age": {
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "days": "{{n}} d"
+    },
+    "keywordShort": "Booking, guest, room, details",
     "add": "Record complaint",
     "viewDetail": "View details",
     "close": "Close",
@@ -42,11 +54,8 @@
     "empty": "This hotel has no complaints yet",
     "emptyFiltered": "No complaint matches the filters",
     "clearFilter": "Clear filters",
-    "clearFilterN": "Clear filters ({{n}})",
     "loadError": "Could not load the complaint list",
     "loadErrorHint": "Check the connection and press Retry.",
-    "chipsLabel": "Filter by status",
-    "chipAria": "{{label}}, {{count}} complaints",
     "noCompensation": "No money compensation yet",
     "noRefund": "No refund transaction linked",
     "notAssignedHint": "No owner yet, assign one first",
@@ -55,13 +64,6 @@
     "saveFailed": "Could not save, please try again.",
     "filter": {
       "me": "Me"
-    },
-    "tiles": {
-      "label": "Complaints needing attention",
-      "open": "Not resolved",
-      "high": "High severity",
-      "mine": "Assigned to me",
-      "error": "Could not load the counters"
     },
     "statusName": {
       "open": "New",
@@ -81,17 +83,16 @@
       "2": "Cancelled"
     },
     "roomStatus": {
-      "noShow": "No show",
+      "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
-      "checkin": "In house",
+      "checkin": "In-house",
       "checkout": "Checked out",
       "unknown": "Unknown"
     },
     "section": {
       "complaint": "Complaint",
       "reservation": "Reservation",
-      "content": "Complaint content",
       "handling": "Handling",
       "compensation": "Money compensation",
       "refund": "Post-checkout refund"
@@ -126,7 +127,8 @@
       "service": "Service",
       "amount": "Amount",
       "folio": "Folio and page",
-      "folioRoom": "Room folio {{id}} · page {{page}}",
+      "folioRoom": "Room {{room}} folio · page {{page}}",
+      "folioRoomOther": "A room folio of the reservation · page {{page}}",
       "folioMain": "Main folio · page {{page}}",
       "room": "Related room",
       "dateSystem": "System date",
@@ -135,8 +137,6 @@
       "note": "Note"
     },
     "form": {
-      "reservationKeyword": "Find reservation",
-      "reservationId": "Reservation",
       "reservationRoomId": "Related room",
       "complaintCategoryId": "Complaint category",
       "severity": "Severity",
@@ -151,12 +151,12 @@
       "reason": "Compensation reason",
       "linkReason": "Link reason",
       "generalRoom": "General complaint of the reservation",
-      "searchHint": "Type at least 2 characters: booking reference, booking name, booker or room number",
-      "searchMore": "More than 20 reservations, type a more specific search",
       "reservationLocked": "Transactions are linked, unlink them to change the reservation",
-      "noIdHint": "Do not enter guest ID document numbers",
-      "valid": "All required information entered",
-      "invalid": "Some information is not valid yet"
+      "roomOrReservation": "Room / booking",
+      "roomOrReservationTip": "Type a room number, booking reference, guest or booking name. Before typing, in-house bookings are listed; at most 20, keep typing to narrow",
+      "stayInfo": "Selected booking",
+      "stayRooms": "Rooms",
+      "noIdHint": "Do not enter guest ID document numbers"
     },
     "edit": {
       "titleCreate": "Record complaint",
@@ -210,6 +210,7 @@
     "link": {
       "loadError": "Could not load the transactions",
       "choose": "Select this transaction",
+      "chooseFirst": "Select a transaction first",
       "compensation": {
         "title": "Link a posted compensation to complaint {{id}}",
         "group": "Compensation transactions of the reservation",
@@ -217,7 +218,7 @@
         "submit": "Confirm link",
         "confirmTitle": "Link compensation to the complaint",
         "confirmMessage": "Do you want to link this compensation to this complaint? A linked compensation can only be unlinked while the complaint is not resolved",
-        "confirmFacts": "Complaint {{id}} · Transaction {{tx}} · Amount {{amount}}",
+        "confirmFacts": "Complaint {{id}} · {{service}} · Amount {{amount}}",
         "ok": "Link compensation"
       },
       "refund": {
@@ -264,7 +265,7 @@
       "reservationRequired": "You have not selected a reservation",
       "reservationNotFound": "No reservation found in this hotel",
       "categoryRequired": "You have not selected a complaint category",
-      "severityInvalid": "Invalid severity",
+      "severityRequired": "You have not selected the severity",
       "descriptionRequired": "You have not entered the complaint description",
       "descriptionTooLong": "The description must not exceed 2000 characters",
       "noActiveCategory": "No active complaint category, add one in the Complaint category list first",

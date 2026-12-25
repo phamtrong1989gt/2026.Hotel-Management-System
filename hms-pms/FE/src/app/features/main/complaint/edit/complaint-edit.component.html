@@ -1,57 +1,38 @@
-<!-- edit/complaint-edit.component.html — M1 «Ghi / Sửa khiếu nại» (form-dialog DUAL, dialog-lg; F-13-01 M1). Hai nhóm có tiêu đề: Đơn đặt phòng · Nội dung khiếu nại. Lỗi chặn của máy chủ (ERR-STATE, ERR-DUP, chưa có loại
-     đang sử dụng…) hiện `g-note` tông lỗi ở đầu thân, GIỮ mọi giá trị đã nhập. Chân hộp: Đóng · Lưu (khoá khi chưa hợp lệ / đang xử lý / chưa tải xong) + biểu tượng hợp lệ; KHÔNG «Lưu và thêm mới», KHÔNG Xoá
-     (UI-13-01-3, R-13-01-22) — chân tự dựng như các hộp ghi theo RequestId của Đặt phòng. UI/UX HOÃN: control có sẵn, KHÔNG SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<!-- edit/complaint-edit.component.html — M1 «Ghi / Sửa khiếu nại» (form-dialog DUAL, dialog-lg; F-13-01 M1). Thân = parts/complaint-form-body (bản mẫu dev chốt 2026-12-11). Lỗi chặn của máy chủ (ERR-STATE, ERR-DUP,
+     đơn không đọc được…) hiện `g-note` tông lỗi ở đầu thân, GIỮ mọi giá trị đã nhập. Chân hộp = `g-dialog-footer` của lõi (form-dialog F1): Đóng · Lưu (khoá khi đang tải / đang ghi; ẩn khi nạp lỗi hoặc chưa có loại đang
+     dùng; form còn lỗi thì bấm Lưu hiện lỗi và nhảy tới ô lỗi đầu). KHÔNG «Lưu và thêm mới», KHÔNG Xoá (UI-13-01-3, R-13-01-22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)">
+  @if (isEdit) { <span title-suffix class="g-status g-status--info g-ml-3"><mat-icon aria-hidden="true">flag</mat-icon>{{ statusLabel }}</span> }
+</g-dialog-header>
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
-    <div class="g-cluster g-gap-2"><span class="g-badge g-badge--info"><mat-icon class="g-icon-baseline">flag</mat-icon> {{ statusLabel }}</span></div>
     @if (topNote) {
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
         @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reloadParent()">{{ 'complaint.reload' | translate }}</g-button> }
       </div>
     }
-    @if (loadState === 'loading') {
-      <g-skeleton [rows]="5" height="28px" />
+    @if (loadGate.pending) {
+      <!-- khung xương cao bằng từng hàng của hộp (đơn · tóm tắt · loại|mức độ · mô tả · phòng) ⇒ nạp xong hộp không nhảy; chưa quá ngưỡng trễ thì giữ chỗ vô hình -->
+      <div class="g-stack g-stack--lg" [class.is-invisible]="!loadGate.shown">
+        <g-skeleton [rows]="1" height="36px" />
+        <g-skeleton [rows]="1" height="60px" />
+        <g-skeleton [rows]="1" height="64px" />
+        <g-skeleton [rows]="1" height="96px" />
+        <g-skeleton [rows]="1" height="36px" />
+      </div>
     } @else if (loadState === 'failed') {
       <g-error-state title="complaint.edit.loadError" (retry)="load()" />
     } @else {
       @if (noActiveCategory) {
-        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ 'complaint.err.noActiveCategory' | translate }}</span></div>
+        <!-- NOFIELD-OK: điều kiện của cả hộp (danh mục chưa có loại đang dùng), không phải lỗi người dùng nhập -->
+        <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">block</mat-icon><span class="g-note__body">{{ 'complaint.err.noActiveCategory' | translate }}</span></div>
       }
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">hotel</mat-icon><span>{{ 'complaint.section.reservation' | translate }}</span></h3>
-        @if (!reservationLocked) {
-          <div class="g-form-row g-form-row--1">
-            <ct-field type="text" [options]="controlOptions.reservationKeyword" [note]="'complaint.form.searchHint' | translate" />
-          </div>
-          @if (searchNote === 'none') { <p class="g-text--muted g-m-0">{{ 'complaint.err.reservationNotFound' | translate }}</p> }
-          @if (searchNote === 'more') { <p class="g-text--muted g-m-0">{{ 'complaint.form.searchMore' | translate }}</p> }
-        }
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="select" [options]="controlOptions.reservationId" [dataSource]="reservationOptions" valueField="id" nameField="name" [isNumber]="true"
-            [note]="reservationLocked ? ('complaint.form.reservationLocked' | translate) : ''" />
-          <ct-field type="select" [options]="controlOptions.reservationRoomId" [dataSource]="roomOptions" valueField="id" nameField="name" [isNumber]="true" />
-        </div>
-        @if (reservationInfo.length) {
-          <ct-info [options]="reservationInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
-        }
-      </section>
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">sentiment_dissatisfied</mat-icon><span>{{ 'complaint.section.content' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="select" [options]="controlOptions.complaintCategoryId" [dataSource]="categoryOptions" valueField="id" nameField="name" [isNumber]="true" />
-          <ct-field type="select" [options]="controlOptions.severity" [dataSource]="severityOptions" valueField="id" nameField="name" [isNumber]="true" />
-        </div>
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="textarea" [options]="controlOptions.description" [rows]="5" [note]="('complaint.form.noIdHint' | translate) + ' · ' + descriptionLength + '/2000'" />
-        </div>
-      </section>
+      <app-complaint-form-body [form]="form" [options]="controlOptions" [apiUrl]="reservationApiUrl" [selectedLabel]="reservationLabel" [summary]="summary" [categories]="categoryOptions"
+        [severities]="severityOptions" [rooms]="roomOptions" [locked]="reservationLocked" [descriptionLength]="descriptionLength" />
     }
   </form>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <mat-icon [class.g-text--success]="form.valid" [class.g-text--muted]="!form.valid" [attr.aria-label]="(form.valid ? 'complaint.form.valid' : 'complaint.form.invalid') | translate">{{ form.valid ? 'check_circle' : 'error_outline' }}</mat-icon>
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
-  <g-button icon="save" [disabled]="!canSave" (click)="save()">{{ 'complaint.save' | translate }}</g-button>
-</mat-dialog-actions>
+<!-- SAVENEW-NA: hộp ghi khiếu nại không có «Lưu và thêm mới» (UI-13-01-3: ghi xong mở chi tiết) -->
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="saveRole" [jumpToInvalid]="true" [closeAction]="close.bind(this)" [hideSaveNew]="true"
+  [loading]="loadState === 'loading'" [readonly]="saveUnavailable" [saveApi]="saveFromFooter" [saveLabel]="'complaint.save' | translate" />

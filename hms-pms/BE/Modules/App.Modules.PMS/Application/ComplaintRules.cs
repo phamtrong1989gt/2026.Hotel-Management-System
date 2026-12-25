@@ -1,4 +1,5 @@
 using App.Modules.PMS.Domain;
+using PTCore.Common;
 
 namespace App.Modules.PMS.Application;
 
@@ -176,6 +177,31 @@ public static class ComplaintRules
     public const string MsgReservationRequired = "Bạn chưa chọn đơn đặt phòng";
     /// <summary>Thông điệp: «Bạn chưa chọn loại khiếu nại».</summary>
     public const string MsgCategoryRequired = "Bạn chưa chọn loại khiếu nại";
+
+    /// <summary>Số phòng tối đa viết ra trong nhãn của một đơn (còn lại gộp thành «+N»).</summary>
+    public const int LabelRoomLimit = 4;
+
+    /// <summary>
+    /// Hàm làm gì: nhãn của một đơn ở ô «Phòng / đơn» — phòng · mã đặt phòng · khách · trạng thái đơn (R-13-01-6). Phòng: các phòng đang ở; không có thì các phòng chưa huỷ, chưa
+    /// no-show; chưa xếp phòng ⇒ «—»; phòng khớp <paramref name="keyword"/> đứng trước; quá <see cref="LabelRoomLimit"/> phòng ⇒ «+N». Khách: tên đặt phòng với đơn đoàn, còn lại
+    /// họ tên người đặt. Tham số: <paramref name="reservation"/>; <paramref name="rooms"/> — (trạng thái, số phòng) của các phòng-đơn; <paramref name="keyword"/>.
+    /// Trả về: nhãn. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="reservation">Đơn.</param>
+    /// <param name="rooms">Phòng-đơn của đơn.</param>
+    /// <param name="keyword">Chuỗi đang tìm hoặc null.</param>
+    /// <returns>Nhãn một dòng.</returns>
+    public static string ReservationLabel(Reservation reservation, IEnumerable<(EReservationRoomStatus Status, string? Code)> rooms, string? keyword)
+    {
+        var all = rooms.ToList();
+        var staying = all.Where(x => x.Status == EReservationRoomStatus.Checkin).ToList();
+        var shown = staying.Count > 0 ? staying : all.Where(x => x.Status is not (EReservationRoomStatus.Cancel or EReservationRoomStatus.NoShow)).ToList();
+        var codes = shown.Where(x => x.Code != null).Select(x => x.Code!).Distinct()
+            .OrderByDescending(x => keyword is not null && x.Contains(keyword, StringComparison.OrdinalIgnoreCase)).ThenBy(x => x, StringComparer.Ordinal).ToList();
+        var room = codes.Count == 0 ? "—" : string.Join(", ", codes.Take(LabelRoomLimit)) + (codes.Count > LabelRoomLimit ? $" +{codes.Count - LabelRoomLimit}" : string.Empty);
+        var guest = reservation.IsVisitors && !string.IsNullOrWhiteSpace(reservation.BookingName) ? reservation.BookingName : reservation.OrdererFullName;
+        return string.Join(" · ", new[] { room, reservation.BookingReference, guest, reservation.Status.ToDisplayName() }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    }
 
     /// <summary>Hàm làm gì: lời nhắc trùng (R-13-01-15). Tham số: <paramref name="complaintId"/> — mã khiếu nại nhỏ nhất cùng loại chưa xử lý xong. Trả về: câu cảnh báo. Tác dụng phụ: không.</summary>
     /// <param name="complaintId">Mã khiếu nại trùng.</param>

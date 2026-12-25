@@ -10,7 +10,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Khiếu nại và đền bù (<see cref="Complaint"/>; MOD-13 · F-13-01…04, module #41) — route <c>api/main/Complaint</c>, 22 endpoint: đọc ×11 (Index · Detail · Compensate) · ghi ×11 (quyền theo tệp luồng §3 — DEV CHỐT 7:
+/// Khiếu nại và đền bù (<see cref="Complaint"/>; MOD-13 · F-13-01…04, module #41) — route <c>api/main/Complaint</c>, 23 endpoint: đọc ×12 (Index · Detail · Compensate) · ghi ×11 (quyền theo tệp luồng §3 — DEV CHỐT 7:
 /// Create (K51) · Edit (R67) · Start (K52, kèm Assign) · Resolve (K53) · Reopen (K54) · Compensate (K55, kèm gắn / gỡ gắn đền bù và hoàn tiền)). KHÔNG Xuất / Nhập Excel, KHÔNG Delete / hàng loạt (DEV CHỐT 5).
 /// Mọi lệnh ghi mang <c>RequestId</c> (DC-08).
 /// </summary>
@@ -28,12 +28,13 @@ public class ComplaintController : BaseController<Complaint, IComplaintService>
 
     /// <summary>Danh sách khiếu nại (M15).</summary>
     /// <param name="model">Bộ lọc.</param>
+    /// <param name="users">Nguồn quyền theo vai trò đang chọn (cùng nguồn với bộ lọc quyền).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Một trang khiếu nại.</returns>
+    /// <returns>Một trang khiếu nại; cột «Nội dung» rỗng khi người gọi không giữ quyền <c>Detail</c> (R-13-04-17).</returns>
     [AuthorizePermission("Index")]
     [HttpGet("SearchPaged")]
-    public async Task<APIResponse<List<ComplaintItemDTO>>> SearchPaged([FromQuery] ComplaintSearchPagedCommand model, CancellationToken ct)
-        => await Service.SearchPagedAsync(model, ct);
+    public async Task<APIResponse<List<ComplaintItemDTO>>> SearchPaged([FromQuery] ComplaintSearchPagedCommand model, [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
+        => await Service.SearchPagedAsync(model, PermissionFilter.Holds(HttpContext, users, "Complaint", "Detail"), ct);
 
     /// <summary>Hàng chip trạng thái.</summary>
     /// <param name="model">Bộ lọc (bỏ qua trạng thái).</param>
@@ -69,6 +70,15 @@ public class ComplaintController : BaseController<Complaint, IComplaintService>
     [HttpGet("SearchReservations")]
     public async Task<APIResponse<ComplaintReservationSearchDTO>> SearchReservations([FromQuery] ComplaintReservationSearchCommand model, CancellationToken ct)
         => await Service.SearchReservations(model, ct);
+
+    /// <summary>Danh sách của ô «Phòng / đơn» (chỉ đọc; <c>key</c> trống = đơn đang ở).</summary>
+    /// <param name="key">Chuỗi gõ.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Gợi ý đơn.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("ReservationOptions")]
+    public async Task<APIResponse<List<ComplaintReservationChoiceDTO>>> ReservationOptions([FromQuery] string? key, CancellationToken ct)
+        => await Service.ReservationOptions(key, ct);
 
     /// <summary>Đơn đã chọn + phòng-đơn.</summary>
     /// <param name="id">Mã đơn.</param>

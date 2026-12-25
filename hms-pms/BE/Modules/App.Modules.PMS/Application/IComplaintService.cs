@@ -12,11 +12,12 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public interface IComplaintService : IService<Complaint>
 {
-    /// <summary>Hàm làm gì: một trang danh sách khiếu nại (F-13-04). Tham số: <paramref name="command"/> — bộ lọc / trang / sắp; <paramref name="ct"/>. Trả về: trang dòng hoặc lỗi lọc. Tác dụng phụ: chỉ đọc.</summary>
+    /// <summary>Hàm làm gì: một trang danh sách khiếu nại (F-13-04). Tham số: <paramref name="command"/> — bộ lọc / trang / sắp; <paramref name="canViewDetail"/>; <paramref name="ct"/>. Trả về: trang dòng hoặc lỗi lọc. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="command">Bộ lọc.</param>
+    /// <param name="canViewDetail">Người gọi giữ quyền <c>Complaint/Detail</c> (controller kiểm bằng <c>PermissionFilter.Holds</c>); false ⇒ <c>Description</c> của mọi dòng rỗng (R-13-04-17).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang khiếu nại.</returns>
-    Task<APIResponse<List<ComplaintItemDTO>>> SearchPagedAsync(ComplaintSearchPagedCommand command, CancellationToken ct = default);
+    Task<APIResponse<List<ComplaintItemDTO>>> SearchPagedAsync(ComplaintSearchPagedCommand command, bool canViewDetail, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: đếm cho hàng chip trạng thái theo mọi bộ lọc TRỪ trạng thái. Tham số: <paramref name="command"/>; <paramref name="ct"/>. Trả về: chip «Tất cả» + ba trạng thái. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="command">Bộ lọc.</param>
@@ -40,6 +41,12 @@ public interface IComplaintService : IService<Complaint>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả tìm.</returns>
     Task<APIResponse<ComplaintReservationSearchDTO>> SearchReservations(ComplaintReservationSearchCommand command, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: danh sách của ô «Phòng / đơn» (R-13-01-5 / 6). Tham số: <paramref name="key"/> — chuỗi gõ (trống = đơn đang ở); <paramref name="ct"/>. Trả về: ≤ 20 gợi ý. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="key">Chuỗi tìm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Gợi ý đơn.</returns>
+    Task<APIResponse<List<ComplaintReservationChoiceDTO>>> ReservationOptions(string? key, CancellationToken ct = default);
 
     /// <summary>Hàm làm gì: đơn đã chọn + phòng-đơn. Tham số: <paramref name="id"/> — mã đơn; <paramref name="ct"/>. Trả về: đơn hoặc «Không tìm thấy đơn trong khách sạn này». Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="id">Mã đơn.</param>

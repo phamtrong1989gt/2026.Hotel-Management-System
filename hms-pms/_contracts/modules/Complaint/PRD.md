@@ -26,8 +26,8 @@ HOÃN (DEV CHỐT 1): K56 (che mô tả khi nhận EV-24), GATE-11 (cảnh báo 
 ## 2. Schema
 1 entity sở hữu (R33): `Complaint` (19 cột; model + EF + repository ĐÃ CÓ từ #5 ComplaintCategory — dùng lại, KHÔNG đổi cột / DDL; chuyển sang `IHotelScoped` theo A-84). Bảng ngoài chỉ đọc: `Reservation` · `ReservationRoom` · `Room` · `ComplaintCategory` · `HotelServiceBinding` · `Service` · `TimeSystem` (VW-01) · `Hotel` (CF-31); `Transaction` chỉ qua Folio (VW-05, CMD-02); `CommandRequest` đọc-ghi (RequestId). DDL nguồn `_architecture/sql-table/Complaint.sql`.
 
-## 5. Functions / Endpoints (22 action) — `api.yaml`
-Đọc ×11: SearchPaged · Count · Summary · GetById · SearchReservations · GetReservation · CategoryOptions · SearchAssignees · GetCompensationContext · CompensationCandidates · RefundCandidates.
+## 5. Functions / Endpoints (23 action) — `api.yaml`
+Đọc ×12: SearchPaged · Count · Summary · GetById · SearchReservations · ReservationOptions · GetReservation · CategoryOptions · SearchAssignees · GetCompensationContext · CompensationCandidates · RefundCandidates.
 Ghi ×11: CreateComplaint (K51) · Edit · Assign · Start (K52) · Resolve (K53) · Reopen (K54) · Compensate (K55) · LinkCompensation · UnlinkCompensation · LinkRefund · UnlinkRefund.
 
 ## 6. Validation / 9. Edge cases (trỏ quy tắc)
@@ -42,7 +42,7 @@ Ghi ×11: CreateComplaint (K51) · Edit · Assign · Start (K52) · Resolve (K53
 ## 7. Permission matrix
 | Action | Quyền |
 |---|---|
-| SearchPaged · Count · Summary · SearchReservations · GetReservation · CategoryOptions · SearchAssignees | Index |
+| SearchPaged · Count · Summary · SearchReservations · ReservationOptions · GetReservation · CategoryOptions · SearchAssignees | Index |
 | GetById | Detail |
 | CreateComplaint | Create (K51) |
 | Edit | Edit (R67) |
@@ -60,8 +60,8 @@ Không `[CategorySql]` / cache (entity theo khách sạn — A-84 mục 4). Enum
 ## 12. Màn hình (F-13-0n mục Giao diện, dev duyệt 2026-11-21)
 | # | Màn | Loại | Dùng action |
 |---|---|---|---|
-| M15 | Danh sách khiếu nại (route `complaint`) — ba thẻ đếm + chip trạng thái | list | SearchPaged, Count, Summary, CategoryOptions, SearchAssignees |
-| M1 | Hộp Ghi / Sửa khiếu nại (dialog-lg) | form-dialog | SearchReservations, GetReservation, CategoryOptions, CreateComplaint, Edit |
+| M15 | Danh sách khiếu nại (route `complaint`) — chip trạng thái + bộ lọc nâng cao (bỏ ba thẻ đếm 2026-12-11) | list | SearchPaged, Count, CategoryOptions, SearchAssignees |
+| M1 | Hộp Ghi / Sửa khiếu nại (dialog-lg) | form-dialog | ReservationOptions, GetReservation, CategoryOptions, CreateComplaint, Edit |
 | M2 | Hộp cảnh báo trùng (dialog-md) | confirm | CreateComplaint |
 | M9 | Chi tiết khiếu nại (dialog-xl, chỉ đọc, footer Đóng) — gồm khối Đền bù (M3) và Hoàn tiền | detail-dialog | GetById, Start |
 | M10 | Hộp phân công (dialog-md) | form-dialog | SearchAssignees, Assign |

@@ -51,7 +51,7 @@ Lỗi ô (`Description`, `ComplaintCategoryId`, `ReservationRoomId`, `ResolvedNo
 
 ## Màn
 
-M15 danh sách (`complaint`; SearchPaged + Count + Summary) · M1 hộp ghi / sửa (SearchReservations, GetReservation, CategoryOptions, Create / Edit) · M2 cảnh báo trùng · M9 chi tiết (GetById; nút Start) · M10 phân công · M11 đã xử lý xong · M12 mở lại · M4 / M5 ghi đền bù · M6 / M7 gắn đền bù · M8 gỡ gắn đền bù · M13 gắn hoàn tiền · M14 gỡ gắn hoàn tiền. Sau OK / ERR-DUP / ERR-STATE màn nạp lại chi tiết; RequestId mới sau OK / ERR-STATE (bài học #22).
+M15 danh sách (`complaint`; SearchPaged + Count) · M1 hộp ghi / sửa (ReservationOptions, GetReservation, CategoryOptions, Create / Edit) · M2 cảnh báo trùng · M9 chi tiết (GetById; nút Start) · M10 phân công · M11 đã xử lý xong · M12 mở lại · M4 / M5 ghi đền bù · M6 / M7 gắn đền bù · M8 gỡ gắn đền bù · M13 gắn hoàn tiền · M14 gỡ gắn hoàn tiền. Sau OK / ERR-DUP / ERR-STATE màn nạp lại chi tiết; RequestId mới sau OK / ERR-STATE (bài học #22).
 
 ## Hoãn
 

@@ -19,17 +19,18 @@
 
 ## Trạng thái hiện tại
 
-- Lần ghi history cuối: 2026-12-03 (FIX — tác dụng phụ chéo) · `fp` = `4ebdf80d9bafbad0`. Lượt A-145 (2026-12-03, dưới đây) **CHƯA ghi history** (điều phối ghi sau gate cuối) ⇒ `module-session-check` S5 FAIL là dự kiến
-- Hiện trạng: ĐÃ sinh spec + BE + FE (`features/main/complaint`, test node `complaint-util` / `complaint-wiring`) cho F-13-01…04 (trừ K56, DEV CHỐT 1); deadlock 1205 ⇒ ERR-BUSY (#25)
-- A-145: Thêm / Sửa đọc lại loại khiếu nại dưới khoá chia sẻ giữ tới commit (`IComplaintRowLock.LockCategoryAsync`) — test `ComplaintCategoryLockTests` 6 ca (decisions #27)
+- 2026-12-11 VIBE UI/UX đợt 3 (dev duyệt bản mẫu «làm đi»): bỏ ô số liệu · cột «Nội dung» + «Đã mở» · «Bộ lọc nâng cao» (SearchBuilder lõi) · hộp Ghi gộp ô «Phòng / đơn» (API `ReservationOptions`) · chân hộp chung. Đã soát độc lập + một vòng sửa; vòng sửa CHƯA soát lại.
+- 2026-12-11 FIX: «Mức độ» ở hộp Ghi / Sửa đổi từ radio sang ô chọn (decisions #38), đã chụp màn thật.
+- Màn thật đã chụp 2026-12-11 (ui-design §9 vòng thật-1); sửa lỗi chi tiết / Sửa luôn báo không có dữ liệu và nới cột «Nội dung». Chờ dev xem.
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-24) Đợt review UX: Folio hiện mã phòng, bỏ «#id» ở danh sách / hộp gắn, tooltip nút xám, chính tả «Xoá / Huỷ». Danh sách nhận `?severity=2` từ Dashboard vận hành.
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IComplaintService.Summary của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
-- Điều phối: ghi history lượt A-145; kiểm khoá loại trên SQL Server thật (khoá giả ở SQLite chỉ chứng minh thứ tự + nằm trong giao dịch); chạy `sso-104` (`@ConfirmDb`, `@DryRun = 1` trước) nếu chưa chạy.
-- Dev: tự build FE và xem màn khiếu nại trong trình duyệt. Backlog: [backlog.md](backlog.md).
+- Dev xem màn thật; thử gõ tìm ở ô «Phòng / đơn» và (nếu có) tài khoản chỉ có quyền xem danh sách.
+- Chạy `sso-104` nếu chưa chạy. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

@@ -1,4 +1,4 @@
-<!-- link/complaint-link-form.component.html — M6 «Gắn đền bù đã ghi» / M13 «Gắn hoàn tiền» (form-dialog edit, dialog-xl). Lưới con chọn MỘT dòng dựng bằng bảng `g-table` (template `list-in-dialog` / `child-grid` chưa kiểm —
+<!-- link/complaint-link-form.component.html — M6 «Gắn đền bù đã ghi» / M13 «Gắn hoàn tiền» (form-dialog edit, dialog-xl). Lưới con chọn MỘT dòng dựng bằng bảng gọn có viền `g-simple-table` (template `list-in-dialog` / `child-grid` chưa kiểm —
      ui-debt UI-13-02-5); cột chọn kiểu radio (nút biểu tượng, không input trần). Rỗng: «Đơn chưa có giao dịch … để gắn», Xác nhận khoá; lỗi tải: «Thử lại». UI/UX HOÃN: KHÔNG SCSS riêng. -->
 <!-- FIND-NA: lưới con ít dòng trong hộp (≤ 200 ứng viên do máy chủ sắp sẵn) — F-13-02 M4 / F-13-03 M5 «không có hàng tìm ở cột» -->
 <g-dialog-header [data]="data" [title]="titleText" [icon]="kind === 'compensation' ? 'link' : 'currency_exchange'" [close]="close.bind(this)" />
@@ -19,33 +19,13 @@
     } @else {
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ ('complaint.link.' + kind + '.group') | translate }}</span></h3>
-        <table class="g-table" role="grid">
-          <thead>
-            <tr>
-              <th></th><th>{{ 'base.order' | translate }}</th><th>{{ 'complaint.tx.dateSystem' | translate }}</th><th>{{ 'complaint.tx.service' | translate }}</th>
-              <th>{{ 'complaint.tx.amount' | translate }}</th><th>{{ 'complaint.tx.folio' | translate }}</th>
-              @if (kind === 'compensation') { <th>{{ 'complaint.tx.room' | translate }}</th> }
-              <th>{{ (kind === 'compensation' ? 'complaint.tx.reason' : 'complaint.tx.note') | translate }}</th><th>{{ 'complaint.tx.createdUser' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (x of candidates; track x.id; let i = $index) {
-              <tr [class.g-row--selected]="selectedId === x.id" (click)="select(x)">
-                <td>
-                  <g-button type="text" size="sm" [icon]="selectedId === x.id ? 'radio_button_checked' : 'radio_button_unchecked'" [ariaLabel]="'complaint.link.choose' | translate" (click)="select(x)"></g-button>
-                </td>
-                <td>{{ i + 1 }}</td>
-                <td>{{ x.dateSystem | date: 'dd/MM/yyyy' }}</td>
-                <td>{{ x.serviceName }}</td>
-                <td>{{ money(x.amount) }}</td>
-                <td>{{ folioText(x) }}</td>
-                @if (kind === 'compensation') { <td>{{ x.useRoomCode || '—' }}</td> }
-                <td>{{ x.note || '—' }}</td>
-                <td>{{ x.createdUserName || ('#' + x.createdUser) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <g-simple-table [columns]="columns" [rows]="candidates" [ariaLabel]="'complaint.link.' + kind + '.group'" dense [trackBy]="trackRow"
+                        [rowTone]="selectedTone" [rowClickable]="true" (rowClick)="select($event.row)">
+          <ng-template gSimpleCell="choose" let-x>
+            <g-button type="text" size="sm" [icon]="selectedId === x.id ? 'radio_button_checked' : 'radio_button_unchecked'" [ariaLabel]="'complaint.link.choose' | translate" (click)="select(x)"></g-button>
+          </ng-template>
+          <ng-template gSimpleCell="dateSystem" let-x>{{ x.dateSystem | date: 'dd/MM/yyyy' }}</ng-template>
+        </g-simple-table>
       </section>
       @if (kind === 'compensation') {
         <section class="g-fg">
@@ -59,5 +39,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
-  <g-button icon="link" [disabled]="!canSave" (click)="save()">{{ ('complaint.link.' + kind + '.submit') | translate }}</g-button>
+  <g-button icon="link" [disabled]="!canSave" [attr.title]="saveHintKey ? (saveHintKey | translate) : null" (click)="save()">{{ ('complaint.link.' + kind + '.submit') | translate }}</g-button>
 </mat-dialog-actions>

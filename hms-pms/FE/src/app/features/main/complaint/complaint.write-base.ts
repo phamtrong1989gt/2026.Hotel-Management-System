@@ -1,13 +1,14 @@
 // complaint.write-base.ts — khung CHUNG của các hộp GHI của khiếu nại (M1 ghi / sửa, M10 phân công, M11 / M12 đóng · mở lại, M4 ghi đền bù, M6 / M13 gắn): gửi MỘT lệnh theo ý định (RequestIntent — lessons #22),
 // phân loại kết cục (ERR-DUP chỉ là thành công khi đúng lần đang làm; ERR-STATE / ERR-DAY ⇒ nút Tải lại + cha nạp lại), lỗi theo ô dưới ô (placeServerFieldError), dừng NGAY sau await khi hộp đóng / khách sạn đổi /
 // hộp «bỏ thay đổi» đang mở (lessons #25), hộp xác nhận ngắn của lõi (ConfirmationDialogComponent). KHÔNG @Component / lifecycle hook ở lớp nền (huỷ qua DestroyRef); mỗi hộp con khai template riêng.
-import { DestroyRef, Injector } from '@angular/core';
+import { DestroyRef, ElementRef, Injector } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, firstValueFrom } from 'rxjs';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { ComplaintDetailDTO, ComplaintSaveResultDTO } from './complaint.model';
 import { ComplaintService } from './complaint.service';
@@ -40,11 +41,21 @@ export abstract class ComplaintWriteBase extends BaseDialogModuleComponent<Compl
   reloadable = false;
   protected destroyed = false;
   private asking = false;
+  /** Phần tử gốc của hộp — vùng `focusFirstInvalid` tìm ô lỗi đầu. */
+  private readonly hostElement: ElementRef<HTMLElement>;
 
   /** Gắn dịch vụ Khiếu nại và đánh dấu hộp đã huỷ khi đóng (lượt nạp / lệnh đang bay không ghi đè — lessons #25). */
   protected constructor(injector: Injector, dialogRef: MatDialogRef<any>) {
     super(injector, ComplaintService, dialogRef);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
+    this.hostElement = injector.get(ElementRef);
+  }
+
+  /** Bộ của LÕI cho nút tự dựng (doc-v3 form-standard-validation): hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU theo DOM (`focusFirstInvalid`). Nút Lưu / Xác nhận KHÔNG khoá theo lỗi ô — bấm khi còn lỗi thì gọi hàm này. */
+  protected async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
   }
 
   /** Khách sạn lúc mở hộp. */

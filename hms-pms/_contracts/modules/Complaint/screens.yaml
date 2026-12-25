@@ -16,26 +16,29 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M15: Danh sách khiếu nại (list) — ba thẻ đếm + chip trạng thái (Chưa xử lý xong = 0 + 2 chọn sẵn ở FE) ───
-  # Nút trang: Ghi khiếu nại (mở M1). Bấm đúp / Xem chi tiết ⇒ M9. Ô tìm nhanh ở tiêu đề cột Mã đặt phòng (UI-13-04-1, khoá keyword).
+  # ─── M15: Danh sách khiếu nại (list) — chip trạng thái (Chưa xử lý xong = 0 + 2 chọn sẵn ở FE), KHÔNG thẻ đếm (đổi 2026-12-11, dev duyệt bản mẫu) ───
+  # Nút trang: Ghi khiếu nại (mở M1). Bấm đúp / Xem chi tiết ⇒ M9. Ô từ khoá ở tiêu đề cột Nội dung (UI-13-04-1, khoá keyword). Thứ tự cột = ui-design.md mục 0b dòng 8.
+  # Bộ lọc nâng cao của lõi (R-13-04-22): trường = ô lọc cột Mức độ / Loại / Người phụ trách / Ngày ghi nhận (Nội dung, Cách xử lý, Ngày xử lý xong KHÔNG lọc nâng cao).
+  # KHÔNG khai khối statusChips: C38 đòi cột status có ô lọc mà lưới đã bỏ ô lọc cột Trạng thái (UI-13-04-3). FE: initStatusChips trong complaint.component.ts (status, chọn nhiều, thứ tự 0 · 2 · 1).
   - name: ComplaintList
     type: list
-    ui: { goal: "Tìm và theo dõi khiếu nại của khách sạn theo trạng thái, mức độ, người phụ trách; mở chi tiết hoặc ghi khiếu nại mới.", emphasis: [status, severity] }
+    ui: { goal: "Theo dõi khiếu nại của khách sạn: thấy ngay việc chưa ai nhận, để lâu, mức Cao; mở chi tiết hoặc ghi khiếu nại mới.", emphasis: [description, status, severity] }
     filterRow: true
-    statusChips: { field: status, order: [0, 2, 1] }
-    uses: [SearchPaged, Count, Summary, CategoryOptions, SearchAssignees, GetById, CreateComplaint]
+    uses: [SearchPaged, Count, CategoryOptions, SearchAssignees, GetById, CreateComplaint]
     columns:
-      - { field: id, cell: text, width: 100 }
-      - { field: createdDate, cell: date, find: dateRange, width: 150 }
-      - { field: bookingReference, cell: text, find: text, filterParam: keyword, width: 180 }
-      - { field: roomCode, cell: text, width: 110 }
-      - { field: complaintCategoryId, cell: category, key: complaintCategories, find: select, filterParam: complaintCategoryId, width: 170 }
-      - { field: severity, cell: category, key: complaintSeverity, find: select, filterParam: severity, width: 140 }
-      - { field: status, cell: category, key: complaintStatus, find: select, filterParam: status, width: 150 }
+      - { field: id, cell: text, width: 64 }
+      - { field: roomCode, cell: text, width: 80 }
+      - { field: severity, cell: category, key: complaintSeverity, find: select, filterParam: severity, width: 116 }
+      - { field: description, cell: text, find: text, filterParam: keyword, width: 208 }
+      - { field: assignedUserId, cell: text, find: select-api, apiUrl: api/main/Complaint/SearchAssignees, filterParam: assignedUserId, width: 148 }
+      - { field: status, cell: category, key: complaintStatus, width: 140 }
+      - { field: openAge, cell: text, width: 72 }
+      - { field: complaintCategoryId, cell: category, key: complaintCategories, find: select, filterParam: complaintCategoryId, width: 120 }
+      - { field: bookingReference, cell: text, width: 140 }
+      - { field: createdDate, cell: date, find: dateRange, width: 136 }
+      - { field: compensationAmount, cell: price, find: select, key: complaintCompensationFilter, filterParam: compensation, width: 130 }
+      - { field: createdUser, cell: text, width: 144 }
       - { field: currentRoomCode, cell: text, width: 120, hidden: true }
-      - { field: assignedUserId, cell: text, find: select-api, apiUrl: api/main/Complaint/SearchAssignees, filterParam: assignedUserId, width: 180, hidden: true }
-      - { field: compensationAmount, cell: price, find: select, key: complaintCompensationFilter, filterParam: compensation, width: 150, hidden: true }
-      - { field: createdUser, cell: text, width: 170, hidden: true }
     filters: [createdDate, keyword, complaintCategoryId, severity, status, assignedUserId, compensation]
     rowActions: [detail]
     bulkActions: []
@@ -48,19 +51,15 @@ screens:
     dialog: { size: lg, variant: primary }
     dto: ComplaintDetailDTO
     command: CreateComplaintCommand
-    uses: [SearchReservations, GetReservation, CategoryOptions, CreateComplaint, Edit]
+    uses: [ReservationOptions, GetReservation, CategoryOptions, CreateComplaint, Edit]
     nodes:
       - kind: form
-        title: "Đơn đặt phòng"
         nodes:
-          - { field: reservationId, control: select-api, apiUrl: api/main/Complaint/SearchReservations }
-          - { field: reservationRoomId, control: select, key: reservationRooms }
-      - kind: form
-        title: "Nội dung khiếu nại"
-        nodes:
+          - { field: reservationId, control: select-api, apiUrl: api/main/Complaint/ReservationOptions }
           - { field: complaintCategoryId, control: select, key: complaintCategories }
           - { field: severity, control: select, key: complaintSeverity }
-          - { field: description, control: textarea, rows: 5 }
+          - { field: description, control: textarea, rows: 3 }
+          - { field: reservationRoomId, control: select, key: reservationRooms }
 
   # ─── M2: Hộp cảnh báo trùng (confirm, dialog-md) — «Vẫn ghi» gửi lại cùng RequestId + ConfirmDuplicate ───
   - name: ComplaintDuplicateConfirm
@@ -239,3 +238,8 @@ screens:
     uses: [UnlinkRefund]
 
 relations: []
+
+# Hợp đồng còn giữ ở máy chủ nhưng màn không gọi (đổi 2026-12-11, dev duyệt bản mẫu).
+supportActions:
+  - { action: Summary, purpose: "Ba số đếm không theo bộ lọc (R-13-04-16); màn đã bỏ ba thẻ, giữ hợp đồng" }
+  - { action: SearchReservations, purpose: "Ô tìm đơn cũ trả {items, hasMore} (R-13-01-5); hộp nay dùng ReservationOptions, giữ hợp đồng" }

@@ -23,4 +23,7 @@ public class ComplaintReservationDTO
     // R88-OK: phòng-đơn của MỘT đơn (số phòng của đơn có trần nghiệp vụ)
     /// <summary>Phòng-đơn của đơn (mọi trạng thái).</summary>
     public List<ComplaintRoomDTO> Rooms { get; set; } = [];
+
+    /// <summary>Nhãn của đơn ở ô «Phòng / đơn» (cùng cách dựng với ReservationOptions — hộp Sửa hiện đúng đơn đang chọn).</summary>
+    public string Label { get; set; } = string.Empty;
 }

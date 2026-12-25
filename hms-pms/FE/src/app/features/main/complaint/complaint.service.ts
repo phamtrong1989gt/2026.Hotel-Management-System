@@ -1,4 +1,4 @@
-// complaint.service.ts — gọi 22 endpoint của api/main/Complaint (api.yaml; Controllers/ComplaintController.cs). Đọc qua applyDefaultPipe; lệnh ghi qua applyMutationPipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId).
+// complaint.service.ts — gọi 21 trong 23 endpoint của api/main/Complaint (api.yaml; Controllers/ComplaintController.cs; Summary và SearchReservations còn ở máy chủ nhưng màn không gọi từ 2026-12-11). Đọc qua applyDefaultPipe; lệnh ghi qua applyMutationPipe (KHÔNG retry — mất phản hồi xử lý bằng RequestId).
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +8,7 @@ import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import {
   AssignComplaintPayload, CompensateComplaintPayload, ComplaintCategoryOptionDTO, ComplaintCompensationContextDTO, ComplaintDetailDTO, ComplaintItemDTO, ComplaintReservationDTO,
-  ComplaintReservationSearchDTO, ComplaintSaveResultDTO, ComplaintStatePayload, ComplaintSummaryDTO, ComplaintTransactionDTO, ComplaintUserOptionDTO, CreateComplaintPayload, EditComplaintPayload,
+  ComplaintSaveResultDTO, ComplaintStatePayload, ComplaintTransactionDTO, ComplaintUserOptionDTO, CreateComplaintPayload, EditComplaintPayload,
   LinkComplaintTransactionPayload, ReopenComplaintPayload, ResolveComplaintPayload, UnlinkComplaintTransactionPayload,
 } from './complaint.model';
 
@@ -29,19 +29,9 @@ export class ComplaintService extends BaseCrudService<ComplaintItemDTO, never> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
   }
 
-  /** Ba thẻ đếm (không theo bộ lọc). */
-  summary(): Observable<ApiResponseData<ComplaintSummaryDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ComplaintSummaryDTO>>(this.url + '/Summary'));
-  }
-
   /** M9 chi tiết — nạp lại theo Id (quyền Detail). */
   detail(id: number): Observable<ApiResponseData<ComplaintDetailDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ComplaintDetailDTO>>(`${this.url}/GetById/${id}`));
-  }
-
-  /** M1 ô tìm đơn (`Keyword` ≥ 2 ký tự). */
-  searchReservations(keyword: string): Observable<ApiResponseData<ComplaintReservationSearchDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ComplaintReservationSearchDTO>>(this.url + '/SearchReservations', this.appCommon.getHeaders({ keyword })));
   }
 
   /** M1 đơn đã chọn + phòng-đơn. */
@@ -53,6 +43,9 @@ export class ComplaintService extends BaseCrudService<ComplaintItemDTO, never> {
   categoryOptions(): Observable<ApiResponseData<ComplaintCategoryOptionDTO[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ComplaintCategoryOptionDTO[]>>(this.url + '/CategoryOptions'));
   }
+
+  /** Đường dẫn đầy đủ của ô «Phòng / đơn» (`select-api` tự gửi `key`; rỗng ⇒ đơn đang ở, tối đa 20). */
+  get reservationOptionsUrl(): string { return this.url + '/ReservationOptions'; }
 
   /** Người dùng của lõi (tham số `key`; rỗng ⇒ 20 người đầu). */
   searchAssignees(key: string): Observable<ApiResponseData<ComplaintUserOptionDTO[]>> {

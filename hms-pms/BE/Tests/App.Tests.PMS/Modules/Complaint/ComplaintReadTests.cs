@@ -21,7 +21,7 @@ public sealed class ComplaintReadTests : IDisposable
         _rig.SeedComplaint(1, _rig.Reservation, _rig.Category2, status: 1);
         _rig.SeedComplaint(2, _rig.OtherReservation, _rig.OtherHotelCategory);
 
-        var page = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Status = [EComplaintStatus.Open, EComplaintStatus.InProgress], PageIndex = 1, PageSize = 20 });
+        var page = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Status = [EComplaintStatus.Open, EComplaintStatus.InProgress], PageIndex = 1, PageSize = 20 }, canViewDetail: true);
 
         page.Status.Should().BeTrue(page.Message);
         page.Data.Should().ContainSingle();
@@ -33,7 +33,7 @@ public sealed class ComplaintReadTests : IDisposable
         row.ComplaintCategoryName.Should().Be("Ồn ào");
         row.CreatedUserName.Should().Be("Lễ tân 1");
 
-        var all = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { PageIndex = 1, PageSize = 20 });
+        var all = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { PageIndex = 1, PageSize = 20 }, canViewDetail: true);
         all.Data.Should().HaveCount(2, "khách sạn 2 không hiện (A-10)");
     }
 
@@ -68,7 +68,7 @@ public sealed class ComplaintReadTests : IDisposable
         (await Search("hoà hỏng")).Should().Equal(plain);
         (await Search(plain.ToString())).Should().Contain(plain);
 
-        var tooLong = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Keyword = new string('x', 101) });
+        var tooLong = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Keyword = new string('x', 101) }, canViewDetail: true);
         tooLong.Status.Should().BeFalse();
     }
 
@@ -89,11 +89,11 @@ public sealed class ComplaintReadTests : IDisposable
         (await Filter(new() { AssignedUserId = ComplaintRig.Owner })).Should().Equal(a);
         (await Filter(new() { CreatedDateFrom = new DateOnly(2026, 3, 10), CreatedDateTo = new DateOnly(2026, 3, 11) })).Should().BeEquivalentTo([a, c], "gồm cả hai đầu mút theo ngày ghi nhận");
 
-        var page = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Compensation = EComplaintCompensationFilter.Cancelled });
+        var page = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Compensation = EComplaintCompensationFilter.Cancelled }, canViewDetail: true);
         page.Data.Single().CompensationCancelled.Should().BeTrue();
         page.Data.Single().CompensationAmount.Should().Be(6_000m);
 
-        var badRange = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { CreatedDateFrom = new DateOnly(2026, 3, 12), CreatedDateTo = new DateOnly(2026, 3, 11) });
+        var badRange = await _rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { CreatedDateFrom = new DateOnly(2026, 3, 12), CreatedDateTo = new DateOnly(2026, 3, 11) }, canViewDetail: true);
         badRange.Message.Should().Be("Đến ngày phải không nhỏ hơn Từ ngày");
     }
 
@@ -129,7 +129,7 @@ public sealed class ComplaintReadTests : IDisposable
     {
         command.PageIndex = 1;
         command.PageSize = 50;
-        var page = await _rig.Request().Service.SearchPagedAsync(command);
+        var page = await _rig.Request().Service.SearchPagedAsync(command, canViewDetail: true);
         page.Status.Should().BeTrue(page.Message);
         return page.Data.Select(x => x.Id).ToList();
     }

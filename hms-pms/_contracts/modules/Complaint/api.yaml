@@ -1,6 +1,6 @@
 # API CONTRACT — Complaint (Khiếu nại và đền bù) — MOD-13 · F-13-01…04, module #41
 # Nguồn: _architecture/features/F-13-0n (R-13-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-116) · conventions §3 (H1, A-83/84).
-# 22 endpoint: đọc ×11 (Index ×7 · Detail ×1 · Compensate ×3) · ghi ×11. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 5).
+# 23 endpoint: đọc ×12 (Index ×8 · Detail ×1 · Compensate ×3) · ghi ×11. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 5).
 # Ghi khiếu nại: action tên riêng CreateComplaint + permission Create (R67 «Quyền RIÊNG cho thao tác có tên chuẩn», dev chốt 2026-11-22).
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền theo tệp luồng §3 (DEV CHỐT 7): Create (K51) · Start (K52, kèm Assign) · Resolve (K53) · Reopen (K54) · Compensate (K55, kèm gắn / gỡ gắn đền bù và hoàn tiền) · Edit (sửa — R67).
 # MỌI lệnh ghi mang RequestId (DC-08); deadlock SQL Server 1205 ⇒ ERR-BUSY không lưu (decisions #25); lệnh đổi khiếu nại mang ExpectedStatus + ExpectedUpdatedDate (UpdatedDate, hoặc CreatedDate khi chưa sửa lần nào) và — khi đụng cột giao dịch — ExpectedTransactionId / ExpectedRefundTransactionId.
@@ -15,14 +15,14 @@ root:
     permission: Index
     query: "ComplaintSearchPagedCommand"
     response: List<ComplaintItemDTO>
-    note: "M15 (R-13-04-2…15, 20, 21): lọc Status (nhiều giá trị; «Chưa xử lý xong» = 0 + 2), Severity, ComplaintCategoryId, AssignedUserId (0 = Chưa phân công), CreatedDateFrom / CreatedDateTo (ngày UTC+7 của CreatedDate, gồm hai đầu; Đến < Từ ⇒ «Đến ngày phải không nhỏ hơn Từ ngày» ô CreatedDateTo), Compensation (0 Không · 1 Có · 2 Đã huỷ; 1 / 2 đếm trước — > 1.000 ⇒ «Có hơn 1.000 khiếu nại có đền bù, hãy chọn khoảng ngày hẹp hơn hoặc thêm bộ lọc»), Keyword ≤ 100 (mô tả · mã khiếu nại nếu toàn số · từ 2 ký tự: mã đặt phòng / tên đặt phòng / họ tên người đặt / số phòng lúc ghi). Mặc định CreatedDate giảm dần rồi Id giảm dần; 20 / tối đa 50. Trang đọc theo LÔ (đơn, phòng-đơn, phòng, loại, giao dịch, người dùng — mỗi nguồn một lần). KHÔNG nhật ký."
+    note: "M15 (R-13-04-2…15, 20, 21): lọc Status (nhiều giá trị; «Chưa xử lý xong» = 0 + 2), Severity, ComplaintCategoryId, AssignedUserId (0 = Chưa phân công), CreatedDateFrom / CreatedDateTo (ngày UTC+7 của CreatedDate, gồm hai đầu; Đến < Từ ⇒ «Đến ngày phải không nhỏ hơn Từ ngày» ô CreatedDateTo), Compensation (0 Không · 1 Có · 2 Đã huỷ; 1 / 2 đếm trước — > 1.000 ⇒ «Có hơn 1.000 khiếu nại có đền bù, hãy chọn khoảng ngày hẹp hơn hoặc thêm bộ lọc»), Keyword ≤ 100 (mô tả · mã khiếu nại nếu toàn số · từ 2 ký tự: mã đặt phòng / tên đặt phòng / họ tên người đặt / số phòng lúc ghi). Mặc định CreatedDate giảm dần rồi Id giảm dần; 20 / tối đa 50. Trang đọc theo LÔ (đơn, phòng-đơn, phòng, loại, giao dịch, người dùng — mỗi nguồn một lần). KHÔNG nhật ký. Thêm (đổi 2026-12-11): «Bộ lọc nâng cao» của lõi (R-13-04-22) — query filter (cây VÀ / HOẶC, SearchBuilder.BuildPredicate trên Severity, ComplaintCategoryId, AssignedUserId, CreatedDate; Description / ResolvedNote / ResolvedDate KHÔNG lọc nâng cao được — gửi điều kiện trên ba trường này ⇒ HTTP 400) được VÀ với mọi điều kiện trên và phạm vi khách sạn; filterMeta = true trả searchFilter; bộ lọc không hợp lệ ⇒ HTTP 400. AssignedUserId bằng / khác 0 trong cây điều kiện = để trống / không trống. R-13-04-17 (mặc định bảo mật, chờ dev chốt): người không giữ Complaint/Detail nhận Description rỗng ở mọi dòng (controller kiểm bằng PermissionFilter.Holds)."
   - action: Count
     method: GET
     route: Count
     permission: Index
     query: "ComplaintSearchPagedCommand"
     response: List<StatusCountDTO<EComplaintStatus>>
-    note: "Hàng chip trạng thái (StatusCountBuilder của lõi): «Tất cả» + Mới ghi nhận · Đang xử lý · Đã xử lý xong, theo MỌI bộ lọc đang bật TRỪ Status."
+    note: "Hàng chip trạng thái (StatusCountBuilder của lõi): «Tất cả» + Mới ghi nhận · Đang xử lý · Đã xử lý xong, theo MỌI bộ lọc đang bật TRỪ Status (gồm cả điều kiện nâng cao)."
   - action: Summary
     method: GET
     route: Summary
@@ -41,7 +41,13 @@ root:
     permission: Index
     query: "ComplaintReservationSearchCommand"
     response: ComplaintReservationSearchDTO
-    note: "M1 ô tìm đơn (R-13-01-5 / 6): Keyword ≥ 2 ký tự (ngắn hơn ⇒ danh sách rỗng); mã đặt phòng chứa chuỗi · tên đặt phòng hoặc họ tên người đặt chứa chuỗi · số phòng của phòng-đơn chứa chuỗi (mỗi nguồn tối đa 100); hợp, bỏ trùng, chỉ khách sạn đang mở, sắp BookingReference giảm dần, tối đa 20 (HasMore = hợp > 20 hoặc một nguồn đầy 100). Chỉ đọc."
+    note: "M1 ô tìm đơn (R-13-01-5 / 6): Keyword ≥ 2 ký tự (ngắn hơn ⇒ danh sách rỗng); mã đặt phòng chứa chuỗi · tên đặt phòng hoặc họ tên người đặt chứa chuỗi · số phòng của phòng-đơn chứa chuỗi (mỗi nguồn tối đa 100); hợp, bỏ trùng, chỉ khách sạn đang mở, sắp BookingReference giảm dần, tối đa 20 (HasMore = hợp > 20 hoặc một nguồn đầy 100). Chỉ đọc. Từ 2026-12-11 màn không còn gọi (hộp dùng ReservationOptions); giữ hợp đồng."
+  - action: ReservationOptions
+    method: GET
+    route: ReservationOptions
+    permission: Index
+    response: List<ComplaintReservationChoiceDTO>
+    note: "M1 ô «Phòng / đơn» (R-13-01-5 / 6; ct-select-for-api, query key): key rỗng ⇒ đơn của khách sạn đang mở có phòng-đơn đang ở; 1 ký tự ⇒ rỗng; 2–100 ký tự ⇒ khớp như SearchReservations; quá 100 ⇒ «Chuỗi tìm tối đa 100 ký tự». Sắp BookingReference giảm dần, tối đa 20. Name = phòng · mã đặt phòng · khách · trạng thái. Đọc theo LÔ. Chỉ đọc."
   - action: GetReservation
     method: GET
     route: GetReservation/{id}
@@ -162,7 +168,7 @@ root:
 commandVariants:
   ComplaintSearchPagedCommand:
     fields: [Status, Severity, ComplaintCategoryId, AssignedUserId, CreatedDateFrom, CreatedDateTo, Compensation, Keyword]
-    reason: "Status List<EComplaintStatus> (chip chọn nhiều; CommaSeparatedEnumListBinder + CommaSeparatedListJsonConverter của lõi — nhận «0,2» và lặp khoá); AssignedUserId 0 = Chưa phân công; Compensation EComplaintCompensationFilter?; Keyword ≤ 100."
+    reason: "Status List<EComplaintStatus> (chip chọn nhiều; CommaSeparatedEnumListBinder + CommaSeparatedListJsonConverter của lõi — nhận «0,2» và lặp khoá); AssignedUserId 0 = Chưa phân công; Compensation EComplaintCompensationFilter?; Keyword ≤ 100. Status / Compensation / Keyword [SearchIgnore] (không vào bộ lọc nâng cao); Description / ResolvedNote / ResolvedDate chỉ dùng cho bộ lọc nâng cao; filter / filterMeta của BaseSearchPagedCommand."
   ComplaintReservationSearchCommand:
     fields: [Keyword]
   CreateComplaintCommand:
@@ -193,7 +199,7 @@ commandVariants:
 dtoVariants:
   ComplaintItemDTO:
     purpose: "Một dòng M15"
-    fields: [Id, CreatedDate, ReservationId, BookingReference, ReservationStatus, RoomId, RoomCode, ReservationRoomId, CurrentRoomCode, ComplaintCategoryId, ComplaintCategoryName, Severity, Status, AssignedUserId, AssignedUserName, TransactionId, CompensationAmount, CompensationCancelled, CreatedUser, CreatedUserName]
+    fields: [Id, CreatedDate, ReservationId, BookingReference, ReservationStatus, RoomId, RoomCode, ReservationRoomId, CurrentRoomCode, ComplaintCategoryId, ComplaintCategoryName, Severity, Status, AssignedUserId, AssignedUserName, TransactionId, CompensationAmount, CompensationCancelled, CreatedUser, CreatedUserName, Description]
   ComplaintSummaryDTO:
     purpose: "Ba thẻ đếm"
     fields: [OpenCount, HighCount, MineCount]
@@ -211,9 +217,12 @@ dtoVariants:
     fields: [Items, HasMore]
   ComplaintReservationOptionDTO:
     fields: [Id, BookingReference, BookingName, OrdererFullName, Status]
+  ComplaintReservationChoiceDTO:
+    purpose: "Một gợi ý của ô «Phòng / đơn»"
+    fields: [Id, Name]
   ComplaintReservationDTO:
-    purpose: "Đơn đã chọn + phòng-đơn"
-    fields: [Id, BookingReference, BookingName, OrdererFullName, Status, Rooms]
+    purpose: "Đơn đã chọn + phòng-đơn (Label = nhãn của ô «Phòng / đơn»)"
+    fields: [Id, BookingReference, BookingName, OrdererFullName, Status, Rooms, Label]
   ComplaintCategoryOptionDTO:
     fields: [Id, Code, Name, Status]
   ComplaintUserOptionDTO:

@@ -6,13 +6,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn, SimpleTableRowTone } from '@ui/simple-table';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { formatMoneyVi } from '@core/utils/money.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { COMPLAINT_REASON_MAX, ComplaintLinkKind, ComplaintSaveResultDTO, ComplaintTransactionDTO } from '../complaint.model';
 import { ComplaintService } from '../complaint.service';
 import { ComplaintWriteBase, ComplaintWriteData } from '../complaint.write-base';
-import { buildLinkPayload, idOrNull, textIssue } from '../complaint.util';
+import { buildLinkPayload, folioLabel, idOrNull, textIssue } from '../complaint.util';
 
 export interface ComplaintLinkData extends ComplaintWriteData {
   kind: ComplaintLinkKind;
@@ -29,6 +30,9 @@ export interface ComplaintLinkData extends ComplaintWriteData {
 export class ComplaintLinkFormComponent extends ComplaintWriteBase implements OnInit {
   loadState: 'loading' | 'ready' | 'failed' = 'loading';
   candidates: ComplaintTransactionDTO[] = [];
+  columns: SimpleTableColumn<ComplaintTransactionDTO>[] = [];
+  private toneId: number | null = null;
+  private toneFn: SimpleTableRowTone<ComplaintTransactionDTO> = () => null;
   private readonly intent: RequestIntent;
   private readonly destroyRef = inject(DestroyRef);
 
@@ -51,6 +55,18 @@ export class ComplaintLinkFormComponent extends ComplaintWriteBase implements On
     this.initFormWithDto();
     const options = this.controlOptions?.['reason'];
     if (options) options.label = 'complaint.form.linkReason';
+    const compensation = this.kind === 'compensation';
+    this.columns = [
+      { key: 'choose', label: 'complaint.link.choose', hideLabel: true, width: '3.5rem' },
+      { key: 'order', label: 'base.order', type: 'stt', width: '4rem' },
+      { key: 'dateSystem', label: 'complaint.tx.dateSystem' },
+      { key: 'serviceName', label: 'complaint.tx.service' },
+      { key: 'amount', label: 'complaint.tx.amount', type: 'number', format: (v) => this.money(v as number) },
+      { key: 'folio', label: 'complaint.tx.folio', value: (x) => this.folioText(x) },
+      ...(compensation ? [{ key: 'useRoomCode', label: 'complaint.tx.room' }] : []),
+      { key: 'note', label: compensation ? 'complaint.tx.reason' : 'complaint.tx.note' },
+      { key: 'createdUser', label: 'complaint.tx.createdUser', value: (x) => x.createdUserName || '—' },
+    ];
     this.load();
   }
 
@@ -63,6 +79,16 @@ export class ComplaintLinkFormComponent extends ComplaintWriteBase implements On
   /** Giao dịch đang chọn. */
   get selectedId(): number | null { return idOrNull(this.form.get('transactionId')?.value); }
 
+  /** Tô dòng đang chọn; hàm MỚI mỗi lần đổi dòng để bảng lõi (chỉ vẽ lại khi đầu vào đổi) cập nhật. */
+  get selectedTone(): SimpleTableRowTone<ComplaintTransactionDTO> {
+    const id = this.selectedId;
+    if (id !== this.toneId) {
+      this.toneId = id;
+      this.toneFn = (x) => (x.id === id ? 'primary' : null);
+    }
+    return this.toneFn;
+  }
+
   /** Xác nhận khoá khi chưa chọn dòng, lý do quá 500 hoặc đang xử lý. */
   get canSave(): boolean { return this.loadState === 'ready' && this.selectedId !== null && this.form.valid && !this.busy && !this.confirming && !this.reloadable; }
 
@@ -71,8 +97,15 @@ export class ComplaintLinkFormComponent extends ComplaintWriteBase implements On
 
   /** «Folio phòng … · trang n» / «Sổ quỹ chung · trang n». */
   folioText(x: ComplaintTransactionDTO): string {
-    return x.folioReservationRoomId ? this.translate.instant('complaint.tx.folioRoom', { id: x.folioReservationRoomId, page: x.page }) : this.translate.instant('complaint.tx.folioMain', { page: x.page });
+    const text = folioLabel(x, this.data.complaint.rooms);   // mã phòng, không Id phòng-đơn (review UX 2026-12-24 S1b)
+    return this.translate.instant(text.key, text.params);
   }
+
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4). */
+  readonly trackRow = (_index: number, row: ComplaintTransactionDTO): unknown => row.id;
+
+  /** Lý do khoá «Xác nhận» (tooltip, review UX 2026-12-24 S10c): chưa chọn giao dịch ⇒ nói thẳng; khoá vì lý do khác (lý do quá dài, đang xử lý) đã có thông báo riêng ⇒ không tooltip. */
+  get saveHintKey(): string | null { return this.loadState === 'ready' && this.selectedId === null ? 'complaint.link.chooseFirst' : null; }
 
   /** Chọn MỘT dòng. */
   select(x: ComplaintTransactionDTO): void {
@@ -112,7 +145,7 @@ export class ComplaintLinkFormComponent extends ComplaintWriteBase implements On
       const turn = this.turn;
       const ok = await this.askConfirm({
         title: this.translate.instant('complaint.link.compensation.confirmTitle'),
-        message: `${this.translate.instant('complaint.link.compensation.confirmMessage')}\n${this.translate.instant('complaint.link.compensation.confirmFacts', { id: d.id, tx: chosen?.id ?? '', amount: chosen ? this.money(chosen.amount) : '—' })}`,
+        message: `${this.translate.instant('complaint.link.compensation.confirmMessage')}\n${this.translate.instant('complaint.link.compensation.confirmFacts', { id: d.id, service: chosen?.serviceName || '—', amount: chosen ? this.money(chosen.amount) : '—' })}`,
         icon: 'help_outline', variant: 'primary', okLabel: this.translate.instant('complaint.link.compensation.ok'), cancelLabel: this.translate.instant('complaint.cancel'),
       });
       if (!ok || this.afterAwaitStopped(turn)) return;

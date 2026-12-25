@@ -27,11 +27,12 @@ public partial class ComplaintService
         List<int> ReservationIds,
         List<int> RoomIds,
         EComplaintCompensationFilter? Compensation,
-        List<int> TransactionIds);
+        List<int> TransactionIds,
+        Expression<Func<Complaint, bool>>? Advanced);
 
     /// <inheritdoc />
     /// <remarks>[Rule] R-13-04-2…15, 20, 21: lọc VÀ, sắp mặc định CreatedDate giảm dần rồi Id; 20 / tối đa 50; trang đọc theo LÔ. [Side-effect] Chỉ đọc, không nhật ký (R-13-04-19).</remarks>
-    public async Task<APIResponse<List<ComplaintItemDTO>>> SearchPagedAsync(ComplaintSearchPagedCommand command, CancellationToken ct = default)
+    public async Task<APIResponse<List<ComplaintItemDTO>>> SearchPagedAsync(ComplaintSearchPagedCommand command, bool canViewDetail, CancellationToken ct = default)
     {
         try
         {
@@ -48,6 +49,8 @@ public partial class ComplaintService
                 q => string.IsNullOrEmpty(sortBy) ? q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id) : q.OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id),
                 cancellationToken: ct);
             var items = await ToItemsAsync(page.Data ?? [], ct);
+            // R-13-04-17 (mặc định bảo mật, chờ dev chốt): nội dung khiếu nại chỉ trả cho người giữ Complaint/Detail — chặn ở máy chủ, không chỉ ẩn ở giao diện.
+            if (!canViewDetail) items.ForEach(x => x.Description = string.Empty);
             return APIResponse<List<ComplaintItemDTO>>.CreatePaged(items, page.Total, page.PageSize > 0 ? page.PageSize : pageSize, page.PageIndex > 0 ? page.PageIndex : pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ComplaintItemDTO>>(ex); }
@@ -181,6 +184,7 @@ public partial class ComplaintService
             return APIResponseWith<ComplaintReservationDTO>.StatusOk(new ComplaintReservationDTO
             {
                 Id = reservation.Id, BookingReference = reservation.BookingReference, BookingName = reservation.BookingName, OrdererFullName = reservation.OrdererFullName, Status = reservation.Status, Rooms = rooms,
+                Label = ComplaintRules.ReservationLabel(reservation, rooms.Select(x => (x.Status, x.RoomCode)), keyword: null),
             });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ComplaintReservationDTO>(ex); }
@@ -225,6 +229,7 @@ public partial class ComplaintService
     /// </summary>
     private async Task<(FilterState? State, (string Message, string? Field)? Error)> ResolveFilterAsync(ComplaintSearchPagedCommand c, CancellationToken ct)
     {
+        var advanced = ComplaintAdvancedFilter.Build(c);   // TRƯỚC mọi nhánh trả lỗi: lõi cần trạng thái bộ lọc của lệnh (R-13-04-22)
         var statuses = (c.Status ?? []).Distinct().ToList();
         if (statuses.Any(x => !Enum.IsDefined(x)) || (c.Severity is { } sv && !Enum.IsDefined(sv)) || (c.Compensation is { } cp && !Enum.IsDefined(cp)) || c.AssignedUserId is < 0)
             return (null, (ComplaintRules.MsgFilterInvalid, null));   // CR-11: giá trị chưa khai nhóm ⇒ từ chối an toàn
@@ -245,7 +250,7 @@ public partial class ComplaintService
 
         var state = new FilterState(statuses, c.Severity, c.ComplaintCategoryId, c.AssignedUserId,
             c.CreatedDateFrom?.ToDateTime(TimeOnly.MinValue), c.CreatedDateTo?.AddDays(1).ToDateTime(TimeOnly.MinValue),
-            keyword, keywordId, reservationIds, roomIds, c.Compensation, []);
+            keyword, keywordId, reservationIds, roomIds, c.Compensation, [], advanced);
 
         if (c.Compensation is EComplaintCompensationFilter.Active or EComplaintCompensationFilter.Cancelled)
         {
@@ -267,7 +272,7 @@ public partial class ComplaintService
     }
 
     /// <summary>
-    /// Hàm làm gì: dựng điều kiện lọc từ <paramref name="s"/> (mọi phần kết hợp VÀ). Tham số: <paramref name="withStatus"/> — có áp chip trạng thái (Count bỏ); <paramref name="withCompensation"/> — có áp Có đền bù (đếm trước bỏ); <paramref name="onlyWithTransaction"/> — chỉ khiếu nại có TransactionId (đếm trước của Có / Đã huỷ).
+    /// Hàm làm gì: dựng điều kiện lọc từ <paramref name="s"/> (mọi phần kết hợp VÀ, kể cả cây điều kiện nâng cao). Tham số: <paramref name="withStatus"/> — có áp chip trạng thái (Count bỏ); <paramref name="withCompensation"/> — có áp Có đền bù (đếm trước bỏ); <paramref name="onlyWithTransaction"/> — chỉ khiếu nại có TransactionId (đếm trước của Có / Đã huỷ).
     /// Trả về: biểu thức. Tác dụng phụ: không.
     /// </summary>
     private static Expression<Func<Complaint, bool>> Predicate(FilterState s, bool withStatus, bool withCompensation, bool onlyWithTransaction = false)
@@ -289,7 +294,7 @@ public partial class ComplaintService
         var some = compensation is EComplaintCompensationFilter.Active or EComplaintCompensationFilter.Cancelled;
         var txIds = s.TransactionIds;
 
-        return x =>
+        Expression<Func<Complaint, bool>> basic = x =>
             (!hasStatus || statuses.Contains(x.Status))
             && (severity == null || x.Severity == severity)
             && (category == null || x.ComplaintCategoryId == category)
@@ -301,6 +306,7 @@ public partial class ComplaintService
             && (!none || x.TransactionId == null)
             && (!some || (x.TransactionId != null && txIds.Contains(x.TransactionId.Value)))
             && (!onlyWithTransaction || x.TransactionId != null);
+        return s.Advanced is null ? basic : SearchBuilder.Combine(basic, s.Advanced);
     }
 
     /// <summary>
@@ -358,7 +364,7 @@ public partial class ComplaintService
                 ComplaintCategoryId = x.ComplaintCategoryId, ComplaintCategoryName = categories.GetValueOrDefault(x.ComplaintCategoryId)?.Name, Severity = x.Severity, Status = x.Status,
                 AssignedUserId = x.AssignedUserId, AssignedUserName = x.AssignedUserId is { } a ? names.GetValueOrDefault(a) : null, TransactionId = x.TransactionId,
                 CompensationAmount = tx is null ? null : Math.Abs(tx.Total), CompensationCancelled = tx?.IsCancelled ?? false,
-                CreatedUser = x.CreatedUser, CreatedUserName = names.GetValueOrDefault(x.CreatedUser),
+                CreatedUser = x.CreatedUser, CreatedUserName = names.GetValueOrDefault(x.CreatedUser), Description = x.Description,
             };
         }).ToList();
     }

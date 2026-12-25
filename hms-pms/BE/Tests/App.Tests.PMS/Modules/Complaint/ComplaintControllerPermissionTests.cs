@@ -1,4 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Controllers;
+using App.Tests.PMS.Modules.Room;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using PTCore.Tests.Modules.Identity;
 
 namespace App.Tests.PMS.Modules.Complaint;
@@ -13,6 +19,7 @@ public sealed class ComplaintControllerPermissionTests
         ["Count"] = "Index",
         ["Summary"] = "Index",
         ["SearchReservations"] = "Index",
+        ["ReservationOptions"] = "Index",           // ô «Phòng / đơn» (R-13-01-5)
         ["GetReservation"] = "Index",
         ["CategoryOptions"] = "Index",
         ["SearchAssignees"] = "Index",
@@ -32,4 +39,21 @@ public sealed class ComplaintControllerPermissionTests
         ["LinkRefund"] = "Compensate",
         ["UnlinkRefund"] = "Compensate",
     });
+
+    /// <summary>R-13-04-17 (mặc định bảo mật, chờ dev chốt): <c>SearchPaged</c> chỉ cần <c>Index</c>, nhưng cột «Nội dung» chỉ có dữ liệu khi vai trò đang chọn giữ thêm <c>Detail</c>.</summary>
+    [Theory]
+    [InlineData(true, "Phòng ồn")]
+    [InlineData(false, "")]
+    public async Task SearchPaged_NoiDungTheoQuyenDetail(bool detail, string expected)
+    {
+        using var rig = new ComplaintRig();
+        rig.SeedComplaint(1, rig.Reservation, rig.Category, description: "Phòng ồn");
+        var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sid, ComplaintRig.Owner.ToString())])) };
+        http.Request.Headers["RoleCode"] = $"letan-{RoomServiceRig.Dept1}";
+        var controller = new ComplaintController(rig.Request().Service) { ControllerContext = new ControllerContext { HttpContext = http } };
+
+        var page = await controller.SearchPaged(new ComplaintSearchPagedCommand { PageIndex = 1, PageSize = 20 }, new FakeComplaintDetailRight(detail), CancellationToken.None);
+
+        page.Data.Single().Description.Should().Be(expected);
+    }
 }

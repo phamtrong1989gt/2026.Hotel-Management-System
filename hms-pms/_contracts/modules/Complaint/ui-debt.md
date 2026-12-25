@@ -1,12 +1,12 @@
 # Nợ UI/UX — Complaint (#41, lượt FE)
 
-DEV CHỐT 9 (A-116): màn phức tạp ⇒ HOÃN UI/UX; dựng bằng `ux/kinds` + control có sẵn của lõi, KHÔNG SCSS riêng; luật bố cục lõi 7.2 (toolbar chip do màn vẽ — PMS chưa bật `provideAdaptiveToolbar`). Nợ:
+DEV CHỐT 9 (A-116): màn phức tạp ⇒ HOÃN UI/UX; dựng bằng `ux/kinds` + control có sẵn của lõi, KHÔNG SCSS riêng; luật bố cục lõi 7.2 (từ 2026-12-11 màn danh sách dùng hàng công cụ của lõi: chip, «Bộ lọc», bộ lọc đã lưu). Nợ:
 
 | Mã | Màn | Nợ |
 |---|---|---|
-| UI-13-01-1 | M1 ô chọn đơn | `ct-select-for-api` gửi `key` và đọc DANH SÁCH; `SearchReservations` nhận `Keyword` và trả `{ items, hasMore }` ⇒ dựng ô «Tìm đơn» (≥ 2 ký tự, debounce 300 ms) + ô chọn «Đơn» riêng; một ô gợi ý có tìm từ xa đúng mẫu UI-13-01-1 chờ lõi |
-| UI-13-04-4 | M15 lọc Người phụ trách | ô lọc cột ẩn dùng `select` với danh sách cố định «Chưa phân công» · «Tôi» + 20 người dùng đầu của lõi (`SearchAssignees` rỗng); `findSelectApi` không có mục cố định nên chưa tìm từ xa được người thứ 21 trở đi |
-| UI-13-04-2 | M15 ba thẻ đếm | `g-stat-tile` bấm được dựng bằng `div role="button"` (lõi chưa có thẻ số bấm được) |
+| UI-13-01-1 | M1 ô chọn đơn | HẾT NỢ 2026-12-11: máy chủ có `ReservationOptions?key=` trả DANH SÁCH ⇒ một ô `ct-field type="select-api"` «Phòng / đơn» (`loadInitial`), bỏ ô «Tìm đơn» |
+| UI-13-04-4 | M15 lọc Người phụ trách | ô lọc cột dùng `select` với danh sách cố định «Chưa phân công» · «Tôi» + 20 người dùng đầu của lõi (`SearchAssignees` rỗng); `findSelectApi` không có mục cố định nên chưa tìm từ xa được người thứ 21 trở đi |
+| UI-13-04-2 | M15 ba thẻ đếm | HẾT NỢ 2026-12-11: màn bỏ ba thẻ (dev duyệt bản mẫu) |
 | UI-13-02-5 / UI-13-03 M5 | M6 / M13 lưới chọn giao dịch | bảng `g-table` tự dựng trong hộp, cột chọn là nút biểu tượng radio (template `list-in-dialog` / `child-grid` chưa kiểm) |
 | UI-13-02 M5 | M7 xác nhận gắn | `ConfirmationDialogComponent` chỉ có `message` ⇒ «Khiếu nại · Giao dịch · Số tiền» là MỘT dòng chữ, chưa phải khung `ct-info table bordered` |
 | UI-13-03 M1 | M9 đầu hộp | pill Trạng thái / Mức độ đặt ở đầu THÂN (tiêu đề `g-dialog-header` chỉ nhận chuỗi); dòng `g-audit-line` hiện giờ dạng `yyyy-MM-dd HH:mm` thô |
@@ -24,3 +24,6 @@ DEV CHỐT 9 (A-116): màn phức tạp ⇒ HOÃN UI/UX; dựng bằng `ux/kinds
 | M11 ComplaintResolveForm + M12 ComplaintReopenForm | `close/complaint-close-form.component` (chế độ `resolve` / `reopen`) |
 | M4 ComplaintCompensateForm + M5 ComplaintCompensateConfirm | `compensate/complaint-compensate-form.component` |
 | M6 + M7 ComplaintLinkCompensation*, M13 ComplaintLinkRefundForm | `link/complaint-link-form.component` (chế độ `compensation` / `refund`) |
+
+## Đã làm ở đợt review UX 2026-12-24 (dev chốt)
+- Bỏ «#id» (Folio hiện mã phòng, người tạo / xử lý thiếu tên hiện «—»); tooltip nút «Xác nhận gắn…»; bảng chọn giao dịch dense + trackBy; chính tả «Xoá / Huỷ».

@@ -53,7 +53,7 @@ public sealed class ComplaintSearchBinderTests
     public async Task GiaTriChuaKhaiNhom_DichVuVanTuChoi()
     {
         using var rig = new ComplaintRig();
-        var page = await rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Status = [(EComplaintStatus)7], PageIndex = 1, PageSize = 20 });
+        var page = await rig.Request().Service.SearchPagedAsync(new ComplaintSearchPagedCommand { Status = [(EComplaintStatus)7], PageIndex = 1, PageSize = 20 }, canViewDetail: true);
         page.Status.Should().BeFalse("CR-11: giá trị trạng thái chưa khai nhóm ⇒ từ chối an toàn");
     }
 

@@ -37,8 +37,6 @@ export const COMPLAINT_TEXT_MAX = 2000;
 export const COMPLAINT_REASON_MAX = 500;
 /** Chuỗi tìm nhanh tối đa 100 ký tự (R-13-04-11). */
 export const COMPLAINT_KEYWORD_MAX = 100;
-/** Ô tìm đơn: gõ từ 2 ký tự mới gợi ý (R-13-01-5). */
-export const COMPLAINT_SEARCH_MIN = 2;
 /** Lọc Người phụ trách: 0 = «Chưa phân công» (decisions #18). */
 export const COMPLAINT_UNASSIGNED = 0;
 /** Cỡ trang mặc định 20 (chọn 10 · 20 · 50 — F-13-04 M1). */
@@ -70,13 +68,8 @@ export interface ComplaintItemDTO {
   compensationCancelled: boolean;
   createdUser: number;
   createdUserName: string | null;
-}
-
-/** Ba thẻ đếm (`ComplaintSummaryDTO`) — KHÔNG theo bộ lọc (R-13-04-16). */
-export interface ComplaintSummaryDTO {
-  openCount: number;
-  highCount: number;
-  mineCount: number;
+  /** Mô tả — cột «Nội dung» của lưới (hồ sơ đã ẩn danh: máy chủ đã che). */
+  description: string;
 }
 
 /** Một phòng-đơn của đơn (`ComplaintRoomDTO`). */
@@ -148,21 +141,6 @@ export interface ComplaintDetailDTO {
   unlinkedCompensationCount: number;
 }
 
-/** Một đơn gợi ý ở ô tìm đơn (`ComplaintReservationOptionDTO`). */
-export interface ComplaintReservationOptionDTO {
-  id: number;
-  bookingReference: string;
-  bookingName: string | null;
-  ordererFullName: string;
-  status: number;
-}
-
-/** Kết quả ô tìm đơn (`ComplaintReservationSearchDTO`). */
-export interface ComplaintReservationSearchDTO {
-  items: ComplaintReservationOptionDTO[];
-  hasMore: boolean;
-}
-
 /** Đơn đã chọn + phòng-đơn (`ComplaintReservationDTO`). */
 export interface ComplaintReservationDTO {
   id: number;
@@ -171,6 +149,8 @@ export interface ComplaintReservationDTO {
   ordererFullName: string;
   status: number;
   rooms: ComplaintRoomDTO[];
+  /** Nhãn của ô «Phòng / đơn» (cùng khuôn với ReservationOptions: phòng · mã đơn · khách · trạng thái). */
+  label: string;
 }
 
 /** Loại khiếu nại cho ô chọn / ô lọc (`ComplaintCategoryOptionDTO`; `status` = đang Sử dụng). */
