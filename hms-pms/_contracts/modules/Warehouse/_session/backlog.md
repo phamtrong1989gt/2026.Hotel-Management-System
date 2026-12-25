@@ -18,3 +18,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **Quyền `Detail` đăng ký nhưng không dùng** (`scripts/sql/2026-11-22_sso-071_warehouse.sql:88`) — bỏ khỏi script hoặc gắn vào action đọc chi tiết · SPEC · BE
 - [ ] **Hàng loạt xin ≤ 10 mã dịch vụ cho MỖI kho bị chặn = 1 + N truy vấn** (decisions #22, chấp nhận) — gộp thành một truy vấn khi số kho lô lớn · VIBE · BE
 - [ ] **Sửa chữ PRD §9.17 / F-02-16:** hộp M6 KHÔNG hiện khi chỉ có Kho chính (0 tham chiếu) — helper lõi lọc dòng đếm 0, máy chủ vẫn chặn ở bảng kết quả (D1, dev chấp nhận) · SPEC · spec
+- [ ] (review UX 2026-12-24) Hàm `deleteBlockedList` có 3 bản sao (warehouse / measure-unit / product) vì không sửa được `features/shared` — nên gom về shared hoặc cho `count-confirm` của lõi nhận nhãn loại · LÕI · FE.

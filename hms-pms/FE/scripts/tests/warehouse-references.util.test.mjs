@@ -206,3 +206,19 @@ test('trimmed / boolOrNull: dữ liệu lạ không ném lỗi', () => {
   assert.equal(util.boolOrNull(false), false);
   for (const v of [undefined, null, 0, 1, 'true', {}, []]) assert.equal(util.boolOrNull(v), null);
 });
+
+// ── M3 — câu chặn Xoá nêu LOẠI (dev 2026-12-24 chốt review UX S10 / luật 11) ─────────────────────────────
+
+test('deleteBlockedList: nêu «số + loại» cho mỗi bảng có count > 0, nối bằng «, »; bảng 0 / số lạ bị bỏ; nhãn chữ thường kiểu Việt; số qua hàm định dạng', () => {
+  const labels = { Service: 'Dịch vụ', TransactionItem: 'Giao dịch', StockCount: 'Kiểm kê' };
+  const fmt = (n) => (n >= 1000 ? '1.234' : String(n));
+  const text = util.deleteBlockedList([
+    { tableName: 'Service', count: 3 }, { tableName: 'TransactionItem', count: 1234 }, { tableName: 'StockCount', count: 0 }, { tableName: 'Lạ', count: 'x' },
+  ], (t) => labels[t] ?? '', fmt);
+  assert.equal(text, '3 dịch vụ, 1.234 giao dịch');
+});
+
+test('deleteBlockedList: bảng chưa có nhãn ⇒ nguyên tên bảng; dữ liệu không phải mảng / dòng lạ ⇒ chuỗi rỗng, không ném lỗi', () => {
+  assert.equal(util.deleteBlockedList([{ tableName: 'Mới', count: 2 }], () => '', String), '2 mới');
+  for (const v of [undefined, null, {}, 'x', 5, [], [null], [{}], [{ tableName: 'Service' }]]) assert.equal(util.deleteBlockedList(v, () => 'X', String), '');
+});

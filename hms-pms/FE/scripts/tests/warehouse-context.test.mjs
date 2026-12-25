@@ -27,7 +27,7 @@ globalThis.__warehouseContextWorld = world;
 
 // ── LƯỚI ─────────────────────────────────────────────────────────────────────
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'editRow', 'bulkBtn', 'deleteBulk',
-  'cellName', 'cellText', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
+  'cellName', 'cellText', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
 
 const baseStub = `${passthrough.map((n) => `export const ${n} = (..._a: any[]) => ({});`).join('\n')}
     export class BaseMainModuleComponent {
@@ -193,27 +193,34 @@ const edit = await loadTs(editFile, {
     '@angular/forms': 'export const Validators = { required: () => null, maxLength: () => () => null };',
     rxjs: `import { createRequire } from 'node:module';
       const rx = createRequire(${JSON.stringify(join(ROOT, 'package.json'))})('rxjs');
-      export const firstValueFrom = rx.firstValueFrom;`,
+      export const firstValueFrom = rx.firstValueFrom; export const tap = rx.tap;`,
     '@core/utils/field-validators.util': 'export const notBlank = () => null;',
+    '@core/utils/money.util': 'export const formatMoneyVi = (n: number) => String(n);',   // hộp Sửa kho dùng bộ định dạng số PMS cho câu chặn Xoá (R12-F, 2026-12-24); thay stub chết `number-format.util` (hộp không import)
     '@ui/shared.module': 'export class SharedModule {}',
     '@ui/dialogs/dialog-footer/dialog-footer.component': 'export {};',
     '@ui/dialogs/count-confirm/count-confirm.factory': `export const createCountConfirm = () => ({
         inDialog: (o: any) => (globalThis as any).__warehouseContextWorld.inDialog(o),
-        deleteGate: async () => { (globalThis as any).__warehouseContextWorld.sent.push(['countReferences']); return { ok: true }; },
+        deleteGate: async (o: any) => {   // như lõi: đếm, tổng > 0 ⇒ chặn bằng câu { n }
+          const w = (globalThis as any).__warehouseContextWorld; w.sent.push(['countReferences']);
+          const res: any = await new Promise((resolve) => (o.countApi ? o.countApi() : w.service.countReferences()).subscribe({ next: resolve, error: () => resolve(null) }));
+          const total = ((res?.data ?? []) as any[]).reduce((s, r) => s + (r.count ?? 0), 0);
+          return total > 0 ? { ok: false, message: o.blockedKey + ':' + total } : { ok: true };
+        },
       });`,
     '@ui/dialogs/count-confirm/count-confirm': 'export const activeCountOf = () => 0;',
     '@ui/base/base-dialog-module.component': `export class BaseDialogModuleComponent {
         constructor(_i: any, _s: any, _r: any) {
           const w = (globalThis as any).__warehouseContextWorld; const s = this as any;
           s.roleContext = w.roleContext; s.service = w.service;
-          s.translate = { instant: (k: string) => k };
+          s.translate = { instant: (k: string, p?: any) => (k.startsWith('warehouse.refTable.') ? ({ Service: 'Dịch vụ', TransactionItem: 'Giao dịch' } as any)[k.split('.').pop() as string] ?? k : p ? k + '|' + JSON.stringify(p) : k) };
           const control = (_n: string) => ({ disable() {}, value: null });
           s.fb = { group: () => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: control }) };
           s.responseAdapter = { mutation: (r: any) => ({ ok: r?.status === true, field: r?.field, message: r?.message }), payload: (r: any) => r?.data };
           s.gSnack = { warn: (x: any) => w.calls.push(['toast', x.title]) };
         }
         errorResult(message: string) { return { status: false, message }; }
-        initFormWithDto(..._a: any[]) { (globalThis as any).__warehouseContextWorld.calls.push(['reload']); }
+        initFormWithDto(..._a: any[]) { (globalThis as any).__warehouseContextWorld.calls.push(['init']); }
+        async reloadDetailAfterCreate() { (globalThis as any).__warehouseContextWorld.calls.push(['reload']); return 'loaded'; }
         onContextChanged(_c: any) {}
       }`,
     '../warehouse.service': 'export class WarehouseService {}',
@@ -234,6 +241,7 @@ function dialog({ formValue = { id: 5, code: 'KHO-A', name: 'Kho A moi', isActiv
     edit: (p) => { world.sent.push(['edit', p]); return rx.of({ status: true, data: { ...DTO, updatedDate: '2026-12-02T00:00:00' } }); },
     create: (p) => { world.sent.push(['create', p]); return rx.of({ status: true, data: { id: 9 } }); },
     delete: (id) => { world.sent.push(['delete', id]); return rx.of({ status: true }); },
+    countReferences: () => rx.of(world.references ?? { status: true, data: [] }),
   };
   const c = new edit.mod.WarehouseEditComponent({}, { dto: { ...DTO }, command: { id: 5 }, roleKey: {} }, {});
   return c;
@@ -299,4 +307,22 @@ test('i18n — khoá warehouse.hotelChanged có ở vi + en của module (thiế
     assert.equal(typeof dict.warehouse?.hotelChanged, 'string', `warehouse/i18n/${lang}.json thiếu warehouse.hotelChanged`);
     assert.ok(dict.warehouse.hotelChanged.length > 10);
   }
+});
+
+// ── Xoá bị chặn: câu nêu LOẠI (dev 2026-12-24 chốt review UX S10 / luật 11) ─────────────────────────────────
+
+test('Hộp — Xoá bị chặn: câu nêu từng LOẠI đang dùng («3 dịch vụ, 12 giao dịch»), bảng 0 không nêu; KHÔNG câu «{n} bản ghi»', async () => {
+  const c = dialog();
+  world.references = { status: true, data: [{ tableName: 'Service', count: 3 }, { tableName: 'TransactionItem', count: 12 }, { tableName: 'StockCount', count: 0 }] };
+  const res = await c.checkDelete();
+  world.references = undefined;
+  assert.deepEqual(res, { ok: false, message: 'warehouse.deleteBlockedBy|{"list":"3 dịch vụ, 12 giao dịch"}' });
+});
+
+test('Hộp — Xoá: không còn tham chiếu ⇒ cho đi tiếp (hộp xác nhận xoá chuẩn)', async () => {
+  const c = dialog();
+  world.references = { status: true, data: [{ tableName: 'Service', count: 0 }] };
+  const res = await c.checkDelete();
+  world.references = undefined;
+  assert.deepEqual(res, { ok: true });
 });

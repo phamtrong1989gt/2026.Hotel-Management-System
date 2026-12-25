@@ -28,6 +28,7 @@
 
 - Điều phối: chạy khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-071_warehouse.sql` trên SSO dev; ghi history A-145; `npm run check` + `i18n:build` một lần cuối.
 - Còn chưa kiểm: bế tắc / Serializable thật trên SQL Server (SQLite luôn Serializable — test đọc mức cô lập đã xin); giao diện đổi khách sạn bằng mắt.
+- Review UX 2026-12-24 (dev chốt, cụm F): pill Sử dụng / Ngừng sử dụng, ngày tạo-sửa ẩn, «Lịch sử» nút thẳng, câu xoá nêu loại — decisions #32; chưa xem trên trình duyệt.
 
 ## Không đụng
 

@@ -80,6 +80,23 @@ export function referenceLineParams(row: unknown, labelOf: (tableName: string) =
   return { table: labelOf(table) || table, n: r.count };
 }
 
+/**
+ * M3 — vế «3 dịch vụ, 12 giao dịch» của câu chặn Xoá (dev 2026-12-24 chốt review UX S10 / luật 11: nói LOẠI, không nói «bản ghi»): mỗi dòng CountReferences có `count > 0` nêu số + nhãn bảng (qua `labelOf`, chữ thường kiểu Việt);
+ * số đi qua hàm `formatCount` do NƠI GỌI truyền vào (hộp Sửa truyền `formatMoneyVi` của PMS, không số lẻ ⇒ «1.234»; hàm này không tự định dạng). Tham số: `rows` dữ liệu CountReferences (không phải mảng ⇒ ''); `labelOf` tên bảng → nhãn; `formatCount` số → chữ. Trả về: chuỗi nối bằng «, » ('' khi không dòng nào > 0).
+ */
+export function deleteBlockedList(rows: unknown, labelOf: (tableName: string) => string, formatCount: (n: number) => string): string {
+  if (!Array.isArray(rows)) return '';
+  const parts: string[] = [];
+  for (const row of rows) {
+    const r = (row ?? {}) as { tableName?: unknown; count?: unknown };
+    const n = typeof r.count === 'number' ? r.count : Number(r.count);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const table = typeof r.tableName === 'string' ? r.tableName : '';
+    parts.push(`${formatCount(n)} ${(labelOf(table) || table).toLocaleLowerCase('vi')}`.trim());
+  }
+  return parts.join(', ');
+}
+
 /** Các dịch vụ ĐANG Sử dụng còn dùng một kho làm kho xuất: tổng số + tối đa 10 mã đầu theo Mã (nuôi câu chặn Ngừng sử dụng). */
 export interface ActiveServiceUsage {
   activeCount: number;

@@ -3,7 +3,7 @@
 //   • MÃ BẤT BIẾN (dev 2026-12-09, R-02-16-9): hộp SỬA khoá ô Mã ở MỌI kho (biểu tượng khoá; `disable()` TRƯỚC `initFormWithDto`); Mã vẫn nằm trong `getRawValue()` nên lệnh Sửa mang đủ Mã, máy chủ từ chối CODE_IMMUTABLE nếu khác.
 //   • KHO CHÍNH (decisions.md #5 / #18, GAP G3 — SLS chưa có `lockedWhen`): nhận biết bằng Mã `KHO_CHINH` của bản ghi mở (`isMain`, hàm thuần `isMainWarehouseCode`). Ô Mã + công tắc Trạng thái KHOÁ THẬT (`disable()` TRƯỚC `initFormWithDto` — ảnh chụp `disabled` lúc dựng
 //     controlOptions, fe-codegen-guide §1f), dải `g-note` nêu lý do, ẨN nút Xoá (`[roleDelete]` rỗng). Ô khoá vẫn nằm trong `getRawValue()` nên Sửa gửi đủ Mã + Trạng thái (Tên sửa được). Máy chủ vẫn là nơi chặn thật (MAIN_WAREHOUSE_CODE_LOCKED / _NO_DEACTIVATE / _NO_DELETE).
-//   • M3 XOÁ: nút «Xoá» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]="checkDelete"`: `refConfirm.deleteGate` đếm CountReferences > 0 ⇒ toast «Không thể xoá vì đã có N bản ghi khác sử dụng» (N = cộng năm bảng, mọi trạng thái), KHÔNG hộp xác nhận;
+//   • M3 XOÁ: nút «Xoá» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]="checkDelete"`: `refConfirm.deleteGate` đếm CountReferences > 0 ⇒ toast «Không thể xoá vì đang có 3 dịch vụ, 12 giao dịch… dùng kho này. Hãy ngừng sử dụng thay vì xoá.» (nêu từng loại qua `refTable`, mọi trạng thái; dev 2026-12-24), KHÔNG hộp xác nhận;
 //     = 0 ⇒ hộp xác nhận chuẩn «Xoá kho '[Mã]'?» (`[confirmMessage]`) → `deleteApi` chuẩn của base. BE Delete tự đếm lại (không tin giao diện) — R-02-16-14.
 //   • M4 NGỪNG SỬ DỤNG (R-02-16-11 / 12): `saveApi` khi Sửa mà Trạng thái bật → tắt ⇒ CountReferences MỘT lần (`refConfirm.inDialog`, `blockedBy: activeCountOf`, `titleParams` nêu Tên kho):
 //       – còn dịch vụ ĐANG Sử dụng dùng kho làm kho xuất ⇒ KHÔNG hộp, KHÔNG ghi: trả phong bì lỗi gắn `field` = IsActive ⇒ `g-dialog-footer` đặt `{ server }` lên công tắc và `ct-slide-toggle` TỰ hiện dưới công tắc câu «Kho đang là kho xuất của dịch vụ A, B và N dịch vụ khác; hãy đổi kho của dịch vụ trước»
@@ -19,8 +19,9 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
@@ -29,7 +30,7 @@ import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.compon
 import { WarehouseCommand, WarehouseDTO } from '../warehouse.model';
 import { WarehouseService } from '../warehouse.service';
 import {
-  ActiveServiceUsage, activeServiceUsageOf, buildCreatePayload, buildEditPayload, isDeactivation, isMainWarehouseCode,
+  ActiveServiceUsage, activeServiceUsageOf, buildCreatePayload, buildEditPayload, deleteBlockedList, isDeactivation, isMainWarehouseCode,
   referenceLineParams, usedByActiveServiceKey, usedByActiveServiceParams,
 } from '../warehouse-references.util';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
@@ -48,6 +49,9 @@ export class WarehouseEditComponent
   implements OnInit {
 
   override modulePrefix = 'warehouse';
+
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T2; dev 2026-12-24 chốt review UX S6). Ô Mã / công tắc khoá TRƯỚC `initFormWithDto` nên không phụ thuộc lần đổ; không có việc phụ thuộc giá trị ⇒ không cần `afterDtoApplied`. */
+  protected override readonly patchDtoOnce = true;
 
   /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24): dựng ở khởi tạo trường (trong ngữ cảnh inject) để lấy MatDialog · RESPONSE_ADAPTER · GSnackbarService · TranslateService. */
   private readonly refConfirm = createCountConfirm();
@@ -159,7 +163,8 @@ export class WarehouseEditComponent
       }
     }
     const res = await firstValueFrom(this.service.edit(withEditStamp(buildEditPayload(raw, this.recordId), this.data?.dto) as unknown as WarehouseCommand));   // + mốc khoá lạc quan (A-140 C2)
-    if (isStaleReply(this.responseAdapter.mutation(res)) && !this.hotelChanged) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, WarehouseCommand);   // ERR-STATE ⇒ nạp lại bản mới nhất
+    // ERR-STATE ⇒ nạp lại bản mới nhất bằng `reloadDetailAfterCreate` của lõi (cùng `detailApi()` như lúc mở, KHÔNG bật lại `dtoPending`): gọi lại `initFormWithDto` sẽ ẨN thân hộp trong lúc chờ chi tiết (nháy) — dev 2026-12-24, R12-F a; như hộp Sửa sản phẩm.
+    if (isStaleReply(this.responseAdapter.mutation(res)) && !this.hotelChanged) await this.reloadDetailAfterCreate();
     return res;
   }
 
@@ -175,7 +180,7 @@ export class WarehouseEditComponent
   // ── XOÁ (M3) ────────────────────────────────────────────────────────────────
 
   /**
-   * Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): `refConfirm.deleteGate` đếm tham chiếu TRƯỚC khi hỏi xác nhận xoá (M3, R-02-16-14). Còn tham chiếu ⇒ `{ ok: false, message }` — footer toast «Không thể xoá vì đã có N bản ghi khác sử dụng»,
+   * Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): `refConfirm.deleteGate` đếm tham chiếu TRƯỚC khi hỏi xác nhận xoá (M3, R-02-16-14). Còn tham chiếu ⇒ `{ ok: false, message }` — footer toast «Không thể xoá vì đang có … dùng kho này» (nêu loại — `deleteBlockedBy`),
    * KHÔNG mở hộp xác nhận, KHÔNG xoá; không còn ⇒ `{ ok: true }` ⇒ hộp xác nhận chuẩn rồi `deleteApi` chuẩn. Không đếm được (BE báo lỗi) ⇒ chặn kèm câu của BE (fail-closed); lỗi mạng ⇒ footer bắt. Chưa có Id (Thêm mới) ⇒ chặn.
    * Tác dụng phụ: gọi CountReferences (Index).
    */
@@ -183,7 +188,12 @@ export class WarehouseEditComponent
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'warehouse.deleteBlocked' });
+    // Câu chặn nêu LOẠI đang dùng («3 dịch vụ, 12 giao dịch…» — dev 2026-12-24): lõi `deleteGate` chỉ truyền { n } nên giữ lại phản hồi đếm để dựng câu theo bảng; không dựng được ⇒ giữ câu { n } của lõi.
+    let counted: unknown;
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { counted = res; })), blockedKey: 'warehouse.deleteBlocked' });
+    if (gate.ok) return gate;
+    const list = deleteBlockedList(this.responseAdapter.payload(counted), (table) => this.referenceTableLabel(table), (n) => formatMoneyVi(n, { maxDecimals: 0 }));   // số kiểu Việt «1.234» qua bộ định dạng PMS
+    return list ? { ok: false, message: this.translate.instant('warehouse.deleteBlockedBy', { list }) } : gate;
   };
 
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu Mã kho đang sửa + lời nhắc «chưa có dịch vụ, giao dịch, biến động, kiểm kê hay chuyển kho nào; xoá xong mã và tên dùng lại được». */

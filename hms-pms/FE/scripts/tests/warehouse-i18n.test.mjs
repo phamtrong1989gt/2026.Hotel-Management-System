@@ -84,17 +84,18 @@ test('i18n: hai hộp xác nhận đủ khoá theo `countConfirmI18nKeys` của 
   assert.equal(core.countConfirmI18nKeys('x', true).length, 6, 'lõi: sáu khoá khi dùng blockedBy');
 });
 
-test('i18n: tham số của từng khoá khớp nơi truyền — M4 title {name} · summary {n} · line {table,n}; M6 title {n} · summary {n} · line {code,name,n,mainNote} · blockedNote {n}', () => {
+test('i18n: tham số của từng khoá khớp nơi truyền — M4 title {name} · summary (không tham số) · line {table,n}; M6 title {n} · summary (không tham số) · line {code,name,n,mainNote} · blockedNote {n}', () => {
   for (const lang of [vi, en]) {
     assert.deepEqual(params(get(lang, 'confirm.deactivate.title')), ['name']);
-    assert.deepEqual(params(get(lang, 'confirm.deactivate.summary')), ['n']);
+    assert.deepEqual(params(get(lang, 'confirm.deactivate.summary')), [], 'dev 2026-12-24: tóm tắt nêu loại, không «{n} bản ghi»');
     assert.deepEqual(params(get(lang, 'confirm.deactivate.line')), ['n', 'table']);
     assert.deepEqual(params(get(lang, 'confirm.deactivateBulk.title')), ['n']);
-    assert.deepEqual(params(get(lang, 'confirm.deactivateBulk.summary')), ['n']);
+    assert.deepEqual(params(get(lang, 'confirm.deactivateBulk.summary')), []);
     assert.deepEqual(params(get(lang, 'confirm.deactivateBulk.line')), ['code', 'mainNote', 'n', 'name']);
     assert.deepEqual(params(get(lang, 'confirm.deactivateBulk.blockedNote')), ['n'], 'helper lõi truyền { n } (không phải {{a}} như bản chép tay cũ)');
     assert.deepEqual(params(get(lang, 'confirm.delete.message')), ['code']);
-    assert.deepEqual(params(get(lang, 'deleteBlocked')), ['n']);
+    assert.deepEqual(params(get(lang, 'deleteBlocked')), ['n'], 'câu lùi của lõi deleteGate (chỉ truyền { n })');
+    assert.deepEqual(params(get(lang, 'deleteBlockedBy')), ['list'], 'câu nêu loại do checkDelete dựng');
     assert.deepEqual(params(get(lang, 'chipAria')), ['count', 'label']);
   }
 });

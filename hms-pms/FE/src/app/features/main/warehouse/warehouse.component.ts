@@ -18,7 +18,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, editRow, bulkBtn, deleteBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellName, cellText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -51,9 +51,10 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     // (pill tự cắt «…» khi hẹp — không cắt chính Mã); dev chốt N ⇒ khai `codeLength: N` và bỏ `width`. Pill = `suffixText` đọc trường `mainLabel` trên dòng (do `afterLoadData` gắn cho Kho chính).
     col('code', { width: '260px', sticky: true, cell: cellName(undefined, { suffixText: { field: 'mainLabel', color: 'info' } }), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('isActive', { cell: cellStatus('active'), find: findBool() }),   // cột icon (decisions.md #20): ✓ Sử dụng / ✗ Ngừng sử dụng; dữ liệu cột = `isActive` (KHÔNG `status`)
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // Pill «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX — chữ chung, mẫu hotel.component); tắt = xám. Dữ liệu cột = `isActive` (KHÔNG `status`)
+    col('isActive', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // ẨN mặc định (dev 2026-12-24); bật ở «cấu hình cột»
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -125,9 +126,9 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
-  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
+  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá RIÊNG của module `warehouse.chipOn` / `chipOff` («Sử dụng» / «Ngừng sử dụng» — dev 2026-12-24). Trả về hai mục theo thứ tự «Sử dụng» rồi «Ngừng sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('warehouse.chipOn') }, { id: 0, name: this.translate.instant('warehouse.chipOff') }];
   }
 
   /**
@@ -155,11 +156,11 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     ];
   }
 
-  // Nút dòng: Sửa (bấm đúp dòng cũng mở) + Lịch sử. KHÔNG deleteRow (batch_gate: bulkActions có delete ⇒ bỏ rowActions.delete; xoá một bản ghi ở footer hộp Sửa sau bước đếm tham chiếu M3).
+  // Nút dòng, hiện thẳng (dev 2026-12-24: menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng, mẫu einvoice-provider): Sửa (bấm đúp dòng cũng mở) + Lịch sử. KHÔNG deleteRow (batch_gate: bulkActions có delete ⇒ bỏ rowActions.delete; xoá một bản ghi ở footer hộp Sửa sau bước đếm tham chiếu M3).
   get rowActions() {
     return [
       editRow((el: WarehouseRow) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 
