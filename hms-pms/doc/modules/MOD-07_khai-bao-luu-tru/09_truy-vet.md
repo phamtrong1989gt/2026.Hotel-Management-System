@@ -27,6 +27,7 @@ read_first: 00_index.md
 | Hợp đồng XF-24, EV-24, GATE-11, GAP-23, INV-22, CF-25, TX-09 | Ẩn danh hoá, dọn bản sao, chặn khi còn khai báo chưa gửi, thời hạn lưu (phần che số giấy tờ thay bởi D90) | BR-M07-004, BR-M07-050, BR-M07-051, BR-M07-052, BR-M07-053, BR-M07-054, BR-M07-055, BR-M07-056 |
 | Hợp đồng CF-04, GAP-31, GAP-11, mục 12 và mục 14 | Hạn khai báo, giữ file xuất, xuất file thay gửi trực tiếp, hành động nhạy cảm, việc chờ pháp chế | M07-F02, M07-F04, M07-F05, BR-M07-025, BR-M07-029, BR-M07-041, BR-M07-046, BR-M07-047, BR-M07-048, OQ-M07-002 |
 | Hợp đồng VW-03, VW-04, VW-21, VW-09, VW-10, VW-18, VW-15, VW-07, VW-01 | Khung nhìn đọc và khung nhìn công bố | BR-M07-013, BR-M07-021, BR-M07-022, BR-M07-023, BR-M07-027, OQ-M07-010 |
+| Quyết định Declaration #27 (dev 2026-12-23, mặc định, mục #3 của danh sách review) | Quá hạn khai báo và «phòng đang ở chưa có hồ sơ» so «bây giờ» theo giờ nghiệp vụ của ngày hệ thống, không so thẳng đồng hồ | BR-M07-003, BR-M07-042, BR-M07-064, BR-M07-070, BR-M07-076, AC-M07-143, AC-M07-144 |
 | Hợp đồng DC-01, DC-08, DC-10, INV-05, INV-16, CR-11, CR-12, D13, D14, D28 | Giờ UTC+7, RequestId, phong bì sự kiện, phạm vi khách sạn, nhật ký | BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-007, BR-M07-009 |
 | Hợp đồng EP-04, CR-05 (nhắc quá hạn) | Thêm bên nhận hay bên phát sự kiện mà không sửa phần đang chạy | BR-M07-044, OQ-M07-011 |
 | Hợp đồng CF-04 (tác vụ xoá file) | MOD-07 tự xoá file bằng tác vụ nền riêng, không qua EV-17 | BR-M07-029, OQ-M07-008 |

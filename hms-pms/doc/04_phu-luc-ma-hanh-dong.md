@@ -280,7 +280,7 @@ updated: 2026-11-20
 | `M08-F02-ADD` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
 | `M08-F02-ADD_COMPENSATION` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
 | `M08-F02-ADD_DISCOUNT` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
-| `M08-F02-ADJUST_PARTIAL` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
+| `M08-F02-ADJUST_PARTIAL` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm (ĐÃ BỎ 2026-12-23, Folio #55 / #68) |
 | `M08-F02-BATCH_ADD` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
 | `M08-F02-EDIT_PRICE` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
 | `M08-F02-SAVE_AND_NEW` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm |
@@ -290,7 +290,7 @@ updated: 2026-11-20
 | `M08-F03-PAY_ON_BEHALF` | M08-F03 Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác |
 | `M08-F03-SAVE_AND_NEW` | M08-F03 Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác |
 | `M08-F04-CANCEL` | M08-F04 Huỷ giao dịch |
-| `M08-F04-REPLACE` | M08-F04 Huỷ giao dịch |
+| `M08-F04-REPLACE` | M08-F04 Huỷ giao dịch (ĐÃ BỎ 2026-12-23, Folio #68) |
 | `M08-F05-MOVE_FOLIO` | M08-F05 Chuyển trang và chuyển Folio |
 | `M08-F05-MOVE_PAGE` | M08-F05 Chuyển trang và chuyển Folio |
 | `M08-F06-COMMIT` | M08-F06 Tính tiền phòng hàng loạt |
