@@ -301,7 +301,17 @@ public static class ReservationStockTimeline
         return Sweep(shape.Total(type.Id), shape.Blocked(type.Id), shape.Held(type.Id), spans, bounds)[0];
     }
 
-    /// <summary>Phòng / khoá / phòng-đơn theo loại (loại của phòng-đơn = loại của PHÒNG đã xếp nếu phòng thuộc tập đang xét, không thì loại đã đặt — như Tồn theo đêm).
+    /// <summary>
+    /// Loại phòng mà Tồn ĐẾM một phòng-đơn (R-06-03-15, R-06-06-28): loại của PHÒNG đã xếp nếu phòng đó thuộc tập phòng của Tồn (<paramref name="roomTypeByRoomId"/> — phòng đang Sử dụng ở khu vực loại Hotel),
+    /// không thì loại đã đặt. MỘT nguồn cho phép quét Tồn (<c>Shape</c>) và cho lệnh Đổi phòng (R-06-06-34 — so loại này với loại đích để biết loại đích có giữ THÊM phòng-đơn không). Hàm thuần.
+    /// </summary>
+    /// <param name="room">Phòng-đơn.</param>
+    /// <param name="roomTypeByRoomId">Loại phòng theo Id của các phòng thuộc tập Tồn.</param>
+    /// <returns>Id loại phòng.</returns>
+    public static int StockTypeOf(ReservationRoom room, IReadOnlyDictionary<int, int> roomTypeByRoomId)
+        => room.RoomId is { } id && roomTypeByRoomId.TryGetValue(id, out var actual) ? actual : room.RoomTypeId;
+
+    /// <summary>Phòng / khoá / phòng-đơn theo loại (loại của phòng-đơn theo <see cref="StockTypeOf"/> — như Tồn theo đêm).
     /// Khoá phòng theo NGÀY hệ thống (phần ngày của <paramref name="businessNow"/>); quá hạn của phòng-đơn theo GIỜ nghiệp vụ (#107 mục 1).</summary>
     private static StockShape Shape(IEnumerable<RoomType> types, IEnumerable<Room> rooms, IEnumerable<RoomBlock> blocks, IEnumerable<ReservationRoom> held, DateTime businessNow,
         ReservationStockSettings settings)
@@ -314,7 +324,7 @@ public static class ReservationStockTimeline
         var blocked = blocks.Where(x => roomType.ContainsKey(x.RoomId)).GroupBy(x => x.RoomId)
             .SelectMany(g => Merge(g.Select(x => BlockSpan(x, systemDate, settings)).Where(x => x is not null).Select(x => x!.Value)).Select(s => (Type: roomType[g.Key], Span: s)))
             .GroupBy(x => x.Type).ToDictionary(g => g.Key, g => g.Select(x => x.Span).ToList());
-        var holding = held.Select(x => (Type: x.RoomId is { } id && roomType.TryGetValue(id, out var actual) ? actual : x.RoomTypeId, Span: HeldSpan(x, businessNow, settings.Buffer)))
+        var holding = held.Select(x => (Type: StockTypeOf(x, roomType), Span: HeldSpan(x, businessNow, settings.Buffer)))
             .Where(x => x.Span is not null).GroupBy(x => x.Type).ToDictionary(g => g.Key, g => g.Select(x => x.Span!.Value).ToList());
         return new StockShape(ordered, totals, blocked, holding);
     }

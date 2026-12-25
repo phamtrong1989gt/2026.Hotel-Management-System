@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `2dc05d36e0c42474`
+- Lần kiểm cuối: 2026-12-25 (FIX) · `fp` = `f975cfbe3b6d9280`
 - Đã sinh (2026-11-29, gen-module #28 lượt 1): spec 7 tệp · BE ~75 tệp (service 8 partial, 21 endpoint) · test BE 60 ca · script SSO `sso-095` (chưa chạy) · FE CHƯA (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 12 (xem [decisions.md](decisions.md))
@@ -27,6 +27,7 @@
 - ĐỢT 4 (A-137, 2026-12-01, lượt `spec,be`): khung lô F-06-11 / 12 / 13 (+11 endpoint, 52 tổng); migration cột BatchOperation* + sso-117 (CHƯA chạy); FE lượt sau.
 
 ## Việc kế tiếp
+- 2026-12-25 (review độc lập A1-2, decisions #169, R-06-06-34): Đổi phòng sang phòng KHÁC LOẠI kiểm Tồn của loại đích (`HET_PHONG`), danh sách phòng đổi được lọc cùng luật. Muốn có hiệu lực ở API dev phải dựng lại + khởi động lại. Chờ dev: giải thích trên màn vì sao ẩn phòng; quyền «đổi vượt»; 7 mục «Chặn» còn lại + chủ đề T1–T10 của đợt review (`.local/review-20261225/TONG-HOP.md`).
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IReservationService.GetOverdueHoldCount + chip «Chưa xếp» của CountShortcutsAsync của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Hội trường «Không lưu trú» (A-190, A-193, 2026-12-14): đã có mã, gồm chặn Đổi loại phòng khác kiểu (R-06-04-34). Khởi động lại API bản mới; CSDL khác chạy `scripts/sql/2026-12-14_room-type-khong-luu-tru.sql` TRƯỚC API; bấm thử khi có loại phòng hội trường.
 - PHỤ PHÍ THU TẠI CHỖ (2026-12-13, #164, #165): đã vào hộp Check-out / Check-in (`reservation/surcharge/`), đã thử trên màn thật; #165 phí đến sớm KHÔNG còn khoá giờ trả — API 5701 đã khởi động lại, đã thử màn thật (check-out 11:30 lưu đúng; phí về muộn vẫn khoá). Còn lại trên CSDL dev: đơn thử BK-2026-00010 (Checked out, 1.200.000 tiền phòng + chuyển khoản, Folio đóng sổ).

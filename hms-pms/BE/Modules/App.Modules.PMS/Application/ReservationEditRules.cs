@@ -60,6 +60,9 @@ public static class ReservationEditRules
 
     /// <summary>Đổi phòng (R-06-06-33) hoặc đổi loại phòng (R-06-04-34) qua lại giữa loại lưu trú và loại «Không lưu trú».</summary>
     public const string MsgAcrossLodging = "Không đổi được giữa phòng lưu trú và phòng không lưu trú";
+
+    /// <summary>Danh sách phòng đổi được rỗng CHỈ vì lọc Tồn (R-06-06-34): còn phòng trống thật nhưng loại của các phòng đó đã bị đơn chưa xếp phòng giữ hết chỗ.</summary>
+    public const string MsgMoveTypesSoldOut = "Các phòng trống còn lại thuộc loại phòng đã được đơn khác giữ hết chỗ, không đổi sang được";
     /// <summary>Q1 (điều phối chốt 2026-12-01): Cập nhật phòng-đơn chỉ đổi phòng KÈM đổi ngày; không đổi ngày ⇒ dùng Xếp phòng / Đổi phòng.</summary>
     public const string MsgRoomChangeWithoutDates = "Không đổi ngày thì đổi phòng bằng chức năng Xếp phòng (phòng-đơn đã đặt) hoặc Đổi phòng (phòng-đơn đã Check-in)";
     public const string MsgNotYetArrival = "Chưa đến ngày nhận phòng";

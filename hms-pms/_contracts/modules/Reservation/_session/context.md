@@ -65,6 +65,7 @@ scope:
 
 ## Việc còn mở
 
+- 2026-12-25: Đổi phòng khác loại đã kiểm Tồn loại đích (#169); luật «loại mà Tồn đếm phòng-đơn» nằm ở MỘT hàm `ReservationStockTimeline.StockTypeOf` — chỗ nào cần biết phòng-đơn thuộc loại nào của Tồn thì gọi hàm này, không tự tính.
 - Lượt FE (lượt 2); GATE-11 / EV-24 / EV-30 / GATE-08 / VW-03 đếm nhóm / VW-04 / VW-21; cảnh báo đơn trùng đối tác / điện thoại; mã nhạy cảm giá nhập tay; bảng đếm `BookingReference` — xem `backlog.md`, `decisions.md` (#12, #13, #14, #20).
 
 ## HỘP CHI TIẾT ĐƠN thiết kế lại (2026-12-03, dev chốt UI-06-01-10…15; vibe `spec,be,test`; FE lượt sau)
