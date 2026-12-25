@@ -23,3 +23,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **(2026-12-09)** Giao diện gọi «Một dòng theo dịch vụ», BE `Domain/Service.cs` vẫn Display «Mặc định» (hiện ở lịch sử / Excel) — đổi cùng chữ cần soát đường Nhập Excel · VIBE · BE
 - [ ] **(2026-12-09)** Hộp Thêm: loại chỉ tìm ra bằng ô tìm (ngoài 50 mục đầu) không bao giờ có Bản chất (`onTypePicked` nạp lại đúng trang đầu) — có từ trước · VIBE · FE
 - [ ] **(2026-12-09)** `ct-radio-group` không vẽ dấu * cho ô bắt buộc («Vào tiền mặt của ca») — đề xuất lõi · LÕI
+- [ ] **[VIBE] Nút «Đổi giá, thuế, phí» ngay trong hộp Sửa dịch vụ** — VIBE — FE — D-review UX 2026-12-24 — CHƯA làm (hiện chỉ ở cột «Hành động» của lưới, quyền ChangePricing).
+- [ ] **[BE] `SearchServiceTypes` trần 50 dòng cho ô lọc nạp sẵn** — BE — BE/FE — Hơn 50 loại thì ô lọc quay về gõ-tìm; nếu cần thì BE cho `pageSize` lớn hơn.

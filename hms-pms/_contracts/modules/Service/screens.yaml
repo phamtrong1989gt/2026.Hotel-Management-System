@@ -37,13 +37,13 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: serviceTypeName, cell: text, find: select-api, apiUrl: api/main/Service/SearchServiceTypes, filterParam: serviceTypeId, width: 180 }
+      - { field: serviceTypeName, cell: text, find: select-api, apiUrl: api/main/Service/SearchServiceTypes, filterParam: serviceTypeId, width: 180 }   # review UX 2026-12-24 S7: ô lọc NẠP SẴN danh sách loại dịch vụ (chạm trần 50 dòng thì FE đổi sang gõ-tìm select-api)
       # Đơn vị tính theo khách sạn (A-97): ô lưới hiện dto.unitName (không tra categoryData); ô lọc chọn NHIỀU (model.yaml search.filters UnitId multiValue ⇒ tham số unitIds) trong toàn bộ đơn vị của khách sạn — nguồn là GET api/main/Service/SearchUnits, ct-select-for-storage dựng tay ở FE (từ vựng chưa có «select nhiều từ API», không khai key categoryData); đổi vai trò thì bỏ giá trị lọc. filterParam unitIds = tên tham số thật của BE; screens-check CHECK 27 so theo tên field nên còn WARN (đã biết).
       - { field: unitId, cell: text, find: select-api, apiUrl: api/main/Service/SearchUnits, filterParam: unitIds, width: 120 }
       - { field: price, cell: text, width: 130 }
       - { field: taxRate, cell: text, width: 100 }
       - { field: serviceCharge, cell: text, width: 120 }
-      - { field: status, cell: status, preset: active, find: bool }   # bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # ĐỔI 2026-12-24 (dev chốt review UX D13): pill chữ thay icon ✓ / ✗; bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
       - { field: isNET, cell: bool }   # bốn cột cờ bỏ width tay (UL27, kinds/list.md L10 — A-145): lõi tự tính
       - { field: billType, cell: category, key: billTypes, width: 160 }
       - { field: isAllowEditPrice, cell: bool }
@@ -52,8 +52,8 @@ screens:
       - { field: warehouseName, cell: text, width: 160 }
       - { field: validFrom, cell: date, width: 130 }
       - { field: validTo, cell: date, width: 130 }
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [serviceTypeId, code, name, unitId, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]
@@ -66,6 +66,7 @@ screens:
   # Giao dịch Discount ⇒ Giá về 0 + khoá, Cách ghi bill khoá, hiện hai ngày. Kho xuất chỉ khi BillType = BillItems (SearchWarehouses + «Mặc định: Kho chính»).
   # billType / isCash = nút chọn tròn (dev chê nhóm nút liền khối «không đẹp»). isCash KHÔNG chọn sẵn, ẩn ở Receivable — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (GAP G5). Mã tham chiếu hiện khi Không, hoặc ngay ở Receivable. «Lưu và thêm mới» giữ Loại + Đơn vị.
   # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu / Xoá, báo service.hotelChanged.
+  # BỐ CỤC (dev chốt review UX 2026-12-24, Luật 8 lưới 4 cột): MỘT lưới `g-form-row--4` — Mã (1) · Tên (2 cột) · Đơn vị (1); công tắc / nút chọn tròn mỗi nhóm trong ô rộng 2 cột; lõi chưa có `g-col-3` nên Tên chiếm 2 cột.
   - name: ServiceForm
     type: form-dialog
     ui: { goal: "Thêm dịch vụ mới (Revenue hoặc Payment) hoặc sửa dịch vụ đang chọn.", emphasis: [code, name] }

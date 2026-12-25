@@ -18,7 +18,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, rowBtn, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellBool, cellStatus, cellDate, cellCreatedDate, cellUpdatedDate, findText, findNumber, findSelectApi, findBool,
+  cellBoolPillPreset, cellName, cellText, cellBool, cellDate, cellCreatedDate, cellUpdatedDate, findText, findNumber, findSelectApi, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -26,10 +26,10 @@ import { activeCountOf, countConfirmDialogConfig, createBusyGuard } from '@ui/di
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { StatusOption } from '@ui/status-chips';
-import { UnitOption, applyUnitListContext, createUnitOptionsLoader, unitOptionsOf } from '../../shared/unit-options.util';
+import { UnitOption, UnitOptionsState, applyUnitListContext, createUnitOptionsLoader, reloadsUnitOptions, unitOptionsOf } from '../../shared/unit-options.util';
 import { SERVICE_PAGE_SIZE, SERVICE_SORT_KEY, SERVICE_TYPE_FILTER_API, SERVICE_UNIT_FILTER_PARAM, ServiceDTO } from './service.model';
 import { ServiceService } from './service.service';
-import { dropServiceTypeFilter, formatPercent, formatVnNumber, isRevenue, parseRateValue, rateBulkSummary, withRowLabels } from './service-payload.util';
+import { SERVICE_TYPE_LOOKUP_CAP, dropServiceTypeFilter, formatPercent, formatVnNumber, isRevenue, lookupMayBeTruncated, parseRateValue, rateBulkSummary, withRowLabels } from './service-payload.util';
 import { ServiceEditComponent } from './edit/service-edit.component';
 import { ServicePricingComponent } from './pricing/service-pricing.component';
 import { ServiceRateBulkComponent } from './rate-bulk/service-rate-bulk.component';
@@ -66,8 +66,9 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
       }),
       find: findText(),
     }),
-    // Loại dịch vụ: GAP G3 — khung không có lọc chọn nhiều cho khoá ngoại tới danh mục THEO KHÁCH SẠN (không vào categoryData, A-84 mục 4) ⇒ `select-api` chọn MỘT, gõ ≥ 2 ký tự gọi SearchServiceTypes (mọi loại, kể cả đã ngừng), gửi `serviceTypeId`.
-    col('serviceTypeName', { width: '180px', sortable: false, cell: cellText(), find: findSelectApi(SERVICE_TYPE_FILTER_API, { param: 'serviceTypeId' }) }),
+    // Loại dịch vụ: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng, mẫu «Đơn vị tính»): `serviceTypeFilterOptions` = mọi loại của khách sạn (kể cả đã ngừng), nhãn chỉ tên, gửi `serviceTypeId`.
+    // Danh sách đầy cỡ trần 50 của máy chủ (có thể bị cắt) ⇒ `applyServiceTypeFilter` đổi về select-api (gõ để tìm) để không giấu loại nào.
+    col('serviceTypeName', { width: '180px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.serviceTypeFilterOptions, param: 'serviceTypeId' } }),
     // Đơn vị tính theo khách sạn (A-97): ô lưới hiện `unitName` máy chủ trả (`field`), ô lọc chọn NHIỀU từ `unitFilterOptions` (`#findTpl`, khoá `unitId_find`) — không đọc categoryData; BE nhận tham số `UnitIds` ⇒ khai `param`.
     col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: SERVICE_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
@@ -75,7 +76,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     // `handleSortData` đổi về `taxRate` / `serviceCharge` khi sắp (SERVICE_SORT_KEY).
     col('taxRateText', { width: '100px', cell: cellText() }),
     col('serviceChargeText', { width: '120px', cell: cellText() }),
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // DEVIATION (screens.yaml): icon ✓ / ✗, không pill chữ — như Zone / Floor
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     // Bốn cột cờ dưới: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145).
     col('isNET', { hidden: true, sortable: false, cell: cellBool() }),
     // Cách ghi bill: spec khai `cellCategory('billTypes')` nhưng BE KHÔNG có `[CategoryEnum]` cho EBillType ⇒ không có categoryData.billTypes ⇒ chữ phẳng `billTypeText` do `afterLoadData` dựng từ i18n (không sắp được theo cột này).
@@ -113,7 +114,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -136,6 +137,39 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     (options) => { this.unitFilterOptions = options; this.cdr.markForCheck(); },
   );
 
+  /** Loại dịch vụ của khách sạn (mọi loại, kể cả đã ngừng) cho ô lọc cột Loại dịch vụ — nạp khi mở màn qua GET /SearchServiceTypes; nhãn chỉ tên. Mảng được THAY MỚI mỗi lần nạp (ô lọc đọc lại qua `items`). */
+  serviceTypeFilterOptions: UnitOption[] = [];
+
+  /** Bộ nạp loại dịch vụ CHỈ nhận kết quả của lượt mới nhất (dùng lại bộ nạp {id, name} của dự án; `reset` khi đổi khách sạn / «Tải lại tất cả»). */
+  private readonly serviceTypeLoader = createUnitOptionsLoader(
+    (done) => this.service.searchServiceTypeFilter().pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? unitOptionsOf(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options, state) => this.applyServiceTypeFilter(options, state),
+  );
+
+  /**
+   * Nhận danh sách loại dịch vụ mới cho ô lọc, kèm trạng thái của lượt nạp (review R12-H, 2026-12-24). LỖI (`failed`) ⇒ ô lọc về select-api (gõ để tìm) — nếu không ô chọn sẵn sẽ MỞ RA RỖNG; lượt tải lưới kế tiếp nạp lại và ô trở về chọn sẵn khi nạp được.
+   * ĐANG NẠP (`loading`, gồm lúc `reset` khi đổi khách sạn / «Tải lại tất cả») ⇒ giữ kiểu ô lọc hiện có (không nháy). XONG (`ready`): ĐẦY cỡ trần của máy chủ (`SERVICE_TYPE_LOOKUP_CAP`) ⇒ có thể bị cắt ⇒ select-api; chưa đầy ⇒ chọn sẵn danh sách.
+   * Chỉ cập nhật cột khi kiểu ô lọc ĐỔI. Tác dụng phụ: đổi `find` của cột `serviceTypeName`, `updateTableColumns()`, đánh dấu vẽ lại.
+   */
+  private applyServiceTypeFilter(options: UnitOption[], state: UnitOptionsState): void {
+    this.serviceTypeFilterOptions = options;
+    const column = this.columnConfigs.find((c) => c.key === 'serviceTypeName');
+    const useApi = state === 'loading' ? column?.find?.type === 'select-api' : state === 'failed' || lookupMayBeTruncated(options.length, SERVICE_TYPE_LOOKUP_CAP);
+    if (column && (column.find?.type === 'select-api') !== useApi) {
+      column.find = useApi ? findSelectApi(SERVICE_TYPE_FILTER_API, { param: 'serviceTypeId' }) : { type: 'select', items: () => this.serviceTypeFilterOptions, param: 'serviceTypeId' };
+      this.updateTableColumns();
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Nạp loại dịch vụ cho ô lọc nếu chưa có. Thiếu quyền Index ⇒ không gọi. */
+  private loadServiceTypes(): void {
+    if (this.hasRole(this.roleKey.Index)) this.serviceTypeLoader.load();
+  }
+
   /** Ô lọc đóng danh sách / Enter ⇒ tìm — hàm mũi tên để truyền cho `<g-cell-find [search]>` mà không mất `this`. */
   readonly runSearch = (): void => this.search();
 
@@ -146,6 +180,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
 
   /** Lượt gọi lưới của lớp nền: nạp luôn đơn vị tính nếu chưa có (lần mở màn, sau khi đổi vai trò, hoặc lượt nạp trước lỗi). */
   override searchPageApi(): Observable<any> {
+    this.loadServiceTypes();
     this.loadUnits();
     return super.searchPageApi();
   }
@@ -163,6 +198,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
   protected override onContextChanged(change: ContextChange): void {
     dropServiceTypeFilter(change, this.params as unknown as Record<string, unknown>);
     const reload = applyUnitListContext(change, this.params as unknown as Record<string, unknown>, SERVICE_UNIT_FILTER_PARAM, this.unitLoader);
+    if (reloadsUnitOptions(change)) { this.serviceTypeLoader.reset(); this.loadServiceTypes(); }   // loại dịch vụ của khách sạn cũ không còn là lựa chọn của ô lọc; nạp lại ngay (lượt tải lưới cũng gọi — bộ nạp chặn lượt trùng)
     if (change.kind === 'account') {
       const department = this.roleContext.currentDepartment;
       if (department !== this.loadedDepartment) {
@@ -248,7 +284,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
       rowBtn('payments', (el: ServiceDTO) => this.openPricingDialogLocal(el), {
         tooltip: this.translate.instant('service.rowChangePricing'), role: this.roleKey.ChangePricing, out: true, show: (el: ServiceDTO) => isRevenue(el?.nature),
       }),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

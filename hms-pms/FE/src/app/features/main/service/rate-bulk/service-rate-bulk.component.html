@@ -11,5 +11,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'service.rateBulk.cancel' | translate }}</g-button>
-  <g-button shape="pill" raised color="primary" icon="arrow_forward" [disabled]="!canContinue" (click)="confirm()">{{ 'service.rateBulk.next' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="arrow_forward" (click)="confirm()">{{ 'service.rateBulk.next' | translate }}</g-button>
 </mat-dialog-actions>

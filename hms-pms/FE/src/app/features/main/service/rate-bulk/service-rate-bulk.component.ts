@@ -1,15 +1,16 @@
 // rate-bulk/service-rate-bulk.component.ts — hộp NHẬP MỘT giá trị của «Đổi thuế suất hàng loạt» / «Đổi phí dịch vụ hàng loạt» (screens.yaml extraScreens ServiceRateBulkConfirm, bước nhập; prep-prompt mục 4; GAP G1 — khung CHƯA có hàng loạt
 // «nhập một giá trị» ⇒ phương án gần nhất TRONG khung: hộp nhỏ này + hộp xác nhận lõi + `runBulk`). Gen bởi fe-developer (extends BaseDialogModuleComponent chỉ để dùng `controlOptions` / `hasRole`; KHÔNG gọi API).
-//   • Một ô số: Thuế suất (%) hoặc Phí dịch vụ (%) — 0–100, ≤ 2 chữ số thập phân (`ct-money maxDecimals=2`, hậu tố «%»), bắt buộc, KHÔNG điền sẵn. Nút «Tiếp tục» khoá khi ô chưa hợp lệ; bấm ⇒ ĐÓNG hộp và trả `{ value }` cho màn danh sách,
+//   • Một ô số: Thuế suất (%) hoặc Phí dịch vụ (%) — 0–100, ≤ 2 chữ số thập phân (`ct-money maxDecimals=2`, hậu tố «%»), bắt buộc, KHÔNG điền sẵn. Nút «Tiếp tục» KHÔNG xám theo lỗi nhập (dev 2026-12-24, review UX S5b — chuẩn lõi): bấm khi ô chưa hợp lệ ⇒ hiện lỗi dưới ô + nhảy tới ô (`focusFirstInvalid`); hợp lệ ⇒ ĐÓNG hộp và trả `{ value }` cho màn danh sách,
 //     màn mở hộp XÁC NHẬN riêng (nêu số dòng + giá trị cũ → mới + dòng Payment sẽ bị bỏ qua) rồi mới gọi BatchSetTaxRate / BatchSetServiceCharge. «Đóng» ⇒ trả rỗng, KHÔNG ghi gì.
 //   • Máy chủ vẫn kiểm lại miền (TAX_RATE_INVALID / SERVICE_CHARGE_RANGE) và từ chối cả lô khi sai — giao diện chỉ là lớp đầu.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { SERVICE_RATE_MAX, SERVICE_RATE_MIN, ServiceCommand, ServiceDTO } from '../service.model';
 import { ServiceService } from '../service.service';
@@ -28,6 +29,9 @@ export class ServiceRateBulkComponent
   implements OnInit {
 
   override modulePrefix = 'service';
+
+  /** Khung hộp (gốc vùng tìm ô lỗi đầu cho `focusFirstInvalid`). */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Dựng hộp: gắn service + dialogRef vào base và khai MỘT ô số `rateValue` (bắt buộc, 0–100, không điền sẵn). `data.field` = cột sẽ đổi (`taxRate` | `serviceCharge`), `data.count` = số dòng đã chọn. */
   constructor(
@@ -62,15 +66,17 @@ export class ServiceRateBulkComponent
     return this.translate.instant('service.rateBulk.hint', { n: this.data.count });
   }
 
-  /** Giá trị đang nhập hợp lệ (số 0–100, ≤ 2 chữ số thập phân)? Quyết định nút «Tiếp tục» mở hay khoá. */
-  get canContinue(): boolean {
-    return parseRateValue(this.form.get('rateValue')?.value) !== null;
+  /** Hiện mọi lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU bằng `focusFirstInvalid` của lõi. */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.host.nativeElement, { form: this.form, beforeFocus: () => this.cdr.detectChanges() });
   }
 
-  /** Bấm «Tiếp tục»: đóng hộp và trả `{ value }` cho màn danh sách (giá trị chưa hợp lệ ⇒ không làm gì). Tác dụng phụ: đóng hộp. */
+  /** Bấm «Tiếp tục»: đóng hộp và trả `{ value }` cho màn danh sách; giá trị chưa hợp lệ ⇒ hiện lỗi dưới ô + nhảy tới ô (nút không bị khoá). Tác dụng phụ: đóng hộp. */
   confirm(): void {
     const value = parseRateValue(this.form.get('rateValue')?.value);
-    if (value === null) { this.form.get('rateValue')?.markAsTouched(); return; }
+    if (value === null || this.form.invalid) { void this.revealErrors(); return; }
     this.close({ value });
   }
 }

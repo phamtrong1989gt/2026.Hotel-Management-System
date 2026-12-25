@@ -118,6 +118,14 @@ export class ServiceService extends BaseCrudService<ServiceDTO, ServiceCommand> 
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ServiceTypeOptionDTO[]>>(this.url + '/SearchServiceTypes', this.appCommon.getHeaders({ key, activeOnly })));
   }
 
+  /**
+   * Nạp MỌI loại dịch vụ của khách sạn (kể cả đã ngừng — `ActiveOnly` mặc định false) cho ô lọc cột Loại dịch vụ nạp sẵn khi mở màn (GET /SearchServiceTypes, quyền Index): tối đa 50 mục theo Mã (dev 2026-12-24 chốt review UX S7).
+   * Trả về: phong bì có `data` là mảng `{ id, code, name, displayName }`. Lệnh ĐỌC nên dùng pipe mặc định.
+   */
+  searchServiceTypeFilter(): Observable<ApiResponseData<ServiceTypeOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ServiceTypeOptionDTO[]>>(this.url + '/SearchServiceTypes', this.appCommon.getHeaders({ key: '' })));
+  }
+
   /** Đơn vị tính của khách sạn của vai trò (GET /SearchUnits, quyền Index; danh mục theo khách sạn — A-97): mọi đơn vị kể cả Ngừng sử dụng, Tên tăng dần — nuôi ô «Đơn vị tính» và ô lọc cột Đơn vị. Chỉ đọc. */
   searchUnits(): Observable<ApiResponseData<UnitOption[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<UnitOption[]>>(this.url + '/SearchUnits'));

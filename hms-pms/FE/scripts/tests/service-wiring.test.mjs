@@ -63,7 +63,12 @@ before(async () => {
 after(() => cleanup?.());
 
 test('Lọc ở tiêu đề cột: «Loại dịch vụ» = select-api CHỌN MỘT gửi `serviceTypeId`, gọi ĐÚNG endpoint SearchServiceTypes mà BE có; «Đơn vị» chọn nhiều gửi `unitIds` = tên thuộc tính `UnitIds` của BE (khác khoá cột `unitId` — gửi sai thì BE bỏ qua LẶNG LẼ)', (t) => {
-  assert.match(list, /col\('serviceTypeName', \{[^}]*sortable: false[^}]*find: findSelectApi\(SERVICE_TYPE_FILTER_API, \{ param: 'serviceTypeId' \}\)/);
+  // S7 2026-12-24: ô lọc Loại dịch vụ NẠP SẴN khi mở màn (không còn select-api mở ra rỗng); danh sách đầy cỡ trần 50 ⇒ về select-api (gõ để tìm)
+  assert.match(list, /col\('serviceTypeName', \{[^}]*sortable: false[^}]*find: \{ type: 'select', items: \(\) => this\.serviceTypeFilterOptions, param: 'serviceTypeId' \}/);
+  assert.match(list, /findSelectApi\(SERVICE_TYPE_FILTER_API, \{ param: 'serviceTypeId' \}\)/, 'đầy cỡ trần ⇒ về select-api');
+  assert.match(list, /lookupMayBeTruncated\(options\.length, SERVICE_TYPE_LOOKUP_CAP\)/);
+  assert.match(list, /this\.service\.searchServiceTypeFilter\(\)/);
+  assert.match(bodyOf(list, 'override searchPageApi\\(\\): Observable<any> \\{', '  '), /this\.loadServiceTypes\(\);/);
   assert.match(model, /export const SERVICE_TYPE_FILTER_API = 'api\/main\/Service\/SearchServiceTypes';/);
   assert.match(list, /col\('unitId', \{ field: 'unitName'[^\n]*cell: cellText\(\), find: \{ \.\.\.findNumber\(\), param: SERVICE_UNIT_FILTER_PARAM \}/);
   assert.match(model, /export const SERVICE_UNIT_FILTER_PARAM = 'unitIds';/);
@@ -102,7 +107,9 @@ test('Cột theo spec: ô chọn dòng → STT → Mã → Tên → Loại → �
   const at = (needle) => list.indexOf(needle);
   const order = ['colSelect()', 'colStt()', "col('code'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), `thứ tự cột cấu trúc sai: ${JSON.stringify(order)}`);
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'trạng thái «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!list.includes("cellStatus('active')"));
+  assert.match(list, /\{ \.\.\.this\.historyRowAction, out: true \}/, '«Lịch sử» là nút thẳng, không menu «⋮» (S9 2026-12-24)');
   assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}/);
   assert.match(list, /protected override get defaultPageSize\(\): number \{ return SERVICE_PAGE_SIZE; \}/);
   assert.match(model, /export const SERVICE_PAGE_SIZE = 50;/);
@@ -185,7 +192,12 @@ test('Đổi thuế suất / phí hàng loạt: hộp NHẬP → bước kiểm 
   assert.match(rate, /rateValue: \[null, \[Validators\.required, rangeWithMessage\(SERVICE_RATE_MIN, SERVICE_RATE_MAX, rangeKey\)\]\]/);
   assert.match(rate, /this\.close\(\{ value \}\)/);
   assert.ok(!/g-dialog-footer/.test(rateHtml), 'hộp nhập KHÔNG lưu gì — footer lưu sẽ toast «đã lưu» sai nghĩa');
-  assert.match(rateHtml, /\[disabled\]="!canContinue"/);
+  // S5b 2026-12-24: «Tiếp tục» KHÔNG xám theo lỗi nhập; bấm khi chưa hợp lệ ⇒ hiện lỗi dưới ô + nhảy tới ô (focusFirstInvalid của lõi)
+  assert.ok(!/\[disabled\]/.test(rateHtml), 'nút «Tiếp tục» không bị khoá theo giá trị');
+  assert.match(rateHtml, /<g-button [^>]*\(click\)="confirm\(\)"/);
+  assert.match(rate, /if \(value === null \|\| this\.form\.invalid\) \{ void this\.revealErrors\(\); return; \}/);
+  assert.match(bodyOf(rate, 'private async revealErrors\\(\\): Promise<void> \\{', '  '), /this\.form\.markAllAsTouched\(\);[\s\S]*await focusFirstInvalid\(this\.host\.nativeElement/);
+  assert.ok(!/canContinue/.test(rate + rateHtml), 'bỏ getter canContinue (không còn dùng để khoá nút)');
 });
 
 test('Service ↔ BE: route + quyền của BatchSetTaxRate / BatchSetServiceCharge / ChangePricing khớp (ChangePricing riêng), thân mang `value` (BE: ServiceBatchRateRequest.Value), ChangePricing là PUT', (t) => {
@@ -236,7 +248,7 @@ test('M2: «Vào tiền mặt của ca» = bool BẮT BUỘC chọn KHÔNG đi�
   assert.match(edit, /isCash: \[null\]/);
   assert.ok(!/isCash: \[(false|true)/.test(edit), 'isCash KHÔNG được có giá trị đầu true / false (bẫy falsy)');
   assert.match(edit, /\{ id: true, name: this\.translate\.instant\('base\.yes'\) \},\s*\{ id: false, name: this\.translate\.instant\('base\.no'\) \}/);
-  assert.match(editHtml, /<ct-field type="radio" \[options\]="controlOptions\.isCash" \[dataSource\]="yesNoOptions"/);
+  assert.match(editHtml, /<ct-field type="radio" class="g-col-2" \[options\]="controlOptions\.isCash" \[dataSource\]="yesNoOptions"/);
   assert.ok(!/ct-select-for-bool/.test(editHtml));
   assert.ok(!/ct-field type="toggle"[^>]*controlOptions\.isCash/.test(editHtml));
   assert.match(edit, /this\.setRequired\('isCash', this\.showCash\);/);
@@ -256,7 +268,10 @@ test('Dễ nhập (dev 2026-12-09): ô hay nhập đứng đầu đúng thứ t�
 });
 
 test('M2: nhóm hiện theo Bản chất bằng @if (không [hidden]); Kho xuất chỉ khi «Theo từng sản phẩm»; hai ngày chỉ khi Discount; bắt buộc có điều kiện được GỠ khi ẩn (setRequired) rồi dựng lại controlOptions', () => {
-  assert.match(editHtml, /@if \(isRevenue\) \{\s*<div class="g-form-row g-form-row--4">\s*<ct-field type="select" \[options\]="controlOptions\.unitId"/);
+  assert.match(editHtml, /@if \(isRevenue\) \{\s*<ct-field type="select" \[options\]="controlOptions\.unitId"/);
+  // Luật 8 (2026-12-24): MỘT lưới 4 cột cho mọi hàng — không còn hàng chia 2 / 3 khác nhau
+  assert.ok(!/g-form-row--(2|3)\b/.test(editHtml) && !/class="g-form-row"/.test(editHtml), 'mọi hàng của hộp Thêm / Sửa dịch vụ dùng g-form-row--4');
+  assert.match(editHtml, /<ct-textbox class="g-col-2" \[options\]="controlOptions\.name"/);
   assert.match(editHtml, /@if \(isPayment\) \{\s*<section class="g-fg">/);
   assert.match(editHtml, /@if \(showWarehouse\)/);
   assert.match(editHtml, /@if \(showValidity\) \{\s*<ct-field type="date" \[options\]="controlOptions\.validFrom"/);

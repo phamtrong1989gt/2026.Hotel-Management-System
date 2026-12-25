@@ -10,7 +10,8 @@
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'service.sectionMain' | translate }}</span></h3>
-      <div class="g-form-row g-form-row--3">
+      <!-- LƯỚI 4 CỘT cho MỌI hàng của hộp (dev 2026-12-24 chốt review UX luật 8): Loại cả hàng · Mã 1 + Tên 2 + Đơn vị 1 · Giá · Thuế · Phí mỗi ô 1 — mép ô thẳng cột từ trên xuống; ô dài dùng g-col-2. -->
+      <div class="g-form-row g-form-row--4">
         @if (isCreate) {
           <ct-select-for-api class="g-col-full" [dataSource]="serviceTypeApiUrl" valueField="id" nameField="displayName" label="service.serviceTypeId" placeholder="service.serviceTypePlaceholder" placeholderLabel="service.serviceTypeSearch"
                              [required]="true" [filteredOptions]="typeOptions$" [selectedValue]="form.get('serviceTypeId')?.value" [errorText]="serviceTypeError" (valueChange)="onTypePicked($event)" />
@@ -19,10 +20,12 @@
         }
         <ct-textbox [options]="controlOptions.code" [prefixIcon]="isCreate ? 'tag' : 'lock'" />
         <ct-textbox class="g-col-2" [options]="controlOptions.name" prefixIcon="label" />
+        @if (isRevenue) {
+          <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitLoadFailed ? ('service.note.unitsFailed' | translate) : ''" noteMode="warn" />
+        }
       </div>
       @if (isRevenue) {
         <div class="g-form-row g-form-row--4">
-          <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitLoadFailed ? ('service.note.unitsFailed' | translate) : ''" noteMode="warn" />
           <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="0" prefixIcon="payments" />
           <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="2" currency="%" prefixIcon="percent" />
           <ct-field type="money" [options]="controlOptions.serviceCharge" [maxDecimals]="2" currency="%" prefixIcon="room_service" />
@@ -45,12 +48,12 @@
     @if (isPayment) {
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'service.sectionPayment' | translate }}</span></h3>
-        <div class="g-form-row">
+        <div class="g-form-row g-form-row--4">
           @if (showCash) {
-            <ct-field type="radio" [options]="controlOptions.isCash" [dataSource]="yesNoOptions" />
+            <ct-field type="radio" class="g-col-2" [options]="controlOptions.isCash" [dataSource]="yesNoOptions" />
           }
           @if (showPaymentRef) {
-            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.requirePaymentRef" /></div>
+            <div class="ct-toggle-field g-col-2"><ct-field type="toggle" [options]="controlOptions.requirePaymentRef" /></div>
           }
         </div>
       </section>
@@ -60,19 +63,19 @@
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'service.sectionOther' | translate }}</span></h3>
         @if (isRevenue) {
-          <div class="g-form-row">
-            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isNET" /></div>
-            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isAllowEditPrice" /></div>
+          <div class="g-form-row g-form-row--4">
+            <div class="ct-toggle-field g-col-2"><ct-field type="toggle" [options]="controlOptions.isNET" /></div>
+            <div class="ct-toggle-field g-col-2"><ct-field type="toggle" [options]="controlOptions.isAllowEditPrice" /></div>
           </div>
-          <div class="g-form-row g-form-row--3">
+          <div class="g-form-row g-form-row--4">
             <ct-field type="radio" class="g-col-2" [options]="controlOptions.billType" [dataSource]="billTypeOptions" />
             @if (showWarehouse) {
-              <ct-select-for-api [dataSource]="warehouseApiUrl" valueField="id" nameField="displayName" label="service.warehouseId" placeholder="service.warehouseDefault" placeholderLabel="service.warehouseSearch" [labelTooltip]="'service.note.warehouse' | translate"
+              <ct-select-for-api class="g-col-2" [dataSource]="warehouseApiUrl" valueField="id" nameField="displayName" label="service.warehouseId" placeholder="service.warehouseDefault" placeholderLabel="service.warehouseSearch" [labelTooltip]="'service.note.warehouse' | translate"
                                  [filteredOptions]="warehouseOptions$" [selectedValue]="form.get('warehouseId')?.value" [selectedLabel]="data?.dto?.warehouseName" [errorText]="warehouseError" (valueChange)="onWarehousePicked($event)" />
             }
           </div>
         }
-        <div class="g-form-row">
+        <div class="g-form-row g-form-row--4">
           @if (isRevenue) {
             <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isDiscountTrans" [note]="showValidity ? ('service.note.discountLock' | translate) : ''" noteMode="float" /></div>
           }

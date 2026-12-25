@@ -471,3 +471,11 @@ export function withRowLabels(rows: ServiceDTO[], warn: WarnTexts, billTypes: re
   }
   return rows;
 }
+
+/** Trần số mục máy chủ trả cho ô lọc Loại dịch vụ (BE ServiceService.MaxLookupItems = 50). */
+export const SERVICE_TYPE_LOOKUP_CAP = 50;
+
+/** Danh sách tra cứu có thể đã bị máy chủ cắt không? Đầy cỡ trần (`count >= cap`) ⇒ không chắc đã đủ ⇒ ô lọc giữ lối tìm theo chữ (select-api). Tham số: `count` số mục nhận được; `cap` trần. Trả về: true khi có thể bị cắt. */
+export function lookupMayBeTruncated(count: number, cap: number): boolean {
+  return count >= cap;
+}

@@ -51,7 +51,7 @@
       "title": "Could not load the service list",
       "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
     },
-    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it. Stop using it instead of deleting.",
     "bulkActivate": "Set In use",
     "bulkDeactivate": "Set Not in use",
     "bulkSetTaxRate": "Change tax rate",

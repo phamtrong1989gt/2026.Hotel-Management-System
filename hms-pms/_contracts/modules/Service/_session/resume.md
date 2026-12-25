@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (SPEC) · `fp` = `61150adf4c29decd`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `4578b06755e18d0b`
 - Đã sinh: spec 4 tệp + PRD · BE: Domain 6 mới (+ sửa `Service.cs`) · Persistence 15 mới (+ sửa 3) · Application 34 · Controllers 2 · `Export/Service/export.json` · script SSO 1 · test 13 tệp (11 lớp) / 85 ca (thư mục Service) (đo bằng lệnh, xem `gen-module.state.md`)
 - Sửa 2026-12-03 (A-142, review danh mục đợt 2 — dev chốt theo đề xuất): khoá lạc quan Sửa + Đổi giá (`ExpectedUpdatedDate`, token `UpdatedDate`, `Next`) · Sửa nạp + chốt KEY_ATTRIBUTE_LOCKED / BILL_TYPE_LOCKED / BOUND_TO_CONFIG trong Serializable · Xoá đơn Serializable · 5 lô `MapFailure` + `Next(ctx.Now)`, Xoá lô `ValidateInTransaction` · Đặt Sử dụng đọc lại loại cha / kho trong PerRow · FE `hotelTurn` / `sameTurn` (cả Đổi thuế / phí qua 2 lần chờ) / `hotelChanged` / `withEditStamp` · cột Trạng thái bỏ width tay · test bind «?unitIds=1,2» (decisions #24–#28)
 - Drift OPEN: 0
@@ -28,6 +28,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): ô lọc Loại dịch vụ nạp sẵn, lưới 4 cột ở hộp Sửa, hộp đổi thuế hàng loạt không xám nút, pill, chặn xoá nêu bảng. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối script trên SSO dev (thu RoleDetail + xoá RoleAction Detail), khởi động lại API SSO.
 - Review độc lập lượt A-145 rồi điều phối ghi dòng `history`; dev xem màn thật (Sửa / Đổi giá hai tab, đổi khách sạn khi hộp mở, Đổi thuế hàng loạt).
 - Nợ còn: [backlog.md](backlog.md) (Serializable thật trên SQL Server, CHECK 48 advancedExclude, guard Edit null ở tầng dịch vụ).

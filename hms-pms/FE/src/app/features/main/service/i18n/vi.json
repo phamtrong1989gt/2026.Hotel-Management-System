@@ -46,19 +46,19 @@
     "emptyHint": "Thêm các dịch vụ của khách sạn: tiền phòng, dịch vụ khách dùng và các phương thức thanh toán.",
     "emptyFiltered": "Không có dịch vụ nào khớp bộ lọc.",
     "emptyAdd": "Thêm dịch vụ",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách dịch vụ",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
     "bulkSetTaxRate": "Đổi thuế suất",
     "bulkSetServiceCharge": "Đổi phí dịch vụ",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các dịch vụ đã chọn",
-    "bulkDeleteMessage": "Xóa các dịch vụ đã chọn? Dịch vụ đã có giao dịch, phiếu thu đối tác hoặc đang gán cấu hình sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các dịch vụ đã chọn",
+    "bulkDeleteMessage": "Xoá các dịch vụ đã chọn? Dịch vụ đã có giao dịch, phiếu thu đối tác hoặc đang gán cấu hình sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "rowChangePricing": "Đổi giá, thuế, phí",
     "pill": {
       "discount": "Giao dịch Discount",
@@ -108,7 +108,7 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa dịch vụ '{{code}}'? Dịch vụ chưa có giao dịch, phiếu thu đối tác hay cấu hình nào; xóa xong mã và tên dùng lại được."
+        "message": "Xoá dịch vụ '{{code}}'? Dịch vụ chưa có giao dịch, phiếu thu đối tác hay cấu hình nào; xoá xong mã và tên dùng lại được."
       },
       "deactivate": {
         "title": "Ngừng sử dụng dịch vụ '{{name}}'?",
@@ -142,7 +142,7 @@
         "message": "Đổi giá, thuế, phí của dịch vụ '{{name}}':",
         "footer": "Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
         "ok": "Xác nhận",
-        "cancel": "Hủy"
+        "cancel": "Huỷ"
       },
       "rateBulk": {
         "title": {
@@ -160,10 +160,10 @@
         "unchanged": "{{n}} dịch vụ đã là {{value}}% nên giữ nguyên.",
         "footer": "Giá trị mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
         "ok": "Xác nhận",
-        "cancel": "Hủy"
+        "cancel": "Huỷ"
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các dịch vụ của khách sạn đang làm việc: dịch vụ doanh thu (tiền phòng, dịch vụ khách dùng — có giá, thuế suất, phí dịch vụ) và phương thức thanh toán (tiền mặt, chuyển khoản, đặt cọc, hoàn tiền, ghi công nợ).\nTìm theo loại dịch vụ, mã, tên, đơn vị hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Cột còn lại (cách ghi bill, kho xuất, hiệu lực…) bật ở «cấu hình cột».\nGiá, thuế, phí không sửa trong hộp Sửa: dùng nút «Đổi giá, thuế, phí» ở dòng (quyền riêng) — mỗi lần đổi đều hỏi xác nhận và ghi nhật ký. Chọn các dòng để đổi thuế suất hoặc phí dịch vụ hàng loạt (chỉ dịch vụ doanh thu).\nDịch vụ đang gán cho cấu hình không ngừng sử dụng hay xóa được; dịch vụ đã có giao dịch hoặc phiếu thu đối tác thì chỉ ngừng sử dụng (có xác nhận), không xóa được."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các dịch vụ của khách sạn đang làm việc: dịch vụ doanh thu (tiền phòng, dịch vụ khách dùng — có giá, thuế suất, phí dịch vụ) và phương thức thanh toán (tiền mặt, chuyển khoản, đặt cọc, hoàn tiền, ghi công nợ).\nTìm theo loại dịch vụ, mã, tên, đơn vị hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Cột còn lại (cách ghi bill, kho xuất, hiệu lực…) bật ở «cấu hình cột».\nGiá, thuế, phí không sửa trong hộp Sửa: dùng nút «Đổi giá, thuế, phí» ở dòng (quyền riêng) — mỗi lần đổi đều hỏi xác nhận và ghi nhật ký. Chọn các dòng để đổi thuế suất hoặc phí dịch vụ hàng loạt (chỉ dịch vụ doanh thu).\nDịch vụ đang gán cho cấu hình không ngừng sử dụng hay xoá được; dịch vụ đã có giao dịch hoặc phiếu thu đối tác thì chỉ ngừng sử dụng (có xác nhận), không xoá được."
   }
 }
