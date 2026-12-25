@@ -1,5 +1,5 @@
 <!-- detail/room-plan-room-detail.component.html — M3 «Chi tiết phòng» (dialog-xl; F-05-02 M2; ui-design.md mục 11): đầu hộp (tiêu đề · pill · MỘT nút qua [actions]) · thân `app-rd-body` · chân CHỈ «Đóng».
-     KHÔNG nút Khoá / Mở khoá (R-05-02-28). -->
+     Nút Khoá / Mở khoá KHÔNG xử lý tại hộp này (R-05-02-28): [actions] có thêm MỘT nút «Khoá phòng…» / «Mở khoá…» chỉ MỞ hộp khoá của RoomBlock (dev 2026-12-24 chốt D6b). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="meeting_room" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)">
   @if (room; as r) {
     <app-rd-head-chips title-suffix [room]="r" />

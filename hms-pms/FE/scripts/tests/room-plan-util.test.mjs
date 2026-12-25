@@ -241,7 +241,10 @@ test('Hiển thị: Chưa gán «n + mg», trang phân trang, nhóm khu, nhãn t
   assert.equal(zones.length, 2);
   assert.equal(zones[0].roomCount, 15);
   assert.equal(mod.barLabel(bar({ bookingName: 'Đoàn VN' }), 'group'), 'Đoàn VN');
-  assert.equal(mod.barLabel(bar(), 'group'), 'Khách lẻ');
+  // dev 2026-12-24 chốt review UX D6a: Theo đoàn = tên đặt phòng → tên người đặt → tên đối tác → mã đặt phòng.
+  assert.equal(mod.barLabel(bar(), 'group'), 'A');
+  assert.equal(mod.barLabel(bar({ ordererFullName: '  ' }), 'group'), 'Khách lẻ');
+  assert.equal(mod.barLabel(bar({ ordererFullName: null, partnerName: null }), 'group'), 'BK-1');
   assert.equal(mod.barLabel(bar({ bookingName: 'Đoàn VN' }), 'status'), 'BK-1');
   assert.equal(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => `${mod.displayTone(v).tone}/${mod.displayTone(v).icon}`)).size, 9, 'chín trạng thái phân biệt được (không chỉ bằng màu)');
 });

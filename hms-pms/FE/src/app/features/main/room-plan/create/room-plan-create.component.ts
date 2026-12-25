@@ -137,8 +137,6 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   private stayPending = false;
   private roomsDropped = false;
   private readonly openedDepartment: number;
-  readonly rentalOptions = [{ id: RENTAL.Day, name: '' }, { id: RENTAL.Hour, name: '' }];
-  readonly rentalIcons: Record<number, string> = { [RENTAL.Day]: 'calendar_month', [RENTAL.Hour]: 'schedule' };
   minCheckIn: Date | undefined;
   minCheckOut: Date | undefined;
   groupOptions: { id: number; name: string }[] = [];
@@ -188,6 +186,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     this.stdNoteSlot = !!data.stay && !!storedStay(data.stay, RENTAL.Day, null, null)?.changed;
     this.form = this.fb.group({
       rentalType: [data.stay?.rentalType ?? RENTAL.Day],
+      rentalHour: [data.stay?.rentalType === RENTAL.Hour],   // công tắc «Thuê theo giờ» (D10, 2026-12-24): ô thật của form (lỗi máy chủ / viền đỏ do lõi); giá trị gửi đi vẫn là rentalType 0 / 1
       stayFrom: [null, [Validators.required, (c: AbstractControl) => this.checkInPastError(c.value)]],
       stayTo: [null, (c: AbstractControl) => this.checkOutError(c.value)],
       timeIn: [null, Validators.required],
@@ -218,11 +217,11 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   /** Dựng nhãn ô, gắn các lượt nghe (khung ở, nhóm đối tác, người đặt, cọc), rồi nạp ngữ cảnh. */
   ngOnInit(): void {
     this.controlOptions = this.appCommon.getAllControlOptions(this.form, 'reservation.form');
-    this.rentalOptions[0].name = this.translate.instant('reservation.rental.day');
-    this.rentalOptions[1].name = this.translate.instant('reservation.rental.hour');
+    this.controlOptions['rentalHour'].label = 'room-plan.create.rentalHour';   // nhãn riêng của hộp (cùng chữ «Thuê theo giờ» với hộp Thêm mới)
     this.buildColumns();
     const on = (name: string, run: () => void): void => { this.subs.add(this.form.get(name)!.valueChanges.subscribe(() => run())); };
     on('rentalType', () => this.onRentalChanged());
+    on('rentalHour', () => this.onRentalHourToggled());
     on('stayFrom', () => this.onStayFromChanged());
     for (const name of ['stayTo', 'timeIn', 'timeOut', 'stayHours']) on(name, () => this.onStayEdited());
     on('partnerGroupId', () => { this.onGroupChanged(); this.price$.next(); });
@@ -282,10 +281,11 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     if (await this.canCloseDialog()) this.close();
   }
 
-  /** Enter ở một ô nhập một dòng ⇒ «Đặt phòng» (như «Thêm mới»); ô đã tự dùng phím này (chọn trong danh sách / lịch) thì thôi. */
+  /** Enter ở một ô CHỮ một dòng (Họ tên · Điện thoại · Email · Tên đặt phòng · ghi chú ngắn…) ⇒ «Đặt phòng» (như «Thêm mới»); ô đã tự dùng phím này (chọn trong danh sách / lịch) thì thôi. */
   onEnter(event: Event): void {
     const target = event.target as HTMLElement | null;
-    if (event.defaultPrevented || !enterSaves(target?.tagName, !this.busy && this.blockKey === null)) return;
+    const field = target?.closest?.('[data-field]')?.getAttribute('data-field') ?? null;   // chỉ ô CHỮ một dòng của ENTER_SAVE_FIELDS (hộp Thêm mới — dev 2026-12-24, D3); ô số / ngày / tìm giữ nghĩa riêng của Enter
+    if (event.defaultPrevented || !enterSaves(target?.tagName, !this.busy && this.blockKey === null, field)) return;
     event.preventDefault();
     void this.save(false);
   }
@@ -342,6 +342,16 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   /** Đang thuê Theo giờ. */
   get isHour(): boolean { return this.rentalType === RENTAL.Hour; }
 
+  /**
+   * Công tắc «Thuê theo giờ» (mặc định TẮT = Theo ngày; dev 2026-12-24 chốt D10 — thay cụm chọn «Theo ngày / Theo giờ»; cùng cách và cùng tên ô `rentalHour` với hộp Thêm mới): bật ⇒ ô `rentalType` = Theo giờ, tắt ⇒ Theo ngày.
+   * Giá trị gửi lên vẫn 0 / 1. Tác dụng phụ: đặt `rentalType` (phát `valueChanges` ⇒ `onRentalChanged`).
+   */
+  private onRentalHourToggled(): void {
+    const next = this.form.get('rentalHour')?.value === true ? RENTAL.Hour : RENTAL.Day;
+    const control = this.form.get('rentalType');
+    if (control && control.value !== next) control.setValue(next);
+  }
+
   /** Mốc nhận / trả 'yyyy-MM-ddTHH:mm' ghép từ các ô (cùng cách «Thêm mới» — `composeStay`). */
   private stay(): { checkIn: string | null; checkOut: string | null } {
     const v = this.form.getRawValue();
@@ -362,6 +372,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
 
   /** Đổi loại thuê ⇒ điền lại khung mặc định, bỏ giá tay khi Theo giờ (R-05-04-19), đổi tiêu đề cột giá, kiểm lại phòng. */
   private onRentalChanged(): void {
+    this.form.get('rentalHour')?.setValue(this.isHour, { emitEvent: false });   // công tắc luôn khớp kiểu thuê (kể cả khi kiểu thuê được đặt từ chỗ khác ngoài công tắc)
     this.applyStay(this.rentalType);
     if (this.isHour) this.rows = this.rows.map((r) => ({ ...r, manual: null, manualError: null }));
     this.buildColumns();

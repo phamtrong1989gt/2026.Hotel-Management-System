@@ -1,6 +1,6 @@
 // detail/rd-body.component.ts — THÂN hộp «Chi tiết phòng» (F-05-02 M2; R-05-02-24, 25, 28, 32): khung CAO CỐ ĐỊNH cho mọi trạng thái (đang tải / lỗi / có dữ liệu / nạp lại) để hộp không nhảy cỡ.
 // Hai cột như hộp Tạo đơn: TRÁI = việc của lễ tân (ngoài tập · khoá phòng · phòng-đơn), PHẢI = thông tin phòng (Vị trí · Buồng phòng). Mỗi cột tự cuộn.
-// CHỈ XEM khoá phòng — không nút Khoá / Mở khoá (R-05-02-28). Chỉ Input / Output, không gọi API.
+// CHỈ XEM khoá phòng — thân hộp không có nút Khoá / Mở khoá; nút «Khoá phòng…» / «Mở khoá…» nằm ở ĐẦU hộp (room-plan-room-detail, R-05-02-28 đổi 2026-12-24). Chỉ Input / Output, không gọi API.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
@@ -70,7 +70,8 @@ export class RdBodyComponent {
     const status = r?.housekeepingStatus ?? 0;
     return {
       ...displayTone(HK_DISPLAY_BASE + status),
-      key: `room-plan.housekeeping.${ROOM_PLAN_HOUSEKEEPING_KEYS[status] ?? 'unknown'}`,
+      // Cùng MỘT tên với ô lưới / chú giải (`room-plan.tile.*`: Bẩn · Đang dọn · Sạch · Đã kiểm · Không làm phiền) — không hai tên cho một trạng thái (dev 2026-12-24 chốt review UX S3).
+      key: ROOM_PLAN_HOUSEKEEPING_KEYS[status] ? `room-plan.tile.${ROOM_PLAN_HOUSEKEEPING_KEYS[status]}` : 'room-plan.housekeeping.unknown',
       updated: displayDateTime(r?.housekeepingUpdatedAt),
       note: r?.housekeepingNote ?? '',
       tags: r?.advancedNoteNames ?? [],

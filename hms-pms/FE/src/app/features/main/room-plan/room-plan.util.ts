@@ -268,10 +268,13 @@ export function cellOf(room: Pick<RoomPlanRoomDTO, 'bars' | 'blockSpans' | 'outO
 }
 
 
-/** Nhãn thanh đơn: Theo đoàn = tên đoàn hoặc đối tác; Theo trạng thái = mã đặt phòng (R-05-01-28, 30). */
+/**
+ * Nhãn thanh đơn: Theo đoàn = tên đặt phòng (đoàn) → tên người đặt → tên đối tác → mã đặt phòng (lễ tân nhận ra khách trước, công ty sau, mã cuối cùng);
+ * Theo trạng thái = mã đặt phòng (R-05-01-28, 30; dev 2026-12-24 chốt review UX D6a). Tooltip của thanh đơn giữ nguyên tám mục.
+ */
 export function barLabel(bar: RoomPlanBarDTO, colorMode: 'group' | 'status'): string {
   if (colorMode === 'status') return bar.bookingReference;
-  return bar.bookingName?.trim() || bar.partnerName?.trim() || bar.bookingReference;
+  return bar.bookingName?.trim() || bar.ordererFullName?.trim() || bar.partnerName?.trim() || bar.bookingReference;
 }
 
 /** Giờ «HH:mm» hợp lệ ⇒ giữ; còn lại ⇒ mặc định. */

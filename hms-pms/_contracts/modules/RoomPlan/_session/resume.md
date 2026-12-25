@@ -18,14 +18,18 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-10 (VIBE) · `fp` = `d6cf977cd97a8514`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `f3a7ecc80d2cbbbc`
 - Đã sinh: spec 6 tệp · BE 37 tệp mới (+3 dòng DI PmsModule; 2026-12-06 thêm `GetSummary.DisplayTotals`) · sso-107 · test BE RoomPlan 68 ca · FE `features/main/room-plan` đã chốt UI + chuyển sang màn thật (test FE room-plan 431 ca (2026-12-09); history dòng VIBE 2026-12-06)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 - VIBE 2026-12-04 (spec + FE, chưa ghi history — điều phối ghi): decisions #11 ĐỔI = đã chốt — giá tay M5 cần `Reservation/SetManualPrice` (máy chủ chặn MANUAL_PRICE_FORBIDDEN; FE ẩn ô khi thiếu quyền, lỗi về ⇒ câu i18n dưới công tắc); test room-plan util + wiring 25 ca.
 
 ## Việc kế tiếp
+- **2026-12-24 (dev «sửa theo mặc định» sau review độc lập, decisions #41; CHƯA commit, CHƯA ghi history — điều phối ghi):** R12-B nút «Khoá phòng…» / «Mở khoá…» ở Chi tiết phòng giữ chỗ, khoá tới khi có dữ liệu · F-05-02 M2 + `ui-design.md` §11 khớp mã. Test `room-plan-ux-fix-20261224.test.mjs` 18 ca đạt, đột biến 3/3 đỏ.
+- **2026-12-24 (dev chốt review UX, decisions #39–#40; CHƯA commit, CHƯA ghi history — điều phối ghi):** hộp Chi tiết có nút «Khoá phòng…» / «Mở khoá…» (R-05-02-28 đổi) · nhãn thanh đơn · hộp Tạo đơn công tắc «Thuê theo giờ» · bỏ mã kỹ thuật ở hộp kết quả lô · số «1.000». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi; CÒN: dev xem màn thật (backlog) · rà độc lập · ghi history.
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IRoomPlanService.GetSummary (Counts, gồm UrgentClean) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
+- **2026-12-10 (dev, 0b #26, decisions #38; CHƯA commit, CHỜ dev xem):** chế độ gọn bỏ bước bắt chọn khu / tầng. Đã sửa FE + test + screens.yaml + F-05-02. Còn: ghi history.
+- **2026-12-10 (dev «loading mượt hơn», decisions #37 · A-167; CHƯA commit, CHỜ dev xem):** vào lại sơ đồ vẽ ngay bản lần trước (`room-plan.restore.ts` / `.snapshot.ts`) + mọi hộp thoại ẩn tới khi nạp xong (≤ 400 ms). test room-plan + hộp 459 ca đạt, ngc 0. CÒN: dev xem màn thật · rà độc lập · ghi history.
 - (2026-12-10, từ Reservation) `room-plan-create.test.mjs` có thể treo khi chạy gộp — xem [backlog.md](backlog.md) mục cuối.
 - **2026-12-10 (dev #23–#25, ĐÃ commit `be45654`, đã lên origin; dev duyệt giao diện):** Bảng phòng cuộn trong khung ở cả hai chế độ · Chế độ gọn mọi tầng cùng bộ cột cố định · hai hộp Tạo đơn: hàng đối tác 2 ô. Còn: ui-snap chưa đăng nhập được (cần tài khoản thử mới); test `room-plan-create` thỉnh thoảng treo khi chạy chung (backlog).
 - **2026-12-10 (dev #22, ui-design 0b / mục 11.4; ĐÃ commit `44ceb6e`, đã lên origin):** hộp Chi tiết phòng — ba thẻ (đơn · Khoá phòng · Vị trí) từ `ct-info table bordered` sang `inline` (hết bảng viền lồng thẻ viền); thẻ Buồng phòng GIỮ dựng tay (cần lõi: giữ xuống dòng + chip xuống dòng — backlog). Rà độc lập PASS-WITH-WARN. **DEV xem trên màn thật** (ui-snap không đăng nhập được — cần tài khoản thử mới); `labelWidth` khoá 136px + chiều cao là ước tính; chờ dev quyết dòng «Lý do» khoá cho trọn hàng (backlog).

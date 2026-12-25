@@ -18,7 +18,6 @@ export class RoomPlanSearch {
     const kw = String(h.form.get('keyword')?.value ?? '').trim();
     st.keywordNote = null;
     if (!kw) { st.clearSearch(); return; }
-    if (kw.length > 50) { st.keywordNote = 'room-plan.err.keywordLong'; return; }
     const seq = ++st.searchSeq;
     st.waitingFind = null;
     const dept = h.roleContext.currentDepartment;

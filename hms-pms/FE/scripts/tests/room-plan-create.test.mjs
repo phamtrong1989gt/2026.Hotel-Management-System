@@ -171,10 +171,14 @@ test('RPC-10 CheckRooms lỗi mạng ⇒ khung lỗi có «Thử lại», khoá 
   assert.deepEqual([comp.checkFailure, comp.blockKey], [null, null]);
 });
 
+// Enter chỉ lưu ở ô CHỮ một dòng của ENTER_SAVE_FIELDS (hộp Thêm mới — dev 2026-12-24, D3): ô nhận phím cho biết mình qua `data-field` của phần tử bao.
+const inField = (tagName, field) => ({ tagName, closest: () => ({ getAttribute: () => field }) });
 for (const [where, event, sends] of [
-  ['ở ô một dòng', { target: { tagName: 'INPUT' } }, 1],
-  ['ở ô ghi chú', { target: { tagName: 'TEXTAREA' } }, 0],
-  ['đã được danh sách / lịch dùng', { target: { tagName: 'INPUT' }, defaultPrevented: true }, 0],
+  ['ở ô chữ một dòng (Họ tên)', { target: inField('INPUT', 'ordererFullName') }, 1],
+  ['ở ô số (Số giờ)', { target: inField('INPUT', 'stayHours') }, 0],
+  ['ở ô không rõ là ô nào', { target: { tagName: 'INPUT' } }, 0],
+  ['ở ô ghi chú', { target: inField('TEXTAREA', 'note') }, 0],
+  ['đã được danh sách / lịch dùng', { target: inField('INPUT', 'ordererFullName'), defaultPrevented: true }, 0],
 ]) {
   test(`RPC-11 Enter ${where} ⇒ ${sends ? 'đặt phòng' : 'không đặt'}`, async () => {
     const { comp, w } = openCreate();

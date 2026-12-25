@@ -263,7 +263,7 @@ function boardScope(compact, over = {}) {
     group: { key: 'f1', rooms: list, total: 60, loading: false, error: '' }, tiles: list.map(tile),
   };
   return {
-    loading: false, needFloor: false, compact, rows: [row], skeletonRows: [], skeletonTiles: [], emptyKey: '', batchBusy: false, selected: new Set(), highlightRoomId: null,
+    loading: false, compact, rows: [row], skeletonRows: [], skeletonTiles: [], emptyKey: '', batchBusy: false, selected: new Set(), highlightRoomId: null,
     hkAllowed: true, hkPendingIds: new Set(), pickState: () => 'none', compactLockText: () => '', compactStatus: () => ({}), compactHk: () => '', compactNote: () => '',
     isOut: () => false, trackRoom: () => 0, ...over,
   };
@@ -449,7 +449,7 @@ test('RP2-09b «Chọn tất cả» nói số phòng bị bỏ', () => {
   const w = world({ rooms: [room(101), room(102, { status: 3, displayStatus: 0 })] }).start();
   w.picker.selectAllByFilter();
   assert.deepEqual(pickedIds(w), [101]);
-  assert.ok(w.snacks.some((s) => s.title.includes('"n":1') && s.title.includes('"m":1')), JSON.stringify(w.snacks));
+  assert.ok(w.snacks.some((s) => s.title.includes('"n":"1"') && s.title.includes('"m":"1"')), JSON.stringify(w.snacks));   // số trong câu qua sentenceNumber (chuỗi «1», «1.000») — dev 2026-12-24 S2
   w.dispose();
 });
 
@@ -1668,7 +1668,7 @@ test('RPHK-28 dòng lô ERR-ROW: câu «lỗi khi xử lý, thử lại được
   for (const lang of ['vi', 'en']) {
     const hk = JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'))['room-plan'].hk;
     const theirs = JSON.parse(readFileSync(join(DIR, '..', 'housekeeping', 'i18n', `${lang}.json`), 'utf8')).housekeeping;
-    const sentence = JSON.stringify(theirs).match(/"ERR-ROW":"ERR-ROW — ([^"]+)"/)?.[1];
+    const sentence = JSON.stringify(theirs).match(/"ERR-ROW":"(?:ERR-ROW — )?([^"]+)"/)?.[1];
     assert.equal(hk.result.err['ERR-ROW']?.toLowerCase(), sentence?.toLowerCase(), lang);
     assert.notEqual(hk.result.err['ERR-ROW'], hk.result.err['ERR-BUSY']);
   }
@@ -1755,5 +1755,16 @@ test('RPHK-33 ô ghi chú KHÔNG mang `maxlength` native: trình duyệt sẽ c�
   const w = dialogWorld();
   const d = openHkDialog(w, 101);
   assert.equal(d.comp.noteOptions.maxLength, undefined);
+  w.dispose();
+});
+
+test('0b #26 chế độ gọn, ô «Tầng» = «Tất cả» (chưa chọn gì) ⇒ vẫn «Chọn tất cả theo bộ lọc» được, không đòi chọn tầng', () => {
+  const w = world({ view: 'board' }).start();
+  w.host.form.patchValue({ compact: true });
+  w.picker.selectAllByFilter();
+  assert.equal(w.st.selected.size, w.st.allRooms().length);
+  assert.ok(w.st.selected.size > 0);
+  assert.ok(!w.snacks.some((s) => s.title.includes('pickFloor')));
+  assert.doesNotMatch(source('parts/room-plan-board.component.html'), /needFloor|compact\.pickFloor/);
   w.dispose();
 });

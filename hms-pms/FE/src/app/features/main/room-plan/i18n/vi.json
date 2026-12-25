@@ -50,7 +50,7 @@
     },
     "prev": "Lùi một khoảng xem",
     "next": "Tiến một khoảng xem",
-    "clearFilter": "Xóa lọc",
+    "clearFilter": "Xoá lọc",
     "findRoom": "Tìm phòng",
     "hitsLabel": "Kết quả tìm phòng",
     "noMatch": "Không có phòng khớp",
@@ -93,7 +93,6 @@
     "err": {
       "bookingRefShort": "Mã đặt phòng cần ít nhất 2 ký tự",
       "bookingRefLong": "Mã đặt phòng tối đa 20 ký tự",
-      "keywordLong": "Nhập từ 1 đến 50 ký tự của mã phòng",
       "cellNotBookable": "Phòng {{room}} không thể đặt trong khoảng ngày đã chọn",
       "roomLimit": "Một đơn tối đa {{max}} phòng. Hãy tạo thêm đơn cho các phòng còn lại.",
       "hourBusy": "Phòng {{room}}: giờ này đã có đơn hoặc bị khoá"
@@ -142,11 +141,6 @@
     "decidingPartnerName": "Đối tác",
     "decidingOrdererName": "Người đặt",
     "housekeeping": {
-      "dirty": "Bẩn",
-      "cleaning": "Đang dọn",
-      "clean": "Đã dọn",
-      "inspected": "Đã kiểm tra",
-      "doNotDisturb": "Không làm phiền",
       "unknown": "Không rõ"
     },
     "blockType": {
@@ -158,11 +152,11 @@
       "nonHotelZone": "Phòng thuộc khu vực không cho thuê, cần xếp lại"
     },
     "rrStatus": {
-      "noShow": "Không đến",
-      "booked": "Đã đặt",
-      "cancel": "Đã hủy",
-      "checkin": "Đang ở",
-      "checkout": "Đã trả"
+      "noShow": "No-show",
+      "booked": "Booked",
+      "cancel": "Cancelled",
+      "checkin": "In-house",
+      "checkout": "Checked out"
     },
     "bar": {
       "bookingReference": "Mã đặt phòng",
@@ -189,6 +183,8 @@
       "title": "Phòng {{code}} · {{type}}",
       "loadError": "Không tải được chi tiết phòng",
       "changeHousekeeping": "Đổi trạng thái buồng phòng",
+      "lockRoom": "Khoá phòng…",
+      "unlockRoom": "Mở khoá…",
       "location": "Vị trí",
       "housekeeping": "Buồng phòng",
       "guests": "Khách trong phòng",
@@ -205,6 +201,7 @@
       "blockPlannedEnd": "Ngày dự kiến kết thúc"
     },
     "create": {
+      "rentalHour": "Thuê theo giờ",
       "dropRoom": "Bỏ phòng {{room}}",
       "checking": "Đang kiểm phòng…",
       "manualForbidden": "Bạn không có quyền nhập giá tay. Bỏ giá tay ở từng phòng (nút sửa giá) để dùng giá theo bảng giá rồi đặt phòng lại, hoặc nhờ người có quyền «Nhập giá tay».",
@@ -350,9 +347,9 @@
         "message": "{{apply}} phòng sẽ đổi sang «{{status}}»; {{skip}} phòng đã ở trạng thái này sẽ được bỏ qua.",
         "skipItem": "{{room}} (đã đúng — bỏ qua)",
         "ok": "Đặt sang {{status}}",
-        "cancel": "Hủy",
+        "cancel": "Huỷ",
         "resumeTitle": "Tiếp tục đặt {{n}} phòng sang {{status}}?",
-        "resumeMessage": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}; {{n}} dòng «Chưa xử lý (ERR-DAY)» sẽ chạy tiếp với ngày mới; dòng đã có kết quả không chạy lại.",
+        "resumeMessage": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}; {{n}} dòng «Chưa xử lý» sẽ chạy tiếp với ngày mới; dòng đã có kết quả không chạy lại.",
         "resumeOk": "Tiếp tục"
       },
       "result": {
@@ -391,7 +388,7 @@
           "errorLater": "{{n}} phòng lỗi thử lại được sau khi chạy hết lô.",
           "inactive": "Phòng đã ngừng sử dụng nên được bỏ qua.",
           "same": "{{n}} phòng đã ở trạng thái này từ trước nên được bỏ qua.",
-          "keepRunning": "Đóng hộp được — lô vẫn chạy tiếp ở máy chủ.",
+          "keepRunning": "Đóng hộp được — lô vẫn chạy tiếp.",
           "missing": "Phòng không còn nên được bỏ qua."
         },
         "copy": "Sao chép danh sách lỗi",
@@ -413,7 +410,7 @@
         "retry": "Thử lại dòng lỗi ({{n}})",
         "retryFailed": "Chưa nhận được kết quả thử lại — có thể một số phòng đã đổi, kiểm lại trước khi bấm tiếp",
         "tableLabel": "Kết quả từng phòng",
-        "pending": "Chưa xử lý (ERR-DAY)",
+        "pending": "Chưa xử lý",
         "changed": "Đã đổi sau đó",
         "totalChanged": "Đã đổi sau đó {{n}}",
         "totalPending": "Chưa xử lý {{n}}",
@@ -426,6 +423,8 @@
       },
       "dialog": {
         "title": "Cập nhật buồng phòng",
+        "history": "Lịch sử",
+        "historyTip": "Nhật ký hành động của bản ghi này",
         "roomTitle": "Phòng {{code}}",
         "status": "Trạng thái buồng phòng",
         "note": "Ghi chú buồng phòng",
@@ -467,9 +466,6 @@
       "partnerName": "Nguồn khách hàng",
       "arrive": "Ngày đến",
       "leave": "Ngày đi"
-    },
-    "compact": {
-      "pickFloor": "Chọn khu hoặc tầng để xem danh sách gọn"
     },
     "legendKeysCal": "Phím: ← ↑ → ↓ đi giữa các ngày trống · Enter / Space chọn ngày · Home / End đầu / cuối dòng · PageUp / PageDown ± 10 phòng · Tab ra khỏi lưới",
     "legendKeysBoard": "Phím trên ô phòng: Enter mở chi tiết · Space chọn nhiều phòng · B mở menu buồng phòng"

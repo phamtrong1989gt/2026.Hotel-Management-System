@@ -38,6 +38,10 @@
 | 23 | Tab «Bảng phòng» PHẢI DÙNG SCROLL, cả HAI chế độ (thẻ ô phòng và «Chế độ gọn») — hàng tiêu đề / công cụ / chip lọc đứng yên, chỉ phần danh sách tầng cuộn trong khung («Tab bảng phòng phải dùng scroll, cả 2 chế độ»; ảnh màn thật Chế độ gọn, 4+ tầng: cả TRANG cuộn dài, hàng lọc trôi mất khi xuống tầng 4) | dev 2026-12-10, màn thật | xếp loại CHI TIẾT (không đổi khối / cột / thứ tự; Lịch đã có MỘT vùng cuộn — mục 3) ⇒ sửa thẳng: Bảng phòng dùng cùng chuỗi lấp khung nhìn `.fix-page--fill` của lõi, thân Bảng phòng là vùng cuộn (một vùng cho cả hai chế độ); ĐÃ SỬA 2026-12-10 — `fix-page--fill` cho cả hai chế độ xem, host `room-plan-board` là vùng cuộn dọc, khung có sàn 20rem + `.rp-page` cuộn dự phòng ở màn rất thấp, đệm đáy khi đang chọn phòng; dev duyệt giao diện 2026-12-10 («về mặt giao diện oke rồi») |
 | 24 | Bảng phòng, Chế độ gọn: các cột KHÔNG đều nhau giữa các tầng — «các cột ko thấy đều, theo tôi cố định các cột dễ biết size» (ảnh màn thật sau khi có vùng cuộn: Tầng 1 có cột «Ghi chú» nên «Phòng / Loại phòng / Trạng thái / Buồng phòng» nằm lệch trái, Tầng 2–4 không có cột ấy nên các cột giãn rộng và nằm lệch phải so với Tầng 1; cột «Phòng» của Tầng 1 canh trái, Tầng 2–4 canh giữa) | dev 2026-12-10, màn thật | xếp loại CHI TIẾT (độ rộng cột / căn chỉnh) ⇒ sửa thẳng: MỌI tầng cùng MỘT bộ cột (luôn có «Ghi chú», đổi lệnh «ẩn cột khi tầng không có» của 2.3 / ui-review R-21) với độ rộng CỐ ĐỊNH khai sẵn, canh lề cùng một kiểu — các tầng thẳng cột với nhau; ĐÃ SỬA 2026-12-10 (mọi tầng cùng bộ cột; «Ghi chú» nhận phần còn lại: ước tính ≈ 98px ở 1366, ≈ 28px ở 1280, hẹp hơn thì bảng cuộn ngang trong từng tầng) — dev duyệt giao diện 2026-12-10 («về mặt giao diện oke rồi») |
 | 25 | Hộp «Tạo đơn đặt phòng» ở CẢ HAI nơi (màn Đặt phòng và Sơ đồ phòng): ô quá hẹp nên tên đơn vị trong ô khó đọc — «input đặt bé quá dẫn đến tên đơn vị các input nó nhỏ quá khó nhìn», «ở form đặt phòng của 2 chỗ» (ảnh khoanh «Đối tác» và «Nguồn đặt phòng») | dev 2026-12-10, màn thật | xếp loại CHI TIẾT (bề rộng ô) ⇒ sửa thẳng: khối «Đối tác và nguồn đặt» từ BỐN ô một hàng sang HAI ô một hàng (Nhóm đối tác · Đối tác / Nguồn đặt phòng · Mã OTA), mỗi ô rộng khoảng gấp đôi; chiều cao tối thiểu hộp màn Đặt phòng 39,25 → 43rem; ĐÃ SỬA 2026-12-10 — dev duyệt giao diện 2026-12-10 |
+| 26 | Chế độ gọn: chưa chọn tầng nào (ý «mọi tầng») mà màn đòi «Chọn khu hoặc tầng» — «chọn tất cả tầng mà sao báo phải chọn tầng làm gì» | dev 2026-12-10, màn thật | xếp loại CHI TIẾT (bỏ một bước chặn) ⇒ sửa thẳng: chế độ gọn hiện mọi phòng theo bộ lọc; bỏ luôn việc tự điền tầng lần trước khi bật chế độ gọn (thay mặc định Q5); ĐÃ SỬA 2026-12-10 — chờ dev xem trên màn thật |
+| 27 | Chế độ gọn, cột «Đổi nhanh»: «đám button này cảm giác nó bootstrap ko giống material» (ảnh màn thật, khoanh năm nút Bẩn · Dọn · Sạch · Kiểm · KLP) | dev 2026-12-10, màn thật | xếp loại CHI TIẾT (kiểu nút) ⇒ sửa thẳng: nút viên Material 3 không viền, đang hiện = tô nền «tonal», lớp phủ khi rê, gợn sóng khi bấm; giữ năm nút một chạm, không gộp nhóm liền khối; ĐÃ SỬA 2026-12-10 — chờ dev xem trên màn thật |
+
+| 28 | Rà soát UX độc lập (8 vai, 2026-12-24) — nhóm S (phạm luật đã chốt) sửa thẳng, nhóm D (đề xuất) dev «chốt theo mặc định đã viết» | dev 2026-12-24 | xem MỤC 14: S1b / S1e (hộp kết quả lô: bỏ «· ERR-…», «Chưa xử lý», «Lịch sử» vào i18n) · S2 (số «1.000») · S3 (tên trạng thái buồng phòng = họ `tile.*`) · S5 (Tìm phòng ≤ 50 bằng maxLength) · D6a (chữ trên thanh đơn) · D6b (nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp Chi tiết) · D10 (công tắc «Thuê theo giờ») · D11 (GIỮ nhóm nút liền khối ở thanh công cụ); ĐÃ SỬA 2026-12-24 |
 
 ## 0c. Nguồn đã nhìn
 - Ảnh màn thật: `…\20261206-0817\manage-quan-tri-2038-room-plan-{1366,1920}.jpg`, `…-view-board-{1366,1920}.jpg`.
@@ -154,7 +158,7 @@
 └──────────────────────────┘
 ```
 Không vẽ nhãn Ghi chú nâng cao riêng, không có «+n».
-**Chế độ gọn:** mỗi tầng một bảng gọn — ô chọn · mã · loại phòng · trạng thái · buồng phòng · ghi chú (cột LUÔN có ở mọi tầng, kể cả tầng không có ghi chú — mọi tầng thẳng cột, dev 2026-12-10, 0b #24) · năm nút đổi nhanh; «Xem thêm n phòng» dưới bảng; chưa chọn khu / tầng ⇒ «Chọn khu hoặc tầng» (R-05-02-31).
+**Chế độ gọn:** mỗi tầng một bảng gọn — ô chọn · mã · loại phòng · trạng thái · buồng phòng · ghi chú (cột LUÔN có ở mọi tầng, kể cả tầng không có ghi chú — mọi tầng thẳng cột, dev 2026-12-10, 0b #24) · năm nút đổi nhanh; «Xem thêm n phòng» dưới bảng; khu / tầng để trống = hiện mọi tầng (R-05-02-31; dev 2026-12-10, 0b #26).
 
 **Cuộn (dev 2026-12-10, 0b #23):** hàng đầu trang + hai hàng công cụ ĐỨNG YÊN; chỉ phần danh sách tầng cuộn dọc trong khung, cùng một vùng cho thẻ ô phòng và Chế độ gọn (`.fix-page--fill` của lõi như Lịch). Màn rất thấp / phóng to: khung giữ sàn 20rem, trang trong khung cuộn dự phòng.
 
@@ -312,7 +316,7 @@ Kết luận: **THEO #19** = đổi để giống «Thêm mới» · **LỆCH SP
 
 ## 11. M3 «Chi tiết phòng» — dev duyệt bản mẫu «ok làm theo mặc định» và đã dựng màn thật 2026-12-09
 
-> Yêu cầu: §0b #19; dev «ok vẽ đi» 2026-12-09. Chỉ đổi TRÌNH BÀY: dữ liệu = `RoomPlanRoomDetailDTO` hiện có (không trường / API / quyền mới), không nút Khoá / Mở khoá (R-05-02-28), hộp xem không validate.
+> Yêu cầu: §0b #19; dev «ok vẽ đi» 2026-12-09. Chỉ đổi TRÌNH BÀY: dữ liệu = `RoomPlanRoomDetailDTO` hiện có (không trường / API mới), hộp xem không validate. (Lúc duyệt bản mẫu 2026-12-09 hộp KHÔNG có nút Khoá / Mở khoá; dev 2026-12-24 chốt D6b thêm MỘT nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp chỉ MỞ hộp RoomBlock có sẵn, gác theo quyền RoomBlock — xem R-05-02-28, mục 14 D6b; hình dưới là bản 2026-12-09, nút khoá nằm sau nút buồng phòng.)
 > **Đã nhìn:** hộp thật `E:\CongViec\0.Core\.local\ui-snap\rp-r2-m3\`, nền `…\rp-real\board-1366.jpg`, doc-v3 `…\rp-m3-doc\`. **CHƯA chụp bản mẫu** (không đăng nhập bằng ui-snap vào màn app) ⇒ chiều cao dưới đây là tính, chưa đo.
 
 Bản mẫu (`features/sample/room-detail`, route `sample/room-detail`) đã XOÁ sau khi chuyển; bảng dưới giữ làm hồ sơ lúc duyệt (cột «Hộp thật» = hộp TRƯỚC 2026-12-09).
@@ -322,7 +326,7 @@ Bốn bảng xếp dọc một cột: mã đặt phòng, khách, «Mở đơn» 
 
 ### 11.2 Sơ đồ khối (`dialog-xl`; thân cao CỐ ĐỊNH `max(14rem, min(29rem, 100vh − đỉnh − 14rem))`; mỗi cột tự cuộn)
 ```
-[meeting_room] Phòng 201 · Deluxe đôi (Đang ở) (Đến hôm nay)        [Đổi trạng thái buồng phòng]  ✕
+[meeting_room] Phòng 201 · Deluxe đôi (Đang ở) (Đến hôm nay)        [Đổi trạng thái buồng phòng] [Khoá phòng… | Mở khoá…]  ✕
 ── vạch tiến trình (chỉ khi nạp lại; chỗ dành sẵn) ─────────────────────────────────────────────
 (! ngoài tập cho thuê + lý do nút bị khoá — chỉ phòng ngoài tập)   ┌ (o) Vị trí ─────────────────┐
 ┌ (o) Khoá phòng hiệu lực                    [Quá hạn dự kiến] ┐   │ Khu vực    │ …              │
@@ -554,3 +558,22 @@ Lễ tân / buồng phòng vừa đặt nhiều phòng sang một trạng thái,
 
 ### 13.6 Tự kiểm
 §0b #1 (kết luận + phòng chưa đổi đọc trước), #4 (thân cao cố định theo lô, thanh chờ và câu kết luận giữ chỗ), #5 / #16 (đang gửi vẫn giữ bảng), #19, #21 — đạt theo mã và test hành vi chạy mẫu HTML thật (node); CHƯA xem trên trình duyệt (cả #3 ở 1366 / 1920 / điện thoại), chưa chạy với máy chủ thật. Lệch luật lõi: không có. Lõi: `g-bulk-result-dialog` chỉ có thành công / lỗi (UI-05-03-4) nên giữ hộp riêng.
+
+## 14. Rà soát UX độc lập 2026-12-24 — dev chốt THEO MẶC ĐỊNH đã viết (chỉ FE, không đổi nghiệp vụ)
+
+> Nguồn: báo cáo rà UX độc lập 8 cụm (RoomPlan thuộc cụm B cùng RoomBlock, Customer). Nhóm S = phạm luật đã chốt ⇒ sửa; nhóm D = đề xuất, dev nhận mặc định. Test: `room-plan-ux-fix-20261224.test.mjs` (lớp thật + đột biến). CHƯA xem trên trình duyệt.
+
+| Mã | Màn | Đã làm |
+|---|---|---|
+| S1b | Hộp «Kết quả đặt buồng phòng hàng loạt» (§13) | Bỏ «· ERR-…» cạnh lý do (mã lỗi ở `title`, vẫn nằm trong «Sao chép danh sách lỗi»); nhãn «Chưa xử lý (ERR-DAY)» → «Chưa xử lý» (kể cả câu «Tiếp tục») |
+| S1e | Hộp «Cập nhật buồng phòng» | Nút «Lịch sử» + tooltip lấy chữ từ i18n (`room-plan.hk.dialog.history / historyTip`), hết chuỗi cứng |
+| S2 | Bộ chọn phòng | Số trong câu báo viết «1.000» bằng bộ định dạng số của lõi (`sentenceNumber`) |
+| S3 | M3 Chi tiết phòng | Tên trạng thái buồng phòng dùng lại họ `room-plan.tile.*` («Sạch», «Đã kiểm») — bỏ «Đã dọn / Đã kiểm tra» |
+| S5 | M1 / M2 Tìm phòng | Giới hạn 50 ký tự bằng `maxLength` của ô; bỏ nhánh tự chặn + câu `err.keywordLong` |
+| D6a | M1 thanh đơn | Chữ trên thanh (Theo đoàn): tên đặt phòng → tên người đặt → tên đối tác → mã đặt phòng; Theo trạng thái = mã đặt phòng; tooltip tám mục giữ nguyên (R-05-01-30) |
+| D6b | M3 Chi tiết phòng | Thêm MỘT nút ở đầu hộp: «Khoá phòng…» (chưa khoá) / «Mở khoá…» (đang khoá) ⇒ mở hộp danh sách khoá CÓ SẴN của RoomBlock cho đúng phòng; quyền RoomBlock (Index + Create / Close; thiếu ⇒ ẩn); chi tiết chưa về ⇒ nút hiện nhưng KHOÁ, giữ chỗ đến khi có dữ liệu (thiếu cả Create lẫn Close ⇒ ẩn từ đầu; review 2026-12-24 R12-B); đóng ⇒ đọc lại chi tiết + sơ đồ nạp lại. Sửa R-05-02-28 (trước: «KHÔNG nút Khoá / Mở khoá») |
+| D10 | M5 Tạo đơn | «Theo ngày / Theo giờ» (`ct-field choice`) → công tắc «Thuê theo giờ» (ô thật `rentalHour`, mặc định tắt) cùng cách và cùng chữ với hộp «Thêm mới» của Reservation; giá trị gửi vẫn `rentalType` 0 / 1 |
+| D11 | M1 / M2 thanh công cụ | GIỮ các nhóm nút liền khối (Lịch phòng / Bảng phòng; 7 / 15 / 31; Ngày / Giờ; Theo đoàn / Theo trạng thái): luật «không dùng nhóm nút liền khối» chỉ áp TRONG FORM (decisions #40) |
+| S11 | Thanh lọc | «Xoá lọc» (không «Xóa») |
+
+Không làm (ghi `backlog.md`): gộp nút «Dọn / KLP» (giữ như dev chốt §0b #27); dựng lại nhãn `translate.instant` khi đổi ngôn ngữ (ứng dụng cố định tiếng Việt).

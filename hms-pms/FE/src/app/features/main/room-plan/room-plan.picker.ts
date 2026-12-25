@@ -5,6 +5,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
+import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
 import { ROOM_PLAN_BATCH_MAX, ROOM_PLAN_LOAD_CONCURRENCY, ROOM_PLAN_PAGE_SIZE } from './room-plan.model';
 import type { RoomPlanRoomDTO } from './room-plan.model';
 import { buildRoomsQuery, readPage, shortDate } from './room-plan.util';
@@ -21,6 +22,9 @@ import { canEditHousekeeping } from './parts/room-plan-hk.util';
 import { addPicks, canPickFor, createBlock, removePicks, runsOf, shiftPick, stayOfPick, summarize, togglePick } from './parts/room-plan-selection.util';
 import type { DaySelection, PickResult, Run } from './parts/room-plan-selection.util';
 import { filterRoomsByStatus } from './parts/room-plan-status-filter.util';
+
+/** Số trong CÂU báo kiểu Việt Nam («1.000», «12.000») bằng bộ định dạng số của lõi (dev 2026-12-24 chốt review UX S2). */
+export const sentenceNumber = (n: number): string => formatNumberText(n, resolveNumberLocale('vi'), { min: 0, max: 0 });
 
 /** Một phòng của hộp tạo đơn + khoảng ngày CHUNG của cả đơn (mọi phòng cùng một đoạn liền — R-05-04-7). */
 export interface CreatePlan { rooms: RoomPlanRoomDTO[]; firstDay: string; lastDay: string; stay?: { checkIn: string; checkOut: string; rentalType: 0 | 1 }; }
@@ -221,7 +225,7 @@ export class RoomPlanPicker {
     if (dropped) st.selected = new Set(keep);
     for (const id of [...st.pickInfo.keys()]) if (!st.selected.has(id)) st.pickInfo.delete(id);
     for (const r of st.allRooms()) { const info = st.pickInfo.get(r.id); if (info) info.shown = true; }
-    if (dropped) st.host.gSnack.info({ title: st.host.translate.instant('room-plan.hk.dropped', { n: dropped }) });
+    if (dropped) st.host.gSnack.info({ title: st.host.translate.instant('room-plan.hk.dropped', { n: sentenceNumber(dropped) }) });
   }
 
   /** Lưới vừa thay (cùng bộ lọc): lượt ghi của phòng đang gác đã xong mà LỖI ⇒ phòng hiện lại thì tích lại như cũ; không hiện lại ⇒ quên (không tự tích về sau). Còn đang ghi ⇒ chờ. */
@@ -296,14 +300,13 @@ export class RoomPlanPicker {
 
   /**
    * Hàm làm gì: «Chọn tất cả theo bộ lọc» — FE gom GetRooms của TỪNG tầng với CÙNG bộ lọc + chip của lưới đang hiện (đọc hết các trang, tối đa 4 lời gọi cùng lúc), bỏ phòng Hỏng / ngoài tập (không có endpoint mới).
-   * Quá {@link ROOM_PLAN_BATCH_MAX} phòng ⇒ báo «thu hẹp bộ lọc» NGAY, không gom, không đổi lựa chọn (máy chủ từ chối lô lớn hơn). Lưới chưa khớp bộ lọc mới / danh sách gọn chưa chọn tầng ⇒ không gom.
+   * Quá {@link ROOM_PLAN_BATCH_MAX} phòng ⇒ báo «thu hẹp bộ lọc» NGAY, không gom, không đổi lựa chọn (máy chủ từ chối lô lớn hơn). Lưới chưa khớp bộ lọc mới ⇒ không gom.
    * Tác dụng phụ: gọi GetRooms; đổi `selected`; báo số phòng chọn + số bị bỏ (lỗi một phần ⇒ báo thêm).
    */
   selectAllByFilter(): void {
     const st = this.st;
     const h = st.host;
     if (st.batch || this.gathering || !h.hkAllowed) return;
-    if (st.needFloor) { h.gSnack.info({ title: h.translate.instant('room-plan.compact.pickFloor') }); return; }
     const req = st.lastRequest;
     if (!req || req.sig !== st.loadedSig) { h.gSnack.warn({ title: h.translate.instant('room-plan.load.failStale') }); return; }
     const dept = h.roleContext.currentDepartment;
@@ -334,7 +337,7 @@ export class RoomPlanPicker {
           st.pickInfo.set(r.id, { ...r, housekeepingStatus: shown?.housekeepingStatus ?? r.housekeepingStatus, floorId: floors.get(r.id), shown: !!shown } satisfies RoomPlanPickedHk);
         }
         const skipped = floors.size - picked.length + (st.outGroup?.total ?? 0);
-        h.gSnack.info({ title: h.translate.instant(skipped > 0 ? 'room-plan.hk.selectedAllSkipped' : 'room-plan.hk.selectedAll', { n: picked.length, m: skipped }) });
+        h.gSnack.info({ title: h.translate.instant(skipped > 0 ? 'room-plan.hk.selectedAllSkipped' : 'room-plan.hk.selectedAll', { n: sentenceNumber(picked.length), m: sentenceNumber(skipped) }) });
         if (failed) h.gSnack.warn({ title: h.translate.instant('room-plan.loadError') });
         h.notify();
       },
@@ -345,7 +348,7 @@ export class RoomPlanPicker {
   /** Báo «Tối đa n phòng một lô; hãy thu hẹp bộ lọc». @param n số phòng theo bộ lọc. Tác dụng phụ: hiện thông báo cảnh báo. */
   private tooMany(n: number): void {
     const h = this.st.host;
-    h.gSnack.warn({ title: h.translate.instant('room-plan.hk.selectAllTooMany', { max: ROOM_PLAN_BATCH_MAX, n }) });
+    h.gSnack.warn({ title: h.translate.instant('room-plan.hk.selectAllTooMany', { max: sentenceNumber(ROOM_PLAN_BATCH_MAX), n: sentenceNumber(n) }) });
   }
 
   /** «Bỏ chọn» (hoặc Esc) — xoá mọi phòng đã tích. */

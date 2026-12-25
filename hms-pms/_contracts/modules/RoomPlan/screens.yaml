@@ -17,10 +17,10 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M1 Lịch phòng (F-05-01; CHỐT UI 2026-12-06): MỘT khung viền hai hàng — Hàng A (32px): [Lịch phòng | Bảng phòng], Hôm nay, ‹ ngày ›, [7 | 15 | 31], Loại phòng (chọn nhiều), Thang [Ngày | Giờ], Tìm phòng (một ô), Xoá lọc;
+  # ─── M1 Lịch phòng (F-05-01; CHỐT UI 2026-12-06): MỘT khung viền hai hàng — Hàng A (32px): [Lịch phòng | Bảng phòng], Hôm nay, ‹ ngày ›, [7 | 15 | 31], Loại phòng (chọn nhiều), Thang [Ngày | Giờ], Tìm phòng (một ô, ≤ 50 ký tự do `maxLength` của ô — không tự chặn / không câu riêng; dev 2026-12-24 S5), Xoá lọc;
   # Hàng B: sáu chip bật / tắt (Trống, Đang ở, Đã đặt, Hỏng, Sắp trả, Bẩn) + «Tổng n» (không bấm), Màu thanh [Theo đoàn | Theo trạng thái], Chú giải (popover); lọc tự áp (bỏ nút Tìm kiếm); dải chọn cao cố định.
   # Thân: MỘT g-simple-table cuộn 2 chiều (cột Phòng dính trái + nút lọc «Trạng thái» ở ô góc; hàng Công suất MỘT dòng; «Chưa gán phòng» MỘT dòng); MỘT lưới liền mọi tầng — mỗi tầng MỘT dòng phân tầng + 50 phòng đầu + «Xem thêm n phòng» (KHÔNG thu / mở; Q3);
-  # nhóm «Phòng ngoài tập cho thuê còn đơn mở». Bắt đầu ở D − 5 (Q4). Thanh đơn: tooltip tám mục, bấm ⇒ hộp sửa đơn của MOD-06; mã phòng bấm ⇒ hộp chi tiết, menu nút buồng phòng «Sửa kèm ghi chú…» ⇒ hộp cập nhật trạng thái + ghi chú của sơ đồ (F-05-03; decisions #25); đổi nhanh buồng phòng ở dòng phòng (phòng Hỏng không có — Q1);
+  # nhóm «Phòng ngoài tập cho thuê còn đơn mở». Bắt đầu ở D − 5 (Q4). Thanh đơn: chữ trên thanh (Theo đoàn) = tên đặt phòng → tên người đặt → tên đối tác → mã đặt phòng (Theo trạng thái = mã đặt phòng; dev 2026-12-24 D6a), tooltip tám mục, bấm ⇒ hộp sửa đơn của MOD-06; mã phòng bấm ⇒ hộp chi tiết, menu nút buồng phòng «Sửa kèm ghi chú…» ⇒ hộp cập nhật trạng thái + ghi chú của sơ đồ (F-05-03; decisions #25); đổi nhanh buồng phòng ở dòng phòng (phòng Hỏng không có — Q1);
   # chọn ngày trống THEO TỪNG PHÒNG (kéo / tích ô, bấm ô phòng khác = thêm phòng; bỏ Ctrl và công tắc «Chọn nhiều phòng» — R-05-01-48) ⇒ dải chọn «Tạo đơn» ⇒ CheckRooms ⇒ M5. Tự nạp lại 30 giây, nạp mượt không nháy (R-05-01-51). Thêm mới chỉ ở Lịch.
   - name: RoomPlanCalendar
     type: analytics-dashboard
@@ -68,7 +68,7 @@ screens:
   # còn việc: `Sao chép danh sách lỗi` + `Đóng` + MỘT nút chính (`Tiếp tục (n)` ⇒ hộp xác nhận nêu ngày cũ → mới, ngược lại `Thử lại dòng lỗi (n)`); xong hết chỉ `Đóng`. BatchRetry / BatchResume mang giá trị «Đang là» đang hiện.
   # Đóng được khi đang gửi (báo «Lô vẫn đang chạy…»), lệnh không bị huỷ theo hộp; trong lúc đó năm nút ở thanh đáy khoá, thanh ghi «Đang đặt…»; đổi khách sạn / tài khoản ⇒ hộp đóng.
   # Mất phản hồi ⇒ «chưa nhận được kết quả», đọc lại sơ đồ / bảng (Housekeeping/GetBatch); RequestId theo nội dung gửi (F-05-03 M3, decisions #33).
-  # M4 Chế độ gọn = công tắc: danh sách một cột phòng của khu / tầng đã chọn (chưa chọn ⇒ «Chọn khu hoặc tầng», nhớ tầng cuối theo phiên — Q5), mỗi hàng năm nút đổi nhanh (Housekeeping/QuickUpdate — quyền Housekeeping/Update).
+  # M4 Chế độ gọn = công tắc: danh sách một cột phòng theo bộ lọc (khu / tầng để trống = mọi tầng — 0b #26), mỗi hàng năm nút đổi nhanh (Housekeeping/QuickUpdate — quyền Housekeeping/Update).
   - name: RoomPlanBoard
     type: analytics-dashboard
     ui: { goal: "Xem tình trạng mọi phòng tại ngày hệ thống theo tầng, lọc theo trạng thái và mở chi tiết một phòng.", emphasis: [vacant, displayStatus] }
@@ -105,7 +105,7 @@ screens:
   # Đầu hộp: «Phòng [mã] · [loại]» + pill trạng thái hiển thị (cùng màu ô phòng) + «Đến hôm nay» + nút «Đổi trạng thái buồng phòng» (⇒ hộp «Cập nhật buồng phòng» của sơ đồ, xem khối dưới; thiếu Housekeeping/Index ẨN; đang tải / lỗi khoá giữ chỗ;
   # phòng ngoài tập / ngừng sử dụng khoá kèm lý do R-05-03-6; phòng Hỏng bấm được). Thân cao CỐ ĐỊNH, hai cột thẻ: TRÁI = ghi chú ngoài tập · khoá phòng hiệu lực (trên đơn) · mỗi phòng-đơn một thẻ (mã + chép,
   # trạng thái, loại thuê, Cần xếp lại, «Mở đơn» khi có Reservation/Detail, nhận / trả, người đặt, đối tác, họ tên khách đang ở) hoặc «Hôm nay không có đơn giữ phòng»; PHẢI = Vị trí · Buồng phòng.
-  # Đọc lại sau khi hộp con đóng giữ nội dung cũ; lỗi ⇒ g-error-state + Thử lại; khách sạn đổi ⇒ đóng hộp (danh mục / làm mới tài khoản cùng khách sạn không ảnh hưởng). KHÔNG nút Khoá / Mở khoá (R-05-02-28).
+  # Đọc lại sau khi hộp con đóng giữ nội dung cũ; lỗi ⇒ g-error-state + Thử lại; khách sạn đổi ⇒ đóng hộp (danh mục / làm mới tài khoản cùng khách sạn không ảnh hưởng). Đầu hộp thêm MỘT nút «Khoá phòng…» (phòng chưa khoá) / «Mở khoá…» (phòng đang khoá) — CHỈ MỞ hộp danh sách khoá có sẵn của RoomBlock (`dialog-xl`, kèm phòng này), gác theo quyền RoomBlock (chưa khoá: Index + Create; đang khoá: Index + Close; thiếu ⇒ ẨN; chi tiết chưa về ⇒ nút hiện nhưng KHOÁ, giữ chỗ — chỉ cần có Index và (Create hoặc Close), dev 2026-12-24 R12-B); hộp này KHÔNG tự ghi khoá, hộp khoá đóng ⇒ đọc lại chi tiết + sơ đồ nạp lại (R-05-02-28; dev 2026-12-24 D6b). Tên trạng thái buồng phòng dùng lại họ chữ của ô phòng (Sạch · Đã kiểm — S3).
   - name: RoomPlanRoomDetail
     type: detail-dialog
     ui: { goal: "Xem đủ thông tin một phòng tại ngày hệ thống: buồng phòng, đơn đang giữ phòng, khách đang ở và khoá phòng.", emphasis: [displayStatus, housekeepingStatus] }
@@ -134,7 +134,7 @@ screens:
   # Đầu hộp + «Lịch sử» · dải «Loại · Khu · Tầng» + pill trạng thái + «Đến hôm nay» · năm ô trạng thái có màu · ghi chú 3 dòng · nhãn nâng cao · chân «Đóng · Lưu» (lưu xong đóng). Đọc GetRoomDetail khi mở và ngay trước khi ghi.
 
   # ─── M5 Hộp tạo đơn từ sơ đồ phòng (form-dialog, dialog-2xl) — ĐỔI 2026-12-08 theo dev: bố cục, chữ và nút của hộp «Thêm mới» Reservation (F-05-04 M1; ui-design mục 10, dev duyệt bản mẫu 2026-12-08).
-  # Cột trái: Thời gian lưu trú (Theo ngày | Theo giờ; ngày + giờ nhận / trả hoặc số giờ — FE tách checkInTime / checkOutTime) · Đối tác và nguồn đặt · Chọn phòng (ba công tắc + BẢNG phòng đã chọn:
+  # Cột trái: Thời gian lưu trú (công tắc «Thuê theo giờ», mặc định TẮT = Theo ngày — dev 2026-12-24 D10, cùng cách hộp «Thêm mới»; ngày + giờ nhận / trả hoặc số giờ — FE tách checkInTime / checkOutTime) · Đối tác và nguồn đặt · Chọn phòng (ba công tắc + BẢNG phòng đã chọn:
   # Phòng · Loại phòng · Giá tham khảo (nút sửa giá tay khi thuê ngày VÀ có Reservation/SetManualPrice, mở ReservationManualPriceDialog) · Số người 0–100 · bỏ phòng khi ≥ 2) · Ghi chú.
   # Cột phải: Người đặt (gợi ý hồ sơ khách ⇒ ordererCustomerId) · Đặt cọc (CHỈ khi có Reservation/Create) · Tóm tắt đơn. Chân: câu lỗi ngoài ô · Huỷ · Đặt phòng & mở đơn · Đặt phòng.
   # RequestId sinh MỘT lần khi mở hộp (features/shared/request-intent.util.ts — lessons #22). Lỗi CMD-01 hiện NGUYÊN VĂN, giữ hộp + dữ liệu. Chữ dùng khoá reservation.create.*.
@@ -149,7 +149,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: rentalType, control: select, key: ERentalType, required: true }
+          - { field: rentalType, control: toggle }   # công tắc «Thuê theo giờ» (ô thật rentalHour trong form; giá trị gửi vẫn rentalType 0 / 1 — ERentalType) — dev 2026-12-24 D10
           - { field: checkInTime, control: datetime, required: true }
           - { field: checkOutTime, control: datetime, required: true }
           - { field: partnerGroupId, control: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, required: true }
@@ -174,7 +174,7 @@ screens:
 relations: []
 
 # ─── extraScreens ───
-# M4 Chế độ gọn (F-05-02 M3; Q5: chưa chọn khu / tầng ⇒ «Chọn khu hoặc tầng» + nhớ tầng đã chọn lần trước trong phiên): công tắc trên M2 — danh sách MỘT cột phòng của khu / tầng đã chọn, mỗi hàng: mã, nhãn trạng thái, huy hiệu buồng phòng, ghi chú, năm nút
+# M4 Chế độ gọn (F-05-02 M3; 0b #26: khu / tầng để trống = mọi tầng): công tắc trên M2 — danh sách MỘT cột phòng theo bộ lọc, mỗi hàng: mã, nhãn trạng thái, huy hiệu buồng phòng, ghi chú, năm nút
 # đổi nhanh (ct-choice-group — ghi qua Housekeeping/QuickUpdate, quyền Housekeeping/Update, R-05-02-33) + ô chọn; 50 phòng / lần (GetRooms). STUB: cùng màn M2, FE dựng ở lượt 2.
 extraScreens:
   - name: RoomPlanCompactMode

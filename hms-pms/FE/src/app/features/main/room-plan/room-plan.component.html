@@ -183,7 +183,7 @@
             } @else {
               <app-room-plan-board [zones]="st.zones" [groups]="st.groups" [outGroup]="st.outGroup" [outOfSetCount]="st.summary?.outOfSetCount ?? 0"
                                    [emptyKey]="emptyKey" [highlightRoomId]="st.highlightRoomId" [highlightTick]="st.highlightTick" [revealRoomId]="st.revealRoomId" [epoch]="st.epoch" [loading]="skeletonOn" [compact]="st.compact"
-                                   [hkAllowed]="hkAllowed" [hkPendingIds]="st.hkPendingIds" [selected]="st.selected" [batchBusy]="!!st.batch" [needFloor]="st.needFloor"
+                                   [hkAllowed]="hkAllowed" [hkPendingIds]="st.hkPendingIds" [selected]="st.selected" [batchBusy]="!!st.batch"
                                    (openRoom)="onOpenRoom($event)" (openHousekeeping)="hk.openDialog($event)"
                                    (hkPick)="hk.onPick($event)" (hkEdit)="hk.openDialog($event)" (selectToggle)="picker.onSelectToggle($event)" (selectMany)="picker.onSelectMany($event)"
                                    (loadMore)="loader.onLoadMore($event)" (retry)="loader.onRetry($event)" (clearFilters)="loader.clearFilters()" />

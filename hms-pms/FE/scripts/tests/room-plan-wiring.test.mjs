@@ -293,9 +293,9 @@ test('M5 đặt cọc (R-05-04-38): ghi tiền cần thêm Reservation/Create �
   assert.match(create, /const deposit = this\.canDeposit && this\.depositRead\(\)\.kind === 'ok';/);
 });
 
-test('M3 + mở hộp có sẵn: GetRoomDetail, KHÔNG nút Khoá / Mở khoá; hộp đơn / form tạo đơn / buồng phòng là component CÓ SẴN của MOD-06 / #30', () => {
+test('M3 + mở hộp có sẵn: GetRoomDetail, KHÔNG tự ghi Khoá / Mở khoá (nút «Khoá phòng…» chỉ MỞ hộp của RoomBlock — dev 2026-12-24 D6b); hộp đơn / form tạo đơn / buồng phòng là component CÓ SẴN của MOD-06 / #30', () => {
   assert.match(detail, /this\.service\.getRoomDetail\(this\.data\.id\)/);
-  assert.doesNotMatch(detailHtml + detail, /\b(lock|unlock|Lock|Unlock)\s*\(/, 'không Khoá / Mở khoá (R-05-02-28)');
+  assert.doesNotMatch(detailHtml + detail, /\b(lock|unlock|Lock|Unlock)\s*\(/, 'không tự gọi Khoá / Mở khoá — việc ghi do hộp của RoomBlock lo (R-05-02-28)');
   assert.doesNotMatch(detailParts, /\(click\)="[^"]*\b(lock|unlock|Lock|Unlock)\b|\b(unlock|Unlock|lockRoom|unlockRoom)\s*\(/, 'khối hiển thị cũng không có nút Khoá / Mở khoá');
   assert.doesNotMatch(detailParts, /Service\b[^\n]*inject|HttpClient|\.subscribe\(/, 'khối hiển thị thuần: không gọi API');
   assert.match(detailHtml, /<app-rd-head-chips title-suffix \[room\]="r" \/>/, 'pill trạng thái ở đầu hộp (khe title-suffix)');
@@ -371,7 +371,7 @@ test('i18n: mọi khoá `room-plan.*` dùng trong mã có ở vi + en; hai tệp
   assert.deepEqual(missing, [], 'khoá dùng trong mã mà vi.json thiếu');
   const family = (prefix, values) => values.forEach((v) => assert.ok(viKeys.has(`${prefix}.${v}`), `${prefix}.${v}`));
   family('room-plan.display', ['outOfOrder', 'dueOut', 'occupied', 'reserved', 'dirty', 'cleaning', 'clean', 'inspected', 'doNotDisturb', 'unknown']);
-  family('room-plan.housekeeping', ['dirty', 'cleaning', 'clean', 'inspected', 'doNotDisturb', 'unknown']);
+  family('room-plan.housekeeping', ['unknown']);   // dev 2026-12-24 (S3): tên trạng thái buồng phòng trong hộp Chi tiết dùng lại họ `room-plan.tile.*` («Sạch», «Đã kiểm»); chỉ còn câu «Không rõ»
   family('room-plan.tile', ['vacant', 'occupied', 'reserved', 'outOfOrder', 'dueOut', 'dirty', 'cleaning', 'clean', 'inspected', 'doNotDisturb', 'urgentClean', 'total']);
   family('room-plan.filter', ['view', 'fromDate', 'days', 'colorMode', 'roomTypeIds', 'zoneIds', 'floorIds', 'bookingReference', 'keyword', 'compact', 'scale']);
   family('room-plan.weekdayShort', ['0', '1', '2', '3', '4', '5', '6']);
@@ -389,7 +389,7 @@ test('i18n hộp M5: chữ lấy từ bản dịch của «Thêm mới» (reserv
   const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${p}${k}.`) : [`${p}${k}`]));
   const used = new Set([...(create + createHtml).matchAll(/'(reservation\.[A-Za-z0-9.\-]+[A-Za-z0-9])'|label="(reservation\.[A-Za-z0-9.]+)"/g)].map((m) => m[1] ?? m[2]).filter((k) => k !== 'reservation.form'));
   const ctor = create.slice(create.indexOf('this.form = this.fb.group({'), create.indexOf('ngOnInit('));
-  const fields = [...ctor.matchAll(/^      (\w+): \[/gm)].map((m) => m[1]).filter((f) => f !== 'ordererCustomerId');
+  const fields = [...ctor.matchAll(/^      (\w+): \[/gm)].map((m) => m[1]).filter((f) => f !== 'ordererCustomerId' && f !== 'rentalHour');   // rentalHour: công tắc «Thuê theo giờ» (D10) có nhãn riêng room-plan.create.rentalHour (gán ở ngOnInit)
   assert.ok(fields.length >= 20, 'đọc được tên các ô của form');
   for (const lang of ['vi', 'en']) {
     const keys = new Set(flat(JSON.parse(readFileSync(join(DIR, '..', 'reservation', 'i18n', `${lang}.json`), 'utf8'))));
@@ -464,7 +464,7 @@ test('RP-06: «Chọn tất cả theo bộ lọc» chặn TRƯỚC khi gom khi q
   assert.ok(at > 0, 'có kiểm trần');
   assert.ok(at < picker.indexOf('gatherRooms(seeds, queryOf, page$'), 'kiểm trần đứng TRƯỚC lời gọi gom');
   assert.match(picker, /if \(picked\.length > ROOM_PLAN_BATCH_MAX\) \{ this\.tooMany\(picked\.length\); return; \}/, 'kiểm lại sau khi gom');
-  assert.match(picker, /h\.gSnack\.warn\(\{ title: h\.translate\.instant\('room-plan\.hk\.selectAllTooMany', \{ max: ROOM_PLAN_BATCH_MAX, n \}\) \}\)/);
+  assert.match(picker, /h\.gSnack\.warn\(\{ title: h\.translate\.instant\('room-plan\.hk\.selectAllTooMany', \{ max: sentenceNumber\(ROOM_PLAN_BATCH_MAX\), n: sentenceNumber\(n\) \}\) \}\)/);   // số trong câu viết «1.000» (dev 2026-12-24 S2)
   for (const lang of ['vi', 'en']) {
     const j = JSON.parse(raw('i18n', `${lang}.json`));
     assert.match(j['room-plan'].hk.selectAllTooMany, /\{\{max\}\}[\s\S]*\{\{n\}\}/, `${lang}: có {{max}} và {{n}}`);

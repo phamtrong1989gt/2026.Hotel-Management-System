@@ -95,8 +95,6 @@ export class RoomPlanBoardComponent implements OnChanges {
   @Input() outOfSetCount = 0;
   /** Khoá i18n của câu «không có gì để hiện» (Mã đặt phòng không khớp ⇒ «Không có đơn khớp», còn lại «Không có phòng khớp bộ lọc» — ui-review R-10). */
   @Input() emptyKey = 'room-plan.noRoomMatch';
-  /** Chế độ gọn mà chưa chọn khu / tầng ⇒ «Chọn khu hoặc tầng» thay danh sách (R-05-02-31; dev mặc định chờ chốt Q5). */
-  @Input() needFloor = false;
   /** Phòng vừa tìm thấy: viền chọn + cuộn tới ô. */
   @Input() highlightRoomId: number | null = null;
   /** Tăng mỗi lần nhảy tới phòng ⇒ cuộn lại kể cả khi vẫn phòng đó. */

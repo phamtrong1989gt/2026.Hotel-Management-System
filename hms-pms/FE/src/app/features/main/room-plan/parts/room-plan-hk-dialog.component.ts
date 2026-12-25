@@ -133,7 +133,7 @@ export class RoomPlanHkDialogComponent implements OnInit {
     this.openedAccount = this.roleContext.accountInfo?.id;
     // Cùng nút của `BaseDialogModuleComponent.dialogHeaderActions` (hộp này không kế thừa lớp nền).
     this.headerActions = [{
-      icon: 'history', label: 'Lịch sử', tooltip: 'Nhật ký hành động của bản ghi này', role: historyRoleKey(this.roleContext), click: () => this.openHistory(),
+      icon: 'history', label: this.translate.instant('room-plan.hk.dialog.history'), tooltip: this.translate.instant('room-plan.hk.dialog.historyTip'), role: historyRoleKey(this.roleContext), click: () => this.openHistory(),
     }];
   }
 

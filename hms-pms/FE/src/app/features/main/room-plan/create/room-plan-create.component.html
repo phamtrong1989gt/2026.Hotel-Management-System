@@ -18,7 +18,7 @@
                 <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event</mat-icon></span><span>{{ 'reservation.create.step.stay' | translate }}</span></h3>
                 <span class="g-badge g-badge--primary" role="status">{{ lengthText }}</span>
               </span>
-              <ct-field data-field="rentalType" type="choice" [options]="controlOptions.rentalType" [dataSource]="rentalOptions" [icons]="rentalIcons" [hideLabel]="true" [stretch]="false" size="sm" [ariaLabel]="'reservation.form.rentalType' | translate" />
+              <div class="ct-toggle-field"><ct-field data-field="rentalHour" type="toggle" [options]="controlOptions.rentalHour" /></div>
             </div>
           </div>
           <div class="g-form-row g-form-row--4 pms-grid-quad">

@@ -1,8 +1,9 @@
 // parts/room-plan-hk-quick.component.ts — HÀNG NĂM NÚT ĐỔI NHANH buồng phòng của dòng bảng gọn (dev góp ý #15 mục 4; thứ tự Bẩn · Đang dọn · Sạch · Đã kiểm · Không làm phiền — R-05-03-14):
-// mỗi nút icon + tooltip tên + `aria-pressed` (nút ĐANG HIỆN = pressed, có viền + nền — không chỉ màu), bấm = đổi ngay (cùng bộ xử lý với menu ở ô phòng). Khoá có lý do như nút ở ô phòng.
+// mỗi nút icon + tooltip tên + `aria-pressed` (kiểu Material 3: nút viên không viền; ĐANG HIỆN = tô nền «tonal» + chữ đậm — không chỉ màu; có gợn sóng khi bấm), bấm = đổi ngay (cùng bộ xử lý với menu ở ô phòng). Khoá có lý do như nút ở ô phòng.
 // CHỈ @Input / @Output. Tooltip đặt ở VỎ `.rp-hkq__cell` (lõi gán `pointer-events: none` cho `[aria-disabled='true']` ⇒ nút khoá không nhận chuột).
 
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { MatRippleModule } from '@angular/material/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
 import { HK_STATUS_ICONS } from '../../housekeeping/housekeeping.model';
@@ -17,12 +18,12 @@ interface QuickView { value: number; icon: string; name: string; short: string; 
   selector: 'app-room-plan-hk-quick',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SharedModule],
+  imports: [SharedModule, MatRippleModule],
   template: `
     <span class="rp-hkq" role="group" [attr.aria-label]="groupLabel">
       @for (b of buttons; track b.value) {
         <span class="rp-hkq__cell" [class.is-locked]="!canPress" [matTooltip]="lock.ok ? b.name : lockText" #tt="matTooltip">
-          <button type="button" class="rp-hkq__btn" [class]="'rp-hkq__btn ' + b.tone" [class.is-pressed]="b.pressed" [class.is-locked]="!canPress"
+          <button type="button" class="rp-hkq__btn" matRipple [matRippleDisabled]="!canPress" [class]="'rp-hkq__btn ' + b.tone" [class.is-pressed]="b.pressed" [class.is-locked]="!canPress"
                   [attr.aria-pressed]="b.pressed" [attr.aria-disabled]="canPress ? null : 'true'" [attr.aria-label]="b.aria"
                   (click)="press(b)" (focus)="$any($event.target).matches(':focus-visible') && tt.show()" (blur)="tt.hide()">
             <mat-icon aria-hidden="true" [class.rp-spin]="pending && b.pressed">{{ pending && b.pressed ? 'progress_activity' : b.icon }}</mat-icon>

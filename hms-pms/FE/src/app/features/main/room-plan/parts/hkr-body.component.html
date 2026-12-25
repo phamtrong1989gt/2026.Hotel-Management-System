@@ -49,7 +49,7 @@
           <span class="hkr__outcome" [class]="row.textClass"><mat-icon aria-hidden="true">{{ row.icon }}</mat-icon>{{ row.labelKey | translate }}</span>
         }
         @if (row.reasonKey) {
-          <span class="g-text--sm">{{ row.reasonKey | translate }}@if (row.errorCode) {<span class="g-text--xs g-text--muted"> · {{ row.errorCode }}</span>}</span>
+          <span class="g-text--sm" [attr.title]="row.errorCode || null">{{ row.reasonKey | translate }}</span>
         }
         @if (row.beforeKey) {
           <span class="g-text--xs g-text--muted">{{ 'room-plan.hk.result.before' | translate: { status: (row.beforeKey | translate) } }}</span>

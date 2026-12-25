@@ -14,8 +14,6 @@
       </div>
     }
   </div>
-} @else if (needFloor) {
-  <g-empty-state icon="filter_list" title="room-plan.compact.pickFloor" compact />
 } @else if (!rows.length) {
   <g-empty-state icon="meeting_room" [title]="emptyKey" actionLabel="room-plan.clearFilter" compact (action)="clearFilters.emit()" />
 } @else {

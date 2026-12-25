@@ -2,6 +2,7 @@
 // MỘT thể hiện cho mỗi trang. Quy tắc nạp (decisions #22 · #24; lessons #14 · #25):
 //   · mỗi lượt có số thứ tự `seq`; kết quả của lượt CŨ / của khách sạn khác bị bỏ (`staleRead`); đổi nhanh liên tiếp không nhảy lùi;
 //   · thay dữ liệu MỘT lần khi xong (không nháy), giữ tham chiếu khi nội dung bằng nhau; lần đầu = khung xương ĐÚNG hình qua cổng trễ 250 ms; nạp lại = giữ nội dung cũ + mờ nhẹ;
+//   · vào lại trang (cùng người + khách sạn + vai trò, ≤ 15 phút) = vẽ NGAY bản chụp lần trước (`room-plan.snapshot.ts`) rồi nạp như «nạp lại» — dev 2026-12-10;
 //   · làm mới NGẦM mỗi 30 giây (tab hiện, không hộp nào mở): không cổng, không mờ, giữ cuộn / focus, KHÔNG thêm nút DOM mới (cùng tham chiếu ⇒ không vẽ lại);
 //   · số chip = `Counts` của máy chủ (KHÔNG đổi khi bật / tắt chip); bảng trạng thái hiển thị = `DisplayTotals` (vắng ⇒ null, popover hiện «—»);
 //   · lọc Mã đặt phòng: không khớp ⇒ không nhóm nào; có khớp ⇒ tầng không có đơn khớp ẩn (`room-plan-data.util.ts`).
@@ -17,6 +18,9 @@ import { bookingNoMatch, displayTotalsOf, hasStaleGroup, localDate, overlayPendi
 import type { RoomPlanViewData } from './room-plan-data.util';
 import { fetchGroup, fetchGroups } from './room-plan-fetch.util';
 import type { FetchRoomsPage, GroupSeed, RoomsQueryOf } from './room-plan-fetch.util';
+import { RoomPlanRestore, clockText } from './room-plan.restore';
+import { RoomPlanSnapshot } from './room-plan.snapshot';
+import type { RoomPlanSaved } from './room-plan.snapshot';
 import type { LoadRequest, RoomPlanView } from './room-plan.host';
 import { RoomPlanPicker } from './room-plan.picker';
 import { RoomPlanStore } from './room-plan.store';
@@ -34,6 +38,13 @@ export class RoomPlanLoader {
   private readonly st = inject(RoomPlanStore);
   private readonly picker = inject(RoomPlanPicker);
   private readonly injector = inject(Injector);
+  /** Bản chụp để vào lại trang thấy ngay (room-plan.restore.ts). */
+  private readonly restorer = new RoomPlanRestore(this.st, inject(RoomPlanSnapshot), {
+    boot: (views) => this.boot(views),
+    reset: () => this.reset(),
+    stop: () => { this.inflight?.unsubscribe(); this.timer?.unsubscribe(); },
+    floorsOf: (zoneIds) => this.floorsOf(zoneIds),
+  });
   private inflight: Subscription | null = null;
   private timer: Subscription | null = null;
   /** Cách mở trang (trang đặt lúc dựng). */
@@ -41,8 +52,9 @@ export class RoomPlanLoader {
   /** Lấy thân Lịch (đọc / đặt lại vị trí cuộn khi đổi chế độ xem). */
   calendarRef: () => RoomPlanCalendarComponent | undefined = () => undefined;
 
-  /** Rời trang: dừng tự nạp + bỏ lượt đang bay. */
+  /** Rời trang: ghi lại bản chụp, dừng tự nạp + bỏ lượt đang bay. */
   dispose(): void {
+    this.restorer.leave();
     this.timer?.unsubscribe();
     this.inflight?.unsubscribe();
     this.st.gate?.dispose();
@@ -50,16 +62,18 @@ export class RoomPlanLoader {
 
   // ── Ngữ cảnh ─────────────────────────────────────────────────────────────────
 
-  /** Nạp ngữ cảnh (D, cận ngày đầu, danh mục lọc); xong ⇒ dựng form + nạp lần đầu. Chưa có D ⇒ chỉ thông báo, khoá mọi nút (R-05-01-3). */
+  /** Nạp ngữ cảnh (D, cận ngày đầu, danh mục lọc); xong ⇒ dựng form + nạp lần đầu. Có bản chụp thì vẽ ngay, không chờ. Chưa có D ⇒ chỉ thông báo, khoá mọi nút (R-05-01-3). */
   loadContext(): void {
     const st = this.st;
     const h = st.host;
+    this.inflight?.unsubscribe();
+    this.timer?.unsubscribe();
+    this.restorer.cancel();
+    if (this.restorer.restore()) return;
     const turn = ++st.seq;
     const dept = h.roleContext.currentDepartment;
     st.pageState = 'loading';
     st.errorMessage = '';
-    this.inflight?.unsubscribe();
-    this.timer?.unsubscribe();
     this.inflight = h.service.getContext().subscribe({
       next: (res) => {
         if (staleRead(h.destroyed, turn, st.seq, dept, h.roleContext.currentDepartment)) return;
@@ -106,6 +120,7 @@ export class RoomPlanLoader {
     const st = this.st;
     this.inflight?.unsubscribe();
     this.timer?.unsubscribe();
+    this.restorer.forget();
     st.seq++;
     st.context = null;
     st.clearData();
@@ -117,10 +132,10 @@ export class RoomPlanLoader {
   }
 
   /**
-   * Hàm làm gì: dựng form + chip theo cách mở trang rồi nạp lần đầu (sau khi có ngữ cảnh).
+   * Hàm làm gì: dựng form + chip theo cách mở trang rồi nạp lần đầu (sau khi có ngữ cảnh); `views` = dữ liệu đã chụp để vẽ trước.
    * Tác dụng phụ: đổi toàn bộ trạng thái trang; bật tự nạp.
    */
-  private boot(): void {
+  private boot(views?: RoomPlanSaved['views']): void {
     const st = this.st;
     const h = st.host;
     const ctx = st.context!;
@@ -144,6 +159,7 @@ export class RoomPlanLoader {
     st.buildChips();
     if (!st.systemDate) return;
     this.startTimer();
+    this.restorer.show(views);
     this.load(true, false, false);
   }
 
@@ -274,18 +290,13 @@ export class RoomPlanLoader {
     st.useData(overlaid, true);
     st.loadedSig = req.sig;
     st.loadedAt = Date.now();
-    st.updatedText = this.clockText(new Date());
+    st.updatedText = clockText(new Date());
     st.loadError = hasStaleGroup(data) ? 'stale' : null;
     st.bookingNote = st.summary?.bookingMessage ?? '';
     st.cache[req.cal ? 'calendar' : 'board'] = { data: st.currentData(), sig: req.sig, at: st.loadedAt };
+    this.restorer.keep();
     this.picker.reconcile(switched);
     const find = st.waitingFind; st.waitingFind = null; find?.();                              // tìm phòng đã chờ lưới (RP4-02)
-  }
-
-  /** Giờ «HH:mm:ss» của đồng hồ máy (chỉ để hiện «Cập nhật lúc» — KHÔNG phải ngày nghiệp vụ). */
-  private clockText(d: Date): string {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
 
   // ── Làm mới ──────────────────────────────────────────────────────────────────

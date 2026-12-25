@@ -160,11 +160,6 @@ export class RoomPlanStore {
   get scale(): RoomPlanCalendarScale { return this.host.form.get('scale')?.value === 'hour' ? 'hour' : 'day'; }
   /** Bảng phòng ở chế độ gọn (bảng một dòng mỗi phòng) hay thẻ. */
   get compact(): boolean { return !!this.host.form.get('compact')?.value; }
-  /** Chế độ gọn mà CHƯA chọn khu / tầng ⇒ hiện «Chọn khu hoặc tầng» thay danh sách cả khách sạn (R-05-02-31). */
-  get needFloor(): boolean {
-    const v = this.host.form.value;
-    return !this.isCalendar && this.compact && !(Array.isArray(v.zoneIds) && v.zoneIds.length) && !(Array.isArray(v.floorIds) && v.floorIds.length);
-  }
   /** Chữ «Tổng n» (dấu chờ «–» khi chưa có số). */
   get totalText(): string { return this.counts ? String(tileCount(this.counts, 'total')) : '–'; }
   /** Ngày đầu đang chọn 'yyyy-MM-dd' (ô trống ⇒ ngày đầu mặc định của ngữ cảnh). */

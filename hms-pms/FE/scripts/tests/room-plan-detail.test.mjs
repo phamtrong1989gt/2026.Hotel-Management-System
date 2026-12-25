@@ -182,7 +182,7 @@ test('RPD-13 đọc lại sau khi hộp con đóng: GIỮ nội dung cũ (không
   answer.next({ status: true, data: occupied({ housekeepingStatus: 2, housekeepingNote: 'Đã dọn' }) });
   v = view();
   assert.deepEqual([v.progress, v.busy], [false, false]);
-  assert.ok(v.text.includes('Đã dọn') && v.text.includes('room-plan.housekeeping.clean'));
+  assert.ok(v.text.includes('Đã dọn') && v.text.includes('room-plan.tile.clean'));
 });
 
 test('RPD-14 đọc lại bị lỗi ⇒ bỏ số liệu cũ (R-05-02-39): lỗi + Thử lại, không còn vạch chờ', () => {
@@ -343,7 +343,7 @@ test('RPD-34 ct-info trong thẻ nhóm (ui-design.md 0b #22): thẻ đơn · kho
   assert.deepEqual(v.cards[0].info.map((o) => o.label), ['room-plan.bar.checkInTime', 'room-plan.bar.checkOutTime', 'room-plan.bar.ordererFullName', 'room-plan.bar.partnerName'], 'thứ tự đọc Nhận → Trả → Người đặt → Đối tác (hàng 1: Nhận | Trả, hàng 2: Người đặt | Đối tác)');
   assert.deepEqual(place.inputs.options.map((o) => o.label), ['room-plan.zoneName', 'room-plan.floorName', 'room-plan.roomTypeName']);
   // Thẻ Buồng phòng GIỮ dựng tay (ghi chú nhiều dòng + nhãn xuống dòng): pill g-status và ghi chú vẫn là chữ trong mẫu, không nằm trong ct-info.
-  assert.ok(v.text.includes('Thay ga') && v.text.includes('VIP') && v.text.includes('room-plan.housekeeping.dirty'));
+  assert.ok(v.text.includes('Thay ga') && v.text.includes('VIP') && v.text.includes('room-plan.tile.dirty'));
   assert.equal(v.nodes.filter((e) => e.name === 'ct-info').length, 2, 'ngoài khoá + vị trí, thân hộp không còn ct-info nào (Buồng phòng không dùng)');
 });
 
@@ -370,7 +370,7 @@ test('RPD-27 phòng Hỏng đổi được từ hộp Chi tiết: lưu ⇒ gửi
   assert.deepEqual(w.snacks, [{ kind: 'success', title: 'room-plan.hk.done {"room":"201","from":"room-plan.tile.dirty","to":"room-plan.tile.clean"}' }]);
   assert.equal(w.changed, 1, 'màn cha được báo');
   assert.deepEqual(w.written.map((r) => [r.roomId, r.outcome, r.to]), [[201, 'done', 2]], 'lưới biết giá trị vừa ghi');
-  assert.ok(view().text.includes('room-plan.housekeeping.clean'), 'hộp Chi tiết đọc lại');
+  assert.ok(view().text.includes('room-plan.tile.clean'), 'hộp Chi tiết đọc lại');
 });
 
 test('RPD-28 thiếu Housekeeping/Update ⇒ hộp mở CHỈ XEM kèm lý do; chọn ô và Lưu đều không ghi', () => {

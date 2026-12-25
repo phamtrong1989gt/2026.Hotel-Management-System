@@ -618,7 +618,7 @@ export class RoomPlanCalendarComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * Hàm làm gì: chữ trên thanh đơn theo chế độ màu (tên đoàn / đối tác hoặc mã đặt phòng — R-05-01-28, 30).
+   * Hàm làm gì: chữ trên thanh đơn theo chế độ màu (Theo đoàn: tên đặt phòng → tên người đặt → tên đối tác → mã đặt phòng; Theo trạng thái: mã đặt phòng — R-05-01-28, 30; dev 2026-12-24 D6a).
    * @param bar thanh đơn.
    * @returns chữ. Tác dụng phụ: không.
    */

@@ -93,7 +93,6 @@
     "err": {
       "bookingRefShort": "Booking reference needs at least 2 characters",
       "bookingRefLong": "Booking reference is at most 20 characters",
-      "keywordLong": "Type 1 to 50 characters of the room code",
       "cellNotBookable": "Room {{room}} cannot be booked for the selected dates",
       "roomLimit": "A booking has at most {{max}} rooms. Create another booking for the remaining rooms.",
       "hourBusy": "Room {{room}}: this hour is booked or blocked"
@@ -142,11 +141,6 @@
     "decidingPartnerName": "Partner",
     "decidingOrdererName": "Booker",
     "housekeeping": {
-      "dirty": "Dirty",
-      "cleaning": "Cleaning",
-      "clean": "Cleaned",
-      "inspected": "Inspected",
-      "doNotDisturb": "Do not disturb",
       "unknown": "Unknown"
     },
     "blockType": {
@@ -158,10 +152,10 @@
       "nonHotelZone": "Room in a non-rentable zone, needs reassigning"
     },
     "rrStatus": {
-      "noShow": "No show",
+      "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
-      "checkin": "In house",
+      "checkin": "In-house",
       "checkout": "Checked out"
     },
     "bar": {
@@ -189,6 +183,8 @@
       "title": "Room {{code}} · {{type}}",
       "loadError": "Could not load the room details",
       "changeHousekeeping": "Change housekeeping status",
+      "lockRoom": "Lock room…",
+      "unlockRoom": "Unlock…",
       "location": "Location",
       "housekeeping": "Housekeeping",
       "guests": "Guests in room",
@@ -205,6 +201,7 @@
       "blockPlannedEnd": "Planned end date"
     },
     "create": {
+      "rentalHour": "Hourly rental",
       "dropRoom": "Remove room {{room}}",
       "checking": "Checking rooms…",
       "manualForbidden": "You do not have permission to enter a manual price. Remove the manual price on each room (edit price button) to use the rate table, then create the booking again, or ask someone with the «Set manual price» permission.",
@@ -352,7 +349,7 @@
         "ok": "Set to {{status}}",
         "cancel": "Cancel",
         "resumeTitle": "Continue setting {{n}} rooms to {{status}}?",
-        "resumeMessage": "The system date changed from {{from}} to {{to}}; the {{n}} \"Not processed (ERR-DAY)\" rows will run with the new date; rows that already have a result do not run again.",
+        "resumeMessage": "The system date changed from {{from}} to {{to}}; the {{n}} \"Not processed\" rows will run with the new date; rows that already have a result do not run again.",
         "resumeOk": "Continue"
       },
       "result": {
@@ -391,7 +388,7 @@
           "errorLater": "{{n}} failed rooms can be retried after the batch has finished.",
           "inactive": "Rooms no longer in use are skipped.",
           "same": "{{n}} rooms already had this status and were skipped.",
-          "keepRunning": "You can close this box — the batch keeps running on the server.",
+          "keepRunning": "You can close this box — the batch keeps running.",
           "missing": "Rooms that no longer exist were skipped."
         },
         "copy": "Copy error list",
@@ -413,7 +410,7 @@
         "retry": "Retry error rows ({{n}})",
         "retryFailed": "No result received for the retry — some rooms may have changed, check before trying again",
         "tableLabel": "Result per room",
-        "pending": "Not processed (ERR-DAY)",
+        "pending": "Not processed",
         "changed": "Changed since",
         "totalChanged": "Changed since {{n}}",
         "totalPending": "Not processed {{n}}",
@@ -426,6 +423,8 @@
       },
       "dialog": {
         "title": "Update housekeeping",
+        "history": "History",
+        "historyTip": "Action log of this record",
         "roomTitle": "Room {{code}}",
         "status": "Housekeeping status",
         "note": "Housekeeping note",
@@ -467,9 +466,6 @@
       "partnerName": "Customer source",
       "arrive": "Arrival",
       "leave": "Departure"
-    },
-    "compact": {
-      "pickFloor": "Choose a zone or floor to see the compact list"
     },
     "legendKeysCal": "Keys: arrows move between free days · Enter / Space select · Home / End row start / end · PageUp / PageDown ± 10 rooms · Tab leaves the grid",
     "legendKeysBoard": "Keys on a room tile: Enter opens details · Space selects · B opens the housekeeping menu"

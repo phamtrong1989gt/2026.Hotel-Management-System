@@ -1,7 +1,7 @@
 // detail/room-plan-room-detail.component.ts — M3 «Chi tiết phòng» (screens.yaml RoomPlanRoomDetail: detail-dialog, dialog-xl, chân hộp CHỈ Đóng — F-05-02 M2; R-05-02-24…28, 32, 43).
-// Bố cục theo bản mẫu dev duyệt 2026-12-09 (ui-design.md mục 11): đầu hộp = tiêu đề · pill trạng thái + «Đến hôm nay» (`app-rd-head-chips`) · nút «Đổi trạng thái buồng phòng»;
+// Bố cục theo bản mẫu dev duyệt 2026-12-09 (ui-design.md mục 11): đầu hộp = tiêu đề · pill trạng thái + «Đến hôm nay» (`app-rd-head-chips`) · nút «Đổi trạng thái buồng phòng» · nút «Khoá phòng…» / «Mở khoá…» (mở hộp danh sách khoá của RoomBlock — dev 2026-12-24 chốt D6b, R-05-02-28 đổi);
 // thân = `app-rd-body` (hai cột thẻ, cao CỐ ĐỊNH mọi trạng thái). Tệp này chỉ giữ việc NỐI DỮ LIỆU: GetRoomDetail/{id} khi mở; đọc lại sau khi hộp con đóng GIỮ nội dung cũ;
-// lỗi ⇒ bỏ số liệu cũ (R-05-02-39), `g-error-state` + Thử lại (NOT_FOUND / 403 hiện nguyên văn); máy chủ từ chối ⇒ lưới nạp lại một lần. KHÔNG số giấy tờ (R-05-02-12), KHÔNG nút Khoá / Mở khoá (R-05-02-28).
+// lỗi ⇒ bỏ số liệu cũ (R-05-02-39), `g-error-state` + Thử lại (NOT_FOUND / 403 hiện nguyên văn); máy chủ từ chối ⇒ lưới nạp lại một lần. KHÔNG số giấy tờ (R-05-02-12). Khoá / Mở khoá KHÔNG làm tại hộp này: chỉ MỞ hộp khoá có sẵn của RoomBlock (R-05-02-28).
 // Đổi KHÁCH SẠN khi hộp mở ⇒ đóng (phòng của khách sạn cũ, hộp chỉ xem); đồng bộ danh mục / làm mới tài khoản CÙNG khách sạn ⇒ giữ nguyên (A-145, lessons #14).
 
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
@@ -17,7 +17,7 @@ import type { HkRowResult } from '../parts/room-plan-hk.util';
 import type { RoomPlanHkPorts } from '../room-plan.hk-open';
 import type { RoomPlanDetailReservationDTO, RoomPlanRoomDetailDTO } from '../room-plan.model';
 import { RoomPlanService } from '../room-plan.service';
-import { RoomPlanLinkHost, canOpenHousekeeping, canOpenReservation, openHousekeeping, openReservation } from '../room-plan.links';
+import { RoomPlanLinkHost, canOpenHousekeeping, canOpenReservation, canOpenRoomBlock, openHousekeeping, openReservation, openRoomBlockList } from '../room-plan.links';
 import { RdBodyComponent } from './rd-body.component';
 import { RdHeadChipsComponent } from './rd-head-chips.component';
 
@@ -104,12 +104,20 @@ export class RoomPlanRoomDetailComponent extends BaseDialogModuleComponent<RoomP
    */
   get headerActions(): DialogHeaderAction[] {
     const label = this.translate.instant('room-plan.detail.changeHousekeeping');
+    const locked = !!this.room?.block;
+    const lockKnown: boolean | null = this.room ? locked : null;   // chưa có chi tiết ⇒ chưa biết khoá hay chưa: giữ chỗ nút (khoá), không ẩn / hiện theo quyền Create hay Close
     return [{
       icon: 'cleaning_services', label, out: true, primary: true,
       show: canOpenHousekeeping(this.links), disabled: !this.room || this.outOfSet,
       // Đầu hộp của lõi đặt aria-label = tooltip || label ⇒ tooltip phải mang cả TÊN NÚT, không chỉ lý do.
       tooltip: this.outOfSet ? `${label} — ${this.translate.instant('room-plan.hk.lock.outOfSet')}` : '',
       click: () => this.changeHousekeeping(),
+    }, {
+      // MỘT nút khoá: phòng chưa khoá ⇒ «Khoá phòng…», đang khoá ⇒ «Mở khoá…»; cùng mở hộp danh sách khoá của RoomBlock (nơi Khoá / Gia hạn / Mở khoá). Thiếu quyền RoomBlock ⇒ ẩn;
+      // chi tiết chưa về ⇒ nút HIỆN nhưng KHOÁ (giữ chỗ theo «có quyền Khoá hoặc Mở khoá», nhãn tạm «Khoá phòng…») đến khi có dữ liệu — nạp xong nút không nhảy chỗ (R12-B, dev 2026-12-24).
+      icon: locked ? 'lock_open' : 'lock', label: this.translate.instant(locked ? 'room-plan.detail.unlockRoom' : 'room-plan.detail.lockRoom'), out: true,
+      show: canOpenRoomBlock(this.links, lockKnown), disabled: !this.room,
+      click: () => this.openRoomBlock(),
     }];
   }
 
@@ -149,6 +157,11 @@ export class RoomPlanRoomDetailComponent extends BaseDialogModuleComponent<RoomP
   /** «Đổi trạng thái buồng phòng» ⇒ hộp «Cập nhật buồng phòng» của Sơ đồ phòng; đóng ⇒ đọc lại chi tiết + báo màn cha. */
   changeHousekeeping(): void {
     if (this.room && !this.outOfSet) openHousekeeping(this.links, this.hkPorts, this.room, () => this.changed(), this.data.onWritten);
+  }
+
+  /** «Khoá phòng…» / «Mở khoá…» ⇒ hộp danh sách khoá của phòng này (RoomBlock có sẵn); đóng ⇒ đọc lại chi tiết (khoá hiệu lực có thể đổi) + báo màn cha nạp lại lưới. */
+  openRoomBlock(): void {
+    if (this.room) openRoomBlockList(this.links, this.room, () => this.changed());
   }
 
   /** Dịch vụ của hộp này cho hộp con buồng phòng. */

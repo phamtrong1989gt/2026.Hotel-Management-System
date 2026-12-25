@@ -7,7 +7,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, Injector, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { appSessionStorage } from '@core/storage/ns-storage';
 import { Subscription, debounceTime, merge } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -17,7 +16,7 @@ import type { StatusChip } from '@ui/status-chips/status-chips.state';
 import type { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
 import { HousekeepingService } from '../housekeeping/housekeeping.service';
-import { ROOM_PLAN_DEFAULT_DAYS, ROOM_PLAN_DISPLAY_KEYS, ROOM_PLAN_ROLE_ACTIONS } from './room-plan.model';
+import { ROOM_PLAN_DEFAULT_DAYS, ROOM_PLAN_DISPLAY_KEYS, ROOM_PLAN_KEYWORD_MAX, ROOM_PLAN_ROLE_ACTIONS } from './room-plan.model';
 import type { RoomPlanBarDTO, RoomPlanRoomDTO } from './room-plan.model';
 import { RoomPlanService } from './room-plan.service';
 import { bookingRefError, displayDate, displayTone } from './room-plan.util';
@@ -193,7 +192,7 @@ export class RoomPlanComponent extends BaseMainModuleComponent<RoomPlanRoomDTO, 
 
   /**
    * Hàm làm gì: form lọc (tên control THẬT của module; nhãn `room-plan.filter.<tên>`), nguồn của các ô chọn, lọc TỰ ÁP khi đổi ô (2.4): đổi chế độ / ngày / khoảng xem / loại·khu·tầng (trễ 300 ms) /
-   * Mã đặt phòng (gõ xong 500 ms, Enter áp ngay) ; chế độ gọn nhớ tầng đã chọn trong phiên. Tác dụng phụ: đăng ký theo dõi form (huỷ khi rời trang).
+   * Mã đặt phòng (gõ xong 500 ms, Enter áp ngay). Tác dụng phụ: đăng ký theo dõi form (huỷ khi rời trang).
    */
   private initForms(): void {
     this.filterForm = this.formBuilder.group({
@@ -204,6 +203,8 @@ export class RoomPlanComponent extends BaseMainModuleComponent<RoomPlanRoomDTO, 
     this.filterForm.get('bookingReference')!.setValidators((c) => { const e = bookingRefError(c.value); return e ? { bookingRef: { messageKey: `room-plan.err.${e}` } } : null; });
     this.filterOptions = this.appCommon.getAllControlOptions(this.filterForm, this.modulePrefix);
     for (const name of Object.keys(this.filterForm.controls)) if (this.filterOptions[name]) this.filterOptions[name].label = `room-plan.filter.${name}`;
+    // «Tìm phòng» tối đa 50 ký tự: giới hạn của CHÍNH ô (`maxLength` chặn gõ / dán quá) — không tự chặn lúc tìm, không câu lỗi tự đặt (dev 2026-12-24 chốt review UX S5).
+    this.filterOptions['keyword'].maxLength = ROOM_PLAN_KEYWORD_MAX;
     const t = (k: string, p?: Record<string, unknown>) => this.translate.instant(k, p);
     this.viewOptions = [{ id: 'calendar', name: t('room-plan.view.calendar') }, { id: 'board', name: t('room-plan.view.board') }];
     this.dayOptions = [7, 15, 31].map((d) => ({ id: d, name: t('room-plan.daysShort', { n: d }) }));
@@ -222,34 +223,11 @@ export class RoomPlanComponent extends BaseMainModuleComponent<RoomPlanRoomDTO, 
       this.loader.reload(true);
     }));
     this.subs.add(ctl('bookingReference').pipe(debounceTime(500)).subscribe(() => this.loader.applyBookingRef()));
-    // Chế độ gọn: nhớ tầng đã chọn lần cuối TRONG PHIÊN (sessionStorage); bật gọn mà chưa chọn khu / tầng ⇒ dùng lại tầng đó (decisions Q5).
-    this.subs.add(ctl('floorIds').subscribe((v) => { if (Array.isArray(v) && v.length) this.rememberFloors(v); }));
-    this.subs.add(ctl('compact').subscribe((on) => {
-      const v = this.filterForm.value;
-      if (on && !(v.zoneIds?.length) && !(v.floorIds?.length)) {
-        const last = this.recallFloors();
-        if (last.length) this.filterForm.patchValue({ floorIds: last });
-        else this.picker.dropRooms();   // danh sách gọn chưa hiện phòng nào ⇒ không giữ phòng đã tích (lô chỉ gồm phòng đang hiển thị)
-      }
-      this.cdr.markForCheck();
-    }));
+    // Chế độ gọn chỉ đổi cách trình bày: chưa chọn tầng nào thì hiện mọi tầng (dev 2026-12-10, ui-design 0b #26).
+    this.subs.add(ctl('compact').subscribe(() => this.cdr.markForCheck()));
     this.subs.add(ctl('keyword').subscribe((v) => {
       if (!String(v ?? '').trim()) { this.st.clearSearch(); this.cdr.markForCheck(); }
     }));
-  }
-
-  /** Nhớ tầng đã chọn (phiên trình duyệt; lỗi quyền lưu trữ ⇒ bỏ qua). */
-  private rememberFloors(ids: number[]): void {
-    try { appSessionStorage.setItem('rp.lastFloors', JSON.stringify(ids)); } catch { /* không lưu được: bỏ qua */ }
-  }
-
-  /** Tầng đã nhớ (chỉ giữ tầng còn trong ngữ cảnh). */
-  private recallFloors(): number[] {
-    try {
-      const raw = JSON.parse(appSessionStorage.getItem('rp.lastFloors') ?? '[]') as unknown;
-      const known = new Set((this.st.context?.floors ?? []).map((f) => f.id));
-      return Array.isArray(raw) ? raw.map(Number).filter((n) => known.has(n)) : [];
-    } catch { return []; }
   }
 
   /** Theo dõi màn RỘNG (≥ 1600px, ui-review R-22): rộng ⇒ «Chọn tất cả · Chế độ gọn · Chú giải» ở HÀNG A; hẹp ⇒ hàng B. Tác dụng phụ: đăng ký `matchMedia` (gỡ khi huỷ trang). */

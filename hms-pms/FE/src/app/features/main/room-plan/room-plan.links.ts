@@ -1,6 +1,7 @@
 // room-plan.links.ts — MỞ hộp từ Sơ đồ phòng, gác theo quyền của module đích (hộp của module khác: KHÔNG viết lại, KHÔNG sửa tệp của họ — DEV CHỐT 2):
 //   · hộp đơn của MOD-06 (`ReservationDetailComponent` — chi tiết + sửa đơn + Folio, F-05-01 M2 / F-05-02 M5 / F-05-04 «Lưu và mở đơn»);
 //   · form tạo đơn theo hạng phòng của MOD-06 (`ReservationCreateFormComponent` — nút «Thêm mới» của Lịch, F-05-01 M4);
+//   · hộp danh sách khoá của MỘT phòng của RoomBlock (`RoomBlockComponent` — Khoá phòng / Gia hạn / Mở khoá, #12; nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp Chi tiết phòng — dev 2026-12-24 chốt D6b);
 //   · hộp cập nhật buồng phòng của hộp Chi tiết phòng (F-05-03 M1) = hộp CỦA SƠ ĐỒ (`room-plan.hk-open.ts`, dev duyệt 2026-12-09 UI-05-03-12), gác quyền Housekeeping của #30; màn Buồng phòng giữ hộp riêng.
 // Quyền của module đích đọc từ danh mục quyền theo vai trò (`roleKeyOf`); hành động chưa seed ⇒ khoá giả (fail-closed, nút ẩn).
 
@@ -10,6 +11,8 @@ import type { RoleContextService } from '@core/services/role-context.service';
 import { RESERVATION_ROLE_ACTIONS } from '../reservation/reservation.model';
 import { ReservationDetailComponent } from '../reservation/detail/reservation-detail.component';
 import { ReservationCreateFormComponent } from '../reservation/create/reservation-create-form.component';
+import { RoomBlockComponent } from '../room-block/room-block.component';
+import { ROOM_BLOCK_ROLE_ACTIONS, roomRefOf } from '../room-block/room-block.util';
 import { canEditHousekeeping, type HkRowResult } from './parts/room-plan-hk.util';
 import { openRoomPlanHkDialog, type RoomPlanHkPorts } from './room-plan.hk-open';
 import type { RoomPlanRoomDetailDTO } from './room-plan.model';
@@ -36,6 +39,22 @@ export function reservationRoleKey(roleContext: RoleContextService): Record<stri
 /** Khoá quyền của controller Housekeeping (#30): Index · Update. */
 export function housekeepingRoleKey(roleContext: RoleContextService): Record<string, string> {
   return foreignRoleKey(roleContext, 'Housekeeping', ['Index', 'Update']);
+}
+
+/** Khoá quyền của controller RoomBlock (#12): Index · Create · Extend · Close · BatchCreate · Export (thiếu ⇒ khoá giả, nút ẩn). */
+export function roomBlockRoleKey(roleContext: RoleContextService): Record<string, string> {
+  return foreignRoleKey(roleContext, 'RoomBlock', ROOM_BLOCK_ROLE_ACTIONS);
+}
+
+/**
+ * Người dùng dùng được nút «Khoá phòng…» (phòng chưa khoá — cần RoomBlock/Index + Create) hoặc «Mở khoá…» (phòng đang khoá — cần Index + Close). Thiếu quyền ⇒ false (fail-closed, nút ẩn).
+ * `locked = null` = CHƯA biết phòng có khoá không (chi tiết chưa về): giữ chỗ cho nút nếu người dùng dùng được MỘT trong hai (Index + Create hoặc Index + Close), để nạp xong nút không hiện / ẩn đột ngột (R12-B).
+ * @param host quyền; @param locked phòng đang có khoá hiệu lực (null = chưa biết). @returns có hiện nút hay không.
+ */
+export function canOpenRoomBlock(host: RoomPlanLinkHost, locked: boolean | null): boolean {
+  const keys = roomBlockRoleKey(host.roleContext);
+  if (locked === null) return host.hasRole(keys['Index']) && (host.hasRole(keys['Create']) || host.hasRole(keys['Close']));
+  return host.hasRole(keys['Index']) && host.hasRole(locked ? keys['Close'] : keys['Create']);
 }
 
 /** Người dùng mở được hộp đơn của MOD-06 (Reservation/Detail). */
@@ -70,6 +89,22 @@ export function openReservationCreate(host: RoomPlanLinkHost, onDone: () => void
     },
     autoFocus: false, disableClose: true, panelClass: ['dialog-2xl'],   // 1200 px — CÙNG cỡ với màn Đặt phòng (dev chốt 2xl 2026-12-04; Reservation decisions #108)
   });
+  return true;
+}
+
+/**
+ * Hàm làm gì: mở hộp danh sách khoá của MỘT phòng (`RoomBlockComponent` có sẵn của module RoomBlock, `dialog-xl`, Esc đóng được) từ hộp Chi tiết phòng; hộp đó tự lo mọi thao tác ghi (Khoá / Gia hạn / Mở khoá).
+ * @param host quyền + MatDialog; @param room bản đọc của hộp Chi tiết; @param onClosed hộp đóng ⇒ nạp lại chi tiết phòng + màn cha.
+ * @returns false khi thiếu RoomBlock/Index hoặc phòng không có Id hợp lệ (không mở). Tác dụng phụ: mở hộp.
+ */
+export function openRoomBlockList(host: RoomPlanLinkHost, room: RoomPlanRoomDetailDTO, onClosed: () => void): boolean {
+  const roleKey = roomBlockRoleKey(host.roleContext);
+  const ref = roomRefOf(room);
+  if (!ref || !host.hasRole(roleKey['Index'])) return false;
+  host.dialog.open(RoomBlockComponent, {
+    data: { dto: null, roleKey, modulePrefix: 'room-block', moduleName: 'RoomBlock', room: ref },
+    disableClose: false, autoFocus: false, panelClass: 'dialog-xl',
+  }).afterClosed().subscribe(() => onClosed());
   return true;
 }
 
