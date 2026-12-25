@@ -8,7 +8,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 

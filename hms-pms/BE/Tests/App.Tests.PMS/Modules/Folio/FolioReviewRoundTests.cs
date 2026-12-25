@@ -50,18 +50,16 @@ public sealed class FolioReviewRoundTests : IDisposable
         var service = _rig.SeedService(_rig.RevenueType, "BAR", "Quầy bar", billItems: true);
         _rig.SeedProduct("P1", "Bia", 5_000m, service);
         var request = _rig.Request(FolioRig.Owner);
-        var old = await _rig.PostAsync(request, _rig.WaterService, 2m, "s1");
+        await _rig.PostAsync(request, _rig.WaterService, 2m, "s1");
         var rowsBefore = _rig.Transactions();
 
         var payAll = _rig.PayAll("pa-1", _rig.CardService, null);
         payAll.ExpectedBillBalances = [null!];
         var payAllResponse = await request.Service.PostPaymentAllBills(payAll);
         var post = await request.Service.PostService(_rig.Service(service, 0, "s-null", products: [null!]));
-        var adjust = await request.Service.AdjustPartial(new AdjustFolioPartialCommand { ReservationId = _rig.Reservation, TransactionIds = [old], Mode = "products", Products = [null!], Reason = "Trả", ExpectedDate = FolioRig.Today, RequestId = "adj" });
 
         await _rig.AssertRejectedAsync(request, payAllResponse, "ERR-INPUT", rowsBefore);
         post.Status.Should().BeFalse();
-        adjust.Status.Should().BeFalse();
         request.Errors.Should().BeEmpty("từ chối bằng thông điệp, không ném NullReference ở máy chủ (lỗi 500)");
     }
 

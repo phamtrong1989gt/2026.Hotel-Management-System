@@ -45,39 +45,6 @@ public static class FolioMath
         return new FolioAmounts(discount, basis, serviceFee, taxFee, basis + serviceFee + taxFee);
     }
 
-    /// <summary>
-    /// Hàm làm gì: chia số giảm <paramref name="total"/> cho các giao dịch theo phần dư lớn nhất có chặn trần (R-08-02-29): số thô = D × R ÷ S; lấy phần nguyên, phần dư còn lại chia cho gốc có phần thập phân lớn nhất, hoà thì Id lớn hơn trước; không gốc nào giảm quá R.
-    /// Tham số: <paramref name="total"/> — D (số nguyên đồng &gt; 0, không vượt tổng R); <paramref name="remains"/> — (Id, R) với R &gt; 0. Trả về: Id → phần giảm (tổng đúng bằng D). Tác dụng phụ: không.
-    /// </summary>
-    /// <param name="total">Số giảm D.</param>
-    /// <param name="remains">Id và Total còn lại của từng gốc.</param>
-    /// <returns>Phần giảm theo Id.</returns>
-    public static Dictionary<int, decimal> Allocate(decimal total, IReadOnlyList<(int Id, decimal Remain)> remains)
-    {
-        var sum = remains.Sum(x => x.Remain);
-        var rows = remains.Select(x =>
-        {
-            var raw = total * x.Remain / sum;
-            var whole = Math.Floor(raw);
-            return (x.Id, x.Remain, Whole: whole, Frac: raw - whole);
-        }).ToList();
-
-        var left = total - rows.Sum(x => x.Whole);
-        var shares = rows.ToDictionary(x => x.Id, x => x.Whole);
-        foreach (var row in rows.OrderByDescending(x => x.Frac).ThenByDescending(x => x.Id))
-        {
-            if (left <= 0)
-                break;
-            if (shares[row.Id] < row.Remain)
-            {
-                shares[row.Id] += 1;
-                left -= 1;
-            }
-        }
-
-        return shares;
-    }
-
     /// <summary>Chia theo tỷ lệ <paramref name="part"/> / <paramref name="whole"/> rồi làm tròn nửa lên về đồng; <paramref name="whole"/> bằng 0 ⇒ 0.</summary>
     /// <param name="amount">Số gốc.</param>
     /// <param name="part">Tử số.</param>

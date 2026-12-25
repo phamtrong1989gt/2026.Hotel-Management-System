@@ -14,7 +14,8 @@ import { amountQueryFromByRoomRow } from '../folio.amount.util';
 import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { fingerprintOf, folioMoney, mustStop, postPageOf } from '../folio.util';
+import { fingerprintOf, folioMoney, folioTargetName, mustStop, postPageOf } from '../folio.util';
+import { trackRowUid } from '../folio.row-uid.util';
 import { sendWithIntent } from '../folio.intent';
 import {
   BatchView, ServiceByRoomRow, batchRowTone, batchView, buildServiceByRoomPayload, newServiceByRoomRow, rowsSignature, serviceByRoomCanConfirm,
@@ -53,11 +54,14 @@ export class FolioServiceByRoomFormComponent extends FolioWriteBase implements O
   ];
   readonly resultColumns: SimpleTableColumn<FolioBatchRowDTO>[] = [
     { key: 'inputIndex', label: 'base.order', width: '4rem', value: (row) => row.inputIndex + 1 },
-    { key: 'reservationRoomId', label: 'folio.roomCharge.col.roomOrder' },
+    { key: 'roomCode', label: 'folio.byRoom.col.room', value: (row) => this.roomCodeOf(row.reservationRoomId) },
     { key: 'total', label: 'folio.roomCharge.col.total', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'result', label: 'folio.batch.col.result' },
     { key: 'message', label: 'folio.batch.col.message' },
   ];
+  /** Khoá theo dõi dòng nhập (uid theo dòng, không theo chỉ số): xoá dòng giữa không làm ô của dòng này nhận chữ của dòng khác (dev 2026-12-24, S4). */
+  readonly trackRow = trackRowUid;
+  readonly trackBatchRow = (_index: number, row: FolioBatchRowDTO): string => `${row.batchNo}|${row.itemNo}`;
   private previewSignature: string | null = null;
   private lastRows: ServiceByRoomRow[] = [];
 
@@ -99,10 +103,15 @@ export class FolioServiceByRoomFormComponent extends FolioWriteBase implements O
   /** Nạp ngữ cảnh «service»: phòng-đơn ĐANG Ở của đơn + dịch vụ doanh thu (kèm sản phẩm). */
   load(): void {
     this.loadContext('service', null, (ctx) => {
-      this.roomOptions = ctx.rooms.filter((r) => r.folioKey !== 0 && r.roomStatus === CHECKIN).map((r) => ({ id: r.folioKey, name: `${r.roomCode ?? this.translate.instant('folio.card.noRoom')} · ${r.code}` }));
+      this.roomOptions = ctx.rooms.filter((r) => r.folioKey !== 0 && r.roomStatus === CHECKIN).map((r) => ({ id: r.folioKey, name: folioTargetName(r, (key, params) => this.translate.instant(key, params)) }));
       this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: `${s.serviceTypeName} › ${s.name}` }));
       this.cdr.markForCheck();
     });
+  }
+
+  /** Số phòng của một phòng-đơn (cột «Phòng» của bảng kết quả); chưa biết ⇒ «—». Id phòng-đơn không lên chữ chính (dev 2026-12-24, S1a). */
+  roomCodeOf(reservationRoomId: number): string {
+    return this.context?.rooms.find((r) => r.folioKey === reservationRoomId)?.roomCode ?? '—';
   }
 
   /** Đơn KHÔNG có phòng-đơn đang ở (H8): hộp chỉ còn câu nhắc + Đóng — không lưới nhập, không «Xem trước» (máy chủ vẫn kiểm lại khi gửi). */
@@ -132,9 +141,9 @@ export class FolioServiceByRoomFormComponent extends FolioWriteBase implements O
     this.step = 'input';
   }
 
-  /** Xoá một dòng nhập (còn ít nhất một dòng). */
-  removeRow(index: number): void {
-    this.rows = this.rows.filter((_, i) => i !== index);
+  /** Xoá MỘT dòng nhập (theo chính dòng đó, không theo chỉ số; còn ít nhất một dòng). */
+  removeRow(row: ServiceByRoomRow): void {
+    this.rows = this.rows.filter((r) => r !== row);
     if (this.rows.length === 0) this.rows = [newServiceByRoomRow()];
     this.step = 'input';
   }
@@ -145,8 +154,11 @@ export class FolioServiceByRoomFormComponent extends FolioWriteBase implements O
   /** Nút xác nhận mở được (xem trước khớp nội dung, đủ điều kiện, có ngày hệ thống). */
   get canConfirm(): boolean { return serviceByRoomCanConfirm(this.preview, this.previewSignature, this.signature) && !!this.expectedDate; }
 
-  /** Kết quả xem trước của dòng nhập theo vị trí. */
-  previewRow(index: number) { return this.preview?.rows.find((r) => r.inputIndex === index) ?? null; }
+  /** Kết quả xem trước của một dòng nhập (máy chủ ghép theo vị trí nhập; bảng đổi ⇒ quay về bước nhập nên vị trí còn khớp). */
+  previewRow(row: ServiceByRoomRow) {
+    const index = this.rows.indexOf(row);
+    return index < 0 ? null : (this.preview?.rows.find((r) => r.inputIndex === index) ?? null);
+  }
 
   /** Tông màu nhãn kết quả của dòng lô. */
   tone(result: number): string { return batchRowTone(result); }

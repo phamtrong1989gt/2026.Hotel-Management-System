@@ -28,9 +28,9 @@ export const FOLIO_REFRESH = { list: 20, totals: 5, bigList: 60, bigTotals: 30, 
 /** Số ngày hệ thống trễ từ mức này trở lên mới hiện dải cảnh báo (R-08-01-16). */
 export const FOLIO_DELAY_WARN_DAYS = 2;
 
-/** Hành động của controller `Folio` ở SSO (sso-098 đợt 1 + sso-099 đợt 2 + sso-116 đợt 3): mười một quyền đợt 1 (DEV CHỐT 8) + sáu quyền đợt 2 (A-111 · 5; «Huỷ và ghi lại» đã bỏ, dev 2026-12-11) + hai quyền đợt 3 (A-136: PostRoomCharge, Adjust); KHÔNG Export / Import / Delete. */
+/** Hành động của controller `Folio` ở SSO (sso-098 đợt 1 + sso-099 đợt 2 + sso-116 đợt 3): mười quyền đợt 1 (DEV CHỐT 8; «Điều chỉnh một phần» / `AdjustPartial` đã gỡ, dev 2026-12-08) + sáu quyền đợt 2 (A-111 · 5; «Huỷ và ghi lại» đã bỏ, dev 2026-12-11) + hai quyền đợt 3 (A-136: PostRoomCharge, Adjust); KHÔNG Export / Import / Delete. */
 export const FOLIO_ROLE_ACTIONS = [
-  'Index', 'Detail', 'SavePageInfo', 'ClearPageInfo', 'PostService', 'AdjustPartial', 'PostCompensation', 'PostDiscount', 'PostPayment', 'CancelTransaction', 'Edit',
+  'Index', 'Detail', 'SavePageInfo', 'ClearPageInfo', 'PostService', 'PostCompensation', 'PostDiscount', 'PostPayment', 'CancelTransaction', 'Edit',
   'MoveTransaction', 'ReceiptView', 'ReceiptPrint', 'CheckoutCondition', 'PostPaymentOnBehalf', 'PostPaymentAllBills',
   'PostRoomCharge', 'Adjust',
 ] as const;
@@ -49,7 +49,10 @@ export const FOLIO_CODES = {
   ReceivableCap: 'RECEIVABLE_CAP',
   CompensationCap: 'COMPENSATION_CAP',
   MaxPageInUse: 'MAX_PAGE_IN_USE',
-  AmountZero: 'AMOUNT_ZERO',
+  /** Huỷ khoản công nợ đối tác làm công nợ SAU huỷ nhỏ hơn 0 (R-08-11-54): FE dịch ra câu có tên dòng (`folio.code.*`). */
+  DebtNegativeAfterCancel: 'DEBT_NEGATIVE_AFTER_CANCEL',
+  /** Khoản công nợ đã có phiếu thu phân bổ (R-08-11-39): FE dịch ra câu có tên dòng (`folio.code.*`). */
+  ReceivableAllocated: 'RECEIVABLE_ALLOCATED',
   AdjustExceeds: 'ADJUST_EXCEEDS',
   AdjustmentPair: 'ADJUSTMENT_PAIR',
 } as const;
@@ -106,6 +109,8 @@ export interface FolioTransactionDTO {
   totalDiscount: number; totalFirstTax: number; totalService: number; totalTax: number; total: number; referentId?: number | null; referentType?: number | null;
   dateSystem: string; shiftId?: number | null; paymentRef?: string | null; postMode?: number | null; hasRealCash: boolean; note?: string | null;
   createdDate: string; createdUser: number; createdUserName?: string | null; isCancelled: boolean; canSelect: boolean;
+  /** Huỷ được dù Folio đã đóng sổ (phí huỷ của phòng-đơn Cancel / NoShow trong ngày — R-08-04-8); máy chủ vẫn kiểm lại. */
+  canCancelWhenClosed?: boolean;
 }
 
 export interface FolioItemDTO { id: number; productId: number; productName: string; warehouseId?: number | null; quantity: number; price: number; total: number; remainingQuantity?: number | null }
@@ -257,11 +262,6 @@ export interface ClearPageInfoPayload { reservationId: number; reason: string | 
 export interface PostServicePayload {
   reservationId: number; serviceId: number | null; useReservationRoomId: number | null; folioReservationRoomId: number | null; page: number | null; quantity: number | null; price: number | null;
   discountRate: number | null; discountPrice: number | null; note: string | null; products: FolioProductLinePayload[] | null; expectedDate: string | null; requestId: string;
-}
-
-export interface AdjustPartialPayload {
-  reservationId: number; transactionIds: number[]; mode: FolioAdjustMode | null; quantity: number | null; percent: number | null; amount: number | null;
-  products: FolioProductLinePayload[] | null; reason: string | null; expectedDate: string | null; requestId: string;
 }
 
 export interface PostCompensationPayload {

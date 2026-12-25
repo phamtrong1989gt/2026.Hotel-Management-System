@@ -204,12 +204,7 @@ test('Nút «In phiếu»: cần quyền · đã chọn Folio · phiếu có gia
   assert.equal(d.receiptPrintAction(body, true, true, true).reasonKey, 'folio.receipt.busy');
 });
 
-test('Hộp in của trình duyệt CHỈ mở khi lần in ĐÃ được ghi nhận (R-08-07-14): thiếu một trong hai ⇒ không mở', () => {
-  assert.equal(d.mayOpenPrint(true, true), true);
-  assert.equal(d.mayOpenPrint(true, false), false);
-  assert.equal(d.mayOpenPrint(true, null), false);
-  assert.equal(d.mayOpenPrint(true, undefined), false);
-  assert.equal(d.mayOpenPrint(false, true), false);
+test('Lệnh in phiếu: «Tất cả trang» gửi page = null, một trang gửi đúng số trang (R-08-07-14: máy chủ ghi lần in rồi mới dựng tệp)', () => {
   assert.deepEqual(d.buildReceiptPrintPayload(9, 101, -1), { reservationId: 9, folioKey: 101, page: null });
   assert.deepEqual(d.buildReceiptPrintPayload(9, 0, 2), { reservationId: 9, folioKey: 0, page: 2 });
 });

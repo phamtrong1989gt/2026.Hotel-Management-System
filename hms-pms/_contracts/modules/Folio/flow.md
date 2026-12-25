@@ -6,7 +6,7 @@ K18 `ReplaceTransaction` (Huỷ và ghi lại) ĐÃ BỎ (dev 2026-12-11: sửa 
 ## Máy trạng thái
 
 ```
-(—) --PostService / PostPayment / PostCompensation / PostDiscount / AdjustPartial--> GD.DaGhi     (Page 1..CF-08)
+(—) --PostService / PostPayment / PostCompensation / PostDiscount--> GD.DaGhi     (Page 1..CF-08)
 GD.DaGhi --CancelTransaction (cùng ngày hệ thống)--> GD.DaHuy       gốc: Page 100, ReferentType Cancel; sinh MỘT giao dịch đảo dấu (Page 100, ReferentType CreateCancel)
 GD.DaHuy: bất biến (không huỷ lại, không chuyển).
 ```
@@ -27,10 +27,6 @@ Bỏ qua ở đợt 1 (fail-closed với tiền / ca / ngày): kiểm hoá đơn
 ## PostService (K13)
 Kiểm đầu vào (giá, chiết khấu, lý do giá) → TX-05 { khoá → dịch vụ Revenue, Sử dụng, không mã gán đặc biệt / giảm giá (`SERVICE_ROUTE`) → Folio chưa đóng sổ, trang 1..CF-08 → phòng phát sinh (`RequireRoom`) → số lượng ≤ CF-43 (hoặc dòng sản phẩm) → `FolioMath.Compute` → INSERT `Transaction` (ShiftId trống, PaymentRef trống, PostMode 0) + `TransactionItem` → nhật ký `PostService` → `CommandRequest` }.
 
-## AdjustPartial (K13)
-(dev 2026-12-08: giao diện không còn gọi lệnh này; lệnh còn ở máy chủ, chờ dọn.)
-TX-05 { khoá → khoá giao dịch gốc → mọi gốc hợp lệ (Revenue dương, không điều chỉnh / giảm giá / đền bù / phí huỷ) cùng MỘT bill → số lượng còn lại DƯỚI khoá → `quantity` · `products` · `percent` · `amount` (phân bổ phần dư lớn nhất có chặn trần) → INSERT dòng điều chỉnh (`Quantity` ÂM, `ReferentId` = gốc, `ReferentType` Edit) → nhật ký → `CommandRequest` }. Gốc KHÔNG đổi.
-
 ## PostCompensation / PostDiscount (K13)
 Đền bù: CF-29 Bật ⇒ ERR-STATE → dịch vụ `COMPENSATION` → đơn còn phòng-đơn Giữ chỗ / Đang ở → trần = số dư DƯƠNG của bill (khoá Reservation ĐỘC QUYỀN) → INSERT `Quantity` −1.
 Giảm giá: dịch vụ `IsDiscountTrans` còn hiệu lực theo ngày hệ thống → (phần trăm) cơ sở = tổng `Total` Revenue của bill dưới khoá độc quyền → INSERT `Quantity` −1; số giảm vượt số khách còn nợ chỉ CẢNH BÁO (không chặn).
@@ -39,7 +35,7 @@ Giảm giá: dịch vụ `IsDiscountTrans` còn hiệu lực theo ngày hệ th�
 Loại theo nút (Payment 0 · Deposit 1 · Refund 2 · Receivable 3) → dịch vụ Payment đúng loại → `PaymentRef` theo `RequirePaymentRef` → Receivable: đối tác khác mặc định → cảnh báo mềm trùng mã → `IsCash` ⇒ ca MỞ của người ghi (`CA_CHUA_MO` / `CA_CHO_DUYET`; ca đóng giữa chừng ⇒ ERR-STATE) → trần theo BILL (Refund không làm bill dương; Receivable không làm bill âm) → INSERT (Total ÂM trừ Refund, `ShiftId` = ca đó) → nhật ký `PostPayment`.
 
 ## CancelTransaction (K16)
-Kiểm 1..200 giao dịch + lý do → TX-07 { khoá → GATE-07 từng giao dịch (chưa huỷ · đúng ngày hệ thống · Folio chưa đóng sổ trừ `CANCEL_FEE` của phòng-đơn Cancel / NoShow cùng ngày · không còn dòng điều chỉnh) — MỘT vướng ⇒ từ chối CẢ lệnh → cờ `HasRealCash` → INSERT giao dịch đảo dấu (+ dòng sản phẩm đối trừ) → UPDATE đúng ba cột của gốc (`Page` → 100, `ReferentId`, `ReferentType` Cancel) → nhật ký `CancelTransaction` → `CommandRequest` }. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ (R-10-02-19).
+Kiểm 1..200 giao dịch + lý do → TX-07 { khoá → GATE-07 từng giao dịch (chưa huỷ · đúng ngày hệ thống · Folio chưa đóng sổ trừ `CANCEL_FEE` của phòng-đơn Cancel / NoShow cùng ngày (Folio phòng: phòng của Folio; sổ quỹ chung: phòng PHÁT SINH phí; dòng `PostMode` 1 không miễn) · không còn dòng điều chỉnh · Receivable không có phân bổ của phiếu thu chưa đảo (R-08-11-39) · công nợ đối tác sau huỷ không âm, cộng gộp theo đối tác (R-08-11-54, `DEBT_NEGATIVE_AFTER_CANCEL`, Folio #86)) — MỘT vướng ⇒ từ chối CẢ lệnh → cờ `HasRealCash` → INSERT giao dịch đảo dấu (+ dòng sản phẩm đối trừ) → UPDATE đúng ba cột của gốc (`Page` → 100, `ReferentId`, `ReferentType` Cancel) → nhật ký `CancelTransaction` → `CommandRequest` }. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ (R-10-02-19).
 
 ## SavePageInfo / ClearPageInfo (F-08-01)
 `SavePageInfo` (TX-26): khoá Reservation CHIA SẺ + khoá ĐỘC QUYỀN dòng FolioPageInfo của bill, KHÔNG khoá TimeSystem; Folio đóng sổ ⇒ ERR-STATE; so `ExpectedUpdatedDate`; sáu ô trống ⇒ xoá dòng. `ClearPageInfo` (TX-27): khoá Reservation ĐỘC QUYỀN; xoá mọi dòng của đơn.
@@ -66,7 +62,7 @@ ReceiptView: giao dịch hiệu lực (Page ≠ 100), nhóm theo loại dịch v
 
 ## ĐỢT 3 (A-136) — K14 `PostRoomCharge` · M7 (K13 theo lô) · K19 `AdjustTransaction` · khoá phòng-đơn
 
-Máy trạng thái giao dịch KHÔNG đổi: mọi dòng mới đi `(—) → GD.DaGhi`. Dòng của K19 mang `PostMode` 1 ở sổ quỹ chung, KHÔNG huỷ / chuyển / điều chỉnh một phần được (R-08-08-22); sửa = một lần K19 bù.
+Máy trạng thái giao dịch KHÔNG đổi: mọi dòng mới đi `(—) → GD.DaGhi`. Dòng của K19 mang `PostMode` 1 ở sổ quỹ chung, KHÔNG huỷ / chuyển / điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68) được (R-08-08-22); sửa = một lần K19 bù.
 Lô (`BatchOperation`, SM-09): `Running` → `Completed` · `CompletedWithErrors` · `StoppedByDayError`; Thử lại / Tiếp tục đưa CHÍNH lô về `Running` (DC-13).
 
 **Khoá phòng-đơn (drift #28 đợt 3, A-134 / A-136 mục 4)** — thêm bước (3b) vào khung chung: sau khoá `Reservation`, khoá CHIA SẺ mọi `ReservationRoom` của đơn (một câu theo `IX_ReservationRoom_ReservationId`), RỒI mới nạp trạng thái phòng-đơn và INSERT. Thứ tự đầy đủ: TimeSystem(S) → Reservation(S/X) → ReservationRoom(S) → Shift(S) → Transaction(X, Id tăng dần) → Product (K59). Hoàn tác Check-in K10 / Check-out K07 lấy Reservation(X) → ReservationRoom(X) cùng chiều ⇒ không khoá vòng; giao dịch Folio và hoàn tác loại trừ nhau.

@@ -78,11 +78,8 @@ public sealed class FolioCancelGateTests : IDisposable
         var request = _rig.Request(FolioRig.Owner);
         var clean = await _rig.PostAsync(request, _rig.WaterService, 1m, "a");
         var withAdjustment = await _rig.PostAsync(request, _rig.WaterService, 2m, "b");
-        var adjust = await request.Service.AdjustPartial(new App.Modules.PMS.Application.Command.AdjustFolioPartialCommand
-        {
-            ReservationId = _rig.Reservation, TransactionIds = [withAdjustment], Mode = "quantity", Quantity = 1m, Reason = "Trả 1", ExpectedDate = FolioRig.Today, RequestId = "adj",
-        });
-        adjust.Status.Should().BeTrue(adjust.Message);
+        // Dòng điều chỉnh còn hiệu lực trỏ về gốc (dữ liệu cũ của «Điều chỉnh một phần» đã gỡ lệnh, hoặc dòng của Điều chỉnh sau Check-out) ⇒ gieo thẳng.
+        _rig.SeedAdjustmentLine(_rig.Reservation, _rig.Room, _rig.WaterService, withAdjustment, quantity: 1m, total: 20_000m);
         var before = _rig.Transactions();
 
         var response = await request.Service.CancelTransaction(_rig.Cancel("c-1", "Huỷ cả hai", clean, withAdjustment));
@@ -92,7 +89,7 @@ public sealed class FolioCancelGateTests : IDisposable
         var rows = await request.RowsAsync();
         rows.Single(x => x.Id == clean).Page.Should().Be(1, "lệnh nguyên tử: giao dịch sạch cũng KHÔNG bị huỷ");
         rows.Single(x => x.Id == clean).ReferentId.Should().BeNull();
-        _rig.Requests().Should().Be(3, "từ chối KHÔNG lưu theo RequestId (chỉ ba lần ghi thành công đã lưu)");
+        _rig.Requests().Should().Be(2, "từ chối KHÔNG lưu theo RequestId (chỉ hai lần ghi thành công đã lưu)");
     }
 
     [Fact]

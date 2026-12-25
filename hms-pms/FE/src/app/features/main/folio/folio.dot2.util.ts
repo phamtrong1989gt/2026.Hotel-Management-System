@@ -3,10 +3,10 @@
 // KHÔNG Angular, KHÔNG gọi API. Vẫn KHÔNG tính thuế phí ở FE: công thức là MỘT hàm ở máy chủ (FolioMath.Compute — DEV CHỐT 5). Dùng lại hàm của `folio.util.ts`, không viết lại.
 import {
   FOLIO_CANCELLED_PAGE, FOLIO_CHECKOUT_STATUSES, FOLIO_MAX_BILLS, FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FolioBillDTO, FolioCardDTO, FolioCheckoutConditionDTO,
-  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptInfoDTO, FolioReceiptLineDTO, FolioReceiptParams, FolioTransactionDTO, MoveTransactionPayload,
+  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptFolioDTO, FolioReceiptInfoDTO, FolioReceiptLineDTO, FolioReceiptParams, FolioTransactionDTO, MoveTransactionPayload,
   PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, ReceiptPrintPayload,
 } from './folio.model';
-import { ActionState, cleanText, numOrNull, roomIdOf, selectionAction, writeAction, payForPayload } from './folio.util';
+import { ActionState, cleanText, folioTargetName, numOrNull, roomIdOf, selectionAction, writeAction, payForPayload } from './folio.util';
 
 const ENABLED: ActionState = { enabled: true, reasonKey: null };
 const locked = (reasonKey: string): ActionState => ({ enabled: false, reasonKey });
@@ -105,6 +105,15 @@ export function buildMovePayload(mode: FolioMoveMode, plan: Pick<MovePlan, 'ids'
   };
 }
 
+/**
+ * Hai đầu của dòng «Từ <nguồn> → <đích>» ở hộp xác nhận Chuyển trang / Chuyển Folio (dev 2026-12-24, D1b): «P.103 · Folio 10 · Trang 2 → P.105 · Folio 12 · Trang 1».
+ * `source` / `target` là TÊN Folio đọc được (không Id); trang chưa biết (null) thì bỏ đoạn «Trang n». Chuyển trang: `target` = chính Folio nguồn.
+ */
+export function moveRouteParts(source: string, sourcePage: number | null, target: string, targetPage: number | null, pageWord: (page: number) => string): { from: string; to: string } {
+  const side = (name: string, page: number | null): string => [name, ...(page === null ? [] : [pageWord(page)])].join(' · ');
+  return { from: side(source, sourcePage), to: side(target, targetPage) };
+}
+
 // ───────────────────────────── Phiếu thanh toán (M20) ─────────────────────────────
 
 /** «Tất cả trang» của ô Trang (id số, không dùng null). */
@@ -113,6 +122,46 @@ export const RECEIPT_ALL_PAGES = -1;
 /** Trang gửi đi: «Tất cả trang» ⇒ null. */
 export function receiptPageParam(page: unknown): number | null {
   return typeof page === 'number' && Number.isFinite(page) && page > 0 ? page : null;
+}
+
+/**
+ * Lựa chọn SẴN của hộp «Phiếu thanh toán Folio» khi mở từ màn Folio (dev 2026-12-24, D1c): Folio + Trang ĐANG XEM nếu Folio có trong danh sách phiếu — mở ra là thấy bản xem trước, vẫn đổi được.
+ * Trang đang xem không có giao dịch trong phiếu (hoặc là trang HỦY) ⇒ «Tất cả trang»; Folio không có trong danh sách ⇒ không chọn sẵn (người dùng tự chọn như trước).
+ */
+export function receiptInitialChoice(
+  folios: readonly Pick<FolioReceiptFolioDTO, 'folioKey' | 'pages'>[], folioKey: number | null | undefined, page: number | null | undefined,
+): { folioKey: number | null; page: number } {
+  const folio = typeof folioKey === 'number' ? folios.find((f) => f.folioKey === folioKey) : undefined;
+  if (!folio) return { folioKey: null, page: RECEIPT_ALL_PAGES };
+  return { folioKey: folio.folioKey, page: typeof page === 'number' && folio.pages.includes(page) ? page : RECEIPT_ALL_PAGES };
+}
+
+/**
+ * Tên Folio ở hộp «In phiếu» (review độc lập 2026-12-24, R4): FE tự dựng như mọi chỗ khác của Folio — «P.103 · Folio 10» / «Sổ quỹ chung» — KHÔNG hiện nhãn máy chủ «FOLIO 10 - 103» / «FOLIO MAIN - MAIN».
+ * Thẻ Folio không có trong `cards` (màn Folio chưa nạp xong danh sách phòng) ⇒ dùng `roomCode` của thân phiếu nếu có, không thì chỉ «Folio {mã}» (không đoán số phòng).
+ * @param cards các thẻ Folio màn Folio đã biết. @param roomCode số phòng của thân phiếu (máy chủ trả cho Folio đang xem).
+ */
+export function receiptFolioName(
+  folioKey: number, cards: readonly Pick<FolioCardDTO, 'folioKey' | 'code' | 'roomCode'>[], translate: (key: string, params?: object) => string, roomCode?: string | null,
+): string {
+  const card = cards.find((c) => c.folioKey === folioKey);
+  if (card) return folioTargetName(card, translate);
+  if (folioKey === 0) return translate('folio.card.main');
+  return roomCode ? folioTargetName({ folioKey, code: String(folioKey), roomCode }, translate) : translate('folio.main.folio', { code: String(folioKey) });
+}
+
+/**
+ * Mã Folio cho tiêu đề «Thông tin khách · Folio {mã} · Trang n» khi mở M3 từ hộp «In phiếu»: Folio phòng ⇒ mã Folio («10»); sổ quỹ chung ⇒ «Sổ quỹ chung» (KHÔNG «MAIN» / «FOLIO MAIN - MAIN» của máy chủ — R4).
+ */
+export function receiptFolioCode(folioKey: number, translate: (key: string, params?: object) => string): string {
+  return folioKey === 0 ? translate('folio.card.main') : String(folioKey);
+}
+
+/** Các lựa chọn của ô Folio ở hộp «In phiếu»: Id = khoá Folio của phiếu, tên do FE dựng (`receiptFolioName`), thứ tự theo máy chủ. */
+export function receiptFolioOptions(
+  folios: readonly Pick<FolioReceiptFolioDTO, 'folioKey'>[], cards: readonly Pick<FolioCardDTO, 'folioKey' | 'code' | 'roomCode'>[], translate: (key: string, params?: object) => string,
+): { id: number; name: string }[] {
+  return folios.map((f) => ({ id: f.folioKey, name: receiptFolioName(f.folioKey, cards, translate) }));
 }
 
 /** Tham số xem trước: chưa chọn Folio ⇒ chỉ lấy danh sách Folio. */
@@ -132,11 +181,6 @@ export function receiptPrintAction(body: Pick<FolioReceiptBodyDTO, 'isEmpty'> | 
 /** Thân lệnh ghi nhận lần in: «Tất cả trang» ⇒ page null. */
 export function buildReceiptPrintPayload(reservationId: number, folioKey: number, page: unknown): ReceiptPrintPayload {
   return { reservationId, folioKey, page: receiptPageParam(page) };
-}
-
-/** Lần in được ghi nhận ⇒ MỚI mở hộp in của trình duyệt; không ghi nhận được thì KHÔNG mở (R-08-07-14). */
-export function mayOpenPrint(ok: boolean, logged: boolean | null | undefined): boolean {
-  return ok && logged === true;
 }
 
 /** Các dòng «Thông tin khách» có chữ của một trang phiếu (khối chỉ hiện khi có ít nhất một dòng). */

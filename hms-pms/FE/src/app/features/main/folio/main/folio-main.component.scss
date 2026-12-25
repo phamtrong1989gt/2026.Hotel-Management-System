@@ -1,0 +1,139 @@
+mat-dialog-content.fo-content { display: flex; flex-direction: column; overflow: hidden; }
+.fo-band { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--g-space-2); }
+.fo-band--busy { opacity: 0.6; }
+.fo-link { padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; font-size: inherit; color: var(--g-color-primary); text-decoration: underline; text-align: start; }
+.fo-link:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; border-radius: var(--g-radius-md); }
+.fo-split { grid-template-columns: 328px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; flex: 1 1 auto; min-height: 0; }
+.fo-aside, .fo-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--g-space-2); }
+.fo-listhead { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g-space-2); align-items: center; }
+.fo-chips { display: flex; flex-wrap: wrap; gap: var(--g-space-1); }
+.fo-nowrap { flex-wrap: nowrap; white-space: nowrap; }
+.fo-rowa { display: flex; align-items: center; gap: var(--g-space-3); min-width: 0; }
+.fo-rowa__title { flex: 0 1 auto; min-width: 0; }
+.fo-rowa__end { flex: 0 0 auto; margin-inline-start: auto; }
+
+/* Cột Folio không phải thẻ có viền: đè 2px lên viền trái của khung phải để chỉ tab đang chọn phủ đoạn viền đó */
+.fo-split > .fo-rail { position: relative; z-index: 1; margin-inline-end: -1px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.fo-split > .fo-main { border-radius: var(--g-radius-md); border-color: var(--g-color-outline-variant); box-shadow: none; }
+.fo-ah { display: flex; flex-direction: column; gap: var(--g-space-2); padding-inline-end: var(--g-space-3); }
+.fo-rail__foot { margin-inline-end: var(--g-space-3); }
+/* Thanh cuộn của cột tab nằm bên trái để mép phải của tab đang chọn luôn chạm khung phải */
+.fo-tabscroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; direction: rtl; scrollbar-width: thin; scrollbar-color: var(--g-color-outline-variant) transparent; }
+.fo-vtabs { display: flex; flex-direction: column; direction: ltr; }
+.fo-tab, .fo-t2tab { position: relative; box-sizing: border-box; margin: 0; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: 0;
+  background: transparent; border: 1px solid transparent; transition: background var(--g-dur-fast) var(--g-ease-out); }
+.fo-tab:hover:not(.is-sel), .fo-t2tab:hover:not(.is-sel) { background: var(--g-surface-primary-subtle); }
+.fo-tab:focus-visible, .fo-t2tab:focus-visible { z-index: 2; outline: 2px solid var(--g-color-primary); outline-offset: -4px; }
+.fo-tab { display: flex; flex-direction: column; align-items: flex-start; gap: var(--g-space-1); inline-size: 100%; min-inline-size: 0; padding: var(--g-space-2) var(--g-space-4); overflow: hidden; contain: inline-size; }
+/* Cùng kiểu tab folder của lõi, xoay đứng */
+.fo-tab { border-radius: var(--g-radius-md) 0 0 var(--g-radius-md); border-inline-end-width: 0; }
+.fo-tab + .fo-tab { margin-block-start: -1px; }
+/* Đường kẻ mảnh ngăn các Folio (dev 2026-12-08); góc vuông để nét kẻ thẳng, không cong ở đầu trái */
+.fo-tab:not(.is-sel) { inline-size: calc(100% - 1px); border-radius: 0; border-block-end-color: var(--g-color-outline-variant); }
+.fo-tab.is-sel { z-index: 1; background: var(--g-color-surface); border-color: var(--g-color-outline-variant); }
+.fo-tab__l1 { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; max-inline-size: 100%; color: var(--g-color-on-surface-muted); }
+.fo-tab__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
+.fo-tab.is-muted .fo-tab__name { color: var(--g-color-on-surface-muted); }
+.fo-tab.is-sel .fo-tab__l1, .fo-tab.is-sel .fo-tab__name { color: var(--g-color-primary); }
+.fo-tab__l2 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-space-1); min-inline-size: 0; max-inline-size: 100%; font-size: var(--g-text-xs); white-space: nowrap; overflow: hidden; }
+.fo-tab__l2 > span { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Đường dẫn «phòng › Folio › Trang» */
+.fo-path { display: inline-flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
+.fo-path__sep { color: var(--g-color-on-surface-muted); }
+
+/* Hàng tab Trang đè 1px lên viền trên của khung bảng; tab đang chọn hở xuống khung */
+/* v2.8: stretch ⇒ tab giả «+» (chỉ có icon) luôn cao bằng dải chữ; khe giữa tab cuối và tab giả = khe tab–tab (space-1) */
+.fo-t2row { position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: flex-start; gap: var(--g-space-1); margin-block-end: calc(-1 * var(--g-space-2) - 1px); }
+.fo-t2 { display: flex; align-items: stretch; min-inline-size: 0; overflow-x: auto; }
+.fo-t2tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-4); white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); }
+.fo-t2tab { border-radius: var(--g-radius-md) var(--g-radius-md) 0 0; }
+.fo-t2tab + .fo-t2tab { margin-inline-start: var(--g-space-1); }
+.fo-t2tab:not(.is-sel) { margin-block-end: 1px; border-block-end-width: 0; }
+.fo-t2tab.is-sel { z-index: 1; color: var(--g-color-primary); background: var(--g-color-surface); border-color: var(--g-color-outline-variant);
+  border-block-end-width: 0; padding-block-end: calc(var(--g-space-2) + 1px); }
+/* v2.8 (dòng 40) — TAB GIẢ «+ Trang mới»: cùng khuôn với tab Trang (cùng bo, cùng chiều cao, cùng chỗ đè lên viền khung) nhưng là tab CHỜ: viền NÉT ĐỨT, dấu «+» nhạt, không nền; rê chuột / bàn phím sáng lên như tab thật.
+   Chỉ có dấu «+» ⇒ hẹp hơn tab thật. Không role=tab ⇒ ĐỨNG NGOÀI '.fo-t2' (tablist) nhưng liền sau tab cuối. */
+.fo-t2tab--new { padding-inline: var(--g-space-3); color: var(--g-color-on-surface-muted); border-style: dashed; border-color: var(--g-color-outline-variant); }
+.fo-t2tab--new:hover { color: var(--g-color-primary); }
+/* v2.8 (dòng 46) — CHIỀU CAO dải tab Trang KHÔNG đổi theo Folio. Lớp icon nhỏ của lõi nằm trong lớp nền nên THUA lớp icon của Material ⇒ hộp icon vẫn 24×24, cao hơn dòng chữ 20 px ⇒ tab «Đã huỷ» cao 42, tab chữ 38,
+   và stretch kéo MỌI tab lên 42 khi có tab huỷ. Hộp icon trong tab = cỡ glyph 16 px (lớp riêng .fo-t2ic) ⇒ chiều cao tab do dòng chữ quyết (38) dù có hay không có icon. */
+.fo-t2tab > .fo-t2ic { flex: 0 0 auto; font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; }
+/* Tab «Đã huỷ» là tab PHỤ (chỉ xem): chữ + icon NHẠT hơn khi chưa chọn ('--g-color-outline', tương phản ≈ 4,6 : 1 đạt AA); chọn rồi thì ăn màu primary của tab đang chọn ⇒ vẫn đọc rõ */
+.fo-t2tab--cancelled:not(.is-sel) { color: var(--g-color-outline); }
+.fo-t2tab--cancelled:not(.is-sel):hover { color: var(--g-color-on-surface-muted); }
+.fo-t2body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--g-space-2); min-height: 0; padding: var(--g-space-2);
+  border: 1px solid var(--g-color-outline-variant); border-radius: 0 var(--g-radius-md) var(--g-radius-md) var(--g-radius-md); }
+/* v2.8 (dòng 41) — thanh ghi HAI hàng: hàng 1 một nút RỜI mỗi loại dịch vụ, không nhãn đứng trước (g-cluster ⇒ tên loại quá dài thì nút tự xuống hàng, không cắt chữ, không che nút nào); hàng 2 Thanh toán · Đặt cọc · «Thu chi khác ▾» | «Ghi khác ▾» */
+.fo-write { display: flex; flex-direction: column; gap: var(--g-space-2); }
+.fo-wsvc { min-inline-size: 0; }
+/* Khung xương nút loại lúc nạp: đúng cao nút sm (30 px), rộng gần bằng nút thật */
+.fo-skel { display: block; flex: 0 0 auto; inline-size: 7.5rem; }
+/* v2.8 (dòng 47) — mũi tên cuối nút menu: g-button chỉ nhận MỘT icon (đầu) nên màn tự đặt icon cuối. Hộp icon = đúng cỡ icon của nút (sm 16 px, md 18 px) và line-height = cỡ icon (thiếu thì glyph lệch xuống),
+   không lề thừa ⇒ tâm glyph ngang tâm chữ; dấu v của glyph chừa sẵn ≈ 4 px mỗi bên nên khe chữ – mũi tên ngang khe chữ – icon đầu. Bỏ hai lớp này khi g-button có đầu vào icon cuối (đề xuất lõi). */
+.fo-menuic { flex: 0 0 auto; font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; vertical-align: middle; }
+.fo-menuic--md { font-size: var(--g-text-xl); }
+.fo-grid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+  scrollbar-color: var(--g-color-outline-variant) var(--g-color-surface-container-low); }
+.fo-grid > g-simple-table { flex: 1 1 auto; min-height: 0; }
+.fo-grid > g-empty-state { flex: 1 1 auto; }
+.fo-toolbar, .fo-selbar { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); box-sizing: border-box; min-height: calc(32px + 2 * var(--g-space-2) + 1px);
+  padding: var(--g-space-2) var(--g-space-3); border-bottom: 1px solid var(--g-color-outline-variant); background: var(--g-color-surface-container-low); flex-wrap: nowrap; white-space: nowrap; }
+.fo-toolbar__f { flex: 0 0 auto; min-width: 0; }
+.fo-toolbar__f--room { width: 180px; }
+.fo-toolbar__f--service { width: 220px; }
+.fo-toolbar__f--date { width: 150px; }
+.fo-toolbar__end { display: flex; align-items: center; gap: var(--g-space-2); margin-inline-start: auto; }
+.fo-selbar { background: var(--g-surface-primary-subtle); }
+.fo-selbar__count { font-weight: var(--g-weight-medium); margin-inline-end: var(--g-space-2); color: var(--g-color-primary); }
+.fo-sep { flex: 0 0 auto; inline-size: 1px; block-size: var(--g-space-5); margin-inline: var(--g-space-1); background: var(--g-color-outline-variant); }
+.fo-filterbtn { display: none; }
+.fo-selbar__clear { margin-inline-start: auto; }
+.fo-cell2 { display: flex; flex-direction: column; min-width: 0; }
+.fo-cell2 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-3); min-height: 40px; }
+.fo-menu-head { padding: var(--g-space-1) var(--g-space-3) 0; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
+.fo-menu-item { display: block; }
+.fo-bytype { min-width: 320px; }
+
+/* Dải 4 ô: đĩa biểu tượng trung tính; riêng ô Dư nợ tô theo tông số dư (đỏ nợ, cam thừa, xanh cân) */
+.fo-band .g-band-item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--g-space-2); align-items: center; }
+.fo-band .g-band-item > :not(.fo-bi__ic) { grid-column: 2; }
+.fo-band .g-band-item__value { font-size: var(--g-text-lg); }
+.fo-bi__ic { grid-column: 1; grid-row: 1 / span 3; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--g-space-8); block-size: var(--g-space-8);
+  border-radius: var(--g-radius-full); background: var(--g-color-surface-container); color: var(--g-color-on-surface-muted); }
+.fo-bi--error .fo-bi__ic { color: var(--g-color-error); background: var(--g-color-error-bg); }
+.fo-bi--warn .fo-bi__ic { color: var(--g-color-warn); background: var(--g-color-warn-bg); }
+.fo-bi--success .fo-bi__ic { color: var(--g-color-success); background: var(--g-color-success-bg); }
+.fo-band > .fo-bi--balance.g-band-item { padding-block: var(--g-space-1); padding-inline: var(--g-space-3); border-inline-start: 0; border-radius: var(--g-radius-lg); }
+.fo-band > .fo-bi--error.g-band-item { background: color-mix(in srgb, var(--g-color-error) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-error) 55%, var(--g-color-surface)); }
+.fo-band > .fo-bi--warn.g-band-item { background: color-mix(in srgb, var(--g-color-warn) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-warn) 55%, var(--g-color-surface)); }
+.fo-band > .fo-bi--success.g-band-item { background: color-mix(in srgb, var(--g-color-success) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-success) 55%, var(--g-color-surface)); }
+
+/* Màn hẹp: danh sách Folio nằm TRÊN, tab xếp ngang nhiều hàng; cả thân hộp cuộn, bảng giữ chiều cao đủ dùng. Đặt cuối để thắng khung hai cột */
+@media (max-width: 1180px) {
+  mat-dialog-content.fo-content { overflow: auto; }
+  .fo-split { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: var(--g-space-2); }
+  .fo-aside { max-block-size: 320px; overflow: auto; }
+  .fo-main { min-block-size: 520px; }
+  .fo-split > .fo-rail { margin-inline-end: 0; }
+  .fo-split > .fo-main { border-radius: var(--g-radius-md); }
+  .fo-ah, .fo-rail__foot { padding-inline-end: 0; margin-inline-end: 0; }
+  .fo-listhead { grid-template-columns: minmax(0, 1fr) 160px; }
+  .fo-tabscroll { flex: 0 0 auto; direction: ltr; overflow: visible; }
+  .fo-vtabs { flex-direction: row; flex-wrap: wrap; gap: var(--g-space-2); }
+  .fo-tab, .fo-tab:not(.is-sel), .fo-tab.is-sel { inline-size: 200px; border-inline-end-width: 1px; border-radius: var(--g-radius-md); }
+  .fo-tab:not(.is-sel) { border-color: var(--g-color-outline-variant); }
+  .fo-tab + .fo-tab { margin-block-start: 0; }
+}
+/* Màn thấp hoặc hẹp: dải tổng thấp, hàng lọc giao dịch gấp vào nút Lọc */
+@media (max-height: 760px), (max-width: 1180px) {
+  .fo-band .g-band-item { grid-template-columns: minmax(0, 1fr); }
+  .fo-band .g-band-item > :not(.fo-bi__ic) { grid-column: 1; }
+  /* Dòng phụ mang số liệu / nghĩa (Công nợ đối tác, nghĩa của số dư) giữ lại khi số khác 0 */
+  .fo-band .fo-bi__ic, .fo-band span.g-band-item__sub:not(.fo-keep) { display: none; }
+  .fo-band .g-band-item__value { font-size: var(--g-text-base); }
+  .fo-filterbtn { display: inline-flex; }
+  .fo-toolbar:not(.is-open) { display: none; }
+  .fo-foot { min-height: 32px; }
+}

@@ -26,13 +26,14 @@ const qty = (v: unknown): string => folioNumber(typeof v === 'number' ? v : null
 export const FOLIO_AMOUNT_COLUMNS: readonly SimpleTableColumn<FolioAmountRow>[] = [
   { key: 'price', label: 'folio.col.price', type: 'number', format: money, width: '12%' },
   { key: 'quantity', label: 'folio.col.quantity', type: 'number', format: qty, width: '7%' },
-  { key: 'totalDiscount', label: 'folio.col.totalDiscount', type: 'number', format: money, width: '10%' },
+  // Nhãn «Giảm giá» (không chữ tắt «CK», dev 2026-12-24, S3) dài hơn nên cột rộng hơn một nấc, cột Tổng thu lại tương ứng.
+  { key: 'totalDiscount', label: 'folio.col.totalDiscount', type: 'number', format: money, width: '11%' },
   { key: 'totalFirstTax', label: 'folio.amountBox.col.firstTax', headerTooltip: 'folio.col.totalFirstTax', type: 'number', format: money, width: '14%' },
   { key: 'serviceRate', label: 'folio.amountBox.col.rate', headerTooltip: 'folio.amountBox.col.serviceRate', group: 'folio.col.totalService', type: 'number', format: rate, width: '7%' },
   { key: 'totalService', label: 'folio.amountBox.col.money', headerTooltip: 'folio.amountBox.col.serviceMoney', group: 'folio.col.totalService', type: 'number', format: money, width: '11%' },
   { key: 'taxRate', label: 'folio.amountBox.col.rate', headerTooltip: 'folio.amountBox.col.taxRate', group: 'folio.col.totalTax', type: 'number', format: rate, width: '7%' },
   { key: 'totalTax', label: 'folio.amountBox.col.money', headerTooltip: 'folio.amountBox.col.taxMoney', group: 'folio.col.totalTax', type: 'number', format: money, width: '12%' },
-  { key: 'total', label: 'folio.col.total', type: 'number', format: money, width: '20%' },
+  { key: 'total', label: 'folio.col.total', type: 'number', format: money, width: '19%' },
 ];
 
 @Component({
@@ -41,13 +42,7 @@ export const FOLIO_AMOUNT_COLUMNS: readonly SimpleTableColumn<FolioAmountRow>[] 
   imports: [SharedModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  styles: [`
-    .fo-am { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-4); padding: var(--g-space-2) var(--g-space-4); border-radius: var(--g-radius-lg); background: var(--g-surface-primary-subtle); }
-    .fo-am__calc { display: flex; flex-direction: column; gap: var(--g-space-1); min-inline-size: 0; }
-    .fo-am__sum { display: flex; flex-wrap: wrap; column-gap: var(--g-space-2); }
-    .fo-am__total { display: flex; flex: 0 0 auto; align-items: baseline; gap: var(--g-space-3); }
-    .fo-am__big { font-size: var(--g-text-2xl); font-weight: var(--g-weight-medium); color: var(--g-color-primary); }
-  `],
+  styleUrl: './folio-amount-summary.component.scss',
 })
 export class FolioAmountSummaryComponent {
   private readonly folio = inject(FolioService);

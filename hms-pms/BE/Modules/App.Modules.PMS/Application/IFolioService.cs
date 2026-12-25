@@ -77,12 +77,6 @@ public interface IFolioService : IService<Transaction>
     /// <returns>Kết quả ghi.</returns>
     Task<APIResponse<FolioPostResultDTO>> PostService(PostFolioServiceCommand model, CancellationToken ct = default);
 
-    /// <summary>Hàm làm gì: Điều chỉnh một phần — ghi một hoặc nhiều dòng điều chỉnh (<c>Quantity</c> âm, <c>ReferentType</c> Edit); gốc KHÔNG đổi. Tác dụng phụ: INSERT <c>Transaction</c> (+ <c>TransactionItem</c>), nhật ký, <c>CommandRequest</c>.</summary>
-    /// <param name="model">Lệnh điều chỉnh.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Kết quả ghi.</returns>
-    Task<APIResponse<FolioPostResultDTO>> AdjustPartial(AdjustFolioPartialCommand model, CancellationToken ct = default);
-
     /// <summary>Hàm làm gì: ghi đền bù thẳng ở Folio (dịch vụ <c>COMPENSATION</c>, <c>Quantity</c> −1; chỉ khi CF-29 Tắt). Tác dụng phụ: INSERT <c>Transaction</c>, nhật ký, <c>CommandRequest</c>.</summary>
     /// <param name="model">Lệnh đền bù.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

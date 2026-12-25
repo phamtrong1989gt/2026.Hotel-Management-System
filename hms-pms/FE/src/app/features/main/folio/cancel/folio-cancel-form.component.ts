@@ -11,8 +11,8 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_MAX_SELECTED, FOLIO_TEXT_MAX, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { buildCancelPayload, cancelTotal, cleanText, needsRealCashFlag } from '../folio.util';
-import { folioTxColumns } from '../folio.table.util';
+import { buildCancelPayload, cancelTotal, cleanText, needsRealCashFlag, txLabel } from '../folio.util';
+import { folioTxColumns, trackTxId } from '../folio.table.util';
 
 export interface FolioCancelData extends FolioWriteData {
   /** Dòng ĐANG HIỆN đã chọn ở M1 (1–200), cùng một bill. */
@@ -24,7 +24,7 @@ export interface FolioCancelData extends FolioWriteData {
   templateUrl: './folio-cancel-form.component.html',
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
   // Công tắc trong dòng bảng gọn: bỏ vùng chạm 48px, nếu không dòng thấp làm thân hộp cuộn thừa.
-  styles: ':host { --mat-slide-toggle-touch-target-display: none; }',
+  styleUrl: './folio-cancel-form.component.scss',
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -53,9 +53,8 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
   ngOnInit(): void {
     this.initFormWithDto();
     this.columns = [
-      // Hộp này nhiều cột hơn hộp chuyển: thu cột Mã, giữ chỗ cho tên dịch vụ để không xuống nhiều dòng.
-      ...folioTxColumns(() => this.translate.instant('folio.card.noRoomShort')).map((col) =>
-        col.key === 'id' ? { ...col, width: '4.5rem' } : col.key === 'serviceName' ? { ...col, width: '12rem' } : col),
+      // Hộp này nhiều cột hơn hộp chuyển: giữ chỗ cho tên dịch vụ để không xuống nhiều dòng.
+      ...folioTxColumns(() => this.translate.instant('folio.card.noRoomShort')).map((col) => (col.key === 'serviceName' ? { ...col, width: '12rem' } : col)),
       { key: 'isCash', label: 'folio.col.cash' },
       ...(this.anyFlag ? [{ key: 'realCash', label: 'folio.cancel.realCash' }] : []),
     ];
@@ -65,6 +64,15 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
 
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
   get titleText(): string { return this.translate.instant('folio.cancel.title'); }
+
+  /** Khoá theo dõi dòng của bảng (ô công tắc «tiền mặt thật» đi theo Id giao dịch, không theo chỉ số). */
+  readonly trackRow = trackTxId;
+
+  /** Tên đọc được của giao dịch vướng (dòng của bảng «Giao dịch sẽ huỷ»). */
+  protected override txLabelOf(id: number): string | null {
+    const row = this.data.rows.find((r) => r.id === id);
+    return row ? txLabel(row) : null;
+  }
 
   /** Tổng giá trị huỷ = tổng `total` các dòng đã chọn. */
   get total(): number { return cancelTotal(this.data.rows); }
@@ -82,6 +90,17 @@ export class FolioCancelFormComponent extends FolioWriteBase implements OnInit {
   setFlag(row: FolioTransactionDTO, on: boolean): void {
     this.realCash = { ...this.realCash, [row.id]: on };
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Huỷ KHÔNG theo điều kiện mở của hộp ghi dịch vụ: đơn không còn phòng Giữ chỗ / Đang ở vẫn phải huỷ được phí huỷ để hoàn tác (R-08-04-8).
+   * Ngữ cảnh chỉ để lấy ngày hệ thống; máy chủ kiểm mọi điều kiện huỷ.
+   */
+  override get blockedReason(): string | null { return null; }
+
+  /** Nút «Huỷ giao dịch» bấm được khi đã nạp xong, biết ngày hệ thống và không đang gửi / đang hỏi xác nhận. Trả về: có cho gửi không. */
+  protected override get canSend(): boolean {
+    return this.loadState === 'ready' && this.expectedDate !== null && !this.saving && !this.asking;
   }
 
   /** Nạp ngữ cảnh (lấy ngày hệ thống làm ExpectedDate). */

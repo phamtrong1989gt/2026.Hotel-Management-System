@@ -190,12 +190,8 @@ public sealed class FolioMoveTests : IDisposable
     {
         var request = _rig.Request(FolioRig.Owner);
         var root = await _rig.PostAsync(request, _rig.WaterService, 4m, "s1");
-        var adjust = await request.Service.AdjustPartial(new AdjustFolioPartialCommand
-        {
-            ReservationId = _rig.Reservation, TransactionIds = [root], Mode = "quantity", Quantity = 1m, Reason = "Trả lại", ExpectedDate = FolioRig.Today, RequestId = "adj",
-        });
-        adjust.Status.Should().BeTrue(adjust.Message + request.Errors);
-        var line = adjust.Data.TransactionIds.Single();
+        // Dòng điều chỉnh (ReferentType Edit, PostMode 0) trỏ về gốc — dữ liệu cũ của «Điều chỉnh một phần» (đã gỡ lệnh, decisions #55 / #68) nên gieo thẳng, không qua lệnh.
+        var line = _rig.SeedAdjustmentLine(_rig.Reservation, _rig.Room, _rig.WaterService, root, quantity: 1m, total: 20_000m);
         var rowsBefore = _rig.Transactions();
 
         var rootAlone = await request.Service.MoveTransaction(_rig.Move("a", "page", 2, null, root));

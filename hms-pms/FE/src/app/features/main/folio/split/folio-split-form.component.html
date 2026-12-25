@@ -25,7 +25,7 @@
       @if (lines.length === 0) {
         <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.split.noTarget' | translate }}</span></div>
       } @else {
-        <g-simple-table [columns]="columns" [rows]="lines" caption="folio.split.title" dense [footer]="stayFooter" [footerLabel]="stayLabel">
+        <g-simple-table [columns]="columns" [rows]="lines" [trackBy]="trackLine" caption="folio.split.title" dense [footer]="stayFooter" [footerLabel]="stayLabel">
           <ng-template gSimpleCell="amount" let-line>
             <ct-money class="input-sm" [ngModel]="line.amount" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setAmount(line, $event)" [maxDecimals]="0" [currency]="''" [attr.aria-label]="('folio.split.col.amount' | translate) + ' ' + lineName(line)" />
           </ng-template>

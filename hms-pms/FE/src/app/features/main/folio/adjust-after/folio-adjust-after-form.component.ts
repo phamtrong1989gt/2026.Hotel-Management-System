@@ -12,11 +12,12 @@ import { SharedModule } from '@ui/shared.module';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
-import { FOLIO_TEXT_MAX, FolioAdjustAfterStart, FolioAdjustBillDTO, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO, FolioPostContextDTO, FolioTransactionDTO } from '../folio.model';
+import { FOLIO_TEXT_MAX, FolioAdjustAfterStart, FolioAdjustBillDTO, FolioAdjustBalancePayload, FolioAdjustLineDTO, FolioAdjustLinePayload, FolioAdjustResultDTO, FolioPostContextDTO, FolioTransactionDTO } from '../folio.model';
 import { takeReady } from '../../../shared/stable-load.util';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { fingerprintOf, folioMoney, folioRate, mustStop } from '../folio.util';
+import { fingerprintOf, folioMoney, folioRate, mustStop, txLabel } from '../folio.util';
+import { trackRowUid } from '../folio.row-uid.util';
 import { dupIsSame, sendWithIntent } from '../folio.intent';
 import { adjustCanConfirm, adjustLinesFromRows, adjustSignature, buildAdjustPayload, suggestBalances } from '../folio.dot3.util';
 
@@ -73,7 +74,8 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
     { key: 'remove', label: 'folio.adjustAfter.removeLine', hideLabel: true, width: '3.5rem' },
   ];
   readonly billColumns: SimpleTableColumn<FolioAdjustBillDTO>[] = [
-    { key: 'page', label: 'folio.col.page', value: (b) => `MAIN · ${b.page}` },
+    // Bill điều chỉnh LUÔN ở sổ quỹ chung: «Sổ quỹ chung · Trang 1» (không còn chữ «MAIN», dev 2026-12-24, S1b).
+    { key: 'page', label: 'folio.col.page', value: (b) => `${this.translate.instant('folio.card.main')} · ${this.translate.instant('folio.ctx.page', { n: b.page })}` },
     { key: 'balanceBefore', label: 'folio.adjustAfter.col.before', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'sum', label: 'folio.adjustAfter.col.sum', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'balancingTotal', label: 'folio.adjustAfter.col.balancing', type: 'number', format: (v) => folioMoney(v as number) },
@@ -82,6 +84,10 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
   /** Dịch vụ phương thức theo loại dòng cân: 0 thanh toán · 2 hoàn tiền · 3 công nợ đối tác. */
   paymentOptions: Record<number, { id: number; name: string }[]> = { 0: [], 2: [], 3: [] };
   private previewSignature: string | null = null;
+  /** Các dòng đã gửi ở lần xem trước gần nhất (theo THỨ TỰ của máy chủ): số tính ra của một dòng tìm theo chính dòng, không theo chỉ số — xoá / thêm dòng không làm lệch số (dev 2026-12-24, S4). */
+  private previewLines: FolioAdjustLinePayload[] = [];
+  /** Khoá theo dõi dòng điều chỉnh (uid theo dòng, không theo chỉ số). */
+  readonly trackLine = trackRowUid;
   /** Ngày hệ thống lúc mở màn (ExpectedDate của lệnh — R-08-08-26). */
   systemDate: string | null = null;
 
@@ -175,8 +181,17 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
     this.lines = [...this.lines, { kind: 'add', rootId: null, mode: null, quantity: 1, amount: null, percent: null, products: null, serviceId: null, price: null, useReservationRoomId: null, hasRealCash: null, page: null }];
   }
 
-  /** Xoá một dòng điều chỉnh. */
-  removeLine(index: number): void { this.lines = this.lines.filter((_, i) => i !== index); }
+  /** Xoá MỘT dòng điều chỉnh (theo chính dòng đó, không theo chỉ số). */
+  removeLine(line: FolioAdjustLinePayload): void { this.lines = this.lines.filter((l) => l !== line); }
+
+  /** Số máy chủ tính cho một dòng ở lần xem trước gần nhất; dòng thêm sau đó chưa có số ⇒ null. */
+  calcOf(line: FolioAdjustLinePayload): FolioAdjustLineDTO | null {
+    const at = this.previewLines.indexOf(line);
+    return at < 0 ? null : (this.preview?.lines?.[at] ?? null);
+  }
+
+  /** Tên đọc được của giao dịch gốc: «Minibar · 12/12/2026 · 50.000» (không Id giao dịch). */
+  rootLabel(rootId: number | null): string { return txLabel(this.rowOf(rootId)); }
 
   /** Dấu nội dung đang nhập — so với dấu của lần xem trước để biết bảng xem trước còn đúng không. */
   private get signature(): string { return adjustSignature(this.form?.get('page')?.value ?? null, this.lines, this.balances); }
@@ -214,6 +229,7 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
       const dto = this.responseAdapter.payload<FolioAdjustResultDTO>(res);
       if (this.responseAdapter.mutation(res).ok && dto) {
         this.preview = dto;
+        this.previewLines = [...this.lines];
         this.previewSignature = signature;
         return dto;
       }

@@ -1,9 +1,9 @@
 # API CONTRACT — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10 (ĐỢT 1, A-110) + F-08-05, 07, 09 + M11, M12 (ĐỢT 2, A-111; M14 «Huỷ và ghi lại» ĐÃ BỎ 2026-12-11) + F-08-06, 08, M7 (ĐỢT 3, A-136); F-08-11 thuộc #32
 # Nguồn: _architecture/features/F-08-01, 02, 03, 04, 10 (R-08-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-30, A-110) · conventions §3 (H1, A-83/84).
-# 29 endpoint (đợt 1 = 16 · đợt 2 = +7 · đợt 3 = +4 ở tệp partial FolioController.Ops.cs · vibe 2026-12-03 = +1 AmountPreview · vibe 2026-12-09 = +1 GetOrderSummaries): đọc ×12 (Index ×8 · Detail · ReceiptView · CheckoutCondition · xem trước PostRoomCharge) · ghi ×17. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 7; sổ cái chỉ ghi thêm — huỷ = ghi giao dịch đảo dấu).
+# 29 endpoint (30 trước khi gỡ AdjustPartial 2026-12-23; +1 ReceiptPdf 2026-12-20; đợt 1 = 16 · đợt 2 = +7 · đợt 3 = +4 ở tệp partial FolioController.Ops.cs · vibe 2026-12-03 = +1 AmountPreview · vibe 2026-12-09 = +1 GetOrderSummaries): đọc ×12 (Index ×8 · Detail · ReceiptView · CheckoutCondition · xem trước PostRoomCharge) · ghi ×17. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 7; sổ cái chỉ ghi thêm — huỷ = ghi giao dịch đảo dấu).
 # ĐỢT 2 (A-111): quyền MỚI MoveTransaction · ReceiptView · ReceiptPrint · CheckoutCondition · PostPaymentOnBehalf · PostPaymentAllBills (script sso-099; quyền ReplaceTransaction trong script không còn dùng). Dịch vụ TRONG TIẾN TRÌNH (không endpoint): IFolioBalanceView (VW-06, VW-22, DC-16) · IFolioCheckoutGate (GATE-03, GATE-04) — Reservation #28 đợt 3 sẽ gọi · IFolioService.PostCancelFeeAsync (phí huỷ / NoShow của Reservation #28, không endpoint; một phòng-đơn chỉ một phí huỷ còn hiệu lực — đã có ⇒ FEE_ALREADY_CHARGED, R-06-11-16, nêu ở Reservation/api.yaml).
 # ĐỢT 3 (A-136): quyền MỚI PostRoomCharge (K14: xem trước + Commit) · Adjust (K19, nhạy cảm default: deny) — script sso-116; M7 dùng PostService (thao tác con của K13). «Batch» ở dòng trên nói về Xuất/Nhập/Delete hàng loạt của danh sách — lô DC-13 của K14 / M7 là chức năng nghiệp vụ.
-# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 8): SavePageInfo · ClearPageInfo · PostService (K13 + Điều chỉnh một phần dùng AdjustPartial) · PostCompensation · PostDiscount · PostPayment (K15) · CancelTransaction (K16) · Edit (lưu cấu hình F-08-10 — Create và Edit chung Edit, bài học #28). Hành động nhạy cảm (CancelTransaction, PostDiscount, PostCompensation, ClearPageInfo): default: deny.
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 8): SavePageInfo · ClearPageInfo · PostService (K13; «Điều chỉnh một phần» / AdjustPartial đã gỡ, dev 2026-12-08, decisions #55) · PostCompensation · PostDiscount · PostPayment (K15) · CancelTransaction (K16) · Edit (lưu cấu hình F-08-10 — Create và Edit chung Edit, bài học #28). Hành động nhạy cảm (CancelTransaction, PostDiscount, PostCompensation, ClearPageInfo): default: deny.
 # DEVIATION: F-08-10 đề xuất `FolioSetting/Index|Edit`; R74 chỉ cho MỘT tên controller `Folio` ⇒ đọc cấu hình qua `Folio/Index` (GetSetting), ghi qua `Folio/Edit` (SaveSetting) — DEV CHỐT 8.
 # MỌI lệnh GHI TIỀN mang ExpectedDate BẮT BUỘC (R-08-02-19) + RequestId (DC-08). Lệnh thông tin khách và cấu hình mang ExpectedUpdatedDate + RequestId, KHÔNG ExpectedDate.
 
@@ -23,7 +23,7 @@ root:
     permission: Index
     query: "FolioTransactionSearchCommand"
     response: FolioTransactionPageDTO
-    note: "M1 bảng giao dịch của MỘT Folio và MỘT trang (R-08-01-10, 11, 14): lọc phòng phát sinh / dịch vụ / khoảng ngày hệ thống, 50 dòng (tối đa 100) kèm tổng số dòng, dòng tiêu đề nhóm theo loại dịch vụ tính trên MỌI giao dịch khớp, ô Tổng giảm giá toàn đơn của bill. KHÔNG có truy vấn trả toàn bộ giao dịch của đơn. Trả FolioTransactionPageDTO (không phải APIResponse phân trang chuẩn) để mang các dòng nhóm."
+    note: "M1 bảng giao dịch của MỘT Folio và MỘT trang (R-08-01-10, 11, 14): lọc phòng phát sinh / dịch vụ / khoảng ngày hệ thống, 50 dòng (tối đa 100) kèm tổng số dòng, dòng tiêu đề nhóm theo loại dịch vụ tính trên MỌI giao dịch khớp, ô Tổng giảm giá toàn đơn của bill. KHÔNG có truy vấn trả toàn bộ giao dịch của đơn. Trả FolioTransactionPageDTO (không phải APIResponse phân trang chuẩn) để mang các dòng nhóm. Mỗi dòng kèm CanCancelWhenClosed: huỷ được dù Folio đã đóng sổ (phí huỷ CANCEL_FEE của phòng-đơn Cancel / NoShow trong ngày hệ thống: Folio phòng xét phòng của Folio, sổ quỹ chung xét phòng phát sinh — R-08-04-8)."
   - action: SearchBills
     method: GET
     route: SearchBills
@@ -85,13 +85,6 @@ root:
     body: PostFolioServiceCommand
     response: FolioPostResultDTO
     note: "K13; M5; TX-05 (R-08-02-1…25). Revenue: KHÔNG ca, KHÔNG PaymentRef, PostMode 0, snapshot dịch vụ, MỘT hàm tính thuế phí (FolioMath.Compute). Dịch vụ mang mã gán đặc biệt / giảm giá ⇒ SERVICE_ROUTE. BillType 1 ⇒ Products. Số lượng ≤ CF-43. KHÔNG phát EV-05, KHÔNG trừ kho (A-110)."
-  - action: AdjustPartial
-    method: POST
-    route: AdjustPartial
-    permission: AdjustPartial
-    body: AdjustFolioPartialCommand
-    response: FolioPostResultDTO
-    note: "M6; K13 (R-08-02-26…30). Mode: quantity · products · percent · amount. Khoá giao dịch gốc độc quyền theo Id tăng dần, tính số lượng còn lại DƯỚI khoá; dòng điều chỉnh Quantity ÂM, ReferentType Edit; phân bổ phần dư lớn nhất có chặn trần (mỗi thành phần giá thuần / phí / thuế chặn theo phần còn lại, dư dồn sang thành phần còn chỗ); chế độ products CỘNG DỒN số lượng theo ProductId; kiểm trần thành tiền cho MỌI dòng trước khi ghi dòng nào; điều chỉnh số lượng ra dòng 0 đồng ⇒ AMOUNT_ZERO. Gốc KHÔNG đổi. Kiểu percent / amount chỉ cho BillType 0 [AI-PROPOSED]. Giảm tiền dịch vụ mà đền bù còn hiệu lực của bill lớn hơn tiền dịch vụ còn lại ⇒ COMPENSATION_OVER (R-08-02-38, R-08-04-45); đơn đang có đền bù hiệu lực ⇒ khoá Reservation ĐỘC QUYỀN (đơn không có đền bù: chia sẻ), kiểm trần đọc lại DƯỚI khoá; đền bù xuất hiện giữa lúc đọc và lúc được khoá ⇒ ERR-STATE."
   - action: PostCompensation
     method: POST
     route: PostCompensation
@@ -119,7 +112,7 @@ root:
     permission: CancelTransaction
     body: CancelFolioTransactionCommand
     response: FolioPostResultDTO
-    note: "K16; M13; TX-07 (R-08-04-4…25). 1..200 giao dịch cùng MỘT bill, một vướng ⇒ từ chối CẢ lệnh; ghi giao dịch ĐẢO DẤU (Page 100, ReferentType CreateCancel, ShiftId = ca MỞ của người huỷ cho tiền mặt) + dòng đối trừ, đổi ĐÚNG ba cột của gốc; RealCash chỉ false cho tiền mặt thuộc ca đã chốt số đếm. Huỷ dịch vụ mà đền bù còn hiệu lực của bill lớn hơn tiền dịch vụ còn lại ⇒ COMPENSATION_OVER (huỷ dòng đền bù trước hoặc huỷ cùng một lần — R-08-02-38, R-08-04-45); khoá Reservation ĐỘC QUYỀN khi lệnh có Refund / COMPENSATION hoặc đơn đang có đền bù hiệu lực (R-08-04-24, R-08-04-45), đền bù xuất hiện giữa lúc đọc và lúc được khoá ⇒ ERR-STATE. Bỏ qua đợt 1: hoá đơn MOD-09, phân bổ phiếu thu #32, EV-06. Hành động nhạy cảm."
+    note: "K16; M13; TX-07 (R-08-04-4…25). 1..200 giao dịch cùng MỘT bill, một vướng ⇒ từ chối CẢ lệnh; ghi giao dịch ĐẢO DẤU (Page 100, ReferentType CreateCancel, ShiftId = ca MỞ của người huỷ cho tiền mặt) + dòng đối trừ, đổi ĐÚNG ba cột của gốc; RealCash chỉ false cho tiền mặt thuộc ca đã chốt số đếm. Huỷ dịch vụ mà đền bù còn hiệu lực của bill lớn hơn tiền dịch vụ còn lại ⇒ COMPENSATION_OVER (huỷ dòng đền bù trước hoặc huỷ cùng một lần — R-08-02-38, R-08-04-45); khoá Reservation ĐỘC QUYỀN khi lệnh có Refund / COMPENSATION hoặc đơn đang có đền bù hiệu lực (R-08-04-24, R-08-04-45), đền bù xuất hiện giữa lúc đọc và lúc được khoá ⇒ ERR-STATE. Giao dịch Receivable đã có phiếu thu phân bổ ⇒ RECEIVABLE_ALLOCATED (R-08-11-39); huỷ Receivable làm công nợ đối tác SAU huỷ nhỏ hơn 0 ⇒ DEBT_NEGATIVE_AFTER_CANCEL, câu \"Huỷ khoản này làm công nợ đối tác âm [số tiền], đảo phiếu thu đã thu dư trước\" (R-08-11-54, R-08-04-46, Folio #86, dev 2026-12-23; cộng gộp theo đối tác; đúng 0 vẫn huỷ được; kiểm qua IPartnerDebtCancelCheck dưới khoá giao dịch gốc; đảo dấu F-08-08 chưa qua kiểm này). Bỏ qua đợt 1: hoá đơn MOD-09, EV-06. Hành động nhạy cảm."
   - action: SaveSetting
     method: POST
     route: SaveSetting
@@ -259,8 +252,6 @@ commandVariants:
   PostFolioPaymentCommand:
     fields: [ReservationId, Kind, ServiceId, FolioReservationRoomId, Page, Amount, PaymentRef, Note, ConfirmDuplicateRef, ExpectedDate, RequestId, PayFor, PayForRoomId]
     reason: "Kind do nút bấm quyết định; Amount luôn DƯƠNG, máy chủ gán dấu (R-08-03-5)."
-  AdjustFolioPartialCommand:
-    fields: [ReservationId, TransactionIds, Mode, Quantity, Percent, Amount, Products, Reason, ExpectedDate, RequestId]
   CancelFolioTransactionCommand:
     fields: [ReservationId, TransactionIds, Reason, RealCash, ExpectedDate, RequestId]
   FolioRealCashFlag:
@@ -336,7 +327,7 @@ dtoVariants:
   FolioTransactionPageDTO:
     fields: [Rows, Total, PageIndex, PageSize, Groups, DiscountTotal]
   FolioTransactionDTO:
-    fields: [Id, ReservationId, UseReservationRoomId, FolioReservationRoomId, RoomId, RoomCode, ServiceId, ServiceName, ServiceTypeId, ServiceTypeName, BindingCode, Nature, PaymentKind, IsCash, IsDiscountTrans, BillType, Page, Price, Quantity, TaxRate, ServiceRate, TotalDiscount, TotalFirstTax, TotalService, TotalTax, Total, ReferentId, ReferentType, DateSystem, ShiftId, PaymentRef, PostMode, HasRealCash, Note, CreatedDate, CreatedUser, CreatedUserName, IsCancelled, SourceShiftClosed, CanSelect]
+    fields: [Id, ReservationId, UseReservationRoomId, FolioReservationRoomId, RoomId, RoomCode, ServiceId, ServiceName, ServiceTypeId, ServiceTypeName, BindingCode, Nature, PaymentKind, IsCash, IsDiscountTrans, BillType, Page, Price, Quantity, TaxRate, ServiceRate, TotalDiscount, TotalFirstTax, TotalService, TotalTax, Total, ReferentId, ReferentType, DateSystem, ShiftId, PaymentRef, PostMode, HasRealCash, Note, CreatedDate, CreatedUser, CreatedUserName, IsCancelled, SourceShiftClosed, CanSelect, CanCancelWhenClosed]
   FolioTransactionDetailDTO:
     purpose: "Hộp chi tiết giao dịch chỉ đọc (M2)"
     fields: [Items, RelatedIds, ReplacedById, FolioName, RemainingQuantity, RemainingTotal, DiscountRate, DiscountPrice]

@@ -10,13 +10,13 @@ nguon: F-08-01, 02, 03, 04, 10 · prep-prompt.md (A-110) · _plan/prompts/31-Fol
 > Quy tắc chuẩn nằm ở `_architecture/features/F-08-0n-*.md` (mã `R-08-0n-*`); tệp này CHỈ trỏ và chốt phạm vi đợt 1, không chép nguyên văn quy tắc.
 
 ## 0. Executive Summary
-Thu ngân (hoặc lễ tân — luồng phẳng) mở Folio của một đơn để xem số dư từng Folio và bill, ghi dịch vụ và bán sản phẩm, thu tiền (thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), điều chỉnh một phần, ghi đền bù và giảm giá toàn đơn, huỷ giao dịch và nhập thông tin khách của bill. Mọi giao dịch nằm ở SỔ CÁI chỉ ghi thêm: không sửa, không xoá; huỷ là ghi một giao dịch đảo dấu. Giao dịch tiền mặt gắn vào ca của người ghi (MOD-10) để đối soát lúc đóng ca. Dữ liệu THEO KHÁCH SẠN.
+Thu ngân (hoặc lễ tân — luồng phẳng) mở Folio của một đơn để xem số dư từng Folio và bill, ghi dịch vụ và bán sản phẩm, thu tiền (thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68), ghi đền bù và giảm giá toàn đơn, huỷ giao dịch và nhập thông tin khách của bill. Mọi giao dịch nằm ở SỔ CÁI chỉ ghi thêm: không sửa, không xoá; huỷ là ghi một giao dịch đảo dấu. Giao dịch tiền mặt gắn vào ca của người ghi (MOD-10) để đối soát lúc đóng ca. Dữ liệu THEO KHÁCH SẠN.
 
 ## 1. Mục đích và phạm vi đợt 1 (A-110)
 | Mã | Chức năng | Key / quyền | Đợt 1 |
 |---|---|---|---|
 | F-08-01 | Folio và sổ giao dịch của đơn (xem · chi tiết · thông tin khách của bill · xoá thông tin khách) | `Folio/Index` · `Detail` · `SavePageInfo` · `ClearPageInfo` | CÓ (M1–M4) |
-| F-08-02 | Ghi dịch vụ và bán sản phẩm · điều chỉnh một phần · đền bù · giảm giá toàn đơn | K13 `Folio/PostService` · `AdjustPartial` · `PostCompensation` · `PostDiscount` | CÓ (M5, M6, M8, M9); M7 (ghi theo số phòng) KHÔNG |
+| F-08-02 | Ghi dịch vụ và bán sản phẩm · điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68) · đền bù · giảm giá toàn đơn | K13 `Folio/PostService` · `AdjustPartial` (ĐÃ BỎ 2026-12-23, Folio #55 / #68) · `PostCompensation` · `PostDiscount` | CÓ (M5, M6, M8, M9); M7 (ghi theo số phòng) KHÔNG |
 | F-08-03 | Thanh toán, đặt cọc, hoàn tiền, công nợ đối tác | K15 `Folio/PostPayment` | CÓ (M10); M11, M12 KHÔNG |
 | F-08-04 | Huỷ giao dịch | K16 `Folio/CancelTransaction` | CÓ (M13); «Huỷ và ghi lại» K18 / M14 KHÔNG — ĐÃ BỎ HẲN 2026-12-11 |
 | F-08-10 | Số trang Folio tối đa | `Folio/Edit` (R67) | CÓ (M25) |
@@ -35,10 +35,10 @@ DEV CHỐT (A-110): (1) đợt 1 = 5 chức năng trên; (2) huỷ chỉ HUỶ; 
 - Chưa có: hoá đơn #34 · phiếu thu công nợ #32 · RoomPlan #29 · Stock #38 · đóng ngày #24 đợt 2 — ghi chú ở `module.yaml notes.skipped`, `_session/backlog.md`.
 
 ## 4. Quyền (SSO, `Controller/Action`, A-09)
-`Folio/Index` · `Detail` · `SavePageInfo` · `ClearPageInfo` · `PostService` · `AdjustPartial` · `PostCompensation` · `PostDiscount` · `PostPayment` · `CancelTransaction` · `Edit`. Hành động nhạy cảm `CancelTransaction` · `PostDiscount` · `PostCompensation` · `ClearPageInfo`: `default: deny`. Script `scripts/sql/2026-11-30_sso-098_folio.sql` (KHÔNG cấp quyền cho vai trò nào).
+`Folio/Index` · `Detail` · `SavePageInfo` · `ClearPageInfo` · `PostService` · `AdjustPartial` (ĐÃ BỎ 2026-12-23, Folio #55 / #68): quyền SSO gỡ bằng sso-139 · `PostCompensation` · `PostDiscount` · `PostPayment` · `CancelTransaction` · `Edit`. Hành động nhạy cảm `CancelTransaction` · `PostDiscount` · `PostCompensation` · `ClearPageInfo`: `default: deny`. Script `scripts/sql/2026-11-30_sso-098_folio.sql` (KHÔNG cấp quyền cho vai trò nào).
 
 ## 5. Màn hình (đợt 1)
-M1 màn Folio của đơn (hộp toàn màn hình) · M2 chi tiết giao dịch · M3 thông tin khách của bill · M4 xoá thông tin khách của đơn · M5 thêm giao dịch dịch vụ · M6 điều chỉnh một phần · M8 ghi đền bù · M9 giảm giá toàn đơn · M10 hộp thanh toán · M13 huỷ giao dịch · M25 cấu hình số trang. UI/UX phức tạp hoãn (`ui-debt.md`).
+M1 màn Folio của đơn (hộp toàn màn hình) · M2 chi tiết giao dịch · M3 thông tin khách của bill · M4 xoá thông tin khách của đơn · M5 thêm giao dịch dịch vụ · M6 điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68) · M8 ghi đền bù · M9 giảm giá toàn đơn · M10 hộp thanh toán · M13 huỷ giao dịch · M25 cấu hình số trang. UI/UX phức tạp hoãn (`ui-debt.md`).
 
 ## 6. ĐỢT 2 (A-111, dev chốt 2026-12-01)
 

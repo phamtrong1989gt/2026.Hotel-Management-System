@@ -17,7 +17,7 @@ scope:
 
 ## Ý nghĩa module
 
-Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ và bán sản phẩm, thu tiền (thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), điều chỉnh một phần, đền bù, giảm giá toàn đơn, huỷ giao dịch (ghi giao dịch đảo dấu — sổ cái CHỈ GHI THÊM), thông tin khách của bill, cấu hình số trang. Dữ liệu THEO KHÁCH SẠN; giao dịch tiền mặt gắn ca của người ghi (#26). Đợt 1 = F-08-01, 02, 03, 04, 10 (A-110). Nguồn: PRD.md §0.
+Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ và bán sản phẩm, thu tiền (thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68), đền bù, giảm giá toàn đơn, huỷ giao dịch (ghi giao dịch đảo dấu — sổ cái CHỈ GHI THÊM), thông tin khách của bill, cấu hình số trang. Dữ liệu THEO KHÁCH SẠN; giao dịch tiền mặt gắn ca của người ghi (#26). Đợt 1 = F-08-01, 02, 03, 04, 10 (A-110). Nguồn: PRD.md §0.
 
 ## Đã sinh và đã vibe
 
@@ -35,4 +35,5 @@ Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio 
 
 ## Việc còn mở
 
+- 2026-12-25: chân bảng giao dịch «Tiền DV (n dòng)» và hai cột phần trăm của Màn Folio do hàm thuần `txServiceFooter` / `txRate` (folio.util.ts) quyết — đổi luật cộng / luật để trống thì sửa ở đó, có test riêng (#93).
 - Xem backlog.md (đợt 2–3, EV-05 / EV-06 / EV-26, trừ kho #38, hoá đơn #34, phân bổ phiếu thu #32) và decisions.md (mặc định chờ xác nhận).

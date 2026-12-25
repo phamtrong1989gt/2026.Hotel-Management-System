@@ -1,6 +1,6 @@
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Kết quả các lệnh ghi tiền của Folio (PostService · AdjustPartial · PostCompensation · PostDiscount · PostPayment · CancelTransaction): <c>ResultCode</c> = <c>OK</c> / <c>ERR-DUP</c> / <c>ERR-STATE</c>. Bản lưu ở <c>CommandRequest.ResultJson</c> là bản MỎNG (chỉ Id và số).</summary>
+/// <summary>Kết quả các lệnh ghi tiền của Folio (PostService · PostCompensation · PostDiscount · PostPayment · CancelTransaction): <c>ResultCode</c> = <c>OK</c> / <c>ERR-DUP</c> / <c>ERR-STATE</c>. Bản lưu ở <c>CommandRequest.ResultJson</c> là bản MỎNG (chỉ Id và số).</summary>
 public class FolioPostResultDTO : ICommandRequestResult
 {
     /// <inheritdoc />

@@ -18,13 +18,20 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `4cf1e5c2d7eb041e`
+- Lần kiểm cuối: 2026-12-25 (VIBE) · `fp` = `be4f703c64187e0d`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-25 (dev xem ảnh Folio 503, decisions #93; chỉ FE, đã chụp màn thật, chưa commit): bảng giao dịch của Màn Folio — chân bảng «Tiền DV (n dòng)» chỉ cộng dòng dịch vụ; cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm. CHỜ DEV: nhãn «Phí» hay «Phí DV»; bản ba dòng chân bảng cần lõi; tab Giao dịch của đơn đặt phòng có đổi cùng kiểu không (xem cuối [backlog.md](backlog.md)).
+
+- 2026-12-24 (sau review độc lập, decisions #91; chỉ FE, chưa bấm thử trên màn thật, chưa commit): câu chặn huỷ «công nợ âm» giữ SỐ TIỀN (câu máy chủ) · câu riêng theo mã chỉ khi mọi khối cùng loại · hộp «In phiếu» tự dựng tên Folio · xác nhận Đền bù / Giảm giá theo D1a · «Tiền mặt (Tiền mặt)» ở Thanh toán các bill · F-08-07 UI-08-07-6 sửa theo mã. Còn lại: bản in PDF còn nhãn máy chủ (dev Q2 «để sau», backlog).
+
+- 2026-12-24: SỬA THEO REVIEW UX cụm C (decisions #87 – #90; chỉ FE): hộp ghi tiền hiện số người gõ + động từ · xác nhận Chuyển có «Từ → đích» · «In phiếu» mở sẵn Folio + Trang · Id nội bộ → tên đọc được · `[trackBy]` · dọn khoá thừa; CHƯA bấm thử trên màn thật, chưa commit; việc còn lại ở cuối [backlog.md](backlog.md) («Review UX 2026-12-24»).
+- 2026-12-24: GHI NỢ ba khe công nợ của kiểm «huỷ Receivable làm công nợ âm» (decisions #86 a/b/c; backlog 4 dòng cuối) — dev chưa yêu cầu sửa. Làm thì gộp (b)+(c) thành MỘT thiết kế khoá Partner, thử trên SQL Server thật.
+- 2026-12-17: sửa huỷ phí huỷ / no-show trên Folio đóng sổ (decisions #84, A-214); CHƯA thử trên màn thật (cần đơn huỷ trong ngày); FE chờ dòng `override` ở trang chủ PMS mới biên dịch được.
 - 2026-12-13 (Reservation #165): phụ phí đến sớm không còn khoá giờ trả; cờ VW-06 `HasHourOrSurcharge` hiện không còn bên đọc (đã sửa câu ở R-08-09-22, KHÔNG sửa mã Folio).
 - 2026-12-12 (#81): đầu trang danh sách Folio có nút «Tính tiền phòng toàn khách sạn» (chuyển từ Đóng ngày); chờ dev xem. Đã soát độc lập + kiểm lại 2026-12-13.
 - 2026-12-12: sửa theo soát độc lập (decisions #79, #80): huỷ / điều chỉnh một phần khi đơn có đền bù ⇒ khoá Reservation độc quyền; Chia chuẩn hoá trùng đích theo phòng thực tế; «Cancelled» ở câu loại trừ hàng loạt Reservation; api.yaml thêm `RoomDue` + `COMPENSATION_OVER`. API đang chạy cần khởi động lại để nạp; chưa review độc lập, chưa commit.

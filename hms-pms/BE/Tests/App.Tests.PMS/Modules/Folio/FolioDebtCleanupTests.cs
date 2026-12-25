@@ -13,20 +13,16 @@ public sealed class FolioDebtCleanupTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _rig.Dispose();
 
-    private async Task<int> AdjustQuantityAsync(FolioRequest request, int root, decimal quantity, string requestId)
-    {
-        var response = await request.Service.AdjustPartial(new AdjustFolioPartialCommand { ReservationId = _rig.Reservation, TransactionIds = [root], Mode = "quantity", Quantity = quantity, Reason = "Trả", ExpectedDate = FolioRig.Today, RequestId = requestId });
-        response.Status.Should().BeTrue(response.Message + request.Errors);
-        return response.Data.TransactionIds.Single();
-    }
+    /// <summary>Dòng điều chỉnh âm của gốc (đơn giá 20.000): gieo thẳng — lệnh «Điều chỉnh một phần» đã gỡ nhưng dữ liệu cũ / dòng của Điều chỉnh sau Check-out còn hình này.</summary>
+    private int AdjustQuantity(int root, decimal quantity) => _rig.SeedAdjustmentLine(_rig.Reservation, _rig.Room, _rig.WaterService, root, quantity, total: quantity * 20_000m);
 
     [Fact]
     public async Task GetTransaction_SoLuongConLaiTheoGiaoDich_GocTruCacDongDieuChinhHieuLuc_DongKhacKhongCo()
     {
         var request = _rig.Request(FolioRig.Owner);
         var root = await _rig.PostAsync(request, _rig.WaterService, 5m, "s1");
-        var first = await AdjustQuantityAsync(request, root, 2m, "a1");
-        var second = await AdjustQuantityAsync(request, root, 1m, "a2");
+        var first = AdjustQuantity(root, 2m);
+        var second = AdjustQuantity(root, 1m);
 
         var detail = (await request.Service.GetTransaction(root)).Data;
         var line = (await request.Service.GetTransaction(first)).Data;
@@ -46,14 +42,13 @@ public sealed class FolioDebtCleanupTests : IDisposable
         var nuts = _rig.SeedProduct("P2", "Lạc", 3_000m, service);
         var request = _rig.Request(FolioRig.Owner);
         var root = (await request.Service.PostService(_rig.Service(service, 0, "s1", products: [new FolioProductLine { ProductId = beer, Quantity = 4m }, new FolioProductLine { ProductId = nuts, Quantity = 2m }]))).Data.TransactionIds.Single();
-        var adjusted = await request.Service.AdjustPartial(new AdjustFolioPartialCommand
-        {
-            ReservationId = _rig.Reservation, TransactionIds = [root], Mode = "products", Products = [new FolioProductLine { ProductId = beer, Quantity = 1m }], Reason = "Trả bia", ExpectedDate = FolioRig.Today, RequestId = "a1",
-        });
-        adjusted.Status.Should().BeTrue(adjusted.Message + request.Errors);
+        // Dòng điều chỉnh theo sản phẩm (trả 1 bia, 5.000): dòng cha bill-theo-sản-phẩm (BillType 1) + dòng chi tiết ÂM — gieo thẳng (lệnh Điều chỉnh một phần đã gỡ).
+        var adjustedId = _rig.SeedAdjustmentLine(_rig.Reservation, _rig.Room, service, root, quantity: 1m, total: 5_000m);
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET BillType = 1 WHERE Id = {adjustedId.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        _rig.SeedAdjustmentItem(adjustedId, beer, "Bia", quantity: 1m, price: 5_000m);
 
         var detail = (await request.Service.GetTransaction(root)).Data;
-        var line = (await request.Service.GetTransaction(adjusted.Data.TransactionIds.Single())).Data;
+        var line = (await request.Service.GetTransaction(adjustedId)).Data;
 
         detail.Items.Select(x => (x.ProductId, x.RemainingQuantity)).Should().BeEquivalentTo([(beer, (decimal?)3m), (nuts, (decimal?)2m)]);
         line.Items.Should().OnlyContain(x => x.RemainingQuantity == null, "dòng điều chỉnh / đối trừ không mang số còn lại");

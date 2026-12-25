@@ -9,7 +9,7 @@
   <div class="body-modal g-w-100" [class.is-loading]="busy && !!tx" [attr.aria-busy]="busy">
     @if (backId !== null) {
       <div class="g-cluster">
-        <g-button type="text" color="neutral" size="sm" icon="chevron_left" (click)="back()">{{ 'folio.detail.backTo' | translate: { id: backId } }}</g-button>
+        <g-button type="text" color="neutral" size="sm" icon="chevron_left" (click)="back()">{{ backText }}</g-button>
       </div>
     }
     @switch (loadState) {
@@ -50,11 +50,11 @@
                 <ct-info [options]="linkInfo" layout="stacked" [columns]="3" dense />
                 @if (tx.relatedIds.length || tx.replacedById) {
                   <div class="g-cluster" role="group" [attr.aria-label]="'folio.detail.related' | translate">
-                    @for (id of tx.relatedIds; track id) {
-                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(id)">{{ 'folio.detail.openRelated' | translate: { id: id } }}</g-button>
+                    @for (id of tx.relatedIds; track id; let i = $index) {
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(id)">{{ relatedText(i) }}</g-button>
                     }
                     @if (tx.replacedById) {
-                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ 'folio.detail.openReplaced' | translate: { id: tx.replacedById } }}</g-button>
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ replacedText }}</g-button>
                     }
                   </div>
                 }

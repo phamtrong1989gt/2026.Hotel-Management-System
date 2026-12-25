@@ -28,7 +28,7 @@
         <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.byRoom.noRoom' | translate }}</span></div>
       } @else if (step !== 'result') {
         <div class="g-form-row g-form-row--3"><ct-field type="number" [options]="controlOptions.page" /></div>
-        <g-simple-table [columns]="inputColumns" [rows]="rows" caption="folio.byRoom.title" dense fixed>
+        <g-simple-table [columns]="inputColumns" [rows]="rows" [trackBy]="trackRow" caption="folio.byRoom.title" dense fixed>
           <ng-template gSimpleCell="room" let-row><ct-select-for-storage plain class="input-sm g-w-100" [dataSource]="roomOptions" valueField="id" nameField="name" [isNumber]="true" [ngModel]="row.reservationRoomId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'reservationRoomId', $event)" [label]="'folio.byRoom.col.room' | translate" /></ng-template>
           <ng-template gSimpleCell="service" let-row><ct-select-for-storage plain class="input-sm g-w-100" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" [ngModel]="row.serviceId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'serviceId', $event)" [label]="'folio.byRoom.col.service' | translate" /></ng-template>
           <ng-template gSimpleCell="product" let-row>
@@ -36,16 +36,16 @@
               <ct-select-for-storage plain class="input-sm g-w-100" [dataSource]="productOptions(row)" valueField="id" nameField="name" [isNumber]="true" [ngModel]="row.productId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'productId', $event)" [label]="'folio.byRoom.col.product' | translate" />
             } @else { — }
           </ng-template>
-          <ng-template gSimpleCell="quantity" let-row let-i="index"><ct-money class="input-sm g-w-100" [ngModel]="row.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'quantity', $event)" [maxDecimals]="3" [currency]="''" [attr.aria-label]="('folio.byRoom.col.quantity' | translate) + ' ' + (i + 1)" /></ng-template>
-          <ng-template gSimpleCell="page" let-row let-i="index"><ct-money class="input-sm g-w-100" [ngModel]="row.page" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'page', $event)" [maxDecimals]="0" [currency]="''" [attr.aria-label]="('folio.byRoom.col.page' | translate) + ' ' + (i + 1)" /></ng-template>
-          <ng-template gSimpleCell="check" let-i="index">
-            @if (step === 'preview' && previewRow(i); as p) {
+          <ng-template gSimpleCell="quantity" let-row><ct-money class="input-sm g-w-100" [ngModel]="row.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'quantity', $event)" [maxDecimals]="3" [currency]="''" [attr.aria-label]="('folio.byRoom.col.quantity' | translate) + ' ' + (rows.indexOf(row) + 1)" /></ng-template>
+          <ng-template gSimpleCell="page" let-row><ct-money class="input-sm g-w-100" [ngModel]="row.page" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setCell(row, 'page', $event)" [maxDecimals]="0" [currency]="''" [attr.aria-label]="('folio.byRoom.col.page' | translate) + ' ' + (rows.indexOf(row) + 1)" /></ng-template>
+          <ng-template gSimpleCell="check" let-row>
+            @if (step === 'preview' && previewRow(row); as p) {
               <span class="g-badge" [class.g-badge--success]="p.resultCode === 'HOP_LE'" [class.g-badge--error]="p.resultCode !== 'HOP_LE'" [title]="p.message ?? ''">
                 {{ p.resultCode === 'HOP_LE' ? ('folio.byRoom.valid' | translate: { total: money(p.total ?? 0) }) : (('folio.rowCode.' + p.resultCode) | translate) }}
               </span>
             }
           </ng-template>
-          <ng-template gSimpleCell="remove" let-i="index"><g-button type="text" size="sm" icon="delete" color="danger" [iconOnly]="true" [ariaLabel]="'folio.byRoom.removeRow' | translate" (click)="removeRow(i)" /></ng-template>
+          <ng-template gSimpleCell="remove" let-row><g-button type="text" size="sm" icon="delete" color="danger" [iconOnly]="true" [ariaLabel]="'folio.byRoom.removeRow' | translate" (click)="removeRow(row)" /></ng-template>
         </g-simple-table>
         <div class="g-cluster">
           <g-button type="outlined" size="sm" icon="add" (click)="addRow()">{{ 'folio.byRoom.addRow' | translate }}</g-button>
@@ -57,7 +57,7 @@
         }
       } @else {
         <p class="g-m-0" role="status">{{ 'folio.batch.summary' | translate: { processed: view.processed, skipped: view.skipped, errors: view.errors, pending: view.notProcessed } }}</p>
-        <g-simple-table [columns]="resultColumns" [rows]="result?.rows ?? noRows" caption="folio.byRoom.step.result" dense>
+        <g-simple-table [columns]="resultColumns" [rows]="result?.rows ?? noRows" [trackBy]="trackBatchRow" caption="folio.byRoom.step.result" dense>
           <ng-template gSimpleCell="result" let-row><span [class]="'g-badge g-badge--' + tone(row.result)">{{ ('folio.batch.result.' + row.result) | translate }}</span></ng-template>
           <ng-template gSimpleCell="message" let-row>{{ row.resultCode && row.resultCode !== 'OK' ? (('folio.rowCode.' + row.resultCode) | translate) : '' }} {{ row.message && row.resultCode !== 'OK' ? row.message : '' }}</ng-template>
         </g-simple-table>

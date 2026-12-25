@@ -32,11 +32,11 @@ import {
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { FolioService } from '../folio.service';
 import {
-  ActionState, FOLIO_TYPE_BUTTONS_MAX, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, balanceWords, billRowOf, billWriteAction, buildClearPayload, buildTabs, cardOfSelected, cleanText, defaultPage,
+  ActionState, FOLIO_TYPE_BUTTONS_MAX, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, balanceWords, billRowOf, billWriteAction, cancelAction, buildClearPayload, buildTabs, cardOfSelected, cleanText, defaultPage,
   delayVisible, folioDate, folioMoney, folioRoomName, folioSegments, txRoomText,
   keepSelection, listDue, mustStop, numOrNull, postBoxModeOf, postBoxPanelOf, railCards, rangeIssue, refreshPlan, refundAction, rowSelectable, selectedRows, selectionAction, serviceTypesOf, splitRoomType, splitTypeButtons, tabKeyTarget, toDateParam, toggleAllSelected,
   toggleSelected, txFilterActive, writeAction,
-  orderCharges,
+  orderCharges, txRate, txRateText, txServiceFooter,
 } from '../folio.util';
 import { MovePlan, clearInfoAction, conditionTitleKey, conditionVisible, moveAction, movePlan } from '../folio.dot2.util';
 import { LoadGate, openWhenReady } from '../../../shared/stable-load.util';
@@ -88,147 +88,7 @@ const TX_FILTER_DEBOUNCE_MS = 300;
   // Style RIÊNG của màn (v2.3 #2, #7, #11; dev 2026-12-08) — chỉ phần lõi chưa có: thân hộp = cột flex (dải cố định, khung 2 cột GIÃN tới đáy, cuộn BÊN TRONG — như rv-content / rv-fill của Reservation v2);
   // dải 4 ô dùng KHUÔN lõi `.g-band-items` / `.g-band-item` (lớp màn đặt số cột 4 × 1fr, thêm đĩa biểu tượng); hàng lọc `.fo-toolbar` và dải chọn `.fo-selbar` CÙNG khuôn `.rv-guide`
   // (vòng 2 R2-3: CÙNG cao — ô sm 32 px = `.input-sm` của lõi ⇒ 32 px + đệm + kẻ đáy). Cột Folio = tab dọc, hàng Trang = tab ngang liền khối (lõi `g-tabs` không vẽ được tab «hở về phía khung»).
-  styles: [`
-    mat-dialog-content.fo-content { display: flex; flex-direction: column; overflow: hidden; }
-    .fo-band { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--g-space-2); }
-    .fo-band--busy { opacity: 0.6; }
-    .fo-link { padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; font-size: inherit; color: var(--g-color-primary); text-decoration: underline; text-align: start; }
-    .fo-link:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; border-radius: var(--g-radius-md); }
-    .fo-split { grid-template-columns: 328px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; flex: 1 1 auto; min-height: 0; }
-    .fo-aside, .fo-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--g-space-2); }
-    .fo-listhead { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g-space-2); align-items: center; }
-    .fo-chips { display: flex; flex-wrap: wrap; gap: var(--g-space-1); }
-    .fo-nowrap { flex-wrap: nowrap; white-space: nowrap; }
-    .fo-rowa { display: flex; align-items: center; gap: var(--g-space-3); min-width: 0; }
-    .fo-rowa__title { flex: 0 1 auto; min-width: 0; }
-    .fo-rowa__end { flex: 0 0 auto; margin-inline-start: auto; }
-
-    /* Cột Folio không phải thẻ có viền: đè 2px lên viền trái của khung phải để chỉ tab đang chọn phủ đoạn viền đó */
-    .fo-split > .fo-rail { position: relative; z-index: 1; margin-inline-end: -1px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-    .fo-split > .fo-main { border-radius: var(--g-radius-md); border-color: var(--g-color-outline-variant); box-shadow: none; }
-    .fo-ah { display: flex; flex-direction: column; gap: var(--g-space-2); padding-inline-end: var(--g-space-3); }
-    .fo-rail__foot { margin-inline-end: var(--g-space-3); }
-    /* Thanh cuộn của cột tab nằm bên trái để mép phải của tab đang chọn luôn chạm khung phải */
-    .fo-tabscroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; direction: rtl; scrollbar-width: thin; scrollbar-color: var(--g-color-outline-variant) transparent; }
-    .fo-vtabs { display: flex; flex-direction: column; direction: ltr; }
-    .fo-tab, .fo-t2tab { position: relative; box-sizing: border-box; margin: 0; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: 0;
-      background: transparent; border: 1px solid transparent; transition: background var(--g-dur-fast) var(--g-ease-out); }
-    .fo-tab:hover:not(.is-sel), .fo-t2tab:hover:not(.is-sel) { background: var(--g-surface-primary-subtle); }
-    .fo-tab:focus-visible, .fo-t2tab:focus-visible { z-index: 2; outline: 2px solid var(--g-color-primary); outline-offset: -4px; }
-    .fo-tab { display: flex; flex-direction: column; align-items: flex-start; gap: var(--g-space-1); inline-size: 100%; min-inline-size: 0; padding: var(--g-space-2) var(--g-space-4); overflow: hidden; contain: inline-size; }
-    /* Cùng kiểu tab folder của lõi, xoay đứng */
-    .fo-tab { border-radius: var(--g-radius-md) 0 0 var(--g-radius-md); border-inline-end-width: 0; }
-    .fo-tab + .fo-tab { margin-block-start: -1px; }
-    /* Đường kẻ mảnh ngăn các Folio (dev 2026-12-08); góc vuông để nét kẻ thẳng, không cong ở đầu trái */
-    .fo-tab:not(.is-sel) { inline-size: calc(100% - 1px); border-radius: 0; border-block-end-color: var(--g-color-outline-variant); }
-    .fo-tab.is-sel { z-index: 1; background: var(--g-color-surface); border-color: var(--g-color-outline-variant); }
-    .fo-tab__l1 { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; max-inline-size: 100%; color: var(--g-color-on-surface-muted); }
-    .fo-tab__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
-    .fo-tab.is-muted .fo-tab__name { color: var(--g-color-on-surface-muted); }
-    .fo-tab.is-sel .fo-tab__l1, .fo-tab.is-sel .fo-tab__name { color: var(--g-color-primary); }
-    .fo-tab__l2 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-space-1); min-inline-size: 0; max-inline-size: 100%; font-size: var(--g-text-xs); white-space: nowrap; overflow: hidden; }
-    .fo-tab__l2 > span { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Đường dẫn «phòng › Folio › Trang» */
-    .fo-path { display: inline-flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
-    .fo-path__sep { color: var(--g-color-on-surface-muted); }
-
-    /* Hàng tab Trang đè 1px lên viền trên của khung bảng; tab đang chọn hở xuống khung */
-    /* v2.8: stretch ⇒ tab giả «+» (chỉ có icon) luôn cao bằng dải chữ; khe giữa tab cuối và tab giả = khe tab–tab (space-1) */
-    .fo-t2row { position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: flex-start; gap: var(--g-space-1); margin-block-end: calc(-1 * var(--g-space-2) - 1px); }
-    .fo-t2 { display: flex; align-items: stretch; min-inline-size: 0; overflow-x: auto; }
-    .fo-t2tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); padding: var(--g-space-2) var(--g-space-4); white-space: nowrap; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); }
-    .fo-t2tab { border-radius: var(--g-radius-md) var(--g-radius-md) 0 0; }
-    .fo-t2tab + .fo-t2tab { margin-inline-start: var(--g-space-1); }
-    .fo-t2tab:not(.is-sel) { margin-block-end: 1px; border-block-end-width: 0; }
-    .fo-t2tab.is-sel { z-index: 1; color: var(--g-color-primary); background: var(--g-color-surface); border-color: var(--g-color-outline-variant);
-      border-block-end-width: 0; padding-block-end: calc(var(--g-space-2) + 1px); }
-    /* v2.8 (dòng 40) — TAB GIẢ «+ Trang mới»: cùng khuôn với tab Trang (cùng bo, cùng chiều cao, cùng chỗ đè lên viền khung) nhưng là tab CHỜ: viền NÉT ĐỨT, dấu «+» nhạt, không nền; rê chuột / bàn phím sáng lên như tab thật.
-       Chỉ có dấu «+» ⇒ hẹp hơn tab thật. Không role=tab ⇒ ĐỨNG NGOÀI '.fo-t2' (tablist) nhưng liền sau tab cuối. */
-    .fo-t2tab--new { padding-inline: var(--g-space-3); color: var(--g-color-on-surface-muted); border-style: dashed; border-color: var(--g-color-outline-variant); }
-    .fo-t2tab--new:hover { color: var(--g-color-primary); }
-    /* v2.8 (dòng 46) — CHIỀU CAO dải tab Trang KHÔNG đổi theo Folio. Lớp icon nhỏ của lõi nằm trong lớp nền nên THUA lớp icon của Material ⇒ hộp icon vẫn 24×24, cao hơn dòng chữ 20 px ⇒ tab «Đã huỷ» cao 42, tab chữ 38,
-       và stretch kéo MỌI tab lên 42 khi có tab huỷ. Hộp icon trong tab = cỡ glyph 16 px (lớp riêng .fo-t2ic) ⇒ chiều cao tab do dòng chữ quyết (38) dù có hay không có icon. */
-    .fo-t2tab > .fo-t2ic { flex: 0 0 auto; font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; }
-    /* Tab «Đã huỷ» là tab PHỤ (chỉ xem): chữ + icon NHẠT hơn khi chưa chọn ('--g-color-outline', tương phản ≈ 4,6 : 1 đạt AA); chọn rồi thì ăn màu primary của tab đang chọn ⇒ vẫn đọc rõ */
-    .fo-t2tab--cancelled:not(.is-sel) { color: var(--g-color-outline); }
-    .fo-t2tab--cancelled:not(.is-sel):hover { color: var(--g-color-on-surface-muted); }
-    .fo-t2body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--g-space-2); min-height: 0; padding: var(--g-space-2);
-      border: 1px solid var(--g-color-outline-variant); border-radius: 0 var(--g-radius-md) var(--g-radius-md) var(--g-radius-md); }
-    /* v2.8 (dòng 41) — thanh ghi HAI hàng: hàng 1 một nút RỜI mỗi loại dịch vụ, không nhãn đứng trước (g-cluster ⇒ tên loại quá dài thì nút tự xuống hàng, không cắt chữ, không che nút nào); hàng 2 Thanh toán · Đặt cọc · «Thu chi khác ▾» | «Ghi khác ▾» */
-    .fo-write { display: flex; flex-direction: column; gap: var(--g-space-2); }
-    .fo-wsvc { min-inline-size: 0; }
-    /* Khung xương nút loại lúc nạp: đúng cao nút sm (30 px), rộng gần bằng nút thật */
-    .fo-skel { display: block; flex: 0 0 auto; inline-size: 7.5rem; }
-    /* v2.8 (dòng 47) — mũi tên cuối nút menu: g-button chỉ nhận MỘT icon (đầu) nên màn tự đặt icon cuối. Hộp icon = đúng cỡ icon của nút (sm 16 px, md 18 px) và line-height = cỡ icon (thiếu thì glyph lệch xuống),
-       không lề thừa ⇒ tâm glyph ngang tâm chữ; dấu v của glyph chừa sẵn ≈ 4 px mỗi bên nên khe chữ – mũi tên ngang khe chữ – icon đầu. Bỏ hai lớp này khi g-button có đầu vào icon cuối (đề xuất lõi). */
-    .fo-menuic { flex: 0 0 auto; font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; vertical-align: middle; }
-    .fo-menuic--md { font-size: var(--g-text-xl); }
-    .fo-grid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
-      scrollbar-color: var(--g-color-outline-variant) var(--g-color-surface-container-low); }
-    .fo-grid > g-simple-table { flex: 1 1 auto; min-height: 0; }
-    .fo-grid > g-empty-state { flex: 1 1 auto; }
-    .fo-toolbar, .fo-selbar { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); box-sizing: border-box; min-height: calc(32px + 2 * var(--g-space-2) + 1px);
-      padding: var(--g-space-2) var(--g-space-3); border-bottom: 1px solid var(--g-color-outline-variant); background: var(--g-color-surface-container-low); flex-wrap: nowrap; white-space: nowrap; }
-    .fo-toolbar__f { flex: 0 0 auto; min-width: 0; }
-    .fo-toolbar__f--room { width: 180px; }
-    .fo-toolbar__f--service { width: 220px; }
-    .fo-toolbar__f--date { width: 150px; }
-    .fo-toolbar__end { display: flex; align-items: center; gap: var(--g-space-2); margin-inline-start: auto; }
-    .fo-selbar { background: var(--g-surface-primary-subtle); }
-    .fo-selbar__count { font-weight: var(--g-weight-medium); margin-inline-end: var(--g-space-2); color: var(--g-color-primary); }
-    .fo-sep { flex: 0 0 auto; inline-size: 1px; block-size: var(--g-space-5); margin-inline: var(--g-space-1); background: var(--g-color-outline-variant); }
-    .fo-filterbtn { display: none; }
-    .fo-selbar__clear { margin-inline-start: auto; }
-    .fo-cell2 { display: flex; flex-direction: column; min-width: 0; }
-    .fo-cell2 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fo-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-3); min-height: 40px; }
-    .fo-menu-head { padding: var(--g-space-1) var(--g-space-3) 0; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
-    .fo-menu-item { display: block; }
-    .fo-bytype { min-width: 320px; }
-
-    /* Dải 4 ô: đĩa biểu tượng trung tính; riêng ô Dư nợ tô theo tông số dư (đỏ nợ, cam thừa, xanh cân) */
-    .fo-band .g-band-item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--g-space-2); align-items: center; }
-    .fo-band .g-band-item > :not(.fo-bi__ic) { grid-column: 2; }
-    .fo-band .g-band-item__value { font-size: var(--g-text-lg); }
-    .fo-bi__ic { grid-column: 1; grid-row: 1 / span 3; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--g-space-8); block-size: var(--g-space-8);
-      border-radius: var(--g-radius-full); background: var(--g-color-surface-container); color: var(--g-color-on-surface-muted); }
-    .fo-bi--error .fo-bi__ic { color: var(--g-color-error); background: var(--g-color-error-bg); }
-    .fo-bi--warn .fo-bi__ic { color: var(--g-color-warn); background: var(--g-color-warn-bg); }
-    .fo-bi--success .fo-bi__ic { color: var(--g-color-success); background: var(--g-color-success-bg); }
-    .fo-band > .fo-bi--balance.g-band-item { padding-block: var(--g-space-1); padding-inline: var(--g-space-3); border-inline-start: 0; border-radius: var(--g-radius-lg); }
-    .fo-band > .fo-bi--error.g-band-item { background: color-mix(in srgb, var(--g-color-error) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-error) 55%, var(--g-color-surface)); }
-    .fo-band > .fo-bi--warn.g-band-item { background: color-mix(in srgb, var(--g-color-warn) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-warn) 55%, var(--g-color-surface)); }
-    .fo-band > .fo-bi--success.g-band-item { background: color-mix(in srgb, var(--g-color-success) 4%, var(--g-color-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--g-color-success) 55%, var(--g-color-surface)); }
-
-    /* Màn hẹp: danh sách Folio nằm TRÊN, tab xếp ngang nhiều hàng; cả thân hộp cuộn, bảng giữ chiều cao đủ dùng. Đặt cuối để thắng khung hai cột */
-    @media (max-width: 1180px) {
-      mat-dialog-content.fo-content { overflow: auto; }
-      .fo-split { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: var(--g-space-2); }
-      .fo-aside { max-block-size: 320px; overflow: auto; }
-      .fo-main { min-block-size: 520px; }
-      .fo-split > .fo-rail { margin-inline-end: 0; }
-      .fo-split > .fo-main { border-radius: var(--g-radius-md); }
-      .fo-ah, .fo-rail__foot { padding-inline-end: 0; margin-inline-end: 0; }
-      .fo-listhead { grid-template-columns: minmax(0, 1fr) 160px; }
-      .fo-tabscroll { flex: 0 0 auto; direction: ltr; overflow: visible; }
-      .fo-vtabs { flex-direction: row; flex-wrap: wrap; gap: var(--g-space-2); }
-      .fo-tab, .fo-tab:not(.is-sel), .fo-tab.is-sel { inline-size: 200px; border-inline-end-width: 1px; border-radius: var(--g-radius-md); }
-      .fo-tab:not(.is-sel) { border-color: var(--g-color-outline-variant); }
-      .fo-tab + .fo-tab { margin-block-start: 0; }
-    }
-    /* Màn thấp hoặc hẹp: dải tổng thấp, hàng lọc giao dịch gấp vào nút Lọc */
-    @media (max-height: 760px), (max-width: 1180px) {
-      .fo-band .g-band-item { grid-template-columns: minmax(0, 1fr); }
-      .fo-band .g-band-item > :not(.fo-bi__ic) { grid-column: 1; }
-      /* Dòng phụ mang số liệu / nghĩa (Công nợ đối tác, nghĩa của số dư) giữ lại khi số khác 0 */
-      .fo-band .fo-bi__ic, .fo-band span.g-band-item__sub:not(.fo-keep) { display: none; }
-      .fo-band .g-band-item__value { font-size: var(--g-text-base); }
-      .fo-filterbtn { display: inline-flex; }
-      .fo-toolbar:not(.is-open) { display: none; }
-      .fo-foot { min-height: 32px; }
-    }
-  `],
+  styleUrl: './folio-main.component.scss',
 })
 export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewDTO, never, FolioService> implements OnInit {
   override moduleName = 'Folio';
@@ -435,8 +295,8 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     return c.roomCode ? this.translate.instant('folio.card.room', { room: c.roomCode }) : this.translate.instant('folio.card.noRoom');
   }
 
-  /** «Folio 10» / «MAIN». */
-  cardCode(c: FolioCardDTO): string { return c.folioKey === 0 ? 'MAIN' : this.translate.instant('folio.main.folio', { code: c.code }); }
+  /** «Folio 10» / «Sổ quỹ chung». */
+  cardCode(c: FolioCardDTO): string { return c.folioKey === 0 ? this.translate.instant('folio.card.main') : this.translate.instant('folio.main.folio', { code: c.code }); }
 
   /** Nhãn tab Folio: «P.103 · Folio 10» / «Sổ quỹ chung». */
   panelTitle(c: FolioCardDTO | null): string {
@@ -528,14 +388,14 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     return badges;
   }
 
-  /** Chú thích ô «Thuế & phí»: «Phí x · Thuế y». */
-  taxFeeTip(row: FolioTransactionDTO): string { return this.translate.instant('folio.col.taxFeeTip', { fee: this.money(row.totalService), tax: this.money(row.totalTax) }); }
+  /**
+   * Hàng tổng dính chân bảng «Tiền DV (n dòng)» (dev 2026-12-25): Σ Giảm giá · Σ Tổng của các dòng DỊCH VỤ đang hiện — KHÔNG cộng dòng thanh toán (cộng lẫn thì «Tổng» ra số dư,
+   * bill đã cân hiện 0); hai cột phần trăm không có tổng. Tính MỘT lần khi bảng về (đầu vào tín hiệu của bảng: giữ tham chiếu).
+   */
+  tableFooter: { discount: number; total: number } = { discount: 0, total: 0 };
 
-  /** Hàng tổng dính chân bảng: Σ Giảm giá · Σ Thuế & phí · Σ Tổng của các dòng ĐANG HIỆN (v2.3 #8) — tính MỘT lần khi bảng về (đầu vào tín hiệu của bảng: giữ tham chiếu). */
-  tableFooter: { discount: number; taxFee: number; total: number } = { discount: 0, taxFee: 0, total: 0 };
-
-  /** Nhãn hàng tổng: «Cộng {n} dòng đang hiện» — cùng lượt với `tableFooter`. */
-  footerLabel: { key: string; params: Record<string, unknown> } = { key: 'folio.table.footer', params: { n: 0 } };
+  /** Nhãn hàng tổng: «Tiền DV ({n} dòng)», n = số dòng dịch vụ đang hiện — cùng lượt với `tableFooter`. */
+  footerLabel: { key: string; params: Record<string, unknown> } = { key: 'folio.table.footerService', params: { n: 0 } };
 
   /** Bảng giao dịch đang lọc (ít nhất một ô khác «Tất cả» / trống) ⇒ «Xoá lọc» + câu rỗng theo lọc. */
   get filtered(): boolean { return txFilterActive(this.form.getRawValue(), ALL); }
@@ -569,6 +429,12 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   withRows(role: string): ActionState {
     if (this.pickLocked) return { enabled: false, reasonKey: 'folio.main.txLoading' };
     return selectionAction(this.card, this.selectedIds.length, this.hasRole(role));
+  }
+
+  /** «Huỷ giao dịch»: mở cả trên Folio đóng sổ khi các dòng đã chọn là phí huỷ cần huỷ để hoàn tác (R-08-04-8). */
+  cancelState(): ActionState {
+    if (this.pickLocked) return { enabled: false, reasonKey: 'folio.main.txLoading' };
+    return cancelAction(this.card, this.chosenRows, this.selectedIds.length, this.hasRole(this.data.roleKey.CancelTransaction));
   }
 
   /** Lý do khoá đã dịch (rê chuột). */
@@ -616,7 +482,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       { key: 'moveFolio', icon: 'drive_file_move', label: this.translate.instant('folio.menu.moveFolio'), state: move, click: () => this.openMove('folio'), role: rk.MoveTransaction },
       // «Chia cho các phòng»: chỉ hiện khi chọn đúng MỘT phiếu thu / đặt cọc còn hiệu lực.
       ...(this.splitRow ? [{ key: 'split', icon: 'call_split', label: this.translate.instant('folio.menu.split'), state: this.splitState(), click: () => this.openSplit(), role: rk.MoveTransaction }] : []),
-      { key: 'cancel', icon: 'cancel', label: this.translate.instant('folio.menu.cancel'), state: this.withRows(rk.CancelTransaction), click: () => this.openCancel(), danger: true },
+      { key: 'cancel', icon: 'cancel', label: this.translate.instant('folio.menu.cancel'), state: this.cancelState(), click: () => this.openCancel(), danger: true },
     ];
     return actions.filter((a) => !a.role || this.hasRole(a.role));
   }
@@ -1036,8 +902,9 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
 
   /** Hàng tổng + nhãn hàng tổng của các dòng vừa về (tham chiếu mới chỉ khi bảng đổi). */
   private syncFooter(rows: readonly FolioTransactionDTO[]): void {
-    this.tableFooter = rows.reduce((s, r) => ({ discount: s.discount + r.totalDiscount, taxFee: s.taxFee + r.totalTax + r.totalService, total: s.total + r.total }), { discount: 0, taxFee: 0, total: 0 });
-    this.footerLabel = { key: 'folio.table.footer', params: { n: rows.length } };
+    const sum = txServiceFooter(rows);
+    this.tableFooter = { discount: sum.discount, total: sum.total };
+    this.footerLabel = { key: 'folio.table.footerService', params: { n: sum.count } };
   }
 
   /** Bỏ MỌI lựa chọn cùng câu nhắc vượt trần (vòng 4 R4-3: `selectionNote` xoá CÙNG lúc với `selectedIds`). */
@@ -1098,7 +965,11 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.rowTone = (row) => (chosen.has(row.id) ? 'primary' : row.page === cancelled ? 'muted' : null);
   }
 
-  /** Cột bảng giao dịch (v2.3 #8): ☐ · Ngày HT · Dịch vụ (phần dư) · Phòng · SL · Đơn giá · Giảm giá · Thuế & phí · Tổng · Người ghi (≥ 150 px — R2-5) · 👁 — tổng bề rộng tối thiểu ≈ 942 px (vừa cột phải ở 1366). */
+  /**
+   * Cột bảng giao dịch (v2.3 #8; dev 2026-12-25): ☐ · Ngày HT · Dịch vụ (phần dư) · Phòng · SL · Đơn giá · Giảm giá · Phí (%) · Thuế (%) · Tổng · Người ghi (≥ 150 px — R2-5) · 👁 — tổng bề rộng tối thiểu 942 px như trước (vừa cột phải ở 1366).
+   * Nhãn cột là «Phí» (chú thích «Phí phục vụ (%)» — tên sẵn có của module) chứ không «Phí DV»: đủ chữ thì bảng tràn 16 px ở 1366 và dễ lẫn với «Tiền DV» ở chân bảng.
+   * Danh sách KHÔNG hiện số tiền phí / thuế (xem ở hộp chi tiết của dòng); dòng thanh toán hiện dấu trống «—» ở hai cột phần trăm.
+   */
   private buildColumns(): SimpleTableColumn<FolioTransactionDTO>[] {
     const money = (v: unknown) => this.money(typeof v === 'number' ? v : Number(v ?? 0));
     return [
@@ -1106,10 +977,11 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       { key: 'dateSystem', label: 'folio.col.dateShort', headerTooltip: 'folio.col.dateSystem', width: '84px', format: (v) => folioDate(v as string) },
       { key: 'service', label: 'folio.col.service', width: '132px', fill: true },
       { key: 'roomCode', label: 'folio.col.room', width: '64px', value: (r) => txRoomText(r, this.translate.instant('folio.card.noRoomShort')), format: (v) => (v ? String(v) : '—') },
-      { key: 'quantity', label: 'folio.col.quantity', type: 'number', width: '48px', decimals: { min: 0, max: 3 } },
-      { key: 'price', label: 'folio.col.unitPrice', type: 'number', width: '96px', format: money },
-      { key: 'discount', label: 'folio.col.discount', type: 'number', width: '88px', value: (r) => r.totalDiscount, format: money },
-      { key: 'taxFee', label: 'folio.col.taxFee', type: 'number', width: '88px', value: (r) => r.totalTax + r.totalService, format: money },
+      { key: 'quantity', label: 'folio.col.quantity', type: 'number', width: '46px', decimals: { min: 0, max: 3 } },
+      { key: 'price', label: 'folio.col.unitPrice', type: 'number', width: '92px', format: money },
+      { key: 'discount', label: 'folio.col.discount', type: 'number', width: '80px', value: (r) => r.totalDiscount, format: money },
+      { key: 'feeRate', label: 'folio.col.feeRate', headerTooltip: 'folio.col.feeRateTip', type: 'number', width: '48px', mutedWhenZero: true, value: (r) => txRate(r, r.serviceRate), format: (_v, r) => txRateText(r, r.serviceRate) },
+      { key: 'taxRate', label: 'folio.col.taxRate', headerTooltip: 'folio.col.taxRateTip', type: 'number', width: '54px', mutedWhenZero: true, value: (r) => txRate(r, r.taxRate), format: (_v, r) => txRateText(r, r.taxRate) },
       { key: 'total', label: 'folio.col.total', type: 'number', width: '104px', format: money, footerClass: (v) => (typeof v === 'number' && v < 0 ? 'g-text--strong g-text--success' : 'g-text--strong') },
       { key: 'createdUserName', label: 'folio.col.createdUser', width: '150px', ellipsis: true, format: (v) => (v ? String(v) : '—') },
       { key: 'view', label: 'folio.row.detail', hideLabel: true, width: '44px', align: 'center' },
@@ -1254,7 +1126,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   /** Mở M13 Huỷ giao dịch cho các dòng đang chọn. */
   openCancel(): void {
     const rows = this.chosenRows;
-    if (!this.withRows(this.data.roleKey.CancelTransaction).enabled || rows.length === 0) return;
+    if (!this.cancelState().enabled || rows.length === 0) return;
     this.openChild(FolioCancelFormComponent, { ...this.writeData(), rows }, 'dialog-lg');
   }
 
@@ -1292,10 +1164,10 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.openChild(FolioSplitFormComponent, { ...this.writeData(), row }, 'dialog-lg');
   }
 
-  /** Nhãn Folio đang xem: «FOLIO 101 - P101» · «MAIN». */
+  /** Nhãn Folio đang xem cho hộp Chuyển: «P.103 · Folio 10» / «Sổ quỹ chung» (cùng cách đặt tên với tab Folio; không «MAIN», không Id trần — dev 2026-12-24, S1b). */
   private cardLabel(): string {
     const c = this.card;
-    return !c || c.folioKey === 0 ? 'MAIN' : this.translate.instant('folio.move.folioLabel', { code: c.code, room: c.roomCode ?? this.translate.instant('folio.card.noRoom') });
+    return c ? this.panelTitle(c) : this.translate.instant('folio.card.main');
   }
 
   /** Mở M15 (chuyển trang) hoặc M16 (chuyển Folio) cho các dòng đang chọn. */
@@ -1317,13 +1189,17 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.openChild(FolioPayAllFormComponent, this.writeData(), 'dialog-xl');
   }
 
-  /** Mở M20 Phiếu thanh toán Folio: Folio để TRỐNG, người dùng tự chọn (UI-08-07-6); «Thông tin khách» mở lại M3 của bill đang xem. */
+  /** Mở M20 Phiếu thanh toán Folio: Folio + Trang đang xem chọn sẵn, đổi được (D1c; trước đây để trống — UI-08-07-6); «Thông tin khách» mở lại M3 của bill đang xem. */
   openReceipt(): void {
     if (!this.receiptRoleOk) return;
     this.childOpen++;
     this.dialog.open(FolioReceiptDialogComponent, {
       data: {
         reservationId: this.data.reservationId, bookingReference: this.overview?.bookingReference ?? '', modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey,
+        // Thẻ Folio đã biết: hộp tự dựng TÊN Folio («P.103 · Folio 10» / «Sổ quỹ chung»), không hiện nhãn «FOLIO 10 - 103» của máy chủ (review 2026-12-24, R4).
+        cards: this.receiptCards(),
+        // Folio + Trang ĐANG XEM làm lựa chọn sẵn (vẫn đổi được): mở ra là thấy bản xem trước (dev 2026-12-24, D1c).
+        folioKey: this.selectedKey, page: this.page,
         openPageInfo: (folioKey: number, page: number, folioLabel: string, onClosed?: () => void) => this.openPageInfoOf(folioKey, page, folioLabel, onClosed),
       },
       autoFocus: false, panelClass: ['dialog-xl'], disableClose: false,
@@ -1331,6 +1207,11 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       this.childOpen = Math.max(0, this.childOpen - 1);
       this.cdr.markForCheck();
     });
+  }
+
+  /** Các thẻ Folio màn đang biết cho hộp «In phiếu»: danh sách phòng của đơn (ngữ cảnh) rồi danh sách đang hiện; trùng khoá lấy thẻ đầu. */
+  private receiptCards(): FolioCardDTO[] {
+    return [...this.knownCards, ...(this.overview?.folios ?? [])];
   }
 
   /** Mở M3 cho một bill bất kỳ (dùng từ M20); `onClosed` chạy khi hộp con đóng (M20 nạp lại thân phiếu — thông tin khách có thể vừa đổi). */

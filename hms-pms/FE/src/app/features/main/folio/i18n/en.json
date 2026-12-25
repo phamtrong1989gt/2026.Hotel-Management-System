@@ -63,7 +63,6 @@
     "paymentRef": "Reference code",
     "isPercent": "Discount by percentage",
     "percent": "Discount percentage",
-    "mode": "Adjustment type",
     "reason": "Reason",
     "receiverName": "Receiver name",
     "receiverAddress": "Address",
@@ -75,9 +74,9 @@
     "allowManualHourPrice": "Allow manual hourly price when the hour tier is missing",
     "search": "Search by Folio, room",
     "roomStatus": "Room status",
-    "showZero": "Balance = 0",
-    "showNegative": "Balance < 0",
-    "showPositive": "Balance > 0",
+    "showZero": "Amount owed = 0",
+    "showNegative": "Amount owed < 0",
+    "showPositive": "Amount owed > 0",
     "dateFrom": "From date",
     "dateTo": "To date",
     "main": {
@@ -101,8 +100,6 @@
       "txEmptyFiltered": "No transactions match the filter",
       "billDiscount": "Order discount on this bill: {{v}}",
       "txFilter": "Filter transactions",
-      "adjMore": "+{{n}} adjustment rows",
-      "adjLess": "Collapse adjustment rows",
       "tabsAria": "Choose a folio of the booking",
       "filterBtn": "Filter",
       "typesLoading": "Loading service types",
@@ -150,7 +147,6 @@
       "moreTypes": "More ({{n}})"
     },
     "menu": {
-      "adjust": "Partial adjustment",
       "cancel": "Cancel transactions",
       "clearInfo": "Clear the order's guest information",
       "setting": "Folio settings",
@@ -180,7 +176,7 @@
       "quantity": "Qty",
       "price": "Price",
       "totalTax": "Tax",
-      "totalDiscount": "Disc.",
+      "totalDiscount": "Discount",
       "totalService": "Fee",
       "total": "Total",
       "dateSystem": "System date",
@@ -196,7 +192,11 @@
       "dateShort": "Sys. date",
       "unitPrice": "Unit price",
       "discount": "Discount",
-      "taxFee": "Tax & fee"
+      "taxFee": "Tax & fee",
+      "feeRate": "Fee",
+      "feeRateTip": "Service fee (%)",
+      "taxRate": "Tax",
+      "taxRateTip": "Tax rate (%)"
     },
     "row": {
       "detail": "Details",
@@ -255,8 +255,6 @@
         "serviceIn": "Of which: service fee",
         "taxIn": "Of which: tax",
         "total": "Total",
-        "adjusted": "Further reduced (adjustment)",
-        "remaining": "Remaining",
         "how": {
           "gross": "{{qty}} × {{price}}",
           "discountPercent": "{{rate}} of the gross amount",
@@ -268,21 +266,31 @@
           "serviceIn": "{{rate}}, included in the base",
           "taxIn": "{{rate}}, included in the base",
           "total": "Base + fee + tax",
-          "totalNet": "Equals the base (price includes fee and tax)",
-          "adjusted": "Sum of the adjustment lines of this transaction",
-          "remaining": "Total − further reduced"
+          "totalNet": "Equals the base (price includes fee and tax)"
         }
       },
       "discountRate": "Discount %",
       "discountPrice": "Discount amount",
       "isNet": "Price includes tax and fee",
-      "adjustedTotal": "Adjusted so far",
-      "finalTotal": "Final amount",
-      "pendingHint": "New, awaiting developer approval: shown only when the transaction has adjustment rows.",
       "pageBadge": "Page {{page}}",
-      "titleIn": "Transaction {{id}} in {{path}}",
-      "titleBare": "Transaction {{id}}",
-      "backTo": "Back to transaction {{id}}"
+      "titleBare": "Transaction",
+      "backTo": "Back to transaction {{id}}",
+      "titleNamed": "Transaction · {{service}}",
+      "backToNamed": "Back to {{service}}",
+      "open": {
+        "reversal": "Open reversal line · {{service}}",
+        "original": "Open original transaction · {{service}}",
+        "adjustment": "Open adjustment line · {{service}}",
+        "related": "Open related transaction · {{service}}",
+        "replaced": "Open replacement transaction · {{service}}"
+      },
+      "referent": {
+        "0": "Cancelled transaction",
+        "1": "Reversal of a cancellation",
+        "2": "Adjustment line",
+        "3": "Replacement line",
+        "4": "Split receipt"
+      }
     },
     "pageInfo": {
       "title": "Guest information · Folio {{folio}} · Page {{page}}",
@@ -421,29 +429,8 @@
         "max": "At most {{max}} per item"
       },
       "confirmLine": "{{service}} · {{total}} · to {{target}}, page {{page}}",
-      "targetLine": "to {{target}}, page {{page}}"
-    },
-    "adjust": {
-      "title": "Partial adjustment",
-      "sourceGroup": "Source transactions",
-      "group": "Adjustment",
-      "noMode": "The selected transactions have no usable adjustment type.",
-      "original": "Original quantity",
-      "returnQuantity": "Returned quantity",
-      "ok": "Adjust",
-      "mode": {
-        "quantity": "Quantity",
-        "products": "Products",
-        "percent": "Percentage",
-        "amount": "Amount"
-      },
-      "reload": "Reload",
-      "productsLoadError": "Could not load the products of the source transaction.",
-      "remainingNote": "The remaining quantity already deducts earlier adjustments; returning more than the remainder is rejected.",
-      "remainingQuantity": "Remaining quantity that can be adjusted: {{n}}",
-      "remaining": "Remaining quantity",
-      "colRemainingQty": "Qty left",
-      "colRemainingTotal": "Total left"
+      "targetLine": "to {{target}}, page {{page}}",
+      "confirmPayLine": "{{verb}} {{amount}} · {{method}} · to {{target}}, Bill {{page}}"
     },
     "adjustPreview": {
       "caption": "Reduction shared across each transaction",
@@ -678,21 +665,6 @@
       },
       "title": "Preview of the adjustment rows to be posted"
     },
-    "txTable": {
-      "col": {
-        "final": "Final"
-      },
-      "tip": {
-        "date": "System date; the line below is who posted it",
-        "discount": "Discount amount of the transaction; the small line is its discount setting: a percentage or an amount for the whole line",
-        "final": "Final = Total + the adjustment lines shared to this transaction; «—» when the transaction was not adjusted"
-      },
-      "cfg": {
-        "amount": "amount"
-      },
-      "netIn": "included",
-      "chainOf": "See how {{service}} is calculated"
-    },
     "cancel": {
       "title": "Cancel transactions?",
       "consequence": "Cancel {{n}} transactions, total value {{total}}. Transactions are not deleted: the system posts reversing transactions and moves each pair to the CANCELLED page.",
@@ -701,8 +673,7 @@
       "reasonGroup": "Reason",
       "realCash": "Real cash paid or received",
       "realCashHint": "Cash line of a closed shift: choose «No» if no cash really changes hands.",
-      "ok": "Confirm",
-      "blockedIds": "Blocking transactions (cannot be cancelled): {{ids}}. Blocking rows are marked red; nothing was written."
+      "ok": "Confirm"
     },
     "setting": {
       "title": "Folio settings · {{hotel}}",
@@ -746,7 +717,6 @@
       "rate": "Discount must be from 0 to 100, at most 3 decimals",
       "amount": "The amount must be a whole number above 0",
       "percent": "The percentage must be above 0 and at most 100, at most 3 decimals",
-      "adjustQuantity": "The adjustment quantity must be above 0, at most 3 decimals and not above the transaction quantity",
       "receivableCap": "Partner debt exceeds what the guest still owes ({{balance}})",
       "compensationCap": "Compensation exceeds what the guest still owes ({{balance}}); handle the excess outside the system",
       "products": {
@@ -769,7 +739,7 @@
     "isPercent-label": "Discount by percentage",
     "code": {
       "ADJUSTMENT_PAIR": "An adjustment line must move TOGETHER with its original transaction. The transaction grid is paged, so the adjustment lines of a selected transaction may sit on another page: select the original and all its adjustment lines (filter the grid by the original to see them) and move again. Blocking rows are highlighted.",
-      "AMOUNT_ZERO": "The adjustment quantity is too small: the adjusted amount rounds to 0, so it cannot be posted. Increase the quantity or adjust by amount."
+      "RECEIVABLE_ALLOCATED": "Cannot cancel {{rows}}: this receivable already has a receipt allocated to it. Reverse the receipt first."
     },
     "folioKey": "Folio",
     "targetPage": "Move to page",
@@ -794,13 +764,12 @@
       "total": "Total moved",
       "sourceGroup": "Source",
       "targetGroup": "Target",
-      "folioLabel": "Folio {{code}} - {{room}}",
       "consequence": "Transaction amounts do not change; the source bill balance goes down and the target bill balance goes up by exactly the moved total; guest information does not follow the transactions.",
       "moneyFollows": "Payments moved to a room folio count for that room; moved to the general account they count for no room.",
       "tooMany": "One move command takes at most {{max}} transactions, you selected {{n}} (including attached adjustment lines).",
-      "blockedIds": "Blocking transactions (cannot be moved): {{ids}}. Blocking rows are marked red; nothing was written.",
       "done": "Moved {{n}} transactions.",
-      "doneAgain": "The move of {{n}} transactions was already processed by the earlier send."
+      "doneAgain": "The move of {{n}} transactions was already processed by the earlier send.",
+      "route": "From {{from}} → {{to}}"
     },
     "onBehalf": {
       "title": "Pay for departed guest",
@@ -851,8 +820,6 @@
       "infoTip": "Choose a Folio and one specific page to open the guest information of the bill",
       "allPages": "All pages",
       "pageN": "Page {{page}}",
-      "printLogFailed": "Could not record the print, please try again.",
-      "printBlocked": "The browser blocked the print dialog; allow it and press Print receipt again.",
       "preview": "Receipt preview",
       "hotel": "Hotel",
       "booking": "Booking",
@@ -862,11 +829,12 @@
       "page": "Page",
       "printedAt": "Printed at",
       "groupTotal": "Group total",
-      "serviceTotal": "Total services",
-      "paidTotal": "Paid",
+      "serviceTotal": "Service charges",
+      "paidTotal": "Payments",
       "receivableTotal": "Partner receivable",
-      "balance": "Balance",
-      "totalsGroup": "Grand total"
+      "balance": "Amount owed",
+      "totalsGroup": "Grand total",
+      "printFailed": "Could not create the print file, please try again."
     },
     "condition": {
       "title": "Check-out conditions",
@@ -929,6 +897,7 @@
       "QTY_INVALID": "Invalid quantity",
       "PAGE_INVALID": "Invalid page",
       "HOTEL_MISMATCH": "Data not found",
+      "NO_WAREHOUSE": "No warehouse to deduct stock from",
       "SERVICE_INACTIVE": "Service unavailable",
       "ROOM_STATE": "Room status does not allow posting",
       "TOTAL_LIMIT": "Amount exceeds limit",
@@ -957,7 +926,6 @@
         "price": "Price",
         "total": "Total",
         "status": "Status",
-        "roomOrder": "Room stay",
         "pick": "Select"
       },
       "pickAria": "Select room {{room}}",
@@ -982,7 +950,7 @@
         "EAL_IN": "Early check-in fee",
         "EAL_OUT": "Late check-out fee"
       },
-      "rates": "Tax rate {{tax}}% · Service charge {{fee}}%",
+      "rates": "Tax rate {{tax}} · Service charge {{fee}}",
       "checkoutTimeTip": "Departure time used for the charge; defaults like the check-out dialog, editable (not before arrival, not after now).",
       "enterTime": "Enter departure time",
       "allRooms": "Back to all rooms"
@@ -992,7 +960,7 @@
       "duplicate": "This batch already ran on an earlier send — this is the stored result",
       "col": {
         "result": "Result",
-        "message": "Code and message"
+        "message": "Note"
       },
       "result": {
         "0": "Not processed",
@@ -1079,11 +1047,11 @@
       "aria": "Order money summary",
       "orderer": "Booker",
       "ordererSub": "{{n}} folios · {{k}} owing",
-      "service": "Service charges",
+      "service": "Charges",
       "byType": "By service type",
-      "paid": "Paid",
+      "paid": "Payments",
       "paidSub": "Partner receivable: {{debt}}",
-      "balance": "Order balance",
+      "balance": "Amount owed",
       "state": {
         "due": "Guest owes",
         "credit": "Guest in credit — refund due",
@@ -1128,7 +1096,8 @@
     },
     "table": {
       "caption": "Transactions of the selected bill",
-      "footer": "Total {{n}} rows"
+      "footer": "Total {{n}} rows",
+      "footerService": "Service charges ({{n}} rows)"
     },
     "ctx": {
       "writeTo": "Post to",
@@ -1166,11 +1135,11 @@
         "rooms": "Rooms",
         "code": "Booking",
         "phone": "Phone",
-        "due": "Amount due",
+        "due": "Amount owed",
         "arrival": "Arrival",
         "departure": "Departure",
-        "service": "Charges",
-        "paid": "Paid"
+        "service": "Service charges",
+        "paid": "Payments"
       },
       "tip": {
         "balance": "Sum of the booking Folio balances: positive = guest owes, negative = credit"
@@ -1226,6 +1195,17 @@
         "compensation": "Post compensation",
         "discount": "Post discount",
         "onBehalf": "Post payment on behalf"
+      },
+      "verb": {
+        "payment": {
+          "0": "Receive",
+          "1": "Deposit",
+          "2": "Refund",
+          "3": "Post receivable"
+        },
+        "onBehalf": "Pay on behalf",
+        "compensation": "Compensation",
+        "discount": "Discount"
       }
     },
     "split": {

@@ -2,8 +2,8 @@
 // kết cục lệnh ghi, dừng sau await (lessons #25), điều kiện nút theo Folio / dòng chọn (R-08-01-18), số dư trước / sau khi ghi, gộp bản đọc lại tham số (lessons #20).
 // KHÔNG Angular, KHÔNG gọi API. KHÔNG tính thuế phí ở FE: công thức là MỘT hàm duy nhất ở máy chủ (FolioMath.Compute — DEV CHỐT 5); FE chỉ hiện kết quả máy chủ trả.
 import {
-  AdjustPartialPayload, CancelTransactionPayload, ClearPageInfoPayload, FOLIO_ADJUST_MODES, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
-  FOLIO_PERCENT_REASON_MAX, FOLIO_REFRESH, FOLIO_TEXT_MAX, FolioAdjustMode, FolioBillDTO, FolioCardDTO, FolioPageInfoDTO, FolioPageTabDTO, FolioPaymentKind, FolioProductLinePayload,
+  CancelTransactionPayload, ClearPageInfoPayload, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
+  FOLIO_PERCENT_REASON_MAX, FOLIO_REFRESH, FOLIO_TEXT_MAX, FolioBillDTO, FolioCardDTO, FolioPageInfoDTO, FolioPageTabDTO, FolioPaymentKind, FolioProductLinePayload,
   FolioOverviewDTO, FolioServiceOptionDTO, FolioServiceType, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
 } from './folio.model';
 import { formatMoneyVi } from '@core/utils/money.util';
@@ -30,6 +30,42 @@ export function folioRate(value: number | null | undefined, empty = '—'): stri
   return typeof value === 'number' && Number.isFinite(value) ? `${formatMoneyVi(value, { maxDecimals: 3 })}%` : empty;
 }
 
+/** Giao dịch DỊCH VỤ (doanh thu, `Nature` 0 — tiền phòng, dịch vụ, giảm giá…), KHÔNG phải thanh toán / đặt cọc / thu chi khác (`Nature` 1). */
+export function isServiceTx(row: Pick<FolioTransactionDTO, 'nature'>): boolean {
+  return row.nature === 0;
+}
+
+/**
+ * Hàng chân bảng giao dịch «Tiền DV (n dòng)» (dev 2026-12-25): CHỈ cộng các dòng DỊCH VỤ đang hiện. Cộng lẫn dòng thanh toán thì ô «Tổng» thành SỐ DƯ
+ * (0 khi bill đã cân) và bị đọc nhầm là «khách dùng 0 đồng»; số dư của bill xem ở nhãn tab Trang.
+ */
+export function txServiceFooter(rows: readonly Pick<FolioTransactionDTO, 'nature' | 'totalDiscount' | 'total'>[]): { count: number; discount: number; total: number } {
+  let count = 0;
+  let discount = 0;
+  let total = 0;
+  for (const row of rows) {
+    if (!isServiceTx(row)) continue;
+    count += 1;
+    discount += row.totalDiscount;
+    total += row.total;
+  }
+  return { count, discount, total };
+}
+
+/**
+ * Giá trị ô «Phí» / «Thuế» của bảng giao dịch (dev 2026-12-25: danh sách chỉ ghi PHẦN TRĂM cho đỡ rối, số tiền phí / thuế xem ở hộp chi tiết):
+ * tỷ lệ của dòng dịch vụ; dòng thanh toán (hoặc tỷ lệ không đọc được) ⇒ null (ô trống).
+ */
+export function txRate(row: Pick<FolioTransactionDTO, 'nature'>, rate: number | null | undefined): number | null {
+  return isServiceTx(row) && typeof rate === 'number' && Number.isFinite(rate) ? rate : null;
+}
+
+/** Chữ của ô «Phí» / «Thuế»: «8%» · «8,5%» · «0%» (0 là số liệu thật — dịch vụ không có phí); dòng thanh toán ⇒ null để bảng hiện dấu trống «—». */
+export function txRateText(row: Pick<FolioTransactionDTO, 'nature'>, rate: number | null | undefined): string | null {
+  const value = txRate(row, rate);
+  return value === null ? null : folioRate(value);
+}
+
 /** Cột «Phòng» của một giao dịch: số phòng; có phòng phát sinh nhưng chưa gán số ⇒ `noRoom`; cấp cả đơn ⇒ null (màn hiện «—»). */
 export function txRoomText(row: { roomCode?: string | null; useReservationRoomId?: number | null }, noRoom: string): string | null {
   return row.roomCode ?? (row.useReservationRoomId ? noRoom : null);
@@ -40,9 +76,12 @@ export function folioRoomName(r: { code: string; roomCode?: string | null }, noR
   return `${r.code} · ${r.roomCode ?? noRoom}`;
 }
 
-/** Nhãn Folio trong ô chọn: thẻ MAIN (khoá 0) ⇒ «MAIN»; còn lại = `folioRoomName`. */
-export function folioOptionName(r: { folioKey: number; code: string; roomCode?: string | null }, noRoom: string): string {
-  return r.folioKey === 0 ? 'MAIN' : folioRoomName(r, noRoom);
+/**
+ * Nhãn Folio ĐÍCH ở ô chọn và câu xác nhận «Từ … → …» (dev 2026-12-24, S1b): tên đọc được như thẻ Folio — «P.105 · Folio 12», chưa gán phòng «Chưa gán phòng · Folio 12»,
+ * sổ quỹ chung (khoá 0) «Sổ quỹ chung» (KHÔNG còn chữ «MAIN»). Dùng `folioSegments` để cùng một cách đặt tên với thẻ / tab của màn Folio.
+ */
+export function folioTargetName(r: Pick<FolioCardDTO, 'folioKey' | 'code' | 'roomCode'>, translate: (key: string, params?: object) => string): string {
+  return folioSegments(r, r.folioKey, translate).join(' · ');
 }
 
 /** Cắt khoảng trắng; trống ⇒ null (cùng `FolioRules.Clean` của máy chủ). */
@@ -266,19 +305,13 @@ export function selectionAction(card: Pick<FolioCardDTO, 'isClosed'> | null | un
   return count > FOLIO_MAX_SELECTED ? locked('folio.lock.tooMany') : ENABLED;
 }
 
-/** Điều chỉnh một phần chỉ cho giao dịch DOANH THU (Nature 0), chưa bị huỷ (R-08-02-26). */
-export function adjustableRows(rows: readonly FolioTransactionDTO[]): boolean {
-  return rows.length > 0 && rows.every((r) => r.nature === 0 && !r.isCancelled && r.page !== FOLIO_CANCELLED_PAGE);
-}
-
-/** Các kiểu điều chỉnh dùng được theo dòng đã chọn (D5): Số lượng · Sản phẩm = đúng MỘT dòng (BillType 0 / 1); Phần trăm · Số tiền = mọi dòng BillType 0. */
-export function adjustModesFor(rows: readonly FolioTransactionDTO[]): FolioAdjustMode[] {
-  if (!adjustableRows(rows)) return [];
-  const modes: FolioAdjustMode[] = [];
-  if (rows.length === 1 && rows[0].billType === 0) modes.push('quantity');
-  if (rows.length === 1 && rows[0].billType === 1) modes.push('products');
-  if (rows.every((r) => r.billType === 0)) modes.push('percent', 'amount');
-  return FOLIO_ADJUST_MODES.filter((m) => modes.includes(m));
+/**
+ * «Huỷ giao dịch» trên tập dòng đã chọn: như `selectionAction`, trừ Folio đã đóng sổ vẫn MỞ khi mọi dòng đã chọn được máy chủ đánh dấu huỷ được lúc đóng sổ —
+ * phí huỷ của phòng-đơn Cancel / NoShow trong ngày, huỷ để hoàn tác (R-08-01-18 b, R-08-04-8). Còn dòng đã chọn không nằm trong `rows` thì không mở.
+ */
+export function cancelAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefined, rows: readonly Pick<FolioTransactionDTO, 'canCancelWhenClosed'>[], count: number, hasRole: boolean): ActionState {
+  const excepted = !!card?.isClosed && count > 0 && rows.length === count && rows.every((r) => !!r.canCancelWhenClosed);
+  return selectionAction(excepted ? { isClosed: false } : card, count, hasRole);
 }
 
 /** Tổng giá trị huỷ (R-08-04-9) = tổng `total` các dòng đã chọn. */
@@ -373,10 +406,118 @@ export function mergeItemsByProduct(items: readonly { productId: number; product
   return [...merged.values()].map((m) => ({ productId: m.productId, name: m.name, original: m.original, price: m.price, remaining: m.remaining ?? m.original }));
 }
 
-/** Mã chặn của máy chủ có câu giải thích riêng ở FE (khoá i18n folio.code.MÃ) hay không; không có ⇒ null (dùng thông điệp máy chủ). */
+/**
+ * Mã chặn của máy chủ có câu giải thích CỐ ĐỊNH riêng ở FE (khoá i18n folio.code.MÃ) hay không; không có ⇒ null (dùng thông điệp máy chủ).
+ * `DEBT_NEGATIVE_AFTER_CANCEL` (R-08-04-46 / R-08-11-54) CỐ Ý không có khoá: câu của máy chủ mang SỐ TIỀN công nợ âm của TỪNG dòng («… âm 30.000, đảo phiếu thu …»),
+ * câu cố định ở FE làm mất số này (review độc lập 2026-12-24, R3a) ⇒ luôn dùng câu máy chủ qua `humanizeTxRefs`.
+ */
 export function blockedMessageKey(code: string): string | null {
   if (code === FOLIO_CODES.AdjustmentPair) return 'folio.code.ADJUSTMENT_PAIR';
-  return code === FOLIO_CODES.AmountZero ? 'folio.code.AMOUNT_ZERO' : null;
+  // Kiểm công nợ đối tác khi huỷ Receivable (R-08-11-39): máy chủ nối «Giao dịch {Id}: …» cho từng dòng; FE nói bằng TÊN dòng (dev 2026-12-24, S1c).
+  return code === FOLIO_CODES.ReceivableAllocated ? 'folio.code.RECEIVABLE_ALLOCATED' : null;
+}
+
+/** Cắt thông điệp vướng của máy chủ thành từng câu (máy chủ nối nhiều câu bằng «; »); câu trống bị bỏ. */
+export function blockedSentences(message: string): string[] {
+  return message.split(';').map((s) => s.trim()).filter((s) => s !== '');
+}
+
+/**
+ * Mọi câu vướng của thông điệp là CÙNG MỘT loại? So từng câu sau khi bỏ «Giao dịch {id}: » đầu câu và che mọi số (Id, số tiền): các dòng cùng mã chỉ khác Id / số tiền.
+ * Máy chủ chỉ báo MỘT mã (mã của khối đầu) cho cả lệnh, nên FE chỉ biết các khối khác mã nhau qua chữ của câu. Không có câu nào ⇒ `false`.
+ */
+export function sameBlockedKind(message: string): boolean {
+  const kinds = blockedSentences(message).map((s) => s.replace(/^Giao dịch \d+:\s*/, '').replace(/\d[\d.,]*/g, '#'));
+  return kinds.length > 0 && kinds.every((k) => k === kinds[0]);
+}
+
+/**
+ * Câu báo khi máy chủ TỪ CHỐI cả lệnh huỷ / chuyển vì có dòng vướng (GATE-07), không Id trên chữ chính (dev 2026-12-24, S1c):
+ * - mọi khối CÙNG loại và loại đó có câu riêng ở FE (`blockedMessageKey`) ⇒ câu riêng kèm TÊN các dòng vướng;
+ * - khối LẪN loại (mã đầu chỉ là mã của MỘT khối) hoặc loại không có câu riêng (vd công nợ âm — câu máy chủ có số tiền) ⇒ MỖI dòng giữ câu máy chủ của chính nó, «Giao dịch {id}» đổi thành tên dòng.
+ * Trả chuỗi trống khi máy chủ không gửi chữ nào (nơi gọi dùng câu chung).
+ * @param labelOf tên đọc được của dòng theo Id (null ⇒ không biết dòng đó). @param translate bộ dịch khoá i18n.
+ */
+export function blockedNote(
+  code: string, message: string, blockedIds: readonly number[], labelOf: (id: number) => string | null, translate: (key: string, params?: object) => string,
+): string {
+  const key = blockedMessageKey(code);
+  const rows = blockedRowsText(blockedIds, labelOf);
+  // Câu riêng của mã Receivable cần tên dòng ({{rows}}); không có tên nào ⇒ giữ câu máy chủ còn hơn «Không huỷ được : …».
+  const needsRows = code === FOLIO_CODES.ReceivableAllocated;
+  if (key && sameBlockedKind(message) && (!needsRows || rows !== '')) return translate(key, { rows });
+  return humanizeTxRefs(message, labelOf);
+}
+
+/**
+ * Tên đọc được của MỘT giao dịch ở câu báo và ô nguồn: «Minibar · 12/12/2026 · 50.000» — dịch vụ · ngày hệ thống · thành tiền (thay «48210 · Minibar (50.000)», dev 2026-12-24, S1b).
+ * Id giao dịch KHÔNG lên chữ chính của màn.
+ */
+export function txLabel(row: Pick<FolioTransactionDTO, 'serviceName' | 'dateSystem' | 'total'> | null | undefined): string {
+  return row ? `${row.serviceName} · ${folioDate(row.dateSystem)} · ${folioMoney(row.total)}` : '';
+}
+
+/**
+ * Thông điệp máy chủ có «Giao dịch 48210:» ⇒ thay số Id bằng tên đọc được của dòng (`labelOf` trả null khi không biết dòng đó ⇒ giữ nguyên chữ máy chủ).
+ * Chỉ động vào cụm «Giao dịch {số}» đứng đầu câu hoặc sau «; » (máy chủ nối nhiều dòng bằng «; »).
+ */
+export function humanizeTxRefs(message: string, labelOf: (id: number) => string | null): string {
+  return message.replace(/(^|; )Giao dịch (\d+)(:?)/g, (whole, lead: string, id: string, colon: string) => {
+    const label = labelOf(Number(id));
+    return label ? `${lead}${label}${colon}` : whole;
+  });
+}
+
+/** Danh sách tên các dòng vướng (`blockedIds`) để đưa vào câu giải thích theo mã; dòng không biết tên bị bỏ. */
+export function blockedRowsText(ids: readonly number[], labelOf: (id: number) => string | null): string {
+  return ids.map((id) => labelOf(id)).filter((x): x is string => !!x).join('; ');
+}
+
+/** Số hiện ở hộp xác nhận GHI TIỀN: đúng SỐ NGƯỜI GÕ (dương) — dấu âm / dương chỉ nằm ở sổ giao dịch (dev 2026-12-24, D1a). Nhận số có dấu vẫn trả số dương. */
+export function typedAmountText(amount: number | null | undefined): string {
+  return typeof amount === 'number' && Number.isFinite(amount) ? folioMoney(Math.abs(amount)) : '—';
+}
+
+/**
+ * Số hiện ở hộp xác nhận GIẢM GIÁ (D1a, dev 2026-12-24 Q1): kiểu Số tiền ⇒ SỐ NGƯỜI GÕ, luôn dương («50.000»); kiểu Phần trăm ⇒ phần trăm người gõ («10%») kèm số tiền máy chủ đã tính
+ * nếu có («10% (50.000)»). Dấu âm của sổ (giảm giá ghi âm) KHÔNG hiện ở câu hỏi. Chưa gõ ⇒ «—».
+ * @param previewTotal «Tổng» máy chủ tính ở khối tiền (giảm giá ghi âm); null khi chưa có / đang tính lại.
+ */
+export function discountTypedText(isPercent: boolean, amount: number | null | undefined, percent: number | null | undefined, previewTotal: number | null | undefined): string {
+  if (!isPercent) return typedAmountText(amount);
+  if (typeof percent !== 'number' || !Number.isFinite(percent)) return '—';
+  const rate = folioRate(Math.abs(percent));
+  return typeof previewTotal === 'number' && Number.isFinite(previewTotal) ? `${rate} (${typedAmountText(previewTotal)})` : rate;
+}
+
+/** Khoá i18n của ĐỘNG TỪ theo loại giao dịch thanh toán ở hộp xác nhận: Thu · Đặt cọc · Hoàn · Ghi công nợ (D1a). */
+export function paymentVerbKey(kind: FolioPaymentKind): string {
+  return `folio.write.verb.payment.${kind}`;
+}
+
+/** Tên phương thức ở ô chọn: phương thức tiền mặt gắn hậu tố «(Tiền mặt)» CHỈ khi tên chưa chứa chữ đó (tránh «Tiền mặt (Tiền mặt)», dev 2026-12-24, S11). So không phân biệt hoa thường. */
+export function methodLabel(name: string, isCash: boolean, cashWord: string): string {
+  return isCash && !name.toLocaleLowerCase('vi').includes(cashWord.toLocaleLowerCase('vi')) ? `${name} (${cashWord})` : name;
+}
+
+/** Khoá i18n của «Loại liên kết» của giao dịch (`EReferentType`, enums.md): 0 Cancel · 1 CreateCancel · 2 Edit · 3 Replace · 4 Split; trống / lạ ⇒ null (dòng ẩn). */
+export function referentTypeKey(type: number | null | undefined): string | null {
+  return typeof type === 'number' && type >= 0 && type <= 4 && Number.isInteger(type) ? `folio.detail.referent.${type}` : null;
+}
+
+/**
+ * Nhãn nút mở giao dịch LIÊN KẾT theo loại liên kết của giao dịch đang xem (D «Mở dòng đảo / Mở giao dịch gốc»): đã huỷ (0) ⇒ dòng đảo; dòng đảo (1) / dòng điều chỉnh (2) ⇒ giao dịch gốc;
+ * gốc có dòng điều chỉnh (trống) ⇒ dòng điều chỉnh; còn lại ⇒ giao dịch liên quan. Trả khoá `folio.detail.open.*`.
+ */
+export function relatedOpenKey(referentType: number | null | undefined): string {
+  switch (referentType) {
+    case 0: return 'folio.detail.open.reversal';
+    case 1:
+    case 2: return 'folio.detail.open.original';
+    case null:
+    case undefined: return 'folio.detail.open.adjustment';
+    default: return 'folio.detail.open.related';
+  }
 }
 
 /** Lỗi bảng sản phẩm: ít nhất một dòng > 0; số lượng tối đa 3 chữ số lẻ và không vượt trần CF-43. */
@@ -453,19 +594,6 @@ export function buildDiscountPayload(raw: Record<string, unknown>, reservationId
   return {
     reservationId, serviceId: numOrNull(raw['serviceId']), useReservationRoomId: roomIdOf(raw['useReservationRoomId']), folioReservationRoomId: roomIdOf(raw['folioReservationRoomId']),
     page: numOrNull(raw['page']), isPercent, amount: isPercent === true ? null : numOrNull(raw['amount']), percent: isPercent === true ? numOrNull(raw['percent']) : null,
-    reason: cleanText(raw['reason']), expectedDate, requestId,
-  };
-}
-
-/** Điều chỉnh: chỉ gửi giá trị của KIỂU đang chọn (các ô kia null — không gửi cờ theo kiểu cũ, lessons #20). */
-export function buildAdjustPayload(raw: Record<string, unknown>, reservationId: number, ids: readonly number[], lines: readonly { productId: number; quantity: number | null; price: number | null }[], expectedDate: string | null, requestId: string): AdjustPartialPayload {
-  const mode = typeof raw['mode'] === 'string' && (FOLIO_ADJUST_MODES as readonly string[]).includes(raw['mode'] as string) ? (raw['mode'] as FolioAdjustMode) : null;
-  return {
-    reservationId, transactionIds: [...ids], mode,
-    quantity: mode === 'quantity' ? numOrNull(raw['quantity']) : null,
-    percent: mode === 'percent' ? numOrNull(raw['percent']) : null,
-    amount: mode === 'amount' ? numOrNull(raw['amount']) : null,
-    products: mode === 'products' ? productLines(lines) : null,
     reason: cleanText(raw['reason']), expectedDate, requestId,
   };
 }

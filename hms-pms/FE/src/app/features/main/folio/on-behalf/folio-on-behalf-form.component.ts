@@ -16,7 +16,7 @@ import { FOLIO_PAYMENT_KIND, FOLIO_TEXT_MAX, FolioServiceOptionDTO } from '../fo
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { IntentSend } from '../folio.intent';
-import { billBalance, cleanText, folioMoney, moneyValueOf, isWholeMoney, numOrNull, postPageOf, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, cleanText, folioMoney, methodLabel, moneyValueOf, isWholeMoney, numOrNull, postPageOf, readMoney, roomIdOf } from '../folio.util';
 import { buildOnBehalfPayload, debtBills, defaultDebtBill, onBehalfIssue } from '../folio.dot2.util';
 import { PayForOption, payForDefault, payForOptions } from '../folio.payfor.util';
 import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
@@ -126,7 +126,7 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
   /** Nạp ngữ cảnh (kind = payment, loại Thanh toán), dựng danh sách phương thức, đặt nơi ghi. */
   load(): void {
     this.loadContext('payment', FOLIO_PAYMENT_KIND.Payment, (ctx) => {
-      this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: s.isCash ? `${s.name} (${this.translate.instant('folio.post.payment.cash')})` : s.name }));
+      this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: methodLabel(s.name, s.isCash, this.translate.instant('folio.post.payment.cash')) }));
       // Lần đầu, hoặc bill đang chọn vừa hết nợ (máy khác vừa thu) ⇒ chọn lại.
       if (this.form.get('page')!.value === null || this.balanceNow <= 0) this.placeBill();
       else this.syncPayFor();
@@ -201,7 +201,7 @@ export class FolioOnBehalfFormComponent extends FolioWriteBase implements OnInit
     const action = this.translate.instant('folio.write.action.onBehalf');
     const method = this.selected?.name ?? '';
     const warning = this.translate.instant('folio.onBehalf.confirmMessage', { service: method, amount: amount === null ? '' : folioMoney(amount) });
-    const ok = await this.confirmWrite(action, `${action} · ${method}`, amount === null ? '' : folioMoney(-amount), this.targetPath, this.pickedPage, [warning], { icon: 'warning', variant: 'warn' });
+    const ok = await this.confirmPayment(action, this.translate.instant('folio.write.verb.onBehalf'), amount, method, this.targetPath, this.pickedPage, [warning], { icon: 'warning', variant: 'warn' });
     if (!ok || this.destroyed) return null;
     return this.send(false);
   }

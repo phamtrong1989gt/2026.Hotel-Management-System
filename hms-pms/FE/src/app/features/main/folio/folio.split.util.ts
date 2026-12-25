@@ -12,6 +12,14 @@ export interface FolioSplitLine {
   useRoomKey?: number;
 }
 
+/** Khoá ổn định của một nơi nhận: (Folio, trang, phòng tính) — KHÔNG theo chỉ số, nên ô «Chia vào» đi theo đúng bill khi danh sách dựng lại (dev 2026-12-24, S4). */
+export function splitLineKey(line: Pick<FolioSplitLine, 'folioKey' | 'page' | 'useRoomKey'>): string {
+  return `${line.folioKey}|${line.page}|${line.useRoomKey ?? 0}`;
+}
+
+/** Hàm `[trackBy]` của bảng nơi nhận. */
+export const trackSplitLine = (_index: number, line: FolioSplitLine): string => splitLineKey(line);
+
 /** Tổng đã chia, số còn ở lại bill cũ và lỗi của cả hộp (`none` = chưa chia gì, `over` = vượt số tiền phiếu, `invalid` = có ô âm / lẻ đồng). */
 export interface FolioSplitSummary {
   moved: number;

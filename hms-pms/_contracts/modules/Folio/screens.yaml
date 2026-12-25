@@ -12,9 +12,14 @@
 # M5 mở từ nút loại: tiêu đề «Thêm dịch vụ · <Loại>», bỏ cột loại (bỏ «Gần đây»); hai cột (dialog xl), cột danh sách dịch vụ LUÔN có kèm ô tìm; loại MỘT dịch vụ ⇒ vẫn hai cột, dịch vụ đó chọn sẵn; khối nhập M5 / M9 / M11 theo lưới 4 phần.
 # danh sách đơn (route `folio`, không khai ở `screens:` bên dưới) — [dev 2026-12-09, bản mẫu v2.7 — thay bố cục cột của #55] mỗi ô MỘT dòng, vẽ theo câu hỏi của thu ngân: Phòng (mã rút gọn «… +n») · Tên đặt phòng · Người đặt · Điện thoại · Mã đơn · Trạng thái · Còn phải thu (icon đỏ khi có Folio còn nợ bị số dư cả đơn che — GetOrderSummaries) · Ngày nhận · Ngày trả · Tiền dịch vụ · Đã thu · Đối tác; ẩn mặc định Người tạo / Ngày tạo. Cột nào máy chủ lọc được thì có ô lọc (ô «Người đặt» = `keyword` tìm chung); đơn đang ở đứng đầu (`inHouseFirst`); chip «Đang ở» · «Đi hôm nay» · «Còn nợ» (`shortcut` 3 / 2 / 5; mở màn không chip nào sáng = lấy tất cả đơn; đang tìm CHỮ thì không áp chip); bấm MỘT lần mở M1; «Cấu hình Folio» trong menu ⋮.
 # [dev 2026-12-12] đầu trang: nút «Tính tiền phòng toàn khách sạn» (quyền PostRoomCharge; mở FolioRoomChargeDialog phạm vi khách sạn, ROOM_DAY; ghi xong nạp lại trang) — chuyển từ màn Đóng ngày. `?reservationId=` trên địa chỉ mở thẳng Folio của đơn («Mở chỗ sửa» của Đóng ngày).
+# [dev 2026-12-24 chốt review UX, decisions #87–#90] SỬA MÀN THEO REVIEW TRẢI NGHIỆM (chỉ FE, không đổi BE): (D1a) hộp xác nhận ghi tiền hiện SỐ NGƯỜI GÕ (luôn dương) kèm động từ theo loại — «Thu 500.000 · Tiền mặt», «Đặt cọc …», «Hoàn …», «Ghi công nợ …», «Thanh toán thay …»; dấu chỉ nằm ở sổ;
+#   (D1b) xác nhận Chuyển trang / Chuyển Folio có thêm dòng «Từ <nguồn> → <đích>» (vd «P.103 · Folio 10 · Trang 2 → P.105 · Folio 12 · Trang 1»); (D1c) «In phiếu» mở sẵn Folio + Trang đang xem (vẫn đổi được), xem trước hiện ngay khi mở;
+#   (S1) Id nội bộ không còn trên chữ chính: kết quả lô (M7, M17) hiện «Phòng» (số phòng) + «Folio» («P.103 · Folio 10» / «Sổ quỹ chung»), «MAIN» → «Sổ quỹ chung», dòng gốc (M21) «Minibar · 12/12/2026 · 50.000», bảng huỷ / chuyển (M13, M15, M16) bỏ cột Mã, câu vướng nêu TÊN dòng
+#   (mã RECEIVABLE_ALLOCATED có câu riêng khi mọi khối cùng loại; DEBT_NEGATIVE_AFTER_CANCEL dùng câu máy chủ có số tiền — decisions #91), chi tiết giao dịch (M2) bỏ Id khỏi tiêu đề / nút, «Loại liên kết» bằng chữ, bỏ dòng «Ca» (chưa có tên ca trong DTO), cột «Mã và thông điệp» → «Ghi chú»;
+#   (S2) thuế suất / phí phục vụ qua folioRate, bỏ «đồng» sau số; (S3) một số một tên: «Tiền DV» · «Tiền thanh toán» · «Còn nợ» · «Giảm giá»; (S4) mọi bảng có ô nhập / công tắc có [trackBy] khoá thật; (S11) bỏ khoá chữ và nhánh mã AMOUNT_ZERO của «Điều chỉnh một phần», «Tiền mặt (Tiền mặt)», chính tả Huỷ / Xoá.
 module: Folio
 
-screenCount: 24
+screenCount: 23
 
 uxBrief: "Thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ / thanh toán / đặt cọc / hoàn tiền / công nợ, đền bù, giảm giá, huỷ giao dịch và nhập thông tin khách của bill."
 
@@ -57,7 +62,7 @@ screens:
     nodes:
       - kind: detail
         nodes:
-          - { field: id }
+          # [dev 2026-12-24, S1d] Id giao dịch KHÔNG còn là chữ chính (tiêu đề «Giao dịch · <dịch vụ>», nút «Mở dòng đảo / Mở giao dịch gốc: <dịch vụ>»); Id chỉ còn làm SỐ CHỨNG TỪ ở báo cáo giao dịch (decisions #88). `referentType` hiện bằng chữ theo EReferentType.
           - { field: serviceName }
           - { field: roomCode }
           - { field: quantity }
@@ -68,7 +73,7 @@ screens:
           - { field: totalTax }
           - { field: total }
           - { field: dateSystem }
-          - { field: shiftId }
+          # shiftId: bỏ khỏi màn (chỉ có Id, DTO chưa có tên ca — backlog: cần BE thêm ShiftName; dev 2026-12-24 S1d)
           - { field: paymentRef }
           - { field: note }
           - { field: createdUserName }
@@ -128,24 +133,7 @@ screens:
           - { field: discountPrice, control: number }
           - { field: note, control: textarea, rows: 2 }
 
-  # ─── M6: Hộp Điều chỉnh một phần (form-dialog lg) — kiểu Số lượng / Sản phẩm / Phần trăm / Số tiền; lý do bắt buộc ───
-  # dev 2026-12-08: GỠ lối vào ở M1 (không còn mở được); tệp `adjust/`, lệnh AdjustPartial và quyền chờ dọn (_session/backlog.md).
-  - name: FolioAdjustPartialForm
-    type: form-dialog
-    ui: { goal: "Điều chỉnh giảm một phần giao dịch doanh thu đã ghi.", emphasis: [mode] }
-    mode: create
-    dialog: { size: lg, variant: primary }
-    dto: FolioPostResultDTO
-    command: AdjustFolioPartialCommand
-    uses: [SearchTransactions, AdjustPartial]
-    nodes:
-      - kind: form
-        nodes:
-          - { field: mode, control: select, key: folioAdjustMode }
-          - { field: quantity, control: number }
-          - { field: percent, control: number }
-          - { field: amount, control: number }
-          - { field: reason, control: textarea, rows: 2 }
+  # ─── M6: (đã gỡ) Hộp Điều chỉnh một phần — dev 2026-12-08 (decisions #55): bỏ lối vào; đã dọn 2026-12-23 (tệp `adjust/`, lệnh AdjustPartial, hàm FE, khoá i18n; quyền SSO AdjustPartial gỡ bằng script sso-139). GIỮ «Điều chỉnh sau Check-out / sau đóng ngày» (M17, quyền Adjust). ───
 
   # ─── M8: Hộp Ghi đền bù (form-dialog lg) — chỉ khi CF-29 Tắt; hiện số dư hiện tại và sau khi ghi; không «LƯU & THÊM MỚI» ───
   - name: FolioCompensationForm
@@ -189,6 +177,7 @@ screens:
           - { field: reason, control: textarea, rows: 2 }
 
   # ─── M10: Hộp thanh toán (form-dialog lg) — bốn loại theo nút (Thanh toán · Đặt cọc · Hoàn tiền · Công nợ đối tác); nút «Tính số dư về 0»; LƯU & THÊM MỚI ───
+  # [dev 2026-12-24, D1a] Hộp xác nhận «Ghi vào …» hiện SỐ NGƯỜI GÕ (dương) + động từ theo loại (Thu · Đặt cọc · Hoàn · Ghi công nợ; M11 «Thanh toán thay»), không hiện số có dấu của sổ.
   - name: FolioPaymentForm
     type: form-dialog
     ui: { goal: "Ghi thanh toán, đặt cọc, hoàn tiền hoặc công nợ đối tác vào bill của Folio đang chọn.", emphasis: [serviceId, amount] }
@@ -209,7 +198,9 @@ screens:
           - { field: paymentRef, control: text }
           - { field: note, control: textarea, rows: 2 }
 
+  # Nút «Huỷ giao dịch» (dải dòng đã chọn) khoá khi Folio đã đóng sổ, TRỪ khi mọi dòng chọn có CanCancelWhenClosed (phí huỷ để hoàn tác Huỷ / NoShow — R-08-01-18 b).
   # ─── M13: Hộp Huỷ giao dịch (form-dialog lg) — liệt kê giao dịch + tổng giá trị huỷ; lý do bắt buộc; ô «Có trả hoặc nhận tiền mặt thật» cho tiền mặt thuộc ca đã chốt; XÁC NHẬN THỰC HIỆN ───
+  # [dev 2026-12-24, S1c] Bảng giao dịch sẽ huỷ KHÔNG còn cột Mã (Id); khi máy chủ từ chối, câu nêu TÊN dòng «dịch vụ · ngày · số tiền» (FE đổi «Giao dịch {id}:» của máy chủ; mã RECEIVABLE_ALLOCATED có câu riêng CHỈ khi mọi khối cùng loại; DEBT_NEGATIVE_AFTER_CANCEL và các khối lẫn loại giữ câu máy chủ của từng dòng — có SỐ TIỀN công nợ âm, decisions #91). Cách giữ «Giao dịch {id}:» ở máy chủ: backlog.
   - name: FolioCancelForm
     type: form-dialog
     ui: { goal: "Huỷ các giao dịch đã chọn bằng cách ghi giao dịch đảo dấu, bắt buộc lý do.", emphasis: [reason] }
@@ -278,6 +269,7 @@ screens:
           - { field: paymentRef, control: text }
 
   # ─── M15: Hộp Chuyển trang (form-dialog lg) — hiện số giao dịch chọn (gốc kèm «kèm [k] dòng điều chỉnh»), Folio / phòng / trang nguồn; chọn trang đích; ghi chú tuỳ chọn; XÁC NHẬN THỰC HIỆN; ExpectedDate + RequestId ───
+  # [dev 2026-12-24, D1b + S1c] Hộp xác nhận có thêm dòng «Từ <nguồn> → <đích>» (Folio · Trang hai đầu); bảng bỏ cột Mã; câu vướng nêu tên dòng. Dùng chung với M16.
   - name: FolioMovePageForm
     type: form-dialog
     ui: { goal: "Chia bill trong một Folio bằng cách chuyển giao dịch sang trang khác.", emphasis: [targetPage] }
@@ -322,13 +314,14 @@ screens:
         nodes:
           - { field: amount, control: number }
 
-  # ─── M20: Hộp Phiếu thanh toán Folio (detail-dialog xl) — chọn Folio (tìm theo số Folio / mã phòng) rồi Trang («Tất cả trang» mặc định); xem trước; IN PHIẾU = ghi nhận lần in (ReceiptPrint) rồi mở hộp in của trình duyệt; phiếu KHÔNG phải hoá đơn; nút «In phiếu» chỉ hiện khi có CẢ Folio/Index lẫn Folio/ReceiptView (ReceiptView kèm FolioPageInfo — xem decisions #35) ───
+  # ─── M20: Hộp Phiếu thanh toán Folio (detail-dialog xl) — chọn Folio (tìm theo số Folio / mã phòng) rồi Trang («Tất cả trang» mặc định); xem trước; IN PHIẾU = tải tệp PDF (ReceiptPdf: máy chủ ghi nhận lần in rồi dựng); phiếu KHÔNG phải hoá đơn; nút «In phiếu» chỉ hiện khi có CẢ Folio/Index lẫn Folio/ReceiptView (ReceiptView kèm FolioPageInfo — xem decisions #35); Folio + Trang đang xem chọn sẵn khi mở (decisions #87c); TÊN Folio ở ô chọn / đầu phiếu / tiêu đề «Thông tin khách» do FE dựng («P.103 · Folio 10» / «Sổ quỹ chung»), KHÔNG hiện nhãn «FOLIO … - …» của máy chủ (decisions #91, R4) ───
+  # [dev 2026-12-24, D1c] Mở từ màn Folio ⇒ chọn sẵn Folio + Trang đang xem (trang không có trong phiếu hoặc trang HUỶ ⇒ «Tất cả trang»; người dùng đổi tay thì không bị đè), nạp xem trước ngay khi mở.
   - name: FolioReceiptDialog
     type: detail-dialog
     ui: { goal: "Xem trước và in Phiếu thanh toán của một Folio (không giá trị hoá đơn).", emphasis: [balance, paidTotal] }
     dialog: { size: xl, variant: primary }
     dto: FolioReceiptBodyDTO
-    uses: [ReceiptView, ReceiptPrint]
+    uses: [ReceiptView, ReceiptPdf]
     nodes:
       - kind: detail
         nodes:
@@ -360,6 +353,7 @@ screens:
   # ═══ ĐỢT 3 (A-136) — 6 màn; endpoint ở tệp partial FolioController.Ops.cs (route api/main/Folio) ═══
   # ─── M7: Hộp Ghi dịch vụ theo số phòng (form-dialog xl, MỘT hộp ba trạng thái «1 Nhập › 2 Xem trước › 3 Kết quả», dải chữ — KHÔNG mat-stepper; F-08-02 M3 của mục Giao diện) — bảng nhiều dòng (Số phòng · Dịch vụ / sản phẩm · Số lượng · Trang tuỳ chọn);
   #     «Xem trước» = PostServiceByRoom(Preview true) — pill Hợp lệ / Chặn kèm mã; «Xác nhận và ghi» khoá khi còn dòng Chặn; Kết quả: Đã xử lý · Bỏ qua · Lỗi · Chưa xử lý (ERR-DAY) + «Thử lại dòng lỗi» / «Xác nhận ngày mới và tiếp tục» (RetryOfRequestId) ───
+  # [dev 2026-12-24, S1a + S4] Kết quả hiện cột «Phòng» (số phòng) thay Id phòng-đơn; bảng nhập khoá dòng bằng uid sinh lúc thêm (`[trackBy]`), xoá / xem trước dòng theo chính dòng, không theo số thứ tự.
   - name: FolioServiceByRoomForm
     type: form-dialog
     ui: { goal: "Ghi nhanh cùng một dịch vụ cho nhiều phòng đang ở bằng một lần xác nhận.", emphasis: [page] }
@@ -377,6 +371,7 @@ screens:
   # ─── M17 / M19: Hộp Tính tiền phòng (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; tiêu đề theo biến thể R-08-06-21) — dải Ngày hệ thống · Dịch vụ gán · (từ hộp Check-out) Giờ ra tính tiền; phạm vi theo nơi mở: Folio = đơn đang mở, Đóng ngày = cả khách sạn kèm cột Đơn, hộp không cho đổi (dev 2026-12-11, #73 #75);
   #     chip Tất cả · Hợp lệ · Lỗi · Trùng (đếm từ máy chủ); lưới chọn dòng phân trang máy chủ 50 (dòng chỉ xem / lỗi / trùng không chọn được); «Chọn tất cả N dòng khớp bộ lọc» (SelectAll); Trang + Ghi chú dùng chung; «Tạo giao dịch» mở M18;
   #     Kết quả: Đã ghi · Bỏ qua do trùng · Cần xác nhận lại · Lỗi · Chưa xử lý; «Thử lại N dòng lỗi» / «Tiếp tục» (RetryOfRequestId + RequestId mới) · «Xác nhận lại N dòng» = lô MỚI ───
+  # [dev 2026-12-24, S1a + S2 + S4] Cột «Phòng» (số phòng, bỏ Id phòng-đơn) · «Folio» («P.103 · Folio 10» / «Sổ quỹ chung») · «Ghi chú» (thay «Mã và thông điệp»); thuế suất / phí phục vụ «8,5%» qua folioRate; bảng khoá dòng theo phòng-đơn.
   - name: FolioRoomChargeDialog
     type: form-dialog
     ui: { goal: "Tính và ghi tiền phòng hệ thống cho nhiều phòng-đơn đang ở theo một biến thể.", emphasis: [page, note] }
@@ -437,3 +432,4 @@ screens:
 # Endpoint của màn chọn đơn (route `folio`, không khai ở `screens:`).
 supportActions:
   - { action: GetOrderSummaries, purpose: "Màn chọn đơn: mã phòng + Folio còn nợ của các dòng đang hiện (dev 2026-12-09)" }
+  - { action: ReceiptPrint, purpose: "Ghi nhận lần in riêng: giữ hợp đồng, giao diện in bằng ReceiptPdf (máy chủ tự ghi) từ 2026-12-20" }

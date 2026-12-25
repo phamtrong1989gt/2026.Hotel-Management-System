@@ -11,7 +11,7 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_CANCELLED_PAGE, FolioTransactionDetailDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { folioDate, folioDateTime, folioMoney, folioNumber, folioRate, mustStop, txRoomText } from '../folio.util';
+import { folioDate, folioDateTime, folioMoney, folioNumber, folioRate, mustStop, referentTypeKey, relatedOpenKey, txRoomText } from '../folio.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
@@ -54,8 +54,8 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
   busy = false;
   readonly cancelledPage = FOLIO_CANCELLED_PAGE;
 
-  /** Các giao dịch đã xem trước đó (nút «Quay lại» lùi một bước). */
-  private readonly trail: number[] = [];
+  /** Các giao dịch đã xem trước đó (nút «Quay lại» lùi một bước) kèm TÊN dịch vụ để nút nói «Quay lại Minibar» thay vì số Id (dev 2026-12-24, S1d). */
+  private readonly trail: { id: number; service: string }[] = [];
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyed = false;
   private subscription?: Subscription;
@@ -85,13 +85,27 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
+  /** Tiêu đề hộp: «Giao dịch · Minibar» (tên dịch vụ, KHÔNG số Id — dev 2026-12-24, S1d); đang nạp lần đầu chưa có tên ⇒ «Giao dịch». */
   get titleText(): string {
-    return this.translate.instant('folio.detail.title', { id: this.tx?.id ?? this.currentId, service: this.tx?.serviceName ?? '' });
+    return this.tx ? this.translate.instant('folio.detail.titleNamed', { service: this.tx.serviceName }) : this.translate.instant('folio.detail.titleBare');
   }
 
   /** Giao dịch «Quay lại» sẽ về; null = đang ở giao dịch mở đầu tiên. */
-  get backId(): number | null { return this.trail.length ? this.trail[this.trail.length - 1] : null; }
+  get backId(): number | null { return this.trail.length ? this.trail[this.trail.length - 1].id : null; }
+
+  /** Chữ nút «Quay lại»: tên dịch vụ của giao dịch sẽ về. */
+  get backText(): string { return this.translate.instant('folio.detail.backToNamed', { service: this.trail.length ? this.trail[this.trail.length - 1].service : '' }); }
+
+  /** Chữ nút mở giao dịch liên kết thứ `index`: «Mở dòng đảo · Minibar» / «Mở giao dịch gốc · Minibar» theo loại liên kết; nhiều giao dịch liên kết thì thêm «(1/3)». */
+  relatedText(index: number): string {
+    const tx = this.tx;
+    if (!tx) return '';
+    const text = this.translate.instant(relatedOpenKey(tx.referentType), { service: tx.serviceName });
+    return tx.relatedIds.length > 1 ? `${text} (${index + 1}/${tx.relatedIds.length})` : text;
+  }
+
+  /** Chữ nút mở giao dịch THAY THẾ: «Mở giao dịch thay thế · Minibar». */
+  get replacedText(): string { return this.translate.instant('folio.detail.open.replaced', { service: this.tx?.serviceName ?? '' }); }
 
   /** Dịch vụ theo sản phẩm: bảng sản phẩm là nội dung chính nên đứng đầu. */
   get itemsFirst(): boolean { return this.tx?.billType === 1; }
@@ -133,16 +147,16 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
   /** Mở một giao dịch liên kết (đối ứng / thay thế) TRONG chính hộp này. */
   openOther(id: number): void {
     if (id === this.currentId) return;
-    this.trail.push(this.currentId);
+    this.trail.push({ id: this.currentId, service: this.tx?.serviceName ?? '' });
     this.currentId = id;
     this.reload();
   }
 
   /** Lùi về giao dịch đã xem trước đó. */
   back(): void {
-    const id = this.trail.pop();
-    if (id === undefined) return;
-    this.currentId = id;
+    const back = this.trail.pop();
+    if (back === undefined) return;
+    this.currentId = back.id;
     this.reload();
   }
 
@@ -174,11 +188,11 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
     this.moneyLines = d.nature === 1 ? [] : lines;
     this.originInfo = filled([
       { label: t('folio.col.room'), value: txRoomText(d, t('folio.card.noRoom')) }, { label: t('folio.detail.folio'), value: d.folioReservationRoomId ? d.folioName : t('folio.card.main') }, { label: t('folio.col.page'), value: this.pageText(d.page) },
-      { label: t('folio.col.dateSystem'), value: folioDate(d.dateSystem) }, { label: t('folio.detail.shift'), value: d.shiftId }, { label: t('folio.col.createdUser'), value: d.createdUserName },
+      { label: t('folio.col.dateSystem'), value: folioDate(d.dateSystem) }, { label: t('folio.col.createdUser'), value: d.createdUserName },
       { label: t('folio.detail.createdDate'), value: folioDateTime(d.createdDate) },
     ]);
     this.linkInfo = filled([
-      { label: t('folio.detail.referentType'), value: d.referentType }, { label: t('folio.detail.postMode'), value: this.postModeText(d.postMode) },
+      { label: t('folio.detail.referentType'), value: referentTypeKey(d.referentType) ? t(referentTypeKey(d.referentType)!) : null }, { label: t('folio.detail.postMode'), value: this.postModeText(d.postMode) },
       // «Tiền mặt thật» chỉ có nghĩa với phương thức tiền mặt (dòng khác luôn «Không», gây hiểu nhầm).
       ...(d.isCash ? [{ label: t('folio.detail.hasRealCash'), value: yes(d.hasRealCash), hint: t('folio.detail.hasRealCashHint') }] : []),
       { label: t('folio.detail.paymentRef'), value: d.paymentRef }, { label: t('folio.col.note'), value: d.note },

@@ -8,7 +8,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 
@@ -73,8 +74,8 @@ test('Hộp nhạy cảm (chuyển · thanh toán thay · thanh toán các bill)
   ]) {
     const text = ts(file);
     const save = /private async save\(\): Promise<any> \{[\s\S]*?\n  \}/.exec(text)?.[0] ?? '';
-    // Khuôn hộp ghi đợt 1: `confirmWrite` (mẫu câu chung) gọi `askConfirm`.
-    const asked = /await this\.(askConfirm|confirmWrite)\(/.exec(save);
+    // Khuôn hộp ghi đợt 1: `confirmWrite` / `confirmPayment` (mẫu câu chung của hộp thu chi, D1a) gọi `askConfirm`.
+    const asked = /await this\.(askConfirm|confirmWrite|confirmPayment)\(/.exec(save);
     assert.ok(asked, `${file}: save() hỏi xác nhận`);
     assert.ok(asked.index < save.indexOf(send), `${file}: hỏi xác nhận TRƯỚC khi gửi`);
     assert.match(save, /if \(!ok \|\| this\.destroyed\) return null;/, `${file}: không xác nhận thì không gửi`);
@@ -89,17 +90,18 @@ test('Hộp đợt 2 chỉ lưu khi đủ điều kiện: tải xong · hợp l�
 });
 
 // ── Phiếu thanh toán ───────────────────────────────────────────────────────
-test('Phiếu (M20): GHI NHẬN lần in rồi MỚI mở hộp in; ghi nhận không được ⇒ không mở; nút In khoá theo trạng thái', () => {
+test('Phiếu (M20): In = tải PDF máy chủ dựng (máy chủ ghi lần in TRƯỚC khi dựng); bị từ chối ⇒ không tải, báo ở đầu thân; nút In khoá theo trạng thái', () => {
   const text = ts('receipt/folio-receipt-dialog.component.ts');
   const print = /async print\(\): Promise<void> \{[\s\S]*?\n  \}\n/.exec(text)?.[0] ?? '';
   assert.ok(print.length > 100, 'có hàm print');
   assert.match(print, /if \(!this\.printState\.enabled \|\| this\.folioKey === null\) return;/);
-  const logAt = print.indexOf('this.service.receiptPrint(');
-  const guardAt = print.indexOf('mayOpenPrint(outcome.ok, logged)');
-  const openAt = print.indexOf('window.print()');
-  assert.ok(logAt > 0 && guardAt > logAt && openAt > guardAt, 'thứ tự: ghi nhận → kiểm → mở hộp in');
-  assert.match(print.slice(guardAt, openAt), /return;/, 'ghi nhận lỗi ⇒ return, không đi tiếp tới window.print');
-  assert.equal((text.match(/window\.print\(\)/g) ?? []).length, 1, 'MỘT chỗ mở hộp in');
+  const sendAt = print.indexOf('this.service.receiptPdf(');
+  const guardAt = print.indexOf('if (!file?.content)');
+  const saveAt = print.indexOf('printReportPdf(file)');
+  assert.ok(sendAt > 0 && guardAt > sendAt && saveAt > guardAt, 'thứ tự: gửi → kiểm → in');
+  assert.match(print.slice(guardAt, saveAt), /return;/, 'không có tệp ⇒ return');
+  assert.doesNotMatch(text, /window\.print\(\)|receiptPrint\(/, 'không còn đường in của trình duyệt, không ghi lần in riêng từ FE');
+  assert.match(ts('folio.service.ts'), /this\.url \+ '\/ReceiptPdf'/);
   assert.match(text, /receiptPrintAction\(this\.body, this\.folioKey !== null, this\.printing \|\| this\.bodyState === 'loading', this\.hasRole\(this\.data\.roleKey\.ReceiptPrint\)\)/);
   assert.match(code(raw(DIR, 'receipt', 'folio-receipt-dialog.component.html')), /\[actions\]="headerActions"/);
 });
@@ -148,22 +150,18 @@ test('Dòng vướng GATE-07: hộp ghi lấy `blockedIds` của lần gửi g�
   assert.match(base, /this\.blockedIds = kind === 'ok' \|\| kind === 'dup' \? \[\] : \[\.\.\.\(result\?\.blockedIds \?\? \[\]\)\];/);
   for (const f of ['cancel/folio-cancel-form.component.html', 'move/folio-move-form.component.html']) {
     assert.match(code(raw(DIR, f)), /<g-simple-table [^>]*\[rowTone\]="blockedTone"/, `${f}: dòng vướng tô đỏ`);
-    assert.match(code(raw(DIR, f)), /blockedIds\.length > 0/, `${f}: nêu danh sách mã vướng`);
+    // dev 2026-12-24 (S1c): KHÔNG còn câu liệt kê Id vướng — dòng đã tô đỏ, câu báo nói bằng TÊN dòng (`txLabelOf`).
+    assert.equal(/blockedIds\.(join|length)/.test(code(raw(DIR, f))), false, `${f}: không liệt kê Id giao dịch vướng`);
+    assert.match(ts(f.replace('.html', '.ts')), /protected override txLabelOf\(id: number\): string \| null \{/, `${f}: có tên đọc được của dòng vướng`);
   }
   assert.match(base, /get blockedTone\(\)[\s\S]{0,260}isBlockedRow\(ids, row\.id\) \? 'error' : null/, 'hàm tô mới mỗi lần blockedIds đổi — bảng lõi chỉ vẽ lại khi đầu vào đổi');
 });
 
-test('Hộp điều chỉnh: số lượng tối đa = số lượng CÒN LẠI của máy chủ (GetTransaction.RemainingQuantity); kiểu Số lượng / Sản phẩm chặn Lưu tới khi tải xong', () => {
-  const text = ts('adjust/folio-adjust-form.component.ts');
-  assert.match(text, /adjustMaxQuantity\(dto\.remainingQuantity, this\.data\.rows\[0\]\.quantity\)/);
-  assert.match(text, /adjustMaxQuantity\(this\.remaining, this\.data\.rows\[0\]\.quantity\)/);
-  assert.match(text, /remaining: i\.remaining/);
-  assert.match(text, /productsOverRemaining\(this\.productRows\)/);
-  assert.match(text, /\{ key: 'remaining', label: 'folio\.adjust\.remaining'/, 'bảng sản phẩm có cột «Còn lại»');
-  assert.match(code(raw(DIR, 'adjust', 'folio-adjust-form.component.html')), /\[columns\]="productColumns" \[rows\]="productRows"/);
+test('Máy chủ vẫn trả số lượng CÒN LẠI của giao dịch (GetTransaction.RemainingQuantity) cho hộp Chi tiết; hộp «Điều chỉnh một phần» đã gỡ (dev 2026-12-08)', () => {
   const dto = raw(BE, 'Application', 'DTO', 'FolioTransactionDetailDTO.cs');
   assert.ok(dto.includes('RemainingQuantity') && dto.includes('RemainingTotal'));
   assert.ok(raw(BE, 'Application', 'DTO', 'FolioItemDTO.cs').includes('RemainingQuantity'));
+  assert.equal(existsSync(join(DIR, 'adjust')), false, 'thư mục adjust/ của hộp Điều chỉnh một phần đã xoá');
 });
 
 test('Mục «Xoá thông tin khách của đơn»: khoá theo số bill có thông tin khách ở CẢ menu lẫn hàm xử lý; số đó lấy từ FolioOverviewDTO', () => {
@@ -204,7 +202,7 @@ test('«Mở Folio» ở hộp đơn của Đặt phòng: MỘT điểm nối, h
 // ── Vòng sửa sau review đợt 2 ──────────────────────────────────────────────
 test('Phiếu (M20): lưu «Thông tin khách» từ phiếu ⇒ khi hộp con ĐÓNG nạp lại thân phiếu', () => {
   const receipt = ts('receipt/folio-receipt-dialog.component.ts');
-  assert.match(receipt, /this\.data\.openPageInfo\(folio\.folioKey, this\.page, folio\.label, \(\) => this\.loadBody\(\)\)/);
+  assert.match(receipt, /this\.data\.openPageInfo\(folio\.folioKey, this\.page, receiptFolioCode\(folio\.folioKey, \(key, params\) => this\.translate\.instant\(key, params\)\), \(\) => this\.loadBody\(\)\)/);
   const main = ts('main/folio-main.component.ts');
   assert.match(main, /private openPageInfoOf\(folioKey: number, page: number, folioLabel: string, onClosed\?: \(\) => void\): void \{/);
   assert.match(main, /const ref = this\.dialog\.open\(FolioPageInfoFormComponent[\s\S]*?\}\);\s*if \(onClosed\) this\.subscriptions\.push\(ref\.afterClosed\(\)\.subscribe\(\(\) => onClosed\(\)\)\);/);
@@ -219,7 +217,8 @@ test('Chuyển (M15 / M16): dòng điều chỉnh ở trang khác của bảng �
     assert.ok(json.folio.code.ADJUSTMENT_PAIR.length > 60, `${lang}: câu giải thích ADJUSTMENT_PAIR`);
   }
   assert.match(ts('folio.util.ts'), /FOLIO_CODES\.AdjustmentPair\) return 'folio\.code\.ADJUSTMENT_PAIR'/);
-  assert.match(ts('folio.write-base.ts'), /blockedMessageKey\(sent\.outcome\.code\)/, 'mọi hộp ghi dùng câu giải thích theo mã');
+  assert.match(ts('folio.write-base.ts'), /blockedNote\(sent\.outcome\.code, sent\.outcome\.message \?\? '', this\.blockedIds,/, 'mọi hộp ghi dùng câu giải thích theo mã (khi mọi khối cùng mã)');
+  assert.match(ts('folio.util.ts'), /const key = blockedMessageKey\(code\);/, 'blockedNote dựa vào blockedMessageKey');
 });
 
 test('Điều kiện trả phòng (M24): BE trả MoreBillCount ⇒ FE hiện «Còn [M] bill chưa hiện» (vi + en), không cắt lặng lẽ', () => {

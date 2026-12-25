@@ -17,7 +17,7 @@ public partial class FolioService
     /// <remarks>
     /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi có Refund / <c>COMPENSATION</c> trong lệnh hoặc đơn đang có đền bù hiệu lực — R-08-04-45) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
     /// → GATE-07 cho TỪNG giao dịch (một giao dịch vướng ⇒ từ chối CẢ lệnh) → ghi giao dịch ĐẢO DẤU (<c>Page</c> 100, <c>ReferentType</c> CreateCancel, <c>ShiftId</c> = ca MỞ của người huỷ cho giao dịch tiền mặt) + dòng sản phẩm đối trừ → đổi ĐÚNG ba cột của gốc (<c>Page</c> 100, <c>ReferentId</c>, <c>ReferentType</c> Cancel;
-    /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Bỏ qua (đợt 1): phân bổ phiếu thu công nợ #32, EV-06.
+    /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Phân bổ phiếu thu công nợ (R-08-11-39, #32) và công nợ đối tác sau huỷ không âm (R-08-11-54, R-08-04-46, Folio #86) kiểm dưới khoá giao dịch gốc, trước kiểm hoá đơn. Bỏ qua (đợt 1): EV-06.
     /// </remarks>
     public Task<APIResponse<FolioPostResultDTO>> CancelTransaction(CancelFolioTransactionCommand model, CancellationToken ct = default)
         => ExecuteAsync<FolioPostResultDTO>(model.RequestId, () => ValidateCancel(model), timeout => RunCancelAsync(model, timeout, ct), ct);
@@ -106,6 +106,17 @@ public partial class FolioService
             foreach (var id in receivableIds.Where(allocated.Contains).Where(x => !blockedIds.Contains(x)))
             {
                 blocks.Add((PartnerReceiptRules.CodeReceivableAllocated, $"Giao dịch {id}: {PartnerReceiptRules.MsgReceivableAllocated}"));
+                blockedIds.Add(id);
+            }
+        }
+
+        // ── R-08-11-54 (dev 2026-12-23, mặc định «chặn», DEV CHỐT 2 của phiếu thu): huỷ Receivable mà công nợ đối tác SAU huỷ nhỏ hơn 0 (phiếu thu đã thu không phân bổ vào Receivable này) ⇒ từ chối CẢ lệnh; cùng công thức R-08-11-10, đọc DƯỚI khoá giao dịch gốc như khối R-08-11-39 ──
+        if (_partnerDebtCheck is not null && receivableIds.Count > 0)
+        {
+            var negative = await _partnerDebtCheck.GetNegativeAfterCancelAsync(receivableIds.Where(x => !blockedIds.Contains(x)).ToList(), date, ct);
+            foreach (var (id, debtAfter) in negative.OrderBy(x => x.Key))
+            {
+                blocks.Add((PartnerReceiptRules.CodeDebtNegativeAfterCancel, $"Giao dịch {id}: {PartnerReceiptRules.MsgDebtNegativeAfterCancel(debtAfter)}"));
                 blockedIds.Add(id);
             }
         }
@@ -206,10 +217,15 @@ public partial class FolioService
         return null;
     }
 
-    /// <summary>Ngoại lệ có tên duy nhất của Folio đóng sổ (R-08-01-38, R-08-04-8): giao dịch <c>CANCEL_FEE</c> của phòng-đơn Cancel hoặc NoShow có <c>StatusDateSystem</c> bằng ngày hệ thống.</summary>
+    /// <summary>
+    /// Ngoại lệ có tên duy nhất của Folio đóng sổ (R-08-01-38, R-08-04-8): giao dịch <c>CANCEL_FEE</c> của phòng-đơn Cancel hoặc NoShow có <c>StatusDateSystem</c> bằng ngày hệ thống.
+    /// Phí ở Folio phòng: xét phòng CỦA FOLIO đó — huỷ phí không được làm lệch Folio đã đóng của phòng khác. Phí ở sổ quỹ chung (DC-17): xét phòng PHÁT SINH phí (<c>UseReservationRoomId</c>, cùng cách hoàn tác đếm phí).
+    /// Dòng bổ sung sau đóng ngày (<c>PostMode</c> 1) không thuộc ngoại lệ.
+    /// </summary>
     private static bool IsCancelFeeException(FolioContext ctx, Transaction root, DateTime date)
     {
-        if (root.BindingCode != FolioRules.BindingCancelFee || root.FolioReservationRoomId is not { } roomId)
+        if (root.BindingCode != FolioRules.BindingCancelFee || root.PostMode == FolioRules.PostModeAdjustment
+            || (root.FolioReservationRoomId ?? root.UseReservationRoomId) is not { } roomId)
             return false;
         var room = ctx.Rooms.FirstOrDefault(x => x.Id == roomId);
         return room is { Status: EReservationRoomStatus.Cancel or EReservationRoomStatus.NoShow } && room.StatusDateSystem is { } at && at.ToDateTime(TimeOnly.MinValue) == date.Date;

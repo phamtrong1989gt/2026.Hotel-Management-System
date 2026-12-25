@@ -3,10 +3,12 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import type { FolioTransactionDTO } from './folio.model';
 import { folioDate } from './folio.util';
 
-/** Cột của bảng «giao dịch sẽ chuyển / sẽ huỷ»: Id · Dịch vụ · Phòng · Thành tiền · Ngày. `noRoom` trả nhãn «chưa xếp phòng» đã dịch. */
+/** Khoá theo dõi dòng của bảng giao dịch: Id giao dịch (ổn định, không theo chỉ số) — dùng cho `[trackBy]` của `g-simple-table` (dev 2026-12-24, S4). */
+export const trackTxId = (_index: number, row: { id: number }): number => row.id;
+
+/** Cột của bảng «giao dịch sẽ chuyển / sẽ huỷ»: Dịch vụ · Phòng · Thành tiền · Ngày (KHÔNG cột Mã: Id giao dịch không lên chữ chính — dev 2026-12-24, S1c). `noRoom` trả nhãn «chưa xếp phòng» đã dịch. */
 export function folioTxColumns(noRoom: () => string): SimpleTableColumn<FolioTransactionDTO>[] {
   return [
-    { key: 'id', label: 'folio.col.id', width: '6.5rem' },
     { key: 'serviceName', label: 'folio.col.service' },
     { key: 'room', label: 'folio.col.room', value: (row) => row.roomCode ?? (row.useReservationRoomId ? noRoom() : null) },
     { key: 'total', label: 'folio.col.total', type: 'number' },

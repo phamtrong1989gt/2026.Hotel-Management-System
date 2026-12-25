@@ -12,9 +12,9 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FOLIO_TEXT_MAX, FolioMoveMode, FolioPostResultDTO, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { folioMoney, folioOptionName, hash53, numOrNull } from '../folio.util';
-import { MovePlan, buildMovePayload, moveFolioChoices, movePageIssue } from '../folio.dot2.util';
-import { folioTxColumns } from '../folio.table.util';
+import { folioMoney, folioTargetName, hash53, numOrNull, txLabel } from '../folio.util';
+import { MovePlan, buildMovePayload, moveFolioChoices, movePageIssue, moveRouteParts } from '../folio.dot2.util';
+import { folioTxColumns, trackTxId } from '../folio.table.util';
 
 export interface FolioMoveData extends FolioWriteData {
   /** `page` = chuyển trang trong cùng Folio (M15); `folio` = chuyển sang Folio khác (M16). */
@@ -37,6 +37,8 @@ export class FolioMoveFormComponent extends FolioWriteBase implements OnInit {
   folioOptions: { id: number; name: string }[] = [];
   readonly columns = folioTxColumns(() => this.translate.instant('folio.card.noRoomShort'));
   readonly maxSelected = FOLIO_MAX_SELECTED;
+  /** Khoá theo dõi dòng của bảng chỉ đọc «Giao dịch sẽ chuyển» (Id giao dịch). */
+  readonly trackRow = trackTxId;
   private readonly destroyRef = inject(DestroyRef);
 
   /** Dựng form (ba ô) và bộ giữ mã RequestIntent riêng cho (kiểu chuyển, đơn, tập giao dịch). */
@@ -94,7 +96,7 @@ export class FolioMoveFormComponent extends FolioWriteBase implements OnInit {
   /** Nạp ngữ cảnh (ngày hệ thống làm ExpectedDate, trang tối đa, Folio của đơn) và dựng danh sách Folio đích. */
   load(): void {
     this.loadContext('service', null, (ctx) => {
-      this.folioOptions = moveFolioChoices(ctx.rooms, this.plan.folioKey).map((r) => ({ id: r.folioKey, name: folioOptionName(r, this.translate.instant('folio.card.noRoom')) }));
+      this.folioOptions = moveFolioChoices(ctx.rooms, this.plan.folioKey).map((r) => ({ id: r.folioKey, name: folioTargetName(r, (key, params) => this.translate.instant(key, params)) }));
       this.form.get('targetPage')!.updateValueAndValidity({ emitEvent: false });
       this.cdr.markForCheck();
     });
@@ -113,10 +115,23 @@ export class FolioMoveFormComponent extends FolioWriteBase implements OnInit {
     return this.save();
   };
 
+  /** Dòng «Từ <nguồn> → <đích>» của hộp xác nhận (D1b): Folio · Trang nguồn → Folio · Trang đích; chuyển TRANG thì đích là chính Folio nguồn. */
+  private get routeLine(): string {
+    const t = (key: string, params?: object): string => this.translate.instant(key, params);
+    const picked = this.mode === 'folio' ? this.folioOptions.find((o) => o.id === numOrNull(this.form.get('targetFolioKey')!.value))?.name ?? '—' : this.data.sourceLabel;
+    return t('folio.move.route', moveRouteParts(this.data.sourceLabel, this.plan.page, picked, numOrNull(this.form.get('targetPage')!.value), (n) => t('folio.ctx.page', { n })));
+  }
+
+  /** Tên đọc được của giao dịch vướng (dòng của bảng «Giao dịch sẽ chuyển»). */
+  protected override txLabelOf(id: number): string | null {
+    const row = this.plan.rows.find((r) => r.id === id);
+    return row ? txLabel(row) : null;
+  }
+
   /** Hỏi xác nhận (hành động nhạy cảm) rồi gửi lệnh Chuyển theo ý định; thành công ⇒ M1 nạp lại, hộp đóng. */
   private async save(): Promise<any> {
     const ok = await this.askConfirm({
-      title: this.translate.instant(`folio.move.confirmTitle.${this.mode}`), message: this.translate.instant('folio.move.confirmMessage', { n: this.plan.ids.length, total: folioMoney(this.plan.total) }),
+      title: this.translate.instant(`folio.move.confirmTitle.${this.mode}`), message: [this.routeLine, this.translate.instant('folio.move.confirmMessage', { n: this.plan.ids.length, total: folioMoney(this.plan.total) })].join('\n'),
       icon: 'help_outline', variant: 'warn', okLabel: this.translate.instant('folio.move.ok'), cancelLabel: this.translate.instant('folio.back'),
     });
     if (!ok || this.destroyed) return null;

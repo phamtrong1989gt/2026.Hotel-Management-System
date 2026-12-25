@@ -18,7 +18,7 @@ import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { IntentSend } from '../folio.intent';
 import {
-  WriteTarget, balanceWords, billBalance, buildPaymentPayload, defaultMethodId, defaultPaymentAmount, folioMoney, folioSegments, moneyValueOf, isWholeMoney, numOrNull, paymentCapIssue, readMoney, roomIdOf,
+  WriteTarget, balanceWords, billBalance, buildPaymentPayload, defaultMethodId, defaultPaymentAmount, folioMoney, folioSegments, moneyValueOf, isWholeMoney, methodLabel, numOrNull, paymentCapIssue, paymentVerbKey, readMoney, roomIdOf,
   paymentTargetOf, signedAmount, zeroBalanceAmount,
 } from '../folio.util';
 import { lastMethodId, rememberMethod } from '../folio.session';
@@ -160,7 +160,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
   /** Nạp ngữ cảnh (kind = payment + loại), dựng danh sách phương thức, đặt đích ghi và giá trị điền sẵn. */
   load(): void {
     this.loadContext('payment', this.kind, (ctx) => {
-      this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: s.isCash ? `${s.name} (${this.translate.instant('folio.post.payment.cash')})` : s.name }));
+      this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: methodLabel(s.name, s.isCash, this.translate.instant('folio.post.payment.cash')) }));
       const target = this.target;
       this.form.patchValue({ page: target.page, folioReservationRoomId: target.folioKey }, { emitEvent: false });
       this.autoMoved = target.autoMoved;
@@ -230,11 +230,11 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     return this.save();
   };
 
-  /** Hỏi «Ghi thanh toán?» (việc · phương thức · số tiền · nơi ghi) rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
+  /** Hỏi «Ghi thanh toán?» (động từ theo loại · SỐ NGƯỜI GÕ · phương thức · nơi ghi — dấu chỉ ở sổ, D1a) rồi gửi lệnh; cảnh báo trùng mã ⇒ hỏi «Vẫn ghi» và gửi lại với cờ xác nhận. */
   private async save(): Promise<any> {
     const amount = numOrNull(this.form.getRawValue()['amount']);
     const action = this.translate.instant(`folio.write.action.payment.${this.kind}`);
-    const ok = await this.confirmWrite(action, `${action} · ${this.selected?.name ?? ''}`, amount === null ? '' : folioMoney(signedAmount(this.kind, amount)), this.targetPath, this.target.page, [], { focusOk: true });
+    const ok = await this.confirmPayment(action, this.translate.instant(paymentVerbKey(this.kind)), amount, this.selected?.name ?? '', this.targetPath, this.target.page, [], { focusOk: true });
     if (!ok || this.destroyed) return null;
     return this.send(false);
   }

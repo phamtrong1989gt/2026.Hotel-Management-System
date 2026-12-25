@@ -15,7 +15,7 @@
 | Mã | Màn | Nợ | Ghi chú |
 |---|---|---|---|
 | UI-08-05-1 | M15 / M16 Chuyển trang · Chuyển Folio (lg) | Nhãn «kèm [k] dòng điều chỉnh» khi chọn gốc, chặn chọn dòng điều chỉnh lẻ, ô Folio đích có tô màu theo trạng thái phòng-đơn | Máy chủ vẫn kiểm lại (ADJUSTMENT_PAIR) |
-| UI-08-07-1 | M20 Phiếu thanh toán (xl) | Bố cục, khổ A4, logo của mẫu in (OQ-M08-015); ô Folio có tìm; IN PHIẾU = ghi nhận rồi mở hộp in trình duyệt | In bằng hộp in của trình duyệt (A-111 mục 4) |
+| UI-08-07-1 | M20 Phiếu thanh toán (xl) | Bố cục, khổ A4, logo của mẫu in (OQ-M08-015); ô Folio có tìm; IN PHIẾU = ghi nhận rồi mở hộp in trình duyệt | In bằng hộp in của trình duyệt (A-111 mục 4) **(2026-12-20: phần in đã thay bằng PDF DevExpress — D-CORE-205; không còn `window.print()`; còn nợ: logo trên mẫu.)** |
 | UI-08-09-1 | M24 Điều kiện trả phòng | Khối nằm ngay thẻ Folio của phòng-đơn Booked / Checkin, nút tải lại, gợi ý «ghi thanh toán / hoàn tiền vào đúng bill» | Chỉ tham khảo; không thay hộp Check-out của Đặt phòng |
 | UI-08-03-2 | M11 / M12 Thanh toán thay khách bỏ đi · các bill còn số dư | M12: bảng ≤ 200 bill kèm chọn dịch vụ Payment / Refund, «Còn [M] bill chưa hiện»; liên kết từ hộp THANH TOÁN | Hộp phức tạp |
 
@@ -23,7 +23,7 @@
 
 | Mã | Màn | Nợ | Ghi chú |
 |---|---|---|---|
-| UI-08-07-1 (bổ sung) | M20 Phiếu thanh toán | `window.print()` in CẢ khung ứng dụng (menu, thanh trên) — thiếu `@media print` DÙNG CHUNG của lõi để chỉ in thân phiếu; cùng cách Shift đang làm. KHÔNG viết CSS riêng (DEV CHỐT 10) | Backlog: xin lõi kiểu in dùng chung; dev chốt Q3 2026-12-01 |
+| UI-08-07-1 (bổ sung) | M20 Phiếu thanh toán | `window.print()` in CẢ khung ứng dụng (menu, thanh trên) — thiếu `@media print` DÙNG CHUNG của lõi để chỉ in thân phiếu; cùng cách Shift đang làm. KHÔNG viết CSS riêng (DEV CHỐT 10) | Backlog: xin lõi kiểu in dùng chung; dev chốt Q3 2026-12-01 **(2026-12-20: phần in đã thay bằng PDF DevExpress — D-CORE-205; không còn `window.print()`; còn nợ: logo trên mẫu.)** |
 
 ### ĐỢT 3 (A-136, lượt FE 2026-12-01) — trạng thái trả nợ theo `ui-design.md` §8 và màn mới
 | Mã | Màn | Đã làm ở lượt này | Còn nợ |
@@ -40,3 +40,15 @@
 |---|---|---|---|
 | UI-08-01-1 / 01-2 | M1 | Bố cục v2.3 đủ (dải 7 ô, cột trái thẻ số phòng, bill nút viên, hàng ghi một nút đặc + 2 menu, hàng lọc / dải chọn cùng chỗ cùng cao, bảng dính đầu / chân, nạp không nháy, bill Đã huỷ khoá ghi); ui-snap 1366 + 1920 mã 0 | chờ dev duyệt lệch v2.4; «≥ 6 dòng ở 1366» chưa đo bằng dữ liệu nhiều giao dịch; bấm đúp dòng mở M2 và ô «chọn cả trang» ở tiêu đề chờ lõi (`g-simple-table` chưa có) |
 | UI-08-03-2 | M12 pay-all | nhãn tiếng Việt, bảng `g-simple-table` + chân tổng, ô thu / hoàn bắt buộc có dấu *, lỗi nạp dịch vụ hoàn có «Tải lại» | — |
+
+### Review UX 2026-12-24 (dev «chốt review UX», decisions #87 – #90) — nợ đã trả / còn nợ
+| Mã | Màn | Đã làm ở lượt này | Còn nợ |
+|---|---|---|---|
+| UI-08-03-1 | M10 | xác nhận hiện SỐ NGƯỜI GÕ + động từ theo loại, «Tiền mặt» không còn lặp «(Tiền mặt)» | — |
+| UI-08-03-2 | M11 | cùng khuôn xác nhận «Thanh toán thay …» | — |
+| UI-08-05-1 | M15 / M16 | dòng «Từ nguồn → đích» ở hộp xác nhận; bỏ cột Mã; câu vướng nêu tên dòng | — |
+| UI-08-04-1 | M13 | bỏ cột Mã; câu vướng theo mã công nợ có tên dòng (vi + en) | nút dẫn tới màn phiếu thu khi vướng công nợ (chưa yêu cầu) |
+| UI-08-07-1 | M20 | mở sẵn Folio + Trang đang xem, xem trước hiện ngay | nhãn Folio do BE dựng (xem backlog) |
+| UI-08-06-1 | M7 / M17 / M19 | cột «Phòng» + «Folio» đọc được, «Ghi chú», thuế suất «8,5%», `[trackBy]` | — |
+| UI-08-08-1 | M21 | dòng gốc «Minibar · ngày · số tiền», cột bill «Sổ quỹ chung · Trang n», `[trackBy]` | — |
+| (M2, chưa có mã nợ) | M2 | tiêu đề / nút theo tên dịch vụ, «Loại liên kết» bằng chữ, bỏ «Ca» | tên ca (cần BE) |

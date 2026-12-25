@@ -18,7 +18,7 @@
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
         </div>
       }
-      <p class="g-text--muted g-m-0">{{ (data.hotelWide ? 'folio.roomCharge.bandHotel' : 'folio.roomCharge.band') | translate: { date: (preview?.systemDate ?? '') | date: 'dd/MM/yyyy', service: preview?.serviceName ?? '—', ref: data.bookingReference } }}@if (preview?.serviceName) { · {{ 'folio.roomCharge.rates' | translate: { tax: preview?.taxRate ?? 0, fee: preview?.serviceRate ?? 0 } }} }</p>
+      <p class="g-text--muted g-m-0">{{ (data.hotelWide ? 'folio.roomCharge.bandHotel' : 'folio.roomCharge.band') | translate: { date: (preview?.systemDate ?? '') | date: 'dd/MM/yyyy', service: preview?.serviceName ?? '—', ref: data.bookingReference } }}@if (preview?.serviceName) { · {{ 'folio.roomCharge.rates' | translate: { tax: rate(preview?.taxRate), fee: rate(preview?.serviceRate) } }} }</p>
 
       @if (mode === 'preview') {
         <div class="g-cluster">
@@ -41,7 +41,7 @@
         @if ((preview?.rows?.length ?? 0) === 0) {
           <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.empty' | translate }}</span></div>
         } @else {
-          <g-simple-table [columns]="previewColumns" [rows]="preview!.rows" caption="folio.roomCharge.title" dense>
+          <g-simple-table [columns]="previewColumns" [rows]="preview!.rows" [trackBy]="trackRoom" caption="folio.roomCharge.title" dense>
             <ng-template gSimpleCell="pick" let-row><span class="g-sr-only">{{ 'folio.roomCharge.pickAria' | translate: { room: row.roomCode ?? '—' } }}</span><ct-slide-toggle [ngModel]="isPicked(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(row)" [disabled]="!canPick(row)" /></ng-template>
             <ng-template gSimpleCell="inOut" let-row>{{ row.inTime | date: 'dd/MM HH:mm' }} – {{ row.chargedToTime ? (row.chargedToTime | date: 'dd/MM HH:mm') : '—' }}@if (row.minutes !== null && row.minutes !== undefined) { · {{ row.minutes }}′ }</ng-template>
             <ng-template gSimpleCell="total" let-row><span class="g-text--strong" [title]="('folio.roomCharge.taxTitle' | translate: { tax: money(row.totalTax), fee: money(row.totalService) })">{{ money(row.total) }}</span></ng-template>
@@ -79,7 +79,7 @@
         @if (view.duplicate) {
           <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.batch.duplicate' | translate }}</span></div>
         }
-        <g-simple-table [columns]="resultColumns" [rows]="result?.rows ?? noRows" caption="folio.roomCharge.title" dense>
+        <g-simple-table [columns]="resultColumns" [rows]="result?.rows ?? noRows" [trackBy]="trackBatchRow" caption="folio.roomCharge.title" dense>
           <ng-template gSimpleCell="result" let-row><span [class]="'g-badge g-badge--' + tone(row.result)">{{ ('folio.batch.result.' + row.result) | translate }}</span></ng-template>
           <ng-template gSimpleCell="message" let-row>{{ row.resultCode && row.resultCode !== 'OK' ? (('folio.rowCode.' + row.resultCode) | translate) : '' }} {{ row.message && row.resultCode !== 'OK' ? row.message : '' }}</ng-template>
         </g-simple-table>

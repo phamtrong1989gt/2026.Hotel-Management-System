@@ -6,7 +6,7 @@
 //   (5) M5 «Lưu và thêm mới» GIỮ dịch vụ / phòng / Folio / trang, đặt lại số lượng 1, giá niêm yết, chiết khấu 0 (BR-M08-047, R-08-02-17).
 import {
   AdjustAfterPayload, FOLIO_BATCH_REQUEST_ID_MAX, FOLIO_BATCH_RESULT, FOLIO_BATCH_STATUS, FOLIO_ROW_CODES, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO,
-  FolioBatchResultDTO, FolioRoomChargeLinePayload, FolioRoomChargeRowDTO, FolioServiceByRoomLinePayload, FolioServiceOptionDTO, FolioTransactionDTO, PostRoomChargePayload,
+  FolioBatchResultDTO, FolioBatchRowDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO, FolioServiceByRoomLinePayload, FolioServiceOptionDTO, FolioTransactionDTO, PostRoomChargePayload,
   PostServiceByRoomPayload,
 } from './folio.model';
 
@@ -33,6 +33,31 @@ export function picksFromSelection(selection: readonly FolioRoomChargeRowDTO[]):
   const next = new Map<number, RoomChargePick>();
   for (const row of selection) if (canPickRoomCharge(row)) next.set(row.reservationRoomId, pickOf(row));
   return next;
+}
+
+/**
+ * Số phòng của từng phòng-đơn đã thấy ở lần xem trước (dòng của trang đang hiện + TẬP CHỌN mọi trang) — bảng kết quả lô nói «P.103» thay cho Id phòng-đơn (dev 2026-12-24, S1a).
+ * Ghi vào `into` (giữ qua các lần nạp trang) rồi trả lại chính nó.
+ */
+export function roomCodeIndex(preview: Pick<FolioRoomChargePreviewDTO, 'rows' | 'selection'> | null | undefined, into: Map<number, string | null> = new Map()): Map<number, string | null> {
+  for (const row of [...(preview?.rows ?? []), ...(preview?.selection ?? [])]) into.set(row.reservationRoomId, row.roomCode ?? null);
+  return into;
+}
+
+/** Cột «Phòng» của bảng kết quả lô: số phòng theo phòng-đơn của dòng; chưa biết số phòng ⇒ «—». */
+export function batchRoomText(row: Pick<FolioBatchRowDTO, 'reservationRoomId'>, roomCodes: ReadonlyMap<number, string | null>): string {
+  return roomCodes.get(row.reservationRoomId) ?? '—';
+}
+
+/**
+ * Cột «Folio» của bảng xem trước tiền phòng: sổ quỹ chung (không có Folio phòng-đơn) ⇒ «Sổ quỹ chung»; Folio phòng-đơn ⇒ «P.103 · Folio 10» (số phòng lấy theo chính phòng-đơn đó nếu đã thấy,
+ * chưa thấy thì chỉ «Folio 10» — KHÔNG đoán «chưa gán phòng»). Không hiện số Id trần (dev 2026-12-24, S1a).
+ */
+export function folioWhereText(folioReservationRoomId: number | null | undefined, roomCodes: ReadonlyMap<number, string | null>, translate: (key: string, params?: object) => string): string {
+  if (!folioReservationRoomId) return translate('folio.card.main');
+  const folio = translate('folio.main.folio', { code: folioReservationRoomId });
+  const room = roomCodes.get(folioReservationRoomId);
+  return room ? `${translate('folio.card.room', { room })} · ${folio}` : folio;
 }
 
 /** Dựng mục tập chọn từ một dòng xem trước (số tiền + cơ sở giá đang hiện). */

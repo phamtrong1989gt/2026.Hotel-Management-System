@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Controllers;
 
 /// <summary>
 /// Folio / sổ giao dịch của đơn (<see cref="Transaction"/>; MOD-08 · F-08-01, 02, 03, 04, 10, module #31 ĐỢT 1 — A-110) — route <c>api/main/Folio</c>, 29 endpoint (16 đợt 1 + 7 đợt 2 + 4 đợt 3 ở tệp partial <c>FolioController.Ops.cs</c> + xem trước tiền + phần Folio của danh sách đơn): đọc ×12 (Index / Detail / ReceiptView / CheckoutCondition / xem trước PostRoomCharge) · ghi ×17 (quyền RIÊNG theo tệp luồng §3 và A-110 mục 8:
-/// SavePageInfo · ClearPageInfo · PostService · AdjustPartial · PostCompensation · PostDiscount · PostPayment · CancelTransaction · Edit = lưu cấu hình số trang F-08-10).
+/// SavePageInfo · ClearPageInfo · PostService · PostCompensation · PostDiscount · PostPayment · CancelTransaction · Edit = lưu cấu hình số trang F-08-10). Đã gỡ endpoint «Điều chỉnh một phần» (<c>AdjustPartial</c>; Folio decisions #55 / #68 — sai thì huỷ rồi ghi mới); số endpoint / ×17 ở trên là con số TRƯỚC khi gỡ.
 /// KHÔNG Xuất / Nhập Excel, KHÔNG Delete (sổ cái chỉ ghi thêm; huỷ = ghi giao dịch đảo dấu). Mọi lệnh ghi tiền mang <c>ExpectedDate</c> và <c>RequestId</c> (DC-08). Hành động nhạy cảm (<c>CancelTransaction</c>, <c>PostDiscount</c>, <c>PostCompensation</c>) khai <c>default: deny</c> ở script SSO.
 /// </summary>
 [Route("api/main/[controller]")]
@@ -92,12 +92,6 @@ public partial class FolioController : BaseController<Transaction, IFolioService
     [HttpPost("PostService")]
     public async Task<APIResponse<FolioPostResultDTO>> PostService([FromBody] PostFolioServiceCommand value, CancellationToken ct)
         => await Service.PostService(value, ct);
-
-    /// <summary>Điều chỉnh một phần (M6; K13).</summary>
-    [AuthorizePermission("AdjustPartial")]
-    [HttpPost("AdjustPartial")]
-    public async Task<APIResponse<FolioPostResultDTO>> AdjustPartial([FromBody] AdjustFolioPartialCommand value, CancellationToken ct)
-        => await Service.AdjustPartial(value, ct);
 
     /// <summary>Ghi đền bù thẳng ở Folio (M8; K13) — hành động nhạy cảm.</summary>
     [AuthorizePermission("PostCompensation")]

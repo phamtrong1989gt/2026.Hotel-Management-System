@@ -157,7 +157,7 @@ public static partial class FolioRules
     public static string MsgReconfirm(decimal expected, decimal actual) => $"Cần xác nhận lại: số tiền đổi so với xem trước ({FormatMoney(expected)} → {FormatMoney(actual)})";
 
     /// <summary>Câu NOT_ELIGIBLE (R-08-08-3).</summary>
-    public const string MsgAdjustNotEligible = "Đơn chưa có Folio đã đóng sổ hoặc thanh toán của ngày đã đóng, hãy dùng Điều chỉnh một phần ở màn Folio";
+    public const string MsgAdjustNotEligible = "Đơn chưa có Folio đã đóng sổ hoặc thanh toán của ngày đã đóng, hãy Huỷ giao dịch rồi ghi mới ở màn Folio";
 
     /// <summary>Dòng kèm khi đơn có giảm giá / đền bù của ngày đã qua (R-08-08-3).</summary>
     public const string MsgAdjustNotEligibleDiscount = "Sai giảm giá toàn đơn hoặc đền bù của ngày đã qua: hãy ghi giao dịch bù ở ngày hôm nay";

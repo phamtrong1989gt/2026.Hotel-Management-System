@@ -29,62 +29,7 @@ interface ServiceHit { service: FolioServiceOptionDTO; product: string | null }
   imports: [SharedModule, MatListModule, GEmptyStateComponent, FolioDiscountFieldComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './folio-post-body.component.html',
-  styles: [`
-    /* Bề rộng cột dịch vụ 20rem = 320 px (đo ở 1366, ui-design.md v2.8.7 D12): tên dịch vụ dài chỉ xuống 2 dòng, cột nhập còn đủ chỗ cho tên món và ba ô giảm giá / ghi chú. Dùng chung hộp hai và ba cột. */
-    /* Cao theo khung nhìn trừ khoảng neo đỉnh của hộp (--g-dialog-top; hộp mở với lớp pms-dialog-tall) và phần đầu / chân / dải số dư */
-    .fo-pc { display: grid; grid-template-columns: 12rem 20rem minmax(0, 1fr); gap: var(--g-space-3); block-size: clamp(20rem, calc(100vh - var(--g-dialog-top, 8vh) - 16.875rem), 44rem); margin-block-end: var(--g-space-3); }
-    /* Khoá loại (mở từ nút loại): bỏ cột «Loại dịch vụ» ⇒ dịch vụ → nhập, vừa dialog-xl 960 px */
-    .fo-pc--locked { grid-template-columns: 20rem minmax(0, 1fr); }
-    .fo-pc__types, .fo-pc__services, .fo-pc__entry { box-sizing: border-box; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; overflow: hidden; border-radius: var(--g-radius-lg); }
-    .fo-pc__types { background: var(--g-color-surface-container); }
-    /* Cột dịch vụ và cột nhập cùng một kiểu thẻ trắng viền (dev 2026-12-10, dòng 49) */
-    .fo-pc__services, .fo-pc__entry { background: var(--g-color-surface); border: 1px solid var(--g-color-outline-variant); }
-    .fo-pc__entry { box-shadow: var(--g-shadow-md); }
-    .fo-pc__scroll { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-block-size: 0; overflow-y: auto; padding: 0 var(--g-space-2) var(--g-space-2); scrollbar-width: thin; }
-    .fo-pc__head { margin: 0; padding: var(--g-space-4) var(--g-space-4) var(--g-space-3); font-size: var(--g-text-xs); font-weight: var(--g-weight-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--g-color-on-surface-muted); }
-    .fo-pc__type { box-sizing: border-box; display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); inline-size: 100%; min-block-size: 2.75rem; margin: 0; padding: var(--g-space-2) var(--g-space-3); font-family: inherit; font-size: var(--g-text-base); color: inherit; text-align: start; background: transparent; border: 0; border-radius: var(--g-radius-md); cursor: pointer; transition: background var(--g-dur-fast) var(--g-ease-out); }
-    .fo-pc__typename { flex: 1 1 auto; min-inline-size: 0; }
-    .fo-pc__typename.is-current::before { content: ''; display: inline-block; inline-size: 0.4rem; block-size: 0.4rem; margin-inline-end: var(--g-space-2); border-radius: 50%; background: var(--g-color-primary); vertical-align: middle; }
-    .fo-pc__left { padding: 0 var(--g-space-2); border-radius: var(--g-radius-lg); border: 1px solid currentcolor; color: var(--g-color-warn); }
-    .fo-pc__type:hover:not(.is-on) { background: color-mix(in srgb, var(--g-color-primary) 6%, transparent); }
-    .fo-pc__type.is-on { background: var(--g-color-primary-container); color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
-    .fo-pc__type:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: -2px; }
-    .fo-pc__search { flex: 0 0 auto; padding: var(--g-space-4) var(--g-space-4) var(--g-space-3); border-block-end: 1px solid var(--g-color-outline-variant); }
-    /* Danh sách chạy sát mép thẻ: viền đã là của cột */
-    .fo-pc__scroll--list { gap: 0; padding: 0; }
-    .fo-pc__svclist { flex: 0 0 auto; padding-block: 0; }
-    .fo-pc__svc:last-of-type { border-block-end: 1px solid var(--g-color-outline-variant); }
-    /* Vạch trái của mục đang chọn vẽ bằng bóng trong: vạch «.is-active» của lõi dùng ::before, mà Material cũng dùng ::before làm lớp phủ khi rê / giữ con trỏ (độ mờ 0) nên vạch không hiện. TẠM, CHỜ LÕI */
-    .fo-pc__svc.is-active { box-shadow: inset 3px 0 0 var(--g-color-primary); }
-    .fo-pc__missing, .fo-pc__none { margin: 0; padding: var(--g-space-1) var(--g-space-3); }
-    /* Nhịp đệm của thẻ cột phải (dòng 62): 16px bốn phía, dải tiền thẳng mép với các ô, các khối cách nhau 12px */
-    .fo-pc__inputs { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; overflow-y: auto; padding: var(--g-space-4) var(--g-space-4) 0; scrollbar-width: thin; }
-    /* Tiêu đề dịch vụ đứng riêng, ngăn với phần nhập bằng một đường kẻ (dev 2026-12-10, dòng 51) */
-    .fo-pc__title { flex: 0 0 auto; margin-block-end: var(--g-space-3); padding-block-end: var(--g-space-2); border-block-end: 1px solid var(--g-color-outline-variant); }
-    .fo-pc__name { margin: 0; font-size: var(--g-text-xl); font-weight: var(--g-weight-medium); }
-    .fo-pc__form { flex: 1 1 auto; gap: var(--g-space-4); min-block-size: 0; }
-    /* Hàng «ô tìm sản phẩm | Đã chọn n» = 3+1 trên lưới 4 phần; lõi có '.g-col-2' nhưng CHƯA có span 3 ⇒ '.fo-pc__span-3' bên dưới là lớp TẠM */
-    .fo-pc__pbar { flex: 0 0 auto; align-items: center; }
-    .fo-pc__psearch { min-inline-size: 0; }
-    /* TẠM, CHỜ LÕI (đề xuất lớp 'g-col-3'): cùng luật màn hẹp với '.g-col-2' của lõi (≤ 960px: cả hàng) */
-    .fo-pc__span-3 { grid-column: span 3; }
-    @media (max-width: 960px) { .fo-pc__span-3 { grid-column: 1 / -1; } }
-    /* Bảng sản phẩm gọn (dòng 60): khung bảng tự cuộn dưới đầu cột đứng yên; đệm dọc 2px để dòng thấp bằng nút «− n +»; ca theo sản phẩm siết khoảng trống để danh sách cao nhất */
-    .fo-pc__plist { display: flex; flex: 1 1 0; flex-direction: column; min-block-size: 7rem; --g-table-lite-pad-y: 2px; scrollbar-color: var(--g-color-neutral-300) transparent; }
-    .fo-pc__picked { color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
-    .fo-pc__warn { vertical-align: middle; }
-    .fo-pc__inputs.is-products .fo-pc__form { gap: var(--g-space-3); }
-    /* Chiết khấu ghim ngay trên dải tiền (dòng 59), thẳng lề với phần nhập */
-    .fo-pc__disc { flex: 0 0 auto; padding: var(--g-space-3) var(--g-space-4) 0; }
-    .fo-pc__money { flex: 0 0 auto; margin: var(--g-space-3) var(--g-space-4) var(--g-space-4); }
-    .fo-pc__elsehead { margin: 0; padding: var(--g-space-3) var(--g-space-4) var(--g-space-1); border-block-start: 1px solid var(--g-color-outline-variant); }
-    @media (max-width: 900px) {
-      .fo-pc, .fo-pc--locked { grid-template-columns: minmax(0, 1fr); block-size: auto; }
-      .fo-pc__types .fo-pc__scroll { flex-direction: row; flex-wrap: wrap; }
-      .fo-pc__type { inline-size: auto; }
-      .fo-pc__services .fo-pc__scroll { max-block-size: 14rem; }
-    }
-  `],
+  styleUrl: './folio-post-body.component.scss',
 })
 export class FolioPostBodyComponent {
   readonly form = input.required<FormGroup>();

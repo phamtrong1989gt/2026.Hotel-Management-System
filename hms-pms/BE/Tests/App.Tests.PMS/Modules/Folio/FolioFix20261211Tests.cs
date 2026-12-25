@@ -145,21 +145,6 @@ public sealed class FolioFix20261211Tests : IDisposable
     }
 
     [Fact]
-    public async Task Loi3_DieuChinhMotPhanGiamDichVuDuoiDenBu_Chan()
-    {
-        var (request, service, _) = await CompensatedAsync();
-
-        var adjusted = await request.Service.AdjustPartial(new AdjustFolioPartialCommand
-        {
-            ReservationId = _rig.Reservation, TransactionIds = [service], Mode = "amount", Amount = 100_000m, Reason = "Giảm giá", ExpectedDate = FolioRig.Today, RequestId = "a-1",
-        });
-
-        adjusted.Status.Should().BeFalse("tiền dịch vụ còn 400,000 < đền bù 500,000");
-        adjusted.Data.ResultCode.Should().Be(FolioRules.CodeCompensationOver, adjusted.Message);
-        _rig.Transactions().Should().Be(2);
-    }
-
-    [Fact]
     public async Task Loi3_DieuChinhSauDongNgayGiamDichVuDaDenBu_Chan_CaXemTruoc()
     {
         var compensation = SeedCompensation();
@@ -356,7 +341,7 @@ public sealed class FolioFix20261211Tests : IDisposable
         _rig.Transactions().Should().Be(2);
     }
 
-    // ─────────── Review 2026-12-12 — đơn có đền bù ⇒ Huỷ / Điều chỉnh một phần lấy khoá Reservation ĐỘC QUYỀN (R-08-04-45, R-08-04-24) ───────────
+    // ─────────── Review 2026-12-12 — đơn có đền bù ⇒ Huỷ lấy khoá Reservation ĐỘC QUYỀN (R-08-04-45, R-08-04-24; «Điều chỉnh một phần» đã gỡ — decisions #55 / #68) ───────────
 
     private string ReservationLock(char mode) => $"reservation:{_rig.Reservation}:{mode}:tx=True";
 
@@ -368,11 +353,6 @@ public sealed class FolioFix20261211Tests : IDisposable
         request.Journal.Clear();
         return (request, spare);
     }
-
-    private AdjustFolioPartialCommand AdjustPartial(string requestId, int id) => new()
-    {
-        ReservationId = _rig.Reservation, TransactionIds = [id], Mode = "amount", Amount = 100_000m, Reason = "Giảm giá", ExpectedDate = FolioRig.Today, RequestId = requestId,
-    };
 
     [Fact]
     public async Task DuaLuong_HuyDichVuKhiDonCoDenBu_XinKhoaReservationDocQuyen()
@@ -386,28 +366,16 @@ public sealed class FolioFix20261211Tests : IDisposable
     }
 
     [Fact]
-    public async Task DuaLuong_DieuChinhMotPhanKhiDonCoDenBu_XinKhoaReservationDocQuyen()
-    {
-        var (request, spare) = await CompensatedWithSpareServiceAsync();
-
-        var adjusted = await request.Service.AdjustPartial(AdjustPartial("a-lock", spare));
-
-        adjusted.Status.Should().BeTrue(adjusted.Message + request.Errors);
-        request.Journal.Should().Contain(ReservationLock('X')).And.NotContain(ReservationLock('S'));
-    }
-
-    [Fact]
-    public async Task DuaLuong_DonKhongCoDenBu_HuyVaDieuChinhVanKhoaChiaSe_KhongLamChamBillThuong()
+    public async Task DuaLuong_DonKhongCoDenBu_HuyVanKhoaChiaSe_KhongLamChamBillThuong()
     {
         var request = _rig.Request(FolioRig.Owner);
-        var first = await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-1");
+        await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-1");
         var second = await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-2");
         request.Journal.Clear();
 
-        var adjusted = await request.Service.AdjustPartial(AdjustPartial("a-s", first));
         var cancelled = await request.Service.CancelTransaction(_rig.Cancel("x-s", "Ghi nhầm", second));
 
-        (adjusted.Status && cancelled.Status).Should().BeTrue(adjusted.Message + cancelled.Message + request.Errors);
+        cancelled.Status.Should().BeTrue(cancelled.Message + request.Errors);
         request.Journal.Should().Contain(ReservationLock('S')).And.NotContain(ReservationLock('X'));
     }
 

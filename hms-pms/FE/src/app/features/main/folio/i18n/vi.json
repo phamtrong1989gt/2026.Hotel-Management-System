@@ -63,7 +63,6 @@
     "paymentRef": "Mã tham chiếu",
     "isPercent": "Giảm theo phần trăm",
     "percent": "Phần trăm giảm",
-    "mode": "Kiểu điều chỉnh",
     "reason": "Lý do",
     "receiverName": "Tên người nhận",
     "receiverAddress": "Địa chỉ",
@@ -75,9 +74,9 @@
     "allowManualHourPrice": "Cho nhập tay tiền giờ khi thiếu mốc giờ",
     "search": "Tìm theo Folio, phòng",
     "roomStatus": "Trạng thái phòng",
-    "showZero": "Dư nợ = 0",
-    "showNegative": "Dư nợ < 0",
-    "showPositive": "Dư nợ > 0",
+    "showZero": "Còn nợ = 0",
+    "showNegative": "Còn nợ < 0",
+    "showPositive": "Còn nợ > 0",
     "dateFrom": "Từ ngày",
     "dateTo": "Đến ngày",
     "main": {
@@ -101,8 +100,6 @@
       "txEmptyFiltered": "Không có giao dịch khớp bộ lọc",
       "billDiscount": "Giảm giá toàn đơn của bill: {{v}}",
       "txFilter": "Lọc giao dịch",
-      "adjMore": "+{{n}} dòng điều chỉnh",
-      "adjLess": "Thu gọn dòng điều chỉnh",
       "tabsAria": "Chọn Folio của đơn",
       "filterBtn": "Lọc",
       "typesLoading": "Đang tải loại dịch vụ",
@@ -150,7 +147,6 @@
       "moreTypes": "Khác ({{n}})"
     },
     "menu": {
-      "adjust": "Điều chỉnh một phần",
       "cancel": "Huỷ giao dịch",
       "clearInfo": "Xoá thông tin khách của đơn",
       "setting": "Cấu hình Folio",
@@ -180,7 +176,7 @@
       "quantity": "SL",
       "price": "Giá",
       "totalTax": "Thuế",
-      "totalDiscount": "CK",
+      "totalDiscount": "Giảm giá",
       "totalService": "Phí",
       "total": "Tổng",
       "dateSystem": "Ngày hệ thống",
@@ -196,7 +192,11 @@
       "dateShort": "Ngày HT",
       "unitPrice": "Đơn giá",
       "discount": "Giảm giá",
-      "taxFee": "Thuế & phí"
+      "taxFee": "Thuế & phí",
+      "feeRate": "Phí",
+      "feeRateTip": "Phí phục vụ (%)",
+      "taxRate": "Thuế",
+      "taxRateTip": "Thuế suất (%)"
     },
     "row": {
       "detail": "Xem chi tiết",
@@ -217,7 +217,7 @@
       "title": "Giao dịch {{id}} · {{service}}",
       "loadError": "Không tải được giao dịch",
       "missing": "Dữ liệu không tồn tại",
-      "cancelledNote": "Giao dịch đã bị huỷ (đã sang trang HỦY).",
+      "cancelledNote": "Giao dịch đã bị huỷ (đã sang trang HUỶ).",
       "groupOrigin": "Phát sinh",
       "groupMoney": "Tiền",
       "groupLink": "Liên kết",
@@ -255,8 +255,6 @@
         "serviceIn": "Trong đó: phí phục vụ",
         "taxIn": "Trong đó: thuế",
         "total": "Tổng",
-        "adjusted": "Đã giảm thêm (điều chỉnh)",
-        "remaining": "Còn lại",
         "how": {
           "gross": "{{qty}} × {{price}}",
           "discountPercent": "{{rate}} của thành tiền",
@@ -268,21 +266,31 @@
           "serviceIn": "{{rate}}, đã gồm trong cơ sở",
           "taxIn": "{{rate}}, đã gồm trong cơ sở",
           "total": "Cơ sở + phí + thuế",
-          "totalNet": "Bằng cơ sở (giá đã gồm phí, thuế)",
-          "adjusted": "Tổng các dòng điều chỉnh của giao dịch này",
-          "remaining": "Tổng − đã giảm thêm"
+          "totalNet": "Bằng cơ sở (giá đã gồm phí, thuế)"
         }
       },
       "discountRate": "Chiết khấu %",
       "discountPrice": "Chiết khấu tiền",
       "isNet": "Giá đã gồm thuế, phí",
-      "adjustedTotal": "Điều chỉnh đã ghi",
-      "finalTotal": "Số cuối",
-      "pendingHint": "Mới, chờ dev duyệt: chỉ hiện khi giao dịch đã có dòng điều chỉnh.",
       "pageBadge": "Trang {{page}}",
-      "titleIn": "Giao dịch {{id}} trong {{path}}",
-      "titleBare": "Giao dịch {{id}}",
-      "backTo": "Quay lại giao dịch {{id}}"
+      "titleBare": "Giao dịch",
+      "backTo": "Quay lại giao dịch {{id}}",
+      "titleNamed": "Giao dịch · {{service}}",
+      "backToNamed": "Quay lại {{service}}",
+      "open": {
+        "reversal": "Mở dòng đảo · {{service}}",
+        "original": "Mở giao dịch gốc · {{service}}",
+        "adjustment": "Mở dòng điều chỉnh · {{service}}",
+        "related": "Mở giao dịch liên quan · {{service}}",
+        "replaced": "Mở giao dịch thay thế · {{service}}"
+      },
+      "referent": {
+        "0": "Giao dịch đã huỷ",
+        "1": "Dòng đảo do huỷ",
+        "2": "Dòng điều chỉnh",
+        "3": "Dòng thay thế",
+        "4": "Phiếu đã chia"
+      }
     },
     "pageInfo": {
       "title": "Thông tin khách · Folio {{folio}} · Trang {{page}}",
@@ -421,29 +429,8 @@
         "max": "Tối đa {{max}} cho một món"
       },
       "confirmLine": "{{service}} · {{total}} · ghi vào {{target}}, Trang {{page}}",
-      "targetLine": "ghi vào {{target}}, Trang {{page}}"
-    },
-    "adjust": {
-      "title": "Điều chỉnh một phần",
-      "sourceGroup": "Giao dịch gốc",
-      "group": "Điều chỉnh",
-      "noMode": "Các giao dịch đã chọn không có kiểu điều chỉnh nào dùng được.",
-      "original": "Số lượng gốc",
-      "returnQuantity": "Số lượng trả",
-      "ok": "Điều chỉnh",
-      "mode": {
-        "quantity": "Số lượng",
-        "products": "Sản phẩm",
-        "percent": "Phần trăm",
-        "amount": "Số tiền"
-      },
-      "reload": "Nạp lại",
-      "productsLoadError": "Không tải được các sản phẩm của giao dịch gốc.",
-      "remainingNote": "Số lượng còn lại đã trừ các lần điều chỉnh trước; trả quá số còn lại sẽ bị từ chối.",
-      "remainingQuantity": "Số lượng còn lại có thể điều chỉnh: {{n}}",
-      "remaining": "Số lượng còn lại",
-      "colRemainingQty": "SL còn lại",
-      "colRemainingTotal": "Tổng còn lại"
+      "targetLine": "ghi vào {{target}}, Trang {{page}}",
+      "confirmPayLine": "{{verb}} {{amount}} · {{method}} · ghi vào {{target}}, Trang {{page}}"
     },
     "adjustPreview": {
       "caption": "Phần giảm chia cho từng giao dịch",
@@ -498,7 +485,7 @@
             "selection": "Đang chọn 3 dòng",
             "switched": "Đã đổi sang P.105 (nơi ghi đổi)",
             "many": "Nhiều Folio (16)",
-            "deep": "Lồng sâu (3 trang + HỦY)",
+            "deep": "Lồng sâu (3 trang + HUỶ)",
             "auto-move": "Đơn tự chuyển ghi",
             "no-post-role": "Thiếu quyền ghi dịch vụ",
             "types-loading": "Đang nạp loại dịch vụ",
@@ -576,11 +563,11 @@
             "long": "Tên phòng rất dài / nhiều phòng nối thông / Folio chưa gán phòng / Folio đã đóng sổ: nhãn tab cắt «…» (rê chuột xem đủ), chip trạng thái và số dư không bị đẩy ra ngoài cột.",
             "default": "Đơn BK-2026-00018, Folio P.103 trang 1: tab dọc «P.103 · Folio 10» liền khối với panel = Folio đang chọn = nơi ghi. Hàng Trang có tab giả «+» (chờ sẵn) sau tab cuối; thanh ghi có MỘT nút cho MỖI loại dịch vụ — bấm một nút mở hộp Thêm dịch vụ đã chọn sẵn loại đó — loại có ≥ 2 dịch vụ (Ăn uống, Tiện ích) mở hộp hai cột; loại chỉ có 1 dịch vụ (Minibar, Phụ phí) mở hộp MỘT cột, dịch vụ chọn sẵn. «Thanh toán» mở hộp thật phủ lên màn; «Xem chi tiết» (mắt) mở hộp Chi tiết; tích dòng ⇒ dải chọn. Khung «Thẻ rời» (thanh dev) là dãy thẻ như màn thật để so.",
             "main": "Sổ quỹ chung: bill chỉ có tiền đặt cọc; «Thêm dịch vụ» ở MAIN nhiều phòng ⇒ hộp có ô «Phòng phát sinh».",
-            "cancelled": "Bill HỦY (trang 100): dòng mờ, không chọn được; cả hai hàng nút ghi (nút loại dịch vụ, Thanh toán…) khoá kèm lý do (rê chuột). Nút «Thông tin khách» cũng khoá.",
+            "cancelled": "Bill HUỶ (trang 100): dòng mờ, không chọn được; cả hai hàng nút ghi (nút loại dịch vụ, Thanh toán…) khoá kèm lý do (rê chuột). Nút «Thông tin khách» cũng khoá.",
             "selection": "Đã tích 3 dòng ⇒ dải chọn thay hàng lọc, cùng chỗ cùng cao: Chuyển trang · Chuyển Folio · Huỷ giao dịch. Folio không có điều chỉnh: ghi sai thì huỷ rồi ghi mới.",
             "switched": "Đã bấm tab P.105 (Folio 11): tab sáng, đường dẫn «P.105 › Folio 11 › Trang 1», bill và bảng đổi theo; mở «Thêm dịch vụ» sẽ ghi vào P.105.",
             "many": "16 Folio: cột tab cuộn trong khung, phân trang 10 Folio dưới cột, ô «Tìm theo Folio, phòng», lọc trạng thái phòng và chip dư nợ lọc thật (dữ liệu giả); đổi bộ lọc mà Folio đang chọn không còn trong trang thì chọn Folio đầu của trang. Số dư các Folio từ P.106 trở đi là số giả (chưa có dòng giao dịch).",
-            "deep": "Dữ liệu lồng nhiều tầng: Folio P.103 có 3 trang + HỦY, đang ở Trang 2. Đường dẫn «P.103 › Folio 10 › Trang 2» ở tiêu đề panel; hàng Trang là tab liền với bảng.",
+            "deep": "Dữ liệu lồng nhiều tầng: Folio P.103 có 3 trang + HUỶ, đang ở Trang 2. Đường dẫn «P.103 › Folio 10 › Trang 2» ở tiêu đề panel; hàng Trang là tab liền với bảng.",
             "auto-move": "Đơn bật tự chuyển ghi: đứng ở P.103 nhưng «Thêm dịch vụ» / «Thanh toán» ghi vào sổ quỹ chung, phòng phát sinh vẫn là P.103.",
             "no-post-role": "Người dùng không có quyền ghi dịch vụ: cả hàng nút loại dịch vụ ẨN (mục thiếu quyền ẨN, không khoá); hàng Thanh toán · Đặt cọc vẫn hiện theo quyền riêng.",
             "types-loading": "Loại dịch vụ đang nạp (cuộc gọi riêng, đã có ở màn thật cho ô lọc «Dịch vụ»): khung xương ba nút đúng chỗ, phần còn lại của màn không chờ.",
@@ -678,31 +665,15 @@
       },
       "title": "Xem trước các dòng điều chỉnh sẽ ghi"
     },
-    "txTable": {
-      "col": {
-        "final": "Số cuối"
-      },
-      "tip": {
-        "date": "Ngày hệ thống; dòng dưới là người ghi",
-        "discount": "Số tiền giảm của giao dịch; dòng nhỏ là cấu hình giảm: phần trăm hoặc số tiền cả dòng",
-        "final": "Số cuối = Tổng + các dòng điều chỉnh đã chia cho giao dịch này; «—» khi giao dịch chưa bị điều chỉnh"
-      },
-      "cfg": {
-        "amount": "số tiền"
-      },
-      "netIn": "đã gồm",
-      "chainOf": "Xem cách tính của {{service}}"
-    },
     "cancel": {
       "title": "Huỷ giao dịch?",
-      "consequence": "Huỷ {{n}} giao dịch, tổng giá trị {{total}}. Giao dịch không bị xoá: hệ thống ghi giao dịch đảo dấu và đưa cả cặp sang trang HỦY.",
+      "consequence": "Huỷ {{n}} giao dịch, tổng giá trị {{total}}. Giao dịch không bị xoá: hệ thống ghi giao dịch đảo dấu và đưa cả cặp sang trang HUỶ.",
       "tooMany": "Một lệnh huỷ tối đa {{max}} giao dịch.",
       "listGroup": "Giao dịch sẽ huỷ",
       "reasonGroup": "Lý do",
       "realCash": "Có trả hoặc nhận tiền mặt thật",
       "realCashHint": "Dòng tiền mặt thuộc ca đã chốt: chọn «Không» nếu không thật sự trả hoặc nhận tiền mặt.",
-      "ok": "Xác nhận thực hiện",
-      "blockedIds": "Giao dịch vướng (không huỷ được): {{ids}}. Dòng vướng được tô đỏ; cả lệnh không ghi gì."
+      "ok": "Xác nhận thực hiện"
     },
     "setting": {
       "title": "Cấu hình Folio · {{hotel}}",
@@ -746,7 +717,6 @@
       "rate": "Chiết khấu phải từ 0 đến 100, tối đa 3 chữ số thập phân",
       "amount": "Số tiền phải là số nguyên đồng lớn hơn 0",
       "percent": "Phần trăm phải lớn hơn 0 và không quá 100, tối đa 3 chữ số thập phân",
-      "adjustQuantity": "Số lượng điều chỉnh phải lớn hơn 0, tối đa 3 chữ số thập phân và không vượt số lượng của giao dịch",
       "receivableCap": "Công nợ đối tác vượt số khách còn nợ ({{balance}})",
       "compensationCap": "Đền bù vượt số khách còn nợ ({{balance}}); phần vượt xử lý ngoài hệ thống",
       "products": {
@@ -757,7 +727,7 @@
       },
       "movePage": {
         "required": "Chọn trang đích",
-        "range": "Trang đích phải từ 1 đến số trang tối đa và không phải trang HỦY",
+        "range": "Trang đích phải từ 1 đến số trang tối đa và không phải trang HUỶ",
         "same": "Trang đích phải khác trang nguồn"
       },
       "onBehalf": {
@@ -769,7 +739,7 @@
     "isPercent-label": "Giảm theo phần trăm",
     "code": {
       "ADJUSTMENT_PAIR": "Dòng điều chỉnh phải chuyển CÙNG giao dịch gốc. Bảng giao dịch có phân trang nên dòng điều chỉnh của giao dịch đã chọn có thể nằm ở trang khác của bảng: hãy chọn đủ giao dịch gốc và các dòng điều chỉnh của nó (lọc bảng theo giao dịch gốc để thấy hết) rồi chuyển lại. Dòng vướng được tô đỏ.",
-      "AMOUNT_ZERO": "Số lượng điều chỉnh quá nhỏ: số tiền điều chỉnh làm tròn thành 0 đồng nên không ghi được. Hãy tăng số lượng hoặc điều chỉnh theo số tiền."
+      "RECEIVABLE_ALLOCATED": "Không huỷ được {{rows}}: khoản công nợ này đã có phiếu thu phân bổ, hãy đảo phiếu thu trước."
     },
     "folioKey": "Folio",
     "targetPage": "Chuyển đến trang",
@@ -794,13 +764,12 @@
       "total": "Tổng tiền chuyển",
       "sourceGroup": "Nguồn",
       "targetGroup": "Đích",
-      "folioLabel": "Folio {{code}} - {{room}}",
       "consequence": "Số tiền các giao dịch không đổi; số dư bill nguồn giảm và bill đích tăng đúng tổng đã chuyển; thông tin khách của bill không đi theo giao dịch.",
       "moneyFollows": "Tiền đã thu chuyển sang Folio phòng nào thì tính cho phòng đó; về sổ quỹ chung thì chưa tính cho phòng nào.",
       "tooMany": "Một lệnh chuyển tối đa {{max}} giao dịch, bạn đã chọn {{n}} (kể cả dòng điều chỉnh đi kèm).",
-      "blockedIds": "Giao dịch vướng (không chuyển được): {{ids}}. Dòng vướng được tô đỏ; cả lệnh không ghi gì.",
       "done": "Đã chuyển {{n}} giao dịch.",
-      "doneAgain": "Lệnh chuyển {{n}} giao dịch đã được xử lý ở lần gửi trước."
+      "doneAgain": "Lệnh chuyển {{n}} giao dịch đã được xử lý ở lần gửi trước.",
+      "route": "Từ {{from}} → {{to}}"
     },
     "onBehalf": {
       "title": "Thanh toán thay khách bỏ đi",
@@ -851,8 +820,6 @@
       "infoTip": "Chọn một Folio và một trang cụ thể để mở thông tin khách của bill",
       "allPages": "Tất cả trang",
       "pageN": "Trang {{page}}",
-      "printLogFailed": "Không ghi nhận được lần in, hãy thử lại.",
-      "printBlocked": "Trình duyệt đang chặn hộp thoại in; hãy cho phép hộp thoại in rồi bấm In phiếu lại.",
       "preview": "Xem trước phiếu",
       "hotel": "Khách sạn",
       "booking": "Đặt phòng",
@@ -862,11 +829,12 @@
       "page": "Trang",
       "printedAt": "In lúc",
       "groupTotal": "Tổng nhóm",
-      "serviceTotal": "Tổng tiền dịch vụ",
-      "paidTotal": "Đã thanh toán",
+      "serviceTotal": "Tiền DV",
+      "paidTotal": "Tiền thanh toán",
       "receivableTotal": "Công nợ đối tác",
-      "balance": "Còn lại",
-      "totalsGroup": "Tổng cộng"
+      "balance": "Còn nợ",
+      "totalsGroup": "Tổng cộng",
+      "printFailed": "Không tạo được tệp in, hãy thử lại."
     },
     "condition": {
       "title": "Điều kiện trả phòng",
@@ -929,6 +897,7 @@
       "QTY_INVALID": "Số lượng không hợp lệ",
       "PAGE_INVALID": "Trang không hợp lệ",
       "HOTEL_MISMATCH": "Dữ liệu không tồn tại",
+      "NO_WAREHOUSE": "Chưa có kho để trừ tồn",
       "SERVICE_INACTIVE": "Dịch vụ không dùng được",
       "ROOM_STATE": "Trạng thái phòng không cho ghi",
       "TOTAL_LIMIT": "Thành tiền vượt giới hạn",
@@ -957,7 +926,6 @@
         "price": "Giá",
         "total": "Tổng",
         "status": "Trạng thái",
-        "roomOrder": "Phòng-đơn",
         "pick": "Chọn"
       },
       "pickAria": "Chọn phòng {{room}}",
@@ -966,11 +934,11 @@
       "prev": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {{page}}/{{pages}} · {{total}} dòng",
-      "picked": "Đã chọn {{n}} dòng · tổng tạm tính {{total}} đồng · {{batches}} lô",
+      "picked": "Đã chọn {{n}} dòng · tổng tạm tính {{total}} · {{batches}} lô",
       "overLimit": "Phạm vi một đơn tối đa {{max}} dòng mỗi lô — bỏ bớt dòng hoặc chọn «Toàn khách sạn»",
       "create": "Tạo giao dịch",
       "confirmTitle": "Tạo giao dịch tiền phòng",
-      "confirmMessage": "Đã chọn {{n}} dòng, tổng tạm tính {{total}} đồng; bạn có muốn tạo không? (ngày hệ thống {{date}}, chạy {{batches}} lô)",
+      "confirmMessage": "Đã chọn {{n}} dòng, tổng tạm tính {{total}}; bạn có muốn tạo không? (ngày hệ thống {{date}}, chạy {{batches}} lô)",
       "confirmRetry": "Chạy lại {{n}} dòng chưa ghi của lô với ngày hệ thống {{date}}?",
       "nothingPicked": "Hãy chọn ít nhất một dòng hợp lệ",
       "dayStopped": "Ngày hệ thống đã đổi, lô dừng; bấm «Tiếp tục» để xác nhận ngày mới",
@@ -982,7 +950,7 @@
         "EAL_IN": "Phí Check-in sớm",
         "EAL_OUT": "Phí Check-out muộn"
       },
-      "rates": "Thuế suất {{tax}}% · Phí phục vụ {{fee}}%",
+      "rates": "Thuế suất {{tax}} · Phí phục vụ {{fee}}",
       "checkoutTimeTip": "Giờ trả dùng để tính tiền; mặc định như hộp Check-out, sửa được (không trước giờ vào, không sau giờ hiện tại).",
       "enterTime": "Nhập giờ ra",
       "allRooms": "Về danh sách mọi phòng"
@@ -992,7 +960,7 @@
       "duplicate": "Lô này đã chạy ở lần gửi trước — đây là bảng kết quả đã lưu",
       "col": {
         "result": "Kết quả",
-        "message": "Mã và thông điệp"
+        "message": "Ghi chú"
       },
       "result": {
         "0": "Chưa xử lý",
@@ -1023,11 +991,11 @@
       "removeRow": "Xoá dòng",
       "addRow": "Thêm dòng",
       "preview": "Xem trước",
-      "previewSummary": "Đã nhập {{n}} dòng · Hợp lệ {{valid}} · Chặn {{blocked}} · tổng {{total}} đồng",
+      "previewSummary": "Đã nhập {{n}} dòng · Hợp lệ {{valid}} · Chặn {{blocked}} · tổng {{total}}",
       "restart": "Nhập lô mới",
       "confirm": "Xác nhận và ghi",
       "confirmTitle": "Ghi dịch vụ theo số phòng",
-      "confirmMessage": "Ghi {{n}} dòng, tổng {{total}} đồng; bạn có muốn tạo không?",
+      "confirmMessage": "Ghi {{n}} dòng, tổng {{total}}; bạn có muốn tạo không?",
       "previewFirst": "Hãy bấm «Xem trước» và sửa hết dòng bị Chặn trước khi ghi"
     },
     "adjustAfter": {
@@ -1079,11 +1047,11 @@
       "aria": "Tóm tắt tiền của đơn",
       "orderer": "Người đặt",
       "ordererSub": "{{n}} Folio · {{k}} còn nợ",
-      "service": "Tiền dịch vụ",
+      "service": "Tiền DV",
       "byType": "Theo loại dịch vụ",
-      "paid": "Đã thanh toán",
+      "paid": "Tiền thanh toán",
       "paidSub": "Công nợ đối tác: {{debt}}",
-      "balance": "Dư nợ của đơn",
+      "balance": "Còn nợ",
       "state": {
         "due": "Khách còn nợ",
         "credit": "Khách thừa — cần hoàn",
@@ -1128,7 +1096,8 @@
     },
     "table": {
       "caption": "Giao dịch của bill đang chọn",
-      "footer": "Cộng {{n}} dòng"
+      "footer": "Cộng {{n}} dòng",
+      "footerService": "Tiền DV ({{n}} dòng)"
     },
     "ctx": {
       "writeTo": "Ghi vào",
@@ -1166,11 +1135,11 @@
         "rooms": "Phòng",
         "code": "Mã đơn",
         "phone": "Điện thoại",
-        "due": "Còn phải thu",
+        "due": "Còn nợ",
         "arrival": "Ngày nhận",
         "departure": "Ngày trả",
-        "service": "Tiền dịch vụ",
-        "paid": "Đã thu"
+        "service": "Tiền DV",
+        "paid": "Tiền thanh toán"
       },
       "tip": {
         "balance": "Tổng số dư các Folio của đơn: dương = khách còn nợ, âm = đang thừa"
@@ -1226,6 +1195,17 @@
         "compensation": "Ghi đền bù",
         "discount": "Ghi giảm giá",
         "onBehalf": "Ghi thanh toán thay"
+      },
+      "verb": {
+        "payment": {
+          "0": "Thu",
+          "1": "Đặt cọc",
+          "2": "Hoàn",
+          "3": "Ghi công nợ"
+        },
+        "onBehalf": "Thanh toán thay",
+        "compensation": "Đền bù",
+        "discount": "Giảm giá"
       }
     },
     "split": {

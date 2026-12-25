@@ -11,7 +11,7 @@ import type { SimpleTableRowTone } from '@ui/simple-table';
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { FolioContextKind, FolioPostContextDTO, FolioPostResultDTO } from './folio.model';
 import { FolioService } from './folio.service';
-import { blockedMessageKey, fieldKey, fingerprintOf, folioMoney, folioSegments, mustStop, outcomeKind } from './folio.util';
+import { blockedNote, fieldKey, fingerprintOf, folioMoney, folioSegments, mustStop, outcomeKind, typedAmountText } from './folio.util';
 import { debtBills, isBlockedRow } from './folio.dot2.util';
 import type { FolioBillChoice } from './write-frame/folio-auto-bill.component';
 import { IntentSend, dupIsSame, newFolioIntent, sendWithIntent } from './folio.intent';
@@ -128,6 +128,9 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
     });
   }
 
+  /** Tên đọc được của một giao dịch vướng (hộp Huỷ / Chuyển biết các dòng đã chọn); hộp không có bảng giao dịch ⇒ null. Dùng cho câu báo vướng — Id giao dịch KHÔNG lên chữ chính (dev 2026-12-24, S1c). */
+  protected txLabelOf(_id: number): string | null { return null; }
+
   /** Móc: ngữ cảnh MỚI sau một lệnh vừa về; `rejected` = lệnh bị từ chối (ERR-STATE / ERR-DAY). Hộp nào tính sẵn theo số dư thì ghi đè. */
   protected onContextReloaded(rejected: boolean): void {}
 
@@ -189,8 +192,10 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
         this.data.onChanged?.();
         this.reloadContext(reloadKind.kind, reloadKind.paymentKind, true);
       }
-      const known = blockedMessageKey(sent.outcome.code);
-      this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' ? 'warn' : 'error', text: known ? this.translate.instant(known) : sent.outcome.message || this.translate.instant('folio.saveFailed') };
+      // Câu báo vướng: mọi khối CÙNG loại có câu riêng ⇒ câu của FE kèm TÊN các dòng; khối LẪN loại hoặc loại mang số tiền (công nợ âm) ⇒ mỗi dòng giữ câu máy chủ của chính nó,
+      // «Giao dịch 48210» đổi thành tên dòng (không Id trên chữ chính — dev 2026-12-24, S1c; review độc lập R3a / R3b).
+      const text = blockedNote(sent.outcome.code, sent.outcome.message ?? '', this.blockedIds, (id) => this.txLabelOf(id), (key, params) => this.translate.instant(key, params)) || this.translate.instant('folio.saveFailed');
+      this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' ? 'warn' : 'error', text };
       return null;
     } catch {
       return null;   // lỗi mạng / HTTP: interceptor đã báo; giữ giá trị + mã chờ để bấm lại
@@ -246,8 +251,27 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
 
   /** Một mẫu xác nhận cho mọi hộp ghi: «việc · số tiền · ghi vào …, Trang n», nút xác nhận gọi đúng tên việc; `extra` = các dòng riêng của hộp. */
   protected confirmWrite(action: string, what: string, total: string, path: readonly string[], page: number | null, extra: readonly string[] = [], options: Partial<ConfirmationDialogData> = {}): Promise<boolean> {
-    const target = (page === null ? path : path.slice(0, -1)).join(' › ');
-    const line = this.translate.instant('folio.post.confirmLine', { service: what, total, target, page });
+    const line = this.translate.instant('folio.post.confirmLine', { service: what, total, target: this.targetText(path, page), page });
+    return this.confirmLines(action, line, extra, options);
+  }
+
+  /**
+   * Mẫu xác nhận của hộp THU CHI (Thanh toán · Đặt cọc · Hoàn tiền · Công nợ · Thanh toán thay): «Thu 500.000 · Tiền mặt · ghi vào P.103 › Folio 10, Trang 2» — ĐỘNG TỪ theo loại + SỐ NGƯỜI GÕ (dương);
+   * dấu âm / dương chỉ nằm ở sổ giao dịch, KHÔNG hiện ở câu hỏi (dev 2026-12-24, D1a). Dùng cả cho Đền bù · Giảm giá (Q1): `method` là nơi nói đối tượng (phòng · dịch vụ); `amount` là chuỗi
+   * khi số đã dựng sẵn (giảm theo phần trăm: «10%»).
+   */
+  protected confirmPayment(action: string, verb: string, amount: number | string | null, method: string, path: readonly string[], page: number | null, extra: readonly string[] = [], options: Partial<ConfirmationDialogData> = {}): Promise<boolean> {
+    const line = this.translate.instant('folio.post.confirmPayLine', { verb, amount: typeof amount === 'string' ? amount : typedAmountText(amount), method, target: this.targetText(path, page), page });
+    return this.confirmLines(action, line, extra, options);
+  }
+
+  /** «Ghi vào» của câu xác nhận: đường dẫn nơi ghi; có số trang thì bỏ đoạn «Trang n» cuối đường dẫn (câu đã nói trang riêng). */
+  private targetText(path: readonly string[], page: number | null): string {
+    return (page === null ? path : path.slice(0, -1)).join(' › ');
+  }
+
+  /** Hộp xác nhận chung: tiêu đề + nút theo tên việc, thân = dòng chính + các dòng riêng của hộp. */
+  private confirmLines(action: string, line: string, extra: readonly string[], options: Partial<ConfirmationDialogData>): Promise<boolean> {
     return this.askConfirm({
       title: this.translate.instant('folio.write.confirmTitle', { action }), message: [line, ...extra].join('\n'),
       icon: 'help_outline', variant: 'primary', okLabel: action, cancelLabel: this.translate.instant('folio.back'), focusOk: true, ...options,   // UI-08-03-10: Enter, Enter là ghi

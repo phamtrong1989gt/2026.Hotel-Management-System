@@ -22,13 +22,13 @@
 
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_note</mat-icon><span>{{ 'folio.adjustAfter.linesGroup' | translate }}</span></h3>
-        <g-simple-table [columns]="lineColumns" [rows]="lines" caption="folio.adjustAfter.linesGroup" dense>
+        <g-simple-table [columns]="lineColumns" [rows]="lines" [trackBy]="trackLine" caption="folio.adjustAfter.linesGroup" dense>
           <ng-template gSimpleCell="kind" let-line>{{ ('folio.adjustAfter.kind.' + line.kind) | translate }}</ng-template>
           <ng-template gSimpleCell="source" let-line>
             @if (line.kind === 'add') {
               <ct-select-for-storage plain class="input-sm" [dataSource]="revenueOptions" valueField="id" nameField="name" [isNumber]="true" [ngModel]="line.serviceId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'serviceId', $event)" [label]="'folio.adjustAfter.col.source' | translate" />
             } @else {
-              {{ line.rootId }} · {{ rowOf(line.rootId)?.serviceName ?? '' }} ({{ money(rowOf(line.rootId)?.total ?? 0) }})
+              {{ rootLabel(line.rootId) }}
             }
           </ng-template>
           <ng-template gSimpleCell="input" let-line>
@@ -54,12 +54,12 @@
               } @else { — }
             }
           </ng-template>
-          <ng-template gSimpleCell="totalFirstTax" let-i="index">@let calc = preview?.lines?.[i]; {{ calc ? money(calc.totalFirstTax) : '—' }}</ng-template>
-          <ng-template gSimpleCell="totalService" let-i="index">@let calc = preview?.lines?.[i]; {{ calc ? money(calc.totalService) : '—' }}</ng-template>
-          <ng-template gSimpleCell="taxRate" let-i="index">@let calc = preview?.lines?.[i]; {{ calc && calc.taxRate !== undefined ? rate(calc.taxRate) : '—' }}</ng-template>
-          <ng-template gSimpleCell="totalTax" let-i="index">@let calc = preview?.lines?.[i]; {{ calc ? money(calc.totalTax) : '—' }}</ng-template>
-          <ng-template gSimpleCell="total" let-i="index">@let calc = preview?.lines?.[i]; <span class="g-text--strong">{{ calc ? money(calc.total) : '—' }}</span></ng-template>
-          <ng-template gSimpleCell="remove" let-i="index"><g-button type="text" size="sm" icon="delete" color="danger" [iconOnly]="true" [ariaLabel]="'folio.adjustAfter.removeLine' | translate" (click)="removeLine(i)" /></ng-template>
+          <ng-template gSimpleCell="totalFirstTax" let-line>@let calc = calcOf(line); {{ calc ? money(calc.totalFirstTax) : '—' }}</ng-template>
+          <ng-template gSimpleCell="totalService" let-line>@let calc = calcOf(line); {{ calc ? money(calc.totalService) : '—' }}</ng-template>
+          <ng-template gSimpleCell="taxRate" let-line>@let calc = calcOf(line); {{ calc && calc.taxRate !== undefined ? rate(calc.taxRate) : '—' }}</ng-template>
+          <ng-template gSimpleCell="totalTax" let-line>@let calc = calcOf(line); {{ calc ? money(calc.totalTax) : '—' }}</ng-template>
+          <ng-template gSimpleCell="total" let-line>@let calc = calcOf(line); <span class="g-text--strong">{{ calc ? money(calc.total) : '—' }}</span></ng-template>
+          <ng-template gSimpleCell="remove" let-line><g-button type="text" size="sm" icon="delete" color="danger" [iconOnly]="true" [ariaLabel]="'folio.adjustAfter.removeLine' | translate" (click)="removeLine(line)" /></ng-template>
         </g-simple-table>
         <div class="g-cluster">
           <g-button type="outlined" size="sm" icon="add" (click)="addLine()">{{ 'folio.adjustAfter.addLine' | translate }}</g-button>

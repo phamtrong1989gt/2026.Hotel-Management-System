@@ -13,7 +13,7 @@ import { amountQueryFromDiscount } from '../folio.amount.util';
 import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, folioMoney, folioRoomName, moneyValueOf, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, postPageOf, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, discountTypedText, folioRoomName, moneyValueOf, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, postPageOf, readMoney, roomIdOf } from '../folio.util';
 import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
 import { FolioBalanceStripComponent } from '../write-frame/folio-balance-strip.component';
 
@@ -184,9 +184,9 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
   /** Hỏi «Ghi giảm giá?» (việc · dịch vụ · số tiền · nơi ghi, tông cảnh báo) rồi gửi lệnh theo ý định. */
   private async save(): Promise<any> {
     const action = this.translate.instant('folio.write.action.discount');
-    const amount = this.isPercent ? null : numOrNull(this.form.get('amount')!.value);
-    const total = this.previewTotal() ?? (amount === null ? null : -amount);
-    const ok = await this.confirmWrite(action, `${action} · ${this.selected?.name ?? ''}`, total === null ? '—' : folioMoney(total), this.targetPath, this.form.get('page')!.value, [], { variant: 'warn' });
+    // Câu hỏi nói SỐ NGƯỜI GÕ (dương) + động từ «Giảm giá» như hộp ghi tiền (D1a, dev 2026-12-24 Q1); dấu âm của sổ chỉ nằm ở sổ giao dịch.
+    const amountText = discountTypedText(this.isPercent, numOrNull(this.form.get('amount')!.value), numOrNull(this.form.get('percent')!.value), this.previewTotal());
+    const ok = await this.confirmPayment(action, this.translate.instant('folio.write.verb.discount'), amountText, this.selected?.name ?? '', this.targetPath, this.form.get('page')!.value, [], { variant: 'warn' });
     if (!ok || this.destroyed) return null;
     const draft = buildDiscountPayload(this.form.getRawValue(), this.reservationId, this.expectedDate, '');
     return this.submit(draft, (requestId) => this.service.postDiscount({ ...draft, requestId }), { kind: 'discount', paymentKind: null });

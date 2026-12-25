@@ -15,11 +15,11 @@ import { stampToDate, toStamp } from '../../reservation/reservation.form.util';
 import { FOLIO_TEXT_MAX, FolioBatchResultDTO, FolioBatchRowDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { fieldKey, fingerprintOf, folioMoney, mustStop, postPageOf } from '../folio.util';
+import { fieldKey, fingerprintOf, folioMoney, folioRate, mustStop, postPageOf } from '../folio.util';
 import { sendWithIntent } from '../folio.intent';
 import {
-  BatchView, RoomChargePick, batchRowTone, batchView, buildRoomChargePayload, canPickRoomCharge, checkoutTimeFor, pickLines, pickOverLimit, pickSummary, picksFromSelection,
-  roomChargeTimeIssue, roomChargeTimeRoom, togglePick,
+  BatchView, RoomChargePick, batchRoomText, batchRowTone, batchView, buildRoomChargePayload, canPickRoomCharge, checkoutTimeFor, folioWhereText, pickLines, pickOverLimit, pickSummary, picksFromSelection,
+  roomChargeTimeIssue, roomChargeTimeRoom, roomCodeIndex, togglePick,
 } from '../folio.dot3.util';
 
 export interface FolioRoomChargeData extends FolioWriteData {
@@ -34,7 +34,7 @@ export interface FolioRoomChargeData extends FolioWriteData {
   templateUrl: './folio-room-charge-dialog.component.html',
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
   // Công tắc trong dòng bảng gọn: bỏ vùng chạm 48px, nếu không dòng thấp làm thân hộp cuộn thừa.
-  styles: ':host { --mat-slide-toggle-touch-target-display: none; }',
+  styleUrl: './folio-room-charge-dialog.component.scss',
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -54,10 +54,15 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   result: FolioBatchResultDTO | null = null;
   view: BatchView = batchView(null);
   readonly noRows: FolioBatchRowDTO[] = [];
+  /** Số phòng của từng phòng-đơn đã thấy ở các lần xem trước (cột «Phòng» của bảng kết quả, cột «Folio» của bảng xem trước) — giữ qua các trang. */
+  private readonly roomCodes = new Map<number, string | null>();
+  /** Khoá theo dõi dòng: phòng-đơn (công tắc chọn dòng đi theo phòng, không theo chỉ số khi đổi trang 50 / đổi lọc). */
+  readonly trackRoom = (_index: number, row: FolioRoomChargeRowDTO): number => row.reservationRoomId;
+  readonly trackBatchRow = (_index: number, row: FolioBatchRowDTO): string => `${row.batchNo}|${row.itemNo}`;
   previewColumns: SimpleTableColumn<FolioRoomChargeRowDTO>[] = [
     { key: 'pick', label: 'folio.roomCharge.col.pick', hideLabel: true, width: '5rem' },
     { key: 'roomCode', label: 'folio.roomCharge.col.room' },
-    { key: 'folio', label: 'folio.roomCharge.col.folio', value: (row) => (row.folioReservationRoomId ? row.folioReservationRoomId : 'MAIN') },
+    { key: 'folio', label: 'folio.roomCharge.col.folio', value: (row) => folioWhereText(row.folioReservationRoomId, this.roomCodes, (key, params) => this.translate.instant(key, params)) },
     { key: 'inOut', label: 'folio.roomCharge.col.inOut' },
     { key: 'price', label: 'folio.roomCharge.col.price', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'totalFirstTax', label: 'folio.col.totalFirstTax', type: 'number', format: (v) => folioMoney(v as number) },
@@ -67,7 +72,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
     { key: 'status', label: 'folio.roomCharge.col.status' },
   ];
   readonly resultColumns: SimpleTableColumn<FolioBatchRowDTO>[] = [
-    { key: 'reservationRoomId', label: 'folio.roomCharge.col.roomOrder' },
+    { key: 'roomCode', label: 'folio.roomCharge.col.room', value: (row) => batchRoomText(row, this.roomCodes) },
     { key: 'total', label: 'folio.roomCharge.col.total', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'result', label: 'folio.batch.col.result' },
     { key: 'message', label: 'folio.batch.col.message' },
@@ -160,6 +165,9 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   /** Đơn của lần tính; `null` = cả khách sạn (R-08-06-3). */
   private get scopeId(): number | null { return this.data.hotelWide ? null : this.reservationId; }
 
+  /** Thuế suất / phí phục vụ kiểu Việt «8,5%» (bộ định dạng có sẵn của Folio, không viết hàm mới). */
+  rate(value: number | null | undefined): string { return folioRate(value ?? 0); }
+
   /** Tiêu đề theo biến thể (R-08-06-21; máy chủ trả). */
   get titleText(): string { return this.preview?.title || this.translate.instant('folio.roomCharge.title'); }
 
@@ -245,6 +253,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
             if (roomId !== null) { this.loadPreview(selectAll); return; }
           }
           this.preview = dto;
+          roomCodeIndex(dto, this.roomCodes);
           this.previewState = 'ready';
           this.topNote = null;
           if (selectAll) this.picks = picksFromSelection(dto.selection);

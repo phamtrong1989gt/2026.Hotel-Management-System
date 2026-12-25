@@ -10,7 +10,6 @@
 ##
 ## Atomic API scopes (TX-05 ghi · TX-07 huỷ; khoá chia sẻ TimeSystem → Reservation → Shift → giao dịch gốc; ReadCommitted):
 ##   PostService       → [tra RequestId] → kiểm đầu vào → TX-05 { khoá TimeSystem S → so ExpectedDate → khoá Reservation S → RequireSameHotel → kiểm dịch vụ / Folio / trang / phòng → MỘT hàm tính thuế phí → INSERT Transaction (+ TransactionItem) → nhật ký PostService → CommandRequest }
-##   AdjustPartial     → TX-05 { … khoá giao dịch gốc X theo Id tăng dần → số lượng còn lại → INSERT dòng điều chỉnh (Quantity ÂM, ReferentType Edit) → nhật ký → CommandRequest }
 ##   PostCompensation  → TX-05 { … khoá Reservation X (đổi số dư đang kiểm trần) → CF-29 → trần theo bill → INSERT }
 ##   PostDiscount      → TX-05 { … khoá Reservation X khi kiểu phần trăm → cơ sở → INSERT }
 ##   PostPayment       → TX-05 { … khoá Reservation X khi Refund / Receivable → khoá Shift S của người ghi (tiền mặt) → trần theo bill → INSERT (ShiftId = ca MỞ của người ghi) }
@@ -35,7 +34,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN
   dbSchema: dbo
   dbTable: Transaction
-  description: "Folio / sổ giao dịch của đơn (MOD-08 · F-08-01, 02, 03, 04, 10, ĐỢT 1 — A-110; K13 PostService · K15 PostPayment · K16 CancelTransaction): xem Folio / bill / giao dịch của một đơn, ghi dịch vụ và bán sản phẩm, điều chỉnh một phần, đền bù, giảm giá toàn đơn, thanh toán · đặt cọc · hoàn tiền · công nợ đối tác, huỷ giao dịch (ghi giao dịch đảo dấu), thông tin khách của bill, cấu hình số trang Folio. Sổ cái CHỈ GHI THÊM."
+  description: "Folio / sổ giao dịch của đơn (MOD-08 · F-08-01, 02, 03, 04, 10, ĐỢT 1 — A-110; K13 PostService · K15 PostPayment · K16 CancelTransaction): xem Folio / bill / giao dịch của một đơn, ghi dịch vụ và bán sản phẩm, điều chỉnh một phần (ĐÃ BỎ 2026-12-23, Folio #55 / #68), đền bù, giảm giá toàn đơn, thanh toán · đặt cọc · hoàn tiền · công nợ đối tác, huỷ giao dịch (ghi giao dịch đảo dấu), thông tin khách của bill, cấu hình số trang Folio. Sổ cái CHỈ GHI THÊM."
 
 rootFeatures:
   - getById

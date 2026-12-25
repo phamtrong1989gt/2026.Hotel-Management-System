@@ -446,7 +446,7 @@ public partial class FolioService
         if (root.Quantity <= 0)
             return "chỉ giao dịch doanh thu có số lượng dương";
         if (!IsFolioClosed(ctx, root.FolioReservationRoomId, bills) && root.DateSystem.Date >= date.Date)
-            return "giao dịch của Folio chưa đóng sổ và mang ngày hệ thống hiện tại, hãy dùng Điều chỉnh một phần hoặc Huỷ giao dịch";
+            return "giao dịch của Folio chưa đóng sổ và mang ngày hệ thống hiện tại, hãy Huỷ giao dịch rồi ghi mới";
         return null;
     }
 

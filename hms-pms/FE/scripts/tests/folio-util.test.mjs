@@ -10,7 +10,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
@@ -156,14 +156,25 @@ test('Nút ghi khoá khi Folio đã đóng sổ, chưa chọn Folio hoặc thi�
   assert.equal(u.selectionAction({ isClosed: true }, 3, true).reasonKey, 'folio.lock.closed');
 });
 
-test('Kiểu điều chỉnh theo dòng chọn (D5): BillType 0 một dòng = Số lượng + %, Số tiền; BillType 1 = Sản phẩm; nhiều dòng = %, Số tiền; lẫn loại / không phải doanh thu = rỗng', () => {
-  assert.deepEqual(u.adjustModesFor([tx()]), ['quantity', 'percent', 'amount']);
-  assert.deepEqual(u.adjustModesFor([tx({ billType: 1 })]), ['products']);
-  assert.deepEqual(u.adjustModesFor([tx({ id: 1 }), tx({ id: 2 })]), ['percent', 'amount']);
-  assert.deepEqual(u.adjustModesFor([tx({ id: 1 }), tx({ id: 2, billType: 1 })]), []);
-  assert.deepEqual(u.adjustModesFor([tx({ nature: 1 })]), []);
-  assert.deepEqual(u.adjustModesFor([tx({ isCancelled: true })]), []);
-  assert.deepEqual(u.adjustModesFor([]), []);
+test('Huỷ giao dịch trên Folio đóng sổ chỉ mở khi MỌI dòng đã chọn được máy chủ đánh dấu huỷ được lúc đóng sổ (phí huỷ — R-08-01-18 b, R-08-04-8)', () => {
+  const fee = { canCancelWhenClosed: true };
+  const other = { canCancelWhenClosed: false };
+  assert.equal(u.cancelAction({ isClosed: true }, [fee], 1, true).enabled, true);
+  assert.equal(u.cancelAction({ isClosed: true }, [fee, fee], 2, true).enabled, true);
+  assert.deepEqual(u.cancelAction({ isClosed: true }, [fee, other], 2, true), { enabled: false, reasonKey: 'folio.lock.closed' });
+  assert.equal(u.cancelAction({ isClosed: true }, [{}], 1, true).reasonKey, 'folio.lock.closed');
+  assert.equal(u.cancelAction({ isClosed: true }, [fee], 2, true).reasonKey, 'folio.lock.closed', 'còn dòng đã chọn không nằm trong bảng ⇒ không mở');
+  assert.equal(u.cancelAction({ isClosed: true }, [], 0, true).reasonKey, 'folio.lock.closed');
+  assert.equal(u.cancelAction({ isClosed: true }, [fee], 1, false).reasonKey, 'folio.lock.noRole');
+  assert.equal(u.cancelAction(null, [fee], 1, true).reasonKey, 'folio.lock.noFolio');
+  assert.equal(u.cancelAction({ isClosed: false }, [other], 1, true).enabled, true);
+  assert.equal(u.cancelAction({ isClosed: false }, [], 0, true).reasonKey, 'folio.lock.noSelection');
+});
+
+test('«Điều chỉnh một phần» đã gỡ (dev 2026-12-08, decisions #55): FE không còn hàm chọn kiểu / dựng thân lệnh; kiểu điều chỉnh còn dùng cho «Điều chỉnh sau Check-out»', () => {
+  assert.equal(u.adjustableRows, undefined);
+  assert.equal(u.adjustModesFor, undefined);
+  assert.equal(u.buildAdjustPayload, undefined);
   assert.deepEqual([...m.FOLIO_ADJUST_MODES], ['quantity', 'products', 'percent', 'amount']);
 });
 
@@ -232,7 +243,6 @@ const KEYS = {
   payment: ['reservationId', 'kind', 'serviceId', 'folioReservationRoomId', 'page', 'amount', 'paymentRef', 'note', 'confirmDuplicateRef', 'expectedDate', 'requestId', 'payFor', 'payForRoomId'],
   compensation: ['reservationId', 'useReservationRoomId', 'folioReservationRoomId', 'page', 'amount', 'reason', 'expectedDate', 'requestId'],
   discount: ['reservationId', 'serviceId', 'useReservationRoomId', 'folioReservationRoomId', 'page', 'isPercent', 'amount', 'percent', 'reason', 'expectedDate', 'requestId'],
-  adjust: ['reservationId', 'transactionIds', 'mode', 'quantity', 'percent', 'amount', 'products', 'reason', 'expectedDate', 'requestId'],
   cancel: ['reservationId', 'transactionIds', 'reason', 'realCash', 'expectedDate', 'requestId'],
   pageInfo: ['reservationId', 'folioReservationRoomId', 'page', 'receiverName', 'receiverAddress', 'receiverTaxCode', 'receiverPhone', 'receiverEmail', 'note', 'expectedUpdatedDate', 'requestId'],
   setting: ['maxPage', 'maxQuantity', 'allowManualHourPrice', 'expectedUpdatedDate', 'requestId'],
@@ -244,7 +254,6 @@ test('Thân lệnh LUÔN đủ trường dù ô trống (lessons #13) — tên k
   assert.deepEqual(keysOf(u.buildPaymentPayload({}, 9, 0, false, null, '')), [...KEYS.payment].sort());
   assert.deepEqual(keysOf(u.buildCompensationPayload({}, 9, null, '')), [...KEYS.compensation].sort());
   assert.deepEqual(keysOf(u.buildDiscountPayload({}, 9, null, '')), [...KEYS.discount].sort());
-  assert.deepEqual(keysOf(u.buildAdjustPayload({}, 9, [1], [], null, '')), [...KEYS.adjust].sort());
   assert.deepEqual(keysOf(u.buildCancelPayload(9, [tx()], {}, null, null, '')), [...KEYS.cancel].sort());
   assert.deepEqual(keysOf(u.buildPageInfoPayload({}, 9, null, 1, null, '')), [...KEYS.pageInfo].sort());
   assert.deepEqual(keysOf(u.buildSettingPayload({ maxPage: 6, maxQuantity: 100, allowManualHourPrice: false }, null, '')), [...KEYS.setting].sort());
@@ -261,16 +270,6 @@ test('Giảm giá: chỉ giá trị của KIỂU đang chọn được gửi (R-
   assert.equal(u.buildDiscountPayload({}, 9, 'd', 'r').isPercent, null);
 });
 
-test('Điều chỉnh: chỉ giá trị của KIỂU đang chọn được gửi; kiểu Sản phẩm gửi các dòng > 0 (lessons #20)', () => {
-  const lines = [{ productId: 1, quantity: 2, price: 5 }, { productId: 2, quantity: 0, price: 7 }, { productId: 3, quantity: null, price: 7 }];
-  const q = u.buildAdjustPayload({ mode: 'quantity', quantity: 1, percent: 10, amount: 500, reason: ' lý do ' }, 9, [4], lines, 'd', 'r');
-  assert.deepEqual([q.quantity, q.percent, q.amount, q.products, q.reason], [1, null, null, null, 'lý do']);
-  const pr = u.buildAdjustPayload({ mode: 'products', quantity: 1, percent: 10, amount: 500 }, 9, [4], lines, 'd', 'r');
-  assert.deepEqual(pr.products, [{ productId: 1, quantity: 2, price: 5 }]);
-  assert.deepEqual([pr.quantity, pr.percent, pr.amount], [null, null, null]);
-  assert.equal(u.buildAdjustPayload({ mode: 'bogus' }, 9, [4], [], 'd', 'r').mode, null);
-});
-
 test('Huỷ: cờ tiền mặt thật chỉ cho dòng tiền mặt của ca đã chốt, mặc định Có, Không chỉ khi người dùng chọn; không có dòng thuộc diện ⇒ mảng rỗng', () => {
   const rows = [tx({ id: 1 }), tx({ id: 2, isCash: true, shiftId: 5, sourceShiftClosed: true }), tx({ id: 3, isCash: true, shiftId: 6, sourceShiftClosed: true }), tx({ id: 4, isCash: true, shiftId: 7, sourceShiftClosed: false })];
   const p = u.buildCancelPayload(9, rows, { 3: false, 4: false }, '  nhầm  ', '2026-11-30', 'r');
@@ -284,8 +283,6 @@ test('Điều chỉnh theo sản phẩm: dòng trùng ProductId được GỘP t
   const merged = u.productLines([{ productId: 1, quantity: 1.1, price: 5 }, { productId: 2, quantity: 0, price: 7 }, { productId: 1, quantity: 0.2, price: 9 }, { productId: 3, quantity: 2, price: null }]);
   assert.deepEqual(merged, [{ productId: 1, quantity: 1.3, price: 5 }, { productId: 3, quantity: 2, price: null }]);
   assert.equal(new Set(merged.map((l) => l.productId)).size, merged.length);
-  const p = u.buildAdjustPayload({ mode: 'products' }, 9, [4], [{ productId: 1, quantity: 1, price: 5 }, { productId: 1, quantity: 1, price: 5 }], 'd', 'r');
-  assert.deepEqual(p.products, [{ productId: 1, quantity: 2, price: 5 }]);
   assert.deepEqual(u.mergeItemsByProduct([{ productId: 1, productName: 'A', quantity: 2, price: 5 }, { productId: 1, productName: 'A', quantity: 1.5, price: 5 }, { productId: 2, productName: 'B', quantity: 1, price: 3 }]),
     [{ productId: 1, name: 'A', original: 3.5, price: 5, remaining: 3.5 }, { productId: 2, name: 'B', original: 1, price: 3, remaining: 1 }]);
   // số lượng CÒN LẠI do máy chủ trả (đã trừ lần điều chỉnh trước) thắng số gốc; lấy giá trị của dòng đầu, KHÔNG cộng dồn
@@ -294,13 +291,18 @@ test('Điều chỉnh theo sản phẩm: dòng trùng ProductId được GỘP t
   assert.equal(u.mergeItemsByProduct([{ productId: 1, productName: 'A', quantity: 2, price: 5, remainingQuantity: 0 }])[0].remaining, 0);   // còn lại 0 KHÔNG bị coi là «thiếu»
 });
 
-test('Mã chặn AMOUNT_ZERO có câu giải thích riêng; mã khác dùng thông điệp máy chủ', () => {
-  assert.equal(m.FOLIO_CODES.AmountZero, 'AMOUNT_ZERO');
-  assert.equal(u.blockedMessageKey('AMOUNT_ZERO'), 'folio.code.AMOUNT_ZERO');
+test('Mã chặn có câu giải thích riêng (ADJUSTMENT_PAIR, hai mã công nợ khi huỷ); mã khác dùng thông điệp máy chủ', () => {
+  // dev 2026-12-24 (S11 · S1c): AMOUNT_ZERO của «Điều chỉnh một phần» đã bỏ; hai mã công nợ đối tác của huỷ Receivable được FE dịch ra câu có TÊN dòng.
+  assert.equal(m.FOLIO_CODES.AmountZero, undefined, 'mã AMOUNT_ZERO không còn ở FE');
+  assert.equal(u.blockedMessageKey('AMOUNT_ZERO'), null);
+  assert.equal(m.FOLIO_CODES.DebtNegativeAfterCancel, 'DEBT_NEGATIVE_AFTER_CANCEL');
+  assert.equal(m.FOLIO_CODES.ReceivableAllocated, 'RECEIVABLE_ALLOCATED');
+  assert.equal(u.blockedMessageKey('DEBT_NEGATIVE_AFTER_CANCEL'), null, 'công nợ âm: câu máy chủ mang SỐ TIỀN từng dòng — không có câu cố định ở FE (review 2026-12-24, R3a)');
+  assert.equal(u.blockedMessageKey('RECEIVABLE_ALLOCATED'), 'folio.code.RECEIVABLE_ALLOCATED');
   assert.equal(u.blockedMessageKey('ADJUST_EXCEEDS'), null);
   assert.equal(m.FOLIO_CODES.AdjustmentPair, 'ADJUSTMENT_PAIR');
   assert.equal(u.blockedMessageKey('ADJUSTMENT_PAIR'), 'folio.code.ADJUSTMENT_PAIR', 'dòng điều chỉnh ở trang khác của bảng: câu giải thích riêng (review đợt 2)');
-  assert.equal(u.outcomeKind(false, 'AMOUNT_ZERO', ''), 'blocked');
+  assert.equal(u.outcomeKind(false, 'DEBT_NEGATIVE_AFTER_CANCEL', ''), 'blocked');
 });
 
 test('Dịch vụ theo sản phẩm: bỏ số lượng / giá, gửi bảng sản phẩm; lý do sửa giá chỉ khi giá khác niêm yết', () => {
@@ -505,8 +507,11 @@ test('vòng 4 R4-4 / R4-8 / R4-9 / R4-1: helper tiền MỘT chỗ (lõi formatM
   assert.equal(u.folioRate(null), '—');
   assert.equal(u.folioRoomName({ code: 'F10', roomCode: '103' }, 'Chưa gán'), 'F10 · 103');
   assert.equal(u.folioRoomName({ code: 'F10', roomCode: null }, 'Chưa gán'), 'F10 · Chưa gán');
-  assert.equal(u.folioOptionName({ folioKey: 0, code: 'X', roomCode: null }, 'Chưa gán'), 'MAIN');
-  assert.equal(u.folioOptionName({ folioKey: 7, code: 'F7' }, 'Chưa gán'), 'F7 · Chưa gán');
+  // dev 2026-12-24 (S1b): Folio đích đọc như thẻ Folio — không «MAIN», không «F7 · …» đảo thứ tự.
+  const tr = (key, p) => ({ 'folio.card.main': 'Sổ quỹ chung', 'folio.card.room': `P.${p?.room}`, 'folio.card.noRoom': 'Chưa gán phòng', 'folio.main.folio': `Folio ${p?.code}` })[key];
+  assert.equal(u.folioTargetName({ folioKey: 0, code: 'MAIN', roomCode: null }, tr), 'Sổ quỹ chung');
+  assert.equal(u.folioTargetName({ folioKey: 12, code: '12', roomCode: '105' }, tr), 'P.105 · Folio 12');
+  assert.equal(u.folioTargetName({ folioKey: 7, code: '7', roomCode: null }, tr), 'Chưa gán phòng · Folio 7');
   // Cột «Phòng» của giao dịch: chỉ cấp cả đơn mới để trống; phòng chưa gán số vẫn phải hiện là có phòng.
   assert.equal(u.txRoomText({ roomCode: '103', useReservationRoomId: 10 }, 'Chưa gán'), '103');
   assert.equal(u.txRoomText({ roomCode: null, useReservationRoomId: 10 }, 'Chưa gán'), 'Chưa gán');
@@ -749,4 +754,34 @@ test('tách tiền phòng khỏi nút loại: loại chứa ROOM_DAY / ROOM_HOUR
   const out = u.splitRoomType(list, elsewhere, u.serviceTypesOf(list));
   assert.deepEqual([out.types.map((t) => t.id), out.manual.map((s) => s.id)], [[13], [1]]);
   assert.deepEqual(u.splitRoomType(list, [], u.serviceTypesOf(list)).types.map((t) => t.id), [11, 13], 'chưa gán dịch vụ tiền phòng ⇒ giữ mọi nút loại');
+});
+
+test('chân bảng «Tiền DV (n dòng)» chỉ cộng dòng DỊCH VỤ; ô «Phí» / «Thuế» chỉ có phần trăm, dòng thanh toán hiện dấu trống (dev 2026-12-25)', () => {
+  // Folio 503 lúc dev chụp: 350.000 + 1.500.000 dịch vụ, đã thu 1.850.000 ⇒ bill cân. Cộng lẫn thì «Tổng» ra 0 đứng cạnh 137.037 thuế.
+  const rows = [
+    tx({ id: 19, nature: 0, total: 350_000, totalDiscount: 0, totalTax: 25_926, totalService: 0, taxRate: 8, serviceRate: 0 }),
+    tx({ id: 28, nature: 1, total: -1_850_000, totalDiscount: 0, totalTax: 0, totalService: 0, taxRate: 0, serviceRate: 0 }),
+    tx({ id: 24, nature: 0, total: 1_500_000, totalDiscount: 100_000, totalTax: 111_111, totalService: 0, taxRate: 8, serviceRate: 5 }),
+  ];
+  assert.deepEqual(u.txServiceFooter(rows), { count: 2, discount: 100_000, total: 1_850_000 }, 'không cộng dòng thanh toán: tổng là tiền dịch vụ, không phải số dư 0');
+  assert.deepEqual(Object.keys(u.txServiceFooter(rows)).sort(), ['count', 'discount', 'total'], 'không còn tổng tiền thuế / phí');
+  assert.deepEqual(u.txServiceFooter([rows[1]]), { count: 0, discount: 0, total: 0 }, 'chỉ có dòng thanh toán ⇒ 0 dòng dịch vụ');
+  assert.deepEqual(u.txServiceFooter([]), { count: 0, discount: 0, total: 0 });
+  // giảm giá toàn đơn là dòng dịch vụ mang số âm ⇒ có trong «Tiền DV» (cùng cách tính với dải đầu Folio)
+  assert.deepEqual(u.txServiceFooter([rows[0], tx({ id: 30, nature: 0, total: -50_000, totalDiscount: 0, isDiscountTrans: true })]), { count: 2, discount: 0, total: 300_000 });
+  assert.equal(u.isServiceTx(rows[0]), true);
+  assert.equal(u.isServiceTx(rows[1]), false);
+  assert.equal(u.txRate(rows[2], rows[2].serviceRate), 5);
+  assert.equal(u.txRate(rows[2], rows[2].taxRate), 8);
+  assert.equal(u.txRate(rows[0], rows[0].serviceRate), 0, 'dịch vụ không có phí ⇒ 0 (hiện «0%»), không phải ô trống');
+  assert.equal(u.txRate(rows[1], rows[1].taxRate), null, 'dòng thanh toán ⇒ ô trống');
+  assert.equal(u.txRate(rows[0], undefined), null);
+  assert.equal(u.txRate(rows[0], Number.NaN), null);
+  assert.equal(u.txRateText(rows[2], 8.5), '8,5%');
+  assert.equal(u.txRateText(rows[2], rows[2].taxRate), '8%');
+  assert.equal(u.txRateText(rows[0], rows[0].serviceRate), '0%', 'tỷ lệ 0 hiện «0%», không phải dấu trống');
+  assert.equal(u.txRateText(rows[1], rows[1].taxRate), null, 'dòng thanh toán ⇒ null (bảng hiện dấu trống «—»)');
+  assert.equal(u.txRateText(rows[0], undefined), null);
+  // cặp huỷ (giao dịch gốc + giao dịch đảo dấu, cùng là dòng dịch vụ): đếm cả hai, tổng ròng 0
+  assert.deepEqual(u.txServiceFooter([tx({ id: 40, nature: 0, total: 130_000, totalDiscount: 0, page: 100, isCancelled: true }), tx({ id: 41, nature: 0, total: -130_000, totalDiscount: 0, page: 100, isCancelled: true })]), { count: 2, discount: 0, total: 0 });
 });

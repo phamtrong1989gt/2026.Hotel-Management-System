@@ -14,7 +14,7 @@ import { amountQueryFromCompensation } from '../folio.amount.util';
 import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { billBalance, buildCompensationPayload, cleanText, compensationCap, folioMoney, folioRoomName, moneyValueOf, isWholeMoney, numOrNull, postPageOf, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, buildCompensationPayload, cleanText, compensationCap, folioRoomName, moneyValueOf, isWholeMoney, numOrNull, postPageOf, readMoney, roomIdOf } from '../folio.util';
 import { defaultDebtBill } from '../folio.dot2.util';
 import { FolioWriteTargetComponent } from '../write-frame/folio-write-target.component';
 import { FolioBalanceStripComponent } from '../write-frame/folio-balance-strip.component';
@@ -159,8 +159,8 @@ export class FolioCompensationFormComponent extends FolioWriteBase implements On
   private async save(): Promise<any> {
     const action = this.translate.instant('folio.write.action.compensation');
     const room = this.useRoomOptions.find((r) => r.id === this.form.get('useReservationRoomId')!.value)?.name ?? '';
-    const total = this.previewTotal() ?? -(numOrNull(this.form.get('amount')!.value) ?? 0);
-    const ok = await this.confirmWrite(action, `${action} · ${room}`, folioMoney(total), this.targetPath, this.pickedPage, [], { variant: 'warn' });
+    // Câu hỏi nói SỐ NGƯỜI GÕ (dương) + động từ «Đền bù» như hộp ghi tiền (D1a, dev 2026-12-24 Q1); dấu âm của sổ chỉ nằm ở sổ giao dịch.
+    const ok = await this.confirmPayment(action, this.translate.instant('folio.write.verb.compensation'), numOrNull(this.form.get('amount')!.value), room, this.targetPath, this.pickedPage, [], { variant: 'warn' });
     if (!ok || this.destroyed) return null;
     const draft = buildCompensationPayload(this.form.getRawValue(), this.reservationId, this.expectedDate, '');
     return this.submit(draft, (requestId) => this.service.postCompensation({ ...draft, requestId }), { kind: 'compensation', paymentKind: null });

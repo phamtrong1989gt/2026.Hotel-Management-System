@@ -4,7 +4,7 @@ namespace App.Tests.PMS.Modules.Folio;
 
 /// <summary>
 /// CÔ LẬP KHÁCH SẠN và ĐƠN (IDOR; R-08-01-1, R-08-02-2, R-08-04-2): id đơn / dịch vụ / sản phẩm / giao dịch của khách sạn KHÁC bị từ chối <c>HOTEL_MISMATCH</c> ở máy chủ và KHÔNG ghi gì; id giao dịch của đơn KHÁC cùng khách sạn cũng bị từ chối
-/// (chỉ so <c>ReservationId</c> chặn được); đọc id khách sạn khác ⇒ «Dữ liệu không tồn tại». Đột biến đã chạy: bỏ so <c>ReservationId</c> của giao dịch ở Huỷ và ở Điều chỉnh.
+/// (chỉ so <c>ReservationId</c> chặn được); đọc id khách sạn khác ⇒ «Dữ liệu không tồn tại». Đột biến đã chạy: bỏ so <c>ReservationId</c> của giao dịch ở Huỷ (và ở Điều chỉnh một phần — đã gỡ, decisions #55 / #68).
 /// </summary>
 public sealed class FolioIsolationTests : IDisposable
 {
@@ -71,17 +71,14 @@ public sealed class FolioIsolationTests : IDisposable
     }
 
     [Fact]
-    public async Task Huy_VaDieuChinh_GiaoDichKhachSanKhac_HOTEL_MISMATCH_GocNguyenVen()
+    public async Task Huy_GiaoDichKhachSanKhac_HOTEL_MISMATCH_GocNguyenVen()
     {
         var request = _rig.Request(FolioRig.Owner);
         var before = Rows;
-        var adjust = new AdjustFolioPartialCommand { ReservationId = _rig.Reservation, TransactionIds = [_otherHotelTransaction], Mode = "quantity", Quantity = 1m, Reason = "x", ExpectedDate = FolioRig.Today, RequestId = "a-1" };
 
         var cancel = await request.Service.CancelTransaction(_rig.Cancel("c-1", "x", _otherHotelTransaction));
-        var adjusted = await request.Service.AdjustPartial(adjust);
 
         await _rig.AssertRejectedAsync(request, cancel, "HOTEL_MISMATCH", before);
-        await _rig.AssertRejectedAsync(request, adjusted, "HOTEL_MISMATCH", before);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"Transaction\" WHERE Id = {_otherHotelTransaction} AND Page = 1 AND ReferentId IS NULL").Should().Be(1);
     }
 
@@ -97,18 +94,6 @@ public sealed class FolioIsolationTests : IDisposable
         await _rig.AssertRejectedAsync(request, response, "HOTEL_MISMATCH", before);
         await _rig.AssertRejectedAsync(request, onMain, "HOTEL_MISMATCH", before);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"Transaction\" WHERE Id = {_sameHotelTransaction} AND Page = 1 AND ReferentId IS NULL").Should().Be(1);
-    }
-
-    [Fact]
-    public async Task DieuChinh_GiaoDichCuaDonKhacCungKhachSan_HOTEL_MISMATCH()
-    {
-        var request = _rig.Request(FolioRig.Owner);
-        var before = Rows;
-        var adjust = new AdjustFolioPartialCommand { ReservationId = _rig.Reservation, TransactionIds = [_sameHotelMainTransaction], Mode = "percent", Percent = 10m, Reason = "x", ExpectedDate = FolioRig.Today, RequestId = "a-1" };
-
-        var response = await request.Service.AdjustPartial(adjust);
-
-        await _rig.AssertRejectedAsync(request, response, "HOTEL_MISMATCH", before);
     }
 
     [Fact]

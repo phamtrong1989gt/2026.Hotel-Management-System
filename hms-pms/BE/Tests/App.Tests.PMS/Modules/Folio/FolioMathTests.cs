@@ -2,7 +2,7 @@ using App.Modules.PMS.Application;
 
 namespace App.Tests.PMS.Modules.Folio;
 
-/// <summary>Hàm tính thuế phí DUY NHẤT (R-08-02-15) và phân bổ phần dư lớn nhất (R-08-02-29) — ví dụ số của SRS ở R-08-02-12 và R-08-02-42. Hàm thuần, không đọc CSDL.</summary>
+/// <summary>Hàm tính thuế phí DUY NHẤT (R-08-02-15) và chia ba thành phần có chặn trần (R-08-02-29, còn dùng ở Điều chỉnh sau Check-out) — ví dụ số của SRS ở R-08-02-12 và R-08-02-42. Hàm thuần, không đọc CSDL. (Hàm «phân bổ phần dư lớn nhất» của Điều chỉnh một phần đã gỡ cùng lệnh, Folio decisions #55 / #68.)</summary>
 public sealed class FolioMathTests
 {
     [Fact]
@@ -50,26 +50,17 @@ public sealed class FolioMathTests
         reversal.TotalTax.Should().Be(-original.TotalTax);
     }
 
-    [Theory]
-    [InlineData(100, new[] { 3, 3, 3 }, new[] { 100, 100, 100 })]
-    [InlineData(10, new[] { 1, 1, 1 }, new[] { 10, 10, 10 })]
-    [InlineData(1, new[] { 5, 5, 5 }, new[] { 10, 10, 10 })]
-    public void PhanBo_TongDungBangD_KhongGocNaoGiamQuaConLai(int total, int[] ids, int[] remains)
-    {
-        var pool = ids.Select((id, index) => (Id: id * 10 + index, Remain: (decimal)remains[index])).ToList();
-
-        var shares = FolioMath.Allocate(total, pool);
-
-        shares.Values.Sum().Should().Be(total);
-        pool.Should().OnlyContain(x => shares[x.Id] <= x.Remain);
-    }
-
     [Fact]
-    public void PhanBo_HoaThiGocIdLonHonDuocTruoc()
+    public void ChanTranTungThanhPhan_PhanDuDonSangThanhPhanConCho_TongBangDungShare()
     {
-        var shares = FolioMath.Allocate(1, [(1, 10m), (2, 10m)]);
+        // Lệch ±1 đồng do làm tròn: thuế theo tỷ lệ 35 vượt phần còn lại 34 ⇒ 1 đồng dồn sang giá thuần còn chỗ (còn dùng ở Điều chỉnh sau Check-out — F-08-08).
+        var (first, service, tax) = FolioMath.SplitCapped(100m, 60m, 5m, 35m, remainFirst: 61m, remainService: 5m, remainTax: 34m);
 
-        shares[2].Should().Be(1m);
-        shares[1].Should().Be(0m);
+        tax.Should().Be(34m);
+        first.Should().Be(61m);
+        service.Should().Be(5m);
+        (first + service + tax).Should().Be(100m);
+        var (f2, s2, t2) = FolioMath.SplitCapped(100m, 60m, 5m, 35m, 100m, 100m, 100m);
+        (f2, s2, t2).Should().Be((60m, 5m, 35m));
     }
 }

@@ -33,7 +33,7 @@
                 <span>{{ 'folio.receipt.orderer' | translate }}: <span class="g-text--strong">{{ body.ordererFullName }}</span></span>
               </p>
               <p class="g-m-0 g-cluster">
-                <span>{{ body.folioLabel }}</span>
+                <span>{{ folioNameText }}</span>
                 <span>{{ 'folio.receipt.checkIn' | translate }}: {{ (body.checkInTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
                 <span>{{ 'folio.receipt.checkOut' | translate }}: {{ (body.checkOutTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
                 <span>{{ 'folio.receipt.page' | translate }}: {{ body.page ?? ('folio.receipt.allPages' | translate) }}</span>

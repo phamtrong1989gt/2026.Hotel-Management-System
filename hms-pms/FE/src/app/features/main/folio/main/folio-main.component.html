@@ -344,9 +344,6 @@
                     @if (row.note) { <span class="g-text--xs g-text--muted" [attr.title]="row.note">{{ row.note }}</span> }
                   </span>
                 </ng-template>
-                <ng-template gSimpleCell="taxFee" [gSimpleCellRows]="rows" let-row>
-                  <span [attr.title]="taxFeeTip(row)">{{ money(row.totalTax + row.totalService) }}</span>
-                </ng-template>
                 <ng-template gSimpleCell="total" [gSimpleCellRows]="rows" let-row>
                   <span class="g-text--strong" [class.g-text--success]="row.total < 0">{{ money(row.total) }}</span>
                 </ng-template>

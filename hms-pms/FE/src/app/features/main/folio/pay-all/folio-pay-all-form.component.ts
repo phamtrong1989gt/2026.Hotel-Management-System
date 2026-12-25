@@ -13,7 +13,7 @@ import { FOLIO_MAX_BILLS, FOLIO_PAYMENT_KIND, FolioBillDTO, FolioPostContextDTO,
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { IntentSend } from '../folio.intent';
-import { folioMoney, mustStop, numOrNull } from '../folio.util';
+import { folioMoney, methodLabel, mustStop, numOrNull } from '../folio.util';
 import { PAY_ALL_PAGE_SIZE, PayAllPlan, PayAllRow, buildPayAllPayload, payAllPlan } from '../folio.dot2.util';
 import type { SimpleTableColumn } from '@ui/simple-table';
 
@@ -89,7 +89,7 @@ export class FolioPayAllFormComponent extends FolioWriteBase implements OnInit {
   /** Nạp ngữ cảnh Thanh toán (ngày hệ thống, dịch vụ Payment) → dịch vụ Refund → bảng bill. */
   load(): void {
     this.loadContext('payment', FOLIO_PAYMENT_KIND.Payment, (ctx) => {
-      this.paymentOptions = ctx.services.map((s) => ({ id: s.id, name: s.isCash ? `${s.name} (${this.translate.instant('folio.post.payment.cash')})` : s.name }));
+      this.paymentOptions = ctx.services.map((s) => ({ id: s.id, name: methodLabel(s.name, s.isCash, this.translate.instant('folio.post.payment.cash')) }));
       this.loadRefundServices();
       this.loadBills();
     });
@@ -105,7 +105,7 @@ export class FolioPayAllFormComponent extends FolioWriteBase implements OnInit {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const ctx = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioPostContextDTO>(res) : null;
         this.refundServices = ctx?.services ?? [];
-        this.refundOptions = this.refundServices.map((s) => ({ id: s.id, name: s.isCash ? `${s.name} (${this.translate.instant('folio.post.payment.cash')})` : s.name }));
+        this.refundOptions = this.refundServices.map((s) => ({ id: s.id, name: methodLabel(s.name, s.isCash, this.translate.instant('folio.post.payment.cash')) }));
         this.refundState = ctx ? 'ready' : 'error';
         this.cdr.markForCheck();
       },

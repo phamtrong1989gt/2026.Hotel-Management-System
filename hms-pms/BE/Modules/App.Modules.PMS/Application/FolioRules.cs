@@ -124,7 +124,6 @@ public static partial class FolioRules
     public const string MsgAmountZero = "Số tiền không thể bằng 0";
     public const string MsgCancelNoSelection = "Bạn chưa chọn giao dịch nào";
     public const string MsgNoChange = "Chưa có thay đổi nào";
-    public const string MsgAdjustReasonRequired = "Phải nhập lý do điều chỉnh";
     public const string MsgCompensationAmount = "Số tiền đền bù phải lớn hơn 0";
     public const string MsgCompensationWhole = "Số tiền đền bù phải là số nguyên đồng";
     public const string MsgCompensationReason = "Phải nhập lý do đền bù";

@@ -171,6 +171,7 @@ public partial class FolioService
             var rooms = await RoomCodesAsync(rows.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value).Distinct().ToList(), ct);
             var users = await UserNamesAsync(rows.Select(x => x.CreatedUser), ct);
             var closed = await ClosedShiftIdsAsync(rows, ct);
+            var today = (await _timeSystem.GetAsync(ct))?.Date;
             var dto = new FolioTransactionPageDTO
             {
                 Total = matched.Count, PageIndex = index, PageSize = size,
@@ -179,6 +180,9 @@ public partial class FolioService
                     .OrderBy(x => x.ServiceTypeName, StringComparer.CurrentCulture).ToList(),
                 DiscountTotal = page == FolioRules.CancelledPage ? 0 : all.Where(x => x.IsDiscountTrans).Sum(x => x.Total),
             };
+            // [Rule] R-08-01-18 (b): FE mở «Huỷ giao dịch» trên Folio đóng sổ khi mọi dòng chọn có cờ này; lệnh huỷ vẫn kiểm lại bằng CÙNG hàm.
+            foreach (var row in dto.Rows)
+                row.CanCancelWhenClosed = row.CanSelect && today is { } day && IsCancelFeeException(ctx, byId[row.Id], day);
             return APIResponseWith<FolioTransactionPageDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FolioTransactionPageDTO>(ex); }

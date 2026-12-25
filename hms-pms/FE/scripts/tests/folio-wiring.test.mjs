@@ -8,7 +8,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync as readRaw } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 
@@ -55,7 +57,7 @@ function tsFields(model, name) {
 const sortUniq = (a) => [...new Set(a)].sort();
 
 // ── Service ⇔ Controller ───────────────────────────────────────────────────
-test('Service: mọi đường dẫn có thật ở FolioController và ngược lại (29 endpoint: 16 + 6 + 4 + AmountPreview dev 2026-12-03 + GetOrderSummaries dev 2026-12-09 + SplitPayment dev 2026-12-11); lệnh ghi qua mutation pipe', () => {
+test('Service: mọi đường dẫn có thật ở FolioController và ngược lại (29 endpoint: 15 + 6 + 4 + AmountPreview dev 2026-12-03 + GetOrderSummaries dev 2026-12-09 + SplitPayment dev 2026-12-11 + ReceiptPdf; AdjustPartial đã gỡ, dev 2026-12-08); lệnh ghi qua mutation pipe', () => {
   const svc = code(raw(DIR, 'folio.service.ts'));
   // `FolioPickerService` (cuối tệp) trỏ route của Đặt phòng — soi riêng ở ca «Màn chọn đơn»; riêng lời gọi `folioUrl` của nó là endpoint của Folio.
   const [own, picker] = svc.split('export class FolioPickerService');
@@ -63,11 +65,12 @@ test('Service: mọi đường dẫn có thật ở FolioController và ngược
   const be = controller();
   const routes = [...be.matchAll(/\[Http(?:Get|Post)\("(\w+)/g)].map((m) => m[1]);
   assert.equal(routes.length, 29, 'BE đúng 29 endpoint');
+  const retired = ['ReceiptPrint'];   // máy chủ giữ, FE không gọi nữa: in phiếu đi qua ReceiptPdf (máy chủ tự ghi lần in)
   for (const p of paths) assert.ok(routes.includes(p), `BE có endpoint ${p}`);
-  assert.deepEqual(sortUniq(paths), sortUniq(routes), 'FE gọi đủ 29 endpoint, không thừa');
+  assert.deepEqual(sortUniq(paths), sortUniq(routes.filter((r) => !retired.includes(r))), 'FE gọi đủ endpoint còn dùng, không thừa');
   const posts = [...be.matchAll(/\[HttpPost\("(\w+)"\)/g)].map((m) => m[1]);
-  assert.equal(posts.length, 17);
-  for (const post of posts) {
+  assert.equal(posts.length, 17);   // 18 trừ AdjustPartial (đã gỡ, dev 2026-12-08)
+  for (const post of posts.filter((p) => !retired.includes(p))) {
     const at = svc.indexOf(`'/${post}'`);
     assert.ok(at > 0 && svc.lastIndexOf('applyMutationPipe', at) > svc.lastIndexOf('applyDefaultPipe', at), `${post} qua applyMutationPipe`);
   }
@@ -174,7 +177,7 @@ test('Thân lệnh ghi LUÔN đủ trường và tên khớp từng thuộc tín
   const cmd = (n) => csProps(join(BE, 'Application', 'Command', `${n}.cs`));
   const pairs = [
     ['SavePageInfoPayload', 'SaveFolioPageInfoCommand'], ['ClearPageInfoPayload', 'ClearFolioPageInfoCommand'], ['PostServicePayload', 'PostFolioServiceCommand'],
-    ['AdjustPartialPayload', 'AdjustFolioPartialCommand'], ['PostCompensationPayload', 'PostFolioCompensationCommand'], ['PostDiscountPayload', 'PostFolioDiscountCommand'],
+    ['PostCompensationPayload', 'PostFolioCompensationCommand'], ['PostDiscountPayload', 'PostFolioDiscountCommand'],
     ['PostPaymentPayload', 'PostFolioPaymentCommand'], ['CancelTransactionPayload', 'CancelFolioTransactionCommand'], ['SaveSettingPayload', 'SaveFolioSettingCommand'],
     ['FolioProductLinePayload', 'FolioProductLine'],
     // đợt 2
@@ -228,7 +231,7 @@ test('Mọi lệnh ghi tiền / thông tin khách / cấu hình đi qua sendWith
   const base = code(raw(DIR, 'folio.write-base.ts'));
   assert.match(base, /sendWithIntent\(this\.intent, fingerprintOf\(draft\), call\)/);
   for (const [file, call] of [
-    ['post-service/folio-post-service-form.component.ts', 'postService'], ['adjust/folio-adjust-form.component.ts', 'adjustPartial'], ['compensation/folio-compensation-form.component.ts', 'postCompensation'],
+    ['post-service/folio-post-service-form.component.ts', 'postService'], ['compensation/folio-compensation-form.component.ts', 'postCompensation'],
     ['discount/folio-discount-form.component.ts', 'postDiscount'], ['payment/folio-payment-form.component.ts', 'postPayment'], ['cancel/folio-cancel-form.component.ts', 'cancelTransaction'],
     ['move/folio-move-form.component.ts', 'moveTransaction'], ['on-behalf/folio-on-behalf-form.component.ts', 'postPaymentOnBehalf'], ['pay-all/folio-pay-all-form.component.ts', 'postPaymentAllBills'],
   ]) {
@@ -243,7 +246,7 @@ test('Mọi lệnh ghi tiền / thông tin khách / cấu hình đi qua sendWith
   // không nơi nào khác gọi lệnh ghi trực tiếp
   for (const f of tsFiles().filter((x) => !x.endsWith('folio.service.ts'))) {
     const text = code(readFileSync(f, 'utf8'));
-    for (const call of ['postService', 'adjustPartial', 'postCompensation', 'postDiscount', 'postPayment', 'cancelTransaction', 'savePageInfo', 'saveSetting', 'moveTransaction', 'postPaymentOnBehalf', 'postPaymentAllBills']) {
+    for (const call of ['postService', 'postCompensation', 'postDiscount', 'postPayment', 'cancelTransaction', 'savePageInfo', 'saveSetting', 'moveTransaction', 'postPaymentOnBehalf', 'postPaymentAllBills']) {
       for (const hit of text.matchAll(new RegExp(`this\\.service\\.${call}\\(`, 'g'))) {
         const before = text.slice(Math.max(0, hit.index - 160), hit.index);
         assert.match(before, /requestId\) =>\s*$/, `${f}: ${call} chỉ gọi trong closure nhận requestId của sendWithIntent`);
@@ -299,10 +302,11 @@ test('Bản đọc cấu hình / thông tin khách: chặn Lưu tới khi tải 
 });
 
 // ── Quyền · route ──────────────────────────────────────────────────────────
-test('Quyền FE ⇔ [AuthorizePermission] của FolioController (mười chín quyền: 11 đợt 1 + 6 đợt 2 + 2 đợt 3, fail-closed)', () => {
+test('Quyền FE ⇔ [AuthorizePermission] của FolioController (mười tám quyền: 10 đợt 1 + 6 đợt 2 + 2 đợt 3, fail-closed; AdjustPartial đã gỡ)', () => {
   const model = code(raw(DIR, 'folio.model.ts'));
   const list = [...(/FOLIO_ROLE_ACTIONS = \[([\s\S]*?)\] as const/.exec(model)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  assert.equal(list.length, 19);
+  assert.equal(list.length, 18);
+  assert.equal(list.includes('AdjustPartial'), false, 'dev 2026-12-08: quyền AdjustPartial đã gỡ cùng endpoint');
   const be = [...controller().matchAll(/AuthorizePermission\("(\w+)"\)/g)].map((m) => m[1]);
   assert.deepEqual(sortUniq(list), sortUniq(be));
   assert.match(code(raw(DIR, 'folio.component.ts')), /for \(const a of FOLIO_ROLE_ACTIONS\) keys\[a\] \?\?= `__no-role-\$\{a\}__`/);
@@ -351,7 +355,7 @@ test('i18n: vi và en cùng bộ khoá; mọi khoá chữ «folio.…» đang d�
 test('M1 toàn màn hình KHÔNG footer; mở bằng dialog-fullscreen; hộp thao tác ẩn «Lưu & thêm mới», chỉ M5 và M10 giữ (UL10, UL22)', () => {
   assert.equal(htmlOf('main/folio-main.component.html').includes('g-dialog-footer'), false);
   assert.match(code(raw(DIR, 'folio.component.ts')), /panelClass: \['dialog-fullscreen'\]/);
-  for (const f of ['compensation/folio-compensation-form.component.html', 'discount/folio-discount-form.component.html', 'adjust/folio-adjust-form.component.html', 'cancel/folio-cancel-form.component.html', 'page-info/folio-page-info-form.component.html', 'setting/folio-setting-form.component.html',
+  for (const f of ['compensation/folio-compensation-form.component.html', 'discount/folio-discount-form.component.html', 'cancel/folio-cancel-form.component.html', 'page-info/folio-page-info-form.component.html', 'setting/folio-setting-form.component.html',
     'move/folio-move-form.component.html', 'on-behalf/folio-on-behalf-form.component.html', 'pay-all/folio-pay-all-form.component.html']) {
     assert.match(htmlOf(f), /<g-dialog-footer[^>]*\[hideSaveNew\]="true"/, `${f} ẩn Lưu & thêm mới`);
   }
@@ -370,7 +374,7 @@ test('Tiêu đề nhóm có icon (UL24) và mọi hộp có ghi chú lỗi ở �
     const text = code(readFileSync(f, 'utf8'));
     for (const h of text.matchAll(/<h3 class="g-h6[^>]*>([\s\S]*?)<\/h3>/g)) assert.match(h[1], /<mat-icon/, `${f}: tiêu đề nhóm thiếu icon`);
   }
-  for (const f of ['post-service', 'payment', 'compensation', 'discount', 'adjust', 'cancel', 'move', 'on-behalf', 'pay-all'].map((d) => `${d}/folio-${d}-form.component.html`)) {
+  for (const f of ['post-service', 'payment', 'compensation', 'discount', 'cancel', 'move', 'on-behalf', 'pay-all'].map((d) => `${d}/folio-${d}-form.component.html`)) {
     assert.match(htmlOf(f), /@if \(topNote\)/, `${f}: topNote`);
   }
 });
@@ -379,7 +383,7 @@ test('ĐỢT 3 đã làm (A-136): lối vào M7 / M17 / M21 có, KHÔNG còn câ
   const svc = code(raw(DIR, 'folio.service.ts'));
   for (const later of ['PrintFolio', 'Export']) {
     assert.equal(svc.includes(later), false, `service không có ${later}`);
-    assert.equal(controller().includes(later), false, `BE không có ${later}`);
+    assert.equal(controller().replaceAll('ExportFileDto', '').includes(later), false, `BE không có ${later}`);   // ExportFileDto = kiểu tệp PDF trả về, không phải Xuất Excel
   }
   const html = files().filter((f) => f.endsWith('.html')).map((f) => code(readFileSync(f, 'utf8'))).join('\n');
   for (const later of ['printFolio', 'exportExcel']) assert.equal(html.includes(later), false, `html không có ${later}`);
@@ -388,17 +392,18 @@ test('ĐỢT 3 đã làm (A-136): lối vào M7 / M17 / M21 có, KHÔNG còn câ
   assert.equal(/folio\.main\.laterNote/.test(main), false, 'bỏ câu «làm ở đợt sau»');
 });
 
-test('KHÔNG SCSS riêng, KHÔNG style nội tuyến; CHỈ M1, thân M5 và khối tiền có khối `styles` (v2.3 #11 + dev 2026-12-09: lớp .fo-*, chỉ token --g-*, không !important / ::ng-deep / cỡ icon)', () => {
-  assert.equal(walk(DIR).some((f) => /\.(scss|css)$/.test(f)), false);
-  const STYLED = [join('main', 'folio-main.component.ts'), join('post-service', 'folio-post-body.component.ts'), join('amount-summary', 'folio-amount-summary.component.ts')];
+test('Style ở tệp .scss cạnh component (dev 2026-12-20: KHÔNG viết style trong .ts); CHỈ M1, thân M5, khối tiền và hai hộp có công tắc: lớp .fo-*, chỉ token --g-*, không !important / ::ng-deep / cỡ icon', () => {
+  const STYLED = ['main/folio-main', 'post-service/folio-post-body', 'amount-summary/folio-amount-summary', 'cancel/folio-cancel-form', 'room-charge/folio-room-charge-dialog']
+    .map((x) => join(...`${x}.component.scss`.split('/')));
+  assert.deepEqual(walk(DIR).filter((f) => /\.(scss|css)$/.test(f)).map((f) => f.slice(DIR.length + 1)).sort(), [...STYLED].sort());
   for (const f of files()) {
-    const text = code(readFileSync(f, 'utf8'));
+    const text = code(readRaw(f, 'utf8'));
     assert.equal(/\sstyle="/.test(text) || /\[style\./.test(text), false, `${f}: không style nội tuyến`);
-    if (!STYLED.some((s) => f.endsWith(s))) assert.equal(/\bstyles?:\s*\[/.test(text), false, `${f}: không khối styles`);
+    assert.equal(/\bstyles\s*:/.test(text), false, `${f}: không khối styles trong mã`);
   }
   for (const file of STYLED) {
-    const css = /styles: \[`([\s\S]*?)`\]/.exec(readFileSync(join(DIR, file), 'utf8'))?.[1] ?? '';
-    assert.ok(css.length > 200, `${file} có khối styles`);
+    const css = readRaw(join(DIR, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(css.trim().length > 20, `${file} có style`);
     assert.equal(/!important|::ng-deep|mat-icon|\.mat-/.test(css), false, `${file}: không !important / ::ng-deep / ghi đè icon / lớp Material`);
     for (const sel of css.match(/(^|[\s,}])\.[a-z][\w-]*/g) ?? []) assert.match(sel.trim().replace(/^[,}]/, ''), /^\.(fo-|g-|is-)/, `${file}: lớp ${sel.trim()} phải là .fo-* / .is-* (hoặc lớp lõi .g-*)`);
     for (const v of css.match(/var\(--[\w-]+/g) ?? []) assert.match(v, /var\(--g-/, `${v}: chỉ token --g-*`);
@@ -407,7 +412,7 @@ test('KHÔNG SCSS riêng, KHÔNG style nội tuyến; CHỈ M1, thân M5 và kh�
 });
 
 test('Ô tiền PMS: luật kiểm đọc GIÁ TRỊ, không trả lại control.errors (lỗi lượt trước — ô đỏ mãi); lỗi moneyInput do ct-money tự gắn (lessons #18)', () => {
-  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'setting/folio-setting-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts']) {
+  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'setting/folio-setting-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts']) {
     const text = code(raw(DIR, f));
     assert.match(text, /moneyValueOf\(control\.value\)/, `${f}: moneyValueOf`);
   }
@@ -435,18 +440,9 @@ test('Chặn bấm đúp lúc hỏi xác nhận: cờ `asking` bật TRƯỚC kh
   assert.ok(ask.indexOf('this.asking = true;') > 0 && ask.indexOf('this.asking = true;') < ask.indexOf('this.dialog.open('), 'cờ bật TRƯỚC dialog.open');
   assert.match(ask, /finally \{\s*this\.asking = false;/);
   assert.match(base, /this\.context\.canOpen && !this\.saving && !this\.asking/);
-  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'adjust/folio-adjust-form.component.ts', 'cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'pay-all/folio-pay-all-form.component.ts']) {
+  for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'pay-all/folio-pay-all-form.component.ts']) {
     assert.match(code(raw(DIR, f)), /override saveApi = \(_isEdit: boolean\): any => \{\s*if \(this\.asking\) return null;/, `${f}: saveApi bỏ lần bấm thừa`);
   }
-});
-
-test('Hộp điều chỉnh: nạp sản phẩm có xử lý lỗi + «Nạp lại», chặn Lưu kiểu Sản phẩm tới khi tải xong, gộp ProductId (lessons #27)', () => {
-  const ts = code(raw(DIR, 'adjust', 'folio-adjust-form.component.ts'));
-  assert.match(ts, /error: \(\) => \{ this\.productsState = 'error'/);
-  assert.match(ts, /\(this\.mode === 'products' \|\| this\.mode === 'quantity'\) && this\.productsState !== 'ready'/);
-  assert.match(ts, /mergeItemsByProduct\(dto\.items/);
-  assert.match(htmlOf('adjust/folio-adjust-form.component.html'), /\(click\)="loadProducts\(\)"/);
-  assert.match(code(raw(DIR, 'folio.util.ts')), /merged\.get\(l\.productId\)/);
 });
 
 test('Hộp huỷ: cột «tiền mặt thật» chỉ hiện khi có dòng tiền mặt của ca đã chốt (sourceShiftClosed, R-08-04-18)', () => {
@@ -457,10 +453,12 @@ test('Hộp huỷ: cột «tiền mặt thật» chỉ hiện khi có dòng ti�
   assert.ok(csProps(join(BE, 'Application', 'DTO', 'FolioTransactionDTO.cs')).includes('sourceShiftClosed'));
 });
 
-test('Mã chặn AMOUNT_ZERO hiện câu giải thích riêng ở đầu thân hộp', () => {
-  assert.match(code(raw(DIR, 'folio.write-base.ts')), /blockedMessageKey\(sent\.outcome\.code\)/);
+test('Mã chặn có câu giải thích riêng hiện ở đầu thân hộp (câu có tên dòng vướng); AMOUNT_ZERO đã bỏ cùng «Điều chỉnh một phần»', () => {
+  assert.match(code(raw(DIR, 'folio.write-base.ts')), /blockedNote\(sent\.outcome\.code, sent\.outcome\.message \?\? '', this\.blockedIds,/);
   const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
-  assert.ok(vi.folio.code.AMOUNT_ZERO.length > 20);
+  for (const key of ['ADJUSTMENT_PAIR', 'RECEIVABLE_ALLOCATED']) assert.ok(vi.folio.code[key].length > 20, key);
+  assert.equal(vi.folio.code.DEBT_NEGATIVE_AFTER_CANCEL, undefined, 'công nợ âm dùng câu máy chủ (có số tiền), không khoá cố định');
+  assert.equal(vi.folio.code.AMOUNT_ZERO, undefined);
 });
 
 // ── Thiết kế lại v2 (ui-design.md v2.2 H1 · H2, v2.3 #1 · #7 — 2026-12-06) ──────────────
@@ -482,6 +480,12 @@ test('v2.2 / v2.3: mọi footer form có [jumpToInvalid]="true" (validate = lõi
   for (const row of ['openMove', 'openAdjust()', 'openReplace', 'openCancel', 'openDetail', 'selectedIds', 'chosenRows', 'withRows', 'moveState']) assert.equal(header.includes(row), false, `⋮ đầu hộp không có ${row}`);
   const sel = /private buildSelectionActions\(\)[\s\S]*?\n  \}\n/.exec(main)?.[0] ?? '';
   for (const call of ["openMove('page')", "openMove('folio')", 'openCancel()']) assert.ok(sel.includes(call), `dải chọn có ${call}`);
+  assert.ok(sel.includes('state: this.cancelState()'), 'nút Huỷ giao dịch theo cancelState — mở cho phí huỷ trên Folio đóng sổ');
+  const cancel = code(raw(DIR, 'cancel', 'folio-cancel-form.component.ts'));
+  assert.match(cancel, /override get blockedReason\(\): string \| null \{ return null; \}/, 'hộp Huỷ không mượn điều kiện mở của hộp ghi dịch vụ (đơn hết phòng mở vẫn huỷ được)');
+  assert.match(cancel, /protected override get canSend\(\): boolean \{\s*return this\.loadState === 'ready' && this\.expectedDate !== null && !this\.saving && !this\.asking;\s*\}/);
+  assert.match(main, /openCancel\(\): void \{[^}]*!this\.cancelState\(\)\.enabled/, 'lúc bấm cũng kiểm bằng cancelState');
+  assert.match(main, /return cancelAction\(this\.card, this\.chosenRows, this\.selectedIds\.length, this\.hasRole\(this\.data\.roleKey\.CancelTransaction\)\);/);
   assert.equal(/openAdjust\(|FolioAdjustFormComponent\b/.test(main + htmlOf('main/folio-main.component.html')), false, 'dev 2026-12-08: gỡ lối vào «Điều chỉnh một phần»');
   const html = htmlOf('main/folio-main.component.html');
   assert.match(html, /@if \(selectedIds\.length > 0\) \{\s*<div class="fo-selbar"[\s\S]*?\} @else \{\s*<div class="fo-toolbar"/, 'dải chọn THAY hàng công cụ cùng chỗ');
@@ -543,8 +547,8 @@ test('vòng 3: cột Phòng ≥ 64 px · chân bảng «Cộng n dòng» ngắn 
   assert.ok(room && Number(room[1]) >= 64, 'r3-1: cột Phòng ≥ 64 px');
   const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
   const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
-  assert.equal(vi.folio.table.footer, 'Cộng {{n}} dòng', 'r3-2');
-  assert.ok(en.folio.table.footer.includes('{{n}}'));
+  assert.equal(vi.folio.table.footerService, 'Tiền DV ({{n}} dòng)', 'r3-2 (dev 2026-12-25: chân bảng là tiền dịch vụ, không cộng lẫn thanh toán)');
+  assert.ok(en.folio.table.footerService.includes('{{n}}'));
   assert.match(vi.folio.condition.noIssueCancel, /huỷ phòng/, 'r3-3: câu huỷ riêng');
   assert.equal(/Check-out/.test(vi.folio.condition.noIssueCancel), false, 'r3-3: câu huỷ không nhắc Check-out');
   assert.ok(en.folio.condition.noIssueCancel);
@@ -580,7 +584,7 @@ test('vòng 4 R4-2 / R4-3 / R4-10: khối điều kiện nhận roomStatus của
   const ts = code(raw(DIR, 'main', 'folio-main.component.ts'));
   assert.match(ts, /canPick\(row: FolioTransactionDTO\): boolean \{ return !this\.pickLocked && rowSelectable\(row\); \}/, 'R4-3: dòng cũ không chọn được khi đang nạp');
   assert.match(ts, /get anySelectable\(\): boolean \{ return !this\.pickLocked &&/);
-  for (const fn of ['withRows', 'moveState']) assert.match(ts, new RegExp(`${fn}\\([^)]*\\): ActionState \\{\\s*if \\(this\\.pickLocked\\) return`), `R4-3: ${fn} khoá khi đang nạp`);
+  for (const fn of ['withRows', 'moveState', 'cancelState']) assert.match(ts, new RegExp(`${fn}\\([^)]*\\): ActionState \\{\\s*if \\(this\\.pickLocked\\) return`), `R4-3: ${fn} khoá khi đang nạp`);
   for (const fn of ['toggleRow', 'toggleAll']) assert.match(ts, new RegExp(`${fn}\\([^)]*\\): void \\{\\s*if \\(this\\.pickLocked\\) return;`));
   assert.match(ts, /if \(!opts\.silent\) \{\s*this\.txGate\.start\(\);\s*this\.setPickLocked\(true\);/, 'R4-3: bật cờ NGAY khi nạp bảng');
   assert.match(ts, /private resetSelection\(\): void \{\s*this\.selectedIds = \[\];\s*this\.selectionNote = null;/, 'R4-3: câu nhắc xoá CÙNG lựa chọn');
@@ -633,7 +637,7 @@ test('vòng 4 R4-11 / R4-12: mọi hộp g-note--error có NOFIELD-OK kèm lý d
       assert.match(lines.slice(Math.max(0, i - 3), i).join('\n'), /NOFIELD-OK:[ \t]*[^\s-]/, `${f}:${i + 1} thiếu NOFIELD-OK`);
     });
   }
-  assert.ok(boxes >= 30, `đếm được hộp lỗi (${boxes})`);
+  assert.ok(boxes >= 25, `đếm được hộp lỗi (${boxes})`);   // 2026-12-24: bỏ hai hộp «Giao dịch vướng: {Id}» của Huỷ / Chuyển (S1c) nên ngưỡng hạ từ 30
   const ts = code(raw(DIR, 'main', 'folio-main.component.ts'));
   const html = htmlOf('main/folio-main.component.html');
   assert.equal(/\.fo-body\b/.test(ts + html), false, 'R4-12: bỏ lớp .fo-body');
@@ -739,7 +743,7 @@ test('v2.8 dòng 45: bốn hộp D14 theo lưới 4 phần — không còn hàng
 });
 
 test('Danh sách dòng trong hộp dùng bảng gọn CÓ VIỀN của lõi (dev 2026-12-11): không còn bảng trần g-table, không tắt khung', () => {
-  const files = ['adjust/folio-adjust-form', 'adjust-after/folio-adjust-after-form', 'cancel/folio-cancel-form', 'checkout-condition/folio-checkout-condition', 'detail/folio-transaction-detail',
+  const files = ['adjust-after/folio-adjust-after-form', 'cancel/folio-cancel-form', 'checkout-condition/folio-checkout-condition', 'detail/folio-transaction-detail',
     'move/folio-move-form', 'receipt/folio-receipt-dialog', 'room-charge/folio-room-charge-dialog', 'service-by-room/folio-service-by-room-form'];
   for (const f of files) {
     const html = code(readFileSync(join(DIR, ...`${f}.component.html`.split('/')), 'utf8'));
@@ -762,4 +766,31 @@ test('dev 2026-12-11: hàng trên = tiền dịch vụ (Tiền phòng ▾ · nú
   const form = code(raw(DIR, 'post-service', 'folio-post-service-form.component.ts'));
   assert.match(form, /this\.elsewhere = \(ctx\.elsewhereServices \?\? \[\]\)\.filter\(\(e\) => e\.route !== 'roomCharge'\);/);
   assert.match(htmlOf('post-service/folio-post-service-form.component.html'), /\[elsewhere\]="elsewhere"/);
+});
+
+test('dev 2026-12-25: bảng giao dịch — chân bảng «Tiền DV» lấy từ hàm thuần, cột «Phí» / «Thuế» ghi phần trăm thay cột số tiền «Thuế & phí»', () => {
+  const ts = code(raw(DIR, 'main', 'folio-main.component.ts'));
+  const html = htmlOf('main/folio-main.component.html');
+  const sync = ts.slice(ts.indexOf('private syncFooter('), ts.indexOf('private syncFooter(') + 420);
+  assert.match(sync, /const sum = txServiceFooter\(rows\);/, 'tổng do hàm thuần tính (có test riêng)');
+  assert.match(sync, /this\.tableFooter = \{ discount: sum\.discount, total: sum\.total \};/, 'chân bảng chỉ có Giảm giá và Tổng');
+  assert.match(sync, /key: 'folio\.table\.footerService', params: \{ n: sum\.count \}/, 'n = số dòng dịch vụ');
+  assert.doesNotMatch(sync, /rows\.length|reduce\(/, 'không đếm / cộng mọi dòng');
+  const cols = ts.slice(ts.indexOf('private buildColumns('), ts.indexOf('private buildColumns(') + 2600);
+  const keys = [...cols.matchAll(/\{ key: '(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['sel', 'dateSystem', 'service', 'roomCode', 'quantity', 'price', 'discount', 'feeRate', 'taxRate', 'total', 'createdUserName', 'view'], 'thứ tự cột');
+  assert.match(cols, /\{ key: 'feeRate', label: 'folio\.col\.feeRate', headerTooltip: 'folio\.col\.feeRateTip', type: 'number', width: '\d+px', mutedWhenZero: true, value: \(r\) => txRate\(r, r\.serviceRate\), format: \(_v, r\) => txRateText\(r, r\.serviceRate\) \}/, 'Phí: nhãn + chú thích đầu cột + 0% mờ + phần trăm của dòng dịch vụ');
+  assert.ok(Number(/key: 'feeRate'[^\n]*?width: '(\d+)px'/.exec(cols)?.[1]) >= 48 && Number(/key: 'taxRate'[^\n]*?width: '(\d+)px'/.exec(cols)?.[1]) >= 54, 'đủ rộng cho tiêu đề «Phí» / «Thuế» (ảnh 2026-12-25: 52 / 48 px làm cắt chữ)');
+  assert.equal(JSON.parse(raw(DIR, 'i18n', 'vi.json')).folio.col.feeRate, 'Phí', 'nhãn ngắn; tên đủ «Phí phục vụ (%)» ở chú thích đầu cột');
+  assert.match(cols, /\{ key: 'taxRate', label: 'folio\.col\.taxRate', headerTooltip: 'folio\.col\.taxRateTip', type: 'number', width: '\d+px', mutedWhenZero: true, value: \(r\) => txRate\(r, r\.taxRate\), format: \(_v, r\) => txRateText\(r, r\.taxRate\) \}/, 'Thuế: nhãn + chú thích đầu cột + 0% mờ + phần trăm của dòng dịch vụ');
+  assert.match(html, /<g-simple-table \[columns\]="columns" \[rows\]="rows"[^>]*\[footer\]="tableFooter" \[footerLabel\]="footerLabel" footerLabelColumn="service">/, 'chân bảng nối đủ: số liệu + nhãn «Tiền DV» + nhãn đặt ở cột Dịch vụ');
+  assert.doesNotMatch(ts, /totalTax \+ r\.totalService|taxFeeTip/, 'danh sách không còn số tiền thuế + phí');
+  assert.doesNotMatch(html, /gSimpleCell="taxFee"|row\.totalTax|row\.totalService/);
+  const width = (k) => Number(new RegExp("key: '" + k + "'[^\\n]*?width: '(\\d+)px'").exec(cols)?.[1]);
+  const fixed = keys.reduce((sum, k) => sum + width(k), 0);
+  assert.ok(Number.isFinite(fixed) && fixed <= 942, 'tổng bề rộng tối thiểu ' + fixed + ' px ≤ 942 px — mức đã đo vừa ở 1366 trước khi tách cột');
+  for (const lang of ['vi', 'en']) {
+    const col = JSON.parse(raw(DIR, 'i18n', lang + '.json')).folio.col;
+    for (const k of ['feeRate', 'feeRateTip', 'taxRate', 'taxRateTip']) assert.ok(col[k], lang + ': folio.col.' + k);
+  }
 });

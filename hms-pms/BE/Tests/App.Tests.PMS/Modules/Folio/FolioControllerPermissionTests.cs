@@ -3,7 +3,7 @@ using PTCore.Tests.Modules.Identity;
 
 namespace App.Tests.PMS.Modules.Folio;
 
-/// <summary>Bảng quyền của <c>FolioController</c> (R67; A-110 mục 8): đọc ⇒ <c>Index</c> / <c>Detail</c>; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (SavePageInfo · ClearPageInfo · PostService · AdjustPartial · PostCompensation · PostDiscount · PostPayment · CancelTransaction); lưu cấu hình F-08-10 ⇒ <c>Edit</c> (Create và Edit chung Edit — bài học #28).</summary>
+/// <summary>Bảng quyền của <c>FolioController</c> (R67; A-110 mục 8): đọc ⇒ <c>Index</c> / <c>Detail</c>; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (SavePageInfo · ClearPageInfo · PostService · PostCompensation · PostDiscount · PostPayment · CancelTransaction); lưu cấu hình F-08-10 ⇒ <c>Edit</c> (Create và Edit chung Edit — bài học #28).</summary>
 public sealed class FolioControllerPermissionTests
 {
     [Fact]
@@ -20,7 +20,6 @@ public sealed class FolioControllerPermissionTests
         ["SavePageInfo"] = "SavePageInfo",
         ["ClearPageInfo"] = "ClearPageInfo",
         ["PostService"] = "PostService",                // K13
-        ["AdjustPartial"] = "AdjustPartial",
         ["PostCompensation"] = "PostCompensation",
         ["PostDiscount"] = "PostDiscount",
         ["PostPayment"] = "PostPayment",                // K15

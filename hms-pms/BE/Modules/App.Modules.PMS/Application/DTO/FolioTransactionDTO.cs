@@ -122,4 +122,7 @@ public class FolioTransactionDTO
 
     /// <summary>Có thể chọn để huỷ ở màn (hiệu lực, chưa huỷ, không ở trang 100).</summary>
     public bool CanSelect { get; set; }
+
+    /// <summary>Huỷ được dù Folio đã đóng sổ: phí huỷ của phòng-đơn Cancel / NoShow trong ngày hệ thống (R-08-04-8), để hoàn tác Huỷ / NoShow. Lệnh huỷ vẫn kiểm lại mọi điều kiện.</summary>
+    public bool CanCancelWhenClosed { get; set; }
 }

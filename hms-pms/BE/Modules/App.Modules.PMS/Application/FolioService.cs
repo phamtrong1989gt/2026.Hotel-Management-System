@@ -89,6 +89,7 @@ public partial class FolioService : IFolioService
     /// <param name="floors">ĐỢT 3 (tuỳ chọn): tầng (lọc Tầng của xem trước tiền phòng, chỉ đọc).</param>
     /// <param name="invoiceLockGate">GATE-07 / GATE-09 phần hoá đơn MOD-09 (tuỳ chọn — F-09-06 R-09-06-44, 45; #35): null ⇒ không kiểm (rig test cũ).</param>
     /// <param name="units">Repository đơn vị tính (tên đơn vị ở bảng sản phẩm của hộp «Thêm dịch vụ», chỉ đọc); null ⇒ không điền (rig test cũ).</param>
+    /// <param name="partnerDebtCheck">Kiểm R-08-11-54 / R-08-04-46 (Folio #86, tuỳ chọn): huỷ Receivable làm công nợ đối tác sau huỷ nhỏ hơn 0 thì chặn cả lệnh; null ⇒ bỏ qua (rig test cũ).</param>
     public FolioService(
         ILogger<FolioService> logger,
         ITransactionRepository transactions,
@@ -128,7 +129,8 @@ public partial class FolioService : IFolioService
         IFloorRepository? floors = null,
         IFolioInvoiceLockGate? invoiceLockGate = null,
         IStockMovementRepository? stockMovements = null,
-        IUnitRepository? units = null)
+        IUnitRepository? units = null,
+        IPartnerDebtCancelCheck? partnerDebtCheck = null)
     {
         _stockMovements = stockMovements;
         _units = units;
@@ -161,6 +163,7 @@ public partial class FolioService : IFolioService
         _checkoutGate = checkoutGate;
         _stockSink = stockSink;
         _allocationCheck = allocationCheck;
+        _partnerDebtCheck = partnerDebtCheck;
         _batches = batches;
         _batchItems = batchItems;
         _hourPrices = hourPrices;
@@ -187,6 +190,8 @@ public partial class FolioService : IFolioService
 
     /// <summary>Kiểm R-08-11-39 (#32, A-115): Receivable đã có phân bổ của phiếu thu CHƯA đảo ⇒ chặn huỷ (<c>RECEIVABLE_ALLOCATED</c>). null ⇒ bỏ qua (rig test cũ của Folio).</summary>
     private readonly IPartnerReceiptAllocationCheck? _allocationCheck;
+    /// <summary>Kiểm R-08-11-54 / R-08-04-46 (Folio #86, dev 2026-12-23): huỷ Receivable mà công nợ đối tác SAU huỷ nhỏ hơn 0 (cộng gộp theo đối tác trong lệnh; đúng 0 được) ⇒ chặn cả lệnh (<c>DEBT_NEGATIVE_AFTER_CANCEL</c>). null ⇒ bỏ qua (rig test cũ của Folio); đọc dưới khoá giao dịch gốc, cạnh <see cref="_allocationCheck"/>.</summary>
+    private readonly IPartnerDebtCancelCheck? _partnerDebtCheck;
 
     /// <summary>Đơn đã nạp kèm mọi phòng-đơn (mọi trạng thái) — nền của danh sách Folio và điều kiện đóng sổ (R-08-01-4, R-08-01-38).</summary>
     private sealed record FolioContext(Reservation Reservation, List<ReservationRoom> Rooms);

@@ -36,6 +36,7 @@ public sealed class FolioDot3PermissionTests
     [InlineData(typeof(IReservationRoomPriceRepository))]
     [InlineData(typeof(IFloorRepository))]
     [InlineData(typeof(IPartnerReceiptAllocationCheck))]
+    [InlineData(typeof(IPartnerDebtCancelCheck))]
     public void PhuThuocTuyChonDot3_DaDangKy(Type service)
         => Services.Should().Contain(x => x.ServiceType == service && !x.IsKeyedService, $"{service.Name} là tham số tuỳ chọn của FolioService — không đăng ký thì DI truyền null");
 }

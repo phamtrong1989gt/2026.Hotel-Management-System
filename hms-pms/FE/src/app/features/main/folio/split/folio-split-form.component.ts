@@ -7,7 +7,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { FolioPostResultDTO, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { FolioSplitLine, FolioSplitSummary, buildSplitPayload, splitLines, splitSummary } from '../folio.split.util';
+import { FolioSplitLine, FolioSplitSummary, buildSplitPayload, splitLineKey, splitLines, splitSummary, trackSplitLine } from '../folio.split.util';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { folioMoney, folioSegments, hash53 } from '../folio.util';
 
@@ -26,6 +26,8 @@ export interface FolioSplitData extends FolioWriteData {
 })
 export class FolioSplitFormComponent extends FolioWriteBase implements OnInit {
   lines: FolioSplitLine[] = [];
+  /** Khoá theo dõi dòng của bảng nơi nhận (Folio · trang · phòng tính). */
+  readonly trackLine = trackSplitLine;
   summary: FolioSplitSummary = splitSummary([], 0);
   /** Nhãn và số của hàng chân «Ở lại bill cũ». */
   stayLabel = { key: 'folio.split.stay', params: { source: '' } };
@@ -108,7 +110,7 @@ export class FolioSplitFormComponent extends FolioWriteBase implements OnInit {
   /** Danh sách nơi nhận theo số dư hiện tại. */
   private rebuild(keepTyped: boolean): void {
     if (!this.context) return;
-    const key = (l: FolioSplitLine): string => `${l.folioKey}|${l.page}|${l.useRoomKey ?? 0}`;
+    const key = splitLineKey;
     const typed = new Map(this.lines.map((l) => [key(l), l.amount]));
     this.lines = splitLines(this.context, { folioKey: this.row.folioReservationRoomId ?? 0, page: this.row.page, attributedTo: this.row.useReservationRoomId }, this.amount);
     if (keepTyped) for (const line of this.lines) line.amount = typed.get(key(line)) ?? null;
