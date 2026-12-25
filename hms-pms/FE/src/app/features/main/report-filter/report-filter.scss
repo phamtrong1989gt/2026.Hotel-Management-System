@@ -1,0 +1,60 @@
+// report-filter.scss — HÀNG LỌC CHUNG của ba nhóm báo cáo (RevenueReport · OperationsReport · GuestReport; đợt 6, dev duyệt 2026-12-09).
+// Một nguồn cho ba `*-report-toolbar` (ViewEncapsulation.None để ô `ct-*` do từng màn chiếu vào ăn được luật).
+// Khuôn lõi «xuất sổ / thống kê» (analytics-dashboard.md mục 5 — U11 / U12): MỘT hàng ô tự xuống dòng, ô rộng theo NỘI DUNG (biến `--rpt-w-*`,
+// KHÔNG lưới chia đều), rồi một hàng nút (Xem · Đặt lại · Xuất Excel · In) và dòng «Ngày hệ thống». Token lõi; không màu / cỡ chữ cứng; không !important.
+
+app-revenue-report-toolbar,
+app-operations-report-toolbar,
+app-guest-report-toolbar {
+  display: block;
+  margin-block-end: var(--g-space-2);
+}
+
+.rpt-filter {
+  // Bề rộng ô lọc: đủ chữ + nhãn nổi + nút ở ĐÚNG cỡ ô sm.
+  --rpt-w-range: 16rem;    // «25/11/2026 – 01/12/2026» + nút lịch
+  --rpt-w-date: 10.5rem;   // «01/12/2026» + nút lịch
+  --rpt-w-select: 15.25rem; // ô chọn nhiều. ĐÁY của lõi (mat-form-field: infix 180px + mũi tên / nút xoá) ≈ 244px ⇒ đặt nhỏ hơn cũng không hẹp được
+  --rpt-w-mode: 15.25rem;   // ô «Cách xem» / «Tính theo» (câu dài nhất «Theo nhóm nguồn khách»); cùng đáy ≈ 244px
+  --rpt-w-text: 12rem;     // từ khoá / mã ca / số phòng
+  --rpt-w-wide: 27rem;     // ô chọn nhiều MẶC ĐỊNH chọn sẵn nhiều giá trị: «Khách không đến, Chưa đến, Đã nhận phòng, Đã trả phòng» · «Thanh toán, Đặt cọc, Hoàn tiền, Ghi công nợ»
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-2);
+  // chừa chỗ cho nhãn nổi của ô đầu hàng (trước đây dính sát thanh chọn báo cáo nên nhãn bị cắt nửa)
+  padding-block-start: var(--g-space-3);
+}
+
+.rpt-filter__fields,
+.rpt-filter__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-2) var(--g-space-3);
+}
+
+.rpt-filter__fields > * {
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+}
+
+.rpt-filter__fields > ct-date-range { flex-basis: var(--rpt-w-range); }
+.rpt-filter__fields > ct-date { flex-basis: var(--rpt-w-date); }
+.rpt-filter__fields > ct-select-for-storage,
+.rpt-filter__fields > ct-select-for-api,
+.rpt-filter__fields > ct-select-for-api-multi { flex-basis: var(--rpt-w-select); }
+.rpt-filter__fields > ct-textbox { flex-basis: var(--rpt-w-text); }
+.rpt-filter__fields > .rpt-w-mode { flex-basis: var(--rpt-w-mode); }
+.rpt-filter__fields > .rpt-w-wide { flex-basis: var(--rpt-w-wide); }
+
+// Ô chọn nhiều + nút «Chọn tất cả / Bỏ tất cả» của nó đi MỘT khối: xuống dòng thì cùng xuống, nút không mồ côi một mình.
+.rpt-filter__fields > .rpt-pair {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+}
+.rpt-pair > ct-select-for-storage { flex: 0 0 var(--rpt-w-select); }
+.rpt-pair > .rpt-w-wide { flex-basis: var(--rpt-w-wide); }

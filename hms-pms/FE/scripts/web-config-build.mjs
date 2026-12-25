@@ -4,7 +4,12 @@
 //           src/environments/environment.prod.ts — domain thật: API, báo cáo, chatbot (tuỳ chọn — vắng thì không có frame-src chatbot)
 //   đích  : src/web.config                     — được angular.json assets đóng vào dist (gitignored)
 //
-// VNMap: origin ở `vnmap.server` của environment.*.ts tự vào connect-src (tile / font / dữ liệu — SDK + MapLibre tự cài ở assets/vnmap/sdk nên KHÔNG vào script-src / style-src; https; rỗng = không mở gì).
+// VNMap: origin ở `vnmap.server` của environment.*.ts tự vào connect-src + img-src (tile / font / dữ liệu — SDK + MapLibre tự cài ở assets/vnmap/sdk nên KHÔNG vào script-src / style-src; https; rỗng = không mở gì).
+//
+// CHÍNH SÁCH CSP (bảng directive) NẰM Ở LÕI: `src/Core/FE/tools/csp-policy.mjs` (một nguồn cho mọi FE; nâng lõi 7.3). Tệp này chỉ ĐỌC origin từ environment rồi gọi buildCspPolicy:
+//   - img-src STRICT mặc định: 'self' data: blob: + API + bản đồ + `cspExtraImgSrc` (khoá TUỲ CHỌN của environment — ảnh ngoài hợp lệ); KHÔNG còn `https:` (ảnh từ máy lạ bất kỳ).
+//   - script-src giữ 'unsafe-inline' ở BƯỚC NÀY (chưa biết hash); postbuild `csp-inline-hash.mjs` (package.json) băm script nội tuyến SAU dựng và bỏ 'unsafe-inline' ở dist/pms/browser/web.config.
+//   - RIÊNG PMS: frame-src có thêm blob: (khung in màn xem báo cáo) — vá sau buildCspPolicy, xem buildCsp.
 //
 // Chạy `npm run webconfig:build` (TỰ chạy qua pre-hook prebuild).
 //
@@ -19,6 +24,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildCspPolicy, toHeader } from '../../../../0.Core/src/Core/FE/tools/csp-policy.mjs';   // MỘT nguồn chính sách CSP của lõi (cùng cách các script check-*.mjs trỏ về lõi)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = join(ROOT, 'web.config');
@@ -119,7 +125,7 @@ function buildCsp(envPath, label) {
   };
 
   // VNMap (2026-10-19): máy chủ bản đồ khai ở `vnmap: { server: 'https://…' }` — SDK + MapLibre GL + CSS TỰ CÀI cùng origin (assets/vnmap/sdk) còn tile / font / sprite / tìm kiếm
-  // gọi bằng fetch tới máy chủ đó ⇒ origin chỉ vào connect-src (img-src đã có `https:`; KHÔNG vào script-src / style-src). Rỗng / vắng = không mở gì. Chỉ nhận https (http chỉ localhost) như mọi origin khác.
+  // gọi bằng fetch tới máy chủ đó ⇒ origin vào connect-src + img-src (img-src nay STRICT, không còn `https:`; KHÔNG vào script-src / style-src). Rỗng / vắng = không mở gì. Chỉ nhận https (http chỉ localhost) như mọi origin khác.
   const vnm = envSrc.match(/\bvnmap\s*:\s*\{[^}]*?\bserver\s*:\s*(['"`])([^'"`]*)\1/);
   const mapOrigin = vnm && vnm[2].trim() ? safeOrigin(vnm[2].trim(), 'vnmap.server') : null;
   const mapSrc = mapOrigin ? [mapOrigin] : [];
@@ -136,45 +142,22 @@ function buildCsp(envPath, label) {
   // bộ sinh không suy ra được. Khoá TUỲ CHỌN: `cspExtraConnectSrc: ['https://id.donvi.gov.vn']` — URL đầy đủ, chỉ lấy ORIGIN (đường dẫn bỏ đi);
   // origin phải là https://tên-máy[:cổng] (http chỉ localhost); `*`, `;`, `${…}`… → dừng build (mở rộng vô tình = mất tác dụng chặn).
   const extraConnect = stringArrayOf('cspExtraConnectSrc').map((v) => safeOrigin(v, 'cspExtraConnectSrc'));
+  // img-src STRICT mặc định (csp-policy) ⇒ ảnh ngoài hợp lệ khai ở khoá TUỲ CHỌN `cspExtraImgSrc: ['https://…']` của environment; rỗng / vắng = chỉ self / data / blob / API / bản đồ.
+  const extraImg = stringArrayOf('cspExtraImgSrc').map((v) => safeOrigin(v, 'cspExtraImgSrc'));
   // CỐ Ý KHÔNG mở (đừng thêm lại — "đừng mở cổng cho mã chết", coder chốt): luồng camera dashboard `baseSteamServerUrl` (ws:// + http://…/hls,
   // cấu hình sót lại, tính năng không chạy) và iframe màn Báo cáo `{baseReportUrl}/Home/Viewer` (máy chủ báo cáo không có trong kho, API không
   // phục vụ đường này, màn không có trong menu seed) — xem chú thích trong khung web.config.
 
-  /** Gộp và bỏ trùng — API và báo cáo thường trỏ cùng một domain. */
-  const uniq = (...xs) => [...new Set(xs.filter(Boolean))];
-
-  // Phần TĨNH = nguồn bên thứ ba, không suy ra được từ environment.
-  // Phần ĐỘNG = uniq(...) — bám theo environment.
-  // Bản đồ = VNMap tự cài trên máy chủ (origin vào qua mapSrc), KHÔNG dùng Google Maps — index.html không nạp SDK
-  // Google, không màn nào gọi google.maps ⇒ bỏ maps.googleapis.com / maps.gstatic.com khỏi script-src + connect-src ("đừng mở cổng cho mã chết").
-  const RECAPTCHA = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
-
-  const POLICY = {
-    'default-src': ["'self'"],
-    // 'unsafe-inline'/'unsafe-eval': Monaco cần. Còn đây thì enforce KHÔNG chặn
-    // được script chèn vào DOM — xem ghi chú trong web.config. Siết bằng nonce/hash là việc riêng.
-    'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", ...RECAPTCHA],   // SDK VNMap + MapLibre tự cài ở assets/vnmap/sdk ⇒ KHÔNG mở script-src cho máy chủ bản đồ
-    // Font icon Material TỰ CÀI (gói npm, nạp ở src/styles.scss) ⇒ bỏ fonts.googleapis.com / fonts.gstatic.com.
-    'style-src': ["'self'", "'unsafe-inline'"],
-    'font-src': ["'self'", 'data:'],
-    'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-    // media-src: video sự cố phục vụ từ API, preview từ URL.createObjectURL → blob:.
-    // Thiếu directive này là rơi về default-src 'self' ⇒ chặn sạch cả hai.
-    'media-src': uniq("'self'", 'blob:', apiOrigin, reportOrigin),
-    'connect-src': uniq("'self'", apiOrigin, reportOrigin, wsOrigin, 'https://www.google.com/recaptcha/', ...mapSrc, ...extraConnect),
-    'worker-src': ["'self'", 'blob:'],
-    'frame-src': uniq("'self'", chatbotOrigin, 'https://www.google.com/recaptcha/'),
-    'object-src': ["'none'"],
-    'base-uri': ["'self'"],
-    // rv10 R9 (2026-10-13): form-action KHÔNG rơi về default-src — thiếu là form POST ra máy lạ đi lọt. Ứng dụng không gửi form tự nhiên ra ngoài
-    // (SSO chuyển trang bằng window.location, không form).
-    'form-action': ["'self'"],
-    'frame-ancestors': ["'none'"],
-  };
+  // Bảng directive + reCAPTCHA + gộp-trùng NAY Ở csp-policy.mjs (lõi): lý do từng directive (media-src cho video / blob, form-action không rơi về default-src, font icon tự cài, không Google Maps…) xem ở đó.
+  // img-src STRICT là mặc định. script-src ở ĐÂY (trước dựng) CHƯA biết hash script nội tuyến (importmap đổi mỗi bản dựng) nên GIỮ 'unsafe-inline'; postbuild `csp-inline-hash.mjs` bỏ nó ở bản phát hành.
+  // Bản `ng serve` (angular.json) cũng giữ 'unsafe-inline' vì máy dev không có bước băm — chỉ bản phát hành siết.
+  const policy = buildCspPolicy({ apiOrigin, reportOrigin, wsOrigin, mapSrc, extraConnect, extraImg, chatbotOrigin });
+  // RIÊNG PMS (lõi không có): blob: ở frame-src — khung in của màn xem báo cáo (viewer DevExpress) nạp PDF đã tải về vào iframe. Giữ thứ tự cũ: 'self', blob:, chatbot, reCAPTCHA.
+  policy['frame-src'] = ["'self'", 'blob:', ...policy['frame-src'].filter((s) => s !== "'self'" && s !== 'blob:')];
 
   return {
-    csp: Object.entries(POLICY).map(([k, v]) => `${k} ${v.join(' ')}`).join('; '),
-    apiOrigin, chatbotOrigin, extraConnect, mapOrigin, count: Object.keys(POLICY).length,
+    csp: toHeader(policy),
+    apiOrigin, chatbotOrigin, extraConnect, mapOrigin, count: Object.keys(policy).length,
   };
 }
 

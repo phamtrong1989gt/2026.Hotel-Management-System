@@ -1,0 +1,13 @@
+:host { display: contents; }
+.sla-menu {
+  display: inline-flex; align-items: center; gap: var(--g-space-1); height: 32px; padding: 0 var(--g-space-2) 0 var(--g-space-3);
+  border: 0; border-radius: var(--g-radius-pill); background: color-mix(in srgb, currentColor 16%, transparent); color: inherit;
+  font-family: inherit; font-size: var(--g-text-base); font-weight: var(--g-weight-medium); white-space: nowrap; cursor: pointer;
+}
+.sla-menu:hover { background: color-mix(in srgb, currentColor 26%, transparent); }
+.sla-menu:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sla-menu mat-icon { color: inherit; }
+@media (max-width: 900px) { .sla-menu__label { display: none; } }
+.sla-item { min-height: 32px; padding-block: var(--g-space-1); }
+.sla-item mat-icon { width: 18px; height: 18px; font-size: var(--g-text-xl); line-height: 18px; margin-right: var(--g-space-2); }
+.sla-item__name { display: block; white-space: normal; font-size: var(--g-text-sm); line-height: 1.4; }

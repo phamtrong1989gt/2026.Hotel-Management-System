@@ -34,7 +34,10 @@ import { SubsystemBrandService } from '@core/services/subsystem-brand.service';
 import { formatCountdown } from '@core/utils/format.util';
 import { DeploymentModeService } from '@modules/sso-client/deployment-mode.service';
 import { SsoLinkedSessionService } from '@modules/sso-client/sso-linked-session.service';
+import { PmsSoftwareMenuComponent } from './shared/workplace/software-menu.component';
+import { useWorkplaceBoardForRoleSwitch } from './shared/workplace/workplace-switch.util';
 import { HotelSystemDateService } from './shared/system-date/hotel-system-date.service';
+import { currentUnitName } from './shared/current-unit.util';
 
 @Component({
   selector: 'app-pages',
@@ -56,6 +59,7 @@ import { HotelSystemDateService } from './shared/system-date/hotel-system-date.s
     MaintenanceBannerComponent,
     ConfigReadinessChipComponent,
     UserMenuComponent,
+    PmsSoftwareMenuComponent,
   ],
   providers: [MenuService, HotelSystemDateService],
   templateUrl: './pages.component.html',
@@ -86,6 +90,8 @@ export class PagesComponent implements OnInit, OnDestroy {
   readonly branding = inject(BrandingService);
   // 2026-11-02 (coder: màn hiện nhầm tên "UAV…" của dự án khác khi API chưa lên): bỏ tên dự phòng cứng — chưa nạp được thương hiệu thì để trống, không in tên sản phẩm sai.
   get appTitle(): string { return this.branding.appName; }
+  /** Tên khách sạn đang làm việc trên thanh trên cùng (dev 2026-12-11); rỗng ⇒ không vẽ. */
+  get hotelName(): string { return currentUnitName(this.roleContext); }
 
   @ViewChild('sidenav') sidenav: any;
   @ViewChild('backToTop') backToTop: any;
@@ -115,6 +121,7 @@ export class PagesComponent implements OnInit, OnDestroy {
     private appStorage: AppStorageService,
   ) {
     this.settings = this.settingsService.settings;
+    useWorkplaceBoardForRoleSwitch();   // nút ⇄ mở «Nơi làm việc» — trước khi thanh trên / thanh bên được vẽ
     // review 2026-10-06 R6-M4: màn khoá nay KHÔNG huỷ Pages (giữ router-outlet, phủ lớp khoá lên trên) → trước đây ngừng đồng bộ nền nhờ
     // ngOnDestroy; nay ngừng/bật lại theo locked() trực tiếp. Mở khoá = UnlockSession đã ghi AccountInfo MỚI (vai trò/quyền có thể đã đổi
     // trong lúc khoá) → áp lại vào RoleContext + báo sidenav dựng lại như lần dựng Pages mới trước đây, rồi bật đồng bộ.

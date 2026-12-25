@@ -11,6 +11,9 @@ const loginScreen = () => import('@modules/identity/account/login/login.componen
 /** /doc-v3 = tài liệu dev-facing → CHỈ cho phép ở non-production (canMatch). */
 const docOnlyInDev = () => !environment.production;
 
+/** Bản mẫu UI `features/sample` (chỉ FE, dữ liệu giả) xem KHÔNG cần đăng nhập — CHỈ ở non-production (canMatch). */
+const sampleOnlyInDev = () => !environment.production;
+
 /**
  * Tài liệu cũ /doc (v1) và /doc-v2 đã gỡ — link cũ (tài liệu, ghi chú code) chuyển về trang /doc-v3 tương ứng.
  * Khoá = đoạn đầu sau /doc-v2/ (hoặc /doc/); không có trong bảng → trang chủ /doc-v3.
@@ -49,6 +52,13 @@ export const routes: Routes = [
     path: 'manage/:roleCode',
     loadChildren: () => import('./features/pages.routes').then((p) => p.routes),
     canActivate: [AuthGuard],
+  },
+  {
+    // Bản mẫu UI không cần đăng nhập (dev chốt 2026-12-16): không AuthGuard, khung riêng (khung PagesComponent gọi API cần phiên). Đường trong khung app `/manage/<vai trò>/sample/…` giữ nguyên.
+    path: 'sample',
+    canMatch: [sampleOnlyInDev],
+    loadComponent: () => import('./features/sample/sample-shell.component').then((c) => c.SampleShellComponent),
+    loadChildren: () => import('./features/sample/sample.routes').then((r) => r.SAMPLE_ROUTES),
   },
   { path: 'doc', children: legacyDocRedirect },
   { path: 'doc-v2', children: legacyDocRedirect },

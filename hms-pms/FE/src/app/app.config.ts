@@ -27,7 +27,9 @@ import { syncInterceptor } from '@core/http/sync.interceptor';
 import { uploadProgressInterceptor } from '@core/http/upload-progress.interceptor';
 import { provideApiBase } from '@core/config/api-config';
 import { provideAdaptiveToolbar } from '@core/config/adaptive-toolbar.config';
+import { provideUnitRoleWorkplace } from '@core/config/workplace.config';
 import { provideCategory } from '@modules/category/category.config';
+import { provideReportCenter } from '@modules/report-center/report-center.config';
 import { provideAccount } from '@modules/identity/account/account.config';
 import { AccountService } from '@modules/identity/account/account.service';
 import { CryptoConfigError } from '@core/services/crypto-service.service';
@@ -37,6 +39,7 @@ import { DeploymentModeService } from '@modules/sso-client/deployment-mode.servi
 import { provideSystemConfigMode } from '@modules/platform/platform.config';
 import { provideAuditLog, provideObjectHistoryDialog } from '@modules/audit-log/audit-log.config';
 import { environment } from '../environments/environment';
+import { pendingRequestInterceptor, provideSmoothDialogs } from './features/shared/smooth-dialog.providers';
 
 export function HttpLoaderFactory(http: HttpClient) {
   // Merge i18n platform (module/ui-shared) + i18n app. (Nguồn thứ 3 "nhãn tự sửa" qua API đã gỡ cùng TranslationsController ở dọn C1 2026-10-30.)
@@ -110,11 +113,15 @@ export const appConfig: ApplicationConfig = {
   // Nâng lõi 7.2 (D-CORE-194, phiếu HMS-PMS-to-7.2): hàng công cụ của lõi — nút đầu màn thu thành biểu tượng, chip trạng thái gom «+N»,
   // hàng «Bộ lọc nâng cao» + bộ lọc đã lưu trên mọi màn danh sách trang (bảng con / hộp thoại giữ như cũ). Bỏ dòng = bố cục không co giãn.
   provideAdaptiveToolbar(),
+  provideUnitRoleWorkplace(),   // «Nơi làm việc» chỉ Đơn vị → Vai trò (lõi D-CORE-204)
     provideHttpClient(withXhr(), 
       // 11.150: syncInterceptor đọc X-*-Version. review 2026-10-06 (lượt 2 n-C): uploadProgressInterceptor PHẢI đứng cuối (sát backend) —
       // nghe tiến độ tải lên ngoài zone rồi đưa sự kiện về zone trước khi tới các interceptor khác.
-      withInterceptors([jwtInterceptor, cryptoInterceptor, errorInterceptor, syncInterceptor, uploadProgressInterceptor])
+      // pendingRequestInterceptor đứng ĐẦU: đếm lượt gọi đang bay cho «hộp nạp xong mới hiện» (features/shared/smooth-dialog).
+      withInterceptors([pendingRequestInterceptor, jwtInterceptor, cryptoInterceptor, errorInterceptor, syncInterceptor, uploadProgressInterceptor])
     ),
+    // Mọi hộp thoại giữ ẩn tới khi nạp xong, tối đa 400 ms (dev 2026-12-10 «loading mượt hơn»). Bỏ dòng = hộp hiện ngay như cũ.
+    provideSmoothDialogs(),
     importProvidersFrom(CalendarModule.forRoot({
       provide: DateAdapter,
       useFactory: adapterFactory
@@ -130,6 +137,11 @@ export const appConfig: ApplicationConfig = {
     //      provideCategory({ endpoints: { ward: '/api/v2/ward' } }),
     //    (xem từng *.config.ts + knowledge/FE_BE_CONTRACT.md)
     provideCategory({}),
+    // Màn «Báo cáo» (lõi report-center): trình xem và trình thiết kế mẫu DevExpress nạp khi người dùng bấm «Xem» / «Thiết kế» lần đầu, nên thư viện không vào gói đầu.
+    provideReportCenter({
+      viewer: () => import('@report-viewer/report-viewer-panel.component').then((m) => m.ReportViewerPanelComponent),
+      designer: () => import('@report-designer/report-designer.dialog.component').then((m) => m.ReportDesignerDialogComponent),
+    }),
     // Khoá mồi lấy từ environment của ứng dụng này (module identity chung không đọc environment — KIT-01).
     provideAccount({ cryptoBootstrap: { publicKeySpkiB64: cryptoBootstrapEnv.cryptoBootstrapPublicKeySpkiB64, kid: cryptoBootstrapEnv.cryptoBootstrapKid } }),
     provideNotification({}),

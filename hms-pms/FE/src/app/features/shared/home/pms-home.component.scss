@@ -1,0 +1,454 @@
+// Bàn làm việc PMS — kiểu theo Bàn làm việc của SSO (chép từ Services/Sso/FE …/account/home, bỏ phần ngoài khung vai trò). Xem pms-home.component.ts.
+// Bàn làm việc (2026-09-28, dựng lại bố cục) — chỉ LAYOUT + nhấn màu theo thương hiệu (--app-brand); chrome (g-card, g-badge, ct-textbox) là core.
+// Chữ đậm tối đa medium (500) — phân cấp bằng cỡ chữ, màu, nền tint và khoảng cách, không bằng độ đậm.
+// Thang chữ của trang (coder: "font chữ nhỏ, thông tin nhìn chưa được đầy đủ") — đây là trang ĐỌC LƯỚT để chọn nơi làm việc, không
+// phải lưới dày: tên vai trò 30 · tiêu đề thẻ 24 · tên vùng 20 · tên ô biểu tượng 18 · tên màn 16 · mô tả màn / chữ thân băng đầu 15 · chữ phụ 14.
+// Không chữ thân nào dưới 14 (nhãn đầu cột băng đầu 15px chữ thường — coder bỏ kiểu chữ hoa 13px).
+// Bản ô-lưới cũ "khó đọc" chủ yếu vì CỘT CHỮ HẸP (~25 ký tự/dòng, mô tả 4–5 dòng) chứ không chỉ vì cỡ — nay màn là DÒNG rộng ~70 ký tự.
+$brand: var(--app-brand, var(--g-color-primary));
+// Chữ mô tả đậm hơn muted một nấc (on-surface pha 80% với nền) — đủ khác tên màn, mà không mờ như bản cũ; tự đúng ở skin tối.
+$ink-soft: color-mix(in srgb, var(--g-color-on-surface) 80%, var(--g-color-surface));
+
+.ah .g-page__body { gap: var(--g-space-4); }
+
+// ── 1. Băng đầu MỘT dải: nền tint ~14% chữ tối; chữ màu thương hiệu dùng bản pha đen để đủ tương phản ở mọi skin ──
+$hero-bg: color-mix(in srgb, #{$brand} 14%, var(--g-color-surface));
+$hero-ink: var(--g-color-on-surface);
+$hero-ink-soft: var(--g-color-on-surface-variant);
+$hero-accent: color-mix(in srgb, #{$brand} 70%, black);
+$hero-rule: color-mix(in srgb, #{$brand} 24%, transparent);
+.ah-hero {
+  padding: var(--g-space-3) var(--g-space-6);
+  border-radius: var(--g-radius-lg);
+  border: 1px solid $hero-rule;
+  color: $hero-ink;
+  // Quầng đậm hơn một nấc ở góc phải trên cho băng có chiều sâu, cùng sắc (không gradient tím → xanh)
+  background:
+    radial-gradient(80% 160% at 100% 0%, color-mix(in srgb, #{$brand} 10%, transparent) 0, transparent 70%),
+    $hero-bg;
+}
+// Chip "đi tới vùng" (dưới mô tả + trên thanh gọn khi cuộn): nền trắng mờ nổi trên tint, chữ màu thương hiệu, số chức năng trong ô tròn
+.ah-jumps { display: flex; flex-wrap: wrap; gap: var(--g-space-2); margin: var(--g-space-2) 0 0; padding: 0; list-style: none; }
+.ah-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  padding: var(--g-space-1) var(--g-space-1) var(--g-space-1) var(--g-space-3);
+  border: 1px solid $hero-rule;
+  border-radius: var(--g-radius-pill);
+  font-size: var(--g-text-base);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-snug);
+  white-space: nowrap;
+  color: $hero-accent;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--g-color-surface) 72%, transparent);
+  mat-icon { font-size: var(--g-text-lg); width: 1em; height: 1em; }
+  &:hover, &:focus-visible { background: var(--g-color-surface); }
+  &:focus-visible { outline: 2px solid $hero-accent; outline-offset: 1px; }
+}
+.ah-jump__n {
+  min-width: 1.75em;
+  padding: 0 var(--g-space-2);
+  border-radius: var(--g-radius-pill);
+  font-size: var(--g-text-sm);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, #{$brand} 14%, transparent);
+}
+
+// Dải đầu trong khung vai trò: MỘT hàng — vai trò · đơn vị · chip đi tới vùng · đổi vai trò (sát phải); hẹp thì tự xuống dòng.
+.ah-slim { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-3) var(--g-space-6); }
+.ah-slim__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-2) var(--g-space-3);
+  min-width: 0;
+  margin: 0;
+  .g-badge { font-size: var(--g-text-sm); padding: var(--g-space-1) var(--g-space-3); }
+}
+.ah-slim__role { font-size: var(--g-text-3xl); font-weight: var(--g-weight-medium); line-height: var(--g-leading-tight); color: $hero-ink; }
+.ah-slim__dept {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  font-size: var(--g-text-md);
+  color: $hero-ink-soft;
+  mat-icon { font-size: var(--g-text-xl); width: 1em; height: 1em; }
+}
+.ah-slim .ah-jumps { margin: 0; }
+.ah-slim__switch { margin-left: auto; }
+// Dòng trong menu đổi vai trò: tên trên; đơn vị (+ hạn tạm thời / lý do bị chặn) dưới
+
+// ── Việc cần làm (2026-09-28): dải riêng NGAY DƯỚI băng đầu, bề mặt trắng như thẻ bên dưới; không có việc thì không hiện ──
+// Mỗi việc là một viên màu theo mức (nền nhạt + viền + icon cùng sắc: info xanh · warn cam · danger đỏ — màu NGỮ NGHĨA, không phải màu
+// thương hiệu), chữ màu chữ chính 15px cho đọc rõ; bấm được thì có mũi tên SÁT chữ và viền đậm lên khi rê chuột.
+.ah-todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-3) var(--g-space-5);
+  padding: var(--g-space-3) var(--g-space-6);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-lg);
+  background: var(--g-color-surface);
+}
+.ah-todo__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  margin: 0;
+  font-size: var(--g-text-md);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface);
+  mat-icon { font-size: var(--g-text-xl); width: 1em; height: 1em; color: $brand; }
+}
+.ah-todo__list { display: flex; flex-wrap: wrap; gap: var(--g-space-2) var(--g-space-3); margin: 0; padding: 0; list-style: none; }
+.ah-todo__item {
+  --ah-todo-c: var(--g-color-info);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  padding: var(--g-space-1) var(--g-space-3) var(--g-space-1) var(--g-space-2);
+  border: 1px solid color-mix(in srgb, var(--ah-todo-c) 30%, transparent);
+  border-radius: var(--g-radius-pill);
+  font-size: var(--g-text-md);
+  line-height: var(--g-leading-snug);
+  color: var(--g-color-on-surface);
+  text-decoration: none;
+  background: var(--g-color-info-bg);
+  &.is-warn { --ah-todo-c: var(--g-color-warn); background: var(--g-color-warn-bg); }
+  &.is-danger { --ah-todo-c: var(--g-color-error); background: var(--g-color-error-bg); }
+}
+.ah-todo__icon { font-size: var(--g-text-xl); width: 1em; height: 1em; color: var(--ah-todo-c); }
+.ah-todo__go { font-size: var(--g-text-lg); width: 1em; height: 1em; color: var(--g-color-on-surface-variant); }
+a.ah-todo__item:hover, a.ah-todo__item:focus-visible {
+  border-color: var(--ah-todo-c);
+  .ah-todo__go { color: var(--ah-todo-c); }
+}
+a.ah-todo__item:focus-visible { outline: 2px solid var(--ah-todo-c); outline-offset: 1px; }
+
+// ── Thanh GỌN bám đầu khi cuộn (coder "head giữ vị trí fix khi scroll nội dung item") ──
+// Dán cứng cả băng đầu ~160px thì màn cao 870px còn ~660px cho ô → băng đầy đủ cuộn đi như thường; khi nó ra khỏi màn, thanh gọn
+// (vai trò · đơn vị · chip đi tới vùng) hiện ra bám dưới thanh trên cùng. Cao 0 TRONG LUỒNG trang (thanh nằm tuyệt đối bên trong) nên
+// hiện/ẩn không đẩy nội dung — không có vòng lặp "co lại → lộ lại băng → giãn ra" và không giật.
+.ah { --ah-dock-h: 56px; }
+.ah-dock {
+  position: sticky;
+  top: var(--app-toolbar-h, 50px);
+  z-index: 5;   // trên nội dung thẻ, dưới thanh trên cùng (sticky z-index 10)
+  height: 0;
+  margin-bottom: calc(-1 * var(--g-space-5));   // phần tử cao 0 vẫn ăn một khe gap của g-page__body → trả lại
+}
+.ah-dock__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-6);
+  height: var(--ah-dock-h);
+  padding: 0 var(--g-space-6);
+  border: 1px solid $hero-rule;
+  border-top: 0;
+  border-radius: 0 0 var(--g-radius-lg) var(--g-radius-lg);
+  background: $hero-bg;
+  box-shadow: var(--g-shadow-md);
+  // Ẩn bằng visibility: không bấm/Tab vào được và trình đọc màn hình bỏ qua khi băng đầy đủ còn trên màn
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.ah-dock.is-on .ah-dock__bar { visibility: visible; opacity: 1; transform: none; }
+// Tên vai trò / đơn vị dài: co và cắt "…" (tên đầy đủ ở chú thích khi rê chuột) — thanh luôn đúng một hàng 56px, chip vùng còn chỗ
+.ah-dock__who { display: inline-flex; align-items: baseline; gap: var(--g-space-3); flex: 0 1 auto; min-width: 0; max-width: 45%; }
+.ah-dock__role, .ah-dock__dept { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ah-dock__role { flex: 0 1 auto; font-size: var(--g-text-xl); font-weight: var(--g-weight-medium); line-height: var(--g-leading-tight); color: $hero-ink; }
+.ah-dock__dept { flex: 0 10 auto; font-size: var(--g-text-base); color: $hero-ink-soft; }
+// Chip trên thanh: MỘT hàng, thừa thì cuộn ngang — thanh luôn đúng 56px
+.ah-dock__bar .ah-jumps { flex-wrap: nowrap; min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: none; }
+
+// ── 2. Thẻ bản đồ chức năng: MỘT bề mặt; vùng là dải ngang ngăn bằng vạch mảnh — không thẻ lồng thẻ ──
+.ah-map {
+  container: ah-map / inline-size;
+  gap: 0;
+  padding: var(--g-space-5) var(--g-space-6);
+  border-radius: var(--g-radius-lg);
+}
+.ah-map__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--g-space-3) var(--g-space-6);
+  padding-bottom: var(--g-space-3);
+}
+.ah-map__heading { display: flex; flex-direction: column; gap: var(--g-space-1); min-width: 0; }
+// Thang chữ sau khi ô biểu tượng lên 18px: tiêu đề thẻ 24 · tên vùng 20 · tên ô 18 — bản 20/18/18 làm ba cấp gần bằng nhau
+.ah-map__title {
+  margin: 0;
+  font-size: var(--g-text-3xl);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface);
+}
+.ah-map__hint { margin: 0; font-size: var(--g-text-md); color: var(--g-color-on-surface-variant); }
+// Công cụ bên phải tiêu đề: ô tìm + công tắc dạng hiển thị
+.ah-map__tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--g-space-3); flex: 0 1 460px; min-width: 0; }
+.ah-map__search { flex: 1 1 auto; min-width: 200px; }
+// Công tắc hai nút dính nhau trong một khung viền mảnh — đọc ra là MỘT lựa chọn hai giá trị, nút đang chọn có nền tint
+.ah-view {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: var(--g-space-1);
+  padding: var(--g-space-1);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-lg);
+}
+
+// Dải vùng: nhãn ở cột trái (bám dính khi cuộn qua vùng dài), danh sách màn ở cột phải.
+// Vì sao không còn "thẻ vùng": vùng Nghiệp vụ chỉ một màn từng thành thẻ rộng cả trang, 4/5 bề ngang bỏ trống.
+.ah-area {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--g-space-4) var(--g-space-7);
+  padding-block: var(--g-space-6);
+  border-top: 1px solid var(--g-color-outline-variant);
+  // Chip "đi tới vùng" cuộn tới đây: chừa chỗ thanh trên cùng + thanh gọn (cùng sticky trong khung cuộn) để tên vùng không chui dưới
+  scroll-margin-top: calc(var(--app-toolbar-h, 50px) + var(--ah-dock-h) + var(--g-space-2));
+  &:last-child { padding-bottom: var(--g-space-2); }
+}
+.ah-area__label {
+  position: sticky;
+  // Khung cuộn là mat-sidenav-content, trong đó thanh trên cùng cũng sticky top 0 (z-index 10) → bám DƯỚI thanh đó VÀ thanh gọn
+  // của Bàn làm việc (hiện đúng lúc nhãn bắt đầu bám), không chui vào gầm
+  top: calc(var(--app-toolbar-h, 50px) + var(--ah-dock-h) + var(--g-space-4));
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-3);
+  min-width: 0;
+}
+.ah-area__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--g-radius-lg);
+  color: $brand;
+  background: color-mix(in srgb, #{$brand} 12%, transparent);
+  mat-icon { font-size: var(--g-text-3xl); width: 1em; height: 1em; }
+}
+.ah-area__text { display: flex; flex-direction: column; gap: var(--g-space-1); min-width: 0; }
+.ah-area__name {
+  margin: 0;
+  font-size: var(--g-text-2xl);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface);
+}
+.ah-area__count { font-size: var(--g-text-base); color: var(--g-color-on-surface-variant); }
+.ah-area__body { display: flex; flex-direction: column; gap: var(--g-space-5); min-width: 0; }
+
+// Tiêu đề phân hệ (chỉ phân hệ có ≥ 2 màn): chữ + số màn + vạch mảnh kéo hết hàng — tách khối mà không thêm hộp
+.ah-group { display: flex; flex-direction: column; gap: var(--g-space-2); }
+.ah-group__title {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  margin: 0;
+  font-size: var(--g-text-md);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface-variant);
+  &::after { content: ''; flex: 1 1 auto; height: 1px; margin-left: var(--g-space-2); background: var(--g-color-outline-variant); }
+}
+.ah-group__count {
+  padding: 0 var(--g-space-2);
+  border-radius: var(--g-radius-pill);
+  font-size: var(--g-text-sm);
+  font-weight: var(--g-weight-regular);
+  line-height: var(--g-leading-normal);
+  color: var(--g-color-on-surface-variant);
+  background: color-mix(in srgb, var(--g-color-on-surface) 7%, transparent);
+}
+
+// Danh sách màn: DÒNG (không viền, không hộp) xếp cột tự động — màn rộng 2 cột ~660px, hẹp thì 1 cột.
+// Lề âm = đúng phần đệm của dòng: nền rê chuột có chỗ thở mà icon vẫn thẳng mép với tiêu đề phân hệ.
+.ah-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: var(--g-space-1) var(--g-space-4);
+  margin: 0 calc(-1 * var(--g-space-3));
+  padding: 0;
+  list-style: none;
+  > li { display: flex; min-width: 0; }   // dòng kéo đủ cao hàng lưới → vùng bấm/nền rê chuột đều nhau
+}
+.ah-fn {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g-space-4);
+  min-width: 0;
+  padding: var(--g-space-3);
+  border-radius: var(--g-radius-lg);
+  color: inherit;
+  text-decoration: none;
+  // Bấm được phải trông bấm được: nền tint + icon tint đậm lên + tên đổi màu. KHÔNG lật icon sang nền đặc: lướt qua cả hàng thì
+  // từng khối lật đặc rồi nhạt lại thành nhấp nháy (coder "hover giật giật" ở dạng biểu tượng — cả trang dùng chung một kiểu rê chuột)
+  &:not(.is-static):hover, &:focus-visible {
+    background: color-mix(in srgb, #{$brand} 6%, transparent);
+    .ah-fn__icon { background: color-mix(in srgb, #{$brand} 22%, transparent); }
+    .ah-fn__name { color: $brand; }
+  }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
+}
+.ah-fn__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--g-radius-lg);
+  color: $brand;
+  background: color-mix(in srgb, #{$brand} 10%, transparent);
+  mat-icon { font-size: var(--g-text-3xl); width: 1em; height: 1em; }
+}
+.ah-fn__text { display: flex; flex-direction: column; gap: var(--g-space-1); min-width: 0; flex: 1 1 auto; }
+.ah-fn__eyebrow { font-size: var(--g-text-sm); line-height: var(--g-leading-tight); color: var(--g-color-on-surface-variant); }
+.ah-fn__name { font-size: var(--g-text-lg); font-weight: var(--g-weight-medium); line-height: var(--g-leading-snug); color: var(--g-color-on-surface); }
+// Mô tả hiện ĐỦ (không cắt dòng) — đây là chỗ người dùng đọc để biết màn làm gì
+.ah-fn__desc { font-size: var(--g-text-md); line-height: var(--g-leading-normal); color: $ink-soft; text-wrap: pretty; }
+// ── Dạng BIỂU TƯỢNG (mặc định — coder 2026-09-28 "icon và text name giống như APP"; thu gọn 2026-12-16 «gọn gàng để nhìn rộng hơn») ──
+.ah-map.is-grid {
+  // Nhãn vùng lên ĐẦU dải (một hàng icon · tên · số màn) để lưới ô lấy đủ bề ngang
+  .ah-area { grid-template-columns: minmax(0, 1fr); row-gap: var(--g-space-3); padding-block: var(--g-space-4); }
+  .ah-area:last-child { padding-bottom: 0; }
+  .ah-area__label { position: static; }
+  .ah-area__icon { width: 36px; height: 36px; }
+  .ah-area__text { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--g-space-3); }
+  .ah-area__body { gap: var(--g-space-4); }
+  .ah-group { gap: var(--g-space-2); }
+}
+// Ô NGANG: biểu tượng bên trái, tên bên phải, xếp lưới cột đều. Ô đứng cũ (icon 104, rộng 188) chỉ thấy 4 màn ở khung 1366×768; ô ngang thấy
+// gấp mấy lần mà tên giữ nguyên cỡ chữ đọc được. Cột tối thiểu 240 đủ cho tên dài nhất hiện có xuống tối đa hai dòng.
+.ah-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--g-space-2) var(--g-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li { display: flex; min-width: 0; }
+}
+.ah-app {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-3);
+  min-width: 0;
+  padding: var(--g-space-2) var(--g-space-3);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-lg);
+  color: inherit;
+  text-decoration: none;
+  // Cùng ngôn ngữ rê chuột với dạng danh sách: nền tint + icon tint đậm lên (12 → 22%, không lật nền đặc) + tên đổi màu
+  &:not(.is-static):hover, &:focus-visible {
+    border-color: color-mix(in srgb, #{$brand} 45%, transparent);
+    background: color-mix(in srgb, #{$brand} 6%, transparent);
+    .ah-app__icon { background: color-mix(in srgb, #{$brand} 22%, transparent); }
+    .ah-app__name { color: $brand; }
+  }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
+}
+// Một màu thương hiệu cho mọi icon (không tô mỗi app một màu): skin đổi màu thương hiệu, luật UI cấm mã màu cứng — phân biệt bằng HÌNH icon + tên
+.ah-app__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--g-radius-lg);
+  color: $brand;
+  background: color-mix(in srgb, #{$brand} 12%, transparent);
+  // px được phép vì là hình học icon (font-size = width = height cùng dòng — luật UI-02)
+  mat-icon { font-size: 24px; width: 24px; height: 24px; }
+}
+.ah-app__name {
+  min-width: 0;
+  font-size: var(--g-text-lg);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-snug);
+  color: var(--g-color-on-surface);
+  overflow-wrap: break-word;
+}
+
+// Liên kết ngoài: icon "mở tab mới" nhỏ SÁT tên màn (bỏ mũi tên › mép phải — đánh giá UI/UX mục 5)
+.ah-fn__ext { margin-left: var(--g-space-1); font-size: var(--g-text-md); width: 1em; height: 1em; vertical-align: -2px; color: var(--g-color-on-surface-variant); }
+
+// ── Trạng thái rỗng / không khớp: nằm TRONG thẻ, dưới vạch đầu — không đẻ thẻ riêng ──
+.ah-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--g-space-2);
+  padding: var(--g-space-9) var(--g-space-4) var(--g-space-8);
+  border-top: 1px solid var(--g-color-outline-variant);
+  text-align: center;
+}
+.ah-state__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--g-space-2);
+  border-radius: var(--g-radius-pill);
+  color: $brand;
+  background: color-mix(in srgb, #{$brand} 10%, transparent);
+  mat-icon { font-size: var(--g-text-3xl); width: 1em; height: 1em; }
+}
+.ah-state__title { margin: 0; font-size: var(--g-text-lg); color: var(--g-color-on-surface); }
+.ah-state__sub { margin: 0; font-size: var(--g-text-base); color: var(--g-color-on-surface-variant); }
+
+// ── Chuyển động: CHỈ khi người dùng không tắt hiệu ứng (prefers-reduced-motion) ──
+@media (prefers-reduced-motion: no-preference) {
+  .ah-fn, .ah-app { transition: background-color var(--g-dur-base) var(--g-ease-out), border-color var(--g-dur-base) var(--g-ease-out); }
+  .ah-fn__icon, .ah-app__icon { transition: background-color var(--g-dur-base) var(--g-ease-out), color var(--g-dur-base) var(--g-ease-out); }
+  .ah-fn__name, .ah-app__name { transition: color var(--g-dur-base) var(--g-ease-out); }
+  // Thanh gọn trượt nhẹ xuống khi hiện; visibility chuyển ở cuối lúc ẩn để mờ dần trọn vẹn
+  .ah-dock__bar { transition: opacity var(--g-dur-base) var(--g-ease-out), transform var(--g-dur-base) var(--g-ease-out), visibility var(--g-dur-base); }
+  .ah-jump { transition: background-color var(--g-dur-base) var(--g-ease-out); }
+  .ah-todo__item { transition: border-color var(--g-dur-base) var(--g-ease-out); }
+  .ah-todo__go { transition: color var(--g-dur-base) var(--g-ease-out); }
+  // Vào NHANH (120ms), ra CHẬM (200ms — thời lượng ở trạng thái thường): lướt qua hàng ô thì ô cũ nhạt dần trong lúc ô mới sáng lên,
+  // không tắt phụt ở khe 8px giữa hai ô
+  .ah-fn:hover, .ah-app:hover,
+  .ah-fn:hover :is(.ah-fn__icon, .ah-fn__name),
+  .ah-app:hover :is(.ah-app__icon, .ah-app__name) { transition-duration: var(--g-dur-fast); }
+}
+
+// ── Co giãn theo bề rộng THẬT của khối (container query) ──
+// Thẻ hẹp: nhãn vùng lên đầu dải (một hàng icon · tên · số màn) để danh sách màn lấy đủ bề ngang
+@container ah-map (max-width: 1180px) {
+  .ah-area { grid-template-columns: minmax(0, 1fr); }
+  .ah-area__label { position: static; }
+  .ah-area__text { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--g-space-3); }
+}
+// Điện thoại: icon nhỏ lại + khe hẹp hơn để cột chữ mô tả rộng thêm ~60px (đo ở 400px: 190 → ~250px)
+@container ah-map (max-width: 520px) {
+  .ah-fn { gap: var(--g-space-3); }
+  .ah-fn__icon { width: 36px; height: 36px; mat-icon { font-size: var(--g-text-2xl); } }
+}
+@media (max-width: 720px) {
+  .ah-hero { padding: var(--g-space-4); }
+  .ah-todo { padding: var(--g-space-3) var(--g-space-4); }
+  // Thanh gọn trên điện thoại: bỏ đơn vị, đệm hẹp — nhường chỗ cho chip vùng (cuộn ngang)
+  .ah-dock__bar { gap: var(--g-space-3); padding: 0 var(--g-space-4); }
+  .ah-dock__dept { display: none; }
+  .ah-map { padding: var(--g-space-4); }
+  .ah-map__tools { flex: 1 1 100%; }
+  .ah-map__search { min-width: 0; }
+}

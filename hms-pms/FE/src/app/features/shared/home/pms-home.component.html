@@ -1,0 +1,215 @@
+<!-- Bàn làm việc PMS — hình thức theo Bàn làm việc của SSO (xem pms-home.component.ts). Dữ liệu và hành vi lấy từ AccountHomeComponent của lõi. -->
+<div class="g-page ah">
+  <div class="g-page__body">
+
+    <!-- 0. Thanh gọn bám đầu khi cuộn: hiện khi băng đầu đã cuộn khuất. -->
+    <div class="ah-dock" [class.is-on]="heroHidden">
+      <div class="ah-dock__bar">
+        <span class="ah-dock__who">
+          <span class="ah-dock__role" [attr.title]="roleTitle"><g-role-name [role]="roleRef" [titled]="false" /></span>
+          @if (departmentName) { <span class="ah-dock__dept">{{ 'account-home.department' | translate: { name: departmentName } }}</span> }
+        </span>
+        @if (allAreaCount > 1) { <ng-container *ngTemplateOutlet="jumpChips" /> }
+      </div>
+    </div>
+
+    <!-- 1. Băng đầu MỘT dải: vai trò · đơn vị · đi tới vùng · đổi vai trò. Mô tả vai trò là chú thích khi rê chuột. -->
+    <section class="ah-hero" #hero aria-labelledby="ah-title">
+      <h1 id="ah-title" class="g-sr-only">{{ 'account-home.title' | translate }}</h1>
+      <div class="ah-slim">
+        <p class="ah-slim__who" [attr.title]="roleDescription || null">
+          <span class="ah-slim__role"><g-role-name [role]="roleRef" [titled]="false" /></span>
+          @if (roleIsSystem) {
+            <span class="g-badge g-badge--info" [matTooltip]="'account-home.systemRoleTip' | translate"><mat-icon>verified_user</mat-icon>{{ 'account-home.systemRole' | translate }}</span>
+          }
+          @if (delegatedUntil) {
+            <span class="g-badge g-badge--warn"><mat-icon>schedule</mat-icon>{{ 'pms-home.delegatedUntil' | translate: { time: (delegatedUntil | date:'dd/MM/yyyy HH:mm') } }}</span>
+          }
+          @if (departmentName) {
+            <span class="ah-slim__dept"><mat-icon aria-hidden="true">business</mat-icon>{{ 'account-home.department' | translate: { name: departmentName } }}</span>
+          }
+        </p>
+        @if (allAreaCount > 1) { <ng-container *ngTemplateOutlet="jumpChips" /> }
+        @if (canSwitch) {
+          <g-button class="ah-slim__switch" size="sm" shape="pill" type="outlined" color="neutral" icon="swap_horiz"
+                    (click)="openWorkplace()">{{ 'account-menu.switch-role' | translate }}</g-button>
+        }
+      </div>
+    </section>
+
+    <!-- 1b. Việc cần làm: không có việc / lỗi tải thì không hiện. -->
+    @if (todo.length) {
+      <section class="ah-todo" aria-labelledby="ah-todo-title">
+        <h2 id="ah-todo-title" class="ah-todo__title"><mat-icon aria-hidden="true">task_alt</mat-icon>{{ 'account-home.todo' | translate }}</h2>
+        <ul class="ah-todo__list">
+          @for (t of todo; track t.key) {
+            <li>
+              @if (t.link) {
+                <a class="ah-todo__item" [class.is-warn]="t.severity === 'warn'" [class.is-danger]="t.severity === 'danger'" [routerLink]="t.link">
+                  <ng-container *ngTemplateOutlet="todoBody; context: { $implicit: t }" />
+                </a>
+              } @else {
+                <span class="ah-todo__item" [class.is-warn]="t.severity === 'warn'" [class.is-danger]="t.severity === 'danger'">
+                  <ng-container *ngTemplateOutlet="todoBody; context: { $implicit: t }" />
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Chọn phân hệ — chỉ hiện khi vai trò mở được từ hai phân hệ -->
+    <app-subsystem-cards />
+
+    <!-- 2. Một thẻ cho cả bản đồ chức năng: vùng → phân hệ → màn -->
+    <section class="g-card ah-map" [class.is-grid]="view === 'grid'" aria-labelledby="ah-fn-title">
+      <header class="ah-map__head">
+        <div class="ah-map__heading">
+          <h2 id="ah-fn-title" class="ah-map__title">{{ 'account-home.functions' | translate }}</h2>
+          @if (functionCount) {
+            <p class="ah-map__hint" aria-live="polite">
+              @if (searching) {
+                {{ 'account-home.matchCount' | translate: { n: matchCount, total: functionCount } }}
+              } @else {
+                {{ 'account-home.summary' | translate: { n: functionCount, areas: allAreaCount } }}
+              }
+            </p>
+          }
+        </div>
+        @if (functionCount) {
+          <div class="ah-map__tools">
+            @if (functionCount > 6 || keyword) {
+              <div class="ah-map__search">
+                <ct-textbox class="input-sm mb-0" plain clearable prefixIcon="search"
+                            [placeholder]="'account-home.search' | translate"
+                            [ngModel]="keyword" (ngModelChange)="onKeywordChange($event)" />
+              </div>
+            }
+            <div class="ah-view" role="group" [attr.aria-label]="'account-home.view' | translate">
+              <g-button iconOnly toggle type="text" size="sm" icon="apps"
+                        [color]="view === 'grid' ? 'primary' : 'neutral'" [pressed]="view === 'grid'"
+                        [ariaLabel]="'account-home.viewGrid' | translate" [matTooltip]="'account-home.viewGrid' | translate"
+                        (click)="setView('grid')" />
+              <g-button iconOnly toggle type="text" size="sm" icon="view_list"
+                        [color]="view === 'list' ? 'primary' : 'neutral'" [pressed]="view === 'list'"
+                        [ariaLabel]="'account-home.viewList' | translate" [matTooltip]="'account-home.viewList' | translate"
+                        (click)="setView('list')" />
+            </div>
+          </div>
+        }
+      </header>
+
+      @if (!functionCount) {
+        <div class="ah-state">
+          <span class="ah-state__icon" aria-hidden="true"><mat-icon>lock_person</mat-icon></span>
+          <p class="ah-state__title">{{ 'account-home.noFunctions' | translate }}</p>
+          @if (supportEmail) { <p class="ah-state__sub">{{ 'account-home.contactSupport' | translate: { email: supportEmail } }}</p> }
+        </div>
+      } @else if (!areas.length) {
+        <div class="ah-state">
+          <span class="ah-state__icon" aria-hidden="true"><mat-icon>search_off</mat-icon></span>
+          <p class="ah-state__title">{{ 'account-home.noMatch' | translate: { keyword: keyword } }}</p>
+          <p class="ah-state__sub">{{ 'account-home.noMatchHint' | translate }}</p>
+          <app-subsystem-suggestion [keyword]="keyword" />
+        </div>
+      } @else {
+        @for (a of areas; track a.id) {
+          <section class="ah-area" [attr.aria-labelledby]="'ah-area-' + a.id">
+            <header class="ah-area__label">
+              <span class="ah-area__icon" aria-hidden="true"><mat-icon>{{ a.icon }}</mat-icon></span>
+              <div class="ah-area__text">
+                <!-- tabindex -1: chip "đi tới vùng" dời focus về đây sau khi cuộn -->
+                <h3 class="ah-area__name" [id]="'ah-area-' + a.id" tabindex="-1">{{ a.name }}</h3>
+                <span class="ah-area__count">{{ 'account-home.areaCount' | translate: { n: a.count } }}</span>
+              </div>
+            </header>
+
+            <div class="ah-area__body">
+              @for (s of a.sections; track s.key) {
+                <div class="ah-group">
+                  @if (s.title) {
+                    <h4 class="ah-group__title">{{ s.title }}<span class="ah-group__count">{{ s.functions.length }}</span></h4>
+                  } @else if (s.isOther) {
+                    <h4 class="ah-group__title">{{ 'account-home.otherGroup' | translate }}<span class="ah-group__count">{{ s.functions.length }}</span></h4>
+                  }
+                  <ul [class.ah-apps]="view === 'grid'" [class.ah-list]="view === 'list'">
+                    @for (f of s.functions; track f.id) {
+                      <li><ng-container *ngTemplateOutlet="view === 'grid' ? appTile : fnRow; context: { $implicit: f }" /></li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<ng-template #todoBody let-t>
+  <mat-icon class="ah-todo__icon" aria-hidden="true">{{ t.icon }}</mat-icon>
+  <span class="ah-todo__text">{{ t.i18nKey ? (t.i18nKey | translate: { n: t.count }) : t.title }}</span>
+  @if (t.link) { <mat-icon class="ah-todo__go" aria-hidden="true">arrow_forward</mat-icon> }
+</ng-template>
+
+<!-- Chip "đi tới vùng" — dùng ở dải đầu và trên thanh gọn khi cuộn -->
+<ng-template #jumpChips>
+  <ul class="ah-jumps" [attr.aria-label]="'account-home.jumpTo' | translate">
+    @for (a of scopeAreas; track a.id) {
+      <li>
+        <a class="ah-jump" [attr.href]="homePath + '#ah-area-' + a.id" (click)="jumpToArea($event, a.id)">
+          <mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>{{ a.name }}<span class="ah-jump__n">{{ a.count }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<!-- Ô ngang: icon trái + tên phải; mô tả là chú thích `title` của trình duyệt -->
+<ng-template #appTile let-f>
+  @if (f.link) {
+    <a class="ah-app" [routerLink]="f.link" [attr.title]="f.description || null">
+      <ng-container *ngTemplateOutlet="appBody; context: { $implicit: f }" />
+    </a>
+  } @else if (f.href) {
+    <a class="ah-app" [href]="f.href" target="_blank" rel="noopener" [attr.title]="f.description || null">
+      <ng-container *ngTemplateOutlet="appBody; context: { $implicit: f }" />
+    </a>
+  } @else {
+    <div class="ah-app is-static" [attr.title]="f.description || null">
+      <ng-container *ngTemplateOutlet="appBody; context: { $implicit: f }" />
+    </div>
+  }
+</ng-template>
+<ng-template #appBody let-f>
+  <span class="ah-app__icon" aria-hidden="true"><mat-icon>{{ f.icon }}</mat-icon></span>
+  <span class="ah-app__name">{{ f.name }}@if (f.href) {<mat-icon class="ah-fn__ext" aria-hidden="true">open_in_new</mat-icon>}</span>
+</ng-template>
+
+<!-- Dạng danh sách (có mô tả) -->
+<ng-template #fnRow let-f>
+  @if (f.link) {
+    <a class="ah-fn" [routerLink]="f.link">
+      <ng-container *ngTemplateOutlet="fnBody; context: { $implicit: f }" />
+    </a>
+  } @else if (f.href) {
+    <a class="ah-fn" [href]="f.href" target="_blank" rel="noopener">
+      <ng-container *ngTemplateOutlet="fnBody; context: { $implicit: f }" />
+    </a>
+  } @else {
+    <div class="ah-fn is-static">
+      <ng-container *ngTemplateOutlet="fnBody; context: { $implicit: f }" />
+    </div>
+  }
+</ng-template>
+
+<ng-template #fnBody let-f>
+  <span class="ah-fn__icon" aria-hidden="true"><mat-icon>{{ f.icon }}</mat-icon></span>
+  <span class="ah-fn__text">
+    @if (f.eyebrow) { <span class="ah-fn__eyebrow">{{ f.eyebrow }}</span> }
+    <span class="ah-fn__name">{{ f.name }}@if (f.href) {<mat-icon class="ah-fn__ext" aria-hidden="true">open_in_new</mat-icon>}</span>
+    @if (f.description) { <span class="ah-fn__desc">{{ f.description }}</span> }
+  </span>
+</ng-template>

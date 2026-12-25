@@ -9,6 +9,7 @@
     "sso-client",
     "platform",
     "category",
-    "identity"
+    "identity",
+    "report-center"
   ]
 }

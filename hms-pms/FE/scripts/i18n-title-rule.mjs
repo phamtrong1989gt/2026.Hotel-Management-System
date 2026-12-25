@@ -20,6 +20,7 @@ export const PROPER = new Set([
   'API', 'BE', 'FE', 'SQL', 'HTML', 'PDF', 'CSDL', 'IP', 'OTP', 'SMS', 'URL', 'JSON', 'CSV', 'UAV', 'AI',
   'GB', 'MB', 'RAM', 'CPU', 'QR', 'PIN', 'ID', 'IT',
   'Excel', 'Word', 'Angular', 'Windows', 'Linux', 'Zalo', 'Google', 'Facebook', 'Email',
+  'Hotel', 'Link', // «Hotel Link» — tên nhà cung cấp kênh bán (A-202)
 ]);
 
 /** Chuỗi có ít nhất một chữ cái (mọi hệ chữ) không. Tham số: `t` chuỗi. Trả về: boolean. Tác dụng phụ: không. */

@@ -60,6 +60,8 @@
 @import "platform/theme/styles/custom";
 // Bộ nhóm form (.g-fg-*) tách file riêng, cùng cấp ưu tiên với custom (unlayered).
 @import "platform/theme/styles/form-groups";
+// Thanh trên chia 4 cụm + đầu thanh bên, như SSO (lõi: phần mềm tự chọn dùng).
+@import "platform/theme/styles/topbar";
 
 
 // -----------------------------------------------------------------------------
@@ -210,13 +212,20 @@ mat-dialog-content.pms-lock-content { display: flex; flex-direction: column; gap
 // Hộp CAO (Folio «Thêm dịch vụ», dev 2026-12-11): lõi neo hộp cách đỉnh 8vh và chừa biến `--g-dialog-top` để chỉnh — hạ còn 2vh thì thân hộp được thêm chiều cao. Gắn cùng lớp cỡ: panelClass ['dialog-xl', 'pms-dialog-tall'].
 .cdk-overlay-pane.pms-dialog-tall { --g-dialog-top: 2vh; }
 
-// In RIÊNG một khối (bản «Danh sách khách lưu trú giao công an», Khai báo lưu trú — features/main/declaration/parts/declaration-print.ts): bản sao khối đặt ngay dưới <body>, khi in chỉ còn nó —
-// không in khung app / lớp phủ hộp thoại. Ngoài lúc in khối này không hiện.
-.pms-print-root { display: none; }
-
-@media print {
-  html:has(> body.pms-printing), body.pms-printing { height: auto; overflow: visible; }
-  body.pms-printing > :not(.pms-print-root) { display: none; }
-  body.pms-printing > .pms-print-root { display: block; }
-  body.pms-printing .pms-print-root * { max-height: none; overflow: visible; }
-}
+// Dải ngữ cảnh của hộp Đặt phòng (reservation-context-band; dev 2026-12-24, review UX S11): tỉ lệ cột bằng LỚP, không style nội tuyến. `.pms-band-cols-N` = N cột bằng nhau (hàng thiếu ô vẫn thẳng cột với hàng trên);
+// `.pms-band-flex` + `.pms-band-w-NN` = ô rộng NN% so với ô thường (`bandCell({ flex: 0.75 })` ⇒ `pms-band-w-75`) — chỉ các bề rộng đang dùng, thêm bề rộng mới thì thêm lớp ở đây (có test canh).
+.pms-band-cols-1 { grid-template-columns: minmax(0, 1fr); }
+.pms-band-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pms-band-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pms-band-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pms-band-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pms-band-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pms-band-flex { display: flex; }
+.pms-band-flex > .g-band-item { flex: 1 1 0; min-width: 0; }
+.pms-band-flex > .pms-band-w-75 { flex-grow: 0.75; }
+.pms-band-flex > .pms-band-w-80 { flex-grow: 0.8; }
+.pms-band-flex > .pms-band-w-115 { flex-grow: 1.15; }
+.pms-band-flex > .pms-band-w-120 { flex-grow: 1.2; }
+.pms-band-flex > .pms-band-w-125 { flex-grow: 1.25; }
+.pms-band-flex > .pms-band-w-130 { flex-grow: 1.3; }
+.pms-band-flex > .pms-band-w-140 { flex-grow: 1.4; }

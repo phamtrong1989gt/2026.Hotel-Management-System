@@ -477,7 +477,7 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 41 ──
 
-  // ── module 46 RevenueReport (MOD-15 · F-15-01, 02, 03, 04, 08, 13 — A-124; KHÔNG M8 / F-15-11) ──
+  // ── module 46 RevenueReport (MOD-15 · F-15-01, 02, 03, 04, 08, 11, 13 — A-124) ──
   {
     path: 'revenue-report',   // = RouterLink của adm.RoleController RevenueReport (script sso-110) — KHÔNG đổi; menu «Nghiệp vụ ▸ Báo cáo ▸ Doanh thu»; M1 «Công suất phòng»
     loadComponent: () => import('./revenue-report/occupancy/revenue-report-occupancy.component').then(c => c.RevenueReportOccupancyComponent),
@@ -504,6 +504,11 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
+    path: 'revenue-report/reconciliation',   // M8 «Đối chiếu doanh thu và hoá đơn» (quyền Reconciliation / ReconciliationExport — script sso-132) — cùng controller RevenueReport
+    loadComponent: () => import('./revenue-report/reconciliation/revenue-report-reconciliation.component').then(c => c.RevenueReportReconciliationComponent),
+    data: { breadcrumb: '' }
+  },
+  {
     path: 'revenue-report/source',   // M9 «Doanh thu và số đêm theo nguồn khách» — cùng controller RevenueReport
     loadComponent: () => import('./revenue-report/source/revenue-report-source.component').then(c => c.RevenueReportSourceComponent),
     data: { breadcrumb: '' }
@@ -512,7 +517,12 @@ export const MAIN_ROUTES: Routes = [
 
   // ── module 47 OperationsReport (MOD-15 · F-15-05, 06, 07, 09, 10, 12 — A-128) ──
   {
-    path: 'operations-report',   // = RouterLink của adm.RoleController OperationsReport (script sso-112) — KHÔNG đổi; menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành»; M1 «Sổ công nợ đang mở» (+ hộp M2 / M3, quyền Detail)
+    path: 'operations-report',   // = RouterLink của adm.RoleController OperationsReport (script sso-112) — KHÔNG đổi; menu «Nghiệp vụ ▸ Dashboard», mục đầu tiên sau «Bàn làm việc» (sso-140, A-228); M9 «Dashboard» là màn ĐẦU (review UX 2026-12-24 D4a; tự nạp, không Xuất / In)
+    loadComponent: () => import('./operations-report/dashboard/operations-report-dashboard.component').then(c => c.OperationsReportDashboardComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/ledger',   // M1 «Sổ công nợ đang mở» (+ hộp M2 / M3, quyền Detail) — cùng controller OperationsReport (trước 2026-12-24 nằm ở `operations-report`)
     loadComponent: () => import('./operations-report/ledger/operations-report-ledger.component').then(c => c.OperationsReportLedgerComponent),
     data: { breadcrumb: '' }
   },
@@ -532,9 +542,9 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'operations-report/dashboard',   // M9 «Dashboard» (tự nạp, không Xuất / In) — cùng controller OperationsReport
-    loadComponent: () => import('./operations-report/dashboard/operations-report-dashboard.component').then(c => c.OperationsReportDashboardComponent),
-    data: { breadcrumb: '' }
+    path: 'operations-report/dashboard',   // đường cũ của M9 (đã chuyển lên `operations-report`) — giữ cho liên kết / dấu trang đã lưu
+    redirectTo: 'operations-report',
+    pathMatch: 'full'
   },
   {
     path: 'operations-report/internal-control',   // M10 «Báo cáo kiểm soát nội bộ» (chỉ Xuất) — cùng controller OperationsReport

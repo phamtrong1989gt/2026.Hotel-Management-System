@@ -14,8 +14,8 @@
     }
     <mat-sidenav-content #mainSidenavContent id="main" (scroll)="onPageScroll($event)">
       <mat-toolbar color="primary" class="px-2 app-toolbar">
-        <div fxLayout="row" fxLayoutAlign="space-between center" class="w-100">
-          <div fxLayout="row" fxLayoutAlign="center center">
+        <div class="tb">
+          <div class="tb__start">
             @if (settings.menu == 'vertical') {
               <g-button iconOnly type="text" icon="menu" ariaLabel="Mở/đóng menu" (click)="toggleSidenav()" />
             }
@@ -24,7 +24,6 @@
             }
             @if (settings.menu == 'horizontal') {
               <a
-                style="padding: 0 2px 0 10px !important"
                 mat-raised-button
                 color="accent"
                 routerLink="/"
@@ -38,84 +37,100 @@
               <a class="logo" routerLink="/" (click)="closeSubMenus()">{{ subsystemBrand.title() || appTitle }}</a>
             }
           </div>
-          <div fxLayout="row" fxLayoutAlign="end center">
-            <app-maintenance-banner />   <!-- 11.164c: chip bảo trì trong top bar (không chiếm dòng) — chỉ hiện khi có lịch/đang bảo trì -->
-            <app-config-readiness-chip />   <!-- 2026-10-07: chip "Thiếu n cấu hình" — chỉ người có quyền SystemHealth/Index, ẩn khi đủ cấu hình -->
-            @if (systemDate.value(); as day) {   <!-- «Ngày HT» của khách sạn (dev 2026-12-11) — mọi màn, thay nhãn riêng ở từng danh sách -->
-              <span class="toolbar-date" [matTooltip]="'system-date.tip' | translate">
-                <mat-icon class="toolbar-date__icon">event</mat-icon>
-                {{ 'system-date.label' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}
-              </span>
-            }
-            @if (currentDate) {
-              <span class="toolbar-date">
-                <mat-icon class="toolbar-date__icon">schedule</mat-icon>
-                {{ currentDate | date: 'dd/MM/yyyy HH:mm' }}
-              </span>
-            }
-            <!-- Đổi màu base (skin) — popup swatch, lưu localStorage. 7.2: phân hệ khoá màu thì nút mờ kèm lý do. -->
-            @if (subsystemSkin.locked()) {
-              <span [matTooltip]="'subsystem-nav.color-locked' | translate">
-                <g-button iconOnly type="text" icon="palette" [ariaLabel]="'subsystem-nav.color-locked' | translate" [disabled]="true" />
-              </span>
-            } @else {
-            <g-button
-              iconOnly
-              type="text"
-              icon="palette"
-              ariaLabel="Đổi màu giao diện"
-              matTooltip="Đổi màu giao diện"
-              [matMenuTriggerFor]="themeMenu"
-            />
-            <mat-menu #themeMenu="matMenu" class="theme-menu" xPosition="before">
-              <div class="theme-swatches" (click)="$event.stopPropagation()">
-                @if (subsystemSkin.color(); as color) {
-                  <button
-                    type="button"
-                    class="theme-swatch theme-swatch--subsystem"
-                    [class.active]="!subsystemSkin.own()"
-                    [style.background]="color"
-                    [matTooltip]="'subsystem-nav.subsystem-color' | translate"
-                    [attr.aria-label]="'subsystem-nav.subsystem-color' | translate"
-                    (click)="subsystemSkin.useSubsystemColor()"
-                  ><mat-icon aria-hidden="true">widgets</mat-icon></button>
-                }
-                @for (t of themes; track t.value) {
-                  <button
-                    type="button"
-                    class="theme-swatch"
-                    [class.active]="subsystemSkin.color() ? subsystemSkin.own() === t.value : settings.theme === t.value"
-                    [style.background]="t.color"
-                    [matTooltip]="t.label"
-                    (click)="changeTheme(t.value)"
-                  ></button>
-                }
-              </div>
-            </mat-menu>
-            }
-            <app-applications title="Tính năng" fxShow="false" fxShow.gt-sm></app-applications>
-            <app-fullscreen></app-fullscreen>
-            <!-- 11.161c: phút cuối trước khi tự khóa → đồng hồ đếm ngược cạnh nút khóa; thao tác bất kỳ đặt lại → ẩn -->
-            @if (sessionIdle.lockCountdown(); as s) {
-              <span class="lock-countdown" role="status" aria-live="polite"
-                    [matTooltip]="'account-menu.lock-countdown-tip' | translate: { n: s }">
-                <mat-icon>timer</mat-icon><span class="lock-countdown__t">{{ formatRemaining(s * 1000) }}</span>
-              </span>
-            }
-            <!-- G2b/C4: ở chế độ Linked không có mật khẩu cục bộ để mở khoá màn ⇒ ẩn nút "Khoá màn hình" (phiên kết thúc mềm khi idle, xem AppComponent). -->
-            @if (!linked()) {
+          <!-- Bên phải xếp 4 cụm theo mục đích, ngăn bằng vạch (như SSO): tình trạng · nơi làm việc · hiển thị · phiên -->
+          <div class="tb__end">
+            <div class="tb__group tb__group--status">
+              <app-maintenance-banner />   <!-- 11.164c: chip bảo trì trong top bar (không chiếm dòng) — chỉ hiện khi có lịch/đang bảo trì -->
+              <app-config-readiness-chip />   <!-- 2026-10-07: chip "Thiếu n cấu hình" — chỉ người có quyền SystemHealth/Index, ẩn khi đủ cấu hình -->
+              @if (hotelName; as hotel) {   <!-- khách sạn đang làm việc (dev 2026-12-11) — mọi màn, đứng cạnh ngày giờ -->
+                <span class="toolbar-date toolbar-hotel" [matTooltip]="hotel">
+                  <mat-icon class="toolbar-date__icon" aria-hidden="true">apartment</mat-icon>
+                  <span class="toolbar-hotel__name">{{ hotel }}</span>
+                </span>
+              }
+              @if (systemDate.value(); as day) {   <!-- «Ngày HT» của khách sạn (dev 2026-12-11) — mọi màn, thay nhãn riêng ở từng danh sách -->
+                <span class="toolbar-date" [matTooltip]="'system-date.tip' | translate">
+                  <mat-icon class="toolbar-date__icon">event</mat-icon>
+                  {{ 'system-date.label' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}
+                </span>
+              }
+              @if (currentDate) {
+                <span class="toolbar-date">
+                  <mat-icon class="toolbar-date__icon">schedule</mat-icon>
+                  {{ currentDate | date: 'dd/MM/yyyy HH:mm' }}
+                </span>
+              }
+            </div>
+            <div class="tb__group">
+              <app-applications title="Tính năng" fxShow="false" fxShow.gt-sm></app-applications>
+              <app-pms-software-menu />   <!-- «Phần mềm ▾» (Linked): chỉ hiện khi còn phần mềm khác mở được -->
+            </div>
+            <div class="tb__group">
+              <!-- Đổi màu base (skin) — popup swatch, lưu localStorage. 7.2: phân hệ khoá màu thì nút mờ kèm lý do. -->
+              @if (subsystemSkin.locked()) {
+                <span [matTooltip]="'subsystem-nav.color-locked' | translate">
+                  <g-button iconOnly type="text" icon="palette" [ariaLabel]="'subsystem-nav.color-locked' | translate" [disabled]="true" />
+                </span>
+              } @else {
               <g-button
                 iconOnly
                 type="text"
-                icon="lock"
-                [ariaLabel]="'account-menu.lock-screen' | translate"
-                [matTooltip]="lockTooltip()"
-                (mouseenter)="refreshLockTip()"
-                (focusin)="refreshLockTip()"
-                (click)="lockScreen()"
+                icon="palette"
+                ariaLabel="Đổi màu giao diện"
+                matTooltip="Đổi màu giao diện"
+                [matMenuTriggerFor]="themeMenu"
               />
-            }
-            <app-user-menu [logoutLoading]="logoutLoading" (logoutRequested)="logout()"></app-user-menu>
+              <mat-menu #themeMenu="matMenu" class="theme-menu" xPosition="before">
+                <div class="theme-swatches" (click)="$event.stopPropagation()">
+                  @if (subsystemSkin.color(); as color) {
+                    <button
+                      type="button"
+                      class="theme-swatch theme-swatch--subsystem"
+                      [class.active]="!subsystemSkin.own()"
+                      [style.background]="color"
+                      [matTooltip]="'subsystem-nav.subsystem-color' | translate"
+                      [attr.aria-label]="'subsystem-nav.subsystem-color' | translate"
+                      (click)="subsystemSkin.useSubsystemColor()"
+                    ><mat-icon aria-hidden="true">widgets</mat-icon></button>
+                  }
+                  @for (t of themes; track t.value) {
+                    <button
+                      type="button"
+                      class="theme-swatch"
+                      [class.active]="subsystemSkin.color() ? subsystemSkin.own() === t.value : settings.theme === t.value"
+                      [style.background]="t.color"
+                      [matTooltip]="t.label"
+                      (click)="changeTheme(t.value)"
+                    ></button>
+                  }
+                </div>
+              </mat-menu>
+              }
+              <app-fullscreen></app-fullscreen>
+            </div>
+            <div class="tb__group">
+              <!-- 11.161c: phút cuối trước khi tự khóa → đồng hồ đếm ngược cạnh nút khóa; thao tác bất kỳ đặt lại → ẩn -->
+              @if (sessionIdle.lockCountdown(); as s) {
+                <span class="lock-countdown" role="status" aria-live="polite"
+                      [matTooltip]="'account-menu.lock-countdown-tip' | translate: { n: s }">
+                  <mat-icon>timer</mat-icon><span class="lock-countdown__t">{{ formatRemaining(s * 1000) }}</span>
+                </span>
+              }
+              <!-- G2b/C4: ở chế độ Linked không có mật khẩu cục bộ để mở khoá màn ⇒ ẩn nút "Khoá màn hình" (phiên kết thúc mềm khi idle, xem AppComponent). -->
+              @if (!linked()) {
+                <g-button
+                  iconOnly
+                  type="text"
+                  icon="lock"
+                  [ariaLabel]="'account-menu.lock-screen' | translate"
+                  [matTooltip]="lockTooltip()"
+                  (mouseenter)="refreshLockTip()"
+                  (focusin)="refreshLockTip()"
+                  (click)="lockScreen()"
+                />
+              }
+              <app-user-menu [logoutLoading]="logoutLoading" (logoutRequested)="logout()"></app-user-menu>
+            </div>
           </div>
         </div>
       </mat-toolbar>

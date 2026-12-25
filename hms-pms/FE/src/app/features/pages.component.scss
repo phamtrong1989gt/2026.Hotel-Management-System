@@ -41,6 +41,13 @@
     text-overflow: ellipsis;
 }
 
+/* Khách sạn đang làm việc: cùng kiểu chip ngày giờ (.toolbar-date); tên dài cắt …, rê chuột xem đủ. */
+.toolbar-hotel__name {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Ngày giờ → chip trắng mờ + icon đồng hồ */
 .toolbar-date {
     display: inline-flex;
@@ -175,7 +182,5 @@
     }    
 }
 
-
-
-
-
+/* Nút logo ở menu ngang: lề sát trái (hai lớp để thắng lề mặc định của nút Material) */
+.small-logo.mat-mdc-raised-button { padding: 0 2px 0 10px; }

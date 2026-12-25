@@ -12,7 +12,11 @@
       "@theme/*": ["../../../0.Core/src/Core/FE/platform/theme/*"],
       // Module: thư mục của ứng dụng thắng, không có thì lấy module chung (../../../0.Core/src/Core/FE/modules).
       "@modules/*": ["./src/app/modules/*", "../../../0.Core/src/Core/FE/modules/*"],
-      "@features/*": ["./src/app/features/*"]
+      "@features/*": ["./src/app/features/*"],
+      // Màn xem báo cáo (viewer DevExpress) của lõi — CHỈ nạp bằng import() (features/shared/report-view.util.ts).
+      "@report-viewer/*": ["../../../0.Core/src/Services/Report/FE/viewer/*"],
+      // Hộp «Thiết kế mẫu» (designer DevExpress) của lõi — CHỈ nạp bằng import() qua provideReportCenter({ designer }) (app.config.ts).
+      "@report-designer/*": ["../../../0.Core/src/Services/Report/FE/designer/*"]
     }
   }
 }

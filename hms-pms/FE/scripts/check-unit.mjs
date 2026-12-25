@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chunkByLength } from './tests/_chunk-args.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP_TESTS = join(ROOT, 'scripts', 'tests');
@@ -41,9 +42,18 @@ if (!files.length) {
 }
 
 console.log(`[check:unit] chạy ${files.length} tệp test (${appFiles.length} của ứng dụng + ${kitFiles.length} của nguồn chung): ${files.map((f) => f.split(/[\\/]/).pop()).join(', ')}`);
-const result = spawnSync(process.execPath, ['--test', ...files], { cwd: ROOT, stdio: 'inherit' });
-if (result.error) {
-  console.error('✗ [check:unit] không chạy được node --test:', result.error.message);
-  process.exit(1);
+// Chạy theo LÔ: một lệnh `node --test` với hàng trăm đường dẫn tuyệt đối vượt giới hạn 32 767 ký tự của Windows (ENAMETOOLONG) — xem `tests/_chunk-args.mjs`.
+// Mọi lô đều chạy (một lô đỏ không che lô sau); mã thoát = 1 nếu BẤT KỲ lô nào đỏ hoặc không chạy được.
+const chunks = chunkByLength(files);
+let failed = false;
+for (const [i, chunk] of chunks.entries()) {
+  if (chunks.length > 1) console.log(`[check:unit] lô ${i + 1}/${chunks.length} (${chunk.length} tệp)`);
+  const result = spawnSync(process.execPath, ['--test', ...chunk], { cwd: ROOT, stdio: 'inherit' });
+  if (result.error) {
+    console.error('✗ [check:unit] không chạy được node --test:', result.error.message);
+    failed = true;
+  } else if ((result.status ?? 1) !== 0) {
+    failed = true;
+  }
 }
-process.exit(result.status ?? 1);
+process.exit(failed ? 1 : 0);
