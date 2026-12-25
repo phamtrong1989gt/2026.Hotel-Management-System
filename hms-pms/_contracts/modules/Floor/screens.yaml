@@ -30,7 +30,7 @@ screens:
   # Nút trang: Thêm mới (từ form-dialog) · Lịch sử (nút lõi, không khai) — KHÔNG Xuất / Nhập Excel. Nút dòng: Sửa (bấm đúp cũng mở).
   # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Đặt Sử dụng (BatchActivate, quyền Edit; dòng dưới khu vực ngừng bị chặn theo dòng) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit; M6 khi còn phòng tham chiếu)
   #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: custom (hai nút bật / tắt Status — bulkBtn) · delete — KHÔNG `export` (không «Xuất đã chọn»).
-  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) — dev chốt «cột icon» (prep-prompt) như Zone #8 / RoomType #10; F-02-03 M1 viết «pill có viền» ⇒ DEVIATION D9 (không `boolPill`).
+  # Cột Trạng thái: [ĐỔI 2026-12-24 — dev chốt review UX D13: pill chữ `boolPill` «Sử dụng» / «Ngừng sử dụng» (find: bool; chữ nguyên văn như AdvancedNote / BookingStatus), THAY cột icon ✓ / ✗ cũ (cell bool chuẩn, preset active) — mọi DEVIATION «icon» ở trên không còn hiệu lực] (cũ: cell bool chuẩn của khung, icon ✓ / ✗, preset active) — dev chốt «cột icon» (prep-prompt) như Zone #8 / RoomType #10; F-02-03 M1 viết «pill có viền» ⇒ DEVIATION D9 (không `boolPill`).
   # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Khu vực là phân loại (không phải trạng thái) nên không phải cột chip.
   # Rỗng chưa có dữ liệu: "Chưa có tầng" + nút "Thêm tầng" (khoá kèm "Hãy tạo khu vực trước" khi khách sạn chưa có khu vực đang Sử dụng); rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-02-03 M1; nội dung FE).
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2; F-02-03 M1 «menu ⋮: … Xoá» đổi theo — DEVIATION D8).
@@ -40,13 +40,13 @@ screens:
     filterRow: true
     uses: [SearchPaged, Count, SearchZones, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
-      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Floor/SearchZones, filterParam: zoneId, width: 180 }
-      - { field: order, cell: text, width: 110 }
-      - { field: code, cell: name, find: text }
+      - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Floor/SearchZones, filterParam: zoneId, width: 180 }   # ô LỌC nạp sẵn danh sách khu vực (review UX 2026-12-24 S7) — hết giới hạn 20 dòng của SearchZones thì FE đổi sang gõ-tìm qua select-api
+      - { field: order, cell: text, width: 110 }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [zoneId, code, name, status]
     rowActions: [edit]
     bulkActions: [custom, delete]

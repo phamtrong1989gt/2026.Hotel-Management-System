@@ -50,20 +50,36 @@ test('M6: hàng loạt qua createGuardedBulkConfirm + countReferencesBatch; ghi 
   assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('floor\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/);   // A-140 C7: lượt khách sạn cũ không ghi
 });
 
-test('Cột Khu vực: tên phẳng zoneName, ô lọc CHỌN MỘT qua API SearchZones gửi tham số zoneId, TẮT nút sắp (BE chỉ sắp theo ZoneId — bấm sắp sẽ rơi im về mặc định)', () => {
-  assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: findSelectApi\(FLOOR_ZONE_FILTER_API, \{ param: 'zoneId' \}\)/);
+test('Cột Khu vực: tên phẳng zoneName, ô lọc CHỌN MỘT NẠP SẴN khi mở màn (S7 2026-12-24) gửi tham số zoneId, TẮT nút sắp (BE chỉ sắp theo ZoneId — bấm sắp sẽ rơi im về mặc định); danh sách đầy cỡ trần ⇒ về select-api', () => {
+  assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: \{ type: 'select', items: \(\) => this\.zoneFilterOptions, param: 'zoneId' \}/);
   assert.match(model, /export const FLOOR_ZONE_FILTER_API = 'api\/main\/Floor\/SearchZones';/);
   assert.match(list, /import \{[^}]*\bfindSelectApi\b[^}]*\} from '@ui\/base\/base-main-module\.component'/);
+  // nạp sẵn: GET SearchZones qua bộ nạp lượt-mới-nhất của dự án; mở màn (searchPageApi) và «Tải lại tất cả» đều nạp; đổi khách sạn bỏ danh sách cũ
+  assert.match(service, /searchZones\(key = ''\)/);
+  assert.match(list, /createUnitOptionsLoader\(\s*\(done\) => this\.service\.searchZones\(''\)/);
+  assert.match(bodyOf(list, 'override searchPageApi\\(\\): Observable<any> \\{', '  '), /this\.loadZoneFilter\(\);\s*return super\.searchPageApi\(\);/);
+  assert.match(list, /if \(change\.kind === 'catalog' && reloadsUnitOptions\(change\)\) \{ this\.zoneLoader\.reset\(\); this\.loadZoneFilter\(\); return; \}/);
+  assert.match(list, /this\.hotelTurn\+\+;[\s\S]*?this\.zoneLoader\.reset\(\);/, 'đổi khách sạn: khu vực của khách sạn cũ không còn là lựa chọn');
+  // danh sách đầy cỡ trần (20) có thể bị cắt ⇒ select-api (gõ để tìm), không giấu khu vực
+  // review R12-H 2026-12-24: nạp LỖI ⇒ select-api (không để ô chọn sẵn mở ra rỗng); đang nạp giữ kiểu hiện có — hành vi chạy thật ở catalog-config-ux-2026-12-24-review2.test.mjs
+  assert.match(list, /const useApi = state === 'loading' \? zoneCol\?\.find\?\.type === 'select-api' : state === 'failed' \|\| lookupMayBeTruncated\(options\.length, FLOOR_ZONE_LOOKUP_CAP\);/);
+  assert.match(list, /\? findSelectApi\(FLOOR_ZONE_FILTER_API, \{ param: 'zoneId' \}\)\s*: \{ type: 'select', items: \(\) => this\.zoneFilterOptions, param: 'zoneId' \}/);
 });
 
-test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Khu vực → Thứ tự → Mã → Tên → Trạng thái → Ngày tạo → Ngày sửa → thao tác; Thứ tự chỉ để sắp (không find, không order: true)', () => {
+test('Cột M1 theo screens.yaml (S9 2026-12-24: Mã ghim đứng đầu, Tên không width / wrap, Khu vực + Thứ tự sau Tên): ô chọn dòng ĐẦU TIÊN → STT → Mã → Tên → Khu vực → Thứ tự → Trạng thái → Ngày tạo → Ngày sửa → thao tác; Thứ tự chỉ để sắp (không find, không order: true)', () => {
   const at = (needle) => list.indexOf(needle);
-  const order = ['colSelect()', 'colStt()', "col('zoneName'", "col('order'", "col('code'", "col('name'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
+  const order = ['colSelect()', 'colStt()', "col('code'", "col('name'", "col('zoneName'", "col('order'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   const orderCol = /col\('order', \{[^}]*\}\)/.exec(list)?.[0] ?? '';
   assert.ok(orderCol && !/find:|order: true/.test(orderCol), 'cột Thứ tự không có ô tìm và KHÔNG order: true (sẽ ghi đè thứ tự hai khoá của BE)');
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('code', \{[^}]*sticky: true/, 'Mã ghim (S9)');
+  assert.ok(!/col\('name', \{[^}]*(width|wrap):/.test(list), 'cột Tên không width / wrap (S9)');
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'trạng thái «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!list.includes("cellStatus('active')"), 'không dùng «Hoạt động / Ngừng» (cellStatus) nữa');
+  assert.match(list, /col\('createdDate', \{[^}]*hidden: true/);
+  assert.match(list, /col\('updatedDate', \{[^}]*hidden: true/);
+  assert.match(list, /\{ \.\.\.this\.historyRowAction, out: true \}/, '«Lịch sử» là nút thẳng, không menu «⋮» một mục (S9)');
   assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}/);
   assert.match(list, /protected override get defaultPageSize\(\): number \{ return FLOOR_PAGE_SIZE; \}/);
   assert.match(model, /export const FLOOR_PAGE_SIZE = 50;/);
@@ -133,7 +149,8 @@ test('M2: chân hộp — nút Xoá qua [beforeDelete]="checkDelete" (đếm tha
   // Sau «Lưu và thêm mới» form về ảnh chụp lúc mở (Khu vực / Thứ tự máy điền SAU lúc mở ⇒ trống) ⇒ móc điền lại khu vực theo bộ lọc rồi GetNextOrder mới (qua applyPrefillZone).
   assert.match(bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  '), /if \(!this\.isCreate\) return;\s*this\.zoneOptions\$\.pipe\(take\(1\)\)\.subscribe\(\(list\) => this\.applyPrefillZone\(list\)\);/);
   assert.match(edit, /beforeFocusInvalid\(\): void \{\s*this\.cdr\.detectChanges\(\);\s*\}/);
-  assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'floor\.deleteBlocked' \}\)/);
+  assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\)\.pipe\(tap\(\(res\) => \{ blockedBy = this\.blockingTablesOf\(res\); \}\)\), blockedKey: 'floor\.deleteBlocked' \}\)/);
+  assert.match(edit, /return gate\.ok \|\| !blockedBy \? gate : \{ \.\.\.gate, message: this\.translate\.instant\('floor\.deleteBlockedBy', \{ tables: blockedBy \}\) \};/, 'câu chặn nêu LOẠI bản ghi đang dùng (S10)');
   assert.match(edit, /if \(!id\) return \{ ok: false \};/);
 });
 
@@ -152,7 +169,7 @@ test('M4: khi tắt công tắc — chỉ hỏi khi bật → tắt (isDeactivat
   assert.match(edit, /i18nPrefix: 'floor\.confirm\.deactivate',/);
   assert.match(edit, /titleParams: \{ name: this\.data\?\.dto\?\.name \?\? payload\.name \},/);
   assert.match(edit, /blockedBy: activeCountOf,/);
-  assert.match(edit, /import \{ activeCountOf \} from '@ui\/dialogs\/count-confirm\/count-confirm';/);
+  assert.match(edit, /import \{ activeCountOf, readCountResponse \} from '@ui\/dialogs\/count-confirm\/count-confirm';/);
   assert.match(edit, /if \(gate\.outcome === 'failed'\) return this\.errorResult\(gate\.message\);/);
   assert.match(edit, /if \(gate\.outcome === 'cancelled' && !gate\.blocked\) return null;/, 'Huỷ M4 (không có blocked) ⇒ không ghi; có blocked ⇒ đi tiếp tới Edit để máy chủ chặn thật');
   assert.ok(!/maskWhenActive|activeBlockOf|childActiveNote|activeBlock\b/.test(edit + editHtml), 'không còn khối chép tay của Zone / RoomType (lõi đã có blockedBy)');

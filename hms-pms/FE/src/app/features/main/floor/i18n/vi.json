@@ -27,17 +27,18 @@
     "emptyNoZone": "Hãy tạo khu vực trước, rồi quay lại thêm tầng.",
     "emptyFiltered": "Không có tầng nào khớp bộ lọc.",
     "emptyAdd": "Thêm tầng",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách tầng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
+    "deleteBlockedBy": "Không thể xoá vì đang được dùng ở: {{tables}}. Hãy ngừng sử dụng thay vì xoá.",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các tầng đã chọn",
-    "bulkDeleteMessage": "Xóa các tầng đã chọn? Tầng còn phòng tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các tầng đã chọn",
+    "bulkDeleteMessage": "Xoá các tầng đã chọn? Tầng còn phòng tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
       "Room": "Phòng"
     },
@@ -48,7 +49,7 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa tầng '{{name}}' của khu vực '{{zone}}'? Tầng chưa có phòng nào; xóa xong mã và tên dùng lại được."
+        "message": "Xoá tầng '{{name}}' của khu vực '{{zone}}'? Tầng chưa có phòng nào; xoá xong mã và tên dùng lại được."
       },
       "deactivate": {
         "title": "Ngừng sử dụng tầng '{{name}}'?",
@@ -67,7 +68,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm và sửa các tầng của khách sạn đang làm việc. Mỗi tầng thuộc một khu vực và là nơi xếp các phòng; Thứ tự quyết định thứ tự hiện tầng.\nTìm theo khu vực, mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhu vực của tầng không đổi được sau khi tạo. Không thêm được tầng dưới khu vực đã ngừng sử dụng, và không bật lại được tầng khi khu vực của nó đang ngừng sử dụng.\nKhông ngừng sử dụng được tầng còn phòng đang Sử dụng; tầng chỉ còn phòng đã ngừng thì cần xác nhận trước khi lưu. Chỉ xóa được tầng chưa có phòng nào; nếu còn, hãy chuyển tầng sang Ngừng sử dụng.",
+    "helpBody": "Xem, tìm, thêm và sửa các tầng của khách sạn đang làm việc. Mỗi tầng thuộc một khu vực và là nơi xếp các phòng; Thứ tự quyết định thứ tự hiện tầng.\nTìm theo khu vực, mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nKhu vực của tầng không đổi được sau khi tạo. Không thêm được tầng dưới khu vực đã ngừng sử dụng, và không bật lại được tầng khi khu vực của nó đang ngừng sử dụng.\nKhông ngừng sử dụng được tầng còn phòng đang Sử dụng; tầng chỉ còn phòng đã ngừng thì cần xác nhận trước khi lưu. Chỉ xoá được tầng chưa có phòng nào; nếu còn, hãy chuyển tầng sang Ngừng sử dụng.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

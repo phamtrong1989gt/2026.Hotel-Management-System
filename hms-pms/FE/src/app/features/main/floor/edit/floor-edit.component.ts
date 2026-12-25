@@ -20,13 +20,13 @@ import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { Observable, Subject, catchError, firstValueFrom, map, of, shareReplay, switchMap, take } from 'rxjs';
+import { catchError, firstValueFrom, map, Observable, of, shareReplay, Subject, switchMap, take, tap } from 'rxjs';
 import { notBlank, patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import { serverErrorText } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { activeCountOf } from '@ui/dialogs/count-confirm/count-confirm';
+import { activeCountOf, readCountResponse } from '@ui/dialogs/count-confirm/count-confirm';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import {
@@ -294,9 +294,18 @@ export class FloorEditComponent
     const id = this.recordId;
     if (!id) return { ok: false };
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'floor.deleteBlocked' });
+    // Câu chặn nêu LOẠI bản ghi đang dùng (dev 2026-12-24, luật 11): lấy từ chính lần đếm; không đọc được loại ⇒ giữ câu chung có {n}.
+    let blockedBy = '';
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id).pipe(tap((res) => { blockedBy = this.blockingTablesOf(res); })), blockedKey: 'floor.deleteBlocked' });
+    return gate.ok || !blockedBy ? gate : { ...gate, message: this.translate.instant('floor.deleteBlockedBy', { tables: blockedBy }) };
   };
 
+
+  /** Liệt kê loại bản ghi đang tham chiếu từ kết quả đếm («3 Phòng, 2 Tầng»); '' khi không đọc được hoặc không còn tham chiếu. Tham số: `res` phong bì của CountReferences. */
+  private blockingTablesOf(res: unknown): string {
+    const read = readCountResponse(res, this.responseAdapter, '');
+    return read.ok ? read.rows.map((row) => `${(row.count ?? 0).toLocaleString('vi-VN')} ${this.referenceTableLabel(row.tableName ?? '')}`).join(', ') : '';
+  }
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu Tên tầng + Tên khu vực của tầng đang sửa và lời nhắc «chưa có phòng nào; xoá xong mã và tên dùng lại được». */
   get deleteConfirmMessage(): string {
     return this.translate.instant('floor.confirm.delete.message', {

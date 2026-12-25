@@ -18,15 +18,16 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, editRow, bulkBtn, deleteBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
+  cellBoolPillPreset, cellName, cellText, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
+import { UnitOption, UnitOptionsState, createUnitOptionsLoader, reloadsUnitOptions, unitOptionsOf } from '../../shared/unit-options.util';   // bộ nạp danh sách {id, name} có sẵn (dùng cho ô lọc Khu vực nạp sẵn)
 import { FLOOR_PAGE_SIZE, FLOOR_ZONE_FILTER_API, FloorDTO } from './floor.model';
 import { FloorService } from './floor.service';
-import { activeRoomCountOf, zoneIdFromFilter, zoneOptionsOf } from './floor.util';
+import { FLOOR_ZONE_LOOKUP_CAP, activeRoomCountOf, lookupMayBeTruncated, zoneIdFromFilter, zoneOptionsOf } from './floor.util';
 import { FloorEditComponent } from './edit/floor-edit.component';
 
 @Component({
@@ -47,17 +48,19 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
-    // Khu vực: GAP G1 — khung không có lọc chọn nhiều cho khoá ngoại tới danh mục THEO KHÁCH SẠN (không vào categoryData, A-84 mục 4) ⇒ `select-api` chọn MỘT, gõ ≥ 2 ký tự gọi SearchZones (mọi khu vực, kể cả đã ngừng), gửi `zoneId`.
-    // Không sắp được theo cột này: khoá sắp gửi lên là `zoneName` mà BE chỉ cho sắp theo `ZoneId` (model.yaml search.sortableFields) — bấm sắp sẽ lặng lẽ rơi về thứ tự mặc định ⇒ tắt nút sắp, KHÔNG để nút giả.
-    col('zoneName', { width: '180px', sortable: false, cell: cellText(), find: findSelectApi(FLOOR_ZONE_FILTER_API, { param: 'zoneId' }) }),
-    col('order', { width: '110px', cell: cellText() }),                                      // R-02-03-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
+    // Mã ghim (sticky, liền cụm ghim trái), rồi Tên · Khu vực · Thứ tự (dev 2026-12-24 chốt review UX S9: «Thứ tự» và «Khu vực» ra sau Tên để Mã ghim được; Tên không đặt width cố định / không xuống dòng — cột co theo bảng).
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai CODE-LEN thấp để qua máy canh: dùng mặc định «chưa biết độ dài» = 190px (cùng Zone / RoomType);
-    // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`. Không ghim (sticky): Khu vực + Thứ tự đứng trước Mã nên ghim Mã sẽ KHÔNG liền kề cụm ghim bên trái.
-    col('code', { width: '190px', cell: cellName(), find: findText() }),
+    // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
+    col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),                            // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { cell: cellStatus('active'), find: findBool() }),         // DEVIATION D9 (screens.yaml): icon ✓ / ✗, không pill chữ — như Zone / RoomType
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // Khu vực: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng): `zoneFilterOptions` = mọi khu vực của khách sạn (kể cả đã ngừng), nhãn chỉ tên, gửi `zoneId`.
+    // Danh sách đầy cỡ trần của máy chủ (20) có thể đã bị cắt ⇒ `applyZoneFilter` đổi về select-api (gõ để tìm) để không giấu khu vực nào.
+    // Không sắp được theo cột này: khoá sắp gửi lên là `zoneName` mà BE chỉ cho sắp theo `ZoneId` (model.yaml search.sortableFields) — bấm sắp sẽ lặng lẽ rơi về thứ tự mặc định ⇒ tắt nút sắp, KHÔNG để nút giả.
+    col('zoneName', { width: '160px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.zoneFilterOptions, param: 'zoneId' } }),
+    col('order', { width: '90px', cell: cellText() }),                                      // R-02-03-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),   // D13: ẩn mặc định, bật ở «Cấu hình cột»
+    col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -83,6 +86,50 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
 
   /** Lần kiểm «có khu vực Sử dụng không» đang bay (huỷ khi có lần tải mới / rời màn). */
   private zoneCheckSub?: Subscription;
+
+  // ── Ô LỌC KHU VỰC NẠP SẴN (dev 2026-12-24 chốt review UX S7) ──────────────────────────────
+
+  /** Khu vực của khách sạn (mọi khu vực, kể cả đã ngừng) cho ô lọc cột Khu vực — nạp khi mở màn qua GET /SearchZones; nhãn chỉ tên. Mảng được THAY MỚI mỗi lần nạp (ô lọc đọc lại qua `items`). */
+  zoneFilterOptions: UnitOption[] = [];
+
+  /** Bộ nạp khu vực CHỈ nhận kết quả của lượt mới nhất (dùng lại bộ nạp {id, name} của dự án; `reset` khi đổi khách sạn). */
+  private readonly zoneLoader = createUnitOptionsLoader(
+    (done) => this.service.searchZones('').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? unitOptionsOf(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options, state) => this.applyZoneFilter(options, state),
+  );
+
+  /**
+   * Nhận danh sách khu vực mới cho ô lọc, kèm trạng thái của lượt nạp (review R12-H, 2026-12-24).
+   * LỖI (`failed`) ⇒ ô lọc về select-api (gõ để tìm) — nếu không ô chọn sẵn sẽ MỞ RA RỖNG; lượt tải lưới kế tiếp nạp lại và ô trở về chọn sẵn khi nạp được.
+   * ĐANG NẠP (`loading`, gồm lúc `reset` khi đổi khách sạn / «Tải lại tất cả») ⇒ giữ kiểu ô lọc hiện có (không nháy). XONG (`ready`): máy chủ chỉ trả tối đa `FLOOR_ZONE_LOOKUP_CAP` (20) mục — ĐẦY cỡ trần
+   * = có thể bị cắt ⇒ select-api (không giấu khu vực nào); chưa đầy ⇒ chọn sẵn danh sách. Chỉ cập nhật cột khi kiểu ô lọc ĐỔI. Tác dụng phụ: đổi `find` của cột `zoneName`, `updateTableColumns()`, đánh dấu vẽ lại.
+   */
+  private applyZoneFilter(options: UnitOption[], state: UnitOptionsState): void {
+    this.zoneFilterOptions = options;
+    const zoneCol = this.columnConfigs.find((c) => c.key === 'zoneName');
+    const useApi = state === 'loading' ? zoneCol?.find?.type === 'select-api' : state === 'failed' || lookupMayBeTruncated(options.length, FLOOR_ZONE_LOOKUP_CAP);
+    if (zoneCol && (zoneCol.find?.type === 'select-api') !== useApi) {
+      zoneCol.find = useApi
+        ? findSelectApi(FLOOR_ZONE_FILTER_API, { param: 'zoneId' })
+        : { type: 'select', items: () => this.zoneFilterOptions, param: 'zoneId' };
+      this.updateTableColumns();
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Nạp khu vực cho ô lọc nếu chưa có (lần mở màn, sau đổi khách sạn, hoặc lượt nạp trước lỗi). Thiếu quyền Index ⇒ không gọi. */
+  private loadZoneFilter(): void {
+    if (this.hasRole(this.roleKey.Index)) this.zoneLoader.load();
+  }
+
+  /** Lượt gọi lưới của lớp nền: nạp luôn khu vực cho ô lọc nếu chưa có. */
+  override searchPageApi(): Observable<any> {
+    this.loadZoneFilter();
+    return super.searchPageApi();
+  }
 
   /**
    * Dựng màn danh sách: gắn service vào lớp nền rồi bật hàng chip trạng thái bằng MỘT dòng `initStatusChips` (SAU `super(...)`). Cột `status` là bool (`find: findBool()`) ⇒ bản BOOL:
@@ -110,6 +157,7 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
    * và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
    */
   protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'catalog' && reloadsUnitOptions(change)) { this.zoneLoader.reset(); this.loadZoneFilter(); return; }   // «Tải lại tất cả» của người dùng: nạp lại khu vực cho ô lọc
     if (change.kind !== 'account') return;
     const department = this.roleContext.currentDepartment;
     if (department === this.loadedDepartment) {
@@ -119,6 +167,7 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
     this.loadedDepartment = department;
     this.hotelTurn++;
     this.zoneCheckSub?.unsubscribe();
+    this.zoneLoader.reset();   // khu vực của khách sạn cũ không còn là lựa chọn của ô lọc (lượt tải kế tiếp nạp lại)
     this.noActiveZone = null;
     this.listData = [];
     this.selection.clear();
@@ -144,9 +193,9 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
     super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
-  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
+  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Ngừng sử dụng (khớp dây `Count`), nhãn từ khoá chung `base.pill.inUse` / `base.pill.notInUse` của platform (dev 2026-12-24 chốt D13: «Sử dụng / Ngừng sử dụng» ở chip, cột, nút, công tắc). Trả về hai mục theo thứ tự «Sử dụng» rồi «Ngừng sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -187,7 +236,7 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
   get rowActions() {
     return [
       editRow((el: FloorDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

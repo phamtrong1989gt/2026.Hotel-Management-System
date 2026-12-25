@@ -148,3 +148,14 @@ export function activeRoomCountOf(row: unknown): number {
   const n = (row as { activeRoomCount?: unknown }).activeRoomCount;
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
 }
+
+/** Trần số mục máy chủ trả cho ô chọn / ô lọc Khu vực (BE FloorService.MaxZoneOptions = 20). */
+export const FLOOR_ZONE_LOOKUP_CAP = 20;
+
+/**
+ * Danh sách tra cứu có thể đã bị máy chủ cắt không? Đầy cỡ trần (`count >= cap`) ⇒ không chắc đã đủ ⇒ ô lọc phải giữ lối tìm theo chữ (select-api) thay vì chọn sẵn.
+ * Tham số: `count` số mục nhận được; `cap` trần của máy chủ. Trả về: true khi có thể bị cắt.
+ */
+export function lookupMayBeTruncated(count: number, cap: number): boolean {
+  return count >= cap;
+}

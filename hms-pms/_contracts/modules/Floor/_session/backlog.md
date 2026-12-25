@@ -15,3 +15,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **Dọn chú thích BE:** 8 chỗ còn nói «chỉ model + repository» trái với service / controller đã có; chữ remark `SortType` (`FloorService.Read.cs:27`); spec nói `NormalizePageSize` nhưng mã dùng `ListStandard.ClampPageSize` · FIX nhỏ · BE + spec
 - [ ] **TEST thêm (đột biến sống sót ở review BE):** `AddLogAsync` của Create / Edit; lần đọc lại khu vực trong giao dịch Create; nhánh Sửa không đổi gì · VIBE · BE test
 - [ ] **Ô chọn Khu vực:** `SearchActiveZones` trần 20 khu vực (chấp nhận); nếu một khách sạn > 20 khu vực thì ô chọn phải gõ ≥ 2 ký tự để tìm tiếp · SPEC · BE + FE
+- [ ] **[VIBE] Liên kết sang «Khu vực» ở màn Tầng khi chưa có khu vực (trạng thái rỗng)** — VIBE — FE — D-review UX 2026-12-24 — CHƯA làm (kèm Room).
+- [ ] **[BE] `SearchZones` trần 20 dòng cho ô lọc nạp sẵn** — BE — BE/FE — Khách sạn có hơn 20 khu vực thì ô lọc quay về gõ-tìm; nếu cần nạp sẵn đủ thì BE cho `pageSize` lớn hơn.

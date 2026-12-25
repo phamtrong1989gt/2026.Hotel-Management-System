@@ -62,6 +62,14 @@ export class FloorService extends BaseCrudService<FloorDTO, FloorCommand> {
   }
 
   /**
+   * Nạp MỌI khu vực của khách sạn (kể cả đã ngừng) cho ô lọc cột Khu vực ở tiêu đề (GET /SearchZones, quyền Index): tối đa 20 mục theo Mã; `key` rỗng ⇒ đầu danh sách (dev 2026-12-24 chốt review UX S7: ô lọc nạp sẵn khi mở màn).
+   * Trả về: phong bì có `data` là mảng `{ id, code, name, displayName }`. Lệnh ĐỌC nên dùng pipe mặc định.
+   */
+  searchZones(key = ''): Observable<ApiResponseData<FloorZoneOptionDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<FloorZoneOptionDTO[]>>(this.url + '/SearchZones', this.appCommon.getHeaders({ key })));
+  }
+
+  /**
    * Đếm bản ghi đang tham chiếu một tầng theo từng bảng (GET /CountReferences/{id}, quyền Index): M3 gọi trước khi hiện hộp xác nhận xoá, M4 gọi khi Lưu mà Trạng thái bật → tắt.
    * Tham số: `id` tầng. Trả về: phong bì có `data` là mảng `{ tableName, count, activeCount }` chỉ gồm bảng có count > 0 (theo DDL chỉ `Room`; `activeCount` = số phòng đang Sử dụng; rỗng = không còn tham chiếu / Id không còn).
    * Id của khách sạn khác ⇒ 403. Chỉ đọc, không nhật ký.
