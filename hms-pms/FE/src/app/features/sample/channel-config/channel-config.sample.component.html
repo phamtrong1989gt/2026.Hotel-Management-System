@@ -1,0 +1,153 @@
+<!-- channel-config.sample.component.html — g-header → MỘT dải trạng thái kèm công tắc «Sử dụng Hotel Link» → (bật mới hiện) bốn thẻ-nhóm trên lưới 2×2 (35 / 65), đọc trái→phải, trên→dưới theo thứ tự thiết lập; MỖI thẻ một nút Lưu ở cuối (ux/kinds/settings-page: không gộp nhiều lệnh vào một nút).
+     Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<div class="fix-page ccs">
+  <div class="box-sh">
+    <g-header [icon]="'hub'" [title]="'channel-config.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+
+    @switch (state) {
+      @case ('loading') { <g-skeleton [rows]="10" /> }
+      @case ('error') { <g-error-state title="channel-config.loadError" (retry)="go('default')" /> }
+      @default {
+        <div class="g-stack g-stack--md">
+          @if (band; as b) {
+            <section class="g-card g-card--compact g-status-band ccs__band" [class.g-status-band--ok]="b.tone === 'ok'" [class.g-status-band--warn]="b.tone === 'warn'" [class.g-status-band--error]="b.tone === 'error'">
+              <div class="g-status-band__row g-status-band__row--center">
+                <mat-icon class="g-status-band__icon" aria-hidden="true">{{ b.icon }}</mat-icon>
+                <div class="g-cluster g-min-w-0 g-status-band__text" role="status">
+                  <span class="g-status-band__title">{{ 'channel-config.band.' + b.key + '.title' | translate }}</span>
+                  <span class="g-text--sm g-text--muted">{{ 'channel-config.band.' + b.key + '.note' | translate }}</span>
+                </div>
+                <form [formGroup]="activeForm" class="g-status-band__actions"><ct-field type="toggle" class="mb-0" [options]="activeOptions['isActive']" /></form>
+              </div>
+            </section>
+          }
+          @if (active) {
+            <div class="ccs__grid pms-cards-dense">
+              <!-- ① Kết nối -->
+              <section class="g-card g-fg pms-card-raised">
+                <h3 class="g-h6 g-m-0 g-cluster">
+                  <span class="pms-card-dot" aria-hidden="true"><mat-icon>cable</mat-icon></span><span>{{ 'channel-config.groupConnect' | translate }}</span>
+                  @if (authOk === true) { <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'channel-config.connected' | translate }}</span> }
+                  @else if (authOk === false) { <span class="g-status g-status--sm g-status--error"><mat-icon aria-hidden="true">error</mat-icon>{{ 'channel-config.authFailed' | translate }}</span> }
+                  @else { <span class="g-status g-status--sm g-status--warn"><mat-icon aria-hidden="true">help</mat-icon>{{ 'channel-config.notChecked' | translate }}</span> }
+                </h3>
+                <form [formGroup]="connectForm" class="g-form ccs__form" (ngSubmit)="saveConnect()">
+                  <div class="g-form-row">
+                    <ct-field [options]="connectOptions['propertyId']" />
+                    <ct-field type="select" [options]="connectOptions['mode']" [dataSource]="modes" valueField="id" nameField="name" [isNumber]="true" [note]="isTest ? ('channel-config.testModeShort' | translate) : ''" />
+                    <ct-field class="g-col-full" type="password" [options]="connectOptions['authKey']" [note]="keySaved ? ('channel-config.keySaved' | translate) : ''" />
+                  </div>
+                  @if (!viewer) {
+                    <div class="g-form-actions ccs__actions">
+                      <g-button type="outlined" icon="lan" [loading]="testing" (click)="testConnection()">{{ 'channel-config.testConnection' | translate }}</g-button>
+                      <g-button icon="save" [disabled]="connectForm.pristine" (click)="saveConnect()">{{ 'channel-config.saveConnect' | translate }}</g-button>
+                    </div>
+                  }
+                </form>
+              </section>
+
+              <!-- ② Ghép loại phòng -->
+              <section class="g-card g-fg pms-card-raised">
+                <div class="g-cluster g-cluster--between">
+                  <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>bed</mat-icon></span><span>{{ 'channel-config.groupRooms' | translate }}</span></h3>
+                  @if (!viewer) { <g-button type="text" size="sm" icon="cloud_download" (click)="fetchRooms()">{{ 'channel-config.fetchRooms' | translate }}</g-button> }
+                </div>
+                <div class="g-form ccs__form">
+                  <app-channel-room-map-table [rows]="roomRows" [options]="mapOptions" [choices]="channelChoices" />
+                  @if (!viewer) {
+                    <div class="g-form-actions ccs__actions">
+                      <g-button icon="save" [disabled]="mapForm.pristine" (click)="saveRooms()">{{ 'channel-config.saveRooms' | translate }}</g-button>
+                    </div>
+                  }
+                </div>
+              </section>
+
+              <!-- ③ Mặc định cho đơn từ kênh -->
+              <section class="g-card g-fg pms-card-raised">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>tune</mat-icon></span><span>{{ 'channel-config.groupDefaults' | translate }}</span></h3>
+                <form [formGroup]="defaultsForm" class="g-form ccs__form" (ngSubmit)="saveDefaults()">
+                  <div class="g-form-row g-form-row--1">
+                    <ct-field type="select" [options]="defaultOptions['sourceId']" [dataSource]="sources" valueField="id" nameField="name" [isNumber]="true" />
+                    <ct-field type="select" [options]="defaultOptions['partnerId']" [dataSource]="partners" valueField="id" nameField="name" [isNumber]="true" />
+                    <ct-field type="select" [options]="defaultOptions['paymentId']" [dataSource]="payments" valueField="id" nameField="name" [isNumber]="true" />
+                  </div>
+                  @if (!viewer) {
+                    <div class="g-form-actions ccs__actions">
+                      <g-button icon="save" [disabled]="defaultsForm.pristine" (click)="saveDefaults()">{{ 'channel-config.saveDefaults' | translate }}</g-button>
+                    </div>
+                  }
+                </form>
+              </section>
+
+              <!-- ④ Đồng bộ tự động: hai nhóm việc «Đẩy phòng trống» và «Nhận đơn», trạng thái gần nhất nằm ở dòng tiêu đề nhóm -->
+              <section class="g-card g-fg pms-card-raised">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'channel-config.groupJobs' | translate }}</span></h3>
+                <form [formGroup]="jobsForm" class="g-form ccs__form" (ngSubmit)="saveJobs()">
+                  <div class="g-stack g-stack--md" role="group" [attr.aria-label]="'channel-config.groupPush' | translate">
+                    <div class="g-cluster g-cluster--between">
+                      <span class="g-text--sm g-text--strong">{{ 'channel-config.groupPush' | translate }}</span>
+                      <span class="g-cluster g-text--sm" [class.g-text--muted]="!pushRun || pushRun.ok" [class.g-text--error]="pushRun && !pushRun.ok">
+                        @if (pushRun; as run) {
+                          <mat-icon class="g-icon-baseline" [class.g-text--success]="run.ok" aria-hidden="true">{{ run.ok ? 'check_circle' : 'error' }}</mat-icon>
+                          <span>{{ 'channel-config.lastRun' | translate: { at: run.at } }} · {{ run.detail }}</span>
+                        } @else {
+                          <span>{{ 'channel-config.neverRun' | translate }}</span>
+                        }
+                      </span>
+                    </div>
+                    <div class="g-form-row ccs__job">
+                      <div class="ct-toggle-field"><ct-field type="toggle" [options]="jobOptions['pushEnabled']" /></div>
+                      <ct-field type="number" [options]="jobOptions['pushMinutes']" />
+                      <ct-field type="number" [options]="jobOptions['pushDays']" />
+                    </div>
+                  </div>
+
+                  <!-- Đơn về bằng webhook (Hotel Link tự đẩy); job kéo chỉ để bù đơn sót. -->
+                  <div class="g-stack g-stack--md" role="group" [attr.aria-label]="'channel-config.groupReceive' | translate">
+                    <div class="g-cluster g-cluster--between">
+                      <span class="g-text--sm g-text--strong">{{ 'channel-config.groupReceive' | translate }}</span>
+                      <span class="g-cluster g-text--sm" [class.g-text--muted]="!pullRun || pullRun.ok" [class.g-text--error]="pullRun && !pullRun.ok">
+                        @if (pullRun && !pullRun.ok) { <mat-icon class="g-icon-baseline" aria-hidden="true">error</mat-icon> }
+                        <span>{{ (hookLast ? 'channel-config.hookLast' : 'channel-config.hookNever') | translate: { at: hookLast } }}@if (pullRun; as run) { · {{ 'channel-config.pullRun' | translate: { at: run.at } }}: {{ run.detail }} }</span>
+                      </span>
+                    </div>
+                    @if (!viewer) {
+                      <div class="ccs__hook-url">
+                        <code class="g-text--sm g-text--truncate" [title]="hookUrl">{{ hookUrl }}</code>
+                        <g-button type="outlined" size="sm" icon="content_copy" (click)="copyHook()">{{ 'channel-config.hookCopy' | translate }}</g-button>
+                      </div>
+                    } @else {
+                      <span class="g-text--sm g-text--muted">{{ 'channel-config.hookUrlHidden' | translate }}</span>
+                    }
+                    <div class="g-form-row ccs__job ccs__job--after-url">
+                      <div class="ct-toggle-field"><ct-field type="toggle" [options]="jobOptions['pullEnabled']" /></div>
+                      <ct-field type="number" [options]="jobOptions['pullMinutes']" />
+                      <ct-field type="number" [options]="jobOptions['pullLookbackDays']" />
+                    </div>
+                  </div>
+                  @if (!viewer) {
+                    <div class="g-form-actions ccs__actions">
+                      <g-button icon="save" [disabled]="jobsForm.pristine" (click)="saveJobs()">{{ 'channel-config.saveJobs' | translate }}</g-button>
+                    </div>
+                  }
+                </form>
+              </section>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+  <div class="g-cluster ccs__bar" role="group" [attr.aria-label]="'channel-config.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'channel-config.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'channel-config.sample.case' | translate }}: {{ 'channel-config.sample.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'channel-config.sample.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'channel-config.sample.reset' | translate }}</g-button>
+  </div>
+</div>

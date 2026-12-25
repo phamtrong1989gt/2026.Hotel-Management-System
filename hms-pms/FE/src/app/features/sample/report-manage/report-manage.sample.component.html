@@ -1,0 +1,44 @@
+<!-- report-manage.sample.component.html — danh sách chuẩn: g-header → hàng chip trạng thái → bảng (lọc ở tiêu đề cột) → chân bảng. -->
+<ng-template #emptyTpl>
+  @if (filtered) {
+    <g-empty-state icon="filter_alt_off" title="report-manage.emptyFiltered" actionLabel="report-manage.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="summarize" title="report-manage.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page rm-page">
+  <div class="box-sh">
+    <g-header icon="summarize" [title]="'report-manage.title' | translate" [actions]="pageActions" [roleCheck]="allow">
+      <app-report-sample-bar [cases]="cases" [current]="state" prefix="report-manage.sample.case" (pick)="go($event)" />
+    </g-header>
+    @if (!canEdit) {
+      <div class="g-note g-note--info g-mb-2" role="note"><mat-icon aria-hidden="true">lock</mat-icon><div class="g-note__body"><span>{{ 'report-manage.lockedNote' | translate }}</span></div></div>
+    }
+    <div class="tParentLoading">
+      <!-- HOST-NA: bản mẫu không có BaseMainModuleComponent; màn thật khai [host]="this". -->
+      <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
+        [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [headerActions]="headerActions" [roleCheck]="allow"
+        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="report-manage.loadError" errorDescription="report-manage.loadErrorHint"
+        (clearFilter)="setDefaultFind()" (retry)="retry()">
+        <g-list-toolbar table-top [chips]="chips.chips" [isChipActive]="isChipActive" (chipSelect)="chipSelect($event)">
+          <span toolbar-actions>
+            <span class="g-split-btn">
+              <g-button class="g-split-btn__main" size="sm" shape="pill" color="neutral" type="outlined" icon="filter_alt" (click)="notDrawn('Bộ lọc nâng cao')">{{ 'advanced-search.button' | translate }}</g-button>
+              <g-button class="g-split-btn__more" size="sm" shape="pill" color="neutral" type="outlined" iconOnly icon="arrow_drop_down" [ariaLabel]="'advanced-search.saved' | translate" (click)="notDrawn('Bộ lọc đã lưu')" />
+            </span>
+          </span>
+        </g-list-toolbar>
+      </g-table-template>
+      <g-table-footer [total]="total" [selection]="selection" [bulkActions]="bulkActions" [roleCheck]="allow">
+        <mat-paginator footer-paginator class="paginator-table" [length]="total" [pageSize]="params['pageSize']" [pageIndex]="+params['pageIndex']! - 1" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

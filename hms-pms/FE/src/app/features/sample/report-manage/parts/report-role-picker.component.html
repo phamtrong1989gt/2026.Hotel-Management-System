@@ -1,0 +1,32 @@
+@if (inheritedRoles().length) {
+  <div class="g-cluster" role="group" [attr.aria-label]="'report-manage.permission.byCategory' | translate">
+    <span class="g-text--sm g-text--muted">{{ 'report-manage.permission.inherited' | translate: { name: categoryName() } }}</span>
+    @for (role of inheritedRoles(); track role.code) {
+      <span class="g-badge">{{ role.name }}</span>
+    }
+  </div>
+}
+<p class="g-text--sm g-m-0" role="status">
+  @if (control().value?.length) {
+    {{ (inherited().length ? 'report-manage.permission.replaces' : 'report-manage.permission.count') | translate: { n: control().value?.length } }}
+  } @else if (inherited().length) {
+    {{ 'report-manage.permission.followCategory' | translate }}
+  } @else {
+    {{ 'report-manage.permission.unlimited' | translate }}
+  }
+</p>
+@if (searchable()) {
+  <ct-textbox plain clearable prefixIcon="search" class="input-sm mb-0" [label]="'report-manage.permission.search' | translate"
+    [ngModel]="keyword()" (ngModelChange)="keyword.set($event ?? '')" [ngModelOptions]="{ standalone: true }" />
+}
+<!-- Ẩn bằng lớp (không gỡ khỏi DOM): gỡ đi thì danh sách quên lựa chọn đang có. -->
+<mat-selection-list class="rrp__list" [formControl]="control()" [attr.aria-label]="'report-manage.permission.roles' | translate">
+  @for (role of roles(); track role.code) {
+    <mat-list-option togglePosition="before" [value]="role.code" [class.rrp__off]="!matches(role)">
+      <span class="rrp__row">
+        <span>{{ role.name }}</span>
+        <span class="g-text--xs g-text--muted">{{ role.code }}</span>
+      </span>
+    </mat-list-option>
+  }
+</mat-selection-list>

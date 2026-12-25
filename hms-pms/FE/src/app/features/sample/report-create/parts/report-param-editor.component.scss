@@ -1,0 +1,39 @@
+// Mỗi tham số một khối: hàng ô (tự xuống dòng khi hẹp) → truy vấn lựa chọn → chân (bắt buộc · tên SQL · nút).
+:host {
+  display: block;
+}
+
+.rpe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-3);
+  padding-block-start: var(--g-space-3);
+}
+
+.rpe__row {
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+  padding: var(--g-space-3) var(--g-space-3) var(--g-space-1);
+}
+
+.rpe__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  column-gap: var(--g-space-3);
+}
+
+.rpe__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-2);
+}
+
+.rpe__usage {
+  overflow-wrap: anywhere;
+}
+
+.rpe__actions {
+  margin-inline-start: auto;
+  display: flex;
+}

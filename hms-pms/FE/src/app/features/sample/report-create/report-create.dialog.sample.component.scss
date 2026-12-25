@@ -1,0 +1,77 @@
+// Trên: một hàng thông tin. Dưới: ô truy vấn chiếm phần lớn · cột phải hẹp (tham số / xem thử). ≤ 1100px xếp một cột.
+.rcd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-2);
+}
+
+.rcd__info {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: var(--g-space-3);
+  padding-block-end: 0;
+}
+
+.rcd__work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 500px);
+  align-items: start;
+  gap: var(--g-space-2);
+}
+
+.rcd__sql {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+}
+
+.rcd__side {
+  min-inline-size: 0;
+  max-block-size: max(320px, calc(100vh - 198px));
+  overflow: auto;
+}
+
+.rcd__try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-3);
+  padding-block-start: var(--g-space-2);
+}
+
+.rcd__value {
+  overflow-wrap: anywhere;
+}
+
+.rcd__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--g-text-sm);
+
+  th,
+  td {
+    padding: var(--g-space-1) var(--g-space-2);
+    border-block-end: 1px solid var(--g-color-outline-variant);
+    text-align: start;
+  }
+
+  th {
+    font-weight: var(--g-weight-medium);
+  }
+
+  th:not(:first-child),
+  td:not(:first-child) {
+    text-align: end;
+  }
+}
+
+@media (max-width: 1100px) {
+  .rcd__info,
+  .rcd__work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rcd__side {
+    max-block-size: none;
+  }
+}

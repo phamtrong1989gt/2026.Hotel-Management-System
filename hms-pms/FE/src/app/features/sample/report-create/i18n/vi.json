@@ -1,0 +1,60 @@
+{
+  "report-create": {
+    "title": "Tạo báo cáo",
+    "publish": "Phát hành",
+    "saveDraft": "Lưu nháp",
+    "draftSaved": "Bản mẫu: đã lưu nháp",
+    "published": "Bản mẫu: đã phát hành",
+    "queryHint": "Viết @tên cho giá trị người xem nhập. Rời ô này thì tham số tự thêm vào cột phải; ô không bắt buộc bỏ trống sẽ gửi NULL.",
+    "noFilter": "Chưa có tham số nên người xem không phải nhập gì.",
+    "sent": "Giá trị gửi xuống truy vấn",
+    "fakeRows": "Số liệu giả, chỉ để xem bố cục.",
+    "section": {
+      "preview": "Xem thử"
+    },
+    "field": {
+      "name": "Tên báo cáo",
+      "code": "Mã báo cáo",
+      "categoryId": "Loại báo cáo",
+      "query": "Câu truy vấn"
+    },
+    "param": {
+      "title": "Tham số",
+      "add": "Thêm tham số",
+      "addRange": "Thêm từ ngày – đến ngày",
+      "name": "Tên trong truy vấn",
+      "label": "Nhãn hiển thị",
+      "type": "Kiểu ô",
+      "def": "Mặc định",
+      "optionsQuery": "Truy vấn lấy lựa chọn (giá trị, tên)",
+      "rangeLabel": "Kỳ báo cáo",
+      "auto": "Tự nhận",
+      "unused": "Truy vấn chưa dùng",
+      "up": "Đưa lên",
+      "down": "Đưa xuống",
+      "remove": "Xoá tham số",
+      "empty": "Chưa có tham số. Viết @tên trong truy vấn, hoặc bấm nút thêm ở trên.",
+      "required-label": "Bắt buộc"
+    },
+    "type": {
+      "date-range": "Từ ngày – đến ngày",
+      "date": "Ngày",
+      "select": "Danh sách chọn",
+      "number": "Số",
+      "text": "Chữ",
+      "checkbox": "Có / Không"
+    },
+    "default": {
+      "none": "Để trống",
+      "off": "Không",
+      "true": "Có",
+      "today": "Hôm nay",
+      "month-start": "Đầu tháng",
+      "month-to-date": "Từ đầu tháng"
+    },
+    "problem": {
+      "duplicate": "Hai tham số trùng tên.",
+      "options": "Danh sách chọn thiếu truy vấn lấy lựa chọn."
+    }
+  }
+}

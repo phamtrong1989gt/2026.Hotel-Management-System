@@ -1,0 +1,102 @@
+{
+  "report-manage": {
+    "title": "Quản lý báo cáo",
+    "code": "Mã báo cáo",
+    "name": "Tên báo cáo",
+    "categoryName": "Loại",
+    "categoryId": "Loại báo cáo",
+    "source": "Nguồn",
+    "status": "Trạng thái",
+    "statuses": {
+      "0": "Ngừng dùng",
+      "1": "Đang dùng"
+    },
+    "order": "Thứ tự",
+    "active": "Đang dùng",
+    "description": "Mô tả",
+    "dataset": "Bộ dữ liệu",
+    "copiedFrom": "Sao chép từ",
+    "codePlaceholder": "vd: doanh-thu-khach-doan",
+    "codeRule": "Mã chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang.",
+    "codeExists": "Mã này đã có.",
+    "editRow": "Sửa",
+    "history": "Lịch sử",
+    "cancel": "Huỷ",
+    "stop": "Ngừng dùng",
+    "resume": "Dùng lại",
+    "stopN": "Ngừng dùng ({{n}})",
+    "resumeN": "Dùng lại ({{n}})",
+    "stopOne": "«{{name}}» sẽ không còn hiện ở màn «Báo cáo». Có thể dùng lại bất cứ lúc nào.",
+    "stopMany": "{{n}} báo cáo sẽ không còn hiện ở màn «Báo cáo». Có thể dùng lại bất cứ lúc nào.",
+    "saved": "Đã lưu",
+    "empty": "Chưa có báo cáo",
+    "emptyFiltered": "Không có báo cáo khớp bộ lọc",
+    "clearFilter": "Xoá bộ lọc",
+    "loadError": "Không tải được danh sách báo cáo",
+    "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
+    "lockedNote": "Bạn chỉ được xem danh sách. Sửa, sao chép và phân quyền cần quyền quản lý báo cáo.",
+    "edit": {
+      "title": "Sửa báo cáo",
+      "systemNote": "Báo cáo hệ thống không xoá được và không đổi được dữ liệu nguồn."
+    },
+    "copy": {
+      "title": "Sao chép báo cáo",
+      "from": "Sao chép từ «{{name}}», dùng cùng bộ dữ liệu «{{dataset}}» và cùng mẫu in.",
+      "newReport": "Báo cáo mới",
+      "preset": "Tham số đặt sẵn",
+      "presetHint": "Để trống thì người xem tự chọn khi chạy. Ngày đặt sẵn là ngày cố định.",
+      "saved": "Đã tạo bản sao"
+    },
+    "permission": {
+      "title": "Quyền xem",
+      "categoryTitle": "Quyền xem theo loại",
+      "categoryHint": "Chỉ vai trò được chọn xem được báo cáo trong loại, kể cả báo cáo thêm sau. Báo cáo có danh sách riêng thì theo danh sách riêng.",
+      "search": "Tìm vai trò",
+      "roles": "Vai trò được xem",
+      "byCategory": "Vai trò theo quyền của loại",
+      "count": "Chỉ {{n}} vai trò đã chọn được xem.",
+      "replaces": "Chỉ {{n}} vai trò đã chọn được xem (thay giới hạn của loại).",
+      "followCategory": "Chưa chọn ai: theo quyền của loại.",
+      "unlimited": "Chưa chọn ai: không giới hạn thêm, ai có quyền ở màn nghiệp vụ đều xem được.",
+      "saved": "Đã lưu quyền xem",
+      "inherited": "Loại «{{name}}» đang giới hạn cho:"
+    },
+    "category": {
+      "title": "Loại báo cáo",
+      "hint": "Thay đổi có hiệu lực ngay. Loại không xoá, chỉ ngừng dùng.",
+      "name": "Tên loại",
+      "add": "Thêm loại",
+      "total": "Số báo cáo",
+      "up": "Đưa lên",
+      "down": "Đưa xuống",
+      "rename": "Đổi tên",
+      "apply": "Ghi tên mới",
+      "cancel": "Bỏ đổi tên",
+      "taken": "Đã có loại mang tên này.",
+      "blocked": "Chưa ngừng được «{{name}}» vì còn {{n}} báo cáo đang dùng. Chuyển chúng sang loại khác hoặc ngừng dùng trước."
+    },
+    "sample": {
+      "notDrawn": "{{name}}: không vẽ trong bản mẫu",
+      "case": {
+        "default": "Danh sách",
+        "empty": "Lọc không ra",
+        "many": "Nhiều dòng",
+        "loading": "Đang tải",
+        "error": "Lỗi tải",
+        "locked": "Chỉ được xem",
+        "edit": "Sửa báo cáo hệ thống",
+        "edit-copy": "Sửa bản sao",
+        "copy": "Sao chép",
+        "copy-invalid": "Sao chép bị lỗi nhập",
+        "permission": "Quyền xem một báo cáo",
+        "permission-category": "Quyền xem theo loại",
+        "categories": "Loại báo cáo",
+        "create": "Tạo báo cáo",
+        "create-new": "Tạo báo cáo (trống)",
+        "create-unused": "Tham số chưa dùng"
+      }
+    },
+    "active-label": "Đang dùng (hiện ở màn «Báo cáo»)",
+    "create": "Tạo báo cáo"
+  }
+}

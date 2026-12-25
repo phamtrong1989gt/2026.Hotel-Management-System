@@ -1,0 +1,25 @@
+<p class="rvp__strip g-text--xs g-text--muted">
+  <mat-icon aria-hidden="true">construction</mat-icon>
+  <span>{{ 'report-view.sample.viewerNote' | translate }}</span>
+</p>
+<div class="rvp__desk">
+  <div class="rvp__paper" role="img" [attr.aria-label]="'report-view.sample.fakePage' | translate">
+    <p class="rvp__mark g-text--muted" aria-hidden="true">{{ 'report-view.sample.fakeMark' | translate }}</p>
+    <h3 class="rvp__title">{{ title() }}</h3>
+    <ul class="rvp__conditions g-text--xs g-text--muted">
+      @for (line of conditions(); track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+    <div class="rvp__table" aria-hidden="true">
+      <div class="rvp__row rvp__row--head">
+        @for (c of columns; track c) { <span class="rvp__bar rvp__bar--head"></span> }
+      </div>
+      @for (r of rows; track r) {
+        <div class="rvp__row">
+          @for (c of columns; track c) { <span class="rvp__bar"></span> }
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,92 @@
+// Chỗ giữ chỗ của trình xem: khung nét đứt + «tờ giấy» giả bằng vạch xám. Chỉ token lõi.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 360px;
+  border: 1px dashed var(--g-color-outline);
+  border-radius: var(--g-radius-md);
+}
+
+.rvp__strip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--g-space-1);
+  margin: 0;
+  padding: var(--g-space-1) var(--g-space-2);
+  border-block-end: 1px dashed var(--g-color-outline-variant);
+
+  mat-icon {
+    flex: 0 0 auto;
+    inline-size: 16px;
+    block-size: 16px;
+    font-size: 16px;
+  }
+}
+
+.rvp__desk {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--g-space-3);
+  background: var(--g-color-surface-container);
+}
+
+.rvp__paper {
+  position: relative;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding: var(--g-space-4);
+  background: var(--g-color-surface);
+  box-shadow: var(--g-shadow-md);
+}
+
+.rvp__mark {
+  position: absolute;
+  inset-block-start: var(--g-space-2);
+  inset-inline-end: var(--g-space-3);
+  margin: 0;
+  font-size: var(--g-text-xs);
+  text-transform: uppercase;
+}
+
+.rvp__title {
+  margin: var(--g-space-3) 0 var(--g-space-1);
+  font-size: var(--g-text-lg);
+  font-weight: var(--g-weight-medium);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rvp__conditions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--g-space-1) var(--g-space-3);
+  margin: 0 0 var(--g-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.rvp__row {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr 1fr 1fr;
+  gap: var(--g-space-2);
+  padding-block: var(--g-space-2);
+  border-block-end: 1px solid var(--g-color-outline-variant);
+}
+
+.rvp__row--head {
+  border-block-end-color: var(--g-color-outline);
+}
+
+.rvp__bar {
+  block-size: 8px;
+  border-radius: var(--g-radius-sm);
+  background: var(--g-color-surface-variant);
+}
+
+.rvp__bar--head {
+  background: var(--g-color-outline-variant);
+}

@@ -1,0 +1,36 @@
+@switch (state()) {
+  @case ('ready') {
+    <g-empty-state icon="filter_alt" title="report-view.content.readyTitle" description="report-view.content.readyHint" />
+  }
+  @case ('loading') {
+    <mat-progress-bar mode="indeterminate" />
+    <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'report-view.content.loading' | translate }}</p>
+    <g-skeleton [rows]="8" />
+  }
+  @case ('loaded') {
+    <div class="rc__status g-text--sm" [class.g-text--warn]="stale()" [class.g-text--muted]="!stale()" role="status">
+      <mat-icon class="rc__icon" aria-hidden="true">{{ stale() ? 'sync_problem' : 'schedule' }}</mat-icon>
+      @if (stale()) {
+        <span>{{ 'report-view.content.stale' | translate }}</span>
+      } @else {
+        <span>{{ 'report-view.content.runAt' | translate: { time: runAt() } }}</span>
+      }
+    </div>
+    <ng-content />
+  }
+  @case ('empty') {
+    <g-empty-state icon="inbox" title="report-view.content.emptyTitle" description="report-view.content.emptyHint" />
+  }
+  @case ('too-many') {
+    <div class="g-note g-note--warn" role="status">
+      <mat-icon aria-hidden="true">filter_list_off</mat-icon>
+      <div class="g-note__body">
+        <strong>{{ 'report-view.content.tooManyTitle' | translate }}</strong>
+        <span>{{ 'report-view.content.tooManyHint' | translate }}</span>
+      </div>
+    </div>
+  }
+  @case ('fail') {
+    <g-error-state title="report-view.content.failTitle" description="report-view.content.failHint" retryLabel="report-view.content.retry" (retry)="retry.emit()" />
+  }
+}

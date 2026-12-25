@@ -1,0 +1,97 @@
+<!-- channel-sync.sample.component.html — g-header (Lịch sử đẩy) → dải số tổng quan → thanh ngày → bảng lịch kênh → chú giải; thanh đẩy ở đáy. Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<div class="fix-page fix-page--fill css">
+  <div class="box-sh">
+    <g-header [icon]="'sync_alt'" [title]="'channel-sync.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+
+    @switch (state) {
+      @case ('loading') { <g-skeleton [rows]="10" /> }
+      @case ('error') { <g-error-state title="channel-sync.loadError" (retry)="go('default')" /> }
+      @case ('off') {
+        <g-empty-state icon="link_off" title="channel-sync.offTitle" description="channel-sync.offHint" actionLabel="channel-sync.openConfig" (action)="openConfig()" />
+      }
+      @case ('nomap') {
+        <g-empty-state icon="link_off" title="channel-sync.noMapTitle" description="channel-sync.noMapHint" actionLabel="channel-sync.openConfig" (action)="openConfig()" />
+      }
+      @default {
+        <div class="css__body">
+          <div class="g-stat-tiles css__kpis">
+            <div class="g-stat-tile" [class.g-stat-tile--warn]="read && driftCount">
+              <div class="g-stat-tile__value">{{ read ? driftCount : '–' }}</div>
+              <div class="g-stat-tile__label">{{ (read ? 'channel-sync.kpiDrift' : 'channel-sync.kpiNotRead') | translate: { rooms: driftRooms } }}</div>
+            </div>
+            <div class="g-stat-tile" [class.g-stat-tile--error]="soldOutCount">
+              <div class="g-stat-tile__value">{{ soldOutCount }}</div>
+              <div class="g-stat-tile__label">{{ 'channel-sync.kpiSoldOut' | translate }}</div>
+            </div>
+            <div class="g-stat-tile" [class.g-stat-tile--warn]="autoLate && !autoFailed" [class.g-stat-tile--error]="autoFailed"
+                 [matTooltip]="'channel-sync.kpiAutoTip' | translate: { minutes: jobMinutes, at: autoRun ? (autoRun.at | date: 'HH:mm') : '–', pullAt: pull.at | date: 'HH:mm', message: autoRun?.message ?? '' }">
+              <div class="g-stat-tile__value">{{ autoRun ? ago(autoRun.at) : '–' }}</div>
+              <div class="g-stat-tile__label g-text--truncate">
+                {{ (autoFailed ? 'channel-sync.kpiAutoFailed' : autoLate ? 'channel-sync.kpiAutoLate' : 'channel-sync.kpiAutoOk') | translate: { n: autoRun?.cells ?? 0 } }}
+              </div>
+              <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiPull' | translate: { ago: ago(pull.at), n: pull.orders } }}</div>
+            </div>
+            <div class="g-stat-tile">
+              <div class="g-stat-tile__value">{{ manualRun ? (manualRun.at | date: 'HH:mm') : '–' }}</div>
+              @if (manualRun; as manual) {
+                <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiManual' | translate: { user: manual.user } }}</div>
+                <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiManualResult' | translate: { n: manual.cells, result: ('channel-sync.results.' + manual.result | translate) } }}</div>
+              } @else {
+                <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.logEmpty' | translate }}</div>
+              }
+            </div>
+            <div class="g-stat-tile" [class.g-stat-tile--primary]="!testMode">
+              <div class="g-stat-tile__value">{{ (testMode ? 'channel-sync.kpiTest' : 'channel-sync.kpiConnected') | translate }}</div>
+              <div class="g-stat-tile__label">{{ (read ? 'channel-sync.kpiReadAt' : 'channel-sync.kpiNotRead') | translate: { at: readAt } }}</div>
+            </div>
+          </div>
+
+          <form [formGroup]="form" class="css__tools" (ngSubmit)="readChannel()">
+            <div class="css__date">
+              <g-button type="outlined" size="sm" icon="today" [iconOnly]="true" buttonType="button" [ariaLabel]="'channel-sync.today' | translate" [matTooltip]="'channel-sync.today' | translate" (click)="today()" />
+              <g-button type="text" color="neutral" size="sm" icon="chevron_left" [iconOnly]="true" buttonType="button" [disabled]="!canGoBack" [ariaLabel]="'channel-sync.prevWeek' | translate" [matTooltip]="'channel-sync.prevWeek' | translate" (click)="shift(-1)" />
+              <ct-field type="date" size="sm" class="mb-0 css__from" [options]="options['fromDate']" [minDate]="minDate" />
+              <g-button type="text" color="neutral" size="sm" icon="chevron_right" [iconOnly]="true" buttonType="button" [ariaLabel]="'channel-sync.nextWeek' | translate" [matTooltip]="'channel-sync.nextWeek' | translate" (click)="shift(1)" />
+            </div>
+            <ct-field type="select" size="sm" class="mb-0 css__days" [options]="options['days']" [dataSource]="dayChoices" valueField="id" nameField="name" [isNumber]="true" />
+            <ct-field type="multi-select" size="sm" class="mb-0 css__rooms" [options]="options['roomTypeIds']" [dataSource]="roomChoices" optionFormat="{name}" />
+            <g-button [type]="read ? 'outlined' : 'filled'" size="sm" icon="cloud_download" buttonType="button" [loading]="reading" (click)="readChannel()">{{ 'channel-sync.read' | translate }}</g-button>
+          </form>
+
+          @if (testMode) {
+            <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">science</mat-icon><div class="g-note__body"><span>{{ 'channel-sync.testMode' | translate }}</span></div></div>
+          }
+
+          <app-channel-sync-board class="css__board" [days]="boardDays" [rooms]="rooms" [readonly]="viewer" [loadHolds]="loadHolds" />
+
+          <div class="g-cluster g-text--xs g-text--muted">
+            <span>{{ 'channel-sync.legend' | translate }}</span>
+            @if (unmapped) { <span>{{ 'channel-sync.unmapped' | translate: { names: unmapped } }}</span> }
+          </div>
+        </div>
+
+        <!-- Nút đẩy DUY NHẤT: chỉ gửi ô khác số Hotel Link đang giữ (đúng các ô vàng) — chưa đọc kênh thì chưa biết khác gì nên chưa đẩy được. -->
+        @if (!viewer && (read ? driftCount : editedCount)) {
+          <div class="css__unsent" role="status">
+            <mat-icon aria-hidden="true">edit_note</mat-icon>
+            <span class="g-flex-1">{{ (read ? 'channel-sync.unsent' : 'channel-sync.unsentUnread') | translate: { n: read ? driftCount : editedCount } }}</span>
+            @if (editedCount) { <g-button type="text" color="neutral" size="sm" icon="undo" (click)="discard()">{{ 'channel-sync.discard' | translate }}</g-button> }
+            @if (read) { <g-button size="sm" icon="cloud_upload" [loading]="pushing" (click)="push()">{{ 'channel-sync.pushChanged' | translate: { n: driftCount } }}</g-button> }
+          </div>
+        }
+      }
+    }
+  </div>
+  <div class="g-cluster css__bar" role="group" [attr.aria-label]="'channel-sync.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'channel-sync.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'channel-sync.sample.case' | translate }}: {{ 'channel-sync.sample.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'channel-sync.sample.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'channel-sync.sample.reset' | translate }}</g-button>
+  </div>
+</div>

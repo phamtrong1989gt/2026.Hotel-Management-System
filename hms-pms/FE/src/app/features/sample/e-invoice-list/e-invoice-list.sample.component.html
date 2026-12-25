@@ -38,6 +38,7 @@
       <div class="g-note g-note--warn g-mb-2" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ warning }}</span></div></div>
     }
     <div class="tParentLoading">
+      <!-- HOST-NA: bản mẫu đứng riêng (chỉ FE, không BaseMainModuleComponent) — chip + nút lọc nâng cao ghép tay; màn thật dùng [host]="this" -->
       <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
         [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [headerActions]="headerActions" [roleCheck]="allow"
         [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="e-invoice.loadError" errorDescription="e-invoice.loadErrorHint"

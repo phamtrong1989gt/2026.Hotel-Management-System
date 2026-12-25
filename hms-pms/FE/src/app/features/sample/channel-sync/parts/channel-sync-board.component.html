@@ -1,0 +1,68 @@
+<!-- parts/channel-sync-board.component.html — g-simple-table viền mảnh (lớp app `pms-table-bordered`), đầu bảng dính hai tầng (tháng / thứ · ngày), ba cột trái dính; cuộn trong khung. -->
+<div class="csb">
+<g-simple-table class="pms-table-bordered" fillHeight [framed]="false" dense fixed stickyHeader [stickyStart]="3" [columns]="columns()" [rows]="rooms()" [trackBy]="trackRow"
+                ariaLabel="channel-sync.gridLabel" emptyText="channel-sync.noRoom">
+  <ng-template gSimpleCell="room" let-row>
+    <div class="csb__name">
+      <span class="g-text--strong g-text--truncate" [title]="row.roomTypeName">{{ row.roomTypeName }}</span>
+      @if (row.drift) { <span class="g-text--xs g-text--warn g-text--strong">{{ 'channel-sync.roomDrift' | translate: { n: row.drift } }}</span> }
+    </div>
+    <div class="csb__name g-text--xs g-text--muted">
+      <span class="g-text--truncate" [title]="row.channelName">{{ row.channelName }}</span>
+      @if (row.reserve) { <span>· {{ 'channel-sync.reserveNote' | translate: { n: row.reserve } }}</span> }
+    </div>
+  </ng-template>
+
+  <ng-template gSimpleHead="total"><span class="csb__wrap">{{ 'channel-sync.totalRooms' | translate }}</span></ng-template>
+  <ng-template gSimpleCell="total" let-row><span class="csb__total g-num">{{ row.total }}</span></ng-template>
+
+  <ng-template gSimpleCell="kind">
+    <div class="csb__line csb__line--label g-text--muted">{{ 'channel-sync.rowChannel' | translate }}</div>
+    <div class="csb__line csb__line--push csb__line--label g-text--strong">{{ 'channel-sync.rowPush' | translate }}</div>
+  </ng-template>
+
+  @for (day of days(); track day.key; let i = $index) {
+    <ng-template [gSimpleHead]="day.key">
+      <div [class.g-text--strong]="day.weekend || day.today">{{ 'channel-sync.weekdayShort.' + day.weekday | translate }}</div>
+      <div class="g-text--xs" [class.g-text--muted]="!day.today">{{ day.short }}</div>
+    </ng-template>
+    <ng-template [gSimpleCell]="day.key" [gSimpleCellRows]="rooms()" let-row>
+      @let cell = row.cells[i];
+      <div class="csb__cell" (mouseenter)="enterCell($event, row, i)" (mouseleave)="leaveCell()" (click)="closeTip()" (input)="closeTip()" (keydown)="closeTip()" (wheel)="releaseWheel($event)">
+      <div class="csb__line"><span class="g-num g-text--muted">{{ cell.channel ?? '–' }}</span></div>
+      <div class="csb__line csb__line--push" [class.is-changed]="cell.changed" [class.is-failed]="cell.failed">
+        <div class="csb__input" role="group"
+             [attr.aria-label]="row.roomTypeName + ', ' + day.short + (cell.channel === null ? '' : ', ' + ('channel-sync.cellHeld' | translate: { n: cell.channel }))"
+             [matTooltipDisabled]="cell.invalid || tip?.key === row.roomTypeId + ':' + i"
+             [matTooltip]="(cell.failed ? 'channel-sync.cellFailed' : 'channel-sync.cellPms') | translate: { free: cell.free, total: cell.total, reserve: row.reserve }">
+          @if (readonly()) {
+            <span class="csb__value g-num">{{ cell.push }}</span>
+          } @else {
+            <!-- Theo dõi theo đối tượng ô: đổi khoảng ngày thì dựng ô nhập mới, gõ số thì giữ nguyên ô (không mất con trỏ). -->
+            @for (options of [cell.options]; track options) {
+              <ct-field type="number" size="sm" class="g-w-100 mb-0" [options]="options" (keydown.enter)="focusNext($event)" (keydown.arrowup)="focusRow($event, -1)" (keydown.arrowdown)="focusRow($event, 1)" />
+            }
+          }
+        </div>
+      </div>
+      </div>
+    </ng-template>
+  }
+</g-simple-table>
+</div>
+
+<!-- Khung «vì sao còn N phòng»: không nền chặn (chuột vẫn đi giữa ô và khung), vỏ là g-popover-panel của lõi. -->
+@if (tip && tipRoom) {
+  @let room = tipRoom!;
+  @let cell = room.cells[tip.day];
+  @let day = days()[tip.day];
+  @if (cell && day) {
+    <ng-template cdkConnectedOverlay [cdkConnectedOverlayOpen]="true" [cdkConnectedOverlayOrigin]="tip.origin" [cdkConnectedOverlayPositions]="tipPositions"
+                 [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="8" (overlayKeydown)="$event.key === 'Escape' && closeTip()" (detach)="closeTip()">
+      <g-popover-panel [heading]="'channel-sync.holdTitle' | translate: { room: room.roomTypeName, date: day.short }" [ariaLabel]="'channel-sync.holdList' | translate"
+                       width="min(40rem, 94vw)" maxHeight="60vh" (mouseenter)="keepTip()" (mouseleave)="leaveTip()">
+        <app-channel-sync-holds [cell]="cell" [reserve]="room.reserve" [holds]="tip.holds" />
+      </g-popover-panel>
+    </ng-template>
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "report-create": {
+    "title": "Create report",
+    "publish": "Publish",
+    "saveDraft": "Save draft",
+    "draftSaved": "Sample: draft saved",
+    "published": "Sample: published",
+    "queryHint": "Write @name for viewer input. Leaving this box adds the parameters on the right; an optional box left blank sends NULL.",
+    "noFilter": "No parameters yet, so the viewer has nothing to enter.",
+    "sent": "Values sent to the query",
+    "fakeRows": "Fake data, layout only.",
+    "section": {
+      "preview": "Preview"
+    },
+    "field": {
+      "name": "Report name",
+      "code": "Report code",
+      "categoryId": "Category",
+      "query": "Query"
+    },
+    "param": {
+      "title": "Parameters",
+      "add": "Add parameter",
+      "addRange": "Add from – to date",
+      "name": "Name in query",
+      "label": "Label",
+      "type": "Box type",
+      "def": "Default",
+      "optionsQuery": "Query for the choices (value, name)",
+      "rangeLabel": "Period",
+      "auto": "Detected",
+      "unused": "Not used by the query",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove parameter",
+      "empty": "No parameters. Write @name in the query, or use the add buttons above.",
+      "required-label": "Required"
+    },
+    "type": {
+      "date-range": "From – to date",
+      "date": "Date",
+      "select": "Choice list",
+      "number": "Number",
+      "text": "Text",
+      "checkbox": "Yes / No"
+    },
+    "default": {
+      "none": "Blank",
+      "off": "No",
+      "true": "Yes",
+      "today": "Today",
+      "month-start": "Start of month",
+      "month-to-date": "Month to date"
+    },
+    "problem": {
+      "duplicate": "Two parameters share a name.",
+      "options": "A choice list has no query for its choices."
+    }
+  }
+}

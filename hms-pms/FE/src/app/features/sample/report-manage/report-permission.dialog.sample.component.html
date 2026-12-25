@@ -1,0 +1,12 @@
+<g-dialog-header [data]="data" [title]="(data.targetKind === 'category' ? 'report-manage.permission.categoryTitle' : 'report-manage.permission.title') | translate" icon="lock_person"
+  [close]="closeFn" [canClose]="canClose" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <ct-info [options]="info" layout="stacked" [columns]="2" />
+    @if (data.targetKind === 'category') {
+      <p class="g-text--sm g-text--muted g-m-0">{{ 'report-manage.permission.categoryHint' | translate }}</p>
+    }
+    <app-report-role-picker [roles]="data.roles" [inherited]="data.inherited" [categoryName]="data.categoryName" [control]="form.controls.roles" />
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [closeAction]="footerClose" />

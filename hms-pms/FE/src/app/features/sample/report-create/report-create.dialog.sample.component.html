@@ -1,0 +1,62 @@
+<g-dialog-header [data]="data" [title]="'report-create.title' | translate" icon="note_add" [close]="closeFn" [canClose]="canClose" [actions]="headerActions" [saveFlow]="saveFlow"
+  [saveLabel]="'report-create.publish' | translate" saveIcon="publish" [hideSaveNew]="true" />
+<mat-dialog-content>
+  <div class="rcd" [formGroup]="form">
+    @if (problems().length) {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        <div class="g-note__body">
+          @for (problem of problems(); track problem) { <span>{{ problem }}</span> }
+        </div>
+      </div>
+    }
+
+    <div class="g-card rcd__info">
+      <ct-field [options]="fields.name" />
+      <ct-field [options]="fields.code" />
+      <ct-field type="select" [options]="fields.categoryId" [dataSource]="data.categories" />
+    </div>
+
+    <div class="rcd__work">
+      <div class="g-card rcd__sql" (focusout)="readQuery()">
+        <app-monaco-editor [options]="fields.query" language="sql" [label]="'report-create.field.query' | translate" [height]="editorHeight" [wordWrap]="true" />
+        <p class="g-text--xs g-text--muted g-m-0">{{ 'report-create.queryHint' | translate }}</p>
+      </div>
+
+      <div class="g-card rcd__side">
+        <mat-tab-group [selectedIndex]="tab" (selectedIndexChange)="tab = $event" [mat-stretch-tabs]="false">
+          <mat-tab [label]="('report-create.param.title' | translate) + ' (' + rows.length + ')'">
+            <app-report-param-editor [rows]="rows" [used]="used()" />
+          </mat-tab>
+          <mat-tab [label]="'report-create.section.preview' | translate">
+            <div class="rcd__try">
+              @if (preview().params.length) {
+                @for (shown of [preview()]; track shown.version) {
+                  <app-report-filter-bar [params]="shown.params" [form]="shown.form" (run)="run()" (reset)="resetPreview()" />
+                }
+              } @else {
+                <p class="g-text--sm g-text--muted g-m-0">{{ 'report-create.noFilter' | translate }}</p>
+              }
+
+              @if (sent(); as values) {
+                <div>
+                  <div class="g-text--xs g-text--muted">{{ 'report-create.sent' | translate }}</div>
+                  @for (value of values; track value) { <div class="g-text--sm g-text--mono rcd__value">{{ value }}</div> }
+                </div>
+                <table class="rcd__table">
+                  <thead><tr><th>LoaiPhong</th><th>SoDem</th><th>DoanhThu</th></tr></thead>
+                  <tbody>
+                    <tr><td>Phòng tiêu chuẩn</td><td>42</td><td>25.200.000</td></tr>
+                    <tr><td>Phòng cao cấp</td><td>18</td><td>16.200.000</td></tr>
+                    <tr><td>Phòng gia đình</td><td>7</td><td>8.400.000</td></tr>
+                  </tbody>
+                </table>
+                <p class="g-text--xs g-text--muted g-m-0">{{ 'report-create.fakeRows' | translate }}</p>
+              }
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </div>
+    </div>
+  </div>
+</mat-dialog-content>

@@ -1,0 +1,7 @@
+<div class="g-form-row g-form-row--3" [formGroup]="form()">
+  <ct-field [options]="options()['code']" [placeholder]="'report-manage.codePlaceholder' | translate" />
+  <ct-field [options]="options()['name']" />
+  <ct-field type="select" [options]="options()['categoryId']" [dataSource]="$any(categories())" valueField="id" nameField="name" [isNumber]="true" />
+  <ct-field type="number" [options]="options()['order']" />
+  <ct-field class="g-col-2" type="textarea" [options]="options()['description']" />
+</div>

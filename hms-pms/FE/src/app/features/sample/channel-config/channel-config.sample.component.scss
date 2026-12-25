@@ -1,0 +1,24 @@
+// channel-config.sample.component.scss — dải trạng thái + lưới 2×2 của bốn thẻ (sẽ chuyển sang màn thật); khung cuộn và thanh dev dưới trang chỉ của bản mẫu.
+:host { display: block; }
+.ccs { display: flex; flex-direction: column; }
+.ccs > .box-sh { flex: 1 1 auto; min-block-size: 0; overflow: auto; }
+.ccs__bar { flex: 0 0 auto; padding-block: var(--g-space-1); }
+
+// Dải trạng thái mỏng: một hàng, đệm dọc gọn để hai hàng thẻ còn chỗ.
+.ccs__band { padding-block: var(--g-space-2); }
+
+// Hai hàng cùng tỉ lệ cột 35 / 65 nên mép thẻ thẳng nhau; hai thẻ cùng hàng cao bằng nhau, nút Lưu ghim đáy.
+.ccs__grid { display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: var(--g-space-3); }
+.ccs__grid > .g-fg { margin-bottom: 0; }
+.ccs__form { flex: 1 1 auto; }
+.ccs__actions { margin-block-start: auto; }
+// Hàng việc nền: cột công tắc rộng gấp đôi mỗi ô số.
+.ccs__job { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+// Hàng ô nhập đứng sau dòng địa chỉ webhook: chừa chỗ cho nhãn nổi của ô số.
+.ccs__job--after-url { margin-block-start: var(--g-space-2); }
+@media (max-width: 1200px) { .ccs__grid, .ccs__job { grid-template-columns: minmax(0, 1fr); } }
+
+// Địa chỉ webhook: một dòng (cắt đuôi khi hẹp) + nút chép.
+.ccs__hook-url { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0;
+  code { flex: 1 1 0; min-inline-size: 0; padding: var(--g-space-1) var(--g-space-2); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-sm); }
+}

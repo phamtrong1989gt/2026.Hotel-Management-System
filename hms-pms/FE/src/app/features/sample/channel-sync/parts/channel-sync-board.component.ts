@@ -1,0 +1,186 @@
+// parts/channel-sync-board.component.ts — LỊCH KÊNH của màn «Đồng bộ phòng trống»: bảng lõi viền mảnh, ba cột trái đứng yên (Loại phòng · Tổng phòng · tên dòng), mỗi ngày một cột.
+// Mỗi loại phòng một hàng, trong ô xếp hai dòng (Hotel Link đang giữ · Đẩy lên kênh = ô nhập) nên số thẳng hàng với tên dòng.
+// Ô nhập mặc định là số của PMS (còn trống − giữ lại, rê chuột xem); khác số Hotel Link ở dòng trên thì tô vàng (= có thay đổi).
+// Rê chuột vào một ô đủ 3 giây ⇒ khung nổi «vì sao còn N phòng» (`channel-sync-holds`); đưa chuột vào khung được, rời đi / gõ số / Esc thì đóng.
+// KHỐI HIỂN THỊ THUẦN (Input, ô nhập do trang dựng), sẽ chuyển sang màn thật.
+import { OverlayModule } from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, computed, inject, input } from '@angular/core';
+import type { ControlOptions } from '@core/models/app.model';
+import { resolvePositions } from '@ui/popover';
+import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
+import { ChannelSyncHoldsComponent } from './channel-sync-holds.component';
+import type { ChannelSyncHold } from './channel-sync-holds.component';
+
+/** Rê chuột đủ lâu mới mở — lướt qua các ô để gõ số thì không bật khung. */
+const HOVER_DELAY_MS = 3000;
+/** Chuột đi từ ô sang khung có một khe hở: chờ một nhịp rồi mới đóng. */
+const LEAVE_DELAY_MS = 250;
+
+interface HoverTip { key: string; roomTypeId: number; day: number; origin: HTMLElement; holds: ChannelSyncHold[]; }
+
+export interface ChannelSyncDay {
+  /** Khoá cột của bảng: d0, d1… */
+  key: string;
+  date: string;
+  /** 0 = Chủ nhật. */
+  weekday: number;
+  /** dd/MM. */
+  short: string;
+  month: number;
+  year: string;
+  today: boolean;
+  weekend: boolean;
+}
+
+export interface ChannelSyncCell {
+  date: string;
+  /** Phòng trống của PMS. */
+  free: number;
+  /** Số phòng của loại = số lớn nhất nhập được. */
+  total: number;
+  /** Số mặc định theo PMS = phòng trống − giữ lại. */
+  base: number;
+  /** Số sẽ đưa lên kênh (đang nằm trong ô nhập). */
+  push: number;
+  /** Ô nhập của ô lịch này. */
+  options: ControlOptions;
+  /** Số Hotel Link đang giữ; null = chưa đọc. */
+  channel: number | null;
+  /** Khác số Hotel Link đang giữ (chưa đọc kênh: khác số đã gửi lần cuối) — tô vàng. */
+  changed: boolean;
+  failed: boolean;
+  /** Số đang gõ không hợp lệ (trống, lẻ, ngoài 0 … số phòng) — lõi tô đỏ và giữ câu lỗi. */
+  invalid: boolean;
+}
+
+export interface ChannelSyncRoom {
+  roomTypeId: number;
+  roomTypeName: string;
+  channelName: string;
+  total: number;
+  reserve: number;
+  drift: number;
+  cells: ChannelSyncCell[];
+}
+
+export const isDrift = (cell: ChannelSyncCell): boolean => cell.channel !== null && cell.channel !== cell.push;
+
+@Component({
+  selector: 'app-channel-sync-board',
+  standalone: true,
+  imports: [SharedModule, OverlayModule, ChannelSyncHoldsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './channel-sync-board.component.html',
+  styleUrl: './channel-sync-board.component.scss',
+})
+export class ChannelSyncBoardComponent {
+  readonly days = input<readonly ChannelSyncDay[]>([]);
+  readonly rooms = input<readonly ChannelSyncRoom[]>([]);
+  /** Chỉ xem: hiện số, không có ô nhập. */
+  readonly readonly = input(false);
+  /** Danh sách phòng đang giữ chỗ một đêm của một loại phòng; null = không có khung giải thích. */
+  readonly loadHolds = input<((roomTypeId: number, date: string) => ChannelSyncHold[]) | null>(null);
+
+  tip: HoverTip | null = null;
+  readonly tipPositions = resolvePositions('bottom', false);
+  private openTimer?: ReturnType<typeof setTimeout>;
+  private closeTimer?: ReturnType<typeof setTimeout>;
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  readonly columns = computed<SimpleTableColumn<ChannelSyncRoom>[]>(() => [
+    { key: 'room', label: 'channel-sync.roomType', width: '11rem' },
+    { key: 'total', label: 'channel-sync.totalRooms', width: '4rem', align: 'center' },
+    { key: 'kind', label: 'channel-sync.lineKind', hideLabel: true, width: '6.25rem' },
+    ...this.days().map((day, i): SimpleTableColumn<ChannelSyncRoom> => ({
+      key: day.key,
+      label: { key: 'channel-sync.dayHead', params: { date: day.short } },
+      // Các cột liền nhau cùng tháng được bảng lõi gộp dưới một tiêu đề.
+      group: { key: 'channel-sync.monthHead', params: { month: day.month, year: day.year } },
+      width: '3.25rem',
+      align: 'center',
+      value: (room) => room.cells[i],
+      cellTone: () => (day.weekend ? 'muted' : null),
+      headerClass: day.today ? 'g-simple-table__tone--info' : day.weekend ? 'g-simple-table__tone--muted' : undefined,
+    })),
+  ]);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearTimers());
+  }
+
+  /** Hàng và ô đang được giải thích — đọc lại từ dữ liệu mới nhất mỗi lần vẽ. */
+  get tipRoom(): ChannelSyncRoom | undefined { return this.rooms().find((r) => r.roomTypeId === this.tip?.roomTypeId); }
+
+  enterCell(event: Event, room: ChannelSyncRoom, day: number): void {
+    clearTimeout(this.openTimer);
+    // Ô đang báo lỗi thì không mở khung: khung che mất câu lỗi.
+    if (room.cells[day].invalid) { this.closeTip(); return; }
+    const key = `${room.roomTypeId}:${day}`;
+    if (this.tip?.key === key) { clearTimeout(this.closeTimer); return; }
+    this.leaveTip();
+    const load = this.loadHolds();
+    if (!load) return;
+    const origin = event.currentTarget as HTMLElement;
+    this.openTimer = setTimeout(() => {
+      clearTimeout(this.closeTimer);
+      this.tip = { key, roomTypeId: room.roomTypeId, day, origin, holds: load(room.roomTypeId, room.cells[day].date) };
+      this.cdr.markForCheck();
+    }, HOVER_DELAY_MS);
+  }
+
+  leaveCell(): void {
+    clearTimeout(this.openTimer);
+    this.leaveTip();
+  }
+
+  /** Chuột đã vào khung: giữ khung, huỷ lịch mở của ô vừa lướt qua. */
+  keepTip(): void { this.clearTimers(); }
+
+  leaveTip(): void {
+    clearTimeout(this.closeTimer);
+    if (this.tip) this.closeTimer = setTimeout(() => this.closeTip(), LEAVE_DELAY_MS);
+  }
+
+  /** Bấm / gõ số trong ô: đang sửa thì không che màn. */
+  closeTip(): void {
+    this.clearTimers();
+    if (!this.tip) return;
+    this.tip = null;
+    this.cdr.markForCheck();
+  }
+
+  private clearTimers(): void {
+    clearTimeout(this.openTimer);
+    clearTimeout(this.closeTimer);
+  }
+
+  readonly trackRow = (_: number, room: ChannelSyncRoom): number => room.roomTypeId;
+
+  /** Enter: nhảy sang ô kế (ngày sau, hết hàng thì xuống loại phòng sau). */
+  focusNext(event: Event): void {
+    event.preventDefault();
+    this.focusInput(event, 1);
+  }
+
+  /** ↑ ↓: sang cùng ngày của loại phòng trên / dưới — không để phím đổi số như ô số thường. */
+  focusRow(event: Event, direction: -1 | 1): void {
+    event.preventDefault();
+    this.focusInput(event, direction * this.days().length);
+  }
+
+  /** Lăn chuột trên ô số đang có con trỏ sẽ đổi số ngoài ý muốn ⇒ bỏ con trỏ trước khi trình duyệt xử lý; bảng vẫn cuộn như thường. */
+  releaseWheel(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && target === document.activeElement) target.blur();
+  }
+
+  private focusInput(event: Event, step: number): void {
+    const inputs = Array.from(this.element.nativeElement.querySelectorAll<HTMLInputElement>('input'));
+    const next = inputs[inputs.indexOf(event.target as HTMLInputElement) + step];
+    next?.focus();
+    next?.select();
+  }
+}

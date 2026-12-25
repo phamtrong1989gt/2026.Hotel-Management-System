@@ -1,0 +1,45 @@
+<div class="rpe">
+  <div class="g-cluster g-gap-2">
+    <g-button size="sm" shape="pill" type="outlined" icon="add" (click)="add()">{{ 'report-create.param.add' | translate }}</g-button>
+    <g-button size="sm" shape="pill" type="outlined" color="neutral" icon="date_range" (click)="addRange()">{{ 'report-create.param.addRange' | translate }}</g-button>
+  </div>
+
+  @for (row of rows().controls; track row; let i = $index, first = $first, last = $last) {
+    <div class="rpe__row">
+      <div class="rpe__grid">
+        <ct-field [options]="co(row).name" />
+        <ct-field [options]="co(row).label" />
+        <ct-field type="select" [options]="co(row).type" [dataSource]="types" />
+        @switch (row.controls.type.value) {
+          @case ('date') { <ct-field type="select" [options]="co(row).def" [dataSource]="dateDefaults" placeholder="report-create.default.none" /> }
+          @case ('date-range') { <ct-field type="select" [options]="co(row).def" [dataSource]="rangeDefaults" placeholder="report-create.default.none" /> }
+          @case ('checkbox') { <ct-field type="select" [options]="co(row).def" [dataSource]="flagDefaults" placeholder="report-create.default.off" /> }
+          @case ('number') { <ct-field [options]="co(row).def" /> }
+          @case ('text') { <ct-field [options]="co(row).def" /> }
+        }
+      </div>
+      @if (row.controls.type.value === 'select') {
+        <ct-field type="textarea" [options]="co(row).optionsQuery" [rows]="2" />
+      }
+      <div class="rpe__foot">
+        @if (row.controls.type.value !== 'checkbox') {
+          <ct-field type="toggle" [options]="co(row).required" />
+        }
+        <span class="g-text--xs g-text--muted g-text--mono rpe__usage">{{ usage(row) }}</span>
+        @if (row.controls.auto.value && row.pristine) {
+          <span class="g-badge">{{ 'report-create.param.auto' | translate }}</span>
+        }
+        @if (unused(row)) {
+          <span class="g-badge g-badge--warn">{{ 'report-create.param.unused' | translate }}</span>
+        }
+        <span class="rpe__actions">
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="arrow_upward" [disabled]="first" [ariaLabel]="'report-create.param.up' | translate" [matTooltip]="'report-create.param.up' | translate" (click)="move(i, -1)" />
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="arrow_downward" [disabled]="last" [ariaLabel]="'report-create.param.down' | translate" [matTooltip]="'report-create.param.down' | translate" (click)="move(i, 1)" />
+          <g-button type="text" color="neutral" size="sm" iconOnly icon="delete" [ariaLabel]="'report-create.param.remove' | translate" [matTooltip]="'report-create.param.remove' | translate" (click)="remove(i)" />
+        </span>
+      </div>
+    </div>
+  } @empty {
+    <p class="g-text--sm g-text--muted g-m-0">{{ 'report-create.param.empty' | translate }}</p>
+  }
+</div>

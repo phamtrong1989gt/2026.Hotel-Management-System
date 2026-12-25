@@ -1,0 +1,12 @@
+<ct-textbox plain clearable prefixIcon="search" class="input-sm mb-0 rlp__search" [label]="'report-view.list.search' | translate"
+  [ngModel]="keyword()" (ngModelChange)="keyword.set($event ?? '')" />
+
+<div class="g-split__scroll">
+  @if (loading()) {
+    <g-skeleton [rows]="9" />
+  } @else if (groups().length) {
+    <ct-tree-view [activeId]="activeId()" (selected)="onSelected($event)" />
+  } @else {
+    <g-empty-state [compact]="true" icon="search_off" title="report-view.list.noMatch" />
+  }
+</div>

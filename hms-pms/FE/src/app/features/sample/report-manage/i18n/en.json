@@ -1,0 +1,102 @@
+{
+  "report-manage": {
+    "title": "Report management",
+    "code": "Report code",
+    "name": "Report name",
+    "categoryName": "Category",
+    "categoryId": "Report category",
+    "source": "Source",
+    "status": "Status",
+    "statuses": {
+      "0": "Stopped",
+      "1": "In use"
+    },
+    "order": "Order",
+    "active": "In use",
+    "description": "Description",
+    "dataset": "Data set",
+    "copiedFrom": "Copied from",
+    "codePlaceholder": "e.g. group-guest-revenue",
+    "codeRule": "The code takes lower-case a-z, digits 0-9 and hyphens only.",
+    "codeExists": "This code already exists.",
+    "editRow": "Edit",
+    "history": "History",
+    "cancel": "Cancel",
+    "stop": "Stop using",
+    "resume": "Use again",
+    "stopN": "Stop using ({{n}})",
+    "resumeN": "Use again ({{n}})",
+    "stopOne": "\"{{name}}\" will no longer appear on the Reports screen. You can use it again at any time.",
+    "stopMany": "{{n}} reports will no longer appear on the Reports screen. You can use them again at any time.",
+    "saved": "Saved",
+    "empty": "No report yet",
+    "emptyFiltered": "No report matches the filter",
+    "clearFilter": "Clear the filter",
+    "loadError": "Could not load the report list",
+    "loadErrorHint": "Check the connection and try again.",
+    "lockedNote": "You can only view the list. Editing, copying and permissions require the report management permission.",
+    "edit": {
+      "title": "Edit report",
+      "systemNote": "A system report cannot be deleted and its data source cannot be changed."
+    },
+    "copy": {
+      "title": "Copy report",
+      "from": "Copied from \"{{name}}\", with the same data set \"{{dataset}}\" and print template.",
+      "newReport": "New report",
+      "preset": "Preset parameters",
+      "presetHint": "Leave empty to let the viewer choose when running. A preset date is a fixed date.",
+      "saved": "Copy created"
+    },
+    "permission": {
+      "title": "View permission",
+      "categoryTitle": "View permission by category",
+      "categoryHint": "Only the chosen roles can view reports in the category, including reports added later. A report with its own list follows that list.",
+      "search": "Search roles",
+      "roles": "Roles allowed to view",
+      "byCategory": "Roles granted by the category",
+      "count": "Only the {{n}} chosen role(s) can view.",
+      "replaces": "Only the {{n}} chosen role(s) can view (replaces the category's limit).",
+      "followCategory": "Nothing chosen: the category's list applies.",
+      "unlimited": "Nothing chosen: no extra limit, anyone with the business screen permission can view.",
+      "saved": "View permission saved",
+      "inherited": "Category \"{{name}}\" currently limits viewing to:"
+    },
+    "category": {
+      "title": "Report categories",
+      "hint": "Changes apply immediately. A category is never deleted, only stopped.",
+      "name": "Category name",
+      "add": "Add category",
+      "total": "Reports",
+      "up": "Move up",
+      "down": "Move down",
+      "rename": "Rename",
+      "apply": "Apply the new name",
+      "cancel": "Discard the rename",
+      "taken": "A category with this name already exists.",
+      "blocked": "\"{{name}}\" cannot be stopped: {{n}} report(s) are still in use. Move or stop them first."
+    },
+    "sample": {
+      "notDrawn": "{{name}}: not drawn in the sample",
+      "case": {
+        "default": "List",
+        "empty": "Filter finds nothing",
+        "many": "Many rows",
+        "loading": "Loading",
+        "error": "Load error",
+        "locked": "View only",
+        "edit": "Edit a system report",
+        "edit-copy": "Edit a copy",
+        "copy": "Copy",
+        "copy-invalid": "Copy with input errors",
+        "permission": "View permission of a report",
+        "permission-category": "View permission by category",
+        "categories": "Report categories",
+        "create": "Create report",
+        "create-new": "Create report (empty)",
+        "create-unused": "Unused parameter"
+      }
+    },
+    "active-label": "In use (shown on the Reports screen)",
+    "create": "Create report"
+  }
+}

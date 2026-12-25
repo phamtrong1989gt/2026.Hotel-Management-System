@@ -1,0 +1,22 @@
+<g-dialog-header [data]="data" [title]="'report-manage.category.title' | translate" icon="category" [close]="closeFn" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <p class="g-text--sm g-text--muted g-m-0">{{ 'report-manage.category.hint' | translate }}</p>
+    <form [formGroup]="form" #addForm="ngForm" (ngSubmit)="add($any(addForm))">
+      <div class="g-form-row">
+        <ct-field [options]="options['name']" size="sm" />
+        <div>
+          <g-button buttonType="submit" type="outlined" size="sm" shape="pill" icon="add">{{ 'report-manage.category.add' | translate }}</g-button>
+        </div>
+      </div>
+    </form>
+    @if (blocked(); as stop) {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon aria-hidden="true">block</mat-icon>
+        <div class="g-note__body"><span>{{ 'report-manage.category.blocked' | translate: { name: stop.name, n: stop.n } }}</span></div>
+      </div>
+    }
+    <app-report-category-table [rows]="rows()" (move)="move($event)" (rename)="rename($event)" (permission)="permission($event)" (toggle)="toggle($event)" />
+  </div>
+</mat-dialog-content>
+<g-dialog-footer [data]="data" [readonly]="true" [closeAction]="closeFn" />

@@ -1,0 +1,13 @@
+<g-dialog-header [data]="data" [title]="'report-manage.edit.title' | translate" icon="edit" [close]="closeFn" [canClose]="canClose" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <ct-info [options]="info" layout="stacked" [columns]="2" />
+    @if (data.report.source === 'system') {
+      <p class="g-text--sm g-text--muted g-m-0">{{ 'report-manage.edit.systemNote' | translate }}</p>
+    }
+    <section class="g-fg">
+      <app-report-edit-fields [form]="form" [options]="options" [categories]="data.categories" />
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [closeAction]="footerClose" [jumpToInvalid]="true" />

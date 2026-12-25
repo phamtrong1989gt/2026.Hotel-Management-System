@@ -1,0 +1,13 @@
+<!-- Ô trong bảng không nhãn riêng: nhóm mang tên «cột + loại phòng» cho trình đọc màn hình. -->
+<g-simple-table dense fixed [columns]="columns" [rows]="rows()" [trackBy]="trackRow" ariaLabel="channel-config.groupRooms" emptyText="channel-config.noRoomType">
+  <ng-template gSimpleCell="code" let-row>
+    <div role="group" [attr.aria-label]="('channel-config.channelRoom' | translate) + ' ' + row.roomTypeName">
+      <ct-field type="select" size="sm" class="g-w-100 mb-0" [options]="options()['code_' + row.roomTypeId]" [dataSource]="$any(choices())" valueField="id" nameField="name" />
+    </div>
+  </ng-template>
+  <ng-template gSimpleCell="keep" let-row>
+    <div role="group" [attr.aria-label]="('channel-config.reserveRooms' | translate) + ' ' + row.roomTypeName">
+      <ct-field type="number" size="sm" class="g-w-100 mb-0" [options]="options()['keep_' + row.roomTypeId]" />
+    </div>
+  </ng-template>
+</g-simple-table>

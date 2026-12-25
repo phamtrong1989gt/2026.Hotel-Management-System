@@ -1,0 +1,10 @@
+// Cây báo cáo: tên dài xuống dòng (ct-tree-view không cắt «…»).
+:host {
+  gap: var(--g-space-2);
+}
+
+.rlp__search {
+  display: block;
+  flex: 0 0 auto;
+  padding-block-start: var(--g-space-2);
+}

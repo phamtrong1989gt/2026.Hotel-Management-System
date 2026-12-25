@@ -1,0 +1,32 @@
+<g-simple-table [columns]="columns" [rows]="rows()" caption="report-manage.category.title">
+  <ng-template gSimpleCell="order" let-row>
+    <span class="rct__tools">
+      <g-button type="text" color="neutral" size="sm" iconOnly icon="arrow_upward" [disabled]="row.id === firstId()" [matTooltip]="'report-manage.category.up' | translate"
+        [ariaLabel]="'report-manage.category.up' | translate" (click)="move.emit({ id: row.id, step: -1 })" />
+      <g-button type="text" color="neutral" size="sm" iconOnly icon="arrow_downward" [disabled]="row.id === lastId()" [matTooltip]="'report-manage.category.down' | translate"
+        [ariaLabel]="'report-manage.category.down' | translate" (click)="move.emit({ id: row.id, step: 1 })" />
+    </span>
+  </ng-template>
+  <ng-template gSimpleCell="name" let-row>
+    @if (editingId() === row.id) {
+      <form [formGroup]="renameForm" (ngSubmit)="apply(row)" (keydown.escape)="cancel($event)">
+        <ct-field [options]="nameOptions" size="sm" />
+      </form>
+    } @else {
+      <span [class.g-text--muted]="!row.active">{{ row.name }}</span>
+    }
+  </ng-template>
+  <ng-template gSimpleCell="actions" let-row>
+    <span class="rct__tools">
+      @if (editingId() === row.id) {
+        <g-button type="text" size="sm" iconOnly icon="check" [matTooltip]="'report-manage.category.apply' | translate" [ariaLabel]="'report-manage.category.apply' | translate" (click)="apply(row)" />
+        <g-button type="text" color="neutral" size="sm" iconOnly icon="close" [matTooltip]="'report-manage.category.cancel' | translate" [ariaLabel]="'report-manage.category.cancel' | translate" (click)="cancel()" />
+      } @else {
+        <g-button type="text" color="neutral" size="sm" iconOnly icon="edit" [matTooltip]="'report-manage.category.rename' | translate" [ariaLabel]="'report-manage.category.rename' | translate" (click)="start(row)" />
+        <g-button type="text" color="neutral" size="sm" iconOnly icon="lock_person" [matTooltip]="'report-manage.permission.title' | translate" [ariaLabel]="'report-manage.permission.title' | translate" (click)="permission.emit(row.id)" />
+        <g-button type="text" color="neutral" size="sm" iconOnly [icon]="row.active ? 'block' : 'check_circle'" [matTooltip]="(row.active ? 'report-manage.stop' : 'report-manage.resume') | translate"
+          [ariaLabel]="(row.active ? 'report-manage.stop' : 'report-manage.resume') | translate" (click)="toggle.emit(row.id)" />
+      }
+    </span>
+  </ng-template>
+</g-simple-table>

@@ -1,0 +1,7 @@
+<form class="rfb rfb-filter" [formGroup]="form()" (ngSubmit)="submit()" [attr.aria-label]="'report-view.filter.label' | translate">
+  <app-report-param-fields [params]="params()" [form]="form()" mode="filter" />
+  <div class="rfb__actions">
+    <g-button buttonType="submit" size="sm" shape="pill" icon="play_arrow" [loading]="running()">{{ 'report-view.filter.run' | translate }}</g-button>
+    <g-button type="text" color="neutral" size="sm" iconOnly icon="restart_alt" [matTooltip]="'report-view.filter.reset' | translate" [ariaLabel]="'report-view.filter.reset' | translate" [disabled]="running()" (click)="reset.emit()" />
+  </div>
+</form>

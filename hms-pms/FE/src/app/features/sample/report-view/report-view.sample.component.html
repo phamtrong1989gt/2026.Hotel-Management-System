@@ -1,0 +1,41 @@
+<!-- report-view.sample.component.html — thứ tự đọc: ô tìm → danh sách → điều kiện → «Xem» → nội dung. -->
+<div class="fix-page fix-page--fill rv-page">
+  <div class="box-sh">
+    <g-header icon="assessment" [title]="'report-view.title' | translate" [actions]="pageActions">
+      <app-report-sample-bar [cases]="cases" [current]="caseName()" prefix="report-view.sample.case" (pick)="go($event)" />
+    </g-header>
+
+    @if (caseName() === 'no-access') {
+      <g-empty-state icon="lock" title="report-view.noAccess.title" description="report-view.noAccess.hint" />
+    } @else {
+      <div class="g-split rv-split">
+        <app-report-list-panel [attr.aria-label]="'report-view.list.label' | translate" [categories]="categories" [reports]="reports()" [selected]="selectedCode()" [loading]="listLoading()" (pick)="select($event)" />
+
+        <section class="g-card g-split__main rv-main">
+          @if (selected(); as report) {
+            <header class="rv-head">
+              <div class="rv-head__line">
+                <h2 class="rv-head__name">{{ report.name }}</h2>
+                <span class="g-badge">
+                  <mat-icon aria-hidden="true">{{ report.source === 'copy' ? 'content_copy' : 'lock' }}</mat-icon>
+                  {{ (report.source === 'copy' ? 'report-view.source.copy' : 'report-view.source.system') | translate }}
+                </span>
+              </div>
+              <p class="g-text--sm g-text--muted g-m-0">{{ report.description }}</p>
+            </header>
+
+            @if (form(); as filterForm) {
+              <app-report-filter-bar [params]="params()" [form]="filterForm" [running]="contentState() === 'loading'" (run)="run()" (reset)="resetFilter()" />
+            }
+
+            <app-report-content [state]="contentState()" [runAt]="runAt()" [stale]="stale()" (retry)="run('loaded')">
+              <app-report-viewer-placeholder-sample [title]="report.name" [conditions]="conditions()" />
+            </app-report-content>
+          } @else {
+            <g-empty-state icon="assessment" title="report-view.none.title" description="report-view.none.hint" />
+          }
+        </section>
+      </div>
+    }
+  </div>
+</div>

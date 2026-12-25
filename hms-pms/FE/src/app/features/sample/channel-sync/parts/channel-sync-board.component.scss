@@ -1,0 +1,57 @@
+// parts/channel-sync-board.component.scss — khung bảng + hai dòng trong một ô ngày. Viền mảnh và đầu bảng tô màu do lớp app `pms-table-bordered`; chỉ token lõi.
+:host { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+.csb {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+  background: var(--g-color-surface);
+}
+
+.csb ::ng-deep .g-table-lite > tbody > tr > td { padding: 2px var(--g-space-1); vertical-align: middle; }
+.csb ::ng-deep .g-table-lite > tbody > tr > td:first-child { padding-inline: var(--g-space-3); }
+// Đầu cột tháng trải hết các ngày (rộng hơn màn) ⇒ chữ đặt ở đầu ô cho luôn nhìn thấy.
+.csb ::ng-deep .g-table-lite > thead > tr > th.g-simple-table__group { text-align-last: start; }
+.csb__wrap { display: block; white-space: normal; }
+.csb__name { display: flex; align-items: baseline; gap: var(--g-space-1); min-width: 0; line-height: 1.125rem; white-space: nowrap; }
+
+// Hai dòng cao bằng nhau giữa cột tên dòng và các cột ngày nên số thẳng hàng. Dòng chữ thấp, dòng ô nhập vừa khít ô.
+.csb__line { display: flex; align-items: center; justify-content: center; block-size: 1.125rem; font-size: var(--g-text-sm); }
+.csb__line--push { block-size: 1.75rem; }
+.csb__line--label { justify-content: flex-start; padding-inline-start: var(--g-space-1); white-space: nowrap; font-size: var(--g-text-xs); }
+.csb__total { font-weight: var(--g-weight-medium); }
+
+// Ô nhập vừa đủ hai – ba chữ số và THẤP (26px — lõi mới có cỡ sm 32px): đệm nhỏ, số canh giữa (bỏ mũi tên tăng giảm), ô sai viền + nền đỏ, câu lỗi của lõi hiện khi rê / đặt con trỏ.
+.csb__input { inline-size: 2.75rem; }
+.csb__line--push ::ng-deep .mat-mdc-form-field.input-sm {
+  --mat-form-field-container-height: 26px;
+  --mat-form-field-container-text-line-height: 18px;
+}
+.csb__line--push ::ng-deep .mat-mdc-form-field.input-sm .mat-mdc-form-field-infix { min-height: 18px !important; padding-block: 4px !important; }
+.csb__line--push ::ng-deep .mat-mdc-text-field-wrapper { padding-inline: var(--g-space-1); background: var(--g-color-surface); }
+.csb__line--push ::ng-deep input.mat-mdc-input-element { text-align: center; appearance: textfield; }
+.csb__line--push ::ng-deep input::-webkit-inner-spin-button,
+.csb__line--push ::ng-deep input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-flex::after { content: none; }
+// Ô chỉ rộng 44px nên khung câu lỗi của lõi phải nới ra ngoài ô; hàng cuối hiện phía TRÊN kẻo bị khung bảng cắt.
+.csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid:is(:hover, .mat-focused) .mat-mdc-form-field-subscript-wrapper {
+  inset-inline: calc(50% - 5rem) auto !important;
+  width: 10rem !important;
+  text-align: center;
+}
+.csb ::ng-deep tbody > tr:last-child .mat-mdc-form-field.mat-form-field-invalid:is(:hover, .mat-focused) .mat-mdc-form-field-subscript-wrapper { top: auto !important; bottom: calc(100% - 4px) !important; }
+.csb__value { display: block; border-radius: var(--g-radius-sm); text-align: center; line-height: 26px; }
+
+// Ô VÀNG = khác số Hotel Link đang giữ (có thay đổi, chưa đẩy). Đỏ = Hotel Link từ chối.
+.csb__line--push.is-changed ::ng-deep .mat-mdc-form-field:not(.mat-form-field-invalid) .mat-mdc-text-field-wrapper,
+.csb__line--push.is-changed .csb__value { background: color-mix(in srgb, var(--g-color-amber-light) 45%, var(--g-color-surface)); }
+.csb__line--push.is-changed ::ng-deep .mat-mdc-form-field:not(.mat-form-field-invalid) .mdc-notched-outline > * { border-color: var(--g-color-amber) !important; }
+.csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-text-field-wrapper,
+.csb__line--push.is-failed ::ng-deep .mat-mdc-text-field-wrapper,
+.csb__line--push.is-failed .csb__value { background: var(--g-color-error-bg); }
+.csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mdc-notched-outline > *,
+.csb__line--push.is-failed ::ng-deep .mdc-notched-outline > * { border-color: var(--g-color-error) !important; }

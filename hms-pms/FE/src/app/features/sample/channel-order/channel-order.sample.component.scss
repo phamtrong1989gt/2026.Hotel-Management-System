@@ -1,0 +1,6 @@
+// channel-order.sample.component.scss — chỉ phần của bản mẫu: thanh dev dưới khung `.box-sh` và ô một dòng. Bố cục danh sách là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`).
+:host { display: block; }
+.cos { display: flex; flex-direction: column; }
+.cos > .box-sh { flex: 1 1 auto; min-block-size: 0; }
+.cos__bar { flex: 0 0 auto; padding-block: var(--g-space-1); }
+.cos__block { display: block; }

@@ -1,0 +1,10 @@
+// Nút biểu tượng đứng liền một hàng trong ô.
+:host {
+  display: block;
+}
+
+.rct__tools {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}

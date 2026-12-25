@@ -1,0 +1,67 @@
+{
+  "report-view": {
+    "title": "Báo cáo",
+    "list": {
+      "label": "Danh sách báo cáo",
+      "search": "Tìm báo cáo",
+      "noMatch": "Không có báo cáo khớp từ khoá"
+    },
+    "source": {
+      "system": "Hệ thống",
+      "copy": "Bản sao"
+    },
+    "none": {
+      "title": "Chọn một báo cáo",
+      "hint": "Chọn báo cáo trong danh sách để nhập điều kiện và xem số liệu."
+    },
+    "noAccess": {
+      "title": "Bạn chưa được xem báo cáo nào",
+      "hint": "Nhờ quản trị cấp quyền xem ở màn «Quản lý báo cáo»."
+    },
+    "filter": {
+      "label": "Điều kiện báo cáo",
+      "run": "Xem",
+      "reset": "Đặt lại"
+    },
+    "param": {
+      "all": "Tất cả",
+      "yes": "Có",
+      "no": "Không",
+      "viewerChooses": "Người xem tự chọn"
+    },
+    "content": {
+      "readyTitle": "Chưa chạy báo cáo",
+      "readyHint": "Kiểm tra điều kiện phía trên rồi bấm «Xem».",
+      "loading": "Đang lấy số liệu…",
+      "runAt": "Số liệu lấy lúc {{time}}",
+      "stale": "Điều kiện đã đổi. Bấm «Xem» để lấy số liệu mới.",
+      "emptyTitle": "Không có dữ liệu",
+      "emptyHint": "Không có dòng nào khớp điều kiện. Hãy đổi kỳ hoặc bỏ bớt điều kiện.",
+      "tooManyTitle": "Quá nhiều dòng để hiển thị",
+      "tooManyHint": "Thu hẹp bộ lọc (chọn kỳ ngắn hơn hoặc thêm điều kiện) rồi bấm «Xem» lại.",
+      "failTitle": "Không lấy được số liệu",
+      "failHint": "Kiểm tra kết nối rồi thử lại.",
+      "retry": "Thử lại"
+    },
+    "sample": {
+      "bar": "Bản mẫu",
+      "viewerNote": "Chỗ của trình xem DevExpress (có sẵn lật trang, in, xuất PDF / Excel / Word), không vẽ trong bản mẫu.",
+      "fakePage": "Trang báo cáo giả, chỉ giữ chỗ",
+      "fakeMark": "Giả, chỉ giữ chỗ",
+      "case": {
+        "none": "Chưa chọn",
+        "ready": "Đã chọn, chưa chạy",
+        "loading": "Đang tải",
+        "loaded": "Đã có số liệu",
+        "empty": "Không có dữ liệu",
+        "error": "Quá nhiều dòng",
+        "fail": "Lỗi máy chủ",
+        "invalid": "Thiếu ô bắt buộc",
+        "preset": "Bản sao đặt sẵn",
+        "many": "Nhiều báo cáo",
+        "list-loading": "Đang tải danh sách",
+        "no-access": "Không có quyền"
+      }
+    }
+  }
+}

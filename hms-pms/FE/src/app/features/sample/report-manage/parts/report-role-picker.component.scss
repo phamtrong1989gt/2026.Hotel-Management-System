@@ -1,0 +1,21 @@
+// Danh sách vai trò: khung viền; cuộn theo thân hộp (không cuộn lồng).
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-2);
+}
+
+.rrp__list {
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+}
+
+.rrp__row {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-2);
+}
+
+.mat-mdc-list-option.rrp__off {
+  display: none;
+}

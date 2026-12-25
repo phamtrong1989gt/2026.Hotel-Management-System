@@ -1,0 +1,31 @@
+// Ô sinh từ tham số. Thanh lọc (--bar): mỗi ô một độ rộng theo độ dài nội dung (U11); trong hộp: ô lưới do cha chia cột.
+:host {
+  display: contents;
+}
+
+.rpf__f {
+  --rpf-w-date: 144px;
+  --rpf-w-range: 236px;
+  --rpf-w-number: 128px;
+  --rpf-w-text: 184px;
+  --rpf-w-select: 188px;
+
+  min-inline-size: 0;
+}
+
+.rpf__f--bar.rpf__f--date { inline-size: var(--rpf-w-date); }
+.rpf__f--bar.rpf__f--date-range { inline-size: var(--rpf-w-range); }
+.rpf__f--bar.rpf__f--number { inline-size: var(--rpf-w-number); }
+.rpf__f--bar.rpf__f--text { inline-size: var(--rpf-w-text); }
+.rpf__f--bar.rpf__f--select { inline-size: var(--rpf-w-select); }
+
+// Ô đúng / sai cao bằng ô nhập cỡ sm để đứng cùng đường giữa.
+.rpf__f--bar.rpf__f--checkbox {
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
+}
+
+@media (max-width: 599px) {
+  .rpf__f.rpf__f--bar:not(.rpf__f--checkbox) { inline-size: 100%; }
+}

@@ -1,0 +1,67 @@
+{
+  "report-view": {
+    "title": "Reports",
+    "list": {
+      "label": "Report list",
+      "search": "Search reports",
+      "noMatch": "No report matches the keyword"
+    },
+    "source": {
+      "system": "System",
+      "copy": "Copy"
+    },
+    "none": {
+      "title": "Choose a report",
+      "hint": "Choose a report in the list to set the criteria and view the figures."
+    },
+    "noAccess": {
+      "title": "You cannot view any report yet",
+      "hint": "Ask an administrator to grant view permission on the report management screen."
+    },
+    "filter": {
+      "label": "Report criteria",
+      "run": "View",
+      "reset": "Reset"
+    },
+    "param": {
+      "all": "All",
+      "yes": "Yes",
+      "no": "No",
+      "viewerChooses": "Viewer chooses"
+    },
+    "content": {
+      "readyTitle": "Report not run yet",
+      "readyHint": "Check the criteria above, then select View.",
+      "loading": "Fetching figures…",
+      "runAt": "Figures as of {{time}}",
+      "stale": "The criteria changed. Select View to refresh the figures.",
+      "emptyTitle": "No data",
+      "emptyHint": "No row matches the criteria. Change the period or remove some criteria.",
+      "tooManyTitle": "Too many rows to display",
+      "tooManyHint": "Narrow the filter (shorter period or more criteria), then select View again.",
+      "failTitle": "Could not fetch the figures",
+      "failHint": "Check the connection and try again.",
+      "retry": "Try again"
+    },
+    "sample": {
+      "bar": "Sample",
+      "viewerNote": "Place of the DevExpress viewer (paging, print and PDF / Excel / Word export come with it); not drawn in the sample.",
+      "fakePage": "Fake report page, placeholder only",
+      "fakeMark": "Fake, placeholder only",
+      "case": {
+        "none": "Nothing selected",
+        "ready": "Selected, not run",
+        "loading": "Loading",
+        "loaded": "Loaded",
+        "empty": "No data",
+        "error": "Too many rows",
+        "fail": "Server error",
+        "invalid": "Required input missing",
+        "preset": "Copy with preset values",
+        "many": "Many reports",
+        "list-loading": "Loading the list",
+        "no-access": "No permission"
+      }
+    }
+  }
+}

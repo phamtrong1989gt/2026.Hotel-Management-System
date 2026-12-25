@@ -1,0 +1,42 @@
+// Trái hẹp (danh sách) · phải rộng (báo cáo). ≤ 1100px: xếp một cột, trang cuộn thay vì từng cột.
+:host {
+  display: block;
+}
+
+.rv-split {
+  --g-split-main: 3.4fr;
+  --g-split-aside-max: 240px;
+}
+
+.rv-main {
+  gap: var(--g-space-2);
+  min-inline-size: 0;
+}
+
+.rv-head {
+  flex: 0 0 auto;
+}
+
+.rv-head__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-2);
+}
+
+.rv-head__name {
+  margin: 0;
+  font-size: var(--g-text-lg);
+  font-weight: var(--g-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .rv-page {
+    height: auto;
+  }
+
+  .rv-split {
+    flex: 0 0 auto;
+  }
+}

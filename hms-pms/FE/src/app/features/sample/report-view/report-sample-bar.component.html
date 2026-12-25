@@ -1,0 +1,8 @@
+<g-button type="outlined" color="neutral" size="sm" shape="pill" icon="science" [matMenuTriggerFor]="caseMenu" [ariaLabel]="'report-view.sample.bar' | translate">
+  {{ 'report-view.sample.bar' | translate }}: {{ prefix() + '.' + current() | translate }}
+</g-button>
+<mat-menu #caseMenu="matMenu" class="g-action-menu">
+  @for (c of cases(); track c) {
+    <button mat-menu-item type="button" (click)="pick.emit(c)"><span>{{ prefix() + '.' + c | translate }}</span></button>
+  }
+</mat-menu>

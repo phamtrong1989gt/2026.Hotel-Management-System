@@ -1,0 +1,56 @@
+<!-- channel-order.sample.component.html — g-header → chip trạng thái + lần kéo gần nhất → bảng (lọc ở tiêu đề cột) → chân bảng. Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<ng-template #emptyTpl>
+  @if (filtered) {
+    <g-empty-state icon="filter_alt_off" title="channel-order.emptyFiltered" actionLabel="channel-order.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="cloud_download" title="channel-order.empty" description="channel-order.emptyHint" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('guestName') { <strong class="g-text--truncate cos__block" [attr.title]="element.guestName">{{ element.guestName }}</strong> }
+    @case ('reason') {<span class="g-text--truncate cos__block" [attr.title]="element.reason">{{ element.reason }}</span> }
+    @case ('roomsText') { <span class="g-text--truncate cos__block" [attr.title]="element.roomsText">{{ element.roomsText }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page cos">
+  <div class="box-sh">
+    <g-header [icon]="'cloud_download'" [title]="'channel-order.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+    <div class="tParentLoading">
+      <!-- HOST-NA: bản mẫu đứng riêng (chỉ FE, không BaseMainModuleComponent) — chip + nút lọc nâng cao ghép tay; màn thật dùng [host]="this" -->
+      <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
+        [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [headerActions]="headerActions" [roleCheck]="allow"
+        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="channel-order.loadError" errorDescription="channel-order.loadErrorHint"
+        (clearFilter)="setDefaultFind()" (retry)="retry()">
+        <g-list-toolbar table-top [chips]="chips.chips" [isChipActive]="isChipActive" (chipSelect)="chipSelect($event)">
+          <span toolbar-actions class="g-cluster">
+            <span class="g-text--sm g-text--muted" role="status"><mat-icon class="g-icon-baseline" aria-hidden="true">{{ pulling ? 'sync' : 'schedule' }}</mat-icon> {{ (pulling ? 'channel-order.pulling' : 'channel-order.lastPull') | translate: { at: lastPull } }}</span>
+            <g-button size="sm" shape="pill" color="neutral" type="outlined" icon="filter_alt" (click)="advancedFilter()">{{ 'advanced-search.button' | translate }}</g-button>
+          </span>
+        </g-list-toolbar>
+      </g-table-template>
+      <g-table-footer [total]="total" [selection]="selection" [roleCheck]="allow">
+        <mat-paginator footer-paginator class="paginator-table" [length]="total" [pageSize]="params['pageSize']" [pageIndex]="+params['pageIndex']! - 1" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+  <div class="g-cluster cos__bar" role="group" [attr.aria-label]="'channel-order.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'channel-order.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'channel-order.sample.case' | translate }}: {{ 'channel-order.sample.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'channel-order.sample.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'channel-order.sample.reset' | translate }}</g-button>
+  </div>
+</div>

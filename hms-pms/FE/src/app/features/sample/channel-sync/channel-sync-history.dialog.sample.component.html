@@ -1,0 +1,39 @@
+<!-- channel-sync-history.dialog.sample.component.html — «Lịch sử đẩy»: hộp dialog-2xl theo khuôn list-in-dialog (như nhật ký đóng ngày): bảng danh sách của lõi + ô lọc ở tiêu đề cột + phân trang. Chỉ đọc. -->
+<ng-template #emptyTpl>
+  @if (filtered) {
+    <g-empty-state icon="filter_alt_off" title="channel-sync.logEmptyFiltered" actionLabel="channel-sync.clearFilter" (action)="clearFind()" />
+  } @else {
+    <g-empty-state icon="history" title="channel-sync.logEmpty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('opText') { <span class="g-text--truncate">{{ 'channel-sync.ops.' + element.op | translate }}</span> }
+    @case ('user') { <span class="g-text--truncate">{{ element.user || ('channel-sync.auto' | translate) }}</span> }
+    @case ('message') { <span class="g-text--truncate csh__message" [attr.title]="element.message">{{ element.message }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<g-dialog-header [data]="data" [title]="title" icon="history" [actions]="pageActions" [roleCheck]="allow" [close]="closeFn" />
+<mat-dialog-content>
+  <div class="body-modal brd-body g-w-100">
+    <div class="tParentLoading">
+      <!-- HOST-NA: bản mẫu đứng riêng (chỉ FE, không BaseMainModuleComponent) — màn thật dùng [host]="this" -->
+      <g-table-template [params]="params" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs" [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind"
+        [dataSource]="listData" [rowActions]="rowActions" [selection]="selection" [roleCheck]="allow" [heightTable]="420" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" (clearFilter)="clearFind()">
+      </g-table-template>
+      <g-table-footer [total]="total" [selection]="selection" [roleCheck]="allow">
+        <mat-paginator footer-paginator class="paginator-table" [length]="total" [pageSize]="params['pageSize']" [pageIndex]="+params['pageIndex']! - 1" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" buttonType="button" (click)="closeFn()">{{ 'channel-sync.close' | translate }}</g-button>
+</mat-dialog-actions>

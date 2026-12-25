@@ -1,0 +1,29 @@
+@for (item of items(); track item.param.name) {
+  <div class="rpf__f rpf__f--{{ item.param.type }}" [class.rpf__f--bar]="bar()">
+    @switch (item.param.type) {
+      @case ('date') {
+        <ct-field type="date" [options]="item.options" [size]="size()" />
+      }
+      @case ('date-range') {
+        <ct-date-range [options]="item.options" [inputNameFrom]="item.param.name + 'From'" [inputNameTo]="item.param.name + 'To'" [class]="bar() ? 'input-sm mb-0' : 'mb-0'" />
+      }
+      @case ('number') {
+        <ct-field type="number" [options]="item.options" [size]="size()" />
+      }
+      @case ('text') {
+        <ct-field [options]="item.options" [size]="size()" />
+      }
+      @case ('select') {
+        <ct-field type="select" [options]="item.options" [dataSource]="item.param.options ?? []" [size]="size()"
+          [placeholder]="bar() ? 'report-view.param.all' : 'report-view.param.viewerChooses'" />
+      }
+      @case ('checkbox') {
+        @if (bar()) {
+          <ct-field type="checkbox" [options]="item.options" />
+        } @else {
+          <ct-field type="choice" [options]="item.options" [dataSource]="flagChoices()" />
+        }
+      }
+    }
+  </div>
+}

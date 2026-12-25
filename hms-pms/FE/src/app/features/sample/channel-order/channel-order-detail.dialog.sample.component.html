@@ -1,0 +1,56 @@
+<g-dialog-header [data]="data" [title]="title" icon="cloud_download" [actions]="actions" [close]="closeFn">
+  <span class="g-status g-status--sm" [ngClass]="'g-status--' + pill.color" title-suffix><mat-icon aria-hidden="true">{{ pill.icon }}</mat-icon>{{ pill.textKey | translate }}</span>
+</g-dialog-header>
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @if (pending) {
+      <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">pending_actions</mat-icon><div class="g-note__body"><span>{{ row.reason }}</span></div></div>
+    }
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">receipt</mat-icon><span>{{ 'channel-order.sectionOrder' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--4">
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.source' | translate }}</div><div>{{ row.source }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.type' | translate }}</div><div>{{ typeKey | translate }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.receivedAt' | translate }}</div><div>{{ row.receivedAt | date: 'dd/MM/yyyy HH:mm' }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.reservationCode' | translate }}</div><div class="g-text--strong">{{ row.reservationCode || '—' }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.via' | translate }}</div><div>{{ row.via }}</div></div>
+        <div>
+          <div class="g-text--xs g-text--muted">{{ 'channel-order.ack' | translate }}</div>
+          @if (row.ackedAt) { <div>{{ 'channel-order.acked' | translate: { at: row.ackedAt | date: 'dd/MM HH:mm' } }}</div> }
+          @else { <div class="g-text--warn">{{ 'channel-order.ackWaiting' | translate }}</div> }
+        </div>
+      </div>
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">person</mat-icon><span>{{ 'channel-order.sectionGuest' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--4">
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.guestName' | translate }}</div><div class="g-text--strong">{{ row.guestName }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.phone' | translate }}</div><div>{{ row.phone }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.email' | translate }}</div><div>{{ row.email }}</div></div>
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.nationality' | translate }}</div><div>{{ row.nationality }}</div></div>
+      </div>
+      @if (row.note) {
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.guestNote' | translate }}</div><div>{{ row.note }}</div></div>
+      }
+      @if (row.extras.length) {
+        <div><div class="g-text--xs g-text--muted">{{ 'channel-order.extras' | translate }}</div><div>{{ row.extras.join(', ') }}</div></div>
+      }
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">bed</mat-icon><span>{{ 'channel-order.sectionRooms' | translate }}</span></h3>
+      <g-simple-table dense [columns]="roomColumns" [rows]="row.rooms" [trackBy]="trackId" ariaLabel="channel-order.sectionRooms" />
+      <g-simple-table dense [columns]="nightColumns" [rows]="row.nights" [trackBy]="trackId" ariaLabel="channel-order.sectionNights" />
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline" aria-hidden="true">history</mat-icon><span>{{ 'channel-order.sectionLog' | translate }}</span></h3>
+      <g-simple-table dense [columns]="logColumns" [rows]="row.log" [trackBy]="trackId" ariaLabel="channel-order.sectionLog" />
+    </section>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'channel-order.close' | translate }}</g-button>
+</mat-dialog-actions>

@@ -1,0 +1,7 @@
+<div class="g-form-row" [formGroup]="form()">
+  <ct-field class="g-col-full" [options]="options()['name']" />
+  <ct-field type="select" [options]="options()['categoryId']" [dataSource]="$any(categories())" valueField="id" nameField="name" [isNumber]="true" />
+  <ct-field type="number" [options]="options()['order']" />
+  <ct-field class="g-col-full" type="toggle" [options]="options()['active']" />
+  <ct-field class="g-col-full" type="textarea" [options]="options()['description']" />
+</div>

@@ -1,0 +1,21 @@
+// Hàng điều kiện: xếp theo dòng, hết chỗ thì xuống hàng (không chia đều cột).
+:host {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.rfb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--g-space-3);
+  row-gap: var(--g-space-2);
+  padding-block-start: var(--g-space-2);
+}
+
+.rfb__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  block-size: 32px;
+}

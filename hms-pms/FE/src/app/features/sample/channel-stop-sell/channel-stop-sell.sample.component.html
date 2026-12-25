@@ -1,0 +1,51 @@
+<!-- channel-stop-sell.sample.component.html — g-header (Thêm quy tắc) → nhắc phạm vi → bảng quy tắc (lọc ở tiêu đề cột) → chân bảng. Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="block" title="channel-stop-sell.empty" description="channel-stop-sell.emptyHint" />
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [icon]="'block'" [title]="'channel-stop-sell.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+    <div class="tParentLoading g-stack g-stack--sm">
+      @if (unsupported) {
+        <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">lock</mat-icon><div class="g-note__body"><span>{{ 'channel-stop-sell.unsupported' | translate }}</span></div></div>
+      } @else {
+        <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">info</mat-icon><div class="g-note__body"><span>{{ 'channel-stop-sell.onlyChannel' | translate }}</span></div></div>
+      }
+      @if (phase === 'ready' && total) {
+        <div class="g-cluster g-text--sm">
+          <span class="g-text--muted">{{ 'channel-stop-sell.closedIn' | translate: { days: windowDays } }}</span>
+          @for (room of closed; track room.id) {
+            <span>{{ room.name }} <strong [class.g-text--warn]="room.days">{{ 'channel-stop-sell.dayCount' | translate: { n: room.days } }}</strong></span>
+          }
+        </div>
+      }
+      <!-- HOST-NA: bản mẫu đứng riêng (chỉ FE, không BaseMainModuleComponent) — màn thật dùng [host]="this" -->
+      <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
+        [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [roleCheck]="allow"
+        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="channel-stop-sell.loadError" (clearFilter)="setDefaultFind()" (retry)="retry()">
+      </g-table-template>
+      <g-table-footer [total]="total" [selection]="selection" [roleCheck]="allow">
+        <mat-paginator footer-paginator class="paginator-table" [length]="total" [pageSize]="params['pageSize']" [pageIndex]="+params['pageIndex']! - 1" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+  <div class="g-cluster" role="group" [attr.aria-label]="'channel-stop-sell.sample.bar' | translate">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'channel-stop-sell.sample.bar' | translate }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">
+      {{ 'channel-stop-sell.sample.case' | translate }}: {{ 'channel-stop-sell.sample.state.' + state | translate }}
+    </g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c) {
+        <button mat-menu-item type="button" (click)="go(c)"><span>{{ 'channel-stop-sell.sample.state.' + c | translate }}</span></button>
+      }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ 'channel-stop-sell.sample.reset' | translate }}</g-button>
+  </div>
+</div>
