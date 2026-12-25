@@ -1,6 +1,6 @@
 // detail/e-invoice-log-detail.component.ts — M2 «Hộp chi tiết hoá đơn» (screens.yaml EInvoiceLogInvoiceDetail; detail-dialog dialog-fullscreen, CHỈ ĐỌC, KHÔNG footer — R-09-06-13…20, 43). Quyền Detail.
-// HOÃN UI/UX (DEV CHỐT 6): khung lõi có sẵn (g-dialog-header + g-tabs lazy + ct-info + g-simple-table), KHÔNG CSS riêng; nợ ở ui-debt.md. Bốn tab: Thông tin chung · Dòng hàng và thuế · Bill và đơn ·
-// Lịch sử và quan hệ. Menu ⋮ «Nhật ký nhà cung cấp của hoá đơn này» ⇒ đóng hộp, trả `{ logsOf: id }` để tab M3 mở đã lọc. Số giấy tờ người mua hiện NGUYÊN văn (D90). KHÔNG nút Xem hoá đơn (M6 hoãn).
+// HOÃN UI/UX (DEV CHỐT 6): khung lõi có sẵn (g-dialog-header + ct-info + g-simple-table), KHÔNG CSS riêng; nợ ở ui-debt.md. Bốn NHÓM xếp dọc (dev 2026-12-24 bỏ tab như chi tiết ở e-invoice): Thông tin chung · Dòng hàng và thuế · Bill và đơn ·
+// Lịch sử và quan hệ — mỗi nhóm một tiêu đề + bảng. Ngày ⇒ `type: 'date'`, tiền ⇒ `cellMoney()`. Tiêu đề hộp KHÔNG hiện Id: lúc nạp «Hoá đơn …». Menu ⋮ «Nhật ký nhà cung cấp của hoá đơn này» ⇒ đóng hộp, trả `{ logsOf: id }` để tab M3 mở đã lọc. Số giấy tờ người mua hiện NGUYÊN văn (D90). KHÔNG nút Xem hoá đơn (M6 hoãn).
 // Đổi khách sạn THẬT SỰ khi hộp mở ⇒ đóng (A-145 / A-146).
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
@@ -13,10 +13,9 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import type { HeaderAction } from '@ui/table/g-header/g-header.component';
-import { GTabsComponent, GTabDef } from '@ui/tabs/g-tabs.component';
-import { GTabDirective } from '@ui/tabs/g-tab.directive';
 import { cellDateTime, cellMoney, cellNumber } from '@ui/base/base-main-module.component';
 import { LINE_COLUMNS, TAX_COLUMNS } from '../../e-invoice/e-invoice.draft-form.base';
+import { trackByBill, trackById, trackByKey, trackByLineNo, trackByTax } from '../../e-invoice/e-invoice.util';
 import { EInvoiceBillDTO, EInvoiceRelationDTO } from '../../e-invoice/e-invoice.model';
 import { EInvoiceLineSourceDTO, EInvoiceLogDetailDTO, EInvoiceProviderRefDTO, EInvoiceStatusHistoryDTO } from '../e-invoice-log.model';
 import { EInvoiceLogService } from '../e-invoice-log.service';
@@ -62,10 +61,15 @@ const REF_COLUMNS: readonly SimpleTableColumn<EInvoiceProviderRefDTO>[] = [
 /** Dữ liệu mở hộp: mã hoá đơn + nhãn «Cần hỗ trợ kỹ thuật» khi mở bằng đường dẫn `support=1` (R-09-06-20). */
 export interface EInvoiceLogDetailData { id: number; support?: boolean; }
 
+/** Khoá dòng lịch sử (bước + thời điểm). */
+const trackHistory = (_index: number, r: { step: string; at?: string | null }): string => `${r.step}|${r.at ?? ''}`;
+/** Khoá dòng nguồn của dòng gộp. */
+const trackSource = (_index: number, r: { lineNo: number; transactionId: number }): string => `${r.lineNo}:${r.transactionId}`;
+
 @Component({
   selector: 'app-e-invoice-log-detail',
   templateUrl: './e-invoice-log-detail.component.html',
-  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent, GEmptyStateComponent, GTabsComponent, GTabDirective],
+  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent, GEmptyStateComponent],
   providers: [EInvoiceLogService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -81,13 +85,19 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
   readonly historyColumns = HISTORY_COLUMNS;
   readonly relationColumns = RELATION_COLUMNS;
   readonly refColumns = REF_COLUMNS;
+  // trackBy theo khoá dòng (UL: bảng trong hộp phải `dense` + `[trackBy]`).
+  readonly trackLine = trackByLineNo;
+  readonly trackTax = trackByTax;
+  readonly trackBill = trackByBill;
+  readonly trackSource = trackSource;
+  readonly trackHistory = trackHistory;
+  readonly trackRelation = trackById;
+  readonly trackRef = trackByKey('refKey');
 
   loadState: 'loading' | 'ready' | 'failed' | 'missing' = 'loading';
   detail: EInvoiceLogDetailDTO | null = null;
   general: CtInfoOption[] = [];
   buyer: CtInfoOption[] = [];
-  tabs: GTabDef[] = [];
-  tabIndex = 0;
 
   private closed = false;
   private readonly openedDepartment: number;
@@ -99,11 +109,8 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
     this.openedDepartment = this.roleContext.currentDepartment;
   }
 
-  /** Khởi tạo: nhãn tab rồi nạp chi tiết. */
-  ngOnInit(): void {
-    this.tabs = ['general', 'lines', 'bills', 'timeline'].map((id) => ({ id, label: this.translate.instant(`e-invoice-log.detailTabs.${id}`) }));
-    void this.load();
-  }
+  /** Khởi tạo: nạp chi tiết. */
+  ngOnInit(): void { void this.load(); }
 
   /** Nạp chi tiết (GetById — quyền Detail). «Dữ liệu không tồn tại» ⇒ trạng thái rỗng (R-09-06-1). */
   async load(): Promise<void> {
@@ -124,16 +131,18 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
     }
   }
 
-  /** Tiêu đề «Hoá đơn [Số hoặc Nháp số Id] · [Người mua]». */
+  /** Tiêu đề «Hoá đơn [Số hoặc Nháp số N] · [Người mua]» — KHÔNG hiện Id nội bộ: lúc nạp «Hoá đơn …», nạp lỗi / không có «Hoá đơn». */
   get titleText(): string {
     const inv = this.detail?.invoice;
-    return this.translate.instant('e-invoice-log.detailDialog.title', { no: inv?.displayNumber ?? this.data.dto.id, buyer: inv?.buyer?.name ?? '' });
+    if (!inv) return this.translate.instant(this.loadState === 'loading' ? 'e-invoice-log.detailDialog.loading' : 'e-invoice-log.detailDialog.untitled');
+    const title = this.translate.instant('e-invoice-log.detailDialog.title', { no: inv.displayNumber, buyer: inv.buyer?.name ?? '' });
+    return inv.buyer?.name ? title : title.replace(/\s*·\s*$/, '');
   }
 
   /** Menu ⋮: «Nhật ký nhà cung cấp của hoá đơn này» (quyền LogIndex). */
   get headerActions(): HeaderAction[] {
     if (this.loadState !== 'ready') return [];
-    return [{ icon: 'history_edu', label: this.translate.instant('e-invoice-log.logsOfInvoice'), role: this.data.roleKey?.['LogIndex'], out: false, click: () => this.close({ logsOf: this.data.dto.id }) }];
+    return [{ icon: 'history_edu', label: this.translate.instant('e-invoice-log.logsOfInvoice'), role: this.data.roleKey?.['LogIndex'], out: false, click: () => this.close({ logsOf: this.data.dto.id, invoiceNo: this.detail?.invoice?.displayNumber ?? null }) }];
   }
 
   /** Cảnh báo đầu hộp: «Cần hỗ trợ kỹ thuật» (Đã điều chỉnh mở bằng đường dẫn `support=1` — R-09-06-20) + cảnh báo của máy chủ (FAST thiếu mã tra cứu — R-09-06-18) + cảnh báo của #34. */
@@ -170,22 +179,25 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
   /** Nhóm «Hoá đơn» + «Người bán» (ct-info bảng). */
   private buildGeneral(d: EInvoiceLogDetailDTO): CtInfoOption[] {
     const i = d.invoice;
-    const row = (label: string, value: unknown): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value });
+    const row = (label: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value, ...extra });
+    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ `cellMoney()`; giá trị trống giữ «—» (không đi qua ô định dạng).
+    const dated = (label: string, value: string | null | undefined): CtInfoOption => row(label, value, value ? { type: 'date' } : {});
+    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: cellMoney() });
     return [
       row('e-invoice.status', this.t(`e-invoice.statuses.${i.status}`)),
       row('e-invoice.invoiceType', this.t(`e-invoice.invoiceTypes.${i.invoiceType}`)),
       row('e-invoice.invoiceNumber', i.invoiceNumber),
       row('e-invoice-log.templateNo', i.templateNo),
       row('e-invoice.seriesSymbol', i.seriesSymbol),
-      row('e-invoice.invoiceDate', i.invoiceDate),
-      row('e-invoice.legalInvoiceDate', i.legalInvoiceDate),
+      dated('e-invoice.invoiceDate', i.invoiceDate),
+      dated('e-invoice.legalInvoiceDate', i.legalInvoiceDate),
       row('e-invoice.providerCode', i.providerCode),
       row('e-invoice.providerEnvironment', i.providerEnvironment == null ? null : this.t(`e-invoice.environments.${i.providerEnvironment}`)),
       row('e-invoice.paymentMethod', this.t(`e-invoice.paymentMethods.${i.paymentMethod}`)),
       row('e-invoice.lookupCode', i.lookupCode),
       row('e-invoice.taxAuthorityCode', i.taxAuthorityCode),
       row('e-invoice-log.providerInvoiceId', i.providerInvoiceId),
-      row('e-invoice.totalAmount', i.totalAmount),
+      money('e-invoice.totalAmount', i.totalAmount),
       row('e-invoice.amountInWords', i.amountInWords),
       row('e-invoice.sellerName', i.sellerName),
       row('e-invoice-log.sellerTaxCode', i.sellerTaxCode),

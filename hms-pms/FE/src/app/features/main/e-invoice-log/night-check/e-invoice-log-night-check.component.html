@@ -16,9 +16,6 @@
           <ct-field type="datetime" [options]="controlOptions.signedFrom" />
           <ct-field type="datetime" [options]="controlOptions.signedTo" />
         </div>
-        @if (rangeInvalid) {
-          <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ 'e-invoice-log.err.signedRange' | translate }}</span></div></div>
-        }
       }
     </section>
   </form>
@@ -26,5 +23,5 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="restart_alt" (click)="reset()">{{ 'e-invoice-log.reset' | translate }}</g-button>
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="cancel()">{{ 'e-invoice-log.cancel' | translate }}</g-button>
-  <g-button shape="pill" raised color="primary" icon="check" [disabled]="rangeInvalid" (click)="apply()">{{ 'e-invoice-log.apply' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="check" (click)="apply()">{{ 'e-invoice-log.apply' | translate }}</g-button>
 </mat-dialog-actions>

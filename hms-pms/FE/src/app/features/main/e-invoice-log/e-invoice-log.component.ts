@@ -44,6 +44,8 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
 
   /** Ngữ cảnh màn (ngày D, thời hạn lưu, số quá hạn lưu) — null khi chưa tải / lỗi. */
   ctx: EInvoiceLogContextDTO | null = null;
+  /** Đã có kết quả của GetContext (kể cả lỗi) — thẻ «Quá thời hạn lưu» giữ chỗ vô hình tới lúc này (dev 2026-12-24: không chèn muộn làm hàng chip nhảy). */
+  ctxLoaded = false;
   statusOptions: StatusOption[] = [];
 
   /** Mở chi tiết ngay sau khi vào màn (đường dẫn `?id=`). */
@@ -133,6 +135,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
     } catch {
       this.ctx = null;
     }
+    this.ctxLoaded = true;
     this.cdr.markForCheck();
   }
 

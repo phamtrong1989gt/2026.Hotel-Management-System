@@ -41,7 +41,7 @@ screens:
     rowActions: [view]
     bulkActions: []
 
-  # ─── M2: Hộp chi tiết hoá đơn (detail-dialog, fullscreen, CHỈ ĐỌC, KHÔNG footer; 4 tab) — HOÃN UI/UX ───
+  # ─── M2: Hộp chi tiết hoá đơn (detail-dialog, fullscreen, CHỈ ĐỌC, KHÔNG footer; 4 NHÓM xếp dọc — mỗi nhóm một tiêu đề + một bảng, KHÔNG tab — dev 2026-12-24 S10b; tiêu đề hộp «Hoá đơn <số> · <người mua>», KHÔNG hiện Id) — HOÃN UI/UX ───
   - name: EInvoiceLogInvoiceDetail
     type: detail-dialog
     ui: { goal: "Đọc toàn bộ hoá đơn (chung, dòng, thuế, bill, mã nhà cung cấp, lịch sử, quan hệ); ⋮ mở nhật ký nhà cung cấp.", emphasis: [status, totalAmount] }

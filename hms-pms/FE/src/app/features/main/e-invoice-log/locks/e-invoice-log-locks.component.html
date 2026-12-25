@@ -24,7 +24,7 @@
   <div class="box-sh">
     <g-header [host]="this" [icon]="'manage_search'" [title]="'e-invoice-log.title' | translate" />
     <app-e-invoice-log-tabs page="locks" [can]="tabAccess" />
-    <form class="g-cluster" autocomplete="off" (ngSubmit)="lookup()">
+    <form class="g-cluster g-mb-2" autocomplete="off" (ngSubmit)="lookup()">
       <ct-textbox plain clearable class="input-sm mb-0" prefixIcon="confirmation_number" [maxlength]="50" [label]="'e-invoice-log.bookingReference' | translate"
         [(ngModel)]="bookingReference" [ngModelOptions]="{ standalone: true }" (keydown.enter)="lookup()" />
       <ct-textbox plain clearable class="input-sm mb-0" prefixIcon="receipt" [maxlength]="9" [label]="'e-invoice-log.transactionId' | translate"

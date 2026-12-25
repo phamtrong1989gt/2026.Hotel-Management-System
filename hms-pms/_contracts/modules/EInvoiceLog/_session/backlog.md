@@ -9,3 +9,11 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] ~~Đường dẫn bộ lọc từ kết quả GATE-05 sang M1~~ — không còn: NA-30 đã bỏ (dev 2026-12-13: hoá đơn điện tử không liên quan đến đóng ngày).
 - [ ] VW-12 (`IEInvoiceReportView`) chưa có bên đọc — nối khi làm MOD-15 · VIBE · BE (MOD-15)
 - [ ] Đếm chip cho M3 (Thành công / Lỗi) nếu dev muốn số đếm: thêm endpoint `LogCount` (decisions #18) · SPEC · BE+FE
+- [ ] Đợt 5 (2026-12-09): rà UI/UX nhưng KHÔNG đổi mã — tài khoản dev gọi các trang còn lại của module (`/e-invoice-log`, `/e-invoice-log/logs`) trả 403 ⇒ về trang chủ (không đụng quyền theo lệnh dev); chỉ mở được `/e-invoice-log/locks`. Kiểm tay khi có tài khoản đủ quyền.
+- [ ] LÕI (đề xuất, đợt 5): `/e-invoice-log/locks` báo cảnh báo console NG01354 (`ct-textbox` dùng `ngModel` không có tên form) — lỗi ở control lõi, PMS chưa vá.
+
+## Review UX độc lập 2026-12-24 (cụm E, chỉ FE) — việc CHƯA làm
+- [ ] **CẦN BE** (S10c): cột «Mã đặt phòng» ở tab Hoá đơn (mã đầu + «+n») kèm ô lọc ở cột đó thay ô «Số đơn» đang ẩn — `EInvoiceLogListItemDTO` mới có `OrderCount`, chưa có danh sách mã đặt phòng (dựng ở `EInvoiceLogService.Invoice.cs` · `ToListItemsAsync`) và lệnh tìm chưa lọc theo mã đặt phòng của cột; thêm `BookingReferences` (+ ô lọc) rồi FE mới nối · VIBE · BE+FE
+- [x] (2026-12-24, decisions #28) Hàng chip «Quá thời hạn lưu» chỉ giữ chỗ vô hình tới khi ngữ cảnh về (`ctxLoaded`) — đã đúng chuẩn «giữ chỗ trước khi về», giữ nguyên · FE
+- [x] (2026-12-24, decisions #28, R1) Lỗi cặp ô «Ký từ lúc / Ký đến lúc» đổi sang dạng `{ signedRange: { messageKey } }` để lõi hiện câu dưới ô · FE
+- [ ] Nhãn dựng bằng `translate.instant` không dựng lại khi đổi ngôn ngữ — không làm vì app cố định tiếng Việt · FE

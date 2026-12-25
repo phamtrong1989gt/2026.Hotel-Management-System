@@ -35,6 +35,9 @@
               [matTooltip]="'e-invoice-log.retentionTooltip' | translate: { n: retentionCount, years: ctx?.retentionYears }" (click)="toggleRetention()">
               {{ 'e-invoice-log.retentionChip' | translate: { n: retentionCount } }}
             </g-button>
+          } @else if (!ctxLoaded) {
+            <!-- Giữ chỗ vô hình tới khi ngữ cảnh về: thẻ về sau không đẩy hàng chip / nút xuống dòng. -->
+            <g-button class="is-invisible" aria-hidden="true" tabindex="-1" size="sm" shape="pill" icon="history_toggle_off" type="outlined" [disabled]="true">{{ 'e-invoice-log.retentionChip' | translate: { n: 0 } }}</g-button>
           }
           <g-button size="sm" shape="pill" icon="fact_check" [type]="nightActive ? 'tonal' : 'outlined'" [pressed]="nightActive" (click)="openNightCheck()">
             {{ (nightActive ? 'e-invoice-log.nightCheckActive' : 'e-invoice-log.nightCheck') | translate }}

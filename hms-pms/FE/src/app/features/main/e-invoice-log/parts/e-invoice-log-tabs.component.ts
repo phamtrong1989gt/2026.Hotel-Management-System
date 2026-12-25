@@ -23,6 +23,7 @@ export const EINVOICE_LOG_TABS: readonly { page: EInvoiceLogPage; key: string; i
   standalone: true,
   imports: [GTabsComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
+  host: { class: 'g-stack g-stack--xs g-mb-2' },   // dải tab không dính hàng lọc / bảng bên dưới (2026-12-11)
   template: `<g-tabs variant="pill" headerOnly [tabs]="tabs" [selectedIndex]="index" (selectedIndexChange)="go($event)" />`,
 })
 export class EInvoiceLogTabsComponent {

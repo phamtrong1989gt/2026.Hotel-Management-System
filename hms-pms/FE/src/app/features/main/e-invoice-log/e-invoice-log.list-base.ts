@@ -56,8 +56,9 @@ export abstract class EInvoiceLogListBase<T> extends BaseMainModuleComponent<T, 
   /** M2 — hộp chi tiết hoá đơn (quyền Detail; fullscreen, chỉ đọc). Hộp trả `{ logsOf: id }` khi người dùng chọn «Nhật ký nhà cung cấp của hoá đơn này». */
   openDetail(row: { id: number } | null, support = false): void {
     if (!row?.id || !this.hasRole(this.roleKey['Detail'])) return;
-    this.openEditDialogAny(EInvoiceLogDetailComponent, { id: row.id, support }, 'dialog-fullscreen', (result: { logsOf?: number } | null) => {
-      if (result?.logsOf) void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'e-invoice-log', 'logs'], { queryParams: { eInvoiceId: result.logsOf } });
+    this.openEditDialogAny(EInvoiceLogDetailComponent, { id: row.id, support }, 'dialog-fullscreen', (result: { logsOf?: number; invoiceNo?: string | null } | null) => {
+      // `invoiceNo` = số hoá đơn để dòng «Đang xem nhật ký của hoá đơn …» không hiện Id (dev 2026-12-24).
+      if (result?.logsOf) void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'e-invoice-log', 'logs'], { queryParams: { eInvoiceId: result.logsOf, ...(result.invoiceNo ? { invoiceNo: result.invoiceNo } : {}) } });
     });
   }
 }

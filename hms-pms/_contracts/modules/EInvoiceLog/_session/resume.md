@@ -18,13 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `09b0465315d530d4`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `458acd9bef549984`
 - Đã sinh: spec 6 tệp · BE lượt 1 (controller + dịch vụ + NA-30 + VW-12 + GATE-07/09 phía hoá đơn + sso-119) · FE lượt 2 (3 tab + 3 hộp) · test: gate kiến trúc
 - Drift OPEN: 1
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-24, đợt sửa sau review độc lập, decisions #28; CHƯA ghi history — điều phối ghi một lần): R1 lỗi cặp ô mốc ký đổi sang `{ signedRange: { messageKey } }` (trước đó ô đỏ mà không có câu); test đi qua `firstFieldMessageError` của lõi (đột biến đã thử).
+- (2026-12-24) Review UX độc lập cụm E (chỉ FE; decisions #27): chi tiết hoá đơn 4 nhóm xếp dọc không tab, bộ lọc «Hoá đơn cần xem lại» validator hai ô, chữ nhật ký tiếng Việt, tiêu đề không Id. CHƯA làm: cột «Mã đặt phòng» (S10c) — CẦN BE (xem backlog). Orchestrator còn phải ghi dòng history.
 - Review BE + FE (pt-rev); điều phối ghi dòng history.
 
 ## Không đụng

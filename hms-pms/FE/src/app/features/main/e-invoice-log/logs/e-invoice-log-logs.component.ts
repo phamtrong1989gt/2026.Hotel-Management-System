@@ -13,7 +13,7 @@ import {
 import { EInvoiceLogService } from '../e-invoice-log.service';
 import { EInvoiceProviderLogListItemDTO, PROVIDER_ACTIONS } from '../e-invoice-log.model';
 import { EInvoiceLogListBase } from '../e-invoice-log.list-base';
-import { canViewPayload } from '../e-invoice-log.util';
+import { canViewPayload, invoiceFilterLabel } from '../e-invoice-log.util';
 import { EInvoiceLogTabsComponent } from '../parts/e-invoice-log-tabs.component';
 import { EInvoiceLogPayloadComponent } from '../payload/e-invoice-log-payload.component';
 
@@ -62,15 +62,30 @@ export class EInvoiceLogLogsComponent extends EInvoiceLogListBase<EInvoiceProvid
     return PROVIDER_ACTIONS.map((id) => ({ id, name: this.translate.instant(`e-invoice-log.providerActions.${id}`) }));
   }
 
+  /** Số hoá đơn do M2 truyền theo đường dẫn (`invoiceNo`) — bỏ khỏi bộ lọc để không gửi lên LogSearchPaged. */
+  private invoiceNoHint = '';
+
+  /** Đọc `invoiceNo` trên đường dẫn rồi bỏ khỏi bộ lọc. */
+  override initParams(): void {
+    super.initParams();
+    const p = this.params as Record<string, unknown>;
+    this.invoiceNoHint = typeof p['invoiceNo'] === 'string' ? (p['invoiceNo'] as string) : '';
+    delete p['invoiceNo'];
+  }
+
   /** Đang lọc theo MỘT hoá đơn (mở từ menu ⋮ của M2). */
   get invoiceFilter(): number | null {
     const v = Number((this.params as Record<string, unknown>)['eInvoiceId']);
     return Number.isInteger(v) && v > 0 ? v : null;
   }
 
+  /** Số hoá đơn đang xem nhật ký: số do M2 truyền; không có thì lấy ở dòng đầu của lưới; chưa biết ⇒ «…» (KHÔNG hiện Id nội bộ). */
+  get invoiceFilterNo(): string { return invoiceFilterLabel(this.invoiceNoHint, this.listData); }
+
   /** Bỏ lọc theo hoá đơn. */
   clearInvoiceFilter(): void {
     delete (this.params as Record<string, unknown>)['eInvoiceId'];
+    this.invoiceNoHint = '';
     this.search();
   }
 

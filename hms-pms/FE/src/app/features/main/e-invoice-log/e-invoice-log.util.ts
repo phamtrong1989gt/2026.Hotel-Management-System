@@ -46,12 +46,36 @@ export function applyNightCheck(params: Record<string, unknown>, value: EInvoice
   return next;
 }
 
+/** Khoá câu lỗi «Ký từ lúc không được sau Ký đến lúc» đặt TRÊN CẢ HAI ô mốc (dev 2026-12-24 — validate chuẩn form, mục 2: «một cặp ô» ⇒ validator trên cả hai ô). */
+export const SIGNED_RANGE_MESSAGE_KEY = 'e-invoice-log.err.signedRange';
+
+/**
+ * Lỗi của CẶP ô mốc ký (cùng một lỗi trên cả hai ô): chỉ xét khi Loại kiểm là «Lệch nguồn» (hai mốc mới hiện) và mốc đầu sau mốc cuối.
+ * Trả về ĐÚNG dạng `ValidationErrors` mà lõi đọc: `{ signedRange: { messageKey } }` — `firstFieldMessageError` của lõi duyệt các KHOÁ lỗi và lấy `messageKey` ở GIÁ TRỊ của khoá
+ * (không phải `{ messageKey }` trần: khi đó ô đỏ mà không có câu); hợp lệ ⇒ null. Hàm thuần: validator của hai ô trả thẳng kết quả này.
+ */
+export function signedRangeError(filter: unknown, from: string | null | undefined, to: string | null | undefined): { signedRange: { messageKey: string } } | null {
+  if (Number(filter) !== NIGHT_CHECK.SourceMismatch) return null;
+  return signedRangeInvalid(from, to) ? { signedRange: { messageKey: SIGNED_RANGE_MESSAGE_KEY } } : null;
+}
+
 /** Mốc đầu sau mốc cuối (lỗi «Mốc đầu không được sau mốc cuối» — R-09-06-10). */
 export function signedRangeInvalid(from: string | null | undefined, to: string | null | undefined): boolean {
   if (!from || !to) return false;
   const a = new Date(from).getTime();
   const b = new Date(to).getTime();
   return Number.isFinite(a) && Number.isFinite(b) && a > b;
+}
+
+/**
+ * Số hoá đơn hiện ở dòng «Đang xem nhật ký của hoá đơn …» (dev 2026-12-24: không hiện Id nội bộ). Ưu tiên số do hộp chi tiết truyền theo đường dẫn; không có thì số ở dòng đầu của lưới
+ * (lưới đã lọc theo đúng hoá đơn đó); chưa biết ⇒ «…» (lúc đang nạp). Hàm thuần.
+ */
+export function invoiceFilterLabel(hint: string | null | undefined, rows: readonly { invoiceDisplayNumber?: string | null }[]): string {
+  const fromHint = (hint ?? '').trim();
+  if (fromHint) return fromHint;
+  const first = rows.find((r) => !!r.invoiceDisplayNumber?.trim());
+  return first?.invoiceDisplayNumber?.trim() ?? '…';
 }
 
 /** Hành động xem file (7, 8): hộp nội dung chỉ có MỘT khối «Tóm tắt» (R-09-06-24). */

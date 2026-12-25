@@ -90,7 +90,7 @@ Enum dùng lại của #34: EInvoiceStatus, EInvoiceType, EInvoiceEnvironment, E
 ## 12. Screen inventory
 Một trang `e-invoice-log`, HÀNG TAB (U21):
 - M1 `EInvoiceLogInvoiceList` (list, tab Hoá đơn) — SearchPaged, Count, GetContext, GetById.
-- M2 `EInvoiceLogInvoiceDetail` (detail-dialog, fullscreen, 4 tab, KHÔNG footer) — GetById.
+- M2 `EInvoiceLogInvoiceDetail` (detail-dialog, fullscreen, 4 nhóm xếp dọc không tab — dev 2026-12-24, KHÔNG footer) — GetById.
 - M3 `EInvoiceLogProviderLogList` (list, tab Nhật ký nhà cung cấp) — LogSearchPaged, ViewPayload.
 - M4 `EInvoiceLogPayloadView` (detail-dialog, xl, footer Đóng) — ViewPayload.
 - M5 `EInvoiceLogLockList` (list, tab Bill đã lập hoá đơn) — SearchLocks.
