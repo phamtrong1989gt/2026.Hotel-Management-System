@@ -16,8 +16,8 @@
     { "PropertyName": "Departure", "Header": "Trả", "Format": "dd/MM/yyyy HH:mm" },
     { "PropertyName": "RoomCount", "Header": "Số phòng" },
     { "PropertyName": "GuestCount", "Header": "Số khách" },
-    { "PropertyName": "ServiceAmount", "Header": "Tổng tiền dịch vụ" },
-    { "PropertyName": "PaidAmount", "Header": "Tổng tiền đã thu" },
+    { "PropertyName": "ServiceAmount", "Header": "Tiền DV" },
+    { "PropertyName": "PaidAmount", "Header": "Tiền thanh toán" },
     { "PropertyName": "TotalAmount", "Header": "Tổng" },
     { "PropertyName": "Note", "Header": "Ghi chú" }
   ]

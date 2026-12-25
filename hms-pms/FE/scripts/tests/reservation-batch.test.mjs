@@ -10,7 +10,8 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { loadTs, APP, ROOT } from './_ts-loader.mjs';
 

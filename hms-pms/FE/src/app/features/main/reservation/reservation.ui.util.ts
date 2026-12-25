@@ -79,7 +79,7 @@ export interface ReservationPartnerGroupOption { id: number; code?: string | nul
 
 /**
  * Nguồn ô chọn MỚI nhóm nguồn khách: chỉ nhóm đang Sử dụng (chốt 7: nhóm Ngừng bị chặn khi CHỌN MỚI — giá trị cũ vẫn hiện ở «Hiện tại»), bỏ trùng Id. Nhãn: `'codeName'` (mặc định)
- * «Mã · Tên»; `'name'` CHỈ tên (hộp Tạo đơn — dev chốt 2026-12-04, review #13: không hiện mã kỹ thuật «KHACH_LE»). Tên trống ⇒ mã ⇒ «#Id». Mục dạng `{ id, name }`.
+ * «Mã · Tên»; `'name'` CHỈ tên (hộp Tạo đơn — dev chốt 2026-12-04, review #13: không hiện mã kỹ thuật «KHACH_LE»). Tên trống ⇒ mã ⇒ «—» (dev 2026-12-24, S1: không lộ Id). Mục dạng `{ id, name }`.
  */
 export function partnerGroupChoices(rows: readonly ReservationPartnerGroupOption[] | null | undefined, label: 'codeName' | 'name' = 'codeName'): ReservationChoice[] {
   const seen = new Set<number>();
@@ -88,7 +88,7 @@ export function partnerGroupChoices(rows: readonly ReservationPartnerGroupOption
     if (!r?.id || r.status === false || seen.has(r.id)) continue;
     seen.add(r.id);
     const text = label === 'name' ? (r.name || r.code) : [r.code, r.name].filter((x) => !!x).join(' · ');
-    out.push({ id: r.id, name: text || `#${r.id}` });
+    out.push({ id: r.id, name: text || '—' });
   }
   return out;
 }

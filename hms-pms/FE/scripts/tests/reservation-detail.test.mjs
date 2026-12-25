@@ -11,7 +11,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
@@ -595,7 +595,7 @@ test('Vòng 7 — 1 · 2: nút chính THEO ĐIỀU KIỆN (chưa có khách ⇒ 
   // nối dây: kế hoạch dùng lý do chặn Check-in + fitPanelActions; nút khoá có tooltip lý do; hàng không xuống dòng
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
-  assert.match(ts, /fitPanelActions\(roomActionPlan\(room, can, \(op\) => \(op === 'checkIn' \? stop : null\)\), \(op\) => this\.opLabel\(op, room\)\)/);
+  assert.match(ts, /fitPanelActions\(roomActionPlan\(room, can, \(op\) => \(op === 'checkIn' \? stop : null\), \{ folioInHeader: this\.folioAllowed \}\), \(op\) => this\.opLabel\(op, room\)\)/, 'S9: đầu hộp đã có nút Folio ⇒ bảng điều khiển bỏ «Mở Folio phòng»');
   assert.match(ts, /const reason = kind === 'noGuest' \? this\.noGuestText\(room\)/, 'tooltip Check-in = câu cảnh báo «chưa có khách»');
   assert.match(html, /<span class="g-meta-list__value g-text--xs">\{\{ noGuestText\(room\) \}\}<\/span>/, 'dòng cảnh báo dùng CÙNG hàm');
   assert.match(html, /@if \(plan\.disabled\[op\]; as why\) \{\s*<g-button type="outlined" size="sm" \[icon\]="opIcon\(op\)" \[disabled\]="true" \[matTooltip\]="why"/);

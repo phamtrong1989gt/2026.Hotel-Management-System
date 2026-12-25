@@ -1,0 +1,4 @@
+:host { --rv-w-filter: 220px; }
+.rv-tfilter { inline-size: var(--rv-w-filter); }
+/* Khung bảng tự bọc (bảng [framed]=false): .g-table-wrap của lõi rộng 100% + viền 1px theo content-box ⇒ tràn 2px (cùng cách xử lý của tab Lịch sử). */
+.rv-twrap { box-sizing: border-box; }

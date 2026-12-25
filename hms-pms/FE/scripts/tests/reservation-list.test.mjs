@@ -11,7 +11,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { loadTs, APP, ROOT } from './_ts-loader.mjs';
 
@@ -97,8 +97,8 @@ test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền 
   assert.doesNotMatch(h, /element\.(serviceAmount|paidAmount|totalAmount) *[+-]/, 'FE không tự cộng trừ tiền');
   assert.doesNotMatch(h, /roomAmount|remainingAmount/, 'tiền phòng dự kiến / Còn lại đã bỏ');
   assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{ return totalView\(this\.moneyFailed \? null : this\.moneySummary\?\.balance \?\? 0\); \}/, 'dải đầu hộp chi tiết = cột Tổng');
-  // Dev 2026-12-04: tiêu đề ngắt dòng có chủ ý «Tổng tiền / dịch vụ» — khoảng trắng KHÔNG ngắt (U+00A0) trong từng cụm.
-  for (const [k, v] of [['colService', 'Tổng tiền dịch vụ'], ['colPaid', 'Tổng tiền đã thu'], ['colTotal', 'Tổng']]) assert.equal(tVi(`reservation.list.${k}`), v);
+  // Dev 2026-12-24 (S3): MỘT tên — «Tiền DV» · «Tiền thanh toán» (thay «Tổng tiền dịch vụ» / «Tổng tiền đã thu» có U+00A0 ngắt dòng của 2026-12-04).
+  for (const [k, v] of [['colService', 'Tiền DV'], ['colPaid', 'Tiền thanh toán'], ['colTotal', 'Tổng']]) assert.equal(tVi(`reservation.list.${k}`), v);
 });
 
 test('«Lưu trú»: thuê ngày «01/12/2026 → 31/12/2026 · 30 đêm» (đủ năm — dev 2026-12-10; đêm = chênh phần ngày); thuê giờ «01/12/2026 13:00 · 3 giờ» (làm tròn lên); thiếu ngày ⇒ null', () => {
@@ -131,7 +131,12 @@ test('Chuẩn danh sách của lõi: ô lọc ở cột Mã / Trạng thái (ch�
   assert.match(colOf('status'), /cell: cellPill\(RESERVATION_STATUS_PILL\), find: \{ type: 'select', items: \(\) => this\.statusFindOptions, isNumber: true, multi: true, param: 'status' \}/, 'Trạng thái chọn NHIỀU (BE List — IN)');
   assert.match(colOf('isVisitors'), /find: \{ type: 'select', items: \(\) => this\.guestTypeOptions, isNumber: false, param: 'isVisitors' \}/);
   assert.match(t, /\{ id: 'true', name: this\.translate\.instant\('reservation\.list\.visitorsTrue'\) \}, \{ id: 'false', name: this\.translate\.instant\('reservation\.list\.visitorsFalse'\) \}/);
-  assert.match(colOf('partnerGroupName'), /findSelectApi\('api\/main\/Reservation\/SearchPartnerGroups', \{ value: 'id', label: 'name', param: 'partnerGroupId', multi: true \}\)/, 'Nhóm đối tác: cột riêng, chọn nhiều');
+  assert.match(colOf('partnerGroupName'), /find: \{ type: 'select', items: \(\) => this\.partnerGroupOptions, isNumber: true, multi: true, param: 'partnerGroupId' \}/, 'Nhóm đối tác: cột riêng, chọn nhiều, NẠP SẴN danh sách (S7, dev 2026-12-24)');
+  assert.doesNotMatch(colOf('partnerGroupName'), /findSelectApi/, 'Nhóm đối tác không còn ô tìm qua API (mở ra rỗng)');
+  assert.match(colOf('partnerName'), /findSelectApi\('api\/main\/Reservation\/SearchPartners'/, 'Đối tác: GIỮ ô tìm qua API (API trả ≤ 20, chưa đủ danh sách — S7, nhãn `framework`)');
+  assert.match(t, /private loadPartnerGroups\(\): void \{[\s\S]*?this\.service\.partnerGroups\('', false\)\.subscribe\(\{[\s\S]*?this\.partnerGroupOptions = \(this\.responseAdapter\.payload<ReservationPartnerGroupOption\[\]>\(res\) \?\? \[\]\)\.map\(\(x\) => \(\{ id: x\.id, name: x\.name \|\| x\.code \|\| '—' \}\)\);/, 'nạp sẵn nhóm đối tác, nhãn CHỈ tên');
+  assert.match(t, /override ngOnInit\(\) \{\s*super\.ngOnInit\(\);\s*this\.loadBookingStatuses\(\);\s*this\.loadPartnerGroups\(\);/, 'nạp khi mở màn');
+  assert.match(t, /this\.partnerGroupOptions = \[\];\s*this\.setDefaultFind\(\);\s*this\.loadBookingStatuses\(\);\s*this\.loadPartnerGroups\(\);/, 'đổi khách sạn ⇒ bỏ danh sách cũ rồi nạp lại');
   assert.match(colOf('partnerName'), /findSelectApi\('api\/main\/Reservation\/SearchPartners', \{ value: 'id', label: 'name', param: 'partnerId', multi: true \}\)/, 'Đối tác chọn nhiều');
   assert.doesNotMatch(colOf('isVisitors'), /hidden: true/, '«Loại khách» là cột hiện, có ô lọc đoàn / khách lẻ (dev 2026-12-11)');
   assert.match(colOf('arrival'), /label: 'reservation\.list\.colStay', width: '248px'[^\n]*find: findDateRange\(\{ compact: true \}\)/);
@@ -251,7 +256,7 @@ test('Xuất Excel danh sách: menu ⋮ đầu trang theo quyền Export, POST /
   const config = JSON.parse(raw(API, 'Export', 'ReservationList', 'export.json'));
   const props = config.Columns.map((c) => c.PropertyName);
   for (const banned of ['OrdererPhone', 'OrdererEmail', 'IdentificationCard', 'RoomAmount', 'RemainingAmount']) assert.ok(!props.includes(banned), `không xuất ${banned}`);
-  assert.deepEqual(config.Columns.filter((c) => ['ServiceAmount', 'PaidAmount', 'TotalAmount'].includes(c.PropertyName)).map((c) => c.Header), ['Tổng tiền dịch vụ', 'Tổng tiền đã thu', 'Tổng']);
+  assert.deepEqual(config.Columns.filter((c) => ['ServiceAmount', 'PaidAmount', 'TotalAmount'].includes(c.PropertyName)).map((c) => c.Header), ['Tiền DV', 'Tiền thanh toán', 'Tổng']);
 });
 
 test('i18n vi / en đủ khoá mới; DTO danh sách BE ↔ model FE', () => {

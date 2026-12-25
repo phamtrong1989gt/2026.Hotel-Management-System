@@ -20,7 +20,7 @@
   @if (r.status === 4) {
     <div class="g-note g-note--warn" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'reservation.batch.dayStopped' | translate: { from: day(r.expectedDate), to: day(r.currentSystemDate) } }}</span></div>
   }
-  <g-simple-table [columns]="columns" [rows]="r.items" caption="reservation.batch.resultCaption" dense fixed>
+  <g-simple-table [columns]="columns" [rows]="r.items" [trackBy]="trackItem" caption="reservation.batch.resultCaption" dense fixed>
     <ng-template gSimpleCell="result" let-item>
       <span class="g-status" [class.g-status--success]="tone(item) === 'success'" [class.g-status--error]="tone(item) === 'error'" [class.g-status--info]="tone(item) === 'info'" [class.g-status--warn]="tone(item) === 'warn'"><mat-icon aria-hidden="true">{{ toneIcon(item) }}</mat-icon>{{ itemText(item) | translate }}</span>
     </ng-template>

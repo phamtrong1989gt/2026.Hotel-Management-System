@@ -13,7 +13,7 @@
     } @else if (failed) {
       <g-error-state title="reservation.price.previewFailed" (retry)="loadPreview()" />
     } @else {
-      <g-simple-table [columns]="changeColumns" [rows]="changeRows" caption="reservation.price.changesCaption" emptyText="reservation.price.noChanges" dense fixed
+      <g-simple-table [columns]="changeColumns" [rows]="changeRows" [trackBy]="trackChange" caption="reservation.price.changesCaption" emptyText="reservation.price.noChanges" dense fixed
         [footer]="changeFooter" [footerLabel]="footerLabel" footerLabelColumn="room" />
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">block</mat-icon><span>{{ 'reservation.price.excludedTitle' | translate }}</span></h3>

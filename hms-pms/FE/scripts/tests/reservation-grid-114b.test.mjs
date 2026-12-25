@@ -10,7 +10,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 import { columnsBox, detailBox, gridMods } from './_grid-box.mjs';
@@ -183,7 +183,7 @@ test('3 (hành vi): applyRoomsPage — danh mục ô lọc «Loại phòng» = M
   assert.deepEqual(old.x.roomTypeItems.map((x) => x.id).sort(), [1, 2, 3], 'máy chủ cũ (không có roomTypes) ⇒ loại của MỌI phòng-đơn đã nạp (kể cả trang trước), không chỉ trang này');
   const named = pageBox({ counts: { total: 1, roomTypes: [{ id: 5, name: '  ' }] } });
   named.x.applyRoomsPage(1, ROOMS, GRID, false);
-  assert.equal(named.x.roomTypeItems[0].name, 'reservation.label.roomTypeRef:{"id":5}', 'loại không tên ⇒ tên dự phòng qua i18n (#116)');
+  assert.equal(named.x.roomTypeItems[0].name, '—', 'loại không tên ⇒ «—», KHÔNG «Loại phòng #id» (#116; S1 dev 2026-12-24)');
 });
 
 test('3 (hành vi): applyRoomsPage — phản hồi lỗi ⇒ cờ «Thử lại», KHÔNG đổi lưới / chọn phòng; thành công ⇒ áp trang, dựng cột, chọn dòng đầu (hoặc giữ phòng đang chọn), dựng tab', () => {

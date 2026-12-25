@@ -9,7 +9,8 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 
@@ -187,7 +188,7 @@ test('C4: hết chuỗi cứng «P.» / «#id»; ⓘ nhiều dòng; Lịch sử 
   const price = code(raw(DIR, 'detail', 'reservation-price-save.component.ts'));
   const sat2 = code(raw(DIR, 'reservation.satellite.util.ts'));
   for (const [f, text] of [['price-save', price], ['satellite.util', sat2]]) assert.ok(!/`P\.\$\{|`#\$\{|\(P\.\$\{/.test(text), `${f}: không «P.» / «#id» cứng`);
-  assert.match(price, /this\.translate\.instant\('reservation\.label\.room', \{ code: roomCode \}\) : this\.translate\.instant\('reservation\.label\.roomRef', \{ id: reservationRoomId \}\)/);
+  assert.match(price, /if \(roomCode\) return this\.translate\.instant\('reservation\.label\.room', \{ code: roomCode \}\);[\s\S]*?return unassignedRoomText\(\(k, p\) => this\.translate\.instant\(k, p\), typeName, roomOrdinal\(this\.data\.roomIds \?\? rows\.map\(\(r\) => r\.reservationRoomId\), reservationRoomId\)\);/, 'phòng chưa xếp ⇒ «Chưa xếp · loại · số thứ tự» (S1, dev 2026-12-24)');
   assert.match(code(raw(DIR, 'sensitive', 'reservation-sensitive-form.component.ts')), /keptGroups\(p\.kept, \(code\) => t\('reservation\.label\.room', \{ code \}\)\)/);
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
   for (const tip of ['rvBalTip', 'rvUnitTip']) assert.match(html, new RegExp(`#${tip}="matTooltip" \\[matTooltip\\]="[^"]+" matTooltipClass="g-tooltip--multiline"`), `${tip}: tooltip nhiều dòng`);

@@ -95,6 +95,9 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   context: ReservationFormContextDTO | null = null;
   typeOptions: { id: number; name: string }[] = [];
   lines: BatchAddRoomLine[] = [];
+  /** Khoá ổn định của từng dòng Thêm phòng (sinh lúc thêm, song song `lines`) — `[trackBy]` của bảng, không theo số thứ tự (dev 2026-12-24, S4). */
+  private lineUids: number[] = [];
+  private nextLineUid = 1;
   lineError: string | null = null;
   preview: BatchPreviewDTO | null = null;
   /** Thân xem trước đã gửi — lệnh Chạy gửi ĐÚNG thân này (không lấy giá trị ô sau xem trước). */
@@ -251,7 +254,7 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   private buildLineRows(): void {
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
     this.lineRows = this.lines.map((l, i) => ({
-      key: i, type: this.typeName(l.roomTypeId), quantity: l.quantity,
+      key: this.lineUids[i], type: this.typeName(l.roomTypeId), quantity: l.quantity,
       stay: stayShortText({ checkInTime: l.checkInTime, checkOutTime: l.checkOutTime, rentalType: this.data.rentalType }, BAND_FORMAT, t, this.stdTimes),
       guests: `${l.adults ?? 0} / ${l.childrens ?? 0} / ${l.babies ?? 0}`, breakfast: t(l.isBreakfast ? 'reservation.yes' : 'reservation.no'),
     }));
@@ -277,7 +280,14 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   }
 
   /** Bỏ một dòng Thêm nhiều phòng (theo khoá dòng trình bày). */
-  removeLineOf(row: AddLineRow): void { this.removeLine(row.key); }
+  removeLineOf(row: AddLineRow): void { this.removeLine(this.lineUids.indexOf(row.key)); }
+
+  /** `[trackBy]` bảng «Phòng đã chọn» — theo Id phòng-đơn (dev 2026-12-24, S4). */
+  readonly trackSelected = (_: number, row: SelectedRow): number => row.id;
+  /** `[trackBy]` bảng dòng Thêm phòng — theo khoá sinh lúc thêm, không theo vị trí (dev 2026-12-24, S4). */
+  readonly trackLine = (_: number, row: AddLineRow): number => row.key;
+  /** `[trackBy]` bảng Xem trước lô — theo số thứ tự dòng của lô (ô nhập phí huỷ từng dòng; dev 2026-12-24, S4). */
+  readonly trackPreview = (_: number, row: BatchPreviewRowDTO): number => row.itemNo;
 
   /** Hộp Huỷ / NoShow có cột phí huỷ khi khách sạn đã gán CANCEL_FEE (máy chủ trả ở xem trước). */
   get feeColumn(): boolean {
@@ -384,13 +394,16 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
     }
     for (const name of Object.values(LINE_ISSUE_FIELD)) { const c = this.form.get(name)!; c.clearValidators(); c.updateValueAndValidity({ emitEvent: false }); }
     this.lines = [...this.lines, line];
+    this.lineUids = [...this.lineUids, this.nextLineUid++];
     this.buildLineRows();
     this.markStale();
   }
 
   /** Bỏ một dòng khỏi bảng Thêm nhiều phòng. */
   removeLine(index: number): void {
+    if (index < 0) return;
     this.lines = this.lines.filter((_, i) => i !== index);
+    this.lineUids = this.lineUids.filter((_, i) => i !== index);
     this.buildLineRows();
     this.markStale();
   }

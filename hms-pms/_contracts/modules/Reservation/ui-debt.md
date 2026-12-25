@@ -6,7 +6,7 @@ DEV CHỐT 7 (A-104): màn phức tạp ⇒ HOÃN UI/UX; dựng bằng `ux/kinds
 |---|---|---|
 | UI-06-01-1 | M2 hộp đơn | khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống — dùng `g-form-sections` + bảng con; bốn khối I–IV |
 | UI-06-02-2 | M5 form tạo | ĐÃ ĐỔI 2026-12-03 «Bản 2» (canvas dev duyệt, decisions #75): khối có viền `.g-card.g-fg` hai cột `.g-sidebar`; bảng `g-simple-table` ô số `.input-sm`. Còn nợ lõi: bộ chọn «− n +», lưới «ô | chip | ô», `[rowTone]`, dòng mở rộng (giá tay dưới bảng), dòng phụ của `g-dialog-header` |
-| UI-06-02-6 | M5 form tạo | (GAP lõi) ct-choice-group chưa khoá TỪNG nút ⇒ «Theo giờ» khi !HasRoomHourBinding: nhãn «(chưa cấu hình)» + chú thích + chọn bị trả về «Theo ngày» |
+| UI-06-02-6 | M5 form tạo | **ĐÓNG 2026-12-24 (D10)** — hết nhóm nút: «Thuê theo giờ» là công tắc; chưa gán dịch vụ giờ ⇒ bật bị trả về thuê ngày, công tắc tự tắt, tooltip nhãn «(chưa cấu hình)». (Trước đó: GAP lõi — ct-choice-group chưa khoá TỪNG nút) |
 | UI-06-02-7 | M5 form tạo | (GAP lõi) ct-field type="select-api" chưa chuyển `placeholder` / `filteredOptions` ⇒ ô Đối tác dùng thẳng ct-select-for-api; nút −/+ đã bỏ (↑/↓ của ô số, trần = thuộc tính `max`) |
 | UI-06-02-8 | M5 form tạo | (GAP lõi) chưa có ô tự hoàn thành nhập tự do + tìm API ⇒ «một ô tìm người đặt» làm bằng gợi ý hồ sơ (≤ 3 nút) dưới ô Họ tên / Điện thoại; ô lọc lưới `findSelectApi` chưa có danh sách ban đầu |
 | UI-06-02-9 | M5 form tạo | (chờ BE) chưa đọc được đối tác / nguồn khách MẶC ĐỊNH («Khách lẻ» — Partner.IsDefault) và thanh toán mặc định ⇒ để trống, bắt buộc chọn; bậc giờ của bảng giá giờ chưa có API ⇒ ô Số giờ nguyên |
@@ -59,3 +59,12 @@ DEV CHỐT 7 (A-104): màn phức tạp ⇒ HOÃN UI/UX; dựng bằng `ux/kinds
 | A-146 bảng phòng-đơn | ✔ phân trang 100 / trang (nút Trước / Sau + «Trang n / m · tổng»); lô chọn qua nhiều trang (gộp dòng đã thấy); chưa có ô lọc của bảng phòng-đơn (Status / RoomType / Floor / Keyword của SearchRooms) |
 | A-146 điền sẵn người đặt khi thêm khách | [AI-PROPOSED] GetById CHƯA trả cờ `ordererAnonymized` ⇒ FE lùi về so chữ thay thế «ĐÃ ẨN DANH» ở MỘT hàm (`ordererPrefillAllowed`); BE thêm cờ thì FE tự dùng cờ |
 | A-146 cảnh báo tải lại cùng tệp nhập khách | ✔ nhớ tệp đã Áp dụng theo đơn trong PHIÊN (bộ nhớ trang, tên + dung lượng + lần sửa) — tải lại trang / máy khác không nhớ; máy chủ không nhận diện tệp lặp |
+
+## Rà soát UX độc lập 2026-12-24 (cụm Đặt phòng) — nợ còn lại
+
+| Mã | Nợ | Lý do chưa làm |
+|---|---|---|
+| UI-RV-1 | Ô lọc cột «Đối tác» (`findSelectApi`) mở ra RỖNG — chưa nạp sẵn danh sách | lõi chưa có `loadInitial` cho `findSelectApi` (`framework`); cột «Nhóm đối tác» đã nạp sẵn (S7). Máy chủ `SearchPartnerGroups` trả tối đa 20 nhóm — nhiều hơn thì bổ sung ô tìm (backlog) |
+| UI-RV-2 | **ĐÓNG 2026-12-24 (R13-A)** — tiêu đề Excel danh sách đơn đã đổi «Tiền DV» / «Tiền thanh toán» (`BE/App.Api.PMS/Export/ReservationList/export.json:19-20`). (Trước đó: «Tổng tiền dịch vụ / Tổng tiền đã thu».) | `reservation-list.test.mjs` (ca đọc `export.json`, dòng 256-259) canh chữ mới |
+| UI-RV-3 | Chữ «Tiền phòng» còn ở: tên dịch vụ cấu hình, tab «Tiền phòng hệ thống» của Folio, dòng trạng thái Check-out «Tiền phòng: đã ghi đủ …» | ngoài danh sách dev chốt 2026-12-24 — hỏi dev có đổi sang «Tiền DV» không |
+| UI-RV-4 | **ĐÓNG 2026-12-24 (R13-A)** — bundle `assets/i18n-platform` đã dựng lại (`npm run i18n:build` do điều phối); `vi.json` + `en.json` có khoá mới của cụm A. (Trước đó: bundle CŨ so với nguồn.) | điều phối đã chạy; khoá kiểm: `reservation.label.roomRef`, `booking-status.chipOn`, `advanced-note.bulkDeactivate` |

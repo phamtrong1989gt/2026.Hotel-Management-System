@@ -641,6 +641,7 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
       if (!more) { this.close(true); return; }
       this.form.patchValue({ adults: 1, childrens: 0, babies: 0, note: '' }, { emitEvent: false });
       this.form.markAsUntouched();
+      this.form.markAsPristine();   // phòng vừa lưu xong: hộp quay về «chưa nhập gì» ⇒ «Đóng» ngay sau đó KHÔNG hỏi «Bỏ thông tin đã nhập?» (luồng hỏi đọc `form.dirty` — write-base.hasUnsavedInput)
       this.load();
       return;
     }

@@ -5,7 +5,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { constLiteral, detailBox, gridFixture, gridMods } from './_grid-box.mjs';
 import { DIR } from './_box-harness.mjs';

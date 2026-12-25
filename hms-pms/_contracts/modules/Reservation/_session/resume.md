@@ -18,8 +18,10 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-25 (FIX) · `fp` = `f975cfbe3b6d9280`
+- Lần kiểm cuối: 2026-12-25 (FIX) · `fp` = `74199c8bc5343613`
 - Đã sinh (2026-11-29, gen-module #28 lượt 1): spec 7 tệp · BE ~75 tệp (service 8 partial, 21 endpoint) · test BE 60 ca · script SSO `sso-095` (chưa chạy) · FE CHƯA (lượt 2)
+- 2026-12-24 (review UX cụm Đặt phòng, CHỈ FE): S1 / S3 / S4 / S7 / S9 / S10 / S11 + D3 / D10 / D15 đã áp — decisions #167, backlog B99–B103, test `reservation-ux-1224`; history do điều phối ghi sau review (S5 FAIL là dự kiến).
+- 2026-12-24 (đợt sửa sau review độc lập, CHỈ FE + spec): R2 «Lưu và thêm mới» xong thì form về pristine (Đóng không hỏi); R12-A hộp Lưu giá chỉ ghép tên loại một lần (`priceRoomCell`); Q9 giới hạn số «Chưa xếp» theo trang đã nạp — decisions #168; backlog B101 (phần Excel) / B102 + UI-RV-2 / UI-RV-4 đã đóng; test `reservation-fix-1224b` (7 ca, đột biến 7 / 7 đỏ). History do điều phối ghi.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 12 (xem [decisions.md](decisions.md))
 - ĐỢT 2 (A-113, 2026-12-01, lượt `spec,be`): +16 endpoint (sửa đơn, thêm phòng, đổi ngày, đổi nhóm / đối tác / loại phòng, xác nhận đặt phòng, đổi phòng, Check-out, Huỷ / NoShow, phí huỷ qua Folio); sso-101 (CHƯA chạy); điểm nối Folio `IFolioCancelFeePoster`.
@@ -27,7 +29,9 @@
 - ĐỢT 4 (A-137, 2026-12-01, lượt `spec,be`): khung lô F-06-11 / 12 / 13 (+11 endpoint, 52 tổng); migration cột BatchOperation* + sso-117 (CHƯA chạy); FE lượt sau.
 
 ## Việc kế tiếp
+- (2026-12-25, từ Folio #93, CHỜ DEV — chưa đụng mã Reservation) Màn Folio vừa đổi bảng giao dịch: chân bảng «Tiền DV (n dòng)» chỉ cộng dòng dịch vụ, cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm. Tab «Giao dịch» của chi tiết đơn (`reservation-transactions-tab`) còn cột số tiền «Thuế & phí» — dev có muốn cùng kiểu không (xem cuối [backlog.md](backlog.md)).
 - 2026-12-25 (review độc lập A1-2, decisions #169, R-06-06-34): Đổi phòng sang phòng KHÁC LOẠI kiểm Tồn của loại đích (`HET_PHONG`), danh sách phòng đổi được lọc cùng luật. Muốn có hiệu lực ở API dev phải dựng lại + khởi động lại. Chờ dev: giải thích trên màn vì sao ẩn phòng; quyền «đổi vượt»; 7 mục «Chặn» còn lại + chủ đề T1–T10 của đợt review (`.local/review-20261225/TONG-HOP.md`).
+- 2026-12-17 (Folio #84): phí huỷ trên Folio đóng sổ giờ huỷ được từ màn ⇒ luồng hoàn tác Huỷ / NoShow đi tiếp được; chưa thử trên màn thật (xem `backlog.md`).
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IReservationService.GetOverdueHoldCount + chip «Chưa xếp» của CountShortcutsAsync của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - Hội trường «Không lưu trú» (A-190, A-193, 2026-12-14): đã có mã, gồm chặn Đổi loại phòng khác kiểu (R-06-04-34). Khởi động lại API bản mới; CSDL khác chạy `scripts/sql/2026-12-14_room-type-khong-luu-tru.sql` TRƯỚC API; bấm thử khi có loại phòng hội trường.
 - PHỤ PHÍ THU TẠI CHỖ (2026-12-13, #164, #165): đã vào hộp Check-out / Check-in (`reservation/surcharge/`), đã thử trên màn thật; #165 phí đến sớm KHÔNG còn khoá giờ trả — API 5701 đã khởi động lại, đã thử màn thật (check-out 11:30 lưu đúng; phí về muộn vẫn khoá). Còn lại trên CSDL dev: đơn thử BK-2026-00010 (Checked out, 1.200.000 tiền phòng + chuyển khoản, Folio đóng sổ).

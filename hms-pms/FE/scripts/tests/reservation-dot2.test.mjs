@@ -9,7 +9,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import typescript from 'typescript';
 import { loadTs, APP } from './_ts-loader.mjs';

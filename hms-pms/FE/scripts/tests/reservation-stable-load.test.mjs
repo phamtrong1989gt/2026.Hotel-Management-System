@@ -10,7 +10,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP } from './_ts-loader.mjs';
 
@@ -74,8 +75,8 @@ test('Hộp đơn mở hộp vệ tinh qua openWhenReady với CHÍNH static sou
   assert.match(ts, /data: \{ \.\.\.full, ready \}/, 'hộp nhận kết quả nạp trước');
   assert.match(ts, /this\.cancelOpening\?\.\(\);/, 'đóng hộp đơn khi đang chờ ⇒ huỷ, không mở');
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
-  assert.equal((html.match(/\[loading\]="opBusy\(op\)"/g) ?? []).length, 2, 'nút thao tác phòng (chính + phụ) quay khi chờ');
-  assert.equal((html.match(/\[loading\]="a\.loading \?\? false"/g) ?? []).length, 2, 'nút đầu hộp quay khi chờ');
+  assert.equal((html.match(/\[loading\]="opBusy\(op\)"/g) ?? []).length, 3, 'nút thao tác phòng (chính + phụ + nút thẳng của mục ⋮ đơn lẻ — S9, dev 2026-12-24) quay khi chờ');
+  assert.equal((html.match(/\[loading\]="a\.loading \?\? false"/g) ?? []).length, 3, 'nút đầu hộp quay khi chờ (phụ + chính + nút thẳng của mục ⋮ đơn lẻ — S9, dev 2026-12-24)');
 
   const list = code(raw(DIR, 'reservation.component.ts'));
   assert.match(list, /openWhenReady\(ReservationCreateFormComponent\.source\(this\.service\), \(ready\) =>/, 'Tạo đơn: nạp ngữ cảnh trước khi mở');

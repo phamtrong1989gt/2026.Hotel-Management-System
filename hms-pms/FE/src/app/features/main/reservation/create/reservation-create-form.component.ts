@@ -28,6 +28,7 @@ import {
 } from '../reservation.command.model';
 import { ReservationService } from '../reservation.service';
 import { dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
+import { askDiscardInput } from '../reservation.discard';
 import { buildCreatePayload, buildLine, cleaned, CreateDraft, firstCreateError, phoneDigitWarning, stampToDate, toStamp } from '../reservation.form.util';
 import {
   CREATE_COLUMN_WIDTHS, CreateCustomerOption, CreatePriceView, CreateStockQuery, RENTAL, allowedRental, countOf, createSummary, availableTotal, bookingNameOf, ManualPriceResult, applyManualResult, beforeSystemDate, checkOutMinDay, checkOutNotAfter, dateKey, pushCheckOut, availablePercent, availableTone, clampRowCount, composeStay, countColumnMax, customerFill, customerKey, defaultStayParts, missingPriceBanner, shortRange, enterSaves, errorFocus, defaultPartnerFill, partnerAfterGroupChange, partnerGroupEmpty, partnerSourceOf, missingPriceHint, overCapacity, groupOfPartner, guestsAfterCount,
@@ -110,8 +111,6 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
   /** Khoá theo dõi dòng của bảng (giữ ô nhập khi tải lại). */
   readonly trackRoom = (_: number, row: CreateRoomRowVm): number => row.roomTypeId;
   private columnsSignature = '';
-  readonly rentalOptions = [{ id: RENTAL.Day, name: '' }, { id: RENTAL.Hour, name: '' }];
-  readonly rentalIcons: Record<number, string> = { [RENTAL.Day]: 'calendar_month', [RENTAL.Hour]: 'schedule' };
   /** Ô chọn đối tác của FORM: đường gốc + `partnerQuery` = { partnerGroupId, activeOnly: true } — chỉ đối tác đang Sử dụng (chốt 2 A-146) THUỘC nhóm đã chọn (dev chốt 2026-12-03). */
   /** #110 A1 (B-1b): URL TUYỆT ĐỐI của service — ct-select-for-api gọi thẳng `dataSource`, không tự nối serverAPI. */
   get partnerApiUrl(): string { return this.service.partnerSearchUrl; }
@@ -186,7 +185,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
       // Vòng 9 (dev 2026-12-04 «LUÔN ƯU TIÊN validate CHUẨN FORM»): luật R-06-02-18…20 là VALIDATOR của ô — lỗi đỏ DƯỚI ô; «điện thoại HOẶC email» đặt trên CẢ HAI ô.
       ordererPhone: ['', (ctl: AbstractControl) => ordererPhoneIssue(ctl.value, this.form?.get('ordererEmail')?.value)],
       ordererEmail: ['', (ctl: AbstractControl) => ordererEmailIssue(ctl.value, this.form?.get('ordererPhone')?.value)],
-      paymentId: [null, [Validators.required, (ctl: AbstractControl) => (positiveId(ctl.value) ? null : createFieldError('payment', 'required'))]], bookingStatusId: [null], rentalType: [RENTAL.Day],
+      paymentId: [null, [Validators.required, (ctl: AbstractControl) => (positiveId(ctl.value) ? null : createFieldError('payment', 'required'))]], bookingStatusId: [null], rentalType: [RENTAL.Day], rentalHour: [false],
       // Ngày + giờ là MỘT cặp (dev 2026-12-03): khoảng ngày (stayFrom / stayTo — Theo giờ chỉ dùng stayFrom) + giờ nhận / giờ trả; ghép thành checkInTime / checkOutTime khi gửi (composeStay).
       // Kiểm trên CHÍNH ô (lỗi đỏ dưới ô — dev 2026-12-03, R-06-02-6): Ngày nhận ≥ ngày hệ thống; thuê ngày: Ngày trả > Ngày nhận (tối thiểu một đêm).
       stayFrom: [null, [Validators.required, (ctl: AbstractControl) => this.checkInPastError(ctl.value)]], stayTo: [null, (ctl: AbstractControl) => this.checkOutOrderError(ctl.value)],
@@ -214,7 +213,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
 
     // Nghe đổi giá trị qua valueChanges (KHÔNG dùng `(ngModelChange)` trên ct-field — không có [ngModel] nên sự kiện đó không bao giờ phát; review R4 2026-12-03).
     const stay = (): void => this.reload$.next(false);
-    this.subscriptions.push(watchControls(this.form, { stayFrom: () => this.onStayFromChanged(), stayTo: () => { this.form.get('stayTo')?.updateValueAndValidity({ emitEvent: false }); stay(); }, timeIn: stay, timeOut: stay, stayHours: stay, rentalType: () => this.onRentalChanged(), partnerGroupId: () => { this.onGroupChanged(); stay(); } }));
+    this.subscriptions.push(watchControls(this.form, { stayFrom: () => this.onStayFromChanged(), stayTo: () => { this.form.get('stayTo')?.updateValueAndValidity({ emitEvent: false }); stay(); }, timeIn: stay, timeOut: stay, stayHours: stay, rentalHour: () => this.onRentalHourToggled(), rentalType: () => this.onRentalChanged(), partnerGroupId: () => { this.onGroupChanged(); stay(); } }));
     this.subscriptions.push(watchControls(this.form, { isHold: () => this.onHoldChanged(), isVisitors: () => this.syncHiddenFields() }));
     // «Điện thoại HOẶC email» (R-06-02-18): gõ một ô ⇒ chạy lại kiểm ô kia (lỗi `contact` trên ô kia tự hết).
     this.subscriptions.push(watchControls(this.form, {
@@ -242,8 +241,6 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
       this.cdr.markForCheck();
     }));
 
-    this.rentalOptions[0].name = this.translate.instant('reservation.rental.day');
-    this.rentalOptions[1].name = this.translate.instant('reservation.rental.hour');
     this.loadContext();
   }
 
@@ -295,7 +292,6 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
         if (!this.context) {
           this.contextFailed = true;   // g-error-state + Thử lại (E10), không dải chữ
         } else if (this.context.systemDate) {
-          if (this.hourLocked) this.rentalOptions[1].name = this.translate.instant('reservation.create.hourLockedOption');
           const parts = defaultStayParts(this.context.systemDate, this.context.checkInTimeStandard, this.context.checkOutTimeStandard);
           this.stdTimes = standardTimes(this.context.checkInTimeStandard, this.context.checkOutTimeStandard);
           this.form.patchValue({ stayFrom: stampToDate(parts.from + 'T00:00'), stayTo: stampToDate(parts.to + 'T00:00'), timeIn: parts.timeIn, timeOut: parts.timeOut }, { emitEvent: false });
@@ -440,7 +436,16 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
   /** «Theo giờ» bị khoá (khách sạn chưa gán dịch vụ Tiền phòng theo giờ). */
   get hourLocked(): boolean { return !!this.context && !this.context.hasRoomHourBinding; }
 
-  /** Chọn kiểu thuê: «Theo giờ» đang khoá ⇒ trả về «Theo ngày» (ct-choice-group chưa khoá được TỪNG nút — GAP) rồi tải lại tồn + giá. */
+  /**
+   * Công tắc «Thuê theo giờ» (dev 2026-12-24, D10 — thay nhóm nút «Theo ngày / Theo giờ»; mặc định TẮT = thuê ngày): đổi công tắc ⇒ ghi lại ô `rentalType` 0 / 1 (giá trị form bên dưới
+   * KHÔNG đổi: mọi chỗ đọc `rentalType` / gửi máy chủ giữ nguyên) và chạy {@link onRentalChanged}.
+   */
+  private onRentalHourToggled(): void {
+    const hour = this.form.get('rentalHour')?.value === true;
+    this.form.get('rentalType')?.setValue(hour ? RENTAL.Hour : RENTAL.Day);
+  }
+
+  /** Kiểu thuê đổi: «Thuê theo giờ» đang khoá (chưa gán dịch vụ giờ) ⇒ trả về thuê ngày + công tắc tắt lại (kèm câu giải thích), rồi tải lại tồn + giá. */
   private onRentalChanged(): void {
     const control = this.form.get('rentalType');
     const allowed = allowedRental(control?.value, !!this.context?.hasRoomHourBinding);
@@ -448,6 +453,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
       this.hourTried = true;
       control.setValue(allowed, { emitEvent: false });
     }
+    this.form.get('rentalHour')?.setValue(allowed === RENTAL.Hour, { emitEvent: false });
     // Về thuê ngày: Ngày trả ≤ Ngày nhận (giữ từ lúc thuê giờ) ⇒ đẩy = Ngày nhận + 1 (tối thiểu một đêm); giờ nhận / trả ĐIỀN SẴN giờ chuẩn (mặc định cấu hình, chọn tay được — decisions #103).
     if (allowed === RENTAL.Day) {
       const v = this.form.getRawValue();
@@ -570,7 +576,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
     if (options.manualPrice) options.manualPrice.label = 'reservation.form.line.manualPrice';
     if (options.manualPriceReason) options.manualPriceReason.label = 'reservation.form.line.manualPriceReason';
     const row: CreateRoomRowVm = {
-      roomTypeId, name: stock?.roomTypeName ?? `#${roomTypeId}`, capacity: stock?.guestNumber ?? 0, stock, form, options,
+      roomTypeId, name: stock?.roomTypeName ?? '—', capacity: stock?.guestNumber ?? 0, stock, form, options,
       guestsEdited: false, manualOpen: false, nights: [], quoteMissing: null, watch: null,
     };
     row.watch = watchControls(form, {
@@ -877,7 +883,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
     const fill = defaultPartnerFill(this.context?.defaultPartner);
     if (!fill) return;
     // Ô tìm hiện đúng TÊN nhóm dù nhóm ngoài danh sách ban đầu (máy chủ trả tên nhóm của đối tác mặc định — chỉ khi nhóm đang Sử dụng).
-    this.groupLabel = cleaned(this.context?.defaultPartner?.partnerGroupName) ?? this.groupOptions.find((x) => x.id === fill.partnerGroupId)?.name ?? `#${fill.partnerGroupId}`;
+    this.groupLabel = cleaned(this.context?.defaultPartner?.partnerGroupName) ?? this.groupOptions.find((x) => x.id === fill.partnerGroupId)?.name ?? '—';
     this.form.patchValue({ partnerGroupId: fill.partnerGroupId, partnerId: fill.partnerId }, { emitEvent: false });
     this.partnerGroup = { id: fill.partnerGroupId, name: null };
     this.partnerLabel = fill.name;
@@ -1080,13 +1086,26 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
     }, delay);
   }
 
-  /** Enter ở một ô nhập một dòng ⇒ «Đặt phòng» khi form hợp lệ (`enterSaves`); ô ghi chú nhiều dòng / nút / ô chọn giữ nghĩa riêng của Enter. */
+  /**
+   * Enter ở một ô CHỮ một dòng (Họ tên · Điện thoại · Email · ghi chú ngắn… — `ENTER_SAVE_FIELDS`) ⇒ «Đặt phòng» khi form hợp lệ (`enterSaves`); ô số / bước tăng giảm / ngày / tìm,
+   * ghi chú nhiều dòng, nút, ô chọn giữ nghĩa riêng của Enter (dev 2026-12-24, D3).
+   */
   onEnter(event: Event): void {
     const target = event.target as HTMLElement | null;
-    if (!enterSaves(target?.tagName, !this.hotelChanged && !this.busy && !this.loading)) return;   // còn lỗi ⇒ save() hiện mọi lỗi trên ô (không im lặng)
+    const field = target?.closest?.('[data-field]')?.getAttribute('data-field') ?? null;
+    if (!enterSaves(target?.tagName, !this.hotelChanged && !this.busy && !this.loading, field)) return;   // còn lỗi ⇒ save() hiện mọi lỗi trên ô (không im lặng)
     event.preventDefault();
     void this.save(false);
   }
+
+  /** Đã có phần người dùng nhập tay chưa lưu: form chính HOẶC một dòng loại phòng (số phòng / số người / giá tay). Dev 2026-12-24 (S10). */
+  hasUnsavedInput(): boolean { return this.form.dirty || this.rows.some((r) => r.form.dirty); }
+
+  /** `[canClose]` của dấu × và nút «Huỷ» (dev 2026-12-24, S10; form-dialog.md UL26): đã nhập ⇒ hỏi «Bỏ thông tin đã nhập?»; chưa nhập ⇒ đóng thẳng. */
+  readonly confirmClose = async (): Promise<boolean> => !this.hasUnsavedInput() || await askDiscardInput(this.dialog, this.translate);
+
+  /** Nút «Huỷ» ở chân hộp: cùng luật {@link confirmClose}. */
+  async closeAsk(): Promise<void> { if (await this.confirmClose()) this.close(); }
 
   /** Lưu theo nút đã bấm: «Đặt phòng» (open = false) hoặc «Đặt phòng & mở đơn» (open = true, mở hộp đơn vừa tạo — R-06-02-29). */
   async save(open: boolean): Promise<void> {

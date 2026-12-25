@@ -29,12 +29,7 @@ const NO_FILTER: TxFilter = { folio: TX_ALL, room: TX_ALL, nature: null, showCan
   imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GListToolbarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  styles: [`
-    :host { --rv-w-filter: 220px; }
-    .rv-tfilter { inline-size: var(--rv-w-filter); }
-    /* Khung bảng tự bọc (bảng [framed]=false): .g-table-wrap của lõi rộng 100% + viền 1px theo content-box ⇒ tràn 2px (cùng cách xử lý của tab Lịch sử). */
-    .rv-twrap { box-sizing: border-box; }
-  `],
+  styleUrl: './reservation-transactions-tab.component.scss',
 })
 export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) reservationId!: number;
@@ -177,6 +172,7 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
   /** Ô lọc phòng: dòng tiền được đính phòng đó (ở mọi Folio). */
   pickRoom(id: number | null): void { this.refilter({ room: id ?? TX_ALL }); }
 
+  /** Áp thay đổi bộ lọc (Folio / phòng): gộp vào bộ lọc hiện tại, mở sẵn các Folio khớp rồi dựng lại danh sách. */
   private refilter(change: Partial<TxFilter>): void {
     this.filter = { ...this.filter, ...change };
     this.openKeys = txOpenKeys(this.folios, this.list?.items ?? [], this.filter);
@@ -221,6 +217,7 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
     return folio?.roomCode ? this.roomText(folio) : this.translate.instant('reservation.tx.unassignedRef', { id });
   }
 
+  /** Tên phòng của một Folio: «Phòng <mã>», hoặc nhãn «chưa gán phòng» khi chưa có mã phòng. */
   private roomText(folio: ReservationFolioDTO | undefined): string {
     return folio?.roomCode ? this.translate.instant('reservation.label.room', { code: folio.roomCode }) : this.translate.instant('reservation.tx.unassigned');
   }
@@ -251,9 +248,9 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
     return this.translate.instant(key, { v: this.money(Math.abs(value)) });
   }
 
-  /** Tên người ghi; không có tên ⇒ «Người dùng #n». */
+  /** Tên người ghi; không có tên ⇒ «—» (dev 2026-12-24, S1: không lộ Id nội bộ). */
   userName(row: ReservationTransactionDTO): string {
-    return userText(row.createdUserObject, row.createdUser, (k, p) => this.translate.instant(k, p)) ?? '—';
+    return userText(row.createdUserObject) ?? '—';
   }
 
   /** Ghi chú + mã giao dịch của khoản thu. */

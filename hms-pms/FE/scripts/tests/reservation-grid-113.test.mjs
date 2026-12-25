@@ -11,7 +11,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 import { constLiteral, detailBox, gridFixture, gridMods, lineBox, loadLoadGate } from './_grid-box.mjs';

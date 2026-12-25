@@ -791,7 +791,7 @@ Công tắc là `ct-field type="toggle"` (không khung; khung trong hình chỉ 
 | Thân | `mat-dialog-content` > `form.body-modal` | Giữ |
 | Nhóm ① / ② / ③ | `section.g-fg` > `div.g-fg__head` > `h3` (`mat-icon` + chữ) | UL24: icon + tiêu đề. Nhóm ② có thêm nút ⟳ bên phải (`.g-cluster--between`) |
 | Hai hàng nhóm ① | `div.g-form-row--4` | Lõi có sẵn `repeat(4, minmax(0,1fr))`, gap 24 / 12. Tự về 1 cột khi ≤ 960 px |
-| Kiểu thuê | `ct-field type="choice"` `[hideLabel]="true"` `[ariaLabel]` `[icons]` | E8 / U15. Bản đang chạy dùng `[icons]` calendar_month / schedule |
+| Kiểu thuê | `ct-field type="choice"` `[hideLabel]="true"` `[ariaLabel]` `[icons]` | E8 / U15. Bản đang chạy dùng `[icons]` calendar_month / schedule. **ĐÃ THAY 2026-12-24** (D10, review UX) bằng công tắc «Thuê theo giờ» — xem mục v3.13 |
 | Nguồn đặt phòng, Thanh toán, Nguồn khách | `ct-field type="select"` (`context.bookingStatuses` / `context.payments` / `groupOptions`) | Danh sách nhỏ, nạp một lần |
 | Mã đặt phòng trực tuyến | `ct-field` (chữ) `prefixIcon="confirmation_number"` | ≤ 100 ký tự (R-06-02-28) |
 | Nhận / Trả | `ct-field type="datetime"` | Cặp từ–đến CÙNG hàng (E7 / U14 / UL11) |
@@ -1201,3 +1201,20 @@ Chỉ màn M1 «Danh sách đơn đặt phòng» (khổ 1366 đang vừa sát: K
 | 5 | «chú ý có thể có đơn nhiều phòng đó chú ý khóa scroll size ko là tràn» | chỉ bảng cuộn; đầu hộp, chip, ô chung và nút đứng yên |
 | 6 | «phải nêu rõ lý do vì sao ko check in hoặc check out được, phòng nào hợp lệ thì tự checkbox, khi xử lý chỉ xử lý phòng nào check được» | phòng làm được tick sẵn; phòng chưa được khoá ô chọn + tên lý do + câu máy chủ + nút gỡ; chỉ gửi phòng đang tick |
 | 7 | «bên trái list và bên phải thông tin nhớ co giãn bằng nhau mới đẹp» | trái và phải là HAI thẻ cùng mép trên và mép dưới; bảng + chân trang nằm trong thẻ trái |
+
+### v3.13 Rà soát UX độc lập — cụm Đặt phòng (DEV CHỐT 2026-12-24: nhóm S = vi phạm luật đã chốt, nhóm D = đề xuất duyệt mặc định; CHỈ FE, không đổi nghiệp vụ / lệnh / quyền)
+
+| Mã | Chốt | Chỗ áp |
+|---|---|---|
+| S1 | Không hiện Id / mã kỹ thuật: phòng chưa xếp = «Chưa xếp · {tên loại} · {số thứ tự trong đơn}» (khoá `reservation.label.roomRef`; thiếu tên loại ⇒ «—»); «Hồ sơ khách {số}» (số thứ tự), bỏ «Loại phòng #», «Người dùng #», «(giao dịch …)» ở bước phí huỷ, bỏ `fromRoomId` ở dòng chuyển phòng; Id (nếu cần) chỉ ở `title` | `reservation.detail.util.ts` (roomOrdinal · unassignedRoomText · userText), chi tiết đơn, hộp Sửa giá, tab Lịch sử / Giao dịch, hộp Khách |
+| S3 | Một bộ từ vựng: cột / dải «Tiền DV» · «Tiền thanh toán»; lời văn dùng đúng chữ pill (Booked · In-house · Checked out · Cancelled · No-show); «Khách không đến»; «Hoàn tác Huỷ / No-show»; đơn vị «đ» | i18n vi / en của module |
+| S4 | Bảng có ô nhập / công tắc / ô tick có `[trackBy]` theo khoá ổn định (8 bảng: Thêm nhiều phòng ×3 + kết quả, Huỷ phòng, Check-in, Check-out, Sửa giá); dòng của «Thêm nhiều phòng» có uid riêng; bảng dòng phòng (Tạo đơn) và xem trước (Thêm nhiều phòng) có viền nhẹ `pms-table-bordered` | các hộp tương ứng |
+| S7 | Ô lọc cột «Nhóm đối tác» nạp sẵn danh sách (chỉ tên) thay ô tìm rỗng; «Đối tác» giữ ô tìm API (lõi chưa có `loadInitial` cho `findSelectApi` — backlog `framework`) | `reservation.component.ts` |
+| S9 | Menu «⋮» chỉ một mục ⇒ nút thẳng (tiêu đề chi tiết đơn; panel phòng — hết chỗ ⇒ nút chỉ icon + tooltip); panel phòng không lặp «Mở Folio phòng» khi tiêu đề đã có nút Folio | chi tiết đơn |
+| S10 | Đóng hộp ĐÃ SỬA hỏi «Bỏ thông tin đã nhập?» (hộp `confirmDiscard` của lõi, chữ qua `reservation.dlg.discard*`): Tạo đơn, Sửa đơn, Thêm phòng, Khách mới — `[canClose]` ở tiêu đề + nút «Huỷ / Đóng» ở chân cùng đi qua `closeAsk()`; chưa sửa ⇒ đóng thẳng | `reservation.discard.ts`, `reservation.write-base.ts`, hộp Tạo đơn |
+| S11 | Dải ngữ cảnh hết style nội tuyến: lớp `pms-band-cols-N` (hàng `perRow`) · `pms-band-flex` + `pms-band-w-NN` (ô có tỉ lệ) ở `FE/src/styles.scss`; `VALIDATE-OK` cho dòng lỗi vẽ tay ở thanh Sửa giá; bỏ khoá i18n trùng; chính tả «Huỷ / Xoá» | `reservation-context-band.component.ts`, `styles.scss`, i18n |
+| D3 | Enter lưu ở hộp Tạo đơn CHỈ khi con trỏ ở ô chữ một dòng: Họ tên · Điện thoại · Email · Tên đặt phòng · Mã OTA · ghi chú · Mã tham chiếu đặt cọc; KHÔNG ở ô số / bước tăng giảm / ngày / giờ / tìm / chọn (danh sách `ENTER_SAVE_FIELDS`) | `reservation.create.util.ts` (`enterSaves`) |
+| D10 | «Theo ngày / Theo giờ» (nhóm nút, canvas 2026-12-09) ⇒ công tắc «Thuê theo giờ» ở đầu thẻ Thời gian lưu trú, mặc định TẮT; giá trị form `rentalType` (0 / 1) bên dưới KHÔNG đổi (công tắc là ô giao diện `rentalHour` đồng bộ hai chiều); chưa gán dịch vụ giờ ⇒ bật bị trả về thuê ngày + công tắc tự tắt, tooltip nhãn «Thuê theo giờ (chưa cấu hình)». **Thay quyết định canvas 2026-12-09.** Cụm Sơ đồ phòng dùng cùng nhãn «Thuê theo giờ» | hộp Tạo đơn (dùng lại ở Sơ đồ phòng) |
+| D15 | **Giữ** chi tiết đơn fullscreen + 4 tab (dev 2026-12-24); đóng câu hỏi «dialog-2xl hay fullscreen» | decisions |
+
+Không làm (ghi `backlog.md`): nút «Check-in» ở danh sách chỉ mở chi tiết; nhớ tab lọc theo phiên; vẽ dải đầu từ dòng danh sách; bỏ `g-errors-inline` ở hộp Khách (giữ); nhãn `translate.instant` dựng lại khi đổi ngôn ngữ (app cố định tiếng Việt).

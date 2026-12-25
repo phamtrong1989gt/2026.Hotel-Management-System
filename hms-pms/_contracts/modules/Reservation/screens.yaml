@@ -43,9 +43,9 @@ screens:
       - { field: guestCount, cell: text, align: center, width: 80, sortable: false }   # «Khách»
       - { field: ordererPhone, cell: text, find: text, width: 124, sortable: false }
       - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 168 }
-      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 152 }
-      - { field: serviceAmount, cell: price, align: right, width: 120 }   # Tổng tiền dịch vụ — Σ Transaction Nature 0 (decisions #94.6)
-      - { field: paidAmount, cell: price, align: right, width: 120 }   # Tổng tiền đã thu — Σ Nature 1, hiện số DƯƠNG (tệp Excel giữ dấu sổ)
+      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 152 }   # S7 (dev 2026-12-24): FE NẠP SẴN danh sách nhóm (nhãn chỉ tên, đã sắp) ở ô lọc cột — không còn ô tìm mở ra rỗng; cột Đối tác giữ ô tìm API (lõi chưa có `loadInitial` cho findSelectApi — backlog `framework`)
+      - { field: serviceAmount, cell: price, align: right, width: 120 }   # «Tiền DV» (ĐỔI 2026-12-24, S3 — một bộ từ vựng tiền; trước «Tổng tiền dịch vụ») — Σ Transaction Nature 0 (decisions #94.6)
+      - { field: paidAmount, cell: price, align: right, width: 120 }   # «Tiền thanh toán» (ĐỔI 2026-12-24, S3; trước «Tổng tiền đã thu») — Σ Nature 1, hiện số DƯƠNG (tệp Excel giữ dấu sổ)
       - { field: createdDate, cell: createdDate, width: 112 }   # «Ngày đặt» dd/MM HH:mm
       - { field: bookingStatusName, cell: text, width: 130, hidden: true }
       - { field: rentalType, cell: text, width: 110, hidden: true }
@@ -158,9 +158,9 @@ screens:
     uses: [GetFormContext, SearchPartnerGroups, SearchPartners, SearchCustomers, GetAvailability, GetPriceQuote, CreateReservation]
     nodes:
       - kind: form
-        title: "Thời gian lưu trú"   # đầu khối: tiêu đề + huy hiệu «n đêm» (Theo giờ «Trả lúc …») NGAY CẠNH tên; Theo ngày / Theo giờ bên phải
+        title: "Thời gian lưu trú"   # đầu khối: tiêu đề + huy hiệu «n đêm» (Theo giờ «Trả lúc …») NGAY CẠNH tên; công tắc «Thuê theo giờ» bên phải (dev chốt 2026-12-24, review UX D10 — thay nhóm nút «Theo ngày / Theo giờ» của canvas 2026-12-09; mặc định TẮT = thuê ngày)
         nodes:
-          - [ { field: rentalType, control: choice, key: ERentalType }, { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ]   # UI (#120): MỘT hàng bốn ô — Ngày nhận (date) · Giờ nhận (time) · Ngày trả · Giờ trả (giờ mặc định CF-07); ghép thành checkInTime / checkOutTime (lệnh không đổi); Theo giờ: Ngày nhận · Giờ nhận · Số giờ 1–999 (hai ô đầu không nhảy). Cùng khuôn cột với hàng đối tác bên dưới (mép ô thẳng nhau)
+          - [ { field: rentalType, control: toggle }, { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ]   # D10 (2026-12-24): công tắc «Thuê theo giờ» = ô giao diện `rentalHour` (bool, mặc định tắt) đồng bộ HAI CHIỀU với `rentalType` (0 ngày / 1 giờ) — giá trị / lệnh gửi máy chủ KHÔNG đổi; chưa gán dịch vụ giờ ⇒ bật là bị trả về thuê ngày, công tắc tự tắt + giải thích ở tooltip nhãn. UI (#120): MỘT hàng bốn ô — Ngày nhận (date) · Giờ nhận (time) · Ngày trả · Giờ trả (giờ mặc định CF-07); ghép thành checkInTime / checkOutTime (lệnh không đổi); Theo giờ: Ngày nhận · Giờ nhận · Số giờ 1–999 (hai ô đầu không nhảy). Cùng khuôn cột với hàng đối tác bên dưới (mép ô thẳng nhau)
           # ĐỔI 2026-12-04 theo dev (decisions #103 — thay #98): THUÊ NGÀY ⇒ ô Giờ nhận / Giờ trả NHẬP ĐƯỢC, mặc định giờ chuẩn CF-07 (điền khi mở / khi về Theo ngày; đổi ngày không ghi đè); máy chủ dùng giờ gửi; thuê giờ: Giờ nhận nhập + Số giờ. (#104) Tồn tải lại theo ngày + giờ.
       - kind: form
         title: "Đối tác và nguồn đặt"   # #120: khối RIÊNG, icon handshake; MỘT hàng bốn ô; cảnh báo dài của đơn (số loại thiếu giá · khoá thuê giờ · nhóm chưa có đối tác) ở CUỐI khối

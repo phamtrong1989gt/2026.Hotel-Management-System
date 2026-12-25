@@ -63,7 +63,7 @@
           <section class="g-card g-fg pms-card-raised">
             <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.batch.selectedTitle' | translate: { n: selectedRows.length } }}</span>
               <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" [matTooltip]="('reservation.batch.intro.' + op) | translate" [attr.aria-label]="('reservation.batch.intro.' + op) | translate">info</mat-icon></h3>
-            <g-simple-table [columns]="selectedColumns" [rows]="selectedRows" class="pms-table-m3" caption="reservation.batch.selectedCaption" dense fixed>
+            <g-simple-table [columns]="selectedColumns" [rows]="selectedRows" [trackBy]="trackSelected" class="pms-table-m3" caption="reservation.batch.selectedCaption" dense fixed>
               <ng-template gSimpleCell="statusText" let-row><span class="g-status g-status--sm" [ngClass]="statusClass(row.status)"><mat-icon aria-hidden="true">{{ statusIcon(row.status) }}</mat-icon>{{ row.statusText }}</span></ng-template>
             </g-simple-table>
           </section>
@@ -88,7 +88,7 @@
               <g-button type="outlined" size="sm" icon="add" (click)="addLine()">{{ 'reservation.batch.addLine' | translate }}</g-button>
             </div>
             @if (lines.length > 0) {
-              <g-simple-table class="pms-table-m3" [columns]="lineColumns" [rows]="lineRows" caption="reservation.batch.addTitle" dense fixed>
+              <g-simple-table class="pms-table-m3" [columns]="lineColumns" [rows]="lineRows" [trackBy]="trackLine" caption="reservation.batch.addTitle" dense fixed>
                 <ng-template gSimpleCell="remove" let-row>
                   <g-button iconOnly type="text" color="neutral" size="sm" icon="delete" [ariaLabel]="'reservation.batch.removeLine' | translate" (click)="removeLineOf(row)" />
                 </ng-template>
@@ -132,7 +132,7 @@
           </div>
         }
         <div [formGroup]="feeForm">
-          <g-simple-table class="pms-table-m3" [columns]="previewColumns" [rows]="preview.rows" caption="reservation.batch.previewCaption" dense fixed>
+          <g-simple-table class="pms-table-m3 pms-table-bordered" [columns]="previewColumns" [rows]="preview.rows" [trackBy]="trackPreview" caption="reservation.batch.previewCaption" dense fixed>
             <ng-template gSimpleCell="level" let-row>
               <span class="g-status g-status--sm" [class.g-status--success]="row.level === LEVEL.Valid" [class.g-status--warn]="row.level === LEVEL.Warning" [class.g-status--error]="row.level === LEVEL.Block"><mat-icon aria-hidden="true">{{ row.level === LEVEL.Valid ? 'check_circle' : row.level === LEVEL.Warning ? 'warning' : row.level === LEVEL.Block ? 'block' : 'remove_circle_outline' }}</mat-icon>{{ ('reservation.batch.level.' + row.level) | translate }}</span>
             </ng-template>

@@ -25,6 +25,8 @@
     "arrival": "Arrival",
     "departure": "Departure",
     "rentalType": "Rental type",
+    "rentalHour": "Hourly rental",
+    "rentalHour-label": "Hourly rental",
     "status": "Status",
     "isVisitors": "Group guest",
     "isHold": "Hold rooms",
@@ -149,7 +151,7 @@
         "posted": "room charge posted",
         "manual": "manual rate"
       },
-      "summary": "Edited {{n}} nights of {{m}} rooms · difference {{diff}} ₫ · new page total {{total}} ₫",
+      "summary": "Edited {{n}} nights of {{m}} rooms · difference {{diff}} đ · new page total {{total}} đ",
       "noDrafts": "No changes yet.",
       "saveBar": "Rate save bar",
       "hotelChanged": "Cannot save because the hotel changed.",
@@ -231,8 +233,7 @@
       "actualGroup": "Arrival time",
       "actualTip": "Date {{day}} · defaults to now; the time can be edited (not after now, not before 00:00 of that date).",
       "vs": {
-        "normal": "Not earlier than the standard check-in {{std}}",
-        "late": "Not earlier than the standard check-in {{std}}"
+        "normal": "Not earlier than the standard check-in {{std}}"
       },
       "err": {
         "actual": {
@@ -248,6 +249,7 @@
     },
     "add": "Add new",
     "form": {
+      "rentalHour-label": "Hourly rental",
       "partnerId": "Partner",
       "ordererFullName": "Booker full name",
       "ordererPhone": "Phone",
@@ -351,7 +353,7 @@
       "hours": "{{n}} hour(s)",
       "checkOutAt": "Check-out at {{t}}",
       "hourLocked": "Hourly rental is not available: the hotel has no hourly room-rate service configured.",
-      "hourLockedOption": "Hourly (not configured)",
+      "hourLockedOption": "Hourly rental (not configured)",
       "stockFailed": "Could not load availability. The table shows the previous result — press «Refresh availability» to retry.",
       "noTypes": "The hotel has no active room types.",
       "col": {
@@ -503,7 +505,7 @@
         "Hit": "This guest already has a profile — check the details, then click «Use this profile»"
       },
       "nameMismatch": "The name entered differs from the profile name",
-      "candidate": "Customer profile {{id}}",
+      "candidate": "Customer profile {{n}}",
       "useCandidate": "Use this profile",
       "forceCreate": "Create a new profile anyway",
       "removeNote": "The guest line is kept with an out time; the guest profile is not deleted.",
@@ -655,7 +657,7 @@
         "edit": "Edit room {{room}} — booking {{ref}}"
       },
       "loadError": "Could not load the reservation room",
-      "strip": "Room line #{{id}} · {{type}} · Room {{room}}",
+      "strip": "{{type}} · Room {{room}}",
       "guestGroup": "Guests",
       "nights": "Nights: {{n}}",
       "saveMore": "Save and add another",
@@ -663,7 +665,7 @@
       "added": "Room added",
       "saved": "Room line updated",
       "failed": "Could not save the room line",
-      "shortenTitle": "Shorten the stay of room line #{{id}}?",
+      "shortenTitle": "Shorten the stay of this room?",
       "shortenMessage": "The departure date changes from {{from}} to {{to}}; cut nights are no longer priced.",
       "shortenOk": "Shorten stay",
       "form": {
@@ -870,8 +872,7 @@
       "okRoom": "Check out room {{room}}",
       "standard": "standard {{at}}",
       "vs": {
-        "normal": "Not later than the standard check-out {{std}}",
-        "early": "Not later than the standard check-out {{std}}"
+        "normal": "Not later than the standard check-out {{std}}"
       },
       "summaryTitle": "Check out room {{room}}?",
       "summaryAt": "Actual departure {{at}}. {{vs}}.",
@@ -929,7 +930,7 @@
       "stepsTitle": "Steps",
       "step": {
         "fee": "Post cancellation fee (if charged)",
-        "feeDone": "Cancellation fee {{amount}} posted (transaction {{tx}})",
+        "feeDone": "Cancellation fee {{amount}} posted",
         "collect": "Collect / refund the difference in Folio",
         "collectLeft": "Collect / refund in Folio — {{amount}} left",
         "cancel": "Bills at 0 → Cancel"
@@ -1273,7 +1274,7 @@
       "anonymized": "Anonymized",
       "nights": "{{n}} nights",
       "hours": "{{n}} hours",
-      "paid": "Collected",
+      "paid": "Payments",
       "balanceTip": "Total posted transactions of the reservation. Negative = guest has credit; positive = guest still owes. Not \"total − collected\".",
       "balance": {
         "label": "Folio balance",
@@ -1300,7 +1301,7 @@
       },
       "paidSub": "incl. deposit {{v}}",
       "retryMoney": "Reload amounts",
-      "service": "Total charges"
+      "service": "Charges"
     },
     "chip": {
       "all": "All",
@@ -1538,9 +1539,7 @@
     },
     "label": {
       "room": "Rm {{code}}",
-      "roomRef": "#{{id}}",
-      "roomTypeRef": "Room type #{{id}}",
-      "user": "User #{{id}}"
+      "roomRef": "Unassigned · {{type}} · {{no}}"
     },
     "surcharge": {
       "titleIn": "Early arrival surcharge",
@@ -1568,6 +1567,9 @@
       "previewFailed": "The early arrival surcharge could not be calculated. Post it in Folio → system room charges if the hotel charges it."
     },
     "dlg": {
+      "discardTitle": "Discard the information you entered?",
+      "discardMessage": "The information you just entered has not been saved and will be lost.",
+      "discardOk": "Discard",
       "businessDay": "Business date {{day}}",
       "sysDateTip": "The hotel's business date: work done here is recorded on this date",
       "unassigned": "Unassigned",
@@ -1625,16 +1627,15 @@
     "holdTip": "On hold until {{at}}",
     "holdOverdueTip": "On hold — hold OVERDUE ({{at}})",
     "roomCount": "Rooms · Guests",
-    "roomAmount": "Room charge",
     "folioBalance": "Balance",
     "helpTitle": "How to use Reservations",
     "helpBody": "• Open a booking: click its row. New booking: the «Add new» button.\n• Shortcuts (the round chips): click to filter, click again to clear; several at once show bookings matching any of them. «Today» means the hotel's system date.\n• Search: type in the box under a column header and press Enter. «Advanced filters» has a keyword box (2 characters or more) that searches booking code, booker, booking name, phone, email, online booking code, partner, room number and in-house guest name.\n• Folio balance: orange means the guest still owes; a negative green number means the guest is in credit (deposit / prepayment). The «Total collected» column is payments plus deposits less refunds, INCLUDING amounts booked as partner receivable (not yet paid) — hover to see the split.\n• The last button of a row follows the booking: Check-in (arriving today) · Collect (still owing) · View.\n• Clock next to the code: rooms on hold (orange when overdue).\n• One line per booking: scroll sideways for more columns; booking code, booker and Folio balance stay in place.\n• ⋮ menu: export to Excel, reload, clear filters, configure columns (show / hide columns).",
     "list": {
       "serviceTip": "Includes posted room charges {{room}}",
       "colToday": "Today",
-      "colService": "Total charges",
+      "colService": "Charges",
       "colTotal": "Total",
-      "colPaid": "Total collected",
+      "colPaid": "Payments",
       "findCode": "Code",
       "findOrderer": "Name / phone",
       "remainingOwe": "Guest still owes",
@@ -1654,7 +1655,7 @@
       "roomsGuests": "{{rooms}} rooms · {{guests}} guests",
       "unassignedRooms": "{{n}} unassigned",
       "creditText": "Credit {{v}}",
-      "hourlyTip": "Has hourly rooms — hourly charges are not included in Room charge",
+      "hourlyTip": "Has hourly rooms — hourly charges are not included in Charges",
       "balanceOwing": "Guest owes",
       "balanceCredit": "Guest in credit (deposit / prepaid)",
       "badgeArrival": "Arriving today",

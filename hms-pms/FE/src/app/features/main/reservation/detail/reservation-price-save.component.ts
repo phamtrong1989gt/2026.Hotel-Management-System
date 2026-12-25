@@ -11,7 +11,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { ReservationPriceGridDTO, ReservationRoomPriceChangeDTO, ReservationRoomPriceExcludedDTO, ReservationRoomPricesResultDTO } from '../reservation.detail.model';
-import { PRICE_REASON_MAX, PriceDraft, buildPricesPayload, cellKey, dayKey, dayShort, priceSaveBlock } from '../reservation.detail.util';
+import { PRICE_REASON_MAX, PriceDraft, buildPricesPayload, cellKey, dayKey, dayShort, priceRoomCell, priceSaveBlock, roomOrdinal, unassignedRoomText } from '../reservation.detail.util';
 import { mustStop } from '../reservation.util';
 import { ReservationService } from '../reservation.service';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
@@ -25,6 +25,8 @@ export interface ReservationPriceSaveData extends ReservationWriteData {
   expectedDate: string | null;
   /** Đêm người dùng đã chạm mà bị khoá (câu đã dịch) — liệt kê cùng đêm máy chủ loại. */
   skipped: string[];
+  /** Id các phòng-đơn của đơn màn chi tiết đã biết — đánh số thứ tự cho phòng chưa xếp (dev 2026-12-24, S1); thiếu ⇒ lấy theo lưới. */
+  roomIds?: number[];
 }
 
 /** Kết quả đóng hộp: đã lưu (n đêm) · lưới cũ (ERR-STATE / ERR-DAY ⇒ nạp lại) · đóng không lưu (undefined). */
@@ -54,6 +56,8 @@ export class ReservationPriceSaveComponent extends ReservationWriteBase implemen
   changeRows: ChangeRow[] = [];
   changeFooter: Record<string, number | null> | null = null;
   readonly reasonMax = PRICE_REASON_MAX;
+  /** `[trackBy]` bảng thay đổi — theo khoá «phòng-đơn|đêm» (dev 2026-12-24, S4). */
+  readonly trackChange = (_: number, row: ChangeRow): string => row.key;
   readonly changeColumns: SimpleTableColumn<ChangeRow>[] = [
     { key: 'room', label: 'reservation.price.col.room' },
     { key: 'day', label: 'reservation.price.col.night', width: '84px' },
@@ -139,10 +143,12 @@ export class ReservationPriceSaveComponent extends ReservationWriteBase implemen
     return `${this.roomLabel(e.reservationRoomId, e.roomCode)}${day ? ' ' + dayShort(day) : ''} — ${e.message || e.reason}`;
   }
 
-  /** Nhãn phòng-đơn: «P.301» hoặc «#1024» khi chưa xếp phòng. */
-  /** Nhãn phòng: mã phòng ⇒ `reservation.label.room`; chưa xếp ⇒ Id phòng-đơn `reservation.label.roomRef` (#110 C4 — hết chuỗi cứng «P.» / «#id»). */
+  /** Nhãn phòng: mã phòng ⇒ `reservation.label.room` «P.301»; chưa xếp ⇒ «Chưa xếp · Deluxe · 2» (tên loại + số thứ tự trong đơn; thiếu ⇒ «—») — dev 2026-12-24 (S1): hết «#1024». */
   private roomLabel(reservationRoomId: number, roomCode: string | null | undefined): string {
-    return roomCode ? this.translate.instant('reservation.label.room', { code: roomCode }) : this.translate.instant('reservation.label.roomRef', { id: reservationRoomId });
+    if (roomCode) return this.translate.instant('reservation.label.room', { code: roomCode });
+    const rows = this.data.grid.rows;
+    const typeName = rows.find((r) => r.reservationRoomId === reservationRoomId)?.roomTypeName;
+    return unassignedRoomText((k, p) => this.translate.instant(k, p), typeName, roomOrdinal(this.data.roomIds ?? rows.map((r) => r.reservationRoomId), reservationRoomId));
   }
 
   /** Bảng thay đổi = thay đổi MÁY CHỦ xem trước, bỏ đêm đã bị loại; hàng tổng = chênh lệch. */
@@ -153,7 +159,7 @@ export class ReservationPriceSaveComponent extends ReservationWriteBase implemen
       const day = dayKey(c.date) ?? '';
       const type = typeOf(c.reservationRoomId);
       return {
-        key: cellKey(c.reservationRoomId, day), room: `${this.roomLabel(c.reservationRoomId, c.roomCode)}${type ? ' · ' + type : ''}`, day: dayShort(day),
+        key: cellKey(c.reservationRoomId, day), room: priceRoomCell(this.roomLabel(c.reservationRoomId, c.roomCode), !!c.roomCode, type), day: dayShort(day),
         oldPrice: c.oldPrice, newPrice: c.newPrice, source: this.translate.instant(c.source === 'MANUAL' ? 'reservation.price.source.manual' : 'reservation.price.source.rate'),
       };
     });

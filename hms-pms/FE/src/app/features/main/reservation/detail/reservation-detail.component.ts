@@ -80,6 +80,7 @@ import {
   GRID_END_COLS, roomMoneyColumns,
   GRID_TIMES_WIDTH, GridTimeCell, gridTimeCell, guestGhosts, infoColumns, stayTimeLines,
   GridFind, NO_GRID_FIND, gridFindActive, gridFindStep, gridStickyEnd, groupByRoomType, guestSearchStep, roomListFilter, roomTypeFindItems, roomTypeFindSource, stickyEndWidth, tableFindValue,
+  roomOrdinal, unassignedRoomText,
 } from '../reservation.detail.util';
 import type { SimpleTableFindValue } from '@ui/simple-table/simple-table-find';
 import { findText } from '@ui/table/g-cell-find/find.model';
@@ -166,113 +167,7 @@ const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean
   // g-card g-card--band (lưới 8 ô bằng nhau cùng khuôn — #111 — = lớp màn .rv-band, phiếu lõi P-3); hàng công cụ = g-list-toolbar không [host] trong .g-table-wrap (V2-5); khối dính / tiêu đề / hàng tổng
   // dính = [stickyStart] [stickyEnd] stickyHeader stickyFooter của g-simple-table (V2-8) — HẾT ::ng-deep vào bảng lõi; chỉ còn 3 dòng ::ng-deep cũ cho thân tab giãn tới đáy (g-tabs).
   // Chỉ token --g-*; không !important; không ghi đè cỡ icon.
-  styles: [`
-    /* Dải đầu (dev CHỐT 2026-12-11, ui-design v3.12): BA khối «Khách · Lưu trú · Tiền» trên một hàng, vạch ngăn giữa khối; tiền = lưới 3 số + ô Số dư Folio nổi theo tông. Chữ dài cắt «…» + title.
-       Khung hẹp không đủ chỗ ⇒ khối tiền xuống hàng dưới (flex-wrap), không bóp chữ. */
-    .rv-band { display: flex; flex-flow: row wrap; align-items: stretch; column-gap: var(--g-space-5); row-gap: var(--g-space-2); }
-    .rv-band__block { display: flex; align-items: center; gap: var(--g-space-3); min-width: 0; }
-    .rv-band__block + .rv-band__block, .rv-band__sums { border-inline-start: 1px solid var(--g-color-outline-variant); padding-inline-start: var(--g-space-5); }
-    .rv-band__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .rv-band__head, .rv-band__line, .rv-band__item { display: flex; align-items: center; gap: var(--g-space-2); min-width: 0; white-space: nowrap; }
-    .rv-band__line { font-size: var(--g-text-sm); color: var(--g-color-on-surface); gap: var(--g-space-3); }
-    .rv-band__item { gap: var(--g-space-1); }
-    .rv-band__item > mat-icon { color: var(--g-color-on-surface-muted); }
-    .rv-band__name { min-width: 0; max-width: 22ch; }
-    .rv-band__clip { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
-    .rv-band__sums { display: grid; flex: 1 1 520px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(max-content, 1.2fr); column-gap: var(--g-space-3); min-width: 0; }
-    .rv-band__cell { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; min-width: 0; padding-block: var(--g-space-1); }
-    .rv-band__cell > * { min-width: 0; max-width: 100%; }
-    .rv-band__label { display: flex; align-items: center; gap: var(--g-space-1); min-width: 0; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; }
-    .rv-band__value { display: block; font-size: var(--g-text-base); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rv-band__sums .rv-band__value { font-size: var(--g-text-lg); }
-    .rv-band__value.g-num { text-align: start; }
-    .rv-band__value.g-cluster { display: flex; }
-    .rv-band__sub { display: block; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rv-band__bal { padding-inline: var(--g-space-3); border-radius: var(--g-radius-lg); background: var(--g-color-surface-container-low); }
-    .rv-band__bal--warn { background: var(--g-color-warn-bg); }
-    .rv-band__bal--success { background: var(--g-color-success-bg); }
-    .rv-band__bal .rv-band__value { font-size: var(--g-text-xl); }
-    /* #121: chỉ dòng «Dự kiến còn thu» (dòng phụ của ô Số dư Folio) in đậm. */
-    .rv-band__sub--strong { font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
-    .rv-band--busy .rv-band__cell[data-money] { opacity: 0.6; }
-    /* «luôn FULL» (DT-9): hộp = cột flex — vùng tab GIÃN tới đáy; trong tab: khung lưới + panel giãn, cuộn BÊN TRONG. Không trừ số cứng. */
-    mat-dialog-content.rv-content { display: flex; flex-direction: column; overflow: hidden; }
-    .rv-fill { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    .rv-fill > g-tabs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    .rv-fill > g-tabs ::ng-deep .mat-mdc-tab-group { flex: 1 1 auto; min-height: 0; }
-    .rv-fill > g-tabs ::ng-deep .mat-mdc-tab-body-wrapper { flex: 1 1 auto; min-height: 0; }
-    .rv-fill > g-tabs ::ng-deep .mat-mdc-tab-body-content { box-sizing: border-box; height: 100%; }
-    .rv-scroll { height: 100%; min-height: 0; overflow: auto; box-sizing: border-box; }
-    .g-sidebar.rv-split { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); align-items: stretch; height: 100%; }
-    @media (max-width: 1180px) { .g-sidebar.rv-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } }
-    /* Trái = thẻ chứa bảng + chân trang, phải = thẻ phòng: cùng mép trên và dưới (lưới hai cột stretch, cao 100%) — dev CHỐT 2026-12-11. */
-    .rv-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--g-space-2); }
-    .rv-main.g-card { gap: 0; padding: 0; overflow: hidden; }
-    .rv-main > g-skeleton, .rv-main > g-error-state, .rv-main > g-empty-state { padding: var(--g-space-4); }
-    /* V2-5: khung bảng con = .g-table-wrap của lõi chứa g-list-toolbar (không [host]) + g-simple-table [framed]=false — MỘT đường kẻ dưới hàng chip do lõi lo (DT-24).
-       Khung giãn tới đáy, cuộn trong khung cuộn dính của lõi; rãnh thanh cuộn cùng nền hàng tổng (scrollbar-color DI TRUYỀN — DT-23). */
-    .rv-grid { --mat-checkbox-state-layer-size: 24px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
-      scrollbar-color: var(--g-color-outline-variant) var(--g-color-surface-container-low); }
-    .rv-grid > g-simple-table { flex: 1 1 auto; min-height: 0; }
-    .rv-grid > g-list-toolbar { flex: 0 0 auto; }
-    /* Khung bảng nằm TRONG thẻ trái ⇒ bỏ viền + bo góc riêng (tránh hai lớp khung). */
-    .rv-main > .rv-grid { border: 0; border-radius: 0; }
-    /* Chế độ Sửa giá: dải hướng dẫn THAY hàng công cụ, cùng chỗ, cùng cao (khuôn hàng .lt của g-list-toolbar). */
-    .rv-guide { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-2); box-sizing: border-box; min-height: calc(30px + 2 * var(--g-space-2) + 1px);
-      padding: var(--g-space-2) var(--g-space-3); border-bottom: 1px solid var(--g-color-outline-variant); background: var(--g-color-surface-container-low); }
-    /* Hàng ĐỆM cuối thân bảng (DT-10): ô chọn của hàng đệm cao = phần còn trống của khung ⇒ ít dòng thì «Tổng theo đêm» vẫn nằm ở đáy khung (biến --rv-filler-h do màn đo). */
-    .rv-filler { display: block; height: var(--rv-filler-h, 0px); }
-    .rv-cell { display: flex; align-items: center; justify-content: flex-end; gap: var(--g-space-1); min-height: 27px; }
-    /* #116 (N4): cột «Tổng» là cột flex dọc ⇒ justify-content: center (kế thừa flex-end của .rv-cell đẩy số xuống ĐÁY ô 27 px, thấp hơn số đêm ~3 px) — cùng đường chân chữ với ô đêm. */
-    .rv-cell--stack { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; }
-    .rv-cell--span { justify-content: flex-start; }
-    /* #151: phòng nằm trong nhóm loại phòng thụt vào so với dòng nhóm. */
-    .rv-indent { padding-inline-start: var(--g-space-5); }
-    /* Số phòng = nhãn nhạt có icon cửa (dev CHỐT 2026-12-11), đệm CỐ ĐỊNH ở mọi dòng (đổi dòng chọn không nhảy chữ); dòng đang chọn thêm viền (nền dòng của lõi đã nói «đang chọn»). */
-    .rv-code { display: inline-flex; align-items: center; gap: var(--g-space-1); margin-inline-start: calc(-1 * var(--g-space-2)); padding: var(--g-space-1) var(--g-space-2); border: 1px solid transparent; border-radius: var(--g-radius-md); cursor: pointer;
-      font-family: inherit; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); white-space: nowrap; background: color-mix(in srgb, var(--g-color-primary) 10%, var(--g-color-surface)); color: var(--g-color-primary); }
-    .rv-code--on { border-color: var(--g-color-primary); }
-    .rv-code--none { background: var(--g-color-warn-bg); color: var(--g-color-warn); }
-    .rv-code--none.rv-code--on { border-color: var(--g-color-warn); }
-    .rv-code:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; }
-    /* Nhận → trả MỘT dòng (#144); bù đệm ô để «dd/MM → dd/MM» nằm trọn cột 116 px. */
-    .rv-times { display: flex; align-items: center; gap: var(--g-space-1); margin-inline: calc(-1 * var(--g-space-2)); white-space: nowrap; }
-    .rv-times mat-icon { color: var(--g-color-on-surface-muted); }
-    /* Ô tick (tiêu đề + từng dòng): trải trọn cột 40px (bù đệm ô) rồi canh giữa ⇒ thẳng hàng. Vùng chạm vô hình 48px của Material rộng hơn cột ⇒ cắt theo chiều ngang. Khối, không inline — tiêu đề cắt «…» sẽ vẽ dấu chấm. */
-    .rv-all { display: flex; justify-content: center; margin-inline: calc(var(--g-space-3) * -1); overflow-x: clip; }
-    .rv-gridbar { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-3); min-height: 36px; }
-    .rv-legend { display: flex; flex-wrap: nowrap; white-space: nowrap; min-width: 0; overflow: hidden; align-items: center; gap: var(--g-space-3); font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
-    .rv-legend > span { display: inline-flex; align-items: center; gap: var(--g-space-1); }
-    .rv-swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--g-color-outline-variant); border-radius: 2px; background: var(--g-color-surface); }
-    .rv-swatch--manual { background: color-mix(in srgb, var(--g-color-primary) 12%, var(--g-color-surface)); }
-    .rv-swatch--posted { background: color-mix(in srgb, var(--g-color-success) 16%, var(--g-color-surface)); }
-    .rv-swatch--out { background: var(--g-color-surface-container); }
-    .rv-footer { flex: 0 0 auto; }
-    .rv-panel { min-height: 0; overflow: auto; }
-    .rv-sec { display: flex; flex-direction: column; gap: var(--g-space-2); }
-    .rv-sec + .rv-sec { border-top: 1px solid var(--g-color-outline-variant); padding-top: var(--g-space-3); }
-    /* #121: bảng phòng theo mẫu dev chốt — đầu bảng icon trong vòng tròn một màu (trạng thái đã có nhãn bên phải); mỗi khách một thẻ; thẻ khung xương CÙNG cao tối thiểu ⇒ khách về không đẩy bố cục. */
-    .rv-panel__head { display: flex; align-items: center; gap: var(--g-space-3); }
-    .rv-panel__title { font-size: var(--g-text-xl); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
-    .rv-dot { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; inline-size: var(--g-space-7); block-size: var(--g-space-7); border-radius: 50%; background: color-mix(in srgb, var(--g-color-primary) 12%, var(--g-color-surface)); color: var(--g-color-primary); }
-    .rv-avatar { font-size: var(--g-text-xs); font-weight: var(--g-weight-medium); }
-    .rv-sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-2); }
-    .rv-note { white-space: pre-line; overflow-wrap: anywhere; }
-    .rv-nowrap, .rv-head-actions, .rv-actions { flex-wrap: nowrap; }
-    .rv-guests-head { display: flex; align-items: center; gap: var(--g-space-1); flex-wrap: nowrap; }
-    .rv-guests-head > h4 { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
-    .rv-guests-head > .rv-guests-acts { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 0; }
-    .rv-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--g-space-3); row-gap: 2px; margin: 0; font-size: var(--g-text-sm); }
-    .rv-kv > dt { color: var(--g-color-on-surface-muted); white-space: nowrap; }
-    .rv-kv > dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--g-space-2); color: var(--g-color-on-surface); }
-    .rv-guest { display: flex; flex: 0 0 auto; align-items: flex-start; gap: var(--g-space-2); box-sizing: border-box; min-block-size: calc(var(--g-space-6) * 3 + var(--g-space-1)); padding: var(--g-space-2); border-radius: var(--g-radius-lg); background: var(--g-color-surface-container-low); }
-    /* Mục Lưu trú: «Nhận → Trả» CẠNH NHAU một hàng (#144); icon nhãn xanh khi đã có giờ thực. */
-    .rv-time { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; column-gap: var(--g-space-2); }
-    .rv-time > mat-icon { align-self: center; color: var(--g-color-on-surface-muted); }
-    .rv-when { display: flex; flex-direction: column; min-width: 0; }
-    .rv-when > .g-num { text-align: start; }
-    .rv-ghost-avatar { flex: 0 0 auto; inline-size: var(--g-space-7); block-size: var(--g-space-7); border-radius: 50%; }
-  `],
+  styleUrl: './reservation-detail.component.scss',
 })
 export class ReservationDetailComponent extends BaseDialogModuleComponent<ReservationDetailDTO, never, ReservationService> implements OnInit, OnDestroy {
   override moduleName = 'Reservation';
@@ -696,7 +591,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.roomsPage = page;
     this.knownRooms = rememberRooms(this.knownRooms, this.rooms);
     this.historyRoomOptions = [...this.knownRooms.values()].map((r) => ({ id: r.id, name: this.roomLabelOf(r) }));
-    this.roomTypeItems = roomTypeFindItems(roomTypeFindSource(this.counts?.roomTypes, this.knownRooms.values()), this.roomTypeItems, (id) => this.translate.instant('reservation.label.roomTypeRef', { id }));   // #114b: MỌI loại của đơn (GetRoomCounts) · cùng mảng khi không đổi
+    this.roomTypeItems = roomTypeFindItems(roomTypeFindSource(this.counts?.roomTypes, this.knownRooms.values()), this.roomTypeItems, () => '—');   // #114; dev 2026-12-24 (S1): loại không tên ⇒ «—», không «Loại phòng #id»b: MỌI loại của đơn (GetRoomCounts) · cùng mảng khi không đổi
     this.grid = freshGrid;
     this.roomsTotal = freshGrid.total ?? this.rooms.length;
     if (freshGrid.systemDate) this.systemDate = freshGrid.systemDate;
@@ -1519,7 +1414,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const ref = this.dialog.open(ReservationPriceSaveComponent, {
       data: {
         modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.afterPriceWrite(),
-        reservationId: this.data.id, grid: this.grid, drafts: new Map(this.drafts), expectedDate: this.editDate, skipped: [...this.skippedLines],
+        reservationId: this.data.id, grid: this.grid, drafts: new Map(this.drafts), expectedDate: this.editDate, skipped: [...this.skippedLines], roomIds: [...this.knownRooms.keys()],
       },
       autoFocus: false, panelClass: ['dialog-md'], disableClose: true,
     });
@@ -1568,7 +1463,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       ...(['assign', 'reassign', 'checkIn', 'checkOut', 'move', 'editRoom', 'roomType', 'cancel', 'noShow', 'undo', 'folio', 'guestNew'] as RoomOp[]).map(can)].join('|');
     if (this.planCache?.key === key) return this.planCache.plan;
     const plan = this.editing ? { primary: null, secondary: [], menu: [], disabled: {} }
-      : fitPanelActions(roomActionPlan(room, can, (op) => (op === 'checkIn' ? stop : null)), (op) => this.opLabel(op, room));
+      : fitPanelActions(roomActionPlan(room, can, (op) => (op === 'checkIn' ? stop : null), { folioInHeader: this.folioAllowed }), (op) => this.opLabel(op, room));   // S9: đầu hộp đã có nút Folio ⇒ bỏ «Mở Folio phòng» khỏi bảng điều khiển
     this.planCache = { key, plan };
     return plan;
   }
@@ -1952,8 +1847,13 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** «P.301» — khoá i18n `reservation.label.room` (nit #109: hết chuỗi cứng «P.»; dùng cả ở tiêu đề bảng điều khiển). */
   roomCodeText(code: string): string { return this.translate.instant('reservation.label.room', { code }); }
 
-  /** Nhãn phòng-đơn: đã xếp ⇒ «P.301»; chưa xếp ⇒ «#1024» (khoá i18n `reservation.label.roomRef` — nit #109, hết «#id» cứng). */
-  private roomRefText(code: string | null | undefined, id: number | string): string { return code ? this.roomCodeText(code) : this.translate.instant('reservation.label.roomRef', { id }); }
+  /** Nhãn phòng-đơn: đã xếp ⇒ «P.301»; chưa xếp ⇒ «Chưa xếp · Deluxe · 2» (tên loại + số thứ tự trong đơn; thiếu ⇒ «—») — dev 2026-12-24 (S1): hết «#1024». */
+  private roomRefText(code: string | null | undefined, id: number | string): string {
+    if (code) return this.roomCodeText(code);
+    const rid = Number(id);
+    const typeName = this.knownRooms.get(rid)?.roomTypeName ?? this.grid?.rows.find((r) => r.reservationRoomId === rid)?.roomTypeName;
+    return unassignedRoomText((k, p) => this.translate.instant(k, p), typeName, roomOrdinal(this.knownRooms.keys(), rid));
+  }
 
   /** Sau lệnh ghi: nạp lại đơn + lưới + tiền + Lịch sử và báo danh sách bên ngoài. */
   private changed(): void {

@@ -62,6 +62,8 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   /** Dải ngữ cảnh ở đầu hộp: Phòng (mã đơn · hình thức thuê) · Check-in lúc · Ngày trả dự kiến · Còn phải xử lý. */
   band: BandCell[] = [];
   bills: ReservationBillDTO[] = [];
+  /** `[trackBy]` bảng bill — theo Folio + trang (dev 2026-12-24, S4). */
+  readonly trackBill = (_: number, row: ReservationBillDTO): string => `${row.folioReservationRoomId ?? 'main'}:${row.page}`;
   /** Cột bảng bill: Trang 64 canh phải · Folio (còn lại) · Số dư 120 canh phải, dấu trừ chuẩn (C6). */
   readonly billColumns: SimpleTableColumn<ReservationBillDTO>[] = [
     { key: 'page', label: 'reservation.checkOut.page', width: '64px', align: 'end' },

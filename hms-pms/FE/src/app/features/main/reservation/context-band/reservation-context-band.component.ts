@@ -24,9 +24,9 @@ export const BAND_FORMAT: BandFormat = {
   template: `
     <div class="g-card g-card--band" role="group" [attr.aria-label]="'reservation.ctx.aria' | translate" data-band="context">
       @for (row of rows; track $index; let first = $first) {
-        <div class="g-band-items" [class.g-mt-2]="!first" [style.grid-template-columns]="columns(row)">
+        <div class="g-band-items" [class.g-mt-2]="!first" [ngClass]="rowClass(row)">
           @for (cell of row; track cell.label) {
-            <div class="g-band-item">
+            <div class="g-band-item" [ngClass]="weightClass(cell)">
               <span class="g-band-item__label">{{ cell.label }}</span>
               <span class="g-band-item__value" [class.g-text--warn]="cell.tone === 'warn'" [class.g-text--error]="cell.tone === 'error'" [class.g-text--success]="cell.tone === 'success'" [attr.title]="cell.value">{{ cell.value }}</span>
               @if (cell.sub) { <span class="g-band-item__sub" [attr.title]="cell.sub">{{ cell.sub }}</span> }
@@ -50,8 +50,18 @@ export class ReservationContextBandComponent {
     return Array.from({ length: Math.ceil(all.length / this.perRow) }, (_, i) => all.slice(i * this.perRow, (i + 1) * this.perRow));
   }
 
-  /** `grid-template-columns` của một hàng: chia đều khi có `perRow`, còn lại theo `flex` của từng ô. */
-  columns(row: BandCell[]): string {
-    return this.perRow ? `repeat(${this.perRow}, minmax(0, 1fr))` : row.map((cell) => `minmax(0, ${cell.flex ?? 1}fr)`).join(' ');
+  /**
+   * Lớp tỉ lệ cột của một hàng (dev 2026-12-24, S11: hết style nội tuyến — lớp ở `FE/src/styles.scss`): có `perRow` ⇒ `pms-band-cols-N` (N cột bằng nhau, hàng thiếu ô vẫn thẳng cột);
+   * có ô mang `flex` khác 1 ⇒ `pms-band-flex` (các ô rộng theo {@link weightClass}); còn lại ⇒ không lớp (lõi tự chia đều).
+   */
+  rowClass(row: BandCell[]): string {
+    if (this.perRow) return `pms-band-cols-${this.perRow}`;
+    return row.some((cell) => (cell.flex ?? 1) !== 1) ? 'pms-band-flex' : '';
+  }
+
+  /** Lớp bề rộng của một ô trong hàng `pms-band-flex`: `flex` 0.75 ⇒ `pms-band-w-75`; ô thường (flex 1 / không khai) ⇒ không lớp. */
+  weightClass(cell: BandCell): string {
+    const flex = cell.flex ?? 1;
+    return !this.perRow && flex !== 1 ? `pms-band-w-${Math.round(flex * 100)}` : '';
   }
 }

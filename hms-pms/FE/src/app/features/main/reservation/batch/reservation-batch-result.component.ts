@@ -29,6 +29,8 @@ export class ReservationBatchResultComponent {
   private current: BatchResultDTO | null = null;
   /** Cột theo loại lô (dựng lại khi kết quả đổi — mảng MỚI cho g-simple-table). */
   columns: SimpleTableColumn<BatchItemDTO>[] = [];
+  /** `[trackBy]` bảng kết quả lô — theo số thứ tự dòng của lô (dev 2026-12-24, S4). */
+  readonly trackItem = (_: number, row: BatchItemDTO): number => row.itemNo;
 
   /** Kết quả lô cần hiện. */
   @Input() set result(value: BatchResultDTO | null) {

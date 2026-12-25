@@ -299,7 +299,7 @@ export function customerFill(
  * do lõi chọn theo DOM; test so thứ tự `data-field` trong mẫu với mảng này.
  */
 export const CREATE_FIELD_ORDER = [
-  'rentalType', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours',   // Thời gian lưu trú: MỘT hàng 4 ô (thuê giờ: Ngày nhận · Giờ nhận · Số giờ)
+  'rentalHour', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours',   // Thời gian lưu trú: công tắc «Thuê theo giờ» (D10, 2026-12-24) rồi MỘT hàng 4 ô (thuê giờ: Ngày nhận · Giờ nhận · Số giờ)
   'partnerGroupId', 'partnerId', 'bookingStatusId', 'onlineCode',   // Đối tác và nguồn đặt: một hàng, cùng khuôn cột
   'bookingName', 'holdUntil', 'count',   // Chọn phòng: ô phụ thuộc dưới công tắc (Khách đoàn trước Tạm giữ), rồi bảng loại phòng
   'note',   // Ghi chú (cuối cột trái)
@@ -319,15 +319,15 @@ export function fixedColumnsPx(widths: Readonly<Record<string, string>>): number
   return Object.values(widths).reduce((sum, w) => sum + (w.endsWith('rem') ? parseFloat(w) * 16 : parseFloat(w)), 0);
 }
 
-/** Ô nhận con trỏ khi mở hộp: ô ĐẦU TIÊN — Kiểu thuê (UI-06-02-12, E10). */
-export const CREATE_FIRST_FIELD = 'rentalType';
+/** Ô ĐẦU TIÊN theo thứ tự Tab — công tắc «Thuê theo giờ» (UI-06-02-12, E10; D10 2026-12-24). Mở hộp KHÔNG tự đặt con trỏ vào ô nào (form-dialog.md «Validate = CHỈ lõi»). */
+export const CREATE_FIRST_FIELD = 'rentalHour';
 
 /** Ô nhận con trỏ + phần cần cuộn tới khi bấm Lưu còn lỗi `key` (`field` = `data-field` trong mẫu; null = chỉ cuộn tới phần). Lỗi ngày / thứ tự ⇒ đúng ô của cặp ngày + giờ (`stayErrorField`). */
 export function errorFocus(key: string | null | undefined, rentalType: unknown, parts?: Partial<StayParts>): { section: CreateSection | null; field: string | null } {
   const stay = key === 'dates' || key === 'stayOrder' ? stayErrorField(key, rentalType, parts ?? {}) : null;
   if (stay) return { section: errorSection(key), field: stay };
   const field: Record<string, string> = {
-    partnerGroup: 'partnerGroupId', partner: 'partnerId', rental: 'rentalType', hours: 'stayHours', checkInPast: 'stayFrom',
+    partnerGroup: 'partnerGroupId', partner: 'partnerId', rental: 'rentalHour', hours: 'stayHours', checkInPast: 'stayFrom',
     lines: 'count', count: 'count', adults: 'guests', limit: 'count', overbookLimit: 'count',
     name: 'ordererFullName', contact: 'ordererPhone', phone: 'ordererPhone', email: 'ordererEmail', payment: 'paymentId', holdPast: 'holdUntil', onlineCode: 'onlineCode',
     depositAmount: 'depositAmount', depositService: 'depositServiceId', depositNoService: 'depositServiceId', depositRef: 'depositPaymentRef',
@@ -335,9 +335,18 @@ export function errorFocus(key: string | null | undefined, rentalType: unknown, 
   return { section: errorSection(key), field: key ? field[key] ?? null : null };
 }
 
-/** Enter trong hộp ⇒ «Đặt phòng» khi: phím ở một ô NHẬP một dòng (không ô ghi chú nhiều dòng, không nút / ô chọn — Enter của chúng giữ nghĩa riêng) VÀ form hợp lệ. */
-export function enterSaves(tagName: string | null | undefined, valid: boolean): boolean {
-  return valid && String(tagName ?? '').toUpperCase() === 'INPUT';
+/**
+ * Ô CHỮ một dòng mà Enter được phép lưu đơn (dev 2026-12-24, review UX D3): Họ tên · Điện thoại · Email người đặt, Tên đặt phòng, Mã OTA, Ghi chú ngắn, Mã giao dịch của cọc.
+ * KHÔNG gồm ô số / bước tăng giảm (`count`, `guests`, `stayHours`, `depositAmount`), ô ngày / giờ, ô tìm (nhóm đối tác, đối tác) — Enter của chúng chốt giá trị đang gõ / chọn gợi ý, không phải lưu.
+ */
+export const ENTER_SAVE_FIELDS: readonly string[] = ['ordererFullName', 'ordererPhone', 'ordererEmail', 'bookingName', 'onlineCode', 'note', 'depositPaymentRef'];
+
+/**
+ * Enter trong hộp ⇒ «Đặt phòng» khi: phím ở một ô NHẬP một dòng (không ô ghi chú nhiều dòng, không nút / ô chọn — Enter của chúng giữ nghĩa riêng), ô đó là ô CHỮ
+ * của {@link ENTER_SAVE_FIELDS} (ô số / ngày / tìm: không) VÀ form hợp lệ. `field` = `data-field` của ô chứa phím; thiếu ⇒ không lưu.
+ */
+export function enterSaves(tagName: string | null | undefined, valid: boolean, field?: string | null): boolean {
+  return valid && String(tagName ?? '').toUpperCase() === 'INPUT' && !!field && ENTER_SAVE_FIELDS.includes(field);
 }
 
 /**

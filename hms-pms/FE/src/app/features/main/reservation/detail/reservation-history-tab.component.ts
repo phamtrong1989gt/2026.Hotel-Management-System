@@ -31,17 +31,7 @@ export const HISTORY_TAKE = 50;
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   // Hàng lọc (V2-15): .g-cluster của lõi + bề rộng ô Phòng theo biến đầu khối (U11) + khoảng đẩy «Nhật ký đầy đủ» sang phải. Ô Việc: các dòng xếp dọc, chữ xuống dòng (D1c). Chỉ token.
-  styles: [`
-    :host { --rv-w-room: 220px; }
-    /* Nhãn nổi của ô viền (outline) nhô lên trên viền ô — tab cuộn trong .rv-scroll (overflow) nên chừa đệm trên kẻo nhãn «Phòng» bị cắt (ảnh chụp kiểm 2026-12-04). */
-    .rv-hfilter { padding-block-start: var(--g-space-2); }
-    .rv-hroom { width: var(--rv-w-room); }
-    /* Khung bảng tự bọc (bảng [framed]=false): .g-table-wrap của lõi rộng 100% + viền 1px theo content-box ⇒ tràn 2px, hiện thanh cuộn ngang ở .rv-scroll. */
-    .rv-hwrap { box-sizing: border-box; }
-    .rv-hspacer { flex: 1 1 auto; }
-    .rv-hwhat { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
-    .rv-hwhat__title { flex-wrap: nowrap; }
-  `],
+  styleUrl: './reservation-history-tab.component.scss',
 })
 export class ReservationHistoryTabComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) reservationId!: number;
@@ -95,7 +85,7 @@ export class ReservationHistoryTabComponent implements OnChanges, OnDestroy {
     { key: 'at', label: 'reservation.history.col.at', width: '160px', cell: cellDateTime() },
     { key: 'roomLabel', label: 'reservation.history.col.room', width: '96px', value: (r) => r.roomLabel || '—' },
     { key: 'what', label: 'reservation.history.col.what' },
-    { key: 'user', label: 'reservation.history.col.user', width: '168px', value: (r) => userText(r.createdUserObject, r.createdUser, (k, p) => this.translate.instant(k, p)) ?? '—' },   // nit #109: hết «#id» cứng
+    { key: 'user', label: 'reservation.history.col.user', width: '168px', value: (r) => userText(r.createdUserObject) ?? '—' },   // dev 2026-12-24 (S1): thiếu tên ⇒ «—», KHÔNG «Người dùng #id» cứng
     { key: 'act', label: 'reservation.history.col.act', hideLabel: true, align: 'end' },
   ];
 

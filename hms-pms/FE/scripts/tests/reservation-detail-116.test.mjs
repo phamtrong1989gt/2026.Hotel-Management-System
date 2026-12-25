@@ -9,7 +9,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
@@ -81,15 +81,15 @@ test('W1: nối dây — trang lưới và Xuất dùng CHUNG roomListFilter(thi
 
 // ───────────── N2 — tên dự phòng loại phòng ─────────────
 
-test('N2: roomTypeFindItems lấy tên dự phòng từ hàm (màn: i18n reservation.label.roomTypeRef) — không chuỗi cứng; vi / en có khoá', () => {
+test('N2 + S1: roomTypeFindItems lấy tên dự phòng từ hàm (màn: «—», dev 2026-12-24 — hết «Loại phòng #id») — không chuỗi cứng; khoá roomTypeRef đã bỏ', () => {
   const items = d.roomTypeFindItems([{ roomTypeId: 9, roomTypeName: '  ' }, { roomTypeId: 2, roomTypeName: 'VIP' }], [], (id) => `T-${id}`);
   assert.deepEqual(items, [{ id: 9, name: 'T-9' }, { id: 2, name: 'VIP' }]);
   const util = code(raw(DIR, 'reservation.detail.util.ts'));
   assert.doesNotMatch(body(util, 'export function roomTypeFindItems(', '\n}\n'), /`#\$\{/, 'không còn `#${id}` cứng');
-  assert.match(ts(), /roomTypeFindItems\([^;]*\(id\) => this\.translate\.instant\('reservation\.label\.roomTypeRef', \{ id \}\)\)/);
+  assert.match(ts(), /roomTypeFindItems\([^;]*\(\) => '—'\)/, 'loại không tên ⇒ «—»');
   for (const lang of ['vi', 'en']) {
     const label = JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).reservation.label;
-    assert.match(label.roomTypeRef, /\{\{id\}\}/, `${lang}: reservation.label.roomTypeRef có {{id}}`);
+    assert.equal(label.roomTypeRef, undefined, `${lang}: khoá «Loại phòng #{{id}}» đã bỏ`);
   }
 });
 

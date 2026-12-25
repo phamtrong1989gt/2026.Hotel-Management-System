@@ -288,11 +288,11 @@ export interface RoomOpBlock { reason: string; fix: RoomOp | null }
 
 /**
  * Thao tác theo trạng thái phòng-đơn (bảng 2.4.4): chỉ giữ thao tác `can(op)` (hợp lệ theo trạng thái VÀ có quyền — nơi gọi quyết).
- * Nút chính thiếu quyền ⇒ [AI-PROPOSED] nút phụ đầu tiên lên làm chính. Cuối menu luôn «Mở Folio phòng» khi được phép.
+ * Nút chính thiếu quyền ⇒ [AI-PROPOSED] nút phụ đầu tiên lên làm chính. Cuối menu luôn «Mở Folio phòng» khi được phép — TRỪ khi đầu hộp đã có nút Folio (`opts.folioInHeader`; dev 2026-12-24, S9: không hai lối vào cùng một việc).
  * Vòng 7 (dev): nút chính chọn THEO ĐIỀU KIỆN — nút chính bị chặn (`block(op)` ≠ null, vd Check-in khi chưa có khách) ⇒ nó vẫn HIỆN nhưng khoá (tooltip = lý do) ngay sau
  * nút chính, và thao tác gỡ chặn (`fix`, vd «Khách mới») lên làm nút chính; không có thao tác gỡ ⇒ [AI-PROPOSED] KHÔNG tô đặc nút nào (nút đặc làm việc khác sẽ dẫn sai).
  */
-export function roomActionPlan(room: { status: number; roomId?: number | null }, can: (op: RoomOp) => boolean, block: (op: RoomOp) => RoomOpBlock | null = () => null): RoomActionPlan {
+export function roomActionPlan(room: { status: number; roomId?: number | null }, can: (op: RoomOp) => boolean, block: (op: RoomOp) => RoomOpBlock | null = () => null, opts: { folioInHeader?: boolean } = {}): RoomActionPlan {
   let primary: RoomOp | null;
   let secondary: RoomOp[];
   let menu: RoomOp[];
@@ -318,7 +318,7 @@ export function roomActionPlan(room: { status: number; roomId?: number | null },
     main = fix;
   }
   const rest = menu.filter((op) => can(op) && op !== main);
-  if (can('folio')) rest.push('folio');
+  if (can('folio') && !opts.folioInHeader) rest.push('folio');
   return { primary: main, secondary: sec.slice(0, 2), menu: [...sec.slice(2), ...rest], disabled };
 }
 
@@ -346,7 +346,7 @@ export function panelButtonWidth(label: string): number { return 46 + 7 * [...la
 
 /**
  * Giữ nút phụ vừa MỘT hàng với nút chính (≤ 2 nút phụ, khe 8 px); nút không vừa ⇒ vào đầu menu ⋮ (thao tác bị khoá luôn giữ ngoài — đứng ngay sau nút chính).
- * `labelOf(op)` = nhãn đã dịch.
+ * `labelOf(op)` = nhãn đã dịch. Dev 2026-12-24 (S9): menu ⋮ chỉ còn MỘT mục ⇒ lên thành nút thẳng khi còn chỗ trong hàng (không vừa ⇒ màn vẽ nút chỉ icon + tooltip, không ⋮ một mục).
  */
 export function fitPanelActions(plan: RoomActionPlan, labelOf: (op: RoomOp) => string, budget: number = PANEL_ACTION_BUDGET): RoomActionPlan {
   let used = plan.primary ? panelButtonWidth(labelOf(plan.primary)) : 0;
@@ -356,7 +356,12 @@ export function fitPanelActions(plan: RoomActionPlan, labelOf: (op: RoomOp) => s
     const width = panelButtonWidth(labelOf(op)) + (used > 0 ? 8 : 0);
     if (plan.disabled[op] !== undefined || (spill.length === 0 && shown.length < 2 && used + width <= budget)) { shown.push(op); used += width; } else spill.push(op);
   }
-  return { ...plan, secondary: shown, menu: [...spill, ...plan.menu] };
+  const menu = [...spill, ...plan.menu];
+  if (menu.length === 1) {
+    const width = panelButtonWidth(labelOf(menu[0])) + (used > 0 ? 8 : 0);
+    if (used + width <= budget) return { ...plan, secondary: [...shown, menu[0]], menu: [] };
+  }
+  return { ...plan, secondary: shown, menu };
 }
 
 /**
@@ -775,10 +780,43 @@ function infoText(value: string | null | undefined): string | null {
   return text === '' ? null : text;
 }
 
-/** Tên người dùng từ đối tượng người dùng của lõi (`displayName`); thiếu tên ⇒ khoá i18n `reservation.label.user` theo Id (KHÔNG «#id» cứng — mục 9); không Id ⇒ null («—»). */
-export function userText(user: unknown, id: number | null | undefined, t: InfoText['t']): string | null {
-  const name = infoText((user as { displayName?: string | null } | null | undefined)?.displayName);
-  return name ?? (id ? t('reservation.label.user', { id }) : null);
+/** Tên người dùng từ đối tượng người dùng của lõi (`displayName`); thiếu tên ⇒ null («—»). Dev 2026-12-24 (S1): KHÔNG hiện Id nội bộ («Người dùng #7») lên chữ chính. */
+export function userText(user: unknown): string | null {
+  return infoText((user as { displayName?: string | null } | null | undefined)?.displayName);
+}
+
+/**
+ * Số thứ tự (từ 1) của phòng-đơn trong đơn = vị trí theo Id tăng dần trong các phòng-đơn màn đã biết; không có trong danh sách ⇒ null.
+ * Dev 2026-12-24 (S1): dùng thay Id nội bộ khi phòng chưa xếp.
+ * @param ids Id các phòng-đơn của đơn đã biết
+ * @param id Id phòng-đơn cần đánh số
+ */
+export function roomOrdinal(ids: Iterable<number>, id: number | string): number | null {
+  const sorted = [...new Set(ids)].sort((a, b) => a - b);
+  const at = sorted.indexOf(Number(id));
+  return at < 0 ? null : at + 1;
+}
+
+/**
+ * Nhãn phòng-đơn CHƯA xếp phòng «Chưa xếp · Deluxe · 2» (khoá `reservation.label.roomRef`); thiếu tên loại / số thứ tự ⇒ «—». Dev 2026-12-24 (S1): hết «#1024».
+ * @param t hàm dịch
+ * @param typeName tên loại phòng
+ * @param ordinal số thứ tự trong đơn (xem {@link roomOrdinal})
+ */
+export function unassignedRoomText(t: InfoText['t'], typeName: string | null | undefined, ordinal: number | null | undefined): string {
+  return t('reservation.label.roomRef', { type: infoText(typeName) ?? '—', no: ordinal ?? '—' });
+}
+
+/**
+ * Ô «Phòng» của bảng thay đổi giá (hộp «Lưu giá»): phòng ĐÃ xếp ⇒ «P.301 · Deluxe» (mã phòng + tên loại); phòng CHƯA xếp ⇒ chỉ nhãn «Chưa xếp · Deluxe · 2» — nhãn này ĐÃ mang tên loại
+ * nên KHÔNG ghép lần nữa (dev 2026-12-24, R12-A: «Chưa xếp · Deluxe · 2 · Deluxe» là lặp).
+ * @param label nhãn phòng đã dựng (mã phòng hoặc nhãn chưa xếp — xem {@link unassignedRoomText})
+ * @param assigned phòng-đơn đã có mã phòng
+ * @param typeName tên loại phòng của phòng-đơn (thiếu / trống ⇒ không ghép)
+ */
+export function priceRoomCell(label: string, assigned: boolean, typeName: string | null | undefined): string {
+  const type = infoText(typeName);
+  return assigned && type ? `${label} · ${type}` : label;
 }
 
 /**
@@ -826,9 +864,9 @@ export function infoLines(d: InfoSource, counts: InfoCounts | null | undefined, 
   const audit: InfoLine[] = [
     { header: 'reservation.info.section.audit' },
     { label: 'reservation.createdDate', value: x.stamp(d.createdDate) },
-    { label: 'reservation.createdUser', value: userText(d.createdUserObject, d.createdUser, x.t) },
+    { label: 'reservation.createdUser', value: userText(d.createdUserObject) },
     { label: 'reservation.info.updatedDate', value: edited ? x.stamp(d.updatedDate) : null },
-    { label: 'reservation.info.updatedUser', value: edited ? userText(d.updatedUserObject, d.updatedUser, x.t) : null },
+    { label: 'reservation.info.updatedUser', value: edited ? userText(d.updatedUserObject) : null },
   ];
   return [...order, ...orderer, ...audit, { label: 'reservation.note', value: infoText(d.note) }];
 }
@@ -1050,7 +1088,7 @@ export function roomTypeFindSource(countTypes: readonly { id: number; name?: str
  * (ô lọc lõi đòi `items` trả cùng một mảng tới khi danh sách đổi). Tác dụng phụ: không.
  * @param rooms phòng-đơn đã nạp (`roomTypeId` + `roomTypeName`)
  * @param prev danh mục lần trước
- * @param fallbackName #116 (N2): tên dự phòng khi loại không có tên (khoá i18n `reservation.label.roomTypeRef` — không chuỗi cứng)
+ * @param fallbackName #116 (N2): tên dự phòng khi loại không có tên (màn truyền «—» — dev 2026-12-24, S1: không «Loại phòng #id»; không chuỗi cứng)
  */
 export function roomTypeFindItems(rooms: Iterable<{ roomTypeId?: number | null; roomTypeName?: string | null }>, prev: readonly { id: number; name: string }[], fallbackName: (id: number) => string): { id: number; name: string }[] {
   const byId = new Map<number, string>();

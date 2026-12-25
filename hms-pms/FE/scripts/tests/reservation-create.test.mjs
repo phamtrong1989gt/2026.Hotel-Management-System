@@ -214,11 +214,11 @@ test('Lệnh tạo đơn mang PartnerGroupId = nguồn khách đã chọn (trố
 });
 
 test('Thứ tự Tab = thứ tự mắt đọc (#120): cột trái từ trên xuống (Thời gian lưu trú → Đối tác và nguồn đặt → Chọn phòng: công tắc + ô phụ thuộc → bảng → Ghi chú) rồi cột phải (Người đặt → Đặt cọc)', () => {
-  assert.deepEqual([...u.CREATE_FIELD_ORDER], ['rentalType', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours', 'partnerGroupId', 'partnerId', 'bookingStatusId', 'onlineCode', 'bookingName', 'holdUntil', 'count', 'note', 'ordererFullName', 'ordererPhone', 'ordererEmail', 'paymentId', 'depositAmount', 'depositServiceId', 'depositPaymentRef']);   // #120: «Tên đặt phòng» / «Giữ phòng đến» ở đầu khối Chọn phòng (trước bảng); vòng 7: Đặt cọc cuối cột phải
+  assert.deepEqual([...u.CREATE_FIELD_ORDER], ['rentalHour', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours', 'partnerGroupId', 'partnerId', 'bookingStatusId', 'onlineCode', 'bookingName', 'holdUntil', 'count', 'note', 'ordererFullName', 'ordererPhone', 'ordererEmail', 'paymentId', 'depositAmount', 'depositServiceId', 'depositPaymentRef']);   // #120: «Tên đặt phòng» / «Giữ phòng đến» ở đầu khối Chọn phòng (trước bảng); vòng 7: Đặt cọc cuối cột phải
   const at = (f) => u.CREATE_FIELD_ORDER.indexOf(f);
-  assert.ok(at('rentalType') === 0, 'nhập đầu tiên: theo ngày hay giờ');
+  assert.ok(at('rentalHour') === 0, 'nhập đầu tiên: công tắc «Thuê theo giờ» (D10, dev 2026-12-24)');
   assert.ok(at('partnerGroupId') < at('holdUntil') && at('holdUntil') < at('count') && at('count') < at('note') && at('note') < at('ordererFullName'), 'Đối tác → Chọn phòng → Ghi chú (cột trái) → Người đặt (cột phải)');
-  assert.equal(u.CREATE_FIRST_FIELD, 'rentalType', 'UI-06-02-12');
+  assert.equal(u.CREATE_FIRST_FIELD, 'rentalHour', 'UI-06-02-12');
   assert.deepEqual(u.errorFocus('payment', 0), { section: 'orderer', field: 'paymentId' });
   assert.deepEqual(u.errorFocus('partnerGroup', 0), { section: 'source', field: 'partnerGroupId' });
   assert.deepEqual(u.errorFocus('lines', 0), { section: 'rooms', field: 'count' }, 'chưa chọn phòng ⇒ ô Số phòng đầu bảng');
@@ -232,14 +232,22 @@ test('Thứ tự Tab = thứ tự mắt đọc (#120): cột trái từ trên xu
   assert.deepEqual(u.errorFocus(null, 0), { section: null, field: null });
 });
 
-test('Enter ⇒ «Đặt phòng» chỉ ở ô nhập một dòng VÀ khi hợp lệ (ô ghi chú / nút / ô chọn giữ nghĩa riêng)', () => {
-  assert.equal(u.enterSaves('INPUT', true), true);
-  assert.equal(u.enterSaves('input', true), true);
-  assert.equal(u.enterSaves('INPUT', false), false, 'còn lỗi ⇒ không gửi');
-  assert.equal(u.enterSaves('TEXTAREA', true), false);
-  assert.equal(u.enterSaves('BUTTON', true), false);
-  assert.equal(u.enterSaves('MAT-SELECT', true), false);
-  assert.equal(u.enterSaves(undefined, true), false);
+test('Enter ⇒ «Đặt phòng» chỉ ở ô CHỮ một dòng (Họ tên · Điện thoại · Email · ghi chú ngắn…) VÀ khi hợp lệ; KHÔNG ở ô số / bước tăng giảm, ô ngày, ô tìm (D3, dev 2026-12-24)', () => {
+  for (const field of ['ordererFullName', 'ordererPhone', 'ordererEmail', 'note', 'bookingName', 'onlineCode', 'depositPaymentRef']) {
+    assert.equal(u.enterSaves('INPUT', true, field), true, `${field}: ô chữ một dòng ⇒ Enter lưu`);
+    assert.equal(u.enterSaves('input', true, field), true, `${field}: chữ thường cũng được`);
+    assert.equal(u.enterSaves('INPUT', false, field), false, `${field}: còn lỗi ⇒ không gửi`);
+  }
+  for (const field of ['count', 'guests', 'stayHours', 'depositAmount', 'stayFrom', 'stayTo', 'timeIn', 'timeOut', 'holdUntil', 'partnerGroupId', 'partnerId', 'rentalHour', 'paymentId']) {
+    assert.equal(u.enterSaves('INPUT', true, field), false, `${field}: ô số / ngày / giờ / tìm / chọn ⇒ Enter KHÔNG lưu`);
+  }
+  assert.equal(u.enterSaves('INPUT', true), false, 'không biết ô nào ⇒ không lưu');
+  assert.equal(u.enterSaves('INPUT', true, null), false);
+  assert.equal(u.enterSaves('TEXTAREA', true, 'note'), false);
+  assert.equal(u.enterSaves('BUTTON', true, 'ordererFullName'), false);
+  assert.equal(u.enterSaves('MAT-SELECT', true, 'note'), false);
+  assert.equal(u.enterSaves(undefined, true, 'note'), false);
+  assert.deepEqual([...u.ENTER_SAVE_FIELDS].sort(), ['bookingName', 'depositPaymentRef', 'note', 'onlineCode', 'ordererEmail', 'ordererFullName', 'ordererPhone'].sort(), 'đúng bảy ô chữ — không ô số / ngày / tìm');
 });
 
 test('Một ô tìm người đặt theo tên HOẶC điện thoại: SĐT ≥ 4 chữ số ưu tiên; tên ≥ 2 ký tự; đã gắn hồ sơ ⇒ thôi tìm; không đủ ⇒ không gọi (chữ đã gõ giữ làm người đặt mới)', () => {

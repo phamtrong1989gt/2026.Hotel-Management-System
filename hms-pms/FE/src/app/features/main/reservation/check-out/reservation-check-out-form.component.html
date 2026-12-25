@@ -45,7 +45,7 @@
                   <span class="g-status g-status--sm" [class.g-status--success]="eligible" [class.g-status--error]="!eligible"><mat-icon aria-hidden="true">{{ eligible ? 'check_circle' : 'error' }}</mat-icon>{{ (eligible ? 'reservation.checkOut.eligible' : 'reservation.checkOut.notEligible') | translate }}</span>
                 </div>
                 @if (bills.length > 0) {
-                  <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" caption="reservation.checkOut.moneyGroup" dense fixed>
+                  <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" [trackBy]="trackBill" caption="reservation.checkOut.moneyGroup" dense fixed>
                     <ng-template gSimpleCell="folioName" let-row>
                       <span>{{ row.folioName }}</span>
                       @if (row.hasDeposit) { <span class="g-status g-status--sm g-status--info"><mat-icon aria-hidden="true">info</mat-icon>{{ 'reservation.dlg.deposit' | translate }}</span> }

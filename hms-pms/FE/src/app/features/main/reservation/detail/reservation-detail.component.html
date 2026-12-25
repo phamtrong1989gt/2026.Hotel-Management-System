@@ -34,7 +34,14 @@
         <g-button type="outlined" color="neutral" size="sm" shape="pill" [icon]="a.icon ?? ''" [disabled]="a.disabled ?? false" [loading]="a.loading ?? false" (click)="a.click()">{{ a.label }}</g-button>
       }
     }
-    @if (headerMenuCount > 0) {
+    @if (headerMenuCount === 1) {
+      <!-- dev 2026-12-24 (S9): menu ⋮ chỉ một mục ⇒ nút thẳng -->
+      @for (a of headerActions; track a.icon) {
+        @if (a.out === false && a.show !== false) {
+          <g-button type="outlined" color="neutral" size="sm" shape="pill" [icon]="a.icon ?? ''" [disabled]="a.disabled ?? false" [loading]="a.loading ?? false" (click)="a.click()">{{ a.label }}</g-button>
+        }
+      }
+    } @else if (headerMenuCount > 1) {
       <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="more_vert" iconOnly [ariaLabel]="'reservation.header.more' | translate"
         [matTooltip]="'reservation.header.more' | translate" [matMenuTriggerFor]="rvHeaderMenu" />
       <mat-menu #rvHeaderMenu="matMenu" xPosition="before" class="g-action-menu">
@@ -301,6 +308,7 @@
                           } @else {
                             <span class="g-text--muted">{{ 'reservation.price.noDrafts' | translate }}</span>
                           }
+                          <!-- VALIDATE-OK: «khách sạn đã đổi» là lỗi CẢ hộp (không thuộc ô nào); «ô giá sai» là dòng TỔNG ở thanh lưu — từng ô giá của lưới Sửa giá là ô tự vẽ trong bảng (không phải control của lõi, đã tô đỏ từng ô qua badCells), nên không có chỗ đặt lỗi dưới ô (dev 2026-12-24, S11) -->
                           @if (hotelChanged) { <span class="g-text--error" role="alert">{{ 'reservation.price.hotelChanged' | translate }}</span> }
                           @if (badCells.size > 0) { <span class="g-text--error" role="alert">{{ 'reservation.price.badCells' | translate: { n: badCells.size } }}</span> }
                         </span>
@@ -403,7 +411,12 @@
                                 <g-button type="outlined" size="sm" [icon]="opIcon(op)" [loading]="opBusy(op)" (click)="runRoomOp(op, room)">{{ opLabel(op, room) }}</g-button>
                               }
                             }
-                            @if (plan.menu.length) {
+                            @if (plan.menu.length === 1) {
+                              <!-- dev 2026-12-24 (S9): menu ⋮ chỉ một mục ⇒ nút thẳng (không vừa hàng chữ ⇒ chỉ icon + tooltip) -->
+                              @for (op of plan.menu; track op) {
+                                <g-button type="outlined" size="sm" iconOnly [icon]="opIcon(op)" [loading]="opBusy(op)" [matTooltip]="opLabel(op, room)" [ariaLabel]="opLabel(op, room)" (click)="runRoomOp(op, room)" />
+                              }
+                            } @else if (plan.menu.length) {
                               <g-row-actions [forceMenu]="true" [menuTooltip]="'reservation.panel.more' | translate">
                                 @for (op of plan.menu; track op) {
                                   <button mat-menu-item row-menu type="button" [ngClass]="opDanger(op) ? 'g-text--error' : ''" (click)="runRoomOp(op, room)"><mat-icon>{{ opIcon(op) }}</mat-icon><span>{{ opLabel(op, room) }}</span></button>
@@ -424,7 +437,7 @@
                         @if (movesFailed) {
                           <g-button class="pms-title-action" type="text" size="sm" icon="refresh" [matTooltip]="'reservation.panel.movesFailed' | translate" [ariaLabel]="('reservation.panel.movesFailed' | translate) + ' — ' + ('reservation.retry' | translate)" (click)="loadMoves(room)">{{ 'reservation.retry' | translate }}</g-button>
                         } @else if (lastMove; as m) {
-                          @let full = 'reservation.panel.moved' | translate: { n: moves?.length, at: (m.movedDate | date: 'dd/MM/yyyy HH:mm'), from: m.fromRoomCode ?? m.fromRoomId, to: m.toRoomCode ?? m.toRoomId };
+                          @let full = 'reservation.panel.moved' | translate: { n: moves?.length, at: (m.movedDate | date: 'dd/MM/yyyy HH:mm'), from: m.fromRoomCode ?? '—', to: m.toRoomCode ?? '—' };
                           <g-button class="pms-title-action" type="text" size="sm" icon="swap_horiz" [matTooltip]="full" [ariaLabel]="full + ' — ' + ('reservation.panel.viewHistory' | translate)" (click)="openRoomHistory()">{{ 'reservation.panel.movedShort' | translate: { n: moves?.length } }}</g-button>
                         }
                       </div>

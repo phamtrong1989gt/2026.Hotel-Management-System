@@ -77,6 +77,8 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   consent = new Set<number>();
   /** Dải ngữ cảnh ở đầu hộp: Phòng (mã đơn · khách) · Lưu trú. */
   band: BandCell[] = [];
+  /** `[trackBy]` bảng khách (có ô tick nhận thông báo) — theo Id dòng khách của phòng-đơn (dev 2026-12-24, S4). */
+  readonly trackGuest = (_: number, row: ReservationGuestDTO): number => row.id;
   /** Cột bảng khách: Họ tên (còn lại) · Giấy tờ 124 · Nhận thông báo 128 (cột cố định — Y4). */
   readonly guestColumns: SimpleTableColumn<ReservationGuestDTO>[] = [
     { key: 'fullName', label: 'reservation.fullName', ellipsis: true },
@@ -233,7 +235,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     if (!v) return '';
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
     const std = this.precheck?.checkInTimeStandard ?? '';
-    if (v.tone !== 'early') return t(`reservation.checkIn.vs.${v.tone}`, { std });
+    if (v.tone !== 'early') return t('reservation.checkIn.vs.normal', { std });   // vsStandard(…, 'in') chỉ trả early | normal — khoá `vs.late` trùng nội dung đã bỏ (dev 2026-12-24, S11)
     const grace = this.precheck?.minutesBlock ?? 0;
     const key = this.data.room.rentalType === 0 && v.minutes <= grace ? 'vsEarlyGrace' : 'vsEarly';
     return t(`reservation.surcharge.${key}`, { d: durationText(v.minutes, t), std, grace });

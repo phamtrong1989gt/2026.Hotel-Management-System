@@ -1,0 +1,9 @@
+:host { --rv-w-room: 220px; }
+/* Nhãn nổi của ô viền (outline) nhô lên trên viền ô — tab cuộn trong .rv-scroll (overflow) nên chừa đệm trên kẻo nhãn «Phòng» bị cắt (ảnh chụp kiểm 2026-12-04). */
+.rv-hfilter { padding-block-start: var(--g-space-2); }
+.rv-hroom { width: var(--rv-w-room); }
+/* Khung bảng tự bọc (bảng [framed]=false): .g-table-wrap của lõi rộng 100% + viền 1px theo content-box ⇒ tràn 2px, hiện thanh cuộn ngang ở .rv-scroll. */
+.rv-hwrap { box-sizing: border-box; }
+.rv-hspacer { flex: 1 1 auto; }
+.rv-hwhat { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
+.rv-hwhat__title { flex-wrap: nowrap; }

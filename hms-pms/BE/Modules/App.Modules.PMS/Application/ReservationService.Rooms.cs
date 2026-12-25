@@ -41,7 +41,8 @@ public partial class ReservationService
         {
             if (ReservationEditRules.CheckReason(model.ManualPriceReason, true, out manualReason) is { } reasonError)
                 return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeReasonRequired, reasonError);
-            if (model.ManualPrice is not { } manual || manual < 0 || manual > ReservationRules.MaxPrice)
+            // DC-11 / R-06-02-13: giá nhập tay NGUYÊN ĐỒNG 0..MaxPrice — cùng hàm kiểm với Tạo đơn / lưới giá (ReservationPriceGridRules.PriceValid); lẻ đồng ⇒ lỗi ở ô Giá, không để vỡ CK_ReservationRoom(Price)_Price.
+            if (model.ManualPrice is not { } manual || !ReservationPriceGridRules.PriceValid(manual))
                 return StopAt<ReservationRoomSaveResultDTO>(nameof(model.ManualPrice), ReservationRules.MsgManualPrice);
         }
 

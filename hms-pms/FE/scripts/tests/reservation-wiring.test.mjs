@@ -7,7 +7,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 
@@ -179,10 +180,11 @@ test('Route `reservation` + quyền khớp script sso-095 (đợt 1) ∪ sso-101
   assert.deepEqual(roles, [...actions].sort());
 });
 
-test('KHÔNG hoàn tác theo lô / UndoNoShow riêng, không bộ chạy lô của lõi (lô đợt 4 qua BatchRun của BE — A-137), không mục hoãn đợt 2; không SCSS riêng', () => {
+test('KHÔNG hoàn tác theo lô / UndoNoShow riêng, không bộ chạy lô của lõi (lô đợt 4 qua BatchRun của BE — A-137), không mục hoãn đợt 2; không thêm SCSS', () => {
   const all = files().map((f) => code(readFileSync(f, 'utf8'))).join('\n');
   for (const word of ['UndoNoShow', 'BatchActionExecutor', 'selectionEnabled', 'ChangeRentalType', 'EditActualCheckIn']) assert.ok(!all.includes(word), `không có ${word}`);
-  assert.equal(walk(DIR).filter((f) => /\.s?css$/.test(f)).length, 0, 'không SCSS riêng');
+  // Dev 2026-12-20: không viết style trong .ts — chỉ ba tệp .scss chuyển ra từ hộp chi tiết đơn, không thêm chỗ khác.
+  assert.deepEqual(walk(DIR).filter((f) => /\.s?css$/.test(f)).map((f) => f.slice(DIR.length + 1).replace(/\\/g, '/')).sort(), ['detail/reservation-detail.component.scss', 'detail/reservation-history-tab.component.scss', 'detail/reservation-transactions-tab.component.scss'], 'không thêm SCSS ngoài ba tệp đã chuyển');
 });
 
 test('i18n vi / en cùng khoá và đủ khoá dùng trong mẫu / mã', () => {
@@ -247,7 +249,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   }
   // Thiết kế lại 2026-12-03 (decisions #73): khung / số giờ / kiểu thuê / đối tác ⇒ MỘT luồng tải lại (debounce + switchMap — gộp, huỷ lượt cũ); bảng loại phòng nghe số phòng / người từng dòng.
   const ts = code(raw(DIR, 'create', 'reservation-create-form.component.ts'));
-  assert.match(ts, /watchControls\(this\.form, \{ stayFrom: \(\) => this\.onStayFromChanged\(\), stayTo: \(\) => \{ this\.form\.get\('stayTo'\)\?\.updateValueAndValidity\(\{ emitEvent: false \}\); stay\(\); \}, timeIn: stay, timeOut: stay, stayHours: stay, rentalType: \(\) => this\.onRentalChanged\(\), partnerGroupId: \(\) => \{ this\.onGroupChanged\(\); stay\(\); \} \}\)/, 'đổi khung / số giờ / NHÓM ĐỐI TÁC ⇒ tải lại tồn + giá; kiểu thuê qua allowedRental; đổi Ngày nhận ⇒ đẩy Ngày trả; đổi nhóm ⇒ lọc lại ô Đối tác');
+  assert.match(ts, /watchControls\(this\.form, \{ stayFrom: \(\) => this\.onStayFromChanged\(\), stayTo: \(\) => \{ this\.form\.get\('stayTo'\)\?\.updateValueAndValidity\(\{ emitEvent: false \}\); stay\(\); \}, timeIn: stay, timeOut: stay, stayHours: stay, rentalHour: \(\) => this\.onRentalHourToggled\(\), rentalType: \(\) => this\.onRentalChanged\(\), partnerGroupId: \(\) => \{ this\.onGroupChanged\(\); stay\(\); \} \}\)/, 'đổi khung / số giờ / NHÓM ĐỐI TÁC ⇒ tải lại tồn + giá; kiểu thuê qua allowedRental; đổi Ngày nhận ⇒ đẩy Ngày trả; đổi nhóm ⇒ lọc lại ô Đối tác');
   // Dòng 26 (dev 2026-12-03, R-06-02-6): Ngày nhận ≥ ngày hệ thống (minDate + lỗi đỏ trên ô); thuê ngày: đổi Ngày nhận ≥ Ngày trả ⇒ Ngày trả tự = nhận + 1; Ngày trả ≤ nhận ⇒ lỗi đỏ trên ô Ngày trả.
   assert.match(ts, /stayFrom: \[null, \[Validators\.required, \(ctl: AbstractControl\) => this\.checkInPastError\(ctl\.value\)\]\], stayTo: \[null, \(ctl: AbstractControl\) => this\.checkOutOrderError\(ctl\.value\)\]/, 'kiểm ngày trên CHÍNH ô');
   assert.match(ts, /private onStayFromChanged\(\): void \{\s*const v = this\.form\.getRawValue\(\);\s*if \(this\.rentalType === RENTAL\.Day\) \{\s*const next = pushCheckOut\(v\.stayFrom, v\.stayTo\);\s*if \(next\) this\.form\.get\('stayTo'\)\?\.setValue\(stampToDate\(next \+ 'T00:00'\), \{ emitEvent: false \}\);/, 'đổi Ngày nhận ⇒ đẩy Ngày trả');
@@ -265,7 +267,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   // 2026-12-05 (UL31 — Validate = CHỈ lõi): mở hộp KHÔNG tự đặt con trỏ (ô focus sẵn ⇒ bấm ra ngoài là «đã chạm» ⇒ đỏ khi chưa gõ); Lưu còn lỗi ⇒ lõi nhảy tới ô lỗi đầu theo DOM
   assert.ok(!/CREATE_FIRST_FIELD/.test(ts), 'mở hộp KHÔNG tự đặt con trỏ');
   assert.match(ts, /\{ await this\.revealFieldErrors\(\); return false; \}/, 'Lưu còn lỗi ⇒ con trỏ vào ô lỗi đầu (focusFirstInvalid của lõi)');
-  assert.match(ts, /if \(!enterSaves\(target\?\.tagName, !this\.hotelChanged && !this\.busy && !this\.loading\)\) return;[^\n]*\s*event\.preventDefault\(\);\s*void this\.save\(false\);/, 'Enter ⇒ Đặt phòng & đóng khi hợp lệ');
+  assert.match(ts, /const field = target\?\.closest\?\.\('\[data-field\]'\)\?\.getAttribute\('data-field'\) \?\? null;\s*if \(!enterSaves\(target\?\.tagName, !this\.hotelChanged && !this\.busy && !this\.loading, field\)\) return;[^\n]*\s*event\.preventDefault\(\);\s*void this\.save\(false\);/, 'Enter ⇒ Đặt phòng & đóng khi hợp lệ, CHỈ ở ô chữ một dòng (D3, dev 2026-12-24)');
   assert.match(ts, /this\.customerSearch\$\.next\(customerKey\(v\.ordererFullName, v\.ordererPhone, v\.ordererCustomerId\)\)/, 'ô Họ tên / Điện thoại cũng tìm hồ sơ khách');
   assert.ok(!/this\.form\.get\('partnerGroupId'\)\?\.setValue\(/.test(ts), 'chọn đối tác KHÔNG còn tự đặt nhóm (dev chốt 2026-12-03, thay R-06-02-5)');
   assert.match(ts, /private onGroupChanged\(\): void \{\s*const groupId = this\.form\.get\('partnerGroupId'\)\?\.value;\s*this\.setPartnerSource\(groupId\);\s*const control = this\.form\.get\('partnerId'\);\s*if \(control\?\.value !== null && partnerAfterGroupChange\(control\?\.value, this\.partnerGroup\?\.id, groupId\) === null\) \{\s*control\?\.setValue\(null, \{ emitEvent: false \}\);/, 'đổi nhóm ⇒ đối tác không thuộc nhóm mới bị xoá (không markAsTouched)');
@@ -300,7 +302,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   const noteStart = tableHtml.indexOf('data-section="note"');
   assert.ok(noteStart > 0 && !/<h3/.test(tableHtml.slice(noteStart, tableHtml.indexOf('</section>', noteStart))) && !/reservation\.create\.step\.more/.test(tableHtml), 'thẻ Ghi chú không tiêu đề; không còn «Tùy chọn thêm»');
   assert.ok(!/<span class="g-badge g-badge--primary">\d<\/span>/.test(tableHtml), 'không còn huy hiệu số khối');
-  assert.match(tableHtml, /data-section="stay">\s*<div class="g-fg__head">\s*<div class="g-cluster g-cluster--between">\s*<span class="g-cluster">\s*<h3 [\s\S]*?<\/h3>\s*<span class="g-badge g-badge--primary" role="status">[\s\S]*?<\/span>\s*<\/span>\s*<ct-field data-field="rentalType" type="choice"/, 'đầu khối 1: tiêu đề + «n đêm» / «Trả lúc …» CẠNH tên; Theo ngày / Theo giờ bên phải');
+  assert.match(tableHtml, /data-section="stay">\s*<div class="g-fg__head">\s*<div class="g-cluster g-cluster--between">\s*<span class="g-cluster">\s*<h3 [\s\S]*?<\/h3>\s*<span class="g-badge g-badge--primary" role="status">[\s\S]*?<\/span>\s*<\/span>\s*(?:<!--[\s\S]*?-->\s*)?<div class="ct-toggle-field"><ct-field data-field="rentalHour" type="toggle"/, 'đầu khối 1: tiêu đề + «n đêm» / «Trả lúc …» CẠNH tên; công tắc «Thuê theo giờ» bên phải (D10, dev 2026-12-24)');
   // Thời gian lưu trú MỘT hàng bốn ô (#120): Ngày nhận · Giờ nhận · Ngày trả · Giờ trả; thuê giờ: Ngày nhận · Giờ nhận · Số giờ (hai ô đầu không nhảy). Cùng khuôn cột với hàng đối tác.
   assert.match(tableHtml, /<div class="g-form-row g-form-row--4 pms-grid-quad">\s*<ct-field data-field="stayFrom" type="date" [^>]*\/>\s*<ct-field data-field="timeIn" type="time"[^>]*\/>\s*@if \(rentalType !== RENTAL\.Hour\) \{\s*<ct-field data-field="stayTo" type="date" [^>]*\/>\s*<ct-field data-field="timeOut" type="time"[^>]*\/>\s*\} @else \{\s*<ct-field data-field="stayHours"[^>]*\/>\s*\}\s*<\/div>/, 'MỘT hàng bốn ô ngày + giờ');
   assert.ok(!/g-pair|pms-pair-chip/.test(tableHtml), 'không còn lưới cặp «ô | chip | ô»');
@@ -308,7 +310,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.match(ts, /if \(first && target\?\.field && placeServerFieldError\(this\.form, target\.field, /, 'vòng 9: lưới an toàn — luật máy chủ còn báo lỗi thuộc ô ⇒ đặt lên ĐÚNG ô (không hộp)');
   assert.match(ts, /return composeStay\(this\.rentalType, \{ from: v\.stayFrom, to: v\.stayTo, timeIn: v\.timeIn, timeOut: v\.timeOut, hours: v\.stayHours \}\);/, 'ghép thành checkInTime / checkOutTime (lệnh không đổi)');
   // Đầu khối: ct-field CÙNG HÀNG tiêu đề nhờ luật lõi «.g-fg__head .g-cluster ct-field { width: auto }» (_form-groups.scss).
-  assert.match(tableHtml, /data-section="stay">\s*<div class="g-fg__head">\s*<div class="g-cluster g-cluster--between">\s*<span class="g-cluster">\s*<h3 [\s\S]*?<ct-field data-field="rentalType" type="choice"/, 'Theo ngày / Theo giờ cùng hàng tiêu đề');
+  assert.match(tableHtml, /data-section="stay">\s*<div class="g-fg__head">\s*<div class="g-cluster g-cluster--between">\s*<span class="g-cluster">\s*<h3 [\s\S]*?<ct-field data-field="rentalHour" type="toggle"/, 'công tắc «Thuê theo giờ» cùng hàng tiêu đề');
   assert.match(tableHtml, /data-section="rooms">\s*<div class="g-fg__head">\s*<div class="g-cluster g-cluster--between">/, 'đầu khối 2 cùng khuôn');
   // Dòng 18: tiêu đề cột giá ngắn. Dev chốt 2026-12-04 (review #13 / #14): đầu khối Chọn phòng CHỈ «Còn trống N phòng» + ⟳ — bỏ «Bảng giá …» lặp và khoảng ngày lặp.
   assert.match(ts, /\{ key: 'price', label: priceLabel, type: 'number',/, 'tiêu đề cột giá không kèm tên nhóm (không cắt)');
@@ -417,7 +419,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.match(ts, /lines: rowsToDraftLines\(this\.rowStates\(\), /, 'dòng lệnh = gộp bảng (rowsToDraftLines)');
   assert.match(ts, /if \(!\(await this\.validateAll\(\)\)\) return;/, 'Lưu khi còn lỗi ⇒ hiện MỌI lỗi trên ô, không gửi');
   const html = code(raw(DIR, 'create', 'reservation-create-form.component.html'));
-  assert.match(html, /<ct-field data-field="rentalType" type="choice" \[options\]="controlOptions\.rentalType"/, 'kiểu thuê = nút gạt hai lựa chọn');
+  assert.match(html, /<ct-field data-field="rentalHour" type="toggle" \[options\]="controlOptions\.rentalHour"/, 'kiểu thuê = công tắc «Thuê theo giờ» (D10, dev 2026-12-24 — thay nhóm nút hai lựa chọn)');
   // Dòng 27: khối tùy chọn theo khuôn lõi form-toggle-field — công tắc bọc div.ct-toggle-field (thẳng hàng ô nhập); «Giữ phòng đến» CHỈ hiện khi bật Tạm giữ (#83 — decisions #106 mục 3).
   // #120 (2026-12-09): ba công tắc ba cột ở đầu khối Chọn phòng, ô phụ thuộc đứng NGAY DƯỚI công tắc của nó (công tắc không xê dịch; DOM = thứ tự Tab).
   assert.match(html, /<div class="g-grid-3" data-row="options" \[class\.g-mb-2\]="holdShown">\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.isBreakfast" \/><\/div>\s*<div class="g-stack g-stack--sm g-min-w-0">\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.isVisitors" \/><\/div>\s*@if \(bookingNameShown\) \{\s*<ct-field data-field="bookingName" \[options\]="controlOptions\.bookingName"[^>]*\/>\s*\}\s*<\/div>\s*<div class="g-stack g-stack--sm g-min-w-0">\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.isHold" \/><\/div>\s*@if \(holdShown\) \{ <ct-field data-field="holdUntil" type="datetime"[^>]*\/> \}\s*<\/div>\s*<\/div>/, 'công tắc: Có bữa sáng · Khách đoàn (+ Tên đặt phòng) · Tạm giữ phòng (+ Giữ phòng đến, CHỈ khi bật — #83, decisions #106 mục 3)');
@@ -434,7 +436,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.equal([...html.matchAll(/<div class="ct-toggle-field[^"]*"><ct-field type="toggle"/g)].length, toggles, 'mọi công tắc bọc ct-toggle-field');
   assert.match(html, /<ct-select-for-api data-field="partnerGroupId" #groupPicker \[dataSource\]="groupApiUrl" \[filteredOptions\]="groupInitial\$"/, 'Nhóm đối tác = ô TÌM của lõi, danh sách ban đầu nạp sẵn (review #10)');
   const order = [...html.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]);
-  const wanted = ['rentalType', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours', 'partnerGroupId', 'partnerId', 'bookingStatusId', 'onlineCode', 'bookingName', 'holdUntil', 'count', 'note', 'ordererFullName', 'ordererPhone', 'ordererEmail', 'paymentId', 'depositAmount', 'depositServiceId', 'depositPaymentRef'];   // #120: Tên đặt phòng / Giữ phòng đến ở đầu khối Chọn phòng
+  const wanted = ['rentalHour', 'stayFrom', 'timeIn', 'stayTo', 'timeOut', 'stayHours', 'partnerGroupId', 'partnerId', 'bookingStatusId', 'onlineCode', 'bookingName', 'holdUntil', 'count', 'note', 'ordererFullName', 'ordererPhone', 'ordererEmail', 'paymentId', 'depositAmount', 'depositServiceId', 'depositPaymentRef'];   // #120: Tên đặt phòng / Giữ phòng đến ở đầu khối Chọn phòng
   assert.deepEqual(order.filter((x) => wanted.includes(x)), wanted, 'thứ tự trên màn = thứ tự Tab = CREATE_FIELD_ORDER (bổ sung 2; vòng 7: Đặt cọc cuối cột phải)');
   assert.match(html, /<form [^>]*\(keydown\.enter\)="onEnter\(\$event\)"/);
   assert.match(html, /@for \(c of customerHits; track c\.id\) \{\s*<g-button [^>]*\(click\)="useCustomer\(c\); popover\.close\(\)"/, 'gợi ý hồ sơ khách — chọn ⇒ điền người đặt');

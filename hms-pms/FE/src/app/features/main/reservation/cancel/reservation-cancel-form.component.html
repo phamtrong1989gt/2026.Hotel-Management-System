@@ -47,7 +47,7 @@
               </span>
             </div>
             @if (bills.length > 0) {
-              <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" caption="reservation.cancelRoom.moneyGroup" dense fixed>
+              <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" [trackBy]="trackBill" caption="reservation.cancelRoom.moneyGroup" dense fixed>
                 <ng-template gSimpleCell="folioName" let-row>
                   <span class="g-cluster"><span>{{ row.folioName }}</span>@if (row.hasDeposit) { <span class="g-badge">{{ 'reservation.dlg.deposit' | translate }}</span> }</span>
                 </ng-template>

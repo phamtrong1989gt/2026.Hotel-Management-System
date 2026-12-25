@@ -64,6 +64,8 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
   targets: { id: number; name: string }[] = [];
   /** Phí huỷ đã ghi ở hộp này (chưa huỷ) — hiện dòng xác nhận, khoá nút Ghi lần hai, hỏi M3 khi đóng. */
   feePosted: { amount: number; transactionIds: number[] } | null = null;
+  /** `[trackBy]` bảng bill — theo Folio + trang (dev 2026-12-24, S4). */
+  readonly trackBill = (_: number, row: ReservationBillDTO): string => `${row.folioReservationRoomId ?? 'main'}:${row.page}`;
   /** Cột bảng bill: Trang 72 canh phải · Folio (còn lại, nhãn «Cọc») · Số dư 150 canh phải, dấu trừ chuẩn (C6). */
   readonly billColumns: SimpleTableColumn<ReservationBillDTO>[] = [
     { key: 'page', label: 'reservation.checkOut.page', width: '72px', align: 'end' },
@@ -134,9 +136,9 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
   /** Ba bước Ghi phí › Thu / hoàn › Huỷ (A6-3); rỗng ⇒ không vẽ. */
   get steps(): CancelStep[] { return cancelSteps(this.feeVisible, !!this.feePosted, this.billsBlocking); }
 
-  /** Chữ một bước (bước 1 nêu số đã ghi + mã giao dịch; bước 2 nêu số còn lại, dấu trừ chuẩn). */
+  /** Chữ một bước (bước 1 nêu số đã ghi — dev 2026-12-24, S1: không nêu mã giao dịch; bước 2 nêu số còn lại, dấu trừ chuẩn). */
   stepText(key: CancelStep['key']): string {
-    if (key === 'fee' && this.feePosted) return this.translate.instant('reservation.cancelRoom.step.feeDone', { amount: this.money(this.feePosted.amount), tx: this.feePosted.transactionIds.join(', ') });
+    if (key === 'fee' && this.feePosted) return this.translate.instant('reservation.cancelRoom.step.feeDone', { amount: this.money(this.feePosted.amount) });
     if (key === 'collect' && this.billsBlocking) return this.translate.instant('reservation.cancelRoom.step.collectLeft', { amount: signedMoneyText(billTotal(blockingBills(this.precheck?.bills, this.precheck?.reservationRoomId ?? 0))) });
     return this.translate.instant(`reservation.cancelRoom.step.${key}`);
   }

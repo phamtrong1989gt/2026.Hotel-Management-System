@@ -231,7 +231,7 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
   /** Nguồn chọn ứng viên trùng: nhãn «Họ tên · Số giấy tờ · Quốc tịch · ĐT · Email». */
   get candidateOptions(): { id: number; name: string }[] {
     const nat = (id: number | null | undefined) => this.nationalityOptions.find((x: any) => x?.id === id)?.name ?? null;
-    return this.candidates.map((c) => ({ id: c.id, name: [c.fullName, c.identificationCard, nat(c.nationalityId), c.phone, c.email].filter((x) => !!x).join(' · ') || `#${c.id}` }));
+    return this.candidates.map((c) => ({ id: c.id, name: [c.fullName, c.identificationCard, nat(c.nationalityId), c.phone, c.email].filter((x) => !!x).join(' · ') || '—' }));
   }
 
   /** URL TUYỆT ĐỐI ô tìm «Khách cũ» (G-1 — B-1: đường tương đối đi tới máy chủ FE, luôn «Không có kết quả»). */
@@ -406,7 +406,7 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
           this.outcome = result.outcome;
           this.nameMismatch = result.nameMismatch;
           const ids = result.outcome === 'Existing' && result.customerId ? [result.customerId] : result.candidateIds;
-          this.candidates = result.candidates?.length ? result.candidates : ids.map((id) => ({ id, fullName: this.translate.instant('reservation.guest.candidate', { id }) }));
+          this.candidates = result.candidates?.length ? result.candidates : ids.map((id, i) => ({ id, fullName: this.translate.instant('reservation.guest.candidate', { n: i + 1 }) }));
           this.form.get('candidateId')?.setValue(this.candidates.length === 1 ? this.candidates[0].id : null, { emitEvent: false });
           this.form.get('candidateId')?.markAsUntouched();   // #114: bước mới mở KHÔNG đỏ (lần bấm trước đã markAllAsTouched)
           this.step = 'duplicate';

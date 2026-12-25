@@ -10,7 +10,8 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { loadTs, APP, ROOT } from './_ts-loader.mjs';
 import { BOXES, DIR as BOX_DIR } from './_box-harness.mjs';
@@ -84,7 +85,7 @@ test('Cột Phòng: «N phòng» khi API cũ chưa trả mã, đơn Huỷ / Khô
   assert.equal(legacy({ status: BOOKED, roomCount: 2, roomCodes: ['P1', 'P2'], unassignedRoomCount: undefined }).rest, 'P1, P2', 'thiếu số chưa xếp ⇒ 0');
 });
 
-test('Mẫu ô Phòng: MỘT phần tử cắt «…» có title, «N chưa xếp» tông cảnh báo `g-text--warn` đứng ĐẦU; chỉ lớp lõi — KHÔNG SCSS riêng, KHÔNG style tay', () => {
+test('Mẫu ô Phòng: MỘT phần tử cắt «…» có title, «N chưa xếp» tông cảnh báo `g-text--warn` đứng ĐẦU; chỉ lớp lõi — KHÔNG thêm SCSS cho ô, KHÔNG style tay', () => {
   const h = html();
   const start = h.indexOf("@case ('roomCodes') {");
   assert.ok(start >= 0, 'có ô roomCodes');
@@ -96,7 +97,8 @@ test('Mẫu ô Phòng: MỘT phần tử cắt «…» có title, «N chưa xế
   const classes = [...cell.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => c);
   assert.ok(classes.length > 0 && classes.every((c) => /^(g-|pms-)/.test(c)), 'chỉ lớp lõi g-* (hoặc pms-*): ' + classes.join(' '));
   const scss = readdirSync(DIR, { recursive: true }).filter((f) => String(f).endsWith('.scss'));
-  assert.deepEqual(scss, [], 'module Reservation CẤM SCSS riêng');
+  // Dev 2026-12-20: style không viết trong .ts — ba tệp .scss của hộp chi tiết là chỗ chuyển ra, không thêm cho màn danh sách.
+  assert.deepEqual(scss.map((f) => String(f).replace(/\\/g, '/')).sort(), ['detail/reservation-detail.component.scss', 'detail/reservation-history-tab.component.scss', 'detail/reservation-transactions-tab.component.scss']);
 });
 
 test('Cột «Lưu trú» sắp được (decisions #131): khoá arrival không còn sortable:false, các cột tính khác vẫn tắt', () => {

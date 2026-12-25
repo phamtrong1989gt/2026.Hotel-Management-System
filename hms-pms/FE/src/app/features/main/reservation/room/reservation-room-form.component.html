@@ -1,7 +1,7 @@
 <!-- room/reservation-room-form.component.html — F-06-04 M1 «Thêm phòng vào đơn» / M2 «Sửa phòng-đơn» (dialog-lg; dev chốt 2026-12-03 — ui-review-ve-tinh-B.md mục 2.3).
      Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): dải ô ở đầu hộp + badge «Ngày HT» → thẻ «Thời gian lưu trú» (số đêm ở đầu thẻ, bốn ô một hàng) → (thêm) thẻ «Chọn phòng» (Loại phòng + tồn + dòng Giá)
      → thẻ Khách (ct-stepper CÓ NHÃN) → (sửa) thẻ «Thay đổi khi lưu» P3. Lỗi đỏ dưới đúng ô; MỘT nút chính tô đặc ở cuối. Chỉ lớp / control lõi, không SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="bed" [close]="close.bind(this)">
+<g-dialog-header [data]="data" [title]="titleText" icon="bed" [close]="close.bind(this)" [canClose]="confirmClose">
   @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
   <app-reservation-context-band summary-band [cells]="band" />
 </g-dialog-header>
@@ -130,7 +130,7 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   @if (mode === 'add') {
     <g-button type="outlined" icon="playlist_add" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(true)">{{ 'reservation.roomForm.saveMore' | translate }}</g-button>
   }

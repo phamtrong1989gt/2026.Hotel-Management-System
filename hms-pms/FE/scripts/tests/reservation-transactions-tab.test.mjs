@@ -3,7 +3,7 @@
 //   Chạy: `node --test scripts/tests/reservation-transactions-tab.test.mjs`.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 

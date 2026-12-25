@@ -10,7 +10,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 
@@ -116,7 +116,7 @@ test('Mục 11: người đặt ĐÃ ẨN DANH ⇒ MỘT dòng «Đã ẩn danh�
   assert.ok(!all.includes('0901234567') && !all.includes('an@example.vn') && !all.includes('Nguyễn Văn An'), 'không lộ SĐT / email / họ tên cũ');
 });
 
-test('Mục 11 + 9: Theo dõi — tên người từ displayName; thiếu tên ⇒ khoá i18n `reservation.label.user` theo Id (không «#id» cứng); chưa sửa ⇒ Sửa lần cuối / Người sửa «—»', () => {
+test('Mục 11 + 9: Theo dõi — tên người từ displayName; thiếu tên ⇒ «—» (dev 2026-12-24, S1: không «Người dùng #id»); chưa sửa ⇒ Sửa lần cuối / Người sửa «—»', () => {
   // #110 C4: fixture «rác» THẬT — có updatedUser = 9 + đối tượng có TÊN nhưng updatedDate = null (chưa sửa) ⇒ bỏ gác «edited» thì Người sửa lộ «Thu ngân» (đột biến phải đỏ)
   const fresh = u.infoLines({ ...base(), updatedUser: 9, updatedUserObject: { displayName: 'Thu ngân' }, updatedDate: null }, counts, { t, stamp });
   assert.equal(line(fresh, 'reservation.createdDate').value, 'S(2026-12-04T09:00:00)');
@@ -124,11 +124,12 @@ test('Mục 11 + 9: Theo dõi — tên người từ displayName; thiếu tên �
   assert.equal(line(fresh, 'reservation.info.updatedDate').value, null);
   assert.equal(line(fresh, 'reservation.info.updatedUser').value, null, 'chưa sửa ⇒ «—» kể cả khi có updatedUser rác');
   const edited = u.infoLines({ ...base(), createdUserObject: null, updatedDate: '2026-12-05T08:00:00', updatedUser: 9, updatedUserObject: { displayName: '  ' } }, counts, { t, stamp });
-  assert.equal(line(edited, 'reservation.createdUser').value, 'reservation.label.user{"id":7}', 'thiếu tên ⇒ khoá i18n theo Id');
+  assert.equal(line(edited, 'reservation.createdUser').value, null, 'thiếu tên ⇒ «—», KHÔNG lộ Id nội bộ (S1)');
   assert.equal(line(edited, 'reservation.info.updatedDate').value, 'S(2026-12-05T08:00:00)');
-  assert.equal(line(edited, 'reservation.info.updatedUser').value, 'reservation.label.user{"id":9}', 'tên chỉ khoảng trắng ⇒ khoá i18n');
-  assert.equal(u.userText(null, null, t), null, 'không Id ⇒ «—»');
-  assert.equal(u.userText({ displayName: ' Thu ngân ' }, 3, t), 'Thu ngân');
+  assert.equal(line(edited, 'reservation.info.updatedUser').value, null, 'tên chỉ khoảng trắng ⇒ «—»');
+  assert.equal(u.userText(null), null, 'không đối tượng ⇒ «—»');
+  assert.equal(u.userText({ displayName: ' Thu ngân ' }), 'Thu ngân');
+  assert.equal(u.userText({ displayName: '' }), null);
 });
 
 // ───────────── (2) NỐI DÂY ─────────────
@@ -201,9 +202,9 @@ test('Nit #109: hết chuỗi cứng «P.» / «#id» / «T<trang>» ở hộp c
     assert.ok(!/'P\.' \+|`P\.\$\{|`#\$\{|'#' \+|`T\$\{/.test(src), `${name}: không còn chuỗi cứng`);
   }
   assert.match(ts, /roomCodeText\(code: string\): string \{ return this\.translate\.instant\('reservation\.label\.room', \{ code \}\); \}/);
-  assert.match(ts, /return code \? this\.roomCodeText\(code\) : this\.translate\.instant\('reservation\.label\.roomRef', \{ id \}\);/);
+  assert.match(ts, /if \(code\) return this\.roomCodeText\(code\);[\s\S]*?return unassignedRoomText\(\(k, p\) => this\.translate\.instant\(k, p\), typeName, roomOrdinal\(this\.knownRooms\.keys\(\), rid\)\);/, 'chưa xếp ⇒ «Chưa xếp · loại · số thứ tự» (S1, dev 2026-12-24)');
   assert.match(html, /room\.roomCode \? roomCodeText\(room\.roomCode\) : \('reservation\.grid\.unassigned' \| translate\)/, 'tiêu đề bảng điều khiển');
-  assert.match(hist, /value: \(r\) => userText\(r\.createdUserObject, r\.createdUser, \(k, p\) => this\.translate\.instant\(k, p\)\) \?\? '—'/);
+  assert.match(hist, /value: \(r\) => userText\(r\.createdUserObject\) \?\? '—'/);
   assert.match(pay, /this\.translate\.instant\(page === TX_CANCELLED_PAGE \? 'reservation\.tx\.cancelled' : 'reservation\.tx\.page', \{ n: page \}\)/);
 });
 
@@ -243,10 +244,13 @@ test('i18n #109: mọi khoá nhãn / tiêu đề của infoLines + reservation.l
   assert.ok(keys.length >= 30, `đọc được khoá (${keys.length})`);
   for (const lang of ['vi', 'en']) {
     const root = i18n(lang);
-    for (const k of [...keys, 'reservation.label.room', 'reservation.label.roomRef', 'reservation.label.user']) assert.ok(String(pick(root, k) ?? '').trim(), `${lang}: ${k}`);
+    for (const k of [...keys, 'reservation.label.room', 'reservation.label.roomRef']) assert.ok(String(pick(root, k) ?? '').trim(), `${lang}: ${k}`);
+    assert.equal(pick(root, 'reservation.label.user'), undefined, `${lang}: bỏ «Người dùng #id» (S1, dev 2026-12-24)`);
+    assert.equal(pick(root, 'reservation.label.roomTypeRef'), undefined, `${lang}: bỏ «Loại phòng #id» (S1)`);
     assert.equal(pick(root, 'reservation.info.created'), undefined, `${lang}: bỏ info.created`);
     assert.equal(pick(root, 'reservation.info.updated'), undefined, `${lang}: bỏ info.updated`);
-    assert.match(pick(root, 'reservation.label.user'), /\{\{id\}\}/);
+    assert.match(pick(root, 'reservation.label.roomRef'), /\{\{type\}\}[\s\S]*\{\{no\}\}/, `${lang}: «Chưa xếp · {{type}} · {{no}}» — không Id`);
+    assert.doesNotMatch(pick(root, 'reservation.label.roomRef'), /\{\{id\}\}|#/, `${lang}: roomRef không Id`);
     assert.match(pick(root, 'reservation.info.holdOverdue'), /\{\{at\}\}/);
   }
   const vi = i18n('vi').reservation;

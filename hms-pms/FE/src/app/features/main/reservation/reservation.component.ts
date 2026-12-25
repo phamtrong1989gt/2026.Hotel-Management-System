@@ -12,7 +12,7 @@ import { roleKeyOf } from '@ui/base/object-history';
 import type { ContextChange } from '@core/services/role-context.service';
 import { RESERVATION_PAGE_SIZE, RESERVATION_ROLE_ACTIONS, ReservationDTO } from './reservation.model';
 import { ReservationService } from './reservation.service';
-import { gridContextAction, listQuery } from './reservation.ui.util';
+import { gridContextAction, listQuery, type ReservationPartnerGroupOption } from './reservation.ui.util';
 import {
   RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, RESERVATION_TODAY_PILL, balanceView, bookingNameLine, collectedText, listTotalView, signedMoneyText, countQuery,keywordState, moneyText, roomsLine, rowPrimary, shortcutOptions, statusOptions, stayParams, todayPillValue,
 } from './reservation.list.util';
@@ -68,7 +68,8 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
     col('guestCount', { label: 'reservation.list.colGuests', width: '80px', sortable: false, align: 'center', cell: cellText() }),
     col('ordererPhone', { width: '124px', sortable: false, cell: cellText(), find: findText() }),
     col('partnerName', { width: '168px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
-    col('partnerGroupName', { width: '152px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartnerGroups', { value: 'id', label: 'name', param: 'partnerGroupId', multi: true }) } }),
+    // dev 2026-12-24 (S7): «Nhóm đối tác» ít nhóm ⇒ NẠP SẴN danh sách (mở ô thấy ngay, nhãn chỉ tên — mẫu cột Nguồn đặt phòng). «Đối tác» nhiều ⇒ GIỮ ô tìm qua API (lõi chưa có `loadInitial` cho findSelectApi — backlog `framework`).
+    col('partnerGroupName', { width: '152px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.partnerGroupOptions, isNumber: true, multi: true, param: 'partnerGroupId' } }),
     col('serviceAmount', { label: 'reservation.list.colService', width: '120px', sortable: false, align: 'right', cell: cellText() }),
     col('paidAmount', { label: 'reservation.list.colPaid', width: '120px', sortable: false, align: 'right', cell: cellText() }),
     col('createdDate', { label: 'reservation.list.colCreated', width: '112px', cell: cellCreatedDate() }),
@@ -118,6 +119,8 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   private loadedDepartment = this.roleContext.currentDepartment;
   /** Nguồn đặt phòng cho ô chọn của cột ẩn / «Tra cứu nâng cao» (GetFormContext — quyền Index, nạp MỘT lần). */
   bookingStatusOptions: { id: number; name: string }[] = [];
+  /** Nhóm đối tác của khách sạn cho ô lọc cột «Nhóm đối tác» (SearchPartnerGroups, mọi nhóm kể cả đã ngừng — đơn cũ vẫn mang nhóm đó; nạp MỘT lần, S7). */
+  partnerGroupOptions: { id: number; name: string }[] = [];
   private statusFindCache: { id: number; name: string }[] | null = null;
   private rentalCache: { id: number; name: string }[] | null = null;
 
@@ -145,6 +148,7 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   override ngOnInit() {
     super.ngOnInit();
     this.loadBookingStatuses();
+    this.loadPartnerGroups();
     this.openFromAddress();
   }
 
@@ -199,8 +203,10 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
     if (this.paginator) this.paginator.length = 0;
     this.filterError = null;
     this.bookingStatusOptions = [];
+    this.partnerGroupOptions = [];
     this.setDefaultFind();
     this.loadBookingStatuses();
+    this.loadPartnerGroups();
   }
 
   readonly runSearch = (): void => this.search();
@@ -245,6 +251,19 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
         if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
         const ctx = this.responseAdapter.payload<{ bookingStatuses?: { id: number; name: string }[] }>(res);
         this.bookingStatusOptions = (ctx?.bookingStatuses ?? []).map((x) => ({ id: x.id, name: x.name }));
+        this.cdr.markForCheck();
+      },
+      error: () => { /* thiếu danh mục không chặn danh sách */ },
+    });
+  }
+
+  /** Nạp MỘT lần danh sách Nhóm đối tác cho ô lọc cột (S7); lỗi ⇒ ô chọn trống, danh sách vẫn dùng được. Nhãn CHỈ tên (không mã). */
+  private loadPartnerGroups(): void {
+    const turn = this.roleContext.currentDepartment;
+    this.service.partnerGroups('', false).subscribe({
+      next: (res) => {
+        if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
+        this.partnerGroupOptions = (this.responseAdapter.payload<ReservationPartnerGroupOption[]>(res) ?? []).map((x) => ({ id: x.id, name: x.name || x.code || '—' }));
         this.cdr.markForCheck();
       },
       error: () => { /* thiếu danh mục không chặn danh sách */ },

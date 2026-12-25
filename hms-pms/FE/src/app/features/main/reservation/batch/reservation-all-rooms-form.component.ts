@@ -76,6 +76,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
   readonly trackRow = (_: number, row: AllRoomsRow): number => row.id;
   readonly isChipActive = (chip: StatusChip): boolean => chip.key === this.filter;
 
+  /** Dựng form: ô giờ thực tế của thao tác đang mở là ô BẮT BUỘC (Check-in ⇒ giờ vào, Check-out ⇒ giờ ra), kèm ô lý do chung (chỉ bắt buộc khi máy chủ đòi — xem `syncReason`). */
   constructor(
     dialogRef: MatDialogRef<ReservationAllRoomsFormComponent>,
     @Inject(MAT_DIALOG_DATA) public override data: ReservationAllRoomsData,
@@ -87,6 +88,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.form = this.fb.group({ actualCheckInTime: [null, isIn ? Validators.required : null], actualCheckOutTime: [null, isIn ? null : Validators.required], reason: [null] });
   }
 
+  /** Khởi động: nạp nhãn các ô, nối ô giờ chung (đổi giờ ⇒ khoá nút chạy ngay, xem trước lại sau 500 ms ngừng gõ) rồi nạp dữ liệu lượt đầu. */
   ngOnInit(): void {
     this.initFormWithDto();
     for (const name of ['actualCheckInTime', 'actualCheckOutTime', 'reason']) this.relabel(name);
@@ -97,8 +99,11 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     void this.load();
   }
 
+  /** Đang mở cửa sổ Check-in (true) hay Check-out (false). */
   get isIn(): boolean { return this.data.op === BATCH_OP.CheckIn; }
+  /** Tên ô giờ chung của thao tác đang mở: giờ vào thực tế (Check-in) hoặc giờ ra thực tế (Check-out). */
   get timeKey(): 'actualCheckInTime' | 'actualCheckOutTime' { return this.isIn ? 'actualCheckInTime' : 'actualCheckOutTime'; }
+  /** Tiêu đề cửa sổ theo thao tác (Check-in / Check-out toàn đơn), đã dịch. */
   get titleText(): string { return this.translate.instant(`reservation.allRooms.title.${this.data.op}`); }
   /** Chữ badge «Ngày HT» của đầu hộp. */
   get systemDay(): string | null {
@@ -113,21 +118,30 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
   get listShown(): boolean { return !!this.preview || !this.hasInput; }
   /** Đang tick trả HẾT mà Folio chung còn vướng. */
   get allOutText(): string { return allRoomsAllOut(this.allRows, this.selection); }
+  /** Câu cảnh báo «trả HẾT phòng mà Folio chung còn vướng», ghép lý do vào mẫu chữ đã dịch. */
   get allOutNote(): string { return this.translate.instant('reservation.allRooms.allOutNote', { reason: this.allOutText }); }
   /** Có phòng đúng trạng thái đầu vào ⇒ hiện ô giờ chung (kể cả khi giờ đang nhập làm mọi phòng bị chặn — người dùng còn sửa lại được). */
   get hasInput(): boolean { return allRoomsPreviewIds(this.data.op, this.targets).length > 0; }
+  /** Số phòng đủ điều kiện chạy (ô tick mở được). */
   get readyCount(): number { return allRoomsReadyIds(this.allRows).length; }
+  /** Số phòng đang được tick để chạy. */
   get count(): number { return allRoomsRunIds(this.allRows, this.selection).length; }
+  /** Mọi phòng đủ điều kiện đều đang tick — dùng cho ô tick «chọn tất cả». */
   get allSelected(): boolean { return this.readyCount > 0 && this.count === this.readyCount; }
+  /** Số phòng đang tick còn câu cảnh báo mà người dùng phải đọc và xác nhận. */
   get warned(): number { return allRoomsWarned(this.allRows, this.selection); }
   /** Trả sớm phải có MỘT lý do chung (máy chủ báo ở xem trước) — chỉ khi phòng đang tick còn cảnh báo. */
   get needsReason(): boolean { return !!this.preview?.reasonRequired && this.warned > 0; }
+  /** Nhãn ô «đã đọc cảnh báo», kèm số phòng còn cảnh báo. */
   get ackLabel(): string { return this.translate.instant('reservation.allRooms.ack', { n: this.warned }); }
+  /** Chữ trên nút chạy: tên thao tác kèm số phòng đang tick. */
   get runText(): string { return this.translate.instant('reservation.allRooms.run', { op: this.opName, n: this.count }); }
+  /** Nút chạy bị khoá khi: đã đổi khách sạn, đang ghi / xem trước, bản xem trước đã cũ, chưa tick phòng nào, còn cảnh báo chưa xác nhận, trả HẾT mà Folio chung còn vướng, hoặc ô giờ chung sai. */
   get runLocked(): boolean {
     return this.hotelChanged || this.busy || this.previewing || this.stale || this.count === 0 || (this.warned > 0 && !this.acknowledged)
       || !!this.allOutText || this.form.get(this.timeKey)!.invalid;
   }
+  /** Tên thao tác (Check-in / Check-out) đã dịch, ghép vào chữ nút chạy. */
   private get opName(): string { return this.translate.instant(`reservation.batch.op.${this.isIn ? 'checkIn' : 'checkOut'}`); }
 
   /** Phòng đã qua bước này (hoặc đã huỷ): không xét, chỉ nói số lượng. */
@@ -136,19 +150,25 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     return n > 0 ? this.translate.instant(`reservation.allRooms.excluded.${this.data.op}`, { n }) : '';
   }
 
+  /** Tên phòng của một dòng: «Phòng <mã>», hoặc nhãn «chưa gán phòng» khi phòng-đơn chưa có mã phòng. */
   roomText(row: AllRoomsRow): string {
     return row.room.roomCode ? this.translate.instant('reservation.label.room', { code: row.room.roomCode }) : this.translate.instant('reservation.grid.unassigned');
   }
+  /** Dòng phụ dưới tên phòng: hạng phòng và số khách, nối bằng « · » (phần trống bị bỏ). */
   roomInfo(row: AllRoomsRow): string {
     return [row.room.roomTypeName ?? '', this.translate.instant('reservation.allRooms.guests', { n: row.room.guestCount })].filter((x) => !!x).join(' · ');
   }
+  /** Tên chip lọc theo nhóm, đã dịch: nhóm «làm được» đặt tên theo thao tác, các nhóm vướng đặt tên theo mã nhóm. */
   groupName(group: string): string {
     return this.translate.instant(group === ALL_ROOMS_READY ? `reservation.allRooms.ready.${this.data.op}` : `reservation.allRooms.group.${group}`);
   }
+  /** Câu «vì sao» của dòng: phòng ở nhóm chưa Check-in dùng câu cố định, các dòng khác dùng câu lý do do máy chủ trả về. */
   reasonText(row: AllRoomsRow): string {
     return row.group === ALL_ROOMS_NOT_IN ? this.translate.instant('reservation.allRooms.notCheckedInReason') : row.reason;
   }
+  /** Biểu tượng của nút gỡ vướng theo loại vướng (khách, giấy tờ, gán phòng, Folio, ngày, giữ phòng). */
   fixIcon(fix: AllRoomsFix): string { return FIX_ICON[fix]; }
+  /** Có hiện nút gỡ vướng không: dòng có cách gỡ, chưa đổi khách sạn và hộp đơn cho phép (quyền + trạng thái phòng-đơn). */
   canFix(row: AllRoomsRow): boolean { return !!row.fix && !this.hotelChanged && this.data.canFix(row.fix, row.room); }
   /** Đóng cửa sổ rồi để hộp đơn mở đúng thao tác gỡ cho phòng này. */
   fix(row: AllRoomsRow): void {
@@ -157,8 +177,10 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.data.onFix(row.fix, row.room);
   }
 
+  /** Chọn chip lọc: ghi nhớ nhóm đang xem rồi vẽ lại bảng. */
   pick(chip: StatusChip): void { this.filter = String(chip.key); this.applyFilter(); }
 
+  /** Tick / bỏ tick MỘT phòng; phòng đang bị khoá (chưa làm được) thì bỏ qua. */
   toggle(row: AllRoomsRow, on: boolean): void {
     if (!row.ok) return;
     const next = new Set(this.selection);
@@ -166,6 +188,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.setSelection(next);
   }
 
+  /** Tick tất cả phòng làm được, hoặc bỏ tick hết. */
   toggleAll(on: boolean): void { this.setSelection(new Set(on ? allRoomsReadyIds(this.allRows) : [])); }
 
   /** Nạp: ngày hệ thống → MỌI phòng-đơn của đơn → xem trước. `keepTime` = nạp lại sau lượt chạy bị từ chối, giữ giờ người dùng đã nhập. */
@@ -196,6 +219,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     }
   }
 
+  /** Lấy MỌI phòng-đơn của đơn, từng trang 100 dòng (tối đa 50 trang); máy chủ từ chối ⇒ null. */
   private async fetchRooms(): Promise<ReservationRoomDTO[] | null> {
     const all: ReservationRoomDTO[] = [];
     for (let page = 1; page <= 50; page++) {
@@ -241,6 +265,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     }
   }
 
+  /** Áp bản xem trước (null = không phòng nào cần xem trước): dựng lại các dòng, giữ lựa chọn cũ nếu còn hợp lệ, dựng chip theo nhóm rồi lọc lại bảng. */
   private applyPreview(preview: BatchPreviewDTO | null, payload: BatchPreviewPayload | null): void {
     const previous = this.allRows.length ? { ready: new Set(allRoomsReadyIds(this.allRows)), selected: this.selection } : null;
     this.preview = preview;
@@ -255,6 +280,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.applyFilter();
   }
 
+  /** Lọc dòng đang vẽ theo chip: «all» ⇒ mọi dòng, còn lại ⇒ chỉ nhóm đó. */
   private applyFilter(): void { this.rows = this.filter === 'all' ? this.allRows : this.allRows.filter((r) => r.group === this.filter); }
 
   /** Đổi lựa chọn: có thêm phòng cảnh báo ⇒ phải đánh dấu «đã đọc» lại; ô lý do bắt buộc theo phòng đang tick. */
@@ -267,6 +293,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.cdr.markForCheck();
   }
 
+  /** Ô lý do chung bắt buộc đúng khi máy chủ đòi lý do và còn phòng cảnh báo đang tick; đổi trạng thái bắt buộc thì cập nhật kiểm tra, dấu * và nhãn của ô. */
   private syncReason(): void {
     const reason = this.form.get('reason')!;
     const required = this.needsReason;
@@ -277,6 +304,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     this.relabel('reason');
   }
 
+  /** Gắn lại khoá nhãn của ô về nhóm nhãn của hộp lô (sau khi ControlOptions được dựng lại). */
   private relabel(name: string): void {
     const options = this.controlOptions?.[name];
     if (options) options.label = `reservation.batch.form.${name}`;

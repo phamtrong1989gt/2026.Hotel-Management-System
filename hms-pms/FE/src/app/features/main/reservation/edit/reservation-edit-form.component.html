@@ -1,7 +1,7 @@
 <!-- edit/reservation-edit-form.component.html — F-06-04 «Sửa thông tin đơn» (dialog-xl — dev chốt 2026-12-03 D1, khuôn .g-sidebar của Tạo đơn) + «Xác nhận đặt phòng» khi tạm giữ.
      Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): đọc như hộp Tạo đơn — dải ô ở đầu hộp + badge «Ngày HT» → (trái) «Đối tác và nguồn đặt» · «Tùy chọn thêm» · Ghi chú → (phải) «Người đặt».
      Lỗi đỏ dưới đúng ô; MỘT nút chính tô đặc ở cuối. Chỉ lớp / control lõi, không SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [close]="close.bind(this)">
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [close]="close.bind(this)" [canClose]="confirmClose">
   @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
   <app-reservation-context-band summary-band [cells]="band" />
 </g-dialog-header>
@@ -115,7 +115,7 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   @if (!dto?.readOnly) {
     <g-button type="outlined" icon="save" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
     <g-button icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>

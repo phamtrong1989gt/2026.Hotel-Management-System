@@ -5,7 +5,7 @@
      Ngày hệ thống = badge ở khe tiêu đề (dùng chung cách hiện với hộp chi tiết đơn — dev chốt 2026-12-04 #7). Lỗi KHÔNG gắn ô (máy chủ / khách sạn đổi) ở CHÂN hộp cạnh nút — không đẩy khối (#8).
      Nghe đổi giá trị qua valueChanges ở mã (KHÔNG '(ngModelChange)' trên ct-field — review R4 A-146). Ô Nhóm đối tác / Đối tác = ct-select-for-api (ô tìm của lõi — #10).
      Lớp / control của lõi; hình thức riêng = lớp cấp phần mềm `pms-*` ở FE/src/styles.scss (module không SCSS riêng, không style nội tuyến). -->
-<g-dialog-header [data]="data" [title]="'reservation.create.title' | translate" icon="add_business" [close]="close.bind(this)">
+<g-dialog-header [data]="data" [title]="'reservation.create.title' | translate" icon="add_business" [close]="close.bind(this)" [canClose]="confirmClose">
   @if (systemDayBadge; as day) {
     <span class="g-badge" title-suffix data-badge="systemDate" [matTooltip]="'reservation.create.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day } }}</span>
   }
@@ -39,8 +39,9 @@
                   <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event</mat-icon></span><span>{{ 'reservation.create.step.stay' | translate }}</span></h3>
                   <span class="g-badge g-badge--primary" role="status">{{ rentalType !== RENTAL.Hour ? (lengthText || '—') : hourCheckOut ? ('reservation.create.checkOutAt' | translate: { t: (hourCheckOut | date: 'HH:mm dd/MM') }) : '—' }}</span>
                 </span>
-                <ct-field data-field="rentalType" type="choice" [options]="controlOptions.rentalType" [dataSource]="rentalOptions" [icons]="rentalIcons" [hideLabel]="true" [stretch]="false" size="sm"
-                          [ariaLabel]="'reservation.form.rentalType' | translate" />
+                <!-- dev 2026-12-24 (D10, thay nhóm nút «Theo ngày / Theo giờ» của canvas 2026-12-09): công tắc «Thuê theo giờ», MẶC ĐỊNH TẮT (= thuê ngày); form bên dưới vẫn giữ `rentalType` 0 / 1.
+                     Chưa gán dịch vụ giờ ⇒ bật là tự tắt lại kèm câu giải thích (hourLocked); tooltip nhãn báo trước. -->
+                <div class="ct-toggle-field"><ct-field data-field="rentalHour" type="toggle" [options]="controlOptions.rentalHour" [labelTooltip]="hourLocked ? ('reservation.create.hourLockedOption' | translate) : ''" /></div>
               </div>
             </div>
             <div class="g-form-row g-form-row--4 pms-grid-quad">
@@ -124,7 +125,7 @@
                 <g-empty-state compact icon="meeting_room" title="reservation.create.noTypes" />
               }
             } @else {
-              <g-simple-table [columns]="roomColumns" [rows]="rows" [trackBy]="trackRoom" class="pms-table-m3" caption="reservation.create.step.rooms" dense fixed [attr.aria-busy]="stockLoading">
+              <g-simple-table [columns]="roomColumns" [rows]="rows" [trackBy]="trackRoom" class="pms-table-m3 pms-table-bordered" caption="reservation.create.step.rooms" dense fixed [attr.aria-busy]="stockLoading">
                 <!-- Loại phòng MỘT dòng «tên · n người» (sức chứa chữ mờ; title = câu đầy đủ; ellipsis của lõi) -->
                 <ng-template gSimpleCell="name" let-row>
                   <span [attr.title]="row.name + ' · ' + ('reservation.create.capacityLine' | translate: { n: row.capacity })">
@@ -315,7 +316,7 @@
     </div>
   }
   <!-- Huỷ (chữ) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->
-  <g-button type="text" color="neutral" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="text" color="neutral" icon="close" (click)="closeAsk()">{{ 'reservation.cancel' | translate }}</g-button>
   <g-button type="outlined" icon="open_in_new" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'open'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
   <g-button icon="check" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'close'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
 </mat-dialog-actions>

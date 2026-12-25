@@ -21,6 +21,7 @@ import { ReservationService } from './reservation.service';
 import { OutcomeKind, dupAccepted, fingerprintOf, mustStop, outcomeKind } from './reservation.util';
 import { newReservationIntent, sendWithIntent } from './reservation.intent';
 import { dialogContextReaction } from './reservation.ui.util';
+import { askDiscardInput } from './reservation.discard';
 
 export interface ReservationTopNote { tone: 'warn' | 'error'; text: string }
 
@@ -76,6 +77,17 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
     this.hostRef = injector.get(ElementRef);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.loadGate.dispose(); });
   }
+
+  /** Hộp có phần người dùng ĐÃ nhập chưa lưu (form chạm tay) — hộp có thêm nơi nhập ngoài `form` ghi đè. Dev 2026-12-24 (S10). */
+  protected hasUnsavedInput(): boolean { return !!this.form?.dirty; }
+
+  /**
+   * `[canClose]` của dấu × và nút «Đóng» (dev 2026-12-24, S10; form-dialog.md UL26): hộp ĐÃ sửa ⇒ hỏi «Bỏ thông tin đã nhập?»; chưa sửa ⇒ đóng thẳng.
+   */
+  readonly confirmClose = async (): Promise<boolean> => !this.hasUnsavedInput() || await askDiscardInput(this.dialog, this.translate);
+
+  /** Nút «Đóng» ở chân hộp: cùng luật {@link confirmClose}. */
+  async closeAsk(): Promise<void> { if (await this.confirmClose()) this.close(); }
 
   /** Bấm nút chính khi form còn lỗi Ô ⇒ bộ của LÕI qua `revealInvalidFields` (hiện mọi lỗi trên ô + con trỏ tới ô lỗi ĐẦU theo DOM). Hộp đã đóng ⇒ bỏ qua. */
   protected revealFieldErrors(): Promise<void> {

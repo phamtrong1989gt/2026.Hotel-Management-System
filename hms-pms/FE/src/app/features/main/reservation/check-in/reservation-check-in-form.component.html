@@ -57,7 +57,7 @@
           </section>
           <section class="g-card g-fg pms-card-raised">
             <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>groups</mat-icon></span><span>{{ 'reservation.checkIn.guestsTitle' | translate: { n: precheck.guests.length } }}</span></h3>
-            <g-simple-table class="pms-table-m3" [columns]="guestColumns" [rows]="precheck.guests" caption="reservation.checkIn.guestsTitle" dense fixed>
+            <g-simple-table class="pms-table-m3" [columns]="guestColumns" [rows]="precheck.guests" [trackBy]="trackGuest" caption="reservation.checkIn.guestsTitle" dense fixed>
               <ng-template gSimpleCell="documentState" let-row>
                 <span class="g-status g-status--sm" [class.g-status--success]="row.documentState === 'Enough'" [class.g-status--warn]="row.documentState === 'Missing'"><mat-icon aria-hidden="true">{{ row.documentState === 'Enough' ? 'check_circle' : row.documentState === 'Missing' ? 'warning' : 'remove_circle_outline' }}</mat-icon>{{ ('reservation.doc.' + row.documentState) | translate }}</span>
               </ng-template>

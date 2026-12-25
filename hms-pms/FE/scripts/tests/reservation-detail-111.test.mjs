@@ -9,7 +9,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 
@@ -192,7 +192,11 @@ test('i18n vi / en: band.created ({{at}}) · band.service (không band.serviceSu
   const vi = i18n('vi');
   const en = i18n('en');
   assert.equal(vi.band.created, 'Lập {{at}}');
-  assert.equal(vi.band.service, 'Tổng tiền dịch vụ');
+  assert.equal(vi.band.service, 'Tiền DV', 'một tên «Tiền DV» (S3, dev 2026-12-24)');
+  assert.equal(vi.band.paid, 'Tiền thanh toán', 'một tên «Tiền thanh toán» (S3)');
+  assert.equal(vi.list.colService, 'Tiền DV');
+  assert.equal(vi.list.colPaid, 'Tiền thanh toán');
+  assert.doesNotMatch(vi.list.hourlyTip, /Tiền phòng/, 'tooltip giờ nói «Tiền DV», không «Tiền phòng» (S3)');
   assert.equal(vi.grid.colDue, 'Còn thiếu');   // #150: cột lưới là DV − đã trả theo phòng, không phải số dư Folio
   assert.equal(vi.grid.colFolio, 'Số dư Folio', 'cột của danh sách đơn giữ tên: số dư Folio thật');
   for (const [lang, r] of [['vi', vi], ['en', en]]) {
