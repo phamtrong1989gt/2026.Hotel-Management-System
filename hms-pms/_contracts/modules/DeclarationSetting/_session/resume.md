@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (FIX) · `fp` = `0efdc89504e0a8fa`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `a2b2d40721dbf58c`
 - Đã sinh 2026-11-28 (GEN) · sửa A-140 (2026-12-02) · sửa A-145 (2026-12-03, CHƯA ghi history — điều phối ghi): DTO trả `HotelId` (chỉ đọc); FE trang cấu hình dừng Lưu khi khách sạn đổi / trang huỷ / hộp «Bỏ thay đổi?» (hộp của lõi) đang mở, `onContextChanged` chỉ khi đơn vị thật sự đổi; BE bắt xung đột bằng helper lõi; decisions #14.
 - Test: BE `Modules/DeclarationSetting/` (+ `DeclarationSettingHotelIdTests`), FE node `declaration-setting-util` · `declaration-setting-wiring` · `declaration-setting-flow` (đột biến 8/8 đỏ).
 - Drift OPEN: 0
@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): ghi chú pháp lý đổi chữ. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: ghi dòng history FIX A-145 (`module-session-tool row`), chạy `npm run check` + i18n:build một lần cuối, review độc lập; dev kiểm trên trình duyệt: đổi khách sạn khi đang sửa / đang Lưu. Việc để sau: route `declaration-setting` dùng `unsavedChangesGuard` của lõi (tệp nối dây chung).
 
 ## Không đụng

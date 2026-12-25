@@ -3,7 +3,7 @@
     "title": "Declaration deadlines and retention",
     "helpTitle": "Declaration deadlines and retention",
     "helpBody": "Stay declaration settings of the hotel you are working in.\nA hotel without its own settings uses the defaults; the first Save creates them.\nChanging any of the three deadline values applies at once to every declaration not yet submitted.\nThe guest counts help you check how domestic guests are recognised by nationality.",
-    "legalNote": "Default values follow common practice and await legal confirmation",
+    "legalNote": "Default values are for reference only; please check them against the regulations in force",
     "usingDefaults": "Using defaults",
     "cardSetting": "Declaration deadlines and retention",
     "groupDeadline": "Declaration deadlines",

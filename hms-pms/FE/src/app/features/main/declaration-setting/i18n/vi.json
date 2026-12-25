@@ -3,7 +3,7 @@
     "title": "Hạn khai báo và thời hạn lưu",
     "helpTitle": "Hạn khai báo và thời hạn lưu",
     "helpBody": "Cấu hình khai báo lưu trú của khách sạn đang mở.\nKhách sạn chưa chỉnh thì dùng giá trị mặc định; bấm Lưu lần đầu để tạo cấu hình riêng.\nĐổi ba tham số hạn có hiệu lực ngay cho mọi hồ sơ chưa khai báo.\nSố khách theo loại giúp kiểm cách nhận biết khách trong nước theo quốc tịch.",
-    "legalNote": "Giá trị mặc định theo thông lệ, chờ pháp chế xác nhận",
+    "legalNote": "Giá trị mặc định chỉ để tham khảo, hãy đối chiếu quy định hiện hành",
     "usingDefaults": "Đang dùng mặc định",
     "cardSetting": "Hạn khai báo và thời hạn lưu",
     "groupDeadline": "Hạn khai báo",
