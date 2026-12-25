@@ -15,7 +15,7 @@ import { cellDateTime, cellPill } from '@ui/base/base-main-module.component';
 import { RequestIntent } from '../../../shared/request-intent.util';
 import { NOTIFICATION_CHANNEL, NotificationLogDetailDTO, NotificationResendResultDTO } from '../notification-log.model';
 import { NotificationLogService } from '../notification-log.service';
-import { CHANNEL_PILL, LOG_STATUS_PILL, mustStop } from '../notification-log.util';
+import { CHANNEL_PILL, LOG_STATUS_PILL, linkedLogLabel, mustStop } from '../notification-log.util';
 import { newNotificationIntent, resendCall } from '../notification-log.command';
 import { NotificationResendOtherComponent } from '../resend-other/notification-resend-other.component';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -35,6 +35,11 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
   loadState: 'loading' | 'ready' | 'failed' = 'loading';
   detail: NotificationLogDetailDTO | null = null;
   info: CtInfoOption[] = [];
+  /** Nhóm «Chi tiết kỹ thuật» (mã nội bộ — đóng sẵn; S1a: mã không đứng ở phần chính của hộp). */
+  techInfo: CtInfoOption[] = [];
+  /** Nhãn «Thời điểm · Kênh» của dòng nguồn / dòng nối tiếp (null = chưa đọc được ⇒ nút hiện «Xem thông báo liên quan»). */
+  previousLabel: string | null = null;
+  followUpLabel: string | null = null;
   /** Đã gửi lại thành công trong lần mở hộp này (đóng trả true ⇒ màn danh sách nạp lại). */
   changed = false;
 
@@ -42,7 +47,7 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
   private resendIntent: RequestIntent | null = null;
 
   /** Gắn dịch vụ (và hộp) vào lớp nền. */
-  constructor(dialogRef: MatDialogRef<NotificationLogDetailComponent>, @Inject(MAT_DIALOG_DATA) public override data: { dto: { id: number }; roleKey: any; moduleName?: string }, injector: Injector) {
+  constructor(dialogRef: MatDialogRef<NotificationLogDetailComponent>, @Inject(MAT_DIALOG_DATA) public override data: { dto: { id: number }; roleKey: any; moduleName?: string; onChanged?: () => void }, injector: Injector) {
     super(injector, NotificationLogService, dialogRef);
     injector.get(DestroyRef).onDestroy(() => { this.closed = true; });
   }
@@ -60,7 +65,11 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
       if (!res?.status || !res.data) { this.loadState = 'failed'; return; }
       this.detail = res.data;
       this.info = this.buildInfo(res.data);
+      this.techInfo = this.buildTech(res.data);
+      this.previousLabel = null;
+      this.followUpLabel = null;
       this.loadState = 'ready';
+      void this.loadLinkLabels(res.data);
     } catch {
       this.loadState = 'failed';
     } finally {
@@ -68,9 +77,29 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
     }
   }
 
-  /** Tiêu đề hộp «Thông báo [Loại]». */
+  /** Đọc dòng nguồn / nối tiếp (cùng API chi tiết, quyền Detail) để nút ghi «Thời điểm · Kênh» thay cho mã dòng (S1a); lỗi ⇒ nút giữ chữ «Xem thông báo liên quan». */
+  private async loadLinkLabels(d: NotificationLogDetailDTO): Promise<void> {
+    const turn = this.roleContext.currentDepartment;
+    const labelOf = async (id: number | null): Promise<string | null> => {
+      if (!id) return null;
+      try {
+        const res = await firstValueFrom(this.service.detail(id));
+        if (!res?.status || !res.data) return null;
+        return linkedLogLabel(res.data.createdDate, res.data.channel == null ? '' : this.channelText(res.data.channel)) || null;
+      } catch {
+        return null;
+      }
+    };
+    const [previous, followUp] = await Promise.all([labelOf(d.previousLogId), labelOf(d.followUpLogId)]);
+    if (mustStop(this.closed, turn, this.roleContext.currentDepartment) || this.detail !== d) return;
+    this.previousLabel = previous;
+    this.followUpLabel = followUp;
+    this.cdr.markForCheck();
+  }
+
+  /** Tiêu đề hộp «Thông báo [Loại]» (đang nạp: «…» — không hiện mã dòng). */
   get titleText(): string {
-    return this.translate.instant('notification-log.detailDialog.title', { name: this.detail ? this.triggerText(this.detail.triggerCode) : `#${this.data.dto.id}` });
+    return this.translate.instant('notification-log.detailDialog.title', { name: this.detail ? this.triggerText(this.detail.triggerCode) : '…' });
   }
 
   /** Câu vì sao không gửi lại được (UI M2): đã có dòng nối tiếp / địa chỉ đã bị xoá. */
@@ -102,13 +131,19 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
     if (change.kind === 'account' && !this.closed && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) { this.closed = true; this.close(null); }
   }
 
-  /** Đóng hộp (trả true khi đã gửi lại ⇒ lưới nạp lại). */
+  /** Đóng hộp bằng nút (trả true khi đã gửi lại ⇒ lưới nạp lại). Esc / bấm ra ngoài trả `undefined` — lưới biết qua `markChanged` (R8). */
   done(): void { this.close(this.changed); }
+
+  /** Đã gửi lại thành công: ghi cờ của hộp VÀ báo nơi mở hộp ngay (`data.onChanged`) — không đợi giá trị đóng, vì Esc / bấm ra ngoài không mang cờ (review 2026-12-24 R8); hộp con mở chồng báo tiếp lên hộp cha. */
+  private markChanged(): void {
+    this.changed = true;
+    this.data.onChanged?.();
+  }
 
   /** Mở lại M2 cho dòng nguồn / dòng nối tiếp (chồng lên hộp này). */
   openLinked(id: number | null | undefined): void {
     if (!id) return;
-    this.openEditDialog(NotificationLogDetailComponent, { id }, 'dialog-xl', () => undefined);
+    this.openEditDialog(NotificationLogDetailComponent, { id }, 'dialog-xl', () => undefined, { onChanged: () => this.markChanged() });
   }
 
   /** M3 — xác nhận gửi lại (confirm lõi, ô ghi chú TẮT, API chạy trong hộp — R-14-04-38…41). */
@@ -142,7 +177,7 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
     if (!d || !d.canResendOther) return;
     this.openEditDialog(NotificationResendOtherComponent, d, 'dialog-md', (result: NotificationResendResultDTO | null) => {
       if (!result || this.closed) return;
-      this.changed = true;
+      this.markChanged();
       void this.load();
     });
   }
@@ -153,7 +188,7 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
     const message = typeof res?.message === 'string' && res.message ? res.message : this.translate.instant('notification-log.resendDone');
     if (res?.data?.isDuplicate) this.gSnack.warn({ title: this.translate.instant('notification-log.duplicate') });
     else this.gSnack.success({ title: message });
-    this.changed = true;
+    this.markChanged();
     void this.load();
   }
 
@@ -174,7 +209,6 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
       head('notification-log.section.notification'),
       row('notification-log.triggerName', this.triggerText(d.triggerCode)),
       row('notification-log.channel', d.channel, { cell: cellPill(CHANNEL_PILL) }),
-      row('notification-log.templateId', d.templateId),
       row('notification-log.createdDate', d.createdDate, { cell: cellDateTime() }),
       row('notification-log.attemptNo', d.attemptNo),
       row('notification-log.isManualResend', yes(d.isManualResend)),
@@ -182,23 +216,32 @@ export class NotificationLogDetailComponent extends BaseDialogModuleComponent<{ 
       row('notification-log.status', d.status, { cell: cellPill(LOG_STATUS_PILL) }),
       row('notification-log.reasonName', d.reasonName),
       row('notification-log.errorMessage', d.errorMessage),
-      row('notification-log.providerCode', d.providerCode),
-      row('notification-log.providerMessageId', d.providerMessageId, { copy: !!d.providerMessageId }),
       row('notification-log.sentDate', d.sentDate, d.sentDate ? { cell: cellDateTime() } : undefined),
       head('notification-log.section.recipient'),
       row('notification-log.recipientAddress', d.recipientAddress),
       row('notification-log.isAddressMasked', yes(d.isAddressMasked)),
-      row('notification-log.customerId', d.customerId),
       head('notification-log.section.object'),
       row('notification-log.bookingReference', d.bookingReference),
-      row('notification-log.reservationRoomId', d.reservationRoomId),
-      row('notification-log.eInvoiceId', d.eInvoiceId),
-      row('notification-log.batchId', d.batchId),
-      row('notification-log.sourceEventId', d.sourceEventId),
     ];
     if (d.channel === NOTIFICATION_CHANNEL.Internal) {
       list.push(head('notification-log.section.alert'), row('notification-log.renderedSubject', d.renderedSubject), row('notification-log.renderedBody', d.renderedBody));
     }
     return list;
+  }
+
+  /** «Chi tiết kỹ thuật» (đóng sẵn): nhà cung cấp và các mã nội bộ — chỉ để tra lỗi, không phải nội dung đọc chính (S1a). */
+  private buildTech(d: NotificationLogDetailDTO): CtInfoOption[] {
+    const v = (value: unknown) => (value == null || value === '' ? '—' : value);
+    const row = (label: string, value: unknown, extra?: Partial<CtInfoOption>): CtInfoOption => ({ label, value: v(value), ...extra });
+    return [
+      row('notification-log.providerCode', d.providerCode),
+      row('notification-log.providerMessageId', d.providerMessageId, { copy: !!d.providerMessageId }),
+      row('notification-log.templateId', d.templateId),
+      row('notification-log.customerId', d.customerId),
+      row('notification-log.reservationRoomId', d.reservationRoomId),
+      row('notification-log.eInvoiceId', d.eInvoiceId),
+      row('notification-log.batchId', d.batchId),
+      row('notification-log.sourceEventId', d.sourceEventId),
+    ];
   }
 }

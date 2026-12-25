@@ -16,7 +16,7 @@ import {
   LOG_STATUS_ORDER, NOTIFICATION_CHANNEL, NOTIFICATION_LOG_ROLE_ACTIONS, NOTIFICATION_PAGE_SIZE, NOTIFICATION_PAGE_SIZES, NOTIFICATION_TRIGGERS, NotificationLogDTO,
 } from './notification-log.model';
 import { NotificationLogService } from './notification-log.service';
-import { CHANNEL_PILL, LOG_STATUS_PILL, defaultRange, failClosedRoleKeys, mustStop } from './notification-log.util';
+import { CHANNEL_PILL, LOG_STATUS_PILL, createDetailCloseTracker, defaultRange, failClosedRoleKeys, mustStop } from './notification-log.util';
 import { NotificationLogTabRoles, NotificationLogTabsComponent } from './parts/notification-log-tabs.component';
 import { NotificationLogDetailComponent } from './detail/notification-log-detail.component';
 
@@ -132,10 +132,14 @@ export class NotificationLogComponent extends BaseMainModuleComponent<Notificati
     return [rowBtn('visibility', (el: NotificationLogDTO) => this.openDetail(el), { label: view, tooltip: view, role: this.roleKey['Detail'], out: true, readSafe: true })];
   }
 
-  /** M2 — hộp chi tiết (dialog-xl); đóng sau khi gửi lại ⇒ nạp lại lưới. */
+  /**
+   * M2 — hộp chi tiết (dialog-xl). Đã gửi lại trong hộp ⇒ đóng bằng NÚT, Esc hay bấm ra ngoài đều nạp lại lưới (Esc / bấm ra ngoài trả `undefined`, không mang cờ — hộp báo qua `onChanged`;
+   * review 2026-12-24 R8). Nạp lại bằng `searchPage()`: giữ trang, giữ dòng cũ cho tới khi dòng mới về (không nháy). Hộp đóng vì đổi khách sạn (`null`) ⇒ lưới đã tự nạp, không nạp thêm.
+   */
   openDetail(row: NotificationLogDTO | null): void {
     if (!row || !this.hasRole(this.roleKey['Detail'])) return;
-    this.openEditDialogAny(NotificationLogDetailComponent, { id: row.id }, 'dialog-xl', (changed: boolean | null) => { if (changed) this.searchPage(); });
+    const closing = createDetailCloseTracker();
+    this.openEditDialogAny(NotificationLogDetailComponent, { id: row.id }, 'dialog-xl', (closeData: unknown) => { if (closing.shouldReload(closeData) && !this.destroyed) this.searchPage(); }, { onChanged: () => closing.markChanged() }, { disableClose: false });
   }
 
   /** Thiếu cả hai đầu khoảng ngày (mở màn / «Xóa bộ lọc») ⇒ 7 ngày gần nhất (R-14-04-52 — khoảng ngày bắt buộc). */

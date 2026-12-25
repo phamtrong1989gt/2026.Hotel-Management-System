@@ -3,7 +3,7 @@
   <div class="box-sh">
     <g-header [host]="this" [icon]="'schedule_send'" [title]="'notification-log.schedule.title' | translate" />
     <app-notification-log-tabs page="schedule" [roles]="tabRoles" />
-    <div class="body-modal g-w-100 g-stack">
+    <div class="body-modal g-w-100 g-stack g-stack--sm">
       @if (loadState === 'loading' && !schedule) {
         <g-skeleton [rows]="6" height="28px" />
       } @else if (loadState === 'failed') {

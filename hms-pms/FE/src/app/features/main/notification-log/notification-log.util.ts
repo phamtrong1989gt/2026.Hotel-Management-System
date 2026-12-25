@@ -96,6 +96,27 @@ export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unkno
   return destroyed || turnBefore !== turnNow;
 }
 
+/** Bộ nhớ «hộp chi tiết đã gửi lại chưa» của MỘT lần mở hộp (review 2026-12-24 R8). */
+export interface DetailCloseTracker {
+  /** Hộp báo «đã gửi lại thành công» (gọi từ hộp, kể cả hộp con mở chồng). */
+  markChanged(): void;
+  /** Hộp vừa đóng với `closeData` — có phải nạp lại lưới không. */
+  shouldReload(closeData: unknown): boolean;
+}
+
+/**
+ * Hàm làm gì: tạo bộ nhớ cho MỘT lần mở hộp chi tiết. Đóng bằng nút trả `true` (đã gửi lại) còn Esc / bấm ra ngoài trả `undefined` dù đã gửi lại ⇒ lưới chỉ dựa vào giá trị đóng thì không nạp lại;
+ * nên hộp tự báo `markChanged()` ngay khi gửi lại xong, và `shouldReload` xét cả hai nguồn. `null` = hộp tự đóng vì ĐỔI KHÁCH SẠN ⇒ lưới đã tự nạp theo khách sạn mới, không nạp lần nữa.
+ * Tham số: không. Trả về: `markChanged` · `shouldReload(closeData)` — true khi (đóng = true hoặc đã báo gửi lại) và không phải đóng vì đổi khách sạn. Tác dụng phụ: chỉ đổi cờ trong bộ nhớ.
+ */
+export function createDetailCloseTracker(): DetailCloseTracker {
+  let changed = false;
+  return {
+    markChanged: () => { changed = true; },
+    shouldReload: (closeData) => closeData !== null && (closeData === true || changed),
+  };
+}
+
 /** Băm djb2 (hex) — chỉ để so «cùng nội dung», không đảo ngược. */
 export function textDigest(text: string | null | undefined): string {
   const s = text ?? '';
@@ -120,6 +141,25 @@ export function badgeText(count: number | null | undefined): string {
   const n = Number(count ?? 0);
   if (!Number.isFinite(n) || n <= 0) return '';
   return n > 99 ? '99+' : String(Math.trunc(n));
+}
+
+/**
+ * Hàm làm gì: «dd/MM/yyyy HH:mm» (giờ máy) của một thời điểm ISO; trống / sai ⇒ ''. Dùng cho nhãn dòng liên kết ở hộp chi tiết (review UX 2026-12-24 S1a — không hiện «#mã dòng»).
+ */
+export function formatLogTime(value: string | null | undefined): string {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Hàm làm gì: nhãn nút «Dòng nguồn / Dòng nối tiếp» = «Thời điểm · Kênh» (S1a: thay «#123»). Thiếu một phần thì chỉ ghi phần còn lại; thiếu cả hai ⇒ ''.
+ * Tham số: thời điểm ISO của dòng liên kết; tên kênh đã dịch. Trả về: chữ nhãn. Tác dụng phụ: không.
+ */
+export function linkedLogLabel(createdDate: string | null | undefined, channelName: string | null | undefined): string {
+  return [formatLogTime(createdDate), (channelName ?? '').trim()].filter(Boolean).join(' · ');
 }
 
 /** Pill Trạng thái — cột màu mạnh DUY NHẤT (UI-14-04-4). */

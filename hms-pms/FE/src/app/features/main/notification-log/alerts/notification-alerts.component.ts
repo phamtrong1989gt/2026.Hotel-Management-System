@@ -143,7 +143,7 @@ export class NotificationAlertsComponent extends BaseMainModuleComponent<Notific
   /** M8 — nội dung cảnh báo (dialog-md). */
   openDetail(row: NotificationAlertDTO | null): void {
     if (!row || !this.hasRole(this.roleKey['Alerts'])) return;
-    this.openEditDialogAny(NotificationAlertDetailComponent, { id: row.id }, 'dialog-md', () => undefined);
+    this.openEditDialogAny(NotificationAlertDetailComponent, { id: row.id }, 'dialog-md', () => undefined, undefined, { disableClose: false });
   }
 
   /** Đặt mốc đã xem (R-14-06-25) rồi cập nhật huy hiệu. */

@@ -98,17 +98,26 @@ screens:
           - { field: isManualResend }
           - { field: sentDate }
       - kind: detail
-        title: "Nhà cung cấp và nội dung"
+        title: "Kết quả, nội dung và dòng liên quan"   # S1a (dev chốt 2026-12-24): mã nội bộ KHÔNG ở phần đọc chính — nút dòng nguồn / nối tiếp ghi «Thời điểm · Kênh»
         nodes:
           - { field: errorMessage }
-          - { field: providerCode }
-          - { field: providerMessageId }
           - { field: renderedSubject }
           - { field: renderedBody }
           - { field: previousLogId }
           - { field: followUpLogId }
+      - kind: detail
+        title: "Chi tiết kỹ thuật"   # nhóm gập ĐÓNG SẴN: nhà cung cấp + mã nội bộ (mẫu, khách, phòng-đơn, hoá đơn, lô, sự kiện) chỉ để tra lỗi
+        nodes:
+          - { field: providerCode }
+          - { field: providerMessageId }
+          - { field: templateId }
+          - { field: customerId }
+          - { field: reservationRoomId }
+          - { field: eInvoiceId }
+          - { field: batchId }
+          - { field: sourceEventId }
 
-  # ─── M4: Gửi tới địa chỉ khác (form-dialog tự dựng, dialog-md): địa chỉ + lý do ≤ 500, dòng «Sẽ gửi tới»; nút «Xác nhận gửi» khoá khi sai / trống / đang xử lý.
+  # ─── M4: Gửi tới địa chỉ khác (form-dialog tự dựng, dialog-md): địa chỉ + lý do ≤ 500, dòng «Sẽ gửi tới»; nút «Xác nhận gửi» khoá khi đang xử lý / thiếu quyền; địa chỉ sai / trống, lý do trống thì bấm vào hiện lỗi dưới ô và nhảy tới ô (đợt 5, dev duyệt 2026-12-09); dấu * do lõi vẽ từ bộ kiểm, nhãn không gõ tay.
   - name: NotificationResendOther
     type: form-dialog
     mode: create-only

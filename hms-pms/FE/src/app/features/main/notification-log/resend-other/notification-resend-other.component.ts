@@ -1,8 +1,8 @@
 // resend-other/notification-resend-other.component.ts — M4 «Gửi tới địa chỉ khác» (screens.yaml NotificationResendOther; form-dialog tự dựng dialog-md — UI-14-04-6, 7, 11). Quyền Resend.
 // g-note cảnh báo thao tác nhạy cảm → khung đối tượng (Loại · Kênh · Địa chỉ hiện tại) → Địa chỉ mới* (Email / SMS theo kênh dòng nguồn, chuẩn hoá như máy chủ — R-14-04-16, 17, 37) + dòng «Sẽ gửi tới»
-// → Lý do* (1…500; gợi ý + kiểm «Không nhập email hoặc số điện thoại vào lý do» — R-14-04-42). Nút «Xác nhận gửi» khoá khi sai / trống / đang gửi. Máy chủ kiểm lại mọi giá trị.
+// → Lý do* (1…500; gợi ý + kiểm «Không nhập email hoặc số điện thoại vào lý do» — R-14-04-42). Nút «Xác nhận gửi» chỉ khoá khi đang gửi / thiếu quyền (dev duyệt UI/UX đợt 5, 2026-12-09): ô sai / trống thì bấm hiện mọi lỗi và nhảy tới ô lỗi đầu. Máy chủ kiểm lại mọi giá trị.
 // MỘT ý định gửi mỗi lần mở hộp (lessons #22): bấm lại cùng nội dung ⇒ cùng RequestId; đổi địa chỉ / lý do ⇒ mã mới. Thành công ⇒ đóng trả kết quả.
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { RequestIntent, readCommandOutcome } from '../../../shared/request-intent.util';
 import { ADDRESS_MAX, NOTIFICATION_CHANNEL, NotificationLogDetailDTO, REASON_MAX } from '../notification-log.model';
@@ -37,11 +38,13 @@ export class NotificationResendOtherComponent extends BaseDialogModuleComponent<
 
   private readonly intent: RequestIntent;
   private closed = false;
+  private readonly hostElement: ElementRef<HTMLElement>;
 
   /** Gắn dịch vụ (và hộp) vào lớp nền; dựng form + ý định gửi của nơi này. */
   constructor(dialogRef: MatDialogRef<NotificationResendOtherComponent>, @Inject(MAT_DIALOG_DATA) public override data: { dto: NotificationLogDetailDTO; roleKey: any }, injector: Injector) {
     super(injector, NotificationLogService, dialogRef);
     injector.get(DestroyRef).onDestroy(() => { this.closed = true; });
+    this.hostElement = injector.get(ElementRef);
     this.intent = newNotificationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `resendOther:${data.dto.id}`);
     const channel = data.dto.channel;
     this.form = this.fb.group({
@@ -78,8 +81,18 @@ export class NotificationResendOtherComponent extends BaseDialogModuleComponent<
   /** Số ký tự lý do (sau cắt). */
   get length(): number { return String(this.form.get('reason')?.value ?? '').trim().length; }
 
-  /** Nút chính dùng được. */
-  get canSubmit(): boolean { return !this.running && this.form.valid && this.hasRole(this.data.roleKey?.['Resend']); }
+  /** Nút chính khoá theo TRẠNG THÁI (đang gửi, thiếu quyền) — KHÔNG khoá theo lỗi ô: ô sai / trống thì bấm hiện lỗi và nhảy tới ô (`revealErrors`). */
+  get blocked(): boolean { return this.running || !this.hasRole(this.data.roleKey?.['Resend']); }
+
+  /** Đủ điều kiện gửi: không bị khoá và mọi ô hợp lệ. */
+  get canSubmit(): boolean { return !this.blocked && this.form.valid; }
+
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
+  }
 
   /** Khách sạn lúc mở hộp. */
   private readonly openedHotel = this.roleContext.currentDepartment;
@@ -95,7 +108,8 @@ export class NotificationResendOtherComponent extends BaseDialogModuleComponent<
 
   /** Gửi K74 ResendOther theo ý định. */
   async submit(): Promise<void> {
-    if (!this.canSubmit) { this.form.markAllAsTouched(); return; }
+    if (this.blocked) return;
+    if (!this.form.valid) { await this.revealErrors(); return; }
     const v = this.form.getRawValue();
     const body = { logId: this.row.id, newAddress: String(v.newAddress ?? '').trim(), reason: String(v.reason ?? '').trim() };
     const turn = this.roleContext.currentDepartment;

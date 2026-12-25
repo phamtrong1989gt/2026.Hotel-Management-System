@@ -15,16 +15,24 @@
         <div>
           <span class="g-text--xs">{{ 'notification-log.previousLogId' | translate }}: </span>
           @if (detail?.previousLogId) {
-            <g-button type="text" shape="pill" icon="open_in_new" (click)="openLinked(detail?.previousLogId)">#{{ detail?.previousLogId }}</g-button>
+            <g-button type="text" shape="pill" icon="open_in_new" (click)="openLinked(detail?.previousLogId)">{{ previousLabel ?? ('notification-log.detailDialog.openLinked' | translate) }}</g-button>
           } @else { <span>—</span> }
         </div>
         <div>
           <span class="g-text--xs">{{ 'notification-log.followUpLogId' | translate }}: </span>
           @if (detail?.followUpLogId) {
-            <g-button type="text" shape="pill" icon="open_in_new" (click)="openLinked(detail?.followUpLogId)">#{{ detail?.followUpLogId }}</g-button>
+            <g-button type="text" shape="pill" icon="open_in_new" (click)="openLinked(detail?.followUpLogId)">{{ followUpLabel ?? ('notification-log.detailDialog.openLinked' | translate) }}</g-button>
           } @else { <span>—</span> }
         </div>
       </div>
+      <mat-accordion class="accordion-flat accordion-sm g-mt-2">
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon aria-hidden="true">build</mat-icon>{{ 'notification-log.section.technical' | translate }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <ct-info [options]="techInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="170px" />
+        </mat-expansion-panel>
+      </mat-accordion>
     }
   </div>
 </mat-dialog-content>
