@@ -1,5 +1,6 @@
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
+using App.Tests.PMS.Modules.Folio;
 using FluentAssertions;
 
 namespace App.Tests.PMS.Modules.NightAudit;
@@ -193,4 +194,65 @@ public sealed class NightAuditFolioLedgerChecksTests : NightAuditCheckTestBase
         issue.FixLink.Should().Be(FolioLink);
         issue.Message.Should().Contain("400.000").And.Contain("500.000");
     }
+
+    /// <summary>
+    /// Ghi tiền phòng THẬT bằng <c>PostRoomCharge</c> (dịch vụ ROOM_DAY thuế 8 % phí 5 %, cờ NET = <paramref name="serviceNet"/>) cho một đêm có dòng giá chốt <c>IsNET</c> TRỐNG, rồi chạy NA-22.
+    /// Cờ NET lúc ghi = <c>lineNet ?? service.IsNET</c> (R-08-06-12) — NA-22 phải so theo CÙNG cờ đó (CR-14).
+    /// </summary>
+    private async Task<NightAuditCheckResult> PostRoomDayWithBlankNetAndRunNa22Async(bool serviceNet, decimal price)
+    {
+        Rig.Folio.SetHotel();
+        Rig.Folio.SeedBound("ROOM_DAY", tax: 8, charge: 5, net: serviceNet);
+        var stay = Rig.Folio.SeedStay(Order);
+        Rig.Folio.SeedNight(stay, price, net: null);
+        Rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE ReservationRoomId = {Id(stay)} AND IsNET IS NULL").Should().Be(1, "dòng giá chốt phải để trống cờ NET");
+        var total = FolioMath.Compute(price, 1, 0, 0, 8, 5, serviceNet).Total;
+
+        var posted = await Rig.Folio.Request().Service.PostRoomCharge(FolioDot3Kit.RoomCharge("ROOM_DAY", "na22-rc", (stay, total)));
+
+        posted.Status.Should().BeTrue(posted.Message);
+        Rig.Base.Count($"SELECT COUNT(*) FROM \"Transaction\" WHERE UseReservationRoomId = {Id(stay)} AND BindingCode = 'ROOM_DAY' AND IsNET = {(serviceNet ? 1 : 0)}").Should().Be(1, "dòng tiền phòng ghi cờ NET của dịch vụ");
+        return await RunAsync("NA-22");
+    }
+
+    // Đột biến đã chạy (2026-12-23, tạm sửa rồi khôi phục): EffectiveNet trả `priceNet == true` (luật cũ: IsNET trống = «không NET») ⇒ ca «dịch vụ NET» và «lệch thật» đỏ.
+    [Fact]
+    public async Task NA22_GiaChotIsNetTrong_DichVuRoomDayNet_TienPhongSoTheoTong_KhongBaoLechGia()
+    {
+        var result = await PostRoomDayWithBlankNetAndRunNa22Async(serviceNet: true, price: 1_000_000m);
+
+        result.Total.Should().Be(0, "IsNET trống ⇒ theo dịch vụ NET ⇒ tiền phòng ghi Total = giá chốt, không lệch");
+    }
+
+    [Fact]
+    public async Task NA22_GiaChotIsNetTrong_DichVuRoomDayKhongNet_TienPhongSoTheoTruocThue_KhongBaoLechGia()
+    {
+        var result = await PostRoomDayWithBlankNetAndRunNa22Async(serviceNet: false, price: 1_000_000m);
+
+        result.Total.Should().Be(0, "IsNET trống ⇒ theo dịch vụ không NET ⇒ so TotalFirstTax với giá chốt");
+    }
+
+    [Fact]
+    public async Task NA22_GiaChotIsNetTrong_LechThat_VanBao_SoTheoCoNetDaGhi()
+    {
+        // Dịch vụ NET (cờ ghi = 1) nhưng số tiền ghi 450.000 khác giá chốt 550.000 ⇒ vẫn báo, số ghi là TỔNG (không phải tiền trước thuế).
+        var net = Rig.Folio.SeedRoom(Order);
+        var price = PriceRow(net, 0, "550000.0");
+        Sql($"UPDATE \"ReservationRoomPrice\" SET IsNET = NULL WHERE Id = {Id(price)}");
+        var row = Charge(450_000m, folio: net, binding: "ROOM_DAY", useStay: net);
+        Sql($"UPDATE \"Transaction\" SET TotalFirstTax = '400000.0', TotalTax = '50000.0', IsNET = 1 WHERE Id = {Id(row)}");
+
+        var issue = (await RunAsync("NA-22")).Issues.Should().ContainSingle().Subject;
+
+        issue.IssueCode.Should().Be("TIEN_PHONG_LECH_GIA_CHOT");
+        issue.Message.Should().Contain("450.000").And.Contain("550.000").And.NotContain("400.000");
+    }
+
+    [Theory]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    public void NA22_EffectiveNet_DongGiaCoCoThiLayCoDo_TrongThiLayCoDaGhi(bool? priceNet, bool recordedNet, bool expected)
+        => FolioRoomPriceMismatchNightAuditCheck.EffectiveNet(priceNet, recordedNet).Should().Be(expected);
 }

@@ -93,7 +93,7 @@ test('trang gốc: nút Sửa ngày theo quyền SetDate, nút Rà soát theo Sc
 });
 
 test('A-134: câu dự phòng của dải Mở lại ngày dùng blockCount (chỉ vướng Chặn), không dùng totalIssueCount', () => {
-  assert.match(reopenHtml, /'night-audit\.reopen\.bandBlocked' \| translate: \{ date: day\(preview\.reopenDate\), n: preview\.blockCount \}/);
+  assert.match(reopenHtml, /'night-audit\.reopen\.bandBlocked' \| translate: \{ date: day\(preview\.reopenDate\), n: \(preview\.blockCount \| naCount\) \}/);
   assert.doesNotMatch(reopenHtml, /bandBlocked' \| translate: \{[^}]*totalIssueCount/);
 });
 
@@ -101,7 +101,7 @@ test('màn Sửa ngày: chỉ đọc khi có quyền SetDate; đổi ô N ⇒ xe
   const init = method(setPage, 'override ngOnInit\\(\\)');
   for (const [has, expected] of [[true, 1], [false, 0]]) {
     let runs = 0;
-    init.call({ __super() {}, hasRole: () => has, roleKey: { SetDate: 'k' }, runPreview: () => { runs++; } });
+    init.call({ __super() {}, watchNewDate() {}, hasRole: () => has, roleKey: { SetDate: 'k' }, runPreview: () => { runs++; } });
     assert.equal(runs, expected);
   }
   const change = method(setPage, 'onNewDate\\(value: unknown\\): void', false, ['value']);
@@ -115,7 +115,18 @@ test('màn Sửa ngày: chỉ đọc khi có quyền SetDate; đổi ô N ⇒ xe
   assert.deepEqual(sent[0], { newDate: '2026-11-22', pageIndex: 1, pageSize: 50 });
   assert.match(setPage, /get lockReason\(\): string \| null \{\s+return setDateLockReason\(this\.preview, this\.picked, this\.state === 'loading' \|\| this\.refreshing\);/);
   assert.match(setHtml, /@if \(hasRole\(roleKey\.SetDate\)\) \{[\s\S]*?<g-button [^>]*icon="edit_calendar"[^>]*\[disabled\]="lockReason !== null" \(click\)="openConfirm\(\)"/);
-  assert.match(setHtml, /<ct-date [^>]*\(ngModelChange\)="onNewDate\(\$event\)"/);
+  // S5b (dev 2026-12-24): ô «Ngày mới N» là ô THẬT của form; lỗi của N là validator của ô (lõi hiện dưới ô), không còn khung báo lỗi riêng
+  assert.match(setHtml, /<ct-date [^>]*\[options\]="pickOptions\['newDate'\]"/);
+  assert.doesNotMatch(setHtml, /g-note--error|dateErrorMessage|ngModel/);
+  assert.match(setPage, /private watchNewDate\(\): void \{\s*this\.pickForm\.controls\.newDate\.valueChanges\.pipe\([^\n]*\.subscribe\(\(value\) => this\.onNewDate\(value\)\);/);
+  const rule = method(setPage, 'private newDateRule\\(control: AbstractControl\\): ValidationErrors \\| null', false, ['control']);
+  const day = new Date(2026, 10, 22);
+  const errored = (over) => ({ preview: { dateErrorCode: 'DATE_BEFORE', dateErrorMessage: 'Ngày mới phải sau ngày đóng gần nhất.', newDate: '2026-11-22T00:00:00', ...over } });
+  assert.deepEqual(rule.call(errored({}), { value: day }), { server: 'Ngày mới phải sau ngày đóng gần nhất.' }, 'lượt xem trước báo lỗi đúng ngày đang chọn ⇒ lỗi ở ô');
+  assert.equal(rule.call(errored({}), { value: new Date(2026, 10, 23) }), null, 'lỗi của ngày khác không đè lên ngày đang chọn');
+  assert.equal(rule.call(errored({ dateErrorCode: null }), { value: day }), null, 'không có mã lỗi ⇒ hợp lệ');
+  assert.equal(rule.call({ preview: null }, { value: day }), null);
+  assert.equal(rule.call(errored({}), { value: null }), null, 'ô trống không mang lỗi');
   assert.match(setHtml, /<app-night-audit-issue-table mode="reopen" [^>]*\(pageChange\)="onIssuePage\(\$event\)"/);
 });
 
@@ -126,7 +137,7 @@ test('hộp Sửa ngày — kết cục: OK ⇒ xong (bỏ N) · ERR-DAY / ERR-S
     return {
       calls, canConfirm: true, destroyed: false, saving: false, topNote: null,
       data: { preview: { businessDate: '2026-11-21T00:00:00', newDate: '2026-11-19T00:00:00', expectedLogId: null } },
-      form: { getRawValue: () => ({ note: '  nhập sai ngày ' }), markAllAsTouched() {} }, roleContext: { currentDepartment: 5 }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
+      form: { valid: true, getRawValue: () => ({ note: '  nhập sai ngày ' }), markAllAsTouched() {} }, async revealErrors() { calls.push('revealed'); }, roleContext: { currentDepartment: 5 }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
       intent: { next: () => ({ requestId: 'rq-9', ownRepeat: false, sameContent: true }), settle: () => calls.push('settle'), reject: () => calls.push('reject') },
       service: { setDate: (cmd) => { calls.push(`send:${cmd.newDate}:${cmd.expectedDate}:${cmd.expectedLogId}:${cmd.note}:${cmd.requestId}`); return { value: res }; } },
       finish(tone, _title, done) { calls.push(`finish:${tone}:${done}`); },
@@ -149,22 +160,31 @@ test('hộp Sửa ngày — kết cục: OK ⇒ xong (bỏ N) · ERR-DAY / ERR-S
   assert.match(setConfirm, /newNightAuditIntent\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'set-date'\)/);
   assert.match(intent, /scope: 'close' \| 'reopen' \| 'set-date'/);
   assert.match(setConfirmHtml, /\[disabled\]="!canConfirm"/);
+  // S5a: nút chính chỉ khoá khi đang gửi; lý do trống ⇒ lõi tô đỏ + nhảy tới ô, KHÔNG gửi
+  assert.match(setConfirm, /get canConfirm\(\): boolean \{\s*return !this\.saving;\s*\}/);
+  const invalid = mk(env(false, 'ERR-BUSY'));
+  invalid.form.valid = false;
+  await run.call(invalid);
+  assert.deepEqual(invalid.calls, ['revealed'], 'lý do chưa hợp lệ ⇒ tô đỏ + nhảy, không gửi');
 });
 
 test('màn Rà soát: Chạy gửi buildScanCommand của bộ lọc; khoá khi khoảng sai / chưa có ngày hệ thống / đang chạy; Chạy lại riêng ngày gửi đúng lượt + ngày', () => {
   const run = method(scanPage, 'run\\(\\): void');
   const calls = [];
-  const s = { filter: { from: '2026-11-14', to: '2026-11-21', module: 'MOD-08', checkCode: null }, runLocked: false, hasRole: () => true, roleKey: { ScanRun: 'k' }, service: { scan: (c) => ({ cmd: c }) }, startRun: (o) => calls.push(o.cmd) };
+  const s = { filter: { from: '2026-11-14', to: '2026-11-21', module: 'MOD-08', checkCode: null }, runLocked: false, dateForm: { valid: true }, revealErrors() { calls.push('revealed'); }, hasRole: () => true, roleKey: { ScanRun: 'k' }, service: { scan: (c) => ({ cmd: c }) }, startRun: (o) => calls.push(o.cmd) };
   run.call(s);
   assert.deepEqual(calls[0], { fromDate: '2026-11-14', toDate: '2026-11-21', module: 'MOD-08', checkCode: null });
   run.call({ ...s, runLocked: true, startRun: () => calls.push('x') });
   assert.equal(calls.length, 1, 'khoá ⇒ không gọi');
+  // S5b (dev 2026-12-24): khoảng ngày sai KHÔNG khoá nút — bấm thì lõi tô đỏ ô + nhảy tới ô, KHÔNG gửi
+  run.call({ ...s, dateForm: { valid: false }, startRun: () => calls.push('sent') });
+  assert.deepEqual(calls.slice(1), ['revealed'], 'khoảng ngày sai ⇒ báo ở ô, không gửi');
   const locked = Object.getOwnPropertyDescriptor({ get runLocked() { return method(scanPage, 'get runLocked\\(\\): boolean').call(this); } }, 'runLocked');
-  const lockState = (over) => locked.get.call({ running: false, info: { hasBusinessDate: true }, rangeError: null, ...over });
+  const lockState = (over) => locked.get.call({ running: false, info: { hasBusinessDate: true }, ...over });
   assert.equal(lockState({}), false);
   assert.equal(lockState({ running: true }), true);
   assert.equal(lockState({ info: { hasBusinessDate: false } }), true);
-  assert.equal(lockState({ rangeError: { key: 'x' } }), true);
+  assert.doesNotMatch(method(scanPage, 'get runLocked\\(\\): boolean').toString(), /rangeError|dateForm/, 'nút không khoá theo lỗi khoảng ngày');
   const rescan = method(scanPage, 'rescanDay\\(day: NightAuditScanDayDTO\\): void', false, ['day']);
   const r = [];
   rescan.call({ running: false, result: { scanRunId: 'scan-7' }, hasRole: () => true, roleKey: {}, service: { scanDay: (id, d) => ({ id, d }) }, startRun: (o) => r.push(o) }, { date: '2026-11-20T00:00:00' });

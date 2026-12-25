@@ -3,10 +3,14 @@
 // rồi chạy cổng với FromDate = min(N, D)); «Kiểm tra lại» = lượt mới. Đổi trang Vướng đọc bản lưu tạm (SetDateIssues); quá 60 phút / `restarted` ⇒ xem trước lại.
 // Nút «Sửa ngày hệ thống» ở chân hộp, luôn hiện, khoá kèm chú thích (R-11-05-30); bấm ⇒ M2 (hộp xác nhận + lý do). Theo khách sạn (lessons #25): đổi vai trò ⇒ bỏ lượt cũ, đọc lại.
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import type { ControlOptions } from '@core/models/app.model';
+import { NightAuditCountPipe } from '../night-audit-count.pipe';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -19,12 +23,11 @@ import { NightAuditCheckTableComponent } from '../parts/night-audit-check-table.
 import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
 import { NightAuditSetDateConfirmComponent } from './night-audit-set-date-confirm.component';
 import { isoDay, setDateLockReason, setDateRangeText } from './night-audit-set-date.util';
-import { stableDayDate } from '../../../shared/stable-day-date.util';
 
 @Component({
   selector: 'app-night-audit-set-date',
   templateUrl: './night-audit-set-date.component.html',
-  imports: [SharedModule, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
+  imports: [SharedModule, NightAuditCountPipe, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -49,6 +52,12 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   preview: NightAuditSetDatePreviewDTO | null = null;
   /** Ngày mới N đang chọn (`yyyy-MM-dd`). */
   picked: string | null = null;
+  /**
+   * Ô «Ngày mới N» là ô THẬT của một form (dev 2026-12-24 S5b): lỗi của ngày đã chọn (máy chủ kiểm ba điều kiện của N ở lượt xem trước) là validator của chính ô — lõi hiện dưới ô,
+   * không còn khung báo lỗi riêng. Nút «Sửa ngày hệ thống» vẫn khoá theo cổng (`lockReason`, có chú thích).
+   */
+  readonly pickForm = new FormGroup({ newDate: new FormControl<Date | null>(null, [(c) => this.newDateRule(c)]) });
+  readonly pickOptions: Record<string, ControlOptions> = this.appCommon.getAllControlOptions(this.pickForm, 'night-audit.setDate');
   issues: NightAuditIssueDTO[] = [];
   issueTotal = 0;
   pageIndex = 1;
@@ -84,7 +93,13 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   /** Khởi tạo lớp nền rồi — CHỈ khi có quyền SetDate — đọc phần đầu (chưa chọn N, chưa chạy cổng). */
   override ngOnInit() {
     super.ngOnInit();
+    this.watchNewDate();
     if (this.hasRole(this.roleKey.SetDate)) this.runPreview();
+  }
+
+  /** Đổi ô «Ngày mới N» (gõ hoặc chọn lịch) ⇒ ghi lại và xem trước với N mới. */
+  private watchNewDate(): void {
+    this.pickForm.controls.newDate.valueChanges.pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe((value) => this.onNewDate(value));
   }
 
   /** Rời màn: lượt đang bay không được ghi vào màn đã đóng. */
@@ -99,6 +114,7 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
     this.picked = null;
+    this.pickForm.reset({ newDate: null }, { emitEvent: false });
     this.issues = [];
     if (this.hasRole(this.roleKey.SetDate)) this.runPreview();
   }
@@ -145,9 +161,12 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     return !!p && !!this.picked && isoDay(p.newDate) === this.picked && !p.dateErrorCode && !!p.previewRunId;
   }
 
-  /** Ô ngày (ct-date nhận Date) — Date ỔN ĐỊNH theo ngày: Date mới mỗi lượt kiểm làm `[ngModel]` lặp kiểm thay đổi vô hạn (treo màn 2026-12-03). */
-  asDate(day: string | null): Date | null {
-    return stableDayDate(isoDay(day));
+  /** Lỗi của ngày đã chọn do máy chủ trả ở lượt xem trước (validator của ô «Ngày mới N»): chỉ áp khi lượt xem trước trả lời đúng ngày đang chọn. */
+  private newDateRule(control: AbstractControl): ValidationErrors | null {
+    const p = this.preview;
+    if (!p?.dateErrorCode || !p.dateErrorMessage || !control.value) return null;
+    const answered = isoDay(p.newDate);
+    return answered && answered !== isoDay(control.value) ? null : { server: p.dateErrorMessage };
   }
 
   /** Nút đầu hộp: Kiểm tra lại · Trợ giúp (nút ghi «Sửa ngày hệ thống» ở chân hộp). */
@@ -196,6 +215,9 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     this.issueTotal = dto.issueTotal ?? 0;
     this.pageIndex = 1;
     this.lastReadAt = Date.now();
+    const control = this.pickForm.controls.newDate;
+    control.updateValueAndValidity({ emitEvent: false });   // lỗi của N đổi theo lượt xem trước mới
+    if (control.invalid) control.markAsTouched();
     this.state = 'ready';
     this.refreshing = false;
     this.issuesBusy = false;
@@ -252,9 +274,16 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     });
   }
 
-  /** Sau hộp: đã sửa ⇒ bỏ N (ngày hệ thống đã đổi) rồi đọc lại; kết cục khác ⇒ xem trước lại với N đang chọn. */
+  /**
+   * Sau hộp: đã sửa ⇒ bỏ N (ngày hệ thống đã đổi) rồi đọc lại; kết cục khác ⇒ xem trước lại với N đang chọn.
+   * Bỏ N là bỏ CẢ ô «Ngày mới» (giá trị, chạm, lỗi): ô vẫn giữ ngày cũ trong khi trang báo «chưa chọn» là lệch (review 24/12 R5). `emitEvent: false` để không kích một lượt xem trước thứ hai.
+   * @param done true khi lệnh Sửa ngày đã ghi xong
+   */
   private afterConfirm(done: boolean): void {
-    if (done) this.picked = null;
+    if (done) {
+      this.picked = null;
+      this.pickForm.reset({ newDate: null }, { emitEvent: false });
+    }
     this.runPreview();
   }
 

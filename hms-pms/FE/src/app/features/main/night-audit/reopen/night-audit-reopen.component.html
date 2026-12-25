@@ -27,10 +27,10 @@
                 <div class="g-status-band__text">
                   <span class="g-status-band__title">
                     @if (preview.canReopen) { {{ 'night-audit.reopen.bandReady' | translate: { date: day(preview.reopenDate) } }} }
-                    @else { {{ preview.message || ('night-audit.reopen.bandBlocked' | translate: { date: day(preview.reopenDate), n: preview.blockCount }) }} }
+                    @else { {{ preview.message || ('night-audit.reopen.bandBlocked' | translate: { date: day(preview.reopenDate), n: (preview.blockCount | naCount) }) }} }
                   </span>
                 </div>
-                @if (!hideIssues) { <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: preview.totalIssueCount, ms: preview.durationMs } }}</div> }
+                @if (!hideIssues) { <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: (preview.totalIssueCount | naCount) } }}</div> }
               </div>
             </section>
             @if (deadline.hint) {

@@ -3,12 +3,17 @@
 // KHÔNG tự chạy. «Chạy rà soát» chạy ĐỒNG BỘ ở máy chủ (decisions #31): màn hiện vạch tiến trình, rời màn ⇒ huỷ yêu cầu (máy chủ dừng, không lưu). Kết quả nhóm theo module rồi ngày; ngày
 // «Chưa rà soát xong» có nút Chạy lại riêng ngày; bảng Vướng đọc bản tạm (ScanIssues) theo bộ lọc Ngày / Mức; Xuất file = đúng phần đang hiển thị. Theo khách sạn (lessons #25).
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DatePipe } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
+import type { ControlOptions } from '@core/models/app.model';
+import { NightAuditCountPipe } from '../night-audit-count.pipe';
 import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
@@ -18,19 +23,19 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
 import { NightAuditPopupData, NightAuditScanDayDTO, NightAuditScanInfoDTO, NightAuditScanIssueDTO, NightAuditScanIssuePageDTO, NightAuditScanResultDTO, NightAuditScanRowDTO } from '../night-audit.model';
 import { NightAuditService } from '../night-audit.service';
-import { codeName, NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, NightAuditText, NightAuditTone, dayText, failClosedRoleKeys, staleTurn, openInNewTab } from '../night-audit.util';
+import { codeName, NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, NightAuditTone, dayText, failClosedRoleKeys, staleTurn, openInNewTab } from '../night-audit.util';
 import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
 import { isoDay } from '../set-date/night-audit-set-date.util';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
 import {
-  NIGHT_AUDIT_SCAN_EXPIRED, NightAuditScanFilter, NightAuditScanGroup, buildScanCommand, groupScanRows, scanCheckChoices, scanExportLocked, scanIssueQuery, scanRangeError, scanRejectCode,
+  NIGHT_AUDIT_SCAN_EXPIRED, NightAuditScanFilter, NightAuditScanGroup, buildScanCommand, groupScanRows, scanCheckChoices, scanExportLocked, scanIssueQuery, scanRangeFieldErrors, scanRejectCode,
   scanStatusTone, unfinishedDays,
 } from './night-audit-scan.util';
 
 @Component({
   selector: 'app-night-audit-scan',
   templateUrl: './night-audit-scan.component.html',
-  imports: [SharedModule, NightAuditNamePipe, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditIssueTableComponent],
+  imports: [SharedModule, NightAuditCountPipe, NightAuditNamePipe, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -50,6 +55,15 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   info: NightAuditScanInfoDTO | null = null;
   /** Bộ lọc của hàng lọc (chưa chạy). */
   filter: NightAuditScanFilter = { from: null, to: null, module: null, checkCode: null };
+  /**
+   * Hai ô ngày của hàng lọc là ô THẬT của một form (dev 2026-12-24 S5b): luật khoảng ngày là validator của TỪNG ô — lõi hiện lỗi dưới ô, bấm «Chạy rà soát» khi còn lỗi thì tô đỏ và nhảy tới ô;
+   * không còn khung báo lỗi riêng, nút «Chạy rà soát» không khoá theo lỗi này. Luật «Từ ≤ Đến» và «tối đa N ngày» đặt ở CẢ HAI ô.
+   */
+  readonly dateForm = new FormGroup({
+    from: new FormControl<Date | null>(null, [(c) => this.rangeRule(c, 'from')]),
+    to: new FormControl<Date | null>(null, [(c) => this.rangeRule(c, 'to')]),
+  });
+  readonly dateOptions: Record<string, ControlOptions> = this.appCommon.getAllControlOptions(this.dateForm, 'night-audit.scan');
   /** Đang chạy / chạy lại ngày ở máy chủ. */
   running = false;
   /** Đang xuất tệp. */
@@ -74,7 +88,6 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     { key: 'checkCode', label: 'night-audit.check.condition', width: '240px' },
     { key: 'status', label: 'night-audit.check.status', width: '190px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
-    { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
     { key: 'note', label: 'night-audit.scan.note' },
   ];
 
@@ -83,7 +96,6 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     { key: 'date', label: 'night-audit.scan.date', width: '120px' },
     { key: 'done', label: 'night-audit.scan.dayState', width: '200px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
-    { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
     { key: 'action', label: 'base.action' },
   ];
 
@@ -96,6 +108,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   private openedHotel: unknown;
   private runSub?: Subscription;
   private readSub?: Subscription;
+  private readonly host: ElementRef<HTMLElement>;
 
   /** Dựng hộp: gắn service vào lớp nền (quyền, hộp thoại). */
   constructor(
@@ -105,6 +118,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   ) {
     super(injector, NightAuditService);
     this.openedHotel = this.roleContext.currentDepartment;
+    this.host = injector.get<ElementRef<HTMLElement>>(ElementRef);
   }
 
   /** Đóng hộp (nút «Đóng», nút × và Esc). */
@@ -121,7 +135,19 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   override ngOnInit() {
     super.ngOnInit();
     this.levelOptions = NIGHT_AUDIT_LEVELS.map((l) => ({ id: l, name: this.translate.instant(`night-audit.level.${l}`) }));
+    this.watchDates();
     if (this.hasRole(this.roleKey.ScanIndex)) this.loadInfo();
+  }
+
+  /** Đổi một trong hai ô ngày ⇒ ghi vào bộ lọc và kiểm lại ô kia (luật «một trong hai»). */
+  private watchDates(): void {
+    const until = takeUntilDestroyed(this.injector.get(DestroyRef));
+    for (const [name, other] of [['from', 'to'], ['to', 'from']] as const) {
+      this.dateForm.controls[name].valueChanges.pipe(until).subscribe((value) => {
+        this.setFilter(name, value);
+        this.dateForm.controls[other].updateValueAndValidity({ emitEvent: false });   // luật «một trong hai» đổi theo ô kia
+      });
+    }
   }
 
   /** Rời màn: huỷ yêu cầu đang chạy (máy chủ nhận huỷ — dừng, không lưu) và lượt đọc đang bay. */
@@ -149,14 +175,17 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     return this.info?.hotelName ? `${title} · ${this.info.hotelName}` : title;
   }
 
-  /** Lỗi khoảng ngày của hàng lọc (giống máy chủ). */
-  get rangeError(): NightAuditText | null {
-    return scanRangeError(this.filter.from, this.filter.to, this.info?.businessDate ?? null, this.info?.maxDays ?? 31);
+  /** Luật khoảng ngày của MỘT ô (giống máy chủ — R-11-06-29): validator của ô, xem {@link dateForm}. Chưa có ô cha / chưa đọc đầu màn ⇒ không kiểm. */
+  private rangeRule(control: AbstractControl, name: 'from' | 'to'): ValidationErrors | null {
+    const parent = control.parent;
+    if (!parent || !this.info) return null;
+    const error = scanRangeFieldErrors(isoDay(parent.get('from')?.value), isoDay(parent.get('to')?.value), this.info.businessDate ?? null, this.info.maxDays ?? 31)[name];
+    return error ? { scanRange: { messageKey: error.key, params: error.params } } : null;
   }
 
-  /** Nút Chạy rà soát khoá: chưa có ngày hệ thống · khoảng sai · đang chạy (R-11-06-32). */
+  /** Nút Chạy rà soát khoá: chưa có ngày hệ thống · đang chạy (R-11-06-32). KHÔNG khoá theo lỗi khoảng ngày (S5b): bấm thì lõi tô đỏ ô và nhảy tới ô. */
   get runLocked(): boolean {
-    return this.running || !this.info?.hasBusinessDate || this.rangeError !== null;
+    return this.running || !this.info?.hasBusinessDate;
   }
 
   /** Lựa chọn Module có kiểm rà soát được («Tất cả» do ô chọn của lõi tự thêm). */
@@ -227,6 +256,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
         if (!outcome.ok || !dto) { this.errorMessage = outcome.message ?? ''; this.state = 'error'; this.cdr.markForCheck(); return; }
         this.info = dto;
         this.filter = { from: isoDay(dto.defaultFromDate), to: isoDay(dto.defaultToDate), module: null, checkCode: null };
+        this.dateForm.reset({ from: this.asDate(this.filter.from), to: this.asDate(this.filter.to) }, { emitEvent: false });
         this.state = 'ready';
         if (dto.latestScanRunId) this.readResult(dto.latestScanRunId);
         this.cdr.markForCheck();
@@ -258,7 +288,18 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   /** «Chạy rà soát» (POST Scan): giữ yêu cầu tới khi máy chủ trả; rời màn ⇒ huỷ. */
   run(): void {
     if (this.runLocked || !this.hasRole(this.roleKey.ScanRun)) return;
+    if (!this.dateForm.valid) {
+      void this.revealErrors();
+      return;
+    }
     this.startRun(this.service.scan(buildScanCommand(this.filter)));
+  }
+
+  /** Bấm «Chạy rà soát» khi khoảng ngày sai: lõi tô đỏ hai ô và nhảy tới ô lỗi đầu tiên (Validate = chỉ lõi). */
+  private async revealErrors(): Promise<void> {
+    this.dateForm.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.host.nativeElement);
   }
 
   /** «Chạy lại riêng ngày» (POST ScanDay) cho một ngày chưa xong của lượt đang xem (R-11-06-26). */

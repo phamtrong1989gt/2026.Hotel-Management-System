@@ -29,7 +29,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 ## Chờ lõi hoặc module khác (không chặn việc đóng module này)
 
-- [ ] [waiting A-55] EV-10 / EV-11 phát SAU commit (A-123(1)); bên nhận lỗi (vd `HousekeepingDayClosedHandler` #30) chỉ ghi log — CHƯA thử lại / chống trùng; EV-23 chưa chống trùng theo (khách sạn, ngày, mã). Làm khi có outbox lõi A-55 · LÕI / VIBE.
+- [ ] [waiting A-55] EV-10 / EV-11 phát SAU commit (A-123(1)); bên nhận lỗi (vd `HousekeepingDayClosedHandler` #30) chỉ ghi log — CHƯA thử lại / chống trùng; EV-23 chưa chống trùng theo (khách sạn, ngày, mã). Làm khi có outbox lõi A-55 · LÕI / VIBE. [2026-12-23, gộp 7 mục sửa thẳng #1: phát SAU commit nay dùng `CancellationToken.None` (đóng tab / huỷ yêu cầu sau commit KHÔNG còn làm mất EV-10 / EV-11; test `NightAuditPublishAfterCommitTests`); thử lại / chống trùng vẫn chờ outbox A-55]
 - [ ] NA-33 thật (đếm sự kiện chưa giao DC-18) khi có outbox lõi (A-55) — hiện trả Đạt vì bộ phát đồng bộ (decisions #21) · LÕI.
 - [ ] VW-14 (MOD-15 đọc NightAuditLog + NightAuditAvailability) chưa làm — chưa có bên đọc · VIBE · BE.
 - [ ] Spec Hotel (#7) PRD §9.3 / §10 còn ghi «H3 chỉ ghi log, chưa bên nhận» — đồng bộ bằng `/spec-update` của module Hotel (không sửa từ lượt này).
@@ -48,3 +48,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] 2026-12-13 (lượt ShiftCashMovement, commit 5239830): test `night-audit-names` bỏ một dòng kiểm đọc tệp màn danh sách thu chi đã xoá. · VIBE · FE
 - [x] 2026-12-14 (lượt TicketPriceEarlyLate) `PmsModule.cs` chỉ đổi ở khối phụ phí đến sớm / về muộn; khối của module này không đổi · VIBE · BE
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc INightAuditService.GetCurrentDate (LagDays) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) NA-36 chưa có TÊN ở BE `NightAuditCheckNames.cs` (FE đặt «Kiểm tra của kênh bán», cho phép riêng ở test check-names) — cần thêm tên ở BE rồi bỏ ngoại lệ FE_ONLY · VIBE · BE
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) Nút chính hộp «Sửa ngày» còn khoá theo `lockReason` (thiếu N / có vướng) — nếu muốn bỏ khoá thì phải để lỗi hiện dưới ô N trước · VIBE · FE
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) Hộp Rà soát / Đóng ngày: tự «Kiểm tra lại» khi người dùng quay lại tab; câu «ngày đồng hồ» ở dải lệch ngày chưa đổi chữ (test `night-audit-wiring` ghim); nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ (app cố định tiếng Việt) · VIBE · FE
+- [ ] (dev 2026-12-24 chốt review UX, chưa làm) Trạng thái «Trễ 1 ngày» ở trang «Ngày hệ thống» vẫn tông cam; ScreenSnapshot cho trang «Ngày hệ thống» · VIBE · FE

@@ -6,7 +6,7 @@
       @let t = tone(row.level);
       <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
     </ng-template>
-    <ng-template gSimpleCell="issueCode" let-row><div class="g-text--strong" [title]="row.issueCode + ' · ' + row.checkCode">{{ row | naName }}</div></ng-template>
+    <ng-template gSimpleCell="issueCode" let-row><div class="g-text--strong">{{ row | naName }}</div></ng-template>
     <ng-template gSimpleCell="module" let-row>{{ row.module | naName: 'module' }}</ng-template>
     <ng-template gSimpleCell="message" let-row>
       <div>{{ row.message }}</div>

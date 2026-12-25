@@ -21,9 +21,9 @@
               <mat-icon class="g-icon-baseline" aria-hidden="true">{{ row.collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
             </button>
             <span class="g-status g-status--{{ t.tone }}"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
-            <span class="g-text--strong nal__wrap" [title]="row.first.issueCode + ' · ' + row.first.checkCode">{{ row.first | naName }}</span>
+            <span class="g-text--strong nal__wrap">{{ row.first | naName }}</span>
             <span class="g-text--xs g-text--muted">{{ row.first.module | naName: 'module' }}</span>
-            <span class="g-text--sm">{{ (row.partial ? 'night-audit.issue.groupCountPage' : 'night-audit.issue.groupCount') | translate: { n: row.count } }}</span>
+            <span class="g-text--sm">{{ (row.partial ? 'night-audit.issue.groupCountPage' : 'night-audit.issue.groupCount') | translate: { n: (row.count | naCount) } }}</span>
             @if (row.more; as m) { <span class="g-text--xs g-text--muted">{{ m.key | translate: m.params }}</span> }
           </div>
         } @else {

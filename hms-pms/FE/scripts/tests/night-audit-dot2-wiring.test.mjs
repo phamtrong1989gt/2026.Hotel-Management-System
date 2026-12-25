@@ -219,7 +219,7 @@ function closeConfirmSelf(res) {
   const calls = [];
   return {
     calls, canConfirm: true, preview: preview(), slots: [], destroyed: false, saving: false, topNote: null,
-    form: { getRawValue: () => ({ note: '  ' }), markAllAsTouched() { calls.push('touched'); } },
+    form: { valid: true, getRawValue: () => ({ note: '  ' }), markAllAsTouched() { calls.push('touched'); } }, async revealErrors() { calls.push('revealed'); },
     roleContext: { currentDepartment: 5 }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
     intent: { next: () => ({ requestId: 'rq-1', ownRepeat: false, sameContent: true }), settle: (id) => calls.push(`settle:${id}`), reject: (id) => calls.push(`reject:${id}`) },
     service: { closeDay: (cmd) => { calls.push(`send:${cmd.requestId}:${cmd.expectedDate}`); return res === 'NET' ? { fail: true } : { value: res }; } },
@@ -261,7 +261,12 @@ test('hộp xác nhận Đóng ngày — kết cục M3 chạy THÂN THẬT củ
   const locked = closeConfirmSelf(env(true, 'OK', ''));
   locked.canConfirm = false;
   await run.call(locked);
-  assert.deepEqual(locked.calls, ['touched'], 'ô lý do chưa hợp lệ ⇒ KHÔNG gửi');
+  assert.deepEqual(locked.calls, [], 'đang gửi / đang nạp / bị chặn ⇒ không làm gì, KHÔNG gửi');
+  // S5a (dev 2026-12-24): nút chính KHÔNG khoá theo ô lý do; bấm khi còn ô lỗi ⇒ lõi tô đỏ + nhảy tới ô, KHÔNG gửi
+  const invalid = closeConfirmSelf(env(true, 'OK', ''));
+  invalid.form.valid = false;
+  await run.call(invalid);
+  assert.deepEqual(invalid.calls, ['revealed'], 'ô lý do chưa hợp lệ ⇒ tô đỏ + nhảy tới ô, KHÔNG gửi');
 });
 
 test('hộp Mở lại ngày — kết cục M3: ERR-DAY / ERR-STATE đóng hộp + M1 tải lại · GATE_BLOCKED đóng + báo · ERR-BUSY giữ hộp + mã; gửi ExpectedLogId của lượt xem trước', async () => {
@@ -271,7 +276,7 @@ test('hộp Mở lại ngày — kết cục M3: ERR-DAY / ERR-STATE đóng hộ
     return {
       calls, canConfirm: true, destroyed: false, saving: false, topNote: null,
       data: { preview: { businessDate: '2026-11-15T00:00:00', expectedLogId: 77 } },
-      form: { getRawValue: () => ({ note: '  Đóng nhầm ' }), markAllAsTouched() {} }, roleContext: { currentDepartment: 5 }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
+      form: { valid: true, getRawValue: () => ({ note: '  Đóng nhầm ' }), markAllAsTouched() {} }, async revealErrors() { calls.push('revealed'); }, roleContext: { currentDepartment: 5 }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
       intent: { next: () => ({ requestId: 'rq-2', ownRepeat: false, sameContent: true }), settle: () => calls.push('settle'), reject: () => calls.push('reject') },
       service: { reopenDay: (cmd) => { calls.push(`send:${cmd.expectedLogId}:${cmd.note}`); return { value: res }; } },
       finish(tone) { calls.push(`finish:${tone}`); },
@@ -393,7 +398,8 @@ test('hộp xác nhận: nút chính khoá theo canConfirm; bị chặn chỉ c�
   assert.match(confirmHtml, /@if \(blocked \|\| state === 'error'\) \{\s*<g-button[^>]*\(click\)="closeAndRefresh\(\)"/);
   assert.equal((confirmHtml.match(/<h3 class="g-h6 g-m-0"><mat-icon>/g) ?? []).length, 3);
   assert.doesNotMatch(confirmHtml, /color="danger"/);
-  assert.match(confirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.saving && this\.form\.valid;/);
+  // S5a (dev 2026-12-24, nợ UD-10): nút chính chỉ khoá khi nạp / bị chặn / đang gửi — KHÔNG theo form.valid
+  assert.match(confirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.saving;\s*\}/);
   assert.match(reopenConfirmHtml, /color="primary"[^>]*\[disabled\]="!canConfirm"/);
   assert.match(confirm, /newNightAuditIntent\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'close'\)/);
   assert.match(reopenConfirm, /newNightAuditIntent\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'reopen'\)/);
@@ -408,7 +414,7 @@ test('i18n: vi và en cùng bộ khoá (kể cả lồng); mọi khoá `night-au
   assert.ok(used.size >= 80, `chỉ thấy ${used.size} khoá — bộ dò hỏng?`);
   for (const key of used) assert.ok(viKeys.has(key), `thiếu khoá night-audit.${key}`);
   for (const level of ['BLOCK', 'HIGH', 'REASON', 'WARN']) assert.ok(viKeys.has(`level.${level}`));
-  for (const k of ['date', 'action', 'userName', 'createdDate', 'note', 'warningCount', 'highWarningCount', 'previousDate', 'checkCount', 'checkDurationMs', 'sealTransactionCount', 'sealRevenue', 'sealPayment', 'sealCash']) assert.ok(viKeys.has(k), `nhãn cột ${k}`);
+  for (const k of ['date', 'action', 'userName', 'createdDate', 'note', 'warningCount', 'highWarningCount', 'previousDate', 'checkCount', 'sealTransactionCount', 'sealRevenue', 'sealPayment', 'sealCash']) assert.ok(viKeys.has(k), `nhãn cột ${k}`);
   assert.equal(vi.closeDay.bandBlocked, 'Không thể đóng ngày {{date}}: còn {{n}} vướng mức Chặn.');
   assert.equal(vi.confirm.reasonInvalid, 'Lý do phải từ 10 đến 500 ký tự.');
   assert.equal(vi.reopenConfirm.reasonRequired, 'Vui lòng nhập lý do mở lại ngày.');

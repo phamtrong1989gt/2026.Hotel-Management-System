@@ -4,10 +4,13 @@
 // Thân theo confirm.md: hậu quả (g-note warn, chữ SRS) → đối tượng (ct-info: Khách sạn · Ngày hệ thống hiện tại → sau khi mở lại · Ngày được mở lại · Đóng lúc · Hạn mở lại) → ô Lý do bắt buộc 1–500 (sau khi bỏ khoảng trắng).
 // Gửi ReopenDay theo Ý ĐỊNH (lessons #22): ExpectedDate + ExpectedLogId của lượt xem trước đang xem (R-11-03-21), Note = lý do.
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
+import { confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
@@ -55,6 +58,7 @@ export class NightAuditReopenConfirmComponent extends BaseDialogModuleComponent<
 
   private readonly intent: RequestIntent;
   private destroyed = false;
+  private readonly host: ElementRef<HTMLElement>;
 
   /** Dựng hộp: một ô Lý do bắt buộc và bộ giữ mã theo (người dùng, khách sạn, `reopen`). */
   constructor(
@@ -63,6 +67,7 @@ export class NightAuditReopenConfirmComponent extends BaseDialogModuleComponent<
     injector: Injector,
   ) {
     super(injector, NightAuditService, dialogRef);
+    this.host = injector.get<ElementRef<HTMLElement>>(ElementRef);
     this.intent = newNightAuditIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, 'reopen');
     this.form = this.fb.group({ note: [null, [Validators.required, reasonValidator]] });   // reasonValidator SAU required: lỗi `required` mang câu riêng đè `true` của Validators.required
   }
@@ -115,19 +120,42 @@ export class NightAuditReopenConfirmComponent extends BaseDialogModuleComponent<
     return `${cleanLength(this.form.get('note')?.value)}/${NIGHT_AUDIT_TEXT_MAX}`;
   }
 
-  /** Nút «Xác nhận mở lại ngày» mở khi lý do hợp lệ và không đang gửi. */
+  /** Nút «Xác nhận mở lại ngày» mở khi không đang gửi. KHÔNG khoá theo ô lý do (dev 2026-12-24 S5a, UD-10): bấm khi lý do trống thì lõi tô đỏ ô và nhảy tới ô. */
   get canConfirm(): boolean {
-    return !this.saving && this.form.valid;
+    return !this.saving;
   }
 
-  /** «Hủy» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). */
+  /** «Huỷ» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). */
   readonly cancel = (): void => {
     if (!this.saving) this.dialogRef?.close(false);
   };
 
+  /** Hỏi trước khi đóng (S10, UL26): đã gõ lý do thì hỏi «Bỏ thay đổi chưa lưu?»; đang gửi ⇒ giữ hộp. */
+  readonly confirmClose = async (): Promise<boolean> => {
+    if (this.saving) return false;
+    if (!this.form.dirty) return true;
+    return !!(await firstValueFrom(confirmDiscard(this.dialog, this.translate)));
+  };
+
+  /** Nút «Huỷ»: hỏi (nếu đã gõ) rồi đóng. */
+  async requestCancel(): Promise<void> {
+    if (await this.confirmClose()) this.cancel();
+  }
+
+  /** Bấm nút chính khi lý do chưa hợp lệ: lõi tô đỏ ô và nhảy tới ô (S5a; Validate = chỉ lõi). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.host.nativeElement);
+  }
+
   /** «Xác nhận mở lại ngày»: lý do trống ⇒ hiện lỗi, không gửi; hợp lệ ⇒ gửi ReopenDay theo ý định rồi xử lý kết cục (M3). */
   async confirm(): Promise<void> {
-    if (!this.canConfirm) { this.form.markAllAsTouched(); return; }
+    if (!this.canConfirm) return;
+    if (!this.form.valid) {
+      await this.revealErrors();
+      return;
+    }
     const payload = buildReopenCommand(this.data.preview, this.form.getRawValue().note);
     const turn = this.roleContext.currentDepartment;
     this.saving = true;

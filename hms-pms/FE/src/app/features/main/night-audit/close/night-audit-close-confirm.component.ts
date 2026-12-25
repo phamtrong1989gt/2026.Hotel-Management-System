@@ -3,15 +3,18 @@
 // Gửi CloseDay theo Ý ĐỊNH (lessons #22, night-audit.intent.ts). Kết cục (M3): OK / ERR-DUP cùng nội dung ⇒ toast, đóng, màn xem trước lại · ERR-DAY ⇒ toast lỗi, đóng, màn tải lại · ERR-STATE ⇒ giữ hộp, câu lỗi, chạy lại xem trước,
 // GIỮ lý do đã gõ, mã mới · ERR-BUSY ⇒ giữ hộp + mã · GATE_BLOCKED ⇒ hộp chuyển sang trạng thái bị chặn (nút «Đóng») · lỗi ghi / từ chối khác ⇒ giữ hộp và mọi giá trị. Vướng Chặn khi mở ⇒ không cho xác nhận.
 
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
+import { confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import { formatNumberCell } from '@core/utils/number-format.util';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table/simple-table.state';
 import type { RequestIntent } from '../../../shared/request-intent.util';
@@ -31,7 +34,8 @@ export interface NightAuditCloseConfirmData {
   modulePrefix: string;
   moduleName?: string;
   roleKey: any;
-  onDone?: () => void;
+  /** `closed` = ngày ĐÃ đóng (OK / ERR-DUP cùng nội dung): màn «Đóng ngày» đóng theo, về trang «Ngày hệ thống»; ngược lại màn xem trước lại (dev 2026-12-24, D2). */
+  onDone?: (closed: boolean) => void;
 }
 
 /** Ô lý do: 10–500 ký tự sau khi bỏ khoảng trắng (câu «Lý do phải từ 10 đến 500 ký tự.»). */
@@ -77,6 +81,7 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
   private readonly intent: RequestIntent;
   private destroyed = false;
   private sub?: Subscription;
+  private readonly host: ElementRef<HTMLElement>;
 
   /** Dựng hộp: form chỉ có ô Ghi chú (ô lý do thêm theo kết quả xem trước) và bộ giữ mã theo (người dùng, khách sạn, `close`). */
   constructor(
@@ -85,6 +90,7 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     injector: Injector,
   ) {
     super(injector, NightAuditService, dialogRef);
+    this.host = injector.get<ElementRef<HTMLElement>>(ElementRef);
     this.intent = newNightAuditIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, 'close');
     this.form = this.fb.group({ note: [null, [noteValidator]] });
   }
@@ -125,16 +131,16 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     return !!p && (!p.hasBusinessDate || !p.canClose || p.blockCount > 0);
   }
 
-  /** Nút «Xác nhận đóng ngày» mở: đã có kết quả, không bị chặn, không đang gửi, mọi ô lý do hợp lệ, Ghi chú ≤ 500. */
+  /** Nút «Xác nhận đóng ngày» mở: đã có kết quả, không bị chặn, không đang gửi. KHÔNG khoá theo ô lý do / ghi chú (dev 2026-12-24 S5a, UD-10): bấm khi còn ô lỗi thì lõi tô đỏ mọi ô và nhảy tới ô đầu. */
   get canConfirm(): boolean {
-    return this.state === 'ready' && !!this.preview && !this.blocked && !this.saving && this.form.valid;
+    return this.state === 'ready' && !!this.preview && !this.blocked && !this.saving;
   }
 
   /** Bốn hàng đối tượng: Khách sạn · Ngày đóng · Ngày hệ thống sau khi đóng · Số vướng theo mức. */
   get facts(): CtInfoOption[] {
     const p = this.preview;
     if (!p) return [];
-    const counts = this.translate.instant('night-audit.confirm.counts', { warn: p.warningCount, high: p.highWarningCount, reason: p.reasonWarningCount });
+    const counts = this.translate.instant('night-audit.confirm.counts', { warn: this.count(p.warningCount), high: this.count(p.highWarningCount), reason: this.count(p.reasonWarningCount) });
     return [
       { label: this.translate.instant('night-audit.hotelName'), isTranslate: false, value: nightAuditHotelLabel(p.hotelCode, p.hotelName) },
       { label: this.translate.instant('night-audit.confirm.closeDate'), isTranslate: false, value: dayText(p.businessDate), valueClass: 'g-text--strong' },
@@ -147,7 +153,7 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
   get blockedText(): string {
     const p = this.preview;
     if (p && !p.hasBusinessDate) return this.translate.instant('night-audit.noDate');
-    return this.translate.instant('night-audit.closeDay.bandBlocked', { date: dayText(p?.businessDate), n: p?.blockCount ?? 0 });
+    return this.translate.instant('night-audit.closeDay.bandBlocked', { date: dayText(p?.businessDate), n: this.count(p?.blockCount) });
   }
 
   /** Bảng cảnh báo chỉ có trang đầu (máy chủ tối đa ${NIGHT_AUDIT_PAGE_MAX} dòng): còn thiếu ⇒ số đang hiện / tổng; đủ ⇒ null. */
@@ -156,6 +162,9 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     const total = p ? p.highWarningCount + p.reasonWarningCount + p.warningCount : 0;
     return total > this.warnings.length ? { n: this.warnings.length, total } : null;
   }
+
+  /** Số đếm viết kiểu Việt («1.234») trong câu báo (dev 2026-12-24 S2). */
+  private count(value: number | null | undefined): string { return formatNumberCell(value ?? 0, 'vi', { decimals: 0 }) ?? '0'; }
 
   /** Bộ đếm «n/500» của một ô (đếm sau khi bỏ khoảng trắng). */
   counter(control: string): string {
@@ -204,22 +213,45 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     this.state = 'ready';
   }
 
-  /** «Hủy» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). Hộp đang báo bị chặn / lỗi thì × làm như «Đóng»: màn M1 xem trước lại, không để nguyên dải xanh cũ. */
+  /** «Huỷ» / ×: đóng hộp, không đổi gì (khoá khi đang gửi). Hộp đang báo bị chặn / lỗi thì × làm như «Đóng»: màn M1 xem trước lại, không để nguyên dải xanh cũ. */
   readonly cancel = (): void => {
     if (this.saving) return;
     if (this.blocked || this.state === 'error') this.closeAndRefresh();
     else this.dialogRef?.close(false);
   };
 
+  /** Hỏi trước khi đóng (S10, UL26): đã gõ lý do / ghi chú thì hỏi «Bỏ thay đổi chưa lưu?»; đang gửi ⇒ giữ hộp; hộp bị chặn / lỗi (không có gì để mất) ⇒ đóng thẳng. */
+  readonly confirmClose = async (): Promise<boolean> => {
+    if (this.saving) return false;
+    if (!this.form.dirty || this.blocked || this.state === 'error') return true;
+    return !!(await firstValueFrom(confirmDiscard(this.dialog, this.translate)));
+  };
+
+  /** Nút «Huỷ»: hỏi (nếu đã gõ) rồi đóng. */
+  async requestCancel(): Promise<void> {
+    if (await this.confirmClose()) this.cancel();
+  }
+
+  /** Bấm nút chính khi còn ô lỗi: lõi tô đỏ mọi ô và nhảy tới ô lỗi đầu tiên (S5a; Validate = chỉ lõi). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.host.nativeElement);
+  }
+
   /** «Đóng» ở trạng thái bị chặn / lỗi: đóng hộp và cho màn M1 xem trước lại. */
   closeAndRefresh(): void {
-    this.data.onDone?.();
+    this.data.onDone?.(false);
     this.dialogRef?.close(false);
   }
 
   /** «Xác nhận đóng ngày»: gửi CloseDay theo ý định rồi xử lý kết cục (M3). */
   async confirm(): Promise<void> {
-    if (!this.canConfirm || !this.preview) { this.form.markAllAsTouched(); return; }
+    if (!this.canConfirm || !this.preview) return;
+    if (!this.form.valid) {
+      await this.revealErrors();
+      return;
+    }
     const payload = buildCloseCommand(this.preview.businessDate, this.slots, this.form.getRawValue(), this.form.getRawValue().note);
     const turn = this.roleContext.currentDepartment;
     this.saving = true;
@@ -270,7 +302,7 @@ export class NightAuditCloseConfirmComponent extends BaseDialogModuleComponent<N
     if (tone === 'success') this.gSnack.success({ title });
     else if (tone === 'warn') this.gSnack.warn({ title });
     else this.gSnack.error({ title });
-    this.data.onDone?.();
+    this.data.onDone?.(tone === 'success');
     this.dialogRef?.close(true);
   }
 }

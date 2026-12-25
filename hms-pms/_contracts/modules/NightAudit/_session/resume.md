@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-13 (VIBE) · `fp` = `ee307154b2bf3b45`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `1690c7895f8a005a`
 - Đã sinh 2026-11-26 → 12-01 (ba đợt, F-11-01…06, spec + BE + FE); 2026-12-12 / 13 vẽ lại giao diện (một trang «Ngày hệ thống» + các hộp, decisions #40…#46), soát lệch BE↔FE (#47, #48), bỏ hoá đơn điện tử khỏi đóng ngày (#49), dọn để đóng (#50). Bảng `NightAuditLog` + quyền đã có ở CSDL dev (hộp Đóng ngày chạy được trên màn thật).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- (2026-12-24) dev 2026-12-24 chốt review UX (decisions #52, cụm D): FE-only — nút chính xác nhận không khoá theo form, lỗi theo ô ở Rà soát / Sửa ngày, hỏi bỏ thay đổi khi đóng, số kiểu Việt, bỏ mã NA-nn / «ms» trên màn, Đóng ngày xong đóng cả hộp; test `night-audit-ux-review` + đột biến xanh; CHƯA chụp màn thật. Còn lại ở backlog.md.
 
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc INightAuditService.GetCurrentDate (LagDays) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.
 - (2026-12-13) Test `night-audit-names` bỏ dòng kiểm màn danh sách thu chi đã xoá (commit 5239830).

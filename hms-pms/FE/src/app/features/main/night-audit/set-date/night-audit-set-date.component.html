@@ -26,19 +26,16 @@
               <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>edit_calendar</mat-icon></span><span>{{ 'night-audit.setDate.pickGroup' | translate }}</span></h3>
               <div class="g-form-row g-form-row--3">
                 <div class="g-stack g-stack--xs">
-                  <ct-date class="mb-0" label="night-audit.setDate.newDate" [ngModel]="asDate(picked)" (ngModelChange)="onNewDate($event)" />
+                  <ct-date class="mb-0" [options]="pickOptions['newDate']" />
                   <span class="g-text--xs g-text--muted">{{ 'night-audit.setDate.range' | translate }} {{ rangeText.key | translate: rangeText.params }}</span>
                 </div>
               </div>
-              @if (picked && preview.dateErrorMessage) {
-                <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ preview.dateErrorMessage }}</span></div>
-              }
             </section>
             @if (hasGate) {
               <section class="g-card g-card--compact g-status-band" [class.g-status-band--ok]="bandOk" [class.g-status-band--error]="!bandOk" role="status">
                 <div class="g-status-band__row g-status-band__row--center">
                   <div class="g-status-band__text"><div class="g-status-band__title">{{ preview.message }}</div></div>
-                  <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: preview.totalIssueCount, ms: preview.durationMs } }}</div>
+                  <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: (preview.totalIssueCount | naCount) } }}</div>
                 </div>
               </section>
               <section class="g-card g-fg pms-card-raised">

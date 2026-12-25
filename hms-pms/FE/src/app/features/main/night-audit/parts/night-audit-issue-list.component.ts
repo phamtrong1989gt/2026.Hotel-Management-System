@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { DatePipe } from '@angular/common';
 import type { PageEvent } from '@angular/material/paginator';
 import { SharedModule } from '@ui/shared.module';
+import { NightAuditCountPipe } from '../night-audit-count.pipe';
 import { NightAuditNamePipe } from '../night-audit-name.pipe';
 import { GEmptyStateComponent } from '@ui/states';
 import type { SimpleTableColumn, SimpleTableColumnView } from '@ui/simple-table/simple-table.state';
@@ -18,7 +19,7 @@ import type { NightAuditListRow } from './night-audit-issue-groups';
 @Component({
   selector: 'app-night-audit-issue-list',
   standalone: true,
-  imports: [SharedModule, DatePipe, GEmptyStateComponent, NightAuditNamePipe],
+  imports: [SharedModule, NightAuditCountPipe, DatePipe, GEmptyStateComponent, NightAuditNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './night-audit-issue-list.component.html',
   styleUrl: './night-audit-issue-list.component.scss',

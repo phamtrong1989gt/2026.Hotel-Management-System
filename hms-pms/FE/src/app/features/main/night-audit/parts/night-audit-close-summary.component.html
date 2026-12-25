@@ -14,7 +14,7 @@
           <div class="g-stack g-stack--xs g-min-w-0 g-status-band__text">
             <div class="g-status-band__title nas__hero-title">{{ b.text.key | translate: b.text.params }}</div>
             @if (b.tone === 'ok') {
-              <span class="g-text--md">{{ 'night-audit.closeDay.readyHint' | translate: { n: p?.checkCount ?? 0, next: nextDay() } }}</span>
+              <span class="g-text--md">{{ 'night-audit.closeDay.readyHint' | translate: { n: (p?.checkCount | naCount), next: nextDay() } }}</span>
             } @else if (nextKey(); as k) {
               <span class="g-text--sm g-text--muted">{{ k | translate }}</span>
             }
@@ -33,7 +33,7 @@
             <span class="g-status-band__title">{{ b.text.key | translate: b.text.params }}</span>
             @if (nextKey(); as k) { <span class="g-text--sm g-text--muted">{{ k | translate }}</span> }
           </div>
-          <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: p?.totalIssueCount ?? 0, ms: p?.durationMs ?? 0 } }}</div>
+          <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: (p?.totalIssueCount | naCount) } }}</div>
         </div>
       </section>
     }

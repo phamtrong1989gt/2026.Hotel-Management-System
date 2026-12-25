@@ -61,8 +61,10 @@ public sealed class NightAuditCloseRig : IDisposable
     /// <param name="extra">Kiểm thêm (giả).</param>
     /// <param name="now">Giờ UTC+7.</param>
     /// <param name="declaration">Đăng ký thêm kiểm THẬT KHAI_BAO_CO_DU_LIEU của MOD-07 (GATE-06 Sửa ngày — A-138 (1)).</param>
+    /// <param name="cancelAfterCommit">Nguồn token sẽ bị huỷ NGAY SAU commit TX-08 (giả client đóng tab sau khi ngày đã đóng); null = không huỷ.</param>
     /// <returns>Yêu cầu.</returns>
-    public NightAuditCloseRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, bool fullCoverage = true, IEnumerable<INightAuditCheck>? extra = null, DateTime? now = null, bool declaration = false)
+    public NightAuditCloseRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, bool fullCoverage = true, IEnumerable<INightAuditCheck>? extra = null, DateTime? now = null, bool declaration = false,
+        CancellationTokenSource? cancelAfterCommit = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -73,7 +75,9 @@ public sealed class NightAuditCloseRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = userId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         IUserMappingService users = new NoOpUserMappingService();
-        var transaction = new TransactionExecutor(db);
+        ITransactionExecutor transaction = new TransactionExecutor(db);
+        if (cancelAfterCommit is not null)
+            transaction = new CancelAfterCommitTransactionExecutor(transaction, cancelAfterCommit);
         bool InTransaction() => db.Database.CurrentTransaction is not null;
 
         var timeSystems = new TimeSystemRepository(db, _cache, hotel);

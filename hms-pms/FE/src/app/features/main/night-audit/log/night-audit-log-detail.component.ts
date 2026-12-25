@@ -116,7 +116,6 @@ export class NightAuditLogDetailComponent extends BaseDialogModuleComponent<Nigh
       { label: this.translate.instant('night-audit.checkCount'), isTranslate: false, value: r.checkCount },
       { label: this.translate.instant('night-audit.warningCount'), isTranslate: false, value: r.warningCount },
       { label: this.translate.instant('night-audit.highWarningCount'), isTranslate: false, value: r.highWarningCount },
-      { label: this.translate.instant('night-audit.checkDurationMs'), isTranslate: false, value: r.checkDurationMs },
     ];
   }
 

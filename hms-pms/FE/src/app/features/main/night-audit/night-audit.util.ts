@@ -154,6 +154,14 @@ export function closeLockReason(p: NightAuditClosePreviewDTO | null | undefined,
   return null;
 }
 
+/**
+ * Việc của hộp «Đóng ngày» sau khi hộp xác nhận xong (dev 2026-12-24, D2): ngày ĐÃ đóng ⇒ 'leave' (đóng cả hộp «Đóng ngày», về trang «Ngày hệ thống» — trang tự đọc lại ngày, KHÔNG tự chạy xem trước ngày kế);
+ * chưa đóng (ERR-DAY, người khác đã đóng, hộp bị chặn / lỗi tải) ⇒ 'preview' (xem trước lại như trước).
+ */
+export function afterCloseConfirm(closed: boolean): 'leave' | 'preview' {
+  return closed ? 'leave' : 'preview';
+}
+
 /** Lý do nút «Mở lại ngày» bị khoá (R-11-03-32) — null = mở. Dòng mới nhất không phải Close / hết hạn / CF-30 = 0 / còn vướng đều do máy chủ gộp vào `canReopen` + `message`. */
 export function reopenLockReason(p: NightAuditReopenPreviewDTO | null | undefined, busy: boolean): string | null {
   if (busy) return 'night-audit.closeDay.lockBusy';

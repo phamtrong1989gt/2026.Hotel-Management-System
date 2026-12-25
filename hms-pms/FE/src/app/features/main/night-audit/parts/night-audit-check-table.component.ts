@@ -30,7 +30,6 @@ export class NightAuditCheckTableComponent {
     { key: 'module', label: 'night-audit.check.module', width: '170px' },
     { key: 'status', label: 'night-audit.check.status', width: '190px' },
     { key: 'issueCount', label: 'night-audit.check.issueCount', type: 'number', width: '110px', mutedWhenZero: true },
-    { key: 'durationMs', label: 'night-audit.check.durationMs', type: 'number', width: '130px', mutedWhenZero: true },
   ];
 
   /** Bản có tên gọn (Mở lại / Sửa ngày): Điều kiện · Trạng thái · Số vướng. */

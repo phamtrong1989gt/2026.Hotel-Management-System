@@ -47,7 +47,7 @@ public sealed partial class NightAuditService
             if (attempt.Blocked)
                 return await BlockedCloseAsync(attempt, ct);
             if (attempt.AfterCommit is not null)
-                await attempt.AfterCommit(ct);
+                await attempt.AfterCommit(CancellationToken.None);   // SAU commit: không gắn với yêu cầu (đóng tab không làm mất EV-10 — R-11-02-45)
             if (attempt.Response is not null)
                 return attempt.Response;
 
@@ -174,7 +174,7 @@ public sealed partial class NightAuditService
 
         var result = new NightAuditCommandResultDTO { ResultCode = CommandRequestGuard.CodeOk, LogId = log.Id, ActionDate = day, BusinessDate = nextDay };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
-        return NightAuditAttempt.Committed(APIResponseWith<NightAuditCommandResultDTO>.StatusOk(result, NightAuditRules.ClosedMessage(day)), token => PublishAfterCommitAsync(closedEvent, token));
+        return NightAuditAttempt.Committed(APIResponseWith<NightAuditCommandResultDTO>.StatusOk(result, NightAuditRules.ClosedMessage(day)), _ => PublishAfterCommitAsync(closedEvent));
     }
 
     /// <summary>[Rule] R-11-02-38: sau rollback, chạy lại xem trước KHÔNG khoá để trả đủ danh sách; KHÔNG lưu theo <c>RequestId</c>, KHÔNG EV-23 (R-11-02-47).</summary>

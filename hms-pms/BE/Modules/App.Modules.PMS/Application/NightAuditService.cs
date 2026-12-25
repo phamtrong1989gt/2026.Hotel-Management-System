@@ -113,7 +113,7 @@ public sealed partial class NightAuditService : INightAuditService
     }
 
     /// <summary>Đồng hồ UTC+7 (R-11-02-5, R-11-04-7); test đặt được (InternalsVisibleTo).</summary>
-    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);
+    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);   // [giờ-thật] dev chốt GIỮ 2026-12-23 (decisions NightAudit): UtcNow + 7 so với AppClock.Now chỉ lệch khi cấu hình đồng hồ đổi; đây là ĐỒNG HỒ để so ngày đồng hồ với ngày hệ thống (R-11-01-14), không phải mốc nghiệp vụ
 
     /// <inheritdoc />
     /// <remarks>
@@ -211,12 +211,16 @@ public sealed partial class NightAuditService : INightAuditService
         await _logService.AddLogsAsync(lines.Select(x => new LogLine(LogObjectName, id, x)).ToList());
     }
 
-    /// <summary>[Rule] A-123(1): phát EV-10 / EV-11 SAU commit; lỗi của bên nhận chỉ ghi log (không rollback, không đổi kết quả lệnh) — chống trùng / thử lại chờ outbox A-55.</summary>
-    private async Task PublishAfterCommitAsync<TEvent>(TEvent @event, CancellationToken ct) where TEvent : class
+    /// <summary>
+    /// [Rule] A-123(1): phát EV-10 / EV-11 SAU commit; lỗi của bên nhận chỉ ghi log (không rollback, không đổi kết quả lệnh) — chống trùng / thử lại chờ outbox A-55.
+    /// [Rule] Token của yêu cầu KHÔNG được dùng ở đây: ngày đã đóng / mở lại (commit rồi) mà người dùng đóng tab ⇒ token huỷ ⇒ bộ phát dừng trước bên nhận đầu tiên, lỗi bị nuốt ⇒ không ghi ShiftDayCut,
+    /// buồng không về «Chưa dọn», không có thông báo trong khi màn vẫn thấy «Đã đóng» (R-11-02-45). Phát sau commit dùng <see cref="CancellationToken.None"/>.
+    /// </summary>
+    private async Task PublishAfterCommitAsync<TEvent>(TEvent @event) where TEvent : class
     {
         try
         {
-            await _events.PublishAsync(@event, ct);
+            await _events.PublishAsync(@event, CancellationToken.None);
         }
         catch (Exception ex)
         {

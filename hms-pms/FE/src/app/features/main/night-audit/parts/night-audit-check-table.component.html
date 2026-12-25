@@ -1,6 +1,6 @@
 <!-- parts/night-audit-check-table.component.html — thẻ «Kết quả kiểm» (g-simple-table của lõi, không phân trang). Ô Trạng thái = nhãn icon + chữ (UL25). -->
 <g-simple-table class="pms-table-bordered" dense [columns]="columns" [rows]="rows" caption="night-audit.check.caption" emptyText="night-audit.check.empty">
-  <ng-template gSimpleCell="name" let-row><span [title]="row.checkCode">{{ row.checkCode | naName }}</span></ng-template>
+  <ng-template gSimpleCell="name" let-row>{{ row.checkCode | naName }}</ng-template>
   <ng-template gSimpleCell="module" let-row>{{ row.module | naName: 'module' }}</ng-template>
   <ng-template gSimpleCell="status" let-row>
     @let t = tone(row.status);

@@ -15,7 +15,7 @@ import { NightAuditClosePreviewDTO, NightAuditIssueDTO, NightAuditIssueLevel, Ni
 import { NightAuditService } from '../night-audit.service';
 import { NightAuditBandComponent, NightAuditFact } from '../parts/night-audit-band.component';
 import {
-  NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, closeLockReason, codeName, dayText, failClosedRoleKeys, moduleOptions, previewExpired, staleTurn, openInNewTab
+  NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, afterCloseConfirm, closeLockReason, codeName, dayText, failClosedRoleKeys, moduleOptions, previewExpired, staleTurn, openInNewTab
 } from '../night-audit.util';
 import { NightAuditCloseSummaryComponent } from '../parts/night-audit-close-summary.component';
 import { NightAuditChoice, NightAuditCloseWorkComponent } from '../parts/night-audit-close-work.component';
@@ -232,11 +232,11 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Đổi trang / cỡ trang của bảng Vướng. */
   onIssuePage(e: { pageIndex: number; pageSize: number }): void { this.pageIndex = e.pageIndex; this.pageSize = e.pageSize; this.loadIssues(); }
 
-  /** Mở M2 «Hộp xác nhận đóng ngày» (`dialog-xl`, Esc / nền không đóng); hộp tự chạy lại xem trước; xong / ERR-DAY / bị chặn ⇒ màn xem trước lại. */
+  /** Mở M2 «Hộp xác nhận đóng ngày» (`dialog-xl`, Esc / nền không đóng); hộp tự chạy lại xem trước. Đóng ngày xong ⇒ đóng cả hộp này về trang «Ngày hệ thống» (D2, dev 2026-12-24); ERR-DAY / bị chặn ⇒ màn xem trước lại. */
   openConfirm(): void {
     if (this.lockReason !== null || !this.hasRole(this.roleKey.CloseDay)) return;
     this.dialog.open(NightAuditCloseConfirmComponent, {
-      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onDone: () => this.runPreview() },
+      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onDone: (closed: boolean) => (afterCloseConfirm(closed) === 'leave' ? this.close() : this.runPreview()) },
       autoFocus: false, disableClose: true, panelClass: ['dialog-xl'],
     });
   }

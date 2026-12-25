@@ -55,7 +55,7 @@ public sealed partial class NightAuditService
             }
 
             if (attempt.AfterCommit is not null)
-                await attempt.AfterCommit(ct);
+                await attempt.AfterCommit(CancellationToken.None);   // SAU commit: không gắn với yêu cầu (đóng tab không làm mất EV-11 — R-11-03-25)
             if (attempt.Response is not null)
                 return attempt.Response;
             return await _guard.RejectStateAsync<NightAuditCommandResultDTO>(requestId, attempt.ReasonCode, attempt.StateMessage, ct);
@@ -145,6 +145,6 @@ public sealed partial class NightAuditService
 
         var result = new NightAuditCommandResultDTO { ResultCode = CommandRequestGuard.CodeOk, LogId = log.Id, ActionDate = reopened, BusinessDate = reopened };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
-        return NightAuditAttempt.Committed(APIResponseWith<NightAuditCommandResultDTO>.StatusOk(result, NightAuditRules.ReopenedMessage(reopened)), token => PublishAfterCommitAsync(reopenedEvent, token));
+        return NightAuditAttempt.Committed(APIResponseWith<NightAuditCommandResultDTO>.StatusOk(result, NightAuditRules.ReopenedMessage(reopened)), _ => PublishAfterCommitAsync(reopenedEvent));
     }
 }

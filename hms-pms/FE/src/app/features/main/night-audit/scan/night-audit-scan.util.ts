@@ -55,6 +55,20 @@ export function scanRangeError(from: string | null, to: string | null, systemDat
   return null;
 }
 
+/**
+ * Lỗi khoảng ngày chia theo TỪNG Ô (dev 2026-12-24 S5b: luật của một ô là kiểm của ô đó, hiện ngay dưới ô): thiếu ngày ⇒ ô thiếu; Đến &gt; ngày hệ thống ⇒ ô Đến; Từ &gt; Đến và quá trần
+ * là luật «một trong hai» ⇒ hiện ở CẢ HAI ô. Cùng câu và cùng thứ tự với {@link scanRangeError}; khoảng hợp lệ ⇒ cả hai null.
+ */
+export function scanRangeFieldErrors(from: string | null, to: string | null, systemDate: string | null, maxDays: number): { from: NightAuditText | null; to: NightAuditText | null } {
+  const error = scanRangeError(from, to, systemDate, maxDays);
+  if (!error) return { from: null, to: null };
+  const f = isoDay(from);
+  const t = isoDay(to);
+  if (!f || !t) return { from: f ? null : error, to: t ? null : error };
+  if (error.key === 'night-audit.scan.errToAfterSystem') return { from: null, to: error };
+  return { from: error, to: error };
+}
+
 /** Lệnh Chạy rà soát từ bộ lọc (bộ lọc trống ⇒ null = không lọc). */
 export function buildScanCommand(f: NightAuditScanFilter): NightAuditScanCommand {
   return { fromDate: isoDay(f.from), toDate: isoDay(f.to), module: f.module || null, checkCode: f.checkCode || null };

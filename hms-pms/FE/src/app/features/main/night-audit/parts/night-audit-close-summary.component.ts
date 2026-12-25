@@ -4,6 +4,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
+import { NightAuditCountPipe } from '../night-audit-count.pipe';
 import type { NightAuditClosePreviewDTO } from '../night-audit.model';
 import { closeBand, dayText } from '../night-audit.util';
 import type { NightAuditBand } from '../night-audit.util';
@@ -11,7 +12,7 @@ import type { NightAuditBand } from '../night-audit.util';
 @Component({
   selector: 'app-night-audit-close-summary',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, NightAuditCountPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './night-audit-close-summary.component.html',
   styleUrl: './night-audit-close-summary.component.scss',

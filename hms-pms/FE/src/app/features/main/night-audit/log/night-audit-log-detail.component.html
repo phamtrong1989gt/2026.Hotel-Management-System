@@ -30,7 +30,7 @@
               <h3 class="g-h6 g-m-0"><mat-icon>summarize</mat-icon> {{ 'night-audit.log.sectionSummary' | translate }}</h3>
               <g-simple-table class="pms-table-bordered" [columns]="summaryColumns" [rows]="row.summaryLines" caption="night-audit.log.sectionSummary" emptyText="night-audit.log.noSummary" dense>
                 <ng-template gSimpleCell="checkCode" let-line>
-                  @if (line.parsed) { <span [title]="line.checkCode">{{ line.checkCode | naName }}</span> } @else { <span class="g-text--muted">{{ line.raw }}</span> }
+                  @if (line.parsed) { <span>{{ line.checkCode | naName }}</span> } @else { <span class="g-text--muted">{{ line.raw }}</span> }
                 </ng-template>
                 <ng-template gSimpleCell="level" let-line>
                   @if (line.parsed) { <span class="g-status g-status--{{ levelTone(line.level) }}"><mat-icon>flag</mat-icon>{{ levelKey(line.level) | translate }}</span> }

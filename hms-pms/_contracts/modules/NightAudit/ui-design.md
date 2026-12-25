@@ -21,6 +21,7 @@
 | 9 | Validate chỉ dùng lõi, không tự viết luồng lỗi / tự focus khi mở | dev (bộ nhớ «validate chỉ dùng lõi») | đạt (màn không có ô nhập; chỉ hai ô chọn lọc; không focus khi mở) |
 | 10 | Trạng thái và nhãn tiếng Việt như màn thật (Chặn, Cảnh báo…), ngày dd/MM/yyyy | dev (bộ nhớ «trạng thái hiện tiếng Anh» chỉ cho đơn phòng — màn này giữ nhãn mức của màn thật) | đạt |
 | 11 | Một thao tác phụ hiện thẳng, không menu «⋮» chỉ có một mục | dev (bộ nhớ «một thao tác hiện thẳng, ít lựa chọn dùng radio») | đạt trên bản mẫu (Nhật ký đóng ngày hiện thẳng; màn thật còn để trong ⋮) |
+| 12 | dev 2026-12-24 chốt review UX (cụm D, FE, không đổi nghiệp vụ — Đóng ngày vẫn CHẶN cứng khi còn ca mở): S5a nút chính các hộp xác nhận không khoá theo form (lõi tô đỏ + nhảy tới ô); S5b ô «Từ / Đến ngày» và «Ngày mới» tự báo lỗi theo ô, «Chạy rà soát» không khoá theo khoảng ngày; S10 × / «Huỷ» sau khi đã gõ hỏi «Bỏ thay đổi chưa lưu?»; S9 số trong câu kiểu Việt («1.234»); S1 bỏ mã NA-nn / «ms» / «UTC+7» khỏi chữ trên màn (mã chỉ còn ở tooltip biểu tượng «Cần hỗ trợ kỹ thuật»); D2 Đóng ngày thành công thì đóng cả hộp M1 và về trang «Ngày hệ thống» | dev 2026-12-24 (decisions #52) | đã áp trên mã + test nối dây; CHƯA chụp màn thật |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã đọc mã: `cards/cards-status-band` · `cards/cards-stat-tile` · `cards/cards-stat-alert` · `ct-info/ct-info-layouts` · `tabs/tabs-gtabs-badge` · `table/simple-table-fill` · `table/simple-table-cell-span` · `table/simple-table-sticky` · `toolbar/g-header-actions` · `cards/cards-note` · `golden/golden-list` (trạng thái rỗng / lỗi).
@@ -48,7 +49,7 @@
 | Khối | Vị trí (cột / hàng · tỉ lệ cột) | Nội dung chính | Luôn thấy ở 1366×768? | Trạng thái của khối | Ví dụ doc-v3 dựng khối |
 |---|---|---|---|---|---|
 | Đầu trang `g-header` | Hàng 0 · cả bề ngang | Tiêu đề «Đóng ngày · [khách sạn]»; nút: **Kiểm tra lại** (viền) · **Nhật ký đóng ngày** | Có | «Đóng ngày» khoá + chú thích lý do (đang chạy / chưa có kết quả / còn Chặn / chưa có ngày); «Kiểm tra lại» quay vòng khi đang chạy, khoá khi chưa có ngày | `toolbar/g-header-actions` |
-| ① Hàng ngày | Hàng 1 · 3 cột đều | Ngày hệ thống · Ngày đồng hồ (UTC+7) · Ngày sau khi đóng (`ct-info` ngang, chỉ đọc) | Có | Đang chạy lần đầu / chưa có ngày: «—» | `ct-info/ct-info-layouts` |
+| ① Hàng ngày | Hàng 1 · 3 cột đều | Ngày hệ thống · Ngày thật hôm nay · Ngày sau khi đóng (`ct-info` ngang, chỉ đọc) | Có | Đang chạy lần đầu / chưa có ngày: «—» | `ct-info/ct-info-layouts` |
 | ② Dải trạng thái (dev 2026-12-12: đóng được ⇒ KHỐI LỚN mang nút «Đóng ngày [D]») | Hàng 2 · cả bề ngang (mảng màu DUY NHẤT) | Tiêu đề theo SRS (đỏ «Không thể đóng ngày [D]: còn [N] vướng mức Chặn.» · vàng «Có [n] cảnh báo, đóng được sau khi xác nhận» · xanh «Sẵn sàng đóng ngày [D]») + dòng phụ **«Việc tiếp theo: …»** + bên phải «Tổng [N] vướng · [T] ms» | Có | Lần đầu: dải trung tính «Đang chạy các kiểm (tối đa vài chục giây)…» CÙNG chiều cao 2 dòng (không nhảy); chưa có ngày: ẩn dải | `cards/cards-status-band` |
 | ③ Hàng 5 ô số | Hàng 3 · 5 cột đều | Kiểm đã chạy · Chặn · Cảnh báo cần lý do · Cảnh báo · Cảnh báo cao (kèm «vướng»); ô «Chặn» > 0 có viền nhấn đỏ + số đỏ, các ô khác trung tính | Có | KHÔNG skeleton: luôn đủ 5 ô, số «0» mờ khi đang chạy; mờ nhẹ khi tải lại | `cards/cards-stat-tile`, `cards/cards-stat-alert` |
 | ④ Thẻ làm việc | Hàng 4 · cả bề ngang, LẤP phần còn lại của khung nhìn (trang không cuộn) | Đầu thẻ = `g-tabs` chỉ-đầu-tab **Vướng [số vướng]** \| **Kết quả kiểm [số kiểm]** + (chỉ tab Vướng, khi có vướng) hàng lọc MỘT hàng cỡ sm: Module · Mức · Xóa lọc; thân = bảng cuộn TRONG khung (đầu bảng + cột Tác vụ đứng yên); chân = phân trang 50 / 100 khi tổng > 50 | Có (≈ 6 dòng ở 1366×768; còn lại cuộn trong khung) | Lần đầu: khung xương 8 dòng; tải lại: vạch tiến trình ở đỉnh thẻ + giữ dữ liệu; lỗi: thay cả thẻ bằng thẻ lỗi + Thử lại; sạch: «Mọi kiểm đều đạt, không có vướng» (thẻ gọn); lọc không khớp: «Không có vướng nào khớp bộ lọc» + Xóa lọc | `tabs/tabs-gtabs-badge`, `table/simple-table-fill`, `table/simple-table-sticky`, `table/simple-table-cell-span` |
@@ -63,9 +64,9 @@
 **Hình phác theo khối (phụ lục, 1366×768):**
 ```
  Đóng ngày · KS Mẫu 1         [Kiểm tra lại] [Đóng ngày] [Nhật ký đóng ngày]
- Ngày hệ thống 01/12/2026      Ngày đồng hồ 11/12/2026      Ngày sau khi đóng 02/12/2026
+ Ngày hệ thống 01/12/2026      Ngày thật hôm nay 11/12/2026 Ngày sau khi đóng 02/12/2026
  ┌ ĐỎ ─────────────────────────────────────────────────────────────────────────────────────────────────┐
- │ (⊘) Không thể đóng ngày 01/12/2026: còn 26 vướng mức Chặn.                      Tổng 28 vướng · 38 ms │
+ │ (⊘) Không thể đóng ngày 01/12/2026: còn 26 vướng mức Chặn.                           Tổng 28 vướng │
  │     Việc tiếp theo: mở chỗ sửa ở từng vướng Chặn, xử lý xong bấm Kiểm tra lại.                      │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
  [23 Kiểm đã chạy] [▌26 Chặn] [1 Cần lý do] [1 Cảnh báo] [0 Cảnh báo cao]
@@ -73,7 +74,7 @@
  │ (!) Vướng ②⑧ │ Kết quả kiểm ㉓                                    [Module ▾] [Mức ▾] [⊘]            │
  ├───────────────────────────────────────────────────────────────────────────────────────────────────────┤
  │ Thông điệp (~470px)                          │ Nhóm            │ Người thực hiện  │                    │
- │ v [Chặn] KHACH_CHUA_DEN  NA-03·MOD-06  14 vướng                                                       │
+ │ v [Chặn] Khách chưa đến · Đặt phòng  14 vướng                                                         │
  │ Phòng-đơn 2 của đơn BK-… chưa đến, …         │ Đơn BK-2026-001 │ Nguyễn Văn An    │ [Mở chỗ sửa]       │
  │ … (cuộn trong khung; đầu bảng + cột Tác vụ đứng yên)                                                  │
  └───────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -82,7 +83,7 @@
 **Ô trong từng khối** (màn chỉ đọc + 2 ô chọn lọc; dữ liệu theo `NightAuditClosePreviewDTO` / `NightAuditIssueDTO` / `NightAuditCheckRowDTO` thật):
 | # | Khối | Ô | Control (tên thật) | Tham số | Nhãn VI | Gợi ý / ví dụ | Bắt buộc | Phụ thuộc | Nguồn |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | ① | Ngày hệ thống / đồng hồ / sau khi đóng | `ct-info` (layout inline, 3 cột) | `isTranslate:false`, `valueClass` | Ngày hệ thống · Ngày đồng hồ (UTC+7) · Ngày sau khi đóng | 01/12/2026 | — | — | F-11-02 M1, R-11-02-6 |
+| 1 | ① | Ngày hệ thống / đồng hồ / sau khi đóng | `ct-info` (layout inline, 3 cột) | `isTranslate:false`, `valueClass` | Ngày hệ thống · Ngày thật hôm nay · Ngày sau khi đóng | 01/12/2026 | — | — | F-11-02 M1, R-11-02-6 |
 | 2 | ② | Dải trạng thái | `g-status-band` (`--ok / --warn / --error`, `__row--center`) | `closeBand()` (util thật) + `nextKey` | «Không thể đóng ngày [D]: còn [N] vướng mức Chặn.» … | — | — | `blockCount`, `canClose` | R-11-02-7 |
 | 3 | ③ | 5 ô số | `g-stat-tiles` / `g-stat-tile` (`--error` chỉ ô Chặn > 0) | — | Kiểm đã chạy · Chặn (vướng) · Cảnh báo cần lý do (vướng) · Cảnh báo (vướng) · Cảnh báo cao (vướng) | 23 · 26 · 1 · 1 · 0 | — | — | R-11-02-8 |
 | 4 | ④ | Thẻ | `g-tabs` `headerOnly` + badge | `badgeColor` warn khi còn Chặn | Vướng · Kết quả kiểm | — | — | `totalIssueCount`, `checkCount` | UI-11-02-2 (DV-1) |
@@ -91,7 +92,7 @@
 | 7 | ④ | Xóa lọc | `g-button` icon-only | `disabled` khi chưa lọc | Xóa lọc | — | — | — | R-11-02-23 |
 | 8 | ④ | Bảng Vướng | `g-simple-table` `fillHeight dense fixed stickyHeader stickyEnd` | `column.fill` (Thông điệp), `cellSpan`, `rowTone` | Thông điệp · Nhóm · Người thực hiện · (Tác vụ) | — | — | — | R-11-02-27 |
 | 9 | ④ | Phân trang | `mat-paginator.paginator-table` | 50 / 100 | — | 1 – 50 / 219 | — | tổng > 50 | R-11-02-27 |
-| 10 | ④ | Bảng Kết quả kiểm | `g-simple-table` `dense fixed` | `mutedWhenZero`, `mono` | Mã kiểm · Module · Trạng thái · Số vướng · Thời gian (ms) | NA-03 · MOD-06 · Chặn · 14 · 0 | — | — | R-11-02-9 |
+| 10 | ④ | Bảng Kết quả kiểm | `g-simple-table` `dense fixed` | `mutedWhenZero`, `mono` | Điều kiện · Module · Trạng thái · Số vướng (tên đọc được, không hiện mã NA-nn / MOD-nn — review UX 24/12) | Khách chưa đến · Đặt phòng · Chặn · 14 | — | — | R-11-02-9 |
 
 **Nút:** chính = «Đóng ngày [D]» (cỡ lớn TRONG khối trạng thái, chỉ khi đóng được — dev 2026-12-12; KHÔNG nguy hiểm; đang chạy kiểm thì khoá); phụ = «Kiểm tra lại» (viền, luôn hiện), «Nhật ký đóng ngày» (viền, hiện thẳng — dev: một thao tác hiện thẳng); trong bảng: «Mở chỗ sửa», «Xem đầy đủ» (nút icon cỡ sm + chú thích). Không phím tắt riêng; không Xuất / Lịch sử (UI-11-02-8).
 **Chữ giao diện:** khoá có sẵn `night-audit.closeDay.*`, `night-audit.issue.*`, `night-audit.check.*`, `night-audit.tile.*`, `night-audit.filter.*`; khoá MỚI (đã THÊM vào `features/main/night-audit/i18n/{vi,en}.json`, không đổi / xoá khoá cũ): `closeDay.nextBlocked` · `closeDay.nextWarn` · `closeDay.nextReady` · `issue.chargeRooms` · `issue.collapse` · `issue.expand` · `issue.groupCount` · `issue.groupCountPage` · `issue.noMatch`. Chữ phụ của thanh dev (`NA_SAMPLE_BAR`) viết thẳng trong `*.sample-data.ts` (thanh không chuyển sang màn thật).
