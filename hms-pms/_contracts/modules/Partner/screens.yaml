@@ -21,28 +21,27 @@ screens:
   # Ô «Mã / MST»: cột code hiển thị HAI DÒNG (mã trên, taxCode dưới — FE dựng nội dung ô); ô lọc cột code gửi `code` ⇒ BE khớp Code hoặc TaxCode.
   # Đối tác mặc định: pill «Mặc định» cạnh tên (FE dựng tay, từ isDefault).
   # Dải g-note cảnh báo (GetDefaultStatus.hasDefault = false, R-03-02-27) kèm liên kết «Thêm đối tác» (không có khi chỉ đọc).
-  # Ô lọc Khách sạn = cột «Khách sạn» có ô lọc select-api (khung không có ô lọc ngoài cột — cùng GAP PartnerGroup); khác khách sạn đang mở ⇒ CHỈ ĐỌC:
-  #   dải «Đang xem khách sạn <tên> (chỉ đọc)», khoá Thêm mới · Sửa · hàng loạt · Nhập Excel · XUẤT Excel (R-03-02-33).
+  # Một vai trò = một khách sạn (dev 2026-12-11): KHÔNG cột / ô lọc Khách sạn, không xem khách sạn khác. SearchHotels chỉ để biết khách sạn của vai trò (đổi ⇒ khoá ghi, tải lại lưới).
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer M2). Menu ⋮ «Lịch sử» = nút lõi.
   # Rỗng chưa có dữ liệu: «Chưa có đối tác» + «Thêm đối tác».
   - name: PartnerList
     type: list
-    ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng đối tác của khách sạn đang làm việc; xem (chỉ đọc) đối tác khách sạn khác.", emphasis: [code, name] }
+    ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng đối tác của khách sạn đang làm việc.", emphasis: [code, name] }
     filterRow: true
     uses: [SearchPaged, Count, SearchHotels, GetDefaultStatus, Export, ImportTemplate, Import, CountReferencesBatch, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
-      - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/Partner/SearchHotels, filterParam: hotelId, width: 180 }
       - { field: partnerGroupName, cell: text, width: 170 }
       - { field: code, cell: name, sticky: true, find: text, width: 160 }
       - { field: name, cell: text, find: text }
       - { field: phone, cell: text, find: text, width: 130 }
       - { field: email, cell: text, find: text, width: 190 }
-      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính — bỏ 150px đặt tay (2026-12-03)
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # ĐỔI 2026-12-24 (dev chốt review UX D13): pill chữ thay icon ✓ / ✗; UL27 (A-140 C8): độ rộng do lõi tính — bỏ 150px đặt tay (2026-12-03)
       - { field: address, cell: text, find: text, hidden: true }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
-    filters: [hotelId, code, name, phone, email, status, address]
+    filters: [code, name, phone, email, status, address]
     filterGaps:
+      - { field: HotelId, reason: "Không là ô lọc (dev 2026-12-11): một vai trò = một khách sạn; tham số giữ ở máy chủ" }
       - { field: TaxCode, reason: "Mã số thuế tìm qua ô lọc cột «Mã / MST» (code khớp Code hoặc TaxCode — UI-03-02-5); tham số taxCode giữ cho lời gọi API" }
     rowActions: [edit]
     bulkActions: [export, custom, delete]

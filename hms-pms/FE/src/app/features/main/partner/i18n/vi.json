@@ -24,18 +24,14 @@
     "empty": "Chưa có đối tác",
     "emptyFiltered": "Không có đối tác nào khớp bộ lọc.",
     "emptyAdd": "Thêm đối tác",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách đối tác",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "readOnlyBanner": "Đang xem khách sạn {{name}} (chỉ đọc)",
     "readOnlyHint": {
       "checkingRole": "Đang kiểm tra khách sạn của vai trò — chờ trong giây lát.",
-      "notLoaded": "Chưa tải được danh sách — chờ tải xong hoặc bấm «Tải lại».",
-      "pendingSearch": "Ô lọc Khách sạn đã đổi nhưng chưa tìm — bấm «Tải lại» (↻ ở đầu cột Hành động) rồi thao tác.",
-      "otherHotel": "Đang xem khách sạn khác — chỉ đọc. Chọn lại khách sạn đang làm việc rồi bấm «Tải lại» để thêm, sửa, xuất hoặc nhập.",
-      "unknownRoleHotel": "Chưa xác định được khách sạn của vai trò — chỉ đọc. Bỏ chọn ô lọc Khách sạn rồi bấm «Tải lại»."
+      "notLoaded": "Chưa tải được danh sách — chờ tải xong hoặc bấm «Tải lại»."
     },
     "defaultMissing": "Khách sạn chưa có đối tác mặc định Khách lẻ: chưa tạo được đơn. Hãy tạo đối tác mới có mã KHACH_LE; nếu một đối tác thường đã mang mã KHACH_LE thì đổi mã đối tác đó trước rồi mới tạo được đối tác mặc định.",
     "defaultTag": "Mặc định",
@@ -81,6 +77,6 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các đối tác (bên đặt phòng hoặc chịu trách nhiệm giá: doanh nghiệp, đại lý, OTA, khách quen) của khách sạn đang làm việc. Mỗi khách sạn có một đối tác mặc định «Khách lẻ» (mã KHACH_LE).\nTìm theo khách sạn, mã hoặc mã số thuế, tên, điện thoại, email, địa chỉ (bật cột ở Cấu hình cột) hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Khi lưu, nếu đã có đối tác trùng tên, mã số thuế hoặc điện thoại thì hộp cảnh báo cho chọn ghi tiếp hay không.\nChọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nChọn khách sạn khác ở cột Khách sạn để xem đối tác của khách sạn đó ở chế độ chỉ đọc.\nChỉ xoá được đối tác chưa có bản ghi nào tham chiếu; nếu còn, hãy chuyển sang Ngừng sử dụng. Đối tác mặc định không xoá và không ngừng sử dụng được."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các đối tác (bên đặt phòng hoặc chịu trách nhiệm giá: doanh nghiệp, đại lý, OTA, khách quen) của khách sạn đang làm việc. Mỗi khách sạn có một đối tác mặc định «Khách lẻ» (mã KHACH_LE).\nTìm theo mã hoặc mã số thuế, tên, điện thoại, email, địa chỉ (bật cột ở Cấu hình cột) hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Khi lưu, nếu đã có đối tác trùng tên, mã số thuế hoặc điện thoại thì hộp cảnh báo cho chọn ghi tiếp hay không.\nChọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nChỉ xoá được đối tác chưa có bản ghi nào tham chiếu; nếu còn, hãy chuyển sang Ngừng sử dụng. Đối tác mặc định không xoá và không ngừng sử dụng được."
   }
 }

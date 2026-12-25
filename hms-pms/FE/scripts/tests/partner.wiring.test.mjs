@@ -40,12 +40,13 @@ const camel = (s) => s[0].toLowerCase() + s.slice(1);
 /** Tên thuộc tính public (camelCase) của một lớp lệnh C#. */
 const csProps = (text) => [...text.matchAll(/public\s+(?!class\b)[\w?<>]+\s+(\w+)\s*(?:\{|\r?\n\s*\{)/g)].map((m) => camel(m[1])).sort();
 
-test('Cột theo screens.yaml: ô chọn → STT → Khách sạn → Nhóm → Mã/MST → Tên → Điện thoại → Email → Trạng thái; Địa chỉ, Ngày tạo, Ngày sửa ẩn; cỡ trang 50', () => {
-  const order = ['colSelect()', 'colStt()', "col('hotelName'", "col('partnerGroupName'", "col('code'", "col('name'", "col('phone'", "col('email'", "col('status'", "col('address'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map((x) => list.indexOf(x));
+test('Cột theo screens.yaml: ô chọn → STT → Nhóm → Mã/MST → Tên → Điện thoại → Email → Trạng thái; Địa chỉ, Ngày tạo, Ngày sửa ẩn; cỡ trang 50', () => {
+  const order = ['colSelect()', 'colStt()', "col('partnerGroupName'", "col('code'", "col('name'", "col('phone'", "col('email'", "col('status'", "col('address'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map((x) => list.indexOf(x));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
   for (const hidden of ['address', 'createdDate', 'updatedDate']) assert.match(list, new RegExp(`col\\('${hidden}', \\{[^}]*hidden: true`));
   assert.doesNotMatch(/col\('partnerGroupName'[^\n]*/.exec(list)[0], /find:/, 'cột Nhóm KHÔNG có ô lọc (R-03-02-31)');
-  assert.match(list, /col\('hotelName', \{[^}]*sortable: false[^}]*find: findSelectApi\(PARTNER_HOTEL_FILTER_API, \{ param: PARTNER_HOTEL_PARAM \}\)/);
+  assert.ok(!/col\('hotelName'|findSelectApi|HOTEL_FILTER_API|viewingOtherHotel|viewedHotel|filterHotelId/.test(list + listHtml + model), 'một vai trò = một khách sạn: không cột / ô lọc / đường xem khách sạn khác');
+  assert.match(bodyOf(list, 'override initSettings\\(\\)', '  '), /super\.initSettings\(\);\s*delete \(this\.params as unknown as Record<string, unknown>\)\[PARTNER_HOTEL_PARAM\];\s*this\.columnConfigs = this\.columnConfigs\.filter\(\(c\) => c\.key !== 'hotelName'\);/);
   assert.match(list, /suffixText: \{ field: 'defaultTag', color: 'muted' \}/);
   assert.match(list, /protected override get defaultPageSize\(\): number \{ return PARTNER_PAGE_SIZE; \}/);
   assert.match(model, /export const PARTNER_PAGE_SIZE = 50;/);
@@ -61,7 +62,7 @@ test('Ô «Mã / MST» hai dòng: [content] nối đúng, nhánh so khoá cột 
 
 test('CHẾ ĐỘ CHỈ ĐỌC khoá Thêm · XUẤT · Nhập · Sửa · mọi mục hàng loạt; từng đường ghi / xuất có chốt readOnly', () => {
   assert.match(list, /get readOnly\(\): boolean \{\s*return this\.readOnlyReason !== null;/);
-  assert.match(list, /return readOnlyReasonOf\(this\.checkingRoleHotel, this\.loadedHotelId, this\.filterHotelId, this\.currentHotelId\);/);
+  assert.match(list, /return readOnlyReasonOf\(this\.checkingRoleHotel, this\.gridLoaded\);/);
   const pageActions = bodyOf(list, 'get pageActions\\(\\) \\{', '  ');
   assert.match(pageActions, /const reason = this\.readOnlyReason;[\s\S]*this\.translate\.instant\(readOnlyHintKey\(reason\)\)/, 'tooltip theo đúng lý do');
   assert.equal([...pageActions.matchAll(/tooltip: why/g)].length, 3);
@@ -79,19 +80,14 @@ test('CHẾ ĐỘ CHỈ ĐỌC khoá Thêm · XUẤT · Nhập · Sửa · mọi
     assert.match(bodyOf(list, `  ${sig} \\{`, '  '), /this\.readOnly/, sig);
   }
   assert.ok(!/this\.(exportExcel|openImportDialog|exportSelected)\(\), this\.roleKey/.test(list), 'nút không được gọi thẳng hàm lõi bỏ qua chốt chỉ đọc');
-  assert.match(listHtml, /@if \(viewingOtherHotel\) \{[\s\S]*?partner\.readOnlyBanner' \| translate: \{ name: viewedHotelName \}/);
 });
 
-test('Chỉ đọc theo LƯỢT TẢI: ghi khách sạn lúc gửi, chốt khi dữ liệu về, dải nhãn / hộp / dải mặc định theo khách sạn đã tải', () => {
-  assert.match(bodyOf(list, 'override searchPageApi\\(\\): Observable<any> \\{', '  '), /this\.requestedHotelId = this\.filterHotelId;\s*return super\.searchPageApi\(\);/);
+test('Chốt theo lượt tải: chỉ lượt thành công mới mở khoá, rồi hỏi trạng thái đối tác mặc định', () => {
   const after = bodyOf(list, 'override afterLoadData\\(\\): void \\{', '  ');
-  assert.match(after, /^[^\n]*\n\s*this\.loadedHotelId = this\.requestedHotelId;[\s\S]*this\.loadDefaultStatus\(\)/, 'chốt khách sạn TRƯỚC khi hỏi trạng thái mặc định');
-  assert.equal([...list.matchAll(/this\.loadedHotelId = /g)].length, 2, 'chỉ hai nơi đổi: chốt khi tải xong, xoá khi khách sạn của vai trò đổi');
-  assert.match(list, /private loadedHotelId: LoadedHotel = undefined;/);
-  assert.match(bodyOf(list, 'get viewedHotelId\\(\\): number \\| null \\{', '  '), /return this\.loadedHotelId \?\? null;/);
-  assert.match(bodyOf(list, 'get filterHotelId\\(\\): number \\| null \\{', '  '), /hotelIdFromFilter\(this\.params\[PARTNER_HOTEL_PARAM\]\)/);
-  assert.match(list, /return isOtherHotelOnScreen\(this\.loadedHotelId, this\.currentHotelId\);/);
-  assert.match(list, /return this\.loadedHotelId !== undefined && isDefaultWarningVisible\(this\.defaultStatus, this\.viewedHotelId\);/);
+  assert.match(after, /^[^\n]*\n\s*this\.gridLoaded = true;[\s\S]*this\.loadDefaultStatus\(\)/);
+  assert.equal([...list.matchAll(/this\.gridLoaded = /g)].length, 2, 'chỉ hai nơi đổi: tải xong, khách sạn của vai trò đổi');
+  assert.match(list, /private gridLoaded = false;/);
+  assert.match(list, /return this\.gridLoaded && isDefaultWarningVisible\(this\.defaultStatus, null\);/);
 });
 
 test('Ngữ cảnh đổi: khoá trong lúc hỏi lại khách sạn của vai trò (MỌI sự kiện), chỉ tải lại lưới khi khách sạn đổi; lượt hỏi cũ bị huỷ; đơn vị đổi ⇒ tăng lượt + bỏ chọn (A-140 C7)', () => {
@@ -101,10 +97,10 @@ test('Ngữ cảnh đổi: khoá trong lúc hỏi lại khách sạn của vai t
   const load = bodyOf(list, 'private loadHotels\\(recheck = false\\): void \\{', '  ');
   assert.match(load, /this\.hotelsSub\?\.unsubscribe\(\);\s*this\.hotelsSub = this\.service\.searchHotels\(\)/);
   assert.match(load, /this\.applyRoleHotel\(currentHotelIdOf\(payload\), recheck\);/);
-  assert.match(load, /error: \(\) => \{ this\.hotelOptions = null; this\.applyRoleHotel\(null, recheck\); \}/);
+  assert.match(load, /error: \(\) => this\.applyRoleHotel\(null, recheck\)/);
   const apply = bodyOf(list, 'private applyRoleHotel\\(hotelId: number \\| null, recheck: boolean\\): void \\{', '  ');
-  assert.match(apply, /const reload = recheck && needsGridReload\(this\.knownRoleHotelId, hotelId\);\s*this\.currentHotelId = hotelId;\s*this\.knownRoleHotelId = hotelId;\s*this\.checkingRoleHotel = false;/);
-  assert.match(apply, /if \(reload\) \{\s*this\.loadedHotelId = undefined;\s*this\.defaultStatus = null;\s*this\.search\(\);\s*\}/);
+  assert.match(apply, /const reload = recheck && needsGridReload\(this\.knownRoleHotelId, hotelId\);\s*this\.knownRoleHotelId = hotelId;\s*this\.checkingRoleHotel = false;/);
+  assert.match(apply, /if \(reload\) \{\s*this\.gridLoaded = false;\s*this\.defaultStatus = null;\s*this\.search\(\);\s*\}/);
   assert.equal([...list.matchAll(/this\.search\(\)/g)].length, 1);
 });
 
@@ -112,12 +108,12 @@ test('Dải thiếu đối tác mặc định: hỏi lại sau mỗi lượt t�
   const after = bodyOf(list, 'override afterLoadData\\(\\): void \\{', '  ');
   assert.match(after, /withDefaultTag\(this\.listData/);
   assert.match(after, /this\.loadDefaultStatus\(\)/);
-  assert.match(list, /this\.service\.getDefaultStatus\(requested\)/);
+  assert.match(list, /this\.service\.getDefaultStatus\(null\)/);
   assert.match(listHtml, /@if \(showDefaultWarning\) \{[\s\S]*?partner\.defaultMissing[\s\S]*?@if \(!readOnly && hasRole\(roleKey\.Edit\)\) \{[\s\S]*?openEditDialogLocal\(null\)/);
 });
 
 test('Lưu hai bước: saveApi → saveWithDuplicateGate với payload đủ trường; M4 không đóng bằng Esc / nền; nút đúng theo Thêm / Sửa', () => {
-  assert.match(edit, /buildWritePayload\(this\.form\.getRawValue\(\), this\.data\?\.viewedHotelId \?\? null, isEdit\)/);
+  assert.match(edit, /buildWritePayload\(this\.form\.getRawValue\(\), null, isEdit\)/);
   assert.match(edit, /saveWithDuplicateGate<unknown>\(\{/);
   assert.match(edit, /const command = \{ \.\.\.payload, confirmWarnings \};/);
   assert.match(edit, /isEdit \? this\.service\.edit\(withEditStamp\(command, this\.data\?\.dto\)\) : this\.service\.create\(command\)/);   // A-140 C2: Sửa mang mốc đọc LÚC GỬI
@@ -161,7 +157,8 @@ test('A-140 / A-141 đổi khách sạn: lô ghi đi qua sameTurn (báo partner.
   assert.match(list, /super\.confirmBulk\(label, dialogData, \(ids, note\) => this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)\)/);
   assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchActivate\(rows\)\)/);
   assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchDeactivate\(rows\)\)/);
-  assert.match(list, /col\('status', \{ cell: cellStatus\('active'\), find: findBool\(\) \}\)/, 'cột Trạng thái dùng độ rộng chuẩn');
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'cột Trạng thái dùng độ rộng chuẩn, chữ «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!/col\('name', \{[^}]*(width|wrap):/.test(list), 'cột Tên không width / wrap (S9 2026-12-24)');
   assert.match(edit, /if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/);
   assert.match(bodyOf(edit, 'override saveApi = \\(isEdit: boolean\\): any => \\{', '  '), /^[^\n]*\n\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/);
   assert.match(edit, /send: async \(confirmWarnings\) => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/, 'đổi khách sạn trong lúc hỏi M4 ⇒ không gửi lần hai');
@@ -189,7 +186,6 @@ test('HỢP ĐỒNG endpoint: mọi đường dẫn service gọi riêng có ở
   }
   assert.match(service, /serverAPI \+ '\/api\/main\/Partner'/);
   assert.match(controller, /\[Route\("api\/main\/\[controller\]"\)\]/);
-  assert.match(model, /PARTNER_HOTEL_FILTER_API = 'api\/main\/Partner\/SearchHotels';/);
 });
 
 test('HỢP ĐỒNG dữ liệu: khoá payload ghi = thuộc tính EditPartnerCommand; tham số lọc cột có ở PartnerSearchPagedCommand; khoá cảnh báo + độ dài khớp', () => {

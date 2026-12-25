@@ -10,3 +10,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Khung chưa có kiểu ô lưới HAI DÒNG («Mã / MST») — module vẽ bằng `[content]` · LÕI · FE
 - [ ] Nút tác vụ trên dòng chưa có trạng thái khoá (chỉ ẩn / hiện) — chế độ chỉ đọc phải ẩn nút Sửa · LÕI · FE
 - [ ] `ct-field type="select-api"` chưa nhận danh sách ban đầu — module dùng thẳng `ct-select-for-api` · LÕI · FE
+- [ ] Lõi: cột lưới không khai `width` (vd cột Tên) bị ép về ~0px khi tổng các cột còn lại đã ≥ bề ngang khung (Partner / PartnerGroup / Floor / RoomType / AdvancedNote đều gặp ở 1366px; đã chữa ở PMS bằng độ rộng riêng + xuống dòng) — đề nghị lõi đặt độ rộng tối thiểu cho cột chữ · LÕI · FE
+- [ ] (2026-12-11) Màn không còn xem khách sạn khác nhưng máy chủ vẫn nhận `hotelId` (SearchPaged / Count / SearchHotels đọc chéo) — dev quyết giữ hay gỡ; gỡ thì đóng luôn các mục đọc chéo ở trên · BE

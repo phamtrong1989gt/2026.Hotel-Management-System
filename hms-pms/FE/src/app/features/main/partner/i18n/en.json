@@ -29,13 +29,9 @@
       "title": "Could not load the partner list",
       "hint": "If the message says the current role has no hotel, switch to a role that belongs to a hotel and try again."
     },
-    "readOnlyBanner": "Viewing hotel {{name}} (read only)",
     "readOnlyHint": {
       "checkingRole": "Checking the hotel of your role — please wait.",
-      "notLoaded": "The list is not loaded yet — wait for it or press Reload (↻).",
-      "pendingSearch": "The Hotel filter changed but has not been searched — press Reload (↻ in the Action column header) before acting.",
-      "otherHotel": "Viewing another hotel — read only. Select your working hotel, then press Reload (↻) to add, edit, export or import.",
-      "unknownRoleHotel": "The hotel of your role is not known yet — read only. Clear the Hotel filter, then press Reload (↻)."
+      "notLoaded": "The list is not loaded yet — wait for it or press Reload (↻)."
     },
     "defaultMissing": "This hotel has no default walk-in partner yet: reservations cannot be created. Create a new partner with the code KHACH_LE; if a regular partner already uses KHACH_LE, change that partner's code first, then create the default partner.",
     "defaultTag": "Default",
@@ -81,6 +77,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the partners (booking or rate-responsible parties: companies, agents, OTAs, regular guests) of your working hotel. Each hotel has one default walk-in partner (code KHACH_LE).\nSearch by hotel, code or tax code, name, phone, email, address (enable the column in Column settings) or status in the column headers; double click a row to edit. When saving, a warning lists partners sharing the name, tax code or phone and lets you decide whether to continue.\nSelect rows on the page to export, set in use, set not in use or delete them.\nPick another hotel in the Hotel column to view its partners read only.\nOnly partners without references can be deleted; otherwise set them to not in use. The default partner cannot be deleted or deactivated."
+    "helpBody": "View, search, add, edit and import from Excel the partners (booking or rate-responsible parties: companies, agents, OTAs, regular guests) of your working hotel. Each hotel has one default walk-in partner (code KHACH_LE).\nSearch by code or tax code, name, phone, email, address (enable the column in Column settings) or status in the column headers; double click a row to edit. When saving, a warning lists partners sharing the name, tax code or phone and lets you decide whether to continue.\nSelect rows on the page to export, set in use, set not in use or delete them.\nOnly partners without references can be deleted; otherwise set them to not in use. The default partner cannot be deleted or deactivated."
   }
 }

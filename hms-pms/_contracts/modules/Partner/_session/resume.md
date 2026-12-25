@@ -18,7 +18,8 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `2105318f23ec585c`
+- 2026-12-11 (VIBE): bỏ cột / ô lọc «Khách sạn» và đường xem khách sạn khác (decisions mới nhất); máy chủ không đổi — màn chỉ còn khách sạn của vai trò.
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `f249c10ddb4b2b4d`
 - Đã sinh (2026-11-26): spec 5 tệp · BE `Partner` 18 endpoint · script SSO `sso-079` · test 7 ca (`Modules/Partner`) · FE `features/main/partner` + 31 ca test node (`partner.util` 18 · `partner.wiring` 13)
 - Sửa 2026-12-03 (FIX, đợt rà danh mục 2 — dev chốt theo đề xuất reviewer, A-142; CHƯA có dòng history — điều phối ghi sau review): khoá lạc quan Sửa (A-140 C2 / A-141), Xoá đơn + Xoá lô SERIALIZABLE, `MapFailure` ba lô, `Next(ctx.Now)`, đọc chéo trần 1000, FE `hotelTurn` / `sameTurn` / `hotelChanged` + cột Trạng thái độ rộng chuẩn, sso-079 bỏ `Detail`; test `PartnerStampAndIsolationTests` (decisions #25–#29)
 - Sửa 2026-12-03 (FIX A-145, review toàn bộ danh mục Lô 9 — CHƯA có dòng history, điều phối ghi): Thêm / Sửa đối tác đọc lại nhóm (còn, cùng khách sạn, Sử dụng khi Thêm / đổi nhóm) TRONG giao dịch ghi SERIALIZABLE (`ReloadWritableGroupAsync`) + Thêm bắt bế tắc 1205 ⇒ `ConcurrentWrite`; test `PartnerGroupRereadInWriteTests` (decisions #31)
@@ -27,6 +28,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, bảng trùng đối tác gọn + trackBy. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: review độc lập lượt 2026-12-03 (A-142 + A-145) + gate toàn bộ rồi ghi dòng history; gỡ dòng `Partner/Detail` trên CSDL SSO (khối «Gỡ Detail thừa» cuối sso-079 — agent không chạy SQL).
 - Dev: cấp quyền `Partner/*` và xem màn trên trình duyệt (khoá lạc quan: mở hộp Sửa, Ngừng hàng loạt ở tab khác, Lưu ⇒ phải báo «đã được người khác thay đổi» và nạp lại).
 

@@ -1,5 +1,5 @@
 // partner.util.ts — HÀM THUẦN của màn Đối tác (không Angular / DOM — chạy được bằng `node --test scripts/tests/partner.util.test.mjs`).
-//   • CHẾ ĐỘ CHỈ ĐỌC khi ô lọc Khách sạn chọn khách sạn KHÁC khách sạn của vai trò (R-03-02-2): `hotelIdFromFilter` · `isReadOnlyView` · `currentHotelIdOf` · `hotelNameOf`.
+//   • KHOÁ GHI khi chưa chắc dòng đang hiện thuộc khách sạn của vai trò: `readOnlyReasonOf` · `needsGridReload` · `currentHotelIdOf`.
 //   • DẢI CẢNH BÁO thiếu đối tác mặc định (R-03-02-27): `defaultStatusOf` · `isDefaultWarningVisible`; nhãn «Mặc định» cạnh Tên: `withDefaultTag`.
 //   • CẢNH BÁO MỀM dưới ô (R-03-02-13) và EMAIL CŨ SAI DẠNG (R-03-02-12): `willBeDefaultPartner` · `softWarningKeys` · `emailRuleBroken` · `showsOldEmailWarning`.
 //   • PAYLOAD GHI ĐỦ TRƯỜNG: `buildWritePayload` — lệnh Sửa có cờ bool `status` bắt buộc phía BE.
@@ -8,10 +8,10 @@
 // Dữ liệu LẠ từ máy chủ được xử lý NGHIÊM: không bao giờ biến «không đọc được» thành «được phép ghi» / «đã xác nhận».
 
 import { PARTNER_DEFAULT_CODE } from './partner.model';
-import type { PartnerDuplicate, PartnerGroupOption, PartnerHotelOption } from './partner.model';
+import type { PartnerDuplicate, PartnerGroupOption } from './partner.model';
 
 /**
- * Payload ghi (Thêm / Sửa) — ĐỦ trường của CreatePartnerCommand / EditPartnerCommand: `id` chỉ có khi Sửa; `hotelId` = khách sạn màn đang xem (đối chiếu ở máy chủ), null = không gửi.
+ * Payload ghi (Thêm / Sửa) — ĐỦ trường của CreatePartnerCommand / EditPartnerCommand: `id` chỉ có khi Sửa; `hotelId` = khách sạn đối chiếu ở máy chủ, null = khách sạn của vai trò (máy chủ tự suy).
  * `expectedUpdatedDate` CHỈ khi Sửa — mốc khoá lạc quan (A-140 C2, A-141) do hộp gắn LÚC GỬI bằng `withEditStamp` (`features/shared/catalog-edit-stamp.util.ts`), `buildWritePayload` KHÔNG đặt.
  */
 export interface PartnerWritePayload {
@@ -61,61 +61,18 @@ export function textOrNull(value: unknown): string | null {
   return text === '' ? null : text;
 }
 
-/**
- * Id khách sạn mà bộ lọc của lưới đang lọc ĐÚNG MỘT: số / chuỗi số nguyên dương ⇒ Id đó; mảng đúng một phần tử ⇒ phần tử đó; rỗng / nhiều hơn một / giá trị lạ ⇒ null (= khách sạn của vai trò).
- * Tham số: `value` giá trị tham số `hotelId` trong `params` của lưới. Trả về: Id hoặc null.
- */
-export function hotelIdFromFilter(value: unknown): number | null {
-  if (Array.isArray(value)) return value.length === 1 ? positiveIntOrNull(value[0]) : null;
-  return positiveIntOrNull(value);
-}
-
-/**
- * Màn có phải CHỈ ĐỌC không (R-03-02-2): đang xem một khách sạn KHÁC khách sạn của vai trò. Không chọn (null) ⇒ ghi được; chọn đúng khách sạn của vai trò ⇒ ghi được; khác ⇒ KHOÁ.
- * FAIL-CLOSED: đã chọn khách sạn nhưng chưa biết khách sạn của vai trò ⇒ KHOÁ. Trả về: true = chỉ đọc.
- */
-export function isReadOnlyView(viewedHotelId: number | null, currentHotelId: number | null): boolean {
-  if (viewedHotelId === null) return false;
-  if (currentHotelId === null) return true;
-  return viewedHotelId !== currentHotelId;
-}
-
-/**
- * Khách sạn của các DÒNG ĐANG HIỆN trên lưới = khách sạn đã hỏi ở lượt tải THÀNH CÔNG gần nhất (null = khách sạn của vai trò); `undefined` = chưa có lượt nào (chưa biết).
- * Ô lọc «Khách sạn» không tự tìm khi đổi nên giá trị ô lọc có thể KHÁC khách sạn của dòng đang hiện.
- */
-export type LoadedHotel = number | null | undefined;
-
-/** Các dòng đang hiện có thuộc khách sạn KHÁC khách sạn của vai trò không (dải «Đang xem khách sạn <tên> (chỉ đọc)»). Chưa tải lượt nào ⇒ false (chưa có dòng để gắn nhãn). */
-export function isOtherHotelOnScreen(loaded: LoadedHotel, currentHotelId: number | null): boolean {
-  return loaded !== undefined && isReadOnlyView(loaded, currentHotelId);
-}
-
 /** Lý do màn đang khoá ghi / xuất — mỗi lý do có một câu nhắc riêng (`readOnlyHintKey`). */
-export type ReadOnlyReason = 'checkingRole' | 'notLoaded' | 'pendingSearch' | 'otherHotel' | 'unknownRoleHotel';
+export type ReadOnlyReason = 'checkingRole' | 'notLoaded';
 
-/**
- * Lý do khoá mọi đường ghi / xuất (R-03-02-2, R-03-02-33), null = ghi được. FAIL-CLOSED: chỉ mở khi không đang hỏi lại khách sạn của vai trò, ĐÃ tải xong một lượt, ô lọc không lệch lượt tải đó
- * (không chọn = khách sạn của vai trò) và khách sạn đó là của vai trò. Tham số: `checkingRole` đang hỏi lại; `loaded` khách sạn của dòng đang hiện; `filterHotelId` ô lọc; `currentHotelId` khách sạn của vai trò.
- */
-export function readOnlyReasonOf(checkingRole: boolean, loaded: LoadedHotel, filterHotelId: number | null, currentHotelId: number | null): ReadOnlyReason | null {
+/** Lý do khoá mọi đường ghi / xuất, null = ghi được. FAIL-CLOSED: chỉ mở khi không đang hỏi lại khách sạn của vai trò và ĐÃ tải xong một lượt. Tham số: `checkingRole` đang hỏi lại; `loaded` đã tải xong. */
+export function readOnlyReasonOf(checkingRole: boolean, loaded: boolean): ReadOnlyReason | null {
   if (checkingRole) return 'checkingRole';
-  if (loaded === undefined) return 'notLoaded';
-  if ((loaded ?? currentHotelId) !== (filterHotelId ?? currentHotelId)) return 'pendingSearch';
-  if (!isReadOnlyView(loaded, currentHotelId)) return null;
-  return currentHotelId === null ? 'unknownRoleHotel' : 'otherHotel';
+  return loaded ? null : 'notLoaded';
 }
 
-/** Khoá i18n câu nhắc (tooltip nút bị khoá) theo lý do; null (ghi được) ⇒ ''. Chỉ `otherHotel` nói «đang xem khách sạn khác». */
+/** Khoá i18n câu nhắc (tooltip nút bị khoá) theo lý do; null (ghi được) ⇒ ''. */
 export function readOnlyHintKey(reason: ReadOnlyReason | null): string {
-  const keys: Record<ReadOnlyReason, string> = {
-    checkingRole: 'partner.readOnlyHint.checkingRole',
-    notLoaded: 'partner.readOnlyHint.notLoaded',
-    pendingSearch: 'partner.readOnlyHint.pendingSearch',
-    otherHotel: 'partner.readOnlyHint.otherHotel',
-    unknownRoleHotel: 'partner.readOnlyHint.unknownRoleHotel',
-  };
-  return reason === null ? '' : keys[reason];
+  return reason === null ? '' : `partner.readOnlyHint.${reason}`;
 }
 
 /** Sau khi hỏi lại khách sạn của vai trò: có phải tải lại lưới không — khách sạn ĐỔI, hoặc trước đó chưa biết (không chắc dòng đang hiện thuộc khách sạn nào). */
@@ -135,17 +92,6 @@ export function currentHotelIdOf(payload: unknown): number | null {
   return null;
 }
 
-/** Tên khách sạn có Id `id` trong `data` của SearchHotels (nhãn dải chỉ đọc): `name` thiếu ⇒ `displayName`; không thấy ⇒ ''. */
-export function hotelNameOf(payload: unknown, id: number | null): string {
-  if (id === null || !Array.isArray(payload)) return '';
-  for (const item of payload as Partial<PartnerHotelOption>[]) {
-    if (item !== null && typeof item === 'object' && item.id === id) {
-      return typeof item.name === 'string' && item.name !== '' ? item.name : (typeof item.displayName === 'string' ? item.displayName : '');
-    }
-  }
-  return '';
-}
-
 /**
  * Đọc `data` của GetDefaultStatus thành trạng thái gắn với khách sạn ĐÃ HỎI. `hasDefault` không phải boolean ⇒ null (không biết ⇒ không cảnh báo — dải chỉ là lời nhắc).
  * Tham số: `payload` phần `data`; `requestedHotelId` khách sạn đã hỏi. Trả về: trạng thái hoặc null.
@@ -156,7 +102,7 @@ export function defaultStatusOf(payload: unknown, requestedHotelId: number | nul
   return typeof hasDefault === 'boolean' ? { requestedHotelId, hasDefault } : null;
 }
 
-/** Dải cảnh báo R-03-02-27 hiện khi máy chủ trả «chưa có» CHO ĐÚNG khách sạn đang xem (đổi ô lọc ⇒ ẩn ngay tới khi có câu trả lời mới). Hiện cả ở chế độ chỉ đọc. */
+/** Dải cảnh báo R-03-02-27 hiện khi máy chủ trả «chưa có» CHO ĐÚNG khách sạn đang xem (chưa có câu trả lời ⇒ ẩn). Hiện cả khi đang khoá ghi. */
 export function isDefaultWarningVisible(status: DefaultStatusState | null, viewedHotelId: number | null): boolean {
   return status !== null && status.requestedHotelId === viewedHotelId && status.hasDefault === false;
 }

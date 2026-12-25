@@ -6,6 +6,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import type { PartnerDuplicate } from '../partner.model';
 import type { DuplicateChoice } from '../partner.util';
 
@@ -25,6 +26,18 @@ export interface PartnerDuplicateDialogData {
 export class PartnerDuplicateComponent {
   readonly data = inject<PartnerDuplicateDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<PartnerDuplicateComponent, DuplicateChoice>>(MatDialogRef);
+
+  /** Cột bảng chỉ đọc: Mã · Tên · Mã số thuế · Điện thoại · Ngày tạo (Tên / MST / Điện thoại vẽ bằng ô tuỳ biến để in đậm ô trùng). */
+  readonly columns: readonly SimpleTableColumn<PartnerDuplicate>[] = [
+    { key: 'code', label: 'partner.code' },
+    { key: 'name', label: 'partner.name' },
+    { key: 'taxCode', label: 'partner.taxCode' },
+    { key: 'phone', label: 'partner.phone' },
+    { key: 'createdDate', label: 'partner.createdDate', cell: { type: 'datetime' } },
+  ];
+
+  /** Khoá theo dõi dòng của bảng: Id đối tác (mặc định của bảng là số thứ tự). */
+  readonly trackRow = (_index: number, row: PartnerDuplicate): number => row.id;
 
   /** Đóng hộp, trả lựa chọn của người dùng cho hộp Thêm / Sửa. */
   choose(choice: DuplicateChoice): void {

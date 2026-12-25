@@ -5,10 +5,7 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50, tối đa 100 (F-03-02 luồng Xem bước 1, 2). BE tự ép 50 khi không gửi và cắt ở 100; màn đọc hằng này ở accessor `defaultPageSize`. */
 export const PARTNER_PAGE_SIZE = 50;
 
-/** API của ô lọc Khách sạn (`find: select-api`, GET `?key=`, tối đa 10 mục `{ id, displayName }`; BE `SearchHotels`, quyền Index — R-03-02-2). */
-export const PARTNER_HOTEL_FILTER_API = 'api/main/Partner/SearchHotels';
-
-/** Tên tham số lọc của ô Khách sạn (khớp `PartnerSearchPagedCommand.HotelId`). */
+/** Tham số khách sạn của máy chủ (`PartnerSearchPagedCommand.HotelId`) — màn không gửi, chỉ bỏ khỏi liên kết cũ. */
 export const PARTNER_HOTEL_PARAM = 'hotelId';
 
 /** Mã của đối tác mặc định «Khách lẻ» (R-03-02-22; BE `PartnerRules.DefaultCode`) — giao diện chỉ dùng để bỏ cảnh báo thiếu MST / Địa chỉ khi đang thêm đúng đối tác mặc định. */
@@ -68,7 +65,7 @@ export class PartnerCommand {
   }
 }
 
-/** Một khách sạn của ô lọc Khách sạn (BE PartnerHotelOptionDTO): `isCurrent` = khách sạn của vai trò (mở khoá nút ghi). */
+/** Một khách sạn của SearchHotels (BE PartnerHotelOptionDTO): `isCurrent` = khách sạn của vai trò (mở khoá nút ghi). */
 export interface PartnerHotelOption {
   id: number;
   code: string;

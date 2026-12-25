@@ -58,11 +58,11 @@ export class PartnerEditComponent
   /** «Đếm trước rồi xác nhận» của lõi (recipe fe-patterns §B24). */
   private readonly refConfirm = createCountConfirm();
 
-  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef và khai form (ô + validator khớp model.yaml / command BE). `viewedHotelId`, `hotelHasDefault` do màn danh sách truyền. */
+  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef và khai form (ô + validator khớp model.yaml / command BE). `hotelHasDefault` do màn danh sách truyền. */
   constructor(
     dialogRef: MatDialogRef<PartnerEditComponent>,
     @Inject(MAT_DIALOG_DATA)
-    public override data: { command: PartnerCommand; dto: PartnerDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[]; viewedHotelId?: number | null; hotelHasDefault?: boolean | null },
+    public override data: { command: PartnerCommand; dto: PartnerDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[]; hotelHasDefault?: boolean | null },
     injector: Injector,
   ) {
     super(injector, PartnerService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
@@ -180,6 +180,15 @@ export class PartnerEditComponent
     return ctrl?.touched && ctrl.errors?.['required'] ? this.translate.instant('validate.required') : '';
   }
 
+  /**
+   * Móc của luồng lưu của `g-dialog-footer` (`[jumpToInvalid]`, lõi tìm bằng `dialogRef.componentInstance`): bấm Lưu khi form còn ô lỗi ⇒ lõi `markAllAsTouched()`, gọi móc này, chờ MỘT khung hình rồi cuộn + focus
+   * ô lỗi đầu. Ô «Nhóm nguồn khách» (`ct-select-for-api`) chỉ mang lớp `ng-invalid` khi nhận `[errorText]` ở lần vẽ kế ⇒ móc ép vẽ lại hộp NGAY để lần tìm sau khung hình thấy ô này (đứng đầu hộp).
+   * Tác dụng phụ: `detectChanges()` của hộp. Hộp không có phần đóng được (accordion / tab) nên không cần mở phần nào.
+   */
+  beforeFocusInvalid(): void {
+    this.cdr.detectChanges();
+  }
+
   // ── EMAIL + CẢNH BÁO MỀM ────────────────────────────────────────────────────
 
   /** Validator email: luật của lõi (`isValidEmail`), miễn khi giữ nguyên email đang lưu (R-03-02-12). */
@@ -222,7 +231,7 @@ export class PartnerEditComponent
    * ERR-STATE ⇒ `reloadAfterStale`. Khách sạn đổi trong lúc hỏi M4 ⇒ không gửi lần hai. Tác dụng phụ: Create / Edit, FindDuplicates.
    */
   private async savePartner(isEdit: boolean): Promise<unknown> {
-    const payload = buildWritePayload(this.form.getRawValue(), this.data?.viewedHotelId ?? null, isEdit);
+    const payload = buildWritePayload(this.form.getRawValue(), null, isEdit);
     const outcome = await saveWithDuplicateGate<unknown>({
       send: async (confirmWarnings) => {
         if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M4 ⇒ không gửi (lessons #25)
