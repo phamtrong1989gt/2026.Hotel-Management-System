@@ -112,4 +112,5 @@ Kế toán lập hoá đơn điện tử NHÁP từ bill của đơn hoàn tất
 
 ## Việc còn mở
 
+- 2026-12-25: luồng phát hành có test hành vi (`EInvoiceIssueInterruptedTests` + bộ chuyển đổi giả `EInvoiceScriptedAdapter`, khung `EInvoiceServiceRig.Service(adapter)`); hoá đơn trong các ca này được đưa về Đã ký bằng SQL — ca đi qua lệnh Ký thật còn nợ (drift #2).
 - Xem `backlog.md` (bộ chuyển đổi thật, mã SIMULATOR ở danh sách F-09-04, EV hộp sự kiện, GATE-06, chỉ mục EF của EInvoice, khung nhìn Folio) và `decisions.md` #13+.

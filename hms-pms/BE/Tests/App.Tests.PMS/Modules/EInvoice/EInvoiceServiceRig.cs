@@ -88,8 +88,8 @@ public sealed class EInvoiceServiceRig : IDisposable
 
     public List<string> LogLines() => Base.Rows("SELECT Action FROM \"Log\" ORDER BY Id");
 
-    /// <summary>Một yêu cầu của vai trò khách sạn 1: dịch vụ mới trên DbContext mới.</summary>
-    public EInvoiceService Service()
+    /// <summary>Một yêu cầu của vai trò khách sạn 1: dịch vụ mới trên DbContext mới. <paramref name="adapter"/>: bộ chuyển đổi nhà cung cấp thay cho bộ giả lập (test luồng phát hành); null ⇒ bộ giả lập.</summary>
+    public EInvoiceService Service(IEInvoiceAdapter? adapter = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).AddInterceptors(new EInvoiceQueryRecorder(Events)).Options);
         _owned.Add(db);
@@ -142,7 +142,7 @@ public sealed class EInvoiceServiceRig : IDisposable
             transactions, reservations, new ReservationRoomCustomerRepository(db, _cache, hotel), reservationRooms, new CustomerRepository(db, _cache, hotel), partners,
             new PartnerGroupRepository(db, _cache, hotel), new HotelRepository(db, _cache), new CommandRequestRepository(db, _cache, hotel), hotel,
             new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel), reader, nationalities.Object,
-            new EInvoiceAdapterRegistry([new EInvoiceSimulatorAdapter()]), new NoOpEInvoiceIssuedPublisher(), new NoOpUserMappingService(), logService, user, transaction);
+            new EInvoiceAdapterRegistry([adapter ?? new EInvoiceSimulatorAdapter()]), new NoOpEInvoiceIssuedPublisher(), new NoOpUserMappingService(), logService, user, transaction);
     }
 
     public void Dispose()

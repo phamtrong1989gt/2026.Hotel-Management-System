@@ -2,6 +2,7 @@ using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
+using Microsoft.Extensions.Logging;
 using PTCore.Common;
 using PTCore.Domain.Core;
 
@@ -10,7 +11,7 @@ namespace App.Modules.PMS.Application;
 public partial class EInvoiceService
 {
     /// <inheritdoc />
-    /// <remarks>[Rule] K40 + Thử lại — R-09-02-11…25, 30…34. [Side-effect] Giao dịch giữ chỗ (IssueStartedAt / IssueRequestId) → gọi bộ chuyển đổi NGOÀI giao dịch (mỗi cuộc gọi một log) → TX-15 ghi kết quả.</remarks>
+    /// <remarks>[Rule] K40 + Thử lại — R-09-02-11…25, 30…34, 45 (lượt trước bị ngắt giữa chừng ⇒ chưa rõ kết quả), 46 (đã giữ chỗ thì không theo token huỷ của request). [Side-effect] Giao dịch giữ chỗ (IssueStartedAt / IssueRequestId) → gọi bộ chuyển đổi NGOÀI giao dịch (mỗi cuộc gọi một log) → TX-15 ghi kết quả.</remarks>
     public Task<APIResponse<EInvoiceWriteResultDTO>> Issue(EInvoiceIssueCommand command, CancellationToken ct = default)
         => ExecuteAsync(command.RequestId, () => null, (requestId, timeout) => IssueFlowAsync(requestId, command.Id!.Value, command.ManualReconcileConfirmed == true, timeout, ct), ct, inTransaction: false);
 
@@ -71,13 +72,18 @@ public partial class EInvoiceService
         //     (ERR-BUSY, mất kết nối CSDL…) ⇒ số lần thử chưa tăng nhưng nhà cung cấp có thể đã nhận ⇒ coi như CHƯA RÕ kết quả: tra cứu trước hoặc đòi tick (R-09-02-19, 21, 22).
         var caps = adapter.Capabilities;
         var unrecorded = logged > invoice.IssueAttemptCount;
-        var tried = invoice.IssueAttemptCount > 0 || unrecorded;
+        // (0b) Lượt trước BỊ NGẮT GIỮA CHỪNG (R-09-02-45 — review độc lập 2026-12-25 mục G-2): còn IssueStartedAt đã quá thời gian giữ mà chưa ai xoá ⇒ lượt đó đã giữ chỗ nhưng không ghi được
+        //      kết quả LẪN log (máy chủ dừng, mất kết nối CSDL ngay sau cuộc gọi…) ⇒ số lần thử = 0, log trống, nhưng nhà cung cấp có thể ĐÃ nhận ⇒ CHƯA RÕ kết quả: tra cứu trước hoặc đòi tick,
+        //      KHÔNG gửi lại mù. Cờ IssueUnknownResult cũng tính là «đã thử»: bước giữ chỗ đặt cờ này để dấu «chưa rõ» còn lại sau khi mốc bị ghi đè / bị xoá bởi một lần tra cứu chưa có kết quả.
+        var interrupted = EInvoiceRules.IssueInterrupted(invoice.IssueStartedAt, AppClock.Now);
+        var tried = invoice.IssueAttemptCount > 0 || unrecorded || interrupted || invoice.IssueUnknownResult;
         var expired = tried && await DedupExpiredAsync(invoice, caps, ct);
         var queryFirst = tried && caps.SupportsQuery && !expired;
-        var needsManual = tried && !queryFirst && (invoice.IssueUnknownResult || unrecorded || expired);
+        var needsManual = tried && !queryFirst && (invoice.IssueUnknownResult || unrecorded || expired || interrupted);
         if (needsManual && !manualConfirmed)
             return Reject(EInvoiceRules.CodeReconcileRequired, EInvoiceRules.MsgReconcileRequired);   // trước khi giữ chỗ ⇒ không có gì phải nhả
 
+        var reservedAt = default(DateTime);   // mốc CHÍNH lượt này ghi ở bước (1) — để bước (1c) chỉ nhả đúng mốc của mình
         // (1) Giữ chỗ ở giao dịch RIÊNG trước khi gọi (R-09-02-12, 13); tick xác nhận đối soát tay được DÙNG ⇒ một dòng nhật ký cùng giao dịch (R-09-02-21, 41).
         var reserved = await _transaction.ExecuteInTransactionAsync(async () =>
         {
@@ -86,56 +92,124 @@ public partial class EInvoiceService
             if (tracked.Status != EInvoiceStatus.Signed)
                 throw new EInvoiceAbortException(EInvoiceRules.ReasonStateChanged, EInvoiceRules.MsgStateChanged, isState: requestId is not null);
             var now = AppClock.Now;
-            if (tracked.IssueStartedAt is { } started && now - started < EInvoiceRules.IssueHold)
-                return false;
+            var stale = false;
+            if (tracked.IssueStartedAt is { } started)
+            {
+                if (now - started < EInvoiceRules.IssueHold)
+                    return false;   // lượt khác đang giữ chỗ
+                // Mốc đã quá thời gian giữ mà chưa ai xoá = lượt trước bị ngắt giữa chừng (R-09-02-45). Lượt này phải ĐÃ tính tới nó ở bước (0b) (tra cứu trước / tick đối soát tay). Bản đọc TRƯỚC khoá
+                // chưa thấy (mốc vừa quá hạn giữa hai lần đọc, hoặc một lượt khác vừa giữ chỗ rồi đứt) ⇒ từ chối như «đang phát hành»; lần bấm sau đi đúng nhánh — KHÔNG gửi mù (đọc lại DƯỚI khoá, lessons #26).
+                if (!interrupted)
+                    return false;
+                stale = true;
+            }
+            var startLines = new List<string>();
+            if (needsManual)
+                startLines.Add(EInvoiceRules.ManualReconcileLog);
+            if (stale)
+            {
+                // Giữ dấu «chưa rõ kết quả» qua lần ghi đè IssueStartedAt ngay dưới đây: chỉ được xoá khi có kết luận (Issued / từ chối rõ / đối soát «Chưa có»).
+                startLines.Add(EInvoiceRules.InterruptedIssueLog);
+                if (!tracked.IssueUnknownResult)
+                    startLines.Add($"Kết quả chưa rõ: {ChangeLogText.FlagText(false, "Có", "Không")} → {ChangeLogText.FlagText(true, "Có", "Không")}");
+                tracked.IssueUnknownResult = true;
+            }
             tracked.IssueStartedAt = now;
+            reservedAt = now;
             tracked.IssueRequestId ??= Guid.NewGuid().ToString("N").ToUpperInvariant();
             tracked.ProviderEnvironment ??= config!.EnvironmentLabel ?? EInvoiceEnvironment.Thu;
             Touch(tracked);
-            await WriteLogAsync(id, $"IssueInvoiceStart: bắt đầu phát hành hoá đơn {id} (lần {tracked.IssueAttemptCount + 1})",
-                needsManual ? [EInvoiceRules.ManualReconcileLog] : []);
+            await WriteLogAsync(id, $"IssueInvoiceStart: bắt đầu phát hành hoá đơn {id} (lần {tracked.IssueAttemptCount + 1})", startLines);
             await _invoices.SaveChangesAsync(ct);
             return true;
         }, IsolationLevel.ReadCommitted, ct);
         if (!reserved)
             return Reject(EInvoiceRules.CodeIssueInProgress, EInvoiceRules.MsgIssueInProgress);
-        invoice = (await _invoices.GetByIdAsync(id, cancellationToken: ct))!;
-
-        // (2) Thử lại có tra cứu: «Đã phát hành» ⇒ ghi Issued, không gửi lại; «Đang xử lý» / lỗi tra cứu ⇒ chặn (R-09-02-19).
-        if (queryFirst)
+        // (1b) ĐÃ giữ chỗ ⇒ từ đây KHÔNG theo token huỷ của request (R-09-02-46 — review độc lập 2026-12-25 mục G-2): đóng tab / F5 / cổng mạng cắt kết nối giữa lúc đang gọi nhà cung cấp
+        //      không được làm mất dòng log và việc ghi kết quả (yêu cầu có thể đã tới nhà cung cấp). Mỗi cuộc gọi vẫn có trần 60 giây (CallAdapterAsync); máy chủ dừng hẳn giữa chừng
+        //      ⇒ lần bấm sau thấy mốc cũ ở bước (0b). Cùng nguyên tắc với lô Buồng phòng / sự kiện sau Đóng ngày.
+        var work = CancellationToken.None;
+        // (1c) Mọi việc TRƯỚC lệnh gửi đầu tiên (đọc lại, tra cứu, dựng tài liệu) mà hỏng thì lượt NÀY chưa gửi gì tới nhà cung cấp ⇒ nhả mốc vừa giữ rồi mới ném tiếp. Để mốc ở lại thì sau 5 phút
+        //      lần bấm kế bị coi là «lượt trước bị ngắt» và đòi đối soát / tick oan (R-09-02-45). Dấu «chưa rõ» của lượt TRƯỚC (nếu có) không mất: cờ IssueUnknownResult đã đặt ở bước (1), log lần gọi còn nguyên.
+        int attemptNo;
+        EInvoiceAdapterContext context;
+        EInvoiceDocument document;
+        try
         {
-            var query = await QueryAsync(invoice, config!, adapter, ct);
-            if (query.Outcome == EInvoiceAdapterOutcome.Success && query.QueryState == EInvoiceQueryState.Issued)
-                return await FinalizeIssuedAsync(requestId, id, query, countAttempt: false, timeout, ct);
-            if (query.Outcome != EInvoiceAdapterOutcome.Success || query.QueryState == EInvoiceQueryState.Processing)
-                return await RecordFailureAsync(id, EInvoiceRules.CodeProviderProcessing, EInvoiceRules.MsgProviderProcessing, countAttempt: false, unknown: null, timeout, ct);
+            invoice = (await _invoices.GetByIdAsync(id, cancellationToken: work))!;
+
+            // (2) Thử lại có tra cứu: «Đã phát hành» ⇒ ghi Issued, không gửi lại; «Đang xử lý» / lỗi tra cứu ⇒ chặn (R-09-02-19).
+            if (queryFirst)
+            {
+                var query = await QueryAsync(invoice, config!, adapter, work);
+                if (query.Outcome == EInvoiceAdapterOutcome.Success && query.QueryState == EInvoiceQueryState.Issued)
+                    return await FinalizeIssuedAsync(requestId, id, query, countAttempt: false, timeout, work);
+                if (query.Outcome != EInvoiceAdapterOutcome.Success || query.QueryState == EInvoiceQueryState.Processing)
+                    return await RecordFailureAsync(id, EInvoiceRules.CodeProviderProcessing, EInvoiceRules.MsgProviderProcessing, countAttempt: false, unknown: null, timeout, work);
+            }
+
+            // (3) Gọi bộ chuyển đổi NGOÀI giao dịch (R-09-02-13, 24, 25).
+            attemptNo = Math.Max(invoice.IssueAttemptCount, await MaxLoggedAttemptAsync(invoice, work)) + 1;   // = max(log) + 1 — không trùng số lần với lần gọi đã ghi log (review vòng 2 mục 3)
+            context = await AdapterContextAsync(config!, work);
+            document = await DocumentAsync(invoice, work);
+        }
+        catch
+        {
+            await ReleaseIssueHoldAsync(id, reservedAt, timeout);
+            throw;
         }
 
-        // (3) Gọi bộ chuyển đổi NGOÀI giao dịch (R-09-02-13, 24, 25).
-        var attemptNo = Math.Max(invoice.IssueAttemptCount, await MaxLoggedAttemptAsync(invoice, ct)) + 1;   // = max(log) + 1 — không trùng số lần với lần gọi đã ghi log (review vòng 2 mục 3)
-        var context = await AdapterContextAsync(config!, ct);
-        var document = await DocumentAsync(invoice, ct);
         EInvoiceAdapterResult result;
         if (invoice.RelationType == (byte)EInvoiceRelationType.Adjustment)
-            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Adjust, attemptNo, () => adapter.AdjustAsync(context, document, ct), ct);
+            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Adjust, attemptNo, () => adapter.AdjustAsync(context, document, work), work);
         else if (invoice.RelationType == (byte)EInvoiceRelationType.Replacement)
-            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Replace, attemptNo, () => adapter.ReplaceAsync(context, document, ct), ct);
+            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Replace, attemptNo, () => adapter.ReplaceAsync(context, document, work), work);
         else
         {
             if (caps.IssueMode == EInvoiceIssueMode.TwoStep && document.ProviderRefs.Count == 0)
             {
-                var created = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Create, attemptNo, () => adapter.CreateDraftAsync(context, document, ct), ct);
+                var created = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Create, attemptNo, () => adapter.CreateDraftAsync(context, document, work), work);
                 if (created.Outcome != EInvoiceAdapterOutcome.Success)
-                    return await FailureFromAsync(id, created, timeout, ct);
-                await WriteProviderRefsAsync(id, created.NewRefs, ct);
-                document = await DocumentAsync(invoice, ct);
+                    return await FailureFromAsync(id, created, timeout, work);
+                await WriteProviderRefsAsync(id, created.NewRefs, work);
+                document = await DocumentAsync(invoice, work);
             }
-            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Sign, attemptNo, () => adapter.SignAsync(context, document, ct), ct);
+            result = await CallAndLogAsync(invoice, EInvoiceProviderLogAction.Sign, attemptNo, () => adapter.SignAsync(context, document, work), work);
         }
-        await WriteProviderRefsAsync(id, result.NewRefs, ct);
+        await WriteProviderRefsAsync(id, result.NewRefs, work);
         if (result.Outcome != EInvoiceAdapterOutcome.Success)
-            return await FailureFromAsync(id, result, timeout, ct);
-        return await FinalizeIssuedAsync(requestId, id, result, countAttempt: true, timeout, ct);
+            return await FailureFromAsync(id, result, timeout, work);
+        return await FinalizeIssuedAsync(requestId, id, result, countAttempt: true, timeout, work);
+    }
+
+    /// <summary>
+    /// Nhả mốc <c>IssueStartedAt</c> mà CHÍNH lượt này vừa giữ khi nó hỏng TRƯỚC lệnh gửi đầu tiên (R-09-02-45): lượt này chưa gửi gì tới nhà cung cấp nên không được để mốc ở lại.
+    /// Chỉ xoá khi hoá đơn còn Đã ký và mốc còn ĐÚNG là mốc của lượt này (đọc lại dưới khoá, bỏ thay đổi dở trong bộ nhớ của bước vừa hỏng); KHÔNG đụng cờ chưa rõ kết quả và số lần thử.
+    /// Không theo token của request (đã giữ chỗ — R-09-02-46). Lỗi của chính việc nhả bị nuốt và ghi cảnh báo: mốc ở lại ⇒ lần bấm kế đi nhánh đối soát — vẫn an toàn.
+    /// Tác dụng phụ: một giao dịch ghi + nhật ký.
+    /// </summary>
+    private async Task ReleaseIssueHoldAsync(int id, DateTime reservedAt, TimeSpan timeout)
+    {
+        var none = CancellationToken.None;
+        try
+        {
+            await _transaction.ExecuteInTransactionAsync(async () =>
+            {
+                await BeginTx15Async([], [], [id], null, timeout, none);
+                var tracked = await LoadTrackedAsync(id, none);
+                await _invoices.ReloadEntityAsync(tracked, none);   // bước vừa hỏng có thể đã sửa dở bản đang theo dõi — chỉ quyết định trên dữ liệu ĐÃ lưu
+                if (tracked.Status != EInvoiceStatus.Signed || tracked.IssueStartedAt != reservedAt)
+                    return;
+                tracked.IssueStartedAt = null;
+                Touch(tracked);
+                await WriteLogAsync(id, $"IssueInvoiceAborted: lượt phát hành hoá đơn {id} dừng trước khi gửi nhà cung cấp", []);
+                await _invoices.SaveChangesAsync(none);
+            }, IsolationLevel.ReadCommitted, none);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Hoá đơn: không nhả được mốc bắt đầu phát hành của hoá đơn {InvoiceId} — lần bấm sau sẽ phải đối soát", id);
+        }
     }
 
     /// <summary>
@@ -297,6 +371,8 @@ public partial class EInvoiceService
             return false;
         var requestId = invoice.IssueRequestId;
         var first = (await _providerLogs.SearchTopAsync(1, x => x.EInvoiceId == invoice.Id && x.RequestId == requestId, q => q.OrderBy(x => x.CreatedDate), cancellationToken: ct)).FirstOrDefault();
-        return first is not null && AppClock.Now > first.CreatedDate + window;
+        // Lượt bị ngắt giữa chừng chưa kịp ghi dòng log nào (R-09-02-45) ⇒ mốc sớm nhất còn lại là IssueStartedAt của chính lượt đó.
+        var since = first?.CreatedDate ?? invoice.IssueStartedAt;
+        return since is { } at && AppClock.Now > at + window;
     }
 }

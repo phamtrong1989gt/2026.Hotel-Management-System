@@ -37,6 +37,16 @@ public static class EInvoiceRules
     /// <summary>Thời gian giữ <c>IssueStartedAt</c> (R-09-02-13).</summary>
     public static readonly TimeSpan IssueHold = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// Hàm làm gì: lượt phát hành trước BỊ NGẮT GIỮA CHỪNG (R-09-02-45 — review độc lập 2026-12-25 mục G-2): còn <c>IssueStartedAt</c> đã cũ bằng / hơn <see cref="IssueHold"/> mà chưa ai xoá
+    /// ⇒ lượt đó đã giữ chỗ nhưng không ghi được kết quả (có thể cả dòng log nhà cung cấp) trong khi yêu cầu có thể ĐÃ tới nhà cung cấp ⇒ phải coi là chưa rõ kết quả.
+    /// Mốc còn trong thời gian giữ = lượt khác đang chạy (<c>ISSUE_IN_PROGRESS</c>), KHÔNG phải bị ngắt. Tham số: mốc bắt đầu phát hành; giờ hiện tại. Trả về: true khi bị ngắt. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="issueStartedAt">Mốc bắt đầu phát hành của hoá đơn (trống = không có lượt dở).</param>
+    /// <param name="now">Giờ hiện tại (giờ thật).</param>
+    /// <returns>Lượt trước bị ngắt giữa chừng.</returns>
+    public static bool IssueInterrupted(DateTime? issueStartedAt, DateTime now) => issueStartedAt is { } started && now - started >= IssueHold;
+
     /// <summary>Thời gian chờ tối đa mỗi cuộc gọi nhà cung cấp (R-09-02-13, R-09-01-48).</summary>
     public static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(60);
 
@@ -637,6 +647,9 @@ public static class EInvoiceRules
 
     /// <summary>Dòng nhật ký khi tick «Tôi đã kiểm tra trên cổng của nhà cung cấp…» được DÙNG (R-09-02-21, 41).</summary>
     public const string ManualReconcileLog = "Xác nhận đối soát tay: đã kiểm tra trên cổng nhà cung cấp rằng hoá đơn chưa được phát hành";
+
+    /// <summary>Dòng nhật ký khi lượt phát hành mới gặp mốc <c>IssueStartedAt</c> cũ chưa xoá (R-09-02-45): lượt trước bị ngắt giữa chừng ⇒ đặt cờ chưa rõ kết quả.</summary>
+    public const string InterruptedIssueLog = "Lượt phát hành trước bị ngắt giữa chừng, chưa ghi được kết quả";
 
     /// <summary>Trần khoảng ngày hoàn tất của tìm bill [AI-PROPOSED — tệp chức năng / OQ-M09-011 không nêu; theo 31 ngày của Làm mới khai báo].</summary>
     public const int MaxBillRangeDays = 31;

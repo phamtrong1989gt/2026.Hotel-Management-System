@@ -20,6 +20,7 @@
 - **GĐ 5 — XONG (2026-11-21):** kế hoạch 48 module ở `_plan/MODULES.md` (A-80): 86 bảng mỗi bảng một ô (81 vào module, 5 hạ tầng), 127 chức năng, 80 key mỗi key một module; 10/48 module ✅ luồng, **10 prompt đã sinh**; khung sửa cùng lượt (khuôn prompt v2 `plan_no`, chữ S7).
 
 ## Việc kế tiếp
+- (A-227, 2026-12-25) Review độc lập toàn PMS: 3 mục «Chặn» đã sửa (đổi phòng khác loại kiểm tồn · khách gỡ trước khi nhận phòng không vào khai báo · phát hành hoá đơn bị ngắt không gửi mù); 7 mục «Chặn» + 10 chủ đề T1–T10 chờ dev (`.local/review-20261225/TONG-HOP.md`).
 - (A-196, 2026-12-15) Ánh xạ mức thuế: đã sửa sau review và xem màn thật; đã commit.
 - (A-192) Tồn kho: chờ Stock #28, #29.
 - (A-190 · A-193) Hội trường: đã có mã; SQL trước API. (A-187) Nhà hàng: hoãn.
