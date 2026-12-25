@@ -13,12 +13,15 @@
     "updatedDate": "Updated date",
     "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
     "chipsLabel": "Filter by status",
+    "chipOn": "In use",
+    "chipOff": "Out of use",
     "chipAria": "{{label}}, {{count}} units of measure",
     "empty": "There are no units of measure yet",
     "emptyFiltered": "No unit of measure matches the filter.",
     "emptyAdd": "Add unit of measure",
     "emptyClear": "Clear filter",
-    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "deleteBlocked": "Cannot delete: {{n}} services or products use this unit of measure. Set it to Out of use instead.",
+    "deleteBlockedBy": "Cannot delete: {{list}} use this unit of measure. Set it to Out of use instead.",
     "refTable": {
       "Service": "Services",
       "Product": "Products"
@@ -33,7 +36,7 @@
       },
       "deactivate": {
         "title": "Stop using this unit of measure?",
-        "summary": "This record is used by {{n}} other records",
+        "summary": "This unit of measure is used by {{n}} services or products",
         "line": "• {{table}}: {{n}}",
         "ok": "Confirm",
         "cancel": "Decline"

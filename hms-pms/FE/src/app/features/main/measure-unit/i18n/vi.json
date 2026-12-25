@@ -13,12 +13,15 @@
     "updatedDate": "Ngày sửa",
     "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
     "chipsLabel": "Lọc theo trạng thái",
+    "chipOn": "Sử dụng",
+    "chipOff": "Ngừng sử dụng",
     "chipAria": "{{label}}, {{count}} đơn vị tính",
     "empty": "Chưa có đơn vị tính",
     "emptyFiltered": "Không có đơn vị tính nào khớp bộ lọc.",
     "emptyAdd": "Thêm đơn vị tính",
-    "emptyClear": "Xóa bộ lọc",
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "emptyClear": "Xoá bộ lọc",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} dịch vụ hoặc sản phẩm dùng đơn vị tính này. Hãy ngừng sử dụng thay vì xoá.",
+    "deleteBlockedBy": "Không thể xoá vì đang có {{list}} dùng đơn vị tính này. Hãy ngừng sử dụng thay vì xoá.",
     "refTable": {
       "Service": "Dịch vụ",
       "Product": "Sản phẩm"
@@ -29,18 +32,18 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa đơn vị tính '{{name}}'? Hành động này không thể hoàn tác."
+        "message": "Xoá đơn vị tính '{{name}}'? Hành động này không thể hoàn tác."
       },
       "deactivate": {
         "title": "Ngừng sử dụng đơn vị tính?",
-        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "summary": "Đơn vị tính đang được {{n}} dịch vụ hoặc sản phẩm sử dụng",
         "line": "• {{table}}: {{n}}",
         "ok": "Xác nhận",
         "cancel": "Từ chối"
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm và mở sửa các đơn vị tính của khách sạn đang mở (ví dụ Cái, Chai, Lon, Đêm, Giờ, Phần). Mỗi khách sạn có danh mục riêng, dùng cho dịch vụ và sản phẩm của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nĐổi tên một đơn vị đang được dịch vụ hoặc sản phẩm sử dụng sẽ làm các bản ghi đó hiển thị tên mới, nên cần xác nhận trước khi lưu.\nChỉ xóa được đơn vị chưa có dịch vụ hay sản phẩm nào dùng; nếu còn, hãy chuyển đơn vị sang Ngừng sử dụng.",
+    "helpBody": "Xem, tìm và mở sửa các đơn vị tính của khách sạn đang mở (ví dụ Cái, Chai, Lon, Đêm, Giờ, Phần). Mỗi khách sạn có danh mục riêng, dùng cho dịch vụ và sản phẩm của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nĐổi tên một đơn vị đang được dịch vụ hoặc sản phẩm sử dụng sẽ làm các bản ghi đó hiển thị tên mới, nên cần xác nhận trước khi lưu.\nChỉ xoá được đơn vị chưa có dịch vụ hay sản phẩm nào dùng; nếu còn, hãy chuyển đơn vị sang Ngừng sử dụng.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

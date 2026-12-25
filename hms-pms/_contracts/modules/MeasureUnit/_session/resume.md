@@ -27,6 +27,7 @@
 ## Việc kế tiếp
 
 - Điều phối: review lượt A-145 rồi ghi dòng history. Dev: chốt các điểm chờ ở `decisions.md` (review 2026-12-03 nêu #7–#10, #12, #16, #21–#23 / #30, #33); script chuyển dữ liệu A-97 (decisions #33). Backlog: [backlog.md](backlog.md).
+- Review UX 2026-12-24 (dev chốt, cụm F): pill Sử dụng / Ngừng sử dụng, ngày tạo-sửa ẩn, «Lịch sử» nút thẳng, bỏ «bản ghi» — decisions #39; chưa xem trên trình duyệt.
 
 ## Không đụng
 

@@ -17,6 +17,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { notBlank, patternWithMessage } from '@core/utils/field-validators.util';
+import { formatMoneyVi } from '@core/utils/money.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
@@ -28,6 +29,7 @@ import {
   UnitCommand, UnitDTO, UnitReferenceCountDTO,
 } from '../measure-unit.model';
 import { MeasureUnitService } from '../measure-unit.service';
+import { deleteBlockedList } from '../measure-unit-references.util';
 
 /** Kết quả đếm tham chiếu dùng cho M4 và khoá ô Tên: `error` có giá trị khi không đếm được (phong bì lỗi để footer toast, KHÔNG ghi); ngược lại `items` (chỉ bảng có count > 0) + `total`. */
 interface ReferenceCheck {
@@ -52,6 +54,9 @@ export class MeasureUnitEditComponent
   implements OnInit {
 
   override modulePrefix = 'measure-unit';
+
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T2; dev 2026-12-24 chốt review UX S6). Việc đếm khoá ô Tên (`loadNameLock`) chỉ cần `recordId`, không đọc giá trị đã đổ nên giữ ở `ngOnInit` (test dùng chung `catalog-code-lock` chốt vị trí). */
+  protected override readonly patchDtoOnce = true;
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -135,12 +140,14 @@ export class MeasureUnitEditComponent
   /**
    * Gửi Sửa kèm `expectedUpdatedDate` = mốc của bản ghi HIỆN TẠI của hộp (`data.dto`: GetById lúc mở; «Lưu» giữ hộp thì footer đã thay bằng bản vừa lưu — phản hồi Edit có `id`).
    * ERR-STATE (máy chủ: «đã được người khác thay đổi», trường `ExpectedUpdatedDate`) ⇒ nạp lại bản MỚI NHẤT vào hộp (GetById) rồi trả phong bì để footer toast câu của máy chủ, giữ hộp.
-   * Tham số: `payload` giá trị form (+ cờ riêng của lệnh). Trả về: phong bì Edit. Tác dụng phụ: PUT Edit; có thể GET GetById.
+   * Nạp lại bằng `reloadDetailAfterCreate` của lõi (cùng `detailApi()` như lúc mở, KHÔNG bật lại `dtoPending`): gọi lại `initFormWithDto` sẽ ẨN thân hộp trong lúc chờ chi tiết (nháy) — dev 2026-12-24, rà độc lập R12-F a; như hộp Sửa sản phẩm.
+   * Đếm lại khoá ô Tên CHỜ nạp xong để «chép Tên gốc» lấy từ bản MỚI (`data.dto` đã thay).
+   * Tham số: `payload` giá trị form (+ cờ riêng của lệnh). Trả về: phong bì Edit. Tác dụng phụ: PUT Edit; có thể GET GetById + GET CountReferences.
    */
   private async submitEdit(payload: Record<string, unknown>): Promise<any> {
     const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto) as unknown as UnitCommand));
     if (isStaleReply(this.responseAdapter.mutation(res))) {
-      this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, UnitCommand);
+      await this.reloadDetailAfterCreate();
       void this.loadNameLock(true);   // bản mới có thể đã được dùng sau lúc mở hộp
     } else {
       this.relockWhenNameRejected(res);
@@ -270,7 +277,7 @@ export class MeasureUnitEditComponent
   // ── XOÁ (M3) ────────────────────────────────────────────────────────────────
 
   /**
-   * Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): đếm tham chiếu TRƯỚC khi hỏi xác nhận xoá (M3, R-01-03-9). Còn tham chiếu ⇒ `{ ok: false, message }` — footer toast «Không thể xóa vì đã có N bản ghi khác sử dụng»,
+   * Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): đếm tham chiếu TRƯỚC khi hỏi xác nhận xoá (M3, R-01-03-9). Còn tham chiếu ⇒ `{ ok: false, message }` — footer toast «Không thể xoá vì đang có … dùng đơn vị tính này» (nêu loại — `deleteBlockedBy`),
    * KHÔNG mở hộp xác nhận, KHÔNG xoá; không còn ⇒ `{ ok: true }` ⇒ hộp xác nhận chuẩn rồi `deleteApi` chuẩn. Không đếm được (BE báo lỗi) ⇒ chặn kèm câu của BE (fail-closed). Tác dụng phụ: gọi CountReferences (Index).
    */
   checkDelete = async (): Promise<DeleteGateResult> => {
@@ -279,7 +286,10 @@ export class MeasureUnitEditComponent
     if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     const refs = await this.loadReferences(id);
     if (refs.error) return { ok: false, message: refs.error.message };
-    return refs.total > 0 ? { ok: false, message: this.translate.instant('measure-unit.deleteBlocked', { n: refs.total }) } : { ok: true };
+    // Câu chặn nêu LOẠI đang dùng («3 dịch vụ, 12 sản phẩm» — dev 2026-12-24 chốt review UX S10 / luật 11); không dựng được vế loại ⇒ câu { n } cũ.
+    if (refs.total <= 0) return { ok: true };
+    const list = deleteBlockedList(refs.items, (table) => this.referenceTableLabel(table), (n) => formatMoneyVi(n, { maxDecimals: 0 }));   // số kiểu Việt «1.234» qua bộ định dạng PMS
+    return { ok: false, message: list ? this.translate.instant('measure-unit.deleteBlockedBy', { list }) : this.translate.instant('measure-unit.deleteBlocked', { n: refs.total }) };
   };
 
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M3): nêu tên đơn vị tính đang sửa. */

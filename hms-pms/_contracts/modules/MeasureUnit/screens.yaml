@@ -19,9 +19,9 @@ feDomain:
 
 screens:
   # ─── M1: Danh sách đơn vị tính ─────────────────────────────────────────────
-  # Cột: STT · Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa.
+  # Cột: STT · Mã · Tên · Trạng thái (pill «Sử dụng» xanh / «Ngừng sử dụng» xám — dev chốt review UX 2026-12-24, D13) · Ngày tạo · Ngày sửa (hai cột ngày ẨN mặc định, bật ở «cấu hình cột»).
   # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái — KHÔNG ô tìm nhanh riêng (UI-01-03-1, luật L4). Sắp mặc định Id giảm dần (BE). Phân trang 50 dòng, tối đa 100 (R-01-03-18; model.yaml listStandard.pageSize).
-  # Nút trang: Thêm mới (từ form-dialog) + Lịch sử (lõi). Nút dòng: Sửa (bấm đúp cũng mở). KHÔNG Xuất / Nhập Excel, KHÔNG thao tác hàng loạt (UI-01-03-2).
+  # Nút trang: Thêm mới (từ form-dialog) + Lịch sử (lõi). Nút dòng: Sửa (bấm đúp cũng mở) · Lịch sử (menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng — D13). Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần (`patchDtoOnce`, không nháy — S6b). KHÔNG Xuất / Nhập Excel, KHÔNG thao tác hàng loạt (UI-01-03-2).
   - name: MeasureUnitList
     type: list
     ui: { goal: "Xem, tìm và mở sửa các đơn vị tính đang có.", emphasis: [code, name] }
@@ -31,8 +31,8 @@ screens:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
       - { field: status, cell: status, preset: active, find: bool, width: 150 }
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150, hidden: true }
+      - { field: updatedDate, cell: updatedDate, width: 150, hidden: true }
     filters: [code, name, status]
     rowActions: [edit]
     bulkActions: []
@@ -62,10 +62,10 @@ screens:
 relations: []
 
 # ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
-# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 ⇒ gọi CountReferences TRƯỚC; > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 ⇒ gọi CountReferences TRƯỚC; > 0 ⇒ báo câu nêu LOẠI «Không thể xoá vì đang có 3 dịch vụ, 2 sản phẩm dùng đơn vị tính này. Hãy ngừng sử dụng thay vì xoá.» (S10, dev chốt review UX 2026-12-24; đường lùi «đã có N dịch vụ hoặc sản phẩm …»), KHÔNG hiện hộp này;
 #    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-03-9, R-01-03-10; F-01-03 luồng Xoá).
 # M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
-#    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-03-8, BR-M01-039).
+#    «Đơn vị tính đang được N dịch vụ hoặc sản phẩm sử dụng» + số theo từng loại (bỏ «bản ghi» — S10); Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-03-8, BR-M01-039).
 # (M5 «Cảnh báo đổi tên khi còn tham chiếu» ĐÃ BỎ dev 2026-12-09: đơn vị đã dùng thì KHÔNG đổi được Tên — R-01-03-11, R-01-03-12, R-01-03-13, UI-01-03-4.)
 
 # `trigger`: khung chỉ có row | page | bulk; cả hai hộp mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (GAP G3, cùng điểm với GuestClass).

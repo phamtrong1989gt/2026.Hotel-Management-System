@@ -10,7 +10,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colStt, colAction,
   addBtn, editRow,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellName, cellText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { StatusOption } from '@ui/status-chips';
@@ -38,9 +38,9 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
     // dev chốt N ⇒ khai `// CODE-LEN: N` và `width = N × 9 + 20` (không quickFilter).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột trạng thái KHÔNG khai độ rộng — lõi tự tính
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX); UL27 / L10: KHÔNG khai độ rộng — lõi tự tính
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // ẨN mặc định (dev 2026-12-24); bật ở «cấu hình cột»
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -68,9 +68,9 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
   }
 
-  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
+  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá RIÊNG `measure-unit.chipOn` / `chipOff` («Sử dụng» / «Ngừng sử dụng» — dev 2026-12-24). Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('measure-unit.chipOn') }, { id: 0, name: this.translate.instant('measure-unit.chipOff') }];
   }
 
   /**
@@ -112,11 +112,11 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
     ];
   }
 
-  // Nút dòng: Sửa (bấm đúp dòng cũng mở) + Lịch sử. KHÔNG deleteRow: xoá chỉ từ hộp Sửa vì phải đếm tham chiếu trước (screens.yaml rowActions: [edit]; M3).
+  // Nút dòng, hiện thẳng (dev 2026-12-24: menu «⋮» chỉ còn «Lịch sử» ⇒ nút thẳng): Sửa (bấm đúp dòng cũng mở) + Lịch sử. KHÔNG deleteRow: xoá chỉ từ hộp Sửa vì phải đếm tham chiếu trước (screens.yaml rowActions: [edit]; M3).
   get rowActions() {
     return [
       editRow((el: UnitDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 
