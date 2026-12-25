@@ -18,11 +18,11 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `fabb24886c7fd328`
+- Lần kiểm cuối: 2026-12-10 (VIBE) · `fp` = `8bfb8006edf16cc3`
 - Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 4 endpoint · test BE 14 ca (`Modules/RoomAdvancedNote`) · FE: khối «Ghi chú nâng cao» + hộp chọn ghi chú nhúng trong màn `room` (blocks/room-note-*), node test ở `room-wiring` / `room-note-options`
 - A-145: Gỡ một nhãn qua helper chung `removeFromBlock` (kiểm lại khối sau xác nhận, chỉ tải lại khi khối còn mở; khoá ⇒ huỷ lượt tải đang bay) — decisions #10
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md)); #8 (giữ quyền Detail, A-142) chờ điều phối xác nhận có gỡ theo A-145 không
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 

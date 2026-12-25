@@ -15,7 +15,7 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # M9: Hộp chọn nhãn (form-dialog, dialog-sm compact): MỘT ô «Ghi chú» (select-api có tìm — SearchNotes); nút Lưu khoá khi chưa chọn nhãn / đang xử lý. Lỗi máy chủ hiện dưới ô.
+  # M9: Hộp chọn nhãn (form-dialog, dialog-sm compact): MỘT ô «Ghi chú» (select-api có tìm — SearchNotes); nút Lưu chỉ khoá khi đang xử lý; chưa chọn nhãn mà bấm Lưu ⇒ lỗi dưới ô + con trỏ nhảy tới ô (đợt 8, 2026-12-10). Lỗi máy chủ hiện dưới ô.
   - name: RoomAdvancedNoteForm
     type: form-dialog
     ui: { goal: "Chọn một ghi chú nâng cao để gắn cho phòng đang mở.", emphasis: [advancedNoteId] }
