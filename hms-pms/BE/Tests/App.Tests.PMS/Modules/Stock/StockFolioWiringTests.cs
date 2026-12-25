@@ -24,7 +24,7 @@ namespace App.Tests.PMS.Modules.Stock;
 
 /// <summary>
 /// ĐIỂM NỐI Folio → Kho (A-118 DEV CHỐT 2) chạy bằng <see cref="FolioService"/> THẬT (giàn <see cref="FolioRig"/>) có tiêm <see cref="StockFolioSink"/>: ghi dịch vụ bán sản phẩm theo dõi kho ⇒ dòng Export trong CÙNG giao dịch;
-/// huỷ ⇒ dòng Import đối ứng; bên nhận lỗi ⇒ giao dịch tiền KHÔNG được ghi; Adjust qua Folio thật; khoá Product do FOLIO lấy TRƯỚC (hợp sản phẩm, Id tăng dần, một lần, sau khoá Transaction — R-12-05-16 / 19).
+/// huỷ ⇒ dòng Import đối ứng; bên nhận lỗi ⇒ giao dịch tiền KHÔNG được ghi; khách sạn không có kho ⇒ NO_WAREHOUSE (câu «Chưa có kho để trừ tồn», không mượn HOTEL_MISMATCH); (đường «Điều chỉnh một phần» đã gỡ — decisions #55 / #68; Import trả hàng còn được sink test ở StockFolioSinkTests); khoá Product do FOLIO lấy TRƯỚC (hợp sản phẩm, Id tăng dần, một lần, sau khoá Transaction — R-12-05-16 / 19).
 /// Đột biến: bỏ lời gọi trong <c>FolioService.InsertAsync</c> / bỏ <c>LockStockProductsAsync</c> / bên nhận tự khoá thêm ⇒ đỏ.
 /// </summary>
 public sealed class StockFolioWiringTests : IDisposable
@@ -131,28 +131,6 @@ public sealed class StockFolioWiringTests : IDisposable
     }
 
     [Fact]
-    public async Task DieuChinhTraHangMotPhan_QuaFolioThat_GhiImport_SauKhoaTransaction()
-    {
-        var (folio, _, _) = Build();
-        var sale = await folio.PostService(Sale("s-1", 2m));
-        Assert.True(sale.Status, sale.Message);
-        var (adjustFolio, _, journal) = Build();
-        var command = new AdjustFolioPartialCommand
-        {
-            ReservationId = _rig.Reservation, TransactionIds = [sale.Data.TransactionIds[0]], Mode = "products", Reason = "Khách trả lại", ExpectedDate = FolioRig.Today, RequestId = "adj-1",
-            Products = [new FolioProductLine { ProductId = _product, Quantity = 1m }],
-        };
-
-        var adjusted = await adjustFolio.AdjustPartial(command);
-
-        Assert.True(adjusted.Status, adjusted.Message);
-        var returnedItem = Count("SELECT MAX(Id) FROM \"TransactionItem\"");
-        Assert.Equal(1, Count($"SELECT COUNT(*) FROM \"StockMovement\" WHERE Type = 0 AND CAST(Quantity AS REAL) = 1 AND ReferenceTransactionItemId = {returnedItem}"));
-        Assert.Equal([_product], ProductLocks(journal));
-        AssertProductsAfterFolioLocks(journal);
-    }
-
-    [Fact]
     public async Task BanSanPham_QuaFolioThat_GhiExportCungGiaoDich()
     {
         var (folio, _, _) = Build();
@@ -187,6 +165,42 @@ public sealed class StockFolioWiringTests : IDisposable
 
         Assert.False(result.Status);
         Assert.Equal(0, Count("SELECT COUNT(*) FROM \"Transaction\" WHERE ServiceId = " + _service.ToString(CultureInfo.InvariantCulture)));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM \"StockMovement\""));
+    }
+
+    // Đột biến đã chạy (2026-12-23, tạm sửa rồi khôi phục): `RequireWarehouseAsync` ném lại HOTEL_MISMATCH khi không có kho ⇒ test này đỏ.
+    [Fact]
+    public async Task BanSanPham_KhachSanKhongCoKho_LoiThieuKhoRoRang_KhongPhaiHotelMismatch_KhongGhiGiaoDichNao()
+    {
+        // R-12-05-8 / 14: dòng bán trừ kho; khách sạn không có KHO_CHINH và dịch vụ không chọn kho xuất ⇒ không có kho để ghi ⇒ hoàn cả giao dịch với câu nói rõ THIẾU KHO
+        // (trước đây mượn mã HOTEL_MISMATCH ⇒ màn hiện «Dữ liệu không tồn tại»).
+        _rig.Base.Execute("DELETE FROM \"Warehouse\"");
+        var (folio, _, _) = Build();
+
+        var result = await folio.PostService(Sale("s-nowh", 2m));
+
+        Assert.False(result.Status);
+        Assert.Equal(StockRules.CodeNoWarehouse, result.Data.ResultCode);
+        Assert.Equal(StockRules.MsgNoWarehouse, result.Message);
+        Assert.NotEqual(StockRules.CodeHotelMismatch, result.Data.ResultCode);
+        Assert.Contains("Chưa có kho để trừ tồn", result.Message, StringComparison.Ordinal);
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM \"Transaction\" WHERE ServiceId = " + _service.ToString(CultureInfo.InvariantCulture)));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM \"TransactionItem\""));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM \"StockMovement\""));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE ResultCode = 'OK'"));
+    }
+
+    [Fact]
+    public async Task BanSanPham_DichVuTroToKhoCuaKhachSanKhac_VanLaHotelMismatch_KhongDoiHanhVi()
+    {
+        var otherHotelWarehouse = _rig.Base.SeedRaw("Warehouse", ("HotelId", 2), ("Code", "KHO_B"), ("Name", "Kho khách sạn khác"), ("IsActive", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        _rig.Base.Execute($"UPDATE \"Service\" SET WarehouseId = {otherHotelWarehouse.ToString(CultureInfo.InvariantCulture)} WHERE Id = {_service.ToString(CultureInfo.InvariantCulture)}");
+        var (folio, _, _) = Build();
+
+        var result = await folio.PostService(Sale("s-other", 2m));
+
+        Assert.False(result.Status);
+        Assert.Equal(StockRules.CodeHotelMismatch, result.Data.ResultCode);
         Assert.Equal(0, Count("SELECT COUNT(*) FROM \"StockMovement\""));
     }
 

@@ -61,6 +61,15 @@ public static class StockRules
     public const string MsgHotelMismatch = "Sản phẩm hoặc kho không thuộc khách sạn của giao dịch";
 
     /// <summary>
+    /// Mã từ chối khi bán sản phẩm theo dõi kho mà không có kho để trừ: khách sạn không có Kho chính (<c>KHO_CHINH</c>) và dịch vụ không chọn kho xuất (R-12-05-8, 14).
+    /// Khác <see cref="CodeHotelMismatch"/> (kho CÓ id nhưng không thuộc khách sạn). [AI-PROPOSED] mã + câu — đặc tả không đặt tên cho ca «không có kho nào».
+    /// </summary>
+    public const string CodeNoWarehouse = "NO_WAREHOUSE";
+
+    /// <summary>Thông điệp khi không có kho để trừ tồn của dòng bán (đi kèm <see cref="CodeNoWarehouse"/>).</summary>
+    public const string MsgNoWarehouse = "Chưa có kho để trừ tồn: khách sạn chưa có Kho chính và dịch vụ chưa chọn kho xuất. Hãy tạo Kho chính hoặc chọn kho xuất cho dịch vụ rồi ghi lại";
+
+    /// <summary>
     /// Hàm làm gì: kiểm số lượng nhập theo ĐÚNG thứ tự R-12-03-5 (trống / ≤ 0 → quá trần → quá 3 số lẻ). Tham số: <paramref name="quantity"/>.
     /// Trả về: thông điệp lỗi hoặc null khi hợp lệ. Tác dụng phụ: không.
     /// </summary>

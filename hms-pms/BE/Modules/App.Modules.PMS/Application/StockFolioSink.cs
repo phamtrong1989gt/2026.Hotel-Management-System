@@ -201,10 +201,15 @@ public sealed class StockFolioSink : IFolioStockSink
         return product;
     }
 
-    /// <summary>Kho của dòng chi tiết phải thuộc khách sạn (kể cả đã Ngừng sử dụng — R-12-05-8); không thấy ⇒ làm hỏng giao dịch ghi tiền.</summary>
+    /// <summary>
+    /// Kho của dòng chi tiết phải thuộc khách sạn (kể cả đã Ngừng sử dụng — R-12-05-8); không có kho nào (dòng không mang kho, khách sạn không có Kho chính) ⇒ <see cref="StockRules.CodeNoWarehouse"/>;
+    /// có Id mà không thấy ở khách sạn ⇒ <see cref="StockRules.CodeHotelMismatch"/>; cả hai làm hỏng giao dịch ghi tiền (không chặn vì tồn — R-12-05-14).
+    /// </summary>
     private async Task<int> RequireWarehouseAsync(int? warehouseId, CancellationToken ct)
     {
-        if (warehouseId is not { } id || !await _warehouses.AnyAsync(x => x.Id == id, ct))
+        if (warehouseId is not { } id)
+            throw new FolioAbortException(StockRules.CodeNoWarehouse, StockRules.MsgNoWarehouse);
+        if (!await _warehouses.AnyAsync(x => x.Id == id, ct))
             throw new FolioAbortException(StockRules.CodeHotelMismatch, StockRules.MsgHotelMismatch);
         return id;
     }

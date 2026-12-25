@@ -71,6 +71,7 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
 
   private contextSubscription?: Subscription;
 
+  /** Gọi lớp nền với service Kiểm toàn vẹn; dựng lại biểu tượng làm mới (tooltip) mỗi khi đổi ngôn ngữ. */
   constructor(injector: Injector) {
     super(injector, StockIntegrityService);
     this.translate.onLangChange.pipe(takeUntilDestroyed(injector.get(DestroyRef))).subscribe(() => { this.headerActions = this.buildHeaderActions(); });

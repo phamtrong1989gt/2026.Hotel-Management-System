@@ -38,7 +38,7 @@
     "empty": "Khách sạn chưa có sản phẩm theo dõi kho.",
     "emptyHint": "Bật theo dõi kho cho sản phẩm ở danh mục Sản phẩm (cấu hình khách sạn cho phép quản lý kho).",
     "emptyFiltered": "Không có sản phẩm khớp bộ lọc.",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách tồn kho",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
@@ -135,7 +135,7 @@
       "loadError": "Không tải được danh sách dòng kho tự sinh"
     },
     "reconciliationDetail": {
-      "title": "Dòng kho {{id}} · {{product}}",
+      "title": "Dòng kho · {{product}} · {{date}}",
       "groupLine": "Dòng kho",
       "groupSource": "Giao dịch nguồn"
     },

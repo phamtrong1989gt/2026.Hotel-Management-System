@@ -13,7 +13,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_CANCELLED_PAGE, STOCK_DECIMALS, StockReconciliationDTO } from '../stock.model';
 import { StockReconciliationService } from '../reconciliation/stock-reconciliation.service';
-import { mustStop, warehouseLabel } from '../stock.util';
+import { formatDmy, mustStop, warehouseLabel } from '../stock.util';
 import { openSourceTransaction } from '../parts/stock-transaction';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -65,10 +65,10 @@ export class StockReconciliationDetailComponent extends BaseDialogModuleComponen
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** «Dòng kho [Id] · [Sản phẩm]». */
+  /** «Dòng kho · [Sản phẩm] · [dd/MM/yyyy]» (dev 2026-12-24 chốt review UX S1c: không Id nội bộ trên tiêu đề). */
   get titleText(): string {
     const row = this.detail ?? this.data.dto;
-    return this.translate.instant('stock.reconciliationDetail.title', { id: row?.id ?? '', product: row?.productName ?? '' });
+    return this.translate.instant('stock.reconciliationDetail.title', { product: row?.productName ?? '', date: formatDmy(row?.date) });
   }
 
   /** Nút đầu hộp «Xem giao dịch» (khi đã biết giao dịch nguồn). */
@@ -121,10 +121,8 @@ export class StockReconciliationDetailComponent extends BaseDialogModuleComponen
     ];
     const page = dto.page === STOCK_CANCELLED_PAGE ? `${dto.page} (${this.translate.instant('stock.cancelledPage')})` : dto.page ?? null;
     this.sourceInfo = [
-      row('transactionId', dto.transactionId ?? null),
-      row('transactionDate', dto.transactionDate ?? null, { type: 'date' }),
+      row('transactionDate', dto.transactionDate ?? null, { type: 'date' }),   // bỏ dòng «Mã giao dịch» / «Mã dòng chi tiết giao dịch» (Id nội bộ — dev 2026-12-24); nút «Xem giao dịch» ở đầu hộp là lối mở
       row('serviceName', dto.serviceName ?? ''),
-      row('referenceTransactionItemId', dto.referenceTransactionItemId ?? null),
       row('itemQuantity', number(dto.itemQuantity)),
       row('page', page),
     ];

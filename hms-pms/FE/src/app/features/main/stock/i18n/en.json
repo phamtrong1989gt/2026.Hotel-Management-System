@@ -135,7 +135,7 @@
       "loadError": "Could not load automatic stock lines"
     },
     "reconciliationDetail": {
-      "title": "Stock line {{id}} · {{product}}",
+      "title": "Stock line · {{product}} · {{date}}",
       "groupLine": "Stock line",
       "groupSource": "Source transaction"
     },

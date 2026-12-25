@@ -390,14 +390,28 @@ test('M1 «Làm mới» (R-12-01-19): cả nút ↻ của bảng lẫn «Tải l
 
 test('M5: ô Ngày bản gọn của lõi, một dòng mỗi bản ghi (Sản phẩm = tên + mã cạnh nhau, cắt chữ, cột ghim), mọi cột khai bề rộng, khoá lưu cấu hình MỚI', () => {
   const shown = [...m5.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].filter((x) => !x[2].includes('hidden: true'));
-  assert.deepEqual(shown.map((x) => x[1]), ['date', 'productName', 'warehouseName', 'type', 'quantity', 'sourceKind', 'transactionId']);
+  assert.deepEqual(shown.map((x) => x[1]), ['date', 'productName', 'warehouseName', 'type', 'quantity', 'sourceKind'], '«Mã giao dịch» ẩn mặc định (dev 2026-12-24 chốt review UX S1c) — «Xem giao dịch» là lối mở');
   const widths = shown.map((x) => Number(/width: '(\d+)px'/.exec(x[2])?.[1] ?? Number.NaN));
   assert.ok(widths.every((w) => w > 0), 'mọi cột hiện mặc định khai bề rộng');
   assert.match(m5, /col\('date', \{[^\n]*findDateRange\(\{ compact: true \}\)/);
   assert.match(m5, /col\('productName', \{[^}]*sticky: true/);
   assert.match(m5Html, /<span class="g-text--truncate" \[attr\.title\]="productTitle\(element\)"><span class="g-text--strong">\{\{ element\.productName \|\| '—' \}\}<\/span><span class="g-text--xs g-text--muted g-ml-2">\{\{ element\.productCode \}\}<\/span><\/span>/);
   assert.doesNotMatch(m5Html, /g-stack/);
-  assert.match(m5, /tableColumnSettingKey = 'StockReconciliationV2'/);
+  assert.match(m5, /tableColumnSettingKey = 'StockReconciliationV3'/);
+});
+
+test('S1c (dev 2026-12-24): Đối soát kho — «Mã giao dịch» ẩn mặc định, nút «Xem giao dịch» còn; tiêu đề chi tiết «Dòng kho · {sản phẩm} · {ngày}» không Id; hộp chi tiết không dòng Id nội bộ / Mã đối tượng', () => {
+  assert.match(m5, /col\('transactionId', \{ width: '100px', hidden: true,/);
+  assert.match(m5, /rowBtn\('receipt_long', \(el: StockReconciliationDTO\) => this\.openTransaction\(el\)/, 'nút «Xem giao dịch» là lối mở của Mã giao dịch');
+  assert.match(m6, /translate\.instant\('stock\.reconciliationDetail\.title', \{ product: row\?\.productName \?\? '', date: formatDmy\(row\?\.date\) \}\)/);
+  assert.doesNotMatch(m6, /row\('transactionId'|row\('referenceTransactionItemId'/, 'bỏ hai dòng Id nội bộ khỏi hộp chi tiết dòng kho');
+  assert.doesNotMatch(m8, /row\('objectId'/, 'bỏ «Mã đối tượng» khỏi hộp chi tiết vướng');
+  for (const lang of ['vi', 'en']) {
+    const title = JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8')).stock.reconciliationDetail.title;
+    assert.doesNotMatch(title, /\{\{id\}\}/, `${lang}: tiêu đề không còn {{id}}`);
+    assert.match(title, /\{\{product\}\}[\s\S]*\{\{date\}\}/, `${lang}: tiêu đề nêu sản phẩm và ngày`);
+  }
+  assert.doesNotMatch(readFileSync(join(DIR, 'i18n', 'vi.json'), 'utf8'), /Xóa|xóa|Hủy|hủy/, 'S11: chính tả «Xoá» / «Huỷ»');
 });
 
 test('M1 nút trang «Nhập kho»; M2 menu trang «Phiếu kiểm kê» và cột Chứng từ mở đúng đích theo quyền', () => {

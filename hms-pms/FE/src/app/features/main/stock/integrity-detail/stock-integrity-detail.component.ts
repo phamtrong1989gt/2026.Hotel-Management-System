@@ -49,7 +49,6 @@ export class StockIntegrityDetailComponent extends BaseDialogModuleComponent<Sto
       row('level', this.translate.instant(`stock.issueLevels.${dto.level}`)),
       row('date', dto.date ?? null, { type: 'date' }),
       row('productName', dto.productName ?? ''),
-      row('objectId', dto.objectId ?? null),
       row('userId', dto.userId ? dto.userObject?.displayName || dto.userObject?.userName || String(dto.userId) : this.translate.instant('stock.unknownUser')),
       row('actedAt', dto.actedAt ?? null, { type: 'datetime' }),
     ];

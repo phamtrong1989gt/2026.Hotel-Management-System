@@ -204,9 +204,10 @@ export class StockMovementComponent extends BaseMainModuleComponent<StockMovemen
   /** Chữ «(đã ngừng)» đã dịch. */
   get stoppedSuffix(): string { return this.translate.instant('stock.stoppedSuffix'); }
 
-  /** Tên kho ở ô lưới (kho đã ngừng kèm «(đã ngừng)»). */
   /** Gợi ý (title) của ô Sản phẩm: «Tên · Mã» — ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
   productTitle(row: StockMovementDTO): string { return productTitle(row.productName, row.productCode); }
+
+  /** Tên kho ở ô lưới (kho đã ngừng kèm «(đã ngừng)»). */
   warehouseText(row: StockMovementDTO): string { return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix); }
 
   /** Thay đổi tồn có dấu rõ «+10» / «−4» (UI-12-02-7), tối đa 3 chữ số lẻ. */

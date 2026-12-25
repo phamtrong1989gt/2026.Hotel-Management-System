@@ -48,7 +48,7 @@ export const STOCK_SOURCE_KIND_PILL = {
 })
 export class StockReconciliationComponent extends BaseMainModuleComponent<StockReconciliationDTO, StockReconciliationService> implements OnInit {
   override moduleName = 'StockReconciliation';                // = id adm.RoleController (script sso-130) — quyền Index / Detail (decisions #34 đảo #7)
-  override tableColumnSettingKey = 'StockReconciliationV2';  // khoá MỚI: cột đã lưu theo bề rộng cũ làm bảng cuộn ngang ở 1366
+  override tableColumnSettingKey = 'StockReconciliationV3';  // khoá MỚI (V3 — dev 2026-12-24: «Mã giao dịch» ẩn mặc định; V2: cột đã lưu theo bề rộng cũ làm bảng cuộn ngang ở 1366)
   override modulePrefix = 'stock';
 
   // Cột theo screens.yaml StockReconciliationList.columns. Máy chủ sắp cố định Date giảm dần rồi Id giảm dần (R-12-05-23) ⇒ mọi cột `sortable: false`.
@@ -63,7 +63,7 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
     col('quantity', { width: '80px', align: 'right', sortable: false, cell: cellText() }),
     // WIDTH-OK: giữ bề rộng đang dùng cho nhãn dài «Huỷ giao dịch trả hàng».
     col('sourceKind', { width: '180px', sortable: false, cell: cellPill(STOCK_SOURCE_KIND_PILL) }),
-    col('transactionId', { width: '100px', sortable: false, cell: cellText() }),
+    col('transactionId', { width: '100px', hidden: true, sortable: false, cell: cellText() }),   // ẨN mặc định (dev 2026-12-24 chốt review UX S1c: Id nội bộ không lên chữ chính; nút «Xem giao dịch» là lối mở)
     col('referenceTransactionItemId', { width: '140px', hidden: true, sortable: false, cell: cellText() }),
     col('transactionDate', { width: '150px', hidden: true, sortable: false, cell: cellDate() }),
     col('serviceName', { width: '200px', hidden: true, sortable: false, cell: cellText() }),
@@ -178,9 +178,10 @@ export class StockReconciliationComponent extends BaseMainModuleComponent<StockR
   /** Chữ «(đã ngừng)» đã dịch. */
   get stoppedSuffix(): string { return this.translate.instant('stock.stoppedSuffix'); }
 
-  /** Tên kho ở ô lưới. */
   /** Gợi ý (title) của ô Sản phẩm: «Tên · Mã» — ô chỉ vẽ MỘT dòng, tên dài bị cắt «…» thì rê chuột xem đủ. */
   productTitle(row: StockReconciliationDTO): string { return productTitle(row.productName, row.productCode); }
+
+  /** Tên kho ở ô lưới. */
   warehouseText(row: StockReconciliationDTO): string { return warehouseLabel(row.warehouseName, row.warehouseActive, this.stoppedSuffix); }
 
   /** Số lượng kiểu Việt Nam, tối đa 3 chữ số lẻ; trống ⇒ «—». */

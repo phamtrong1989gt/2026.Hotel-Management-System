@@ -69,6 +69,7 @@
     </section>
   </form>
 </mat-dialog-content>
+<!-- SAVENEW-NA: phiếu nhập kho NHIỀU DÒNG — một phiếu đã chứa mọi sản phẩm cần nhập nên không cần «Lưu và thêm mới» (R-12-03-24, OQ-M12-007; dev chốt review UX 2026-12-24: chỉ Chuyển kho bật nút này) -->
 <g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-receipt.receive' | translate" saveIcon="add_box" [hideSaveNew]="true" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)">
   <span ng-left class="g-text--muted" role="status">{{ summary }}</span>
 </g-dialog-footer>

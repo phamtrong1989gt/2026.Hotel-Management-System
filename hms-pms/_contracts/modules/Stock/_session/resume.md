@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-16 (VIBE) · `fp` = `8622119a8a64983a`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `578626c84da48a4e`
 - Đã sinh: spec 7 tệp + `ui-design.md` (13 endpoint, 8 màn) · BE + FE 8 màn · test BE `Modules/Stock` + FE `scripts/tests/stock-*`
 - Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; việc còn lại sau 07350b3 (gồm test khoá ghi tồn trên SQL Server thật) đã làm; `history.md` đã ghi.
 - Drift OPEN: 0
@@ -35,6 +35,7 @@
 - (2026-12-14) Dev bấm thử «Nhập và nhập tiếp» bằng một lần lưu thật; môi trường khác còn phải chạy `sso-088` · `sso-106` · `2026-12-14_stock-count-line-movement-index.sql`, triển khai API và FE cùng đợt.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).
 - Còn ở `backlog.md`: số bất biến ở module StockCount; nợ lõi nhãn nút «Lưu và thêm mới».
+- Review UX 2026-12-24 (dev chốt, cụm F): Đối soát kho ẩn «Mã giao dịch», tiêu đề hộp «Dòng kho · SP · ngày», Phiếu nhập SAVENEW-NA — xem decisions #37; chưa xem trên trình duyệt.
 
 ## Không đụng
 

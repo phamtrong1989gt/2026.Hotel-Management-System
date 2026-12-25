@@ -299,3 +299,13 @@ test('tệp mẫu HTML không còn chỗ giữ chỗ khuôn (`{{` lạc, `${`); 
     assert.doesNotMatch(String(text), /\$\{|scriptssql/);
   }
 });
+
+// ───────────── Review UX độc lập 2026-12-24 (dev chốt): D5 phiếu nhập kho giữ «không có Lưu và thêm mới» và nói rõ lý do ─────────────
+test('D5: footer Phiếu nhập kho giữ hideSaveNew kèm chú thích SAVENEW-NA có lý do (phiếu nhiều dòng, R-12-03-24 / OQ-M12-007)', () => {
+  const html = readFileSync(join(DIR, 'form', 'stock-receipt-form.component.html'), 'utf8');
+  const note = html.match(/<!-- SAVENEW-NA: ([^>]*?) -->\s*\n<g-dialog-footer/);
+  assert.ok(note, 'thiếu <!-- SAVENEW-NA: lý do --> ngay trước <g-dialog-footer>');
+  assert.match(note[1], /nhiều dòng/i);
+  assert.match(note[1], /R-12-03-24/);
+  assert.match(html, /<g-dialog-footer [^>]*\[hideSaveNew\]="true"/);
+});

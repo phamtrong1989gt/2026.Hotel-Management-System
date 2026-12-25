@@ -41,3 +41,6 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (2026-12-13) `screens-check` C48: M5 cột Số lượng chưa lọc nâng cao được · VIBE · BE + spec (chờ dev cần). (M2 Ghi lúc / Ghi chú đã khai `advancedExclude` 2026-12-14.)
 - [x] (2026-12-13) Chưa xem trên trình duyệt: cột / chip / ô lọc mới của M2, liên kết Chứng từ, chân hộp Nhập kho, tab Kiểm toàn vẹn (không chạy `ui-snap` trong lượt) · UI · FE. — đóng 2026-12-14 theo ghi nhận của điều phối (dòng đã cũ).
 - [ ] (2026-12-16, thấy ở lượt OperationsReport, KHÔNG sửa) Test FE scripts/tests/lot4-dialog-ux.test.mjs đỏ: còn đòi ô «Ngày kiểm» nằm trong g-form-row, trong khi commit 9568609 đã đưa ô vào khe toolbar-actions của lưới · FIX · FE
+- [ ] (review UX 2026-12-24, KHÔNG làm theo dev) Dòng mới thêm lên ĐẦU bảng dòng của Phiếu nhập kho (hiện nối cuối) · VIBE · FE — dev chưa chốt.
+- [ ] (review UX 2026-12-24, hỏi dev) Hộp chi tiết Sổ biến động còn dòng «Mã dòng chi tiết giao dịch» (`referenceTransactionItemId`, chỉ dòng tự sinh) — cùng loại Id nội bộ với S1c; chưa bỏ vì ngoài danh sách · VIBE · FE.
+- [ ] (review UX 2026-12-24, KHÔNG làm — app cố định tiếng Việt) Nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ · VIBE · FE.

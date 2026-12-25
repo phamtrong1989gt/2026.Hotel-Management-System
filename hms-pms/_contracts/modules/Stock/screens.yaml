@@ -109,12 +109,12 @@ screens:
           - { field: createdDate }
 
   # ─── M5: Đối soát dòng kho tự sinh (list, chỉ đọc) — F-12-05 ───
-  # Màn «Đối soát kho» riêng (mục menu trái, controller StockReconciliation; chỉ bảng «Dòng kho tự sinh», không còn tab con — đảo UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
+  # Màn «Đối soát kho» riêng (mục menu trái, controller StockReconciliation; chỉ bảng «Dòng kho tự sinh», không còn tab con — đảo UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn (dev chốt review UX 2026-12-24, S1c): Mã giao dịch · Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
   # Nguồn dòng là pill chỉ hiển thị, KHÔNG lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9); bấm đúp ⇒ M6.
-  # Một dòng mỗi bản ghi như sổ biến động (decisions #36): Sản phẩm ghim 275px («tên + mã» cạnh nhau, dài cắt chữ), màn 1366 cuộn ngang nhẹ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV2.
+  # Một dòng mỗi bản ghi như sổ biến động (decisions #36): Sản phẩm ghim 275px («tên + mã» cạnh nhau, dài cắt chữ), màn 1366 cuộn ngang nhẹ; ô lọc Ngày bản gọn của lõi (decisions #29 — chỉ chọn đủ từ–đến); khoá cấu hình cột StockReconciliationV3 (V3: «Mã giao dịch» ẩn mặc định).
   - name: StockReconciliationList
     type: list
-    ui: { goal: "Đối chiếu các dòng kho do hệ thống tự ghi với giao dịch bán, trả, huỷ nguồn.", emphasis: [productName, sourceKind, transactionId] }
+    ui: { goal: "Đối chiếu các dòng kho do hệ thống tự ghi với giao dịch bán, trả, huỷ nguồn.", emphasis: [productName, sourceKind] }
     filterRow: true
     filterGaps:
       - { field: ReferenceTransactionItemId, reason: "Màn chỉ liệt kê dòng tự sinh — điều kiện cố định ở máy chủ (R-12-05-21)" }
@@ -128,7 +128,7 @@ screens:
       - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 112 }
       - { field: quantity, cell: text, align: right, width: 80 }
       - { field: sourceKind, cell: category, key: stockSourceKinds, width: 180 }
-      - { field: transactionId, cell: text, width: 100 }
+      - { field: transactionId, cell: text, width: 100, hidden: true }
       - { field: referenceTransactionItemId, cell: text, width: 140, hidden: true }
       - { field: transactionDate, cell: date, width: 150, hidden: true }
       - { field: serviceName, cell: text, width: 200, hidden: true }
@@ -139,10 +139,10 @@ screens:
     bulkActions: []
 
   # ─── M6: Chi tiết dòng kho (detail-dialog, dialog-xl, chỉ đọc) — F-12-05 ───
-  # Đầu hộp «Dòng kho [Id] · [Sản phẩm]», nút «Xem giao dịch». Hai nhóm: Dòng kho · Giao dịch nguồn. Chân hộp chỉ «Đóng».
+  # Đầu hộp «Dòng kho · [Sản phẩm] · [dd/MM/yyyy]» (không Id nội bộ — dev chốt review UX 2026-12-24), nút «Xem giao dịch». Hai nhóm: Dòng kho · Giao dịch nguồn (không «Mã giao dịch» / «Mã dòng chi tiết»). Chân hộp chỉ «Đóng».
   - name: StockReconciliationDetail
     type: detail-dialog
-    ui: { goal: "Đọc đủ một dòng kho tự sinh cùng giao dịch nguồn.", emphasis: [sourceKind, transactionId] }
+    ui: { goal: "Đọc đủ một dòng kho tự sinh cùng giao dịch nguồn.", emphasis: [productName, sourceKind] }
     dialog: { size: xl, variant: primary }
     dto: StockReconciliationDTO
     uses: [GetById]
@@ -162,10 +162,8 @@ screens:
       - kind: detail
         title: "Giao dịch nguồn"
         nodes:
-          - { field: transactionId }
           - { field: transactionDate }
           - { field: serviceName }
-          - { field: referenceTransactionItemId }
           - { field: itemQuantity }
           - { field: page }
 
@@ -212,7 +210,6 @@ screens:
           - { field: level }
           - { field: date }
           - { field: productName }
-          - { field: objectId }
           - { field: userId }
           - { field: actedAt }
           - { field: message }
@@ -249,7 +246,7 @@ screens:
   # Mở từ M9, từ dòng / nút «Nhập kho» của Tồn kho (điền sẵn sản phẩm + kho) và của Sổ biến động. Nạp ngữ cảnh MỘT lần (GetFormContext: ngày hệ thống + kho đang dùng + mọi sản phẩm theo dõi kho kèm tồn từng kho); gợi ý sản phẩm lọc cục bộ, không gọi API mỗi lần gõ.
   # Dòng chữ «Ngày ghi sổ [dd/MM/yyyy] (ngày hệ thống)» ở đầu thân (expectedDate gửi cùng lệnh, không có ô). Nhóm «Thông tin phiếu»: Kho* (kho đang Sử dụng, điền sẵn Kho chính / kho của dòng) | Nhà cung cấp (gõ tay, ≤ 200).
   # Nhóm «Hàng nhập»: hàng thêm dòng «Thêm sản phẩm» (tìm mã / tên, Enter chọn) + «SL nhập» (3 số lẻ) + «Thêm dòng» (Enter cũng thêm; cùng sản phẩm thì cộng vào dòng đã có) → bảng dòng gọn có viền (STT · Sản phẩm · Đơn vị · Tồn hiện tại · SL nhập · Sau nhập · Bỏ dòng; trackBy theo sản phẩm; ≤ 200 dòng). Nhóm «Tuỳ chọn khác»: Ghi chú (textarea 2 dòng, ≤ 500).
-  # Lỗi chặn (ERR-DAY · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · lỗi dòng · lỗi ghi) = g-note đầu thân, GIỮ mọi dòng. Footer: «N sản phẩm» bên trái · «Nhập kho» + «Đóng»; nút chính [jumpToInvalid]; không «Nhập và nhập tiếp»; không xác nhận. RequestId theo ý định (R-12-03-15, lessons #22).
+  # Lỗi chặn (ERR-DAY · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · lỗi dòng · lỗi ghi) = g-note đầu thân, GIỮ mọi dòng. Footer: «N sản phẩm» bên trái · «Nhập kho» + «Đóng»; nút chính [jumpToInvalid]; không «Nhập và nhập tiếp» / «Lưu và thêm mới» (SAVENEW-NA: phiếu nhiều dòng — một phiếu đã chứa mọi sản phẩm cần nhập; R-12-03-24, OQ-M12-007; dev chốt review UX 2026-12-24: chỉ hộp Chuyển kho bật nút này); không xác nhận. RequestId theo ý định (R-12-03-15, lessons #22).
   # Ghi chú vocabulary: ô tìm sản phẩm thật là ct-autocomplete với nguồn LOCAL và bảng dòng là g-simple-table — catalog ctFieldTypes chưa có hai loại này; khai nearest `select-api` + `money` cho hàng thêm dòng (xem GAPS của lượt dựng).
   - name: StockReceiptForm
     type: form-dialog

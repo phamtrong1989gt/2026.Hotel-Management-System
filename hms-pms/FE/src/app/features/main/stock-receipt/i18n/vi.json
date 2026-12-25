@@ -81,7 +81,7 @@
     "negativeAfter": "Sản phẩm âm kho sau khi huỷ: {{list}}.",
     "empty": "Chưa có phiếu nhập nào.",
     "emptyFiltered": "Không có phiếu nhập nào khớp bộ lọc.",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phiếu nhập",
       "hint": "Kiểm tra kết nối rồi thử lại. Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn."
