@@ -99,10 +99,10 @@ INSERT dbo.ServiceType (HotelId, Code, Name, Nature, RequireRoom, PaymentKind, S
 SELECT h.HotelId, s.Code, s.Name, s.Nature, s.RequireRoom, s.Kind, 1, @Now, @CreatedUser
 FROM @Hotels h CROSS JOIN (VALUES
     (N'TIEN_PHONG', N'Tiền phòng',            0, 1, CAST(NULL AS tinyint)),
-    (N'PHU_PHI',    N'Phụ phí và đền bù',     0, 1, NULL),
+    (N'PHU_PHI',    N'Phí huỷ và đền bù',     0, 1, NULL),
     (N'AN_UONG',    N'Ăn uống',               0, 1, NULL),
-    (N'MINIBAR',    N'Minibar và đồ uống',    0, 1, NULL),
-    (N'TIEN_ICH',   N'Tiện ích và vận chuyển',0, 1, NULL),
+    (N'MINIBAR',    N'Minibar',               0, 1, NULL),
+    (N'TIEN_ICH',   N'Dịch vụ khác',          0, 1, NULL),
     (N'GIAM_GIA',   N'Giảm giá',              0, 1, NULL),
     (N'THANH_TOAN', N'Thanh toán',            1, 0, CAST(0 AS tinyint)),
     (N'DAT_COC',    N'Đặt cọc',               1, 0, 1),
@@ -118,11 +118,11 @@ DECLARE @Sv TABLE (Code nvarchar(50) COLLATE DATABASE_DEFAULT PRIMARY KEY, Name 
 INSERT @Sv VALUES
  (N'TIEN_PHONG_NGAY',   N'Tiền phòng theo ngày',    N'TIEN_PHONG', N'Đêm',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
  (N'TIEN_PHONG_GIO',    N'Tiền phòng theo giờ',     N'TIEN_PHONG', N'Giờ',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
- (N'PHU_PHI_DEN_SOM',   N'Phụ phí nhận phòng sớm',  N'PHU_PHI',    N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
- (N'PHU_PHI_VE_MUON',   N'Phụ phí trả phòng muộn',  N'PHU_PHI',    N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
+ (N'PHU_PHI_DEN_SOM',   N'Phụ phí nhận phòng sớm',  N'TIEN_PHONG', N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
+ (N'PHU_PHI_VE_MUON',   N'Phụ phí trả phòng muộn',  N'TIEN_PHONG', N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
  (N'PHI_HUY_PHONG',     N'Phí huỷ phòng',           N'PHU_PHI',    N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
  (N'DEN_BU',            N'Đền bù cho khách',        N'PHU_PHI',    N'Lần',    8, 0, 1, 1, 0, 0, 0, 0, NULL),
- (N'PHU_THU_THEM_NGUOI',N'Phụ thu thêm người',      N'PHU_PHI',    N'Người',  8, 0, 1, 1, 0, 0, 0, 0, NULL),
+ (N'PHU_THU_THEM_NGUOI',N'Phụ thu thêm người',      N'TIEN_PHONG', N'Người',  8, 0, 1, 1, 0, 0, 0, 0, NULL),
  (N'AN_SANG',           N'Ăn sáng',                 N'AN_UONG',    N'Phần',   8, 5, 1, 1, 0, 0, 0, 0, NULL),
  (N'AN_UONG_KHAC',      N'Ăn uống tại phòng / nhà hàng', N'AN_UONG', N'Phần', 8, 5, 1, 1, 0, 0, 0, 0, NULL),
  (N'MINIBAR',           N'Minibar',                 N'MINIBAR',    N'Cái',    8, 0, 1, 0, 0, 0, 0, 1, N'KHO_MINIBAR'),
