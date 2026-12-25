@@ -15,7 +15,7 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # M6: Hộp chọn phòng (form-dialog, dialog-sm compact): MỘT ô «Phòng» (select-api có tìm theo mã, phân trang ở máy chủ — SearchRooms); nút Lưu khoá khi chưa chọn phòng / đang xử lý. Lỗi máy chủ hiện dưới ô.
+  # M6: Hộp chọn phòng (form-dialog, dialog-sm compact): MỘT ô «Phòng» (select-api có tìm theo mã, phân trang ở máy chủ — SearchRooms); nút Lưu chỉ khoá khi đang xử lý; chưa chọn phòng mà bấm Lưu ⇒ lỗi dưới ô + con trỏ nhảy tới ô (đợt 8, 2026-12-10). Lỗi máy chủ hiện dưới ô.
   - name: RoomConnectionForm
     type: form-dialog
     ui: { goal: "Chọn một phòng để thông nhau với phòng đang mở.", emphasis: [connectedRoomId] }

@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `0b2c1ca08eeffc76`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `76c528f056617eaf`
 - Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 4 endpoint · test BE 11 ca (`Modules/RoomConnection`) · FE: khối «Phòng thông nhau» + hộp chọn phòng nhúng trong màn `room` (blocks/room-connection-*), node test ở `room-wiring` / `room-connection-pick` / `room-note-options`
 - A-145: Gỡ một dòng qua helper chung `removeFromBlock` (kiểm lại khối sau xác nhận, chỉ tải lại khi khối còn mở; khoá ⇒ huỷ lượt tải đang bay) — decisions #16
 - Drift OPEN: 0
