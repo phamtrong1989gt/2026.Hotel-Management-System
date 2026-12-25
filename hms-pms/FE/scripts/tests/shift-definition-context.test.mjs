@@ -38,7 +38,7 @@ writeFileSync(editFile, readFileSync(editFile, 'utf8').replace(/@Inject\(MAT_DIA
 
 // ── LƯỚI ─────────────────────────────────────────────────────────────────────
 const passthrough = ['col', 'colStt', 'colAction', 'pageBtn', 'exportBtn', 'importBtn', 'editRow', 'rowBtn',
-  'cellName', 'cellText', 'cellBoolText', 'cellBoolPill', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
+  'cellName', 'cellText', 'cellBoolText', 'cellBoolPill', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
 
 const list = await loadTs(listFile, {
   stubs: {

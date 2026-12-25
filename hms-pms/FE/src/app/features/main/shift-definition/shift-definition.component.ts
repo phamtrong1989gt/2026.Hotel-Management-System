@@ -15,7 +15,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colStt, colAction,
   pageBtn, exportBtn, importBtn, editRow, rowBtn,
-  cellName, cellText, cellBoolText, cellBoolPill, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellName, cellText, cellBoolText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { GImportDialogComponent, type ImportDialogResult } from '@ui/dialogs/import-dialog/import-dialog.component';
@@ -47,7 +47,7 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
     col('endTimeText', { field: 'endTime', label: 'shift-definition.endTime', width: '130px', sortable: false, cell: cellText() }),
     col('isOvernight', { sortable: false, cell: cellBoolText() }),   // độ rộng do lõi tính (UL27)
     col('order', { width: '110px', cell: cellText() }),
-    col('isActive', { cell: cellBoolPill('Đang dùng', 'Ngừng dùng', 'success', 'muted'), find: findBool() }),   // chữ NGUYÊN VĂN của SRS (UI-10-09-1; PILL-01 cấm KHOÁ i18n, không cấm chữ thật)
+    col('isActive', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay «Đang dùng / Ngừng dùng» của UI-10-09-1)
     col('usedCount', { width: '190px', sortable: false, cell: cellText() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
@@ -123,7 +123,7 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
     }).afterClosed().subscribe((res: ImportDialogResult | undefined) => { if (res?.imported && turn === this.hotelTurn) this.searchPage(); });
   }
 
-  /** Hai chip trạng thái bool (id 1 = Đang dùng, 0 = Ngừng dùng) — nhãn qua i18n của module (UI-10-09-1, KHÁC nhãn chuẩn «Sử dụng / Ngừng sử dụng»). */
+  /** Hai chip trạng thái bool (id 1 = Sử dụng, 0 = Ngừng sử dụng) — nhãn qua i18n của module; dev 2026-12-24 chốt review UX D13 thay «Đang dùng / Ngừng dùng» (UI-10-09-1) bằng nhãn chuẩn «Sử dụng / Ngừng sử dụng». */
   private chipOptions(): StatusOption[] {
     return [{ id: 1, name: this.translate.instant('shift-definition.chipOn') }, { id: 0, name: this.translate.instant('shift-definition.chipOff') }];
   }
@@ -155,7 +155,7 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
         label: this.translate.instant('shift-definition.reactivate'), tooltip: this.translate.instant('shift-definition.reactivate'),
         role: this.roleKey.Reactivate, out: true, show: (el: ShiftDefinitionDTO) => canReactivate(el),
       }),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

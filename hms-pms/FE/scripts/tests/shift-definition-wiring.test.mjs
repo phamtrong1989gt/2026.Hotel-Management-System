@@ -48,10 +48,10 @@ test('service: baseUrl /api/main/ShiftDefinition; bốn lệnh ghi qua applyMuta
   assert.doesNotMatch(service, /batchAction|batchDelete|Delete|delete\(|BatchActivate|BatchDeactivate/, 'không xoá / hàng loạt (R-10-09-3)');
 });
 
-test('S1 cột: Tên + Trạng thái có ô lọc; nhãn pill NGUYÊN VĂN «Đang dùng» / «Ngừng dùng» (không preset «Sử dụng»); hai cột tính ra có mặt; KHÔNG ô chọn dòng', () => {
+test('S1 cột: Tên + Trạng thái có ô lọc; nhãn pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13, thay «Đang dùng / Ngừng dùng» của UI-10-09-1); hai cột tính ra có mặt; KHÔNG ô chọn dòng', () => {
   assert.match(list, /col\('name', \{[^}]*find: findText\(\)/);
-  assert.match(list, /col\('isActive', \{[^}]*cellBoolPill\('Đang dùng', 'Ngừng dùng'[^}]*find: findBool\(\)/);
-  assert.doesNotMatch(list, /cellBoolPillPreset|'Sử dụng'/, 'UI-10-09-1: nhãn «Đang dùng / Ngừng dùng», không «Sử dụng / Ngừng sử dụng»');
+  assert.match(list, /col\('isActive', \{[^}]*cellBoolPillPreset\('inUse', 'success', 'muted'\)[^}]*find: findBool\(\)/);
+  assert.doesNotMatch(list, /Đang dùng|Ngừng dùng/, 'D13: một bộ chữ «Sử dụng / Ngừng sử dụng» cho mọi danh mục');
   for (const key of ['isOvernight', 'usedCount', 'order']) assert.match(list, new RegExp(`col\\('${key}'`), key);
   // Hai cột giờ: khoá cột `…TimeText` (tránh máy canh UI-07 đoán theo tên …Time là ngày ISO) nhưng DỮ LIỆU vẫn là startTime / endTime của DTO.
   assert.match(list, /col\('startTimeText', \{ field: 'startTime', label: 'shift-definition\.startTime'/);

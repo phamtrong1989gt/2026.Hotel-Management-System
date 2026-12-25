@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `2d56cadf0b18f51c`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `8190717fd58e5200`
 - Đã sinh (gen-module #25, 2026-11-23) · sửa A-140 (2026-12-02: mốc giữ hộp mở, ERR-DUP, Nhập đòi Edit + Create) · sửa A-145 (2026-12-03, CHƯA ghi history — điều phối ghi): FE đổi khách sạn (lưới `hotelTurn`, hộp Nhập `guardImportCall`, hộp Thêm / Sửa `hotelChanged`), BE deadlock 1205 ⇒ `ConcurrentWrite`, mốc qua `CatalogEditStamp`, PRD §5 / §7 + decisions #9 / #25.
 - Test: BE `Modules/ShiftDefinition/` (+ `ShiftDefinitionDeadlockAndStampTests`), FE node `shift-definition-wiring` · `shift-definition.util` · `shift-definition-context` (đột biến 6/6 đỏ).
 - Drift OPEN: 0
@@ -26,6 +26,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, chữ «Sử dụng / Ngừng sử dụng» thay «Đang dùng / Ngừng dùng» (thay UI-10-09-1). Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: ghi dòng history FIX A-145 (`module-session-tool row`), chạy `npm run check` + i18n:build một lần cuối, review độc lập; dev chạy `sso-077` (không đổi quyền ở đợt này) và kiểm trên trình duyệt: đổi khách sạn khi hộp Nhập / Thêm / Sửa đang mở.
 
 ## Không đụng

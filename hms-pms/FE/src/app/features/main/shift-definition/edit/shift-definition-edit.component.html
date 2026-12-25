@@ -7,6 +7,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     @if (blockError) {
+      <!-- NOFIELD-OK: lỗi máy chủ KHÔNG mang `field` (ca đã bị người khác đổi / lệnh bị chặn theo trạng thái) — thuộc cả hộp, không thuộc ô nhập nào -->
       <p class="g-note g-note--error g-m-0" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ blockError }}</span></p>
     }
     @if (isEdit && usedCount > 0) {

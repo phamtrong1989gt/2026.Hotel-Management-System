@@ -18,22 +18,22 @@
     "updatedDate": "Ngày sửa",
     "add": "Thêm ca",
     "save": "Lưu",
-    "deactivate": "Ngừng dùng",
-    "reactivate": "Dùng lại",
-    "deactivated": "Đã ngừng dùng ca {{name}}",
-    "reactivated": "Đã dùng lại ca {{name}}",
+    "deactivate": "Ngừng sử dụng",
+    "reactivate": "Sử dụng lại",
+    "deactivated": "Đã ngừng sử dụng ca {{name}}",
+    "reactivated": "Đã sử dụng lại ca {{name}}",
     "toggleFailed": "Không đổi được trạng thái ca",
     "stateChanged": "Ca đã được người khác đổi, vui lòng tải lại rồi làm lại.",
     "saveFailed": "Không lưu được ca",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / nhập ca vào khách sạn cũ hay khách sạn mới).",
-    "chipOn": "Đang dùng",
-    "chipOff": "Ngừng dùng",
+    "chipOn": "Sử dụng",
+    "chipOff": "Ngừng sử dụng",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "{{label}}, {{count}} ca",
     "empty": "Khách sạn chưa có ca nào. Bấm Thêm ca để tạo ca đầu tiên.",
     "emptyFiltered": "Không có ca nào khớp bộ lọc.",
     "emptyAdd": "Thêm ca",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách ca",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
@@ -52,10 +52,10 @@
       "title": "Lưu thay đổi của ca {{name}}?",
       "message": "Ca này đã được chọn ở {{n}} ca làm việc. Đổi tên hoặc giờ sẽ đổi nhãn hiển thị của các ca đó. Bạn có chắc muốn lưu?",
       "ok": "Lưu",
-      "cancel": "Hủy"
+      "cancel": "Huỷ"
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xóa: dùng Ngừng dùng và Dùng lại. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận.",
+    "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xoá: dùng «Ngừng sử dụng» và «Sử dụng lại» ở dòng của ca. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận.",
     "duplicateCheck": "Yêu cầu trước đã được máy chủ xử lý với dữ liệu khác bản đang nhập — hãy kiểm lại trước khi lưu tiếp.",
     "duplicateCreated": "Yêu cầu trước đã TẠO ca «{{name}}» ({{start}} – {{end}}); nội dung đang nhập khác ca đó. Đóng hộp và kiểm lại danh sách — bấm Lưu nữa sẽ tạo thêm một ca mới."
   }
