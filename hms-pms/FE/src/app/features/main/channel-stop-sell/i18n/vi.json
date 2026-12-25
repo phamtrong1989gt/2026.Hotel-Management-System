@@ -1,0 +1,55 @@
+{
+  "channel-stop-sell": {
+    "title": "Đóng bán",
+    "add": "Thêm quy tắc đóng bán",
+    "editTitle": "Sửa quy tắc đóng bán",
+    "edit": "Sửa",
+    "reopen": "Mở bán lại",
+    "reload": "Tải lại",
+    "clearFilter": "Xoá bộ lọc",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "roomType": "Loại phòng",
+    "roomTypeId": "Loại phòng",
+    "allRooms": "Tất cả loại đã ghép",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày",
+    "reason": "Lý do",
+    "status": "Trạng thái",
+    "statuses": {
+      "1": "Sắp hiệu lực",
+      "2": "Đang đóng",
+      "3": "Đã hết hạn",
+      "4": "Đã mở bán lại"
+    },
+    "createdBy": "Người tạo",
+    "createdAt": "Tạo lúc",
+    "badRange": "Đến ngày phải từ ngày đầu trở đi",
+    "saved": "Đã lưu, áp lên kênh ở lượt đẩy kế",
+    "reopened": "Đã mở bán lại, áp lên kênh ở lượt đẩy kế",
+    "reopenMessage": "Kênh bán được nhận đặt phòng trở lại cho các ngày còn hiệu lực.",
+    "reopenReason": "Lý do mở bán lại",
+    "onlyChannel": "Đóng bán chỉ có tác dụng trên các kênh, không chặn đặt phòng tại khách sạn. Muốn chặn hẳn thì dùng Khoá phòng.",
+    "unsupported": "Chưa đẩy được lệnh đóng bán lên Hotel Link nên chưa thêm, sửa được. Muốn bớt phòng trên kênh: tăng «Giữ lại» ở Cấu hình hoặc khoá phòng. Đóng bán trực tiếp trên trang Hotel Link sẽ bị lần đẩy kế ghi đè.",
+    "empty": "Không có quy tắc đang đóng hay sắp đóng",
+    "emptyHint": "Thêm quy tắc để ngừng bán một loại phòng trên kênh trong vài ngày.",
+    "loadError": "Không nạp được quy tắc đóng bán",
+    "sample": {
+      "bar": "Bản mẫu",
+      "case": "Ca",
+      "reset": "Đặt lại ca",
+      "state": {
+        "default": "Bình thường",
+        "unsupported": "Kênh chưa hỗ trợ",
+        "empty": "Chưa có quy tắc",
+        "loading": "Đang tải",
+        "error": "Lỗi nạp",
+        "viewer": "Chỉ xem"
+      }
+    },
+    "reopenedBy": "Người mở bán lại",
+    "closedIn": "Đang đóng trong {{days}} ngày tới:",
+    "dayCount": "{{n}} ngày",
+    "duplicate": "Đã có một quy tắc đang hiệu lực trùng loại phòng và khoảng ngày. Vẫn lưu được."
+  }
+}

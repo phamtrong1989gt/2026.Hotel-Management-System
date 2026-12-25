@@ -1,0 +1,117 @@
+{
+  "channel-config": {
+    "title": "Hotel Link settings",
+    "reload": "Reload",
+    "saveConnect": "Save connection",
+    "saveRooms": "Save mapping",
+    "saveDefaults": "Save defaults",
+    "saveJobs": "Save schedule",
+    "savedConnect": "Connection saved",
+    "savedRooms": "Room type mapping saved",
+    "savedDefaults": "Channel booking defaults saved",
+    "savedJobs": "Schedule saved and applied",
+    "keySaved": "A key is saved. Leave blank to keep it.",
+    "loadError": "Could not load the settings",
+    "groupConnect": "Connection",
+    "propertyId": "Property ID",
+    "authKey": "Authentication key",
+    "mode": "Mode",
+    "modes": {
+      "0": "Test run",
+      "1": "Live"
+    },
+    "testConnection": "Test connection",
+    "connected": "Connected",
+    "authFailed": "Wrong property ID or key",
+    "groupRooms": "Room type mapping",
+    "fetchRooms": "Get room types from Hotel Link",
+    "fetched": "Got {{n}} room types from Hotel Link",
+    "roomType": "Room type",
+    "roomCount": "Inventory",
+    "channelRoom": "Hotel Link room type",
+    "notMapped": "Do not sync",
+    "reserveRooms": "Held back",
+    "reserveRoomsHint": "Rooms kept off the sales channels",
+    "duplicateRoom": "Already mapped on another row",
+    "noRoomType": "This hotel has no room types",
+    "groupDefaults": "Defaults for channel bookings",
+    "sourceId": "Booking source",
+    "partnerId": "Partner",
+    "paymentId": "Payment method",
+    "groupJobs": "Automatic sync",
+    "pushEnabled": "Push on schedule",
+    "pushMinutes": "Every (minutes)",
+    "pushDays": "Days ahead",
+    "pullEnabled": "Fetch missed bookings",
+    "pullMinutes": "Every (minutes)",
+    "pullLookbackDays": "Look back (days)",
+    "lastRun": "Last run {{at}}",
+    "neverRun": "Never run",
+    "pushEnabled-label": "Push on schedule",
+    "pullEnabled-label": "Fetch missed bookings",
+    "sample": {
+      "bar": "Sample",
+      "case": "Case",
+      "reset": "Reset case",
+      "state": {
+        "default": "Running",
+        "new": "Not set up",
+        "auth-error": "Wrong key",
+        "off": "Turned off",
+        "loading": "Loading",
+        "error": "Load error",
+        "viewer": "View only"
+      }
+    },
+    "isActive": "Use Hotel Link",
+    "isActive-label": "Use Hotel Link",
+    "turnedOn": "Hotel Link turned on",
+    "turnedOff": "Hotel Link turned off",
+    "turnOffTitle": "Turn off Hotel Link",
+    "turnOffOk": "Turn off",
+    "turnOffMessage": "Availability push and order pull stop.\nSales channels keep the last pushed numbers, so overbooking is possible: close sales on Hotel Link.",
+    "hookTitle": "Receive bookings by webhook",
+    "hookLast": "Last booking {{at}}",
+    "hookNever": "No booking received yet",
+    "hookCopy": "Copy address",
+    "hookCopied": "Address copied, paste it into the webhook setting on Hotel Link",
+    "testModeShort": "Read only, nothing is pushed",
+    "notChecked": "Not tested",
+    "goLiveTitle": "Go live",
+    "goLiveOk": "Go live",
+    "goLiveMessage": "Once saved, PMS pushes real availability to the sales channels and creates reservations from incoming orders.\nCheck the room type mapping and held-back rooms first.",
+    "groupPush": "Availability push",
+    "groupReceive": "Incoming bookings",
+    "pullRun": "Catch-up {{at}}",
+    "hookUrlHidden": "Only users who can edit these settings see the webhook address.",
+    "band": {
+      "off": {
+        "title": "Off",
+        "note": "No availability push, no bookings received. Turn on to set up."
+      },
+      "unset": {
+        "title": "Not connected",
+        "note": "No connection has been saved yet."
+      },
+      "failed": {
+        "title": "Hotel Link rejects the key",
+        "note": "Availability is not pushed. Check the property ID and key."
+      },
+      "test": {
+        "title": "Test run",
+        "note": "Reads from Hotel Link only: no availability is pushed and no reservation is created."
+      },
+      "noPush": {
+        "title": "Availability is not pushed automatically",
+        "note": "Channel numbers change only on a manual push in Availability sync."
+      },
+      "ok": {
+        "title": "Live",
+        "note": "Availability is pushed and bookings are received."
+      }
+    },
+    "goTestTitle": "Switch to test run",
+    "goTestOk": "Test run",
+    "goTestMessage": "Once saved, PMS stops pushing availability and creates no reservation from new bookings.\nSales channels keep the last pushed numbers, so overbooking is possible: close sales on Hotel Link."
+  }
+}

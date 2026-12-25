@@ -1,0 +1,55 @@
+{
+  "channel-stop-sell": {
+    "title": "Stop sell",
+    "add": "Add stop-sell rule",
+    "editTitle": "Edit stop-sell rule",
+    "edit": "Edit",
+    "reopen": "Reopen",
+    "reload": "Reload",
+    "clearFilter": "Clear filters",
+    "save": "Save",
+    "cancel": "Cancel",
+    "roomType": "Room type",
+    "roomTypeId": "Room type",
+    "allRooms": "All mapped types",
+    "fromDate": "From",
+    "toDate": "To",
+    "reason": "Reason",
+    "status": "Status",
+    "statuses": {
+      "1": "Upcoming",
+      "2": "Closed",
+      "3": "Expired",
+      "4": "Reopened"
+    },
+    "createdBy": "Created by",
+    "createdAt": "Created at",
+    "badRange": "The end date must not be before the start date",
+    "saved": "Saved, applied on the next push",
+    "reopened": "Reopened, applied on the next push",
+    "reopenMessage": "Channels may take bookings again for the remaining dates.",
+    "reopenReason": "Reason for reopening",
+    "onlyChannel": "Stop sell only affects the channels, not bookings made at the hotel. Use a room block to stop those.",
+    "unsupported": "Stop sell cannot be pushed to Hotel Link yet, so rules cannot be added or changed. To offer fewer rooms, raise \"Held back\" in the settings or block rooms. A stop sell set on Hotel Link itself is overwritten by the next push.",
+    "empty": "No active or upcoming rule",
+    "emptyHint": "Add a rule to stop selling a room type on the channels for some days.",
+    "loadError": "Could not load stop-sell rules",
+    "sample": {
+      "bar": "Sample",
+      "case": "Case",
+      "reset": "Reset",
+      "state": {
+        "default": "Normal",
+        "unsupported": "Channel not supporting",
+        "empty": "No rules",
+        "loading": "Loading",
+        "error": "Load error",
+        "viewer": "View only"
+      }
+    },
+    "reopenedBy": "Reopened by",
+    "closedIn": "Closed within the next {{days}} days:",
+    "dayCount": "{{n}} days",
+    "duplicate": "An active rule already has the same room type and dates. You can still save."
+  }
+}

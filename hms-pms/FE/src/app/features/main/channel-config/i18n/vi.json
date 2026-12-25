@@ -1,0 +1,117 @@
+{
+  "channel-config": {
+    "title": "Cấu hình Hotel Link",
+    "reload": "Tải lại",
+    "saveConnect": "Lưu kết nối",
+    "saveRooms": "Lưu ghép phòng",
+    "saveDefaults": "Lưu mặc định",
+    "saveJobs": "Lưu lịch chạy",
+    "savedConnect": "Đã lưu kết nối",
+    "savedRooms": "Đã lưu ghép loại phòng",
+    "savedDefaults": "Đã lưu mặc định cho đơn từ kênh",
+    "savedJobs": "Đã lưu lịch chạy, áp dụng ngay",
+    "keySaved": "Đã lưu khoá. Để trống nếu không đổi.",
+    "loadError": "Không nạp được cấu hình",
+    "groupConnect": "Kết nối",
+    "propertyId": "Mã trên Hotel Link",
+    "authKey": "Khoá xác thực",
+    "mode": "Chế độ",
+    "modes": {
+      "0": "Chạy thử",
+      "1": "Chạy thật"
+    },
+    "testConnection": "Kiểm tra kết nối",
+    "connected": "Đã kết nối",
+    "authFailed": "Sai mã khách sạn hoặc khoá",
+    "groupRooms": "Ghép loại phòng",
+    "fetchRooms": "Lấy loại phòng từ Hotel Link",
+    "fetched": "Đã lấy {{n}} loại phòng từ Hotel Link",
+    "roomType": "Loại phòng",
+    "roomCount": "Quỹ phòng",
+    "channelRoom": "Loại phòng trên Hotel Link",
+    "notMapped": "Không đồng bộ",
+    "reserveRooms": "Giữ lại",
+    "reserveRoomsHint": "Số phòng không đưa lên kênh bán",
+    "duplicateRoom": "Loại này đã ghép ở dòng khác",
+    "noRoomType": "Khách sạn chưa có loại phòng",
+    "groupDefaults": "Mặc định cho đơn từ kênh",
+    "sourceId": "Nguồn đặt phòng",
+    "partnerId": "Đối tác",
+    "paymentId": "Hình thức thanh toán",
+    "groupJobs": "Đồng bộ tự động",
+    "pushEnabled": "Tự đẩy theo lịch",
+    "pushMinutes": "Chu kỳ (phút)",
+    "pushDays": "Số ngày đẩy trước",
+    "pullEnabled": "Kéo bù đơn sót",
+    "pullMinutes": "Chu kỳ (phút)",
+    "pullLookbackDays": "Lấy lùi (ngày)",
+    "lastRun": "Chạy gần nhất {{at}}",
+    "neverRun": "Chưa chạy lần nào",
+    "pushEnabled-label": "Tự đẩy theo lịch",
+    "pullEnabled-label": "Kéo bù đơn sót",
+    "sample": {
+      "bar": "Bản mẫu",
+      "case": "Ca",
+      "reset": "Đặt lại ca",
+      "state": {
+        "default": "Đang chạy",
+        "new": "Chưa thiết lập",
+        "auth-error": "Sai khoá",
+        "off": "Đang tắt",
+        "loading": "Đang tải",
+        "error": "Lỗi nạp",
+        "viewer": "Chỉ xem"
+      }
+    },
+    "isActive": "Sử dụng Hotel Link",
+    "isActive-label": "Sử dụng Hotel Link",
+    "turnedOn": "Đã bật Hotel Link",
+    "turnedOff": "Đã tắt Hotel Link",
+    "turnOffTitle": "Tắt Hotel Link",
+    "turnOffOk": "Tắt",
+    "turnOffMessage": "Ngừng đẩy phòng trống và kéo đơn.\nSố phòng trên các kênh bán giữ nguyên như lần đẩy cuối, dễ bán trùng: nhớ đóng bán trên Hotel Link.",
+    "hookTitle": "Nhận đơn qua webhook",
+    "hookLast": "Đơn gần nhất {{at}}",
+    "hookNever": "Chưa nhận đơn nào",
+    "hookCopy": "Chép địa chỉ",
+    "hookCopied": "Đã chép địa chỉ, dán vào phần webhook trên Hotel Link",
+    "testModeShort": "Chỉ đọc, không đẩy số phòng",
+    "notChecked": "Chưa kiểm tra",
+    "goLiveTitle": "Chuyển sang chạy thật",
+    "goLiveOk": "Chạy thật",
+    "goLiveMessage": "Từ lúc lưu, PMS đẩy số phòng thật lên các kênh bán và tạo đặt phòng từ đơn nhận được.\nKiểm tra lại ghép loại phòng và số giữ lại trước khi chuyển.",
+    "groupPush": "Đẩy phòng trống",
+    "groupReceive": "Nhận đơn",
+    "pullRun": "Kéo bù {{at}}",
+    "hookUrlHidden": "Địa chỉ webhook chỉ người được sửa cấu hình mới xem được.",
+    "band": {
+      "off": {
+        "title": "Đang tắt",
+        "note": "Không đẩy phòng trống, không nhận đơn. Bật để cấu hình."
+      },
+      "unset": {
+        "title": "Chưa kết nối",
+        "note": "Chưa có kết nối nào được lưu."
+      },
+      "failed": {
+        "title": "Hotel Link từ chối khoá",
+        "note": "Phòng trống không được đẩy. Kiểm tra mã khách sạn và khoá."
+      },
+      "test": {
+        "title": "Đang chạy thử",
+        "note": "Chỉ đọc từ Hotel Link: không đẩy số phòng, không tạo đặt phòng."
+      },
+      "noPush": {
+        "title": "Chưa tự đẩy phòng trống",
+        "note": "Số trên kênh bán chỉ đổi khi đẩy tay ở màn Đồng bộ phòng trống."
+      },
+      "ok": {
+        "title": "Đang chạy thật",
+        "note": "Tự đẩy phòng trống và nhận đơn."
+      }
+    },
+    "goTestTitle": "Chuyển sang chạy thử",
+    "goTestOk": "Chạy thử",
+    "goTestMessage": "Từ lúc lưu, PMS ngừng đẩy số phòng và không tạo đặt phòng từ đơn mới.\nSố phòng trên các kênh bán giữ nguyên như lần đẩy cuối, dễ bán trùng: nhớ đóng bán trên Hotel Link."
+  }
+}
