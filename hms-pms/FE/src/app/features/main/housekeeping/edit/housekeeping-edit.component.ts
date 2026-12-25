@@ -35,8 +35,14 @@ export class HousekeepingEditComponent
   implements OnInit, OnDestroy {
   override modulePrefix = 'housekeeping';
 
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T1–T5; dev 2026-12-24 chốt review UX S6). */
+  protected override readonly patchDtoOnce = true;
+
   /** Bản ghi đã nạp lại (vùng chỉ đọc). */
   room: HousekeepingRoomDTO | null = null;
+
+  /** Vùng chỉ đọc vẽ NGAY từ dòng lưới (`data.dto`) rồi thay bằng bản GetById khi về — dải không chèn sau API, hộp không nhảy. */
+  get roomView(): HousekeepingRoomDTO | null { return this.room ?? this.data?.dto ?? null; }
 
   /** Giá trị mong đợi = trạng thái lúc nạp / tải lại gần nhất, sau khi lưu = trạng thái máy chủ trả (R-05-03-8). */
   expected: number | null = null;

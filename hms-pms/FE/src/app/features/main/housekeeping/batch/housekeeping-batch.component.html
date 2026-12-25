@@ -38,7 +38,7 @@
           <!-- Chỉ sau «Tải lại kết quả» mà lô VẪN «Đang chạy» (không mời ngay lần đầu): người dùng biết đây là việc gỡ lô kẹt, không phải lô đang chạy thật. -->
           <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">hourglass_top</mat-icon><span class="g-note__body">{{ 'housekeeping.batch.unstickHint' | translate }}</span></div>
         }
-        <g-simple-table [columns]="columns" [rows]="pageRows" caption="housekeeping.batch.tableCaption" emptyText="housekeeping.batch.tableEmpty">
+        <g-simple-table [columns]="columns" [rows]="pageRows" dense [trackBy]="trackRow" [sttOffset]="sttOffset" caption="housekeeping.batch.tableCaption" emptyText="housekeeping.batch.tableEmpty">
           <ng-template gSimpleCell="result" let-row>
             @if (changed.has(row)) {
               <span class="g-cluster g-gap-1 g-text--warning"><mat-icon class="g-icon-baseline" aria-hidden="true">sync_problem</mat-icon><span>{{ 'housekeeping.batch.result.changed' | translate }}</span></span>

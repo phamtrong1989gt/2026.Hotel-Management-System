@@ -4,7 +4,7 @@
 //   (2) thân lệnh Update LUÔN đủ trường, trống = null tường minh — KHÔNG lặng lẽ thành Dirty (lessons #13); đổi nhanh mang giá trị ĐANG HIỆN làm mong đợi (R-05-03-14);
 //   (3) đọc kết quả Update theo mã máy chủ (OK · NO_CHANGE · ERR-STATE · ERR-BUSY · ROOM_INACTIVE · NOT_FOUND);
 //   (4) lô: danh sách phòng bỏ trùng giữ lần đầu + mong đợi đang hiện (R-05-03-16), dấu nội dung, kết cục (ERR-DUP = thành công, ERR-DAY dừng / đổi ngày), chỉ OK / ERR-DUP khép ý định (lessons #22),
-//       Thử lại chỉ dòng Lỗi + chặn khi còn lô dừng, Tiếp tục chỉ dòng «Chưa xử lý (ERR-DAY)», mong đợi = «Trạng thái hiện tại» (R-05-03-19, -21), trang 100 dòng, chữ «Sao chép danh sách lỗi».
+//       Thử lại chỉ dòng Lỗi + chặn khi còn lô dừng, Tiếp tục chỉ dòng «Chưa xử lý (ERR-DAY)», mong đợi = «Trạng thái hiện tại» (R-05-03-19, -21), trang 100 dòng, chữ «Sao chép danh sách lỗi» (dev 2026-12-24, Q7: STT liền 1..n · Phòng · Lý do đọc được · Mã gốc ở cột riêng, cách nhau bằng tab).
 //   Nguồn kiểm: housekeeping.util.ts nạp bằng `typescript.transpileModule` (scripts/tests/_ts-loader.mjs; KHÔNG Angular / DOM). Giới hạn: KHÔNG dựng component / gọi BE.
 //   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `HOUSEKEEPING_FE_DIR` trỏ tới bản sao thư mục module đã bị phá.
 //   Chạy: `npm run check:unit` hoặc `node --test scripts/tests/housekeeping-util.test.mjs`.
@@ -150,7 +150,7 @@ test('lô kẹt «Đang chạy»: dòng chưa chạy (chưa có mã) của CHÍN
   assert.deepEqual(util.retryRows(undefined), []);
 });
 
-test('trang 100 dòng, ngày chỉ-NGÀY không lệch múi giờ, chữ sao chép danh sách lỗi', () => {
+test('trang 100 dòng, ngày chỉ-NGÀY không lệch múi giờ', () => {
   const rows = Array.from({ length: 250 }, (_, i) => i);
   assert.equal(util.pageOf(rows, 0).length, 100);
   assert.equal(util.pageOf(rows, 2).length, 50);
@@ -159,6 +159,21 @@ test('trang 100 dòng, ngày chỉ-NGÀY không lệch múi giờ, chữ sao ch�
   assert.equal(util.toDateOnly(new Date(2026, 11, 1, 0, 0, 0)), '2026-12-01');
   assert.equal(util.toDateOnly('01/12/2026'), null);
   assert.equal(util.showDate('2026-12-01T00:00:00'), '01/12/2026');
-  const text = util.errorListText({ items: [item(1, 1, 1), item(2, 5, 3, 'ERR-BUSY'), item(2, 6, 0, 'ERR-DAY'), item(1, 2, 2, 'NO_CHANGE')] }, (c) => `[${c}]`);
-  assert.equal(text, '2\t5\tP5\t[ERR-BUSY]\n2\t6\tP6\t[ERR-DAY]');
+});
+
+test('Sao chép danh sách lỗi (dev 2026-12-24, Q7): STT LIỀN 1..n (không phải số lô / số dòng trong lô), cột Phòng · Lý do đọc được · Mã gốc cách nhau bằng TAB, mã KHÔNG trộn vào câu lý do', () => {
+  const items = [item(1, 1, 1), item(2, 5, 3, 'ERR-BUSY'), item(2, 6, 0, 'ERR-DAY'), item(1, 2, 2, 'NO_CHANGE')];
+  const label = (c) => (c === 'ERR-BUSY' ? 'Phòng đang được xử lý' : c === 'ERR-DAY' ? 'Đã đổi ngày' : '');
+  const text = util.errorListText({ items }, label);
+  assert.equal(text, '1\tP5\tPhòng đang được xử lý\tERR-BUSY\n2\tP6\tĐã đổi ngày\tERR-DAY');
+  const rows = text.split('\n').map((line) => line.split('\t'));
+  assert.deepEqual(rows.map((r) => r.length), [4, 4], 'đúng bốn cột mỗi dòng');
+  assert.deepEqual(rows.map((r) => r[0]), ['1', '2'], 'STT liền từ 1, KHÔNG phải itemNo (5, 6) hay batchNo (2)');
+  for (const r of rows) assert.doesNotMatch(r[2], /ERR-/, 'cột Lý do không chứa mã');
+  // Dòng «Chưa xử lý» không có mã: Lý do + Mã để trống nhưng vẫn đủ cột; STT vẫn liền qua các lô.
+  assert.equal(util.errorListText({ items: [item(1, 7, 3, 'ERR-BUSY'), item(3, 9, 0, null)] }, label), '1\tP7\tPhòng đang được xử lý\tERR-BUSY\n2\tP9\t\t');
+  // Câu lý do / mã có tab hoặc xuống dòng không làm vỡ cột khi dán vào bảng tính.
+  assert.equal(util.errorListText({ items: [item(1, 1, 3, 'X')] }, () => 'a\tb\nc'), '1\tP1\ta b c\tX');
+  assert.equal(util.errorListText({ items: [item(1, 1, 1)] }, label), '', 'không dòng lỗi ⇒ rỗng');
+  assert.equal(util.errorListText(null, label), '');
 });

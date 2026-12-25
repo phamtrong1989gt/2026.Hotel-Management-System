@@ -18,7 +18,7 @@
     "empty": "Chưa có phòng đang sử dụng",
     "emptyHint": "Phòng được tạo ở màn Phòng; chỉ phòng đang sử dụng thuộc khu phòng nghỉ mới hiện ở đây.",
     "emptyFiltered": "Không có phòng nào khớp bộ lọc.",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phòng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
@@ -41,6 +41,7 @@
     },
     "advancedNotes": "Nhãn ghi chú nâng cao",
     "lastUpdated": "Cập nhật lần cuối lúc {{at}}",
+    "lastUpdatedNone": "Cập nhật lần cuối: —",
     "batch": {
       "title": "Đặt trạng thái cho {{n}} phòng",
       "titleResult": "Đặt trạng thái cho {{n}} phòng — Kết quả",
@@ -51,10 +52,9 @@
       "tableCaption": "Kết quả từng phòng",
       "tableEmpty": "Chưa có kết quả",
       "colItemNo": "STT",
-      "colBatch": "Lô",
       "colRoom": "Phòng",
       "colResult": "Kết quả",
-      "colReason": "Lý do hoặc mã",
+      "colReason": "Lý do",
       "colCurrent": "Trạng thái hiện tại",
       "result": {
         "0": "Chưa xử lý",
@@ -78,9 +78,9 @@
       "stillRunning": "Lô vẫn đang chạy, xem kết quả ở Lịch sử",
       "reload": "Tải lại kết quả",
       "reloadStillRunning": "Lô vẫn đang chạy ở máy chủ — chờ ít phút rồi bấm «Tải lại kết quả» lần nữa",
-      "unstick": "Gỡ lô kẹt và chạy tiếp",
-      "unstickHint": "Lô vẫn «Đang chạy» sau khi tải lại. Nếu đã quá vài phút mà số dòng «Chưa xử lý» không giảm thì tiến trình xử lý có thể đã dừng: bấm «Gỡ lô kẹt và chạy tiếp» để chạy nốt các dòng chưa chạy và thử lại dòng lỗi (dòng đã có kết quả khác không chạy lại). Nếu lô còn chạy thật, hệ thống báo và không đổi gì.",
-      "unstickStillRunning": "Lô vẫn đang chạy thật ở máy chủ — chưa gỡ gì. Chờ thêm rồi bấm «Tải lại kết quả»",
+      "unstick": "Thử lại phòng chưa xong",
+      "unstickHint": "Kết quả chưa về sau vài phút. Bấm «Thử lại phòng chưa xong» để chạy tiếp.",
+      "unstickStillRunning": "Máy chủ vẫn đang xử lý — chưa chạy lại gì. Chờ thêm rồi bấm «Tải lại kết quả»",
       "requestIdConflict": "Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì — đóng hộp rồi thử lại",
       "reloadFailed": "Chưa tải lại được kết quả — bảng đang hiện vẫn là lần đọc trước, thử lại sau ít phút",
       "noResult": "Chưa nhận được kết quả của lô — có thể một số phòng đã đổi. Bấm «Xác nhận» lại để xem kết quả, hoặc đóng hộp rồi kiểm danh sách.",
@@ -90,24 +90,25 @@
       "resumeNotSent": "Không đọc được ngày hệ thống — chưa gửi gì, hãy thử lại sau",
       "retryRanBefore": "Lần thử trước đã chạy, còn {{n}} dòng lỗi — bấm «Thử lại» để chạy lần nữa",
       "resumeRanBefore": "Lần tiếp tục trước đã chạy, còn {{n}} dòng lỗi — bấm «Thử lại» để chạy lại các dòng đó",
-      "refused": "Máy chủ từ chối yêu cầu (mã {{status}})",
+      "refused": "Máy chủ từ chối yêu cầu",
       "changedSince": "{{n}} phòng đã đổi trạng thái sau khi lô xử lý (xem «Trạng thái hiện tại»). Hệ thống không tự đặt lại — nếu vẫn cần, đóng hộp rồi chọn lại các phòng đó.",
       "hint": "Tự chia lô tối đa {{size}} phòng, giữ nguyên ghi chú"
     },
     "resume": {
       "title": "Tiếp tục đặt trạng thái cho {{n}} phòng?",
-      "message": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}; {{n}} dòng «Chưa xử lý (ERR-DAY)» sẽ chạy tiếp với ngày mới; dòng đã có kết quả không chạy lại.",
+      "message": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}; {{n}} phòng chưa xử lý sẽ chạy tiếp với ngày mới; phòng đã có kết quả không chạy lại.",
       "ok": "Tiếp tục",
       "cancel": "Huỷ"
     },
     "resultCode": {
       "NO_CHANGE": "Không có thay đổi",
       "ROOM_INACTIVE": "Phòng đã ngừng sử dụng",
-      "ERR-STATE": "ERR-STATE — trạng thái đã bị thay đổi",
-      "ERR-BUSY": "ERR-BUSY — hệ thống đang đóng ngày",
-      "ERR-DAY": "Chưa xử lý (ERR-DAY) — ngày hệ thống đã đổi",
+      "ERR-STATE": "Trạng thái phòng đã bị người khác đổi",
+      "ERR-BUSY": "Đang đóng ngày",
+      "ERR-DAY": "Ngày hệ thống đã đổi",
       "NOT_FOUND": "Không còn / ngoài danh sách phòng buồng phòng",
-      "ERR-ROW": "ERR-ROW — lỗi khi xử lý, thử lại được",
+      "ERR-ROW": "Lỗi khi xử lý, thử lại được",
+      "unknown": "Chưa rõ lý do, thử lại sau",
       "BATCH_RUNNING": "Lô đang được xử lý ở yêu cầu khác",
       "ITEMS_INCOMPLETE": "Thiếu trạng thái đang hiện — tải lại kết quả",
       "REQUEST_ID_CONFLICT": "Mã yêu cầu đã dùng cho thao tác khác"

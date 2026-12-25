@@ -221,12 +221,20 @@ export function pageOf<T>(rows: readonly T[], page: number, size: number = HOUSE
   return rows.slice(p * size, p * size + size);
 }
 
+/** Hàm làm gì: gọt một ô chữ cho dòng cách nhau bằng tab — mọi tab / xuống dòng thành MỘT dấu cách, cắt đầu cuối (ô không được làm vỡ cột khi dán vào bảng tính). Tham số: giá trị. Trả về: chữ một dòng. */
+function oneCell(value: unknown): string {
+  return String(value ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+}
+
 /**
- * Hàm làm gì: chữ «Sao chép danh sách lỗi» — mỗi dòng Lỗi / Chưa xử lý: «Lô · STT · Phòng · mã». Tham số: bảng; hàm nhãn mã (dịch). Trả về: chuỗi nhiều dòng (rỗng khi không có).
+ * Hàm làm gì: chữ «Sao chép danh sách lỗi» (dev 2026-12-24, Q7) — mỗi dòng Lỗi / Chưa xử lý, các cột cách nhau bằng TAB: «STT · Phòng · Lý do · Mã». STT đánh LIỀN 1..n theo thứ tự dòng được chép
+ * (không phải số lô / số dòng trong lô — bảng trên màn đã bỏ cột «Lô» nên số đó không còn nghĩa với người dùng); «Lý do» là câu đọc được (`codeLabel`, mã lạ ⇒ câu chung do nơi gọi quyết định);
+ * «Mã» là mã máy chủ NGUYÊN GỐC ở cột riêng cuối dòng để người hỗ trợ tra cứu — KHÔNG trộn vào câu lý do. Dòng không có mã ⇒ cột Lý do và Mã để trống.
+ * Tham số: bảng kết quả; hàm nhãn mã (dịch). Trả về: chuỗi nhiều dòng (rỗng khi không có dòng lỗi).
  */
 export function errorListText(result: HousekeepingBatchResultDTO | null | undefined, codeLabel: (code: string) => string): string {
   return (result?.items ?? [])
     .filter((x) => x.result === BATCH_ERROR || x.result === BATCH_NOT_PROCESSED)
-    .map((x) => `${x.batchNo}\t${x.itemNo}\t${x.roomCode}\t${codeLabel(x.resultCode ?? '')}`)
+    .map((x, index) => [index + 1, oneCell(x.roomCode), oneCell(codeLabel(x.resultCode ?? '')), oneCell(x.resultCode)].join('\t'))
     .join('\n');
 }

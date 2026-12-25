@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-12 (FIX) · `fp` = `6d437b31845fad9b`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `acef72d43f462306`
 - Đã sinh: spec 6 tệp · BE 45 tệp (+ 2 tệp nối) · FE 11 tệp (+ route) · test BE 16 tệp · test FE housekeeping-* 97 ca (2026-12-11) · SQL sso-105
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
@@ -32,6 +32,7 @@
 - Còn mở (backlog): PHIẾU Room — `RoomReferenceCounter` thiếu `BatchOperationItem`, dòng Lỗi thường của phòng đã xoá kẹt `ITEMS_INCOMPLETE` ở «Thử lại» (chờ dev); các ca biên nhỏ của lô kẹt; lỗi 500 → trang /error của lõi (phiếu lõi, chờ dev); UL27 cũ ở `housekeeping.component.ts:49` (cột `housekeepingStatus` khai width tay).
 - (RoomPlan 2026-12-06) Sơ đồ phòng đã gọi API Housekeeping ở màn thật; chỉ cần nhớ báo RoomPlan khi đổi QuickUpdate / BatchUpdate / BatchRetry / BatchResume.
 - Review độc lập (`pt-rev`) rồi điều phối ghi dòng GEN; nối bên nhận EV-27 khi #28 phát (backlog).
+- Review UX 2026-12-24 (dev chốt, cụm F): hộp lô bỏ cột Lô / mã thô, bảng dense + trackBy, hộp Cập nhật không nháy — xem decisions #27; chưa xem trên trình duyệt.
 
 ## Không đụng
 

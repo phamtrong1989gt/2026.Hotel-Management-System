@@ -14,3 +14,5 @@ Mọi điều dev đã nói qua các vòng. Mỗi ý một dòng, không xoá d�
 | 1 | 2026-12-11 | «chưa có cột tên khách sạn» | bỏ — dev rút 2026-12-11 «không cần cột hotel name ở list nữa» |
 | 2 | 2026-12-11 | «bỏ button này thêm tìm kiếm nâng cao» (nút «Đặt trạng thái cho mọi phòng theo bộ lọc») | xong — nút đã bỏ; «Bộ lọc nâng cao» đã chạy thật |
 | 3 | 2026-12-11 | «Bộ lọc nâng cao làm đi» | xong — lọc Loại phòng trên màn thật; ba ô Khu vực / Tầng / Loại phòng nạp sẵn danh sách, chữ chỉ là tên (decisions #25) |
+| 4 | 2026-12-24 | Review UX độc lập, dev chốt: hộp «Đặt trạng thái cho N phòng» bước Kết quả bỏ tiền tố mã / cột «Lô» / «(mã …)», mã lạ ⇒ câu chung, câu lô kẹt gọn («Kết quả chưa về sau vài phút. Bấm «Thử lại phòng chưa xong» để chạy tiếp.»); bảng kết quả dense + trackBy | xong (FE + test `housekeeping-review-ux`) |
+| 4 | 2026-12-24 | Hộp «Cập nhật buồng phòng» không nháy: dòng Phòng · Loại · Khu · Tầng và «Cập nhật lần cuối» vẽ sẵn từ dòng lưới, đổ dto một lần; nhãn ghi chú nâng cao là g-status | xong |

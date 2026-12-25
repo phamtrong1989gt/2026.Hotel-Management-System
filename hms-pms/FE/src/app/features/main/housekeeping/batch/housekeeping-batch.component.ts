@@ -48,10 +48,9 @@ const REREAD_KINDS: readonly BatchOutcomeKind[] = ['dayChanged', 'stateInvalid',
 /** Số lệnh lô đã gửi trong phiên, tính MỌI hộp: câu báo lại muộn của lệnh cũ không được đè lên kết quả của lệnh mới. */
 let commandsSent = 0;
 
-/** Cột bảng kết quả (UI-05-03-8): STT dòng · Lô · Phòng · Kết quả · Lý do hoặc mã · Trạng thái hiện tại. */
+/** Cột bảng kết quả (UI-05-03-8): STT (đánh số liền qua mọi lô — dev 2026-12-24 bỏ cột «Lô») · Phòng · Kết quả · Lý do · Trạng thái hiện tại. */
 const RESULT_COLUMNS: readonly SimpleTableColumn<HousekeepingBatchItemDTO>[] = [
-  { key: 'itemNo', label: 'housekeeping.batch.colItemNo', type: 'number', width: '5rem' },
-  { key: 'batchNo', label: 'housekeeping.batch.colBatch', type: 'number', width: '4rem' },
+  { key: 'stt', label: 'housekeeping.batch.colItemNo', type: 'stt', width: '5rem' },
   { key: 'roomCode', label: 'housekeeping.batch.colRoom', mono: true, width: '8rem' },
   { key: 'result', label: 'housekeeping.batch.colResult', width: '9rem' },
   { key: 'resultCode', label: 'housekeeping.batch.colReason' },
@@ -185,13 +184,19 @@ export class HousekeepingBatchComponent
   /** Khoá i18n nhãn kết quả của một dòng. */
   resultLabel(result: number): string { return `housekeeping.batch.result.${result}`; }
 
-  /** Nhãn lý do / mã (mã lạ ⇒ để nguyên). */
+  /** Nhãn lý do (mã lạ ⇒ câu chung, KHÔNG hiện mã thô — dev 2026-12-24 chốt review UX S1). */
   codeLabel(code: string | null | undefined): string {
     if (!code) return '';
     const key = `housekeeping.resultCode.${code}`;
     const text = this.translate.instant(key);
-    return text && text !== key ? text : code;
+    return text && text !== key ? text : this.translate.instant('housekeeping.resultCode.unknown');
   }
+
+  /** Mốc STT của trang đang xem: số dòng đứng trước trang (đánh số liền qua mọi trang). */
+  get sttOffset(): number { return this.page * HOUSEKEEPING_RESULT_PAGE; }
+
+  /** Khoá dòng ổn định của bảng kết quả (lô + số dòng trong lô). */
+  readonly trackRow = (_index: number, row: HousekeepingBatchItemDTO): string => `${row.batchNo}:${row.itemNo}`;
 
   /** Nhãn trạng thái buồng phòng (categoryData `housekeepingStatuses`). */
   statusLabel(id: number | null | undefined): string {
@@ -355,7 +360,7 @@ export class HousekeepingBatchComponent
     }
   }
 
-  /** «Sao chép danh sách lỗi»: mỗi dòng Lỗi / Chưa xử lý «Lô · STT · Phòng · mã». */
+  /** «Sao chép danh sách lỗi»: mỗi dòng Lỗi / Chưa xử lý «STT (liền 1..n) · Phòng · Lý do đọc được · Mã gốc» cách nhau bằng tab (hàm thuần `errorListText`; dev 2026-12-24, Q7). */
   async copyErrors(): Promise<void> {
     await this.copyWithToast(errorListText(this.result, (c) => this.codeLabel(c)), this.translate.instant('housekeeping.batch.copied'));
   }

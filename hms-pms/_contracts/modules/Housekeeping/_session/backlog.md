@@ -33,3 +33,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] 2026-12-11 Kiểm chạy thật các hộp khác cùng kiểu lỗi hộp lô (gọi `initFormWithDto` với dto không `id`, không ghi đè `detailApi`): `e-invoice-log/night-check` (lệnh sau `initFormWithDto` có thể không chạy), `declaration/process-dialog`, `e-invoice/reason` (nghi chỉ báo lỗi Console). Mới đọc mã.
 - [ ] 2026-12-11 (decisions #25) Đề xuất phiếu lõi (chờ dev): ô lọc cột và «Bộ lọc nâng cao» với `find: select-api` không truyền `loadInitial` nên mở ra chỉ có «Tất cả» tới khi gõ ≥ 2 ký tự; module đang tránh bằng danh sách nạp sẵn.
 - [ ] 2026-12-11 Hộp lô mới xem trên màn thật tới bước «Chọn» (nút «Xác nhận» sáng); bước «Kết quả» (nới `dialog-xl`) chưa bấm vì sẽ ghi dữ liệu · DEV xem.
+- [ ] (review UX 2026-12-24, KHÔNG làm theo dev) Lô 100% thành công tự đóng hộp «Đặt trạng thái cho N phòng» · VIBE · FE — dev chưa chốt.
+- [ ] (review UX 2026-12-24, KHÔNG làm — app cố định tiếng Việt) Nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ · VIBE · FE.
