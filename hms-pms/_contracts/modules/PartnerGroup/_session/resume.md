@@ -18,7 +18,8 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `884b5f6762f96b2e`
+- 2026-12-11 (VIBE): bỏ cột / ô lọc «Khách sạn» và đường xem khách sạn khác (decisions mới nhất); máy chủ không đổi — màn chỉ còn khách sạn của vai trò.
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `dfb5b77f95ec6846`
 - Đã sinh (2026-11-23, pt-dev): spec 5 tệp + `_session` · BE 23 tệp mới (PartnerGroup + Partner chi-doc, service 4 tệp partial, controller 15 endpoint, export.json) + 8 repository thêm `CountByPartnerGroupAsync` + script SSO `sso-076` · FE 9 tệp (`features/main/partner-group`) + route + 2 tệp test node (17 ca) · test BE `Modules/PartnerGroup` 33 ca (11 tệp)
 - Sửa 2026-12-01 (A-140) — xem history. Sửa 2026-12-03 (FIX A-145, review toàn bộ danh mục Lô 4 — CHƯA có dòng history, điều phối ghi): hộp Thêm / Sửa gửi `hotelId` khách sạn đã biết lúc mở (`writeHotelIdOf`, khác null ⇒ máy chủ 403 khi lệch) + `hotelChanged` / `sameHotel` (kiểm lại sau mỗi await, khoá i18n `partner-group.hotelChanged`); 3 lô `MapFailure` + `Next(ctx.Now)`; Xoá đơn bắt 1205 ⇒ `ConcurrentWrite`; sso-076 bỏ `Detail` (decisions #12 đổi, #19); test BE `PartnerGroupBatchStampAndDeadlockTests`, test node `writeHotelIdOf` + wiring hộp đổi khách sạn
 - Drift OPEN: 0
@@ -26,6 +27,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá thêm câu «ngừng sử dụng thay vì xoá». Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: gate độc lập (dotnet test · ngc · node test · `npm run i18n:build` / `npm run check`) → review lượt A-145 → ghi dòng history; gỡ dòng `PartnerGroup/Detail` trên CSDL SSO (khối «Gỡ Detail thừa» cuối sso-076 — agent không chạy SQL).
 - Dev: xem trên trình duyệt — mở hộp Thêm, đổi vai trò sang khách sạn khác ở tab khác, Lưu ⇒ phải báo «Khách sạn đang làm việc đã đổi…», không ghi.
 

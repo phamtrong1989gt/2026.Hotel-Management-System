@@ -4,7 +4,7 @@
 //     = 0 ⇒ hộp xác nhận chuẩn «Xóa nhóm đối tác '[Mã]'?» (`[confirmMessage]`) → `deleteApi` chuẩn của base. BE Delete tự đếm lại (không tin giao diện) — R-03-01-13/14.
 //   • NGỪNG SỬ DỤNG (R-03-01-12): KHÔNG đếm, KHÔNG hộp cảnh báo, KHÔNG g-note — tắt công tắc rồi Lưu là ghi thẳng (khác Zone / Floor). Cờ Nhóm OTA đổi mọi lúc, không hộp xác nhận (R-03-01-16).
 //   • Lỗi trùng Mã / Tên hiện DƯỚI ĐÚNG Ô (R-03-01-8): BE lõi gắn khoá `field` ("Code" / "Name") vào phong bì «Mã nhóm đối tác 'X' đã tồn tại» ⇒ `g-dialog-footer` đặt `{ server }` lên ô `code` / `name` và `ct-textbox` tự hiện dưới ô.
-//   • PAYLOAD ĐỦ TRƯỜNG (lessons #13): `saveApi` dựng lệnh bằng hàm thuần `buildWritePayload` — luôn gửi `isOta` + `status` (boolean thật), `code`, `name`, `id` (khi Sửa) và `hotelId` = `writeHotelId` (khách sạn đang xem, hoặc khách sạn của vai trò đã biết lúc mở — `writeHotelIdOf`; đối chiếu ở máy chủ, A-88 / A-145).
+//   • PAYLOAD ĐỦ TRƯỜNG (lessons #13): `saveApi` dựng lệnh bằng hàm thuần `buildWritePayload` — luôn gửi `isOta` + `status` (boolean thật), `code`, `name`, `id` (khi Sửa) và `hotelId` = `writeHotelId` (khách sạn của vai trò đã biết lúc mở; đối chiếu ở máy chủ, A-88 / A-145).
 //   • KHOÁ LẠC QUAN (A-140 C2): Sửa gửi thêm `expectedUpdatedDate` (mốc của `data.dto` lúc GỬI — hàm dùng chung `withEditStamp`); ERR-STATE ⇒ nạp lại bản mới nhất. «Lưu» giữ hộp: footer lõi thay `data.dto` bằng bản vừa lưu ⇒ lần sau gửi mốc mới.
 //   • ĐỔI KHÁCH SẠN KHI HỘP MỞ (A-145, khuôn booking-status / floor): `hotelId` của lệnh = khách sạn đã biết LÚC MỞ (`writeHotelId`, khác null) ⇒ máy chủ 403 khi lệch; đơn vị của vai trò đổi THẬT (`!sameHotel`) ⇒ `hotelChanged`,
 //     kiểm lại SAU MỖI await (đếm tham chiếu, Edit) — không gửi Lưu / Xoá, không nạp lại bản ghi của khách sạn cũ; báo `partner-group.hotelChanged`.
@@ -43,7 +43,7 @@ export class PartnerGroupEditComponent
   /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24): dựng ở khởi tạo trường (trong ngữ cảnh inject) để lấy MatDialog · RESPONSE_ADAPTER · GSnackbarService · TranslateService. */
   private readonly refConfirm = createCountConfirm();
 
-  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Nhóm OTA không tick, Trạng thái bật sẵn — PRD §12). `writeHotelId` do màn danh sách truyền (`writeHotelIdOf` — khác null khi đã biết khách sạn của vai trò). */
+  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Nhóm OTA không tick, Trạng thái bật sẵn — PRD §12). `writeHotelId` do màn danh sách truyền (khác null khi đã biết khách sạn của vai trò). */
   constructor(
     dialogRef: MatDialogRef<PartnerGroupEditComponent>,
     @Inject(MAT_DIALOG_DATA)

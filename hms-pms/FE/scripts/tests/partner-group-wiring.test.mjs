@@ -1,10 +1,10 @@
 // =============================================================================
 // partner-group-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của màn Nhóm đối tác: (1) NỐI DÂY giữa component / mẫu HTML và hàm thuần (đọc mã nguồn bằng chuỗi — component cần Angular nên không dựng được ở đây);
-//   (2) quyết định của dev đã chốt mà một lần sửa vô ý dễ phá (prep-prompt 2026-11-23, A-93): ô lọc Khách sạn ĐỌC CHÉO CHỈ-ĐỌC khoá Thêm · Sửa · hàng loạt · Nhập (Xuất theo bộ lọc vẫn dùng được); Ngừng sử dụng KHÔNG đếm tham chiếu;
+//   (2) quyết định của dev đã chốt mà một lần sửa vô ý dễ phá (prep-prompt 2026-11-23, A-93): KHÔNG cột / ô lọc Khách sạn (dev 2026-12-11); chưa chắc khách sạn thì khoá Thêm · Sửa · hàng loạt · Nhập (Xuất theo bộ lọc vẫn dùng được); Ngừng sử dụng KHÔNG đếm tham chiếu;
 //   Xoá / Xoá hàng loạt ĐẾM tham chiếu trước (createCountConfirm / createGuardedBulkConfirm); payload ghi đi qua `buildWritePayload` (đủ trường — lessons #13); route `partner-group`;
 //   (3) i18n: mọi khoá `partner-group.*` mà mã dùng đều có thật ở vi.json, vi / en cùng bộ khoá lá, năm hậu tố của hộp đếm-trước.
-//   Vì sao đọc chuỗi: đây là cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó» — thiếu bước nối (vd `readOnly` không còn đi qua `isReadOnlyView`, hoặc nút Thêm mới quên `disabled: readOnly`) thì nút ghi
-//   mở khoá ở khách sạn khác mà test hàm thuần vẫn xanh. Giới hạn nói thẳng: kiểm CHUỖI mã nguồn, KHÔNG dựng component / hộp / gọi BE; hình dạng thật trên trình duyệt: CHƯA KIỂM.
+//   Vì sao đọc chuỗi: đây là cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó» — thiếu bước nối (vd `readOnly` không còn đi qua `readOnlyReasonOf`, hoặc nút Thêm mới quên `disabled: readOnly`) thì nút ghi
+//   mở khoá lúc chưa chắc khách sạn mà test hàm thuần vẫn xanh. Giới hạn nói thẳng: kiểm CHUỖI mã nguồn, KHÔNG dựng component / hộp / gọi BE; hình dạng thật trên trình duyệt: CHƯA KIỂM.
 //   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `PARTNER_GROUP_WIRING_DIR` (thư mục module) và `PARTNER_GROUP_WIRING_ROUTES` (main.routes.ts) trỏ tới bản sao đã bị phá.
 //   Chạy: `npm run check:unit` (thuộc chuỗi `npm run check`) hoặc `node --test scripts/tests/partner-group-wiring.test.mjs`.
 // =============================================================================
@@ -35,33 +35,30 @@ const i18n = (lang) => JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`)
 /** Thân hàm / getter từ `signature` tới dòng đóng `}` thụt lề `indent` đầu tiên. */
 const bodyOf = (text, signature, indent) => new RegExp(`${signature}[\\s\\S]*?\\n${indent}\\}`).exec(text)?.[0] ?? '';
 
-test('Ô lọc Khách sạn: cột `hotelName` có ô lọc CHỌN MỘT qua API SearchHotels, tham số `hotelId`, TẮT sắp (BE không sắp theo tên khách sạn); hằng khớp BE', () => {
-  assert.match(list, /col\('hotelName', \{[^}]*sortable: false[^}]*find: findSelectApi\(PARTNER_GROUP_HOTEL_FILTER_API, \{ param: PARTNER_GROUP_HOTEL_PARAM \}\)/);
-  assert.match(model, /export const PARTNER_GROUP_HOTEL_FILTER_API = 'api\/main\/PartnerGroup\/SearchHotels';/);
+test('Một vai trò = một khách sạn (dev 2026-12-11): không cột / ô lọc Khách sạn, không xem khách sạn khác; bỏ `hotelId` của liên kết cũ và cột đã lưu', () => {
+  assert.ok(!/col\('hotelName'|findSelectApi|HOTEL_FILTER_API|viewingOtherHotel|viewedHotel|filterHotelId/.test(list + listHtml + model));
   assert.match(model, /export const PARTNER_GROUP_HOTEL_PARAM = 'hotelId';/);
-  assert.match(list, /import \{[^}]*\bfindSelectApi\b[^}]*\} from '@ui\/base\/base-main-module\.component'/);
-  assert.match(list, /hotelIdFromFilter\(this\.params\[PARTNER_GROUP_HOTEL_PARAM\]\)/, 'khách sạn đang xem đọc từ params của lưới qua hàm thuần');
+  assert.match(bodyOf(list, 'override initSettings\\(\\)', '  '), /super\.initSettings\(\);\s*delete \(this\.params as unknown as Record<string, unknown>\)\[PARTNER_GROUP_HOTEL_PARAM\];\s*this\.columnConfigs = this\.columnConfigs\.filter\(\(c\) => c\.key !== 'hotelName'\);/);
 });
 
-test('CHẾ ĐỘ CHỈ ĐỌC theo LƯỢT TẢI (A-140 C7, lessons #14): `readOnly` đi qua readOnlyReasonOf(checkingRoleHotel, loadedHotelId, filterHotelId, currentHotelId); lượt tải chốt khách sạn đã hỏi; đổi vai trò ⇒ hỏi lại (khoá trong lúc hỏi) và tải lại lưới khi khách sạn đổi', () => {
+test('Khoá ghi khi chưa chắc khách sạn (A-140 C7): `readOnly` đi qua readOnlyReasonOf(checkingRoleHotel, gridLoaded); đổi vai trò ⇒ hỏi lại (khoá trong lúc hỏi) và tải lại lưới khi khách sạn đổi', () => {
   assert.match(list, /get readOnly\(\): boolean \{\s*return this\.readOnlyReason !== null;/);
-  assert.match(list, /get readOnlyReason\(\): ReadOnlyReason \| null \{\s*return readOnlyReasonOf\(this\.checkingRoleHotel, this\.loadedHotelId, this\.filterHotelId, this\.currentHotelId\);/);
-  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*this\.requestedHotelId = this\.filterHotelId;/, 'chụp khách sạn đang hỏi ĐÚNG lúc gửi');
-  assert.match(list, /override afterLoadData\(\): void \{\s*this\.loadedHotelId = this\.requestedHotelId;/, 'chỉ lượt tải THÀNH CÔNG mới đổi khách sạn của dòng đang hiện');
-  assert.match(list, /get viewedHotelId\(\): number \| null \{\s*return this\.loadedHotelId \?\? null;/, 'khách sạn đối chiếu của lệnh ghi = khách sạn của LƯỢT TẢI, không phải ô lọc');
+  assert.match(list, /get readOnlyReason\(\): ReadOnlyReason \| null \{\s*return readOnlyReasonOf\(this\.checkingRoleHotel, this\.gridLoaded\);/);
+  assert.match(list, /override afterLoadData\(\): void \{\s*this\.gridLoaded = true;/, 'chỉ lượt tải THÀNH CÔNG mới mở khoá');
+  assert.match(list, /private gridLoaded = false;/);
   assert.match(list, /currentHotelIdOf\(payload\)/);
   assert.match(list, /this\.service\.searchHotels\(\)/);
   assert.match(list, /protected override onContextChanged\(\): void \{\s*this\.checkingRoleHotel = true;\s*this\.loadHotels\(true\);/);
   assert.match(list, /const reload = recheck && needsGridReload\(this\.knownRoleHotelId, hotelId\);/);
-  assert.match(list, /error: \(\) => \{ this\.hotelOptions = null; this\.applyRoleHotel\(null, recheck\); \}/, 'lỗi SearchHotels ⇒ chưa biết khách sạn của vai trò ⇒ fail-closed');
-  assert.ok(!/isReadOnlyView\(this\.viewedHotelId/.test(list), 'không còn suy readOnly từ ô lọc');
+  assert.match(list, /if \(reload\) \{\s*this\.gridLoaded = false;\s*this\.search\(\);/, 'khách sạn đổi ⇒ khoá lại tới khi tải xong');
+  assert.match(list, /error: \(\) => this\.applyRoleHotel\(null, recheck\)/, 'lỗi SearchHotels ⇒ chưa biết khách sạn của vai trò');
 });
 
 test('Chế độ chỉ đọc KHOÁ mọi nút ghi: Thêm mới + Nhập Excel `disabled`, nút Sửa ẩn, MỌI mục hàng loạt `disabled`, hộp Sửa / hàng loạt có chốt `readOnly`; Xuất Excel theo bộ lọc KHÔNG bị khoá', () => {
   const pageActions = bodyOf(list, 'get pageActions\\(\\) \\{', '  ');
   assert.match(pageActions, /\{ \.\.\.addBtn\(\(\) => this\.openEditDialogLocal\(null\), this\.roleKey\.Edit\), disabled: readOnly, tooltip: why \}/);
   assert.match(pageActions, /\{ \.\.\.importBtn\(\(\) => this\.openImportDialog\(\), this\.roleKey\.Edit\), disabled: readOnly, tooltip: why \}/);
-  assert.match(pageActions, /\n      exportBtn\(\(\) => this\.exportExcel\(\), this\.roleKey\.Export\),/, 'Xuất Excel theo bộ lọc dùng được khi chỉ đọc (đọc chéo qua cùng SearchPaged)');
+  assert.match(pageActions, /\n      exportBtn\(\(\) => this\.exportExcel\(\), this\.roleKey\.Export\),/, 'Xuất Excel theo bộ lọc vẫn dùng được khi đang khoá ghi');
   assert.ok(!/exportBtn[^\n]*disabled/.test(pageActions));
 
   const rowActions = bodyOf(list, 'get rowActions\\(\\) \\{', '  ');
@@ -80,11 +77,8 @@ test('Chế độ chỉ đọc KHOÁ mọi nút ghi: Thêm mới + Nhập Excel 
   assert.match(bodyOf(list, 'async bulkDeleteChecked\\(\\) \\{', '  '), /this\.readOnly/);
 });
 
-test('Dải chỉ đọc «Đang xem khách sạn <tên> (chỉ đọc)» hiện khi DÒNG ĐANG HIỆN thuộc khách sạn khác (viewingOtherHotel); nút «Thêm nhóm đối tác» của màn rỗng không hiện khi chỉ đọc', () => {
-  assert.match(listHtml, /@if \(viewingOtherHotel\) \{[\s\S]*?partner-group\.readOnlyBanner' \| translate: \{ name: viewedHotelName \}/);
-  assert.match(list, /get viewingOtherHotel\(\): boolean \{\s*return isOtherHotelOnScreen\(this\.loadedHotelId, this\.currentHotelId\);/);
+test('Nút «Thêm nhóm đối tác» của màn rỗng không hiện khi đang khoá; tooltip nói đúng lý do', () => {
   assert.match(listHtml, /\[actionLabel\]="hasRole\(roleKey\.Edit\) && !readOnly \? 'partner-group\.emptyAdd' : ''"/);
-  assert.match(list, /get viewedHotelName\(\): string/);
   assert.match(list, /this\.translate\.instant\(readOnlyHintKey\(this\.readOnlyReason\)\)/, 'tooltip nói ĐÚNG lý do khoá');
 });
 
@@ -122,8 +116,7 @@ test('Payload ghi ĐỦ trường (lessons #13): hộp Sửa dựng lệnh qua b
   assert.ok(!/service\.(edit|create)\((value|this\.form)/.test(edit), 'không gửi giá trị form thô');
   assert.match(edit, /isOta: \[false\]/);
   assert.match(edit, /status: \[true\]/);
-  assert.match(list, /super\.openEditDialog\(PartnerGroupEditComponent, data, 'dialog-md', undefined, \{ writeHotelId: writeHotelIdOf\(this\.viewedHotelId, this\.currentHotelId\) \}\)/, 'màn truyền khách sạn đối chiếu (đang xem, hoặc của vai trò đã biết — khác null, A-145) cho hộp');
-  assert.ok(!/viewedHotelId: this\.viewedHotelId \}/.test(list), 'không còn gửi null khi đang xem khách sạn của vai trò (máy chủ bỏ đối chiếu — review A-145)');
+  assert.match(list, /super\.openEditDialog\(PartnerGroupEditComponent, data, 'dialog-md', undefined, \{ writeHotelId: this\.currentHotelId \}\)/, 'màn truyền khách sạn của vai trò (khác null khi đã biết, A-145) cho hộp');
 });
 
 test('Đổi khách sạn khi hộp Thêm / Sửa đang mở (A-145, lessons #25): chỉ phản ứng khi đơn vị ĐỔI THẬT (sameHotel), chặn Lưu / Xoá, kiểm lại SAU mỗi await', () => {
@@ -137,13 +130,15 @@ test('Đổi khách sạn khi hộp Thêm / Sửa đang mở (A-145, lessons #25
   assert.match(edit, /this\.translate\.instant\('partner-group\.hotelChanged'\)/);
 });
 
-test('Cột + chip theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Khách sạn → Mã → Tên → Nhóm OTA → Trạng thái → Ngày tạo → Ngày sửa → thao tác; chip Trạng thái bool; cỡ trang 50; KHÔNG cột Loại', () => {
+test('Cột + chip theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã → Tên → Nhóm OTA → Trạng thái → Ngày tạo → Ngày sửa → thao tác; chip Trạng thái bool; cỡ trang 50; KHÔNG cột Loại', () => {
   const at = (needle) => list.indexOf(needle);
-  const order = ['colSelect()', 'colStt()', "col('hotelName'", "col('code'", "col('name'", "col('isOta'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
+  const order = ['colSelect()', 'colStt()', "col('code'", "col('name'", "col('isOta'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   assert.match(list, /col\('isOta', \{[^}]*cell: cellBool\(\)[^}]*find: findBool\(\)/);
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'trạng thái «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!list.includes("cellStatus('active')"));
+  assert.ok(!/col\('name', \{[^}]*(width|wrap):/.test(list), 'cột Tên không width / wrap (S9 2026-12-24)');
   assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}/);
   assert.match(list, /protected override get defaultPageSize\(\): number \{ return PARTNER_GROUP_PAGE_SIZE; \}/);
   assert.match(model, /export const PARTNER_GROUP_PAGE_SIZE = 50;/);
@@ -168,10 +163,10 @@ test('i18n: mọi khoá `partner-group.*` mà mã dùng đều có ở vi.json; 
   const missing = [...used].filter((k) => !have.has(k) && ![...have].some((h) => h.startsWith(k + '.')));
   assert.deepEqual(missing, [], `khoá i18n còn thiếu ở vi.json: ${missing.join(', ')}`);
   for (const suffix of ['title', 'summary', 'line', 'ok', 'cancel']) assert.ok(have.has(`confirm.deleteBulk.${suffix}`), `thiếu confirm.deleteBulk.${suffix}`);
-  for (const c of ['hotelName', 'code', 'name', 'isOta', 'status', 'createdDate', 'updatedDate']) assert.ok(have.has(c), `thiếu tiêu đề cột ${c}`);
-  for (const k of ['readOnlyBanner', 'readOnlyHint', 'note.isOta', 'deleteBlocked', 'bulkDeactivateConfirm', 'helpBody']) assert.ok(have.has(k), `thiếu khoá ${k}`);
+  for (const c of ['code', 'name', 'isOta', 'status', 'createdDate', 'updatedDate']) assert.ok(have.has(c), `thiếu tiêu đề cột ${c}`);
+  for (const k of ['readOnlyHints.checkingRole', 'readOnlyHints.notLoaded', 'note.isOta', 'deleteBlocked', 'bulkDeactivateConfirm', 'helpBody']) assert.ok(have.has(k), `thiếu khoá ${k}`);
 });
 
-test('Lượt tải lưới bị máy chủ từ chối mà vẫn HTTP 200 (đọc chéo quá trần MaxCrossHotelRows…) ⇒ toast câu của máy chủ, không để lưới rỗng im lặng (review A-140)', () => {
-  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*this\.requestedHotelId = this\.filterHotelId;\s*return super\.searchPageApi\(\)\.pipe\(tap\(\(res\) => \{\s*const message = listFailureMessage\(this\.responseAdapter\.mutation\(res\)\);\s*if \(message\) this\.gSnack\.warn\(\{ title: message \}\);/);
+test('Lượt tải lưới bị máy chủ từ chối mà vẫn HTTP 200 (vd khách sạn chưa hợp lệ) ⇒ toast câu của máy chủ, không để lưới rỗng im lặng (review A-140)', () => {
+  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*return super\.searchPageApi\(\)\.pipe\(tap\(\(res\) => \{\s*const message = listFailureMessage\(this\.responseAdapter\.mutation\(res\)\);\s*if \(message\) this\.gSnack\.warn\(\{ title: message \}\);/);
 });

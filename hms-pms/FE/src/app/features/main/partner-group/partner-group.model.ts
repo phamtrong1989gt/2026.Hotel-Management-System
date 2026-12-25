@@ -4,10 +4,7 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-03-01-20; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100; màn đọc hằng này ở accessor `defaultPageSize`. */
 export const PARTNER_GROUP_PAGE_SIZE = 50;
 
-/** API của ô lọc Khách sạn (`find: select-api`, GET `?key=`, tối đa 10 mục `{ id, displayName }`; BE `SearchHotels`, quyền Index — R-03-01-2). Tham số lọc gửi lên BE = `hotelId`. */
-export const PARTNER_GROUP_HOTEL_FILTER_API = 'api/main/PartnerGroup/SearchHotels';
-
-/** Tên tham số lọc của ô Khách sạn (khớp `PartnerGroupSearchPagedCommand.HotelId`). */
+/** Tham số khách sạn của máy chủ (`PartnerGroupSearchPagedCommand.HotelId`) — màn không gửi, chỉ bỏ khỏi liên kết cũ. */
 export const PARTNER_GROUP_HOTEL_PARAM = 'hotelId';
 
 /** Tham chiếu tối thiểu tới người tạo / người sửa (MinApplicationUserDTO của BE — chỉ Id + tên hiển thị + ảnh). */
@@ -46,7 +43,7 @@ export class PartnerGroupCommand {
   }
 }
 
-/** Một khách sạn của ô lọc Khách sạn (BE PartnerGroupHotelOptionDTO): `isCurrent` = khách sạn của vai trò (mở khoá nút ghi). */
+/** Một khách sạn của SearchHotels (BE PartnerGroupHotelOptionDTO): `isCurrent` = khách sạn của vai trò (mở khoá nút ghi). */
 export interface PartnerGroupHotelOption {
   id: number;
   code: string;

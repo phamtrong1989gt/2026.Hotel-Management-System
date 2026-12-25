@@ -3,12 +3,10 @@
 // (listStandard KHÔNG exclude; bulkActions: [export, custom, delete]; R-03-01-20). KHÁC Zone: KHÔNG cột Loại; có cờ «Nhóm OTA»; Ngừng sử dụng KHÔNG đếm / KHÔNG cảnh báo (R-03-01-12 — chỉ xác nhận thường); sắp mặc định Id giảm dần (BE).
 // Menu "Hành động (N)": Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng (xác nhận thường) · Xoá hàng loạt (đếm trước bằng createGuardedBulkConfirm, đặt CUỐI). KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete ⇒ rowActions chỉ [edit];
 // xoá MỘT bản ghi = nút Xóa ở footer hộp Sửa sau bước đếm tham chiếu G3).
-// Tìm ở TIÊU ĐỀ CỘT Khách sạn / Mã / Tên / Nhóm OTA / Trạng thái, không ô tìm nhanh riêng (luật L4).
+// Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Nhóm OTA / Trạng thái, không ô tìm nhanh riêng (luật L4).
 //
-// ĐỌC CHÉO KHÁCH SẠN CHỈ-ĐỌC (R-03-01-2; A-93 mục 1; prep-prompt «DEV CHỐT» mục 1 — GAP khung G1: khung KHÔNG có ô lọc ngoài cột nên ô lọc Khách sạn gắn vào cột «Khách sạn», `find: select-api` chọn MỘT, nguồn SearchHotels = mọi khách sạn Sử dụng):
-//   • `hotelId` = ô lọc → `params['hotelId']` (gửi lên SearchPaged / Count / Export). Màn mở SearchHotels MỘT lần để biết khách sạn của vai trò (`isCurrent`); tải lại khi đổi vai trò (`onContextChanged`).
-//   • `readOnly` theo LƯỢT TẢI (A-140 C7, lessons #14 — hàm thuần `readOnlyReasonOf`, FAIL-CLOSED): khoá khi đang hỏi lại khách sạn của vai trò · chưa tải lượt nào · ô lọc đổi mà CHƯA bấm tìm · dòng đang hiện của khách sạn khác. Dải `g-note` «Đang xem khách sạn <tên> (chỉ đọc)» CHỈ khi dòng đang hiện là của khách sạn khác; KHOÁ Thêm mới · Sửa · hàng loạt · Nhập Excel
-//     (nút hiện nhưng không bấm được — UI-03-01-7); Xuất Excel theo bộ lọc vẫn dùng được; chọn lại khách sạn đang mở ⇒ mở lại nút ghi. Máy chủ vẫn từ chối mọi lệnh ghi mang HotelId khác (A-84) — khoá ở giao diện chỉ là lớp tiện dụng.
+// MỘT VAI TRÒ = MỘT KHÁCH SẠN (dev 2026-12-11): không cột / ô lọc Khách sạn, không xem khách sạn khác. `readOnly` (fail-closed) chỉ khoá lúc chưa chắc dòng đang hiện thuộc khách sạn của vai trò:
+// đang hỏi lại khách sạn sau khi ngữ cảnh đổi · chưa tải xong lượt nào. Khi khoá: Thêm mới · Sửa · hàng loạt · Nhập Excel không bấm được; SearchHotels vẫn hỏi để hộp ghi gửi khách sạn đối chiếu (A-145).
 //
 // LỖI MÃ KHÁCH SẠN (A-83): vai trò thuộc đơn vị CHƯA gắn khách sạn ⇒ SearchPaged 400 `HOTEL_NOT_ASSIGNED` (400 KHÔNG bị đá sang trang lỗi: interceptor chung toast câu của máy chủ + lưới hiện trạng thái lỗi «Thử lại»);
 // 403 `HOTEL_ACCESS_DENIED` là nhánh INLINE của lõi (fe-patterns §B26 / `INLINE_FORBIDDEN_CODES`) — màn không phải xử lý riêng.
@@ -22,14 +20,14 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellBool, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
+  cellBoolPillPreset, cellName, cellText, cellBool, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
-import { PARTNER_GROUP_HOTEL_FILTER_API, PARTNER_GROUP_HOTEL_PARAM, PARTNER_GROUP_PAGE_SIZE, PartnerGroupDTO } from './partner-group.model';
+import { PARTNER_GROUP_HOTEL_PARAM, PARTNER_GROUP_PAGE_SIZE, PartnerGroupDTO } from './partner-group.model';
 import { PartnerGroupService } from './partner-group.service';
 import {
-  LoadedHotel, ReadOnlyReason, bulkLineParams, writeHotelIdOf, listFailureMessage, currentHotelIdOf, hotelIdFromFilter, hotelNameOf, isOtherHotelOnScreen, needsGridReload, readOnlyHintKey, readOnlyReasonOf,
+  ReadOnlyReason, bulkLineParams, listFailureMessage, currentHotelIdOf, needsGridReload, readOnlyHintKey, readOnlyReasonOf,
 } from './partner-group.util';
 import { PartnerGroupEditComponent } from './edit/partner-group-edit.component';
 
@@ -46,28 +44,24 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
   override tableColumnSettingKey = this.moduleName;     // khoá lưu cấu hình cột
   override modulePrefix = 'partner-group';              // kebab = khoá i18n gốc = tên thư mục
 
-  // Cột theo screens.yaml PartnerGroupList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Khách sạn (tên phẳng `hotelName`; ô lọc CHỌN MỘT qua API, tham số `hotelId`) · Mã (sticky, đậm) · Tên (nhấn)
-  // · Nhóm OTA (cờ ✓ / ✗ + ô lọc Có/Không) · Trạng thái (cờ bật/tắt + ô lọc Có/Không) · Ngày tạo · Ngày sửa.
+  // Cột theo screens.yaml PartnerGroupList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Mã (sticky, đậm) · Tên (nhấn)
+  // · Nhóm OTA (cờ ✓ / ✗ + ô lọc Có/Không) · Trạng thái (pill «Sử dụng / Ngừng sử dụng» + ô lọc) · Ngày tạo · Ngày sửa.
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
-    // Khách sạn: GAP G1 — khung không có ô lọc ngoài cột ⇒ `select-api` chọn MỘT (gõ ≥ 2 ký tự gọi SearchHotels), tham số `hotelId`. Không sắp được theo cột này (khoá sắp `hotelName` không có ở BE — bấm sắp sẽ lặng lẽ rơi về mặc định) ⇒ tắt nút sắp.
-    col('hotelName', { width: '200px', sortable: false, cell: cellText(), find: findSelectApi(PARTNER_GROUP_HOTEL_FILTER_API, { param: PARTNER_GROUP_HOTEL_PARAM }) }),
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ dùng mặc định «chưa biết độ dài» = 190px (cùng Zone / GuestClass).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('isOta', { cell: cellBool(), find: findBool() }),   // độ rộng do lõi tính (UL27)   // DEVIATION D7 (screens.yaml): icon ✓ / ✗ như GuestClass, không pill chữ «OTA»
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // DEVIATION D7: icon ✓ / ✗, không pill chữ — như Zone
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // WIDTH-OK: cột bool tự tính độ rộng thì ô lọc «Tất cả» thiếu ~6px (ui-snap 20261210-1135, chữ bị cắt) — đặt 120px cho vừa ô lọc.
+    col('isOta', { width: '120px', cell: cellBool(), find: findBool() }),   // độ rộng do lõi tính (UL27)   // DEVIATION D7 (screens.yaml): icon ✓ / ✗ như GuestClass, không pill chữ «OTA»
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
-  /** Id khách sạn CỦA VAI TRÒ (phần tử `isCurrent` của SearchHotels); null khi chưa nạp / lỗi ⇒ đang xem khách sạn khác thì `readOnly` = true (fail-closed). */
+  /** Id khách sạn CỦA VAI TRÒ (phần tử `isCurrent` của SearchHotels) — hộp Thêm / Sửa gửi kèm để máy chủ đối chiếu; null khi chưa nạp / lỗi. */
   currentHotelId: number | null = null;
-
-  /** Phần `data` của SearchHotels lần gần nhất (nhãn tên khách sạn của dải chỉ đọc khi lưới chưa có dòng nào). */
-  private hotelOptions: unknown = null;
 
   /** Đang hỏi lại khách sạn của vai trò sau khi ngữ cảnh đổi ⇒ khoá ghi tới khi có câu trả lời (A-140 C7, lessons #25). */
   private checkingRoleHotel = false;
@@ -78,11 +72,8 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
   /** Lượt gọi SearchHotels đang bay — huỷ khi có lượt mới để câu trả lời cũ không đè câu mới. */
   private hotelsSub?: Subscription;
 
-  /** Khách sạn ĐÃ HỎI ở lượt gọi lưới đang bay (ghi lúc gửi). */
-  private requestedHotelId: number | null = null;
-
-  /** Khách sạn của các DÒNG ĐANG HIỆN (chốt khi lượt tải thành công); undefined = chưa có lượt nào ⇒ chỉ đọc (A-140 C7 — `readOnly` theo LƯỢT TẢI, không theo ô lọc). */
-  private loadedHotelId: LoadedHotel = undefined;
+  /** Đã tải xong ít nhất một lượt lưới cho khách sạn hiện tại; chưa ⇒ chỉ đọc. */
+  private gridLoaded = false;
 
   /**
    * FAIL-CLOSED quyền (RD-75): `hasRole(undefined)` của lõi trả TRUE, nên quyền spec khai mà DB chưa có RoleAction phải nhận khoá giả — nếu không nút hiện cho MỌI người rồi bấm ra 403.
@@ -106,7 +97,7 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -119,10 +110,9 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
       next: (res) => {
         const mutation = this.responseAdapter.mutation(res);
         const payload = mutation.ok ? this.responseAdapter.payload<unknown>(res) : null;
-        this.hotelOptions = payload;
         this.applyRoleHotel(currentHotelIdOf(payload), recheck);
       },
-      error: () => { this.hotelOptions = null; this.applyRoleHotel(null, recheck); },
+      error: () => this.applyRoleHotel(null, recheck),
     });
   }
 
@@ -133,7 +123,7 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
     this.knownRoleHotelId = hotelId;
     this.checkingRoleHotel = false;
     if (reload) {
-      this.loadedHotelId = undefined;
+      this.gridLoaded = false;
       this.search();
     }
     this.cdr.markForCheck();
@@ -148,43 +138,24 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
     this.loadHotels(true);
   }
 
-  /**
-   * Lượt gọi lưới của lớp nền: nhớ khách sạn đang hỏi (đúng lúc gửi) để chốt khi dữ liệu về. Máy chủ từ chối mà vẫn trả HTTP 200 + `status: false` (vd đọc chéo quá trần
-   * `MaxCrossHotelRows` — «hãy lọc hẹp hơn», khách sạn không hợp lệ) ⇒ BÁO câu của máy chủ (hàm thuần `listFailureMessage`), không để lưới rỗng im lặng (review A-140).
-   */
+  /** Máy chủ từ chối lượt tải mà vẫn trả HTTP 200 + `status: false` ⇒ BÁO câu của máy chủ (hàm thuần `listFailureMessage`), không để lưới rỗng im lặng (review A-140). */
   override searchPageApi(): Observable<any> {
-    this.requestedHotelId = this.filterHotelId;
     return super.searchPageApi().pipe(tap((res) => {
       const message = listFailureMessage(this.responseAdapter.mutation(res));
       if (message) this.gSnack.warn({ title: message });
     }));
   }
 
-  /** Sau mỗi lượt tải lưới thành công (kể cả sau khi ghi / nhập / hàng loạt): chốt khách sạn của các dòng đang hiện. */
+  /** Sau mỗi lượt tải lưới thành công (kể cả sau khi ghi / nhập / hàng loạt): mở lại đường ghi. */
   override afterLoadData(): void {
-    this.loadedHotelId = this.requestedHotelId;
+    this.gridLoaded = true;
   }
 
-  // ── CHẾ ĐỘ CHỈ ĐỌC (R-03-01-2; A-140 C7 — theo LƯỢT TẢI, lessons #14) ──────────
+  // ── KHOÁ GHI KHI CHƯA CHẮC KHÁCH SẠN ─────────────────────────────────────────
 
-  /** Khách sạn đang CHỌN ở ô lọc (`params['hotelId']`, có thể chưa bấm tìm); null = không chọn (= khách sạn của vai trò). */
-  get filterHotelId(): number | null {
-    return hotelIdFromFilter(this.params[PARTNER_GROUP_HOTEL_PARAM]);
-  }
-
-  /** Khách sạn của các dòng đang hiện (lượt tải gần nhất); null = khách sạn của vai trò hoặc chưa tải. Cũng là `hotelId` đối chiếu của lệnh ghi (A-88). */
-  get viewedHotelId(): number | null {
-    return this.loadedHotelId ?? null;
-  }
-
-  /** TRUE khi các dòng đang hiện thuộc khách sạn KHÁC khách sạn của vai trò ⇒ hiện dải «Đang xem khách sạn <tên> (chỉ đọc)». */
-  get viewingOtherHotel(): boolean {
-    return isOtherHotelOnScreen(this.loadedHotelId, this.currentHotelId);
-  }
-
-  /** Lý do đang khoá (null = ghi được) — nguồn duy nhất của `readOnly` và câu nhắc ở tooltip (hàm thuần `readOnlyReasonOf`, FAIL-CLOSED). */
+  /** Lý do đang khoá (null = ghi được) — nguồn duy nhất của `readOnly` và câu nhắc ở tooltip. */
   get readOnlyReason(): ReadOnlyReason | null {
-    return readOnlyReasonOf(this.checkingRoleHotel, this.loadedHotelId, this.filterHotelId, this.currentHotelId);
+    return readOnlyReasonOf(this.checkingRoleHotel, this.gridLoaded);
   }
 
   /** TRUE ⇒ khoá Thêm mới · Sửa · hàng loạt · Nhập Excel (Xuất theo bộ lọc vẫn dùng được — UI-03-01-7). */
@@ -192,11 +163,11 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
     return this.readOnlyReason !== null;
   }
 
-  /** Tên khách sạn đang xem cho dải «Đang xem khách sạn <tên> (chỉ đọc)»: ưu tiên `hotelName` của dòng đầu trang (cùng một khách sạn), rồi danh sách SearchHotels, cuối cùng «#Id». */
-  get viewedHotelName(): string {
-    const id = this.viewedHotelId;
-    const fromRows = this.listData?.find((x: PartnerGroupDTO) => x.hotelId === id)?.hotelName;
-    return fromRows || hotelNameOf(this.hotelOptions, id) || (id !== null ? `#${id}` : '');
+  /** Lớp nền đọc mọi tham số trên địa chỉ và giữ nguyên cột đã lưu mà mã không còn khai ⇒ bỏ `hotelId` của liên kết cũ và cột Khách sạn cũ. */
+  override initSettings() {
+    super.initSettings();
+    delete (this.params as unknown as Record<string, unknown>)[PARTNER_GROUP_HOTEL_PARAM];
+    this.columnConfigs = this.columnConfigs.filter((c) => c.key !== 'hotelName');
   }
 
   /**
@@ -207,7 +178,7 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
   // Nút trang theo screens.yaml: Thêm mới (form-dialog) · Xuất Excel (POST /Export, quyền Export, gửi bộ lọc đang áp — base R47; dùng được cả ở chế độ chỉ đọc) · Nhập Excel (hộp GImportDialog của lõi, quyền Edit) · Lịch sử (lõi).
-  // Chế độ chỉ đọc: Thêm mới + Nhập Excel `disabled` (hiện nhưng không bấm được) kèm tooltip lý do.
+  // Đang khoá: Thêm mới + Nhập Excel `disabled` (hiện nhưng không bấm được) kèm tooltip lý do.
   get pageActions() {
     const readOnly = this.readOnly;
     const why = readOnly ? this.translate.instant(readOnlyHintKey(this.readOnlyReason)) : undefined;
@@ -222,16 +193,16 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
   }
 
   // Nút dòng: Sửa (bấm đúp dòng cũng mở) + Lịch sử. KHÔNG deleteRow (batch_gate: bulkActions có delete ⇒ bỏ rowActions.delete; xoá một bản ghi ở footer hộp Sửa sau bước đếm tham chiếu G3).
-  // Chế độ chỉ đọc: ẩn nút Sửa (`show`) — dải đầu lưới nói rõ lý do; Lịch sử vẫn xem được.
+  // Đang khoá: ẩn nút Sửa (`show`); lý do ở tooltip nút đầu trang; Lịch sử vẫn xem được.
   get rowActions() {
     return [
       { ...editRow((el: PartnerGroupDTO) => this.openEditDialogLocal(el), this.roleKey.Edit), show: () => !this.readOnly },
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 
   // Menu "Hành động (N)" (screens.yaml bulkActions: [export, custom, delete]): quyền theo hành động đơn (Xuất = Export · Đặt Sử dụng / Ngừng sử dụng = Edit · Xoá = Delete); mục phá huỷ đặt CUỐI.
-  // Nhãn đọc từ i18n của module (lõi chỉ gắn nhãn cố định «Xóa» / «Xuất đã chọn»). Chế độ chỉ đọc: MỌI mục `disabled` (kể cả «Xuất đã chọn» — máy chủ chỉ xuất dòng của khách sạn của vai trò).
+  // Nhãn đọc từ i18n của module (lõi chỉ gắn nhãn cố định «Xóa» / «Xuất đã chọn»). Đang khoá: MỌI mục `disabled`.
   get bulkActions() {
     const disabled = this.readOnly;
     return [
@@ -253,7 +224,7 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
    */
   openEditDialogLocal(data: PartnerGroupDTO | null) {
     if (this.readOnly) return;
-    super.openEditDialog(PartnerGroupEditComponent, data, 'dialog-md', undefined, { writeHotelId: writeHotelIdOf(this.viewedHotelId, this.currentHotelId) });   // khách sạn của vai trò ĐÃ BIẾT lúc mở (khác null) ⇒ máy chủ 403 khi vai trò đổi giữa chừng (A-145)
+    super.openEditDialog(PartnerGroupEditComponent, data, 'dialog-md', undefined, { writeHotelId: this.currentHotelId });   // khách sạn của vai trò ĐÃ BIẾT lúc mở (khác null) ⇒ máy chủ 403 khi vai trò đổi giữa chừng (A-145)
   }
 
   // ── HÀNG LOẠT (R-03-01-10, 12, 13) ──────────────────────────────────────────
