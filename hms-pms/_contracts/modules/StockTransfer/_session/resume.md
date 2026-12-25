@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-15 (VIBE) · `fp` = `8265c5d67162c246`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `4b0137161e92f077`
 - Đã sinh (2026-11-28, gen-module #40): spec 6 tệp · BE 22 tệp mới + sửa tệp nối chung · FE 12 tệp · test BE module + node (sau các vòng sửa review) · script SSO `sso-088` (chưa chạy)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
@@ -29,6 +29,7 @@
 - (2026-12-14) Đã review độc lập và sửa (decisions #29). KHÔNG làm «Chuyển và tiếp tục».
 - (2026-12-15) Đã xem hộp trên màn thật và kiểm khoá trên SQL Server cục bộ (25/25 test khoá). Còn nhỏ: chữ gợi ý ô lọc «Số phiếu» bị cắt ở cột 110px; câu thiếu quyền và đổi khách sạn chưa xem được trên màn.
 - Review còn để lại (nhỏ): nút vẫn sáng khi chỉ có lỗi cấp hộp (nợ lõi, backlog.md); `sentenceNumber` dựng Intl riêng; test nối dây còn soi chuỗi.
+- Review UX 2026-12-24 (dev chốt, cụm F): cột Sản phẩm một dòng; hộp Chuyển kho có «Lưu và thêm mới» giữ hai kho (decisions #30); nhãn «Chuyển và chuyển tiếp» chờ lõi (backlog).
 
 ## Không đụng
 

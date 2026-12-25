@@ -1,6 +1,6 @@
 <!-- stock-transfer.component.html — M1 «Danh sách phiếu chuyển kho» (list, chỉ đọc; ux/kinds/list.md). Không hàng chip, không chân hành động hàng loạt.
      Ô lọc cột do LÕI vẽ theo `col.find` (ô ngày = ô khoảng của lõi, bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). Đầu màn: tiêu đề + biểu tượng của mục menu «Chuyển kho» (A-200: không còn hàng tab chung của module Kho).
-     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên + dòng phụ mã) · hai cột kho (kèm «(đã ngừng)») · Số lượng; cột khác vẽ <g-cell>. -->
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (MỘT dòng: tên đậm + mã nhạt, cắt «…», `title` đủ chữ — như lưới Tồn kho; dev chốt review UX 2026-12-24 S9) · hai cột kho (kèm «(đã ngừng)») · Số lượng; cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="stock-transfer.emptyFiltered" actionLabel="stock-transfer.emptyClear" (action)="setDefaultFind()" />
@@ -11,10 +11,7 @@
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
     @case ('productId') {
-      <div class="g-stack">
-        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
-        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
-      </div>
+      <span class="g-text--truncate" [attr.title]="productTitle(element)"><span class="g-text--strong">{{ element.productName || '—' }}</span><span class="g-text--xs g-text--muted g-ml-2">{{ element.productCode }}</span></span>
     }
     @case ('fromWarehouseId') {
       <span [attr.title]="warehouseText(element.fromWarehouseName, element.fromWarehouseActive)">{{ warehouseText(element.fromWarehouseName, element.fromWarehouseActive) || '—' }}</span>

@@ -16,3 +16,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 - [x] Hộp xem phiếu hiện «Export» / «Import» trong bản tiếng Việt (`stock-transfer.movementExport` / `movementImport`) · FIX · FE. — đã sửa (i18n `movementExport` / `movementImport` = «Xuất kho» / «Nhập kho»).
 - [x] (2026-12-14, phiên rà tồn kho) Cột «Số lượng» của danh sách phiếu chuyển canh phải (`stock-transfer.component.ts`, một thuộc tính) · FIX · FE · A-192; ghi ở Stock history 2026-12-14.
+- [ ] (review UX 2026-12-24) Nhãn nút phụ của `g-dialog-footer` là «Lưu và thêm mới» cố định (header có Input `saveNewLabel`, footer chưa có) — dev muốn «Chuyển và chuyển tiếp» · LÕI · FE — đề xuất thêm Input `saveNewLabel` cho footer.
+- [ ] (review UX 2026-12-24, KHÔNG làm — app cố định tiếng Việt) Nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ · VIBE · FE.

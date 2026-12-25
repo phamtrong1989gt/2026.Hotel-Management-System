@@ -101,6 +101,8 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
 
   /** Mã ý định + các lần chờ của người dùng ở khách sạn đang mở (R-12-07-19). */
   private readonly intent: RequestIntent;
+  /** Hai kho của lần gửi gần nhất — «Lưu và thêm mới» giữ lại để chuyển tiếp (D5a); null = chưa gửi lần nào. */
+  private lastWarehouses: { from: unknown; to: unknown } | null = null;
   private contextSubscription?: Subscription;
   private stockSubscription?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
@@ -354,6 +356,27 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
     return { label: name, isTranslate: false, value: this.translate.instant('stock-transfer.stockLine', { current: format(current), after: format(stockAfter(current, quantity, sign)) }) };
   }
 
+  /**
+   * Sau «Lưu và thêm mới» (footer lõi đã đưa form về giá trị lúc mở): GIỮ Kho nguồn · Kho đích vừa dùng, XOÁ Sản phẩm (kể cả sản phẩm điền sẵn từ Tồn kho) · Số lượng · Ghi chú,
+   * bỏ ghi chú đầu thân, đặt lại ngày ghi sổ = ngày hệ thống và đọc lại tồn (chưa chọn sản phẩm ⇒ xoá dải tồn). Mã ý định đã khép sau Thành công nên phiếu kế tiếp mang mã mới (R-12-07-19).
+   * Không để lại ô nào ở trạng thái đã chạm: footer đã `form.reset`, ở đây chỉ `setValue` không phát sự kiện.
+   */
+  afterResetForNext(): void {
+    this.topNote = null;
+    const keep = this.lastWarehouses;
+    const options = { emitEvent: false };
+    this.form.get('productId')?.setValue(null, options);
+    this.form.get('quantity')?.setValue(null, options);
+    this.form.get('note')?.setValue(null, options);
+    if (keep) {
+      this.form.get('fromWarehouseId')?.setValue(keep.from, options);
+      this.form.get('toWarehouseId')?.setValue(keep.to, options);
+    }
+    this.form.get('expectedDate')?.setValue(dateOnlyToDate(this.systemDate), options);
+    this.revalidate('toWarehouseId');
+    this.loadStock();
+  }
+
   /** «Dùng ngày mới» (ERR-DAY): đọc lại ngày hệ thống và tồn; GIỮ mã ý định và mọi giá trị đã nhập. */
   useNewDate(): void {
     this.topNote = null;
@@ -373,6 +396,7 @@ export class StockTransferFormComponent extends BaseDialogModuleComponent<StockT
   private async send(): Promise<any> {
     this.topNote = null;
     const raw = this.form.getRawValue() as TransferFormValues;
+    this.lastWarehouses = { from: raw.fromWarehouseId, to: raw.toWarehouseId };
     const content = transferFingerprint(raw);
     if (this.intent.needsCheck(content)) {
       this.topNote = { tone: 'warn', text: this.translate.instant('stock-transfer.checkLedger'), useNewDate: false };

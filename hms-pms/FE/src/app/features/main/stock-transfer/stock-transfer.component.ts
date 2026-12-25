@@ -18,7 +18,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { STOCK_TRANSFER_DECIMALS, STOCK_TRANSFER_PAGE_SIZE, STOCK_TRANSFER_ROLE_ACTIONS, StockTransferDTO, StockTransferFilterOptionDTO } from './stock-transfer.model';
 import { StockTransferService } from './stock-transfer.service';
-import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, filterOptionsOf, formContextOf, warehouseLabel, warehouseOptions } from './stock-transfer.util';
+import { WarehouseOption, dateRangeInvalid, failClosedRoleKeys, filterOptionsOf, formContextOf, productTitle, warehouseLabel, warehouseOptions } from './stock-transfer.util';
 import { StockTransferFormComponent } from './form/stock-transfer-form.component';
 import { StockTransferEntry } from './form/stock-transfer-entry';
 import { StockTransferDetailComponent } from './detail/stock-transfer-detail.component';
@@ -164,6 +164,11 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
   /** Tên kho ở ô lưới (kho đã ngừng kèm «(đã ngừng)» — R-12-07-27). */
   warehouseText(name: string, active: boolean): string {
     return warehouseLabel(name, active, this.stoppedSuffix);
+  }
+
+  /** Chữ đầy đủ «Tên · Mã» của ô Sản phẩm (thuộc tính `title` khi tên bị cắt «…» — dev chốt review UX 2026-12-24 S9). */
+  productTitle(row: StockTransferDTO): string {
+    return productTitle(row.productName, row.productCode);
   }
 
   /** Số lượng kiểu Việt Nam, tối đa 3 chữ số thập phân. */

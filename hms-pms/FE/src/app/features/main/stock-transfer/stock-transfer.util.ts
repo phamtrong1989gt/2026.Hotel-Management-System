@@ -90,6 +90,11 @@ export interface WarehouseOption {
   name: string;
 }
 
+/** «Tên · Mã» của một sản phẩm — chữ đủ cho `title` của ô lưới một dòng (S9, dev chốt review UX 2026-12-24). */
+export function productTitle(name: string | null | undefined, code: string | null | undefined): string {
+  return [name, code].map((x) => (x ?? '').trim()).filter((x) => x !== '').join(' · ');
+}
+
 /** Tên kho kèm hậu tố «(đã ngừng)» khi đã Ngừng sử dụng (R-12-07-5, -27). */
 export function warehouseLabel(name: string | null | undefined, active: boolean | null | undefined, stoppedSuffix: string): string {
   const base = (name ?? '').trim();

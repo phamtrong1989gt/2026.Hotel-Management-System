@@ -1,5 +1,5 @@
 <!-- form/stock-transfer-form.component.html — M2 «Hộp Chuyển kho» (form-dialog create, dialog-lg; UI/UX đợt 4, dev duyệt 2026-12-09: «Hàng chuyển» = Sản phẩm · Số lượng | Kho nguồn | Kho đích + tồn hai kho; «Tuỳ chọn khác» = Ghi chú; thứ tự Tab theo cách gõ). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
-     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống · chưa đủ hai kho · dòng «Ngày ghi sổ». Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ, `[jumpToInvalid]` (nút luôn bấm được; thiếu ô ⇒ hiện lỗi + nhảy tới ô lỗi đầu); không Xoá, không «Lưu và thêm mới» (UI-12-07-4). -->
+     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống · chưa đủ hai kho · dòng «Ngày ghi sổ». Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ, `[jumpToInvalid]` (nút luôn bấm được; thiếu ô ⇒ hiện lỗi + nhảy tới ô lỗi đầu); không Xoá. «Lưu và thêm mới» của lõi BẬT (dev chốt review UX 2026-12-24 D5a, thay UI-12-07-4): sau khi chuyển xong GIỮ Kho nguồn · Kho đích, xoá Sản phẩm · Số lượng · Ghi chú (`afterResetForNext`); một phiếu vẫn một sản phẩm. -->
 <g-dialog-header [data]="data" [title]="'stock-transfer.modal-create' | translate" icon="swap_horiz" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -69,4 +69,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-transfer.transfer' | translate" saveIcon="swap_horiz" [hideSaveNew]="true" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'stock-transfer.transfer' | translate" saveIcon="swap_horiz" [jumpToInvalid]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />

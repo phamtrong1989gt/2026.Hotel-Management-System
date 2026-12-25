@@ -55,7 +55,7 @@
     "saveFailed": "Không chuyển kho được, vui lòng thử lại",
     "empty": "Chưa có phiếu chuyển kho nào.",
     "emptyFiltered": "Không có phiếu chuyển kho nào khớp bộ lọc.",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phiếu chuyển kho",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."

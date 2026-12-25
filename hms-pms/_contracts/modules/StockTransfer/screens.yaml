@@ -18,7 +18,7 @@ feDomain:
 screens:
   # ─── M1: Danh sách phiếu chuyển kho (chỉ đọc) ───
   # Tiêu đề trang «Chuyển kho»; nút trang: «Chuyển kho» (chính, quyền Create — mở M2) + trợ giúp. KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG chip trạng thái, KHÔNG ô chọn dòng (UI-12-07-8).
-  # Cột hiện mặc định: STT · Số phiếu · Ngày · Sản phẩm (tên, dòng phụ mã) · Kho nguồn · Kho đích · Số lượng · Người tạo; ẩn mặc định: Ghi chú · Thời điểm tạo. Kho đã ngừng kèm «(đã ngừng)».
+  # Cột hiện mặc định: STT · Số phiếu · Ngày · Sản phẩm (MỘT dòng: tên đậm + mã nhạt, cắt «…», `title` đủ chữ — dev chốt review UX 2026-12-24, như lưới Tồn kho) · Kho nguồn · Kho đích · Số lượng · Người tạo; ẩn mặc định: Ghi chú · Thời điểm tạo. Kho đã ngừng kèm «(đã ngừng)».
   # Hàng tìm (ô lọc do lõi vẽ, dùng cả ở «Bộ lọc nâng cao»): Số phiếu · Ngày (khoảng từ–đến) · Sản phẩm · Người tạo (chọn một, danh sách NẠP SẴN từ GetFilterOptions) · Kho nguồn · Kho đích (chọn nhiều, từ GetFormContext). Từ > Đến ⇒ không gọi. Cột tác vụ: chỉ «Xem» (bấm đúp cũng mở M3).
   - name: StockTransferList
     type: list
@@ -45,6 +45,7 @@ screens:
   # Dev duyệt 2026-12-09 (UI/UX đợt 4): dòng chữ «Ngày ghi sổ [dd/MM/yyyy] (ngày hệ thống)» ở đầu thân thay ô Ngày khoá cứng (expectedDate vẫn nằm trong form để gửi lệnh, không có ô); nút chính [jumpToInvalid].
   # Nhóm «Hàng chuyển»: Sản phẩm* (select-api, cả hàng) · MỘT hàng 3 cột: Số lượng* (số 3 chữ số lẻ, hậu tố đơn vị) | Kho nguồn* (đang Sử dụng + đã ngừng kèm «(đã ngừng)», điền sẵn Kho chính) | Kho đích* (chỉ đang Sử dụng) · dải tồn hai kho chỉ đọc (hiện tại → sau chuyển).
   # Nhóm «Tuỳ chọn khác»: Ghi chú (textarea 2 dòng, ≤ 500).
+  # Chân hộp (dev chốt review UX 2026-12-24, D5a): «Chuyển kho» (chính) · «Lưu và thêm mới» (nhãn cố định của lõi) · «Đóng». «Lưu và thêm mới»: chuyển xong GIỮ Kho nguồn · Kho đích, XOÁ Sản phẩm · Số lượng · Ghi chú (kể cả sản phẩm điền sẵn từ Tồn kho), `RequestId` mới; vẫn MỘT sản phẩm mỗi phiếu (OQ-M12-029).
   # Mở từ dòng Tồn kho: sản phẩm điền sẵn (hiện đúng nhãn), Kho nguồn = kho của dòng khi đang xem theo từng kho (đè Kho chính). Chỉ có MỘT kho đích hợp lệ ⇒ điền sẵn Kho đích (cả khi đổi Kho nguồn), không đè lựa chọn hợp lệ.
   # Quyền nút «Chuyển kho» = StockTransfer/Create kể cả khi mở từ màn Stock. Đổi sản phẩm / kho: tồn cũ giữ lại (mờ) tới khi số mới về, chỉ để hiển thị.
   # Cảnh báo / lỗi đầu thân (g-note): chưa có ngày hệ thống · chưa đủ hai kho (nút chính khoá) · ERR-STATE (giữ số lượng, cập nhật tồn, sinh RequestId mới) · ERR-DUP không chắc là lần đang làm (cảnh báo, giữ hộp) · ERR-DAY (kèm nút «Dùng ngày mới», giữ RequestId) · ERR-BUSY · ERR-INPUT · lỗi ghi · gửi mà không nhận được kết quả (mất kết nối, lệnh ném lỗi): câu cảnh báo «bấm lần nữa, phiếu không bị ghi trùng», giữ hộp và RequestId. Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ; không Xoá, không «Lưu và thêm mới».

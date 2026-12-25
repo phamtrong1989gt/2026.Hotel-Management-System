@@ -198,7 +198,7 @@ test('M2: ô số 3 chữ số lẻ, cho số âm đi vào để báo đúng câ
   assert.match(form, /imports: \[SharedModule, CtSelectForApiComponent\]/);
   assert.match(formHtml, /\[dataSource\]="productApiUrl"[\s\S]*?\[errorText\]="productError"/);
   assert.match(formHtml, /\[roleEdit\]="data\.roleKey\.Create"/);
-  assert.match(formHtml, /\[hideSaveNew\]="true"/);
+  assert.doesNotMatch(formHtml, /hideSaveNew/);   // D5a (dev chốt review UX 2026-12-24): «Lưu và thêm mới» của lõi BẬT — xem test «D5a» bên dưới
   assert.match(formHtml, /\[jumpToInvalid\]="true"/);   // đợt 4: nút Chuyển kho luôn bấm được, thiếu ô ⇒ nhảy tới ô lỗi
   assert.doesNotMatch(formHtml, /deleteApi/);
   assert.match(formHtml, /controlOptions\.toWarehouseId" \[dataSource\]="targetOptions"/);
@@ -265,4 +265,62 @@ test('i18n vi: câu lỗi KHỚP nguyên văn câu của máy chủ (StockTransf
   for (const [key, name] of Object.entries(pairs)) assert.equal(err[key], server(name), key);
   assert.equal(vi['stock-transfer'].noSystemDate, server('MsgNoSystemDate'));
   assert.equal(err.insufficient, 'Kho nguồn chỉ còn {{stock}} {{unit}}; không chuyển được {{quantity}}.');
+});
+
+// ───────────── Review UX độc lập 2026-12-24 (dev chốt): S9 cột Sản phẩm một dòng · D5a «Lưu và thêm mới» giữ hai kho ─────────────
+// Đột biến đã thử 2026-12-24 trên bản sao (STOCK_TRANSFER_WIRING_DIR, đối chứng xanh): thêm lại hideSaveNew · bỏ giữ Kho nguồn · bỏ xoá Sản phẩm · bỏ xoá Ghi chú · bỏ nhớ hai kho khi gửi · bỏ đọc lại tồn · g-stack hai dòng · title chỉ tên ⇒ mỗi đột biến làm ĐỎ đúng ca của nó.
+
+test('S9: cột Sản phẩm của lưới MỘT dòng — tên đậm + mã nhạt, cắt «…», title đủ chữ (như lưới Tồn kho); không còn g-stack hai dòng', () => {
+  const cell = listHtml.match(/@case \('productId'\) \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+  assert.match(cell, /<span class="g-text--truncate" \[attr\.title\]="productTitle\(element\)">/);
+  assert.match(cell, /g-text--strong">\{\{ element\.productName \|\| '—' \}\}/);
+  assert.match(cell, /g-text--xs g-text--muted g-ml-2">\{\{ element\.productCode \}\}/);
+  assert.doesNotMatch(cell, /g-stack/);
+  assert.match(list, /productTitle\(row: StockTransferDTO\): string \{\s*return productTitle\(row\.productName, row\.productCode\);/);
+});
+
+test('D5a: «Lưu và thêm mới» của lõi bật; sau lưu GIỮ Kho nguồn · Kho đích, XOÁ Sản phẩm · Số lượng · Ghi chú (hộp một sản phẩm, không phiếu nhiều dòng)', () => {
+  assert.doesNotMatch(formHtml, /hideSaveNew/);
+  assert.match(formHtml, /<g-dialog-footer [^>]*\[jumpToInvalid\]="true"/);
+  // hai kho của lần gửi được nhớ NGAY khi gửi (trước await) — footer đã form.reset về giá trị lúc mở nên chỉ còn nhớ ở đây
+  assert.match(form, /private lastWarehouses: \{ from: unknown; to: unknown \} \| null = null;/);
+  assert.match(form, /this\.lastWarehouses = \{ from: raw\.fromWarehouseId, to: raw\.toWarehouseId \};\s*const content = transferFingerprint\(raw\);/);
+});
+
+test('D5a (hành vi): afterResetForNext giữ hai kho, xoá sản phẩm (kể cả điền sẵn) · số lượng · ghi chú, bỏ ghi chú đầu thân, đọc lại tồn', () => {
+  const body = form.match(/\n  afterResetForNext\(\): void \{([\s\S]*?)\n  \}\n/)?.[1];
+  assert.ok(body, 'không thấy afterResetForNext()');
+  const run = (lastWarehouses, resetValues) => {
+    const values = { ...resetValues };
+    const control = (name) => ({ setValue: (v) => { values[name] = v; } });
+    const calls = [];
+    const self = {
+      topNote: { tone: 'warn', text: 'cũ', useNewDate: false }, lastWarehouses, systemDate: '2026-12-24',
+      form: { get: (name) => control(name) },
+      revalidate: (name) => calls.push(`revalidate:${name}`), loadStock: () => calls.push('loadStock'),
+    };
+    new Function('dateOnlyToDate', `return function () {${body}\n}`)((s) => `date:${s}`).call(self);
+    return { self, values, calls };
+  };
+  // footer đã form.reset về giá trị lúc mở: sản phẩm điền sẵn từ Tồn kho quay lại, hai kho trống
+  const reset = { productId: 7, quantity: null, note: null, fromWarehouseId: null, toWarehouseId: null, expectedDate: null };
+  const kept = run({ from: 1, to: 2 }, { ...reset, quantity: 5, note: 'x' });
+  assert.equal(kept.values.fromWarehouseId, 1);
+  assert.equal(kept.values.toWarehouseId, 2);
+  assert.equal(kept.values.productId, null);
+  assert.equal(kept.values.quantity, null);
+  assert.equal(kept.values.note, null);
+  assert.equal(kept.values.expectedDate, 'date:2026-12-24');
+  assert.equal(kept.self.topNote, null);
+  assert.deepEqual(kept.calls, ['revalidate:toWarehouseId', 'loadStock']);
+  // chưa gửi lần nào (không có hai kho nhớ): không đè giá trị footer vừa đặt
+  const fresh = run(null, { ...reset, fromWarehouseId: 9, toWarehouseId: 8 });
+  assert.equal(fresh.values.fromWarehouseId, 9);
+  assert.equal(fresh.values.toWarehouseId, 8);
+  assert.equal(fresh.values.productId, null);
+});
+
+test('D5a: nhãn nút phụ do lõi cố định «Lưu và thêm mới» (không đổi được) — hộp KHÔNG tự đặt nhãn khác; ghi chú đầu thân không mất nghĩa', () => {
+  assert.doesNotMatch(formHtml, /saveNewLabel|saveAndNewLabel/);
+  assert.equal(JSON.stringify(vi).includes('Chuyển và chuyển tiếp'), false);
 });
