@@ -80,7 +80,7 @@ public sealed class FolioTransactionView : IFolioTransactionView
 
     private static FolioLedgerRow ToLedgerRow(Transaction x)
         => new(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.ServiceName, x.PaymentRef, x.Quantity, x.Price,
-            x.TotalDiscount, x.TotalService + x.TotalTax, x.Total, x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note);
+            x.TotalDiscount, x.TotalService + x.TotalTax, x.Total, x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note, x.TaxRate, x.ServiceRate);
 
     /// <inheritdoc />
     /// <remarks>[Rule] R-08-01-13: đã thu ròng = −Σ Total <c>Nature</c> 1; tiền phòng = Σ Total <c>Nature</c> 0 mã gán ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT (cặp huỷ trang 100 tự triệt tiêu). [Side-effect] Một lần đọc.</remarks>

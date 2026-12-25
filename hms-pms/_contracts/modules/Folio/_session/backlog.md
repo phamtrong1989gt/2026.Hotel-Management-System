@@ -99,10 +99,10 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 ## Bảng giao dịch: chân «Tiền DV» + cột phần trăm (dev 2026-12-25, decisions #93)
 
 - [x] (2026-12-25) Chân bảng giao dịch của Màn Folio = «Tiền DV (n dòng)», chỉ cộng dòng dịch vụ; cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm, dòng thanh toán hiện dấu trống «—» · VIBE · FE
-- [ ] (2026-12-25, chờ dev) Nhãn cột là «Phí» (chú thích đầu cột «Phí phục vụ (%)»), không phải «Phí DV» như dev gõ: đủ chữ làm bảng tràn 16 px ở 1366 và dễ lẫn với «Tiền DV» ở chân bảng. Dev muốn đúng chữ «Phí DV» thì bớt bề rộng tối thiểu cột Dịch vụ ở 1366 (132 → 116 px).
+- [x] (2026-12-25) Nhãn cột «Phí» (chú thích đầu cột «Phí phục vụ (%)») thay cho «Phí DV» — dev xác nhận cùng ngày: «giữ nhãn «Phí»».
 - [ ] (2026-12-25) Bản mẫu `features/sample/folio-adjust-preview` còn cột «Thuế & phí» và chân «Cộng n dòng» — vì thế ba khoá `folio.col.taxFee`, `folio.col.taxFeeTip`, `folio.table.footer` còn giữ. Đồng bộ hoặc xoá bản mẫu khi dev bảo; xoá bản mẫu thì dọn ba khoá.
 - [ ] (2026-12-25, cần LÕI nếu dev muốn) Chân bảng BA dòng «Tiền DV · Tiền thanh toán · Còn nợ»: `g-simple-table` chỉ vẽ một dòng chân (`footer` là một đối tượng) ⇒ phiếu `_bmad/_pending` cho lõi. Dev đã chọn bản một dòng.
-- [ ] (2026-12-25, module KHÁC — Reservation, chưa đụng) Tab «Giao dịch» của chi tiết đơn đặt phòng (`reservation-transactions-tab`) còn cột số tiền «Thuế & phí» và chân bảng riêng — dev có muốn cùng kiểu với Màn Folio không?
+- [x] (2026-12-25, Reservation #170) Tab «Giao dịch» của chi tiết đơn đặt phòng đã đổi cùng kiểu (dev: «sửa luôn tab Giao dịch của đơn đặt phòng»); Folio cấp thêm `TaxRate`, `ServiceRate` ở dòng sổ VW-05 (#94).
 - [ ] (2026-12-25, lệch có từ trước) Dòng thanh toán vẫn hiện SL 1 · Đơn giá âm · Giảm giá 0; R-08-01-12 ghi giao dịch Payment để trống Số lượng, Giá, Chiết khấu — dev chưa yêu cầu đổi.
 - [ ] (2026-12-25, có từ trước) Màn DANH SÁCH Folio: lưới chính cuộn ngang ở 1920 (1699 / 1628 px) — ui-snap báo từ lượt 2026-12-12 «46-folio-sau»; lượt này không đụng danh sách. Cần một lượt riêng bớt / thu hẹp cột.
 - [ ] (2026-12-25, review độc lập F2, chờ dev) Chân bảng cộng các dòng ĐANG HIỆN: bảng phân trang 50 dòng và có ô lọc, nên «Tiền DV (n dòng)» có thể bị đọc là tiền dịch vụ của cả bill khi bill nhiều hơn một trang hoặc đang lọc. Có cần nhãn riêng «Tiền DV của trang này (n dòng)» lúc đó không? Hiện giữ một nhãn.

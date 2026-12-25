@@ -18,6 +18,8 @@ namespace App.Modules.PMS.Application;
 /// <param name="CreatedDate">Giờ ghi.</param>
 /// <param name="CreatedUser">Người ghi.</param>
 /// <param name="Note">Ghi chú.</param>
+/// <param name="TaxRate">Thuế suất (%) đã chép lúc ghi (0 với thanh toán) — tab «Giao dịch» của đơn chỉ ghi phần trăm (dev 2026-12-25).</param>
+/// <param name="ServiceRate">Tỷ lệ phí phục vụ (%) đã chép lúc ghi (0 với thanh toán).</param>
 public sealed record FolioLedgerRow(
     int Id,
     int? FolioReservationRoomId,
@@ -35,4 +37,6 @@ public sealed record FolioLedgerRow(
     DateTime DateSystem,
     DateTime CreatedDate,
     int CreatedUser,
-    string? Note);
+    string? Note,
+    decimal TaxRate,
+    decimal ServiceRate);

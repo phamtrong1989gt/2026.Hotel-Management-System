@@ -782,6 +782,8 @@ test('chân bảng «Tiền DV (n dòng)» chỉ cộng dòng DỊCH VỤ; ô «
   assert.equal(u.txRateText(rows[0], rows[0].serviceRate), '0%', 'tỷ lệ 0 hiện «0%», không phải dấu trống');
   assert.equal(u.txRateText(rows[1], rows[1].taxRate), null, 'dòng thanh toán ⇒ null (bảng hiện dấu trống «—»)');
   assert.equal(u.txRateText(rows[0], undefined), null);
+  // folioRate còn được tab «Giao dịch» của đơn đặt phòng dùng lại (Reservation #170): thiếu số ⇒ «—», không «NaN%» / «undefined%»
+  assert.deepEqual([u.folioRate(8), u.folioRate(8.5), u.folioRate(0), u.folioRate(undefined), u.folioRate(null), u.folioRate(Number.NaN)], ['8%', '8,5%', '0%', '—', '—', '—']);
   // cặp huỷ (giao dịch gốc + giao dịch đảo dấu, cùng là dòng dịch vụ): đếm cả hai, tổng ròng 0
   assert.deepEqual(u.txServiceFooter([tx({ id: 40, nature: 0, total: 130_000, totalDiscount: 0, page: 100, isCancelled: true }), tx({ id: 41, nature: 0, total: -130_000, totalDiscount: 0, page: 100, isCancelled: true })]), { count: 2, discount: 0, total: 0 });
 });

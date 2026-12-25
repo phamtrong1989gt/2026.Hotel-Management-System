@@ -18,14 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-25 (VIBE) · `fp` = `be4f703c64187e0d`
+- Lần kiểm cuối: 2026-12-25 (VIBE) · `fp` = `6012dbba3f840195`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- 2026-12-25 (dev xem ảnh Folio 503, decisions #93; chỉ FE, đã chụp màn thật, chưa commit): bảng giao dịch của Màn Folio — chân bảng «Tiền DV (n dòng)» chỉ cộng dòng dịch vụ; cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm. CHỜ DEV: nhãn «Phí» hay «Phí DV»; bản ba dòng chân bảng cần lõi; tab Giao dịch của đơn đặt phòng có đổi cùng kiểu không (xem cuối [backlog.md](backlog.md)).
+- 2026-12-25 (dev xem ảnh Folio 503, decisions #93, #94; đã chụp màn thật): bảng giao dịch của Màn Folio — chân bảng «Tiền DV (n dòng)» chỉ cộng dòng dịch vụ; cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm (dev đã xác nhận nhãn «Phí»). Dòng sổ VW-05 có thêm `TaxRate`, `ServiceRate` cho tab «Giao dịch» của đơn (Reservation #170, chưa commit). CHỜ DEV: bản ba dòng chân bảng cần lõi; nhãn khi bảng nhiều trang / đang lọc (xem cuối [backlog.md](backlog.md)).
 
 - 2026-12-24 (sau review độc lập, decisions #91; chỉ FE, chưa bấm thử trên màn thật, chưa commit): câu chặn huỷ «công nợ âm» giữ SỐ TIỀN (câu máy chủ) · câu riêng theo mã chỉ khi mọi khối cùng loại · hộp «In phiếu» tự dựng tên Folio · xác nhận Đền bù / Giảm giá theo D1a · «Tiền mặt (Tiền mặt)» ở Thanh toán các bill · F-08-07 UI-08-07-6 sửa theo mã. Còn lại: bản in PDF còn nhãn máy chủ (dev Q2 «để sau», backlog).
 

@@ -21,7 +21,7 @@ public sealed class ReservationMoneyHistoryTests : IDisposable
     };
 
     private static FolioLedgerRow Row(int id, int? folio, int? use, decimal total, byte nature = 0, byte? kind = null, int page = 1, string name = "Ăn sáng")
-        => new(id, folio, use, page, nature, kind, name, null, 1, total, 0, 0, total, D, D, ReservationRig.ActorId, null);
+        => new(id, folio, use, page, nature, kind, name, null, 1, total, 0, 0, total, D, D, ReservationRig.ActorId, null, 0, 0);
 
     private static List<ReservationMoneyOperation> Build(IEnumerable<Log> lines, params FolioLedgerRow[] rows) => ReservationMoneyHistory.Build(lines, rows.ToDictionary(x => x.Id));
 
