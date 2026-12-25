@@ -31,7 +31,7 @@ interface MoveRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Vòng 5: hai khối đến / đi chiếm HẾT thân thẻ và dàn đều theo chiều dọc (khe đều trên – giữa – dưới) ⇒ không còn khoảng trống ≈ 100px phía trên «Xem danh sách» khi thẻ «Tình trạng phòng» cạnh bên cao hơn.
   // Lõi chưa có tiện ích `justify-content: space-evenly` (chỉ `g-justify-between` / `center`) ⇒ một dòng token ở đây (mục 5b).
-  styles: [':host { display: contents; } .opsd-move { flex: 1 1 auto; justify-content: space-evenly; }'],
+  styleUrl: './ops-dash-movement.component.scss',
   template: `
     <ops-dash-card title="operations-report.tabs.arrival" icon="luggage" [subtitle]="subtitle()" [phase]="phase()" [empty]="isEmpty()" emptyIcon="luggage"
       emptyKey="operations-report.dashboard.movement.empty" [skeletonRows]="5" (retry)="retry.emit()">

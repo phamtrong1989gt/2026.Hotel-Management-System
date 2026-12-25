@@ -40,7 +40,7 @@ export type KpiId = DashDetailTarget | 'tomorrow';
 export type AttentionKey = 'tomorrow' | 'unassigned' | 'overdueStay' | 'urgentClean' | 'nightAudit' | 'shift' | 'hold' | 'roomCharge' | 'declaration' | 'stock' | 'complaint';
 
 /** Nơi nút «Đi tới» dẫn đến (màn đích thật, không cuộn trang). */
-export type AttentionGoto = 'roomPlan' | 'nightAudit' | 'shift' | 'hold' | 'roomCharge' | 'declaration' | 'stock' | 'complaint';
+export type AttentionGoto = 'roomPlan' | 'nightAudit' | 'shift' | 'hold' | 'roomCharge' | 'declaration' | 'stock' | 'complaint' | 'complaintHigh';
 
 // ── Gói B (GET OperationsReport/GetOverview) ──
 

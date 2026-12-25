@@ -22,7 +22,7 @@ export type OperationsReportFilterError =
 export type OperationsReportViewBlock = 'noRole' | 'loadingContext' | 'noContext' | 'noSystemDate' | 'filter' | 'running';
 
 /** Lý do khoá Xuất / In (khoá i18n `operations-report.block.<lý do>`). */
-export type OperationsReportOutputBlock = 'notViewed' | 'failed' | 'running';
+export type OperationsReportOutputBlock = 'notViewed' | 'failed' | 'running' | 'changed';
 
 /** Tông pill / dải của lõi. */
 export type OperationsReportTone = 'success' | 'warn' | 'error' | 'info' | 'muted';
@@ -31,8 +31,20 @@ const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 const MS_PER_DAY = 86_400_000;
 
 /**
- * Hàm làm gì: đưa giá trị ô ngày (Date của `ct-date`, chuỗi ISO của máy chủ) về `yyyy-MM-dd` theo NGÀY ĐỊA PHƯƠNG.
- * Tham số: `value` — Date | chuỗi | khác. Trả về: chuỗi ngày hoặc null (trống / không đọc được). Tác dụng phụ: không.
+ * Hàm làm gì: năm / tháng / ngày có phải MỘT NGÀY LỊCH THẬT không — loại 30/02, 31/04, 29/02 của năm không nhuận, tháng 0 / 13, ngày 0 (review 2026-12-24 R12-G a:
+ * `new Date(2026, 1, 30)` lặng lẽ thành 02/03 nên đoạn chỉ so dạng `\d{4}-\d{2}-\d{2}` cho lọt ngày không có thật).
+ * Tham số: `y` năm đủ 4 số · `m` tháng 1–12 · `d` ngày. Trả về: true nếu đúng ngày lịch. Tác dụng phụ: không.
+ */
+export function isCalendarDay(y: number, m: number, d: number): boolean {
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || y < 1 || m < 1 || m > 12 || d < 1) return false;
+  const t = new Date(0);
+  t.setUTCFullYear(y, m - 1, d);   // không dùng Date.UTC: năm 0–99 bị đổi thành 1900–1999
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+/**
+ * Hàm làm gì: đưa giá trị ô ngày (Date của `ct-date`, chuỗi ISO của máy chủ / URL) về `yyyy-MM-dd` theo NGÀY ĐỊA PHƯƠNG. Chuỗi đúng dạng nhưng KHÔNG phải ngày lịch thật (`2026-02-30`) ⇒ null.
+ * Tham số: `value` — Date | chuỗi | khác. Trả về: chuỗi ngày hoặc null (trống / không đọc được / ngày không có thật). Tác dụng phụ: không.
  */
 export function toDateOnly(value: unknown): string | null {
   if (value instanceof Date) {
@@ -42,15 +54,15 @@ export function toDateOnly(value: unknown): string | null {
   }
   if (typeof value === 'string') {
     const m = DAY_RE.exec(value.trim());
-    return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+    return m && isCalendarDay(+m[1], +m[2], +m[3]) ? `${m[1]}-${m[2]}-${m[3]}` : null;
   }
   return null;
 }
 
-/** Hàm làm gì: `yyyy-MM-dd` ⇒ Date 00:00 địa phương (cho `ct-date` / `ct-date-range`). Trả về null khi trống / sai. */
+/** Hàm làm gì: `yyyy-MM-dd` ⇒ Date 00:00 địa phương (cho `ct-date` / `ct-date-range`). Trả về null khi trống / sai / ngày không có thật (không cuộn sang ngày khác). */
 export function dateOnlyToDate(day: string | null | undefined): Date | null {
   const m = day ? DAY_RE.exec(day) : null;
-  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  return m && isCalendarDay(+m[1], +m[2], +m[3]) ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
 }
 
 /** Hàm làm gì: `yyyy-MM-dd` (hoặc ISO) ⇒ «dd/MM/yyyy»; trống ⇒ ''. */
@@ -80,6 +92,16 @@ export function defaultStatuses(tab: number): number[] {
   return tab === 1 ? [...DEPARTURE_STATUSES] : [...ARRIVAL_DEFAULT_STATUSES];
 }
 
+/**
+ * Hàm làm gì: đổi thẻ Khách đến ↔ Khách đi (review UX 2026-12-24 S10a): ô Trạng thái về mặc định của thẻ mới; ĐÃ Xem rồi ⇒ `rerun` = true để màn đọc lại ngay như Sổ công nợ
+ * (đổi thẻ mà bảng vẫn là thẻ cũ làm người dùng đọc nhầm); CHƯA Xem ⇒ chỉ đổi ô, KHÔNG chạy (UI-15-06-3). Chọn lại đúng thẻ đang mở ⇒ không đổi, không chạy.
+ * Tham số: bộ lọc đang chỉnh, thẻ mới (0 đến · 1 đi), đã Xem chưa. Trả về: bộ lọc mới + có đọc lại không. Tác dụng phụ: không.
+ */
+export function switchArrivalTab(filter: OperationsReportFilter, tab: number, viewed: boolean): { filter: OperationsReportFilter; rerun: boolean } {
+  if (tab === filter.tab) return { filter, rerun: false };
+  return { filter: { ...filter, tab, statuses: defaultStatuses(tab) }, rerun: viewed };
+}
+
 /** Hàm làm gì: miền ô Trạng thái của một thẻ (BE `_arrivalStatuses` / `_departureStatuses` — giá trị ngoài miền ⇒ PARAM_INVALID ở máy chủ). */
 export function statusDomain(tab: number): number[] {
   return tab === 1 ? [...DEPARTURE_STATUSES] : [...ARRIVAL_STATUSES];
@@ -103,6 +125,24 @@ export function defaultFilter(key: OperationsReportKey, ctx: OperationsReportCon
     default: break;
   }
   return f;
+}
+
+/** Tham số URL do Dashboard truyền sang khi bấm số / «Xem danh sách» / «Đi tới» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem. */
+export interface OperationsDrill { date: string }
+
+/** Hàm làm gì: đọc `date` từ URL (phải là NGÀY LỊCH THẬT `yyyy-MM-dd` — `2026-02-30` bị bỏ, không lọt thành ngày khác; sai / trống ⇒ bỏ). Tham số: `get` — lấy một tham số query theo tên. Trả về: drill hoặc null. Tác dụng phụ: không. */
+export function readDrill(get: (key: string) => string | null): OperationsDrill | null {
+  const date = toDateOnly(get('date'));
+  return date ? { date } : null;
+}
+
+/**
+ * Hàm làm gì: áp tham số của Dashboard vào bộ lọc của báo cáo mở ra. Chỉ trang Khách đến và đi nhận (`date` = ngày xem); trang khác hoặc không có tham số ⇒ null (không tự Xem).
+ * Tham số: `key` — báo cáo; `filter` — bộ lọc đang có; `drill` — tham số đã đọc. Trả về: bộ lọc mới hoặc null. Tác dụng phụ: không.
+ */
+export function applyDrill(key: OperationsReportKey, filter: OperationsReportFilter, drill: OperationsDrill | null): OperationsReportFilter | null {
+  if (!drill || key !== OPERATIONS_REPORT_KIND.ArrivalDeparture) return null;
+  return { ...filter, date: drill.date };
 }
 
 /** Hàm làm gì: lỗi ô Tìm kiếm (`OperationsReportRules.NormalizeKeyword`: cắt khoảng trắng; trống ⇒ không lọc; < 2 ⇒ KEYWORD_TOO_SHORT; > 100 ⇒ quá dài). */
@@ -164,13 +204,35 @@ export function viewBlock(state: {
   return null;
 }
 
-/** Hàm làm gì: lý do khoá Xuất / In (UI-15-05-4, 5): chưa chạy, lần chạy gần nhất lỗi, đang xử lý. Bảng rỗng KHÔNG khoá. */
-export function outputBlock(viewed: boolean, failed: boolean, running: boolean): OperationsReportOutputBlock | null {
+/** Hàm làm gì: lý do khoá Xuất / In (UI-15-05-4, 5): chưa chạy, lần chạy gần nhất lỗi, đang xử lý, ô lọc đã đổi mà chưa Xem lại (S8). Bảng rỗng KHÔNG khoá. */
+export function outputBlock(viewed: boolean, failed: boolean, running: boolean, filterChanged = false): OperationsReportOutputBlock | null {
   if (!viewed) return 'notViewed';
   if (failed) return 'failed';
   if (running) return 'running';
+  if (filterChanged) return 'changed';
   return null;
 }
+
+/**
+ * Hàm làm gì: bộ lọc đang chỉnh có KHÁC bộ lọc của lần Xem gần nhất không (review UX 2026-12-24 S8) — khác ⇒ khoá Xuất / In và nhắc «bấm Xem để cập nhật», vì tệp xuất / bản in LUÔN theo bộ lọc đã Xem (lessons #14)
+ * nên nếu để mở thì người dùng tưởng tệp theo ô đang thấy. So theo GIÁ TRỊ: chuỗi cắt khoảng trắng đầu / cuối, trống = null = undefined = false, mảng không phân biệt thứ tự.
+ * Tham số: `applied` bộ lọc đã Xem (null ⇒ chưa Xem ⇒ không «đổi»), `current` bộ lọc đang chỉnh. Trả về: true nếu có ô khác. Tác dụng phụ: không.
+ */
+export function filtersDiffer(applied: object | null | undefined, current: object): boolean {
+  if (!applied) return false;
+  const norm = (v: unknown): string => {
+    if (v == null || v === false) return '';
+    if (Array.isArray(v)) return v.map(String).sort().join(',');
+    return typeof v === 'string' ? v.trim() : String(v);
+  };
+  const a = applied as Record<string, unknown>;
+  const c = current as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(a), ...Object.keys(c)])) {
+    if (norm(a[key]) !== norm(c[key])) return true;
+  }
+  return false;
+}
+
 
 /** Hàm làm gì: báo cáo có nút Xuất Excel không (Dashboard KHÔNG — R-15-10-23). */
 export function hasExport(key: OperationsReportKey): boolean { return key !== 'dashboard'; }

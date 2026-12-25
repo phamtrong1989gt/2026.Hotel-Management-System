@@ -312,7 +312,7 @@ export function buildAttention(i: AttentionInput): AttentionResult {
     else if (known(a.highComplaints) && a.highComplaints > 0) {
       add({
         key: 'complaint', level: 'warn', icon: 'feedback', textKey: `${A}.complaintHigh`, params: { n: f.num(a.highComplaints) },
-        detailKey: `${A}.complaintHighDetail`, detailParams: { total: f.num(a.openComplaints) }, goto: i.can.complaint ? 'complaint' : null,
+        detailKey: `${A}.complaintHighDetail`, detailParams: { total: f.num(a.openComplaints) }, goto: i.can.complaint ? 'complaintHigh' : null,
       });
     } else if (known(a.openComplaints) && a.openComplaints > 0) {
       add({ key: 'complaint', level: 'info', icon: 'feedback', textKey: `${A}.complaintOpen`, params: { n: f.num(a.openComplaints) }, goto: i.can.complaint ? 'complaint' : null });
@@ -381,8 +381,26 @@ export const ATTENTION_ROUTES: Readonly<Record<AttentionGoto, readonly string[]>
   shift: ['shift'],
   hold: ['reservation'],
   complaint: ['complaint'],
+  complaintHigh: ['complaint'],   // «Khiếu nại mức cao» mở danh sách ĐÃ lọc mức Cao (ATTENTION_QUERIES)
   stock: ['operations-report', 'stock'],
 };
+
+/** Mức «Cao» của khiếu nại trong URL (`severity` của danh sách Khiếu nại = COMPLAINT_SEVERITY.High). */
+const COMPLAINT_SEVERITY_HIGH = '2';
+
+/** Tham số URL của nút «Đi tới» (D4b): chỉ «Khiếu nại mức cao» mang bộ lọc sang; các đích khác tự mở theo mặc định của chúng. */
+export const ATTENTION_QUERIES: Readonly<Partial<Record<AttentionGoto, Readonly<Record<string, string>>>>> = {
+  complaintHigh: { severity: COMPLAINT_SEVERITY_HIGH },
+};
+
+/**
+ * Hàm làm gì: tham số URL mang Ngày xem của Dashboard sang báo cáo đích (số / «Xem danh sách» / «Xem chi tiết» — D4b): `{ date }` khi là ngày đúng dạng `yyyy-MM-dd`, không thì undefined (mở đích theo mặc định).
+ * Tham số: `day` — Ngày xem. Trả về: object query hoặc undefined. Tác dụng phụ: không.
+ */
+export function drillQuery(day: string | null | undefined): { date: string } | undefined {
+  const m = day ? /^(\d{4}-\d{2}-\d{2})/.exec(day.trim()) : null;
+  return m ? { date: m[1] } : undefined;
+}
 
 /** Bốn dòng loại trừ nhau của «Tình trạng phòng» (+ Hỏng riêng) — thứ tự = thứ tự của Sơ đồ phòng: Đang ở · Sắp trả · Đã đặt · Trống · Hỏng. */
 export function mixSegments(m: OverviewRoomMixDTO): MixSegment[] {

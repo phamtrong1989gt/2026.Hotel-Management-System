@@ -1,7 +1,7 @@
 # SCREEN SPEC — OperationsReport (Báo cáo vận hành) — format SLS 3.1.0
 # NGUỒN: F-15-05 / 06 / 07 / 09 / 10 / 12 mục «Giao diện» (M1–M10; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-128)».
-# MỘT route FE `operations-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành»), sáu báo cáo + Dashboard chọn bằng thanh chọn báo cáo trên đầu trang. Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
-# mở màn KHÔNG tự chạy («Chọn khách sạn và bộ lọc rồi bấm Xem») — TRỪ Dashboard tự nạp (R-15-10-6), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng.
+# MỘT route gốc FE `operations-report` = Dashboard (màn ĐẦU, tab đầu — dev chốt review UX 2026-12-24 D4a; menu «Nghiệp vụ ▸ Dashboard», mục đầu tiên sau «Bàn làm việc» — sso-140, A-228, 25/12/2026); Sổ công nợ ở `operations-report/ledger`, đường cũ `operations-report/dashboard` chuyển hướng về gốc; sáu báo cáo + Dashboard chọn bằng thanh chọn báo cáo trên đầu trang. Dashboard mang Ngày xem sang báo cáo đích bằng `?date=` (D4b). Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# mở màn KHÔNG tự chạy («Chọn bộ lọc rồi bấm Xem») — TRỪ Dashboard tự nạp (R-15-10-6), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng.
 # Dashboard (M9): thay «DEV CHỐT 3 — hoãn UI/UX» bằng bản thiết kế dev chốt 2026-12-16 (modules/OperationsReport/ui-design.md — có biểu đồ ECharts, CSS nhỏ bằng token).
 module: OperationsReport
 
@@ -114,7 +114,7 @@ screens:
           - [ { field: date }, { field: dataState }, { field: stateNote } ]
           - [ { field: available }, { field: sold }, { field: occupancyPercent } ]
           - [ { field: roomRevenue }, { field: adr }, { field: revpar } ]
-          - [ { field: totalRevenue }, { field: roomPart }, { field: hourPart }, { field: otherPart } ]
+          - [ { field: totalRevenue } ]   # nhãn «Tiền DV» (D12, dev chốt 2026-12-24): MỘT ô tiền dịch vụ; roomPart / hourPart / otherPart vẫn nằm trong DTO nhưng KHÔNG hiện ở màn, tệp Xuất, bản in
           - [ { field: netAmount }, { field: serviceCharge }, { field: tax }, { field: mismatch } ]
           - [ { field: arrivals }, { field: departures }, { field: arrivalGuests }, { field: departureGuests } ]
       - kind: readonly-table

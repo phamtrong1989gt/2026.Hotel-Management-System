@@ -18,10 +18,10 @@ import { injectDashFmt } from './ops-dash-fmt';
   // Vòng 5: bảng thoáng hơn `dense` (đệm dọc ô `--g-space-3` ⇒ hàng ≈ 45px thay ≈ 29px) — thẻ chỉ có ba dòng loại phòng mà cạnh nó là biểu đồ 14 đêm cao ≈ 360px nên trống ≈ 150px dưới bảng;
   // bảng thoáng (+ ≈ 65px) + biểu đồ 14 đêm thấp lại bốn rem (`.opsd-forward-row` ở trang, −64px) đưa phần trống dưới bảng xuống ≈ 30px (1920) / ≈ 0 (1366, tiêu đề xuống dòng) mà KHÔNG thêm số liệu, KHÔNG đổi cỡ chữ.
   // `--g-table-lite-pad-y` là biến của bảng lõi (`.g-table-lite--dense` cũng chỉ đặt biến này) — biến kế thừa xuống bảng trong `g-simple-table`, không cần `::ng-deep`. Muốn gọn như các bảng khác: thêm `dense` và bỏ luật này.
-  styles: [':host { display: contents; } .opsd-tomorrow__table { --g-table-lite-pad-y: var(--g-space-3); }'],
+  styleUrl: './ops-dash-tomorrow.component.scss',
   template: `
     <ops-dash-card title="operations-report.dashboard.tomorrowTitle" icon="bed" basis="operations-report.dashboard.basis.current" [subtitle]="subtitle()" [phase]="phase()" [empty]="rows().length === 0" emptyIcon="bed"
-      emptyKey="operations-report.empty" [skeletonRows]="5" (retry)="retry.emit()">
+      emptyKey="operations-report.dashboard.tomorrowEmpty" [skeletonRows]="5" (retry)="retry.emit()">
       @if (phase() === 'ready' && showFree() && dashboard(); as d) {
         <span card-action class="g-cluster g-cluster--baseline">
           <span class="g-stat-value g-stat-value--sm">{{ fmt().num(d.tomorrowFree) }}</span>

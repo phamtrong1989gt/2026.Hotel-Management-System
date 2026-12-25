@@ -30,6 +30,11 @@ export class OperationsReportFlashBlocksComponent {
     return metricText(value, (n) => formatNumberText(n, locale, { min: decimals, max: decimals }));
   }
 
+  /** Số tiền kèm đơn vị «đ» (như Dashboard — review UX 2026-12-24 S2); null ⇒ «—» không kèm đơn vị. */
+  money(value: number | null | undefined): string {
+    return value == null ? this.num(value) : `${this.num(value)} ${this.translate.instant('operations-report.dashboard.unit.money')}`;
+  }
+
   /** Khoá i18n + tông của dải trạng thái số liệu. */
   get state() { return dataStateView(this.data.dataState); }
 }

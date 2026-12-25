@@ -25,6 +25,8 @@ export interface OperationsReportDepositDetailData extends OperationsReportDetai
 })
 export class OperationsReportDepositDetailComponent extends OperationsReportDetailDialogBase<OperationsReportDepositBillDTO> {
   readonly columns = depositBillColumns();
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: OperationsReportDepositBillDTO): unknown => `${row.folioReservationRoomId ?? 0}:${row.page}`;
   protected override readonly paged = false;
 
   constructor(

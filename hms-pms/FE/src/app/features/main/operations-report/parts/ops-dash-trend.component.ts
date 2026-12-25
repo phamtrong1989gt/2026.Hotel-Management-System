@@ -56,8 +56,13 @@ export class OpsDashTrendComponent extends OpsDashChartBase {
   protected readonly aria = computed(() => {
     const f = this.fmt();
     const money = this.showMoney();
-    return `${this.t(this.titleKey())}: ${this.list().map((d) => `${f.dm(d.date)} ${this.t(`operations-report.dataState.${d.dataState}`)} ${f.num(d.occupancyPercent, 1)}%${money ? `, ${f.num(d.revenue)}` : ''}`).join('; ')}`;
+    return `${this.t(this.titleKey())}: ${this.list().map((d) => `${f.dm(d.date)} ${this.t(`operations-report.dataState.${d.dataState}`)} ${f.num(d.occupancyPercent, 1)}%${money ? `, ${this.moneyText(d.revenue)}` : ''}`).join('; ')}`;
   });
+
+  /** Số tiền kèm đơn vị «đ» (aria + tooltip); chưa biết số ⇒ «—» (không «— đ»). */
+  private moneyText(value: number | null | undefined): string {
+    return typeof value === 'number' ? `${this.fmt().num(value)} ${this.t('operations-report.dashboard.unit.money')}` : '—';
+  }
 
   protected readonly option = computed<EChartsOption | null>(() => {
     const p = this.palette();
@@ -88,7 +93,7 @@ export class OpsDashTrendComponent extends OpsDashChartBase {
       const d = list[first?.dataIndex ?? 0];
       if (!d) return '';
       const rows = [`${f.dmy(d.date)} · ${stateLabel(d.dataState)}`];
-      if (money) rows.push(`${this.t('operations-report.dashboard.trend.revenue')}: ${f.num(d.revenue)}`);
+      if (money) rows.push(`${this.t('operations-report.dashboard.trend.revenue')}: ${this.moneyText(d.revenue)}`);
       rows.push(`${this.t('operations-report.dashboard.trend.occupancy')}: ${d.occupancyPercent == null ? '—' : `${f.num(d.occupancyPercent, 1)}%`}`);
       return rows.join('<br/>');
     };

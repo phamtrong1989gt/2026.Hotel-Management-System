@@ -4,26 +4,28 @@
 //   · mở màn KHÔNG tự chạy (UI-15-05-3; Dashboard tự nạp — màn ghi đè): chỉ «Xem» chụp bộ lọc (`applied`) rồi đọc — Xuất / In / đổi trang / hộp chi tiết dùng bộ lọc ĐÃ chụp (lessons #14, #23);
 //   · lỗi máy chủ / quá 60 giây ⇒ không hiện số nào, khoá Xuất / In (R-15-05-42); vượt trần Xuất 50.000 / In 2.000 ⇒ dải g-note dưới hàng lọc (không toast); lỗi nhật ký ⇒ toast (UI-15-05-4, 5);
 //   · đổi khách sạn (vai trò) giữa chừng ⇒ bỏ kết quả lượt cũ, dừng sau mỗi `await` (lessons #25 — `mustStop`).
-// Bản in: POST Print (máy chủ ghi nhật ký TRƯỚC) ⇒ khối in `app-operations-report-print` rồi `window.print()` (bố cục A4 HOÃN — ui-debt.md).
+// Bản in: POST PrintPdf (máy chủ ghi nhật ký TRƯỚC, dựng PDF ở Report Service) ⇒ in thẳng tệp pdf (khung ẩn; lỗi ⇒ tải tệp). Khối in HTML cũ `app-operations-report-print` còn trong mã nhưng không còn được gọi.
 
 import { DestroyRef, Directive, Injector, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
-import { Observable, Subscription, filter as rxFilter, firstValueFrom, map } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { EMPTY, Observable, Subscription, catchError, filter as rxFilter, firstValueFrom, map, throwError } from 'rxjs';
 import { BaseMainModuleComponent } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { ApiResponseData } from '@core/models/app.model';
 import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
 import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
+import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
 import {
   OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE_SIZE, OPERATIONS_REPORT_PAGE_SIZES, OPERATIONS_REPORT_ROLE_ACTIONS,
   OperationsReportContextDTO, OperationsReportFilter, OperationsReportHeaderDTO, OperationsReportPage, OperationsReportPrintDTO,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import {
-  OperationsReportFilterError, OperationsReportKey, OperationsReportOutputBlock, OperationsReportViewBlock,
-  asOfAfterSystem, buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, formatDmy, hasExport, hasPrint, isLimitMessage, metricText, mustStop,
-  outputBlock, sttOffset, toDateOnly, toIds, toListEnvelope, viewBlock,
+  OperationsDrill, OperationsReportFilterError, OperationsReportKey, OperationsReportOutputBlock, OperationsReportViewBlock,
+  applyDrill, asOfAfterSystem, buildOutputCommand, defaultFilter, emptyFilter, failClosedRoleKeys, filterError, filtersDiffer, formatDmy, hasExport, hasPrint, isLimitMessage, metricText, mustStop,
+  outputBlock, readDrill, sttOffset, toDateOnly, toIds, toListEnvelope, viewBlock,
 } from '../operations-report.util';
 
 /** Phần chung của mọi kết quả đọc (trang báo cáo, trang Khách đến và đi, báo cáo một khối). */
@@ -67,10 +69,14 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   protected generation = 0;
   protected destroyed = false;
   private contextSub?: Subscription;
+  /** Tham số Dashboard truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là null để đổi khách sạn / nạp lại ngữ cảnh KHÔNG tự Xem lần nữa (D4b). */
+  private drill: OperationsDrill | null = null;
 
-  /** Gắn OperationsReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25). */
+  /** Gắn OperationsReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25); đọc tham số URL của Dashboard. */
   constructor(injector: Injector) {
     super(injector, OperationsReportService);
+    const route = injector.get(ActivatedRoute, null);
+    this.drill = readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null);
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
 
@@ -100,7 +106,10 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
     super.searchPage();
   }
 
-  /** Đọc một trang báo cáo của bộ lọc đã áp; lượt cũ (đổi khách sạn / Xem lại) bị bỏ; lỗi ⇒ danh sách rỗng + câu lỗi (không số một phần). */
+  /**
+   * Đọc một trang báo cáo của bộ lọc đã áp; lượt cũ (đổi khách sạn / Xem lại / đổi thẻ) bị bỏ — CẢ phản hồi thành công LẪN lỗi HTTP (lỗi của thẻ cũ về muộn không được bật cờ lỗi của thẻ mới; review 2026-12-24 R12-G b);
+   * lỗi của lượt hiện tại ⇒ danh sách rỗng + câu lỗi (không số một phần).
+   */
   override searchPageApi(): Observable<any> {
     const gen = this.generation;
     const turn = this.turn;
@@ -116,6 +125,7 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
         this.afterResult(page);
         return toListEnvelope<Row>(page as any, pageIndex, page ? this.pickRows(page) : undefined);
       }),
+      catchError((err) => (mustStop(this.destroyed, turn, this.turn, gen, this.generation) ? EMPTY : throwError(() => err))),
     );
   }
 
@@ -173,6 +183,7 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
         this.contextState = ctx ? 'ready' : 'failed';
         if (ctx && !keepFilter) this.filter = defaultFilter(this.reportKey, ctx);
         if (ctx) this.afterContext(ctx);
+        if (ctx && !keepFilter) this.runDrill();
         this.cdr.markForCheck();
       },
       error: () => {
@@ -181,6 +192,16 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Mở từ Dashboard (`?date=`): áp ngày vào ô lọc rồi «Xem» đúng MỘT lần (D4b); không có tham số / trang không nhận ⇒ không làm gì (mở màn vẫn KHÔNG tự chạy — UI-15-05-3). */
+  private runDrill(): void {
+    const drill = this.drill;
+    this.drill = null;
+    const next = applyDrill(this.reportKey, this.filter, drill);
+    if (!next) return;
+    this.filter = next;
+    this.view();
   }
 
   /** Ngày hệ thống D (`yyyy-MM-dd`) hoặc null. */
@@ -201,9 +222,12 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   get asOfNote(): boolean { return asOfAfterSystem(this.reportKey, this.filter, this.systemDate); }
 
   /** Lý do khoá Xem (khoá i18n) hoặc null. */
-  get viewBlockKey(): string | null {
+  get viewBlockKey(): string | null { return this.blockKeyOf(this.busy); }
+
+  /** Lý do khoá Xem với cờ «đang đọc» cho trước (khoá i18n) hoặc null; `running = false` ⇒ chỉ xét quyền / ngữ cảnh / ô lọc (đọc lại đè lượt đang bay — `restartView`). */
+  private blockKeyOf(running: boolean): string | null {
     const b: OperationsReportViewBlock | null = viewBlock({
-      hasIndex: this.hasRole(this.roleKey['Index']), contextState: this.contextState, ctx: this.context, filterError: this.filterErrorCode, running: this.busy,
+      hasIndex: this.hasRole(this.roleKey['Index']), contextState: this.contextState, ctx: this.context, filterError: this.filterErrorCode, running,
     });
     return b ? `operations-report.viewBlock.${b}` : null;
   }
@@ -217,9 +241,12 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   /** Lần chạy gần nhất lỗi (câu máy chủ hoặc lỗi mạng). */
   get failed(): boolean { return !!this.failedMessage || this.loadError; }
 
+  /** Ô lọc đang chỉnh KHÁC bộ lọc của lần Xem (S8): Xuất / In khoá + nhắc «bấm Xem để cập nhật» — tệp luôn theo bộ lọc ĐÃ Xem. */
+  get filterChanged(): boolean { return this.viewed && filtersDiffer(this.applied, this.filter); }
+
   /** Lý do khoá Xuất / In (khoá i18n) hoặc null. */
   get outputBlockKey(): string | null {
-    const b: OperationsReportOutputBlock | null = outputBlock(this.viewed, this.failed, this.running || this.busy);
+    const b: OperationsReportOutputBlock | null = outputBlock(this.viewed, this.failed, this.running || this.busy, this.filterChanged);
     return b ? `operations-report.block.${b}` : null;
   }
 
@@ -261,9 +288,24 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
     return { ...f, keyword: (f.keyword ?? '').trim(), statuses: [...f.statuses], roomTypeIds: [...f.roomTypeIds], warehouseIds: [...f.warehouseIds] };
   }
 
-  /** «Xem»: chụp bộ lọc, về trang 1, đọc (UI-15-05-3). */
+  /** «Xem»: chụp bộ lọc, về trang 1, đọc (UI-15-05-3). Đang đọc (lượt trước chưa về) ⇒ khoá, không làm gì. */
   view(): void {
     if (this.viewBlockKey) return;
+    this.runView();
+  }
+
+  /**
+   * Đọc lại NGAY theo ô lọc mới dù lượt Xem trước còn đang bay — dùng khi người dùng đổi thẻ nhanh (Khách đến ↔ Khách đi; review 2026-12-24 R12-G b): `view()` bị khoá bởi «đang đọc»
+   * nên thẻ mới không được đọc mà phản hồi của thẻ CŨ về sau lại hiện dưới thẻ mới. Ở đây lượt cũ bị BỎ (`generation` tăng ⇒ bộ lọc ở `searchPageApi` bỏ phản hồi cũ, `searchPage` huỷ đăng ký cũ)
+   * và lượt SAU CÙNG thắng. Vẫn khoá khi thiếu quyền / ngữ cảnh / ô lọc lỗi (không đọc gì).
+   */
+  protected restartView(): void {
+    if (this.blockKeyOf(false)) return;
+    this.runView();
+  }
+
+  /** Thân chung của «Xem» / đọc lại: số lượt + 1, chụp bộ lọc, xoá kết quả cũ, đọc. */
+  private runView(): void {
     this.generation++;
     this.applied = this.snapshot(this.filter);
     this.viewed = true;
@@ -298,7 +340,6 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
     const turn = this.turn;
     this.running = true;
     this.limitNote = '';
-    this.gSnack.success({ title: this.translate.instant('operations-report.exporting') });
     try {
       const resp = await firstValueFrom(this.service.exportReport(buildOutputCommand(key, this.applied)));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
@@ -330,7 +371,7 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
     return '';
   }
 
-  /** «In» (POST Print — máy chủ ghi nhật ký TRƯỚC): dựng khối in đủ dòng rồi mở hộp in của trình duyệt; vượt trần ⇒ dải g-note, không dựng khung. */
+  /** «In» (POST PrintPdf — máy chủ ghi nhật ký TRƯỚC rồi dựng PDF): in thẳng (khung ẩn; lỗi ⇒ tải tệp); vượt trần ⇒ dải g-note; lỗi khác ⇒ toast đúng câu máy chủ. */
   async print(): Promise<void> {
     const key = this.reportKey;
     if (this.outputBlockKey || !this.applied || !this.showPrint || key === 'dashboard') return;
@@ -339,19 +380,17 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
     this.running = true;
     this.limitNote = '';
     try {
-      const res = await firstValueFrom(this.service.printReport(buildOutputCommand(key, this.applied)));
+      const res = await firstValueFrom(this.service.printPdf(buildOutputCommand(key, this.applied)));
       if (mustStop(this.destroyed, turn, this.turn, gen, this.generation)) return;
       const outcome = this.responseAdapter.mutation(res);
-      const data = outcome.ok ? this.responseAdapter.payload<OperationsReportPrintDTO>(res) ?? null : null;
-      if (!data) {
+      const file = outcome.ok ? this.responseAdapter.payload<ReportPdfFile>(res) ?? null : null;
+      if (!file) {
         const message = outcome.message || this.translate.instant('operations-report.printFailed');
         if (isLimitMessage(message)) this.limitNote = message;
         else this.gSnack.error({ title: message });
         return;
       }
-      this.printData = data;
-      this.cdr.detectChanges();
-      window.print();
+      printReportPdf(file);
     } catch {
       if (!mustStop(this.destroyed, turn, this.turn, gen, this.generation)) this.gSnack.error({ title: this.translate.instant('operations-report.printFailed') });
     } finally {

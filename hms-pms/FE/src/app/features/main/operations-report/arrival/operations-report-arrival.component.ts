@@ -18,7 +18,7 @@ import {
   OperationsReportFilter, OperationsReportKind,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
-import { arrivalRoomsQuery, buildQuery, canOpenArrivalRooms, defaultStatuses, statusDomain, toChoices } from '../operations-report.util';
+import { arrivalRoomsQuery, buildQuery, canOpenArrivalRooms, statusDomain, switchArrivalTab, toChoices } from '../operations-report.util';
 import { OperationsReportPageBase, OperationsReportResult } from '../parts/operations-report-page.base';
 import { arrivalColumns, arrivalGroupColumns } from '../parts/operations-report-columns';
 import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
@@ -76,10 +76,14 @@ export class OperationsReportArrivalComponent extends OperationsReportPageBase<A
     return [0, 1].map((id) => ({ id: String(id), label: this.translate.instant(`operations-report.arrival.tabs.${id}`), icon: id === 0 ? 'login' : 'logout' }));
   }
 
-  /** Đổi thẻ: ô Trạng thái về mặc định của thẻ; KHÔNG chạy (UI-15-06-3). */
+  /**
+   * Đổi thẻ: ô Trạng thái về mặc định của thẻ; chưa Xem ⇒ KHÔNG chạy (UI-15-06-3), đã Xem ⇒ đọc lại ngay như Sổ công nợ (review UX 2026-12-24 S10a). Đổi thẻ NHANH khi lượt Xem trước còn bay ⇒ `restartView`:
+   * lượt của thẻ cũ bị bỏ, lượt của thẻ mới thắng — phản hồi về sau của thẻ cũ không được hiện dưới thẻ mới (R12-G b).
+   */
   selectSide(index: number): void {
-    if (index === this.filter.tab) return;
-    this.filter = { ...this.filter, tab: index, statuses: defaultStatuses(index) };
+    const plan = switchArrivalTab(this.filter, index, this.viewed);
+    this.filter = plan.filter;
+    if (plan.rerun) this.restartView();
   }
 
   /** Ô Trạng thái: miền của thẻ đang chỉnh. */
@@ -145,6 +149,6 @@ export class OperationsReportArrivalComponent extends OperationsReportPageBase<A
     this.openEditDialogAny(OperationsReportArrivalRoomsComponent, {
       query, bookingReference: row.bookingReference, ordererFullName: row.ordererFullName, tab: this.applied.tab, reservationAllowed: this.reservationAllowed,
       openReservation: (r: { reservationId: number }) => this.openReservation(r),
-    }, 'dialog-xl', () => undefined);
+    }, 'dialog-xl', () => undefined, undefined, { disableClose: false });   // hộp chỉ xem: Esc / bấm ra ngoài đóng được (review UX 2026-12-24 S9b)
   }
 }

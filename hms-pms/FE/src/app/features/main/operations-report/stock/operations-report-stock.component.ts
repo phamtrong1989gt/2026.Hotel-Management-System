@@ -79,6 +79,6 @@ export class OperationsReportStockComponent extends OperationsReportPageBase<Ope
     this.openEditDialogAny(OperationsReportStockMovementsComponent, {
       query, productName: row.productName, productCode: row.productCode, unitName: row.unitName, from: this.dmy(this.applied.fromDate), to: this.dmy(this.applied.toDate),
       warehouse: row.warehouseName ?? '', opening: row.opening, closing: row.closing,
-    }, 'dialog-xl', () => undefined);
+    }, 'dialog-xl', () => undefined, undefined, { disableClose: false });   // hộp chỉ xem: Esc / bấm ra ngoài đóng được (review UX 2026-12-24 S9b)
   }
 }

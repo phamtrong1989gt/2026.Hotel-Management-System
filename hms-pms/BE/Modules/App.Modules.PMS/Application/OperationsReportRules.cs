@@ -361,11 +361,11 @@ public static class OperationsReportRules
     /// <returns>Nhãn.</returns>
     public static string StatusLabel(EReservationRoomStatus status, bool departures) => status switch
     {
-        EReservationRoomStatus.Booked => "Chưa đến",
-        EReservationRoomStatus.Checkin => departures ? "Chờ trả phòng" : "Đã nhận phòng",
-        EReservationRoomStatus.Checkout => "Đã trả phòng",
-        EReservationRoomStatus.NoShow => "Khách không đến",
-        _ => "Đã huỷ",
+        EReservationRoomStatus.Booked => "Due in",
+        EReservationRoomStatus.Checkin => departures ? "Due out" : "In-house",
+        EReservationRoomStatus.Checkout => "Checked out",
+        EReservationRoomStatus.NoShow => "No-show",
+        _ => "Cancelled",
     };
 
     /// <summary>Hàm làm gì: nhãn loại biến động kho (R-15-09-22); dòng Xuất đối ứng của huỷ phiếu nhập kho mang nhãn «Huỷ nhập» (R-12-03-28, A-197). Tác dụng phụ: không.</summary>

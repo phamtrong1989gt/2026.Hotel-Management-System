@@ -1,7 +1,7 @@
-// operations-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/OperationsReport' (api.yaml baseRoute api/main/OperationsReport; 17 endpoint).
+// operations-report.service.ts — extends BaseCrudService. baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/OperationsReport' (api.yaml baseRoute api/main/OperationsReport; 18 endpoint).
 // Module CHỈ ĐỌC (R-15-05-2): KHÔNG create / edit / delete / import / searchPaged. THEO KHÁCH SẠN (A-83, decisions #4): KHÔNG có HotelId ở hàm nào — máy chủ suy từ vai trò.
 // Đọc (GetContext · GetPartners · 9 báo cáo / danh sách · 3 chi tiết) qua pipe mặc định. Xuất (POST Export) lấy NGUYÊN phản hồi (blob) + lỗi HTTP thô (RAW_ERROR): máy chủ trả JSON khi từ chối
-// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST Print — máy chủ ghi nhật ký TRƯỚC) qua mutation pipe (không retry).
+// (EXPORT_LIMIT / LOG_FAILED…) ⇒ màn đọc câu lỗi. In (POST PrintPdf — máy chủ ghi nhật ký TRƯỚC) qua mutation pipe (không retry).
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
@@ -17,6 +17,7 @@ import {
   OperationsReportInternalControlDTO, OperationsReportOptionDTO, OperationsReportOutputCommand, OperationsReportPageDTO, OperationsReportPrintDTO, OperationsReportStockMovementRowDTO,
   OperationsReportStockRowDTO,
 } from './operations-report.model';
+import type { ReportPdfFile } from '../../shared/report-pdf.util';
 import type { OperationsReportOverviewDTO } from './parts/operations-dashboard.model';
 
 @Injectable()
@@ -90,5 +91,10 @@ export class OperationsReportService extends BaseCrudService<OperationsReportArr
   /** In (POST /Print, quyền Print): máy chủ ghi nhật ký TRƯỚC rồi trả đầu báo cáo + mọi dòng (≤ 2.000; PRINT_LIMIT). */
   printReport(cmd: OperationsReportOutputCommand): Observable<ApiResponseData<OperationsReportPrintDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<OperationsReportPrintDTO>>(this.url + '/Print', cmd));
+  }
+
+  /** In ra PDF (POST /PrintPdf, quyền Print): máy chủ ghi nhật ký TRƯỚC, dựng ở Report Service rồi trả tệp trong phản hồi JSON; từ chối (PRINT_LIMIT · LOG_FAILED · dịch vụ báo cáo) ⇒ câu máy chủ. */
+  printPdf(cmd: OperationsReportOutputCommand): Observable<ApiResponseData<ReportPdfFile>> {
+    return this.applyMutationPipe(this.http.post<ApiResponseData<ReportPdfFile>>(this.url + '/PrintPdf', cmd));
   }
 }

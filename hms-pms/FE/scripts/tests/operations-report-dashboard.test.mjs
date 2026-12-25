@@ -11,7 +11,8 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { APP, loadTs } from './_ts-loader.mjs';
@@ -221,7 +222,7 @@ test('«Cần chú ý» từ bộ đếm: đúng hàng, đúng đích; đóng ng
   const can = { roomPlan: true, nightAudit: true, shift: true, reservation: true, complaint: true, stock: true, declaration: true, folio: true };
   const busy = attention({}, { can, attention: quiet({ unassignedArrivals: 2, overdueStays: 1, urgentCleanRooms: 3, nightAuditLagDays: 3, openShifts: 2, overdueHolds: 4, openComplaints: 5, highComplaints: 1, stockNegative: 1, stockBelowMinimum: 2 }) });
   assert.deepEqual(busy.items.map((i) => [i.key, i.goto]), [
-    ['unassigned', 'roomPlan'], ['overdueStay', 'roomPlan'], ['urgentClean', 'roomPlan'], ['nightAudit', 'nightAudit'], ['hold', 'hold'], ['stock', 'stock'], ['complaint', 'complaint'], ['shift', null],
+    ['unassigned', 'roomPlan'], ['overdueStay', 'roomPlan'], ['urgentClean', 'roomPlan'], ['nightAudit', 'nightAudit'], ['hold', 'hold'], ['stock', 'stock'], ['complaint', 'complaintHigh'], ['shift', null],
   ]);
   assert.equal(busy.items.find((i) => i.key === 'shift').infoOnly, true);
   assert.equal(busy.items.find((i) => i.key === 'nightAudit').detailKey, 'operations-report.dashboard.attention.nightAuditLateOpen');
@@ -462,7 +463,7 @@ test('Gói B: GetOverview nạp song song với GetDashboard, pha / lỗi riêng
   assert.match(html, /@if \(showRoomMix\) \{\s*<ops-dash-room-mix [^>]*\[canOpen\]="can\.roomPlan"[^>]*\(retry\)="retryOverview\(\)"/);
   assert.match(html, /<div \[class\.g-grid-2\]="showRoomMix">/);
   assert.match(page, /get showRoomMix\(\): boolean \{ return this\.overviewData \? !!this\.overviewData\.roomMix : this\.can\.roomPlan; \}/);
-  assert.match(page, /openArrivals\(\): void \{\s*void this\.router\.navigate\(\['\/manage', this\.roleContext\.currentRoleCodePath, 'operations-report', 'arrival-departure'\]\);/);
+  assert.match(page, /openArrivals\(\): void \{\s*void this\.router\.navigate\(\['\/manage', this\.roleContext\.currentRoleCodePath, 'operations-report', 'arrival-departure'\], \{ queryParams: drillQuery\(this\.drillDay\) \}\);/);
   const sample = join(APP, 'features', 'sample');
   assert.equal(existsSync(join(sample, 'operations-dashboard')), false, 'thư mục bản mẫu');
   assert.doesNotMatch(code(readFileSync(join(sample, 'sample.routes.ts'), 'utf8')), /operations-dashboard/, 'route bản mẫu');

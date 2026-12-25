@@ -30,10 +30,9 @@
     "dataAtLine": "Data as of {{at}}",
     "noSystemDate": "The hotel has no system date yet",
     "contextFailed": "Could not load the hotel information for the reports, please reload the page.",
-    "notViewed": "Choose the hotel and filters then click View",
+    "notViewed": "Choose the filters then click View",
     "empty": "No data in the selected range",
     "loadFailed": "The report could not be computed, please try again.",
-    "exporting": "Creating the file…",
     "exportFailed": "Could not export the file, please try again.",
     "printFailed": "Could not build the printout, please try again.",
     "printTitle": "Printout",
@@ -64,7 +63,8 @@
     "block": {
       "notViewed": "Click View first",
       "failed": "The last run failed",
-      "running": "Processing…"
+      "running": "Processing…",
+      "changed": "Filters changed — click View to refresh"
     },
     "dataState": {
       "0": "Closed",
@@ -160,10 +160,7 @@
       "occupancyPercent": "Occupancy (%)",
       "adr": "ADR",
       "revpar": "RevPAR",
-      "totalRevenue": "Total revenue",
-      "roomPart": "Of which: room",
-      "hourPart": "Of which: hourly",
-      "otherPart": "Of which: other services",
+      "totalRevenue": "Service amount",
       "arrivals": "Room arrivals",
       "departures": "Room departures",
       "arrivalGuests": "Guest arrivals",
@@ -217,9 +214,9 @@
       "statuses": {
         "0": {
           "0": "No-show",
-          "1": "Not arrived",
+          "1": "Due in",
           "2": "Cancelled",
-          "3": "Checked in",
+          "3": "In-house",
           "4": "Checked out"
         },
         "1": {
@@ -232,8 +229,8 @@
       "summary": {
         "0": {
           "expected": "Expected",
-          "done": "Checked in",
-          "pending": "Not arrived",
+          "done": "In-house",
+          "pending": "Due in",
           "noShow": "No-show"
         },
         "1": {
@@ -273,6 +270,7 @@
       "movementsTitle": "Stock movements of {{name}} ({{code}})",
       "movementsCaption": "Stock movements",
       "movementsEmpty": "No movement in the period",
+      "linkedYes": "Yes",
       "allWarehouses": "All warehouses"
     },
     "dashboard": {
@@ -299,6 +297,7 @@
       "monthLineProvisional": "Month to date (provisional) {{value}}",
       "monthUntilPreviousLineProvisional": "Month to previous day (provisional) {{value}}",
       "tomorrowFreeLabel": "rooms still sellable",
+      "tomorrowEmpty": "The hotel has no room types yet",
       "unit": {
         "money": "VND",
         "rooms": "rooms"
@@ -454,7 +453,7 @@
     },
     "control": {
       "title": "Internal control report",
-      "viewMode": "View by (compensation and adjustment)",
+      "viewMode": "View by",
       "viewModes": {
         "0": "By user",
         "1": "By month",

@@ -37,10 +37,7 @@ import { injectDashFmt } from './ops-dash-fmt';
       }
     </div>
   `,
-  styles: `
-    :host { display: block; margin-inline-start: auto; }
-    .opsd-state { cursor: help; }
-  `,
+  styleUrl: './ops-dash-status-band.component.scss',
 })
 export class OpsDashStatusBandComponent {
   /** GetDashboard của Ngày xem; null khi đang nạp / lỗi. */

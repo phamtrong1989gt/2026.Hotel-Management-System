@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-17 (VIBE) · `fp` = `f8f97eb267ab1eb8`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `ab43ccc7ee8a59e1`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 10 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
@@ -26,7 +26,10 @@
 ## Việc kế tiếp
 
 - (2026-12-25) Menu có lại mục «Dashboard», mục đầu tiên sau «Bàn làm việc» (decisions #37, A-228, script sso-140 đã chạy trên CSDL SSO dev; không đổi mã). Mục menu mở route `operations-report`: Dashboard là màn đầu của route này nhờ D4a (decisions #30, đợt review UX 24/12) — đợt đó commit SAU thì trước lúc ấy bản đã commit mở «Sổ công nợ đang mở». Ba chú thích đường menu ở `screens.yaml`, `main.routes.ts`, `operations-report-tabs.component.ts` đã sửa trong cây làm việc, đi cùng commit của đợt review UX (nằm trên dòng của đợt đó). Máy chủ khác: chạy sso-140 sau sso-136.
-- (2026-12-17) Gói B đã dựng, qua review, đã chụp màn thật (ảnh `20261217-0020`) và commit theo lời dev (chưa push). Việc hoãn ở backlog.
+- (2026-12-24) Sau review độc lập (R12-G, R13-G): `?date=` của Dashboard chỉ nhận ngày lịch thật (`2026-02-30` bị bỏ — `isCalendarDay` ở util); đổi thẻ Khách đến ↔ đi khi lượt Xem còn bay ⇒ `restartView` (lượt thẻ cũ bị bỏ, kể cả lỗi về muộn); chú thích route Sổ công nợ / ui-design.md theo route hiện tại. Test: `operations-report-race-1224.test.mjs`. Chưa ghi history (điều phối ghi sau review).
+- (2026-12-24) Đợt review UX: Dashboard là màn gốc `operations-report` (Sổ công nợ ở `/ledger`), Dashboard mang Ngày xem sang trang đích, khoá Xuất / In khi ô lọc đã đổi, «Tiền DV» một ô (cả Xuất / In). Cần chạy lại `module-session-check` và ghi history sau khi review độc lập.
+- (2026-12-21) Logo khách sạn đã lên mọi bản in (Hotel · A-216): khi nghiệm thu bản in, kiểm góc trái đầu trang có logo và không lệch bảng.
+- (2026-12-17) Gói B đã dựng, qua review, đã chụp màn thật (ảnh `20261217-0020`) và commit + push theo lời dev (9072dfa). Việc hoãn ở backlog.
 - (2026-12-16) Dashboard M9 Gói A đã dựng xong (BE + màn thật, đã xoá trang mẫu), đã review và sửa. Đã xem màn thật 2026-12-16 (Dashboard + 5 tab, ảnh `20261216-1647` · `1651` · `1654`).
 - (2026-12-16) Gói A đã commit và push (4a54bc9). KHÔNG nằm trong commit đó, còn chưa commit trong cây: hàng lọc đợt UI/UX 6 (09/12, gồm `report-filter.scss`), khoảng cách `g-stack--sm` (11/12), nhãn trạng thái tiếng Anh.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).

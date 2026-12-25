@@ -1,4 +1,4 @@
-// dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md «Gói A», bố cục B). Route `operations-report/dashboard`.
+// dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md «Gói A», bố cục B). Route `operations-report` (màn ĐẦU của module — D4a 2026-12-24; đường cũ `operations-report/dashboard` chuyển hướng về đây).
 // TỰ NẠP khi mở màn (R-15-10-6 — ngoại lệ C13), sau khi đổi khách sạn, khi đổi Ngày xem và khi «Đặt lại bộ lọc» (huỷ lượt đang bay); nút «Làm mới» thay cho «Xem»; KHÔNG Xuất / In / nhật ký (R-15-10-23). Hàng lọc một dòng: Ngày xem (mặc định D, ≤ D).
 // Trang đọc từ trên xuống: tab báo cáo → hàng lọc → dải trạng thái → ô số → [khách đến và đi · tình trạng phòng / 7 ngày · dịch vụ doanh thu cao] cạnh ray «Cần chú ý» → 14 đêm tới · phòng trống đêm mai. Tiêu đề trang ẩn (luật lõi U21).
 // HAI lệnh đọc độc lập chạy song song (R-15-10-43): `GetDashboard` (số liệu) và `GetOverview` (Khách đến và đi · Tình trạng phòng · bộ đếm «Cần chú ý»). Mỗi lệnh một pha nạp / lỗi riêng: lệnh nào lỗi thì
@@ -19,7 +19,7 @@ import { OperationsReportKey, buildQuery, mustStop } from '../operations-report.
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
 import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
 import type { AttentionGoto, DashDetailTarget, DashPermissions, DashPhase, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
-import { ATTENTION_ROUTES, hasActivity } from '../parts/operations-dashboard.util';
+import { ATTENTION_QUERIES, ATTENTION_ROUTES, drillQuery, hasActivity } from '../parts/operations-dashboard.util';
 import { dashboardCacheOwner, moneyAwaited, normalizeDashboard, normalizeOverview, shouldReloadDay } from '../parts/operations-dashboard-data.util';
 import { OpsDashAttentionComponent } from '../parts/ops-dash-attention.component';
 import { OpsDashFilterComponent } from '../parts/ops-dash-filter.component';
@@ -321,7 +321,7 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
 
   /** «Xem danh sách» của «Khách đến và đi»: sang báo cáo Khách đến và đi (chỉ điều hướng). */
   openArrivals(): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'operations-report', 'arrival-departure']);
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'operations-report', 'arrival-departure'], { queryParams: drillQuery(this.drillDay) });
   }
 
   /** «Thử lại» sau lỗi nạp ngữ cảnh khách sạn. */
@@ -331,13 +331,17 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
   openRevenue(target: DashDetailTarget): void {
     if (!this.canOpenRevenue) return;
     const segment = REVENUE_SEGMENTS[target];
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'revenue-report', ...(segment ? [segment] : [])]);
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'revenue-report', ...(segment ? [segment] : [])], { queryParams: drillQuery(this.drillDay) });
   }
 
   /** «Đi tới» của «Cần chú ý» (khối chỉ vẽ nút khi `can` cho phép mở màn đích). */
   openTarget(target: AttentionGoto): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...ATTENTION_ROUTES[target]]);
+    // Màn đích của «Đi tới» là danh sách có ô lọc riêng ⇒ KHÔNG đẩy `date` (chỉ «Khiếu nại mức cao» mang mức Cao sang).
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...ATTENTION_ROUTES[target]], { queryParams: ATTENTION_QUERIES[target] });
   }
+
+  /** Ngày xem đang hiện trên Dashboard (số đã vẽ → bộ lọc đã áp → ô lọc → ngày hệ thống) — ngày mang sang báo cáo đích (D4b). */
+  private get drillDay(): string | null { return this.dashboardData?.date ?? this.applied?.date ?? this.filter.date ?? this.systemDate; }
 
   /** Quyền mở từng màn đích theo vai trò đang dùng. */
   private permissions(): DashPermissions {

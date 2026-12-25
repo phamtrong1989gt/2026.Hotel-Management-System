@@ -32,7 +32,7 @@ const camel = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Thuộc tính public của một lớp C# (camelCase) — kể cả lớp cha trong cùng thư mục Command. */
 function csProps(rel) {
-  const text = beFile(rel);
+  const text = beFile(rel).replace(/\[[\w.]*JsonIgnore\]\s*public[^\n]+\n/g, '');
   const props = [...text.matchAll(/public\s+[\w<>?,\s[\]]+?\s+(\w+)\s*\{\s*get;/g)].map((x) => camel(x[1]));
   const base = /class\s+\w+(?:<[^>]+>)?\s*:\s*(OperationsReport\w+)/.exec(text);
   if (base) props.push(...csProps(join('Application', 'Command', `${base[1]}.cs`)));
@@ -60,18 +60,21 @@ const en = () => JSON.parse(read('i18n/en.json'));
 const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v ? flat(v, `${p}${k}.`) : [`${p}${k}`]));
 const get = (o, key) => key.split('.').reduce((a, k) => (a && typeof a === 'object' ? a[k] : undefined), o);
 
-test('service ↔ api.yaml + controller: đủ 17 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
+test('service ↔ api.yaml + controller: đủ 18 endpoint; Xuất = blob + RAW_ERROR; In qua mutation pipe; KHÔNG create / edit / delete / import', () => {
   const svc = src('operations-report.service.ts');
   const api = readFileSync(join(SPEC, 'api.yaml'), 'utf8');
   const ctl = beFile('Controllers/OperationsReportController.cs');
   const apiRoutes = [...api.matchAll(/^\s+route:\s*(\w+)/gm)].map((x) => x[1]);
   const ctlRoutes = [...ctl.matchAll(/\[Http(?:Get|Post)\("(\w+)"\)\]/g)].map((x) => x[1]);
-  assert.equal(apiRoutes.length, 17);
+  assert.equal(apiRoutes.length, 18);
   assert.deepEqual([...ctlRoutes].sort(), [...apiRoutes].sort(), 'controller = api.yaml');
   for (const r of apiRoutes) assert.match(svc, new RegExp(`['"]/${r}['"]`), `service gọi ${r}`);
   assert.match(svc, /'\/api\/main\/OperationsReport'/);
   assert.match(svc, /exportReport[\s\S]*?responseType: 'blob', observe: 'response', context: new HttpContext\(\)\.set\(RAW_ERROR, true\)/);
   assert.match(svc, /printReport[\s\S]*?applyMutationPipe\(this\.http\.post/);
+  assert.match(svc, /printPdf\(cmd[\s\S]*?applyMutationPipe[\s\S]*?'\/PrintPdf'/);
+  assert.match(src('parts/operations-report-page.base.ts'), /printPdf\(buildOutputCommand\(key, this\.applied\)\)[\s\S]*?printReportPdf\(file\)/);
+  assert.doesNotMatch(src('parts/operations-report-page.base.ts'), /window\.print\(\);/);
   assert.doesNotMatch(svc, /\b(create|edit|delete|import)\s*\(/i);
   assert.doesNotMatch(svc, /hotelId/i, 'A-83: không gửi HotelId');
 });
@@ -276,10 +279,10 @@ test('i18n: vi / en cùng khoá; đủ khoá mã dùng; câu KHỚP câu máy ch
   assert.equal(get(v, 'operations-report.ledger.depositNote'), msg('MsgDepositNote'));
   assert.equal(get(v, 'operations-report.dashboard.roomRevenueMissing'), msg('MsgRoomRevenueMissing'));
   // Nhãn ô Trạng thái = nhãn máy chủ (OperationsReportRules.StatusLabel).
-  assert.equal(get(v, 'operations-report.arrival.statuses.0.1'), 'Chưa đến');
-  assert.equal(get(v, 'operations-report.arrival.statuses.1.3'), 'Chờ trả phòng');
-  assert.match(rules, /Booked => "Chưa đến"/);
-  assert.match(rules, /Checkin => departures \? "Chờ trả phòng" : "Đã nhận phòng"/);
+  assert.equal(get(v, 'operations-report.arrival.statuses.0.1'), 'Due in');
+  assert.equal(get(v, 'operations-report.arrival.statuses.1.3'), 'Due out');
+  assert.match(rules, /Booked => "Due in"/);
+  assert.match(rules, /Checkin => departures \? "Due out" : "In-house"/);
 });
 
 test('an toàn + vệ sinh khuôn: không window.open / innerHTML / kho trình duyệt; biểu đồ + CSS riêng CHỈ ở Dashboard (dev duyệt); không chỗ giữ chỗ lạc', () => {

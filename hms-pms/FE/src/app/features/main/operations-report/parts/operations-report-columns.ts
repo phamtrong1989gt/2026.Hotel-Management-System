@@ -115,10 +115,11 @@ export function stockColumns(byWarehouse: boolean): SimpleTableColumn<Operations
 }
 
 /** M8 biến động kho (R-15-09-22, 23): STT · Ngày · Loại · Kho · Số lượng · Giao dịch liên kết · Người ghi · Thời điểm ghi · Ghi chú (chỉ màn — KHÔNG xuất / in). */
-export function stockMovementColumns(): SimpleTableColumn<OperationsReportStockMovementRowDTO>[] {
+/** `linked` = chữ «Có» khi dòng có giao dịch liên kết — màn không hiện `#id` (review UX 2026-12-24 S1b). */
+export function stockMovementColumns(linked: string): SimpleTableColumn<OperationsReportStockMovementRowDTO>[] {
   return [
     stt(), { key: 'date', label: `${P}.day`, cell: cellDate() }, text('typeLabel', 'movementType'), text('warehouseName'), quantity('quantity'),
-    { key: 'transactionId', label: `${P}.transactionId`, format: (v) => (v == null ? '-' : `#${v}`) },
+    { key: 'transactionId', label: `${P}.transactionId`, format: (v) => (v == null ? '-' : linked) },
     { key: 'createdUserObject', label: `${P}.createdUser`, value: (row) => userText(row.createdUserObject, row.createdUser) },
     { key: 'createdDate', label: `${P}.createdDate`, cell: cellDateTime() }, { key: 'note', label: `${P}.note`, ellipsis: true },
   ];

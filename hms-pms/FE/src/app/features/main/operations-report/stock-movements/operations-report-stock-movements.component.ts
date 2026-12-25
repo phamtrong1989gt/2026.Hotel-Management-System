@@ -3,6 +3,7 @@
 
 import { ChangeDetectionStrategy, Component, Inject, Injector } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import type { SimpleTableColumn } from '@ui/simple-table';
 import { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -35,14 +36,18 @@ export interface OperationsReportStockMovementsData extends OperationsReportDeta
   standalone: true,
 })
 export class OperationsReportStockMovementsComponent extends OperationsReportDetailDialogBase<OperationsReportStockMovementRowDTO> {
-  readonly columns = stockMovementColumns();
+  readonly columns: SimpleTableColumn<OperationsReportStockMovementRowDTO>[];
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: OperationsReportStockMovementRowDTO): unknown => row.id;
 
+  /** Dựng cột bảng biến động kho; cột «Giao dịch liên kết» hiện chữ «Có» đã dịch (không hiện mã #id). */
   constructor(
     dialogRef: MatDialogRef<OperationsReportStockMovementsComponent>,
     @Inject(MAT_DIALOG_DATA) public override data: { dto: OperationsReportStockMovementsData; modulePrefix: string; roleKey: any; moduleName?: string },
     injector: Injector,
   ) {
     super(injector, dialogRef);
+    this.columns = stockMovementColumns(this.translate.instant('operations-report.stock.linkedYes'));
   }
 
   /** GET GetStockMovements. */

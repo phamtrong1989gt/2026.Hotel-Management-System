@@ -7,9 +7,11 @@
     <g-tabs variant="segmented" headerOnly [tabs]="sideTabs" [selectedIndex]="filter.tab" (selectedIndexChange)="selectSide($event)" />
     <app-operations-report-toolbar [host]="this">
       <ct-date class="input-sm mb-0" label="operations-report.arrival.date" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
-      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="statusOptions"
-        [label]="'operations-report.arrival.status' | translate" [placeholder]="'operations-report.arrival.defaultStatuses' | translate" [ngModel]="filter.statuses" (ngModelChange)="setIds('statuses', $event)"></ct-select-for-storage>
-      <g-button size="sm" type="text" color="neutral" (click)="selectAllStatuses()">{{ 'operations-report.selectAll' | translate }}</g-button>
+      <div class="rpt-pair">
+        <ct-select-for-storage class="input-sm mb-0 rpt-w-wide" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="statusOptions"
+          [label]="'operations-report.arrival.status' | translate" [placeholder]="'operations-report.arrival.defaultStatuses' | translate" [ngModel]="filter.statuses" (ngModelChange)="setIds('statuses', $event)"></ct-select-for-storage>
+        <g-button size="sm" type="text" color="neutral" (click)="selectAllStatuses()">{{ 'operations-report.selectAll' | translate }}</g-button>
+      </div>
       <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" [searchable]="true" valueField="id" nameField="name" [dataSource]="roomTypeOptions"
         [label]="'operations-report.roomTypes' | translate" [placeholder]="'operations-report.all' | translate" [ngModel]="filter.roomTypeIds" (ngModelChange)="setIds('roomTypeIds', $event)"></ct-select-for-storage>
       <ct-textbox class="input-sm mb-0" [label]="'operations-report.keyword' | translate" [maxlength]="100" [ngModel]="filter.keyword" (ngModelChange)="setField('keyword', $event ?? '')" (enter)="view()" />
@@ -33,7 +35,7 @@
           }
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="operations-report.notViewed" />
         } @else if (failed) {
@@ -42,7 +44,7 @@
           <g-skeleton [rows]="6" />
         } @else {
           @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
-          <g-simple-table [columns]="columns" [rows]="listData" [sttOffset]="sttStart" caption="operations-report.arrival.title" [emptyText]="'operations-report.arrival.empty.' + (applied?.tab ?? 0)">
+          <g-simple-table [columns]="columns" [rows]="listData" [stickyStart]="2" stickyHeader [sttOffset]="sttStart" caption="operations-report.arrival.title" [emptyText]="'operations-report.arrival.empty.' + (applied?.tab ?? 0)">
             <ng-template gSimpleCell="statusLabel" let-row>
               @if (isHighlight(row)) {
                 <span class="g-status g-status--warn"><mat-icon>priority_high</mat-icon>{{ row.statusLabel }}</span>

@@ -111,7 +111,7 @@ export interface OperationsReportGuestLedgerRowDTO {
   bookingReference: string;
   folioReservationRoomId?: number | null;
   folioName: string;
-  page: number;
+  page: number | null;
   guests: string;
   ordererFullName: string;
   partnerName: string;
@@ -119,7 +119,7 @@ export interface OperationsReportGuestLedgerRowDTO {
   checkOutTime?: string | null;
   debit: number;
   credit: number;
-  billCount: number;
+  billCount: number | null;
 }
 
 /** Dòng Tiền cọc nhận trước (R-15-05-22…25). */
@@ -130,11 +130,11 @@ export interface OperationsReportDepositRowDTO {
   ordererFullName: string;
   partnerName: string;
   earliestCheckIn?: string | null;
-  roomCount: number;
-  depositBillCount: number;
+  roomCount: number | null;
+  depositBillCount: number | null;
   deposit: number;
   unpaidDebit: number;
-  reservationCount: number;
+  reservationCount: number | null;
 }
 
 /** Bill có cọc của M2 (R-15-05-26). */

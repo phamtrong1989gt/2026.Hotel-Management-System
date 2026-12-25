@@ -30,10 +30,9 @@
     "dataAtLine": "Số liệu lúc {{at}}",
     "noSystemDate": "Khách sạn chưa có ngày hệ thống",
     "contextFailed": "Không tải được thông tin khách sạn cho báo cáo, hãy tải lại trang.",
-    "notViewed": "Chọn khách sạn và bộ lọc rồi bấm Xem",
+    "notViewed": "Chọn bộ lọc rồi bấm Xem",
     "empty": "Không có dữ liệu trong khoảng đã chọn",
     "loadFailed": "Lỗi tính báo cáo, vui lòng thử lại.",
-    "exporting": "Đang tạo tệp…",
     "exportFailed": "Không xuất được tệp, vui lòng thử lại.",
     "printFailed": "Không dựng được bản in, vui lòng thử lại.",
     "printTitle": "Bản in",
@@ -64,7 +63,8 @@
     "block": {
       "notViewed": "Hãy bấm Xem trước",
       "failed": "Lần chạy gần nhất bị lỗi",
-      "running": "Đang xử lý…"
+      "running": "Đang xử lý…",
+      "changed": "Bộ lọc đã đổi — bấm Xem để cập nhật"
     },
     "dataState": {
       "0": "Đã chốt",
@@ -82,7 +82,7 @@
       "checkOutTime": "Ngày trả",
       "debit": "Dư nợ",
       "credit": "Dư có",
-      "actions": "Tác vụ",
+      "actions": "Hành động",
       "earliestCheckIn": "Ngày nhận sớm nhất",
       "latestCheckOut": "Ngày trả muộn nhất",
       "roomCount": "Số phòng-đơn",
@@ -160,10 +160,7 @@
       "occupancyPercent": "Công suất (%)",
       "adr": "ADR",
       "revpar": "RevPAR",
-      "totalRevenue": "Tổng doanh thu",
-      "roomPart": "Trong đó: Tiền phòng",
-      "hourPart": "Trong đó: Thuê giờ",
-      "otherPart": "Trong đó: Dịch vụ khác",
+      "totalRevenue": "Tiền DV",
       "arrivals": "Phòng đến",
       "departures": "Phòng đi",
       "arrivalGuests": "Khách đến",
@@ -216,15 +213,15 @@
       "defaultStatuses": "Mặc định của thẻ",
       "statuses": {
         "0": {
-          "0": "Khách không đến",
-          "1": "Chưa đến",
-          "2": "Đã huỷ",
-          "3": "Đã nhận phòng",
-          "4": "Đã trả phòng"
+          "0": "No-show",
+          "1": "Due in",
+          "2": "Cancelled",
+          "3": "In-house",
+          "4": "Checked out"
         },
         "1": {
-          "3": "Chờ trả phòng",
-          "4": "Đã trả phòng"
+          "3": "Due out",
+          "4": "Checked out"
         }
       },
       "groupByReservation": "Gom theo đơn",
@@ -232,14 +229,14 @@
       "summary": {
         "0": {
           "expected": "Dự kiến",
-          "done": "Đã nhận phòng",
-          "pending": "Chưa đến",
-          "noShow": "Không đến"
+          "done": "In-house",
+          "pending": "Due in",
+          "noShow": "No-show"
         },
         "1": {
           "expected": "Dự kiến",
-          "done": "Đã trả phòng",
-          "pending": "Chờ trả phòng"
+          "done": "Checked out",
+          "pending": "Due out"
         }
       },
       "subtitle": "Ngày {{day}} · {{n}} dòng",
@@ -273,6 +270,7 @@
       "movementsTitle": "Biến động kho của {{name}} ({{code}})",
       "movementsCaption": "Biến động kho",
       "movementsEmpty": "Không có biến động trong kỳ",
+      "linkedYes": "Có",
       "allWarehouses": "Mọi kho"
     },
     "dashboard": {
@@ -299,6 +297,7 @@
       "monthLineProvisional": "Lũy kế tháng (tạm tính) {{value}}",
       "monthUntilPreviousLineProvisional": "Lũy kế tới ngày liền trước (tạm tính) {{value}}",
       "tomorrowFreeLabel": "phòng còn bán được",
+      "tomorrowEmpty": "Khách sạn chưa có loại phòng",
       "unit": {
         "money": "đ",
         "rooms": "phòng"
@@ -434,7 +433,7 @@
         "subtitle": "Từ {{from}} đến {{to}}",
         "revenue": "Doanh thu",
         "occupancy": "Công suất",
-        "million": "{{n}} tr",
+        "million": "{{n}} triệu",
         "empty": "Chưa có số liệu trong 7 ngày",
         "titleOccupancy": "Công suất 7 ngày"
       },
@@ -454,7 +453,7 @@
     },
     "control": {
       "title": "Báo cáo kiểm soát nội bộ",
-      "viewMode": "Xem theo (đền bù và điều chỉnh)",
+      "viewMode": "Xem theo",
       "viewModes": {
         "0": "Theo người",
         "1": "Theo tháng",

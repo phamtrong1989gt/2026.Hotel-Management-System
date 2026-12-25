@@ -1,5 +1,5 @@
-// ledger/operations-report-ledger.component.ts — M1 «Sổ công nợ đang mở» (screens.yaml OperationsLedger, analytics-dashboard chỉ đọc; F-15-05). Route `operations-report` (= RouterLink controller
-// OperationsReport, sso-112). Ba thẻ con `g-tabs segmented` (UI-15-05-8): Guest Ledger (mặc định) · Tiền cọc nhận trước · City Ledger — mỗi thẻ GIỮ ô lọc + bộ lọc đã áp riêng trong phiên;
+// ledger/operations-report-ledger.component.ts — M1 «Sổ công nợ đang mở» (screens.yaml OperationsLedger, analytics-dashboard chỉ đọc; F-15-05). Route `operations-report/ledger` (từ review UX 2026-12-24 D4a gốc `operations-report`
+// là Dashboard — RouterLink của controller OperationsReport, sso-112; cùng controller). Ba thẻ con `g-tabs segmented` (UI-15-05-8): Guest Ledger (mặc định) · Tiền cọc nhận trước · City Ledger — mỗi thẻ GIỮ ô lọc + bộ lọc đã áp riêng trong phiên;
 // mở thẻ lần đầu KHÔNG tự chạy. Ô lọc: Tìm kiếm (Guest Ledger, Tiền cọc) · Loại số dư (Guest Ledger) · Đối tác (GetPartners) + Đến ngày (City Ledger; sau D chỉ chú thích — R-15-05-31).
 // Bấm Tiền cọc ⇒ M2 (quyền Detail); bấm Công nợ phải thu ⇒ M3 (quyền Detail); nút «Mở Folio» ⇒ màn Folio của MOD-08 (F-08-01; quyền Folio/Index — ẩn khi thiếu, chỉ điều hướng, không ghi).
 // Khách sạn = khách sạn của vai trò đang chọn (A-83, decisions #4 — không ô Khách sạn riêng).
@@ -223,7 +223,7 @@ export class OperationsReportLedgerComponent extends OperationsReportPageBase<Le
   openDeposit(row: OperationsReportDepositRowDTO): void {
     const query = this.canOpenDeposit(row) ? depositDetailQuery(row) : null;
     if (!query) return;
-    this.openEditDialogAny(OperationsReportDepositDetailComponent, { query, bookingReference: row.bookingReference, deposit: row.deposit }, 'dialog-md', () => undefined);
+    this.openEditDialogAny(OperationsReportDepositDetailComponent, { query, bookingReference: row.bookingReference, deposit: row.deposit }, 'dialog-md', () => undefined, undefined, { disableClose: false });
   }
 
   /** Số Công nợ phải thu bấm được (dòng đối tác, có quyền Detail). */
@@ -234,6 +234,6 @@ export class OperationsReportLedgerComponent extends OperationsReportPageBase<Le
     if (!this.applied || !this.canOpenCity(row)) return;
     const query = cityLedgerDetailQuery(this.applied, row, 1, this.defaultPageSize);
     if (!query) return;
-    this.openEditDialogAny(OperationsReportCityLedgerDetailComponent, { query, partnerName: row.partnerName, asOf: this.dmy(this.applied.asOfDate ?? this.systemDate) }, 'dialog-lg', () => undefined);
+    this.openEditDialogAny(OperationsReportCityLedgerDetailComponent, { query, partnerName: row.partnerName, asOf: this.dmy(this.applied.asOfDate ?? this.systemDate) }, 'dialog-lg', () => undefined, undefined, { disableClose: false });
   }
 }

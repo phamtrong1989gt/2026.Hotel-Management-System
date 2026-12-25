@@ -188,10 +188,7 @@ public partial class OperationsReportService
             new() { Block = "ADR và RevPAR", Label = "Doanh thu phòng", Value = Money(flash.RoomRevenue) },
             new() { Block = "ADR và RevPAR", Label = "ADR", Value = Money(flash.Adr) },
             new() { Block = "ADR và RevPAR", Label = "RevPAR", Value = Money(flash.Revpar) },
-            new() { Block = "Doanh thu", Label = "Tổng doanh thu", Value = Money(flash.TotalRevenue) },
-            new() { Block = "Doanh thu", Label = "Trong đó: Tiền phòng", Value = Money(flash.RoomPart) },
-            new() { Block = "Doanh thu", Label = "Trong đó: Thuê giờ", Value = Money(flash.HourPart) },
-            new() { Block = "Doanh thu", Label = "Trong đó: Dịch vụ khác", Value = Money(flash.OtherPart) },
+            new() { Block = "Doanh thu", Label = "Tiền DV", Value = Money(flash.TotalRevenue) },   // D12 (review UX 2026-12-24): MỘT dòng tiền dịch vụ như trên màn — bỏ «Trong đó: Tiền phòng / Thuê giờ / Dịch vụ khác»
             new() { Block = "Doanh thu", Label = "Trong đó phụ: Doanh thu thuần", Value = Money(flash.NetAmount) },
             new() { Block = "Doanh thu", Label = "Trong đó phụ: Phí dịch vụ", Value = Money(flash.ServiceCharge) },
             new() { Block = "Doanh thu", Label = "Trong đó phụ: Thuế", Value = Money(flash.Tax) },

@@ -32,6 +32,8 @@ export interface OperationsReportArrivalRoomsData extends OperationsReportDetail
 })
 export class OperationsReportArrivalRoomsComponent extends OperationsReportDetailDialogBase<OperationsReportArrivalRowDTO> {
   readonly columns: SimpleTableColumn<OperationsReportArrivalRowDTO>[];
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: OperationsReportArrivalRowDTO): unknown => row.reservationRoomId;
 
   /** Gắn service + dialogRef vào lớp nền; dựng cột chế độ thường theo thẻ (Khách đến / Khách đi) của lần Xem, KHÔNG cột Buồng phòng (hộp không mang cờ ShowHousekeeping). */
   constructor(

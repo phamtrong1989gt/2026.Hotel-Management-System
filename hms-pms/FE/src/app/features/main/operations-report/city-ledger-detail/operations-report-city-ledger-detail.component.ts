@@ -25,6 +25,8 @@ export interface OperationsReportCityLedgerDetailData extends OperationsReportDe
 })
 export class OperationsReportCityLedgerDetailComponent extends OperationsReportDetailDialogBase<OperationsReportCityLedgerDetailRowDTO> {
   readonly columns = cityLedgerDetailColumns();
+  /** Khoá dòng cho `g-simple-table` (review UX 2026-12-24 S4): vẽ lại đúng dòng khi đổi trang / nạp lại. */
+  readonly trackRow = (_index: number, row: OperationsReportCityLedgerDetailRowDTO): unknown => row.reservationId;
 
   constructor(
     dialogRef: MatDialogRef<OperationsReportCityLedgerDetailComponent>,

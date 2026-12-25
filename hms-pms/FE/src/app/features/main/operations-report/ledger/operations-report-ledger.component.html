@@ -10,8 +10,8 @@
         <ct-textbox class="input-sm mb-0" [label]="'operations-report.keyword' | translate" [maxlength]="100" [ngModel]="filter.keyword" (ngModelChange)="setField('keyword', $event ?? '')" (enter)="view()" />
       }
       @if (ledgerKind === K.GuestLedger) {
-        <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'operations-report.ledger.balanceKind' | translate" [dataSource]="balanceOptions"
-          [ngModel]="filter.balanceKind" (ngModelChange)="setField('balanceKind', +$event)" />
+        <ct-select-for-storage class="input-sm mb-0 rpt-w-mode" [isNumber]="true" valueField="id" nameField="name" [dataSource]="balanceOptions"
+          [label]="'operations-report.ledger.balanceKind' | translate" [ngModel]="filter.balanceKind" (ngModelChange)="setField('balanceKind', +($event ?? 0))"></ct-select-for-storage>
       }
       @if (ledgerKind === K.CityLedger) {
         <ct-select-for-api class="input-sm mb-0" [dataSource]="partnerSearchUrl" valueField="id" nameField="name" [filteredOptions]="partnerInitial$" [selectedValue]="filter.partnerId"
@@ -36,7 +36,7 @@
           }
         </div>
       </div>
-      <div class="g-card__body g-stack">
+      <div class="g-card__body g-stack g-stack--sm">
         @if (ledgerKind === K.Deposit) {
           <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'operations-report.ledger.depositNote' | translate }}</span></p>
         }
@@ -48,7 +48,7 @@
           <g-skeleton [rows]="6" />
         } @else {
           @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
-          <g-simple-table [columns]="columns" [rows]="listData" [footer]="footer" [footerLabel]="footerLabel" [footerLabelColumn]="footerLabelColumn" [sttOffset]="sttStart"
+          <g-simple-table [columns]="columns" [rows]="listData" [stickyStart]="2" stickyHeader [footer]="footer" [footerLabel]="footerLabel" [footerLabelColumn]="footerLabelColumn" [sttOffset]="sttStart"
             caption="operations-report.ledger.title" emptyText="operations-report.empty">
             <ng-template gSimpleCell="deposit" let-row>
               @if (canOpenDeposit(row)) {

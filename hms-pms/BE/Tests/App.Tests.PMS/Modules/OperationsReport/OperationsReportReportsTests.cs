@@ -147,7 +147,7 @@ public sealed class OperationsReportReportsTests : IDisposable
         s3.Highlight.Should().BeTrue();
         data.Rows.Single(x => x.ReservationRoomId == _rig.S9).Housekeeping.Should().Be("Bẩn");
         var s8 = data.Rows.Single(x => x.ReservationRoomId == _rig.S8);
-        (s8.RoomCode, s8.Guests, s8.GuestCount, s8.StatusLabel, s8.Housekeeping).Should().Be(("Chưa xếp", "Đỗ Em", 1, "Đã nhận phòng", (string?)null));
+        (s8.RoomCode, s8.Guests, s8.GuestCount, s8.StatusLabel, s8.Housekeeping).Should().Be(("Chưa xếp", "Đỗ Em", 1, "In-house", (string?)null));
         data.ShowHousekeeping.Should().BeTrue();
 
         var withCancel = await _rig.Request().Service.GetArrivalDeparture(new OperationsReportArrivalQuery { Statuses = [0, 1, 2, 3, 4], PageSize = 20 });
@@ -162,7 +162,7 @@ public sealed class OperationsReportReportsTests : IDisposable
 
         result.Status.Should().BeTrue(result.Message);
         (result.Data.Summary.Expected, result.Data.Summary.Done, result.Data.Summary.Pending).Should().Be((2, 1, 1));
-        result.Data.Rows.Select(x => (x.ReservationRoomId, x.StatusLabel)).Should().Equal((_rig.S5, "Đã trả phòng"), (_rig.S2, "Chờ trả phòng"));
+        result.Data.Rows.Select(x => (x.ReservationRoomId, x.StatusLabel)).Should().Equal((_rig.S5, "Checked out"), (_rig.S2, "Due out"));
         var s2 = result.Data.Rows[1];
         (s2.FolioBalance, s2.NonZeroBills, s2.Highlight).Should().Be(((decimal?)150_000m, (int?)0, true));
         result.Data.Rows[0].NonZeroBills.Should().Be(1, "bill S5 còn 420.000");
@@ -175,7 +175,7 @@ public sealed class OperationsReportReportsTests : IDisposable
     {
         var grouped = await _rig.Request().Service.GetArrivalDeparture(new OperationsReportArrivalQuery { GroupByReservation = true, PageSize = 20 });
         grouped.Data.Groups.Select(x => (x.BookingReference, x.RoomCount)).Should().Equal(("BK-6", 1), ("BK-3", 2), ("BK-5", 1));
-        grouped.Data.Groups[1].StatusSummary.Should().Be("Chưa đến 2");
+        grouped.Data.Groups[1].StatusSummary.Should().Be("Due in 2");
         grouped.Data.TotalRows.Should().Be(3);
 
         var rooms = await _rig.Request().Service.GetArrivalDepartureRooms(new OperationsReportArrivalRoomsQuery { ReservationId = _rig.R3, GroupByReservation = true, PageSize = 20 });

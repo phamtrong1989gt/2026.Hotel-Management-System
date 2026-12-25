@@ -1,6 +1,6 @@
-// parts/operations-report-tabs.component.ts — THANH CHỌN BÁO CÁO của module Báo cáo vận hành (screens.yaml: MỘT mục menu «Báo cáo ▸ Vận hành», sáu báo cáo chọn trên đầu trang).
-// Mỗi báo cáo là MỘT route con dưới `operations-report` (RouterLink của adm.RoleController OperationsReport — script sso-112): Sổ công nợ (`operations-report`) · Khách đến và đi ·
-// Báo cáo nhanh cuối ngày · Tồn kho · Dashboard · Kiểm soát nội bộ. Dựng bằng `g-tabs headerOnly` kiểu GẠCH CHÂN mặc định của lõi (dev chốt cho cả 6 báo cáo, decisions #22); bấm tab ⇒ điều hướng dưới vai trò đang dùng (`/manage/<vai trò>/…`).
+// parts/operations-report-tabs.component.ts — THANH CHỌN BÁO CÁO của module Báo cáo vận hành (screens.yaml: MỘT mục menu «Dashboard» ngay sau «Bàn làm việc» — sso-140, A-228; sáu báo cáo chọn trên đầu trang).
+// Mỗi báo cáo là MỘT route dưới `operations-report` (RouterLink của adm.RoleController OperationsReport — script sso-112): Dashboard (`operations-report`, tab ĐẦU — D4a 2026-12-24) · Sổ công nợ (`operations-report/ledger`) ·
+// Khách đến và đi · Báo cáo nhanh cuối ngày · Tồn kho · Kiểm soát nội bộ. Dựng bằng `g-tabs headerOnly` kiểu GẠCH CHÂN mặc định của lõi (dev chốt cho cả 6 báo cáo, decisions #22); bấm tab ⇒ điều hướng dưới vai trò đang dùng (`/manage/<vai trò>/…`).
 
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -12,13 +12,13 @@ import { OPERATIONS_REPORT_PAGE, OperationsReportPage } from '../operations-repo
 /** Một tab: trang, khoá i18n, biểu tượng, các đoạn route dưới `/manage/<vai trò>/`. */
 interface OperationsReportTab { page: OperationsReportPage; key: string; icon: string; path: string[]; }
 
-/** Sáu báo cáo theo thứ tự screens.yaml (F-15-05, 06, 07, 09, 10, 12). */
+/** Sáu báo cáo: Dashboard ĐẦU (route gốc `operations-report`, review UX 2026-12-24 D4a), rồi Sổ công nợ (`operations-report/ledger`) · Khách đến và đi · Báo cáo nhanh · Tồn kho · Kiểm soát nội bộ (F-15-10, 05, 06, 07, 09, 12). */
 export const OPERATIONS_REPORT_TABS: readonly OperationsReportTab[] = [
-  { page: OPERATIONS_REPORT_PAGE.Ledger, key: 'operations-report.tabs.ledger', icon: 'account_balance_wallet', path: ['operations-report'] },
+  { page: OPERATIONS_REPORT_PAGE.Dashboard, key: 'operations-report.tabs.dashboard', icon: 'dashboard', path: ['operations-report'] },
+  { page: OPERATIONS_REPORT_PAGE.Ledger, key: 'operations-report.tabs.ledger', icon: 'account_balance_wallet', path: ['operations-report', 'ledger'] },
   { page: OPERATIONS_REPORT_PAGE.Arrival, key: 'operations-report.tabs.arrival', icon: 'luggage', path: ['operations-report', 'arrival-departure'] },
   { page: OPERATIONS_REPORT_PAGE.Flash, key: 'operations-report.tabs.flash', icon: 'flash_on', path: ['operations-report', 'daily-flash'] },
   { page: OPERATIONS_REPORT_PAGE.Stock, key: 'operations-report.tabs.stock', icon: 'inventory_2', path: ['operations-report', 'stock'] },
-  { page: OPERATIONS_REPORT_PAGE.Dashboard, key: 'operations-report.tabs.dashboard', icon: 'dashboard', path: ['operations-report', 'dashboard'] },
   { page: OPERATIONS_REPORT_PAGE.Control, key: 'operations-report.tabs.control', icon: 'policy', path: ['operations-report', 'internal-control'] },
 ];
 

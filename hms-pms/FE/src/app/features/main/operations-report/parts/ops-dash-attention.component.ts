@@ -21,7 +21,7 @@ import { injectDashFmt } from './ops-dash-fmt';
   standalone: true,
   imports: [SharedModule, GSkeletonComponent, OpsDashCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [':host { display: contents; }'],
+  styleUrl: './ops-dash-attention.component.scss',
   template: `
     <ops-dash-card title="operations-report.dashboard.attention.title" icon="notification_important" basis="operations-report.dashboard.basis.current" [phase]="phase()"
       [empty]="phase() === 'ready' && summary().noData" emptyIcon="hourglass_empty" emptyKey="operations-report.dashboard.attention.noData" [skeletonRows]="6" [scroll]="true" (retry)="retry.emit()">

@@ -47,10 +47,12 @@ public partial class OperationsReportService
             row.Label = ControlLabel(row, viewMode);
 
         var (stockRows, stockTotal) = await StockAdjustmentRowsAsync(from, to, ct);
-        var filter = $"Từ ngày: {OperationsReportRules.Day(from)}; Đến ngày: {OperationsReportRules.Day(to)}; Xem theo: {viewMode}";
+        var period = $"Từ ngày: {OperationsReportRules.Day(from)}; Đến ngày: {OperationsReportRules.Day(to)}; Xem theo: ";
+        var filter = $"{period}{viewMode}";
+        var shown = period + viewMode switch { 1 => "Theo tháng", 2 => "Theo người và tháng", _ => "Theo người" };
         return new OperationsReportInternalControlDTO
         {
-            Header = await HeaderAsync(EOperationsReportKind.InternalControl, filter, systemDate, dataAt, ct),
+            Header = await HeaderAsync(EOperationsReportKind.InternalControl, filter, systemDate, dataAt, ct, shown),
             Rows = Slice(rows, pageIndex, pageSize), Total = total, TotalRows = rows.Count, PageIndex = pageIndex, PageSize = pageSize,
             StockRows = Slice(stockRows, stockPageIndex, stockPageSize), StockTotal = stockTotal, StockTotalRows = stockRows.Count, StockPageIndex = stockPageIndex, StockPageSize = stockPageSize,
             Notes = [OperationsReportRules.MsgInternalControlNote],

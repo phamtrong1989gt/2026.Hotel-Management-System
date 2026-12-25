@@ -40,4 +40,20 @@ public sealed class OperationsReportPdfTests : IDisposable
         document.Title.Should().Be(print.Data.Header.ReportName.ToUpperInvariant());
     }
 
+    [Fact]
+    public async Task BaoCaoNhanh_MotBang_KhoiLaDongDam_DuDongNhuExcel()
+    {
+        var command = Command(EOperationsReportKind.DailyFlash);
+        var print = await _rig.Request().Service.Print(command);
+        var lines = OperationsReportService.FlashLines(print.Data.DailyFlash!);
+        lines.Should().Contain(x => x.Block == "Doanh thu" && x.Label == "Tiền DV", "D12 (review UX 2026-12-24): một dòng Tiền DV như màn");
+        lines.Should().NotContain(x => x.Label.StartsWith("Trong đó: ", StringComparison.Ordinal) || x.Label == "Tổng doanh thu");
+
+        var document = PmsReportDocuments.Operations(print.Data, command, ReportPdfFields.Load);
+
+        var table = document.Tables.Should().ContainSingle().Subject;
+        table.Rows.Where(x => x.Bold).Select(x => x.Cells[0]).Should().Equal(lines.Select(x => x.Block).Distinct().Where(x => x != "Cảnh báo"));
+        table.Rows.Count(x => !x.Bold).Should().Be(lines.Count);
+        document.FontSize.Should().Be(9, "R-15-07-26: in vừa một trang khổ dọc");
+    }
 }
