@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá nêu bảng, chính tả. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Đợt sửa A-145 (2026-12-03, review toàn bộ danh mục Lô 3 — dev chốt theo đề xuất) ĐÃ SỬA, CHỜ điều phối: gate cây thật + ghi dòng history FIX + chốt `fp` (`module-session-check` hiện FAIL S5 là đúng — sửa sau lần kiểm cuối). Chi tiết: [decisions.md](decisions.md) dòng A-145 cuối bảng.
 - Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-068_service-type.sql` trên CSDL SSO dev (gỡ `ServiceType/Detail`), rồi khởi động lại API SSO.
 

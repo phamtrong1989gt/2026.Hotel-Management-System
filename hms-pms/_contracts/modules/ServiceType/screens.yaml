@@ -30,7 +30,7 @@ screens:
   #   · Xoá hàng loạt (BatchDelete, Delete — mục phá huỷ đặt CUỐI). bulkActions: export · custom (hai nút bật / tắt Status) · delete.
   # Cột Bản chất / Loại thanh toán: enum ⇒ cell category CÙNG key với find / ô chọn (C16); pill (khung mặc định cho cột loại nhiều giá trị); Loại thanh toán rỗng (loại Doanh thu) ⇒ khung hiện «—» [nguồn viết "-"].
   #   «Xám, không màu mạnh» (F-02-09 M1): màu pill do khung quyết — SLS không có khoá màu cho cột category ⇒ để mặc định, nợ UI ghi ui-debt.md.
-  # Cột Gắn phòng: bool THẬT hiện Có / Không (cell boolText, chữ qua i18n base.yes / base.no). Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) như #1–#3 và Zone #8 — điều phối chốt 2026-11-22;
+  # Cột Gắn phòng: bool THẬT hiện Có / Không (cell boolText, chữ qua i18n base.yes / base.no). Cột Trạng thái: [ĐỔI 2026-12-24 — dev chốt review UX D13: pill chữ `boolPill` «Sử dụng» / «Ngừng sử dụng» (find: bool; chữ nguyên văn như AdvancedNote / BookingStatus), THAY cột icon ✓ / ✗ cũ (cell bool chuẩn, preset active) — mọi DEVIATION «icon» ở trên không còn hiệu lực] (cũ: cell bool chuẩn của khung, icon ✓ / ✗, preset active) như #1–#3 và Zone #8 — điều phối chốt 2026-11-22;
   #   F-02-09 M1 viết «pill có viền Sử dụng / Ngừng sử dụng» ⇒ DEVIATION D4 (đổi sang `cell: boolPill` + onText / offText nếu dev muốn đúng chữ nguồn).
   # Rỗng chưa có dữ liệu: "Khách sạn chưa có loại dịch vụ" + nút "Thêm loại"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-02-09 M1).
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2).
@@ -45,7 +45,7 @@ screens:
       - { field: nature, cell: category, key: serviceTypeNatures, find: select }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: requireRoom, cell: boolText }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: paymentKind, cell: category, key: serviceTypePaymentKinds }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
     filters: [code, name, nature, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]

@@ -23,18 +23,18 @@
     "empty": "Khách sạn chưa có loại dịch vụ",
     "emptyFiltered": "Không có loại dịch vụ nào khớp bộ lọc.",
     "emptyAdd": "Thêm loại",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách loại dịch vụ",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
     "deactivateBlocked": "Không thể ngừng sử dụng vì còn {{n}} dịch vụ đang Sử dụng; hãy ngừng sử dụng từng dịch vụ trước",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các loại dịch vụ đã chọn",
-    "bulkDeleteMessage": "Xóa các loại dịch vụ đã chọn? Loại đang có dịch vụ sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các loại dịch vụ đã chọn",
+    "bulkDeleteMessage": "Xoá các loại dịch vụ đã chọn? Loại đang có dịch vụ sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "note": {
       "requireRoom": "Có: mọi giao dịch của loại này phải gắn một phòng. Không: có thể để trống, ví dụ Đặt cọc.",
       "locked": "Đã có {{n}} dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.",
@@ -45,7 +45,7 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa loại dịch vụ '{{name}}'? Hành động này không thể hoàn tác."
+        "message": "Xoá loại dịch vụ '{{name}}'? Hành động này không thể hoàn tác."
       },
       "deactivate": {
         "title": "Ngừng sử dụng loại dịch vụ?",
@@ -64,7 +64,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại dịch vụ của khách sạn đang làm việc (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Mỗi loại cho biết dịch vụ thuộc nhóm Doanh thu hay Thanh toán, có bắt buộc gắn phòng hay không và, với loại Thanh toán, là thanh toán, đặt cọc, hoàn tiền hay ghi công nợ đối tác.\nTìm theo mã, tên, bản chất hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhi loại đã có dịch vụ thì Bản chất, Yêu cầu gắn phòng và Loại thanh toán bị khóa, không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.\nLoại còn dịch vụ đang Sử dụng thì chưa ngừng sử dụng được; loại còn dịch vụ (kể cả đã ngừng) thì chưa xóa được.",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại dịch vụ của khách sạn đang làm việc (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Mỗi loại cho biết dịch vụ thuộc nhóm Doanh thu hay Thanh toán, có bắt buộc gắn phòng hay không và, với loại Thanh toán, là thanh toán, đặt cọc, hoàn tiền hay ghi công nợ đối tác.\nTìm theo mã, tên, bản chất hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nKhi loại đã có dịch vụ thì Bản chất, Yêu cầu gắn phòng và Loại thanh toán bị khóa, không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.\nLoại còn dịch vụ đang Sử dụng thì chưa ngừng sử dụng được; loại còn dịch vụ (kể cả đã ngừng) thì chưa xoá được.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

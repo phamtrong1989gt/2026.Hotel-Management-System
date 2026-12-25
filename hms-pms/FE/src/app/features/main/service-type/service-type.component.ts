@@ -18,7 +18,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellCategory, cellBoolText, cellStatus, findText, findSelect, findBool,
+  cellBoolPillPreset, cellName, cellText, cellCategory, cellBoolText, findText, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { createBusyGuard, type CountedRow } from '@ui/dialogs/count-confirm/count-confirm';
@@ -41,7 +41,7 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
   override modulePrefix = 'service-type';              // kebab = khoá i18n gốc = tên thư mục
 
   // Cột theo screens.yaml ServiceTypeList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Mã (sticky, đậm, tìm) · Tên (tìm) · Bản chất (pill xám, ô lọc chọn nhiều) ·
-  // Gắn phòng (Có / Không) · Loại thanh toán (pill; rỗng ở loại Doanh thu) · Trạng thái (icon ✓ / ✗ + ô lọc Có/Không). Không cột Ngày tạo / Ngày sửa ở lưới (chỉ ở xuất Excel — PRD §12).
+  // Gắn phòng (Có / Không) · Loại thanh toán (pill; rỗng ở loại Doanh thu) · Trạng thái (pill «Sử dụng / Ngừng sử dụng» + ô lọc). Không cột Ngày tạo / Ngày sửa ở lưới (chỉ ở xuất Excel — PRD §12).
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
@@ -53,7 +53,7 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
     col('nature', { cell: cellCategory('serviceTypeNatures', { pill: true, icons: SERVICE_TYPE_NATURE_ICONS }), find: findSelect('serviceTypeNatures', { multi: true }) }),
     col('requireRoom', { label: 'service-type.requireRoomShort', cell: cellBoolText() }),   // tiêu đề «Gắn phòng» (nhãn ô trong hộp là «Yêu cầu gắn phòng»)
     col('paymentKind', { cell: cellCategory('serviceTypePaymentKinds', { pill: true, icons: SERVICE_TYPE_PAYMENT_KIND_ICONS }) }),
-    col('status', { cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     colAction(),
   ];
 
@@ -127,7 +127,7 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -153,7 +153,7 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
   get rowActions() {
     return [
       editRow((el: ServiceTypeDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 
