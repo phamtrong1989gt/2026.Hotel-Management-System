@@ -5,6 +5,7 @@ using App.Modules.PMS.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PTCore.Common;
+using PTCore.Tests.TestHelpers;
 
 namespace App.Tests.PMS.Modules.Declaration;
 
@@ -12,9 +13,18 @@ namespace App.Tests.PMS.Modules.Declaration;
 /// Test HÀNH VI của vòng sửa sau review #37 (A-130): giữ chỗ RequestId của Xuất, ký tự không hợp lệ XML, kho tệp (quyền, dọn hết hạn, không đánh dấu khi file vắng), khoá hàng + mỗi hồ sơ độc lập,
 /// hạn / quá hạn tính tại CSDL, NA-05 / NA-31, nhật ký xem do máy chủ quyết, IDOR lệnh Xuất. Đột biến chạy trên bản sao ngoài cây git (lessons #3).
 /// </summary>
+[Collection("AppClockGlobal")]
 public sealed class DeclarationFixRoundTests : IDisposable
 {
     private readonly DeclarationRig _rig = new();
+
+    /// <summary>Đồng hồ cố định cho các test cần mốc KHÔNG phụ thuộc đồng hồ máy (đặt bằng <c>AppClock.SetInstance</c> trong <c>using var _ = new AppClockScope(...)</c>).</summary>
+    private sealed class FixedClock(DateTime now) : IClock
+    {
+        public DateTime Now => now;
+        public DateTime UtcNow => now.ToUniversalTime();
+        public DateTimeKind Kind => DateTimeKind.Local;
+    }
 
     /// <summary>Hàm làm gì: dọn giàn. Trả về: không.</summary>
     public void Dispose() => _rig.Dispose();
@@ -276,8 +286,11 @@ public sealed class DeclarationFixRoundTests : IDisposable
         var fresh = _rig.SeedCustomer(1, "Mới đến");
         _rig.SeedGuest(1, stay3, fresh);
         await _rig.Request().Service.RefreshAsync(Range());
+        using var clockScope = new AppClockScope(DateTimeKind.Local);
+        AppClock.SetInstance(new FixedClock(new DateTime(2026, 11, 21, 10, 0, 0)));   // mốc CỐ ĐỊNH, không phụ thuộc đồng hồ máy: ngày hệ thống = ngày đồng hồ = 21/11 ⇒ giờ nghiệp vụ = 10:00 (ĐỔI 2026-12-23, R-07-04-16)
+        _rig.SystemDate = new DateTime(2026, 11, 21);
         var freshId = _rig.DeclarationId(stay3, fresh);
-        _rig.Execute($"UPDATE \"StayDeclaration\" SET DeadlineBasisAt = '{AppClock.Now.AddMinutes(-1):yyyy-MM-dd HH:mm:ss}' WHERE Id = {freshId}");
+        _rig.Execute($"UPDATE \"StayDeclaration\" SET DeadlineBasisAt = '2026-11-21 09:59:00' WHERE Id = {freshId}");
         var service = _rig.Request().Service;
 
         var overdue = (await service.SearchOverdueAsync(new DeclarationOverdueSearchCommand())).Data!;
@@ -296,10 +309,13 @@ public sealed class DeclarationFixRoundTests : IDisposable
     }
 
     [Fact]
-    public async Task NA05_MotVuongCanhBao_DungCauDacTa()
+    public async Task NA05_MotVuongCanhBao_DungCauDacTa_DemTheoGioNghiepVuCuaNgayDongKhongPhaiGioChay()
     {
-        await TwoReadyAsync(nationalityB: 2);
-        var result = await _rig.Request().Overdue.RunAsync(new NightAuditCheckContext { HotelId = 1, Now = AppClock.Now, BusinessDate = new DateTime(2026, 11, 20) }, CancellationToken.None);
+        await TwoReadyAsync(nationalityB: 2);   // a Việt Nam (hạn 23:00 ngày 20/11) và b Hoa Kỳ (hạn 02:00 ngày 21/11): cả hai đã quá hạn ở cuối ngày hệ thống 21/11
+        var (_, stay2) = _rig.SeedStay(1, "102", checkIn: new DateTime(2026, 11, 21, 20, 0, 0));
+        _rig.SeedGuest(1, stay2, _rig.SeedCustomer(1, "Charlie Brown", nationalityId: 2, card: "055555555555"));   // khách nước ngoài mốc 21/11 20:00 ⇒ hạn 08:00 ngày 22/11: SAU cuối ngày 21/11 nhưng TRƯỚC giờ chạy
+        await _rig.Request().Service.RefreshAsync(Range());
+        var result = await _rig.Request().Overdue.RunAsync(new NightAuditCheckContext { HotelId = 1, Now = new DateTime(2026, 11, 22, 9, 0, 0), BusinessDate = new DateTime(2026, 11, 21) }, CancellationToken.None);   // ĐỔI 2026-12-23 (R-07-04-21): đếm tại giờ nghiệp vụ của ngày đang đóng (cuối ngày 21/11) — đếm theo giờ chạy 22/11 09:00 thì thêm hồ sơ thứ ba và câu báo thành «3 hồ sơ (1 khách Việt Nam, 2 khách nước ngoài)»
 
         var issue = result.Issues.Single();
         issue.IssueCode.Should().Be("KHAI_BAO_QUA_HAN");

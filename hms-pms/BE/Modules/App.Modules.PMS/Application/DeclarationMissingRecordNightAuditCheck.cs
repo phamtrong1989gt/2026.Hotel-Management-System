@@ -37,7 +37,7 @@ public sealed class DeclarationMissingRecordNightAuditCheck : INightAuditCheck
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var rooms = await _declarations.FindCheckedInRoomsWithoutDeclarationAsync(context.Now.AddMinutes(-DeclarationRules.MissingRecordGraceMinutes), ct);
+        var rooms = await _declarations.FindCheckedInRoomsWithoutDeclarationAsync(ReservationActualTimeRules.ActualNow(context.Now, context.BusinessDate).AddMinutes(-DeclarationRules.MissingRecordGraceMinutes), ct);   // R-07-04-23 (ĐỔI 2026-12-23): so với ActualCheckInTime ?? CheckInTime (mốc ngày hệ thống)
         if (rooms.Count == 0) return NightAuditCheckResult.Pass();
         return NightAuditCheckResult.From([new NightAuditIssue(IssueCode, Message(rooms.Count), NightAuditIssueLevel.Warning, null, null, null, FixLink)]);
     }

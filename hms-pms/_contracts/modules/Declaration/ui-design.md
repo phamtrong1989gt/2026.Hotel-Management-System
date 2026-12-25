@@ -18,6 +18,9 @@
 | 4 | Lô đã xuất, Dữ liệu cá nhân, Khách lưu trú giao công an đưa vào hộp danh sách | dev 2026-12-13 («còn lại đưa vào hộp danh sách») | mới |
 | 5 | Mỗi bản ghi một dòng, ghim vài cột hay dùng, còn lại cuộn ngang; thanh lọc đứng yên | yêu cầu chung PMS (2026-12-10) | mới |
 | 6 | Ô lọc ở cột và chip trạng thái theo chuẩn lõi; cột nút ghi «Hành động», gọn; ô lọc chọn nạp sẵn danh sách | yêu cầu chung PMS | mới |
+| 8 | Hộp «Danh sách khách lưu trú giao công an»: đổi bộ lọc mà chưa bấm Xem thì Xuất Excel / In khoá và hiện «Bộ lọc đã đổi — bấm Xem để cập nhật»; bỏ thông báo «Đang tạo tệp…» (nút đã có vòng chờ) | dev 2026-12-24 (review UX S8) | đã áp |
+| 9 | Hộp «Kết quả xuất» / «Kết quả xử lý»: «Hồ sơ bị loại» chỉ hiện họ tên (từ lưới), Mã đặt phòng khi có, lý do bằng câu đọc được (đủ mọi mã lý do máy chủ trả, kể cả ERR-BUSY · BATCH_FAILED · READ_FAILED · NOT_ELIGIBLE · FAILED — decisions #29) — không mã hồ sơ, không mã lý do thô; hộp xác nhận xuất: «Định dạng file», ẩn dòng «Khoảng ngày đến» khi không có khoảng | dev 2026-12-24 (S1e, S1g) | đã áp |
+| 10 | Bảng trong hộp gọn (`dense`) có khoá dòng; dải cảnh báo của màn chính chỉ giữ chỗ tới khi thẻ đếm về (không đẩy lưới khi hiện; về rồi không có cảnh báo thì thu lại — decisions #29); cột «File» của lô ghi «dd/MM HH:mm»; chính tả Huỷ / Xoá | dev 2026-12-24 (S2, S4, S6, S11) | đã áp |
 | 7 | Không hiện mã kỹ thuật (mã module, mã kiểm, mã tài khoản) trên màn | yêu cầu chung PMS (2026-12-13) | mới |
 
 ## 0c. Nguồn đã nhìn
@@ -50,7 +53,7 @@ Trạng thái: KHỚP · LỆCH-có-duyệt · LỆCH-chưa-duyệt (Lx) · SRS-
 | Lô đã xuất | UI-07-02-1 (phương án B: hộp) | hộp `dialog-2xl` | màn con | LỆCH-có-duyệt (dev 2026-12-13) |
 | Dữ liệu cá nhân | 3 màn qua tab con (UI-07-06-1) | hộp `dialog-xl`, 3 chip | 3 màn | LỆCH-có-duyệt (dev 2026-12-13) |
 | Danh sách giao công an (F-07-07) | màn, hàng lọc, 11 cột, Xem / Xuất Excel / In | hộp `dialog-2xl`, cùng ô lọc và cột | màn | LỆCH-có-duyệt (hộp); nội dung KHỚP |
-| Đầu trang | — | Làm mới · Lô đã xuất · Danh sách giao công an · Dữ liệu cá nhân · ? · ⋮ (Lịch sử, Tải lại, Xóa bộ lọc, Cấu hình cột) | Làm mới · Xuất file · … | SRS-im-lặng |
+| Đầu trang | — | Làm mới · Lô đã xuất · Danh sách giao công an · Dữ liệu cá nhân · ? · ⋮ (Lịch sử, Tải lại, Xoá bộ lọc, Cấu hình cột) | Làm mới · Xuất file · … | SRS-im-lặng |
 | Lọc ngày mặc định | ngày hệ thống (R-07-01-39, UI-07-01-2) | không lọc ngày | ngày hệ thống | LỆCH-chưa-duyệt (L1) |
 | Thứ tự | thiếu khách trước, ngày đến tăng dần (R-07-01-40); quá hạn: hạn tăng dần | mới nhất trước; bật «Quá hạn» thì hạn cũ nhất trước | như SRS | LỆCH-chưa-duyệt (L2) |
 | Làm mới khi ô ngày trống | khoá nút (R-07-01-37) | chạy 31 ngày gần nhất | khoá | LỆCH-chưa-duyệt (L3) |
@@ -126,7 +129,7 @@ STT · Mã lô · Thời điểm · Người xuất (tên) · Hồ sơ vào file
 Ngày hệ thống … · Tổng số khách: N
 | STT | Số phòng | Họ và tên | (ghim 3 cột đầu) … 8 cột còn lại cuộn ngang |
 ```
-Chưa tải tới khi bấm Xem; Xuất Excel / In khoá tới khi có dòng. **In:** đổi thân hộp sang bản in (đầu khách sạn, tiêu đề, kỳ, bảng, tổng, hai chỗ ký) có «In trang này» và «Quay lại danh sách». `window.print()` hiện in cả trang kèm lớp phủ; in sạch cần kiểu in của lõi (mục 5b; nợ bố cục A4 đã ở `ui-debt.md`).
+Chưa tải tới khi bấm Xem; Xuất Excel / In khoá tới khi có dòng. Đổi bộ lọc sau khi đã Xem ⇒ Xuất Excel / In khoá và hiện dòng «Bộ lọc đã đổi — bấm Xem để cập nhật» (kết quả trên lưới là bộ lọc cũ; dev 2026-12-24); không có thông báo «Đang tạo tệp…» (nút đã có vòng chờ). **In:** đổi thân hộp sang bản in (đầu khách sạn, tiêu đề, kỳ, bảng, tổng, hai chỗ ký) có «In trang này» và «Quay lại danh sách». `window.print()` hiện in cả trang kèm lớp phủ; in sạch cần kiểu in của lõi (mục 5b; nợ bố cục A4 đã ở `ui-debt.md`).
 
 ### 2.4 Hộp «Dữ liệu cá nhân» (`dialog-xl`)
 

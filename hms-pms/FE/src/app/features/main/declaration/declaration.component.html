@@ -48,8 +48,13 @@
 <div class="fix-page dcs">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'badge'" [title]="'declaration.list.title' | translate" />
+    <!-- Giữ chỗ cho dòng «N phòng đang ở chưa có hồ sơ» CHỈ tới khi thẻ đếm về (dev 2026-12-24, R7): về rồi thì hoặc hiện dòng hoặc thu lại MỘT lần — không chiếm chỗ thường trực khi không có cảnh báo. -->
     @if (roomsWithoutRecord > 0) {
-      <app-dcs-notice [count]="roomsWithoutRecord" [disabled]="refreshing || !defaults?.systemDate" (refresh)="refreshMissing()" />
+      <div class="dcs__warn">
+        <app-dcs-notice [count]="roomsWithoutRecord" [disabled]="refreshing || !defaults?.systemDate" (refresh)="refreshMissing()" />
+      </div>
+    } @else if (holdWarnSlot) {
+      <div class="dcs__warn dcs__warn--hold" aria-hidden="true"></div>
     }
     @if (batchFilterId) {
       <div class="g-note g-note--info g-mb-2" role="status">

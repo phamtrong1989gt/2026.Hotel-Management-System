@@ -163,7 +163,7 @@ public partial class DeclarationService
 
         var nationalities = await NationalitiesAsync(ct);
         var settings = await SettingsAsync(ct);
-        var now = AppClock.Now;
+        var now = await ActualNowAsync(ct);   // R-07-04-16: chữ «(quá hạn)» so hạn theo giờ nghiệp vụ; tên file / PrintedAt vẫn giờ thật
         var declarations = (await _declarations.GetAllAsync(x => stayIds.Contains(x.ReservationRoomId) && !x.IsObsolete && x.CustomerId != null, ct))
             .GroupBy(x => (x.ReservationRoomId, x.CustomerId!.Value)).ToDictionary(g => g.Key, g => g.First());
         var stayById = stays.ToDictionary(x => x.Id);

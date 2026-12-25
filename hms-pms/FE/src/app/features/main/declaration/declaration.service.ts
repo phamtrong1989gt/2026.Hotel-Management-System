@@ -11,9 +11,10 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
+import type { ReportPdfFile } from '../../shared/report-pdf.util';
 import {
   DeclarationDetailDTO, DeclarationExportBatchDTO, DeclarationExportCommand, DeclarationExportResultDTO, DeclarationFilterDefaultsDTO, DeclarationGuestListCommand,
-  DeclarationGuestListPrintDTO, DeclarationGuestListRowDTO, DeclarationHistoryDTO, DeclarationItemDTO, DeclarationOverdueCountsDTO, DeclarationPersonalDataItemDTO,
+  DeclarationGuestListRowDTO, DeclarationHistoryDTO, DeclarationItemDTO, DeclarationOverdueCountsDTO, DeclarationPersonalDataItemDTO,
   DeclarationProcessAction, DeclarationProcessCommand, DeclarationProcessResultDTO, DeclarationRefreshCommand, DeclarationRefreshResultDTO,
 } from './declaration.model';
 
@@ -88,6 +89,6 @@ export class DeclarationService extends BaseCrudService<DeclarationItemDTO, neve
     return this.http.post(this.url + '/ExportGuestList', cmd, { responseType: 'blob', observe: 'response', context: new HttpContext().set(RAW_ERROR, true) });
   }
 
-  /** M16 — dữ liệu bản in (POST /PrintGuestList, quyền Export; máy chủ ghi một dòng nhật ký «In»). */
-  printGuestList(cmd: DeclarationGuestListCommand): Observable<ApiResponseData<DeclarationGuestListPrintDTO>> { return this.send('/PrintGuestList', cmd); }
+  /** M16 — bản in PDF (POST /PrintGuestListPdf, quyền Export; máy chủ ghi một dòng nhật ký «In» rồi dựng tệp). */
+  printGuestListPdf(cmd: DeclarationGuestListCommand): Observable<ApiResponseData<ReportPdfFile>> { return this.send('/PrintGuestListPdf', cmd); }
 }

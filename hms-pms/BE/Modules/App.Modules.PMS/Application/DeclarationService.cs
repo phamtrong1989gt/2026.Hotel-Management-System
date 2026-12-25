@@ -356,7 +356,7 @@ public partial class DeclarationService : IDeclarationService
 
     /// <summary>Hàm làm gì: dựng DTO của lô (R-07-02-22: <c>CanDownload</c>). Tham số: lô; giờ hiện tại. Trả về: DTO. Tác dụng phụ: không.</summary>
     /// <param name="batch">Lô.</param>
-    /// <param name="now">Giờ hiện tại.</param>
+    /// <param name="now">Giờ hiện tại THẬT của đồng hồ (hạn file so theo giờ thật, KHÔNG phải giờ nghiệp vụ của hồ sơ).</param>
     /// <returns>DTO lô.</returns>
     private static DeclarationExportBatchDTO ToBatchDto(StayDeclarationExport batch, DateTime now) => new()
     {
@@ -378,7 +378,7 @@ public partial class DeclarationService : IDeclarationService
 
     /// <summary>Hàm làm gì: lô còn tải được file (R-07-02-22). Tham số: lô; giờ. Trả về: true khi Thành công / Thành công một phần, chưa xoá, còn hạn. Tác dụng phụ: không.</summary>
     /// <param name="batch">Lô.</param>
-    /// <param name="now">Giờ hiện tại.</param>
+    /// <param name="now">Giờ hiện tại THẬT của đồng hồ (so với <c>FileExpiresAt</c>, R-07-02-22).</param>
     /// <returns>Tải được.</returns>
     private static bool CanDownload(StayDeclarationExport batch, DateTime now)
         => batch.Result is EStayDeclarationExportResult.Succeeded or EStayDeclarationExportResult.PartiallySucceeded

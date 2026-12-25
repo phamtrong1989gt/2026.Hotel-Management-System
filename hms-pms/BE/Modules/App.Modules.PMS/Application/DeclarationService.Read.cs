@@ -31,7 +31,7 @@ public partial class DeclarationService
             var pageIndex = Math.Max(command.PageIndex, 1);
             var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
             if (overdue.Statuses is { Count: 0 }) return APIResponse<List<DeclarationItemDTO>>.CreatePaged([], 0, pageSize, pageIndex);   // trạng thái đang lọc không thuộc tập quá hạn
-            var now = AppClock.Now;
+            var now = await ActualNowAsync(ct);   // R-07-04-16 (ĐỔI 2026-12-23): hạn so với GIỜ NGHIỆP VỤ của ngày hệ thống (ĐỔI 2026-12-23)
             var (rows, total) = await _declarations.SearchByDeadlineAsync(overdue, await DeadlineQueryAsync(now, ct), 0, pageIndex, pageSize, ct);
             var items = await ToItemsAsync(rows.Select(x => x.Row).ToList(), nationalities, await SettingsAsync(ct), now, ct);
             return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
@@ -50,7 +50,7 @@ public partial class DeclarationService
             if (filter is null) return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.WithMessage(false, error!, field);
             if (command.ExportableOnly == true) filter = ExportAllFilter(filter);   // số Sẵn sàng = đúng số «Xuất tất cả» sẽ chọn
             var counts = command.OverdueOnly == true
-                ? await _declarations.CountByStatusOverdueAsync(OverdueScope(filter), await DeadlineQueryAsync(AppClock.Now, ct), ct)
+                ? await _declarations.CountByStatusOverdueAsync(OverdueScope(filter), await DeadlineQueryAsync(await ActualNowAsync(ct), ct), ct)
                 : await _declarations.CountByStatusAsync(filter, ct);
             return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.StatusOk(StatusCountBuilder.BuildAllValues(counts));
         }
@@ -63,7 +63,7 @@ public partial class DeclarationService
     {
         try
         {
-            var now = AppClock.Now;
+            var now = await ActualNowAsync(ct);   // R-07-04-16, 18 (ĐỔI 2026-12-23): so với hạn VÀ với mốc Check-in (ActualCheckInTime ?? CheckInTime) — cùng hệ quy chiếu ngày hệ thống
             var counts = await _declarations.CountOverdueAsync(UndeclaredFilter, await DeadlineQueryAsync(now, ct), ct);
             var missingRooms = await _declarations.FindCheckedInRoomsWithoutDeclarationAsync(now.AddMinutes(-DeclarationRules.MissingRecordGraceMinutes), ct);
             return APIResponseWith<DeclarationOverdueCountsDTO>.StatusOk(new DeclarationOverdueCountsDTO
@@ -110,7 +110,7 @@ public partial class DeclarationService
             var row = await _declarations.FirstOrDefaultAsync(x => x.Id == id && x.ErasureRequestedAt == null, cancellationToken: ct);
             if (row is null) return APIResponseWith<DeclarationDetailDTO>.WithMessage(false, DeclarationRules.MsgNotFound);
 
-            var now = AppClock.Now;
+            var now = await ActualNowAsync(ct);   // R-07-04-16
             var nationalities = await NationalitiesAsync(ct);
             var settings = await SettingsAsync(ct);
             var item = (await ToItemsAsync([row], nationalities, settings, now, ct))[0];
@@ -127,7 +127,7 @@ public partial class DeclarationService
             dto.CreatedUser = row.CreatedUser;
             dto.UpdatedDate = row.UpdatedDate;
             dto.UpdatedUser = row.UpdatedUser;
-            dto.LastExport = batch is null ? null : ToBatchDto(batch, now);
+            dto.LastExport = batch is null ? null : ToBatchDto(batch, AppClock.Now);   // [giờ-thật] CanDownload so với FileExpiresAt (hạn file = đồng hồ, R-07-02-22) — KHÔNG dùng giờ nghiệp vụ `now` của hồ sơ (ngày hệ thống trễ ⇒ nút Tải hiện mà bấm báo hết hạn)
             var names = await UserNamesAsync(new[] { row.DeclaredBy ?? 0, row.CreatedUser, row.UpdatedUser ?? 0, batch?.CreatedUser ?? 0 }, ct);
             dto.DeclaredByName = row.DeclaredBy is { } declarer ? names.GetValueOrDefault(declarer) : null;
             dto.CreatedUserName = names.GetValueOrDefault(row.CreatedUser);
@@ -216,7 +216,7 @@ public partial class DeclarationService
                 ArrivalToExclusive = command.ArrivalDateTo?.Date.AddDays(1),
                 Keyword = string.IsNullOrEmpty(keyword) ? null : keyword,
             }, command.GuestKind, nationalities);
-            var now = AppClock.Now;
+            var now = await ActualNowAsync(ct);   // R-07-04-16
             var pageIndex = Math.Max(command.PageIndex, 1);
             var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
             var (rows, total) = await _declarations.SearchByDeadlineAsync(filter, DeclarationRules.DeadlineQuery(await SettingsAsync(ct), nationalities.Values, now),
@@ -340,7 +340,7 @@ public partial class DeclarationService
         var pageIndex = Math.Max(command.PageIndex, 1);
         var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
         var (rows, total) = await _declarations.SearchFilteredAsync(filter, pageIndex, pageSize, ct);
-        var items = await ToItemsAsync(rows, nationalities, await SettingsAsync(ct), AppClock.Now, ct);
+        var items = await ToItemsAsync(rows, nationalities, await SettingsAsync(ct), await ActualNowAsync(ct), ct);   // R-07-04-16
         return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
     }
 
@@ -353,4 +353,15 @@ public partial class DeclarationService
     /// <returns>Tham số hạn.</returns>
     private async Task<DeclarationDeadlineQuery> DeadlineQueryAsync(DateTime now, CancellationToken ct)
         => DeclarationRules.DeadlineQuery(await SettingsAsync(ct), (await NationalitiesAsync(ct)).Values, now);
+
+    /// <summary>
+    /// Hàm làm gì: «bây giờ» để SO với hạn khai báo và với mốc Check-in (R-07-04-9, 16, 18, 21, 23, ĐỔI 2026-12-23 theo dev chốt mặc định): hạn tính từ <c>DeadlineBasisAt</c> = <c>ActualCheckInTime ?? CheckInTime</c> là MỐC THEO NGÀY HỆ THỐNG,
+    /// nên «bây giờ» cũng theo ngày hệ thống — đi qua <see cref="ReservationActualTimeRules.ActualNow"/> (bọc <see cref="ReservationActualTimeRules.BusinessNow"/>, cùng hệ quy chiếu với mốc lưu; lessons #34): đồng hồ bằng ngày hệ thống ⇒ giờ đồng hồ;
+    /// đồng hồ đã QUA ngày hệ thống (chưa Đóng ngày) ⇒ cuối ngày hệ thống; đồng hồ chưa TỚI ngày hệ thống (đóng ngày sớm) ⇒ giờ đồng hồ (mốc thực tế khi đó là giờ đồng hồ thật). Chưa có ngày hệ thống ⇒ giờ đồng hồ.
+    /// CHỈ cho chỗ so với mốc ngày hệ thống; chỗ so với trường giờ thật (CreatedDate, hạn giữ file, lô xuất) vẫn <c>AppClock.Now</c>. Tham số: token huỷ. Trả về: giờ nghiệp vụ. Tác dụng phụ: một lần đọc ngày hệ thống (VW-01).
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Giờ nghiệp vụ hiện tại.</returns>
+    private async Task<DateTime> ActualNowAsync(CancellationToken ct)
+        => await _timeSystem.GetAsync(ct) is { } day ? ReservationActualTimeRules.ActualNow(AppClock.Now, day.Date) : AppClock.Now;
 }

@@ -1,5 +1,6 @@
 // export-result/declaration-export-result.component.ts — M6 «Kết quả xuất» (screens.yaml DeclarationExportResult, detail-dialog `dialog-lg`; F-07-02 UI-07-02-4).
-// Bảng kết quả từng lô (STT · Mã lô · Hồ sơ vào file · Hồ sơ lỗi · Hạn xoá file · «Tải file») + khối «Hồ sơ bị loại» (Mã hồ sơ · Lý do — máy chủ KHÔNG trả họ tên, DEV CHỐT 4)
+// Bảng kết quả từng lô (STT · Mã lô · Hồ sơ vào file · Hồ sơ lỗi · Hạn xoá file · «Tải file») + khối «Hồ sơ bị loại» (Họ tên · [Mã đặt phòng] · Lý do; dev 2026-12-24: KHÔNG hiện Id hồ sơ / mã lý do thô —
+// họ tên lấy ở máy chủ hoặc từ lưới đã chọn, xuất tất cả thì thêm cột Mã đặt phòng khi có; DEV CHỐT 4: tên chỉ trong bộ nhớ)
 // + g-note error khi có lô lỗi / warn khi không còn hồ sơ. Nút «Mở xác nhận đã khai báo» (sang M7) · «Đóng». Bảng = g-simple-table của lõi.
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector } from '@angular/core';
@@ -11,9 +12,9 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { cellDateTime } from '@ui/base/base-main-module.component';
-import { DECLARATION_EXPORT_RESULT, DeclarationExportBatchDTO, DeclarationExportResultDTO, DeclarationRowResultDTO } from '../declaration.model';
+import { DECLARATION_EXPORT_RESULT, DeclarationExportBatchDTO, DeclarationExportResultData } from '../declaration.model';
 import { DeclarationService } from '../declaration.service';
-import { canDownloadBatch, messageText } from '../declaration.util';
+import { canDownloadBatch, ExcludedExportRow, excludedExportRows, exclusionReasonKey } from '../declaration.util';
 import { saveFileResponse } from '../parts/declaration-pills';
 
 /** Cột bảng lô. */
@@ -26,11 +27,11 @@ const BATCH_COLUMNS: readonly SimpleTableColumn<DeclarationExportBatchDTO>[] = [
   { key: 'download', label: 'declaration.batch.download', hideLabel: true, width: '8rem' },
 ];
 
-/** Cột bảng hồ sơ bị loại. */
-const EXCLUDED_COLUMNS: readonly SimpleTableColumn<DeclarationRowResultDTO>[] = [
+/** Cột bảng hồ sơ bị loại (không có cột mã hồ sơ; cột Mã đặt phòng chỉ khi có dòng nào mang mã). */
+const EXCLUDED_COLUMNS: readonly SimpleTableColumn<ExcludedExportRow>[] = [
   { key: 'stt', type: 'stt' },
-  { key: 'id', label: 'declaration.result.recordId', mono: true, width: '7rem' },
-  { key: 'fullName', label: 'declaration.result.name', width: '12rem' },
+  { key: 'name', label: 'declaration.result.name', width: '14rem' },
+  { key: 'bookingReference', label: 'declaration.result.bookingReference', width: '9rem' },
   { key: 'message', label: 'declaration.result.reason' },
 ];
 
@@ -42,7 +43,7 @@ const EXCLUDED_COLUMNS: readonly SimpleTableColumn<DeclarationRowResultDTO>[] = 
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class DeclarationExportResultComponent extends BaseDialogModuleComponent<DeclarationExportResultDTO, never, DeclarationService> {
+export class DeclarationExportResultComponent extends BaseDialogModuleComponent<DeclarationExportResultData, never, DeclarationService> {
   override moduleName = 'Declaration';
   override modulePrefix = 'declaration';
 
@@ -50,21 +51,26 @@ export class DeclarationExportResultComponent extends BaseDialogModuleComponent<
   private readonly openedHotel = this.roleContext.currentDepartment;
 
   readonly batchColumns = BATCH_COLUMNS;
-  readonly excludedColumns = EXCLUDED_COLUMNS;
-  /** Hồ sơ bị loại (câu đã bỏ mã gợi ý). */
-  readonly excluded: DeclarationRowResultDTO[];
+  readonly excludedColumns: readonly SimpleTableColumn<ExcludedExportRow>[];
+  /** Hồ sơ bị loại (họ tên đọc được, lý do đã bỏ mã gợi ý). */
+  readonly excluded: ExcludedExportRow[];
+  /** Khoá dòng bảng hồ sơ bị loại: Id hồ sơ (không hiện ra màn). */
+  readonly trackExcluded = (_index: number, row: ExcludedExportRow): number => row.id;
+  /** Khoá dòng bảng lô: Id lô. */
+  readonly trackBatch = (_index: number, row: DeclarationExportBatchDTO): number => row.id;
   /** Đang tải một file. */
   downloading = false;
 
   /** Gắn service (+ dialogRef với hộp) vào lớp nền; dựng dữ liệu hiển thị từ dữ liệu mở màn / hộp. */
   constructor(
     dialogRef: MatDialogRef<DeclarationExportResultComponent>,
-    @Inject(MAT_DIALOG_DATA) public override data: { dto: DeclarationExportResultDTO; roleKey: any },
+    @Inject(MAT_DIALOG_DATA) public override data: { dto: DeclarationExportResultData; roleKey: any },
     injector: Injector,
   ) {
     super(injector, DeclarationService, dialogRef);
     this.form = this.fb.group({});
-    this.excluded = (data.dto.excluded ?? []).map((r) => ({ ...r, fullName: r.fullName || '—', message: messageText(r.message) || r.reasonCode }));
+    this.excluded = excludedExportRows(data.dto.excluded ?? [], { names: data.dto.names, bookingReferences: data.dto.bookingReferences }, (code) => this.translate.instant(exclusionReasonKey(code)));
+    this.excludedColumns = this.excluded.some((r) => r.bookingReference !== '—') ? EXCLUDED_COLUMNS : EXCLUDED_COLUMNS.filter((c) => c.key !== 'bookingReference');
   }
 
   /** Các lô của kết quả. */

@@ -6,3 +6,5 @@
 .dcs__name > .g-text--truncate { min-inline-size: 0; }
 .dcs__name > .g-badge { flex: none; }
 .dcs__one { display: block; white-space: nowrap; }
+// Chỗ giữ cho dòng cảnh báo «phòng chưa có hồ sơ» (một dòng + khoảng cách) CHỈ trong lúc thẻ đếm chưa về — dòng chèn muộn sau API không làm bảng nhảy xuống; về rồi không có cảnh báo thì không chiếm chỗ.
+.dcs__warn--hold { min-block-size: calc(var(--g-space-9) + var(--g-space-2)); }

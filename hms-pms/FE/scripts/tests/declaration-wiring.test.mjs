@@ -40,7 +40,6 @@ const files = {
   m13: read(DIR, 'parts', 'declaration-personal-box.component.ts'), m13Html: raw(DIR, 'parts', 'declaration-personal-box.component.html'),
   m16: read(DIR, 'parts', 'declaration-police-box.component.ts'), m16Html: raw(DIR, 'parts', 'declaration-police-box.component.html'),
   quick: read(DIR, 'parts', 'declaration-quick-filters.component.ts'), notice: read(DIR, 'parts', 'declaration-notice.component.ts'),
-  print: read(DIR, 'parts', 'declaration-print.ts'),
 };
 const routes = read(ROUTES_FILE);
 const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
@@ -61,17 +60,17 @@ const sameSet = (a, b, msg) => assert.deepEqual([...new Set(a)].sort(), [...new 
 
 test('service ↔ controller: mọi route BE có đường gọi ở FE; ghi qua mutation pipe; KHÔNG create / edit / delete / import', () => {
   const beRoutes = [...controller.matchAll(/\[Http(?:Get|Post)\("([A-Za-z]+)(?:\/\{id\})?"\)\]/g)].map((x) => x[1]);
-  assert.equal(beRoutes.length, 21, 'controller có 21 route (api.yaml: 20 action + SearchHistory)');
-  const retired = ['SearchExportable', 'SearchProcessing', 'SearchOverdue'];   // máy chủ giữ, màn gộp không gọi nữa (đợt gộp 2026-12-13)
+  assert.equal(beRoutes.length, 22, 'controller có 22 route (api.yaml: 21 action + SearchHistory)');
+  const retired = ['SearchExportable', 'SearchProcessing', 'SearchOverdue', 'PrintGuestList'];   // máy chủ giữ, FE không gọi nữa (đợt gộp 2026-12-13; bản in đổi sang PrintGuestListPdf)
   for (const r of retired) {
     assert.ok(beRoutes.includes(r), `BE phải GIỮ /${r}`);
-    assert.ok(!service.includes(`/${r}`), `FE không còn gọi /${r}`);
+    assert.ok(!service.includes(`/${r}'`), `FE không còn gọi /${r}`);
   }
   for (const r of beRoutes) {
     if (r === 'SearchPaged' || retired.includes(r)) continue;   // SearchPaged = BaseCrudService.searchPaged
     assert.ok(service.includes(`'/${r}'`) || service.includes(`/${r}/`) || service.includes(`/${r}'`), `service thiếu đường /${r}`);
   }
-  for (const w of ['Refresh', 'Export', 'PrintGuestList']) assert.match(service, new RegExp(`send\\('/${w}'`), `${w} phải qua send (mutation pipe)`);
+  for (const w of ['Refresh', 'Export', 'PrintGuestListPdf']) assert.match(service, new RegExp(`send\\('/${w}'`), `${w} phải qua send (mutation pipe)`);
   assert.match(service, /private send<T>[\s\S]*?applyMutationPipe/);
   assert.match(service, /confirm: '\/Confirm', reportError: '\/ReportError', retry: '\/Retry', redeclare: '\/Redeclare'/);
   assert.doesNotMatch(service, /\b(create|edit|delete|importExcel)\s*\(/);
@@ -174,10 +173,9 @@ test('hộp giao công an: logView chỉ khi bấm Xem; không ghi URL; chưa Xe
   assert.match(files.m16, /buildGuestListCommand\(a\.range, a\.nationalityKind, a\.declarationState, a\.roomCode, false, 1, DECLARATION_GUEST_LIST_MAX\)/, 'Xuất / In: không logView, mọi dòng');
   assert.match(files.m16, /filter\(\(id\) => id !== DECLARATION_NATIONALITY_KIND\.All\)/, 'Quốc tịch: «Tất cả» chỉ là mục rỗng của ô chọn');
   assert.doesNotMatch(files.m16Html, /g-text--warning/);
-  assert.match(files.m16, /printSheetOnly\(/);
-  assert.match(files.print, /classList\.add\(PRINTING_CLASS\)[\s\S]*?view\.print\(\)/);
-  const styles = read(join(APP, '..', 'styles.scss'));
-  assert.match(styles, /body\.pms-printing > :not\(\.pms-print-root\) \{ display: none; \}/, 'kiểu in của app chỉ để lại bản sao bản in');
+  assert.match(files.m16, /this\.service\.printGuestListPdf\(this\.outputCommand\(\)\)/);
+  assert.match(files.m16, /printReportPdf\(file\)/);
+  assert.doesNotMatch(files.m16 + files.m16Html, /window\.print|printData|printSheetOnly/, 'dữ liệu khách không dựng thành trang in trên trình duyệt');
 });
 
 test('i18n: vi / en cùng khoá; mọi khoá chữ thuần dùng ở mã có bản dịch', () => {
@@ -207,7 +205,7 @@ test('bảo mật / bố cục: không kho trình duyệt thẳng, không window
   assert.doesNotMatch(files.m1 + files.m4b + files.m13, /exportExcel\(|openImportDialog\(|bulkDelete\(/, 'KHÔNG Xuất Excel / Nhập / Xoá ở màn gộp, hộp lô, hộp dữ liệu cá nhân');
 });
 
-test('rà soát 2026-12-13: xem lô = Index / tải = Export · «Xuất tất cả» giữ số khi cùng bộ lọc · «Tải lại» nạp cả số đếm · tên người làm · dọn bản in · đổi chip bỏ dòng cũ', () => {
+test('rà soát 2026-12-13: xem lô = Index / tải = Export · «Xuất tất cả» giữ số khi cùng bộ lọc · «Tải lại» nạp cả số đếm · tên người làm · đổi chip bỏ dòng cũ', () => {
   assert.match(files.m1, /openBatches\(\): void \{\s*if \(!this\.hasRole\(this\.roleKey\['Index'\]\)\) return;/);
   assert.match(files.m1, /this\.openBatches\(\), \{ role: this\.roleKey\['Index'\]/);
   assert.match(files.m4b, /role: this\.roleKey\['Export'\]/);
@@ -219,8 +217,6 @@ test('rà soát 2026-12-13: xem lô = Index / tải = Export · «Xuất tất c
   assert.match(files.m1, /override get basePageActions\(\)[\s\S]{0,200}reloadWithCounts/);
   assert.match(files.m1, /this\.headerActions = [\s\S]{0,200}reloadWithCounts/);
   assert.match(files.m2, /userId === 0 \? 'declaration\.systemUser' : 'declaration\.unknownUser'/);
-  assert.match(files.print, /export function printSheetOnly[\s\S]*?clearPrintSheet\(\);/);
-  assert.match(files.m16, /onDestroy\(clearPrintSheet\)/);
   assert.match(files.m13, /setView\(view: number\): void \{[\s\S]*?this\.listData = \[\];[\s\S]*?this\.search\(\);/);
 });
 

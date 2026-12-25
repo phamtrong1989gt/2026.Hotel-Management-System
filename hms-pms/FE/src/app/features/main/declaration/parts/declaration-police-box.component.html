@@ -14,8 +14,7 @@
         @default { <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell> }
       }
     </ng-template>
-    <!-- Ẩn (không huỷ) khối lọc + lưới khi đang xem bản in: quay lại giữ nguyên trang đang xem, không tải lại. -->
-    <div [hidden]="!!printData">
+    <div>
       <!-- Khoảng giữa hai hàng ô do `.g-form` của lõi quản (UL21) — không gắn tiện ích khoảng lên hàng. -->
       <div class="g-form" role="search">
         <div class="g-form-row g-form-row--4">
@@ -40,6 +39,7 @@
           </div>
         </div>
       </div>
+      @if (stale) { <p class="g-text--xs g-text--warn g-m-0 g-mb-2" role="status">{{ 'declaration.guest.filterChanged' | translate }}</p> }
       @if (viewed && tooMany) { <p class="g-text--xs g-text--warn g-m-0 g-mb-2">{{ 'declaration.guest.tooMany' | translate }}</p> }
       @if (errorNote) {
         <div class="g-note g-note--error" role="alert">
@@ -56,27 +56,6 @@
         </g-table-footer>
       </div>
     </div>
-    @if (printData) {
-      <div class="g-cluster g-gap-2 g-mb-2">
-        <g-button size="sm" type="text" color="neutral" icon="chevron_left" (click)="closePrint()">{{ 'declaration.merged.printBack' | translate }}</g-button>
-        <g-button size="sm" icon="print" (click)="printNow()">{{ 'declaration.merged.printNow' | translate }}</g-button>
-      </div>
-      <section #sheet class="dpb__sheet" [attr.aria-label]="'declaration.guest.printTitle' | translate">
-        <p class="g-m-0"><strong>{{ printData.hotelName }}</strong></p>
-        <p class="g-m-0">{{ printData.hotelAddress }}</p>
-        <p class="g-m-0">{{ 'declaration.guest.taxCode' | translate: { code: printData.hotelTaxCode || '—' } }}</p>
-        <h3 class="g-h6 g-m-0 g-text--center">{{ 'declaration.guest.printTitle' | translate }}</h3>
-        <p class="g-m-0 g-text--center">{{ 'declaration.guest.printRange' | translate: { from: (printData.fromDate | date: 'dd/MM/yyyy'), to: (printData.toDate | date: 'dd/MM/yyyy'), at: (printData.printedAt | date: 'dd/MM/yyyy HH:mm'), by: preparedBy } }}</p>
-        <g-simple-table [columns]="printColumns" [rows]="printData.rows" caption="declaration.guest.printTitle" dense>
-          <ng-template gSimpleCell="departureDate" let-row>{{ row.departureDate | date: 'dd/MM/yyyy' }}@if (row.departureIsPlanned) { {{ 'declaration.guest.planned' | translate }} }</ng-template>
-        </g-simple-table>
-        <p class="g-m-0"><strong>{{ 'declaration.guest.totalLine' | translate: { n: printData.rows.length } }}</strong></p>
-        <div class="dpb__sign">
-          <span>{{ 'declaration.guest.signPreparer' | translate }}</span>
-          <span>{{ 'declaration.guest.signHotel' | translate }}</span>
-        </div>
-      </section>
-    }
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">

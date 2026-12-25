@@ -44,6 +44,8 @@ export class DeclarationDetailComponent extends BaseDialogModuleComponent<Declar
   override modulePrefix = 'declaration';
 
   readonly historyColumns = HISTORY_COLUMNS;
+  /** Khoá dòng lịch sử: Id dòng (không theo số thứ tự — đổi trang thì không vẽ nhầm). */
+  readonly trackHistory = (_index: number, row: DeclarationHistoryDTO): number => row.id;
 
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   errorMessage = '';

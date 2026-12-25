@@ -53,12 +53,13 @@ export class DeclarationExportConfirmComponent extends BaseDialogModuleComponent
     this.intent = new RequestIntent(appSessionStorage, pendingKey('declaration', this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, 'export'));
     const d = data.dto;
     const range = d.selectAllByFilter && (d.filter.arrivalDateFrom || d.filter.arrivalDateTo)
-      ? `${formatDmy(d.filter.arrivalDateFrom) || '…'} – ${formatDmy(d.filter.arrivalDateTo) || '…'}` : '—';
+      ? `${formatDmy(d.filter.arrivalDateFrom) || '…'} – ${formatDmy(d.filter.arrivalDateTo) || '…'}` : '';
     const row = (key: string, value: unknown): CtInfoOption => ({ label: this.translate.instant(`declaration.exportConfirm.${key}`), isTranslate: false, value });
+    // Dòng «Khoảng ngày đến» CHỈ hiện khi xuất tất cả theo bộ lọc có khoảng ngày (dev 2026-12-24: không in «—»).
     this.info = [
       row('count', d.count),
       row('batches', this.translate.instant('declaration.exportConfirm.batchesText', { k: exportBatchCount(d.count) })),
-      row('range', range),
+      ...(range ? [row('range', range)] : []),
       row('format', this.translate.instant('declaration.exportConfirm.formatDefault')),
     ];
   }

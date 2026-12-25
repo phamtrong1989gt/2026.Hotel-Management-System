@@ -139,7 +139,7 @@ root:
     permission: Index
     query: DeclarationOverdueSearchCommand
     response: "List<DeclarationItemDTO>"
-    note: "Tập nhắc (R-07-04-3): Status ≠ Declared, không IsObsolete / IsPersonalDataCleared. DeadlineState 0 Quá hạn (mặc định) · 1 Còn hạn · 2 Chưa xác định hạn · 3 Tất cả; Deadline tăng dần, chưa xác định ở cuối (R-07-04-13, 14); MinutesOverdue dương = quá hạn. Hạn, lọc, sắp, phân trang TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5). Giao diện KHÔNG còn gọi từ đợt gộp 2026-12-13 — thay bằng SearchPaged OverdueOnly (giữ endpoint)."
+    note: "Tập nhắc (R-07-04-3): Status ≠ Declared, không IsObsolete / IsPersonalDataCleared. DeadlineState 0 Quá hạn (mặc định) · 1 Còn hạn · 2 Chưa xác định hạn · 3 Tất cả; Deadline tăng dần, chưa xác định ở cuối (R-07-04-13, 14); MinutesOverdue dương = quá hạn; «bây giờ» là giờ nghiệp vụ của ngày hệ thống (R-07-04-16, Declaration #27). Hạn, lọc, sắp, phân trang TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5). Giao diện KHÔNG còn gọi từ đợt gộp 2026-12-13 — thay bằng SearchPaged OverdueOnly (giữ endpoint)."
 
   # ── F-07-06 · M13 / M14 / M15 ──────────────────────────────────────────
   - action: SearchPersonalData

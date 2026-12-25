@@ -12,7 +12,8 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { DECLARATION_ROLE_ACTIONS, DeclarationExportBatchDTO } from '../declaration.model';
 import { DeclarationService } from '../declaration.service';
-import { batchFileState, canDownloadBatch, failClosedRoleKeys, formatHm } from '../declaration.util';
+import { formatDateTime } from '@core/utils/date.util';
+import { batchFileState, canDownloadBatch, failClosedRoleKeys } from '../declaration.util';
 import { DECLARATION_EXPORT_RESULT_PILL, saveFileResponse } from './declaration-pills';
 
 const BATCH_PAGE_SIZE = 10;
@@ -79,11 +80,11 @@ export class DeclarationBatchesBoxComponent extends BaseMainModuleComponent<Decl
     if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
-  /** Chữ cột File: còn tải tới giờ nào / đã xoá / hết hạn. */
+  /** Chữ cột File: còn tải tới NGÀY + giờ nào / đã xoá / hết hạn (dd/MM HH:mm — file giữ nhiều giờ nên có thể sang ngày khác; dev 2026-12-24). */
   fileText(row: DeclarationExportBatchDTO): string {
     switch (batchFileState(row, new Date())) {
-      case 'available': return this.translate.instant('declaration.batch.fileUntil', { time: formatHm(row.fileExpiresAt) });
-      case 'deleted': return this.translate.instant('declaration.batch.fileDeleted', { time: formatHm(row.fileDeletedAt) });
+      case 'available': return this.translate.instant('declaration.batch.fileUntil', { time: formatDateTime(row.fileExpiresAt, 'dd/MM HH:mm') });
+      case 'deleted': return this.translate.instant('declaration.batch.fileDeleted', { time: formatDateTime(row.fileDeletedAt, 'dd/MM HH:mm') });
       case 'expired': return this.translate.instant('declaration.batch.fileExpired');
       default: return '—';
     }

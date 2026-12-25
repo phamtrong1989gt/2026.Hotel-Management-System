@@ -5,7 +5,7 @@
 import {
   DECLARATION_DEADLINE_STATE, DECLARATION_ERROR_CODES, DECLARATION_EXPORT_MAX, DECLARATION_EXPORT_RESULT, DECLARATION_GUEST_LIST_MAX, DECLARATION_MAX_RANGE_DAYS, DECLARATION_PROCESS_MAX, DECLARATION_ROOM_CODE_MAX, DECLARATION_STATUS, DECLARATION_TEXT_MAX,
   DeclarationExportBatchDTO, DeclarationExportCommand, DeclarationExportFilter, DeclarationGuestListCommand, DeclarationItemDTO, DeclarationProcessAction, DeclarationProcessCommand,
-  DeclarationProcessResultDTO, DeclarationRowResultDTO,
+  DeclarationProcessResultDTO, DeclarationRowResultDTO, DECLARATION_EXCLUSION_REASON_CODES,
 } from './declaration.model';
 
 // ───────────────────────────── Quyền / vòng đời ─────────────────────────────
@@ -238,11 +238,43 @@ export function processSummary(result: DeclarationProcessResultDTO | null | unde
 /** Một dòng bảng kết quả M11 kèm họ tên LẤY TỪ LƯỚI (máy chủ không trả tên — DEV CHỐT 4). */
 export interface ProcessResultRow extends DeclarationRowResultDTO { name: string; }
 
+/** Khoá chữ lý do loại hồ sơ khi máy chủ không kèm câu — KHÔNG hiện mã thô (dev 2026-12-24); mã lạ ⇒ câu chung. */
+export function exclusionReasonKey(code: string | null | undefined): string {
+  return code && (DECLARATION_EXCLUSION_REASON_CODES as readonly string[]).includes(code) ? `declaration.result.reasons.${code}` : 'declaration.result.reasons.other';
+}
+
+/** Họ tên / mã đặt phòng của các dòng lưới theo Id hồ sơ — để hộp «Kết quả xuất» chỉ ra hồ sơ nào bị loại (chỉ trong bộ nhớ). */
+export function exportLabelsOf(rows: readonly { id: number; fullName?: string | null; bookingReference?: string | null }[]): { names: Record<number, string>; bookingReferences: Record<number, string> } {
+  const names: Record<number, string> = {};
+  const bookingReferences: Record<number, string> = {};
+  for (const r of rows) {
+    if (r.fullName) names[r.id] = r.fullName;
+    if (r.bookingReference) bookingReferences[r.id] = r.bookingReference;
+  }
+  return { names, bookingReferences };
+}
+
+/** Một dòng «Hồ sơ bị loại» ở hộp Kết quả xuất: họ tên (của máy chủ, thiếu thì của lưới) · mã đặt phòng (của lưới) · lý do ĐỌC ĐƯỢC. */
+export interface ExcludedExportRow extends DeclarationRowResultDTO { name: string; bookingReference: string; }
+
+/**
+ * Dựng các dòng «Hồ sơ bị loại» (dev 2026-12-24): bỏ cột mã hồ sơ; tên = máy chủ → lưới → «—»; lý do = câu của máy chủ (bỏ mã gợi ý đầu câu), thiếu thì chữ theo mã (`reasonText`), không bao giờ là mã thô.
+ * Hàm thuần: `reasonText` là hàm dịch của nơi gọi.
+ */
+export function excludedExportRows(rows: readonly DeclarationRowResultDTO[], labels: { names?: Record<number, string>; bookingReferences?: Record<number, string> }, reasonText: (code: string | null) => string): ExcludedExportRow[] {
+  return rows.map((r) => ({
+    ...r,
+    name: r.fullName || labels.names?.[r.id] || '—',
+    bookingReference: labels.bookingReferences?.[r.id] ?? '—',
+    message: messageText(r.message) || reasonText(r.reasonCode),
+  }));
+}
+
 /** Dựng các dòng của bảng M11: dòng bị loại trước, rồi theo Id. */
 export function processResultRows(rows: readonly DeclarationRowResultDTO[], names: Record<number, string>): ProcessResultRow[] {
   return [...rows]
     .sort((a, b) => (a.ok === b.ok ? a.id - b.id : a.ok ? 1 : -1))
-    .map((r) => ({ ...r, name: names[r.id] ?? '', message: messageText(r.message) }));
+    .map((r) => ({ ...r, name: names[r.id] || '—', message: messageText(r.message) }));
 }
 
 // ───────────────────────────── F-07-04 Quá hạn ─────────────────────────────
@@ -288,10 +320,30 @@ export function buildGuestListCommand(range: { from: string; to: string }, natio
   };
 }
 
-/** Lý do khoá «Xuất Excel» / «In» (UI-07-07-6): chưa Xem · không có dòng · vượt 5.000 · đang xử lý. Dùng được ⇒ null. */
-export function guestListOutputBlock(viewed: boolean, total: number, running: boolean): 'notViewed' | 'empty' | 'tooMany' | 'running' | null {
+/** Bộ lọc ĐANG GÕ ở hộp danh sách giao công an (chưa chắc đã Xem). */
+export interface GuestListFilterState { from: string | null; to: string | null; nationalityKind: number; declarationState: number | null; roomCode: string | null; }
+
+/** Bộ lọc ĐÃ Xem (cái mà lưới đang hiện và Xuất / In dùng). */
+export interface GuestListAppliedFilter { range: { from: string; to: string }; nationalityKind: number; declarationState: number | null; roomCode: string | null; }
+
+/**
+ * Bộ lọc đang gõ KHÁC bộ đã Xem? (dev 2026-12-24, S8): lưới và nút Xuất / In đang theo bộ ĐÃ Xem, nên khi Từ ngày / Đến ngày / Quốc tịch / Trạng thái / Số phòng đã đổi mà chưa bấm Xem thì kết quả CŨ —
+ * Xuất / In phải khoá và hộp nhắc «Bộ lọc đã đổi — bấm Xem để cập nhật». Chưa Xem lần nào (`applied` null) ⇒ false (đã có lý do «chưa Xem»). Hàm thuần.
+ */
+export function guestListFilterStale(applied: GuestListAppliedFilter | null, current: GuestListFilterState): boolean {
+  if (!applied) return false;
+  const range = guestListRange('range', null, current.from, current.to);
+  if (!range || range.from !== applied.range.from || range.to !== applied.range.to) return true;
+  if (current.nationalityKind !== applied.nationalityKind) return true;
+  if ((current.declarationState ?? null) !== (applied.declarationState ?? null)) return true;
+  return ((current.roomCode ?? '').trim() || null) !== (applied.roomCode ?? null);
+}
+
+/** Lý do khoá «Xuất Excel» / «In» (UI-07-07-6): đang xử lý · chưa Xem · bộ lọc đã đổi chưa Xem lại · không có dòng · vượt 5.000. Dùng được ⇒ null. */
+export function guestListOutputBlock(viewed: boolean, total: number, running: boolean, stale = false): 'notViewed' | 'stale' | 'empty' | 'tooMany' | 'running' | null {
   if (running) return 'running';
   if (!viewed) return 'notViewed';
+  if (stale) return 'stale';
   if (total <= 0) return 'empty';
   return total > DECLARATION_GUEST_LIST_MAX ? 'tooMany' : null;
 }

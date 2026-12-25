@@ -77,7 +77,7 @@ K43 `— → ChuaDu | SanSang` (R-07-01-18) · K44 `ChuaDu ↔ SanSang`, `Loi �
 - Handling: hồ sơ lập qua Làm mới và làm mới tự động trước mỗi lệnh ghi (decisions #9 [AI-PROPOSED]). Confidence: ⚠️ chờ dev.
 
 ## §10 Ghi chú
-Dữ liệu cá nhân: nhật ký lõi chỉ «Tên trường: đã đổi» / mã; `CommandRequest.ResultJson` chỉ chứa mã hồ sơ + mã lý do (DEV CHỐT 4). Giờ so sánh UTC+7 = `AppClock.Now` (máy chủ chạy Local VN).
+Dữ liệu cá nhân: nhật ký lõi chỉ «Tên trường: đã đổi» / mã; `CommandRequest.ResultJson` chỉ chứa mã hồ sơ + mã lý do (DEV CHỐT 4). Giờ so sánh UTC+7 = `AppClock.Now` (máy chủ chạy Local VN). RIÊNG so «bây giờ» với hạn khai báo và với giờ vào thực (quá hạn, thẻ đếm, NA-05, NA-31) dùng giờ nghiệp vụ của ngày hệ thống (`ReservationActualTimeRules.ActualNow`; R-07-04-16; Declaration #27, dev 2026-12-23).
 
 ## §11 CategoryData
 Enum: `EStayDeclarationStatus` (đã có), `EStayDeclarationExportResult` (mới), `EIdentificationType` (đã có). Mã chuỗi (không enum vì giá trị dạng `EV-03`): Trigger, ErrorCode, MissingCodes — lớp hằng.

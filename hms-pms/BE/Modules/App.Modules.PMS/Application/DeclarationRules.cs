@@ -8,7 +8,8 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Quy tắc THUẦN của module khai báo lưu trú (#37) — không chạm CSDL, không trạng thái: mục còn thiếu, máy trạng thái K44, hạn khai báo, quá hạn, kiểm ô văn bản.
-/// Mọi mốc giờ là giờ Việt Nam (UTC+7, <c>AppClock.Now</c> — R-07-01-11, R-07-04-16). Nguồn: F-07-01, F-07-03, F-07-04 (mã R-… ở từng hàm).
+/// Mọi mốc giờ là giờ Việt Nam (UTC+7, <c>AppClock.Now</c> — R-07-01-11). NGOẠI LỆ (ĐỔI 2026-12-23, R-07-04-16): «bây giờ» để SO với hạn khai báo và với mốc Check-in (<c>ActualCheckInTime ?? CheckInTime</c>) là GIỜ NGHIỆP VỤ của ngày hệ thống
+/// (<see cref="ReservationActualTimeRules.ActualNow"/>) — hàm ở đây nhận «bây giờ» làm tham số nên không tự đọc đồng hồ. Nguồn: F-07-01, F-07-03, F-07-04 (mã R-… ở từng hàm).
 /// </summary>
 public static class DeclarationRules
 {

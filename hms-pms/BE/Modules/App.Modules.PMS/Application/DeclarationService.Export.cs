@@ -272,7 +272,7 @@ public partial class DeclarationService
             List<int> all;
             if (command.OverdueOnly == true)
             {
-                var (rows, _) = await _declarations.SearchByDeadlineAsync(OverdueScope(scope), await DeadlineQueryAsync(AppClock.Now, ct), 0, 1, DeclarationRules.MaxExportAll + 1, ct);
+                var (rows, _) = await _declarations.SearchByDeadlineAsync(OverdueScope(scope), await DeadlineQueryAsync(await ActualNowAsync(ct), ct), 0, 1, DeclarationRules.MaxExportAll + 1, ct);   // R-07-04-16: so hạn theo giờ nghiệp vụ
                 all = rows.Select(x => x.Row.Id).ToList();
             }
             else

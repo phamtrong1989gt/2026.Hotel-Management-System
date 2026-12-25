@@ -25,7 +25,7 @@
           @if (historyState === 'error') {
             <g-error-state title="declaration.detail.historyError" description="declaration.loadErrorHint" (retry)="loadHistory(historyPage)" />
           } @else {
-            <g-simple-table [columns]="historyColumns" [rows]="history" caption="declaration.detail.groupHistory" emptyText="declaration.detail.historyEmpty">
+            <g-simple-table [columns]="historyColumns" [rows]="history" [trackBy]="trackHistory" dense caption="declaration.detail.groupHistory" emptyText="declaration.detail.historyEmpty">
               <ng-template gSimpleCell="fromStatus" let-row>{{ statusText(row.fromStatus) }}</ng-template>
               <ng-template gSimpleCell="toStatus" let-row>{{ statusText(row.toStatus) }}</ng-template>
               <ng-template gSimpleCell="createdUser" let-row>{{ userText(row.createdUser, row.createdUserName) }}</ng-template>

@@ -58,7 +58,7 @@ public sealed class DeclarationOverdueNightAuditCheck : INightAuditCheck
         var nationalities = await _nationalities.GetAllAsync(x => x.Id > 0, ct);
         var counts = await _declarations.CountOverdueAsync(
             new StayDeclarationFilter { Statuses = _undeclared, ExcludeCleared = true, ExcludeCheckinReverted = true },
-            DeclarationRules.DeadlineQuery(values, nationalities, context.Now), ct);
+            DeclarationRules.DeadlineQuery(values, nationalities, ReservationActualTimeRules.ActualNow(context.Now, context.BusinessDate)), ct);   // R-07-04-21 (ĐỔI 2026-12-23): giờ nghiệp vụ của ngày D
         if (counts.Overdue == 0) return NightAuditCheckResult.Pass();
         return NightAuditCheckResult.From([new NightAuditIssue(IssueCode, Message(counts), NightAuditIssueLevel.Warning, null, null, null, FixLink)]);
     }

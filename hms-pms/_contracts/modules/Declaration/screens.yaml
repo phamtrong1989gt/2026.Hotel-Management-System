@@ -105,7 +105,7 @@ screens:
     command: DeclarationExportCommand
     uses: [Export]
 
-  # ─── M6: Kết quả xuất (detail-dialog, dialog-lg) — bảng lô + hồ sơ bị loại + nút Mở xác nhận đã khai báo ───
+  # ─── M6: Kết quả xuất (detail-dialog, dialog-lg) — bảng lô + hồ sơ bị loại (Họ tên · [Mã đặt phòng] · Lý do đọc được; KHÔNG cột mã hồ sơ / mã lý do thô — dev 2026-12-24, S1e) + nút Mở xác nhận đã khai báo ───
   - name: DeclarationExportResult
     type: detail-dialog
     ui: { goal: "Xem kết quả từng lô xuất, tải file, xem hồ sơ bị loại.", emphasis: [] }
@@ -198,14 +198,14 @@ extraScreens:
     rowActions: []
     bulkActions: []
 
-  # Danh sách khách lưu trú giao công an (dialog-2xl): hàng lọc Từ ngày | Đến ngày | Quốc tịch | Trạng thái khai báo, Số phòng + Xem · Đặt lại · Xuất Excel · In · «?» (trợ giúp: cách chọn ngày, ghi nhật ký — decisions #25); In đổi thân hộp sang bản in.
+  # Danh sách khách lưu trú giao công an (dialog-2xl): hàng lọc Từ ngày | Đến ngày | Quốc tịch | Trạng thái khai báo, Số phòng + Xem · Đặt lại · Xuất Excel · In · «?» (trợ giúp: cách chọn ngày, ghi nhật ký — decisions #25); In tải tệp PDF do máy chủ dựng (PrintGuestListPdf). Đổi bộ lọc sau khi Xem ⇒ Xuất Excel / In khoá + dòng «Bộ lọc đã đổi — bấm Xem để cập nhật» (dev 2026-12-24, S8).
   - name: DeclarationGuestList
     type: list
     trigger: page
     ui: { goal: "Lập danh sách khách lưu trú theo ngày hoặc khoảng ngày để giao cơ quan công an; xuất Excel hoặc in.", emphasis: [fullName, identificationText] }
     dialog: { size: 2xl, variant: primary }
     filterRow: false
-    uses: [SearchGuestList, ExportGuestList, PrintGuestList, GetFilterDefaults]
+    uses: [SearchGuestList, ExportGuestList, PrintGuestListPdf, GetFilterDefaults]
     columns:
       - { field: sequence, cell: text, width: 60 }
       - { field: roomCode, cell: text, width: 80 }
@@ -226,6 +226,7 @@ supportActions:
   - { action: SearchExportable, purpose: "Lưới hồ sơ đủ điều kiện xuất của màn Xuất file cũ; màn gộp dùng SearchPaged + cờ CanExport, giữ hợp đồng" }
   - { action: SearchProcessing, purpose: "Lưới Xác nhận và lỗi cũ; màn gộp dùng SearchPaged lọc trạng thái, giữ hợp đồng" }
   - { action: SearchOverdue, purpose: "Lưới Nhắc quá hạn cũ; màn gộp dùng SearchPaged OverdueOnly, giữ hợp đồng" }
+  - { action: PrintGuestList, purpose: "Dữ liệu bản in kiểu cũ: giữ hợp đồng, giao diện in bằng PrintGuestListPdf từ 2026-12-20" }
 
 relations:
   - { type: one-to-many, parent: StayDeclaration, child: StayDeclarationHistory, key: stayDeclarationId, uses: [StayDeclarationHistory.SearchPaged] }

@@ -16,7 +16,7 @@
     }
     <section class="g-fg">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'declaration.exportResult.batches' | translate }}</span></h3>
-      <g-simple-table [columns]="batchColumns" [rows]="batches" caption="declaration.exportResult.batches" emptyText="declaration.exportResult.noBatch">
+      <g-simple-table [columns]="batchColumns" [rows]="batches" [trackBy]="trackBatch" dense caption="declaration.exportResult.batches" emptyText="declaration.exportResult.noBatch">
         <ng-template gSimpleCell="download" let-row>
           @if (canDownload(row)) {
             <g-button type="text" size="sm" icon="download" [loading]="downloading" (click)="download(row)">{{ 'declaration.batch.download' | translate }}</g-button>
@@ -27,7 +27,7 @@
     @if (excluded.length) {
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">block</mat-icon><span>{{ 'declaration.exportResult.excluded' | translate }}</span></h3>
-        <g-simple-table [columns]="excludedColumns" [rows]="excluded" caption="declaration.exportResult.excluded" />
+        <g-simple-table [columns]="excludedColumns" [rows]="excluded" [trackBy]="trackExcluded" dense caption="declaration.exportResult.excluded" />
       </section>
     }
   </div>

@@ -1,5 +1,5 @@
 // process-result/declaration-process-result.component.ts — M11 «Kết quả từng dòng» (screens.yaml DeclarationProcessResult, detail-dialog `dialog-lg`; F-07-03 UI-07-03-5).
-// Tiêu đề theo lệnh; thanh tóm tắt «x đã xử lý, y bị loại»; bảng (STT · Mã hồ sơ · Họ tên LẤY TỪ LƯỚI · Kết quả (chữ có biểu tượng) · Lý do loại — câu máy chủ bỏ mã gợi ý). Nút «Đóng».
+// Tiêu đề theo lệnh; thanh tóm tắt «x đã xử lý, y bị loại»; bảng (STT · Họ tên LẤY TỪ LƯỚI (không hiện Id hồ sơ — dev 2026-12-24) · Kết quả (chữ có biểu tượng) · Lý do loại — câu máy chủ bỏ mã gợi ý). Nút «Đóng».
 // Chỉ mở khi có hồ sơ bị loại (nơi mở lo). Họ tên chỉ nằm trong bộ nhớ của hộp (không lưu — DEV CHỐT 4).
 
 import { ChangeDetectionStrategy, Component, Inject, Injector } from '@angular/core';
@@ -16,8 +16,7 @@ import { ProcessResultRow, processResultRows, processSummary } from '../declarat
 /** Cột bảng kết quả. */
 const RESULT_COLUMNS: readonly SimpleTableColumn<ProcessResultRow>[] = [
   { key: 'stt', type: 'stt' },
-  { key: 'id', label: 'declaration.result.recordId', mono: true, width: '7rem' },
-  { key: 'name', label: 'declaration.result.name' },
+  { key: 'name', label: 'declaration.result.name', width: '14rem' },
   { key: 'ok', label: 'declaration.result.outcome', width: '9rem' },
   { key: 'message', label: 'declaration.result.reason' },
 ];
@@ -38,6 +37,8 @@ export class DeclarationProcessResultComponent extends BaseDialogModuleComponent
   private readonly openedHotel = this.roleContext.currentDepartment;
 
   readonly columns = RESULT_COLUMNS;
+  /** Khoá dòng: Id hồ sơ (không hiện ra màn). */
+  readonly trackRow = (_index: number, row: ProcessResultRow): number => row.id;
   readonly rows: ProcessResultRow[];
   readonly summary: { processed: number; excluded: number };
 

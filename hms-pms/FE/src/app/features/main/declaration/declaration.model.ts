@@ -172,6 +172,12 @@ export interface DeclarationRowResultDTO {
   fullName: string | null;
 }
 
+/** Mã lý do loại hồ sơ mà máy chủ có thể trả (DeclarationRowResultDTO.ReasonCode) — có chữ đọc được ở `declaration.result.reasons.*`; mã khác ⇒ câu chung. */
+export const DECLARATION_EXCLUSION_REASON_CODES = [
+  'ERR-STATE', 'CONTENT_CHANGED', 'RETRY_NOT_ALLOWED', 'REDECLARE_NOT_ALLOWED', 'NOT_FOUND', 'MISSING',
+  'ERR-BUSY', 'BATCH_FAILED', 'READ_FAILED', 'NOT_ELIGIBLE', 'FAILED',
+] as const;
+
 /** Kết quả xuất (`DeclarationExportResultDTO`). */
 export interface DeclarationExportResultDTO {
   batches: DeclarationExportBatchDTO[];
@@ -247,6 +253,7 @@ export interface DeclarationGuestListPrintDTO {
   fromDate: string;
   toDate: string;
   printedAt: string;
+  preparedBy?: string | null;
   rows: DeclarationGuestListRowDTO[];
 }
 
@@ -314,6 +321,15 @@ export interface DeclarationExportDialogData {
 export interface DeclarationProcessDialogData {
   action: Exclude<DeclarationProcessAction, 'retry'>;
   ids: number[];
+}
+
+/**
+ * Dữ liệu mở hộp «Kết quả xuất» (M6): kết quả của máy chủ + họ tên / mã đặt phòng LẤY TỪ LƯỚI (chỉ trong bộ nhớ — DEV CHỐT 4) để dòng «Hồ sơ bị loại» đọc được
+ * (dev 2026-12-24: không hiện Id hồ sơ / mã lý do thô). Xuất theo dòng chọn ⇒ có đủ họ tên; xuất tất cả theo bộ lọc ⇒ chỉ có các dòng đang hiện ở trang.
+ */
+export interface DeclarationExportResultData extends DeclarationExportResultDTO {
+  names?: Record<number, string>;
+  bookingReferences?: Record<number, string>;
 }
 
 /** Dữ liệu mở hộp kết quả từng dòng (M11): tên lấy từ lưới đang hiện, chỉ trong bộ nhớ. */

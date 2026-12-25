@@ -19,12 +19,12 @@ import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/requ
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 import {
   DECLARATION_GUEST_KIND, DECLARATION_PAGE_SIZE, DECLARATION_PROCESS_MAX, DECLARATION_ROLE_ACTIONS, DECLARATION_STATUS,
-  DeclarationExportDialogData, DeclarationExportFilter, DeclarationExportResultDTO, DeclarationFilterDefaultsDTO, DeclarationItemDTO, DeclarationOverdueCountsDTO,
+  DeclarationExportDialogData, DeclarationExportFilter, DeclarationExportResultData, DeclarationExportResultDTO, DeclarationFilterDefaultsDTO, DeclarationItemDTO, DeclarationOverdueCountsDTO,
   DeclarationProcessAction, DeclarationProcessDialogData, DeclarationProcessResultData, DeclarationProcessResultDTO, DeclarationRefreshResultDTO,
 } from './declaration.model';
 import { DeclarationService, DeclarationCountRow } from './declaration.service';
 import {
-  DeclarationBox, buildProcessCommand, exportBlockReason, exportCountParams, failClosedRoleKeys, filterRangeInverted, formatDmy, formatHm, gridFilterOf, isOn, isReadyOnly,
+  DeclarationBox, buildProcessCommand, exportBlockReason, exportCountParams, exportLabelsOf, failClosedRoleKeys, filterRangeInverted, formatDmy, formatHm, gridFilterOf, isOn, isReadyOnly,
   issueText, mergedRefreshRange, messageText, mustStop, processFingerprint, processSelectionReason, processSummary, refreshRangeFor, takeScreenIntent, timeCell,
 } from './declaration.util';
 import { DECLARATION_GUEST_KIND_PILL, DECLARATION_STATUS_PILL } from './parts/declaration-pills';
@@ -90,6 +90,8 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
   defaults: DeclarationFilterDefaultsDTO | null = null;
   counts: DeclarationOverdueCountsDTO | null = null;
   countsError = false;
+  /** Đã có kết quả của GetOverdueCounts (kể cả lỗi) — dải «N phòng chưa có hồ sơ» chỉ GIỮ CHỖ tới lúc này (dev 2026-12-24, R7); đổi khách sạn ⇒ về false. */
+  countsSettled = false;
   private countsAt = '';
 
   rangeInvalid = false;
@@ -183,6 +185,7 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
     this.selection.clear();
     this.dropExportAllCount();
     this.counts = null;
+    this.countsSettled = false;
     this.defaults = null;
     this.loadedFilter = gridFilterOf({});
     this.params = this.freshParams();
@@ -218,9 +221,10 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
           this.countsAt = new Date().toTimeString().slice(0, 5);
         }
         this.countsError = !ok;
+        this.countsSettled = true;
         this.cdr.markForCheck();
       },
-      error: () => { this.countsError = true; this.cdr.markForCheck(); },
+      error: () => { this.countsError = true; this.countsSettled = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -299,6 +303,9 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
   /** Số phòng đang ở chưa có hồ sơ khai báo. */
   get roomsWithoutRecord(): number { return this.counts?.roomsWithoutRecord ?? 0; }
 
+  /** Giữ chỗ cho dải «N phòng chưa có hồ sơ»: chỉ khi người dùng có quyền xem lưới (mới có lượt nạp thẻ đếm) và thẻ đếm chưa về — về rồi thì hiện dải hoặc thu lại một lần, không chiếm chỗ thường trực (R7). */
+  get holdWarnSlot(): boolean { return !this.countsSettled && this.hasRole(this.roleKey['Index']); }
+
   /** Mã lô đang lọc (chọn ở hộp Lô đã xuất). */
   get batchFilterId(): string { return String((this.params as Record<string, unknown>)['exportId'] ?? ''); }
 
@@ -376,13 +383,15 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
     }
     const count = selectAll ? this.exportAllN : ids.length;
     if (count <= 0) return;
+    // Họ tên / mã đặt phòng của các dòng ĐANG HIỆN (chọn ⇒ đúng các dòng chọn; xuất tất cả ⇒ cả trang) — chỉ trong bộ nhớ, để hộp Kết quả xuất chỉ ra hồ sơ bị loại bằng chữ đọc được (dev 2026-12-24).
+    const labels = exportLabelsOf(selectAll ? this.listData : this.selection.selected);
     const data: DeclarationExportDialogData = { ids, selectAllByFilter: selectAll, count, filter: { ...this.loadedFilter }, retentionHours: this.defaults?.exportFileRetentionHours ?? null };
     this.running = true;
     this.openEditDialogAny(DeclarationExportConfirmComponent, data, 'dialog-md', (result: DeclarationExportResultDTO | null) => {
       this.running = false;
       if (!result) { this.cdr.markForCheck(); return; }
       this.reloadAll();
-      this.openEditDialogAny(DeclarationExportResultComponent, result, 'dialog-lg', (next: unknown) => {
+      this.openEditDialogAny(DeclarationExportResultComponent, { ...result, ...labels } satisfies DeclarationExportResultData, 'dialog-lg', (next: unknown) => {
         if ((next as { openProcess?: boolean } | null)?.openProcess) this.showOnly({ status: String(DECLARATION_STATUS.Exported) });
       });
     });
