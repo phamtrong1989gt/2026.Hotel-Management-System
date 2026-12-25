@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// MOD-14 nhận EV-14 <see cref="ShiftClosedEvent"/> (F-14-06 R-14-06-9): chênh lệch 0 ⇒ KHÔNG ghi gì; khác 0 ⇒ cảnh báo nêu mã ca, người đóng (<c>ClosedByUserId</c>, không tra tên; thiếu ⇒ «không rõ»), chênh lệch giữ dấu,
+/// MOD-14 nhận EV-14 <see cref="ShiftClosedEvent"/> (F-14-06 R-14-06-9): chênh lệch 0 ⇒ KHÔNG ghi gì; khác 0 ⇒ cảnh báo nêu mã ca, người đóng (<c>ClosedByUserId</c> ⇒ TÊN HIỂN THỊ, dev 2026-12-23; không tra được ⇒ «không rõ»), chênh lệch giữ dấu,
 /// ngày hệ thống lúc xử lý. Sự kiện chưa có EventId (A-55) ⇒ phạm vi <c>VS&lt;ShiftId&gt;</c> [AI-PROPOSED].
 /// </summary>
 public sealed class NotificationShiftClosedHandler : IEventHandler<ShiftClosedEvent>
@@ -29,7 +29,7 @@ public sealed class NotificationShiftClosedHandler : IEventHandler<ShiftClosedEv
             var values = new Dictionary<string, string?>
             {
                 [NotificationVariables.ShiftId] = e.ShiftId.ToString(CultureInfo.InvariantCulture),
-                [NotificationVariables.ShiftUserId] = e.ClosedByUserId > 0 ? e.ClosedByUserId.ToString(CultureInfo.InvariantCulture) : "không rõ",
+                [NotificationVariables.ShiftUserId] = await NotificationUserNameReader.ReadAsync(sp, e.ClosedByUserId, token),   // dev 2026-12-23: TÊN HIỂN THỊ (khoá biến giữ nguyên); không tra được ⇒ «không rõ»
                 [NotificationVariables.ShiftDifference] = e.Difference.ToString("+#,##0;-#,##0;0", CultureInfo.GetCultureInfo("vi-VN")),
                 [NotificationVariables.BusinessDate] = day?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
             };

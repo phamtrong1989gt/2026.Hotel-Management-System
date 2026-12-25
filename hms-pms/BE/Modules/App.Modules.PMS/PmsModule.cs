@@ -446,6 +446,7 @@ public static class PmsModule
         services.AddScoped<IFolioReceivableView, FolioReceivableView>();
         services.AddScoped<IPartnerDebtView, PartnerDebtView>();
         services.AddScoped<IPartnerReceiptAllocationCheck, PartnerReceiptAllocationCheck>();
+        services.AddScoped<IPartnerDebtCancelCheck, PartnerDebtCancelCheck>();   // R-08-11-54 / R-08-04-46: huỷ Receivable không làm công nợ đối tác âm (Folio #86)
         services.AddRoleService<IPartnerReceiptService, PartnerReceiptService>(RepositoryRole.Operational);
 
         // ── MOD-06 Đặt phòng (Reservation; module #28, ĐỢT 1: F-06-01, 02, 03, 05, 09) ── THEO KHÁCH SẠN (H1, A-84). Reservation CHUYỂN sang IHotelScoped (repository HotelScopedRepository, đã đăng ký ở khối MOD-06 phía trên).

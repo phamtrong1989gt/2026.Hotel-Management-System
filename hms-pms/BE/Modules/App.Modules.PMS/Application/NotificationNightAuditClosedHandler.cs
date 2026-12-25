@@ -28,7 +28,7 @@ public sealed class NotificationNightAuditClosedHandler : IEventHandler<NightAud
             var values = new Dictionary<string, string?>
             {
                 [NotificationVariables.BusinessDate] = e.ClosedDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                [NotificationVariables.CloseUserId] = e.UserId > 0 ? e.UserId.ToString(CultureInfo.InvariantCulture) : "không rõ",
+                [NotificationVariables.CloseUserId] = await NotificationUserNameReader.ReadAsync(sp, e.UserId, token),   // dev 2026-12-23: TÊN HIỂN THỊ (khoá biến giữ nguyên); không tra được ⇒ «không rõ»
                 [NotificationVariables.WarningCount] = e.WarningCount.ToString(CultureInfo.InvariantCulture),
                 [NotificationVariables.HighWarningCount] = e.HighWarningCount.ToString(CultureInfo.InvariantCulture),
             };
