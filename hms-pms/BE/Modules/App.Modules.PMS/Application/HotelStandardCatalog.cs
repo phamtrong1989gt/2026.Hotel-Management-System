@@ -247,10 +247,10 @@ public static partial class HotelStandardCatalog
     public static readonly IReadOnlyList<ServiceTypeItem> ServiceTypes =
     [
         new("TIEN_PHONG", "Tiền phòng", EServiceTypeNature.Revenue, true, null),
-        new("PHU_PHI", "Phụ phí và đền bù", EServiceTypeNature.Revenue, true, null),
+        new("PHU_PHI", "Phí huỷ và đền bù", EServiceTypeNature.Revenue, true, null),
         new("AN_UONG", "Ăn uống", EServiceTypeNature.Revenue, true, null),
-        new("MINIBAR", "Minibar và đồ uống", EServiceTypeNature.Revenue, true, null),
-        new("TIEN_ICH", "Tiện ích và vận chuyển", EServiceTypeNature.Revenue, true, null),
+        new("MINIBAR", "Minibar", EServiceTypeNature.Revenue, true, null),
+        new("TIEN_ICH", "Dịch vụ khác", EServiceTypeNature.Revenue, true, null),
         new("GIAM_GIA", "Giảm giá", EServiceTypeNature.Revenue, true, null),
         new("THANH_TOAN", "Thanh toán", EServiceTypeNature.Payment, false, EServiceTypePaymentKind.Payment),
         new("DAT_COC", "Đặt cọc", EServiceTypeNature.Payment, false, EServiceTypePaymentKind.Deposit),
@@ -263,11 +263,11 @@ public static partial class HotelStandardCatalog
     [
         new("TIEN_PHONG_NGAY", "Tiền phòng theo ngày", "TIEN_PHONG", "Đêm", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
         new("TIEN_PHONG_GIO", "Tiền phòng theo giờ", "TIEN_PHONG", "Giờ", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
-        new("PHU_PHI_DEN_SOM", "Phụ phí nhận phòng sớm", "PHU_PHI", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
-        new("PHU_PHI_VE_MUON", "Phụ phí trả phòng muộn", "PHU_PHI", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
+        new("PHU_PHI_DEN_SOM", "Phụ phí nhận phòng sớm", "TIEN_PHONG", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
+        new("PHU_PHI_VE_MUON", "Phụ phí trả phòng muộn", "TIEN_PHONG", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
         new("PHI_HUY_PHONG", "Phí huỷ phòng", "PHU_PHI", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
         new("DEN_BU", "Đền bù cho khách", "PHU_PHI", "Lần", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
-        new("PHU_THU_THEM_NGUOI", "Phụ thu thêm người", "PHU_PHI", "Người", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
+        new("PHU_THU_THEM_NGUOI", "Phụ thu thêm người", "TIEN_PHONG", "Người", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
         new("AN_SANG", "Ăn sáng", "AN_UONG", "Phần", 8m, 5m, true, true, false, false, false, EBillType.Default, null),
         new("AN_UONG_KHAC", "Ăn uống tại phòng / nhà hàng", "AN_UONG", "Phần", 8m, 5m, true, true, false, false, false, EBillType.Default, null),
         new("MINIBAR", "Minibar", "MINIBAR", "Cái", 8m, 0m, true, false, false, false, false, EBillType.BillItems, "KHO_MINIBAR"),

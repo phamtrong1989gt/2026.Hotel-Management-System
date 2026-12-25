@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-14 (VIBE) · `fp` = `9661a349b3910965`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `f27d3b509576753a`
 - Đã sinh: BE 60 tệp mới (50 mã + 10 test, kể cả script SSO 064) · FE 9 tệp + 1 test node (16 ca) · test `Modules/Hotel` 77 ca (tổng `App.Tests.PMS` 549/549)
 - Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): khoá lạc quan Sửa / ChannelSync (decisions #18), Ngừng KHÔNG Serializable + deadlock ⇒ ConcurrentWrite (#17), ListStandard (#19), CF-27 bắt buộc (#20), nhãn 75 bảng (#21); test `HotelStampAndIsolationTests` (6 ca)
 - Sửa 2026-12-03 (rereview đợt 2, A-143 — điều phối ghi history): ChannelSync mang mốc + FE đổ lại form sau ChannelSync (#22), M2 «Lưu và thêm mới» không mở M3 — chấp nhận (#23), CF-27 FE thiếu ⇒ null (#24), UL14 nợ / UL27 bỏ width (#25)
@@ -28,6 +28,8 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): nút «Lịch sử» hiện thẳng, ngày tạo/sửa ẩn, chữ «Quá thời gian»; D14: «Đơn vị / Mã» vẫn sửa được (dev giữ). Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
+- (2026-12-21, CHẶNG 2 XONG MÃ — decisions #29) Logo khách sạn = ảnh nhúng `LogoImage` (bảng `dbo.Hotel`, script `scripts/sql/2026-12-21_hotel-logo-image.sql` ĐÃ CHẠY ở HMS.OPER). BE: thực thể phụ `HotelLogoImage` CHIA BẢNG với `Hotel` (≈ 70 chỗ đọc cả hàng không kéo ảnh), lớp luật `HotelLogoImageRules` (lúc lưu + lúc in), `PmsReportLogo` gắn logo của khách sạn ĐANG CHỌN vào `PmsReportPrinter` (PDF + xem) và `PmsReportHeaderProvider`. FE: `g-image-picker` trong «Công ty và báo cáo», control ẩn `logo` gửi lại đường dẫn cũ, chặn sớm ảnh loại khác PNG / JPEG. Gate: BE toàn bộ 5278 đạt / 0 hỏng / 8 bỏ qua; FE `check:unit` 7306 đạt. CÒN (phiên chính): ui-snap hộp Thêm + Sửa; in thử trên API thật (logo ở đầu trang PDF + bản xem); khổ 80 mm (nếu vỡ thì bỏ logo riêng 80 mm); đột biến BE; ghi dòng history; quyết định A-216 (xem backlog).
 - (2026-12-13) `hotel/i18n/vi.json`: nhãn ShiftCashMovement đổi thành «Nộp quỹ…» (commit 5239830).
 - **Phần 1 ĐÃ ĐÓNG + CHẠY THẬT OK (2026-11-22, D-20 / D-21):** SSO + PMS đã nạp dữ liệu nền, dev đăng nhập `admin` và thêm khách sạn đầu tiên (K77) thành công; việc kế: PHẦN 2 (F-02-14, F-02-15, tab 2–7 do các module sau thêm), nợ UI/UX trả sau (`ui-debt.md`), dev xác nhận A-86 / collation A-60 (G10 = decisions #9, QP-5 = decisions #8 đã chốt 2026-12-03). Chưa thử khoá lạc quan trên SQL Server thật / trình duyệt.
 

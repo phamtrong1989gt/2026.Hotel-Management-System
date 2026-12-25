@@ -72,7 +72,7 @@ public partial class HotelService
             if (entity == null)
                 return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.NotFound);
 
-            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(entity));
+            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(entity, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<HotelDTO>(ex); }
     }

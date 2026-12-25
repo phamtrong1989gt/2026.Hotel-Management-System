@@ -93,7 +93,7 @@
       "resetHousekeepingOnDayClose": "Bật: khi đóng ngày, đặt lại buồng phòng cho phòng đang ở. Bật sẵn khi thêm khách sạn; khách sạn đã tạo trước giữ giá trị đã lưu.",
       "compensationRequiresComplaint": "Tắt: nhân viên ghi đền bù thẳng ở Folio kèm lý do, khiếu nại chỉ để ghi nhớ. Bật: chỉ ghi đền bù qua khiếu nại. Đổi giá trị chỉ áp cho lần ghi đền bù sau; giao dịch đền bù, liên kết khiếu nại và số dư bill đã có giữ nguyên.",
       "reopenDayWithinHours": "Mở lại ngày chỉ được trong số giờ này kể từ lúc Đóng ngày. 0: không cho Mở lại ngày. Để trống: không giới hạn. Quá hạn thì sửa sai bằng điều chỉnh sau đóng ngày. Từ 0 đến 8760 giờ; đổi giá trị không mở lại hay khoá lại ngày nào.",
-      "gateRunTimeoutSeconds": "Giới hạn thời gian của cả lần chạy kiểm tra khi Đóng ngày, Mở lại ngày và mỗi ngày của Rà soát dữ liệu. Kiểm tra chưa trả lời khi hết thời hạn này là vướng chặn QUA_THOI_GIAN. Mỗi kiểm tra còn có thời hạn riêng ở ô thời hạn mỗi kiểm tra.",
+      "gateRunTimeoutSeconds": "Giới hạn thời gian của cả lần chạy kiểm tra khi Đóng ngày, Mở lại ngày và mỗi ngày của Rà soát dữ liệu. Kiểm tra chưa trả lời khi hết thời hạn này là vướng chặn «Quá thời gian». Mỗi kiểm tra còn có thời hạn riêng ở ô thời hạn mỗi kiểm tra.",
       "gateRunTimeoutSecondsTx": "Giao dịch ghi tiền đến sau lúc đóng ngày chờ tối đa {{n}} giây rồi báo hệ thống đang đóng ngày.",
       "dataScanMaxDays": "Khoảng ngày lớn nhất của một lần Rà soát dữ liệu, tính cả hai đầu. Khoảng lớn hơn bị chặn. Từ 1 đến 366 ngày, mặc định 31.",
       "checkInUndoWithinMinutes": "Hoàn tác Check-in chỉ được trong số phút này kể từ lúc ghi Check-in. Quá hạn thì chặn. Từ 1 đến 1440 phút, mặc định 15.",
@@ -114,7 +114,7 @@
     "emptyHint": "Khách sạn tương ứng một đơn vị ở SSO — tạo đơn vị ở SSO trước",
     "emptyFiltered": "Không có khách sạn nào khớp bộ lọc.",
     "emptyAdd": "Thêm khách sạn",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "confirm": {
       "discard": {
         "title": "Bỏ thay đổi chưa lưu?",

@@ -39,8 +39,8 @@ screens:
       - { field: phone, cell: text, find: text }
       - { field: email, cell: text, find: text }
       - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # không width — lõi tự tính (UL27)
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [code, name, taxCode, phone, email, status]
     rowActions: [edit]
     bulkActions: [export]
@@ -57,7 +57,8 @@ screens:
   # công tắc Trạng thái bật + khoá · công tắc Kết nối kênh bán khoá Tắt kèm chú thích «Bật được sau khi tạo khách sạn». Bốn ô khoá (status · channelSyncEnabled · defaultServiceCharge · defaultTaxRate) KHÔNG nằm trong
   # CreateHotelCommand — chỉ để hiển thị cho giống M3 (GAP G5: field node không có khoá «khoá theo chế độ thêm»; G6: công tắc kênh bán ngoài form).
   # Ô «Đơn vị / Mã» = select-api tới SearchDepartments (đơn vị mã khác rỗng, Status true, chưa gắn khách sạn); giá trị ô = Code (mã đơn vị), chọn xong điền sẵn Tên — valueField code · nameField name (GAP G7).
-  # Ô Logo: control `text` giữ đường dẫn; UI-02-01-8 đòi tải ảnh PNG/JPG + xem trước (ct-upload-file) — GAP G8. Ô giờ: control `text` kiểm HH:mm theo model.yaml pattern — ctFieldTypes không có `time` (GAP G8).
+  # Ô Logo (2026-12-21, dev duyệt; ĐÓNG phần Logo của GAP G8, OQ-M02-009 đóng): field `logoImage` — ảnh PNG / JPEG nhúng ≤ 100.000 ký tự (R-02-01-9, UI-02-01-8). FE vẽ bằng ô chọn ảnh có sẵn của khung (`g-image-picker`: chọn tệp hoặc dán base64, xem trước, nút bỏ ảnh),
+  # KHÔNG phải `ct-field`; từ vựng `ctFieldTypes` chưa có loại ảnh nên khai `control: text` làm chỗ giữ (GAP còn lại: hỏi lõi thêm loại `image`). Ô `logo` (đường dẫn cũ) KHÔNG còn trong form: FE giữ giá trị đã tải ở ô ẩn để lệnh Sửa gửi lại, không làm mất. Ô giờ: control `text` kiểm HH:mm theo model.yaml pattern — ctFieldTypes không có `time` (GAP G8).
   # Mã số thuế / Email / Điện thoại: KHÔNG khai kind (ctTextKinds email·phone·taxCode) vì kind kiểm CỨNG (invalid) còn nguồn đòi cảnh báo MỀM (R-02-01-7, 8) — máy chủ trả cảnh báo, M4 xác nhận.
   - name: HotelCreateForm
     type: form-dialog
@@ -82,7 +83,7 @@ screens:
         nodes:
           - { field: companyName, control: text }
           - [ { field: companyReportTitle1, control: text }, { field: companyReportTitle2, control: text } ]
-          - { field: logo, control: text }
+          - { field: logoImage, control: text }   # ảnh logo nhúng: FE vẽ bằng ô chọn ảnh của khung (g-image-picker), KHÔNG ct-field text — xem comment đầu khối; ô `logo` (đường dẫn cũ) KHÔNG còn hiện (R-02-01-9)
       - kind: form
         title: "Giờ chuẩn và ngày hệ thống"
         nodes:
@@ -147,7 +148,7 @@ screens:
             nodes:
               - { field: companyName, control: text }
               - [ { field: companyReportTitle1, control: text }, { field: companyReportTitle2, control: text } ]
-              - { field: logo, control: text }
+              - { field: logoImage, control: text }   # ảnh logo nhúng: FE vẽ bằng ô chọn ảnh của khung (g-image-picker), KHÔNG ct-field text — xem comment đầu khối; ô `logo` (đường dẫn cũ) KHÔNG còn hiện (R-02-01-9)
           - kind: form
             title: "Giờ chuẩn"
             nodes:

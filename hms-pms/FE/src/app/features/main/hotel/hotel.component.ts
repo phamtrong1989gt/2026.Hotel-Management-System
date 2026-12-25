@@ -105,7 +105,7 @@ export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelServi
   get rowActions() {
     return [
       editRow((el: HotelDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 
