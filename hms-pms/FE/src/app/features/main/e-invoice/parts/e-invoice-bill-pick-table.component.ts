@@ -62,6 +62,8 @@ export class EInvoiceBillPickTableComponent {
   readonly toneOf = (row: EInvoiceBillPickRow): 'info' | 'muted' | null => (this.picked().has(row.id) ? 'info' : row.isEligible ? null : 'muted');
   readonly isOpen = (row: EInvoiceBillPickRow): boolean => this.opened().has(row.id);
   readonly trackBill = (_index: number, row: EInvoiceBillPickRow): string => row.id;
+  /** Dòng dịch vụ của bill không có Id riêng: khoá ghép ngày · dịch vụ · thành tiền · thứ tự trong bill (bảng chỉ đọc, đổi cả bộ khi mở bill khác). */
+  readonly trackService = (index: number, line: EInvoiceBillLineDTO): string => `${line.date}|${line.serviceName}|${line.amount}|${index}`;
 
   /** Chọn hoặc bỏ chọn một dòng và báo ra ngoài. */
   toggle(row: EInvoiceBillPickRow): void { this.toggled.emit({ rows: [row], on: !this.picked().has(row.id) }); }

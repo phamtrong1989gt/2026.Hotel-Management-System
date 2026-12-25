@@ -24,7 +24,7 @@ import { EInvoiceDraftFormBase } from '../e-invoice.draft-form.base';
 import type { EInvoiceSaveEnvelope } from '../e-invoice.dialog.base';
 import { newEInvoiceIntent, sendEInvoiceCommand, sendFailureKey } from '../e-invoice.command';
 import {
-  adjustedLineInputs, billKey, distinctBills, dmy, issuedActions, lineTotals, mustStop, negativeLineCount, sameLines, signActions, summarizeTax, toBillInput, totalMismatch,
+  adjustedLineInputs, billKey, distinctBills, dmy, issuedActions, lineTotals, mustStop, negativeLineCount, reconcileDoneKey, retryExhaustedNote, sameLines, signActions, summarizeTax, toBillInput, totalMismatch,
 } from '../e-invoice.util';
 import { EINVOICE_STATUS_PILL } from '../parts/e-invoice-pills';
 import { EInvoiceIssuesComponent } from '../parts/e-invoice-issues.component';
@@ -421,7 +421,11 @@ export class EInvoiceFormComponent extends EInvoiceDraftFormBase<EInvoiceFormDat
     const d = this.detail;
     if (!this.viewer && this.status === EINVOICE_STATUS.Draft && !this.isAdjustment) {
       if (!d) return [];
+      // Nút «Ký» (hoặc «Ký và phát hành» khi bộ chuyển đổi một bước) ngay ở đầu màn nháp ĐÃ LƯU (dev 2026-12-24, D8d): dùng hộp xác nhận `openSign` có sẵn; quyền như ở danh sách.
+      const draftSign = signActions(this.row(d), this.data.dto.context ?? null);
+      const signShown = (draftSign.sign && this.hasRole(roles['Sign'])) || (draftSign.signIssue && this.hasRole(roles['Sign']) && this.hasRole(roles['Issue']));
       return [
+        ...(signShown ? [{ label: t(draftSign.signIssue ? 'e-invoice.signIssue' : 'e-invoice.signAction'), icon: draftSign.signIssue ? 'send' : 'draw', out: true, primary: true, disabled: this.busy, click: () => this.signSaved(draftSign.signIssue ? 'signIssue' : 'sign') }] : []),
         { label: t('e-invoice.validate'), icon: 'fact_check', out: true, disabled: this.busy, click: () => void this.validate() },
         ...(d.relatedInvoiceId == null && this.data.dto.context?.supportsPreviewDraft ? [{ label: t('e-invoice.preview'), icon: 'picture_as_pdf', out: true, click: () => void this.previewSaved() }] : []),
         ...this.historyMenuActions,
@@ -435,6 +439,9 @@ export class EInvoiceFormComponent extends EInvoiceDraftFormBase<EInvoiceFormDat
     const action = (key: string, icon: string, role: unknown, click: () => void, extra: Partial<DialogHeaderAction> = {}): DialogHeaderAction =>
       ({ label: t(key), icon, out: true, show: this.hasRole(role as string), disabled: this.busy, click, ...extra });
     return [
+      // Người chỉ xem / nháp điều chỉnh: vẫn Ký được nếu có quyền (như nút ở danh sách).
+      ...(sign.sign ? [action('e-invoice.signAction', 'draw', roles['Sign'], () => this.signSaved('sign'), { primary: true })] : []),
+      ...(sign.signIssue && this.hasRole(roles['Sign']) ? [action('e-invoice.signIssue', 'send', roles['Issue'], () => this.signSaved('signIssue'), { primary: true })] : []),
       ...(sign.issue ? [action('e-invoice.issue', 'publish', roles['Issue'], () => this.openSign('issue'), { primary: true })] : []),
       ...(sign.retry && !sign.retryLocked ? [action('e-invoice.retry', 'replay', roles['Issue'], () => this.openSign('issue'))] : []),
       ...(sign.reconcile ? [action('e-invoice.reconcile', 'sync', roles['Issue'], () => void this.reconcile())] : []),
@@ -445,6 +452,20 @@ export class EInvoiceFormComponent extends EInvoiceDraftFormBase<EInvoiceFormDat
       ...(sign.cancelSigned ? [action('e-invoice.cancelSigned', 'block', roles['CancelSigned'], () => this.openReason('cancelSigned'), { out: false, color: 'danger' })] : []),
       ...(done.cancel ? [action('e-invoice.cancelIssued', 'block', roles['CancelIssued'], () => this.openReason('cancelIssued'), { out: false, color: 'danger' })] : []),
     ];
+  }
+
+  /** Ký bản ĐÃ LƯU: đang có thay đổi chưa lưu thì nói trước (ký không lấy phần chưa lưu) rồi mới mở hộp xác nhận. */
+  signSaved(mode: 'sign' | 'signIssue'): void {
+    if (!this.detail || this.busy) return;
+    if (this.form.dirty) { this.gSnack.warn({ title: this.translate.instant('e-invoice.signSavedOnly') }); return; }
+    this.openSign(mode);
+  }
+
+  /** Câu «Đã thử n/N lần, không thử lại nữa — hãy Đối soát hoặc Huỷ» ở đầu màn khi hoá đơn Đã ký hết lượt thử (dev 2026-12-24, D8b); null khi chưa hết. */
+  get retryExhaustedText(): string | null {
+    const d = this.detail;
+    const note = d ? retryExhaustedNote(this.row(d), this.data.dto.context ?? null) : null;
+    return note ? this.translate.instant(note.key, note.params) : null;
   }
 
   /** Dòng danh sách tối thiểu dựng từ chi tiết để chuyền cho hộp ký / lý do. */
@@ -527,8 +548,9 @@ export class EInvoiceFormComponent extends EInvoiceDraftFormBase<EInvoiceFormDat
       if (sent.lost || sent.forbidden) { this.gSnack.error({ title: this.translate.instant(sendFailureKey(sent)) }); return; }
       if (!sent.outcome?.ok) { this.gSnack.error({ title: sent.outcome?.message || this.translate.instant('e-invoice.failed') }); return; }
       this.changed = true;
-      this.gSnack.success({ title: this.translate.instant(sent.outcome.duplicate ? 'e-invoice.duplicate' : 'e-invoice.reconciled') });
       await this.load();
+      // Báo theo KẾT CỤC (D8a): trạng thái sau khi nạp lại — Đã phát hành / vẫn Đã ký (nhà cung cấp chưa có hoá đơn) / không rõ.
+      this.gSnack.success({ title: this.translate.instant(sent.outcome.duplicate ? 'e-invoice.duplicate' : reconcileDoneKey(sent.data?.status ?? this.detail?.status, this.retryExhaustedText !== null)) });
     } finally {
       this.busy = false;
       if (!this.destroyed) this.cdr.markForCheck();

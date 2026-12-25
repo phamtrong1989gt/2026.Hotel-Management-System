@@ -17,6 +17,7 @@ feDomain:
 
 screens:
   # ─── M1: Một danh sách hoá đơn mọi trạng thái (#35) — chip Draft · Signed · Issued · Adjusted · Replaced · Cancelled + Tất cả ───
+  # Review UX dev 2026-12-24 (FE): «Ký (N)» có dòng lỗi ⇒ hộp kết quả lô của lõi (số hoá đơn + lý do) và giữ chọn dòng lỗi; biểu tượng lỗi đỏ mở nhật ký nhà cung cấp của hoá đơn (quyền EInvoiceLog/LogIndex); hết lượt thử ⇒ biểu tượng + tooltip «Đã thử n/N lần…»; «Đối soát» báo theo kết cục (hết lượt thử mà vẫn Đã ký ⇒ câu dẫn tới «Huỷ hoá đơn đã ký»); dải cảnh báo chỉ giữ chỗ tới khi ngữ cảnh về (decisions #56); chữ Huỷ / Xoá, «Ngày lập» / «Ngày phát hành».
   - name: EInvoiceList
     type: list
     ui: { goal: "Thấy mọi hoá đơn, lọc theo trạng thái / số / người mua / mã đặt phòng / ngày; thêm hoá đơn; ký, phát hành, xoá nháp.", emphasis: [status, totalAmount] }
@@ -74,7 +75,7 @@ screens:
     bulkActions: [createDraft]
 
   # ─── M3: Màn chi tiết MỘT trang cho mọi trạng thái (thay hộp lập, hộp sửa 4 tab, hộp xem). Chỉ Draft sửa được (#40) ───
-  # Đầu hộp: hành động theo trạng thái. Thân: Người mua · Hoá đơn · Dòng hoá đơn · Bill nguồn · Tổng · Lịch sử. Chân hộp: Đóng.
+  # Đầu hộp: hành động theo trạng thái (nháp ĐÃ LƯU có thêm «Ký» / «Ký và phát hành» — dev 2026-12-24 D8d; hết lượt thử ⇒ g-note đầu thân). Thân: Người mua · Hoá đơn · Dòng hoá đơn · Bill nguồn · Tổng · Lịch sử. Chân hộp: Đóng.
   - name: EInvoiceDetail
     type: master-detail-dialog
     ui: { goal: "Soát và sửa người mua, dòng hoá đơn, bill nguồn; lưu nháp; ký / phát hành; hoá đơn đã ký chỉ xem.", emphasis: [buyerName] }
@@ -118,7 +119,7 @@ screens:
         title: "Bill nguồn (thêm bill qua EInvoiceBillPicker; bỏ bill)"
         field: bills
 
-  # ─── M4: Hộp xác nhận ký / ký và phát hành / phát hành — LUÔN hiện (R-09-02-5) ───
+  # ─── M4: Hộp xác nhận ký / ký và phát hành / phát hành — LUÔN hiện (R-09-02-5); lỗi chặn chỉ hiện CÂU (không mã) + «Mở Ánh xạ mức thuế»; nạp lỗi ⇒ g-error-state + Thử lại (dev 2026-12-24) ───
   - name: EInvoiceSignConfirm
     type: confirm
     ui: { goal: "Xác nhận ký / ký và phát hành / phát hành kèm tổng hợp thuế và cảnh báo.", emphasis: [] }

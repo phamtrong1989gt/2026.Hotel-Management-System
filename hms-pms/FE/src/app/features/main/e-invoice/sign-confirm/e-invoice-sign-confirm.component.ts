@@ -1,6 +1,7 @@
 // sign-confirm/e-invoice-sign-confirm.component.ts — M7 «Hộp xác nhận ký / ký và phát hành / phát hành» (screens.yaml EInvoiceSignConfirm; confirm dialog-md, LUÔN hiện — R-09-02-5).
 // Nội dung: số nháp / hoá đơn, người mua, tổng, bảng tổng hợp thuế, cảnh báo (lập chậm, MST sai định dạng, cấu hình chế độ Thử — R-09-02-35). Ký và phát hành thêm câu gửi ngay nhà cung cấp (R-09-02-9).
 // Thử lại: lần trước chưa rõ kết quả hoặc nhà cung cấp không có tra cứu ⇒ ô tick «Tôi đã kiểm tra trên cổng…» (ManualReconcileConfirmed — R-09-02-21).
+// Nạp chi tiết LỖI ⇒ `g-error-state` có «Thử lại» (không còn câu «Thao tác không thành công»; dev 2026-12-24). Vướng Chặn chỉ hiện CÂU (không hiện mã vướng); vướng mức thuế chưa ánh xạ có nút «Mở Ánh xạ mức thuế».
 // MỘT RequestId cho mỗi lần mở hộp (lessons #22); nút chính khoá khi đang gửi. Ký và phát hành mà pha hai lỗi ⇒ báo hai dòng (R-09-02-10), hoá đơn giữ Đã ký.
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
@@ -8,14 +9,15 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
-import { GSkeletonComponent } from '@ui/states';
+import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RequestIntent } from '../../../shared/request-intent.util';
 import { EINVOICE_STATUS, EInvoiceDetailDTO, EInvoiceIssueDTO, EInvoiceSignDialogData } from '../e-invoice.model';
 import { EInvoiceService } from '../e-invoice.service';
-import { mustStop, warnings, blocking } from '../e-invoice.util';
+import { mustStop, warnings, blocking, trackByTax } from '../e-invoice.util';
 import { newEInvoiceIntent, sendEInvoiceCommand, sendFailureKey } from '../e-invoice.command';
 import { TAX_COLUMNS } from '../e-invoice.draft-form.base';
+import { TAX_MAP_ISSUE_CODE } from '../parts/e-invoice-issues.component';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 /** Quyền theo chế độ (DEV CHỐT 7; Ký và phát hành ⇒ Issue — decisions #13). */
@@ -24,7 +26,7 @@ const ROLE_OF = { sign: 'Sign', signIssue: 'Issue', issue: 'Issue' } as const;
 @Component({
   selector: 'app-e-invoice-sign-confirm',
   templateUrl: './e-invoice-sign-confirm.component.html',
-  imports: [SharedModule, GSkeletonComponent],
+  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent],
   providers: [EInvoiceService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -34,6 +36,10 @@ export class EInvoiceSignConfirmComponent extends BaseDialogModuleComponent<EInv
   override modulePrefix = 'e-invoice';
 
   readonly taxColumns = TAX_COLUMNS;
+  readonly trackTax = trackByTax;
+  readonly taxMapCode = TAX_MAP_ISSUE_CODE;
+  /** Nạp chi tiết: đang nạp · xong · lỗi (lỗi ⇒ `g-error-state` có Thử lại). */
+  loadState: 'loading' | 'ready' | 'failed' = 'loading';
   detail: EInvoiceDetailDTO | null = null;
   issues: EInvoiceIssueDTO[] = [];
   manualConfirmed = false;
@@ -59,16 +65,20 @@ export class EInvoiceSignConfirmComponent extends BaseDialogModuleComponent<EInv
    * Nạp chi tiết (tổng hợp thuế) + cảnh báo của bộ kiểm. Kiểm tra (POST /Validate — CreateDraft) CHỈ gọi ở nháp khi có quyền CreateDraft; không có ⇒ bỏ qua (BE Ký tự kiểm lại vướng — decisions #23).
    * Hai lời gọi độc lập (allSettled): Kiểm tra lỗi / 403 không làm hỏng phần chi tiết.
    */
-  async ngOnInit(): Promise<void> {
+  async ngOnInit(): Promise<void> { await this.load(); }
+
+  /** Nạp (lại) chi tiết + kiểm tra; nút «Thử lại» của `g-error-state` gọi lại hàm này. */
+  async load(): Promise<void> {
     const turn = this.roleContext.currentDepartment;
+    this.loadState = 'loading';
     const canValidate = this.row.status === EINVOICE_STATUS.Draft && this.hasRole(this.data.roleKey?.['CreateDraft']);
     const [detail, check] = await Promise.allSettled([
       firstValueFrom(this.service.detail(this.row.id)),
       canValidate ? firstValueFrom(this.service.validate(this.row.id)) : Promise.resolve(null),
     ]);
     if (mustStop(this.closed, turn, this.roleContext.currentDepartment)) return;
-    if (detail.status === 'fulfilled') this.detail = detail.value?.status ? (detail.value.data ?? null) : null;
-    else this.errorText = this.translate.instant('e-invoice.failed');
+    this.detail = detail.status === 'fulfilled' && detail.value?.status ? (detail.value.data ?? null) : null;
+    this.loadState = this.detail ? 'ready' : 'failed';
     this.issues = check.status === 'fulfilled' ? (check.value?.data?.issues ?? []) : [];
     this.cdr.markForCheck();
   }
@@ -96,6 +106,12 @@ export class EInvoiceSignConfirmComponent extends BaseDialogModuleComponent<EInv
   get needsManual(): boolean {
     if (this.mode !== 'issue') return false;
     return this.serverAskedManual || (this.row.issueAttemptCount > 0 && this.row.issueUnknownResult && !this.data.dto.context?.supportsQuery);
+  }
+
+  /** «Mở Ánh xạ mức thuế» (vướng MUC_THUE_CHUA_ANH_XA): mở ở TAB MỚI để không mất hộp đang mở (cùng cách của hộp lập / sửa nháp). */
+  openTaxMap(): void {
+    const tree = this.router.createUrlTree(['/manage', this.roleContext.currentRoleCodePath, 'einvoice-tax-rate-map']);
+    window.open(this.router.serializeUrl(tree), '_blank', 'noopener');
   }
 
   /** Nút chính dùng được: form / ô tick hợp lệ, không đang gửi, có quyền. */

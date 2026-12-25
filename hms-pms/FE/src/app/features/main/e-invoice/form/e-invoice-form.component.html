@@ -18,6 +18,9 @@
         @if (showSignedNote) {
           <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">lock</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.detail.signedNote' | translate }}</span></div></div>
         }
+        @if (retryExhaustedText; as exhausted) {
+          <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">lock_clock</mat-icon><div class="g-note__body"><span>{{ exhausted }}</span></div></div>
+        }
         @if (detail?.lastError) {
           <div class="g-note g-note--warn" role="note"><mat-icon aria-hidden="true">error</mat-icon><div class="g-note__body"><span>{{ detail?.lastError }}</span></div></div>
         }

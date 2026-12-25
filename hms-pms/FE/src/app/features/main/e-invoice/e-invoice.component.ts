@@ -1,10 +1,11 @@
 // e-invoice.component.ts — «Hoá đơn điện tử» (decisions #35): MỘT danh sách hoá đơn mọi trạng thái + nút «Thêm hoá đơn» mở hộp chọn dữ liệu phát sinh dịch vụ. Route `e-invoice` (= RouterLink sso-118).
 // Lưới GET SearchPaged view=All + hàng chip trạng thái (GET Count view=All). Lọc ở TIÊU ĐỀ CỘT: Số hoá đơn · Trạng thái · Ngày lập · Người mua · Mã đặt phòng · Ngày phát hành.
 // Nút dòng theo trạng thái (signActions / issuedActions) + quyền: Sửa / Xem · Ký · Phát hành · Thử lại (hiện thẳng); Thêm bill · Kiểm tra · Xem trước · Đối soát · Điều chỉnh · Thay thế · Huỷ · Xoá nháp (⋮).
-// Chọn nhiều: «Ký (N)» (mỗi hoá đơn MỘT RequestId) · «Xoá nháp (N)» (K38, ≤ 50) · Xuất dòng chọn.
+// Chọn nhiều: «Ký (N)» (mỗi hoá đơn MỘT RequestId; có dòng lỗi ⇒ hộp kết quả lô của lõi với SỐ HOÁ ĐƠN + lý do, GIỮ chọn các dòng lỗi — dev 2026-12-24) · «Xoá nháp (N)» (K38, ≤ 50) · Xuất dòng chọn.
+// Biểu tượng lỗi đỏ cạnh số hoá đơn: có quyền LogIndex của EInvoiceLog ⇒ bấm mở nhật ký nhà cung cấp của hoá đơn đó; hết lượt thử ⇒ biểu tượng khoá có tooltip «Đã thử n/N lần…» (D8b).
 
 import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, tap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
@@ -12,13 +13,14 @@ import {
   cellText, cellName, cellDate, cellMoney, cellPill, findText, findDateRange,
 } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
+import { roleKeyOf } from '@ui/base/object-history';
 import { EInvoiceService } from './e-invoice.service';
 import {
   DELETE_MAX, EINVOICE_STATUS, EInvoiceBillDTO, EInvoiceFormData, EInvoiceFormResult, EInvoiceListItemDTO, EInvoiceReasonDialogData, EInvoiceReasonMode, EInvoiceSignDialogData, EInvoiceSignMode,
   EInvoiceWriteResultDTO, LIST_VIEW, RELATION_TYPE,
 } from './e-invoice.model';
 import { EInvoiceListBase } from './e-invoice.list-base';
-import { billKey, blocking, isAdjustmentDraft, issuedActions, mustStop, signActions, warnings } from './e-invoice.util';
+import { billKey, blocking, buildSignBatchResult, isAdjustmentDraft, issuedActions, mustStop, reconcileDoneKey, retryExhaustedNote, signActions, SignBatchEntry, warnings } from './e-invoice.util';
 import { sendEInvoiceCommand, sendFailureKey } from './e-invoice.command';
 import { EINVOICE_STATUS_PILL } from './parts/e-invoice-pills';
 import { EInvoiceFormComponent } from './form/e-invoice-form.component';
@@ -43,6 +45,8 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
   override tableColumnSettingKey = 'EInvoiceList';
 
   statusOptions: StatusOption[] = [];
+  /** Id các dòng «Ký (N)» bị lỗi: lưới tự bỏ chọn khi nạp lại ⇒ chọn lại ở `afterLoadData` để ký lại sau khi sửa. */
+  private reselectIds = new Set<number>();
 
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
@@ -79,14 +83,49 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
     super.ngOnInit();
   }
 
-  /** GET SearchPaged view = Tất cả. */
+  /**
+   * GET SearchPaged view = Tất cả. Nạp LỖI ⇒ bỏ danh sách «chọn lại dòng lỗi» của «Ký (N)»: lõi chỉ gọi `afterLoadData` khi nạp thành công nên không bỏ thì Id cũ nằm lại
+   * và lần nạp thành công SAU (đổi lọc / trang khác) tự chọn nhầm dòng (R12-E).
+   */
   override searchPageApi(): Observable<any> {
-    return this.service.searchPaged({ ...this.convertArrayParamsToString(this.params), view: LIST_VIEW.All });
+    return this.service.searchPaged({ ...this.convertArrayParamsToString(this.params), view: LIST_VIEW.All }).pipe(tap({ error: () => this.reselectIds.clear() }));
   }
 
   /** Xuất Excel danh sách theo bộ lọc hiện tại (một trang xuất cho mọi trạng thái). */
   override exportExcel(): void {
     this.runExport({ search: { ...this.params, view: LIST_VIEW.All } }, this.defaultExportFileName());
+  }
+
+  /** Tên hiển thị của dòng trong hộp kết quả lô: SỐ HOÁ ĐƠN (không phải Id). */
+  protected override bulkItemName(item: { displayNumber?: string; id?: number }): string { return item?.displayNumber ?? String(item?.id ?? ''); }
+
+  /** Lưới nạp xong ⇒ chọn lại các dòng «Ký (N)» bị lỗi (nếu còn trong trang). */
+  override afterLoadData(): void {
+    super.afterLoadData();
+    if (!this.reselectIds.size) return;
+    for (const r of this.listData) if (this.reselectIds.has(r.id)) this.selection.select(r);
+    this.reselectIds.clear();
+  }
+
+  /** Có quyền xem nhật ký nhà cung cấp (module EInvoiceLog, quyền LogIndex) — mở được từ biểu tượng lỗi đỏ. */
+  get canOpenLogs(): boolean { return this.hasRole(roleKeyOf(this.roleContext, 'EInvoiceLog', 'LogIndex') ?? '__no-role-EInvoiceLog-LogIndex__'); }
+
+  /** Bấm biểu tượng lỗi đỏ: mở «Nhật ký nhà cung cấp» đã lọc theo hoá đơn (route `e-invoice-log/logs?eInvoiceId=`; số hoá đơn đi theo để dòng báo không hiện Id). */
+  openLogs(row: EInvoiceListItemDTO, event?: Event): void {
+    event?.stopPropagation();
+    if (!this.canOpenLogs) return;
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'e-invoice-log', 'logs'], { queryParams: { eInvoiceId: row.id, invoiceNo: row.displayNumber } });
+  }
+
+  /** Tooltip của biểu tượng lỗi: câu lỗi + lời mời bấm khi có quyền xem nhật ký. */
+  lastErrorTip(row: EInvoiceListItemDTO): string {
+    return this.canOpenLogs ? `${row.lastError} — ${this.translate.instant('e-invoice.openLogsHint')}` : (row.lastError ?? '');
+  }
+
+  /** Câu «Đã thử n/N lần, không thử lại nữa…» khi hoá đơn Đã ký hết lượt thử (ẩn nút Thử lại); null khi chưa hết. */
+  retryExhaustedText(row: EInvoiceListItemDTO): string | null {
+    const note = retryExhaustedNote(row, this.ctx);
+    return note ? this.translate.instant(note.key, note.params) : null;
   }
 
   /** Mã đặt phòng đầu tiên + số còn lại. */
@@ -244,7 +283,22 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
 
   /** Đối soát (R-09-02-20): chạy ngay, RequestId theo hoá đơn. */
   async reconcile(row: EInvoiceListItemDTO): Promise<void> {
-    await this.runCommand('reconcile', `reconcile:${row.id}`, { id: row.id }, (requestId) => this.service.reconcile({ requestId, id: row.id }), 'e-invoice.reconciled');
+    await this.runCommand('reconcile', `reconcile:${row.id}`, { id: row.id }, (requestId) => this.service.reconcile({ requestId, id: row.id }), (data) => this.reconcileOutcomeKey(row, data));
+  }
+
+  /**
+   * Câu báo theo KẾT CỤC (D8a): trạng thái dòng sau đối soát lấy ở kết quả lệnh, thiếu thì đọc lại chi tiết; không đọc được ⇒ câu chung.
+   * Vẫn Đã ký mà đã hết lượt thử lại (nút «Thử lại phát hành» đã ẩn) ⇒ câu dẫn tới «Huỷ hoá đơn đã ký», không mời bấm nút không còn (R6): đối soát không đổi số lần thử nên xét theo dòng đang hiện.
+   */
+  private async reconcileOutcomeKey(row: EInvoiceListItemDTO, data: EInvoiceWriteResultDTO | null): Promise<string> {
+    let status = data?.status ?? null;
+    if (status == null) {
+      try {
+        const res = await firstValueFrom(this.service.detail(row.id));
+        status = res?.status ? (res.data?.status ?? null) : null;
+      } catch { status = null; }
+    }
+    return reconcileDoneKey(status, retryExhaustedNote(row, this.ctx) !== null);
   }
 
   /** Kiểm tra (R-09-01-40): không vướng ⇒ toast; có ⇒ cảnh báo kèm vướng đầu. Cờ Cần kiểm lại được xoá thì nạp lại. */
@@ -315,20 +369,24 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
       if (!ok) return;
       const turn = this.roleContext.currentDepartment;
       this.running = true;
-      let done = 0;
-      const failed: string[] = [];
+      const entries: SignBatchEntry[] = [];
       try {
         for (const row of rows) {
           const sent = await sendEInvoiceCommand(this.responseAdapter, this.intentOf(`sign:${row.id}`), 'sign', { id: row.id }, (requestId) => this.service.sign({ requestId, id: row.id }));
           if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment)) return;
-          if (sent.outcome?.ok) done++;
-          else failed.push(`${row.displayNumber}: ${sent.lost || sent.forbidden ? this.translate.instant(sendFailureKey(sent)) : sent.outcome?.message ?? ''}`);
+          entries.push({ id: row.id, displayNumber: row.displayNumber, ok: !!sent.outcome?.ok, message: sent.lost || sent.forbidden ? this.translate.instant(sendFailureKey(sent)) : sent.outcome?.message ?? null });
         }
       } finally {
         this.running = false;
       }
-      if (failed.length) this.gSnack.warn({ title: this.translate.instant('e-invoice.signResult', { done, failed: failed.length, first: failed[0] }) });
-      else this.gSnack.success({ title: this.translate.instant('e-invoice.signedN', { n: done }) });
+      const result = buildSignBatchResult(entries);
+      // Có dòng lỗi ⇒ hộp kết quả lô của LÕI (số hoá đơn + lý do từng dòng) và GIỮ chọn các dòng lỗi; toàn bộ OK ⇒ toast + bỏ chọn (dev 2026-12-24, S10a).
+      if (result.failed > 0) {
+        this.reselectIds = new Set(result.failedIds);
+        this.reportBulk(this.translate.instant('e-invoice.signAction'), result, rows);
+      } else {
+        this.gSnack.success({ title: this.translate.instant('e-invoice.signedN', { n: result.succeeded }) });
+      }
       this.selection.clear();
       this.searchPage();
     });

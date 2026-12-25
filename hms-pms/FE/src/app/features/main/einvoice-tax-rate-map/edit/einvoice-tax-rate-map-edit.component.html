@@ -4,6 +4,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
     @if (topNote) {
+      <!-- NOFIELD-OK: cảnh báo mức 0% / lỗi chặn của máy chủ KHÔNG mang `field` — thuộc cả hộp, không thuộc ô nhập nào -->
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
         <span class="g-note__body">{{ topNote.text }}</span>

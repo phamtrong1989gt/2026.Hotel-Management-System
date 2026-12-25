@@ -32,6 +32,9 @@ Mọi điều dev đã nói qua các vòng. Mỗi ý một dòng; KHÔNG xoá d�
 | 13 | Tìm ngay ở các cột của danh sách trong hộp | dev 2026-12-15 (decisions #35) | đạt (mã đặt phòng · khách / đối tác · ngày hoàn tất · phòng) |
 | 14 | Tích 1 hoặc nhiều dòng rồi thêm vào hoá đơn điện tử | dev 2026-12-15 (decisions #35) | đạt (giữ lựa chọn khi lọc / đổi trang; nút «Chọn tất cả n dòng đang lọc») |
 | 15 | Vẽ bản mẫu cho dev xem trước, chưa sửa màn thật | dev 2026-12-15 | đạt |
+| 16 | Review UX độc lập — hộp Ký / Phát hành chỉ hiện CÂU vướng (không mã) + nút «Mở Ánh xạ mức thuế»; hộp Điều chỉnh cột «Điều kiện» hiện câu; hộp Lý do khoá nút theo trạng thái (lõi hiện lỗi ô + nhảy); bảng trong hộp gọn + khoá dòng; dải cảnh báo chỉ giữ chỗ tới khi ngữ cảnh về (về rồi không có cảnh báo thì thu lại — decisions #56, thay giữ chỗ cố định của #55), hộp Ký nạp lỗi ⇒ «Thử lại»; nhãn «Ngày lập» / «Ngày phát hành» thống nhất; Huỷ / Xoá | dev 2026-12-24 (S1–S6, S11; decisions #55) | đã áp |
+| 17 | «Ký (N)» hàng loạt có dòng lỗi ⇒ hộp kết quả lô của lõi (số hoá đơn + lý do), giữ chọn các dòng lỗi; viết lại hộp «?» theo luồng hiện tại | dev 2026-12-24 (S10a, S10d) | đã áp |
+| 18 | «Đối soát» báo theo kết cục (vẫn Đã ký mà hết lượt thử ⇒ câu «hãy Huỷ hoá đơn đã ký», không mời bấm «Thử lại phát hành» đã ẩn — decisions #56); hết lượt thử ⇒ g-note đầu chi tiết + tooltip dòng; biểu tượng lỗi đỏ mở nhật ký nhà cung cấp (khi có quyền xem nhật ký); nút «Ký» / «Ký và phát hành» ở đầu nháp đã lưu | dev 2026-12-24 (D8a–D8d) | đã áp |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã ĐỌC MÃ (`ls` xác nhận có thật): `dialog-parts/dialog-parts-size` · `dialog-parts/dialog-parts-summary-band` · `form/form-group-numbered` · `form/form-group-card` · `expansion/expansion-size-sm` · `ct-info/ct-info-layouts` · `ct-field/ct-field-label-help` · `ct-select` · `table/simple-table-row-detail` · `table/simple-table-custom` · `table/simple-table-invalid` · `popover/popover-basic` · `layout/layout-split` · `pattern-multi-tab-dialog/multitab-skeleton` · `states/states-lifecycle`.
@@ -83,7 +86,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 | 21 | Nháp không còn Draft: mọi ô chỉ đọc, chỉ còn `Lịch sử` | đúng (`form.disable()`, ghi chú «chỉ xem» ở thẻ trái) | có | KHỚP |
 | 22 | M10 `dialog-2xl`: đầu hộp `Lưu` · `Kiểm tra` · `Xoá nháp` · `Lịch sử` · `Đóng` (F-09-03 M5) | `Lưu` + `Đóng` ở FOOTER (`g-dialog-footer [jumpToInvalid]`); `Kiểm tra` + `Xoá nháp` (nguy hiểm) ngoài đầu hộp, chỉ `Lịch sử` vào ⋮ (khi có quyền; decisions #52) | có | **LỆCH — chưa duyệt** (L7: `master-detail-dialog` / `form-dialog` có footer — nút chính ở chân hộp, nhảy tới ô lỗi) |
 | 23 | M10 khối cha `ct-info` 3 cột + ô Lý do* / Số văn bản / Ngày văn bản | `ct-info` 4 cột (số gốc, ký hiệu, ngày lập, người mua, tổng gốc …) + hàng ô (`Lý do` rộng 2 cột) | có | KHỚP |
-| 24 | M10 khối con 1: lưới bill có cột chọn; dòng vướng xám + mã vướng | cột chọn = CÔNG TẮC `ct-slide-toggle` (UL23); dòng vướng xám, công tắc khoá, `title` nêu lý do | `ct-checkbox` ở lưới | **LỆCH — chưa duyệt** (L8: UL23 cấm checkbox trong hộp có chân lưu) |
+| 24 | M10 khối con 1: lưới bill có cột chọn; dòng vướng xám + câu vướng (không hiện mã — dev 2026-12-24) | cột chọn = CÔNG TẮC `ct-slide-toggle` (UL23); dòng vướng xám, công tắc khoá, `title` nêu lý do | `ct-checkbox` ở lưới | **LỆCH — chưa duyệt** (L8: UL23 cấm checkbox trong hộp có chân lưu) |
 | 25 | M10 khối con 2 chỉ xem, KHÔNG nút Thêm dòng; cột «Loại thuế dòng gốc»; cảnh báo cam khi thuế khác | đúng (`showOriginal`); cột viết gọn «Thuế gốc» | có | KHỚP |
 | 26 | M10 dải tổng cuối hộp, căn phải: Tổng hoá đơn điều chỉnh · Tổng sau điều chỉnh (đỏ + «không được âm» khi âm) | dải 4 ô: Tổng gốc · Đã phát hành · Nháp này · Tổng sau điều chỉnh; âm ⇒ đỏ + `g-note` lỗi; căn lề trái từng ô (khuôn `g-band-items`) | dải chữ | LỆCH — chưa duyệt (UI-09-03-10: thêm hai ô đối chiếu từ R-09-03-…; khuôn lõi không có căn phải) |
 | 27 | Lỗi «chưa chọn bill» (không gắn ô) | viền đỏ khung bảng `[invalid]` + một dòng chữ dưới bảng (đúng mẫu lõi `simple-table-invalid`) | có | LỆCH — chưa duyệt (L9: UL34 cấm chữ lỗi tự vẽ; bảng không có ô nhập để gắn lỗi) |
@@ -101,7 +104,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 | ③ Tuỳ chọn khác | cột trái, hàng 3 · 3fr (thu gọn) | Loại giấy tờ · Số giấy tờ · Mã đơn vị QHNS · Có mã của cơ quan thuế · Gộp dòng | dòng tiêu đề + tóm tắt có; thân đóng | tự mở khi Lưu nhảy tới ô lỗi trong nhóm | `expansion/expansion-size-sm` |
 | ④ Tóm tắt hoá đơn | cột phải · 2fr | Số bill · Số đơn · Số dòng · Dòng âm · Trước thuế · Tiền thuế · Tổng tiền · Bằng chữ · ghi chú (dòng âm, bill nằm nháp khác, vượt trần) | có | đếm / tiền tính lại khi bật Gộp dòng; âm ⇒ đỏ | `dialog-parts/dialog-parts-summary-band` · `ct-info/ct-info-layouts` |
 | ⑤ Xem trước dòng hoá đơn | hàng cuối, toàn chiều rộng (thu gọn) | bảng dòng + bảng tổng hợp thuế (chỉ xem) | tiêu đề + «12 dòng · 4 loại thuế suất» có; thân đóng | — | `expansion/expansion-size-sm` · `table/simple-table-custom` |
-| ⓪ Lỗi chặn | đầu thân, chỉ khi có | `g-note` đỏ «mã: thông điệp» + nút `Mở Ánh xạ mức thuế` | có (đẩy các khối xuống) | chỉ khi `blockIssues` ≠ rỗng | `dialog-parts/dialog-parts-status` |
+| ⓪ Lỗi chặn | đầu thân, chỉ khi có | `g-note` đỏ «thông điệp» (không hiện mã vướng — dev 2026-12-24) + nút `Mở Ánh xạ mức thuế` | có (đẩy các khối xuống) | chỉ khi `blockIssues` ≠ rỗng | `dialog-parts/dialog-parts-status` |
 | Chân hộp | dưới cùng | `Đóng` · `Lưu nháp` (chính, không khoá, `jumpToInvalid`) | có | đang lưu ⇒ vòng quay trên nút, hộp khoá | `dialog-parts/dialog-parts-create` |
 
 **Thứ tự mắt đọc = thứ tự Tab:** Nguồn người mua → Tìm đối tác → Người mua → MST → Địa chỉ → Email → Loại hoá đơn → Hình thức thanh toán → (Tuỳ chọn khác: Loại giấy tờ → Số giấy tờ → Mã QHNS → Có mã CQT → Gộp dòng) → Xem trước → Đóng → Lưu nháp. Không tự focus khi mở hộp (`autoFocus: false`, dev #4).
@@ -110,7 +113,7 @@ Trạng thái: **KHỚP** · **LỆCH — có duyệt** · **LỆCH — chưa du
 **Hình phác theo khối (phụ lục):**
 ```
 +-- Lập hoá đơn nháp từ 5 bill -------------------------------------------------------[x]--+
-| [!] MUC_THUE_CHUA_ANH_XA: ...   [Mở Ánh xạ mức thuế]        (chỉ khi có lỗi chặn)       |
+| [!] Có mức thuế chưa ánh xạ ...   [Mở Ánh xạ mức thuế]      (chỉ khi có lỗi chặn)       |
 | +-- Người mua ---------------------------+  +-- Tóm tắt hoá đơn ----------------------+ |
 | | Nguồn* [Đối tác v]  Tìm [Công ty ... x]|  | Số bill 5  Số đơn 3  Số dòng 12  Âm 0   | |
 | | Người mua* [............] MST [.......]|  | Trước thuế | Tiền thuế | Tổng tiền      | |

@@ -1,6 +1,6 @@
 // =============================================================================
 // e-invoice-dialogs-wiring.test.mjs — NỐI DÂY màn thật sau khi chuyển bản mẫu đã chốt (2026-12-15; decisions #31–#41; F-09-01 / F-09-02 / F-09-03):
-//   (1) MỘT danh sách mọi trạng thái thay các tab; bốn route cũ chuyển hướng về `e-invoice`; các thư mục màn cũ không còn; không tệp ngoài `features/sample` nào import từ đó (UL35);
+//   (1) MỘT danh sách mọi trạng thái thay các tab; bốn route cũ chuyển hướng về `e-invoice`; các thư mục màn cũ không còn; mã ngoài `features/sample` không import tĩnh từ đó, route nạp lười bản mẫu phải chốt chỉ-dev (UL35);
 //   (2) MỘT màn chi tiết cho mọi trạng thái + hộp chọn bill: Lưu ở ĐẦU hộp qua saveFlow của lõi, kiểm lỗi bằng LÕI (không «lỗi đầu», không cờ attempted / submitted, không tự focus khi mở),
 //       khối lỗi chung chỉ cho lỗi không thuộc ô nào, ô nhập bảng truyền trackBy, không màu / cỡ cứng;
 //   (3) hành vi giữ nguyên: ExpectedStamp, ý định gửi (RequestId), lệnh createDraft / editDraft, đổi khách sạn thì đóng, nút theo quyền (người chỉ xem không thấy nút sửa);
@@ -57,6 +57,38 @@ const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
 const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
 const leaves = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
 
+// UL35 theo luật lõi (fe-layout-lint; ui-design.prompt «Bản mẫu sample»): ngoài features/sample KHÔNG import tĩnh từ đó; `import('…sample…')` lười chỉ được
+// nằm trong route có `canMatch` chốt `!environment.production` (mũi tên nội tuyến, hoặc hằng khai ngay trong tệp) ⇒ bản production không khớp route mẫu.
+const SAMPLE_REF = /features\/sample|\.\.?\/sample\/|from\s*['"][^'"]*\/sample\/[^'"]*['"]/;
+const DEV_ARROW = /\(\)\s*=>\s*!environment\.production\b/;
+// Đối tượng `{ … }` gần nhất bao vị trí `at` (không thấy ⇒ chuỗi rỗng ⇒ coi như không có chốt).
+const enclosingObject = (text, at) => {
+  let open = at;
+  for (let depth = 0; --open >= 0;) {
+    if (text[open] === '}') depth++;
+    else if (text[open] === '{' && depth-- === 0) break;
+  }
+  if (open < 0) return '';
+  for (let i = open, depth = 0; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(open, i + 1);
+  }
+  return '';
+};
+const devOnlyRoute = (text, at) => {
+  const guard = /\bcanMatch\s*:\s*\[([^\]]*)\]/.exec(enclosingObject(text, at));
+  if (!guard) return false;
+  return DEV_ARROW.test(guard[1]) || guard[1].split(',').some((name) => /^\s*\w+\s*$/.test(name)
+    && new RegExp(`\\bconst\\s+${name.trim()}\\s*=\\s*${DEV_ARROW.source}`).test(text));
+};
+// Tệp ngoài features/sample có rò bản mẫu không: bỏ các lượt nạp lười đã chốt đúng, còn nhắc tới thư mục mẫu là rò.
+const leaksSample = (source) => {
+  const text = code(source);
+  const allowed = [...text.matchAll(/\bimport\(\s*['"][^'"]*\bsample\/[^'"]*['"]\s*\)/g)].filter((m) => devOnlyRoute(text, m.index));
+  const rest = allowed.reduceRight((left, m) => left.slice(0, m.index) + left.slice(m.index + m[0].length), text);
+  return SAMPLE_REF.test(rest);
+};
+
 // ── (1) một danh sách, màn cũ biến mất, không import từ sample ──────────────────────────────────────
 test('các thư mục màn cũ (lập, sửa, chọn bill, ký, đã phát hành) không còn; màn mới có đủ', () => {
   for (const d of ['create', 'edit', 'bills', 'sign', 'issued']) assert.equal(existsSync(join(DIR, d)), false, `${d}/ phải bị gỡ`);
@@ -71,12 +103,29 @@ test('route: một route `e-invoice` (đường dẫn của RoleController giữ
   assert.doesNotMatch(routes, /import\('\.\/e-invoice\/(create|edit|bills|sign|issued)\//);
 });
 
-test('UL35: không tệp nào ngoài features/sample import từ features/sample', () => {
+test('UL35: mã ngoài features/sample không import từ đó; route nạp lười bản mẫu phải chốt chỉ-dev', () => {
   const offenders = walk(APP_DIR)
     .filter((f) => /\.(ts|html|scss)$/.test(f) && !relative(APP_DIR, f).replace(/\\/g, '/').startsWith('features/sample/'))
-    .filter((f) => /features\/sample|\.\.\/sample\/|from '[^']*\/sample\/[^']*'/.test(code(readFileSync(f, 'utf8'))))
+    .filter((f) => leaksSample(readFileSync(f, 'utf8')))
     .map((f) => relative(APP_DIR, f));
   assert.deepEqual(offenders, []);
+});
+
+test('UL35: phép dò bắt đúng ca rò và cho qua route chỉ-dev', () => {
+  const guard = 'const onlyDev = () => !environment.production;\n';
+  const lazy = "loadChildren: () => import('./features/sample/sample.routes').then((r) => r.SAMPLE_ROUTES)";
+  const cases = [
+    ['import tĩnh', "import { X } from '../../sample/a/x.component';", true],
+    ['import kiểu qua bí danh', "import type { Row } from '@app/features/sample/a/a.sample-data';", true],
+    ['export lại', "export { X } from './sample/a/x';", true],
+    ['route không chốt', `const r = [{ path: 'sample', ${lazy} }];`, true],
+    ['chốt khác, không phải chỉ-dev', `const r = [{ path: 'sample', canMatch: [AuthGuard], ${lazy} }];`, true],
+    ['chốt ngược chiều', `const onlyProd = () => environment.production;\nconst r = [{ path: 'sample', canMatch: [onlyProd], ${lazy} }];`, true],
+    ['chốt ở route cha, không ở route nạp', `${guard}const r = [{ canMatch: [onlyDev], children: [{ path: 'sample', ${lazy} }] }];`, true],
+    ['route chỉ-dev bằng hằng trong tệp', `${guard}const r = [{ path: 'sample', canMatch: [onlyDev], ${lazy}, data: { breadcrumb: '' } }];`, false],
+    ['route chỉ-dev bằng mũi tên nội tuyến', `const r = [{ path: 'sample', canMatch: [() => !environment.production], ${lazy} }];`, false],
+  ];
+  for (const [name, source, leak] of cases) assert.equal(leaksSample(source), leak, name);
 });
 
 test('danh sách: MỘT lưới theo khoá cột riêng, chip cho sáu trạng thái, lọc theo mã đặt phòng, bulk Ký / Xoá nháp / xuất Excel theo quyền', () => {

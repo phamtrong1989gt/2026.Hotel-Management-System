@@ -2,7 +2,7 @@
   "e-invoice": {
     "title": "Hoá đơn điện tử",
     "helpTitle": "Hoá đơn điện tử",
-    "helpBody": "Lập hoá đơn NHÁP từ bill của đơn hoàn tất (tab Lập hoá đơn hoặc Bill chưa lập hoá đơn); kiểm tra, xem trước, sửa hoặc xoá nháp.\nKý để khoá bill và chụp cấu hình nhà cung cấp; phát hành gửi hoá đơn tới nhà cung cấp — chưa rõ kết quả thì Đối soát trước khi Thử lại.\nHoá đơn đã phát hành: lập nháp điều chỉnh / thay thế (khi nhà cung cấp hỗ trợ) hoặc huỷ.",
+    "helpBody": "Bấm «Thêm hoá đơn», chọn bill của đơn đã hoàn tất rồi soát người mua, dòng hàng và thuế ở màn chi tiết; Lưu để giữ nháp, Kiểm tra hoặc Xem trước khi cần.\nKý để khoá bill và chụp cấu hình nhà cung cấp; Phát hành để gửi hoá đơn tới nhà cung cấp (nhà cung cấp một bước thì dùng «Ký và phát hành»). Chưa rõ kết quả thì Đối soát trước khi Thử lại.\nHoá đơn đã phát hành: Điều chỉnh, Thay thế (khi nhà cung cấp hỗ trợ) hoặc Huỷ. Bấm biểu tượng lỗi đỏ cạnh số hoá đơn để xem nhật ký nhà cung cấp.",
     "tabs": {
       "drafts": "Hoá đơn nháp",
       "uninvoiced": "Bill chưa lập hoá đơn",
@@ -48,7 +48,7 @@
       "5": "Không kê khai, không nộp thuế"
     },
     "displayNumber": "Số hoá đơn / nháp",
-    "invoiceDate": "Ngày lập nháp",
+    "invoiceDate": "Ngày lập",
     "buyerName": "Người mua",
     "orderCount": "Số đơn",
     "billCount": "Số bill",
@@ -60,7 +60,7 @@
     "createdUserName": "Người tạo",
     "status": "Trạng thái",
     "completedDate": "Ngày hoàn tất đơn",
-    "legalInvoiceDate": "Ngày lập pháp lý",
+    "legalInvoiceDate": "Ngày phát hành",
     "issueAttemptCount": "Số lần thử",
     "issueUnknownResult": "Chưa rõ kết quả",
     "lastError": "Lỗi gần nhất",
@@ -167,8 +167,14 @@
     "duplicate": "Lệnh này đã được xử lý ở lần gửi trước, kết quả lần đó được giữ nguyên.",
     "failed": "Thao tác không thành công",
     "reconciled": "Đã đối soát với nhà cung cấp",
+    "reconciledIssued": "Đã đối soát: hoá đơn đã phát hành",
+    "reconciledNotFound": "Nhà cung cấp chưa có hoá đơn này — bấm Thử lại phát hành",
+    "reconciledNotFoundExhausted": "Nhà cung cấp chưa có hoá đơn này và đã hết lượt thử lại — hãy Huỷ hoá đơn đã ký",
+    "retryExhausted": "Đã thử {{n}}/{{max}} lần, không thử lại nữa — hãy Đối soát hoặc Huỷ",
+    "retryExhaustedNoQuery": "Đã thử {{n}}/{{max}} lần, không thử lại nữa — hãy Huỷ hoá đơn",
+    "openLogsHint": "Bấm để xem nhật ký nhà cung cấp",
+    "signSavedOnly": "Có thay đổi chưa lưu — hãy Lưu trước rồi ký",
     "signConfirmN": "Ký {{n}} hoá đơn nháp đã chọn? Sau khi ký không sửa được nội dung, bill bị khoá.",
-    "signResult": "Đã ký {{done}}, chưa ký {{failed}}: {{first}}",
     "signedN": "Đã ký {{n}} hoá đơn",
     "noEligibleSelected": "Chưa chọn bill đủ điều kiện",
     "noEligible": "Không có bill đủ điều kiện",
@@ -266,7 +272,9 @@
       "noManualLine": "Không có dòng nhập tay: chênh lệch lấy từ giao dịch của bill điều chỉnh"
     },
     "detailDialog": {
-      "title": "Hoá đơn {{no}}"
+      "title": "Hoá đơn {{no}}",
+      "loading": "Hoá đơn …",
+      "untitled": "Hoá đơn"
     },
     "signDialog": {
       "sign": {

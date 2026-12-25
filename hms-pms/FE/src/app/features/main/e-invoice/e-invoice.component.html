@@ -17,7 +17,17 @@
         <span class="g-text--strong">{{ element.displayNumber }}</span>
         @if (element.needsRecheck) { <mat-icon class="eils__flag g-text--warn" [matTooltip]="'e-invoice.needsRecheckLabel' | translate" [attr.aria-label]="'e-invoice.needsRecheckLabel' | translate">report</mat-icon> }
         @if (element.isLate) { <mat-icon class="eils__flag g-text--warn" [matTooltip]="'e-invoice.lateLabel' | translate" [attr.aria-label]="'e-invoice.lateLabel' | translate">schedule</mat-icon> }
-        @if (element.lastError) { <mat-icon class="eils__flag g-text--error" [matTooltip]="element.lastError" [attr.aria-label]="element.lastError">error</mat-icon> }
+        @if (retryExhaustedText(element); as locked) { <mat-icon class="eils__flag g-text--warn" [matTooltip]="locked" [attr.aria-label]="locked">lock_clock</mat-icon> }
+        @if (element.lastError) {
+          @if (canOpenLogs) {
+            <!-- Có quyền xem nhật ký nhà cung cấp ⇒ biểu tượng lỗi là NÚT mở nhật ký của hoá đơn này (dev 2026-12-24, D8c). -->
+            <button type="button" class="eils__flagbtn" [matTooltip]="lastErrorTip(element)" [attr.aria-label]="lastErrorTip(element)" (click)="openLogs(element, $event)" (dblclick)="$event.stopPropagation()">
+              <mat-icon class="eils__flag g-text--error">error</mat-icon>
+            </button>
+          } @else {
+            <mat-icon class="eils__flag g-text--error" [matTooltip]="element.lastError" [attr.aria-label]="element.lastError">error</mat-icon>
+          }
+        }
       </span>
     }
     @case ('buyerName') { <span class="g-text--truncate eils__block" [attr.title]="element.buyerName">{{ element.buyerName }}</span> }
@@ -39,9 +49,16 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'receipt_long'" [title]="'e-invoice.title' | translate" />
-    @for (w of ctx?.warnings ?? []; track w) {
-      <div class="g-note g-mb-2" [class.g-note--error]="ctx?.isTestEnvironment" [class.g-note--warn]="!ctx?.isTestEnvironment" role="note">
-        <mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ w }}</span></div>
+    <!-- Giữ chỗ cho dải cảnh báo CHỈ tới khi ngữ cảnh về (dev 2026-12-24, R7): về rồi thì hoặc hiện cảnh báo hoặc thu lại MỘT lần — không chiếm chỗ thường trực khi không có cảnh báo. -->
+    @if (!ctxLoaded) {
+      <div class="eils__warn eils__warn--hold" aria-hidden="true"></div>
+    } @else if (ctx?.warnings?.length) {
+      <div class="eils__warn">
+        @for (w of ctx?.warnings ?? []; track w) {
+          <div class="g-note g-mb-2" [class.g-note--error]="ctx?.isTestEnvironment" [class.g-note--warn]="!ctx?.isTestEnvironment" role="note">
+            <mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ w }}</span></div>
+          </div>
+        }
       </div>
     }
     @if (hasRole(roleKey.Index)) {

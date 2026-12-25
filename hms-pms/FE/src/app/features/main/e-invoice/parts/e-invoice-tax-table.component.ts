@@ -19,6 +19,8 @@ export class EInvoiceTaxTableComponent {
   private readonly translate = inject(TranslateService);
   readonly summaries = input.required<readonly EInvoiceTaxSummaryDTO[]>();
   readonly rows = computed<readonly TaxRow[]>(() => this.summaries().map((s) => ({ ...s, taxText: this.translate.instant(`e-invoice.taxRateTypes.${s.taxRateType}`) })));
+  /** Một dòng mỗi loại thuế suất ⇒ khoá dòng là loại thuế suất. */
+  readonly trackTax = (_index: number, row: TaxRow): number => row.taxRateType;
   readonly columns: readonly SimpleTableColumn<TaxRow>[] = [
     { key: 'taxText', label: 'e-invoice.taxRateType' },
     { key: 'totalAmountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '11rem', type: 'number', decimals: 0 },

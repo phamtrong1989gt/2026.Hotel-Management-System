@@ -32,6 +32,6 @@
   </g-simple-table>
 
   <ng-template #detail let-row>
-    <g-simple-table [columns]="lineColumns" [rows]="row.serviceLines ?? []" caption="e-invoice.pick.services" dense fixed />
+    <g-simple-table [columns]="lineColumns" [rows]="row.serviceLines ?? []" [trackBy]="trackService" caption="e-invoice.pick.services" dense fixed />
   </ng-template>
 </div>

@@ -50,7 +50,7 @@
           </div>
           @if (unmappedOpen) {
             <div class="g-card__body">
-              <g-simple-table class="pms-table-bordered" dense fixed [columns]="unmappedColumns" [rows]="overview.unmapped" caption="einvoice-tax-rate-map.unmappedCaption">
+              <g-simple-table class="pms-table-bordered" dense fixed [columns]="unmappedColumns" [rows]="overview.unmapped" [trackBy]="trackUnmapped" caption="einvoice-tax-rate-map.unmappedCaption">
                 <ng-template gSimpleCell="action" let-row>
                   @if (!row.canMap) {
                     <span class="g-text--muted">{{ 'einvoice-tax-rate-map.editByHand' | translate }}</span>

@@ -22,6 +22,8 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
 
   /** Ngữ cảnh màn (null khi chưa tải / tải lỗi — nút phụ thuộc khả năng bị khoá). */
   ctx: EInvoiceContextDTO | null = null;
+  /** Đã có kết quả của GetContext (kể cả lỗi) — dải cảnh báo chỉ GIỮ CHỖ tới lúc này; về rồi mà không có cảnh báo thì thu lại, không chiếm chỗ thường trực (dev 2026-12-24, R7). */
+  ctxLoaded = false;
   /** Đang gửi một lệnh (khoá nút / menu). */
   running = false;
 
@@ -79,6 +81,7 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
     } catch {
       this.ctx = null;
     }
+    this.ctxLoaded = true;
     this.cdr.markForCheck();
   }
 
@@ -100,10 +103,11 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
 
   /**
    * Gửi một lệnh ghi không qua hộp (Đối soát, Xoá nháp đã xác nhận…): khoá nút khi đang gửi; thành công ⇒ toast + nạp lại; từ chối ⇒ toast câu máy chủ; mất phản hồi ⇒ báo giữ mã.
+   * `doneKey` = khoá câu thành công, hoặc HÀM trả khoá theo KẾT CỤC (Đối soát — dev 2026-12-24, D8a): hàm được gọi sau khi lệnh OK, có thể đọc lại trạng thái dòng; lệnh trùng thì vẫn báo «đã xử lý».
    * Trả về: dữ liệu kết quả khi thành công, null khi không.
    */
   protected async runCommand(kind: string, scope: string, content: Record<string, unknown>,
-    call: (requestId: string) => Observable<ApiResponseData<EInvoiceWriteResultDTO>>, doneKey: string): Promise<EInvoiceWriteResultDTO | null> {
+    call: (requestId: string) => Observable<ApiResponseData<EInvoiceWriteResultDTO>>, doneKey: string | ((data: EInvoiceWriteResultDTO | null) => Promise<string>)): Promise<EInvoiceWriteResultDTO | null> {
     if (this.running) return null;
     const turn = this.roleContext.currentDepartment;
     this.running = true;
@@ -115,7 +119,10 @@ export abstract class EInvoiceListBase<T> extends BaseMainModuleComponent<T, EIn
         return null;
       }
       if (sent.outcome?.ok) {
-        this.gSnack.success({ title: this.translate.instant(sent.outcome.duplicate ? 'e-invoice.duplicate' : doneKey) });
+        // Lệnh trùng ⇒ câu «đã xử lý ở lần trước» (không đoán kết cục); còn lại ⇒ khoá cố định hoặc khoá do hàm quyết sau khi đọc lại trạng thái.
+        const key = sent.outcome.duplicate ? 'e-invoice.duplicate' : typeof doneKey === 'string' ? doneKey : await doneKey(sent.data);
+        if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment)) return null;
+        this.gSnack.success({ title: this.translate.instant(key) });
         this.searchPage();
         return sent.data;
       }

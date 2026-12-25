@@ -2,3 +2,7 @@
 .eils__one { flex-wrap: nowrap; white-space: nowrap; }
 .eils__block { display: block; }
 .eils__flag { flex: none; width: 18px; height: 18px; font-size: 18px; }
+// Biểu tượng lỗi bấm được: nút trần (không viền / nền), chỉ bọc biểu tượng; vòng lấy nét của trình duyệt giữ nguyên.
+.eils__flagbtn { display: inline-flex; flex: none; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+// Chỗ giữ cho dải cảnh báo của ngữ cảnh (một dải một dòng + khoảng cách) CHỈ trong lúc ngữ cảnh chưa về — dải chèn muộn sau API không làm chip / bảng nhảy xuống; về rồi không có cảnh báo thì không chiếm chỗ.
+.eils__warn--hold { min-block-size: calc(var(--g-space-9) + var(--g-space-2)); }

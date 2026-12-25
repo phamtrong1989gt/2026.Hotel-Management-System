@@ -1,13 +1,15 @@
 // reason/e-invoice-reason.component.ts — HỘP LÝ DO dùng chung (form-dialog dialog-md): M9 «Huỷ hoá đơn đã phát hành» (K42 — screens.yaml EInvoiceCancelIssued) · Huỷ hoá đơn đã ký (K41)
 // · Lập nháp điều chỉnh / thay thế (K37 — R-09-03-7, 11). Ô: Lý do* (5…500) · Số văn bản thoả thuận (≤ 100) · Ngày văn bản (không sau ngày hệ thống — máy chủ kiểm) — hai ô văn bản không có ở Huỷ đã ký.
 // Ô tick: Huỷ đã ký đã thử phát hành mà không tra cứu được ⇒ «đã kiểm tra trên cổng» (R-09-02-26); Huỷ đã phát hành khi nhà cung cấp không có Huỷ ⇒ «đã huỷ trên cổng» (R-09-03-5, bắt buộc).
+// Nút chính KHÔNG khoá theo `form.valid` (dev 2026-12-24 — validate chuẩn form): chỉ khoá khi đang gửi, thiếu quyền, hoặc chưa tick xác nhận tay; Lý do trống / ngắn / dài thì nút vẫn bấm được ⇒ `submit()` hiện MỌI lỗi dưới ô + đưa con trỏ tới ô lỗi đầu (của LÕI).
 // Nhắc không nhập dữ liệu cá nhân vào lý do (R-09-03-24). MỘT RequestId cho mỗi lần mở hộp (lessons #22). Thành công ⇒ đóng trả kết quả (nháp quan hệ: Id nháp mới).
 
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnInit } from '@angular/core';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RequestIntent } from '../../../shared/request-intent.util';
 import { AGREEMENT_REF_MAX, EInvoiceReasonDialogData, REASON_MAX } from '../e-invoice.model';
@@ -37,6 +39,7 @@ export class EInvoiceReasonComponent extends BaseDialogModuleComponent<EInvoiceR
   manualConfirmed = false;
 
   private readonly intent: RequestIntent;
+  private readonly hostElement: ElementRef<HTMLElement>;
   private closed = false;
 
   /** Gắn dịch vụ hoá đơn (và hộp) vào lớp nền; dựng form / ý định gửi của nơi này. */
@@ -44,6 +47,7 @@ export class EInvoiceReasonComponent extends BaseDialogModuleComponent<EInvoiceR
     super(injector, EInvoiceService, dialogRef);
     injector.get(DestroyRef).onDestroy(() => { this.closed = true; });
     this.intent = newEInvoiceIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `${data.dto.mode}:${data.dto.row.id}`);
+    this.hostElement = injector.get(ElementRef);
     this.form = this.fb.group({
       reason: ['', [(c: AbstractControl): ValidationErrors | null => { const e = reasonError(c.value); return e ? { [e]: { messageKey: `e-invoice.err.reason.${e}` } } : null; }]],
       agreementRef: ['', [Validators.maxLength(AGREEMENT_REF_MAX)]],
@@ -72,10 +76,13 @@ export class EInvoiceReasonComponent extends BaseDialogModuleComponent<EInvoiceR
   /** Số ký tự lý do đã nhập (sau cắt). */
   get length(): number { return String(this.form.get('reason')?.value ?? '').trim().length; }
 
-  /** Nút chính dùng được: form / ô tick hợp lệ, không đang gửi, có quyền. */
-  get canSubmit(): boolean {
-    return !this.running && this.form.valid && (this.manualKind !== 'cancel' || this.manualConfirmed) && this.hasRole(this.data.roleKey?.[ROLE_OF[this.mode]]);
+  /** Nút chính khoá THEO TRẠNG THÁI, không theo lỗi ô: đang gửi · thiếu quyền · chưa tick «đã huỷ trên cổng» (bắt buộc, R-09-03-5). Ô Lý do sai thì nút vẫn bấm được — `submit()` hiện lỗi + nhảy tới ô. */
+  get blocked(): boolean {
+    return this.running || (this.manualKind === 'cancel' && !this.manualConfirmed) || !this.hasRole(this.data.roleKey?.[ROLE_OF[this.mode]]);
   }
+
+  /** Đủ điều kiện gửi: không bị khoá theo trạng thái và form hợp lệ. */
+  get canSubmit(): boolean { return !this.blocked && this.form.valid; }
 
   /** Khách sạn lúc mở hộp. */
   private readonly openedHotel = this.roleContext.currentDepartment;
@@ -89,9 +96,17 @@ export class EInvoiceReasonComponent extends BaseDialogModuleComponent<EInvoiceR
   /** «Huỷ» / «Đóng» (không đóng khi đang gửi). */
   cancel(): void { if (!this.running) this.close(null); }
 
+  /** Bộ của LÕI cho nút tự dựng: hiện MỌI lỗi dưới ô (`markAllAsTouched`), vẽ lại rồi đưa con trỏ tới ô lỗi ĐẦU (`focusFirstInvalid`). */
+  private async revealErrors(): Promise<void> {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    await focusFirstInvalid(this.hostElement.nativeElement);
+  }
+
   /** Gửi lệnh theo chế độ. */
   async submit(): Promise<void> {
-    if (!this.canSubmit) { this.form.markAllAsTouched(); return; }
+    if (this.blocked) return;
+    if (this.form.invalid) { await this.revealErrors(); return; }
     const v = this.form.getRawValue();
     const id = this.row.id;
     const reason = String(v.reason ?? '').trim();

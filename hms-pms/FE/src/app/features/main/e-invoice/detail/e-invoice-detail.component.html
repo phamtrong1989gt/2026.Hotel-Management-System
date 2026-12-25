@@ -11,10 +11,10 @@
         <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ w.message }}</span></div></div>
       }
       <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
-      <g-simple-table [columns]="relationColumns" [rows]="relationRows" caption="e-invoice.section.relations" emptyText="e-invoice.noRelations" dense />
-      <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
-      <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
-      <g-simple-table [columns]="billColumns" [rows]="billRows" caption="e-invoice.section.bills" emptyText="e-invoice.noBills" dense />
+      <g-simple-table [columns]="relationColumns" [rows]="relationRows" [trackBy]="trackRelation" caption="e-invoice.section.relations" emptyText="e-invoice.noRelations" dense />
+      <g-simple-table [columns]="lineColumns" [rows]="lineRows" [trackBy]="trackLine" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
+      <g-simple-table [columns]="taxColumns" [rows]="taxRows" [trackBy]="trackTax" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+      <g-simple-table [columns]="billColumns" [rows]="billRows" [trackBy]="trackBill" caption="e-invoice.section.bills" emptyText="e-invoice.noBills" dense />
     }
   </div>
 </mat-dialog-content>

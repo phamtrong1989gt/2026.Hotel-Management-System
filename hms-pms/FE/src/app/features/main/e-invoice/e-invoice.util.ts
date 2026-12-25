@@ -61,6 +61,17 @@ export function billKey(b: { reservationId: number; folioReservationRoomId?: num
   return `${b.reservationId}:${b.folioReservationRoomId ?? ''}:${b.page}`;
 }
 
+/** trackBy của bảng chỉ đọc theo SỐ DÒNG (không theo số thứ tự — bảng đổi dòng thì không vẽ nhầm). */
+export const trackByLineNo = (_index: number, r: { lineNo: number }): number => r.lineNo;
+/** trackBy theo Id dòng. */
+export const trackById = (_index: number, r: { id: number }): number => r.id;
+/** trackBy theo khoá bill (đặt phòng · folio · trang). */
+export const trackByBill = (_index: number, b: { reservationId: number; folioReservationRoomId?: number | null; page: number }): string => billKey(b);
+/** trackBy bảng tổng hợp thuế theo loại thuế suất (một dòng mỗi loại). */
+export const trackByTax = (_index: number, r: { taxRateType: unknown }): string => String(r.taxRateType);
+/** trackBy theo một khoá chữ của dòng (vd mã khoá của nhà cung cấp). */
+export const trackByKey = <K extends string>(key: K) => (_index: number, r: Record<K, unknown>): string => String(r[key]);
+
 /** Bill DTO ⇒ bill gửi lên. */
 export function toBillInput(b: EInvoiceBillDTO): EInvoiceBillInput {
   return { reservationId: b.reservationId, folioReservationRoomId: b.folioReservationRoomId ?? null, page: b.page };
@@ -201,6 +212,47 @@ export function signActions(row: Pick<EInvoiceListItemDTO, 'status' | 'issueAtte
     retryLocked: signed && tried && !!ctx && row.issueAttemptCount >= ctx.maxIssueAttempts,
     reconcile: signed && tried && !!ctx?.supportsQuery,
     cancelSigned: signed,
+  };
+}
+
+/**
+ * Khoá câu báo sau «Đối soát» theo KẾT CỤC (dev 2026-12-24, D8a): máy chủ trả OK cả khi nhà cung cấp CHƯA có hoá đơn, nên câu «Đã đối soát» chung dễ hiểu nhầm là xong.
+ * Trạng thái dòng sau khi đối soát: Đã phát hành ⇒ «Đã đối soát: hoá đơn đã phát hành»; vẫn Đã ký ⇒ «Nhà cung cấp chưa có hoá đơn này — bấm Thử lại phát hành»; không biết ⇒ câu chung.
+ * Vẫn Đã ký mà ĐÃ HẾT LƯỢT thử lại (`exhausted` — khi {@link retryExhaustedNote} khác null; nút Thử lại đã ẩn) ⇒ câu dẫn tới lối còn lại là «Huỷ hoá đơn đã ký» (dev 2026-12-24, R6).
+ * Tham số: trạng thái dòng sau đối soát; hết lượt thử chưa (mặc định chưa). Hàm thuần.
+ */
+export function reconcileDoneKey(status: number | null | undefined, exhausted = false): string {
+  if (status === EINVOICE_STATUS.Issued) return 'e-invoice.reconciledIssued';
+  if (status === EINVOICE_STATUS.Signed) return exhausted ? 'e-invoice.reconciledNotFoundExhausted' : 'e-invoice.reconciledNotFound';
+  return 'e-invoice.reconciled';
+}
+
+/**
+ * Câu «hết lượt thử» của một hoá đơn Đã ký (dev 2026-12-24, D8b): đã thử n/N lần thì ẩn Thử lại — nói rõ vì sao và lối ra (Đối soát khi nhà cung cấp có tra cứu, hoặc Huỷ).
+ * Trả null khi KHÔNG hết lượt (không hiện gì). Hàm thuần: nhận kết quả của {@link signActions} và ngữ cảnh.
+ */
+export function retryExhaustedNote(row: Pick<EInvoiceListItemDTO, 'status' | 'issueAttemptCount'>, ctx: EInvoiceContextDTO | null): { key: string; params: { n: number; max: number } } | null {
+  if (!signActions(row, ctx).retryLocked || !ctx) return null;
+  return { key: ctx.supportsQuery ? 'e-invoice.retryExhausted' : 'e-invoice.retryExhaustedNoQuery', params: { n: row.issueAttemptCount, max: ctx.maxIssueAttempts } };
+}
+
+/** Một dòng kết quả «Ký (N)»: ký xong hay lỗi kèm lý do (câu của máy chủ / câu mất phản hồi). */
+export interface SignBatchEntry { id: number; displayNumber: string; ok: boolean; message?: string | null; }
+
+/**
+ * Gộp kết quả «Ký (N)» thành kết quả lô cho hộp kết quả lô của lõi (`reportBulk`): chỉ liệt kê dòng LỖI, mỗi dòng mang SỐ HOÁ ĐƠN + lý do (dev 2026-12-24, S10a). Hàm thuần.
+ * `failedIds` = Id các dòng lỗi — màn GIỮ chọn các dòng này sau khi nạp lại để ký lại sau khi sửa.
+ */
+export function buildSignBatchResult(entries: readonly SignBatchEntry[]): {
+  total: number; succeeded: number; failed: number; results: { id: number; name: string; success: false; error: { message: string } }[]; failedIds: number[];
+} {
+  const bad = entries.filter((e) => !e.ok);
+  return {
+    total: entries.length,
+    succeeded: entries.length - bad.length,
+    failed: bad.length,
+    results: bad.map((e) => ({ id: e.id, name: e.displayNumber, success: false as const, error: { message: (e.message ?? '').trim() } })),
+    failedIds: bad.map((e) => e.id),
   };
 }
 

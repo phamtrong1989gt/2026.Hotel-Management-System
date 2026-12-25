@@ -57,7 +57,7 @@
                 @if (row.isEligible) {
                   <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'e-invoice.eligible' | translate }}</span>
                 } @else {
-                  <span class="g-status g-status--sm g-status--error" [attr.title]="reasonOf(row)"><mat-icon aria-hidden="true">block</mat-icon>{{ row.issues[0]?.code ?? row.eligibilityText }}</span>
+                  <span class="g-status g-status--sm g-status--error" [attr.title]="reasonOf(row)"><mat-icon aria-hidden="true">block</mat-icon>{{ eligibilityOf(row) }}</span>
                 }
               </ng-template>
             </g-simple-table>

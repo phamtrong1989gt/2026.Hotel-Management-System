@@ -185,8 +185,10 @@ export class EInvoiceAdjustmentComponent extends EInvoiceDialogBase<{ id: number
   isPicked(b: EInvoiceBillDTO): boolean { return this.picked.has(billKey(b)); }
   /** Công tắc khoá khi chỉ đọc; bill không đủ điều kiện chỉ TẮT được (như cũ: chỉ chặn BẬT bill không đủ điều kiện). */
   toggleDisabled(b: EInvoiceBillDTO): boolean { return this.readOnly || (!b.isEligible && !this.isPicked(b)); }
-  /** Lý do một bill không bật được (mã: câu máy chủ). */
-  reasonOf(b: EInvoiceBillDTO): string { const i = b.issues?.[0]; return b.isEligible ? '' : i ? `${i.code}: ${i.message}` : b.eligibilityText; }
+  /** Câu «Điều kiện» của một bill KHÔNG đủ điều kiện: câu của máy chủ (`eligibilityText`), thiếu thì câu của vướng đầu — KHÔNG hiện mã vướng (dev 2026-12-24). */
+  eligibilityOf(b: EInvoiceBillDTO): string { return b.isEligible ? '' : (b.eligibilityText?.trim() || b.issues?.[0]?.message || ''); }
+  /** Lý do một bill không bật được (tooltip + công tắc khoá): cùng câu với cột «Điều kiện». */
+  reasonOf(b: EInvoiceBillDTO): string { return this.eligibilityOf(b); }
   /** Chưa bật bill nào mà ô đã bị chạm (Lưu bấm khi thiếu) ⇒ khung bảng tông lỗi + câu lỗi dưới bảng. */
   get billsInvalid(): boolean { const c = this.form.get('billsPicked'); return !!c && c.invalid && c.touched; }
 

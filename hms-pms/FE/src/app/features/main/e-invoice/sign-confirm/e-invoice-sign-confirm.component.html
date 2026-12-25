@@ -12,12 +12,23 @@
       <div class="g-note g-note--error" role="note"><mat-icon>science</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.testEnvironment' | translate }}</span></div></div>
     }
     @if (detail) {
-      <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
-    } @else if (!errorText) {
+      <g-simple-table [columns]="taxColumns" [rows]="taxRows" [trackBy]="trackTax" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="e-invoice.loadError" (retry)="load()" />
+    } @else {
       <g-skeleton [rows]="3" height="24px" />
     }
+    <!-- NOFIELD-OK: vướng Chặn của bộ kiểm là lỗi của CẢ hoá đơn (bill không đủ điều kiện, mức thuế chưa ánh xạ…), không thuộc ô nhập nào — hộp này không có ô. Chỉ hiện CÂU, không hiện mã vướng. -->
     @for (i of blockIssues; track $index) {
-      <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ i.code }}: {{ i.message }}</span></div></div>
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>block</mat-icon>
+        <div class="g-note__body">
+          <span>{{ i.message }}</span>
+          @if (i.code === taxMapCode) {
+            <div class="g-cluster g-gap-2"><g-button type="text" size="sm" icon="open_in_new" (click)="openTaxMap()">{{ 'e-invoice.openTaxMap' | translate }}</g-button></div>
+          }
+        </div>
+      </div>
     }
     @for (i of warnIssues; track $index) {
       <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>

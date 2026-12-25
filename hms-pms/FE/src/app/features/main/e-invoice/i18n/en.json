@@ -2,7 +2,7 @@
   "e-invoice": {
     "title": "E-invoices",
     "helpTitle": "E-invoices",
-    "helpBody": "Create DRAFT invoices from bills of completed bookings; validate, preview, edit or delete drafts.\nSigning locks the bills and snapshots the provider configuration; issuing sends the invoice to the provider — reconcile before retrying when the result is unknown.\nIssued invoices: create an adjustment / replacement draft (when the provider supports it) or cancel.",
+    "helpBody": "Press «Add invoice», pick the bills of a completed booking, then review the buyer, lines and tax on the detail screen; Save keeps the draft, Validate or Preview when needed.\nSigning locks the bills and snapshots the provider configuration; issuing sends the invoice to the provider (one-step providers use «Sign and issue») — reconcile before retrying when the result is unknown.\nIssued invoices: Adjust, Replace (when the provider supports it) or Cancel. Press the red error icon next to the invoice number to see the provider log.",
     "tabs": {
       "drafts": "Drafts",
       "uninvoiced": "Uninvoiced bills",
@@ -48,7 +48,7 @@
       "5": "Not declared"
     },
     "displayNumber": "Invoice / draft no.",
-    "invoiceDate": "Draft date",
+    "invoiceDate": "Created date",
     "buyerName": "Buyer",
     "orderCount": "Bookings",
     "billCount": "Bills",
@@ -60,7 +60,7 @@
     "createdUserName": "Created by",
     "status": "Status",
     "completedDate": "Completed on",
-    "legalInvoiceDate": "Legal date",
+    "legalInvoiceDate": "Issue date",
     "issueAttemptCount": "Attempts",
     "issueUnknownResult": "Unknown result",
     "lastError": "Last error",
@@ -167,8 +167,14 @@
     "duplicate": "This command was already processed; the earlier result is kept.",
     "failed": "The operation failed",
     "reconciled": "Reconciled with the provider",
+    "reconciledIssued": "Reconciled: the invoice is issued",
+    "reconciledNotFound": "The provider does not have this invoice yet — press Retry issuing",
+    "reconciledNotFoundExhausted": "The provider does not have this invoice yet and no retries are left — Cancel the signed invoice",
+    "retryExhausted": "Tried {{n}}/{{max}} times, no more retries — Reconcile or Cancel",
+    "retryExhaustedNoQuery": "Tried {{n}}/{{max}} times, no more retries — Cancel the invoice",
+    "openLogsHint": "Press to see the provider log",
+    "signSavedOnly": "There are unsaved changes — Save first, then sign",
     "signConfirmN": "Sign {{n}} selected drafts? Content becomes read-only and bills are locked.",
-    "signResult": "Signed {{done}}, failed {{failed}}: {{first}}",
     "signedN": "Signed {{n}} invoice(s)",
     "noEligibleSelected": "No eligible bill selected",
     "noEligible": "No eligible bill",
@@ -266,7 +272,9 @@
       "noManualLine": "No manual lines: differences come from adjustment bill transactions"
     },
     "detailDialog": {
-      "title": "Invoice {{no}}"
+      "title": "Invoice {{no}}",
+      "loading": "Invoice …",
+      "untitled": "Invoice"
     },
     "signDialog": {
       "sign": {

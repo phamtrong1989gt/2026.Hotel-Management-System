@@ -15,7 +15,7 @@ import {
 import { GEmptyStateComponent, GSkeletonComponent } from '@ui/states';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/request-intent.util';
 import {
-  EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapOverviewDTO, EInvoiceTaxRateMapSaveResultDTO,
+  EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapOverviewDTO, EInvoiceTaxRateMapSaveResultDTO, EInvoiceUnmappedTaxRateDTO,
 } from './einvoice-tax-rate-map.model';
 import { EInvoiceTaxRateMapService } from './einvoice-tax-rate-map.service';
 import { EINVOICE_TAX_RATE_TYPE_PILL } from './einvoice-tax-rate-map.pills';
@@ -40,12 +40,15 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
     colStt(),
     col('taxRate', { width: '130px', sortable: false }),
     col('taxRateType', { sortable: false, cell: cellPill(EINVOICE_TAX_RATE_TYPE_PILL) }),
-    col('createdDate', { width: '170px', sortable: false, cell: cellDateTime() }),
-    col('updatedDate', { width: '170px', sortable: false, cell: cellDateTime() }),
+    col('createdDate', { width: '170px', hidden: true, sortable: false, cell: cellDateTime() }),   // D13 (2026-12-24): Ngày tạo / Ngày sửa ẩn mặc định
+    col('updatedDate', { width: '170px', hidden: true, sortable: false, cell: cellDateTime() }),
     colAction(),
   ];
 
   readonly formatRate = formatRate;
+  /** Khoá theo dõi dòng của bảng «Mức thuế chưa ánh xạ» (mặc định của bảng là số thứ tự): mức thuế (duy nhất trong danh sách). */
+  readonly trackUnmapped = (_index: number, row: EInvoiceUnmappedTaxRateDTO): number => row.taxRate;
+
   /** Cột của bảng «Mức thuế chưa ánh xạ» (ô «Hành động» vẽ ở template). */
   readonly unmappedColumns: SimpleTableColumn[] = [
     { key: 'taxRate', label: 'einvoice-tax-rate-map.taxRate', width: '8rem', fill: true, format: (v) => formatRate(v) },
@@ -112,7 +115,7 @@ export class EInvoiceTaxRateMapComponent extends BaseMainModuleComponent<EInvoic
   get rowActions() {
     return [
       editRow((el: EInvoiceTaxRateMapDTO) => this.openMap(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

@@ -94,7 +94,7 @@ test('lưới: đọc GetOverview (phong bì lỗi ⇒ trạng thái lỗi), kh�
 
 test('khung «chưa ánh xạ» đứng TRÊN lưới; mức lạ chỉ có chữ «Sửa tay», không nút; mức ánh xạ được mới có nút (khi có quyền Create) và điền sẵn mức', () => {
   before(pageHtml, 'einvoice-tax-rate-map.unmappedTitle', '<g-table-template');
-  assert.match(pageHtml, /<g-simple-table class="pms-table-bordered"[^>]*\[columns\]="unmappedColumns" \[rows\]="overview\.unmapped" caption="einvoice-tax-rate-map\.unmappedCaption">/);
+  assert.match(pageHtml, /<g-simple-table class="pms-table-bordered"[^>]*\[columns\]="unmappedColumns" \[rows\]="overview\.unmapped" \[trackBy\]="trackUnmapped" caption="einvoice-tax-rate-map\.unmappedCaption">/);
   assert.doesNotMatch(pageHtml, /<table\b/);
   assert.match(page, /key: 'transactionCount', label: 'einvoice-tax-rate-map\.transactionCount', type: 'number'/, 'số giao dịch có phân cách nghìn, canh phải');
   // Lần nạp đầu giữ chỗ cho thẻ (lưới không nhảy); đọc hỏng thì bỏ khung chờ.

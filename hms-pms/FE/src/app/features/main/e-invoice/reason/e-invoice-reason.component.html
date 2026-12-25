@@ -23,6 +23,7 @@
         <ct-checkbox [ngModel]="manualConfirmed" [ngModelOptions]="{ standalone: true }" (ngModelChange)="manualConfirmed = $event" [label]="'e-invoice.manual.' + manualKind | translate" />
       }
     </section>
+    <!-- NOFIELD-OK: câu lỗi máy chủ KHÔNG gắn trường (mất phản hồi, thiếu quyền, từ chối cả lệnh) — không thuộc ô nhập nào; lỗi của ô nằm trên ô (lõi). -->
     @if (errorText) {
       <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
     }
@@ -30,5 +31,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="running" (click)="cancel()">{{ 'e-invoice.cancel' | translate }}</g-button>
-  <g-button shape="pill" raised [color]="mode === 'cancelSigned' || mode === 'cancelIssued' ? 'danger' : 'primary'" icon="check" [loading]="running" [disabled]="!canSubmit" (click)="submit()">{{ 'e-invoice.reasonDialog.' + mode + '.ok' | translate }}</g-button>
+  <g-button shape="pill" raised [color]="mode === 'cancelSigned' || mode === 'cancelIssued' ? 'danger' : 'primary'" icon="check" [loading]="running" [disabled]="blocked" (click)="submit()">{{ 'e-invoice.reasonDialog.' + mode + '.ok' | translate }}</g-button>
 </mat-dialog-actions>

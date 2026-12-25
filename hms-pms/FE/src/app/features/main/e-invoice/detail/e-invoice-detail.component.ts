@@ -9,10 +9,10 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
-import { cellDateTime } from '@ui/base/base-main-module.component';
+import { cellDateTime, cellMoney } from '@ui/base/base-main-module.component';
 import { EInvoiceBillDTO, EInvoiceDetailDTO, EInvoiceRelationDTO } from '../e-invoice.model';
 import { EInvoiceService } from '../e-invoice.service';
-import { mustStop } from '../e-invoice.util';
+import { mustStop, trackByBill, trackById, trackByLineNo, trackByTax } from '../e-invoice.util';
 import { LINE_COLUMNS, TAX_COLUMNS } from '../e-invoice.draft-form.base';
 
 const RELATION_COLUMNS: readonly SimpleTableColumn<EInvoiceRelationDTO>[] = [
@@ -46,6 +46,11 @@ export class EInvoiceDetailComponent extends BaseDialogModuleComponent<{ id: num
   readonly lineColumns = LINE_COLUMNS;
   readonly taxColumns = TAX_COLUMNS;
   readonly billColumns = BILL_COLUMNS;
+  // trackBy theo khoá dòng (bảng trong hộp: `dense` + `[trackBy]`).
+  readonly trackRelation = trackById;
+  readonly trackLine = trackByLineNo;
+  readonly trackTax = trackByTax;
+  readonly trackBill = trackByBill;
   loadState: 'loading' | 'ready' | 'failed' = 'loading';
   detail: EInvoiceDetailDTO | null = null;
   info: CtInfoOption[] = [];
@@ -79,8 +84,11 @@ export class EInvoiceDetailComponent extends BaseDialogModuleComponent<{ id: num
     }
   }
 
-  /** Tiêu đề hộp (kèm số nháp / hoá đơn). */
-  get titleText(): string { return this.translate.instant('e-invoice.detailDialog.title', { no: this.detail?.displayNumber ?? this.data.dto.id }); }
+  /** Tiêu đề hộp (kèm SỐ nháp / hoá đơn — không hiện Id nội bộ): lúc nạp «Hoá đơn …», nạp lỗi «Hoá đơn». */
+  get titleText(): string {
+    if (this.detail) return this.translate.instant('e-invoice.detailDialog.title', { no: this.detail.displayNumber });
+    return this.translate.instant(this.loadState === 'loading' ? 'e-invoice.detailDialog.loading' : 'e-invoice.detailDialog.untitled');
+  }
   /** Dịch một khoá i18n. */
   private t(key: string): string { return this.translate.instant(key); }
   /** Chuỗi quan hệ để vẽ (trạng thái đổi sang chữ). */
@@ -94,13 +102,17 @@ export class EInvoiceDetailComponent extends BaseDialogModuleComponent<{ id: num
 
   /** Khung thông tin (nhãn — giá trị). */
   private buildInfo(d: EInvoiceDetailDTO): CtInfoOption[] {
-    const row = (label: string, value: unknown): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value });
+    const row = (label: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value, ...extra });
+    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ `cellMoney()` (dev 2026-12-24, S2); giá trị trống giữ «—».
+    const dated = (label: string, value: string | null | undefined): CtInfoOption => row(label, value, value ? { type: 'date' } : {});
+    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: cellMoney() });
     return [
       row('e-invoice.status', this.t(`e-invoice.statuses.${d.status}`)),
       row('e-invoice.invoiceType', this.t(`e-invoice.invoiceTypes.${d.invoiceType}`)),
       row('e-invoice.invoiceNumber', d.invoiceNumber),
       row('e-invoice.seriesSymbol', d.templateNo ? `${d.templateNo} / ${d.seriesSymbol}` : null),
-      row('e-invoice.legalInvoiceDate', d.legalInvoiceDate),
+      dated('e-invoice.invoiceDate', d.invoiceDate),
+      dated('e-invoice.legalInvoiceDate', d.legalInvoiceDate),
       row('e-invoice.lookupCode', d.lookupCode),
       row('e-invoice.taxAuthorityCode', d.taxAuthorityCode),
       row('e-invoice.providerCode', d.providerCode),
@@ -111,7 +123,7 @@ export class EInvoiceDetailComponent extends BaseDialogModuleComponent<{ id: num
       row('e-invoice.buyerIdCard', d.buyer?.idCard),
       row('e-invoice.buyerEmail', d.buyer?.email),
       row('e-invoice.paymentMethod', this.t(`e-invoice.paymentMethods.${d.paymentMethod}`)),
-      row('e-invoice.totalAmount', d.totalAmount),
+      money('e-invoice.totalAmount', d.totalAmount),
       row('e-invoice.amountInWords', d.amountInWords),
       row('e-invoice.issueAttemptCount', d.issueAttemptCount),
       row('e-invoice.lastError', d.lastError),
