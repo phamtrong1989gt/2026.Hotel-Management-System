@@ -42,6 +42,9 @@ export class BookingStatusEditComponent
 
   override modulePrefix = 'booking-status';
 
+  /** Hộp Sửa gọi GetById ⇒ đổ dto MỘT lần khi chi tiết về, không nháy (form-dialog.md T1–T5; dev 2026-12-24 chốt review UX S6). */
+  protected override readonly patchDtoOnce = true;
+
   /** Bộ «đếm trước rồi xác nhận» của lõi (B24): M3 `deleteGate` + M4 `inDialog` (lỗi mạng ném lại cho footer; không đếm được ⇒ không ghi, fail-closed). Dựng ở khởi tạo trường (trong ngữ cảnh inject). */
   private readonly refConfirm = createCountConfirm();
 

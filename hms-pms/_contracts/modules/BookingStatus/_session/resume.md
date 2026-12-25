@@ -21,6 +21,7 @@
 - Lần kiểm cuối (history): 2026-12-02 (FIX) · `fp` = `2cdd1149a804420b` — lượt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 đỏ là đúng tới lúc đó.
 - Đã có: spec (PRD v2 + module / model / api / screens.yaml) + BE (`BookingStatusService` theo khách sạn, lô Bật / Tắt / Xoá, Xuất / Nhập Excel) + script SSO `sso-060` (Index · Edit · Delete · Export) + FE (`features/main/booking-status`, M1–M6) + test BE (quyền, phạm vi, mốc, nhật ký, lô Xoá Serializable, «Lưu» giữ hộp, xoá 1205, tranh chấp trùng ⇒ field) + test FE (`booking-status-context`, `catalog-edit-stamp`).
 - Chuẩn đã áp: A-140 · A-142 · A-145 (2026-12-03, Lô 1): spec theo A-107 (khách sạn mới nạp 14 nguồn chuẩn), PRD bỏ Detail, M3 / M4 qua helper lõi `createCountConfirm`, trùng chỉ mục khi tranh chấp trả field; decisions #16 ĐÓNG (`Reservation` đã `IHotelScoped`) — decisions #20.
+- 2026-12-24 (review UX cụm A, chỉ FE): D13 trạng thái pill «Sử dụng / Ngừng sử dụng», ẩn «Ngày tạo / Ngày sửa», «Lịch sử» nút thẳng; S6 `patchDtoOnce`; S11 chính tả — xem decisions #23. History: điều phối ghi sau review (S5 FAIL dự kiến).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 7 (xem [decisions.md](decisions.md))
 

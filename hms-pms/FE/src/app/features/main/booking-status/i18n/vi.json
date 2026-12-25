@@ -9,6 +9,8 @@
     "name": "Tên",
     "status": "Trạng thái",
     "status-label": "Sử dụng",
+    "chipOn": "Sử dụng",
+    "chipOff": "Ngừng sử dụng",
     "createdDate": "Ngày tạo",
     "updatedDate": "Ngày sửa",
     "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
@@ -17,19 +19,19 @@
     "empty": "Chưa có nguồn đặt phòng",
     "emptyFiltered": "Không có nguồn đặt phòng nào khớp bộ lọc.",
     "emptyAdd": "Thêm nguồn đặt phòng",
-    "emptyClear": "Xóa bộ lọc",
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "emptyClear": "Xoá bộ lọc",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các nguồn đặt phòng đã chọn",
-    "bulkDeleteMessage": "Xóa các nguồn đặt phòng đã chọn? Nguồn đang có đơn đặt phòng sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các nguồn đặt phòng đã chọn",
+    "bulkDeleteMessage": "Xoá các nguồn đặt phòng đã chọn? Nguồn đang có đơn đặt phòng sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
       "Reservation": "Đơn đặt phòng"
     },
     "confirm": {
       "delete": {
-        "message": "Xóa nguồn đặt phòng '{{name}}'? Hành động này không thể hoàn tác."
+        "message": "Xoá nguồn đặt phòng '{{name}}'? Hành động này không thể hoàn tác."
       },
       "deactivate": {
         "title": "Ngừng sử dụng nguồn đặt phòng?",
@@ -47,7 +49,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nguồn đặt phòng của khách sạn đang mở (ví dụ Trực tiếp, Điện thoại, Website, OTA). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một nguồn đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được nguồn chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển nguồn sang Ngừng sử dụng.",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nguồn đặt phòng của khách sạn đang mở (ví dụ Trực tiếp, Điện thoại, Website, OTA). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nNgừng sử dụng một nguồn đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xoá được nguồn chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển nguồn sang Ngừng sử dụng.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

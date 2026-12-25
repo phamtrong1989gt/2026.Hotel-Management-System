@@ -19,7 +19,7 @@ const world = {};
 globalThis.__bookingStatusWorld = world;
 
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'exportBtn', 'importBtn', 'editRow', 'bulkBtn', 'deleteBulk', 'exportSelectedBulk',
-  'cellName', 'cellText', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
+  'cellName', 'cellText', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findText', 'findBool'];
 
 const stubs = {
   '@angular/core': 'export const Component = () => (target: any) => target; export const ChangeDetectionStrategy = { Eager: 0 };',

@@ -13,7 +13,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
+  cellName, cellText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -44,9 +44,10 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
     // dev chốt N ⇒ khai `// CODE-LEN: N` và `width = N × 9 + 20` (không quickFilter).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột trạng thái KHÔNG khai độ rộng — lõi tự tính
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    // dev 2026-12-24 (D13): chữ «Sử dụng / Ngừng sử dụng» (pill của lõi `base.pill.*` — cùng mẫu Hotel), tắt = xám; «Ngày tạo / Ngày sửa» ẨN mặc định (hiện ở «Cấu hình cột»).
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // UL27 / L10: cột trạng thái KHÔNG khai độ rộng — lõi tự tính
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -112,9 +113,9 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
     super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
-  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
+  /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Ngừng sử dụng (khớp dây `Count`), nhãn từ khoá RIÊNG của module `booking-status.chipOn` / `chipOff` (dev 2026-12-24, D13 — mẫu Hotel; không dùng `statusChips.flagOff` «Không sử dụng»). Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('booking-status.chipOn') }, { id: 0, name: this.translate.instant('booking-status.chipOff') }];
   }
 
   /**
@@ -140,7 +141,7 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
   get rowActions() {
     return [
       editRow((el: BookingStatusDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },   // dev 2026-12-24 (D13): menu «⋮» chỉ có «Lịch sử» ⇒ nút thẳng (mẫu einvoice-provider)
     ];
   }
 
