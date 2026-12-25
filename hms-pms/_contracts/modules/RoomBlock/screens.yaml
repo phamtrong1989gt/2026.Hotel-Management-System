@@ -54,7 +54,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: type, control: select, source: categoryData, key: roomBlockTypes }
+          - { field: type, control: radio, key: roomBlockTypes }   # radio có nhãn «Tên: mô tả» (dev 2026-12-24 chốt review UX): Hỏng tạm thời: có ngày cuối · Ngừng phục vụ: dài hạn, không có ngày cuối
           - { field: reason, control: textarea, rows: 3 }
           - { field: startDate, control: date }
           - { field: plannedEndDate, control: date, visibleWhen: "type == 0" }
@@ -88,7 +88,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: type, control: select, source: categoryData, key: roomBlockTypes }
+          - { field: type, control: radio, key: roomBlockTypes }   # radio có nhãn «Tên: mô tả» (dev 2026-12-24 chốt review UX): Hỏng tạm thời: có ngày cuối · Ngừng phục vụ: dài hạn, không có ngày cuối
           - { field: reason, control: textarea, rows: 3 }
           - { field: startDate, control: date }
           - { field: plannedEndDate, control: date, visibleWhen: "type == 0" }
@@ -96,8 +96,8 @@ screens:
 relations: []
 
 # ─── extraScreens — hộp xác nhận / thông báo (STUB) ───────────────────────────
-# M4 Xác nhận Mở khoá (confirm, dialog-md, warn): «Mở khoá [Loại] của phòng [Mã] (bắt đầu [ngày])?» — Từ chối thì không đóng; xác nhận gọi CloseRoomBlock (ERR-STATE «Khoá này đã được đóng» ⇒ tải lại danh sách). Dùng confirm của lõi (ux/kinds/confirm.md).
-# M5 Hộp cảnh báo đơn đặt phòng trùng (confirm thông báo, dialog-md): hiện SAU khi ghi (UI-02-06-3) — liệt kê từng dòng Data.Warnings của CreateRoomBlock / ExtendRoomBlock (mã đặt phòng · khoảng ngày trùng · câu của bên đăng ký) + lời nhắc xếp lại phòng ở module đặt phòng; CHỈ nút Đóng; khoá vẫn hiệu lực.
+# M4 Xác nhận Mở khoá (confirm, dialog-md, warn): tiêu đề «Mở khoá phòng [Mã]?» + MỘT câu «Phòng nhận khách lại từ [ngày].» (dev 2026-12-24 chốt review UX; bỏ câu kỹ thuật «máy chủ», bỏ dòng nhắc lịch sử) — Từ chối thì không đóng; xác nhận gọi CloseRoomBlock (ERR-STATE «Khoá này đã được đóng» ⇒ tải lại danh sách). Dùng confirm của lõi (ux/kinds/confirm.md).
+# M5 Hộp cảnh báo đơn đặt phòng trùng (confirm thông báo, dialog-md): hiện SAU khi ghi (UI-02-06-3) — liệt kê từng dòng Data.Warnings của CreateRoomBlock / ExtendRoomBlock (mã đặt phòng · khoảng ngày trùng · câu của bên đăng ký) + lời nhắc «Hãy xếp lại phòng cho các đơn này ở màn Sơ đồ phòng hoặc Đặt phòng» (không dùng chữ «module»); CHỈ nút Đóng; khoá vẫn hiệu lực.
 extraScreens:
   - name: RoomBlockCloseConfirm
     type: confirm

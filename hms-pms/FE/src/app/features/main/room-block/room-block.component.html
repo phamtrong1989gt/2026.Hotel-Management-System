@@ -11,7 +11,7 @@
 </ng-template>
 <g-dialog-header [data]="data" [title]="titleText" icon="lock" [actions]="pageActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
 <mat-dialog-content>
-  <div class="body-modal g-w-100 g-stack">
+  <div class="body-modal g-w-100 g-stack g-stack--sm">
     @if (hasRole(roleKey.Index)) {
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="room-block.chipsLabel" ariaKey="room-block.chipAria" (chipSelect)="selectStatusChip($event)" />
     }

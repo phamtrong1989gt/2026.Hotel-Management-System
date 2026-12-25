@@ -16,6 +16,10 @@
     "unlock": "Unblock",
     "cancel": "Cancel",
     "type": "Type",
+    "typeHint": {
+      "outOfOrder": "has an end date",
+      "outOfService": "long term, no end date"
+    },
     "reason": "Reason",
     "startDate": "Start date",
     "plannedEndDate": "Planned end date",
@@ -63,15 +67,13 @@
       "title": "The block was saved, but {{n}} bookings overlap",
       "noCode": "Booking with no code",
       "more": "…and {{n}} more bookings",
-      "footer": "Please reassign rooms for these bookings in the booking module. The block stays in effect.",
+      "footer": "Please reassign rooms for these bookings on the Room plan or Reservation screen. The block stays in effect.",
       "ok": "Close"
     },
     "close": {
       "title": "Unblock room {{code}}?",
-      "line1": "Unblock “{{type}}” of room {{code}} (started {{start}}; reason: {{reason}}).",
-      "effectDate": "The block will be closed on {{date}} (the server uses the system date; a block that has not started uses its start date).",
-      "effectNoDate": "The block will be closed on the system date (a block that has not started uses its start date).",
-      "after": "The room takes guests again if no other block is in effect. The block stays in the history and cannot be reopened; to block again, add a new block.",
+      "effectDate": "The room takes guests again from {{date}}.",
+      "effectNoDate": "The room takes guests again from the system date.",
       "done": "Unblocked",
       "failed": "Could not unblock"
     },

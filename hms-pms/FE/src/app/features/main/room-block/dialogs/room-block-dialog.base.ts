@@ -8,7 +8,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Validators, type ValidatorFn } from '@angular/forms';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { RoomBlockDTO, CreateRoomBlockPayload } from '../room-block.model';
+import { RoomBlockDTO, CreateRoomBlockPayload, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
 import { blockFieldRule, dateOnlyToDate, plannedEndRequired, systemDateOf } from '../room-block.util';
 
@@ -35,6 +35,26 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
 
   /** Ngày NHỎ NHẤT chọn được ở ô ngày (`Date` dựng MỘT lần — mảng / đối tượng mới mỗi vòng kiểm tra thay đổi làm control đọc lại input); undefined khi chưa biết. */
   minDate: Date | undefined;
+
+  /** Bộ nhớ của `typeOptions`: danh mục gốc đã dùng và mảng đã dựng (dựng MỘT lần cho một danh mục — mảng mới mỗi vòng kiểm tra thay đổi làm radio vẽ lại). */
+  private typeOptionsMemo: { source: unknown; value: Array<{ id: number; name: string; hint: string }> } | null = null;
+
+  /**
+   * Hai lựa chọn của ô «Loại» (radio có nhãn + MỘT dòng mô tả «Tên: mô tả» — dev 2026-12-24 chốt review UX, R-02-06-5): lấy tên từ danh mục `roomBlockTypes`, thêm `hint` theo id (OutOfOrder: có ngày cuối · OutOfService: dài hạn, không có ngày cuối).
+   * Trả về: mảng cùng một tham chiếu khi danh mục không đổi; rỗng khi danh mục chưa nạp. Id lạ ⇒ `hint` rỗng.
+   */
+  get typeOptions(): Array<{ id: number; name: string; hint: string }> {
+    const source = this.categoryData?.roomBlockTypes;
+    if (this.typeOptionsMemo && this.typeOptionsMemo.source === source) return this.typeOptionsMemo.value;
+    const hintKey = (id: number): string => (id === ROOM_BLOCK_TYPE.OutOfOrder ? 'room-block.typeHint.outOfOrder' : id === ROOM_BLOCK_TYPE.OutOfService ? 'room-block.typeHint.outOfService' : '');
+    const value = (Array.isArray(source) ? source : []).map((t: { id: number; name: string }) => ({
+      id: t.id,
+      name: t.name,
+      hint: hintKey(t.id) ? this.translate.instant(hintKey(t.id)) : '',
+    }));
+    this.typeOptionsMemo = { source, value };
+    return value;
+  }
 
   /** Gắn service + dialogRef vào lớp nền của lõi. Tham số: `injector` của hộp con; `dialogRef` hộp đang mở. TOKEN lớp service (base tự `injector.get`) — KHÔNG truyền instance. */
   constructor(injector: Injector, dialogRef: MatDialogRef<any>) {

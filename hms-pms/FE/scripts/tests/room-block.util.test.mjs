@@ -314,8 +314,10 @@ test('i18n: vi và en cùng bộ khoá lá; câu lỗi có đủ khoá cho MỌI
     assert.match(r.batchRun, /\{\{n\}\}/, lang);
     assert.match(r.warn.title, /\{\{n\}\}/, lang);
     assert.match(r.warn.more, /\{\{n\}\}/, lang);
-    assert.match(r.close.line1, /\{\{type\}\}.*\{\{code\}\}.*\{\{start\}\}.*\{\{reason\}\}/, lang);
+    assert.match(r.close.title, /\{\{code\}\}/, lang);
     assert.match(r.close.effectDate, /\{\{date\}\}/, lang);
+    // dev 2026-12-24 chốt review UX (S1d): hộp Mở khoá = tiêu đề + MỘT câu; không còn câu mở đầu dài / câu «sau khi mở» / chữ kỹ thuật.
+    assert.ok(!('line1' in r.close) && !('after' in r.close), `${lang}: close.line1 / close.after phải bỏ`);
     assert.match(r.chipAria, /\{\{label\}\}.*\{\{count\}\}|\{\{count\}\}.*\{\{label\}\}/, lang);
   }
 });

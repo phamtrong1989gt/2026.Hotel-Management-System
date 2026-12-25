@@ -16,6 +16,10 @@
     "unlock": "Mở khoá",
     "cancel": "Huỷ",
     "type": "Loại",
+    "typeHint": {
+      "outOfOrder": "có ngày cuối",
+      "outOfService": "dài hạn, không có ngày cuối"
+    },
     "reason": "Lý do",
     "startDate": "Ngày bắt đầu",
     "plannedEndDate": "Ngày cuối khoá dự kiến",
@@ -63,22 +67,20 @@
       "title": "Khoá đã ghi, nhưng có {{n}} đơn đặt phòng trùng",
       "noCode": "Đơn chưa rõ mã",
       "more": "…và {{n}} đơn khác",
-      "footer": "Hãy xếp lại phòng cho các đơn này ở module đặt phòng. Khoá vẫn có hiệu lực.",
+      "footer": "Hãy xếp lại phòng cho các đơn này ở màn Sơ đồ phòng hoặc Đặt phòng. Khoá vẫn có hiệu lực.",
       "ok": "Đóng"
     },
     "close": {
       "title": "Mở khoá phòng {{code}}?",
-      "line1": "Mở khoá «{{type}}» của phòng {{code}} (bắt đầu {{start}}; lý do: {{reason}}).",
-      "effectDate": "Khoá được đóng với ngày {{date}} (máy chủ tính theo ngày hệ thống; khoá chưa bắt đầu thì lấy ngày bắt đầu).",
-      "effectNoDate": "Khoá được đóng theo ngày hệ thống (khoá chưa bắt đầu thì lấy ngày bắt đầu).",
-      "after": "Phòng nhận khách trở lại nếu không còn khoá hiệu lực nào khác. Khoá vẫn nằm trong lịch sử và không mở lại được; muốn khoá lại thì thêm khoá mới.",
+      "effectDate": "Phòng nhận khách lại từ {{date}}.",
+      "effectNoDate": "Phòng nhận khách lại từ ngày hệ thống.",
       "done": "Đã mở khoá",
       "failed": "Không mở khoá được"
     },
     "empty": "Phòng này chưa từng bị khoá",
     "emptyAdd": "Khoá phòng",
     "emptyFiltered": "Không có khoá nào khớp bộ lọc",
-    "emptyClear": "Xóa bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "{{label}}, {{count}} khoá",
     "loadError": {

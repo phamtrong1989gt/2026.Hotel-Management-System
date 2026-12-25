@@ -184,7 +184,7 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
   }
 
   /**
-   * «Mở khoá» một khoá (M4; K80 CloseRoomBlock; R-02-06-15 / 16): đọc ngày hệ thống (để hộp nêu NGÀY đóng — lỗi đọc ⇒ câu chung không kèm ngày), mở hộp xác nhận (`warn`, nút chính KHÔNG nguy hiểm; «Huỷ» ⇒ không đóng), rồi gọi CloseRoomBlock.
+   * «Mở khoá» một khoá (M4; K80 CloseRoomBlock; R-02-06-15 / 16): đọc ngày hệ thống (để hộp nêu NGÀY đóng — lỗi đọc ⇒ câu chung không kèm ngày), mở hộp xác nhận (`warn`: tiêu đề + MỘT câu «Phòng nhận khách lại từ …» — dev 2026-12-24; nút chính KHÔNG nguy hiểm; «Huỷ» ⇒ không đóng), rồi gọi CloseRoomBlock.
    * Thành công ⇒ toast + tải lại; lỗi chặn (vd ERR-STATE «Khoá này đã được đóng») ⇒ toast cảnh báo câu của máy chủ + TẢI LẠI danh sách. Có cờ bận chặn bấm lần hai. Tham số: `row` dòng khoá chưa đóng.
    * Tác dụng phụ: GET /GetSystemDate, mở hộp xác nhận, POST /CloseRoomBlock, tải lại lưới.
    */
@@ -196,11 +196,7 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
       const params = { type: typeName, code: this.data.room.code, start: formatDmy(row.startDate), reason: row.reason, date: formatDmy(closeDate) };
       const data: ConfirmationDialogData = {
         title: this.translate.instant('room-block.close.title', params),
-        message: [
-          this.translate.instant('room-block.close.line1', params),
-          this.translate.instant(closeDate ? 'room-block.close.effectDate' : 'room-block.close.effectNoDate', params),
-          this.translate.instant('room-block.close.after'),
-        ].join('\n'),
+        message: this.translate.instant(closeDate ? 'room-block.close.effectDate' : 'room-block.close.effectNoDate', params),
         variant: 'warn',
         icon: 'lock_open',
         okLabel: this.translate.instant('room-block.unlock'),

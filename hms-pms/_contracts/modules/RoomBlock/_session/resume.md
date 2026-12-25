@@ -18,12 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `15297fbf965bf6ba`
+- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `9a9510dfbd44efa7`
 - Đã sinh: spec 4 tệp + PRD · BE (8 endpoint, 81 ca test `Modules.RoomBlock.`, toàn App.Tests.PMS 871/871) · FE (14 tệp `features/main/room-block` + THÊM màn Room; 41/41 + 48/48)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- **2026-12-24 (dev «sửa theo mặc định», decisions #37; CHỈ tài liệu, CHƯA ghi history — điều phối ghi):** F-02-06 M4 / M5 chốt theo mã (một câu «Phòng nhận khách lại từ [ngày].», không vế «nếu không còn khoá khác»).
+- **2026-12-24 (dev chốt review UX, decisions #36; CHƯA commit, CHƯA ghi history — điều phối ghi):** «Loại» thành radio «Tên: mô tả» (M2 + B6) · hộp Mở khoá một câu · bỏ chữ «module» / «máy chủ» · «Xoá bộ lọc». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi; CÒN: dev xem màn thật · ghi history.
 
 - Điều phối: chốt Bước 5 (ghi dòng GEN bằng `module-session-tool row`); dev chạy sso-074 + tạo bảng `CommandRequest` / chỉ mục `UX_RoomBlock_RoomId_Type_Open` (xem `backlog.md`).
 

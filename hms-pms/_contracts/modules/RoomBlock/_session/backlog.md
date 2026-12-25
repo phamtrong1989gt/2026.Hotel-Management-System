@@ -10,3 +10,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] [lõi] Không có cơ chế chống gửi trùng cho lệnh đơn lẻ (chỉ `BatchActionRequest.IdempotencyKey`) — module tự làm bằng `CommandRequest`; nếu lõi bổ sung sau thì chuyển sang lõi — LÕI.
 - [ ] [dev] Tạo bảng `dbo.CommandRequest` + chỉ mục `UX_RoomBlock_RoomId_Type_Open` ở CSDL PMS, chạy sso-074, xuất lại baseline; mẫu `export.xlsx` (tuỳ chọn, R47.G WARN) — dev.
 - [ ] [BE] Hạn chờ cổng GATE-08 (R-02-06-14 «quá thời gian» ⇒ Chặn): CHƯA làm (`RunBlockGateAsync` chỉ bắt lỗi / null) — chờ coder chốt (decisions #29): CancelAfter ngay hay chờ MOD-06 #28 — VIBE · BE.
+- [ ] (2026-12-24, dev chốt review UX) KHÔNG làm, ghi để biết: mô tả của radio «Loại» dựng bằng `translate.instant` một lần theo danh mục — không dựng lại khi đổi ngôn ngữ (ứng dụng cố định tiếng Việt) · FE
+- [ ] DEV xem trên trình duyệt thật (2026-12-24, chưa chụp): radio «Loại» hai lựa chọn nằm một hàng trong `dialog-md` (nhãn dài, có thể xuống dòng) ở hộp Khoá phòng + Khoá hàng loạt; hộp Mở khoá một câu · FE

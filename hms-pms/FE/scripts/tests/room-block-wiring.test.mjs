@@ -160,7 +160,7 @@ test('M2 Khoá: RequestId sinh MỘT lần ở khởi tạo trường; thân qua
 test('M2 .html: `g-note` tông LỖI đầu thân cho lỗi chặn; cảnh báo + «Thử lại» khi chưa có ngày hệ thống; chỉ 2 ô ngày cùng hàng; footer: quyền Create, KHÔNG «Lưu và thêm mới», khoá khi đang nạp ngày; KHÔNG nút Xoá', () => {
   assert.match(formHtml, /@if \(blockError\) \{\s*<p class="g-note g-note--error g-m-0" role="alert">/);
   assert.match(formHtml, /@if \(dateState === 'failed'\)[\s\S]*?\(click\)="loadSystemDate\(\)"/);
-  assert.match(formHtml, /<ct-field type="select" \[options\]="controlOptions\.type" \[dataSource\]="categoryData\?\.roomBlockTypes" \/>/);
+  assert.match(formHtml, /<ct-field type="radio" \[options\]="controlOptions\.type" \[dataSource\]="typeOptions" optionFormat="\{name\}: \{hint\}" \/>/);   // dev 2026-12-24 chốt review UX (S9): Loại = radio có nhãn + một dòng mô tả
   assert.match(formHtml, /<ct-field type="date" \[options\]="controlOptions\.startDate" \[minDate\]="minDate" \/>/);
   assert.match(formHtml, /<ct-field type="date" \[options\]="controlOptions\.plannedEndDate" \[minDate\]="minDate" \/>/);
   assert.match(formHtml, /<g-dialog-footer [^>]*\[roleEdit\]="data\.roleKey\.Create" \[saveApi\]="saveApi"[^>]*\[hideSaveNew\]="true" \[loading\]="dateState === 'loading'"/);
@@ -229,7 +229,8 @@ test('R-02-06-4 + «KHÔNG CSS riêng»: ngày hệ thống KHÔNG lấy từ đ
 
 test('PHẦN THÊM ở màn Room (#11): «Khoá phòng» ở menu ⋮ của dòng (RoomBlock/Index, KHÔNG out) mở hộp M1 dialog-xl kèm `room` từ dòng phòng; ở menu hàng loạt (RoomBlock/BatchCreate) trước mục phá huỷ; hành vi cũ giữ nguyên', () => {
   const rows = bodyOf(room, 'get rowActions\\(\\)', '  ');
-  assert.match(rows, /editRow\(\(el: RoomDTO\) => this\.openEditDialogLocal\(el\), this\.roleKey\.Edit\),\s*rowBtn\('lock', \(el: RoomDTO\) => this\.openLockList\(el\), \{ label: this\.translate\.instant\('room\.lockRoom'\), role: this\.roomBlockKeys\.Index \}\),\s*this\.historyRowAction,/);
+  // Chỉ canh phần của RoomBlock (nút «Khoá phòng» mở M1, quyền RoomBlock/Index); cách bày nút (tooltip / out) do màn Room quyết nên không ghim ở đây.
+  assert.match(rows, /editRow\(\(el: RoomDTO\) => this\.openEditDialogLocal\(el\), this\.roleKey\.Edit\),\s*rowBtn\('lock', \(el: RoomDTO\) => this\.openLockList\(el\), \{ label: this\.translate\.instant\('room\.lockRoom'\),[^}]*role: this\.roomBlockKeys\.Index[^}]*\}\),/);
   const bulk = bodyOf(room, 'get bulkActions\\(\\)', '  ');
   const at = (needle) => bulk.indexOf(needle);
   const order = ['exportSelectedBulk(', 'this.bulkChangeType()', 'this.bulkAssignNote()', 'this.bulkLock()', 'this.bulkDeactivate()'].map(at);
