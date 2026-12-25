@@ -48,17 +48,46 @@ public partial class TicketPriceEALCheckInService
     }
 
     /// <summary>
-    /// Hàm làm gì: tắt mọi bảng ĐANG ÁP DỤNG khác của cùng (loại phòng, nhóm) trong khách sạn rồi LƯU NGAY, trước khi bật bảng này (R-04-03-11; chỉ mục duy nhất lọc). Gọi TRONG giao dịch của lệnh lưu.
-    /// Tham số: <paramref name="target"/> — bảng sắp áp dụng; <paramref name="ct"/>. Trả về: tác vụ. Tác dụng phụ: UPDATE <c>IsActive</c> + mốc sửa + một dòng nhật ký cho mỗi bảng bị tắt (R-04-03-41).
+    /// Hàm làm gì: chụp Id (tăng dần) các bảng ĐANG ÁP DỤNG khác của cùng (loại phòng, nhóm) trong khách sạn, NGOÀI giao dịch và trước lượt ghi đầu tiên — mốc để mọi lượt so lại (R-04-03-12, A-213).
+    /// Tham số: <paramref name="model"/> — sửa thì lấy loại phòng / nhóm của bảng đã lưu, tạo mới thì lấy từ lệnh; <paramref name="ct"/>.
+    /// Trả về: <c>null</c> khi không xác định được loại phòng / nhóm (bảng không còn, lệnh thiếu) — lượt ghi tự báo lỗi đó. Tác dụng phụ: chỉ đọc, không theo dõi thực thể.
     /// </summary>
-    private async Task DeactivateSiblingsAsync(TicketPriceEALCheckIn target, CancellationToken ct)
+    private async Task<IReadOnlyList<int>?> ReadActiveSiblingIdsAsync(SaveTicketPriceEALTableCommand model, CancellationToken ct)
+    {
+        var id = model.Id.GetValueOrDefault();
+        var (roomTypeId, partnerGroupId) = (model.RoomTypeId, model.PartnerGroupId);
+        if (id > 0)
+        {
+            var saved = (await _repository.SearchAsync(x => x.Id == id, select: x => new { x.RoomTypeId, x.PartnerGroupId }, cancellationToken: ct)).FirstOrDefault();
+            (roomTypeId, partnerGroupId) = (saved?.RoomTypeId, saved?.PartnerGroupId);
+        }
+
+        if (roomTypeId is null || partnerGroupId is null)
+            return null;
+
+        var active = await _repository.SearchAsync(
+            x => x.RoomTypeId == roomTypeId && x.PartnerGroupId == partnerGroupId && x.IsActive && x.Id != id,
+            select: x => new { x.Id },
+            cancellationToken: ct);
+        return active.Select(x => x.Id).Order().ToList();
+    }
+
+    /// <summary>
+    /// Hàm làm gì: tắt mọi bảng ĐANG ÁP DỤNG khác của cùng (loại phòng, nhóm) trong khách sạn rồi LƯU NGAY, trước khi bật bảng này (R-04-03-11; chỉ mục duy nhất lọc). Gọi TRONG giao dịch của lệnh lưu.
+    /// Tham số: <paramref name="target"/> — bảng sắp áp dụng; <paramref name="write"/> — trạng thái giữ qua các lượt chạy lại; <paramref name="ct"/>.
+    /// Trả về: <c>false</c> khi bảng đang áp dụng không còn như bản chụp trước lượt đầu — người khác vừa bật / tắt giữa chừng nên KHÔNG tắt bảng của họ (R-04-03-12, A-213).
+    /// Tác dụng phụ: UPDATE <c>IsActive</c> + mốc sửa + một dòng nhật ký cho mỗi bảng bị tắt (R-04-03-41).
+    /// </summary>
+    private async Task<bool> DeactivateSiblingsAsync(TicketPriceEALCheckIn target, TicketPriceEALTableWrite write, CancellationToken ct)
     {
         var siblings = await _repository.SearchAsync(
             false,   // theo dõi để cập nhật
             x => x.RoomTypeId == target.RoomTypeId && x.PartnerGroupId == target.PartnerGroupId && x.IsActive && x.Id != target.Id,
             cancellationToken: ct);
+        if (write.ActiveSeen is { } before && !before.SequenceEqual(siblings.Select(x => x.Id).Order()))
+            return false;
         if (siblings.Count == 0)
-            return;
+            return true;
 
         foreach (var sibling in siblings)
         {
@@ -70,6 +99,7 @@ public partial class TicketPriceEALCheckInService
         }
 
         await _repository.SaveChangesAsync(ct);
+        return true;
     }
 
     /// <summary>Hàm làm gì: xếp mốc đã kiểm theo loại rồi giờ (thứ tự chèn ổn định). Tham số: <paramref name="tiers"/>. Tác dụng phụ: không.</summary>

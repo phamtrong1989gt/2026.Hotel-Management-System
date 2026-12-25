@@ -26,7 +26,7 @@ public partial class TicketPriceEALCheckInService
         try
         {
             TicketPriceEALTableDTO? deleted = null;
-            var failure = await _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALTableDTO>?>(async () =>
+            var failure = await DeadlockRetry.RunAsync(() => _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALTableDTO>?>(async () =>
             {
                 var header = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // khách sạn khác ⇒ 403
                 if (header == null)
@@ -58,7 +58,7 @@ public partial class TicketPriceEALCheckInService
                 await _repository.SaveChangesAsync(ct);
                 await PublishPriceChangedAsync(header, ct);
                 return null;
-            }, IsolationLevel.Serializable, ct);
+            }, IsolationLevel.Serializable, ct), _logger, ct);
 
             return failure ?? APIResponseWith<TicketPriceEALTableDTO>.StatusOk(deleted!);
         }
@@ -69,7 +69,7 @@ public partial class TicketPriceEALCheckInService
         }
         catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
         {
-            _logger.LogInformation("Deadlock khi xoá bảng phụ phí {HeaderId} — giao dịch đã huỷ.", model.Id);
+            _logger.LogInformation("Deadlock khi xoá bảng phụ phí {HeaderId} — hết lượt chạy lại, giao dịch đã huỷ.", model.Id);
             return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALTableDTO>(ex); }

@@ -441,22 +441,207 @@ public sealed class TicketPriceEarlyLateTableTests : IDisposable
         removal.Last.Should().Be(IsolationLevel.Serializable);
     }
 
-    /// <summary>A-142: bế tắc 1205 ở lưu / xoá ⇒ câu «ghi cùng lúc», không ghi.</summary>
+    /// <summary>A-142 / A-213: bế tắc 1205 ở MỌI lượt ⇒ chạy đủ ba lượt rồi báo «ghi cùng lúc» (đang bật thì câu R-04-03-12), không ghi.</summary>
     [Fact]
-    public async Task Deadlock_ConcurrentWrite_KhongGhi()
+    public async Task Deadlock_HetLuot_BaoLoi_KhongGhi()
     {
         var id = await _rig.SaveAsync(Rig.NewTable("A", tiers: [Rig.Early(1)]));
-        TicketPriceDeadlockInterceptor Any() => new() { When = t => t.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && e.Entity is TicketPriceEALCheckIn or TicketPriceEALCheckInItem) };
+        var before = _rig.Logs().Count;
         var rename = _rig.TableOf(id);
         rename.Name = "B";
+        var activate = _rig.TableOf(id);
+        activate.IsActive = true;
 
-        (await _rig.Request(interceptors: Any()).Service.SaveTableAsync(rename, true)).Message.Should().Be(ResponseMessages.ConcurrentWrite);
-        (await _rig.Request(interceptors: Any()).Service.SaveTableAsync(Rig.NewTable("C", Rig.Suite), true)).Message.Should().Be(ResponseMessages.ConcurrentWrite);
-        (await _rig.Request(interceptors: Any()).Service.DeleteTableAsync(Delete(id))).Message.Should().Be(ResponseMessages.ConcurrentWrite);
+        var first = Deadlock(int.MaxValue);
+        (await _rig.Request(interceptors: first).Service.SaveTableAsync(rename, true)).Message.Should().Be(ResponseMessages.ConcurrentWrite);
+        first.Count.Should().Be(3);
+        (await _rig.Request(interceptors: Deadlock(int.MaxValue)).Service.SaveTableAsync(Rig.NewTable("C", Rig.Suite), true)).Message.Should().Be(ResponseMessages.ConcurrentWrite);
+        (await _rig.Request(interceptors: Deadlock(int.MaxValue)).Service.SaveTableAsync(activate, true)).Message.Should().Be(TicketPriceEALRules.MsgActiveConflict);
+        var removal = Deadlock(int.MaxValue);
+        (await _rig.Request(interceptors: removal).Service.DeleteTableAsync(Delete(id))).Message.Should().Be(ResponseMessages.ConcurrentWrite);
+        removal.Count.Should().Be(3);
 
-        _rig.Rows("SELECT Name FROM \"TicketPriceEALCheckIn\"").Should().Equal("A");
+        _rig.Rows("SELECT Name, IsActive FROM \"TicketPriceEALCheckIn\"").Should().Equal("A|0");
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\"").Should().Be(1);
+        _rig.Logs(before).Should().BeEmpty();
     }
+
+    /// <summary>A-213: bế tắc một lần ở bước ghi CUỐI (đã tắt bảng cũ và ghi tiêu đề) ⇒ chạy lại trọn lệnh, kết quả và nhật ký như không có gì xảy ra — sửa lẫn tạo.</summary>
+    [Fact]
+    public async Task Deadlock_MotLan_ChayLai_LuuDu()
+    {
+        var old = await _rig.CreateActiveAsync("Cu", Rig.Deluxe, Rig.Walkin, 1);
+        var mine = await _rig.SaveAsync(Rig.NewTable("A", tiers: [Rig.Early(1)]));
+        var command = _rig.TableOf(mine);
+        command.Name = "B";
+        command.IsActive = true;
+        command.Items!.Add(Rig.Late(2));
+        var before = _rig.Logs().Count;
+        var edit = DeadlockOnNewTier();
+        var request = _rig.Request(interceptors: edit);
+
+        var response = await request.Service.SaveTableAsync(command, true);
+
+        edit.Count.Should().Be(1);
+        response.Status.Should().BeTrue(response.Message + request.Errors);
+        _rig.Rows(Headers).Should().Equal($"{old}|0", $"{mine}|1");
+        _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\" WHERE TicketPriceEALCheckInId = {mine}").Should().Be(2);
+        _rig.Logs(before).Should().HaveCount(3 + TierLines).And.OnlyHaveUniqueItems();   // tắt bảng cũ, đổi tên, bật, một mốc mới
+        request.Events.Events.Should().ContainSingle();
+
+        var insert = DeadlockOnNewTier();
+        var second = _rig.Request(interceptors: insert);
+        var created = await second.Service.SaveTableAsync(Rig.NewTable("Moi", isActive: true, tiers: [Rig.Early(1)]), true);
+
+        insert.Count.Should().Be(1);
+        created.Status.Should().BeTrue(created.Message + second.Errors);
+        _rig.Rows(Headers).Should().Equal($"{old}|0", $"{mine}|0", $"{created.Data!.Id}|1");
+        _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\"").Should().Be(4);
+        second.Events.Events.Should().ContainSingle();
+    }
+
+    /// <summary>A-213: bế tắc một lần khi xoá ⇒ chạy lại và xoá trọn, nhật ký một lượt.</summary>
+    [Fact]
+    public async Task Deadlock_MotLan_XoaVanXong()
+    {
+        var id = await _rig.SaveAsync(Rig.NewTable("A", tiers: [Rig.Early(1)]));
+        var before = _rig.Logs().Count;
+        var removal = Deadlock(1);
+        var request = _rig.Request(interceptors: removal);
+
+        var response = await request.Service.DeleteTableAsync(Delete(id));
+
+        removal.Count.Should().Be(1);
+        response.Status.Should().BeTrue(response.Message + request.Errors);
+        _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\"").Should().Be(0);
+        _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\"").Should().Be(0);
+        _rig.Logs(before).Should().HaveCount(HeaderLines + TierLines);
+    }
+
+    /// <summary>R-04-03-12 / A-213: bị bế tắc rồi trong lúc chờ chạy lại người khác bật bảng cùng cặp ⇒ giữ câu xung đột, KHÔNG tắt bảng của họ — sửa lẫn tạo, kể cả khi lúc đầu chưa bảng nào áp dụng.</summary>
+    [Fact]
+    public async Task Deadlock_NguoiKhacVuaBat_ChayLai_KhongTatBangCuaHo()
+    {
+        var mine = await _rig.SaveAsync(Rig.NewTable("Cua toi", tiers: [Rig.Early(1)]));
+        var theirs = await _rig.SaveAsync(Rig.NewTable("Cua ho", tiers: [Rig.Early(1)]));
+        var command = _rig.TableOf(mine);
+        command.IsActive = true;
+        var before = _rig.Logs().Count;
+        var activateTheirs = $"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 1 WHERE Id = {theirs}";
+        var competitor = new TicketPriceEarlyLateRetryCompetitor { Competitor = activateTheirs };
+        var request = _rig.Request(interceptors: [Deadlock(1), competitor]);
+
+        var response = await request.Service.SaveTableAsync(command, true);
+
+        competitor.Fired.Should().BeTrue("tình huống đua phải được dựng");
+        (response.Status, response.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), request.Errors);
+        _rig.Rows(Headers).Should().Equal($"{mine}|0", $"{theirs}|1");
+
+        _rig.Execute($"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 0 WHERE Id = {theirs}");
+        var again = new TicketPriceEarlyLateRetryCompetitor { Competitor = activateTheirs };
+        var second = _rig.Request(interceptors: [Deadlock(1), again]);
+        var created = await second.Service.SaveTableAsync(Rig.NewTable("Moi", isActive: true, tiers: [Rig.Early(1)]), true);
+
+        again.Fired.Should().BeTrue();
+        (created.Status, created.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), second.Errors);
+        _rig.Rows(Headers).Should().Equal($"{mine}|0", $"{theirs}|1");
+        _rig.Logs(before).Should().BeEmpty();
+    }
+
+    /// <summary>R-04-03-12 / A-213: bảng đang áp dụng ĐỔI SANG bảng khác giữa hai lượt (số bảng đang áp dụng vẫn là một) ⇒ vẫn là xung đột.</summary>
+    [Fact]
+    public async Task Deadlock_BangApDungDoiSangBangKhac_ChayLai_KhongTatBangCuaHo()
+    {
+        var old = await _rig.CreateActiveAsync("Cu", Rig.Deluxe, Rig.Walkin, 1);
+        var mine = await _rig.SaveAsync(Rig.NewTable("Cua toi", tiers: [Rig.Early(1)]));
+        var theirs = await _rig.SaveAsync(Rig.NewTable("Cua ho", tiers: [Rig.Early(1)]));
+        var command = _rig.TableOf(mine);
+        command.IsActive = true;
+        var competitor = new TicketPriceEarlyLateRetryCompetitor
+        {
+            Competitor = $"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 0 WHERE Id = {old}; UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 1 WHERE Id = {theirs}",
+        };
+        var request = _rig.Request(interceptors: [Deadlock(1), competitor]);
+
+        var response = await request.Service.SaveTableAsync(command, true);
+
+        competitor.Fired.Should().BeTrue();
+        (response.Status, response.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), request.Errors);
+        _rig.Rows(Headers).Should().Equal($"{old}|0", $"{mine}|0", $"{theirs}|1");
+    }
+
+    /// <summary>R-04-03-12 / A-213: bế tắc nổ ở câu ĐỌC, trước khi lượt đầu kịp thấy bảng đang áp dụng, rồi người khác bật ⇒ vẫn không tắt bảng của họ — sửa lẫn tạo. Không ai chen thì lượt chạy lại lưu bình thường.</summary>
+    [Fact]
+    public async Task Deadlock_ODocDauTien_NguoiKhacBat_KhongTatBangCuaHo()
+    {
+        var mine = await _rig.SaveAsync(Rig.NewTable("Cua toi", tiers: [Rig.Early(1)]));
+        var theirs = await _rig.SaveAsync(Rig.NewTable("Cua ho", tiers: [Rig.Early(1)]));
+        var command = _rig.TableOf(mine);
+        command.IsActive = true;
+        var activateTheirs = $"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 1 WHERE Id = {theirs}";
+
+        var read = new TicketPriceEarlyLateReadDeadlock();
+        var competitor = new TicketPriceEarlyLateRetryCompetitor { Competitor = activateTheirs };
+        var request = _rig.Request(interceptors: [read, competitor]);
+        var response = await request.Service.SaveTableAsync(command, true);
+
+        (read.Fired, competitor.Fired).Should().Be((true, true));
+        (response.Status, response.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), request.Errors);
+        _rig.Rows(Headers).Should().Equal($"{mine}|0", $"{theirs}|1");
+
+        _rig.Execute($"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 0 WHERE Id = {theirs}");
+        var readOnInsert = new TicketPriceEarlyLateReadDeadlock();
+        var again = new TicketPriceEarlyLateRetryCompetitor { Competitor = activateTheirs };
+        var second = _rig.Request(interceptors: [readOnInsert, again]);
+        var created = await second.Service.SaveTableAsync(Rig.NewTable("Moi", isActive: true, tiers: [Rig.Early(1)]), true);
+
+        (readOnInsert.Fired, again.Fired).Should().Be((true, true));
+        (created.Status, created.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), second.Errors);
+        _rig.Rows(Headers).Should().Equal($"{mine}|0", $"{theirs}|1");
+
+        var alone = new TicketPriceEarlyLateReadDeadlock();
+        var third = _rig.Request(interceptors: alone);
+        var retry = _rig.TableOf(mine);
+        retry.IsActive = true;
+        var saved = await third.Service.SaveTableAsync(retry, true);
+
+        alone.Fired.Should().BeTrue();
+        saved.Status.Should().BeTrue(saved.Message + third.Errors);
+        _rig.Rows(Headers).Should().Equal($"{mine}|1", $"{theirs}|0");
+    }
+
+    /// <summary>R-04-03-48 / A-213: lượt chạy lại đọc lại mốc khoá — người khác vừa sửa chính bảng đó thì báo dữ liệu đã đổi, không ghi đè.</summary>
+    [Fact]
+    public async Task Deadlock_NguoiKhacVuaSua_ChayLai_KhongGhiDe()
+    {
+        var id = await _rig.SaveAsync(Rig.NewTable("A", tiers: [Rig.Early(1)]));
+        var command = _rig.TableOf(id);
+        command.Name = "B";
+        var competitor = new TicketPriceEarlyLateRetryCompetitor
+        {
+            Competitor = $"UPDATE \"TicketPriceEALCheckIn\" SET Name = 'Cua ho', UpdatedDate = '2099-01-01 00:00:00' WHERE Id = {id}",
+        };
+        var request = _rig.Request(interceptors: [Deadlock(1), competitor]);
+
+        var response = await request.Service.SaveTableAsync(command, true);
+
+        competitor.Fired.Should().BeTrue();
+        (response.Status, response.Message).Should().Be((false, CatalogEditStamp.StateChangedMessage), request.Errors);
+        _rig.Rows("SELECT Name FROM \"TicketPriceEALCheckIn\"").Should().Equal("Cua ho");
+    }
+
+    /// <summary>Bế tắc giả ở <paramref name="times"/> lần lưu đầu chạm bảng hoặc mốc phụ phí.</summary>
+    private static TicketPriceDeadlockInterceptor Deadlock(int times) => new()
+    {
+        Times = times,
+        When = t => t.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && e.Entity is TicketPriceEALCheckIn or TicketPriceEALCheckInItem),
+    };
+
+    /// <summary>Bế tắc giả một lần đúng lúc chèn mốc mới — sau khi đã ghi tiêu đề.</summary>
+    private static TicketPriceDeadlockInterceptor DeadlockOnNewTier() => new()
+    {
+        When = t => t.Entries<TicketPriceEALCheckInItem>().Any(e => e.State == EntityState.Added),
+    };
 
     /// <summary>R-04-03-40: bên nhận EV-22 từ chối ⇒ rollback cả lệnh, không nhật ký.</summary>
     [Fact]

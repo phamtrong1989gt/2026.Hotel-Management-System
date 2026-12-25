@@ -14,6 +14,7 @@ scope:
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Persistence/ConcurrentWriteConflict.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/RatePriceRules.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/RatePriceChangeLog.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/DeadlockRetry.cs
   - src/Apps/PMS/FE/src/app/features/shared/rate-price.util.ts
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/TicketPriceEarlyLate/**/*TicketPriceEarlyLate*
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/TicketPriceEarlyLate/**/*TicketPriceEALCheckIn*

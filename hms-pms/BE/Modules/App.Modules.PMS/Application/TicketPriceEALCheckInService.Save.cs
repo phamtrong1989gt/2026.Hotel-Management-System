@@ -44,11 +44,14 @@ public partial class TicketPriceEALCheckInService
                 return Fail(TicketPriceEALRules.MsgNoItems, nameof(model.IsActive));
 
             var isNew = model.Id.GetValueOrDefault() == 0;
-            var failure = await _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALTableDTO>?>(async () =>
+            // [Rule] Chụp TRƯỚC lượt đầu, không đợi lượt đầu tự đọc: deadlock có thể nổ ở một câu đọc sớm hơn, lượt chạy lại sẽ coi bảng người khác vừa bật là sẵn có rồi tắt nó (R-04-03-12, A-213).
+            if (isActive)
+                write.ActiveSeen = await ReadActiveSiblingIdsAsync(model, ct);
+            var failure = await DeadlockRetry.RunAsync(() => _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALTableDTO>?>(async () =>
                 isNew
                     ? await InsertTableAsync(model, isActive, tiers, write, ct)
                     : await UpdateTableAsync(model, isActive, tiers, canRemoveTiers, write, ct),
-                IsolationLevel.Serializable, ct);
+                IsolationLevel.Serializable, ct), _logger, ct);
 
             if (failure != null)
                 return failure;
@@ -76,8 +79,8 @@ public partial class TicketPriceEALCheckInService
         }
         catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
         {
-            // Nạn nhân deadlock 1205: SQL Server ĐÃ rollback cả giao dịch (A-142).
-            _logger.LogInformation("Deadlock khi lưu bảng phụ phí {HeaderId} — giao dịch đã huỷ.", model.Id);
+            // Nạn nhân deadlock 1205 ở cả lượt chạy lại cuối cùng: SQL Server ĐÃ rollback cả giao dịch (A-142, A-213).
+            _logger.LogInformation("Deadlock khi lưu bảng phụ phí {HeaderId} — hết lượt chạy lại, giao dịch đã huỷ.", model.Id);
             return write.Activating
                 ? Fail(TicketPriceEALRules.MsgActiveConflict, nameof(model.IsActive))
                 : Fail(ResponseMessages.ConcurrentWrite);
@@ -119,7 +122,8 @@ public partial class TicketPriceEALCheckInService
         if (isActive)
         {
             write.Activating = true;
-            await DeactivateSiblingsAsync(header, ct);   // tắt bảng cũ và LƯU trước khi chèn bảng đang áp dụng (chỉ mục duy nhất lọc)
+            if (!await DeactivateSiblingsAsync(header, write, ct))   // tắt bảng cũ và LƯU trước khi chèn bảng đang áp dụng (chỉ mục duy nhất lọc)
+                return Fail(TicketPriceEALRules.MsgActiveConflict, nameof(model.IsActive));
             header.IsActive = true;
         }
 
@@ -197,8 +201,8 @@ public partial class TicketPriceEALCheckInService
         }
 
         write.Activating = isActive && !header.IsActive;
-        if (write.Activating)
-            await DeactivateSiblingsAsync(header, ct);
+        if (write.Activating && !await DeactivateSiblingsAsync(header, write, ct))
+            return Fail(TicketPriceEALRules.MsgActiveConflict, nameof(model.IsActive));
 
         header.Name = name;
         header.IsActive = isActive;

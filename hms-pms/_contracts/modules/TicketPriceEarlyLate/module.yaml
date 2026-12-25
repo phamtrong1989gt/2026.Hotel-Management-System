@@ -67,7 +67,7 @@ notes:
     RoomTypeId / PartnerGroupId kiểm cùng khách sạn (ExistsInSameHotelAsync) trước khi thêm (R-04-03-2). KHÔNG UpdateWhereAsync / ExecuteUpdate / IPmsDbContext trong dịch vụ.
   activation: |
     R-04-03-10/11/12: áp dụng chỉ khi bảng có ≥ 1 mốc; trong MỘT giao dịch: tắt bảng đang áp dụng khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi ghi bảng này
-    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ "Bảng phụ phí đang áp dụng của loại phòng và nhóm đối tác này vừa đổi, hãy tải lại và thử lại", rollback toàn bộ.
+    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ "Bảng phụ phí đang áp dụng của loại phòng và nhóm đối tác này vừa đổi, hãy tải lại và thử lại", rollback toàn bộ. Deadlock 1205 ở Lưu / Xoá: chạy lại cả giao dịch tối đa 3 lượt trước khi báo (A-213, Application/DeadlockRetry.cs); lệnh bật chụp bảng đang áp dụng trước lượt đầu, lượt ghi nào thấy khác bản chụp ⇒ câu trên.
   transactions: |
     Lưu bảng và xoá bảng chạy mức cô lập Serializable trong MỘT giao dịch: lỗi ở bất kỳ bước nào thì không ghi dòng nào (R-04-03-22/48).
   events: |

@@ -20,7 +20,7 @@
 
 - Dòng lịch sử cuối: 2026-12-14 (VIBE, màn một trang) — `fp` xem cột `fp` của [history.md](history.md).
 - Hiện có: 3 action (GetBoard · SaveTable · DeleteTable) · trang hai cột `features/main/ticket-price-early-late/` · spec đồng bộ. Bản thiết kế đã chốt: `ui-design.md`.
-- Đã commit 2026-12-14: 7283f21 (chưa push). API PMS chạy bản dựng từ trước 7283f21 thì khởi động lại trước khi thử màn.
+- Đã commit 2026-12-14: 7283f21 (đã push). API PMS chạy bản dựng từ trước 7283f21 thì khởi động lại trước khi thử màn.
 - Hàm dùng chung với giá theo giờ: `Application/RatePriceRules.cs`, `Application/RatePriceChangeLog.cs`, `features/shared/rate-price.util.ts`; test dùng chung `TicketPriceForHour/TicketPriceReferenceReadProbe.cs`, `TicketPriceDeadlockInterceptor.cs`, `TicketPriceForHourRaceInterceptor.cs`, `TicketPriceForHourIsolationRecorder.cs`.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
@@ -28,7 +28,7 @@
 ## Việc kế tiếp
 
 - Giao diện: dev chốt trên màn thật 2026-12-14, nợ UI/UX đã đóng (D-73).
-- Kiểm Serializable / bế tắc trên SQL Server thật.
+- Tranh chấp trên SQL Server thật 2026-12-17: đã sửa (bế tắc thì máy chủ tự chạy lại, decisions #45), thử lại đạt. Còn «Giá theo giờ» chưa thử (xem `backlog.md`).
 
 ## Không đụng
 

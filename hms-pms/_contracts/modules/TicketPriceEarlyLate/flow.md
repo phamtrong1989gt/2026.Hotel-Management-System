@@ -10,7 +10,7 @@ SỬA : nạp bảng (khách sạn khác ⇒ 403) → mốc khoá ExpectedUpdate
       → tắt bảng khác → bảng (UpdatedDate mới) → xoá mốc → sửa mốc → thêm mốc (mốc đổi giờ cho nhau thì xoá rồi chèn lại)
 nhật ký từng trường dưới Id bảng → một EV-22 → commit
 ```
-Lỗi: mốc khoá lệch / người khác ghi chen ⇒ ERR-STATE; vi phạm chỉ mục lọc hoặc bế tắc khi đang bật, bảng bị tắt vừa đổi ⇒ câu R-04-03-12; bế tắc khi không bật ⇒ CONCURRENT_WRITE. Mọi lỗi rollback toàn bộ.
+Lỗi: mốc khoá lệch / người khác ghi chen ⇒ ERR-STATE; vi phạm chỉ mục lọc hoặc bế tắc khi đang bật, bảng bị tắt vừa đổi ⇒ câu R-04-03-12; bế tắc khi không bật ⇒ CONCURRENT_WRITE. Bế tắc 1205 ở Lưu / Xoá thì chạy lại cả giao dịch, tối đa 3 lượt (A-213): các câu do bế tắc ở trên chỉ hiện khi hết lượt, riêng câu R-04-03-12 còn hiện khi lượt ghi thấy bảng đang áp dụng đã khác bản chụp trước lượt đầu. Mọi lỗi rollback toàn bộ.
 
 ## Xoá bảng phụ phí — Serializable (R-04-03-22/23)
 nạp bảng → mốc khoá → DC-12 bảng + từng mốc (gộp theo tên) > 0 ⇒ IN_USE · ngược lại DELETE bảng + mọi mốc + nhật ký (giá trị mới trống) + EV-22.

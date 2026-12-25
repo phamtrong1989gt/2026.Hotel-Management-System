@@ -58,14 +58,14 @@ Không có vòng đời trạng thái. `IsActive` là cờ lưu cùng bảng: b�
 - Loại phòng / nhóm đã Ngừng sử dụng: giá đã lưu giữ nguyên và vẫn tra được (R-04-03-2). Máy chủ KHÔNG từ chối thêm bảng cho loại phòng / nhóm đã ngừng — giữ như vậy (dev chốt 2026-11-28); màn thì không mời tạo bảng mới cho chúng.
 - DC-12: giai đoạn 1 không bảng nào tham chiếu ⇒ bộ đếm mặc định trả rỗng (R-04-03-23).
 - KHOÁ LẠC QUAN: một mốc cho cả bảng (`UpdatedDate ?? CreatedDate`, R-04-03-48). Người khác vừa lưu / xoá ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», không ghi; màn báo và nạp lại.
-- CÔ LẬP / TRANH CHẤP: lưu và xoá chạy Serializable; nạn nhân deadlock 1205 ⇒ CONCURRENT_WRITE «thử lại» (đang bật bảng ⇒ câu R-04-03-12), không ghi.
+- CÔ LẬP / TRANH CHẤP: lưu và xoá chạy Serializable; bị deadlock 1205 thì máy chủ tự chạy lại cả giao dịch, tối đa 3 lượt (A-213); hết lượt ⇒ CONCURRENT_WRITE «thử lại» (đang bật bảng ⇒ câu R-04-03-12), không ghi. Lệnh bật bảng mà bảng đang áp dụng đã khác bản chụp trước lượt đầu ⇒ câu R-04-03-12.
 - Lệnh TẠO mất phản hồi: màn đọc lại và nhận bảng vừa ghi (đúng các mốc đã gửi) để bấm Lưu lần nữa không sinh bản thứ hai.
 - ĐỔI KHÁCH SẠN khi màn đang mở (lessons #25): bỏ dữ liệu + lựa chọn của khách sạn cũ, câu trả lời của lượt cũ bị bỏ qua.
 
 ## 10. Notes
 - Tra phụ phí: đầu vào `HotelId, RoomTypeId, PartnerGroupId, EalType, Minutes, Date, RatePlanId`; số phút tính = `Minutes − Hotel.MinutesBlock` (≤ 0 ⇒ `INPUT_INVALID`); `ChargedHours` = làm tròn lên số phút / 60 (R-04-03-33); chọn mốc R-04-03-34/35/36; giá theo thứ của `Date` (R-04-03-37). Tham chiếu không thuộc khách sạn ⇒ `REF_INVALID`.
 - EV-22 qua `IEventPublisher` (chưa có bên nhận — DEV CHỐT 4).
-- Tạo bảng đọc lại loại phòng / nhóm TRONG giao dịch Serializable cùng INSERT, bế tắc ⇒ CONCURRENT_WRITE (A-145 — `flow.md`).
+- Tạo bảng đọc lại loại phòng / nhóm TRONG giao dịch Serializable cùng INSERT, bế tắc ⇒ chạy lại (A-213), hết lượt mới CONCURRENT_WRITE (A-145 — `flow.md`).
 
 ## 11. CategoryData
 Chỉ enum: `TicketPriceEALCheckInItemTypes`, `HourTierModes`. Không cache danh mục theo khách sạn (A-84).

@@ -20,7 +20,7 @@ root:
     permission: Edit
     body: SaveTicketPriceEALTableCommand
     response: "TicketPriceEALTableDTO"
-    note: "Tạo (id trống / 0) hoặc sửa một bảng cùng TOÀN BỘ mốc hai phần trong một giao dịch Serializable; lỗi thì không ghi dòng nào. Kiểm mốc (R-04-03-14…18; giờ không trùng trong cùng loại); tên (R-04-03-5/6; tạo để trống ⇒ «{loại phòng} · {nhóm}»); tạo: loại phòng + nhóm cùng khách sạn đọc TRONG giao dịch (A-145); sửa: khoá lạc quan ExpectedUpdatedDate (R-04-03-48), không đổi loại phòng / nhóm (R-04-03-8), không đổi loại của mốc đã lưu (R-04-03-14). Áp dụng: có ≥ 1 mốc (R-04-03-10), tắt bảng đang áp dụng khác của bộ ba (R-04-03-11), xung đột ⇒ câu R-04-03-12. Mốc vắng trong lệnh bị xoá: cần thêm quyền Delete (PermissionFilter.Holds — thiếu ⇒ «Bạn không có quyền xoá mốc giờ») và DC-12 (R-04-03-23). Không đổi gì ⇒ không ghi, không nhật ký, không EV-22; có đổi ⇒ nhật ký từng trường dưới Id bảng + một EV-22 (R-04-03-40/41); mốc UpdatedDate = CatalogEditStamp.Next."
+    note: "Tạo (id trống / 0) hoặc sửa một bảng cùng TOÀN BỘ mốc hai phần trong một giao dịch Serializable; lỗi thì không ghi dòng nào. Kiểm mốc (R-04-03-14…18; giờ không trùng trong cùng loại); tên (R-04-03-5/6; tạo để trống ⇒ «{loại phòng} · {nhóm}»); tạo: loại phòng + nhóm cùng khách sạn đọc TRONG giao dịch (A-145); sửa: khoá lạc quan ExpectedUpdatedDate (R-04-03-48), không đổi loại phòng / nhóm (R-04-03-8), không đổi loại của mốc đã lưu (R-04-03-14). Áp dụng: có ≥ 1 mốc (R-04-03-10), tắt bảng đang áp dụng khác của bộ ba (R-04-03-11), xung đột ⇒ câu R-04-03-12. Mốc vắng trong lệnh bị xoá: cần thêm quyền Delete (PermissionFilter.Holds — thiếu ⇒ «Bạn không có quyền xoá mốc giờ») và DC-12 (R-04-03-23). Không đổi gì ⇒ không ghi, không nhật ký, không EV-22; có đổi ⇒ nhật ký từng trường dưới Id bảng + một EV-22 (R-04-03-40/41); mốc UpdatedDate = CatalogEditStamp.Next. Bế tắc 1205 ⇒ máy chủ tự chạy lại cả giao dịch, tối đa 3 lượt (A-213)."
 
   - action: DeleteTable
     method: POST
@@ -28,7 +28,7 @@ root:
     permission: Delete
     body: DeleteTicketPriceEALTableCommand
     response: "TicketPriceEALTableDTO"
-    note: "Xoá thật bảng cùng mọi mốc của hai phần trong một giao dịch Serializable (R-04-03-22): khoá lạc quan ExpectedUpdatedDate (lệch ⇒ ERR-STATE) → DC-12 bảng + từng mốc, gộp theo tên bảng dữ liệu (R-04-03-23) → DELETE + nhật ký + EV-22. POST (không DELETE) vì mang thân có mốc khoá."
+    note: "Xoá thật bảng cùng mọi mốc của hai phần trong một giao dịch Serializable (R-04-03-22): khoá lạc quan ExpectedUpdatedDate (lệch ⇒ ERR-STATE) → DC-12 bảng + từng mốc, gộp theo tên bảng dữ liệu (R-04-03-23) → DELETE + nhật ký + EV-22. POST (không DELETE) vì mang thân có mốc khoá. Bế tắc 1205 ⇒ máy chủ tự chạy lại cả giao dịch, tối đa 3 lượt (A-213)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH — chỉ khai chỗ LỆCH suy diễn từ model.yaml
