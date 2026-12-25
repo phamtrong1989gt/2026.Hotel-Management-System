@@ -16,7 +16,7 @@ import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findSelect, findBool,
+  cellBoolPillPreset, cellName, cellCategory, cellCreatedDate, cellUpdatedDate, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -49,9 +49,9 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
     col('type', { cell: cellCategory('taxServiceChargeTypes', { pill: true, icons: TAX_AND_SERVICE_CHARGE_TYPE_ICONS }), find: findSelect('taxServiceChargeTypes', { multi: true }) }),
     // Mức (%): số phần trăm; pill «Mặc định của khách sạn» đọc `defaultLabel` (afterLoadData). Không ô lọc (prep-prompt mục 4: lọc Loại + Trạng thái).
     col('percentage', { field: 'percentageText', width: '260px', cell: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) }),
-    col('status', { cell: cellStatus('active'), find: findBool() }),   // icon ✓ / ✗ như Zone / BookingStatus
-    col('createdDate', { width: '150px', cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
+    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),
   ];
 
@@ -123,7 +123,7 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('statusChips.flagOn') }, { id: 0, name: this.translate.instant('statusChips.flagOff') }];
+    return [{ id: 1, name: this.translate.instant('base.pill.inUse') }, { id: 0, name: this.translate.instant('base.pill.notInUse') }];
   }
 
   /**
@@ -162,7 +162,7 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
   get rowActions() {
     return [
       editRow((el: TaxAndServiceChargeDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      this.historyRowAction,
+      { ...this.historyRowAction, out: true },
     ];
   }
 

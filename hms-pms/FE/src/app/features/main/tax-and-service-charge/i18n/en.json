@@ -31,8 +31,8 @@
     "bulkDeleteTitle": "Delete the selected levels",
     "bulkDeleteMessage": "Delete the selected levels? A level that is the hotel default is kept and its reason is shown in the per-row result. Services that used a level keep the percentage already saved. This cannot be undone.",
     "defaultLocked": {
-      "tax": "This level is the hotel default tax rate, so it cannot be edited, stopped or deleted. To change it, first choose another default tax rate on the hotel General information tab.",
-      "serviceCharge": "This level is the hotel default service charge, so it cannot be edited, stopped or deleted. To change it, first choose another default service charge on the hotel General information tab."
+      "tax": "This level is the hotel default tax rate, so it cannot be edited, stopped or deleted. To change it, first choose another default tax rate in the «Default tax and service charge» section of the hotel dialog.",
+      "serviceCharge": "This level is the hotel default service charge, so it cannot be edited, stopped or deleted. To change it, first choose another default service charge in the «Default tax and service charge» section of the hotel dialog."
     },
     "defaultLockedStopped": {
       "tax": "This level is the hotel default tax rate (currently Out of use), so it cannot be edited or deleted here. To use it again, select it in the list and choose \"Set In use\".",

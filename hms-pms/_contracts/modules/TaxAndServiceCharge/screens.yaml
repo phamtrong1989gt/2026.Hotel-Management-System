@@ -30,7 +30,7 @@ screens:
   # KHÔNG hộp xác nhận «Đặt Ngừng sử dụng hàng loạt» theo số tham chiếu (số tham chiếu luôn 0 — R-02-13-8; prep-prompt mục 3): bấm là gọi thẳng; dòng là mức mặc định của khách sạn bị bảng kết quả từng dòng báo DEFAULT_LEVEL_LOCKED.
   # Cột Loại: enum object-backed ⇒ cell category + key taxServiceChargeTypes CÙNG key với ô lọc (C15 / C16) — pill nhãn «Thuế» / «Phí dịch vụ».
   # Cột Mức (%): số phần trăm (cell name — chữ đậm, rộng 260px); pill nhỏ «Mặc định của khách sạn» ở dòng có IsHotelDefault = true (R-02-13-10; prep-prompt mục 4) = `suffixText` của cell lõi, nằm TRONG ô Mức, KHÔNG thêm cột (mã: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) + afterLoadData).
-  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) như Zone / BookingStatus.
+  # Cột Trạng thái: [ĐỔI 2026-12-24 — dev chốt review UX D13: pill chữ `boolPill` «Sử dụng» / «Ngừng sử dụng» (find: bool; chữ nguyên văn như AdvancedNote / BookingStatus), THAY cột icon ✓ / ✗ cũ (cell bool chuẩn, preset active) — mọi DEVIATION «icon» ở trên không còn hiệu lực] (cũ: cell bool chuẩn của khung, icon ✓ / ✗, preset active) như Zone / BookingStatus.
   # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa T2; nút ẨN khi mức là mặc định của khách sạn — R-02-13-10).
   # Rỗng chưa có dữ liệu: "Chưa có mức thuế phí" + nút "Thêm mức" (nội dung FE).
@@ -44,9 +44,9 @@ screens:
     columns:
       - { field: type, cell: category, key: taxServiceChargeTypes, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
       - { field: percentage, cell: name, width: 260 }   # cell lõi `cellName(…, { suffixText })` + pill «Mặc định của khách sạn» đọc trường `defaultLabel` do afterLoadData gắn (SLS không khai được suffixText — dựng ở mã, GAP G2); chữ đậm số phần trăm; KHÔNG ô lọc
-      - { field: status, cell: status, preset: active, find: bool }   # UL27
-      - { field: createdDate, cell: createdDate, width: 150 }
-      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [type, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]

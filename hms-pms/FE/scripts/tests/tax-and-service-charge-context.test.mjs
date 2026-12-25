@@ -33,7 +33,7 @@ const rxStub = `import { createRequire } from 'node:module';
   export const EMPTY = rx.EMPTY; export const Observable = rx.Observable; export const firstValueFrom = rx.firstValueFrom;`;
 
 const passthrough = ['col', 'colSelect', 'colStt', 'colAction', 'addBtn', 'exportBtn', 'importBtn', 'editRow', 'bulkBtn', 'deleteBulk', 'exportSelectedBulk',
-  'cellName', 'cellCategory', 'cellStatus', 'cellCreatedDate', 'cellUpdatedDate', 'findSelect', 'findBool'];
+  'cellName', 'cellCategory', 'cellStatus', 'cellBoolPillPreset', 'cellCreatedDate', 'cellUpdatedDate', 'findSelect', 'findBool'];
 
 const listStubs = {
   '@angular/core': 'export const Component = () => (target: any) => target; export const ChangeDetectionStrategy = { Eager: 0 }; export class Injector {}',

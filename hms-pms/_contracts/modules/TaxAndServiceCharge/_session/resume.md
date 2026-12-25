@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, câu hướng dẫn nêu «Thuế và phí dịch vụ mặc định» của hộp Khách sạn. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Điều phối: review lô A-145 → ghi dòng history (FIX) → chạy khối «A-145 — gỡ Detail thừa» cuối `scripts/sql/2026-11-23_sso-075_tax-and-service-charge.sql` trên CSDL SSO dev (gỡ RoleDetail + RoleAction `TaxAndServiceCharge/Detail`), khởi động lại API SSO.
 - Chưa kiểm: bế tắc / khoá khoảng thật giữa Tax Sửa ↔ Hotel Sửa trên SQL Server (SQLite không có khoá khoảng); trình duyệt (đổi khách sạn khi màn / hộp mở).
 

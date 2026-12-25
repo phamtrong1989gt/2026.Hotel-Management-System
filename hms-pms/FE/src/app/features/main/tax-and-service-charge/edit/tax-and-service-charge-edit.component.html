@@ -31,4 +31,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isHotelDefault ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [readonly]="isHotelDefault" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isHotelDefault ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [readonly]="isHotelDefault" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

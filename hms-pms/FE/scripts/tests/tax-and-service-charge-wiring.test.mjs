@@ -36,7 +36,10 @@ test('Cột T1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Loạ
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   assert.match(list, /col\('type', \{[^}]*cell: cellCategory\('taxServiceChargeTypes', \{[^}]*pill: true[^}]*\}\)[^}]*find: findSelect\('taxServiceChargeTypes', \{ multi: true \}\)/, 'Loại: cellCategory + findSelect CÙNG key (C15 / C16)');
-  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'trạng thái «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
+  assert.ok(!list.includes("cellStatus('active')"));
+  assert.match(list, /col\('createdDate', \{[^}]*hidden: true/);
+  assert.match(list, /col\('updatedDate', \{[^}]*hidden: true/);
   assert.doesNotMatch(list, /col\('(code|name)'/, 'bảng không có Code / Name (R-02-13-5)');
   assert.doesNotMatch(list, /findText\(\)/, 'KHÔNG ô tìm chữ (prep-prompt mục 4)');
   assert.doesNotMatch(/col\('percentage', \{[^}]*find:/.exec(list)?.[0] ?? '', /find:/, 'ô Mức không có ô lọc');
@@ -67,7 +70,7 @@ test('danh sách chuẩn ĐẦY ĐỦ (A-92 mục 3): Thêm · Xuất Excel · N
   assert.match(bulk, /deleteBulk\(\(\) => this\.bulkDelete\(\), this\.roleKey\.Delete\)/);
   assert.match(list, /defaultPageSize\(\): number \{ return TAX_AND_SERVICE_CHARGE_PAGE_SIZE; \}/);
   assert.match(model, /TAX_AND_SERVICE_CHARGE_PAGE_SIZE = 50;/);
-  assert.match(list, /rowActions\(\) \{\s*return \[\s*editRow\([^)]*\)[^\]]*this\.historyRowAction,\s*\];/, 'rowActions chỉ Sửa + Lịch sử (batch_gate: bulkActions có delete ⇒ không deleteRow)');
+  assert.match(list, /rowActions\(\) \{\s*return \[\s*editRow\([^)]*\)[^\]]*\{ \.\.\.this\.historyRowAction, out: true \},\s*\];/, 'rowActions chỉ Sửa + Lịch sử là nút thẳng (batch_gate: bulkActions có delete ⇒ không deleteRow; S9 2026-12-24 không menu «⋮» một mục)');
   assert.doesNotMatch(list, /deleteRow\(/);
 });
 
