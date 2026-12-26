@@ -104,6 +104,10 @@
                 {
                   "replace": "../../../0.Core/src/Core/FE/platform/doc-v3/doc-v3.routes.ts",
                   "with": "../../../0.Core/src/Core/FE/platform/doc-v3/doc-v3.routes.off.ts"
+                },
+                {
+                  "replace": "src/app/features/sample/sample.routes.ts",
+                  "with": "src/app/features/sample/sample.routes.off.ts"
                 }
               ],
               "budgets": [
@@ -164,6 +168,10 @@
                 {
                   "replace": "../../../0.Core/src/Core/FE/platform/doc-v3/doc-v3.routes.ts",
                   "with": "../../../0.Core/src/Core/FE/platform/doc-v3/doc-v3.routes.off.ts"
+                },
+                {
+                  "replace": "src/app/features/sample/sample.routes.ts",
+                  "with": "src/app/features/sample/sample.routes.off.ts"
                 }
               ],
               "budgets": [

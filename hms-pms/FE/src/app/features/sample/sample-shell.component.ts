@@ -1,4 +1,4 @@
-// sample-shell.component.ts — khung xem BẢN MẪU KHÔNG cần đăng nhập (`/sample/<màn>`, chỉ dev — khai ở app.routes.ts).
+// sample-shell.component.ts — khung xem BẢN MẪU KHÔNG cần đăng nhập (`/sample/<màn>`, chỉ dev — khai ở PUBLIC_SAMPLE_ROUTES của sample.routes.ts, không nạp thẳng từ app.routes.ts).
 // Khung thật (PagesComponent) gọi API cần phiên nên không dùng được; khung này giữ CÙNG lớp, bề rộng thanh bên và thanh trên để bố cục bản mẫu y như trong app.
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { MatListModule } from '@angular/material/list';

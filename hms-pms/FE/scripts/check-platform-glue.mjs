@@ -127,6 +127,18 @@ try {
   if (!/import\(\s*['"]@platform\/doc-v3\/doc-v3\.routes['"]\s*\)/.test(routes))
     errors.push("src/app/app.routes.ts: phải nạp doc-v3 bằng import('@platform/doc-v3/doc-v3.routes') — đường khác không bị fileReplacements thay.");
 
+  // 5b) bản mẫu UI (features/sample) không phát hành: cấu hình production thay sample.routes.ts bằng sample.routes.off.ts (dev 2026-12-26 «sample không build»).
+  //     Chỉ chặn route bằng canMatch thì mã mẫu vẫn nằm trong bản phát hành — cùng lý do với doc-v3 ở mục 5. Cấu hình uat đi theo production nhờ phép so sâu bên dưới.
+  const sampleRoutes = 'src/app/features/sample/sample.routes.ts';
+  const sampleOff = 'src/app/features/sample/sample.routes.off.ts';
+  if (existsSync(join(ROOT, sampleRoutes))) {
+    if (!repl.some((r) => slash(resolve(ROOT, r.replace)) === slash(join(ROOT, sampleRoutes)) && slash(resolve(ROOT, r.with)) === slash(join(ROOT, sampleOff))))
+      errors.push(`angular.json: cấu hình production THIẾU fileReplacements ${sampleRoutes} → ${sampleOff} (mã bản mẫu sẽ lọt vào bản phát hành).`);
+    if (!existsSync(join(ROOT, sampleOff))) errors.push(`${sampleOff} không tồn tại (bảng route mẫu RỖNG — chép từ khuôn dự án của lõi).`);
+    else if (/\bfrom\s*['"]\.\/(?!sample\.routes)|\bimport\s*\(/.test(readFileSync(join(ROOT, sampleOff), 'utf8')))
+      errors.push(`${sampleOff}: không được import gì từ thư mục mẫu (import thì kéo lại mã mẫu vào bản phát hành).`);
+  }
+
   // 6) bản production không mang ví dụ doc-v3 (examples-source) — cấu hình production ghi đè `assets` và loại thư mục đó; cấu hình dev không đụng `assets`.
   const prodAssets = build?.configurations?.production?.assets;
   if (!Array.isArray(prodAssets)) errors.push('angular.json: cấu hình production THIẾU khoá "assets" ghi đè → src/assets/examples-source/** (339 tệp mã ví dụ doc-v3) lọt vào bản phát hành.');

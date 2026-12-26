@@ -10,7 +10,7 @@ import { REPORT_CENTER_ROUTES } from '@modules/report-center/report-center.route
 import { MAIN_ROUTES } from './main/main.routes';
 import { environment } from '../../environments/environment';
 
-/** Module MẪU UI `features/sample` (chỉ FE, dữ liệu giả) — CHỈ khớp ngoài production, giống `/doc-v3` ở app.routes.ts. */
+/** Module MẪU UI `features/sample` (chỉ FE, dữ liệu giả) — CHỈ khớp ngoài production, giống `/doc-v3` ở app.routes.ts; mã mẫu rời bản phát hành nhờ angular.json thay `sample.routes.ts` bằng `sample.routes.off.ts`. */
 const sampleOnlyInDev = () => !environment.production;
 
 /**

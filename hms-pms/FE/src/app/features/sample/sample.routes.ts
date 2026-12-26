@@ -1,10 +1,12 @@
-// sample.routes — MODULE MẪU UI (chỉ FE, chỉ môi trường dev) — dev chốt 2026-12-06, phiếu lõi `_bmad/_pending/2026-12-06_PMS_ban-mau-ui-module-sample-fe`.
-// Vẽ trước màn phức tạp bằng control / lớp / token lõi thật + DỮ LIỆU GIẢ (`<màn>/<màn>.sample-data.ts`), chạy ở hai đường: `/sample/<màn>` (không cần đăng nhập, khung `sample-shell`) và `/manage/<vai trò>/sample/<màn>` (khung app thật),
-// KHÔNG BE / API / spec / quyền / menu. Dev «chốt UI» ⇒ chuyển `parts/` sang module thật, nối dữ liệu thật, XOÁ thư mục mẫu của màn đó.
-// Luật: tệp ngoài `features/sample/**` KHÔNG import từ đây; route chỉ khớp khi `!environment.production` (canMatch ở app.routes.ts và pages.routes.ts).
+// sample.routes — BẢN MẪU UI của các màn phức tạp (chỉ FE, dữ liệu giả, chỉ bản dev). Chuẩn duy nhất: lõi `_bmad/custom/prompts/ui-design.prompt.md` «Bản mẫu sample». Tóm tắt:
+//   • Khối giao diện nằm ở module thật (`features/<module>/<màn>/parts/`), trang mẫu import từ đó và chỉ giữ dữ liệu giả `<màn>.sample-data.ts`. Mẫu vẽ trước 2026-12-26 còn `parts/` riêng: giữ nguyên, chạm tới thì dời.
+//   • Hai địa chỉ: `/sample/<màn>` (không cần đăng nhập, khung `sample-shell` — PUBLIC_SAMPLE_ROUTES, app.routes.ts nạp) và `/manage/<vai trò>/sample/<màn>` (khung app thật — SAMPLE_ROUTES, pages.routes.ts nạp).
+//   • KHÔNG vào bản phát hành: angular.json (production, uat) thay tệp này bằng `sample.routes.off.ts`. Vì vậy mọi thứ của thư mục mẫu phải đi QUA tệp này; nơi khác nạp thẳng một tệp mẫu là mã mẫu lọt vào bản phát hành (`scripts/tests/sample-release.test.mjs`).
+//   • KHÔNG BE / API / spec / quyền / menu; tệp ngoài `features/sample/**` KHÔNG import từ đây (fe-layout-lint UL35); hai route `sample` còn chốt `!environment.production` (canMatch).
 import { Routes } from '@angular/router';
 import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 
+/** Các trang mẫu trong khung app thật: `/manage/<vai trò>/sample/<màn>`. */
 export const SAMPLE_ROUTES: Routes = [
   // mỗi màn mẫu MỘT khối: { path: '<kebab màn>', loadComponent: () => import('./<kebab>/<kebab>.sample.component').then(c => c.<Pascal>SampleComponent), data: { breadcrumb: '' } }
   { path: 'folio-adjust-preview', loadComponent: () => import('./folio-adjust-preview/folio-adjust-preview.sample.component').then(c => c.FolioAdjustPreviewSampleComponent), data: { breadcrumb: '' } },
@@ -19,4 +21,9 @@ export const SAMPLE_ROUTES: Routes = [
   // Quản lý báo cáo (lõi, D-CORE-206 đợt 3): xem báo cáo · quản lý báo cáo. Màn thật là module dùng chung của lõi.
   { path: 'report-view', loadComponent: () => import('./report-view/report-view.sample.component').then(c => c.ReportViewSampleComponent), data: { breadcrumb: '' } },
   { path: 'report-manage', loadComponent: () => import('./report-manage/report-manage.sample.component').then(c => c.ReportManageSampleComponent), data: { breadcrumb: '' } },
+];
+
+/** Cùng các trang mẫu, mở KHÔNG đăng nhập ở `/sample/<màn>` trong khung `sample-shell` (danh sách mẫu bên trái). */
+export const PUBLIC_SAMPLE_ROUTES: Routes = [
+  { path: '', loadComponent: () => import('./sample-shell.component').then(c => c.SampleShellComponent), children: SAMPLE_ROUTES },
 ];
