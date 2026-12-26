@@ -142,9 +142,9 @@ public static class EInvoiceProviderRules
     public static bool SameMoment(DateTime? stored, DateTime? sent)
         => stored is { } left ? sent is { } right && Truncate(left) == Truncate(right) : sent is null;
 
-    /// <summary>Hàm làm gì: giờ hiện tại theo UTC+7 từ đồng hồ ứng dụng (test đặt được).</summary>
+    /// <summary>Hàm làm gì: giờ hiện tại của đồng hồ ứng dụng (<c>AppClock.Now</c>; máy chủ PMS đặt UTC+7 — A-233; test đặt được).</summary>
     /// <returns>Giờ Việt Nam.</returns>
-    public static DateTime VietnamNow() => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);
+    public static DateTime VietnamNow() => DateTime.SpecifyKind(AppClock.Now, DateTimeKind.Unspecified);
 
     /// <summary>Hàm làm gì: hai khoảng nửa mở [from, to) có giao nhau không; <c>to</c> trống = vô hạn (R-09-04-11). Trả về: true khi giao. Tác dụng phụ: không.</summary>
     /// <param name="from">Đầu khoảng một.</param>
