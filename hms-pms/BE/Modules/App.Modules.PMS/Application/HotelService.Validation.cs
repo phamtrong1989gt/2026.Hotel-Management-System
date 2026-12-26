@@ -87,9 +87,9 @@ public partial class HotelService
             : new(null, null, date);
     }
 
-    /// <summary>Hàm làm gì: giờ hiện tại theo UTC+7 (giờ Việt Nam) từ đồng hồ ứng dụng (<c>AppClock.UtcNow</c> — test đặt được). Trả về: mốc giờ Việt Nam (Kind không xác định).</summary>
+    /// <summary>Hàm làm gì: giờ hiện tại của đồng hồ ứng dụng (<c>AppClock.Now</c> = giờ máy chủ; máy chủ PMS đặt UTC+7 nên là giờ Việt Nam — A-233; test đặt được). Trả về: mốc giờ Việt Nam (Kind không xác định).</summary>
     /// <returns>Thời điểm hiện tại theo UTC+7.</returns>
-    private static DateTime VietnamNow() => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);
+    private static DateTime VietnamNow() => DateTime.SpecifyKind(AppClock.Now, DateTimeKind.Unspecified);
 
     /// <summary>
     /// Hàm làm gì: lấy PHẦN NGÀY theo UTC+7 của một giá trị client gửi: <c>Utc</c> ⇒ cộng 7 giờ; <c>Local</c> ⇒ đổi sang UTC rồi cộng 7 giờ (host giải mã JSON với múi giờ Local); không rõ múi ⇒ coi đã là giờ Việt Nam. Tham số: <paramref name="value"/> — giá trị client gửi.
