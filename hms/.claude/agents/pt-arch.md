@@ -65,4 +65,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.1.0 (standard: _bmad/custom/agents-standard.md; model `sonnet` is the developer's choice for every agent; the merge mode ran on `haiku` before 1.1.0; not yet measured).
+1.1.0 (standard: _bmad/custom/agents-standard.md; model `sonnet` is the developer's choice for this agent; the merge mode ran on `haiku` before 1.1.0; not yet measured).
