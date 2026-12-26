@@ -33,7 +33,7 @@ public partial class RoomPlanService
             {
                 SystemDate = context.SystemDate, CheckInTimeStandard = context.CheckInTimeStandard, CheckOutTimeStandard = context.CheckOutTimeStandard,
                 MaxRoomsPerReservation = context.MaxRoomsPerReservation, Payments = context.Payments, BookingStatuses = context.BookingStatuses,
-                DefaultPartner = defaultPartner, Palette = [.. RoomPlanRules.Palette],
+                DefaultPartner = defaultPartner, Palette = [.. RoomPlanRules.Palette], TimeMarks = context.TimeMarks,   // A-233
             });
         }
         catch (Exception ex) { return Handle<RoomPlanCreateContextDTO>(ex); }

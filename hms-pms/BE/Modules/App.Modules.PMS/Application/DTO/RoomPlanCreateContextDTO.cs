@@ -26,4 +26,7 @@ public class RoomPlanCreateContextDTO
 
     /// <summary>Tám màu ColorVisitors.</summary>
     public List<RoomPlanColorDTO> Palette { get; set; } = [];
+
+    /// <summary>Mốc giờ do máy chủ tính (A-233); trống khi khách sạn chưa có ngày hệ thống.</summary>
+    public TimeMarksDTO? TimeMarks { get; set; }
 }

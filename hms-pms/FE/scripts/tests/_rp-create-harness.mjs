@@ -131,7 +131,7 @@ export function openCreate(setup = () => undefined) {
   w.dialog = { asked: 0, discard: false, getDialogById: () => undefined, open: () => ({ afterClosed: () => rxjs.of(undefined) }) };
   w.roleContext = { currentDepartment: 5, accountInfo: { id: ++accounts }, categoryData: {}, roles: new Set(['manual', 'create', 'add']) };
   const context = {
-    systemDate: '2026-03-10T00:00:00', checkInTimeStandard: '14:00', checkOutTimeStandard: '12:00', maxRoomsPerReservation: 10, hasRoomDayBinding: true,
+    systemDate: '2026-03-10T00:00:00', timeMarks: { systemDate: '2026-03-10T00:00:00', serverNow: '2026-03-10T09:41:00', actualDefault: '2026-03-10T09:41:00', checkInDefault: '2026-03-10T09:41:00', actualMin: '2026-03-10T00:00:00', actualMax: '2026-03-10T09:41:00', businessNow: '2026-03-10T09:41:00', limit: '2026-03-10T23:59:00', clockBehind: false, clockPast: false }, checkInTimeStandard: '14:00', checkOutTimeStandard: '12:00', maxRoomsPerReservation: 10, hasRoomDayBinding: true,
     payments: [{ id: 1, name: 'Tiền mặt', code: 'TIEN_MAT' }], bookingStatuses: [], depositServices: [], defaultDepositServiceId: null,
     defaultPartner: { id: 3, name: 'Khách lẻ', partnerGroupId: 2, partnerGroupName: 'Lẻ' },
   };

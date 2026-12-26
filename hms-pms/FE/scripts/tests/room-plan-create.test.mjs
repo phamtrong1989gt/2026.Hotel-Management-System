@@ -301,7 +301,7 @@ const atClock = (stamp, run) => {
 };
 
 test('RPC-40 Theo giờ: khung mặc định theo NGÀY HỆ THỐNG CỦA HỘP (GetContext), không theo ngày cũ của trang (R-05-04-3: lấy từ VW-01, không từ máy khách)', () => {
-  atClock(new Date(2026, 2, 10, 9, 41), () => {
+  atClock(new Date(2030, 0, 1, 23, 5), () => {   // A-233: đồng hồ máy trạm cố ý sai — giờ dự kiến lấy từ TimeMarks của máy chủ (09:41)
     // Trang nạp từ hôm qua (09/03) rồi đóng ngày; ô quét là 10/03 = ngày hệ thống HIỆN TẠI (ngữ cảnh của hộp: 10/03).
     const { comp, w } = openCreate((world) => { world.data.systemDate = '2026-03-09'; });
     assert.equal(comp.systemDate, '2026-03-10T00:00:00', 'ngữ cảnh của hộp thắng ngày của trang');

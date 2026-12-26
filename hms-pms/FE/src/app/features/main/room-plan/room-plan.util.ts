@@ -290,7 +290,7 @@ function hhmm(value: string | null | undefined, fallback: string): string {
  */
 export function stayOf(
   days: readonly string[], sel: { start: number; end: number }, rentalType: number, systemDate: string | null | undefined,
-  standardIn: string | null | undefined, standardOut: string | null | undefined, now: Date,
+  standardIn: string | null | undefined, standardOut: string | null | undefined, now: Date | null,
 ): { checkIn: string; checkOut: string } | null {
   const first = days[sel.start];
   const last = days[sel.end];
@@ -298,8 +298,8 @@ export function stayOf(
   const inTime = hhmm(standardIn, '14:00');
   if (rentalType === 1) {
     const p = (n: number) => String(n).padStart(2, '0');
-    const clock = `${p(now.getHours())}:${p(now.getMinutes())}`;
-    const start = `${first}T${first === isoDate(systemDate) ? clock : inTime}`;
+    const clock = now ? `${p(now.getHours())}:${p(now.getMinutes())}` : null;   // chưa có giờ máy chủ ⇒ giờ chuẩn
+    const start = `${first}T${clock && first === isoDate(systemDate) ? clock : inTime}`;
     return { checkIn: start, checkOut: addHour(start) };
   }
   return { checkIn: `${first}T${inTime}`, checkOut: `${addDays(last, 1)}T${hhmm(standardOut, '12:00')}` };

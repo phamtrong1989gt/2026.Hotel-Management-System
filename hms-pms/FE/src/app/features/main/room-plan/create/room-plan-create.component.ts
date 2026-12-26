@@ -29,7 +29,7 @@ import { cleaned } from '../../reservation/reservation.form.util';
 import { readMoney } from '../../reservation/reservation.edit.util';
 import { systemDayText } from '../../reservation/reservation.detail.util';
 import { moneyText } from '../../reservation/reservation.list.util';
-import { businessNow } from '../../reservation/reservation.dialog.util';
+import { TimeMarks, dateOfStamp, liveBusinessNow, liveServerNow, receiveMarks } from '../../reservation/time-marks.util';
 import { ReservationPartnerGroupOption, ReservationPartnerOption, dialogContextReaction, partnerChoices, partnerGroupChoices } from '../../reservation/reservation.ui.util';
 import {
   CREATE_COLUMN_WIDTHS, CreateCustomerOption, CreatePriceView, DepositErrorKey, DepositMoneyRead, ManualPriceResult, RENTAL, beforeSystemDate, bookingNameOf, checkOutMinDay,
@@ -113,6 +113,8 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   busy = false;
   saving: 'open' | 'close' | null = null;
   context: ReservationFormContextDTO | null = null;
+  /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
+  private marks: TimeMarks | null = null;
   rows: RoomPlanCreateRow[] = [];
   columns: SimpleTableColumn<RoomPlanCreateRow>[] = [];
   /** Câu lỗi kiểm phòng (nguyên văn máy chủ) — khác rỗng ⇒ khoá lưu. */
@@ -200,7 +202,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
       isVisitors: [false],
       bookingName: ['', Validators.maxLength(100)],
       isHold: [false],
-      holdUntil: [null, (c: AbstractControl) => holdUntilIssue(this.form?.get('isHold')?.value, toStamp(c.value), businessNow(this.systemDate, new Date()))],
+      holdUntil: [null, (c: AbstractControl) => holdUntilIssue(this.form?.get('isHold')?.value, toStamp(c.value), liveBusinessNow(this.marks) ?? '')],
       note: ['', Validators.maxLength(2000)],
       ordererCustomerId: [null],
       ordererFullName: ['', [Validators.required, (c: AbstractControl) => (cleaned(c.value) === null ? createFieldError('name', 'required') : null), Validators.maxLength(100)]],
@@ -310,6 +312,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
         if (mustStop(false, dept, this.roleContext.currentDepartment, false)) { this.loading = false; this.cdr.markForCheck(); return; }
         const outcome = this.responseAdapter.mutation(res);
         this.context =outcome.ok ? this.responseAdapter.payload<ReservationFormContextDTO>(res) ?? null : null;
+        this.marks = receiveMarks(this.context?.timeMarks);
         if (!this.context) { failed(outcome.message); return; }
         this.loading = false;
         const edited = this.form.dirty;
@@ -364,7 +367,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     const [stdIn, stdOut] = [this.context?.checkInTimeStandard, this.context?.checkOutTimeStandard];
     const swiped = picked && stayFits(picked, rentalType) ? storedStay(picked, rentalType, stdIn, stdOut) : null;
     this.stayNote = swiped?.changed ? this.translate.instant('room-plan.create.stdTime') : '';
-    const stay = swiped ?? stayOf([this.data.firstDay, this.data.lastDay], { start: 0, end: 1 }, rentalType, this.systemDate, stdIn, stdOut, new Date());   // ngày hệ thống của HỘP (VW-01), không phải của trang — R-05-04-3
+    const stay = swiped ?? stayOf([this.data.firstDay, this.data.lastDay], { start: 0, end: 1 }, rentalType, this.systemDate, stdIn, stdOut, dateOfStamp(liveServerNow(this.marks)));   // giờ MÁY CHỦ (A-233); ngày hệ thống của HỘP (VW-01), không phải của trang — R-05-04-3
     if (stay) this.form.patchValue(stayParts(stay), { emitEvent: false });
     for (const name of ['stayTo', 'timeOut', 'stayHours']) this.revalidate(name);   // luật ô phụ thuộc kiểu thuê
     this.refreshCheckOutMin();
