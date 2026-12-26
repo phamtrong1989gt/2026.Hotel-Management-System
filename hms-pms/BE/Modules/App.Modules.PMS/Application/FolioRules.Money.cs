@@ -81,6 +81,62 @@ public static partial class FolioRules
         return money.Receivable > 0 && money.Service >= 0 ? head + ". " + (wholeOrder ? HintRefundCapReceivableOrder : HintRefundCapReceivableBill) : head;
     }
 
+    /// <summary>Đuôi câu chặn lệnh Chuyển / «Chia cho các phòng» làm tiền thật của bill âm (A-235, R-08-05-12 (c)).</summary>
+    public const string HintCashNegative = " vì bill đã hoàn tiền: hãy chuyển cả dòng hoàn tiền đi cùng, hoặc chia phiếu để phần đã hoàn ở lại";
+
+    /// <summary>Đuôi câu khi bill vi phạm là bill ĐÍCH của lệnh Chuyển: nhận dòng hoàn tiền mà chưa thu đủ (R-08-05-12 (c)).</summary>
+    public const string HintCashNegativeTarget = " vì bill này chưa thu đủ cho dòng hoàn tiền chuyển đến: hãy chuyển cả dòng thu tiền đi cùng";
+
+    /// <summary>
+    /// Điều kiện (c) của R-08-05-12 (A-235): sau Chuyển / Chia, tiền thật đã thu ròng (<see cref="MoneyOf"/> → <see cref="FolioMoney.CashNet"/>) của mỗi bill bị chạm không được ÂM VÀ thấp hơn trước lệnh
+    /// (bill vốn đã âm mà lệnh không làm thấp hơn thì không chặn). Trả bill vi phạm ĐẦU TIÊN theo (Folio, trang) — cùng thứ tự với <see cref="FindSignViolation"/> — hoặc null khi hợp lệ.
+    /// Dòng gây = dòng RỜI bill mang tiền thật dương, hoặc dòng ĐẾN bill mang tiền thật âm (so theo <c>Id</c> giữa hai tập; dòng sắp ghi chưa có <c>Id</c> đặt 0). Thuần.
+    /// </summary>
+    /// <param name="before">Mọi giao dịch hiệu lực của đơn TRƯỚC lệnh.</param>
+    /// <param name="after">Mọi giao dịch hiệu lực của đơn SAU lệnh.</param>
+    /// <param name="touched">Các bill bị chạm (nguồn và đích).</param>
+    /// <returns>(Folio, trang, tiền thật sau lệnh (âm), mã các dòng gây) hoặc null.</returns>
+    public static (int? FolioReservationRoomId, int Page, decimal CashNet, IReadOnlyList<int> TransactionIds)? FindCashNegative(
+        IEnumerable<FolioCashRow> before, IEnumerable<FolioCashRow> after, IEnumerable<(int? Folio, int Page)> touched)
+    {
+        var old = before.ToList();
+        var next = after.ToList();
+        foreach (var (folio, page) in touched.Distinct().OrderBy(x => x.Folio ?? int.MinValue).ThenBy(x => x.Page))
+        {
+            var was = old.Where(x => x.FolioReservationRoomId == folio && x.Page == page).ToList();
+            var now = next.Where(x => x.FolioReservationRoomId == folio && x.Page == page).ToList();
+            var cashNow = CashOf(now);
+            if (cashNow >= 0 || cashNow >= CashOf(was))
+                continue;
+            var left = was.Where(x => CashOf([x]) > 0 && now.All(n => n.Id != x.Id));
+            var arrived = now.Where(x => CashOf([x]) < 0 && was.All(w => w.Id != x.Id));
+            return (folio, page, cashNow, left.Concat(arrived).Select(x => x.Id).ToList());
+        }
+
+        return null;
+
+        static decimal CashOf(IEnumerable<FolioCashRow> rows) => MoneyOf(rows.Select(x => (x.Nature, x.PaymentKind, x.Total))).CashNet;
+    }
+
+    /// <summary>Câu báo của lệnh Chuyển làm tiền thật của bill âm (mã <c>SIGN_RULE</c>, A-235); [M] = trị tuyệt đối của số âm.</summary>
+    /// <param name="folioRoomId">Phòng-đơn của Folio; null = sổ quỹ chung (MAIN).</param>
+    /// <param name="page">Trang của bill.</param>
+    /// <param name="cashNet">Tiền thật đã thu ròng SAU lệnh (âm).</param>
+    /// <param name="intoTarget">true = bill vi phạm là bill ĐÍCH của lệnh.</param>
+    /// <returns>Câu thông điệp.</returns>
+    public static string MsgMoveCashNegative(int? folioRoomId, int page, decimal cashNet, bool intoTarget)
+        => MsgCashNegative("Chuyển", folioRoomId, page, cashNet, intoTarget ? HintCashNegativeTarget : HintCashNegative);
+
+    /// <summary>Như <see cref="MsgMoveCashNegative"/> cho lệnh «Chia cho các phòng» («Chia làm …»).</summary>
+    /// <param name="folioRoomId">Phòng-đơn của Folio; null = sổ quỹ chung (MAIN).</param>
+    /// <param name="page">Trang của bill.</param>
+    /// <param name="cashNet">Tiền thật đã thu ròng SAU lệnh (âm).</param>
+    /// <returns>Câu thông điệp.</returns>
+    public static string MsgSplitCashNegative(int? folioRoomId, int page, decimal cashNet) => MsgCashNegative("Chia", folioRoomId, page, cashNet, HintCashNegative);
+
+    private static string MsgCashNegative(string verb, int? folioRoomId, int page, decimal cashNet, string hint)
+        => $"{verb} làm tiền thật đã thu của bill (Folio {FolioName(folioRoomId)}, trang {page}) âm {FormatMoney(Math.Abs(cashNet))}{hint}";
+
     /// <summary>Đầu câu của PAY_ALL_BILLS khi MỘT bill vướng trần hoàn: «Bill (Folio [tên], trang [n]): » (R-08-03-28); nối trước <see cref="MsgRefundCap"/> theo bill.</summary>
     /// <param name="folioRoomId">Phòng-đơn của Folio; null = sổ quỹ chung (MAIN).</param>
     /// <param name="page">Trang của bill.</param>

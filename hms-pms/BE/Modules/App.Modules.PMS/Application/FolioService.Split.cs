@@ -14,7 +14,7 @@ public partial class FolioService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] R-08-05-27…36: tra <c>RequestId</c> → kiểm đầu vào → khoá như lệnh Chuyển (Reservation độc quyền → giao dịch gốc) → chỉ chia phiếu Thanh toán / Đặt cọc hiệu lực, chưa điều chỉnh, tổng phần ≤ số tiền
-    /// → Folio nguồn / đích chưa đóng sổ, trang hợp lệ, hoá đơn MOD-09 → kiểm DẤU bill nguồn theo đúng thứ tự <c>Id</c> sau khi chia → ghi: gốc sang trang 100 (<c>ReferentType</c> Split) + MỘT dòng đảo (Split) +
+    /// → Folio nguồn / đích chưa đóng sổ, trang hợp lệ, hoá đơn MOD-09 → kiểm DẤU bill nguồn theo đúng thứ tự <c>Id</c> sau khi chia → tiền thật đã thu của bill không âm thêm (A-235) → ghi: gốc sang trang 100 (<c>ReferentType</c> Split) + MỘT dòng đảo (Split) +
     /// các phần (và phần còn lại ở bill cũ) giữ ngày, ca, hình thức, mã tham chiếu của gốc (<c>ReferentType</c> Replace, <c>PostMode</c> Split) → tổng <c>Balance</c> đơn không đổi → nhật ký → <c>CommandRequest</c>.
     /// Sổ chỉ ghi thêm: không sửa số tiền của dòng nào. [Side-effect] INSERT / UPDATE <c>Transaction</c>, <c>adm.Log</c>, <c>CommandRequest</c>. Không đòi ca mở: không có tiền vào / ra.
     /// </remarks>
@@ -124,6 +124,12 @@ public partial class FolioService
             .ToList();
         if (FolioRules.FindSignViolation(signRows, pieces.Select(x => (x.Folio, x.Page)).Append(source)) is { } violation)
             return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSplitSign, [violation.TransactionId]);
+
+        // Điều kiện (c), A-235: TRƯỚC lệnh còn phiếu gốc ở bill cũ; SAU lệnh phiếu gốc ra, các phần vào (giữ Nature / PaymentKind của gốc).
+        var cashBefore = effective.Select(CashRow).Append(new FolioCashRow(id, source.Folio, source.Page, root.Nature, root.PaymentKind, root.Total));
+        var cashAfter = effective.Select(CashRow).Concat(pieces.Select(x => new FolioCashRow(0, x.Folio, x.Page, root.Nature, root.PaymentKind, -x.Amount)));
+        if (FolioRules.FindCashNegative(cashBefore, cashAfter, pieces.Select(x => (x.Folio, x.Page)).Append(source)) is { } cash)
+            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSplitCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet), [id]);
 
         // ── Ghi: sổ chỉ ghi thêm ──
         var before = bills.Sum(x => x.Total);

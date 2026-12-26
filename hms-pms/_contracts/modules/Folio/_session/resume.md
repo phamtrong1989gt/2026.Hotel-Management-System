@@ -18,12 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-26 (VIBE) · `fp` = `6c80de85f6ed1a0c`
+- Lần kiểm cuối: 2026-12-27 (VIBE) · `fp` = `331c471e7a7538d6`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+
+- 2026-12-27 (A-235, decisions #97): Chuyển / Chia không được làm tiền thật đã thu ròng của bill âm và thấp hơn trước (R-08-05-12 (c)); câu riêng bill nguồn / bill đích / Chia; thử API thật đạt (BK-2026-00018 đã huỷ). CHƯA commit. Còn chờ dev: bảng PAY_ALL hiện trần, Huỷ dòng Thanh toán sau khi đã hoàn (A-235 giữ nguyên), tên Folio hiện mã phòng-đơn.
 
 - 2026-12-26 (A-232, decisions #95 — gốc «tiền của bill» của review kiến trúc): trần hoàn = min(số thừa, tiền thật đã thu ròng), MỘT hàm `FolioRules.MoneyOf` + MỘT cửa `EnsureRefundAllowed` cho lệnh Hoàn tiền / PAY_ALL_BILLS (theo bill) và dòng cân Điều chỉnh sau Check-out (theo cả đơn, chỉ so tiền thật của đơn); máy chủ trả `RefundableMax`, FE dùng số đó. ĐÃ THỬ API THẬT (run-pms-20261226c): 7 ca Hoàn tiền / PAY_ALL trên đơn thử BK-15 (đã huỷ) + 6 ca xem trước điều chỉnh BK-2 đạt. CHƯA bấm thử hộp Hoàn tiền trên trình duyệt, CHƯA commit. Chờ dev: lỗ lách qua Chuyển / Chia dòng thanh toán (backlog), bảng PAY_ALL hiện trần, nhãn «Tính số dư về 0» khi Hoàn tiền.
 

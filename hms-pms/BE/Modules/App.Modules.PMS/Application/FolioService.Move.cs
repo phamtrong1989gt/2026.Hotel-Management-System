@@ -23,7 +23,7 @@ public partial class FolioService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] K17 (R-08-05-1…26, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, kiểu, trang / Folio đích, ghi chú) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> ĐỘC QUYỀN (chặt hơn đặc tả — decisions #30) → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
-    /// → GATE-07 cho TỪNG giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm; một giao dịch vướng ⇒ từ chối CẢ lệnh) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm — theo <c>Id</c>)
+    /// → GATE-07 cho TỪNG giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm; một giao dịch vướng ⇒ từ chối CẢ lệnh) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm — theo <c>Id</c>) → tiền thật đã thu của bill bị chạm không âm thêm (A-235)
     /// → đổi vị trí <c>Page</c> / <c>FolioReservationRoomId</c>; chuyển Folio thì giao dịch THANH TOÁN (<c>Nature</c> 1) đổi luôn phòng được tính tiền (<c>UseReservationRoomId</c>, <c>RoomId</c> = phòng của Folio đích; sổ quỹ chung = trống — R-08-05-37)
     /// (mọi cột tiền, ca, ngày KHÔNG đổi, KHÔNG giao dịch mới) → kiểm tổng <c>Balance</c> của đơn trước = sau (lệch ⇒ ném để hoàn lại toàn bộ) → nhật ký → <c>CommandRequest</c>.
     /// GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Bỏ qua (đợt 2): EV-07. [Side-effect] UPDATE <c>Transaction</c> (vị trí; phòng của phiếu thu), <c>adm.Log</c>, <c>CommandRequest</c>. Giao dịch tiền mặt GIỮ NGUYÊN <c>ShiftId</c> nên số tiền mặt của ca không đổi.
@@ -159,6 +159,14 @@ public partial class FolioService
         if (FolioRules.FindSignViolation(signRows, [(source.Folio, source.Page), (targetFolio, targetPage)]) is { } violation)
             return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSignRule(violation.FolioReservationRoomId, violation.Page, violation.TransactionId), [violation.TransactionId]);
 
+        // Điều kiện (c), A-235: chuyển đi không được làm tiền thật của bill âm thêm (lách trần hoàn A-232).
+        var cashAfter = effective.Select(x => allIds.Contains(x.Id) ? CashRow(x) with { FolioReservationRoomId = targetFolio, Page = targetPage } : CashRow(x));
+        if (FolioRules.FindCashNegative(effective.Select(CashRow), cashAfter, [(source.Folio, source.Page), (targetFolio, targetPage)]) is { } cash)
+        {
+            var intoTarget = (cash.FolioReservationRoomId, cash.Page) == (targetFolio, targetPage);
+            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgMoveCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet, intoTarget), cash.TransactionIds);
+        }
+
         // ── Ghi: chỉ đổi vị trí (R-08-05-2); tiền đã thu đi theo Folio đích (R-08-05-37) ──
         var before = bills.Sum(x => x.Total);
         var note = FolioRules.Clean(m.Note);
@@ -204,6 +212,9 @@ public partial class FolioService
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
         return FolioAttempt<FolioPostResultDTO>.Done(APIResponseWith<FolioPostResultDTO>.StatusOk(result));
     }
+
+    /// <summary>Dòng hiệu lực ở vị trí hiện tại, cho điều kiện tiền thật (<see cref="FolioRules.FindCashNegative"/>).</summary>
+    private static FolioCashRow CashRow(MoveRow x) => new(x.Id, x.FolioReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.Total);
 
     /// <summary>Dòng hoàn tiền: thanh toán (<c>Nature</c> 1) có <c>PaymentKind</c> Refund.</summary>
     private static bool IsRefund(MoveRow x) => x.Nature == 1 && x.PaymentKind == KindRefund;
