@@ -17,7 +17,8 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { ReservationRoomDTO } from '../reservation.model';
 import { ReservationAvailabilityDTO, ReservationFormContextDTO } from '../reservation.command.model';
 import { defaultStay, statusKey } from '../reservation.util';
-import { DIALOG_DAY, actualDefaultStamp, composeActual } from '../reservation.dialog.util';
+import { DIALOG_DAY, composeActual, timeOfStamp } from '../reservation.dialog.util';
+import { TimeMarks, checkInDefaultOf, checkInPastNote, receiveMarks } from '../time-marks.util';
 import { batchRunColor, previewFallbackCode, stayShortText } from '../reservation.band.util';
 import { BAND_FORMAT } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
@@ -93,6 +94,8 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   /** Cột bảng xem trước: STT · Phòng · Loại · Kết quả (pill) · Chi tiết · (Số dư bill — lô có tiền) · (Phí huỷ). */
   previewColumns: SimpleTableColumn<BatchPreviewRowDTO>[] = [];
   context: ReservationFormContextDTO | null = null;
+  /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
+  private marks: TimeMarks | null = null;
   typeOptions: { id: number; name: string }[] = [];
   lines: BatchAddRoomLine[] = [];
   /** Khoá ổn định của từng dòng Thêm phòng (sinh lúc thêm, song song `lines`) — `[trackBy]` của bảng, không theo số thứ tự (dev 2026-12-24, S4). */
@@ -207,14 +210,20 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
   /** Check-out lô: đã nhập giờ rời chung ⇒ hiện «Lý do sửa giờ» CÙNG hàng (A8-7). */
   get actualSet(): boolean { return !!this.form.get('actualCheckOutTime')?.value; }
 
-  /** Ngày của giờ thực tế chung = NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4 — trước: ngày đồng hồ); chưa nạp ngày hệ thống ⇒ ngày máy khách (máy chủ kiểm lại). */
-  private get actualDay(): string { return actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(0, 10); }
+  /** Ngày của giờ thực tế chung = ngày của mốc mặc định MÁY CHỦ (#102 mục 4, A-233); chưa có mốc ⇒ rỗng (không gửi giờ — máy chủ quyết). */
+  private get actualDay(): string { return this.marks?.actualDefault.slice(0, 10) ?? ''; }
 
   /** Ngày hệ thống dd/MM/yyyy hiện cạnh ô giờ thực tế chung (#102 mục 4). */
-  get actualDayText(): string { return this.context?.systemDate ? formatDateTime(actualDefaultStamp(this.context.systemDate, new Date()), DIALOG_DAY) || '' : ''; }
+  get actualDayText(): string { return this.marks ? formatDateTime(this.marks.actualDefault, DIALOG_DAY) || '' : ''; }
 
-  /** Giờ «HH:mm» hiện tại — mặc định của ô giờ nhận / trả thực tế chung (sửa được). */
-  private get nowTime(): string { return actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(11, 16); }
+  /** Lô có phòng thuê giờ ⇒ giờ nhận mặc định không dùng 23:59 (giữ thời lượng — R-06-05-19 (b)). */
+  private get hourly(): boolean { return this.data.rentalType === 1 || this.data.rooms.some((r) => this.data.roomIds.includes(r.id) && r.rentalType === 1); }
+
+  /** Câu nhắc đã qua nửa đêm chưa Đóng ngày (chỉ Check-in thuê ngày). */
+  get clockPastNote(): boolean { return this.op === BATCH_OP.CheckIn && checkInPastNote(this.marks, this.hourly); }
+
+  /** Giờ «HH:mm» mặc định của ô giờ nhận / trả thực tế chung (mốc máy chủ — sửa được). */
+  private get nowTime(): string | null { return timeOfStamp(this.op === BATCH_OP.CheckIn ? checkInDefaultOf(this.marks, this.hourly) : this.marks?.actualDefault); }
 
   /** Ngày trả mới tối thiểu = ngày HT + 1 (Y8). */
   get minCheckOutDate(): Date | undefined {
@@ -320,6 +329,7 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
       next: (res) => {
         if (this.readStopped(turn)) return;
         this.context = this.responseAdapter.payload<ReservationFormContextDTO>(res);
+        this.marks = receiveMarks(this.context?.timeMarks);
         if (this.op === BATCH_OP.AddRooms && this.context?.systemDate) {
           const stay = this.orderStay(defaultStay(this.context.systemDate, this.context.checkInTimeStandard, this.context.checkOutTimeStandard));
           const first = this.data.rooms.find((r) => r.status === RESERVATION_STATUS.Booked || r.status === RESERVATION_STATUS.Checkin);

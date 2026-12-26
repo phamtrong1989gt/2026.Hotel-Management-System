@@ -61,4 +61,7 @@ public class ReservationUndoPrecheckDTO
 
     /// <summary>Cảnh báo không chặn (nhắc tiền giờ, phòng đã bị giữ ⇒ bỏ gán phòng). Vượt phòng trống KHÔNG còn là cảnh báo từ 2026-12-04: <see cref="BlockCode"/> = <c>HET_PHONG</c> (decisions #95).</summary>
     public List<string> Warnings { get; set; } = [];
+
+    /// <summary>Hoàn tác Check-in: số GIÂY còn lại của hạn CF-48 tính bằng giờ máy chủ của lệnh (âm = đã quá hạn) — giao diện trừ thời gian trôi, không đọc đồng hồ máy trạm (A-233). Trống khi không áp hạn / chưa có mốc đổi trạng thái.</summary>
+    public int? UndoRemainingSeconds { get; set; }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
 
 namespace App.Modules.PMS.Application.RoomChange;
@@ -13,6 +14,10 @@ namespace App.Modules.PMS.Application.RoomChange;
 /// Mọi repository đọc đều có phạm vi khách sạn: ngữ cảnh khách sạn rỗng ⇒ NÉM (fail-closed), phòng-đơn / đơn / phòng của khách sạn khác không bao giờ vào kết quả.
 /// Lưu ý: fail-closed chỉ nói về PHẠM VI ĐỌC, không phải về danh sách phòng gửi vào — Id phòng không thuộc khách sạn đang mở (không thấy dòng nào, hoặc chỉ thấy một phần) bị BỎ QUA, không có mục kết quả ⇒ coi là Hợp lệ (<c>AllValid</c> khi không thấy phòng nào).
 /// An toàn vì dịch vụ gọi cổng (Room, RoomBlock) đã nạp từng phòng bằng repository có phạm vi TRƯỚC khi gọi — phòng của khách sạn khác bị chặn 403 ở đó, không bao giờ tới cổng; cổng KHÔNG tự thay lớp chặn đó.</para>
+/// <para>[Rule] Từ 2026-12-26 (đề bài «tồn phòng», dev «ok làm theo mặc định»; R-02-05-10, R-02-06-13, R-06-03-18 mục d): sau luật từng phòng ở trên, các phòng KHÔNG bị Chặn còn đi qua MỘT hàm kiểm tồn theo loại phòng
+/// (<see cref="IReservationAvailability.CheckSupplyCutAsync"/>, cùng phép quét Tồn theo thời gian với lệnh tạo đơn). Ngừng sử dụng / đổi loại làm loại phòng thiếu chỗ cho đơn đã đặt ⇒ MỌI phòng của loại đó trong tập là Chặn (thay cả dòng Cảnh báo cũ);
+/// khoá phòng làm loại phòng thiếu chỗ ⇒ vẫn là Cảnh báo (phòng hỏng thật vẫn phải khoá được) kèm một ghi chú thiếu tồn (<see cref="RoomBlockGateItem.Notes"/>). Lỗi của hàm kiểm tồn (kể cả chưa có ngày hệ thống) nổi lên để dịch vụ coi MỌI phòng là Chặn.
+/// Hàm kiểm tồn CHỈ đúng khi nơi gọi đã giữ khoá tồn của khách sạn (<c>IRoomStockLock</c>) trong giao dịch đang mở.</para>
 /// </summary>
 public sealed class ReservationRoomChangeGate : IRoomChangeGate
 {
@@ -20,33 +25,49 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
     private readonly IReservationRepository _reservations;
     private readonly IRoomRepository _rooms;
     private readonly ITimeSystemRepository _timeSystem;
+    private readonly IReservationAvailability _availability;
+    private readonly IHotelRepository _hotels;
+    private readonly IHotelContext _hotelContext;
 
     /// <summary>Hàm làm gì: khởi tạo cổng thật. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="stays">Phòng-đơn (có phạm vi khách sạn).</param>
     /// <param name="reservations">Đơn đặt phòng (lấy mã đặt phòng).</param>
     /// <param name="rooms">Phòng (lấy mã phòng, chỉ phòng của khách sạn đang mở).</param>
     /// <param name="timeSystem">Ngày hệ thống của khách sạn.</param>
+    /// <param name="availability">VW-02 — hàm kiểm tồn khi giảm phòng bán.</param>
+    /// <param name="hotels">Repository khách sạn (giờ chuẩn + đệm dọn của Tồn).</param>
+    /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
     public ReservationRoomChangeGate(
         IReservationRoomRepository stays,
         IReservationRepository reservations,
         IRoomRepository rooms,
-        ITimeSystemRepository timeSystem)
+        ITimeSystemRepository timeSystem,
+        IReservationAvailability availability,
+        IHotelRepository hotels,
+        IHotelContext hotelContext)
     {
         _stays = stays;
         _reservations = reservations;
         _rooms = rooms;
         _timeSystem = timeSystem;
+        _availability = availability;
+        _hotels = hotels;
+        _hotelContext = hotelContext;
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Phòng đang Checkin ⇒ Chặn (không có khoảng khoá nên luôn chặn); phòng-đơn Booked giao [ngày hệ thống, vô hạn) ⇒ Cảnh báo gộp theo đơn. Loại thay đổi (đổi loại / ngừng sử dụng) cùng một luật.</remarks>
+    /// <remarks>
+    /// [Rule] Phòng đang Checkin ⇒ Chặn (không có khoảng khoá nên luôn chặn); phòng-đơn Booked giao [ngày hệ thống, vô hạn) ⇒ Cảnh báo gộp theo đơn. Loại thay đổi (đổi loại / ngừng sử dụng) cùng một luật.
+    /// Phòng KHÔNG bị Chặn (đang Sử dụng) còn qua kiểm tồn theo loại: loại phòng thiếu ⇒ mọi phòng của loại đó trong tập (chưa bị Chặn) là Chặn «Loại phòng [tên loại] không còn đủ phòng cho các đơn đã đặt: thiếu [n] phòng từ ngày [dd/MM/yyyy]»; phòng đang Checkin không vào tập tính.
+    /// </remarks>
     public async Task<RoomGateResult> CheckAsync(IReadOnlyCollection<int> roomIds, ERoomChangeKind kind, CancellationToken ct = default)
     {
         var data = await LoadAsync(roomIds, ct);
         if (data is null)
             return RoomGateResult.AllValid();
 
-        var items = new List<RoomGateItem>();
+        var items = new Dictionary<int, RoomGateItem>();
+        var cut = new List<int>();   // phòng đang Sử dụng KHÔNG bị Chặn sau luật từng phòng — tập đưa vào hàm kiểm tồn
         foreach (var (roomId, code) in data.RoomCodes)
         {
             var blocked = data.CheckinOrders(roomId)
@@ -54,7 +75,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
                 .ToList();
             if (blocked.Count > 0)
             {
-                items.Add(new RoomGateItem(roomId, ERoomGateVerdict.Blocked, string.Join("; ", blocked)));
+                items[roomId] = new RoomGateItem(roomId, ERoomGateVerdict.Blocked, string.Join("; ", blocked));
                 continue;
             }
 
@@ -62,13 +83,30 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
                 .Select(o => BookedLine(code, o))
                 .ToList();
             if (warnings.Count > 0)
-                items.Add(new RoomGateItem(roomId, ERoomGateVerdict.Warning, string.Join("; ", warnings)));
+                items[roomId] = new RoomGateItem(roomId, ERoomGateVerdict.Warning, string.Join("; ", warnings));
+            if (data.IsActive(roomId))
+                cut.Add(roomId);
         }
-        return new RoomGateResult(items);
+
+        if (cut.Count > 0)
+        {
+            var change = kind == ERoomChangeKind.ChangeRoomType ? new ReservationSupplyChange([], cut, []) : new ReservationSupplyChange(cut, [], []);
+            // Phòng bị chặn vì một loại thiếu: phòng CỦA loại đó; với ngừng sử dụng / xoá thêm phòng đang có phòng-đơn đã xếp mà loại ĐÃ ĐẶT là loại thiếu (đơn rơi về loại đã đặt — đơn đặt loại B xếp ở phòng loại A).
+            // Đổi loại thì đơn đi theo phòng nên không xét loại đã đặt.
+            var fallsBack = kind != ERoomChangeKind.ChangeRoomType;
+            foreach (var shortage in await _availability.CheckSupplyCutAsync(change, await StockSettingsAsync(ct), ct))
+                foreach (var roomId in cut.Where(id => data.RoomTypeOf(id) == shortage.RoomTypeId || (fallsBack && data.BookedTypesOf(id).Contains(shortage.RoomTypeId))))
+                    items[roomId] = new RoomGateItem(roomId, ERoomGateVerdict.Blocked, SupplyBlockedLine(shortage));   // thay cả dòng Cảnh báo cũ
+        }
+
+        return new RoomGateResult(items.Values);
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Checkin mà khoá bắt đầu TRƯỚC ngày trả ⇒ Chặn; bắt đầu từ ngày trả trở đi (kể cả quá hạn) ⇒ Cảnh báo nêu ngày trả; Booked giao [ngày bắt đầu, ngày cuối dự kiến + 1) ⇒ Cảnh báo, MỖI đơn một dòng trong <see cref="RoomBlockGateItem.Orders"/>.</remarks>
+    /// <remarks>
+    /// [Rule] Checkin mà khoá bắt đầu TRƯỚC ngày trả ⇒ Chặn; bắt đầu từ ngày trả trở đi (kể cả quá hạn) ⇒ Cảnh báo nêu ngày trả; Booked giao [ngày bắt đầu, ngày cuối dự kiến + 1) ⇒ Cảnh báo, MỖI đơn một dòng trong <see cref="RoomBlockGateItem.Orders"/>.
+    /// Phòng KHÔNG bị Chặn (đang Sử dụng) còn qua kiểm tồn theo loại với một khoá giả [ngày bắt đầu, ngày cuối dự kiến]: loại phòng thiếu ⇒ mọi phòng của loại đó trong tập (chưa bị Chặn) thành Cảnh báo kèm ghi chú «Sau khi khoá, loại phòng [tên loại] thiếu [n] phòng từ ngày [dd/MM/yyyy] cho các đơn đã đặt» (<see cref="RoomBlockGateItem.Notes"/>).
+    /// </remarks>
     public async Task<RoomBlockGateResult> CheckBlockAsync(IReadOnlyCollection<int> roomIds, DateTime startDate, DateTime? plannedEndDate, CancellationToken ct = default)
     {
         var data = await LoadAsync(roomIds, ct);
@@ -78,7 +116,8 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
         var blockFrom = startDate.Date;
         DateTime? blockTo = plannedEndDate?.Date.AddDays(1);   // nửa mở: ngày cuối dự kiến tính cả ngày đó; trống = không giới hạn
 
-        var items = new List<RoomBlockGateItem>();
+        var items = new Dictionary<int, RoomBlockGateItem>();
+        var toBlock = new List<int>();   // phòng đang Sử dụng KHÔNG bị Chặn sau luật từng phòng — tập đưa vào hàm kiểm tồn
         foreach (var (roomId, code) in data.RoomCodes)
         {
             var blocked = new List<string>();
@@ -95,7 +134,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
 
             if (blocked.Count > 0)
             {
-                items.Add(new RoomBlockGateItem(roomId, ERoomGateVerdict.Blocked, string.Join("; ", blocked)));
+                items[roomId] = new RoomBlockGateItem(roomId, ERoomGateVerdict.Blocked, string.Join("; ", blocked));
                 continue;
             }
 
@@ -103,9 +142,34 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
                 warnings.Add(new RoomBlockOrderWarning(order.Reference, order.From, order.To, BookedLine(code, order)));
 
             if (warnings.Count > 0)
-                items.Add(new RoomBlockGateItem(roomId, ERoomGateVerdict.Warning, null, warnings.OrderBy(w => w.FromDate).ThenBy(w => w.ReservationCode, StringComparer.Ordinal).ToList()));
+                items[roomId] = new RoomBlockGateItem(roomId, ERoomGateVerdict.Warning, null, warnings.OrderBy(w => w.FromDate).ThenBy(w => w.ReservationCode, StringComparer.Ordinal).ToList());
+            if (data.IsActive(roomId))
+                toBlock.Add(roomId);
         }
-        return new RoomBlockGateResult(items);
+
+        if (toBlock.Count > 0)
+        {
+            var added = toBlock.Select(id => new RoomBlock { RoomId = id, StartDate = startDate, PlannedEndDate = plannedEndDate }).ToList();   // khoá giả: chưa lưu, ActualEndDate trống
+            foreach (var shortage in await _availability.CheckSupplyCutAsync(new ReservationSupplyChange([], [], added), await StockSettingsAsync(ct), ct))
+                foreach (var roomId in toBlock.Where(id => data.RoomTypeOf(id) == shortage.RoomTypeId))
+                {
+                    var note = SupplyWarningNote(shortage);
+                    items[roomId] = items.TryGetValue(roomId, out var current)
+                        ? current with { Notes = [.. current.Notes ?? [], note] }
+                        : new RoomBlockGateItem(roomId, ERoomGateVerdict.Warning, null, null, [note]);
+                }
+        }
+
+        return new RoomBlockGateResult(items.Values);
+    }
+
+    /// <summary>Hàm làm gì: giờ chuẩn + đệm dọn của khách sạn đang mở cho phép quét Tồn (<see cref="ReservationStockSettings.Of"/>; thiếu cấu hình ⇒ 14:00 / 12:00, đệm 0) — cùng cách <c>ReservationService</c> / <c>RoomPlanService</c> lấy. Tác dụng phụ: một lần đọc khách sạn.</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tham số Tồn.</returns>
+    private async Task<ReservationStockSettings> StockSettingsAsync(CancellationToken ct)
+    {
+        var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
+        return ReservationStockSettings.Of(await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct));
     }
 
     /// <summary>
@@ -138,7 +202,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
             ? new Dictionary<int, string>()
             : (await _reservations.GetByIdsAsync(reservationIds, ct)).ToDictionary(x => x.Id, x => x.BookingReference);
 
-        return new GateData(systemDate, roomCodes, stays, references);
+        return new GateData(systemDate, roomCodes, stays, references, rooms.ToDictionary(x => x.Id, x => (x.RoomTypeId, x.Status)));
     }
 
     /// <summary>Hàm làm gì: dòng Chặn «Phòng [mã phòng] đang có khách (đơn [BookingReference])» (R-06-03-18 a).</summary>
@@ -149,6 +213,14 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
 
     /// <summary>Hàm làm gì: dòng Cảnh báo «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng khoảng xét» (R-06-03-18 b).</summary>
     private static string BookedLine(string roomCode, OrderSpan order) => $"Phòng {roomCode} có đơn {order.Reference} từ {Display(order.From)} đến {Display(order.To)} trùng khoảng xét";
+
+    /// <summary>Hàm làm gì: dòng Chặn «Loại phòng [tên loại] không còn đủ phòng cho các đơn đã đặt: thiếu [n] phòng từ ngày [dd/MM/yyyy]» (R-02-05-10, đề bài «tồn phòng» 2026-12-26).</summary>
+    private static string SupplyBlockedLine(ReservationSupplyShortage shortage)
+        => $"Loại phòng {shortage.RoomTypeName} không còn đủ phòng cho các đơn đã đặt: thiếu {shortage.ShortBy} phòng từ ngày {Display(shortage.FirstShortAt)}";
+
+    /// <summary>Hàm làm gì: ghi chú Cảnh báo «Sau khi khoá, loại phòng [tên loại] thiếu [n] phòng từ ngày [dd/MM/yyyy] cho các đơn đã đặt» (R-02-06-13, R-06-03-18 mục d).</summary>
+    private static string SupplyWarningNote(ReservationSupplyShortage shortage)
+        => $"Sau khi khoá, loại phòng {shortage.RoomTypeName} thiếu {shortage.ShortBy} phòng từ ngày {Display(shortage.FirstShortAt)} cho các đơn đã đặt";
 
     /// <summary>Hàm làm gì: ngày thành chữ <c>dd/MM/yyyy</c>.</summary>
     private static string Display(DateTime date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -161,14 +233,27 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
     {
         private readonly IReadOnlyList<ReservationRoom> _stays;
         private readonly IReadOnlyDictionary<int, string> _references;
+        private readonly IReadOnlyDictionary<int, (int RoomTypeId, bool Status)> _roomFacts;
 
-        public GateData(DateTime systemDate, IReadOnlyDictionary<int, string> roomCodes, IReadOnlyList<ReservationRoom> stays, IReadOnlyDictionary<int, string> references)
+        public GateData(DateTime systemDate, IReadOnlyDictionary<int, string> roomCodes, IReadOnlyList<ReservationRoom> stays, IReadOnlyDictionary<int, string> references,
+            IReadOnlyDictionary<int, (int RoomTypeId, bool Status)> roomFacts)
         {
             SystemDate = systemDate;
             RoomCodes = roomCodes;
             _stays = stays;
             _references = references;
+            _roomFacts = roomFacts;
         }
+
+        /// <summary>Phòng có đang Sử dụng không — chỉ phòng đang Sử dụng nằm trong tập bán nên mới vào hàm kiểm tồn.</summary>
+        public bool IsActive(int roomId) => _roomFacts.TryGetValue(roomId, out var facts) && facts.Status;
+
+        /// <summary>Loại phòng hiện tại của phòng.</summary>
+        public int RoomTypeOf(int roomId) => _roomFacts[roomId].RoomTypeId;
+
+        /// <summary>Loại ĐÃ ĐẶT của các phòng-đơn thuê ngày đang xếp vào phòng (Booked / Checkin) — phòng rời tập bán thì các phòng-đơn này tính về loại đã đặt (<see cref="ReservationStockTimeline.StockTypeOf"/>); thuê giờ không chiếm Tồn nên không kể.</summary>
+        public IEnumerable<int> BookedTypesOf(int roomId)
+            => _stays.Where(s => s.RoomId == roomId && s.RentalType != ERentalType.Hour).Select(s => s.RoomTypeId).Distinct();
 
         /// <summary>Ngày hệ thống của khách sạn (00:00).</summary>
         public DateTime SystemDate { get; }

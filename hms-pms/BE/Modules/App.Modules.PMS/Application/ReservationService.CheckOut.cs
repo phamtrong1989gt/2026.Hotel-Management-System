@@ -45,6 +45,7 @@ public partial class ReservationService
             }
 
             dto.SystemDate = system.Date;
+            dto.TimeMarks = ReservationActualTimeRules.Marks(now, system.Date);   // A-233: chặn trên / giờ hiện tại của hộp
             dto.DefaultCheckOutTime = NotBefore(ReservationActualTimeRules.ActualStamp(now, system.Date), room.ActualCheckInTime);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại (không trước giờ nhận thực tế)
             if (room.CheckOutTime.Date < system.Date.Date)
             {
@@ -193,7 +194,7 @@ public partial class ReservationService
         {
             $"{head}: Status: {EReservationRoomStatus.Checkin} → {EReservationRoomStatus.Checkout}",
             $"{head}: ActualCheckOutTime: {ChangeLogText.Quote(Stamp(room.ActualCheckOutTime))} → {ChangeLogText.Quote(Stamp(actual))}"
-                + (actualEdited ? $", giờ trả thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp)}" + (actualReason is null ? string.Empty : $", lý do {ChangeLogText.Quote(actualReason, ReservationEditRules.ReasonMaxLength)}") : string.Empty),
+                + (actualEdited ? $", giờ trả thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp, now)}" + (actualReason is null ? string.Empty : $", lý do {ChangeLogText.Quote(actualReason, ReservationEditRules.ReasonMaxLength)}") : string.Empty),
             $"{head}: StatusDateSystem: {ChangeLogText.Quote(Day(room.StatusDateSystem))} → {ChangeLogText.Quote(Day(newStatusDate))}",
             $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(Day(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(Day(room.StatusDateSystem))}",
             $"{head}: StatusChangedAt: {ChangeLogText.Quote(Stamp(room.StatusChangedAt))} → {ChangeLogText.Quote(Stamp(now))}",

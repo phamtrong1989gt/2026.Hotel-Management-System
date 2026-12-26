@@ -38,7 +38,7 @@ import {
   holdAfterCheckIn, holdUntilIssue, hoursIssue, ordererEmailIssue, ordererPhoneIssue, rowCountIssue, rowGuestsIssue, rowLocks, rowPriceIssue, selectedNightsNet, stayTooLong,
   standardTimes, stayTimeLocks, nightlyStockTip, defaultPaymentId, mustClearHidden, solePartnerPick,
 } from '../reservation.create.util';
-import { businessNow } from '../reservation.dialog.util';
+import { TimeMarks, liveBusinessNow, receiveMarks } from '../time-marks.util';
 import { systemDayText } from '../reservation.detail.util';
 import { readMoney } from '../reservation.edit.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
@@ -104,6 +104,8 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
   readonly stockGate = new LoadGate(() => this.cdr.markForCheck());
   busy = false;
   context: ReservationFormContextDTO | null = null;
+  /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
+  private marks: TimeMarks | null = null;
   topNote: { tone: 'warn' | 'error'; text: string } | null = null;
   rows: CreateRoomRowVm[] = [];
   /** Cột của bảng chọn phòng (g-simple-table của lõi) — dựng lại khi kiểu thuê / nguồn khách đổi (tiêu đề cột giá ghi tên nguồn khách). */
@@ -191,7 +193,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
       stayFrom: [null, [Validators.required, (ctl: AbstractControl) => this.checkInPastError(ctl.value)]], stayTo: [null, (ctl: AbstractControl) => this.checkOutOrderError(ctl.value)],
       timeIn: [null, Validators.required], timeOut: [null, (ctl: AbstractControl) => (this.rentalType !== RENTAL.Hour && !ctl.value ? { required: true } : null)],
       stayHours: [1, (ctl: AbstractControl) => hoursIssue(this.rentalType, ctl.value)],
-      isHold: [false], holdUntil: [null, (ctl: AbstractControl) => holdUntilIssue(this.form?.get('isHold')?.value, toStamp(ctl.value), businessNow(this.context?.systemDate, new Date()))],   // chỉ hiện khi bật Tạm giữ (dưới công tắc Tạm giữ — #120; trước: cùng hàng công tắc — dòng 27); «bây giờ» theo NGÀY HỆ THỐNG (#102 mục 5)
+      isHold: [false], holdUntil: [null, (ctl: AbstractControl) => holdUntilIssue(this.form?.get('isHold')?.value, toStamp(ctl.value), liveBusinessNow(this.marks) ?? '')],   // chỉ hiện khi bật Tạm giữ (dưới công tắc Tạm giữ — #120; trước: cùng hàng công tắc — dòng 27); «bây giờ» theo NGÀY HỆ THỐNG (#102 mục 5)
       // DEV CHỐT 2026-12-04 (decisions #105, S4): form TẠO không còn công tắc «Tự động chuyển qua FOLIO Main» — lệnh gửi autoMoveToMain = false (buildCreatePayload), sửa ở hộp Chi tiết đơn.
       // S3: bookingName chỉ hiện khi bật Khách đoàn — ẩn ⇒ xoá giá trị (syncHiddenFields). onlineCode LUÔN hiện (ĐỔI 2026-12-04 theo dev, #107 mục 8 — thay #105 S2).
       isBreakfast: [false], isVisitors: [false], bookingName: [''], onlineCode: [''], note: [''],
@@ -284,6 +286,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
         const outcome = this.responseAdapter.mutation(res as never);
         this.context = outcome.ok ? this.responseAdapter.payload<ReservationFormContextDTO>(res as never) : null;
         this.applyDefaultPartner();
+        this.marks = receiveMarks(this.context?.timeMarks);
         // S1 (decisions #105): Thanh toán chọn sẵn «Tiền mặt» (mã TIEN_MAT của danh mục) khi ô còn trống; danh mục không có mã đó ⇒ để trống như cũ.
         const payment = defaultPaymentId(this.context?.payments, this.form.get('paymentId')?.value);
         if (payment !== null) this.form.patchValue({ paymentId: payment }, { emitEvent: false });
@@ -1050,7 +1053,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
     if (level === 'lines') { this.focusField('count', 0); return false; }
     // #121 (A4): còn lại CHỈ vượt trần CF-10 ⇒ cuộn tới CHÍNH hộp lỗi (đầu khối Chọn phòng nay là ba công tắc, cuộn tới khối không thấy hộp ở dưới bảng).
     if (level) { this.focusAt('[data-note="limit"]', false, 0); return false; }
-    const first = firstCreateError(this.draft(), this.context?.maxRoomsPerReservation ?? Number.MAX_SAFE_INTEGER, businessNow(this.context?.systemDate, new Date()));   // «bây giờ» theo NGÀY HỆ THỐNG (#102 mục 5)
+    const first = firstCreateError(this.draft(), this.context?.maxRoomsPerReservation ?? Number.MAX_SAFE_INTEGER, liveBusinessNow(this.marks) ?? '');   // «bây giờ» = giờ nghiệp vụ của MÁY CHỦ (A-233); chưa có mốc ⇒ máy chủ quyết
     const target = first ? errorFocus(first, this.rentalType) : null;
     if (first && target?.field && placeServerFieldError(this.form, target.field, this.translate.instant(`reservation.create.err.${first}`))) { await this.revealFieldErrors(); return false; }
     return true;

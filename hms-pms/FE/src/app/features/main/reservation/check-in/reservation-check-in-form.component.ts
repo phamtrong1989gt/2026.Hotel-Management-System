@@ -27,7 +27,8 @@ import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { buildCheckInPayload, dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
 import { dialogContextReaction } from '../reservation.ui.util';
-import { DIALOG_DAY, DIALOG_STAMP, actualIssue, actualMinStamp, actualNow, clockBehind, composeActual, durationText, timeOfStamp, vsStandard } from '../reservation.dialog.util';
+import { DIALOG_DAY, DIALOG_STAMP, actualIssue, composeActual, durationText, timeOfStamp, vsStandard } from '../reservation.dialog.util';
+import { TimeMarks, checkInPastNote, liveActualMax, receiveMarks } from '../time-marks.util';
 import { BandCell, roomBandCell, stayBandCell } from '../reservation.band.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
@@ -73,6 +74,8 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   busy = false;
   failed = false;
   precheck: ReservationCheckInPrecheckDTO | null = null;
+  /** Mốc giờ máy chủ của lượt đọc gần nhất (A-233). */
+  private marks: TimeMarks | null = null;
   topNote: { tone: 'warn' | 'error'; text: string } | null = null;
   consent = new Set<number>();
   /** Dải ngữ cảnh ở đầu hộp: Phòng (mã đơn · khách) · Lưu trú. */
@@ -190,6 +193,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
         if (this.hotelChanged || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const outcome = this.responseAdapter.mutation(res);
         this.precheck = outcome.ok ? this.responseAdapter.payload<ReservationCheckInPrecheckDTO>(res) : null;
+        this.marks = receiveMarks(this.precheck?.timeMarks);
         if (!this.precheck) this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('reservation.checkIn.failed') };
         const time = this.form.get('actualCheckInTime')!;
         if (this.precheck && time.pristine) time.setValue(timeOfStamp(this.precheck.defaultActualCheckInTime ?? null), { emitEvent: false });   // mặc định = giờ máy chủ; người dùng đã sửa thì giữ khi nạp lại
@@ -211,23 +215,16 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   /** Ngày của giờ nhận thực tế (dd/MM/yyyy — tooltip của ô giờ). */
   get actualDay(): string { return this.precheck?.defaultActualCheckInTime ? formatDateTime(this.precheck.defaultActualCheckInTime, DIALOG_DAY) || '' : ''; }
 
-  /**
-   * «Bây giờ» để chặn giờ tương lai — theo NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4, 7): ngày máy khách đã qua ngày hệ thống ⇒ cả ngày hệ thống hợp lệ (23:59);
-   * lấy lớn hơn với mốc mặc định của máy chủ (= ngày hệ thống + giờ máy chủ) để máy khách chậm giờ không làm hỏng mặc định.
-   */
-  private get nowStamp(): string | null {
-    const client = actualNow(this.precheck?.systemDate, new Date());
-    const server = (this.precheck?.defaultActualCheckInTime ?? '').slice(0, 16).replace(' ', 'T') || null;
-    return server && server > client ? server : client;
-  }
-
   /** Validator ô giờ nhận thực tế: thiếu / sau hiện tại / trước ngày hệ thống ⇒ lỗi mang câu (đỏ trên ô — Y2). */
   private actualValidator(c: AbstractControl): ValidationErrors | null {
     if (!this.precheck) return null;
-    const issue = actualIssue(composeActual(this.precheck.defaultActualCheckInTime, c.value), this.nowStamp, actualMinStamp(this.precheck.systemDate, new Date()));
-    const key = issue === 'before' && clockBehind(this.precheck.systemDate, new Date()) ? 'beforeToday' : issue;
+    const issue = actualIssue(composeActual(this.precheck.defaultActualCheckInTime, c.value), liveActualMax(this.marks), this.marks?.actualMin ?? null);   // A-233: chặn trên / dưới theo mốc MÁY CHỦ; chưa có mốc ⇒ máy chủ quyết
+    const key = issue === 'before' && this.marks?.clockBehind ? 'beforeToday' : issue;
     return issue ? { actualCheckIn: { messageKey: `reservation.checkIn.err.actual.${key}` } } : null;
   }
+
+  /** Câu nhắc khi đã qua nửa đêm mà chưa Đóng ngày (thuê ngày — R-06-05-19 (b)). */
+  get clockPastNote(): boolean { return checkInPastNote(this.marks, this.data.room.rentalType === 1); }
 
   /** So giờ nhận thực tế với giờ chuẩn nhận phòng: «Sớm 3 giờ 10 phút (chuẩn 14:00)»; thuê ngày trong ân hạn nói rõ không tính phụ phí (R-06-05-13 (b)). */
   get vsText(): string {

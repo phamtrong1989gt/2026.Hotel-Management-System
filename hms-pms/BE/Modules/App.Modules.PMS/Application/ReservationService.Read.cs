@@ -167,9 +167,12 @@ public partial class ReservationService
             if (entity is null)
                 return APIResponseWith<ReservationDetailDTO>.WithMessage(false, ReservationRules.MsgNotFound);
 
-            var dto = (await ToDtosAsync([entity], (await BusinessClockAsync(ct)).Now, ct))[0];
+            var now = AppClock.Now;
+            var system = await _timeSystem.GetAsync(ct);   // MỘT lần đọc: cờ «quá hạn» của đơn và mốc giờ của hộp khách (A-233)
+            var dto = (await ToDtosAsync([entity], system is null ? now : ReservationActualTimeRules.BusinessNow(now, system.Date), ct))[0];   // [giờ-thật] chưa có ngày hệ thống ⇒ giờ thật (như BusinessClockAsync)
             var detail = new ReservationDetailDTO
             {
+                TimeMarks = system is null ? null : ReservationActualTimeRules.Marks(now, system.Date),
                 Id = dto.Id, BookingReference = dto.BookingReference, Status = dto.Status, PartnerId = dto.PartnerId, PartnerName = dto.PartnerName, PartnerGroupName = dto.PartnerGroupName,
                 OrdererFullName = dto.OrdererFullName, OrdererPhone = dto.OrdererPhone, OrdererEmail = dto.OrdererEmail, BookingName = dto.BookingName, OnlineCode = dto.OnlineCode,
                 RentalType = dto.RentalType, IsVisitors = dto.IsVisitors, IsHold = dto.IsHold, HoldUntil = dto.HoldUntil, IsHoldOverdue = dto.IsHoldOverdue, Note = dto.Note,

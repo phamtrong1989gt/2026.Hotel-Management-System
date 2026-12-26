@@ -231,7 +231,7 @@
         "actualCheckInTime": "Actual arrival time"
       },
       "actualGroup": "Arrival time",
-      "actualTip": "Date {{day}} · defaults to now; the time can be edited (not after now, not before 00:00 of that date).",
+      "actualTip": "Date {{day}} · defaults to now (daily stays past midnight with the day not closed: 23:59); the time can be edited (not after now, not before 00:00 of that date).",
       "vs": {
         "normal": "Not earlier than the standard check-in {{std}}"
       },
@@ -969,6 +969,8 @@
       },
       "transitionNoShow": "No-show → Booked",
       "until": "undo until {{at}} ({{n}} min)",
+      "untilSoon": "undo until {{at}} (under 1 min)",
+      "expiredAt": "expired at {{at}}",
       "ok": {
         "UndoCheckIn": "Undo check-in",
         "UndoCheckOut": "Undo check-out",
@@ -1133,7 +1135,7 @@
       "copyFailed": "Could not copy — the browser blocked the clipboard",
       "actions": "Batch actions",
       "dayTimeHint": "Defaults to the hotel standard time; adjust if the guest reports early arrival / late departure (stock follows the times)",
-      "actualInNote": "Date {{day}} · defaults to now, editable; not after now. Applies to every row."
+      "actualInNote": "Date {{day}} · defaults to now (daily stays past midnight with the day not closed: 23:59), editable; not after now. Applies to every row."
     },
     "autoAssign": {
       "open": "Suggest rooms",
@@ -1576,6 +1578,7 @@
       "discardMessage": "The information you just entered has not been saved and will be lost.",
       "discardOk": "Discard",
       "businessDay": "Business date {{day}}",
+      "clockPastNote": "It is past midnight and the day is not closed yet: the arrival time defaults to 23:59 of the business date; change it if the guest arrived at another time",
       "sysDateTip": "The hotel's business date: work done here is recorded on this date",
       "unassigned": "Unassigned",
       "nights": "{{n}} nights",

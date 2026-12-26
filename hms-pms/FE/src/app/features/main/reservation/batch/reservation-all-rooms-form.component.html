@@ -67,6 +67,7 @@
           <ct-field type="time" [options]="controlOptions[timeKey]" [labelTooltip]="(isIn ? 'reservation.batch.actualInNote' : 'reservation.batch.actualNote') | translate: { day: actualDayText }" />
           @if (needsReason) { <ct-field type="textarea" [options]="controlOptions.reason" [rows]="1" [labelTooltip]="'reservation.batch.reasonRequired' | translate" /> }
         </div>
+        @if (clockPastNote) { <p class="g-field__note g-field__note--warn" data-slot="clock-past" role="status">{{ 'reservation.dlg.clockPastNote' | translate }}</p> }
       </form>
       @if (warned > 0) { <ct-checkbox [ngModel]="acknowledged" (ngModelChange)="acknowledged = $event" [label]="ackLabel" /> }
     }

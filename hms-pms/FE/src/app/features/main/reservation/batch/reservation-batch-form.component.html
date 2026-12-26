@@ -44,6 +44,7 @@
               <div class="g-form-row g-form-row--4">
                 <ct-field type="time" [options]="controlOptions.actualCheckInTime" [labelTooltip]="'reservation.batch.actualInNote' | translate: { day: actualDayText }" />
               </div>
+              @if (clockPastNote) { <p class="g-field__note g-field__note--warn" data-slot="clock-past" role="status">{{ 'reservation.dlg.clockPastNote' | translate }}</p> }
             } @else if (op === OP.CheckOut) {
               <div class="g-form-row g-form-row--2">
                 <ct-field type="time" [options]="controlOptions.actualCheckOutTime" [labelTooltip]="'reservation.batch.actualNote' | translate: { day: actualDayText }" />

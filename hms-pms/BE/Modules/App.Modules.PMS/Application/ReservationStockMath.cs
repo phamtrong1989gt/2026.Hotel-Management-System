@@ -155,6 +155,19 @@ public static class ReservationStockMath
         return effFrom < to && (effTo is null || from < effTo);
     }
 
+    /// <summary>
+    /// Hàm làm gì (A2-3, review 2026-12-25; F-06-03 R-06-03-8, sửa 2026-12-26): đổi một khoảng lưu trú [giờ nhận, giờ trả) về khoảng NGÀY [ngày nhận, ngày trả) để so với khoá phòng — phép so «khoá chặn khoảng lưu trú» dùng NGÀY, KHÔNG dùng giờ
+    /// (khoá bắt đầu đúng ngày trả không chặn). Nhận và trả cùng ngày (hoặc ngày trả không sau ngày nhận) ⇒ chiếm đúng ngày nhận. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="from">Giờ nhận.</param>
+    /// <param name="to">Giờ trả.</param>
+    /// <returns>(ngày nhận, ngày trả không tính) — luôn có ngày trả &gt; ngày nhận.</returns>
+    public static (DateTime From, DateTime To) StayDays(DateTime from, DateTime to)
+    {
+        var day = from.Date;
+        return (day, to.Date > day ? to.Date : day.AddDays(1));
+    }
+
     /// <summary>Khoảng chỉ số đêm [From, To) khoá phủ: đêm n bị phủ ⇔ hiệu lực-từ &lt; n + 1 ngày VÀ n &lt; hiệu lực-đến (cùng phép so của <see cref="BlockEffectiveOver"/> trên một đêm).</summary>
     private static (int From, int To) BlockSpan(RoomBlock block, DateTime start, int count, DateTime systemDate)
     {

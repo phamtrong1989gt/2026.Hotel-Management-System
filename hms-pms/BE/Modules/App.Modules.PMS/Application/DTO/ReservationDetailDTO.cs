@@ -20,4 +20,7 @@ public class ReservationDetailDTO : ReservationDTO
     /// FE dùng cờ này thay so chuỗi «ĐÃ ẨN DANH» (không điền sẵn người đặt).
     /// </summary>
     public bool OrdererAnonymized { get; set; }
+
+    /// <summary>Mốc giờ do máy chủ tính (A-233); trống khi khách sạn chưa có ngày hệ thống.</summary>
+    public TimeMarksDTO? TimeMarks { get; set; }
 }

@@ -91,4 +91,7 @@ public class ReservationCheckOutPrecheckDTO
 
     /// <summary>Tổng tiền giờ <c>ROOM_HOUR</c> hiệu lực (thuê giờ — VW-06; G5); trống khi chưa có.</summary>
     public decimal? RoomHourTotal { get; set; }
+
+    /// <summary>Mốc giờ do máy chủ tính (A-233); trống khi khách sạn chưa có ngày hệ thống.</summary>
+    public TimeMarksDTO? TimeMarks { get; set; }
 }

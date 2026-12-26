@@ -44,6 +44,8 @@ export class ReservationUndoFormComponent extends ReservationWriteBase implement
   set loading(value: boolean) { this.loadGate.set(value); }
   failed = false;
   precheck: ReservationUndoPrecheckDTO | null = null;
+  /** Số đọc bộ đếm đơn điệu lúc nhận bản đọc — để trừ thời gian trôi khỏi số giây máy chủ trả (A-233). */
+  private receivedAt = 0;
   /** Dải ngữ cảnh 2×2: Phòng (mã đơn) · Trạng thái cũ → mới · mốc theo loại hoàn tác · Ngày HT. */
   band: BandCell[] = [];
   private readonly intent: RequestIntent;
@@ -117,6 +119,7 @@ export class ReservationUndoFormComponent extends ReservationWriteBase implement
         if (this.readStopped(turn)) return;
         const outcome = this.responseAdapter.mutation(res);
         this.precheck = outcome.ok ? this.responseAdapter.payload<ReservationUndoPrecheckDTO>(res) : null;
+        this.receivedAt = performance.now();
         if (!this.precheck) this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('reservation.undo.failed') };
         this.buildBand(this.precheck);
         this.loading = false;
@@ -137,9 +140,11 @@ export class ReservationUndoFormComponent extends ReservationWriteBase implement
     const kind = this.kind;
     let moment: BandCell;
     if (kind === 'UndoCheckIn') {
-      const due = p ? undoDeadline(p.statusChangedAt ?? p.actualCheckInTime, p.undoWithinMinutes, new Date()) : null;
+      const left = p?.undoRemainingSeconds === null || p?.undoRemainingSeconds === undefined ? null : p.undoRemainingSeconds - (performance.now() - this.receivedAt) / 1000;   // giờ MÁY CHỦ trừ thời gian trôi (A-233)
+      const due = undoDeadline(p?.statusChangedAt, p?.undoWithinMinutes, left);
+      const key = !due ? null : due.expired ? 'expiredAt' : due.left < 1 ? 'untilSoon' : 'until';
       moment = bandCell(t('reservation.checkOut.checkedInAt'), at(p?.actualCheckInTime ?? room.actualCheckInTime),
-        { sub: due ? t('reservation.undo.until', { at: formatDateTime(due.until, 'HH:mm'), n: due.left }) : undefined });
+        { sub: due ? t(`reservation.undo.${key}`, { at: formatDateTime(due.until, 'HH:mm'), n: due.left }) : undefined });
     } else if (kind === 'UndoCheckOut') {
       moment = bandCell(t('reservation.undo.actualOut'), at(p?.actualCheckOutTime));
     } else {

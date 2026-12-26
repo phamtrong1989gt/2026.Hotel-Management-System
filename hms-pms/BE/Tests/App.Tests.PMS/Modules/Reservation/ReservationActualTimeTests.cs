@@ -45,8 +45,8 @@ public sealed class ReservationActualTimeTests : IDisposable
         ReservationActualTimeRules.CheckOutIssue(new DateTime(2026, 11, 21, 11, 0, 0), now, day, null).Should().Be(ReservationEditRules.MsgActualAfterNow);
         ReservationActualTimeRules.CheckOutIssue(new DateTime(2026, 11, 21, 10, 0, 0), now, day, new DateTime(2026, 11, 20, 14, 0, 0)).Should().BeNull();
         ReservationActualTimeRules.CheckOutIssue(new DateTime(2026, 11, 20, 23, 0, 0), now, day, new DateTime(2026, 11, 20, 14, 0, 0)).Should().Be(ReservationActualTimeRules.MsgCheckOutBeforeDay, "ngày của ô = ngày hệ thống (#102)");
-        ReservationActualTimeRules.LogText(new DateTime(2026, 11, 21, 8, 5, 0), now).Should().Be("21/11/2026 08:05 (người dùng chỉnh, giờ máy chủ 10:50)");
-        ReservationActualTimeRules.LogText(new DateTime(2026, 11, 21, 10, 50, 0), now).Should().Be("21/11/2026 10:50");
+        ReservationActualTimeRules.LogText(new DateTime(2026, 11, 21, 8, 5, 0), now, now).Should().Be("21/11/2026 08:05 (người dùng chỉnh, giờ máy chủ 10:50)");
+        ReservationActualTimeRules.LogText(new DateTime(2026, 11, 21, 10, 50, 0), now, now).Should().Be("21/11/2026 10:50");
     }
 
     /// <summary>ĐỔI 2026-12-04 theo dev (decisions #102 mục 4, 7): mốc mặc định = NGÀY HỆ THỐNG + giờ hiện tại; «bây giờ» để so = cuối ngày hệ thống khi ngày đồng hồ đã qua nó.</summary>
@@ -62,7 +62,7 @@ public sealed class ReservationActualTimeTests : IDisposable
         ReservationActualTimeRules.CheckInIssue(new DateTime(2026, 11, 30, 23, 0, 0), clock, sys).Should().Be(ReservationActualTimeRules.MsgCheckInBeforeDay);
         ReservationActualTimeRules.CheckOutIssue(new DateTime(2026, 12, 1, 23, 59, 0), clock, sys, new DateTime(2026, 11, 29, 14, 0, 0)).Should().BeNull();
         ReservationActualTimeRules.CheckOutIssue(new DateTime(2026, 12, 4, 15, 0, 0), clock, sys, new DateTime(2026, 11, 29, 14, 0, 0)).Should().Be(ReservationEditRules.MsgActualAfterNow, "giờ ngày ĐỒNG HỒ không còn hợp lệ");
-        ReservationActualTimeRules.LogText(new DateTime(2026, 12, 1, 15, 30, 0), ReservationActualTimeRules.DefaultStamp(clock, sys)).Should().Be("01/12/2026 15:30", "giữ mặc định ⇒ không ghi «người dùng chỉnh»");
+        ReservationActualTimeRules.LogText(new DateTime(2026, 12, 1, 15, 30, 0), ReservationActualTimeRules.DefaultStamp(clock, sys), clock).Should().Be("01/12/2026 15:30", "giữ mặc định ⇒ không ghi «người dùng chỉnh»");
 
         var same = new DateTime(2026, 12, 1, 10, 0, 0);   // cùng ngày ⇒ = giờ thật
         ReservationActualTimeRules.BusinessNow(same, sys).Should().Be(same);
@@ -75,42 +75,45 @@ public sealed class ReservationActualTimeTests : IDisposable
     {
         var sys = new DateTime(2026, 12, 1);
         var clock = new DateTime(2026, 12, 2, 0, 10, 0);
-        ReservationActualTimeRules.DefaultStamp(clock, sys).Should().Be(new DateTime(2026, 12, 1, 0, 10, 0), "ngày = ngày hệ thống 01/12 (KHÔNG phải 02/12 của đồng hồ)");
+        ReservationActualTimeRules.CheckInDefault(clock, sys, hourly: false).Should().Be(new DateTime(2026, 12, 1, 23, 59, 0), "A-233 (A1-1): Check-in thuê ngày đã qua nửa đêm ⇒ mặc định 23:59 của ngày hệ thống");
+        ReservationActualTimeRules.DefaultStamp(clock, sys).Should().Be(new DateTime(2026, 12, 1, 0, 10, 0), "mọi mốc khác giữ «ngày hệ thống + giờ hiện tại»");
         ReservationActualTimeRules.CheckInIssue(new DateTime(2026, 12, 1, 23, 50, 0), clock, sys).Should().BeNull("giờ thật khách đến");
-        ReservationActualTimeRules.CheckInIssue(new DateTime(2026, 12, 1, 0, 10, 0), clock, sys).Should().BeNull("giữ mặc định");
+        ReservationActualTimeRules.CheckInIssue(new DateTime(2026, 12, 1, 23, 59, 0), clock, sys).Should().BeNull("giữ mặc định thuê ngày");
+        ReservationActualTimeRules.CheckInIssue(new DateTime(2026, 12, 1, 0, 10, 0), clock, sys).Should().BeNull("giữ mặc định thuê giờ");
     }
 
+    /// <summary>A-233 (A1-1) — ĐỔI: phòng-đơn thuê NGÀY, ngày hệ thống 21/11/2026 của rig đã trễ đồng hồ thật ⇒ mặc định Check-in 23:59 (trước: 21/11 + giờ hiện tại).</summary>
     [Fact]
-    public async Task Precheck_MacDinh_NgayHeThong_CongGioHienTai_VaGioChuanNhan()
+    public async Task Precheck_MacDinh_DongHoQuaNgayHeThong_2359_VaGioChuanNhan_KemMocGio()
     {
         _rig.Base.Execute("UPDATE \"Hotel\" SET SettingCheckInTime = '14:00' WHERE Id = 1");
         var (_, room, r) = Ready();
-        var before = AppClock.Now.AddSeconds(-1);
+        AppClock.Now.Date.Should().BeAfter(ReservationRig.Today, "tiền đề: đồng hồ đã qua ngày hệ thống của rig");
 
         var pre = await r.Service.GetCheckInPrecheck(room);
 
         pre.Status.Should().BeTrue(pre.Message);
-        pre.Data.DefaultActualCheckInTime.Date.Should().Be(ReservationRig.Today, "NGÀY HỆ THỐNG 21/11 — không phải ngày đồng hồ (#102 mục 4)");
-        pre.Data.DefaultActualCheckInTime.Should().BeOnOrAfter(ReservationActualTimeRules.DefaultStamp(before, ReservationRig.Today))
-            .And.BeOnOrBefore(ReservationActualTimeRules.DefaultStamp(AppClock.Now.AddSeconds(1), ReservationRig.Today), "giờ = giờ hiện tại");
+        pre.Data.DefaultActualCheckInTime.Should().Be(ReservationRig.Today.AddHours(23).AddMinutes(59));
+        pre.Data.TimeMarks!.CheckInDefault.Should().Be(pre.Data.DefaultActualCheckInTime);
         pre.Data.CheckInTimeStandard.Should().Be("14:00");
     }
 
     [Fact]
-    public async Task CheckIn_KhongGuiGio_NgayHeThong_CongGioHienTai()
+    public async Task CheckIn_KhongGuiGio_DongHoQuaNgayHeThong_Ghi2359NgayHeThong()
     {
         var (_, room, r) = Ready();
         AppClock.Now.Date.Should().BeAfter(ReservationRig.Today, "rig: ngày hệ thống 21/11/2026 trễ ngày đồng hồ — đúng ca dev báo");
-        var before = ReservationActualTimeRules.Minute(ReservationActualTimeRules.DefaultStamp(AppClock.Now, ReservationRig.Today));
+        var expected = ReservationRig.Today.AddHours(23).AddMinutes(59);
 
         var result = await r.Service.CheckIn(CheckIn(room, null, "at-0"));
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND ActualCheckInTime >= '{ReservationRig.Text(before)}' AND ActualCheckInTime < '{ReservationRig.Text(ReservationRig.Today.AddDays(1))}'")
-            .Should().Be(1, "trống ⇒ NGÀY HỆ THỐNG + giờ hiện tại lúc ghi (lô / client cũ) — không phải ngày đồng hồ");
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomCustomer\" WHERE ReservationRoomId = {room} AND CheckInTime < '{ReservationRig.Text(ReservationRig.Today.AddDays(1))}' AND CheckInTime >= '{ReservationRig.Text(before)}'")
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND ActualCheckInTime = '{ReservationRig.Text(expected)}'")
+            .Should().Be(1, "trống ⇒ mốc mặc định MỚI của A-233: 23:59 ngày hệ thống");
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomCustomer\" WHERE ReservationRoomId = {room} AND CheckInTime = '{ReservationRig.Text(expected)}'")
             .Should().Be(1, "khách nhận cùng giờ thực tế");
-        r.Events.Published.Select(x => x.Event).OfType<ReservationRoomCheckedInEvent>().Single().ActualCheckInTime.Date.Should().Be(ReservationRig.Today);
+        r.Events.Published.Select(x => x.Event).OfType<ReservationRoomCheckedInEvent>().Single().ActualCheckInTime.Should().Be(expected);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%người dùng chỉnh%'").Should().Be(0);
     }
 
     [Fact]

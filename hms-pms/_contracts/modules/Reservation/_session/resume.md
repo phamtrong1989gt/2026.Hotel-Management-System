@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-25 (SPEC) · `fp` = `4687654766408028`
+- Lần kiểm cuối: 2026-12-26 (VIBE) · `fp` = `df089c820872a60f`
 - Đã sinh (2026-11-29, gen-module #28 lượt 1): spec 7 tệp · BE ~75 tệp (service 8 partial, 21 endpoint) · test BE 60 ca · script SSO `sso-095` (chưa chạy) · FE CHƯA (lượt 2)
 - 2026-12-24 (review UX cụm Đặt phòng, CHỈ FE): S1 / S3 / S4 / S7 / S9 / S10 / S11 + D3 / D10 / D15 đã áp — decisions #167, backlog B99–B103, test `reservation-ux-1224`; history do điều phối ghi sau review (S5 FAIL là dự kiến).
 - 2026-12-24 (đợt sửa sau review độc lập, CHỈ FE + spec): R2 «Lưu và thêm mới» xong thì form về pristine (Đóng không hỏi); R12-A hộp Lưu giá chỉ ghép tên loại một lần (`priceRoomCell`); Q9 giới hạn số «Chưa xếp» theo trang đã nạp — decisions #168; backlog B101 (phần Excel) / B102 + UI-RV-2 / UI-RV-4 đã đóng; test `reservation-fix-1224b` (7 ca, đột biến 7 / 7 đỏ). History do điều phối ghi.
@@ -29,6 +29,7 @@
 - ĐỢT 4 (A-137, 2026-12-01, lượt `spec,be`): khung lô F-06-11 / 12 / 13 (+11 endpoint, 52 tổng); migration cột BatchOperation* + sso-117 (CHƯA chạy); FE lượt sau.
 
 ## Việc kế tiếp
+- 2026-12-26 (lượt «tồn phòng», decisions #171, A-231; BE + spec, CHƯA commit): thêm hàm chung `CheckSupplyCutAsync` cho phía giảm phòng bán; kiểm «phòng bị khoá» so theo ngày (A2-3). ĐÃ THỬ API THẬT 26/12 (KS01): đạt — chặn đúng câu, khoá phòng cảnh báo, tranh chấp gửi cùng lúc chỉ một bên ghi. CÒN LẠI: đo kiểm tồn dưới khoá + chỉ mục K2-14 (backlog); A2-4, A2-10 chờ dev; hai gốc còn lại của review kiến trúc (`.local/review-kien-truc-20261225/TONG-HOP.md` mục 4).
 - 2026-12-25 (dev: «sửa luôn tab Giao dịch của đơn đặt phòng», decisions #170; BE + FE, chưa commit): tab «Giao dịch» của chi tiết đơn cùng kiểu Màn Folio — cột «Phí» · «Thuế» ghi phần trăm, hàng tổng «Tiền DV (n dòng)» / «Tiền thanh toán (n dòng)» không cộng lẫn; `GetTransactions` trả thêm `taxRate`, `serviceRate`. API dev đã dựng lại + khởi động lại (`.local/run-pms-20261225e`) và màn thật đã chụp lại có phần trăm (`.local/ui-snap/res-tx-tab-20261225-c/`). CÒN LẠI: dev xem ảnh; các điểm [AI-PROPOSED] ở cuối [backlog.md](backlog.md).
 - 2026-12-25 (review độc lập A1-2, decisions #169, R-06-06-34): Đổi phòng sang phòng KHÁC LOẠI kiểm Tồn của loại đích (`HET_PHONG`), danh sách phòng đổi được lọc cùng luật. Muốn có hiệu lực ở API dev phải dựng lại + khởi động lại. Chờ dev: giải thích trên màn vì sao ẩn phòng; quyền «đổi vượt»; 7 mục «Chặn» còn lại + chủ đề T1–T10 của đợt review (`.local/review-20261225/TONG-HOP.md`).
 - 2026-12-17 (Folio #84): phí huỷ trên Folio đóng sổ giờ huỷ được từ màn ⇒ luồng hoàn tác Huỷ / NoShow đi tiếp được; chưa thử trên màn thật (xem `backlog.md`).

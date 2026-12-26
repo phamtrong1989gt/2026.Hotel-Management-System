@@ -96,78 +96,19 @@ export function noShowBlocked(mode: string, precheck: { noShowAllowed?: boolean 
 }
 
 /**
- * Hạn hoàn tác Check-in (UI-06-10-4): mốc = `statusChangedAt` + `minutes` phút; còn lại tính theo `now` (phút, làm tròn lên, ≥ 0). Không đủ dữ liệu ⇒ null (không hiện dòng).
- * Chuỗi mốc dạng `yyyy-MM-ddTHH:mm[:ss]` (giờ khách sạn, không múi) — đọc theo thành phần để không lệch múi giờ của trình duyệt.
+ * Hạn hoàn tác Check-in (UI-06-10-4): mốc hạn = `statusChangedAt` + `minutes` phút; số còn lại = `secondsLeft` (máy chủ tính trừ thời gian trôi — A-233, KHÔNG đọc đồng hồ máy trạm), phút làm tròn XUỐNG.
+ * `secondsLeft` < 0 ⇒ `expired`. Không đủ dữ liệu ⇒ null (không hiện dòng). Chuỗi mốc dạng `yyyy-MM-ddTHH:mm[:ss]` đọc theo thành phần để không lệch múi giờ của trình duyệt.
  */
-export function undoDeadline(statusChangedAt: string | null | undefined, minutes: number | null | undefined, now: Date): { until: Date; left: number } | null {
-  if (!statusChangedAt || !minutes || minutes <= 0) return null;
+export function undoDeadline(statusChangedAt: string | null | undefined, minutes: number | null | undefined, secondsLeft: number | null | undefined): { until: Date; left: number; expired: boolean } | null {
+  if (!statusChangedAt || !minutes || minutes <= 0 || secondsLeft === null || secondsLeft === undefined) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(statusChangedAt);
   if (!m) return null;
   const at = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] ?? 0));
-  const until = new Date(at.getTime() + minutes * 60_000);
-  const left = Math.max(0, Math.ceil((until.getTime() - now.getTime()) / 60_000));
-  return { until, left };
-}
-
-// ───────────── GIỜ NGHIỆP VỤ theo NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4–5, lessons #34) ─────────────
-// «NHẬT KÝ theo giờ thật, XỬ LÝ GIAO DỊCH theo NGÀY HỆ THỐNG»: ngày của mọi mốc nghiệp vụ (giờ nhận / trả thực tế, giờ vào / rời của khách, hạn tạm giữ) = ngày hệ thống,
-// giờ = giờ hiện tại của máy khách. CÙNG luật máy chủ `ReservationActualTimeRules.DefaultStamp` / `BusinessNow` (máy chủ kiểm lại khi ghi).
-
-/** «yyyy-MM-ddTHH:mm» của đồng hồ máy khách. */
-function clientStamp(now: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}:${p(now.getMinutes())}`;
-}
-
-/** Phần «yyyy-MM-dd» của ngày hệ thống (chuỗi ngày / mốc); thiếu / sai ⇒ null. */
-function systemDayOf(systemDate: string | null | undefined): string | null {
-  return typeof systemDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(systemDate) ? systemDate.slice(0, 10) : null;
-}
-
-/** Mốc MẶC ĐỊNH «yyyy-MM-ddTHH:mm» = NGÀY HỆ THỐNG + giờ hiện tại của máy khách; chưa biết ngày hệ thống ⇒ giờ máy khách (máy chủ quyết khi ghi). */
-export function businessStamp(systemDate: string | null | undefined, now: Date): string {
-  const client = clientStamp(now);
-  const day = systemDayOf(systemDate);
-  return day ? `${day}${client.slice(10)}` : client;
-}
-
-/**
- * «Bây giờ» theo NGÀY HỆ THỐNG để SO (giờ thực tế không được sau, hạn tạm giữ đã qua): ngày máy khách đã QUA ngày hệ thống ⇒ «<ngày HT>T23:59» (cả ngày đó đã là quá khứ —
- * Check-in muộn qua nửa đêm nhập 23:50 được, #102 mục 7); còn lại ⇒ ngày hệ thống + giờ hiện tại. Chưa biết ngày hệ thống ⇒ giờ máy khách.
- */
-export function businessNow(systemDate: string | null | undefined, now: Date): string {
-  const client = clientStamp(now);
-  const day = systemDayOf(systemDate);
-  if (!day) return client;
-  return client.slice(0, 10) > day ? `${day}T23:59` : `${day}${client.slice(10)}`;
+  return { until: new Date(at.getTime() + minutes * 60_000), left: Math.max(0, Math.floor(secondsLeft / 60)), expired: secondsLeft < 0 };
 }
 
 // ───────────── Giờ nhận / trả THỰC TẾ (dev chốt 2026-12-04, decisions #101) ─────────────
-// ĐỔI 2026-12-11 theo dev (sửa #102 mục 4): đồng hồ CHƯA tới ngày hệ thống (đóng ngày trước nửa đêm) ⇒ giờ thực tế = ĐỒNG HỒ THẬT, không ghép ngày hệ thống (ghép là mốc nằm ở tương lai).
-// CÙNG luật máy chủ `ReservationActualTimeRules.ActualStamp` / `ActualNow` / `ActualMinDate`. Hạn tạm giữ vẫn dùng businessStamp / businessNow.
-
-/** Đồng hồ máy khách CHƯA tới ngày hệ thống. Chưa biết ngày hệ thống ⇒ false. */
-export function clockBehind(systemDate: string | null | undefined, now: Date): boolean {
-  const day = systemDayOf(systemDate);
-  return !!day && clientStamp(now).slice(0, 10) < day;
-}
-
-/** Mốc mặc định của giờ THỰC TẾ: đồng hồ chưa tới ngày hệ thống ⇒ giờ máy khách; còn lại ⇒ businessStamp. */
-export function actualDefaultStamp(systemDate: string | null | undefined, now: Date): string {
-  return clockBehind(systemDate, now) ? clientStamp(now) : businessStamp(systemDate, now);
-}
-
-/** «Bây giờ» để chặn trên giờ THỰC TẾ: đồng hồ chưa tới ngày hệ thống ⇒ giờ máy khách; còn lại ⇒ businessNow. */
-export function actualNow(systemDate: string | null | undefined, now: Date): string {
-  return clockBehind(systemDate, now) ? clientStamp(now) : businessNow(systemDate, now);
-}
-
-/** Chặn dưới của giờ nhận thực tế: 00:00 ngày hệ thống; đồng hồ chưa tới ngày hệ thống ⇒ 00:00 ngày máy khách. Chưa biết ngày hệ thống ⇒ null. */
-export function actualMinStamp(systemDate: string | null | undefined, now: Date): string | null {
-  const day = systemDayOf(systemDate);
-  return day ? `${clockBehind(systemDate, now) ? clientStamp(now).slice(0, 10) : day}T00:00` : null;
-}
-
+// A-233 (2026-12-26): mốc giờ (mặc định, chặn dưới, chặn trên, giờ nghiệp vụ) do MÁY CHỦ trả — `time-marks.util.ts`; ở đây chỉ còn hàm thuần KHÔNG đọc đồng hồ.
 
 /** Mốc «yyyy-MM-ddTHH:mm» = phần NGÀY của `dayOf` (mốc mặc định của máy chủ) + giờ «HH:mm» người dùng chọn; thiếu / sai ⇒ null. */
 export function composeActual(dayOf: string | null | undefined, time: unknown): string | null {

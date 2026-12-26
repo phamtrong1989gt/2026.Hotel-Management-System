@@ -29,7 +29,10 @@ export const BOXES = {
   result: ['batch', 'reservation-batch-result'],
   detail: ['detail', 'reservation-detail'],
   checkout: ['check-out', 'reservation-check-out-form'],
+  checkIn: ['check-in', 'reservation-check-in-form'],
   allRooms: ['batch', 'reservation-all-rooms-form'],
+  undo: ['undo', 'reservation-undo-form'],
+  batch: ['batch', 'reservation-batch-form'],
 };
 export const html = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.html`));
 export const ts = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.ts`));

@@ -48,6 +48,13 @@ public sealed class RecordingReservationAvailability : IReservationAvailability
         return _inner.CheckDemandAsync(roomTypeId, demand, settings, businessNow, ct);
     }
 
+    /// <summary>Hàm kiểm tồn khi GIẢM phòng bán (đề bài «tồn phòng» 2026-12-26): ghi «supply-read» để test thấy cổng có gọi hàm chung, rồi chuyển cho VW-02 thật.</summary>
+    public Task<List<ReservationSupplyShortage>> CheckSupplyCutAsync(ReservationSupplyChange change, ReservationStockSettings settings, CancellationToken ct = default)
+    {
+        _journal.Add("supply-read");
+        return _inner.CheckSupplyCutAsync(change, settings, ct);
+    }
+
     public Task<ReservationRoom?> FindConflictAsync(int roomId, DateTime from, DateTime to, int excludeReservationRoomId, int bufferMinutes, CancellationToken ct = default)
         => _inner.FindConflictAsync(roomId, from, to, excludeReservationRoomId, bufferMinutes, ct);
 

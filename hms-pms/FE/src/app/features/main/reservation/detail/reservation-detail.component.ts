@@ -46,6 +46,7 @@ import { orderHasNoGuests, roomStatusCounts } from '../reservation.satellite.uti
 import { buildExport, buildToggleNoId, canToggleNoId, exportBlocked, isLastGuest } from '../reservation.form.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
 import { GUEST_OPEN_NEW, ReservationGuestFormComponent, ReservationGuestMode } from '../guest/reservation-guest-form.component';
+import { TimeMarks, receiveMarks } from '../time-marks.util';
 import { ReservationAssignFormComponent } from '../assign/reservation-assign-form.component';
 import { CHECK_IN_OPEN_GUESTS, ReservationCheckInFormComponent } from '../check-in/reservation-check-in-form.component';
 import { FolioMainComponent } from '../../folio/main/folio-main.component';
@@ -230,6 +231,10 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   movesFailed = false;
   /** Ngày hệ thống (lưới giá B1 trả; GetFormContext khi có quyền hoàn tác / lô) — mốc khoá giá và mục hoàn tác; chưa đọc ⇒ ẩn hoàn tác (fail-closed). */
   systemDate: string | null = null;
+  /** Mốc giờ máy chủ của lượt đọc đơn gần nhất (A-233) — truyền cho hộp khách. */
+  private marks: TimeMarks | null = null;
+  /** Đang đọc lại mốc trước khi mở hộp khách — chặn bấm đúp. */
+  private marksRefreshing = false;
   /** Đợt 4 (A-137): phòng-đơn chọn cho lô (≤ CF-10 — R-06-11-4), câu báo vượt trần, CF-10 đọc từ GetFormContext (chưa đọc ⇒ 100), phiên bản tab (tăng sau mỗi lần ghi). */
   batchSelected = new Set<number>();
   batchLimitHit = false;
@@ -422,6 +427,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
           this.errorMessage = outcome.message ?? '';
         } else {
           this.reservation = dto;
+          this.marks = receiveMarks(dto.timeMarks);
           this.loadState = 'ready';
           if (r.vip !== null) this.vip = this.responseAdapter.payload<ReservationVipGuestDTO[]>(r.vip as never) ?? [];
           this.applyMoney(r.money);
@@ -1738,12 +1744,44 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
    */
   guestDialog(mode: ReservationGuestMode, guest?: ReservationGuestDTO): void {
     const room = this.selected;
+    if (!room || !this.guestWriteAllowed(room) || this.editing || this.marksRefreshing) return;
+    // A-233: người khác vừa Đóng ngày (lưới đã mang ngày HT mới mà mốc của đơn còn ngày cũ) ⇒ nạp lại mốc rồi mới mở hộp.
+    if (this.marksOutdated) { this.refreshMarks(room.id, () => this.openGuestDialog(mode, guest)); return; }
+    this.openGuestDialog(mode, guest);
+  }
+
+  /** Ngày hệ thống hộp đơn đang hiện khác ngày của mốc giờ đã nạp. */
+  private get marksOutdated(): boolean {
+    const day = dayKey(this.grid?.systemDate ?? this.systemDate);
+    return !!day && day !== dayKey(this.marks?.systemDate);
+  }
+
+  /** Đọc lại đơn CHỈ để lấy mốc giờ; đọc hỏng ⇒ bỏ mốc cũ (giao diện không chặn, máy chủ quyết). Đổi phòng-đơn / khách sạn / đóng hộp trong lúc chờ ⇒ thôi. */
+  private refreshMarks(roomId: number, then: () => void): void {
+    this.marksRefreshing = true;
+    const turn = this.roleContext.currentDepartment;
+    const done = (dto: ReservationDetailDTO | null): void => {
+      this.marksRefreshing = false;
+      if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== roomId) return;
+      this.marks = receiveMarks(dto?.timeMarks);
+      then();
+    };
+    this.subscriptions.push(this.service.detail(this.data.id).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res as never).ok ? this.responseAdapter.payload<ReservationDetailDTO>(res as never) : null),
+      error: () => done(null),
+    }));
+  }
+
+  /** Mở hộp khách theo `mode` cho phòng-đơn đang chọn, truyền mốc giờ máy chủ đã nạp. */
+  private openGuestDialog(mode: ReservationGuestMode, guest?: ReservationGuestDTO): void {
+    const room = this.selected;
     if (!room || !this.guestWriteAllowed(room) || this.editing) return;
     const none = orderHasNoGuests(this.counts, this.rooms, this.guests?.guests) && ordererPrefillAllowed(this.reservation);
     const ref = this.dialog.open(ReservationGuestFormComponent, {
       data: {
         mode, room, guest, allGuests: this.guests?.guests ?? [], modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey,
-        systemDate: this.grid?.systemDate ?? this.systemDate,   // giờ vào / rời mặc định theo NGÀY HỆ THỐNG (#102 mục 5)
+        systemDate: this.grid?.systemDate ?? this.systemDate,   // badge «Ngày HT» của đầu hộp
+        marks: this.marks,   // giờ vào / rời mặc định + cận «không sau hiện tại» theo mốc MÁY CHỦ (A-233)
         prefill: mode === 'new' && none ? { fullName: this.reservation?.ordererFullName, phone: this.reservation?.ordererPhone, email: this.reservation?.ordererEmail } : null,
         onChanged: () => this.changed(),
       },

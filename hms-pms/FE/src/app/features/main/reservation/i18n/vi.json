@@ -231,7 +231,7 @@
         "actualCheckInTime": "Giờ nhận thực tế"
       },
       "actualGroup": "Giờ nhận phòng",
-      "actualTip": "Ngày {{day}} · mặc định giờ hiện tại; sửa được giờ (không sau giờ hiện tại, không trước 00:00 ngày này).",
+      "actualTip": "Ngày {{day}} · mặc định giờ hiện tại (thuê ngày đã qua nửa đêm mà chưa Đóng ngày: 23:59); sửa được giờ (không sau giờ hiện tại, không trước 00:00 ngày này).",
       "vs": {
         "normal": "Không sớm hơn giờ nhận chuẩn {{std}}"
       },
@@ -969,6 +969,8 @@
       },
       "transitionNoShow": "No-show → Booked",
       "until": "còn hạn tới {{at}} ({{n}} phút)",
+      "untilSoon": "còn hạn tới {{at}} (dưới 1 phút)",
+      "expiredAt": "hết hạn lúc {{at}}",
       "ok": {
         "UndoCheckIn": "Hoàn tác Check-in",
         "UndoCheckOut": "Hoàn tác Check-out",
@@ -1133,7 +1135,7 @@
       "copyFailed": "Không chép được — trình duyệt chặn bộ nhớ tạm",
       "actions": "Thao tác lô",
       "dayTimeHint": "Mặc định giờ chuẩn khách sạn; chỉnh nếu khách báo nhận sớm / trả muộn (Tồn tính theo giờ nhận / trả)",
-      "actualInNote": "Ngày {{day}} · mặc định giờ hiện tại, sửa được; không sau giờ hiện tại. Áp cho mọi dòng."
+      "actualInNote": "Ngày {{day}} · mặc định giờ hiện tại (thuê ngày đã qua nửa đêm mà chưa Đóng ngày: 23:59), sửa được; không sau giờ hiện tại. Áp cho mọi dòng."
     },
     "autoAssign": {
       "open": "Gợi ý xếp phòng",
@@ -1576,6 +1578,7 @@
       "discardMessage": "Thông tin bạn vừa nhập chưa được lưu và sẽ mất.",
       "discardOk": "Bỏ thông tin",
       "businessDay": "Ngày hệ thống {{day}}",
+      "clockPastNote": "Đã qua nửa đêm nhưng chưa Đóng ngày: giờ nhận mặc định là 23:59 của ngày hệ thống, sửa nếu khách đến giờ khác",
       "sysDateTip": "Ngày làm việc của khách sạn: việc làm ở đây ghi theo ngày này",
       "unassigned": "Chưa xếp",
       "nights": "{{n}} đêm",

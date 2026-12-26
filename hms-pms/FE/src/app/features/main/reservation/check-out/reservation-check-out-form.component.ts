@@ -15,6 +15,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { formatMoneyVi } from '@core/utils/money.util';
+import { TimeMarks, liveActualMax, receiveMarks } from '../time-marks.util';
 import { BandCell, bandCell, roomBandCell } from '../reservation.band.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
@@ -30,7 +31,7 @@ import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
 import { formatDateTime } from '@core/utils/date.util';
 import {
-  DIALOG_DAY, DIALOG_STAMP, actualIssue, actualNow, billTotal, checkOutEligible, checkOutKind, composeActual, durationText, timeOfStamp, vsStandard,
+  DIALOG_DAY, DIALOG_STAMP, actualIssue, billTotal, checkOutEligible, checkOutKind, composeActual, durationText, timeOfStamp, vsStandard,
 } from '../reservation.dialog.util';
 import { FolioService } from '../../folio/folio.service';
 import type { FolioBatchResultDTO, FolioRoomChargePreviewDTO } from '../../folio/folio.model';
@@ -59,6 +60,8 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   set loading(value: boolean) { this.loadGate.set(value); }
   failed = false;
   precheck: ReservationCheckOutPrecheckDTO | null = null;
+  /** Mốc giờ máy chủ của lượt đọc gần nhất (A-233). */
+  private marks: TimeMarks | null = null;
   /** Dải ngữ cảnh ở đầu hộp: Phòng (mã đơn · hình thức thuê) · Check-in lúc · Ngày trả dự kiến · Còn phải xử lý. */
   band: BandCell[] = [];
   bills: ReservationBillDTO[] = [];
@@ -161,13 +164,10 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   /** Ngày của giờ trả thực tế (dd/MM/yyyy — tooltip của ô giờ). */
   get actualDay(): string { return this.defaultActual ? formatDateTime(this.defaultActual, DIALOG_DAY) || '' : ''; }
 
-  /**
-   * «Bây giờ» để chặn giờ tương lai — theo NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4): ngày máy khách đã qua ngày hệ thống ⇒ cả ngày hệ thống hợp lệ (23:59);
-   * lấy lớn hơn với mốc mặc định của máy chủ (= ngày hệ thống + giờ máy chủ).
-   */
+  /** «Bây giờ» để chặn giờ tương lai = mốc MÁY CHỦ + thời gian đã trôi (A-233); lấy lớn hơn với giờ trả mặc định của máy chủ (không trước giờ nhận, hoặc giờ đã tính tiền). Chưa có mốc ⇒ không chặn. */
   private get nowStamp(): string | null {
-    const client = actualNow(this.precheck?.systemDate, new Date());
-    return this.defaultActual && this.defaultActual > client ? this.defaultActual : client;
+    const live = liveActualMax(this.marks);
+    return live && this.defaultActual && this.defaultActual > live ? this.defaultActual : live;
   }
 
   /** So giờ trả thực tế với giờ chuẩn trả phòng: «Muộn 2 giờ (chuẩn 12:00)»; thuê ngày nói rõ khi KHÔNG tính phụ phí (trong ân hạn · rời trước ngày trả). */
@@ -327,6 +327,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
         if (this.readStopped(turn)) return;
         const outcome = this.responseAdapter.mutation(res);
         this.precheck = outcome.ok ? this.responseAdapter.payload<ReservationCheckOutPrecheckDTO>(res) : null;
+        this.marks = receiveMarks(this.precheck?.timeMarks);
         if (!this.precheck) {
           this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('reservation.checkOut.failed') };
         } else {

@@ -50,6 +50,9 @@ public partial class ReservationService
             }
 
             dto.SystemDate = system.Date;
+            var now = AppClock.Now;   // MỘT lần đọc: số giây còn lại của hộp và phép kiểm hạn (giờ thật — CF-48)
+            if (kind == ReservationUndoRules.KindUndoCheckIn && room.StatusChangedAt is { } changedAt)
+                dto.UndoRemainingSeconds = (int)Math.Floor((changedAt.AddMinutes(dto.UndoWithinMinutes) - now).TotalSeconds);
             dto.Available = ReservationUndoRules.SameSystemDay(room.StatusDateSystem, system.Date);
             if (!dto.Available)
             {
@@ -62,7 +65,7 @@ public partial class ReservationService
             switch (kind)
             {
                 case ReservationUndoRules.KindUndoCheckIn:
-                    if (!ReservationUndoRules.WithinUndoWindow(room.StatusChangedAt, AppClock.Now, dto.UndoWithinMinutes))
+                    if (!ReservationUndoRules.WithinUndoWindow(room.StatusChangedAt, now, dto.UndoWithinMinutes))
                         (dto.BlockCode, dto.BlockMessage) = (ReservationUndoRules.CodeUndoExpired, ReservationUndoRules.MsgUndoExpired(dto.UndoWithinMinutes));
                     else if (facts is null)
                         (dto.BlockCode, dto.BlockMessage) = (ReservationUndoRules.CodeGateUnavailable, ReservationUndoRules.MsgFolioUnavailable);

@@ -355,7 +355,7 @@ test('Đọc HỎNG (Check-out / Huỷ / Hoàn tác): dải về «—», nút c
     // hai đường hỏng: lỗi mạng (còn bản đọc cũ) và máy chủ trả lời không thành công
     for (const [way, answer] of [['lỗi mạng', (h) => h.error()], ['máy chủ từ chối', (h) => h.next({})]]) {
       const name = `${c.folder} · ${way}`;
-      const one = box(c.folder, c.heads, { ...d, takeReady: () => ({ subscribe: answer }), [c.component]: { source: () => null } },
+      const one = box(c.folder, c.heads, { ...d, receiveMarks: () => null, takeReady: () => ({ subscribe: answer }), [c.component]: { source: () => null } },
         { ...view, ...c.state, precheck: c.precheck, responseAdapter: { mutation: () => ({ ok: false, message: 'x' }), payload: () => null } });
       one.buildBand(c.precheck);
       assert.notEqual(one.band[c.cell].value, '—', `${name}: trước khi hỏng ô có số`);
@@ -372,7 +372,7 @@ test('Đọc HỎNG (Check-in): nút chính KHOÁ dù còn kiểm trước cũ; 
   const d = await deps();
   let answer;
   const time = { pristine: false, value: '09:15', setValue(v) { this.value = v; } };
-  const one = box('check-in', ['loadPrecheck(', 'get locked('], { ...d, takeReady: () => ({ subscribe: (h) => answer(h) }), ReservationCheckInFormComponent: { source: () => null }, mustStop: () => false, timeOfStamp: () => '14:00' },
+  const one = box('check-in', ['loadPrecheck(', 'get locked('], { ...d, takeReady: () => ({ subscribe: (h) => answer(h) }), ReservationCheckInFormComponent: { source: () => null }, mustStop: () => false, timeOfStamp: () => '14:00', receiveMarks: () => null },
     { hotelChanged: false, loading: false, failed: false, precheck: { canCheckIn: true }, roleContext: { currentDepartment: 1 }, cdr: { markForCheck: () => undefined }, form: { get: () => time },
       responseAdapter: { mutation: () => ({ ok: true }), payload: () => ({ canCheckIn: true, defaultActualCheckInTime: 'X' }) } });
   assert.equal(one.locked, false);

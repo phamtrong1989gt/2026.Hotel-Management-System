@@ -55,7 +55,7 @@ function editHarness() {
   const x = box('edit', ['load(', 'private settle(', 'private failLoad(', 'private buildBand(', 'private valuesOf(', 'get bodyView(', 'async save(', 'async confirmHold('], {
     bandCell: real.bandCell, BAND_FORMAT: { day: (v) => `D(${v})` }, takeReady: () => ({ subscribe: (observer) => { calls.observers.push(observer); } }), ReservationEditFormComponent: { source: () => null },
     withCurrentChoice: real.withCurrentChoice, mergeReloaded: real.mergeReloaded, EDIT_FIELDS: fields, withDisabled: real.withDisabled, reloadView: real.reloadView, toStamp: real.toStamp, stampToDate: real.stampToDate,
-    buildUpdate: real.buildUpdate, buildConfirmHold: real.buildConfirmHold, mustStop: real.mustStop, clean: real.clean,
+    buildUpdate: real.buildUpdate, buildConfirmHold: real.buildConfirmHold, mustStop: real.mustStop, clean: real.clean, receiveMarks: () => null,
   }, {
     hotelChanged: false, destroyed: false, busy: false, dto: null, context: null, topNote: null, reloadable: false, reloading: false, linkedCustomerName: null, data: { id: 1, roleKey: { Edit: 'edit' }, onChanged() {} },
     roleContext: { currentDepartment: 1 }, cdr: { markForCheck() { calls.marks++; } }, service: {}, responseAdapter: adapter, form, partnerForm, controlOptions: options, reloadGate: gate, hasRole: () => true,
@@ -295,7 +295,7 @@ function guestHarness(mode = 'new', over = {}) {
   const calls = { sent: [], reveal: 0, close: [], changed: 0, snack: [], confirm: 0, used: 0, markChecks: 0, placed: [] };
   const script = [];
   const state = {
-    data: { mode, room: ROOM_IN, guest: { id: 9, checkInTime: '2026-12-01T15:10:00' }, allGuests: [{ id: 9, checkOutTime: null }], systemDate: '2026-12-02T00:00:00', roleKey: { ManageGuest: 'g' }, onChanged: () => { calls.changed++; }, ...over.data },
+    data: { mode, room: ROOM_IN, guest: { id: 9, checkInTime: '2026-12-01T15:10:00' }, allGuests: [{ id: 9, checkOutTime: null }], systemDate: '2026-12-02T00:00:00', marks: { actualMax: '2026-12-02T23:59', limit: '2026-12-02T23:59', receivedAt: 0 }, roleKey: { ManageGuest: 'g' }, onChanged: () => { calls.changed++; }, ...over.data },
     form, busy: false, hotelChanged: false, destroyed: false, step: 'form', candidates: [], outcome: null, nameMismatch: false, serverNote: null, idTypeAuto: false, nationalityOptions: [{ id: 1, code: 'VN', name: 'Việt Nam' }],
     controlOptions: { identificationType: { key: 'identificationType', disabled: true } }, roleContext: { currentDepartment: 1, accountInfo: { id: 1 } }, intent: { tag: 'intent' }, forceIntent: { tag: 'force' },
     cdr: { markForCheck() { calls.markChecks++; } }, dialog: { getDialogById: () => null }, responseAdapter: adapter, gSnack: { info: (m) => calls.snack.push(m) },
@@ -307,7 +307,7 @@ function guestHarness(mode = 'new', over = {}) {
   const x = box('guest', GUEST_MEMBERS, {
     GUEST_OPEN_NEW: /export const GUEST_OPEN_NEW = '([^']+)'/.exec(raw('guest', 'reservation-guest-form.component.ts'))[1],
     cleaned: real.cleaned, autoIdType: real.autoIdType, defaultNationalityId: real.defaultNationalityId, withDisabled: real.withDisabled, dateKey: real.dateKey, timeKey: real.timeKey,
-    guestTimeError: real.guestTimeError, isLastGuest: real.isLastGuest, toStamp: real.toStamp, actualNow: real.actualNow, mustStop: real.mustStop, outcomeKind: real.outcomeKind,
+    guestTimeError: real.guestTimeError, isLastGuest: real.isLastGuest, toStamp: real.toStamp, liveActualMax: (m) => m?.actualMax ?? null, mustStop: real.mustStop, outcomeKind: real.outcomeKind,
     dupAccepted: real.dupAccepted, fingerprintOf: real.fingerprintOf, buildAddGuest: real.buildAddGuest, buildAddNewGuest: real.buildAddNewGuest, buildRemove: real.buildRemove, buildUpdateTime: real.buildUpdateTime,
     firstInvalidField: real.firstInvalidField, GUEST_MODE_FIELDS: real.GUEST_MODE_FIELDS, guestSaveBlock: real.guestSaveBlock, newGuestLanded: real.newGuestLanded, UNSAVED_CHANGES_DIALOG_ID: 'unsaved',
     newReservationIntent: () => ({ tag: 'use' }), placeServerFieldError: (f, field, message) => { calls.placed.push([field, message]); f.get(field)?.setErrors({ server: message }); return !!f.get(field); },

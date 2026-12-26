@@ -28,6 +28,7 @@ public partial class ReservationService
             var statuses = await _bookingStatuses.GetAllAsync(x => x.Status, ct);
             var dto = new ReservationFormContextDTO
             {
+                TimeMarks = ReservationActualTimeRules.Marks(AppClock.Now, system.Date),   // [giờ-thật] đầu vào của ReservationActualTimeRules (A-233): hộp Đặt phòng / Sửa đơn / lô
                 SystemDate = system.Date, CheckInTimeStandard = hotel?.SettingCheckInTime, CheckOutTimeStandard = hotel?.SettingCheckOutTime,
                 MaxRoomsPerReservation = hotel?.MaxRoomsPerReservation ?? 100, OverbookingLimit = hotel?.OverbookingLimit, MinutesBlock = hotel?.MinutesBlock ?? 10,
                 HasRoomDayBinding = await _bindings.AnyAsync(x => x.BindingCode == HotelServiceBindingCodes.RoomDay, ct),

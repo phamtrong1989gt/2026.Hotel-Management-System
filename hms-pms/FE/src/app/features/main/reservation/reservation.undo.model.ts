@@ -5,6 +5,8 @@ export type ReservationUndoKind = 'UndoCheckIn' | 'UndoCheckOut' | 'UndoCancel';
 
 /** Dữ liệu hộp hoàn tác (chỉ đọc — máy chủ vẫn kiểm lại dưới khoá). Không họ tên / giấy tờ khách (R-06-14-18). */
 export interface ReservationUndoPrecheckDTO {
+  /** Số giây còn lại của hạn hoàn tác theo giờ máy chủ lúc trả (âm = quá hạn — A-233). */
+  undoRemainingSeconds?: number | null;
   reservationRoomId: number; reservationId: number; bookingReference: string; kind: ReservationUndoKind | string; status: number; expectedRoomId?: number | null; roomCode?: string | null;
   checkInTime: string; checkOutTime: string; actualCheckInTime?: string | null; actualCheckOutTime?: string | null; statusChangedAt?: string | null;
   undoWithinMinutes: number; systemDate?: string | null; available: boolean; blockCode?: string | null; blockMessage?: string | null; warnings: string[];

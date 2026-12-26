@@ -151,10 +151,10 @@ function previewBox({ during = () => {}, ok = true } = {}) {
   const time = control('11:00');
   const applied = [];
   const x = box('allRooms', ['get isIn(', 'get timeKey(', 'async runPreview('], {
-    allRoomsPreviewIds: u.allRoomsPreviewIds, buildPreview: batchUtil.buildPreview, composeActual: dialog.composeActual, actualDefaultStamp: dialog.actualDefaultStamp,
+    allRoomsPreviewIds: u.allRoomsPreviewIds, buildPreview: batchUtil.buildPreview, composeActual: dialog.composeActual,
     BATCH_OP: batch.BATCH_OP, firstValueFrom: (v) => Promise.resolve(v), placeServerFieldError: () => false,
   }, {
-    hotelChanged: false, turn: 0, previewSeq: 0, previewing: false, stale: true, topNote: null, context: { systemDate: '2026-12-01T00:00:00' }, cdr,
+    hotelChanged: false, turn: 0, previewSeq: 0, previewing: false, stale: true, topNote: null, context: { systemDate: '2026-12-01T00:00:00' }, marks: { actualDefault: '2026-12-01T09:00' }, cdr,
     data: { op: batch.BATCH_OP.CheckOut, reservationId: 5 }, targets: [room(2, model.RESERVATION_STATUS.Checkin)], form: { get: () => time },
     service: { batchPreview: () => { during(time); return { rows: [] }; } },
     responseAdapter: { mutation: () => ({ ok, message: 'Giờ trả lớn hơn giờ hiện tại' }), payload: (v) => v },
@@ -182,7 +182,7 @@ function loadBox({ previewResult = null, timeInvalid = false } = {}) {
   const time = control('09:30');
   const gate = [];
   const x = box('allRooms', ['get isIn(', 'get timeKey(', 'async load('], {
-    allRoomsTargets: u.allRoomsTargets, allRoomsPreviewIds: u.allRoomsPreviewIds, actualDefaultStamp: dialog.actualDefaultStamp, BATCH_OP: batch.BATCH_OP, firstValueFrom: (v) => Promise.resolve(v),
+    allRoomsTargets: u.allRoomsTargets, allRoomsPreviewIds: u.allRoomsPreviewIds, timeOfStamp: dialog.timeOfStamp, receiveMarks: () => null, checkInDefaultOf: () => null, BATCH_OP: batch.BATCH_OP, firstValueFrom: (v) => Promise.resolve(v),
   }, {
     hotelChanged: false, turn: 0, loadFailed: false, stale: false, preview: null, cdr, data: { op: batch.BATCH_OP.CheckIn }, form: { get: () => time },
     loadGate: { start: () => gate.push('start'), stop: () => gate.push('stop') },

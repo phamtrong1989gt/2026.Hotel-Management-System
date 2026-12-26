@@ -14,7 +14,8 @@ import { formatDateTime } from '@core/utils/date.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { ReservationRoomDTO } from '../reservation.model';
 import { ReservationFormContextDTO } from '../reservation.command.model';
-import { DIALOG_DAY, actualDefaultStamp, composeActual } from '../reservation.dialog.util';
+import { DIALOG_DAY, composeActual, timeOfStamp } from '../reservation.dialog.util';
+import { TimeMarks, checkInDefaultOf, checkInPastNote, receiveMarks } from '../time-marks.util';
 import { systemDayText } from '../reservation.detail.util';
 import { BATCH_OP, BATCH_REASON_MAX, BatchOp, BatchPreviewDTO, BatchPreviewPayload, BatchResultDTO } from '../reservation.batch.model';
 import { buildPreview, cleanReason, resultMatches, runPayloadOf } from '../reservation.batch.util';
@@ -48,6 +49,8 @@ const ROOMS_PAGE = 100;
 export class ReservationAllRoomsFormComponent extends ReservationBatchBase implements OnInit {
   step: 'select' | 'result' = 'select';
   context: ReservationFormContextDTO | null = null;
+  /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
+  private marks: TimeMarks | null = null;
   /** Bảng: mọi dòng · dòng đang vẽ (theo chip). */
   allRows: AllRoomsRow[] = [];
   rows: AllRoomsRow[] = [];
@@ -110,7 +113,11 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     return systemDayText(this.context?.systemDate ?? this.data.systemDate, (i) => this.translate.instant(`reservation.grid.dow.${i}`));
   }
   /** Ngày hệ thống dd/MM/yyyy hiện cạnh ô giờ thực tế chung. */
-  get actualDayText(): string { return this.context?.systemDate ? formatDateTime(actualDefaultStamp(this.context.systemDate, new Date()), DIALOG_DAY) || '' : ''; }
+  get actualDayText(): string { return this.marks ? formatDateTime(this.marks.actualDefault, DIALOG_DAY) || '' : ''; }
+  /** Có phòng thuê giờ trong lượt ⇒ giờ nhận mặc định không dùng 23:59 (giữ thời lượng — R-06-05-19 (b)). */
+  private get hourly(): boolean { return this.targets.some((r) => r.rentalType === 1); }
+  /** Câu nhắc đã qua nửa đêm chưa Đóng ngày (chỉ Check-in thuê ngày). */
+  get clockPastNote(): boolean { return this.isIn && checkInPastNote(this.marks, this.hourly); }
   /** Đang nạp lượt đầu (cổng chống nháy của lớp nền). */
   get loading(): boolean { return this.loadGate.pending; }
 
@@ -202,12 +209,13 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
       const context = await firstValueFrom(this.service.formContext());
       if (this.readStopped(turn)) return;
       this.context = this.responseAdapter.payload<ReservationFormContextDTO>(context);
+      this.marks = receiveMarks(this.context?.timeMarks);
       const rooms = await this.fetchRooms();
       if (this.readStopped(turn)) return;
       if (!rooms) { this.loadFailed = true; return; }
       this.totalRooms = rooms.length;
       this.targets = allRoomsTargets(this.data.op, rooms);
-      if (!keepTime) this.form.get(this.timeKey)!.setValue(actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(11, 16), { emitEvent: false });   // giờ chung mặc định = giờ hiện tại (decisions #101)
+      if (!keepTime) this.form.get(this.timeKey)!.setValue(timeOfStamp(this.isIn ? checkInDefaultOf(this.marks, this.hourly) : this.marks?.actualDefault), { emitEvent: false });   // giờ chung mặc định = mốc mặc định của máy chủ (decisions #101, A-233)
       await this.runPreview();
       // máy chủ từ chối GIỜ (đồng hồ máy lệch) ⇒ KHÔNG phải lỗi nạp: giữ ô giờ để người dùng thấy câu lỗi và sửa
       if (!this.preview && allRoomsPreviewIds(this.data.op, this.targets).length && !this.form.get(this.timeKey)!.invalid) this.loadFailed = true;
@@ -239,7 +247,7 @@ export class ReservationAllRoomsFormComponent extends ReservationBatchBase imple
     const seq = ++this.previewSeq;
     if (!ids.length) { this.applyPreview(null, null); return; }
     const time = this.form.get(this.timeKey)!.value;
-    const actual = composeActual(actualDefaultStamp(this.context?.systemDate ?? null, new Date()).slice(0, 10), time);
+    const actual = composeActual(this.marks?.actualDefault, time);
     const payload = buildPreview(this.data.reservationId, this.data.op, { reservationRoomIds: ids, actualCheckInTime: actual, actualCheckOutTime: actual });
     this.previewing = true;
     const turn = this.turn;

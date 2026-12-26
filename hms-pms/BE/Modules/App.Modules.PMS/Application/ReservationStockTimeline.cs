@@ -302,6 +302,62 @@ public static class ReservationStockTimeline
     }
 
     /// <summary>
+    /// Hàm làm gì (ĐỀ BÀI «tồn phòng» 2026-12-26 — F-02-05 R-02-05-10 / R-02-05-14, F-02-06 R-02-06-13, F-06-03 R-06-03-18 mục d): kiểm các lệnh làm GIẢM phòng bán (ngừng sử dụng / xoá / đổi loại phòng, khoá phòng) có làm một loại phòng
+    /// THIẾU chỗ cho các đơn đã đặt không — cùng phép tính Tồn của <see cref="Sweep"/> / <c>Shape</c> với lệnh tạo đơn (KHÔNG có phép tính tồn thứ hai). Hình TRƯỚC = Tồn hiện tại; hình SAU = bỏ các phòng ngừng / đổi loại khỏi tập phòng,
+    /// bỏ khỏi tập phòng-đơn các phòng-đơn đã xếp vào phòng đổi loại (đơn đi theo phòng sang loại khác), thêm các khoá sắp ghi. Với mỗi loại bị ảnh hưởng (loại hiện tại của phòng bị bớt / đổi loại + loại của phòng nhận khoá mới + loại ĐÃ ĐẶT của phòng-đơn đang xếp vào phòng bị bớt):
+    /// tồn(t) = tổng phòng − số khoảng khoá phủ t − số khoảng chiếm phủ t, xét tại <paramref name="businessNow"/> và mọi mốc <c>From</c> / <c>To</c> (sau <paramref name="businessNow"/>, khác <see cref="DateTime.MaxValue"/>) của khoảng khoá / khoảng chiếm ở CẢ hai hình;
+    /// mốc «thiếu» ⇔ tồnSau(t) &lt; 0 VÀ tồnSau(t) &lt; tồnTrước(t) (không trách thay đổi cho chỗ đã thiếu sẵn). Tham số: loại phòng (kể cả loại Ngừng), phòng của Tồn TRƯỚC thay đổi (đang Sử dụng, khu vực loại Hotel), mọi khoá của các phòng đó,
+    /// phòng-đơn có thể giữ chỗ, thay đổi, giờ nghiệp vụ hiện tại, giờ chuẩn + đệm. Trả về: mỗi loại thiếu một mục (theo Order rồi Name): <c>FirstShortAt</c> = mốc thiếu sớm nhất, <c>ShortBy</c> = −tồnSau lớn nhất trên các mốc thiếu; rỗng = không loại nào thiếu.
+    /// Phòng trong thay đổi mà không thuộc tập phòng của Tồn ⇒ bỏ qua (không ảnh hưởng Tồn). Tác dụng phụ: không (không đọc đồng hồ, không đọc dữ liệu).
+    /// </summary>
+    /// <param name="types">Loại phòng (kể cả loại đã Ngừng).</param>
+    /// <param name="rooms">Phòng của Tồn TRƯỚC thay đổi.</param>
+    /// <param name="blocks">Khoá của các phòng đó.</param>
+    /// <param name="held">Phòng-đơn có thể giữ chỗ (Booked / Checkin, chưa lọc kiểu thuê).</param>
+    /// <param name="change">Thay đổi làm giảm phòng bán.</param>
+    /// <param name="businessNow">Giờ nghiệp vụ hiện tại.</param>
+    /// <param name="settings">Giờ chuẩn + đệm.</param>
+    /// <returns>Các loại phòng bị thiếu.</returns>
+    public static List<ReservationSupplyShortage> SupplyCut(IEnumerable<RoomType> types, IEnumerable<Room> rooms, IEnumerable<RoomBlock> blocks, IEnumerable<ReservationRoom> held,
+        ReservationSupplyChange change, DateTime businessNow, ReservationStockSettings settings)
+    {
+        var typeList = types.ToList();
+        var roomList = rooms.ToList();
+        var blockList = blocks.ToList();
+        var heldList = held.ToList();
+        var roomById = roomList.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First());
+        var removed = change.RemovedRoomIds.Where(roomById.ContainsKey).ToHashSet();
+        var retyped = change.RetypedRoomIds.Where(roomById.ContainsKey).ToHashSet();
+        var added = change.AddedBlocks.Where(x => roomById.ContainsKey(x.RoomId)).ToList();
+        // Loại bị ảnh hưởng gồm cả loại ĐÃ ĐẶT của phòng-đơn đang xếp vào phòng bị BỚT: đơn đặt loại B xếp ở phòng loại A, bớt phòng A ⇒ đơn rơi về loại B (StockTypeOf) ⇒ chính loại B có thể thiếu.
+        var affected = removed.Concat(retyped).Select(id => roomById[id].RoomTypeId).Concat(added.Select(x => roomById[x.RoomId].RoomTypeId))
+            .Concat(heldList.Where(x => x.RoomId is { } assigned && removed.Contains(assigned)).Select(x => x.RoomTypeId)).ToHashSet();
+        if (affected.Count == 0)
+            return [];
+
+        var before = Shape(typeList, roomList, blockList, heldList, businessNow, settings);
+        var after = Shape(typeList, roomList.Where(x => !removed.Contains(x.Id) && !retyped.Contains(x.Id)), blockList.Concat(added),
+            heldList.Where(x => x.RoomId is null || !retyped.Contains(x.RoomId.Value)), businessNow, settings);   // đơn xếp vào phòng đổi loại đi theo phòng; đơn xếp vào phòng ngừng / xoá rơi về loại đã đặt (StockTypeOf)
+
+        var result = new List<ReservationSupplyShortage>();
+        foreach (var type in before.Types.Where(x => affected.Contains(x.Id)))
+        {
+            var points = before.Blocked(type.Id).Concat(before.Held(type.Id)).Concat(after.Blocked(type.Id)).Concat(after.Held(type.Id))
+                .SelectMany(x => new[] { x.From, x.To })
+                .Where(x => x > businessNow && x != DateTime.MaxValue)
+                .Append(businessNow).Distinct().Order().ToList();
+            List<DateTime> bounds = [.. points, points[^1].AddTicks(1)];   // cửa sổ i = [mốc i, mốc i + 1): không có mốc nào nằm trong cửa sổ ⇒ tồn của cửa sổ = tồn tại mốc i
+            var stockBefore = Sweep(before.Total(type.Id), before.Blocked(type.Id), before.Held(type.Id), [], bounds);
+            var stockAfter = Sweep(after.Total(type.Id), after.Blocked(type.Id), after.Held(type.Id), [], bounds);
+            var shortAt = Enumerable.Range(0, points.Count).Where(i => stockAfter[i].Available < 0 && stockAfter[i].Available < stockBefore[i].Available).ToList();
+            if (shortAt.Count > 0)
+                result.Add(new ReservationSupplyShortage(type.Id, type.Name, points[shortAt[0]], shortAt.Max(i => -stockAfter[i].Available)));
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Loại phòng mà Tồn ĐẾM một phòng-đơn (R-06-03-15, R-06-06-28): loại của PHÒNG đã xếp nếu phòng đó thuộc tập phòng của Tồn (<paramref name="roomTypeByRoomId"/> — phòng đang Sử dụng ở khu vực loại Hotel),
     /// không thì loại đã đặt. MỘT nguồn cho phép quét Tồn (<c>Shape</c>) và cho lệnh Đổi phòng (R-06-06-34 — so loại này với loại đích để biết loại đích có giữ THÊM phòng-đơn không). Hàm thuần.
     /// </summary>

@@ -34,7 +34,7 @@ import { ReservationGuestCandidateDTO, ReservationGuestCustomerOption, Reservati
 import { ReservationService } from '../reservation.service';
 import { dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { buildAddGuest, buildAddNewGuest, buildRemove, buildUpdateTime, cleaned, emailError, guestTimeError, isLastGuest, phoneError, stampToDate, toStamp } from '../reservation.form.util';
-import { actualDefaultStamp, actualNow } from '../reservation.dialog.util';
+import { TimeMarks, liveActualDefault, liveActualMax } from '../time-marks.util';
 import { dateKey, timeKey } from '../reservation.create.util';
 import { autoIdType, birthdayOutOfRange, defaultNationalityId, guestHitKey, idDocTypeOf, removeDefaultOut } from '../reservation.satellite.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
@@ -60,8 +60,10 @@ export interface ReservationGuestData {
   roleKey: any;
   moduleName?: string;
   onChanged?: () => void;
-  /** Ngày hệ thống hộp đơn đã biết (ĐỔI 2026-12-04 theo dev, decisions #102 mục 5): giờ vào / rời MẶC ĐỊNH = ngày hệ thống + giờ hiện tại, cận «không sau hiện tại» theo ngày hệ thống; trống ⇒ giờ máy khách (máy chủ kiểm lại). */
+  /** Ngày hệ thống hộp đơn đã biết — chỉ để vẽ badge «Ngày HT». */
   systemDate?: string | null;
+  /** Mốc giờ máy chủ hộp đơn đã nạp (A-233): giờ vào / rời MẶC ĐỊNH và cận «không sau hiện tại»; trống (chưa có ngày hệ thống) ⇒ không điền, không chặn — máy chủ quyết. */
+  marks?: TimeMarks | null;
 }
 
 @Component({
@@ -111,9 +113,9 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
     this.intent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-${scope}`);
     this.forceIntent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-force-${scope}`);
     const clock = toStamp(new Date())!;   // ngày THẬT — chỉ cho ngày sinh (không phải dữ liệu lưu trú)
-    const now = actualDefaultStamp(data.systemDate, new Date());   // giờ vào / rời mặc định = NGÀY HỆ THỐNG + giờ hiện tại (#102 mục 5)
+    const now = liveActualDefault(data.marks);   // giờ vào / rời mặc định = mốc MÁY CHỦ + thời gian đã trôi (#102 mục 5, A-233)
     const inStamp = data.guest ? (toStamp(data.guest.checkInTime) ?? now) : null;
-    const outStamp = data.guest?.checkOutTime ? toStamp(data.guest.checkOutTime) : data.mode === 'remove' ? removeDefaultOut(data.room.status, inStamp, now) : null;
+    const outStamp = data.guest?.checkOutTime ? toStamp(data.guest.checkOutTime) : data.mode === 'remove' && now ? removeDefaultOut(data.room.status, inStamp, now) : null;
     const dateOf = (s: string | null) => (s ? stampToDate(s.slice(0, 10) + 'T00:00') : null);
     this.form = this.fb.group({
       customerId: [null], inDate: [dateOf(inStamp)], inTime: [inStamp ? inStamp.slice(11, 16) : null], outDate: [dateOf(outStamp)], outTime: [outStamp ? outStamp.slice(11, 16) : null],
@@ -325,7 +327,7 @@ export class ReservationGuestFormComponent extends ReservationWriteBase implemen
     if (name === 'outDate') return null;
     if (name === 'outTime' && dateKey(this.form.get('outDate')?.value) && !timeKey(control.value)) return { required: true };
     if (!checkIn) return null;
-    const error = guestTimeError(this.data.room, checkIn, checkOut, actualNow(this.data.systemDate, new Date()));   // «không sau hiện tại» theo NGÀY HỆ THỐNG (#102 mục 5)
+    const error = guestTimeError(this.data.room, checkIn, checkOut, liveActualMax(this.data.marks) ?? '9999-12-31T23:59');   // «không sau hiện tại» theo mốc MÁY CHỦ (A-233); chưa có mốc ⇒ máy chủ quyết
     const onIn = error?.startsWith('in') ?? false;
     if (error && (name === 'inTime') === onIn) return { [error]: { messageKey: `reservation.guest.err.time.${error}` } };
     if (name === 'outTime' && checkOut && this.data.guest && isLastGuest(this.data.allGuests ?? [], this.data.guest.id, this.data.room.status)) return { lastGuest: { messageKey: 'reservation.guest.err.lastGuest' } };

@@ -138,7 +138,7 @@ export function guestSaveBox(forms, gm, over = {}) {
   }, {
     sendWithIntent: async () => { calls.sent++; return reply; }, newReservationIntent: () => ({}), UNSAVED_CHANGES_DIALOG_ID: 'unsaved',
     placeServerFieldError: (...args) => { calls.placed.push(args); return over.placed ?? true; },
-    businessNow: () => new Date(0), businessStamp: () => '', toStamp: (v) => v ?? null, ...over.deps,
+    toStamp: (v) => v ?? null, ...over.deps,
   });
   return { x, calls, form };
 }

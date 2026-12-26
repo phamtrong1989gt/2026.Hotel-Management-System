@@ -123,13 +123,13 @@ test('A6: NoShow trước ngày nhận ⇒ TRẠNG THÁI CHẶN (không nút ch�
 });
 
 test('A7: hạn hoàn tác Check-in tính theo thành phần giờ (không lệch múi); nút chính không danger', () => {
-  const due = u.undoDeadline('2026-11-14T09:05:00', 15, new Date(2026, 10, 14, 9, 10, 30));
-  assert.equal(due.until.getHours(), 9);
-  assert.equal(due.until.getMinutes(), 20);
-  assert.equal(due.left, 10);
-  assert.equal(u.undoDeadline('2026-11-14T09:05', 15, new Date(2026, 10, 14, 10, 0)).left, 0, 'quá hạn ⇒ 0, không âm');
-  assert.equal(u.undoDeadline(null, 15, new Date()), null);
-  assert.equal(u.undoDeadline('2026-11-14T09:05', 0, new Date()), null);
+  const due = u.undoDeadline('2026-11-14T09:05:00', 15, 570);
+  assert.deepEqual([due.until.getHours(), due.until.getMinutes(), due.left, due.expired], [9, 20, 9, false], 'còn 9 phút 30 giây ⇒ 9 (làm tròn XUỐNG)');
+  assert.deepEqual([u.undoDeadline('2026-11-14T09:05', 15, 45).left, u.undoDeadline('2026-11-14T09:05', 15, 45).expired], [0, false], 'dưới 1 phút');
+  assert.deepEqual([u.undoDeadline('2026-11-14T09:05', 15, -1).left, u.undoDeadline('2026-11-14T09:05', 15, -1).expired], [0, true], 'quá hạn ⇒ 0, không âm');
+  assert.equal(u.undoDeadline(null, 15, 100), null);
+  assert.equal(u.undoDeadline('2026-11-14T09:05', 0, 100), null);
+  assert.equal(u.undoDeadline('2026-11-14T09:05', 15, null), null, 'máy chủ không trả số giây ⇒ không hiện hạn');
   const ts = code(raw(DIR, 'undo', 'reservation-undo-form.component.ts'));
   assert.ok(!/replace\('T', ' '\)|slice\(0, 10\)\} →/.test(ts), 'không ngày ISO tự cắt (A7-2)');
 });

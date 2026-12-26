@@ -1,4 +1,6 @@
 // reservation.model.ts — DTO / lệnh của module Đặt phòng (MOD-06 đợt 1; khớp BE ReservationService, api.yaml). KHÔNG có HotelId (máy chủ suy từ vai trò, A-83).
+import type { TimeMarksDTO } from './time-marks.util';
+
 export const RESERVATION_PAGE_SIZE = 50;
 export const RESERVATION_KEYWORD_MIN = 2;
 export const RESERVATION_KEYWORD_MAX = 100;
@@ -52,6 +54,8 @@ export interface ReservationDetailDTO extends ReservationDTO {
   ordererCustomerId?: number | null; autoMoveToMain: boolean; isBreakfast: boolean; colorVisitors?: string | null; readOnly: boolean; exportLimit: number;
   /** Người đặt đã ẩn danh (BE ReservationDetailDTO.OrdererAnonymized) ⇒ dải đầu hiện «Đã ẩn danh». */
   ordererAnonymized?: boolean;
+  /** Mốc giờ máy chủ (A-233) — hộp khách mở từ hộp đơn dùng. */
+  timeMarks?: TimeMarksDTO | null;
 }
 
 export interface ReservationRoomDTO {
@@ -89,6 +93,8 @@ export interface ReservationEmptyRoomDTO { roomId: number; code: string; floorNa
 /** dev 2026-12-03 (G2): + tên loại + Tồn VW-02 (có thể âm; chỉ GetEmptyRooms). */
 export interface ReservationEmptyRoomsDTO { reservationRoomId: number; currentRoomId?: number | null; rooms: ReservationEmptyRoomDTO[]; message?: string | null; roomTypeName?: string | null; available?: number | null }
 export interface ReservationCheckInPrecheckDTO {
+  /** Mốc giờ máy chủ (A-233). */
+  timeMarks?: TimeMarksDTO | null;
   reservationRoomId: number; canCheckIn: boolean; blockCode?: string | null; blockMessage?: string | null; openGuestPanel: boolean; systemDate?: string | null; expectedRoomId?: number | null;
   warnings: string[]; guests: ReservationGuestDTO[]; consentCandidateIds: number[]; vipGuests: ReservationVipGuestDTO[];
   /** dev chốt 2026-12-04 (decisions #101): giờ nhận thực tế mặc định = giờ máy chủ lúc mở hộp; giờ chuẩn nhận phòng «HH:mm». */

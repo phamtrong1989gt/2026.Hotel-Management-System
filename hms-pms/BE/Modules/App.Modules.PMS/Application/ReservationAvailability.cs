@@ -155,20 +155,40 @@ public sealed class ReservationAvailability : IReservationAvailability
     }
 
     /// <inheritdoc />
+    /// <remarks>A2-3 (R-06-03-8, sửa 2026-12-26): khoảng lưu trú đổi về NGÀY (<see cref="ReservationStockMath.StayDays"/>) trước khi so với khoá — khoá bắt đầu đúng ngày trả không chặn.</remarks>
     public async Task<RoomBlock?> FindBlockAsync(int roomId, DateTime from, DateTime to, DateTime systemDate, CancellationToken ct = default)
     {
+        var (fromDay, toDay) = ReservationStockMath.StayDays(from, to);
         var blocks = await _blocks.GetAllAsync(x => x.RoomId == roomId, ct);
-        return blocks.OrderBy(x => x.StartDate).FirstOrDefault(x => IsEffectiveOver(x, from, to, systemDate));
+        return blocks.OrderBy(x => x.StartDate).FirstOrDefault(x => IsEffectiveOver(x, fromDay, toDay, systemDate));
     }
 
     /// <inheritdoc />
+    /// <remarks>Cùng định nghĩa ngày của <see cref="FindBlockAsync"/> (A2-3).</remarks>
     public async Task<HashSet<int>> FindBlockedRoomIdsAsync(IReadOnlyCollection<int> roomIds, DateTime from, DateTime to, DateTime systemDate, CancellationToken ct = default)
     {
         if (roomIds.Count == 0)
             return [];
+        var (fromDay, toDay) = ReservationStockMath.StayDays(from, to);
         var ids = roomIds.Distinct().ToList();
         var blocks = await _blocks.GetAllAsync(x => ids.Contains(x.RoomId), ct);
-        return blocks.Where(x => IsEffectiveOver(x, from, to, systemDate)).Select(x => x.RoomId).ToHashSet();
+        return blocks.Where(x => IsEffectiveOver(x, fromDay, toDay, systemDate)).Select(x => x.RoomId).ToHashSet();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Đọc ngày hệ thống (chưa có ⇒ NÉM <see cref="InvalidOperationException"/> — fail-closed, cổng đổi thành Chặn «Không kiểm tra được…»); nạp mọi loại phòng KỂ CẢ loại đã Ngừng và dữ liệu từ giờ nghiệp vụ hiện tại tới vô hạn
+    /// (cận trên <see cref="DateTime.MaxValue"/> — cột <c>datetime2(7)</c> chứa được, SQLite của test chạy được), rồi gọi hàm thuần <see cref="ReservationStockTimeline.SupplyCut"/>. Chỉ đọc.
+    /// </remarks>
+    public async Task<List<ReservationSupplyShortage>> CheckSupplyCutAsync(ReservationSupplyChange change, ReservationStockSettings settings, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var systemDate = (await _timeSystem.GetAsync(ct))?.Date
+            ?? throw new InvalidOperationException("Khách sạn chưa có ngày hệ thống — không kiểm tra được tồn phòng (GATE-08).");
+        var now = BusinessNow(systemDate);
+        var types = await _roomTypes.GetAllAsync(x => true, ct);   // KỂ CẢ loại đã Ngừng (đơn cũ vẫn giữ chỗ — A-146 mục 7)
+        var (rooms, blocks, held, _) = await WindowDataAsync(now, DateTime.MaxValue, settings.Buffer, ct);
+        return ReservationStockTimeline.SupplyCut(types, rooms, blocks, held, change, now, settings);
     }
 
     private static bool IsEffectiveOver(RoomBlock block, DateTime from, DateTime to, DateTime systemDate) => ReservationStockMath.BlockEffectiveOver(block, from, to, systemDate);

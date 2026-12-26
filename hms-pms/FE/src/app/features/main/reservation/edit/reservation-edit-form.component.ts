@@ -20,7 +20,7 @@ import { ReservationFormContextDTO, ReservationSaveResultDTO } from '../reservat
 import { RESERVATION_NOTE_MAX } from '../reservation.edit.model';
 import { buildConfirmHold, buildUpdate, canConfirmHold, clean, mergeReloaded } from '../reservation.edit.util';
 import { stampToDate, toStamp } from '../reservation.form.util';
-import { businessNow } from '../reservation.dialog.util';
+import { TimeMarks, liveBusinessNow, receiveMarks } from '../time-marks.util';
 import { CreateCustomerOption, customerFill, customerKey } from '../reservation.create.util';
 import { contactCleared, contactFieldError, legacyColorText, phoneOnly } from '../reservation.satellite.util';
 import { ReservationService } from '../reservation.service';
@@ -58,6 +58,8 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
   readonly reloadGate = new LoadGate(() => this.cdr.markForCheck());
   dto: ReservationDetailDTO | null = null;
   context: ReservationFormContextDTO | null = null;
+  /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
+  private marks: TimeMarks | null = null;
   /** Nguồn ô Hình thức thanh toán / Nguồn đặt phòng: danh sách đang Sử dụng + (nếu đã Ngừng) mục HIỆN TẠI của đơn «(Ngừng)» bị khoá — ô không trống (review R4 A-146). */
   paymentChoices: ReservationChoice[] = [];
   bookingStatusChoices: ReservationChoice[] = [];
@@ -213,6 +215,7 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
         } else {
           const first = this.dto === null;
           this.context = context;
+          this.marks = receiveMarks(context.timeMarks);
           this.dto = dto;
           const stopped = this.translate.instant('reservation.stoppedSuffix');
           this.paymentChoices = withCurrentChoice(this.context.payments, dto.paymentId, dto.paymentName, stopped);
@@ -294,7 +297,7 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
     const dto = this.dto;
     const until = toStamp(control.value);
     if (!dto?.isHold || !until || until === toStamp(dto.holdUntil)) return null;
-    return until < businessNow(this.context?.systemDate, new Date()) ? { holdPast: { messageKey: 'reservation.edit.err.holdPast' } } : null;
+    return until < (liveBusinessNow(this.marks) ?? '') ? { holdPast: { messageKey: 'reservation.edit.err.holdPast' } } : null;
   }
 
   /** Đổi hoặc xoá mã đặt phòng trực tuyến đang có ⇒ hỏi «Tiếp tục?» trước khi lưu (M6, R-06-04-25). */

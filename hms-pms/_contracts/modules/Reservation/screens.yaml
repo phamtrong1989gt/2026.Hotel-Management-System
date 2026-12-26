@@ -220,6 +220,7 @@ screens:
     uses: [GetCheckInPrecheck, CheckIn]
     # v3-Đ2 (2026-12-09): dải «Phòng · Lưu trú»; thứ tự khối = ghi chú VIP › cảnh báo › thẻ «Giờ nhận phòng» (ô giờ + chú thích tĩnh) › thẻ bảng khách (tick từng khách) › câu hệ quả ngắn.
     # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ nhận thực tế» (ct-field time, ngày = ngày thao tác) mặc định giờ máy chủ, sửa được (không sau hiện tại, không trước ngày hệ thống), so giờ chuẩn nhận; bấm Check-in ⇒ hộp xác nhận tóm tắt rồi mới ghi (CheckInCommand.ActualCheckInTime).
+    # A-233 (2026-12-26): mặc định và cận của ô lấy từ TimeMarks của máy chủ (không đọc đồng hồ máy trạm); thuê NGÀY đã qua ngày hệ thống ⇒ mặc định 23:59 và hiện câu nhắc «Đã qua nửa đêm nhưng chưa Đóng ngày…» (reservation.dlg.clockPastNote); thuê giờ giữ giờ hiện tại.
     # THÊM 2026-12-13 theo dev (R-06-05-31): đến sớm quá ân hạn, phòng thuê ngày, có quyền Folio/PostRoomCharge ⇒ một dòng báo trước; Check-in xong đọc Folio/RoomChargePreview (EAL_IN), có số tiền ⇒ mở ReservationEarlyFeeDialog.
 
   # ─── Hỏi thu phụ phí đến sớm NGAY sau Check-in (R-06-05-31) — hộp nhỏ; số tiền do Folio tính, ghi qua Folio/PostRoomCharge; KHÔNG có action riêng của Đặt phòng. ───
@@ -484,6 +485,7 @@ screens:
     # bảng bill) + vướng / cảnh báo; phải: thẻ «Rời phòng» (giờ trả thực tế, công tắc, lý do).
     # ĐỔI 2026-12-04 theo dev (decisions #102 mục 4): ngày của ô = NGÀY HỆ THỐNG (hiện ở tiêu đề khối «Ngày hệ thống dd/MM/yyyy»), mặc định ngày hệ thống + giờ hiện tại; cùng cho hộp Check-in và lô (chú thích ô nêu ngày hệ thống).
     # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ trả thực tế» (ct-field time) mặc định giờ máy chủ, sửa TUỲ Ý trong giới hạn (không cần EditActualCheckOut / lý do), so giờ chuẩn trả; xác nhận tóm tắt trước khi ghi; khoá khi đã có tiền giờ / phụ phí về muộn (R-06-07-6; ĐỔI 2026-12-13: phụ phí đến sớm không khoá).
+    # A-233 (2026-12-26): mốc của máy chủ; mặc định GIỮ «ngày hệ thống + giờ hiện tại» (không trước giờ nhận thực tế), không 23:59.
     # THÊM 2026-12-13 theo dev (R-06-07-48): khối «Phụ phí về muộn» dưới ô giờ (Folio/RoomChargePreview EAL_OUT, nút «Ghi vào bill» = Folio/PostRoomCharge, trang 1) — chỉ phòng thuê ngày, ngày trả = ngày hệ thống, có quyền; khối đang hiện thì «Cần lưu ý» bỏ dòng cảnh báo về muộn.
 
   # ─── F-06-08 M1: Hộp Huỷ / NoShow MỘT phòng-đơn (bill còn số dư, ô Phí huỷ + nút Ghi phí huỷ, lý do) — hộp tự dựng (UI-06-08-1, ghi nợ) ───
@@ -523,6 +525,7 @@ screens:
     uses: [BatchPreview, BatchRun, BatchRetry, BatchResume, GetBatch, GetAvailability]
     # v3-Đ2 (2026-12-09): đầu hộp = dải bước + dòng đếm; bước tham số: thẻ tham số TRƯỚC, bảng phòng-đơn đã chọn (nhãn trạng thái màu) SAU. Nút Chạy: lô Huỷ đỏ · lô Không đến accent · còn lại primary.
     # ĐỔI 2026-12-04 theo dev (decisions #101): Check-in lô có «Giờ nhận thực tế chung» (ActualCheckInTime); Check-out lô ô giờ mặc định giờ hiện tại.
+    # A-233 (2026-12-26): giờ chung mặc định: Check-in = timeMarks.checkInDefault (lô thuê ngày, kèm câu nhắc khi clockPast) / actualDefault (lô có phòng thuê giờ); Check-out = actualDefault.
 
   # ─── «Check-in toàn đơn» / «Check-out toàn đơn» (dev CHỐT 2026-12-11, ui-design v3.12, decisions #140..#142): MỘT bảng mọi phòng-đơn được xét (Check-in: Booked · Check-out: In-house + Booked).
   # Chip «Tất cả · … được · từng nhóm lý do» (kèm số) → bảng «tick · Phòng · Kết quả / lý do · Xử lý»: phòng làm được tick sẵn; phòng chưa được khoá ô tick, ghi nhóm lý do (theo mã chặn của BatchPreview) + câu máy chủ + nút gỡ

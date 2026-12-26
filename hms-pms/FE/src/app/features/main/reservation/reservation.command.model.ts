@@ -1,7 +1,11 @@
 // reservation.command.model.ts — lệnh ghi + DTO của form TẠO ĐƠN (F-06-02) và KHÁCH TRONG PHÒNG (F-06-09) + xuất (F-06-01 M4). Khớp Command / DTO ở BE (kiểm bằng reservation-wiring.test.mjs, lessons #13).
 
+import type { TimeMarksDTO } from './time-marks.util';
+
 export interface ReservationOptionDTO { id: number; code: string; name: string }
 export interface ReservationFormContextDTO {
+  /** Mốc giờ máy chủ (A-233). */
+  timeMarks?: TimeMarksDTO | null;
   systemDate?: string | null; checkInTimeStandard?: string | null; checkOutTimeStandard?: string | null; maxRoomsPerReservation: number; overbookingLimit?: number | null; minutesBlock: number;
   hasRoomDayBinding: boolean; hasRoomHourBinding: boolean; payments: ReservationOptionDTO[]; bookingStatuses: ReservationOptionDTO[];
   /** Đối tác mặc định «Khách lẻ» (đang Sử dụng, nhóm đang Sử dụng) — form điền sẵn nhóm + đối tác; null nếu không có (dev chốt 2026-12-03). */

@@ -3,6 +3,8 @@
 // mọi trường LUÔN có mặt trong thân lệnh (bool / enum không bỏ trường). KHÔNG hotelId (máy chủ suy từ vai trò, A-83).
 
 /** Lý do (D85): cắt khoảng trắng, ≤ 500 ký tự (ReservationEditRules.ReasonMaxLength). */
+import type { TimeMarksDTO } from './time-marks.util';
+
 export const RESERVATION_REASON_MAX = 500;
 /** Ghi chú phòng-đơn ≤ 1000 ký tự (OQ-M06-018, A-113 mục 3). */
 export const RESERVATION_ROOM_NOTE_MAX = 1000;
@@ -20,6 +22,8 @@ export interface ReservationBillDTO { folioReservationRoomId?: number | null; fo
 
 /** Dữ liệu hộp Check-out (GetCheckOutPrecheck — chỉ đọc). */
 export interface ReservationCheckOutPrecheckDTO {
+  /** Mốc giờ máy chủ (A-233). */
+  timeMarks?: TimeMarksDTO | null;
   reservationRoomId: number; reservationId: number; bookingReference: string; expectedRoomId?: number | null; roomCode?: string | null; rentalType: number;
   systemDate?: string | null; checkInTime: string; checkOutTime: string; defaultCheckOutTime: string; actualTimeLocked: boolean; isEarlyDeparture: boolean;
   earlyCheckOutDate?: string | null; earlyCutNights: number; canSameDayCheckout: boolean; bills: ReservationBillDTO[]; blocks: string[]; warnings: string[];

@@ -142,7 +142,7 @@ public partial class ReservationBatchService
                 return Map(await _single.EditRoom(new EditReservationRoomCommand
                 {
                     ReservationRoomId = rrId, ExpectedStatus = rr!.Status, ExpectedUpdatedDate = rr.UpdatedDate, ExpectedDate = expectedDate,
-                    CheckInTime = rr.CheckInTime, CheckOutTime = newDate + rr.CheckOutTime.TimeOfDay, RoomId = rr.RoomId, Adults = rr.Adults, Childrens = rr.Childrens, Babies = rr.Babies,
+                    CheckInTime = rr.CheckInTime, CheckOutTime = ReservationEditRules.WithDate(rr.CheckOutTime, newDate), RoomId = rr.RoomId, Adults = rr.Adults, Childrens = rr.Childrens, Babies = rr.Babies,
                     IsBreakfast = rr.IsBreakfast, Note = rr.Note, ShortenStayReason = parameters.Reason, RequestId = requestId,
                 }, permissions.Has("ShortenStay"), ct));
             }

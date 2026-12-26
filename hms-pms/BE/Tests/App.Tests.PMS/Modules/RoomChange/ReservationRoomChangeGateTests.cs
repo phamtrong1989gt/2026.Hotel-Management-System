@@ -14,6 +14,7 @@ using PTCore.Application;
 using PTCore.Application.Mapping;
 using PTCore.Modules.Identity.Application;
 using PTCore.Modules.Identity.Persistence;
+using Dom = App.Modules.PMS.Domain;
 using Rig = App.Tests.PMS.Modules.Reservation.ReservationRig;
 
 namespace App.Tests.PMS.Modules.RoomChange;
@@ -41,7 +42,10 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
             new ReservationRoomRepository(request.Db, _cache, request.Hotel),
             new ReservationRepository(request.Db, _cache, request.Hotel),
             new RoomRepository(request.Db, _cache, request.Hotel),
-            new TimeSystemRepository(request.Db, _cache, request.Hotel));
+            new TimeSystemRepository(request.Db, _cache, request.Hotel),
+            request.Availability,
+            new HotelRepository(request.Db, _cache),
+            request.Hotel);
 
     private ReservationRoomChangeGate Gate(int departmentId = Rig.Dept1) => GateOf(_rig.Request(departmentId));
 
@@ -274,6 +278,264 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         var act = async () => await Gate(Rig.Dept2).CheckBlockAsync([_rig.OtherRoom], D, D.AddDays(1));
 
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    // ───────────────────────── Tồn THEO LOẠI PHÒNG (đề bài «tồn phòng» 2026-12-26; R-02-05-10, R-02-06-13, R-06-03-18 mục d) ─────────────────────────
+
+    private static string SupplyLine(string typeName, int by, DateTime from) => $"Loại phòng {typeName} không còn đủ phòng cho các đơn đã đặt: thiếu {by} phòng từ ngày {Day(from)}";
+
+    private static string SupplyNote(string typeName, int by, DateTime from) => $"Sau khi khoá, loại phòng {typeName} thiếu {by} phòng từ ngày {Day(from)} cho các đơn đã đặt";
+
+    /// <summary>Hai đơn Booked CHƯA xếp phòng, đêm 23/11 (D+2) ⇒ loại 1 (2 phòng 101 / 102) kín hoàn toàn đêm đó.</summary>
+    private void SeedTwoUnassigned()
+    {
+        _rig.SeedBooking("BK-U1", null, checkIn: D.AddDays(2).AddHours(14), days: 1);
+        _rig.SeedBooking("BK-U2", null, checkIn: D.AddDays(2).AddHours(14), days: 1);
+    }
+
+    /// <summary>Gieo loại phòng thứ hai + một phòng 301 của khách sạn 1 (khu vực / tầng của loại 1).</summary>
+    private int SeedOtherTypeRoom()
+    {
+        var type2 = _rig.Base.SeedRoomType(1, "LP2", "Loai 2");
+        return _rig.Base.SeedRoom(1, _rig.Zone, _rig.Floor, type2, "301");
+    }
+
+    [Theory]
+    [InlineData(ERoomChangeKind.Deactivate)]
+    [InlineData(ERoomChangeKind.ChangeRoomType)]
+    public async Task CheckAsync_TonLoaiThieu_MoiPhongCuaLoaiTrongTapBiChan_DungCau_PhongLoaiKhacKhongDinh(ERoomChangeKind kind)
+    {
+        SeedTwoUnassigned();
+        var other = SeedOtherTypeRoom();
+
+        var result = await Gate().CheckAsync([_rig.Room101, _rig.Room102, other], kind);
+
+        foreach (var room in new[] { _rig.Room101, _rig.Room102 })
+            (result.For(room).Verdict, result.For(room).Message).Should().Be((ERoomGateVerdict.Blocked, SupplyLine("Loai 1", 2, D.AddDays(2).AddHours(14))), "MỌI phòng của loại thiếu trong tập đều bị chặn, kèm số thiếu + ngày thiếu đầu tiên");
+        result.For(other).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng của loại khác không dính");
+    }
+
+    [Fact]
+    public async Task CheckAsync_TonConDu_CanhBaoCuGiuNguyen()
+    {
+        _rig.SeedBooking("BK-W", _rig.Room101, checkIn: D.AddDays(2).AddHours(14), days: 1);   // MỘT đơn xếp vào 101: bớt 101 thì đơn rơi về loại 1, còn 102 ⇒ đủ
+
+        var item = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101);
+
+        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Warning, $"Phòng 101 có đơn BK-W từ {Day(D.AddDays(2))} đến {Day(D.AddDays(3))} trùng khoảng xét"), "không thiếu tồn ⇒ cảnh báo từng phòng như trước");
+    }
+
+    [Fact]
+    public async Task CheckAsync_NgungSuDungChanThayCanhBao_DoiLoaiThiDonDiTheoPhong_VanChiCanhBao()
+    {
+        _rig.SeedBooking("BK-A", _rig.Room101, checkIn: D.AddDays(2).AddHours(14), days: 1);
+        _rig.SeedBooking("BK-B", _rig.Room102, checkIn: D.AddDays(2).AddHours(14), days: 1);
+
+        var stop = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101);
+        var retype = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.ChangeRoomType)).For(_rig.Room101);
+
+        (stop.Verdict, stop.Message).Should().Be((ERoomGateVerdict.Blocked, SupplyLine("Loai 1", 1, D.AddDays(2).AddHours(14))), "ngừng 101 ⇒ đơn BK-A rơi về loại 1: 2 đơn / 1 phòng ⇒ chặn, thay cả dòng Cảnh báo");
+        retype.Verdict.Should().Be(ERoomGateVerdict.Warning, "đổi loại 101 ⇒ đơn BK-A đi theo phòng sang loại khác ⇒ loại 1 vẫn đủ (1 đơn / 1 phòng)");
+        retype.Message.Should().Contain("BK-A");
+    }
+
+    [Fact]
+    public async Task CheckAsync_NgungPhongLoaiKhac_DangCoDonDatLoaiThieu_BiChanTheoLoaiDaDat_DoiLoaiThiChiCanhBao()
+    {
+        SeedTwoUnassigned();                                                                         // loại 1 (101 / 102) kín đêm 23/11
+        var other = SeedOtherTypeRoom();                                                             // phòng 301 loại 2
+        _rig.SeedBooking("BK-UP", other, checkIn: D.AddDays(2).AddHours(14), days: 1);               // đơn ĐẶT loại 1 nhưng xếp ở 301 (loại 2) ⇒ đang tính vào loại 2
+
+        var stop = (await Gate().CheckAsync([other], ERoomChangeKind.Deactivate)).For(other);
+        var retype = (await Gate().CheckAsync([other], ERoomChangeKind.ChangeRoomType)).For(other);
+
+        (stop.Verdict, stop.Message).Should().Be((ERoomGateVerdict.Blocked, SupplyLine("Loai 1", 1, D.AddDays(2).AddHours(14))),
+            "ngừng 301 ⇒ đơn BK-UP rơi về loại ĐÃ ĐẶT (loại 1): 3 đơn / 2 phòng ⇒ chặn phòng 301 dù nó thuộc loại 2");
+        retype.Verdict.Should().Be(ERoomGateVerdict.Warning, "đổi loại 301 ⇒ đơn đi theo phòng, loại 1 không nhận thêm đơn ⇒ chỉ còn cảnh báo «phòng có đơn»");
+    }
+
+    [Fact]
+    public async Task CheckAsync_PhongDangCheckinKhongVaoTapTinh_KhongTinhDonPhongDoNhuMotPhongDuocBot()
+    {
+        SeedCheckin("BK-IN", _rig.Room101, D.AddDays(-1).AddHours(14), days: 3);                       // 101 đang có khách tới 23/11 12:00
+        _rig.SeedBooking("BK-LATER", null, checkIn: D.AddDays(3).AddHours(14), days: 1);                // một đơn chưa xếp từ 24/11
+
+        var result = await Gate().CheckAsync([_rig.Room101, _rig.Room102], ERoomChangeKind.Deactivate);
+
+        result.For(_rig.Room101).Message.Should().Be("Phòng 101 đang có khách (đơn BK-IN)", "luật từng phòng đứng trước: Checkin ⇒ Chặn bằng câu cũ");
+        result.For(_rig.Room102).Verdict.Should().Be(ERoomGateVerdict.Valid, "101 không bị bớt (đang có khách) nên vẫn là phòng bán của loại 1: bớt riêng 102 thì 1 đơn / 1 phòng ⇒ đủ. Nếu 101 bị tính như bị bớt thì loại 1 hết phòng ⇒ 102 bị chặn oan");
+    }
+
+    [Fact]
+    public async Task CheckAsync_PhongDaNgung_KhongThuocTapBan_KhongBiChanOanKhiPhongKhacLamThieu()
+    {
+        SeedTwoUnassigned();
+        _rig.Base.Execute($"UPDATE \"Room\" SET Status = 0 WHERE Id = {_rig.Room102}");   // 102 đã Ngừng sử dụng
+
+        var result = await Gate().CheckAsync([_rig.Room101, _rig.Room102], ERoomChangeKind.ChangeRoomType);
+
+        result.For(_rig.Room101).Verdict.Should().Be(ERoomGateVerdict.Blocked, "bớt 101 khỏi tập bán (chỉ còn mình nó) thì thiếu 2");
+        result.For(_rig.Room102).Verdict.Should().Be(ERoomGateVerdict.Valid, "102 đã Ngừng sử dụng, không nằm trong tập bán ⇒ đổi loại nó không làm giảm phòng bán, không bị chặn lây");
+    }
+
+    [Fact]
+    public async Task CheckBlockAsync_TonLoaiThieu_CanhBaoKemGhiChuDungCau_KhoaNgoaiKhoangCoNhuCauKhongCanhBao()
+    {
+        SeedTwoUnassigned();
+        var gate = Gate();
+
+        var item = (await gate.CheckBlockAsync([_rig.Room101], D.AddDays(2), D.AddDays(2))).For(_rig.Room101);
+        var far = (await gate.CheckBlockAsync([_rig.Room101], D.AddDays(20), D.AddDays(21))).For(_rig.Room101);
+
+        item.Verdict.Should().Be(ERoomGateVerdict.Warning, "khoá VẪN ghi được (phòng hỏng thật vẫn phải khoá) — chỉ cảnh báo");
+        item.Notes.Should().Equal([SupplyNote("Loai 1", 1, D.AddDays(2).AddHours(14))]);
+        item.Orders.Should().BeNull("ghi chú thiếu tồn không gắn đơn nào");
+        far.Verdict.Should().Be(ERoomGateVerdict.Valid, "khoá rơi vào những đêm không có nhu cầu");
+    }
+
+    [Fact]
+    public async Task CheckBlockAsync_CanhBaoDonTrungVaGhiChuTon_CungMotMuc_MoiPhongCuaLoaiDeuCoGhiChu()
+    {
+        _rig.SeedBooking("BK-W", _rig.Room101, checkIn: D.AddDays(2).AddHours(14), days: 1);   // đơn đã xếp vào 101
+        _rig.SeedBooking("BK-U", null, checkIn: D.AddDays(2).AddHours(14), days: 1);            // đơn chưa xếp: 2 đơn / 2 phòng
+
+        var result = await Gate().CheckBlockAsync([_rig.Room101, _rig.Room102], D.AddDays(2), D.AddDays(2));
+
+        var first = result.For(_rig.Room101);
+        first.Verdict.Should().Be(ERoomGateVerdict.Warning);
+        first.Orders.Should().ContainSingle().Which.ReservationCode.Should().Be("BK-W", "cảnh báo từng đơn giữ nguyên");
+        first.Notes.Should().Equal([SupplyNote("Loai 1", 2, D.AddDays(2).AddHours(14))], "khoá cả hai phòng ⇒ loại 1 thiếu 2; ghi chú cùng một mục với dòng đơn");
+        var second = result.For(_rig.Room102);
+        second.Verdict.Should().Be(ERoomGateVerdict.Warning);
+        second.Notes.Should().Equal(first.Notes!, "mọi phòng của loại trong tập cùng được ghi chú");
+        second.Orders.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task CheckBlockAsync_PhongDangCheckinBiChan_KhongGhiChuTon()
+    {
+        SeedCheckin("BK-IN", _rig.Room101, D.AddDays(-1).AddHours(14), days: 3);
+        SeedTwoUnassigned();
+
+        var item = (await Gate().CheckBlockAsync([_rig.Room101], D.AddDays(1), D.AddDays(5))).For(_rig.Room101);
+
+        (item.Verdict, item.Message, item.Notes).Should().Be((ERoomGateVerdict.Blocked, "Phòng 101 đang có khách (đơn BK-IN)", (IReadOnlyList<string>?)null), "phòng bị Chặn theo luật từng phòng không vào tập tính tồn");
+    }
+
+    // ───────────────────────── Cách cổng dựng thay đổi cho hàm kiểm tồn (VW-02 giả có kịch bản) ─────────────────────────
+
+    private (ReservationRoomChangeGate Gate, List<ReservationSupplyChange> Changes) GateWithScriptedSupply(Func<ReservationSupplyChange, List<ReservationSupplyShortage>> script)
+    {
+        var request = _rig.Request(Rig.Dept1);
+        var changes = new List<ReservationSupplyChange>();
+        var availability = new Mock<IReservationAvailability>(MockBehavior.Strict);
+        availability.Setup(x => x.CheckSupplyCutAsync(It.IsAny<ReservationSupplyChange>(), It.IsAny<ReservationStockSettings>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ReservationSupplyChange change, ReservationStockSettings _, CancellationToken _) =>
+            {
+                changes.Add(change);
+                return script(change);
+            });
+        var gate = new ReservationRoomChangeGate(
+            new ReservationRoomRepository(request.Db, _cache, request.Hotel), new ReservationRepository(request.Db, _cache, request.Hotel), new RoomRepository(request.Db, _cache, request.Hotel),
+            new TimeSystemRepository(request.Db, _cache, request.Hotel), availability.Object, new HotelRepository(request.Db, _cache), request.Hotel);
+        return (gate, changes);
+    }
+
+    [Fact]
+    public async Task CheckAsync_DungThayDoiChoHamTon_NgungSuDungLaRemoved_DoiLoaiLaRetyped_BoPhongDangCheckin()
+    {
+        SeedCheckin("BK-IN", _rig.Room101, D.AddDays(-1).AddHours(14), days: 3);
+        var other = SeedOtherTypeRoom();
+        var (gate, changes) = GateWithScriptedSupply(_ => []);
+
+        await gate.CheckAsync([_rig.Room101, _rig.Room102, other], ERoomChangeKind.Deactivate);
+        await gate.CheckAsync([_rig.Room101, _rig.Room102, other], ERoomChangeKind.ChangeRoomType);
+
+        changes.Should().HaveCount(2);
+        changes[0].RemovedRoomIds.Order().Should().Equal(new[] { _rig.Room102, other }.Order());
+        changes[0].RetypedRoomIds.Should().BeEmpty("Ngừng sử dụng ⇒ chỉ RemovedRoomIds");
+        changes[0].AddedBlocks.Should().BeEmpty();
+        changes[1].RetypedRoomIds.Order().Should().Equal(new[] { _rig.Room102, other }.Order());
+        changes[1].RemovedRoomIds.Should().BeEmpty("Đổi loại ⇒ chỉ RetypedRoomIds; phòng đang Checkin (101) không vào tập");
+    }
+
+    [Fact]
+    public async Task CheckBlockAsync_DungThayDoiChoHamTon_MoiPhongMotKhoaGia_CungKhoangNgayVaKhongDong()
+    {
+        var (gate, changes) = GateWithScriptedSupply(_ => []);
+
+        await gate.CheckBlockAsync([_rig.Room101, _rig.Room102], D.AddDays(2).AddHours(9), D.AddDays(4));
+        await gate.CheckBlockAsync([_rig.Room101], D.AddDays(2), null);
+
+        changes.Should().HaveCount(2);
+        changes[0].AddedBlocks.Select(b => (b.RoomId, b.StartDate, b.PlannedEndDate, b.ActualEndDate)).Should().BeEquivalentTo(
+            [(_rig.Room101, D.AddDays(2).AddHours(9), (DateTime?)D.AddDays(4), (DateTime?)null), (_rig.Room102, D.AddDays(2).AddHours(9), (DateTime?)D.AddDays(4), (DateTime?)null)], "mỗi phòng một khoá giả chưa đóng");
+        changes[0].RemovedRoomIds.Should().BeEmpty();
+        changes[0].RetypedRoomIds.Should().BeEmpty();
+        changes[1].AddedBlocks.Single().PlannedEndDate.Should().BeNull("OutOfService không biết ngày cuối ⇒ khoá mở");
+    }
+
+    [Fact]
+    public async Task CheckAsync_HamTonTraLoaiThieu_ChiPhongCuaLoaiDoVaChuaBiChanBiChan_DungNgayVaSoThieu()
+    {
+        SeedCheckin("BK-IN", _rig.Room101, D.AddDays(-1).AddHours(14), days: 3);
+        var other = SeedOtherTypeRoom();
+        var (gate, _) = GateWithScriptedSupply(_ => [new ReservationSupplyShortage(_rig.Type, "Loai 1", new DateTime(2026, 12, 7, 14, 0, 0), 3)]);
+
+        var result = await gate.CheckAsync([_rig.Room101, _rig.Room102, other], ERoomChangeKind.Deactivate);
+
+        result.For(_rig.Room101).Message.Should().Be("Phòng 101 đang có khách (đơn BK-IN)", "phòng đã Chặn theo luật từng phòng giữ nguyên câu cũ");
+        result.For(_rig.Room102).Message.Should().Be("Loại phòng Loai 1 không còn đủ phòng cho các đơn đã đặt: thiếu 3 phòng từ ngày 07/12/2026", "câu đúng nguyên văn, ngày dd/MM/yyyy");
+        result.For(other).Verdict.Should().Be(ERoomGateVerdict.Valid);
+    }
+
+    [Fact]
+    public async Task CheckAsync_HamTonNemLoi_LoiNoiLen_DeDichVuCoiMoiPhongLaChan()
+    {
+        var (gate, _) = GateWithScriptedSupply(_ => throw new InvalidOperationException("tồn hỏng"));
+
+        var act = async () => await gate.CheckAsync([_rig.Room102], ERoomChangeKind.Deactivate);
+        var actBlock = async () => await gate.CheckBlockAsync([_rig.Room102], D.AddDays(2), D.AddDays(3));
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("tồn hỏng");
+        await actBlock.Should().ThrowAsync<InvalidOperationException>().WithMessage("tồn hỏng");
+    }
+
+    [Fact]
+    public async Task CheckAsync_KhongCoPhongNaoCanTinhTon_KhongGoiHamTon()
+    {
+        SeedCheckin("BK-IN", _rig.Room101, D.AddDays(-1).AddHours(14), days: 3);
+        var (gate, changes) = GateWithScriptedSupply(_ => throw new InvalidOperationException("không được gọi"));
+
+        var result = await gate.CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate);
+
+        result.For(_rig.Room101).Verdict.Should().Be(ERoomGateVerdict.Blocked);
+        changes.Should().BeEmpty("mọi phòng đã Chặn theo luật từng phòng ⇒ không còn gì để kiểm tồn");
+    }
+
+
+    // ───────────────────────── Cấu hình khách sạn của phép quét Tồn (CF-17 đệm dọn, CF-07 giờ chuẩn) ─────────────────────────
+
+    [Fact]
+    public async Task CheckAsync_DemDonPhongCuaKhachSan_HaiDonNoiTiepNhauChongLenNhauNhoDem_ThieuTuLucDon2NhanPhong()
+    {
+        _rig.Base.Execute("UPDATE \"Hotel\" SET CleaningBufferMinutes = 180 WHERE Id = 1");   // CF-17: đệm dọn 3 giờ
+        _rig.SeedBooking("BK-E1", null, checkIn: D.AddDays(2).AddHours(14), days: 1);   // nhận 23/11, trả 24/11 12:00 ⇒ giữ phòng tới 12:00 + 3 giờ = 15:00 ngày 24/11
+        _rig.SeedBooking("BK-E2", null, checkIn: D.AddDays(3).AddHours(14), days: 1);   // nhận 14:00 ngày 24/11, trả 25/11
+
+        var item = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101);
+
+        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Blocked, SupplyLine("Loai 1", 1, D.AddDays(3).AddHours(14))),
+            "đệm 3 giờ làm đơn 1 còn giữ phòng tới 15:00 ngày trả, chồng lên đơn 2 nhận 14:00 cùng ngày ⇒ 2 đơn / 1 phòng trong giờ đó; nếu cổng bỏ cấu hình khách sạn (đệm 0) thì không thiếu");
+    }
+
+    [Fact]
+    public async Task CheckAsync_KhachSanDemDonBang0_CungHaiDonDo_KhongThieu_DoiChungDoiChieuVoiCaTrenDem180()
+    {
+        _rig.SeedBooking("BK-E1", null, checkIn: D.AddDays(2).AddHours(14), days: 1);
+        _rig.SeedBooking("BK-E2", null, checkIn: D.AddDays(3).AddHours(14), days: 1);
+
+        (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101).Verdict.Should().Be(ERoomGateVerdict.Valid, "đệm 0 ⇒ đơn 1 trả 12:00, đơn 2 nhận 14:00 ⇒ không chồng");
     }
 
     // ───────────────────────── Đăng ký DI ─────────────────────────

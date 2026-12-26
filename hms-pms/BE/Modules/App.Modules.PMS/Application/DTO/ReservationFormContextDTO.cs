@@ -24,4 +24,7 @@ public class ReservationFormContextDTO
 
     /// <summary>Dịch vụ chọn sẵn: gán HSB <c>DEPOSIT</c> (còn hợp lệ) ⇒ nó; danh sách một mục ⇒ mục đó; còn lại null.</summary>
     public int? DefaultDepositServiceId { get; set; }
+
+    /// <summary>Mốc giờ do máy chủ tính (A-233); trống khi khách sạn chưa có ngày hệ thống.</summary>
+    public TimeMarksDTO? TimeMarks { get; set; }
 }

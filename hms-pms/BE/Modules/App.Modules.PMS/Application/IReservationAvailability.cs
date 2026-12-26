@@ -76,6 +76,17 @@ public interface IReservationAvailability
     /// <returns>Kết quả quét.</returns>
     Task<ReservationStockWindow> CheckDemandAsync(int roomTypeId, IReadOnlyCollection<ReservationStockSpan> demand, ReservationStockSettings settings, DateTime businessNow, CancellationToken ct = default);
 
+    /// <summary>
+    /// Hàm làm gì (ĐỀ BÀI «tồn phòng» 2026-12-26 — MỘT hàm kiểm chung cho phía làm GIẢM phòng bán: ngừng sử dụng / xoá / đổi loại phòng, ngừng loại phòng, khoá phòng; F-06-03 R-06-03-18 mục d): sau khi áp
+    /// <paramref name="change"/>, loại phòng nào THIẾU chỗ cho các đơn đã đặt (từ giờ nghiệp vụ hiện tại trở đi, số phòng còn bán được &lt; số phòng đang giữ chỗ VÀ tệ hơn trước thay đổi). Cùng phép quét Tồn theo thời gian với lệnh tạo đơn
+    /// (<see cref="ReservationStockTimeline.SupplyCut"/>). Nơi gọi PHẢI đã lấy khoá tồn của khách sạn (<c>IRoomStockLock</c>) trong giao dịch đang mở TRƯỚC khi gọi. Chưa có ngày hệ thống ⇒ NÉM <see cref="InvalidOperationException"/> (fail-closed). Tác dụng phụ: không ghi.
+    /// </summary>
+    /// <param name="change">Thay đổi làm giảm phòng bán sắp ghi.</param>
+    /// <param name="settings">Giờ chuẩn + đệm dọn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Các loại phòng bị thiếu (rỗng = đủ).</returns>
+    Task<List<ReservationSupplyShortage>> CheckSupplyCutAsync(ReservationSupplyChange change, ReservationStockSettings settings, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: tìm phòng-đơn Booked / Checkin KHÁC đang giữ <paramref name="roomId"/> trong khoảng (INV-15, kể cả đệm). Trả về: phòng-đơn đầu tiên trùng hoặc null.</summary>
     /// <param name="roomId">Phòng.</param>
     /// <param name="from">Giờ nhận.</param>
