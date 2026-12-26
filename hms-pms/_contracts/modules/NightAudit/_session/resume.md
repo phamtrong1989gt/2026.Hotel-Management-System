@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `1690c7895f8a005a`
+- Lần kiểm cuối: 2026-12-26 (VIBE) · `fp` = `40f8ffb5119e41a7`
 - Đã sinh 2026-11-26 → 12-01 (ba đợt, F-11-01…06, spec + BE + FE); 2026-12-12 / 13 vẽ lại giao diện (một trang «Ngày hệ thống» + các hộp, decisions #40…#46), soát lệch BE↔FE (#47, #48), bỏ hoá đơn điện tử khỏi đóng ngày (#49), dọn để đóng (#50). Bảng `NightAuditLog` + quyền đã có ở CSDL dev (hộp Đóng ngày chạy được trên màn thật).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

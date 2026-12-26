@@ -113,7 +113,7 @@ public sealed partial class NightAuditService : INightAuditService
     }
 
     /// <summary>Đồng hồ UTC+7 (R-11-02-5, R-11-04-7); test đặt được (InternalsVisibleTo).</summary>
-    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);   // [giờ-thật] dev chốt GIỮ 2026-12-23 (decisions NightAudit): UtcNow + 7 so với AppClock.Now chỉ lệch khi cấu hình đồng hồ đổi; đây là ĐỒNG HỒ để so ngày đồng hồ với ngày hệ thống (R-11-01-14), không phải mốc nghiệp vụ
+    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.Now, DateTimeKind.Unspecified);   // [giờ-thật] ĐỒNG HỒ để so ngày đồng hồ với ngày hệ thống (R-11-01-14; A-233 — MỘT đồng hồ, máy chủ đặt UTC+7), không phải mốc nghiệp vụ
 
     /// <inheritdoc />
     /// <remarks>

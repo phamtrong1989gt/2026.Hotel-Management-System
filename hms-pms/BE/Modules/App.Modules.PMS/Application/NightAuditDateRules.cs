@@ -26,14 +26,29 @@ public static class NightAuditDateRules
     /// <summary>Câu từ chối khi khách sạn đã có dòng ngày hệ thống (R-11-01-10).</summary>
     public const string TimeSystemExistsMessage = "Không tạo được khách sạn: khách sạn đã có ngày hệ thống";
 
+    /// <summary>
+    /// Hàm làm gì: cảnh báo cấu hình đồng hồ (R-11-01-14, A-233 — MỘT đồng hồ): PMS đọc «bây giờ» bằng <c>AppClock.Now</c> và coi đó là giờ khách sạn UTC+7. Tham số: <paramref name="offset"/> — múi giờ của máy chủ;
+    /// <paramref name="kind"/> — kiểu đồng hồ ứng dụng (<c>Clock:Kind</c>). Trả về: câu cảnh báo, hoặc null khi đúng (giờ máy, UTC+7). Tác dụng phụ: không.
+    /// </summary>
+    public static string? ClockZoneWarning(TimeSpan offset, DateTimeKind kind)
+    {
+        if (kind == DateTimeKind.Utc)
+            return "[CẢNH BÁO CẤU HÌNH] Clock:Kind đang là Utc, PMS cần giờ máy chủ UTC+7 (giờ khách sạn): giờ thực tế, Đóng ngày và ca sẽ lệch. Đặt Clock:Kind = Local và múi giờ máy chủ UTC+7 rồi khởi động lại.";
+        if (offset == TimeSpan.FromHours(7))
+            return null;
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        var zone = offset.Minutes == 0 ? Math.Abs(offset.Hours).ToString(CultureInfo.InvariantCulture) : Math.Abs(offset.Hours).ToString(CultureInfo.InvariantCulture) + ":" + Math.Abs(offset.Minutes).ToString("00", CultureInfo.InvariantCulture);
+        return $"[CẢNH BÁO CẤU HÌNH] Múi giờ máy chủ là UTC{sign}{zone}, PMS cần UTC+7 (giờ khách sạn): giờ thực tế, Đóng ngày và ca sẽ lệch. Đặt múi giờ máy chủ về UTC+7 rồi khởi động lại.";
+    }
+
     /// <summary>Cận dưới cứng của ngày bắt đầu — đúng ngày này được chấp nhận (R-11-01-7).</summary>
     public static readonly DateTime MinStartDate = new(2000, 1, 1);
 
     /// <summary>
-    /// Hàm làm gì: ngày đồng hồ theo UTC+7 từ đồng hồ ứng dụng (<c>AppClock.UtcNow</c> — test đặt được) (R-11-01-14). Trả về: phần ngày, giờ 00:00:00, Kind không xác định. Tác dụng phụ: không.
+    /// Hàm làm gì: ngày đồng hồ của đồng hồ ứng dụng (<c>AppClock.Now</c> = giờ máy chủ, máy chủ đặt UTC+7 — A-233; test đặt được) (R-11-01-14). Trả về: phần ngày, giờ 00:00:00, Kind không xác định. Tác dụng phụ: không.
     /// </summary>
     /// <returns>Hôm nay theo giờ Việt Nam.</returns>
-    public static DateTime ClockDate() => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7).Date, DateTimeKind.Unspecified);
+    public static DateTime ClockDate() => DateTime.SpecifyKind(AppClock.Now.Date, DateTimeKind.Unspecified);
 
     /// <summary>
     /// Hàm làm gì: chuẩn hoá ngày bắt đầu (R-11-01-9): <c>Utc</c> ⇒ cộng 7 giờ; <c>Local</c> ⇒ đổi sang UTC rồi cộng 7 giờ; không mang múi giờ ⇒ coi là giờ UTC+7; lấy phần ngày.

@@ -12,6 +12,7 @@
 | **API PMS** | `https://localhost:5701` (qua gateway `https://pms.dev.localhost:5201`) | **bản MỚI đang chạy** (2026-11-22 ~08:55): dừng bản cũ (PID 53108 + 44680), build Debug 0 lỗi / 0 cảnh báo, bật lại bằng `dotnet run --no-build --no-launch-profile`; có Hotel + H1 + H1b; trả 401 khi chưa đăng nhập; chỉ nghe 5701 (`.env` đặt `ASPNETCORE_URLS`) |
 | **FE PMS** | `https://pms-fe.dev.localhost:4900` | **đang chạy** (`npm run start:gateway`, biên dịch 19,7 giây, 0 lỗi / 0 cảnh báo, HTTP 200) |
 | `.env` của `BE/App.Api.PMS` | chế độ Linked, AppId 12, client SSO đã khai | đủ; chỉ trống khoá captcha + mật khẩu SMTP (không ảnh hưởng Hotel) |
+| **Múi giờ máy chủ chạy API PMS** | UTC+7 (giờ Việt Nam) — BẮT BUỘC ở mọi môi trường, kể cả máy chủ thật / container | PMS chỉ có MỘT đồng hồ là `AppClock.Now` của lõi (`Clock.Kind` Local = giờ máy chủ; A-233, R-11-01-14). Máy đặt múi giờ khác (vd container mặc định UTC) thì giờ nhận / trả thực tế, Đóng ngày, ca, tiền giờ lệch theo số giờ chênh. API in «[CẢNH BÁO CẤU HÌNH] Múi giờ máy chủ…» lúc khởi động khi lệch. Container: đặt `TZ=Asia/Ho_Chi_Minh` (hoặc tương đương của hệ điều hành) |
 
 ## 1. Bật lại cho đúng (thứ tự)
 

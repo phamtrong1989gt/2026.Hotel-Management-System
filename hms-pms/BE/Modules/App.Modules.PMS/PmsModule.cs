@@ -236,6 +236,7 @@ public static class PmsModule
         // ── A-107 · bên nhận EV-18 thứ hai: nạp BỘ DANH MỤC + CẤU HÌNH CHUẨN (HotelStandardCatalog) cho khách sạn MỚI — ĐỒNG BỘ trong giao dịch K77, ghi bằng đường H1b theo cặp (gate HotelScopeArchitectureTests); repository của các bảng đích đã đăng ký ở các khối module tương ứng (luật B2).
         services.AddScoped<IEventHandler<HotelCreatedEvent>, HotelDefaultsHotelCreatedHandler>();
         services.AddScoped<ITimeSystemView, TimeSystemView>();
+        services.AddHostedService<NightAuditClockZoneCheck>();   // R-11-01-14 (A-233): múi giờ máy khác UTC+7 ⇒ cảnh báo cấu hình lúc khởi động
         // ── MOD-11 đợt 2 (A-114) · F-11-02 Đóng ngày · F-11-03 Mở lại ngày · F-11-04 Nhật ký ── dịch vụ nay GHI (ILogService / ITransactionExecutor ⇒ AddRoleService); NightAuditLog THEO KHÁCH SẠN (HotelScopedRepository);
         // khoá TX-08 = CÙNG thể hiện TimeSystemRepository (một DbContext / giao dịch, mẫu IShiftRowLock); chủ cổng GATE-05 / GATE-06 + bản lưu tạm (IDistributedCache của lõi, 60 phút trượt).
         // Kiểm do module CHỦ dữ liệu cài (tệp mới trong module đó) và đăng ký INightAuditCheck: MOD-06 NA-02 / 03 / 04 + GATE-06, MOD-08 NA-06 / 07 / 34 + GATE-06, MOD-10 NA-08. Kiểm của module chưa sinh: CHƯA đăng ký ⇒ NA-32 chặn (A-114 mục 2).
@@ -456,6 +457,7 @@ public static class PmsModule
         services.AddScoped<IReservationRowLock>(sp => (IReservationRowLock)sp.GetRequiredService<IReservationRepository>());
         services.AddScoped<IBookingReferenceSequence>(sp => (IBookingReferenceSequence)sp.GetRequiredService<IReservationRepository>());
         services.AddScoped<IReservationAvailability, ReservationAvailability>();
+        services.AddScoped<IRoomStockLock, RoomStockLock>();   // khoá chung của lệnh làm GIẢM phòng bán (Room / RoomType / RoomBlock) — cùng thứ tự khoá với Đặt phòng (đề bài «tồn phòng» 2026-12-26)
         // ĐỢT 2 (A-113 mục 4): điểm nối HẸP của Folio cho phí huỷ (TX-05 của Folio) — Reservation KHÔNG ghi Transaction; FolioService nhận ILogService / ITransactionExecutor ⇒ AddRoleService.
         services.AddRoleService<IFolioCancelFeePoster, FolioService>(RepositoryRole.Operational);
         // #41 Khiếu nại (A-116 DEV CHỐT 2 / 3): điểm nối HẸP của Folio — CMD-02 đền bù từ khiếu nại chạy TRONG giao dịch của người gọi (không CommandRequest riêng, không CF-29) + VW-05 chỉ đọc.

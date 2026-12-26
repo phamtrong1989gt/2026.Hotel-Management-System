@@ -80,7 +80,7 @@ public sealed partial class NightAuditScanService : INightAuditScanService
     }
 
     /// <summary>Đồng hồ UTC+7; test đặt được (InternalsVisibleTo).</summary>
-    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.UtcNow.AddHours(7), DateTimeKind.Unspecified);
+    internal Func<DateTime> Clock { get; set; } = () => DateTime.SpecifyKind(AppClock.Now, DateTimeKind.Unspecified);
 
     /// <inheritdoc />
     public async Task<APIResponse<NightAuditScanInfoDTO>> ScanInfo(CancellationToken ct = default)
