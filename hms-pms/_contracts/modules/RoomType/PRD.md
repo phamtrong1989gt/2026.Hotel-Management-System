@@ -236,7 +236,7 @@ RoomType (root, IAggregateRoot, IHotelScoped)       — single-entity, no childr
 1. Nạp bản ghi theo Id bằng hàm THEO ID có phạm vi (`A-84 §3`): không còn ⇒ NOT_FOUND «Dữ liệu không tồn tại»; khác khách sạn ⇒ 403 (`HotelAccessDeniedException`).
 2. `Status` BẮT BUỘC ở lệnh Sửa: client không gửi ⇒ từ chối, không ghi (lệnh Sửa KHÔNG có mặc định cho bool — thuộc tính `bool?` + `[Required]`, để client bỏ trường không âm thầm BẬT LẠI loại phòng đang Ngừng sử dụng; mặc định true chỉ ở lệnh Thêm — R-02-04-14).
 3. Bỏ khoảng trắng đầu / cuối, kiểm bắt buộc, độ dài, miền Sức chứa 1–20 và Thứ tự 0–9999 như Create (R-02-04-2/3/7/8); rồi kiểm trùng Mã, trùng Tên LOẠI TRỪ chính bản ghi đang sửa (R-02-04-6). Mã và Tên đều sửa được sau khi tạo (nguồn không đặt luật bất biến; nơi khác tham chiếu theo `Id`) `[AI-PROPOSED]`.
-4. `Status` đổi true → false: (a) còn `Room` có `Status = 1` thuộc loại này ⇒ CHẶN, nêu số phòng đang Sử dụng (CHILD_ACTIVE, R-02-04-11) — máy chủ LUÔN kiểm, không tin giao diện; (b) không còn phòng đang Sử dụng nhưng DC-12 > 0 ⇒ cảnh báo M4 nêu số theo từng bảng — bước cảnh báo là của GIAO DIỆN (đặt trước Lưu), máy chủ KHÔNG đòi cờ xác nhận `[điều phối chốt 2026-11-22 — như #3]` (R-02-04-12).
+4. `Status` đổi true → false: (a) còn `Room` có `Status = 1` thuộc loại này ⇒ CHẶN, nêu số phòng đang Sử dụng (CHILD_ACTIVE, R-02-04-11) — máy chủ LUÔN kiểm, không tin giao diện; (a2) MỚI 2026-12-26 (đề bài «tồn phòng», dev «ok làm theo mặc định»; R-02-04-11): trong cùng giao dịch ghi, ĐẦU giao dịch lấy khoá tồn của khách sạn (`IRoomStockLock`, cùng khoá với lệnh tạo đơn) rồi sau CHILD_ACTIVE đếm phòng-đơn `Booked` / `Checkin` có `RoomTypeId` = loại này — > 0 ⇒ CHẶN dưới ô `Status`, không ghi: «Không ngừng sử dụng được: loại phòng đang có [n] phòng đã đặt hoặc đang ở» (STAY_ACTIVE); phép đếm dùng chung với chặn đổi ô «Không lưu trú» (R-02-04-23); chờ khoá quá hạn ⇒ ERR-BUSY; (b) không còn phòng đang Sử dụng nhưng DC-12 > 0 ⇒ cảnh báo M4 nêu số theo từng bảng — bước cảnh báo là của GIAO DIỆN (đặt trước Lưu), máy chủ KHÔNG đòi cờ xác nhận `[điều phối chốt 2026-11-22 — như #3]` (R-02-04-12).
 5. Ghi người sửa / ngày sửa (R-02-04-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (R-02-04-16, A-67). KHÔNG phát sự kiện (R-02-04-18).
 6. Đóng hộp thoại, nạp lại danh sách.
 
@@ -346,7 +346,7 @@ RoomType (root, IAggregateRoot, IHotelScoped)       — single-entity, no childr
 
 **Business behavior:**
 1. Đặt `Status = false` cho TỪNG dòng độc lập; không còn ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
-2. MỖI dòng áp ĐÚNG luật như thao tác đơn: còn phòng đang Sử dụng ⇒ dòng đó bị CHẶN (CHILD_ACTIVE, R-02-04-11) và giữ nguyên, các dòng khác vẫn đổi — kiểm bằng MỘT truy vấn gom đếm `Room` có `Status = 1` cho cả lô.
+2. MỖI dòng áp ĐÚNG luật như thao tác đơn: còn phòng đang Sử dụng ⇒ dòng đó bị CHẶN (CHILD_ACTIVE, R-02-04-11) và giữ nguyên, các dòng khác vẫn đổi — kiểm bằng MỘT truy vấn gom đếm `Room` có `Status = 1` cho cả lô. MỚI 2026-12-26 (đề bài «tồn phòng»): trong giao dịch riêng của dòng, lấy khoá tồn của khách sạn rồi, sau CHILD_ACTIVE, còn phòng-đơn `Booked` / `Checkin` của loại ⇒ dòng Lỗi `STAY_ACTIVE` «Không ngừng sử dụng được: loại phòng đang có [n] phòng đã đặt hoặc đang ở»; chờ khoá quá hạn ⇒ dòng Lỗi `ERR-BUSY`, dòng khác chạy tiếp.
 3. Bước CẢNH BÁO nằm ở giao diện (M6): giao diện gọi 5.9 trước; tổng đếm > 0 ⇒ hiện MỘT hộp xác nhận chung (tổng số bản ghi tham chiếu + số từng dòng, R-02-04-12); Xác nhận ⇒ gọi hàm này cho MỌI dòng đã chọn; Từ chối ⇒ KHÔNG gọi, không ghi gì. Tổng = 0 ⇒ gọi thẳng, không hộp.
 4. Máy chủ KHÔNG ép cờ xác nhận ở đây `[AI-PROPOSED — cùng lựa chọn với Edit đơn, 5.6 bước 4; điều phối chốt 2026-11-22]`.
 5. Điền `UpdatedDate` / `UpdatedUser` cho dòng đổi. Trả bảng kết quả từng dòng.
@@ -408,7 +408,7 @@ RoomType (root, IAggregateRoot, IHotelScoped)       — single-entity, no childr
 | CreatedDate / CreatedUser | máy chủ điền khi tạo (kể cả khi nhập Excel); dữ liệu nạp ghi `CreatedUser = 0` | R-02-04-15; BR-M02-013; A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa (kể cả bật / tắt hàng loạt) | R-02-04-15 |
 
-Câu báo lỗi: theo bảng «Ngoại lệ & mã lỗi» của F-02-04 (REQUIRED, LENGTH, GUEST_NUMBER_INVALID, ORDER_INVALID, DUPLICATE, HOTEL_MISMATCH, NOT_FOUND, CHILD_ACTIVE, IN_USE) + hai mã của nhập Excel (IMPORT_ROW_INVALID, IMPORT_FILE_INVALID) — câu cụ thể ở 5.5 / 5.6 / 5.7 / 5.10 / 5.15. Tên mã là tên GỢI Ý `[AI đề xuất]` của F-02-04 («mã lỗi kỹ thuật chốt ở GĐ 6»); PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
+Câu báo lỗi: theo bảng «Ngoại lệ & mã lỗi» của F-02-04 (REQUIRED, LENGTH, GUEST_NUMBER_INVALID, ORDER_INVALID, DUPLICATE, HOTEL_MISMATCH, NOT_FOUND, CHILD_ACTIVE, STAY_ACTIVE [mới 2026-12-26, R-02-04-11], IN_USE) + hai mã của nhập Excel (IMPORT_ROW_INVALID, IMPORT_FILE_INVALID) — câu cụ thể ở 5.5 / 5.6 / 5.7 / 5.10 / 5.15. Tên mã là tên GỢI Ý `[AI đề xuất]` của F-02-04 («mã lỗi kỹ thuật chốt ở GĐ 6»); PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
 
 ## 7. Permission matrix
 

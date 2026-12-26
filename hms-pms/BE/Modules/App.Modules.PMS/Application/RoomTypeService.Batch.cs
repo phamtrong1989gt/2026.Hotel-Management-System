@@ -77,14 +77,15 @@ public partial class RoomTypeService
             }, ct);
     }
 
-    /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng; dòng còn phòng đang Sử dụng bị chặn CHILD_ACTIVE (R-02-04-11).</summary>
+    /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng; dòng còn phòng đang Sử dụng bị chặn CHILD_ACTIVE, dòng còn phòng-đơn Booked / Checkin bị chặn STAY_ACTIVE (R-02-04-11; đề bài «tồn phòng» 2026-12-26: khoá tồn trong giao dịch từng dòng, chờ quá hạn ⇒ dòng ERR-BUSY).</summary>
     /// <param name="req">Thân lô: <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
     /// [Rule] Mỗi dòng áp ĐÚNG luật như <see cref="Edit"/>: <c>Validate</c> (chạy TRƯỚC bước bỏ qua dòng đã ở đúng trạng thái nên CHỈ xét dòng đang Sử dụng) đếm phòng ĐANG Sử dụng bằng MỘT truy vấn gom; dòng còn ⇒ CHILD_ACTIVE nêu số phòng,
     /// các dòng khác vẫn xử lý. Máy chủ KHÔNG ép cờ xác nhận — bước cảnh báo M6 (<see cref="CountReferencesBatch"/> + MỘT hộp chung) là của giao diện; từ chối ở M6 ⇒ giao diện KHÔNG gọi hàm này (R-02-04-12) [AI-PROPOSED; PRD Q3 điều phối đã chốt].
-    /// Non-atomic, idempotent; mỗi dòng MỘT giao dịch SERIALIZABLE riêng (PerRow) ĐẾM LẠI phòng đang Sử dụng ngay trước khi ghi — phòng bật / thêm chen vào sau <c>Validate</c> vẫn bị chặn CHILD_ACTIVE (A-145);
+    /// Non-atomic, idempotent; mỗi dòng MỘT giao dịch SERIALIZABLE riêng (PerRow): ĐẦU giao dịch lấy khoá tồn của khách sạn (<see cref="IRoomStockLock"/>; chờ quá hạn ⇒ dòng lỗi ERR-BUSY), rồi ĐẾM LẠI phòng đang Sử dụng ngay trước khi ghi — phòng bật / thêm chen vào sau <c>Validate</c> vẫn bị chặn CHILD_ACTIVE (A-145) —
+    /// rồi đếm phòng-đơn Booked / Checkin của loại ⇒ còn thì dòng lỗi STAY_ACTIVE (R-02-04-11, đề bài «tồn phòng» 2026-12-26; <c>Validate</c> KHÔNG đếm phòng-đơn);
     /// mốc UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c>. [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -110,9 +111,14 @@ public partial class RoomTypeService
                 // (A-145, khuôn ServiceService.BatchDeactivate — A-143). Phòng được bật / thêm chen vào giữa Validate và lúc ghi ⇒ dòng bị loại CHILD_ACTIVE như Validate; bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
                 PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                 {
+                    // R-02-04-11 (đề bài «tồn phòng» 2026-12-26): khoá tồn của khách sạn ĐẦU giao dịch của dòng (cùng khoá với lệnh tạo đơn), rồi CHILD_ACTIVE như cũ, rồi MỚI: còn phòng-đơn Booked / Checkin ⇒ STAY_ACTIVE.
+                    await _stockLock.LockAsync([], c);
                     var rooms = await _roomRepository.CountByRoomTypeAsync([entity.Id], c);
                     if (rooms.TryGetValue(entity.Id, out var count) && count.Active > 0)
                         throw new BatchRowException(ChildActiveMessage(count.Active), "CHILD_ACTIVE");
+                    var stays = await CountOpenStaysAsync(entity.Id, c);
+                    if (stays > 0)
+                        throw new BatchRowException(StayActiveMessage(stays), CodeStayActive);
                     entity.Status = false;
                     entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng dù đồng hồ lệch (khoá lạc quan, review RoomType 2026-12-02)
                     entity.UpdatedUser = ctx.ActorId;

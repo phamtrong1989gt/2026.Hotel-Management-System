@@ -71,6 +71,7 @@ public partial class RoomTypeService : IRoomTypeService
     private readonly ITicketPriceForHourRepository _ticketPriceForHourRepository;
     private readonly ITicketPriceEALCheckInRepository _ticketPriceEALCheckInRepository;
     private readonly INightAuditAvailabilityRepository _nightAuditAvailabilityRepository;
+    private readonly IRoomStockLock _stockLock;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -92,6 +93,7 @@ public partial class RoomTypeService : IRoomTypeService
     /// <param name="ticketPriceForHourRepository">Repository giá theo giờ — chỉ đọc để đếm <c>RoomTypeId</c>.</param>
     /// <param name="ticketPriceEALCheckInRepository">Repository phụ phí đến sớm / về muộn — chỉ đọc để đếm <c>RoomTypeId</c>.</param>
     /// <param name="nightAuditAvailabilityRepository">Repository số phòng trống đã chốt — chỉ đọc để đếm <c>RoomTypeId</c> (không theo khách sạn).</param>
+    /// <param name="stockLock">Khoá chung của lệnh làm giảm phòng bán — lấy khoá tồn của khách sạn trong giao dịch ghi khi Ngừng sử dụng (R-02-04-11, đề bài «tồn phòng» 2026-12-26).</param>
     /// <param name="logService">Nhật ký thao tác (adm.Log).</param>
     /// <param name="response">Bộ dựng phản hồi / ánh xạ phân trang của lõi.</param>
     /// <param name="currentUser">Người dùng đang đăng nhập.</param>
@@ -109,6 +111,7 @@ public partial class RoomTypeService : IRoomTypeService
         ITicketPriceForHourRepository ticketPriceForHourRepository,
         ITicketPriceEALCheckInRepository ticketPriceEALCheckInRepository,
         INightAuditAvailabilityRepository nightAuditAvailabilityRepository,
+        IRoomStockLock stockLock,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -126,6 +129,7 @@ public partial class RoomTypeService : IRoomTypeService
         _ticketPriceForHourRepository = ticketPriceForHourRepository;
         _ticketPriceEALCheckInRepository = ticketPriceEALCheckInRepository;
         _nightAuditAvailabilityRepository = nightAuditAvailabilityRepository;
+        _stockLock = stockLock;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;
@@ -200,7 +204,7 @@ public partial class RoomTypeService : IRoomTypeService
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Sức chứa / Thứ tự / trùng / CHILD_ACTIVE.</returns>
     /// <remarks>
     /// [Rule] Thứ tự kiểm (PRD §5 / api.yaml): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-04-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2) → định dạng (Trạng thái bắt buộc) → miền Sức chứa 1..20 / Thứ tự 0..9999 (R-02-04-7/8) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-04-6)
-    /// → (Status true → false khi còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE nêu số phòng, dưới ô Trạng thái — R-02-04-11). Phép đếm chạy TRONG giao dịch ghi (đếm lại ngay trước khi ghi). KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu khác (phòng đã ngừng, đơn, lịch sử, bảng giá…) —
+    /// → (Status true → false: ĐẦU giao dịch ghi lấy khoá tồn của khách sạn (<see cref="IRoomStockLock"/>; chờ quá hạn ⇒ <c>ERR-BUSY</c>), rồi còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE nêu số phòng, rồi còn phòng-đơn Booked / Checkin của loại ⇒ STAY_ACTIVE «Không ngừng sử dụng được: loại phòng đang có [n] phòng đã đặt hoặc đang ở» — cả hai dưới ô Trạng thái, R-02-04-11). Phép đếm chạy TRONG giao dịch ghi (đếm lại ngay trước khi ghi). KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu khác (phòng đã ngừng, đơn, lịch sử, bảng giá…) —
     /// cảnh báo M4 là của giao diện (R-02-04-12) [AI-PROPOSED; PRD Q3 điều phối đã chốt: mặc định KHÔNG]. Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
     /// <c>HotelId</c> không bao giờ đổi (lệnh không mang; <c>Update</c> của repository có phạm vi cũng bỏ cột). [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-04-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
@@ -254,6 +258,9 @@ public partial class RoomTypeService : IRoomTypeService
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomTypeDTO>?>(async () =>
             {
+                // R-02-04-11 (đề bài «tồn phòng» 2026-12-26): Sử dụng → Ngừng làm GIẢM chỗ bán ⇒ lấy khoá tồn của khách sạn (cùng khoá với lệnh tạo đơn) ĐẦU giao dịch, TRƯỚC khi đếm phòng / phòng-đơn. Không lấy khoá hàng phòng (loại phòng không còn phòng Sử dụng).
+                if (existing.Status && !newStatus)
+                    await _stockLock.LockAsync([], ct);
                 var guard = await CheckEditGuardsAsync(existing, newStatus, newNonLodging, ct);
                 if (guard != null) return guard;
 
@@ -286,7 +293,13 @@ public partial class RoomTypeService : IRoomTypeService
         {
             return APIResponseWith<RoomTypeDTO>.WithMessage(false, MSG_DUPLICATE);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        catch (ReservationLockTimeoutException)
+        {
+            // Chờ khoá tồn quá hạn (Đóng ngày hoặc lệnh khác đang giữ) ⇒ ERR-BUSY, không ghi gì (giao dịch đã huỷ) — đề bài «tồn phòng» 2026-12-26.
+            _logger.LogInformation("Chờ khoá tồn quá hạn khi ngừng sử dụng loại phòng — giao dịch đã huỷ, báo ERR-BUSY.");
+            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ReservationRules.MsgBusy);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && (ex is ReservationTransactionAbortedException || PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex)))
         {
             // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
             _logger.LogInformation("Deadlock khi ghi loại phòng — giao dịch đã huỷ, báo người dùng thử lại.");

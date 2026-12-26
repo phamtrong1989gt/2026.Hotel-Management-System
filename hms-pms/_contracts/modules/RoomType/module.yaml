@@ -10,10 +10,10 @@
 ##
 ## Atomic API scopes:
 ##   Create        → INSERT RoomType với HotelId suy từ vai trò (+ nhật ký từng trường, A-67)
-##   Edit          → UPDATE RoomType (+ nhật ký MỘT dòng mỗi trường đổi); HotelId KHÔNG đổi; Status true→false: CHẶN khi còn phòng đang Sử dụng (R-02-04-11)
-##   Delete        → REJECT khi DC-12 > 0 trên 8 cột (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-04-13)
+##   Edit          → UPDATE RoomType (+ nhật ký MỘT dòng mỗi trường đổi); HotelId KHÔNG đổi; Status true→false: CHẶN khi còn phòng đang Sử dụng (R-02-04-11); từ 2026-12-26 lấy khoá tồn (IRoomStockLock) rồi CHẶN thêm khi còn phòng-đơn Booked / Checkin (STAY_ACTIVE, R-02-04-11)
+##   Delete       → REJECT khi DC-12 > 0 trên 8 cột (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-04-13)
 ##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá (prep-prompt «HÀNG LOẠT»)
-##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate loại dòng còn phòng đang Sử dụng (CHILD_ACTIVE)
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate loại dòng còn phòng đang Sử dụng (CHILD_ACTIVE) và (từ 2026-12-26) dòng còn phòng-đơn Booked / Checkin (STAY_ACTIVE)
 ##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (prep-prompt «NHẬP EXCEL»)
 ## ═══════════════════════════════════════════════════════════════════════════
 
@@ -139,6 +139,7 @@ notes:
     BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…"; Validate gom đếm 8 cột theo MỘT truy vấn mỗi bảng: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
     BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId;
     BatchDeactivate: Validate (R53.R) gom MỘT truy vấn đếm Room.Status = 1 — dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11), các dòng khác vẫn đổi.
+    Từ 2026-12-26 (đề bài «tồn phòng», R-02-04-11): phụ thuộc mới IRoomStockLock (Application) — Edit (Sử dụng → Ngừng) và PerRow của BatchDeactivate lấy khoá tồn của khách sạn ĐẦU giao dịch ghi (LockAsync([]) — không khoá hàng phòng), rồi CHILD_ACTIVE như cũ, rồi đếm phòng-đơn Booked / Checkin có RoomTypeId = loại này (hàm đếm dùng chung với chặn «Không lưu trú», R-02-04-23) ⇒ STAY_ACTIVE; chờ khoá quá hạn ⇒ ERR-BUSY.
     Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). KHÔNG làm mới cache danh mục (entity theo khách sạn không có cache — R51 không áp).
     Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn ⇒ DEVIATION D2 ở báo cáo bàn giao [điều phối chốt 2026-11-22: giữ MỘT dòng tổng kết].
   import: |

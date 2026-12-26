@@ -76,6 +76,9 @@ public sealed class RoomTypeServiceRig : IDisposable
     /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit, như «người khác» đã lưu xong) — dựng ca «hàng bị sửa / xoá chen giữa lúc nạp và lúc xoá» (A-145, <see cref="App.Tests.PMS.Modules.Service.BeforeTransactionHook"/>). Tự xoá sau khi chạy.</summary>
     public Action<ProbeOperationalContext>? BeforeNextTransaction { get; set; }
 
+    /// <summary>Nhật ký DÙNG CHUNG của khoá tồn giả — mọi request của giàn thử ghi vào đây theo thứ tự thật (đề bài «tồn phòng» 2026-12-26).</summary>
+    public List<string> Journal { get; } = [];
+
     /// <summary>Kết nối SQLite giữ mở (đóng là mất dữ liệu).</summary>
     public SqliteConnection Connection { get; }
 
@@ -106,6 +109,7 @@ public sealed class RoomTypeServiceRig : IDisposable
             new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); }),
             () => { var before = BeforeNextTransaction; BeforeNextTransaction = null; before?.Invoke(db); });
         var roomTypes = new RoomTypeRepository(db, _cache, hotel);
+        var stockLock = new App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock(Journal, () => db.Database.CurrentTransaction is not null);
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var serviceLog = new ListLogger<RoomTypeService>();
         var batch = new BatchActionExecutor(
@@ -116,10 +120,10 @@ public sealed class RoomTypeServiceRig : IDisposable
             serviceLog, roomTypes,
             new RoomRepository(db, _cache, hotel), new ReservationRoomRepository(db, _cache, hotel), new RoomMoveHistoryRepository(db, _cache, hotel),
             new TicketPriceForDayRepository(db, _cache, hotel), new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceEALCheckInRepository(db, _cache, hotel),
-            new NightAuditAvailabilityRepository(db, _cache),
+            new NightAuditAvailabilityRepository(db, _cache), stockLock,
             logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new RoomTypeImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, roomTypes, NullLogger<RoomTypeImportService>.Instance);
-        return new RoomTypeRequest(db, hotel, service, import, serviceLog, roomTypes, response, logService);
+        return new RoomTypeRequest(db, hotel, service, import, serviceLog, roomTypes, response, logService) { Locks = stockLock };
     }
 
     /// <summary>Lệnh Thêm hợp lệ (Sức chứa 2, Sử dụng) — tên mặc định suy từ <paramref name="code"/>.</summary>
@@ -167,8 +171,9 @@ public sealed class RoomTypeServiceRig : IDisposable
     /// <summary>Nạp THẲNG một phòng-đơn (SQL thô) — đóng vai module Đặt phòng chưa có.</summary>
     /// <param name="hotelId">Khách sạn của phòng-đơn.</param>
     /// <param name="roomTypeId">Loại phòng.</param>
-    public void SeedReservationRoom(int hotelId, int roomTypeId)
-        => Execute($"INSERT INTO \"ReservationRoom\" (ReservationId, HotelId, RoomTypeId, Status, RentalType, CheckInTime, CheckOutTime, Adults, Childrens, Babies, IsBreakfast, IsDefaultPrice, Price, CheckInUndoCount, CreatedDate, CreatedUser) VALUES (1, {hotelId}, {roomTypeId}, 1, 0, {Stamp}, {Stamp}, 2, 0, 0, 0, 1, 0, 0, {Stamp}, 0)");
+    /// <param name="status">Trạng thái phòng-đơn (<c>EReservationRoomStatus</c> — 1 = Booked mặc định, 3 = Checkin, 4 = Checkout).</param>
+    public void SeedReservationRoom(int hotelId, int roomTypeId, int status = 1)
+        => Execute($"INSERT INTO \"ReservationRoom\" (ReservationId, HotelId, RoomTypeId, Status, RentalType, CheckInTime, CheckOutTime, Adults, Childrens, Babies, IsBreakfast, IsDefaultPrice, Price, CheckInUndoCount, CreatedDate, CreatedUser) VALUES (1, {hotelId}, {roomTypeId}, {status}, 0, {Stamp}, {Stamp}, 2, 0, 0, 0, 1, 0, 0, {Stamp}, 0)");
 
     /// <summary>Nạp THẲNG một dòng lịch sử đổi phòng (SQL thô); loại phòng cũ / mới có thể NULL.</summary>
     /// <param name="hotelId">Khách sạn của dòng.</param>
@@ -278,6 +283,9 @@ public sealed class RoomTypeServiceRig : IDisposable
 /// <param name="Log">Dịch vụ nhật ký thao tác thật (cho <c>ExportService</c>).</param>
 public sealed record RoomTypeRequest(ProbeOperationalContext Db, HotelContext Hotel, RoomTypeService Service, RoomTypeImportService Import, ListLogger<RoomTypeService> ServiceLog, RoomTypeRepository Repository, IResponseService Response, ILogService Log)
 {
+    /// <summary>Khoá tồn GIẢ của request: ghi lại lời gọi (đề bài «tồn phòng» 2026-12-26).</summary>
+    public App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock Locks { get; init; } = null!;
+
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 

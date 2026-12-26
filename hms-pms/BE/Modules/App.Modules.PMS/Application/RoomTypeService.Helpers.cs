@@ -42,6 +42,23 @@ public partial class RoomTypeService
     /// <summary>Câu báo chặn đổi ô «Không lưu trú» (R-02-04-23).</summary>
     private static string NonLodgingInUseMessage(int reservationRooms) => $"Không đổi được ô Không lưu trú: loại phòng đang có {reservationRooms} phòng-đơn đã đặt hoặc đang ở";
 
+    /// <summary>Mã lỗi dòng hàng loạt khi Ngừng sử dụng loại phòng còn phòng-đơn Booked / Checkin (R-02-04-11, đề bài «tồn phòng» 2026-12-26).</summary>
+    private const string CodeStayActive = "STAY_ACTIVE";
+
+    /// <summary>Hàm làm gì: dựng câu báo chặn Ngừng sử dụng khi loại phòng còn phòng-đơn Booked / Checkin (STAY_ACTIVE; R-02-04-11) — nêu số phòng-đơn; dùng chung cho Sửa và Ngừng sử dụng hàng loạt. Câu chữ [AI đề xuất, dev 2026-12-26 «ok làm theo mặc định»].</summary>
+    /// <param name="stays">Số phòng-đơn Booked / Checkin của loại phòng.</param>
+    /// <returns>Câu báo «Không ngừng sử dụng được: loại phòng đang có N phòng đã đặt hoặc đang ở».</returns>
+    private static string StayActiveMessage(int stays) => $"Không ngừng sử dụng được: loại phòng đang có {stays} phòng đã đặt hoặc đang ở";
+
+    /// <summary>
+    /// Hàm làm gì: đếm phòng-đơn Booked / Checkin có <c>RoomTypeId</c> (loại ĐÃ ĐẶT) là loại phòng này — MỘT nguồn cho chặn đổi ô «Không lưu trú» (R-02-04-23) và chặn Ngừng sử dụng (R-02-04-11). Chỉ đọc; trong khách sạn của vai trò.
+    /// </summary>
+    /// <param name="roomTypeId">Loại phòng.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số phòng-đơn đã đặt hoặc đang ở.</returns>
+    private Task<int> CountOpenStaysAsync(int roomTypeId, CancellationToken ct)
+        => _reservationRoomRepository.CountAsync(x => x.RoomTypeId == roomTypeId && (x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin), ct);
+
     /// <summary>
     /// Hàm làm gì: ánh xạ entity sang <see cref="RoomTypeDTO"/> và gắn người tạo / sửa (<see cref="MinApplicationUserDTO"/>) qua <see cref="IUserMappingService"/>.
     /// </summary>
@@ -76,7 +93,8 @@ public partial class RoomTypeService
 
     /// <summary>
     /// Hàm làm gì: kiểm luật CHẶN của Sửa dựa trên số phòng hiện có — gọi TRONG giao dịch ghi, TRƯỚC khi ánh xạ lệnh đè lên <paramref name="existing"/> (cần Trạng thái CŨ).
-    /// Status true → false mà còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE dưới ô Trạng thái, nêu số phòng (R-02-04-11). Không rơi vào trường hợp đó ⇒ KHÔNG đếm (không tốn truy vấn). Đổi Trạng thái false → true: không điều kiện.
+    /// Status true → false mà còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE dưới ô Trạng thái, nêu số phòng (R-02-04-11); rồi còn phòng-đơn Booked / Checkin của loại phòng ⇒ STAY_ACTIVE dưới ô Trạng thái, nêu số phòng-đơn (R-02-04-11, đề bài «tồn phòng» 2026-12-26;
+    /// nơi gọi đã lấy khoá tồn của khách sạn). Không rơi vào trường hợp đó ⇒ KHÔNG đếm (không tốn truy vấn). Đổi Trạng thái false → true: không điều kiện.
     /// Đổi ô «Không lưu trú» (một trong hai chiều) mà còn phòng-đơn Booked / Checkin của loại phòng ⇒ từ chối dưới đúng ô, nêu số phòng-đơn (R-02-04-23); ô không đổi thì không đếm.
     /// </summary>
     /// <param name="existing">Loại phòng hiện có (chưa đổi).</param>
@@ -95,12 +113,16 @@ public partial class RoomTypeService
             // [Guard] CHILD_ACTIVE: còn phòng ĐANG Sử dụng mà ngừng sử dụng → từ chối dưới ô Trạng thái, nêu số phòng (R-02-04-11).
             if (active > 0)
                 return APIResponseWith<RoomTypeDTO>.WithMessage(false, ChildActiveMessage(active), nameof(EditRoomTypeCommand.Status));
+
+            // [Guard] STAY_ACTIVE (R-02-04-11, đề bài «tồn phòng» 2026-12-26): còn phòng-đơn Booked / Checkin của loại phòng mà ngừng sử dụng → từ chối dưới ô Trạng thái, nêu số phòng-đơn, không ghi.
+            var stays = await CountOpenStaysAsync(existing.Id, ct);
+            if (stays > 0)
+                return APIResponseWith<RoomTypeDTO>.WithMessage(false, StayActiveMessage(stays), nameof(EditRoomTypeCommand.Status));
         }
 
         if (existing.IsNonLodging != newNonLodging)
         {
-            var open = await _reservationRoomRepository.CountAsync(
-                x => x.RoomTypeId == existing.Id && (x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin), ct);
+            var open = await CountOpenStaysAsync(existing.Id, ct);
 
             // [Guard] Đổi ô «Không lưu trú» (cả hai chiều) khi còn phòng-đơn đã đặt / đang ở → từ chối dưới đúng ô, nêu số dòng, không ghi (R-02-04-23).
             if (open > 0)

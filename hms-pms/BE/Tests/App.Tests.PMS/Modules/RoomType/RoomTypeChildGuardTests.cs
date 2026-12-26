@@ -47,7 +47,7 @@ public sealed class RoomTypeChildGuardTests : IDisposable
         _rig.SeedTicketPriceForHour(2, busy);
         _rig.SeedTicketPriceEALCheckIn(2, busy);
         // «yên»: ReservationRoom ×1 + RoomMoveHistory ×1 (busy→quiet, tính qua cột To) = 2, không có phòng
-        _rig.SeedReservationRoom(1, quiet);
+        _rig.SeedReservationRoom(1, quiet, status: 4);   // đơn ĐÃ Check-out (không còn Booked / Checkin) ⇒ chỉ là tham chiếu lịch sử, không chặn Ngừng sử dụng (STAY_ACTIVE, R-02-04-11)
         // «đơn»: đúng 1 phòng đang Sử dụng
         _rig.SeedRoom(1, single, "201", active: true);
 

@@ -24,6 +24,7 @@
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- 2026-12-26 (lượt «tồn phòng», decisions #23, A-231; BE + spec, CHƯA commit): ngừng loại phòng bị chặn khi còn phòng đã đặt hoặc đang ở (`STAY_ACTIVE`), lấy khoá tồn. Thử API thật 26/12: không chạm được STAY_ACTIVE (luật «còn phòng Sử dụng» chặn trước) — nhánh này chỉ test tự động phủ. CÒN LẠI: câu R-02-04-23 còn chữ «phòng-đơn» (backlog).
 - (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): «Lịch sử» hiện thẳng, pill trạng thái, chặn xoá nêu bảng + «Ngừng sử dụng thay vì xoá», chính tả. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - Hội trường «Không lưu trú» (A-190, 2026-12-14): đã có mã. Khởi động lại API bản mới; CSDL khác chạy `scripts/sql/2026-12-14_room-type-khong-luu-tru.sql` TRƯỚC API; bấm thử khi có loại phòng hội trường.
 
