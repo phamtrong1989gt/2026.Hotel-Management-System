@@ -5,7 +5,7 @@
 ## (ghi — nền tảng) CommandRequest                    — chống gửi trùng (DC-08): model + EF + repository TẠO MỚI ở #12 (khoá chính (HotelId, RequestId); chỉ lưu OK / ERR-STATE)
 ## (đọc) Room @Main                                    — lookup, external, IHotelScoped: kiểm phòng cùng khách sạn (RequireSameHotelAsync) + thực thể của lô hàng loạt
 ## (đọc) TimeSystem @Main                              — ngày hệ thống của khách sạn (ITimeSystemRepository.GetBusinessDateAsync; không dùng đồng hồ máy)
-## (cổng) IRoomChangeGate.CheckBlockAsync              — GATE-08 cho khoá (THÊM vào giao diện của #11); bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ cho qua, ghi log»
+## (cổng) IRoomChangeGate.CheckBlockAsync              — GATE-08 cho khoá (THÊM vào giao diện của #11); bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ cho qua, ghi log» CHỈ còn ở test (bản THẬT ReservationRoomChangeGate đăng ký từ 2026-12-09; từ 2026-12-26 còn kiểm tồn theo loại phòng — R-06-03-18 mục d)
 ## (sự kiện) IEventPublisher → RoomBlockChangedEvent   — EV-21 «đặt» · «đóng» · «gia hạn» (gia hạn đúng MỘT); hiện LoggingEventPublisher (outbox chờ A-55)
 ##
 ## Atomic API scopes:
@@ -63,7 +63,7 @@ categoryData:
 # ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
 notes:
   root: |
-    RoomBlock là root DUY NHẤT của module (sở hữu). CommandRequest là bảng nền tảng doc-ghi (không controller / DTO). Phạm vi A-91: MỘT controller (8 endpoint); hàng loạt CHUẨN (một thao tác BatchCreate); KHÔNG TX-11 / ERR-BUSY / ERR-DAY; KHÔNG khung lô DC-13; CÓ Xuất Excel, KHÔNG Nhập Excel.
+    RoomBlock là root DUY NHẤT của module (sở hữu). CommandRequest là bảng nền tảng doc-ghi (không controller / DTO). Phạm vi A-91: MỘT controller (8 endpoint); hàng loạt CHUẨN (một thao tác BatchCreate); (từ 2026-12-26 — SỬA: đã làm phần giữ khoá + ERR-BUSY của khoá lẻ / gia hạn / khoá hàng loạt, R-02-06-12 / 13 / 26) KHÔNG ERR-DAY, KHÔNG khoá cho Đóng khoá; KHÔNG khung lô DC-13; CÓ Xuất Excel, KHÔNG Nhập Excel.
   hotelScope: |
     THEO KHÁCH SẠN (H1 — conventions §3 / A-83 / A-84 / A-85): RoomBlock cài IHotelScoped; IRoomBlockRepository kế thừa HotelScopedRepository (ĐÃ CÓ); CommandRequest cũng IHotelScoped (khoá tổ hợp (HotelId, RequestId), repository có phạm vi như HotelServiceBinding).
     HotelId = khách sạn của vai trò, KHÔNG do client gửi; RoomId kiểm bằng RequireSameHotelAsync (khác khách sạn ⇒ 403, không tồn tại ⇒ «Dữ liệu không tồn tại» dưới ô Phòng) — kể cả gọi thẳng API. KHÔNG UpdateWhereAsync / ExecuteUpdate
@@ -75,12 +75,15 @@ notes:
     Hàng loạt: IdempotencyKey của lô ghép HASH của bộ giá trị (Type · Reason · StartDate · PlannedEndDate) — cùng khoá + giá trị khác ⇒ chạy lại (lessons #12).
   gate: |
     GATE-08 cho khoá = IRoomChangeGate.CheckBlockAsync(roomIds, startDate, plannedEndDate, ct) → RoomBlockGateResult (mỗi phòng: Hợp lệ / Cảnh báo + danh sách đơn (mã đặt phòng, từ ngày, đến ngày) / Chặn + thông điệp). Bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, không cảnh báo, ghi log» — LỆCH chữ R-02-06-14
-    có chủ đích (làm đúng chữ sẽ khoá mọi khoá phòng tới khi MOD-06 #28 đăng ký). Cổng ném lỗi / trả null ⇒ MỌI phòng Chặn «Không kiểm tra được phòng này; hãy thử lại» (GATE_UNAVAILABLE). Chặn ⇒ không ghi; Cảnh báo ⇒ vẫn ghi + trả danh sách cho hộp M5.
+    có chủ đích (làm đúng chữ sẽ khoá mọi khoá phòng tới khi MOD-06 #28 đăng ký) — SỬA 2026-12-26: bản THẬT đã đăng ký từ 2026-12-09, bản «cho qua» chỉ còn ở test. Cổng ném lỗi / trả null ⇒ MỌI phòng Chặn «Không kiểm tra được phòng này; hãy thử lại» (GATE_UNAVAILABLE). Chặn ⇒ không ghi; Cảnh báo ⇒ vẫn ghi + trả danh sách cho hộp M5.
+    Từ 2026-12-26 (đề bài «tồn phòng»; R-02-06-13): RoomBlockGateItem có thêm Notes (ghi chú Cảnh báo KHÔNG gắn đơn) — bản thật kiểm tồn theo loại phòng bằng khoá giả (RoomId, StartDate, PlannedEndDate); loại thiếu ⇒ mọi phòng của loại trong tập thành Cảnh báo kèm «Sau khi khoá, loại phòng [tên loại] thiếu [n] phòng từ ngày [dd/MM/yyyy] cho các đơn đã đặt»; RoomBlockService.ToWarnings thêm mỗi ghi chú một RoomBlockWarningDTO chỉ có Message, SAU các dòng đơn.
   events: |
     EV-21 (RoomBlockChangedEvent: DAT · DONG · GIA_HAN; mang HotelId · BlockId · RoomId · Type · StartDate · PlannedEndDate · ActualEndDate · Reason; gia hạn phát đúng MỘT thay cho hai, kèm PreviousBlockId) phát qua IEventPublisher SẴN CÓ (H3; hiện LoggingEventPublisher; outbox [chờ A-55]) TRONG cùng giao dịch; KHÔNG phát khi bị chặn / lỗi.
   contract: |
     HỢP ĐỒNG cho MOD-05 / MOD-06 (R-02-06-22 / 23): RoomBlockRules.EffectiveFrom · EffectiveTo (đầu mút NỬA MỞ) · IsOverdue là hàm THUẦN, có test; RoomBlockDTO công bố ba cột + State. MOD-02 là chủ duy nhất của định nghĩa — MOD-05 / MOD-06 KHÔNG tự tính khác.
   transactionLimit: |
-    Giao dịch thường (KHÔNG TX-11 — A-91 mục 5): không khoá độc quyền hàng Room, không ERR-BUSY / ERR-DAY. Chốt cuối cho «hai khoá cùng loại đồng thời» = chỉ mục duy nhất ⇒ DbUpdateException.IsUniqueViolation() ⇒ ERR-STATE «Phòng đã có khoá loại này đang hiệu lực». Gia hạn: ĐÓNG khoá cũ rồi LƯU, mới ghi khoá mới (hai lần lưu trong MỘT giao dịch) vì chỉ mục duy nhất.
+    SỬA 2026-12-26 (đề bài «tồn phòng»; R-02-06-12 / 13 / 26): K78, K79 và khoá hàng loạt (từng phòng) lấy khoá chung IRoomStockLock ĐẦU giao dịch ghi — ngày hệ thống chia sẻ → khoá tồn của khách sạn (PMS:ReservationAvailability:{hotelId}) → khoá độc quyền hàng Room, ĐÚNG thứ tự của Đặt phòng — rồi GATE-08 TRONG giao dịch (đúng MỘT lần mỗi lệnh);
+    chờ quá hạn (CF-31 + 5 giây) ⇒ ERR-BUSY «Hệ thống đang đóng ngày, thử lại sau ít phút.», KHÔNG lưu theo RequestId; giao dịch bị CSDL huỷ khi lấy khoá ⇒ ConcurrentWrite. K80 Đóng khoá KHÔNG khoá (làm TĂNG phòng bán). Vẫn KHÔNG ERR-DAY.
+    (Câu cũ — GIỮ làm lịch sử) Giao dịch thường (KHÔNG TX-11 — A-91 mục 5): không khoá độc quyền hàng Room, không ERR-BUSY / ERR-DAY. Chốt cuối cho «hai khoá cùng loại đồng thời» = chỉ mục duy nhất ⇒ DbUpdateException.IsUniqueViolation() ⇒ ERR-STATE «Phòng đã có khoá loại này đang hiệu lực». Gia hạn: ĐÓNG khoá cũ rồi LƯU, mới ghi khoá mới (hai lần lưu trong MỘT giao dịch) vì chỉ mục duy nhất.
   repositoryAdditions: |
     THÊM (không ghi đè): IRoomBlockRepository.GetOpenByRoomAsync · CountByClosedAsync; repository MỚI ICommandRequestRepository (GetByRequestIdAsync); IRoomChangeGate.CheckBlockAsync (+ AllowAllRoomChangeGate + cổng giả của test #11); DbSet CommandRequests; chỉ mục duy nhất ở RoomBlockConfiguration; [CategoryEnum] cho ERoomBlockType.

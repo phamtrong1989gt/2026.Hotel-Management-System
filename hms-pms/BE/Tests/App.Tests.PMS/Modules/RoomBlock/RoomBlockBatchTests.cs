@@ -43,8 +43,11 @@ public sealed class RoomBlockBatchTests : IDisposable
             new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang Checkin" },
             new BatchActionFailure { Id = r3, Code = "ERR-STATE", Message = "Phòng đã có khoá loại này đang hiệu lực" }]);
         result.Data.Outcome.Should().Be(BatchOutcome.PartialSuccess);
-        var call = gate.Calls.Should().ContainSingle("GATE-08 chạy MỘT lần cho cả tập (R-02-05-36)").Subject;
+        // GATE-08: MỘT lần cho cả tập (R-02-05-36) + chạy LẠI cho TỪNG phòng sắp ghi trong giao dịch của nó (R-02-06-13, đề bài «tồn phòng» 2026-12-26); r2 bị chặn và r3 ERR-STATE không còn vào giao dịch.
+        gate.Calls.Should().HaveCount(3);
+        var call = gate.Calls[0];
         (call.RoomIds.Order().SequenceEqual(new[] { r1, r2, r4 }.Order()), call.Start, call.End).Should().Be((true, Today, (DateTime?)Plus2), "chỉ phòng chưa bị loại bởi ERR-STATE");
+        gate.Calls.Skip(1).Select(c => (c.RoomIds.Single(), c.Start, c.End)).Should().BeEquivalentTo([(r1, Today, (DateTime?)Plus2), (r4, Today, (DateTime?)Plus2)], "bước từng phòng chỉ cho phòng sắp ghi");
         _rig.Base.Rows($"SELECT RoomId, HotelId, Type, Reason, StartDate, PlannedEndDate, CreatedUser FROM \"RoomBlock\" WHERE Id > 1 ORDER BY RoomId").Should().Equal(
             $"{r1}|1|0|Sua chua|2026-11-23 00:00:00|2026-11-25 00:00:00|{RoomBlockRig.ActorId}",
             $"{r4}|1|0|Sua chua|2026-11-23 00:00:00|2026-11-25 00:00:00|{RoomBlockRig.ActorId}");
@@ -83,9 +86,15 @@ public sealed class RoomBlockBatchTests : IDisposable
         var r2 = _rig.SeedSiblingRoom(1, r1, "102");
         var r3 = _rig.SeedSiblingRoom(1, r1, "103");
         // Sau bước kiểm gom, một request khác chèn khoá cùng loại vào r2: lúc GHI r2 vỡ chỉ mục duy nhất, r1 và r3 vẫn phải được ghi.
+        var inserted = false;
         var gate = new ScriptedBlockGate((_, _, _) =>
         {
-            _rig.SeedBlock(1, r2, 0, Today, Plus2, reason: "Khoa song song");
+            if (!inserted)   // CHỈ ở bước kiểm gom (NGOÀI giao dịch từng phòng, đã commit); bước chạy lại cổng trong giao dịch từng phòng không chèn thêm
+            {
+                inserted = true;
+                _rig.SeedBlock(1, r2, 0, Today, Plus2, reason: "Khoa song song");
+            }
+
             return RoomBlockGateResult.AllValid();
         });
 

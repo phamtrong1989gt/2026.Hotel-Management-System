@@ -244,13 +244,9 @@ public sealed class RoomBlockExtendCloseTests : IDisposable
     {
         var room = _rig.SeedRoom(1, "A", "101");
         var oldId = _rig.SeedBlock(1, room, 0, new DateTime(2026, 11, 20), new DateTime(2026, 11, 25));
-        var gate = new ScriptedBlockGate((_, _, _) =>
-        {
-            _rig.Base.Execute($"DELETE FROM \"RoomBlock\" WHERE Id = {oldId}");
-            return RoomBlockGateResult.AllValid();
-        });
+        _rig.BeforeNextTransaction = () => _rig.Base.Execute($"DELETE FROM \"RoomBlock\" WHERE Id = {oldId}");   // xoá GIỮA lúc nạp và lúc vào giao dịch (cổng GATE-08 nay chạy TRONG giao dịch ghi)
 
-        var request = _rig.Request(RoomBlockRig.Dept1, gate);
+        var request = _rig.Request(RoomBlockRig.Dept1);
         var response = await request.Service.ExtendRoomBlock(Extend(oldId, new DateTime(2026, 11, 30), "REQ-DEL"));
 
         (response.Status, response.Message).Should().Be((false, "Dữ liệu không tồn tại"), request.Errors);
@@ -265,14 +261,13 @@ public sealed class RoomBlockExtendCloseTests : IDisposable
         var room = _rig.SeedRoom(1, "A", "101");
         var oldId = _rig.SeedBlock(1, room, 0, new DateTime(2026, 11, 20), new DateTime(2026, 11, 25));
         var other = _rig.Request(RoomBlockRig.Dept1);   // người A: «Mở khoá» xong GIỮA lúc người B nạp khoá và lúc B vào giao dịch ghi — chỉ ĐÓNG, KHÔNG chèn khoá mở nào (khác ca vỡ chỉ mục duy nhất)
-        var gate = new ScriptedBlockGate((_, _, _) =>
+        _rig.BeforeNextTransaction = () =>   // GIỮA lúc nạp và lúc vào giao dịch ghi (cổng GATE-08 nay chạy TRONG giao dịch)
         {
             var closed = Task.Run(() => other.Service.CloseRoomBlock(new CloseRoomBlockCommand { Id = oldId })).GetAwaiter().GetResult();
             closed.Status.Should().BeTrue(closed.Message);
-            return RoomBlockGateResult.AllValid();
-        });
+        };
 
-        var request = _rig.Request(RoomBlockRig.Dept1, gate);
+        var request = _rig.Request(RoomBlockRig.Dept1);
         var response = await request.Service.ExtendRoomBlock(Extend(oldId, new DateTime(2026, 11, 30), "REQ-LATE"));
 
         (response.Status, response.Message, response.Data!.ResultCode).Should().Be((false, "Khoá này đã được đóng", "ERR-STATE"), request.Errors);

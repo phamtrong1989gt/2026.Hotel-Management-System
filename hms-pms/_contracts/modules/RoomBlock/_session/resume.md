@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `9a9510dfbd44efa7`
+- Lần kiểm cuối: 2026-12-26 (VIBE) · `fp` = `b1fae788bb55bcfc`
 - Đã sinh: spec 4 tệp + PRD · BE (8 endpoint, 81 ca test `Modules.RoomBlock.`, toàn App.Tests.PMS 871/871) · FE (14 tệp `features/main/room-block` + THÊM màn Room; 41/41 + 48/48)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- **2026-12-26 (lượt «tồn phòng», decisions #38, A-231; BE + spec, CHƯA commit):** khoá phòng / gia hạn / lô chạy cổng trong giao dịch dưới khoá tồn + khoá hàng phòng; khoá làm loại phòng thiếu chỗ thì thêm dòng cảnh báo. CÒN LẠI: dev quyết có hiện cảnh báo thiếu tồn ở kết quả khoá hàng loạt không (decisions #15, backlog). ĐÃ THỬ API THẬT 26/12 (KS01): khoá phòng làm Family thiếu ⇒ ghi + đúng câu cảnh báo; khoá gửi cùng lúc với đơn mới vẫn thấy đơn và cảnh báo.
 - **2026-12-24 (dev «sửa theo mặc định», decisions #37; CHỈ tài liệu, CHƯA ghi history — điều phối ghi):** F-02-06 M4 / M5 chốt theo mã (một câu «Phòng nhận khách lại từ [ngày].», không vế «nếu không còn khoá khác»).
 - **2026-12-24 (dev chốt review UX, decisions #36; CHƯA commit, CHƯA ghi history — điều phối ghi):** «Loại» thành radio «Tên: mô tả» (M2 + B6) · hộp Mở khoá một câu · bỏ chữ «module» / «máy chủ» · «Xoá bộ lọc». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi; CÒN: dev xem màn thật · ghi history.
 

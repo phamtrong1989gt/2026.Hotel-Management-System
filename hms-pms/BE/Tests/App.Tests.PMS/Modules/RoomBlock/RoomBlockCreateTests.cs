@@ -82,14 +82,10 @@ public sealed class RoomBlockCreateTests : IDisposable
     public async Task Khoa_ChiMucDuyNhatVoDongThoi_ErrState_KhongGhiKhoaThuHai_LuuErrState()
     {
         var room = _rig.SeedRoom(1, "A", "101");
-        // Giữa bước «kiểm khoá cùng loại» và bước GHI, một request khác chèn khoá cùng loại: chỉ mục UX_RoomBlock_RoomId_Type_Open là chốt cuối.
-        var gate = new ScriptedBlockGate((_, _, _) =>
-        {
-            _rig.SeedBlock(1, room, 0, Today, Plus2, reason: "Khoa song song");
-            return RoomBlockGateResult.AllValid();
-        });
+        // Giữa bước «kiểm khoá cùng loại» và bước GHI (NGAY TRƯỚC giao dịch ghi — cổng GATE-08 nay chạy TRONG giao dịch), một request khác chèn khoá cùng loại: chỉ mục UX_RoomBlock_RoomId_Type_Open là chốt cuối.
+        _rig.BeforeNextTransaction = () => _rig.SeedBlock(1, room, 0, Today, Plus2, reason: "Khoa song song");
 
-        var request = _rig.Request(RoomBlockRig.Dept1, gate);
+        var request = _rig.Request(RoomBlockRig.Dept1);
         var response = await request.Service.CreateRoomBlock(Cmd(room, "REQ-RACE"));
 
         (response.Status, response.Message, response.Data!.ResultCode).Should().Be((false, "Phòng đã có khoá loại này đang hiệu lực", "ERR-STATE"), "vỡ chỉ mục duy nhất ⇒ ERR-STATE, không phải lỗi hệ thống" + request.Errors);

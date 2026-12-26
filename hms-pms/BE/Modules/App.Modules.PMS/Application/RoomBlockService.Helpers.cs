@@ -7,6 +7,7 @@ using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Application.RoomChange;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence;
 using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -317,9 +318,43 @@ public partial class RoomBlockService
             return [];
         var message = item.Message ?? string.Empty;
         var orders = item.Orders ?? [];
+        // Ghi chú KHÔNG gắn đơn (thiếu tồn theo loại phòng — đề bài «tồn phòng» 2026-12-26, R-02-06-13): mỗi ghi chú một dòng chỉ có Message, đặt SAU các dòng đơn (giao diện tự hiện dòng không gắn đơn).
+        var notes = (item.Notes ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => new RoomBlockWarningDTO { Message = n }).ToList();
         if (orders.Count == 0)
-            return [new RoomBlockWarningDTO { Message = string.IsNullOrWhiteSpace(message) ? MSG_WARNING_DEFAULT : message }];
-        return orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, Message = string.IsNullOrWhiteSpace(o.Message) ? message : o.Message }).ToList();   // câu riêng của dòng (bản kiểm thật) thắng câu chung
+        {
+            // Chỉ có ghi chú thiếu tồn (không đơn trùng, không câu chung) ⇒ KHÔNG chèn câu mặc định «Phòng có đơn đặt phòng trùng khoảng ngày khoá» — phòng này không có đơn trùng.
+            if (notes.Count > 0 && string.IsNullOrWhiteSpace(message))
+                return notes;
+            return [new RoomBlockWarningDTO { Message = string.IsNullOrWhiteSpace(message) ? MSG_WARNING_DEFAULT : message }, .. notes];
+        }
+
+        return [.. orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, Message = string.IsNullOrWhiteSpace(o.Message) ? message : o.Message }), .. notes];   // câu riêng của dòng (bản kiểm thật) thắng câu chung
+    }
+
+    /// <summary>
+    /// Hàm làm gì: phản hồi «hệ thống bận» khi chờ khoá tồn / khoá hàng phòng quá hạn (Đóng ngày hoặc lệnh khác đang giữ — R-02-06-26): <c>ERR-BUSY</c> «Hệ thống đang đóng ngày, thử lại sau ít phút.», không ghi gì (giao dịch đã huỷ),
+    /// KHÔNG lưu theo <c>RequestId</c> nên bấm lại vẫn chạy. Trả về: phản hồi lỗi kèm <c>Data.ResultCode = ERR-BUSY</c>. Tác dụng phụ: ghi log mức Information.
+    /// </summary>
+    /// <returns>Phản hồi lỗi ERR-BUSY.</returns>
+    private APIResponse<RoomBlockSaveResultDTO> BusyResponse()
+    {
+        _logger.LogInformation("Chờ khoá tồn phòng quá hạn khi khoá phòng — giao dịch đã huỷ, báo ERR-BUSY (không lưu theo RequestId).");
+        var response = APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, ReservationRules.MsgBusy);
+        response.Data = new RoomBlockSaveResultDTO { ResultCode = ReservationRules.CodeErrBusy };
+        return response;
+    }
+
+    /// <summary>
+    /// Hàm làm gì (đề bài «tồn phòng» 2026-12-26, mục 2 vòng sửa): so ngày hệ thống ĐỌC DƯỚI khoá (<see cref="IRoomStockLock.LockAsync"/>) với ngày đã đọc TRƯỚC giao dịch — Đóng ngày xong trong lúc chờ khoá thì ngày đã đọc là ngày CŨ và
+    /// <c>closeDate</c> / <c>newStart</c> / kiểm ngày của khoá mới sai theo. Khác nhau ⇒ NÉM <see cref="ReservationLockTimeoutException"/> để lệnh đơn xử y như chờ khoá quá hạn (<c>ERR-BUSY</c>, không lưu theo <c>RequestId</c>, người dùng bấm lại sẽ chạy với ngày mới)
+    /// và dòng lô thành dòng Lỗi <c>ERR-BUSY</c> (<c>HotelCatalogWriteErrors.MapBatchFailure</c>). Chưa có dòng ngày hệ thống dưới khoá (<c>null</c>) ⇒ không kiểm. Tác dụng phụ: ném ngoại lệ khi lệch.
+    /// </summary>
+    /// <param name="lockedDate">Ngày hệ thống đọc dưới khoá (null = chưa có).</param>
+    /// <param name="readDate">Ngày hệ thống đã đọc trước giao dịch.</param>
+    private static void RequireSameSystemDate(DateTime? lockedDate, DateTime readDate)
+    {
+        if (lockedDate is { } locked && locked.Date != readDate.Date)
+            throw new ReservationLockTimeoutException();
     }
 
     /// <summary>Hàm làm gì: gán BA cột tính ra + State cho DTO bằng <see cref="RoomBlockRules"/> (R-02-06-22 / 23). Tham số: <paramref name="dto"/> — DTO đã ánh xạ từ entity; <paramref name="systemDate"/> — ngày hệ thống. Trả về: không. Tác dụng phụ: sửa DTO.</summary>

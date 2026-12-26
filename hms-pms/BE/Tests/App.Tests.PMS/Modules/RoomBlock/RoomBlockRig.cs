@@ -57,6 +57,9 @@ public sealed class RoomBlockRig : IDisposable
         SeedSystemDate(1, Today);
     }
 
+    /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit, như «người khác» đã lưu xong) — dựng ca «khoá chen giữa lúc nạp và lúc ghi» sau khi cổng GATE-08 chuyển vào TRONG giao dịch (đề bài «tồn phòng» 2026-12-26). Tự xoá sau khi chạy.</summary>
+    public Action? BeforeNextTransaction { get; set; }
+
     /// <summary>Giàn dữ liệu nền dùng chung (gieo khu vực / tầng / loại phòng / phòng, truy vấn thô).</summary>
     public RoomServiceRig Base { get; }
 
@@ -81,7 +84,7 @@ public sealed class RoomBlockRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Service.BeforeTransactionHook(new TransactionExecutor(db), () => { var before = BeforeNextTransaction; BeforeNextTransaction = null; before?.Invoke(); });
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var serviceLog = new ListLogger<RoomBlockService>();
         var batch = new BatchActionExecutor(
@@ -91,10 +94,11 @@ public sealed class RoomBlockRig : IDisposable
 
         var events = new RecordingBlockEventPublisher();
         var usedGate = gate ?? new AllowAllRoomChangeGate(NullLogger<AllowAllRoomChangeGate>.Instance);
+        var stockLock = new App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock(Base.Journal, () => db.Database.CurrentTransaction is not null);
         var service = new RoomBlockService(
             serviceLog, new RoomBlockRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), timeSystem ?? new TimeSystemRepository(db, _cache, hotel), new CommandRequestRepository(db, _cache, hotel),
-            usedGate, events, wrapLog is null ? logService : wrapLog(logService), response, user, mapper, transaction, batch, userMapping ?? new NoOpUserMappingService());
-        return new RoomBlockRequest(db, hotel, service, events, serviceLog);
+            usedGate, stockLock, events, wrapLog is null ? logService : wrapLog(logService), response, user, mapper, transaction, batch, userMapping ?? new NoOpUserMappingService());
+        return new RoomBlockRequest(db, hotel, service, events, serviceLog) { Locks = stockLock };
     }
 
     /// <summary>Hàm làm gì: bộ nền một khách sạn + MỘT phòng hoạt động. Trả về: Id phòng.</summary>

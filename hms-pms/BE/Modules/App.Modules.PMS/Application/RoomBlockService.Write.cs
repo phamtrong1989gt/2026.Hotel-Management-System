@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Application.RoomChange;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
@@ -13,7 +14,9 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần GHI của <see cref="RoomBlockService"/>: K78 khoá phòng · K79 gia hạn · K80 đóng khoá. Khoá CHỈ thêm và đóng (R-02-06-6). Chốt cuối là GIAO DỊCH thường + chỉ mục <c>UX_RoomBlock_RoomId_Type_Open</c> (vỡ ⇒ <c>ERR-STATE</c>) — KHÔNG TX-11 / ERR-BUSY / ERR-DAY (A-91 mục 5).
+/// Phần GHI của <see cref="RoomBlockService"/>: K78 khoá phòng · K79 gia hạn · K80 đóng khoá. Khoá CHỈ thêm và đóng (R-02-06-6). Chốt cuối là GIAO DỊCH thường + chỉ mục <c>UX_RoomBlock_RoomId_Type_Open</c> (vỡ ⇒ <c>ERR-STATE</c>) — KHÔNG ERR-DAY (A-91 mục 5).
+/// Từ 2026-12-26 (đề bài «tồn phòng», dev «ok làm theo mặc định»; R-02-06-12 / 13 / 26): K78 và K79 (làm GIẢM phòng bán) lấy khoá tồn của khách sạn + khoá độc quyền hàng phòng ĐẦU giao dịch ghi rồi chạy GATE-08 TRONG giao dịch; chờ khoá quá hạn ⇒ <c>ERR-BUSY</c>
+/// (không lưu theo <c>RequestId</c>). K80 đóng khoá làm TĂNG phòng bán nên KHÔNG khoá.
 /// </summary>
 public partial class RoomBlockService
 {
@@ -26,7 +29,7 @@ public partial class RoomBlockService
     /// <returns>Kết quả khoá phòng.</returns>
     /// <remarks>
     /// [Rule] Thứ tự (R-02-06-11: tra <c>RequestId</c> TRƯỚC khi ghi): hình dạng lệnh → <c>RequestId</c> đã lưu (OK ⇒ <c>ERR-DUP</c> trả kết quả cũ, không ghi lần hai; ERR-STATE ⇒ đúng câu cũ) → phòng cùng khách sạn (khác ⇒ 403) → ngày hệ thống → luật loại / lý do / ngày (R-02-06-2…5; KHÔNG lưu)
-    /// → khoá cùng loại đang hiệu lực ⇒ <c>ERR-STATE</c> «Phòng đã có khoá loại này đang hiệu lực» (LƯU) → GATE-08 (Chặn / cổng hỏng ⇒ KHÔNG ghi, KHÔNG lưu; Cảnh báo ⇒ vẫn ghi) → giao dịch ghi. Chỉ mục duy nhất vỡ đồng thời ⇒ cùng <c>ERR-STATE</c>.
+    /// → khoá cùng loại đang hiệu lực ⇒ <c>ERR-STATE</c> «Phòng đã có khoá loại này đang hiệu lực» (LƯU) → giao dịch ghi: khoá tồn + khoá hàng phòng (ngày hệ thống dưới khoá khác ngày đã đọc ⇒ <c>ERR-BUSY</c>, không ghi, không lưu) → GATE-08 TRONG giao dịch, đúng MỘT lần (Chặn / cổng hỏng ⇒ KHÔNG ghi, KHÔNG lưu; Cảnh báo — kể cả ghi chú thiếu tồn — ⇒ vẫn ghi) → ghi. Chỉ mục duy nhất vỡ đồng thời ⇒ cùng <c>ERR-STATE</c>.
     /// </remarks>
     public async Task<APIResponse<RoomBlockSaveResultDTO>> CreateRoomBlock(CreateRoomBlockCommand model, CancellationToken ct = default)
     {
@@ -62,11 +65,6 @@ public partial class RoomBlockService
             if (open.Any(x => x.Type == type))
                 return await RejectStateAsync(requestId, ReasonOpenExists, MSG_OPEN_EXISTS, ct);
 
-            var verdict = (await RunBlockGateAsync([room.Id], start, planned, ct)).For(room.Id);
-            if (verdict.Verdict == ERoomGateVerdict.Blocked)
-                return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, BlockedMessage(verdict));
-            var warnings = ToWarnings(verdict);
-
             var block = new RoomBlock
             {
                 RoomId = room.Id,
@@ -79,22 +77,43 @@ public partial class RoomBlockService
             };
 
             // Khoá + nhật ký + EV-21 + CommandRequest = nhiều commit → bọc MỘT giao dịch (luật L1); HotelId do repository có phạm vi đóng dấu (= khách sạn của phòng đã kiểm ở trên — R-02-06-1).
-            var result = await _transaction.ExecuteInTransactionAsync(async () =>
+            // ĐỀ BÀI «tồn phòng» 2026-12-26 (R-02-06-12 / 13): khoá tồn của khách sạn + khoá độc quyền hàng phòng ĐẦU giao dịch, rồi cổng GATE-08 chạy TRONG giao dịch (đúng MỘT lần) — lệnh xếp phòng / tạo đơn chen vào phải chờ.
+            // Chặn / cổng hỏng ⇒ thoát KHÔNG ghi, KHÔNG lưu theo RequestId (như trước); còn lại ghi, Warnings lấy từ chính lần chạy cổng này.
+            string? gateMessage = null;
+            var result = await _transaction.ExecuteInTransactionAsync<RoomBlockSaveResultDTO?>(async () =>
             {
+                RequireSameSystemDate(await _stockLock.LockAsync([room.Id], ct), systemDate);   // Đóng ngày xong trong lúc chờ khoá ⇒ ngày đã đọc là ngày CŨ ⇒ ERR-BUSY, không ghi (bấm lại sẽ chạy với ngày mới)
+                var verdict = (await RunBlockGateAsync([room.Id], start, planned, ct)).For(room.Id);
+                if (verdict.Verdict == ERoomGateVerdict.Blocked)
+                {
+                    gateMessage = BlockedMessage(verdict);
+                    return null;
+                }
+
                 await _repository.AddAsync(block, ct);
                 await _repository.SaveChangesAsync(ct);
                 await _logService.AddLogAsync(block.Id, CreateLogText(block, room.Code));
-                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = warnings, ResultCode = RoomBlockSaveResultDTO.CodeOk };
+                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = RoomBlockSaveResultDTO.CodeOk };
                 await StoreAsync(requestId, CommandRequest.ResultOk, reasonCode: null, SerializeForStore(saved), ct);
                 await PublishAsync(block, RoomBlockChangedEvent.Added, previousBlockId: null, ct);   // CUỐI giao dịch: ToDto / Store lỗi ⇒ rollback mà KHÔNG để lại sự kiện đã «phát» (R-02-06-24)
                 return saved;
             }, cancellationToken: ct);
 
-            return APIResponseWith<RoomBlockSaveResultDTO>.StatusOk(result);
+            return result is null
+                ? APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, gateMessage!)
+                : APIResponseWith<RoomBlockSaveResultDTO>.StatusOk(result);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return await ConflictAsync(model.RequestId, ct);
+        }
+        catch (ReservationLockTimeoutException)
+        {
+            return BusyResponse();
+        }
+        catch (ReservationTransactionAbortedException)
+        {
+            return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);   // giao dịch đã bị CSDL huỷ khi lấy khoá — xử như bế tắc; KHÔNG lưu theo RequestId
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomBlockSaveResultDTO>(ex); }
     }
@@ -108,6 +127,7 @@ public partial class RoomBlockService
     /// <returns>Kết quả gia hạn.</returns>
     /// <remarks>
     /// [Rule] Khoá đã đóng ⇒ <c>ERR-STATE</c> «Khoá này đã được đóng»; khoá <c>OutOfService</c> ⇒ <c>ERR-STATE</c> (R-02-06-17) — cả hai LƯU theo <c>RequestId</c>. Ngày mới phải &gt; ngày cuối hiện tại và không trước ngày hệ thống (R-02-06-18; KHÔNG lưu).
+    /// Từ 2026-12-26 (đề bài «tồn phòng»; R-02-06-12 / 13 / 26): ĐẦU giao dịch lấy khoá tồn của khách sạn + khoá độc quyền hàng <c>Room</c> (<see cref="IRoomStockLock"/>; ngày hệ thống dưới khoá khác ngày đã đọc ⇒ <c>ERR-BUSY</c>), rồi đọc lại khoá cũ, rồi GATE-08 TRONG giao dịch (đúng MỘT lần; Chặn / cổng hỏng ⇒ thoát KHÔNG ghi, khoá cũ còn mở, KHÔNG lưu <c>RequestId</c>).
     /// Khoá cũ được ĐỌC LẠI đầu giao dịch (đã đóng bởi người khác ⇒ <c>ERR-STATE</c> «Khoá này đã được đóng», lưu theo <c>RequestId</c>, không ghi gì). EV-21 phát CUỐI giao dịch. Khoá cũ đóng TRƯỚC khi khoá mới được ghi (R-02-06-20: chỉ mục duy nhất lọc <c>ActualEndDate</c> trống) nên có HAI lần lưu trong cùng giao dịch; khoá mới <c>StartDate</c> = ngày hệ thống (khoá cũ chưa bắt đầu ⇒ giữ <c>StartDate</c> cũ — R-02-06-19), người tạo = người gia hạn (R-02-06-21).
     /// </remarks>
     public async Task<APIResponse<RoomBlockSaveResultDTO>> ExtendRoomBlock(ExtendRoomBlockCommand model, CancellationToken ct = default)
@@ -147,10 +167,6 @@ public partial class RoomBlockService
 
             var newEnd = model.NewPlannedEndDate!.Value.Date;
             var newStart = RoomBlockRules.ExtendStartDate(old.StartDate, systemDate);
-            var verdict = (await RunBlockGateAsync([old.RoomId], newStart, newEnd, ct)).For(old.RoomId);
-            if (verdict.Verdict == ERoomGateVerdict.Blocked)
-                return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, BlockedMessage(verdict));
-            var warnings = ToWarnings(verdict);
 
             var closeDate = RoomBlockRules.CloseDate(old.StartDate, systemDate);
             var now = AppClock.Now;
@@ -166,12 +182,23 @@ public partial class RoomBlockService
                 CreatedUser = _currentUser.UserId,
             };
 
+            // ĐỀ BÀI «tồn phòng» 2026-12-26 (R-02-06-12 / 13): khoá tồn của khách sạn + khoá độc quyền hàng phòng ĐẦU giao dịch, rồi đọc lại khoá cũ, rồi cổng GATE-08 TRONG giao dịch (đúng MỘT lần); Chặn / cổng hỏng ⇒ thoát KHÔNG ghi, KHÔNG lưu theo RequestId.
+            string? gateMessage = null;
             var result = await _transaction.ExecuteInTransactionAsync<RoomBlockSaveResultDTO?>(async () =>
             {
+                RequireSameSystemDate(await _stockLock.LockAsync([old.RoomId], ct), systemDate);   // như K78: ngày đổi trong lúc chờ khoá ⇒ ERR-BUSY, khoá cũ còn mở, không lưu RequestId
+
                 // Đối xứng với K80: người khác đóng khoá cũ GIỮA lúc nạp và lúc vào giao dịch ⇒ đọc lại ActualEndDate ĐẦU giao dịch, thấy đã đóng ⇒ thoát (không ghi đè, không ghi khoá mới, không EV-21).
                 await _repository.ReloadEntityAsync(old, ct);
                 if (old.ActualEndDate is not null)
                     return null;
+
+                var verdict = (await RunBlockGateAsync([old.RoomId], newStart, newEnd, ct)).For(old.RoomId);
+                if (verdict.Verdict == ERoomGateVerdict.Blocked)
+                {
+                    gateMessage = BlockedMessage(verdict);
+                    return null;
+                }
 
                 old.ActualEndDate = closeDate;
                 old.UpdatedDate = now;
@@ -183,12 +210,14 @@ public partial class RoomBlockService
                 await _repository.AddAsync(block, ct);
                 await _repository.SaveChangesAsync(ct);
                 await _logService.AddLogAsync(block.Id, ExtendNewLogText(block, oldId, room.Code));
-                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = warnings, ResultCode = RoomBlockSaveResultDTO.CodeOk };
+                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = RoomBlockSaveResultDTO.CodeOk };
                 await StoreAsync(requestId, CommandRequest.ResultOk, reasonCode: null, SerializeForStore(saved), ct);
                 await PublishAsync(block, RoomBlockChangedEvent.Extended, oldId, ct);   // CUỐI giao dịch; ĐÚNG MỘT EV-21 thay cho hai (R-02-06-24)
                 return saved;
             }, cancellationToken: ct);
 
+            if (result is null && gateMessage is not null)
+                return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, gateMessage);   // cổng Chặn: không ghi, không lưu theo RequestId
             return result is null
                 ? await RejectStateAsync(requestId, ReasonAlreadyClosed, MSG_ALREADY_CLOSED, ct)   // ERR-STATE: LƯU theo RequestId như các ERR-STATE khác
                 : APIResponseWith<RoomBlockSaveResultDTO>.StatusOk(result);
@@ -202,6 +231,14 @@ public partial class RoomBlockService
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return await ConflictAsync(model.RequestId, ct);
+        }
+        catch (ReservationLockTimeoutException)
+        {
+            return BusyResponse();
+        }
+        catch (ReservationTransactionAbortedException)
+        {
+            return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);   // giao dịch đã bị CSDL huỷ khi lấy khoá — xử như bế tắc; KHÔNG lưu theo RequestId
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomBlockSaveResultDTO>(ex); }
     }

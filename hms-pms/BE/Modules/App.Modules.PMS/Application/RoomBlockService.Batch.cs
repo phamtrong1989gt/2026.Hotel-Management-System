@@ -23,8 +23,9 @@ public partial class RoomBlockService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng phòng.</returns>
     /// <remarks>
-    /// [Rule] Giá trị kiểm bằng <see cref="RoomBlockRules.ValidateNew"/> (cùng luật K78) với ngày hệ thống của khách sạn. GATE-08 (<c>CheckBlockAsync</c>) chạy MỘT lần cho cả tập: Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE kèm thông điệp, phòng khác vẫn xử lý;
-    /// Cảnh báo ⇒ vẫn ghi (lần gọi hàng loạt là xác nhận MỘT lần — R-02-05-37), chỉ ghi log máy chủ. Phòng đã có khoá cùng loại đang hiệu lực ⇒ dòng lỗi ERR-STATE. Phòng khách sạn khác ⇒ NOT_FOUND từng dòng (executor có phạm vi).
+    /// [Rule] Giá trị kiểm bằng <see cref="RoomBlockRules.ValidateNew"/> (cùng luật K78) với ngày hệ thống của khách sạn. GATE-08 (<c>CheckBlockAsync</c>) chạy MỘT lần cho cả tập (bước kiểm gom, ngoài giao dịch): Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE kèm thông điệp, phòng khác vẫn xử lý;
+    /// Cảnh báo (kể cả ghi chú thiếu tồn theo loại phòng) ⇒ vẫn ghi (lần gọi hàng loạt là xác nhận MỘT lần — R-02-05-37), chỉ ghi log máy chủ. Phòng đã có khoá cùng loại đang hiệu lực ⇒ dòng lỗi ERR-STATE. Phòng khách sạn khác ⇒ NOT_FOUND từng dòng (executor có phạm vi).
+    /// Từ 2026-12-26 (đề bài «tồn phòng»; R-02-06-12 / 13 / 26): rồi trong giao dịch của TỪNG phòng — khoá tồn của khách sạn + khoá độc quyền hàng <c>Room</c> (<see cref="IRoomStockLock"/>) → chạy LẠI cổng cho đúng phòng đó (Chặn / hỏng ⇒ dòng lỗi, không ghi) → ghi. Chờ khoá quá hạn, hoặc ngày hệ thống dưới khoá khác ngày đã đọc trước lô ⇒ dòng lỗi ERR-BUSY.
     /// Lõi băm khoá idempotency CHỈ từ Id đã chọn ⇒ GHÉP hash bộ giá trị vào <c>IdempotencyKey</c> (lessons #12). KHÔNG <c>CommandRequest</c> (khung lô DC-13 hoãn).
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchCreateAsync(RoomBlockBatchCreateRequest req, CancellationToken ct = default)
@@ -68,18 +69,42 @@ public partial class RoomBlockService
                             CreatedUser = ctx.ActorId,
                         };
                         // MỘT giao dịch cho phòng này (R-02-05-40 / 44): lỗi ở nhật ký / sự kiện SAU lần lưu đầu ⇒ huỷ cả khoá của phòng này, dòng kết quả = Lỗi, phòng khác không bị đụng.
+                        // ĐỀ BÀI «tồn phòng» 2026-12-26 (R-02-06-13, R-02-05-37): đầu giao dịch lấy khoá tồn + khoá độc quyền hàng phòng, chạy LẠI cổng cho đúng phòng này — Chặn ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE (không ghi);
+                        // Cảnh báo (kể cả thiếu tồn) ⇒ vẫn ghi; chỉ cảnh báo thấy ở bước kiểm cả tập (BatchFailuresAsync) được ghi log — cảnh báo mới xuất hiện ở bước từng phòng không ghi log (kết quả lô không đổi).
+                        // Chờ khoá quá hạn ⇒ dòng lỗi ERR-BUSY (MapFailure), phòng khác vẫn chạy. Ngày hệ thống dưới khoá khác ngày đã đọc trước lô (Đóng ngày xong trong lúc chờ) ⇒ cũng dòng lỗi ERR-BUSY, không ghi.
                         await _transaction.ExecuteInTransactionAsync(async () =>
                         {
+                            RequireSameSystemDate(await _stockLock.LockAsync([room.Id], c), systemDate);
+                            await EnsureBlockGateAllowsAsync(room.Id, start, planned, c);
                             await _repository.AddAsync(block, c);
                             await _repository.SaveChangesAsync(c);   // lấy Id cho nhật ký «CreateRoomBlock» (K78) — vẫn TRONG giao dịch của phòng này
                             await _logService.AddLogAsync(block.Id, CreateLogText(block, room.Code));
                             await PublishAsync(block, RoomBlockChangedEvent.Added, previousBlockId: null, c);
                         }, cancellationToken: c);
                     },
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // chờ khoá quá hạn ⇒ ERR-BUSY, giao dịch bị CSDL huỷ / bế tắc ⇒ CONCURRENT_WRITE (đề bài «tồn phòng» 2026-12-26); lỗi khác ⇒ như cũ (null)
                     AuditAction = $"BatchCreate RoomBlock {type} từ {Day(start)} đến {Day(planned)}",
                 }, ct);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<BatchActionResult>(ex); }
+    }
+
+    /// <summary>
+    /// Hàm làm gì (R-02-06-13, đề bài «tồn phòng» 2026-12-26): chạy LẠI GATE-08 (<c>CheckBlockAsync</c>) cho ĐÚNG MỘT phòng trong giao dịch của phòng đó, sau khi đã lấy khoá tồn + khoá hàng phòng. Chặn hoặc cổng không trả được ⇒ NÉM <see cref="BatchRowException"/>
+    /// mã <c>GATE_BLOCKED</c> / <c>GATE_UNAVAILABLE</c> như bước kiểm cả tập (<see cref="BatchFailuresAsync"/>), dòng này KHÔNG ghi, phòng khác vẫn chạy. Cảnh báo ⇒ cho qua (xác nhận MỘT lần cho cả lô).
+    /// </summary>
+    /// <param name="roomId">Phòng sắp khoá.</param>
+    /// <param name="startDate">Ngày bắt đầu khoá.</param>
+    /// <param name="plannedEndDate">Ngày cuối dự kiến.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tác vụ hoàn tất khi cổng cho qua.</returns>
+    private async Task EnsureBlockGateAllowsAsync(int roomId, DateTime startDate, DateTime? plannedEndDate, CancellationToken ct)
+    {
+        var item = (await RunBlockGateAsync([roomId], startDate, plannedEndDate, ct)).For(roomId);
+        if (item.Verdict != ERoomGateVerdict.Blocked)
+            return;
+        var message = BlockedMessage(item);
+        throw new BatchRowException(message, message == MSG_GATE_UNAVAILABLE ? CodeGateUnavailable : CodeGateBlocked);
     }
 
     /// <summary>
@@ -115,7 +140,14 @@ public partial class RoomBlockService
             }
             else if (item.Verdict == ERoomGateVerdict.Warning)
             {
-                _logger.LogInformation("GATE-08 cảnh báo khoá hàng loạt: phòng {RoomId} có {Count} đơn trùng — vẫn ghi (xác nhận MỘT lần, R-02-05-37)", roomId, item.Orders?.Count ?? 0);
+                // Cảnh báo KHÔNG chặn lô (xác nhận MỘT lần — R-02-05-37) nên chỉ ghi log (BatchActionResult không có chỗ cho cảnh báo; có hiện cho người dùng hay không là việc dev quyết — backlog RoomBlock).
+                // Đơn trùng: số đúng của mục; ghi chú thiếu tồn theo loại phòng (Notes, đề bài «tồn phòng» 2026-12-26): MỖI ghi chú một dòng log kèm Id phòng — không để ca chỉ có ghi chú ra câu «có 0 đơn trùng».
+                var orderCount = item.Orders?.Count ?? 0;
+                var notes = item.Notes ?? [];
+                if (orderCount > 0 || notes.Count == 0)
+                    _logger.LogInformation("GATE-08 cảnh báo khoá hàng loạt: phòng {RoomId} có {Count} đơn trùng — vẫn ghi (xác nhận MỘT lần, R-02-05-37)", roomId, orderCount);
+                foreach (var note in notes)
+                    _logger.LogInformation("GATE-08 cảnh báo khoá hàng loạt: phòng {RoomId} — {Note} — vẫn ghi (xác nhận MỘT lần, R-02-05-37)", roomId, note);
             }
         }
 
