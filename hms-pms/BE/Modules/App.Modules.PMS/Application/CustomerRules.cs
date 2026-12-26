@@ -131,9 +131,9 @@ public static partial class CustomerRules
     /// <returns>Chữ đã cắt hoặc null.</returns>
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>Hàm làm gì: ngày hôm nay theo đồng hồ UTC+7 (R-03-03-10) — không đọc ngày hệ thống (DC-01).</summary>
+    /// <summary>Hàm làm gì: ngày hôm nay theo đồng hồ ứng dụng (<c>AppClock.Now</c>; máy chủ đặt UTC+7 — A-233; R-03-03-10) — không đọc ngày hệ thống (DC-01).</summary>
     /// <returns>Ngày hôm nay.</returns>
-    public static DateTime TodayVietnam() => AppClock.UtcNow.AddHours(7).Date;
+    public static DateTime TodayVietnam() => AppClock.Now.Date;
 
     /// <summary>Hàm làm gì: ngày sinh trống hoặc nằm trong [1900-01-01, <paramref name="today"/>] (chỉ phần ngày — R-03-03-10).</summary>
     /// <param name="birthday">Ngày sinh.</param>
