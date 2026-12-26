@@ -21,7 +21,8 @@
 
 ## Việc kế tiếp
 - (A-215, 2026-12-20) Đối chiếu doanh thu – hoá đơn: đã có mã, chưa commit, chưa dùng thử trên màn; muốn dùng phải cấp hai quyền mới cho vai trò.
-- (A-227, 2026-12-25) Review độc lập toàn PMS: 3 mục «Chặn» đã sửa (đổi phòng khác loại kiểm tồn · khách gỡ trước khi nhận phòng không vào khai báo · phát hành hoá đơn bị ngắt không gửi mù); 7 mục «Chặn» + 10 chủ đề T1–T10 chờ dev (`.local/review-20261225/TONG-HOP.md`).
+- (A-231 · A-232, 2026-12-26) Review kiến trúc 25/12: gốc «tồn phòng» ĐÃ sửa + thử API thật đạt, chưa commit; gốc «tiền của bill» (A-232) ĐÃ sửa (2 lượt + 2 review độc lập) + thử API thật đạt, chưa commit; chờ dev: lỗ lách qua Chuyển / Chia dòng thanh toán (F-08-05); gốc «giờ thực tế» (A-233) ĐÃ sửa (3 lượt pt-dev + 3 review; A1-1 thu hẹp: 23:59 chỉ Check-in thuê ngày) + thử API thật đạt, chưa commit; gate S4 của lõi (tính khoá theo cả phạm vi module) đỏ ở 10 module — báo dev (`.local/review-kien-truc-20261225/TONG-HOP.md` mục 4).
+- (A-227, 2026-12-25) Review độc lập: 3 mục «Chặn» đã sửa; mục «Chặn» còn lại + T1–T10 chờ dev (`.local/review-20261225/TONG-HOP.md`).
 - (A-192) Tồn kho: chờ Stock #28, #29.
 - (A-190 · A-193) Hội trường: đã có mã; SQL trước API. (A-187) Nhà hàng: hoãn.
 - (A-182 · A-183) Phụ phí đến sớm / về muộn thu tại chỗ, đã thử màn thật. (A-189 · A-195) Hai bảng giá: đã commit.
