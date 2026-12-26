@@ -247,8 +247,14 @@ public sealed class RoomStampAndIsolationTests : IDisposable
         _rig.Rows("SELECT Id, RoomTypeId, Status FROM \"Room\" ORDER BY Id").Should().Equal([$"{r1}|{type}|1", $"{r2}|{type}|1", $"{r3}|{type}|1"], "bế tắc ⇒ không ghi");
         _rig.Count("SELECT COUNT(*) FROM \"RoomAdvancedNote\"").Should().Be(0);
 
-        _rig.OnNextPublish = db => db.Database.ExecuteSqlRaw($"UPDATE \"Room\" SET UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {r3}");   // người khác sửa chen giữa PerRow và lần lưu của dòng
-        var raced = await _rig.Request(RoomServiceRig.Dept1).Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [r3] });
+        // Người khác sửa chen NGAY SAU khi dòng lấy được khoá tồn và TRƯỚC lần lưu của dòng (từ đề bài «tồn phòng» 2026-12-26 PerRow của Ngừng sử dụng tự bọc giao dịch + lưu bên trong ⇒ khe đua nằm sau khoá, không còn sau PerRow).
+        var racing = _rig.Request(RoomServiceRig.Dept1);
+        racing.Locks.OnLock = _ =>
+        {
+            racing.Db.Database.ExecuteSqlRaw($"UPDATE \"Room\" SET UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {r3}");
+            return Task.CompletedTask;
+        };
+        var raced = await racing.Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [r3] });
         raced.Data!.Failed.Should().ContainSingle(f => f.Id == r3 && f.Code == HotelCatalogWriteErrors.CodeErrState, "người khác sửa chen ⇒ token chạm 0 dòng ⇒ ERR-STATE, không phải lỗi hệ thống");
         _rig.Rows($"SELECT Status FROM \"Room\" WHERE Id = {r3}").Should().Equal("1");
     }

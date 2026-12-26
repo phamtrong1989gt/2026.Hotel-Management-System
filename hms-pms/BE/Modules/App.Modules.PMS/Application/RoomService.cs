@@ -66,6 +66,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     private readonly IRoomConnectionRepository _connectionRepository;
     private readonly IRoomReferenceCounter _referenceCounter;
     private readonly IRoomChangeGate _gate;
+    private readonly IRoomStockLock _stockLock;
     private readonly IEventPublisher _events;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
@@ -89,6 +90,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <param name="connectionRepository">Repository bảng nối phòng thông nhau (xoá cùng phòng).</param>
     /// <param name="referenceCounter">Bộ đếm tham chiếu DC-12.</param>
     /// <param name="gate">Cổng GATE-08.</param>
+    /// <param name="stockLock">Khoá chung của lệnh làm giảm phòng bán (khoá tồn của khách sạn + khoá độc quyền hàng phòng) — lấy trong giao dịch TRƯỚC khi chạy cổng (R-02-05-10, R-02-05-37).</param>
     /// <param name="events">Bộ phát sự kiện EV-31.</param>
     /// <param name="logService">Nhật ký thao tác (adm.Log).</param>
     /// <param name="response">Bộ dựng phản hồi / ánh xạ phân trang của lõi.</param>
@@ -108,6 +110,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         IRoomConnectionRepository connectionRepository,
         IRoomReferenceCounter referenceCounter,
         IRoomChangeGate gate,
+        IRoomStockLock stockLock,
         IEventPublisher events,
         ILogService logService,
         IResponseService response,
@@ -127,6 +130,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         _connectionRepository = connectionRepository;
         _referenceCounter = referenceCounter;
         _gate = gate;
+        _stockLock = stockLock;
         _events = events;
         _logService = logService;
         _response = response;
@@ -226,7 +230,8 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Trạng thái / Thứ tự / khoá ngoại / trùng / CODE_IMMUTABLE / GATE.</returns>
     /// <remarks>
     /// [Rule] Thứ tự kiểm: NOT_FOUND (phòng khách sạn khác ⇒ 403) → định dạng (Trạng thái bắt buộc) → bắt buộc / miền (R-02-05-2/8) → ba khoá ngoại (cùng khách sạn; tầng thuộc khu vực; cha ĐỔI phải loại Hotel + đang Sử dụng — R-02-05-5/9) → trùng Mã loại trừ chính nó (R-02-05-4)
-    /// → TRONG giao dịch ghi: bật lại cần cha đang Sử dụng (R-02-05-12), rồi GATE-08 khi đổi loại / tắt Trạng thái (Chặn ⇒ không ghi; Cảnh báo mà thiếu <c>ConfirmWarnings</c> ⇒ không ghi — R-02-05-10/11).
+    /// → TRONG giao dịch ghi: khi đổi loại / tắt Trạng thái, ĐẦU giao dịch lấy khoá tồn của khách sạn + khoá độc quyền hàng <c>Room</c> (<see cref="IRoomStockLock"/>, cùng thứ tự với Đặt phòng; chờ quá hạn ⇒ <c>ERR-BUSY</c>, giao dịch bị CSDL huỷ ⇒ «ghi cùng lúc»; không đổi loại / không tắt ⇒ KHÔNG khoá),
+    /// bật lại cần cha đang Sử dụng (R-02-05-12), rồi GATE-08 khi đổi loại / tắt Trạng thái — kiểm cả TỒN THEO LOẠI PHÒNG (Chặn ⇒ không ghi; Cảnh báo mà thiếu <c>ConfirmWarnings</c> ⇒ không ghi — R-02-05-10/11).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký / sự kiện. Đổi Khu vực / Tầng / Thứ tự KHÔNG qua cổng (Mã không đổi được — CODE_IMMUTABLE, R-02-05-13) và KHÔNG phát EV-31 (R-02-05-9/18). Ba cột buồng phòng KHÔNG bao giờ ghi (R-02-05-7).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-05-44) + MỘT dòng <c>adm.Log</c> «trường: cũ → mới» mỗi trường đổi + EV-31 theo thứ tự <c>DOI_LOAI_PHONG</c> rồi <c>NGUNG_SU_DUNG</c> / <c>SU_DUNG_LAI</c> (R-02-05-17) cùng giao dịch.
     /// </remarks>
@@ -293,6 +298,11 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             // SERIALIZABLE (decisions #28, lessons #26): bản đọc lại Status cha + ghi cùng MỘT giao dịch giữ khoá — Zone / Floor / RoomType ngừng sử dụng hoặc tham chiếu mới chen vào phải chờ (hoặc deadlock ⇒ ConcurrentWrite).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomDTO>?>(async () =>
             {
+                // R-02-05-10 / R-02-06-12 (đề bài «tồn phòng» 2026-12-26): đổi loại / ngừng sử dụng làm GIẢM phòng bán ⇒ lấy khoá tồn của khách sạn + khoá độc quyền hàng phòng TRƯỚC khi đọc để kiểm (cùng khoá, cùng thứ tự với lệnh tạo đơn / xếp phòng).
+                // Không đổi loại / không tắt (chỉ đổi Thứ tự, Khu vực, Tầng, bật lại) ⇒ KHÔNG khoá — không làm giảm phòng bán.
+                if (typeChanged || deactivating)
+                    await _stockLock.LockAsync([existing.Id], ct);
+
                 if (reactivating || zoneChanged || floorChanged || typeChanged)
                 {
                     // R-02-05-5/12: đọc lại cha TRONG giao dịch ghi — cha ĐỔI sang phải loại Hotel + đang Sử dụng; bật lại chỉ khi khu vực, tầng, loại phòng đều đang Sử dụng.
@@ -359,6 +369,10 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         {
             return APIResponseWith<RoomDTO>.WithMessage(false, MSG_DUPLICATE, nameof(EditRoomCommand.Code));
         }
+        catch (ReservationLockTimeoutException)
+        {
+            return BusyResponse<RoomDTO>("sửa");
+        }
         catch (Exception ex) when (IsDeadlockVictim(ex))
         {
             return DeadlockResponse<RoomDTO>("sửa");
@@ -371,7 +385,9 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
-    /// [Rule] Đếm lại tám bảng tham chiếu (phòng-đơn, dòng giá, lịch sử đổi phòng ở CẢ HAI cột, khai báo lưu trú, khoá phòng, giao dịch, khiếu nại, dòng lô cập nhật buồng phòng — R-02-05-14) NGAY TRƯỚC khi xoá, trong cùng giao dịch; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE).
+    /// [Rule] Phòng ĐANG Sử dụng: ĐẦU giao dịch lấy khoá tồn của khách sạn + khoá độc quyền hàng <c>Room</c> (<see cref="IRoomStockLock"/>; chờ quá hạn ⇒ <c>ERR-BUSY</c>, giao dịch bị CSDL huỷ ⇒ «ghi cùng lúc»); phòng đã Ngừng sử dụng ⇒ không khoá, không cổng.
+    /// Đếm lại tám bảng tham chiếu (phòng-đơn, dòng giá, lịch sử đổi phòng ở CẢ HAI cột, khai báo lưu trú, khoá phòng, giao dịch, khiếu nại, dòng lô cập nhật buồng phòng — R-02-05-14) NGAY TRƯỚC khi xoá, trong cùng giao dịch; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE);
+    /// = 0 và phòng đang Sử dụng ⇒ chạy GATE-08 (<c>Deactivate</c>) kiểm TỒN THEO LOẠI PHÒNG: Chặn / cổng hỏng ⇒ không xoá, giữ bản ghi, trả câu của cổng (R-02-05-10, R-02-05-14).
     /// Hai bảng nối RoomConnection (cả hai chiều) / RoomAdvancedNote KHÔNG tính vào đếm và bị xoá CÙNG phòng. Phòng khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm; Mã được dùng lại sau khi xoá thật (R-02-05-4).
     /// [Side-effect] Xoá dòng <c>dbo.Room</c> + các dòng nối + MỘT dòng <c>adm.Log</c> cùng giao dịch; EV-31 <c>XOA_PHONG</c> CHỈ khi phòng đang Sử dụng (phòng đã Ngừng sử dụng đã phát <c>NGUNG_SU_DUNG</c> — R-02-05-18).
     /// </remarks>
@@ -386,11 +402,23 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             var wasActive = entity.Status;
             var roomTypeId = entity.RoomTypeId;
             var code = entity.Code;
-            var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
+            var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomDTO>?>(async () =>
             {
+                // R-02-05-14 (đề bài «tồn phòng» 2026-12-26): xoá phòng ĐANG Sử dụng làm GIẢM phòng bán ⇒ khoá tồn + khoá độc quyền hàng phòng ĐẦU giao dịch. Phòng đã Ngừng không còn trong số phòng bán ⇒ không khoá, không cổng.
+                if (wasActive)
+                    await _stockLock.LockAsync([id], ct);
+
                 var total = (await _referenceCounter.CountAsync([id], ct)).Total(id);
                 if (total > 0)
-                    return total;
+                    return APIResponseWith<RoomDTO>.WithMessage(false, InUseMessage(total));
+
+                if (wasActive)
+                {
+                    // Đếm tham chiếu = 0 ⇒ phòng chưa từng có phòng-đơn; cổng chỉ còn kiểm TỒN THEO LOẠI (cùng câu báo với ngừng sử dụng — R-02-05-10): Chặn / cổng hỏng ⇒ KHÔNG xoá, giữ bản ghi.
+                    var verdict = (await RunGateAsync([id], ERoomChangeKind.Deactivate, ct)).For(id);
+                    if (verdict.Verdict == ERoomGateVerdict.Blocked)
+                        return APIResponseWith<RoomDTO>.WithMessage(false, string.IsNullOrWhiteSpace(verdict.Message) ? MSG_GATE_BLOCKED : verdict.Message);
+                }
 
                 foreach (var connection in await _connectionRepository.SearchAsync(false, x => x.RoomId == id || x.ConnectedRoomId == id, cancellationToken: ct))
                     _connectionRepository.Delete(connection);
@@ -402,11 +430,11 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 await _repository.SaveChangesAsync(ct);
                 if (wasActive)
                     await PublishAsync(entity, RoomChangedEvent.Deleted, oldRoomTypeId: null, oldCode: code, ct);
-                return 0;
+                return null;
             }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, review Room 2026-12-02): khoá khoảng của 8 phép đếm tới khi commit — tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ; phép đếm BatchOperationItem chỉ khoá khoảng HẸP khi đã có chỉ mục IX_BatchOperationItem_TargetId (chưa có ⇒ quét + khoá cả bảng lô, chặn ghi lô mọi loại) — chạy script 2026-12-09 TRƯỚC khi triển khai
 
-            if (referenced > 0)
-                return APIResponseWith<RoomDTO>.WithMessage(false, InUseMessage(referenced));
+            if (blocked != null)
+                return blocked;
 
             return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(entity, parents: null, ct));
         }
@@ -418,6 +446,10 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             _logger.LogInformation("Phòng {RoomId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
             return APIResponseWith<RoomDTO>.WithMessage(false, ResponseMessages.NotFound);
         }
+        catch (ReservationLockTimeoutException)
+        {
+            return BusyResponse<RoomDTO>("xoá");
+        }
         catch (Exception ex) when (IsDeadlockVictim(ex))
         {
             return DeadlockResponse<RoomDTO>("xoá");
@@ -428,7 +460,17 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <summary>Hàm làm gì: có phải nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng — A-140 C3) không; huỷ yêu cầu KHÔNG tính. Trả về: true khi là deadlock.</summary>
     /// <param name="ex">Ngoại lệ bắt được.</param>
     /// <returns>true khi là bế tắc.</returns>
-    private static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex);
+    private static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && (ex is ReservationTransactionAbortedException || SqlConcurrencyErrors.IsDeadlock(ex));   // giao dịch đã bị CSDL huỷ khi lấy khoá hàng ⇒ xử như bế tắc (đề bài «tồn phòng» 2026-12-26)
+
+    /// <summary>Hàm làm gì: phản hồi «hệ thống bận» khi chờ khoá tồn / khoá hàng phòng quá hạn (Đóng ngày hoặc lệnh khác đang giữ) — không ghi gì (giao dịch đã huỷ), báo <c>ERR-BUSY</c> «thử lại sau ít phút». Tham số: <paramref name="action"/> — chữ thao tác cho log. Tác dụng phụ: ghi log mức Information.</summary>
+    /// <typeparam name="T">Kiểu dữ liệu của phản hồi.</typeparam>
+    /// <param name="action">Chữ thao tác (sửa / xoá).</param>
+    /// <returns>Phản hồi lỗi ERR-BUSY.</returns>
+    private APIResponse<T> BusyResponse<T>(string action)
+    {
+        _logger.LogInformation("Chờ khoá tồn phòng quá hạn khi {Action} phòng — giao dịch đã huỷ, báo ERR-BUSY.", action);
+        return APIResponseWith<T>.WithMessage(false, ReservationRules.MsgBusy);
+    }
 
     /// <summary>Hàm làm gì: phản hồi «thử lại» cho nạn nhân deadlock — SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo <c>ConcurrentWrite</c>, không phải lỗi hệ thống. Tham số: <paramref name="action"/> — chữ thao tác cho log. Tác dụng phụ: ghi log mức Information.</summary>
     /// <typeparam name="T">Kiểu dữ liệu của phản hồi.</typeparam>

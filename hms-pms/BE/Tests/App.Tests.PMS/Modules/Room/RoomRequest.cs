@@ -21,6 +21,9 @@ public sealed record RoomRequest(
     ListLogger<RoomService> ServiceLog,
     CountingRoomReferenceCounter ReferenceCounter)
 {
+    /// <summary>Khoá tồn GIẢ của request: ghi lại lời gọi + thứ tự với cổng giả (đề bài «tồn phòng» 2026-12-26).</summary>
+    public App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock Locks { get; init; } = null!;
+
     /// <summary>Các dòng log mức Cảnh báo trở lên của dịch vụ (để in kèm khi test đỏ).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 

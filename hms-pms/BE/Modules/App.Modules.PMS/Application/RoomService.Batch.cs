@@ -12,7 +12,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Phần HÀNG LOẠT của <see cref="RoomService"/> — hàng loạt CHUẨN của lõi (<c>BatchActionRequest</c> / <c>BatchActionResult</c>; đồng bộ; xác nhận MỘT lần; kết quả từng phòng; mỗi phòng một giao dịch riêng; phòng lỗi không hoàn lại phòng khác — A-90 mục 2). CHỈ BA thao tác:
-/// Đổi loại phòng · Gán ghi chú nâng cao · Ngừng sử dụng. KHÔNG xoá hàng loạt / bật lại hàng loạt (R-02-05-43) và KHÔNG khoá phòng hàng loạt (R-02-05-40 → module #12). Đổi loại và Ngừng sử dụng chạy GATE-08 MỘT lần cho cả tập (R-02-05-36);
+/// Đổi loại phòng · Gán ghi chú nâng cao · Ngừng sử dụng. KHÔNG xoá hàng loạt / bật lại hàng loạt (R-02-05-43) và KHÔNG khoá phòng hàng loạt (R-02-05-40 → module #12). Đổi loại và Ngừng sử dụng chạy GATE-08 MỘT lần cho cả tập (bước kiểm gom, R-02-05-36) rồi chạy LẠI cho TỪNG phòng trong giao dịch của phòng đó sau khi lấy khoá tồn + khoá hàng phòng (R-02-05-37, đề bài «tồn phòng» 2026-12-26);
 /// mỗi phòng xử lý xong phát EV-31 (<c>BatchId</c> trống). Nhật ký lô = MỘT dòng tổng kết của executor.
 /// </summary>
 public partial class RoomService
@@ -36,6 +36,7 @@ public partial class RoomService
     /// <remarks>
     /// [Rule] Loại phòng mới qua <c>RequireSameHotelAsync</c> (khách sạn khác ⇒ 403) và phải đang Sử dụng. GATE-08 chạy MỘT lần cho các phòng THỰC SỰ đổi loại: Chặn (hoặc cổng không trả được) ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE kèm thông điệp, phòng khác vẫn xử lý;
     /// Cảnh báo ⇒ vẫn chạy (lần gọi hàng loạt là xác nhận MỘT lần — R-02-05-37). Phòng đã đúng loại ⇒ coi là xong (idempotent), KHÔNG phát sự kiện. Lõi băm khoá idempotency chỉ từ Id đã chọn ⇒ GHÉP giá trị vào <c>IdempotencyKey</c> (lessons #12).
+    /// Từ 2026-12-26 (đề bài «tồn phòng»): cổng cả tập (<c>Validate</c>) chặn MỌI phòng của loại bị thiếu tồn; rồi trong giao dịch của TỪNG phòng: khoá tồn + khoá hàng phòng → chạy LẠI cổng cho phòng đó → mới ghi. Chờ khoá quá hạn ⇒ dòng lỗi ERR-BUSY, phòng khác vẫn chạy.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchChangeRoomTypeAsync(RoomBatchChangeTypeRequest req, CancellationToken ct = default)
     {
@@ -70,6 +71,9 @@ public partial class RoomService
                     // R-02-05-12, decisions #28). Serializable chỉ cho TỪNG phòng, CHƯA cho cả lô (dev chốt); bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
                     PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                     {
+                        // R-02-05-37 (đề bài «tồn phòng» 2026-12-26): khoá tồn + khoá độc quyền hàng phòng TRƯỚC, rồi chạy LẠI cổng cho đúng phòng này (gồm kiểm tồn theo loại) — Chặn ⇒ dòng lỗi GATE_BLOCKED, phòng khác vẫn chạy.
+                        await _stockLock.LockAsync([entity.Id], c);
+                        await EnsureGateAllowsAsync(entity.Id, ERoomChangeKind.ChangeRoomType, c);
                         var current = (await TypeRowsAsync([roomTypeId], c)).GetValueOrDefault(roomTypeId);
                         if (current is null || !current.Status)
                             throw new BatchRowException($"Loại phòng {type.Code} đã ngừng sử dụng", "PARENT_INACTIVE");
@@ -165,6 +169,7 @@ public partial class RoomService
     /// <remarks>
     /// [Rule] Phòng đã Ngừng sử dụng ⇒ coi là xong (idempotent), không sự kiện. GATE-08 (<c>Deactivate</c>) chạy MỘT lần cho các phòng đang Sử dụng: Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE; Cảnh báo ⇒ vẫn chạy.
     /// Bước cảnh báo «còn tham chiếu» (<c>CountReferencesBatch</c> + MỘT hộp chung — R-02-05-15, recipe B24) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED, như Floor / Service].
+    /// Từ 2026-12-26 (đề bài «tồn phòng»): như Đổi loại — <c>Validate</c> chặn mọi phòng của loại thiếu tồn; mỗi phòng một giao dịch: khoá tồn + khoá hàng phòng → chạy LẠI cổng cho phòng đó → ghi + lưu + sự kiện cùng giao dịch.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -180,14 +185,19 @@ public partial class RoomService
                     Validate = async (entities, ctx, c) =>
                         await GateFailuresAsync(entities.Where(e => e.Status).Select(e => e.Id).ToList(), ERoomChangeKind.Deactivate, c),
                     IsAlreadyInTargetState = entity => !entity.Status,
-                    PerRow = async (entity, ctx, c) =>
+                    // Lô không Atomic ⇒ lõi chạy PerRow NGOÀI giao dịch ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng phòng (khuôn lô Đổi loại; đề bài «tồn phòng» 2026-12-26, R-02-05-37): khoá tồn + khoá độc quyền hàng phòng TRƯỚC,
+                    // chạy LẠI cổng cho đúng phòng này (gồm kiểm tồn theo loại — Chặn ⇒ dòng lỗi GATE_BLOCKED), rồi mới ghi + lưu + sự kiện cùng giao dịch. Bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE; chờ khoá quá hạn ⇒ dòng ERR-BUSY.
+                    PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                     {
+                        await _stockLock.LockAsync([entity.Id], c);
+                        await EnsureGateAllowsAsync(entity.Id, ERoomChangeKind.Deactivate, c);
                         entity.Status = false;
                         entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn TĂNG dù đồng hồ lệch (khoá lạc quan của Sửa)
                         entity.UpdatedUser = ctx.ActorId;
                         _repository.Update(entity);
+                        await _repository.SaveChangesAsync(c);
                         await PublishAsync(entity, RoomChangedEvent.Deactivated, oldRoomTypeId: null, oldCode: null, c);
-                    },
+                    }, System.Data.IsolationLevel.Serializable, c),
                     MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review Room 2026-12-02)
                     AuditAction = "BatchDeactivate Room",
                 }, ct);

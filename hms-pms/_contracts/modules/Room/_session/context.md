@@ -23,6 +23,7 @@ scope:
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/EditRoomCommand.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/ERoom*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/AllowAllRoomChangeGate.cs
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/RoomChange/*RoomStock*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/ReservationRoomPrice*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/IReservationRoomPrice*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/StayDeclaration*.cs

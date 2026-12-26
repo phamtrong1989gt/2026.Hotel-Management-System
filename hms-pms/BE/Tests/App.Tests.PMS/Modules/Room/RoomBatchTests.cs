@@ -34,7 +34,11 @@ public sealed class RoomBatchTests : IDisposable
         result.Data!.SuccessIds.Should().BeEquivalentTo([r1, r3, r4], "Cảnh báo vẫn chạy (lần gọi hàng loạt là xác nhận MỘT lần); phòng đã đúng loại coi là xong");
         result.Data.Failed.Should().ContainSingle().Which.Should().BeEquivalentTo(new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang Checkin" });
         _rig.Rows($"SELECT Id, RoomTypeId FROM \"Room\" ORDER BY Id").Should().Equal($"{r1}|{type2}", $"{r2}|{typeA}", $"{r3}|{type2}", $"{r4}|{type2}");
-        gate.Calls.Should().ContainSingle("GATE-08 chạy MỘT lần cho cả tập (R-02-05-36)").Which.Should().Match<(int[] RoomIds, ERoomChangeKind Kind)>(c => c.Kind == ERoomChangeKind.ChangeRoomType && c.RoomIds.Order().SequenceEqual(new[] { r1, r2, r3 }.Order()));
+        // GATE-08: MỘT lần cho cả tập ở bước kiểm trước (R-02-05-36) + chạy LẠI cho TỪNG phòng trong giao dịch của nó (R-02-05-37, đề bài «tồn phòng» 2026-12-26); phòng đã bị chặn ở bước cả tập không còn vào giao dịch.
+        gate.Calls.Should().HaveCount(3).And.OnlyContain(c => c.Kind == ERoomChangeKind.ChangeRoomType);
+        gate.Calls[0].RoomIds.Order().Should().Equal(new[] { r1, r2, r3 }.Order());
+        gate.Calls[1].RoomIds.Should().Equal([r1]);
+        gate.Calls[2].RoomIds.Should().Equal([r3]);
         request.Events.Events.Select(e => (e.RoomId, e.ChangeType, e.OldRoomTypeId, e.RoomTypeId, e.BatchId)).Should().BeEquivalentTo(
             [(r1, "DOI_LOAI_PHONG", (int?)typeA, type2, (int?)null), (r3, "DOI_LOAI_PHONG", (int?)typeA, type2, (int?)null)],
             "EV-31 cho MỖI phòng đã đổi, BatchId trống; phòng bị chặn / đã đúng loại không phát");
@@ -110,7 +114,8 @@ public sealed class RoomBatchTests : IDisposable
         result.Data!.SuccessIds.Should().BeEquivalentTo([r1, r3]);
         result.Data.Failed.Should().ContainSingle(f => f.Id == r2 && f.Code == "GATE_BLOCKED");
         _rig.Rows("SELECT Id, Status FROM \"Room\" ORDER BY Id").Should().Equal($"{r1}|0", $"{r2}|1", $"{r3}|0");
-        gate.Calls.Should().ContainSingle().Which.Kind.Should().Be(ERoomChangeKind.Deactivate);
+        gate.Calls.Should().HaveCount(2, "MỘT lần cho cả tập + chạy lại cho phòng r1 trong giao dịch của nó (r2 đã bị chặn ở bước cả tập; r3 đã ngừng ⇒ coi là xong) — R-02-05-37").And.OnlyContain(c => c.Kind == ERoomChangeKind.Deactivate);
+        gate.Calls[1].RoomIds.Should().Equal([r1], "bước từng phòng chỉ chạy cho phòng sắp ghi");
         gate.Calls[0].RoomIds.Should().BeEquivalentTo([r1, r2], "chỉ phòng đang Sử dụng mới qua cổng");
         request.Events.Events.Select(e => (e.RoomId, e.ChangeType)).Should().Equal([(r1, "NGUNG_SU_DUNG")], "chỉ phòng đã ngừng thật mới phát EV-31");
 

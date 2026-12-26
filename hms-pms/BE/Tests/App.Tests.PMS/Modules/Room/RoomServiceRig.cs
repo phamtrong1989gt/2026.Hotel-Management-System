@@ -77,6 +77,9 @@ public sealed class RoomServiceRig : IDisposable
     /// <summary>Việc chạy MỘT lần ngay trước khi thêm dòng nối phòng — ghi chú (PerRow của Gán ghi chú hàng loạt). Tự xoá sau khi chạy.</summary>
     public Action<ProbeOperationalContext>? OnNextNoteAdd { get; set; }
 
+    /// <summary>Nhật ký DÙNG CHUNG của khoá tồn giả (<see cref="App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock"/>) và cổng giả — mọi request của giàn thử ghi vào đây theo thứ tự thật (đề bài «tồn phòng» 2026-12-26).</summary>
+    public List<string> Journal { get; } = [];
+
     /// <summary>Kết nối SQLite dùng chung.</summary>
     public SqliteConnection Connection { get; }
 
@@ -125,13 +128,14 @@ public sealed class RoomServiceRig : IDisposable
             new BatchOperationItemRepository(db, _cache)));   // bọc để test đếm số lần gọi (GetById KHÔNG được đếm)
         var events = new RecordingEventPublisher(() => { var hook = OnNextPublish; OnNextPublish = null; hook?.Invoke(db); });
         var usedGate = gate ?? new AllowAllRoomChangeGate(NullLogger<AllowAllRoomChangeGate>.Instance);
+        var stockLock = new App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock(Journal, () => db.Database.CurrentTransaction is not null);
         var service = new RoomService(
-            serviceLog, rooms, zones, floors, types, notes, roomNotes, connections, counter, usedGate, events,
+            serviceLog, rooms, zones, floors, types, notes, roomNotes, connections, counter, usedGate, stockLock, events,
             logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var connectionService = new RoomConnectionService(NullLogger<RoomConnectionService>.Instance, connections, rooms, zones, floors, types, logService, transaction);
         var noteService = new RoomAdvancedNoteService(NullLogger<RoomAdvancedNoteService>.Instance, roomNotes, rooms, notes, logService, transaction);
         var import = new RoomImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, rooms, zones, floors, types, NullLogger<RoomImportService>.Instance);
-        return new RoomRequest(db, hotel, service, connectionService, noteService, import, events, serviceLog, counter);
+        return new RoomRequest(db, hotel, service, connectionService, noteService, import, events, serviceLog, counter) { Locks = stockLock };
     }
 
     /// <summary>Repository nối phòng — ghi chú có móc test: chạy <c>before</c> trước mỗi lần thêm (ghi chen / ném bế tắc giả).</summary>

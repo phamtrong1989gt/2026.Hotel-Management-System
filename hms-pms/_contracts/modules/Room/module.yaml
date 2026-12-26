@@ -10,8 +10,8 @@
 ##
 ## Atomic API scopes:
 ##   Create        → INSERT Room (HousekeepingStatus = Dirty) + nhật ký từng trường (A-67) + EV-31 THEM_PHONG — một giao dịch
-##   Edit          → UPDATE Room (khu vực / tầng / loại / mã / thứ tự / trạng thái) + nhật ký MỘT dòng mỗi trường đổi; GATE-08 khi đổi loại / tắt; EV-31 theo R-02-05-16/17; KHÔNG ghi cột buồng phòng
-##   Delete        → REJECT khi DC-12 > 0; ngược lại DELETE thật Room + RoomConnection + RoomAdvancedNote của phòng + EV-31 XOA_PHONG (phòng đang Sử dụng)
+##   Edit          → UPDATE Room (khu vực / tầng / loại / mã / thứ tự / trạng thái) + nhật ký MỘT dòng mỗi trường đổi; GATE-08 khi đổi loại / tắt (từ 2026-12-26: sau khi lấy khoá tồn + khoá hàng Room — IRoomStockLock; R-02-05-10); EV-31 theo R-02-05-16/17; KHÔNG ghi cột buồng phòng
+##   Delete        → REJECT khi DC-12 > 0; ngược lại DELETE thật Room + RoomConnection + RoomAdvancedNote của phòng + EV-31 XOA_PHONG (phòng đang Sử dụng); từ 2026-12-26 phòng đang Sử dụng: khoá tồn + khoá hàng Room đầu giao dịch, sau đếm DC-12 = 0 qua GATE-08 kiểm tồn theo loại (R-02-05-14), Chặn ⇒ giữ bản ghi
 ##   PreviewRange / CreateRange → Tạo theo dải (không ghi / mỗi phòng một giao dịch)
 ##   BatchChangeRoomType · BatchAssignNote · BatchDeactivate → hàng loạt CHUẨN của lõi (KHÔNG khung lô DC-13)
 ##   Export · ImportTemplate · Import → Excel chuẩn (≤ 1000 dòng)
@@ -86,8 +86,11 @@ notes:
     THEO KHÁCH SẠN (H1 — conventions §3 / A-83 / A-84 / A-85): Room cài IHotelScoped; IRoomRepository kế thừa HotelScopedRepository (ĐÃ CÓ). HotelId = khách sạn của vai trò, KHÔNG do client gửi. ZoneId / FloorId / RoomTypeId kiểm bằng RequireSameHotelAsync (khác khách sạn ⇒ 403, không tồn tại ⇒ lỗi dưới ô).
     KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp bản ghi có phạm vi rồi cập nhật THEO DÕI); KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
   gate: |
-    GATE-08 = giao diện IRoomChangeGate (Application/RoomChange): CheckAsync(roomIds, kind, ct) → RoomGateResult (Hợp lệ / Cảnh báo / Chặn + thông điệp). Bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log» — LỆCH chữ R-02-05-10 «không trả được ⇒ chặn» có chủ đích (A-90 mục 4);
-    nhưng cổng NÉM ngoại lệ / trả null thì dịch vụ coi MỌI phòng là Chặn (GATE_UNAVAILABLE). MOD-06 (#28) đăng ký bản thật. Gọi ở: Edit (đổi loại / tắt Trạng thái), BatchChangeRoomType, BatchDeactivate, CheckGate (xem trước).
+    GATE-08 = giao diện IRoomChangeGate (Application/RoomChange): CheckAsync(roomIds, kind, ct) → RoomGateResult (Hợp lệ / Cảnh báo / Chặn + thông điệp). Bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log» CHỈ còn dùng ở test —
+    bản THẬT ReservationRoomChangeGate của MOD-06 (R-06-03-18) đã đăng ký từ 2026-12-09 (SỬA 2026-12-26: câu cũ «MOD-06 đăng ký bản thật» chưa đúng); cổng NÉM ngoại lệ / trả null thì dịch vụ coi MỌI phòng là Chặn (GATE_UNAVAILABLE).
+    Từ 2026-12-26 (đề bài «tồn phòng»; R-02-05-10 / R-02-05-14 / R-02-05-37): bản thật còn kiểm TỒN THEO LOẠI PHÒNG qua IReservationAvailability.CheckSupplyCutAsync — loại thiếu ⇒ Chặn MỌI phòng của loại trong tập («Loại phòng [tên] không còn đủ phòng cho các đơn đã đặt: thiếu [n] phòng từ ngày [dd/MM/yyyy]»).
+    Phụ thuộc mới: IRoomStockLock (Application; ghép IReservationRowLock: TimeSystem chia sẻ → khoá Tồn → Room độc quyền) — Edit (đổi loại / tắt), Delete (phòng đang Sử dụng), BatchChangeRoomType, BatchDeactivate (mỗi phòng một giao dịch: khoá → cổng lại → ghi); chờ khoá quá hạn ⇒ ERR-BUSY.
+    Gọi cổng ở: Edit (đổi loại / tắt Trạng thái), Delete (phòng đang Sử dụng), BatchChangeRoomType, BatchDeactivate, CheckGate (xem trước).
   events: |
     EV-31 (RoomChangedEvent: THEM_PHONG · NGUNG_SU_DUNG · SU_DUNG_LAI · DOI_LOAI_PHONG · XOA_PHONG; BatchId luôn trống) phát qua IEventPublisher SẴN CÓ (H3; hiện LoggingEventPublisher; outbox [chờ A-55]); TX-11 = giao dịch thường (không ERR-BUSY — cần Đóng ngày #24).
   referenceCount: |

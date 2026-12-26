@@ -9,8 +9,10 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần CỔNG GATE-08 của <see cref="RoomService"/> (R-02-05-10/11/36; A-90 mục 4): gọi <see cref="IRoomChangeGate"/> MỘT lần cho cả tập phòng, coi cổng không trả được là Chặn (R-02-05-10), áp kết quả cho Sửa (Chặn ⇒ không ghi; Cảnh báo ⇒ chỉ ghi khi người dùng xác nhận)
+/// Phần CỔNG GATE-08 của <see cref="RoomService"/> (R-02-05-10/11/36/37; A-90 mục 4): gọi <see cref="IRoomChangeGate"/> MỘT lần cho cả tập phòng (bước kiểm gom / xem trước), coi cổng không trả được là Chặn (R-02-05-10), áp kết quả cho Sửa (Chặn ⇒ không ghi; Cảnh báo ⇒ chỉ ghi khi người dùng xác nhận)
 /// và cho hàng loạt (Chặn ⇒ dòng lỗi GATE_BLOCKED; Cảnh báo ⇒ chạy tiếp vì lần gọi hàng loạt đã là xác nhận MỘT lần), cùng endpoint xem trước <c>CheckGate</c>.
+/// Từ 2026-12-26 (đề bài «tồn phòng»; R-02-05-37): hàng loạt còn chạy LẠI cổng cho TỪNG phòng trong giao dịch của phòng đó, sau khi lấy khoá tồn + khoá hàng phòng (<see cref="EnsureGateAllowsAsync"/>); Xoá phòng đang Sử dụng chạy cổng (<c>Deactivate</c>) trong giao dịch xoá (R-02-05-14).
+/// Cổng kiểm cả TỒN THEO LOẠI PHÒNG (R-06-03-18 mục d): loại thiếu ⇒ Chặn mọi phòng của loại trong tập.
 /// </summary>
 public partial class RoomService
 {
@@ -81,6 +83,20 @@ public partial class RoomService
         if (warnings.Count > 0 && !confirm)
             return APIResponseWith<RoomDTO>.WithMessage(false, "Cần xác nhận cảnh báo trước khi lưu: " + string.Join("; ", warnings), nameof(EditRoomCommand.ConfirmWarnings));
         return null;
+    }
+
+    /// <summary>
+    /// Hàm làm gì (R-02-05-37, đề bài «tồn phòng» 2026-12-26): chạy LẠI GATE-08 cho ĐÚNG MỘT phòng trong giao dịch của phòng đó (sau khi đã lấy khoá tồn + khoá hàng phòng) — Chặn hoặc cổng không trả được ⇒ NÉM <see cref="BatchRowException"/>
+    /// mã <c>GATE_BLOCKED</c> / <c>GATE_UNAVAILABLE</c> như bước kiểm cả tập (<see cref="GateFailuresAsync"/>), dòng này KHÔNG ghi, phòng khác vẫn chạy. Cảnh báo mềm KHÔNG chặn (lần gọi hàng loạt là xác nhận MỘT lần).
+    /// </summary>
+    /// <param name="roomId">Phòng sắp ghi.</param>
+    /// <param name="kind">Loại thay đổi.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tác vụ hoàn tất khi cổng cho qua.</returns>
+    private async Task EnsureGateAllowsAsync(int roomId, ERoomChangeKind kind, CancellationToken ct)
+    {
+        if ((await GateFailuresAsync([roomId], kind, ct)).GetValueOrDefault(roomId) is { } failure)
+            throw new BatchRowException(failure.Message, failure.Code);
     }
 
     /// <summary>
