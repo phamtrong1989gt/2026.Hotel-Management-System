@@ -71,6 +71,14 @@ export function defaultFilter(_kind: GuestReportKind, ctx: GuestReportContextDTO
   return f;
 }
 
+/** Hàm làm gì: bộ lọc MỘT ngày cho liên kết từ Dashboard (`?date=`). Tham số: `filter` — bộ lọc đang có; `day` — chữ trên URL. Trả về: bộ lọc mới, hoặc null khi trống / không phải ngày lịch thật (`2026-02-30`). Tác dụng phụ: không. */
+export function dayRangeFilter(filter: GuestReportFilter, day: string | null): GuestReportFilter | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) return null;
+  return { ...filter, fromDate: day, toDate: day };
+}
+
 /** Hàm làm gì: lỗi khoảng ngày theo ĐÚNG thứ tự `GuestReportRules.ValidateRange` (trống → thứ tự → quá D → quá 366 ngày). */
 export function rangeError(from: string | null, to: string | null, systemDate: string | null): GuestReportFilterError | null {
   if (!from || !to) return 'DATE_REQUIRED';

@@ -7,11 +7,11 @@ import { EMPTY, Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
-import { OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE, OperationsReportDailyFlashDTO, OperationsReportFilter, OperationsReportKind } from '../operations-report.model';
+import { OPERATIONS_REPORT_KIND, OperationsReportDailyFlashDTO, OperationsReportFilter, OperationsReportKind } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { buildQuery, mustStop } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
+import { OperationsReportBackComponent } from '../parts/operations-report-back.component';
 import { OperationsReportToolbarComponent } from '../parts/operations-report-toolbar.component';
 import { OperationsReportPrintComponent } from '../parts/operations-report-print.component';
 import { OperationsReportFlashBlocksComponent } from '../parts/operations-report-flash-blocks.component';
@@ -20,7 +20,7 @@ import { OperationsReportFlashBlocksComponent } from '../parts/operations-report
   selector: 'app-operations-report-daily-flash',
   templateUrl: './operations-report-daily-flash.component.html',
   imports: [
-    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportTabsComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent,
+    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent,
     OperationsReportFlashBlocksComponent,
   ],
   providers: [OperationsReportService],
@@ -28,8 +28,6 @@ import { OperationsReportFlashBlocksComponent } from '../parts/operations-report
   standalone: true,
 })
 export class OperationsReportDailyFlashComponent extends OperationsReportPageBase<object> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Flash;
-
   /** Báo cáo của lần Xem gần nhất. */
   report: OperationsReportDailyFlashDTO | null = null;
   reportLoading = false;

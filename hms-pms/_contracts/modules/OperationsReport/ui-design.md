@@ -25,6 +25,11 @@
 | 5 | dev xem ảnh vòng 4: «**sửa 4 chỗ còn lệch rồi chụp lại**» — bốn chỗ điều phối viên nêu sau khi xem ảnh: **(a)** ca `no-revenue`: ẩn «Dịch vụ doanh thu cao» làm nửa phải hàng «Công suất và doanh thu 7 ngày» bị TRỐNG ⇒ thẻ 7 ngày phải chiếm trọn hàng (và mọi ca khác có thẻ trong lưới 2 cột bị ẩn); **(b)** ca `closed`: câu «−5,0 điểm % so ngày trước» đọc gượng ⇒ viết lại thành câu tiếng Việt tự nhiên («Giảm / Tăng … so với hôm qua»), đồng bộ ở cả bốn ô số; **(c)** ở 1920 thẻ «Dịch vụ doanh thu cao», «Khách đến và đi» (và «Phòng trống đêm mai») còn trống ≈ 100–150px ở đáy do thẻ liền kề cao hơn ⇒ bớt khoảng trống đáy thẻ; **(d)** dòng «2 ca đang mở» trong «Cần chú ý» chỉ là thông tin, KHÔNG phải việc phải xử lý ⇒ bỏ nút «Đi tới». **Cách xử lý (LAYOUT + CHI TIẾT, trên bản mẫu — mục 7 «VÒNG 5»):** (a) khi thiếu quyền Doanh thu, thẻ 7 ngày ra khỏi khu trái và TRẢI TRỌN bề ngang trang dưới hàng ② + ray (ray chỉ còn cao bằng hàng ②) — trước đó thẻ đã chiếm trọn khu trái nhưng cột ray bên phải để trắng ≈ 400px dưới thẻ «Cần chú ý» ngắn; mọi ca khác (kể cả ca khối rỗng / lỗi) giữ cả hai thẻ của hàng; (b) «Tăng / Giảm {n} điểm % | % so với ngày {dd/MM}» · «Bằng ngày {dd/MM}» · «Không so được với ngày {dd/MM}» — ghi NGÀY thay «hôm qua» vì mũi tên chỉ hiện khi Ngày xem đã chốt (< ngày hệ thống) nên ngày liền trước KHÔNG BAO GIỜ là «hôm qua» của hôm nay; nhãn «Hôm qua (đã chốt): …» của ca tạm tính (D2) giữ nguyên; (c) dàn đều nội dung trong thân thẻ + bảng đêm mai thoáng hơn + biểu đồ 14 đêm 12rem; thẻ «Cần chú ý» vẫn NGẮN (D5); (d) dòng thông tin (`infoOnly`) cuối danh sách, không nút, không tô mức, không ngăn tích xanh. | dev, 2026-12-16, vòng 5 (sau khi xem ảnh `20261216-0506` · `0507`) | **đã sửa trên bản mẫu vòng 5 + ĐÃ CHỤP (`20261216-0917` · `0918` · `0926`), chờ dev xem** (mục 7 «VÒNG 5», mục 7b, mục 9 `mẫu-5`) |
 | 6 | **Dev CHỐT UI (2026-12-16)** sau ảnh cuối vòng 5 (`20261216-1019` · `1020`): «chốt UI, chuyển sang dựng Gói A», rồi «oke làm» theo kế hoạch `/vibe` kèm ba mặc định: (1) MỘT hàm «doanh thu phòng» chung theo spec F-15-10 / F-15-07 (không loại dòng «Giảm giá toàn đơn»), test đối chiếu giữa các màn; (2) tab gạch chân áp CẢ 6 báo cáo, hàng lọc gọn chỉ Dashboard; (3) màn thật ẨN «Khách đến và đi» · «Tình trạng phòng» · các hàng Gói B của «Cần chú ý» tới khi dựng Gói B. | dev, 2026-12-16 | **đạt trên màn thật** (Gói A; ảnh `20261216-1647` · `1651` · `1654`) |
 | 7 | Xem màn thật: «cái warning tạm tính phô quá, tốn diện tích quá; thường báo cáo này tính theo ngày giao dịch, ngày hiện tại là ngày hệ thống hiện tại». Dev chọn phương án A: BỎ dải trạng thái, thay bằng nhãn nhỏ cuối hàng lọc + «Số liệu lúc»; giải thích khi rê chuột; ngày hệ thống chưa ghi tiền phòng không tô cam. **Thay mọi mô tả «dải trạng thái» ở các mục dưới.** | dev, 2026-12-16, vòng màn thật | **đạt** (ảnh `20261216-1731`, 1366 + 1920) |
+| 8 | «**Dashboard chủ yếu cần số liệu, tôi chỉ cần bạn gói gọn giúp tôi 1 màn hình, cần chi tiết thì click vào**» — rồi CHỌN **bố cục A «Toàn số»** trong hai hình bố cục điều phối đưa (A: ba hàng ô số, không biểu đồ trên màn, bấm ô nào mở chi tiết ô đó · B: số + giữ một biểu đồ 7 ngày). Màn đang có dài khoảng hai màn (8 khối). | dev, 2026-12-26, vòng 6 | **đạt trên bản mẫu** `features/sample/operations-dashboard-compact` (vừa 1366×633 không cuộn — mục 10); chờ dev xem bản mẫu |
+| 9 | «**có ô trạng thái đóng ngày các thứ**» (nhắn khi bản mẫu vòng 6 đang vẽ) — phải có ô trạng thái vận hành, không chỉ danh sách việc. | dev, 2026-12-26, vòng 6 | **đạt trên bản mẫu**: hai ô LUÔN hiện «Đóng ngày» (Đúng ngày / Chậm N ngày + ngày hệ thống) · «Ca làm việc» (số ca đang mở, ca chờ duyệt đóng) ở hàng ô số — mục 10; chờ dev xem (`[NEEDS CONFIRMATION: «các thứ» còn gồm ô nào nữa — mặc định [AI-PROPOSED] chỉ hai ô này, các việc khác vẫn ở «Cần chú ý»]`) |
+| 10 | «**Biểu đồ và phòng trống sắp tới ví dụ cũng nên cho ra bên ngoài dashboard; bạn phân tích lại những gì cần cho lãnh đạo xem thì bỏ ra; các tab khác không cần thiết, chỉ dùng 1 dashboard 1 tab sao cho đầy đủ thông tin xem**» — sau khi xem bản mẫu vòng 6. Thay phần «không biểu đồ trên màn» của dòng #8 (bố cục A). | dev, 2026-12-26, vòng 7 | **đạt trên bản mẫu** (mục 11); chờ dev xem |
+| 11 | «**chốt bố cục này, áp vào màn thật đi**» và «**dashboard chủ yếu view, không edit**» — Dashboard không ô nhập ngoài Ngày xem, không hộp thoại, không lệnh ghi. | dev, 2026-12-26 | **đạt trên màn thật** (R-15-10-45, có test canh) |
+| 12 | «**ok, đăng nhập chụp màn thật và đo tốc độ đi**» — chỉ xem, không ghi dữ liệu. | dev, 2026-12-26 | **đã chụp, đã đo** — chỗ phải sửa và số đo ở mục 11.6 |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã đọc mã (đã `ls` xác nhận tồn tại, mục 7): `cards/cards-stat-ribbon` · `cards/cards-stat-filled` · `cards/cards-stat-alert` · `cards/cards-status-band` · `cards/cards-pattern-kpi` · `pattern-analytics-dashboard/analytics-echarts` · `lists/lists-meta-list` · `screens/screens-health` · `screens/screens-workspace`.
@@ -49,6 +54,8 @@
 | Top dịch vụ bán chạy dạng thanh tỉ lệ | Đọc cơ cấu doanh thu nhanh hơn bảng 4 cột | Có — nguồn là Top 5 của báo cáo nhanh (R-15-07-19) | **Vòng 4:** tên khối «Dịch vụ doanh thu cao»; CHỈ dịch vụ bán thêm (loại tiền phòng, thuê giờ, phí huỷ — đúng R-15-07-19); hàng «tên + số tiền + thanh so với dịch vụ cao nhất», BỎ cột % (mẫu số chưa có luật), KHÔNG hiện mã dịch vụ |
 
 ## 2. Thiết kế từng màn
+> **Từ 2026-12-26 màn thật theo MỤC 11 (vòng 7).** Mục 2.1 dưới đây là bố cục B cũ, giữ làm lịch sử.
+
 ### 2.1 M9 — Dashboard (`analytics-dashboard`, trang `fix-page > box-sh`, KHÔNG hộp thoại; chỉ đọc)
 
 **Sơ đồ KHỐI (phần chính — bố cục trước, control sau) — BỐ CỤC B, dev CHỌN 2026-12-16 (mục 0b dòng 2, UI-M9-4).** Khối đánh dấu **[VƯỢT SPEC]** là phần ngoài F-15-10 hiện hành (R-15-10-17, UI-15-10-8, DEV CHỐT 3) — dev bật / tắt TỪNG khối ở mục 3; tắt khối nào thì lưới tự co. Trang gồm: ⓪ ⓪b ① ② trọn bề ngang → **HÀNG GIỮA = lưới 2 cột (lõi `.g-sidebar`): KHU TRÁI ≈ 2/3 (hai hàng `g-grid-2` xếp dọc: ③a·③b rồi ④a·④b) + RAY PHẢI ≈ 1/3 (③c «Cần chú ý» trải qua cả hai hàng)** → ⑤ trọn bề ngang. Quy tắc của ray: thẻ ③c KHÔNG góp chiều cao vào lưới (cao theo nội dung nhưng tối đa = chiều cao khu trái, quá thì danh sách cuộn trong khung — thanh tiêu đề và dòng «Không có việc ở: …» đứng yên; ít việc thì thẻ ngắn lại, không kéo giãn trống) ⇒ «Cần chú ý» dài / ngắn không làm các thẻ bên cạnh cao thêm. Vùng nội dung hẹp (< 56rem ≈ cửa sổ < 1190px kể cả menu bên, hoặc cửa sổ ≤ 960px): ray rơi xuống DƯỚI khu trái, một cột, thẻ cao tối đa 30rem rồi cuộn. **VÒNG 4 (dev 2026-12-16):** bố cục B giữ nguyên; đổi nội dung — ③b chỉ còn danh sách (bỏ vòng tròn), ④b đổi tên «Dịch vụ doanh thu cao», ③c làm lại theo nghiệp vụ lưu trú, ② / ④ / ⑤b co lại khi thiếu quyền Doanh thu (xem đoạn «Thiếu quyền Doanh thu» dưới bảng). **Thẻ ③c NGẮN theo nội dung, không kéo giãn (D5).** **VÒNG 5 (dev 2026-12-16, «sửa 4 chỗ còn lệch»):** bố cục B giữ nguyên; (a) ca thiếu quyền Doanh thu: ④a rời khu trái, TRẢI TRỌN bề ngang trang dưới hàng ② + ray (ray chỉ còn cao bằng hàng ②); (b) dòng so ngày trước thành CÂU «Tăng / Giảm {n} điểm % | % so với ngày dd/MM» · «Bằng ngày dd/MM» · «Không so được với ngày dd/MM»; (c) nội dung thân thẻ ③a · ④b dàn đều, bảng ⑤b thoáng hơn, biểu đồ ⑤a 12rem — hàng xóm trong một hàng vẫn cùng đáy; (d) hàng «N ca đang mở» của ③c là hàng THÔNG TIN (không «Đi tới», icon trung tính, đứng SAU các hàng việc).
@@ -438,3 +445,194 @@ Bản mẫu vòng 5 CHƯA chụp (điều phối chụp tuần tự; `pt-ui` kh�
 | mẫu-5 | 2026-12-16 | **ĐÃ CHỤP 2026-12-16 09:17–09:26 (tuần tự, dev cho phép ở dòng #5):** `0.Core/.local/ui-snap/20261216-0917` (ca `default` 1366 + 1920) · `20261216-0918` (22 ca còn lại, 1366) · `20261216-0926` (chụp lại RIÊNG ca `closed` sau khi sửa mũi tên rớt dòng) — mã 0, 23/23 ca 0 lỗi Console, 0 mạng lỗi, 0 chữ cắt, 0 cuộn ngang. Đã xem bằng mắt: `default` 1920 · `no-revenue` 1366 · `closed` 1366 (trước + sau sửa) · `overdue-many` 1366; 19 ca còn lại chỉ có kết quả máy kiểm. **CHỤP LẠI LẦN CUỐI sau khi sửa lỗi cuộn «Cần chú ý» (2026-12-16 10:19–10:26, tuần tự, dev cho phép):** `20261216-1019` (`default` 1366 + 1920) · `20261216-1020` (22 ca còn lại, 1366) — mã 0, 23/23 ca 0 lỗi Console, 0 mạng lỗi, 0 chữ cắt, 0 cuộn ngang; ảnh đo chẩn đoán (có khung chữ đỏ, KHÔNG dùng để duyệt) ở `20261216-1013` · `1016` · `1017`; đã mở cho dev xem 13 ảnh (default 1366 p1+p2 + 1920, closed p1+p2, no-revenue p1+p2, overdue-many p1+p2, long-text p1+p2, all-clear, empty); tôi đã xem bằng mắt `long-text` | dev xem ảnh vòng 4 (`20261216-0506` · `0507`): «**sửa 4 chỗ còn lệch rồi chụp lại**» → dòng #5: (a) `no-revenue` thẻ 7 ngày nửa hàng · (b) câu «−5,0 điểm %» · (c) chỗ trắng dưới thẻ · (d) «ca đang mở» còn nút «Đi tới» | LAYOUT (a: biến thể hàng 7 ngày trải trọn bề ngang ở `no-revenue`; c: dàn đều nội dung thẻ + bảng thoáng + biểu đồ 14 đêm 12rem) + CHI TIẾT (b: câu so ngày trước; d: hàng thông tin không nút) — làm trên bản mẫu, chưa đụng màn thật; KHÔNG đổi số liệu, bố cục B, D1–D5, cụm đầu trang vòng 3 | **đã sửa trên bản mẫu + ĐÃ CHỤP, chờ dev xem** — KẾT QUẢ TRÊN ẢNH: (a) `no-revenue` thẻ 7 ngày trải trọn bề ngang, hết nửa hàng trống (đường công suất có nhãn %) · (b) `closed` câu «Giảm 5,0 điểm % so với ngày 13/12», «Tăng 3,1% / Giảm 6,3% / Giảm 5,9% so với ngày 13/12» ở ba ô còn lại · (c) 1920: «Dịch vụ doanh thu cao» trống đáy ≈ 20px (trước ≈ 90), «Khách đến và đi» dàn đều hai khối, «Phòng trống đêm mai» ≈ 30px (trước ≈ 150) · (d) «2 ca đang mở» không nút, xếp cuối trước tích xanh / «Không có việc ở: …». **PHÁT HIỆN THÊM khi xem ảnh:** (1) ĐÃ SỬA ngay — ca `closed` ở 1366, câu so sánh dài ở ô Công suất làm mũi tên rớt xuống một dòng riêng (`.opsd-kpi__delta` thêm `flex-wrap: nowrap`, chụp lại `20261216-0926` đã thẳng hàng); (2) **ĐÃ SỬA (dev giao «sửa lỗi cuộn thẻ Cần chú ý rồi chụp lại», 2026-12-16)** — ca `closed` ở 1366: thẻ «Cần chú ý» dừng ≈ 420px và CUỘN (cắt nửa dòng «2 ca đang mở») dù ray còn trống ≈ 290px bên dưới; ảnh vòng 4 (`20261216-0507`) đã có sẵn lỗi này. **NGUYÊN NHÂN (đo thật trên trình duyệt bằng đoạn chẩn đoán tạm đã gỡ):** ray cao 732px, thẻ KHÔNG bị trần nào chặn (`max-block-size: 100%` = 732px) mà cao theo nội dung 422px; thân thẻ rộng 289px khi CHƯA có thanh cuộn nhưng chỉ còn 279px khi CÓ (thanh cuộn mảnh ≈ 10px) ⇒ ở 279px một dòng chữ xuống thêm dòng, danh sách cao 277,5px thay vì 268,5px; thẻ được tính chiều cao theo lúc chưa có thanh cuộn (268,5px) ⇒ thiếu 9px ⇒ thanh cuộn TỰ GIỮ NGUYÊN (bố cục hai trạng thái đều ổn định ⇒ lỗi tuỳ lịch sử bố cục, ca `overdue-many` không dính vì danh sách dài hẳn). **CÁCH SỬA:** `scrollbar-gutter: stable` ở `.opsd-card__body--scroll` (`parts/ops-dash-card.component.scss`) — giữ chỗ thanh cuộn LUÔN ⇒ bề rộng và số dòng chữ không đổi giữa lần đo và lần bố cục thật. **ĐO LẠI sau sửa:** `closed` thẻ 431px (thân 277,5 / 278 — hết lệch 9px), không thanh cuộn, «2 ca đang mở» hiện đủ; `default` 431px, `overdue-many` 714px không cuộn. **LƯU Ý:** hiện KHÔNG ca nào ở 1366 có danh sách dài hơn khu trái (`overdue-many` 714px < 762px) ⇒ đường cuộn-khi-quá-dài (`max-block-size: 100%`) không còn ca nào thử lại; đã thử ở vòng 2 (ảnh `20261216-0343`) trước khi danh sách được làm lại. Đề xuất cho lõi (5b): `.g-scroll` nên có biến thể `scrollbar-gutter: stable` khi thân cuộn nằm trong thẻ cao theo nội dung. Kiểm theo mã (2026-12-16): `ngc -p tsconfig.app.json --noEmit` mã 0 · `fe-layout-lint` trên `features/sample/operations-dashboard` PASS (27 tệp, 0 lỗi 0 cảnh báo; còn 1 lỗi UL33 `e-invoice-list` + 2 cảnh báo UL21 `folio-adjust-preview` CÓ SẴN, không của M9) · `i18n-build` + `check-i18n` + `check-controls` + `check-ui-rules` + `check-module-parity` mã 0 · test `operations-report-wiring` 9/9 · `operations-report-util` 9/9 · `lot6-report-filter` 4/4 · đối chiếu số 23 ca: 0 lệch; số đo px là ƯỚC LƯỢNG (trắng dưới «Cần chú ý» ≈ 340 / 355px ở 1366 / 1920 — D5, cố ý; các thẻ còn lại ≤ ≈ 40px). **Câu hỏi mới cho dev:** UI-M9-17 (ghi ngày hay «hôm qua» trong câu so ngày trước) · UI-M9-18 (thẻ 7 ngày trải trọn bề ngang ở `no-revenue`) · bảng đêm mai bỏ `dense`. Mục 3 vẫn 19 dòng «chờ dev» (vòng này không thêm dòng lệch luật lõi) |
 | thật-1 | 2026-12-16 | `0.Core/.local/ui-snap/20261216-1731` (Dashboard 1366 + 1920, mã 0) | dải «Tạm tính» chiếm chỗ → dòng 7 | bố cục | đã thay bằng nhãn cuối hàng lọc |
 | thật-2 | 2026-12-17 | `0.Core/.local/ui-snap/20261217-0015` (trước sửa) · `20261217-0020` (Dashboard 1366 + 1920, mã 0) | dev duyệt kế hoạch Gói B «đồng ý»: bật «Khách đến và đi», «Tình trạng phòng», đủ «Cần chú ý» theo bố cục B đã chốt (ảnh mẫu `20261216-1019` · `-1020`) | dữ liệu + bật khối + CHI TIẾT (chân thẻ «Cần chú ý») | đã dựng theo parts có sẵn, không đổi bố cục khối. Xem màn thật: biểu tượng ở dòng «Không có việc ở» đứng lẻ một dòng ⇒ đổi sang mẫu hàng `g-meta-list__row` của lõi (máy kiểm không bắt được), chụp lại đã thẳng hàng. Dev bảo commit 2026-12-17 (không nhận xét thêm về hình) |
+
+## 10. VÒNG 6 (2026-12-26) — «gói một màn», bố cục A «Toàn số» — ĐÃ THAY BẰNG VÒNG 7 (mục 11): bỏ dải tab, bỏ hộp «Biểu đồ», bỏ hai ô «Trống đêm mai» · «14 đêm tới»
+
+Chế độ «sửa theo nhận xét trên màn thật» (nhận xét về BỐ CỤC ⇒ làm lại sơ đồ khối cả màn, vẽ trên bản mẫu, dev chốt rồi `/vibe` mới sửa màn thật). **Chưa sửa màn thật, chưa sửa spec, BE không đổi.** Mục 2.1 (bố cục B) vẫn là màn đang chạy cho tới khi dev chốt vòng này.
+
+### 10.1 Nguồn đã nhìn
+- Ảnh màn thật đang chạy: `.local/review-20261225/snap/h-bao-cao/vh-dashboard.jpg` · `vh-dashboard-xem.jpg` (1440×900 — ô số + hàng giữa vừa màn, hai hàng biểu đồ nằm dưới nếp gấp).
+- Mã màn thật: `dashboard/operations-report-dashboard.component.{html,ts,scss}` + `parts/ops-dash-*.ts` + `parts/operations-dashboard.util.ts` (luật dựng ô số / «Cần chú ý» giữ nguyên, dùng lại).
+- Ví dụ doc-v3 (đọc mã, «doc-v3 not seen — ui-snap not run» cho trang doc-v3): `cards/cards-stat-tile` (ô số gọn `.g-stat-tile`, lưới `.g-stat-tiles`) · `cards/cards-stat-ribbon` (thẻ số có dải tiêu đề) · `cards/cards-a11y-clickable` (cả thẻ là liên kết thật) · `lists/lists-meta-list` (dòng việc có mức) · `cards/cards-g-card-titled`.
+- Ảnh bản mẫu đã chụp và soi: `.local/ui-snap/20261226-dash-compact-final/` (busy · many · no-money ở 1366 + 1920) · `.local/ui-snap/20261226-dash-compact-v4/` (closed · clear · quiet · new · error · overview-error · hộp «Biểu đồ» ở 1366; ca `loading` chụp lại riêng, đã xem).
+
+### 10.2 Sơ đồ khối (thứ tự mắt đọc từ trên xuống; khung `fix-page--fill > box-sh > g-stack--md g-fill`)
+
+```
+┌ tab báo cáo (gạch chân — giữ nguyên) ───────────────────────────────────────────────┐
+│ Ngày xem [dd/MM/yyyy] [Làm mới] [↺] [Biểu đồ]                Tạm tính · Số liệu lúc … │  hàng lọc MỘT dòng (thêm nút «Biểu đồ»)
+├ ① BỐN Ô CHỈ SỐ — g-grid-4, thẻ card-stat--ribbon nén ───────────────────────────────┤
+│ CÔNG SUẤT ›        │ ADR ›              │ REVPAR ›           │ TỔNG DOANH THU ›      │  cả ô = liên kết sang báo cáo doanh thu
+│ 77,5 % 31 trên 40  │ 1.250.000 đ        │ 968.750 đ          │ 46.800.000 đ          │
+│ Hôm qua …   72,5%  │ Hôm qua … 1.210.000│ …                  │ …                     │  dòng «nhãn | số», số căn phải
+│ Lũy kế tháng 68,4% │ Lũy kế tháng …     │ …                  │ …                     │
+├ ② SÁU Ô SỐ TRONG NGÀY — g-stat-tiles (lưới tự chia) ────────────────────────────────┤
+│ Khách đến │ Khách đi │ Trống đêm mai │ 14 đêm tới │ Đóng ngày  │ Ca làm việc         │
+│ 5 / 12    │ 6 / 9    │ 6 phòng       │ 100 %      │ Đúng ngày  │ 2 ca đang mở        │
+│ Due in 6… │ Due out 3│ Đêm 27/12/2026│ Cao nhất … │ Ngày HT …  │ Hiện tại            │
+├ ③ HÀNG CUỐI — hai nửa bằng nhau, cao theo nội dung, hết chỗ thì co lại ─────────────┤
+│ TÌNH TRẠNG PHÒNG [Hiện tại]  Xem sơ đồ phòng › │ CẦN CHÚ Ý [Hiện tại]        5 việc │
+│ 22 Đang ở │ 9 Sắp trả │ 6 Đã đặt │ 3 Trống     │ ⚠ 2 đơn đến hôm nay chưa xếp phòng ›│  mỗi việc MỘT dòng = liên kết
+│ 40 Tổng   │ 2 Hỏng    │ 7 Bẩn    │ 2 Đang dọn  │ ⚠ 1 phòng cần dọn gấp             ›│  danh sách cuộn TRONG khung
+└──────────────────────────────────────────────────────────────────────────────────────┘
+Hộp «Biểu đồ» (dialog-2xl, chỉ đọc, chân hộp «Đóng»): hàng trên «Công suất và doanh thu 7 ngày» | «Dịch vụ doanh thu cao»;
+hàng dưới «Phòng đã đặt 14 đêm tới» | «Phòng trống đêm mai theo loại phòng» — BỐN khối đang có, không vẽ lại.
+```
+
+| Khối | Vị trí | Trạng thái của khối | Ví dụ doc-v3 / lớp lõi |
+|---|---|---|---|
+| ① Ô chỉ số | hàng 1, 4 cột (thiếu quyền Doanh thu: 2 cột — Công suất · Phòng trống đêm mai) | đang nạp: đủ ô, số «—» · lỗi: «Không tải được khối này» + «Thử lại» trong ô · ô không có đích (thiếu quyền) thì không bấm được | `cards/cards-stat-ribbon` · `cards/cards-a11y-clickable` (`a.g-link-bare` bọc `mat-card.is-hoverable`) |
+| ② Ô số trong ngày | hàng 2, 6 ô một hàng ở ≥ 1366 (thiếu quyền Doanh thu: 5 ô; màn hẹp tự xuống hàng) | lệnh nào lỗi thì ô của lệnh đó vạch đỏ + «Không tải được khối này», cả ô là nút thử lại · nguồn thiếu quyền ⇒ không vẽ ô | `cards/cards-stat-tile` (`.g-stat-tiles` · `.g-stat-tile` · `--warn` · `--error`) |
+| ③a Tình trạng phòng | hàng 3, nửa trái | khung chờ · lỗi + «Thử lại» · rỗng «Khách sạn chưa có phòng» · vai trò không mở được Sơ đồ phòng ⇒ không vẽ, «Cần chú ý» chiếm trọn hàng | `ops-dash-card` đang có (`g-card g-card--titled`) + `.g-grid-4` · `.g-stat-value--sm` |
+| ③b Cần chú ý | hàng 3, nửa phải | khung chờ · «Không có việc cần xử lý» (tích xanh, chỉ khi đủ nguồn) · khách sạn mới «Chưa có số liệu để theo dõi» · GetOverview lỗi: một dòng «Chưa tải được phần còn lại» + thử lại | `lists/lists-meta-list` (`.g-meta-list__row--error|warn|info`) |
+| Hộp «Biểu đồ» | lớp phủ | từng khối tự có rỗng / lỗi như trang cũ | `dialog-parts/dialog-parts-size` (`dialog-2xl`) |
+
+**Vừa một màn:** ở 1366×633 (khung trang thật của Chrome trên màn 1366×768) trang KHÔNG cuộn với mọi ca có số; danh sách «Cần chú ý» dài thì cuộn trong thẻ (ca `many`: 9 việc). Ở 1920×945 trang cao theo nội dung (≈ 780px ở ca `many`), phần dưới để trống — không kéo giãn thẻ. Ca lỗi GetOverview: thẻ «Tình trạng phòng» ở trạng thái lỗi cao hơn mức thấp nhất ≈ 35px ⇒ cột xếp cuộn nhẹ trong khung ở 1366×633 (chấp nhận cho ca lỗi).
+
+### 10.3 Bảng «màn đang chạy ↔ bản mẫu» (nội dung KHÔNG đổi — chỉ đổi chỗ và cách bấm)
+
+| Khối / số đang có (bố cục B) | Ở bản mẫu vòng 6 | Bấm thì mở | Khớp |
+|---|---|---|---|
+| Ô Công suất · ADR · RevPAR · Tổng doanh thu (`buildKpis`: so ngày trước D2, lũy kế, ẩn tiền D3) | Giữ đủ số và luật; thẻ thấp lại (≈ 130px thay ≈ 235px): «n trên N phòng» cạnh số lớn; hai dòng «nhãn \| số»; ghi chú mẫu số (phòng khoá / số chốt) vào chú giải ⓘ; bỏ hàng «Xem chi tiết» | Cả ô ⇒ báo cáo doanh thu (Công suất · ADR · RevPAR · Doanh thu theo nhóm dịch vụ), mang Ngày xem (D4b) — đúng đích của «Xem chi tiết» đang có | KHỚP nội dung · LỆCH trình bày (chờ dev) |
+| «Khách đến và đi» (hai hàng + thanh tiến độ + «Xem danh sách») | Hai ô số: «5 / 12 phòng» + dòng phần còn chờ (Due in · No-show / Due out); bỏ thanh tiến độ; câu giải thích cách đếm vào gợi ý của ô | Cả ô ⇒ báo cáo Khách đến và đi | KHỚP số · LỆCH trình bày (chờ dev) |
+| «Phòng trống đêm mai theo loại phòng» (bảng + số lớn) | Ô số «Trống đêm mai» (số phòng còn bán được; đặt vượt ⇒ đỏ «Vượt N phòng»); bảng theo loại phòng vào hộp «Biểu đồ» | Ô ⇒ hộp «Biểu đồ» | KHỚP |
+| «Phòng đã đặt 14 đêm tới» (biểu đồ cột) | Ô số «14 đêm tới»: tỉ lệ phòng đã giữ của ĐÊM ĐÔNG NHẤT + «Cao nhất đêm dd/MM» (có đêm đặt vượt ⇒ đỏ «N đêm đặt vượt»); biểu đồ vào hộp «Biểu đồ» | Ô ⇒ hộp «Biểu đồ» | KHỚP nguồn · số đại diện là đề xuất (UI-M9-18) |
+| «Công suất và doanh thu 7 ngày» · «Dịch vụ doanh thu cao» | Không còn trên trang; nguyên khối trong hộp «Biểu đồ» | Nút «Biểu đồ» ở hàng lọc | KHỚP |
+| «Tình trạng phòng» (danh sách dọc + dòng Buồng phòng + chú thích) | Bảng 8 số trong lưới 4 cột: Đang ở · Sắp trả · Đã đặt · Trống / Tổng khả dụng · Hỏng · Bẩn · Đang dọn; chú thích «Đếm theo Sơ đồ phòng…» là gợi ý của ô Tổng | Liên kết «Xem sơ đồ phòng» ở tiêu đề thẻ | KHỚP số · nhãn «Tổng phòng khả dụng» rút thành «Tổng khả dụng» (chờ dev) |
+| «Cần chú ý» (hàng hai dòng + nút «Đi tới») | Mỗi việc một dòng, cả dòng là liên kết; dòng chi tiết vào gợi ý khi rê chuột; số việc ở tiêu đề thẻ; «Không có việc ở: …» là dòng cuối danh sách | Dòng ⇒ màn xử lý (đúng `ATTENTION_ROUTES` đang có) | KHỚP luật · LỆCH trình bày (chờ dev) |
+| Hàng «Đóng ngày chậm» · «N ca đang mở / chờ duyệt đóng» của «Cần chú ý» | Chuyển thành HAI Ô TRẠNG THÁI luôn hiện ở hàng ② (dòng #9 mục 0b); không lặp trong «Cần chú ý» | Ô ⇒ màn Đóng ngày / Ca làm việc (khi vai trò mở được) | LỆCH (dev yêu cầu — dòng #9 mục 0b) |
+| Nhãn trạng thái số liệu «Tạm tính / Đã chốt» + «Số liệu lúc» | Giữ nguyên ở cuối hàng lọc | — | KHỚP |
+
+### 10.4 Điểm cần dev quyết ở vòng 6 (đã áp mặc định trên bản mẫu)
+
+| Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
+|---|---|---|
+| UI-M9-18 | Ô «14 đêm tới» hiện tỉ lệ phòng đã giữ của đêm đông nhất + ngày của đêm đó | Số đêm còn bán được / số phòng trống thấp nhất: gần câu hỏi «còn bán được không» hơn nhưng cần chốt cách đếm |
+| UI-M9-19 | Ô trạng thái chỉ gồm «Đóng ngày» và «Ca làm việc»; các việc khác ở «Cần chú ý» | Thêm ô «Tiền phòng của ngày» · «Khai báo lưu trú»: hàng ② thành 8 ô, chật ở 1366; hoặc đổi cả «Cần chú ý» thành bảng ô trạng thái |
+| UI-M9-20 | Bấm ô chỉ số ⇒ sang báo cáo doanh thu; biểu đồ 7 ngày nằm trong hộp «Biểu đồ» (nút ở hàng lọc) | Bấm ô Công suất / Tổng doanh thu ⇒ mở hộp «Biểu đồ»: gần «bấm vào ô để xem chi tiết» hơn nhưng mất lối sang báo cáo ngay trên ô |
+| UI-M9-21 | Màn lớn (1920×945): trang cao theo nội dung, phần dưới để trống | Kéo hàng cuối lấp hết màn: hai thẻ cao nhưng trống bên trong |
+| UI-M9-22 | Chi tiết từng việc của «Cần chú ý» (vd «Khách Việt Nam 8 · Khách nước ngoài 1…») vào gợi ý khi rê chuột | Giữ dòng thứ hai: mỗi việc cao gấp đôi, ở 1366×633 chỉ còn thấy hai việc |
+| UI-M9-23 | Hộp «Biểu đồ» ở 1366×633 cuộn dọc trong hộp (hai hàng khối) | Hộp toàn màn hoặc biểu đồ thấp hơn nữa (khó đọc 14 cột) |
+
+### 10.5 Lệch luật lõi — CHỜ DEV DUYỆT
+
+| # | Điểm | Luật | Đề xuất | Lý do | Ai đề xuất | Trạng thái |
+|---|---|---|---|---|---|---|
+| 20 | Thu đệm của thẻ `card-stat--ribbon` (dải tiêu đề, thân ô, khe 16px giữa dải và thân) bằng scss của khối, bộ chọn ghép đủ lớp của thẻ lõi (không `!important`) | Dùng lớp lõi nguyên trạng; không ép độ ưu tiên | Giữ trong scss của khối cho tới khi lõi có biến thể gọn (mục 10.6) | Thẻ lõi cao ≈ 235px với ba dòng; bốn thẻ chiếm gần nửa màn 633px | AI | chờ dev |
+| 21 | Hàng lọc Dashboard thêm nút phụ «Biểu đồ» | `analytics-dashboard.md` mục 5: hàng lọc = ô lọc + «Làm mới» + đặt lại | Giữ nút ở hàng lọc (không thêm hàng nào) | Lối duy nhất không tốn chiều cao để mở các khối biểu đồ | AI | chờ dev |
+| 22 | Hàng ② chia 6 ô, hàng ① chia 4 ô (không cùng một lưới cột) | Thói quen «các hàng thẳng cột theo một lưới chung» của PMS | Lưới tự chia `.g-stat-tiles` của lõi | Sáu số ngắn trên một hàng mới vừa một màn; lưới 4 cột phải thành hai hàng | AI | chờ dev |
+
+### 10.6 ĐỀ XUẤT NÂNG LÊN LÕI (không chặn)
+- **Biến thể gọn của thẻ số có dải tiêu đề** (`card-stat--ribbon` đệm nhỏ, không khe giữa dải và thân): dashboard một màn của mọi phần mềm dùng lại; hôm nay thu đệm trong scss của khối (10.5 dòng 20).
+- **Ô số bấm được** (`.g-stat-tile` là `a` / `button`: con trỏ, viền khi rê chuột, vòng focus): hôm nay viết ở `ops-dash-tile.component.scss` bằng token lõi.
+
+### 10.7 Bản mẫu (module sample)
+- Chỗ: `FE/src/app/features/sample/operations-dashboard-compact/` + một dòng ở `sample.routes.ts`. Trang mẫu đứng riêng (không API). Khối hiển thị thuần Input / Output ở `parts/`: `ops-dash-kpi-tiles` · `ops-dash-today-tiles` · `ops-dash-tile` · `ops-dash-room-tiles` · `ops-dash-attention-list` · `ops-dash-charts-dialog` · `ops-dash-compact.model`. Dùng lại của màn thật (import, không chép): `ops-dash-filter` · `ops-dash-status-band` · `ops-dash-card` · bốn khối biểu đồ / bảng · `buildKpis` · `buildAttention` · `attentionSummary` · `ops-dash-fmt`.
+- Địa chỉ: `/sample/operations-dashboard-compact` (không cần đăng nhập) — đổi ca bằng nút «Bản mẫu: …» ở hàng lọc hoặc `?state=`: `busy` (mặc định) · `quiet` · `closed` · `many` · `clear` · `no-money` · `new` · `loading` · `error` · `overview-error`; `?box=charts` mở sẵn hộp «Biểu đồ». Ở bản mẫu mọi liên kết quay về chính trang mẫu và hiện thông báo «ô vừa bấm sẽ mở: <màn>».
+- i18n: 18 khoá THÊM ở `operations-report.dashboard.compact.*` (vi + en). Chữ riêng của bản mẫu (tên ca, tên màn đích) nằm trong `*.sample-data.ts`, không vào i18n của module.
+- Kiểm (2026-12-26): `ngc --noEmit` 0 · `tsc --noEmit` 0 · `fe-layout-lint` trên `features/sample` 0 lỗi (2 cảnh báo UL21 có sẵn của `folio-adjust-preview`) · `check-i18n` đạt · `check-unit` 8.076 đạt / 0 hỏng / 20 bỏ qua · `ui-snap` 10 ca ở 1366 (+ 3 ca ở 1920): lỗi Console 0, chữ bị cắt 0, cuộn ngang 0; «mạng lỗi 2» là hai lời gọi tới SSO đang tắt của khung, không thuộc bản mẫu.
+- Test của module: dòng canh «route bản mẫu» ở `FE/scripts/tests/operations-report-dashboard.test.mjs` thu về đúng đường cũ `path: 'operations-dashboard'` (bản mẫu vòng 1 đã chuyển xong); khi chuyển bản mẫu vòng 6 thì xoá thư mục mẫu và siết lại dòng canh.
+
+### 10.8 VIỆC ÁP DỤNG (sau khi dev chốt UI trên bản mẫu; áp bằng `/vibe`; GIỮ NGUYÊN route, API, quyền, tên trường — BE không đổi)
+
+| Tệp | Thay đổi | Cách làm | Rủi ro |
+|---|---|---|---|
+| `features/sample/operations-dashboard-compact/parts/*` | Chuyển sang `features/main/operations-report/parts/` | `git mv`; đổi đường import `../../../main/operations-report/parts/…` thành `./…` | thấp |
+| `dashboard/operations-report-dashboard.component.{html,scss,ts}` | Bố cục vòng 6: `fix-page--fill`, hàng ① ② ③; nút «Biểu đồ»; mở hộp bằng `MatDialog`; dựng `DashLink` từ vai trò đang dùng (`/manage/<vai trò>/…` + `drillQuery`, `ATTENTION_ROUTES`, `ATTENTION_QUERIES`) thay cho `router.navigate` | Nối đúng các Input của khối; giữ hai lệnh đọc, bản lưu, `LoadGate`, pha nạp riêng | trung bình — test `operations-report-dashboard.test.mjs` · `operations-report-ux-1224.test.mjs` đọc chuỗi mẫu HTML phải viết lại theo bố cục mới |
+| `parts/ops-dash-kpi-row` · `ops-dash-movement` · `ops-dash-room-mix` · `ops-dash-attention` (+ scss) | Xoá sau khi màn thật không còn dùng | Soát không còn nơi import | thấp |
+| `parts/ops-dash-trend` · `top-services` · `forward` · `tomorrow` | Giữ nguyên, chỉ còn được dùng trong hộp «Biểu đồ» | — | thấp |
+| `i18n/{vi,en}.json` | Đã thêm `dashboard.compact.*`; xoá khoá hết dùng (`dashboard.detail`, `movement.open`, `attention.goto`…) sau khi soát | `check-i18n` | thấp |
+| `screens.yaml` (M9) · `ui-design.md` mục 2.1 | Ghi bố cục mới: khối `stat-cards` ×2, `meta-list`, hộp chỉ đọc «Biểu đồ» | `/spec-update` + `screens-check` | trung bình — hộp mới có thể cần khai màn con trong SLS |
+| `FE/scripts/tests/operations-report-dashboard.test.mjs` | Siết lại dòng canh bản mẫu về `/operations-dashboard/`; thêm canh bố cục mới | — | thấp |
+| `features/sample/operations-dashboard-compact/**` + dòng ở `sample.routes.ts` | Xoá sau khi chuyển | — | thấp |
+
+## 11. VÒNG 7 (2026-12-26) — «một dashboard, một tab, đủ thông tin cho lãnh đạo» — DEV CHỐT 2026-12-26, ĐÃ ÁP VÀO MÀN THẬT (dòng #10 mục 0b)
+
+**Đã áp vào màn thật; BE không đổi; thư mục mẫu đã xoá.** Dashboard CHỈ ĐỂ XEM (dòng #11 mục 0b, R-15-10-45): bấm ô / dòng chỉ chuyển màn. Khác bản mẫu: ô «Thực thu trong ngày» mở báo cáo Thanh toán của khách đúng Ngày xem (`?date=`, tự Xem một lần); «Đền bù và điều chỉnh» mở Kiểm soát nội bộ từ ngày 1 của tháng; ô nợ đối tác mở `ledger?book=city`; năm báo cáo có liên kết «‹ Dashboard».
+
+### 11.1 Lãnh đạo cần gì — lấy từ đâu
+
+| Câu hỏi của lãnh đạo | Trên Dashboard | Nguồn (đều ĐANG CÓ) | Trước đây nằm ở |
+|---|---|---|---|
+| Hôm nay bán ra sao, so hôm qua, cả tháng | Bốn ô Công suất · ADR · RevPAR · Tổng doanh thu | `GetDashboard` | Dashboard |
+| Tiền thật vào bao nhiêu | Ô «Thực thu trong ngày» + phần tiền mặt | `GuestReport/GetGuestPayments` (Từ = Đến = Ngày xem): `methodTotal.netReceived`, Σ `methods[isCash].netReceived` | Báo cáo Khách ▸ Thanh toán của khách |
+| Ai đang nợ | Ô «Khách đang ở còn nợ» (+ cọc nhận trước) · «Công nợ đối tác» (+ phần quá 90 ngày, cam khi có) | `GetGuestLedger` `total.debit` · `GetDeposits` `total.deposit` · `GetCityLedger` `total.debt`, `total.ageOver90` | tab Sổ công nợ |
+| Thất thoát | Ô «Đền bù và điều chỉnh» của tháng + % tiền phòng | `GetInternalControl` (từ ngày 1 tới Ngày xem): `total.deduction`, `total.percent` | tab Kiểm soát nội bộ |
+| Hôm nay vận hành thế nào | Ô Khách đến · Khách đi · Đóng ngày · Ca làm việc | `GetOverview` | tab Khách đến và đi + Dashboard |
+| Xu hướng | Thẻ «Công suất và doanh thu 7 ngày» · «Dịch vụ doanh thu cao» | `GetDashboard` | hộp «Biểu đồ» (vòng 6), tab Báo cáo nhanh |
+| Sắp tới còn bán được không | Thẻ «Phòng đã đặt 14 đêm tới» · «Phòng trống đêm mai» theo loại phòng | `GetDashboard` | hộp «Biểu đồ» (vòng 6) |
+| Việc gì phải xử lý | Thẻ «Cần chú ý» (gồm tồn kho) · «Tình trạng phòng» | `GetDashboard` + `GetOverview` | Dashboard, tab Tồn kho |
+
+KHÔNG đưa ra (việc của kế toán / lễ tân / kho, xem ở báo cáo chi tiết): từng bill, từng đơn, từng phòng đến / đi, tuổi nợ theo từng đối tác, biến động kho, đền bù theo từng người, tách thuần / thuế / phí của Báo cáo nhanh.
+
+### 11.2 Sơ đồ khối
+
+```
+│ Ngày xem [..] [Làm mới] [↺] [Báo cáo chi tiết ▾]              Tạm tính · Số liệu lúc … │  KHÔNG còn dải tab
+│ CÔNG SUẤT ›          │ ADR ›               │ REVPAR ›            │ TỔNG DOANH THU ›    │
+│ Thực thu │ Khách còn nợ │ Công nợ ĐT │ Đền bù │ Khách đến │ Khách đi │ Đóng ngày │ Ca  │  ≥ 1600px một hàng; hẹp hơn: hai hàng bốn ô
+│ Công suất và doanh thu 7 ngày │ Phòng đã đặt 14 đêm tới  │ Cần chú ý                   │  ba cột = tiền đã có | sắp tới | hiện tại
+│ Dịch vụ doanh thu cao         │ Phòng trống đêm mai      │ Tình trạng phòng            │
+```
+
+- **Vừa một màn** từ khung 1920×945 (màn 1920×1080) trở lên; hàng thẻ cao theo màn (`100dvh`), danh sách / bảng dài cuộn TRONG thẻ. Màn cao hơn: hàng biểu đồ nhận phần dư (hàng dưới dừng ở 19rem). Màn 1366×633: bốn ô chỉ số + tám ô + đầu hàng biểu đồ, hai hàng thẻ cuộn xuống.
+- **Thiếu quyền Doanh thu (D3):** không có ô tiền, không có «Dịch vụ doanh thu cao»; «Cần chú ý» cao hai hàng, không chừa lỗ. **Không mở được Sơ đồ phòng:** không có «Tình trạng phòng», cũng lấp như vậy.
+- **Năm báo cáo cũ:** còn nguyên màn và route; vào bằng cách bấm ô liên quan hoặc nút «Báo cáo chi tiết» (menu năm mục, trong đó «Báo cáo nhanh cuối ngày» chỉ vào được từ menu này).
+
+### 11.3 Điểm cần dev quyết (đã áp mặc định trên bản mẫu)
+
+| Mã | Mặc định | Phương án khác (hệ quả) |
+|---|---|---|
+| UI-M9-24 | Giữ năm báo cáo cũ sau nút «Báo cáo chi tiết» | Bỏ hẳn nút: gọn hơn nhưng Báo cáo nhanh cuối ngày (bản in) và Tồn kho mất lối vào khi không có cảnh báo |
+| UI-M9-25 | Phần nợ quá 90 ngày > 0 thì ô «Công nợ đối tác» có vạch cam | Không tô màu, hoặc đặt ngưỡng tiền |
+| UI-M9-26 | Ô tiền ẩn khi vai trò thiếu quyền Doanh thu | Chỉ theo quyền của báo cáo gốc (hôm nay ai mở được tab Sổ công nợ đều thấy số nợ) |
+
+UI-M9-18 · 20 · 21 · 23 của vòng 6 hết hiệu lực (ô / hộp đã bỏ); UI-M9-19 · 22 và lệch luật dòng 20 giữ nguyên; dòng 21 đổi thành nút «Báo cáo chi tiết»; dòng 22 hết lệch (ô thẳng cột với hàng chỉ số).
+
+### 11.4 Bản mẫu và kiểm
+
+- Khối mới ở `parts/`: `ops-dash-money-tiles` · `ops-dash-tomorrow-list` · `ops-dash-trend-compact` · `ops-dash-forward-compact` · `ops-dash-top-services-compact` (ba khối sau KẾ THỪA khối đang có, chỉ đổi khung). Đã xoá `ops-dash-charts-dialog`. Ca mới: `?state=money-error`.
+- Ảnh: `.local/ui-snap/20261226-dash-v7-final/` (1920×945 · 2560×1300 · 1366) và `20261226-dash-v7-check/` (đủ 11 ca ở 1920, menu «Báo cáo chi tiết»). Lỗi Console 0 · chữ bị cắt 0 · cuộn ngang 0.
+
+### 11.5 VIỆC ÁP DỤNG (thay mục 10.8 ở các dòng trùng; sau khi dev chốt; áp bằng `/vibe`)
+
+| Tệp | Thay đổi | Rủi ro |
+|---|---|---|
+| `dashboard/operations-report-dashboard.component.*` | Bố cục 11.2; bỏ `app-operations-report-tabs`; thêm nút «Báo cáo chi tiết» | trung bình — test đọc chuỗi mẫu HTML phải viết lại |
+| Năm trang báo cáo con | Bỏ dải tab, thêm liên kết «‹ Dashboard» ở đầu trang (thay quyết định #22: thanh chọn báo cáo) | trung bình — `operations-report-tabs` xoá khi hết nơi dùng; route giữ nguyên |
+| `operations-report.service.ts` + trang Dashboard | Đọc năm lệnh GET đang có cho ô tiền (trang 1, cỡ nhỏ nhất, chỉ lấy hàng tổng); mỗi ô một pha nạp riêng, gọi SAU hai lệnh chính | trung bình — Thực thu cần quyền `GuestReport.Index` (thiếu ⇒ không vẽ ô); `GetInternalControl` đọc giao dịch cả tháng, đo thời gian trước khi chốt; chậm thì gom một lệnh đọc mới ở BE |
+| `parts/ops-dash-trend.component.ts` | Nhãn trục tiền lặp («3 triệu · 3 triệu») khi doanh thu nhỏ: thêm một số lẻ khi bước < 1 triệu (lỗi có sẵn ở màn thật, thấy ở ca `quiet`) | thấp |
+| `screens.yaml` · mục 2.1 | Bỏ thanh chọn báo cáo, thêm khối ô tiền | trung bình |
+
+### 11.6 Xem màn thật và đo tốc độ (2026-12-26, dev cho phép đăng nhập; chỉ xem, không ghi dữ liệu)
+
+- Ảnh: `.local/ui-snap/20261226-dash-that-cuoi/` (Dashboard và bốn báo cáo mở từ Dashboard), `20261227-bao-cao-sau-sua/` (Guest Ledger, Khách theo quốc tịch) và `20261227-khach-den-di/` (Khách đến và đi), mỗi trang ở 1920×945 · 2560×1300 · 1366×633. Lỗi Console 0 · cuộn ngang của trang 0. Mạng lỗi 0, trừ một lượt ở `20261227-bao-cao-sau-sua` đúng lúc API khởi động lại (phiên khác dựng BE); chụp lại trang đó thì sạch.
+- Mở 8 liên kết của Dashboard bằng địa chỉ, mỗi liên kết hai lần: 16/16 tự «Xem» đúng ngày.
+- Dashboard vừa một màn, không cuộn, ở 1920×945 và 2560×1300. Ở 1366×633 cuộn dọc khoảng 400px; tiêu đề thẻ 7 ngày xuống hai dòng nên vạch chân của thẻ này thấp hơn hai thẻ cạnh 14px (chấp nhận: không đủ bề ngang cho tên và hai chú giải).
+
+**Thấy trên màn thật và đã sửa**
+
+| Thấy | Sửa |
+|---|---|
+| Biểu đồ tràn khỏi thẻ ở 1366 | Vùng vẽ lấp phần còn lại dưới tiêu đề, không cao cứng |
+| Vạch chân tiêu đề các thẻ cùng hàng lệch nhau; chữ biểu đồ khác phông của trang | Tiêu đề có chiều cao tối thiểu chung; biểu đồ lấy phông của trang |
+| Thanh cuộn thứ hai ở mép phải | `.opsc__stack` là điểm neo của phần tử đặt vị trí tuyệt đối |
+| Dấu tròn «Chưa có số chốt» vỡ thành hai mảnh cung | Nét ngắn riêng `[2, 1.5]` thay nét đứt mặc định |
+| «1 trên 20 phòng» bị ép chữ | Bỏ thu hẹp khoảng cách chữ (lõi chỉ định cho số lớn) |
+| Bảng «Phòng trống đêm mai» hẹp hơn vạch tiêu đề 10px | Bỏ `scrollbar-gutter` (mẫu-5 giữ chỗ để hàng lưới khỏi đổi cao; nay lưới trang định chiều cao hàng nên không cần) |
+| Hai khối đứng liền nhau dính viền: Khách đến và đi · Kiểm soát nội bộ · Thanh toán của khách · Khách theo quốc tịch | Cách nhau 12px (`g-mb-3` / `g-mt-3`) |
+| Cột «Khách» hẹp bằng tiêu đề, một tên cũng bị cắt | Khai bề rộng 14rem (vừa hai tên), dài hơn thì «…» kèm tooltip |
+| Báo cáo mở từ Dashboard bằng địa chỉ, F5 hoặc thẻ mới có lúc dừng ở «Chọn bộ lọc rồi bấm Xem» | `shared/report-drill.util.ts` (decisions #41) |
+| Mỗi lần «Làm mới», hiệu ứng của biểu đồ làm cả trang vẽ lại nhiều lượt | Vẽ ngoài vùng theo dõi của Angular: 66 → 42 lượt vẽ lại, 190 → 87 ms xử lý |
+
+**Tốc độ** (máy dev, bản chạy dev; 20 phòng · 17 đơn · 39 giao dịch · 16 thanh toán)
+
+| Cách mở | Đủ số chính | Đủ bốn ô tiền |
+|---|---|---|
+| «Làm mới» (50 lượt, trung vị) | 40 ms (33–57) | 151 ms (143–193) |
+| Từ menu | 240–253 ms | 483–515 ms |
+| Bằng địa chỉ hoặc F5 | 854–1079 ms | 1850–2186 ms, trong đó khoảng 1 giây là máy chủ dev của Angular nạp ~360 tệp (bản dựng thật không có) |
+
+Từng lệnh đọc khi «Làm mới», trung vị (lớn nhất): GetDashboard 40 (57) · GetOverview 25 (40) · GetGuestPayments 21 (27) · GetGuestLedger 30 (34) · GetDeposits 24 (33) · GetCityLedger 32 (39) · GetInternalControl 32 (39) ms.
+
+**Giới hạn:** dữ liệu dev quá nhỏ nên các số trên KHÔNG chứng minh được tốc độ với khách sạn lớn. Bốn ô tiền gọi nguyên báo cáo gốc để lấy hàng tổng; đo lại khi có dữ liệu thật rồi mới quyết lệnh đọc riêng (backlog).

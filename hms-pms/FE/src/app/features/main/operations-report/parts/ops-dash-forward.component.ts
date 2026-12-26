@@ -18,10 +18,10 @@ import { OpsDashCardComponent } from './ops-dash-card.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ops-dash-chart.shared.scss',
   template: `
-    <ops-dash-card title="operations-report.dashboard.forward.titleHeld" icon="calendar_month" basis="operations-report.dashboard.basis.current" [subtitle]="subtitle()" [phase]="phase()" [empty]="isEmpty()"
-      emptyIcon="calendar_month" emptyKey="operations-report.dashboard.forward.empty" [chart]="true" [skeletonRows]="7" (retry)="retry.emit()">
+    <ops-dash-card title="operations-report.dashboard.forward.titleHeld" icon="calendar_month" basis="operations-report.dashboard.basis.current" [phase]="phase()" [empty]="isEmpty()"
+      emptyIcon="calendar_month" emptyKey="operations-report.dashboard.forward.empty" [chart]="true" [skeletonRows]="5" (retry)="retry.emit()">
       @if (phase() === 'ready' && option(); as o) {
-        <div echarts [options]="o" class="opsd-chart opsd-chart--top" role="img" [attr.aria-label]="aria()"></div>
+        <div echarts [options]="o" (chartInit)="onChartInit($event)" class="opsd-chart" role="img" [attr.aria-label]="aria()"></div>
       }
     </ops-dash-card>
   `,
@@ -33,11 +33,6 @@ export class OpsDashForwardComponent extends OpsDashChartBase {
 
   protected readonly list = computed(() => this.nights() ?? []);
   protected readonly isEmpty = computed(() => this.list().every((n) => n.totalRooms <= 0));
-  protected readonly subtitle = computed(() => {
-    const list = this.list();
-    const f = this.fmt();
-    return list.length ? this.t('operations-report.dashboard.forward.subtitleHeld', { from: f.dm(list[0].date), to: f.dm(list[list.length - 1].date) }) : '';
-  });
   protected readonly aria = computed(() => {
     const f = this.fmt();
     const over = this.t('operations-report.dashboard.forward.over');
@@ -62,6 +57,7 @@ export class OpsDashForwardComponent extends OpsDashChartBase {
     const stack = forwardStack(list);
     return {
       color: seriesColors(p.primary, p.neutral, p.error),
+      textStyle: { fontFamily: p.font },
       grid: { left: 0, right: 0, top: 32, bottom: 0, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
       legend: { top: 0, right: 0, icon: 'roundRect', textStyle: { color: p.muted } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tip },

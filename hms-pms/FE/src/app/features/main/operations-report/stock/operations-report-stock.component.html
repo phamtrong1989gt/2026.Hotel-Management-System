@@ -1,9 +1,9 @@
-<!-- stock/operations-report-stock.component.html — M7 «Báo cáo tồn kho» (analytics-dashboard «xuất sổ»: thanh chọn báo cáo · hàng lọc sm · thẻ kết quả; UI/UX HOÃN, không CSS riêng).
+<!-- stock/operations-report-stock.component.html — M7 «Báo cáo tồn kho» (analytics-dashboard «xuất sổ»: liên kết «‹ Dashboard» · hàng lọc sm · thẻ kết quả; UI/UX HOÃN, không CSS riêng).
      Bảng g-simple-table KHÔNG hàng Tổng + mat-paginator máy chủ; ô Tồn cuối kỳ = nút liên kết mở M8; chú thích ngưỡng theo sản phẩm khi ô Kho có chọn (chữ máy chủ). -->
 <div class="fix-page">
   <div class="box-sh">
+    <app-operations-report-back />
     <g-header [host]="this" [icon]="'inventory_2'" [title]="'operations-report.stock.title' | translate" />
-    <app-operations-report-tabs [page]="page" />
     <app-operations-report-toolbar [host]="this">
       <ct-date-range class="input-sm mb-0" label="operations-report.range" [ngModelFrom]="asDate(filter.fromDate)" [ngModelTo]="asDate(filter.toDate)" [maxDate]="maxDate!"
         (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />

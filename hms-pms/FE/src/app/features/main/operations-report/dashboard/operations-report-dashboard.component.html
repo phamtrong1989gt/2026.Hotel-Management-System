@@ -1,16 +1,22 @@
-<!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard quản lý khách sạn» (ui-design.md, bố cục B; dev chốt 2026-12-16).
-     Khung: fix-page > box-sh > MỘT cột g-stack--md (một nhịp --g-space-3 giữa mọi lớp): tab báo cáo gạch chân → hàng lọc một dòng (cuối hàng: nhãn trạng thái số liệu) → ô số →
-     (khu trái: khách đến và đi · tình trạng phòng / 7 ngày · dịch vụ doanh thu cao | ray phải «Cần chú ý») → 14 đêm tới · phòng trống đêm mai.
-     Tiêu đề trang ẨN (luật lõi ux-global §4b U21: module nhiều màn chung thanh chuyển màn ⇒ đầu trang = hàng tab).
-     Không mở được Sơ đồ phòng: «Khách đến và đi» chiếm trọn hàng (không chừa lỗ). Thiếu quyền Doanh thu: không có «Dịch vụ doanh thu cao» nên thẻ 7 ngày chiếm trọn khu trái (không để nửa hàng trống).
-     Hai lệnh độc lập: khối nào lỗi thì chỉ khối của lệnh đó báo lỗi + «Thử lại» (R-15-10-20, 42). -->
-<div class="fix-page opsd">
+<!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard quản lý khách sạn» (ui-design.md mục 11 «một trang cho lãnh đạo»; dev chốt 2026-12-26: KHÔNG dải tab, biểu đồ và phòng trống sắp tới nằm ngay trên trang).
+     Khung: fix-page--fill > box-sh > MỘT cột g-stack--md: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền và ô vận hành →
+     sáu thẻ, ba cột: [7 ngày | 14 đêm tới | Cần chú ý] · [dịch vụ doanh thu cao | phòng trống đêm mai | Tình trạng phòng]. Tiêu đề trang ẨN (luật lõi ux-global §4b U21).
+     Thiếu quyền Doanh thu: không ô tiền, không «Dịch vụ doanh thu cao»; không mở được Sơ đồ phòng: không «Tình trạng phòng» — «Cần chú ý» cao hai hàng, không chừa lỗ.
+     Hai lệnh chính và từng ô tiền độc lập: khối nào lỗi thì chỉ khối đó báo lỗi + «Thử lại» (R-15-10-20, 42, 44). -->
+<div class="fix-page fix-page--fill opsc">
   <div class="box-sh">
     <h1 class="g-sr-only">{{ 'operations-report.dashboard.title' | translate }}</h1>
-    <div class="g-stack g-stack--md">
-      <app-operations-report-tabs [page]="page" />
+    <div class="g-stack g-stack--md g-fill g-scroll opsc__stack">
       <ops-dash-filter [date]="asDate(filter.date)" [maxDate]="maxDate" [disabled]="noSystemDate" [busy]="refreshing" [blocked]="!!viewBlockKey"
         [blockTitle]="viewTitleKey ? (viewTitleKey | translate: { day: dmy(systemDate) }) : null" (dateChange)="changeDay($event)" (cleared)="clearDay()" (refresh)="view()" (reset)="resetDay()">
+        @if (hasRole(roleKey['Index'])) {
+          <g-button size="sm" type="outlined" color="neutral" icon="summarize" [matMenuTriggerFor]="reportMenu">{{ 'operations-report.dashboard.compact.reports' | translate }}</g-button>
+        }
+        <mat-menu #reportMenu="matMenu" class="g-action-menu">
+          @for (r of links.reports; track r.id) {
+            <a mat-menu-item [routerLink]="r.link.commands"><mat-icon>{{ r.icon }}</mat-icon><span>{{ r.key | translate }}</span></a>
+          }
+        </mat-menu>
         @if (contextState !== 'failed' && !noSystemDate) {
           <ops-dash-status-band [dashboard]="dashboardData" [phase]="blockPhase" [showMoney]="showMoney" [hasData]="hasData"
             [lagDays]="overviewData?.attention?.nightAuditLagDays ?? null" (retry)="retry()" />
@@ -26,36 +32,31 @@
       } @else if (noSystemDate) {
         <g-empty-state icon="event_busy" title="operations-report.noSystemDate" />
       } @else {
-        <ops-dash-kpi-row [dashboard]="dashboardData" [dashboardFailed]="failed" [previous]="dashboardData?.previous ?? null" [revenue]="dashboardData?.revenue ?? null" [loading]="blockPhase !== 'ready' && !failed"
-          [canDetail]="showMoney && canOpenRevenue" [systemDate]="dashboardData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" (detail)="openRevenue($event)" (retry)="retry()" />
+        <ops-dash-kpi-tiles [dashboard]="dashboardData" [dashboardFailed]="failed" [previous]="dashboardData?.previous ?? null" [revenue]="dashboardData?.revenue ?? null" [loading]="blockPhase !== 'ready' && !failed"
+          [systemDate]="dashboardData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" [links]="links.kpi" (retry)="retry()" />
 
-        <div class="opsd-main">
-          <div class="g-sidebar opsd-main__grid">
-            <div class="g-stack g-stack--md opsd-main__left">
-              <div [class.g-grid-2]="showRoomMix">
-                <ops-dash-movement [movement]="movementData?.movement ?? null" [date]="movementData?.date ?? null" [phase]="movementPhase" (open)="openArrivals()" (retry)="retryOverview()" />
-                @if (showRoomMix) {
-                  <ops-dash-room-mix [mix]="overviewData?.roomMix ?? null" [phase]="overviewPhase" [canOpen]="can.roomPlan" (open)="openTarget('roomPlan')" (retry)="retryOverview()" />
-                }
-              </div>
-              <div [class.g-grid-2]="showMoney">
-                <ops-dash-trend [days]="dashboardData?.trend ?? null" [phase]="trendPhase" [showMoney]="showMoney" (retry)="retry()" />
-                @if (showMoney) {
-                  <ops-dash-top-services [services]="dashboardData?.topServices ?? null" [date]="dashboardData?.date ?? null" [phase]="topServicesPhase" (retry)="retry()" />
-                }
-              </div>
-            </div>
-            <div class="opsd-main__rail">
-              <ops-dash-attention class="opsd-main__attention" [dashboard]="dashboardData" [dashboardFailed]="failed" [attention]="overviewData?.attention ?? null" [overviewPhase]="overviewPhase" [fresh]="attentionFresh"
-                [can]="can" [phase]="attentionPhase" [systemDate]="dashboardData?.systemDate ?? overviewData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData"
-                (goto)="openTarget($event)" (retry)="retry()" (retryOverview)="retryOverview()" />
-            </div>
-          </div>
+        <div class="opsc__tiles" role="group" [attr.aria-label]="'operations-report.dashboard.compact.today' | translate">
+          @if (showMoney) {
+            <ops-dash-money-tiles [money]="moneyLoader.money()" [states]="moneyLoader.states()" [date]="applied?.date ?? systemDate" [links]="links.money" (retry)="moneyLoader.retry($event)" />
+          }
+          <ops-dash-today-tiles [movement]="movementData?.movement ?? null" [attention]="overviewData?.attention ?? null" [movementPhase]="movementPhase" [phase]="overviewPhase"
+            [systemDate]="overviewData?.systemDate ?? systemDate" [canNightAudit]="can.nightAudit" [canShift]="can.shift" [arrivalLink]="links.arrival"
+            [nightAuditLink]="links.attention.nightAudit ?? null" [shiftLink]="links.attention.shift ?? null" (retry)="retryOverview()" />
         </div>
 
-        <div class="g-grid-2 opsd-forward-row">
+        <div class="opsc__cards" [class.opsc__cards--tall]="!showMoney || !showRoomMix">
+          <ops-dash-trend [days]="dashboardData?.trend ?? null" [phase]="trendPhase" [showMoney]="showMoney" (retry)="retry()" />
           <ops-dash-forward [nights]="dashboardData?.forward ?? null" [phase]="blockPhase" (retry)="retry()" />
-          <ops-dash-tomorrow [dashboard]="dashboardData" [phase]="blockPhase" [showFree]="showMoney" (retry)="retry()" />
+          <ops-dash-attention-list class="opsc__attention" [dashboard]="dashboardData" [dashboardFailed]="failed" [attention]="overviewData?.attention ?? null" [overviewPhase]="overviewPhase" [fresh]="attentionFresh"
+            [can]="can" [phase]="attentionPhase" [systemDate]="dashboardData?.systemDate ?? overviewData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" [links]="links.attention"
+            [exclude]="statusTileGroups" (retry)="retry()" (retryOverview)="retryOverview()" />
+          @if (showMoney) {
+            <ops-dash-top-services [services]="dashboardData?.topServices ?? null" [date]="dashboardData?.date ?? null" [phase]="topServicesPhase" (retry)="retry()" />
+          }
+          <ops-dash-tomorrow-list [dashboard]="dashboardData" [phase]="blockPhase" [showFree]="showMoney" (retry)="retry()" />
+          @if (showRoomMix) {
+            <ops-dash-room-tiles [mix]="overviewData?.roomMix ?? null" [phase]="overviewPhase" [link]="links.attention.roomPlan ?? null" (retry)="retryOverview()" />
+          }
         </div>
       }
     </div>

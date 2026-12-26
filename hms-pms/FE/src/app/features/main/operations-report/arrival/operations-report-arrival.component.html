@@ -1,9 +1,9 @@
-<!-- arrival/operations-report-arrival.component.html — M4 «Khách đến và đi» (analytics-dashboard «xuất sổ»: thanh chọn báo cáo · ô «Sổ» g-tabs segmented · hàng lọc sm · khối tổng hợp g-stat-tiles · thẻ kết quả;
+<!-- arrival/operations-report-arrival.component.html — M4 «Khách đến và đi» (analytics-dashboard «xuất sổ»: liên kết «‹ Dashboard» · ô «Sổ» g-tabs segmented · hàng lọc sm · khối tổng hợp g-stat-tiles · thẻ kết quả;
      UI/UX HOÃN, không CSS riêng). Bảng g-simple-table + mat-paginator máy chủ; dòng việc còn lại: chữ Trạng thái tông cảnh báo + biểu tượng; cột Tác vụ: «Mở đơn» / «Xem phòng» (Gom theo đơn). -->
 <div class="fix-page">
   <div class="box-sh">
+    <app-operations-report-back />
     <g-header [host]="this" [icon]="'luggage'" [title]="'operations-report.arrival.title' | translate" />
-    <app-operations-report-tabs class="g-mb-3" [page]="page" />
     <g-tabs variant="segmented" headerOnly [tabs]="sideTabs" [selectedIndex]="filter.tab" (selectedIndexChange)="selectSide($event)" />
     <app-operations-report-toolbar [host]="this">
       <ct-date class="input-sm mb-0" label="operations-report.arrival.date" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
@@ -19,7 +19,7 @@
     </app-operations-report-toolbar>
 
     @if (viewed && !failed) {
-      <div class="g-stat-tiles" role="group" [attr.aria-label]="'operations-report.arrival.summaryTitle' | translate">
+      <div class="g-stat-tiles g-mb-3" role="group" [attr.aria-label]="'operations-report.arrival.summaryTitle' | translate">
         @for (t of summaryTiles; track t.key) {
           <div class="g-stat-tile" [class.g-stat-tile--warn]="t.tone === 'warn'"><div class="g-stat-tile__value">{{ num(t.value) }}</div><div class="g-stat-tile__label">{{ t.key | translate }}</div></div>
         }

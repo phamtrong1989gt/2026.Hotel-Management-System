@@ -21,13 +21,13 @@ screens:
   - name: GuestsByNationality
     type: analytics-dashboard
     ui: { goal: "Xem số khách khác nhau đã lưu trú trong kỳ theo quốc tịch hoặc theo hạng khách để biết cơ cấu khách.", emphasis: [guests, sharePercent] }
-    uses: [GetContext, GetGuestsByNationality, Export, Print]
+    uses: [GetContext, GetGuestsByNationality, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Khách theo quốc tịch và hạng khách"
         dto: GuestReportGuestRowDTO
         uses: [GetContext, GetGuestsByNationality]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: label }
           - { field: isDomestic }
@@ -39,13 +39,13 @@ screens:
   - name: CancelNoShow
     type: analytics-dashboard
     ui: { goal: "Xem tỷ lệ phòng-đơn bị huỷ và khách không đến theo loại phòng hoặc nhóm nguồn khách cùng phí huỷ ghi trong kỳ.", emphasis: [cancelNoShowPercent, booked] }
-    uses: [GetContext, GetCancelNoShow, Export, Print]
+    uses: [GetContext, GetCancelNoShow, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Tỷ lệ huỷ và NoShow"
         dto: GuestReportCancelRowDTO
         uses: [GetContext, GetCancelNoShow]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: label }
           - { field: booked }
@@ -60,13 +60,13 @@ screens:
   - name: StayLength
     type: analytics-dashboard
     ui: { goal: "Xem số đêm lưu trú trung bình và số khách trung bình của phòng-đơn đã trả phòng theo loại phòng.", emphasis: [averageNights, averageGuests] }
-    uses: [GetContext, GetStayLength, Export, Print]
+    uses: [GetContext, GetStayLength, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Số đêm lưu trú trung bình và số khách"
         dto: GuestReportStayRowDTO
         uses: [GetContext, GetStayLength]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: label }
           - { field: stays }
@@ -79,13 +79,13 @@ screens:
   - name: ServiceUsage
     type: analytics-dashboard
     ui: { goal: "Xem từng giao dịch dịch vụ khách đã dùng trong kỳ với đủ doanh thu thuần, phí dịch vụ, thuế và tổng cộng.", emphasis: [total, serviceName] }
-    uses: [GetContext, GetServiceUsage, Export, Print]
+    uses: [GetContext, GetServiceUsage, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Danh sách dịch vụ sử dụng"
         dto: GuestReportServiceUsageRowDTO
         uses: [GetContext, GetServiceUsage]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: dateSystem }
           - { field: bookingReference }
@@ -108,13 +108,13 @@ screens:
   - name: GuestPayments
     type: analytics-dashboard
     ui: { goal: "Xem khách đã trả, đặt cọc, được hoàn hay ghi công nợ bằng hình thức nào, ở ca nào và tiền mặt thực thu theo ca.", emphasis: [amount, paymentKindLabel] }
-    uses: [GetContext, GetGuestPayments, Export, Print]
+    uses: [GetContext, GetGuestPayments, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Thanh toán của khách"
         dto: GuestReportPaymentRowDTO
         uses: [GetContext, GetGuestPayments]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: dateSystem }
           - { field: createdDate }
@@ -133,13 +133,13 @@ screens:
   - name: Orders
     type: analytics-dashboard
     ui: { goal: "Xem tiền phòng, dịch vụ, giảm giá, đã thanh toán, ghi công nợ và còn lại của từng đơn được chọn theo khoảng ngày.", emphasis: [remaining, total] }
-    uses: [GetContext, GetPartners, GetOrders, GetOrderRows, GetOrderDetail, Export, Print]
+    uses: [GetContext, GetPartners, GetOrders, GetOrderRows, GetOrderDetail, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Báo cáo theo đơn"
         dto: GuestReportOrderRowDTO
         uses: [GetContext, GetPartners, GetOrders, GetOrderRows]
-        actions: [GetOrderDetail, Export, Print]
+        actions: [GetOrderDetail, Export, Print, PrintPdf]
         columns:
           - { field: bookingReference }
           - { field: orderStatusLabel }

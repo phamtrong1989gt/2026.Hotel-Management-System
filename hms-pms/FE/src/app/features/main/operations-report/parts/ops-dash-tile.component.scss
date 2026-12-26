@@ -1,0 +1,37 @@
+// ops-dash-tile.component.scss — ô số gọn: khung, nền, số và nhãn là lớp lõi `.g-stat-tile`; ở đây chỉ xếp ba dòng của ô và trạng thái bấm được. Token lõi; không màu / cỡ chữ cứng.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.opsc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-1);
+  padding-block: var(--g-space-2);   // lõi mặc định 12px — thu một nhịp cho trang một màn
+  box-sizing: border-box;
+  min-block-size: 5.75rem;   // đủ ba dòng: đang nạp (chưa có dòng phụ) vẫn cao bằng lúc có số
+  inline-size: 100%;
+  block-size: 100%;   // các ô cùng hàng cao bằng nhau (lưới kéo giãn)
+  min-inline-size: 0;
+  font-family: inherit;   // ô là nút: bỏ kiểu chữ mặc định của trình duyệt (cỡ khai bằng token)
+  font-size: var(--g-text-base);
+  color: inherit;
+  text-align: start;
+}
+
+.opsc-tile--live { cursor: pointer; }
+.opsc-tile--live:hover { border-color: var(--g-color-primary); }
+.opsc-tile--live:focus-visible {
+  outline: 2px solid var(--g-color-primary);
+  outline-offset: 2px;
+}
+
+.opsc-tile__head { min-inline-size: 0; }
+
+.opsc-tile__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+}

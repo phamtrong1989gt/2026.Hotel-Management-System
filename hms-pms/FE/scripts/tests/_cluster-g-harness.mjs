@@ -1,5 +1,6 @@
 // =============================================================================
 // _cluster-g-harness.mjs — chạy ĐÚNG lớp màn của cụm G (Báo cáo vận hành, Nhật ký thông báo) trong `node --test`, KHÔNG dựng Angular (review độc lập 2026-12-24: R8, R12-G b).
+//   Dùng thêm cho trang Thanh toán của khách và lớp nền Báo cáo doanh thu (`report-drill.test.mjs` — trang nhận `?date=` của Dashboard).
 //   Mã thật: lớp màn (`OperationsReportArrivalComponent` / `OperationsReportLedgerComponent` + lớp nền `OperationsReportPageBase`, `NotificationLogComponent`) và HÀM THUẦN của module (util, model).
 //   Giả: lớp nền của LÕI `BaseMainModuleComponent` (chỉ phần màn dùng: `searchPage` HUỶ lượt cũ rồi nạp lượt mới, ghi `listData` / `loadError`, `openEditDialogAny` — cùng nghĩa
 //   với `ui/base/base-main-module.component.ts` dòng 706-768 và 979-998), DI, dịch, hộp thoại, DỊCH VỤ (mỗi lần đọc trả MỘT `Subject` để test tự cho phản hồi về sớm / muộn / lỗi).
@@ -9,6 +10,7 @@
 // =============================================================================
 
 import * as rx from 'rxjs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 
@@ -87,9 +89,10 @@ function stubs() {
     // — Báo cáo vận hành —
     '../../../shared/stable-day-date.util': 'export const stableDayDate = () => null;',
     '../../../shared/report-pdf.util': 'export const printReportPdf = () => undefined;',
+    '../../../shared/report-drill.util': readFileSync(join(APP, 'features', 'shared', 'report-drill.util.ts'), 'utf8'),   // mã THẬT (không phụ thuộc Angular)
     '../operations-report.service': classes('OperationsReportService'),
     '../parts/operations-report-columns': 'export const arrivalColumns = () => []; export const arrivalGroupColumns = () => []; export const guestLedgerColumns = () => []; export const depositColumns = () => []; export const cityLedgerColumns = () => [];',
-    '../parts/operations-report-tabs.component': classes('OperationsReportTabsComponent'),
+    '../parts/operations-report-back.component': classes('OperationsReportBackComponent'),
     '../parts/operations-report-toolbar.component': classes('OperationsReportToolbarComponent'),
     '../parts/operations-report-print.component': classes('OperationsReportPrintComponent'),
     '../arrival-rooms/operations-report-arrival-rooms.component': classes('OperationsReportArrivalRoomsComponent'),
@@ -99,6 +102,14 @@ function stubs() {
     '../../reservation/reservation.model': 'export const RESERVATION_ROLE_ACTIONS: string[] = [];',
     '../../folio/main/folio-main.component': classes('FolioMainComponent'),
     '../../folio/folio.model': 'export const FOLIO_ROLE_ACTIONS: string[] = [];',
+    // — Báo cáo khách (trang Thanh toán của khách) + lớp nền Báo cáo doanh thu —
+    '../../../shared/report-view.util': 'export const openReportViewer = () => undefined;',
+    '../revenue-report.service': classes('RevenueReportService'),
+    '../guest-report.service': classes('GuestReportService'),
+    '../parts/guest-report-columns': 'export const paymentColumns = () => []; export const methodColumns = () => []; export const shiftColumns = () => [];',
+    '../parts/guest-report-tabs.component': classes('GuestReportTabsComponent'),
+    '../parts/guest-report-toolbar.component': classes('GuestReportToolbarComponent'),
+    '../parts/guest-report-print.component': classes('GuestReportPrintComponent'),
     // — Nhật ký thông báo —
     './notification-log.service': classes('NotificationLogService'),
     './parts/notification-log-tabs.component': classes('NotificationLogTabsComponent'),
@@ -141,6 +152,8 @@ export function newWorld(opts = {}) {
     guestLedger: pending('guestLedger'),
     deposits: pending('deposits'),
     cityLedger: pending('cityLedger'),
+    guestPayments: pending('guestPayments'),
+    revenue: pending('revenue'),
     // Nhật ký thông báo: lưới đọc qua `searchPaged`; ô lọc Lý do đọc `catalog`.
     catalog: () => rx.of(ok({ reasonCodes: [] })),
     searchPaged: (params) => { world.searchCount = (world.searchCount ?? 0) + 1; return rx.of({ status: true, data: [], totalRecord: 0, page: params?.pageIndex ?? 1 }); },

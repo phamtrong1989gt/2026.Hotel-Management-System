@@ -1,0 +1,2 @@
+// ops-dash-contents.component.scss — thành phần KHÔNG có khung riêng: các ô / thẻ bên trong là con trực tiếp của lưới trang (dùng chung cho nhóm ô tiền, nhóm ô vận hành, bảng đêm mai).
+:host { display: contents; }

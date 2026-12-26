@@ -1,8 +1,8 @@
-<!-- daily-flash/operations-report-daily-flash.component.html — M6 «Báo cáo nhanh cuối ngày» (analytics-dashboard không biểu đồ: thanh chọn báo cáo · hàng lọc sm · khối số dùng chung với bản in; UI/UX HOÃN, không CSS riêng). -->
+<!-- daily-flash/operations-report-daily-flash.component.html — M6 «Báo cáo nhanh cuối ngày» (analytics-dashboard không biểu đồ: liên kết «‹ Dashboard» · hàng lọc sm · khối số dùng chung với bản in; UI/UX HOÃN, không CSS riêng). -->
 <div class="fix-page">
   <div class="box-sh">
+    <app-operations-report-back />
     <g-header [host]="this" [icon]="'flash_on'" [title]="'operations-report.flash.title' | translate" />
-    <app-operations-report-tabs [page]="page" />
     <app-operations-report-toolbar [host]="this">
       <ct-date class="input-sm mb-0" label="operations-report.flash.businessDay" [maxDate]="maxDate!" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
     </app-operations-report-toolbar>

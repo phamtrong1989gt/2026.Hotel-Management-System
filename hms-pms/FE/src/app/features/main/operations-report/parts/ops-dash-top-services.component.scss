@@ -1,14 +1,12 @@
-// ops-dash-top-services.component.scss — danh sách hàng «tên + số tiền / thanh so với dịch vụ cao nhất». Token lõi.
-// Vòng 5: danh sách chiếm HẾT thân thẻ và các hàng GIÃN ĐỀU theo chiều dọc (mỗi hàng căn giữa chỗ của mình) ⇒ không còn khoảng trống ≈ 90px dưới dòng cuối khi biểu đồ 7 ngày cạnh bên cao hơn;
-// mỗi hàng giãn tối đa `--opsd-top-row-max` (ít dịch vụ thì phần thừa dồn xuống đáy thay vì kéo hàng lố lăng). Chữ và thanh giữ nguyên cỡ.
+// ops-dash-top-services.component.scss — năm hàng «tên + số tiền / thanh so với dịch vụ cao nhất» chia đều chiều cao thẻ; ít dịch vụ thì hàng không giãn quá `--opsd-top-row-max`. Token lõi.
 :host { display: contents; }
 
 .opsd-top {
-  --opsd-top-row-max: 5rem;
+  --opsd-top-row-max: 3.5rem;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  gap: var(--g-space-3);
+  min-block-size: 0;
   padding: 0;
   list-style: none;
 }
@@ -16,7 +14,7 @@
 .opsd-top__row {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   justify-content: center;
   gap: var(--g-space-1);
   min-inline-size: 0;

@@ -18,14 +18,14 @@
     </app-guest-report-toolbar>
 
     @if (viewed && !failed && report) {
-      <section class="g-card g-card--titled">
+      <section class="g-card g-card--titled g-mb-3">
         <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">account_balance</mat-icon><span>{{ 'guest-report.payments.methods' | translate }}</span></h3></div>
         <div class="g-card__body g-stack g-stack--sm">
           <g-simple-table [columns]="methodCols" [rows]="report.methods" [footer]="report.methodTotal" footerLabelColumn="serviceName" caption="guest-report.payments.methods" emptyText="guest-report.empty" />
           <p class="g-text--xs g-text--muted g-m-0">{{ 'guest-report.payments.signNote' | translate }}</p>
         </div>
       </section>
-      <section class="g-card g-card--titled">
+      <section class="g-card g-card--titled g-mb-3">
         <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">point_of_sale</mat-icon><span>{{ 'guest-report.payments.shifts' | translate }}</span></h3></div>
         <div class="g-card__body g-stack">
           <g-simple-table [columns]="shiftCols" [rows]="report.shifts" [footer]="report.shiftTotal" footerLabelColumn="label" caption="guest-report.payments.shifts" emptyText="guest-report.empty" />

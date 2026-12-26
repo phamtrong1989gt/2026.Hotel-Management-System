@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `c18a559d0176db82`
+- Lần kiểm cuối: 2026-12-27 (FIX) · `fp` = `be26c5405420638e`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 12 endpoint · screens 7 màn) · BE 56 tệp mới (interface + service 10 partial, Rules / Math / Exception, 3 kiểu chiếu, 1 enum Domain, 11 lệnh, 26 DTO, controller) + 1 khối DI PmsModule · 7 export.json · sso-114 · test 8 tệp (70 ca) · FE 25 tệp `features/main/guest-report/` + 6 route + 2 test node (18 ca; nợ UI: `../ui-debt.md`)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-27) «Thanh toán của khách» nhận `?date=` từ Dashboard và không còn về trống khi mở bằng địa chỉ / F5 (`shared/report-drill.util.ts`, OperationsReport decisions #41); thêm khoảng cách giữa các khối. Đã commit 27/12 cùng đợt Dashboard một trang.
 - (2026-12-24) Đợt review UX: «Tiền DV» một cột ở «Theo đơn» (màn + tệp Xuất), khoá Xuất / In khi ô lọc đã đổi, ghim cột, hộp chi tiết đơn bỏ chân «Đóng». S7 (ô chọn người ghi / ca) CHƯA làm — xem backlog.
 - (2026-12-21) Logo khách sạn đã lên mọi bản in (Hotel · A-216): khi nghiệm thu bản in, kiểm góc trái đầu trang có logo và không lệch bảng.
 - (2026-12-13) Tiêu đề nhóm: icon nằm TRONG `h3.g-cluster`, không làm con trực tiếp của `.g-fg__head` (commit ec600b5).

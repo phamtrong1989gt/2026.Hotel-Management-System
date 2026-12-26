@@ -11,27 +11,25 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE, OPERATIONS_REPORT_PAGE_SIZE, OperationsReportFilter, OperationsReportInternalControlDTO, OperationsReportInternalControlRowDTO,
+  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE_SIZE, OperationsReportFilter, OperationsReportInternalControlDTO, OperationsReportInternalControlRowDTO,
   OperationsReportKind,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { buildQuery, sttOffset } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
 import { internalControlColumns, internalStockColumns } from '../parts/operations-report-columns';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
+import { OperationsReportBackComponent } from '../parts/operations-report-back.component';
 import { OperationsReportToolbarComponent } from '../parts/operations-report-toolbar.component';
 
 @Component({
   selector: 'app-operations-report-internal-control',
   templateUrl: './operations-report-internal-control.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportTabsComponent, OperationsReportToolbarComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class OperationsReportInternalControlComponent extends OperationsReportPageBase<OperationsReportInternalControlRowDTO> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Control;
-
   /** Ô Xem theo (0 Theo người · 1 Theo tháng · 2 Theo người và tháng). */
   viewModeOptions: { id: number; name: string }[] = [];
   /** Trang của bảng Điều chỉnh kiểm kê. */

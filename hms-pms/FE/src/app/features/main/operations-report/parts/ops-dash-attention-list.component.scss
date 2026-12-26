@@ -1,0 +1,36 @@
+// ops-dash-attention-list.component.scss — danh sách việc gọn: dòng, biểu tượng mức và chữ là lớp lõi `.g-meta-list`; ở đây chỉ làm cả dòng bấm được và để thẻ co lại / cuộn trong khung. Token lõi.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;   // cha giới hạn chiều cao ⇒ thẻ co lại, thân thẻ cuộn (`ops-dash-card [scroll]`)
+}
+
+.opsc-att {
+  padding: 0;
+  list-style: none;
+}
+
+.opsc-att__row {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--g-space-1) var(--g-space-2);
+  border: 0;
+  border-radius: var(--g-radius-sm);
+  background: transparent;
+  font-family: inherit;   // dòng là nút («thử lại»): bỏ kiểu chữ mặc định của trình duyệt; cỡ như `.g-meta-list`
+  font-size: var(--g-text-sm);
+  text-align: start;
+}
+
+.opsc-att__row--live { cursor: pointer; }
+.opsc-att__row--live:hover { background: var(--g-color-surface-container); }
+.opsc-att__row--live:focus-visible {
+  outline: 2px solid var(--g-color-primary);
+  outline-offset: -2px;
+}
+
+
+// Thẻ lấp hết chiều cao của khối (hai thẻ hàng cuối cao bằng nhau).
+ops-dash-card { flex: 1 1 auto; }

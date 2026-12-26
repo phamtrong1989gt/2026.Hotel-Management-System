@@ -1,5 +1,5 @@
 // ops-dash-filter.component.scss — một hàng: ô ngày (rộng theo nội dung, cùng biến độ rộng với hàng lọc của các báo cáo) + nhóm nút sát nhau. Token lõi; không màu / cỡ chữ cứng.
-// Hàng KHÔNG tự đệm trên / dưới: khoảng với thanh tab phía trên và dải trạng thái phía dưới do cha xếp (`g-stack--md` = một nhịp `--g-space-3`).
+// Hàng KHÔNG tự đệm trên / dưới: khoảng với đầu trang phía trên và hàng ô chỉ số phía dưới do cha xếp (`g-stack--md` = một nhịp `--g-space-3`).
 :host {
   display: block;
   position: relative;      // mốc cho vạch tiến trình nằm trong khe phía dưới hàng

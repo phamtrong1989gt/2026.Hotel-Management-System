@@ -14,7 +14,7 @@ import type { DashPhase } from './operations-dashboard.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="g-card g-card--titled opsd-card" [attr.aria-label]="title() | translate" [attr.aria-busy]="phase() === 'loading' || phase() === 'pending'">
-      <div class="g-card__header">
+      <div class="g-card__header opsd-card__header">
         <h3 class="g-card__title g-cluster">
           <mat-icon class="g-icon-baseline">{{ icon() }}</mat-icon>
           <span>{{ title() | translate }}</span>
@@ -60,7 +60,7 @@ export class OpsDashCardComponent {
   readonly emptyIcon = input('inbox');
   /** Khoá i18n câu trạng thái rỗng. */
   readonly emptyKey = input('operations-report.empty');
-  /** Khối biểu đồ: giữ chiều cao tối thiểu để khung chờ / lỗi / biểu đồ không làm trang nhảy. */
+  /** Khối biểu đồ: nội dung lấp phần còn lại dưới tiêu đề; khung chờ / lỗi / rỗng nằm giữa thân thẻ. */
   readonly chart = input(false);
   /**
    * Thân thẻ CUỘN TRONG KHUNG khi nội dung dài hơn chỗ thẻ được phép chiếm (thanh tiêu đề và chân thẻ đứng yên) — dùng khi cha giới hạn chiều cao thẻ

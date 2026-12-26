@@ -5,6 +5,7 @@
 // Khách sạn = khách sạn của vai trò đang chọn (A-83, decisions #4 — không ô Khách sạn riêng).
 
 import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription, of } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
@@ -16,14 +17,14 @@ import { ApiResponseData } from '@core/models/app.model';
 import { FolioMainComponent } from '../../folio/main/folio-main.component';
 import { FOLIO_ROLE_ACTIONS } from '../../folio/folio.model';
 import {
-  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_OPTION_PAGE, OPERATIONS_REPORT_PAGE, OperationsReportCityLedgerRowDTO, OperationsReportContextDTO, OperationsReportDepositRowDTO,
+  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_OPTION_PAGE, OperationsReportCityLedgerRowDTO, OperationsReportContextDTO, OperationsReportDepositRowDTO,
   OperationsReportFilter, OperationsReportGuestLedgerRowDTO, OperationsReportKind, OperationsReportOptionDTO,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { buildQuery, canOpenCityLedger, canOpenDeposit, cityLedgerDetailQuery, defaultFilter, depositDetailQuery, folioKeyOf, mustStop, toChoices } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
 import { cityLedgerColumns, depositColumns, guestLedgerColumns } from '../parts/operations-report-columns';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
+import { OperationsReportBackComponent } from '../parts/operations-report-back.component';
 import { OperationsReportToolbarComponent } from '../parts/operations-report-toolbar.component';
 import { OperationsReportPrintComponent } from '../parts/operations-report-print.component';
 import { OperationsReportDepositDetailComponent } from '../deposit-detail/operations-report-deposit-detail.component';
@@ -40,13 +41,12 @@ export const LEDGER_TABS: readonly OperationsReportKind[] = [OPERATIONS_REPORT_K
 @Component({
   selector: 'app-operations-report-ledger',
   templateUrl: './operations-report-ledger.component.html',
-  imports: [SharedModule, CtSelectForApiComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportTabsComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, CtSelectForApiComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class OperationsReportLedgerComponent extends OperationsReportPageBase<LedgerRow> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Ledger;
   readonly K = OPERATIONS_REPORT_KIND;
 
   /** Thẻ con đang xem. */
@@ -68,8 +68,10 @@ export class OperationsReportLedgerComponent extends OperationsReportPageBase<Le
   private readonly tabStates = new Map<OperationsReportKind, LedgerTabState>();
   private partnerSub?: Subscription;
 
+  /** Mở từ ô «Công nợ đối tác» của Dashboard (`?book=city`) ⇒ đứng sẵn ở thẻ City Ledger; còn lại là Guest Ledger. */
   constructor(injector: Injector) {
     super(injector);
+    if (injector.get(ActivatedRoute, null)?.snapshot.queryParamMap.get('book') === 'city') this.ledgerKind = OPERATIONS_REPORT_KIND.CityLedger;
   }
 
   /** Báo cáo của thẻ con đang xem. */

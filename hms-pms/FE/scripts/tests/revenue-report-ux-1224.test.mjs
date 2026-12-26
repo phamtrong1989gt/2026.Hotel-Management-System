@@ -88,10 +88,10 @@ test('D4b: readDrill đọc `date`; applyDrill đặt Từ ngày = Đến ngày 
   assert.equal(u.applyDrill(K().Adr, f(), drill, '2026-12-19'), null, 'ngày sau D ⇒ bỏ (máy chủ từ chối)');
 });
 
-test('D4b nối dây: đọc ActivatedRoute MỘT lần, dùng xong đặt null TRƯỚC khi áp, Xem sau khi nạp ngữ cảnh (không lặp khi đổi khách sạn)', () => {
+test('D4b nối dây: đọc ActivatedRoute MỘT lần, lấy ra là hết TRƯỚC khi áp, Xem sau khi nạp ngữ cảnh (không lặp khi đổi khách sạn)', () => {
   const base = src('parts/revenue-report-page.base.ts');
-  assert.match(base, /this\.drill = readDrill\(\(k\) => route\?\.snapshot\.queryParamMap\.get\(k\) \?\? null\);/);
-  assert.match(base, /private runDrill\(\): void \{\s*const drill = this\.drill;\s*this\.drill = null;\s*const next = applyDrill\(this\.kind, this\.filter, drill, this\.systemDate\);\s*if \(!next\) return;\s*this\.filter = next;\s*this\.view\(\);\s*\}/);
+  assert.match(base, /this\.drill = new ReportDrill\(readDrill\(\(k\) => route\?\.snapshot\.queryParamMap\.get\(k\) \?\? null\)\);/);
+  assert.match(base, /private runDrill\(\): void \{\s*const drill = this\.drill\.take\(\);\s*const next = applyDrill\(this\.kind, this\.filter, drill, this\.systemDate\);\s*if \(!drill \|\| !next\) return;\s*this\.filter = next;\s*this\.view\(\);\s*this\.drill\.viewed\(drill, this\.turn, this\.applied\);\s*\}/);
   assert.match(base, /if \(ctx\) this\.afterContext\(ctx\);\s*if \(ctx && !keepFilter\) this\.runDrill\(\);/);
 });
 

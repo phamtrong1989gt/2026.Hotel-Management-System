@@ -27,6 +27,7 @@ import {
 } from '../revenue-report.util';
 import type { RevenueReportColumnText } from './revenue-report-columns';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
+import { ReportDrill } from '../../../shared/report-drill.util';
 import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
 import { ReportViewSession, openReportViewer } from '../../../shared/report-view.util';
 
@@ -70,14 +71,14 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   protected generation = 0;
   protected destroyed = false;
   private contextSub?: Subscription;
-  /** Tham số Dashboard vận hành truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là null để đổi khách sạn / nạp lại ngữ cảnh KHÔNG tự Xem lần nữa (D4b). */
-  private drill: RevenueDrill | null = null;
+  /** Tham số Dashboard vận hành truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là hết để đổi khách sạn / nạp lại ô lọc KHÔNG tự Xem lần nữa (D4b; ngoại lệ đồng bộ lại tài khoản: `shared/report-drill.util.ts`). */
+  private readonly drill: ReportDrill<RevenueDrill>;
 
   /** Gắn RevenueReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25); đọc tham số URL của Dashboard. */
   constructor(injector: Injector) {
     super(injector, RevenueReportService);
     const route = injector.get(ActivatedRoute, null);
-    this.drill = readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null);
+    this.drill = new ReportDrill(readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null));
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
 
@@ -134,12 +135,13 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
   /** Bộ phận (khách sạn) đang dùng — đổi ⇒ dừng mọi lượt đang bay. */
   protected get turn(): unknown { return this.roleContext.currentDepartment; }
 
-  /** Đổi VAI TRÒ (khách sạn khác — lessons #25): bỏ kết quả + lượt đang bay, nạp lại ngữ cảnh, bộ lọc về mặc định; KHÔNG tự chạy. «Tải lại tất cả» ⇒ chỉ nạp lại ô lọc. */
+  /** Đổi VAI TRÒ (khách sạn khác — lessons #25): bỏ kết quả + lượt đang bay, nạp lại ngữ cảnh, bộ lọc về mặc định; KHÔNG tự chạy (trừ lượt mở từ Dashboard khi khách sạn vẫn thế — `ReportDrill`). «Tải lại tất cả» ⇒ chỉ nạp lại ô lọc. */
   protected override onContextChanged(change: ContextChange): void {
     if (change.kind !== 'account') {
       if (change.manual) this.loadContext(true);
       return;
     }
+    this.drill.accountSynced(this.turn, this.applied);
     this.generation++;
     this.viewed = false;
     this.applied = null;
@@ -186,12 +188,12 @@ export abstract class RevenueReportPageBase<Row extends object> extends BaseMain
 
   /** Mở từ Dashboard vận hành (`?date=`): áp ngày vào ô lọc rồi «Xem» đúng MỘT lần (D4b); không có tham số / trang không nhận ⇒ không làm gì (mở màn vẫn KHÔNG tự chạy — UI-15-01-3). */
   private runDrill(): void {
-    const drill = this.drill;
-    this.drill = null;
+    const drill = this.drill.take();
     const next = applyDrill(this.kind, this.filter, drill, this.systemDate);
-    if (!next) return;
+    if (!drill || !next) return;
     this.filter = next;
     this.view();
+    this.drill.viewed(drill, this.turn, this.applied);
   }
 
   /** Ngày hệ thống D (`yyyy-MM-dd`) hoặc null. */

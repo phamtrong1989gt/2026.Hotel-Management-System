@@ -1,4 +1,4 @@
-// ops-dash-card.component.scss — chỉ phần khung của khối: thẻ lấp đầy ô lưới (các thẻ cùng hàng cao bằng nhau), chiều cao tối thiểu của khối biểu đồ, và thân thẻ cuộn trong khung. Token lõi; không màu / cỡ chữ cứng.
+// ops-dash-card.component.scss — chỉ phần khung của khối: thẻ lấp đầy ô lưới (các thẻ cùng hàng cao bằng nhau), thanh tiêu đề đều hàng, thân thẻ biểu đồ và thân thẻ cuộn trong khung. Token lõi; không màu / cỡ chữ cứng.
 :host {
   display: flex;
   flex-direction: column;
@@ -12,26 +12,31 @@
   min-block-size: 0;
 }
 
+// Thanh tiêu đề: mọi thẻ cao bằng nhau ⇒ vạch chân của các thẻ cùng hàng thẳng nhau, kể cả thẻ có số lớn ở góc phải.
+// Thẻ hẹp: phần bên phải (chú giải, nhãn) xuống dòng dưới, tên thẻ giữ một dòng (đo thật 2026-12-26 ở 1366: hai nhãn số liệu ép tên thẻ thành hai dòng).
+.opsd-card__header {
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  row-gap: var(--g-space-1);
+  min-block-size: var(--g-space-8);
+}
+
 .opsd-card__body {
   flex: 1 1 auto;
   min-block-size: 0;
 }
 
-// Khối biểu đồ: cao tối thiểu = chiều cao biểu đồ (--opsd-chart-h, đặt ở trang) để đổi pha nạp / lỗi / vẽ xong không nhảy trang.
-.opsd-card__body--chart {
-  min-block-size: var(--opsd-chart-h, 16rem);
-  justify-content: center;
-}
+// Khối biểu đồ: chiều cao thẻ do lưới của trang đặt, biểu đồ lấp phần còn lại dưới tiêu đề ⇒ đổi pha nạp / lỗi / vẽ xong không nhảy trang,
+// và tiêu đề cao mấy dòng thì biểu đồ cũng không tràn khỏi thẻ.
+.opsd-card__body--chart { justify-content: center; }
 
 // Thân thẻ cuộn trong khung (`scroll`): khối thường (không flex) để các hàng KHÔNG bị ép nhỏ lại; thanh cuộn mảnh của lõi (`.g-scroll`); chỉ cuộn dọc.
 // Thanh tiêu đề và chân thẻ (ngoài thân) đứng yên.
-// Vòng 5 (lỗi cuộn «Cần chú ý» ở ca `closed`, đo thật 2026-12-16): thân thẻ rộng 289px khi CHƯA có thanh cuộn nhưng chỉ còn 279px khi CÓ (thanh cuộn mảnh ≈ 10px) ⇒ ở 279px một dòng chữ xuống thêm dòng (nội dung 277,5px thay vì 268,5px);
-// thẻ lại được tính chiều cao theo lúc chưa có thanh cuộn (268,5px) ⇒ thiếu 9px ⇒ thanh cuộn tự giữ nguyên, cắt nửa dòng cuối dù ray còn trống ≈ 290px. `scrollbar-gutter: stable` giữ chỗ thanh cuộn LUÔN
-// ⇒ bề rộng (và số dòng chữ) không đổi giữa lần đo và lần bố cục thật ⇒ thẻ cao đúng bằng nội dung; chỉ cuộn khi nội dung thật sự dài hơn khu trái.
+// KHÔNG giữ chỗ sẵn cho thanh cuộn (`scrollbar-gutter`): cao thẻ do lưới của trang đặt, không theo nội dung, nên thanh cuộn hiện hay ẩn không làm thẻ đổi cao;
+// giữ chỗ thì bảng trong thẻ hẹp hơn vạch tiêu đề 10px dù không có gì để cuộn (chụp màn thật 2026-12-26).
 .opsd-card__body--scroll {
   display: block;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }

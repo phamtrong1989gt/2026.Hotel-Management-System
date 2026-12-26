@@ -16,10 +16,11 @@ import { ApiResponseData } from '@core/models/app.model';
 import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
 import { formatNumberText, resolveNumberLocale } from '@core/utils/number-format.util';
 import { stableDayDate } from '../../../shared/stable-day-date.util';
+import { ReportDrill } from '../../../shared/report-drill.util';
 import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
 import {
   OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE_SIZE, OPERATIONS_REPORT_PAGE_SIZES, OPERATIONS_REPORT_ROLE_ACTIONS,
-  OperationsReportContextDTO, OperationsReportFilter, OperationsReportHeaderDTO, OperationsReportPage, OperationsReportPrintDTO,
+  OperationsReportContextDTO, OperationsReportFilter, OperationsReportHeaderDTO, OperationsReportPrintDTO,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import {
@@ -40,8 +41,6 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   override isPathToParrams = false;                      // bộ lọc là tham số CHẠY (bấm Xem), không đọc / ghi URL
   override isChangeUrl = false;
 
-  /** Trang của thanh chọn báo cáo. */
-  abstract readonly page: OperationsReportPage;
   /** Báo cáo đang xem (Sổ công nợ đổi theo thẻ con). */
   abstract get reportKey(): OperationsReportKey;
 
@@ -69,14 +68,14 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   protected generation = 0;
   protected destroyed = false;
   private contextSub?: Subscription;
-  /** Tham số Dashboard truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là null để đổi khách sạn / nạp lại ngữ cảnh KHÔNG tự Xem lần nữa (D4b). */
-  private drill: OperationsDrill | null = null;
+  /** Tham số Dashboard truyền sang (`?date=`), đọc MỘT lần khi mở màn; dùng xong là hết để đổi khách sạn / nạp lại ô lọc KHÔNG tự Xem lần nữa (D4b; ngoại lệ đồng bộ lại tài khoản: `shared/report-drill.util.ts`). */
+  private readonly drill: ReportDrill<OperationsDrill>;
 
   /** Gắn OperationsReportService vào lớp nền; đánh dấu đã huỷ màn để mọi lượt bất đồng bộ dừng (lessons #25); đọc tham số URL của Dashboard. */
   constructor(injector: Injector) {
     super(injector, OperationsReportService);
     const route = injector.get(ActivatedRoute, null);
-    this.drill = readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null);
+    this.drill = new ReportDrill(readDrill((k) => route?.snapshot.queryParamMap.get(k) ?? null));
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
 
@@ -144,12 +143,13 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   /** Bộ phận (khách sạn) đang dùng — đổi ⇒ dừng mọi lượt đang bay. */
   protected get turn(): unknown { return this.roleContext.currentDepartment; }
 
-  /** Đổi VAI TRÒ (khách sạn khác — lessons #25): bỏ kết quả + lượt đang bay, nạp lại ngữ cảnh, bộ lọc về mặc định; KHÔNG tự chạy. «Tải lại tất cả» ⇒ chỉ nạp lại ô lọc. */
+  /** Đổi VAI TRÒ (khách sạn khác — lessons #25): bỏ kết quả + lượt đang bay, nạp lại ngữ cảnh, bộ lọc về mặc định; KHÔNG tự chạy (trừ lượt mở từ Dashboard khi khách sạn vẫn thế — `ReportDrill`). «Tải lại tất cả» ⇒ chỉ nạp lại ô lọc. */
   protected override onContextChanged(change: ContextChange): void {
     if (change.kind !== 'account') {
       if (change.manual) this.loadContext(true);
       return;
     }
+    this.drill.accountSynced(this.turn, this.applied);
     this.generation++;
     this.viewed = false;
     this.applied = null;
@@ -196,12 +196,12 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
 
   /** Mở từ Dashboard (`?date=`): áp ngày vào ô lọc rồi «Xem» đúng MỘT lần (D4b); không có tham số / trang không nhận ⇒ không làm gì (mở màn vẫn KHÔNG tự chạy — UI-15-05-3). */
   private runDrill(): void {
-    const drill = this.drill;
-    this.drill = null;
+    const drill = this.drill.take();
     const next = applyDrill(this.reportKey, this.filter, drill);
-    if (!next) return;
+    if (!drill || !next) return;
     this.filter = next;
     this.view();
+    this.drill.viewed(drill, this.turn, this.applied);
   }
 
   /** Ngày hệ thống D (`yyyy-MM-dd`) hoặc null. */

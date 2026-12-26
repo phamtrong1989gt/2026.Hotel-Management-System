@@ -1,49 +1,57 @@
-// operations-report-dashboard.component.scss — chỉ bố cục của trang (ui-design.md M9, bố cục B; dev duyệt CSS nhỏ bằng token 2026-12-16): chiều cao dùng chung của vùng biểu đồ
-// (một nguồn cho khung chờ / lỗi / biểu đồ) và hàng giữa «khu trái + ray phải Cần chú ý». Khung trang là lớp lõi (`fix-page`, `box-sh`, `g-stack`, `g-grid-2`, `g-sidebar`).
-// Token lõi; không màu / cỡ chữ cứng; không ép độ ưu tiên.
+// operations-report-dashboard.component.scss — chỉ bố cục của trang (ui-design.md M9 mục 11; dev chốt 2026-12-26): khung trang và cột xếp là lớp lõi (`fix-page--fill`, `box-sh`, `g-stack`, `g-fill`);
+// ở đây có lưới ô (tiền + vận hành) và lưới sáu thẻ co giãn theo chiều cao màn. Token lõi; không màu / cỡ chữ cứng; không ép độ ưu tiên.
 :host { display: block; }
 
-.opsd {
-  --opsd-chart-h: 16rem;   // vùng vẽ biểu đồ — vừa hai khối cạnh nhau ở 1366×768 mà vẫn đọc được 14 cột
-  --opsd-rail-min: 20rem;  // ray phải thấp nhất (sàn an toàn: khu trái cao hơn)
-  --opsd-rail-max: 30rem;  // màn hẹp, ray rơi xuống dưới: thẻ «Cần chú ý» cao tối đa bằng này rồi cuộn trong khung
+.opsc {
+  // Phần trên hai hàng thẻ: thanh ứng dụng + hàng lọc + ô chỉ số + HAI hàng ô + các khe + lề dưới (màn rộng: một hàng ô — đặt lại ở dưới).
+  --opsc-above: 32rem;
+  // Hai hàng thẻ chia phần còn lại của màn (vừa trọn một màn từ 1920×945); màn thấp hơn thì giữ mức đọc được (đủ bảng năm loại phòng) và trang cuộn trong khung.
+  // Màn cao: hàng dưới (danh sách, bảng, số) dừng ở 19rem cho khỏi thưa, phần dư dồn cho hàng biểu đồ.
+  --opsc-row-2: clamp(16.5rem, calc((100dvh - var(--opsc-above)) / 2), 19rem);
+  --opsc-row-1: clamp(16.5rem, calc(100dvh - var(--opsc-above) - var(--opsc-row-2)), 32rem);
 }
 
-// Hàng «14 đêm tới · Phòng trống đêm mai»: biểu đồ 14 đêm thấp hơn biểu đồ 7 ngày để thẻ «Phòng trống đêm mai» cạnh bên (ba dòng loại phòng) không trống lớn ở đáy.
-.opsd-forward-row { --opsd-chart-h: 12rem; }
+// Cột xếp lấp khung nhìn; nội dung cao hơn thì cuộn dọc ngay trong khung.
+// Đệm trên: nhãn nổi của ô «Ngày xem» nhô lên trên ô, thiếu đệm là bị khung cuộn cắt mất.
+// Khung cuộn phải là điểm neo (`relative`): chữ ẩn cho trình đọc màn hình (tên bảng trong thẻ) đặt vị trí tuyệt đối; không neo ở đây thì nó lọt ra ngoài khung,
+// vùng nội dung của ứng dụng dài thừa và mọc thêm một thanh cuộn thứ hai ở mép phải (đo thật 2026-12-26: thừa 215px ở 1366×633).
+.opsc__stack { position: relative; overflow-x: hidden; overflow-y: auto; padding-block-start: var(--g-space-2); }
 
-// ── Hàng giữa, BỐ CỤC B ──
-// Lưới `.g-sidebar` của lõi (cột chính co giãn + ray phải `clamp(280px, 30%, 420px)`); khoảng cách `--g-space-3` như mọi lưới khác của trang (lõi mặc định `--g-space-4`).
-.opsd-main { container: opsd-main / inline-size; }   // đo bề rộng CỦA CHÍNH vùng nội dung (đã trừ menu bên) để gập cột, không đo cửa sổ
-
-.opsd-main__grid { gap: var(--g-space-3); }
-.opsd-main__left { min-inline-size: 0; }
-
-// Ray phải cao bằng khu trái nhưng KHÔNG góp chiều cao vào lưới: thẻ «Cần chú ý» đặt tuyệt đối trong ray, cao theo nội dung nhưng tối đa 100 % ray ⇒ ít việc thì thẻ ngắn,
-// nhiều việc thì danh sách cuộn trong khung (`ops-dash-card [scroll]`).
-.opsd-main__rail {
-  position: relative;
-  min-inline-size: 0;
-  min-block-size: var(--opsd-rail-min);
-}
-.opsd-main__attention {   // ghi đè `:host { display: contents }` của khối (cùng chuỗi min-block-size: 0: host → thẻ → thân thẻ)
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  max-block-size: 100%;
-  display: flex;
-  flex-direction: column;
-  min-block-size: 0;
+// Ô tiền + ô vận hành: mỗi ô rộng bằng một ô chỉ số ở trên (thẳng cột); màn rộng thì tất cả trên MỘT hàng.
+.opsc__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--g-space-3);
 }
 
-// Vùng nội dung hẹp (< 56rem, đã trừ menu bên) hoặc cửa sổ ≤ 960px (mốc gập của mọi lưới lõi): ray rơi xuống DƯỚI khu trái, một cột, không cuộn ngang.
-@mixin opsd-stacked {
-  .opsd-main__grid { grid-template-columns: minmax(0, 1fr); }
-  .opsd-main__rail { min-block-size: 0; }
-  .opsd-main__attention {
-    position: static;
-    max-block-size: var(--opsd-rail-max);
+// Ba cột: tiền đã có | sắp tới | hiện tại. Hàng cao cố định theo màn ⇒ danh sách / bảng dài cuộn TRONG thẻ, không kéo thẻ bên cạnh.
+.opsc__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: var(--opsc-row-1);
+  grid-auto-rows: var(--opsc-row-2);
+  gap: var(--g-space-3);
+}
+// Thiếu một thẻ ở hàng dưới (vai trò không xem doanh thu / không mở Sơ đồ phòng): «Cần chú ý» cao hai hàng, thẻ cuối lấp phần còn lại — không chừa lỗ.
+.opsc__cards--tall .opsc__attention { grid-row: span 2; }
+
+@media (min-width: 1600px) {
+  .opsc { --opsc-above: 25.5rem; }
+  .opsc__tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 }
-@container opsd-main (max-width: 56rem) { @include opsd-stacked; }
-@media (max-width: 960px) { @include opsd-stacked; }
+
+// Cửa sổ ≤ 1200px: thẻ hai cột; ≤ 960px (mốc gập của mọi lưới lõi): thẻ một cột, ô hai cột.
+@media (max-width: 1200px) {
+  .opsc__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opsc__cards--tall .opsc__attention { grid-row: auto; }
+}
+@media (max-width: 960px) {
+  .opsc { --opsc-row-1: var(--opsc-row-2); }
+  .opsc__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opsc__cards { grid-template-columns: minmax(0, 1fr); }
+}
+

@@ -1,6 +1,6 @@
 # SCREEN SPEC — OperationsReport (Báo cáo vận hành) — format SLS 3.1.0
 # NGUỒN: F-15-05 / 06 / 07 / 09 / 10 / 12 mục «Giao diện» (M1–M10; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-128)».
-# MỘT route gốc FE `operations-report` = Dashboard (màn ĐẦU, tab đầu — dev chốt review UX 2026-12-24 D4a; menu «Nghiệp vụ ▸ Dashboard», mục đầu tiên sau «Bàn làm việc» — sso-140, A-228, 25/12/2026); Sổ công nợ ở `operations-report/ledger`, đường cũ `operations-report/dashboard` chuyển hướng về gốc; sáu báo cáo + Dashboard chọn bằng thanh chọn báo cáo trên đầu trang. Dashboard mang Ngày xem sang báo cáo đích bằng `?date=` (D4b). Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# MỘT route gốc FE `operations-report` = Dashboard (màn ĐẦU — dev chốt review UX 2026-12-24 D4a; menu «Nghiệp vụ ▸ Dashboard», mục đầu tiên sau «Bàn làm việc» — sso-140, A-228, 25/12/2026); Sổ công nợ ở `operations-report/ledger`, đường cũ `operations-report/dashboard` chuyển hướng về gốc; KHÔNG có thanh chọn báo cáo (dev 2026-12-26, decisions #39): năm báo cáo mở từ ô liên quan trên Dashboard hoặc nút «Báo cáo chi tiết», quay về bằng liên kết «‹ Dashboard». Dashboard mang Ngày xem sang báo cáo đích bằng `?date=` (D4b). Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
 # mở màn KHÔNG tự chạy («Chọn bộ lọc rồi bấm Xem») — TRỪ Dashboard tự nạp (R-15-10-6), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng.
 # Dashboard (M9): thay «DEV CHỐT 3 — hoãn UI/UX» bằng bản thiết kế dev chốt 2026-12-16 (modules/OperationsReport/ui-design.md — có biểu đồ ECharts, CSS nhỏ bằng token).
 module: OperationsReport
@@ -22,13 +22,13 @@ screens:
   - name: OperationsLedger
     type: analytics-dashboard
     ui: { goal: "Xem công nợ đang mở của khách đang ở, tiền cọc nhận trước của đơn chưa đến và công nợ đối tác theo tuổi nợ.", emphasis: [debit, credit, debt] }
-    uses: [GetContext, GetPartners, GetGuestLedger, GetDeposits, GetCityLedger, GetDepositDetail, GetCityLedgerDetail, Export, Print]
+    uses: [GetContext, GetPartners, GetGuestLedger, GetDeposits, GetCityLedger, GetDepositDetail, GetCityLedgerDetail, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Guest Ledger"
         dto: OperationsReportGuestLedgerRowDTO
         uses: [GetContext, GetGuestLedger]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: bookingReference }
           - { field: folioName }
@@ -44,7 +44,7 @@ screens:
         title: "Tiền cọc nhận trước"
         dto: OperationsReportDepositRowDTO
         uses: [GetDeposits]
-        actions: [GetDepositDetail, Export, Print]
+        actions: [GetDepositDetail, Export, Print, PrintPdf]
         columns:
           - { field: bookingReference }
           - { field: ordererFullName }
@@ -58,7 +58,7 @@ screens:
         title: "City Ledger"
         dto: OperationsReportCityLedgerRowDTO
         uses: [GetPartners, GetCityLedger]
-        actions: [GetCityLedgerDetail, Export, Print]
+        actions: [GetCityLedgerDetail, Export, Print, PrintPdf]
         columns:
           - { field: partnerName }
           - { field: partnerGroupName }
@@ -78,13 +78,13 @@ screens:
   - name: OperationsArrivalDeparture
     type: analytics-dashboard
     ui: { goal: "Xem phòng-đơn đến và đi trong một ngày, việc còn lại của lễ tân và số dư Folio trước khi trả phòng.", emphasis: [statusLabel, folioBalance] }
-    uses: [GetContext, GetArrivalDeparture, GetArrivalDepartureRooms, Export, Print]
+    uses: [GetContext, GetArrivalDeparture, GetArrivalDepartureRooms, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Khách đến và đi"
         dto: OperationsReportArrivalRowDTO
         uses: [GetContext, GetArrivalDeparture]
-        actions: [GetArrivalDepartureRooms, Export, Print]
+        actions: [GetArrivalDepartureRooms, Export, Print, PrintPdf]
         columns:
           - { field: bookingReference }
           - { field: ordererFullName }
@@ -105,7 +105,7 @@ screens:
   - name: OperationsDailyFlash
     type: analytics-dashboard
     ui: { goal: "Xem nhanh công suất, doanh thu, ADR, RevPAR và khách đến / đi của một ngày kinh doanh.", emphasis: [occupancyPercent, totalRevenue] }
-    uses: [GetContext, GetDailyFlash, Export, Print]
+    uses: [GetContext, GetDailyFlash, Export, Print, PrintPdf]
     nodes:
       - kind: detail
         dto: OperationsReportDailyFlashDTO
@@ -121,7 +121,7 @@ screens:
         title: "Top 5 dịch vụ"
         dto: OperationsReportTopServiceDTO
         uses: [GetDailyFlash]
-        actions: [Export, Print]
+        actions: [Export, Print, PrintPdf]
         columns:
           - { field: code }
           - { field: name }
@@ -131,13 +131,13 @@ screens:
   - name: OperationsStock
     type: analytics-dashboard
     ui: { goal: "Xem tồn đầu kỳ, nhập, xuất, điều chỉnh và tồn cuối kỳ của từng sản phẩm, cảnh báo tồn.", emphasis: [closing, levelLabel] }
-    uses: [GetContext, GetStock, GetStockMovements, Export, Print]
+    uses: [GetContext, GetStock, GetStockMovements, Export, Print, PrintPdf]
     nodes:
       - kind: readonly-table
         title: "Tồn kho"
         dto: OperationsReportStockRowDTO
         uses: [GetContext, GetStock]
-        actions: [GetStockMovements, Export, Print]
+        actions: [GetStockMovements, Export, Print, PrintPdf]
         columns:
           - { field: productCode }
           - { field: productName }
@@ -152,14 +152,16 @@ screens:
           - { field: maximumInventory }
           - { field: levelLabel }
 
-  # ─── M9 Dashboard (F-15-10 — Gói A + Gói B; dev chốt UI 2026-12-16, bố cục B; ui-design.md mục 2.1 / 4): hàng lọc gọn (Ngày xem, mặc định D, tự nạp) · nhãn trạng thái số liệu ở cuối hàng lọc · ô chỉ số · biểu đồ 7 ngày + dịch vụ doanh thu cao +
+  # ─── M9 Dashboard (F-15-10 — Gói A + Gói B; dev chốt UI vòng 7 ngày 2026-12-26, một trang cho lãnh đạo; ui-design.md mục 11; CHỈ ĐỂ XEM — R-15-10-45): hàng lọc gọn (Ngày xem, mặc định D, tự nạp) · nhãn trạng thái số liệu ở cuối hàng lọc · ô chỉ số · biểu đồ 7 ngày + dịch vụ doanh thu cao +
   # «Cần chú ý» · khách đến và đi + tình trạng phòng · biểu đồ 14 đêm + bảng phòng trống đêm mai. HAI lệnh độc lập chạy song song: GetDashboard (số liệu) và GetOverview (đến / đi, phòng, bộ đếm); thiếu quyền RevenueReport/Index ⇒ máy chủ không gửi số tiền nào, cờ revenueAllowed = false (R-15-10-29) ⇒ FE bỏ ô / cột / khối tiền.
   # Từ vựng catalog của analytics-dashboard KHÔNG có status-band (chỉ ops-config-page), meta-list, thẻ ghép: nhãn trạng thái và «Cần chú ý» khai bằng khối detail (phương án gần nhất); FE vẽ g-badge cuối hàng lọc và g-meta-list theo ui-design.
   # KHÔNG khai title ở khối (title mở MỘT TAB): tiêu đề thẻ ghi ở chú thích. Gói B (Khách đến và đi · Tình trạng phòng · «Cần chú ý» đầy đủ) theo R-15-10-33…43; quyền từng nguồn kiểm ở máy chủ, thiếu thuộc tính = không quyền.
+  # Thứ tự trên màn: hàng lọc (+ «Báo cáo chi tiết» + nhãn trạng thái) · bốn ô chỉ số · bốn ô tiền + Khách đến · Khách đi · Đóng ngày · Ca làm việc · [7 ngày | 14 đêm tới | Cần chú ý] · [Dịch vụ doanh thu cao | Phòng trống đêm mai | Tình trạng phòng]. Cả ô là liên kết sang báo cáo / màn xử lý.
+  # Ô «Thực thu trong ngày» đọc GuestReport/GetGuestPayments (module GuestReport, hàng tổng theo phương thức) nên không khai được trong uses của module này.
   - name: OperationsDashboard
     type: analytics-dashboard
     ui: { goal: "Nhìn nhanh công suất, doanh thu, khách đến và đi, tình trạng phòng, phòng đã đặt các đêm tới và việc cần chú ý của khách sạn.", emphasis: [occupancyPercent, revenue] }
-    uses: [GetContext, GetDashboard, GetOverview]
+    uses: [GetContext, GetDashboard, GetOverview, GetGuestLedger, GetDeposits, GetCityLedger, GetInternalControl]
     nodes:
       # Hàng lọc gọn (một dòng)
       - kind: form
@@ -182,7 +184,31 @@ screens:
           - [ { field: occupancyPercent }, { field: sold }, { field: available }, { field: excludedRooms }, { field: monthOccupancyPercent } ]
           - [ { field: adr }, { field: monthAdr }, { field: revpar }, { field: monthRevpar }, { field: monthUntilPrevious } ]
           - [ { field: revenue }, { field: previous }, { field: tomorrowFree } ]
-      # «Khách đến và đi» (FE: hàng «đã xong / dự kiến» + thanh tiến độ; «Xem danh sách» → báo cáo Khách đến và đi) — R-15-10-34
+      # Ô tiền (R-15-10-44): hàng TỔNG của báo cáo gốc, nạp SAU hai lệnh chính, mỗi ô một trạng thái; không vẽ khi thiếu quyền Doanh thu
+      # «Khách đang ở còn nợ» (+ cọc nhận trước) → Sổ công nợ
+      - kind: stat-card
+        dto: OperationsReportGuestLedgerRowDTO
+        uses: [GetGuestLedger]
+        nodes:
+          - [ { field: debit }, { field: billCount } ]
+      - kind: stat-card
+        dto: OperationsReportDepositRowDTO
+        uses: [GetDeposits]
+        nodes:
+          - [ { field: deposit } ]
+      # «Công nợ đối tác» (tính đến Ngày xem; phần quá 90 ngày > 0 ⇒ vạch cam) → City Ledger
+      - kind: stat-card
+        dto: OperationsReportCityLedgerRowDTO
+        uses: [GetCityLedger]
+        nodes:
+          - [ { field: debt }, { field: ageOver90 } ]
+      # «Đền bù và điều chỉnh» (từ ngày 1 của tháng tới Ngày xem) → Kiểm soát nội bộ
+      - kind: stat-card
+        dto: OperationsReportInternalControlRowDTO
+        uses: [GetInternalControl]
+        nodes:
+          - [ { field: deduction }, { field: percent } ]
+      # «Khách đến» · «Khách đi» (hai ô «đã xong / dự kiến», bấm → báo cáo Khách đến và đi; trước 2026-12-26 là một thẻ, FE: hàng «đã xong / dự kiến» + thanh tiến độ; «Xem danh sách» → báo cáo Khách đến và đi) — R-15-10-34
       - kind: stat-card
         dto: OperationsReportArrivalSummaryDTO
         uses: [GetOverview]

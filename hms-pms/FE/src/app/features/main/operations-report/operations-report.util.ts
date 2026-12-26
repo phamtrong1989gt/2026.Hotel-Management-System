@@ -137,12 +137,19 @@ export function readDrill(get: (key: string) => string | null): OperationsDrill 
 }
 
 /**
- * Hàm làm gì: áp tham số của Dashboard vào bộ lọc của báo cáo mở ra. Chỉ trang Khách đến và đi nhận (`date` = ngày xem); trang khác hoặc không có tham số ⇒ null (không tự Xem).
+ * Hàm làm gì: áp tham số của Dashboard vào bộ lọc của báo cáo mở ra. Khách đến và đi: ngày xem; City Ledger: tính đến ngày xem; Guest Ledger: số tại thời điểm xem (chỉ cần Xem ngay);
+ * Kiểm soát nội bộ: từ ngày 1 của tháng tới ngày xem (đúng kỳ của ô trên Dashboard). Trang khác hoặc không có tham số ⇒ null (không tự Xem).
  * Tham số: `key` — báo cáo; `filter` — bộ lọc đang có; `drill` — tham số đã đọc. Trả về: bộ lọc mới hoặc null. Tác dụng phụ: không.
  */
 export function applyDrill(key: OperationsReportKey, filter: OperationsReportFilter, drill: OperationsDrill | null): OperationsReportFilter | null {
-  if (!drill || key !== OPERATIONS_REPORT_KIND.ArrivalDeparture) return null;
-  return { ...filter, date: drill.date };
+  if (!drill) return null;
+  switch (key) {
+    case OPERATIONS_REPORT_KIND.ArrivalDeparture: return { ...filter, date: drill.date };
+    case OPERATIONS_REPORT_KIND.GuestLedger: return { ...filter };
+    case OPERATIONS_REPORT_KIND.CityLedger: return { ...filter, asOfDate: drill.date };
+    case OPERATIONS_REPORT_KIND.InternalControl: return { ...filter, fromDate: `${drill.date.slice(0, 8)}01`, toDate: drill.date };
+    default: return null;
+  }
 }
 
 /** Hàm làm gì: lỗi ô Tìm kiếm (`OperationsReportRules.NormalizeKeyword`: cắt khoảng trắng; trống ⇒ không lọc; < 2 ⇒ KEYWORD_TOO_SHORT; > 100 ⇒ quá dài). */

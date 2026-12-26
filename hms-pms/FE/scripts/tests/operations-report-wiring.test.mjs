@@ -3,7 +3,7 @@
 // đối chiếu MÃ BE thật (OperationsReportController, DTO / Query / Command OperationsReport*, OperationsReportRules, enum Domain) và spec (api.yaml, screens.yaml, script sso-112):
 //   (1) service ↔ api.yaml + controller: đủ 17 endpoint, Xuất lấy blob + lỗi thô, In qua mutation pipe, KHÔNG create / edit / delete / import;
 //   (2) quyền: controller = Index · Detail · Export · Print = OPERATIONS_REPORT_ROLE_ACTIONS = script sso-112; hộp chi tiết gắn Detail; Xuất / In gắn Export / Print; Dashboard không Xuất / In;
-//   (3) route `operations-report` = RouterLink sso-112; 6 route ↔ 6 tab ↔ component có thật; (4) DTO / enum FE = BE; khoá tham số GET ⊂ thuộc tính Query BE (lessons #23); thân Xuất = OutputCommand;
+//   (3) route `operations-report` = RouterLink sso-112; 6 route ↔ 6 báo cáo ↔ component có thật; (4) DTO / enum FE = BE; khoá tham số GET ⊂ thuộc tính Query BE (lessons #23); thân Xuất = OutputCommand;
 //   danh sách của Query / Command BE gắn binder dấu phẩy (A-131 mục 1 — FE gửi «1,2»); (5) cột: khoá ⊂ trường DTO; cột screens.yaml ⊂ cột đã khai; Ghi chú biến động KHÔNG vào bản in;
 //   (6) mở màn KHÔNG tự chạy (trừ Dashboard); Xuất / In / hộp chi tiết dùng bộ lọc ĐÃ chụp; đổi khách sạn dừng lượt cũ + đóng hộp (lessons #14, #25);
 //   (7) i18n vi / en cùng khoá, đủ khoá mã dùng, câu lỗi KHỚP máy chủ; (8) an toàn + vệ sinh khuôn (biểu đồ / CSS riêng CHỈ ở các khối `ops-dash-*` và trang Dashboard — dev duyệt ui-design.md M9 mục 3, 2026-12-16).
@@ -102,11 +102,11 @@ test('quyền: controller = Index · Detail · Export · Print = OPERATIONS_REPO
   assert.match(tb, /@if \(host\.showPrint\)/);
 });
 
-test('route: `operations-report` = RouterLink sso-112; 6 route ↔ 6 tab ↔ component có thật', () => {
+test('route: `operations-report` = RouterLink sso-112; 6 route ↔ 6 báo cáo ↔ component có thật', () => {
   const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
   const sql = readFileSync(join(REPO, 'scripts', 'sql', '2026-12-01_sso-112_operations-report.sql'), 'utf8');
   assert.match(sql, /N'operations-report', 0, 1\)/, 'RouterLink = operations-report');
-  const tabs = src('parts/operations-report-tabs.component.ts');
+  const tabs = src('operations-report-entries.ts');
   const tabPaths = [...tabs.matchAll(/path: \[([^\]]+)\]/g)].map((x) => x[1].match(/'([\w-]+)'/g).map((s) => s.slice(1, -1)).join('/'));
   assert.equal(tabPaths.length, 6);
   for (const p of tabPaths) {
@@ -217,7 +217,7 @@ test('chạy: mở màn KHÔNG tự chạy (trừ Dashboard); Xem chụp bộ l�
   assert.match(base, /if \(change\.kind !== 'account'\)[\s\S]*?this\.generation\+\+;[\s\S]*?this\.applied = null;/);
   const awaits = [...base.matchAll(/await firstValueFrom[^\n]*\n\s*if \(mustStop\(/g)];
   assert.equal(awaits.length, 2, 'dừng sau await của Xuất và In');
-  assert.match(src('dashboard/operations-report-dashboard.component.ts'), /afterContext\([^)]*\): void \{\s*if \(!this\.viewBlockKey\) this\.view\(\);/, 'R-15-10-6: Dashboard tự nạp');
+  assert.match(src('dashboard/operations-report-dashboard.component.ts'), /afterContext\([^)]*\): void \{\s*this\.can = this\.permissions\(\);\s*if \(!this\.viewBlockKey\) this\.view\(\);/, 'R-15-10-6: Dashboard tự nạp');
   for (const page of ['ledger/operations-report-ledger', 'arrival/operations-report-arrival', 'daily-flash/operations-report-daily-flash', 'stock/operations-report-stock', 'internal-control/operations-report-internal-control']) {
     assert.doesNotMatch(src(`${page}.component.ts`), /afterContext\([^)]*\): void \{[^}]*this\.view\(\)/, `${page} không tự chạy`);
   }

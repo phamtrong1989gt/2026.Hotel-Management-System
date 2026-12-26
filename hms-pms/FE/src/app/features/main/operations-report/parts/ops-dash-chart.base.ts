@@ -4,12 +4,13 @@
 // (phần tử dò `color: var(--token)` → `getComputedStyle().color`, màu hiện đại đổi tiếp qua canvas 1px) rồi mới đưa cho ECharts dạng `rgb()` / `rgba()`; và đọc LẠI khi đổi skin / theme
 // (MutationObserver trên `<html>` · `<body>` · `#app`, cộng `prefers-color-scheme`).
 // Chỉ nạp loại biểu đồ cần dùng (tree-shake). Chiều cao biểu đồ đặt ở SCSS (class), không inline.
-import { DestroyRef, ElementRef, Signal, afterNextRender, inject, signal } from '@angular/core';
+import { DestroyRef, ElementRef, NgZone, Signal, afterNextRender, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { drawQuietly } from './operations-dashboard.util';
 import { DashFmt, injectDashFmt } from './ops-dash-fmt';
 
 echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -17,7 +18,7 @@ echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipCompone
 /** Gói ECharts đã đăng ký — dùng cho `provideEchartsCore({ echarts: OPS_DASH_ECHARTS })` ở providers của khối biểu đồ. */
 export const OPS_DASH_ECHARTS = echarts;
 
-/** Màu biểu đồ lấy từ token (chuỗi rỗng / thiếu ⇒ ECharts dùng bảng màu mặc định). */
+/** Màu biểu đồ lấy từ token (chuỗi rỗng / thiếu ⇒ ECharts dùng bảng màu mặc định) và phông chữ của trang. */
 export interface ChartPalette {
   primary?: string;
   tertiary?: string;
@@ -30,9 +31,11 @@ export interface ChartPalette {
   muted?: string;
   line?: string;
   surface?: string;
+  /** Phông chữ đang dùng ở trang: canvas không thừa hưởng CSS, không khai thì ECharts tự lấy phông riêng, chữ trục / chú giải lệch với cả màn. */
+  font?: string;
 }
 
-const TOKENS: Record<keyof ChartPalette, string> = {
+const TOKENS: Record<Exclude<keyof ChartPalette, 'font'>, string> = {
   primary: '--g-color-primary',
   tertiary: '--g-color-tertiary',
   secondary: '--g-color-secondary',
@@ -92,10 +95,10 @@ function resolveToken(host: HTMLElement, token: string): string | undefined {
   return a >= 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${+a.toFixed(3)})`;
 }
 
-/** Đọc bảng màu từ token của skin tại phần tử `host` (màu đã tính — dùng được cả khi token là `color-mix` / `var` lồng nhau). */
+/** Đọc bảng màu từ token của skin tại phần tử `host` (màu đã tính — dùng được cả khi token là `color-mix` / `var` lồng nhau) và phông chữ `host` đang thừa hưởng. */
 export function readPalette(host: HTMLElement): ChartPalette {
-  const out: ChartPalette = {};
-  for (const key of Object.keys(TOKENS) as (keyof ChartPalette)[]) {
+  const out: ChartPalette = { font: getComputedStyle(host).fontFamily || undefined };
+  for (const key of Object.keys(TOKENS) as (keyof typeof TOKENS)[]) {
     const value = resolveToken(host, TOKENS[key]);
     if (value) out[key] = value;
   }
@@ -115,7 +118,7 @@ export function tint(color: string | undefined, alpha: number): string | undefin
 
 /**
  * Lớp nền của khối biểu đồ: `palette()` null tới khi đọc xong token (và đọc lại khi đổi skin / theme); `fmt()` đổi khi đổi ngôn ngữ; `t()` dịch có phụ thuộc ngôn ngữ ⇒ `option` (computed) dựng lại khi đổi ngôn ngữ.
- * Khối con khai `providers: [provideEchartsCore({ echarts: OPS_DASH_ECHARTS })]` và `imports: [NgxEchartsDirective]`.
+ * Khối con khai `providers: [provideEchartsCore({ echarts: OPS_DASH_ECHARTS })]`, `imports: [NgxEchartsDirective]` và nối `(chartInit)="onChartInit($event)"`.
  */
 export abstract class OpsDashChartBase {
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -123,6 +126,7 @@ export abstract class OpsDashChartBase {
   protected readonly fmt: Signal<DashFmt> = injectDashFmt();
   protected readonly palette = signal<ChartPalette | null>(null);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   /** Sau lần vẽ đầu: đọc bảng màu từ token của trang và đọc lại khi giao diện đổi; khối bị huỷ thì ngừng theo dõi. */
   constructor() {
@@ -154,6 +158,9 @@ export abstract class OpsDashChartBase {
       });
     });
   }
+
+  /** Biểu đồ vừa dựng, chưa vẽ lần nào: vẽ ngoài vùng theo dõi của Angular, nạp lại thì thay số tại chỗ (`drawQuietly`). */
+  protected onChartInit(chart: echarts.ECharts): void { drawQuietly(chart, (draw) => this.zone.runOutsideAngular(draw)); }
 
   /** Chữ dịch, phụ thuộc ngôn ngữ (đọc `fmt()` để `computed` theo dõi). */
   protected t(key: string, params?: Record<string, unknown>): string {

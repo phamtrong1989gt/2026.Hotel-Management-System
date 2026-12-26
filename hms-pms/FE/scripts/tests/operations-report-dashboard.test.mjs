@@ -4,7 +4,7 @@
 //   (2) bản đã lưu («hiện ngay rồi cập nhật»): không ghi số tiền xuống trình duyệt, không lọt tiền sang phiên không có quyền, khoá đủ tài khoản + khách sạn + vai trò + ngày; bản lưu GetOverview qua quyền mở màn;
 //   (3) ô chỉ số: 4 ô / 2 ô theo quyền tiền; mũi tên so ngày trước CHỈ khi hai ngày đều «Đã chốt» (D2);
 //   (4) «Cần chú ý»: chưa có bộ đếm GetOverview thì KHÔNG tích xanh, KHÔNG kể nhóm chưa kiểm; GetOverview lỗi ⇒ một dòng + thử lại;
-//   (5) hai lệnh đọc song song với pha nạp / lỗi riêng, bản mẫu đã dọn; (6) nối dây trang.
+//   (5) hai lệnh đọc song song với pha nạp / lỗi riêng, bản mẫu đã dọn; (6) nối dây trang; (7) một trang không dải tab, liên kết theo quyền (vòng 7, decisions #39). Ô tiền: operations-report-money.test.mjs.
 //   Giới hạn: hàm thuần chạy thật; phần nối dây đọc chuỗi (KHÔNG dựng component / xem trình duyệt). Đột biến thử trên BẢN SAO: `OPERATIONS_REPORT_FE_DIR` (thư mục module FE bản sao).
 //   Chạy: `node --test scripts/tests/operations-report-dashboard.test.mjs` hoặc `npm run check:unit`.
 // =============================================================================
@@ -292,7 +292,7 @@ function overviewPage(snapshot = overviewSnapshot()) {
     permissions: () => EVERY, roleContext: { accountInfo: { id: 7 }, currentDepartment: 3, currentRoleCodePath: 'quan-ly' },
     service: { overview: () => ({ subscribe: (observer) => { const call = { observer, cancelled: false }; calls.push(call); return { unsubscribe: () => { call.cancelled = true; } }; } }) },
     responseAdapter: { mutation: (r) => ({ ok: r.status, message: r.message }), payload: (r) => r.data },
-    overviewStore: snapshot,
+    overviewStore: snapshot, overviewLoading: true, moneyLoads: 0, loadMoney() { this.moneyLoads += 1; }, moneyLoader: { clear() {} },
   });
   const load = () => { page.loadOverview(page.applied); return calls.at(-1); };
   const saved = () => page.overviewStore.read(page.cacheOwner(page.applied.date, page.systemDate));
@@ -401,14 +401,14 @@ test('lượt cũ bị huỷ / bỏ; đổi khách sạn xoá sạch phần GetO
 
 /** Khối «Cần chú ý» chạy ĐÚNG thân lớp của component: `input` / `computed` / `inject` giả, giá trị input do test gán. */
 function attentionBlock(inputs) {
-  const source = readFileSync(join(DIR, 'parts', 'ops-dash-attention.component.ts'), 'utf8');
-  const body = source.slice(source.indexOf('export class OpsDashAttentionComponent')).replace('export class', 'return class');
-  const js = ts.transpileModule(`function make(input: any, output: any, computed: any, inject: any, TranslateService: any, injectDashFmt: any, buildAttention: any, attentionSummary: any) { ${body} }`,
+  const source = readFileSync(join(DIR, 'parts', 'ops-dash-attention-list.component.ts'), 'utf8');
+  const body = source.slice(source.indexOf('export class OpsDashAttentionListComponent')).replace('export class', 'return class');
+  const js = ts.transpileModule(`function make(input: any, output: any, computed: any, inject: any, TranslateService: any, injectDashFmt: any, buildAttention: any, attentionSummary: any, A: any) { ${body} }`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const input = (fallback) => () => fallback;
   input.required = () => () => undefined;
   const translate = { instant: (key, params) => (params ? `${key}|${params.list}` : key) };
-  const Block = new Function(`${js}; return make;`)()(input, () => ({ emit() {} }), (fn) => fn, () => translate, class {}, () => () => fmt, util.buildAttention, util.attentionSummary);
+  const Block = new Function(`${js}; return make;`)()(input, () => ({ emit() {} }), (fn) => fn, () => translate, class {}, () => () => fmt, util.buildAttention, util.attentionSummary, 'operations-report.dashboard.attention');
   return Object.assign(new Block(), Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, () => v])));
 }
 
@@ -427,18 +427,18 @@ test('khối «Cần chú ý»: bộ đếm đủ và bằng 0 nhưng lượt đ
 });
 
 test('«Cần chú ý» trên màn: tích xanh chỉ theo allClear; chưa có bộ đếm ⇒ không câu sạch nào; GetOverview đang nạp = khung chờ, lỗi = MỘT dòng + thử lại', () => {
-  const block = src('parts/ops-dash-attention.component.ts');
+  const block = src('parts/ops-dash-attention-list.component.ts');
   assert.match(block, /@if \(phase\(\) === 'ready' && summary\(\)\.allClear\)/);
   assert.equal([...block.matchAll(/attention\.none'/g)].length, 1, 'một chỗ duy nhất');
   assert.match(block, /if \(this\.summary\(\)\.partial\) return '';/);
-  assert.match(block, /@if \(phase\(\) === 'ready' && \(result\(\)\.items\.length \|\| overviewPhase\(\) === 'error'\)\)/);
-  assert.match(block, /@if \(overviewPhase\(\) === 'error'\) \{[\s\S]*?attention\.restFailed[\s\S]*?\(click\)="retryOverview\.emit\(\)"/);
+  assert.match(block, /@if \(phase\(\) === 'ready' && \(rows\(\)\.length \|\| overviewPhase\(\) === 'error'\)\)/);
+  assert.match(block, /@if \(overviewPhase\(\) === 'error'\) \{[\s\S]*?\(click\)="retryOverview\.emit\(\)"[\s\S]*?attention\.restFailed/);
   assert.equal([...block.matchAll(/attention\.restFailed/g)].length, 1, 'một dòng, không lỗi từng nguồn');
   assert.match(block, /@if \(phase\(\) === 'ready' && overviewPhase\(\) === 'loading'\) \{ <g-skeleton \[rows\]="2" \/> \}/);
   const html = src('dashboard/operations-report-dashboard.component.html');
-  assert.match(html, /<ops-dash-attention [^>]*\[dashboard\]="dashboardData" \[dashboardFailed\]="failed" \[attention\]="overviewData\?\.attention \?\? null" \[overviewPhase\]="overviewPhase"/);
+  assert.match(html, /<ops-dash-attention-list [^>]*\[dashboard\]="dashboardData" \[dashboardFailed\]="failed" \[attention\]="overviewData\?\.attention \?\? null" \[overviewPhase\]="overviewPhase"/);
   assert.match(html, /\(retry\)="retry\(\)" \(retryOverview\)="retryOverview\(\)"/);
-  assert.match(html, /<ops-dash-attention [^>]*\[fresh\]="attentionFresh"/);
+  assert.match(html, /<ops-dash-attention-list [^>]*\[fresh\]="attentionFresh"/);
   assert.match(html, /\[lagDays\]="overviewData\?\.attention\?\.nightAuditLagDays \?\? null"/);
 });
 
@@ -459,13 +459,13 @@ test('Gói B: GetOverview nạp song song với GetDashboard, pha / lỗi riêng
   assert.match(page, /resetOnContext\(\): void \{[\s\S]*?this\.overviewSub\?\.unsubscribe\(\);\s*this\.overview = null;/);
   assert.match(src('dashboard/operations-report-overview.snapshot.ts'), /super\('snapshot\.operations-report-overview', appSessionStorage\)/);
   const html = src('dashboard/operations-report-dashboard.component.html');
-  assert.match(html, /<ops-dash-movement \[movement\]="movementData\?\.movement \?\? null" \[date\]="movementData\?\.date \?\? null" \[phase\]="movementPhase"[^>]*\(open\)="openArrivals\(\)" \(retry\)="retryOverview\(\)"/);
-  assert.match(html, /@if \(showRoomMix\) \{\s*<ops-dash-room-mix [^>]*\[canOpen\]="can\.roomPlan"[^>]*\(retry\)="retryOverview\(\)"/);
-  assert.match(html, /<div \[class\.g-grid-2\]="showRoomMix">/);
+  assert.match(html, /<ops-dash-today-tiles \[movement\]="movementData\?\.movement \?\? null"[^>]*\[movementPhase\]="movementPhase" \[phase\]="overviewPhase"[^>]*\(retry\)="retryOverview\(\)"/);
+  assert.match(html, /@if \(showRoomMix\) \{\s*<ops-dash-room-tiles [^>]*\[link\]="links\.attention\.roomPlan \?\? null"[^>]*\(retry\)="retryOverview\(\)"/);
+  assert.match(html, /\[class\.opsc__cards--tall\]="!showMoney \|\| !showRoomMix"/, 'thiếu một thẻ ⇒ «Cần chú ý» lấp chỗ');
   assert.match(page, /get showRoomMix\(\): boolean \{ return this\.overviewData \? !!this\.overviewData\.roomMix : this\.can\.roomPlan; \}/);
-  assert.match(page, /openArrivals\(\): void \{\s*void this\.router\.navigate\(\['\/manage', this\.roleContext\.currentRoleCodePath, 'operations-report', 'arrival-departure'\], \{ queryParams: drillQuery\(this\.drillDay\) \}\);/);
   const sample = join(APP, 'features', 'sample');
   assert.equal(existsSync(join(sample, 'operations-dashboard')), false, 'thư mục bản mẫu');
+  assert.equal(existsSync(join(sample, 'operations-dashboard-compact')), false, 'thư mục bản mẫu vòng 7');
   assert.doesNotMatch(code(readFileSync(join(sample, 'sample.routes.ts'), 'utf8')), /operations-dashboard/, 'route bản mẫu');
   for (const l of ['vi', 'en']) assert.equal(lang(l).sample, undefined, `khoá sample ${l}`);
 });
@@ -483,17 +483,16 @@ test('trang: tự ẩn khối tiền theo revenueAllowed của máy chủ; bản
   assert.match(snapshot, /appSessionStorage, DASHBOARD_MONEY_FIELDS\)/);
   // Khối tiền.
   assert.match(html, /@if \(showMoney\) \{\s*<ops-dash-top-services /);
-  assert.match(html, /<div \[class\.g-grid-2\]="showMoney">/);
+  assert.match(html, /@if \(showMoney\) \{\s*<ops-dash-money-tiles /);
   assert.match(html, /<ops-dash-trend [^>]*\[showMoney\]="showMoney"/);
-  assert.match(html, /<ops-dash-tomorrow [^>]*\[showFree\]="showMoney"/);
-  for (const tag of ['ops-dash-status-band', 'ops-dash-kpi-row', 'ops-dash-attention']) assert.match(html, new RegExp(`<${tag}\\b[\\s\\S]*?\\[showMoney\\]="showMoney"`), tag);
-  assert.match(html, /\[canDetail\]="showMoney && canOpenRevenue"/);
+  assert.match(html, /<ops-dash-tomorrow-list [^>]*\[showFree\]="showMoney"/);
+  for (const tag of ['ops-dash-status-band', 'ops-dash-kpi-tiles', 'ops-dash-attention-list']) assert.match(html, new RegExp(`<${tag}\\b[\\s\\S]*?\\[showMoney\\]="showMoney"`), tag);
   assert.match(html, /<ops-dash-top-services [^>]*\[phase\]="topServicesPhase"/);
   // GetDashboard lỗi: KHÔNG lỗi cả trang — khối lấy số của nó báo lỗi (không số nào), khối GetOverview vẫn vẽ; chỉ lỗi ngữ cảnh mới lỗi cả trang (R-15-10-20, 42).
   assert.doesNotMatch(html, /@else if \(failed\)/);
   assert.equal([...html.matchAll(/<g-error-state\b/g)].length, 1, 'chỉ còn lỗi ngữ cảnh');
   assert.match(page, /get blockPhase\(\): DashPhase \{ return this\.failed \? 'error' :/);
-  assert.match(html, /<ops-dash-kpi-row [^>]*\[dashboardFailed\]="failed"/);
+  assert.match(html, /<ops-dash-kpi-tiles [^>]*\[dashboardFailed\]="failed"/);
   assert.match(html, /<ops-dash-forward [^>]*\[phase\]="blockPhase" \(retry\)="retry\(\)"/);
   assert.match(html, /<h1 class="g-sr-only">/);
   assert.doesNotMatch(html, /<g-header/);
@@ -630,11 +629,148 @@ test('lũy kế của Ngày xem = ngày hệ thống ghi «tạm tính»; ngày 
   for (const l of ['vi', 'en']) for (const k of ['monthLineProvisional', 'monthUntilPreviousLineProvisional']) assert.ok(lang(l)[k].includes('{{value}}'), `${l} ${k}`);
 });
 
-test('tab báo cáo: kiểu gạch chân (không viên thuốc) cho cả sáu báo cáo; hai màn có ô «Sổ» cách một nhịp', () => {
-  const tabs = src('parts/operations-report-tabs.component.ts');
-  assert.doesNotMatch(tabs, /variant=|g-mb-2/);
-  assert.match(tabs, /<g-tabs headerOnly /);
-  for (const f of ['ledger/operations-report-ledger', 'arrival/operations-report-arrival']) {
-    assert.match(src(`${f}.component.html`), /<app-operations-report-tabs class="g-mb-3" \[page\]="page" \/>/, f);
+const NONE = Object.fromEntries(Object.keys(EVERY).map((k) => [k, false]));
+const url = (link) => link && [link.commands.join('/'), link.query ? new URLSearchParams(link.query).toString() : ''].join('?');
+
+test('liên kết: mỗi ô mở đúng màn, báo cáo nhận Ngày xem; «Cần chú ý» không mang ngày; không có quyền ⇒ không có liên kết', () => {
+  const l = util.buildDashLinks('quan-ly', '2026-12-16', EVERY);
+  assert.deepEqual(Object.fromEntries(Object.entries(l.kpi).map(([k, v]) => [k, url(v)])), {
+    occupancy: '/manage/quan-ly/revenue-report?date=2026-12-16', adr: '/manage/quan-ly/revenue-report/adr?date=2026-12-16',
+    revpar: '/manage/quan-ly/revenue-report/revpar?date=2026-12-16', revenue: '/manage/quan-ly/revenue-report/service-revenue?date=2026-12-16',
+  });
+  assert.deepEqual(Object.fromEntries(Object.entries(l.money).map(([k, v]) => [k, url(v)])), {
+    payments: '/manage/quan-ly/guest-report/payments?date=2026-12-16', guestLedger: '/manage/quan-ly/operations-report/ledger?book=guest&date=2026-12-16',
+    cityLedger: '/manage/quan-ly/operations-report/ledger?book=city&date=2026-12-16', control: '/manage/quan-ly/operations-report/internal-control?date=2026-12-16',
+  });
+  assert.equal(url(l.arrival), '/manage/quan-ly/operations-report/arrival-departure?date=2026-12-16');
+  assert.deepEqual(Object.keys(l.attention).sort(), Object.keys(util.ATTENTION_ROUTES).sort());
+  assert.equal(url(l.attention.complaintHigh), '/manage/quan-ly/complaint?severity=2');
+  assert.equal(url(l.attention.hold), '/manage/quan-ly/reservation?');
+  assert.equal(l.reports.length, 5);
+  assert.ok(l.reports.every((r) => url(r.link).startsWith('/manage/quan-ly/operations-report/')), 'menu không có chính Dashboard');
+  const none = util.buildDashLinks('le-tan', '2026-12-16', NONE);
+  assert.deepEqual([none.kpi, none.attention], [{}, {}]);
+  // Từng quyền chỉ mở đúng việc của nó.
+  const only = (k) => Object.keys(util.buildDashLinks('x', null, { ...NONE, [k]: true }).attention).sort();
+  assert.deepEqual([only('roomPlan'), only('reservation'), only('folio'), only('complaint'), only('stock')], [['roomPlan'], ['hold'], ['roomCharge'], ['complaint', 'complaintHigh'], ['stock']]);
+});
+
+test('một trang, không dải tab: năm báo cáo mở từ nút «Báo cáo chi tiết» và quay về bằng liên kết «Dashboard»', () => {
+  assert.equal(existsSync(join(DIR, 'parts', 'operations-report-tabs.component.ts')), false);
+  for (const file of files()) assert.doesNotMatch(code(readFileSync(file, 'utf8')), /app-operations-report-tabs|ops-dash-(kpi-row|movement|room-mix|attention>|tomorrow>)/, file);
+  const html = src('dashboard/operations-report-dashboard.component.html');
+  assert.match(html, /@for \(r of links\.reports; track r\.id\) \{\s*<a mat-menu-item \[routerLink\]="r\.link\.commands">/);
+  for (const f of ['ledger', 'arrival', 'daily-flash', 'stock', 'internal-control']) {
+    assert.match(src(`${f}/operations-report-${f}.component.html`), /<app-operations-report-back \/>\s*<g-header /, f);
   }
+  assert.match(src('parts/operations-report-back.component.ts'), /\[routerLink\]="\['\/manage', roleContext\.currentRoleCodePath, 'operations-report'\]"/);
+  assert.match(html, /\[exclude\]="statusTileGroups"/);
+  assert.match(src('dashboard/operations-report-dashboard.component.ts'), /STATUS_TILE_GROUPS: readonly AttentionKey\[\] = \['nightAudit', 'shift'\]/, 'Đóng ngày / Ca có ô riêng: không nói hai lần');
+});
+
+test('trục tiền biểu đồ 7 ngày: doanh thu nhỏ ⇒ nhãn không trùng («0,5 · 1 · 1,5 triệu»), doanh thu lớn ⇒ không số lẻ thừa', () => {
+  assert.deepEqual([0, 500000, 1000000, 1500000, 3000000, 250000, -500000, 25000].map(util.millionDecimals), [0, 1, 0, 1, 0, 2, 1, 3]);
+  for (const step of [20000, 50000, 200000, 500000, 1000000, 20000000]) {
+    const labels = [0, 1, 2, 3, 4, 5].map((n) => (n * step / 1e6).toFixed(util.millionDecimals(n * step)));
+    assert.equal(new Set(labels).size, labels.length, `bước ${step}: ${labels}`);
+  }
+  assert.match(src('parts/ops-dash-trend.component.ts'), /f\.num\(v \/ 1_000_000, millionDecimals\(v\)\)/);
+});
+
+// ── Dashboard CHỈ ĐỂ XEM (R-15-10-45, dev 2026-12-26 «dashboard chủ yếu view không edit») ─────────────────────────────────
+test('Dashboard chỉ để xem: không lệnh ghi, không hộp thoại, không ô nhập ngoài Ngày xem', () => {
+  const read = (...p) => readFileSync(join(DIR, ...p), 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
+  const files = [
+    ['dashboard', 'operations-report-dashboard.component.ts'], ['dashboard', 'operations-report-dashboard.component.html'],
+    ...readdirSync(join(DIR, 'parts')).filter((f) => f.startsWith('ops-dash-') && f.endsWith('.ts')).map((f) => ['parts', f]),
+  ];
+  assert.ok(files.length > 10, 'đọc đủ các khối của Dashboard');
+  for (const p of files) {
+    const text = read(...p);
+    assert.doesNotMatch(text, /MatDialog|DialogService|\.open\(|exportReport|printReport|printPdf|\.(create|edit|update[A-Z]\w*)\(|http\.(post|put|patch|delete)/, `${p.join('/')}: Dashboard không ghi và không mở hộp`);
+    if (!p[1].startsWith('ops-dash-filter')) assert.doesNotMatch(text, /<(input|textarea|select|ct-(?!date\b)[a-z-]+|mat-select|mat-checkbox|mat-slide-toggle)\b/, `${p.join('/')}: không ô nhập`);
+  }
+});
+
+test('«Cần chú ý»: đóng ngày chậm / ca chờ duyệt nằm ở ô riêng nhưng KHÔNG được báo «Không có việc cần xử lý»', () => {
+  const base = (over) => ({ dashboard: data.normalizeDashboard(dto()), attention: quiet(over), can: EVERY, phase: 'ready', hasData: true, showMoney: true, systemDate: '2026-12-16', fresh: true, exclude: ['nightAudit', 'shift'] });
+  const view = (over) => { const b = attentionBlock(base(over)); return { rows: b.result().items.filter((i) => !i.infoOnly).length, allClear: b.summary().allClear, rest: b.restClear() }; };
+  assert.deepEqual(view(), { rows: 0, allClear: true, rest: false }, 'sạch thật');
+  assert.deepEqual(view({ nightAuditLagDays: 3 }), { rows: 0, allClear: false, rest: true }, 'đóng ngày chậm');
+  assert.deepEqual(view({ pendingCloseRequests: 1 }), { rows: 0, allClear: false, rest: true }, 'ca chờ duyệt');
+  assert.deepEqual(view({ nightAuditLagDays: 3, overdueStays: 2 }), { rows: 1, allClear: false, rest: false }, 'còn việc khác');
+});
+
+test('liên kết khi vừa đổi ngày: ô tiền và Khách đến / đi mang ngày đang áp, ô chỉ số mang ngày của số đang vẽ', () => {
+  const l = util.buildDashLinks('quan-ly', '2026-12-20', EVERY, '2026-12-19');
+  assert.match(url(l.arrival), /date=2026-12-19$/);
+  for (const v of Object.values(l.money)) assert.match(url(v), /date=2026-12-19$/);
+  for (const v of Object.values(l.kpi)) assert.match(url(v), /date=2026-12-20$/);
+});
+
+// Đo thật 2026-12-26: ngx-echarts vẽ trong vùng theo dõi của Angular ⇒ mỗi khung hình của hiệu ứng bắt cả ứng dụng kiểm vẽ lại.
+test('biểu đồ vẽ ngoài vùng theo dõi của Angular; lần đầu có hiệu ứng, nạp lại thì thay số tại chỗ', () => {
+  let inside = true;
+  const calls = [];
+  const chart = { id: 7, setOption(option, ...rest) { calls.push({ id: this.id, inside, option, rest }); } };
+  util.drawQuietly(chart, (draw) => { inside = false; draw(); inside = true; });
+  const option = { series: [1] };
+  chart.setOption(option, true);
+  chart.setOption(option, true);
+  assert.deepEqual(calls, [{ id: 7, inside: false, option: { series: [1] }, rest: [true] }, { id: 7, inside: false, option: { series: [1], animation: false }, rest: [true] }]);
+  assert.deepEqual(option, { series: [1] }, 'không sửa đầu vào');
+  assert.match(src('parts/ops-dash-chart.base.ts'), /onChartInit\(chart: echarts\.ECharts\): void \{ drawQuietly\(chart, \(draw\) => this\.zone\.runOutsideAngular\(draw\)\); \}/);
+  for (const part of ['trend', 'forward']) assert.match(src(`parts/ops-dash-${part}.component.ts`), /<div echarts \[options\]="o" \(chartInit\)="onChartInit\(\$event\)"/, part);
+});
+
+// Khung cuộn của trang phải là điểm neo: chữ ẩn (tên bảng) đặt vị trí tuyệt đối lọt ra ngoài khung thì ứng dụng mọc thêm thanh cuộn thứ hai.
+test('khung cuộn của Dashboard là điểm neo của phần tử đặt vị trí tuyệt đối', () => {
+  const css = readFileSync(join(DIR, 'dashboard', 'operations-report-dashboard.component.scss'), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.match(css, /\.opsc__stack \{[^}]*position: relative;[^}]*overflow-y: auto;[^}]*\}/);
+});
+
+// Đo thật 2026-12-26 ở màn 1366: tiêu đề thẻ xuống hai dòng làm biểu đồ cao cứng tràn khỏi thẻ, đè lên tiêu đề thẻ bên dưới.
+test('thẻ biểu đồ: vùng vẽ lấp phần còn lại dưới tiêu đề, không cao cứng; tiêu đề các thẻ cao bằng nhau; chữ biểu đồ theo phông của trang', () => {
+  const rule = (file, selector) => {
+    const text = readFileSync(join(DIR, 'parts', file), 'utf8').replace(/\/\/.*$/gm, '');
+    const found = new RegExp(`(?:^|\\n)\\${selector} \\{([^}]*)\\}`).exec(text);
+    assert.ok(found, `${file}: không thấy ${selector}`);
+    return found[1];
+  };
+  const chart = rule('ops-dash-chart.shared.scss', '.opsd-chart');
+  assert.match(chart, /flex: 1 1 0;/);
+  assert.match(chart, /min-block-size: 0;/);
+  assert.doesNotMatch(chart, /(?:^|[\s;])(?:block-size|height):/, 'không chiều cao cứng');
+  assert.doesNotMatch(rule('ops-dash-card.component.scss', '.opsd-card__body--chart'), /block-size|height/, 'thân thẻ không ép chiều cao');
+  const header = rule('ops-dash-card.component.scss', '.opsd-card__header');
+  assert.match(header, /flex-wrap: wrap;/, 'hết chỗ ngang thì chú giải xuống dòng, tên thẻ giữ một dòng');
+  assert.match(header, /box-sizing: border-box;[\s\S]*min-block-size: var\(--g-space-8\);/, 'vạch chân các thẻ cùng hàng thẳng nhau');
+  assert.match(src('parts/ops-dash-card.component.ts'), /class="g-card__header opsd-card__header"/);
+  assert.match(src('parts/ops-dash-chart.base.ts'), /font: getComputedStyle\(host\)\.fontFamily/);
+  for (const part of ['trend', 'forward']) assert.match(src(`parts/ops-dash-${part}.component.ts`), /textStyle: \{ fontFamily: p\.font \}/, part);
+});
+
+test('xem màn thật 2026-12-26: dấu tròn «Chưa có số chốt» có nét ngắn riêng; chữ nhỏ cạnh số lớn không bị ép; thẻ cuộn không giữ chỗ thanh cuộn', () => {
+  const trend = src('parts/ops-dash-trend.component.ts');
+  const marker = /const lineData = list\.map\([\s\S]*?\n {4}\}\)\);/.exec(trend)?.[0] ?? '';
+  assert.match(marker, /d\.dataState === 2 \? \{[^}]*borderType: \[2, 1\.5\]/, 'nét đứt mặc định dài hơn một phần ba vòng 8px ⇒ hai mảnh cung');
+  assert.doesNotMatch(marker, /'dashed'/);
+  assert.match(src('parts/ops-dash-kpi-tiles.component.scss'), /\.opsc-kpi__value > \.g-text--sm \{ letter-spacing: normal; \}/);
+  assert.doesNotMatch(src('parts/ops-dash-card.component.scss'), /scrollbar-gutter:/, 'giữ chỗ ⇒ bảng hẹp hơn vạch tiêu đề 10px');
+});
+
+test('xem màn thật 2026-12-26: hai khối đứng liền nhau có khoảng cách; cột Khách khai bề rộng', () => {
+  // Thẻ (g-card) và hàng ô tổng (g-stat-tiles) của lõi không có lề ngoài: màn không bọc g-stack thì khối trên cần g-mb-3 hoặc khối dưới cần g-mt-3, thiếu là hai viền chạm nhau.
+  const guest = (rel) => code(readFileSync(join(APP, 'features', 'main', 'guest-report', rel), 'utf8'));
+  for (const [name, html] of [
+    ['Khách đến và đi', src('arrival/operations-report-arrival.component.html')], ['Kiểm soát nội bộ', src('internal-control/operations-report-internal-control.component.html')],
+    ['Thanh toán của khách', guest('payments/guest-report-payments.component.html')], ['Khách theo quốc tịch', guest('guests/guest-report-guests.component.html')],
+  ]) {
+    const blocks = [...html.matchAll(/<(?:section|div) class="((?:g-card g-card--titled|g-stat-tiles)[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(blocks.length > 1, name);
+    blocks.slice(1).forEach((cls, i) => assert.ok(/g-mb-3/.test(blocks[i]) || /g-mt-3/.test(cls), `${name}: khối ${i + 1} và ${i + 2}`));
+  }
+  const guests = src('parts/operations-report-columns.ts').match(/\{ key: 'guests',[^}]*\}[^}]*\}/g) ?? [];
+  assert.equal(guests.length, 2, 'Sổ khách đang ở và Khách đến / đi');
+  for (const col of guests) assert.match(col, /width: GUESTS_WIDTH, ellipsis: true/, 'cắt chữ mà thiếu bề rộng thì cột chỉ rộng bằng tiêu đề');
 });

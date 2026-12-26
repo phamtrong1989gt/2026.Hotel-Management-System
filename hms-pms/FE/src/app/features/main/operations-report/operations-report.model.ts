@@ -20,7 +20,7 @@ export const OPERATIONS_REPORT_KIND = {
 } as const;
 export type OperationsReportKind = (typeof OPERATIONS_REPORT_KIND)[keyof typeof OPERATIONS_REPORT_KIND];
 
-/** Sáu trang của thanh chọn báo cáo (screens.yaml: OperationsLedger · OperationsArrivalDeparture · OperationsDailyFlash · OperationsStock · OperationsDashboard · OperationsInternalControl). */
+/** Sáu trang báo cáo vận hành, Dashboard là màn gốc (screens.yaml: OperationsLedger · OperationsArrivalDeparture · OperationsDailyFlash · OperationsStock · OperationsDashboard · OperationsInternalControl). */
 export const OPERATIONS_REPORT_PAGE = {
   Ledger: 'ledger',
   Arrival: 'arrival',

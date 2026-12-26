@@ -145,7 +145,3 @@ export interface AttentionResult { items: AttentionItem[]; clear: AttentionKey[]
  * `partial` = mới kiểm một phần nguồn (lượt đang áp chưa về đủ) ⇒ không tích xanh, không câu sạch nào.
  */
 export interface AttentionSummary { allClear: boolean; noData: boolean; partial: boolean; }
-
-/** Một dòng của danh sách «Tình trạng phòng» (nhãn = nhãn của Sơ đồ phòng) — Gói B. */
-export type MixId = 'occupied' | 'dueOut' | 'reserved' | 'vacant' | 'outOfOrder';
-export interface MixSegment { id: MixId; value: number; }

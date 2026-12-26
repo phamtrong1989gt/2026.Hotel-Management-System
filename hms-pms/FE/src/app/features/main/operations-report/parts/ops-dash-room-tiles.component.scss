@@ -1,0 +1,60 @@
+// ops-dash-room-tiles.component.scss — bảng số «Tình trạng phòng»: lưới bốn cột là lớp lõi `.g-grid-4`; ở đây chỉ xếp số trên nhãn và chấm màu trạng thái (cùng màu với khối đang có). Token lõi.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+// Liên kết «Xem sơ đồ phòng» ở tiêu đề thẻ: một hàng chữ + mũi tên, gạch chân khi rê chuột, vòng focus khi đi bằng bàn phím.
+.opsc-mix__open {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  border-radius: var(--g-radius-sm);
+}
+.opsc-mix__open:hover { text-decoration: underline; }
+.opsc-mix__open:focus-visible {
+  outline: 2px solid var(--g-color-primary);
+  outline-offset: 2px;
+}
+
+.opsc-mix {
+  padding: 0;
+  list-style: none;
+  row-gap: var(--g-space-2);
+  flex: 1 1 auto;
+  align-content: space-evenly;   // hai hàng số chia đều chiều cao thẻ (thẻ cao bằng thẻ bên cạnh)
+}
+
+.opsc-mix__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+}
+
+.opsc-mix__name {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+  color: var(--g-color-on-surface-variant);
+}
+
+.opsc-dot {
+  flex: 0 0 auto;
+  inline-size: var(--g-space-2);
+  block-size: var(--g-space-2);
+  border-radius: var(--g-radius-pill);
+}
+.opsc-dot--occupied { background: var(--g-color-primary); }
+.opsc-dot--dueOut { background: var(--g-color-info); }
+.opsc-dot--reserved { background: var(--g-color-secondary); }
+.opsc-dot--vacant { background: var(--g-color-success); }
+.opsc-dot--outOfOrder { background: var(--g-color-error); }
+
+// Thẻ lấp hết chiều cao của khối (hai thẻ hàng cuối cao bằng nhau).
+ops-dash-card { flex: 1 1 auto; }

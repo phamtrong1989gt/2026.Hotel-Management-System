@@ -188,3 +188,9 @@ test('đổi khách sạn / lượt mới ⇒ dừng; quyền FAIL-CLOSED; ô l�
   assert.equal(u.sttOffset(2, 50), 50);
   assert.deepEqual(u.toListEnvelope(null, 3), { status: true, data: [], totalRecord: 0, page: 3 });
 });
+
+test('dayRangeFilter (`?date=` của Dashboard): Từ = Đến = ngày đó, giữ ô lọc khác; trống / sai dạng / ngày không có thật ⇒ null', () => {
+  const base = f({ keyword: 'A1' });
+  assert.deepEqual(u.dayRangeFilter(base, '2026-11-19'), { ...base, fromDate: '2026-11-19', toDate: '2026-11-19' });
+  for (const bad of [null, '', '19/11/2026', '2026-02-30', '2026-13-01']) assert.equal(u.dayRangeFilter(base, bad), null, String(bad));
+});

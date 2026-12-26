@@ -1,9 +1,11 @@
 // parts/operations-dashboard.util.ts — LUẬT TRÌNH BÀY của Dashboard (thuần, không Angular): dựng ô chỉ số, hàng «cần chú ý» từ GetDashboard (và từ bộ đếm GetOverview khi đã về), các dòng tình trạng phòng (GetOverview).
 // Không đổi nghiệp vụ: công thức Công suất / ADR / RevPAR do máy chủ tính (F-15-10 R-15-10-7…9); ở đây chỉ chọn chữ, mức màu, thứ tự hiển thị và QUY TẮC SO NGÀY TRƯỚC (D2) / ẨN KHỐI TIỀN (D3).
+import { OPERATIONS_REPORT_ENTRIES } from '../operations-report-entries';
+import type { DashLink, MoneyTileId } from './ops-dash-compact.model';
 import type { DashFmt } from './ops-dash-fmt';
 import type {
-  AttentionGoto, AttentionItem, AttentionKey, AttentionResult, AttentionSummary, DashPermissions, KpiCell, KpiDelta, KpiLine, MixSegment, OperationsReportDashboardDTO,
-  OperationsReportDashboardForwardNightDTO, OperationsReportDashboardPreviousDTO, OperationsReportDashboardRevenueDTO, OverviewAttentionDTO, OverviewRoomMixDTO,
+  AttentionGoto, AttentionItem, AttentionKey, AttentionResult, AttentionSummary, DashDetailTarget, DashPermissions, KpiCell, KpiDelta, KpiId, KpiLine, OperationsReportDashboardDTO,
+  OperationsReportDashboardForwardNightDTO, OperationsReportDashboardPreviousDTO, OperationsReportDashboardRevenueDTO, OverviewAttentionDTO,
 } from './operations-dashboard.model';
 
 const P = 'operations-report.dashboard';
@@ -344,6 +346,21 @@ export function forwardStack(nights: readonly OperationsReportDashboardForwardNi
   return { held: nights.map((n) => n.heldRooms - n.overbooked), free: nights.map((n) => n.freeRooms), over: nights.map((n) => n.overbooked) };
 }
 
+/**
+ * Hàm làm gì: cho một biểu đồ vẽ NGOÀI vùng theo dõi của Angular; từ lần vẽ thứ hai thì thay số tại chỗ, không chạy lại hiệu ứng cột mọc từ 0 mỗi lần «Làm mới».
+ * Vì sao: ngx-echarts gọi `setOption` ngay trong vùng theo dõi ⇒ mỗi khung hình chuyển động bắt cả ứng dụng kiểm vẽ lại, gồm menu trái (đo thật 2026-12-26, bản dev: mỗi lần «Làm mới» 66 lượt còn 42, mã chạy 190 ms còn 87 ms).
+ * Tham số: `chart` biểu đồ vừa dựng, CHƯA vẽ lần nào; `outside` chạy một việc ngoài vùng theo dõi. Trả về: không. Tác dụng phụ: thay `setOption` của riêng biểu đồ đó.
+ */
+export function drawQuietly(chart: { setOption(...args: unknown[]): void }, outside: (draw: () => void) => void): void {
+  const draw = chart.setOption.bind(chart);
+  let drawn = false;
+  chart.setOption = (option: unknown, ...rest: unknown[]): void => {
+    const next = drawn ? { ...(option as object), animation: false } : option;
+    drawn = true;
+    outside(() => draw(next, ...rest));
+  };
+}
+
 /** Một dòng lý do cam của dải trạng thái. */
 export interface BandReason { key: string; params?: Record<string, string>; }
 
@@ -402,13 +419,54 @@ export function drillQuery(day: string | null | undefined): { date: string } | u
   return m ? { date: m[1] } : undefined;
 }
 
-/** Bốn dòng loại trừ nhau của «Tình trạng phòng» (+ Hỏng riêng) — thứ tự = thứ tự của Sơ đồ phòng: Đang ở · Sắp trả · Đã đặt · Trống · Hỏng. */
-export function mixSegments(m: OverviewRoomMixDTO): MixSegment[] {
-  return [
-    { id: 'occupied', value: m.occupied },
-    { id: 'dueOut', value: m.dueOut },
-    { id: 'reserved', value: m.reserved },
-    { id: 'vacant', value: m.vacant },
-    { id: 'outOfOrder', value: m.outOfOrder },
-  ];
+/**
+ * Hàm làm gì: số chữ số lẻ ÍT NHẤT (0–3) để viết đúng một mốc trục tiền theo «triệu» — mốc 500.000 ⇒ 1 («0,5 triệu»), 3.000.000 ⇒ 0. Doanh thu nhỏ thì bước trục dưới 1 triệu: làm tròn về số nguyên sẽ ra hai mốc trùng chữ.
+ * Tham số: `v` — giá trị mốc (đồng). Trả về: số chữ số lẻ. Tác dụng phụ: không.
+ */
+export function millionDecimals(v: number): number {
+  const m = Math.abs(v) / 1_000_000;
+  for (let d = 0; d < 3; d++) if (Math.abs(m - Number(m.toFixed(d))) < 1e-6) return d;
+  return 3;
+}
+
+/** Quyền mở màn đích của từng việc «Cần chú ý». */
+const ATTENTION_PERMISSIONS: Readonly<Record<AttentionGoto, keyof DashPermissions>> = {
+  roomPlan: 'roomPlan', declaration: 'declaration', roomCharge: 'folio', nightAudit: 'nightAudit', shift: 'shift', hold: 'reservation', complaint: 'complaint', complaintHigh: 'complaint', stock: 'stock',
+};
+
+/** Đoạn route của báo cáo doanh thu #46 ứng với từng ô chỉ số. */
+const REVENUE_SEGMENTS: Readonly<Record<DashDetailTarget, readonly string[]>> = { occupancy: [], adr: ['adr'], revpar: ['revpar'], revenue: ['service-revenue'] };
+
+/** Mọi liên kết của Dashboard (ô chỉ số · ô tiền · ô vận hành · «Cần chú ý» · Sơ đồ phòng · nút «Báo cáo chi tiết»). */
+export interface DashLinks {
+  kpi: Partial<Record<KpiId, DashLink>>;
+  money: Partial<Record<MoneyTileId, DashLink>>;
+  attention: Partial<Record<AttentionGoto, DashLink>>;
+  arrival: DashLink;
+  reports: { id: string; key: string; icon: string; link: DashLink }[];
+}
+
+/**
+ * Hàm làm gì: dựng liên kết của mọi ô theo vai trò. Báo cáo đích nhận Ngày xem qua `?date=` (D4b); màn xử lý của «Cần chú ý» có ô lọc riêng nên KHÔNG mang ngày (chỉ «Khiếu nại mức cao» mang mức Cao).
+ * Tham số: `role` — đoạn đường dẫn của vai trò; `day` — ngày của số chỉ số đang vẽ; `can` — quyền mở màn đích; `liveDay` — Ngày xem của lượt đang áp (ô tiền, Khách đến / đi vẽ số của ngày này, có thể về TRƯỚC số chỉ số). Trả về: liên kết (đích không mở được thì vắng). Tác dụng phụ: không.
+ */
+export function buildDashLinks(role: string, day: string | null, can: DashPermissions, liveDay: string | null = day): DashLinks {
+  const date = drillQuery(day) ?? null;
+  const live = drillQuery(liveDay) ?? null;
+  const to = (path: readonly string[], query: DashLink['query'] = null): DashLink => ({ commands: ['/manage', role, ...path], query });
+  const kpi: DashLinks['kpi'] = {};
+  if (can.revenue) for (const id of Object.keys(REVENUE_SEGMENTS) as DashDetailTarget[]) kpi[id] = to(['revenue-report', ...REVENUE_SEGMENTS[id]], date);
+  const attention: DashLinks['attention'] = {};
+  for (const id of Object.keys(ATTENTION_ROUTES) as AttentionGoto[]) if (can[ATTENTION_PERMISSIONS[id]]) attention[id] = to(ATTENTION_ROUTES[id], ATTENTION_QUERIES[id] ?? null);
+  return {
+    kpi, attention,
+    money: {
+      payments: to(['guest-report', 'payments'], live),
+      guestLedger: to(['operations-report', 'ledger'], live && { book: 'guest', ...live }),
+      cityLedger: to(['operations-report', 'ledger'], live && { book: 'city', ...live }),
+      control: to(['operations-report', 'internal-control'], live),
+    },
+    arrival: to(['operations-report', 'arrival-departure'], live),
+    reports: OPERATIONS_REPORT_ENTRIES.slice(1).map((e) => ({ id: e.page, key: e.key, icon: e.icon, link: to(e.path) })),
+  };
 }

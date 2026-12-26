@@ -204,7 +204,11 @@ test('chạy: mở màn KHÔNG tự chạy; Xem chụp bộ lọc; Xuất / In d
   assert.doesNotMatch(base, /window\.print\(\);/);
   for (const page of ['guests/guest-report-guests', 'cancel/guest-report-cancel', 'stay/guest-report-stay', 'service-usage/guest-report-service-usage', 'payments/guest-report-payments', 'orders/guest-report-orders']) {
     const t = src(`${page}.component.ts`);
-    assert.doesNotMatch(t, /this\.view\(\)/, `${page}: không tự chạy`);
+    if (page.startsWith('payments/')) {
+      // Ngoại lệ DUY NHẤT: mở từ ô «Thực thu trong ngày» của Dashboard (`?date=` hợp lệ) ⇒ Xem một lần rồi bỏ ngày (R-15-10-44); không có ngày thì dừng TRƯỚC khi Xem.
+      assert.equal([...t.matchAll(/this\.view\(\)/g)].length, 1, page);
+      assert.match(t, /const day = this\.drill\.take\(\);\s*const next = dayRangeFilter\(this\.filter, day\);\s*if \(!day \|\| !next\) return;\s*this\.filter = next;\s*this\.view\(\);\s*this\.drill\.viewed\(day, this\.turn, this\.applied\);/, page);
+    } else assert.doesNotMatch(t, /this\.view\(\)/, `${page}: không tự chạy`);
     assert.match(src(`${page}.component.html`), /<app-guest-report-toolbar \[host\]="this">/);
     assert.match(src(`${page}.component.html`), /<g-error-state /);
     assert.match(src(`${page}.component.html`), /<ct-date-range /);

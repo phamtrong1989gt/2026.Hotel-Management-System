@@ -29,6 +29,8 @@ const percent = <R>(key: string, label = key): SimpleTableColumn<R> => ({ key, l
 const quantity = <R>(key: string, label = key): SimpleTableColumn<R> => ({ key, label: `${P}.${label}`, type: 'number', decimals: { min: 0, max: 3 } });
 /** Cột chữ. */
 const text = <R>(key: string, label = key): SimpleTableColumn<R> => ({ key, label: `${P}.${label}` });
+/** Bề rộng cột Khách (máy chủ trả tối đa 3 tên; một dòng, dài thì «…» kèm tooltip). Cột `ellipsis` PHẢI khai `width`: ô cắt chữ của lõi không tự đẩy cột rộng ra, thiếu thì cột chỉ bằng tiêu đề «Khách» và một tên cũng bị cắt. 14rem vừa hai tên. */
+const GUESTS_WIDTH = '14rem';
 /** Cột tác vụ (chỉ màn — nút do mẫu HTML vẽ). */
 const actions = <R>(): SimpleTableColumn<R> => ({ key: 'actions', label: `${P}.actions`, align: 'center' });
 const stt = <R>(): SimpleTableColumn<R> => ({ key: 'stt', type: 'stt' });
@@ -39,7 +41,7 @@ export function withoutActions<R>(cols: SimpleTableColumn<R>[]): SimpleTableColu
 /** Thẻ Guest Ledger (UI-15-05-11, R-15-05-17): STT · Mã đặt phòng · Folio · Trang · Khách · Người đặt · Đối tác · Ngày nhận · Ngày trả · Dư nợ · Dư có · Tác vụ (Mở Folio). */
 export function guestLedgerColumns(): SimpleTableColumn<OperationsReportGuestLedgerRowDTO>[] {
   return [
-    stt(), text('bookingReference'), text('folioName', 'folio'), count('page'), { key: 'guests', label: `${P}.guests`, ellipsis: true },
+    stt(), text('bookingReference'), text('folioName', 'folio'), count('page'), { key: 'guests', label: `${P}.guests`, width: GUESTS_WIDTH, ellipsis: true },
     text('ordererFullName'), text('partnerName'), { key: 'checkInTime', label: `${P}.checkInTime`, cell: cellDate() }, { key: 'checkOutTime', label: `${P}.checkOutTime`, cell: cellDate() },
     money('debit'), money('credit'), actions(),
   ];
@@ -82,7 +84,7 @@ export function arrivalColumns(tab: number, showHousekeeping: boolean, withActio
     stt(), text('bookingReference'), text('ordererFullName'), text('partnerName'), text('roomCode'), text('roomTypeName'),
     { key: 'checkInTime', label: `${P}.checkInTime`, cell: cellDateTime() }, { key: 'checkOutTime', label: `${P}.checkOutTime`, cell: cellDateTime() }, count('nights'),
     { key: 'statusLabel', label: `${P}.status`, cellTone: (_v, row) => (row.highlight ? 'warn' : null) },
-    { key: 'guests', label: `${P}.guests`, ellipsis: true }, count('guestCount'),
+    { key: 'guests', label: `${P}.guests`, width: GUESTS_WIDTH, ellipsis: true }, count('guestCount'),
     ...(!departures && showHousekeeping ? [text<OperationsReportArrivalRowDTO>('housekeeping')] : []),
     ...(departures ? [money<OperationsReportArrivalRowDTO>('folioBalance'), count<OperationsReportArrivalRowDTO>('nonZeroBills')] : []),
     ...(withActions ? [actions<OperationsReportArrivalRowDTO>()] : []),

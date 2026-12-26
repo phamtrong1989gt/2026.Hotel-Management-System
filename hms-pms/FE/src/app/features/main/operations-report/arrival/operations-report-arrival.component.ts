@@ -14,14 +14,14 @@ import { ApiResponseData } from '@core/models/app.model';
 import { ReservationDetailComponent } from '../../reservation/detail/reservation-detail.component';
 import { RESERVATION_ROLE_ACTIONS } from '../../reservation/reservation.model';
 import {
-  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE, OperationsReportArrivalGroupRowDTO, OperationsReportArrivalPageDTO, OperationsReportArrivalRowDTO, OperationsReportContextDTO,
+  OPERATIONS_REPORT_KIND, OperationsReportArrivalGroupRowDTO, OperationsReportArrivalPageDTO, OperationsReportArrivalRowDTO, OperationsReportContextDTO,
   OperationsReportFilter, OperationsReportKind,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { arrivalRoomsQuery, buildQuery, canOpenArrivalRooms, statusDomain, switchArrivalTab, toChoices } from '../operations-report.util';
 import { OperationsReportPageBase, OperationsReportResult } from '../parts/operations-report-page.base';
 import { arrivalColumns, arrivalGroupColumns } from '../parts/operations-report-columns';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
+import { OperationsReportBackComponent } from '../parts/operations-report-back.component';
 import { OperationsReportToolbarComponent } from '../parts/operations-report-toolbar.component';
 import { OperationsReportPrintComponent } from '../parts/operations-report-print.component';
 import { OperationsReportArrivalRoomsComponent } from '../arrival-rooms/operations-report-arrival-rooms.component';
@@ -32,14 +32,12 @@ type ArrivalRow = OperationsReportArrivalRowDTO | OperationsReportArrivalGroupRo
 @Component({
   selector: 'app-operations-report-arrival',
   templateUrl: './operations-report-arrival.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportTabsComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class OperationsReportArrivalComponent extends OperationsReportPageBase<ArrivalRow> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Arrival;
-
   /** Ô Loại phòng (kể cả Ngừng sử dụng — R-15-06-18). */
   roomTypeOptions: { id: number; name: string }[] = [];
 

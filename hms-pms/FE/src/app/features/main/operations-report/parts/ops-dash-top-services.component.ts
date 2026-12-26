@@ -18,15 +18,17 @@ interface TopRow { id: number; name: string; total: string; bar: number; }
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ops-dash-top-services.component.scss',
   template: `
-    <ops-dash-card title="operations-report.dashboard.top.title" icon="sell" [subtitle]="subtitle()" [phase]="phase()" [empty]="rows().length === 0" emptyIcon="sell"
-      emptyKey="operations-report.flash.topEmpty" [skeletonRows]="5" (retry)="retry.emit()">
+    <ops-dash-card title="operations-report.dashboard.top.title" icon="sell" [phase]="phase()" [empty]="rows().length === 0" emptyIcon="sell" emptyKey="operations-report.flash.topEmpty" [skeletonRows]="5" (retry)="retry.emit()">
+      @if (phase() === 'ready') {
+        <span card-action class="g-text--xs g-text--muted" [matTooltip]="subtitle()">{{ 'operations-report.dashboard.compact.topKind' | translate }}</span>
+      }
       @if (phase() === 'ready' && rows().length) {
         <ol class="opsd-top g-m-0">
           @for (r of rows(); track r.id) {
             <li class="opsd-top__row">
               <span class="opsd-top__line">
-                <span class="g-flex-1 g-text--truncate g-text--strong" [attr.title]="r.name">{{ r.name }}</span>
-                <span class="g-num">{{ r.total }} <span class="g-text--xs g-text--muted">{{ 'operations-report.dashboard.unit.money' | translate }}</span></span>
+                <span class="g-flex-1 g-text--sm g-text--truncate g-text--strong" [attr.title]="r.name">{{ r.name }}</span>
+                <span class="g-num g-text--sm">{{ r.total }} <span class="g-text--xs g-text--muted">{{ 'operations-report.dashboard.unit.money' | translate }}</span></span>
               </span>
               <mat-progress-bar mode="determinate" [value]="r.bar" [attr.aria-label]="r.name" />
             </li>

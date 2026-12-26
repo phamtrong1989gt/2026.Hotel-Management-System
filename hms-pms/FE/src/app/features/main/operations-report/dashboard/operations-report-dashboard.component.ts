@@ -1,41 +1,47 @@
-// dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md «Gói A», bố cục B). Route `operations-report` (màn ĐẦU của module — D4a 2026-12-24; đường cũ `operations-report/dashboard` chuyển hướng về đây).
+// dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md mục 11 «một trang cho lãnh đạo»). Route `operations-report` (màn gốc của module — D4a 2026-12-24; đường cũ `operations-report/dashboard` chuyển hướng về đây).
 // TỰ NẠP khi mở màn (R-15-10-6 — ngoại lệ C13), sau khi đổi khách sạn, khi đổi Ngày xem và khi «Đặt lại bộ lọc» (huỷ lượt đang bay); nút «Làm mới» thay cho «Xem»; KHÔNG Xuất / In / nhật ký (R-15-10-23). Hàng lọc một dòng: Ngày xem (mặc định D, ≤ D).
-// Trang đọc từ trên xuống: tab báo cáo → hàng lọc → dải trạng thái → ô số → [khách đến và đi · tình trạng phòng / 7 ngày · dịch vụ doanh thu cao] cạnh ray «Cần chú ý» → 14 đêm tới · phòng trống đêm mai. Tiêu đề trang ẩn (luật lõi U21).
+// Đọc từ trên xuống: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền · ô vận hành → sáu thẻ ba cột. KHÔNG dải tab (dev 2026-12-26, decisions #39): năm báo cáo còn lại mở từ ô liên quan hoặc nút «Báo cáo chi tiết».
+// Ô TIỀN (R-15-10-44): số tổng của các báo cáo đang có, đọc SAU khi hai lệnh chính đã về, mỗi ô một trạng thái riêng (`OpsDashMoneyLoader`).
 // HAI lệnh đọc độc lập chạy song song (R-15-10-43): `GetDashboard` (số liệu) và `GetOverview` (Khách đến và đi · Tình trạng phòng · bộ đếm «Cần chú ý»). Mỗi lệnh một pha nạp / lỗi riêng: lệnh nào lỗi thì
 // CHỈ khối của lệnh đó báo lỗi + «Thử lại» gọi lại đúng lệnh đó (R-15-10-20, 42); không nạp được ngữ cảnh mới lỗi cả trang.
 // TIỀN theo `revenueAllowed` CỦA MÁY CHỦ (R-15-10-29), không theo quyền suy ở client. NẠP MƯỢT: vẽ ngay bản đã lưu (tài khoản + khách sạn + vai trò + Ngày xem + ngày hệ thống; bản lưu còn phải qua quyền Doanh thu đang có)
 // rồi thay bằng phản hồi; lần đầu chưa có bản lưu thì khung xương trễ (`LoadGate`, stable-load.util) để API nhanh không nháy.
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent } from '@ui/states';
 import { roleKeyOf } from '@ui/base/object-history';
 import { ApiResponseData } from '@core/models/app.model';
 import { LoadGate } from '../../../shared/stable-load.util';
-import { OPERATIONS_REPORT_PAGE, OperationsReportContextDTO, OperationsReportDashboardDTO, OperationsReportFilter } from '../operations-report.model';
+import { GuestReportService } from '../../guest-report/guest-report.service';
+import { OperationsReportContextDTO, OperationsReportDashboardDTO, OperationsReportFilter } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { OperationsReportKey, buildQuery, mustStop } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
-import type { AttentionGoto, DashDetailTarget, DashPermissions, DashPhase, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
-import { ATTENTION_QUERIES, ATTENTION_ROUTES, drillQuery, hasActivity } from '../parts/operations-dashboard.util';
+import type { AttentionKey, DashPermissions, DashPhase, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
+import { DashLinks, buildDashLinks, hasActivity } from '../parts/operations-dashboard.util';
 import { dashboardCacheOwner, moneyAwaited, normalizeDashboard, normalizeOverview, shouldReloadDay } from '../parts/operations-dashboard-data.util';
-import { OpsDashAttentionComponent } from '../parts/ops-dash-attention.component';
+import { OpsDashAttentionListComponent } from '../parts/ops-dash-attention-list.component';
+import type { MoneyTileId } from '../parts/ops-dash-compact.model';
 import { OpsDashFilterComponent } from '../parts/ops-dash-filter.component';
 import { OpsDashForwardComponent } from '../parts/ops-dash-forward.component';
-import { OpsDashKpiRowComponent } from '../parts/ops-dash-kpi-row.component';
-import { OpsDashMovementComponent } from '../parts/ops-dash-movement.component';
-import { OpsDashRoomMixComponent } from '../parts/ops-dash-room-mix.component';
+import { OpsDashKpiTilesComponent } from '../parts/ops-dash-kpi-tiles.component';
+import { OpsDashMoneyTilesComponent } from '../parts/ops-dash-money-tiles.component';
+import { OpsDashMoneyLoader } from '../parts/ops-dash-money.loader';
+import { MONEY_TILES } from '../parts/ops-dash-money.util';
+import { OpsDashRoomTilesComponent } from '../parts/ops-dash-room-tiles.component';
 import { OpsDashStatusBandComponent } from '../parts/ops-dash-status-band.component';
-import { OpsDashTomorrowComponent } from '../parts/ops-dash-tomorrow.component';
+import { OpsDashTodayTilesComponent } from '../parts/ops-dash-today-tiles.component';
+import { OpsDashTomorrowListComponent } from '../parts/ops-dash-tomorrow-list.component';
 import { OpsDashTopServicesComponent } from '../parts/ops-dash-top-services.component';
 import { OpsDashTrendComponent } from '../parts/ops-dash-trend.component';
 import { OperationsReportDashboardSnapshot } from './operations-report-dashboard.snapshot';
 import { OperationsReportOverviewSnapshot } from './operations-report-overview.snapshot';
 
-/** Đoạn route của báo cáo #46 ứng với nút «Xem chi tiết» của từng ô. */
-const REVENUE_SEGMENTS: Record<DashDetailTarget, string> = { occupancy: '', adr: 'adr', revpar: 'revpar', revenue: 'service-revenue' };
+/** Nhóm đã có ô trạng thái riêng ⇒ không lặp lại trong «Cần chú ý». */
+const STATUS_TILE_GROUPS: readonly AttentionKey[] = ['nightAudit', 'shift'];
 
 const NO_PERMISSIONS: DashPermissions = { revenue: false, declaration: false, nightAudit: false, shift: false, reservation: false, complaint: false, roomPlan: false, stock: false, folio: false };
 
@@ -44,15 +50,15 @@ const NO_PERMISSIONS: DashPermissions = { revenue: false, declaration: false, ni
   templateUrl: './operations-report-dashboard.component.html',
   styleUrl: './operations-report-dashboard.component.scss',
   imports: [
-    SharedModule, GEmptyStateComponent, GErrorStateComponent, OperationsReportTabsComponent, OpsDashFilterComponent, OpsDashStatusBandComponent, OpsDashKpiRowComponent,
-    OpsDashAttentionComponent, OpsDashMovementComponent, OpsDashRoomMixComponent, OpsDashTrendComponent, OpsDashTopServicesComponent, OpsDashForwardComponent, OpsDashTomorrowComponent,
+    SharedModule, RouterLink, GEmptyStateComponent, GErrorStateComponent, OpsDashFilterComponent, OpsDashStatusBandComponent, OpsDashKpiTilesComponent, OpsDashMoneyTilesComponent, OpsDashTodayTilesComponent,
+    OpsDashTrendComponent, OpsDashForwardComponent, OpsDashAttentionListComponent, OpsDashTopServicesComponent, OpsDashTomorrowListComponent, OpsDashRoomTilesComponent,
   ],
-  providers: [OperationsReportService],
+  providers: [OperationsReportService, GuestReportService, OpsDashMoneyLoader],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class OperationsReportDashboardComponent extends OperationsReportPageBase<object> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Dashboard;
+  readonly statusTileGroups = STATUS_TILE_GROUPS;
 
   /** Dashboard đang giữ (bản đã lưu hoặc phản hồi mới nhất), đã chuẩn hoá. */
   report: OperationsReportDashboardDTO | null = null;
@@ -71,18 +77,25 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
   overviewFailed = false;
   /** Lượt GetOverview ĐANG ÁP đã về thành công — bản đã lưu / số của lượt trước còn trên màn KHÔNG tính (R-15-10-42). */
   overviewFresh = false;
+  /** Lượt GetOverview đang bay. */
+  private overviewLoading = false;
   /** Ngày xem mà phần GetOverview đang giữ được đọc cho (theo ngày YÊU CẦU) — «Khách đến và đi» không vẽ số của ngày khác. */
   private overviewFor: string | null = null;
   private overviewSub?: Subscription;
   private overviewPainted = false;
   private readonly overviewGate = new LoadGate(() => this.cdr.markForCheck());
   private readonly overviewStore: OperationsReportOverviewSnapshot;
+  /** Bốn ô tiền (đọc sau hai lệnh chính). */
+  readonly moneyLoader: OpsDashMoneyLoader;
+  /** Liên kết đã dựng + khoá của lần dựng (đối tượng ổn định cho input của các khối). */
+  private linksMemo: { key: string; links: DashLinks } | null = null;
 
   /** Lấy kho bản lưu của Dashboard và hẹn huỷ đồng hồ khung xương khi trang đóng. */
   constructor(injector: Injector) {
     super(injector);
     this.savedStore = injector.get(OperationsReportDashboardSnapshot);
     this.overviewStore = injector.get(OperationsReportOverviewSnapshot);
+    this.moneyLoader = injector.get(OpsDashMoneyLoader);
     injector.get(DestroyRef).onDestroy(() => { this.gate.dispose(); this.overviewGate.dispose(); });
   }
 
@@ -94,15 +107,19 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
 
   /** Nạp ngữ cảnh: bật khung xương trễ từ đây (lượt đọc Dashboard chạy ngay sau). */
   protected override loadContext(keepFilter: boolean): void {
-    if (!keepFilter) { this.gate.start(); this.overviewGate.start(); }
+    if (!keepFilter) {
+      this.gate.start();
+      this.overviewGate.start();
+      this.prepareMoney(null);   // giữ chỗ các ô tiền ngay từ khung nạp để hàng ô không nhảy
+    }
     super.loadContext(keepFilter);
   }
 
   /** TỰ NẠP sau khi có ngữ cảnh (R-15-10-6) — chỉ khi khách sạn có D (không thì khoá «Làm mới»). */
   protected override afterContext(_ctx: OperationsReportContextDTO): void {
+    this.can = this.permissions();
     if (!this.viewBlockKey) this.view();
     else { this.gate.stop(); this.overviewGate.stop(); }
-    this.can = this.permissions();
   }
 
   /** Đang nạp. */
@@ -131,14 +148,18 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     this.overviewFresh = false;
     this.overviewFor = null;
     this.overviewPainted = false;
+    this.overviewLoading = false;
     this.can = NO_PERMISSIONS;
+    this.moneyLoader.clear();
     this.gate.stop();
     this.overviewGate.stop();
   }
 
-  /** «Làm mới»: đọc HAI phần của Ngày xem song song (mỗi phần huỷ lượt cũ của nó). */
+  /** «Làm mới»: đọc HAI phần của Ngày xem song song (mỗi phần huỷ lượt cũ của nó); ô tiền chờ tới khi cả hai đã về (`loadMoney`). */
   protected override onView(): void {
     const applied = this.applied!;
+    this.overviewLoading = true;
+    this.prepareMoney(applied.date ?? this.systemDate);
     this.loadDashboard(applied);
     this.loadOverview(applied);
   }
@@ -319,25 +340,17 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     this.view();
   }
 
-  /** «Xem danh sách» của «Khách đến và đi»: sang báo cáo Khách đến và đi (chỉ điều hướng). */
-  openArrivals(): void {
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'operations-report', 'arrival-departure'], { queryParams: drillQuery(this.drillDay) });
-  }
-
   /** «Thử lại» sau lỗi nạp ngữ cảnh khách sạn. */
   retryContext(): void { this.loadContext(false); }
 
-  /** «Xem chi tiết»: sang báo cáo Công suất / ADR / RevPAR / Doanh thu theo nhóm dịch vụ của #46 (chỉ điều hướng). */
-  openRevenue(target: DashDetailTarget): void {
-    if (!this.canOpenRevenue) return;
-    const segment = REVENUE_SEGMENTS[target];
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'revenue-report', ...(segment ? [segment] : [])], { queryParams: drillQuery(this.drillDay) });
-  }
-
-  /** «Đi tới» của «Cần chú ý» (khối chỉ vẽ nút khi `can` cho phép mở màn đích). */
-  openTarget(target: AttentionGoto): void {
-    // Màn đích của «Đi tới» là danh sách có ô lọc riêng ⇒ KHÔNG đẩy `date` (chỉ «Khiếu nại mức cao» mang mức Cao sang).
-    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...ATTENTION_ROUTES[target]], { queryParams: ATTENTION_QUERIES[target] });
+  /** Liên kết của mọi ô theo vai trò, Ngày xem và quyền đang có — dựng lại chỉ khi một trong ba đổi. */
+  get links(): DashLinks {
+    const role = this.roleContext.currentRoleCodePath;
+    const day = this.drillDay;
+    const live = this.applied?.date ?? this.filter.date ?? this.systemDate;
+    const key = JSON.stringify([role, day, live, this.can]);
+    if (this.linksMemo?.key !== key) this.linksMemo = { key, links: buildDashLinks(role, day, this.can, live) };
+    return this.linksMemo.links;
   }
 
   /** Ngày xem đang hiện trên Dashboard (số đã vẽ → bộ lọc đã áp → ô lọc → ngày hệ thống) — ngày mang sang báo cáo đích (D4b). */
@@ -364,12 +377,32 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
   private finishLoading(): void {
     this.reportLoading = false;
     this.gate.stop();
+    this.loadMoney();
     this.cdr.markForCheck();
   }
 
   /** Kết thúc một lượt GetOverview (được hay lỗi). */
   private finishOverview(): void {
+    this.overviewLoading = false;
     this.overviewGate.stop();
+    this.loadMoney();
     this.cdr.markForCheck();
+  }
+
+  /** Bốn ô tiền mà vai trò mở được: Thực thu cần quyền Báo cáo khách, ba ô còn lại cùng quyền với trang; không được xem tiền (R-15-10-29) ⇒ không ô nào. */
+  private moneyTiles(allowed: boolean): MoneyTileId[] {
+    const key = roleKeyOf(this.roleContext, 'GuestReport', 'Index');
+    const payments = !!key && this.hasRole(key);
+    return allowed ? MONEY_TILES.filter((id) => id !== 'payments' || payments) : [];
+  }
+
+  /** Đầu một lượt đọc: huỷ lượt cũ của ô tiền và giữ chỗ các ô theo quyền đang có (chưa gọi máy chủ). */
+  private prepareMoney(day: string | null): void { this.moneyLoader.prepare(this.moneyTiles(this.canOpenRevenue), day); }
+
+  /** Đọc các ô tiền khi CẢ HAI lệnh chính đã về; máy chủ nói vai trò không được xem tiền ⇒ bỏ hết ô, không gọi lệnh nào. */
+  private loadMoney(): void {
+    if (this.reportLoading || this.overviewLoading) return;
+    if (this.report ? this.report.revenueAllowed : this.canOpenRevenue) this.moneyLoader.load();
+    else this.moneyLoader.clear();
   }
 }

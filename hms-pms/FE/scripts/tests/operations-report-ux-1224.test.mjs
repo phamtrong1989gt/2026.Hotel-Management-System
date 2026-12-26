@@ -103,8 +103,8 @@ test('S8 nối dây: Xuất / In khoá theo outputBlockKey (có `changed`), dòn
 });
 
 // ── D4a ────────────────────────────────────────────────────────────────────
-test('D4a: Dashboard là tab ĐẦU ở route gốc `operations-report`; Sổ công nợ ở `operations-report/ledger`; đường cũ chuyển hướng về gốc', () => {
-  const tabs = src('parts/operations-report-tabs.component.ts');
+test('D4a: Dashboard là báo cáo ĐẦU ở route gốc `operations-report`; Sổ công nợ ở `operations-report/ledger`; đường cũ chuyển hướng về gốc', () => {
+  const tabs = src('operations-report-entries.ts');
   const entries = [...tabs.matchAll(/page: OPERATIONS_REPORT_PAGE\.(\w+), key: '[^']+', icon: '[^']+', path: \[([^\]]+)\]/g)]
     .map((x) => [x[1], x[2].match(/'([\w-]+)'/g).map((s) => s.slice(1, -1)).join('/')]);
   assert.deepEqual(entries, [
@@ -122,7 +122,7 @@ test('D4a: Dashboard là tab ĐẦU ở route gốc `operations-report`; Sổ c�
 });
 
 // ── D4b ────────────────────────────────────────────────────────────────────
-test('D4b: readDrill đọc `date` đúng dạng; applyDrill chỉ áp cho Khách đến và đi', () => {
+test('D4b: readDrill đọc `date` đúng dạng; applyDrill áp cho báo cáo mở từ ô của Dashboard, đúng kỳ của ô', () => {
   assert.deepEqual(u.readDrill((k) => (k === 'date' ? '2026-12-20' : null)), { date: '2026-12-20' });
   assert.equal(u.readDrill(() => null), null);
   assert.equal(u.readDrill(() => 'hôm qua'), null, 'ngày sai dạng ⇒ bỏ');
@@ -131,7 +131,13 @@ test('D4b: readDrill đọc `date` đúng dạng; applyDrill chỉ áp cho Khác
   assert.equal(next.date, '2026-12-20');
   assert.deepEqual(next.statuses, [1], 'ô khác giữ nguyên');
   assert.equal(u.applyDrill(K().Stock, f(), drill), null, 'trang khác không nhận ?date');
-  assert.equal(u.applyDrill(K().CityLedger, f(), drill), null);
+  assert.equal(u.applyDrill(K().DailyFlash, f(), drill), null);
+  // 2026-12-26 (decisions #39): ô tiền mở báo cáo gốc đúng kỳ của ô ⇒ hàng tổng khớp số vừa bấm.
+  assert.equal(u.applyDrill(K().CityLedger, f(), drill).asOfDate, '2026-12-20');
+  const control = u.applyDrill(K().InternalControl, f({ fromDate: '2026-10-01', toDate: '2026-12-24' }), drill);
+  assert.deepEqual([control.fromDate, control.toDate], ['2026-12-01', '2026-12-20']);
+  assert.deepEqual(u.applyDrill(K().GuestLedger, f({ balanceKind: 0 }), drill), f({ balanceKind: 0 }), 'số tại thời điểm xem: không đổi ô lọc, chỉ Xem ngay');
+  for (const k of [K().GuestLedger, K().CityLedger, K().InternalControl]) assert.equal(u.applyDrill(k, f(), null), null, 'mở từ menu ⇒ không tự Xem');
   assert.equal(u.applyDrill(K().ArrivalDeparture, f(), null), null, 'không tham số ⇒ không tự Xem');
 });
 
@@ -146,14 +152,13 @@ test('D4b: Dashboard — drillQuery chỉ nhận yyyy-MM-dd; «Khiếu nại m�
   assert.equal(d.ATTENTION_QUERIES.roomPlan, undefined);
 });
 
-test('D4b nối dây: ba lối mở của Dashboard mang query; trang đích đọc ActivatedRoute MỘT lần, dùng xong đặt null TRƯỚC khi áp, Xem sau khi nạp ngữ cảnh', () => {
+test('D4b nối dây: liên kết của Dashboard mang Ngày xem; Sổ công nợ mở đúng thẻ; trang đích đọc ActivatedRoute MỘT lần, lấy ra là hết TRƯỚC khi áp, Xem sau khi nạp ngữ cảnh', () => {
   const page = src('dashboard/operations-report-dashboard.component.ts');
-  assert.match(page, /'arrival-departure'\], \{ queryParams: drillQuery\(this\.drillDay\) \}\)/);
-  assert.match(page, /\.\.\.\(segment \? \[segment\] : \[\]\)\], \{ queryParams: drillQuery\(this\.drillDay\) \}\)/);
-  assert.match(page, /\.\.\.ATTENTION_ROUTES\[target\]\], \{ queryParams: ATTENTION_QUERIES\[target\] \}\)/);
+  assert.match(page, /const day = this\.drillDay;[\s\S]*?buildDashLinks\(role, day, this\.can, live\)/);
+  assert.match(src('ledger/operations-report-ledger.component.ts'), /queryParamMap\.get\('book'\) === 'city'\) this\.ledgerKind = OPERATIONS_REPORT_KIND\.CityLedger;/);
   const base = src('parts/operations-report-page.base.ts');
-  assert.match(base, /this\.drill = readDrill\(\(k\) => route\?\.snapshot\.queryParamMap\.get\(k\) \?\? null\);/);
-  assert.match(base, /private runDrill\(\): void \{\s*const drill = this\.drill;\s*this\.drill = null;\s*const next = applyDrill\(this\.reportKey, this\.filter, drill\);\s*if \(!next\) return;\s*this\.filter = next;\s*this\.view\(\);\s*\}/);
+  assert.match(base, /this\.drill = new ReportDrill\(readDrill\(\(k\) => route\?\.snapshot\.queryParamMap\.get\(k\) \?\? null\)\);/);
+  assert.match(base, /private runDrill\(\): void \{\s*const drill = this\.drill\.take\(\);\s*const next = applyDrill\(this\.reportKey, this\.filter, drill\);\s*if \(!drill \|\| !next\) return;\s*this\.filter = next;\s*this\.view\(\);\s*this\.drill\.viewed\(drill, this\.turn, this\.applied\);\s*\}/);
   assert.match(base, /if \(ctx\) this\.afterContext\(ctx\);\s*if \(ctx && !keepFilter\) this\.runDrill\(\);/);
   const attention = src('parts/operations-dashboard.util.ts');
   assert.match(attention, /goto: i\.can\.complaint \? 'complaintHigh' : null/);
@@ -191,7 +196,7 @@ test('S3 / S11 / S10b: cột «Hành động», chính tả «Xoá / Huỷ», ch
     assert.ok(lang(l).dashboard.tomorrowEmpty, `tomorrowEmpty ${l}`);
   }
   assert.equal(lang('vi').dashboard.tomorrowEmpty, 'Khách sạn chưa có loại phòng');
-  assert.match(src('parts/ops-dash-tomorrow.component.ts'), /emptyKey="operations-report\.dashboard\.tomorrowEmpty"/);
+  assert.match(src('parts/ops-dash-tomorrow-list.component.ts'), /emptyKey="operations-report\.dashboard\.tomorrowEmpty"/);
 });
 
 // ── S4 · S9 ────────────────────────────────────────────────────────────────

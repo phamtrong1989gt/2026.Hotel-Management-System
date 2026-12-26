@@ -4,16 +4,19 @@
 // Lần Xem đầu: bảng theo hình thức + bảng tiền mặt theo ca (toàn kết quả — R-15-18-23…28); LẬT TRANG gửi lại ReadMark và GIỮ hai bảng tổng của lần đầu.
 
 import { ChangeDetectionStrategy, Component, Injector, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import type { ContextChange } from '@core/services/role-context.service';
+import { ReportDrill } from '../../../shared/report-drill.util';
 import {
   GUEST_REPORT_KIND, PAYMENT_KINDS, GuestReportContextDTO, GuestReportFilter, GuestReportPaymentMethodRowDTO, GuestReportPaymentPageDTO, GuestReportPaymentRowDTO, GuestReportShiftRowDTO,
 } from '../guest-report.model';
 import { GuestReportService } from '../guest-report.service';
-import { buildQuery, toChoices, toIntOrNull } from '../guest-report.util';
+import { buildQuery, dayRangeFilter, toChoices, toIntOrNull } from '../guest-report.util';
 import { GuestReportPageBase, GuestReportResult } from '../parts/guest-report-page.base';
 import { methodColumns, paymentColumns, shiftColumns } from '../parts/guest-report-columns';
 import { GuestReportTabsComponent } from '../parts/guest-report-tabs.component';
@@ -43,8 +46,13 @@ export class GuestReportPaymentsComponent extends GuestReportPageBase<GuestRepor
   /** Mốc đọc của lần Xem (lật trang gửi lại — R-15-18-32). */
   private readMark: number | null = null;
 
+  /** Ngày Dashboard truyền sang (`?date=`, ô «Thực thu trong ngày»); dùng MỘT lần rồi bỏ để đổi khách sạn / nạp lại ô lọc không tự Xem nữa (ngoại lệ đồng bộ lại tài khoản: `shared/report-drill.util.ts`). */
+  private readonly drill: ReportDrill<string>;
+
+  /** Đọc `?date=` của Dashboard khi mở màn. */
   constructor(injector: Injector) {
     super(injector);
+    this.drill = new ReportDrill(injector.get(ActivatedRoute, null)?.snapshot.queryParamMap.get('date') ?? null);
   }
 
   /** Dựng nhãn ô Loại + cột bảng hình thức rồi khởi tạo lớp nền. */
@@ -80,12 +88,24 @@ export class GuestReportPaymentsComponent extends GuestReportPageBase<GuestRepor
     super.onView();
   }
 
+  /** Lõi đồng bộ lại tài khoản mà vẫn khách sạn đó ⇒ giữ ngày của Dashboard để «Xem» lại sau khi lớp nền dọn kết quả. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account') this.drill.accountSynced(this.turn, this.applied);
+    super.onContextChanged(change);
+  }
+
   /** Đổi khách sạn ⇒ bỏ mốc + chữ ô Ca. */
   protected override resetOnContext(): void { this.readMark = null; this.shiftText = ''; }
 
-  /** Nạp ô Hình thức theo khách sạn. */
+  /** Nạp ô Hình thức theo khách sạn; mở từ Dashboard thì đặt Từ = Đến = ngày đó rồi «Xem» một lần (không có `?date=` ⇒ vẫn KHÔNG tự chạy). */
   protected override afterContext(ctx: GuestReportContextDTO): void {
     this.methodOptions = toChoices(ctx.paymentServices, this.translate.instant('guest-report.stopped'));
+    const day = this.drill.take();
+    const next = dayRangeFilter(this.filter, day);
+    if (!day || !next) return;
+    this.filter = next;
+    this.view();
+    this.drill.viewed(day, this.turn, this.applied);
   }
 
   /** Ô Ca: chữ ⇒ số (không phải số nguyên dương ⇒ lỗi bộ lọc «Mã ca phải là số nguyên dương»). */

@@ -9,13 +9,13 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
 import {
-  OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE, OperationsReportContextDTO, OperationsReportFilter, OperationsReportKind, OperationsReportStockRowDTO,
+  OPERATIONS_REPORT_KIND, OperationsReportContextDTO, OperationsReportFilter, OperationsReportKind, OperationsReportStockRowDTO,
 } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { buildQuery, canOpenStockMovements, stockMovementsQuery, toChoices } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
 import { stockColumns } from '../parts/operations-report-columns';
-import { OperationsReportTabsComponent } from '../parts/operations-report-tabs.component';
+import { OperationsReportBackComponent } from '../parts/operations-report-back.component';
 import { OperationsReportToolbarComponent } from '../parts/operations-report-toolbar.component';
 import { OperationsReportPrintComponent } from '../parts/operations-report-print.component';
 import { OperationsReportStockMovementsComponent } from '../stock-movements/operations-report-stock-movements.component';
@@ -23,14 +23,12 @@ import { OperationsReportStockMovementsComponent } from '../stock-movements/oper
 @Component({
   selector: 'app-operations-report-stock',
   templateUrl: './operations-report-stock.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportTabsComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class OperationsReportStockComponent extends OperationsReportPageBase<OperationsReportStockRowDTO> implements OnInit {
-  readonly page = OPERATIONS_REPORT_PAGE.Stock;
-
   /** Ô Kho (kể cả Ngừng sử dụng). */
   warehouseOptions: { id: number; name: string }[] = [];
   private columnsCache: { byWarehouse: boolean; cols: SimpleTableColumn<OperationsReportStockRowDTO>[] } | null = null;

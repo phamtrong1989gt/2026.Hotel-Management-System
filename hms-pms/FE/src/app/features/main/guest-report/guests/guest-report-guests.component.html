@@ -11,7 +11,7 @@
     </app-guest-report-toolbar>
 
     @if (viewed && !failed && summaryTiles.length) {
-      <div class="g-stat-tiles" role="group" [attr.aria-label]="'guest-report.guests.summaryTitle' | translate">
+      <div class="g-stat-tiles g-mb-3" role="group" [attr.aria-label]="'guest-report.guests.summaryTitle' | translate">
         @for (t of summaryTiles; track t.key) {
           <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(t.value) }}</div><div class="g-stat-tile__label">{{ t.key | translate }}</div></div>
         }
