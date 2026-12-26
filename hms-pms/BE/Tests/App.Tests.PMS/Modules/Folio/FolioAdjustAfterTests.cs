@@ -45,6 +45,12 @@ public sealed class FolioAdjustAfterTests : IDisposable
         return _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 100_000m, useRoom: _rig.Room, dateSystem: Yesterday);
     }
 
+    /// <summary>
+    /// Khách đã trả THẬT: thanh toán thẻ ở bill phòng ngày hôm qua (tiền nằm ở Folio phòng, trong khi dòng điều chỉnh và dòng cân ghi vào sổ quỹ chung — R-08-08-2). Từ A-232 dòng cân Hoàn tiền chỉ ghi được khi cả đơn
+    /// có tiền thật đã thu ròng đủ số hoàn (R-08-08-16); các test hoàn tiền dưới đây cần khoản này, nếu không bị chặn <c>REFUND_CAP</c>.
+    /// </summary>
+    private int PayRoom(decimal amount) => _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -amount, nature: 1, paymentKind: 0, dateSystem: Yesterday);
+
     [Fact]
     public async Task KhongThoaDieuKienMo_ChanVaKhongGhi()
     {
@@ -62,6 +68,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
     public async Task DieuChinhSoTien_XemTruoc_GoiYHoanTien_Ghi_BillVeKhong_GocKhongDoi()
     {
         var root = ClosedRoot();
+        PayRoom(100_000m);
         var preview = await Request().Service.Adjust(Cmd(null, true, [EditAmount(root, 30_000m)]));
         preview.Status.Should().BeTrue(preview.Message);
         preview.Data.DefaultPage.Should().Be(1);
@@ -99,6 +106,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
     public async Task VuotPhanConLai_VaSoLuongVuot_BiChan()
     {
         var root = ClosedRoot();
+        PayRoom(100_000m);
         (await Request().Service.Adjust(Cmd("adj-3", false, [EditAmount(root, 150_000m)], Refund(150_000m)))).Data.ResultCode.Should().Be(FolioRules.CodeAmountExceeds);
         (await Request().Service.Adjust(Cmd("adj-4", false, [new FolioAdjustLine { Kind = "edit", RootId = root, Mode = "quantity", Quantity = 2 }], Refund(200_000m))))
             .Data.ResultCode.Should().Be(FolioRules.CodeQtyExceeds);
@@ -193,6 +201,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
         var minibar = _rig.SeedService(_rig.RevenueType, "MB", "Minibar", billItems: true);
         var coca = _rig.SeedProduct("COCA", "Coca", 10_000m, minibar);
         var root = _rig.SeedTransaction(_rig.Reservation, _rig.Room, minibar, 30_000m, useRoom: _rig.Room, dateSystem: Yesterday);
+        PayRoom(30_000m);
         _rig.Base.Execute($"UPDATE \"Transaction\" SET BillType = 1, Price = 30000 WHERE Id = {root}");
         _rig.Base.SeedRaw("TransactionItem", ("HotelId", 1), ("TransactionId", root), ("ProductId", coca), ("ProductName", "Coca"), ("Quantity", "3.0"), ("Price", "10000.0"), ("Total", "30000.0"), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
         var sink = new RecordingFolioStockSink();
@@ -215,6 +224,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
     public async Task PhanTram_ChiaThanhPhanTheoPhanConLai_SplitCapped()
     {
         var root = ClosedRoot();
+        PayRoom(110_000m);
         _rig.Base.Execute($"UPDATE \"Transaction\" SET Total = 110000, TotalFirstTax = 100000, TotalService = 5000, TotalTax = 5000, Price = 100000 WHERE Id = {root}");
         var r = await Request().Service.Adjust(Cmd("adj-pc", false, [new FolioAdjustLine { Kind = "edit", RootId = root, Mode = "percent", Percent = 30 }], Refund(33_000m)));
 
@@ -274,6 +284,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
     public async Task Idor_GocKhachSan2_TuChoi_VaGuiLaiCungMa_ErrDup()
     {
         var root = ClosedRoot();
+        PayRoom(100_000m);
         var (otherRes, otherRoom) = _rig.SeedOtherBooking(2, "BK-H2");
         var foreign = _rig.SeedTransaction(otherRes, otherRoom, _rig.WaterService, 100_000m, hotelId: 2, dateSystem: Yesterday);
         (await Request().Service.Adjust(Cmd("adj-14", false, [EditAmount(foreign, 10_000m)], Refund(10_000m)))).Data.ResultCode.Should().Be(FolioRules.CodeHotelMismatch);

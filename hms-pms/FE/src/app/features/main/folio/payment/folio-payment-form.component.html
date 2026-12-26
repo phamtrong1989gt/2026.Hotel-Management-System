@@ -60,7 +60,7 @@
           </mat-expansion-panel>
         </mat-accordion>
         <app-folio-balance-strip [now]="balanceNow" [after]="balanceAfter" [done]="doneText">
-          <g-button strip-action type="text" size="sm" icon="exposure_zero" [disabled]="!zeroAvailable" [matTooltip]="'folio.post.payment.zeroTip' | translate" (click)="zeroBalance()">{{ 'folio.post.payment.zero' | translate }}</g-button>
+          <g-button strip-action type="text" size="sm" icon="exposure_zero" [disabled]="!zeroAvailable" [matTooltip]="zeroTipKey | translate" (click)="zeroBalance()">{{ 'folio.post.payment.zero' | translate }}</g-button>
         </app-folio-balance-strip>
       }
     </form>

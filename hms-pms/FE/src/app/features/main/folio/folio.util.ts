@@ -336,22 +336,33 @@ export function billBalance(bills: readonly FolioBillDTO[], folioRoomId: number 
   return billOf(bills, folioRoomId, page)?.balance ?? 0;
 }
 
+/** Trần hoàn tiền của bill do MÁY CHỦ trả (`refundableMax`, A-232 · R-08-03-13): min(số khách đang thừa, tiền thật đã thu ròng). Bill chưa có giao dịch ⇒ 0. KHÔNG tính từ số dư. */
+export function billRefundableMax(bills: readonly FolioBillDTO[], folioRoomId: number | null, page: number | null): number {
+  return billOf(bills, folioRoomId, page)?.refundableMax ?? 0;
+}
+
 /** Số có dấu ghi vào sổ: Hoàn tiền (+), Thanh toán · Đặt cọc · Công nợ (−) — máy chủ gán dấu (R-08-03-5). */
 export function signedAmount(kind: FolioPaymentKind, amount: number): number {
   return kind === FOLIO_PAYMENT_KIND.Refund ? amount : -amount;
 }
 
-/** Lỗi trần theo bill (R-08-03-13, 16): hoàn tiền không vượt số khách đang thừa; công nợ không vượt số khách còn nợ. */
-export function paymentCapIssue(kind: FolioPaymentKind, balance: number, amount: number): 'refundCap' | 'receivableCap' | null {
-  const after = balance + signedAmount(kind, amount);
-  if (kind === FOLIO_PAYMENT_KIND.Refund && after > 0) return 'refundCap';
-  if (kind === FOLIO_PAYMENT_KIND.Receivable && after < 0) return 'receivableCap';
+/**
+ * Lỗi trần theo bill (R-08-03-13, 16), hai câu KHÁC nhau như máy chủ: Hoàn tiền vượt số khách đang thừa của bill ⇒ `refundOverSurplus` («Hoàn tiền vượt số khách đang thừa [X]»); không vượt số thừa nhưng vượt TRẦN HOÀN do máy chủ trả
+ * (`refundableMax` = min(số khách đang thừa, tiền thật đã thu ròng — A-232, UI-08-03-3)) ⇒ `refundCap` («…vượt số tiền thật đã thu của bill: chỉ hoàn được tối đa [M]»); công nợ không vượt số khách còn nợ ⇒ `receivableCap`;
+ * thanh toán · đặt cọc không trần. `refundableMax` BẮT BUỘC — giao diện không tự tính trần từ số dư.
+ */
+export function paymentCapIssue(kind: FolioPaymentKind, balance: number, amount: number, refundableMax: number): 'refundOverSurplus' | 'refundCap' | 'receivableCap' | null {
+  if (kind === FOLIO_PAYMENT_KIND.Refund) {
+    if (amount > Math.max(-balance, 0)) return 'refundOverSurplus';
+    return amount > refundableMax ? 'refundCap' : null;
+  }
+  if (kind === FOLIO_PAYMENT_KIND.Receivable && balance + signedAmount(kind, amount) < 0) return 'receivableCap';
   return null;
 }
 
-/** Nút «Tính số dư về 0»: số tiền đưa bill về 0; không có số hợp lệ cho loại này ⇒ null. */
-export function zeroBalanceAmount(kind: FolioPaymentKind, balance: number): number | null {
-  if (kind === FOLIO_PAYMENT_KIND.Refund) return balance < 0 ? -balance : null;
+/** Nút «Tính số dư về 0»: Thanh toán · Công nợ điền số khách còn nợ; Hoàn tiền điền TRẦN HOÀN của máy chủ (`refundableMax` BẮT BUỘC, A-232) khi > 0, ngược lại null (nút tắt); không có số hợp lệ ⇒ null. */
+export function zeroBalanceAmount(kind: FolioPaymentKind, balance: number, refundableMax: number): number | null {
+  if (kind === FOLIO_PAYMENT_KIND.Refund) return refundableMax > 0 ? refundableMax : null;
   return balance > 0 ? balance : null;
 }
 
@@ -915,9 +926,9 @@ export function stepQuantity(current: number | null, delta: number, max: number)
   return Math.round(Math.min(Math.max((current ?? 0) + delta, 0), max) * 1000) / 1000;
 }
 
-/** Số tiền điền sẵn của hộp thu chi: Thanh toán = số còn nợ, Hoàn tiền = số đang thừa; Đặt cọc và Công nợ để trống. */
-export function defaultPaymentAmount(kind: FolioPaymentKind, balance: number): number | null {
-  return kind === FOLIO_PAYMENT_KIND.Payment || kind === FOLIO_PAYMENT_KIND.Refund ? zeroBalanceAmount(kind, balance) : null;
+/** Số tiền điền sẵn của hộp thu chi: Thanh toán = số còn nợ, Hoàn tiền = trần hoàn của máy chủ (`refundableMax`, A-232); Đặt cọc và Công nợ để trống. */
+export function defaultPaymentAmount(kind: FolioPaymentKind, balance: number, refundableMax: number): number | null {
+  return kind === FOLIO_PAYMENT_KIND.Payment || kind === FOLIO_PAYMENT_KIND.Refund ? zeroBalanceAmount(kind, balance, refundableMax) : null;
 }
 
 /** Phương thức chọn sẵn: dùng gần nhất trong phiên (còn trong danh sách), không có thì phương thức DUY NHẤT; còn lại để trống. */

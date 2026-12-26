@@ -74,7 +74,7 @@ public partial class FolioService
             dto.Bills = allBills.Where(x => x.FolioReservationRoomId == room.Id).Select(x => new FolioBillDTO
             {
                 FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, RevenueTotal = x.RevenueTotal,
-                PaymentTotal = x.PaymentTotal, Balance = x.Balance, Count = x.Count, HasDeposit = x.HasDeposit,
+                PaymentTotal = x.PaymentTotal, Balance = x.Balance, RefundableMax = x.RefundableMax, Count = x.Count, HasDeposit = x.HasDeposit,
             }).ToList();
             dto.Issues = issues.Select(x => new FolioGateIssueDTO
             {

@@ -18,7 +18,7 @@ import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
 import { IntentSend } from '../folio.intent';
 import {
-  WriteTarget, balanceWords, billBalance, buildPaymentPayload, defaultMethodId, defaultPaymentAmount, folioMoney, folioSegments, moneyValueOf, isWholeMoney, methodLabel, numOrNull, paymentCapIssue, paymentVerbKey, readMoney, roomIdOf,
+  WriteTarget, balanceWords, billBalance, billRefundableMax, buildPaymentPayload, defaultMethodId, defaultPaymentAmount, folioMoney, folioSegments, moneyValueOf, isWholeMoney, methodLabel, numOrNull, paymentCapIssue, paymentVerbKey, readMoney, roomIdOf,
   paymentTargetOf, signedAmount, zeroBalanceAmount,
 } from '../folio.util';
 import { lastMethodId, rememberMethod } from '../folio.session';
@@ -109,6 +109,11 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     return billBalance(this.context?.bills ?? [], roomIdOf(this.form?.get('folioReservationRoomId')?.value), numOrNull(this.form?.get('page')?.value));
   }
 
+  /** Trần hoàn tiền của bill đang chọn do MÁY CHỦ trả (A-232 · UI-08-03-3: min(số khách đang thừa, tiền thật đã thu ròng)) — 0 khi bill chưa có giao dịch; giao diện KHÔNG tự tính từ số dư. */
+  get refundableNow(): number {
+    return billRefundableMax(this.context?.bills ?? [], roomIdOf(this.form?.get('folioReservationRoomId')?.value), numOrNull(this.form?.get('page')?.value));
+  }
+
   /** Số dư sau khi ghi (Hoàn tiền cộng, còn lại trừ); chưa nhập số tiền hợp lệ ⇒ null. */
   get balanceAfter(): number | null {
     const read = readMoney(this.form.get('amount')?.value, this.form.get('amount')?.errors);
@@ -180,7 +185,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     const services = this.context?.services ?? [];
     if (method.value === null) method.setValue(defaultMethodId(services, lastMethodId(this.memoryScope, this.kind)) ?? services.find((s) => s.isCash)?.id ?? null, { emitEvent: false });
     const amount = this.form.get('amount')!;
-    if (amount.pristine && amount.value === null) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow), { emitEvent: false });
+    if (amount.pristine && amount.value === null) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow, this.refundableNow), { emitEvent: false });
   }
 
   /** Ô «Trả cho phòng»: dựng lại lựa chọn theo số thiếu mới nhất; người ghi chưa chọn thì đặt mặc định (R-08-03-41). */
@@ -195,7 +200,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
   /** Số dư mới sau một lệnh: kiểm lại ô số tiền; lệnh bị từ chối thì ô CHƯA ai sửa được tính lại. Sau lệnh ĐÃ ghi không điền (R-08-03-20). */
   protected override onContextReloaded(rejected: boolean): void {
     const amount = this.form.get('amount')!;
-    if (rejected && amount.pristine) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow), { emitEvent: false });
+    if (rejected && amount.pristine) amount.setValue(defaultPaymentAmount(this.kind, this.balanceNow, this.refundableNow), { emitEvent: false });
     amount.updateValueAndValidity({ emitEvent: false });
     this.syncPayFor();
   }
@@ -203,7 +208,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
   /** Nút «Tính số dư về 0»: điền số tiền đưa bill về 0; không có số hợp lệ cho loại này hoặc số dư mới chưa về ⇒ không điền. */
   zeroBalance(): void {
     if (this.reloading) return;
-    const amount = zeroBalanceAmount(this.kind, this.balanceNow);
+    const amount = zeroBalanceAmount(this.kind, this.balanceNow, this.refundableNow);
     if (amount === null) return;
     this.form.get('amount')!.setValue(amount);
     this.form.get('amount')!.markAsDirty();
@@ -211,7 +216,10 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
   }
 
   /** Nút «Tính số dư về 0» khả dụng khi bill có số dư đúng chiều của loại giao dịch. */
-  get zeroAvailable(): boolean { return !this.reloading && zeroBalanceAmount(this.kind, this.balanceNow) !== null; }
+  get zeroAvailable(): boolean { return !this.reloading && zeroBalanceAmount(this.kind, this.balanceNow, this.refundableNow) !== null; }
+
+  /** Gợi ý của nút «Tính số dư về 0»: Hoàn tiền điền TRẦN HOÀN (có thể nhỏ hơn số thừa vì phần thừa không phải tiền thật), các loại khác điền số đưa bill về 0. */
+  get zeroTipKey(): string { return this.kind === FOLIO_PAYMENT_KIND.Refund ? 'folio.post.payment.zeroTipRefund' : 'folio.post.payment.zeroTip'; }
 
   /** Ô số tiền: bắt buộc, số nguyên đồng dương ≤ 13 chữ số, không vượt trần hoàn tiền / công nợ của bill (câu nêu số dư — lõi hiện dưới ô). */
   private amountRule(control: AbstractControl): { [key: string]: unknown } | null {
@@ -219,8 +227,8 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     if (value === null) return { required: true };
     if (!isWholeMoney(value) || value <= 0) return { amount: { messageKey: 'folio.err.amount' } };
     const balance = this.balanceNow;
-    const issue = paymentCapIssue(this.kind, balance, value);
-    return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: this.money(balance) } } };
+    const issue = paymentCapIssue(this.kind, balance, value, this.refundableNow);
+    return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: this.money(balance), surplus: this.money(Math.max(-balance, 0)), max: this.money(this.refundableNow) } } };
   }
 
   override saveApi = (_isEdit: boolean): any => {

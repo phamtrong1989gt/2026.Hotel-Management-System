@@ -236,7 +236,11 @@ public partial class FolioService : IFolioService
 
     /// <summary>Số dư của một bill (tổng <c>Total</c> có dấu cùng Folio và trang; trang 100 tự bằng 0) — R-08-01-7.</summary>
     private static decimal BillBalance(IReadOnlyList<FolioBillTotal> bills, int? folioRoomId, int page)
-        => page == FolioRules.CancelledPage ? 0 : bills.Where(x => x.FolioReservationRoomId == folioRoomId && x.Page == page).Sum(x => x.Total);
+        => BillMoney(bills, folioRoomId, page).Balance;
+
+    /// <summary>Tiền của một bill (A-232): cùng định nghĩa <see cref="FolioRules.MoneyOf"/> với mọi chỗ khác; bill chưa có giao dịch và trang 100 (cặp huỷ tự triệt tiêu) ⇒ <see cref="FolioMoney.Zero"/>.</summary>
+    private static FolioMoney BillMoney(IReadOnlyList<FolioBillTotal> bills, int? folioRoomId, int page)
+        => page == FolioRules.CancelledPage ? FolioMoney.Zero : bills.Where(x => x.FolioReservationRoomId == folioRoomId && x.Page == page).Aggregate(FolioMoney.Zero, (sum, bill) => sum + bill.Money);
 
     /// <summary>Folio ĐÓNG SỔ (R-08-01-38): Folio của phòng-đơn khi phòng-đơn thuộc nhóm Cuối; sổ quỹ chung khi đơn thoả DC-16 (mọi phòng-đơn nhóm Cuối, tổng đơn và mọi bill bằng 0).</summary>
     private static bool IsFolioClosed(FolioContext ctx, int? folioRoomId, IReadOnlyList<FolioBillTotal> bills)

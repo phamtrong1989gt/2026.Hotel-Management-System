@@ -190,7 +190,7 @@ screens:
       - kind: form
         nodes:
           - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
-          # dev 2026-12-08: folioReservationRoomId + page KHÔNG còn là ô trên màn (dải «Ghi vào» chỉ đọc); số tiền điền sẵn = còn nợ (Thanh toán) / đang thừa (Hoàn tiền); mã tham chiếu + ghi chú gấp lại (mã ra ngoài khi requirePaymentRef). Đích khi tự chuyển ghi: thu / hoàn / công nợ ở lại bill đang xem còn số dư, đặt cọc và bill đã cân về sổ quỹ chung (R-08-03-8), chốt lúc mở hộp.
+          # dev 2026-12-08: folioReservationRoomId + page KHÔNG còn là ô trên màn (dải «Ghi vào» chỉ đọc); số tiền điền sẵn = còn nợ (Thanh toán) / TRẦN HOÀN do máy chủ trả (Hoàn tiền: `FolioBillDTO.refundableMax` = min(số thừa, tiền thật đã thu ròng), A-232; trần 0 ⇒ để trống và nút «Tính số dư về 0» tắt; vượt trần ⇒ lỗi ô số tiền, HAI câu như máy chủ: vượt số khách đang thừa ⇒ «Hoàn tiền vượt số khách đang thừa [X]» (khoá folio.err.refundOverSurplus); không vượt số thừa nhưng vượt trần ⇒ «Hoàn tiền vượt số tiền thật đã thu của bill: chỉ hoàn được tối đa [M]» (folio.err.refundCap) — giao diện KHÔNG tự tính trần từ số dư, UI-08-03-3); mã tham chiếu + ghi chú gấp lại (mã ra ngoài khi requirePaymentRef). Đích khi tự chuyển ghi: thu / hoàn / công nợ ở lại bill đang xem còn số dư, đặt cọc và bill đã cân về sổ quỹ chung (R-08-03-8), chốt lúc mở hộp.
           - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: page, control: number }
           - { field: amount, control: number }
@@ -384,7 +384,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: checkoutTime, control: datetime }   # [2026-12-11] «Giờ ra» của một phòng thuê giờ / phí về muộn (R-08-06-10)
+          - { field: checkoutTime, control: datetime }   # [2026-12-11] «Giờ ra» của một phòng thuê giờ / phí về muộn (R-08-06-10); A-233: cận tương lai theo timeMarks của máy chủ
           - { field: page, control: number }
           - { field: note, control: textarea, rows: 2 }
 

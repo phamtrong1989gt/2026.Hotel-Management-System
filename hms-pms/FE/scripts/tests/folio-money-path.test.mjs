@@ -77,7 +77,7 @@ const WRITE_CASES = [
 
 /** Hộp thu chi thử: nạp ngữ cảnh `ctx` rồi trả hộp cùng bộ đổi ngữ cảnh (lượt nạp sau thấy số dư mới). */
 function paymentBox(data, ctx) {
-  const Payment = probe('payment/folio-payment-form.component.ts', ['load', 'prefill', 'syncPayFor', 'fixedTarget', 'target', 'kind', 'balanceNow', 'afterResetForNext'], { lastMethodId: () => null, ...payFor });
+  const Payment = probe('payment/folio-payment-form.component.ts', ['load', 'prefill', 'syncPayFor', 'fixedTarget', 'target', 'kind', 'balanceNow', 'refundableNow', 'afterResetForNext'], { lastMethodId: () => null, ...payFor });
   const box = Object.assign(new Payment(), {
     data, context: ctx, memoryScope: '1:1', prefilled: false,
     form: fakeForm({ serviceId: null, folioReservationRoomId: null, page: null, amount: null, payFor: null, paymentRef: null, note: null }), payForChoices: [],
@@ -234,7 +234,7 @@ test('M1: nạp lỗi sau khi đổi Folio ⇒ bỏ dòng Folio cũ; mọi hộp
 
 // ── (3) chờ số dư mới sau lệnh ghi ─────────────────────────────────────────
 test('Thu chi: số dư mới chưa về thì «Tính số dư về 0» và Lưu không làm gì; ERR-STATE tính lại ô chưa sửa, sau lệnh ĐÃ ghi giữ trống', () => {
-  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'saveApi', 'onContextReloaded', 'syncPayFor', 'kind', 'balanceNow'], payFor);
+  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'saveApi', 'onContextReloaded', 'syncPayFor', 'kind', 'balanceNow', 'refundableNow'], payFor);
   const make = (reloading) => Object.assign(new Payment(), {
     data: { kind: 0 }, context, reloading, asking: false, canSend: true, partnerBlocked: false, cdr: { markForCheck() {} }, save: () => 'sent',
     form: Object.assign(fakeForm({ folioReservationRoomId: 10, page: 2, amount: null, payFor: null }), { valid: true }), translate: { instant: (k) => k }, payForChoices: [],
@@ -254,6 +254,62 @@ test('Thu chi: số dư mới chưa về thì «Tính số dư về 0» và Lưu
   assert.equal(ready.form.get('amount').value, 5, 'ô người ghi đã sửa được giữ');
   // Khoá khi đang chờ số dư mới, nhưng nạp hỏng thì nhả để bấm được «Thử lại» (lớp phủ của chân hộp che cả thân hộp).
   assert.match(readFileSync(join(DIR, 'payment', 'folio-payment-form.component.html'), 'utf8'), /\[loading\]="loadState === 'loading' \|\| \(reloading && loadState !== 'failed'\)"/);
+});
+
+// ── (3b) hộp Hoàn tiền dùng TRẦN HOÀN của máy chủ (A-232 · UI-08-03-3), không tự tính từ số dư ────────────────
+test('Hoàn tiền: trần, số điền sẵn và «Tính số dư về 0» lấy `refundableMax` của bill do máy chủ trả — bill thừa 150.000 nhưng tiền thật chỉ 40.000 ⇒ điền 40.000, quá 40.000 là lỗi; trần 0 ⇒ nút tắt', () => {
+  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'zeroTipKey', 'prefill', 'amountRule', 'onContextReloaded', 'syncPayFor', 'kind', 'balanceNow', 'refundableNow'], { lastMethodId: () => null, ...payFor });
+  const ctx = (refundableMax) => ({ ...context, bills: [{ folioReservationRoomId: 10, page: 2, balance: -150000, refundableMax }] });
+  const make = (refundableMax, amount = null) => Object.assign(new Payment(), {
+    data: { kind: 2 }, context: ctx(refundableMax), reloading: false, memoryScope: 's', money: (v) => String(v), cdr: { markForCheck() {} }, translate: { instant: (k) => k }, payForChoices: [],
+    form: fakeForm({ folioReservationRoomId: 10, page: 2, amount, payFor: null, serviceId: 4 }),
+  });
+  const amountOf = (box) => box.form.get('amount').value;
+  const money = make(40000);
+  assert.deepEqual([money.balanceNow, money.refundableNow, money.zeroAvailable], [-150000, 40000, true]);
+  money.zeroBalance();
+  assert.equal(money.form.get('amount').value, 40000, 'nút điền TRẦN HOÀN, không điền số thừa 150.000');
+  assert.equal(money.amountRule({ value: 40000 }), null);
+  const over = money.amountRule({ value: 40001 });
+  assert.equal(over.cap.messageKey, 'folio.err.refundCap');
+  assert.equal(over.cap.params.max, '40000', 'câu báo nêu số hoàn tối đa');
+  assert.equal(make(150000).amountRule({ value: 150000 }), null);
+  // Hai câu khác nhau: vượt SỐ THỪA (150.000) ⇒ câu «đang thừa» khớp máy chủ; không vượt số thừa mà vượt tiền thật ⇒ câu «tiền thật».
+  const surplus = money.amountRule({ value: 150001 });
+  assert.deepEqual([surplus.cap.messageKey, surplus.cap.params.surplus], ['folio.err.refundOverSurplus', '150000']);
+  assert.equal(money.amountRule({ value: 150000 }).cap.messageKey, 'folio.err.refundCap');
+  // Điền sẵn khi mở (prefill) và sau lệnh bị từ chối (onContextReloaded) lấy TRẦN HOÀN của máy chủ; trần 0 ⇒ để trống; sau lệnh ĐÃ ghi không điền (R-08-03-20).
+  const opened = make(40000);
+  opened.prefill();
+  assert.equal(amountOf(opened), 40000, 'prefill điền trần hoàn, không điền số thừa 150.000');
+  const openedBlocked = make(0);
+  openedBlocked.prefill();
+  assert.equal(amountOf(openedBlocked), null, 'trần 0 ⇒ để trống');
+  const rejected = make(40000);
+  rejected.onContextReloaded(true);
+  assert.equal(amountOf(rejected), 40000, 'lệnh bị từ chối ⇒ tính lại ô chưa sửa theo trần hoàn mới');
+  const posted = make(40000);
+  posted.onContextReloaded(false);
+  assert.equal(amountOf(posted), null, 'sau lệnh đã ghi không điền lại');
+  const typed = make(40000, 5);
+  typed.form.get('amount').markAsDirty();
+  typed.onContextReloaded(true);
+  assert.equal(amountOf(typed), 5, 'ô người ghi đã sửa được giữ');
+  // Chữ gợi ý của nút «Tính số dư về 0»: Hoàn tiền dùng khoá riêng (điền trần hoàn), các loại khác khoá cũ; khoá có thật ở vi + en và khác nhau; html gắn đúng getter.
+  assert.equal(make(40000).zeroTipKey, 'folio.post.payment.zeroTipRefund');
+  assert.equal(Object.assign(make(40000), { data: { kind: 0 } }).zeroTipKey, 'folio.post.payment.zeroTip');
+  for (const lang of ['vi', 'en']) {
+    const tips = JSON.parse(readFileSync(join(DIR, 'i18n', lang + '.json'), 'utf8')).folio.post.payment;
+    assert.ok(tips.zeroTipRefund && tips.zeroTip && tips.zeroTipRefund !== tips.zeroTip, lang);
+    assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', lang + '.json'), 'utf8')).folio.err.refundOverSurplus.includes('{{surplus}}'), lang);
+  }
+  assert.match(readFileSync(join(DIR, 'payment', 'folio-payment-form.component.html'), 'utf8'), /\[matTooltip\]="zeroTipKey \| translate"/);
+  const blocked = make(0);
+  assert.deepEqual([blocked.refundableNow, blocked.zeroAvailable], [0, false], 'thừa do công nợ / giảm giá, không có tiền thật ⇒ nút tắt');
+  blocked.zeroBalance();
+  assert.equal(blocked.form.get('amount').value, null);
+  assert.equal(blocked.amountRule({ value: 1 }).cap.messageKey, 'folio.err.refundCap');
+  assert.equal(Object.assign(make(40000), { context: { ...context, bills: [] } }).refundableNow, 0, 'bill chưa có giao dịch ⇒ trần 0');
 });
 
 test('Khung hộp ghi: cờ `reloading` bật tới khi ngữ cảnh mới về; hộp thu chi nạp lại hỏng thì hiện lỗi + «Thử lại»', () => {

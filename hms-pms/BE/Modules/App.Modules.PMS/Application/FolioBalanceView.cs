@@ -73,7 +73,9 @@ public sealed class FolioBalanceView : IFolioBalanceView
 
         var folios = new List<FolioFolioBalance> { new(null, counted.Where(x => x.FolioReservationRoomId == null).Sum(x => x.Total), FolioRules.IsOrderCompleted(statuses, bills)) };
         folios.AddRange(rooms.OrderBy(x => x.Id).Select(room => new FolioFolioBalance(room.Id, counted.Where(x => x.FolioReservationRoomId == room.Id).Sum(x => x.Total), !FolioRules.IsOpenGroup(room.Status))));
-        var receivables = rows.Where(x => x.Nature == 1 && x.PaymentKind == 3).ToList();
+        // Công nợ đối tác treo (A-232): MỘT định nghĩa <see cref="FolioRules.MoneyOf"/> trên giao dịch hiệu lực (không trang 100); «từng có công nợ» = có dòng loại 3 ở BẤT KỲ trang nào (kể cả đã đảo / huỷ).
+        var receivableOutstanding = 0m - FolioRules.MoneyOf(rows.Where(x => x.Page != FolioRules.CancelledPage).Select(x => (x.Nature, x.PaymentKind, x.Total))).Receivable;
+        var everHadReceivable = rows.Any(x => x.Nature == 1 && x.PaymentKind == 3);
         // Reservation decisions #113: khối tiền TỪNG phòng-đơn từ CÙNG lần đọc trên (không thêm truy vấn) — công thức chung SumMoney của danh sách đơn (#94.6: không trang 100); không áp asOfDate.
         // #145 · #147: ba số của phòng-đơn = các giao dịch ĐÍNH phòng đó (UseReservationRoomId), dù Folio nào chịu ghi. Khoản không đính phòng (kể cả khoản thu ở sổ quỹ chung) không tính cho phòng nào ⇒ phòng còn thiếu.
         var ownRooms = rooms.Select(x => x.Id).ToHashSet();
@@ -81,7 +83,7 @@ public sealed class FolioBalanceView : IFolioBalanceView
             .GroupBy(x => x.UseReservationRoomId!.Value)
             .ToDictionary(g => g.Key, g => SumMoney(g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList()));
         return new FolioOrderBalance(reservationId, counted.Sum(x => x.Total), folios, FolioRules.IsOrderCompleted(statuses, bills),
-            receivables.Where(x => x.Page != FolioRules.CancelledPage).Sum(x => x.Total), receivables.Count > 0) { RoomMoney = roomMoney };
+            receivableOutstanding, everHadReceivable) { RoomMoney = roomMoney };
     }
 
     /// <inheritdoc />
@@ -99,8 +101,11 @@ public sealed class FolioBalanceView : IFolioBalanceView
             x => new BillRow(x.ReservationId, x.FolioReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.Total), ct);
         var bills = rows.GroupBy(x => (x.ReservationId, x.FolioReservationRoomId, x.Page))
             .OrderBy(g => g.Key.ReservationId).ThenBy(g => g.Key.FolioReservationRoomId ?? int.MinValue).ThenBy(g => g.Key.Page)
-            .Select(g => new FolioBillBalance(g.Key.ReservationId, g.Key.FolioReservationRoomId, g.Key.Page, g.Where(x => x.Nature == 0).Sum(x => x.Total), -g.Where(x => x.Nature == 1).Sum(x => x.Total),
-                g.Sum(x => x.Total), g.Count(), g.Any(x => x.Nature == 1 && x.PaymentKind == 1)))
+            .Select(g =>
+            {
+                var money = FolioRules.MoneyOf(g.Select(x => (x.Nature, x.PaymentKind, x.Total)));   // MỘT định nghĩa tiền của bill (A-232); PaymentTotal = Paid (gồm công nợ, như trước)
+                return new FolioBillBalance(g.Key.ReservationId, g.Key.FolioReservationRoomId, g.Key.Page, money.Service, money.Paid, money.Balance, g.Count(), g.Any(x => x.Nature == 1 && x.PaymentKind == 1)) { RefundableMax = money.RefundableMax };
+            })
             .ToList();
         var filtered = query.BalanceSign?.Trim().ToLowerInvariant() switch
         {
@@ -217,9 +222,9 @@ public sealed class FolioBalanceView : IFolioBalanceView
     /// </summary>
     private static FolioListMoney SumMoney(IReadOnlyCollection<MoneyLine> lines)
     {
-        var charges = lines.Where(x => x.Nature == 0).ToList();
-        var paid = lines.Where(x => x.Nature == 1).ToList();
-        return new FolioListMoney(charges.Sum(x => x.Total), charges.Where(x => x.BindingCode is RoomDay or RoomHour or EalIn or EalOut).Sum(x => x.Total),
-            paid.Sum(x => x.Total), paid.Where(x => x.PaymentKind == 1).Sum(x => x.Total), paid.Where(x => x.PaymentKind == 3).Sum(x => x.Total));
+        // MỘT định nghĩa tiền (A-232, <see cref="FolioRules.MoneyOf"/>): Charges = Tiền DV; Paid = −(tiền thật đã thu ròng + công nợ) giữ dấu sổ như trước; Deposit = −đặt cọc; Receivable = −công nợ (giữ dấu sổ: thu âm).
+        var money = FolioRules.MoneyOf(lines.Select(x => (x.Nature, x.PaymentKind, x.Total)));
+        var roomPosted = lines.Where(x => x.Nature == 0 && x.BindingCode is RoomDay or RoomHour or EalIn or EalOut).Sum(x => x.Total);
+        return new FolioListMoney(money.Service, roomPosted, 0m - money.Paid, 0m - money.Deposit, 0m - money.Receivable);
     }
 }

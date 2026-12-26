@@ -45,7 +45,9 @@ export class FolioPayBoxComponent extends FolioWriteBoxBase<FolioPayBoxData> imp
   get title(): string { return this.translate.instant(`folio.post.payment.title.${this.payCase.kind}`); }
   get icon(): string { return ICONS[this.payCase.kind]; }
   /** Số «điền lại» của số dư hiện tại (Đặt cọc: không điền). */
-  get prefill(): number | null { return this.payCase.kind === 1 ? null : zeroBalanceAmount(this.payCase.kind, this.balance); }
+  get prefill(): number | null { return this.payCase.kind === 1 ? null : zeroBalanceAmount(this.payCase.kind, this.balance, this.fakeRefundableMax); }
+  /** DỮ LIỆU GIẢ của bản mẫu: trần hoàn = số khách đang thừa của bill mẫu (hộp thật nhận `refundableMax` từ máy chủ, A-232). */
+  private get fakeRefundableMax(): number { return Math.max(-this.balance, 0); }
   private get typedAmount(): number { return Number(this.form.get('amount')!.value) || 0; }
   get after(): number | null { return this.form.get('amount')!.valid ? this.balance + signedAmount(this.payCase.kind, this.typedAmount) : null; }
   /** Nút «Tính số dư về 0»: chỉ khi có số điền được và người ghi đang để số khác. */
@@ -56,7 +58,7 @@ export class FolioPayBoxComponent extends FolioWriteBoxBase<FolioPayBoxData> imp
   private boot(base: PayCase): void {
     const kind = this.data.kind ?? base.kind;
     this.balance = this.data.balance ?? base.balance;
-    const amount = kind === 0 || kind === 2 ? zeroBalanceAmount(kind, this.balance) : null;
+    const amount = kind === 0 || kind === 2 ? zeroBalanceAmount(kind, this.balance, this.fakeRefundableMax) : null;
     this.payCase = { ...base, balance: this.balance, amount, ctx: this.data.ctx ?? base.ctx };
     this.blocked = base.partnerDefault ? this.translate.instant('folio.post.payment.partnerDefault') : null;
     this.moreOpen = false;
@@ -80,8 +82,8 @@ export class FolioPayBoxComponent extends FolioWriteBoxBase<FolioPayBoxData> imp
     if (value === null || value === undefined || value === '') return { required: true };
     const amount = Number(value);
     if (!Number.isInteger(amount) || amount <= 0) return { amount: { messageKey: 'folio.err.amount' } };
-    const issue = paymentCapIssue(this.payCase.kind, this.balance, amount);
-    return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: folioMoney(this.balance) } } };
+    const issue = paymentCapIssue(this.payCase.kind, this.balance, amount, this.fakeRefundableMax);
+    return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: folioMoney(this.balance), surplus: folioMoney(Math.max(-this.balance, 0)), max: folioMoney(this.fakeRefundableMax) } } };
   }
 
   refill(): void { this.form.get('amount')!.setValue(this.prefill); this.form.get('amount')!.markAsDirty(); }

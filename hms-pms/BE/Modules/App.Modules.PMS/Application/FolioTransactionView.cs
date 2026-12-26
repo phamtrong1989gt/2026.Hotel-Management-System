@@ -89,7 +89,8 @@ public sealed class FolioTransactionView : IFolioTransactionView
         var rows = await _transactions.SearchAsync(x => x.ReservationId == reservationId && (x.Nature == 1 || (x.Nature == 0 && x.BindingCode != null && FolioRules.RoomBindings.Contains(x.BindingCode))), null,
             x => new MoneyRow(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.BindingCode, x.ServiceName, x.PaymentRef, x.Total, x.DateSystem, x.CreatedDate, x.CreatedUser, x.Note, x.ReferentType), ct);
         var payments = rows.Where(x => x.Nature == 1).ToList();
-        return new FolioMoneyTotals(reservationId, -payments.Sum(x => x.Total), rows.Where(x => x.Nature == 0).Sum(x => x.Total), KindTotals(payments));
+        var money = FolioRules.MoneyOf(payments.Select(x => (x.Nature, x.PaymentKind, x.Total)));   // MỘT định nghĩa tiền (A-232): PaidNet = Paid (gồm công nợ, như trước)
+        return new FolioMoneyTotals(reservationId, money.Paid, rows.Where(x => x.Nature == 0).Sum(x => x.Total), KindTotals(payments));
     }
 
     /// <summary>Tổng HIỆU LỰC (không trang 100, không dòng đảo dấu) theo loại 0..3 — luôn đủ bốn phần tử.</summary>

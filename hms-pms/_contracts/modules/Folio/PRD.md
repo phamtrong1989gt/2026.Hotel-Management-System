@@ -60,3 +60,11 @@ Mở rộng CÙNG module Folio (cùng spec, cùng dịch vụ `FolioService`, c�
 
 Quyền mới: `PostRoomCharge` · `Adjust` (script `2026-12-01_sso-116_folio-dot-3.sql`; `Adjust` nhạy cảm, `default: deny`). M7 dùng `PostService` có sẵn. Nợ UI (ui-design.md, 5 điểm) và lỗi M5 BR-M08-047: lượt FE.
 KHÔNG làm (chưa có module chủ): GATE-09 phần hoá đơn MOD-09 (#34), EV-05 ngoài điểm nối kho K59, EV-26 (chờ A-55), GATE-05 / 06 phía Đóng ngày (#24).
+
+## 8. Tiền của bill — MỘT hàm, MỘT cửa kiểm hoàn (vibe 2026-12-26, A-232, decisions #95)
+
+Gốc kiến trúc «tiền của bill» (review K1-2 / K3-2), chỉ đổi BE + hộp Hoàn tiền, KHÔNG đổi bảng / quyền / bố cục:
+- **MỘT hàm tính tiền** `FolioRules.MoneyOf` (`FolioRules.Money.cs`) cho mọi tập dòng giao dịch: Tiền DV · tiền thật đã thu ròng (Thanh toán + Đặt cọc − Hoàn tiền, KHÔNG công nợ) · công nợ đối tác · số dư · trần hoàn = số nhỏ hơn giữa số thừa và tiền thật. `SumByBillAsync` đọc thêm `Nature` / `PaymentKind` để mỗi bill kèm số đó dưới cùng khoá; test kiến trúc `FolioMoneyDefinitionRulesTests` cấm nơi khác trong Folio tự lọc `PaymentKind` để cộng tiền.
+- **MỘT cửa kiểm** `EnsureRefundAllowed` (F-08-03 R-08-03-13, R-08-03-28; F-08-08 R-08-08-16) cho ba đường tạo dòng Hoàn tiền: lệnh Hoàn tiền (theo bill), Thanh toán các bill còn số dư (theo bill, từ chối cả lệnh), dòng cân Điều chỉnh sau Check-out (theo CẢ ĐƠN: phần hoàn cần để bill bị chạm về 0 so với tiền thật của đơn, không min với số thừa của đơn; kiểm cả xem trước). Mã `REFUND_CAP`; câu nguyên văn ở `api.yaml`. Gợi ý «hoàn ở bill khác» chỉ trỏ bill còn trần > 0; câu công nợ chỉ nối khi tiền DV không âm.
+- `FolioBillDTO.RefundableMax` (GetPostContext · SearchBills · CheckoutCondition); hộp Hoàn tiền (M10) báo vượt trần và điền «Tính số dư về 0» theo số đó (UI-08-03-3).
+- Số «Tiền thanh toán» trên màn Folio và danh sách đơn GIỮ NGUYÊN (vẫn gồm công nợ); bản in phiếu vẫn tách công nợ.

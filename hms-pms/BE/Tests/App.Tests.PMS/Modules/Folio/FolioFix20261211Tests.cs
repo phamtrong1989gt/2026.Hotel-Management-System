@@ -74,6 +74,23 @@ public sealed class FolioFix20261211Tests : IDisposable
         _rig.Transactions().Should().Be(1);
     }
 
+    /// <summary>A-233 (R-08-06-10): bản xem trước trả mốc giờ máy chủ cho cận ô «Giờ ra»; giờ ra mặc định giữ «ngày hệ thống + giờ hiện tại» khi đồng hồ đã qua ngày hệ thống.</summary>
+    [Fact]
+    public async Task XemTruocTienGio_DongHoQuaNgayHeThong_KemMocGio_GioRaGhepCu()
+    {
+        SetNow(FolioRig.Today.AddDays(1).AddHours(3));
+        _rig.SeedBound(FolioRules.BindingRoomHour);
+        _rig.SeedStay(_rig.Reservation, rental: 1, actualIn: FolioRig.Today.AddMinutes(10));
+        var request = _rig.Request(hourPrices: new FakeHourPriceLookup());
+
+        var preview = await request.Service.RoomChargePreview(new FolioRoomChargePreviewQuery { BindingCode = "ROOM_HOUR", ReservationId = _rig.Reservation });
+
+        preview.Status.Should().BeTrue(preview.Message);
+        preview.Data.DefaultCheckoutTime.Should().Be(FolioRig.Today.AddHours(3));
+        preview.Data.TimeMarks!.ActualMax.Should().Be(FolioRig.Today.AddHours(23).AddMinutes(59));
+        preview.Data.TimeMarks.ServerNow.Should().Be(FolioRig.Today.AddDays(1).AddHours(3));
+    }
+
     [Fact]
     public async Task Loi1_NhieuPhongThieuGioRa_KhongGoiYGio_PhuThuVeMuonMotPhong_CoGio()
     {

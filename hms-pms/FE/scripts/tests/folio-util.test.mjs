@@ -188,14 +188,18 @@ test('Tổng huỷ · ô tiền mặt thật CHỈ cho dòng tiền mặt thuộ
 
 // ── (6) số dư ──────────────────────────────────────────────────────────────
 const bills = [
-  { folioReservationRoomId: null, folioName: 'MAIN', page: 1, revenueTotal: 0, paymentTotal: 0, balance: -300, count: 1, hasInfo: false },
-  { folioReservationRoomId: 101, folioName: '101', page: 1, revenueTotal: 0, paymentTotal: 0, balance: 1250000, count: 2, hasInfo: false },
+  { folioReservationRoomId: null, folioName: 'MAIN', page: 1, revenueTotal: 0, paymentTotal: 0, balance: -300, refundableMax: 120, count: 1, hasInfo: false },
+  { folioReservationRoomId: 101, folioName: '101', page: 1, revenueTotal: 0, paymentTotal: 0, balance: 1250000, refundableMax: 0, count: 2, hasInfo: false },
 ];
 
 test('Số dư bill: MAIN = null; bill chưa có giao dịch = 0', () => {
   assert.equal(u.billBalance(bills, 101, 1), 1250000);
   assert.equal(u.billBalance(bills, null, 1), -300);
   assert.equal(u.billBalance(bills, 101, 2), 0);
+  // Trần hoàn do MÁY CHỦ trả (A-232): lấy đúng số của bill, KHÔNG suy từ số dư (MAIN thừa 300 nhưng trần chỉ 120); bill chưa có giao dịch ⇒ 0.
+  assert.equal(u.billRefundableMax(bills, null, 1), 120);
+  assert.equal(u.billRefundableMax(bills, 101, 1), 0);
+  assert.equal(u.billRefundableMax(bills, 101, 2), 0);
   assert.equal(u.roomIdOf(0), null);
   assert.equal(u.roomIdOf(101), 101);
   assert.equal(u.roomIdOf(null), null);
@@ -203,26 +207,36 @@ test('Số dư bill: MAIN = null; bill chưa có giao dịch = 0', () => {
   assert.equal(u.folioRoomIdOf(101), 101);
 });
 
-test('Trần theo bill: hoàn tiền không vượt số thừa; công nợ không vượt số nợ; thanh toán · đặt cọc không trần (R-08-03-13, 16)', () => {
+test('Trần theo bill: hoàn tiền không vượt số thừa (câu 1) và không vượt trần tiền thật của máy chủ (câu 2); công nợ không vượt số nợ; thanh toán · đặt cọc không trần (R-08-03-13, 16)', () => {
   const K = m.FOLIO_PAYMENT_KIND;
   assert.equal(u.signedAmount(K.Refund, 100), 100);
   assert.equal(u.signedAmount(K.Payment, 100), -100);
-  assert.equal(u.paymentCapIssue(K.Refund, -150, 150), null);
-  assert.equal(u.paymentCapIssue(K.Refund, -150, 151), 'refundCap');
-  assert.equal(u.paymentCapIssue(K.Refund, 0, 1), 'refundCap');
-  assert.equal(u.paymentCapIssue(K.Receivable, 500, 500), null);
-  assert.equal(u.paymentCapIssue(K.Receivable, 500, 501), 'receivableCap');
-  assert.equal(u.paymentCapIssue(K.Payment, 0, 999999), null);
-  assert.equal(u.paymentCapIssue(K.Deposit, -10, 5), null);
+  // Hoàn tiền (A-232): vượt SỐ THỪA ⇒ câu «đang thừa» (khớp câu máy chủ); không vượt số thừa nhưng vượt `refundableMax` (tiền thật đã thu) ⇒ câu «tiền thật».
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 150, 150), null);
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 151, 150), 'refundOverSurplus');
+  assert.equal(u.paymentCapIssue(K.Refund, 0, 1, 0), 'refundOverSurplus', 'bill không thừa: vượt số thừa 0');
+  assert.equal(u.paymentCapIssue(K.Refund, 500, 1, 0), 'refundOverSurplus', 'bill còn nợ: không có số thừa');
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 150, 40), 'refundCap', 'thừa 150 nhưng tiền thật chỉ 40, hoàn 150 vượt tiền thật');
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 40, 40), null, 'hoàn đúng bằng tiền thật ⇒ được');
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 41, 40), 'refundCap', 'số thừa 150 KHÔNG còn là trần (công nợ / giảm giá không phải tiền thật)');
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 1, 0), 'refundCap', 'bill thừa do công nợ / giảm giá mà trần 0 ⇒ chặn mọi số');
+  assert.equal(u.paymentCapIssue(K.Refund, -150, 151, 40), 'refundOverSurplus', 'vượt cả hai ⇒ báo câu số thừa (như máy chủ)');
+  assert.equal(u.paymentCapIssue(K.Receivable, 500, 500, 0), null);
+  assert.equal(u.paymentCapIssue(K.Receivable, 500, 501, 0), 'receivableCap');
+  assert.equal(u.paymentCapIssue(K.Payment, 0, 999999, 0), null);
+  assert.equal(u.paymentCapIssue(K.Deposit, -10, 5, 0), null);
 });
 
 test('«Tính số dư về 0»: thanh toán / công nợ lấy số dư dương, hoàn tiền lấy số thừa; sai chiều ⇒ không điền', () => {
   const K = m.FOLIO_PAYMENT_KIND;
-  assert.equal(u.zeroBalanceAmount(K.Payment, 1250000), 1250000);
-  assert.equal(u.zeroBalanceAmount(K.Payment, -5), null);
-  assert.equal(u.zeroBalanceAmount(K.Refund, -150), 150);
-  assert.equal(u.zeroBalanceAmount(K.Refund, 150), null);
-  assert.equal(u.zeroBalanceAmount(K.Receivable, 0), null);
+  assert.equal(u.zeroBalanceAmount(K.Payment, 1250000, 0), 1250000);
+  assert.equal(u.zeroBalanceAmount(K.Payment, -5, 0), null);
+  assert.equal(u.zeroBalanceAmount(K.Refund, -150, 150), 150);
+  assert.equal(u.zeroBalanceAmount(K.Refund, -150, 40), 40, 'Hoàn tiền điền TRẦN HOÀN của máy chủ, không điền số thừa');
+  assert.equal(u.zeroBalanceAmount(K.Refund, -150, 0), null, 'trần 0 ⇒ nút tắt dù bill đang thừa');
+  assert.equal(u.zeroBalanceAmount(K.Refund, 150, 0), null);
+  assert.equal(u.zeroBalanceAmount(K.Payment, 1250000, 7), 1250000, 'trần hoàn không ảnh hưởng Thanh toán');
+  assert.equal(u.zeroBalanceAmount(K.Receivable, 0, 0), null);
 });
 
 test('Đền bù ≤ số khách còn nợ; giảm giá vượt nợ chỉ cảnh báo; Phần trăm chỉ cho dịch vụ IsNET', () => {
@@ -576,10 +590,11 @@ test('Lưới món: số lượng 0, nút − / + kẹp 0…trần và giữ ≤
 
 test('Thu chi điền sẵn: Thanh toán = số còn nợ, Hoàn tiền = số đang thừa, Đặt cọc / Công nợ để trống; phương thức gần nhất hoặc duy nhất', () => {
   const kind = m.FOLIO_PAYMENT_KIND;
-  assert.equal(u.defaultPaymentAmount(kind.Payment, 500000), 500000);
-  assert.equal(u.defaultPaymentAmount(kind.Refund, -200000), 200000);
-  for (const [k, v] of Object.entries(kind)) if (k !== 'Payment' && k !== 'Refund') assert.equal(u.defaultPaymentAmount(v, 500000), null, k);
-  assert.ok(!u.defaultPaymentAmount(kind.Payment, -1));
+  assert.equal(u.defaultPaymentAmount(kind.Payment, 500000, 0), 500000);
+  assert.equal(u.defaultPaymentAmount(kind.Refund, -200000, 50000), 50000, 'Hoàn tiền = trần hoàn của máy chủ');
+  assert.equal(u.defaultPaymentAmount(kind.Refund, -200000, 0), null, 'trần 0 ⇒ để trống');
+  for (const [k, v] of Object.entries(kind)) if (k !== 'Payment' && k !== 'Refund') assert.equal(u.defaultPaymentAmount(v, 500000, 0), null, k);
+  assert.ok(!u.defaultPaymentAmount(kind.Payment, -1, 0));
   assert.equal(u.defaultMethodId([{ id: 1 }, { id: 2 }], 2), 2);
   assert.equal(u.defaultMethodId([{ id: 1 }, { id: 2 }], 9), null);
   assert.equal(u.defaultMethodId([{ id: 7 }], null), 7);

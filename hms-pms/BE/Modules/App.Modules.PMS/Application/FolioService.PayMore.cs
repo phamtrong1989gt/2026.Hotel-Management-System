@@ -132,6 +132,13 @@ public partial class FolioService
                 return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgBillChanged(bill.FolioReservationRoomId, bill.Page, bill.Balance, actual));
         }
 
+        // ── Trần hoàn theo BILL (A-232, R-08-03-28): bill dư âm mà tiền thật đã thu ròng nhỏ hơn số thừa ⇒ từ chối CẢ lệnh, TRƯỚC khi ghi dòng nào; MỘT cửa kiểm với lệnh Hoàn tiền ──
+        foreach (var bill in expected.Where(x => x.Balance < 0))
+        {
+            if (EnsureRefundAllowed(BillMoney(bills, bill.FolioReservationRoomId, bill.Page), 0m - bill.Balance, wholeOrder: false, messagePrefix: FolioRules.MsgBillPrefix(bill.FolioReservationRoomId, bill.Page)) is { } refundBlocked)
+                return StopWith(refundBlocked);
+        }
+
         // «Trả cho phòng» của bill chính (R-08-03-41): còn lại mỗi phòng sau khi trừ các bill Folio phòng thu / hoàn ngay trong lệnh này.
         var due = await RoomDuesAsync(ctx.Reservation.Id, ct);
         foreach (var bill in expected)

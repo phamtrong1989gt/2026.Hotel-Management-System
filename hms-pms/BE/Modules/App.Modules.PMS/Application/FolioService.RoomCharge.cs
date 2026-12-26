@@ -81,6 +81,7 @@ public partial class FolioService
             var hotel = await CurrentHotelRowAsync(ct);
             var facts = await LoadRoomChargeFactsAsync(code, candidates.Select(x => x.Id).ToList(), date, ct);
             var now = AppClock.Now;
+            result.TimeMarks = ReservationActualTimeRules.Marks(now, date);   // A-233, R-08-06-10: cận ô «Giờ ra» của hộp — giao diện không đọc đồng hồ máy trạm
             // Đúng MỘT phòng-đơn thiếu giờ ra ⇒ hộp hiện ô «Giờ ra», mặc định cùng mốc với hộp Check-out, không trước giờ vào (R-08-06-10).
             if (code is FolioRules.BindingRoomHour or FolioRules.BindingLateOut && candidates.Count(x => x.ActualCheckOutTime is null) == 1)
             {

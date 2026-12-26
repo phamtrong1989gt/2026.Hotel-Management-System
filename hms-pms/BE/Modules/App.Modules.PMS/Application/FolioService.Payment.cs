@@ -146,9 +146,12 @@ public partial class FolioService
         var amount = m.Amount;
         var signed = kind == KindRefund ? amount : -amount;
         var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
-        var balance = BillBalance(bills, m.FolioRoomId, page);
-        if (kind == KindRefund && balance + signed > 0)
-            return Stop(FolioRules.CodeRefundCap, $"Hoàn tiền vượt số khách đang thừa {FolioRules.FormatMoney(Math.Max(-balance, 0))}" + RefundElsewhereHint(ctx, bills, balance, maxPage));
+        var billMoney = BillMoney(bills, m.FolioRoomId, page);
+        var balance = billMoney.Balance;
+        // MỘT cửa kiểm trần Hoàn tiền (A-232): vượt số khách đang thừa ⇒ câu cũ + gợi ý (R-08-03-13); không vượt số thừa nhưng vượt tiền thật đã thu ròng của bill ⇒ REFUND_CAP câu mới.
+        if (kind == KindRefund && EnsureRefundAllowed(billMoney, amount, wholeOrder: false,
+                overSurplus: () => $"Hoàn tiền vượt số khách đang thừa {FolioRules.FormatMoney(Math.Max(-balance, 0))}" + RefundElsewhereHint(ctx, bills, balance, maxPage)) is { } refundBlocked)
+            return StopWith(refundBlocked);
         if (kind == KindReceivable && balance + signed < 0)
             return Stop(FolioRules.CodeReceivableCap, $"Công nợ đối tác vượt số khách còn nợ {FolioRules.FormatMoney(Math.Max(balance, 0))}");
         if (m.OnBehalf)
@@ -182,17 +185,18 @@ public partial class FolioService
     }
 
     /// <summary>
-    /// Gợi ý nối sau câu chặn hoàn tiền (R-08-03-13, dev 2026-12-12; chỉ chữ — mã <c>REFUND_CAP</c> và điều kiện chặn không đổi): bill đích KHÔNG thừa (<paramref name="balance"/> ≥ 0)
-    /// nhưng bill khác của cùng đơn đang thừa (số dư âm) VÀ còn ghi được (cùng kiểm <see cref="CheckTarget"/>) ⇒ chỉ bill thừa nhiều nhất. Dùng số <c>SumByBillAsync</c> đã đọc dưới khoá, không thêm truy vấn.
+    /// Gợi ý nối sau câu chặn hoàn tiền (R-08-03-13, dev 2026-12-12; A-232 «Bổ sung (i)»; chỉ chữ — mã <c>REFUND_CAP</c> và điều kiện chặn không đổi): bill đích KHÔNG thừa (<paramref name="balance"/> ≥ 0)
+    /// nhưng bill khác của cùng đơn còn TRẦN HOÀN lớn hơn 0 (<see cref="FolioMoney.RefundableMax"/>) VÀ còn ghi được (cùng kiểm <see cref="CheckTarget"/>) ⇒ chỉ bill có trần lớn nhất, số trong ngoặc là TRẦN của bill đó
+    /// (bill thừa mà trần 0 thì không trỏ: tới đó cũng bị chặn «tối đa 0»). Dùng số <c>SumByBillAsync</c> đã đọc dưới khoá, không thêm truy vấn.
     /// </summary>
-    /// <returns>«. Tiền thừa đang ở [tên bill] ([số tiền]), hãy hoàn ở đó» hoặc chuỗi rỗng.</returns>
+    /// <returns>«. Tiền thừa đang ở [tên bill] ([trần hoàn]), hãy hoàn ở đó» hoặc chuỗi rỗng.</returns>
     private string RefundElsewhereHint(FolioContext ctx, IReadOnlyList<FolioBillTotal> bills, decimal balance, int maxPage)
     {
         if (balance < 0)
             return string.Empty;
-        var surplus = bills.Where(x => x.Total < 0 && CheckTarget(ctx, x.FolioReservationRoomId, x.Page, maxPage) is null)
-            .OrderBy(x => x.Total).ThenBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page).FirstOrDefault();
-        return surplus is null ? string.Empty : ". " + FolioRules.MsgRefundElsewhere(surplus.FolioReservationRoomId, surplus.Page, 0m - surplus.Total);
+        var elsewhere = bills.Where(x => x.Money.RefundableMax > 0 && CheckTarget(ctx, x.FolioReservationRoomId, x.Page, maxPage) is null)
+            .OrderByDescending(x => x.Money.RefundableMax).ThenBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page).FirstOrDefault();
+        return elsewhere is null ? string.Empty : ". " + FolioRules.MsgRefundElsewhere(elsewhere.FolioReservationRoomId, elsewhere.Page, elsewhere.Money.RefundableMax);
     }
 
     /// <summary>Loại dịch vụ ghi được giao dịch loại <paramref name="kind"/> (R-08-03-4): đang Sử dụng, <c>Nature</c> Payment, <c>PaymentKind</c> (trống = Payment) bằng loại. Dùng chung cho K15 và danh sách «Phương thức cọc» của form Tạo đơn.</summary>

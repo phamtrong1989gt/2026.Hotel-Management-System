@@ -70,4 +70,7 @@ public class FolioRoomChargePreviewDTO
 
     /// <summary>Phòng-đơn nhận <see cref="DefaultCheckoutTime"/>.</summary>
     public int? CheckoutRoomId { get; set; }
+
+    /// <summary>Mốc giờ do máy chủ tính (A-233); trống khi chưa có ngày hệ thống.</summary>
+    public TimeMarksDTO? TimeMarks { get; set; }
 }

@@ -109,3 +109,16 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (2026-12-25, review độc lập F6) Giảm giá 80 px / Đơn giá 92 px: số từ 8 chữ số («10.000.000») tràn sang lề trái ô (không bị cắt). Muốn rộng hơn thì phải bớt cột Người ghi (đang ≥ 150 px theo R2-5) hoặc cột Dịch vụ.
 - [ ] (2026-12-25, review độc lập F5, lệch có từ trước) R-08-01-12 ghi «Tổng xanh khi dương, đỏ khi âm» nhưng màn tô xanh khi ÂM (tiền đã thu, theo ui-design v2.3 #8) — sửa câu của R-08-01-12 cho khớp màn khi dev xác nhận.
 - [ ] (2026-12-25, review độc lập F4) Bản tiếng Anh: chân bảng «Service charges» (Tiền DV, cùng chữ với dải đầu) đứng gần cột «Fee» có chú thích «Service fee (%)» — nếu dùng tiếng Anh thật thì rà lại cả ba chỗ; «1 rows» chưa chia số ít.
+
+## Tiền của bill (dev 2026-12-26, A-232, decisions #95) — việc để lượt riêng
+
+- [ ] (2026-12-26, B-9 của review kiến trúc K1-2, để lượt riêng theo dev mặc định) Số dư KỲ VỌNG của lệnh thanh toán: lệnh Thanh toán / Hoàn tiền chưa mang «số dư bill người dùng đã thấy» để máy chủ so lúc ghi (chỉ PAY_ALL_BILLS có `ExpectedBillBalances`). Làm thì dùng `FolioMoney.Balance` của bill đọc dưới khoá.
+- [ ] (2026-12-26, A1-7 của review kiến trúc K1-2, để lượt riêng theo dev mặc định) Hộp trả phòng (checkout-condition) đưa ba con số tiền khác nhau (số dư đơn · số dư bill · «Tiền thanh toán»); gom về MỘT bộ ba lấy từ `FolioMoney` (Tiền DV · tiền thật đã thu ròng · công nợ) khi dev chốt cách hiện.
+- [ ] (2026-12-26, chờ dev) Chuyển / Chia dòng THANH TOÁN ra khỏi bill đã hoàn tiền (K17, R-08-05-12 chỉ giữ dấu số dư) có thể làm tiền thật của bill nguồn âm; chưa qua cửa trần hoàn. Có cần chặn không? Review intent 26/12 dựng được ca: hoàn 600.000 trên 300.000 đã thu (chuyển dòng thanh toán sang bill khác rồi hoàn) — F-08-05 R-08-05-12, chờ dev.
+- [x] (2026-12-26, lượt sửa 1) Câu công nợ ở `REFUND_CAP` chỉ nối khi bill / đơn có công nợ > 0 VÀ tiền DV không âm; gợi ý «hoàn ở bill khác» chỉ trỏ bill còn trần > 0 và hiện trần (R-08-03-13 «Bổ sung A-232»).
+- [x] (2026-12-26, lượt sửa 1) Bản mẫu `features/sample/folio-adjust-preview`: `refundableMax` thành bắt buộc ở `folio.util.ts`; bản mẫu tự tính số giả trong bản mẫu (chỉ đổi lời gọi). Khi dev «chốt UI» thì chuyển parts sang màn thật theo quy trình.
+- [x] (2026-12-26) Khoá `folio.err.refundCap` CHƯA có ở vi / en trước A-232 (câu lỗi hiện khoá trần) — đã thêm.
+- [ ] (2026-12-26, lượt sửa 1, chờ dev) Bảng «Thanh toán các bill còn số dư» (PAY_ALL_BILLS, M12) chưa hiện trần hoàn / «không hoàn được» của từng bill trước khi gửi — hiện chỉ hiện câu lỗi máy chủ sau khi gửi (UI-08-03-8).
+- [ ] (2026-12-26, lượt sửa 1, chờ dev) «Thanh toán thay khách bỏ đi» (OnBehalf) chưa tính tiền thật vào trần; «Huỷ» dòng Thanh toán sau khi đã hoàn tiền chưa đi qua cửa trần hoàn.
+- [ ] (2026-12-26, lượt sửa 1, chờ dev) Nhãn nút «Tính số dư về 0» khi Hoàn tiền: nút nay điền trần hoàn (có thể nhỏ hơn số thừa); tooltip đã đổi (`zeroTipRefund`) nhưng nhãn vẫn «Tính số dư về 0».
+- [ ] (2026-12-26, lượt sửa 1 A-233, KHÔNG làm — chờ lượt riêng) GATE-03 (`FolioCheckoutGate.cs` ~136-139) cảnh báo «muộn … phút, chưa có phụ phí về muộn» khi ngày của giờ trả < ngày trả dự kiến (rời trước ngày trả); có từ 2026-12-11, cùng gốc ngày với `FolioRules.LateMinutes`. Liên quan: E-1, `systemAt` của Ca (không làm).

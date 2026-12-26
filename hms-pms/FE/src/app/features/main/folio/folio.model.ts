@@ -1,4 +1,5 @@
 // folio.model.ts — kiểu dữ liệu + hằng của module Folio (MOD-08 · F-08-01, 02, 03, 04, 10 đợt 1 — A-110; F-08-05, 07, 09 + M11 / M12 / M14 đợt 2 — A-111; module #31; _contracts/modules/Folio/api.yaml). KHÔNG Angular.
+import type { TimeMarksDTO } from '../reservation/time-marks.util';
 import type { ApiResponseData } from '@core/models/app.model';
 
 /** Cỡ trang danh sách thẻ Folio (R-08-01-3): cố định 10, máy chủ không nhận giá trị khác. */
@@ -127,6 +128,8 @@ export interface FolioTransactionPageDTO {
 
 export interface FolioBillDTO {
   folioReservationRoomId?: number | null; folioName: string; page: number; revenueTotal: number; paymentTotal: number; balance: number; count: number; hasInfo: boolean; isFolioClosed: boolean; hasDeposit: boolean;
+  /** Trần HOÀN TIỀN của bill do MÁY CHỦ trả (A-232, R-08-03-13): min(số khách đang thừa, tiền thật đã thu ròng — không công nợ); ≥ 0. Hộp Hoàn tiền dùng đúng số này, KHÔNG tự tính từ `balance`. */
+  refundableMax: number;
 }
 
 export interface FolioProductOptionDTO {
@@ -345,6 +348,8 @@ export interface FolioRoomChargePreviewDTO {
   selectionTotal: number; selectionBatchCount: number; maxRowsPerBatch: number;
   /** ROOM_HOUR / EAL_OUT: phòng-đơn DUY NHẤT còn thiếu giờ ra và mốc mặc định của ô «Giờ ra» (R-08-06-10). */
   checkoutRoomId?: number | null; defaultCheckoutTime?: string | null;
+  /** Mốc giờ máy chủ (A-233): cận ô «Giờ ra». */
+  timeMarks?: TimeMarksDTO | null;
 }
 
 export interface FolioRoomChargeParams {

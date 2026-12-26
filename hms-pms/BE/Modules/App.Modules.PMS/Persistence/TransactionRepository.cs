@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -56,15 +57,15 @@ public partial class TransactionRepository : HotelScopedRepository<Transaction, 
             .CountByKeyAsync(x => x.TaxRate, ct);
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Chỉ đọc BA cột hẹp (Folio, Page, Total) của đơn qua <c>ScopedQueryAsync</c> (đã lọc khách sạn, chỉ mục <c>IX_Transaction_HotelId_ReservationId</c>) rồi cộng theo bill ở bộ nhớ — SUM decimal không dịch được trên SQLite của bộ test; một đơn có số dòng nhỏ, KHÔNG có truy vấn trả toàn bộ giao dịch ra giao diện.</remarks>
+    /// <remarks>[Rule] Chỉ đọc NĂM cột hẹp (Folio, Page, Nature, PaymentKind, Total) của đơn qua <c>ScopedQueryAsync</c> (đã lọc khách sạn, chỉ mục <c>IX_Transaction_HotelId_ReservationId</c>) rồi cộng theo bill ở bộ nhớ bằng MỘT hàm <c>FolioRules.MoneyOf</c> (A-232: số dư, tiền thật đã thu ròng, công nợ — định nghĩa duy nhất) — SUM decimal không dịch được trên SQLite của bộ test; một đơn có số dòng nhỏ, KHÔNG có truy vấn trả toàn bộ giao dịch ra giao diện.</remarks>
     public async Task<List<FolioBillTotal>> SumByBillAsync(int reservationId, CancellationToken ct = default)
     {
         var rows = await (await ScopedQueryAsync(ct)).AsNoTracking()
             .Where(x => x.ReservationId == reservationId)
-            .Select(x => new { x.FolioReservationRoomId, x.Page, x.Total })
+            .Select(x => new { x.FolioReservationRoomId, x.Page, x.Nature, x.PaymentKind, x.Total })
             .ToListAsync(ct);
         return rows.GroupBy(x => new { x.FolioReservationRoomId, x.Page })
-            .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Sum(x => x.Total), g.Count()))
+            .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, FolioRules.MoneyOf(g.Select(x => (x.Nature, x.PaymentKind, x.Total))), g.Count()))
             .OrderBy(x => x.FolioReservationRoomId).ThenBy(x => x.Page)
             .ToList();
     }

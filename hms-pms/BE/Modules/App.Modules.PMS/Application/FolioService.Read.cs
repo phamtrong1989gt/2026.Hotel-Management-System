@@ -113,8 +113,9 @@ public partial class FolioService
     {
         var rows = await _transactions.SearchAsync(x => x.ReservationId == reservationId, null,
             x => new TotalRow(x.Nature, x.PaymentKind, x.BindingCode, x.ServiceId, x.Total), ct);
-        dto.TotalPaid = -rows.Where(x => x.Nature == 1).Sum(x => x.Total);
-        dto.PartnerDebt = Math.Abs(rows.Where(x => x.Nature == 1 && x.PaymentKind == KindReceivable).Sum(x => x.Total));
+        var money = FolioRules.MoneyOf(rows.Select(x => (x.Nature, x.PaymentKind, x.Total)));   // MỘT định nghĩa tiền (A-232): «Tiền thanh toán» = Paid (gồm công nợ đối tác — GIỮ NGUYÊN)
+        dto.TotalPaid = money.Paid;
+        dto.PartnerDebt = Math.Abs(money.Receivable);
         dto.TotalRoom = rows.Where(x => x.Nature == 0 && x.BindingCode is not null && FolioRules.RoomBindings.Contains(x.BindingCode)).Sum(x => x.Total);
         dto.TotalCancelFee = rows.Where(x => x.Nature == 0 && x.BindingCode == FolioRules.BindingCancelFee).Sum(x => x.Total);
         dto.TotalCompensation = rows.Where(x => x.Nature == 0 && x.BindingCode == FolioRules.BindingCompensation).Sum(x => x.Total);
@@ -240,14 +241,19 @@ public partial class FolioService
             var infos = await _pageInfos.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id, ct);
             var bills = rows.GroupBy(x => (x.FolioReservationRoomId, x.Page))
                 .OrderBy(g => g.Key.FolioReservationRoomId ?? int.MinValue).ThenBy(g => g.Key.Page)
-                .Select(g => new FolioBillDTO
+                .Select(g =>
                 {
-                    FolioReservationRoomId = g.Key.FolioReservationRoomId, FolioName = FolioRules.FolioName(g.Key.FolioReservationRoomId), Page = g.Key.Page,
-                    RevenueTotal = g.Where(x => x.Nature == 0).Sum(x => x.Total), PaymentTotal = -g.Where(x => x.Nature == 1).Sum(x => x.Total),
-                    Balance = g.Key.Page == FolioRules.CancelledPage ? 0 : g.Sum(x => x.Total), Count = g.Count(),
-                    HasInfo = infos.Any(i => i.FolioReservationRoomId == g.Key.FolioReservationRoomId && i.Page == g.Key.Page),
-                    IsFolioClosed = IsFolioClosed(ctx, g.Key.FolioReservationRoomId, allBills),
-                    HasDeposit = g.Key.Page != FolioRules.CancelledPage && g.Any(x => x.Nature == 1 && x.PaymentKind == KindDeposit),
+                    var money = FolioRules.MoneyOf(g.Select(x => (x.Nature, x.PaymentKind, x.Total)));   // MỘT định nghĩa tiền của bill (A-232); «Tiền thanh toán» = Paid (gồm công nợ, như trước)
+                    var cancelled = g.Key.Page == FolioRules.CancelledPage;
+                    return new FolioBillDTO
+                    {
+                        FolioReservationRoomId = g.Key.FolioReservationRoomId, FolioName = FolioRules.FolioName(g.Key.FolioReservationRoomId), Page = g.Key.Page,
+                        RevenueTotal = money.Service, PaymentTotal = money.Paid,
+                        Balance = cancelled ? 0 : money.Balance, RefundableMax = cancelled ? 0 : money.RefundableMax, Count = g.Count(),
+                        HasInfo = infos.Any(i => i.FolioReservationRoomId == g.Key.FolioReservationRoomId && i.Page == g.Key.Page),
+                        IsFolioClosed = IsFolioClosed(ctx, g.Key.FolioReservationRoomId, allBills),
+                        HasDeposit = !cancelled && g.Any(x => x.Nature == 1 && x.PaymentKind == KindDeposit),
+                    };
                 }).ToList();
             bills = FilterBills(bills, command);
             return APIResponse<List<FolioBillDTO>>.CreatePaged(bills.Skip((index - 1) * size).Take(size).ToList(), bills.Count, size, index);
@@ -302,7 +308,7 @@ public partial class FolioService
             var dto = new FolioPostContextDTO
             {
                 SystemDate = systemDate, MaxPage = maxPage, MaxQuantity = maxQuantity, Rooms = await BuildCardsAsync(ctx, bills, ct),
-                Bills = bills.Select(x => new FolioBillDTO { FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, Balance = BillBalance(bills, x.FolioReservationRoomId, x.Page), Count = x.Count }).ToList(),
+                Bills = bills.Select(x => new FolioBillDTO { FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, Balance = BillBalance(bills, x.FolioReservationRoomId, x.Page), RefundableMax = BillMoney(bills, x.FolioReservationRoomId, x.Page).RefundableMax, Count = x.Count }).ToList(),
             };
 
             var hasOpenRoom = ctx.Rooms.Any(x => FolioRules.IsOpenGroup(x.Status));

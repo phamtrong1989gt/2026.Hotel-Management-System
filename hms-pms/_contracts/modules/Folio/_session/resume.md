@@ -18,12 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-25 (VIBE) · `fp` = `6012dbba3f840195`
+- Lần kiểm cuối: 2026-12-26 (VIBE) · `fp` = `6c80de85f6ed1a0c`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+
+- 2026-12-26 (A-232, decisions #95 — gốc «tiền của bill» của review kiến trúc): trần hoàn = min(số thừa, tiền thật đã thu ròng), MỘT hàm `FolioRules.MoneyOf` + MỘT cửa `EnsureRefundAllowed` cho lệnh Hoàn tiền / PAY_ALL_BILLS (theo bill) và dòng cân Điều chỉnh sau Check-out (theo cả đơn, chỉ so tiền thật của đơn); máy chủ trả `RefundableMax`, FE dùng số đó. ĐÃ THỬ API THẬT (run-pms-20261226c): 7 ca Hoàn tiền / PAY_ALL trên đơn thử BK-15 (đã huỷ) + 6 ca xem trước điều chỉnh BK-2 đạt. CHƯA bấm thử hộp Hoàn tiền trên trình duyệt, CHƯA commit. Chờ dev: lỗ lách qua Chuyển / Chia dòng thanh toán (backlog), bảng PAY_ALL hiện trần, nhãn «Tính số dư về 0» khi Hoàn tiền.
 
 - 2026-12-25 (dev xem ảnh Folio 503, decisions #93, #94; đã chụp màn thật): bảng giao dịch của Màn Folio — chân bảng «Tiền DV (n dòng)» chỉ cộng dòng dịch vụ; cột số tiền «Thuế & phí» thay bằng «Phí» · «Thuế» ghi phần trăm (dev đã xác nhận nhãn «Phí»). Dòng sổ VW-05 có thêm `TaxRate`, `ServiceRate` cho tab «Giao dịch» của đơn (Reservation #170, chưa commit). CHỜ DEV: bản ba dòng chân bảng cần lõi; nhãn khi bảng nhiều trang / đang lọc (xem cuối [backlog.md](backlog.md)).
 

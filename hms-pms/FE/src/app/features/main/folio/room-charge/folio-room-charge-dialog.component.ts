@@ -12,6 +12,7 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { stampToDate, toStamp } from '../../reservation/reservation.form.util';
+import { TimeMarks, liveServerNow, receiveMarks } from '../../reservation/time-marks.util';
 import { FOLIO_TEXT_MAX, FolioBatchResultDTO, FolioBatchRowDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
@@ -42,6 +43,8 @@ export interface FolioRoomChargeData extends FolioWriteData {
 export class FolioRoomChargeDialogComponent extends FolioWriteBase implements OnInit {
   mode: 'preview' | 'result' = 'preview';
   preview: FolioRoomChargePreviewDTO | null = null;
+  /** Mốc giờ máy chủ của bản xem trước gần nhất (A-233). */
+  private marks: TimeMarks | null = null;
   previewState: 'loading' | 'ready' | 'error' = 'loading';
   rowFilter = '';
   pageIndex = 1;
@@ -105,7 +108,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
   private checkoutIssue(control: AbstractControl): ValidationErrors | null {
     if (!this.form || this.timeRoomId === null) return null;
     const row = this.preview?.rows.find((r) => r.reservationRoomId === this.timeRoomId);
-    const issue = roomChargeTimeIssue(toStamp(control.value), row?.inTime ?? null, toStamp(new Date())!);
+    const issue = roomChargeTimeIssue(toStamp(control.value), row?.inTime ?? null, liveServerNow(this.marks) ?? '9999-12-31T23:59');   // A-233, R-08-06-10: GIỜ MÁY CHỦ + thời gian trôi, KHÔNG cắt ở cuối ngày HT (tiền giờ nhập giờ thật sau nửa đêm); chưa có mốc ⇒ máy chủ quyết
     return issue ? { checkoutTime: { messageKey: `folio.err.checkoutTime.${issue}` } } : null;
   }
 
@@ -246,6 +249,7 @@ export class FolioRoomChargeDialogComponent extends FolioWriteBase implements On
             this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('folio.roomCharge.loadError') };
           }
         } else {
+          this.marks = receiveMarks(dto.timeMarks);
           const roomId = roomChargeTimeRoom(dto, this.scopeRoomId);
           if (roomId !== this.timeRoomId) {
             this.setTimeRoom(roomId, dto.defaultCheckoutTime);

@@ -404,6 +404,8 @@ public partial class FolioService
             return Fail(plan, FolioRules.CodeCompensationOver, FolioRules.MsgCompensationOver(over.Service, over.Compensation));   // R-08-02-38 (xem trước và ghi)
 
         // ── Bill bị chạm: trống trước (R-08-08-15) và về ĐÚNG 0 sau, gồm cả giao dịch có từ trước lệnh (R-08-08-16); dấu dòng cân đúng chiều S ──
+        var refundTotal = 0m;   // tổng dòng cân HOÀN TIỀN người dùng gõ (bill khách thừa ⇒ mọi dòng cân của bill là Refund — kiểm ngay dưới)
+        var refundNeed = 0m;    // phần hoàn CẦN để các bill bị chạm có S < 0 về 0 = Σ |S| (bill bị chạm luôn trống trước nên |S| chính là số hoàn đưa trang về 0)
         foreach (var page in plan.Rows.Select(x => x.Row.Page).Distinct().Order())
         {
             var before = BillBalance(bills, null, page);
@@ -411,6 +413,12 @@ public partial class FolioService
                 return Fail(plan, FolioRules.CodeBillNotEmpty, FolioRules.MsgBillNotEmpty(page, before));
             var sum = plan.Rows.Where(x => x.Row.Page == page && x.Kind != AdjustKindBalance).Sum(x => x.Row.Total);
             var balancing = plan.Rows.Where(x => x.Row.Page == page && x.Kind == AdjustKindBalance).ToList();
+            if (sum < 0)
+            {
+                refundTotal += balancing.Sum(x => x.Row.Total);
+                refundNeed += 0m - sum;
+            }
+
             if (sum == 0 && balancing.Count > 0)
                 return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) không chênh lệch: không được thêm dòng cân");   // S = 0 ⇒ không thu / hoàn khống
             if (sum > 0 && balancing.Any(x => x.Row.PaymentKind == KindRefund))
@@ -419,6 +427,18 @@ public partial class FolioService
                 return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) khách thừa: dòng cân phải là hoàn tiền");
             if (!preview && before + sum + balancing.Sum(x => x.Row.Total) != 0)
                 return Fail(plan, FolioRules.CodeBillNotZero, FolioRules.MsgBillNotZero(page));
+        }
+
+        // ── Trần hoàn theo CẢ ĐƠN (A-232, R-08-08-16 «Làm rõ A-232»): trần CHỈ là TIỀN THẬT đã thu ròng của đơn = mọi dòng đơn (trừ trang huỷ 100) CỘNG các dòng không-phải-dòng-cân của chính lệnh (dòng đảo dấu thanh toán làm giảm tiền thật);
+        // KHÔNG min với số thừa của đơn (đơn còn bill khác nợ, hay lệnh thu ở trang này hoàn ở trang khác, đều không hạ trần). Số đem so là phần hoàn CẦN (Σ |S| các trang có S < 0), không phải số dòng cân gõ: dòng cân gõ dư là lỗi «bill khác 0»
+        // (BILL_NOT_ZERO khi ghi; xem trước vẫn trả kết quả như trước A-232), không phải REFUND_CAP. Phạm vi ĐƠN vì dòng điều chỉnh / dòng cân ghi vào sổ quỹ chung (R-08-08-2) còn tiền khách đã trả thường nằm ở bill phòng.
+        // Kiểm cả khi xem trước, cùng MỘT cửa kiểm với lệnh Hoàn tiền và PAY_ALL_BILLS: đưa Balance = −refundNeed để trần của cửa = min(refundNeed, tiền thật) ⇒ chặn khi và chỉ khi min(dòng cân, cần) > tiền thật; [M] = tiền thật (không âm). ──
+        var refundAsked = Math.Min(refundTotal, refundNeed);
+        if (refundAsked > 0)
+        {
+            var orderMoney = FolioRules.OrderMoney(bills) + FolioRules.MoneyOf(plan.Rows.Where(x => x.Kind != AdjustKindBalance).Select(x => (x.Row.Nature, x.Row.PaymentKind, x.Row.Total)));
+            if (EnsureRefundAllowed(orderMoney with { Balance = 0m - refundNeed }, refundAsked, wholeOrder: true) is { } refundBlocked)
+                return Fail(plan, refundBlocked.Code, refundBlocked.Message);
         }
 
         return plan;

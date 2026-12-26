@@ -85,7 +85,7 @@ notes:
   idempotency: |
     DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Chỉ OK và ERR-STATE lưu theo RequestId; ERR-STATE do ExecuteAsync lưu ở giao dịch RIÊNG; bản lưu OK là bản MỎNG (Id và số) — thông tin khách dựng lại khi phát lại.
   repositoryAdditions: |
-    MỚI: IFolioRowLock (TransactionRepository.Locks.cs) · FolioBillTotal / SumByBillAsync (ITransactionRepository) · IFolioSettingRepository · IFolioPageInfoRepository · FolioService. ĐÃ CÓ dùng nguyên: ITransactionRepository, ITransactionItemRepository, ICommandRequestRepository, ITimeSystemView, ITransactionCashReader (giữ nguyên). KHÔNG sửa cột / cấu hình EF của Transaction.
+    MỚI: IFolioRowLock (TransactionRepository.Locks.cs) · FolioBillTotal / SumByBillAsync (ITransactionRepository) · IFolioSettingRepository · IFolioPageInfoRepository · FolioService. ĐÃ CÓ dùng nguyên: ITransactionRepository, ITransactionItemRepository, ICommandRequestRepository, ITimeSystemView, ITransactionCashReader (giữ nguyên). KHÔNG sửa cột / cấu hình EF của Transaction. [2026-12-26, A-232 / decisions #95] FolioBillTotal mang `Money` (`FolioMoney`: Tiền DV · tiền thật đã thu ròng · đặt cọc · công nợ · số dư · trần hoàn); SumByBillAsync chiếu thêm Nature / PaymentKind và gom bằng MỘT hàm `FolioRules.MoneyOf` (Application/FolioRules.Money.cs); MỚI: FolioMoney · FolioService.RefundGate.cs (`EnsureRefundAllowed`, cửa kiểm trần Hoàn tiền của PostPayment · PostPaymentAllBills · Adjust).
   excel: |
     KHÔNG Xuất / Nhập Excel (DEV CHỐT 7). KHÔNG Delete (sổ cái chỉ ghi thêm).
 

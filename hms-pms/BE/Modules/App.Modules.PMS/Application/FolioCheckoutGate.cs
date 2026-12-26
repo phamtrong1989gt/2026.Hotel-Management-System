@@ -76,7 +76,7 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
         if (request.PlannedAmounts.Count > 0)
             bills = bills.Concat(request.PlannedAmounts.Select(x => new FolioBillTotal(x.FolioReservationRoomId, x.Page, x.Total, 0)))
                 .GroupBy(x => (x.FolioReservationRoomId, x.Page))
-                .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Sum(x => x.Total), g.Sum(x => x.Count)))
+                .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Aggregate(FolioMoney.Zero, (sum, bill) => sum + bill.Money), g.Sum(x => x.Count)))
                 .ToList();
         var issues = new List<FolioGateIssue>();
         issues.AddRange(BillIssues(bills.Where(x => x.FolioReservationRoomId is { } folio && selected.Contains(folio)), CollectedInMain(bills) ? FolioRules.HintCollectedInMain : null));   // cùng gợi ý như check-out (R-08-09-34): phí huỷ ở Folio phòng còn dương, cọc nằm sổ quỹ chung

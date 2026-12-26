@@ -191,12 +191,9 @@ public static partial class FolioRules
     /// <returns>Dịch vụ, đã thanh toán, công nợ, còn lại.</returns>
     public static (decimal Service, decimal Paid, decimal Receivable, decimal Balance) ReceiptTotals(IEnumerable<(byte Nature, byte? PaymentKind, decimal Total)> rows)
     {
-        var list = rows.ToList();
-        var service = list.Where(x => x.Nature == 0).Sum(x => x.Total);
-        var paymentDeposit = list.Where(x => x.Nature == 1 && x.PaymentKind is 0 or 1).Sum(x => x.Total);
-        var refund = list.Where(x => x.Nature == 1 && x.PaymentKind == 2).Sum(x => x.Total);
-        var receivable = list.Where(x => x.Nature == 1 && x.PaymentKind == 3).Sum(x => x.Total);
-        // Sổ ghi khoản thu / công nợ bằng số ÂM ⇒ đổi dấu (KHÔNG lấy trị tuyệt đối: đảo khoản thu của ngày trước làm phần ròng đổi chiều, phiếu phải in số âm).
-        return (service, 0m - (paymentDeposit + refund), 0m - receivable, list.Sum(x => x.Total));
+        // MỘT định nghĩa tiền (A-232, <see cref="MoneyOf"/>): «Tổng đã thanh toán» = tiền thật đã thu ròng (KHÔNG công nợ), công nợ tách riêng — bản in vẫn tách như trước.
+        // Sổ ghi khoản thu / công nợ bằng số ÂM ⇒ <see cref="MoneyOf"/> đã đổi dấu (KHÔNG lấy trị tuyệt đối: đảo khoản thu của ngày trước làm phần ròng đổi chiều, phiếu phải in số âm).
+        var money = MoneyOf(rows);
+        return (money.Service, money.CashNet, money.Receivable, money.Balance);
     }
 }

@@ -383,6 +383,7 @@
         "cash": "Tiền mặt",
         "zero": "Tính số dư về 0",
         "zeroTip": "Điền số tiền đưa số dư bill về 0",
+        "zeroTipRefund": "Điền số hoàn tối đa: số khách đang thừa, không quá số tiền thật đã thu của bill",
         "balanceLine": "Số dư bill hiện tại {{now}} · Sau khi ghi {{after}}",
         "partnerDefault": "Đơn chỉ có đối tác mặc định Khách lẻ, không ghi công nợ đối tác được.",
         "confirmTitle": "Tạo giao dịch?",
@@ -717,6 +718,8 @@
       "rate": "Chiết khấu phải từ 0 đến 100, tối đa 3 chữ số thập phân",
       "amount": "Số tiền phải là số nguyên đồng lớn hơn 0",
       "percent": "Phần trăm phải lớn hơn 0 và không quá 100, tối đa 3 chữ số thập phân",
+      "refundOverSurplus": "Hoàn tiền vượt số khách đang thừa {{surplus}}",
+      "refundCap": "Hoàn tiền vượt số tiền thật đã thu của bill: chỉ hoàn được tối đa {{max}}",
       "receivableCap": "Công nợ đối tác vượt số khách còn nợ ({{balance}})",
       "compensationCap": "Đền bù vượt số khách còn nợ ({{balance}}); phần vượt xử lý ngoài hệ thống",
       "products": {

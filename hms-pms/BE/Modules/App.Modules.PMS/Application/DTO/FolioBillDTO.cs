@@ -21,6 +21,12 @@ public class FolioBillDTO
     /// <summary>Số dư bill (= tổng <c>Total</c>).</summary>
     public decimal Balance { get; set; }
 
+    /// <summary>
+    /// Trần HOÀN TIỀN của bill (A-232, R-08-03-13) = số nhỏ hơn giữa số khách đang thừa và tiền thật đã thu ròng (Thanh toán + Đặt cọc − Hoàn tiền, KHÔNG công nợ đối tác); không âm; bill không thừa hoặc trang 100 ⇒ 0.
+    /// Hộp Hoàn tiền dùng đúng số này (báo vượt trần, nút «Tính số dư về 0»), KHÔNG tự tính từ số dư. Cùng một hàm <c>FolioRules.MoneyOf</c> với cửa kiểm máy chủ.
+    /// </summary>
+    public decimal RefundableMax { get; set; }
+
     /// <summary>Số giao dịch hiệu lực.</summary>
     public int Count { get; set; }
 

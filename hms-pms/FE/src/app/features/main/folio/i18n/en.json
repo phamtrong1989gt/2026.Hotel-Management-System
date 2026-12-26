@@ -383,6 +383,7 @@
         "cash": "Cash",
         "zero": "Balance to 0",
         "zeroTip": "Fill in the amount that brings the bill balance to 0",
+        "zeroTipRefund": "Fill in the largest refund: what the guest is owed, but not more than the real money collected on the bill",
         "balanceLine": "Current bill balance {{now}} · After posting {{after}}",
         "partnerDefault": "The order only has the default partner (walk-in), partner debt cannot be posted.",
         "confirmTitle": "Create the transaction?",
@@ -717,6 +718,8 @@
       "rate": "Discount must be from 0 to 100, at most 3 decimals",
       "amount": "The amount must be a whole number above 0",
       "percent": "The percentage must be above 0 and at most 100, at most 3 decimals",
+      "refundOverSurplus": "The refund exceeds what the guest is owed ({{surplus}})",
+      "refundCap": "The refund exceeds the real money collected on this bill: at most {{max}} can be refunded",
       "receivableCap": "Partner debt exceeds what the guest still owes ({{balance}})",
       "compensationCap": "Compensation exceeds what the guest still owes ({{balance}}); handle the excess outside the system",
       "products": {
