@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `578626c84da48a4e`
+- Lần kiểm cuối: 2026-12-26 (FIX) · `fp` = `21c073344671dba5`
 - Đã sinh: spec 7 tệp + `ui-design.md` (13 endpoint, 8 màn) · BE + FE 8 màn · test BE `Modules/Stock` + FE `scripts/tests/stock-*`
 - Đợt 2026-12-13 / 14 (rà UI / thao tác tồn kho, decisions #20–#29): spec + BE + FE + test xong, review một vòng, sửa xong và đã xem màn thật; việc còn lại sau 07350b3 (gồm test khoá ghi tồn trên SQL Server thật) đã làm; `history.md` đã ghi.
 - Drift OPEN: 0

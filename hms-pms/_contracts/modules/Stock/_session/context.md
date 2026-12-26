@@ -8,6 +8,8 @@ scope:
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*Stock*
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*StockTransfer*"
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*StockCount*"
+  - !src/Apps/PMS/BE/Modules/App.Modules.PMS/**/ReservationStock*
+  - !src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*RoomStock*
   - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/Events/StockNegativeEvent.cs"
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/IFolioStockSink.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Domain/EStockLevel.cs
