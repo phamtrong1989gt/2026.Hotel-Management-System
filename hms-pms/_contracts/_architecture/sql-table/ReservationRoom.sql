@@ -33,6 +33,7 @@ CREATE TABLE dbo.ReservationRoom (
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate                   datetime2       NULL,     -- cũng là mốc chống sửa đồng thời; mọi lệnh đổi trạng thái / phòng ghi UpdatedUser và UpdatedDate để MOD-08 lấy ActorUser, ActedAt qua VW-03 (BR-M06-162, BR-M06-206)
     UpdatedUser                   int             NULL,
+    RatePlanId                    int             NULL,     -- gói giá của phòng-đơn; CỘT CHỜ để trống (A-237 (8), K6-3): NULL = gói mặc định, phần mềm chưa ghi và chưa đọc
     CONSTRAINT PK_ReservationRoom PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ReservationRoom_Status CHECK (Status IN (0, 1, 2, 3, 4)),
     CONSTRAINT CK_ReservationRoom_RentalType CHECK (RentalType IN (0, 1)),

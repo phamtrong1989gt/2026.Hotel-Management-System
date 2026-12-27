@@ -14,6 +14,7 @@ CREATE TABLE dbo.TicketPriceForDay (
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate                   datetime2       NULL,
     UpdatedUser                   int             NULL,
+    RatePlanId                    int             NULL,     -- gói giá; CỘT CHỜ để trống (A-237 (8), K6-3): NULL = gói mặc định, phần mềm chưa ghi và chưa đọc. Khi mở gói giá phải thay UX_TicketPriceForDay_HotelId_PartnerGroupId_RoomTypeId_Date bằng chỉ mục có thêm cột này
     CONSTRAINT PK_TicketPriceForDay PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_TicketPriceForDay_Date CHECK ([Date] = CAST(CAST([Date] AS date) AS datetime2)),
     CONSTRAINT CK_TicketPriceForDay_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price))

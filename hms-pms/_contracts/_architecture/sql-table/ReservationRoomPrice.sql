@@ -16,6 +16,7 @@ CREATE TABLE dbo.ReservationRoomPrice (
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     IsManual                      bit             NOT NULL CONSTRAINT DF_ReservationRoomPrice_IsManual DEFAULT (0), -- ĐỔI 2026-12-03 theo dev (UI-06-01-14, R-06-04-17): đêm có giá NHẬP TAY (tạo đơn / thêm phòng giá tay, đêm kéo dài của phòng-đơn giá tay, sửa giá theo đêm); R-06-04-16 / -18 / -20 bỏ qua đêm này; «tra lại bảng giá» đặt 0. Thêm bằng scripts/sql/2026-12-03_reservation-room-price-is-manual.sql (dòng của phòng-đơn IsDefaultPrice = 0 được điền 1)
+    RatePlanId                    int             NULL,     -- gói giá của đêm; CỘT CHỜ để trống (A-237 (8), K6-3): NULL = gói mặc định, phần mềm chưa ghi và chưa đọc
     CONSTRAINT PK_ReservationRoomPrice PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ReservationRoomPrice_Date CHECK ([Date] = CAST(CAST([Date] AS date) AS datetime2)),
     CONSTRAINT CK_ReservationRoomPrice_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)),

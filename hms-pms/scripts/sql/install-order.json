@@ -144,6 +144,9 @@
     {"file":"2026-12-23_sso-138_report-old-codes-remove.sql","db":"sso","use":"sso-register"},
     {"file":"2026-12-23_sso-139_folio-don-quyen-adjust-partial.sql","db":"sso","use":"sso-register"},
     {"file":"2026-12-25_sso-140_dashboard-menu-duoi-ban-lam-viec.sql","db":"sso","use":"sso-register"},
-    {"file":"2026-12-27_service-thue-suat-0-100.sql","db":"app","use":"schema","note":"A-87: thuế suất dịch vụ 0..100 (CSDL dựng trước 22/11 còn ràng buộc cũ)"}
+    {"file":"2026-12-27_service-thue-suat-0-100.sql","db":"app","use":"schema","note":"A-87: thuế suất dịch vụ 0..100 (CSDL dựng trước 22/11 còn ràng buộc cũ)"},
+    {"file":"2026-12-27_goi-gia-cot-cho.sql","db":"app","use":"schema","note":"A-237: cột chờ RatePlanId; chạy TRƯỚC khi đưa bản API có A-237 lên"},
+    {"file":"2026-12-27_sso-141_customer-detail.sql","db":"sso","use":"sso-register","note":"A-237: quyền xem hồ sơ khách (đủ số giấy tờ); chạy TRƯỚC khi đưa bản PMS có A-237 lên"},
+    {"file":"2026-12-27_sso-142_customer-detail-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp Customer/Detail cho Quản trị viên; vai trò khác cấp ở màn Vai trò"}
   ]
 }
