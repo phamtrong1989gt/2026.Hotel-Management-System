@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-27 (VIBE) · `fp` = `89f53b1357c662a4`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `01e93b5e9cc76d69`
 - Đã sinh: spec 4 tệp + PRD · BE (8 endpoint, 81 ca test `Modules.RoomBlock.`, toàn App.Tests.PMS 871/871) · FE (14 tệp `features/main/room-block` + THÊM màn Room; 41/41 + 48/48)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))

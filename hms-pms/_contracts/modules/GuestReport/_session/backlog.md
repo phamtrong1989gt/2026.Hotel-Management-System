@@ -16,3 +16,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] 2026-12-13 (lượt ShiftCashMovement): tiêu đề nhóm trong hộp / khối in: `mat-icon` đưa vào TRONG `h3.g-cluster` để cùng dòng với tên (test `form-dialog-ul-sweep` canh), commit ec600b5. · FIX · FE
 - [→] (2026-12-21, lượt Hotel «logo khách sạn», A-216) Bản in PDF và «Xem bản in» của module này nay có LOGO khách sạn ở đầu trang (gắn chung ở `PmsReportPrinter`, không đổi… ⟶ theo dõi ở sổ Hotel, mục «ba DTO đầu trang báo cáo» (cùng một việc).
 - [ ] (2026-12-24, review UX S7) Ô «Mã người ghi» / «Mã ca» → ô chọn nạp sẵn (nhãn là tên; nhiều giá trị nếu BE nhận danh sách). Cần BE: `GetContext` trả `users` + `shifts` của khách sạn · BE+FE · chờ dev
+- [ ] (2026-12-28, A-238 K1-10) Tên báo cáo «Tỷ lệ huỷ và NoShow» còn viết «NoShow» ở vi.json, `GuestReportRules`, mẫu in và danh mục báo cáo (`report-center-seed`): đổi thành «No-show» cùng lúc bốn nơi, kèm một script · VIBE · BE + FE + SQL

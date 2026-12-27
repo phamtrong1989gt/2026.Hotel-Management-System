@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `b58cb3b0e1b5534d`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `dc89593011b559cd`
 - Đã sinh 2026-11-29 + sửa theo review (F1–F8): spec + sso-092 · BE 17 tệp mới (51 ca test) · FE 7 tệp (30 ca test node)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))

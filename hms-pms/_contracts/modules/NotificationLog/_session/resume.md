@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `a10ae3aee43284fa`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `5bae72456a09216b`
 - Đã sinh: spec 6 tệp · BE 73 tệp mới + 4 sửa · test gate 39 ca · SQL 2 (gen #45 lượt 1, 2026-12-03)
 - Drift OPEN: 2
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))

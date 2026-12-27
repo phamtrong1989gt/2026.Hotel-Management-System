@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `c4d34a09625a053f`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `80d32dce79d266de`
 - **ĐỢT UI ĐÃ ĐÓNG 2026-12-14** — dev duyệt giao diện (decisions #16); không còn việc đang làm.
 - Hiện trạng: màn bảy dòng, không ô Khách sạn, cột mã ẩn · hộp Gán / Đổi chọn bằng bảng có lọc theo tên + loại · `SearchEligibleServices` ≤ 500 · commit `1117fa2`
 - Vẫn giữ từ trước: `ExpectedServiceId` + Serializable ở Gán / Đổi / Bỏ gán (#5 #6) · hộp khoá khi đổi khách sạn (#10) · `[hideSaveNew]` (#9)

@@ -12,7 +12,7 @@
 
 ## Tiến độ (2026-12-27): thiết kế xong từ 2026-11-21, đang ở GĐ 6 (có mã) và sửa theo hai lượt review
 - **Thiết kế (GĐ 1–5) — XONG:** 127 / 127 chức năng `chot`, mọi câu hỏi đợt thiết kế đóng theo mặc định (A-81), 48 module ở [`../../_plan/MODULES.md`](../../_plan/MODULES.md) (A-80). Còn mở DUY NHẤT **Q-05** (ẩn danh hoá khách mâu thuẫn với nhật ký bất biến — chờ pháp chế NĐ 13/2023, không chặn).
-- **Bảng:** `sql-table/` là nguồn chuẩn, `verify.ps1 -App PMS` KHỚP (cột 1166, CHECK 369, chỉ mục 319, khoá ngoại 0 — 27/12). `EventOutbox` / `EventInbox` chờ outbox dùng chung của lõi (A-55).
+- **Bảng:** `sql-table/` là nguồn chuẩn, `verify.ps1 -App PMS` KHỚP (cột 1169, CHECK 369, chỉ mục 320, khoá ngoại 0 — 28/12). `EventOutbox` / `EventInbox` chờ outbox dùng chung của lõi (A-55).
 - **Nhật ký:** đổi giá trị từng trường = `adm.Log`, một dòng mỗi trường (A-67).
 - **Review độc lập 25/12 (A-227):** 251 phát hiện, 3 mục «Chặn» đã sửa; phần còn lại và T1–T10 chờ dev (`.local/review-20261225/TONG-HOP.md`).
 - **Review kiến trúc 25/12:** 124 phát hiện (`.local/review-kien-truc-20261225/TONG-HOP.md`). Ba gốc đã sửa, thử API thật đạt, đã commit: tồn phòng (A-231), tiền của bill (A-232), giờ thực tế (A-233); chặn lách trần hoàn qua Chuyển / Chia (A-235). Đợt A — việc trước khi lên máy thật: **A-236**. Đợt B — 16 mục dev duyệt 27/12: **A-237**. Đợt C — các mục không cần quyết: **A-238**. Còn lại của lượt review là mục chờ dev (`CAN-DEV-QUYET.md` cùng thư mục) và mục chờ thông tin ngoài.

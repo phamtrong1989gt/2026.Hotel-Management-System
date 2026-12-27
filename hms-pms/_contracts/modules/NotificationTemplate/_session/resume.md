@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-24 (VIBE) · `fp` = `a0e08939598e5af6`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `b4868c576b6e4187`
 - Hiện trạng (2026-12-03, A-145 Lô 6): spec 5 tệp · BE 13 endpoint + test BE 38 ca · FE danh sách + 2 hộp + test node · 2 script SQL
 - A-145: lô Bật / Tắt / Xoá dịch ghi chen (`DbUpdateConcurrencyException`) ⇒ CONCURRENT_WRITE «tải lại»; api.yaml / PRD ghi nhánh bế tắc Sửa / Xoá; hộp có dải «khách sạn đã đổi»; #11 / #13 chốt theo A-84 / A-83 (decisions #29)
 - Drift OPEN: 0

@@ -54,3 +54,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] (dev 2026-12-24 chốt review UX, chưa làm) Nút chính hộp «Sửa ngày» còn khoá theo `lockReason` (thiếu N / có vướng) — nếu muốn bỏ khoá thì phải để lỗi hiện dưới ô N trước · VIBE · FE
 - [ ] (dev 2026-12-24 chốt review UX, chưa làm) Hộp Rà soát / Đóng ngày: tự «Kiểm tra lại» khi người dùng quay lại tab; câu «ngày đồng hồ» ở dải lệch ngày chưa đổi chữ (test `night-audit-wiring` ghim); nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ (app cố định tiếng Việt) · VIBE · FE
 - [ ] (dev 2026-12-24 chốt review UX, chưa làm) Trạng thái «Trễ 1 ngày» ở trang «Ngày hệ thống» vẫn tông cam; ScreenSnapshot cho trang «Ngày hệ thống» · VIBE · FE
+- [ ] (2026-12-28, A-238 K1-10) Nhật ký «Quét rà soát» còn mã chức năng `(M11-F06-RUN_SCAN)` / `(M11-F06-EXPORT)` trong câu (`NightAuditScanService*.cs`); test `UserTextRulesTests` đang cho qua hai chỗ này · VIBE · BE
