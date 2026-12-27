@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-27 (VIBE) · `fp` = `03e5d8f62cb50f7d`
-- Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 10 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `519f357be7c8c487`
+- Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 11 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-27) Bấm số trên Dashboard mở hộp chi tiết chỉ xem (decisions #46, A-239, R-15-10-47): 11 ô / dòng, một khuôn `dashboard-detail/`, cột và kỳ đọc ở `parts/ops-dash-detail.util.ts`; Đóng ngày, Ca, Tình trạng phòng vẫn chuyển màn. Cùng đợt: bảng đêm mai và trục tiền (decisions #44). BE không đổi. «Mở báo cáo đầy đủ» mở đúng khoảng ngày / thẻ của bảng (`?from=`, `?tab=1`). Đã sửa theo fe-review và xem màn thật ngày 24/12, ngày hệ thống, cỡ 1920 và 1366. Commit 28/12/2026 trên nền 0a72e840. Còn chờ dev: lũy kế tháng của khách sạn khai trương giữa tháng tính từ ngày nào.
 - (2026-12-26) Dashboard một trang cho lãnh đạo ĐÃ ÁP vào màn thật (decisions #39, #40; R-15-10-44…46): bỏ dải tab, bốn ô tiền, biểu đồ và phòng trống ngay trên trang, chỉ để xem; BE không đổi. Review độc lập đã sửa hết. Đã chụp màn thật và đo tốc độ 26–27/12 (dev cho phép), sửa các chỗ thấy trên màn: `../ui-design.md` mục 11.6, decisions #41. Đã commit 27/12. Còn chờ: đo bốn ô tiền trên dữ liệu thật (dữ liệu dev quá nhỏ — backlog); hai góp ý cho lõi (menu trái tính quyền mỗi lượt vẽ, ô chọn cao hơn ô ngày) chờ dev quyết có mở việc ở lõi không.
 - (2026-12-25) Menu có lại mục «Dashboard», mục đầu tiên sau «Bàn làm việc» (decisions #37, A-228, script sso-140 đã chạy trên CSDL SSO dev; không đổi mã). Mục menu mở route `operations-report`: Dashboard là màn đầu của route này nhờ D4a (decisions #30, đợt review UX 24/12) — đợt đó commit SAU thì trước lúc ấy bản đã commit mở «Sổ công nợ đang mở». Ba chú thích đường menu ở `screens.yaml`, `main.routes.ts`, `operations-report-tabs.component.ts` đã sửa trong cây làm việc, đi cùng commit của đợt review UX (nằm trên dòng của đợt đó). Máy chủ khác: chạy sso-140 sau sso-136.
 - (2026-12-24) Sau review độc lập (R12-G, R13-G): `?date=` của Dashboard chỉ nhận ngày lịch thật (`2026-02-30` bị bỏ — `isCalendarDay` ở util); đổi thẻ Khách đến ↔ đi khi lượt Xem còn bay ⇒ `restartView` (lượt thẻ cũ bị bỏ, kể cả lỗi về muộn); chú thích route Sổ công nợ / ui-design.md theo route hiện tại. Test: `operations-report-race-1224.test.mjs`. Chưa ghi history (điều phối ghi sau review).

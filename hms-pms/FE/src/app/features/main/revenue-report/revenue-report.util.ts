@@ -85,17 +85,19 @@ export function defaultFilter(kind: RevenueReportPageKind, ctx: RevenueReportCon
   return f;
 }
 
-/** Tham số URL do Dashboard vận hành truyền sang khi bấm «Xem chi tiết» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem của Dashboard. */
-export interface RevenueDrill { date: string }
+/** Tham số URL do Dashboard vận hành truyền sang khi bấm «Xem chi tiết» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem của Dashboard; `?from=` = ngày đầu của bảng trong hộp chi tiết ADR / RevPAR (R-15-10-47). */
+export interface RevenueDrill { date: string; from?: string }
 
-/** Hàm làm gì: đọc `date` từ URL (đúng dạng ngày, không thì bỏ). Tham số: `get` — lấy một tham số query theo tên. Trả về: drill hoặc null. Tác dụng phụ: không. */
+/** Hàm làm gì: đọc `date` và `from` từ URL (đúng dạng ngày, `from` không sau `date`; không thì bỏ). Tham số: `get` — lấy một tham số query theo tên. Trả về: drill hoặc null. Tác dụng phụ: không. */
 export function readDrill(get: (key: string) => string | null): RevenueDrill | null {
   const date = toDateOnly(get('date'));
-  return date ? { date } : null;
+  if (!date) return null;
+  const from = toDateOnly(get('from'));
+  return from && from <= date ? { date, from } : { date };
 }
 
 /**
- * Hàm làm gì: áp ngày của Dashboard vào bộ lọc: Công suất / ADR / RevPAR / Doanh thu theo nhóm dịch vụ nhận `Từ ngày = Đến ngày = date` (ngày sau D thì bỏ — máy chủ từ chối). Trang khác ⇒ null (không tự Xem).
+ * Hàm làm gì: áp ngày của Dashboard vào bộ lọc: Công suất / ADR / RevPAR / Doanh thu theo nhóm dịch vụ nhận `Từ ngày = Đến ngày = date`, có `from` thì Từ ngày = from (ngày sau D thì bỏ — máy chủ từ chối). Trang khác ⇒ null (không tự Xem).
  * Tham số: `kind` — báo cáo; `filter` — bộ lọc đang có; `drill` — tham số đã đọc; `systemDate` — D. Trả về: bộ lọc mới hoặc null. Tác dụng phụ: không.
  */
 export function applyDrill(kind: RevenueReportPageKind, filter: RevenueReportFilter, drill: RevenueDrill | null, systemDate: string | null): RevenueReportFilter | null {
@@ -103,7 +105,7 @@ export function applyDrill(kind: RevenueReportPageKind, filter: RevenueReportFil
   if (!drill || (kind !== K.Occupancy && kind !== K.Adr && kind !== K.Revpar && kind !== K.ServiceRevenue && kind !== K.NightAudit)) return null;
   if (systemDate && drill.date > systemDate) return null;
   if (kind === K.NightAudit) return { ...filter, date: drill.date };   // A-238: lối tắt từ «Đóng ngày» — báo cáo của đúng ngày vừa đóng
-  return { ...filter, fromDate: drill.date, toDate: drill.date };
+  return { ...filter, fromDate: drill.from ?? drill.date, toDate: drill.date };
 }
 
 /**

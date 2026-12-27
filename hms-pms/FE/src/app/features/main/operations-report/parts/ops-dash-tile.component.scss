@@ -16,6 +16,7 @@
   min-inline-size: 0;
   font-family: inherit;   // ô là nút: bỏ kiểu chữ mặc định của trình duyệt (cỡ khai bằng token)
   font-size: var(--g-text-base);
+  line-height: inherit;   // ô là nút và ô là liên kết đứng cùng hàng: ba dòng chữ phải ngang nhau
   color: inherit;
   text-align: start;
 }

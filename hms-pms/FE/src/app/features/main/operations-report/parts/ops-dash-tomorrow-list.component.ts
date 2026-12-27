@@ -1,12 +1,13 @@
 // parts/ops-dash-tomorrow-list.component.ts — THẺ «Phòng trống đêm mai» GỌN của Dashboard một trang (TẠI THỜI ĐIỂM XEM; R-15-10-12): cùng số với khối đang có (`tomorrowRows`), rút còn BA cột cho vừa thẻ hẹp:
 // Loại phòng · Đã giữ «14 / 16» · Còn trống (chữ «Vượt N phòng» khi đặt vượt). Bảng `dense` cuộn TRONG thẻ khi khách sạn có nhiều loại phòng (thẻ không đẩy trang dài ra);
-// tổng số phòng còn bán được ở tiêu đề thẻ; ngày của đêm và câu giải thích cách tính là gợi ý khi rê chuột vào số đó, thay cho dòng phụ đề.
+// Loại đặt vượt đứng đầu, loại 0 / 0 không hiện (`tomorrowTableRows`). Tổng số phòng còn bán được ở tiêu đề thẻ; ngày của đêm và câu giải thích cách tính là gợi ý khi rê chuột vào số đó, thay cho dòng phụ đề.
 // `showFree = false` khi số đó đã là ô chỉ số của vai trò thiếu quyền Doanh thu (không nói hai lần). Khối thuần Input / Output.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import type { OperationsReportTomorrowRowDTO } from '../operations-report.model';
+import { tomorrowTableRows } from './operations-dashboard-data.util';
 import type { DashPhase, OperationsReportDashboardDTO } from './operations-dashboard.model';
 import { OpsDashCardComponent } from './ops-dash-card.component';
 import { injectDashFmt } from './ops-dash-fmt';
@@ -43,7 +44,7 @@ export class OpsDashTomorrowListComponent {
   protected readonly fmt = injectDashFmt();
   private readonly translate = inject(TranslateService);
 
-  protected readonly rows = computed(() => this.dashboard()?.tomorrowRows ?? []);
+  protected readonly rows = computed(() => tomorrowTableRows(this.dashboard()?.tomorrowRows));
   protected readonly hint = computed(() => {
     const d = this.dashboard();
     return d ? `${this.translate.instant('operations-report.dashboard.kpi.tomorrowNight', { day: this.fmt().dmy(d.tomorrow) })}\n${this.translate.instant('operations-report.dashboard.kpi.help.tomorrow')}` : '';

@@ -1,4 +1,4 @@
-// parts/ops-dash-attention-list.component.ts — KHỐI «Cần chú ý» GỌN của Dashboard gói một màn (TẠI THỜI ĐIỂM XEM): mỗi việc MỘT dòng «biểu tượng mức · câu việc · ›», cả dòng là liên kết sang màn xử lý.
+// parts/ops-dash-attention-list.component.ts — KHỐI «Cần chú ý» GỌN của Dashboard gói một màn (TẠI THỜI ĐIỂM XEM): mỗi việc MỘT dòng «biểu tượng mức · câu việc · ›», cả dòng là liên kết sang màn xử lý (riêng dòng tồn kho mở hộp chi tiết: báo cáo tồn kho không có trong menu — R-15-10-47).
 // Cùng danh sách, thứ tự độ gấp và mức màu với khối đang có (`buildAttention` · `attentionSummary` của module — R-15-10-42): chỉ hiện hàng CÓ việc; tích xanh «Không có việc cần xử lý» chỉ khi đã kiểm đủ nguồn.
 // Khác khối đang có: dòng chi tiết thứ hai chuyển vào gợi ý khi rê chuột (chi tiết đầy đủ ở màn đích); nút «Đi tới» thay bằng cả dòng bấm được; số việc đứng ở tiêu đề thẻ;
 // câu «Không có việc ở: …» là dòng cuối của danh sách (không chiếm chân thẻ).
@@ -48,6 +48,13 @@ interface AttentionRow { item: AttentionItem; text: string; detail: string; leve
                   <mat-icon aria-hidden="true">sync_problem</mat-icon>
                   <span class="g-flex-1 g-text--truncate g-meta-list__value">{{ r.text }}</span>
                   <mat-icon aria-hidden="true">refresh</mat-icon>
+                </button>
+              } @else if (r.link && r.item.goto === 'stock') {
+                <button type="button" class="g-meta-list__row opsc-att__row opsc-att__row--live" [ngClass]="'g-meta-list__row--' + r.level" aria-haspopup="dialog" [matTooltip]="r.detail" (click)="detail.emit('stock')">
+                  <mat-icon aria-hidden="true">{{ r.item.icon }}</mat-icon>
+                  <span class="g-sr-only">{{ levelText(r.level) }}:</span>
+                  <span class="g-flex-1 g-text--truncate g-meta-list__value g-text--strong">{{ r.text }}</span>
+                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
                 </button>
               } @else if (r.link; as l) {
                 <a class="g-link-bare g-meta-list__row opsc-att__row opsc-att__row--live" [ngClass]="'g-meta-list__row--' + r.level" [routerLink]="l.commands" [queryParams]="l.query ?? null" [matTooltip]="r.detail">
@@ -106,6 +113,8 @@ export class OpsDashAttentionListComponent {
   readonly links = input<Partial<Record<AttentionGoto, DashLink>>>({});
   /** Nhóm đã có ô trạng thái riêng trên trang ⇒ không vào danh sách này. */
   readonly exclude = input<readonly AttentionKey[]>([]);
+  /** Bấm dòng tồn kho: trang mở hộp chi tiết. */
+  readonly detail = output<'stock'>();
   /** «Thử lại» GetDashboard. */
   readonly retry = output<void>();
   /** «Thử lại» GetOverview. */

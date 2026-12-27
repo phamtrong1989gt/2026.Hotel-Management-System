@@ -682,8 +682,8 @@ test('trục tiền biểu đồ 7 ngày: doanh thu nhỏ ⇒ nhãn không trùn
   assert.match(src('parts/ops-dash-trend.component.ts'), /f\.num\(v \/ 1_000_000, millionDecimals\(v\)\)/);
 });
 
-// ── Dashboard CHỈ ĐỂ XEM (R-15-10-45, dev 2026-12-26 «dashboard chủ yếu view không edit») ─────────────────────────────────
-test('Dashboard chỉ để xem: không lệnh ghi, không hộp thoại, không ô nhập ngoài Ngày xem', () => {
+// ── Dashboard CHỈ ĐỂ XEM (R-15-10-45, dev 2026-12-26 «dashboard chủ yếu view không edit»; R-15-10-47, dev 2026-12-27: được mở ĐÚNG MỘT hộp, hộp chi tiết chỉ xem) ──────
+test('Dashboard chỉ để xem: không lệnh ghi, không ô nhập ngoài Ngày xem; hộp duy nhất là hộp chi tiết chỉ xem, mở từ một chỗ', () => {
   const read = (...p) => readFileSync(join(DIR, ...p), 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
   const files = [
     ['dashboard', 'operations-report-dashboard.component.ts'], ['dashboard', 'operations-report-dashboard.component.html'],
@@ -692,9 +692,12 @@ test('Dashboard chỉ để xem: không lệnh ghi, không hộp thoại, không
   assert.ok(files.length > 10, 'đọc đủ các khối của Dashboard');
   for (const p of files) {
     const text = read(...p);
-    assert.doesNotMatch(text, /MatDialog|DialogService|\.open\(|exportReport|printReport|printPdf|\.(create|edit|update[A-Z]\w*)\(|http\.(post|put|patch|delete)/, `${p.join('/')}: Dashboard không ghi và không mở hộp`);
+    assert.doesNotMatch(text, /MatDialog|DialogService|\.open\(|exportReport|printReport|printPdf|\.(create|edit|update[A-Z]\w*)\(|http\.(post|put|patch|delete)/, `${p.join('/')}: Dashboard không ghi, không tự mở hộp`);
     if (!p[1].startsWith('ops-dash-filter')) assert.doesNotMatch(text, /<(input|textarea|select|ct-(?!date\b)[a-z-]+|mat-select|mat-checkbox|mat-slide-toggle)\b/, `${p.join('/')}: không ô nhập`);
   }
+  const page = read('dashboard', 'operations-report-dashboard.component.ts');
+  assert.deepEqual([...page.matchAll(/\bopen\w*Dialog\w*\(\s*(\w+)/g)].map((m) => m[1]), ['OperationsReportDashboardDetailComponent'], 'một lệnh mở hộp, mở đúng hộp chi tiết (test riêng: operations-report-dashboard-detail.test.mjs)');
+  for (const [dir, name] of files.filter(([dir]) => dir === 'parts')) assert.doesNotMatch(read(dir, name), /Dialog\w*\(/, `${name}: khối chỉ báo sự kiện, trang mới mở hộp`);
 });
 
 test('«Cần chú ý»: đóng ngày chậm / ca chờ duyệt nằm ở ô riêng nhưng KHÔNG được báo «Không có việc cần xử lý»', () => {

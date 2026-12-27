@@ -8,6 +8,7 @@ import { SharedModule } from '@ui/shared.module';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import type { DashPhase, OperationsReportDashboardTrendDayDTO } from './operations-dashboard.model';
+import { moneyAxisMax } from './operations-dashboard-data.util';
 import { millionDecimals } from './operations-dashboard.util';
 import { OPS_DASH_ECHARTS, OpsDashChartBase, seriesColors, tint } from './ops-dash-chart.base';
 import { OpsDashCardComponent } from './ops-dash-card.component';
@@ -134,7 +135,7 @@ export class OpsDashTrendComponent extends OpsDashChartBase {
       },
       yAxis: money
         ? [
-          { type: 'value', axisLabel: { color: p.muted, formatter: (v: number | string) => million(Number(v)) }, splitLine: { lineStyle: { color: p.line } } },
+          { type: 'value', max: moneyAxisMax(list), axisLabel: { color: p.muted, formatter: (v: number | string) => million(Number(v)) }, splitLine: { lineStyle: { color: p.line } } },
           { type: 'value', min: 0, max: occMax, axisLabel: { color: p.muted, formatter: '{value}%' }, splitLine: { show: false } },
         ]
         : [{ type: 'value', min: 0, max: occMax, axisLabel: { color: p.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: p.line } } }],

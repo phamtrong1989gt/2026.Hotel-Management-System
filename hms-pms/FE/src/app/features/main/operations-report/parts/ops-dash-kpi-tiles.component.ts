@@ -3,11 +3,10 @@
 //   · «n trên N phòng» đứng cạnh số lớn;
 //   · dưới số còn tối đa hai dòng (ngày liền trước · lũy kế tháng), mỗi dòng «nhãn | số» — số căn phải và KHÔNG bao giờ bị cắt, nhãn dài thì cắt «…» (rê chuột ra đủ câu);
 //   · ghi chú mẫu số (phòng khoá / số chốt) vào chú giải ⓘ cạnh nhãn ô;
-//   · không còn hàng «Xem chi tiết»: CẢ Ô là liên kết sang báo cáo doanh thu (chỉ khi vai trò mở được).
+//   · không còn hàng «Xem chi tiết»: CẢ Ô là nút mở hộp chi tiết (R-15-10-47; chỉ khi vai trò mở được báo cáo doanh thu).
 // Khối thuần Input / Output.
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
 import type {
@@ -37,16 +36,16 @@ interface KpiTile {
 @Component({
   selector: 'ops-dash-kpi-tiles',
   standalone: true,
-  imports: [SharedModule, RouterLink, NgTemplateOutlet],
+  imports: [SharedModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ops-dash-kpi-tiles.component.scss',
   template: `
     <div [ngClass]="tiles().length === 4 ? 'g-grid-4' : 'g-grid-2'" role="group" [attr.aria-label]="'operations-report.dashboard.metrics' | translate" [attr.aria-busy]="loading()">
       @for (t of tiles(); track t.cell.id) {
-        @if (t.link; as l) {
-          <a class="g-link-bare opsc-kpi__link" [routerLink]="l.commands" [queryParams]="l.query ?? null" [attr.aria-description]="t.help || null">
+        @if (t.link) {
+          <button type="button" class="g-link-bare opsc-kpi__link" aria-haspopup="dialog" [attr.aria-description]="t.help || null" (click)="detail.emit(t.cell.id)">
             <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: t, linked: true }" />
-          </a>
+          </button>
         } @else {
           <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: t, linked: false }" />
         }
@@ -103,8 +102,10 @@ export class OpsDashKpiTilesComponent {
   readonly showMoney = input(true);
   /** Khách sạn đã có số liệu: false ⇒ không so ngày trước. */
   readonly hasData = input(true);
-  /** Báo cáo mở khi bấm từng ô; ô không có đích (thiếu quyền, đang nạp, lỗi) thì không bấm được. */
+  /** Báo cáo đầy đủ của từng ô (mở từ hộp chi tiết); ô không có đích (thiếu quyền, đang nạp, lỗi) thì không bấm được. */
   readonly links = input<Partial<Record<KpiId, DashLink>>>({});
+  /** Bấm một ô: trang mở hộp chi tiết. */
+  readonly detail = output<KpiId>();
   /** «Thử lại» của ô lỗi (id ô). */
   readonly retry = output<KpiId>();
 

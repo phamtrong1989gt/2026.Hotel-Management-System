@@ -128,24 +128,25 @@ export function defaultFilter(key: OperationsReportKey, ctx: OperationsReportCon
   return f;
 }
 
-/** Tham số URL do Dashboard truyền sang khi bấm số / «Xem danh sách» / «Đi tới» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem. */
-export interface OperationsDrill { date: string }
+/** Tham số URL do Dashboard truyền sang khi bấm số / «Xem danh sách» / «Đi tới» (review UX 2026-12-24 D4b): `?date=yyyy-MM-dd` = Ngày xem; `?tab=1` = thẻ «Khách đi» của Khách đến và đi. */
+export interface OperationsDrill { date: string; tab?: 1 }
 
 /** Hàm làm gì: đọc `date` từ URL (phải là NGÀY LỊCH THẬT `yyyy-MM-dd` — `2026-02-30` bị bỏ, không lọt thành ngày khác; sai / trống ⇒ bỏ). Tham số: `get` — lấy một tham số query theo tên. Trả về: drill hoặc null. Tác dụng phụ: không. */
 export function readDrill(get: (key: string) => string | null): OperationsDrill | null {
   const date = toDateOnly(get('date'));
-  return date ? { date } : null;
+  if (!date) return null;
+  return get('tab') === '1' ? { date, tab: 1 } : { date };
 }
 
 /**
- * Hàm làm gì: áp tham số của Dashboard vào bộ lọc của báo cáo mở ra. Khách đến và đi: ngày xem; City Ledger: tính đến ngày xem; Guest Ledger: số tại thời điểm xem (chỉ cần Xem ngay);
+ * Hàm làm gì: áp tham số của Dashboard vào bộ lọc của báo cáo mở ra. Khách đến và đi: ngày xem, thẻ «Khách đi» khi có `tab` (ô Trạng thái theo mặc định của thẻ); City Ledger: tính đến ngày xem; Guest Ledger: số tại thời điểm xem (chỉ cần Xem ngay);
  * Kiểm soát nội bộ: từ ngày 1 của tháng tới ngày xem (đúng kỳ của ô trên Dashboard). Trang khác hoặc không có tham số ⇒ null (không tự Xem).
  * Tham số: `key` — báo cáo; `filter` — bộ lọc đang có; `drill` — tham số đã đọc. Trả về: bộ lọc mới hoặc null. Tác dụng phụ: không.
  */
 export function applyDrill(key: OperationsReportKey, filter: OperationsReportFilter, drill: OperationsDrill | null): OperationsReportFilter | null {
   if (!drill) return null;
   switch (key) {
-    case OPERATIONS_REPORT_KIND.ArrivalDeparture: return { ...filter, date: drill.date };
+    case OPERATIONS_REPORT_KIND.ArrivalDeparture: return { ...filter, date: drill.date, ...(drill.tab ? { tab: drill.tab, statuses: defaultStatuses(drill.tab) } : {}) };
     case OPERATIONS_REPORT_KIND.GuestLedger: return { ...filter };
     case OPERATIONS_REPORT_KIND.CityLedger: return { ...filter, asOfDate: drill.date };
     case OPERATIONS_REPORT_KIND.InternalControl: return { ...filter, fromDate: `${drill.date.slice(0, 8)}01`, toDate: drill.date };

@@ -1,6 +1,6 @@
 // dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md mục 11 «một trang cho lãnh đạo»). Route `operations-report` (màn gốc của module — D4a 2026-12-24; đường cũ `operations-report/dashboard` chuyển hướng về đây).
 // TỰ NẠP khi mở màn (R-15-10-6 — ngoại lệ C13), sau khi đổi khách sạn, khi đổi Ngày xem và khi «Đặt lại bộ lọc» (huỷ lượt đang bay); nút «Làm mới» thay cho «Xem»; KHÔNG Xuất / In / nhật ký (R-15-10-23). Hàng lọc một dòng: Ngày xem (mặc định D, ≤ D).
-// Đọc từ trên xuống: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền · ô vận hành → sáu thẻ ba cột. KHÔNG dải tab (dev 2026-12-26, decisions #39): năm báo cáo còn lại mở từ ô liên quan hoặc nút «Báo cáo chi tiết».
+// Đọc từ trên xuống: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền · ô vận hành → sáu thẻ ba cột. KHÔNG dải tab (dev 2026-12-26, decisions #39): năm báo cáo còn lại mở từ hộp chi tiết của ô liên quan hoặc nút «Báo cáo chi tiết».
 // Ô TIỀN (R-15-10-44): số tổng của các báo cáo đang có, đọc SAU khi hai lệnh chính đã về, mỗi ô một trạng thái riêng (`OpsDashMoneyLoader`).
 // HAI lệnh đọc độc lập chạy song song (R-15-10-43): `GetDashboard` (số liệu) và `GetOverview` (Khách đến và đi · Tình trạng phòng · bộ đếm «Cần chú ý»). Mỗi lệnh một pha nạp / lỗi riêng: lệnh nào lỗi thì
 // CHỈ khối của lệnh đó báo lỗi + «Thử lại» gọi lại đúng lệnh đó (R-15-10-20, 42); không nạp được ngữ cảnh mới lỗi cả trang.
@@ -20,11 +20,12 @@ import { OperationsReportContextDTO, OperationsReportDashboardDTO, OperationsRep
 import { OperationsReportService } from '../operations-report.service';
 import { OperationsReportKey, buildQuery, mustStop } from '../operations-report.util';
 import { OperationsReportPageBase } from '../parts/operations-report-page.base';
-import type { AttentionKey, DashPermissions, DashPhase, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
+import type { AttentionKey, DashPermissions, DashPhase, KpiId, OperationsReportOverviewDTO } from '../parts/operations-dashboard.model';
 import { DashLinks, buildDashLinks, hasActivity } from '../parts/operations-dashboard.util';
 import { dashboardCacheOwner, moneyAwaited, normalizeDashboard, normalizeOverview, shouldReloadDay } from '../parts/operations-dashboard-data.util';
 import { OpsDashAttentionListComponent } from '../parts/ops-dash-attention-list.component';
-import type { MoneyTileId } from '../parts/ops-dash-compact.model';
+import type { DashDetailId, MoneyTileId } from '../parts/ops-dash-compact.model';
+import { DASH_DETAILS, buildDetail } from '../parts/ops-dash-detail.util';
 import { OpsDashFilterComponent } from '../parts/ops-dash-filter.component';
 import { OpsDashForwardComponent } from '../parts/ops-dash-forward.component';
 import { OpsDashKpiTilesComponent } from '../parts/ops-dash-kpi-tiles.component';
@@ -37,6 +38,7 @@ import { OpsDashTodayTilesComponent } from '../parts/ops-dash-today-tiles.compon
 import { OpsDashTomorrowListComponent } from '../parts/ops-dash-tomorrow-list.component';
 import { OpsDashTopServicesComponent } from '../parts/ops-dash-top-services.component';
 import { OpsDashTrendComponent } from '../parts/ops-dash-trend.component';
+import { OperationsReportDashboardDetailComponent } from '../dashboard-detail/operations-report-dashboard-detail.component';
 import { OperationsReportDashboardSnapshot } from './operations-report-dashboard.snapshot';
 import { OperationsReportOverviewSnapshot } from './operations-report-overview.snapshot';
 
@@ -351,6 +353,16 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     const key = JSON.stringify([role, day, live, this.can]);
     if (this.linksMemo?.key !== key) this.linksMemo = { key, links: buildDashLinks(role, day, this.can, live) };
     return this.linksMemo.links;
+  }
+
+  /** Bấm một ô / dòng chỉ có trên Dashboard ⇒ hộp chi tiết chỉ xem (R-15-10-47). Kỳ, tham số đọc và liên kết: `buildDetail`; ô không có báo cáo gốc mở được hoặc chưa có ngày ⇒ không mở. */
+  openDetail(id: DashDetailId | KpiId): void {
+    if (id === 'tomorrow') return;
+    const d = this.dashboardData;
+    const detail = buildDetail(id, this.links, {
+      drawnDay: this.drillDay, liveDay: this.applied?.date ?? this.systemDate, systemDate: this.systemDate, uncharged: !!d?.roomRevenueMissing, notConfigured: !!d?.roomDayNotConfigured, showMoney: !!d?.revenueAllowed,
+    });
+    if (detail) this.openEditDialogAny(OperationsReportDashboardDetailComponent, detail, DASH_DETAILS[id].size, () => undefined, undefined, { disableClose: false });
   }
 
   /** Ngày xem đang hiện trên Dashboard (số đã vẽ → bộ lọc đã áp → ô lọc → ngày hệ thống) — ngày mang sang báo cáo đích (D4b). */

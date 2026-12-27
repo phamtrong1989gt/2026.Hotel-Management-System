@@ -33,15 +33,15 @@
         <g-empty-state icon="event_busy" title="operations-report.noSystemDate" />
       } @else {
         <ops-dash-kpi-tiles [dashboard]="dashboardData" [dashboardFailed]="failed" [previous]="dashboardData?.previous ?? null" [revenue]="dashboardData?.revenue ?? null" [loading]="blockPhase !== 'ready' && !failed"
-          [systemDate]="dashboardData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" [links]="links.kpi" (retry)="retry()" />
+          [systemDate]="dashboardData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" [links]="links.kpi" (detail)="openDetail($event)" (retry)="retry()" />
 
         <div class="opsc__tiles" role="group" [attr.aria-label]="'operations-report.dashboard.compact.today' | translate">
           @if (showMoney) {
-            <ops-dash-money-tiles [money]="moneyLoader.money()" [states]="moneyLoader.states()" [date]="applied?.date ?? systemDate" [links]="links.money" (retry)="moneyLoader.retry($event)" />
+            <ops-dash-money-tiles [money]="moneyLoader.money()" [states]="moneyLoader.states()" [date]="applied?.date ?? systemDate" [links]="links.money" (detail)="openDetail($event)" (retry)="moneyLoader.retry($event)" />
           }
           <ops-dash-today-tiles [movement]="movementData?.movement ?? null" [attention]="overviewData?.attention ?? null" [movementPhase]="movementPhase" [phase]="overviewPhase"
             [systemDate]="overviewData?.systemDate ?? systemDate" [canNightAudit]="can.nightAudit" [canShift]="can.shift" [arrivalLink]="links.arrival"
-            [nightAuditLink]="links.attention.nightAudit ?? null" [shiftLink]="links.attention.shift ?? null" (retry)="retryOverview()" />
+            [nightAuditLink]="links.attention.nightAudit ?? null" [shiftLink]="links.attention.shift ?? null" (detail)="openDetail($event)" (retry)="retryOverview()" />
         </div>
 
         <div class="opsc__cards" [class.opsc__cards--tall]="!showMoney || !showRoomMix">
@@ -49,7 +49,7 @@
           <ops-dash-forward [nights]="dashboardData?.forward ?? null" [phase]="blockPhase" (retry)="retry()" />
           <ops-dash-attention-list class="opsc__attention" [dashboard]="dashboardData" [dashboardFailed]="failed" [attention]="overviewData?.attention ?? null" [overviewPhase]="overviewPhase" [fresh]="attentionFresh"
             [can]="can" [phase]="attentionPhase" [systemDate]="dashboardData?.systemDate ?? overviewData?.systemDate ?? null" [showMoney]="showMoney" [hasData]="hasData" [links]="links.attention"
-            [exclude]="statusTileGroups" (retry)="retry()" (retryOverview)="retryOverview()" />
+            [exclude]="statusTileGroups" (detail)="openDetail($event)" (retry)="retry()" (retryOverview)="retryOverview()" />
           @if (showMoney) {
             <ops-dash-top-services [services]="dashboardData?.topServices ?? null" [date]="dashboardData?.date ?? null" [phase]="topServicesPhase" (retry)="retry()" />
           }

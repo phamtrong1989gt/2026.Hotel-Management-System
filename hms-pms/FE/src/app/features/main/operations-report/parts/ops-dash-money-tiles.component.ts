@@ -1,4 +1,4 @@
-// parts/ops-dash-money-tiles.component.ts — BỐN Ô TIỀN của Dashboard một trang (vòng 7): phần lãnh đạo cần từ các tab báo cáo cũ, mỗi báo cáo rút còn MỘT ô, bấm ô mở báo cáo đó.
+// parts/ops-dash-money-tiles.component.ts — BỐN Ô TIỀN của Dashboard một trang (vòng 7): phần lãnh đạo cần từ các tab báo cáo cũ, mỗi báo cáo rút còn MỘT ô, bấm ô mở hộp chi tiết của báo cáo đó (R-15-10-47).
 //   Thực thu trong ngày   = báo cáo Thanh toán của khách (Thanh toán + Đặt cọc + Hoàn tiền; không gồm Ghi công nợ) — dòng phụ: phần tiền mặt.
 //   Khách đang ở còn nợ   = Guest Ledger của Sổ công nợ (dư nợ) — dòng phụ: tiền cọc nhận trước.
 //   Công nợ đối tác       = City Ledger của Sổ công nợ (công nợ phải thu) — dòng phụ: phần quá 90 ngày (CAM khi có).
@@ -22,7 +22,7 @@ const C = `${P}.compact`;
   styleUrl: './ops-dash-contents.component.scss',
   template: `
     @for (t of tiles(); track t.id) {
-      <ops-dash-tile [icon]="t.icon" [label]="t.label" [value]="t.value" [aside]="t.aside" [sub]="t.sub" [hint]="t.hint" [tone]="t.tone" [link]="t.link" [failed]="t.failed" (retry)="retry.emit(t.id)" />
+      <ops-dash-tile [icon]="t.icon" [label]="t.label" [value]="t.value" [aside]="t.aside" [sub]="t.sub" [hint]="t.hint" [tone]="t.tone" [link]="t.link" [popup]="true" [failed]="t.failed" (detail)="detail.emit(t.id)" (retry)="retry.emit(t.id)" />
     }
   `,
 })
@@ -33,8 +33,10 @@ export class OpsDashMoneyTilesComponent {
   readonly states = input<MoneyTileStates>({});
   /** Ngày xem (yyyy-MM-dd) — tháng của ô «Đền bù và điều chỉnh». */
   readonly date = input<string | null>(null);
-  /** Báo cáo mở khi bấm từng ô. */
+  /** Báo cáo đầy đủ của từng ô (mở từ hộp chi tiết); ô vắng thì không bấm được. */
   readonly links = input<Partial<Record<MoneyTileId, DashLink>>>({});
+  /** Bấm một ô: trang mở hộp chi tiết. */
+  readonly detail = output<MoneyTileId>();
   readonly retry = output<MoneyTileId>();
 
   private readonly fmt = injectDashFmt();

@@ -1,6 +1,6 @@
 // parts/ops-dash-tile.component.ts — MỘT Ô SỐ GỌN của Dashboard gói một màn (doc-v3 `cards/cards-stat-tile` — lớp lõi `.g-stat-tile`; ô bấm được theo `cards/cards-a11y-clickable`).
 // Đọc từ trên xuống: nhãn (biểu tượng + tên ngắn) → số lớn + đơn vị → MỘT dòng phụ. Mức màu theo nghĩa: `warn` = cần xử lý · `error` = quá hạn / bị chặn (vạch trái của lõi + chữ dòng phụ).
-// Ba dạng: có `link` ⇒ CẢ Ô là liên kết thật sang màn khác · `failed` ⇒ cả ô là nút «thử lại» · không có gì ⇒ ô chỉ để đọc. `hint` = câu đầy đủ khi rê chuột (tên dài, chi tiết).
+// Bốn dạng: có `link` ⇒ CẢ Ô là liên kết thật sang màn khác · có `link` và `popup` ⇒ cả ô là nút mở hộp chi tiết (`detail`; `link` là báo cáo đầy đủ mở từ hộp) · `failed` ⇒ cả ô là nút «thử lại» · không có gì ⇒ ô chỉ để đọc. `hint` = câu đầy đủ khi rê chuột (tên dài, chi tiết).
 // Khối thuần Input / Output.
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
@@ -15,7 +15,11 @@ import type { DashLink } from './ops-dash-compact.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ops-dash-tile.component.scss',
   template: `
-    @if (link(); as l) {
+    @if (link() && popup()) {
+      <button type="button" class="g-stat-tile opsc-tile opsc-tile--live" [ngClass]="toneClass()" aria-haspopup="dialog" [matTooltip]="hint()" (click)="detail.emit()">
+        <ng-container [ngTemplateOutlet]="body" />
+      </button>
+    } @else if (link(); as l) {
       <a class="g-link-bare g-stat-tile opsc-tile opsc-tile--live" [ngClass]="toneClass()" [routerLink]="l.commands" [queryParams]="l.query ?? null" [matTooltip]="hint()">
         <ng-container [ngTemplateOutlet]="body" />
       </a>
@@ -57,8 +61,11 @@ export class OpsDashTileComponent {
   /** Câu đầy đủ khi rê chuột (đã dịch); rỗng = không gợi ý. */
   readonly hint = input('');
   readonly tone = input<'' | 'warn' | 'error'>('');
-  /** Có ⇒ cả ô là liên kết sang màn khác. */
+  /** Có ⇒ ô bấm được: liên kết sang màn khác, hoặc (với `popup`) nút mở hộp chi tiết. */
   readonly link = input<DashLink | null>(null);
+  /** Bấm ô thì mở hộp chi tiết ngay trên Dashboard (`detail`) thay vì chuyển màn (R-15-10-47). */
+  readonly popup = input(false);
+  readonly detail = output<void>();
   /** Đọc lỗi (không có `link`): cả ô là nút «thử lại». */
   readonly failed = input(false);
   readonly retry = output<void>();

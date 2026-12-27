@@ -1,12 +1,20 @@
 // ops-dash-kpi-tiles.component.scss — ô chỉ số gọn: thẻ là lớp lõi `card-stat card-stat--ribbon`; ở đây thu đệm của dải tiêu đề và thân ô cho vừa một màn, xếp dòng «nhãn | số»,
-// và làm cả ô thành liên kết cao bằng ô lưới. Bộ chọn ghép đủ lớp của thẻ lõi để thắng đệm mặc định (không dùng `!important`). Token lõi; không màu / cỡ chữ cứng.
+// và làm cả ô thành nút cao bằng ô lưới. Bộ chọn ghép đủ lớp của thẻ lõi để thắng đệm mặc định (không dùng `!important`). Token lõi; không màu / cỡ chữ cứng.
 :host { display: block; }
 
-// Liên kết bọc thẻ: cao bằng ô lưới để bốn thẻ cao bằng nhau; vòng focus của bàn phím bám theo góc bo của thẻ.
+// Nút bọc thẻ: cao bằng ô lưới để bốn thẻ cao bằng nhau; bỏ khung, nền và kiểu chữ mặc định của nút; vòng focus của bàn phím bám theo góc bo của thẻ.
 .opsc-kpi__link {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--g-text-base);
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
   border-radius: var(--g-radius-md);
 }
 .opsc-kpi__link:focus-visible {

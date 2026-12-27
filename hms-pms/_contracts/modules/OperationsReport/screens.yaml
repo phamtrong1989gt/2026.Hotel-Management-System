@@ -5,7 +5,7 @@
 # Dashboard (M9): thay «DEV CHỐT 3 — hoãn UI/UX» bằng bản thiết kế dev chốt 2026-12-16 (modules/OperationsReport/ui-design.md — có biểu đồ ECharts, CSS nhỏ bằng token).
 module: OperationsReport
 
-screenCount: 10
+screenCount: 11
 
 uxBrief: "Lễ tân, Kế toán và Quản lý xem số liệu vận hành của khách sạn đang chọn: sổ công nợ đang mở, khách đến và đi trong ngày, báo cáo nhanh cuối ngày, tồn kho, Dashboard và kiểm soát nội bộ; bấm Xem mới chạy (Dashboard tự nạp), Xuất Excel hoặc In đúng bộ lọc vừa xem."
 
@@ -156,7 +156,7 @@ screens:
   # «Cần chú ý» · khách đến và đi + tình trạng phòng · biểu đồ 14 đêm + bảng phòng trống đêm mai. HAI lệnh độc lập chạy song song: GetDashboard (số liệu) và GetOverview (đến / đi, phòng, bộ đếm); thiếu quyền RevenueReport/Index ⇒ máy chủ không gửi số tiền nào, cờ revenueAllowed = false (R-15-10-29) ⇒ FE bỏ ô / cột / khối tiền.
   # Từ vựng catalog của analytics-dashboard KHÔNG có status-band (chỉ ops-config-page), meta-list, thẻ ghép: nhãn trạng thái và «Cần chú ý» khai bằng khối detail (phương án gần nhất); FE vẽ g-badge cuối hàng lọc và g-meta-list theo ui-design.
   # KHÔNG khai title ở khối (title mở MỘT TAB): tiêu đề thẻ ghi ở chú thích. Gói B (Khách đến và đi · Tình trạng phòng · «Cần chú ý» đầy đủ) theo R-15-10-33…43; quyền từng nguồn kiểm ở máy chủ, thiếu thuộc tính = không quyền.
-  # Thứ tự trên màn: hàng lọc (+ «Báo cáo chi tiết» + nhãn trạng thái) · bốn ô chỉ số · bốn ô tiền + Khách đến · Khách đi · Đóng ngày · Ca làm việc · [7 ngày | 14 đêm tới | Cần chú ý] · [Dịch vụ doanh thu cao | Phòng trống đêm mai | Tình trạng phòng]. Cả ô là liên kết sang báo cáo / màn xử lý.
+  # Thứ tự trên màn: hàng lọc (+ «Báo cáo chi tiết» + nhãn trạng thái) · bốn ô chỉ số · bốn ô tiền + Khách đến · Khách đi · Đóng ngày · Ca làm việc · [7 ngày | 14 đêm tới | Cần chú ý] · [Dịch vụ doanh thu cao | Phòng trống đêm mai | Tình trạng phòng]. Cả ô bấm được: số chỉ có trên Dashboard ⇒ hộp chi tiết OperationsDashboardDetail (R-15-10-47); ô có màn riêng trong menu ⇒ sang màn đó.
   # Ô «Thực thu trong ngày» đọc GuestReport/GetGuestPayments (module GuestReport, hàng tổng theo phương thức) nên không khai được trong uses của module này.
   - name: OperationsDashboard
     type: analytics-dashboard
@@ -184,8 +184,8 @@ screens:
           - [ { field: occupancyPercent }, { field: sold }, { field: available }, { field: excludedRooms }, { field: monthOccupancyPercent } ]
           - [ { field: adr }, { field: monthAdr }, { field: revpar }, { field: monthRevpar }, { field: monthUntilPrevious } ]
           - [ { field: revenue }, { field: previous }, { field: tomorrowFree } ]
-      # Ô tiền (R-15-10-44): hàng TỔNG của báo cáo gốc, nạp SAU hai lệnh chính, mỗi ô một trạng thái; không vẽ khi thiếu quyền Doanh thu
-      # «Khách đang ở còn nợ» (+ cọc nhận trước) → Sổ công nợ
+      # Ô tiền (R-15-10-44): hàng TỔNG của báo cáo gốc, nạp SAU hai lệnh chính, mỗi ô một trạng thái; không vẽ khi thiếu quyền Doanh thu. Bấm ô ⇒ hộp chi tiết, từ hộp «Mở báo cáo đầy đủ»
+      # «Khách đang ở còn nợ» (+ cọc nhận trước); báo cáo đầy đủ: Sổ công nợ
       - kind: stat-card
         dto: OperationsReportGuestLedgerRowDTO
         uses: [GetGuestLedger]
@@ -196,19 +196,19 @@ screens:
         uses: [GetDeposits]
         nodes:
           - [ { field: deposit } ]
-      # «Công nợ đối tác» (tính đến Ngày xem; phần quá 90 ngày > 0 ⇒ vạch cam) → City Ledger
+      # «Công nợ đối tác» (tính đến Ngày xem; phần quá 90 ngày > 0 ⇒ vạch cam); báo cáo đầy đủ: City Ledger
       - kind: stat-card
         dto: OperationsReportCityLedgerRowDTO
         uses: [GetCityLedger]
         nodes:
           - [ { field: debt }, { field: ageOver90 } ]
-      # «Đền bù và điều chỉnh» (từ ngày 1 của tháng tới Ngày xem) → Kiểm soát nội bộ
+      # «Đền bù và điều chỉnh» (từ ngày 1 của tháng tới Ngày xem); báo cáo đầy đủ: Kiểm soát nội bộ
       - kind: stat-card
         dto: OperationsReportInternalControlRowDTO
         uses: [GetInternalControl]
         nodes:
           - [ { field: deduction }, { field: percent } ]
-      # «Khách đến» · «Khách đi» (hai ô «đã xong / dự kiến», bấm → báo cáo Khách đến và đi; trước 2026-12-26 là một thẻ, FE: hàng «đã xong / dự kiến» + thanh tiến độ; «Xem danh sách» → báo cáo Khách đến và đi) — R-15-10-34
+      # «Khách đến» · «Khách đi» (hai ô «đã xong / dự kiến», bấm ⇒ hộp chi tiết từng phòng; trước 2026-12-26 là một thẻ, FE: hàng «đã xong / dự kiến» + thanh tiến độ; «Xem danh sách» → báo cáo Khách đến và đi) — R-15-10-34
       - kind: stat-card
         dto: OperationsReportArrivalSummaryDTO
         uses: [GetOverview]
@@ -264,6 +264,47 @@ screens:
           - { field: totalRooms }
           - { field: heldRooms }
           - { field: freeRooms }
+
+  # ─── M11 Hộp chi tiết của ô số trên Dashboard (detail-dialog chỉ xem — F-15-10 M2, R-15-10-47): MỘT khuôn cho mọi ô, bảng theo ô đã bấm; dialog-lg cho bốn ô chỉ số, dialog-xl cho bảng nhiều cột (bốn ô tiền,
+  # Khách đến / đi, Tồn kho). Công suất · ADR · RevPAR · Tổng doanh thu đọc RevenueReport (GetOccupancy, GetAdr, GetRevpar, GetServiceRevenue); Thực thu đọc GuestReport/GetGuestPayments.
+  - name: OperationsDashboardDetail
+    type: detail-dialog
+    ui: { goal: "Xem số trên Dashboard được cộng từ đâu mà không rời trang.", emphasis: [debit, debt, deduction] }
+    dialog: { size: lg, variant: primary }
+    dto: OperationsReportGuestLedgerRowDTO
+    uses: [GetGuestLedger, GetCityLedger, GetInternalControl, GetArrivalDeparture, GetStock]
+    nodes:
+      # Khách đang ở còn nợ (chỉ bill có dư nợ)
+      - kind: detail
+        dto: OperationsReportGuestLedgerRowDTO
+        uses: [GetGuestLedger]
+        nodes:
+          - [ { field: bookingReference }, { field: folioName }, { field: page }, { field: guests }, { field: checkOutTime }, { field: debit } ]
+      # Công nợ đối tác
+      - kind: detail
+        dto: OperationsReportCityLedgerRowDTO
+        uses: [GetCityLedger]
+        nodes:
+          - [ { field: partnerName }, { field: debt }, { field: age0To30 }, { field: age31To60 }, { field: age61To90 }, { field: ageOver90 }, { field: unallocated } ]
+      # Đền bù và điều chỉnh theo người ghi
+      - kind: detail
+        dto: OperationsReportInternalControlRowDTO
+        uses: [GetInternalControl]
+        nodes:
+          - [ { field: label }, { field: compensationCount }, { field: compensationTotal }, { field: adjustmentCount }, { field: adjustmentTotal }, { field: deduction } ]
+      # Khách đến · Khách đi (Khách đi: Ngày trả và Số dư Folio thay Ngày nhận; Số dư Folio chỉ khi có quyền Doanh thu, R-15-10-29)
+      - kind: detail
+        dto: OperationsReportArrivalRowDTO
+        uses: [GetArrivalDeparture]
+        nodes:
+          - [ { field: roomCode }, { field: roomTypeName }, { field: guests }, { field: ordererFullName }, { field: bookingReference } ]
+          - [ { field: checkInTime }, { field: checkOutTime }, { field: statusLabel }, { field: folioBalance } ]
+      # Tồn kho: sản phẩm có cảnh báo
+      - kind: detail
+        dto: OperationsReportStockRowDTO
+        uses: [GetStock]
+        nodes:
+          - [ { field: productName }, { field: unitName }, { field: closing }, { field: minimumInventory }, { field: maximumInventory }, { field: levelLabel } ]
 
   # ─── M10 Báo cáo kiểm soát nội bộ (F-15-12): Từ ngày / Đến ngày (mặc định ba tháng gần nhất), Xem theo (Theo người | Theo tháng | Theo người và tháng); hai bảng phân trang riêng; chỉ Xuất (không In).
   - name: OperationsInternalControl

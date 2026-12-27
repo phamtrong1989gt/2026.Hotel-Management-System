@@ -472,6 +472,26 @@
         "controlMonth": "Tháng {{month}}",
         "mixOpen": "Sơ đồ",
         "topKind": "Dịch vụ bán thêm"
+      },
+      "detail": {
+        "openReport": "Mở báo cáo đầy đủ",
+        "empty": "Không có dòng nào",
+        "percent": "%",
+        "occupancy": "{{sold}} phòng bán ÷ {{available}} phòng khả dụng",
+        "adr": "Tiền phòng {{revenue}} đ ÷ {{rooms}} phòng bán trong ngày. Bảng ghi từng ngày từ đầu tháng.",
+        "revpar": "Tiền phòng {{revenue}} đ ÷ {{rooms}} phòng khả dụng trong ngày. Bảng ghi từng ngày từ đầu tháng.",
+        "uncharged": "Chưa ghi tiền phòng của ngày {{day}} nên chưa có số của ngày này.",
+        "noRoomRevenue": "Chưa có doanh thu phòng của ngày {{day}}: khách sạn chưa cấu hình dịch vụ tiền phòng theo ngày.",
+        "adrNone": "Ngày {{day}} chưa bán phòng nào nên không có ADR.",
+        "revparNone": "Ngày {{day}} không có phòng khả dụng nên không có RevPAR.",
+        "revenue": "Tiền phòng, thuê giờ và dịch vụ khác, đã gồm thuế và phí dịch vụ.",
+        "guestLedger": "{{n}} bill còn nợ của khách đang ở, tại thời điểm xem.",
+        "arrivals": "Đã nhận phòng / dự kiến · Due in {{pending}} · No-show {{noShow}}",
+        "departures": "Đã trả phòng / dự kiến · Due out {{pending}}",
+        "stock": "Cảnh báo tồn kho",
+        "products": "sản phẩm",
+        "stockNote": "Sản phẩm tồn âm, dưới mức tối thiểu hoặc vượt mức tối đa, tại thời điểm xem.",
+        "stockLevels": "Tồn âm {{negative}} · Dưới tối thiểu {{below}} · Vượt tối đa {{above}}, tại thời điểm xem."
       }
     },
     "control": {

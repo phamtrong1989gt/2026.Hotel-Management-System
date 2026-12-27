@@ -28,8 +28,9 @@
 | 8 | «**Dashboard chủ yếu cần số liệu, tôi chỉ cần bạn gói gọn giúp tôi 1 màn hình, cần chi tiết thì click vào**» — rồi CHỌN **bố cục A «Toàn số»** trong hai hình bố cục điều phối đưa (A: ba hàng ô số, không biểu đồ trên màn, bấm ô nào mở chi tiết ô đó · B: số + giữ một biểu đồ 7 ngày). Màn đang có dài khoảng hai màn (8 khối). | dev, 2026-12-26, vòng 6 | **đạt trên bản mẫu** `features/sample/operations-dashboard-compact` (vừa 1366×633 không cuộn — mục 10); chờ dev xem bản mẫu |
 | 9 | «**có ô trạng thái đóng ngày các thứ**» (nhắn khi bản mẫu vòng 6 đang vẽ) — phải có ô trạng thái vận hành, không chỉ danh sách việc. | dev, 2026-12-26, vòng 6 | **đạt trên bản mẫu**: hai ô LUÔN hiện «Đóng ngày» (Đúng ngày / Chậm N ngày + ngày hệ thống) · «Ca làm việc» (số ca đang mở, ca chờ duyệt đóng) ở hàng ô số — mục 10; chờ dev xem (`[NEEDS CONFIRMATION: «các thứ» còn gồm ô nào nữa — mặc định [AI-PROPOSED] chỉ hai ô này, các việc khác vẫn ở «Cần chú ý»]`) |
 | 10 | «**Biểu đồ và phòng trống sắp tới ví dụ cũng nên cho ra bên ngoài dashboard; bạn phân tích lại những gì cần cho lãnh đạo xem thì bỏ ra; các tab khác không cần thiết, chỉ dùng 1 dashboard 1 tab sao cho đầy đủ thông tin xem**» — sau khi xem bản mẫu vòng 6. Thay phần «không biểu đồ trên màn» của dòng #8 (bố cục A). | dev, 2026-12-26, vòng 7 | **đạt trên bản mẫu** (mục 11); chờ dev xem |
-| 11 | «**chốt bố cục này, áp vào màn thật đi**» và «**dashboard chủ yếu view, không edit**» — Dashboard không ô nhập ngoài Ngày xem, không hộp thoại, không lệnh ghi. | dev, 2026-12-26 | **đạt trên màn thật** (R-15-10-45, có test canh) |
+| 11 | «**chốt bố cục này, áp vào màn thật đi**» và «**dashboard chủ yếu view, không edit**» — Dashboard không ô nhập ngoài Ngày xem, không lệnh ghi; hộp thoại duy nhất là hộp chi tiết chỉ xem (dòng #13). | dev, 2026-12-26 | **đạt trên màn thật** (R-15-10-45, có test canh) |
 | 12 | «**ok, đăng nhập chụp màn thật và đo tốc độ đi**» — chỉ xem, không ghi dữ liệu. | dev, 2026-12-26 | **đã chụp, đã đo** — chỗ phải sửa và số đo ở mục 11.6 |
+| 13 | «**với những ô không phải là 1 chức năng trong menu … những số liệu dành riêng cho dashboard thì click vào thì mở ra dạng popup là tốt nhất, nó sẽ tường minh và dễ hơn**» — rồi «**ok, làm popup theo mẫu này đi**». | dev, 2026-12-27 | **đạt trên màn thật** (R-15-10-47, mục 11.7) |
 
 ## 0c. Nguồn đã nhìn
 - Ví dụ doc-v3 đã đọc mã (đã `ls` xác nhận tồn tại, mục 7): `cards/cards-stat-ribbon` · `cards/cards-stat-filled` · `cards/cards-stat-alert` · `cards/cards-status-band` · `cards/cards-pattern-kpi` · `pattern-analytics-dashboard/analytics-echarts` · `lists/lists-meta-list` · `screens/screens-health` · `screens/screens-workspace`.
@@ -548,7 +549,7 @@ hàng dưới «Phòng đã đặt 14 đêm tới» | «Phòng trống đêm mai
 
 ## 11. VÒNG 7 (2026-12-26) — «một dashboard, một tab, đủ thông tin cho lãnh đạo» — DEV CHỐT 2026-12-26, ĐÃ ÁP VÀO MÀN THẬT (dòng #10 mục 0b)
 
-**Đã áp vào màn thật; BE không đổi; thư mục mẫu đã xoá.** Dashboard CHỈ ĐỂ XEM (dòng #11 mục 0b, R-15-10-45): bấm ô / dòng chỉ chuyển màn. Khác bản mẫu: ô «Thực thu trong ngày» mở báo cáo Thanh toán của khách đúng Ngày xem (`?date=`, tự Xem một lần); «Đền bù và điều chỉnh» mở Kiểm soát nội bộ từ ngày 1 của tháng; ô nợ đối tác mở `ledger?book=city`; năm báo cáo có liên kết «‹ Dashboard».
+**Đã áp vào màn thật; BE không đổi; thư mục mẫu đã xoá.** Dashboard CHỈ ĐỂ XEM (dòng #11 mục 0b, R-15-10-45): bấm ô / dòng để xem hộp chi tiết hoặc sang màn xử lý (dòng #13, mục 11.7). Khác bản mẫu: ô «Thực thu trong ngày» mở báo cáo Thanh toán của khách đúng Ngày xem (`?date=`, tự Xem một lần); «Đền bù và điều chỉnh» mở Kiểm soát nội bộ từ ngày 1 của tháng; ô nợ đối tác mở `ledger?book=city`; năm báo cáo có liên kết «‹ Dashboard».
 
 ### 11.1 Lãnh đạo cần gì — lấy từ đâu
 
@@ -636,3 +637,10 @@ UI-M9-18 · 20 · 21 · 23 của vòng 6 hết hiệu lực (ô / hộp đã b�
 Từng lệnh đọc khi «Làm mới», trung vị (lớn nhất): GetDashboard 40 (57) · GetOverview 25 (40) · GetGuestPayments 21 (27) · GetGuestLedger 30 (34) · GetDeposits 24 (33) · GetCityLedger 32 (39) · GetInternalControl 32 (39) ms.
 
 **Giới hạn:** dữ liệu dev quá nhỏ nên các số trên KHÔNG chứng minh được tốc độ với khách sạn lớn. Bốn ô tiền gọi nguyên báo cáo gốc để lấy hàng tổng; đo lại khi có dữ liệu thật rồi mới quyết lệnh đọc riêng (backlog).
+
+### 11.7 Hộp chi tiết của ô số (2026-12-27, dòng #13 mục 0b)
+
+- **Khuôn:** tên ô · ngày của số → số lớn + một dòng cách tính → một bảng `g-simple-table dense` → chân hộp «Mở báo cáo đầy đủ» (trái) · «Đóng» (phải). Hộp `detail-dialog` chỉ xem; bấm ngoài hoặc Esc đều đóng.
+- **Ô mở hộp:** Công suất · ADR · RevPAR · Tổng doanh thu · Thực thu trong ngày · Khách đang ở còn nợ · Công nợ đối tác · Đền bù và điều chỉnh · Khách đến · Khách đi · dòng tồn kho của «Cần chú ý». **Ô chuyển màn:** Đóng ngày · Ca làm việc · Tình trạng phòng · các dòng «Cần chú ý» còn lại.
+- **Cỡ:** bốn ô chỉ số `dialog-lg`; các ô còn lại `dialog-xl` (từ 5 cột trở lên, tên dài).
+- **Bảng dài:** cuộn trong khung của bảng (`stickyHeader`, `stickyFooter`), hộp không cuộn; chỉ phân trang khi quá 50 dòng.

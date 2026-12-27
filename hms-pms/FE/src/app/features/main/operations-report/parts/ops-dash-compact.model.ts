@@ -1,5 +1,6 @@
 // parts/ops-dash-compact.model.ts — KIỂU dùng chung của Dashboard một trang (ui-design.md M9 vòng 7: bỏ dải tab, biểu đồ và phòng trống sắp tới nằm ngay trên trang — dev 2026-12-26).
-// Ô nào DẪN SANG MÀN KHÁC là liên kết thật (`routerLink` — Tab tới được, Enter mở, mở được tab mới).
+// Ô nào DẪN SANG MÀN KHÁC là liên kết thật (`routerLink` — Tab tới được, Enter mở, mở được tab mới); ô mở hộp chi tiết là nút (R-15-10-47).
+import type { DashDetailTarget } from './operations-dashboard.model';
 
 /** Đích của một ô / hàng dẫn sang màn khác: các đoạn route + tham số URL. */
 export interface DashLink {
@@ -27,6 +28,9 @@ export type MoneyTileId = 'payments' | 'guestLedger' | 'cityLedger' | 'control';
 
 /** Bốn ô vận hành. */
 export type TodayTileId = 'arrivals' | 'departures' | 'nightAudit' | 'shift';
+
+/** Ô / dòng bấm vào mở HỘP CHI TIẾT ngay trên Dashboard (R-15-10-47): báo cáo gốc không có trong menu. Ô, dòng khác vẫn dẫn sang màn của nó. */
+export type DashDetailId = DashDetailTarget | MoneyTileId | 'arrivals' | 'departures' | 'stock';
 
 /** Trạng thái đọc của MỘT ô tiền. Ô không có trong bản đồ trạng thái = vai trò không mở được báo cáo gốc ⇒ không vẽ ô. */
 export type MoneyTileState = 'loading' | 'ready' | 'failed';

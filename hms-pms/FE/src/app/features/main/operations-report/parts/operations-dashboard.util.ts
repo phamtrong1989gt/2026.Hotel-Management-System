@@ -454,6 +454,8 @@ export interface DashLinks {
   money: Partial<Record<MoneyTileId, DashLink>>;
   attention: Partial<Record<AttentionGoto, DashLink>>;
   arrival: DashLink;
+  /** Cùng báo cáo, mở sẵn thẻ «Khách đi». */
+  departure: DashLink;
   reports: { id: string; key: string; icon: string; link: DashLink }[];
 }
 
@@ -478,6 +480,7 @@ export function buildDashLinks(role: string, day: string | null, can: DashPermis
       control: to(['operations-report', 'internal-control'], live),
     },
     arrival: to(['operations-report', 'arrival-departure'], live),
+    departure: to(['operations-report', 'arrival-departure'], live && { ...live, tab: '1' }),
     reports: OPERATIONS_REPORT_ENTRIES.slice(1).map((e) => ({ id: e.page, key: e.key, icon: e.icon, link: to(e.path) })),
   };
 }

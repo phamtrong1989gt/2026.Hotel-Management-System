@@ -472,6 +472,26 @@
         "controlMonth": "Month {{month}}",
         "mixOpen": "Room plan",
         "topKind": "Extra services"
+      },
+      "detail": {
+        "openReport": "Open full report",
+        "empty": "No rows",
+        "percent": "%",
+        "occupancy": "{{sold}} rooms sold ÷ {{available}} rooms available",
+        "adr": "Room revenue {{revenue}} đ ÷ {{rooms}} rooms sold on the day. The table lists each day of the month to date.",
+        "revpar": "Room revenue {{revenue}} đ ÷ {{rooms}} rooms available on the day. The table lists each day of the month to date.",
+        "uncharged": "Room charges for {{day}} have not been posted, so there is no figure for this day yet.",
+        "noRoomRevenue": "No room revenue for {{day}}: the hotel has not set up the daily room charge service.",
+        "adrNone": "No room sold on {{day}}, so there is no ADR.",
+        "revparNone": "No available room on {{day}}, so there is no RevPAR.",
+        "revenue": "Room charges, hourly stays and other services, including tax and service charge.",
+        "guestLedger": "{{n}} bills with a balance due from in-house guests, at the time of viewing.",
+        "arrivals": "Checked in / expected · Due in {{pending}} · No-show {{noShow}}",
+        "departures": "Checked out / expected · Due out {{pending}}",
+        "stock": "Stock alerts",
+        "products": "products",
+        "stockNote": "Products with negative stock, below the minimum or above the maximum, at the time of viewing.",
+        "stockLevels": "Negative {{negative}} · Below minimum {{below}} · Above maximum {{above}}, at the time of viewing."
       }
     },
     "control": {

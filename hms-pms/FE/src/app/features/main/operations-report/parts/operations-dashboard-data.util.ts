@@ -3,7 +3,7 @@
 // và KHÔNG bao giờ ghi số tiền xuống bộ nhớ trình duyệt (`DASHBOARD_MONEY_FIELDS`).
 
 import { toDateOnly } from '../operations-report.util';
-import type { OperationsReportDashboardDTO } from '../operations-report.model';
+import type { OperationsReportDashboardDTO, OperationsReportTomorrowRowDTO } from '../operations-report.model';
 import type { DashPermissions, OperationsReportOverviewDTO } from './operations-dashboard.model';
 
 /** Tên trường số tiền (ở mọi cấp của DTO) — bản ghi xuống sessionStorage thay bằng null; bản đầy đủ chỉ giữ trong bộ nhớ. */
@@ -90,6 +90,28 @@ export function moneyAwaited(d: OperationsReportDashboardDTO | null, loading: bo
 export function shouldReloadDay(block: string | null, day: string | null, applied: { date: string | null } | null, systemDate: string | null): boolean {
   if (block && block !== 'operations-report.viewBlock.running') return false;
   return !applied || (day ?? systemDate) !== (applied.date ?? systemDate);
+}
+
+/**
+ * Dòng của bảng «Phòng trống đêm mai» (R-15-10-12): loại đặt vượt lên đầu (vượt nhiều đứng trước), các loại còn lại giữ thứ tự máy chủ; loại 0 / 0 (chưa có phòng, hoặc mọi phòng đang bị khoá) bỏ khỏi bảng
+ * vì không có gì để bán mà lại đẩy dòng «Vượt N phòng» xuống dưới vùng cuộn — trừ khi MỌI loại đều 0 / 0 thì hiện đủ, để không thành câu «Khách sạn chưa có loại phòng». Không sửa đầu vào; tổng phòng trống không đổi (dòng bị bỏ có 0 phòng trống).
+ *
+ * @param rows `tomorrowRows` của GetDashboard
+ */
+export function tomorrowTableRows(rows: readonly OperationsReportTomorrowRowDTO[] | null | undefined): OperationsReportTomorrowRowDTO[] {
+  const all = rows ?? [];
+  const inUse = all.filter((r) => r.totalRooms > 0 || r.heldRooms > 0);
+  return (inUse.length ? inUse : [...all]).sort((a, b) => b.overbooked - a.overbooked);
+}
+
+/**
+ * Trần trục tiền của biểu đồ 7 ngày (R-15-10-26): cả bảy ngày không có doanh thu ⇒ 1 triệu — để mặc định thì ECharts tự chia trục 0–1 ĐỒNG và mọi mốc viết ra «0 triệu».
+ * Có doanh thu (kể cả âm) ⇒ `undefined`: để ECharts tự tính theo số liệu.
+ *
+ * @param days bảy ngày của GetDashboard
+ */
+export function moneyAxisMax(days: readonly { revenue?: number | null }[]): number | undefined {
+  return days.every((d) => !d.revenue) ? 1_000_000 : undefined;
 }
 
 /** Chủ của bản lưu: tài khoản + khách sạn + vai trò + Ngày xem + ngày hệ thống (đóng ngày xong ⇒ ngày hệ thống đổi ⇒ bản cũ không dùng). */

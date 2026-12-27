@@ -5,7 +5,7 @@
 //     Ca làm việc: số ca đang mở; có ca chờ duyệt đóng ⇒ CAM; ngày đã trễ từ 2 ngày mà còn ca mở ⇒ nhắc phải đóng hết ca (Đóng ngày chặn cứng khi còn ca mở).
 //     Hai việc này vì thế KHÔNG lặp lại trong danh sách «Cần chú ý» (một chỗ nói). Nguồn thiếu quyền (thuộc tính vắng) ⇒ không vẽ ô đó.
 // Phòng trống đêm mai và 14 đêm tới (hai ô của vòng 6) nay là hai thẻ trên trang ⇒ bỏ ô, không nói hai lần.
-// Bấm: Khách đến / đi ⇒ báo cáo Khách đến và đi · Đóng ngày / Ca làm việc ⇒ màn tương ứng (khi vai trò mở được). GetOverview lỗi ⇒ ô thành nút «thử lại».
+// Bấm: Khách đến / đi ⇒ hộp chi tiết từng phòng (R-15-10-47) · Đóng ngày / Ca làm việc ⇒ màn tương ứng (khi vai trò mở được). GetOverview lỗi ⇒ ô thành nút «thử lại».
 // Host là «hộp trong suốt»: các ô là con trực tiếp của lưới ô ở trang. Khối thuần Input / Output.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -25,7 +25,8 @@ const C = `${P}.compact`;
   styleUrl: './ops-dash-contents.component.scss',
   template: `
     @for (t of tiles(); track t.id) {
-      <ops-dash-tile [icon]="t.icon" [label]="t.label" [value]="t.value" [aside]="t.aside" [sub]="t.sub" [hint]="t.hint" [tone]="t.tone" [link]="t.link" [failed]="t.failed" (retry)="retry.emit()" />
+      <ops-dash-tile [icon]="t.icon" [label]="t.label" [value]="t.value" [aside]="t.aside" [sub]="t.sub" [hint]="t.hint" [tone]="t.tone" [link]="t.link" [popup]="t.id === 'arrivals' || t.id === 'departures'" [failed]="t.failed"
+        (detail)="openMovement(t.id)" (retry)="retry.emit()" />
     }
   `,
 })
@@ -46,6 +47,8 @@ export class OpsDashTodayTilesComponent {
   readonly arrivalLink = input<DashLink | null>(null);
   readonly nightAuditLink = input<DashLink | null>(null);
   readonly shiftLink = input<DashLink | null>(null);
+  /** Bấm «Khách đến» / «Khách đi»: trang mở hộp chi tiết. */
+  readonly detail = output<'arrivals' | 'departures'>();
   /** «Thử lại» GetOverview. */
   readonly retry = output<void>();
 
@@ -111,4 +114,9 @@ export class OpsDashTodayTilesComponent {
     }
     return out;
   });
+
+  /** Bấm một ô mở hộp chi tiết: chỉ hai ô Khách đến / Khách đi (Đóng ngày, Ca làm việc có màn riêng trong menu). */
+  protected openMovement(id: TodayTileId): void {
+    if (id === 'arrivals' || id === 'departures') this.detail.emit(id);
+  }
 }
