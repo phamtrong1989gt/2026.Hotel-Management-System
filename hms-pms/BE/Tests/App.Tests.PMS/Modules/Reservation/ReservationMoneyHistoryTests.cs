@@ -23,7 +23,7 @@ public sealed class ReservationMoneyHistoryTests : IDisposable
     private static FolioLedgerRow Row(int id, int? folio, int? use, decimal total, byte nature = 0, byte? kind = null, int page = 1, string name = "Ăn sáng")
         => new(id, folio, use, page, nature, kind, name, null, 1, total, 0, 0, total, D, D, ReservationRig.ActorId, null, 0, 0);
 
-    private static List<ReservationMoneyOperation> Build(IEnumerable<Log> lines, params FolioLedgerRow[] rows) => ReservationMoneyHistory.Build(lines, rows.ToDictionary(x => x.Id));
+    private static List<ReservationMoneyOperation> Build(IEnumerable<Log> lines, params FolioLedgerRow[] rows) => ReservationMoneyHistory.Build(lines, rows.ToDictionary(x => x.Id), new PmsRoomLabels(new Dictionary<int, string> { [12] = "101", [13] = "102" }));
 
     [Fact]
     public void GhiRoiChuyen_MucCuGiuFolioLucDo_MucChuyenGhiTuDenDi()
@@ -39,11 +39,30 @@ public sealed class ReservationMoneyHistoryTests : IDisposable
             Row(3, 13, 12, 1_000_000, page: 2));
 
         operations.Select(x => x.Title).Should().Equal("Chuyển giao dịch", "Ghi dịch vụ");
-        operations[0].Detail.Should().Be("Ăn sáng · 1.000.000 · Folio 12, trang 1 → Folio 13, trang 2");
+        operations[0].Detail.Should().Be("Ăn sáng · 1.000.000 · Folio phòng 101, trang 1 → Folio phòng 102, trang 2");
         operations[0].Reason.Should().Be("gộp bill");
         operations[0].Id.Should().Be(4);
-        operations[1].Detail.Should().Be("Ăn sáng · 1.000.000 · Folio 12, trang 1");
+        operations[1].Detail.Should().Be("Ăn sáng · 1.000.000 · Folio phòng 101, trang 1");
         operations[1].ReservationRoomId.Should().Be(12);
+    }
+
+    [Fact]
+    public void DongViTriCuVaMoi_CungGiaoDich_DocDuocCaHai()
+    {
+        var operations = Build(
+            [
+                Line(1, "Transaction", 3, "PostService"), Line(2, "Transaction", 3, "Folio: 12, trang 1"),
+                Line(3, "Folio", 5, "MoveTransaction"), Line(4, "Transaction", 3, "Page: 1 → 2"), Line(5, "Transaction", 3, "FolioReservationRoomId: 12 → 13"),
+                Line(6, "Folio", 5, "MoveTransaction"),
+                Line(7, "Transaction", 3, $"Trang: 2 → 1 · ghi chú: 'xem [page=9]' {PmsText.PlaceMark("page", 2)}"),
+                Line(8, "Transaction", 3, $"Folio: phòng 102 → phòng 101 {PmsText.PlaceMark("folio", 13)}"),
+            ],
+            Row(3, 12, 12, 1_000_000));
+
+        operations.Select(x => x.Detail).Should().Equal(
+            "Ăn sáng · 1.000.000 · Folio phòng 102, trang 2 → Folio phòng 101, trang 1",
+            "Ăn sáng · 1.000.000 · Folio phòng 101, trang 1 → Folio phòng 102, trang 2",
+            "Ăn sáng · 1.000.000 · Folio phòng 101, trang 1");
     }
 
     [Fact]
@@ -79,7 +98,7 @@ public sealed class ReservationMoneyHistoryTests : IDisposable
         operations.OrderBy(x => x.Id).Select(x => x.Title).Should().Equal("Thu đặt cọc", "Hoàn tiền", "Ghi đền bù", "Ghi tiền phòng", "Thay giao dịch", "Tách khoản thu");
         operations.Single(x => x.Title == "Hoàn tiền").Detail.Should().Contain("· 2.000 ·");
         operations.Single(x => x.Title == "Ghi đền bù").Detail.Should().Contain("· -100.000 ·", "đền bù là dịch vụ âm");
-        operations.Single(x => x.Title == "Tách khoản thu").Detail.Should().EndWith("· Folio 12, trang 1 · chia 2 phần");
+        operations.Single(x => x.Title == "Tách khoản thu").Detail.Should().EndWith("· Folio phòng 101, trang 1 · chia 2 phần");
     }
 
     private void SeedMoneyLog(string target, int objectId, string action, DateTime at)

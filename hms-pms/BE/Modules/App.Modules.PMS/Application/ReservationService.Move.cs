@@ -249,11 +249,11 @@ public partial class ReservationService
         // ── Ghi (TX-02) ──
         var now = AppClock.Now;
         var oldRoom = await _rooms.FirstOrDefaultAsync(x => x.Id == oldRoomId, cancellationToken: ct);
-        await LogAsync(reservation.Id, $"ChangeRoom: phòng-đơn {room.Id} của đơn {reservation.BookingReference}: RoomId: {ChangeLogText.Quote(oldRoom?.Code)} → {ChangeLogText.Quote(target.Code)}"
-            + (typeChanged ? $"; RoomTypeId: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(newType?.Name)}" : string.Empty)
+        await LogAsync(reservation.Id, $"ChangeRoom: phòng {oldRoom?.Code} {PmsText.RoomMark(room.Id)} của đơn {reservation.BookingReference}: Phòng: {ChangeLogText.Quote(oldRoom?.Code)} → {ChangeLogText.Quote(target.Code)}"
+            + (typeChanged ? $"; Loại phòng: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(newType?.Name)}" : string.Empty)
             + $"; lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
         if (changes.Any(c => c.Old != c.New))
-            await LogAsync(reservation.Id, $"ChangeRoom: phòng-đơn {room.Id}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
+            await LogAsync(reservation.Id, $"ChangeRoom: phòng {target.Code} {PmsText.RoomMark(room.Id)}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
                 .Select(c => $"{ReservationRules.ShowDate(c.Row.Date)} {ReservationEditRules.Money(c.Old)} → {ReservationEditRules.Money(c.New)}")));
         await _moves.AddAsync(new RoomMoveHistory
         {

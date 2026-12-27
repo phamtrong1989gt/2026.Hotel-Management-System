@@ -79,7 +79,7 @@ public sealed class FolioPostServiceTests : IDisposable
         var response = await request.Service.PostService(_rig.Service(_rig.WaterService, 1m, "co-1", folioRoom: checkedOut));
 
         await _rig.AssertRejectedAsync(request, response, "ROOM_STATE", 0);
-        response.Message.Should().Contain("CHECKOUT");
+        response.Message.Should().Contain("Checked out");
     }
 
     [Fact]

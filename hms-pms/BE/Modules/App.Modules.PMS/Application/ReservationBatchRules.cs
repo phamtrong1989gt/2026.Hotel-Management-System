@@ -131,32 +131,32 @@ public static class ReservationBatchRules
     /// <summary>Tên cột cố định của tệp nhập, ĐÚNG thứ tự (R-06-13-4).</summary>
     public static readonly string[] ImportHeaders = ["Mã phòng", "Thứ tự phòng-đơn", "Họ tên", "Giới tính", "Quốc tịch", "Số giấy tờ", "Loại giấy tờ", "Ngày sinh", "Giờ vào"];
 
-    public const string MsgLimit = "Vượt giới hạn: một đơn tối đa {0} phòng-đơn, một lô tối đa {0} dòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.";
+    public const string MsgLimit = "Vượt giới hạn: một đơn tối đa {0} phòng, một lô tối đa {0} dòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.";
     public const string MsgNotFound = "Dữ liệu không tồn tại";
-    public const string MsgReadOnlyOrder = "Đơn không còn ở trạng thái Đã đặt hoặc Đã Check-in nên không chạy được thao tác hàng loạt";
+    public const string MsgReadOnlyOrder = "Đơn không còn ở trạng thái Booked hoặc In-house nên không chạy được thao tác hàng loạt";
     public const string MsgReasonRequired = "Lý do không được để trống";
     public const string MsgConfirmRequired = "Hãy xác nhận đã đọc các cảnh báo trước khi chạy";
     public const string MsgAllBlocked = "Mọi dòng đều bị chặn — không có dòng nào chạy được";
     public const string MsgReconfirm = "Cần xác nhận lại";
     public const string MsgRowError = "Dòng gặp lỗi khi ghi; đã lùi lại, Thử lại được";
     public const string MsgForbidden = "Bạn không có quyền {0} nên không chạy được lô này";
-    public const string MsgSelectRows = "Chọn ít nhất một phòng-đơn";
+    public const string MsgSelectRows = "Chọn ít nhất một phòng";
     public const string MsgRequestReused = "Mã yêu cầu đã dùng cho một thao tác khác. Tải lại rồi làm lại.";
     public const string MsgNotRetryable = "Lô không có dòng Lỗi để thử lại";
     public const string MsgNotResumable = "Lô không ở trạng thái Dừng do đổi ngày";
     public const string MsgRetryStopped = "Lô đang Dừng do đổi ngày — bấm Tiếp tục để chạy các dòng chưa xử lý trước, rồi mới Thử lại dòng Lỗi";
-    public const string MsgFeeDuplicate = "Phí huỷ của phòng-đơn {0} khai hai lần — mỗi phòng-đơn một dòng phí";
-    public const string MsgFeeOutside = "Phí huỷ khai cho phòng-đơn {0} không nằm trong các dòng đã chọn";
-    public const string MsgAssignmentDuplicate = "Phòng-đơn {0} được gán hai phòng trong gợi ý — mỗi phòng-đơn một phòng";
+    public const string MsgFeeDuplicate = "Phí huỷ của một phòng khai hai lần — mỗi phòng một dòng phí";
+    public const string MsgFeeOutside = "Phí huỷ khai cho một phòng không nằm trong các dòng đã chọn";
+    public const string MsgAssignmentDuplicate = "Một dòng được gán hai phòng trong gợi ý — mỗi dòng một phòng";
     public const string MsgStoreFull = "Đang có quá nhiều file nhập chờ xử lý ở khách sạn này. Áp dụng hoặc chờ file cũ hết hạn rồi tải lên lại.";
     public const string MsgIdNumberExponent = "Số giấy tờ ở dạng số mũ (vd 1.09E+11) nên đã mất chữ số — định dạng cột Số giấy tờ là Văn bản (Text) rồi nhập lại";
     public const string MsgDayChanged = "Ngày hệ thống đã đổi từ {0} sang {1}. Tải lại màn hình rồi làm lại.";
-    public const string MsgDuplicateRoom = "Phòng {0} đã chọn cho phòng-đơn khác trong gợi ý";
-    public const string MsgBadCheckOut = "Ngày trả mới không hợp lệ cho phòng-đơn này";
+    public const string MsgDuplicateRoom = "Phòng {0} đã chọn cho phòng khác trong gợi ý";
+    public const string MsgBadCheckOut = "Ngày trả mới không hợp lệ cho phòng này";
     public const string MsgReasonNeeded = "Rời sớm / rút ngắn ngày trả — cần MỘT lý do chung cho cả lô";
     public const string MsgFeeForbidden = "Bạn không có quyền ghi phí huỷ — bỏ phí của các dòng hoặc nhờ người có quyền";
-    public const string MsgShortenForbidden = "Bạn không có quyền rút ngày trả — sửa ngày trả bằng màn sửa phòng-đơn";
-    public const string MsgCheckOutBeforeIn = "Giờ rời thực chung sớm hơn giờ vào thực của phòng-đơn";
+    public const string MsgShortenForbidden = "Bạn không có quyền rút ngày trả — sửa ngày trả bằng màn sửa phòng";
+    public const string MsgCheckOutBeforeIn = "Giờ rời thực chung sớm hơn giờ vào thực của phòng này";
 
     /// <summary>
     /// Ghi chú dòng lô Check-out (decisions #106 mục 2 — phương án a): phòng-đơn đã có tiền giờ / phụ phí (ROOM_HOUR · EAL_IN · EAL_OUT) KHÔNG nhận giờ chung — dùng giờ ra đã tính tiền
@@ -181,20 +181,20 @@ public static class ReservationBatchRules
     public const string MsgFileInvalid = "File không đúng mẫu: {0}";
     public const string MsgFileGone = "File nhập đã hết hạn lưu. Hãy tải file lên lại để nhập tiếp.";
     public const string MsgHoldGone = "Dòng {0} giữ chờ quyết định; file nhập đã hết hạn lưu nên không còn nội dung dòng";
-    public const string MsgRoomUnresolved = "Không xác định được phòng-đơn của dòng (điền đúng MỘT trong hai cột Mã phòng / Thứ tự phòng-đơn)";
-    public const string MsgRoomClosed = "Phòng-đơn đã Check-out, Huỷ hoặc NoShow";
+    public const string MsgRoomUnresolved = "Không xác định được phòng của dòng (điền đúng MỘT trong hai cột Mã phòng / Thứ tự phòng-đơn)";
+    public const string MsgRoomClosed = "Phòng đã Checked out, Cancelled hoặc No-show";
     public const string MsgNameMissing = "Thiếu họ tên";
     public const string MsgSexInvalid = "Giới tính không hợp lệ (Nam / Nữ / Khác)";
     public const string MsgNationalityInvalid = "Quốc tịch không có trong danh mục";
     public const string MsgBirthdayInvalid = "Ngày sinh phải dạng dd/MM/yyyy và là ngày có thật";
     public const string MsgTimeFormat = "Giờ vào phải dạng dd/MM/yyyy HH:mm";
     public const string MsgTimeAfterNow = "Giờ vào không được sau giờ hiện tại";
-    public const string MsgTimeAfterPlanned = "Giờ vào không được sau giờ trả dự kiến của phòng-đơn";
+    public const string MsgTimeAfterPlanned = "Giờ vào không được sau giờ trả dự kiến của phòng này";
     public const string MsgTimeBeforeArrival = "Giờ vào không được trước ngày nhận phòng";
     public const string MsgIdTypeMissing = "Có số giấy tờ thì phải có loại giấy tờ hợp lệ";
     public const string MsgDuplicateProfile = "Trùng hồ sơ khách có sẵn của khách sạn";
     public const string MsgDuplicateInFile = "Trùng số giấy tờ và quốc tịch với dòng {0} của file";
-    public const string MsgNoCandidate = "Đơn không có phòng-đơn Đã đặt nào chưa gán phòng";
+    public const string MsgNoCandidate = "Đơn không có phòng Booked nào chưa gán phòng";
     public const string MsgNoEmptyRooms = "Không còn phòng trống đúng loại và khoảng ngày";
 
     /// <summary>Hàm làm gì: mã loại lưu ở <c>OperationType</c> (R-06-11-38, ≤ 50 ký tự). Trả về: mã.</summary>
@@ -291,11 +291,11 @@ public static class ReservationBatchRules
     {
         var feeList = fees.ToList();
         if (feeList.GroupBy(x => x.ReservationRoomId).FirstOrDefault(g => g.Count() > 1) is { } twice)
-            return string.Format(CultureInfo.InvariantCulture, MsgFeeDuplicate, twice.Key);
+            return MsgFeeDuplicate;
         if (selected is not null && feeList.FirstOrDefault(x => !selected.Contains(x.ReservationRoomId)) is { } outside)
-            return string.Format(CultureInfo.InvariantCulture, MsgFeeOutside, outside.ReservationRoomId);
+            return MsgFeeOutside;
         if (assignments.GroupBy(x => x.ReservationRoomId).FirstOrDefault(g => g.Count() > 1) is { } doubled)
-            return string.Format(CultureInfo.InvariantCulture, MsgAssignmentDuplicate, doubled.Key);
+            return MsgAssignmentDuplicate;
         return null;
     }
 

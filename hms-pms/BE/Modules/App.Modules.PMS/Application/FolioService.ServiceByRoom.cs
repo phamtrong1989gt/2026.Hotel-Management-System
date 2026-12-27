@@ -62,7 +62,7 @@ public partial class FolioService
             if (targets.Values.Any(x => x is null))
             {
                 if (retryOf is not null)
-                    return BatchReject(FolioRules.CodeItemsMismatch, "Có dòng chỉ ghi số phòng mà phòng không còn phòng-đơn đang ở — không xác định lại được dòng của lô; hãy chọn theo phòng-đơn");
+                    return BatchReject(FolioRules.CodeItemsMismatch, "Có dòng chỉ ghi số phòng mà phòng không còn khách đang ở — không xác định lại được dòng của lô; hãy chọn theo phòng đã đặt");
                 return RowsBlocked(checks);
             }
 
@@ -165,14 +165,14 @@ public partial class FolioService
                 // Chọn thẳng phòng-đơn: so CHÍNH phòng-đơn đó — đang Checkin, trong phạm vi đơn, có phòng (R-08-02-31).
                 if (!picked.TryGetValue(pickedId, out var chosen))
                 {
-                    result.Add(Block(FolioRules.CodeHotelMismatch, "Phòng-đơn không tồn tại"));
+                    result.Add(Block(FolioRules.CodeHotelMismatch, "Phòng không tồn tại"));
                     continue;
                 }
 
                 var chosenRoom = chosen.RoomId is { } cr ? rooms.GetValueOrDefault(cr) : null;
                 if (chosen.Status != EReservationRoomStatus.Checkin || chosenRoom is null || (model.ReservationId is { } only && chosen.ReservationId != only))
                 {
-                    result.Add(Block(FolioRules.RowNotCheckin, FolioRules.MsgRoomNoCheckin(chosenRoom?.Code ?? chosen.Id.ToString(CultureInfo.InvariantCulture)), chosen));
+                    result.Add(Block(FolioRules.RowNotCheckin, FolioRules.MsgRoomNoCheckin(PmsRoomLabels.LabelOf(chosenRoom?.Code, null)), chosen));
                     continue;
                 }
 

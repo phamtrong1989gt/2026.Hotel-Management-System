@@ -67,13 +67,13 @@ public partial class ShiftCashMovementService
 
         var lines = new List<string>
         {
-            $"Type: → {(byte)type}",
-            $"Amount: → {ShiftRules.FormatMoney(amount)}",
-            $"Reason: → {ChangeLogText.Quote(movement.Reason)}",
-            $"ApprovalStatus: → {(overLimit ? "0" : "trống")}",
+            $"Loại: → {(type == EShiftCashMovementType.NopKet ? "Nộp quỹ" : "Chi tiền mặt")}",
+            $"Số tiền: → {ShiftRules.FormatMoney(amount)}",
+            $"Lý do: → {ChangeLogText.Quote(movement.Reason)}",
+            $"Xác nhận: → {(overLimit ? "Chờ xác nhận" : "trống")}",
         };
         if (movement.Recipient is not null)
-            lines.Add($"Recipient: → {ChangeLogText.Quote(movement.Recipient)}");
+            lines.Add($"Người nhận: → {ChangeLogText.Quote(movement.Recipient)}");
         await WriteLogAsync(movement.Id, $"AddCashMovement: ghi khoản {movement.Id} vào ca {shift.Id}", lines);
 
         var result = new ShiftCashMovementSaveResultDTO
@@ -125,7 +125,7 @@ public partial class ShiftCashMovementService
 
         var reason = ShiftRules.Clean(model.VoidReason)!;
         var now = AppClock.Now;
-        await WriteLogAsync(movement.Id, $"VoidCashMovement: huỷ khoản {movement.Id} của ca {shift.Id}", ["IsVoided: false → true", $"VoidReason: → {ChangeLogText.Quote(reason)}"]);
+        await WriteLogAsync(movement.Id, $"VoidCashMovement: huỷ khoản {movement.Id} của ca {shift.Id}", ["Đã huỷ: không → có", $"Lý do huỷ: → {ChangeLogText.Quote(reason)}"]);
         movement.IsVoided = true;
         movement.VoidReason = reason;
         movement.UpdatedDate = now;
@@ -183,7 +183,7 @@ public partial class ShiftCashMovementService
         var note = ShiftRules.Clean(model.DecisionNote)!;
         var action = decision == EShiftCashApprovalStatus.Confirmed ? "ConfirmCashMovement: xác nhận" : "RejectCashMovement: từ chối";
         await WriteLogAsync(movement.Id, $"{action} khoản chi {movement.Id} của ca {shift.Id}",
-            [$"ApprovalStatus: 0 → {(byte)decision}", $"DecidedByUserId: → {me}", $"DecisionNote: → {ChangeLogText.Quote(note)}"]);
+            [$"Xác nhận: Chờ xác nhận → {(decision == EShiftCashApprovalStatus.Confirmed ? "Đã xác nhận" : "Bị từ chối")}", $"Người quyết định: → {(await UserNamesAsync([me], ct)).GetValueOrDefault(me)}", $"Ghi chú quyết định: → {ChangeLogText.Quote(note)}"]);
         movement.ApprovalStatus = decision;
         movement.DecidedByUserId = me;
         movement.DecidedAt = AppClock.Now;

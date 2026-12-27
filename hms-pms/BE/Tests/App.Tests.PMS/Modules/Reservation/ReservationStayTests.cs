@@ -164,13 +164,13 @@ public sealed class ReservationStayTests : IDisposable
         first.Status.Should().BeTrue(first.Message);
         var again = await _rig.Request().Service.CheckOut(CheckOut(room, "co-ok"), false);
         again.Data.IsDuplicate.Should().BeTrue("gửi lại sau commit trả kết quả cũ (ERR-DUP)");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut: phòng-đơn%Status: Checkin → Checkout%'").Should().Be(1, "không ghi lần hai (nhật ký mỗi trường một dòng — đếm dòng Status)");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut: phòng %Trạng thái: In-house → Checked out%'").Should().Be(1, "không ghi lần hai (nhật ký mỗi trường một dòng — đếm dòng Status)");
 
         var (_, other) = _rig.SeedBooking("BK-2026-00099", hotelId: 2, partnerId: _rig.OtherPartner, typeId: _rig.Type2);
         _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET Status = 3, RoomId = {_rig.OtherRoom} WHERE Id = {other}");
         var idor = CheckOut(other, "co-i");
         idor.ExpectedRoomId = _rig.OtherRoom;
-        (await _rig.Request().Service.CheckOut(idor, true)).Status.Should().BeFalse("phòng-đơn khách sạn khác (IDOR)");
+        (await _rig.Request().Service.CheckOut(idor, true)).Status.Should().BeFalse("phòng của đơn khách sạn khác (IDOR)");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {other} AND Status = 3").Should().Be(1);
     }
 
@@ -267,7 +267,7 @@ public sealed class ReservationStayTests : IDisposable
         _rig.SeedRoom(reservation2, status: 3, roomId: _rig.Room102);
         _rig.Base.Execute($"UPDATE \"Reservation\" SET Status = 3 WHERE Id = {reservation2}");
         (await _rig.Request().Service.Cancel(Close(room2, "cx-2"), false)).Status.Should().BeTrue();
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation2} AND Status = 3").Should().Be(1, "huỷ một phòng-đơn khi phòng khác đã Check-in ⇒ đơn vẫn Checkin (R-06-08-20)");
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation2} AND Status = 3").Should().Be(1, "huỷ một phòng khi phòng khác đã Check-in ⇒ đơn vẫn Checkin (R-06-08-20)");
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class ReservationStayTests : IDisposable
 
         var (reservation, _) = _rig.SeedBooking("BK-2026-00002");
         var undone = _rig.SeedRoom(reservation, undo: 1);
-        (await _rig.Request().Service.Cancel(Close(undone, "u-1"), false)).Data.ResultCode.Should().Be("REASON_REQUIRED", "phòng-đơn đã từng hoàn tác Check-in (R-06-08-22)");
+        (await _rig.Request().Service.Cancel(Close(undone, "u-1"), false)).Data.ResultCode.Should().Be("REASON_REQUIRED", "phòng của đơn đã từng hoàn tác Check-in (R-06-08-22)");
     }
 
     [Fact]

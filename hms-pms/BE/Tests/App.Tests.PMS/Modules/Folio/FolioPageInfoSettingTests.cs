@@ -34,7 +34,7 @@ public sealed class FolioPageInfoSettingTests : IDisposable
         updated.Data.Changed.Should().BeTrue();
 
         _rig.Base.Count("SELECT COUNT(*) FROM \"FolioPageInfo\"").Should().Be(1);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%ReceiverName: đã đổi%'").Should().Be(2);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%Tên người nhận: đã đổi%'").Should().Be(2);
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%Alpha%' OR Action LIKE '%Beta%' OR Action LIKE '%123%'").Should().Be(0, "bản sao dữ liệu cá nhân: KHÔNG ghi giá trị (R-08-01-29)");
         request.Journal.Should().Contain(x => x.StartsWith($"pageinfo:{_rig.Reservation}:{_rig.Room}:1:X", StringComparison.Ordinal));
         var stored = _rig.Base.Count("SELECT COUNT(*) FROM \"CommandRequest\" WHERE ResultJson LIKE '%Alpha%' OR ResultJson LIKE '%Beta%'");
@@ -132,8 +132,8 @@ public sealed class FolioPageInfoSettingTests : IDisposable
         same.Status.Should().BeTrue();
         same.Data.Changed.Should().BeFalse();
         _rig.Base.Count("SELECT COUNT(*) FROM \"FolioSetting\" WHERE UpdatedDate IS NULL").Should().Be(1, "y nguyên ⇒ KHÔNG đổi UpdatedDate (R-08-10-18)");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'MaxPage: 6 → 8'").Should().Be(1);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'MaxQuantity: 100 → 50,5'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Số trang Folio tối đa: 6 → 8'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Số lượng tối đa: 100 → 50,5'").Should().Be(1);
         request.Journal.Should().Contain("setting:X:tx=True");
         var edited = await request.Service.SaveSetting(new SaveFolioSettingCommand { MaxPage = 9, MaxQuantity = 50.5m, AllowManualHourPrice = true, ExpectedUpdatedDate = created.Data.Setting.Version, RequestId = "s-3" });
         edited.Status.Should().BeTrue(edited.Message);

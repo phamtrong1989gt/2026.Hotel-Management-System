@@ -29,6 +29,7 @@ public partial class ComplaintService : IComplaintService
     private readonly IReservationRepository _reservations;
     private readonly IReservationRoomRepository _reservationRooms;
     private readonly IRoomRepository _rooms;
+    private readonly IRoomTypeRepository? _roomTypes;
     private readonly IHotelServiceBindingRepository _bindings;
     private readonly IServiceRepository _services;
     private readonly IHotelRepository _hotels;
@@ -84,8 +85,10 @@ public partial class ComplaintService : IComplaintService
         IUserRepository users,
         ILogService logService,
         ICurrentUserService currentUser,
-        ITransactionExecutor transaction)
+        ITransactionExecutor transaction,
+        IRoomTypeRepository? roomTypes = null)
     {
+        _roomTypes = roomTypes;
         _logger = logger;
         _complaints = complaints;
         _rowLock = rowLock;
@@ -149,7 +152,7 @@ public partial class ComplaintService : IComplaintService
         catch (FolioLockTimeoutException ex)
         {
             _logger.LogWarning(ex, "Khiếu nại: chờ khoá TX-05 của Folio quá hạn");
-            return Reject(FolioRules.CodeErrBusy, FolioRules.MsgErrBusy);
+            return Reject(FolioRules.CodeErrBusy, ComplaintRules.MsgErrSystemBusy);
         }
         catch (ComplaintLockTimeoutException ex)
         {
@@ -251,6 +254,15 @@ public partial class ComplaintService : IComplaintService
     }
 
     /// <summary>Nhật ký của lõi (A-67, R-13-01-26, R-13-02-33, R-13-03-19): MỘT dòng thao tác + MỘT dòng mỗi trường đổi, <c>ObjectType</c> = chức năng, <c>ObjectId</c> = mã khiếu nại. KHÔNG chép nội dung mô tả / cách xử lý (R-13-01-27, R-13-03-20).</summary>
+    /// <summary>Số phòng của dòng phòng cho nhật ký; chưa chọn ⇒ «trống».</summary>
+    private async Task<string> LogRoomAsync(int? reservationRoomId, CancellationToken ct)
+    {
+        if (reservationRoomId is not { } id)
+            return "trống";
+        var names = await PmsRoomLabels.LoadAsync(await _reservationRooms.GetAllAsync(x => x.Id == id, ct), _rooms, _roomTypes, ct);
+        return names.Label(id);
+    }
+
     private async Task WriteLogAsync(int complaintId, string action, IEnumerable<string> fieldLines)
     {
         var id = complaintId.ToString(System.Globalization.CultureInfo.InvariantCulture);

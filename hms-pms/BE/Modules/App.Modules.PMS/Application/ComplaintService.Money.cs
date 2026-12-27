@@ -79,7 +79,7 @@ public partial class ComplaintService
         complaint.TransactionId = outcome.TransactionId;
         Touch(complaint);
         await WriteLogAsync(complaint.Id, $"CompensateComplaint: ghi đền bù {FolioRules.FormatMoney(m.Amount!.Value)} cho khiếu nại {complaint.Id}",
-            [$"TransactionId: {ComplaintRules.LogValue(before)} → {outcome.TransactionId}", $"Lý do: {ChangeLogText.Quote(ComplaintRules.Clean(m.Reason))}"]);
+            [$"Giao dịch: {ComplaintRules.LogValue(before)} → {outcome.TransactionId}", $"Lý do: {ChangeLogText.Quote(ComplaintRules.Clean(m.Reason))}"]);
         return await SaveOkAsync(requestId, complaint, ct, outcome.BillBalance);
     }
 
@@ -129,7 +129,7 @@ public partial class ComplaintService
         else
             complaint.TransactionId = transactionId;
         Touch(complaint);
-        var column = refund ? "RefundTransactionId" : "TransactionId";
+        var column = refund ? "Giao dịch hoàn tiền" : "Giao dịch";
         var lines = new List<string> { $"{column}: {ComplaintRules.LogValue(current)} → {transactionId}" };
         if (ComplaintRules.Clean(m.Reason) is { } reason)
             lines.Add($"Lý do gắn: {ChangeLogText.Quote(reason)}");
@@ -166,7 +166,7 @@ public partial class ComplaintService
         else
             complaint.TransactionId = null;
         Touch(complaint);
-        var column = refund ? "RefundTransactionId" : "TransactionId";
+        var column = refund ? "Giao dịch hoàn tiền" : "Giao dịch";
         await WriteLogAsync(complaint.Id, $"{(refund ? "UnlinkRefund" : "UnlinkCompensation")}: gỡ gắn giao dịch {current} khỏi khiếu nại {complaint.Id}",
             [$"{column}: {current} → trống", $"Lý do gỡ gắn: {ChangeLogText.Quote(ComplaintRules.Clean(m.Reason))}"]);
         return await SaveOkAsync(requestId, complaint, ct);

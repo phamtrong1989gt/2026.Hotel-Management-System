@@ -35,7 +35,7 @@ public partial class FolioService
             if (!FolioRules.RoomBindings.Contains(code))
                 return APIResponseWith<FolioRoomChargePreviewDTO>.WithMessage(false, "Loại tiền phòng không hợp lệ", nameof(query.BindingCode));
             if (query.CheckoutTime is not null && query.ReservationRoomId is null)
-                return APIResponseWith<FolioRoomChargePreviewDTO>.WithMessage(false, "Giờ ra tính tiền chỉ dùng khi mở từ hộp Check-out của một phòng-đơn", nameof(query.CheckoutTime));
+                return APIResponseWith<FolioRoomChargePreviewDTO>.WithMessage(false, "Giờ ra tính tiền chỉ dùng khi mở từ hộp Check-out của một phòng", nameof(query.CheckoutTime));
             if (query.ReservationId is { } scopeId)
                 await _reservations.RequireSameHotelAsync(scopeId, ct);
             if (query.ReservationRoomId is { } rrScope)
@@ -61,7 +61,7 @@ public partial class FolioService
             var candidates = await _reservationRooms.GetAllAsync(x => x.Status == EReservationRoomStatus.Checkin && x.RentalType == rentalWanted
                 && (query.ReservationId == null || x.ReservationId == query.ReservationId) && (query.ReservationRoomId == null || x.Id == query.ReservationRoomId), ct);
             if (candidates.Count > FolioRules.MaxPreviewCandidates)
-                return APIResponseWith<FolioRoomChargePreviewDTO>.WithMessage(false, $"Có hơn {FolioRules.MaxPreviewCandidates} phòng-đơn đang ở, hãy thu hẹp bộ lọc (Tầng / Đơn)");
+                return APIResponseWith<FolioRoomChargePreviewDTO>.WithMessage(false, $"Có hơn {FolioRules.MaxPreviewCandidates} phòng đang ở, hãy thu hẹp bộ lọc (Tầng / Đơn)");
             candidates = candidates.Where(x => FolioRules.IsRoomChargeCandidate(code, x, date)).ToList();
 
             var resIds = candidates.Select(x => x.ReservationId).Distinct().ToList();
@@ -166,12 +166,12 @@ public partial class FolioService
             if (lines.Any(x => x is null || x.ReservationRoomId is null || x.ExpectedTotal is null))
                 return BatchReject(FolioRules.CodeErrInput, FolioRules.MsgNullLine, nameof(model.Lines));
             if (lines.Select(x => x.ReservationRoomId!.Value).Distinct().Count() != lines.Count)
-                return BatchReject(FolioRules.CodeErrInput, "Mỗi phòng-đơn chỉ một dòng trong một lần tạo", nameof(model.Lines));   // bài học #29: không ghi gấp đôi bằng dòng lặp
+                return BatchReject(FolioRules.CodeErrInput, "Mỗi phòng chỉ một dòng trong một lần tạo", nameof(model.Lines));   // bài học #29: không ghi gấp đôi bằng dòng lặp
             var batchSize = await BatchSizeAsync(ct);
             if (lines.Count > FolioRules.MaxBatchRows || (model.ReservationId is not null && lines.Count > batchSize))
                 return BatchReject(FolioRules.CodeErrLimit, FolioRules.MsgBatchLimit(model.ReservationId is not null ? batchSize : FolioRules.MaxBatchRows), nameof(model.Lines));
             if (model.CheckoutTime is not null && lines.Count != 1)
-                return BatchReject(FolioRules.CodeCheckoutTimeInvalid, "Giờ ra tính tiền chỉ dùng cho MỘT phòng-đơn (mở từ hộp Check-out)", nameof(model.CheckoutTime));
+                return BatchReject(FolioRules.CodeCheckoutTimeInvalid, "Giờ ra tính tiền chỉ dùng cho MỘT phòng (mở từ hộp Check-out)", nameof(model.CheckoutTime));
 
             var (service, notConfigured) = await RoomChargeServiceAsync(code, ct);
             if (service is null)
@@ -229,7 +229,7 @@ public partial class FolioService
         if (rr.Status != EReservationRoomStatus.Checkin)
             return Stop(FolioRules.RowNotCheckin, FolioRules.MsgNotCheckin);   // đọc DƯỚI khoá phòng-đơn (A-136 mục 4)
         if (!FolioRules.IsRoomChargeCandidate(code, rr, date))
-            return Stop("NOT_CANDIDATE", "Phòng-đơn không còn phù hợp loại tiền phòng này, hãy tải lại màn hình");
+            return Stop("NOT_CANDIDATE", "Phòng không còn phù hợp loại tiền phòng này, hãy tải lại màn hình");
 
         var service = await _services.FirstOrDefaultAsync(x => x.Id == serviceId, cancellationToken: ct);
         if (service is null || !service.Status || await BindingCodeOfAsync(serviceId, ct) != code)
@@ -239,9 +239,9 @@ public partial class FolioService
         var facts = await LoadRoomChargeFactsAsync(code, [rr.Id], date, ct);
         var quote = await QuoteRoomChargeAsync(code, service, rr, ctx.Reservation.PartnerGroupId, hotel, date, checkoutTime, AppClock.Now, facts, ct);
         if (quote is null)
-            return Stop("NOT_CANDIDATE", "Phòng-đơn không còn phù hợp loại tiền phòng này, hãy tải lại màn hình");
+            return Stop("NOT_CANDIDATE", "Phòng không còn phù hợp loại tiền phòng này, hãy tải lại màn hình");
         if (quote.RowCode == FolioRules.RowDuplicate)
-            return Stop(FolioRules.RowDuplicate, $"Tiền phòng ngày {FolioRules.FormatDate(date)} của phòng-đơn {rr.Id} đã ghi");   // R-08-06-18 lớp 1 (dưới khoá)
+            return Stop(FolioRules.RowDuplicate, $"Tiền phòng ngày {FolioRules.FormatDate(date)} của {ctx.Names.Room(rr.Id)} đã ghi");   // R-08-06-18 lớp 1 (dưới khoá)
         if (quote.RowCode == FolioRules.RowNoCheckout)
             return Stop(FolioRules.RowNoCheckout, FolioRules.MsgNoCheckoutYet);   // R-08-06-10: máy chủ kiểm lại lúc Commit
         if (quote.RowCode is { } rowCode)
@@ -268,7 +268,7 @@ public partial class FolioService
         row.ChargedToTime = code is FolioRules.BindingRoomHour or FolioRules.BindingLateOut ? quote.ChargedTo : null;   // R-08-06-9: chỉ ROOM_HOUR / EAL_OUT
         await InsertAsync(row, null, ct);
         await LogAsync("Transaction", row.Id, "PostRoomCharge",
-            [$"{code}: phòng-đơn {rr.Id}, Folio {FolioRules.FolioName(folioRoomId)} trang {page}, Total {FolioRules.FormatMoney(row.Total)}" + (quote.PriceBasis is { } b ? $", cơ sở giá {b}" : string.Empty)]);
+            [$"{service.Name}: {ctx.Names.Room(rr.Id)} {PmsText.RoomMark(rr.Id)}, {ctx.Names.Folio(folioRoomId)} trang {page}, thành tiền {FolioRules.FormatMoney(row.Total)}" + (quote.PriceBasis is { } b ? $", cơ sở giá {b}" : string.Empty)]);
         var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
         return await FinishAsync(childId, [row], BillBalance(bills, folioRoomId, page), date, [], ct);
     }

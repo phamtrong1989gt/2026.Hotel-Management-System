@@ -62,7 +62,7 @@ public sealed class ShiftCashMovementVoidDecideTests : IDisposable
         numbers.Drop.Should().Be(0m);
         numbers.Report.Drops.Should().ContainSingle().Which.IsVoided.Should().BeTrue("khoản đã huỷ vẫn hiện ở báo cáo bàn giao");
         (await _rig.ForceExpectedAsync(shiftId, "fv")).Should().Be(1_000_000m);
-        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain("IsVoided: false → true");
+        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain("Đã huỷ: không → có");
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class ShiftCashMovementVoidDecideTests : IDisposable
         _rig.Row(id, "ApprovalStatus, DecidedByUserId, DecisionNote, DecidedAt IS NOT NULL, UpdatedDate IS NULL").Should().Equal($"1|{ShiftRig.Manager}|Có hoá đơn|1|1");
         (await _rig.ShiftNumbersAsync(shiftId)).Expected.Should().Be(400_000m, "Đã xác nhận vẫn trừ");
         (await _rig.ForceExpectedAsync(shiftId, "fv")).Should().Be(400_000m);
-        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain("ApprovalStatus: 0 → 1");
+        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain("Xác nhận: Chờ xác nhận → Đã xác nhận");
     }
 
     [Fact]

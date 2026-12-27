@@ -65,7 +65,7 @@ public static partial class PmsReportPrintSlots
     /// <summary>Số đêm lưu trú trung bình MẪU, đủ hai ghi chú có thể có.</summary>
     /// <returns>Chứng từ mẫu.</returns>
     internal static ReportDocument SampleStayLength()
-        => SampleGuest(EGuestReportKind.StayLength, 0, ["Phòng-đơn thuê giờ không tính: 2", GuestReportRules.MsgProvisional(PmsReportSampleData.SystemDate)],
+        => SampleGuest(EGuestReportKind.StayLength, 0, ["Phòng thuê giờ không tính: 2", GuestReportRules.MsgProvisional(PmsReportSampleData.SystemDate)],
             (print, header) => print.StayLength = new GuestReportStayPageDTO
             {
                 Header = header, Rows = PmsReportSampleData.Rows<GuestReportStayRowDTO>(), Total = PmsReportSampleData.Total<GuestReportStayRowDTO>(), TotalRows = 3,

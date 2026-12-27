@@ -77,7 +77,7 @@ public sealed class OperationsReportReportsTests : IDisposable
         var row = result.Data.Rows.Should().ContainSingle("R7 chỉ có bill dương ⇒ không dòng (R-15-05-24)").Subject;
         row.BookingReference.Should().Be("BK-3");
         row.Deposit.Should().Be(1_000_000m);
-        row.UnpaidDebit.Should().Be(100_000m, "bill dương của phòng-đơn chưa đến KHÔNG bù trừ cọc (R-15-05-23)");
+        row.UnpaidDebit.Should().Be(100_000m, "bill dương của phòng của đơn chưa đến KHÔNG bù trừ cọc (R-15-05-23)");
         row.DepositBillCount.Should().Be(1);
         row.RoomCount.Should().Be(3);
         row.EarliestCheckIn.Should().Be(Today);
@@ -141,7 +141,7 @@ public sealed class OperationsReportReportsTests : IDisposable
         data.Rows.Select(x => x.ReservationRoomId).Should().Equal(_rig.S8, _rig.S3, data.Rows[2].ReservationRoomId, _rig.S9);
         data.Rows.Should().NotContain(x => x.StatusLabel == "Đã huỷ", "Cancel mặc định ẩn (R-15-06-10)");
         var s3 = data.Rows.Single(x => x.ReservationRoomId == _rig.S3);
-        s3.Housekeeping.Should().Be("Chờ khách cũ trả", "phòng 101 còn phòng-đơn Checkin S1 (R-15-06-19)");
+        s3.Housekeeping.Should().Be("Chờ khách cũ trả", "phòng 101 còn phòng của đơn Checkin S1 (R-15-06-19)");
         s3.ExpectedGuests.Should().Be(2);
         s3.Guests.Should().Be("-");
         s3.Highlight.Should().BeTrue();

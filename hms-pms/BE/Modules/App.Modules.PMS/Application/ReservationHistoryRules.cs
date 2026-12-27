@@ -64,12 +64,12 @@ public static partial class ReservationHistoryRules
 
     private static readonly Dictionary<string, string> Titles = new(StringComparer.Ordinal)
     {
-        ["Create"] = "Tạo đơn", ["Edit"] = "Sửa thông tin đơn", ["ConfirmHold"] = "Xác nhận đặt phòng", ["AddRoom"] = "Thêm phòng", ["EditRoom"] = "Sửa phòng-đơn",
+        ["Create"] = "Tạo đơn", ["Edit"] = "Sửa thông tin đơn", ["ConfirmHold"] = "Xác nhận đặt phòng", ["AddRoom"] = "Thêm phòng", ["EditRoom"] = "Sửa phòng",
         ["EditRoomPrice"] = "Sửa giá theo đêm", ["ChangePriceGroup"] = "Đổi nhóm đối tác", ["ChangePartner"] = "Đổi đối tác", ["ChangeRoomType"] = "Đổi loại phòng",
         ["ChangeRoom"] = "Đổi phòng", ["AssignRoom"] = "Xếp phòng", ["CheckIn"] = "Check-in", ["CheckOut"] = "Check-out", ["Cancel"] = "Huỷ phòng", ["NoShow"] = "NoShow",
-        ["ChargeCancelFee"] = "Ghi phí huỷ", ["UndoCheckIn"] = "Hoàn tác Check-in", ["UndoCheckOut"] = "Hoàn tác Check-out", ["UndoCancel"] = "Hoàn tác huỷ / NoShow",
+        ["ChargeCancelFee"] = "Ghi phí huỷ", ["UndoCheckIn"] = "Hoàn tác Check-in", ["UndoCheckOut"] = "Hoàn tác Check-out", ["UndoCancel"] = "Hoàn tác huỷ / No-show",
         ["AddGuest"] = "Thêm khách", ["AddNewGuest"] = "Thêm khách mới", ["RemoveGuest"] = "Gỡ khách khỏi phòng", ["UpdateGuestTime"] = "Sửa giờ vào của khách",
-        ["ToggleNoIdDocument"] = "Đổi «Không có giấy tờ»", ["Export"] = "Xuất danh sách phòng-đơn",
+        ["ToggleNoIdDocument"] = "Đổi «Không có giấy tờ»", ["Export"] = "Xuất danh sách phòng",
     };
 
     private static readonly Dictionary<string, string> FieldLabels = new(StringComparer.Ordinal)
@@ -110,13 +110,16 @@ public static partial class ReservationHistoryRules
     /// <returns>Phần đã tách.</returns>
     public static (string Action, int? ReservationRoomId, string Detail, List<ReservationHistoryChangeDTO> Changes, string? Reason) ParseLog(string? text)
     {
-        var source = text ?? string.Empty;
+        var raw = text ?? string.Empty;
+        var mark = Mark().Match(raw);
+        var source = AnyMark().Replace(raw, string.Empty);
         var head = ActionHead().Match(source);
         var action = head.Success ? head.Groups[1].Value : "Khác";
         var rest = head.Success ? source[head.Length..].Trim() : source;
 
         int? roomId = null;
-        var room = RoomToken().Match(rest);
+        // Dòng mới mang dấu «[#id]»; dòng cũ ghi «phòng-đơn id».
+        var room = mark.Success ? mark : RoomToken().Match(rest);
         if (room.Success && int.TryParse(room.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
             roomId = parsed;
 
@@ -146,13 +149,13 @@ public static partial class ReservationHistoryRules
         return field.StartsWith("giá ", StringComparison.Ordinal) ? "Giá đêm " + field[4..] : field;
     }
 
-    /// <summary>Chuỗi nhận diện phòng-đơn trong câu nhật ký (lọc ở SQL bằng LIKE): «phòng-đơn {id}» theo sau bởi «:» / « » / «,» / «)».</summary>
+    /// <summary>Chuỗi nhận diện dòng phòng trong câu nhật ký (lọc ở SQL bằng LIKE): dấu «[#id]» của dòng mới; dòng cũ «phòng-đơn {id}» theo sau bởi «:» / « » / «,» / «)».</summary>
     /// <param name="reservationRoomId">Phòng-đơn.</param>
     /// <returns>Các chuỗi.</returns>
     public static List<string> RoomTokens(int reservationRoomId)
     {
         var id = reservationRoomId.ToString(CultureInfo.InvariantCulture);
-        return [$"phòng-đơn {id}:", $"phòng-đơn {id} ", $"phòng-đơn {id},", $"phòng-đơn {id})"];
+        return [PmsText.RoomMark(reservationRoomId), $"phòng-đơn {id}:", $"phòng-đơn {id} ", $"phòng-đơn {id},", $"phòng-đơn {id})"];
     }
 
     /// <summary>Dựng con trỏ mờ «ticks.hạng.id» của mục cuối lượt.</summary>
@@ -196,6 +199,12 @@ public static partial class ReservationHistoryRules
 
     [GeneratedRegex(@"^([A-Za-z][A-Za-z0-9_\-]*):\s")]
     private static partial Regex ActionHead();
+
+    [GeneratedRegex(@"\[#(\d+)\]")]
+    private static partial Regex Mark();
+
+    [GeneratedRegex(@"\s*\[(?:#\d+|(?:page|folio|use|room)=-?\d*)\]")]
+    private static partial Regex AnyMark();
 
     [GeneratedRegex(@"phòng-đơn (\d+)")]
     private static partial Regex RoomToken();

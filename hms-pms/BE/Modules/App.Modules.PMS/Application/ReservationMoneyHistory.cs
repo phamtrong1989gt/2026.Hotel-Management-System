@@ -22,7 +22,6 @@ public static partial class ReservationMoneyHistory
     private const string ReplaceAction = "ReplaceTransaction";
     private const string ReplaceNewRowLine = "Thay thế giao dịch";
     private const string SplitPartLine = "Chia thành giao dịch";
-    private const string MainFund = "Sổ quỹ chung";
     private const byte KindDeposit = 1;
     private const byte KindRefund = 2;
     private const byte KindReceivable = 3;
@@ -52,7 +51,7 @@ public static partial class ReservationMoneyHistory
     /// <param name="lines">Dòng nhật ký.</param>
     /// <param name="transactions">Giao dịch của đơn.</param>
     /// <returns>Thao tác tiền.</returns>
-    public static List<ReservationMoneyOperation> Build(IEnumerable<Log> lines, IReadOnlyDictionary<int, FolioLedgerRow> transactions)
+    public static List<ReservationMoneyOperation> Build(IEnumerable<Log> lines, IReadOnlyDictionary<int, FolioLedgerRow> transactions, PmsRoomLabels? names = null)
     {
         var groups = Gather(lines);
         var places = transactions.ToDictionary(x => x.Key, x => new Place(x.Value.FolioReservationRoomId, x.Value.Page, x.Value.UseReservationRoomId));
@@ -71,7 +70,7 @@ public static partial class ReservationMoneyHistory
             // Thay giao dịch (dữ liệu cũ) ghi hai khối: khối của khoản cũ chỉ đổi vị trí, khối của khoản mới là mục hiện ra.
             if (moved.Count == 0 || (group.Action == ReplaceAction && !group.Lines.Any(x => x.Text.StartsWith(ReplaceNewRowLine, StringComparison.Ordinal))))
                 continue;
-            operations.Add(ToOperation(group, moved, transactions));
+            operations.Add(ToOperation(group, moved, transactions, names ?? PmsRoomLabels.Empty));
         }
 
         return operations;
@@ -103,7 +102,7 @@ public static partial class ReservationMoneyHistory
             }
 
             var target = own.GetValueOrDefault(id);
-            if (move is not null && PositionLine().IsMatch(line.Action) && (target is null || move.Head.Id > target.Head.Id))
+            if (move is not null && (PositionLine().IsMatch(line.Action) || PlaceMarkToken().IsMatch(line.Action)) && (target is null || move.Head.Id > target.Head.Id))
             {
                 target = move;
                 if (!move.TransactionIds.Contains(id))
@@ -121,15 +120,17 @@ public static partial class ReservationMoneyHistory
         var place = after;
         foreach (var text in lines)
         {
-            var match = PositionLine().Match(text);
+            // Dòng mới: dấu «[khoá=giá trị cũ]»; dòng cũ: «TênTrường: cũ → mới».
+            // Dấu thật luôn ở CUỐI dòng: ghi chú người dùng gõ đứng trước nó nên lấy lần khớp cuối.
+            var match = PlaceMarkToken().Matches(text).LastOrDefault() ?? PositionLine().Match(text);
             if (!match.Success)
                 continue;
             int? old = int.TryParse(match.Groups[2].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value : null;
             place = match.Groups[1].Value switch
             {
-                "Page" => place with { Page = old ?? place.Page },
-                "FolioReservationRoomId" => place with { Folio = old },
-                "UseReservationRoomId" => place with { Room = old },
+                "Page" or "page" => place with { Page = old ?? place.Page },
+                "FolioReservationRoomId" or "folio" => place with { Folio = old },
+                "UseReservationRoomId" or "use" => place with { Room = old },
                 _ => place,
             };
         }
@@ -137,7 +138,7 @@ public static partial class ReservationMoneyHistory
         return place;
     }
 
-    private static ReservationMoneyOperation ToOperation(Group group, List<(int Id, Place Before, Place After)> moved, IReadOnlyDictionary<int, FolioLedgerRow> transactions)
+    private static ReservationMoneyOperation ToOperation(Group group, List<(int Id, Place Before, Place After)> moved, IReadOnlyDictionary<int, FolioLedgerRow> transactions, PmsRoomLabels names)
     {
         var isMove = group.Action == MoveAction;
         var first = moved[0];
@@ -154,15 +155,15 @@ public static partial class ReservationMoneyHistory
         if (isMove && moved.Count > 1)
         {
             var from = moved.Select(x => x.Before.Folio).Distinct().ToList();
-            var to = FolioText(first.After.Folio);
-            detail = $"{moved.Count} giao dịch · " + (from.Count == 1 ? $"{FolioText(from[0])} → {to}" : $"chuyển sang {to}");
+            var to = names.FolioTitle(first.After.Folio);
+            detail = $"{moved.Count} giao dịch · " + (from.Count == 1 ? $"{names.FolioTitle(from[0])} → {to}" : $"chuyển sang {to}");
         }
         else
         {
             detail = row is null ? $"Giao dịch {first.Id}" : $"{row.ServiceName} · {Amount(row).ToString("#,##0.##", Money)}";
-            detail += " · " + PlaceText(first.Before);
+            detail += " · " + PlaceText(first.Before, names);
             if (isMove)
-                detail += " → " + PlaceText(first.After);
+                detail += " → " + PlaceText(first.After, names);
             var parts = texts.Count(x => x.StartsWith(SplitPartLine, StringComparison.Ordinal));
             if (parts > 0)
                 detail += $" · chia {parts} phần";
@@ -179,10 +180,8 @@ public static partial class ReservationMoneyHistory
     /// <summary>Số dương theo loại người dùng đã nhập (như tổng của Folio): thanh toán lưu âm, hoàn tiền lưu dương; dịch vụ giữ dấu (giảm giá / đền bù âm).</summary>
     private static decimal Amount(FolioLedgerRow row) => row.Nature == 1 && row.PaymentKind != KindRefund ? -row.Total : row.Total;
 
-    private static string FolioText(int? folio) => folio is { } id ? $"Folio {id.ToString(CultureInfo.InvariantCulture)}" : MainFund;
-
-    private static string PlaceText(Place place)
-        => place.Page is > 0 and not FolioRules.CancelledPage ? $"{FolioText(place.Folio)}, trang {place.Page.ToString(CultureInfo.InvariantCulture)}" : FolioText(place.Folio);
+    private static string PlaceText(Place place, PmsRoomLabels names)
+        => place.Page is > 0 and not FolioRules.CancelledPage ? $"{names.FolioTitle(place.Folio)}, trang {place.Page.ToString(CultureInfo.InvariantCulture)}" : names.FolioTitle(place.Folio);
 
     private static string TitleOf(string action, FolioLedgerRow? row, IReadOnlyCollection<string> texts)
     {
@@ -210,6 +209,9 @@ public static partial class ReservationMoneyHistory
             _ => action,
         };
     }
+
+    [GeneratedRegex(@"\[(page|folio|use|room)=(-?\d*)\]")]
+    private static partial Regex PlaceMarkToken();
 
     [GeneratedRegex(@"^(Page|FolioReservationRoomId|UseReservationRoomId|RoomId): (\S+) → \S+")]
     private static partial Regex PositionLine();

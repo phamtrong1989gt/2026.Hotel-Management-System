@@ -42,7 +42,7 @@ public sealed class FolioRoomChargeTests : IDisposable
 
         r.Status.Should().BeTrue(r.Message);
         r.Data.Title.Should().Be("THÊM GIAO DỊCH TIỀN PHÒNG THEO NGÀY ĐÊM");
-        r.Data.Rows.Select(x => x.ReservationRoomId).Should().Equal([withPrice, noPrice, charged], "xếp mã phòng-đơn tăng dần; ngày trả = hôm nay không còn đêm ⇒ không liệt kê (R-08-06-5)");
+        r.Data.Rows.Select(x => x.ReservationRoomId).Should().Equal([withPrice, noPrice, charged], "xếp mã phòng của đơn tăng dần; ngày trả = hôm nay không còn đêm ⇒ không liệt kê (R-08-06-5)");
         r.Data.Rows.Should().NotContain(x => x.ReservationRoomId == leavingToday);
         var ok = r.Data.Rows[0];
         ok.Selectable.Should().BeTrue();
@@ -243,7 +243,7 @@ public sealed class FolioRoomChargeTests : IDisposable
         var (_, otherRoom) = _rig.SeedOtherBooking(2, "BK-H2");
         var idor = await _rig.Request().Service.PostRoomCharge(FolioDot3Kit.RoomCharge(FolioRules.BindingRoomDay, "rc-i", (otherRoom, 1m)));
         idor.Status.Should().BeFalse();
-        idor.Data.ResultCode.Should().Be(FolioRules.CodeHotelMismatch, "R-08-06-1: phòng-đơn khách sạn khác ⇒ từ chối TRƯỚC khi tạo lô");
+        idor.Data.ResultCode.Should().Be(FolioRules.CodeHotelMismatch, "R-08-06-1: phòng của đơn khách sạn khác ⇒ từ chối TRƯỚC khi tạo lô");
         _rig.Batches().Should().Be(0);
         _rig.Transactions().Should().Be(0);
     }

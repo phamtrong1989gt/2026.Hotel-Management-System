@@ -63,7 +63,7 @@ public sealed class ReservationStatusMismatchNightAuditCheck : INightAuditCheck
                 continue;
 
             issues.Add(new NightAuditIssue(IssueCode,
-                $"Đơn {order.BookingReference} đang lưu {order.Status.ToDisplayName()}, tính theo phòng-đơn phải là {derived.ToDisplayName()}",
+                $"Đơn {order.BookingReference} đang lưu {order.Status.ToDisplayName()}, tính theo các phòng phải là {derived.ToDisplayName()}",
                 NightAuditIssueLevel.ReasonWarning, $"Đơn {order.BookingReference}", order.UpdatedUser ?? order.CreatedUser, order.UpdatedDate ?? order.CreatedDate,
                 $"/main/reservation?reservationId={order.Id.ToString(CultureInfo.InvariantCulture)}"));
         }

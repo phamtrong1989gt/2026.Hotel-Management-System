@@ -74,14 +74,14 @@
       "sharePercent": "Tỷ trọng (%)",
       "partnerGroup": "Nhóm nguồn khách",
       "roomType": "Loại phòng",
-      "booked": "Phòng-đơn đã đặt",
+      "booked": "Phòng đã đặt",
       "cancelled": "Huỷ",
       "noShow": "Không đến",
       "cancelPercent": "Tỷ lệ huỷ (%)",
       "noShowPercent": "Tỷ lệ không đến (%)",
       "cancelNoShowPercent": "Tỷ lệ huỷ và không đến (%)",
       "cancelFee": "Phí huỷ ghi trong kỳ",
-      "stays": "Số phòng-đơn",
+      "stays": "Số lượt phòng",
       "nights": "Số đêm",
       "averageNights": "Số đêm trung bình",
       "guestCount": "Tổng số khách",
@@ -147,8 +147,8 @@
       "foreign": "Khách nước ngoài",
       "anonymized": "Đã ẩn danh hoá",
       "totalGuests": "Tổng số khách",
-      "staysWithoutGuest": "Phòng-đơn lưu trú chưa gán khách",
-      "summaryLine": "Trong nước {{domestic}} · Nước ngoài {{foreign}} · Đã ẩn danh hoá {{anonymized}} · Tổng {{totalGuests}} · Phòng-đơn chưa gán khách {{staysWithoutGuest}}"
+      "staysWithoutGuest": "Phòng lưu trú chưa gán khách",
+      "summaryLine": "Trong nước {{domestic}} · Nước ngoài {{foreign}} · Đã ẩn danh hoá {{anonymized}} · Tổng {{totalGuests}} · Phòng chưa gán khách {{staysWithoutGuest}}"
     },
     "cancel": {
       "title": "Tỷ lệ huỷ và NoShow",

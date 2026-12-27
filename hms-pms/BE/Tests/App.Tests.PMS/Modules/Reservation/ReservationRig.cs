@@ -121,7 +121,7 @@ public sealed class ReservationRig : IDisposable
         // ĐỢT 2 (A-113): VW-06 / VW-22, GATE-03 / GATE-04 và điểm nối phí huỷ là bản THẬT của Folio trên cùng CSDL (test hành vi tiền — lessons #29); khoá Folio giả.
         var transactions = new TransactionRepository(db, _cache, hotel);
         var balanceView = new FolioBalanceView(transactions, new ReservationRepository(db, _cache, hotel), reservationRooms, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
-        var gate = new RecordingFolioCheckoutGate(new FolioCheckoutGate(transactions, reservationRooms, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel)), journal, InTransaction);
+        var gate = new RecordingFolioCheckoutGate(new FolioCheckoutGate(transactions, reservationRooms, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), rooms), journal, InTransaction);
         var folio = new FolioService(
             new ListLogger<FolioService>(), transactions, new TransactionItemRepository(db, _cache, hotel), new FolioPageInfoRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel),
             new FakeFolioRowLock(journal, InTransaction, Today), new ReservationRepository(db, _cache, hotel), reservationRooms, rooms, new ServiceRepository(db, _cache, hotel),

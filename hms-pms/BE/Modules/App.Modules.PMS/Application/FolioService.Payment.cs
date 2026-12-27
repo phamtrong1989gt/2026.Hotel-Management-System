@@ -172,11 +172,11 @@ public partial class FolioService
                 Attribute(row, part.Room);   // tiền tính theo phòng ĐÍNH (Reservation #147 / #148); bill chịu ghi không đổi
             await InsertAsync(row, null, ct);
             rows.Add(row);
-            var logLines = new List<string> { $"Loại {kind}: {FolioRules.FormatMoney(partSigned)}, Folio {FolioRules.FolioName(m.FolioRoomId)} trang {page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty) };
+            var logLines = new List<string> { $"{PmsText.PaymentKind(kind)}: {FolioRules.FormatMoney(partSigned)}, {ctx.Names.Folio(m.FolioRoomId)} trang {page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty) };
             if (payFor is not null)
-                logLines.Add(row.UseReservationRoomId is { } payRoom ? $"Trả cho phòng-đơn {payRoom}" : "Không gắn phòng");
+                logLines.Add(row.UseReservationRoomId is { } payRoom ? $"Trả cho {ctx.Names.Room(payRoom)}" : "Không gắn phòng");
             if (m.OnBehalf)
-                logLines.Add($"Thanh toán thay khách bỏ đi: bill (Folio {FolioRules.FolioName(m.FolioRoomId)}, trang {page}), số tiền {FolioRules.FormatMoney(part.Amount)}, lý do: {ChangeLogTextQuote(FolioRules.Clean(m.Reason))}");
+                logLines.Add($"Thanh toán thay khách bỏ đi: bill ({ctx.Names.Folio(m.FolioRoomId)}, trang {page}), số tiền {FolioRules.FormatMoney(part.Amount)}, lý do: {ChangeLogTextQuote(FolioRules.Clean(m.Reason))}");
             await LogAsync("Transaction", row.Id, "PostPayment", logLines);
         }
 
@@ -195,7 +195,7 @@ public partial class FolioService
             return string.Empty;
         var elsewhere = bills.Where(x => x.Money.RefundableMax > 0 && CheckTarget(ctx, x.FolioReservationRoomId, x.Page, maxPage) is null)
             .OrderByDescending(x => x.Money.RefundableMax).ThenBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page).FirstOrDefault();
-        return elsewhere is null ? string.Empty : ". " + FolioRules.MsgRefundElsewhere(elsewhere.FolioReservationRoomId, elsewhere.Page, elsewhere.Money.RefundableMax);
+        return elsewhere is null ? string.Empty : ". " + FolioRules.MsgRefundElsewhere(elsewhere.FolioReservationRoomId, elsewhere.Page, elsewhere.Money.RefundableMax, ctx.Names);
     }
 
     /// <summary>Loại dịch vụ ghi được giao dịch loại <paramref name="kind"/> (R-08-03-4): đang Sử dụng, <c>Nature</c> Payment, <c>PaymentKind</c> (trống = Payment) bằng loại. Dùng chung cho K15 và danh sách «Phương thức cọc» của form Tạo đơn.</summary>

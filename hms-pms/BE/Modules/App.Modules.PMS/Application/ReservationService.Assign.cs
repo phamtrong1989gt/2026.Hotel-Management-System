@@ -92,7 +92,7 @@ public partial class ReservationService
                 await _prices.SaveChangesAsync(ct);
 
             var oldCode = oldRoomId is { } old ? (await _rooms.FirstOrDefaultAsync(x => x.Id == old, cancellationToken: ct))?.Code : null;
-            await LogAsync(reservation.Id, $"AssignRoom: phòng-đơn {current.Id} của đơn {reservation.BookingReference}: RoomId: {ChangeLogText.Quote(oldCode)} → {ChangeLogText.Quote(target.Code)}"
+            await LogAsync(reservation.Id, $"AssignRoom: phòng {target.Code} {PmsText.RoomMark(current.Id)} của đơn {reservation.BookingReference}: Phòng: {ChangeLogText.Quote(oldCode)} → {ChangeLogText.Quote(target.Code)}"
                 + (effective.Count > 0 ? $"; đổi phòng của {effective.Count} dòng giá" : string.Empty));
             await _events.PublishAsync(new ReservationRoomAssignedEvent(hotel.Id, reservation.Id, current.Id, target.Id, current.CheckInTime, current.CheckOutTime), ct);
         }

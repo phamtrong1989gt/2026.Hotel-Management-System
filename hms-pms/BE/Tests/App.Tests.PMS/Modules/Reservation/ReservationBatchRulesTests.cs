@@ -18,7 +18,7 @@ public sealed class ReservationBatchRulesTests
     [Fact]
     public void MaChongLap_XacDinh_TheoLoDongVaPhongDon()
     {
-        ReservationBatchRules.FeeRequestId(5, 77).Should().Be("B5-77-FEE", "phí huỷ theo (BatchId, phòng-đơn, FEE) — OQ-M06-072");
+        ReservationBatchRules.FeeRequestId(5, 77).Should().Be("B5-77-FEE", "phí huỷ theo (BatchId, phòng của đơn, FEE) — OQ-M06-072");
         ReservationBatchRules.RowRequestId(5, 2).Should().Be("B5-2", "khoá con (BatchId, ItemNo) — R-06-11-25");
         ReservationBatchRules.CustomerRequestId(5, 2).Should().Be("B5-2-C");
         ReservationBatchRules.SubRequestId("abc", 1).Should().Be("abc");

@@ -129,13 +129,13 @@ public partial class FolioService
         {
             var actual = BillBalance(bills, bill.FolioReservationRoomId, bill.Page);
             if (actual != bill.Balance)
-                return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgBillChanged(bill.FolioReservationRoomId, bill.Page, bill.Balance, actual));
+                return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgBillChanged(bill.FolioReservationRoomId, bill.Page, bill.Balance, actual, ctx.Names));
         }
 
         // ── Trần hoàn theo BILL (A-232, R-08-03-28): bill dư âm mà tiền thật đã thu ròng nhỏ hơn số thừa ⇒ từ chối CẢ lệnh, TRƯỚC khi ghi dòng nào; MỘT cửa kiểm với lệnh Hoàn tiền ──
         foreach (var bill in expected.Where(x => x.Balance < 0))
         {
-            if (EnsureRefundAllowed(BillMoney(bills, bill.FolioReservationRoomId, bill.Page), 0m - bill.Balance, wholeOrder: false, messagePrefix: FolioRules.MsgBillPrefix(bill.FolioReservationRoomId, bill.Page)) is { } refundBlocked)
+            if (EnsureRefundAllowed(BillMoney(bills, bill.FolioReservationRoomId, bill.Page), 0m - bill.Balance, wholeOrder: false, messagePrefix: FolioRules.MsgBillPrefix(bill.FolioReservationRoomId, bill.Page, ctx.Names)) is { } refundBlocked)
                 return StopWith(refundBlocked);
         }
 
@@ -163,8 +163,8 @@ public partial class FolioService
                 await InsertAsync(row, null, ct);
                 rows.Add(row);
                 await LogAsync("Transaction", row.Id, "PostPayment",
-                    [$"Thanh toán các bill còn số dư: loại {kind}: {FolioRules.FormatMoney(row.Total)}, Folio {FolioRules.FolioName(bill.FolioReservationRoomId)} trang {bill.Page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty)
-                        + (row.UseReservationRoomId is { } payRoom ? $", tính cho phòng-đơn {payRoom}" : string.Empty)]);
+                    [$"Thanh toán các bill còn số dư: {PmsText.PaymentKind(kind)}: {FolioRules.FormatMoney(row.Total)}, {ctx.Names.Folio(bill.FolioReservationRoomId)} trang {bill.Page}" + (row.ShiftId is { } sid ? $", ca {sid}" : string.Empty)
+                        + (row.UseReservationRoomId is { } payRoom ? $", tính cho {ctx.Names.Room(payRoom)}" : string.Empty)]);
             }
         }
 

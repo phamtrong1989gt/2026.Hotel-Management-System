@@ -40,9 +40,9 @@ public sealed class FolioServiceByRoomTests : IDisposable
         r.Status.Should().BeTrue(r.Message);
         r.Data.Rows[0].ResultCode.Should().Be(FolioRules.RowValid);
         r.Data.Rows[0].Total.Should().Be(40_000m);
-        r.Data.Rows[0].FolioReservationRoomId.Should().Be(_rig.Room, "DC-17: Folio của phòng-đơn");
+        r.Data.Rows[0].FolioReservationRoomId.Should().Be(_rig.Room, "DC-17: Folio của phòng của đơn");
         r.Data.Rows[1].ResultCode.Should().Be(FolioRules.RowNotCheckin);
-        r.Data.Rows[1].Message.Should().Be("Phòng 102 không có phòng-đơn đang Checkin");
+        r.Data.Rows[1].Message.Should().Be("Phòng 102 không có đơn đang In-house");
         _rig.Transactions().Should().Be(0);
         _rig.Batches().Should().Be(0);
     }
@@ -105,7 +105,7 @@ public sealed class FolioServiceByRoomTests : IDisposable
 
         r.Data.Rows[0].ResultCode.Should().Be(FolioRules.RowValid);
         r.Data.Rows[0].ReservationRoomId.Should().Be(_rig.Room);
-        r.Data.Rows[1].ResultCode.Should().Be(FolioRules.RowNotCheckin, "phòng-đơn chọn thẳng vẫn phải đang Checkin (R-08-02-31)");
+        r.Data.Rows[1].ResultCode.Should().Be(FolioRules.RowNotCheckin, "phòng của đơn chọn thẳng vẫn phải đang In-house (R-08-02-31)");
     }
 
     /// <summary>Lệnh ghi theo phòng-đơn (phạm vi khách sạn) — dòng 1 phòng-đơn chính (P101), dòng 2 phòng-đơn của đơn thứ hai (P102).</summary>
@@ -189,7 +189,7 @@ public sealed class FolioServiceByRoomTests : IDisposable
         var r = await request.Service.PostServiceByRoom(Command(false, "m7-4", (_room101, _rig.WaterService, 1)));
 
         r.Data.Rows.Single().Result.Should().Be((byte)EBatchItemResult.Error);
-        r.Data.Rows.Single().ResultCode.Should().Be(FolioRules.RowNotCheckin, "lô ghi theo số phòng đòi phòng-đơn còn Checkin DƯỚI khoá (R-08-02-31)");
+        r.Data.Rows.Single().ResultCode.Should().Be(FolioRules.RowNotCheckin, "lô ghi theo số phòng đòi phòng của đơn còn Checkin DƯỚI khoá (R-08-02-31)");
         _rig.Transactions().Should().Be(0);
     }
 }

@@ -236,7 +236,7 @@ public partial class ReservationService
             await _reservations.SaveChangesAsync(ct);
         }
 
-        await LogAsync(reservation.Id, $"CheckIn: phòng-đơn {room.Id} của đơn {reservation.BookingReference}: Status: {EReservationRoomStatus.Booked} → {EReservationRoomStatus.Checkin}, giờ nhận thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp, now)}");
+        await LogAsync(reservation.Id, $"CheckIn: {await RoomNameAsync(room, ct)} của đơn {reservation.BookingReference}: Trạng thái: {EReservationRoomStatus.Booked.ToDisplayName()} → {EReservationRoomStatus.Checkin.ToDisplayName()}, giờ nhận thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp, now)}");
         var consent = model.ConsentCustomerIds ?? [];
         await _events.PublishAsync(new ReservationRoomCheckedInEvent(hotel.Id, reservation.Id, room.Id, room.RoomId!.Value,
             [.. evaluation.Guests.Where(x => x.CheckOutTime == null).Select(x => new ReservationCheckedInGuest(x.CustomerId, consent.Contains(x.CustomerId)))], systemDate, actual), ct);

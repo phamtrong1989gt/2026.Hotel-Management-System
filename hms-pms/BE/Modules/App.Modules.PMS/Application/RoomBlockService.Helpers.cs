@@ -419,14 +419,14 @@ public partial class RoomBlockService
     /// <param name="roomCode">Mã phòng.</param>
     /// <returns>Câu nhật ký.</returns>
     private static string CloseLogText(RoomBlock block, string roomCode)
-        => $"CloseRoomBlock: phòng {roomCode}, loại {block.Type.ToDisplayName()}, ActualEndDate: {ChangeLogText.Empty} → {Day(block.ActualEndDate)}";
+        => $"CloseRoomBlock: phòng {roomCode}, loại {block.Type.ToDisplayName()}, Ngày kết thúc thực tế: {ChangeLogText.Empty} → {Day(block.ActualEndDate)}";
 
     /// <summary>Hàm làm gì: dòng nhật ký K79 ghi theo khoá CŨ (đóng). Tham số: khoá cũ đã đóng, mã phòng. Trả về: câu nhật ký. Tác dụng phụ: không.</summary>
     /// <param name="old">Khoá cũ đã đóng.</param>
     /// <param name="roomCode">Mã phòng.</param>
     /// <returns>Câu nhật ký.</returns>
     private static string ExtendOldLogText(RoomBlock old, string roomCode)
-        => $"ExtendRoomBlock: phòng {roomCode}, đóng khoá cũ — ActualEndDate: {ChangeLogText.Empty} → {Day(old.ActualEndDate)}";
+        => $"ExtendRoomBlock: phòng {roomCode}, đóng khoá cũ — Ngày kết thúc thực tế: {ChangeLogText.Empty} → {Day(old.ActualEndDate)}";
 
     /// <summary>Hàm làm gì: dòng nhật ký K79 ghi theo khoá MỚI. Tham số: khoá mới, Id khoá cũ, mã phòng. Trả về: câu nhật ký. Tác dụng phụ: không.</summary>
     /// <param name="block">Khoá mới.</param>

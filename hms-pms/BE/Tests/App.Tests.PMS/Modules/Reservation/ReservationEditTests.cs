@@ -67,7 +67,7 @@ public sealed class ReservationEditTests : IDisposable
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation} AND Note = 'đến muộn' AND UpdatedUser = {ReservationRig.ActorId}").Should().Be(1);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Edit: OrdererFullName: đã đổi'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Edit: Người đặt: đã đổi'").Should().Be(1);
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%Nguyễn Văn Mới%'").Should().Be(0, "dữ liệu cá nhân KHÔNG vào nhật ký (R-06-04-30)");
         r.Events.Published.Should().BeEmpty("sửa thông tin đơn KHÔNG phát sự kiện (R-06-04-4)");
     }
@@ -152,7 +152,7 @@ public sealed class ReservationEditTests : IDisposable
         var result = await _rig.Request().Service.AddRoom(AddRoom(reservation), true);
 
         result.Data.ResultCode.Should().Be("ERR-LIMIT");
-        result.Message.Should().Contain("Phòng-đơn đã huỷ hoặc NoShow vẫn tính vào giới hạn");
+        result.Message.Should().Contain("Phòng Cancelled hoặc No-show vẫn tính vào giới hạn");
         _rig.ReservationRooms().Should().Be(1);
     }
 

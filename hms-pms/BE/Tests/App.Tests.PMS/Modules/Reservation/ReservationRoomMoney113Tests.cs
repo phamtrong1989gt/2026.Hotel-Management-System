@@ -93,12 +93,12 @@ public sealed class ReservationRoomMoney113Tests : IDisposable
         rowA.FolioCharges.Should().Be(650_000, "cặp huỷ 999.000 ở trang 100 KHÔNG vào «Tiền DV»");
         rowA.FolioPaid.Should().Be(360_000, "cặp huỷ thu −80.000 ở trang 100 KHÔNG vào «Đã TT»");
         foreach (var row in rooms)
-            (row.FolioCharges - row.FolioPaid).Should().Be(row.FolioBalance, $"phòng-đơn {row.Id}: số dư VW-06 tính CẢ trang 100 nhưng cặp huỷ cộng về 0 ⇒ DV − TT = số dư");
+            (row.FolioCharges - row.FolioPaid).Should().Be(row.FolioBalance, $"phòng của đơn {row.Id}: số dư VW-06 tính CẢ trang 100 nhưng cặp huỷ cộng về 0 ⇒ DV − TT = số dư");
         var order = (await r.BalanceView.GetOrderBalanceAsync(reservation))!;
         foreach (var folio in order.Folios.Where(x => x.FolioReservationRoomId is not null))
         {
             var money = order.RoomMoney.GetValueOrDefault(folio.FolioReservationRoomId!.Value) ?? new FolioListMoney(0, 0, 0, 0, 0);
-            (money.Charges + money.Paid).Should().Be(folio.Balance, "VW-06: cùng một lần đọc — khối tiền phòng-đơn khớp số dư Folio phòng-đơn");
+            (money.Charges + money.Paid).Should().Be(folio.Balance, "VW-06: cùng một lần đọc — khối tiền phòng của đơn khớp số dư Folio phòng của đơn");
         }
     }
 
@@ -133,9 +133,9 @@ public sealed class ReservationRoomMoney113Tests : IDisposable
         order.RoomMoney.Keys.Should().BeEquivalentTo(new[] { a, b }, "Folio chung (FolioReservationRoomId null) không có khoá; C chưa có giao dịch");
         rooms.Sum(x => x.FolioCharges).Should().Be(1_050_000, "giặt là 70.000 của Folio chung KHÔNG lọt vào phòng nào");
         rooms.Sum(x => x.FolioPaid).Should().Be(760_000, "cọc 500.000 của Folio chung KHÔNG lọt vào phòng nào");
-        (rooms.Sum(x => x.FolioCharges) + 70_000).Should().Be(list.ServiceAmount, "Σ DV phòng-đơn + DV Folio chung = «Tổng tiền dịch vụ» của đơn (danh sách — #94.6)");
-        (rooms.Sum(x => x.FolioRoomPosted) + 0).Should().Be(list.RoomPostedAmount, "tiền phòng đã ghi chỉ ở Folio phòng-đơn");
-        (rooms.Sum(x => x.FolioPaid) + 500_000).Should().Be(-list.PaidAmount, "Σ TT phòng-đơn + TT Folio chung = đã thu của đơn (đổi dấu)");
+        (rooms.Sum(x => x.FolioCharges) + 70_000).Should().Be(list.ServiceAmount, "Σ DV phòng của đơn + DV Folio chung = «Tổng tiền dịch vụ» của đơn (danh sách — #94.6)");
+        (rooms.Sum(x => x.FolioRoomPosted) + 0).Should().Be(list.RoomPostedAmount, "tiền phòng đã ghi chỉ ở Folio phòng của đơn");
+        (rooms.Sum(x => x.FolioPaid) + 500_000).Should().Be(-list.PaidAmount, "Σ TT phòng của đơn + TT Folio chung = đã thu của đơn (đổi dấu)");
         rooms.Single(x => x.Id == c).FolioCharges.Should().Be(0);
     }
 
@@ -211,7 +211,7 @@ public sealed class ReservationRoomMoney113Tests : IDisposable
         var big = (await r.Service.SearchRooms(new ReservationRoomSearchCommand { ReservationId = large, PageSize = 100 })).Data;
 
         big.Should().HaveCount(40).And.OnlyContain(x => x.FolioCharges == 500_000 && x.FolioPaid == 200_000 && x.FolioBalance == 300_000);
-        counter.Commands.Count.Should().Be(smallCommands.Count, "40 phòng-đơn không thêm lệnh SQL nào so với 2 (không N+1)");
+        counter.Commands.Count.Should().Be(smallCommands.Count, "40 phòng không thêm lệnh SQL nào so với 2 (không N+1)");
         static int TransactionReads(IEnumerable<string> commands) => commands.Count(x => x.Contains("FROM \"Transaction\"", StringComparison.Ordinal));
         TransactionReads(smallCommands).Should().Be(2, "chỉ hai lần đọc Transaction của VW-06 GetOrderBalanceAsync (gom bill + chiếu cột) — #113 lấy ba cột từ CÙNG lượt, không thêm truy vấn");
         TransactionReads(counter.Commands).Should().Be(2);

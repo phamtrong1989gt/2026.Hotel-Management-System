@@ -89,18 +89,18 @@ public partial class NotificationTemplateService
         => $"Xóa mẫu thông báo: {ChangeLogText.Quote(data.Name)} (mã {ChangeLogText.Quote(data.Code)})";
 
     private static string ActiveChangeLine(bool before, bool after)
-        => $"IsActive: {ChangeLogText.FlagText(before, TextActive, TextInactive)} → {ChangeLogText.FlagText(after, TextActive, TextInactive)}";
+        => $"Trạng thái: {ChangeLogText.FlagText(before, TextActive, TextInactive)} → {ChangeLogText.FlagText(after, TextActive, TextInactive)}";
 
     /// <summary>Hàm làm gì: MỘT dòng nhật ký mỗi trường thực sự đổi; nội dung chỉ ghi "đã đổi" vì dài hơn cột <c>adm.Log.Action</c> và không lưu bản cũ (R-14-01-29, -31). Phải gọi TRƯỚC khi gán đè. Tác dụng phụ: không.</summary>
     private static List<string> BuildChangeLines(NotificationTemplate before, string name, string? subject, string body, bool isActive)
     {
         var lines = new List<string>();
         if (!string.Equals(before.Name, name, StringComparison.Ordinal))
-            lines.Add($"Name: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(name)}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(name)}");
         if (!string.Equals(before.Subject, subject, StringComparison.Ordinal))
-            lines.Add($"Subject: {ChangeLogText.Quote(before.Subject)} → {ChangeLogText.Quote(subject)}");
+            lines.Add($"Tiêu đề: {ChangeLogText.Quote(before.Subject)} → {ChangeLogText.Quote(subject)}");
         if (!string.Equals(before.BodyTemplate, body, StringComparison.Ordinal))
-            lines.Add("BodyTemplate: đã đổi");
+            lines.Add("Nội dung: đã đổi");
         if (before.IsActive != isActive)
             lines.Add(ActiveChangeLine(before.IsActive, isActive));
         return lines;

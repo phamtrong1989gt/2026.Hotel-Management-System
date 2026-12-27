@@ -85,7 +85,7 @@
       "actions": "Hành động",
       "earliestCheckIn": "Ngày nhận sớm nhất",
       "latestCheckOut": "Ngày trả muộn nhất",
-      "roomCount": "Số phòng-đơn",
+      "roomCount": "Số phòng",
       "depositBillCount": "Số bill có cọc",
       "deposit": "Tiền cọc nhận trước",
       "unpaidDebit": "Dư nợ chưa nhận phòng",
@@ -242,13 +242,13 @@
       },
       "subtitle": "Ngày {{day}} · {{n}} dòng",
       "empty": {
-        "0": "Không có phòng-đơn đến trong ngày đã chọn",
-        "1": "Không có phòng-đơn đi trong ngày đã chọn"
+        "0": "Không có phòng nào có khách đến trong ngày đã chọn",
+        "1": "Không có phòng nào có khách đi trong ngày đã chọn"
       },
-      "openRooms": "Xem phòng-đơn của {{code}}",
+      "openRooms": "Xem các phòng của {{code}}",
       "openReservation": "Mở đơn",
-      "roomsTitle": "Phòng-đơn của {{code}} · {{name}}",
-      "roomsCaption": "Phòng-đơn của đơn"
+      "roomsTitle": "Phòng của {{code}} · {{name}}",
+      "roomsCaption": "Phòng của đơn"
     },
     "flash": {
       "title": "Báo cáo nhanh cuối ngày",

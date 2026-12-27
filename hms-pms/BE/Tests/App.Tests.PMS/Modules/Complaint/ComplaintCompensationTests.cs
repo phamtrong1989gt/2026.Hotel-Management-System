@@ -34,7 +34,7 @@ public sealed class ComplaintCompensationTests : IDisposable
         _rig.Requests("OK").Should().Be(2, "một dòng của Ghi + một dòng của Đền bù — Folio KHÔNG lưu riêng");
         request.Journal.Where(x => !x.StartsWith("shift")).Should().Equal(
             request.Journal.First(x => x.StartsWith("time:")), $"reservation:{_rig.Reservation}:X:tx=True", $"complaint:{id}:tx=True");
-        _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain(x => x.StartsWith("CompensateComplaint")).And.Contain($"TransactionId: trống → {tx}");
+        _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain(x => x.StartsWith("CompensateComplaint")).And.Contain($"Giao dịch: trống → {tx}");
     }
 
     [Fact]

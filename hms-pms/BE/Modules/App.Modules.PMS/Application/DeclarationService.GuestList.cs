@@ -29,7 +29,7 @@ public partial class DeclarationService
             var (rows, error) = await GuestRowsAsync(command, maskNumbers: true, ct);
             if (rows is null) return APIResponseWith<List<DeclarationGuestListRowDTO>>.WithMessage(false, error!);
             // A-130 mục 3 (thay decisions #16): MÁY CHỦ quyết — ghi MỘT dòng khi đọc trang đầu (bấm Xem / đổi bộ lọc); đổi sang trang sau không ghi thêm (R-07-07-32). Cờ LogView giữ để tương thích, KHÔNG dùng.
-            if (command.PageIndex <= 1 && !await TryLogGuestListAsync("ViewGuestList (M07-F07-VIEW)", command, rows.Count, ct))
+            if (command.PageIndex <= 1 && !await TryLogGuestListAsync("ViewGuestList", command, rows.Count, ct))
                 return APIResponseWith<List<DeclarationGuestListRowDTO>>.WithMessage(false, DeclarationRules.MsgLogFailed);
 
             var pageIndex = Math.Max(command.PageIndex, 1);
@@ -51,7 +51,7 @@ public partial class DeclarationService
             if (!file.Status || file.Data is null) return file;
             var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
             file.Data.FileName = string.Create(CultureInfo.InvariantCulture, $"DanhSachKhachLuuTru_{hotelId}_{AppClock.Now:yyyyMMdd_HHmmss}.xlsx");   // R-07-07-28
-            if (!await TryLogGuestListAsync("ExportGuestList (M07-F07-EXPORT)", command, rows.Count, ct))
+            if (!await TryLogGuestListAsync("ExportGuestList", command, rows.Count, ct))
                 return APIResponseWith<ExportFileDto>.WithMessage(false, DeclarationRules.MsgLogFailed);
             return file;
         }
@@ -67,7 +67,7 @@ public partial class DeclarationService
             if (rows is null) return APIResponseWith<DeclarationGuestListPrintDTO>.WithMessage(false, error!);
             var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
             var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct);
-            if (!await TryLogGuestListAsync("PrintGuestList (M07-F07-PRINT)", command, rows.Count, ct))
+            if (!await TryLogGuestListAsync("PrintGuestList", command, rows.Count, ct))
                 return APIResponseWith<DeclarationGuestListPrintDTO>.WithMessage(false, DeclarationRules.MsgLogFailed);
 
             var (from, to) = GuestRange(command);

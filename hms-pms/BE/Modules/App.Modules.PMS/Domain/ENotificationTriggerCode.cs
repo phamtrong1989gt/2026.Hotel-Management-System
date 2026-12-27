@@ -31,7 +31,7 @@ public enum ENotificationTriggerCode
     InvoiceIssued = 5,
 
     /// <summary>Phòng-đơn bị huỷ hoặc không đến (<c>EV-09</c>).</summary>
-    [Display(Name = "Phòng-đơn bị huỷ hoặc không đến")]
+    [Display(Name = "Phòng bị huỷ hoặc không đến")]
     ReservationCancelled = 6,
 
     /// <summary>Chúc mừng sinh nhật, tuỳ chọn (<c>BIRTHDAY_GREETING</c>).</summary>

@@ -68,12 +68,12 @@ public sealed class ReservationMoveStockTests : IDisposable
 
         var result = await r.Service.ChangeRoom(Move(stay, _rig.Room101, _room901, "mv-1"));
 
-        result.Status.Should().BeFalse("901 trống thật nhưng hai phòng-đơn Suite chưa xếp đã giữ hết hai phòng Suite");
+        result.Status.Should().BeFalse("901 trống thật nhưng hai phòng của đơn Suite chưa xếp đã giữ hết hai phòng Suite");
         result.Data.ResultCode.Should().Be(ReservationRules.CodeNoRooms).And.Be("HET_PHONG");
         result.Field.Should().Be(nameof(ChangeRoomCommand.RoomId), "lỗi gắn dưới ô Phòng mới");
         result.Message.Should().Be("Loại Suite chỉ còn 0 phòng trống từ 21/11 đến 23/11");
         Counts().Should().Be(before, "HET_PHONG trả về TRƯỚC lần ghi đầu, không lưu theo RequestId (lessons #26)");
-        StayAt(stay, _rig.Room101, _rig.Type).Should().Be(1, "phòng-đơn giữ nguyên phòng và loại");
+        StayAt(stay, _rig.Room101, _rig.Type).Should().Be(1, "phòng của đơn giữ nguyên phòng và loại");
         r.Events.Published.Should().BeEmpty();
         var lockAt = r.Journal.FindIndex(x => x.StartsWith("availability:", StringComparison.Ordinal));
         lockAt.Should().BeGreaterThanOrEqualTo(0);
@@ -107,7 +107,7 @@ public sealed class ReservationMoveStockTests : IDisposable
 
         var result = await r.Service.ChangeRoom(Move(stay, _rig.Room101, _rig.Room102, "mv-1", priceMode: null));
 
-        result.Status.Should().BeTrue("đổi trong CÙNG loại không làm loại nào giữ thêm phòng-đơn ⇒ không kiểm Tồn — " + r.Errors + result.Message);
+        result.Status.Should().BeTrue("đổi trong CÙNG loại không làm loại nào giữ thêm phòng của đơn ⇒ không kiểm Tồn — " + r.Errors + result.Message);
         StayAt(stay, _rig.Room102, _rig.Type).Should().Be(1);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {booked} AND Status = 1").Should().Be(1);
     }
@@ -170,7 +170,7 @@ public sealed class ReservationMoveStockTests : IDisposable
 
         var result = await r.Service.ChangeRoom(Move(stay, _rig.Room101, _room901, "mv-1"));
 
-        result.Status.Should().BeTrue("khoảng kiểm bắt đầu từ giờ nghiệp vụ hiện tại, không từ giờ nhận của phòng-đơn — " + r.Errors + result.Message);
+        result.Status.Should().BeTrue("khoảng kiểm bắt đầu từ giờ nghiệp vụ hiện tại, không từ giờ nhận của phòng của đơn — " + r.Errors + result.Message);
         StayAt(stay, _room901, _suite).Should().Be(1);
     }
 

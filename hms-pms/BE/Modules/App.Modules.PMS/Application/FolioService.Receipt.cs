@@ -38,10 +38,10 @@ public partial class FolioService
             {
                 Folios =
                 [
-                    new FolioReceiptFolioDTO { FolioKey = 0, Label = "FOLIO MAIN - MAIN", Pages = PagesOf(null) },
+                    new FolioReceiptFolioDTO { FolioKey = 0, Label = PmsText.MainFund, Pages = PagesOf(null) },
                     .. ctx.Rooms.Select(room => new FolioReceiptFolioDTO
                     {
-                        FolioKey = room.Id, Label = $"FOLIO {room.Id} - {(room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : FolioRules.UnassignedRoomText)}", RoomStatus = (byte)room.Status,
+                        FolioKey = room.Id, Label = $"FOLIO {ctx.Names.Room(room.Id)}", RoomStatus = (byte)room.Status,
                         Pages = PagesOf(room.Id),
                     }),
                 ],
@@ -147,7 +147,7 @@ public partial class FolioService
 
             try
             {
-                var action = $"ReceiptPrint: đơn {ctx.Reservation.Id}, Folio {(key == 0 ? "MAIN" : key.ToString())}, trang {(model.Page is { } p ? p.ToString() : "tất cả")}";
+                var action = $"ReceiptPrint: đơn {ctx.Reservation.BookingReference}, {ctx.Names.FolioTitle(key == 0 ? null : key)}, trang {(model.Page is { } p ? p.ToString() : "tất cả")}";
                 await _logService.AddLogsAsync([new LogLine("Folio", ctx.Reservation.Id.ToString(), action)]);
             }
             catch (Exception ex)

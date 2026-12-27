@@ -38,7 +38,7 @@ public sealed class RoomPlanCreateTests : IDisposable
         R.Prices().Should().Be(4, "hai phòng × hai đêm — giá do MOD-06 chốt");
         R.Base.Count("SELECT COUNT(*) FROM \"Reservation\" WHERE IsVisitors = 0 AND ColorVisitors = '#1976D2'").Should().Be(1, "lệnh không bật Khách đoàn; màu chuẩn hoá theo bảng màu");
         inner.Events.Published.Should().ContainSingle(x => x.Event is ReservationCreatedEvent);
-        inner.Events.Published.Count(x => x.Event is ReservationRoomAssignedEvent).Should().Be(2, "EV-02 mỗi phòng-đơn");
+        inner.Events.Published.Count(x => x.Event is ReservationRoomAssignedEvent).Should().Be(2, "EV-02 mỗi phòng của đơn");
         inner.Events.Published.Should().OnlyContain(x => x.InTransaction);
         var order = new[] { R.Room101, R.Room102 }.Order();
         inner.Journal.Take(3).Select(x => x.Split(':')[0]).Should().Equal(["date", "availability", "rooms"], "TX-01: TimeSystem → Tồn → Room (cùng thứ tự K01 / K04)");
@@ -55,11 +55,11 @@ public sealed class RoomPlanCreateTests : IDisposable
 
         var result = await service.CreateReservation(Command(room103, R.Room101), false);
         result.Status.Should().BeTrue(inner.Errors + result.Message);
-        R.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId = {R.Room101} AND RoomTypeId = {R.Type}").Should().Be(1, "phòng-đơn của 101 mang loại của 101 (R-05-04-8)");
-        R.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId = {room103} AND RoomTypeId = {typeB}").Should().Be(1, "phòng-đơn của 103 mang loại B — dòng i ↔ phòng i");
-        R.Base.Count("SELECT COUNT(*) FROM \"ReservationRoom\" rr JOIN \"Room\" r ON r.Id = rr.RoomId WHERE rr.RoomTypeId <> r.RoomTypeId").Should().Be(0, "không phòng-đơn nào lệch loại với phòng được gán");
+        R.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId = {R.Room101} AND RoomTypeId = {R.Type}").Should().Be(1, "phòng của đơn của 101 mang loại của 101 (R-05-04-8)");
+        R.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId = {room103} AND RoomTypeId = {typeB}").Should().Be(1, "phòng của đơn của 103 mang loại B — dòng i ↔ phòng i");
+        R.Base.Count("SELECT COUNT(*) FROM \"ReservationRoom\" rr JOIN \"Room\" r ON r.Id = rr.RoomId WHERE rr.RoomTypeId <> r.RoomTypeId").Should().Be(0, "không phòng của đơn nào lệch loại với phòng được gán");
         R.Base.Count("SELECT COUNT(*) FROM \"ReservationRoomPrice\" p JOIN \"ReservationRoom\" rr ON rr.Id = p.ReservationRoomId WHERE p.RoomId IS NULL OR p.RoomId <> rr.RoomId")
-            .Should().Be(0, "dòng giá mang đúng phòng của phòng-đơn của nó");
+            .Should().Be(0, "dòng giá mang đúng phòng của phòng của đơn của nó");
         R.Prices().Should().Be(4, "hai phòng × hai đêm — giá theo loại của từng dòng do MOD-06 tra");
     }
 

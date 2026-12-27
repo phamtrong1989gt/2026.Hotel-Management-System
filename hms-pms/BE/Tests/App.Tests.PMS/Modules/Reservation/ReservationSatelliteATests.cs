@@ -34,7 +34,7 @@ public sealed class ReservationSatelliteATests : IDisposable
         result.Status.Should().BeTrue(result.Message);
         result.Data.RoomTypeName.Should().Be("Suite Biển");
         result.Data.Rooms.Should().HaveCount(2).And.OnlyContain(x => x.RoomTypeId == type && x.RoomTypeName == "Suite Biển");
-        result.Data.Available.Should().Be(1, "Tồn VW-02 = 2 phòng của loại − 1 phòng-đơn Booked của chính đơn này (cùng hàm GetAvailability)");
+        result.Data.Available.Should().Be(1, "Tồn VW-02 = 2 phòng của loại − 1 phòng Booked của chính đơn này (cùng hàm GetAvailability)");
     }
 
     [Fact]

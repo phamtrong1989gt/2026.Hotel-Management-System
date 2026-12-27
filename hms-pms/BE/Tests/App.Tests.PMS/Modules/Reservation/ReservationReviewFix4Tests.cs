@@ -82,7 +82,7 @@ public sealed class ReservationReviewFix4Tests : IDisposable
 
         var result = await _rig.Request().Service.EditRoom(Extend(g, T.AddDays(-1).AddHours(14), T.AddDays(2).AddHours(12)), false);
 
-        result.Data.ResultCode.Should().Be("HET_PHONG", "thiếu phòng THẬT vẫn chặn — sửa chỉ bỏ phần đếm trùng của chính phòng-đơn");
+        result.Data.ResultCode.Should().Be("HET_PHONG", "thiếu phòng THẬT vẫn chặn — sửa chỉ bỏ phần đếm trùng của chính phòng của đơn");
         result.Field.Should().Be("CheckOutTime");
         CheckOutIs(g, T.AddHours(12)).Should().Be(1, "không đổi ngày trả");
         (_rig.Logs(), _rig.Requests(), _rig.Prices()).Should().Be(before);

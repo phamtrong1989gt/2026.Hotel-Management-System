@@ -19,7 +19,7 @@ public static partial class PmsReportDocuments
             tables.Add(Pairs("Tổng hợp",
                 ("Khách trong nước", ReportValueText.Of(summary.Domestic)), ("Khách nước ngoài", ReportValueText.Of(summary.Foreign)),
                 (GuestReportRules.LabelAnonymized, ReportValueText.Of(summary.Anonymized)), ("Tổng số khách", ReportValueText.Of(summary.TotalGuests)),
-                ("Phòng-đơn lưu trú chưa gán khách", ReportValueText.Of(summary.StaysWithoutGuest))));
+                ("Phòng lưu trú chưa gán khách", ReportValueText.Of(summary.StaysWithoutGuest))));
         }
         else if (print.CancelNoShow is { } cancel)
         {

@@ -46,7 +46,7 @@ public static class ReservationUndoRules
     public const string MsgActiveTransaction = "Phòng còn giao dịch chưa huỷ, vui lòng huỷ trước khi hoàn tác";
 
     /// <summary>R-06-14-14 — nhắc, KHÔNG chặn.</summary>
-    public const string MsgHourChargeReminder = "Phòng-đơn đã ghi tiền giờ. Nếu khách ở thêm, hãy huỷ giao dịch tiền giờ ở màn Folio trước khi Check-out lại, nếu không giờ rời thực bị khoá bằng giờ ra đã tính tiền.";
+    public const string MsgHourChargeReminder = "Phòng đã ghi tiền giờ. Nếu khách ở thêm, hãy huỷ giao dịch tiền giờ ở màn Folio trước khi Check-out lại, nếu không giờ rời thực bị khoá bằng giờ ra đã tính tiền.";
 
     /// <summary>Hoàn tác chỉ trong ngày hệ thống của lần đổi trạng thái (R-06-10-3, R-06-14-3, R-06-15-3) [AI đề xuất câu hộp].</summary>
     public const string MsgNotSameDay = "Chỉ hoàn tác được trong ngày hệ thống của lần đổi trạng thái";
@@ -112,13 +112,13 @@ public static class ReservationUndoRules
     /// <param name="bookingReference">Mã đơn đang giữ phòng.</param>
     /// <returns>Câu thông báo.</returns>
     public static string MsgRoomHeld(string? roomCode, string? bookingReference)
-        => $"Phòng {roomCode} đã có phòng-đơn khác giữ (đơn {bookingReference}), không hoàn tác Check-out được.";
+        => $"Phòng {roomCode} đang được đơn {bookingReference} giữ, không hoàn tác Check-out được.";
 
     /// <summary>Câu CON_PHI_HUY (R-06-15-5 — chữ của MOD-08, Reservation đặt thay khi Folio chưa công bố GATE-12; decisions #38).</summary>
     /// <param name="amount">Tổng phí huỷ hiệu lực.</param>
     /// <returns>Câu thông báo.</returns>
     public static string MsgCancelFee(decimal amount)
-        => $"Phòng-đơn còn phí huỷ {amount.ToString("#,0", FolioRules.VietnameseNumbers)}; hãy huỷ giao dịch phí huỷ cùng ngày hệ thống trước bằng Huỷ giao dịch rồi hoàn tác lại; "
+        => $"Phòng còn phí huỷ {amount.ToString("#,0", FolioRules.VietnameseNumbers)}; hãy huỷ giao dịch phí huỷ cùng ngày hệ thống trước bằng Huỷ giao dịch rồi hoàn tác lại; "
            + "sau khi hoàn tác thì huỷ khoản cân bill ghi cùng phí huỷ (công nợ đối tác hoặc thanh toán của phí huỷ) nếu có";
 
     /// <summary>Cảnh báo (không chặn) khi phòng của phòng-đơn đã bị phòng-đơn khác giữ ⇒ bỏ gán phòng để xếp lại (R-06-15-12) [AI đề xuất câu].</summary>
@@ -126,5 +126,5 @@ public static class ReservationUndoRules
     /// <param name="bookingReference">Mã đơn đang giữ phòng.</param>
     /// <returns>Câu cảnh báo.</returns>
     public static string MsgRoomReleased(string? roomCode, string? bookingReference)
-        => $"Phòng {roomCode} đã có phòng-đơn khác giữ (đơn {bookingReference}): phòng-đơn về Đã đặt và bỏ gán phòng, hãy Xếp phòng lại.";
+        => $"Phòng {roomCode} đang được đơn {bookingReference} giữ: phòng trở lại Booked và bỏ gán phòng, hãy Xếp phòng lại.";
 }

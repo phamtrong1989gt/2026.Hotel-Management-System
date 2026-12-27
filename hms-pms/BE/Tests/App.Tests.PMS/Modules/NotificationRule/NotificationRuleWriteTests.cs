@@ -252,10 +252,10 @@ public sealed class NotificationRuleWriteTests : IDisposable
         result.Status.Should().BeTrue(result.Message + " " + request.Errors);
         _rig.Row(id).Should().StartWith($"1|CHECKIN_REMINDER|0|{next}|3|10:15").And.EndWith($"|0|{Rig.ActorId}");
         _rig.LogLines(id).Should().Equal(
-            "TemplateId: 'TPL_1' → 'TPL_NEXT'",
-            "LeadOffset: 1 → 3",
-            "SendAtTime: 09:00 → 10:15",
-            "IsActive: Hoạt động → Ngừng hoạt động");
+            "Mẫu: 'TPL_1' → 'TPL_NEXT'",
+            "Số nhắc: 1 → 3",
+            "Giờ gửi: 09:00 → 10:15",
+            "Trạng thái: Hoạt động → Ngừng hoạt động");
         request.Transaction.Requested.Should().Equal(IsolationLevel.Serializable);
         _rig.Spy.ReadsOf("NotificationRule").Should().Contain(IsolationLevel.Serializable);
     }

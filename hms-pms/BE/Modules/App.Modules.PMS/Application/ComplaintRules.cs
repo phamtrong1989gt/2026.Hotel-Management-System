@@ -8,6 +8,8 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public static class ComplaintRules
 {
+    /// <summary>Chờ khoá quá hạn hoặc bế tắc ở lệnh của module này (giữ nguyên câu cũ; câu của Folio khác).</summary>
+    public const string MsgErrSystemBusy = "Hệ thống đang đóng ngày, thử lại sau ít phút";
     /// <summary>Tên chức năng ghi vào <c>adm.Log.ObjectType</c> (A-67).</summary>
     public const string LogObject = "Complaint";
 

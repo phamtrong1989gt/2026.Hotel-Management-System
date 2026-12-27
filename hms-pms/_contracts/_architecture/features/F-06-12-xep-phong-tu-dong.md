@@ -95,7 +95,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã theo hợp đồng (`ER
 | Đơn không có phòng-đơn Booked chưa gán phòng | NO_CANDIDATE | Nút Gợi ý xếp phòng không hiện; gọi thẳng API thì từ chối, không ghi [AI đề xuất tên mã] |
 | Không còn phòng trống đúng loại và khoảng ngày cho mọi phòng-đơn | (gợi ý rỗng) | "Không còn phòng trống đúng loại và khoảng ngày"; Áp dụng gợi ý khoá |
 | Một số phòng-đơn không còn phòng trống | (danh sách còn thiếu phòng) | Các phòng-đơn đó nằm ở danh sách còn thiếu phòng; vẫn áp dụng được các dòng còn lại; sau áp dụng giữ "Chưa gán phòng" |
-| Chọn trùng một phòng cho hai dòng khi sửa tay | ROOM_DUPLICATE | Ô báo "Phòng [mã] đã chọn cho phòng-đơn khác trong gợi ý"; khoá Áp dụng tới khi sửa [AI đề xuất] |
+| Chọn trùng một phòng cho hai dòng khi sửa tay | ROOM_DUPLICATE | Ô báo "Phòng [mã] đã chọn cho phòng khác trong gợi ý"; khoá Áp dụng tới khi sửa [AI đề xuất] |
 | Phòng vừa bị phòng-đơn khác giữ lúc áp dụng | ERR-ROOM | Dòng Lỗi: "Phòng vừa được giữ bởi đơn khác. Chọn phòng khác." kèm `BookingReference` của đơn đang giữ; các dòng khác vẫn chạy |
 | Phòng-đơn đã đổi trạng thái hoặc đã có phòng so với lúc mở | ERR-STATE | Dòng Lỗi: "Trạng thái đã thay đổi so với lúc bạn mở. Tải lại rồi làm lại."; giao diện sinh `RequestId` mới |
 | Ngày hệ thống đổi giữa chừng | ERR-DAY | Lô Dừng do `ERR-DAY`; dòng chưa chạy "Chưa xử lý (ERR-DAY)"; Tiếp tục sau khi xác nhận ngày mới; không lưu theo `RequestId` |
@@ -103,7 +103,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã theo hợp đồng (`ER
 | Số dòng áp dụng vượt CF-10 | ERR-LIMIT | Thông điệp của BR-M06-009; không tạo lô |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Không hiện lỗi; trả bảng kết quả lần đầu, không ghi lần hai |
 | Khách sạn chưa có ngày hệ thống | NO_SYSTEM_DATE | "Khách sạn chưa có ngày hệ thống"; khoá Áp dụng [AI đề xuất tên mã] |
-| Phòng được chọn không cùng khách sạn, khác loại, đã ngừng sử dụng hoặc bị khoá | REF_INVALID | Từ chối ở máy chủ với thông điệp của hàm gán phòng ("Phòng không thuộc khách sạn này", "Phòng [mã phòng] đã ngừng sử dụng", "Phòng [mã phòng] không cùng loại với phòng-đơn", "Phòng [mã phòng] đang [lý do] trong khoảng [ngày nhận] đến [ngày trả]"); dòng Lỗi |
+| Phòng được chọn không cùng khách sạn, khác loại, đã ngừng sử dụng hoặc bị khoá | REF_INVALID | Từ chối ở máy chủ với thông điệp của hàm gán phòng ("Phòng không thuộc khách sạn này", "Phòng [mã phòng] đã ngừng sử dụng", "Phòng [mã phòng] không cùng loại phòng đã đặt", "Phòng [mã phòng] đang [lý do] trong khoảng [ngày nhận] đến [ngày trả]"); dòng Lỗi |
 | Đơn hoặc phòng-đơn không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 
 ## Phạm vi dữ liệu & quyền

@@ -129,7 +129,7 @@ public sealed class NightAuditReservationChecksTests : NightAuditCheckTestBase
 
         issue.IssueCode.Should().Be("TRANG_THAI_DON_LECH");
         issue.Level.Should().Be(NightAuditIssueLevel.ReasonWarning);
-        issue.Message.Should().Be("Đơn BK-1 đang lưu Booked, tính theo phòng-đơn phải là In-house");
+        issue.Message.Should().Be("Đơn BK-1 đang lưu Booked, tính theo các phòng phải là In-house");
         issue.FixLink.Should().Be(ReservationLink(Order));
 
         (await RunAsync("NA-26", Module)).Total.Should().Be(1, "chưa đóng ngày lần nào thì xét mọi đơn, không đếm trùng đơn đã vào phạm vi");

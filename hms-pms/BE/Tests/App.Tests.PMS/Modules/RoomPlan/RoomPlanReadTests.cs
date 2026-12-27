@@ -159,7 +159,7 @@ public sealed class RoomPlanReadTests : IDisposable
         cells[1].HourCount.Should().Be(0);
         cells[2].DayCount.Should().Be(0, "ngày trả không giữ đêm");
         calendar.Data.Occupancy[0].TotalRooms.Should().Be(2, "VW-02: hai phòng cho thuê của khách sạn 1");
-        calendar.Data.Occupancy[0].HeldRooms.Should().Be(1, "Giữ gồm cả phòng-đơn chưa có RoomId (R-05-01-23) — nhưng THUÊ GIỜ không chiếm Tồn VW-02 (ĐỔI 2026-12-04 theo dev, Reservation decisions #95.1)");
+        calendar.Data.Occupancy[0].HeldRooms.Should().Be(1, "Giữ gồm cả phòng của đơn chưa có RoomId (R-05-01-23) — nhưng THUÊ GIỜ không chiếm Tồn VW-02 (ĐỔI 2026-12-04 theo dev, Reservation decisions #95.1)");
     }
 
     [Fact]

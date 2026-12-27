@@ -44,7 +44,7 @@ public sealed class ReservationAddRoomManualPriceTests : IDisposable
         result.Status.Should().BeFalse(r.Errors);
         result.Field.Should().Be(nameof(AddReservationRoomCommand.ManualPrice), "lỗi phải gắn đúng ô Giá, không phải lỗi hệ thống chung");
         result.Message.Should().Be(ReservationRules.MsgManualPrice);
-        (_rig.ReservationRooms(), _rig.Prices(), _rig.Logs(), _rig.Requests()).Should().Be(before, "không thêm phòng-đơn / giá / nhật ký / RequestId");
+        (_rig.ReservationRooms(), _rig.Prices(), _rig.Logs(), _rig.Requests()).Should().Be(before, "không thêm phòng của đơn / giá / nhật ký / RequestId");
     }
 
     [Fact]

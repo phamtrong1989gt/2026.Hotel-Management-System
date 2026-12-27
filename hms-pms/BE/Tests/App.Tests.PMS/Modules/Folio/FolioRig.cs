@@ -102,7 +102,7 @@ public sealed class FolioRig : IDisposable
         var roomRepo = new ReservationRoomRepository(db, _cache, hotel);
         var timeView = new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel);
         var balanceView = new FolioBalanceView(transactions, reservationRepo, roomRepo, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
-        var gate = new FolioCheckoutGate(transactions, roomRepo, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel));
+        var gate = new FolioCheckoutGate(transactions, roomRepo, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel));
         var service = new FolioService(
             serviceLog, transactions, new TransactionItemRepository(db, _cache, hotel), new FolioPageInfoRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), locks,
             new ReservationRepository(db, _cache, hotel), new ReservationRoomRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), new ServiceRepository(db, _cache, hotel),

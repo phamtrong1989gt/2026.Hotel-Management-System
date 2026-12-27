@@ -29,6 +29,7 @@ public partial class FolioService : IFolioService
     private readonly IReservationRepository _reservations;
     private readonly IReservationRoomRepository _reservationRooms;
     private readonly IRoomRepository _rooms;
+    private readonly IRoomTypeRepository? _roomTypes;
     private readonly IServiceRepository _services;
     private readonly IServiceTypeRepository _serviceTypes;
     private readonly IHotelServiceBindingRepository _bindings;
@@ -130,8 +131,10 @@ public partial class FolioService : IFolioService
         IFolioInvoiceLockGate? invoiceLockGate = null,
         IStockMovementRepository? stockMovements = null,
         IUnitRepository? units = null,
-        IPartnerDebtCancelCheck? partnerDebtCheck = null)
+        IPartnerDebtCancelCheck? partnerDebtCheck = null,
+        IRoomTypeRepository? roomTypes = null)
     {
+        _roomTypes = roomTypes;
         _stockMovements = stockMovements;
         _units = units;
         _logger = logger;
@@ -194,7 +197,7 @@ public partial class FolioService : IFolioService
     private readonly IPartnerDebtCancelCheck? _partnerDebtCheck;
 
     /// <summary>Đơn đã nạp kèm mọi phòng-đơn (mọi trạng thái) — nền của danh sách Folio và điều kiện đóng sổ (R-08-01-4, R-08-01-38).</summary>
-    private sealed record FolioContext(Reservation Reservation, List<ReservationRoom> Rooms);
+    private sealed record FolioContext(Reservation Reservation, List<ReservationRoom> Rooms, PmsRoomLabels Names);
 
     /// <summary>Từ chối KHÔNG lưu theo <c>RequestId</c>: <c>Success = false</c> + <c>Data.ResultCode</c> = mã.</summary>
     private static APIResponse<TResult> Reject<TResult>(string code, string message) where TResult : class, ICommandRequestResult, new()
@@ -231,7 +234,7 @@ public partial class FolioService : IFolioService
         if (reservation is null)
             return null;
         var rooms = await _reservationRooms.GetAllAsync(x => x.ReservationId == reservationId, ct);
-        return new FolioContext(reservation, rooms.OrderBy(x => x.Id).ToList());
+        return new FolioContext(reservation, rooms.OrderBy(x => x.Id).ToList(), await PmsRoomLabels.LoadAsync(rooms, _rooms, _roomTypes, ct));
     }
 
     /// <summary>Số dư của một bill (tổng <c>Total</c> có dấu cùng Folio và trang; trang 100 tự bằng 0) — R-08-01-7.</summary>

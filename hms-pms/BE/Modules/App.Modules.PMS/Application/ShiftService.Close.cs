@@ -185,7 +185,7 @@ public partial class ShiftService
 
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
-            await WriteLogAsync(shift, $"CloseShift: ca {shift.Id} vượt ngưỡng, gửi yêu cầu duyệt đóng ca", ["Status: 0 → 2"]);
+            await WriteLogAsync(shift, $"CloseShift: ca {shift.Id} vượt ngưỡng, gửi yêu cầu duyệt đóng ca", ["Trạng thái: Đang mở → Chờ duyệt đóng"]);
             result = new ShiftSaveResultDTO
             {
                 ResultCode = CommandRequestGuard.CodeOk, ShiftId = shift.Id, Status = shift.Status, CloseRequestId = request.Id, NeedsApproval = true,
@@ -251,7 +251,7 @@ public partial class ShiftService
         _closeRequests.Update(request);
         _shifts.Update(shift);
         await _shifts.SaveChangesAsync(ct);
-        await WriteLogAsync(shift, $"WithdrawClose: rút yêu cầu đóng ca {shift.Id}, lý do {ChangeLogText.Quote(reason)}", ["Status: 2 → 0", "ShiftCloseRequest.Status: 0 → 3"]);
+        await WriteLogAsync(shift, $"WithdrawClose: rút yêu cầu đóng ca {shift.Id}, lý do {ChangeLogText.Quote(reason)}", ["Trạng thái: Chờ duyệt đóng → Đang mở", "Yêu cầu đóng ca: Chờ duyệt → Đã rút"]);
 
         var result = new ShiftSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, ShiftId = shift.Id, Status = shift.Status, CloseRequestId = request.Id };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);

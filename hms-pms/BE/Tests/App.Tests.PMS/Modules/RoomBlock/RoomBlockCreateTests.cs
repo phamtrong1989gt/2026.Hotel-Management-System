@@ -119,8 +119,8 @@ public sealed class RoomBlockCreateTests : IDisposable
 
         var early = await _rig.Request(RoomBlockRig.Dept1).Service.CreateRoomBlock(Cmd(room, "REQ-RETRY", start: Today.AddDays(-1)));
         (early.Status, early.Field, early.Message).Should().Be((false, "StartDate", "Ngày bắt đầu không được trước ngày hệ thống"));
-        var blocked = await _rig.Request(RoomBlockRig.Dept1, ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng 101 đang Checkin")).Service.CreateRoomBlock(Cmd(room, "REQ-RETRY"));
-        (blocked.Status, blocked.Message).Should().Be((false, "Phòng 101 đang Checkin"));
+        var blocked = await _rig.Request(RoomBlockRig.Dept1, ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng 101 đang In-house")).Service.CreateRoomBlock(Cmd(room, "REQ-RETRY"));
+        (blocked.Status, blocked.Message).Should().Be((false, "Phòng 101 đang In-house"));
         _rig.RequestCount().Should().Be(0, "chỉ lưu Thành công và ERR-STATE — mọi từ chối khác KHÔNG lưu (R-02-06-11)");
 
         var retry = await _rig.Request(RoomBlockRig.Dept1).Service.CreateRoomBlock(Cmd(room, "REQ-RETRY"));
@@ -175,7 +175,7 @@ public sealed class RoomBlockCreateTests : IDisposable
 
         var cases = new (string Name, ScriptedBlockGate Gate, string Expected)[]
         {
-            ("Chặn", ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng 101 đang Checkin, khách trả ngày 25"), "Phòng 101 đang Checkin, khách trả ngày 25"),
+            ("Chặn", ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng 101 đang In-house, khách trả ngày 25"), "Phòng 101 đang In-house, khách trả ngày 25"),
             ("null", new((_, _, _) => null), "Không kiểm tra được phòng này; hãy thử lại"),
             ("ném lỗi", new((_, _, _) => throw new InvalidOperationException("MOD-06 timeout")), "Không kiểm tra được phòng này; hãy thử lại"),
         };

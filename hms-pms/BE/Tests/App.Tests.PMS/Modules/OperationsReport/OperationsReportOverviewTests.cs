@@ -86,7 +86,7 @@ public sealed class OperationsReportOverviewTests : IDisposable
         _rig.SeedStay(1, _rig.R6, _rig.TypeA, 4, At(Yesterday.AddDays(-3), 14), At(Yesterday, 12), statusDate: Yesterday);   // đã trả
         _rig.SeedStay(2, OtherHotelReservation(), _rig.TypeOther, 3, At(Yesterday.AddDays(-2), 14), At(Yesterday, 12));
 
-        (await Get()).Attention.OverdueStays.Should().Be(2, "đếm phòng-đơn, chỉ Checkin, chỉ khách sạn của vai trò");
+        (await Get()).Attention.OverdueStays.Should().Be(2, "đếm phòng của đơn, chỉ Checkin, chỉ khách sạn của vai trò");
         (await Get(Yesterday.AddDays(-2))).Attention.OverdueStays.Should().Be(2, "không theo Ngày xem");
     }
 

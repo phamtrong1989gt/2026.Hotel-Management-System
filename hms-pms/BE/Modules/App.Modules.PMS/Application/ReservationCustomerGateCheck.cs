@@ -55,7 +55,7 @@ public sealed class ReservationCustomerGateCheck : ICustomerGateCheck
             CustomerId = x.CustomerId,
             Source = Source,
             Code = CodeCheckedIn,
-            Message = $"Khách đang ở phòng-đơn của đơn {references.GetValueOrDefault(checkedIn[x.ReservationRoomId])}",
+            Message = $"Khách đang ở trong đơn {references.GetValueOrDefault(checkedIn[x.ReservationRoomId])}",
             Level = ECustomerGateLevel.Block,
         }).ToList();
         return new CustomerGateCheckResult { Issues = issues };

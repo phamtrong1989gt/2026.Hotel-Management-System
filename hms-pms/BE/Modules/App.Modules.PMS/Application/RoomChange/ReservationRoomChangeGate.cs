@@ -187,7 +187,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
             return null;
 
         var systemDate = (await _timeSystem.GetBusinessDateAsync(ct))?.Date
-            ?? throw new InvalidOperationException("Khách sạn chưa có ngày hệ thống — không kiểm tra được phòng (GATE-08).");
+            ?? throw new InvalidOperationException("Khách sạn chưa có ngày hệ thống — không kiểm tra được phòng.");
 
         var rooms = await _rooms.GetAllAsync(x => ids.Contains(x.Id), ct);   // chỉ phòng của khách sạn đang mở
         if (rooms.Count == 0)

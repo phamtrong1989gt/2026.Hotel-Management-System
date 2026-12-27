@@ -103,7 +103,7 @@ public sealed class FolioReceiptTests : IDisposable
         badPage.Status.Should().BeFalse();
         badPage.Message.Should().Be("Trang không có giao dịch hiệu lực");
         cancelPage.Status.Should().BeFalse("trang 100 KHÔNG in");
-        closed.Status.Should().BeTrue("Folio đã đóng sổ (phòng-đơn Checkout) VẪN in được (R-08-07-5)");
+        closed.Status.Should().BeTrue("Folio đã đóng sổ (phòng của đơn Checkout) VẪN in được (R-08-07-5)");
         closed.Data.Body!.Balance.Should().Be(5_000m);
     }
 
@@ -145,7 +145,7 @@ public sealed class FolioReceiptTests : IDisposable
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(logsBefore + 2, "MỘT dòng mỗi lần IN");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ReceiptPrint:%'").Should().Be(2);
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ReceiptPrint:%' AND (Action LIKE '%Alpha%' OR Action LIKE '%a@b.vn%' OR Action LIKE '%1,155%' OR Action LIKE '%Khách%')").Should().Be(0, "KHÔNG ghi nội dung phiếu, dữ liệu cá nhân hay tên người đặt (R-08-07-15)");
-        _rig.Base.Rows("SELECT Action FROM \"Log\" WHERE Action LIKE 'ReceiptPrint:%' ORDER BY Id").Should().Equal([$"ReceiptPrint: đơn {_rig.Reservation}, Folio {_rig.Room}, trang 1", $"ReceiptPrint: đơn {_rig.Reservation}, Folio MAIN, trang tất cả"]);
+        _rig.Base.Rows("SELECT Action FROM \"Log\" WHERE Action LIKE 'ReceiptPrint:%' ORDER BY Id").Should().Equal(["ReceiptPrint: đơn BK-1, Folio phòng chưa xếp, trang 1", "ReceiptPrint: đơn BK-1, Sổ quỹ chung, trang tất cả"]);
         _rig.Transactions().Should().Be(rowsBefore, "chỉ đọc + nhật ký, không ghi sổ cái");
         _rig.Requests().Should().Be(requestsBefore, "lệnh nhẹ: không CommandRequest");
     }

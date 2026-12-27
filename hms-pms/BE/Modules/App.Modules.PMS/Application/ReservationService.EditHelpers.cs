@@ -183,7 +183,7 @@ public partial class ReservationService
             if (folio is not { } id)
                 return "Sổ quỹ chung";
             var room = folioRooms.FirstOrDefault(x => x.Id == id);
-            return room?.RoomId is { } physical && codes.TryGetValue(physical, out var code) ? $"Phòng {code}" : $"Phòng-đơn {id}";
+            return room?.RoomId is { } physical && codes.TryGetValue(physical, out var code) ? $"Phòng {code}" : "Phòng chưa xếp";
         }
 
         return list.Select(x => new ReservationBillDTO { FolioReservationRoomId = x.FolioReservationRoomId, FolioName = NameOf(x.FolioReservationRoomId), Page = x.Page, Balance = x.Balance, HasDeposit = x.HasDeposit }).ToList();

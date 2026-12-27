@@ -197,13 +197,18 @@ public partial class FolioService
                 foreach (var row in rows)
                     _pageInfos.Delete(row);
                 await _pageInfos.SaveChangesAsync(ct);
-                await LogAsync("Reservation", reservationId, "ClearPageInfo", [$"Đơn {reservationId}: đã xoá thông tin khách của {rows.Count} bill, lý do: {ChangeLogText.Quote(reason)}"]);
+                await LogAsync("Reservation", reservationId, "ClearPageInfo", [$"Đơn {(await _reservations.FirstOrDefaultAsync(x => x.Id == reservationId, cancellationToken: ct))?.BookingReference}: đã xoá thông tin khách của {rows.Count} bill, lý do: {ChangeLogText.Quote(reason)}"]);
                 return APIResponseWith<FolioClearResultDTO>.StatusOk(new FolioClearResultDTO { Deleted = rows.Count });
             }, IsolationLevel.ReadCommitted, ct);
         }
         catch (FolioLockTimeoutException ex)
         {
             _logger.LogWarning(ex, "Folio: chờ khoá xoá thông tin khách quá hạn");
+            return APIResponseWith<FolioClearResultDTO>.WithMessage(false, FolioRules.MsgErrBusy);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            _logger.LogWarning(ex, "Folio: xoá thông tin khách bị chọn làm nạn nhân bế tắc");
             return APIResponseWith<FolioClearResultDTO>.WithMessage(false, FolioRules.MsgErrBusy);
         }
         catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)

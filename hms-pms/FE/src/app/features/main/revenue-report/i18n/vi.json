@@ -83,7 +83,7 @@
       "includesSystemDay": "Gồm ngày hệ thống chưa đóng: số liệu của ngày {{day}} là Tạm tính.",
       "systemDay": "Ngày chưa đóng, số liệu có thể đổi tới khi đóng ngày.",
       "reopened": "Số liệu tạm tính cho tới khi đóng lại ngày.",
-      "roomTypeMoved": "Phòng-đơn đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng-đơn.",
+      "roomTypeMoved": "Phòng đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng.",
       "adjustment": "Điều chỉnh sau đóng ngày được ghi vào ngày phát sinh điều chỉnh, xem ở báo cáo của ngày đó."
     },
     "col": {
@@ -166,10 +166,10 @@
       "card": "Công suất phòng",
       "viewModes": { "0": "Theo ngày", "1": "Theo loại phòng" },
       "openDetail": "Xem phòng bán ngày {{day}}",
-      "bookedHint": "Đã đặt chưa đến: phòng-đơn thuê theo ngày còn Booked; chỉ để tham khảo, không nằm trong Phòng chưa bán và Công suất.",
+      "bookedHint": "Đã đặt chưa đến: phòng thuê theo ngày còn Booked; chỉ để tham khảo, không nằm trong Phòng chưa bán và Công suất.",
       "detailTitle": "Phòng bán ngày {{day}}",
-      "detailSubtitle": "{{n}} phòng-đơn",
-      "detailCaption": "Phòng-đơn đã tính vào Phòng bán"
+      "detailSubtitle": "{{n}} phòng",
+      "detailCaption": "Các phòng đã tính vào Phòng bán"
     },
     "adr": {
       "title": "ADR (giá phòng bình quân thực thu)",

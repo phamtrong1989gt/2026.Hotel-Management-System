@@ -77,7 +77,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
 
         var blocked = result.For(_rig.Room101);
         (blocked.Verdict, blocked.Message).Should().Be((ERoomGateVerdict.Blocked, "Phòng 101 đang có khách (đơn BK-C1)"));
-        result.For(_rig.Room102).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng không có phòng-đơn nào ⇒ Hợp lệ");
+        result.For(_rig.Room102).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng không có phòng của đơn nào ⇒ Hợp lệ");
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         item.Verdict.Should().Be(ERoomGateVerdict.Warning);
         item.Message.Should().Be(
             $"Phòng 102 có đơn BK-M từ {Day(D.AddDays(1))} đến {Day(D.AddDays(6))} trùng khoảng xét; Phòng 102 có đơn BK-Z từ {Day(D.AddDays(10))} đến {Day(D.AddDays(11))} trùng khoảng xét",
-            "hai phòng-đơn của CÙNG đơn BK-M trên cùng phòng gộp MỘT dòng (ngày nhận nhỏ nhất → ngày trả lớn nhất)");
+            "hai phòng của đơn của CÙNG đơn BK-M trên cùng phòng gộp MỘT dòng (ngày nhận nhỏ nhất → ngày trả lớn nhất)");
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         AddStay(stray, _rig.Room101, D.AddHours(14), D.AddDays(2).AddHours(12), status: 3, hotelId: 2);
 
         var hotel1 = await Gate().CheckAsync([_rig.Room101, _rig.OtherRoom], ERoomChangeKind.Deactivate);
-        hotel1.For(_rig.Room101).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng-đơn khách sạn 2 không ảnh hưởng khách sạn 1");
+        hotel1.For(_rig.Room101).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng của đơn khách sạn 2 không ảnh hưởng khách sạn 1");
         hotel1.For(_rig.OtherRoom).Verdict.Should().Be(ERoomGateVerdict.Valid, "phòng của khách sạn khác không thuộc phạm vi ⇒ không có mục nào");
         hotel1.Items.Should().BeEmpty();
 
@@ -456,7 +456,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         changes[0].RetypedRoomIds.Should().BeEmpty("Ngừng sử dụng ⇒ chỉ RemovedRoomIds");
         changes[0].AddedBlocks.Should().BeEmpty();
         changes[1].RetypedRoomIds.Order().Should().Equal(new[] { _rig.Room102, other }.Order());
-        changes[1].RemovedRoomIds.Should().BeEmpty("Đổi loại ⇒ chỉ RetypedRoomIds; phòng đang Checkin (101) không vào tập");
+        changes[1].RemovedRoomIds.Should().BeEmpty("Đổi loại ⇒ chỉ RetypedRoomIds; phòng đang In-house (101) không vào tập");
     }
 
     [Fact]

@@ -282,8 +282,8 @@ public sealed class ReservationListTests : IDisposable
 
         page.Status.Should().BeTrue(r.Errors + page.Message);
         var rowA = page.Data.Single(x => x.Id == a);
-        rowA.RoomCount.Should().Be(2, "phòng-đơn Huỷ không còn hiệu lực");
-        rowA.GuestCount.Should().Be(4, "người lớn + trẻ em của hai phòng-đơn còn hiệu lực (2+1 và 1+0)");
+        rowA.RoomCount.Should().Be(2, "phòng của đơn Huỷ không còn hiệu lực");
+        rowA.GuestCount.Should().Be(4, "người lớn + trẻ em của hai phòng của đơn còn hiệu lực (2+1 và 1+0)");
         rowA.FolioBalance.Should().Be(1_150_000, "tổng Total MỌI giao dịch kể cả trang 100 (VW-06)");
         rowA.BookingStatusName.Should().Be("Website");
         rowA.PartnerGroupName.Should().Be("Khách lẻ");
@@ -332,7 +332,7 @@ public sealed class ReservationListTests : IDisposable
 
         big.Data.Should().HaveCount(40);
         big.Data.Should().OnlyContain(x => x.RoomCount == 2 && x.GuestCount == 2 && x.ServiceAmount == 1_000_000 && x.FolioBalance == 1_000_000 && x.BookingStatusName == "Website");
-        counter.Commands.Count.Should().Be(smallCount, "40 dòng không thêm lệnh SQL nào so với 2 (nguồn đặt phòng, phòng-đơn, giá, VW-06 đọc theo lô)");
+        counter.Commands.Count.Should().Be(smallCount, "40 dòng không thêm lệnh SQL nào so với 2 (nguồn đặt phòng, phòng của đơn, giá, VW-06 đọc theo lô)");
     }
 
     [Fact]

@@ -61,8 +61,8 @@ public sealed class ReservationUndoTests : IDisposable
         r.Events.Published.Should().ContainSingle(x => x.Event is ReservationRoomCheckInUndoneEvent).Which.InTransaction.Should().BeTrue();
         ((ReservationRoomCheckInUndoneEvent)r.Events.Published.Single(x => x.Event is ReservationRoomCheckInUndoneEvent).Event).Reason.Should().Be("khách đổi ý");
         r.Journal.Should().ContainInOrder($"rooms:{_rig.Room101}:Shared", $"reservation:{reservation}", $"reservationRoom:{room}");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UndoCheckIn: phòng-đơn%'").Should().Be(6, "MỖI trường một dòng (R-06-10-20) + dòng Status có lý do");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UndoCheckIn: đơn%Status: Checkin → Booked%'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UndoCheckIn: phòng %'").Should().Be(6, "MỖI trường một dòng (R-06-10-20) + dòng Status có lý do");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UndoCheckIn: đơn%Trạng thái: In-house → Booked%'").Should().Be(1);
         _rig.Transactions().Should().Be(0, "hoàn tác KHÔNG ghi giao dịch tiền");
     }
 
@@ -135,7 +135,7 @@ public sealed class ReservationUndoTests : IDisposable
 
         var (_, other) = _rig.SeedBooking("BK-2026-00099", hotelId: 2, partnerId: _rig.OtherPartner, typeId: _rig.Type2);
         _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET Status = 3, RoomId = {_rig.OtherRoom}, StatusDateSystem = '{Today}', StatusChangedAt = '{ReservationRig.Text(Recent(1))}' WHERE Id = {other}");
-        (await _rig.Request().Service.UndoCheckIn(Undo(other, EReservationRoomStatus.Checkin, _rig.OtherRoom, "u-idor"))).Status.Should().BeFalse("phòng-đơn khách sạn khác (IDOR)");
+        (await _rig.Request().Service.UndoCheckIn(Undo(other, EReservationRoomStatus.Checkin, _rig.OtherRoom, "u-idor"))).Status.Should().BeFalse("phòng của đơn khách sạn khác (IDOR)");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {other} AND Status = 3").Should().Be(1);
     }
 
@@ -169,7 +169,7 @@ public sealed class ReservationUndoTests : IDisposable
         // Review lần 4 (decisions #109 B2): ghim cả ĐẦU chuỗi — khoá ngày hệ thống rồi applock tồn là HAI bước đầu tiên (khuôn ThemPhong ở ReservationEditTests)
         r.Journal.Should().StartWith(["date:65:tx=True", "availability:65:tx=True"], "khoá ngày hệ thống → applock tồn TRƯỚC mọi khoá / lần đọc khác (A-109)");
         _rig.Transactions().Should().Be(0);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'UndoCheckOut: đơn BK-2026-00001: Status: Checkout → Checkin'").Should().Be(1, "dòng nhật ký Reservation.Status (R-06-14-17)");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'UndoCheckOut: đơn BK-2026-00001: Trạng thái: Checked out → In-house'").Should().Be(1, "dòng nhật ký Reservation.Status (R-06-14-17)");
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class ReservationUndoTests : IDisposable
         var result = await _rig.Request().Service.UndoCheckOut(Undo(room, EReservationRoomStatus.Checkout, _rig.Room101));
 
         result.Data.ResultCode.Should().Be("GATE_BLOCKED");
-        result.Message.Should().Be("Phòng 101 đã có phòng-đơn khác giữ (đơn BK-2026-00002), không hoàn tác Check-out được.");
+        result.Message.Should().Be("Phòng 101 đang được đơn BK-2026-00002 giữ, không hoàn tác Check-out được.");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 4 AND ActualCheckOutTime IS NOT NULL").Should().Be(1);
     }
 
@@ -193,7 +193,7 @@ public sealed class ReservationUndoTests : IDisposable
         var r = _rig.Request();
         var ok = await r.Service.UndoCheckOut(Undo(room, EReservationRoomStatus.Checkout, _rig.Room101, "o-h"));
         ok.Status.Should().BeTrue(r.Errors + ok.Message);
-        ok.Data.Warnings.Should().ContainSingle(x => x.StartsWith("Phòng-đơn đã ghi tiền giờ"), "R-06-14-14 nhắc, KHÔNG chặn");
+        ok.Data.Warnings.Should().ContainSingle(x => x.StartsWith("Phòng đã ghi tiền giờ"), "R-06-14-14 nhắc, KHÔNG chặn");
 
         var (_, old) = Seed(EReservationRoomStatus.Checkout, _rig.Room102, "BK-2026-00003", statusDate: "2026-11-20", changedAt: Recent(30));
         (await _rig.Request().Service.UndoCheckOut(Undo(old, EReservationRoomStatus.Checkout, _rig.Room102, "o-old"))).Data.ResultCode.Should().Be("ERR-STATE", "R-06-14-3");
@@ -210,7 +210,7 @@ public sealed class ReservationUndoTests : IDisposable
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be("HK_FAILED");
         result.Message.Should().Be("Buồng phòng không cập nhật được");
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 4 AND ActualCheckOutTime IS NOT NULL").Should().Be(1, "phòng-đơn vẫn Checkout (R-06-14-16)");
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 4 AND ActualCheckOutTime IS NOT NULL").Should().Be(1, "phòng của đơn vẫn Checkout (R-06-14-16)");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UndoCheckOut:%'").Should().Be(0, "nhật ký lùi cùng giao dịch");
         _rig.Requests().Should().Be(0);
     }
@@ -234,7 +234,7 @@ public sealed class ReservationUndoTests : IDisposable
         ev.ReleasedRoomId.Should().BeNull();
         r.Events.Published.Should().NotContain(x => x.Event is ReservationRoomCancelledEvent || x.Event is ReservationCreatedEvent, "KHÔNG phát EV-01 / EV-09");
         r.Journal.Should().ContainInOrder("availability:65:tx=True", $"rooms:{_rig.Room101}:Exclusive", $"reservation:{reservation}", $"reservationRoom:{room}");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'UndoCancel: đơn BK-2026-00001: Status: Cancel → Booked'").Should().Be(1, "dòng nhật ký Reservation.Status (R-06-15-17)");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'UndoCancel: đơn BK-2026-00001: Trạng thái: Cancelled → Booked'").Should().Be(1, "dòng nhật ký Reservation.Status (R-06-15-17)");
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public sealed class ReservationUndoTests : IDisposable
         var fee = _rig.SeedTransaction(reservation, room, room, 250_000, "CANCEL_FEE");
         var blocked = await _rig.Request().Service.UndoCancel(Undo(room, EReservationRoomStatus.Cancel, null, "c-1"));
         blocked.Data.ResultCode.Should().Be("CON_PHI_HUY");
-        blocked.Message.Should().StartWith("Phòng-đơn còn phí huỷ 250.000;");
+        blocked.Message.Should().StartWith("Phòng còn phí huỷ 250.000;");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 2").Should().Be(1);
 
         _rig.Base.Execute($"UPDATE \"Transaction\" SET Page = 100 WHERE Id = {fee}");
@@ -345,7 +345,7 @@ public sealed class ReservationUndoTests : IDisposable
         var r = _rig.Request();
         var ok = await r.Service.UndoCheckIn(Undo(room, EReservationRoomStatus.Checkin, _rig.Room101, "o-2"));
         ok.Status.Should().BeTrue(r.Errors + ok.Message);
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation} AND Status = 3").Should().Be(1, "còn phòng-đơn Checkin khác ⇒ đơn vẫn Checkin (R-06-10-15)");
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation} AND Status = 3").Should().Be(1, "còn phòng của đơn Checkin khác ⇒ đơn vẫn Checkin (R-06-10-15)");
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public sealed class ReservationUndoTests : IDisposable
         var held = (await _rig.Request().Service.GetUndoPrecheck(checkout)).Data;
         held.Kind.Should().Be("UndoCheckOut");
         held.BlockCode.Should().BeNull();
-        held.Warnings.Should().ContainSingle(x => x.StartsWith("Phòng-đơn đã ghi tiền giờ"));
+        held.Warnings.Should().ContainSingle(x => x.StartsWith("Phòng đã ghi tiền giờ"));
         _rig.SeedBooking("BK-2026-00009", roomId: _rig.Room101, checkIn: ReservationRig.Today.AddHours(15), days: 1);
         var blocked = (await _rig.Request().Service.GetUndoPrecheck(checkout)).Data;
         blocked.BlockCode.Should().Be("GATE_BLOCKED");
@@ -391,7 +391,7 @@ public sealed class ReservationUndoTests : IDisposable
         _rig.SeedTransaction(feeReservation, fee, fee, 90_000, "CANCEL_FEE");
         var feeDto = (await _rig.Request().Service.GetUndoPrecheck(fee)).Data;
         feeDto.BlockCode.Should().Be("CON_PHI_HUY");
-        feeDto.BlockMessage.Should().StartWith("Phòng-đơn còn phí huỷ 90.000;");
+        feeDto.BlockMessage.Should().StartWith("Phòng còn phí huỷ 90.000;");
 
         var (_, noRoom) = Seed(EReservationRoomStatus.NoShow, null, "BK-2026-00003", changedAt: Recent(60), fromDay: 1, days: 1);
         _rig.SeedBooking("BK-2026-00004", checkIn: ReservationRig.Today.AddDays(1).AddHours(14), days: 1);

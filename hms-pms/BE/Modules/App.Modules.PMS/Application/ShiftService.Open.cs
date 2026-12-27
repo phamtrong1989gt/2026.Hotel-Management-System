@@ -95,11 +95,11 @@ public partial class ShiftService
         await _shifts.AddAsync(shift, ct);   // HotelId do repository có phạm vi đóng dấu (A-83)
         await _shifts.SaveChangesAsync(ct);
 
-        var lines = new List<string> { $"OpeningCash: → {ShiftRules.FormatMoney(opening)}" };
+        var lines = new List<string> { $"Tiền đầu ca: → {ShiftRules.FormatMoney(opening)}" };
         if (reason is not null)
-            lines.Add($"OpeningReason: → {ChangeLogText.Quote(reason)}");
+            lines.Add($"Lý do khác số bàn giao: → {ChangeLogText.Quote(reason)}");
         if (shift.OpenNote is not null)
-            lines.Add($"OpenNote: → {ChangeLogText.Quote(shift.OpenNote)}");
+            lines.Add($"Ghi chú mở ca: → {ChangeLogText.Quote(shift.OpenNote)}");
         await WriteLogAsync(shift, $"OpenShift: mở ca {shift.Id}, tiền đầu ca {ShiftRules.FormatMoney(opening)}", lines);
 
         var result = new ShiftSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, ShiftId = shift.Id, Status = shift.Status };
@@ -153,7 +153,7 @@ public partial class ShiftService
         await _openingEdits.AddAsync(new ShiftOpeningEdit { ShiftId = shift.Id, OldOpeningCash = oldCash, NewOpeningCash = newCash, EditReason = reason, CreatedDate = now, BusinessDate = (await _timeSystem.GetAsync(ct))?.Date, CreatedUser = me }, ct);
         await _shifts.SaveChangesAsync(ct);
 
-        await WriteLogAsync(shift, $"EditOpening: sửa tiền đầu ca của ca {shift.Id}, lý do {ChangeLogText.Quote(reason)}", [$"OpeningCash: {ShiftRules.FormatMoney(oldCash)} → {ShiftRules.FormatMoney(newCash)}"]);
+        await WriteLogAsync(shift, $"EditOpening: sửa tiền đầu ca của ca {shift.Id}, lý do {ChangeLogText.Quote(reason)}", [$"Tiền đầu ca: {ShiftRules.FormatMoney(oldCash)} → {ShiftRules.FormatMoney(newCash)}"]);
 
         var result = new ShiftSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, ShiftId = shift.Id, Status = shift.Status };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);

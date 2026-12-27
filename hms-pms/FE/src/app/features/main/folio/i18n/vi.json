@@ -920,7 +920,7 @@
       },
       "selectAll": "Chọn tất cả {{n}} dòng khớp bộ lọc",
       "clear": "Bỏ chọn",
-      "empty": "Không có phòng-đơn nào cần tính",
+      "empty": "Không có phòng nào cần tính",
       "col": {
         "room": "Phòng",
         "booking": "Đơn",

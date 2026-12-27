@@ -120,7 +120,7 @@ public sealed class GuestReportReportsTests : IDisposable
         var t = r.Data.Total!;
         (t.Stays, t.Nights, t.AverageNights, t.Guests, t.AverageGuests).Should().Be((3, 3, (decimal?)1.00m, 2, (decimal?)0.67m));   // tổng ÷ tổng
         r.Data.HourlyExcluded.Should().Be(1);
-        r.Data.Header.Notes.Should().Contain("Phòng-đơn thuê giờ không tính: 1");
+        r.Data.Header.Notes.Should().Contain("Phòng thuê giờ không tính: 1");
     }
 
     // ───────────── F-15-17 ─────────────

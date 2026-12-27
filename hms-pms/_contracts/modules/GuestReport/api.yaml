@@ -47,7 +47,7 @@ root:
     permission: Index
     query: GuestReportStayQuery                # khoảng ngày · RoomTypeIds · PageIndex · PageSize
     response: GuestReportStayPageDTO
-    note: "F-15-16 (M3): RR Checkout thuê ngày có ngày trả trong kỳ (R-15-16-8) · Số đêm = date(out) − date(in) ≥ 0, 0 đêm vẫn trong mẫu (R-15-16-12) · GuestCount = khách chưa gỡ (R-15-16-14) · hai trung bình round½↑ 2 chữ số, tổng ÷ tổng (R-15-16-16, 17) · «Phòng-đơn thuê giờ không tính: N» (CountAsync — R-15-16-19)."
+    note: "F-15-16 (M3): RR Checkout thuê ngày có ngày trả trong kỳ (R-15-16-8) · Số đêm = date(out) − date(in) ≥ 0, 0 đêm vẫn trong mẫu (R-15-16-12) · GuestCount = khách chưa gỡ (R-15-16-14) · hai trung bình round½↑ 2 chữ số, tổng ÷ tổng (R-15-16-16, 17) · «Phòng thuê giờ không tính: N» (CountAsync — R-15-16-19)."
 
   - action: GetServiceUsage
     method: GET

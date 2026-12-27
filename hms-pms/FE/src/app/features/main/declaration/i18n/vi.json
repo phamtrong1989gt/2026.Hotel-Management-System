@@ -113,8 +113,8 @@
       "created": "Hồ sơ mới",
       "updated": "Hồ sơ cập nhật",
       "obsoleted": "Hồ sơ hết hiệu lực",
-      "failedRooms": "Phòng-đơn lỗi",
-      "failedHint": "Có phòng-đơn chưa làm mới được. Hãy bấm Làm mới dữ liệu lại sau ít phút.",
+      "failedRooms": "Phòng lỗi",
+      "failedHint": "Có phòng chưa làm mới được. Hãy bấm Làm mới dữ liệu lại sau ít phút.",
       "failed": "Không làm mới được dữ liệu, vui lòng thử lại.",
       "block": {
         "noSystemDate": "Khách sạn chưa có ngày hệ thống",

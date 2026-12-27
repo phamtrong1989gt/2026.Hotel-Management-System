@@ -48,7 +48,7 @@ public sealed class ShiftCashMovementAddTests : IDisposable
         request.Journal[0].Should().StartWith("time:").And.EndWith("tx=True");
         request.Journal[1].Should().Be($"shift:{shiftId}:tx=True");
         _rig.Shift.Base.Rows($"SELECT ResultCode FROM \"CommandRequest\" WHERE RequestId = 'd1'").Should().Equal("OK");
-        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{response.Data.MovementId}' ORDER BY Id").Should().Contain(x => x.StartsWith("AddCashMovement")).And.Contain("Amount: → 200.000");
+        _rig.Shift.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{response.Data.MovementId}' ORDER BY Id").Should().Contain(x => x.StartsWith("AddCashMovement")).And.Contain("Số tiền: → 200.000");
     }
 
     [Fact]

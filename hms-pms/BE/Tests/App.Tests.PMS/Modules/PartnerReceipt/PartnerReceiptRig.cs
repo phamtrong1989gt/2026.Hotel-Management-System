@@ -131,7 +131,7 @@ public sealed class PartnerReceiptRig : IDisposable
         var roomRepo = new ReservationRoomRepository(db, _cache, hotel);
         var timeView = new TimeSystemView(new TimeSystemRepository(db, _cache, hotel), hotel);
         var balanceView = new FolioBalanceView(transactions, reservationRepo, roomRepo, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
-        var gate = new FolioCheckoutGate(transactions, roomRepo, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel));
+        var gate = new FolioCheckoutGate(transactions, roomRepo, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel));
         var check = withCheck ? new PartnerReceiptAllocationCheck(new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel)) : null;
         var debtCheck = withDebtCheck
             ? new PartnerDebtCancelCheck(new FolioReceivableView(transactions, reservationRepo, locks), new PartnerReceiptRepository(db, _cache, hotel), new PartnerReceiptAllocationRepository(db, _cache, hotel))

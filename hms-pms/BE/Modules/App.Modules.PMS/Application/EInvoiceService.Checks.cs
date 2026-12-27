@@ -244,7 +244,7 @@ public partial class EInvoiceService
             }
             if (added == 0)
                 return;
-            await WriteLogAsync(invoiceId, $"ProviderRef: ghi {added} mã tham chiếu", []);
+            await WriteLogAsync(invoiceId, $"Mã tham chiếu nhà cung cấp: ghi {added} mã tham chiếu", []);
             await _providerRefs.SaveChangesAsync(ct);
         }, cancellationToken: ct);
     }

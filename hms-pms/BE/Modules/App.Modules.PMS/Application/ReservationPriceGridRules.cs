@@ -66,13 +66,13 @@ public static class ReservationPriceGridRules
     public const string MsgEmpty = "Chưa chọn đêm nào để đổi giá";
 
     /// <summary>Câu khi trùng đêm.</summary>
-    public const string MsgDuplicateNight = "Một đêm của một phòng-đơn chỉ được gửi một lần";
+    public const string MsgDuplicateNight = "Một đêm của một phòng chỉ được gửi một lần";
 
     /// <summary>Câu khi phòng-đơn không thuộc đơn.</summary>
-    public const string MsgRoomNotInReservation = "Phòng-đơn không thuộc đơn này";
+    public const string MsgRoomNotInReservation = "Phòng này không thuộc đơn";
 
     /// <summary>Câu khi vượt trần.</summary>
-    public const string MsgTooMany = "Mỗi lần lưu tối đa 500 phòng-đơn và 5000 đêm";
+    public const string MsgTooMany = "Mỗi lần lưu tối đa 500 phòng và 5000 đêm";
 
     /// <summary>
     /// Hàm làm gì: lý do khoá của MỘT ô theo thứ tự kiểm của thiết kế (2.4.5 mục 3): đã ghi tiền phòng → trước ngày hệ thống → phòng-đơn nhóm cuối → thuê giờ → sửa được.
@@ -124,9 +124,9 @@ public static class ReservationPriceGridRules
         // Dev chốt 2026-12-04: câu nói CÁCH xử lý — đã ghi tiền phòng ⇒ huỷ giao dịch ở Folio trước khi sửa; ngày đã qua ⇒ không sửa được.
         LockPosted => $"Đêm {ReservationRules.ShowDate(night)} đã có giao dịch tiền phòng — huỷ giao dịch tiền phòng ở Folio trước khi sửa giá",
         LockPast => systemDate is { } today ? $"Đêm {ReservationRules.ShowDate(night)}: ngày đã qua (trước ngày hệ thống {ReservationRules.ShowDate(today)}) — không sửa được" : $"Đêm {ReservationRules.ShowDate(night)}: khách sạn chưa có ngày hệ thống",
-        LockFinal => $"Đêm {ReservationRules.ShowDate(night)}: phòng-đơn đã ở trạng thái cuối — không sửa giá",
+        LockFinal => $"Đêm {ReservationRules.ShowDate(night)}: phòng đã kết thúc, không sửa giá",
         LockHourly => $"Đêm {ReservationRules.ShowDate(night)}: thuê giờ — giá tính khi Check-out",
-        LockNotInStay => $"Đêm {ReservationRules.ShowDate(night)} không nằm trong thời gian ở của phòng-đơn",
+        LockNotInStay => $"Đêm {ReservationRules.ShowDate(night)} không nằm trong thời gian ở của phòng này",
         _ => $"Đêm {ReservationRules.ShowDate(night)}",
     };
 

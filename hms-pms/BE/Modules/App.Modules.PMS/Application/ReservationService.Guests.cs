@@ -100,7 +100,7 @@ public partial class ReservationService
         await _guests.AddAsync(line, ct);
         await _guests.SaveChangesAsync(ct);
 
-        await LogAsync(room.ReservationId, $"AddGuest: gán khách mã {customerId} vào phòng-đơn {room.Id}: CheckInTime: {ChangeLogText.Empty} → {ReservationRules.ShowDate(checkIn)} {checkIn:HH:mm}");
+        await LogAsync(room.ReservationId, $"AddGuest: gán khách mã {customerId} vào {await RoomNameAsync(room, ct)}: Giờ nhận: {ChangeLogText.Empty} → {ReservationRules.ShowDate(checkIn)} {checkIn:HH:mm}");
         await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, customerId, ReservationRules.KindIn, checkIn, null), ct);
 
         var result = Saved(room, line);
@@ -239,15 +239,16 @@ public partial class ReservationService
         await _guests.SaveChangesAsync(ct);
 
         static string Show(DateTime? value) => value is { } v ? $"{ReservationRules.ShowDate(v)} {v:HH:mm}" : ChangeLogText.Empty;
+        var roomName = oldIn != newIn || oldOut != newOut ? await RoomNameAsync(room, ct) : string.Empty;
         if (oldIn != newIn)
         {
-            await LogAsync(room.ReservationId, $"{action}: khách mã {line.CustomerId}, phòng-đơn {room.Id}: CheckInTime: {Show(oldIn)} → {Show(newIn)}");
+            await LogAsync(room.ReservationId, $"{action}: khách mã {line.CustomerId}, {roomName}: Giờ nhận: {Show(oldIn)} → {Show(newIn)}");
             await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, line.CustomerId, ReservationRules.KindIn, newIn, null), ct);
         }
 
         if (oldOut != newOut)
         {
-            await LogAsync(room.ReservationId, $"{action}: khách mã {line.CustomerId}, phòng-đơn {room.Id}: CheckOutTime: {Show(oldOut)} → {Show(newOut)}");
+            await LogAsync(room.ReservationId, $"{action}: khách mã {line.CustomerId}, {roomName}: Giờ trả: {Show(oldOut)} → {Show(newOut)}");
             await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, line.CustomerId, ReservationRules.KindOut, newOut ?? newIn, null), ct);
         }
 
@@ -287,7 +288,7 @@ public partial class ReservationService
             _guests.Update(line);
             await _guests.SaveChangesAsync(ct);
             var reason = string.IsNullOrWhiteSpace(model.Reason) ? string.Empty : $", lý do {ChangeLogText.Quote(model.Reason.Trim(), 500)}";
-            await LogAsync(room.ReservationId, $"ToggleNoIdDocument: khách mã {line.CustomerId}, phòng-đơn {room.Id}: NoIdDocument: {old} → {wanted}{reason}");
+            await LogAsync(room.ReservationId, $"ToggleNoIdDocument: khách mã {line.CustomerId}, {await RoomNameAsync(room, ct)}: Không có giấy tờ: {old} → {wanted}{reason}");
             if (room.Status == EReservationRoomStatus.Checkin)
                 await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, line.CustomerId, ReservationRules.KindNoId, AppClock.Now, wanted), ct);   // [giờ-thật] mốc của THAO TÁC bật / tắt «không giấy tờ» (nhật ký), không phải giờ lưu trú
         }

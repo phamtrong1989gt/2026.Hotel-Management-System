@@ -23,6 +23,7 @@ public partial class ReservationDetailService : IReservationDetailService
     private readonly IReservationRoomRepository _reservationRooms;
     private readonly IReservationRoomPriceRepository _prices;
     private readonly IRoomRepository _rooms;
+    private readonly IRoomTypeRepository? _roomTypeNames;
     private readonly IRoomMoveHistoryRepository _moves;
     private readonly IBatchOperationRepository _batches;
     private readonly IBatchOperationItemRepository _batchItems;
@@ -50,8 +51,10 @@ public partial class ReservationDetailService : IReservationDetailService
     /// <param name="userMapping">Ánh xạ Id người dùng → tên.</param>
     public ReservationDetailService(ILogger<ReservationDetailService> logger, IReservationRepository reservations, IReservationRoomRepository reservationRooms, IReservationRoomPriceRepository prices,
         IRoomRepository rooms, IRoomMoveHistoryRepository moves, IBatchOperationRepository batches, IBatchOperationItemRepository batchItems, IReservationBatchItemCounts batchCounts,
-        IReservationLogRepository logs, IFolioBalanceView folioBalance, IFolioTransactionView folioTransactions, ITimeSystemView timeSystem, IUserMappingService userMapping)
+        IReservationLogRepository logs, IFolioBalanceView folioBalance, IFolioTransactionView folioTransactions, ITimeSystemView timeSystem, IUserMappingService userMapping,
+        IRoomTypeRepository? roomTypeNames = null)
     {
+        _roomTypeNames = roomTypeNames;
         _logger = logger;
         _reservations = reservations;
         _reservationRooms = reservationRooms;

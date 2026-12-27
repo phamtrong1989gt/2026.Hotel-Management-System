@@ -269,7 +269,7 @@ public static class HousekeepingRules
     /// <param name="newStatus">Trạng thái mới.</param>
     /// <returns>Dòng nhật ký.</returns>
     public static string StatusLogLine(string prefix, string roomCode, EHousekeepingStatus oldStatus, EHousekeepingStatus newStatus)
-        => $"{prefix}: phòng {roomCode}: HousekeepingStatus: {oldStatus.ToDisplayName()} → {newStatus.ToDisplayName()}";
+        => $"{prefix}: phòng {roomCode}: Trạng thái buồng phòng: {oldStatus.ToDisplayName()} → {newStatus.ToDisplayName()}";
 
     /// <summary>Hàm làm gì: dòng nhật ký đổi ghi chú «HousekeepingNote: cũ → mới» (R-05-03-37 — cột thường, không ẩn). Tham số: tiền tố, mã phòng, cũ, mới. Trả về: dòng. Tác dụng phụ: không.</summary>
     /// <param name="prefix">Tiền tố.</param>
@@ -278,5 +278,5 @@ public static class HousekeepingRules
     /// <param name="newNote">Ghi chú mới.</param>
     /// <returns>Dòng nhật ký.</returns>
     public static string NoteLogLine(string prefix, string roomCode, string? oldNote, string? newNote)
-        => $"{prefix}: phòng {roomCode}: HousekeepingNote: {ChangeLogText.Quote(oldNote, NoteMaxLength)} → {ChangeLogText.Quote(newNote, NoteMaxLength)}";
+        => $"{prefix}: phòng {roomCode}: Ghi chú buồng phòng: {ChangeLogText.Quote(oldNote, NoteMaxLength)} → {ChangeLogText.Quote(newNote, NoteMaxLength)}";
 }

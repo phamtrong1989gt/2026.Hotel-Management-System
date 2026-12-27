@@ -31,7 +31,7 @@ public sealed class RoomBlockBatchTests : IDisposable
         var r4 = _rig.SeedSiblingRoom(1, r1, "104");
         _rig.SeedBlock(1, r3, 0, Today, Plus2);   // r3 đã có khoá OutOfOrder đang hiệu lực
         var gate = new ScriptedBlockGate((ids, _, _) => new RoomBlockGateResult([
-            new RoomBlockGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang Checkin"),
+            new RoomBlockGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang In-house"),
             new RoomBlockGateItem(r4, ERoomGateVerdict.Warning, "Đơn BK-9 giữ phòng", [new RoomBlockOrderWarning("BK-9", Today, Plus2)])]));
 
         var request = _rig.Request(RoomBlockRig.Dept1, gate);
@@ -40,7 +40,7 @@ public sealed class RoomBlockBatchTests : IDisposable
         result.Status.Should().BeTrue(result.Message + request.Errors);
         result.Data!.SuccessIds.Should().BeEquivalentTo([r1, r4], "Cảnh báo vẫn ghi (xác nhận MỘT lần — R-02-05-37)");
         result.Data.Failed.Should().BeEquivalentTo([
-            new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang Checkin" },
+            new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang In-house" },
             new BatchActionFailure { Id = r3, Code = "ERR-STATE", Message = "Phòng đã có khoá loại này đang hiệu lực" }]);
         result.Data.Outcome.Should().Be(BatchOutcome.PartialSuccess);
         // GATE-08: MỘT lần cho cả tập (R-02-05-36) + chạy LẠI cho TỪNG phòng sắp ghi trong giao dịch của nó (R-02-06-13, đề bài «tồn phòng» 2026-12-26); r2 bị chặn và r3 ERR-STATE không còn vào giao dịch.

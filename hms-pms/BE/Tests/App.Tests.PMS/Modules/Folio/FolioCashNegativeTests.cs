@@ -51,12 +51,12 @@ public sealed class FolioCashNegativeTests : IDisposable
         return (paid, refunded);
     }
 
-    private static string Moved(string folio, int page, string amount) => $"Chuyển làm tiền thật đã thu của bill (Folio {folio}, trang {page}) âm {amount}" + Tail;
+    private static string Moved(string folio, int page, string amount) => $"Chuyển làm tiền thật đã thu của bill ({(folio == "MAIN" ? "sổ quỹ chung" : "Folio phòng chưa xếp")}, trang {page}) âm {amount}" + Tail;
 
     private static string MovedInto(string folio, int page, string amount)
-        => $"Chuyển làm tiền thật đã thu của bill (Folio {folio}, trang {page}) âm {amount} vì bill này chưa thu đủ cho dòng hoàn tiền chuyển đến: hãy chuyển cả dòng thu tiền đi cùng";
+        => $"Chuyển làm tiền thật đã thu của bill ({(folio == "MAIN" ? "sổ quỹ chung" : "Folio phòng chưa xếp")}, trang {page}) âm {amount} vì bill này chưa thu đủ cho dòng hoàn tiền chuyển đến: hãy chuyển cả dòng thu tiền đi cùng";
 
-    private static string Divided(string folio, int page, string amount) => $"Chia làm tiền thật đã thu của bill (Folio {folio}, trang {page}) âm {amount}" + Tail;
+    private static string Divided(string folio, int page, string amount) => $"Chia làm tiền thật đã thu của bill ({(folio == "MAIN" ? "sổ quỹ chung" : "Folio phòng chưa xếp")}, trang {page}) âm {amount}" + Tail;
 
     private SplitFolioPaymentCommand Split(string requestId, int id, params (int Folio, int Page, decimal Amount, int? UseRoom)[] parts) => new()
     {

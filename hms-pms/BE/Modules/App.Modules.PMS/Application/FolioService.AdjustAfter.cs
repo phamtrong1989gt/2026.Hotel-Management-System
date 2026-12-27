@@ -218,7 +218,7 @@ public partial class FolioService
         {
             await InsertAsync(row, items, ct);
             await LogAsync("Transaction", row.Id, "AdjustTransaction",
-                [$"Điều chỉnh sau Check-out ({kind}): bill MAIN trang {row.Page}, Total {FolioRules.FormatMoney(row.Total)}" + (row.ReferentId is { } rid ? $", giao dịch gốc {rid}" : string.Empty) + (row.HasRealCash ? string.Empty : ", HasRealCash = 0"),
+                [$"Điều chỉnh sau Check-out ({kind switch { AdjustKindEdit => "sửa", AdjustKindAdd => "thêm", AdjustKindReverse => "đảo", _ => "cân" }}): bill sổ quỹ chung trang {row.Page}, thành tiền {FolioRules.FormatMoney(row.Total)}" + (row.ReferentId is { } rid ? $", giao dịch gốc {rid}" : string.Empty) + (row.HasRealCash ? string.Empty : ", không có tiền thật"),
                     $"Lý do: {ChangeLogText.Quote(reason)}"]);
         }
 
@@ -420,11 +420,11 @@ public partial class FolioService
             }
 
             if (sum == 0 && balancing.Count > 0)
-                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) không chênh lệch: không được thêm dòng cân");   // S = 0 ⇒ không thu / hoàn khống
+                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (sổ quỹ chung, trang {page}) không chênh lệch: không được thêm dòng cân");   // S = 0 ⇒ không thu / hoàn khống
             if (sum > 0 && balancing.Any(x => x.Row.PaymentKind == KindRefund))
-                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) khách nợ thêm: dòng cân phải là thanh toán hoặc công nợ đối tác");
+                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (sổ quỹ chung, trang {page}) khách nợ thêm: dòng cân phải là thanh toán hoặc công nợ đối tác");
             if (sum < 0 && balancing.Any(x => x.Row.PaymentKind != KindRefund))
-                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (Folio MAIN, trang {page}) khách thừa: dòng cân phải là hoàn tiền");
+                return Fail(plan, FolioRules.CodeBillNotZero, $"Bill (sổ quỹ chung, trang {page}) khách thừa: dòng cân phải là hoàn tiền");
             if (!preview && before + sum + balancing.Sum(x => x.Row.Total) != 0)
                 return Fail(plan, FolioRules.CodeBillNotZero, FolioRules.MsgBillNotZero(page));
         }

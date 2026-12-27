@@ -173,7 +173,7 @@ public sealed class ReservationTimeMarksTests : IDisposable
         form.Status.Should().BeTrue(form.Message);
         detail.Status.Should().BeTrue(detail.Message);
         Check(pre.Data.TimeMarks, now, stamp, checkIn, min, max, business, behind, past);
-        pre.Data.DefaultActualCheckInTime.Should().Be(checkIn, "phòng-đơn thuê ngày");
+        pre.Data.DefaultActualCheckInTime.Should().Be(checkIn, "phòng của đơn thuê ngày");
         Check(form.Data.TimeMarks, now, stamp, checkIn, min, max, business, behind, past);
         Check(detail.Data.TimeMarks, now, stamp, checkIn, min, max, business, behind, past);
     }

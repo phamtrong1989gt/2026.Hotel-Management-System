@@ -28,7 +28,7 @@ public sealed class ComplaintLinkTests : IDisposable
         (await _rig.StateAsync(id)).Transaction.Should().Be(tx);
         _rig.Base.Count("SELECT COUNT(*) FROM \"Transaction\"").Should().Be(before, "gắn KHÔNG ghi tiền");
         (await _rig.Request().Service.CompensationCandidates(id)).Data.Should().BeEmpty("giao dịch đã gắn không còn là ứng viên");
-        _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain($"TransactionId: trống → {tx}").And.Contain("Lý do gắn: 'gắn nhầm trước đó'");
+        _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id").Should().Contain($"Giao dịch: trống → {tx}").And.Contain("Lý do gắn: 'gắn nhầm trước đó'");
     }
 
     [Fact]

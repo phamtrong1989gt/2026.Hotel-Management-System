@@ -138,7 +138,7 @@ public partial class FolioService
             if (!IsFolioClosed(ctx, folio, bills))
                 continue;
             var room = folio is { } rid ? ctx.Rooms.FirstOrDefault(x => x.Id == rid) : null;
-            var message = room is null ? "Cập nhật thất bại, đơn đã ở trạng thái cuối" : $"Cập nhật thất bại, trạng thái phòng {FolioRules.RoomStateLabel(room.Status)} không thể cập nhật";
+            var message = room is null ? "Cập nhật thất bại, đơn đã Checked out, Cancelled hoặc No-show" : $"Cập nhật thất bại, trạng thái phòng {FolioRules.RoomStateLabel(room.Status)} không thể cập nhật";
             Block(roots[0].Id, FolioRules.CodeFolioClosed, message);
         }
 
@@ -157,14 +157,14 @@ public partial class FolioService
                 : new FolioRules.FolioSignRow(x.Id, x.FolioReservationRoomId, x.Page, x.Total, IsRefund(x), x.BindingCode == FolioRules.BindingCompensation))
             .ToList();
         if (FolioRules.FindSignViolation(signRows, [(source.Folio, source.Page), (targetFolio, targetPage)]) is { } violation)
-            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSignRule(violation.FolioReservationRoomId, violation.Page, violation.TransactionId), [violation.TransactionId]);
+            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSignRule(violation.FolioReservationRoomId, violation.Page, violation.TransactionId, ctx.Names), [violation.TransactionId]);
 
         // Điều kiện (c), A-235: chuyển đi không được làm tiền thật của bill âm thêm (lách trần hoàn A-232).
         var cashAfter = effective.Select(x => allIds.Contains(x.Id) ? CashRow(x) with { FolioReservationRoomId = targetFolio, Page = targetPage } : CashRow(x));
         if (FolioRules.FindCashNegative(effective.Select(CashRow), cashAfter, [(source.Folio, source.Page), (targetFolio, targetPage)]) is { } cash)
         {
             var intoTarget = (cash.FolioReservationRoomId, cash.Page) == (targetFolio, targetPage);
-            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgMoveCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet, intoTarget), cash.TransactionIds);
+            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgMoveCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet, intoTarget, ctx.Names), cash.TransactionIds);
         }
 
         // ── Ghi: chỉ đổi vị trí (R-08-05-2); tiền đã thu đi theo Folio đích (R-08-05-37) ──
@@ -173,25 +173,27 @@ public partial class FolioService
         var noteText = note is null ? string.Empty : $" · ghi chú: {ChangeLogText.Quote(note)}";
         var targetRoom = moveFolio && targetFolio is { } targetRoomKey ? ctx.Rooms.First(x => x.Id == targetRoomKey) : null;
         var lines = new List<LogLine> { new("Folio", ctx.Reservation.Id.ToString(), "MoveTransaction") };
+        var roomIds = roots.Where(x => x.RoomId != null).Select(x => x.RoomId!.Value).Append(targetRoom?.RoomId ?? 0).Distinct().ToList();
+        var roomCodes = (await _rooms.GetAllAsync(x => roomIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Code);
         foreach (var root in roots)
         {
             var objectId = root.Id.ToString();
-            void Change(string field, int? from, int? to)
+            void Change(string label, string key, int? from, int? to, Func<int?, string> name)
             {
                 if (from != to)
-                    lines.Add(new LogLine("Transaction", objectId, $"{field}: {ChangeLogTextNumber(from)} → {ChangeLogTextNumber(to)}{noteText}"));
+                    lines.Add(new LogLine("Transaction", objectId, $"{label}: {name(from)} → {name(to)}{noteText} {PmsText.PlaceMark(key, from)}"));
             }
 
-            Change("Page", root.Page, targetPage);
-            Change("FolioReservationRoomId", root.FolioReservationRoomId, targetFolio);
+            Change("Trang", "page", root.Page, targetPage, ChangeLogTextNumber);
+            Change("Folio", "folio", root.FolioReservationRoomId, targetFolio, ctx.Names.FolioTitle);
             root.FolioReservationRoomId = targetFolio;
             root.Page = targetPage;
 
             // R-08-05-37: tiền thanh toán (thu, cọc, hoàn, công nợ) tính cho phòng của Folio đích; sổ quỹ chung = không phòng nào. Tiền dịch vụ giữ phòng đã dùng.
             if (moveFolio && root.Nature == 1 && root.UseReservationRoomId != targetFolio)
             {
-                Change("UseReservationRoomId", root.UseReservationRoomId, targetRoom?.Id);
-                Change("RoomId", root.RoomId, targetRoom?.RoomId);
+                Change("Phòng phát sinh", "use", root.UseReservationRoomId, targetRoom?.Id, x => x is { } id ? ctx.Names.Label(id) : ChangeLogText.Empty);
+                Change("Phòng", "room", root.RoomId, targetRoom?.RoomId, x => roomCodes.GetValueOrDefault(x ?? 0) ?? ChangeLogText.Empty);
                 root.UseReservationRoomId = targetRoom?.Id;
                 root.RoomId = targetRoom?.RoomId;
             }

@@ -36,7 +36,7 @@ public sealed class NotificationTemplateWriteTests : IDisposable
         var saved = await _rig.Request(Rig.Dept1).Service.Edit(fresh);
 
         saved.Status.Should().BeTrue(saved.Message);
-        _rig.Rows($"SELECT Action FROM \"Log\" WHERE Id > {logsBefore} ORDER BY Id").Should().Equal("Name: 'Người khác' → 'Tôi sửa'", "BodyTemplate: đã đổi");
+        _rig.Rows($"SELECT Action FROM \"Log\" WHERE Id > {logsBefore} ORDER BY Id").Should().Equal("Tên: 'Người khác' → 'Tôi sửa'", "Nội dung: đã đổi");
     }
 
     /// <summary>Đổi Mã / Loại / Kênh khi sửa ⇒ từ chối đúng ô, không ghi (R-14-01-2, -5, -6).</summary>

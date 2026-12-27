@@ -122,7 +122,7 @@ public sealed class FolioRefundCapTests : IDisposable
 
         (overSurplus.Code, overSurplus.Rows).Should().Be(("REFUND_CAP", 0L));
         overSurplus.Message.Should().Be("Hoàn tiền vượt số khách đang thừa 80.000", "vượt SỐ THỪA ⇒ giữ câu cũ, không nhảy sang câu tiền thật (R-08-03-13)");
-        hint.Message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio {_rig.Room}, trang 1 (30.000), hãy hoàn ở đó",
+        hint.Message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio phòng chưa xếp, trang 1 (30.000), hãy hoàn ở đó",
             "chỉ trỏ bill còn TRẦN hoàn > 0 và số trong ngoặc là trần (30.000), không phải số thừa 80.000; bill khác thừa 9.000 do giảm giá (trần 0) bị bỏ qua (R-08-03-13 «Bổ sung A-232 (i)»)");
     }
 
@@ -151,7 +151,7 @@ public sealed class FolioRefundCapTests : IDisposable
 
         var result = await RefundAsync(request, 100_000m, "r-1", page: 1);
 
-        result.Message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio {_rig.Room}, trang 2 (200.000), hãy hoàn ở đó", "số trong ngoặc là TRẦN của bill (200.000), không phải số thừa 500.000");
+        result.Message.Should().Be($"Hoàn tiền vượt số khách đang thừa 0. Tiền thừa đang ở Folio phòng chưa xếp, trang 2 (200.000), hãy hoàn ở đó", "số trong ngoặc là TRẦN của bill (200.000), không phải số thừa 500.000");
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class FolioRefundCapTests : IDisposable
 
         var result = await RefundAsync(request, 100_000m, "r-1", page: 1);
 
-        result.Message.Should().EndWith($"Tiền thừa đang ở Folio {_rig.Room}, trang 3 (300.000), hãy hoàn ở đó", "chọn bill có TRẦN lớn nhất (trang 3), dù trang 2 thừa nhiều hơn");
+        result.Message.Should().EndWith($"Tiền thừa đang ở Folio phòng chưa xếp, trang 3 (300.000), hãy hoàn ở đó", "chọn bill có TRẦN lớn nhất (trang 3), dù trang 2 thừa nhiều hơn");
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class FolioRefundCapTests : IDisposable
 
         response.Status.Should().BeFalse(response.Message);
         response.Data.ResultCode.Should().Be("REFUND_CAP");
-        response.Message.Should().Be($"Bill (Folio {_rig.Room}, trang 2): " + CapBill + "0", "câu có tên bill vướng");
+        response.Message.Should().Be($"Bill (Folio phòng chưa xếp, trang 2): " + CapBill + "0", "câu có tên bill vướng");
         _rig.Transactions().Should().Be(rowsBefore, "một bill vướng ⇒ từ chối CẢ lệnh, không ghi dòng nào");
     }
 
@@ -247,7 +247,7 @@ public sealed class FolioRefundCapTests : IDisposable
         var onlyOk = await request.Service.PostPaymentAllBills(_rig.PayAll("all-2", _rig.CardService, _refund, (_rig.Room, 1, -30_000m)));
 
         blocked.Data.ResultCode.Should().Be("REFUND_CAP");
-        blocked.Message.Should().Be($"Bill (Folio {_rig.Room}, trang 2): " + CapBill + "0" + HintBill);
+        blocked.Message.Should().Be($"Bill (Folio phòng chưa xếp, trang 2): " + CapBill + "0" + HintBill);
         onlyOk.Status.Should().BeTrue(onlyOk.Message + request.Errors);
         _rig.Transactions().Should().Be(rowsBefore + 1, "chỉ lệnh sau (bill hợp lệ) ghi 1 dòng");
     }

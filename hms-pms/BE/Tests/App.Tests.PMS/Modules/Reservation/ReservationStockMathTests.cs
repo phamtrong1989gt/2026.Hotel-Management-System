@@ -252,7 +252,7 @@ public sealed class ReservationStockMathTests
         }).ToList();
         var s = shape with { All = all, From = from, To = from.AddDays(90), BusinessNow = from.AddDays(10).AddHours(13) };
         var held = QueryFilter(s.All, s.From, s.To, s.BusinessNow);
-        held.Should().HaveCount(500, "đủ 500 phòng-đơn trong khoảng");
+        held.Should().HaveCount(500, "đủ 500 phòng trong khoảng");
         var blocks = s.Blocks.Where(b => s.Rooms.Any(r => r.Id == b.RoomId)).ToList();
         var expected = OldNightly(s.Types, s.Rooms, s.Blocks, held, s.From, s.To, s.BusinessNow);   // khởi động JIT
         var actual = ReservationStockMath.Nightly(s.Types, s.Rooms, blocks, held, s.From, s.To, s.BusinessNow);
@@ -269,7 +269,7 @@ public sealed class ReservationStockMathTests
         newWatch.Stop();
         var oldMs = oldWatch.Elapsed.TotalMilliseconds / runs;
         var newMs = newWatch.Elapsed.TotalMilliseconds / runs;
-        _output.WriteLine($"VW-02 {s.Types.Count} loại × {actual.Count / s.Types.Count} đêm, {s.Rooms.Count} phòng, {blocks.Count} khoá, {held.Count}/{s.All.Count} phòng-đơn trong khoảng: cũ {oldMs:0.000} ms · mới {newMs:0.000} ms · ×{oldMs / Math.Max(newMs, 0.0001):0.0}");
+        _output.WriteLine($"VW-02 {s.Types.Count} loại × {actual.Count / s.Types.Count} đêm, {s.Rooms.Count} phòng, {blocks.Count} khoá, {held.Count}/{s.All.Count} phòng trong khoảng: cũ {oldMs:0.000} ms · mới {newMs:0.000} ms · ×{oldMs / Math.Max(newMs, 0.0001):0.0}");
         expected.Should().HaveCount(10 * 90);
     }
 }

@@ -84,7 +84,7 @@ public partial class FolioService : IFolioCancelFeePoster
             $"Phí huỷ phòng {ctx.Reservation.BookingReference}", date, (byte)service.BillType);
         await InsertAsync(row, null, ct);
         await LogAsync("Transaction", row.Id, "ChargeCancelFee",
-            [$"Folio: {FolioRules.FolioName(r.FolioReservationRoomId)}, trang {page}", $"Phòng-đơn: {room.Id}", $"Total: {FolioRules.FormatMoney(row.Total)}"]);
+            [$"{ctx.Names.FolioTitle(r.FolioReservationRoomId)}, trang {page}", $"Phòng: {ctx.Names.Label(room.Id)} {PmsText.RoomMark(room.Id)}", $"Thành tiền: {FolioRules.FormatMoney(row.Total)}"]);
 
         var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
         return await FinishAsync(requestId, [row], BillBalance(bills, r.FolioReservationRoomId, page), date, [], ct);

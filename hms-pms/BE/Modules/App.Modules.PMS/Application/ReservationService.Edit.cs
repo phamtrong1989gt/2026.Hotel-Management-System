@@ -100,21 +100,30 @@ public partial class ReservationService
         void Personal(string field, string? before, string? after) { if (before != after) lines.Add($"Edit: {field}: đã đổi"); }
         void Plain(string field, string? before, string? after) { if (before != after) lines.Add($"Edit: {field}: {ChangeLogText.Quote(before)} → {ChangeLogText.Quote(after)}"); }
         static string Flag(bool value) => ChangeLogText.FlagText(value, "có", "không");
-        Personal("OrdererFullName", reservation.OrdererFullName, name);
-        Personal("OrdererPhone", reservation.OrdererPhone, phone);
-        Personal("OrdererEmail", reservation.OrdererEmail, email);
-        Plain("OrdererCustomerId", reservation.OrdererCustomerId?.ToString(), model.OrdererCustomerId?.ToString());
-        Plain("PaymentId", reservation.PaymentId?.ToString(), model.PaymentId?.ToString());
-        Plain("BookingStatusId", reservation.BookingStatusId?.ToString(), model.BookingStatusId?.ToString());
-        Plain("OnlineCode", reservation.OnlineCode, online);
+        Personal("Người đặt", reservation.OrdererFullName, name);
+        Personal("Điện thoại người đặt", reservation.OrdererPhone, phone);
+        Personal("Email người đặt", reservation.OrdererEmail, email);
+        Plain("Hồ sơ người đặt", reservation.OrdererCustomerId is { } oldOrderer ? $"khách #{oldOrderer}" : null, model.OrdererCustomerId is { } newOrderer ? $"khách #{newOrderer}" : null);
+        if (reservation.PaymentId != model.PaymentId)
+        {
+            var paymentNames = (await _payments.GetAllAsync(x => x.Id == reservation.PaymentId || x.Id == model.PaymentId, ct)).ToDictionary(x => x.Id, x => x.Name);
+            Plain("Hình thức thanh toán", reservation.PaymentId is { } a ? paymentNames.GetValueOrDefault(a) : null, model.PaymentId is { } b ? paymentNames.GetValueOrDefault(b) : null);
+        }
+
+        if (reservation.BookingStatusId != model.BookingStatusId)
+        {
+            var sourceNames = (await _bookingStatuses.GetAllAsync(x => x.Id == reservation.BookingStatusId || x.Id == model.BookingStatusId, ct)).ToDictionary(x => x.Id, x => x.Name);
+            Plain("Nguồn đặt phòng", reservation.BookingStatusId is { } a ? sourceNames.GetValueOrDefault(a) : null, model.BookingStatusId is { } b ? sourceNames.GetValueOrDefault(b) : null);
+        }
+        Plain("Mã đặt phòng trực tuyến", reservation.OnlineCode, online);
         // Cờ ghi bằng chữ (lessons #2: ChangeLogText.FlagText của lõi), không «True → False» (A-146, review R1 minor).
-        Plain("IsVisitors", Flag(reservation.IsVisitors), Flag(model.IsVisitors!.Value));
-        Plain("BookingName", reservation.BookingName, Trim(model.BookingName));
-        Plain("ColorVisitors", reservation.ColorVisitors, Trim(model.ColorVisitors));
-        Plain("IsBreakfast", Flag(reservation.IsBreakfast), Flag(model.IsBreakfast!.Value));
-        Plain("AutoMoveToMain", Flag(reservation.AutoMoveToMain), Flag(model.AutoMoveToMain!.Value));
-        Plain("HoldUntil", reservation.HoldUntil?.ToString("dd/MM/yyyy HH:mm"), holdUntil?.ToString("dd/MM/yyyy HH:mm"));
-        Plain("Note", reservation.Note, Trim(model.Note));
+        Plain("Khách đoàn", Flag(reservation.IsVisitors), Flag(model.IsVisitors!.Value));
+        Plain("Tên đặt phòng", reservation.BookingName, Trim(model.BookingName));
+        Plain("Màu đoàn", reservation.ColorVisitors, Trim(model.ColorVisitors));
+        Plain("Có bữa sáng", Flag(reservation.IsBreakfast), Flag(model.IsBreakfast!.Value));
+        Plain("Ghi tiền mặc định vào sổ quỹ chung", Flag(reservation.AutoMoveToMain), Flag(model.AutoMoveToMain!.Value));
+        Plain("Giữ phòng đến", reservation.HoldUntil?.ToString("dd/MM/yyyy HH:mm"), holdUntil?.ToString("dd/MM/yyyy HH:mm"));
+        Plain("Ghi chú", reservation.Note, Trim(model.Note));
 
         if (lines.Count > 0)
         {
@@ -173,7 +182,7 @@ public partial class ReservationService
         reservation.HoldUntil = null;
         reservation.UpdatedDate = AppClock.Now;
         reservation.UpdatedUser = _currentUser.UserId;
-        await LogAsync(reservation.Id, $"ConfirmHold: IsHold: tạm giữ → đã xác nhận (HoldUntil: {ChangeLogText.Quote(oldUntil?.ToString("dd/MM/yyyy HH:mm"))} → {ChangeLogText.Quote(null)})");
+        await LogAsync(reservation.Id, $"ConfirmHold: Tạm giữ: có → không (Giữ phòng đến: {ChangeLogText.Quote(oldUntil?.ToString("dd/MM/yyyy HH:mm"))} → {ChangeLogText.Quote(null)})");
         _reservations.Update(reservation);
         await _reservations.SaveChangesAsync(ct);
 

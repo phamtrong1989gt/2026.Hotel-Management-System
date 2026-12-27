@@ -55,7 +55,7 @@ public sealed class FolioFix20261211Tests : IDisposable
 
         first.Status.Should().BeTrue(first.Message);
         first.Data.Rows.Single().RowCode.Should().Be(FolioRules.RowNoCheckout);
-        first.Data.CheckoutRoomId.Should().Be(hourly, "một phòng-đơn duy nhất thiếu giờ ra ⇒ hộp hiện ô «Giờ ra»");
+        first.Data.CheckoutRoomId.Should().Be(hourly, "một phòng duy nhất thiếu giờ ra ⇒ hộp hiện ô «Giờ ra»");
         first.Data.DefaultCheckoutTime.Should().Be(FolioRig.Today.AddHours(15), "cùng cách tính giờ trả của hộp Check-out: ngày hệ thống + giờ hiện tại, không trước giờ nhận");
 
         var timed = await request.Service.RoomChargePreview(new FolioRoomChargePreviewQuery

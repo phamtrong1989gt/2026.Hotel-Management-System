@@ -322,7 +322,7 @@ public sealed class ReservationA146Tests : IDisposable
         var r = _rig.Request();
         var denied = await r.Service.GetRoom(foreign);
         denied.Status.Should().BeFalse();
-        r.Hotel.Violation.Should().NotBeNull("phòng-đơn khách sạn khác ⇒ 403 qua HotelScopeViolationFilter");
+        r.Hotel.Violation.Should().NotBeNull("phòng của đơn khách sạn khác ⇒ 403 qua HotelScopeViolationFilter");
         ErrorsOf(r).Should().BeEmpty();
 
         (await _rig.Request().Service.GetRoom(987_654)).Message.Should().Be(ReservationRules.MsgNotFound);
@@ -371,7 +371,7 @@ public sealed class ReservationA146Tests : IDisposable
             ReservationId = reservation, ExpectedStatus = EReservationRoomStatus.Booked, OrdererFullName = "Khách", OrdererEmail = "a@b.vn",
             PaymentId = _rig.Payment, IsVisitors = false, IsBreakfast = true, AutoMoveToMain = false, RequestId = "fl-1",
         })).Status.Should().BeTrue(r.Errors);
-        LogCount("Edit: IsBreakfast: 'không' → 'có'").Should().Be(1, "ChangeLogText.FlagText, không «False → True»");
+        LogCount("Edit: Có bữa sáng: 'không' → 'có'").Should().Be(1, "ChangeLogText.FlagText, không «False → True»");
     }
 
     [Fact]
@@ -384,7 +384,7 @@ public sealed class ReservationA146Tests : IDisposable
 
         var page = await _rig.Request().Service.SearchRooms(new ReservationRoomSearchCommand { ReservationId = reservation, PageSize = 20, PageIndex = 1 });
 
-        page.Data.Single(x => x.Id == late).NeedsReassign.Should().BeTrue("phòng 102 bị khoá trong khoảng của chính phòng-đơn đó");
-        page.Data.Single(x => x.Id == early).NeedsReassign.Should().BeFalse("khoá của 102 không giao khoảng của phòng-đơn 101");
+        page.Data.Single(x => x.Id == late).NeedsReassign.Should().BeTrue("phòng 102 bị khoá trong khoảng của chính phòng của đơn đó");
+        page.Data.Single(x => x.Id == early).NeedsReassign.Should().BeFalse("khoá của 102 không giao khoảng của phòng của đơn 101");
     }
 }

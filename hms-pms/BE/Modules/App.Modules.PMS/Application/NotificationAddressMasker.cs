@@ -62,7 +62,7 @@ public sealed class NotificationAddressMasker : INotificationAddressMasker
             {
                 var id = row.Id.ToString(CultureInfo.InvariantCulture);
                 lines.Add(new LogLine(nameof(NotificationLog), id,
-                    string.Format(CultureInfo.InvariantCulture, "CustomerId: {0} → {1}", mergedCustomerId, keepCustomerId)));   // mã khách, không phải dữ liệu cá nhân (R-14-04-49)
+                    string.Format(CultureInfo.InvariantCulture, "Khách: {0} → {1}", mergedCustomerId, keepCustomerId)));   // mã khách, không phải dữ liệu cá nhân (R-14-04-49)
                 row.CustomerId = keepCustomerId;
                 _logs.Update(row);
             }
@@ -106,13 +106,13 @@ public sealed class NotificationAddressMasker : INotificationAddressMasker
             if (row.RecipientAddress is not null)
             {
                 row.RecipientAddress = NotificationLogRules.MaskedAddress;
-                lines.Add(new LogLine(nameof(NotificationLog), id, "RecipientAddress: đã đổi"));
+                lines.Add(new LogLine(nameof(NotificationLog), id, "Địa chỉ nhận: đã đổi"));
             }
 
             if (!string.IsNullOrEmpty(row.ErrorMessage))
             {
                 row.ErrorMessage = NotificationLogRules.PersonalDataRemoved;
-                lines.Add(new LogLine(nameof(NotificationLog), id, "ErrorMessage: đã đổi"));
+                lines.Add(new LogLine(nameof(NotificationLog), id, "Nội dung lỗi: đã đổi"));
             }
 
             row.IsAddressMasked = true;

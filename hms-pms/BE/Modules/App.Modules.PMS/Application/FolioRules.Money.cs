@@ -124,22 +124,22 @@ public static partial class FolioRules
     /// <param name="cashNet">Tiền thật đã thu ròng SAU lệnh (âm).</param>
     /// <param name="intoTarget">true = bill vi phạm là bill ĐÍCH của lệnh.</param>
     /// <returns>Câu thông điệp.</returns>
-    public static string MsgMoveCashNegative(int? folioRoomId, int page, decimal cashNet, bool intoTarget)
-        => MsgCashNegative("Chuyển", folioRoomId, page, cashNet, intoTarget ? HintCashNegativeTarget : HintCashNegative);
+    public static string MsgMoveCashNegative(int? folioRoomId, int page, decimal cashNet, bool intoTarget, PmsRoomLabels? names = null)
+        => MsgCashNegative("Chuyển", folioRoomId, page, cashNet, intoTarget ? HintCashNegativeTarget : HintCashNegative, names);
 
     /// <summary>Như <see cref="MsgMoveCashNegative"/> cho lệnh «Chia cho các phòng» («Chia làm …»).</summary>
     /// <param name="folioRoomId">Phòng-đơn của Folio; null = sổ quỹ chung (MAIN).</param>
     /// <param name="page">Trang của bill.</param>
     /// <param name="cashNet">Tiền thật đã thu ròng SAU lệnh (âm).</param>
     /// <returns>Câu thông điệp.</returns>
-    public static string MsgSplitCashNegative(int? folioRoomId, int page, decimal cashNet) => MsgCashNegative("Chia", folioRoomId, page, cashNet, HintCashNegative);
+    public static string MsgSplitCashNegative(int? folioRoomId, int page, decimal cashNet, PmsRoomLabels? names = null) => MsgCashNegative("Chia", folioRoomId, page, cashNet, HintCashNegative, names);
 
-    private static string MsgCashNegative(string verb, int? folioRoomId, int page, decimal cashNet, string hint)
-        => $"{verb} làm tiền thật đã thu của bill (Folio {FolioName(folioRoomId)}, trang {page}) âm {FormatMoney(Math.Abs(cashNet))}{hint}";
+    private static string MsgCashNegative(string verb, int? folioRoomId, int page, decimal cashNet, string hint, PmsRoomLabels? names)
+        => $"{verb} làm tiền thật đã thu của bill ({(names ?? PmsRoomLabels.Empty).Folio(folioRoomId)}, trang {page}) âm {FormatMoney(Math.Abs(cashNet))}{hint}";
 
     /// <summary>Đầu câu của PAY_ALL_BILLS khi MỘT bill vướng trần hoàn: «Bill (Folio [tên], trang [n]): » (R-08-03-28); nối trước <see cref="MsgRefundCap"/> theo bill.</summary>
     /// <param name="folioRoomId">Phòng-đơn của Folio; null = sổ quỹ chung (MAIN).</param>
     /// <param name="page">Trang của bill.</param>
     /// <returns>Đoạn đầu câu.</returns>
-    public static string MsgBillPrefix(int? folioRoomId, int page) => $"Bill (Folio {FolioName(folioRoomId)}, trang {page}): ";
+    public static string MsgBillPrefix(int? folioRoomId, int page, PmsRoomLabels? names = null) => $"Bill ({(names ?? PmsRoomLabels.Empty).Folio(folioRoomId)}, trang {page}): ";
 }

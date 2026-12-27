@@ -88,7 +88,7 @@ public sealed class ReservationDepositTests : IDisposable
         result.Status.Should().BeTrue(r.Errors + result.Message);
         _rig.Base.Rows("SELECT ShiftId, IsCash FROM \"Transaction\"").Should().Equal($"{shift}|1");
         var shiftLock = r.Journal.FindIndex(x => x.StartsWith($"shift:{shift}:S"));
-        shiftLock.Should().BeGreaterThan(r.Journal.FindIndex(x => x.StartsWith("catalog:")), "A-146: khoá ca (S) là khoá CUỐI, sau danh mục / đơn / phòng-đơn");
+        shiftLock.Should().BeGreaterThan(r.Journal.FindIndex(x => x.StartsWith("catalog:")), "A-146: khoá ca (S) là khoá CUỐI, sau danh mục / đơn / phòng của đơn");
         r.Journal[shiftLock].Should().EndWith("tx=True");
     }
 

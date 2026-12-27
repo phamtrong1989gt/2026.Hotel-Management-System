@@ -130,14 +130,17 @@ public partial class ReservationService
         if (partnerChanged)
         {
             var oldPartner = await _partners.FirstOrDefaultAsync(x => x.Id == reservation.PartnerId, cancellationToken: ct);
-            await LogAsync(reservation.Id, $"{prefix}: PartnerId: {ChangeLogText.Quote(oldPartner?.Name)} → {ChangeLogText.Quote(partner!.Name)}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
+            await LogAsync(reservation.Id, $"{prefix}: Đối tác: {ChangeLogText.Quote(oldPartner?.Name)} → {ChangeLogText.Quote(partner!.Name)}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
             reservation.PartnerId = partner!.Id;
         }
 
         if (group.Id != reservation.PartnerGroupId)
-            await LogAsync(reservation.Id, $"{prefix}: PartnerGroupId: {ChangeLogText.Quote(oldGroup?.Name)} → {ChangeLogText.Quote(group.Name)}, tính lại {plan.Sum(x => x.Changes.Count).ToString(CultureInfo.InvariantCulture)} đêm, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
-        foreach (var (room, changes) in plan.Where(x => x.Changes.Any(c => c.Old != c.New)))
-            await LogAsync(reservation.Id, $"{prefix}: phòng-đơn {room.Id}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
+            await LogAsync(reservation.Id, $"{prefix}: Nhóm đối tác: {ChangeLogText.Quote(oldGroup?.Name)} → {ChangeLogText.Quote(group.Name)}, tính lại {plan.Sum(x => x.Changes.Count).ToString(CultureInfo.InvariantCulture)} đêm, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
+        var repriced = plan.Where(x => x.Changes.Any(c => c.Old != c.New)).ToList();
+        // Đọc tên phòng MỘT lần cho cả danh sách: đang giữ khoá, không đọc từng phòng trong vòng lặp.
+        var roomNames = await PmsRoomLabels.LoadAsync(repriced.Select(x => x.Room).ToList(), _rooms, _roomTypes, ct);
+        foreach (var (room, changes) in repriced)
+            await LogAsync(reservation.Id, $"{prefix}: {roomNames.Room(room.Id)} {PmsText.RoomMark(room.Id)}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
                 .Select(c => $"{ReservationRules.ShowDate(c.Row.Date)} {ReservationEditRules.Money(c.Old)} → {ReservationEditRules.Money(c.New)}")));
 
         var changed = reservation.PartnerGroupId != group.Id || partnerChanged;
@@ -230,10 +233,11 @@ public partial class ReservationService
         // ── Ghi ──
         var physical = room.RoomId is { } assigned ? await _rooms.FirstOrDefaultAsync(x => x.Id == assigned, cancellationToken: ct) : null;
         var unassign = physical is not null && physical.RoomTypeId != type.Id;
-        await LogAsync(reservation.Id, $"ChangeRoomType: phòng-đơn {room.Id}: RoomTypeId: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(type.Name)}, cách tính giá {model.PriceMode.Value.ToString(CultureInfo.InvariantCulture)}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}"
-            + (unassign ? $"; RoomId: {ChangeLogText.Quote(physical!.Code)} → {ChangeLogText.Quote(null)}" : string.Empty));
+        var roomName = await RoomNameAsync(room, ct);
+        await LogAsync(reservation.Id, $"ChangeRoomType: {roomName}: Loại phòng: {ChangeLogText.Quote(oldType?.Name)} → {ChangeLogText.Quote(type.Name)}, cách tính giá {(model.PriceMode == 1 ? "tính lại theo loại mới từ ngày hệ thống" : "giữ giá đã bán")}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}"
+            + (unassign ? $"; Phòng: {ChangeLogText.Quote(physical!.Code)} → {ChangeLogText.Quote(null)}" : string.Empty));
         if (changes.Any(c => c.Old != c.New))
-            await LogAsync(reservation.Id, $"ChangeRoomType: phòng-đơn {room.Id}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
+            await LogAsync(reservation.Id, $"ChangeRoomType: {roomName}: giá " + string.Join(", ", changes.Where(c => c.Old != c.New)
                 .Select(c => $"{ReservationRules.ShowDate(c.Row.Date)} {ReservationEditRules.Money(c.Old)} → {ReservationEditRules.Money(c.New)}")));
         room.RoomTypeId = type.Id;
         if (unassign)

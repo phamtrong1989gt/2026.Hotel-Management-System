@@ -24,7 +24,7 @@ public sealed class ReservationCreateReviewTests : IDisposable
     private void NothingWritten()
     {
         _rig.Reservations().Should().Be(0, "không ghi đơn");
-        _rig.ReservationRooms().Should().Be(0, "không ghi phòng-đơn");
+        _rig.ReservationRooms().Should().Be(0, "không ghi phòng của đơn");
         _rig.Prices().Should().Be(0, "không ghi giá");
         _rig.Logs().Should().Be(0, "không ghi nhật ký");
         _rig.Requests().Should().Be(0, "lỗi quyền không lưu theo RequestId");
@@ -87,7 +87,7 @@ public sealed class ReservationCreateReviewTests : IDisposable
         }, false);
 
         (result.Status, result.Data.ResultCode).Should().Be((false, ReservationRules.CodeManualPriceForbidden));
-        (_rig.ReservationRooms(), _rig.Prices(), _rig.Logs(), _rig.Requests()).Should().Be(before, "không thêm phòng-đơn / giá / nhật ký / RequestId");
+        (_rig.ReservationRooms(), _rig.Prices(), _rig.Logs(), _rig.Requests()).Should().Be(before, "không thêm phòng của đơn / giá / nhật ký / RequestId");
         r.Journal.Should().BeEmpty("chặn TRƯỚC mọi khoá");
     }
 

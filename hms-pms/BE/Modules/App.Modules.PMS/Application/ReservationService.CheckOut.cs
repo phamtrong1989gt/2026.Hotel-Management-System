@@ -144,7 +144,7 @@ public partial class ReservationService
 
         var plan = ReservationEditRules.PlanCheckout(room.RentalType, room.CheckInTime, room.CheckOutTime, systemDate, model.SameDayCheckout);
         if (plan is null)
-            return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeErrState, "Chỉ bật Ra trong ngày nhận phòng cho phòng-đơn thuê ngày có ngày hệ thống bằng ngày nhận");
+            return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeErrState, "Chỉ bật Ra trong ngày nhận phòng cho phòng thuê ngày có ngày hệ thống bằng ngày nhận");
         if (plan.IsEarly || plan.SameDay)
         {
             if (!canShortenStay)
@@ -186,24 +186,24 @@ public partial class ReservationService
         // Nhật ký MỖI trường đổi một dòng (R-06-07-38, review #28 đợt 2) — ghi TRƯỚC khi lưu.
         string Stamp(DateTime? value) => value?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
         string Day(DateOnly? value) => value?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
-        var head = $"CheckOut: phòng-đơn {room.Id} (phòng {physical?.Code}) của đơn {reservation.BookingReference}";
+        var head = $"CheckOut: phòng {physical?.Code} {PmsText.RoomMark(room.Id)} của đơn {reservation.BookingReference}";
         var newStatusDate = DateOnly.FromDateTime(systemDate);
         var priceRows = await _prices.GetAllAsync(x => x.ReservationRoomId == room.Id, ct);
         var cutRows = priceRows.Where(x => x.IsEffective && plan.CutNights.Contains(x.Date.Date)).OrderBy(x => x.Date).ToList();
         var lines = new List<string>
         {
-            $"{head}: Status: {EReservationRoomStatus.Checkin} → {EReservationRoomStatus.Checkout}",
-            $"{head}: ActualCheckOutTime: {ChangeLogText.Quote(Stamp(room.ActualCheckOutTime))} → {ChangeLogText.Quote(Stamp(actual))}"
+            $"{head}: Trạng thái: {EReservationRoomStatus.Checkin.ToDisplayName()} → {EReservationRoomStatus.Checkout.ToDisplayName()}",
+            $"{head}: Giờ rời thực tế: {ChangeLogText.Quote(Stamp(room.ActualCheckOutTime))} → {ChangeLogText.Quote(Stamp(actual))}"
                 + (actualEdited ? $", giờ trả thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp, now)}" + (actualReason is null ? string.Empty : $", lý do {ChangeLogText.Quote(actualReason, ReservationEditRules.ReasonMaxLength)}") : string.Empty),
-            $"{head}: StatusDateSystem: {ChangeLogText.Quote(Day(room.StatusDateSystem))} → {ChangeLogText.Quote(Day(newStatusDate))}",
-            $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(Day(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(Day(room.StatusDateSystem))}",
-            $"{head}: StatusChangedAt: {ChangeLogText.Quote(Stamp(room.StatusChangedAt))} → {ChangeLogText.Quote(Stamp(now))}",
+            $"{head}: Ngày hệ thống của trạng thái: {ChangeLogText.Quote(Day(room.StatusDateSystem))} → {ChangeLogText.Quote(Day(newStatusDate))}",
+            $"{head}: Ngày trạng thái trước: {ChangeLogText.Quote(Day(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(Day(room.StatusDateSystem))}",
+            $"{head}: Giờ đổi trạng thái: {ChangeLogText.Quote(Stamp(room.StatusChangedAt))} → {ChangeLogText.Quote(Stamp(now))}",
         };
         if (shortened)
-            lines.Add($"{head}: CheckOutTime: {ChangeLogText.Quote(ReservationRules.ShowDate(oldOut))} → {ChangeLogText.Quote(ReservationRules.ShowDate(plan.CheckoutDate))}, bỏ {plan.CutNights.Count} đêm"
+            lines.Add($"{head}: Giờ trả: {ChangeLogText.Quote(ReservationRules.ShowDate(oldOut))} → {ChangeLogText.Quote(ReservationRules.ShowDate(plan.CheckoutDate))}, bỏ {plan.CutNights.Count} đêm"
                 + (plan.SameDay ? " (Ra trong ngày nhận phòng)" : " (rời sớm)") + $", lý do {ChangeLogText.Quote(earlyReason, ReservationEditRules.ReasonMaxLength)}");
         foreach (var cutRow in cutRows)
-            lines.Add($"{head}: giá đêm {ReservationRules.ShowDate(cutRow.Date)}: IsEffective: True → False");
+            lines.Add($"{head}: giá đêm {ReservationRules.ShowDate(cutRow.Date)}: Hiệu lực: Có → Không");
         foreach (var line in lines)
             await LogAsync(reservation.Id, line);
 
@@ -248,7 +248,7 @@ public partial class ReservationService
         var derived = DeriveStatus(siblings.Select(x => x.Status).ToList());
         if (derived == reservation.Status)
             return;
-        await LogAsync(reservation.Id, $"{action}: đơn {reservation.BookingReference}: Status: {reservation.Status} → {derived}");
+        await LogAsync(reservation.Id, $"{action}: đơn {reservation.BookingReference}: Trạng thái: {reservation.Status.ToDisplayName()} → {derived.ToDisplayName()}");
         reservation.Status = derived;
         reservation.UpdatedDate = AppClock.Now;
         reservation.UpdatedUser = _currentUser.UserId;

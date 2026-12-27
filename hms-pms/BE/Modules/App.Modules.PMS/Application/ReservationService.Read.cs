@@ -292,7 +292,7 @@ public partial class ReservationService
             {
                 var missing = present.Count(x => x.DocumentState == ReservationRules.DocMissing);
                 dto.Hint = present.Count == 0 ? ReservationRules.MsgHintMissingGuest
-                    : missing > 0 ? $"Có {missing} khách thiếu giấy tờ. Phòng-đơn chưa Check-in được cho tới khi bổ sung giấy tờ hoặc tick Không có giấy tờ." : null;
+                    : missing > 0 ? $"Có {missing} khách thiếu giấy tờ. Phòng này chưa Check-in được cho tới khi bổ sung giấy tờ hoặc tick Không có giấy tờ." : null;
             }
 
             var capacity = roomType?.GuestNumber;

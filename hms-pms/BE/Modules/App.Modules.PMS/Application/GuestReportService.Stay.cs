@@ -49,7 +49,7 @@ public partial class GuestReportService
 
         var header = await HeaderAsync(EGuestReportKind.StayLength, $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Loại phòng {Ids(selected)}", systemDate, dataAt, null, ct,
             $"{GuestReportRules.Day(from)} – {GuestReportRules.Day(to)}; Loại phòng: {ReportFilterText.Names(selected, typeNames)}");
-        header.Notes.Add($"Phòng-đơn thuê giờ không tính: {hourly}");
+        header.Notes.Add($"Phòng thuê giờ không tính: {hourly}");
         var hasD = from <= systemDate && systemDate <= to;
         if (hasD)
             header.Notes.Add(GuestReportRules.MsgProvisional(systemDate));

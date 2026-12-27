@@ -82,7 +82,7 @@ public sealed class CustomerComplaintErasureTests
             $"{open}|{ComplaintRules.Anonymized}|-", $"{closed}|{ComplaintRules.Anonymized}|{ComplaintRules.Anonymized}", $"{untouched}|{Secret}|-");
         rig.Rows($"SELECT IFNULL(UpdatedDate, '-') FROM \"Complaint\" WHERE Id = {closed}").Should().Equal(["-"], "khiếu nại đã đóng giữ UpdatedDate (R-13-01-34)");
         var log = string.Join("\n", rig.ActivityLog().Where(x => x.StartsWith(ComplaintCustomerAnonymizedHandler.LogObject, StringComparison.Ordinal)));
-        log.Should().Contain("Description: đã đổi").And.Contain("ResolvedNote: đã đổi").And.NotContain(Secret);
+        log.Should().Contain("Mô tả: đã đổi").And.Contain("Cách xử lý: đã đổi").And.NotContain(Secret);
 
         var logCount = rig.ActivityLog().Count;
         var (_, again) = Build(rig.Request(CustomerServiceRig.Dept1));

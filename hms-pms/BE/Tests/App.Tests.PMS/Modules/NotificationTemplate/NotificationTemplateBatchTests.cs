@@ -33,7 +33,7 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         refused.Field.Should().Be("ConfirmInUse");
         refused.Message.Should().Contain("2 quy tắc");
         _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\" WHERE IsActive = 1").Should().Be(2, "không dòng nào được ghi");
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Be(0, "không mẫu nào có dòng nhật ký đổi (chỉ có dòng tổng kết của lõi)");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Trạng thái:%'").Should().Be(0, "không mẫu nào có dòng nhật ký đổi (chỉ có dòng tổng kết của lõi)");
         _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\" WHERE UpdatedDate IS NOT NULL").Should().Be(0);
         _rig.RuleCounts.Last().Should().Be((true, (IsolationLevel?)IsolationLevel.Serializable), "phép kiểm cờ nằm TRONG giao dịch ghi SERIALIZABLE (R-14-01-37)");
 
@@ -43,7 +43,7 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         _rig.RuleCounts.Should().HaveCount(2, "một lượt đếm cho hộp M7 + một lượt kiểm của lô bị từ chối; đã xác nhận thì không đếm lại");
         done.Data!.SuccessCount.Should().Be(3);
         _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\" WHERE IsActive = 1").Should().Be(0);
-        _rig.Rows($"SELECT ObjectId FROM \"Log\" WHERE Action = 'IsActive: Hoạt động → Ngừng hoạt động' ORDER BY Id").Should().BeEquivalentTo([$"{used}", $"{free}"]);
+        _rig.Rows($"SELECT ObjectId FROM \"Log\" WHERE Action = 'Trạng thái: Hoạt động → Ngừng hoạt động' ORDER BY Id").Should().BeEquivalentTo([$"{used}", $"{free}"]);
         _rig.Rows($"SELECT IFNULL(UpdatedUser, '') FROM \"NotificationTemplate\" WHERE Id = {stopped}").Should().Equal("");
     }
 
@@ -63,7 +63,7 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         var again = await _rig.Request(Rig.Dept1).Service.BatchActivateAsync(new BatchActionRequest { SelectedIds = [first, second] });
         again.Data!.SuccessCount.Should().Be(2, "dòng đã hoạt động tính là thành công");
 
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'IsActive: Ngừng hoạt động → Hoạt động'").Should().Be(2, "chỉ lượt đổi thật mới ghi dòng của mẫu");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Trạng thái: Ngừng hoạt động → Hoạt động'").Should().Be(2, "chỉ lượt đổi thật mới ghi dòng của mẫu");
     }
 
     /// <summary>Xoá lô: đang hoạt động ⇒ TEMPLATE_ACTIVE; còn quy tắc / nhật ký ⇒ IN_USE đúng tổng; dòng sạch vẫn xoá; thiếu xác nhận phá huỷ ⇒ không xoá.</summary>
@@ -190,13 +190,13 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         var atomic = await _rig.Request(Rig.Dept1).Service.BatchDeactivateAsync(new NotificationTemplateBatchDeactivateRequest { SelectedIds = [first, broken] });
         atomic.Data!.Outcome.Should().Be(BatchOutcome.AtomicRollback);
         _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\" WHERE IsActive = 1").Should().Be(2);
-        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Be(0);
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Trạng thái:%'").Should().Be(0);
 
         var perRow = await _rig.Request(Rig.Dept1).Service.BatchDeactivateAsync(new NotificationTemplateBatchDeactivateRequest { SelectedIds = [first, broken], ConfirmInUse = true });
         perRow.Data!.Outcome.Should().Be(BatchOutcome.PartialSuccess);
         perRow.Data.SuccessIds.Should().Equal(first);
         _rig.Rows("SELECT Id, IsActive FROM \"NotificationTemplate\" ORDER BY Id").Should().Equal($"{first}|0", $"{broken}|1");
-        _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Equal($"{first}");
+        _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'Trạng thái:%'").Should().Equal($"{first}");
         // Dòng bị sửa chen (RowVersion chạm 0 hàng ⇒ DbUpdateConcurrencyException) mang câu «tải lại», không «Lỗi xử lý bản ghi» chung (A-145).
         perRow.Data.Failed.Should().ContainSingle(f => f.Id == broken)
             .Which.Code.Should().Be("CONCURRENT_WRITE");
@@ -218,7 +218,7 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         failure.Code.Should().Be("CONCURRENT_WRITE");
         failure.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
         _rig.Rows("SELECT Id, IsActive FROM \"NotificationTemplate\" ORDER BY Id").Should().Equal($"{first}|1", $"{broken}|0");
-        _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Equal($"{first}");
+        _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'Trạng thái:%'").Should().Equal($"{first}");
     }
 
     /// <summary>

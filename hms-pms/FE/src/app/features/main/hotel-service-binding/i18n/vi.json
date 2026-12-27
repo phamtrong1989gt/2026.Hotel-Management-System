@@ -28,11 +28,11 @@
     "code": {
       "ROOM_DAY": {
         "meaning": "Tiền phòng theo ngày",
-        "consequence": "Chưa tính được tiền phòng theo ngày; không Check-in được phòng-đơn thuê theo ngày."
+        "consequence": "Chưa tính được tiền phòng theo ngày; không Check-in được phòng thuê theo ngày."
       },
       "ROOM_HOUR": {
         "meaning": "Tiền phòng theo giờ",
-        "consequence": "Chưa tính được tiền phòng theo giờ; không Check-in được phòng-đơn thuê theo giờ."
+        "consequence": "Chưa tính được tiền phòng theo giờ; không Check-in được phòng thuê theo giờ."
       },
       "EAL_IN": {
         "meaning": "Phụ phí đến sớm",
@@ -44,7 +44,7 @@
       },
       "CANCEL_FEE": {
         "meaning": "Phí huỷ",
-        "consequence": "Ô Phí huỷ của hộp Huỷ hoặc No-show bị khoá; chỉ huỷ được phòng-đơn khi mọi bill của Folio phòng-đơn bằng 0."
+        "consequence": "Ô Phí huỷ của hộp Huỷ hoặc No-show bị khoá; chỉ huỷ được phòng khi mọi bill của Folio phòng bằng 0."
       },
       "COMPENSATION": {
         "meaning": "Đền bù",

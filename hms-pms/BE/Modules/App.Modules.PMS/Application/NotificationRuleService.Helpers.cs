@@ -112,7 +112,7 @@ public partial class NotificationRuleService
         => $"Xóa quy tắc thông báo: {TriggerLabel(data.TriggerCode)} — {ChannelLabel(data.Channel)}";
 
     private static string ActiveChangeLine(bool before, bool after)
-        => $"IsActive: {ChangeLogText.FlagText(before, TextActive, TextInactive)} → {ChangeLogText.FlagText(after, TextActive, TextInactive)}";
+        => $"Trạng thái: {ChangeLogText.FlagText(before, TextActive, TextInactive)} → {ChangeLogText.FlagText(after, TextActive, TextInactive)}";
 
     private static string NumberText(int? value) => value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ChangeLogText.Empty;
 
@@ -125,11 +125,11 @@ public partial class NotificationRuleService
     {
         var lines = new List<string>();
         if (before.TemplateId != templateId)
-            lines.Add($"TemplateId: {ChangeLogText.Quote(oldTemplateCode ?? NumberText(before.TemplateId))} → {ChangeLogText.Quote(newTemplateCode ?? NumberText(templateId))}");
+            lines.Add($"Mẫu: {ChangeLogText.Quote(oldTemplateCode ?? NumberText(before.TemplateId))} → {ChangeLogText.Quote(newTemplateCode ?? NumberText(templateId))}");
         if (before.LeadOffset != leadOffset)
-            lines.Add($"LeadOffset: {NumberText(before.LeadOffset)} → {NumberText(leadOffset)}");
+            lines.Add($"Số nhắc: {NumberText(before.LeadOffset)} → {NumberText(leadOffset)}");
         if (before.SendAtTime != sendAt)
-            lines.Add($"SendAtTime: {TimeText(before.SendAtTime)} → {TimeText(sendAt)}");
+            lines.Add($"Giờ gửi: {TimeText(before.SendAtTime)} → {TimeText(sendAt)}");
         if (before.IsActive != isActive)
             lines.Add(ActiveChangeLine(before.IsActive, isActive));
         return lines;

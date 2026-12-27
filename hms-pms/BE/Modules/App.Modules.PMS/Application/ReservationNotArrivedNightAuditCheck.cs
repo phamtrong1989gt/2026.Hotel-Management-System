@@ -51,7 +51,7 @@ public sealed class ReservationNotArrivedNightAuditCheck : INightAuditCheck
         {
             var order = orders.GetValueOrDefault(x.ReservationId);
             var booking = order?.BookingReference ?? x.ReservationId.ToString(CultureInfo.InvariantCulture);
-            return new NightAuditIssue(IssueCode, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} của đơn {booking} chưa đến, ngày nhận {NightAuditRules.Day(x.CheckInTime)}: đánh dấu NoShow hoặc sửa ngày",
+            return new NightAuditIssue(IssueCode, $"{ReservationNightAuditText.RoomLabel(x.RoomId, codes)} của đơn {booking} chưa đến, ngày nhận {NightAuditRules.Day(x.CheckInTime)}: đánh dấu No-show hoặc sửa ngày",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", order?.CreatedUser, order?.CreatedDate, $"/main/reservation?reservationId={x.ReservationId}");
         });
         return NightAuditCheckResult.From(issues);

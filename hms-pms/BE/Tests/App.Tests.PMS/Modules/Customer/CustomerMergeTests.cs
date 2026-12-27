@@ -57,7 +57,7 @@ public sealed class CustomerMergeTests
         h.Events.Published.OfType<CustomerAnonymizedEvent>().Should().BeEmpty("gộp KHÔNG phát EV-24 (R-03-07-16)");
         rig.Rows($"SELECT IdDocRevision FROM \"Customer\" WHERE Id IN ({keep}, {merged})").Should().AllBe("0");
         var log = string.Join("\n", rig.ActivityLog());
-        log.Should().Contain($"MergedIntoId: (trống) → {keep}");
+        log.Should().Contain($"Gộp vào khách: (trống) → {keep}");
         foreach (var secret in new[] { "Người Bị Gộp", "222222222", "0900000002" })
             log.Should().NotContain(secret, "nhật ký gộp không chứa giá trị cá nhân (R-03-07-23)");
     }

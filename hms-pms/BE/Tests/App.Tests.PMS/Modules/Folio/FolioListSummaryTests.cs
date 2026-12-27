@@ -60,7 +60,7 @@ public sealed class FolioListSummaryTests : IDisposable
 
         var row = response.Data.Should().ContainSingle().Which;
         row.RoomCodes.Should().Equal("101");
-        row.UnassignedRooms.Should().Be(1, "chỉ phòng-đơn thứ ba chưa gán số");
+        row.UnassignedRooms.Should().Be(1, "chỉ phòng của đơn thứ ba chưa gán số");
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class FolioListSummaryTests : IDisposable
         var response = await _rig.Request().Service.GetOrderSummaries(new FolioOrderSummaryQuery { ReservationIds = [booking.Reservation] });
 
         var row = response.Data.Should().ContainSingle().Which;
-        row.RoomCodes.Should().Equal(new[] { "301" }, "hết phòng còn hiệu lực ⇒ lấy mọi phòng-đơn của đơn, đơn huỷ vẫn hiện được số phòng");
+        row.RoomCodes.Should().Equal(new[] { "301" }, "hết phòng còn hiệu lực ⇒ lấy mọi phòng của đơn của đơn, đơn huỷ vẫn hiện được số phòng");
         row.UnassignedRooms.Should().Be(2);
     }
 
@@ -92,7 +92,7 @@ public sealed class FolioListSummaryTests : IDisposable
 
         var row = response.Data.Should().ContainSingle().Which;
         row.RoomCodes.Should().Equal(new[] { "402" }, "phòng đã Check-out vẫn là phòng của đơn");
-        row.UnassignedRooms.Should().Be(1, "chỉ phòng-đơn đang ở của đơn gieo sẵn chưa gán số");
+        row.UnassignedRooms.Should().Be(1, "chỉ phòng của đơn đang ở của đơn gieo sẵn chưa gán số");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class FolioListSummaryTests : IDisposable
 
         var row = response.Data.Should().ContainSingle().Which;
         row.ReservationId.Should().Be(_rig.Reservation);
-        row.RoomCodes.Should().BeEmpty("phòng-đơn chưa gán số phòng");
+        row.RoomCodes.Should().BeEmpty("phòng của đơn chưa gán số phòng");
         (row.HiddenOwingCount, row.HiddenOwingAmount).Should().Be((0, 0m));
         (await _rig.Request().Service.GetOrderSummaries(new FolioOrderSummaryQuery())).Data.Should().BeEmpty();
     }

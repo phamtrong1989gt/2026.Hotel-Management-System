@@ -234,7 +234,7 @@ public partial class GuestReportService
     [
         new() { Label = "Khách trong nước", Guests = summary.Domestic }, new() { Label = "Khách nước ngoài", Guests = summary.Foreign },
         new() { Label = GuestReportRules.LabelAnonymized, Guests = summary.Anonymized }, new() { Label = "Tổng số khách", Guests = summary.TotalGuests },
-        new() { Label = "Phòng-đơn lưu trú chưa gán khách", Guests = summary.StaysWithoutGuest },
+        new() { Label = "Phòng lưu trú chưa gán khách", Guests = summary.StaysWithoutGuest },
     ];
 
     /// <summary>Hàm làm gì: ba khối F-15-18 (theo hình thức · tiền mặt theo ca · giao dịch) thành dòng của MỘT trang tính (R-15-18-38; GAPS G2). Tác dụng phụ: không.</summary>

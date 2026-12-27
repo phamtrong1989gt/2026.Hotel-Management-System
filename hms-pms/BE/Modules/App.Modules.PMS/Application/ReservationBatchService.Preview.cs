@@ -313,7 +313,7 @@ public partial class ReservationBatchService
     {
         row.Level = EReservationBatchRowLevel.Skip;
         row.Code = ReservationBatchRules.CodeAlreadyDone;
-        row.Message = "Phòng-đơn đã ở trạng thái đích";
+        row.Message = "Phòng đã ở trạng thái đích";
     }
 
     private static void Warn(ReservationBatchPreviewRowDTO row, IEnumerable<string> warnings)

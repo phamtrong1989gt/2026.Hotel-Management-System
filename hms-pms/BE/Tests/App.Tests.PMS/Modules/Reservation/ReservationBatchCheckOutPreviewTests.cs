@@ -87,7 +87,7 @@ public sealed class ReservationBatchCheckOutPreviewTests : IDisposable
         Runnable(all[0]).Should().BeTrue();
         all[^1].Level.Should().Be(EReservationBatchRowLevel.Block);
         all[^1].Code.Should().Be(ReservationBatchRules.CodeFolioLastRoom, "giao diện phân biệt với vướng Folio của riêng phòng");
-        all[^1].Message.Should().Contain("MAIN");
+        all[^1].Message.Should().Contain("sổ quỹ chung");
 
         var one = await Rows(reservation, r101);
         Runnable(one.Single()).Should().BeTrue("còn phòng khác đang ở nên Folio chung chưa phải về 0");

@@ -99,7 +99,7 @@ public sealed class ReservationRoomFilter114Tests : IDisposable
         var all = await r.Service.GetRoomCounts(new ReservationRoomSearchCommand { ReservationId = reservation, PageIndex = 1, PageSize = 1 });
         all.Status.Should().BeTrue(all.Message);
         all.Data.RoomTypes.Select(x => x.Id).Should().BeEquivalentTo([_rig.Type, vip], "hai loại, không trùng (A + B cùng loại chung, C + D cùng VIP)");
-        all.Data.RoomTypes.Should().OnlyContain(x => !string.IsNullOrWhiteSpace(x.Name), "tên loại từ dòng phòng-đơn");
+        all.Data.RoomTypes.Should().OnlyContain(x => !string.IsNullOrWhiteSpace(x.Name), "tên loại từ dòng phòng");
         all.Data.RoomTypes.Single(x => x.Id == vip).Name.Should().Be("Loai VIP");
 
         // tài liệu: tập = các phòng-đơn KHỚP lệnh (lọc loại ⇒ chỉ loại đó)
@@ -162,7 +162,7 @@ public sealed class ReservationRoomFilter114Tests : IDisposable
         (await Exported(new ReservationRoomExportCommand { ReservationId = reservation, Status = EReservationRoomStatus.Checkin })).Should().Equal(b);
         (await Exported(new ReservationRoomExportCommand { ReservationId = reservation, RoomTypeId = vip, Status = EReservationRoomStatus.Booked, GuestName = "hung" })).Should().Equal(c);
         (await Exported(new ReservationRoomExportCommand { ReservationId = reservation, RoomCode = "301", GuestName = "lan" })).Should().BeEmpty("hai cột cùng lọc ⇒ phép VÀ");
-        (await Exported(new ReservationRoomExportCommand { ReservationId = reservation })).Should().Equal([a, b, c, d], "không lọc ⇒ mọi phòng-đơn của đơn");
+        (await Exported(new ReservationRoomExportCommand { ReservationId = reservation })).Should().Equal([a, b, c, d], "không lọc ⇒ mọi phòng của đơn của đơn");
     }
 
     /// <summary>
@@ -186,7 +186,7 @@ public sealed class ReservationRoomFilter114Tests : IDisposable
     {
         var (reservation, a, b, c, d, e, f, vip, r) = SeedChips();
 
-        (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation })).Should().Equal([a, b, c, d, e, f], "không chip ⇒ mọi phòng-đơn của đơn");
+        (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation })).Should().Equal([a, b, c, d, e, f], "không chip ⇒ mọi phòng của đơn của đơn");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, Unassigned = true })).Should().Equal([d, f], "chip «Chưa xếp phòng»: chưa gán phòng, dù đã có khách (F); phòng đã xếp (A, B, C, E) bị loại");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, Unassigned = true, RoomTypeId = vip })).Should().Equal([d, f], "chip + loại phòng ⇒ phép VÀ");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, Unassigned = true, RoomTypeId = _rig.Type })).Should().BeEmpty("chưa xếp nhưng không thuộc loại chung");
@@ -203,7 +203,7 @@ public sealed class ReservationRoomFilter114Tests : IDisposable
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = true })).Should().Equal([d, e], "chip «Chưa có khách»: chưa khách đang ở, dù đã xếp phòng (E); có khách (A, B, C, F) bị loại — B còn khách «Hùng Đã Rời» đã rời nhưng có khách đang ở");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = true, Unassigned = true })).Should().Equal([d], "hai chip cùng bật ⇒ phép VÀ (chỉ D vừa chưa xếp vừa chưa khách)");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = true, Status = EReservationRoomStatus.Booked, RoomCode = "302" })).Should().Equal([e], "chip + trạng thái + ô lọc Phòng ⇒ phép VÀ");
-        (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = true, Status = EReservationRoomStatus.Checkin })).Should().BeEmpty("phòng-đơn đang ở (B) có khách");
+        (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = true, Status = EReservationRoomStatus.Checkin })).Should().BeEmpty("phòng của đơn đang ở (B) có khách");
         (await ExportedIdsAsync(r, new ReservationRoomExportCommand { ReservationId = reservation, NoGuest = false })).Should().HaveCount(6, "chip tắt (false) ⇒ không lọc");
     }
 }

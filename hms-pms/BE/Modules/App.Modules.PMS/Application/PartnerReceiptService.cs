@@ -127,7 +127,7 @@ public partial class PartnerReceiptService : IPartnerReceiptService
         catch (FolioLockTimeoutException ex)
         {
             _logger.LogWarning(ex, "Thu công nợ đối tác: chờ khoá TX-19 quá hạn");
-            return Reject<TResult>(FolioRules.CodeErrBusy, FolioRules.MsgErrBusy);
+            return Reject<TResult>(FolioRules.CodeErrBusy, PartnerReceiptRules.MsgErrSystemBusy);
         }
         catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)
         {

@@ -338,7 +338,7 @@ public sealed class ReservationStockTimelineTests : IDisposable
         var nightMs = Measure(() => ReservationStockMath.Nightly(types, rooms, blocks, filtered, from, to, sys));
         var timeMs = Measure(() => ReservationStockTimeline.ByWindow(types, rooms, blocks, held, from.AddHours(14), to.AddHours(12), sys, settings));
         var demandMs = Measure(() => ReservationStockTimeline.Demand(types[0], rooms, blocks, held, [new ReservationStockSpan(from.AddHours(14), to.AddHours(13), 3)], sys, settings));
-        _output.WriteLine($"VW-02 10 loại × 90 đêm, 200 phòng, 40 khoá, 500 phòng-đơn: đếm lồng cũ {oldMs:0.000} ms · cộng dồn theo đêm (#102) {nightMs:0.000} ms · quét theo thời điểm (#104, cả Tồn từng đêm) {timeMs:0.000} ms · kiểm nhu cầu một loại {demandMs:0.000} ms");
+        _output.WriteLine($"VW-02 10 loại × 90 đêm, 200 phòng, 40 khoá, 500 phòng: đếm lồng cũ {oldMs:0.000} ms · cộng dồn theo đêm (#102) {nightMs:0.000} ms · quét theo thời điểm (#104, cả Tồn từng đêm) {timeMs:0.000} ms · kiểm nhu cầu một loại {demandMs:0.000} ms");
     }
 
     public void Dispose() => _rig.Dispose();

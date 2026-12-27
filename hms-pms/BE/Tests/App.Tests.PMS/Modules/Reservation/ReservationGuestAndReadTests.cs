@@ -93,7 +93,7 @@ public sealed class ReservationGuestAndReadTests : IDisposable
         var ok = await r.Service.ToggleNoIdDocument(new ToggleNoIdDocumentCommand { ReservationRoomCustomerId = missing, NoIdDocument = true, ExpectedStatus = EReservationRoomStatus.Booked, RequestId = "t-2" });
         ok.Status.Should().BeTrue(r.Errors + ok.Message);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomCustomer\" WHERE Id = {missing} AND NoIdDocument = 1").Should().Be(1);
-        r.Events.Published.Should().BeEmpty("phòng-đơn Booked đổi cờ KHÔNG phát EV-19 (R-06-09-24)");
+        r.Events.Published.Should().BeEmpty("phòng của đơn Booked đổi cờ KHÔNG phát EV-19 (R-06-09-24)");
     }
 
     [Fact]
@@ -144,8 +144,8 @@ public sealed class ReservationGuestAndReadTests : IDisposable
         var detail = await r.Service.GetById(reservation);
 
         detail.Status.Should().BeTrue(r.Errors + detail.Message);
-        detail.Data.Arrival.Should().Be(ReservationRig.Today.AddHours(14), "nhận sớm nhất trong các phòng-đơn");
-        detail.Data.Departure.Should().Be(ReservationRig.Today.AddDays(4).AddHours(12), "trả muộn nhất trong các phòng-đơn");
+        detail.Data.Arrival.Should().Be(ReservationRig.Today.AddHours(14), "nhận sớm nhất trong các phòng của đơn");
+        detail.Data.Departure.Should().Be(ReservationRig.Today.AddDays(4).AddHours(12), "trả muộn nhất trong các phòng của đơn");
     }
 
     [Fact]

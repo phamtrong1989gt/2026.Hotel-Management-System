@@ -79,7 +79,7 @@ public sealed class StockFolioWiringTests : IDisposable
         var timeSystem = new TimeSystemRepository(db, _cache, hotel);
         var timeView = new TimeSystemView(timeSystem, hotel);
         var balance = new FolioBalanceView(transactions, reservations, rooms, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
-        var gate = new FolioCheckoutGate(transactions, rooms, balance, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel));
+        var gate = new FolioCheckoutGate(transactions, rooms, balance, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel));
         var items = new TransactionItemRepository(db, _cache, hotel);
         var warehouses = new WarehouseRepository(db, _cache, hotel);
         IFolioStockSink? sink = withSink

@@ -105,7 +105,7 @@ public partial class ReservationService
         if (room.Status != EReservationRoomStatus.Booked || model.ExpectedStatus != EReservationRoomStatus.Booked)
             return State<ReservationRoomSaveResultDTO>();
         if (target == EReservationRoomStatus.NoShow && systemDate.Date < room.CheckInTime.Date)
-            return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNotYetArrival, $"{ReservationEditRules.MsgNotYetArrival} (phòng-đơn {room.Id}, ngày nhận {ReservationRules.ShowDate(room.CheckInTime)})");
+            return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNotYetArrival, $"{ReservationEditRules.MsgNotYetArrival} ({(await PmsRoomLabels.LoadAsync([room], _rooms, _roomTypes, ct)).Room(room.Id)}, ngày nhận {ReservationRules.ShowDate(room.CheckInTime)})");
         var otherCreator = target == EReservationRoomStatus.Cancel && reservation.IsHold && reservation.CreatedUser != _currentUser.UserId;
         if (otherCreator && !canCancelHoldAny)
             return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeOnlyCreator, ReservationEditRules.MsgOnlyCreator);
@@ -121,16 +121,16 @@ public partial class ReservationService
         // ── Ghi (TX-06) ──
         var now = AppClock.Now;
         // Nhật ký MỖI trường đổi một dòng (R-06-08-21 / R-06-07-38, review #28 đợt 2) — ghi TRƯỚC khi lưu.
-        var head = $"{action}: phòng-đơn {room.Id} của đơn {reservation.BookingReference}";
+        var head = $"{action}: {await RoomNameAsync(room, ct)} của đơn {reservation.BookingReference}";
         var newStatusDate = DateOnly.FromDateTime(systemDate);
         string Day(DateOnly? value) => value?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
         string Stamp(DateTime? value) => value?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
-        await LogAsync(reservation.Id, $"{head}: Status: {EReservationRoomStatus.Booked} → {target}"
+        await LogAsync(reservation.Id, $"{head}: Trạng thái: {EReservationRoomStatus.Booked.ToDisplayName()} → {target.ToDisplayName()}"
             + (reason is not null ? $", lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}" : string.Empty)
             + (otherCreator ? " (huỷ đơn tạm giữ do người khác tạo)" : string.Empty));
-        await LogAsync(reservation.Id, $"{head}: StatusDateSystem: {ChangeLogText.Quote(Day(room.StatusDateSystem))} → {ChangeLogText.Quote(Day(newStatusDate))}");
-        await LogAsync(reservation.Id, $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(Day(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(Day(room.StatusDateSystem))}");
-        await LogAsync(reservation.Id, $"{head}: StatusChangedAt: {ChangeLogText.Quote(Stamp(room.StatusChangedAt))} → {ChangeLogText.Quote(Stamp(now))}");
+        await LogAsync(reservation.Id, $"{head}: Ngày hệ thống của trạng thái: {ChangeLogText.Quote(Day(room.StatusDateSystem))} → {ChangeLogText.Quote(Day(newStatusDate))}");
+        await LogAsync(reservation.Id, $"{head}: Ngày trạng thái trước: {ChangeLogText.Quote(Day(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(Day(room.StatusDateSystem))}");
+        await LogAsync(reservation.Id, $"{head}: Giờ đổi trạng thái: {ChangeLogText.Quote(Stamp(room.StatusChangedAt))} → {ChangeLogText.Quote(Stamp(now))}");
         room.Status = target;
         room.PrevStatusDateSystem = room.StatusDateSystem;
         room.StatusDateSystem = newStatusDate;

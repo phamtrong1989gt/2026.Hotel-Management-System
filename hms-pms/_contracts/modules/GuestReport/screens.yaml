@@ -56,7 +56,7 @@ screens:
           - { field: cancelNoShowPercent }
           - { field: cancelFee }
 
-  # ─── M3 Số đêm lưu trú trung bình và số khách (F-15-16): Loại phòng chọn nhiều; dòng «Phòng-đơn thuê giờ không tính: N» dưới bảng.
+  # ─── M3 Số đêm lưu trú trung bình và số khách (F-15-16): Loại phòng chọn nhiều; dòng «Phòng thuê giờ không tính: N» dưới bảng.
   - name: StayLength
     type: analytics-dashboard
     ui: { goal: "Xem số đêm lưu trú trung bình và số khách trung bình của phòng-đơn đã trả phòng theo loại phòng.", emphasis: [averageNights, averageGuests] }

@@ -99,7 +99,7 @@ public sealed class ReservationBatchGuardTests : IDisposable
         };
 
         var preview = await batch.Preview(twice, ReservationBatchPermissions.All);
-        preview.Status.Should().BeFalse("phí khai hai lần cho cùng phòng-đơn ⇒ từ chối cả lệnh (review R3 major 2)");
+        preview.Status.Should().BeFalse("phí khai hai lần cho cùng phòng của đơn ⇒ từ chối cả lệnh (review R3 major 2)");
         preview.Message.Should().Be(string.Format(System.Globalization.CultureInfo.InvariantCulture, ReservationBatchRules.MsgFeeDuplicate, r1));
         (await batch.Run(twice, ReservationBatchPermissions.All)).Status.Should().BeFalse();
 
@@ -109,7 +109,7 @@ public sealed class ReservationBatchGuardTests : IDisposable
             Fees = [new() { ReservationRoomId = r2, Amount = 50_000 }],
         };
         (await batch.Preview(outside, ReservationBatchPermissions.All)).Message.Should().Be(string.Format(System.Globalization.CultureInfo.InvariantCulture, ReservationBatchRules.MsgFeeOutside, r2));
-        (await batch.Run(outside, ReservationBatchPermissions.All)).Status.Should().BeFalse("phí cho phòng-đơn ngoài tập chọn ⇒ từ chối");
+        (await batch.Run(outside, ReservationBatchPermissions.All)).Status.Should().BeFalse("phí cho phòng của đơn ngoài tập chọn ⇒ từ chối");
 
         _rig.Count("SELECT COUNT(*) FROM \"BatchOperation\"").Should().Be(0);
         _rig.Count($"SELECT COUNT(*) FROM \"Transaction\" WHERE ReservationId = {reservation} AND BindingCode = 'CANCEL_FEE'").Should().Be(0);

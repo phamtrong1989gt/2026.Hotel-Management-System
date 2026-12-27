@@ -70,7 +70,7 @@ public sealed class GuestReportOutputTests : IDisposable
         var req = _rig.Request();
         (await req.Service.Export(Command(EGuestReportKind.GuestsByNationality))).Status.Should().BeTrue();
         var rows = req.Exported.Cast<GuestReportGuestRowDTO>().ToList();
-        rows.Select(x => x.Label).Should().ContainInOrder(GuestReportRules.LabelTotal, "Khách trong nước", "Khách nước ngoài", GuestReportRules.LabelAnonymized, "Tổng số khách", "Phòng-đơn lưu trú chưa gán khách");
+        rows.Select(x => x.Label).Should().ContainInOrder(GuestReportRules.LabelTotal, "Khách trong nước", "Khách nước ngoài", GuestReportRules.LabelAnonymized, "Tổng số khách", "Phòng lưu trú chưa gán khách");
         req.Journal[0].Should().Contain("M15-F14-EXPORT").And.NotContain("Mỹ").And.NotContain("Nguyễn");
     }
 

@@ -166,7 +166,7 @@ public sealed partial class NightAuditService
         };
         lines.AddRange(effective.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"Lý do {x.Key}: {ChangeLogText.Quote(x.Value)}"));
         if (note is not null)
-            lines.Add($"Note: → {ChangeLogText.Quote(note)}");
+            lines.Add($"Ghi chú: → {ChangeLogText.Quote(note)}");
         await WriteCoreLogAsync(log, lines);
 
         // R-11-02-45 + A-123(1): EV-10 phát SAU KHI TX-08 commit (bộ phát H3 gọi bên nhận đồng bộ — bên nhận lỗi KHÔNG được rollback Đóng ngày); chống trùng / thử lại chờ outbox A-55.

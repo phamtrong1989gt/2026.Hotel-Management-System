@@ -82,8 +82,8 @@ public sealed class ReservationEditRulesTests
         const int room = 7;
         FolioBillBalance Bill(int? folio, int page, decimal balance, bool deposit) => new(1, folio, page, 0, 0, balance, 1, deposit);
         ReservationEditRules.DefaultFeeTarget([Bill(room, 1, 0, false), Bill(null, 2, -3_000_000, true), Bill(room, 3, -1_000_000, true)], room).Should().Be(((int?)null, 2));
-        ReservationEditRules.DefaultFeeTarget([Bill(null, 2, -1_000_000, true), Bill(room, 3, -1_000_000, true)], room).Should().Be(((int?)room, 3), "bằng nhau ⇒ Folio phòng-đơn trước sổ quỹ chung");
-        ReservationEditRules.DefaultFeeTarget([Bill(99, 1, -5_000_000, true)], room).Should().Be(((int?)room, 1), "bill cọc của phòng-đơn KHÁC không tính");
+        ReservationEditRules.DefaultFeeTarget([Bill(null, 2, -1_000_000, true), Bill(room, 3, -1_000_000, true)], room).Should().Be(((int?)room, 3), "bằng nhau ⇒ Folio phòng của đơn trước sổ quỹ chung");
+        ReservationEditRules.DefaultFeeTarget([Bill(99, 1, -5_000_000, true)], room).Should().Be(((int?)room, 1), "bill cọc của phòng của đơn KHÁC không tính");
         ReservationEditRules.SuggestedFee(-1_845_000).Should().Be(1_845_000);
         ReservationEditRules.SuggestedFee(1_000_000).Should().Be(0);
     }

@@ -40,7 +40,7 @@ public partial class RoomTypeService
     private static string ChildActiveMessage(int rooms) => $"Loại phòng còn {rooms} phòng đang Sử dụng, không thể ngừng sử dụng";
 
     /// <summary>Câu báo chặn đổi ô «Không lưu trú» (R-02-04-23).</summary>
-    private static string NonLodgingInUseMessage(int reservationRooms) => $"Không đổi được ô Không lưu trú: loại phòng đang có {reservationRooms} phòng-đơn đã đặt hoặc đang ở";
+    private static string NonLodgingInUseMessage(int reservationRooms) => $"Không đổi được ô Không lưu trú: loại phòng đang có {reservationRooms} phòng đã đặt hoặc đang ở";
 
     /// <summary>Mã lỗi dòng hàng loạt khi Ngừng sử dụng loại phòng còn phòng-đơn Booked / Checkin (R-02-04-11, đề bài «tồn phòng» 2026-12-26).</summary>
     private const string CodeStayActive = "STAY_ACTIVE";

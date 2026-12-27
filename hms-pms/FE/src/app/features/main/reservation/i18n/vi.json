@@ -14,7 +14,7 @@
     "holdAlert": "Có {{n}} đơn tạm giữ quá hạn giữ phòng",
     "holdFilter": "Chỉ xem các đơn đó",
     "holdClear": "Bỏ lọc",
-    "laterNote": "Thao tác hàng loạt, xếp phòng tự động và nhập khách dùng các nút ở bảng phòng-đơn.",
+    "laterNote": "Thao tác hàng loạt, xếp phòng tự động và nhập khách dùng các nút ở bảng phòng.",
     "bookingReference": "Mã đặt phòng",
     "partnerName": "Đối tác",
     "partnerGroupName": "Nhóm đối tác",
@@ -92,7 +92,7 @@
     },
     "counts": "Tổng {{total}} · Booked {{booked}} · In-house {{checkin}} · Checked out {{checkout}} · Cancelled / No-show {{other}} · Chưa gán phòng {{unassigned}} · Chưa có khách {{noGuest}} · Người lớn {{adults}} · Trẻ em {{childrens}} · Em bé {{babies}}",
     "room": {
-      "id": "Mã phòng-đơn",
+      "id": "Mã phòng của đơn",
       "type": "Loại phòng",
       "room": "Phòng",
       "checkIn": "Giờ nhận",
@@ -102,11 +102,11 @@
       "folio": "Số dư Folio",
       "unassigned": "Chưa gán",
       "needsReassign": "cần xếp lại",
-      "empty": "Đơn chưa có phòng-đơn",
+      "empty": "Đơn chưa có phòng nào",
       "assign": "Xếp phòng",
       "checkInAction": "Khách đã CheckIn",
-      "loadError": "Không tải được danh sách phòng-đơn",
-      "pager": "Phân trang danh sách phòng-đơn"
+      "loadError": "Không tải được danh sách phòng",
+      "pager": "Phân trang danh sách phòng"
     },
     "price": {
       "empty": "Chưa có giá từng đêm",
@@ -125,17 +125,17 @@
       "clearPick": "Bỏ chọn",
       "notSaved": "Áp xong vẫn CHƯA lưu: các ô đổi tô cam; bấm «Lưu giá…» dưới lưới để nhập lý do và lưu một lần.",
       "pickNight": "Chọn cả đêm",
-      "pickRowTip": "Chọn mọi đêm sửa được của phòng-đơn này (Ctrl/Shift = cộng dồn)",
+      "pickRowTip": "Chọn mọi đêm sửa được của phòng này (Ctrl/Shift = cộng dồn)",
       "lockedTitle": "Đêm không sửa được",
       "lockedHint": "Ô khoá có biểu tượng khoá; rê chuột vào ô để xem lý do. Chọn cả dòng / cột sẽ tự bỏ qua ô khoá và liệt kê ở đây.",
-      "rule": "Luật: chỉ đêm từ ngày hệ thống trở đi và chưa ghi tiền phòng (đã ghi ⇒ huỷ giao dịch tiền phòng ở Folio trước khi sửa); phòng-đơn chưa ở trạng thái cuối; không áp cho thuê giờ.",
+      "rule": "Luật: chỉ đêm từ ngày hệ thống trở đi và chưa ghi tiền phòng (đã ghi ⇒ huỷ giao dịch tiền phòng ở Folio trước khi sửa); phòng chưa trả, chưa huỷ; không áp cho thuê giờ.",
       "lock": {
         "NONE": "Sửa được",
         "POSTED": "Đêm {{day}}: đã ghi tiền phòng — huỷ giao dịch tiền phòng ở Folio trước khi sửa giá",
         "PAST": "Đêm {{day}}: ngày đã qua (trước ngày hệ thống {{date}}) — không sửa được",
-        "FINAL": "Phòng-đơn đã ở trạng thái cuối — không sửa giá",
+        "FINAL": "Phòng đã trả hoặc đã huỷ — không sửa giá",
         "HOURLY": "Thuê giờ — giá tính khi Check-out",
-        "NOT_IN_STAY": "Ngoài thời gian ở của phòng-đơn"
+        "NOT_IN_STAY": "Ngoài thời gian ở của phòng"
       },
       "tip": {
         "posted": "Đã ghi tiền phòng vào Folio",
@@ -159,14 +159,14 @@
       "cancel": "Huỷ thay đổi",
       "saveOpen": "Lưu giá…",
       "discard": "Bỏ {{n}} thay đổi giá chưa lưu?",
-      "stale": "Dữ liệu phòng-đơn đã đổi — đã nạp lại lưới, nháp còn hợp lệ được giữ.",
+      "stale": "Dữ liệu phòng đã đổi — đã nạp lại lưới, nháp còn hợp lệ được giữ.",
       "saveTitle": "Lưu giá theo đêm",
       "saveInfo": "Giá nhập tay luôn đã gồm thuế phí. Chỉ đêm từ ngày hệ thống {{date}} và chưa ghi tiền phòng được đổi. Mỗi đêm đổi ghi nhật ký kèm lý do.",
       "changesCaption": "Các đêm sẽ đổi giá",
       "noChanges": "Không còn đêm nào để đổi",
       "footerDiff": "{{n}} đêm · {{m}} phòng · chênh lệch",
       "col": {
-        "room": "Phòng-đơn",
+        "room": "Phòng",
         "night": "Đêm",
         "old": "Giá cũ",
         "new": "Giá mới",
@@ -306,7 +306,7 @@
       "saveClose": "Đặt phòng",
       "saveOpen": "Đặt phòng & mở đơn",
       "err": {
-        "limit": "Vượt giới hạn: một đơn tối đa {{max}} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.",
+        "limit": "Vượt giới hạn: một đơn tối đa {{max}} phòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.",
         "noSystemDate": "Khách sạn chưa có ngày hệ thống",
         "partner": "Chọn đối tác",
         "payment": "Bạn chưa chọn hình thức thanh toán",
@@ -449,10 +449,10 @@
       }
     },
     "export": {
-      "title": "Xuất danh sách phòng-đơn",
+      "title": "Xuất danh sách phòng",
       "message": "Xuất {{n}} dòng (không gồm số giấy tờ, điện thoại, email, địa chỉ của khách). Lý do không bắt buộc.",
       "confirm": "Xuất",
-      "button": "Xuất danh sách phòng-đơn",
+      "button": "Xuất danh sách phòng",
       "failed": "Không xuất được"
     },
     "guest": {
@@ -491,10 +491,10 @@
         "lastGuest": "Đây là khách cuối cùng trong phòng. Hãy thêm khách khác trước khi gỡ, hoặc Check-out phòng.",
         "time": {
           "inAfterNow": "Giờ vào không được sau giờ hiện tại",
-          "inAfterPlanned": "Giờ vào không được sau giờ trả dự kiến của phòng-đơn",
+          "inAfterPlanned": "Giờ vào không được sau giờ trả dự kiến của phòng",
           "inBeforeArrival": "Giờ vào không được trước ngày nhận phòng",
           "outAfterNow": "Giờ rời không được sau giờ hiện tại",
-          "outAfterPlanned": "Giờ rời không được sau giờ trả dự kiến của phòng-đơn",
+          "outAfterPlanned": "Giờ rời không được sau giờ trả dự kiến của phòng",
           "outBeforeIn": "Giờ rời không được nhỏ hơn giờ vào"
         },
         "birthday": "Ngày sinh không sau hôm nay và không trước 01/01/1900"
@@ -656,15 +656,15 @@
         "add": "Thêm phòng vào đơn {{ref}}",
         "edit": "Sửa phòng {{room}} — đơn {{ref}}"
       },
-      "loadError": "Không tải được phòng-đơn",
+      "loadError": "Không tải được phòng",
       "strip": "{{type}} · Phòng {{room}}",
       "guestGroup": "Khách",
       "nights": "Số đêm: {{n}}",
       "saveMore": "Lưu và thêm mới",
       "save": "Lưu",
       "added": "Đã thêm phòng",
-      "saved": "Đã cập nhật phòng-đơn",
-      "failed": "Không lưu được phòng-đơn",
+      "saved": "Đã cập nhật phòng",
+      "failed": "Không lưu được phòng",
       "shortenTitle": "Rút ngày trả của phòng này?",
       "shortenMessage": "Ngày trả đổi từ {{from}} về {{to}}; các đêm bị cắt không còn tính giá.",
       "shortenOk": "Rút ngày trả",
@@ -744,7 +744,7 @@
       "consequence": {
         "priceGroup": "Giá các đêm từ ngày hệ thống được tính lại theo bảng giá nhóm mới. Đêm đã ghi tiền phòng, đêm nhập giá tay và đêm đã qua giữ nguyên. Giao dịch đã ghi theo giá cũ không tự động cập nhật.",
         "partner": "Đối tác phải thuộc Nhóm đối tác đã chọn. Nếu nhóm đổi, giá các đêm từ ngày hệ thống được tính lại theo bảng giá nhóm mới (đêm đã ghi tiền phòng, đêm nhập giá tay và đêm đã qua giữ nguyên); chỉ đổi đối tác cùng nhóm thì giá giữ nguyên. Giao dịch đã ghi không tự động cập nhật.",
-        "roomTypeKeep": "Đổi loại phòng của phòng-đơn; giá các đêm giữ nguyên như đã bán.",
+        "roomTypeKeep": "Chỉ đổi loại phòng; giá các đêm giữ nguyên như đã bán.",
         "roomTypeRecalc": "Đổi loại phòng và tính lại giá các đêm từ ngày hệ thống theo loại mới (đêm đã ghi tiền phòng, đêm giá tay giữ nguyên). Thiếu giá thì không đổi được."
       },
       "ok": {
@@ -886,8 +886,8 @@
         "noShow": "Khách không đến phòng {{room}}"
       },
       "consequence": {
-        "cancel": "Phòng-đơn chuyển sang Cancelled, không còn giữ lịch phòng; chỉ hoàn tác được trong cùng ngày hệ thống khi không còn phí huỷ.",
-        "noShow": "Phòng-đơn chuyển sang No-show, không còn giữ lịch phòng; chỉ hoàn tác được trong cùng ngày hệ thống khi không còn phí huỷ."
+        "cancel": "Phòng chuyển sang Cancelled, không còn giữ lịch phòng; chỉ hoàn tác được trong cùng ngày hệ thống khi không còn phí huỷ.",
+        "noShow": "Phòng chuyển sang No-show, không còn giữ lịch phòng; chỉ hoàn tác được trong cùng ngày hệ thống khi không còn phí huỷ."
       },
       "failed": "Không thực hiện được",
       "loadError": "Không tải được dữ liệu huỷ",
@@ -915,7 +915,7 @@
         "noShow": "Đã đánh dấu khách không đến phòng {{room}}"
       },
       "remindTitle": "Phí huỷ đã ghi, phòng chưa huỷ",
-      "remindMessage": "Phí huỷ {{amount}} đã ghi nhưng phòng {{room}} chưa huỷ. Đóng hộp thoại và để phòng-đơn còn Booked?",
+      "remindMessage": "Phí huỷ {{amount}} đã ghi nhưng phòng {{room}} chưa huỷ. Đóng hộp thoại và để phòng vẫn ở trạng thái Booked?",
       "stay": "Ở lại",
       "form": {
         "feeAmount": "Phí huỷ",
@@ -936,7 +936,7 @@
         "cancel": "Bill về 0 → Huỷ"
       },
       "feeTip": "Gợi ý bằng tiền cọc còn lại; ghi NGAY vào Folio, chưa huỷ phòng.",
-      "reasonTipRequired": "Bắt buộc khi phòng-đơn từng hoàn tác Check-in hoặc huỷ đơn tạm giữ của người khác. Không ghi số giấy tờ / điện thoại.",
+      "reasonTipRequired": "Bắt buộc khi phòng từng hoàn tác Check-in hoặc huỷ đơn tạm giữ của người khác. Không ghi số giấy tờ / điện thoại.",
       "notYetArrivalOn": "Chưa đến ngày nhận phòng {{date}} — Khách không đến chỉ đánh dấu được từ ngày nhận."
     },
     "undo": {
@@ -946,9 +946,9 @@
         "UndoCancel": "Hoàn tác Huỷ phòng {{room}}?"
       },
       "consequence": {
-        "UndoCheckIn": "Phòng-đơn trở lại Booked: xoá giờ vào thực, giữ phòng, giá và khách trong phòng. Chỉ hoàn tác được trong ngày hệ thống và trong {{minutes}} phút kể từ lúc Check-in; tiền phòng / dịch vụ đã ghi phải huỷ ở Folio trước.",
-        "UndoCheckOut": "Phòng-đơn trở lại In-house: xoá giờ rời thực, giữ ngày trả và các đêm đã cắt khi rời sớm (muốn ở thêm thì kéo dài bằng Sửa đơn). Buồng phòng được trả về trạng thái trước Check-out nếu chưa ai cập nhật.",
-        "UndoCancel": "Phòng-đơn trở lại Booked với ngày, giá và số khách cũ. Phí huỷ đã ghi phải huỷ ở Folio trước; phòng đã có phòng-đơn khác giữ thì bỏ gán phòng để xếp lại."
+        "UndoCheckIn": "Phòng trở lại Booked: xoá giờ vào thực, giữ phòng, giá và khách trong phòng. Chỉ hoàn tác được trong ngày hệ thống và trong {{minutes}} phút kể từ lúc Check-in; tiền phòng / dịch vụ đã ghi phải huỷ ở Folio trước.",
+        "UndoCheckOut": "Phòng trở lại In-house: xoá giờ rời thực, giữ ngày trả và các đêm đã cắt khi rời sớm (muốn ở thêm thì kéo dài bằng Sửa đơn). Buồng phòng được trả về trạng thái trước Check-out nếu chưa ai cập nhật.",
+        "UndoCancel": "Phòng trở lại Booked với ngày, giá và số khách cũ. Phí huỷ đã ghi phải huỷ ở Folio trước; phòng đã có đơn khác giữ thì bỏ gán phòng để xếp lại."
       },
       "actualOut": "Giờ rời thực",
       "reason": "Lý do hoàn tác",
@@ -981,9 +981,9 @@
     "batch": {
       "title": "{{op}} {{count}} phòng — đơn {{ref}}",
       "toolbar": "Thao tác hàng loạt",
-      "selected": "Đã chọn {{count}} / tối đa {{max}} phòng-đơn",
-      "pick": "Chọn phòng-đơn {{id}}",
-      "pickAll": "Chọn tất cả phòng-đơn đang xem",
+      "selected": "Đã chọn {{count}} / tối đa {{max}} phòng",
+      "pick": "Chọn phòng {{id}}",
+      "pickAll": "Chọn tất cả phòng đang xem",
       "pickGroup": "Chọn cả nhóm {{type}}",
       "limit": "Vượt giới hạn: một lô tối đa {{max}} dòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.",
       "op": {
@@ -997,12 +997,12 @@
         "importGuests": "Nhập danh sách khách"
       },
       "intro": {
-        "0": "Check-in các phòng-đơn đã chọn. Mỗi dòng kiểm như Check-in đơn lẻ; dòng không đạt không chạy.",
-        "1": "Check-out các phòng-đơn đã chọn với MỘT giờ rời chung. Để trống giờ rời = giờ máy chủ lúc chạy.",
-        "2": "Huỷ các phòng-đơn đã chọn. Từ 2 phòng-đơn trở lên phải nhập lý do chung.",
-        "3": "Đánh dấu khách không đến cho các phòng-đơn đã chọn (chỉ dòng đã tới ngày nhận).",
+        "0": "Check-in các phòng đã chọn. Mỗi dòng kiểm như Check-in đơn lẻ; dòng không đạt không chạy.",
+        "1": "Check-out các phòng đã chọn với MỘT giờ rời chung. Để trống giờ rời = giờ máy chủ lúc chạy.",
+        "2": "Huỷ các phòng đã chọn. Từ 2 phòng trở lên phải nhập lý do chung.",
+        "3": "Đánh dấu khách không đến cho các phòng đã chọn (chỉ dòng đã tới ngày nhận).",
         "4": "Nhập các dòng phòng cần thêm (không chọn phòng — xếp phòng sau).",
-        "5": "Đổi ngày trả cho các phòng-đơn đã chọn sang MỘT ngày chung."
+        "5": "Đổi ngày trả cho các phòng đã chọn sang MỘT ngày chung."
       },
       "form": {
         "reason": "Lý do chung",
@@ -1144,12 +1144,12 @@
       "label": "Nhãn",
       "connected": "thông nhau",
       "edit": "Sửa tay",
-      "duplicate": "Phòng {{room}} đã chọn cho phòng-đơn khác trong gợi ý",
-      "missing": "Còn thiếu phòng: phòng-đơn {{ids}}",
+      "duplicate": "Phòng {{room}} đã chọn cho dòng khác trong gợi ý",
+      "missing": "Còn dòng chưa có phòng: {{ids}}",
       "empty": "Không còn phòng trống đúng loại và khoảng ngày",
       "apply": "Gán phòng",
       "confirmTitle": "Gán {{count}} phòng cho đơn {{ref}}?",
-      "confirmMessage": "Mỗi phòng-đơn nhận phòng đã chọn và vẫn ở trạng thái Booked. Phòng chưa được giữ chỗ: dòng nào bị đơn khác giữ trước sẽ báo lỗi, các dòng khác vẫn được gán.",
+      "confirmMessage": "Mỗi dòng nhận phòng đã chọn và vẫn ở trạng thái Booked. Phòng chưa được giữ chỗ: dòng nào bị đơn khác giữ trước sẽ báo lỗi, các dòng khác vẫn được gán.",
       "loadError": "Không tải được gợi ý",
       "group": "Phòng gợi ý",
       "checkAll": "Chọn tất cả",
@@ -1245,7 +1245,7 @@
     "depositPaymentRef": "Mã tham chiếu",
     "tab": {
       "rooms": "Phòng & giá",
-      "roomsAria": "Phòng & giá ({{n}} phòng-đơn)",
+      "roomsAria": "Phòng & giá ({{n}} phòng)",
       "transactions": "Giao dịch",
       "info": "Thông tin đơn",
       "history": "Lịch sử",
@@ -1316,12 +1316,12 @@
       "noGuest": "Chưa có khách"
     },
     "grid": {
-      "toolbar": "Lọc phòng-đơn",
+      "toolbar": "Lọc phòng",
       "findRoom": "Số phòng",
       "searchGuest": "Tìm tên khách",
       "searchGuestHint": "Họ tên khách đang ở…",
-      "loading": "Đang nạp lưới phòng-đơn",
-      "caption": "Lưới giá phòng-đơn theo đêm",
+      "loading": "Đang nạp lưới phòng",
+      "caption": "Lưới giá phòng theo đêm",
       "footer": "Tổng theo đêm",
       "group": "Tháng {{month}}",
       "night": "{{dow}} {{day}}",
@@ -1339,15 +1339,15 @@
       "hourlyTip": "Thuê giờ — giá tính khi Check-out",
       "outOfStay": "Ngoài thời gian ở",
       "manualBadge": "Giá tay",
-      "selectTip": "Chọn phòng-đơn này",
-      "noMatch": "Không có phòng-đơn khớp bộ lọc",
+      "selectTip": "Chọn phòng này",
+      "noMatch": "Không có phòng khớp bộ lọc",
       "clearFilter": "Xoá bộ lọc",
       "emptyHint": "Thêm phòng để bắt đầu xếp phòng và Check-in.",
       "legend": {
         "manual": "Giá tay",
         "posted": "Đã ghi Folio",
         "out": "Ngoài lưu trú",
-        "unit": "Giá / đêm: VND, đã gồm thuế phí. Ô trắng = giá bảng giá chốt lúc tạo đơn; Giá tay = giá nhập tay; Đã ghi Folio = đêm đã ghi tiền phòng; Ngoài lưu trú = phòng-đơn không ở đêm đó.",
+        "unit": "Giá / đêm: VND, đã gồm thuế phí. Ô trắng = giá bảng giá chốt lúc tạo đơn; Giá tay = giá nhập tay; Đã ghi Folio = đêm đã ghi tiền phòng; Ngoài lưu trú = phòng không ở đêm đó.",
         "planned": "Đậm = thực tế · mờ = dự kiến",
         "unitShort": "VND, gồm thuế phí"
       },
@@ -1360,12 +1360,12 @@
       "colType": "Loại phòng",
       "colGuests": "Khách",
       "colService": "Tiền DV",
-      "colServiceTip": "Tiền dịch vụ của phòng-đơn (gồm tiền phòng), kể cả khoản ghi ở sổ quỹ chung; không tính dòng đã huỷ",
+      "colServiceTip": "Tiền dịch vụ của phòng (gồm tiền phòng), kể cả khoản ghi ở sổ quỹ chung; không tính dòng đã huỷ",
       "colPaid": "Tiền thanh toán",
-      "colPaidTip": "Các khoản thu đính phòng-đơn này, dù ghi ở Folio nào; khoản thu không đính phòng không tính cho phòng nào",
+      "colPaidTip": "Các khoản thu đính phòng này, dù ghi ở Folio nào; khoản thu không đính phòng không tính cho phòng nào",
       "colFolio": "Số dư Folio",
       "colDue": "Còn thiếu",
-      "colDueTip": "Tiền DV trừ Tiền thanh toán của phòng-đơn. Dương: còn thiếu, âm: thu thừa",
+      "colDueTip": "Tiền DV trừ Tiền thanh toán của phòng. Dương: còn thiếu, âm: thu thừa",
       "groupTitle": "{{type}} · {{n}} phòng",
       "unassignedShort": "Chưa xếp",
       "todayTip": "Hôm nay",
@@ -1382,8 +1382,8 @@
       "footerPage": "Tổng theo đêm (trang này)"
     },
     "panel": {
-      "aria": "Phòng-đơn đang chọn",
-      "pick": "Chọn một phòng-đơn",
+      "aria": "Phòng đang chọn",
+      "pick": "Chọn một phòng",
       "pickHint": "Bấm một dòng của lưới để xem khách và thao tác phòng.",
       "actions": "Thao tác phòng",
       "more": "Thao tác phòng khác",

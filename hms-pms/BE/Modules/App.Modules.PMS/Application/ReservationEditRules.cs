@@ -48,8 +48,8 @@ public static class ReservationEditRules
     public const string MsgReasonTooLong = "Lý do tối đa 500 ký tự";
     public const string MsgNoteTooLong = "Ghi chú tối đa 1000 ký tự";
     public const string MsgGuestCount = "Số khách từ 0 đến 100";
-    public const string MsgPriceGroupLocked = "Đơn đã có phòng Check-out, không đổi được nhóm đối tác";
-    public const string MsgPartnerLocked = "Đơn đã có phòng Check-out, không đổi được đối tác";
+    public const string MsgPriceGroupLocked = "Đơn đã có phòng Checked out, không đổi được nhóm đối tác";
+    public const string MsgPartnerLocked = "Đơn đã có phòng Checked out, không đổi được đối tác";
     public const string MsgPartnerHasReceivable = "Đơn đã từng ghi công nợ đối tác nên không đổi được đối tác.";
 
     /// <summary>Đổi đối tác làm ĐỔI nhóm đối tác của đơn mà người dùng không có quyền Đổi nhóm đối tác (dev 2026-12-04 — hộp Đổi đối tác gộp, decisions #100).</summary>
@@ -64,7 +64,7 @@ public static class ReservationEditRules
     /// <summary>Danh sách phòng đổi được rỗng CHỈ vì lọc Tồn (R-06-06-34): còn phòng trống thật nhưng loại của các phòng đó đã bị đơn chưa xếp phòng giữ hết chỗ.</summary>
     public const string MsgMoveTypesSoldOut = "Các phòng trống còn lại thuộc loại phòng đã được đơn khác giữ hết chỗ, không đổi sang được";
     /// <summary>Q1 (điều phối chốt 2026-12-01): Cập nhật phòng-đơn chỉ đổi phòng KÈM đổi ngày; không đổi ngày ⇒ dùng Xếp phòng / Đổi phòng.</summary>
-    public const string MsgRoomChangeWithoutDates = "Không đổi ngày thì đổi phòng bằng chức năng Xếp phòng (phòng-đơn đã đặt) hoặc Đổi phòng (phòng-đơn đã Check-in)";
+    public const string MsgRoomChangeWithoutDates = "Không đổi ngày thì đổi phòng bằng chức năng Xếp phòng (phòng Booked) hoặc Đổi phòng (phòng In-house)";
     public const string MsgNotYetArrival = "Chưa đến ngày nhận phòng";
     public const string MsgOnlyCreator = "Chỉ người tạo đơn hoặc quản trị viên được huỷ đơn tạm giữ";
     public const string MsgActualAfterNow = "Giờ rời thực không được sau giờ hiện tại";

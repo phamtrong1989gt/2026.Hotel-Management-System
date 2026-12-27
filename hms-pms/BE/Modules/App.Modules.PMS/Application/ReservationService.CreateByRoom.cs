@@ -65,7 +65,7 @@ public partial class ReservationService : IReservationByRoomCreator
         var hotel = (await CurrentHotelAsync(ct))!;
         if (roomIds.Count > hotel.MaxRoomsPerReservation)
             return Stop<ReservationSaveResultDTO>(ReservationRules.CodeErrLimit,
-                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.");
+                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.");
 
         // ── 2. Phòng cùng khách sạn (GetByIdsAsync của kho theo khách sạn ném 403 với Id khách sạn khác — H1), dựng lệnh K01 rồi kiểm đầu vào TRƯỚC khoá ──
         var draft = await _rooms.GetByIdsAsync(roomIds, ct);
@@ -152,7 +152,7 @@ public partial class ReservationService : IReservationByRoomCreator
         var manual = rooms.Select(x => (x.Code, Line: ToRoomLine(model, x))).Where(x => x.Line.UseManualPrice)
             .Select(x => $"phòng {ChangeLogText.Quote(x.Code)} {ReservationEditRules.Money(x.Line.ManualPrice ?? 0)}").ToList();
         var manualText = manual.Count == 0 ? string.Empty : $"; giá nhập tay mỗi đêm: {string.Join(", ", manual)}";
-        await LogAsync(result.ReservationId, $"Create: tạo từ sơ đồ phòng, gán phòng {string.Join(", ", rooms.Select(x => ChangeLogText.Quote(x.Code)))} cho {rooms.Count} phòng-đơn{manualText}");
+        await LogAsync(result.ReservationId, $"Create: tạo từ sơ đồ phòng, gán phòng {string.Join(", ", rooms.Select(x => ChangeLogText.Quote(x.Code)))} cho {rooms.Count} phòng{manualText}");
         foreach (var line in created)
             await _events.PublishAsync(new ReservationRoomAssignedEvent(hotel.Id, result.ReservationId, line.Id, line.RoomId!.Value, line.CheckInTime, line.CheckOutTime), ct);
         return attempt;

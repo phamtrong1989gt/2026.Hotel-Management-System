@@ -1,5 +1,6 @@
 using System.Globalization;
 using App.Modules.PMS.Domain;
+using PTCore.Common;
 
 namespace App.Modules.PMS.Application;
 
@@ -96,7 +97,7 @@ public static partial class FolioRules
 
     // ── Thông điệp ──
     public const string MsgNotFound = "Dữ liệu không tồn tại";
-    public const string MsgErrBusy = "Hệ thống đang đóng ngày, thử lại sau ít phút";
+    public const string MsgErrBusy = "Hệ thống đang bận, thử lại sau ít phút";
     public const string MsgErrInput = "Lệnh thiếu ngày hệ thống hoặc ngày không hợp lệ, hãy tải lại màn hình rồi làm lại";
     public const string MsgStateFallback = "Trạng thái đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại.";
     public const string MsgNoSystemDate = "Khách sạn chưa có ngày hệ thống, chưa ghi được giao dịch";
@@ -180,33 +181,27 @@ public static partial class FolioRules
     /// <param name="status">Trạng thái phòng-đơn.</param>
     /// <returns>CHECKOUT / CANCEL / NO SHOW.</returns>
     // Nhãn theo SRS R-08-02-8 (CHECKOUT / CANCEL / NO SHOW) là CHỦ Ý: nhãn Display của enum («Khách đã Check-out», «Hủy phòng», «Khách không đến») KHÔNG khớp câu thông điệp của SRS nên không dùng ToDisplayName().
-    public static string RoomStateLabel(EReservationRoomStatus status) => status switch
-    {
-        EReservationRoomStatus.Checkout => "CHECKOUT",
-        EReservationRoomStatus.Cancel => "CANCEL",
-        EReservationRoomStatus.NoShow => "NO SHOW",
-        _ => status.ToString().ToUpperInvariant(),
-    };
+    public static string RoomStateLabel(EReservationRoomStatus status) => status.ToDisplayName();
 
     /// <summary>Tên Folio hiện ở thông điệp: MAIN hoặc mã phòng-đơn (R-08-01-4).</summary>
     /// <param name="folioReservationRoomId">Phòng-đơn của Folio; null = sổ quỹ chung.</param>
     /// <returns>Tên Folio.</returns>
-    public static string FolioName(int? folioReservationRoomId) => folioReservationRoomId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "MAIN";
+    public static string FolioName(int? folioReservationRoomId, PmsRoomLabels? names = null) => (names ?? PmsRoomLabels.Empty).FolioColumn(folioReservationRoomId);
 
     /// <summary>Tên bill trong câu gợi ý: «sổ quỹ chung» (MAIN) hoặc «Folio {tên}, trang {n}» (R-08-03-13, R-08-09-34; dev 2026-12-12).</summary>
     /// <param name="folioReservationRoomId">Phòng-đơn của Folio; null = sổ quỹ chung.</param>
     /// <param name="page">Trang của bill.</param>
     /// <returns>Tên bill.</returns>
-    public static string BillName(int? folioReservationRoomId, int page)
-        => folioReservationRoomId is null ? "sổ quỹ chung" : $"Folio {FolioName(folioReservationRoomId)}, trang {page}";
+    public static string BillName(int? folioReservationRoomId, int page, PmsRoomLabels? names = null)
+        => folioReservationRoomId is null ? PmsText.MainFundInline : $"{(names ?? PmsRoomLabels.Empty).Folio(folioReservationRoomId)}, trang {page}";
 
     /// <summary>Gợi ý NỐI THÊM sau câu «Hoàn tiền vượt số khách đang thừa [X]» khi bill đích không thừa nhưng bill khác của đơn còn TRẦN HOÀN lớn hơn 0 (R-08-03-13, dev 2026-12-12; A-232 «Bổ sung (i)»: số trong ngoặc là trần hoàn của bill đó; chỉ chữ, mã lỗi và điều kiện chặn không đổi).</summary>
     /// <param name="folioReservationRoomId">Phòng-đơn của Folio còn trần hoàn; null = sổ quỹ chung.</param>
     /// <param name="page">Trang của bill đó.</param>
     /// <param name="surplus">Trần hoàn của bill đó (<see cref="FolioMoney.RefundableMax"/>, dương).</param>
     /// <returns>Câu gợi ý (không có dấu chấm cuối).</returns>
-    public static string MsgRefundElsewhere(int? folioReservationRoomId, int page, decimal surplus)
-        => $"Tiền thừa đang ở {BillName(folioReservationRoomId, page)} ({FormatMoney(surplus)}), hãy hoàn ở đó";
+    public static string MsgRefundElsewhere(int? folioReservationRoomId, int page, decimal surplus, PmsRoomLabels? names = null)
+        => $"Tiền thừa đang ở {BillName(folioReservationRoomId, page, names)} ({FormatMoney(surplus)}), hãy hoàn ở đó";
 
     /// <summary>Gợi ý NỐI THÊM sau câu «Trang [n] của Folio [tên] còn [số dư]» của Folio phòng-đơn khi bill còn dương và sổ quỹ chung đang âm (R-08-09-34, dev 2026-12-12; chỉ chữ, mức Chặn và mã không đổi).</summary>
     public const string HintCollectedInMain = "Tiền đã thu đang ở sổ quỹ chung: thu ở Folio của phòng, hoặc dùng «Chia cho các phòng»";
@@ -214,8 +209,8 @@ public static partial class FolioRules
     /// <summary>Thông điệp «Folio đã đóng sổ» của lệnh ghi (R-08-02-8).</summary>
     /// <param name="folioReservationRoomId">Phòng-đơn của Folio; null = sổ quỹ chung.</param>
     /// <returns>Câu thông điệp.</returns>
-    public static string MsgFolioClosed(int? folioReservationRoomId)
-        => $"Ghi thất bại, Folio {FolioName(folioReservationRoomId)} đã đóng sổ; hãy ghi vào Folio của phòng đang ở hoặc vào sổ quỹ chung, hoặc dùng Điều chỉnh sau Check-out";
+    public static string MsgFolioClosed(int? folioReservationRoomId, PmsRoomLabels? names = null)
+        => $"Ghi thất bại, {(names ?? PmsRoomLabels.Empty).Folio(folioReservationRoomId)} đã đóng sổ; hãy ghi vào Folio của phòng đang ở hoặc vào sổ quỹ chung, hoặc dùng Điều chỉnh sau Check-out";
 
     /// <summary>Thông điệp «ERR-DAY» (R-08-02-19).</summary>
     /// <param name="expected">Ngày người dùng thấy lúc mở hộp.</param>
@@ -246,7 +241,7 @@ public static partial class FolioRules
         return bindingCode switch
         {
             "ROOM_DAY" or "ROOM_HOUR" or "EAL_IN" or "EAL_OUT" => "Dịch vụ này chỉ ghi ở màn tính tiền phòng",
-            BindingCancelFee => "Dịch vụ này chỉ ghi ở hộp thoại Huỷ hoặc NoShow",
+            BindingCancelFee => "Dịch vụ này chỉ ghi ở hộp thoại Huỷ hoặc No-show",
             BindingCompensation => "Dịch vụ này chỉ ghi ở hộp thoại ghi đền bù",
             _ => null,
         };

@@ -32,7 +32,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         FolioRules.IsOrderCompleted([EReservationRoomStatus.Checkout, EReservationRoomStatus.Booked], [Bill(1, 1, 0)]).Should().BeFalse("còn phòng giữ chỗ");
         FolioRules.IsOrderCompleted(closed, [Bill(1, 1, 100), Bill(1, 2, -100)]).Should().BeFalse("tổng đơn và tổng Folio bằng 0 nhưng TỪNG bill khác 0");
         FolioRules.IsOrderCompleted(closed, [Bill(null, 1, 50)]).Should().BeFalse("bill của sổ quỹ chung khác 0");
-        FolioRules.IsOrderCompleted([], [Bill(1, 1, 0)]).Should().BeFalse("đơn không có phòng-đơn nào không là «hoàn tất»");
+        FolioRules.IsOrderCompleted([], [Bill(1, 1, 0)]).Should().BeFalse("đơn không có phòng của đơn nào không là «hoàn tất»");
     }
 
     [Fact]
@@ -218,8 +218,8 @@ public sealed class FolioBalanceViewTests : IDisposable
         noFee.Select(x => x.Code).Should().Equal(["THIEU_TIEN_PHONG", "SO_DU_BILL", "SO_DU_BILL"]);
         noFee[0].Message.Should().Be("Chưa POS giao dịch vụ tiền phòng theo ngày/giờ");
         noFee[0].Level.Should().Be(FolioGateLevel.Block);
-        noFee[1].Message.Should().Be($"Trang 1 của Folio {_rig.Room} còn 20.000");
-        noFee[2].Message.Should().Be($"Trang 2 của Folio {_rig.Room} còn -20.000", "số dư có dấu; tổng Folio bằng 0 vẫn vướng vì kiểm theo TỪNG bill");
+        noFee[1].Message.Should().Be($"Trang 1 của Folio phòng chưa xếp còn 20.000");
+        noFee[2].Message.Should().Be($"Trang 2 của Folio phòng chưa xếp còn -20.000", "số dư có dấu; tổng Folio bằng 0 vẫn vướng vì kiểm theo TỪNG bill");
         (noFee[1].FolioReservationRoomId, noFee[1].Page, noFee[1].Balance).Should().Be((_rig.Room, 1, 20_000m));
         feePaid.Select(x => x.Code).Should().Equal(["SO_DU_BILL", "SO_DU_BILL", "LECH_THANH_TOAN_PHONG"], "tiền phòng ghi 500,000 vào bill trang 1 ⇒ hai bill khác 0 (trang 1 còn 520,000; trang 2 −20,000) và phòng chưa được trả (#148)");
         otherRoomFolio.Where(x => x.Code == "SO_DU_BILL").Should().BeEmpty("Folio của phòng khác chưa có giao dịch ⇒ hợp lệ; MAIN chưa bị kiểm vì chưa phải phòng cuối");
@@ -239,7 +239,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         var stillOpen = _rig.SeedRoom(_rig.Reservation, status: 1);   // thêm một phòng Booked ⇒ không còn là phòng cuối
         var notLast = await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, _rig.Room));
 
-        last.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio MAIN còn 7.000", $"Trang 1 của Folio {closedRoom} còn 3.000"], "MAIN đứng trước; tên Folio MAIN");
+        last.Select(x => x.Message).Should().Equal([$"Trang 1 của sổ quỹ chung còn 7.000", $"Trang 1 của Folio phòng chưa xếp còn 3.000"], "sổ quỹ chung đứng trước");
         notLast.Should().BeEmpty("còn phòng Booked ⇒ không kiểm Folio khác");
         stillOpen.Should().BeGreaterThan(0);
     }
@@ -333,8 +333,8 @@ public sealed class FolioBalanceViewTests : IDisposable
         var both = await request.Gate.CheckCancelAsync(new FolioCancelGateRequest(_rig.Reservation, [_rig.Room, second]));
         var none = await request.Gate.CheckCancelAsync(new FolioCancelGateRequest(_rig.Reservation, []));
 
-        onlyFirst.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio {_rig.Room} còn 10.000"], "còn phòng đang ở ⇒ chỉ kiểm bill của phòng được chọn");
-        both.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio {_rig.Room} còn 10.000", $"Trang 1 của Folio {second} còn 5.000", "Trang 1 của Folio MAIN còn 2.000"], "phòng cuối ⇒ cả MAIN");
+        onlyFirst.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio phòng chưa xếp còn 10.000"], "còn phòng đang ở ⇒ chỉ kiểm bill của phòng được chọn");
+        both.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio phòng chưa xếp còn 10.000", $"Trang 1 của Folio phòng chưa xếp còn 5.000", "Trang 1 của sổ quỹ chung còn 2.000"], "phòng cuối ⇒ cả MAIN");
         both.Should().OnlyContain(x => x.Code == "SO_DU_BILL" && x.Level == FolioGateLevel.Block);
         none.Should().ContainSingle().Which.Code.Should().Be("NOT_FOUND");
     }
@@ -362,7 +362,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         dto.Bills.Select(x => (x.Page, x.Balance)).Should().Equal([(1, 20_000m)]);
         dto.MissingNights.Should().Equal([FolioRig.Today]);
         (bookedRoom.Data.Applicable, bookedRoom.Data.Gate, bookedRoom.Data.RoomFeeEnough).Should().Be((true, "GATE-04", true));
-        bookedRoom.Data.Issues.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio {booked} còn 8.000"]);
+        bookedRoom.Data.Issues.Select(x => x.Message).Should().Equal([$"Trang 1 của Folio phòng chưa xếp còn 8.000"]);
         closedRoom.Data.Applicable.Should().BeFalse();
         closedRoom.Data.NotApplicableReason.Should().NotBeNullOrEmpty();
         main.Data.Applicable.Should().BeFalse();

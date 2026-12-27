@@ -28,7 +28,7 @@ public partial class ReservationService
 
             var limit = (await CurrentHotelAsync(ct))?.MaxRoomsPerReservation ?? 100;
             if (context.Rows.Count > limit)
-                return APIResponseWith<ExportFileDto>.WithMessage(false, $"EXPORT_TOO_MANY: {ReservationRules.MsgExportTooMany} (tối đa {limit} dòng)");
+                return APIResponseWith<ExportFileDto>.WithMessage(false, $"{ReservationRules.MsgExportTooMany} (tối đa {limit} dòng)");
 
             var rows = context.Rows.Select(x => new ReservationRoomExportRowDTO
             {
@@ -39,7 +39,7 @@ public partial class ReservationService
             if (file.Status)
             {
                 var reason = string.IsNullOrWhiteSpace(command.Reason) ? string.Empty : $", lý do {ChangeLogText.Quote(command.Reason.Trim(), 500)}";
-                await LogAsync(context.Reservation.Id, $"Export: xuất {rows.Count} dòng phòng-đơn của đơn {context.Reservation.BookingReference}{reason}");
+                await LogAsync(context.Reservation.Id, $"Export: xuất {rows.Count} dòng phòng của đơn {context.Reservation.BookingReference}{reason}");
             }
 
             return file;

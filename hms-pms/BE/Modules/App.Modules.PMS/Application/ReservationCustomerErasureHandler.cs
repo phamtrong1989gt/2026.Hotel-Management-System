@@ -46,7 +46,7 @@ public sealed class ReservationCustomerErasureHandler : IEventHandler<CustomerAn
             reservation.OrdererPhone = null;
             reservation.OrdererEmail = null;
             _reservations.Update(reservation);
-            await _logService.AddLogAsync("Reservation", reservation.Id, $"OrdererFullName, OrdererPhone, OrdererEmail: đã che (ẩn danh hoá khách #{customerId})");
+            await _logService.AddLogAsync("Reservation", reservation.Id, $"Người đặt, Điện thoại người đặt, Email người đặt: đã che (ẩn danh hoá khách #{customerId})");
             changed = true;
         }
         if (changed)
@@ -65,7 +65,7 @@ public sealed class ReservationCustomerErasureHandler : IEventHandler<CustomerAn
         {
             reservation.OrdererCustomerId = keepId;
             _reservations.Update(reservation);
-            await _logService.AddLogAsync("Reservation", reservation.Id, $"OrdererCustomerId: {mergedId} → {keepId} (gộp khách)");
+            await _logService.AddLogAsync("Reservation", reservation.Id, $"Hồ sơ người đặt: {mergedId} → {keepId} (gộp khách)");
             changed = true;
         }
 
@@ -80,7 +80,7 @@ public sealed class ReservationCustomerErasureHandler : IEventHandler<CustomerAn
         {
             guest.CustomerId = keepId;
             _roomCustomers.Update(guest);
-            var text = $"Khách ở phòng #{guest.Id} của phòng-đơn {guest.ReservationRoomId}: CustomerId: {mergedId} → {keepId} (gộp khách)";
+            var text = $"Khách trong phòng {PmsText.RoomMark(guest.ReservationRoomId)}: Khách: #{mergedId} → #{keepId} (gộp khách)";
             if (owners.TryGetValue(guest.ReservationRoomId, out var ownerId) && orders.TryGetValue(ownerId, out var order))
                 await _logService.AddLogAsync("Reservation", order.Id, text);   // nhật ký của module nằm dưới ĐƠN (A-146)
             else

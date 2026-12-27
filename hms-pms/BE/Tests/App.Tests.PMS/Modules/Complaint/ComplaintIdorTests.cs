@@ -74,7 +74,7 @@ public sealed class ComplaintIdorTests : IDisposable
         var folio = _rig.Folio.Request();
         var act = () => folio.Service.PostCompensationInTransactionAsync(new FolioCompensationRequest(_rig.Reservation, _rig.OtherRoom, _rig.ReservationRoom, 1, 1_000m, "Thử", FolioRig.Today));
 
-        await act.Should().ThrowAsync<HotelAccessDeniedException>("tham chiếu phòng-đơn khách sạn khác ⇒ 403 (A-84 mục 2)");
+        await act.Should().ThrowAsync<HotelAccessDeniedException>("tham chiếu phòng của đơn khách sạn khác ⇒ 403 (A-84 mục 2)");
         _rig.CompensationRows().Should().Be(0);
     }
 

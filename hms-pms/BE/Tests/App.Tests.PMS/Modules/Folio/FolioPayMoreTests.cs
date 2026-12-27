@@ -160,7 +160,7 @@ public sealed class FolioPayMoreTests : IDisposable
 
         stale.Status.Should().BeFalse();
         stale.Data.ResultCode.Should().Be("ERR-STATE");
-        stale.Message.Should().Be($"Số dư của bill (Folio {_rig.Room}, trang 2) đã đổi từ 99.000 sang 20.000, hãy mở lại hộp thoại");
+        stale.Message.Should().Be($"Số dư của bill (Folio phòng chưa xếp, trang 2) đã đổi từ 99.000 sang 20.000, hãy mở lại hộp thoại");
         staleAgain.Data.ResultCode.Should().Be("ERR-STATE", "ERR-STATE lưu theo RequestId ⇒ phát lại câu cũ");
         _rig.Transactions().Should().Be(rowsBefore, "một bill lệch ⇒ KHÔNG ghi dòng nào (kể cả bill đúng)");
     }
@@ -297,7 +297,7 @@ public sealed class FolioPayMoreTests : IDisposable
 
         await _rig.AssertRejectedAsync(request, foreignFolio, "HOTEL_MISMATCH", rowsBefore);
         await _rig.AssertRejectedAsync(request, foreignReservation, "HOTEL_MISMATCH", rowsBefore);
-        otherOrderFolio.Status.Should().BeFalse("Folio của đơn khác cùng khách sạn không phải phòng-đơn của đơn này");
+        otherOrderFolio.Status.Should().BeFalse("Folio của đơn khác cùng khách sạn không phải phòng của đơn của đơn này");
         _rig.Transactions().Should().Be(rowsBefore);
     }
 }

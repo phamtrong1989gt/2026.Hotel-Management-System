@@ -247,7 +247,7 @@ public partial class FolioService
                     var cancelled = g.Key.Page == FolioRules.CancelledPage;
                     return new FolioBillDTO
                     {
-                        FolioReservationRoomId = g.Key.FolioReservationRoomId, FolioName = FolioRules.FolioName(g.Key.FolioReservationRoomId), Page = g.Key.Page,
+                        FolioReservationRoomId = g.Key.FolioReservationRoomId, FolioName = FolioRules.FolioName(g.Key.FolioReservationRoomId, ctx.Names), Page = g.Key.Page,
                         RevenueTotal = money.Service, PaymentTotal = money.Paid,
                         Balance = cancelled ? 0 : money.Balance, RefundableMax = cancelled ? 0 : money.RefundableMax, Count = g.Count(),
                         HasInfo = infos.Any(i => i.FolioReservationRoomId == g.Key.FolioReservationRoomId && i.Page == g.Key.Page),
@@ -286,7 +286,8 @@ public partial class FolioService
             var related = await _transactions.GetAllAsync(x => x.ReferentId == id, ct);
             dto.RelatedIds = related.Select(x => x.Id).Concat(tx.ReferentId is { } referent ? [referent] : []).Distinct().Order().ToList();
             dto.ReplacedById = related.FirstOrDefault(x => x.ReferentType == ReferentReplace)?.Id;
-            dto.FolioName = FolioRules.FolioName(tx.FolioReservationRoomId);
+            dto.FolioName = FolioRules.FolioName(tx.FolioReservationRoomId, tx.FolioReservationRoomId is { } folioId
+                ? await PmsRoomLabels.LoadAsync(await _reservationRooms.GetAllAsync(x => x.Id == folioId, ct), _rooms, _roomTypes, ct) : null);
             await FillRemainingAsync(dto, tx, related, items, ct);
             return APIResponseWith<FolioTransactionDetailDTO>.StatusOk(dto);
         }
@@ -308,7 +309,7 @@ public partial class FolioService
             var dto = new FolioPostContextDTO
             {
                 SystemDate = systemDate, MaxPage = maxPage, MaxQuantity = maxQuantity, Rooms = await BuildCardsAsync(ctx, bills, ct),
-                Bills = bills.Select(x => new FolioBillDTO { FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, Balance = BillBalance(bills, x.FolioReservationRoomId, x.Page), RefundableMax = BillMoney(bills, x.FolioReservationRoomId, x.Page).RefundableMax, Count = x.Count }).ToList(),
+                Bills = bills.Select(x => new FolioBillDTO { FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId, ctx.Names), Page = x.Page, Balance = BillBalance(bills, x.FolioReservationRoomId, x.Page), RefundableMax = BillMoney(bills, x.FolioReservationRoomId, x.Page).RefundableMax, Count = x.Count }).ToList(),
             };
 
             var hasOpenRoom = ctx.Rooms.Any(x => FolioRules.IsOpenGroup(x.Status));
@@ -328,13 +329,13 @@ public partial class FolioService
                     var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == ctx.Reservation.HotelId, cancellationToken: ct);
                     dto.CanOpen = hasOpenRoom && dto.CompensationServiceId is not null && hotel?.CompensationRequiresComplaint != true;
                     dto.BlockedReason = hotel?.CompensationRequiresComplaint == true ? "Khách sạn bật CF-29: đền bù chỉ ghi qua khiếu nại"
-                        : dto.CompensationServiceId is null ? "Khách sạn chưa cấu hình dịch vụ đền bù" : hasOpenRoom ? null : "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở";
+                        : dto.CompensationServiceId is null ? "Khách sạn chưa cấu hình dịch vụ đền bù" : hasOpenRoom ? null : "Đơn không còn phòng Booked hoặc In-house";
                     break;
                 case "discount":
                     var today = systemDate is { } d ? DateOnly.FromDateTime(d) : DateOnly.FromDateTime(AppClock.Now);
                     picked = allServices.Where(x => x.IsDiscountTrans && types.TryGetValue(x.ServiceTypeId, out var t) && t.Nature == EServiceTypeNature.Revenue && (x.ValidFrom is null || today >= x.ValidFrom) && (x.ValidTo is null || today <= x.ValidTo)).OrderBy(x => x.Name);
                     dto.CanOpen = hasOpenRoom && picked.Any();
-                    dto.BlockedReason = !picked.Any() ? "Khách sạn chưa cấu hình dịch vụ giảm giá" : hasOpenRoom ? null : "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở";
+                    dto.BlockedReason = !picked.Any() ? "Khách sạn chưa cấu hình dịch vụ giảm giá" : hasOpenRoom ? null : "Đơn không còn phòng Booked hoặc In-house";
                     break;
                 case "payment":
                     var paymentKind = query.PaymentKind ?? 0;
@@ -342,7 +343,7 @@ public partial class FolioService
                     var partner = await _partners.FirstOrDefaultAsync(x => x.Id == ctx.Reservation.PartnerId, cancellationToken: ct);
                     dto.HasNonDefaultPartner = partner is { IsDefault: false };
                     dto.CanOpen = hasOpenRoom && picked.Any() && (paymentKind != KindReceivable || dto.HasNonDefaultPartner);
-                    dto.BlockedReason = !picked.Any() ? FolioRules.MsgNoPaymentService(paymentKind) : paymentKind == KindReceivable && !dto.HasNonDefaultPartner ? FolioRules.MsgPartnerDefault : hasOpenRoom ? null : "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở";
+                    dto.BlockedReason = !picked.Any() ? FolioRules.MsgNoPaymentService(paymentKind) : paymentKind == KindReceivable && !dto.HasNonDefaultPartner ? FolioRules.MsgPartnerDefault : hasOpenRoom ? null : "Đơn không còn phòng Booked hoặc In-house";
                     break;
                 default:
                     picked = allServices.Where(x => !x.IsDiscountTrans && types.TryGetValue(x.ServiceTypeId, out var t) && t.Nature == EServiceTypeNature.Revenue
@@ -357,7 +358,7 @@ public partial class FolioService
                             dto.ElsewhereServices.Add(new FolioElsewhereServiceDTO { Id = service.Id, Name = service.Name, ServiceTypeId = service.ServiceTypeId, ServiceTypeName = type.Name, Route = route, BindingCode = binding });
                     }
                     dto.CanOpen = hasOpenRoom && picked.Any();
-                    dto.BlockedReason = hasOpenRoom ? null : "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở";
+                    dto.BlockedReason = hasOpenRoom ? null : "Đơn không còn phòng Booked hoặc In-house";
                     break;
             }
 

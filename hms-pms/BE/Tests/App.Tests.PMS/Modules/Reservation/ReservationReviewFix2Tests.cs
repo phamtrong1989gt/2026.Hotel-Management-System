@@ -125,10 +125,10 @@ public sealed class ReservationReviewFix2Tests : IDisposable
         }, true);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
-        foreach (var field in new[] { "Status: Checkin → Checkout", "ActualCheckOutTime:", "StatusDateSystem:", "PrevStatusDateSystem:", "StatusChangedAt:", "CheckOutTime:" })
+        foreach (var field in new[] { "Trạng thái: In-house → Checked out", "Giờ rời thực tế:", "Ngày hệ thống của trạng thái:", "Ngày trạng thái trước:", "Giờ đổi trạng thái:", "Giờ trả:" })
             _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut:%' AND Action LIKE '%{field}%'").Should().BeGreaterThan(0, $"có dòng nhật ký {field}");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut:%IsEffective: True → False%'").Should().Be(1, "đêm bị cắt (T+1) một dòng");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut:%: StatusDateSystem:%' AND Action LIKE '%PrevStatusDateSystem%'").Should().Be(0, "mỗi trường MỘT dòng riêng");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut:%Hiệu lực: Có → Không%'").Should().Be(1, "đêm bị cắt (T+1) một dòng");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'CheckOut:%: Ngày hệ thống của trạng thái:%' AND Action LIKE '%Ngày trạng thái trước%'").Should().Be(0, "mỗi trường MỘT dòng riêng");
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class ReservationReviewFix2Tests : IDisposable
         var result = await r.Service.Cancel(new CancelReservationRoomCommand { ReservationRoomId = room, ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "cx-log" }, false);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
-        foreach (var field in new[] { "phòng-đơn%Status: Booked → Cancel", ": StatusDateSystem:", "PrevStatusDateSystem:", "StatusChangedAt:" })
+        foreach (var field in new[] { "phòng %Trạng thái: Booked → Cancelled", ": Ngày hệ thống của trạng thái:", "Ngày trạng thái trước:", "Giờ đổi trạng thái:" })
             _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Cancel:%' AND Action LIKE '%{field}%'").Should().Be(1, $"có đúng một dòng {field}");
     }
 

@@ -41,7 +41,7 @@ public sealed class ReservationBatchTests : IDisposable
         var command = Command(reservation, EReservationBatchOperation.CheckIn, "lo-ci-1", r2, r1);
         var preview = await batch.Preview(command, ReservationBatchPermissions.All);
         preview.Status.Should().BeTrue(preview.Message);
-        preview.Data!.Rows.Select(x => x.ReservationRoomId).Should().Equal([r1, r2], "chạy theo mã phòng-đơn tăng dần");
+        preview.Data!.Rows.Select(x => x.ReservationRoomId).Should().Equal([r1, r2], "chạy theo mã phòng của đơn tăng dần");
         preview.Data.Rows[1].Level.Should().Be(EReservationBatchRowLevel.Block);
         _rig.Count("SELECT COUNT(*) FROM \"BatchOperation\"").Should().Be(0, "xem trước KHÔNG tạo lô (A-137 mục 3)");
 
@@ -139,7 +139,7 @@ public sealed class ReservationBatchTests : IDisposable
         var again = await batch.Run(command, ReservationBatchPermissions.All);
 
         again.Data!.IsDuplicate.Should().BeTrue("cùng RequestId của lô ⇒ chỉ chạy dòng chưa có kết quả");
-        Fees(reservation).Should().Be(1, "RequestId của lệnh phí xác định theo (BatchId, phòng-đơn, FEE) ⇒ Folio phát lại, không ghi lần hai");
+        Fees(reservation).Should().Be(1, "RequestId của lệnh phí xác định theo (BatchId, phòng của đơn, FEE) ⇒ Folio phát lại, không ghi lần hai");
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class ReservationBatchTests : IDisposable
         Rig.Base.Execute("UPDATE \"Hotel\" SET MaxRoomsPerReservation = 100 WHERE Id = 1");
 
         var reason = await batch.Run(Command(reservation, EReservationBatchOperation.Cancel, "lo-r", r1, r2), ReservationBatchPermissions.All);
-        reason.Message.Should().Be(ReservationBatchRules.MsgReasonRequired, "lô Huỷ từ 2 phòng-đơn bắt buộc lý do (R-06-11-13), kể cả gọi thẳng API");
+        reason.Message.Should().Be(ReservationBatchRules.MsgReasonRequired, "lô Huỷ từ 2 phòng bắt buộc lý do (R-06-11-13), kể cả gọi thẳng API");
 
         var noRight = new ReservationBatchPermissions(new HashSet<string> { "CheckIn" });
         var forbidden = await batch.Run(Command(reservation, EReservationBatchOperation.NoShow, "lo-q", r1), noRight);
@@ -283,7 +283,7 @@ public sealed class ReservationBatchTests : IDisposable
         command.NewCheckOutDate = ReservationRig.Today.AddDays(2);
 
         var preview = await batch.Preview(command, ReservationBatchPermissions.All);
-        preview.Data!.ReasonRequired.Should().BeTrue("rút ngày trả phòng-đơn Checkin gộp MỘT lý do chung (R-06-11-11)");
+        preview.Data!.ReasonRequired.Should().BeTrue("rút ngày trả phòng của đơn Checkin gộp MỘT lý do chung (R-06-11-11)");
         (await batch.Run(command, ReservationBatchPermissions.All)).Data!.ResultCode.Should().Be(ReservationBatchRules.CodeReasonRequired);
         var noShorten = new ReservationBatchPermissions(new HashSet<string> { "EditRoom" });
         (await batch.Preview(command, noShorten)).Data!.Rows.Single(x => x.ReservationRoomId == staying).Code.Should().Be(ReservationBatchRules.CodeShortenForbidden);

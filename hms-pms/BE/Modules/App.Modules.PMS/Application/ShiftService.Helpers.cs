@@ -76,12 +76,16 @@ public partial class ShiftService
             shift.HotelId, shift.Id, shift.UserId, shift.ClosedByUserId ?? shift.UserId, shift.ApprovedByUserId, (byte)(shift.CloseKind ?? EShiftCloseKind.Normal),
             shift.ExpectedCash ?? 0, shift.CountedCash ?? 0, shift.Difference ?? 0, shift.DifferenceReason, shift.FirstCountedCash, shift.RecountCount), ct);
 
+    /// <summary>Trạng thái ca đúng chữ trên màn Ca làm việc.</summary>
+    private static string ShiftStatusText(EShiftStatus status)
+        => status switch { EShiftStatus.Open => "Đang mở", EShiftStatus.Closed => "Đã đóng", _ => "Chờ duyệt đóng" };
+
     private static List<string> ClosedFieldLines(Shift shift, EShiftStatus before) =>
     [
-        $"Status: {(byte)before} → {(byte)shift.Status}",
-        $"ExpectedCash: → {ShiftRules.FormatMoney(shift.ExpectedCash ?? 0)}",
-        $"CountedCash: → {ShiftRules.FormatMoney(shift.CountedCash ?? 0)}",
-        $"Difference: → {ShiftRules.FormatMoney(shift.Difference ?? 0)}",
+        $"Trạng thái: {ShiftStatusText(before)} → {ShiftStatusText(shift.Status)}",
+        $"Tiền phải có trong két: → {ShiftRules.FormatMoney(shift.ExpectedCash ?? 0)}",
+        $"Tiền đếm: → {ShiftRules.FormatMoney(shift.CountedCash ?? 0)}",
+        $"Chênh lệch: → {ShiftRules.FormatMoney(shift.Difference ?? 0)}",
     ];
 
     private static ShiftSaveResultDTO ClosedResult(Shift shift) => new()

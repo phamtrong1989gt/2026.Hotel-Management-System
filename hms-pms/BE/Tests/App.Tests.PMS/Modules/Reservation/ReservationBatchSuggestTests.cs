@@ -25,7 +25,7 @@ public sealed class ReservationBatchSuggestTests : IDisposable
 
         picks[1].Should().Be((502, true), "cặp (1,2): a đầu tiên của C(1) có phòng thông nhau thuộc C(2)");
         picks[2].Should().Be((503, true));
-        picks[3].Should().Be((501, false), "phòng-đơn lẻ cuối nhận phòng đầu tiên chưa dùng");
+        picks[3].Should().Be((501, false), "phòng của đơn lẻ cuối nhận phòng đầu tiên chưa dùng");
         ReservationBatchService.Suggest([1, 2, 3], free, connected).Should().BeEquivalentTo(picks, "cùng đầu vào cho cùng kết quả");
     }
 
@@ -87,7 +87,7 @@ public sealed class ReservationBatchSuggestTests : IDisposable
         }, ReservationBatchPermissions.All);
 
         duplicate.Status.Should().BeFalse();
-        duplicate.Message.Should().Contain("đã chọn cho phòng-đơn khác");
+        duplicate.Message.Should().Contain("đã chọn cho phòng khác");
         _rig.Count("SELECT COUNT(*) FROM \"BatchOperation\"").Should().Be(0);
     }
 

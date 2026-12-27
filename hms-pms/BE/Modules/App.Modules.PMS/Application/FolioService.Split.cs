@@ -98,7 +98,7 @@ public partial class FolioService
                 continue;
             var room = folio is { } rid ? ctx.Rooms.FirstOrDefault(x => x.Id == rid) : null;
             return StopBlocked(FolioRules.CodeFolioClosed,
-                room is null ? "Cập nhật thất bại, đơn đã ở trạng thái cuối" : $"Cập nhật thất bại, trạng thái phòng {FolioRules.RoomStateLabel(room.Status)} không thể cập nhật", [id]);
+                room is null ? "Cập nhật thất bại, đơn đã Checked out, Cancelled hoặc No-show" : $"Cập nhật thất bại, trạng thái phòng {FolioRules.RoomStateLabel(room.Status)} không thể cập nhật", [id]);
         }
 
         // Hoá đơn còn hiệu lực ở bill nguồn hoặc bill đích ⇒ Chặn (cùng cổng với lệnh Chuyển).
@@ -129,7 +129,7 @@ public partial class FolioService
         var cashBefore = effective.Select(CashRow).Append(new FolioCashRow(id, source.Folio, source.Page, root.Nature, root.PaymentKind, root.Total));
         var cashAfter = effective.Select(CashRow).Concat(pieces.Select(x => new FolioCashRow(0, x.Folio, x.Page, root.Nature, root.PaymentKind, -x.Amount)));
         if (FolioRules.FindCashNegative(cashBefore, cashAfter, pieces.Select(x => (x.Folio, x.Page)).Append(source)) is { } cash)
-            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSplitCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet), [id]);
+            return StopBlocked(FolioRules.CodeSignRule, FolioRules.MsgSplitCashNegative(cash.FolioReservationRoomId, cash.Page, cash.CashNet, ctx.Names), [id]);
 
         // ── Ghi: sổ chỉ ghi thêm ──
         var before = bills.Sum(x => x.Total);
@@ -154,12 +154,12 @@ public partial class FolioService
 
         var lines = new List<string>
         {
-            $"Page: {old.Page} → {root.Page}",
-            $"ReferentId: {ChangeLogTextNumber(old.ReferentId)} → {ChangeLogTextNumber(root.ReferentId)}",
-            $"ReferentType: {ChangeLogTextNumber(old.ReferentType)} → {ChangeLogTextNumber(root.ReferentType)}",
+            $"Trang: {old.Page} → {root.Page} {PmsText.PlaceMark("page", old.Page)}",
+            $"Giao dịch gốc: {ChangeLogTextNumber(old.ReferentId)} → {ChangeLogTextNumber(root.ReferentId)}",
+            $"Loại liên kết: {PmsText.ReferentType(old.ReferentType)} → {PmsText.ReferentType(root.ReferentType)}",
         };
-        lines.AddRange(created.Select(x => $"Chia thành giao dịch {x.Id} (Folio {FolioRules.FolioName(x.FolioReservationRoomId)}, trang {x.Page}): {FolioRules.FormatMoney(-x.Total)}"
-            + (x.UseReservationRoomId is { } use ? $", tính cho phòng-đơn {use}" : string.Empty)));
+        lines.AddRange(created.Select(x => $"Chia thành giao dịch {x.Id} ({ctx.Names.Folio(x.FolioReservationRoomId)}, trang {x.Page}): {FolioRules.FormatMoney(-x.Total)}"
+            + (x.UseReservationRoomId is { } use ? $", tính cho {ctx.Names.Room(use)}" : string.Empty)));
         await LogAsync("Transaction", root.Id, "SplitPayment", lines);
 
         var after = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);

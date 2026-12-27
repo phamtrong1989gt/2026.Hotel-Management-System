@@ -114,8 +114,8 @@ public static class CustomerErasureRules
     /// <summary>Thông điệp vướng KIEM_TRA_LOI [AI-PROPOSED câu].</summary>
     public const string MsgCheckFailed = "Kiểm tra của module bị lỗi";
 
-    /// <summary>Dòng nhật ký «IsAnonymized: false → true» (R-03-05-18, R-03-07-22b).</summary>
-    public const string AnonymizedFlagLine = "IsAnonymized: false → true";
+    /// <summary>Dòng nhật ký «Đã ẩn danh: không → có» (R-03-05-18, R-03-07-22b).</summary>
+    public const string AnonymizedFlagLine = "Đã ẩn danh: không → có";
 
     /// <summary>
     /// Hàm làm gì: chuẩn hoá lý do (cắt khoảng trắng hai đầu). Tham số: <paramref name="reason"/> — chữ nhập. Trả về: lý do đã cắt (rỗng khi trống). Tác dụng phụ: không.
@@ -189,14 +189,14 @@ public static class CustomerErasureRules
     /// <summary>Hàm làm gì: dòng «MergedIntoId: (trống) → K» (R-03-07-22a).</summary>
     /// <param name="keepId">Hồ sơ giữ.</param>
     /// <returns>Dòng nhật ký.</returns>
-    public static string MergedIntoLine(int keepId) => $"MergedIntoId: (trống) → {keepId}";
+    public static string MergedIntoLine(int keepId) => $"Gộp vào khách: (trống) → {keepId}";
 
     /// <summary>Hàm làm gì: dòng nhật ký «dòng đồng ý của hồ sơ bị gộp đã xoá» — giá trị đã xoá → trống (R-03-07-22c).</summary>
     /// <param name="channel">Kênh.</param>
     /// <param name="oldAllowed">Giá trị đã xoá.</param>
     /// <returns>Dòng nhật ký.</returns>
     public static string ConsentDeletedLine(ENotificationChannel channel, bool oldAllowed)
-        => $"IsAllowed ({channel.ToDisplayName()}): {ChangeLogText.FlagText(oldAllowed, "true", "false")} → {ChangeLogText.Empty}";
+        => $"Đồng ý nhận thông báo ({channel.ToDisplayName()}): {ChangeLogText.FlagText(oldAllowed, "có", "không")} → {ChangeLogText.Empty}";
 
     /// <summary>Hàm làm gì: dòng nhật ký lô (đối tượng BatchOperation) — số dòng theo kết quả + lý do (R-03-05-35).</summary>
     /// <param name="processed">Đã xử lý.</param>

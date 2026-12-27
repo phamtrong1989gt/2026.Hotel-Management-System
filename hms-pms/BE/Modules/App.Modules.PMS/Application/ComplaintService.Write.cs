@@ -82,10 +82,10 @@ public partial class ComplaintService
         await _complaints.SaveChangesAsync(ct);
         await WriteLogAsync(complaint.Id, $"CreateComplaint: ghi khiếu nại {complaint.Id} cho đơn {reservation.BookingReference}",
         [
-            $"ReservationId: → {reservation.Id}",
-            $"ComplaintCategoryId: → {categoryId}",
-            $"Severity: → {(byte)complaint.Severity}",
-            $"ReservationRoomId: → {ComplaintRules.LogValue(complaint.ReservationRoomId)}",
+            $"Đơn: → {reservation.BookingReference}",
+            $"Loại khiếu nại: → {(await _categories.FirstOrDefaultAsync(x => x.Id == categoryId, cancellationToken: ct))?.Name}",
+            $"Mức độ: → {complaint.Severity.ToDisplayName()}",
+            $"Phòng: → {await LogRoomAsync(complaint.ReservationRoomId, ct)}",
         ]);
 
         var result = new ComplaintSaveResultDTO
@@ -134,20 +134,23 @@ public partial class ComplaintService
 
         var lines = new List<string>();
         if (categoryId != complaint.ComplaintCategoryId)
-            lines.Add($"ComplaintCategoryId: {complaint.ComplaintCategoryId} → {categoryId}");
+        {
+            var categoryNames = (await _categories.GetAllAsync(x => x.Id == categoryId || x.Id == complaint.ComplaintCategoryId, ct)).ToDictionary(x => x.Id, x => x.Name);
+            lines.Add($"Loại khiếu nại: {categoryNames.GetValueOrDefault(complaint.ComplaintCategoryId)} → {categoryNames.GetValueOrDefault(categoryId)}");
+        }
         var severity = model.Severity!.Value;
         if (severity != complaint.Severity)
-            lines.Add($"Severity: {(byte)complaint.Severity} → {(byte)severity}");
+            lines.Add($"Mức độ: {complaint.Severity.ToDisplayName()} → {severity.ToDisplayName()}");
         if (reservationChanged)
-            lines.Add($"ReservationId: {complaint.ReservationId} → {reservation.Id}");
+            lines.Add($"Đơn: {(await _reservations.FirstOrDefaultAsync(x => x.Id == complaint.ReservationId, cancellationToken: ct))?.BookingReference} → {reservation.BookingReference}");
         if (reservationRoomId != complaint.ReservationRoomId)
         {
-            lines.Add($"ReservationRoomId: {ComplaintRules.LogValue(complaint.ReservationRoomId)} → {ComplaintRules.LogValue(reservationRoomId)}");
+            lines.Add($"Phòng: {await LogRoomAsync(complaint.ReservationRoomId, ct)} → {await LogRoomAsync(reservationRoomId, ct)}");
             complaint.RoomId = reservationRoomId is { } chosen ? rooms.First(x => x.Id == chosen).RoomId : null;   // R-13-01-13: CHỈ điền lại khi phòng-đơn đổi
         }
         var description = ComplaintRules.Clean(model.Description)!;
         if (!string.Equals(description, complaint.Description, StringComparison.Ordinal))
-            lines.Add("Description: đã đổi");   // R-13-01-27: KHÔNG chép giá trị cũ / mới
+            lines.Add("Mô tả: đã đổi");   // R-13-01-27: KHÔNG chép giá trị cũ / mới
 
         complaint.ComplaintCategoryId = categoryId;
         complaint.Severity = severity;
@@ -181,7 +184,9 @@ public partial class ComplaintService
         var before = complaint.AssignedUserId;
         complaint.AssignedUserId = assignee;
         Touch(complaint);
-        await WriteLogAsync(complaint.Id, $"AssignedUserId: {ComplaintRules.LogValue(before)} → {ComplaintRules.LogValue(assignee)}", []);
+        var assigneeNames = await UserNamesAsync(new[] { before ?? 0, assignee ?? 0 }, ct);
+        string PersonOf(int? id) => id is { } value ? assigneeNames.GetValueOrDefault(value) ?? "trống" : "trống";
+        await WriteLogAsync(complaint.Id, $"Người phụ trách: {PersonOf(before)} → {PersonOf(assignee)}", []);
         return await SaveOkAsync(requestId, complaint, ct);
     }
 
@@ -200,7 +205,7 @@ public partial class ComplaintService
 
         complaint.Status = EComplaintStatus.InProgress;
         Touch(complaint);
-        await WriteLogAsync(complaint.Id, $"StartComplaint: bắt đầu xử lý khiếu nại {complaint.Id}", [$"Status: {(byte)EComplaintStatus.Open} → {(byte)EComplaintStatus.InProgress}"]);
+        await WriteLogAsync(complaint.Id, $"StartComplaint: bắt đầu xử lý khiếu nại {complaint.Id}", [$"Trạng thái: {EComplaintStatus.Open.ToDisplayName()} → {EComplaintStatus.InProgress.ToDisplayName()}"]);
         return await SaveOkAsync(requestId, complaint, ct);
     }
 
@@ -226,11 +231,11 @@ public partial class ComplaintService
         complaint.Status = EComplaintStatus.Resolved;
         complaint.ResolvedNote = masked ? ComplaintRules.Anonymized : ComplaintRules.Clean(model.ResolvedNote)!;
         complaint.ResolvedDate = AppClock.Now;
-        var lines = new List<string> { $"Status: {(byte)before} → {(byte)EComplaintStatus.Resolved}", "ResolvedNote: đã đổi" };
+        var lines = new List<string> { $"Trạng thái: {before.ToDisplayName()} → {EComplaintStatus.Resolved.ToDisplayName()}", "Cách xử lý: đã đổi" };
         if (masked && complaint.Description != ComplaintRules.Anonymized)
         {
             complaint.Description = ComplaintRules.Anonymized;
-            lines.Add("Description: đã đổi");
+            lines.Add("Mô tả: đã đổi");
         }
         Touch(complaint);
         await WriteLogAsync(complaint.Id, $"ResolveComplaint: đóng khiếu nại {complaint.Id}", lines);
@@ -256,10 +261,10 @@ public partial class ComplaintService
         Touch(complaint);
         await WriteLogAsync(complaint.Id, $"ReopenComplaint: mở lại khiếu nại {complaint.Id}",
         [
-            $"Status: {(byte)EComplaintStatus.Resolved} → {(byte)EComplaintStatus.Open}",
+            $"Trạng thái: {EComplaintStatus.Resolved.ToDisplayName()} → {EComplaintStatus.Open.ToDisplayName()}",
             $"Lý do mở lại: {ChangeLogText.Quote(ComplaintRules.Clean(model.Reason))}",
-            "ResolvedNote: đã xoá",
-            "ResolvedDate: đã xoá",
+            "Cách xử lý: đã xoá",
+            "Ngày xử lý xong: đã xoá",
         ]);
         return await SaveOkAsync(requestId, complaint, ct);
     }

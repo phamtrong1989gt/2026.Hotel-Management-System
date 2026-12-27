@@ -36,8 +36,8 @@ public sealed class NotificationRuleBatchTests : IDisposable
         done.Status.Should().BeTrue(done.Message);
         done.Data!.SuccessIds.Should().BeEquivalentTo([warned, plain]);
         _rig.ActiveCount().Should().Be(2);
-        _rig.LogLines(warned).Should().Equal("IsActive: Ngừng hoạt động → Hoạt động");
-        _rig.LogLines(plain).Should().Equal("IsActive: Ngừng hoạt động → Hoạt động");
+        _rig.LogLines(warned).Should().Equal("Trạng thái: Ngừng hoạt động → Hoạt động");
+        _rig.LogLines(plain).Should().Equal("Trạng thái: Ngừng hoạt động → Hoạt động");
     }
 
     /// <summary>Lô không cờ mà KHÔNG có cảnh báo: bật thẳng; dòng mẫu đã ngừng bị loại TỪNG DÒNG, dòng khác vẫn bật; dòng đăng ký bị loại; dòng đã bật tính thành công, không ghi lại.</summary>
@@ -90,7 +90,7 @@ public sealed class NotificationRuleBatchTests : IDisposable
         var perRow = await _rig.Request().Service.BatchActivateAsync(new NotificationRuleBatchActivateRequest { SelectedIds = [first, broken], ConfirmWarnings = true });
         perRow.Data!.Outcome.Should().Be(BatchOutcome.PartialSuccess);
         perRow.Data.SuccessIds.Should().Equal(first);
-        _rig.LogLines(first).Should().Equal("IsActive: Ngừng hoạt động → Hoạt động");
+        _rig.LogLines(first).Should().Equal("Trạng thái: Ngừng hoạt động → Hoạt động");
         _rig.LogLines(broken).Should().BeEmpty();
     }
 
@@ -130,7 +130,7 @@ public sealed class NotificationRuleBatchTests : IDisposable
         result.Data.Failed.Select(f => (f.Id, f.Code)).Should().Equal((registered, "REGISTERED_READONLY"));
         _rig.Row(on).Should().EndWith($"|0|{Rig.ActorId}");
         _rig.Row(registered).Should().EndWith("|1|");
-        _rig.LogLines(on).Should().Equal("IsActive: Hoạt động → Ngừng hoạt động");
+        _rig.LogLines(on).Should().Equal("Trạng thái: Hoạt động → Ngừng hoạt động");
         _rig.LogLines(off).Should().BeEmpty();
     }
 

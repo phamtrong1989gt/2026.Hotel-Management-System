@@ -36,7 +36,7 @@ public sealed class RoomTypeNonLodgingTests : IDisposable
 
         blocked.Status.Should().BeFalse();
         blocked.Field.Should().Be("IsNonLodging");
-        blocked.Message.Should().Be("Không đổi được ô Không lưu trú: loại phòng đang có 1 phòng-đơn đã đặt hoặc đang ở");
+        blocked.Message.Should().Be("Không đổi được ô Không lưu trú: loại phòng đang có 1 phòng đã đặt hoặc đang ở");
         _rig.Rows($"SELECT IsNonLodging FROM \"RoomType\" WHERE Id = {type}").Should().Equal("0");
     }
 

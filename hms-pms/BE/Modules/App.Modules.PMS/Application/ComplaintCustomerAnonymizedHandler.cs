@@ -70,12 +70,12 @@ public sealed class ComplaintCustomerAnonymizedHandler : IEventHandler<CustomerA
             if (complaint.Description != ComplaintRules.Anonymized)
             {
                 complaint.Description = ComplaintRules.Anonymized;
-                lines.Add("Description: đã đổi");
+                lines.Add("Mô tả: đã đổi");
             }
             if (closed && complaint.ResolvedNote != ComplaintRules.Anonymized)
             {
                 complaint.ResolvedNote = ComplaintRules.Anonymized;
-                lines.Add("ResolvedNote: đã đổi");
+                lines.Add("Cách xử lý: đã đổi");
             }
             if (lines.Count == 0)
                 continue;   // R-13-01-35: đã che ⇒ không đổi gì, kể cả UpdatedDate

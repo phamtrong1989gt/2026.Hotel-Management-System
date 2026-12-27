@@ -41,7 +41,7 @@ public sealed class FolioMoveTests : IDisposable
         after.Count.Should().Be(2, "không sinh giao dịch mới");
         response.Data.BillBalance.Should().Be(60_000m, "bill đích (Folio phòng, trang 2) nhận đúng tổng Total đã chuyển");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'MoveTransaction'").Should().Be(1, "MỘT dòng thao tác mỗi lệnh");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Page: 1 → 2'").Should().Be(2, "một dòng mỗi giao dịch mỗi trường đổi");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Trang: 1 → 2 [page=1]'").Should().Be(2, "một dòng mỗi giao dịch mỗi trường đổi");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'FolioReservationRoomId%'").Should().Be(0, "chuyển trang không đổi Folio");
         var bills = await request.Service.SearchBills(new FolioBillSearchCommand { ReservationId = _rig.Reservation });
         bills.Data.Select(x => (x.Page, x.Balance)).Should().Equal([(2, 60_000m)], "bill trang 1 hết giao dịch; tổng đơn vẫn 60,000");
@@ -90,7 +90,7 @@ public sealed class FolioMoveTests : IDisposable
 
         (await request.Service.MoveTransaction(_rig.Move("c", "folio", 1, other, service))).Status.Should().BeTrue();
         (await RowAsync(request, service)).UseReservationRoomId.Should().Be(_rig.Room, "dịch vụ giữ phòng đã dùng, chỉ đổi Folio chịu ghi");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'UseReservationRoomId%'").Should().Be(2, "ghi nhật ký hai lần đổi phòng của phiếu thu");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Phòng phát sinh%'").Should().Be(2, "ghi nhật ký hai lần đổi phòng của phiếu thu");
     }
 
     [Theory]
@@ -143,7 +143,7 @@ public sealed class FolioMoveTests : IDisposable
         var fromClosed = await request.Service.MoveTransaction(_rig.Move("b", "page", 2, null, onClosed));
 
         await _rig.AssertRejectedAsync(request, toClosed, "FOLIO_CLOSED", rowsBefore);
-        toClosed.Message.Should().Contain("trạng thái phòng CHECKOUT không thể cập nhật");
+        toClosed.Message.Should().Contain("trạng thái phòng Checked out không thể cập nhật");
         fromClosed.Data.ResultCode.Should().Be("FOLIO_CLOSED", "Folio NGUỒN đã đóng sổ cũng bị chặn");
         (await RowAsync(request, id)).FolioReservationRoomId.Should().Be(_rig.Room);
         (await RowAsync(request, onClosed)).Page.Should().Be(1);
@@ -236,7 +236,7 @@ public sealed class FolioMoveTests : IDisposable
         var intoPositive = await request.Service.MoveTransaction(_rig.Move("b", "page", 2, null, refundId)); // đưa hoàn tiền vào bill dương
 
         outOfBill.Data.ResultCode.Should().Be("SIGN_RULE");
-        outOfBill.Message.Should().Be($"Chuyển làm bill (Folio {_rig.Room}, trang 1) vi phạm điều kiện hoàn tiền hoặc đền bù của giao dịch {refundId}");
+        outOfBill.Message.Should().Be($"Chuyển làm bill (Folio phòng chưa xếp, trang 1) vi phạm điều kiện hoàn tiền hoặc đền bù của giao dịch {refundId}");
         await _rig.AssertRejectedAsync(request, intoPositive, "SIGN_RULE", rowsBefore + 1);
         (await request.RowsAsync()).Where(x => x.Id != rowsBefore + 1).Select(x => x.Page).Should().OnlyContain(x => x == 1, "không giao dịch nào bị chuyển");
     }

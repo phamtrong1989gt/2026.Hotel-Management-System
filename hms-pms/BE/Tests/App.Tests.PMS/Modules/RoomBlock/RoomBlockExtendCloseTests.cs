@@ -99,12 +99,12 @@ public sealed class RoomBlockExtendCloseTests : IDisposable
     {
         var room = _rig.SeedRoom(1, "A", "101");
         var oldId = _rig.SeedBlock(1, room, 0, new DateTime(2026, 11, 20), new DateTime(2026, 11, 25));
-        var gate = ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng đang Checkin");
+        var gate = ScriptedBlockGate.Always(ERoomGateVerdict.Blocked, "Phòng đang In-house");
 
         var request = _rig.Request(RoomBlockRig.Dept1, gate);
         var response = await request.Service.ExtendRoomBlock(Extend(oldId, new DateTime(2026, 11, 30), "REQ-G"));
 
-        (response.Status, response.Message).Should().Be((false, "Phòng đang Checkin"));
+        (response.Status, response.Message).Should().Be((false, "Phòng đang In-house"));
         _rig.Base.Rows($"SELECT Id, ActualEndDate FROM \"RoomBlock\" WHERE RoomId = {room}").Should().Equal([$"{oldId}|"], "chặn ⇒ không đóng khoá cũ, không ghi khoá mới");
         _rig.RequestCount().Should().Be(0, "chặn là từ chối thường — KHÔNG lưu RequestId");
         request.Events.Events.Should().BeEmpty();

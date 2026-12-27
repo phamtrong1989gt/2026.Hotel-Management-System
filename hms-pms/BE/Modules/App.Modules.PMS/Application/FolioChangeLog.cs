@@ -20,9 +20,9 @@ public static class FolioChangeLog
     public static List<string> SettingChanged(FolioSetting before, FolioSetting after)
     {
         var lines = new List<string>();
-        Add(lines, "MaxPage", before.MaxPage.ToString(CultureInfo.InvariantCulture), after.MaxPage.ToString(CultureInfo.InvariantCulture));
-        Add(lines, "MaxQuantity", FolioRules.Num(before.MaxQuantity), FolioRules.Num(after.MaxQuantity));
-        Add(lines, "AllowManualHourPrice", ChangeLogText.FlagText(before.AllowManualHourPrice, "Bật", "Tắt"), ChangeLogText.FlagText(after.AllowManualHourPrice, "Bật", "Tắt"));
+        Add(lines, "Số trang Folio tối đa", before.MaxPage.ToString(CultureInfo.InvariantCulture), after.MaxPage.ToString(CultureInfo.InvariantCulture));
+        Add(lines, "Số lượng tối đa", FolioRules.Num(before.MaxQuantity), FolioRules.Num(after.MaxQuantity));
+        Add(lines, "Cho nhập tay giá giờ", ChangeLogText.FlagText(before.AllowManualHourPrice, "Bật", "Tắt"), ChangeLogText.FlagText(after.AllowManualHourPrice, "Bật", "Tắt"));
         return lines;
     }
 
@@ -33,12 +33,12 @@ public static class FolioChangeLog
     public static List<string> PageInfoChanged(FolioPageInfo before, FolioPageInfo after)
     {
         var lines = new List<string>();
-        Mark(lines, "ReceiverName", before.ReceiverName, after.ReceiverName);
-        Mark(lines, "ReceiverAddress", before.ReceiverAddress, after.ReceiverAddress);
-        Mark(lines, "ReceiverTaxCode", before.ReceiverTaxCode, after.ReceiverTaxCode);
-        Mark(lines, "ReceiverPhone", before.ReceiverPhone, after.ReceiverPhone);
-        Mark(lines, "ReceiverEmail", before.ReceiverEmail, after.ReceiverEmail);
-        Mark(lines, "Note", before.Note, after.Note);
+        Mark(lines, "Tên người nhận", before.ReceiverName, after.ReceiverName);
+        Mark(lines, "Địa chỉ", before.ReceiverAddress, after.ReceiverAddress);
+        Mark(lines, "Mã số thuế", before.ReceiverTaxCode, after.ReceiverTaxCode);
+        Mark(lines, "Điện thoại", before.ReceiverPhone, after.ReceiverPhone);
+        Mark(lines, "Email", before.ReceiverEmail, after.ReceiverEmail);
+        Mark(lines, "Ghi chú", before.Note, after.Note);
         return lines;
     }
 

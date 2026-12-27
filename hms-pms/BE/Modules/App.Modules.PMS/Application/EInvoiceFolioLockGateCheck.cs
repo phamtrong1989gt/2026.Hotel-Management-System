@@ -18,14 +18,21 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
 
     private static readonly EInvoiceStatus[] NotBlocking = [EInvoiceStatus.Draft, EInvoiceStatus.Cancelled, EInvoiceStatus.Replaced];
 
+    private readonly IReservationRoomRepository? _reservationRooms;
+    private readonly IRoomRepository? _rooms;
+    private readonly IRoomTypeRepository? _roomTypes;
     private readonly IEInvoiceReservationRepository _invoiceBills;
     private readonly IEInvoiceRepository _invoices;
 
     /// <summary>Hàm làm gì: dựng bên kiểm. Tham số: bảng bill trong hoá đơn; hoá đơn (cả hai có phạm vi khách sạn). Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="invoiceBills">Dòng <c>EInvoiceReservation</c>.</param>
     /// <param name="invoices">Hoá đơn (đọc trạng thái + số).</param>
-    public EInvoiceFolioLockGateCheck(IEInvoiceReservationRepository invoiceBills, IEInvoiceRepository invoices)
+    public EInvoiceFolioLockGateCheck(IEInvoiceReservationRepository invoiceBills, IEInvoiceRepository invoices,
+        IReservationRoomRepository? reservationRooms = null, IRoomRepository? rooms = null, IRoomTypeRepository? roomTypes = null)
     {
+        _reservationRooms = reservationRooms;
+        _rooms = rooms;
+        _roomTypes = roomTypes;
         _invoiceBills = invoiceBills;
         _invoices = invoices;
     }
@@ -42,6 +49,7 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
         if (live.Count == 0)
             return [];
 
+        var names = await NamesAsync(bills, ct);
         var issues = new List<FolioInvoiceLockIssue>();
         if (operation == FolioInvoiceLockOperation.Cancel)
         {
@@ -49,7 +57,7 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
             {
                 if (live.TryGetValue(tx.Bill, out var number))
                     issues.Add(new FolioInvoiceLockIssue(CodeTransactionInInvoice,
-                        $"Giao dịch {tx.TransactionId} nằm trong bill {FolioRules.FolioName(tx.Bill.FolioReservationRoomId)}, trang {tx.Bill.Page} của hoá đơn {number} còn hiệu lực, hãy thay thế hoặc huỷ hoá đơn trước",
+                        $"Giao dịch {tx.TransactionId} nằm trong bill {names.Folio(tx.Bill.FolioReservationRoomId)}, trang {tx.Bill.Page} của hoá đơn {number} còn hiệu lực, hãy thay thế hoặc huỷ hoá đơn trước",
                         tx.TransactionId));
             }
 
@@ -60,7 +68,7 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
         {
             if (live.TryGetValue(bill, out var number))
                 issues.Add(new FolioInvoiceLockIssue(CodeBillInInvoice,
-                    $"Bill {FolioRules.FolioName(bill.FolioReservationRoomId)}, trang {bill.Page} nằm trong hoá đơn {number} còn hiệu lực, không chuyển vào hoặc ra khỏi bill này được",
+                    $"Bill {names.Folio(bill.FolioReservationRoomId)}, trang {bill.Page} nằm trong hoá đơn {number} còn hiệu lực, không chuyển vào hoặc ra khỏi bill này được",
                     transactions.Where(x => x.Bill == bill).Select(x => (int?)x.TransactionId).FirstOrDefault()));
         }
 
@@ -73,8 +81,9 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
     {
         ArgumentNullException.ThrowIfNull(target);
         var live = await LiveInvoicesAsync([target], ct);
+        var names = live.Count == 0 ? PmsRoomLabels.Empty : await NamesAsync([target], ct);
         return live.TryGetValue(target, out var number)
-            ? new FolioInvoiceLockIssue(CodeBillInInvoice, $"Bill {FolioRules.FolioName(target.FolioReservationRoomId)}, trang {target.Page} đã nằm trong hoá đơn {number} còn hiệu lực, hãy ghi vào bill khác")
+            ? new FolioInvoiceLockIssue(CodeBillInInvoice, $"Bill {names.Folio(target.FolioReservationRoomId)}, trang {target.Page} đã nằm trong hoá đơn {number} còn hiệu lực, hãy ghi vào bill khác")
             : null;
     }
 
@@ -82,6 +91,14 @@ public sealed class EInvoiceFolioLockGateCheck : IFolioInvoiceLockGate
     /// Hàm làm gì: bill nào (trong <paramref name="bills"/>) nằm trong hoá đơn còn hiệu lực, kèm số hoá đơn («chưa có số» khi trống). Hai lần đọc dạng tập (bill khoá theo đơn, hoá đơn theo Id).
     /// Tham số: các bill; token huỷ. Trả về: bill → số hoá đơn. Tác dụng phụ: chỉ đọc.
     /// </summary>
+    private async Task<PmsRoomLabels> NamesAsync(IReadOnlyCollection<FolioInvoiceBill> bills, CancellationToken ct)
+    {
+        var ids = bills.Where(x => x.FolioReservationRoomId != null).Select(x => x.FolioReservationRoomId!.Value).Distinct().ToList();
+        if (ids.Count == 0 || _reservationRooms is null || _rooms is null)
+            return PmsRoomLabels.Empty;
+        return await PmsRoomLabels.LoadAsync(await _reservationRooms.GetAllAsync(x => ids.Contains(x.Id), ct), _rooms, _roomTypes, ct);
+    }
+
     private async Task<Dictionary<FolioInvoiceBill, string>> LiveInvoicesAsync(IReadOnlyCollection<FolioInvoiceBill> bills, CancellationToken ct)
     {
         var reservationIds = bills.Select(x => x.ReservationId).Distinct().ToList();

@@ -35,7 +35,7 @@ public sealed class HousekeepingEventHandlerTests : IDisposable
 
         _rig.Housekeeping(room).Should().StartWith("0|ghi chú|2026-12-01 11:30:00", "Dirty, mốc = ActualCheckOutTime, ghi chú giữ nguyên (R-05-03-24)");
         req.Events.StatusChanges.Should().ContainSingle().Which.NewStatus.Should().Be(EHousekeepingStatus.Dirty);
-        _rig.Logs("Check-out: phòng 101: HousekeepingStatus:%").Should().Be(1, "K66 vẫn ghi dòng đổi giá trị (R-05-03-36)");
+        _rig.Logs("Check-out: phòng 101: Trạng thái buồng phòng:%").Should().Be(1, "K66 vẫn ghi dòng đổi giá trị (R-05-03-36)");
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class HousekeepingEventHandlerTests : IDisposable
         var change = req.Events.StatusChanges.Should().ContainSingle().Subject;
         change.OldStatus.Should().Be(EHousekeepingStatus.Dirty);
         change.NewStatus.Should().Be(previous);
-        _rig.Logs("Hoàn tác Check-out: phòng 101: HousekeepingStatus:%").Should().Be(1, "K67 vẫn ghi dòng đổi giá trị (R-05-03-36)");
+        _rig.Logs("Hoàn tác Check-out: phòng 101: Trạng thái buồng phòng:%").Should().Be(1, "K67 vẫn ghi dòng đổi giá trị (R-05-03-36)");
     }
 
     [Fact]

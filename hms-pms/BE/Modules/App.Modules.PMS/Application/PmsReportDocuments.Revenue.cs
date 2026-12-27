@@ -33,7 +33,7 @@ public static partial class PmsReportDocuments
             _ => throw NoData(),
         };
         if (command.Report == ERevenueReportKind.Occupancy && command.ViewMode == 1)
-            footnotes.Add("Phòng-đơn đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng-đơn.");
+            footnotes.Add("Phòng đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng.");
 
         var header = print.Header;
         return Start(header.ReportName, header.HotelName, header.Address, header.CompanyReportTitle1, header.CompanyReportTitle2, header.FilterText, header.DataAt, header.UserObject, header.UserId, [table], footnotes);

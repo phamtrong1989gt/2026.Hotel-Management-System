@@ -115,7 +115,7 @@ public partial class ReservationService
         var total = lines.Sum(x => (long)x.Source.Count);
         if (total > hotel.MaxRoomsPerReservation)
             return Stop<ReservationSaveResultDTO>(ReservationRules.CodeErrLimit,
-                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.");
+                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.");
         if (input.OnlineCode is { } code && await _reservations.FirstOrDefaultAsync(x => x.OnlineCode == code, cancellationToken: ct) is { } taken)
             return Stop<ReservationSaveResultDTO>("ONLINE_CODE_DUPLICATE", $"Mã đặt phòng trực tuyến {code} đã gắn với đơn {taken.BookingReference}. Nhập mã khác hoặc để trống.");
 
@@ -232,7 +232,7 @@ public partial class ReservationService
 
         // Nhật ký (A-67): MỘT dòng Create + MỘT dòng mỗi dòng loại phòng có giá nhập tay; KHÔNG giá trị cá nhân của người đặt (R-06-02-33). Có cọc ⇒ dòng Create nêu số tiền + giao dịch (Folio ghi dòng PostPayment riêng).
         var depositText = input.Deposit is { } paid ? $", đặt cọc {ReservationEditRules.Money(paid.Amount)} vào sổ quỹ chung trang 1 (giao dịch {depositId})" : string.Empty;   // «500.000» dạng vi (review #27)
-        await LogAsync(reservation.Id, $"Create: tạo đơn {reservation.BookingReference} gồm {created.Count} phòng-đơn ({ChangeLogText.Quote(input.Rental.ToDisplayName())}), đối tác {ChangeLogText.Quote(partner.Name)}{depositText}");
+        await LogAsync(reservation.Id, $"Create: tạo đơn {reservation.BookingReference} gồm {created.Count} phòng ({ChangeLogText.Quote(input.Rental.ToDisplayName())}), đối tác {ChangeLogText.Quote(partner.Name)}{depositText}");
 
         foreach (var line in lines.Where(x => x.Source.UseManualPrice))
             await LogAsync(reservation.Id, ManualPriceLogText(line, nightly.GetValueOrDefault(line, []), quotes.GetValueOrDefault((line.Type.Id, line.CheckIn.Date, line.CheckOut.Date))));

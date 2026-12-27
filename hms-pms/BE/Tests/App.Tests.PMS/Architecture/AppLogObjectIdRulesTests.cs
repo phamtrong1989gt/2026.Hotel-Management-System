@@ -21,7 +21,7 @@ public sealed class AppLogObjectIdRulesTests : LogObjectIdRulesBase
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationBatchService.cs", "batch.ReservationId ?? 0")] =
             "Dòng nhật ký KẾT THÚC lô MOD-06 (A-137, R-06-11-35) ghi DƯỚI ĐƠN CHA của lô (ObjectType Reservation, Id = đơn) để hiện ở lịch sử đơn; lô MOD-06 luôn có ReservationId (FindBatchAsync lọc), ?? 0 chỉ để thoả kiểu.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/ReservationService.Helpers.cs", "reservationId")] =
-            "Nhật ký thao tác của phòng-đơn / khách trong phòng (xếp phòng, Check-in, gán / gỡ khách, xuất) ghi DƯỚI ĐƠN CHA (A-67, R-06-03-21, R-06-05-29, R-06-09-39): tên đối tượng truyền tường minh = Reservation, Id = đơn đã nạp qua repository có phạm vi.",
+            "Nhật ký thao tác của phòng của đơn / khách trong phòng (xếp phòng, Check-in, gán / gỡ khách, xuất) ghi DƯỚI ĐƠN CHA (A-67, R-06-03-21, R-06-05-29, R-06-09-39): tên đối tượng truyền tường minh = Reservation, Id = đơn đã nạp qua repository có phạm vi.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/FolioService.Move.cs", "objectId")] =
             "Chuyển trang / chuyển Folio (R-08-05-22, A-111): dòng thao tác MoveTransaction ghi dưới ĐƠN (objectId = Id đơn đã nạp, cùng khách sạn) và MỖI trường đổi ghi dưới ĐÚNG giao dịch (objectId = root.Id.ToString() của chính giao dịch đã khoá).",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/FolioService.Receipt.cs", "ctx.Reservation.Id.ToString()")] =

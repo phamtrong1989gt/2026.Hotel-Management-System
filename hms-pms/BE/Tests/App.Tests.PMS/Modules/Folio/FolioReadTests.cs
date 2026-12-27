@@ -125,7 +125,7 @@ public sealed class FolioReadTests : IDisposable
         detail.Data.Total.Should().Be(40_000m);
         detail.Data.Page.Should().Be(100);
         detail.Data.RelatedIds.Should().ContainSingle();
-        detail.Data.FolioName.Should().Be(_rig.Room.ToString());
+        detail.Data.FolioName.Should().Be("chưa xếp");
         (await request.Service.GetTransaction(99_999)).Status.Should().BeFalse();
     }
 }

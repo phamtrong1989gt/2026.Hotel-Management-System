@@ -149,7 +149,7 @@ public partial class PartnerReceiptService
             await _allocations.AddRangeAsync(allocations, ct);
         var allocated = allocations.Sum(x => x.Amount);
         await WriteLogAsync(receipt.Id,
-            $"CreatePartnerReceipt: phiếu thu {receipt.Id} · đối tác {plan.PartnerId} · dịch vụ {plan.ServiceId} · số tiền {FolioRules.FormatMoney(plan.Amount)} · mã tham chiếu {(plan.PaymentRef is null ? "trống" : ChangeLogText.Quote(plan.PaymentRef))} · {allocations.Count} dòng phân bổ ({FolioRules.FormatMoney(allocated)})");
+            $"CreatePartnerReceipt: phiếu thu {receipt.Id} · đối tác {(await _partners.FirstOrDefaultAsync(x => x.Id == plan.PartnerId, cancellationToken: ct))?.Name} · dịch vụ {(await _services.FirstOrDefaultAsync(x => x.Id == plan.ServiceId, cancellationToken: ct))?.Name} · số tiền {FolioRules.FormatMoney(plan.Amount)} · mã tham chiếu {(plan.PaymentRef is null ? "trống" : ChangeLogText.Quote(plan.PaymentRef))} · {allocations.Count} dòng phân bổ ({FolioRules.FormatMoney(allocated)})");
         await _allocations.SaveChangesAsync(ct);
 
         var result = new PartnerReceiptSaveResultDTO
@@ -228,7 +228,7 @@ public partial class PartnerReceiptService
         await _receipts.AddAsync(reversal, ct);
         await _receipts.SaveChangesAsync(ct);
         await WriteLogAsync(reversal.Id,
-            $"ReversePartnerReceipt: phiếu đảo {reversal.Id} đảo phiếu thu {original.Id} · đối tác {original.PartnerId} · số tiền {FolioRules.FormatMoney(original.Amount)} · lý do {ChangeLogText.Quote(reason)}");
+            $"ReversePartnerReceipt: phiếu đảo {reversal.Id} đảo phiếu thu {original.Id} · đối tác {(await _partners.FirstOrDefaultAsync(x => x.Id == original.PartnerId, cancellationToken: ct))?.Name} · số tiền {FolioRules.FormatMoney(original.Amount)} · lý do {ChangeLogText.Quote(reason)}");
         await _receipts.SaveChangesAsync(ct);
 
         var ledger = await _debts.LoadAsync(original.PartnerId, date, ct);

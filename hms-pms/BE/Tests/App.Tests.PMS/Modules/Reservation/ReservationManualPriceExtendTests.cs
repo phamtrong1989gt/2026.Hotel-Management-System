@@ -155,7 +155,7 @@ public sealed class ReservationManualPriceExtendTests : IDisposable
         var r = Request(3);
         var missing = await r.Service.EditRoom(EditRoom(room, D(0).AddHours(14), D(4).AddHours(12)), false);
 
-        (missing.Status, missing.Data.ResultCode).Should().Be((false, ReservationRules.CodeMissingPrice), "phòng-đơn giá tay KHÔNG được miễn THIEU_GIA ở đêm mới");
+        (missing.Status, missing.Data.ResultCode).Should().Be((false, ReservationRules.CodeMissingPrice), "phòng của đơn giá tay KHÔNG được miễn THIEU_GIA ở đêm mới");
         missing.Message.Should().Be("Chưa có giá trong bảng giá cho loại Loai 1 đêm 24/11 — cập nhật bảng giá rồi thử lại",
             "EditRoom không có ô giá tay ⇒ KHÔNG gợi ý «nhập giá thủ công»; chỉ liệt kê đêm thiếu (đêm 23/11 có giá) — điều phối chốt 2026-12-04");
         missing.Field.Should().Be(nameof(EditReservationRoomCommand.CheckOutTime), "đêm thiếu sau mọi đêm cũ ⇒ lỗi trên ô Ngày trả");
@@ -186,7 +186,7 @@ public sealed class ReservationManualPriceExtendTests : IDisposable
         var r = Request();
         var ok = await r.Service.EditRoom(EditRoom(room, D(0).AddHours(14), D(3).AddHours(12), "er-2"), false);
         ok.Status.Should().BeTrue(r.Errors + ok.Message);
-        Nights(room).Last().Should().Be(ByTable(2), "phòng-đơn theo bảng giá ⇒ VW-08 như cũ");
+        Nights(room).Last().Should().Be(ByTable(2), "phòng của đơn theo bảng giá ⇒ VW-08 như cũ");
     }
 
     // ═════════════ Đêm bù lúc Check-in (R-06-05-16) ═════════════

@@ -161,7 +161,7 @@ public sealed class ReservationDetailRedesignTests : IDisposable
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE ReservationRoomId = {room} AND IsManual = 1 AND IsNET = 1").Should().Be(2, "giá nhập tay LUÔN đã gồm thuế phí (BR-M06-204)");
         PriceOf(room, D).Should().Be(500_000, "đêm không gửi không đổi");
         (_rig.Logs() - logs).Should().Be(2, "một dòng nhật ký MỖI đêm đổi");
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'EditRoomPrice: phòng-đơn {room}: giá%' AND Action LIKE '%lý do ''{Reason}''%' AND ObjectId = '{reservation}'").Should().Be(2);
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'EditRoomPrice: phòng %{PmsText.RoomMark(room)}: giá%' AND Action LIKE '%lý do ''{Reason}''%' AND ObjectId = '{reservation}'").Should().Be(2);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND UpdatedDate IS NOT NULL").Should().Be(1, "dấu phiên bản mới cho hộp khác đang mở (R-06-04-7)");
         var order = r.Journal.Where(x => x.StartsWith("date:") || x.StartsWith("reservation:") || x.StartsWith("reservationRoom:")).Select(x => x.Split(':')[0]).ToList();
         order.Should().Equal("date", "reservation", "reservationRoom");
@@ -524,6 +524,24 @@ public sealed class ReservationDetailRedesignTests : IDisposable
         noLog.Items.Should().OnlyContain(x => x.Kind == "MOVE");
         noLog.AllowedKinds.Should().Equal("MONEY", "MOVE");
         (await detail.GetHistory(new ReservationHistoryQuery { ReservationId = reservation, Kinds = "XYZ" }, true, true)).Status.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task B5_LichSu_DongCuVaMoi_CungDon_LocPhongThayCaHai()
+    {
+        var (reservation, room) = SeedStay(roomId: _rig.Room101);
+        var other = _rig.SeedRoom(reservation, checkIn: D.AddHours(14), days: 1);
+        var t0 = D.AddHours(8);
+        var oldLine = SeedLog(reservation, $"EditRoom: phòng-đơn {room}: Adults: '1' → '2'", t0);
+        var newLine = SeedLog(reservation, $"EditRoom: phòng 101 {PmsText.RoomMark(room)}: Người lớn: '2' → '3'", t0.AddHours(1));
+        SeedLog(reservation, $"EditRoom: phòng 102 {PmsText.RoomMark(other)}: Người lớn: '1' → '2'", t0.AddHours(2));
+        var detail = ReservationDetailFactory.Detail(_rig.Request());
+
+        var items = (await detail.GetHistory(new ReservationHistoryQuery { ReservationId = reservation, ReservationRoomId = room }, true, true)).Data.Items;
+
+        items.Where(x => x.Kind == "LOG").Should().HaveCount(2, $"dòng {oldLine} (dạng cũ) và dòng {newLine} (dạng mới) cùng một phòng")
+            .And.OnlyContain(x => x.ReservationRoomId == room && !x.Detail!.Contains("[#", StringComparison.Ordinal));
+        items.SelectMany(x => x.Changes).Select(x => x.NewValue).Should().BeEquivalentTo(["2", "3"]);
     }
 
     [Fact]

@@ -77,7 +77,7 @@ public partial class FolioService : IFolioCompensationPoster
         var row = NewRevenue(ctx, service, FolioRules.BindingCompensation, useRoom, r.FolioReservationRoomId, r.Page, r.Amount, -1, 0, 0, amounts, reason, date, (byte)EBillType.Default);
         await InsertAsync(row, null, ct);
         await LogAsync("Transaction", row.Id, "PostService",
-            [$"Đền bù từ khiếu nại: bill Folio {FolioRules.FolioName(r.FolioReservationRoomId)} trang {r.Page}, số tiền {FolioRules.FormatMoney(r.Amount)}, lý do: {PTCore.Common.ChangeLogText.Quote(reason)}"]);
+            [$"Đền bù từ khiếu nại: bill {ctx.Names.Folio(r.FolioReservationRoomId)} trang {r.Page}, số tiền {FolioRules.FormatMoney(r.Amount)}, lý do: {PTCore.Common.ChangeLogText.Quote(reason)}"]);
 
         return new FolioCompensationOutcome { TransactionId = row.Id, BillBalance = BalanceAfter(bills, r.FolioReservationRoomId, r.Page, row.Total), SystemDate = date };
     }

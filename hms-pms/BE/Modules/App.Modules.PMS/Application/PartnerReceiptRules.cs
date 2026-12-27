@@ -6,6 +6,8 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public static class PartnerReceiptRules
 {
+    /// <summary>Chờ khoá quá hạn hoặc bế tắc ở lệnh của module này (giữ nguyên câu cũ; câu của Folio khác).</summary>
+    public const string MsgErrSystemBusy = "Hệ thống đang đóng ngày, thử lại sau ít phút";
     /// <summary>EPartnerReceiptKind.Receipt — phiếu thu (R-08-11-9).</summary>
     public const byte KindReceipt = 0;
 

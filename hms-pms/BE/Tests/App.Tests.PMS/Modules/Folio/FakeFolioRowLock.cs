@@ -31,10 +31,14 @@ public sealed class FakeFolioRowLock : IFolioRowLock
         return TimeoutOnSystemDate ? throw new FolioLockTimeoutException() : Task.FromResult(SystemDate);
     }
 
+    /// <summary>Móc chạy KHI dịch vụ xin khoá đơn (giả bế tắc ở lệnh không khoá phòng-đơn).</summary>
+    public Action<int>? OnReservationLock { get; set; }
+
     /// <inheritdoc />
     public Task<bool> LockReservationAsync(int reservationId, bool exclusive, TimeSpan timeout, CancellationToken ct = default)
     {
         _journal.Add($"reservation:{reservationId}:{(exclusive ? "X" : "S")}:tx={_inTransaction()}");
+        OnReservationLock?.Invoke(reservationId);
         return Task.FromResult(true);
     }
 

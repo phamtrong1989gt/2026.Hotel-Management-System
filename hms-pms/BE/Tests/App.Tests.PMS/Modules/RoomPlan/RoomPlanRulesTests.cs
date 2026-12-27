@@ -92,7 +92,7 @@ public sealed class RoomPlanRulesTests
         var arriving = Stay(EReservationRoomStatus.Booked, D.AddHours(14), D.AddDays(1).AddHours(12));
         var state = Eval(Room(EHousekeepingStatus.Clean), null, due, arriving);
         state.Status.Should().Be(ERoomPlanStatus.Departing, "R-05-01-7");
-        state.Deciding.Should().HaveCount(2, "R-05-02-25 (c): cả hai phòng-đơn khi vừa Sắp trả vừa có Booked đến cùng ngày");
+        state.Deciding.Should().HaveCount(2, "R-05-02-25 (c): cả hai phòng của đơn khi vừa Sắp trả vừa có Booked đến cùng ngày");
         state.ArrivalToday.Should().BeTrue("R-05-02-21");
         state.UrgentClean.Should().BeTrue("R-05-02-19: Booked nhận D ∧ Sắp trả");
     }

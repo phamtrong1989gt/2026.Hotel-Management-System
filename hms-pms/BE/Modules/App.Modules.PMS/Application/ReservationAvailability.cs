@@ -185,7 +185,7 @@ public sealed class ReservationAvailability : IReservationAvailability
     {
         ArgumentNullException.ThrowIfNull(change);
         var systemDate = (await _timeSystem.GetAsync(ct))?.Date
-            ?? throw new InvalidOperationException("Khách sạn chưa có ngày hệ thống — không kiểm tra được tồn phòng (GATE-08).");
+            ?? throw new InvalidOperationException("Khách sạn chưa có ngày hệ thống — không kiểm tra được tồn phòng.");
         var now = BusinessNow(systemDate);
         var types = await _roomTypes.GetAllAsync(x => true, ct);   // KỂ CẢ loại đã Ngừng (đơn cũ vẫn giữ chỗ — A-146 mục 7)
         var (rooms, blocks, held, _) = await WindowDataAsync(now, DateTime.MaxValue, settings.Buffer, ct);

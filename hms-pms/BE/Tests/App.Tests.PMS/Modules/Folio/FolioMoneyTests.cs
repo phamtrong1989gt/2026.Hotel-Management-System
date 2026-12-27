@@ -196,7 +196,7 @@ public sealed class FolioMoneyTests
         FolioRules.MsgRefundCap(negativeService, wholeOrder: false).Should().Be("Hoàn tiền vượt số tiền thật đã thu của bill: chỉ hoàn được tối đa 0");
         FolioRules.MsgRefundCap(negativeService, wholeOrder: true).Should().Be("Hoàn tiền vượt số tiền thật đã thu của đơn: chỉ hoàn được tối đa 0");
         FolioRules.MsgRefundCap(Money(Service(0m), Row(Receivable, -20_000m)), wholeOrder: false).Should().EndWith("ghi lại số đúng", "tiền DV đúng 0 vẫn nối (không âm)");
-        FolioRules.MsgBillPrefix(null, 1).Should().Be("Bill (Folio MAIN, trang 1): ");
-        FolioRules.MsgBillPrefix(77, 2).Should().Be("Bill (Folio 77, trang 2): ");
+        FolioRules.MsgBillPrefix(null, 1).Should().Be("Bill (sổ quỹ chung, trang 1): ");
+        FolioRules.MsgBillPrefix(77, 2).Should().Be("Bill (Folio phòng chưa xếp, trang 2): ");
     }
 }

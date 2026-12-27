@@ -98,15 +98,16 @@ public partial class ReservationService
 
         // ── Ghi: nhật ký TRƯỚC (một dòng mỗi đêm, MỘT lần lưu — AddLogsAsync), rồi giá, rồi đóng dấu phòng-đơn ──
         var quotedReason = ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength);
+        var names = await PmsRoomLabels.LoadAsync(plan.Rooms.Values, _rooms, _roomTypes, ct);
         var lines = result.Changes.Select(c =>
-            $"EditRoomPrice: phòng-đơn {c.ReservationRoomId}: giá {ReservationRules.ShowDate(c.Date)}: {ChangeLogText.Quote(ReservationEditRules.Money(c.OldPrice))} → {ChangeLogText.Quote(ReservationEditRules.Money(c.NewPrice))}"
+            $"EditRoomPrice: {names.Room(c.ReservationRoomId)} {PmsText.RoomMark(c.ReservationRoomId)}: giá {ReservationRules.ShowDate(c.Date)}: {ChangeLogText.Quote(ReservationEditRules.Money(c.OldPrice))} → {ChangeLogText.Quote(ReservationEditRules.Money(c.NewPrice))}"
             + $" ({(c.Source == ReservationPriceGridRules.SourceManual ? "giá tay, đã gồm thuế phí" : "tra lại bảng giá")}), lý do {quotedReason}").ToList();
 
         var now = AppClock.Now;
         var touched = plan.Writes.Select(x => x.Room).DistinctBy(x => x.Id).ToList();
         var manualLeft = await ManualNightsAfterAsync(touched.Select(x => x.Id).ToList(), plan.Writes, ct);
         foreach (var room in touched.Where(x => !x.IsDefaultPrice && !manualLeft.Contains(x.Id)))
-            lines.Add($"EditRoomPrice: phòng-đơn {room.Id}: IsDefaultPrice: {ChangeLogText.Quote("Không")} → {ChangeLogText.Quote("Có")} (mọi đêm đã theo bảng giá), lý do {quotedReason}");
+            lines.Add($"EditRoomPrice: {names.Room(room.Id)} {PmsText.RoomMark(room.Id)}: Theo bảng giá: {ChangeLogText.Quote("Không")} → {ChangeLogText.Quote("Có")} (mọi đêm đã theo bảng giá), lý do {quotedReason}");
         await LogManyAsync(reservation.Id, lines);
 
         foreach (var write in plan.Writes)

@@ -196,6 +196,10 @@ public partial class ReservationService
     private static string RoomLabel(Room? room) => room?.Code ?? string.Empty;
 
     /// <summary>Ghi nhật ký dưới đối tượng CHA <c>Reservation</c> (A-67): một dòng thao tác.</summary>
+    /// <summary>«phòng 101 [#id]» cho dòng nhật ký: tên đọc được + dấu lọc theo phòng.</summary>
+    private async Task<string> RoomNameAsync(ReservationRoom room, CancellationToken ct)
+        => (await PmsRoomLabels.LoadAsync([room], _rooms, _roomTypes, ct)).Room(room.Id) + " " + PmsText.RoomMark(room.Id);
+
     private Task LogAsync(int reservationId, string text) => _logService.AddLogAsync("Reservation", reservationId, text);
 
     /// <summary>Đọc hồ sơ khách qua VW-09 (Reader Mod06, chia lô 100 mã mỗi lệnh — R-06-09-27); khách khác khách sạn / không còn không có trong kết quả.</summary>

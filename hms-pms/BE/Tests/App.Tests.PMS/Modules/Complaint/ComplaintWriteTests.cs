@@ -154,7 +154,7 @@ public sealed class ComplaintWriteTests : IDisposable
         _rig.Base.Rows($"SELECT Status, ResolvedNote IS NULL, ResolvedDate IS NULL, AssignedUserId FROM \"Complaint\" WHERE Id = {id}").Should().Equal($"0|1|1|{ComplaintRig.Manager}");
         var log = _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id");
         log.Should().Contain(x => x.StartsWith("StartComplaint")).And.Contain(x => x.StartsWith("ResolveComplaint")).And.Contain(x => x.StartsWith("ReopenComplaint"));
-        log.Should().Contain("ResolvedNote: đã đổi").And.NotContain(x => x.Contains("tặng bữa sáng"), "R-13-03-20: không chép cách xử lý");
+        log.Should().Contain("Cách xử lý: đã đổi").And.NotContain(x => x.Contains("tặng bữa sáng"), "R-13-03-20: không chép cách xử lý");
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class ComplaintWriteTests : IDisposable
         response.Status.Should().BeTrue(response.Message);
         _rig.Base.Rows($"SELECT ComplaintCategoryId, Severity, Description, UpdatedUser FROM \"Complaint\" WHERE Id = {id}").Should().Equal($"{_rig.Category2}|2|Mô tả mới bí mật|{ComplaintRig.Owner}");
         var log = _rig.Base.Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id");
-        log.Should().Contain($"ComplaintCategoryId: {_rig.Category} → {_rig.Category2}").And.Contain("Severity: 1 → 2").And.Contain("Description: đã đổi");
+        log.Should().Contain($"Loại khiếu nại: Ồn ào → Vệ sinh").And.Contain("Mức độ: Trung bình → Cao").And.Contain("Mô tả: đã đổi");
         log.Should().NotContain(x => x.Contains("bí mật"));
     }
 
@@ -259,7 +259,7 @@ public sealed class ComplaintWriteTests : IDisposable
 
         var moved = await _rig.Request().Service.Edit(Edit(id, EComplaintStatus.Open, stamp, "x2", reservation: otherOrder, reservationRoom: _rig.ReservationRoom));
         moved.Status.Should().BeTrue(moved.Message);
-        _rig.Base.Rows($"SELECT ReservationId, ReservationRoomId IS NULL, RoomId IS NULL FROM \"Complaint\" WHERE Id = {id}").Should().ContainSingle().Which.Should().Be($"{otherOrder}|1|1", "R-13-01-18: phòng-đơn cũ không thuộc đơn mới ⇒ trống");
+        _rig.Base.Rows($"SELECT ReservationId, ReservationRoomId IS NULL, RoomId IS NULL FROM \"Complaint\" WHERE Id = {id}").Should().ContainSingle().Which.Should().Be($"{otherOrder}|1|1", "R-13-01-18: phòng của đơn cũ không thuộc đơn mới ⇒ trống");
 
         var tx = _rig.Folio.SeedTransaction(otherOrder, null, _rig.CompensationService, -10_000m, bindingCode: "COMPENSATION");
         _rig.Base.Execute($"UPDATE \"Complaint\" SET TransactionId = {tx} WHERE Id = {id}");

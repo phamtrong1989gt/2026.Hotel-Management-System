@@ -110,7 +110,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Phần trăm ngoài (0, 100] hoặc quá 3 chữ số thập phân | PERCENT_INVALID | Chặn ở giao diện và máy chủ [AI đề xuất câu chữ] |
 | Gốc đã được đảo dấu (kể cả hai phiên đồng thời) | ERR-STATE | "Giao dịch này đã được đảo dấu"; không ghi; lưu theo `RequestId` |
 | Gốc Receivable đã có phiếu thu phân bổ chưa bị đảo | RECEIVABLE_ALLOCATED | "Khoản công nợ đã có phiếu thu phân bổ, đảo phiếu thu trước"; không ghi |
-| Bill điều chỉnh có số dư khác 0 | BILL_NOT_EMPTY | "Bill (Folio MAIN, trang [n]) đang có số dư [X], hãy chọn bill có số dư 0 hoặc bill trống"; không ghi |
+| Bill điều chỉnh có số dư khác 0 | BILL_NOT_EMPTY | "Bill (sổ quỹ chung, trang [n]) đang có số dư [X], hãy chọn bill có số dư 0 hoặc bill trống"; không ghi |
 | Bill điều chỉnh đã nằm trong hoá đơn còn hiệu lực | BILL_TRONG_HOA_DON | GATE-09 chặn, liệt kê vướng; không ghi; hiện "thông điệp của bên đăng ký (MOD-09)", F-09-06 R-09-06-45 [AI đề xuất, C3, Q-73] |
 | Một bill bị chạm có số dư khác 0 sau điều chỉnh | BILL_NOT_ZERO | "Số dư của bill (Folio [tên], trang [n]) sau điều chỉnh khác 0, không ghi"; huỷ toàn bộ |
 | Tổng dòng cân Refund vượt tiền thật đã thu ròng của cả đơn (A-232) | REFUND_CAP | "Hoàn tiền vượt số tiền thật đã thu của đơn: chỉ hoàn được tối đa [M]" (+ gợi ý đảo khoản công nợ ở R-08-08-16); huỷ toàn bộ, kiểm cả khi xem trước |

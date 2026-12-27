@@ -177,10 +177,10 @@ public partial class FolioService
             delta += reversal.Total;
             await LogAsync("Transaction", root.Id, "CancelTransaction",
             [
-                $"Page: {before.Page} → {root.Page}",
-                $"ReferentId: {ChangeLogTextNumber(before.ReferentId)} → {ChangeLogTextNumber(root.ReferentId)}",
-                $"ReferentType: {ChangeLogTextNumber(before.ReferentType)} → {ChangeLogTextNumber(root.ReferentType)}",
-                $"Giao dịch đảo dấu {reversal.Id}: {FolioRules.FormatMoney(reversal.Total)}, HasRealCash {(reversal.HasRealCash ? "1" : "0")}, lý do: {ChangeLogText.Quote(reason)}",
+                $"Trang: {before.Page} → {root.Page} {PmsText.PlaceMark("page", before.Page)}",
+                $"Giao dịch gốc: {ChangeLogTextNumber(before.ReferentId)} → {ChangeLogTextNumber(root.ReferentId)}",
+                $"Loại liên kết: {PmsText.ReferentType(before.ReferentType)} → {PmsText.ReferentType(root.ReferentType)}",
+                $"Giao dịch đảo dấu {reversal.Id}: {FolioRules.FormatMoney(reversal.Total)}, tiền thật: {(reversal.HasRealCash ? "có" : "không")}, lý do: {ChangeLogText.Quote(reason)}",
             ]);
         }
 

@@ -70,7 +70,7 @@ public partial class ShiftService
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
             var lines = ClosedFieldLines(shift, EShiftStatus.PendingClose);
-            lines.Add("ShiftCloseRequest.Status: 0 → 1");
+            lines.Add("Yêu cầu đóng ca: Chờ duyệt → Đã duyệt");
             await WriteLogAsync(shift, $"ApproveShift: duyệt đóng ca {shift.Id}, ghi chú {ChangeLogText.Quote(note)}", lines);
             result = ClosedResult(shift);
             result.CloseRequestId = request.Id;
@@ -87,7 +87,7 @@ public partial class ShiftService
             _closeRequests.Update(request);
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
-            await WriteLogAsync(shift, $"RejectShift: từ chối đóng ca {shift.Id}, lý do {ChangeLogText.Quote(note)}", ["Status: 2 → 0", "ShiftCloseRequest.Status: 0 → 2"]);
+            await WriteLogAsync(shift, $"RejectShift: từ chối đóng ca {shift.Id}, lý do {ChangeLogText.Quote(note)}", ["Trạng thái: Chờ duyệt đóng → Đang mở", "Yêu cầu đóng ca: Chờ duyệt → Từ chối"]);
             result = new ShiftSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, ShiftId = shift.Id, Status = shift.Status, CloseRequestId = request.Id };
         }
 

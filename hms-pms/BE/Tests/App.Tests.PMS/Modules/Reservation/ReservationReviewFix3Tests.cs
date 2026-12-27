@@ -116,7 +116,7 @@ public sealed class ReservationReviewFix3Tests : IDisposable
         var (reservation, room) = Seed(EReservationRoomStatus.Checkout, _rig.Room101);
         SeedInvoiceBill(SeedInvoice((int)EInvoiceStatus.Issued, "0000001"), reservation, locked: true);
         _rig.SeedBooking("BK-2026-00002", roomId: _rig.Room101, checkIn: ReservationRig.Today.AddHours(15), days: 1);
-        (await _rig.Request().Service.UndoCheckOut(Undo(room, EReservationRoomStatus.Checkout, _rig.Room101, "g-0"))).Message.Should().StartWith("Phòng 101 đã có phòng-đơn khác giữ", "(3) xét TRƯỚC (4)");
+        (await _rig.Request().Service.UndoCheckOut(Undo(room, EReservationRoomStatus.Checkout, _rig.Room101, "g-0"))).Message.Should().StartWith("Phòng 101 đang được đơn", "(3) xét TRƯỚC (4)");
         _rig.Base.Execute($"DELETE FROM \"ReservationRoom\" WHERE ReservationId <> {reservation}");
 
         var down = new ThrowingReservationInvoiceGate();
@@ -159,7 +159,7 @@ public sealed class ReservationReviewFix3Tests : IDisposable
         result.Status.Should().BeTrue(r.Errors + result.Message);
         inTransaction.Should().BeTrue("bên nhận chạy ĐỒNG BỘ trong giao dịch hoàn tác (R-05-03-26)");
         _rig.Base.Rows($"SELECT HousekeepingStatus, HousekeepingUpdatedAt FROM \"Room\" WHERE Id = {_rig.Room101}").Should().Equal($"{(int)EHousekeepingStatus.Inspected}|{ReservationRig.Text(checkedOutAt)}");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Hoàn tác Check-out: phòng 101: HousekeepingStatus:%'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Hoàn tác Check-out: phòng 101: Trạng thái buồng phòng:%'").Should().Be(1);
         r.Events.Published.Should().Contain(x => x.Event is HousekeepingStatusChangedEvent, "EV-16 khi trả trạng thái (R-05-03-11)");
     }
 
@@ -304,7 +304,7 @@ public sealed class ReservationReviewFix3Tests : IDisposable
         await handler.HandleAsync(new CustomerMergedEvent(keep, merged, 1, AppClock.Now, ReservationRig.ActorId));
 
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomCustomer\" WHERE Id = {guest} AND CustomerId = {keep}").Should().Be(1);
-        _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Object = 'Reservation' AND ObjectId = {reservation} AND Action = 'Khách ở phòng #{guest} của phòng-đơn {room}: CustomerId: {merged} → {keep} (gộp khách)'")
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Object = 'Reservation' AND ObjectId = {reservation} AND Action = 'Khách trong phòng {PmsText.RoomMark(room)}: Khách: #{merged} → #{keep} (gộp khách)'")
             .Should().Be(1, "nhật ký của module nằm dưới đơn (A-146)");
         _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Object = 'ReservationRoomCustomer'").Should().Be(0);
     }

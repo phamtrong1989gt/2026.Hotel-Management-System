@@ -77,7 +77,7 @@ public sealed class ReservationOverdueBusinessTimeTests : IDisposable
         var r = _rig.Request(clock: At(8));
         var empty = await r.Service.GetEmptyRooms(c);
         empty.Status.Should().BeTrue(empty.Message);
-        empty.Data.Rooms.Select(x => x.Code).Should().Contain("101", "A chiếm [nhận, 12:00 + đệm) như phòng-đơn thường (#107 mục 1)");
+        empty.Data.Rooms.Select(x => x.Code).Should().Contain("101", "A chiếm [nhận, 12:00 + đệm) như phòng của đơn thường (#107 mục 1)");
 
         var assign = await r.Service.AssignRoom(new AssignRoomCommand { ReservationRoomId = c, RoomId = _rig.Room101, ExpectedStatus = EReservationRoomStatus.Booked, RequestId = "ov-a" });
         assign.Status.Should().BeTrue(r.Errors + assign.Message);
@@ -176,7 +176,7 @@ public sealed class ReservationOverdueBusinessTimeTests : IDisposable
         var result = await r.Service.UndoCheckOut(UndoOut(a, _rig.Room101, "uo-s13"));
 
         result.Status.Should().BeFalse();
-        result.Data.ResultCode.Should().Be(ReservationRules.CodeNoRooms, "A quay lại sẽ quá hạn ⇒ giữ đêm X ⇒ 3 phòng-đơn / 2 phòng lúc 14:00");
+        result.Data.ResultCode.Should().Be(ReservationRules.CodeNoRooms, "A quay lại sẽ quá hạn ⇒ giữ đêm X ⇒ 3 phòng / 2 phòng lúc 14:00");
         result.Field.Should().BeNull("hoàn tác không có ô gắn lỗi");
         Status(a).Should().Be((long)EReservationRoomStatus.Checkout);
         (_rig.Logs(), _rig.Requests(), _rig.Prices()).Should().Be(before, "không ghi gì, không lưu theo RequestId");
@@ -330,7 +330,7 @@ public sealed class ReservationOverdueBusinessTimeTests : IDisposable
         // Trước #116: businessNow = 11:59 (khoảng sẽ chiếm + Tồn) nhưng FindConflictAsync đọc LẠI 12:01 ⇒ E quá hạn ⇒ GATE_BLOCKED MsgRoomHeld (hai mốc trong một lệnh).
         // Sau #116: INV-15 cùng mốc 11:59 ⇒ qua kiểm; lần ghi gặp chỉ mục duy nhất Checkin của phòng (chốt cuối R-06-14-9 — do bối cảnh dựng tay, không phải điều đang đo).
         (result.Data?.ResultCode).Should().NotBe(ReservationUndoRules.CodeGateBlocked, result.Message + " — INV-15 phải dùng CÙNG mốc businessNow với khoảng sẽ chiếm và quét Tồn");
-        result.Message.Should().NotContain("phòng-đơn khác giữ", "không phải câu MsgRoomHeld của INV-15");
+        result.Message.Should().NotContain("phòng của đơn khác giữ", "không phải câu MsgRoomHeld của INV-15");
         reads.Should().Be(1, "UndoCheckOut đọc đồng hồ của VW-02 đúng MỘT lần — kể cả INV-15 (#116 W3)");
     }
 

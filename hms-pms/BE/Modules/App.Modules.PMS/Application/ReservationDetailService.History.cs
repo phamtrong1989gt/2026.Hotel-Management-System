@@ -56,7 +56,7 @@ public partial class ReservationDetailService
             var merged = new List<(ReservationHistoryItemDTO Item, int Rank, int Id)>();
             merged.AddRange(await LogItemsAsync(reservation.Id, kinds, query.ReservationRoomId, cursor, take, labels, ct));
             if (kinds.Contains(ReservationHistoryRules.KindMoney))
-                merged.AddRange(await MoneyItemsAsync(reservation.Id, query.ReservationRoomId, cursor, take, labels, ct));
+                merged.AddRange(await MoneyItemsAsync(reservation.Id, rooms, query.ReservationRoomId, cursor, take, labels, ct));
             if (kinds.Contains(ReservationHistoryRules.KindMove))
                 merged.AddRange(await MoveItemsAsync(rooms, query.ReservationRoomId, cursor, codes, labels, ct));
             if (kinds.Contains(ReservationHistoryRules.KindBatch))
@@ -107,14 +107,15 @@ public partial class ReservationDetailService
     /// <summary>
     /// Mục MONEY từ nhật ký Folio: một lần đọc giao dịch của đơn + một lần đọc nhật ký (có trần), gom thành thao tác rồi lọc phòng / con trỏ trong bộ nhớ. Cùng bảng <c>adm.Log</c> với mục LOG nên dùng chung hạng và Id.
     /// </summary>
-    private async Task<List<(ReservationHistoryItemDTO, int, int)>> MoneyItemsAsync(int reservationId, int? roomId, (DateTime At, int Rank, int Id)? cursor, int take,
+    private async Task<List<(ReservationHistoryItemDTO, int, int)>> MoneyItemsAsync(int reservationId, IReadOnlyCollection<ReservationRoom> rooms, int? roomId, (DateTime At, int Rank, int Id)? cursor, int take,
         IReadOnlyDictionary<int, string> labels, CancellationToken ct)
     {
         var rows = (await _folioTransactions.ListAllAsync(reservationId, ct)).ToDictionary(x => x.Id);
         if (rows.Count == 0)
             return [];
         var lines = await _logs.ListMoneyLinesAsync(reservationId, rows.Keys, ReservationHistoryRules.MaxMoneyLines, ct);
-        return ReservationMoneyHistory.Build(lines, rows)
+        var names = await PmsRoomLabels.LoadAsync(rooms, _rooms, _roomTypeNames, ct);
+        return ReservationMoneyHistory.Build(lines, rows, names)
             .Where(x => (roomId is not { } only || x.Rooms.Contains(only)) && (cursor is not { } c || ReservationHistoryRules.IsAfter(x.At, ReservationHistoryRules.RankLog, x.Id, c)))
             .OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(take + 1)
             .Select(x => (new ReservationHistoryItemDTO

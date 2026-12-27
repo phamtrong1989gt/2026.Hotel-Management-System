@@ -19,7 +19,7 @@ public sealed class ReservationCreateTests : IDisposable
         result.Data.BookingReference.Should().Be("BK-2026-00001");
         _rig.Reservations().Should().Be(1);
         _rig.ReservationRooms().Should().Be(2);
-        _rig.Prices().Should().Be(4, "hai phòng-đơn × hai đêm");
+        _rig.Prices().Should().Be(4, "hai phòng của đơn × hai đêm");
         r.DayPrices.Calls.Should().Be(1, "VW-08 MỘT lần đọc theo KHOẢNG mỗi (loại phòng, nhóm) — dùng chung cho mọi phòng cùng loại (R-06-02-9; không N+1 theo đêm — review #28 đợt 2)");
         r.DayPrices.RangeCalls.Should().Be(1);
         _rig.Base.Count("SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId IS NULL AND Status = 1").Should().Be(2);

@@ -191,14 +191,14 @@ public partial class ReservationService
 
         // ── Ghi (TX-03) — nhật ký MỖI trường một dòng TRƯỚC khi lưu (R-06-10-19, -20) ──
         var physical = room.RoomId is { } roomId ? await _rooms.FirstOrDefaultAsync(x => x.Id == roomId, cancellationToken: ct) : null;
-        var head = $"{ReservationUndoRules.KindUndoCheckIn}: phòng-đơn {room.Id} (phòng {physical?.Code}) của đơn {reservation.BookingReference}";
+        var head = $"{ReservationUndoRules.KindUndoCheckIn}: phòng {physical?.Code} {PmsText.RoomMark(room.Id)} của đơn {reservation.BookingReference}";
         var newStatusDate = ReservationUndoRules.RestoreCheckInStatusDate(room.PrevStatusDateSystem, systemDate);
-        await LogAsync(reservation.Id, $"{head}: Status: {EReservationRoomStatus.Checkin} → {EReservationRoomStatus.Booked}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
-        await LogAsync(reservation.Id, $"{head}: StatusDateSystem: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(newStatusDate))}");
-        await LogAsync(reservation.Id, $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: ActualCheckInTime: {ChangeLogText.Quote(UndoStamp(room.ActualCheckInTime))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: StatusChangedAt: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: CheckInUndoCount: {room.CheckInUndoCount} → {room.CheckInUndoCount + 1}");
+        await LogAsync(reservation.Id, $"{head}: Trạng thái: {EReservationRoomStatus.Checkin.ToDisplayName()} → {EReservationRoomStatus.Booked.ToDisplayName()}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
+        await LogAsync(reservation.Id, $"{head}: Ngày hệ thống của trạng thái: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(newStatusDate))}");
+        await LogAsync(reservation.Id, $"{head}: Ngày trạng thái trước: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Giờ vào thực tế: {ChangeLogText.Quote(UndoStamp(room.ActualCheckInTime))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Giờ đổi trạng thái: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Số lần hoàn tác Check-in: {room.CheckInUndoCount} → {room.CheckInUndoCount + 1}");
         room.Status = EReservationRoomStatus.Booked;
         room.StatusDateSystem = newStatusDate;
         room.PrevStatusDateSystem = null;
@@ -270,22 +270,22 @@ public partial class ReservationService
         var oldActual = room.ActualCheckOutTime;
         var oldHousekeeping = room.PrevHousekeepingStatus;
         var checkedOutAt = room.StatusChangedAt;   // giờ máy lúc ghi lần trả bị hoàn tác — Buồng phòng so trên cùng đồng hồ (R-05-03-26)
-        var head = $"{ReservationUndoRules.KindUndoCheckOut}: phòng-đơn {room.Id} (phòng {physical?.Code}) của đơn {reservation.BookingReference}";
-        await LogAsync(reservation.Id, $"{head}: Status: {EReservationRoomStatus.Checkout} → {EReservationRoomStatus.Checkin}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
-        await LogAsync(reservation.Id, $"{head}: StatusDateSystem: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))}");
-        await LogAsync(reservation.Id, $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: ActualCheckOutTime: {ChangeLogText.Quote(UndoStamp(oldActual))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: StatusChangedAt: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(UndoStamp(now))}");
-        await LogAsync(reservation.Id, $"{head}: PrevHousekeepingStatus: {ChangeLogText.Quote(oldHousekeeping?.ToString())} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: dòng giá: Status: {EReservationRoomStatus.Checkout} → {EReservationRoomStatus.Checkin}");
+        var head = $"{ReservationUndoRules.KindUndoCheckOut}: phòng {physical?.Code} {PmsText.RoomMark(room.Id)} của đơn {reservation.BookingReference}";
+        await LogAsync(reservation.Id, $"{head}: Trạng thái: {EReservationRoomStatus.Checkout.ToDisplayName()} → {EReservationRoomStatus.Checkin.ToDisplayName()}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
+        await LogAsync(reservation.Id, $"{head}: Ngày hệ thống của trạng thái: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))}");
+        await LogAsync(reservation.Id, $"{head}: Ngày trạng thái trước: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Giờ rời thực tế: {ChangeLogText.Quote(UndoStamp(oldActual))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Giờ đổi trạng thái: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(UndoStamp(now))}");
+        await LogAsync(reservation.Id, $"{head}: Trạng thái buồng phòng trước: {ChangeLogText.Quote(oldHousekeeping?.ToDisplayName())} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: dòng giá: Trạng thái: {EReservationRoomStatus.Checkout.ToDisplayName()} → {EReservationRoomStatus.Checkin.ToDisplayName()}");
         if (restore.CheckOutTime != room.CheckOutTime)
         {
-            await LogAsync(reservation.Id, $"{head}: CheckOutTime: {ChangeLogText.Quote(UndoStamp(room.CheckOutTime))} → {ChangeLogText.Quote(UndoStamp(restore.CheckOutTime))}");
+            await LogAsync(reservation.Id, $"{head}: Giờ trả: {ChangeLogText.Quote(UndoStamp(room.CheckOutTime))} → {ChangeLogText.Quote(UndoStamp(restore.CheckOutTime))}");
             room.CheckOutTime = restore.CheckOutTime;
         }
 
         foreach (var night in restore.CutNights)
-            await LogAsync(reservation.Id, $"{head}: giá đêm {ReservationRules.ShowDate(night)}: IsEffective: False → True");
+            await LogAsync(reservation.Id, $"{head}: giá đêm {ReservationRules.ShowDate(night)}: Hiệu lực: Không → Có");
         room.Status = EReservationRoomStatus.Checkin;
         room.StatusDateSystem = room.PrevStatusDateSystem;
         room.PrevStatusDateSystem = null;
@@ -350,14 +350,14 @@ public partial class ReservationService
 
         // ── Ghi (TX-06 biến thể hoàn tác) ──
         var now = AppClock.Now;
-        var head = $"{ReservationUndoRules.KindUndoCancel}: phòng-đơn {room.Id} của đơn {reservation.BookingReference}";
-        await LogAsync(reservation.Id, $"{head}: Status: {previous} → {EReservationRoomStatus.Booked}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
-        await LogAsync(reservation.Id, $"{head}: StatusDateSystem: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))}");
-        await LogAsync(reservation.Id, $"{head}: PrevStatusDateSystem: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
-        await LogAsync(reservation.Id, $"{head}: StatusChangedAt: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(UndoStamp(now))}");
+        var head = $"{ReservationUndoRules.KindUndoCancel}: {await RoomNameAsync(room, ct)} của đơn {reservation.BookingReference}";
+        await LogAsync(reservation.Id, $"{head}: Trạng thái: {previous.ToDisplayName()} → {EReservationRoomStatus.Booked.ToDisplayName()}, lý do {ChangeLogText.Quote(reason, ReservationEditRules.ReasonMaxLength)}");
+        await LogAsync(reservation.Id, $"{head}: Ngày hệ thống của trạng thái: {ChangeLogText.Quote(UndoDay(room.StatusDateSystem))} → {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))}");
+        await LogAsync(reservation.Id, $"{head}: Ngày trạng thái trước: {ChangeLogText.Quote(UndoDay(room.PrevStatusDateSystem))} → {ChangeLogText.Quote(string.Empty)}");
+        await LogAsync(reservation.Id, $"{head}: Giờ đổi trạng thái: {ChangeLogText.Quote(UndoStamp(room.StatusChangedAt))} → {ChangeLogText.Quote(UndoStamp(now))}");
         if (release)
-            await LogAsync(reservation.Id, $"{head}: RoomId: {ChangeLogText.Quote(physical?.Code)} → {ChangeLogText.Quote(string.Empty)} (phòng đã có phòng-đơn khác giữ, xếp lại)");
-        await LogAsync(reservation.Id, $"{head}: dòng giá: Status: {previous} → {EReservationRoomStatus.Booked}");
+            await LogAsync(reservation.Id, $"{head}: Phòng: {ChangeLogText.Quote(physical?.Code)} → {ChangeLogText.Quote(string.Empty)} (phòng đang được đơn khác giữ, xếp lại)");
+        await LogAsync(reservation.Id, $"{head}: dòng giá: Trạng thái: {previous.ToDisplayName()} → {EReservationRoomStatus.Booked.ToDisplayName()}");
         var releasedRoom = release ? room.RoomId : null;
         room.Status = EReservationRoomStatus.Booked;
         room.StatusDateSystem = room.PrevStatusDateSystem;

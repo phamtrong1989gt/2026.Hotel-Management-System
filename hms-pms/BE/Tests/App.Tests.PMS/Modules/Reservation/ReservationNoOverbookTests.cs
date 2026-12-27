@@ -225,7 +225,7 @@ public sealed class ReservationNoOverbookTests : IDisposable
         var before = Counts();
         var result = await _rig.Request().Service.EditRoom(Extend(room, ReservationRig.Today.AddHours(14), ReservationRig.Today.AddDays(3).AddHours(12), roomId: _rig.Room101), false);
 
-        result.Data.ResultCode.Should().Be("HET_PHONG", "INV-15 qua (101 trống vật lý đêm 23) nhưng Tồn của loại đã hết — áp cả phòng-đơn đã xếp (decisions #95)");
+        result.Data.ResultCode.Should().Be("HET_PHONG", "INV-15 qua (101 trống vật lý đêm 23) nhưng Tồn của loại đã hết — áp cả phòng của đơn đã xếp (decisions #95)");
         NothingWritten(before);
     }
 
@@ -290,7 +290,7 @@ public sealed class ReservationNoOverbookTests : IDisposable
         SeedHourly("BK-2026-00001", _rig.Room101);
         SeedHourly("BK-2026-00002", _rig.Room102, EReservationRoomStatus.Checkin);
 
-        (await AvailableTonightAsync()).Should().Be(2, "phòng-đơn thuê giờ (Booked / Checkin) không vào HeldRooms (#95.1)");
+        (await AvailableTonightAsync()).Should().Be(2, "phòng của đơn thuê giờ (Booked / Checkin) không vào HeldRooms (#95.1)");
         _rig.SeedBooking("BK-2026-00003");   // thuê NGÀY đêm 21–22
         (await AvailableTonightAsync()).Should().Be(1, "thuê ngày vẫn chiếm Tồn như cũ");
     }

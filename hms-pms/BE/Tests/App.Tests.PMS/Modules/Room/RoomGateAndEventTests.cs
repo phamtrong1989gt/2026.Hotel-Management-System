@@ -23,11 +23,11 @@ public sealed class RoomGateAndEventTests : IDisposable
         var type2 = _rig.SeedRoomType(1, "LP2", "Loai 2");
         var room = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
 
-        var block = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "Phòng đang Checkin");
+        var block = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "Phòng đang In-house");
         var blocked = _rig.Request(RoomServiceRig.Dept1, block);
         var res = await blocked.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm: true));
         res.Status.Should().BeFalse("cổng Chặn thì KHÔNG ghi dù đã xác nhận");
-        (res.Message, res.Field).Should().Be(("Phòng đang Checkin", "RoomTypeId"));
+        (res.Message, res.Field).Should().Be(("Phòng đang In-house", "RoomTypeId"));
         _rig.Count($"SELECT RoomTypeId FROM \"Room\" WHERE Id = {room}").Should().Be(typeA);
         blocked.Events.Events.Should().BeEmpty("thao tác bị GATE-08 chặn ⇒ không phát EV-31 (R-02-05-18)");
         var call = block.Calls.Should().ContainSingle().Subject;

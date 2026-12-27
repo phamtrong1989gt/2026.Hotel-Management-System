@@ -269,7 +269,7 @@ public partial class EInvoiceService
             }
             else
             {
-                lineLog.Add($"Bill: {oldBills.Count} → {keys.Count}; dòng dựng lại: {oldItems.Count} → {content.Lines.Count}");
+                lineLog.Add($"Số bill: {oldBills.Count} → {keys.Count}; dòng dựng lại: {oldItems.Count} → {content.Lines.Count}");
             }
             if (reverted)
                 lineLog.Add("Bỏ điều chỉnh: dòng dựng lại từ bill");

@@ -110,7 +110,7 @@ public sealed class ReservationRoomConflictNightAuditCheck : INightAuditCheck
         var issues = new List<NightAuditIssue>();
         // Thứ tự: hai mức Chặn đứng trước để không bị cắt khỏi danh sách chi tiết.
         issues.AddRange(doubles.Select(x => new NightAuditIssue(CodeDoubleCheckin,
-            $"Phòng {Room(x.Later)} đang có hai phòng-đơn cùng In-house (đơn {Booking(x.First)} và đơn {Booking(x.Later)})",
+            $"Phòng {Room(x.Later)} đang có hai lượt ở cùng In-house (đơn {Booking(x.First)} và đơn {Booking(x.Later)})",
             NightAuditIssueLevel.Block, $"Đơn {Booking(x.Later)}", x.Later.ChangedBy, x.Later.ChangedAt, Link(x.Later))));
         // Không màn nào sửa được «In-house mà không có phòng» ⇒ không đường dẫn sửa, giao diện hiện nút nhờ hỗ trợ (R-06-07-43).
         issues.AddRange(missingRoom.Select(x => new NightAuditIssue(CodeMissingRoom,

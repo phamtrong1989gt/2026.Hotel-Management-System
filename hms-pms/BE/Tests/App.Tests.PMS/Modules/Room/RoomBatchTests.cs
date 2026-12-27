@@ -25,14 +25,14 @@ public sealed class RoomBatchTests : IDisposable
         var r2 = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "102");
         var r3 = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "103");
         var r4 = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, type2, "104");   // đã đúng loại đích
-        var gate = new ScriptedRoomChangeGate((ids, _) => new RoomGateResult([new RoomGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang Checkin"), new RoomGateItem(r3, ERoomGateVerdict.Warning, "Đơn BK03 giữ phòng")]));
+        var gate = new ScriptedRoomChangeGate((ids, _) => new RoomGateResult([new RoomGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang In-house"), new RoomGateItem(r3, ERoomGateVerdict.Warning, "Đơn BK03 giữ phòng")]));
 
         var request = _rig.Request(RoomServiceRig.Dept1, gate);
         var result = await request.Service.BatchChangeRoomTypeAsync(new RoomBatchChangeTypeRequest { SelectedIds = [r1, r2, r3, r4], RoomTypeId = type2 });
 
         result.Status.Should().BeTrue(result.Message + request.Errors);
         result.Data!.SuccessIds.Should().BeEquivalentTo([r1, r3, r4], "Cảnh báo vẫn chạy (lần gọi hàng loạt là xác nhận MỘT lần); phòng đã đúng loại coi là xong");
-        result.Data.Failed.Should().ContainSingle().Which.Should().BeEquivalentTo(new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang Checkin" });
+        result.Data.Failed.Should().ContainSingle().Which.Should().BeEquivalentTo(new BatchActionFailure { Id = r2, Code = "GATE_BLOCKED", Message = "Phòng 102 đang In-house" });
         _rig.Rows($"SELECT Id, RoomTypeId FROM \"Room\" ORDER BY Id").Should().Equal($"{r1}|{type2}", $"{r2}|{typeA}", $"{r3}|{type2}", $"{r4}|{type2}");
         // GATE-08: MỘT lần cho cả tập ở bước kiểm trước (R-02-05-36) + chạy LẠI cho TỪNG phòng trong giao dịch của nó (R-02-05-37, đề bài «tồn phòng» 2026-12-26); phòng đã bị chặn ở bước cả tập không còn vào giao dịch.
         gate.Calls.Should().HaveCount(3).And.OnlyContain(c => c.Kind == ERoomChangeKind.ChangeRoomType);
@@ -106,7 +106,7 @@ public sealed class RoomBatchTests : IDisposable
         var r1 = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
         var r2 = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "102");
         var r3 = _rig.SeedRoom(1, zoneA, floorA, typeA, "103", active: false);
-        var gate = new ScriptedRoomChangeGate((_, _) => new RoomGateResult([new RoomGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang Checkin")]));
+        var gate = new ScriptedRoomChangeGate((_, _) => new RoomGateResult([new RoomGateItem(r2, ERoomGateVerdict.Blocked, "Phòng 102 đang In-house")]));
 
         var request = _rig.Request(RoomServiceRig.Dept1, gate);
         var result = await request.Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [r1, r2, r3] });

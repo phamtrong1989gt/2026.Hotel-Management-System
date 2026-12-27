@@ -63,7 +63,7 @@ public sealed class DeclarationRemovedBeforeArrivalTests : IDisposable
         DeclarationRules.LeftBeforeArrival(arrived.AddHours(6), arrived.AddHours(6), arrived.AddHours(6), arrived).Should().BeFalse("khách vào thêm buổi tối (dòng lập SAU khi phòng nhận), giờ rời bị kẹp về giờ vào; khách ĐÃ ở");
         DeclarationRules.LeftBeforeArrival(arrived.AddHours(-12), arrived.AddHours(-11), arrived.AddHours(12), arrived).Should().BeFalse("khách vào thêm sau nửa đêm lúc ngày hệ thống trễ (giờ vào 02:00 «của hôm qua»): dòng lập sau khi phòng nhận");
         DeclarationRules.LeftBeforeArrival(arrived.AddHours(1), arrived.AddHours(2), booked, arrived).Should().BeFalse("phòng nhận sớm nhưng dòng có độ dài (giờ rời sau giờ vào)");
-        DeclarationRules.LeftBeforeArrival(arrived.AddHours(-1), arrived.AddMinutes(-10), booked, null).Should().BeFalse("phòng-đơn chưa có giờ nhận thực tế ⇒ không bỏ ai");
+        DeclarationRules.LeftBeforeArrival(arrived.AddHours(-1), arrived.AddMinutes(-10), booked, null).Should().BeFalse("phòng của đơn chưa có giờ nhận thực tế ⇒ không bỏ ai");
         DeclarationRules.LeftBeforeArrival(arrived.AddHours(-1), arrived.AddMinutes(-10), arrived, arrived).Should().BeFalse("dòng lập đúng lúc phòng nhận ⇒ không coi là lập trước");
     }
 

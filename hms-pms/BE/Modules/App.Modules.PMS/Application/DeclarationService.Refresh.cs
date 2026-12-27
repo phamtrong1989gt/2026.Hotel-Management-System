@@ -48,7 +48,7 @@ public partial class DeclarationService
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 await _logService.AddLogAsync("Declaration", 0,
-                    $"RefreshDeclaration: làm mới dữ liệu khai báo ngày đến {from:dd/MM/yyyy} – {to:dd/MM/yyyy}: {result.Created} hồ sơ mới, {result.Updated} cập nhật, {result.Obsoleted} hết hiệu lực, {result.FailedRooms} phòng-đơn lỗi");
+                    $"RefreshDeclaration: làm mới dữ liệu khai báo ngày đến {from:dd/MM/yyyy} – {to:dd/MM/yyyy}: {result.Created} hồ sơ mới, {result.Updated} cập nhật, {result.Obsoleted} hết hiệu lực, {result.FailedRooms} phòng lỗi");
                 await _declarations.SaveChangesAsync(ct);
             }, cancellationToken: ct);
             return APIResponseWith<DeclarationRefreshResultDTO>.StatusOk(result);

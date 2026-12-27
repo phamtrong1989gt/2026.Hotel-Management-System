@@ -18,11 +18,11 @@ public static class ShiftChangeLog
     public static List<string> Changed(ShiftSetting before, ShiftSetting after)
     {
         var lines = new List<string>();
-        Add(lines, "DifferenceThreshold", Money(before.DifferenceThreshold), Money(after.DifferenceThreshold));
-        Add(lines, "PayoutApprovalLimit", Money(before.PayoutApprovalLimit), Money(after.PayoutApprovalLimit));
-        Add(lines, "MaxRecountCount", Number(before.MaxRecountCount), Number(after.MaxRecountCount));
-        Add(lines, "SharedCashDrawer", Flag(before.SharedCashDrawer), Flag(after.SharedCashDrawer));
-        Add(lines, "MaxShiftHours", Number(before.MaxShiftHours), Number(after.MaxShiftHours));
+        Add(lines, "Ngưỡng chênh lệch", Money(before.DifferenceThreshold), Money(after.DifferenceThreshold));
+        Add(lines, "Hạn mức chi", Money(before.PayoutApprovalLimit), Money(after.PayoutApprovalLimit));
+        Add(lines, "Số lần đếm lại tối đa", Number(before.MaxRecountCount), Number(after.MaxRecountCount));
+        Add(lines, "Dùng chung két", Flag(before.SharedCashDrawer), Flag(after.SharedCashDrawer));
+        Add(lines, "Số giờ tối đa của ca", Number(before.MaxShiftHours), Number(after.MaxShiftHours));
         return lines;
     }
 

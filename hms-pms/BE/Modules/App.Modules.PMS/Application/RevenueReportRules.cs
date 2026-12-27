@@ -126,7 +126,7 @@ public static class RevenueReportRules
     public const string MsgSystemDayNote = "Ngày chưa đóng, số liệu có thể đổi tới khi đóng ngày.";
     public const string MsgReopenedNote = "Số liệu tạm tính cho tới khi đóng lại ngày.";
     public const string MsgAdjustmentNote = "Điều chỉnh sau đóng ngày được ghi vào ngày phát sinh điều chỉnh, xem ở báo cáo của ngày đó.";
-    public const string MsgRoomTypeMovedNote = "Phòng-đơn đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng-đơn.";
+    public const string MsgRoomTypeMovedNote = "Phòng đã đổi sang loại phòng khác được tính theo loại phòng hiện tại của phòng.";
     public const string LabelTotal = "Tổng";
     public const string LabelUngrouped = "Chưa xếp nhóm";
     public const string LabelUnknownPartner = "Không rõ đối tác";

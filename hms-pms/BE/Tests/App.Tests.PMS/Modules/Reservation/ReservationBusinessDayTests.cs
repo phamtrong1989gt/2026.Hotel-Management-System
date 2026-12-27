@@ -47,7 +47,7 @@ public sealed class ReservationBusinessDayTests : IDisposable
         result.Status.Should().BeTrue(result.Message);
         var row = result.Data.Should().ContainSingle().Subject;
         row.Nights.Select(x => (x.Night, x.TotalRooms, x.Available)).Should().Equal([(ReservationRig.Today, 2, 0), (ReservationRig.Today.AddDays(1), 2, 2)],
-            "đêm 21/11 (ngày hệ thống): hai phòng-đơn ở quá hạn còn giữ; đêm 22/11: không (chỉ đêm ngày hệ thống — #102 mục 2)");
+            "đêm 21/11 (ngày hệ thống): hai phòng của đơn ở quá hạn còn giữ; đêm 22/11: không (chỉ đêm ngày hệ thống — #102 mục 2)");
         (row.Available, row.HeldRooms).Should().Be((0, 2), "Tồn của khoảng = nhỏ nhất theo đêm, khớp danh sách Nights (#102 mục 1)");
     }
 

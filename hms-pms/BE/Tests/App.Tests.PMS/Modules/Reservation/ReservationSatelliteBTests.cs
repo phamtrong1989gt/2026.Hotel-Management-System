@@ -88,7 +88,7 @@ public sealed class ReservationSatelliteBTests : IDisposable
         var p = (await _rig.Request().Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "Partner", ReservationId = reservation })).Data;
 
         p.BlockCode.Should().Be("PARTNER_LOCKED");
-        p.BlockMessage.Should().Contain("Check-out");
+        p.BlockMessage.Should().Contain("Checked out");
     }
 
     [Fact]
@@ -171,8 +171,8 @@ public sealed class ReservationSatelliteBTests : IDisposable
         PriceOf(room, D).Should().Be(650_000);
         PriceOf(room, D.AddDays(2)).Should().Be(650_000);
         PriceOf(room, D.AddDays(1)).Should().Be(350_000, "đêm giá tay giữ nguyên (R-06-04-16)");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ChangePartner:%PartnerId:%'").Should().Be(1);
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ChangePartner:%PartnerGroupId:%tính lại 2 đêm, lý do%'").Should().Be(1, "nhật ký nhóm cũ → mới kèm số đêm tính lại + lý do");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ChangePartner:%Đối tác:%'").Should().Be(1);
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'ChangePartner:%Nhóm đối tác:%tính lại 2 đêm, lý do%'").Should().Be(1, "nhật ký nhóm cũ → mới kèm số đêm tính lại + lý do");
     }
 
     [Fact]

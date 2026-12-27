@@ -21,7 +21,7 @@
     "ordererFullName": "Người đặt",
     "bookingName": "Tên đặt phòng",
     "reservationRoomId": "Phòng liên quan",
-    "rooms": "Phòng-đơn của đơn",
+    "rooms": "Phòng của đơn",
     "resolvedNote": "Cách xử lý",
     "resolvedDate": "Ngày xử lý xong",
     "hasActiveCompensation": "Có đền bù hiệu lực",

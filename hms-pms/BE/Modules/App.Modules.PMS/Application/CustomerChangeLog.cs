@@ -79,9 +79,9 @@ public static class CustomerChangeLog
     {
         var lines = new List<string>();
         if (oldAllowed != newAllowed)
-            lines.Add($"IsAllowed ({channel.ToDisplayName()}): {Flag(oldAllowed)} → {Flag(newAllowed)}");
+            lines.Add($"Đồng ý nhận thông báo ({channel.ToDisplayName()}): {Flag(oldAllowed)} → {Flag(newAllowed)}");
         if (oldSource != newSource)
-            lines.Add($"ConsentSource ({channel.ToDisplayName()}): {SourceText(oldSource)} → {SourceText(newSource)}");
+            lines.Add($"Nguồn đồng ý ({channel.ToDisplayName()}): {SourceText(oldSource)} → {SourceText(newSource)}");
         return lines;
     }
 
@@ -93,9 +93,9 @@ public static class CustomerChangeLog
 
     private static bool Same(string? left, string? right) => string.Equals(left, right, StringComparison.Ordinal);
 
-    private static string Flag(bool value) => ChangeLogText.FlagText(value, "true", "false");
+    private static string Flag(bool value) => ChangeLogText.FlagText(value, "có", "không");
 
-    private static string SourceText(EConsentSource? source) => source is { } value ? ConsentSourceCodes.ToCode(value) : ChangeLogText.Empty;
+    private static string SourceText(EConsentSource? source) => source is { } value ? value.ToDisplayName() : ChangeLogText.Empty;
 
     private static string TypeText(EIdentificationType? type) => type is { } value ? value.ToDisplayName() : ChangeLogText.Empty;
 

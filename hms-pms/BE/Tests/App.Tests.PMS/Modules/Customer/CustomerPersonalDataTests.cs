@@ -51,7 +51,7 @@ public sealed class CustomerPersonalDataTests : IDisposable
         _rig.ActivityLog().Select(x => x.Split('|')[2]).Should().Contain(
         [
             "Họ tên: đã đổi", "Số giấy tờ: đã đổi", "Ngày sinh: đã đổi", "Điện thoại: đã đổi", "Email: đã đổi", "Địa chỉ: đã đổi", "Ghi chú: đã đổi",
-            "Giới tính: Nam → Nữ", "Quốc tịch: 'Việt Nam' → 'Hoa Kỳ'", "Loại giấy tờ: Căn cước công dân → Hộ chiếu", "IsAllowed (Email): false → true", "ConsentSource (SMS): (trống) → FORM_KHACH",
+            "Giới tính: Nam → Nữ", "Quốc tịch: 'Việt Nam' → 'Hoa Kỳ'", "Loại giấy tờ: Căn cước công dân → Hộ chiếu", "Đồng ý nhận thông báo (Email): không → có", "Nguồn đồng ý (SMS): (trống) → Form thêm khách",
         ]);
 
         // Lưu lại đúng giá trị cũ: không ghi, không tăng, không phát sự kiện.

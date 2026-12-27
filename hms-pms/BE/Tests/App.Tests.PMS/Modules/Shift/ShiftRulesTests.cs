@@ -71,7 +71,7 @@ public sealed class ShiftRulesTests
         var before = new ShiftSetting { DifferenceThreshold = 100m, MaxShiftHours = 12 };
         var after = new ShiftSetting { DifferenceThreshold = null, MaxShiftHours = 12, SharedCashDrawer = true };
 
-        ShiftChangeLog.Changed(before, after).Should().Equal("DifferenceThreshold: 100 → (trống)", "SharedCashDrawer: Tắt → Bật");
+        ShiftChangeLog.Changed(before, after).Should().Equal("Ngưỡng chênh lệch: 100 → (trống)", "Dùng chung két: Tắt → Bật");
         ShiftChangeLog.Changed(before, before).Should().BeEmpty();
     }
 }

@@ -186,7 +186,7 @@ public sealed class ReservationReviewFixTests : IDisposable
         var (_, sameDay) = _rig.SeedBooking("BK-2026-00002", roomId: _rig.Room102, checkIn: day.AddDays(4).AddHours(9), days: 0);   // nhận / trả cùng ngày 25
         // ĐỔI 2026-12-04 theo dev (decisions #104 — Tồn theo KHOẢNG THỜI GIAN): phòng-đơn cùng ngày (thuê ngày, 09:00 → 12:00) chiếm [09:00, 12:00 + đệm) — KHÔNG còn giữ cả đêm ngày nhận;
         // đơn nhận 14:00 chuẩn ⇒ đủ 2, đơn nhận sớm 10:00 cùng ngày ⇒ còn 1.
-        (await r.Service.GetAvailability(new ReservationAvailabilityQuery { RoomTypeId = _rig.Type, From = day.AddDays(4), To = day.AddDays(5) })).Data.Single().Available.Should().Be(2, "nhận 14:00 sau khi phòng-đơn cùng ngày đã trả 12:00");
+        (await r.Service.GetAvailability(new ReservationAvailabilityQuery { RoomTypeId = _rig.Type, From = day.AddDays(4), To = day.AddDays(5) })).Data.Single().Available.Should().Be(2, "nhận 14:00 sau khi phòng của đơn cùng ngày đã trả 12:00");
         (await r.Service.GetAvailability(new ReservationAvailabilityQuery { RoomTypeId = _rig.Type, From = day.AddDays(4).AddHours(10), To = day.AddDays(5).AddHours(12) })).Data.Single().Available.Should().Be(1, "nhận sớm 10:00 chồng 09:00–12:00");
         _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET RentalType = 1 WHERE Id = {sameDay}");   // ĐỔI 2026-12-04 theo dev (decisions #95.1): THUÊ GIỜ không chiếm Tồn
         (await r.Service.GetAvailability(new ReservationAvailabilityQuery { RoomTypeId = _rig.Type, From = day.AddDays(4).AddHours(10), To = day.AddDays(5).AddHours(12) })).Data.Single().Available.Should().Be(2, "thuê giờ coi như phòng trống (#95.1)");

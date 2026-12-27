@@ -81,7 +81,7 @@ public partial class FolioService
             return StopWith(roomBlocked);
         var useRoom = m.UseReservationRoomId is { } useId ? ctx.Rooms.First(x => x.Id == useId) : null;
         if (requireCheckin && useRoom?.Status != EReservationRoomStatus.Checkin)
-            return Stop(FolioRules.RowNotCheckin, "Phòng-đơn không còn đang Checkin");
+            return Stop(FolioRules.RowNotCheckin, "Phòng không còn đang In-house");
 
         // ── Giá (R-08-02-10): chỉ sửa khi IsAllowEditPrice; khác niêm yết không hỏi lý do, chỉ ghi nhật ký hai giá ──
         var listPrice = service.Price;
@@ -127,7 +127,7 @@ public partial class FolioService
         await LockStockProductsAsync([], items?.Select(x => x.ProductId), timeout, ct);   // K59 (A-118, R-12-05-16): khoá Product TRƯỚC lần ghi đầu
         await InsertAsync(row, items, ct);
 
-        var lines = new List<string> { $"Folio: {FolioRules.FolioName(m.FolioReservationRoomId)}, trang {page}", $"Total: {FolioRules.FormatMoney(row.Total)}" };
+        var lines = new List<string> { $"{ctx.Names.FolioTitle(m.FolioReservationRoomId)}, trang {page}", $"Thành tiền: {FolioRules.FormatMoney(row.Total)}" };
         if (price != listPrice && service.BillType == EBillType.Default)
             lines.Add($"Giá khác niêm yết: niêm yết {FolioRules.FormatMoney(listPrice)}, dùng {FolioRules.FormatMoney(price)}");
         await LogAsync("Transaction", row.Id, "PostService", lines);

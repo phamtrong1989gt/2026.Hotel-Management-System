@@ -36,8 +36,8 @@ public sealed class HousekeepingUpdateTests : IDisposable
         row[2].Should().NotBeEmpty("trạng thái đổi ⇒ ghi HousekeepingUpdatedAt (R-05-03-12)");
         row[3].Should().BeEmpty("KHÔNG ghi Room.UpdatedDate (R-05-03-3)");
         row[4].Should().BeEmpty("KHÔNG ghi Room.UpdatedUser (R-05-03-3)");
-        _rig.Logs("UpdateHousekeeping: phòng 101: HousekeepingStatus:%").Should().Be(1);
-        _rig.Logs("UpdateHousekeeping: phòng 101: HousekeepingNote:%").Should().Be(1, "mỗi trường đổi một dòng (R-05-03-35)");
+        _rig.Logs("UpdateHousekeeping: phòng 101: Trạng thái buồng phòng:%").Should().Be(1);
+        _rig.Logs("UpdateHousekeeping: phòng 101: Ghi chú buồng phòng:%").Should().Be(1, "mỗi trường đổi một dòng (R-05-03-35)");
         req.Events.StatusChanges.Should().ContainSingle().Which.Should().Match<App.Modules.PMS.Application.Events.HousekeepingStatusChangedEvent>(e =>
             e.RoomId == room && e.OldStatus == EHousekeepingStatus.Dirty && e.NewStatus == EHousekeepingStatus.Clean && e.BatchId == null);
         req.Lock.Calls.Should().ContainSingle().Which.Timeout.Should().Be(TimeSpan.FromSeconds(65), "chờ khoá CF-31 + 5 giây (R-05-03-10)");
@@ -57,8 +57,8 @@ public sealed class HousekeepingUpdateTests : IDisposable
         res.Status.Should().BeTrue(req.Errors);
         _rig.Housekeeping(room).Should().StartWith("2|mới|2026-11-30 08:00:00", "đổi riêng ghi chú KHÔNG đổi HousekeepingUpdatedAt (OQ-M05-024)");
         req.Events.StatusChanges.Should().BeEmpty("chỉ đổi ghi chú thì KHÔNG phát EV-16 (R-05-03-11)");
-        _rig.Logs("UpdateHousekeeping:%HousekeepingStatus:%").Should().Be(0);
-        _rig.Logs("UpdateHousekeeping:%HousekeepingNote:%").Should().Be(1);
+        _rig.Logs("UpdateHousekeeping:%Trạng thái buồng phòng:%").Should().Be(0);
+        _rig.Logs("UpdateHousekeeping:%Ghi chú buồng phòng:%").Should().Be(1);
     }
 
     [Fact]

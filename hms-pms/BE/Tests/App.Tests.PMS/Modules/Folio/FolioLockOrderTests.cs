@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application.Command;
 using App.Tests.PMS.Modules.Complaint;
 namespace App.Tests.PMS.Modules.Folio;
 
@@ -96,6 +97,18 @@ public sealed class FolioLockOrderTests : IDisposable
         var retry = await _rig.Request(FolioRig.Owner).Service.PostPayment(_rig.Payment(_rig.CardService, 100_000m));
         retry.Status.Should().BeTrue(retry.Message);
         _rig.Transactions().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task BeTac1205_XoaThongTinKhach_ErrBusy()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        request.Locks.OnReservationLock = _ => throw new FakeDeadlockException();
+
+        var busy = await request.Service.ClearPageInfo(new ClearFolioPageInfoCommand { ReservationId = _rig.Reservation, Reason = "Hết hạn" });
+
+        busy.Status.Should().BeFalse();
+        busy.Message.Should().Be("Hệ thống đang bận, thử lại sau ít phút", "nạn nhân bế tắc phải bấm lại được, không báo lỗi chung (A-238)");
     }
 
     [Fact]

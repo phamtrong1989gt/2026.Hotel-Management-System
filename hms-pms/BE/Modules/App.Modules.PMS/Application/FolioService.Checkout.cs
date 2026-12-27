@@ -36,7 +36,7 @@ public partial class FolioService
             dto.RoomStatus = (byte)room.Status;
             if (!FolioRules.IsOpenGroup(room.Status))
             {
-                dto.NotApplicableReason = "Phòng-đơn đã ở trạng thái cuối, Folio đã đóng sổ";
+                dto.NotApplicableReason = "Phòng đã kết thúc, Folio đã đóng sổ";
                 return APIResponseWith<FolioCheckoutConditionDTO>.StatusOk(dto);
             }
 
@@ -73,7 +73,7 @@ public partial class FolioService
             dto.MoreBillCount = Math.Max(billTotal - allBills.Count, 0);
             dto.Bills = allBills.Where(x => x.FolioReservationRoomId == room.Id).Select(x => new FolioBillDTO
             {
-                FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, RevenueTotal = x.RevenueTotal,
+                FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId, ctx.Names), Page = x.Page, RevenueTotal = x.RevenueTotal,
                 PaymentTotal = x.PaymentTotal, Balance = x.Balance, RefundableMax = x.RefundableMax, Count = x.Count, HasDeposit = x.HasDeposit,
             }).ToList();
             dto.Issues = issues.Select(x => new FolioGateIssueDTO

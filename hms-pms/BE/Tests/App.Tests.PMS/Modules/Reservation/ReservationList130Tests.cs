@@ -48,7 +48,7 @@ public sealed class ReservationList130Tests : IDisposable
 
         page.Status.Should().BeTrue(r.Errors + page.Message);
         var row = page.Data.Single();
-        row.RoomCount.Should().Be(12, "số phòng-đơn không bị cắt");
+        row.RoomCount.Should().Be(12, "số phòng của đơn không bị cắt");
         row.RoomCodes.Should().Equal("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10");
         row.RoomCodes!.Count.Should().Be(ReservationListRooms.MaxCodes, "cắt đúng 10 mã; P2 đứng trước P10 (thứ tự TỰ NHIÊN), P11 / P12 bị cắt");
         row.UnassignedRoomCount.Should().Be(0);
@@ -70,9 +70,9 @@ public sealed class ReservationList130Tests : IDisposable
 
         var row = (await r.Service.SearchPagedAsync(Query())).Data.Single();
 
-        row.RoomCount.Should().Be(4, "hai phòng đã xếp + hai chưa xếp; ba phòng-đơn Huỷ / NoShow không đếm");
+        row.RoomCount.Should().Be(4, "hai phòng đã xếp + hai chưa xếp; ba phòng của đơn Huỷ / NoShow không đếm");
         row.RoomCodes.Should().Equal("101", "102");
-        row.UnassignedRoomCount.Should().Be(2, "chỉ phòng-đơn CÒN HIỆU LỰC chưa gán phòng");
+        row.UnassignedRoomCount.Should().Be(2, "chỉ phòng của đơn CÒN HIỆU LỰC chưa gán phòng");
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ReservationList130Tests : IDisposable
 
         row.RoomCount.Should().Be(2, "Huỷ hết ⇒ vẫn hiện quy mô đã đặt (decisions #94)");
         row.RoomCodes.Should().Equal("101");
-        row.UnassignedRoomCount.Should().Be(0, "không còn phòng-đơn hiệu lực ⇒ không có «chưa xếp»; FE giữ dòng «N phòng · M khách» cho đơn Huỷ / NoShow");
+        row.UnassignedRoomCount.Should().Be(0, "không còn phòng của đơn hiệu lực ⇒ không có «chưa xếp»; FE giữ dòng «N phòng · M khách» cho đơn Huỷ / NoShow");
     }
 
     [Fact]

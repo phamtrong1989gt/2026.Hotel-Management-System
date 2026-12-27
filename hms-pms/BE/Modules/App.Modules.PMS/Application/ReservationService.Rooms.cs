@@ -86,9 +86,9 @@ public partial class ReservationService
         if (siblings.Count + 1 > hotel.MaxRoomsPerReservation)
         {
             var closed = siblings.Any(x => x.Status is EReservationRoomStatus.Cancel or EReservationRoomStatus.NoShow)
-                ? " Phòng-đơn đã huỷ hoặc NoShow vẫn tính vào giới hạn; hãy tạo đơn mới cho phần phòng cần thêm." : string.Empty;
+                ? " Phòng Cancelled hoặc No-show vẫn tính vào giới hạn; hãy tạo đơn mới cho phần phòng cần thêm." : string.Empty;
             return Stop<ReservationRoomSaveResultDTO>(ReservationRules.CodeErrLimit,
-                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.{closed}");
+                $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.{closed}");
         }
 
         var warnings = new List<string>();
@@ -151,11 +151,11 @@ public partial class ReservationService
         }
 
         var derived = DeriveStatus([.. siblings.Select(x => x.Status), EReservationRoomStatus.Booked]);
-        await LogAsync(reservation.Id, $"AddRoom: thêm phòng-đơn {room.Id} ({ChangeLogText.Quote(type.Name)}, {ReservationRules.ShowDate(checkIn)} → {ReservationRules.ShowDate(checkOut)}) vào đơn {reservation.BookingReference}"
+        await LogAsync(reservation.Id, $"AddRoom: thêm phòng {PmsText.RoomMark(room.Id)} ({ChangeLogText.Quote(type.Name)}, {ReservationRules.ShowDate(checkIn)} → {ReservationRules.ShowDate(checkOut)}) vào đơn {reservation.BookingReference}"
             + (model.UseManualPrice ? $"; giá nhập tay {ReservationEditRules.Money(model.ManualPrice!.Value)} (đã gồm thuế phí), lý do {ChangeLogText.Quote(manualReason, ReservationEditRules.ReasonMaxLength)}" : string.Empty));
         if (derived != reservation.Status)
         {
-            await LogAsync(reservation.Id, $"AddRoom: Status: {reservation.Status} → {derived}");
+            await LogAsync(reservation.Id, $"AddRoom: Trạng thái: {reservation.Status.ToDisplayName()} → {derived.ToDisplayName()}");
             reservation.Status = derived;
             _reservations.Update(reservation);
             await _reservations.SaveChangesAsync(ct);
@@ -220,9 +220,9 @@ public partial class ReservationService
         if (room.Status == EReservationRoomStatus.Checkin)
         {
             if (newIn != room.CheckInTime)
-                return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNotAllowed, "Phòng-đơn đã Check-in, không đổi được ngày nhận");
+                return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNotAllowed, "Phòng đã Check-in, không đổi được ngày nhận");
             if (targetRoomId != room.RoomId)
-                return Stop<ReservationRoomSaveResultDTO>("NOT_SUPPORTED", "Phòng-đơn đã Check-in, đổi phòng bằng chức năng Đổi phòng");
+                return Stop<ReservationRoomSaveResultDTO>("NOT_SUPPORTED", "Phòng đã Check-in, đổi phòng bằng chức năng Đổi phòng");
             var cutoff = rental == ERentalType.Day ? systemDate.Date.AddDays(1) : systemDate.Date;
             if (newOut.Date < cutoff)
                 return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeCheckoutBelowCutoff, rental == ERentalType.Day
@@ -329,20 +329,25 @@ public partial class ReservationService
 
         // ── Ghi ──
         var lines = new List<string>();
-        void Plain(string field, string? oldValue, string? newValue) { if (oldValue != newValue) lines.Add($"EditRoom: phòng-đơn {room.Id}: {field}: {ChangeLogText.Quote(oldValue)} → {ChangeLogText.Quote(newValue)}"); }
+        var roomName = await RoomNameAsync(room, ct);
+        void Plain(string field, string? oldValue, string? newValue) { if (oldValue != newValue) lines.Add($"EditRoom: {roomName}: {field}: {ChangeLogText.Quote(oldValue)} → {ChangeLogText.Quote(newValue)}"); }
         string Stamp(DateTime value) => value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
         var oldIn = room.CheckInTime;
         var oldOut = room.CheckOutTime;
-        Plain("CheckInTime", Stamp(oldIn), Stamp(newIn));
-        Plain("CheckOutTime", Stamp(oldOut), Stamp(newOut));
-        Plain("Adults", room.Adults.ToString(CultureInfo.InvariantCulture), model.Adults.Value.ToString(CultureInfo.InvariantCulture));
-        Plain("Childrens", room.Childrens.ToString(CultureInfo.InvariantCulture), model.Childrens.Value.ToString(CultureInfo.InvariantCulture));
-        Plain("Babies", room.Babies.ToString(CultureInfo.InvariantCulture), model.Babies.Value.ToString(CultureInfo.InvariantCulture));
-        Plain("IsBreakfast", room.IsBreakfast.ToString(), (model.IsBreakfast ?? room.IsBreakfast).ToString());
-        Plain("Note", room.Note, Trim(model.Note));
-        Plain("RoomId", room.RoomId?.ToString(CultureInfo.InvariantCulture), targetRoomId?.ToString(CultureInfo.InvariantCulture));
+        Plain("Giờ nhận", Stamp(oldIn), Stamp(newIn));
+        Plain("Giờ trả", Stamp(oldOut), Stamp(newOut));
+        Plain("Người lớn", room.Adults.ToString(CultureInfo.InvariantCulture), model.Adults.Value.ToString(CultureInfo.InvariantCulture));
+        Plain("Trẻ em", room.Childrens.ToString(CultureInfo.InvariantCulture), model.Childrens.Value.ToString(CultureInfo.InvariantCulture));
+        Plain("Em bé", room.Babies.ToString(CultureInfo.InvariantCulture), model.Babies.Value.ToString(CultureInfo.InvariantCulture));
+        Plain("Có bữa sáng", ChangeLogText.FlagText(room.IsBreakfast, "có", "không"), ChangeLogText.FlagText(model.IsBreakfast ?? room.IsBreakfast, "có", "không"));
+        Plain("Ghi chú", room.Note, Trim(model.Note));
+        if (room.RoomId != targetRoomId)
+        {
+            var roomCodes = (await _rooms.GetAllAsync(x => x.Id == room.RoomId || x.Id == targetRoomId, ct)).ToDictionary(x => x.Id, x => x.Code);
+            Plain("Phòng", room.RoomId is { } from ? roomCodes.GetValueOrDefault(from) : null, targetRoomId is { } to ? roomCodes.GetValueOrDefault(to) : null);
+        }
         if (cut.Count > 0)
-            lines.Add($"EditRoom: phòng-đơn {room.Id}: bỏ {cut.Count} đêm ({string.Join(", ", cut.Select(ReservationRules.ShowDate))})"
+            lines.Add($"EditRoom: {roomName}: bỏ {cut.Count} đêm ({string.Join(", ", cut.Select(ReservationRules.ShowDate))})"
                 + (shortenReason is not null && room.Status == EReservationRoomStatus.Checkin ? $", lý do rút ngày trả {ChangeLogText.Quote(shortenReason, ReservationEditRules.ReasonMaxLength)}" : string.Empty));
 
         if (lines.Count > 0)

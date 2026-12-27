@@ -62,7 +62,7 @@ public partial class FolioService
             return Stop(FolioRules.CodeBindingMissing, "Khách sạn chưa cấu hình dịch vụ đền bù");
 
         if (!ctx.Rooms.Any(x => FolioRules.IsOpenGroup(x.Status)))
-            return Stop(CodeNoOpenRoom, "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở; hoàn tiền sau Check-out dùng Điều chỉnh sau Check-out");
+            return Stop(CodeNoOpenRoom, "Đơn không còn phòng Booked hoặc In-house; hoàn tiền sau Check-out dùng Điều chỉnh sau Check-out");
         if (CheckUseRoom(ctx, m.UseReservationRoomId, anyStatus: true) is { } roomBlocked)
             return StopWith(roomBlocked);
         var (maxPage, _) = await LimitsAsync(ct);
@@ -88,7 +88,7 @@ public partial class FolioService
         var row = NewRevenue(ctx, service, FolioRules.BindingCompensation, useRoom, m.FolioReservationRoomId, page, amount, -1, 0, 0, amounts, reason, date, (byte)EBillType.Default);
         await InsertAsync(row, null, ct);
         await LogAsync("Transaction", row.Id, "PostService",
-            [$"Đền bù: bill Folio {FolioRules.FolioName(m.FolioReservationRoomId)} trang {page}, số tiền {FolioRules.FormatMoney(amount)}, lý do: {PTCore.Common.ChangeLogText.Quote(reason)}"]);
+            [$"Đền bù: bill {ctx.Names.Folio(m.FolioReservationRoomId)} trang {page}, số tiền {FolioRules.FormatMoney(amount)}, lý do: {PTCore.Common.ChangeLogText.Quote(reason)}"]);
 
         return await FinishAsync(requestId, [row], BalanceAfter(bills, m.FolioReservationRoomId, page, row.Total), date, [], ct);
     }
@@ -156,7 +156,7 @@ public partial class FolioService
             return Stop("DISCOUNT_SERVICE_INVALID", FolioRules.MsgDiscountNotService);
 
         if (!ctx.Rooms.Any(x => FolioRules.IsOpenGroup(x.Status)))
-            return Stop(CodeNoOpenRoom, "Đơn không còn phòng-đơn Giữ chỗ hoặc Đang ở; giảm sau Check-out dùng Điều chỉnh sau Check-out");
+            return Stop(CodeNoOpenRoom, "Đơn không còn phòng Booked hoặc In-house; giảm sau Check-out dùng Điều chỉnh sau Check-out");
         var (maxPage, _) = await LimitsAsync(ct);
         var page = m.Page!.Value;
         if (CheckTarget(ctx, m.FolioReservationRoomId, page, maxPage) is { } blocked)
@@ -205,7 +205,7 @@ public partial class FolioService
 
         var row = NewRevenue(ctx, service, await BindingCodeOfAsync(service.Id, ct), useRoom, m.FolioReservationRoomId, page, amount, -1, 0, 0, amounts, note, date, (byte)EBillType.Default);
         await InsertAsync(row, null, ct);
-        await LogAsync("Transaction", row.Id, "PostService", [$"Bill Folio {FolioRules.FolioName(m.FolioReservationRoomId)} trang {page}", logLine]);
+        await LogAsync("Transaction", row.Id, "PostService", [$"Bill {ctx.Names.Folio(m.FolioReservationRoomId)} trang {page}", logLine]);
 
         return await FinishAsync(requestId, [row], BalanceAfter(bills, m.FolioReservationRoomId, page, row.Total), date, warnings, ct);
     }

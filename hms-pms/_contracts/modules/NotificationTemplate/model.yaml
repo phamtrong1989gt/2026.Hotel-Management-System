@@ -45,7 +45,7 @@ root:
         - { name: WelcomeCheckIn,         value: 3,  displayName: "Chào mừng khi Check-in" }            # EV-03
         - { name: CheckOutReminder,       value: 4,  displayName: "Nhắc trước giờ Check-out" }          # CHECKOUT_REMINDER
         - { name: InvoiceIssued,          value: 5,  displayName: "Hoá đơn điện tử đã phát hành" }      # EV-12
-        - { name: ReservationCancelled,   value: 6,  displayName: "Phòng-đơn bị huỷ hoặc không đến" }   # EV-09
+        - { name: ReservationCancelled,   value: 6,  displayName: "Phòng bị huỷ hoặc không đến" }   # EV-09
         - { name: BirthdayGreeting,       value: 7,  displayName: "Chúc mừng sinh nhật (tuỳ chọn)" }    # BIRTHDAY_GREETING
         - { name: StockNegativeAlert,     value: 8,  displayName: "Cảnh báo tồn kho âm" }               # EV-13
         - { name: NightAuditFailedAlert,  value: 9,  displayName: "Cảnh báo đóng ngày lỗi" }            # EV-23
