@@ -16,7 +16,7 @@ Dành cho người cài đặt và vận hành. Trang này đi từ máy trống
 | Tên miền của giao diện, API và SSO | Giao diện đang để địa chỉ giữ chỗ `https://api.pms.invalid`; chưa thay thì bản phát hành không gọi được máy chủ |
 | API có đứng sau Gateway không | Gateway nằm ở lõi (`0.Core/src/Services/Gateway`) và chưa có tuyến cho PMS |
 | Nhà cung cấp hoá đơn điện tử, mẫu tệp của cổng khai báo lưu trú | Bản hiện tại chỉ có bộ giả lập cho cả hai: **chưa phát hành được hoá đơn thật và chưa nộp được tệp khai báo thật** |
-| Danh sách vai trò theo việc | Hiện chỉ có vai trò quản trị; lên thật mà cấp vai trò này cho mọi người thì ai cũng huỷ được giao dịch và mở lại được ngày đã đóng. Bảng đề xuất sáu vai trò: `hms-pms/_contracts/_plan/vai-tro-mau.md` |
+| Ai giữ vai trò nào | Script `sso-143` tạo sẵn sáu vai trò: Lễ tân, Thu ngân, Kế toán, Quản lý, Buồng phòng, Kho. Cấp «Quản trị viên» cho mọi người thì ai cũng huỷ được giao dịch và mở lại được ngày đã đóng. Từng vai trò làm được gì: `hms-pms/_contracts/_plan/vai-tro-mau.md` |
 
 ## 1. Máy chủ
 
@@ -83,7 +83,8 @@ Máy chủ SSO phải cài xong trước theo tài liệu của lõi. Sao lưu C
 1. Ở màn «Phần mềm» của SSO, tạo phần mềm mã `hms` và điền «Tên miền được phép». Số Id mà SSO cấp là giá trị của `Deployment__AppId` ở mục 4.
 2. Sinh một cặp khoá RSA để PMS ký yêu cầu đăng nhập. Khoá công khai khai trong `.env` **của SSO**, khối `SsoProvider__BootstrapClients__<n>__…` (mã client, `AppCode=hms`, địa chỉ quay về, khoá công khai; tệp mẫu của SSO có ví dụ). Khoá riêng điền ở `.env` của PMS. Khởi động lại SSO.
 3. Chạy các script SSO của PMS trên CSDL **của SSO**: mọi tệp có số `sso-NNN` trong `install-order.json`, cả loại `sso-register` lẫn `sso-grant`, **theo số tăng dần, chung một dãy**. Không dồn các tệp cấp quyền xuống cuối: sso-097 cần đơn vị do sso-065 tạo, và sso-065 chạy sau cùng thì cấp luôn quyền quản trị hệ thống cho quản trị khách sạn. Script đã có trong sổ `adm.SchemaVersion` của SSO thì không chạy lại.
-4. Ở màn Vai trò, cấp các quyền còn thiếu, tạo vai trò theo việc và gán cho người dùng. Trên SSO mới, chạy hết các script thì «Quản trị viên» mới có 59 trên 302 quyền: **phải vào màn Vai trò cấp nốt**, nếu không thì phần lớn màn hình không mở được.
+4. Ở màn Vai trò, cấp nốt quyền cho «Quản trị viên». Trên SSO mới, chạy hết các script thì vai trò này mới có 59 trên 302 quyền; không cấp nốt thì phần lớn màn hình không mở được.
+5. Ở màn Người dùng, gán từng người vào một trong sáu vai trò mẫu ở đúng khách sạn của họ. Vai trò đã có sẵn ở mọi khách sạn có «Quản trị viên» lúc chạy `sso-143`; khách sạn thêm sau thì gắn vai trò ở màn Đơn vị trước.
 
 Hai script phải đọc trước khi chạy:
 
