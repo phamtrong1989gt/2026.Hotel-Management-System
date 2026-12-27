@@ -110,6 +110,18 @@ let accounts = 100;
  * @param setup chỉnh `world` TRƯỚC khi hộp mở (công tắc lỗi: `fail.context`, `fail.check`).
  * @returns { comp, w, closed } — `closed` = mỗi lần hộp bị đóng (giá trị trả về).
  */
+/** Các hộp đã mở mà chưa huỷ — xem `destroyOpened()`. */
+const opened = new Set();
+
+/**
+ * Huỷ mọi hộp các ca trước để lại. PHẢI gọi trước khi bật đồng hồ giả: nhịp gộp 400 ms của RxJS là một `setInterval` THẬT; nó nổ lúc `clearInterval` đang là bản
+ * giả thì lệnh huỷ không tới hẹn giờ thật ⇒ hẹn giờ lặp mãi, tiến trình test không bao giờ thoát (chỉ gặp khi máy bận).
+ */
+export function destroyOpened() {
+  for (const comp of opened) comp.ngOnDestroy();
+  opened.clear();
+}
+
 export function openCreate(setup = () => undefined) {
   const w = {
     fail: { context: false, check: false },
@@ -172,6 +184,7 @@ export function openCreate(setup = () => undefined) {
   const injector = { world: w, get: (t) => (t?.diName === 'ReservationService' ? w.reservations : { nativeElement: {} }) };
   const comp = new RoomPlanCreateComponent({ close: (r) => closed.push(r ?? null) }, data, injector);
   comp.ngOnInit();
+  opened.add(comp);
   return { comp, w, closed };
 }
 

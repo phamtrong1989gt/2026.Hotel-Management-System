@@ -7,7 +7,7 @@ import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { openCreate, pendingOf, rxjs, typeOrderer } from './_rp-create-harness.mjs';
+import { destroyOpened, openCreate, pendingOf, rxjs, typeOrderer } from './_rp-create-harness.mjs';
 import { DIR, renderTemplate, rp } from './_rp-harness.mjs';
 
 const envelope = (data) => rxjs.of({ status: true, data });
@@ -442,6 +442,7 @@ test('RPC-47 khách sạn đổi giữa lúc kiểm lại TRƯỚC khi gửi ⇒
  * (bản đầu của RPC-41…47 gọi `ngOnDestroy` nên không ca nào thấy lượt kiểm thừa 400 ms sau).
  */
 async function withTimers(run) {
+  destroyOpened();   // hẹn giờ THẬT của ca trước phải huỷ trước khi đồng hồ giả bật
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: new Date(2026, 2, 10, 9, 41) });
   try { await run((ms) => mock.timers.tick(ms)); } finally { mock.timers.reset(); }
 }
