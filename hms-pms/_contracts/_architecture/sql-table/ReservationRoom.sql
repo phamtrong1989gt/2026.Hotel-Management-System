@@ -52,3 +52,4 @@ CREATE NONCLUSTERED INDEX IX_ReservationRoom_ReservationId_HotelId_CheckInTime O
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomTypeId ON dbo.ReservationRoom (RoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12) và tồn theo loại phòng (VW-02, BR-M06-038)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomId ON dbo.ReservationRoom (RoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime ON dbo.ReservationRoom (HotelId, RoomId, Status, CheckInTime, CheckOutTime); -- ◐ phòng-đơn giữ phòng theo khoảng ngày (VW-02, VW-03; INV-15 kiểm khoảng chiếm)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_Status_CheckOutTime ON dbo.ReservationRoom (HotelId, Status, CheckOutTime) INCLUDE (CheckInTime, RentalType); -- ◐ nạp phòng-đơn đang giữ chỗ khi kiểm phòng trống (VW-02, BR-M06-038; A-238, scripts/sql/2026-12-27_reservation-room-chi-muc-kiem-ton.sql)

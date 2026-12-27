@@ -6,7 +6,7 @@ Dành cho người cài đặt và vận hành. Trang này đi từ máy trống
 - Mục 2 (CSDL nghiệp vụ) đã cài thử từ đầu trên SQL Server LocalDB: 16 script đều chạy sạch, lược đồ sau cài trùng CSDL dev.
 - Các script SSO ở mục 3 đã chạy thử trên một CSDL SSO trống: 82 trên 83 tệp chạy sạch, chỉ `sso-097` dừng đúng như mô tả ở mục đó.
 - Lệnh sinh và nạp cặp khoá ở mục 4, và kịch bản sao lưu, phục hồi ở mục 6 đã chạy thử.
-- Mục 5 đã đi trọn bằng API thật trên một CSDL vừa cài (bộ kiểm `hms-pms/scripts/e2e`): tạo khách sạn, đặt phòng, nhận phòng, thu tiền, đóng ca, Đóng ngày, trả phòng, hoá đơn nháp.
+- Mục 5 đã đi trọn bằng API thật trên một CSDL vừa cài (bộ kiểm `hms-pms/scripts/e2e`): tạo khách sạn, đặt phòng, nhận phòng, thu tiền, đóng ca, Đóng ngày, trả phòng, hoá đơn nháp; kèm các ca hai người cùng thao tác (cùng mở ca, cùng bán phòng cuối, ghi tiền đúng lúc Đóng ngày).
 - Các phần còn lại viết từ mã và tài liệu, chưa chạy thử trên máy chủ thật. Lần cài đầu tiên nên làm trên một máy thử trước.
 
 ## 0. Phải chốt trước khi cài

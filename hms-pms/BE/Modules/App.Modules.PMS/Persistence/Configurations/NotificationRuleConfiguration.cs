@@ -16,7 +16,7 @@ public sealed class NotificationRuleConfiguration : IEntityTypeConfiguration<Not
         builder.Property(x => x.SendAtTime).HasColumnType("time(0)");
         // Mốc sửa là concurrency token (A-140 C2, A-145): UPDATE / DELETE mang UpdatedDate đã nạp trong WHERE ⇒ ai đổi chen giữa lúc nạp và lúc ghi (kể cả lô không nạp lại) ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE.
         builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
-        builder.HasIndex(x => new { x.HotelId, x.TriggerCode, x.Channel }).IsUnique().HasDatabaseName("UX_NotificationRule_HotelId_TriggerCode_Channel");
+        builder.HasIndex(x => new { x.HotelId, x.TriggerCode, x.Channel }).IsUnique().HasDatabaseName("UX_NotificationRule_HotelId_TriggerCode_Channel").HasFilter(null);
         builder.HasIndex(x => x.TemplateId).HasDatabaseName("IX_NotificationRule_TemplateId");
     }
 }

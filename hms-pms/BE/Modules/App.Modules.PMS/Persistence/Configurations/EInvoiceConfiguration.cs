@@ -18,6 +18,9 @@ public sealed class EInvoiceConfiguration : IEntityTypeConfiguration<EInvoice>
 
         builder.Property(x => x.LegalInvoiceDate).HasColumnType("date");
         builder.Property(x => x.RelationAgreementDate).HasColumnType("date");
+        builder.HasIndex(x => new { x.HotelId, x.TemplateNo, x.SeriesSymbol, x.InvoiceNumber }).IsUnique().HasFilter("[InvoiceNumber] IS NOT NULL").HasDatabaseName("UX_EInvoice_HotelId_TemplateNo_SeriesSymbol_InvoiceNumber");
+        builder.HasIndex(x => new { x.HotelId, x.IssueRequestId }).IsUnique().HasFilter("[IssueRequestId] IS NOT NULL").HasDatabaseName("UX_EInvoice_HotelId_IssueRequestId");
+        builder.HasIndex(x => x.RelatedInvoiceId).IsUnique().HasFilter("[RelatedInvoiceId] IS NOT NULL AND [Status] <= 1").HasDatabaseName("UX_EInvoice_RelatedInvoiceId_Open");
         builder.HasIndex(x => x.ProviderConfigId).HasDatabaseName("IX_EInvoice_ProviderConfigId");   // đếm hoá đơn dùng cấu hình (R-09-04-39)
         builder.HasIndex(x => new { x.HotelId, x.Status, x.SignedAt }).HasDatabaseName("IX_EInvoice_HotelId_Status_SignedAt");   // hoá đơn Signed chưa phát hành (R-09-04-14)
     }

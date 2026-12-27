@@ -14,7 +14,7 @@ public sealed class EInvoiceReservationConfiguration : IEntityTypeConfiguration<
         builder.ToTable("EInvoiceReservation", "dbo");
 
         builder.HasIndex(x => new { x.EInvoiceId, x.ReservationId, x.FolioReservationRoomId, x.Page }).IsUnique()
-            .HasDatabaseName("UX_EInvoiceReservation_EInvoiceId_ReservationId_FolioReservationRoomId_Page");
+            .HasDatabaseName("UX_EInvoiceReservation_EInvoiceId_ReservationId_FolioReservationRoomId_Page").HasFilter(null);
         // Hai chỉ mục CÙNG bộ cột ⇒ khai theo TÊN: gọi HasIndex không tên hai lần là EF gộp làm một (mất một chỉ mục, chỉ mục còn lại đổi tên).
         builder.HasIndex(x => new { x.ReservationId, x.FolioReservationRoomId, x.Page }, "UX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page_Locked").IsUnique().HasFilter("[IsLocked] = 1");   // INV-13: chốt cuối khoá bill (R-09-02-40)
         builder.HasIndex(x => new { x.ReservationId, x.FolioReservationRoomId, x.Page }, "IX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page");

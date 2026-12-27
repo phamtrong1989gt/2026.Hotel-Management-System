@@ -31,5 +31,7 @@ public sealed class ReservationRoomConfiguration : IEntityTypeConfiguration<Rese
         builder.HasIndex(x => x.RoomTypeId).HasDatabaseName("IX_ReservationRoom_RoomTypeId");   // đếm tham chiếu loại phòng (module #10, DC-12)
         builder.HasIndex(x => x.RoomId, "IX_ReservationRoom_RoomId");
         builder.HasIndex(x => new { x.HotelId, x.RoomId, x.Status, x.CheckInTime, x.CheckOutTime }).HasDatabaseName("IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime");
+        builder.HasIndex(x => new { x.HotelId, x.Status, x.CheckOutTime }).HasDatabaseName("IX_ReservationRoom_HotelId_Status_CheckOutTime")
+            .HasAnnotation("SqlServer:Include", new[] { nameof(ReservationRoom.CheckInTime), nameof(ReservationRoom.RentalType) });   // nạp phòng-đơn đang giữ chỗ khi kiểm phòng trống (VW-02, A-238)
     }
 }

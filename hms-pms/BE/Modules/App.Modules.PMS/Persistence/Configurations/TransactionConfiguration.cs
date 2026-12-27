@@ -20,8 +20,13 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
         builder.ToTable("Transaction", "dbo");
 
         builder.Property(x => x.BindingCode).IsUnicode(false);   // varchar(50)
+        builder.HasIndex(x => new { x.HotelId, x.ReservationId, x.FolioReservationRoomId, x.Page }).HasDatabaseName("IX_Transaction_HotelId_ReservationId")
+            .HasAnnotation("SqlServer:Include", new[] { nameof(Transaction.Total), nameof(Transaction.Nature), nameof(Transaction.PaymentKind) });   // số dư từng bill của đơn đọc trọn trong chỉ mục (A-238)
         builder.HasIndex(x => x.ServiceId).HasDatabaseName("IX_Transaction_ServiceId");   // đếm tham chiếu khi xoá / đổi thuộc tính khoá của dịch vụ (DC-12)
         builder.HasIndex(x => x.RoomId).HasDatabaseName("IX_Transaction_RoomId");
-        builder.HasIndex(x => x.ReferentId).HasDatabaseName("IX_Transaction_ReferentId");
+        builder.HasIndex(x => x.ReferentId, "IX_Transaction_ReferentId");
+        builder.HasIndex(x => x.ReferentId, "UX_Transaction_ReferentId_CreateCancel").IsUnique().HasFilter("[ReferentType] = 1");
+        builder.HasIndex(x => new { x.UseReservationRoomId, x.DateSystem, x.BindingCode }).IsUnique().HasDatabaseName("UX_Transaction_UseReservationRoomId_DateSystem_BindingCode")
+            .HasFilter("[BindingCode] IN ('ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT') AND [Page] <> 100 AND [PostMode] = 0 AND [ReferentType] IS NULL");
     }
 }

@@ -2,15 +2,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using App.Api.PMS.Persistence;
 using App.Modules.PMS.Application;
+using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace App.Tests.PMS.Architecture;
 
 /// <summary>
 /// Gate «mô hình EF khớp DDL» (review kiến trúc K2-11): mọi thực thể của assembly PMS trong mô hình EF THẬT của <c>OperationalContext</c> phải có <c>_contracts/_architecture/sql-table/&lt;Bảng&gt;.sql</c>;
-/// mỗi cột EF ánh xạ có trong DDL, khớp cho-phép-NULL, khớp HỌ KIỂU mà EF thực dùng (kể cả khi không khai; <c>decimal</c> so cả độ chính xác), và khi EF CÓ KHAI thì khớp độ dài chuỗi / độ chính xác / kiểu cột;
+/// mỗi cột EF ánh xạ có trong DDL, khớp cho-phép-NULL (cột chuỗi: theo mô hình cấu hình của module), khớp HỌ KIỂU mà EF thực dùng (kể cả khi không khai; <c>decimal</c> so cả độ chính xác), và khi EF CÓ KHAI thì khớp độ dài chuỗi / độ chính xác / kiểu cột;
 /// mỗi chỉ mục EF khai tên có trong DDL (cùng cờ UNIQUE, cùng cột, cùng điều kiện lọc <c>WHERE</c>).
 /// Mô hình dựng bằng bộ cung cấp SQL Server (KHÔNG mở kết nối) để tên kiểu là kiểu thật. Lớp lệch này từng chỉ lộ ở môi trường cài mới (K2-1).
 /// </summary>
@@ -20,60 +22,10 @@ public sealed class EfModelMatchesDdlTests
     private static readonly IReadOnlyDictionary<string, string> ExemptTables = new Dictionary<string, string>();
 
     /// <summary>
-    /// Cột chuỗi DDL khai <c>NOT NULL</c> nhưng cấu hình EF CHƯA khai <c>IsRequired</c> (module tắt nullable nên EF mặc định cho NULL) — nợ có sẵn lúc đặt gate (27/12/2026), không đổi hành vi nên chưa sửa.
-    /// Danh sách CHỈ được ngắn đi: cột mới phải khai <c>IsRequired</c>; khai rồi mà còn nằm đây thì test đỏ. Chiều ngược (EF bắt buộc, DDL cho NULL) và kiểu giá trị KHÔNG được miễn.
+    /// Cột DDL khai <c>NOT NULL</c> nhưng mô hình cấu hình của module để cho NULL — tập RỖNG (A-238). Chuỗi bắt buộc nhờ <c>Nullable enable</c> (kiểu <c>string</c> không dấu hỏi) hoặc <c>IsRequired</c>;
+    /// mô hình CHẠY không dùng để so chuỗi vì lõi (<c>GlobalModelRules</c>) đổi mọi chuỗi thành cho NULL. Danh sách CHỈ được ngắn đi.
     /// </summary>
-    private static readonly HashSet<string> RequiredNotDeclared = new (string Table, string Columns)[]
-    {
-        ("AdvancedNote", "Code Name"),
-        ("BatchOperation", "OperationType"),
-        ("BookingStatus", "Code Name"),
-        ("ChannelChange", "SourceEventCode"),
-        ("CommandRequest", "ResultCode"),
-        ("Complaint", "Description"),
-        ("ComplaintCategory", "Code Name"),
-        ("Customer", "FullName"),
-        ("EInvoice", "AmountInWords BuyerName"),
-        ("EInvoiceItem", "Description Unit"),
-        ("EInvoiceProviderConfig", "ApiEndpoint ProviderCode SeriesSymbol TemplateNo"),
-        ("EInvoiceProviderConfigValue", "KeyName"),
-        ("EInvoiceProviderRef", "RefKey RefValue"),
-        ("EInvoiceTaxLookupSource", "AddressPath Name NamePath Url"),
-        ("Floor", "Code Name"),
-        ("GuestClass", "Code Name"),
-        ("Hotel", "Code Name SettingCheckInTime SettingCheckOutTime TaxCode"),
-        ("NotificationBatchItem", "SourceEventId TriggerCode"),
-        ("NotificationLog", "DedupKey TriggerCode"),
-        ("NotificationRule", "TriggerCode"),
-        ("NotificationScheduleState", "TriggerCode"),
-        ("NotificationTemplate", "BodyTemplate Code Name"),
-        ("Partner", "Code Name"),
-        ("PartnerGroup", "Code Name"),
-        ("Payment", "Code Name"),
-        ("Product", "Code Name"),
-        ("Reservation", "BookingReference OrdererFullName"),
-        ("Room", "Code"),
-        ("RoomBlock", "Reason"),
-        ("RoomMoveHistory", "Reason"),
-        ("RoomType", "Code Name"),
-        ("Service", "Code Name"),
-        ("ServiceType", "Code Name"),
-        ("ShiftCashMovement", "Reason"),
-        ("ShiftCloseRequest", "DifferenceReason"),
-        ("ShiftDayCut", "EventId"),
-        ("ShiftDefinition", "Name"),
-        ("ShiftOpeningEdit", "EditReason"),
-        ("StayDeclarationExport", "FormatCode"),
-        ("StayDeclarationHistory", "Trigger"),
-        ("StockCount", "Reason"),
-        ("TicketPriceEALCheckIn", "Name"),
-        ("TicketPriceForHour", "Name"),
-        ("Transaction", "ServiceName"),
-        ("TransactionItem", "ProductName"),
-        ("Unit", "Code Name"),
-        ("Warehouse", "Code Name"),
-        ("Zone", "Code Name"),
-    }.SelectMany(x => x.Columns.Split(' ').Select(c => x.Table + "." + c)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> RequiredNotDeclared = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Lệch HỌ KIỂU đã biết: <c>Bảng.Cột</c> → đúng câu «EF …, DDL …» đang lệch. Chỉ được ngắn đi.</summary>
     private static readonly IReadOnlyDictionary<string, string> TypeDebt = new Dictionary<string, string>
@@ -81,14 +33,7 @@ public sealed class EfModelMatchesDdlTests
     };
 
     /// <summary>Lệch điều kiện lọc đã biết: tên chỉ mục → đúng câu «EF …, DDL …» đang lệch. Chỉ được ngắn đi.</summary>
-    private static readonly IReadOnlyDictionary<string, string> FilterDebt = new Dictionary<string, string>
-    {
-        // Cột cho NULL, DDL không lọc (SQL Server coi các NULL bằng nhau — chặt hơn); EF tự thêm bộ lọc nên mô hình / SQLite của test cho nhiều dòng NULL.
-        ["UX_EInvoiceReservation_EInvoiceId_ReservationId_FolioReservationRoomId_Page"] = "EF «folioreservationroomidisnotnull», DDL «»",
-        ["UX_FolioPageInfo_HotelId_ReservationId_FolioReservationRoomId_Page"] = "EF «folioreservationroomidisnotnull», DDL «»",
-        ["UX_NotificationRule_HotelId_TriggerCode_Channel"] = "EF «channelisnotnull», DDL «»",
-        ["UX_StayDeclaration_HotelId_ReservationRoomId_CustomerId"] = "EF «customeridisnotnull», DDL «»",
-    };
+    private static readonly IReadOnlyDictionary<string, string> FilterDebt = new Dictionary<string, string>();   // đã trả hết (A-238): khai HasFilter(null) ở cấu hình
 
     private static readonly string DdlFolder = Path.Combine(RepoPaths.Contracts, "_architecture", "sql-table");
 
@@ -101,6 +46,7 @@ public sealed class EfModelMatchesDdlTests
         // Mô hình THIẾT KẾ: giữ đủ chú thích (kiểu cột khai tay, tên chỉ mục) — mô hình chạy đã rút gọn một phần.
         var model = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<IDesignTimeModel>(db).Model;
         var module = typeof(PmsMappingProfile).Assembly;
+        var declared = DeclaredModel();
         var problems = new List<string>();
         var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var unused = new HashSet<string>(RequiredNotDeclared, StringComparer.OrdinalIgnoreCase);
@@ -137,7 +83,10 @@ public sealed class EfModelMatchesDdlTests
                     continue;
                 }
 
-                var efNullable = property.IsColumnNullable(store);
+                // Cột chuỗi: lõi (GlobalModelRules) đổi MỌI chuỗi ở mô hình chạy thành cho NULL (đọc CSDL cũ an toàn) ⇒ so lời khai IsRequired ở CẤU HÌNH của module, không so mô hình chạy.
+                var efNullable = property.ClrType == typeof(string) && !property.IsKey()
+                    ? declared.FindEntityType(entity.Name)?.FindProperty(property.Name)?.IsNullable ?? true
+                    : property.IsColumnNullable(store);
                 if (efNullable && !column.Nullable && !property.ClrType.IsValueType && unused.Remove(where)) { }
                 else if (efNullable != column.Nullable)
                     problems.Add($"{where}: cho-phép-NULL lệch (EF {efNullable}, DDL {column.Nullable})");
@@ -300,5 +249,14 @@ public sealed class EfModelMatchesDdlTests
 
             yield return part.ToString().Trim();
         }
+    }
+
+    /// <summary>Hàm làm gì: mô hình chỉ gồm cấu hình EF của module (không quy tắc chung của lõi) — đọc đúng điều cấu hình KHAI. Tác dụng phụ: không.</summary>
+    /// <returns>Mô hình đang dựng.</returns>
+    private static IMutableModel DeclaredModel()
+    {
+        var builder = new ModelBuilder(SqlServerConventionSetBuilder.Build());
+        builder.ApplyConfigurationsFromAssembly(typeof(IPmsDbContext).Assembly);
+        return builder.Model;
     }
 }

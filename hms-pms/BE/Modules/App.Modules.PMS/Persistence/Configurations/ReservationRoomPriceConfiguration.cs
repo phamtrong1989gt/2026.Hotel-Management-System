@@ -23,6 +23,7 @@ public sealed class ReservationRoomPriceConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Price).HasPrecision(15, 2);
         // DF_ReservationRoomPrice_IsManual DEFAULT (0) của DDL: mặc định BẰNG CLR default false nên EF bỏ cột khi false vẫn ra 0 (khác cột bit DEFAULT 1 — xem HotelConfiguration).
         builder.Property(x => x.IsManual).HasDefaultValue(false);
+        builder.HasIndex(x => new { x.ReservationRoomId, x.Date }).IsUnique().HasFilter("[IsEffective] = 1").HasDatabaseName("UX_ReservationRoomPrice_ReservationRoomId_Date_Effective");
         builder.HasIndex(x => x.ReservationRoomId).HasDatabaseName("IX_ReservationRoomPrice_ReservationRoomId");
         builder.HasIndex(x => x.RoomId).HasDatabaseName("IX_ReservationRoomPrice_RoomId");   // đếm tham chiếu phòng (module #11, DC-12)
     }

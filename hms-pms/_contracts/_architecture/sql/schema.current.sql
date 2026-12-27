@@ -1082,6 +1082,7 @@ CREATE NONCLUSTERED INDEX IX_ReservationRoom_ReservationId_HotelId_CheckInTime O
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomTypeId ON dbo.ReservationRoom (RoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12) và tồn theo loại phòng (VW-02, BR-M06-038)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomId ON dbo.ReservationRoom (RoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime ON dbo.ReservationRoom (HotelId, RoomId, Status, CheckInTime, CheckOutTime); -- ◐ phòng-đơn giữ phòng theo khoảng ngày (VW-02, VW-03; INV-15 kiểm khoảng chiếm)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_Status_CheckOutTime ON dbo.ReservationRoom (HotelId, Status, CheckOutTime) INCLUDE (CheckInTime, RentalType); -- ◐ nạp phòng-đơn đang giữ chỗ khi kiểm phòng trống (VW-02, BR-M06-038; A-238, scripts/sql/2026-12-27_reservation-room-chi-muc-kiem-ton.sql)
 
 -- ReservationRoomPrice — Giá chốt từng đêm của phòng-đơn thuê theo ngày; sổ cái giá CHỈ GHI THÊM (MOD-06, M06-F02; cắt đêm ở F04, F07).
 -- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F02_*.md, 04_F04_*.md (bảng Trường dữ liệu); hợp đồng mục 2.3 (GAP-27, OQ-M06-003). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EReservationRoomStatus (enums.md).
@@ -1381,7 +1382,7 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_Transaction_UseReservationRoomId_DateSystem_
 -- BR-M08-181: dạng tổng của VW-05 (khoảng đến 366 ngày) chạy bằng quét chỉ mục; IsCash, ShiftId thêm cho SealCash / SealPayment / SealRevenue / SealTransactionCount của MOD-11 và bộ kiểm NA (BR-M08-172) ◐.
 CREATE NONCLUSTERED INDEX IX_Transaction_HotelId_DateSystem ON dbo.[Transaction] (HotelId, DateSystem) INCLUDE (ReservationId, UseReservationRoomId, Nature, BindingCode, PaymentKind, IsDiscountTrans, IsCash, ShiftId, Total, TotalFirstTax);
 -- BR-M08-180, BR-M08-185: dạng tổng và dạng danh sách theo đơn; thêm Folio và Page cho số dư theo Folio / bill (DC-03, DC-15, BR-M08-004) ◐.
-CREATE NONCLUSTERED INDEX IX_Transaction_HotelId_ReservationId ON dbo.[Transaction] (HotelId, ReservationId, FolioReservationRoomId, Page) INCLUDE (Total);
+CREATE NONCLUSTERED INDEX IX_Transaction_HotelId_ReservationId ON dbo.[Transaction] (HotelId, ReservationId, FolioReservationRoomId, Page) INCLUDE (Total, Nature, PaymentKind); -- ◐ đủ cột cho câu đọc số dư bill trong lệnh ghi Folio, để hai quầy ghi hai đơn không khoá chéo (A-238, scripts/sql/2026-12-28_transaction-chi-muc-so-du-bill.sql)
 CREATE NONCLUSTERED INDEX IX_Transaction_UseReservationRoomId ON dbo.[Transaction] (UseReservationRoomId); -- số giao dịch hiệu lực và giờ ra đã dùng theo phòng-đơn (VW-06, BR-M08-101), kiểm đủ tiền phòng, NA-15 ◐
 CREATE NONCLUSTERED INDEX IX_Transaction_ReferentId ON dbo.[Transaction] (ReferentId); -- tìm dòng điều chỉnh / giao dịch đảo dấu trỏ về gốc (BR-M08-060, BR-M08-102, BR-M08-148) ◐
 CREATE NONCLUSTERED INDEX IX_Transaction_ServiceId ON dbo.[Transaction] (ServiceId); -- đếm tham chiếu khi xoá hoặc đổi thuộc tính khoá của dịch vụ (MOD-02, DC-12) ◐

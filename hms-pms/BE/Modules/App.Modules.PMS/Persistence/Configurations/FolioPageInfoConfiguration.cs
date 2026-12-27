@@ -14,6 +14,6 @@ public sealed class FolioPageInfoConfiguration : IEntityTypeConfiguration<FolioP
         builder.ToTable("FolioPageInfo", "dbo");
 
         builder.HasIndex(x => new { x.HotelId, x.ReservationId, x.FolioReservationRoomId, x.Page }).IsUnique()
-            .HasDatabaseName("UX_FolioPageInfo_HotelId_ReservationId_FolioReservationRoomId_Page");
+            .HasDatabaseName("UX_FolioPageInfo_HotelId_ReservationId_FolioReservationRoomId_Page").HasFilter(null);
     }
 }
