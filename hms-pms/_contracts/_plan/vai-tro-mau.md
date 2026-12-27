@@ -1,6 +1,6 @@
 # Sáu vai trò mẫu của PMS — bản dev duyệt 27/12/2026
 
-> 27/12/2026, A-237 mục 1. Chưa cấp quyền cho ai. Bảng này sinh từ [vai-tro-mau.json](vai-tro-mau.json), đã đối chiếu với quyền thật trong mã. Việc tiếp: viết script tạo vai trò và cấp quyền ở SSO, rồi đăng nhập thử từng vai trò.
+> 27/12/2026, A-237 mục 1. Bảng này sinh từ [vai-tro-mau.json](vai-tro-mau.json), đã đối chiếu với quyền thật trong mã. Script `sso-143` tạo sáu vai trò này ở SSO; gán người dùng vào vai trò thì làm ở màn Người dùng.
 
 Phần mềm dùng **một vai trò tại một thời điểm**: người kiêm nhiều việc phải đổi vai trò ở thanh trên, quyền không cộng dồn. Vì vậy mỗi vai trò phải tự đủ cho công việc của nó.
 

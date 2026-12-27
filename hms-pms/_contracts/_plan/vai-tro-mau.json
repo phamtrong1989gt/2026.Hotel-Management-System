@@ -1,5 +1,5 @@
 {
-  "_doc": "NGUỒN của bảng sáu vai trò mẫu (A-237 mục 1). Dev duyệt 27/12/2026; chưa có script cấp quyền. Giá trị: \"*\" = mọi hành động, \"-A,B\" = mọi hành động trừ A, B, \"A,B\" = chỉ A, B. Bản đọc: vai-tro-mau.md.",
+  "_doc": "NGUỒN của bảng sáu vai trò mẫu (A-237 mục 1). Dev duyệt 27/12/2026; script cấp quyền: scripts/sql/2026-12-27_sso-143_vai-tro-mau.sql (sửa bảng sau khi đã chạy thì sửa cả vai trò ở màn Vai trò của SSO, script không ghi đè vai trò đã có). Giá trị: \"*\" = mọi hành động, \"-A,B\" = mọi hành động trừ A, B, \"A,B\" = chỉ A, B. Bản đọc: vai-tro-mau.md.",
   "roles": {
     "LE_TAN": {
       "name": "Lễ tân",
