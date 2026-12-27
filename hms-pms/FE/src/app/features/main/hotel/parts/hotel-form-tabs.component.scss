@@ -1,0 +1,37 @@
+// parts/hotel-form-tabs.component.scss — khung hai cột cao cố định trong thân hộp 2xl; các nhóm chồng cùng một ô lưới, chỉ nhóm đang chọn hiện. Token lõi.
+:host { display: block; }
+
+.hft {
+  --hst-panel-bg: var(--mat-sys-surface-container-lowest);   // nền hộp thoại ⇒ tab đang chọn liền màu với khung ô nhập
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  // Trần của thân hộp là 100vh − 8vh − 160px; bớt thêm đệm trên dưới của thân hộp để cả hộp không sinh thanh cuộn thứ hai.
+  block-size: min(480px, calc(92vh - 160px - 2 * var(--g-space-5)));
+}
+
+// Đè 1px lên viền trái khung ô nhập: tab đang chọn (rộng đủ cột) phủ đoạn viền đó.
+.hft__rail { position: relative; z-index: 1; display: flex; flex-direction: column; min-block-size: 0; margin-inline-end: -1px; overflow-y: auto; scrollbar-width: thin; }
+.hft__rail > app-hotel-side-tabs { flex: 0 0 auto; }
+.hft__foot { margin: auto 0 0; padding: var(--g-space-3) var(--g-space-3) 0; }
+
+.hft__panels {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-block-size: 0;
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: 0 var(--g-radius-md) var(--g-radius-md) var(--g-radius-md);
+}
+// Ẩn bằng visibility (không display: none): nhãn nổi của ô Material đo bề rộng lúc dựng, ô không có kích thước thì nhãn lệch chỗ.
+.hft__panel { grid-area: 1 / 1; min-block-size: 0; overflow-y: auto; visibility: hidden; padding: var(--g-space-6) var(--g-space-5) var(--g-space-5); }
+// `inherit`, không `visible`: lúc chờ bản chi tiết lõi ẩn cả thân hộp bằng visibility, đặt `visible` ở đây thì nhóm đang chọn lộ ra với ô trống.
+.hft__panel.is-shown { visibility: inherit; }
+.hft__divide { padding-block-start: var(--g-space-4); border-block-start: 1px solid var(--g-color-outline-variant); }
+
+@media (max-width: 960px) {
+  .hft { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--g-space-3); block-size: auto; }
+  .hft__rail { margin-inline-end: 0; }
+  .hft__foot { margin: 0; padding: var(--g-space-2) 0 0; }
+  .hft__panels { border-radius: var(--g-radius-md); }
+  .hft__panel { display: none; }
+  .hft__panel.is-shown { display: block; }
+}

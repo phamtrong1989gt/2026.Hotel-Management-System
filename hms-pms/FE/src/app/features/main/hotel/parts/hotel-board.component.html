@@ -1,0 +1,18 @@
+<!-- parts/hotel-board.component.html — (từ hai khách sạn) tab dọc | hồ sơ; một khách sạn thì chỉ có hồ sơ. Mỗi cột tự cuộn, trang không cuộn. -->
+@if (tabs().length > 1) {
+  <div class="g-split hbd">
+    <div class="g-split__aside hbd__aside">
+      <app-hotel-side-tabs [tabs]="tabs()" [selectedId]="selectedId()" [label]="'hotel.profile.hotels' | translate" (pick)="onPick($event)" />
+    </div>
+    <div class="g-split__main hbd__panel" role="tabpanel" id="hotel-profile" [attr.aria-labelledby]="'hotel-profile-tab-' + selectedId()">
+      <ng-container [ngTemplateOutlet]="profileTpl" />
+    </div>
+  </div>
+} @else {
+  <div class="hbd__single"><ng-container [ngTemplateOutlet]="profileTpl" /></div>
+}
+
+<ng-template #profileTpl>
+  <app-hotel-profile [hotel]="hotel()" [logoPending]="logoPending()" [canEdit]="canEdit()" [canHistory]="canHistory()" [links]="links()" [otherRole]="otherRole()"
+                     (edit)="edit.emit($event)" (history)="history.emit()" (openLink)="openLink.emit($event)" />
+</ng-template>

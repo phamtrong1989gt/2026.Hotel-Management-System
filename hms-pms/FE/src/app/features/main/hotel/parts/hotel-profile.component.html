@@ -1,0 +1,70 @@
+<!-- parts/hotel-profile.component.html — thẻ đầu (logo · tên · mã · mã số thuế · trạng thái · Lịch sử / Sửa) → lưới thẻ nhóm 4 / 2 / 1 cột. -->
+@if (hotel(); as h) {
+<div class="g-stack hpf">
+  <section class="g-card pms-card-raised hpf__hero">
+    <span class="hpf__logo" [class.hpf__logo--empty]="!h.logoImage">
+      @if (h.logoImage) { <img [src]="h.logoImage" [alt]="'hotel.logoImage' | translate" /> } @else if (!logoPending()) { <mat-icon aria-hidden="true">apartment</mat-icon> }
+    </span>
+    <div class="g-stack g-stack--xs hpf__id">
+      <div class="g-cluster">
+        <h2 class="g-h4 hpf__name">{{ h.name }}</h2>
+        @if (h.status) {
+          <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'hotel.chipOn' | translate }}</span>
+        } @else {
+          <span class="g-status g-status--sm"><mat-icon aria-hidden="true">block</mat-icon>{{ 'hotel.chipOff' | translate }}</span>
+        }
+      </div>
+      <div class="g-cluster hpf__facts">
+        <span>{{ 'hotel.code' | translate }} <strong>{{ h.code }}</strong></span>
+        <span>{{ 'hotel.taxCode' | translate }} <strong>{{ h.taxCode }}</strong></span>
+      </div>
+    </div>
+    <div class="g-cluster hpf__actions">
+      @if (canHistory()) { <g-button type="text" color="neutral" icon="history" (click)="history.emit()">{{ 'hotel.profile.history' | translate }}</g-button> }
+      @if (canEdit()) { <g-button type="outlined" icon="edit" (click)="edit.emit('general')">{{ 'hotel.profile.edit' | translate }}</g-button> }
+    </div>
+  </section>
+
+  @if (!h.status) {
+    <div class="g-note g-note--warn">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <div class="g-note__body"><span>{{ (canEdit() ? 'hotel.profile.offNoteEdit' : 'hotel.profile.offNote') | translate }}</span></div>
+    </div>
+  }
+
+  <div class="hpf__grid">
+    @for (card of cards(); track card.id) {
+      <section class="g-card g-card--titled pms-card-raised">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster hpf__title"><span class="pms-card-dot" aria-hidden="true"><mat-icon>{{ card.icon }}</mat-icon></span><span>{{ card.title | translate }}</span></h3>
+          @if (canEdit()) {
+            @let editText = 'hotel.profile.editGroup' | translate: { name: (card.title | translate) };
+            <g-button type="text" size="sm" color="neutral" icon="edit" iconOnly [ariaLabel]="editText" [matTooltip]="editText" (click)="edit.emit(card.id)" />
+          }
+        </div>
+        <ct-info [options]="card.rows" valueAlign="right" />
+      </section>
+    }
+    @if (h.status && links().length) {
+      <section class="g-card g-card--titled pms-card-raised">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster hpf__title"><span class="pms-card-dot" aria-hidden="true"><mat-icon>checklist</mat-icon></span><span>{{ 'hotel.sectionNext' | translate }}</span></h3>
+        </div>
+        @if (otherRole()) { <p class="g-text--sm g-text--muted g-m-0">{{ 'hotel.profile.otherRole' | translate: { code: h.code } }}</p> }
+        <div class="hpf__links">
+          @for (link of links(); track link.path) {
+            <g-button size="sm" type="outlined" color="neutral" [icon]="link.icon" [disabled]="otherRole()" [ariaLabel]="'hotel.next.open' | translate: { name: (link.labelKey | translate) }" (click)="openLink.emit(link)">{{ link.labelKey | translate }}</g-button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>
+} @else {
+<div class="g-stack hpf" aria-busy="true">
+  <g-skeleton [rows]="1" height="106px" lastWidth="100%" />
+  <div class="hpf__grid">
+    @for (group of waiting; track group) { <g-skeleton [rows]="1" height="244px" lastWidth="100%" /> }
+  </div>
+</div>
+}

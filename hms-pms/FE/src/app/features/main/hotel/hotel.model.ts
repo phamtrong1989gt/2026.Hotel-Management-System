@@ -4,8 +4,8 @@
 // · HotelReferenceCountDTO (CountReferences, M5) · HotelDepartmentOptionDTO (SearchDepartments, ô «Đơn vị / Mã») · HotelDefaultRateOptionsDTO (GetDefaultRateOptions, hai ô mức mặc định).
 // Không enum: Status là bit thật (model.yaml enums: []). Kiểu lô / xuất (BatchActionRequest, BulkResult) lấy từ `@core/models/*` — KHÔNG khai lại.
 
-/** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-02-01-51; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100; màn đọc hằng này ở accessor `defaultPageSize`. */
-export const HOTEL_PAGE_SIZE = 50;
+/** Số khách sạn lấy mỗi lượt gọi danh sách = mức tối đa máy chủ cho phép (BE cắt ở 100). Trang không phân trang: thiếu thì gọi tiếp lượt sau. */
+export const HOTEL_PAGE_SIZE = 100;
 
 /** Giờ chuẩn chỉ nhận dạng HH:mm từ 00:00 đến 23:59 (model.yaml SettingCheckInTime / SettingCheckOutTime.pattern; R-02-01-10). Kiểm trên giá trị ĐÃ cắt khoảng trắng. */
 export const HOTEL_TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -278,12 +278,3 @@ export interface HotelRateSelectItem {
   name: string;
 }
 
-/**
- * Mã của tám nhóm ô của hộp khách sạn (ui-design UI-02-01-14, -15): MÃ phần của `g-section-accordion` (= `GSectionDef.id` = khoá `gSection` của mẫu thân = `data-g-section` của thẻ) và để tìm thẻ chứa ô lỗi.
- * Thứ tự = thứ tự đọc = thứ tự Tab: Thông tin khách sạn · Liên hệ và địa chỉ · Công ty và báo cáo · Giờ chuẩn (kèm ngày hệ thống ở hộp Thêm) · Tham số vận hành · Kết nối kênh bán · Thuế và phí dịch vụ mặc định ·
- * Thiết lập tiếp theo (CHỈ hộp Sửa, khách sạn đang Sử dụng).
- */
-export const HOTEL_SECTION_IDS = [
-  'hotel-sec-info', 'hotel-sec-contact', 'hotel-sec-company', 'hotel-sec-hours',
-  'hotel-sec-params', 'hotel-sec-channel', 'hotel-sec-rates', 'hotel-sec-next',
-] as const;

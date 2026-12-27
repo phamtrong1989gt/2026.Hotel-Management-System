@@ -21,6 +21,7 @@ const SCOPE = ['src/app/modules', 'src/app/features'];
 
 // Ngoại lệ: đường dẫn (tính từ thư mục FE của phần mềm) → { rules, reason }
 const ALLOW = {
+  'src/app/features/main/hotel/hotel.component.ts': { rules: ['HIS-01'], reason: 'trang hồ sơ (dev chốt 2026-12-27): nút «Lịch sử» của từng khách sạn nằm ở thẻ đầu, trang không có lưới nên không thêm nút lịch sử cả module' },
 };
 
 const BASE = /extends\s+(BaseMainModuleComponent|StatusListBaseComponent)\s*</;

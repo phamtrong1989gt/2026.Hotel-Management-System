@@ -310,3 +310,56 @@ Các đề xuất 5b-1…5b-5 (lõi quyết, điều phối ghi `_pending`); tro
 - **Lưới danh sách:** Ngày tạo / Ngày sửa ẩn mặc định (bật ở «Cấu hình cột»); nút «Lịch sử» ở cột «Hành động» hiện thẳng, không nằm trong menu «…»; chữ «Quá thời gian» thay chữ viết tắt cũ.
 - **D14 — GIỮ nguyên:** ô «Đơn vị / Mã» VẪN sửa được khi Sửa khách sạn (dev 2026-12-24 giữ, không áp chuẩn «mã không đổi khi Sửa» của các danh mục khác; nguồn: decisions #6 — đổi Code = chuyển khách sạn sang đơn vị khác, cảnh báo M4 — và UI-02-01-7).
 - **Việc CHƯA làm (đã ghi backlog):** chuyển ghi chú «Tham số vận hành» sang biểu tượng ⓘ cạnh nhãn; thống nhất bộ nút Xuất / Nhập / hàng loạt giữa các danh mục.
+
+## 11. TRANG HỒ SƠ + HỘP TAB DỌC — dev «chốt UI» 2026-12-27, màn thật đã nối (ĐÈ §2.1, §2.2 và các câu về lưới / thẻ gấp ở §9, §10)
+
+### 11.0 Yêu cầu UI của dev
+| # | Yêu cầu | Nguồn / vòng | Loại | Trạng thái |
+|---|---|---|---|---|
+| 1 | Làm lại trang vì ở đây không có nhiều bản ghi | dev 2026-12-27, vòng 1 | bố cục | đạt trên mẫu, đã nối |
+| 2 | Làm lại cả phần form | dev 2026-12-27, vòng 1 | bố cục | đạt trên mẫu, đã nối |
+| 3 | Ghi chú dưới ô đã ổn, giữ nguyên | dev 2026-12-27, vòng 1 | chi tiết | đạt trên mẫu, đã nối — không đổi câu nào |
+| 4 | Trang chính dạng «Trang hồ sơ»: mở màn là thấy cấu hình chia thẻ, ✎ mở đúng nhóm; từ hai khách sạn mới có cột chọn | dev 2026-12-27, chọn phương án | bố cục | đạt trên mẫu, đã nối |
+| 5 | Hộp nhập dạng «Tab dọc bên trái», cỡ `dialog-2xl`; nhóm thiếu / sai có dấu; bấm Lưu nhảy tới nhóm lỗi | dev 2026-12-27, chọn phương án | bố cục | đạt trên mẫu, đã nối |
+| 6 | Tham số vận hành «Gom theo việc» | dev 2026-12-27, chọn phương án | bố cục | đạt trên mẫu, đã nối |
+
+### 11.1 Sơ đồ khối
+| Khối | Vị trí | Nội dung | Trạng thái của khối | Tệp |
+|---|---|---|---|---|
+| Cột chọn khách sạn | trái, chỉ khi có từ 2 khách sạn | tên (tối đa 2 dòng) + mã; ngừng sử dụng có biểu tượng | — | `hotel-side-tabs` trong `hotel-board` |
+| Thẻ đầu | trên cùng | logo, tên, trạng thái, mã, mã số thuế, nút Lịch sử / Sửa | ngừng sử dụng có dòng nhắc; không có quyền sửa thì không có nút | `hotel-profile` |
+| Lưới thẻ nhóm | dưới thẻ đầu, 4 / 2 / 1 cột theo bề rộng khối | 7 thẻ nhóm + thẻ «Thiết lập tiếp theo» | tham số khác mặc định in đậm kèm «Mặc định …»; ô trống «Chưa nhập»; đang nạp là khung chờ đúng chỗ của thẻ | `hotel-profile` |
+| Hộp Thêm / Sửa | `dialog-2xl`, cột tab trái, nhóm đang chọn bên phải | xem 11.2 | dấu cam = còn ô bắt buộc trống, dấu đỏ = có ô sai; chân cột đếm số ô thiếu | `hotel-form-tabs` |
+
+### 11.2 Nhóm và ô (một nguồn: `parts/hotel-groups.ts`)
+| Tab | Ô |
+|---|---|
+| Thông tin chung | Đơn vị / Mã · Tên · Mã số thuế · Sử dụng (hộp Sửa) · Điện thoại · Fax · Email · Địa chỉ |
+| Giờ chuẩn (hộp Thêm: «Giờ chuẩn và ngày hệ thống») | Giờ nhận phòng · Giờ trả phòng · Ân hạn · Ngày hệ thống bắt đầu (hộp Thêm) |
+| Công ty và báo cáo | Tên công ty · Tiêu đề báo cáo 1, 2 · Logo |
+| Đặt phòng và nhận phòng | Phòng tối đa mỗi đơn · Hoàn tác Check-in · Giữ tệp nhập khách · Điều khoản đặt phòng |
+| Buồng phòng và đền bù | Đệm dọn phòng · Đặt lại khi đóng ngày · Đền bù cần khiếu nại |
+| Đóng ngày và hệ thống | Mở lại ngày trong · Mỗi lần rà soát · Thời hạn mỗi kiểm tra · Thời hạn cả lần chạy · Cỡ lô xử lý hàng loạt |
+| Thuế phí và kênh bán | Phí dịch vụ mặc định · Thuế mặc định · Kết nối kênh bán (hộp Thêm chỉ có câu giải thích) |
+
+«Giới hạn đặt vượt tồn» không hiện (A-238, decisions #33); màn thật vẫn giữ control để Lưu gửi nguyên giá trị.
+
+### 11.3 Lệch luật lõi / SRS
+| Điểm | Luật | Bản mẫu | Ai đề xuất | Trạng thái |
+|---|---|---|---|---|
+| Trang danh sách không dùng lưới | `kinds/list` (L4, L7) | trang hồ sơ; bỏ tìm / lọc cột, chip trạng thái, chọn dòng + «Xuất đã chọn», cấu hình cột, phân trang | dev (phần bỏ công cụ lưới: AI) | dev duyệt 2026-12-27 |
+| Hộp từ 25 ô không toàn màn hình | U13 / UL14 | `dialog-2xl`, mỗi lần chỉ hiện một nhóm | dev | dev duyệt 2026-12-27 |
+| Thứ tự 13 tham số | UI-02-01-5, AC-M02-158, 162, 165 | gom theo việc | dev | dev duyệt 2026-12-27; đã ghi ở F-02-01 |
+| Sau khi Thêm | R-02-01-35, UI-02-01-1 (mở ngay hộp Sửa) | đóng hộp, trang chuyển sang khách sạn vừa tạo | AI | dev duyệt 2026-12-27 |
+| Không nút «Lịch sử» cả module ở đầu trang | cổng HIS-01 | «Lịch sử» của từng khách sạn ở thẻ đầu | AI | dev duyệt 2026-12-27; khai ở `ALLOW` của `FE/scripts/check-history.mjs` |
+| Đầu hộp không có dải tóm tắt, «Lịch sử», «Tải lại» | UI-02-01-4, UI-02-01-11 | tiêu đề «{Mã} – {Tên}»; số ô thiếu ở chân cột tab | AI | dev duyệt 2026-12-27 |
+| Hộp Sửa của khách sạn Ngừng sử dụng không có câu nhắc riêng | PRD §9.16 cũ, F-02-01 M3 | câu nhắc nằm ở trang hồ sơ, ngay trước khi bấm Sửa | AI | chờ dev xác nhận |
+
+### 11.4 Bản mẫu (module sample)
+- Route: `/sample/hotel` (chỉ có ở bản dev, không cần đăng nhập). Trang mẫu: `FE/src/app/features/sample/hotel/`. Khối dùng chung với màn thật: `FE/src/app/features/main/hotel/parts/`.
+- Các ca `?state=`: `one` · `many` · `custom` · `off` · `viewer` · `empty` · `loading` · `fail` · `add` · `edit` · `bad`; thêm `&group=<mã nhóm>` để mở sẵn một tab.
+- Ảnh 1366 + 1920: `.local/ui-snap/hotel-ho-so/`; ui-snap mã 0 ở mọi ca (0 lỗi Console, 0 chữ cắt, 0 cuộn ngang).
+- Chưa kiểm: tiếng Anh; trong khung app thật có menu.
+- Dev «chốt UI» trên bản mẫu: 2026-12-27 · màn thật đã nối khối: 2026-12-28 (`hotel.component`, `edit/hotel-edit.component`).
+- Chỉ có ở màn thật: vẽ ngay từ dòng danh sách rồi mới lấy logo (ô logo để trống lúc chờ); gom đủ mọi trang dữ liệu; chọn sẵn theo thứ tự vừa tạo → đang xem → khách sạn của vai trò → đang sử dụng → dòng đầu.
+- Đề nghị lõi: `g-image-picker` hiện cả chuỗi `data:image/…;base64` dưới ảnh; cần cách ẩn.

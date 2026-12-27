@@ -1,0 +1,8 @@
+<g-dialog-header [data]="data" [title]="title" [icon]="isCreate ? 'add_business' : 'hotel'" [close]="closeFn" [canClose]="canClose" />
+<mat-dialog-content>
+  <app-hotel-form-tabs [form]="form" [options]="options" [channelForm]="channelForm" [channelOptions]="channelOptions" [isCreate]="isCreate"
+                       [group]="group" (groupChange)="group = $event" [departments]="departments" (departmentPick)="pickDepartment($event)" [codeChanged]="codeChanged"
+                       [channelInactive]="data.hotel?.status === false" [rates]="rates" />
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="(isCreate ? 'hotel.createSave' : 'hotel.saveClose') | translate" [saveIcon]="isCreate ? 'add' : 'save'"
+                 [closeAction]="footerClose" [jumpToInvalid]="true" />

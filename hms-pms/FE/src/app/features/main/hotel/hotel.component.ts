@@ -1,60 +1,73 @@
-// hotel.component.ts — M1 «Danh sách khách sạn» (screens.yaml HotelList, type: list) — gen bởi fe-developer từ biến thể list-chips (cột trạng thái BOOL ⇒ hàng chip bản BOOL, OUTPUT RULE 18) + biến thể [B] có bulk.
-// Cùng khuôn PaymentMethod (#6): Xuất Excel + ô chọn dòng (colSelect, đầu tiên) + menu «Hành động (N)» CHỈ có «Xuất đã chọn» (screens.yaml bulkActions: [export]; prep-prompt).
-// KHÔNG Nhập Excel (listStandard.exclude: [import] — tạo khách sạn là giao dịch K77), KHÔNG Xoá (R-02-01-36), KHÔNG «Đặt Sử dụng / Ngừng sử dụng» hàng loạt (Ngừng sử dụng cần xác nhận riêng cho TỪNG khách sạn, R-02-01-37, 38).
-// Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Mã số thuế / Điện thoại / Email / Trạng thái (Địa chỉ KHÔNG tìm), không ô tìm nhanh riêng (UI-02-01-2, luật L4). Sắp mặc định Code tăng dần do BE (R-02-01-51).
-// Thêm mới ⇒ mở M2 (hộp thêm K77, dialog-xl) rồi mở NGAY M3 trên khách sạn vừa tạo (R-02-01-35, UI-02-01-1); bấm đúp / nút Sửa ⇒ mở M3 (hộp khách sạn, dialog-xl) — cả hai do MỘT component hộp `HotelEditComponent`
-// (MỘT thân cho cả hai, không thanh tab — dev 2026-11-22; chế độ Thêm = không có dto).
+// hotel.component.ts — M1 «Trang khách sạn» (screens.yaml HotelList): trang HỒ SƠ thay cho lưới danh sách (dev chốt 2026-12-27, ui-design.md §11) vì mỗi nơi chỉ có một hoặc vài khách sạn.
+// Một khách sạn thì hồ sơ chiếm cả trang; từ hai khách sạn có cột tab bên trái để chọn. Phần nhìn nằm ở khối `parts/hotel-board`; tệp này nạp dữ liệu, xét quyền, mở hộp.
+// KHÔNG lọc, chọn dòng, phân trang, nhập Excel, xoá (R-02-01-36: không có endpoint xoá). Xuất Excel xuất mọi khách sạn; Lịch sử của từng khách sạn ở thẻ đầu.
+// Thêm / Sửa cùng MỘT hộp `HotelEditComponent`; ✎ ở thẻ nào thì hộp mở đúng nhóm đó. Thêm xong ⇒ trang chuyển sang khách sạn vừa tạo.
 
-import { Component, DestroyRef, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit } from '@angular/core';
+import { EMPTY, Observable, Subscription, expand, last, tap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
-import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
-import {
-  BaseMainModuleComponent, TableColumnConfig,
-  col, colSelect, colStt, colAction,
-  addBtn, exportBtn, editRow, exportSelectedBulk,
-  cellName, cellText, cellBoolPillPreset, cellCreatedDate, cellUpdatedDate, findText, findBool,
-} from '@ui/base/base-main-module.component';
-import { StatusOption } from '@ui/status-chips';
+import { GEmptyStateComponent, GErrorStateComponent } from '@ui/states';
+import { BaseMainModuleComponent, TableColumnConfig, addBtn, exportBtn } from '@ui/base/base-main-module.component';
+import { historyRoleKey, roleKeyOf } from '@ui/base/object-history';
 import { HOTEL_PAGE_SIZE, HotelDTO } from './hotel.model';
+import { pickHotel } from './hotel-pick.util';
 import { HotelService } from './hotel.service';
 import { HotelEditComponent } from './edit/hotel-edit.component';
+import { HotelBoardComponent } from './parts/hotel-board.component';
+import type { HotelGroupId } from './parts/hotel-groups';
+import { HOTEL_SETUP_LINKS, HotelSetupLink } from './parts/hotel-setup-links';
 
 @Component({
   selector: 'app-hotel',
   templateUrl: './hotel.component.html',
-  imports: [SharedModule, GEmptyStateComponent],   // `g-status-chips` ĐÃ nằm trong SharedModule
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, HotelBoardComponent],
   providers: [HotelService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelService> {
+export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelService> implements OnInit {
   override moduleName = 'Hotel';                      // = id adm.RoleController đăng ký ở SSO (script sso-064) — quyền + «Lịch sử»
-  override tableColumnSettingKey = this.moduleName;   // khoá lưu cấu hình cột
+  override tableColumnSettingKey = this.moduleName;
   override modulePrefix = 'hotel';                    // kebab = khoá i18n gốc = tên thư mục
+  override columnConfigs: TableColumnConfig[] = [];   // trang không có lưới
+  override isChangeUrl = false;                       // không lọc / phân trang ⇒ không ghi, không đọc tham số ở địa chỉ trang
+  override isPathToParrams = false;
 
-  // Cột theo screens.yaml HotelList.columns (thứ tự + độ rộng): ô chọn dòng (đầu tiên, do bulkActions không rỗng) · STT · Mã (sticky, đậm) · Tên · Mã số thuế · Địa chỉ (không tìm) · Điện thoại · Email ·
-  // Trạng thái (pill có viền «Sử dụng» / «Ngừng sử dụng» + ô lọc Có/Không) · Ngày tạo · Ngày sửa (ẨN mặc định, GAP G9: chọn hiện ở «Cấu hình cột»).
-  override columnConfigs: TableColumnConfig[] = [
-    colSelect(),
-    colStt(),
-    // Cột Mã (kinds/list.md L8 / UL19): Mã khách sạn = mã đơn vị ở SSO (nhập tay ở nơi khác), chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai `codeLength` thấp để qua máy canh:
-    // dùng mặc định «chưa biết độ dài» = 190px (cùng GuestClass / PaymentMethod); dev chốt N ⇒ khai `codeLength: N` và bỏ `width`.
-    col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
-    col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    // Pill có viền — nhãn «Sử dụng / Ngừng sử dụng» qua i18n của lõi (`cellBoolPillPreset('inUse')`, `base.pill.*`; Platform 2.33.0 — khoá thiếu ⇒ chữ Việt); tắt = xám (không phải lỗi). KHÔNG khai `width` — lõi tự tính (UL27, kinds/list.md L10).
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
-    col('taxCode', { cell: cellText(), find: findText() }),
-    col('address', { hidden: true, cell: cellText() }),                           // Địa chỉ KHÔNG tìm (UI-02-01-2)
-    col('phone', { cell: cellText(), find: findText() }),
-    col('email', { hidden: true, cell: cellText(), find: findText() }),
-    col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
-    col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
-    colAction(),
-  ];
+  /** Khách sạn đang xem; `null` = chưa nạp xong hoặc chưa có khách sạn nào. */
+  hotel: HotelDTO | null = null;
+  /** Đã nạp xong danh sách ít nhất một lần: từ đó `hotel` = null nghĩa là chưa có khách sạn nào, không phải đang chờ. */
+  loaded = false;
+  /** Đang chờ bản chi tiết của khách sạn chưa từng mở ⇒ chưa biết có logo hay không, ô logo để trống. */
+  logoPending = false;
+  /** Các màn thiết lập mà người dùng được mở. */
+  links: HotelSetupLink[] = [];
+
+  /** Khách sạn vừa tạo — lần nạp kế tiếp chuyển trang sang nó. */
+  private createdId: number | null = null;
+  /** Các khách sạn gom dần qua từng trang dữ liệu của lần nạp đang chạy. */
+  private collected: HotelDTO[] = [];
+  /** Logo đã nạp theo mã khách sạn: danh sách không kèm ảnh, giữ lại để chuyển qua lại không chớp. */
+  private readonly logos = new Map<number, string | null>();
+  private detailSub?: Subscription;
+  /** Màn đã huỷ: hộp bị đóng lúc rời màn / đăng xuất không được gọi API nữa. */
+  private destroyed = false;
+
+  /** Gắn service vào lớp nền; lúc màn huỷ thì ghi nhớ và bỏ lượt nạp chi tiết đang chạy. */
+  constructor(injector: Injector) {
+    super(injector, HotelService);
+    this.injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.detailSub?.unsubscribe(); });
+  }
+
+  /** Mở trang: dựng nút thiết lập rồi tự nạp (trang không có `g-table-template` để gọi lần nạp đầu). */
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.links = this.allowedLinks();
+    this.searchPage();
+  }
 
   /**
    * FAIL-CLOSED quyền (RD-75): `hasRole(undefined)` của lõi trả TRUE, nên quyền spec khai mà DB chưa có RoleAction phải nhận khoá giả — nếu không nút hiện cho MỌI người rồi bấm ra 403.
-   * Quyền của màn (api.yaml permission:): Index (SearchPaged · Count · CountReferences · SearchDepartments) · Detail (GetById · GetDefaultRateOptions) · Edit (Edit) · Export (Export) · Create (CreateHotel) · ChannelSync (ChannelSync).
+   * Quyền của màn (api.yaml permission:): Index (SearchPaged · CountReferences · SearchDepartments) · Detail (GetById · GetDefaultRateOptions) · Edit (Edit) · Export (Export) · Create (CreateHotel) · ChannelSync (ChannelSync).
    */
   override initGetRoleKey() {
     super.initGetRoleKey();
@@ -62,85 +75,104 @@ export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelServi
     if (declared) for (const a of ['Index', 'Detail', 'Edit', 'Export', 'Create', 'ChannelSync']) this.roleKey[a] ??= `__no-role-${a}__`;
   }
 
-  /** Cờ «màn đã huỷ» của riêng màn này: `afterClose` tự viết của hộp (khác mặc định của lớp nền) phải bỏ qua khi màn đã rời đi (đăng xuất / đổi màn đóng mọi hộp) để khỏi bắn request mồ côi. */
-  private destroyed = false;
-
-  /**
-   * Dựng màn danh sách: gắn service vào lớp nền, ghi nhớ lúc màn bị huỷ rồi bật hàng chip trạng thái bằng MỘT dòng `initStatusChips` (SAU `super(...)`). Cột `status` là bool (`find: findBool()`) ⇒ bản BOOL:
-   * `boolParam: true` (tham số lọc «true» / «false», danh mục chip tĩnh id 1 / 0), chọn đơn. Lớp nền tự nối cả vòng đời chip (đếm lại sau mỗi lần tải lưới trừ đổi trang / sắp xếp; dấu chờ khi đổi lọc).
-   */
-  constructor(injector: Injector) {
-    super(injector, HotelService);
-    this.injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; });
-    this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  /** Đồng bộ quyền / đổi vai trò tại chỗ ⇒ dựng lại nút thiết lập theo quyền mới. */
+  protected override onContextChanged(): void {
+    this.links = this.allowedLinks();
   }
 
-  /**
-   * Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Ngừng sử dụng (khớp dây `Count`). Nhãn lấy từ khoá RIÊNG của module (`hotel.chipOn` / `hotel.chipOff`) chứ không phải `statusChips.flagOff` của platform («Không sử dụng»)
-   * vì pill, ghi chú và hộp M5 của màn đều gọi trạng thái này là «Ngừng sử dụng» (F-02-01 M1). Trả về hai mục theo thứ tự «Sử dụng» rồi «Ngừng sử dụng».
-   */
-  private flagOptions(): StatusOption[] {
-    return [{ id: 1, name: this.translate.instant('hotel.chipOn') }, { id: 0, name: this.translate.instant('hotel.chipOff') }];
-  }
-
-  /**
-   * Cỡ trang MẶC ĐỊNH của màn = 50 (R-02-01-51; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền (`BaseMainModuleComponent.defaultPageSize`, platform ui/base 1.12.0) —
-   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100 (`NormalizePageSize`).
-   */
+  /** Mỗi lượt gọi lấy tối đa số dòng máy chủ cho phép; nhiều khách sạn hơn thì `searchPageApi` gọi tiếp. */
   protected override get defaultPageSize(): number { return HOTEL_PAGE_SIZE; }
 
-  // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
-  // Nút trang theo screens.yaml: Thêm mới (quyền Create RIÊNG — mở M2) · Xuất Excel (POST /Export, quyền Export, gửi bộ lọc đang áp — base R47) · Lịch sử (lõi). KHÔNG Nhập Excel.
+  /** Nạp MỌI khách sạn, lần lượt từng trang dữ liệu tới khi đủ tổng số (cột chọn không có phân trang nên không được thiếu). Trả về: phong bì của trang cuối; các dòng đã gom nằm ở `collected`. */
+  override searchPageApi(): Observable<any> {
+    this.collected = [];
+    const page = (pageIndex: number) => this.service.searchPaged({ ...this.params, pageIndex }).pipe(tap((res) => this.collected.push(...this.responseAdapter.paged<HotelDTO>(res).rows)));
+    return page(1).pipe(
+      expand((res, index) => {
+        const { rows, total } = this.responseAdapter.paged<HotelDTO>(res);
+        return rows.length && this.collected.length < total ? page(index + 2) : EMPTY;
+      }),
+      last(),
+    );
+  }
+
+  /** Nạp xong danh sách: giữ khách sạn đang xem (hoặc chuyển sang khách sạn vừa tạo), lần đầu thì chọn khách sạn của vai trò. */
+  override afterLoadData(): void {
+    this.loaded = true;
+    this.listData = this.collected;
+    this.show(pickHotel(this.listData, [this.createdId, this.hotel?.id], this.roleContext.currentDepartment));
+    this.createdId = null;
+  }
+
+  /** Người dùng chọn khách sạn khác ở cột trái. Tham số: `id` mã khách sạn. */
+  pick(id: number): void {
+    if (id !== this.hotel?.id) this.show(this.listData.find((h) => h.id === id) ?? null);
+  }
+
+  /**
+   * Hiện một khách sạn: vẽ ngay từ dòng danh sách (đủ mọi trường trừ ảnh logo), rồi nạp bản chi tiết để lấy logo. Không có quyền xem chi tiết hoặc nạp lỗi ⇒ giữ dòng danh sách.
+   * Nạp lại CHÍNH khách sạn đang xem (vừa sửa xong) ⇒ giữ hồ sơ cũ tới khi bản chi tiết về rồi thay một lần, để logo vừa đổi không chớp ảnh cũ.
+   * Tham số: `row` khách sạn cần hiện, `null` = không có khách sạn nào. Tác dụng phụ: huỷ lượt nạp chi tiết trước, gọi GetById.
+   */
+  private show(row: HotelDTO | null): void {
+    this.detailSub?.unsubscribe();
+    const fromList = row && { ...row, logoImage: this.logos.get(row.id) ?? null };
+    const loadDetail = !!row && this.hasRole(this.roleKey.Detail);
+    this.logoPending = loadDetail && !this.logos.has(row.id);
+    const refreshing = loadDetail && !this.logoPending && row.id === this.hotel?.id;
+    if (!refreshing) this.hotel = fromList;
+    if (!loadDetail) return;
+    this.detailSub = this.service.getById(row.id).subscribe({
+      next: (res) => {
+        this.logoPending = false;
+        const detail = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<HotelDTO | null>(res) : null;
+        if (detail) this.logos.set(row.id, detail.logoImage ?? null);
+        this.hotel = detail ?? fromList;
+      },
+      error: () => { this.logoPending = false; this.hotel = fromList; },
+    });
+  }
+
+  /** Người dùng được sửa khách sạn: hiện nút Sửa ở thẻ đầu và ✎ ở từng thẻ. */
+  get canEdit(): boolean { return this.hasRole(this.roleKey.Edit); }
+
+  /** Người dùng được xem Nhật ký hành động: hiện nút Lịch sử ở thẻ đầu. */
+  get canHistory(): boolean { return this.hasRole(historyRoleKey(this.roleContext)); }
+
+  /** Khách sạn đang xem không phải của vai trò đang dùng ⇒ các màn thiết lập sẽ mở nhầm khách sạn, nên thẻ khoá nút và nhắc đổi vai trò. */
+  get otherRole(): boolean { return !!this.hotel && this.hotel.departmentMappingId !== this.roleContext.currentDepartment; }
+
+  /** Các màn thiết lập mà người dùng có quyền xem (thiếu khai quyền = không hiện). */
+  private allowedLinks(): HotelSetupLink[] {
+    return HOTEL_SETUP_LINKS.filter((l) => this.hasRole(roleKeyOf(this.roleContext, l.module, 'Index') ?? '__no-role-Index__'));
+  }
+
+  /** Mở một màn thiết lập theo vai trò đang dùng. Tham số: `link` nút đã bấm. */
+  openSetup(link: HotelSetupLink): void {
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, link.path]);
+  }
+
+  // KHÔNG «Lịch sử» cả module ở đây: mỗi khách sạn có nút Lịch sử ở thẻ đầu (dev chốt 2026-12-27; khai ở ALLOW của scripts/check-history.mjs).
   get pageActions() {
     return [
-      addBtn(() => this.openEditDialogLocal(null), this.roleKey.Create),
-      exportBtn(() => this.exportExcel(), this.roleKey.Export),
-      this.historyPageAction,
-      ...this.basePageActions,
+      { ...addBtn(() => this.openForm(null), this.roleKey.Create), label: this.translate.instant('hotel.modal-create') },
+      { ...exportBtn(() => this.exportExcel(), this.roleKey.Export), out: true },
       this.baseHelpAction,
     ];
   }
 
-  // Nút dòng: Sửa (bấm đúp dòng cũng mở M3) + Lịch sử. KHÔNG deleteRow (R-02-01-36: không có endpoint xoá).
-  get rowActions() {
-    return [
-      editRow((el: HotelDTO) => this.openEditDialogLocal(el), this.roleKey.Edit),
-      { ...this.historyRowAction, out: true },
-    ];
-  }
-
-  // Menu «Hành động (N)» (screens.yaml bulkActions: [export]): CHỈ «Xuất đã chọn» (quyền Export RIÊNG, R-02-01-51) — không bật/tắt hàng loạt, không xoá.
-  get bulkActions() {
-    return [
-      exportSelectedBulk(() => this.exportSelected(), this.roleKey.Export),
-    ];
-  }
-
-  /** Tên hiển thị của một dòng trong bảng kết quả từng dòng của thao tác lô (BulkResultDialog): «Mã – Tên». Tham số: `item` dòng đã chọn. */
-  protected override bulkItemName(item: { id?: number; code?: string; name?: string } | null | undefined): string {
-    return item?.code && item?.name ? `${item.code} – ${item.name}` : String(item?.name ?? item?.code ?? item?.id ?? '');
-  }
-
   /**
-   * Mở hộp khách sạn (`dialog-xl` — dev 2026-11-22: không còn toàn màn hình; nút ở đầu hộp, không footer; `closeOnNavigation: false` — nút Back của trình duyệt không đóng ngầm hộp, bỏ qua câu hỏi «Bỏ thay đổi chưa lưu?»): `data` null ⇒ M2 Thêm khách sạn (K77);
-   * có dòng ⇒ M3 hộp khách sạn (hộp tự nạp lại bản ghi mới nhất bằng GetById). Sau khi đóng: tải lại lưới + đếm lại chip; nếu vừa THÊM thành công thì mở NGAY M3 trên khách sạn vừa tạo.
-   * Tham số: `data` dòng khách sạn (null = Thêm); `justCreated` true khi M3 này mở NGAY SAU lúc Thêm — hộp nhận cờ qua `data.justCreated` để mở sẵn thẻ «Thiết lập tiếp theo» (UI-02-01-18).
+   * Mở hộp khách sạn (`closeOnNavigation: false` — nút Back của trình duyệt không đóng ngầm, bỏ qua câu hỏi «Bỏ thay đổi chưa lưu?»). Hộp Sửa tự nạp lại bản mới nhất.
+   * Tham số: `hotel` khách sạn cần sửa, `null` = Thêm; `group` nhóm ô mở sẵn. Đóng hộp thì nạp lại trang.
    */
-  openEditDialogLocal(data: HotelDTO | null, justCreated = false) {
-    const creating = !data;
-    super.openEditDialog(HotelEditComponent, data, 'dialog-xl', (closeData) => this.afterHotelDialog(closeData, creating), justCreated ? { justCreated: true } : undefined, { closeOnNavigation: false });
+  openForm(hotel: HotelDTO | null, group: HotelGroupId = 'general'): void {
+    super.openEditDialog(HotelEditComponent, hotel, 'dialog-2xl', (result) => this.afterForm(result, !hotel), { group }, { closeOnNavigation: false });
   }
 
-  /**
-   * Việc sau khi hộp khách sạn đóng: màn đã huỷ ⇒ bỏ qua; ngược lại tải lại lưới (lớp nền tự đếm lại chip). Đóng sau khi THÊM thành công (kết quả đóng là phong bì CreateHotel có `data` là HotelDTO vừa tạo)
-   * ⇒ mở NGAY M3 trên khách sạn đó (R-02-01-35; UI-02-01-1). Tham số: `closeData` kết quả đóng hộp (phong bì / undefined khi đóng bằng ×); `creating` hộp vừa đóng là hộp Thêm.
-   */
-  private afterHotelDialog(closeData: unknown, creating: boolean): void {
+  /** Hộp đã đóng: nạp lại trang (công tắc kênh bán ghi ngay trong hộp nên đóng bằng × cũng phải nạp lại); vừa Thêm thành công thì chuyển sang khách sạn mới. Tham số: `result` phong bì của lần lưu, vắng khi đóng không lưu; `creating` hộp vừa đóng là hộp Thêm. */
+  private afterForm(result: unknown, creating: boolean): void {
     if (this.destroyed) return;
+    if (creating && result && this.responseAdapter.mutation(result).ok) this.createdId = this.responseAdapter.payload<HotelDTO | null>(result)?.id ?? null;
     this.searchPage();
-    if (!creating || !closeData) return;
-    if (!this.responseAdapter.mutation(closeData).ok) return;
-    const created = this.responseAdapter.payload<HotelDTO | null>(closeData);
-    if (created?.id) this.openEditDialogLocal(created, true);
   }
 }

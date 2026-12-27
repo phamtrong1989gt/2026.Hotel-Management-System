@@ -20,6 +20,7 @@ export const SAMPLE_ROUTES: Routes = [
   { path: 'channel-order', loadComponent: () => import('./channel-order/channel-order.sample.component').then(c => c.ChannelOrderSampleComponent), data: { breadcrumb: '' } },
   { path: 'channel-sync', loadComponent: () => import('./channel-sync/channel-sync.sample.component').then(c => c.ChannelSyncSampleComponent), canDeactivate: [unsavedChangesGuard], data: { breadcrumb: '' } },
   { path: 'channel-stop-sell', loadComponent: () => import('./channel-stop-sell/channel-stop-sell.sample.component').then(c => c.ChannelStopSellSampleComponent), data: { breadcrumb: '' } },
+  { path: 'hotel', loadComponent: () => import('./hotel/hotel.sample.component').then(c => c.HotelSampleComponent), data: { breadcrumb: '' } },
   // Quản lý báo cáo (lõi, D-CORE-206 đợt 3): xem báo cáo · quản lý báo cáo. Màn thật là module dùng chung của lõi.
   { path: 'report-view', providers: [provideReportSampleLabels()], loadComponent: () => import('./report-view/report-view.sample.component').then(c => c.ReportViewSampleComponent), data: { breadcrumb: '' } },
   { path: 'report-manage', providers: [provideReportSampleLabels()], loadComponent: () => import('./report-manage/report-manage.sample.component').then(c => c.ReportManageSampleComponent), data: { breadcrumb: '' } },

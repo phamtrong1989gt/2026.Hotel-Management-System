@@ -1,0 +1,185 @@
+<!-- parts/hotel-form-tabs.component.html — cột tab | khung ô nhập. Lưới chung 4 phần cho mọi hàng (nửa hàng = g-col-2) nên mép ô thẳng cột ở mọi nhóm. Ghi chú dưới ô giữ nguyên câu cũ (hotel.note.*).
+     Khung cao cố định, nhóm nào dài hơn thì tự cuộn trong khung ⇒ đổi tab hộp không đổi cỡ. -->
+<div class="hft" [formGroup]="form()">
+  <div class="hft__rail">
+    <app-hotel-side-tabs [tabs]="tabs" [selectedId]="group()" [label]="'hotel.formTabs' | translate" (pick)="pick($event)" />
+    <p class="g-text--xs g-text--muted hft__foot" role="status">
+      @if (missing) { {{ 'hotel.missingCount' | translate: { n: missing } }} } @else { {{ 'hotel.requiredHint' | translate }} }
+    </p>
+  </div>
+
+  <div class="hft__panels">
+    <!-- 1 · Thông tin chung: khách sạn + liên hệ -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-general" data-g-section="general" aria-labelledby="hotel-form-general-tab-general" [class.is-shown]="group() === 'general'">
+      <div class="g-form">
+        <div class="g-form-row g-form-row--4">
+          <div class="g-field g-col-2">
+            <ct-select-for-api [dataSource]="departmentUrl()" valueField="code" nameField="code" label="hotel.codeForm" placeholder="hotel.codePlaceholder" placeholderLabel="hotel.codeSearch"
+                               [required]="true" [filteredOptions]="departments()" [selectedValue]="form().get('code')?.value" [selectedLabel]="form().get('code')?.value"
+                               [fieldControl]="form().get('code')" (valueChange)="departmentPick.emit($event)" />
+            @if (codeChanged()) {
+              <p class="g-field__note g-field__note--warn">{{ 'hotel.codeChangeWarn' | translate }}</p>
+            } @else {
+              <p class="g-field__note">{{ 'hotel.note.code' | translate }}</p>
+            }
+          </div>
+          <div class="g-field g-col-2">
+            <ct-field [options]="options()['name']" />
+            <p class="g-field__note">{{ 'hotel.note.name' | translate }}</p>
+          </div>
+          <div class="g-field g-col-2">
+            <ct-field [options]="options()['taxCode']" autocomplete="off" />
+            <p class="g-field__note">{{ 'hotel.note.taxCode' | translate }}</p>
+          </div>
+          @if (!isCreate()) {
+            <div class="g-field g-col-2">
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="options()['status']" /></div>
+              @if (statusBlocked()) {
+                <div class="g-note g-note--plain g-note--warn" role="status"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ statusBlocked() }}</span></div></div>
+              } @else {
+                <p class="g-field__note">{{ 'hotel.note.status' | translate }}</p>
+              }
+            </div>
+          }
+        </div>
+        <h3 class="g-h6 g-m-0 g-cluster hft__divide"><mat-icon class="g-icon-baseline" aria-hidden="true">contact_phone</mat-icon><span>{{ 'hotel.sectionContact' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--4">
+          <ct-field [options]="options()['phone']" autocomplete="off" />
+          <ct-field [options]="options()['fax']" autocomplete="off" />
+          <ct-field class="g-col-2" [options]="options()['email']" autocomplete="off" />
+          <ct-field class="g-col-full" type="textarea" [options]="options()['address']" [rows]="2" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 · Giờ chuẩn (hộp Thêm có thêm ngày hệ thống bắt đầu) -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-hours" data-g-section="hours" aria-labelledby="hotel-form-hours-tab-hours" [class.is-shown]="group() === 'hours'">
+      <div class="g-form-row g-form-row--4">
+        <div class="g-field g-col-2">
+          <ct-time formControlName="settingCheckInTime" [options]="options()['settingCheckInTime']" interval="30 minutes" placeholder="HH:mm" />
+          <p class="g-field__note">{{ 'hotel.note.settingCheckInTime' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-time formControlName="settingCheckOutTime" [options]="options()['settingCheckOutTime']" interval="30 minutes" placeholder="HH:mm" />
+          <p class="g-field__note">{{ 'hotel.note.settingCheckOutTime' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['minutesBlock']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.minutesBlock }" />
+          <p class="g-field__note">{{ 'hotel.note.minutesBlock' | translate }}</p>
+        </div>
+        @if (isCreate()) {
+          <div class="g-field g-col-2">
+            <ct-field type="date" [options]="options()['initialBusinessDate']" [minDate]="startDateMin()" [maxDate]="startDateMax()" />
+            <p class="g-field__note">{{ 'hotel.note.initialBusinessDate' | translate: { n: backdateDays } }}</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- 3 · Công ty và báo cáo -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-company" data-g-section="company" aria-labelledby="hotel-form-company-tab-company" [class.is-shown]="group() === 'company'">
+      <div class="g-form-row g-form-row--4">
+        <ct-field class="g-col-full" [options]="options()['companyName']" />
+        <ct-field class="g-col-2" [options]="options()['companyReportTitle1']" />
+        <ct-field class="g-col-2" [options]="options()['companyReportTitle2']" />
+        <g-image-picker class="g-col-full" [square]="true" [control]="logo" [label]="'hotel.logoImage' | translate" [hint]="'hotel.note.logoImage' | translate" />
+      </div>
+    </div>
+
+    <!-- 4 · Đặt phòng và nhận phòng -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-booking" data-g-section="booking" aria-labelledby="hotel-form-booking-tab-booking" [class.is-shown]="group() === 'booking'">
+      <div class="g-form-row g-form-row--4">
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['maxRoomsPerReservation']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.maxRoomsPerReservation }" />
+          <p class="g-field__note">{{ 'hotel.note.maxRoomsPerReservation' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['checkInUndoWithinMinutes']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.checkInUndoWithinMinutes }" />
+          <p class="g-field__note">{{ 'hotel.note.checkInUndoWithinMinutes' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['guestImportFileRetentionHours']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.guestImportFileRetentionHours }" />
+          <p class="g-field__note">{{ 'hotel.note.guestImportFileRetentionHours' | translate }}</p>
+        </div>
+        <div class="g-field g-col-full">
+          <ct-field type="textarea" [options]="options()['bookingTerms']" [rows]="5" />
+          <p class="g-field__note">{{ 'hotel.note.bookingTerms' | translate: { n: termsLength } }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 · Buồng phòng và đền bù -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-housekeeping" data-g-section="housekeeping" aria-labelledby="hotel-form-housekeeping-tab-housekeeping" [class.is-shown]="group() === 'housekeeping'">
+      <div class="g-form-row g-form-row--4">
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['cleaningBufferMinutes']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.cleaningBufferMinutes }" />
+          <p class="g-field__note">{{ 'hotel.note.cleaningBufferMinutes' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="options()['resetHousekeepingOnDayClose']" /></div>
+          <p class="g-field__note">{{ 'hotel.note.resetHousekeepingOnDayClose' | translate }}</p>
+        </div>
+        <div class="g-field g-col-full">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="options()['compensationRequiresComplaint']" /></div>
+          <p class="g-field__note">{{ 'hotel.note.compensationRequiresComplaint' | translate }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 · Đóng ngày và hệ thống -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-dayClose" data-g-section="dayClose" aria-labelledby="hotel-form-dayClose-tab-dayClose" [class.is-shown]="group() === 'dayClose'">
+      <div class="g-form-row g-form-row--4">
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['reopenDayWithinHours']" [placeholder]="'hotel.ph.unlimited' | translate" />
+          <p class="g-field__note">{{ 'hotel.note.reopenDayWithinHours' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['dataScanMaxDays']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.dataScanMaxDays }" />
+          <p class="g-field__note">{{ 'hotel.note.dataScanMaxDays' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['gateCheckTimeoutSeconds']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.gateCheckTimeoutSeconds }" />
+          <p class="g-field__note">{{ 'hotel.note.gateCheckTimeoutSeconds' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['gateRunTimeoutSeconds']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.gateRunTimeoutSeconds }" />
+          <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSeconds' | translate }}</p>
+          <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSecondsTx' | translate: { n: waitSeconds } }}</p>
+          <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSecondsRange' | translate }}</p>
+        </div>
+        <div class="g-field g-col-2">
+          <ct-field type="number" [options]="options()['batchChunkSize']" [placeholder]="'hotel.ph.default' | translate: { n: defaults.batchChunkSize }" />
+          <p class="g-field__note">{{ 'hotel.note.batchChunkSize' | translate }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 · Thuế phí và kênh bán: hộp Thêm chỉ nêu giá trị hệ thống đặt; hộp Sửa chọn mức + công tắc kênh bán (ngoài nút Lưu) -->
+    <div class="hft__panel" role="tabpanel" id="hotel-form-rates" data-g-section="rates" aria-labelledby="hotel-form-rates-tab-rates" [class.is-shown]="group() === 'rates'">
+      @if (isCreate()) {
+        <div class="g-note g-note--info">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <div class="g-note__body"><span>{{ 'hotel.ratesOnCreate' | translate: { charge: newCharge, tax: newTax } }}</span></div>
+        </div>
+      } @else {
+        <div class="g-form">
+          <div class="g-form-row g-form-row--4">
+            <div class="g-field g-col-2">
+              <ct-field type="select" [options]="options()['defaultServiceCharge']" [dataSource]="$any(rates().charges)" valueField="value" nameField="name" [isNumber]="false" placeholder="hotel.rateNone" />
+              <p class="g-field__note">{{ rates().chargeNote | translate }}</p>
+            </div>
+            <div class="g-field g-col-2">
+              <ct-field type="select" [options]="options()['defaultTaxRate']" [dataSource]="$any(rates().taxes)" valueField="value" nameField="name" [isNumber]="false" placeholder="hotel.rateNone" />
+              <p class="g-field__note">{{ rates().taxNote | translate }}</p>
+            </div>
+          </div>
+          <div class="g-field hft__divide" [formGroup]="channelForm()">
+            <div class="ct-toggle-field"><ct-field type="toggle" [options]="channelOptions()['channelSyncEnabled']" /></div>
+            <p class="g-field__note">{{ 'hotel.note.channel' | translate }}</p>
+            @if (channelInactive()) { <p class="g-field__note">{{ 'hotel.note.channelInactive' | translate }}</p> }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

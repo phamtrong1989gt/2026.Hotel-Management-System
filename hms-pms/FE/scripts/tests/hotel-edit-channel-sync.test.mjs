@@ -43,7 +43,7 @@ test('ChannelSync thành công ⇒ data.dto = bản mới VÀ đổ lại form (
   const apply = bodyOf(edit, 'private applyChannelResult\\(result: unknown\\): void \\{');
   assert.ok(apply, 'không tìm thấy applyChannelResult');
   assert.match(apply, /if \(!dto\?\.id\) return;\s*this\.data\.dto = dto;\s*this\.applyDto\(\);/);
-  assert.match(bodyOf(edit, 'private applyDto\\(\\): void \\{'), /this\.setFormFromDto\(\);\s*this\.form\.markAsPristine\(\);/, 'applyDto phải đổ form từ data.dto');
+  assert.match(bodyOf(edit, 'private applyDto\\(\\): void \\{'), /this\.setFormFromDto\(\);\s*this\.acceptedLogo = [^\n]*;\s*this\.form\.markAsPristine\(\);/, 'applyDto phải đổ form từ data.dto');
 });
 
 // ── Hàm THUẦN của cú gạt (A-145) — chạy thật bằng node ─────────────────────────────────────────────
@@ -127,7 +127,8 @@ test('NỐI DÂY khoá công tắc: syncChannelLock dùng channelToggleLocked (q
   assert.match(lock, /canChannelSync: this\.hasRole\(this\.data\?\.roleKey\?\.ChannelSync\),\s*hotelActive: this\.data\?\.dto\?\.status !== false,\s*channelOn: this\.data\?\.dto\?\.channelSyncEnabled === true,/);
   assert.match(edit, /this\.syncChannelLock\(false\);[^\n]*\n\s*this\.channelOptions = this\.appCommon\.getAllControlOptions\(this\.channelForm, this\.modulePrefix\);/);
   assert.match(bodyOf(edit, 'private applyDto\\(\\): void \\{'), /this\.syncChannelLock\(\);/);
-  assert.match(raw(DIR, 'edit', 'hotel-edit.component.html'), /@if \(channelInactive\) \{\s*<p class="g-field__note">\{\{ 'hotel\.note\.channelInactive' \| translate \}\}<\/p>/);
+  assert.match(raw(DIR, 'edit', 'hotel-edit.component.html'), /<app-hotel-form-tabs\b[^>]*\[channelInactive\]="channelInactive"/);
+  assert.match(raw(DIR, 'parts', 'hotel-form-tabs.component.html'), /@if \(channelInactive\(\)\) \{\s*<p class="g-field__note">\{\{ 'hotel\.note\.channelInactive' \| translate \}\}<\/p>/);
   for (const lang of ['vi', 'en']) {
     const j = JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).hotel;
     assert.equal(typeof j.channelOnInactive, 'string', lang);

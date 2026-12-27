@@ -1,8 +1,8 @@
 // hotel.service.ts — gen bởi fe-developer (extends BaseCrudService). baseUrl = serverAPI + feDomain.apiPrefix (/api/main) + '/Hotel' (api.yaml baseRoute api/main/Hotel; controller = entity gốc Hotel).
 // BaseCrudService CHO SẴN searchPaged · getById · exportRequest (R47) — KHÔNG override. Sửa dùng `editHotel(payload: EditHotelPayload)` (cùng PUT /Edit của base nhưng nhận ĐÚNG kiểu lệnh thật, không ép qua command của form). KHÔNG dùng `create` của base (BE không có /create: hành động Thêm tên `CreateHotel`, GAP G1 của spec) ·
 // KHÔNG delete / batchDelete / import (R-02-01-36: không xoá khách sạn; listStandard.exclude: [import]).
-// Module CHỈ thêm endpoint riêng của api.yaml mà màn THỰC SỰ gọi: Count (hàng chip trạng thái) · CreateHotel (K77) · CountReferences (M5) · SearchDepartments (ô «Đơn vị / Mã») ·
-// GetDefaultRateOptions (hai ô mức mặc định) · ChannelSync (công tắc kênh bán, M6).
+// Module CHỈ thêm endpoint riêng của api.yaml mà màn THỰC SỰ gọi: CreateHotel (K77) · CountReferences (M5) · SearchDepartments (ô «Đơn vị / Mã») ·
+// GetDefaultRateOptions (hai ô mức mặc định) · ChannelSync (công tắc kênh bán, M6). Action `Count` của BE không còn nơi gọi ở FE từ khi trang hồ sơ thay lưới có hàng chip (2026-12-27).
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
@@ -12,7 +12,6 @@ import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
 import { RAW_ERROR } from '@core/http/error.interceptor';
-import type { StatusCountRow } from '@ui/status-chips';
 import {
   CreateHotelPayload, EditHotelPayload, HotelChannelSyncPayload, HotelCommand, HotelDefaultRateOptionsDTO, HotelDepartmentOptionDTO,
   HotelDTO, HotelReferenceCountDTO,
@@ -26,14 +25,6 @@ export class HotelService extends BaseCrudService<HotelDTO, HotelCommand> {
     appCommon: AppCommonService,
   ) {
     super(http, appCommon, appClientSettings.settings.serverAPI + '/api/main/Hotel');
-  }
-
-  /**
-   * Đếm cho HÀNG CHIP trạng thái (GET /Count, quyền Index): «Tất cả» + Sử dụng + Ngừng sử dụng. Tham số: bộ lọc Mã / Tên / Mã số thuế / Điện thoại / Email đang áp (lớp nền đã bỏ cột chip `status` và phân trang).
-   * Lệnh ĐỌC nên dùng pipe mặc định (gọi lại an toàn). Trả về: phong bì có `data` là mảng `{ status: 1 | 0 | null, count }` (BE StatusCountBuilder.BuildBool).
-   */
-  count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StatusCountRow[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(this.url + '/Count', this.appCommon.getHeaders(params)));
   }
 
   /**

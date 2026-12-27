@@ -1,0 +1,17 @@
+<!-- parts/hotel-side-tabs.component.html — tab DỌC liền khối với khối nội dung bên phải (kiểu Folio): biểu tượng · tên + dòng phụ · dấu trạng thái. -->
+<div class="hst" role="tablist" aria-orientation="vertical" [attr.aria-label]="label()" (keydown)="onKeys($event)">
+  @for (tab of tabs(); track tab.id) {
+    <button type="button" role="tab" class="hst__tab" [id]="tab.controls + '-tab-' + tab.id" [attr.aria-controls]="tab.controls" [class.is-sel]="selectedId() === tab.id" [class.is-muted]="tab.muted"
+            [attr.aria-selected]="selectedId() === tab.id" [attr.tabindex]="selectedId() === tab.id ? 0 : -1" (click)="pick.emit(tab.id)">
+      @if (tab.icon) { <mat-icon class="hst__icon" aria-hidden="true">{{ tab.icon }}</mat-icon> }
+      <span class="hst__text">
+        <span class="hst__name" [title]="tab.label">{{ tab.label }}</span>
+        @if (tab.sub) { <span class="hst__sub">{{ tab.sub }}</span> }
+      </span>
+      @if (tab.mark; as mark) {
+        <mat-icon class="hst__icon" [class.is-warn]="mark.tone === 'warn'" [class.is-error]="mark.tone === 'error'"
+                  role="img" aria-hidden="false" [attr.aria-label]="mark.text" [matTooltip]="mark.text">{{ mark.icon }}</mat-icon>
+      }
+    </button>
+  }
+</div>

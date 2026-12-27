@@ -399,13 +399,13 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Confidence:** ⚠️ Verify
 
 ### 9.15 Xuất Excel theo bộ lọc và theo dòng đã chọn
-- **Trigger:** `Xuất Excel` (không chọn dòng) / `Xuất đã chọn` (chọn trong trang hiện tại).
+- **Trigger:** `Xuất Excel` ở đầu trang (xuất toàn bộ khách sạn). `Xuất đã chọn` không còn trên giao diện từ 2026-12-28 (trang hồ sơ không chọn dòng); endpoint vẫn nhận `SelectedIds`.
 - **Handling:** bộ lọc: TOÀN BỘ bản ghi khớp bộ lọc + tìm + thứ tự đang sắp; SelectedIds: đúng các Id đã chọn; quyền `Export`; cột ở 5.10; lõi tự ghi nhật ký "Kết xuất dữ liệu".
 - **Confidence:** ⚠️ Verify
 
 ### 9.16 Khách sạn Ngừng sử dụng ở tab / module khác
 - **Trigger:** mở hộp khách sạn Ngừng sử dụng.
-- **Handling:** chỉ tab 1 dùng được (các tab 2–7 do module khác dựng, khoá); `g-note` "Khách sạn đã ngừng sử dụng — chỉ sửa được thông tin chung; bật lại công tắc Trạng thái để dùng các tab còn lại." Danh sách của module này vẫn hiện (R-02-01-39).
+- **Handling:** hộp mở và sửa bình thường (không còn tab của module khác trong hộp). Câu nhắc «Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn…» nằm ở trang hồ sơ, không lặp lại trong hộp (từ 2026-12-28, `ui-design.md` §11.3). Danh sách của module này vẫn hiện (R-02-01-39).
 - **Confidence:** ✅ Cert
 
 ## 10. Notes
@@ -440,14 +440,14 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 | Màn hình | Loại | Chức năng | API dùng | Quan hệ |
 |---|---|---|---|---|
-| `HotelList` (M1) | `list` | Danh sách phân trang 50 dòng (tối đa 100); ô chọn dòng đầu tiên (chỉ trang hiện tại); tìm ở tiêu đề cột (Mã, Tên, Mã số thuế, Điện thoại, Email); hàng chip trạng thái (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm); sắp theo Code tăng dần; nút trang: `Thêm mới`, `Xuất Excel`, `Lịch sử`; nút dòng: `Sửa` (bấm đúp cũng mở M3); menu `Hành động (N)` + `✕ Bỏ chọn`: Xuất đã chọn. KHÔNG Xoá / Nhập / hàng loạt | SearchPaged, Count, Export | `Thêm mới` mở M2; `Sửa` mở M3 |
-| `HotelCreateForm` (M2) | `form-dialog` · create-only · `xl` + footer chuẩn (đồng bộ mã 2026-12-03, drift #1; mô tả «đầu hộp / fullscreen» sau đây là bản sinh) | Thêm khách sạn K77. Đầu hộp: «Thêm khách sạn» + `Đóng` + nút chính `Thêm khách sạn`; dải tóm tắt; sáu nhóm: Thông tin khách sạn · Công ty và báo cáo · Giờ chuẩn và ngày hệ thống · Tham số vận hành (13 ô đúng thứ tự SRS) · Kết nối kênh bán (khoá Tắt) · Thuế và phí dịch vụ mặc định (khoá 5% / 10%). Trạng thái bật + khoá | CreateHotel, SearchDepartments | thành công ⇒ mở M3 |
-| `HotelDialog` (M3) | `form-dialog` · edit-only · `xl` + footer chuẩn, MỘT thân KHÔNG tab (đồng bộ mã 2026-12-03, drift #1; mô tả «tab 1» sau đây là bản sinh) | Hộp khách sạn — CHỈ tab 1 «Thông tin chung» (sáu nhóm như M2, không `InitialBusinessDate`, công tắc kênh bán NGOÀI form). Đầu hộp: «Khách sạn {Tên}» + pill Trạng thái; `Lịch sử`, `Tải lại`, nút chính `Lưu` (chỉ tab 1); dải tóm tắt Mã · Trạng thái · Kết nối kênh bán · Sửa lần cuối. Tab 2–7 HOÃN | GetById, Edit, SearchDepartments, GetDefaultRateOptions | mở từ M1 / M2; mở M4 / M5 / M6 |
+| `HotelList` (M1) | `analytics-dashboard` (trang hồ sơ, không lưới) | **Đổi 2026-12-27 (dev chốt, decisions #34).** Một khách sạn: hồ sơ chiếm cả trang; từ hai khách sạn có cột tab bên trái (tên, mã, biểu tượng khi ngừng sử dụng). Hồ sơ: thẻ đầu (logo, tên, trạng thái, mã, mã số thuế, `Lịch sử`, `Sửa`), bảy thẻ nhóm có ✎, thẻ «Thiết lập tiếp theo» theo quyền. Tham số khác mặc định in đậm. Nút trang: `Thêm khách sạn`, `Xuất Excel`. KHÔNG lọc / chọn dòng / phân trang / Xoá / Nhập | SearchPaged, GetById, Export | `Thêm khách sạn` mở M2; `Sửa` và ✎ mở M3 đúng nhóm |
+| `HotelCreateForm` (M2) | `form-dialog` · create-only · `2xl` + footer chuẩn | Thêm khách sạn K77. Tab dọc bên trái, bảy nhóm theo việc: Thông tin chung · Giờ chuẩn và ngày hệ thống · Công ty và báo cáo · Đặt phòng và nhận phòng · Buồng phòng và đền bù · Đóng ngày và hệ thống · Thuế phí và kênh bán (chỉ nêu giá trị hệ thống đặt: 5%, 10%, Tắt). Dấu ở tab còn ô trống / ô sai | CreateHotel, SearchDepartments | thành công ⇒ đóng hộp, M1 chuyển sang khách sạn vừa tạo |
+| `HotelDialog` (M3) | `form-dialog` · edit-only · `2xl` + footer chuẩn | Cùng hộp và bảy nhóm với M2 (không `InitialBusinessDate`; công tắc kênh bán NGOÀI form). Tiêu đề «{Mã} – {Tên}»; mở đúng nhóm vừa bấm ở M1; Lưu khi còn ô sai thì nhảy tới nhóm chứa ô đó | GetById, Edit, SearchDepartments, GetDefaultRateOptions | mở từ M1; mở M4 / M5 / M6 |
 | `HotelWarningConfirm` (M4) | `confirm` · `md` | Cảnh báo trước khi lưu: gộp mọi cảnh báo mềm (mỗi dòng một cảnh báo); nút `Vẫn lưu` / `Quay lại sửa` | Edit (và CreateHotel từ M2) | mở khi Lưu có cảnh báo chưa xác nhận |
 | `HotelDeactivateConfirm` (M5) | `confirm` · `md` | Cảnh báo Ngừng sử dụng: tiêu đề «Ngừng sử dụng khách sạn?», hậu quả + bảng «bảng — số bản ghi tham chiếu»; nút `Ngừng sử dụng` / `Huỷ`; chỉ hiện khi tổng > 0 và kênh bán Tắt | CountReferences, Edit | mở khi Lưu ở M3 với Status bật → tắt |
 | `HotelChannelSyncConfirm` (M6) | `confirm` · `md` (confirmWithNote) | Lý do kết nối kênh bán: facts + câu hậu quả + ô lý do bắt buộc ≤ 500; `Xác nhận` khoá khi lý do trống; đóng ⇒ công tắc về giá trị cũ | ChannelSync | mở khi gạt công tắc ở M3 |
 
-**Bố cục form (bằng lời):** sáu nhóm (block `kind: form` có `title`) theo thứ tự UI-02-01-5: Thông tin khách sạn (Đơn vị / Mã · Tên · MST + Điện thoại · Email + Fax · Địa chỉ · Trạng thái) · Công ty và báo cáo (Tên công ty · Tiêu đề báo cáo dòng 1 + 2 · Logo) · Giờ chuẩn (+ ngày hệ thống ở M2) · Tham số vận hành (13 ô theo thứ tự SRS) · Kết nối kênh bán · Thuế và phí mặc định. Bố cục wide: ba cột (Thông tin khách sạn + Công ty ở trái, Giờ chuẩn + Kênh bán + Thuế phí ở giữa, Tham số vận hành ở phải) — cách chia / cỡ là thiết kế mới của AI (D10) `[chưa kiểm: chuẩn E2 cho hộp form, chưa có mẫu trong thân một tab của multi-tab-dialog]`.
+**Bố cục form:** bảy nhóm theo việc, mỗi nhóm một tab dọc, danh sách ô ở `ui-design.md` §11.2 và `parts/hotel-groups.ts`. «Giới hạn đặt vượt tồn» không hiện (decisions #33).
 
 **Cột lưới M1:** ô chọn dòng · STT · Mã (đậm, tìm) · Tên (tìm) · Mã số thuế (tìm) · Địa chỉ · Điện thoại (tìm) · Email (tìm) · Trạng thái (pill; chip) · Ngày tạo, Ngày sửa (ẩn mặc định — GAP G9: SLS không có khoá `hidden`).
 

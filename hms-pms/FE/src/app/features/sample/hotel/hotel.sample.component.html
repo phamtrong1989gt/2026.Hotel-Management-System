@@ -1,0 +1,26 @@
+<!-- hotel.sample.component.html — trang «Khách sạn» dạng hồ sơ: g-header → khối thật `app-hotel-board`. Thanh dev mỏng ở chân trang (không có ở màn thật). -->
+<div class="fix-page fix-page--fill hs">
+  <div class="box-sh">
+    <g-header icon="hotel" [title]="'hotel.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+    @switch (state) {
+      @case ('loading') { <app-hotel-board [hotels]="[]" [hotel]="null" /> }
+      @case ('fail') { <g-error-state title="hotel.loadError" description="hotel.loadErrorHint" (retry)="go('one')" /> }
+      @default {
+        @if (hotel; as h) {
+          <app-hotel-board [hotels]="hotels" [hotel]="h" [canEdit]="canEdit" [canHistory]="true" [links]="links" [otherRole]="h.id !== roleHotelId"
+                           (pick)="pick($event)" (edit)="openForm(h, $event)" (history)="notify()" (openLink)="notify()" />
+        } @else {
+          <g-empty-state icon="hotel" title="hotel.empty" description="hotel.emptyHint" [actionLabel]="canEdit ? 'hotel.emptyAdd' : ''" (action)="openForm(null)" />
+        }
+      }
+    }
+  </div>
+  <div class="g-cluster hs__bar" role="group" [attr.aria-label]="bar.title">
+    <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ bar.title }}</span>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">{{ bar.state }}: {{ caseName }}</g-button>
+    <mat-menu #caseMenu="matMenu" class="g-action-menu">
+      @for (c of cases; track c.id) { <button mat-menu-item type="button" (click)="go(c.id)"><span>{{ c.name }}</span></button> }
+    </mat-menu>
+    <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="boot()">{{ bar.reset }}</g-button>
+  </div>
+</div>

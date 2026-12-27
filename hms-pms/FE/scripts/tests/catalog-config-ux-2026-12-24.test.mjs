@@ -25,7 +25,7 @@ const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*
 const read = (...p) => code(readRaw(...p));
 
 const LISTS = [
-  'einvoice-tax-rate-map', 'floor', 'guest-class', 'hotel', 'notification-rule', 'notification-template', 'partner-group', 'partner', 'payment-method',
+  'einvoice-tax-rate-map', 'floor', 'guest-class', 'notification-rule', 'notification-template', 'partner-group', 'partner', 'payment-method',
   'room-type', 'room', 'service-type', 'service', 'shift-definition', 'tax-and-service-charge', 'zone',
 ];
 const MODULES = [
@@ -64,7 +64,7 @@ function harnessOf(file, patterns, deps) {
 
 // ── S9 · D13 · S11 · S4 · S1 · S10: đọc mã ─────────────────────────────────────────────────────────────────────────────────────
 
-test('S9: «Lịch sử» ở dòng là NÚT THẲNG (`{ ...this.historyRowAction, out: true }`), không còn menu «⋮» một mục — 16 danh sách', () => {
+test('S9: «Lịch sử» ở dòng là NÚT THẲNG (`{ ...this.historyRowAction, out: true }`), không còn menu «⋮» một mục — 15 danh sách (Khách sạn là trang hồ sơ từ 2026-12-27, không có lưới)', () => {
   for (const m of LISTS) {
     const list = read(m, `${m}.component.ts`);
     assert.match(list, /\{ \.\.\.this\.historyRowAction, out: true \}/, m);
@@ -79,8 +79,8 @@ test('D13: trạng thái danh mục dùng «Sử dụng / Ngừng sử dụng» 
     assert.ok(!list.includes("cellStatus('active')"), `${m}: còn cellStatus('active') («Hoạt động / Ngừng»)`);
     assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, m);
   }
-  for (const m of ['hotel', 'notification-rule', 'notification-template', 'shift-definition']) assert.match(read(m, `${m}.component.ts`), /cellBoolPillPreset\('inUse', 'success', 'muted'\)/, m);
-  for (const m of [...statusLists, 'hotel', 'notification-rule', 'notification-template', 'shift-definition', 'einvoice-tax-rate-map']) {
+  for (const m of ['notification-rule', 'notification-template', 'shift-definition']) assert.match(read(m, `${m}.component.ts`), /cellBoolPillPreset\('inUse', 'success', 'muted'\)/, m);
+  for (const m of [...statusLists, 'notification-rule', 'notification-template', 'shift-definition', 'einvoice-tax-rate-map']) {
     const list = read(m, `${m}.component.ts`);
     for (const key of ['createdDate', 'updatedDate']) {
       const col = new RegExp(`col\\('${key}', \\{[^\\n]*`).exec(list)?.[0];
@@ -90,7 +90,7 @@ test('D13: trạng thái danh mục dùng «Sử dụng / Ngừng sử dụng» 
 });
 
 test('S9: cột Tên không width / wrap (chỉ Ghi chú được xuống dòng); Mã ghim (sticky) đứng trước Thứ tự', () => {
-  for (const m of ['floor', 'guest-class', 'partner', 'partner-group', 'payment-method', 'room-type', 'service-type', 'zone', 'hotel', 'notification-template']) {
+  for (const m of ['floor', 'guest-class', 'partner', 'partner-group', 'payment-method', 'room-type', 'service-type', 'zone', 'notification-template']) {
     const list = read(m, `${m}.component.ts`);
     assert.ok(!/col\('name', \{[^\n]*(width|wrap):/.test(list), `${m}: cột Tên còn width / wrap`);
     assert.match(list, /col\('code', \{[^\n]*sticky: true/, `${m}: Mã phải ghim`);

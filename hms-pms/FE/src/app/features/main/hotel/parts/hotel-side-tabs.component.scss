@@ -1,0 +1,59 @@
+// parts/hotel-side-tabs.component.scss — tab DỌC kiểu Folio: tab đang chọn liền khối với khung bên phải, các tab cách nhau bằng vạch mảnh. Token lõi; không màu / cỡ chữ cứng.
+// Nơi chứa đè cột tab 1px lên viền trái khung bên phải; ở đây chỉ tab đang chọn rộng đủ cột nên chỉ nó phủ đoạn viền đó.
+:host { display: block; min-width: 0; }
+
+.hst { display: flex; flex-direction: column; }
+
+.hst__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-3);
+  box-sizing: border-box;
+  inline-size: calc(100% - 1px);
+  min-inline-size: 0;
+  min-block-size: 44px;
+  margin: 0;
+  padding: var(--g-space-2) var(--g-space-3);
+  overflow: hidden;
+  font-family: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-block-end-color: var(--g-color-outline-variant);
+  transition: background var(--g-dur-fast) var(--g-ease-out);
+}
+
+.hst__tab + .hst__tab { margin-block-start: -1px; }
+.hst__tab:hover:not(.is-sel) { background: var(--g-surface-primary-subtle); }
+.hst__tab:focus-visible { z-index: 2; outline: 2px solid var(--g-color-primary); outline-offset: -4px; }
+
+.hst__tab.is-sel {
+  z-index: 1;
+  inline-size: 100%;
+  background: var(--hst-panel-bg, var(--g-color-surface));
+  border-color: var(--g-color-outline-variant);
+  border-inline-end-width: 0;
+  border-radius: var(--g-radius-md) 0 0 var(--g-radius-md);
+}
+
+.hst__icon { flex: 0 0 auto; inline-size: 20px; block-size: 20px; font-size: 20px; line-height: 20px; color: var(--g-color-on-surface-muted); }
+.hst__icon.is-warn { color: var(--g-color-warn); }
+.hst__icon.is-error { color: var(--g-color-error); }
+.hst__text { display: flex; flex: 1 1 auto; flex-direction: column; min-inline-size: 0; }
+// Tên dài xuống tối đa hai dòng rồi mới cắt (chú giải rê chuột giữ đủ tên).
+.hst__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
+.hst__sub { font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
+.hst__tab.is-muted .hst__name { color: var(--g-color-on-surface-muted); }
+.hst__tab.is-sel .hst__name, .hst__tab.is-sel > .hst__icon:first-child { color: var(--g-color-primary); }
+
+// Màn hẹp: khung hai cột xếp dọc ⇒ tab thành hàng nút ngang tự xuống dòng nằm trên nội dung.
+@media (max-width: 960px) {
+  .hst { flex-direction: row; flex-wrap: wrap; gap: var(--g-space-2); }
+  .hst__tab, .hst__tab.is-sel { inline-size: auto; min-block-size: 36px; border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-md); }
+  .hst__tab + .hst__tab { margin-block-start: 0; }
+  .hst__tab.is-sel { border-color: var(--g-color-primary); }
+}

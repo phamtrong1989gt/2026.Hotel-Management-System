@@ -1,7 +1,8 @@
-// A-238 / K6-13: ô «Giới hạn đặt vượt tồn» bị ẩn ở hộp Thêm / Sửa khách sạn; giá trị đang lưu phải đi nguyên vẹn qua Lưu.
+// A-238 / K6-13: ô «Giới hạn đặt vượt tồn» bị ẩn ở hộp Thêm / Sửa khách sạn VÀ ở trang hồ sơ; giá trị đang lưu phải đi nguyên vẹn qua Lưu.
+// Ô của hộp nằm ở `parts/hotel-form-tabs`, danh sách ô theo nhóm ở `parts/hotel-groups.ts` (ui-design.md §11); soi MỌI tệp của khối để dời ô sang tệp khác vẫn bắt được.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
 
@@ -10,8 +11,10 @@ const edit = read('edit/hotel-edit.component.ts');
 const { mod: util, cleanup } = await loadTs(join(APP, 'features', 'main', 'hotel', 'hotel-payload.util.ts'));
 test.after(cleanup);
 
-test('hộp Thêm / Sửa không còn vẽ ô, không còn hậu tố đơn vị', () => {
-  assert.doesNotMatch(read('edit/hotel-edit.component.html'), /overbookingLimit/);
+test('hộp Thêm / Sửa và trang hồ sơ không vẽ ô, không còn hậu tố đơn vị', () => {
+  assert.match(read('parts/hotel-form-tabs.component.html'), /maxRoomsPerReservation/, 'phải đang soi đúng tệp dựng ô của hộp');
+  const parts = readdirSync(join(APP, 'features', 'main', 'hotel', 'parts')).map((name) => `parts/${name}`);
+  for (const name of ['edit/hotel-edit.component.html', 'hotel.component.html', ...parts]) assert.doesNotMatch(read(name), /overbookingLimit/, name);
   assert.doesNotMatch(edit, /overbookingLimit: 'hotel\.unit/);
 });
 

@@ -1,7 +1,7 @@
 // =============================================================================
 // probe-3-hop-edit.test.mjs — đợt «3 hộp Sửa đỏ ở máy canh mới» (dev CHỐT 2026-12-06 «chốt»; phiên lõi đo `ui-snap --probe-form`, dev server 4900, 1366):
 //   (1) Customer — bước c′ ĐỎ: xoá «Họ tên» rồi bấm «Lưu & đóng» ⇒ nút bị KHOÁ khi form sai (ô không đỏ, con trỏ không nhảy). Chữa: `[jumpToInvalid]="true"` trên `g-dialog-footer` (lõi lo đánh dấu ô + nhảy ô lỗi đầu).
-//   (2) Hotel — bước d ĐỎ (nháy khi mở: 0 ô rồi 27 ô, cao 526 → 691px). Chữa: `patchDtoOnce = true`, form LUÔN có mặt (không `@case ('loading')` g-skeleton thay form), các thẻ mở sẵn ngay lúc mở, dải tóm tắt giữ chỗ + ẩn theo `dtoPending`.
+//   (2) Hotel — bước d ĐỎ (nháy khi mở: 0 ô rồi 27 ô, cao 526 → 691px). Chữa: `patchDtoOnce = true`, form LUÔN có mặt (không `@case ('loading')` g-skeleton thay form), hộp mở đúng nhóm (tab) đã chọn ngay từ đầu và không đổi nhóm khi dữ liệu về.
 //   (3) Room — bước d ĐỎ (nhãn ba ô chọn đổi chữ «Tầng 1» → «TANG_1 - Tầng 1» ở ~389 ms). Chữa: `patchDtoOnce = true` + `detailApi()` chờ chi tiết CÙNG ba danh sách ban đầu (`detailWithOptions`) + khu vực của Tầng lấy từ dòng lưới (`zoneIdAtOpen`).
 //   HÀNH VI THẬT (không regex): (a) CHÍNH `DialogSaveFlow` của lõi chạy với chế độ lỗi suy từ footer THẬT của từng hộp (có `[jumpToInvalid]="true"` ⇒ `jump`, không ⇒ `ignore` như footer lõi): form có ô sai ⇒ nút KHÔNG khoá,
 //   bấm Lưu ⇒ không gọi saveApi, mọi ô đã chạm, con trỏ vào ô sai ĐẦU theo thứ tự DOM; (b) `detailWithOptions` + `zoneIdAtOpen` chạy rxjs thật. Phần nối dây (.ts / .html) soát mã đã BỎ chú thích.
@@ -167,23 +167,22 @@ test('5 (nối dây Hotel): hộp Sửa bật patchDtoOnce; thân hộp KHÔNG b
   assert.match(hotelTs, /protected override readonly patchDtoOnce = true;/);
   assert.doesNotMatch(hotelHtml, /g-skeleton|@case \('loading'\)/, 'không còn khối skeleton thay form (hộp mở 0 ô rồi 27 ô)');
   assert.doesNotMatch(hotelTs, /GSkeletonComponent/, 'import skeleton đã bỏ cùng khối mẫu');
-  const sw = body(hotelHtml, '@switch (loadState)', '</mat-dialog-content>');
-  assert.match(sw, /@case \('error'\) \{[^}]*g-error-state/, 'lỗi nạp ⇒ g-error-state + Thử lại giữ nguyên');
-  assert.match(sw, /@default \{\s*<form \[formGroup\]="form"/, 'mọi trạng thái còn lại (kể cả đang nạp) ⇒ form có mặt');
-  assert.equal((sw.match(/@case \(/g) ?? []).length, 1, 'chỉ MỘT @case (error) — không thêm nhánh theo trạng thái nạp chen vào');
+  const content = body(hotelHtml, '<mat-dialog-content>', '</mat-dialog-content>');
+  assert.match(content, /@if \(loadState === 'error'\) \{\s*<g-error-state [^>]*\(retry\)="reload\(true\)"/, 'lỗi nạp ⇒ g-error-state + Thử lại giữ nguyên');
+  assert.match(content, /\} @else \{\s*<app-hotel-form-tabs \[form\]="form"/, 'mọi trạng thái còn lại (kể cả đang nạp) ⇒ form có mặt');
+  assert.equal((content.match(/@if|@else if|@case/g) ?? []).length, 1, 'chỉ MỘT điều kiện (lỗi nạp) — không thêm nhánh theo trạng thái nạp chen vào');
   assert.doesNotMatch(hotelHtml, /\[dependsOn\]/, 'hộp không có ô [dependsOn] ⇒ patchDtoOnce không làm lệch giá trị ô con (nếu thêm sau: gọi updateValueAndValidity ở afterDtoApplied)');
 });
 
-test('6 (nối dây Hotel): dải tóm tắt NGOÀI mat-dialog-content giữ chỗ từ lúc mở và ẩn theo dtoPending; các thẻ mở sẵn CHỐT ở ngOnInit (không mở thẻ sau khi nạp ⇒ không giãn thẻ trước mắt)', () => {
-  assert.match(hotelHtml, /@if \(loadState !== 'error'\) \{\s*<div class="g-card g-card--band" \[class\.is-invisible\]="dtoPending">/);
-  assert.doesNotMatch(hotelHtml, /@if \(loadState === 'ready'\)/, 'dải không còn xuất hiện CÙNG LÚC với thân (chiều cao hộp đổi 677 → 691px)');
+test('6 (nối dây Hotel): nhóm (tab) mở sẵn CHỐT ở constructor theo thẻ người dùng bấm, nạp xong KHÔNG đổi nhóm; không khối nào xuất hiện theo loadState ngoài lỗi nạp (chiều cao hộp không đổi)', () => {
+  assert.match(hotelTs, /this\.group = data\?\.group \?\? 'general';/);
+  assert.doesNotMatch(hotelHtml, /loadState === 'ready'|dtoPending/, 'không khối nào hiện CÙNG LÚC với dữ liệu');
   const init = body(hotelTs, '  ngOnInit() {', '  get recordId(): number {');
-  assert.match(init, /if \(!this\.isCreate\) this\.openIds = this\.initialOpenIds\(\);/, 'hộp Sửa mở sẵn mọi thẻ ngay ở ngOnInit');
-  assert.ok(init.indexOf('this.nextLinks = this.buildNextLinks();') < init.indexOf('this.openIds = this.initialOpenIds()'), 'thẻ «Thiết lập tiếp theo» phụ thuộc nextLinks ⇒ dựng nextLinks TRƯỚC');
-  assert.ok(init.indexOf('this.refreshDerived();') < init.indexOf('this.openIds = this.initialOpenIds()'), '`deactivated` (từ dòng lưới) dựng TRƯỚC khi chọn thẻ');
+  assert.match(init, /this\.refreshTitle\(\);/, 'tiêu đề có ngay lúc mở');
+  assert.doesNotMatch(init, /this\.group = /);
   const loaded = body(hotelTs, '  private onDetailLoaded(): void {', '  reload(initial = false): void {');
-  assert.doesNotMatch(loaded, /this\.openIds = this\.initialOpenIds\(\);/, 'sau khi nạp KHÔNG gán lại vô điều kiện');
-  assert.match(loaded, /if \(ids\.join\('\|'\) !== this\.openIds\.join\('\|'\)\) this\.openIds = ids;/, 'chỉ gán khi tập thẻ thật sự đổi');
+  assert.doesNotMatch(loaded, /this\.group = /, 'dữ liệu về không được nhảy sang nhóm khác');
+  assert.doesNotMatch(body(hotelTs, '  private applyDto(): void {', '  beforeFocusInvalid('), /this\.group = /);
 });
 
 test('7 (nối dây Hotel): hộp Thêm không đổi — loadState khởi tạo `ready`, isCreate chốt ở constructor, detailApi chỉ do base gọi khi có dto; mọi lượt «Tải lại / Thử lại» của hộp Sửa còn nguyên', () => {
