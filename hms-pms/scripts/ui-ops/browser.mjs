@@ -23,14 +23,14 @@ export function findBrowser() {
  * Mở trình duyệt không giao diện với hồ sơ tạm và cổng gỡ lỗi tự cấp (`--remote-debugging-port=0`, đọc cổng từ tệp DevToolsActivePort).
  * Trả về: `{ wsUrl, close, killNow }` — `close()` đóng trình duyệt (Browser.close), chờ tiến trình thoát (quá 8 giây thì tắt CẢ CÂY của đúng PID đã sinh) và xoá hồ sơ tạm;
  * `killNow()` ĐỒNG BỘ (dùng ở `process.on('exit')`, tín hiệu, lỗi chưa bắt): tắt cây tiến trình của đúng PID đã sinh + xoá hồ sơ tạm; gọi nhiều lần được.
- * Không tìm thấy trình duyệt ⇒ ném TRƯỚC khi tạo hồ sơ tạm (không để lại rác).
+ * `extraArgs` = cờ thêm cho trình duyệt. Không tìm thấy trình duyệt ⇒ ném TRƯỚC khi tạo hồ sơ tạm (không để lại rác).
  */
-export async function launchBrowser() {
+export async function launchBrowser(extraArgs = []) {
   const exe = findBrowser();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-ops-'));
   const proc = spawn(exe, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--lang=vi-VN',
-    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...extraArgs, 'about:blank',
   ], { stdio: 'ignore' });
   let exited = false;
   proc.on('exit', () => { exited = true; });

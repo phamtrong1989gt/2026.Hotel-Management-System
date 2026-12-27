@@ -1,0 +1,160 @@
+// scripts/e2e/story.mjs — một câu chuyện hai ngày của khách sạn thử, gồm năm kịch bản nối nhau (sau dùng dữ liệu của trước). Mọi bước gọi API thật; con số mong đợi viết tay, không lấy từ API.
+import { randomUUID } from 'node:crypto';
+
+const PRICE = { STD: 800_000, DLX: 1_200_000 };
+const LAUNDRY = 200_000;
+const OPENING = 500_000;
+const DROP = 300_000;
+const STATUS = { Booked: 1, Checkin: 3, Checkout: 4 };
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
+const at = (date, time = '00:00') => `${date}T${time}:00`;
+
+/** `api(method, route, body)` phong bì API · `check(tên, đúng, chi tiết)` ghi một dòng kết quả · `screen(route, tên ảnh)` mở màn thật · `scenario(tên)` mở đầu một kịch bản. */
+export async function runStory({ api, check, screen, scenario }) {
+  const D1 = day(-1), D2 = day(0), D3 = day(1), D4 = day(2);
+
+  /** Máy chủ có nhận lệnh không: nhiều lệnh trả `status` đúng kèm `resultCode` báo từ chối hoặc hỏi lại, nên phải xét cả hai. */
+  const accepted = (r) => r?.status === true && ['', 'OK'].includes((r.data?.resultCode ?? '').toUpperCase());
+
+  /** Gọi và bắt buộc thành công: các bước sau cần kết quả này nên hỏng là dừng cả câu chuyện. */
+  const must = async (label, method, route, body) => {
+    const r = await api(method, route, body);
+    const ok = accepted(r);
+    check(label, ok, ok ? '' : `${r?.data?.resultCode ?? r?.httpStatus ?? ''} ${r?.message ?? ''} ${JSON.stringify(r?.errors ?? r?.data ?? '').slice(0, 400)}`);
+    if (!ok) throw new Error(`Dừng ở bước: ${label}`);
+    return r.data;
+  };
+  const get = (label, route) => must(label, 'GET', route);
+  const post = (label, route, body) => must(label, 'POST', route, body);
+  const equal = (label, actual, expected) => check(label, JSON.stringify(actual) === JSON.stringify(expected), `có ${JSON.stringify(actual)}, mong đợi ${JSON.stringify(expected)}`);
+  const cmd = (body) => ({ ...body, requestId: randomUUID() });
+
+  const bill = async (reservationId, folioId = null) => {
+    const list = await get(`đọc bill của đơn ${reservationId}`, `Folio/SearchBills?ReservationId=${reservationId}&PageIndex=1&PageSize=50`);
+    return (list.items ?? list).find((b) => (folioId === null ? b.count > 0 : b.folioReservationRoomId === folioId)) ?? { balance: 0, revenueTotal: 0, paymentTotal: 0 };
+  };
+  const room = (order) => get(`đọc phòng của đơn ${order.id}`, `Reservation/GetRoom/${order.roomId}`);
+
+  scenario('0. Khách sạn mới');
+  const units = await get('danh sách đơn vị từ SSO', 'Hotel/SearchDepartments');
+  const unit = units.find((u) => u.code === 'KS01') ?? units[0];
+  await post('tạo khách sạn, tự nạp danh mục chuẩn', 'Hotel/CreateHotel', {
+    code: unit.code, name: 'E2E Khách sạn thử', taxCode: '0100109106', settingCheckInTime: '14:00', settingCheckOutTime: '12:00', minutesBlock: 10, initialBusinessDate: at(D1), confirmWarnings: true,
+  });
+  const zone = await post('khu vực', 'Zone/Create', { code: 'E2E-KV', name: 'Khu chính', type: 0, status: true });
+  const floor = await post('tầng', 'Floor/Create', { zoneId: zone.id, code: 'E2E-T1', name: 'Tầng 1', order: 1, status: true });
+  const types = {};
+  for (const [i, code] of ['STD', 'DLX'].entries()) types[code] = (await post(`loại phòng ${code}`, 'RoomType/Create', { code: `E2E-${code}`, name: `Thử ${code}`, guestNumber: 2, order: 90 + i, status: true })).id;
+  const rooms = {};
+  for (const [i, [code, type]] of [['E101', 'STD'], ['E201', 'DLX'], ['E202', 'DLX']].entries()) rooms[code] = (await post(`phòng ${code}`, 'Room/Create', { zoneId: zone.id, floorId: floor.id, roomTypeId: types[type], code, order: i + 1, status: true })).id;
+  const dates = [D1, D2, D3, D4];
+  const form = await get('dữ liệu nền của màn đặt phòng', 'Reservation/GetFormContext');
+  await post('bảng giá ngày', 'TicketPriceForDay/Apply', {
+    fromDate: at(D1), toDate: at(D4), roomTypeIds: Object.values(types), partnerGroupId: form.defaultPartner.partnerGroupId,
+    cells: Object.entries(types).flatMap(([code, roomTypeId]) => dates.map((date) => ({ roomTypeId, date: at(date), oldPrice: null, newPrice: PRICE[code] }))),
+  });
+  equal('ngày hệ thống là hôm qua', String(form.systemDate).slice(0, 10), D1);
+  equal('ngày hệ thống báo trễ 1 ngày', form.lagDays, 1);
+  await post('ánh xạ ba mức thuế phổ biến cho hoá đơn', 'EInvoiceTaxRateMap/SeedDefault', cmd({}));
+  const services = await get('danh mục dịch vụ', 'Service/SearchPaged?PageIndex=1&PageSize=200');
+  const serviceId = (code) => { const s = (services.items ?? services).find((x) => x.code === code); if (!s) throw new Error(`Danh mục chuẩn thiếu dịch vụ ${code}`); return s.id; };
+
+  const { nationalities } = await post('danh mục quốc tịch', '/App/CategoryData?keys=nationalities', {});
+  const vn = (nationalities ?? []).find((n) => /^VN/i.test(n.code) || /vi[eệ]t nam/i.test(n.name))?.id;
+  check('có quốc tịch Việt Nam', !!vn);
+
+  const book = async (label, type, from, to) => {
+    const r = await post(label, 'Reservation/CreateReservation', cmd({
+      partnerId: form.defaultPartner.id, bookingStatusId: form.bookingStatuses[0].id, paymentId: form.payments[0].id, ordererFullName: label, ordererPhone: '0900000000', isVisitors: false, rentalType: 0,
+      checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00'), lines: [{ roomTypeId: types[type], count: 1, adults: 1, checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00') }],
+    }));
+    return { id: r.reservationId, roomId: r.reservationRoomIds[0] };
+  };
+  const checkIn = async (order, code, phone, idCard) => {
+    await post(`xếp phòng ${code}`, 'Reservation/AssignRoom', cmd({ reservationRoomId: order.roomId, roomId: rooms[code], expectedStatus: STATUS.Booked, expectedRoomId: null }));
+    const pre = await get(`kiểm trước khi nhận phòng ${code}`, `Reservation/GetCheckInPrecheck/${order.roomId}`);
+    if (!pre.guests.length) await post(`khai khách ở ${code}`, 'Reservation/AddNewGuest', cmd({ reservationRoomId: order.roomId, expectedStatus: STATUS.Booked, fullName: `Khách ${code}`, sex: 1, phone, identificationType: 0, identificationCard: idCard, nationalityId: vn }));
+    await post(`nhận phòng ${code}`, 'Reservation/CheckIn', cmd({ reservationRoomId: order.roomId, expectedStatus: STATUS.Booked, expectedRoomId: rooms[code], expectedDate: D1, acknowledgedWarnings: true }));
+  };
+  const chargeNight = async (order, label, amount) => {
+    const p = await get(`xem trước tiền phòng ${label}`, `Folio/RoomChargePreview?BindingCode=ROOM_DAY&ReservationId=${order.id}&SelectAll=true&PageIndex=1&PageSize=50`);
+    const rows = p.rows.filter((r) => r.selectable);
+    equal(`tiền phòng ${label} đúng giá đã khai`, rows.reduce((s, r) => s + r.total, 0), amount);
+    await post(`ghi tiền phòng ${label}`, 'Folio/PostRoomCharge', cmd({ bindingCode: 'ROOM_DAY', reservationId: order.id, page: 1, expectedDate: at(D1), lines: rows.map((r) => ({ reservationRoomId: r.reservationRoomId, expectedTotal: r.total, expectedPriceBasis: r.priceBasis })) }));
+  };
+
+  scenario('1. Đặt phòng → nhận phòng → dịch vụ → thu tiền');
+  const shift = await post('mở ca với tiền đầu ca', 'Shift/Open', cmd({ openingCash: OPENING, openingReason: 'Ca đầu tiên của khách sạn thử' }));
+  const a = await book('E2E đơn A', 'STD', D1, D2);
+  await checkIn(a, 'E101', '0900000101', '001090000101');
+  await post('ghi dịch vụ giặt ủi', 'Folio/PostService', cmd({ reservationId: a.id, serviceId: serviceId('GIAT_UI'), useReservationRoomId: a.roomId, folioReservationRoomId: a.roomId, page: 1, quantity: 1, price: LAUNDRY, expectedDate: at(D1) }));
+  await chargeNight(a, 'đơn A', PRICE.STD);
+  equal('đơn A nợ đúng tiền phòng + dịch vụ', (await bill(a.id, a.roomId)).balance, PRICE.STD + LAUNDRY);
+  const pay = (order, amount, kind = 0, service = 'TT_TIEN_MAT') => cmd({ reservationId: order.id, kind, serviceId: serviceId(service), folioReservationRoomId: order.roomId, page: 1, amount, expectedDate: at(D1) });
+  await post('thu đủ tiền mặt đơn A', 'Folio/PostPayment', pay(a, PRICE.STD + LAUNDRY));
+  const paid = await bill(a.id, a.roomId);
+  equal('đơn A hết nợ', [paid.revenueTotal, paid.balance], [PRICE.STD + LAUNDRY, 0]);
+  const over = await api('POST', 'Folio/PostPayment', pay(a, 100_000, 2, 'HT_TIEN_MAT'));
+  equal('hoàn tiền khi bill không thừa bị từ chối', over?.data?.resultCode, 'REFUND_CAP');
+
+  scenario('2. Đổi phòng và gia hạn');
+  const b = await book('E2E đơn B', 'DLX', D1, D3);
+  await checkIn(b, 'E201', '0900000201', '001090000201');
+  await post('đổi E201 sang E202', 'Reservation/ChangeRoom', cmd({ reservationRoomId: b.roomId, roomId: rooms.E202, expectedStatus: STATUS.Checkin, expectedRoomId: rooms.E201, priceMode: 0, reason: 'Thử đổi phòng' }));
+  let rb = await room(b);
+  equal('đơn B đang ở E202', rb.roomCode, 'E202');
+  await post('gia hạn thêm một đêm', 'Reservation/EditRoom', cmd({
+    reservationRoomId: b.roomId, expectedStatus: STATUS.Checkin, expectedUpdatedDate: rb.updatedDate, expectedDate: D1, checkInTime: rb.checkInTime, checkOutTime: at(D4, '12:00'), roomId: rb.roomId, adults: rb.adults, childrens: rb.childrens, babies: rb.babies, isBreakfast: rb.isBreakfast, note: rb.note,
+  }));
+  rb = await room(b);
+  equal('đơn B thành 3 đêm', [rb.nights, String(rb.checkOutTime).slice(0, 10)], [3, D4]);
+  const clash = await api('POST', 'Reservation/CreateReservation', cmd({
+    partnerId: form.defaultPartner.id, bookingStatusId: form.bookingStatuses[0].id, paymentId: form.payments[0].id, ordererFullName: 'E2E vượt tồn', ordererPhone: '0900000000', isVisitors: false, rentalType: 0,
+    checkInTime: at(D3, '14:00'), checkOutTime: at(D4, '12:00'), lines: [{ roomTypeId: types.DLX, count: 2, adults: 1, checkInTime: at(D3, '14:00'), checkOutTime: at(D4, '12:00') }],
+  }));
+  equal('đặt vượt số phòng còn lại bị từ chối (đêm gia hạn đã chiếm chỗ)', clash?.data?.resultCode, 'HET_PHONG');
+
+  scenario('3. Ca: thu tiền mặt → nộp két → đóng ca');
+  const cash = PRICE.STD + LAUNDRY;
+  await post('nộp két', 'ShiftCashMovement/Add', cmd({ type: 0, amount: DROP, reason: 'Nộp két giữa ca' }));
+  const sheet = await get('tờ đếm tiền', 'Shift/GetCloseSheet');
+  equal('tiền phải có trong ngăn kéo', sheet.expectedCash, OPENING + cash - DROP);
+  await post('đóng ca khớp tiền', 'Shift/Close', cmd({ countedCash: OPENING + cash - DROP, expectedCashSeen: sheet.expectedCash }));
+  const report = await get('báo cáo ca', `Shift/GetById/${shift.shiftId}`);
+  equal('khoản nộp két trong báo cáo ca mang ngày hệ thống', report.drops.map((d) => [d.amount, String(d.businessDate).slice(0, 10)]), [[DROP, D1]]);
+  equal('không còn ca mở', (await get('ca hiện tại', 'Shift/GetCurrent'))?.hasShift ?? false, false);
+
+  scenario('4. Đóng ngày rồi trả phòng');
+  await chargeNight(b, 'đơn B đêm đầu', PRICE.DLX);
+  await post('làm mới khai báo lưu trú', 'Declaration/Refresh', { arrivalDateFrom: at(D1), arrivalDateTo: at(D1) });
+  const close = await get('xem trước Đóng ngày', 'NightAudit/PreviewClose?PageIndex=1&PageSize=50');
+  check('không có mục nào chặn Đóng ngày', close.blockCount === 0, JSON.stringify(close.issues.filter((i) => /block/i.test(i.level)).map((i) => `${i.checkCode}: ${i.message}`)).slice(0, 500));
+  await post('Đóng ngày', 'NightAudit/CloseDay', cmd({ expectedDate: at(D1), note: 'Đóng ngày của bộ kiểm luồng chính', checkReasons: close.reasonCheckCodes.map((checkCode) => ({ checkCode, reason: 'Bộ kiểm luồng chính chạy trên dữ liệu thử' })) }));
+  const now = await get('ngày hệ thống sau khi đóng', 'RoomBlock/GetSystemDate');
+  equal('ngày hệ thống sang hôm nay, hết trễ', [String(now.date).slice(0, 10), now.lagDays ?? 0], [D2, 0]);
+  const pre = await get('kiểm trước khi trả phòng đơn A', `Reservation/GetCheckOutPrecheck/${a.roomId}`);
+  equal('không có mục nào chặn trả phòng', pre.blocks, []);
+  await post('trả phòng đơn A', 'Reservation/CheckOut', cmd({ reservationRoomId: a.roomId, expectedStatus: STATUS.Checkin, expectedRoomId: rooms.E101, expectedDate: D2, actualCheckOutTime: null }));
+  equal('đơn A đã trả phòng', (await room(a)).status, STATUS.Checkout);
+
+  scenario('5. Hoá đơn nháp từ bill');
+  const draft = await post('chuẩn bị hoá đơn từ bill đơn A', 'EInvoice/PrepareDraft', { bills: [{ reservationId: a.id, folioReservationRoomId: a.roomId, page: 1 }], linesMerged: false, roomNightsGrouped: false });
+  equal('bill đủ điều kiện, không có mục phải xử lý', [...draft.issues, ...draft.bills.flatMap((x) => x.issues)].map((x) => `${x.code}: ${x.message}`), []);
+  equal('tổng hoá đơn bằng tổng bill', draft.totalAmount, PRICE.STD + LAUNDRY);
+  equal('tiền trước thuế + thuế = tổng', draft.totalAmountBeforeTax + draft.totalTaxAmount, draft.totalAmount);
+
+  scenario('6. Số giấy tờ của khách');
+  const guests = await get('danh sách khách', 'Customer/SearchPaged?PageIndex=1&PageSize=50');
+  const guest = (guests.items ?? guests).find((g) => g.fullName === 'Khách E101');
+  equal('danh sách chỉ hiện 4 số cuối', guest?.identificationCard, '••••••••0101');
+  equal('hồ sơ mở bằng quyền Xem hồ sơ hiện đủ số', (await get('mở hồ sơ khách', `Customer/GetById/${guest?.id}`)).identificationCard, '001090000101');
+
+  scenario('7. Màn hình thật hiện đúng dữ liệu vừa ghi');
+  const shows = async (route, name, texts) => { const seen = await screen(route, name); for (const t of texts) check(`màn ${name} có «${t}»`, seen.includes(t), `chữ trên màn: ${seen.slice(0, 300)}`); };
+  await shows('reservation', 'dat-phong', ['E2E đơn A', 'E2E đơn B', 'E202']);
+  await shows('folio', 'folio', ['E2E đơn B']);
+  await shows('shift', 'ca', ['1.200.000']);
+  await shows('night-audit', 'dong-ngay', []);
+}

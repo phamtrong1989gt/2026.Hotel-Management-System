@@ -1,0 +1,101 @@
+// scripts/e2e/setup.mjs — tạo / xoá CSDL thử `HMS.E2E` và bật / tắt API PMS nối vào nó. Không bao giờ đụng CSDL khác (tên cố định ở rules.mjs).
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { E2E_DB, maskSecret, prepareScript, toE2eConnection } from './rules.mjs';
+
+/** Cổng của API thử, khác cổng 5701 của API dev để hai bên chạy cùng lúc. */
+export const API_PORT = 5711;
+
+const MAIN = 'ConnectionStrings__OperationalConnection';
+
+/** Đọc MỌI chuỗi kết nối của máy dev trong `BE/App.Api.PMS/.env` và đổi sang CSDL thử. Mật khẩu chỉ nằm trong bộ nhớ và biến môi trường của tiến trình con. */
+function readConnections(app) {
+  const env = fs.readFileSync(path.join(app, 'BE/App.Api.PMS/.env'), 'utf8').split(/\r?\n/).map((l) => /^((?:ConnectionStrings__\w+)|(?:DataSources__\w+__Connection))=(.+)$/.exec(l)).filter(Boolean);
+  const all = Object.fromEntries(env.map(([, key, value]) => [key, toE2eConnection(value)]));
+  if (!all[MAIN]) throw new Error(`BE/App.Api.PMS/.env chưa có ${MAIN}.`);
+  return all;
+}
+const readTarget = (app) => readConnections(app)[MAIN];
+
+function sqlcmd(target, db, args) {
+  const auth = target.user ? ['-U', target.user] : ['-E'];
+  const r = spawnSync('sqlcmd', ['-S', target.server, '-d', db, ...auth, '-C', '-b', '-I', '-f', '65001', ...args], {
+    env: { ...process.env, SQLCMDPASSWORD: target.password }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300000,
+  });
+  if (r.status !== 0) throw new Error(maskSecret(`${r.stdout ?? ''}${r.stderr ?? ''}${r.error ?? ''}`.trim().slice(-1500), target.password));
+  return r.stdout;
+}
+
+const dbExists = (target) => /\b1\b/.test(sqlcmd(target, 'master', ['-h', '-1', '-W', '-Q', `SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = N'${E2E_DB}'`]));
+
+/** Xoá CSDL thử nếu có. */
+export function dropDb(app) {
+  const target = readTarget(app);
+  if (!dbExists(target)) return false;
+  sqlcmd(target, 'master', ['-Q', `ALTER DATABASE [${E2E_DB}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [${E2E_DB}];`]);
+  return true;
+}
+
+/** Tạo mới CSDL thử theo đúng trình tự cài mới của `install-order.json` (nên lần chạy này cũng là lần kiểm trình tự cài đặt). */
+export function createDb(app, core, log) {
+  const target = readTarget(app);
+  if (dropDb(app)) log(`đã xoá ${E2E_DB} của lần chạy trước`);
+  sqlcmd(target, 'master', ['-Q', `CREATE DATABASE [${E2E_DB}] COLLATE Vietnamese_100_CI_AS; ALTER DATABASE [${E2E_DB}] SET RECOVERY SIMPLE;`]);
+  const order = JSON.parse(fs.readFileSync(path.join(app, 'scripts/sql/install-order.json'), 'utf8')).freshInstall;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pms-e2e-'));
+  try {
+    order.forEach((rel, i) => {
+      const src = rel.startsWith('0.Core/') ? path.join(core, rel.slice('0.Core/'.length)) : path.join(app, rel);
+      const file = path.join(tmp, `${String(i + 1).padStart(2, '0')}.sql`);
+      fs.writeFileSync(file, prepareScript(fs.readFileSync(src, 'utf8')));
+      const out = sqlcmd(target, E2E_DB, ['-i', file]);
+      if (i === order.length - 1 && !out.includes('ĐỦ')) throw new Error(`Cài xong nhưng còn thiếu script:\n${out.slice(-1500)}`);
+      log(`${i + 1}/${order.length} ${path.basename(rel)}`);
+    });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+const portOpen = () => new Promise((resolve) => {
+  const s = net.connect(API_PORT, '127.0.0.1');
+  s.once('connect', () => { s.destroy(); resolve(true); });
+  s.once('error', () => resolve(false));
+});
+
+/** Cổng của API thử phải trống: đang bận nghĩa là một lượt kiểm khác còn chạy. */
+export async function assertPortFree() {
+  if (await portOpen()) throw new Error(`Cổng ${API_PORT} đang bận: một lượt kiểm khác còn chạy, hoặc lượt trước chưa tắt hẳn.`);
+}
+
+/** Bật API (bản dựng ở `dll`) nối vào CSDL thử. Cổng 5701 đang bận ⇒ dừng, không tắt tiến trình của ai. Trả về tiến trình con. */
+export async function startApi(app, dll, logFile) {
+  await assertPortFree();
+  const connections = Object.fromEntries(Object.entries(readConnections(app)).map(([key, c]) => [key, c.connection]));
+  const out = fs.openSync(logFile, 'w');
+  const child = spawn('dotnet', [dll], {
+    cwd: path.join(app, 'BE/App.Api.PMS'), windowsHide: true, stdio: ['ignore', out, out],
+    env: { ...process.env, ASPNETCORE_URLS: `https://localhost:${API_PORT}`, ...connections, LogStorage__Root: path.join(path.dirname(logFile), 'logs'), Pms__SchemaCheck__Mode: 'Block' },
+  });
+  for (let i = 0; i < 180; i++) {
+    if (child.exitCode !== null) throw new Error(`API dừng ngay lúc khởi động (mã ${child.exitCode}), xem ${logFile}`);
+    if (await portOpen()) return child;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  child.kill();
+  throw new Error(`API không mở cổng ${API_PORT} sau 180 giây, xem ${logFile}`);
+}
+
+/** Chờ API chép đơn vị, người dùng và quyền từ SSO vào CSDL thử (đăng nhập trước lúc này thì bị báo không có quyền). */
+export async function waitForSync(app) {
+  const target = readTarget(app);
+  for (let i = 0; i < 60; i++) {
+    const n = Number(sqlcmd(target, E2E_DB, ['-h', '-1', '-W', '-Q', 'SET NOCOUNT ON; SELECT CASE WHEN EXISTS (SELECT 1 FROM adm.Department) AND EXISTS (SELECT 1 FROM adm.RoleDetail) AND EXISTS (SELECT 1 FROM adm.UserRole) THEN 1 ELSE 0 END']).trim());
+    if (n === 1) return;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error('Quá 2 phút mà API chưa đồng bộ xong người dùng và quyền từ SSO.');
+}
