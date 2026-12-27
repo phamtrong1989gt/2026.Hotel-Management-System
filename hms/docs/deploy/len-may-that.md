@@ -4,8 +4,10 @@ Dành cho người cài đặt và vận hành. Trang này đi từ máy trống
 
 **Mức kiểm chứng (27/12/2026):**
 - Mục 2 (CSDL nghiệp vụ) đã cài thử từ đầu trên SQL Server LocalDB: 16 script đều chạy sạch, lược đồ sau cài trùng CSDL dev.
-- Lệnh sinh và nạp cặp khoá ở mục 4 đã chạy thử.
-- Các phần còn lại viết từ mã và tài liệu, chưa chạy thử trên máy chủ thật hay trên một SSO mới. Lần cài đầu tiên nên làm trên một máy thử trước.
+- Các script SSO ở mục 3 đã chạy thử trên một CSDL SSO trống: 82 trên 83 tệp chạy sạch, chỉ `sso-097` dừng đúng như mô tả ở mục đó.
+- Lệnh sinh và nạp cặp khoá ở mục 4, và kịch bản sao lưu, phục hồi ở mục 6 đã chạy thử.
+- Mục 5 đã đi trọn bằng API thật trên một CSDL vừa cài (bộ kiểm `hms-pms/scripts/e2e`): tạo khách sạn, đặt phòng, nhận phòng, thu tiền, đóng ca, Đóng ngày, trả phòng, hoá đơn nháp.
+- Các phần còn lại viết từ mã và tài liệu, chưa chạy thử trên máy chủ thật. Lần cài đầu tiên nên làm trên một máy thử trước.
 
 ## 0. Phải chốt trước khi cài
 
@@ -13,9 +15,8 @@ Dành cho người cài đặt và vận hành. Trang này đi từ máy trống
 |---|---|
 | Tên miền của giao diện, API và SSO | Giao diện đang để địa chỉ giữ chỗ `https://api.pms.invalid`; chưa thay thì bản phát hành không gọi được máy chủ |
 | API có đứng sau Gateway không | Gateway nằm ở lõi (`0.Core/src/Services/Gateway`) và chưa có tuyến cho PMS |
-| Giữ bản sao lưu bao lâu, chấp nhận mất tối đa bao nhiêu phút dữ liệu | Quyết định lịch sao lưu ở mục 6 |
 | Nhà cung cấp hoá đơn điện tử, mẫu tệp của cổng khai báo lưu trú | Bản hiện tại chỉ có bộ giả lập cho cả hai: **chưa phát hành được hoá đơn thật và chưa nộp được tệp khai báo thật** |
-| Danh sách vai trò theo việc | Hiện chỉ có vai trò quản trị; lên thật mà cấp vai trò này cho mọi người thì ai cũng huỷ được giao dịch và mở lại được ngày đã đóng |
+| Danh sách vai trò theo việc | Hiện chỉ có vai trò quản trị; lên thật mà cấp vai trò này cho mọi người thì ai cũng huỷ được giao dịch và mở lại được ngày đã đóng. Bảng đề xuất sáu vai trò: `hms-pms/_contracts/_plan/vai-tro-mau.md` |
 
 ## 1. Máy chủ
 
@@ -82,7 +83,7 @@ Máy chủ SSO phải cài xong trước theo tài liệu của lõi. Sao lưu C
 1. Ở màn «Phần mềm» của SSO, tạo phần mềm mã `hms` và điền «Tên miền được phép». Số Id mà SSO cấp là giá trị của `Deployment__AppId` ở mục 4.
 2. Sinh một cặp khoá RSA để PMS ký yêu cầu đăng nhập. Khoá công khai khai trong `.env` **của SSO**, khối `SsoProvider__BootstrapClients__<n>__…` (mã client, `AppCode=hms`, địa chỉ quay về, khoá công khai; tệp mẫu của SSO có ví dụ). Khoá riêng điền ở `.env` của PMS. Khởi động lại SSO.
 3. Chạy các script SSO của PMS trên CSDL **của SSO**: mọi tệp có số `sso-NNN` trong `install-order.json`, cả loại `sso-register` lẫn `sso-grant`, **theo số tăng dần, chung một dãy**. Không dồn các tệp cấp quyền xuống cuối: sso-097 cần đơn vị do sso-065 tạo, và sso-065 chạy sau cùng thì cấp luôn quyền quản trị hệ thống cho quản trị khách sạn. Script đã có trong sổ `adm.SchemaVersion` của SSO thì không chạy lại.
-4. Ở màn Vai trò, cấp các quyền còn thiếu, tạo vai trò theo việc và gán cho người dùng. Các script chỉ cấp cho «Quản trị viên» một phần số chức năng.
+4. Ở màn Vai trò, cấp các quyền còn thiếu, tạo vai trò theo việc và gán cho người dùng. Trên SSO mới, chạy hết các script thì «Quản trị viên» mới có 59 trên 302 quyền: **phải vào màn Vai trò cấp nốt**, nếu không thì phần lớn màn hình không mở được.
 
 Hai script phải đọc trước khi chạy:
 
@@ -136,14 +137,14 @@ Dòng thứ hai in khoá riêng, điền vào `Crypto__Admin__PrivateKey`. Dòng
 
 1. Ở SSO, dùng đơn vị `KS01` đã đổi tên (mục 3) hoặc tạo đơn vị mới, gán người dùng, đợi đồng bộ (mặc định 5 phút).
 2. Đăng nhập PMS, thêm khách sạn trỏ tới đơn vị đó. Phần mềm tự nạp danh mục chuẩn và ngày hệ thống; không cần script nào.
-3. Khai loại phòng, phòng, giá, thuế phí.
+3. Khai loại phòng, phòng, giá, thuế phí. Nếu dùng hoá đơn điện tử: vào «Hoá đơn điện tử → Ánh xạ mức thuế», bấm «Thêm ba mức phổ biến»; thiếu bước này thì mọi hoá đơn nháp đều bị chặn.
 4. Chạy thử một vòng trước khi giao: đặt phòng, nhận phòng, ghi dịch vụ, mở ca, thu tiền, trả phòng, đóng ca, Đóng ngày. Xong thì huỷ đơn thử.
 
 ## 6. Sao lưu và khôi phục
 
-Sổ tiền chỉ ghi thêm và không có bản giấy thay thế: mất CSDL là mất chứng từ. Đề nghị dưới đây là mức khởi điểm, chủ khách sạn cần chốt.
+Sổ tiền chỉ ghi thêm và không có bản giấy thay thế: mất CSDL là mất chứng từ. Mức áp dụng, đã chốt ngày 27/12/2026 (A-237):
 
-| Việc | Đề nghị |
+| Việc | Mức áp dụng |
 |---|---|
 | Chế độ khôi phục của CSDL nghiệp vụ | `FULL` |
 | Sao lưu đầy đủ | mỗi ngày một lần, ngoài giờ Đóng ngày |
@@ -151,6 +152,21 @@ Sổ tiền chỉ ghi thêm và không có bản giấy thay thế: mất CSDL l
 | Nơi cất | một bản ở máy khác, giữ ít nhất 30 ngày |
 | Cùng lịch với CSDL nghiệp vụ | CSDL của SSO, kho tệp, tệp `.env` và thư mục `DataProtection__KeysPath` |
 | Thử khôi phục | ra một CSDL tạm trước ngày chạy thật, rồi mỗi quý một lần; ghi lại thời gian mất bao lâu |
+
+**Kịch bản có sẵn:** `hms/scripts/backup/pms-backup.ps1` làm phần CSDL trong bảng trên. Đặt ba việc trong Task Scheduler, chạy bằng một tài khoản Windows có quyền sao lưu trên SQL Server:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File pms-backup.ps1 -Mode Full -Database "<CSDL nghiệp vụ>,<CSDL SSO>" -Path D:\SaoLuu -CopyTo \\<máy khác>\SaoLuuPMS
+powershell -NoProfile -ExecutionPolicy Bypass -File pms-backup.ps1 -Mode Log -Database "<CSDL nghiệp vụ>,<CSDL SSO>" -Path D:\SaoLuu -CopyTo \\<máy khác>\SaoLuuPMS
+powershell -NoProfile -ExecutionPolicy Bypass -File pms-backup.ps1 -Mode RestoreTest -Database "<CSDL nghiệp vụ>" -Path D:\SaoLuu
+```
+
+- Lịch: `Full` mỗi đêm, `Log` mỗi 15 phút, `RestoreTest` mỗi quý. Cả hai CSDL phải ở chế độ khôi phục `FULL` trước lần `Full` đầu tiên, nếu không `Log` báo lỗi.
+- Tài khoản chạy dịch vụ SQL Server phải ghi được vào `-Path`.
+- Bản quá 30 ngày được tự dọn ở cả hai nơi; bản đầy đủ gần nhất trước mốc 30 ngày vẫn được giữ, vì các bản nhật ký sau nó cần nó.
+- `RestoreTest` phục hồi ra một CSDL tạm, kiểm lỗi, in thời gian mất bao lâu rồi xoá CSDL tạm đó. Máy cần đủ chỗ trống bằng một bản CSDL nữa.
+- Có lỗi thì lệnh trả mã 1. Bật cảnh báo khi việc trong Task Scheduler thất bại; sao lưu hỏng mà không ai biết thì cũng như không sao lưu.
+- Kho tệp, `.env` và thư mục khoá đăng nhập **không** nằm trong kịch bản này, phải chép riêng.
 
 **Tệp `.env` phải cất cùng bản sao lưu nhưng ở nơi riêng, có khoá.** Khôi phục CSDL sang máy mới mà thiếu đúng `Crypto__PartnerKeyEncryptionKey` thì mọi bí mật đã lưu (cấu hình nhà cung cấp hoá đơn, nguồn tra cứu mã số thuế, dịch vụ gửi tin) không đọc được, phải nhập lại.
 
@@ -163,7 +179,7 @@ Sổ tiền chỉ ghi thêm và không có bản giấy thay thế: mất CSDL l
 ## 7. Nâng bản
 
 1. Sao lưu CSDL nghiệp vụ và CSDL SSO; chép lại thư mục API và giao diện đang chạy.
-2. Chạy `scripts/sql/kiem-thieu-script.sql` của bản MỚI trên CSDL nghiệp vụ (chỉ đọc). Mỗi dòng «THIẾU» là một script phải chạy trước khi bật API mới; thiếu cột thì API vẫn khởi động, chỉ màn dùng cột đó báo lỗi. Script này chỉ canh các tệp của PMS; script của lõi xem `0.Core/upgrade/<dòng bản>/README.md`.
+2. Chạy `scripts/sql/kiem-thieu-script.sql` của bản MỚI trên CSDL nghiệp vụ (chỉ đọc). Mỗi dòng «THIẾU» là một script phải chạy trước khi bật API mới: ở chế độ `Production`, API từ chối khởi động khi còn thiếu và in tên các script đó. Nếu lược đồ đã đủ mà chỉ sổ thiếu dòng thì tạm đặt `Pms__SchemaCheck__Mode=Warn`. Script này chỉ canh các tệp của PMS; script của lõi xem `0.Core/upgrade/<dòng bản>/README.md`.
 3. So `.env` với `.env.example` mới, chuẩn bị các khoá còn thiếu.
 4. **Dừng API.** Có script đổi hoặc bỏ cột; API cũ còn chạy thì lỗi giữa chừng.
 5. Chạy các script còn thiếu trên CSDL nghiệp vụ, rồi các script `sso-…` mới trên CSDL SSO. Script SSO nào ở đầu tệp ghi phải chạy sau khi triển khai bản mới (loại dọn quyền cũ: sso-131, 138, 139) thì để sau bước 6.
