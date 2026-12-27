@@ -30,7 +30,7 @@ public sealed class FolioRoomLockTests : IDisposable
         await _rig.PostAsync(request, _rig.WaterService, 1, "lock-1");
 
         request.Locks.RoomLocks.Should().Equal([$"rooms:{_rig.Reservation}:S:tx=True@2"], "khoá phòng-đơn ngay sau time + reservation (vị trí 2 của nhật ký chung), trong giao dịch");
-        request.Journal[1].Should().Be($"reservation:{_rig.Reservation}:S:tx=True");
+        request.Journal[1].Should().Be($"reservation:{_rig.Reservation}:X:tx=True");
     }
 
     [Fact]

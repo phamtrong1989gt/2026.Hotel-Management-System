@@ -57,8 +57,7 @@ public partial class FolioService
     {
         var requestId = m.RequestId;
         var kind = m.Kind;
-        var capped = m.OnBehalf || kind is KindRefund or KindReceivable || FolioRules.Clean(m.PayFor)?.ToUpperInvariant() == FolioRules.PayForDueRooms;   // đổi số dư bill đang kiểm trần ⇒ khoá độc quyền ngay từ đầu (R-08-03-16, R-08-03-27)
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId, m.ExpectedDate, exclusive: capped, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
 

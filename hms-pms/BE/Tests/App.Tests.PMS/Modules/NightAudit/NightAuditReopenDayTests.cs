@@ -2,6 +2,7 @@ using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
+using App.Tests.PMS.Modules.Complaint;
 using FluentAssertions;
 
 namespace App.Tests.PMS.Modules.NightAudit;
@@ -45,6 +46,22 @@ public sealed class NightAuditReopenDayTests : IDisposable
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeGateBlocked);
         _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today.AddDays(1));
         _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\" WHERE Action = 1").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task BeTac1205_ErrBusy_NgayGiuNguyen_BamLaiMoDuoc()
+    {
+        _rig.ReopenHours(null);
+        var preview = await CloseThenPreviewAsync();
+        var busy = _rig.Request();
+        busy.Lock.DateFailure = new FakeDeadlockException();
+
+        var result = await busy.Service.ReopenDay(Reopen(preview));
+
+        result.Data.ResultCode.Should().Be(NightAuditRules.CodeErrBusy);
+        _rig.BusinessDate().Should().Be(NightAuditCloseRig.Today.AddDays(1));
+        var retry = await _rig.Request().Service.ReopenDay(Reopen(preview));
+        retry.Status.Should().BeTrue(retry.Message);
     }
 
     [Fact]

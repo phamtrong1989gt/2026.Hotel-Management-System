@@ -65,7 +65,7 @@ public partial class FolioService
             await _reservationRooms.RequireSameHotelAsync(m.TargetFolioKey.Value, ct);
 
         // Khoá Reservation ĐỘC QUYỀN luôn (decisions #30): kiểm dấu bill đích đọc nhiều dòng — hai lệnh chuyển song song không được cùng vượt trần.
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;

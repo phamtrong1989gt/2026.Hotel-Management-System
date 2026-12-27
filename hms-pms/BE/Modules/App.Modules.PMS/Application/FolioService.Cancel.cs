@@ -41,15 +41,11 @@ public partial class FolioService
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         var ids = m.TransactionIds!.Distinct().Order().ToList();
 
-        // Khoá Reservation ĐỘC QUYỀN ngay từ đầu khi có giao dịch Refund / COMPENSATION (đổi số dư bill đang kiểm trần) HOẶC khi đơn đang có dòng đền bù hiệu lực (hai lệnh huỷ dịch vụ đồng thời, mỗi lệnh tự qua
-        // kiểm COMPENSATION_OVER, vẫn có thể cộng lại làm đền bù lớn hơn dịch vụ — R-08-04-45) — kiểm SAU khi biết loại giao dịch cần đọc trước khoá: đọc không khoá chỉ để CHỌN kiểu khoá (R-08-04-24).
         foreach (var id in ids)
             await _transactions.RequireSameHotelAsync(id, ct);
         var preview = await _transactions.GetAllAsync(x => ids.Contains(x.Id), ct);
-        var exclusive = preview.Any(x => x.PaymentKind == KindRefund || x.BindingCode == FolioRules.BindingCompensation)
-            || await HasActiveCompensationAsync(m.ReservationId!.Value, ct);
 
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;
@@ -134,8 +130,6 @@ public partial class FolioService
 
         // Huỷ dịch vụ mà để lại đền bù lớn hơn tiền dịch vụ ⇒ bill âm, rút được tiền khách chưa trả (R-08-02-38): chặn, huỷ dòng đền bù trước hoặc huỷ cùng một lần.
         var effective = await CompensationRowsAsync(ctx.Reservation.Id, ct);
-        if (CompensationAppearedUnderSharedLock(exclusive, effective))
-            return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
         if (FolioRules.FindCompensationOver(effective, effective.Where(x => !allIds.Contains(x.Id)).ToList()) is { } over)
             return StopBlocked(FolioRules.CodeCompensationOver, FolioRules.MsgCompensationOver(over.Service, over.Compensation), allIds);
 

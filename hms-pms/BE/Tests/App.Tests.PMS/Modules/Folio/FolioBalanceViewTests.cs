@@ -183,7 +183,7 @@ public sealed class FolioBalanceViewTests : IDisposable
         SeedRoomFee(_rig.Room, "2026-11-21", "ROOM_HOUR", created: "2026-11-21 14:00:00");   // ghi TRƯỚC giờ nhận thực
         var before = await request.BalanceView.GetRoomFactsAsync(_rig.Room);
         _rig.Base.Execute("UPDATE \"Transaction\" SET ChargedToTime = '2026-11-21 18:00:00' WHERE BindingCode = 'ROOM_HOUR'");
-        SeedRoomFee(_rig.Room, "2026-11-21", "ROOM_HOUR", created: "2026-11-21 16:00:00");
+        SeedRoomFee(_rig.Room, "2026-11-22", "ROOM_HOUR", created: "2026-11-21 16:00:00");   // khác ngày hệ thống: CSDL cấm hai dòng cùng phòng-đơn, ngày, mã (UX_Transaction_UseReservationRoomId_DateSystem_BindingCode)
         SeedRoomFee(_rig.Room, "2026-11-21", "EAL_OUT", created: "2026-11-21 17:00:00");
         _rig.Base.Execute("UPDATE \"Transaction\" SET ChargedToTime = '2026-11-21 19:30:00' WHERE BindingCode = 'EAL_OUT'");
         var after = await request.BalanceView.GetRoomFactsAsync(_rig.Room);

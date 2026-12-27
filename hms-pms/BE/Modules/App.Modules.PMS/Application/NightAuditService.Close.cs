@@ -56,9 +56,9 @@ public sealed partial class NightAuditService
                 state.Data.MissingReasonCodes = [.. attempt.MissingReasonCodes];
             return state;
         }
-        catch (TimeSystemLockTimeoutException ex)
+        catch (Exception ex) when (IsBusy(ex))
         {
-            _logger.LogWarning(ex, "Đóng ngày: chờ khoá ngày hệ thống quá hạn");
+            _logger.LogWarning(ex, "Đóng ngày: chờ khoá quá hạn hoặc bị chọn làm nạn nhân bế tắc");
             await PublishCloseFailedAsync(hotelId, model.ExpectedDate, NightAuditRules.FailureLockTimeout);
             return Reject(NightAuditRules.CodeErrBusy, NightAuditRules.MsgErrBusy);
         }

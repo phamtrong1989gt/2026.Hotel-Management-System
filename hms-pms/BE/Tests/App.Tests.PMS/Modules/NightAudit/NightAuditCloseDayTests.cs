@@ -1,5 +1,6 @@
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Events;
+using App.Tests.PMS.Modules.Complaint;
 using FluentAssertions;
 
 namespace App.Tests.PMS.Modules.NightAudit;
@@ -181,6 +182,24 @@ public sealed class NightAuditCloseDayTests : IDisposable
         result.Message.Should().Be("Hệ thống đang bận, thử lại sau ít phút");
         request.Events.Events.Should().ContainSingle(x => x.Event is NightAuditCloseFailedEvent && ((NightAuditCloseFailedEvent)x.Event).ReasonCode == "HET_HAN_CHO_KHOA" && !x.InTransaction);
         _rig.Count("SELECT COUNT(*) FROM \"CommandRequest\"").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task BeTac1205KhiKhoaPhong_ERRBUSY_PhatEV23_KhongGhi_BamLaiDongDuoc()
+    {
+        var request = _rig.Request();
+        request.Lock.RoomsFailure = new FakeDeadlockException();
+
+        var result = await request.Service.CloseDay(_rig.Close());
+
+        result.Data.ResultCode.Should().Be("ERR-BUSY", "bế tắc đã hoàn tác hết ⇒ báo đang bận để bấm lại, không báo «Đóng ngày không thành công» (A-238)");
+        result.Message.Should().Be("Hệ thống đang bận, thử lại sau ít phút");
+        request.Events.Events.Should().ContainSingle(x => x.Event is NightAuditCloseFailedEvent && ((NightAuditCloseFailedEvent)x.Event).ReasonCode == "HET_HAN_CHO_KHOA" && !x.InTransaction);
+        _rig.Count("SELECT COUNT(*) FROM \"CommandRequest\"").Should().Be(0);
+        _rig.Count("SELECT COUNT(*) FROM \"NightAuditLog\"").Should().Be(0);
+
+        var retry = await _rig.Request().Service.CloseDay(_rig.Close());
+        retry.Status.Should().BeTrue(retry.Message);
     }
 
     [Fact]

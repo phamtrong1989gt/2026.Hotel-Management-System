@@ -60,9 +60,9 @@ public sealed partial class NightAuditService
                 return attempt.Response;
             return await _guard.RejectStateAsync<NightAuditCommandResultDTO>(requestId, attempt.ReasonCode, attempt.StateMessage, ct);
         }
-        catch (TimeSystemLockTimeoutException ex)
+        catch (Exception ex) when (IsBusy(ex))
         {
-            _logger.LogWarning(ex, "Mở lại ngày: chờ khoá ngày hệ thống quá hạn");
+            _logger.LogWarning(ex, "Mở lại ngày: chờ khoá quá hạn hoặc bị chọn làm nạn nhân bế tắc");
             return Reject(NightAuditRules.CodeErrBusy, NightAuditRules.MsgErrBusy);   // R-11-03-20: KHÔNG EV-23
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())

@@ -1,8 +1,9 @@
+using App.Tests.PMS.Modules.Complaint;
 namespace App.Tests.PMS.Modules.Folio;
 
 /// <summary>
-/// Test NỐI DÂY khoá TX-05 / TX-07 (bài học #3 — có ĐỘT BIẾN chứng minh): thứ tự khoá cố định <c>TimeSystem</c> (chia sẻ) → <c>Reservation</c> (độc quyền khi Refund / Receivable / đền bù / giảm giá phần trăm) → <c>Shift</c> chia sẻ của người ghi → giao dịch gốc theo <c>Id</c> tăng dần, mọi khoá TRONG giao dịch (R-08-02-20, R-08-04-24);
-/// lệch ngày hệ thống ⇒ <c>ERR-DAY</c> KHÔNG ghi và KHÔNG lưu theo <c>RequestId</c>; quá hạn khoá ⇒ <c>ERR-BUSY</c> không lưu.
+/// Test NỐI DÂY khoá TX-05 / TX-07 (bài học #3 — có ĐỘT BIẾN chứng minh): thứ tự khoá cố định <c>TimeSystem</c> (chia sẻ) → <c>Reservation</c> (độc quyền cho mọi lệnh ghi tiền — A-238) → <c>Shift</c> chia sẻ của người ghi → giao dịch gốc theo <c>Id</c> tăng dần, mọi khoá TRONG giao dịch (R-08-02-20, R-08-04-24);
+/// lệch ngày hệ thống ⇒ <c>ERR-DAY</c> KHÔNG ghi và KHÔNG lưu theo <c>RequestId</c>; quá hạn khoá hoặc bế tắc 1205 ⇒ <c>ERR-BUSY</c> không lưu.
 /// </summary>
 public sealed class FolioLockOrderTests : IDisposable
 {
@@ -21,7 +22,7 @@ public sealed class FolioLockOrderTests : IDisposable
 
         request.Journal.Should().HaveCount(3);
         request.Journal[0].Should().StartWith("time:").And.EndWith("tx=True");
-        request.Journal[1].Should().Be($"reservation:{_rig.Reservation}:S:tx=True");
+        request.Journal[1].Should().Be($"reservation:{_rig.Reservation}:X:tx=True", "thu tiền cũng thêm dòng rồi đọc lại cả bill ⇒ khoá chia sẻ là bế tắc khi hai quầy cùng ghi một đơn (A-238)");
         request.Journal[2].Should().Be($"shift:{shiftId}:S:tx=True");
     }
 
@@ -77,6 +78,24 @@ public sealed class FolioLockOrderTests : IDisposable
         response.Data.ResultCode.Should().Be("ERR-DAY");
         _rig.Transactions().Should().Be(0);
         _rig.Requests().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task BeTac1205_ErrBusy_KhongGhi_KhongLuu_BamLaiGhiDuoc()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        request.Locks.OnRoomsLock = _ => throw new FakeDeadlockException();
+
+        var busy = await request.Service.PostPayment(_rig.Payment(_rig.CardService, 100_000m));
+
+        busy.Status.Should().BeFalse();
+        busy.Data.ResultCode.Should().Be("ERR-BUSY", "CSDL đã hoàn tác hết ⇒ báo đang bận để bấm lại, không báo lỗi chung chung (A-238)");
+        _rig.Transactions().Should().Be(0);
+        _rig.Requests().Should().Be(0);
+
+        var retry = await _rig.Request(FolioRig.Owner).Service.PostPayment(_rig.Payment(_rig.CardService, 100_000m));
+        retry.Status.Should().BeTrue(retry.Message);
+        _rig.Transactions().Should().Be(1);
     }
 
     [Fact]

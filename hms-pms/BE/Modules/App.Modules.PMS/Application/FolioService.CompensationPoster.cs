@@ -38,7 +38,7 @@ public partial class FolioService : IFolioCompensationPoster
 
     private async Task<FolioCompensationOutcome> RunCompensationForComplaintAsync(FolioCompensationRequest r, TimeSpan timeout, CancellationToken ct)
     {
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FromResponse(stop);
         var ctx = context!;

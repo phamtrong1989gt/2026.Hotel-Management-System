@@ -12,9 +12,10 @@ public partial class TimeSystemRepository : ITimeSystemRowLock
 {
     private const int CommandTimeoutMarginSeconds = 30;
 
-    private const string SystemTimeExclusiveLockSql = "SELECT [Id] AS [Value] FROM [dbo].[TimeSystem] WITH (XLOCK, HOLDLOCK, ROWLOCK) WHERE [HotelId] = {0}";
+    // Đọc thêm một cột NGOÀI chỉ mục và ép đúng chỉ mục: khoá chạm CẢ khoá chỉ mục LẪN dòng gốc. Chỉ đọc [Id] thì khoá nằm riêng ở chỉ mục, lệnh nào đọc thẳng dòng gốc là lọt (K2-2, A-238).
+    private const string SystemTimeExclusiveLockSql = "SELECT [Id] AS [Value], [Date] FROM [dbo].[TimeSystem] WITH (XLOCK, HOLDLOCK, ROWLOCK, INDEX([UX_TimeSystem_HotelId])) WHERE [HotelId] = {0}";
 
-    private const string HotelRoomsSharedLockSql = "SELECT [Id] AS [Value] FROM [dbo].[Room] WITH (HOLDLOCK) WHERE [HotelId] = {0}";
+    private const string HotelRoomsSharedLockSql = "SELECT [Id] AS [Value], [Status] FROM [dbo].[Room] WITH (HOLDLOCK, INDEX([UX_Room_HotelId_Code])) WHERE [HotelId] = {0}";
 
     /// <inheritdoc />
     /// <remarks>[Rule] Khoá ĐỘC QUYỀN trước mọi kiểm (R-11-02-34, R-11-03-20). [Side-effect] Chỉ khoá; không đọc ngày.</remarks>

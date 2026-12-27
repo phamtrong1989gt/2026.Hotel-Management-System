@@ -18,7 +18,7 @@ Sổ cái CHỈ GHI THÊM: không có thao tác sửa / xoá. Số dư Folio / b
 1. Hình dạng `RequestId` → tra `CommandRequest`: `OK` ⇒ trả kết quả cũ (`ERR-DUP`); `ERR-STATE` ⇒ đúng câu cũ.
 2. Kiểm đầu vào độc lập giao diện (số tiền, độ dài lý do, `ExpectedDate` có mặt) — sai ⇒ lỗi theo ô, không lấy khoá, không lưu.
 3. Thời hạn khoá = `Hotel.GateRunTimeoutSeconds` (mặc định 60) + 5 giây.
-4. Giao dịch `ReadCommitted`: (1) khoá CHIA SẺ `TimeSystem` và đọc ngày hệ thống → (2) so `ExpectedDate` (lệch ⇒ `ERR-DAY`) → (3) khoá `Reservation` (ĐỘC QUYỀN khi Refund / Receivable / đền bù / giảm giá phần trăm) → (4) khoá CHIA SẺ `Shift` của người ghi (chỉ khi có giao dịch Payment) → (5) khoá ĐỘC QUYỀN giao dịch gốc theo `Id` TĂNG DẦN (huỷ, điều chỉnh) → kiểm → ghi → nhật ký → `CommandRequest` OK.
+4. Giao dịch `ReadCommitted`: (1) khoá CHIA SẺ `TimeSystem` và đọc ngày hệ thống → (2) so `ExpectedDate` (lệch ⇒ `ERR-DAY`) → (3) khoá `Reservation` ĐỘC QUYỀN (mọi lệnh ghi tiền, #100) → (4) khoá CHIA SẺ `Shift` của người ghi (chỉ khi có giao dịch Payment) → (5) khoá ĐỘC QUYỀN giao dịch gốc theo `Id` TĂNG DẦN (huỷ, điều chỉnh) → kiểm → ghi → nhật ký → `CommandRequest` OK.
 5. `ERR-STATE` lưu `CommandRequest` ở giao dịch RIÊNG; `ERR-BUSY` · `ERR-DAY` · `ERR-INPUT` và mọi từ chối khác KHÔNG lưu (sửa rồi gửi lại vẫn chạy).
 6. Không có trạng thái ghi một phần: lỗi ở bất kỳ phần nào thì cả giao dịch hoàn lại.
 

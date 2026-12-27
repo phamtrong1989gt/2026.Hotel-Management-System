@@ -219,7 +219,7 @@ public partial class FolioService
     private async Task<FolioAttempt<FolioPostResultDTO>> RunRoomChargeLineAsync(string childId, string code, int serviceId, int reservationRoomId, int reservationId, decimal expectedTotal, string? expectedBasis, int page, string? note,
         DateTime expectedDate, DateTime? checkoutTime, TimeSpan timeout, CancellationToken ct)
     {
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(reservationId, expectedDate, exclusive: false, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(reservationId, expectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;

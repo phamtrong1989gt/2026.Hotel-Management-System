@@ -50,7 +50,7 @@ public partial class FolioService
         foreach (var roomKey in parts.Where(x => x.FolioKey > 0).Select(x => x.FolioKey).Concat(parts.Where(x => x.UseRoomKey > 0).Select(x => x.UseRoomKey!.Value)).Distinct())
             await _reservationRooms.RequireSameHotelAsync(roomKey, ct);
 
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;

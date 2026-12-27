@@ -23,10 +23,18 @@ public sealed class FakeTimeSystemRowLock : ITimeSystemRowLock
     /// <summary>Giả quá hạn khoá độc quyền.</summary>
     public bool Timeout { get; set; }
 
+    /// <summary>Lỗi ném ra khi khoá mọi phòng (bước hai của Đóng ngày); trống ⇒ khoá được.</summary>
+    public Exception? RoomsFailure { get; set; }
+
+    /// <summary>Lỗi ném ra khi khoá ngày hệ thống, thay cho quá hạn; trống ⇒ theo <see cref="Timeout"/>.</summary>
+    public Exception? DateFailure { get; set; }
+
     /// <inheritdoc />
     public Task<bool> LockSystemTimeExclusiveAsync(TimeSpan timeout, CancellationToken ct = default)
     {
         Journal.Add($"time-x:tx={_inTransaction()}");
+        if (DateFailure is not null)
+            throw DateFailure;
         return Timeout ? throw new TimeSystemLockTimeoutException() : Task.FromResult(_hasRow());
     }
 
@@ -34,6 +42,6 @@ public sealed class FakeTimeSystemRowLock : ITimeSystemRowLock
     public Task LockHotelRoomsSharedAsync(TimeSpan timeout, CancellationToken ct = default)
     {
         Journal.Add($"rooms-s:tx={_inTransaction()}");
-        return Task.CompletedTask;
+        return RoomsFailure is null ? Task.CompletedTask : throw RoomsFailure;
     }
 }

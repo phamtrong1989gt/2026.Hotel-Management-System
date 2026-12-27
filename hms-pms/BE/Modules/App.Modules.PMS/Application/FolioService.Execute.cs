@@ -91,15 +91,22 @@ public partial class FolioService
             }
             catch (Exception inner) { _logger.LogWarning(inner, "Folio: tra lại RequestId sau lỗi không được"); }
 
+            // Nạn nhân bế tắc: CSDL đã hoàn tác hết ⇒ báo đang bận để bấm lại (A-238). KHÔNG tự chạy lại ở đây: khung này có lúc nằm trong giao dịch của module khác, mà giao dịch đó cũng đã bị huỷ.
+            if (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+            {
+                _logger.LogWarning(ex, "Folio: bị chọn làm nạn nhân bế tắc");
+                return Reject<TResult>(FolioRules.CodeErrBusy, FolioRules.MsgErrBusy);
+            }
+
             return _logger.LogErrorAndReturn<TResult>(ex);
         }
     }
 
     /// <summary>
     /// Mở đầu thân giao dịch ghi tiền theo ĐÚNG thứ tự khoá (R-08-02-20): (1) khoá CHIA SẺ <c>TimeSystem</c> và đọc ngày DƯỚI khoá (không có dòng ⇒ <c>NO_SYSTEM_DATE</c>); (2) so <c>ExpectedDate</c> (lệch ⇒ <c>ERR-DAY</c>, KHÔNG lưu);
-    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần; cả Huỷ giao dịch và Điều chỉnh một phần khi đơn đang có đền bù hiệu lực — R-08-04-45); (3b) khoá CHIA SẺ mọi phòng-đơn của đơn (ĐỢT 3, A-136); (4) nạp đơn + phòng-đơn DƯỚI khoá. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
+    /// (3) khoá hàng đơn ĐỘC QUYỀN cho MỌI lệnh ghi tiền (A-238): lệnh nào cũng thêm dòng rồi đọc lại cả bill để trả số dư, nên hai lệnh cùng đơn chỉ khoá chia sẻ thì mỗi bên chờ dòng chưa commit của bên kia ⇒ bế tắc 1205; (3b) khoá CHIA SẺ mọi phòng-đơn của đơn (ĐỢT 3, A-136); (4) nạp đơn + phòng-đơn DƯỚI khoá. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
     /// </summary>
-    private async Task<(FolioContext? Context, DateTime Date, APIResponse<TResult>? Stop)> BeginAsync<TResult>(int reservationId, DateTime? expectedDate, bool exclusive, TimeSpan timeout, CancellationToken ct)
+    private async Task<(FolioContext? Context, DateTime Date, APIResponse<TResult>? Stop)> BeginAsync<TResult>(int reservationId, DateTime? expectedDate, TimeSpan timeout, CancellationToken ct)
         where TResult : class, ICommandRequestResult, new()
     {
         var locked = await _rowLock.LockSystemDateAsync(timeout, ct);
@@ -111,7 +118,7 @@ public partial class FolioService
             return (null, default, Reject<TResult>(FolioRules.CodeErrDay, FolioRules.MsgErrDay(expected, date)));
 
         await _reservations.RequireSameHotelAsync(reservationId, ct);
-        if (!await _rowLock.LockReservationAsync(reservationId, exclusive, timeout, ct))
+        if (!await _rowLock.LockReservationAsync(reservationId, exclusive: true, timeout, ct))
             return (null, default, Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound));
         // ĐỢT 3 (A-136 mục 4, drift review #28 / A-134): khoá CHIA SẺ phòng-đơn của đơn TRƯỚC khi đọc trạng thái và TRƯỚC mọi INSERT — cùng thứ tự Reservation → ReservationRoom của K07 / K10, nên
         // hoàn tác Check-in / Check-out (độc quyền phòng-đơn) và lệnh ghi Folio không chen nhau; trạng thái phòng-đơn của ngữ cảnh đọc DƯỚI khoá này.

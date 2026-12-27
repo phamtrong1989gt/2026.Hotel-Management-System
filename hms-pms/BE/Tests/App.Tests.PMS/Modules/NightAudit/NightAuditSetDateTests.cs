@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Tests.PMS.Modules.Room;
+using App.Tests.PMS.Modules.Complaint;
 using FluentAssertions;
 
 namespace App.Tests.PMS.Modules.NightAudit;
@@ -205,6 +206,20 @@ public sealed class NightAuditSetDateTests : IDisposable
 
         result.Data.ResultCode.Should().Be(NightAuditRules.CodeErrBusy);
         retry.Status.Should().BeTrue(retry.Message);   // không lưu theo RequestId
+        SetDateRows().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task BeTac1205_ErrBusy_KhongGhi_BamLaiChayDuoc()
+    {
+        var busy = _rig.Request();
+        busy.Lock.DateFailure = new FakeDeadlockException();
+
+        var result = await busy.Service.SetDate(Cmd(D.AddDays(1)));
+        var retry = await _rig.Request().Service.SetDate(Cmd(D.AddDays(1)));
+
+        result.Data.ResultCode.Should().Be(NightAuditRules.CodeErrBusy);
+        retry.Status.Should().BeTrue(retry.Message);
         SetDateRows().Should().Be(1);
     }
 

@@ -383,40 +383,27 @@ public sealed class FolioFix20261211Tests : IDisposable
     }
 
     [Fact]
-    public async Task DuaLuong_DonKhongCoDenBu_HuyVanKhoaChiaSe_KhongLamChamBillThuong()
+    public async Task DuaLuong_GhiDichVuVaHuyKhongCoDenBu_CungKhoaDonDocQuyen()
     {
         var request = _rig.Request(FolioRig.Owner);
         await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-1");
+        request.Journal.Should().Contain(ReservationLock('X'), "ghi dịch vụ thêm dòng rồi đọc lại cả bill: khoá chia sẻ thì hai quầy cùng ghi một đơn bế tắc (decisions #100)").And.NotContain(ReservationLock('S'));
         var second = await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-2");
         request.Journal.Clear();
 
         var cancelled = await request.Service.CancelTransaction(_rig.Cancel("x-s", "Ghi nhầm", second));
 
         cancelled.Status.Should().BeTrue(cancelled.Message + request.Errors);
-        request.Journal.Should().Contain(ReservationLock('S')).And.NotContain(ReservationLock('X'));
+        request.Journal.Should().Contain(ReservationLock('X')).And.NotContain(ReservationLock('S'));
     }
 
     [Fact]
-    public async Task DuaLuong_DenBuDaHuy_KhongTinhLaDenBuHieuLuc_KhoaChiaSe()
-    {
-        var (request, service, compensation) = await CompensatedAsync();
-        (await request.Service.CancelTransaction(_rig.Cancel("x-both", "Ghi nhầm", service, compensation))).Status.Should().BeTrue(request.Errors);
-        var other = await _rig.PostAsync(request, _rig.WaterService, 1m, "svc-3");
-        request.Journal.Clear();
-
-        var cancelled = await request.Service.CancelTransaction(_rig.Cancel("x-after", "Ghi nhầm", other));
-
-        cancelled.Status.Should().BeTrue(cancelled.Message + request.Errors);
-        request.Journal.Should().Contain(ReservationLock('S')).And.NotContain(ReservationLock('X'), "dòng đền bù đã huỷ (trang 100) không còn hiệu lực");
-    }
-
-    [Fact]
-    public async Task DuaLuong_DenBuVuaGhiGiuaLucDocVaLucDuocKhoa_KhoaChiaSeKhongDu_ERR_STATE_KhongGhiGi()
+    public async Task DuaLuong_DenBuVuaGhiTruocKhiDuocKhoa_ChanDungLyDo_KhongGhiGi()
     {
         var compensationService = SeedCompensation();
         var request = _rig.Request(FolioRig.Owner);
         var service = await _rig.PostAsync(request, _rig.WaterService, 25m, "svc-1");
-        var parked = _rig.SeedTransaction(_rig.Reservation, _rig.Room, compensationService, -500_000m, useRoom: _rig.Room, bindingCode: "COMPENSATION", page: FolioRules.CancelledPage);   // chưa hiệu lực lúc đọc trước khoá
+        var parked = _rig.SeedTransaction(_rig.Reservation, _rig.Room, compensationService, -500_000m, useRoom: _rig.Room, bindingCode: "COMPENSATION", page: FolioRules.CancelledPage);   // chưa hiệu lực lúc gửi lệnh
         request.Journal.Clear();
         request.Locks.OnRoomsLock = _ => request.Db.Database.ExecuteSql($"UPDATE \"Transaction\" SET Page = 1 WHERE Id = {parked}");   // lệnh ghi đền bù khác commit ngay trước khi khoá được cấp
         var rowsBefore = _rig.Transactions();
@@ -424,8 +411,7 @@ public sealed class FolioFix20261211Tests : IDisposable
         var cancelled = await request.Service.CancelTransaction(_rig.Cancel("x-race", "Ghi nhầm", service));
 
         cancelled.Status.Should().BeFalse();
-        cancelled.Data.ResultCode.Should().Be("ERR-STATE", cancelled.Message);
-        request.Journal.Should().Contain(ReservationLock('S'));
+        cancelled.Data.ResultCode.Should().Be("COMPENSATION_OVER", "đọc lại dưới khoá thấy ngay đền bù vừa ghi ⇒ báo thẳng lý do, không bắt nạp lại");
         _rig.Transactions().Should().Be(rowsBefore, "không ghi gì");
     }
 }

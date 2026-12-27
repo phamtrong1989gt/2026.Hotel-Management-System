@@ -48,7 +48,7 @@ public partial class FolioService : IFolioCancelFeePoster
     {
         var requestId = CommandRequestGuard.Normalize(r.RequestId);
         // Khoá đơn ĐỘC QUYỀN: đọc phí đã ghi rồi mới ghi, hai mã gửi khác nhau không cùng lọt (R-06-11-16).
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(r.ReservationId, r.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;

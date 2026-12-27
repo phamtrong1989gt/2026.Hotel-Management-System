@@ -160,7 +160,7 @@ public partial class FolioService
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         // Bill bị chạm phải về 0 ⇒ đọc số dư NHIỀU dòng của bill rồi ghi: khoá Reservation ĐỘC QUYỀN ngay từ đầu (bài học #26, cùng lý do decisions #30).
-        var (context, date, stop) = await BeginAsync<FolioAdjustResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioAdjustResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioAdjustResultDTO>.Done(stop);
         var ctx = context!;

@@ -22,9 +22,13 @@ public sealed class NightAuditFolioLedgerChecksTests : NightAuditCheckTestBase
         (await RunAsync("NA-15")).Total.Should().Be(0);
     }
 
+    /// <summary>Bỏ chỉ mục duy nhất chống ghi trùng tiền phòng: NA-15 là lưới PHÁT HIỆN dữ liệu lỗi (nạp tay, chỉ mục bị gỡ), nên test phải gieo được đúng dữ liệu mà chỉ mục cấm.</summary>
+    private void AllowDuplicateRoomCharge() => Sql("DROP INDEX \"UX_Transaction_UseReservationRoomId_DateSystem_BindingCode\"");
+
     [Fact]
     public async Task NA15_HaiTienPhongCungDem_Chan_CoDuongDanFolio_NgayDaDongThiBoDuongDan()
     {
+        AllowDuplicateRoomCharge();
         Charge(500_000m, binding: "ROOM_DAY", useStay: Stay);
         Charge(500_000m, binding: "ROOM_DAY", useStay: Stay);
 
@@ -43,6 +47,7 @@ public sealed class NightAuditFolioLedgerChecksTests : NightAuditCheckTestBase
     [Fact]
     public async Task NA15_DieuChinhMotPhanKhongTinh_PhuPhiGioChiTinhSauKhiNhanPhong()
     {
+        AllowDuplicateRoomCharge();
         Charge(500_000m, binding: "ROOM_DAY", useStay: Stay);
         Charge(50_000m, binding: "ROOM_DAY", useStay: Stay, postMode: 1);
         Charge(-20_000m, binding: "ROOM_DAY", useStay: Stay, referentType: 2);

@@ -47,7 +47,7 @@ public partial class FolioService
     private async Task<FolioAttempt<FolioPostResultDTO>> RunPostServiceAsync(PostFolioServiceCommand m, TimeSpan timeout, CancellationToken ct, bool requireCheckin = false)
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: false, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;

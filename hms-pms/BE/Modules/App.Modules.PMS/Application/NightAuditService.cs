@@ -228,6 +228,10 @@ public sealed partial class NightAuditService : INightAuditService
         }
     }
 
+    /// <summary>Hàm làm gì: lỗi có phải do ĐANG BẬN (chờ khoá quá hạn, hoặc bị SQL Server chọn làm nạn nhân bế tắc 1205) không; cả hai đã hoàn tác hết nên người dùng chỉ cần bấm lại (A-238). Tham số: ex — ngoại lệ. Trả về: có / không. Tác dụng phụ: không.</summary>
+    private static bool IsBusy(Exception ex)
+        => ex is TimeSystemLockTimeoutException || (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex));
+
     private async Task PublishCloseFailedAsync(int? hotelId, DateTime? date, string reasonCode)
     {
         if (hotelId is null || date is null)

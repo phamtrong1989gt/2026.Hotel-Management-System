@@ -13,7 +13,7 @@ public interface IFolioRowLock
     /// <returns>Ngày hệ thống hoặc null.</returns>
     Task<DateTime?> LockSystemDateAsync(TimeSpan timeout, CancellationToken ct = default);
 
-    /// <summary>Khoá hàng đơn: <paramref name="exclusive"/> true = ĐỘC QUYỀN (Refund, Receivable, đền bù, giảm giá phần trăm — đổi số dư bill đang kiểm trần), false = chia sẻ; trả false khi đơn không còn ở khách sạn này.</summary>
+    /// <summary>Khoá hàng đơn: <paramref name="exclusive"/> true = ĐỘC QUYỀN (mọi lệnh ghi tiền — A-238), false = chia sẻ (lưu thông tin in trên bill); trả false khi đơn không còn ở khách sạn này.</summary>
     /// <param name="reservationId">Id đơn.</param>
     /// <param name="exclusive">Độc quyền hay chia sẻ.</param>
     /// <param name="timeout">Thời hạn chờ khoá.</param>

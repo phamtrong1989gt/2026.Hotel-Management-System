@@ -42,7 +42,7 @@ public partial class FolioService
     private async Task<FolioAttempt<FolioPostResultDTO>> RunCompensationAsync(PostFolioCompensationCommand m, TimeSpan timeout, CancellationToken ct)
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: true, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;
@@ -132,7 +132,7 @@ public partial class FolioService
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         var percent = m.IsPercent == true;
-        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: percent, timeout, ct);
+        var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
         var ctx = context!;
