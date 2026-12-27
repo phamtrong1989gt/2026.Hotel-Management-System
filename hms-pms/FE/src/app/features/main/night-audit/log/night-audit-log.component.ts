@@ -43,7 +43,7 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('date', { width: '200px', cell: cellDate(), find: { type: 'daterange', param: 'fromDate' } }),
+    col('date', { width: '210px', cell: cellDate(), find: { type: 'daterange', param: 'fromDate' } }),
     col('actionText', {   // khoá cấu trúc `action` của lõi ⇒ cột dữ liệu đặt tên khác, đọc trường `action` (check-cells)
       field: 'action',
       width: '180px',

@@ -129,7 +129,7 @@ function commandProps(file) {
 /** Khoá `param` của ô lọc cột trong một tệp FE: [khoá, là khoảng ngày]. */
 function findParams(file) {
   const src = readFileSync(join(DIR, file), 'utf8');
-  return [...src.matchAll(/find:\s*\{((?:[^{}]|\{[^{}]*\})*?)param:\s*'(\w+)'/g)].map((m) => [m[2], /findDateRange\(\)/.test(m[1])]);
+  return [...src.matchAll(/find:\s*\{((?:[^{}]|\{[^{}]*\})*?)param:\s*'(\w+)'/g)].map((m) => [m[2], /findDateRange\(/.test(m[1])]);
 }
 
 test('Khoá lọc FE ⊆ thuộc tính Command BE (không phân biệt hoa thường; khoảng ngày ⇒ <param>From / To) — lessons #23', () => {

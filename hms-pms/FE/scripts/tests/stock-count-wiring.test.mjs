@@ -54,7 +54,7 @@ test('M1: cột theo spec; ô lọc Kho nạp sẵn có param; chip Count; Lập
   const keys = [...list.matchAll(/\bcol\('([A-Za-z]+)'/g)].map((x) => x[1]);
   assert.deepEqual(keys, ['id', 'countDate', 'warehouseId', 'status', 'reason', 'lineCount', 'diffLineCount', 'createdUser', 'submittedUser', 'resolvedUser', 'createdDate']);
   assert.match(list, /col\('warehouseId', \{[^}]*type: 'select'[^}]*param: 'warehouseId'/);
-  assert.match(list, /col\('countDate', \{[^}]*param: 'date'/);
+  assert.match(list, /col\('countDate', \{[^\n]*findDateRange\(\{ compact: true \}\), param: 'date'/);
   assert.match(list, /initStatusChips\([^;]*this\.service\.count\(/);
   assert.match(list, /disabled: this\.noSystemDate/);
   assert.match(list, /prefillOf\(p\)/);

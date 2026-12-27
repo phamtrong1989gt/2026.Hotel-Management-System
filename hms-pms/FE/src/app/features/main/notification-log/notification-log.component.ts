@@ -47,7 +47,7 @@ export class NotificationLogComponent extends BaseMainModuleComponent<Notificati
 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('createdDate', { width: '150px', cell: cellDateTime(), find: { type: 'daterange', param: 'fromDate' } }),
+    col('createdDate', { width: '210px', cell: cellDateTime(), find: { type: 'daterange', param: 'fromDate' } }),
     col('triggerName', { width: '210px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.triggerOptions, param: 'triggerCode' } }),
     col('channel', { sortable: false, cell: cellPill(CHANNEL_PILL), find: { type: 'select', items: () => this.channelOptions, param: 'channel', isNumber: true } }),
     col('status', { cell: cellPill(LOG_STATUS_PILL) }),

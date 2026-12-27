@@ -40,7 +40,7 @@ export class EInvoiceLogLogsComponent extends EInvoiceLogListBase<EInvoiceProvid
   // Cột theo screens.yaml EInvoiceLogProviderLogList (7 cột kể cả STT).
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('createdDate', { width: '170px', sortable: false, cell: cellDateTime2(), find: { ...findDateRange(), param: 'created' } }),
+    col('createdDate', { width: '170px', sortable: false, cell: cellDateTime2(), find: { ...findDateRange({ compact: true }), param: 'created' } }),
     col('invoiceDisplayNumber', { width: '140px', sortable: false, codeLength: 12, cell: cellText(), find: { ...findText(), param: 'invoiceNumber' } }),
     col('actionText', {
       field: 'action', sortable: false, cell: cellPill(ACTION_PILL),

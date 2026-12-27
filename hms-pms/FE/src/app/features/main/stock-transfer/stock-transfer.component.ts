@@ -41,7 +41,7 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
     colStt(),
     // `param` BẮT BUỘC ở mọi ô lọc (lessons #23): không có thì lõi gửi tên trường hiển thị, máy chủ bỏ qua.
     col('id', { width: '110px', cell: cellText(), find: { ...findNumber(), param: 'id' } }),
-    col('date', { width: '170px', cell: cellDate(), find: findDateRange() }),
+    col('date', { width: '170px', cell: cellDate(), find: findDateRange({ compact: true }) }),
     col('productId', { field: 'productName', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     // Hai ô kho chọn NHIỀU từ danh sách kho của khách sạn; ô lưới vẽ riêng để thêm «(đã ngừng)».
     col('fromWarehouseId', { field: 'fromWarehouseName', width: '160px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'fromWarehouseId', items: () => this.warehouseFilterOptions } }),

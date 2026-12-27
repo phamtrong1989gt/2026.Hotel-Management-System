@@ -42,7 +42,7 @@ export class NotificationAlertsComponent extends BaseMainModuleComponent<Notific
 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('createdDate', { width: '150px', cell: cellDateTime(), find: { type: 'daterange', param: 'fromDate' } }),
+    col('createdDate', { width: '210px', cell: cellDateTime(), find: { type: 'daterange', param: 'fromDate' } }),
     col('triggerName', { width: '230px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.triggerOptions, param: 'triggerCode' } }),
     col('renderedSubject', { width: '380px', sortable: false, cell: cellText() }),
     col('isHighAlert', { sortable: false, cell: cellText() }),   // nhãn «Cao» vẽ ở #cellTpl qua khoá i18n; lọc bằng MỘT chip bật/tắt «Chỉ cảnh báo cao» (R-14-06-20)

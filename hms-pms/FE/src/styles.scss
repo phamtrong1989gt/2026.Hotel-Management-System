@@ -86,6 +86,13 @@
 .pms-find-sm .mat-mdc-text-field-wrapper { background: var(--g-color-surface, #fff); border-radius: var(--g-radius-sm, 6px); }
 .pms-find-sm .mat-mdc-form-field-subscript-wrapper { display: none; }
 
+// Ô lọc ở hàng tiêu đề của MỌI danh sách ĐỨNG YÊN đúng bề rộng cột (dev 2026-12-27 «click vào nháy form input search … áp dụng cho mọi danh sách PMS»). Lõi giãn ô lên 240px khi rê / bấm: ô còn đang chạy
+// thì danh sách chọn đã mở theo bề rộng dở dang ⇒ lệch nhau. Đặt lại hai biến của lõi ngay tại khung ô (dưới chỗ `g-cell-find` ghi `--g-find-shift`) — không đụng `width` / `position`.
+// Hệ quả: ô hai ngày không còn chỗ giãn ⇒ cột rộng từ 210px, hẹp hơn thì `findDateRange({ compact: true })` — test find-row-fixed-width canh. TẠM ở app — lõi có công tắc tắt giãn thì xoá khối này.
+.findRow .filters-container { --g-find-expand-w: 100%; --g-find-shift: 0px; }
+// Danh sách chọn mở từ ô lọc rộng theo chữ dài nhất, không bó theo cột hẹp (kẻo «Chọn tất cả | Bỏ tất cả» gãy dòng). Đặt ở KHUNG LỚP PHỦ để Material đo đúng bề rộng mà canh sang trái khi sát mép phải.
+.findRow .cdk-overlay-pane:has(> .mat-mdc-select-panel) { min-inline-size: max-content; }
+
 // Icon đứng cùng dòng chữ ở màn dày dữ liệu (ô bảng, chú giải, tiêu đề nhóm nhỏ): cỡ gốc 24px lấn chữ 12–14px (dev 2026-12-08 «icon phô quá»).
 .mat-icon.pms-icon-inline { font-size: var(--g-space-4); width: var(--g-space-4); height: var(--g-space-4); line-height: var(--g-space-4); }
 

@@ -56,7 +56,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
     colStt(),
     col('displayNumber', { width: '130px', sortable: false, codeLength: 12, cell: cellText(), find: { ...findText(), param: 'invoiceNumber' } }),
     col('status', { sortable: false, cell: cellPill(EINVOICE_STATUS_PILL) }),
-    col('invoiceDate', { width: '120px', cell: cellDate(), find: { ...findDateRange(), param: 'invoiceDate' } }),
+    col('invoiceDate', { width: '120px', cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'invoiceDate' } }),
     col('legalInvoiceDate', { width: '120px', cell: cellDate() }),
     col('buyerName', { width: '220px', sortable: false, cell: cellName(), find: { ...findText(), param: 'buyer' } }),
     col('totalAmount', { width: '140px', cell: { type: 'price' } }),   // tổng tiền, không phải số dư ⇒ không tô màu (A-237)

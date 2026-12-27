@@ -43,7 +43,7 @@ export class StockCountComponent extends BaseMainModuleComponent<StockCountDTO, 
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('id', { width: '100px', codeLength: 8, cell: cellText('strong'), find: { ...findNumber(), param: 'id' } }),
-    col('countDate', { width: '170px', cell: cellDate(), find: { ...findDateRange(), param: 'date' } }),
+    col('countDate', { width: '170px', cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'date' } }),
     // Ô lọc Kho chọn NHIỀU, danh sách nạp sẵn từ GetFormContext; `param` BẮT BUỘC (cột hiện tên kho — lessons #23).
     col('warehouseId', { field: 'warehouseName', width: '140px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.warehouseFilterOptions, isNumber: true, multi: true, param: 'warehouseId' } }),
     // WIDTH-OK: độ rộng lõi tự tính (~127px) cắt «Chờ duyệt» ở ô lọc (decisions #25)

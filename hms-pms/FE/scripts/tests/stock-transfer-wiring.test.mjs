@@ -48,7 +48,7 @@ test('M1: cột theo spec; ô lọc là ô của lõi — chọn NẠP SẴN (it
   const keys = [...list.matchAll(/\bcol\('([A-Za-z]+)'/g)].map((x) => x[1]);
   assert.deepEqual(keys, ['id', 'date', 'productId', 'fromWarehouseId', 'toWarehouseId', 'quantity', 'createdUser', 'note', 'createdDate']);
   assert.match(list, /col\('id', \{[^}]*find: \{ \.\.\.findNumber\(\), param: 'id' \}/);
-  assert.match(list, /col\('date', \{[^}]*find: findDateRange\(\)/);
+  assert.match(list, /col\('date', \{[^}]*find: findDateRange\(\{ compact: true \}\) \}/);   // cột 170px: bản gọn — ô lọc đứng yên nên hai ô ngày không đủ chỗ (dev 2026-12-27)
   assert.match(list, /col\('productId', \{.*find: \{ type: 'select', param: 'productId', items: \(\) => this\.productFilterOptions \}/);
   assert.match(list, /col\('createdUser', \{.*find: \{ type: 'select', param: 'createdUser', items: \(\) => this\.creatorFilterOptions \}/);
   for (const key of ['fromWarehouseId', 'toWarehouseId']) {
@@ -73,7 +73,7 @@ test('M1: tham số của MỌI cột lọc là khoá máy chủ đọc; đổi 
     const key = line.match(/\bcol\('(\w+)'/)[1];
     const field = line.match(/\bfield: '(\w+)'/)?.[1];
     const param = line.match(/\bparam: '(\w+)'/)?.[1];
-    return { key, param: param || field || key, range: /findDateRange\(\)/.test(line) };
+    return { key, param: param || field || key, range: /findDateRange\(/.test(line) };
   });
   assert.deepEqual(columns.map((c) => c.key), ['id', 'date', 'productId', 'fromWarehouseId', 'toWarehouseId', 'createdUser']);
   for (const column of columns) {
