@@ -33,7 +33,12 @@
     ]
   },
   "envExample": {
-    "appOnly": {},
+    "appOnly": {
+      "Pms__": ["PMS"],
+      "Declaration__": ["PMS"],
+      "Reservation__": ["PMS"],
+      "Crypto__PartnerPreviousKeyEncryptionKey": ["PMS"]
+    },
     "knownGap": {}
   }
 }
