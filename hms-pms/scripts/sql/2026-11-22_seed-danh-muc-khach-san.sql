@@ -38,6 +38,10 @@ DECLARE @ConfirmDb              sysname       = N'';
 DECLARE @DryRun                 bit           = 1;                  -- MẶC ĐỊNH 1 = chạy thử (làm hết rồi ROLLBACK, in số dòng sẽ thêm) · duyệt xong đặt 0 = chạy thật (COMMIT)
 DECLARE @CreatedUser            int           = 0;                  -- 0 = Hệ thống (dữ liệu nạp, A-59)
 
+-- Hết hiệu lực từ A-97: sáu danh mục đã theo khách sạn thì dừng ngay (K2-19)
+IF COL_LENGTH(N'dbo.GuestClass', N'HotelId') IS NOT NULL
+    THROW 52820, N'SCRIPT ĐÃ HẾT HIỆU LỰC (A-97): danh mục của CSDL này đã theo từng khách sạn; khách sạn mới được phần mềm tự nạp danh mục chuẩn. Không có gì bị đổi.', 1;
+
 IF @ConfirmDb = N'' OR DB_NAME() <> @ConfirmDb
     THROW 52003, N'CHƯA XÁC NHẬN CSDL: sửa dòng khai báo @ConfirmDb = đúng tên CSDL nghiệp vụ (đang kết nối CSDL khác hoặc để trống). Không có gì bị đổi.', 1;
 

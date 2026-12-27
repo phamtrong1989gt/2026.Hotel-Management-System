@@ -34,6 +34,10 @@ DECLARE @GiaDenNgay   date          = '2027-03-31';       -- kéo dài giá ngà
 DECLARE @AppVersion   nvarchar(20)  = N'0.1.0';
 DECLARE @CreatedUser  int           = 0;                  -- 0 = Hệ thống (A-59)
 
+DECLARE @XacNhanMoiTruongThu bit   = 0;                  -- 1 = «đây là CSDL dev / demo»: script kéo dài giá ngày cho MỌI khách sạn, không dùng ở máy thật (K2-19)
+IF @XacNhanMoiTruongThu <> 1
+    THROW 52821, N'CHƯA XÁC NHẬN MÔI TRƯỜNG THỬ: script chỉ dành cho CSDL dev / demo. Đặt @XacNhanMoiTruongThu = 1 nếu đúng vậy. Không có gì bị đổi.', 1;
+
 IF @ConfirmDb = N'' OR DB_NAME() <> @ConfirmDb
     THROW 52003, N'CHƯA XÁC NHẬN CSDL: sửa dòng khai báo @ConfirmDb = đúng tên CSDL nghiệp vụ (đang kết nối CSDL khác hoặc để trống). Không có gì bị đổi.', 1;
 

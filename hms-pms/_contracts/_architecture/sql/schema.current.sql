@@ -609,11 +609,14 @@ CREATE TABLE dbo.BatchOperation (
     CreatedUser           int            NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate           datetime2      NULL,
     UpdatedUser           int            NULL,
+    ReservationId         int            NULL,     -- đơn của lô (A-137 mục 6); trống ở lô không thuộc đơn (buồng phòng, ẩn danh khách)
+    ParamsJson            nvarchar(max)  NULL,     -- tham số chung của lô để Thử lại / Tiếp tục không bắt nhập lại (A-137 mục 3); KHÔNG chứa dữ liệu cá nhân (R-06-13-19)
     CONSTRAINT PK_BatchOperation PRIMARY KEY CLUSTERED (BatchId),
     CONSTRAINT CK_BatchOperation_Status CHECK (Status BETWEEN 0 AND 4)
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_BatchOperation_HotelId_RequestId ON dbo.BatchOperation (HotelId, RequestId) WHERE RequestId IS NOT NULL;
 CREATE NONCLUSTERED INDEX IX_BatchOperation_HotelId_Status ON dbo.BatchOperation (HotelId, Status);
+CREATE NONCLUSTERED INDEX IX_BatchOperation_HotelId_ReservationId ON dbo.BatchOperation (HotelId, ReservationId); -- tab nhật ký lô của đơn (R-06-11-39). Script scripts/sql/2026-12-01_lo-dat-phong-them-cot-batch-operation.sql
 
 -- BatchOperationItem — một dòng của lô: một phòng-đơn, một phòng hoặc một khách (DC-13, SM-09). Bảng NỀN TẢNG ứng dụng (A-61).
 -- Nguồn: doc/03_luong-xuyen-module.md (DC-08: khoá con (BatchId, số thứ tự dòng của lô); DC-13; SM-09). Không dùng mã phòng-đơn / phòng / khách làm khoá con vì một lô ghi dịch vụ theo số phòng có thể có nhiều dòng cùng phòng-đơn (D91).
@@ -624,6 +627,8 @@ CREATE TABLE dbo.BatchOperationItem (
     TargetId      bigint         NOT NULL, -- ◐ mã phòng-đơn, phòng hoặc khách tuỳ loại thao tác của lô
     Result        tinyint        NOT NULL, -- ◐ EBatchItemResult: 0 NotProcessed (Chưa xử lý), 1 Processed (Đã xử lý), 2 Skipped (Bỏ qua), 3 Error (Lỗi)
     ResultCode    varchar(50)    NULL,     -- mã lý do (Bỏ qua) hoặc mã lỗi (Lỗi, Chưa xử lý), vd. SO_DU_BILL, ERR-STATE, ERR-BUSY, ERR-DAY — danh sách mở do module chủ khai (SM-09)
+    FeeAmount     decimal(15,2)  NULL,     -- phí huỷ đã ghi của dòng lô Huỷ / NoShow (R-06-11-17); trống ở lô loại khác
+    CustomerId    int            NULL,     -- khách đã gán ở dòng lô Nhập danh sách khách (R-06-13-19); trống ở lô loại khác
     CONSTRAINT PK_BatchOperationItem PRIMARY KEY CLUSTERED (BatchId, ItemNo),
     CONSTRAINT CK_BatchOperationItem_Result CHECK (Result BETWEEN 0 AND 3)
 );

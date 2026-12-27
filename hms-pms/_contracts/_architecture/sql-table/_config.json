@@ -18,7 +18,7 @@
   "collation": "Vietnamese_100_CI_AS",
   "_collation": "Ví dụ Vietnamese_100_CI_AS. null = không ép collation khi tạo CSDL tạm và không in cảnh báo.",
   "noForeignKeys": true,
-  "minCounts": { "COL": 1, "IX": 0, "CK": 0 },
+  "minCounts": { "COL": 1100, "IX": 300, "CK": 350 },
   "_minCounts": "Ngưỡng 'đủ dữ liệu' của verify.ps1 (số cột / chỉ mục / CHECK tối thiểu trong CSDL đối chiếu). Khi dự án đã có bảng thật, nâng lên gần số thật để kết quả xanh không thể là rỗng.",
   "seedChecks": [],
   "_seedChecks": "Mảng câu SELECT sinh dòng DATA|... (một cột nvarchar) để so dữ liệu seed giữa các CSDL. Ví dụ: SELECT CAST('DATA|Catalog|' + Name AS nvarchar(4000)) FROM dbo.Catalog ORDER BY Name",

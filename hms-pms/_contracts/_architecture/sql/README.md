@@ -13,6 +13,8 @@
 - AI không chạy SQL trên CSDL thật — chỉ sinh script; dev chạy.
 
 ## Cách chạy script cài đặt
+Máy thật: script này chỉ là bước 1 trong 16 bước; trình tự đầy đủ ở `docs/deploy/len-may-that.md` (thư mục dự án).
+
 ```powershell
 sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
 ```

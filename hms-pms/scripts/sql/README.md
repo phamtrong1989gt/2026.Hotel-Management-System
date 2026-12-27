@@ -3,6 +3,14 @@
 Script SQL của phần mềm nằm Ở ĐÂY (repo phần mềm), không ở lõi hay thư mục dự án. Tên `YYYY-MM-DD_việc-làm.sql`; mỗi script idempotent, chỉ THÊM, KHÔNG khoá ngoại vật lý, ghi sổ `adm.SchemaVersion`.
 Công cụ dựng khung KHÔNG chạy SQL và KHÔNG nối CSDL nào — script do dev đọc, chạy thử rồi chạy thật.
 
+## Tệp nào chạy khi nào — đọc trước
+
+- **[install-order.json](install-order.json)** xếp loại MỌI script trong thư mục: chạy ở CSDL nào, dùng cho cài mới, nâng cấp, chỉ máy dev, hay đã hết hiệu lực. Thêm script thì thêm một dòng ở đó.
+- **Cài mới hoặc nâng bản ở máy thật:** theo `../../../hms/docs/deploy/len-may-that.md`. Không chạy cả thư mục theo thứ tự tên.
+- **[kiem-thieu-script.sql](kiem-thieu-script.sql)** (chỉ đọc): CSDL đang có còn thiếu script nào của bản này.
+
+Các bảng bên dưới là ghi chú chi tiết khi viết từng script, không đủ mọi tệp.
+
 ## Đã sinh sẵn: bảng lõi schema `adm` của CSDL nghiệp vụ
 
 | Tệp | Nội dung |
@@ -64,7 +72,7 @@ Do `/migrate` (hoặc `/gen-module`) sinh khi có module: một script mỗi vi�
 | `2026-11-29_sso-097_pms-chuc-nang-he-thong.sql` | CSDL SSO · A-105: đăng ký nhóm chức năng HỆ THỐNG cho hms (cấu hình, giám sát, nhật ký — 12 controller sao chép từ a06-nvkt) + hai vai trò HMS_SYSTEM / HMS_LOG gán cho đơn vị hệ thống. Không cấp cho QUAN_TRI. Sao lưu trước khi chạy |
 | `2026-11-29_sso-097_pms-chuc-nang-he-thong.sql` | CSDL SSO · A-105: đăng ký nhóm chức năng HỆ THỐNG cho hms (cấu hình, giám sát, nhật ký — 12 controller sao chép từ a06-nvkt) + hai vai trò HMS_SYSTEM / HMS_LOG gán cho đơn vị hệ thống. Không cấp cho QUAN_TRI. Sao lưu trước khi chạy |
 | `2026-11-29_seed-bo-chuan-khach-san.sql` | CSDL nghiệp vụ · A-106: nạp BỘ CHUẨN cho mọi khách sạn đang hoạt động (kho, thuế 0/5%, khu vực + tầng, 5 loại phòng, 10 loại dịch vụ + 23 dịch vụ, 6 gán dịch vụ cấu hình, 3 ca, 4 nhóm đối tác + đối tác mặc định «Khách lẻ»); `@NapPhongMau = 1` thêm 20 phòng mẫu (chỉ dev). Chạy lặp an toàn, in kiểm sẵn sàng F-02-14. Sao lưu trước khi chạy |
-| `2026-12-01_seed-chay-luong-dat-phong.sql` | CSDL nghiệp vụ · nạp BÙ để chạy luồng đặt phòng: TimeSystem cho khách sạn chưa có (ngày hôm nay, UTC+7) + kéo dài giá ngày (TicketPriceForDay) của các cặp nhóm giá × loại phòng đã có tới @GiaDenNgay (mặc định 2027-03-31) theo giá ngày cuối. Chỉ thêm, chạy lặp an toàn. ĐÃ CHẠY HMS.OPER 2026-12-01 (+1 ngày hệ thống, +455 giá). |
+| `2026-12-01_seed-chay-luong-dat-phong.sql` | CSDL nghiệp vụ · CHỈ máy dev / thử, phải đặt `@XacNhanMoiTruongThu = 1` mới chạy · nạp BÙ để chạy luồng đặt phòng: TimeSystem cho khách sạn chưa có (ngày hôm nay, UTC+7) + kéo dài giá ngày (TicketPriceForDay) của các cặp nhóm giá × loại phòng đã có tới @GiaDenNgay (mặc định 2027-03-31) theo giá ngày cuối. Chỉ thêm, chạy lặp an toàn. ĐÃ CHẠY HMS.OPER 2026-12-01 (+1 ngày hệ thống, +455 giá). |
 | `2026-12-01_lo-dat-phong-them-cot-batch-operation.sql` | CSDL nghiệp vụ · A-137 mục 6: THÊM cột cho phép NULL `BatchOperation.ReservationId` (+ `IX_BatchOperation_HotelId_ReservationId`), `BatchOperation.ParamsJson`, `BatchOperationItem.FeeAmount`, `BatchOperationItem.CustomerId` cho khung lô MOD-06 đợt 4; chỉ THÊM, idempotent, không khoá ngoại; lô #20 / #30 không đổi. `@ConfirmDb` = tên CSDL nghiệp vụ, `@DryRun = 1` trước; PHẢI chạy trước khi dùng bản BE đợt 4 |
 | `2026-12-03_hsb-binding-deposit.sql` | CSDL nghiệp vụ · dev chốt 2026-12-03 (đặt cọc lúc tạo đơn): NỚI `CK_HotelServiceBinding_BindingCode` thêm mã `DEPOSIT` ở cuối (6 → 7 mã, F-02-12 R-02-12-20); idempotent, `@DryRun` mặc định 1, ghi `adm.SchemaVersion`. Chưa chạy ⇒ chỉ Gán dịch vụ cho DEPOSIT bị CSDL từ chối (form Tạo đơn vẫn chạy, không chọn sẵn). |
 | `2026-12-03_reservation-room-price-is-manual.sql` | CSDL nghiệp vụ · Reservation #28 (dev chốt 2026-12-03, UI-06-01-14 — sửa giá TỪNG ĐÊM, decisions #86): THÊM `ReservationRoomPrice.IsManual bit NOT NULL DEFAULT 0` (đêm giá nhập tay) + ở lần VỪA thêm cột điền 1 cho dòng giá của phòng-đơn `IsDefaultPrice = 0`; idempotent, `@DryRun` mặc định 1, `@ConfirmDb` bắt buộc. PHẢI chạy TRƯỚC bản API mới (EF đọc cột). |

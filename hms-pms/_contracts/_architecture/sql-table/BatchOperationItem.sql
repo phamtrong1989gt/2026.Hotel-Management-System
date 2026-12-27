@@ -7,6 +7,8 @@ CREATE TABLE dbo.BatchOperationItem (
     TargetId      bigint         NOT NULL, -- ◐ mã phòng-đơn, phòng hoặc khách tuỳ loại thao tác của lô
     Result        tinyint        NOT NULL, -- ◐ EBatchItemResult: 0 NotProcessed (Chưa xử lý), 1 Processed (Đã xử lý), 2 Skipped (Bỏ qua), 3 Error (Lỗi)
     ResultCode    varchar(50)    NULL,     -- mã lý do (Bỏ qua) hoặc mã lỗi (Lỗi, Chưa xử lý), vd. SO_DU_BILL, ERR-STATE, ERR-BUSY, ERR-DAY — danh sách mở do module chủ khai (SM-09)
+    FeeAmount     decimal(15,2)  NULL,     -- phí huỷ đã ghi của dòng lô Huỷ / NoShow (R-06-11-17); trống ở lô loại khác
+    CustomerId    int            NULL,     -- khách đã gán ở dòng lô Nhập danh sách khách (R-06-13-19); trống ở lô loại khác
     CONSTRAINT PK_BatchOperationItem PRIMARY KEY CLUSTERED (BatchId, ItemNo),
     CONSTRAINT CK_BatchOperationItem_Result CHECK (Result BETWEEN 0 AND 3)
 );
