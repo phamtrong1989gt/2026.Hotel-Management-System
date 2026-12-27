@@ -9,11 +9,26 @@ import { makeGo, readCredFile } from '../ui-ops/session.mjs';
 const API = 'https://localhost:5701/api';
 const REDIRECT = `--host-resolver-rules=MAP localhost:5701 localhost:${API_PORT}`;
 
-/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, close }`. */
+// `ng serve` tự nạp lại trang mỗi khi có tệp giao diện được lưu, làm lệnh đang gửi mất phản hồi giữa câu chuyện. Trình duyệt này nhận một kênh nạp lại GIẢ (mở mà không bao giờ báo gì); WebSocket khác giữ nguyên.
+const NO_LIVE_RELOAD = `(() => {
+  const Real = window.WebSocket;
+  window.WebSocket = new Proxy(Real, { construct(target, args) {
+    if (!/^vite-/.test(String([].concat(args[1] ?? [])[0]))) return Reflect.construct(target, args);
+    const quiet = Object.assign(new EventTarget(), { readyState: 1, send() {}, close() {} });
+    setTimeout(() => quiet.dispatchEvent(new Event('open')));
+    return quiet;
+  } });
+})()`;
+
+/** Hộp thoại hoặc menu đang mở. */
+const POPUP = 'mat-dialog-container, .mat-mdc-menu-panel';
+
+/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, press, close }`. */
 export async function openClient({ app, base, prefix, out }) {
   const br = await launchBrowser([REDIRECT]);
   process.on('exit', () => br.killNow());
   const c = await connectPage(br.wsUrl, 1440, 900);
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_LIVE_RELOAD });
   const go = makeGo(c, base, readCredFile(path.join(app, '.local/ui-snap.cred')));
   const home = () => go(`${prefix}/reservation`, '#main', 3000);
 
@@ -44,13 +59,31 @@ export async function openClient({ app, base, prefix, out }) {
   await home();
   /** Gọi một API; `route` bắt đầu bằng «/» = đường dẫn dưới `/api`, còn lại = API nghiệp vụ dưới `/api/main`. Trả về nguyên phong bì `{ status, message, data, errors }`. */
   const call = async (method, route, body) => { await install(); return c.fn((m, u, b) => window.__e2eCall(m, u, b), method, API + (route.startsWith('/') ? route : `/main/${route}`), body ?? null); };
-  /** Mở một màn thật, chụp ảnh, trả về chữ đang hiện. */
-  const screen = async (route, name) => {
+  /** Mở một màn thật, chờ tới khi hiện đủ `texts` (tối đa 20 giây: máy bận thì bảng còn đang nạp), chụp ảnh, trả về chữ đang hiện. */
+  const screen = async (route, name, texts = []) => {
     await go(`${prefix}/${route}`, '#main', 2000);
-    const text = await c.fn(() => (document.querySelector('#main')?.innerText ?? '').replace(/\s+/g, ' '));
+    return look('#main', name, texts);
+  };
+  /** Chờ phần tử cuối cùng khớp `selector` hiện đủ `texts` (tối đa 20 giây), chụp ảnh, trả về chữ đang hiện. `after` = số phần tử khớp đã có sẵn: chỉ đọc phần tử mở THÊM sau đó. */
+  const look = async (selector, name, texts, after = 0) => {
+    const read = () => c.fn((s, n) => ([...document.querySelectorAll(s)].slice(n).at(-1)?.innerText ?? '').replace(/\s+/g, ' '), selector, after);
+    let text = await read();
+    for (const end = Date.now() + 20_000; !texts.every((t) => text.includes(t)) && Date.now() < end; text = await read()) await sleep(500);
     const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
     fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(shot.data, 'base64'));
     return text;
   };
-  return { call, screen, close: async () => { await br.close(); await sleep(200); } };
+  /** Bấm nút có nhãn `label` (ở dòng có chữ `row` nếu nêu; đang có hộp thoại thì tìm trong hộp trên cùng) rồi chờ hộp / menu vừa mở hiện đủ `texts`. Trả về chữ của nó, '' khi không thấy nút. */
+  const press = async (label, name, texts, row = '') => {
+    const before = await c.fn((s) => document.querySelectorAll(s).length, POPUP);
+    const pressed = await c.fn((wanted, inRow) => {
+      const root = [...document.querySelectorAll('mat-dialog-container')].at(-1) ?? document.querySelector('#main');
+      const scope = inRow ? [...root.querySelectorAll('tr')].find((tr) => tr.innerText.includes(inRow)) : root;
+      const button = [...(scope?.querySelectorAll('button, a') ?? [])].find((b) => b.offsetParent && [b.getAttribute('aria-label'), b.getAttribute('mattooltip'), b.innerText].some((t) => t?.includes(wanted)));
+      button?.click();
+      return !!button;
+    }, label, row);
+    return pressed ? look(POPUP, name, texts, before) : '';
+  };
+  return { call, screen, press, close: async () => { await br.close(); await sleep(200); } };
 }

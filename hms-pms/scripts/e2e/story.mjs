@@ -1,5 +1,6 @@
 // scripts/e2e/story.mjs — một câu chuyện hai ngày của khách sạn thử, gồm năm kịch bản nối nhau (sau dùng dữ liệu của trước). Mọi bước gọi API thật; con số mong đợi viết tay, không lấy từ API.
 import { randomUUID } from 'node:crypto';
+import { racing } from './race.mjs';
 
 const PRICE = { STD: 800_000, DLX: 1_200_000 };
 const LAUNDRY = 200_000;
@@ -11,8 +12,8 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
 const at = (date, time = '00:00') => `${date}T${time}:00`;
 
-/** `api(method, route, body)` phong bì API · `check(tên, đúng, chi tiết)` ghi một dòng kết quả · `screen(route, tên ảnh)` mở màn thật · `scenario(tên)` mở đầu một kịch bản. */
-export async function runStory({ api, check, screen, scenario }) {
+/** `api(method, route, body)` phong bì API · `check(tên, đúng, chi tiết)` ghi một dòng kết quả · `screen(route, tên ảnh, chữ phải hiện)` mở màn thật · `press(nhãn nút, tên ảnh, chữ phải hiện, chữ của dòng)` bấm nút rồi đọc hộp vừa mở · `scenario(tên)` mở đầu một kịch bản · `db` giữ khoá và đọc CSDL thử. */
+export async function runStory({ api, check, screen, press, scenario, db }) {
   const D1 = day(-1), D2 = day(0), D3 = day(1), D4 = day(2);
 
   /** Máy chủ có nhận lệnh không: nhiều lệnh trả `status` đúng kèm `resultCode` báo từ chối hoặc hỏi lại, nên phải xét cả hai. */
@@ -30,6 +31,7 @@ export async function runStory({ api, check, screen, scenario }) {
   const post = (label, route, body) => must(label, 'POST', route, body);
   const equal = (label, actual, expected) => check(label, JSON.stringify(actual) === JSON.stringify(expected), `có ${JSON.stringify(actual)}, mong đợi ${JSON.stringify(expected)}`);
   const cmd = (body) => ({ ...body, requestId: randomUUID() });
+  const race = racing({ api, check, accepted, db });
 
   const bill = async (reservationId, folioId = null) => {
     const list = await get(`đọc bill của đơn ${reservationId}`, `Folio/SearchBills?ReservationId=${reservationId}&PageIndex=1&PageSize=50`);
@@ -65,12 +67,13 @@ export async function runStory({ api, check, screen, scenario }) {
   const vn = (nationalities ?? []).find((n) => /^VN/i.test(n.code) || /vi[eệ]t nam/i.test(n.name))?.id;
   check('có quốc tịch Việt Nam', !!vn);
 
+  const order = (label, roomTypeId, from, to, count = 1) => cmd({
+    partnerId: form.defaultPartner.id, bookingStatusId: form.bookingStatuses[0].id, paymentId: form.payments[0].id, ordererFullName: label, ordererPhone: '0900000000', isVisitors: false, rentalType: 0,
+    checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00'), lines: [{ roomTypeId, count, adults: 1, checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00') }],
+  });
   const book = async (label, type, from, to) => {
-    const r = await post(label, 'Reservation/CreateReservation', cmd({
-      partnerId: form.defaultPartner.id, bookingStatusId: form.bookingStatuses[0].id, paymentId: form.payments[0].id, ordererFullName: label, ordererPhone: '0900000000', isVisitors: false, rentalType: 0,
-      checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00'), lines: [{ roomTypeId: types[type], count: 1, adults: 1, checkInTime: at(from, '14:00'), checkOutTime: at(to, '12:00') }],
-    }));
-    return { id: r.reservationId, roomId: r.reservationRoomIds[0] };
+    const r = await post(label, 'Reservation/CreateReservation', order(label, types[type], from, to));
+    return { id: r.reservationId, roomId: r.reservationRoomIds[0], reference: r.bookingReference };
   };
   const checkIn = async (order, code, phone, idCard) => {
     await post(`xếp phòng ${code}`, 'Reservation/AssignRoom', cmd({ reservationRoomId: order.roomId, roomId: rooms[code], expectedStatus: STATUS.Booked, expectedRoomId: null }));
@@ -86,10 +89,11 @@ export async function runStory({ api, check, screen, scenario }) {
   };
 
   scenario('1. Đặt phòng → nhận phòng → dịch vụ → thu tiền');
-  const shift = await post('mở ca với tiền đầu ca', 'Shift/Open', cmd({ openingCash: OPENING, openingReason: 'Ca đầu tiên của khách sạn thử' }));
+  const shift = await race.openShift(() => cmd({ openingCash: OPENING, openingReason: 'Ca đầu tiên của khách sạn thử' }));
   const a = await book('E2E đơn A', 'STD', D1, D2);
   await checkIn(a, 'E101', '0900000101', '001090000101');
-  await post('ghi dịch vụ giặt ủi', 'Folio/PostService', cmd({ reservationId: a.id, serviceId: serviceId('GIAT_UI'), useReservationRoomId: a.roomId, folioReservationRoomId: a.roomId, page: 1, quantity: 1, price: LAUNDRY, expectedDate: at(D1) }));
+  const laundry = (o) => cmd({ reservationId: o.id, serviceId: serviceId('GIAT_UI'), useReservationRoomId: o.roomId, folioReservationRoomId: o.roomId, page: 1, quantity: 1, price: LAUNDRY, expectedDate: at(D1) });
+  await post('ghi dịch vụ giặt ủi', 'Folio/PostService', laundry(a));
   await chargeNight(a, 'đơn A', PRICE.STD);
   equal('đơn A nợ đúng tiền phòng + dịch vụ', (await bill(a.id, a.roomId)).balance, PRICE.STD + LAUNDRY);
   const pay = (order, amount, kind = 0, service = 'TT_TIEN_MAT') => cmd({ reservationId: order.id, kind, serviceId: serviceId(service), folioReservationRoomId: order.roomId, page: 1, amount, expectedDate: at(D1) });
@@ -110,11 +114,25 @@ export async function runStory({ api, check, screen, scenario }) {
   }));
   rb = await room(b);
   equal('đơn B thành 3 đêm', [rb.nights, String(rb.checkOutTime).slice(0, 10)], [3, D4]);
-  const clash = await api('POST', 'Reservation/CreateReservation', cmd({
-    partnerId: form.defaultPartner.id, bookingStatusId: form.bookingStatuses[0].id, paymentId: form.payments[0].id, ordererFullName: 'E2E vượt tồn', ordererPhone: '0900000000', isVisitors: false, rentalType: 0,
-    checkInTime: at(D3, '14:00'), checkOutTime: at(D4, '12:00'), lines: [{ roomTypeId: types.DLX, count: 2, adults: 1, checkInTime: at(D3, '14:00'), checkOutTime: at(D4, '12:00') }],
-  }));
+  const clash = await api('POST', 'Reservation/CreateReservation', order('E2E vượt tồn', types.DLX, D3, D4, 2));
   equal('đặt vượt số phòng còn lại bị từ chối (đêm gia hạn đã chiếm chỗ)', clash?.data?.resultCode, 'HET_PHONG');
+
+  scenario('Hai người cùng lúc');
+  const solo = {};
+  for (const [i, code] of ['CUOI', 'NGUNG'].entries()) {
+    const type = (await post(`loại phòng ${code} chỉ có một phòng`, 'RoomType/Create', { code: `E2E-${code}`, name: `Thử ${code}`, guestNumber: 2, order: 92 + i, status: true })).id;
+    solo[code] = { type, room: (await post(`phòng duy nhất của loại ${code}`, 'Room/Create', { zoneId: zone.id, floorId: floor.id, roomTypeId: type, code: `E30${i + 1}`, order: 10 + i, status: true })).id };
+  }
+  await post('bảng giá của hai loại đó', 'TicketPriceForDay/Apply', {
+    fromDate: at(D1), toDate: at(D4), roomTypeIds: Object.values(solo).map((x) => x.type), partnerGroupId: form.defaultPartner.partnerGroupId,
+    cells: Object.values(solo).flatMap((x) => dates.map((date) => ({ roomTypeId: x.type, date: at(date), oldPrice: null, newPrice: PRICE.STD }))),
+  });
+  await race.lastRoom(() => order('E2E phòng cuối', solo.CUOI.type, D2, D3), solo.CUOI.type);
+  await race.deactivateWhileSelling(solo.NGUNG.room, order('E2E bán lúc ngừng', solo.NGUNG.type, D2, D3), solo.NGUNG.type);
+  const booked = await race.orderNumbers([[types.STD, D2, D3], [types.STD, D3, D4], [types.DLX, D2, D3], [types.DLX, D3, D4]].map(([type, from, to], i) => order(`E2E cùng lúc ${i + 1}`, type, from, to)));
+  await race.samePayment(pay(b, 100_000, 1, 'DC_CHUYEN_KHOAN'), b.id);
+  await race.postTogether('bốn quầy cùng ghi dịch vụ vào một bill', Array.from({ length: 4 }, () => laundry(b)));
+  await race.postTogether('bốn quầy cùng ghi dịch vụ vào bốn đơn khác nhau', booked.map(laundry));
 
   scenario('3. Ca: thu tiền mặt → nộp két → đóng ca');
   const cash = PRICE.STD + LAUNDRY;
@@ -131,7 +149,11 @@ export async function runStory({ api, check, screen, scenario }) {
   await post('làm mới khai báo lưu trú', 'Declaration/Refresh', { arrivalDateFrom: at(D1), arrivalDateTo: at(D1) });
   const close = await get('xem trước Đóng ngày', 'NightAudit/PreviewClose?PageIndex=1&PageSize=50');
   check('không có mục nào chặn Đóng ngày', close.blockCount === 0, JSON.stringify(close.issues.filter((i) => /block/i.test(i.level)).map((i) => `${i.checkCode}: ${i.message}`)).slice(0, 500));
-  await post('Đóng ngày', 'NightAudit/CloseDay', cmd({ expectedDate: at(D1), note: 'Đóng ngày của bộ kiểm luồng chính', checkReasons: close.reasonCheckCodes.map((checkCode) => ({ checkCode, reason: 'Bộ kiểm luồng chính chạy trên dữ liệu thử' })) }));
+  const closed = await race.closeWhilePosting(
+    cmd({ expectedDate: at(D1), note: 'Đóng ngày của bộ kiểm luồng chính', checkReasons: close.reasonCheckCodes.map((checkCode) => ({ checkCode, reason: 'Bộ kiểm luồng chính chạy trên dữ liệu thử' })) }),
+    Array.from({ length: 4 }, () => laundry(b)), D1);
+  check('Đóng ngày', accepted(closed), `${closed?.data?.resultCode ?? ''} ${closed?.message ?? ''}`);
+  if (!accepted(closed)) throw new Error('Dừng ở bước: Đóng ngày');
   const now = await get('ngày hệ thống sau khi đóng', 'RoomBlock/GetSystemDate');
   equal('ngày hệ thống sang hôm nay, hết trễ', [String(now.date).slice(0, 10), now.lagDays ?? 0], [D2, 0]);
   const pre = await get('kiểm trước khi trả phòng đơn A', `Reservation/GetCheckOutPrecheck/${a.roomId}`);
@@ -152,8 +174,11 @@ export async function runStory({ api, check, screen, scenario }) {
   equal('hồ sơ mở bằng quyền Xem hồ sơ hiện đủ số', (await get('mở hồ sơ khách', `Customer/GetById/${guest?.id}`)).identificationCard, '001090000101');
 
   scenario('7. Màn hình thật hiện đúng dữ liệu vừa ghi');
-  const shows = async (route, name, texts) => { const seen = await screen(route, name); for (const t of texts) check(`màn ${name} có «${t}»`, seen.includes(t), `chữ trên màn: ${seen.slice(0, 300)}`); };
+  const shows = async (route, name, texts) => { const seen = await screen(route, name, texts); for (const t of texts) check(`màn ${name} có «${t}»`, seen.includes(t), `chữ trên màn: ${seen.slice(0, 300)}`); };
   await shows('reservation', 'dat-phong', ['E2E đơn A', 'E2E đơn B', 'E202']);
+  const opens = async (label, name, texts, row) => { const seen = await press(label, name, texts, row); for (const t of texts) check(`bấm «${label}» ⇒ thấy «${t}»`, seen.includes(t), seen ? `chữ trên hộp vừa mở: ${seen.slice(0, 300)}` : 'không thấy nút, hoặc bấm xong không có hộp nào mở'); };
+  await opens('Xem đơn', 'don-da-tra-phong', ['E2E đơn A', 'Thêm hoá đơn'], 'E2E đơn A');
+  await opens('Thêm hoá đơn', 'chon-bill', [a.reference], '');
   await shows('folio', 'folio', ['E2E đơn B']);
   await shows('shift', 'ca', ['1.200.000']);
   await shows('night-audit', 'dong-ngay', []);

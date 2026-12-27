@@ -60,6 +60,29 @@ export function createDb(app, core, log) {
   }
 }
 
+/** Đọc CSDL thử: mỗi dòng một chuỗi. Chỉ để đối chiếu, không ghi. */
+export const readRows = (app, sql) => sqlcmd(readTarget(app), E2E_DB, ['-h', '-1', '-W', '-Q', `SET NOCOUNT ON; ${sql}`]).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+
+/** Một kết nối khác giữ khoá `lockSql` trong `seconds` giây rồi nhả (rollback). Trả về khi khoá ĐÃ được giữ; `done` xong khi kết nối đóng. */
+export async function holdLock(app, lockSql, seconds) {
+  const target = readTarget(app);
+  const mark = `e2e-giu-khoa-${process.pid}-${Date.now()}`;
+  const auth = target.user ? ['-U', target.user] : ['-E'];
+  let released = false;
+  // Nhãn đặt SAU câu khoá: thấy nhãn trong sys.dm_exec_requests nghĩa là khoá đã nằm trong tay kết nối này.
+  const sql = `SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN; ${lockSql} DECLARE @m varbinary(128) = CAST(N'${mark}' AS varbinary(128)); SET CONTEXT_INFO @m; WAITFOR DELAY '00:00:${String(seconds).padStart(2, '0')}'; ROLLBACK;`;
+  const child = spawn('sqlcmd', ['-S', target.server, '-d', E2E_DB, ...auth, '-C', '-b', '-I', '-Q', sql], { env: { ...process.env, SQLCMDPASSWORD: target.password }, windowsHide: true, stdio: 'ignore' });
+  const done = new Promise((resolve, reject) => child.once('exit', (code) => { released = true; if (code === 0) resolve(); else reject(new Error(`Kết nối giữ khoá dừng với mã ${code}`)); }));
+  done.catch(() => {});
+  for (let i = 0; i < 20; i++) {
+    if (released) await done;
+    if (readRows(app, `SELECT COUNT(*) FROM sys.dm_exec_requests WHERE CAST(context_info AS nvarchar(64)) LIKE N'${mark}%' AND command = 'WAITFOR'`)[0] === '1') return { done };
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  child.kill();
+  throw new Error('Không giữ được khoá để thử hai người cùng lúc.');
+}
+
 const portOpen = () => new Promise((resolve) => {
   const s = net.connect(API_PORT, '127.0.0.1');
   s.once('connect', () => { s.destroy(); resolve(true); });

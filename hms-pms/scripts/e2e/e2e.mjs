@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { openClient } from './client.mjs';
 import { isE2eHotels } from './rules.mjs';
-import { assertPortFree, createDb, dropDb, startApi, waitForSync } from './setup.mjs';
+import { assertPortFree, createDb, dropDb, holdLock, readRows, startApi, waitForSync } from './setup.mjs';
 import { runStory } from './story.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -45,7 +45,8 @@ try {
   client = await openClient({ app, base: opts.base, prefix: opts.prefix, out });
   const hotels = await client.call('GET', 'Hotel/SearchPaged?PageIndex=1&PageSize=50');
   if (hotels?.status !== true || !isE2eHotels(hotels.data?.items ?? hotels.data)) throw new Error(`API không nối vào CSDL thử, hoặc không đọc được danh sách khách sạn (${hotels?.message ?? ''}) — không ghi gì.`);
-  await runStory({ api: client.call, check, screen: client.screen, scenario });
+  const db = { hold: (sql, seconds) => holdLock(app, sql, seconds), rows: (sql) => readRows(app, sql) };
+  await runStory({ api: client.call, check, screen: client.screen, press: client.press, scenario, db });
 } catch (e) {
   check('chạy hết câu chuyện', false, String(e?.message ?? e));
 } finally {
