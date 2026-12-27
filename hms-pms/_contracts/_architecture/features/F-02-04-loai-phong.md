@@ -5,7 +5,7 @@ module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F04_loai-phong.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-59, A-60, A-65, D54]
 tables:
   - sql-table/RoomType.sql | doc-ghi
@@ -77,6 +77,7 @@ Quản lý các hạng phòng của một khách sạn (ví dụ Standard, Delux
 | R-02-04-21 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 | R-02-04-22 | Loại phòng có cờ **Không lưu trú** (mặc định Tắt), dùng cho phòng cho thuê không ở qua đêm như hội trường. Bật thì Check-in không bắt khách kèm giấy tờ (R-06-05-32) và không lập hồ sơ khai báo lưu trú (R-07-01-52). Phòng vẫn thuộc khu loại Khách sạn, vẫn hiện trên sơ đồ phòng, đặt phòng và ghi dịch vụ như phòng thường. | A-186 |
 | R-02-04-23 | CHẶN đổi cờ **Không lưu trú** (bật lẫn tắt) khi loại phòng còn phòng-đơn Booked hoặc Checkin: "Không đổi được ô Không lưu trú: loại phòng đang có [n] phòng-đơn đã đặt hoặc đang ở", không ghi gì; máy chủ kiểm, kể cả khi gọi thẳng API. Thêm mới loại phòng thì đặt cờ tuỳ ý. | A-188 (dev 2026-12-14); câu thông báo [AI đề xuất] |
+| R-02-04-24 | Loại phòng **Không lưu trú** đứng NGOÀI công suất của báo cáo (Báo cáo doanh thu, Báo cáo vận hành, Tổng quan, Đóng ngày, hàng công suất của Sơ đồ phòng; ô lọc «Loại phòng» của báo cáo công suất không liệt kê loại này): không tính vào phòng khả dụng, phòng-đêm bán, doanh thu phòng, công suất, ADR, RevPAR. Tiền phòng của loại này hiện ở dòng / cột riêng «Doanh thu không lưu trú»; tổng doanh thu không đổi. Báo cáo đọc cờ HIỆN HÀNH của loại phòng (đổi cờ thì kỳ cũ tính theo cờ mới); số chốt đóng ngày đã ghi không bị sửa (A-238). | A-238 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].

@@ -61,7 +61,10 @@ public partial class OperationsReportService
             var dto = new OperationsReportDashboardDTO { DataAt = dataAt, SystemDate = systemDate, Date = day, DataState = state, StateNote = note, Tomorrow = tomorrow, RevenueAllowed = revenueAllowed };
             FillDashboardMetrics(dto, nights.Where(x => x >= monthStart).ToList(), available, sold, roomRevenue, NotConfigured(day), revenueAllowed);
             if (SnapshotOf(day, systemDate, states, snapshots) is null)
-                dto.ExcludedRooms = Math.Max(0, await _rooms.CountAsync(x => x.Id > 0, token) - available[day]);
+            {
+                var nonLodgingTypes = await NonLodgingRooms.TypeIdsAsync(_roomTypes, token);
+                dto.ExcludedRooms = Math.Max(0, await _rooms.CountAsync(x => !nonLodgingTypes.Contains(x.RoomTypeId), token) - available[day]);
+            }
 
             // Ngày liền trước: cùng hàm tính (cùng luật «-» R-15-10-9, 10, 11) trên khoảng một đêm của nó.
             var previous = new OperationsReportDashboardDTO { Date = previousDay, DataState = OperationsReportMath.DataState(previousDay, systemDate, states, snapshotIds).State };
@@ -149,12 +152,12 @@ public partial class OperationsReportService
         var forwardEnd = tomorrow.AddDays(OperationsReportRules.DashboardForwardNights);
         if (liveNights.Count > 0 && liveNights[^1].AddDays(1) == tomorrow)
         {
-            var merged = await _availability.GetNightlyAsync(null, liveNights[0], forwardEnd, ct);
+            var merged = await LodgingNightsAsync(liveNights[0], forwardEnd, ct);
             return (merged, merged);
         }
 
-        List<ReservationNightAvailabilityDTO> past = liveNights.Count == 0 ? [] : await _availability.GetNightlyAsync(null, liveNights[0], liveNights[^1].AddDays(1), ct);
-        return (past, await _availability.GetNightlyAsync(null, tomorrow, forwardEnd, ct));
+        List<ReservationNightAvailabilityDTO> past = liveNights.Count == 0 ? [] : await LodgingNightsAsync(liveNights[0], liveNights[^1].AddDays(1), ct);
+        return (past, await LodgingNightsAsync(tomorrow, forwardEnd, ct));
     }
 
     /// <summary>

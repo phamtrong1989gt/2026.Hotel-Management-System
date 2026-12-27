@@ -47,4 +47,10 @@ public sealed class OperationsReportTxRow
 
     /// <summary>Người ghi.</summary>
     public int CreatedUser { get; init; }
+
+    /// <summary>Phòng-đơn phát sinh dịch vụ.</summary>
+    public int? UseReservationRoomId { get; init; }
+
+    /// <summary>Tiền phòng của loại phòng Không lưu trú (A-238) — đứng ngoài Doanh thu phòng; lớp đọc gắn sau khi đọc (<see cref="NonLodgingRooms"/>).</summary>
+    public bool IsNonLodging { get; set; }
 }

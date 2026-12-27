@@ -197,6 +197,9 @@ public partial class OperationsReportService
             new() { Block = "Khách đến và đi", Label = "Khách đến", Value = flash.ArrivalGuests.ToString(CultureInfo.InvariantCulture) },
             new() { Block = "Khách đến và đi", Label = "Khách đi", Value = flash.DepartureGuests.ToString(CultureInfo.InvariantCulture) },
         ]);
+        if (flash.NonLodgingRevenue != 0)   // chỉ khách sạn có loại Không lưu trú (A-238): dòng riêng ngay sau «Doanh thu phòng»
+            lines.Insert(lines.FindIndex(x => x.Label == "Doanh thu phòng") + 1,
+                new() { Block = "ADR và RevPAR", Label = "Doanh thu không lưu trú", Value = Money(flash.NonLodgingRevenue) });
         lines.AddRange(flash.TopServices.Select((s, i) => new OperationsReportFlashLineDTO { Block = "Top 5 dịch vụ", Label = $"{i + 1}. {s.Name}", Value = Money(s.Total) }));
         return lines;
     }

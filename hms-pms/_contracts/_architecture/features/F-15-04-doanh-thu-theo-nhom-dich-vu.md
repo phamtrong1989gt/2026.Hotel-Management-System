@@ -5,7 +5,7 @@ module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F04_doanh-thu-theo-nhom-dich-vu.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F04.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-60, A-67, A-74, Q-62, Q-69, BR-M15-004, BR-M15-006, BR-M15-007, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-013, BR-M15-014, BR-M15-035, BR-M15-036, BR-M15-037, BR-M15-038, BR-M15-039, BR-M15-040, BR-M15-041, BR-M15-042, BR-M15-131, BR-M15-150, DC-01, DC-04, DC-05, DC-09, DC-14, D70, D83, EP-06, INV-12, INV-25, VW-01, VW-04, VW-05, VW-07, XF-05, XF-08, XF-16, XF-20, XF-22, OQ-M15-021, OQ-M15-053, OQ-M15-056]
 tables:
   - sql-table/TimeSystem.sql | chi-doc

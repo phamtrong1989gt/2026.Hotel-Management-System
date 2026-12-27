@@ -47,6 +47,9 @@ public class RevenueReportNightAuditDTO
     /// <summary>(a) Doanh thu phòng (null ⇒ «-»).</summary>
     public decimal? RoomRevenue { get; set; }
 
+    /// <summary>Tiền phòng của loại phòng Không lưu trú (A-238) — không vào Doanh thu phòng, ADR, RevPAR; vẫn nằm trong tổng doanh thu.</summary>
+    public decimal NonLodgingRevenue { get; set; }
+
     /// <summary>(a) ADR.</summary>
     public decimal? Adr { get; set; }
 

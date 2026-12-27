@@ -165,7 +165,9 @@ public partial class RoomPlanService
                 .OrderBy(x => x.Order).ThenBy(x => x.Code, StringComparer.Ordinal).ToList();
             var typeIds = types.Select(x => x.Id).ToHashSet();
 
-            var nightly = (await _availability.GetNightlyAsync(null, from, to, ct)).Where(x => typeIds.Contains(x.RoomTypeId)).ToList();
+            // Loại Không lưu trú đứng ngoài công suất (A-238, R-02-04-24) — vẫn có trên lịch và ở khối Chưa gán phòng.
+            var lodging = types.Where(x => !x.IsNonLodging).Select(x => x.Id).ToHashSet();
+            var nightly = (await _availability.GetNightlyAsync(null, from, to, ct)).Where(x => lodging.Contains(x.RoomTypeId)).ToList();
             var occupancy = dates.Select(day =>
             {
                 var held = nightly.Where(x => x.Night.Date == day).Sum(x => x.HeldRooms);
@@ -338,7 +340,7 @@ public partial class RoomPlanService
         {
             var room = state.Room;
             var decider = state.Deciding.FirstOrDefault() is { } first ? reservations.GetValueOrDefault(first.ReservationId) : null;
-            var showDecider = state.Status is ERoomPlanStatus.DueOut or ERoomPlanStatus.Occupied or ERoomPlanStatus.Reserved;
+            var showDecider = state.Status is ERoomPlanStatus.Departing or ERoomPlanStatus.InHouse or ERoomPlanStatus.Booked;
             var roomBlocks = blocks.Where(b => b.RoomId == room.Id).ToList();
             var dto = new RoomPlanRoomDTO
             {

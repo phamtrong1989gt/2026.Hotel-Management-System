@@ -23,6 +23,10 @@
       "Header": "Doanh thu phòng"
     },
     {
+      "PropertyName": "NonLodgingRevenue",
+      "Header": "Doanh thu không lưu trú"
+    },
+    {
       "PropertyName": "SoldNights",
       "Header": "Phòng-đêm bán"
     },

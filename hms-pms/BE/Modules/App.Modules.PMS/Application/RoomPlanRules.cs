@@ -181,13 +181,13 @@ public static class RoomPlanRules
 
         ERoomPlanStatus status;
         List<ReservationRoom> deciding;
-        if (block is not null) { status = ERoomPlanStatus.OutOfOrder; deciding = checkins; }
-        else if (dueOut.Count > 0) { status = ERoomPlanStatus.DueOut; deciding = [dueOut[0], .. arriving.Take(1)]; }
-        else if (inHouse.Count > 0) { status = ERoomPlanStatus.Occupied; deciding = [inHouse[0]]; }
-        else if (holding.Count > 0) { status = ERoomPlanStatus.Reserved; deciding = [holding[0]]; }
+        if (block is not null) { status = ERoomPlanStatus.Blocked; deciding = checkins; }
+        else if (dueOut.Count > 0) { status = ERoomPlanStatus.Departing; deciding = [dueOut[0], .. arriving.Take(1)]; }
+        else if (inHouse.Count > 0) { status = ERoomPlanStatus.InHouse; deciding = [inHouse[0]]; }
+        else if (holding.Count > 0) { status = ERoomPlanStatus.Booked; deciding = [holding[0]]; }
         else { status = ERoomPlanStatus.Vacant; deciding = []; }
 
-        var outOfOrder = status == ERoomPlanStatus.OutOfOrder;
+        var outOfOrder = status == ERoomPlanStatus.Blocked;
         var arrivalToday = !outOfOrder && arriving.Count > 0;
         return new RoomPlanRoomState
         {
@@ -197,7 +197,7 @@ public static class RoomPlanRules
             Block = block,
             BlockOverdue = block is not null && RoomBlockRules.IsOverdue(block.PlannedEndDate, block.ActualEndDate, d),
             ArrivalToday = arrivalToday,
-            UrgentClean = arrivalToday && (status == ERoomPlanStatus.DueOut || room.HousekeepingStatus == EHousekeepingStatus.Dirty),
+            UrgentClean = arrivalToday && (status == ERoomPlanStatus.Departing || room.HousekeepingStatus == EHousekeepingStatus.Dirty),
             NeedsReassign = booked.Any(x => NeedsReassign(x, ownBlocks, d)),
             StillOccupiedUntil = outOfOrder && checkins.Count > 0 ? checkins.Max(x => x.CheckOutTime) : null,
             Deciding = deciding,
@@ -223,10 +223,10 @@ public static class RoomPlanRules
     /// <returns>Một trong chín trạng thái hiển thị.</returns>
     public static ERoomPlanDisplayStatus DisplayOf(ERoomPlanStatus status, EHousekeepingStatus housekeeping) => status switch
     {
-        ERoomPlanStatus.OutOfOrder => ERoomPlanDisplayStatus.OutOfOrder,
-        ERoomPlanStatus.DueOut => ERoomPlanDisplayStatus.DueOut,
-        ERoomPlanStatus.Occupied => ERoomPlanDisplayStatus.Occupied,
-        ERoomPlanStatus.Reserved => ERoomPlanDisplayStatus.Reserved,
+        ERoomPlanStatus.Blocked => ERoomPlanDisplayStatus.OutOfOrder,
+        ERoomPlanStatus.Departing => ERoomPlanDisplayStatus.DueOut,
+        ERoomPlanStatus.InHouse => ERoomPlanDisplayStatus.Occupied,
+        ERoomPlanStatus.Booked => ERoomPlanDisplayStatus.Reserved,
         _ => housekeeping switch
         {
             EHousekeepingStatus.Dirty => ERoomPlanDisplayStatus.Dirty,
@@ -242,14 +242,14 @@ public static class RoomPlanRules
     /// <returns>Ô đếm.</returns>
     public static RoomPlanCountsDTO Count(IReadOnlyCollection<RoomPlanRoomState> states)
     {
-        var usable = states.Where(x => x.Status != ERoomPlanStatus.OutOfOrder).ToList();
+        var usable = states.Where(x => x.Status != ERoomPlanStatus.Blocked).ToList();
         var counts = new RoomPlanCountsDTO
         {
             OutOfOrder = states.Count - usable.Count,
             Total = usable.Count,
-            Occupied = usable.Count(x => x.Status == ERoomPlanStatus.Occupied),
-            Reserved = usable.Count(x => x.Status == ERoomPlanStatus.Reserved),
-            DueOut = usable.Count(x => x.Status == ERoomPlanStatus.DueOut),
+            Occupied = usable.Count(x => x.Status == ERoomPlanStatus.InHouse),
+            Reserved = usable.Count(x => x.Status == ERoomPlanStatus.Booked),
+            DueOut = usable.Count(x => x.Status == ERoomPlanStatus.Departing),
             Dirty = usable.Count(x => x.Room.HousekeepingStatus == EHousekeepingStatus.Dirty),
             Cleaning = usable.Count(x => x.Room.HousekeepingStatus == EHousekeepingStatus.Cleaning),
             Clean = usable.Count(x => x.Room.HousekeepingStatus == EHousekeepingStatus.Clean),
@@ -284,7 +284,7 @@ public static class RoomPlanRules
     {
         if (baseStatuses is { Count: > 0 } && !baseStatuses.Contains(state.Status))
             return false;
-        if (housekeeping.Count > 0 && (state.Status == ERoomPlanStatus.OutOfOrder || !housekeeping.Contains(state.Room.HousekeepingStatus)))
+        if (housekeeping.Count > 0 && (state.Status == ERoomPlanStatus.Blocked || !housekeeping.Contains(state.Room.HousekeepingStatus)))
             return false;
         return !urgentOnly || state.UrgentClean;
     }

@@ -23,7 +23,7 @@ public partial class OperationsReportService
     {
         Id = x.Id, DateSystem = x.DateSystem, ServiceId = x.ServiceId, BindingCode = x.BindingCode, IsDiscountTrans = x.IsDiscountTrans, Nature = x.Nature, Page = x.Page,
         ReferentType = x.ReferentType, PostMode = x.PostMode, TaxRate = x.TaxRate, TotalFirstTax = x.TotalFirstTax, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total,
-        CreatedUser = x.CreatedUser,
+        CreatedUser = x.CreatedUser, UseReservationRoomId = x.UseReservationRoomId,
     };
 
     private static readonly Expression<Func<ReservationRoom, OperationsReportStayRow>> StaySelect = x => new OperationsReportStayRow
@@ -67,6 +67,9 @@ public partial class OperationsReportService
 
         if (from <= systemDate && systemDate <= to)
             rows.AddRange(await ReadStableDayAsync(systemDate, ct));
+        var nonLodging = await NonLodgingRooms.StayIdsAsync(_roomTypes, _reservationRooms, rows.Where(OperationsReportMath.IsRoomCharge).Select(x => x.UseReservationRoomId), ct);
+        foreach (var row in rows.Where(OperationsReportMath.IsRoomCharge))
+            row.IsNonLodging = row.UseReservationRoomId is { } stay && nonLodging.Contains(stay);
         return rows;
     }
 
@@ -104,13 +107,14 @@ public partial class OperationsReportService
     /// <param name="to">Đêm cuối.</param>
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Phòng-đơn đã chiếu cột.</returns>
-    private Task<List<OperationsReportStayRow>> ReadSoldStaysAsync(DateTime from, DateTime to, CancellationToken ct)
+    private async Task<List<OperationsReportStayRow>> ReadSoldStaysAsync(DateTime from, DateTime to, CancellationToken ct)
     {
         var checkInBefore = to.Date.AddDays(1);
         var checkOutFrom = from.Date.AddDays(1);
-        return _reservationRooms.SearchAsync(
+        var excluded = await NonLodgingRooms.TypeIdsAsync(_roomTypes, ct);
+        return await _reservationRooms.SearchAsync(
             predicate: x => x.RentalType == ERentalType.Day && (x.Status == EReservationRoomStatus.Checkin || x.Status == EReservationRoomStatus.Checkout)
-                && x.CheckInTime < checkInBefore && x.CheckOutTime >= checkOutFrom,
+                && x.CheckInTime < checkInBefore && x.CheckOutTime >= checkOutFrom && !excluded.Contains(x.RoomTypeId),
             orderBy: q => q.OrderBy(x => x.Id), select: StaySelect, cancellationToken: ct);
     }
 
@@ -139,7 +143,9 @@ public partial class OperationsReportService
         if (closeIds.Count == 0)
             return [];
         var rows = await _nightAvailability.GetAllAsync(x => closeIds.Contains(x.NightAuditLogId), ct);
-        return rows.GroupBy(x => x.NightAuditLogId).ToDictionary(g => g.Key, g => g.GroupBy(x => x.RoomTypeId).ToDictionary(t => t.Key, t => t.Sum(x => x.AvailableRooms)));
+        var excluded = await NonLodgingRooms.TypeIdsAsync(_roomTypes, ct);
+        return rows.GroupBy(x => x.NightAuditLogId).ToDictionary(g => g.Key,
+            g => g.GroupBy(x => x.RoomTypeId).ToDictionary(t => t.Key, t => excluded.Contains(t.Key) ? 0 : t.Sum(x => x.AvailableRooms)));
     }
 
     /// <summary>
@@ -156,8 +162,20 @@ public partial class OperationsReportService
         IReadOnlyDictionary<int, Dictionary<int, int>> snapshots, CancellationToken ct)
     {
         var live = LiveNights(nights, systemDate, states, snapshots);
-        var rows = live.Count == 0 ? [] : await _availability.GetNightlyAsync(null, live.Min(), live.Max().AddDays(1), ct);
+        var rows = live.Count == 0 ? [] : await LodgingNightsAsync(live.Min(), live.Max().AddDays(1), ct);
         return AvailableFrom(nights, systemDate, states, snapshots, rows);
+    }
+
+    /// <summary>Hàm làm gì: VW-02 của [from, to) BỎ loại phòng Không lưu trú (A-238) — mọi số công suất của báo cáo vận hành đi qua đây. Tác dụng phụ: một lần gọi VW-02 + một lần đọc loại phòng.</summary>
+    /// <param name="from">Đêm đầu.</param>
+    /// <param name="to">Đêm sau đêm cuối.</param>
+    /// <param name="ct">Token huỷ.</param>
+    /// <returns>Dòng (loại phòng, đêm).</returns>
+    private async Task<List<ReservationNightAvailabilityDTO>> LodgingNightsAsync(DateTime from, DateTime to, CancellationToken ct)
+    {
+        var rows = await _availability.GetNightlyAsync(null, from, to, ct);
+        var excluded = await NonLodgingRooms.TypeIdsAsync(_roomTypes, ct);
+        return excluded.Count == 0 ? rows : rows.Where(x => !excluded.Contains(x.RoomTypeId)).ToList();
     }
 
     /// <summary>Hàm làm gì: các đêm KHÔNG có số chốt — Phòng khả dụng của chúng phải đọc từ VW-02. Tác dụng phụ: không.</summary>

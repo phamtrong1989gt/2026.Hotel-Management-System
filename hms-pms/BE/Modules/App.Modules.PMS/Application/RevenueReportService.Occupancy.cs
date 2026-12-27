@@ -69,7 +69,7 @@ public partial class RevenueReportService
         return new RevenueReportPageDTO<RevenueReportOccupancyRowDTO>
         {
             Header = await HeaderAsync(ERevenueReportKind.Occupancy, OccupancyFilter(query, IdsText(query.RoomTypeIds)), systemDate, dataAt, null, ct,
-                OccupancyFilter(query, ReportFilterText.Names(query.RoomTypeIds, types.ToDictionary(x => x.Id, x => x.Name)))),
+                OccupancyFilter(query, ReportFilterText.Names(query.RoomTypeIds, (await _roomTypes.GetAllAsync(ct)).ToDictionary(x => x.Id, x => x.Name)))),
             Rows = Slice(rows, pageIndex, pageSize), Total = total, TotalRows = rows.Count, PageIndex = pageIndex, PageSize = pageSize,
             HasSystemDay = to >= systemDate, HasReopenedDay = total.Reopened,
         };

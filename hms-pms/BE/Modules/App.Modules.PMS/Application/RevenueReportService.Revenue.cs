@@ -81,7 +81,7 @@ public partial class RevenueReportService
         var roomRevenue = roomDay + earlyIn + lateOut;
         return new RevenueReportAdrRowDTO
         {
-            Label = label, Period = period, RoomDay = roomDay, EarlyIn = earlyIn, LateOut = lateOut, RoomRevenue = notConfigured ? null : roomRevenue, SoldNights = soldNights,
+            Label = label, Period = period, RoomDay = roomDay, EarlyIn = earlyIn, LateOut = lateOut, RoomRevenue = notConfigured ? null : roomRevenue, NonLodgingRevenue = RevenueReportMath.NonLodgingRevenue(txs), SoldNights = soldNights,
             Adr = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, soldNights), HourRevenue = RevenueReportMath.SumByBinding(txs, RevenueReportRules.RoomHour),
             Discount = RevenueReportMath.SumDiscount(txs), Provisional = provisional, Reopened = reopened,
         };
@@ -135,7 +135,7 @@ public partial class RevenueReportService
         var roomRevenue = txs.Where(RevenueReportMath.IsRoomRevenue).Sum(x => x.Total);
         return new RevenueReportRevparRowDTO
         {
-            Label = label, Period = period, RoomRevenue = notConfigured ? null : roomRevenue, AvailableNights = availableNights, SoldNights = soldNights,
+            Label = label, Period = period, RoomRevenue = notConfigured ? null : roomRevenue, NonLodgingRevenue = RevenueReportMath.NonLodgingRevenue(txs), AvailableNights = availableNights, SoldNights = soldNights,
             Revpar = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, availableNights), OccupancyPercent = RevenueReportMath.Percent(soldNights, availableNights),
             Adr = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, soldNights), Discount = RevenueReportMath.SumDiscount(txs), Provisional = provisional, Reopened = reopened,
         };

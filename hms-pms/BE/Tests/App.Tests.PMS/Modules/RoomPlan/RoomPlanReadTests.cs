@@ -122,15 +122,15 @@ public sealed class RoomPlanReadTests : IDisposable
         all.Status.Should().BeTrue(all.Message);
         all.Total.Should().Be(2);
         var room101 = all.Data.Single(x => x.Id == R.Room101);
-        room101.Status.Should().Be(ERoomPlanStatus.Reserved);
+        room101.Status.Should().Be(ERoomPlanStatus.Booked);
         room101.ArrivalToday.Should().BeTrue();
         room101.Bars.Should().ContainSingle().Which.BookingReference.Should().Be("BK-D");
         room101.Bars[0].PartnerName.Should().Be("Khách lẻ", "tên đối tác qua VW-09 kèm HotelId (R-05-01-42)");
         room101.DecidingPartnerName.Should().Be("Khách lẻ");
 
-        var onlyOccupied = await service.GetRooms(new RoomPlanRoomsQuery { FloorId = R.Floor, BaseStatuses = [ERoomPlanStatus.Occupied] });
+        var onlyOccupied = await service.GetRooms(new RoomPlanRoomsQuery { FloorId = R.Floor, BaseStatuses = [ERoomPlanStatus.InHouse] });
         onlyOccupied.Data.Should().BeEmpty("hộp chọn áp ở máy chủ (R-05-01-26)");
-        var reserved = await service.GetRooms(new RoomPlanRoomsQuery { FloorId = R.Floor, BaseStatuses = [ERoomPlanStatus.Reserved] });
+        var reserved = await service.GetRooms(new RoomPlanRoomsQuery { FloorId = R.Floor, BaseStatuses = [ERoomPlanStatus.Booked] });
         reserved.Data.Should().ContainSingle().Which.Id.Should().Be(R.Room101);
     }
 
@@ -195,7 +195,7 @@ public sealed class RoomPlanReadTests : IDisposable
 
         var detail = await service.GetRoomDetail(R.Room101);
         detail.Status.Should().BeTrue(detail.Message);
-        detail.Data.Status.Should().Be(ERoomPlanStatus.Occupied);
+        detail.Data.Status.Should().Be(ERoomPlanStatus.InHouse);
         var line = detail.Data.Reservations.Should().ContainSingle().Subject;
         line.BookingReference.Should().Be("BK-G");
         line.GuestNames.Should().BeEquivalentTo(["Trần Thị B"], "chỉ khách CHƯA rời (R-05-02-26)");

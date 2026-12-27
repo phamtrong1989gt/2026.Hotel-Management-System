@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
@@ -65,7 +66,7 @@ public sealed class ReservationAvailability : IReservationAvailability
         var rooms = (await _rooms.GetAllAsync(x => x.Status, ct)).Where(x => rentalZoneIds.Contains(x.ZoneId)).ToList();
         var systemDate = (await _timeSystem.GetAsync(ct))?.Date ?? from.Date;
         var roomIds = rooms.Select(x => x.Id).ToList();
-        var blocks = await _blocks.GetAllAsync(x => roomIds.Contains(x.RoomId), ct);
+        var blocks = await _blocks.GetAllAsync(BlocksReaching(roomIds, from, systemDate), ct);
         // ĐỔI 2026-12-04 theo dev (decisions #95.1): phòng-đơn THUÊ GIỜ (Booked / Checkin) KHÔNG chiếm Tồn — «coi như phòng đó TRỐNG»; chỉ thuê ngày vào HeldRooms.
         // Trùng PHÒNG THẬT của phòng-đơn thuê giờ vẫn chặn ở INV-15 (FindConflictAsync — không lọc kiểu thuê) và chỉ mục UX_ReservationRoom_RoomId_Checkin.
         // ĐỔI 2026-12-04 theo dev (decisions #102 mục 2): đêm NGÀY HỆ THỐNG nằm trong khoảng ⇒ nạp thêm phòng-đơn Checkin thuê ngày ở QUÁ HẠN (ngày trả dự kiến ≤ ngày hệ thống) — vẫn giữ đêm đó.
@@ -122,7 +123,7 @@ public sealed class ReservationAvailability : IReservationAvailability
         var rooms = (await _rooms.GetAllAsync(x => x.Status, ct)).Where(x => rentalZoneIds.Contains(x.ZoneId)).ToList();
         var systemDate = (await _timeSystem.GetAsync(ct))?.Date ?? from.Date;
         var roomIds = rooms.Select(x => x.Id).ToList();
-        var blocks = await _blocks.GetAllAsync(x => roomIds.Contains(x.RoomId), ct);
+        var blocks = await _blocks.GetAllAsync(BlocksReaching(roomIds, from - buffer, systemDate), ct);
         var outFloor = from - buffer;   // giờ trả + đệm > from
         var sysNext = systemDate.Date.AddDays(1);
         var overdueReach = sysNext > from;
@@ -159,7 +160,7 @@ public sealed class ReservationAvailability : IReservationAvailability
     public async Task<RoomBlock?> FindBlockAsync(int roomId, DateTime from, DateTime to, DateTime systemDate, CancellationToken ct = default)
     {
         var (fromDay, toDay) = ReservationStockMath.StayDays(from, to);
-        var blocks = await _blocks.GetAllAsync(x => x.RoomId == roomId, ct);
+        var blocks = await _blocks.GetAllAsync(BlocksReaching([roomId], from, systemDate), ct);
         return blocks.OrderBy(x => x.StartDate).FirstOrDefault(x => IsEffectiveOver(x, fromDay, toDay, systemDate));
     }
 
@@ -171,7 +172,7 @@ public sealed class ReservationAvailability : IReservationAvailability
             return [];
         var (fromDay, toDay) = ReservationStockMath.StayDays(from, to);
         var ids = roomIds.Distinct().ToList();
-        var blocks = await _blocks.GetAllAsync(x => ids.Contains(x.RoomId), ct);
+        var blocks = await _blocks.GetAllAsync(BlocksReaching(ids, from, systemDate), ct);
         return blocks.Where(x => IsEffectiveOver(x, fromDay, toDay, systemDate)).Select(x => x.RoomId).ToHashSet();
     }
 
@@ -189,6 +190,24 @@ public sealed class ReservationAvailability : IReservationAvailability
         var types = await _roomTypes.GetAllAsync(x => true, ct);   // KỂ CẢ loại đã Ngừng (đơn cũ vẫn giữ chỗ — A-146 mục 7)
         var (rooms, blocks, held, _) = await WindowDataAsync(now, DateTime.MaxValue, settings.Buffer, ct);
         return ReservationStockTimeline.SupplyCut(types, rooms, blocks, held, change, now, settings);
+    }
+
+    /// <summary>
+    /// Điều kiện SQL của MỌI câu đọc khoá phòng ở đây (A-238, K2-14): chỉ lấy khoá còn với tới ngày <paramref name="from"/> trở đi — khoá hết hiệu lực trước đó bỏ ngay ở CSDL (lịch sử khoá không phình câu đọc dưới khoá tồn).
+    /// Là TẬP CHA của <see cref="ReservationStockMath.BlockEffectiveOver"/> / <see cref="ReservationStockTimeline.BlockSpan"/> nên kết quả không đổi: khoá đóng giữ tới ngày đóng (dư giờ trả chuẩn của ngày đó);
+    /// khoá mở giữ tới ngày cuối dự kiến + 1, còn quá hạn dự kiến thì giữ vô hạn.
+    /// </summary>
+    /// <param name="roomIds">Phòng cần đọc.</param>
+    /// <param name="from">Đầu khoảng đang hỏi.</param>
+    /// <param name="systemDate">Ngày hệ thống.</param>
+    /// <returns>Điều kiện lọc.</returns>
+    public static Expression<Func<RoomBlock, bool>> BlocksReaching(IReadOnlyCollection<int> roomIds, DateTime from, DateTime systemDate)
+    {
+        var fromDay = from.Date;
+        var plannedFloor = fromDay > DateTime.MinValue ? fromDay.AddDays(-1) : fromDay;
+        var sysDay = systemDate.Date;
+        return x => roomIds.Contains(x.RoomId)
+            && (x.ActualEndDate != null ? x.ActualEndDate >= fromDay : x.PlannedEndDate == null || x.PlannedEndDate < sysDay || x.PlannedEndDate >= plannedFloor);
     }
 
     private static bool IsEffectiveOver(RoomBlock block, DateTime from, DateTime to, DateTime systemDate) => ReservationStockMath.BlockEffectiveOver(block, from, to, systemDate);

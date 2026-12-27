@@ -67,7 +67,7 @@ public sealed class RoomPlanQueryBindingTests
             "?floorId=7&roomTypeIds=1,2&baseStatuses=0,3&housekeepingStatuses=0&housekeepingStatuses=3&urgentOnly=true&pageIndex=2&pageSize=50");
         state.IsValid.Should().BeTrue();
         model!.RoomTypeIds.Should().Equal(1, 2);
-        model.BaseStatuses.Should().Equal(ERoomPlanStatus.Vacant, ERoomPlanStatus.OutOfOrder);
+        model.BaseStatuses.Should().Equal(ERoomPlanStatus.Vacant, ERoomPlanStatus.Blocked);
         model.HousekeepingStatuses.Should().Equal(EHousekeepingStatus.Dirty, EHousekeepingStatus.Inspected);
         (model.FloorId, model.UrgentOnly, model.PageIndex).Should().Be((7, true, 2));
 

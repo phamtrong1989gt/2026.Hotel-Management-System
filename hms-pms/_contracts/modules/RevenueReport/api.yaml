@@ -10,6 +10,7 @@ baseRoute: api/main/RevenueReport
 
 root:
   - action: GetContext
+    # A-238 (R-02-04-24): roomTypes không liệt kê loại Không lưu trú (ô lọc của báo cáo công suất).
     method: GET
     route: GetContext
     permission: Index
@@ -35,6 +36,7 @@ root:
     note: "Ô Ngày kinh doanh của M7 (R-15-08-6): các ngày có ít nhất một dòng NightAuditLog Close, mới nhất trước; mỗi ngày kèm cờ «đã mở lại chưa đóng lại». Chưa có dòng Close ⇒ danh sách rỗng (FE: «Khách sạn chưa đóng ngày nào», NO_CLOSED_DAY)."
 
   - action: GetOccupancy
+    # A-238 (R-02-04-24): phòng khả dụng / bán / đặt trước và dòng «Theo loại phòng» không gồm loại Không lưu trú.
     method: GET
     route: GetOccupancy
     permission: Index
@@ -52,6 +54,7 @@ root:
     note: "M2 (R-15-01-28…31): phòng-đơn nằm trong Phòng bán của ngày X — Mã đặt phòng, Phòng, Loại phòng, Ngày nhận, Ngày trả, Trạng thái, Người đặt (OrdererFullName — KHÔNG số giấy tờ); sắp CheckInTime, Id; số dòng = Phòng bán của dòng."
 
   - action: GetAdr
+    # A-238 (R-02-04-24): tiền phòng (ROOM_DAY / EAL_IN / EAL_OUT) của loại phòng Không lưu trú ra trường nonLodgingRevenue (decimal, mỗi dòng và hàng Tổng), không vào roomRevenue / ADR; tổng doanh thu không đổi. Xuất / In có cột «Doanh thu không lưu trú».
     method: GET
     route: GetAdr
     permission: Index
@@ -60,6 +63,7 @@ root:
     note: "F-15-02 (M3): Tiền phòng (ROOM_DAY) · Phụ phí đến sớm (EAL_IN) · Phụ phí về muộn (EAL_OUT) · Doanh thu phòng = tổng ba cột · Phòng-đêm bán · ADR = round½↑(Doanh thu phòng ÷ Phòng-đêm bán, 0) (mẫu 0 ⇒ null; âm giữ dấu — R-15-02-25, 26) · Doanh thu thuê giờ (ROOM_HOUR, không vào ADR — R-15-02-27) · Giảm giá toàn đơn (IsDiscountTrans — R-15-02-29). Chưa cấu hình ROOM_DAY ⇒ cờ RoomDayNotConfigured, Doanh thu phòng / ADR null (R-15-02-28). ReadMark + đọc lặp ngày D (R-15-02-21, 22)."
 
   - action: GetRevpar
+    # A-238 (R-02-04-24): tiền phòng (ROOM_DAY / EAL_IN / EAL_OUT) của loại phòng Không lưu trú ra trường nonLodgingRevenue (decimal, mỗi dòng và hàng Tổng), không vào roomRevenue / ADR; tổng doanh thu không đổi. Phòng-đêm khả dụng và bán không gồm loại này. Xuất / In có cột «Doanh thu không lưu trú».
     method: GET
     route: GetRevpar
     permission: Index
@@ -85,6 +89,7 @@ root:
     note: "M6 (R-15-04-29…33): giao dịch cấu thành dòng — Mã, Ngày, Giờ ghi, Mã đặt phòng, Phòng, Dịch vụ (tên đã chép), Số lượng, ba khoản, Tổng cộng, Trang, Loại giao dịch (nhãn theo Page + ReferentType — R-15-04-31), Người ghi; sắp Id tăng dần; cả hai dòng của cặp huỷ. Mã lạ ⇒ NOT_FOUND."
 
   - action: GetNightAudit
+    # A-238 (R-02-04-24): Phòng khả dụng / bán / công suất / ADR / RevPAR không gồm loại Không lưu trú; nonLodgingRevenue = tiền phòng của loại này (bản in chỉ hiện dòng khi khác 0). Số niêm phong không đổi.
     method: GET
     route: GetNightAudit
     permission: Index
@@ -102,6 +107,7 @@ root:
     note: "Bảng giao dịch của M7 (R-15-08-22…25): mọi giao dịch DateSystem = X (mọi Nature, kể cả trang 100 và đảo dấu), sắp Id, cùng ReadMark của lần Xem (≤ mốc); cột Folio, Ca, Loại dịch vụ, Ghi chú (chỉ màn)."
 
   - action: GetRevenueBySource
+    # A-238 (R-02-04-24): Số đêm phòng không gồm loại Không lưu trú; Doanh thu vẫn đủ.
     method: GET
     route: GetRevenueBySource
     permission: Index

@@ -83,6 +83,7 @@ root:
     note: "M5 (R-15-06-23): phòng-đơn khớp bộ lọc của MỘT đơn (dòng đơn khi bật Gom theo đơn), cột như chế độ thường. Đơn lạ ⇒ NOT_FOUND."
 
   - action: GetDailyFlash
+    # A-238 (R-02-04-24): công suất / ADR / RevPAR / roomPart không gồm loại Không lưu trú; nonLodgingRevenue = tiền phòng của loại này: totalRevenue = roomPart + hourPart + otherPart + nonLodgingRevenue. Tệp Xuất có dòng «Doanh thu không lưu trú» khi khác 0.
     method: GET
     route: GetDailyFlash
     permission: Index
@@ -108,6 +109,7 @@ root:
     note: "M8 (R-15-09-21…23): biến động kho của sản phẩm trong kỳ (và các kho đã chọn), sắp Date rồi Id; Ngày · Loại · Kho · Số lượng · Ghi chú (chỉ màn) · Giao dịch liên kết (VW-05 điểm d, lô ≤ 100) · Người ghi · Thời điểm ghi. Sản phẩm lạ ⇒ NOT_FOUND."
 
   - action: GetDashboard
+    # A-238 (R-02-04-24): công suất, ADR, RevPAR, 14 đêm tới, phòng trống đêm mai và excludedRooms không gồm loại Không lưu trú; doanh thu tổng vẫn đủ.
     method: GET
     route: GetDashboard
     permission: Index
@@ -124,6 +126,7 @@ root:
     note: "F-15-10 (M9, Gói B — R-15-10-33…43): dataAt · systemDate · date · movement {dueIn, dueOut: {expected, done, pending, noShow}} (đúng phép đếm Khách đến và đi của Ngày xem) · roomMix {total, occupied, dueOut, reserved, vacant, outOfOrder, dirty, cleaning} (số của Sơ đồ phòng, trạng thái hiện tại) · attention {unassignedArrivals (số đơn, ngày D), overdueStays (phòng-đơn Checkin trả < D), urgentCleanRooms, nightAuditLagDays, openShifts, pendingCloseRequests, overdueHolds, openComplaints, highComplaints, stockBelowMinimum, stockNegative (dòng báo cáo Tồn kho ngày D)}. QUYỀN TỪNG NGUỒN (R-15-10-41): RoomPlan/Index → roomMix, urgentCleanRooms · NightAudit/Index → nightAuditLagDays · Shift/Index → openShifts, pendingCloseRequests · Reservation/Index → overdueHolds · Complaint/Index → openComplaints, highComplaints; thiếu quyền ⇒ KHÔNG đọc nguồn đó và KHÔNG có thuộc tính trong phản hồi (FE: thiếu thuộc tính = không quyền). LỖI: một nguồn lỗi hoặc quá 60 giây ⇒ REPORT_FAILED, không số nào (R-15-10-42); DATE_AFTER_SYSTEM / DATE_INVALID / NO_SYSTEM_DATE như GetDashboard. Chỉ đọc, đọc tuần tự, không nhật ký."
 
   - action: GetInternalControl
+    # A-238 (R-02-04-24): mẫu số «Doanh thu phòng» không gồm tiền phòng của loại Không lưu trú.
     method: GET
     route: GetInternalControl
     permission: Index

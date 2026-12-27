@@ -92,7 +92,7 @@ public partial class RevenueReportService
             Date = day, Reopened = reopened, UserId = close.UserId, ClosedAt = close.CreatedDate, Note = close.Note,
             ReopenCount = logs.Count(x => x.Action == ENightAuditAction.Reopen),
             Available = available, Sold = sold, OccupancyPercent = RevenueReportMath.Percent(sold, available), Arrivals = arrivals, Departures = departures,
-            RoomRevenue = notConfigured ? null : roomRevenue, Adr = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, sold),
+            RoomRevenue = notConfigured ? null : roomRevenue, NonLodgingRevenue = RevenueReportMath.NonLodgingRevenue(txs), Adr = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, sold),
             Revpar = notConfigured ? null : RevenueReportMath.Ratio(roomRevenue, available), RoomDayNotConfigured = notConfigured,
             ServiceTypes = typeRows, ServiceTotal = typeTotal, MismatchCount = mismatchCount, Mismatches = mismatches,
             Payments = payments, PartnerCollection = partnerCollection, Shifts = shifts, DebtChange = txs.Sum(x => x.Total),

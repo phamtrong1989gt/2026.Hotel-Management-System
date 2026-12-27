@@ -137,8 +137,8 @@ public sealed class PmsReportPrintSlotsTests
     }
 
     [Theory]
-    [InlineData(false, 9)]
-    [InlineData(true, 10)]
+    [InlineData(false, 10)]
+    [InlineData(true, 11)]
     public void Bao_cao_ADR_that_chi_co_the_ngan_hon_mau_o_cot_cuoi_khong_lech_cot_nao(bool provisional, int columns)
     {
         // Bố cục riêng gắn tiêu đề với VỊ TRÍ cột (C1…Cn): bộ dựng bảng bỏ cột trống ở mọi dòng, nên cột giữa bị bỏ là số liệu trôi sang tiêu đề khác mà không báo lỗi.
@@ -158,7 +158,7 @@ public sealed class PmsReportPrintSlotsTests
     [Fact]
     public void Bao_cao_ADR_ky_khong_ban_phong_nao_mat_cot_ADR_o_giua_nhung_van_khop_mau_vi_cot_sau_giu_vi_tri_goc()
     {
-        // Kỳ không bán phòng nào: Adr = null ở MỌI dòng kể cả Tổng ⇒ bộ dựng bảng bỏ cột «ADR» (cột thứ 7 trên 10) khỏi bảng thật.
+        // Kỳ không bán phòng nào: Adr = null ở MỌI dòng kể cả Tổng ⇒ bộ dựng bảng bỏ cột «ADR» (cột thứ 8 trên 11) khỏi bảng thật.
         // Trước khi có vị trí gốc (Slot) các cột sau lùi một ô và «Doanh thu thuê giờ» hiện dưới tiêu đề «ADR»; nay cột giữ lại mang Slot nên xem được bằng bản riêng, cột «ADR» chỉ là ô trắng.
         var row = new RevenueReportAdrRowDTO { Label = "01/01/2026", RoomDay = 1m, HourRevenue = 5m, SoldNights = 0, Adr = null };
         var header = new RevenueReportHeaderDTO { HotelName = "Khách sạn Sen", ReportName = "Giá phòng bình quân (ADR)", FilterText = "Từ 01/01/2026 đến 01/01/2026", UserId = 1 };
@@ -170,7 +170,7 @@ public sealed class PmsReportPrintSlotsTests
         var columns = real.Tables.Single().Columns;
         columns.Select(x => x.Title).Should().NotContain("ADR", "cột «ADR» trống ở mọi dòng nên bị bỏ khỏi bảng thật");
         columns.Select(x => (x.Slot, x.Title)).Should().OnlyContain(x => x.Slot != null && sample[x.Slot.Value].Title == x.Title, "mỗi cột thật còn lại phải mang đúng vị trí gốc của nó trong mẫu");
-        columns.Single(x => x.Title == "Doanh thu thuê giờ").Slot.Should().Be(7, "cột thứ 8 của mẫu, dù «ADR» đứng trước nó đã bị bỏ");
+        columns.Single(x => x.Title == "Doanh thu thuê giờ").Slot.Should().Be(8, "cột thứ 9 của mẫu, dù «ADR» đứng trước nó đã bị bỏ");
         PmsReportLayoutFit.Mismatch(PmsReportPrintSlots.SampleAdr(), real).Should().BeNull();
     }
 

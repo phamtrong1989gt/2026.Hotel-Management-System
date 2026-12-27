@@ -129,7 +129,18 @@ public static class OperationsReportMath
     /// <param name="tx">Giao dịch.</param>
     /// <returns>true khi thuộc.</returns>
     public static bool IsRoomRevenue(OperationsReportTxRow tx)
+        => IsRoomCharge(tx) && !tx.IsNonLodging;
+
+    /// <summary>Hàm làm gì: giao dịch mang mã tiền phòng, chưa xét loại phòng. Tác dụng phụ: không.</summary>
+    /// <param name="tx">Giao dịch.</param>
+    /// <returns>true khi là tiền phòng.</returns>
+    public static bool IsRoomCharge(OperationsReportTxRow tx)
         => tx.Nature == OperationsReportRules.NatureRevenue && tx.BindingCode is not null && OperationsReportRules.RoomRevenueCodes.Contains(tx.BindingCode);
+
+    /// <summary>Hàm làm gì: tiền phòng của loại Không lưu trú — trường riêng, không vào ADR / RevPAR (A-238). Tác dụng phụ: không.</summary>
+    /// <param name="rows">Giao dịch.</param>
+    /// <returns>Tổng.</returns>
+    public static decimal NonLodgingRevenue(IEnumerable<OperationsReportTxRow> rows) => rows.Where(x => x.IsNonLodging).Sum(x => x.Total);
 
     /// <summary>Hàm làm gì: Σ Total của Doanh thu phòng. Tác dụng phụ: không.</summary>
     /// <param name="rows">Giao dịch.</param>

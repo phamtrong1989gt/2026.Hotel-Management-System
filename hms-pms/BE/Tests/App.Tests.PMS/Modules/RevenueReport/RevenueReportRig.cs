@@ -219,7 +219,7 @@ public sealed class RevenueReportRig : IDisposable
         => Base.SeedRaw("Reservation", ("HotelId", hotelId), ("BookingReference", reference), ("Status", status), ("PartnerId", partnerId), ("PartnerGroupId", groupId),
             ("OrdererFullName", "Người đặt " + reference), ("RentalType", 0), ("IsHold", 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
 
-    private int SeedStay(int hotelId, int reservationId, int typeId, int status, DateTime checkIn, DateTime checkOut, int rental = 0, DateTime? statusDate = null, int? roomId = null)
+    internal int SeedStay(int hotelId, int reservationId, int typeId, int status, DateTime checkIn, DateTime checkOut, int rental = 0, DateTime? statusDate = null, int? roomId = null)
         => Base.SeedRaw("ReservationRoom", ("ReservationId", reservationId), ("HotelId", hotelId), ("RoomTypeId", typeId), ("RoomId", roomId), ("Status", status), ("RentalType", rental),
             ("CheckInTime", Text(checkIn)), ("CheckOutTime", Text(checkOut)), ("Adults", 1), ("IsDefaultPrice", 1), ("Price", "0.0"),
             ("StatusDateSystem", statusDate is { } d ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null), ("CreatedDate", Stamp), ("CreatedUser", 0));
@@ -229,7 +229,7 @@ public sealed class RevenueReportRig : IDisposable
             ("CheckCount", seal ? 12 : (int?)null), ("WarningCount", seal ? 2 : (int?)null), ("CheckSummary", seal ? "NA-01:W:1:khac=1:;NA-05:H:1:u3=1:" : null), ("CheckDurationMs", seal ? 1250 : (int?)null),
             ("SealTransactionCount", seal ? 6 : (int?)null), ("SealRevenue", seal ? "857500.0" : null), ("SealPayment", seal ? "-1000000.0" : null), ("SealCash", seal ? "-1000000.0" : null));
 
-    private int SeedTx(int hotelId, int reservationId, int serviceId, decimal total, DateTime day, string? binding, int page = 1, int? referentType = null, int? referentId = null,
+    internal int SeedTx(int hotelId, int reservationId, int serviceId, decimal total, DateTime day, string? binding, int page = 1, int? referentType = null, int? referentId = null,
         bool discount = false, decimal? firstTax = null, decimal tax = 0m, int nature = 0, bool cash = false, int? shiftId = null)
         => Base.SeedRaw("Transaction", ("HotelId", hotelId), ("ReservationId", reservationId), ("RoomId", hotelId == 1 ? Room101 : (int?)null), ("ServiceId", serviceId), ("ServiceName", "DV " + serviceId),
             ("BindingCode", binding), ("IsDiscountTrans", discount ? 1 : 0), ("Nature", nature), ("PaymentKind", nature == 1 ? 0 : (int?)null), ("IsCash", cash ? 1 : 0), ("BillType", 0), ("Page", page),

@@ -52,7 +52,7 @@ public partial class RevenueReportService
     {
         Id = x.Id, DateSystem = x.DateSystem, ReservationId = x.ReservationId, FolioReservationRoomId = x.FolioReservationRoomId, RoomId = x.RoomId, ServiceId = x.ServiceId,
         BindingCode = x.BindingCode, IsDiscountTrans = x.IsDiscountTrans, Nature = x.Nature, PaymentKind = x.PaymentKind, IsCash = x.IsCash, HasRealCash = x.HasRealCash, Page = x.Page,
-        Quantity = x.Quantity, TaxRate = x.TaxRate, TotalFirstTax = x.TotalFirstTax, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total, ShiftId = x.ShiftId, CreatedUser = x.CreatedUser, ReferentType = x.ReferentType, PostMode = x.PostMode,
+        Quantity = x.Quantity, TaxRate = x.TaxRate, TotalFirstTax = x.TotalFirstTax, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total, UseReservationRoomId = x.UseReservationRoomId, ShiftId = x.ShiftId, CreatedUser = x.CreatedUser, ReferentType = x.ReferentType, PostMode = x.PostMode,
     };
 
     /// <summary>Chiếu cột phòng-đơn.</summary>
@@ -98,6 +98,9 @@ public partial class RevenueReportService
 
         if (from <= systemDate && systemDate <= to)
             rows.AddRange(await ReadStableDayAsync(systemDate, ct));
+        var nonLodging = await NonLodgingRooms.StayIdsAsync(_roomTypes, _reservationRooms, rows.Where(RevenueReportMath.IsRoomCharge).Select(x => x.UseReservationRoomId), ct);
+        foreach (var row in rows.Where(RevenueReportMath.IsRoomCharge))
+            row.IsNonLodging = row.UseReservationRoomId is { } stay && nonLodging.Contains(stay);
         return (rows, mark);
     }
 
@@ -140,9 +143,10 @@ public partial class RevenueReportService
     {
         var checkInBefore = to.Date.AddDays(1);
         var checkOutFrom = from.Date.AddDays(1);
+        var excluded = await NonLodgingRooms.TypeIdsAsync(_roomTypes, ct);
         Expression<Func<ReservationRoom, bool>> predicate = x => x.RentalType == ERentalType.Day
             && (x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin || x.Status == EReservationRoomStatus.Checkout)
-            && x.CheckInTime < checkInBefore && x.CheckOutTime >= checkOutFrom;
+            && x.CheckInTime < checkInBefore && x.CheckOutTime >= checkOutFrom && !excluded.Contains(x.RoomTypeId);
         if (await _reservationRooms.CountAsync(predicate, ct) > ScanLimitStays)
             throw TooHeavy();
         return await _reservationRooms.SearchAsync(predicate: predicate, orderBy: q => q.OrderBy(x => x.Id), select: StaySelect, cancellationToken: ct);
@@ -228,6 +232,6 @@ public partial class RevenueReportService
         var types = wanted.Count == 0 ? await _roomTypes.GetAllAsync(ct) : await _roomTypes.GetAllAsync(x => wanted.Contains(x.Id), ct);
         if (types.Count != wanted.Count && wanted.Count > 0)
             throw new RevenueReportException(RevenueReportRules.CodeNotFound, RevenueReportRules.MsgNotFound, "RoomTypeIds");
-        return types.OrderBy(x => x.Order).ThenBy(x => x.Code, StringComparer.Ordinal).ToList();
+        return types.Where(x => !x.IsNonLodging).OrderBy(x => x.Order).ThenBy(x => x.Code, StringComparer.Ordinal).ToList();
     }
 }

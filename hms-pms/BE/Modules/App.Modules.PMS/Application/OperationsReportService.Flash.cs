@@ -56,8 +56,9 @@ public partial class OperationsReportService
         dto.TotalRevenue = revenue.Sum(x => x.Total);
         dto.RoomPart = revenue.Where(OperationsReportMath.IsRoomRevenue).Sum(x => x.Total);
         dto.HourPart = revenue.Where(x => x.BindingCode == OperationsReportRules.RoomHour).Sum(x => x.Total);
-        dto.OtherPart = revenue.Where(x => !OperationsReportMath.IsRoomRevenue(x) && x.BindingCode != OperationsReportRules.RoomHour).Sum(x => x.Total);
-        OperationsReportMath.EnsureEqual("FlashRevenueParts", dto.RoomPart + dto.HourPart + dto.OtherPart, dto.TotalRevenue);
+        dto.NonLodgingRevenue = OperationsReportMath.NonLodgingRevenue(revenue);
+        dto.OtherPart = revenue.Where(x => !OperationsReportMath.IsRoomCharge(x) && x.BindingCode != OperationsReportRules.RoomHour).Sum(x => x.Total);
+        OperationsReportMath.EnsureEqual("FlashRevenueParts", dto.RoomPart + dto.HourPart + dto.OtherPart + dto.NonLodgingRevenue, dto.TotalRevenue);
         dto.NetAmount = revenue.Sum(x => x.TotalFirstTax);
         dto.ServiceCharge = revenue.Sum(x => x.TotalService);
         dto.Tax = revenue.Sum(x => x.TotalTax);

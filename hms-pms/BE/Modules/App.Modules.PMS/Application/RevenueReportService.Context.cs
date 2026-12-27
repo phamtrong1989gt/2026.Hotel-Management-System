@@ -27,7 +27,7 @@ public partial class RevenueReportService
                 LatestClosedDay = latestClose.FirstOrDefault()?.Date.Date, RoomDayConfigured = await RoomDayBoundAsync(token),
                 PageSizes = RevenueReportRules.PageSizes.ToList(), DefaultPageSize = RevenueReportRules.DefaultPageSize, MaxDays = RevenueReportRules.MaxDays,
                 ExportLimit = RevenueReportRules.ExportLimit, PrintLimit = RevenueReportRules.PrintLimit,
-                RoomTypes = roomTypes.OrderBy(x => x.Order).ThenBy(x => x.Code, StringComparer.Ordinal).Select(x => new RevenueReportOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }).ToList(),
+                RoomTypes = roomTypes.Where(x => !x.IsNonLodging).OrderBy(x => x.Order).ThenBy(x => x.Code, StringComparer.Ordinal).Select(x => new RevenueReportOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }).ToList(),
                 ServiceTypes = serviceTypes.OrderBy(x => x.Code, StringComparer.Ordinal).Select(x => new RevenueReportOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }).ToList(),
                 PartnerGroups = groups.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => new RevenueReportOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }).ToList(),
             });

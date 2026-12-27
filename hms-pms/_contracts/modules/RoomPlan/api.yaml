@@ -34,6 +34,7 @@ root:
     note: "Phòng của MỘT tầng (mỗi lần gọi một FloorId; ĐỔI 2026-12-06 — FE gọi SONG SONG mọi tầng của bộ lọc, tối đa 4 lần cùng lúc, không có hàng đợi tuần tự ở máy chủ; R-05-01-38, R-05-02-14) hoặc nhóm ngoài tập cho thuê (OutOfSet — R-05-01-37, R-05-02-32), sắp Room.Order rồi Code, 50 phòng một trang (DC-14), «Xem thêm» = trang kế của cùng tầng. Hộp chọn áp ở máy chủ: nhóm nền lấy hợp · nhóm buồng phòng lấy hợp (rỗng = không hạn chế) · Cần dọn gấp ⇒ giao (R-05-02-18, R-05-01-26); Mã đặt phòng thu hẹp (R-05-02-29). Mỗi phòng: trạng thái nền + hiển thị (R-05-01-4…13), huy hiệu buồng phòng, Đến hôm nay, Cần dọn gấp, khoá hiệu lực (loại, lý do, Quá hạn dự kiến), Còn khách trả [ngày] (R-05-01-34), Cần xếp lại, đối tác + người đặt của phòng-đơn quyết định (R-05-02-20), tên nhãn Ghi chú nâng cao (R-05-02-23). Có FromDate + Days ⇒ thêm thanh đơn Booked / Checkin / Checkout giao khoảng xem (MỘT lần đọc cho cả trang — R-05-01-19, 20) kèm tooltip tám mục (R-05-01-30; KHÔNG số giấy tờ — R-05-01-16) và các khoảng khoá (R-05-01-6, 32)."
 
   - action: GetCalendar
+    # A-238 (R-02-04-24): hàng công suất (occupancy) không gồm loại Không lưu trú; lịch phòng và khối Chưa gán phòng vẫn gồm.
     method: GET
     route: GetCalendar
     permission: Index

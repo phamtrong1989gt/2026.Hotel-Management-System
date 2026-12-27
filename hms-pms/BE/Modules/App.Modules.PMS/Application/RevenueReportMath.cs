@@ -145,14 +145,25 @@ public static class RevenueReportMath
     /// <param name="tx">Giao dịch.</param>
     /// <returns>true khi thuộc Doanh thu phòng.</returns>
     public static bool IsRoomRevenue(RevenueReportTxRow tx)
+        => IsRoomCharge(tx) && !tx.IsNonLodging;
+
+    /// <summary>Hàm làm gì: giao dịch mang mã tiền phòng (ROOM_DAY / EAL_IN / EAL_OUT), chưa xét loại phòng. Tác dụng phụ: không.</summary>
+    /// <param name="tx">Giao dịch.</param>
+    /// <returns>true khi là tiền phòng.</returns>
+    public static bool IsRoomCharge(RevenueReportTxRow tx)
         => tx.Nature == RevenueReportRules.NatureRevenue && !tx.IsDiscountTrans && tx.BindingCode is not null && RevenueReportRules.RoomRevenueCodes.Contains(tx.BindingCode);
+
+    /// <summary>Hàm làm gì: tiền phòng của loại Không lưu trú — trường riêng, không vào ADR / RevPAR (A-238). Tác dụng phụ: không.</summary>
+    /// <param name="rows">Giao dịch.</param>
+    /// <returns>Tổng.</returns>
+    public static decimal NonLodgingRevenue(IEnumerable<RevenueReportTxRow> rows) => rows.Where(x => x.IsNonLodging).Sum(x => x.Total);
 
     /// <summary>Hàm làm gì: tổng <c>Total</c> của giao dịch Revenue (không Giảm giá) mang mã gán <paramref name="code"/>. Tác dụng phụ: không.</summary>
     /// <param name="rows">Giao dịch.</param>
     /// <param name="code">Mã gán.</param>
     /// <returns>Tổng.</returns>
     public static decimal SumByBinding(IEnumerable<RevenueReportTxRow> rows, string code)
-        => rows.Where(x => x.Nature == RevenueReportRules.NatureRevenue && !x.IsDiscountTrans && x.BindingCode == code).Sum(x => x.Total);
+        => rows.Where(x => x.Nature == RevenueReportRules.NatureRevenue && !x.IsDiscountTrans && x.BindingCode == code && !x.IsNonLodging).Sum(x => x.Total);
 
     /// <summary>Hàm làm gì: tổng Giảm giá toàn đơn (Revenue + IsDiscountTrans — R-15-02-29). Tác dụng phụ: không.</summary>
     /// <param name="rows">Giao dịch.</param>

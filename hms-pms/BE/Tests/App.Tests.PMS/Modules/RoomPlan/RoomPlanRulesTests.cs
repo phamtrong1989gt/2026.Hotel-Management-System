@@ -43,7 +43,7 @@ public sealed class RoomPlanRulesTests
     {
         var stay = Stay(EReservationRoomStatus.Checkin, D.AddDays(-1).AddHours(14), D.AddDays(2).AddHours(12));
         var state = Eval(Room(EHousekeepingStatus.Dirty), [Block(D, D.AddDays(3))], stay);
-        state.Status.Should().Be(ERoomPlanStatus.OutOfOrder, "khoá hiệu lực lấn lên trên (R-05-01-4, 5)");
+        state.Status.Should().Be(ERoomPlanStatus.Blocked, "khoá hiệu lực lấn lên trên (R-05-01-4, 5)");
         state.DisplayStatus.Should().Be(ERoomPlanDisplayStatus.OutOfOrder);
         state.StillOccupiedUntil.Should().Be(stay.CheckOutTime, "R-05-01-34");
         state.UrgentClean.Should().BeFalse();
@@ -65,7 +65,7 @@ public sealed class RoomPlanRulesTests
         var booked = Stay(EReservationRoomStatus.Booked, D.AddHours(14), D.AddDays(2).AddHours(12));
         var empty = Block(D, D.AddDays(3), actual: D);   // EffectiveTo = ngày đóng = EffectiveFrom ⇒ rỗng
         var state = Eval(Room(), [empty], booked);
-        state.Status.Should().Be(ERoomPlanStatus.Reserved, "khoá rỗng không tô, không chặn (R-05-01-6)");
+        state.Status.Should().Be(ERoomPlanStatus.Booked, "khoá rỗng không tô, không chặn (R-05-01-6)");
         state.NeedsReassign.Should().BeFalse();
     }
 
@@ -81,7 +81,7 @@ public sealed class RoomPlanRulesTests
     public void KhoaQuaHan_VanHong_CoNhanQuaHan()
     {
         var state = Eval(Room(), [Block(D.AddDays(-5), D.AddDays(-2))]);
-        state.Status.Should().Be(ERoomPlanStatus.OutOfOrder, "IsOverdue vẫn là Hỏng (R-05-01-6)");
+        state.Status.Should().Be(ERoomPlanStatus.Blocked, "IsOverdue vẫn là Hỏng (R-05-01-6)");
         state.BlockOverdue.Should().BeTrue("R-05-01-32");
     }
 
@@ -91,7 +91,7 @@ public sealed class RoomPlanRulesTests
         var due = Stay(EReservationRoomStatus.Checkin, D.AddDays(-2).AddHours(14), D.AddHours(12));
         var arriving = Stay(EReservationRoomStatus.Booked, D.AddHours(14), D.AddDays(1).AddHours(12));
         var state = Eval(Room(EHousekeepingStatus.Clean), null, due, arriving);
-        state.Status.Should().Be(ERoomPlanStatus.DueOut, "R-05-01-7");
+        state.Status.Should().Be(ERoomPlanStatus.Departing, "R-05-01-7");
         state.Deciding.Should().HaveCount(2, "R-05-02-25 (c): cả hai phòng-đơn khi vừa Sắp trả vừa có Booked đến cùng ngày");
         state.ArrivalToday.Should().BeTrue("R-05-02-21");
         state.UrgentClean.Should().BeTrue("R-05-02-19: Booked nhận D ∧ Sắp trả");
@@ -101,7 +101,7 @@ public sealed class RoomPlanRulesTests
     public void DangO_NgayTraSauD()
     {
         var state = Eval(Room(), null, Stay(EReservationRoomStatus.Checkin, D.AddDays(-1).AddHours(14), D.AddDays(1).AddHours(12)));
-        state.Status.Should().Be(ERoomPlanStatus.Occupied, "R-05-01-8");
+        state.Status.Should().Be(ERoomPlanStatus.InHouse, "R-05-01-8");
         state.DisplayStatus.Should().Be(ERoomPlanDisplayStatus.Occupied);
     }
 
@@ -109,14 +109,14 @@ public sealed class RoomPlanRulesTests
     public void ThueGioTrongNgay_Checkin_LaSapTra_KhongPhaiDangO()
     {
         var state = Eval(Room(), null, Stay(EReservationRoomStatus.Checkin, D.AddHours(9), D.AddHours(11), ERentalType.Hour));
-        state.Status.Should().Be(ERoomPlanStatus.DueOut, "R-05-01-7: thuê giờ cùng ngày chỉ làm Sắp trả ở ngày nhận");
+        state.Status.Should().Be(ERoomPlanStatus.Departing, "R-05-01-7: thuê giờ cùng ngày chỉ làm Sắp trả ở ngày nhận");
     }
 
     [Fact]
     public void ThueGioBooked_NhanD_KhongGiaoDem_VanDaDat()
     {
         var state = Eval(Room(), null, Stay(EReservationRoomStatus.Booked, D.AddHours(9), D.AddHours(11), ERentalType.Hour));
-        state.Status.Should().Be(ERoomPlanStatus.Reserved, "R-05-01-9: Booked thuê giờ có ngày nhận = D");
+        state.Status.Should().Be(ERoomPlanStatus.Booked, "R-05-01-9: Booked thuê giờ có ngày nhận = D");
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class RoomPlanRulesTests
         Eval(Room(), null, Stay(EReservationRoomStatus.Booked, D.AddDays(1).AddHours(14), D.AddDays(3).AddHours(12))).Status
             .Should().Be(ERoomPlanStatus.Vacant, "R-05-01-9: chỉ Booked nhận sau D ⇒ không Đã đặt");
         Eval(Room(), null, Stay(EReservationRoomStatus.Booked, D.AddDays(-1).AddHours(14), D.AddDays(1).AddHours(12))).Status
-            .Should().Be(ERoomPlanStatus.Reserved, "Booked giữ đêm D (đến muộn) ⇒ Đã đặt");
+            .Should().Be(ERoomPlanStatus.Booked, "Booked giữ đêm D (đến muộn) ⇒ Đã đặt");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class RoomPlanRulesTests
         RoomPlanRules.Matches(dirtyVacant, null, [], false).Should().BeTrue("null = cả năm ô nền");
         RoomPlanRules.Matches(dirtyVacant, [], [], false).Should().BeTrue("RỖNG = cả năm ô nền (binder dấu phẩy trả [] khi vắng khoá — A-131(1); FE không gọi khi tắt cả năm)");
         RoomPlanRules.Matches(dirtyBroken, [], [], false).Should().BeTrue("rỗng gồm cả Hỏng");
-        RoomPlanRules.Matches(dirtyVacant, [ERoomPlanStatus.Occupied], [], false).Should().BeFalse();
+        RoomPlanRules.Matches(dirtyVacant, [ERoomPlanStatus.InHouse], [], false).Should().BeFalse();
         RoomPlanRules.Matches(dirtyVacant, null, [EHousekeepingStatus.Dirty], false).Should().BeTrue();
         RoomPlanRules.Matches(dirtyBroken, null, [EHousekeepingStatus.Dirty], false).Should().BeFalse("ô buồng phòng chỉ gồm phòng không Hỏng");
         RoomPlanRules.Matches(dirtyVacant, null, [], true).Should().BeFalse("Cần dọn gấp cần Booked nhận D");
