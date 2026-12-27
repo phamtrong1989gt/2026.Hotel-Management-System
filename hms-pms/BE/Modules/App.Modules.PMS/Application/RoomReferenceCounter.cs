@@ -5,6 +5,10 @@ namespace App.Modules.PMS.Application;
 /// <summary>Cài đặt <see cref="IRoomReferenceCounter"/>: gọi <c>CountByRoomAsync</c> của tám repository (mỗi bảng một câu GROUP BY — R-02-05-14, DC-12). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG đếm.</summary>
 public sealed class RoomReferenceCounter : IRoomReferenceCounter
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("ReservationRoom", "RoomId"), new("ReservationRoomPrice", "RoomId"), new("RoomMoveHistory", "FromRoomId"), new("RoomMoveHistory", "ToRoomId"), new("StayDeclaration", "RoomId"), new("RoomBlock", "RoomId"), new("Transaction", "RoomId"), new("Complaint", "RoomId"), new("BatchOperationItem", "TargetId")];
+
     private readonly IReservationRoomRepository _reservationRooms;
     private readonly IReservationRoomPriceRepository _prices;
     private readonly IRoomMoveHistoryRepository _moves;

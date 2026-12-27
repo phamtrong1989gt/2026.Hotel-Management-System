@@ -16,4 +16,10 @@ public interface IStockReceiptRepository : IEntityBaseRepository<StockReceipt>, 
     /// <param name="ct">Token huỷ.</param>
     /// <returns>Danh sách Id người dùng, không trùng.</returns>
     Task<List<int>> DistinctUserIdsAsync(CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: số phiếu nhập (mọi trạng thái) theo kho — bộ đếm «kho đang được dùng» (A-238, K1-9). Trả về: WarehouseId → số phiếu. Tác dụng phụ: không.</summary>
+    /// <param name="warehouseIds">Các Id kho.</param>
+    /// <param name="ct">Token huỷ.</param>
+    /// <returns>Số phiếu theo kho.</returns>
+    Task<Dictionary<int, int>> CountByWarehouseAsync(IReadOnlyCollection<int> warehouseIds, CancellationToken ct = default);
 }

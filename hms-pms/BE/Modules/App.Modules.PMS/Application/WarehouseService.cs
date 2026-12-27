@@ -22,11 +22,15 @@ namespace App.Modules.PMS.Application;
 /// <para>Phần ghi (tệp này): Create / Edit / Delete — cắt khoảng trắng Mã, Tên đã làm ở setter của lệnh; kiểm định dạng; MÃ DÀNH RIÊNG <c>KHO_CHINH</c> với kho thường (R-02-16-5); kiểm trùng Mã / Tên TRONG khách sạn không phân biệt hoa thường, kể cả Ngừng sử dụng (R-02-16-3/4);
 /// Kho chính khoá Mã / không ngừng / không xoá (R-02-16-8); chặn Ngừng sử dụng khi là kho xuất của dịch vụ đang Sử dụng (USED_BY_ACTIVE_SERVICE — R-02-16-11); đếm lại tham chiếu năm bảng TRONG cùng giao dịch xoá (IN_USE — R-02-16-14); nhật ký một dòng mỗi trường (A-67).
 /// Phần đọc: <c>WarehouseService.Read.cs</c>; thao tác hàng loạt: <c>WarehouseService.Batch.cs</c>; hàm dùng chung: <c>WarehouseService.Helpers.cs</c>. KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22).</para>
-/// Phụ thuộc: <see cref="IWarehouseRepository"/>, <see cref="IServiceRepository"/> + <see cref="ITransactionItemRepository"/> + <see cref="IStockMovementRepository"/> + <see cref="IStockCountRepository"/> + <see cref="IStockTransferRepository"/> (CHỈ ĐỌC để đếm; bốn bảng sau cũng có phạm vi),
+/// Phụ thuộc: <see cref="IWarehouseRepository"/>, <see cref="IServiceRepository"/> + <see cref="ITransactionItemRepository"/> + <see cref="IStockMovementRepository"/> + <see cref="IStockCountRepository"/> + <see cref="IStockTransferRepository"/> + <see cref="IStockReceiptRepository"/> (CHỈ ĐỌC để đếm; năm bảng sau cũng có phạm vi),
 /// <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
 /// </summary>
 public partial class WarehouseService : IWarehouseService
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Service", "WarehouseId"), new("TransactionItem", "WarehouseId"), new("StockMovement", "WarehouseId"), new("StockCount", "WarehouseId"), new("StockReceipt", "WarehouseId"), new("StockTransfer", "FromWarehouseId"), new("StockTransfer", "ToWarehouseId")];
+
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-02-16-19; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
 
@@ -67,6 +71,7 @@ public partial class WarehouseService : IWarehouseService
     private readonly IStockMovementRepository _stockMovementRepository;
     private readonly IStockCountRepository _stockCountRepository;
     private readonly IStockTransferRepository _stockTransferRepository;
+    private readonly IStockReceiptRepository _stockReceiptRepository;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -101,6 +106,7 @@ public partial class WarehouseService : IWarehouseService
         IStockMovementRepository stockMovementRepository,
         IStockCountRepository stockCountRepository,
         IStockTransferRepository stockTransferRepository,
+        IStockReceiptRepository stockReceiptRepository,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -116,6 +122,7 @@ public partial class WarehouseService : IWarehouseService
         _stockMovementRepository = stockMovementRepository;
         _stockCountRepository = stockCountRepository;
         _stockTransferRepository = stockTransferRepository;
+        _stockReceiptRepository = stockReceiptRepository;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;

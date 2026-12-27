@@ -96,6 +96,7 @@ public sealed class WarehouseServiceRig : IDisposable
             serviceLog, new WarehouseRepository(db, _cache, hotel), new ServiceRepository(db, _cache, hotel),
             new TransactionItemRepository(db, _cache, hotel), new StockMovementRepository(db, _cache, hotel),
             new StockCountRepository(db, _cache, hotel), new StockTransferRepository(db, _cache, hotel),
+            new StockReceiptRepository(db, _cache, hotel),
             logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         return new WarehouseRequest(db, hotel, service, serviceLog) { Transactions = transaction };
     }

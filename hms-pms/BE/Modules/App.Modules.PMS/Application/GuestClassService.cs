@@ -24,6 +24,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class GuestClassService : IGuestClassService
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Customer", "GuestClassId")];
+
     /// <summary>Cỡ trang mặc định khi client không gửi (R-01-02-18, BR-M01-040) — khung mặc định 20 nên đặt ở đây.</summary>
     private const int DefaultPageSize = 50;
 

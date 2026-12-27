@@ -79,7 +79,7 @@ public sealed class PmsModuleFullWiringTests
 
     private static object Fake(Type type) => ((Mock)Activator.CreateInstance(typeof(Mock<>).MakeGenericType(type))!).Object;
 
-    private static ServiceCollection Compose(SqliteConnection connection)
+    internal static ServiceCollection Compose(SqliteConnection connection)
     {
         var services = new ServiceCollection();
         services.AddPmsModule();

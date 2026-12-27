@@ -3,6 +3,7 @@ using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Persistence;
 
@@ -30,5 +31,16 @@ public class StockReceiptRepository : HotelScopedRepository<StockReceipt, IStock
         var creators = await (await ScopedQueryAsync(ct)).AsNoTracking().Select(x => x.CreatedUser).Distinct().ToListAsync(ct);
         var cancellers = await (await ScopedQueryAsync(ct)).AsNoTracking().Where(x => x.CancelledUser != null).Select(x => x.CancelledUser!.Value).Distinct().ToListAsync(ct);
         return creators.Concat(cancellers).Distinct().Order().ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountByWarehouseAsync(IReadOnlyCollection<int> warehouseIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(warehouseIds);
+        var ids = warehouseIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking().Where(x => ids.Contains(x.WarehouseId)).CountByKeyAsync(x => x.WarehouseId, ct);
     }
 }

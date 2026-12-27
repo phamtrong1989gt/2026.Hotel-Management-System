@@ -22,6 +22,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class ProductService : IProductService, IExportRowsEnricher<ProductDTO>
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("TransactionItem", "ProductId"), new("StockMovement", "ProductId"), new("StockCountLine", "ProductId"), new("StockTransfer", "ProductId")];
+
     private const int DefaultPageSize = 50;
 
     private const int MaxPageSize = 100;

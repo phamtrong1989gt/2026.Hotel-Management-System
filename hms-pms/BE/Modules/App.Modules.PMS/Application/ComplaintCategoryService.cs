@@ -25,6 +25,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class ComplaintCategoryService : IComplaintCategoryService
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Complaint", "ComplaintCategoryId")];
+
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-01-06-15, BR-M01-040; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
 

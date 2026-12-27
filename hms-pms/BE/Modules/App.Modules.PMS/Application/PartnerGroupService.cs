@@ -26,6 +26,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class PartnerGroupService : IPartnerGroupService
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Partner", "PartnerGroupId"), new("Reservation", "PartnerGroupId"), new("TicketPriceForDay", "PartnerGroupId"), new("TicketPriceForHour", "PartnerGroupId"), new("TicketPriceEALCheckIn", "PartnerGroupId")];
+
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-03-01-20; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
 

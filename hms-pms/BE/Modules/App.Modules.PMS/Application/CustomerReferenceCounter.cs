@@ -10,6 +10,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public class CustomerReferenceCounter
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("ReservationRoomCustomer", "CustomerId"), new("Reservation", "OrdererCustomerId"), new("StayDeclaration", "CustomerId"), new("NotificationLog", "CustomerId"), new("Customer", "MergedIntoId"), new("EInvoice", "BuyerSourceId")];
+
     private readonly IReservationRoomCustomerRepository _roomCustomers;
     private readonly IReservationRepository _reservations;
     private readonly IStayDeclarationRepository _stayDeclarations;

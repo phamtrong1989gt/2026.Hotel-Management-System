@@ -27,6 +27,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class ServiceService : IServiceService, IExportRowsEnricher<ServiceDTO>
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Transaction", "ServiceId"), new("PartnerReceipt", "ServiceId"), new("HotelServiceBinding", "ServiceId")];
+
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-02-10-40).</summary>
     private const int DefaultPageSize = 50;
 

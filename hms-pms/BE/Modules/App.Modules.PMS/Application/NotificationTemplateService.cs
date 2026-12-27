@@ -24,6 +24,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class NotificationTemplateService : INotificationTemplateService
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("NotificationRule", "TemplateId"), new("NotificationLog", "TemplateId")];
+
     /// <summary>Cỡ trang mặc định (R-14-01-32, DC-14).</summary>
     private const int DefaultPageSize = 50;
 

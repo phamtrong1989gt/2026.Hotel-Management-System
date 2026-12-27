@@ -114,7 +114,7 @@ public partial class WarehouseService
 
     /// <summary>
     /// Hàm làm gì: đếm bản ghi đang tham chiếu các kho của một lô theo từng bảng — dùng chung cho <see cref="CountReferences"/>, <see cref="CountReferencesBatch"/> (cho giao diện), <see cref="Delete"/> và các <c>Validate</c> hàng loạt (đếm lại ở máy chủ).
-    /// NĂM bảng: <c>Service.WarehouseId</c>, <c>TransactionItem.WarehouseId</c>, <c>StockMovement.WarehouseId</c>, <c>StockCount.WarehouseId</c>, <c>StockTransfer.FromWarehouseId</c> + <c>ToWarehouseId</c> (R-02-16-11/12/14, DC-12);
+    /// SÁU bảng: <c>StockReceipt.WarehouseId</c> (phiếu nhập — A-238, K1-9) cùng <c>Service.WarehouseId</c>, <c>TransactionItem.WarehouseId</c>, <c>StockMovement.WarehouseId</c>, <c>StockCount.WarehouseId</c>, <c>StockTransfer.FromWarehouseId</c> + <c>ToWarehouseId</c> (R-02-16-11/12/14, DC-12);
     /// danh sách tham chiếu logic chưa chốt nơi giữ [NEEDS CONFIRMATION: QP-5, DC-12] nên thêm bảng mới là thêm MỘT repository ở đây + MỘT dòng ở <see cref="WarehouseReferenceCounts"/>.
     /// </summary>
     /// <param name="warehouseIds">Các Id kho cần đếm.</param>
@@ -128,7 +128,8 @@ public partial class WarehouseService
         var movements = await _stockMovementRepository.CountByWarehouseAsync(warehouseIds, ct);
         var counts = await _stockCountRepository.CountByWarehouseAsync(warehouseIds, ct);
         var transfers = await _stockTransferRepository.CountByWarehouseAsync(warehouseIds, ct);
-        return new WarehouseReferenceCounts(services, items, movements, counts, transfers);
+        var receipts = await _stockReceiptRepository.CountByWarehouseAsync(warehouseIds, ct);
+        return new WarehouseReferenceCounts(services, items, movements, counts, transfers, receipts);
     }
 
     /// <summary>

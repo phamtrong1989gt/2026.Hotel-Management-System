@@ -24,6 +24,10 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class PartnerService : IPartnerService, IExportRowsEnricher<PartnerDTO>
 {
+    /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
+    public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
+        [new("Reservation", "PartnerId"), new("PartnerReceipt", "PartnerId"), new("EInvoice", "BuyerSourceId")];
+
     /// <summary>Cỡ trang mặc định (<c>model.yaml root.listStandard.pageSize.default</c>; R-03-02-31).</summary>
     private const int DefaultPageSize = 50;
 
