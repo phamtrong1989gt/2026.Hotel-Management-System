@@ -5,7 +5,7 @@ module: RoomBoard
 module_no: 5
 actor: BUONG_PHONG — Buồng phòng
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.9 §3, doc/modules/MOD-05_so-do-phong/04_F03_cap-nhat-trang-thai-buong-phong.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F03.md, A-09, A-10, A-18, A-43, A-44, A-45, A-55, A-59, A-60, A-61, A-63, A-67, A-70, Q-36, Q-62, Q-64, OQ-M05-012, OQ-M05-023, OQ-M05-024, OQ-M05-041, BR-M05-001, BR-M05-014, BR-M05-016, BR-M05-043, BR-M05-044, BR-M05-045, BR-M05-046, BR-M05-047, BR-M05-048, BR-M05-049, BR-M05-050, BR-M05-051, BR-M05-053, BR-M05-054, BR-M05-055, BR-M05-056, BR-M05-086, BR-M05-087, BR-M05-088, BR-M05-089, BR-M05-090, BR-M05-091, BR-M05-092, BR-M05-093, BR-M05-105, BR-M05-107, BR-M05-108, DC-01, DC-02, DC-08, DC-10, DC-13, DC-14, CR-12, CR-13, EP-16, EV-04, EV-08, EV-10, EV-16, EV-26, EV-27, TX-02, TX-04, TX-12, TX-16, SM-04, SM-09, GAP-15, INV-05, INV-16]
 tables:
   - sql-table/Room.sql | doc-ghi

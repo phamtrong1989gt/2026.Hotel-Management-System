@@ -1,6 +1,6 @@
 # 16 — Lưu đồ quy trình nghiệp vụ và danh sách key — Property Management System
 
-> Dựng ngày 2026-11-20 bởi `/arch-init` từ khuôn. **ĐÃ ĐIỀN ĐỦ 13 LUỒNG (GĐ 2, quyết định A-16…A-54): 80 key quy trình; §3 ∪ §4 = 127 chức năng của 15 module giai đoạn 1 (A-13).** Từng luồng đã được dev duyệt qua tệp nháp [`_session/gd2-nhap-luong.md`](_session/gd2-nhap-luong.md) (nay không còn nội dung nháp). `node scripts/features/check-flow-keys.mjs --app PMS` (chạy ở thư mục DỰ ÁN, không phải ở repo phần mềm — xem [README](README.md)) nay **kiểm thật**: lưu đồ ↔ bảng key ↔ `features/` ↔ mã. **Tới GĐ 4 (viết tệp chức năng) nó báo "F-xx không có tệp trong features/" cho từng chức năng — lỗi chờ được, không phải hỏng; chỉ lỗi khác loại đó mới là lỗi thật.**
+> Dựng ngày 2026-11-20 bởi `/arch-init` từ khuôn. **ĐÃ ĐIỀN ĐỦ 13 LUỒNG (GĐ 2, quyết định A-16…A-54): 80 key quy trình đang dùng (đánh số tới K81; K18 đã bỏ 2026-12-11, Folio #68); §3 ∪ §4 = 127 chức năng của 15 module giai đoạn 1 (A-13).** Từng luồng đã được dev duyệt qua tệp nháp [`_session/gd2-nhap-luong.md`](_session/gd2-nhap-luong.md) (nay không còn nội dung nháp). `node scripts/features/check-flow-keys.mjs --app PMS` (chạy ở thư mục DỰ ÁN, không phải ở repo phần mềm — xem [README](README.md)) nay **kiểm thật**: lưu đồ ↔ bảng key ↔ `features/` ↔ mã. **Tới GĐ 4 (viết tệp chức năng) nó báo "F-xx không có tệp trong features/" cho từng chức năng — lỗi chờ được, không phải hỏng; chỉ lỗi khác loại đó mới là lỗi thật.**
 > Luật: [`_session/rules.md` mục E](_session/rules.md). Công cụ đọc cấu hình ở khối `"flow"` của [`sql-table/_config.json`](sql-table/_config.json) (tác nhân, mã trạng thái, enum nhật ký, thư mục mã) — đã điền cùng lúc với tệp này (tác nhân, mã trạng thái, `noRecordRow`; còn `logEnum` và `permissionSource` để GĐ 3 và GĐ 4).
 > Tên tệp mặc định `16_NEW_BusinessFlow.md`; đổi số / tên thì sửa `flow.file` trong `_config.json`.
 >
@@ -124,9 +124,8 @@ flowchart TB
     K14["<b>THU NGÂN</b><br/>K14 Tính tiền phòng<br/>— → Đã ghi"]:::tn
     K15["<b>THU NGÂN</b><br/>K15 Ghi thanh toán, đặt cọc,<br/>hoàn tiền hoặc công nợ<br/>— → Đã ghi"]:::tn
     Q1{"<b>THU NGÂN</b><br/>Giao dịch đã ghi:<br/>có sai sót không?"}:::tn
-    K16["<b>THU NGÂN</b><br/>K16 Huỷ giao dịch<br/>Đã ghi → Đã huỷ"]:::tn
+    K16["<b>THU NGÂN</b><br/>K16 Huỷ giao dịch<br/>Đã ghi → Đã huỷ<br/>(K18 Huỷ và ghi lại: đã bỏ 11/12/2026)"]:::tn
     K17["<b>THU NGÂN</b><br/>K17 Chuyển trang hoặc Folio<br/>Đã ghi → giữ"]:::tn
-    K18["<b>THU NGÂN</b><br/>K18 Huỷ và ghi lại giao dịch<br/>Đã ghi → Đã huỷ"]:::tn
     K19["<b>KẾ TOÁN</b><br/>K19 Điều chỉnh sau Check-out<br/>hoặc sau đóng ngày<br/>— → Đã ghi"]:::kt
     G1["<b>ĐIỀU KIỆN GHI</b><br/>ngày giao dịch = ngày hệ thống (Luồng 4)<br/>tiền mặt cần ca đang mở (Luồng 3)<br/>bill chưa nằm trong hoá đơn còn hiệu lực (Luồng 5)"]:::ht
     G2["<b>KẾT QUẢ</b><br/>mọi bill của Folio về 0 thì<br/>Check-out, Huỷ, NoShow được (Luồng 1)"]:::ht
@@ -146,12 +145,10 @@ flowchart TB
     K14 --> Q1
     K15 --> Q1
     Q1 -- "đúng" --> E1
-    Q1 -- "sai, bỏ hẳn" --> K16
-    Q1 -- "sai, sửa lại" --> K18
+    Q1 -- "sai, huỷ rồi ghi giao dịch mới" --> K16
     Q1 -- "nhầm bill hoặc Folio" --> K17
     Q1 -- "sai sót sau Check-out<br/>hoặc đóng ngày" --> K19
     K16 --> E2
-    K18 --> Q1
     K17 --> Q1
     K19 --> Q1
     G1 -.-> K13
@@ -653,7 +650,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 | RR.Checkout | Lễ tân | K11 |
 | RR.Cancel | Lễ tân | K12 |
 | RR.NoShow | Lễ tân | K12 |
-| GD.DaGhi | Thu ngân | K16, K17, K18 |
+| GD.DaGhi | Thu ngân | K16, K17 (K18 đã bỏ) |
 | GD.DaHuy | — (trạng thái cuối) | — |
 | PT.DaGhi | Kế toán | K21 |
 | PT.DaDao | — (trạng thái cuối) | — |
@@ -713,15 +710,15 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 - **Hoàn tác (K10, K11, K12) chỉ cùng ngày hệ thống** (GATE-12), do Lễ tân làm (A-19), là hành động nhạy cảm (lý do bắt buộc, nhật ký trước và sau). Điều kiện riêng: K10 trong CF-48 phút kể từ lúc Check-in và Folio không còn giao dịch hiệu lực; K11 không có phòng-đơn khác giữ phòng và không có bill trong hoá đơn còn hiệu lực (không khôi phục ngày trả đã cắt khi rời sớm); K12 không còn `CANCEL_FEE` hiệu lực, phòng đã bị giữ thì `RoomId` đặt trống để xếp lại.
 - **Check-out làm phòng thành Dirty** (EV-08, đồng bộ trong giao dịch) — thuộc luồng 9 (buồng phòng).
 - **Thao tác hàng loạt (XF-26)** chạy lại K05, K07, K08, K09 theo từng dòng, mỗi dòng một giao dịch; không có key riêng (A-18, xem §4).
-- **Sổ cái chỉ ghi thêm** (INV-01): không sửa, không xoá. "Sửa" là huỷ giao dịch cũ rồi ghi giao dịch mới (K18, `ReferentType` Replace). "Huỷ" (K16) tạo một giao dịch **đảo dấu** toàn bộ và đưa cả cặp sang trang 100 (bill tự bằng 0). Vì vậy `GD.DaHuy` gồm cả giao dịch gốc lẫn giao dịch đảo; không có key đi ra từ trạng thái này (SM-06).
-- **K16 và K18 chỉ trong ngày hệ thống**, giao dịch chưa từng huỷ, chưa ở trang 100, bill không nằm trong hoá đơn còn hiệu lực (SM-06, GATE-07). Sau ngày đó hoặc sau đóng ngày chỉ còn **K19** (Kế toán, lý do bắt buộc, hành động nhạy cảm): ghi giao dịch mới vào sổ quỹ chung, có `ReferentId` trỏ giao dịch gốc, **không** đảo kiểu huỷ (trang 100); dạng (c) ghi dòng đối ứng có `Total` bằng số đối của giao dịch gốc (BR-M08-094 c).
+- **Sổ cái chỉ ghi thêm** (INV-01): không sửa, không xoá. "Sửa" là huỷ giao dịch cũ (K16) rồi tự ghi một giao dịch mới (K13…K15). Lệnh gộp «Huỷ và ghi lại» (K18) đã bỏ 2026-12-11, Folio #68; số K18 không dùng lại, `ReferentType` Replace chỉ còn để đọc dữ liệu cũ. "Huỷ" (K16) tạo một giao dịch **đảo dấu** toàn bộ và đưa cả cặp sang trang 100 (bill tự bằng 0). Vì vậy `GD.DaHuy` gồm cả giao dịch gốc lẫn giao dịch đảo; không có key đi ra từ trạng thái này (SM-06).
+- **K16 chỉ trong ngày hệ thống**, giao dịch chưa từng huỷ, chưa ở trang 100, bill không nằm trong hoá đơn còn hiệu lực (SM-06, GATE-07). Sau ngày đó hoặc sau đóng ngày chỉ còn **K19** (Kế toán, lý do bắt buộc, hành động nhạy cảm): ghi giao dịch mới vào sổ quỹ chung, có `ReferentId` trỏ giao dịch gốc, **không** đảo kiểu huỷ (trang 100); dạng (c) ghi dòng đối ứng có `Total` bằng số đối của giao dịch gốc (BR-M08-094 c).
 - **K13, K14, K15 cùng qua GATE-09:** ngày giao dịch = ngày hệ thống (luồng 4); dịch vụ tiền mặt cần ca đang mở (luồng 3); bill đích chưa nằm trong hoá đơn còn hiệu lực (luồng 5). Folio và bill đích được điền sẵn theo DC-17 (công tắc `AutoMoveToMain` của đơn).
 - **K13 gồm cả "ghi đền bù"** (`M08-F02-ADD_COMPENSATION`, gọi từ khiếu nại ở luồng 7) và "giảm giá toàn đơn" (`ADD_DISCOUNT`, nhạy cảm). **Phí huỷ** (`CANCEL_FEE`) cũng là một lần K13/K15 ghi **trước** K08/K09 của luồng 1 (XF-11 bước 3).
 - **K14** có 4 biến thể (ngày, giờ, phụ phí đến sớm, phụ phí về muộn), chống tính trùng, chạy theo lô (CF-10, CF-11). Thao tác hàng loạt của K13 (XF-26) là thao tác con, không là key (A-18).
 - **K15** gom 4 loại `PaymentKind`: Payment, Deposit, Refund, Receivable. "Ghi thanh toán thay khách bỏ đi" (`PAY_ON_BEHALF`) là hành động nhạy cảm (mục 12).
 - **Folio và bill không có trạng thái lưu riêng:** số dư bill = Σ `Total` các giao dịch hiệu lực (INV-02); "đóng sổ Folio" suy ra từ **đơn hoàn tất** (DC-16, GAP-16) — giống trạng thái đơn ở A-18. Hoàn tác Check-out (K11) làm Folio "mở sổ lại".
 - **K20, K21 (phiếu thu công nợ đối tác):** không gắn đơn, không đổi bill của đơn, không gắn ca vì không dùng tiền mặt; dịch vụ tiền mặt bị chặn ở giai đoạn 1 (XF-30 bước 2). Phiếu ghi sai thì **đảo** (lý do bắt buộc), không sửa.
-- **Tác nhân:** SRS ghi K19 "kế toán hoặc quản lý" và K20 "thu ngân hoặc kế toán"; ở đây gán Kế toán cho cả hai (Q-15). K13…K18 gán Thu ngân theo bảng tác nhân ở A-16 (SRS ghi "nhân viên" hoặc "lễ tân hoặc thu ngân").
+- **Tác nhân:** SRS ghi K19 "kế toán hoặc quản lý" và K20 "thu ngân hoặc kế toán"; ở đây gán Kế toán cho cả hai (Q-15). K13…K17 gán Thu ngân theo bảng tác nhân ở A-16 (SRS ghi "nhân viên" hoặc "lễ tân hoặc thu ngân").
 - **Ngày hệ thống là dữ liệu, không phải trạng thái.** Mỗi khách sạn có đúng một dòng `TimeSystem` giữ ngày D; chỉ có MỘT trạng thái `NG.Mo`. Đóng ngày, Mở lại ngày và Sửa ngày đổi **giá trị** ngày nên ghi "giữ" (SM-03). Mọi giao dịch mang đúng ngày hệ thống lúc commit (VW-01, DC-01).
 - **K22 là key hệ thống:** MOD-11 nhận EV-18 đồng bộ, cùng giao dịch với việc tạo khách sạn (luồng 12), và tạo đúng một dòng `TimeSystem` (INV-24). Hệ thống làm, không có quyền.
 - **K23 Đóng ngày** lấy khoá độc quyền `TimeSystem` rồi chạy cổng GATE-05: mỗi module đăng ký kiểm phần của mình (mã NA-01…NA-37, mục 3.5 của hợp đồng). Còn vướng mức **Chặn** thì không đóng; vướng mức **Cảnh báo cần lý do** thì phải có lý do (10 đến 500 ký tự); một lần chạy trả đủ mọi vướng. Ngày sau khi đóng không vượt ngày đồng hồ UTC+7 cộng 1. Kết quả ghi `NightAuditLog` (Close) kèm niêm phong số liệu, rồi phát EV-10. Các kiểm đó nằm ở luồng khác (phòng sắp trả — luồng 1; tiền phòng — luồng 2; ca đang mở — luồng 3…) và **không phải key** của luồng 4.
@@ -737,7 +734,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 - **K31 Đóng ca cưỡng bức** là hành động nhạy cảm: quản lý bắt buộc đếm tiền và nhập lý do; dùng cho ca quên đóng vì ca đang mở chặn đóng ngày (luồng 4) (từ decisions Shift #47: mọi ca còn mở của người khác đều chặn đóng ngày; CF-24 đã bỏ).
 - **Khoản nộp két / chi tiền mặt (K32…K35)** chỉ phục vụ đối soát tiền mặt của ca, **không phải sổ chi phí**. Khoản chi vượt hạn mức CF-19 vẫn ghi được nhưng ở Chờ xác nhận và vẫn tính vào tiền kỳ vọng; người xác nhận khác người chi; bị từ chối thì không còn tính vào tiền kỳ vọng (BR-M10-081). Chưa đặt CF-19 thì mọi khoản chi ghi thẳng, không cần xác nhận. Huỷ khoản chỉ làm được ở ca đang mở của chính người ghi, và ca Chờ duyệt đóng khoá việc này.
 - **Dữ liệu phụ, không là key (§4):** sửa tiền đầu ca (`M10-F01-EDIT_OPENING`, thuộc F-10-01), danh sách ca và báo cáo bàn giao (F-10-05), ngưỡng và tham số (F-10-06), danh mục ca (F-10-09).
-- **Bốn key K32…K35 cùng chung chức năng F-10-08**, như K08, K09 cùng F-06-08 và K16, K18 cùng F-08-04.
+- **Bốn key K32…K35 cùng chung chức năng F-10-08**, như K08, K09 cùng F-06-08.
 - **Tác nhân:** SRS ghi mở ca, đóng ca, ghi và huỷ khoản là "Lễ tân; Thu ngân (chủ ca)"; duyệt, từ chối, đóng cưỡng bức, xác nhận khoản chi là Quản lý. Gán Thu ngân cho nhóm đầu theo bảng tác nhân (Q-21).
 - **Hoá đơn lập theo bill của đơn hoàn tất** (DC-15, DC-16), không theo giao dịch lẻ, không lập sớm (D35, GAP-40). Một hoá đơn gồm bill của một hoặc nhiều đơn hoàn tất cùng khách sạn. Vượt CF-14 thì gộp dòng (nếu bật) hoặc tách thành nhiều bản nháp theo nhóm bill.
 - **Hoá đơn "còn hiệu lực"** là Đã ký, Đã phát hành, Đã điều chỉnh: các hoá đơn này **khoá bill** của nó (INV-13). Đã huỷ và Đã thay thế mở khoá; bản nháp không khoá. Bill bị khoá thì luồng 2 không cho huỷ, chuyển hay ghi thêm vào bill đó.
@@ -833,7 +830,7 @@ Nhìn từ **trạng thái** (để kiểm không sót mũi tên): hồ sơ đan
 | K15 | 2 | THU_NGAN | Ghi thanh toán, đặt cọc, hoàn tiền hoặc công nợ đối tác | — → GD.DaGhi | PostPayment | F-08-03 | Folio/PostPayment | chot |
 | K16 | 2 | THU_NGAN | Huỷ giao dịch | GD.DaGhi → GD.DaHuy | CancelTransaction | F-08-04 | Folio/CancelTransaction | chot |
 | K17 | 2 | THU_NGAN | Chuyển trang hoặc chuyển Folio | GD.DaGhi → giữ | MoveTransaction | F-08-05 | Folio/MoveTransaction | chot |
-| K18 | 2 | THU_NGAN | Huỷ và ghi lại giao dịch | GD.DaGhi → GD.DaHuy | ReplaceTransaction | F-08-04 | Folio/ReplaceTransaction | chot |
+| K18 | 2 | THU_NGAN | **ĐÃ BỎ 2026-12-11** (Folio #68) — trước là «Huỷ và ghi lại giao dịch»; nay huỷ bằng K16 rồi ghi mới bằng K13…K15. Giữ hàng để số key liên tục | GD.DaGhi → GD.DaHuy | — | F-08-04 | — | hoan |
 | K19 | 2 | KE_TOAN | Điều chỉnh sau Check-out hoặc sau đóng ngày | — → GD.DaGhi | AdjustTransaction | F-08-08 | Folio/Adjust | chot |
 | K20 | 2 | KE_TOAN | Thu công nợ đối tác (ghi phiếu thu) | — → PT.DaGhi | CreatePartnerReceipt | F-08-11 | PartnerReceipt/Create | chot |
 | K21 | 2 | KE_TOAN | Đảo phiếu thu công nợ | PT.DaGhi → PT.DaDao | ReversePartnerReceipt | F-08-11 | PartnerReceipt/Reverse | chot |
@@ -985,9 +982,9 @@ Mỗi dòng dưới đây được máy kiểm tính lại từ §3–§4 và b�
 
 | Chỉ số | Số |
 |---|---|
-| **Tổng key quy trình** | **81** |
+| **Tổng key quy trình** | **81** (đang dùng 80; K18 đã bỏ, giữ số) |
 | — Lễ tân (K01–K12, K23, K45–K49, K51–K55, K68–K70, K74) | 27 |
-| — Thu ngân (K13–K18, K26–K28, K32–K33) | 11 |
+| — Thu ngân (K13–K18, K26–K28, K32–K33) | 11 (đang dùng 10; K18 đã bỏ) |
 | — Kế toán (K19–K21, K37–K42) | 9 |
 | — Quản lý (K24–K25, K29–K31, K34–K35, K63–K64, K78–K80) | 12 |
 | — Quản lý kho (K57–K58, K60–K62, K81) | 6 |
@@ -995,8 +992,8 @@ Mỗi dòng dưới đây được máy kiểm tính lại từ §3–§4 và b�
 | — Quản trị viên (K71–K72, K77) | 3 |
 | — Hệ thống (K22, K36, K43–K44, K50, K56, K59, K66–K67, K73, K75–K76) | 12 |
 | Key theo luồng: 1 Đặt phòng và lưu trú / 2 Ghi tiền / 3 Ca làm việc / 4 Đóng ngày / 5 Hoá đơn điện tử / 6 Khai báo lưu trú / 7 Khiếu nại và đền bù / 8 Kho / 9 Buồng phòng / 10 Hồ sơ khách / 11 Thông báo / 12 Khởi tạo khách sạn và cấu hình | 12 / 9 / 11 / 4 / 6 / 8 / 6 / 9 / 3 / 5 / 4 / 4 |
-| Tình trạng `chot` / `hoan` / `he-thong` | 69 / 0 / 12 |
-| Quyền riêng trong mã (đếm `Controller/Action` khác nhau) | 69 |
+| Tình trạng `chot` / `hoan` / `he-thong` | 68 / 1 / 12 (`hoan` = K18 đã bỏ) |
+| Quyền riêng trong mã (đếm `Controller/Action` khác nhau) | 68 |
 | Chức năng ở §3 / ở §4 / tổng `features/` | 53 / 74 / 127 |
 
 Kiểm: `node scripts/features/check-flow-keys.mjs --app PMS` (ở thư mục dự án) — in lại các con số trên từ bảng và báo lệch.

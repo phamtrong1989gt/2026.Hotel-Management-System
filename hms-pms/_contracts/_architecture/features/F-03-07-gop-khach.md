@@ -5,7 +5,7 @@ module: CustomerPartner
 module_no: 3
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F07_gop-khach.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md, A-10, A-46, A-47, A-55, A-59, A-60, A-62, A-67, A-68, Q-05, Q-40, Q-60, XF-29, CMD-07, GATE-11, TX-20, TX-10, EV-30, DC-02, DC-08, DC-10, INV-05, INV-37, D75, D76, D90, D91, CO-3]
 tables:
   - sql-table/Customer.sql | doc-ghi

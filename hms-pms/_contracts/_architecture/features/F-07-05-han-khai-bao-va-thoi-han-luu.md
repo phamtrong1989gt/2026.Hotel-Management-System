@@ -5,7 +5,7 @@ module: StayDeclaration
 module_no: 7
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.6 §4, doc/modules/MOD-07_khai-bao-luu-tru/04_F05_han-khai-bao-va-thoi-han-luu.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F05.md, A-09, A-10, A-15, A-36, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-62, Q-63, CF-04, CF-25, CF-47, DC-08, DC-14, GAP-31, CR-07, PC-2, PC-6, PC-10, D13, D89, D93, OQ-M07-001, OQ-M07-002, OQ-M07-007, A-100]
 tables:
   - sql-table/StayDeclarationSetting.sql | doc-ghi

@@ -5,7 +5,7 @@ module: NightAudit
 module_no: 11
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.4 §3 K23, doc/modules/MOD-11_dong-ngay/04_F02_dong-ngay.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/06_tich-hop.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F02.md, A-09, A-10, A-25, A-26, A-27, A-55, A-59, A-60, A-63, A-67, A-68, Q-60, Q-61, DC-08, GATE-05, TX-08, EV-10, EV-23, OQ-M11-018, OQ-M11-022, OQ-M11-027, OQ-M11-030, OQ-M11-032]
 tables:
   - sql-table/TimeSystem.sql | doc-ghi

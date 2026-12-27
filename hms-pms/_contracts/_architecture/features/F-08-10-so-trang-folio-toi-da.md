@@ -5,7 +5,7 @@ module: FolioLedger
 module_no: 8
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.2 §4, doc/modules/MOD-08_giao-dich-folio/04_F10_so-trang-folio-toi-da.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F10.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-59, A-60, A-67, A-70, Q-63, OQ-M08-074, DC-08, CF-08, CF-43, CF-46, CR-07, D36, D89, D91]
 tables:
   - sql-table/FolioSetting.sql | doc-ghi

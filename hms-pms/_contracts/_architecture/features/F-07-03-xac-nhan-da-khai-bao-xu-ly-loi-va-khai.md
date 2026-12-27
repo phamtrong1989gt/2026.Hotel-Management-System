@@ -5,7 +5,7 @@ module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.6 §3 K46 K47 K48 K49, doc/modules/MOD-07_khai-bao-luu-tru/04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F03.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-34, A-35, A-36, A-55, A-59, A-60, A-63, A-67, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-004, BR-M07-005, BR-M07-006, BR-M07-007, BR-M07-008, BR-M07-009, BR-M07-017, BR-M07-035, BR-M07-036, BR-M07-037, BR-M07-038, BR-M07-039, BR-M07-040, BR-M07-041, BR-M07-050, BR-M07-058, BR-M07-059, BR-M07-096, BR-M07-099, DC-08, DC-14, GAP-11, SM-07, XF-15, D85, D91]
 tables:
   - sql-table/StayDeclaration.sql | doc-ghi

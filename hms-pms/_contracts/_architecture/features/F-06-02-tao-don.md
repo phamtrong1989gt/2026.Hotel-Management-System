@@ -5,7 +5,7 @@ module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3, doc/modules/MOD-06_dat-phong-luu-tru/04_F02_tao-don.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, A-09, A-10, A-13, A-18, A-55, A-59, A-60, A-62, A-67, Q-62, Q-63, Q-64, OQ-M06-002, OQ-M06-004, OQ-M06-041, OQ-M06-078, OQ-M06-080, BR-M06-021, BR-M06-022, BR-M06-023, BR-M06-024, BR-M06-025, BR-M06-026, BR-M06-027, BR-M06-028, BR-M06-029, BR-M06-030, BR-M06-031, BR-M06-032, BR-M06-033, BR-M06-034, BR-M06-035, BR-M06-036, BR-M06-116, BR-M06-117, BR-M06-166, BR-M06-167, BR-M06-170, BR-M06-171, BR-M06-172, BR-M06-185, BR-M06-188, BR-M06-204, BR-M06-222, BR-M06-227, DC-06, DC-08, DC-17, GATE-01, TX-01, XF-02, XF-03, CMD-01, CMD-04, CMD-08, EV-01, EV-02, INV-15, INV-26, INV-30, INV-37, D15, D66, D88, D89, D91, D93]
 tables:
   - sql-table/Reservation.sql | doc-ghi

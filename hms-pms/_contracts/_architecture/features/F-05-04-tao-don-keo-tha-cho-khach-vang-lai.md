@@ -5,7 +5,7 @@ module: RoomBoard
 module_no: 5
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3 K02, doc/modules/MOD-05_so-do-phong/04_F04_tao-don-keo-tha-cho-khach-vang-lai.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F04.md, A-09, A-10, A-18, A-59, A-67, A-70, Q-62, Q-64, OQ-M05-008, OQ-M05-009, OQ-M05-021, OQ-M05-038, OQ-M05-039, BR-M05-001, BR-M05-016, BR-M05-027, BR-M05-057, BR-M05-058, BR-M05-059, BR-M05-060, BR-M05-061, BR-M05-062, BR-M05-063, BR-M05-064, BR-M05-065, BR-M05-066, BR-M05-067, BR-M05-068, BR-M05-069, BR-M05-070, BR-M05-071, BR-M05-072, BR-M05-073, BR-M05-094, BR-M05-095, BR-M05-100, BR-M05-101, BR-M05-103, BR-M05-104, BR-M05-105, BR-M05-109, BR-M05-110, CMD-01, GATE-01, TX-01, XF-03, DC-01, DC-06, DC-08, DC-11, INV-05, INV-14, INV-15, INV-16, INV-19, INV-21, INV-26, INV-37, VW-01, VW-02, VW-07, VW-09, VW-10, CR-13, GAP-02]
 tables:
   - sql-table/Room.sql | chi-doc

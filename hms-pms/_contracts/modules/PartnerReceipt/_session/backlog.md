@@ -2,12 +2,14 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
+`[→]` = việc theo dõi ở nơi khác: sổ của module chủ, hoặc nhóm đề nghị lõi ở [de-nghi-loi.md](../../../_plan/de-nghi-loi.md).
+
 - [x] R-08-11-39 đã nối vào `FolioService.Cancel` (F-08-04) — vòng sửa #32, 2026-12-01 (`RECEIVABLE_ALLOCATED` + BlockedIds; test qua FolioService thật). Replace (`FolioService.Replace.cs:74`) và AdjustPartial (`FolioService.Adjust.cs:239`, chỉ Revenue) đã chặn Receivable — đã kiểm · FIX · BE
-- [ ] F-08-08 «Điều chỉnh sau đóng sổ / đảo dấu» (chưa sinh) PHẢI gọi `IPartnerReceiptAllocationCheck.GetAllocatedAsync` dưới khoá giao dịch gốc khi sinh (R-08-11-39) · VIBE · BE
-- [ ] Huỷ Receivable CHƯA phân bổ khi đối tác còn dư chưa phân bổ ⇒ công nợ âm: TẠM CHẤP NHẬN (M1 / NA-23 hiện số âm) — chờ dev xác nhận luật (điều phối 2026-12-01) · SPEC · BE ⟶ ĐÃ CHỐT một phần 2026-12-23 (Folio decisions #86): huỷ Receivable làm công nợ âm bị CHẶN (`DEBT_NEGATIVE_AFTER_CANCEL`); còn ba khe ghi nợ 2026-12-24 (đảo dấu ở F-08-08; phiếu thu lập đồng thời; hai lệnh huỷ đồng thời) — xem `Folio/_session/backlog.md`
+- [x] F-08-08 «Điều chỉnh sau đóng sổ / đảo dấu» (chưa sinh) PHẢI gọi `IPartnerReceiptAllocationCheck.GetAllocatedAsync` dưới khoá giao dịch gốc khi sinh (R-08-11-39) · VIBE · BE ⟶ ĐÓNG 2026-12-27 (A-238): `FolioService.AdjustAfter.cs:291` gọi `GetAllocatedAsync` trước khi điều chỉnh sau ngày đóng.
+- [→] Huỷ Receivable CHƯA phân bổ khi đối tác còn dư chưa phân bổ ⇒ công nợ âm: TẠM CHẤP NHẬN (M1 / NA-23 hiện số âm) — chờ dev xác nhận luật (điều phối 2026-12-01) · SPEC… ⟶ theo dõi ở sổ Folio, hai mục «khe công nợ» (decisions #86) (mã phải sửa nằm ở Folio).
 - [ ] M1 / VW-20 tính công nợ trong bộ nhớ trên mọi Receivable của khách sạn (decisions #19) — vượt ~50 000 dòng thì chuyển tổng hợp xuống CSDL · PERF · BE
-- [ ] Đóng ngày NA-23 `CONG_NO_DOI_TAC_LECH` / NA-21 phiếu thu (R-08-11-48) thuộc F-08-09 / #24 — chưa có ở module này · VIBE · BE
-- [ ] Khoá TX-19 (HOLDLOCK TimeSystem → XLOCK Partner → XLOCK Transaction) chưa thử trên SQL Server thật — test dùng khoá giả ghi thứ tự · FIX · BE
+- [x] Đóng ngày NA-23 `CONG_NO_DOI_TAC_LECH` / NA-21 phiếu thu (R-08-11-48) thuộc F-08-09 / #24 — chưa có ở module này · VIBE · BE ⟶ ĐÓNG 2026-12-27 (A-238): `FolioPartnerDebtMismatchNightAuditCheck.cs` (NA-23) và phần NA-21 đã cài.
+- [ ] Khoá TX-19 (HOLDLOCK TimeSystem → XLOCK Partner → XLOCK Transaction) chưa thử trọn trên SQL Server thật — test dùng khoá giả ghi thứ tự. Khoá ngày hệ thống ĐÃ thử trên SQL Server thật (2026-12-27, A-238: `Tests/App.Tests.PMS/SqlServer/`). CÒN: khoá dòng đối tác và giao dịch · FIX · BE
 - [ ] **[FE] Hộp Phiếu thu công nợ / Đảo phiếu thu chưa mở trên dev** (chưa có dòng công nợ) — chụp ui-snap `--probe-form` khi có dữ liệu · VIBE · FE
 - [x] **[Lỗi — rà 2026-12-13 · sửa 2026-12-13, chưa thử trên trình duyệt]** Hộp Phiếu thu: đề xuất phân bổ chỉ chạy khi bấm «Tự phân bổ» (`autoAllocate` không gắn vào ô Số tiền) ⇒ không bấm thì cả phiếu thành dư chưa phân bổ, khoản nợ và tuổi nợ không giảm; trái R-08-11-23 · FIX · FE
 - [x] **[Lỗi — rà 2026-12-13 · sửa 2026-12-13, chưa thử trên trình duyệt]** Nút «Lịch sử» ở hộp công nợ đối tác dùng `data.dto.id` = Id ĐỐI TÁC với đối tượng log `PartnerReceipt` (ObjectId = Id phiếu) ⇒ hiện nhật ký sai bản ghi · FIX · FE
@@ -26,7 +28,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 ## Review UX 2026-12-24 (dev «chốt review UX», decisions #34) — việc CHƯA làm
 - [ ] Bảng phiếu thu: căn số sang phải thẳng cột + màu số âm / dương (phiếu đảo) · FE · giữ cho lượt UI sau
-- [ ] «Dịch vụ» và «Phương thức» ở màn công nợ đối tác — GIỮ nguyên theo UI-PR-7 (dev đã chọn); chỉ mở lại khi dev đổi ý · ghi nhận
+- [x] «Dịch vụ» và «Phương thức» ở màn công nợ đối tác — GIỮ nguyên theo UI-PR-7 (dev đã chọn); chỉ mở lại khi dev đổi ý · ghi nhận ⟶ ĐÓNG 2026-12-27 (A-238): dev đã chọn giữ nguyên (UI-PR-7), không có việc.
 - [ ] Câu lỗi kèm gợi ý cách sửa · nhấp đúp so với nhấp đơn · gợi ý «Tích ô đầu dòng…» · «0» → «—» ở các ô số · VIBE · FE (dev nhận mặc định «để sau»)
 - [ ] Khoá nút công nợ đối tác khi đối tác đang bị xử lý ở nơi khác — cần BE trả cờ / khoá · VIBE · BE + FE
-- [ ] (đã đóng) Lấy tên phiếu bằng ngày + số tiền ở FE; không cần BE đổi. «Giao dịch {id}:» trong câu vướng của máy chủ do Folio (`FolioService.Cancel.cs`) — xem backlog Folio mục «Review UX 2026-12-24» · BE
+- [x] (đã đóng) Lấy tên phiếu bằng ngày + số tiền ở FE; không cần BE đổi. «Giao dịch {id}:» trong câu vướng của máy chủ do Folio (`FolioService.Cancel.cs`) — xem backlog Folio mục «Review UX 2026-12-24» · BE ⟶ ĐÓNG 2026-12-27 (A-238): chính mục này ghi «đã đóng».

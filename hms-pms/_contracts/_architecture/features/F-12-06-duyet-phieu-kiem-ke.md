@@ -5,7 +5,7 @@ module: Inventory
 module_no: 12
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3, doc/modules/MOD-12_kho-toi-thieu/04_F06_duyet-phieu-kiem-ke.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F06.md, A-09, A-10, A-16, A-18, A-59, A-60, A-67, Q-33, Q-66, Q-67, OQ-M12-007, OQ-M12-018, OQ-M12-019, OQ-M12-023, XF-18, TX-13, SM-10, CF-21, DC-08, DC-14, ND-4]
 tables:
   - sql-table/StockCount.sql | doc-ghi

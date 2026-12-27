@@ -5,7 +5,7 @@ module: CustomerPartner
 module_no: 3
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F03_khach-hang.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md, A-09, A-10, A-15, A-46, A-47, A-48, A-55, A-58, A-59, A-60, A-62, A-67, A-68, A-97, Q-40, Q-60, DC-02, DC-08, DC-12, DC-14, CMD-04, CMD-09, VW-09, VW-18, EV-29, INV-05, INV-37, D75, D76, D88, D89, D90, D91, D93]
 tables:
   - sql-table/Customer.sql | doc-ghi

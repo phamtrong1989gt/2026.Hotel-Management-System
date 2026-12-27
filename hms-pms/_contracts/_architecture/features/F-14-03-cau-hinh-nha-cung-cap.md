@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4 §2.11, doc/modules/MOD-14_thong-bao-tu-dong/04_F03_cau-hinh-nha-cung-cap.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, A-09, A-10, A-18, A-49, A-51, A-56, A-59, A-60, A-62, A-67, A-68, A-74, A-83, A-101, Q-62, Q-69, Q-70, DC-07, DC-14, CF-03, CF-13, CF-22, CF-26, CR-07, CR-13, EP-03, INV-05, D90, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032]
 tables:
   - sql-table/NotificationHotelSetting.sql | doc-ghi

@@ -5,7 +5,7 @@ module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-08_giao-dich-folio/04_F07_phieu-thanh-toan-folio.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F07.md, A-09, A-10, A-55, A-60, A-67, A-70, Q-62, Q-63, Q-64, OQ-M08-015, OQ-M08-025, OQ-M08-026, OQ-M08-062, DC-03, GAP-33, INV-14, KT-10, D37, D90, BR-M08-001, BR-M08-004, BR-M08-008, BR-M08-088, BR-M08-089, BR-M08-090, BR-M08-091, BR-M08-092, BR-M08-112, BR-M08-114]
 tables:
   - sql-table/Transaction.sql | chi-doc

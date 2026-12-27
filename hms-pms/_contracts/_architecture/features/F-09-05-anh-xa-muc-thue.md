@@ -5,7 +5,7 @@ module: EInvoice
 module_no: 9
 actor: KE_TOAN — Kế toán
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.5 §4, doc/modules/MOD-09_hoa-don-dien-tu/04_F05_anh-xa-muc-thue.md, doc/modules/MOD-09_hoa-don-dien-tu/01_quy-tac-chung.md, doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md, doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md, doc/modules/MOD-09_hoa-don-dien-tu/07_nghiem-thu_F05.md, A-09, A-10, A-31, A-33, A-59, A-60, A-67, Q-56, Q-69, Q-70, DC-04, DC-08, DC-21, CR-07, CR-09, GAP-17, D81, D92, VW-05, BR-M09-023, BR-M09-040, OQ-M09-003, OQ-M09-038, A-100]
 tables:
   - sql-table/EInvoiceTaxRateMap.sql | doc-ghi

@@ -5,7 +5,7 @@ module: StayDeclaration
 module_no: 7
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.6 §3 K43 K44, doc/modules/MOD-07_khai-bao-luu-tru/04_F01_danh-sach-khach-can-khai-bao.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F01.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-15, A-34, A-35, A-36, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-004, BR-M07-005, BR-M07-006, BR-M07-007, BR-M07-010, BR-M07-011, BR-M07-012, BR-M07-013, BR-M07-014, BR-M07-015, BR-M07-016, BR-M07-017, BR-M07-018, BR-M07-019, BR-M07-020, BR-M07-021, BR-M07-022, BR-M07-023, BR-M07-057, BR-M07-058, BR-M07-060, BR-M07-061, BR-M07-062, BR-M07-065, BR-M07-072, BR-M07-087, BR-M07-088, BR-M07-089, BR-M07-094, BR-M07-097, BR-M07-099, BR-M07-100, BR-M07-101, BR-M07-102, DC-14, GATE-06, TX-17, VW-15, EV-03, EV-04, EV-08, EV-19, EV-20, EV-25, EV-27, EV-28, EV-29]
 tables:
   - sql-table/StayDeclaration.sql | doc-ghi

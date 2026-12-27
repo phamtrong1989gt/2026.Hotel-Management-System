@@ -5,7 +5,7 @@ module: ShiftCash
 module_no: 10
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.3 §4, doc/modules/MOD-10_ca-lam-viec/04_F06_nguong-chenh-lech-va-tham-so-kiem-soat.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F06.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-56, A-59, A-60, A-67, Q-62, Q-66, Q-67, OQ-M10-030, BR-M10-051, BR-M10-052, BR-M10-053, BR-M10-076, BR-M10-077, BR-M10-078, BR-M10-097, BR-M10-098, DC-08, CF-05, CF-19, CF-20, CF-24, CF-44, CF-45, CR-07, CR-09]
 tables:
   - sql-table/ShiftSetting.sql | doc-ghi

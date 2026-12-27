@@ -5,7 +5,7 @@ module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K06, doc/modules/MOD-06_dat-phong-luu-tru/04_F06_doi-phong.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F06.md, A-09, A-10, A-19, A-55, A-59, A-60, A-62, A-63, A-67, Q-62, Q-63, DC-01, DC-08, XF-09, TX-02, EV-04, GATE-01, GATE-06, CMD-05, INV-06, INV-07, INV-15, OQ-M06-021]
 tables:
   - sql-table/ReservationRoom.sql | doc-ghi

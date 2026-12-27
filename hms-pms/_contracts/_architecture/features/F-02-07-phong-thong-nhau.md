@@ -5,7 +5,7 @@ module: HotelConfig
 module_no: 2
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F07_phong-thong-nhau.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-09, A-10, A-60, A-62, A-65, INV-16]
 tables:
   - sql-table/RoomConnection.sql | doc-ghi

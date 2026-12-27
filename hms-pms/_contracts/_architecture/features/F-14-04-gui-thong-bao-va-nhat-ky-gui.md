@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73 K74 K75 K76, doc/modules/MOD-14_thong-bao-tu-dong/04_F04_gui-thong-bao-va-nhat-ky-gui.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F04.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-59, A-60, A-67, A-74, A-101, Q-05, Q-42, Q-43, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-048, BR-M14-049, BR-M14-050, BR-M14-051, BR-M14-052, BR-M14-053, BR-M14-054, BR-M14-055, BR-M14-056, BR-M14-057, BR-M14-058, BR-M14-059, BR-M14-084, BR-M14-085, BR-M14-086, BR-M14-087, BR-M14-088, BR-M14-089, BR-M14-090, BR-M14-097, BR-M14-098, BR-M14-099, BR-M14-100, BR-M14-101, BR-M14-102, BR-M14-109, BR-M14-112, XF-17, XF-24, XF-29, LF-M14-01, LF-M14-02, LF-M14-11, LF-M14-14, LF-M14-17, LF-M14-18, INV-01, INV-05, INV-16, INV-22, INV-37, CF-22, CF-26, CR-05, CR-12, CR-13, DC-10, DC-14, D75, D89, D90, D91, GAP-12, GAP-23, PC-5, PC-6, PC-12, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038]
 tables:
   - sql-table/NotificationLog.sql | doc-ghi

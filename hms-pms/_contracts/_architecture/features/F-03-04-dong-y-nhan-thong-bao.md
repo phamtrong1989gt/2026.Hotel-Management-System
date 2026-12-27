@@ -5,7 +5,7 @@ module: CustomerPartner
 module_no: 3
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4 §2.10, doc/modules/MOD-03_khach-hang-doi-tac/04_F04_dong-y-nhan-thong-bao.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, A-09, A-10, A-18, A-46, A-56, A-59, A-60, A-67, A-68, Q-60, DC-08, VW-09, CMD-09, TX-25, GAP-12, EP-03, INV-19, INV-37, D75, D89, OQ-M03-024, OQ-M03-046]
 tables:
   - sql-table/CustomerChannelConsent.sql | doc-ghi

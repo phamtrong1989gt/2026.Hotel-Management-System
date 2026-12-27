@@ -5,7 +5,7 @@ module: FolioLedger
 module_no: 8
 actor: KE_TOAN — Kế toán
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.2 §2.15 §3 K19, doc/modules/MOD-08_giao-dich-folio/04_F08_dieu-chinh-sau-check-out-hoac-sau-dong.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/06_tich-hop.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F08.md, A-09, A-10, A-18, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-15, Q-62, Q-63, Q-64, OQ-M08-001, OQ-M08-010, OQ-M08-032, OQ-M08-054, OQ-M08-070, DC-04, DC-08, DC-09, DC-16, GATE-05, GATE-06, GATE-07, GATE-09, TX-05, EV-05, XF-22, XF-14, XF-33, INV-01, INV-04, INV-12, INV-17, NA-06, NA-16, NA-19, NA-21, NA-34, BR-M08-093, BR-M08-094, BR-M08-095, BR-M08-096, BR-M08-097, BR-M08-098, BR-M08-099, BR-M08-100, BR-M08-106, BR-M08-136, BR-M08-163, BR-M08-171, BR-M08-188, BR-M08-191, BR-M08-193, BR-M08-194, BR-M08-195, BR-M08-196, BR-M08-200, BR-M08-215, BR-M08-216, BR-M08-217, BR-M08-218, BR-M08-220]
 tables:
   - sql-table/Transaction.sql | doc-ghi
@@ -38,7 +38,7 @@ Chức năng này là chức năng của một key ở luồng 2 (tệp luồng 
 |---|---|---|---|---|
 | **K19** | Điều chỉnh sau Check-out hoặc sau đóng ngày | `AdjustTransaction` | — → `GD.DaGhi` (mỗi dòng ghi là một giao dịch mới ở `GD.DaGhi`; giao dịch cũ giữ nguyên) | `Folio/Adjust` |
 
-K19 là đường DUY NHẤT sửa sổ sau khi Folio đã đóng sổ hoặc ngày đã đóng: Huỷ giao dịch (K16) và Huỷ và ghi lại (K18) chỉ cùng ngày hệ thống (INV-12), còn đền bù và giảm giá toàn đơn của ngày đã qua không điều chỉnh bằng K19 (R-08-08-21).
+K19 là đường DUY NHẤT sửa sổ sau khi Folio đã đóng sổ hoặc ngày đã đóng: Huỷ giao dịch (K16) chỉ cùng ngày hệ thống (INV-12), còn đền bù và giảm giá toàn đơn của ngày đã qua không điều chỉnh bằng K19 (R-08-08-21).
 
 ## Tiền điều kiện
 - Người dùng đã đăng nhập qua SSO và có vai trò Kế toán (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12). SRS ghi tác nhân "Kế toán; Quản lý"; tệp luồng gán Kế toán (A-22, Q-15).

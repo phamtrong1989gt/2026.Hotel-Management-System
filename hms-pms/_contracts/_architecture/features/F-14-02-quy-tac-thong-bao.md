@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4 §2.11 §2.12, doc/modules/MOD-14_thong-bao-tu-dong/04_F02_quy-tac-thong-bao.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, A-09, A-10, A-18, A-49, A-51, A-55, A-56, A-59, A-60, A-62, A-64, A-67, A-68, A-74, A-83, A-101, Q-57, Q-69, Q-70, DC-07, DC-12, DC-14, CF-22, CR-07, CR-10, EV-18, EP-03, EP-13, INV-05, OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-021, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-041, OQ-M14-050, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, Q-73, BR-M14-029, BR-M14-030, BR-M14-031, BR-M14-032, BR-M14-033, BR-M14-035, BR-M14-036, BR-M14-037, BR-M14-038, BR-M14-079, BR-M14-080, BR-M14-081, BR-M14-082, BR-M14-097, BR-M14-105, BR-M14-113, BR-M14-115, LF-M14-01, LF-M14-03, LF-M14-04, LF-M14-05, LF-M14-06, LF-M14-13, LF-M14-16, CF-13, DC-10, DC-13, D75, D88, D89, D91, D93, OQ-M14-005, OQ-M14-020, OQ-M14-031, OQ-M14-043, OQ-M14-048, OQ-M14-053]
 tables:
   - sql-table/NotificationRule.sql | doc-ghi

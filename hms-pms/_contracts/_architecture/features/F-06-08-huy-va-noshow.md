@@ -5,7 +5,7 @@ module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K08 K09, doc/modules/MOD-06_dat-phong-luu-tru/04_F08_huy-va-noshow.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F08.md, A-09, A-10, A-18, A-55, A-59, A-60, A-63, A-67, Q-62, Q-63, DC-01, DC-08, DC-13, DC-15, DC-16, DC-17, XF-11, TX-05, TX-06, EV-09, GATE-04, CMD-02, CMD-08, INV-17, INV-27, CF-01, CF-08, CR-13, OQ-M06-028, OQ-M06-072, OQ-M06-081]
 tables:
   - sql-table/ReservationRoom.sql | doc-ghi
@@ -37,7 +37,7 @@ Chức năng này là chức năng của hai key ở luồng 1 (tệp luồng `1
 | **K08** | Huỷ phòng-đơn | `Cancel` | `RR.Booked` → `RR.Cancel` | `Reservation/Cancel` |
 | **K09** | Đánh dấu không đến (NoShow) | `NoShow` | `RR.Booked` → `RR.NoShow` | `Reservation/NoShow` |
 
-K08 và K09 cùng một chức năng (như K16 và K18 cùng F-08-04). Ghi phí huỷ (`CANCEL_FEE`) là một giao dịch của luồng 2 (K13, F-08-02) ghi TRƯỚC K08 hoặc K09, không phải trạng thái của luồng 1. Hoàn tác Huỷ hoặc NoShow cùng ngày là K12 (F-06-15).
+K08 và K09 cùng một chức năng. Ghi phí huỷ (`CANCEL_FEE`) là một giao dịch của luồng 2 (K13, F-08-02) ghi TRƯỚC K08 hoặc K09, không phải trạng thái của luồng 1. Hoàn tác Huỷ hoặc NoShow cùng ngày là K12 (F-06-15).
 
 ## Tiền điều kiện
 - Người dùng đã đăng nhập qua SSO và có vai trò Lễ tân (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12 nên vai trò quản trị có mọi quyền). Ghi phí huỷ cần thêm mã `M06-F08-CHARGE_CANCEL_FEE` (Quản lý hoặc người được cấp).

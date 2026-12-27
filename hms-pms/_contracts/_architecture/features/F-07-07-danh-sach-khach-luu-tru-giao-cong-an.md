@@ -5,7 +5,7 @@ module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.6 §4, doc/modules/MOD-07_khai-bao-luu-tru/04_F07_danh-sach-khach-luu-tru-giao-cong-an.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F07.md, A-09, A-10, A-15, A-36, A-58, A-59, A-67, A-70, Q-29, Q-62, Q-63, D12, D13, D21, D23, D32, D75, D84, D88, D90, D91, VW-01, VW-03, VW-07, VW-09, VW-10, VW-18, VW-21, CR-04, CR-11, CR-13, CR-14, DC-01, DC-07, DC-14, INV-05, INV-37, GAP-24, PC-1, PC-2, OQ-M07-020, OQ-M07-022, OQ-M07-023, OQ-M07-024, OQ-M07-025, OQ-M07-027, OQ-M07-028]
 tables:
   - sql-table/StayDeclaration.sql | chi-doc

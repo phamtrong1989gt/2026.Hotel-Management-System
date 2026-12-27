@@ -5,7 +5,7 @@ module: SharedCatalog
 module_no: 1
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4 §6, doc/modules/MOD-01_danh-muc-dung-chung/04_F01_quoc-tich.md, A-11, A-15, A-58, Q-50, A-65]
 tables: []
 enums: []

@@ -5,7 +5,7 @@ module: NightAudit
 module_no: 11
 actor: KE_TOAN — Kế toán
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.4 §4, doc/modules/MOD-11_dong-ngay/04_F04_nhat-ky-dong-ngay.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F04.md, doc/modules/MOD-11_dong-ngay/08_diem-mo.md, A-09, A-10, A-59, A-60, A-67, A-68, Q-60, Q-61, OQ-M11-002, OQ-M11-006, OQ-M11-007, OQ-M11-018, BR-M11-001, BR-M11-005, BR-M11-006, BR-M11-050, BR-M11-051, BR-M11-052, BR-M11-053, BR-M11-054, BR-M11-085, BR-M11-086, BR-M11-090, VW-14, DC-14, INV-01]
 tables:
   - sql-table/NightAuditLog.sql | chi-doc

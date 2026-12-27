@@ -5,7 +5,7 @@ module: ShiftCash
 module_no: 10
 actor: QUAN_LY — Quản lý
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.3 §2.15 §4, doc/modules/MOD-10_ca-lam-viec/04_F09_danh-muc-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F09.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-18, A-59, A-60, A-67, A-72, Q-56, Q-66, BR-M10-001, BR-M10-005, BR-M10-006, BR-M10-014, BR-M10-016, BR-M10-072, BR-M10-103, BR-M10-107, BR-M10-108, BR-M10-109, BR-M10-110, BR-M10-111, BR-M10-112, BR-M10-113, BR-M10-114, BR-M10-115, OQ-M10-044, OQ-M10-045, DC-08, INV-19, CR-04, CR-13, D93]
 tables:
   - sql-table/ShiftDefinition.sql | doc-ghi

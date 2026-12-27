@@ -5,7 +5,7 @@ module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.8 §4, doc/modules/MOD-12_kho-toi-thieu/04_F01_ton-kho-theo-san-pham.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F01.md, doc/modules/MOD-12_kho-toi-thieu/08_diem-mo.md, A-09, A-10, A-41, A-42, A-55, A-72, Q-66, Q-67, OQ-M12-005, OQ-M12-007, OQ-M12-014, OQ-M12-030, BR-M12-001, BR-M12-003, BR-M12-005, BR-M12-006, BR-M12-013, BR-M12-014, BR-M12-016, BR-M12-017, BR-M12-018, BR-M12-019, BR-M12-020, BR-M12-045, BR-M12-064, BR-M12-080, BR-M12-084, DC-14, INV-09, INV-20, VW-13, EP-06]
 tables:
   - sql-table/StockMovement.sql | chi-doc

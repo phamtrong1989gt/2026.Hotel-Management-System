@@ -5,7 +5,7 @@ module: RoomBoard
 module_no: 5
 actor: BUONG_PHONG — Buồng phòng
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.9 §4, doc/modules/MOD-05_so-do-phong/04_F02_bang-phong-theo-tang-kieu-b.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F02.md, A-09, A-10, A-45, A-59, A-67, A-70, Q-64, OQ-M05-001, OQ-M05-004, OQ-M05-013, OQ-M05-015, OQ-M05-020, OQ-M05-023, OQ-M05-029, OQ-M05-031, OQ-M05-032, OQ-M05-040, BR-M05-001, BR-M05-004, BR-M05-005, BR-M05-012, BR-M05-035, BR-M05-037, BR-M05-040, BR-M05-079, BR-M05-080, BR-M05-081, BR-M05-082, BR-M05-083, BR-M05-097, BR-M05-098, BR-M05-099, BR-M05-103, BR-M05-106, BR-M05-111, DC-01, DC-02, DC-14, VW-01, VW-02, VW-03, VW-04, VW-07, VW-09, VW-10, VW-21, GATE-05, NA-35, GAP-34, INV-05, SM-04]
 tables:
   - sql-table/Room.sql | chi-doc

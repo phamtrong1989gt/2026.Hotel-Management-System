@@ -5,7 +5,7 @@ module: StayDeclaration
 module_no: 7
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.6 §2.14 §2.15 §3 §4 (K50), doc/modules/MOD-07_khai-bao-luu-tru/04_F06_du-lieu-ca-nhan-khi-an-danh-hoa-va-gop.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F06.md, K50, A-09, A-10, A-34, A-35, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-05, Q-08, Q-62, Q-63, XF-24, XF-29, XF-15, EV-24, EV-29, EV-30, GATE-11, GATE-06, TX-09, TX-17, TX-20, CF-04, CF-12, CF-25, DC-10, DC-14, CR-12, INV-05, INV-22, INV-37, D75, D90, D91, GAP-23, PC-4, OQ-M07-002, OQ-M07-009, OQ-M07-033, OQ-M07-036, OQ-M07-038]
 tables:
   - sql-table/StayDeclaration.sql | doc-ghi

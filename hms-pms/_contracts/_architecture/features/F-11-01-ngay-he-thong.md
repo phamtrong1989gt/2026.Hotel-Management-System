@@ -5,7 +5,7 @@ module: NightAudit
 module_no: 11
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.4 §3 K22, doc/modules/MOD-11_dong-ngay/04_F01_ngay-he-thong.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F01.md, F-02-01 R-02-01-30 R-02-01-33 R-02-01-34, A-09, A-10, A-55, A-56, A-59, A-60, A-61, A-65, A-67, A-68, Q-57, Q-60, BR-M11-001, BR-M11-002, BR-M11-003, BR-M11-004, BR-M11-006, BR-M11-007, BR-M11-008, BR-M11-010, BR-M11-011, BR-M11-012, BR-M11-013, BR-M11-014, BR-M11-055, EV-18, XF-01, INV-24, INV-04]
 tables:
   - sql-table/TimeSystem.sql | doc-ghi

@@ -5,7 +5,7 @@ module: HotelConfig
 module_no: 2
 actor: QUAN_LY_KHO — Quản lý kho
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F11_san-pham-va-lien-ket-voi-dich-vu.md, A-10, A-59, A-60, A-62, A-65, A-97]
 tables:
   - sql-table/Product.sql | doc-ghi

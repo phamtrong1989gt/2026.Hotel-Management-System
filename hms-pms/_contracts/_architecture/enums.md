@@ -1,69 +1,120 @@
 # Enum — giá trị và ý nghĩa (tên trong tài liệu ↔ tên trong mã)
 
-> **Mục đích:** một chỗ tra giá trị enum của hệ thống nghiệp vụ. Viết **bằng tay** khi chốt dữ liệu (2026-11-20 khởi tạo).
+> **Mục đích:** một chỗ tra giá trị enum của hệ thống nghiệp vụ. Giá trị và ý nghĩa viết **bằng tay** khi chốt dữ liệu (2026-11-20 khởi tạo); cột «Đối chiếu» do máy điền khi so với mã, lần gần nhất 2026-12-27 (A-238): ✓ = có enum trong mã và cùng giá trị, ✗ = mã không khai enum.
 > **Tên khác nhau giữa tài liệu và mã là CHỦ ĐỊNH** (theo luật đặt tên enum của khung): cột 1 là tên trong tài liệu, cột 2 là tên trong mã. Cột 1 PHẢI nằm trong dấu `` ` `` và bắt đầu bằng chữ `E` — `check-features.mjs` đối chiếu tên enum ở mục `enums:` của từng chức năng với cột này.
 
 | Tên trong tài liệu | Tên trong mã | Cột dùng | Số giá trị | Đối chiếu |
 |---|---|---|---|---|
-| `EAdvancedNoteType` | `EAdvancedNoteType` | `AdvancedNote.Type` | 2 (cột cho phép trống) | — (chưa có mã) |
-| `EZoneType` | `EZoneType` | `Zone.Type` | 4 | — (chưa có mã) |
-| `EServiceNature` | `EServiceNature` | `ServiceType.Nature`, `Transaction.Nature` | 2 | — (chưa có mã) |
-| `EPaymentKind` | `EPaymentKind` | `ServiceType.PaymentKind`, `Transaction.PaymentKind` | 4 | — (chưa có mã) |
-| `EBillType` | `EBillType` | `Service.BillType`, `Transaction.BillType` | 2 | — (chưa có mã) |
-| `ERoomBlockType` | `ERoomBlockType` | `RoomBlock.Type` | 2 | — (chưa có mã) |
-| `EHousekeepingStatus` | `EHousekeepingStatus` | `Room.HousekeepingStatus` | 5 | — (chưa có mã) |
-| `ETaxServiceChargeType` | `ETaxServiceChargeType` | `TaxAndServiceCharge.Type` | 2 | — (chưa có mã) |
-| `EBindingCode` | `EBindingCode` | `HotelServiceBinding.BindingCode`, `Transaction.BindingCode` | 7 | — (chưa có mã) |
-| `EBatchStatus` | `EBatchStatus` | BatchOperation.Status | 5 | — (chưa có mã) |
-| `EBatchItemResult` | `EBatchItemResult` | BatchOperationItem.Result | 4 | — (chưa có mã) |
-| `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 68 | — (chưa có mã) |
-| `ESex` | `ESex` | `Customer.Sex` | 3 | — (chưa có mã) |
-| `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType`, `StayDeclaration.IdentificationType` | 5 (cột cho phép trống) | — (chưa có mã) |
-| `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel`, `NotificationRule.Channel`, `NotificationLog.Channel` (MOD-14) | 3 | — (chưa có mã) |
-| `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | — (chưa có mã) |
-| `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | — (chưa có mã) |
-| `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action`, `ShiftDayCut.Action` (chỉ 0 và 1) | 3 | — (chưa có mã) |
-| `EReservationRoomStatus` | `EReservationRoomStatus` | `Reservation.Status`, `ReservationRoom.Status`, `ReservationRoomPrice.Status`, `NotificationBatchItem.CancelType` (chỉ 0 và 2) | 5 | — (chưa có mã) |
-| `ERentalType` | `ERentalType` | `Reservation.RentalType`, `ReservationRoom.RentalType` | 2 | — (chưa có mã) |
-| `EStayDeclarationStatus` | `EStayDeclarationStatus` | `StayDeclaration.Status`, `StayDeclarationHistory.FromStatus` (cột cho phép trống), `StayDeclarationHistory.ToStatus` | 5 | — (chưa có mã) |
-| `EStayDeclarationExportResult` | `EStayDeclarationExportResult` | `StayDeclarationExport.Result` | 4 | — (chưa có mã) |
-| `EStayDeclarationErrorCode` | `EStayDeclarationErrorCode` | `StayDeclaration.ErrorCode` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `EStayDeclarationTrigger` | `EStayDeclarationTrigger` | `StayDeclarationHistory.Trigger` | 19 | — (chưa có mã) |
-| `EReferentType` | `EReferentType` | `Transaction.ReferentType` | 5 (cột cho phép trống) | — (chưa có mã) |
-| `EPostMode` | `EPostMode` | `Transaction.PostMode` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `EPartnerReceiptKind` | `EPartnerReceiptKind` | `PartnerReceipt.Kind` | 2 | — (chưa có mã) |
-| `EShiftStatus` | `EShiftStatus` | `Shift.Status` | 3 | — (chưa có mã) |
-| `EShiftCloseKind` | `EShiftCloseKind` | `Shift.CloseKind` | 2 (cột cho phép trống) | — (chưa có mã) |
-| `EShiftCloseRequestStatus` | `EShiftCloseRequestStatus` | `ShiftCloseRequest.Status` | 4 | — (chưa có mã) |
-| `EShiftCashMovementType` | `EShiftCashMovementType` | `ShiftCashMovement.Type` | 2 | — (chưa có mã) |
-| `EShiftCashApprovalStatus` | `EShiftCashApprovalStatus` | `ShiftCashMovement.ApprovalStatus` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `EStockMovementType` | `EStockMovementType` | `StockMovement.Type` | 3 | — (chưa có mã) |
-| `EStockReceiptStatus` | `EStockReceiptStatus` | `StockReceipt.Status` | 2 | — (chưa có mã) |
-| `EStockCountStatus` | `EStockCountStatus` | `StockCount.Status` | 4 | — (chưa có mã) |
-| `EStockCountLineResult` | `EStockCountLineResult` | `StockCountLine.Result` | 5 | — (chưa có mã) |
-| `EComplaintSeverity` | `EComplaintSeverity` | `Complaint.Severity` | 3 | — (chưa có mã) |
-| `EComplaintStatus` | `EComplaintStatus` | `Complaint.Status` | 3 | — (chưa có mã) |
-| `EInvoiceType` | `EInvoiceType` | `EInvoice.InvoiceType` | 2 | — (chưa có mã) |
-| `EInvoiceStatus` | `EInvoiceStatus` | `EInvoice.Status` | 6 | — (chưa có mã) |
-| `EInvoiceRelationType` | `EInvoiceRelationType` | `EInvoice.RelationType` | 2 (cột cho phép trống) | — (chưa có mã) |
-| `ETaxRateType` | `ETaxRateType` | `EInvoiceItem.TaxRateType`, `EInvoiceTaxSummary.TaxRateType`, `EInvoiceTaxRateMap.TaxRateType` | 6 | — (chưa có mã) |
-| `EPaymentMethodType` | `EPaymentMethodType` | `EInvoice.PaymentMethod` | 2 | — (chưa có mã) |
-| `EInvoiceProviderLogAction` | `EInvoiceProviderLogAction` | `EInvoiceProviderLog.Action` | 9 | — (chưa có mã) |
-| `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | — (chưa có mã) |
-| `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | — (chưa có mã) |
-| `EChannelChangeStatus` | `EChannelChangeStatus` | `ChannelChange.Status` | 5 | `Domain/EChannelChangeStatus.cs` (MOD-16, A-211) |
-| `EInvoiceBuyerKind` | `EInvoiceBuyerKind` | `EInvoice.BuyerKind` | 3 (cột cho phép trống; 0 Cá nhân · 1 Đơn vị · 2 Người tiêu dùng) — EInvoice #38 | `Domain/EInvoiceBuyerKind.cs` |
-| `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupSource.Method` | 2 (0 GET · 1 POST) — EInvoice #41 | `Domain/EInvoiceTaxLookupMethod.cs` |
-| `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | — (chưa có mã) |
-| `ENotificationLogStatus` | `ENotificationLogStatus` | `NotificationLog.Status` | 5 (giá trị 0 Pending không được ghi) | — (chưa có mã) |
-| `ENotificationTriggerCode` | `ENotificationTriggerCode` | `NotificationTemplate.TriggerCode`, `NotificationRule.TriggerCode`, `NotificationLog.TriggerCode`, `NotificationBatchItem.TriggerCode` (chỉ EV-03, EV-09, EV-20), `NotificationScheduleState.TriggerCode` (chỉ bốn loại mốc) | 14 | — (chưa có mã) |
-| `ENotificationReasonCode` | `ENotificationReasonCode` | `NotificationLog.ReasonCode` | 17 (cột cho phép trống) | `Domain/NotificationReasonCodes.cs` (#45) |
+| `EAdvancedNoteType` | `EAdvancedNoteType` | `AdvancedNote.Type` | 2 (cột cho phép trống) | ✓ `Domain/AdvancedNote.cs`, 2 giá trị |
+| `EZoneType` | `EZoneType` | `Zone.Type` | 4 | ✓ `Domain/Zone.cs`, 4 giá trị |
+| `EServiceNature` | `EServiceTypeNature` | `ServiceType.Nature`, `Transaction.Nature` | 2 | ✓ `Domain/ServiceType.cs`, 2 giá trị |
+| `EPaymentKind` | `EServiceTypePaymentKind` | `ServiceType.PaymentKind`, `Transaction.PaymentKind` | 4 | ✓ `Domain/ServiceType.cs`, 4 giá trị |
+| `EBillType` | `EBillType` | `Service.BillType`, `Transaction.BillType` | 2 | ✓ `Domain/Service.cs`, 2 giá trị |
+| `ERoomBlockType` | `ERoomBlockType` | `RoomBlock.Type` | 2 | ✓ `Domain/ERoomBlockType.cs`, 2 giá trị |
+| `EHousekeepingStatus` | `EHousekeepingStatus` | `Room.HousekeepingStatus` | 5 | ✓ `Domain/Room.cs`, 5 giá trị |
+| `ETaxServiceChargeType` | `ETaxServiceChargeType` | `TaxAndServiceCharge.Type` | 2 | ✓ `Domain/TaxAndServiceCharge.cs`, 2 giá trị |
+| `EBindingCode` | `EBindingCode` | `HotelServiceBinding.BindingCode`, `Transaction.BindingCode` | 7 | ✗ không có enum trong mã: cột lưu chuỗi; bảy hằng ở `Domain/HotelServiceBindingCodes.cs` |
+| `EBatchStatus` | `EBatchStatus` | BatchOperation.Status | 5 | ✓ `Domain/EBatchStatus.cs`, 5 giá trị |
+| `EBatchItemResult` | `EBatchItemResult` | BatchOperationItem.Result | 4 | ✓ `Domain/EBatchItemResult.cs`, 4 giá trị |
+| `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 68 | ✗ không có enum trong mã: chỉ là từ vựng của lưu đồ (để `check-flow-keys` đối chiếu); mã ghi nhật ký bằng câu chữ |
+| `ESex` | `ESex` | `Customer.Sex` | 3 | ✓ `Domain/Customer.cs`, 3 giá trị |
+| `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType`, `StayDeclaration.IdentificationType` | 5 (cột cho phép trống) | ✓ `Domain/Customer.cs`, 5 giá trị |
+| `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | ✓ `Domain/EConsentSource.cs`, 3 giá trị |
+| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel`, `NotificationRule.Channel`, `NotificationLog.Channel` (MOD-14) | 3 | ✓ `Domain/ENotificationChannel.cs`, 3 giá trị |
+| `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | ✓ `Domain/TicketPriceHourSetting.cs`, 2 giá trị |
+| `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | ✓ `Domain/TicketPriceEALCheckInItem.cs`, 2 giá trị |
+| `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action`, `ShiftDayCut.Action` (chỉ 0 và 1) | 3 | ✓ `Domain/ENightAuditAction.cs`, 3 giá trị |
+| `EReservationRoomStatus` | `EReservationRoomStatus` | `Reservation.Status`, `ReservationRoom.Status`, `ReservationRoomPrice.Status`, `NotificationBatchItem.CancelType` (chỉ 0 và 2) | 5 | ✓ `Domain/Reservation.cs`, 5 giá trị |
+| `ERentalType` | `ERentalType` | `Reservation.RentalType`, `ReservationRoom.RentalType` | 2 | ✓ `Domain/Reservation.cs`, 2 giá trị |
+| `EStayDeclarationStatus` | `EStayDeclarationStatus` | `StayDeclaration.Status`, `StayDeclarationHistory.FromStatus` (cột cho phép trống), `StayDeclarationHistory.ToStatus` | 5 | ✓ `Domain/EStayDeclarationStatus.cs`, 5 giá trị |
+| `EStayDeclarationExportResult` | `EStayDeclarationExportResult` | `StayDeclarationExport.Result` | 4 | ✓ `Domain/EStayDeclarationExportResult.cs`, 4 giá trị |
+| `EStayDeclarationErrorCode` | `EStayDeclarationErrorCode` | `StayDeclaration.ErrorCode` | 3 (cột cho phép trống) | ✗ không có enum trong mã: cột lưu chuỗi; hằng ở `Application/StayDeclarationErrorCodes.cs` — mã có thêm `KY_TU_KHONG_HOP_LE`, chưa có trong CHECK của DDL (sổ Declaration) |
+| `EStayDeclarationTrigger` | `EStayDeclarationTrigger` | `StayDeclarationHistory.Trigger` | 19 | ✗ không có enum trong mã: cột lưu chuỗi; bảy hằng ở `Application/StayDeclarationTriggers.cs`, các mã `EV-..` ghi thẳng ở bên nhận sự kiện |
+| `EReferentType` | `EReferentType` | `Transaction.ReferentType` | 5 (cột cho phép trống) | ✗ không có enum trong mã: cột `byte?`; mỗi nơi tự khai hằng số (`FolioRules.cs`, `FolioService.Adjust.cs`, `StockRules.cs`, các kiểm Đóng ngày…) |
+| `EPostMode` | `EPostMode` | `Transaction.PostMode` | 3 (cột cho phép trống) | ✗ không có enum trong mã: cột `byte?`; mỗi nơi tự khai hằng số (`FolioRules.cs`, `FolioRules.Dot3.cs`, các kiểm Đóng ngày…) |
+| `EPartnerReceiptKind` | `EPartnerReceiptKind` | `PartnerReceipt.Kind` | 2 | ✗ không có enum trong mã: cột `byte`; hai hằng ở `Application/PartnerReceiptRules.cs` |
+| `EShiftStatus` | `EShiftStatus` | `Shift.Status` | 3 | ✓ `Domain/EShiftStatus.cs`, 3 giá trị |
+| `EShiftCloseKind` | `EShiftCloseKind` | `Shift.CloseKind` | 2 (cột cho phép trống) | ✓ `Domain/EShiftCloseKind.cs`, 2 giá trị |
+| `EShiftCloseRequestStatus` | `EShiftCloseRequestStatus` | `ShiftCloseRequest.Status` | 4 | ✓ `Domain/EShiftCloseRequestStatus.cs`, 4 giá trị |
+| `EShiftCashMovementType` | `EShiftCashMovementType` | `ShiftCashMovement.Type` | 2 | ✓ `Domain/EShiftCashMovementType.cs`, 2 giá trị |
+| `EShiftCashApprovalStatus` | `EShiftCashApprovalStatus` | `ShiftCashMovement.ApprovalStatus` | 3 (cột cho phép trống) | ✓ `Domain/EShiftCashApprovalStatus.cs`, 3 giá trị |
+| `EStockMovementType` | `EStockMovementType` | `StockMovement.Type` | 3 | ✓ `Domain/StockMovement.cs`, 3 giá trị |
+| `EStockReceiptStatus` | `EStockReceiptStatus` | `StockReceipt.Status` | 2 | ✓ `Domain/EStockReceiptStatus.cs`, 2 giá trị |
+| `EStockCountStatus` | `EStockCountStatus` | `StockCount.Status` | 4 | ✓ `Domain/StockCount.cs`, 4 giá trị |
+| `EStockCountLineResult` | `EStockCountLineResult` | `StockCountLine.Result` | 5 | ✓ `Domain/EStockCountLineResult.cs`, 5 giá trị |
+| `EComplaintSeverity` | `EComplaintSeverity` | `Complaint.Severity` | 3 | ✓ `Domain/EComplaintSeverity.cs`, 3 giá trị |
+| `EComplaintStatus` | `EComplaintStatus` | `Complaint.Status` | 3 | ✓ `Domain/EComplaintStatus.cs`, 3 giá trị |
+| `EInvoiceType` | `EInvoiceType` | `EInvoice.InvoiceType` | 2 | ✓ `Domain/EInvoiceType.cs`, 2 giá trị |
+| `EInvoiceStatus` | `EInvoiceStatus` | `EInvoice.Status` | 6 | ✓ `Domain/EInvoiceStatus.cs`, 6 giá trị |
+| `EInvoiceRelationType` | `EInvoiceRelationType` | `EInvoice.RelationType` | 2 (cột cho phép trống) | ✓ `Domain/EInvoiceRelationType.cs`, 2 giá trị |
+| `ETaxRateType` | `ETaxRateType` | `EInvoiceItem.TaxRateType`, `EInvoiceTaxSummary.TaxRateType`, `EInvoiceTaxRateMap.TaxRateType` | 6 | ✓ `Domain/ETaxRateType.cs`, 6 giá trị |
+| `EPaymentMethodType` | `EPaymentMethodType` | `EInvoice.PaymentMethod` | 2 | ✓ `Domain/EPaymentMethodType.cs`, 2 giá trị |
+| `EInvoiceProviderLogAction` | `EInvoiceProviderLogAction` | `EInvoiceProviderLog.Action` | 9 | ✓ `Domain/EInvoiceProviderLogAction.cs`, 9 giá trị |
+| `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | ✓ `Domain/EInvoiceBuyerSourceType.cs`, 3 giá trị |
+| `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | ✓ `Domain/EInvoiceBuyerIdType.cs`, 2 giá trị |
+| `EChannelChangeStatus` | `EChannelChangeStatus` | `ChannelChange.Status` | 5 | ✓ `Domain/EChannelChangeStatus.cs`, 5 giá trị |
+| `EInvoiceBuyerKind` | `EInvoiceBuyerKind` | `EInvoice.BuyerKind` | 3 (cột cho phép trống; 0 Cá nhân · 1 Đơn vị · 2 Người tiêu dùng) — EInvoice #38 | ✓ `Domain/EInvoiceBuyerKind.cs`, 3 giá trị |
+| `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupSource.Method` | 2 (0 GET · 1 POST) — EInvoice #41 | ✓ `Domain/EInvoiceTaxLookupMethod.cs`, 2 giá trị |
+| `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | ✓ `Domain/EInvoiceEnvironment.cs`, 2 giá trị |
+| `ENotificationLogStatus` | `ENotificationLogStatus` | `NotificationLog.Status` | 5 (giá trị 0 Pending không được ghi) | ✓ `Domain/ENotificationLogStatus.cs`, 5 giá trị |
+| `ENotificationTriggerCode` | `ENotificationTriggerCode` | `NotificationTemplate.TriggerCode`, `NotificationRule.TriggerCode`, `NotificationLog.TriggerCode`, `NotificationBatchItem.TriggerCode` (chỉ EV-03, EV-09, EV-20), `NotificationScheduleState.TriggerCode` (chỉ bốn loại mốc) | 14 | ✓ `Domain/ENotificationTriggerCode.cs`, 14 giá trị |
+| `ENotificationReasonCode` | `ENotificationReasonCode` | `NotificationLog.ReasonCode` | 17 (cột cho phép trống) | ✗ không có enum trong mã: cột lưu chuỗi; 17 hằng ở `Domain/NotificationReasonCodes.cs` |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
 rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 -->
+
+<!-- enums-sync: bắt đầu bảng máy điền -->
+## Enum chỉ có trong mã
+
+Máy quét từ mã ngày 2026-12-27 (A-238). Các enum này phục vụ tham số lệnh, bộ lọc và chữ hiển thị; không ứng với cột nào trong CSDL nên không có mục chi tiết. Xem giá trị ở tệp mã.
+
+| Tên trong mã | Tệp (trong `BE/Modules/App.Modules.PMS`) | Số giá trị |
+|---|---|---|
+| EComplaintCompensationFilter | `Domain/EComplaintCompensationFilter.cs` | 3 |
+| ECustomerCommandMode | `Application/Command/ECustomerCommandMode.cs` | 2 |
+| ECustomerCommandOutcome | `Application/DTO/ECustomerCommandOutcome.cs` | 4 |
+| ECustomerCopyOutcome | `Application/DTO/ECustomerCopyOutcome.cs` | 5 |
+| ECustomerCopyResult | `Application/DTO/ECustomerCopyResult.cs` | 3 |
+| ECustomerDuplicatePolicy | `Application/Command/ECustomerDuplicatePolicy.cs` | 3 |
+| ECustomerDuplicateType | `Application/DTO/ECustomerDuplicateType.cs` | 4 |
+| ECustomerGateLevel | `Application/DTO/ECustomerGateLevel.cs` | 2 |
+| ECustomerGateOperation | `Application/ECustomerGateOperation.cs` | 2 |
+| ECustomerReader | `Application/Command/ECustomerReader.cs` | 10 |
+| EDayPriceAdjustDirection | `Domain/EDayPriceAdjustDirection.cs` | 2 |
+| EDayPriceAdjustMode | `Domain/EDayPriceAdjustMode.cs` | 3 |
+| EDayPriceOverwriteMode | `Domain/EDayPriceOverwriteMode.cs` | 2 |
+| EFolioLinkKind | `Application/EFolioLinkKind.cs` | 2 |
+| EGuestReportKind | `Domain/EGuestReportKind.cs` | 6 |
+| EInvoiceAdapterOutcome | `Application/EInvoiceAdapterOutcome.cs` | 3 |
+| EInvoiceIssueLevel | `Application/EInvoiceIssueLevel.cs` | 2 |
+| EInvoiceIssueMode | `Application/EInvoiceIssueMode.cs` | 2 |
+| EInvoiceListView | `Application/Command/EInvoiceListView.cs` | 4 |
+| EInvoiceNightCheckFilter | `Domain/EInvoiceNightCheckFilter.cs` | 4 |
+| EInvoiceQueryState | `Application/EInvoiceQueryState.cs` | 4 |
+| EInvoiceSecretAction | `Application/EInvoiceSecretAction.cs` | 3 |
+| ENotificationLeadUnit | `Domain/ENotificationLeadUnit.cs` | 3 |
+| ENotificationTemplateTokenKind | `Application/ENotificationTemplateTokenKind.cs` | 3 |
+| ENotificationTriggerGroup | `Domain/ENotificationTriggerGroup.cs` | 3 |
+| EOperationsDataState | `Domain/EOperationsDataState.cs` | 3 |
+| EOperationsReportKind | `Domain/EOperationsReportKind.cs` | 7 |
+| EPartnerDebtState | `Domain/EPartnerDebtState.cs` | 2 |
+| EReservationBatchOperation | `Application/Command/EReservationBatchOperation.cs` | 8 |
+| EReservationBatchRowLevel | `Application/DTO/EReservationBatchRowLevel.cs` | 4 |
+| EReservationShortcut | `Application/DTO/EReservationShortcut.cs` | 6 |
+| ERevenueReportKind | `Domain/ERevenueReportKind.cs` | 6 |
+| ERoomBlockState | `Domain/ERoomBlockState.cs` | 2 |
+| ERoomChangeKind | `Application/RoomChange/ERoomChangeKind.cs` | 2 |
+| ERoomGateVerdict | `Application/RoomChange/ERoomGateVerdict.cs` | 3 |
+| ERoomPlanDisplayStatus | `Domain/ERoomPlanDisplayStatus.cs` | 9 |
+| ERoomPlanOutOfSetReason | `Domain/ERoomPlanOutOfSetReason.cs` | 2 |
+| ERoomPlanStatus | `Domain/ERoomPlanStatus.cs` | 5 |
+| EStockLevel | `Domain/EStockLevel.cs` | 5 |
+| EStockOperation | `Domain/EStockOperation.cs` | 9 |
+| EStockOperationGroup | `Domain/EStockOperationGroup.cs` | 4 |
+| EStockSourceKind | `Domain/EStockSourceKind.cs` | 4 |
+<!-- enums-sync: hết bảng máy điền -->
 
 ## Chi tiết từng enum
 
@@ -182,7 +233,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 14 | PostPayment | K15 — Ghi thanh toán, đặt cọc, hoàn tiền hoặc công nợ đối tác |
 | 15 | CancelTransaction | K16 — Huỷ giao dịch |
 | 16 | MoveTransaction | K17 — Chuyển trang hoặc chuyển Folio |
-| 17 | ReplaceTransaction | K18 — Huỷ và ghi lại giao dịch |
+| 17 | ReplaceTransaction | (ĐÃ BỎ 2026-12-11, Folio #68) K18 — Huỷ và ghi lại giao dịch; số 17 không dùng lại |
 | 18 | AdjustTransaction | K19 — Điều chỉnh sau Check-out hoặc sau đóng ngày |
 | 19 | CreatePartnerReceipt | K20 — Thu công nợ đối tác (ghi phiếu thu) |
 | 20 | ReversePartnerReceipt | K21 — Đảo phiếu thu công nợ |

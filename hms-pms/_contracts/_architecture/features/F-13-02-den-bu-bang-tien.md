@@ -5,7 +5,7 @@ module: ComplaintCompensation
 module_no: 13
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.7 §3 K55, doc/modules/MOD-13_khieu-nai-den-bu/04_F02_den-bu-bang-tien.md, doc/modules/MOD-13_khieu-nai-den-bu/01_quy-tac-chung.md, doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md, doc/modules/MOD-13_khieu-nai-den-bu/06_tich-hop.md, doc/modules/MOD-13_khieu-nai-den-bu/07_nghiem-thu_F02.md, A-09, A-10, A-18, A-37, A-38, A-39, A-59, A-60, A-62, A-67, Q-30, Q-62, Q-66, DC-08, DC-09, GATE-09, CMD-02, TX-05, XF-16, D32, D43, OQ-M13-011]
 tables:
   - sql-table/Complaint.sql | doc-ghi

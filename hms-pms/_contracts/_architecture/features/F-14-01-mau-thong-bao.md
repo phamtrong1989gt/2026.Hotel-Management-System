@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4 §2.11 §2.12, doc/modules/MOD-14_thong-bao-tu-dong/00_index.md, doc/modules/MOD-14_thong-bao-tu-dong/04_F01_mau-thong-bao.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, A-09, A-10, A-18, A-49, A-51, A-55, A-56, A-59, A-60, A-64, A-67, A-68, A-74, A-83, A-84, A-97, A-101, Q-57, Q-69, Q-70, DC-07, DC-12, DC-14, CR-10, EV-18, INV-05, OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051]
 tables:
   - sql-table/NotificationTemplate.sql | doc-ghi

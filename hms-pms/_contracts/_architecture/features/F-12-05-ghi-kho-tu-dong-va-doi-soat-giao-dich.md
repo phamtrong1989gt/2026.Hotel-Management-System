@@ -5,7 +5,7 @@ module: Inventory
 module_no: 12
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3 K59, doc/modules/MOD-12_kho-toi-thieu/04_F05_ghi-kho-tu-dong-va-doi-soat-giao-dich.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F05.md, A-08, A-09, A-10, A-16, A-18, A-55, A-59, A-60, A-67, Q-66, Q-67, OQ-M12-007, OQ-M12-015, EV-05, EV-06, EV-13, GATE-05, GATE-06, XF-05, XF-08, XF-13, XF-22, XF-31, XF-32, XF-33, TX-05, TX-07, TX-21, VW-05, VW-13, DC-10, DC-14, INV-01, INV-20, GAP-09, GAP-18]
 tables:
   - sql-table/StockMovement.sql | doc-ghi

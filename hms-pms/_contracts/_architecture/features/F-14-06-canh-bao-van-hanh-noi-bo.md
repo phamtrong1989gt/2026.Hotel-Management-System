@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73 §4, doc/modules/MOD-14_thong-bao-tu-dong/04_F06_canh-bao-van-hanh-noi-bo.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F06.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-60, A-67, A-74, A-101, Q-42, Q-43, Q-44, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-072, BR-M14-073, BR-M14-074, BR-M14-075, BR-M14-076, BR-M14-077, BR-M14-091, BR-M14-092, BR-M14-093, BR-M14-094, BR-M14-095, BR-M14-096, BR-M14-104, BR-M14-109, BR-M14-114, LF-M14-08, LF-M14-09, LF-M14-10, LF-M14-15, LF-M14-19, LF-M14-20, XF-12 bước 5, XF-13 bước 5 và 6, XF-17 bước 4, XF-18 bước 4, XF-36 bước 1, EV-10, EV-13, EV-14, EV-23, EV-32, INV-01, INV-16, CF-03, CR-12, DC-10, DC-14, D12, D48, D53, OQ-M14-020, OQ-M14-025, OQ-M14-026, OQ-M14-027, OQ-M14-034, OQ-M14-039, OQ-M14-046]
 tables:
   - sql-table/NotificationLog.sql | doc-ghi

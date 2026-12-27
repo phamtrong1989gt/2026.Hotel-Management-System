@@ -5,7 +5,7 @@ module: Notification
 module_no: 14
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73, doc/modules/MOD-14_thong-bao-tu-dong/04_F05_tac-vu-theo-lich-va-nhac.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F05.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-60, A-67, A-74, A-101, Q-42, Q-43, Q-44, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-060, BR-M14-061, BR-M14-062, BR-M14-063, BR-M14-064, BR-M14-065, BR-M14-066, BR-M14-067, BR-M14-068, BR-M14-069, BR-M14-070, BR-M14-071, BR-M14-091, BR-M14-098, BR-M14-103, BR-M14-114, LF-M14-07, LF-M14-08, XF-13 bước 7, XF-17 bước 3, EV-17, EP-13, DC-01, DC-14, GAP-24, GAP-35, GAP-36, CF-07, CF-22, CR-02, CR-05, CR-06, CR-07, CR-11, CR-12, INV-05, D12, D93, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046]
 tables:
   - sql-table/NotificationScheduleState.sql | doc-ghi

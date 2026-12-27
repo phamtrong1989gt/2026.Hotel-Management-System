@@ -5,7 +5,7 @@ module: SharedCatalog
 module_no: 1
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-01_danh-muc-dung-chung/04_F05_ghi-chu-nang-cao.md, A-58, A-59, A-60, A-65, A-83, A-84, A-97]
 tables:
   - sql-table/AdvancedNote.sql | doc-ghi

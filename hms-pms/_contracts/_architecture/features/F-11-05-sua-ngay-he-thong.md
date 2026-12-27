@@ -5,7 +5,7 @@ module: NightAudit
 module_no: 11
 actor: QUAN_LY — Quản lý khách sạn
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.4 §3 K25, doc/modules/MOD-11_dong-ngay/04_F05_sua-ngay-he-thong.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/06_tich-hop.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F05.md, A-09, A-10, A-25, A-26, A-59, A-67, A-68, Q-60, Q-61, DC-08, XF-31, GATE-06, TX-18]
 tables:
   - sql-table/TimeSystem.sql | doc-ghi

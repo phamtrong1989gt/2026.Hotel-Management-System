@@ -5,7 +5,7 @@ module: RoomBoard
 module_no: 5
 actor: LE_TAN — Lễ tân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.9 §4, doc/modules/MOD-05_so-do-phong/04_F01_lich-phong-kieu-a.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F01.md, A-09, A-10, A-45, A-59, A-67, A-70, Q-64, OQ-M05-001, OQ-M05-003, OQ-M05-004, OQ-M05-015, OQ-M05-023, OQ-M05-031, OQ-M05-032, BR-M05-001, BR-M05-004, BR-M05-005, BR-M05-012, BR-M05-013, BR-M05-018, BR-M05-019, BR-M05-021, BR-M05-022, BR-M05-024, BR-M05-025, BR-M05-029, BR-M05-076, BR-M05-077, BR-M05-103, BR-M05-106, DC-01, DC-02, DC-14, VW-01, VW-02, VW-03, VW-04, VW-07, VW-09, GAP-34, INV-05, INV-15, SM-04]
 tables:
   - sql-table/Room.sql | chi-doc

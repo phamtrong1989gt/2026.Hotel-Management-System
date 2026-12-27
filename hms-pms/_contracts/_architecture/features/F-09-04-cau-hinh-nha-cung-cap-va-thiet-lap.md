@@ -5,7 +5,7 @@ module: EInvoice
 module_no: 9
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.5 §4, doc/modules/MOD-09_hoa-don-dien-tu/04_F04_cau-hinh-nha-cung-cap-va-thiet-lap.md, doc/modules/MOD-09_hoa-don-dien-tu/01_quy-tac-chung.md, doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md, doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md, doc/modules/MOD-09_hoa-don-dien-tu/07_nghiem-thu_F04.md, A-09, A-10, A-33, A-59, A-60, A-67, Q-69, Q-70, DC-05, DC-08, DC-21, EP-02, CF-02, CF-09, CF-14, CF-23, CR-04, CR-07, CR-13, D32, D35, D81, D87, D90, D91, HD-4, OQ-M09-001, OQ-M09-011, OQ-M09-019, OQ-M09-036, OQ-M09-044, OQ-M09-065, OQ-M09-069, A-100]
 tables:
   - sql-table/EInvoiceProviderConfig.sql | doc-ghi

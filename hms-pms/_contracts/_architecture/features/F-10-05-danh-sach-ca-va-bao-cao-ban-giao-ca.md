@@ -5,7 +5,7 @@ module: ShiftCash
 module_no: 10
 actor: THU_NGAN — Thu ngân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.3 §4, doc/modules/MOD-10_ca-lam-viec/04_F05_danh-sach-ca-va-bao-cao-ban-giao-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F05.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-59, A-60, A-67, Q-62, Q-64, Q-66, Q-67, OQ-M10-030, OQ-M10-036, OQ-M10-045, BR-M10-044, BR-M10-045, BR-M10-046, BR-M10-047, BR-M10-048, BR-M10-049, BR-M10-050, BR-M10-096, BR-M10-100, DC-14, VW-05, VW-07, GAP-03, GAP-39, INV-05]
 tables:
   - sql-table/Shift.sql | chi-doc

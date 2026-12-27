@@ -2,6 +2,8 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
+`[→]` = việc theo dõi ở nơi khác: sổ của module chủ, hoặc nhóm đề nghị lõi ở [de-nghi-loi.md](../../../_plan/de-nghi-loi.md).
+
 - [x] Đợt 2 (A-114): F-11-02 / 03 / 04 — spec + BE xong 2026-12-01 (pt-dev); FE xong. Đợt 3 (A-135): F-11-05 Sửa ngày hệ thống, F-11-06 Rà soát dữ liệu — spec + BE + FE 2026-12-01 (pt-dev), chờ review. — soát BE↔FE và rà luật 2026-12-13 (decisions #47, #48).
 - [x] (A-114 mục 2 — chỗ cắm; A-122 / A-123(2)) Kiểm GATE-05: ĐÃ đủ 31 cặp bắt buộc (2026-12-12, decisions #42: MOD-06 NA-25 / NA-26, MOD-08 NA-15…NA-24; MOD-10 NA-11…14 và các module khác đã cài trước đó) · BE
 - [x] (A-114 mục 2 — chỗ cắm GATE-06) MOD-10 (cần `ShiftDayCut` + bên nhận EV-10 / EV-11 của F-10-07), MOD-12 · VIBE · BE (module chủ). (MOD-09 bỏ — decisions #49.) — **đã đủ** MOD-06, 07, 08, 10, 12.
@@ -29,17 +31,17 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 ## Chờ lõi hoặc module khác (không chặn việc đóng module này)
 
-- [ ] [waiting A-55] EV-10 / EV-11 phát SAU commit (A-123(1)); bên nhận lỗi (vd `HousekeepingDayClosedHandler` #30) chỉ ghi log — CHƯA thử lại / chống trùng; EV-23 chưa chống trùng theo (khách sạn, ngày, mã). Làm khi có outbox lõi A-55 · LÕI / VIBE. [2026-12-23, gộp 7 mục sửa thẳng #1: phát SAU commit nay dùng `CancellationToken.None` (đóng tab / huỷ yêu cầu sau commit KHÔNG còn làm mất EV-10 / EV-11; test `NightAuditPublishAfterCommitTests`); thử lại / chống trùng vẫn chờ outbox A-55]
-- [ ] NA-33 thật (đếm sự kiện chưa giao DC-18) khi có outbox lõi (A-55) — hiện trả Đạt vì bộ phát đồng bộ (decisions #21) · LÕI.
-- [ ] VW-14 (MOD-15 đọc NightAuditLog + NightAuditAvailability) chưa làm — chưa có bên đọc · VIBE · BE.
+- [→] [waiting A-55] EV-10 / EV-11 phát SAU commit (A-123(1)); bên nhận lỗi (vd `HousekeepingDayClosedHandler` #30) chỉ ghi log — CHƯA thử lại / chống trùng; EV-23 chưa chống… ⟶ chờ lõi: nhóm 1 ở `_contracts/_plan/de-nghi-loi.md`.
+- [→] NA-33 thật (đếm sự kiện chưa giao DC-18) khi có outbox lõi (A-55) — hiện trả Đạt vì bộ phát đồng bộ (decisions #21) · LÕI. ⟶ chờ lõi: nhóm 1 ở `_contracts/_plan/de-nghi-loi.md`.
+- [x] VW-14 (MOD-15 đọc NightAuditLog + NightAuditAvailability) chưa làm — chưa có bên đọc · VIBE · BE. ⟶ ĐÓNG 2026-12-27 (A-238): `RevenueReportService.Data.cs:170-182` đọc `NightAuditLog` và `NightAuditAvailability`.
 - [ ] Spec Hotel (#7) PRD §9.3 / §10 còn ghi «H3 chỉ ghi log, chưa bên nhận» — đồng bộ bằng `/spec-update` của module Hotel (không sửa từ lượt này).
 - [ ] (review vòng một M6; ngoại lệ A-96, dev chốt 2026-11-26) `RoomBlockService` (#12) + `ServiceService` (#15) đọc thẳng `ITimeSystemRepository` — chuyển sang `ITimeSystemView` (R-11-01-18) bằng `/vibe` của module chủ · VIBE · BE.
 - [ ] Quy tắc ngày bắt đầu (đổi UTC+7, cận 2000-01-01, hôm nay + 1) khai ở HAI nơi: `NightAuditDateRules` và `HotelService.Validation` (#7) — gom một nơi khi sửa #7 · VIBE · BE.
 - [ ] (review #24 m5) Các kiểm MOD-06 / NA-08 / GATE-06 vẫn nạp dòng chiếu cột (phạm vi ngày D / đối tượng đang mở) để đếm theo người — repository lõi chưa có GroupBy; Seal / CountByAction đã Count / Sum trong CSDL · VIBE · BE.
-- [ ] (decisions #31) Rà soát chạy nền + tiến độ + Dừng (R-11-06-23, 26) khi lõi có hàng đợi việc nền theo khách sạn — hiện chạy đồng bộ trong request · LÕI / VIBE.
-- [ ] (decisions #33) Xuất CSV của Rà soát (R-11-06-30) — `IExportService` của lõi chỉ Excel · LÕI.
-- [ ] (A-138 (4)) Cổng UI-06 (`check:ui-rules`) nhận nhầm định danh `canSetDate` / `canReopen` là ngày ⇒ đã tránh bằng getter `bandOk` ở mã PMS; đề xuất LÕI sửa cổng bỏ qua `can*Date` (điều phối chuyển) · LÕI.
-- [ ] (decisions #37) Dấu «đang chạy» nguyên tử (một lượt mỗi người dùng × khách sạn trên nhiều máy chủ) — `IDistributedCache` không có «đặt nếu chưa có» · LÕI.
+- [→] (decisions #31) Rà soát chạy nền + tiến độ + Dừng (R-11-06-23, 26) khi lõi có hàng đợi việc nền theo khách sạn — hiện chạy đồng bộ trong request · LÕI / VIBE. ⟶ chờ lõi: nhóm 2 ở `_contracts/_plan/de-nghi-loi.md`.
+- [→] (decisions #33) Xuất CSV của Rà soát (R-11-06-30) — `IExportService` của lõi chỉ Excel · LÕI. ⟶ chờ lõi: nhóm 4 ở `_contracts/_plan/de-nghi-loi.md`.
+- [x] (A-138 (4)) Cổng UI-06 (`check:ui-rules`) nhận nhầm định danh `canSetDate` / `canReopen` là ngày ⇒ đã tránh bằng getter `bandOk` ở mã PMS; đề xuất LÕI sửa cổng bỏ qua `can*Date` (điều phối chuyển) · LÕI. ⟶ ĐÓNG 2026-12-27 (A-238): cổng UI-06 của lõi đã bỏ qua `can* / is* / has*Date` (03/12).
+- [→] (decisions #37) Dấu «đang chạy» nguyên tử (một lượt mỗi người dùng × khách sạn trên nhiều máy chủ) — `IDistributedCache` không có «đặt nếu chưa có» · LÕI. ⟶ chờ lõi: nhóm 14 ở `_contracts/_plan/de-nghi-loi.md`.
 - [ ] (A-135) Rà soát: NA-15…20, 22, 23, 25, 26 đã đăng ký và khai `SupportsScan` (2026-12-12); còn NA-36 (MOD-16) hiện dòng UNSUPPORTED «chưa đăng ký» tới khi module chủ cài · VIBE · BE (module chủ).
 - [ ] (soát 2026-12-12) NA-21 đọc `Transaction` theo `CreatedDate` không có chỉ mục: thêm `(HotelId, CreatedDate)` bằng script SQL khi dữ liệu lớn · VIBE · BE / SQL.
 - [ ] (soát 2026-12-12) NA-26 khi chưa đóng ngày lần nào (`LastCloseAt` trống) nạp mọi đơn một lần — đọc theo lô · VIBE · BE (Reservation).

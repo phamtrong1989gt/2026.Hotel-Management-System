@@ -5,7 +5,7 @@ module: FolioLedger
 module_no: 8
 actor: KE_TOAN — Kế toán
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.2 §3, doc/modules/MOD-08_giao-dich-folio/04_F11_thu-cong-no-doi-tac.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/06_tich-hop.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F11.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-62, Q-63, OQ-M08-031, DC-01, DC-08, DC-09, DC-14, GATE-06, TX-19, CMD-06, XF-21, XF-30, VW-01, VW-09, VW-20, INV-01, INV-02, INV-16, INV-19, INV-37, EP-14, CF-31, D13, D21, D75, D85, D88, D89, D91]
 tables:
   - sql-table/PartnerReceipt.sql | doc-ghi

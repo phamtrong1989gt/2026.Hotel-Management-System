@@ -5,7 +5,7 @@ module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.2 §3 K14, doc/modules/MOD-08_giao-dich-folio/04_F06_tinh-tien-phong-hang-loat.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/06_tich-hop.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F06.md, A-09, A-10, A-18, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-63, Q-64, OQ-M08-001, DC-04, DC-08, DC-13, DC-14, DC-17, GATE-02, GATE-03, GATE-05, GATE-09, TX-05, TX-16, EV-05, EV-26, XF-06, XF-10, INV-28, VW-03, VW-08, CMD-02, EP-16, CF-10, CF-11, CF-18, CF-46, BR-M08-075, BR-M08-076, BR-M08-077, BR-M08-078, BR-M08-079, BR-M08-080, BR-M08-081, BR-M08-082, BR-M08-083, BR-M08-084, BR-M08-085, BR-M08-086, BR-M08-087, BR-M08-121, BR-M08-122, BR-M08-138, BR-M08-139, BR-M08-170, BR-M08-201, BR-M08-202, BR-M08-207, BR-M08-215, BR-M08-219]
 tables:
   - sql-table/Transaction.sql | doc-ghi

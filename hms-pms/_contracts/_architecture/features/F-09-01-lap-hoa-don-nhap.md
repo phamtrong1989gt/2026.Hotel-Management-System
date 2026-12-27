@@ -5,7 +5,7 @@ module: EInvoice
 module_no: 9
 actor: KE_TOAN — Kế toán
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.5 §2.14 §2.15 §3 K37 K38, doc/modules/MOD-09_hoa-don-dien-tu/04_F01_lap-hoa-don-nhap.md, doc/modules/MOD-09_hoa-don-dien-tu/01_quy-tac-chung.md, doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md, doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md, doc/modules/MOD-09_hoa-don-dien-tu/07_nghiem-thu_F01.md, doc/modules/MOD-09_hoa-don-dien-tu/08_diem-mo.md, A-09, A-10, A-18, A-31, A-32, A-33, A-55, A-59, A-60, A-62, A-67, A-74, Q-62, Q-69, Q-70, DC-01, DC-08, DC-10, DC-11, DC-14, DC-15, DC-16, DC-21, GATE-10, GATE-11, TX-15, EV-11, EV-24, EV-30, VW-01, VW-03, VW-04, VW-05, VW-07, VW-09, VW-10, VW-18, VW-21, VW-22, INV-13, INV-23, INV-37, CF-14, D35, D37, D75, D86, D88, D89, D90, D91, D93, KT-1, KT-2, KT-3, KT-6, KT-7, PC-11, PC-15]
 tables:
   - sql-table/EInvoice.sql | doc-ghi

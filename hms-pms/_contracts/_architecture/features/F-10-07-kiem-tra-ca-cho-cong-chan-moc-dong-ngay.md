@@ -5,7 +5,7 @@ module: ShiftCash
 module_no: 10
 actor: Hệ thống — Hệ thống
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §2.3 §3 K36, doc/modules/MOD-10_ca-lam-viec/04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F07.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-55, A-59, A-60, A-67, A-72, Q-66, BR-M10-001, BR-M10-005, BR-M10-006, BR-M10-008, BR-M10-054, BR-M10-055, BR-M10-056, BR-M10-057, BR-M10-058, BR-M10-059, BR-M10-060, BR-M10-061, BR-M10-062, BR-M10-063, BR-M10-064, BR-M10-065, BR-M10-072, BR-M10-083, BR-M10-084, BR-M10-085, BR-M10-086, BR-M10-087, BR-M10-088, BR-M10-089, BR-M10-090, BR-M10-095, BR-M10-099, BR-M10-105, OQ-M10-043, GATE-05, GATE-06, GATE-07, GATE-09, EV-10, EV-11, EV-14, VW-05, VW-11, INV-01, INV-05, INV-18, XF-13, XF-33, EP-12, DC-10, CR-12]
 tables:
   - sql-table/ShiftDayCut.sql | doc-ghi

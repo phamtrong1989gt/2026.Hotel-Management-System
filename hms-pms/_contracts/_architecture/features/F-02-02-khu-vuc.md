@@ -5,7 +5,7 @@ module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
-ma: chua-sinh
+ma: da-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F02_khu-vuc.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-59, A-60, A-65, OQ-M02-013, OQ-M02-051]
 tables:
   - sql-table/Zone.sql | doc-ghi

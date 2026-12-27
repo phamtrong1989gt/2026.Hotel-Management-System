@@ -43,3 +43,9 @@
 - Bộ quy ước chung C1–C15 và M1–M5 của đợt soát chéo (mã lỗi `NO_SYSTEM_DATE`, `CA_CHUA_MO`, `CA_CHO_DUYET`…; DC-12 đếm qua danh sách tham chiếu logic; ai là `CreatedUser` của dữ liệu do ứng dụng tạo; bộ điểm chung giao diện báo cáo MOD-15…): xem hàng Q-73 mục (1) và A-77. ◐
 - Cột dữ liệu cá nhân chỉ ghi "Tên trường: đã đổi" vào nhật ký, bí mật nhà cung cấp không vào nhật ký: Q-62, Q-71, Q-72. ◐
 - Giao diện của 127 tệp là **đề xuất** chờ dev duyệt (đợt 1 đã duyệt ở A-67; đợt 2 đến 5: Q-60…Q-71). ◐
+
+## 7. Giữ tài liệu khớp mã: quyết định của module, key đã bỏ, sổ nợ
+- **Quyết định của module mà đổi một quy tắc của `_architecture` thì CÙNG LƯỢT phải sửa tệp chức năng `features/F-*.md` (quy tắc `R-…`, bảng lỗi, mục Giao diện) và tệp luồng `16_NEW_BusinessFlow.md`** (key, trạng thái, quyền), ghi ngay tại chỗ sửa số quyết định, ví dụ «ĐỔI 2026-12-11, Folio #68». Chưa sửa được thì ghi một mục ở sổ nợ của module đó; không để hai nơi nói ngược nhau (A-238). ✅
+- Quyết định của module bị thay HẲN: chuyển chữ gốc sang `decisions-archive.md` cạnh đó, để lại một dòng cùng số với trạng thái `**thay bởi #n**`. Bị thay MỘT PHẦN: để nguyên chữ, thêm dòng vào bảng «Bị thay một phần» của tệp lưu. Không đổi số, không dùng lại số (A-238). ✅
+- Key của tệp luồng đã bỏ (ví dụ K18): GIỮ hàng để số key liên tục (`check-flow-keys` đòi), chữ gạch ngang + «ĐÃ BỎ ngày, quyết định nào», quyền `—`, tình trạng `hoan`; gỡ khỏi sơ đồ và khỏi số đếm «đang dùng» (A-238). ✅
+- Dấu ở sổ nợ `_session/backlog.md`: `[ ]` còn mở · `[x]` xong, kèm bằng chứng · `[→]` theo dõi ở nơi khác, dòng phải ghi nơi đó (sổ của module chủ, hoặc nhóm trong `_plan/de-nghi-loi.md`). Một việc chỉ mở ở MỘT nơi; đề nghị gửi lõi chỉ đếm ở `_plan/de-nghi-loi.md` (A-238). ✅

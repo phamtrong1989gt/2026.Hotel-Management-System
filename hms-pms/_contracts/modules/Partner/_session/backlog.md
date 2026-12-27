@@ -2,13 +2,15 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
+`[→]` = việc theo dõi ở nơi khác: sổ của module chủ, hoặc nhóm đề nghị lõi ở [de-nghi-loi.md](../../../_plan/de-nghi-loi.md).
+
 - [ ] Tra cứu mã số thuế (R-03-02-14…16): chờ chọn dịch vụ ngoài (R-03-02-36) · VIBE · BE/FE
-- [ ] Đọc chéo khách sạn có phân trang ở CSDL (hiện `GetAllFromHotelAsync` tải hết tập khớp bộ lọc rồi cắt trang; từ 2026-12-03 có trần 1000 dòng ⇒ báo «lọc hẹp hơn», nhưng vẫn nạp cả tập trước khi so trần — cần hàm `Take` / `Count` đọc chéo ở lớp nền HotelScope, ngoài module) · LÕI/module · BE
-- [ ] Khung nhập Excel chưa có mức CẢNH BÁO riêng cho dòng hợp lệ (module nối vào `Message`) · LÕI · BE/FE
-- [ ] `CatalogImportBase.WithDuplicateCheck` ghi nhớ giá trị của cả dòng bị loại vì lỗi khác ⇒ lượt Kiểm tra lệch lượt Nhập · LÕI · BE
+- [→] Đọc chéo khách sạn có phân trang ở CSDL (hiện `GetAllFromHotelAsync` tải hết tập khớp bộ lọc rồi cắt trang; từ 2026-12-03 có trần 1000 dòng ⇒ báo «lọc hẹp hơn», nhưng… ⟶ theo dõi ở mục «máy chủ vẫn nhận hotelId» của sổ này (nếu dev gỡ đọc chéo thì mục này hết).
+- [ ] **PMS chuyển sang dùng:** nhập Excel — lõi đã có mức cảnh báo riêng cho dòng hợp lệ từ 7.2.0 (`Warning` / `Warned`); module đang nối câu cảnh báo vào `Message` · VIBE · BE/FE
+- [→] `CatalogImportBase.WithDuplicateCheck` ghi nhớ giá trị của cả dòng bị loại vì lỗi khác ⇒ lượt Kiểm tra lệch lượt Nhập · LÕI · BE ⟶ chờ lõi: nhóm 9 ở `_contracts/_plan/de-nghi-loi.md`.
 - [ ] Từ giai đoạn phân quyền theo khách sạn: kiểm vai trò ở khách sạn nguồn trước khi đọc chéo (A-84) · FIX · BE
-- [ ] Khung chưa có kiểu ô lưới HAI DÒNG («Mã / MST») — module vẽ bằng `[content]` · LÕI · FE
-- [ ] Nút tác vụ trên dòng chưa có trạng thái khoá (chỉ ẩn / hiện) — chế độ chỉ đọc phải ẩn nút Sửa · LÕI · FE
-- [ ] `ct-field type="select-api"` chưa nhận danh sách ban đầu — module dùng thẳng `ct-select-for-api` · LÕI · FE
-- [ ] Lõi: cột lưới không khai `width` (vd cột Tên) bị ép về ~0px khi tổng các cột còn lại đã ≥ bề ngang khung (Partner / PartnerGroup / Floor / RoomType / AdvancedNote đều gặp ở 1366px; đã chữa ở PMS bằng độ rộng riêng + xuống dòng) — đề nghị lõi đặt độ rộng tối thiểu cho cột chữ · LÕI · FE
-- [ ] (2026-12-11) Màn không còn xem khách sạn khác nhưng máy chủ vẫn nhận `hotelId` (SearchPaged / Count / SearchHotels đọc chéo) — dev quyết giữ hay gỡ; gỡ thì đóng luôn các mục đọc chéo ở trên · BE
+- [→] Khung chưa có kiểu ô lưới HAI DÒNG («Mã / MST») — module vẽ bằng `[content]` · LÕI · FE ⟶ chờ lõi: nhóm 15 ở `_contracts/_plan/de-nghi-loi.md`.
+- [→] Nút tác vụ trên dòng chưa có trạng thái khoá (chỉ ẩn / hiện) — chế độ chỉ đọc phải ẩn nút Sửa · LÕI · FE ⟶ chờ lõi: nhóm 15 ở `_contracts/_plan/de-nghi-loi.md`.
+- [x] `ct-field type="select-api"` chưa nhận danh sách ban đầu — module dùng thẳng `ct-select-for-api` · LÕI · FE ⟶ ĐÓNG 2026-12-27 (A-238): lõi đã có từ 7.2.3: `ct-field type="select-api"` nhận `filteredOptions`, `placeholder`, `loadInitial`. Ô đang dùng thẳng `ct-select-for-api` vẫn đúng, đổi khi sửa hộp.
+- [→] Lõi: cột lưới không khai `width` (vd cột Tên) bị ép về ~0px khi tổng các cột còn lại đã ≥ bề ngang khung (Partner / PartnerGroup / Floor / RoomType / AdvancedNote đều… ⟶ chờ lõi: nhóm 15 ở `_contracts/_plan/de-nghi-loi.md`.
+- [ ] **CHỜ DEV QUYẾT — bỏ đọc chéo khách sạn ở Đối tác và Nhóm đối tác** (chủ chung của sáu mục): màn không còn xem khách sạn khác từ 2026-12-11 nhưng máy chủ vẫn nhận `hotelId` (SearchPaged / Count / SearchHotels đọc chéo). Đề nghị: gỡ ở máy chủ; gỡ xong thì các mục phân trang đọc chéo, thứ tự chữ có dấu, trần 1000 dòng của Partner và PartnerGroup hết luôn. Riêng Khách hàng còn hộp «Sao chép khách từ khách sạn khác» nên không gỡ · BE
