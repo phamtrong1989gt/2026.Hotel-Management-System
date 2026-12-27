@@ -50,14 +50,14 @@ export class StockReceiptComponent extends BaseMainModuleComponent<StockReceiptD
     colStt(),
     col('id', { width: '96px', cell: cellText(), find: { ...findNumber(), param: 'id' } }),
     col('date', { width: '124px', cell: cellDate(), find: findDateRange({ compact: true }) }),
+    // Cột Trạng thái KHÔNG đặt `width` (lõi tự vừa nhãn dài nhất — lint UL27).
+    col('status', { sortable: false, cell: cellPill(STOCK_RECEIPT_PILL), find: { type: 'select', items: () => this.statusOptions, isNumber: true, param: 'status' } }),
     // Cột Kho / Sản phẩm vẽ riêng ở #cellTpl (kho kèm «(đã ngừng)»; sản phẩm «A, B +N»).
     col('warehouseId', { field: 'warehouseName', width: '136px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'warehouseId', items: () => this.warehouseFilterOptions } }),
     col('supplierName', { width: '170px', sortable: false, cell: cellName(), find: { ...findText({ maxLength: 200 }), param: 'supplierName' } }),
     col('productId', { field: 'productNames', width: '210px', sortable: false, cell: cellText(), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     col('lineCount', { width: '90px', hidden: true, sortable: false, align: 'right', cell: cellText() }),
     col('createdUser', { width: '140px', hidden: typeof window !== 'undefined' && window.innerWidth < 1700, sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.userFilterOptions } }),
-    // Cột Trạng thái KHÔNG đặt `width` (lõi tự vừa nhãn dài nhất — lint UL27).
-    col('status', { sortable: false, cell: cellPill(STOCK_RECEIPT_PILL), find: { type: 'select', items: () => this.statusOptions, isNumber: true, param: 'status' } }),
     colAction(),
   ];
 

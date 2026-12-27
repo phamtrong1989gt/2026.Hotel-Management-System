@@ -10,6 +10,7 @@ import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_PAYMENT_KIND, FOLIO_TEXT_MAX, FolioServiceOptionDTO } from '../folio.model';
@@ -28,7 +29,7 @@ export interface FolioOnBehalfData extends FolioWriteData {}
 @Component({
   selector: 'app-folio-on-behalf-form',
   templateUrl: './folio-on-behalf-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent, FolioAutoBillComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent, FolioAutoBillComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

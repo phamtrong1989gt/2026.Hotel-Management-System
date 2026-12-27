@@ -52,9 +52,9 @@ export class NightAuditLogComponent extends BaseMainModuleComponent<NightAuditLo
     }),
     col('userName', { width: '130px', sortable: false }),
     col('createdDate', { width: '140px', cell: cellDateTime() }),
-    col('note', { width: '200px', sortable: false, cell: cellText() }),   // S9 (dev 2026-12-24): cắt «…» + chú giải khi rê chuột (g-cell tự gắn title), không bọc dòng làm hàng cao lên
+    col('note', { width: '160px', sortable: false, cell: cellText() }),   // S9 (dev 2026-12-24): cắt «…» + chú giải khi rê chuột (g-cell tự gắn title), không bọc dòng làm hàng cao lên
 
-    col('warningCount', { width: '90px', sortable: false }),
+    col('warningCount', { hidden: true, width: '90px', sortable: false }),
     col('highWarningCount', { width: '110px', sortable: false }),
     col('previousDate', { width: '140px', sortable: false, hidden: true, cell: cellDate() }),
     col('checkCount', { width: '100px', sortable: false, hidden: true }),

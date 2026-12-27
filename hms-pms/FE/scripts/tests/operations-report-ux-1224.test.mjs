@@ -150,6 +150,7 @@ test('D4b: Dashboard — drillQuery chỉ nhận yyyy-MM-dd; «Khiếu nại m�
   assert.deepEqual(d.ATTENTION_QUERIES.complaintHigh, { severity: '2' });
   assert.equal(d.ATTENTION_QUERIES.complaint, undefined, 'dòng «đang mở» mở danh sách mặc định');
   assert.equal(d.ATTENTION_QUERIES.roomPlan, undefined);
+  assert.equal(d.ATTENTION_QUERIES.shift, undefined);
 });
 
 test('D4b nối dây: liên kết của Dashboard mang Ngày xem; Sổ công nợ mở đúng thẻ; trang đích đọc ActivatedRoute MỘT lần, lấy ra là hết TRƯỚC khi áp, Xem sau khi nạp ngữ cảnh', () => {

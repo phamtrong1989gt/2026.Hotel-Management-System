@@ -29,13 +29,13 @@ screens:
     uses: [SearchPaged, Count, Catalog, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
       - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select, sticky: true }
+      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
       - { field: channel, cell: category, key: notificationChannels, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
       # Ô lọc chữ theo Mã / Tên mẫu: FE gửi khoá templateText (cột lưu là templateId).
       - { field: templateId, cell: text, find: text }
-      - { field: leadOffset, cell: text, width: 130 }
-      - { field: sendAtTime, cell: time, width: 110 }
+      - { field: leadOffset, cell: text, width: 130, hidden: true }
+      - { field: sendAtTime, cell: time, width: 110, hidden: true }
       # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
-      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150, hidden: true }
     filters: [triggerCode, channel, templateId, isActive]

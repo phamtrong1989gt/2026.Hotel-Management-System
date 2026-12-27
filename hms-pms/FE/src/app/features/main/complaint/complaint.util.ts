@@ -6,6 +6,8 @@ import {
   COMPLAINT_TEXT_MAX, COMPLAINT_UNRESOLVED, ComplaintBillDTO, ComplaintCompensationContextDTO, ComplaintDetailDTO, ComplaintLinkKind, ComplaintRoomDTO, AssignComplaintPayload, CompensateComplaintPayload,
   ComplaintStatePayload, CreateComplaintPayload, EditComplaintPayload, LinkComplaintTransactionPayload, ReopenComplaintPayload, ResolveComplaintPayload, UnlinkComplaintTransactionPayload,
 } from './complaint.model';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Mã kết quả của hợp đồng lệnh ghi (CommandRequestGuard / ComplaintRules / FolioRules). */
 export const COMPLAINT_CODES = { Ok: 'OK', Dup: 'ERR-DUP', State: 'ERR-STATE', Busy: 'ERR-BUSY', Day: 'ERR-DAY', Duplicate: 'COMPLAINT_DUPLICATE' } as const;
@@ -316,46 +318,24 @@ function severityOrNull(value: unknown): number | null {
 
 /** Dấu nội dung của một lệnh (bỏ `requestId`, khoá sắp ổn định) — chỉ lưu BĂM vì mô tả / lý do có thể chứa dữ liệu khách (A-109). */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  return 'fp:' + hash53(JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null])));
-}
-
-/** Băm 53 bit (cyrb53) — chỉ để phân biệt nội dung lệnh trong một lần chờ; KHÔNG dùng cho bảo mật. */
-export function hash53(text: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+  return commandFingerprint(payload);
 }
 
 export type ComplaintOutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'day' | 'duplicateWarning' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<ComplaintOutcomeKind> = {
+  byCode: { [COMPLAINT_CODES.State]: 'state', [COMPLAINT_CODES.Busy]: 'busy', [COMPLAINT_CODES.Day]: 'day', [COMPLAINT_CODES.Duplicate]: 'duplicateWarning' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi lệnh ghi: giữ hộp + giá trị ở mọi lỗi; state / day ⇒ tải lại; duplicateWarning ⇒ hộp cảnh báo trùng M2. */
 export function outcomeKind(ok: boolean, code: string, field: string): ComplaintOutcomeKind {
-  if (ok) return code === COMPLAINT_CODES.Dup ? 'dup' : 'ok';
-  if (code === COMPLAINT_CODES.State) return 'state';
-  if (code === COMPLAINT_CODES.Busy) return 'busy';
-  if (code === COMPLAINT_CODES.Day) return 'day';
-  if (code === COMPLAINT_CODES.Duplicate) return 'duplicateWarning';
-  if (field) return 'field';
-  return code ? 'blocked' : 'other';
+  return classifyOutcome(OUTCOME_RULES, ok, code === COMPLAINT_CODES.Dup, code, field);
 }
 
 /** Kết quả CŨ (ERR-DUP) chỉ là «đúng lần đang làm» khi mã do chính hộp gửi, cùng nội dung và bản ghi trả khớp (lessons #22). */
 export function dupAccepted(attempt: RequestAttempt, itemMatches: boolean): boolean {
   return isSameDuplicate(attempt, false, itemMatches);
-}
-
-/** Dừng sau mỗi await: hộp / màn đã huỷ, hộp «bỏ thay đổi» của lõi đang mở, hoặc khách sạn đổi giữa chừng (lessons #25). */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
 /** Tên ô của form ứng với tên trường BE gắn lỗi (PascalCase ⇒ camelCase). */

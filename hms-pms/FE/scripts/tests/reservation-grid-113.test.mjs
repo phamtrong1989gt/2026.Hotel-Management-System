@@ -100,7 +100,7 @@ test('A1 → #114: ô tìm chung BỎ (lọc trong cột) ⇒ keywordStep không
 
 const TYPE_FIND = { type: 'select', marker: 'typeFind' };
 const colsOf = (over = {}) => {
-  const x = detailBox(mods, ['private buildGridColumns('], { grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 4, nightWidth: 110, typeFind: TYPE_FIND, refreshed: 0, refreshGrid() { x.refreshed++; }, ...over });
+  const x = detailBox(mods, ['buildGridColumns('], { grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 4, nightWidth: 110, typeFind: TYPE_FIND, refreshed: 0, refreshGrid() { x.refreshed++; }, ...over });
   x.buildGridColumns();
   return x;
 };

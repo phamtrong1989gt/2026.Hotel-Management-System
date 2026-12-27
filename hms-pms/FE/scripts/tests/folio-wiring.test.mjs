@@ -121,7 +121,7 @@ test('Màn chọn đơn (dev 2026-12-09): mỗi ô một dòng · hai cột ẩn
   const ts = code(raw(DIR, 'folio.component.ts'));
   const cols = [...ts.matchAll(/col\('(\w+)', \{([^\n]*)\}\),/g)];
   assert.deepEqual(cols.map((m) => m[1]), ['roomCodes', 'bookingName', 'ordererFullName', 'ordererPhone', 'bookingReference', 'status', 'folioBalance', 'arrival', 'departure', 'serviceAmount', 'paidAmount', 'partnerName', 'createdUser', 'createdDate']);
-  assert.deepEqual(cols.filter((m) => /hidden: true/.test(m[2])).map((m) => m[1]), ['createdUser', 'createdDate']);
+  assert.deepEqual(cols.filter((m) => /hidden: true/.test(m[2])).map((m) => m[1]), ['partnerName', 'createdUser', 'createdDate']);
   const dto = csProps(join(BE, 'Application', 'DTO', 'ReservationDTO.cs'));
   for (const field of ['ordererPhone', 'arrival', 'departure', 'roomCount', 'guestCount', 'serviceAmount', 'paidAmount', 'isArrivalToday', 'isDepartureToday']) assert.ok(dto.includes(field), `SearchPaged trả ${field}`);
   assert.match(ts, /searchPaged\(query\)\.pipe\(switchMap\(\(res\) => this\.withFolioExtras\(res\)\)\)/, 'ghép xong rồi mới vẽ — không nháy hai lần');
@@ -284,7 +284,9 @@ test('Dừng sau mỗi await khi huỷ / hộp «bỏ thay đổi» mở / khác
     if (/subscribe\(\{\s*next: \(res\)/.test(text)) assert.match(text, /mustStop\(/, `${f}: lượt nạp có kiểm mustStop`);
   }
   // mọi hộp đóng khi đổi khách sạn, và CHỈ khi đó: lõi đồng bộ danh mục (kind `catalog`) không được đóng hộp đang nhập dở
-  for (const f of ['folio.write-base.ts', 'main/folio-main.component.ts', 'detail/folio-transaction-detail.component.ts', 'page-info/folio-page-info-form.component.ts', 'setting/folio-setting-form.component.ts', 'receipt/folio-receipt-dialog.component.ts']) {
+  assert.match(code(raw(DIR, 'folio.write-base.ts')), /class FolioWriteBase extends WriteDialogBase</);
+  assert.doesNotMatch(code(raw(DIR, 'folio.write-base.ts')), /onContextChanged/, 'khung Folio không ghi đè luật đóng hộp của khung chung');
+  for (const f of ['../../shared/write-dialog.base.ts', 'main/folio-main.component.ts', 'detail/folio-transaction-detail.component.ts', 'page-info/folio-page-info-form.component.ts', 'setting/folio-setting-form.component.ts', 'receipt/folio-receipt-dialog.component.ts']) {
     assert.match(code(raw(DIR, f)), /if \(change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\);/, `${f}: chỉ đổi khách sạn mới đóng`);
   }
 });
@@ -435,9 +437,10 @@ test('Validator chạy NGAY lúc dựng form (this.form còn chưa gán) ⇒ get
 
 test('Chặn bấm đúp lúc hỏi xác nhận: cờ `asking` bật TRƯỚC khi mở hộp hỏi, saveApi bỏ lần bấm thừa, canSend khoá (cả bốn hộp ghi + điều chỉnh + huỷ)', () => {
   const base = code(raw(DIR, 'folio.write-base.ts'));
-  const ask = /protected async askConfirm[\s\S]*?\n  \}/.exec(base)?.[0] ?? '';
+  const ask = /protected async askOnce[\s\S]*?\n  \}/.exec(code(raw((process.env.WRITE_DIALOG_BASE || join(APP, 'features', 'shared', 'write-dialog.base.ts')))))?.[0] ?? '';
+  assert.match(code(raw((process.env.WRITE_DIALOG_BASE || join(APP, 'features', 'shared', 'write-dialog.base.ts')))), /protected askConfirm\([^)]*\)[^{]*\{\s*return this\.askOnce\(\(\) => this\.dialog\.open\(/, 'askConfirm đi qua cờ chặn');
   assert.ok(ask.indexOf('if (this.asking) return false;') > 0, 'askConfirm từ chối khi đang hỏi');
-  assert.ok(ask.indexOf('this.asking = true;') > 0 && ask.indexOf('this.asking = true;') < ask.indexOf('this.dialog.open('), 'cờ bật TRƯỚC dialog.open');
+  assert.ok(ask.indexOf('this.asking = true;') > 0 && ask.indexOf('this.asking = true;') < ask.indexOf('open()'), 'cờ bật TRƯỚC khi mở hộp');
   assert.match(ask, /finally \{\s*this\.asking = false;/);
   assert.match(base, /this\.context\.canOpen && !this\.saving && !this\.asking/);
   for (const f of ['post-service/folio-post-service-form.component.ts', 'payment/folio-payment-form.component.ts', 'compensation/folio-compensation-form.component.ts', 'discount/folio-discount-form.component.ts', 'cancel/folio-cancel-form.component.ts', 'move/folio-move-form.component.ts', 'on-behalf/folio-on-behalf-form.component.ts', 'pay-all/folio-pay-all-form.component.ts']) {

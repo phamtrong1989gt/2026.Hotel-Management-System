@@ -1,6 +1,7 @@
 // notification-log.util.ts — HÀM THUẦN của module NotificationLog (#45): khoảng ngày bắt buộc (R-14-04-52), ô tìm ≥ 3 ký tự, kiểm địa chỉ / lý do của M4 (R-14-04-16, 17, 37, 42 — cùng định nghĩa với
 // NotificationLogRules ở BE), quyền fail-closed (RD-75), dừng sau `await` (lessons #25), dấu nội dung của lệnh (lessons #22), huy hiệu «99+» (R-14-06-24), pill trạng thái / kênh.
 import { ADDRESS_MAX, DEFAULT_RANGE_DAYS, MAX_RANGE_DAYS, NOTIFICATION_CHANNEL, NOTIFICATION_LOG_STATUS, REASON_MAX } from './notification-log.model';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Ngày yyyy-MM-dd theo giờ máy (UTC+7 ở khách sạn). */
 export function isoDay(d: Date): string {
@@ -89,11 +90,6 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   const keys = roleKey as Record<string, string | number>;
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
-}
-
-/** Dừng sau một `await` (lessons #25): hộp / màn đã đóng hoặc khách sạn / vai trò đã đổi. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown): boolean {
-  return destroyed || turnBefore !== turnNow;
 }
 
 /** Bộ nhớ «hộp chi tiết đã gửi lại chưa» của MỘT lần mở hộp (review 2026-12-24 R8). */

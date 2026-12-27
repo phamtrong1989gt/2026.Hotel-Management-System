@@ -100,10 +100,10 @@ test('Lessons #1: hàng lọc của lõi dựng khoá `<cột>_find` — mẫu H
 test('Cột theo spec: ô chọn dòng → STT → Mã → Tên → Loại → Đơn vị → Giá → Thuế → Phí → Trạng thái → cột ẩn → thao tác; ĐÚNG 8 cột dữ liệu HIỆN mặc định, 10 cột còn lại ẨN (hidden: true)', () => {
   const cols = columnsOf(list);
   const keys = Object.keys(cols);
-  assert.deepEqual(keys, ['code', 'name', 'serviceTypeName', 'unitId', 'price', 'taxRateText', 'serviceChargeText', 'status', 'isNET', 'billTypeText', 'isAllowEditPrice', 'isDiscountTrans', 'isCash', 'warehouseName', 'validFrom', 'validTo', 'createdDate', 'updatedDate']);
+  assert.deepEqual(keys, ['code', 'name', 'status', 'serviceTypeName', 'unitId', 'price', 'taxRateText', 'serviceChargeText', 'isNET', 'billTypeText', 'isAllowEditPrice', 'isDiscountTrans', 'isCash', 'warehouseName', 'validFrom', 'validTo', 'createdDate', 'updatedDate']);
   const hidden = keys.filter((k) => /hidden: true/.test(cols[k]));
-  assert.deepEqual(hidden, ['isNET', 'billTypeText', 'isAllowEditPrice', 'isDiscountTrans', 'isCash', 'warehouseName', 'validFrom', 'validTo', 'createdDate', 'updatedDate']);
-  assert.equal(keys.length - hidden.length, 8, 'screens.yaml: cột hiện mặc định ≤ 8');
+  assert.deepEqual(hidden, ['unitId', 'taxRateText', 'serviceChargeText', 'isNET', 'billTypeText', 'isAllowEditPrice', 'isDiscountTrans', 'isCash', 'warehouseName', 'validFrom', 'validTo', 'createdDate', 'updatedDate']);
+  assert.equal(keys.length - hidden.length, 5, 'screens.yaml: cột hiện mặc định ≤ 8 (A-238 rút cột phụ)');
   const at = (needle) => list.indexOf(needle);
   const order = ['colSelect()', 'colStt()', "col('code'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), `thứ tự cột cấu trúc sai: ${JSON.stringify(order)}`);
@@ -118,7 +118,7 @@ test('Cột theo spec: ô chọn dòng → STT → Mã → Tên → Loại → �
 test('Cột sắp được CHỈ là cột BE cho sắp (Code · Name · Price · TaxRate · ServiceCharge · Status · CreatedDate · UpdatedDate); cột tên phẳng / không có trong sortableFields tắt nút sắp (bấm sắp sẽ rơi im về mặc định)', () => {
   const cols = columnsOf(list);
   const sortable = Object.keys(cols).filter((k) => !/sortable: false/.test(cols[k]));
-  assert.deepEqual(sortable, ['code', 'name', 'price', 'taxRateText', 'serviceChargeText', 'status', 'createdDate', 'updatedDate']);
+  assert.deepEqual(sortable, ['code', 'name', 'status', 'price', 'taxRateText', 'serviceChargeText', 'createdDate', 'updatedDate']);
 });
 
 test('Thuế / Phí ở lưới hiện số theo định dạng Việt Nam «10,5» (cột phẳng taxRateText / serviceChargeText do withRowLabels gắn); bấm sắp phải gửi taxRate / serviceCharge — khoá BE cho sắp — KHÔNG gửi khoá cột phẳng', (t) => {

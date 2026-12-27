@@ -9,7 +9,7 @@
 // =============================================================================
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
 import typescript from 'typescript';
 import { APP } from './_ts-loader.mjs';

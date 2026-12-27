@@ -68,7 +68,7 @@ test('Cột Khu vực: tên phẳng zoneName, ô lọc CHỌN MỘT NẠP SẴN 
 
 test('Cột M1 theo screens.yaml (S9 2026-12-24: Mã ghim đứng đầu, Tên không width / wrap, Khu vực + Thứ tự sau Tên): ô chọn dòng ĐẦU TIÊN → STT → Mã → Tên → Khu vực → Thứ tự → Trạng thái → Ngày tạo → Ngày sửa → thao tác; Thứ tự chỉ để sắp (không find, không order: true)', () => {
   const at = (needle) => list.indexOf(needle);
-  const order = ['colSelect()', 'colStt()', "col('code'", "col('name'", "col('zoneName'", "col('order'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
+  const order = ['colSelect()', 'colStt()', "col('code'", "col('name'", "col('status'", "col('zoneName'", "col('order'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   const orderCol = /col\('order', \{[^}]*\}\)/.exec(list)?.[0] ?? '';

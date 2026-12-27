@@ -18,6 +18,8 @@ import type { RoomPlanHkPorts } from '../room-plan.hk-open';
 import type { RoomPlanDetailReservationDTO, RoomPlanRoomDetailDTO } from '../room-plan.model';
 import { RoomPlanService } from '../room-plan.service';
 import { RoomPlanLinkHost, canOpenHousekeeping, canOpenReservation, canOpenRoomBlock, openHousekeeping, openReservation, openRoomBlockList } from '../room-plan.links';
+import { canCreateComplaint, openComplaintCreate } from '../../../shared/pms-links';
+import { RESERVATION_STATUS } from '../../reservation/reservation.model';
 import { RdBodyComponent } from './rd-body.component';
 import { RdHeadChipsComponent } from './rd-head-chips.component';
 
@@ -118,7 +120,23 @@ export class RoomPlanRoomDetailComponent extends BaseDialogModuleComponent<RoomP
       icon: locked ? 'lock_open' : 'lock', label: this.translate.instant(locked ? 'room-plan.detail.unlockRoom' : 'room-plan.detail.lockRoom'), out: true,
       show: canOpenRoomBlock(this.links, lockKnown), disabled: !this.room,
       click: () => this.openRoomBlock(),
+    }, {
+      // A-238 (K4-5): phòng đang có khách ⇒ ghi khiếu nại ngay, mang theo đơn và phòng
+      icon: 'add_comment', label: this.translate.instant('pmsLink.complaint'), out: true,
+      show: !!this.inHouse && canCreateComplaint(this.links),
+      click: () => this.logComplaint(),
     }];
+  }
+
+  /** Phòng-đơn đang ở trong phòng này (null = phòng trống). */
+  get inHouse(): RoomPlanDetailReservationDTO | null {
+    return this.room?.reservations?.find((r) => r.status === RESERVATION_STATUS.Checkin) ?? null;
+  }
+
+  /** «Ghi khiếu nại» cho đơn đang ở. Hộp đóng không đổi gì ở chi tiết phòng nên không nạp lại. */
+  logComplaint(): void {
+    const stay = this.inHouse;
+    if (stay) openComplaintCreate(this.links, { reservationId: stay.reservationId, reservationRoomId: stay.reservationRoomId });
   }
 
   /** Mở được hộp đơn MOD-06. */

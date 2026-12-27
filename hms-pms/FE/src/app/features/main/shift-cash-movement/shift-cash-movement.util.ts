@@ -5,6 +5,8 @@
 import {
   AddPayload, DecidePayload, SCM_APPROVAL, SCM_CODES, SCM_MONEY_MAX, SCM_RECIPIENT_MAX, SCM_ROLE_ACTIONS, SCM_SHIFT_STATUS, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementItemDTO, VoidPayload,
 } from './shift-cash-movement.model';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 // ── Ô nhập (R-10-08-4…6, 12, 16) ──
 
@@ -107,33 +109,26 @@ export function buildDecidePayload(movementId: number | null, note: unknown, req
 
 /** «Dấu» nội dung của một lệnh (bỏ requestId; khoá sắp xếp) — đổi nội dung ở hộp đang mở ⇒ dấu khác (lessons #22). */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  return JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null]));
+  return commandFingerprint(payload);
 }
 
 // ── Kết cục lệnh ghi ──
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { [SCM_CODES.State]: 'state', [SCM_CODES.Busy]: 'busy' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi cho giao diện: giữ hộp + giữ giá trị ở mọi trường hợp lỗi; `state` ⇒ màn nạp lại. */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === SCM_CODES.Dup ? 'dup' : 'ok';
-  if (code === SCM_CODES.State) return 'state';
-  if (code === SCM_CODES.Busy) return 'busy';
-  if (field) return 'field';
-  if (code) return 'blocked';
-  return 'other';
+  return classifyOutcome(OUTCOME_RULES, ok, code === SCM_CODES.Dup, code, field);
 }
 
 /** Tên ô của form tương ứng tên trường máy chủ trả (`Amount` ⇒ `amount`). */
 export function formFieldOf(serverField: string): string {
   return serverField ? serverField.charAt(0).toLowerCase() + serverField.slice(1) : '';
-}
-
-/** Dừng sau `await` (lessons #25): hộp đã đóng, đổi khách sạn / tài khoản giữa chừng, hoặc hộp «bỏ thay đổi» đang mở. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
 /** Bản đọc lại ngữ cảnh CHỈ được gộp khi còn cùng khách sạn của lượt gửi (lessons #25). */

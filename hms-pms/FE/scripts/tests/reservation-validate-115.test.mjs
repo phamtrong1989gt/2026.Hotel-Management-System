@@ -61,7 +61,7 @@ test('2: nút chính khi form sai ⇒ bộ của LÕI qua MỘT hàm chung revea
   const base = code(raw(DIR, 'reservation.write-base.ts'));
   const reveal = body(base, 'export async function revealInvalidFields(', '\n}\n');
   assert.match(reveal, /if \(destroyed\) return;\s*for \(const form of forms\) form\.markAllAsTouched\(\);\s*cdr\.detectChanges\(\);\s*await focusFirstInvalid\(host\);/);
-  assert.match(base, /protected revealFieldErrors\(\): Promise<void> \{\s*return revealInvalidFields\(\[this\.form\], this\.hostRef\.nativeElement, this\.cdr, this\.destroyed\);/, 'hộp nền gọi hàm chung');
+  assert.match(base, /protected revealFieldErrors\(\): Promise<void> \{\s*return revealInvalidFields\(\[this\.form\], this\.hostElement\.nativeElement, this\.cdr, this\.destroyed\);/, 'hộp nền gọi hàm chung');
   assert.match(form('checkOut'), /if \(this\.fieldsInvalid\(\)\) \{ await this\.revealFieldErrors\(\); return; \}/);
   for (const k of ['cancel', 'edit', 'move', 'room', 'sensitive', 'undo']) assert.match(form(k), /if \(this\.form\.invalid\) \{ await this\.revealFieldErrors\(\); return; \}/, `${k}: Lưu khi sai ⇒ lõi hiện + nhảy ô`);
   assert.match(form('create'), /private revealFieldErrors\(\): Promise<void> \{\s*return revealInvalidFields\(\[this\.form, \.\.\.this\.rows\.map\(\(row\) => row\.form\)\], this\.host, this\.cdr, this\.destroyed\);/, 'Tạo đơn: form + từng dòng bảng');

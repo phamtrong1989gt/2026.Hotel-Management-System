@@ -70,8 +70,8 @@ after(() => cleanup?.());
 test('Cột lưới đúng screens.yaml: bảy cột hiện mặc định theo thứ tự, cột ẩn đúng, chỉ cột BE cho sắp mới sắp được', () => {
   const cols = columnsOf(list);
   const keys = Object.keys(cols);
-  assert.deepEqual(keys, ['code', 'name', 'serviceNames', 'unitId', 'price', 'useWarehouse', 'status', 'importPrice', 'minimumInventory', 'maximumInventory', 'createdDate', 'updatedDate']);
-  assert.deepEqual(keys.filter((k) => /hidden: true/.test(cols[k])), ['importPrice', 'minimumInventory', 'maximumInventory', 'createdDate', 'updatedDate']);
+  assert.deepEqual(keys, ['code', 'name', 'status', 'serviceNames', 'unitId', 'price', 'useWarehouse', 'importPrice', 'minimumInventory', 'maximumInventory', 'createdDate', 'updatedDate']);
+  assert.deepEqual(keys.filter((k) => /hidden: true/.test(cols[k])), ['serviceNames', 'useWarehouse', 'importPrice', 'minimumInventory', 'maximumInventory', 'createdDate', 'updatedDate']);
   const be = readBe('Application', 'ProductService.cs');
   if (be === null) return;
   const sortable = [...(/_sortableFields[\s\S]*?\{([\s\S]*?)\}/.exec(be)?.[1] ?? '').matchAll(/"(\w+)"/g)].map((m) => m[1].toLowerCase());

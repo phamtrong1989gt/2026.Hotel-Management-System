@@ -37,7 +37,8 @@
       "TransactionItem": "Transactions",
       "StockMovement": "Stock movements",
       "StockCount": "Stock counts",
-      "StockTransfer": "Transfers"
+      "StockTransfer": "Transfers",
+      "StockReceipt": "Stock receipts"
     },
     "note": {
       "main": "The main warehouse is the default warehouse: its code cannot change, it cannot be set out of use and it cannot be deleted",

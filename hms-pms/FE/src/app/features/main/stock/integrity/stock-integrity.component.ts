@@ -45,13 +45,13 @@ export class StockIntegrityComponent extends BaseMainModuleComponent<StockIntegr
   // Cột theo screens.yaml StockIntegrityList.columns. Máy chủ sắp cố định Mã kiểm tăng dần rồi Thời điểm ghi giảm dần (R-12-05-38) ⇒ mọi cột `sortable: false`.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('checkCode', { label: 'stock.integrity.checkCode', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'checkCode', isNumber: false, items: () => this.checkOptions } }),
+    col('checkCode', { label: 'stock.integrity.checkCode', width: '190px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'checkCode', isNumber: false, items: () => this.checkOptions } }),
     // WIDTH-OK: giữ bề rộng đang dùng cho tiêu đề «Mức khi Đóng ngày» và nhãn «Cảnh báo cần lý do».
-    col('level', { label: 'stock.integrity.level', width: '170px', sortable: false, cell: cellPill(STOCK_ISSUE_LEVEL_PILL) }),
-    col('message', { label: 'stock.integrity.message', width: '360px', sortable: false, cell: cellText(undefined, { wrap: true }) }),   // câu vướng dài (tên phiếu + trạng thái + ngày): hiện đủ, xuống dòng — không cắt «…» khi không có tooltip
+    col('level', { label: 'stock.integrity.level', width: '150px', sortable: false, cell: cellPill(STOCK_ISSUE_LEVEL_PILL) }),
+    col('message', { label: 'stock.integrity.message', width: '260px', sortable: false, cell: cellText(undefined, { wrap: true }) }),   // câu vướng dài (tên phiếu + trạng thái + ngày): hiện đủ, xuống dòng — không cắt «…» khi không có tooltip
     col('date', { label: 'stock.integrity.date', width: '130px', sortable: false, cell: cellDate() }),
     col('productName', { label: 'stock.integrity.productName', width: '200px', sortable: false, cell: cellText() }),
-    col('userId', { label: 'stock.integrity.userId', width: '170px', sortable: false, cell: cellUser('userObject') }),
+    col('userId', { hidden: true, label: 'stock.integrity.userId', width: '170px', sortable: false, cell: cellUser('userObject') }),
     col('objectId', { label: 'stock.integrity.objectId', width: '130px', hidden: true, sortable: false, cell: cellText() }),
     col('actedAt', { label: 'stock.integrity.actedAt', width: '170px', hidden: true, sortable: false, cell: cellDateTime() }),
     colAction(),

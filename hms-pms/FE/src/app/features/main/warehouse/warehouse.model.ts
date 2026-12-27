@@ -7,8 +7,8 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-02-16-19; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100 (NormalizePageSize); màn đọc hằng này ở accessor `defaultPageSize`. */
 export const WAREHOUSE_PAGE_SIZE = 50;
 
-/** Tên năm bảng tham chiếu mà CountReferences có thể trả (DC-12, R-02-16-12): nhãn từng bảng ở khoá i18n `warehouse.refTable.<tên>`. */
-export const WAREHOUSE_REFERENCE_TABLES = ['Service', 'TransactionItem', 'StockMovement', 'StockCount', 'StockTransfer'] as const;
+/** Tên sáu bảng tham chiếu mà CountReferences có thể trả (DC-12, R-02-16-12): nhãn từng bảng ở khoá i18n `warehouse.refTable.<tên>`. */
+export const WAREHOUSE_REFERENCE_TABLES = ['Service', 'TransactionItem', 'StockMovement', 'StockCount', 'StockTransfer', 'StockReceipt'] as const;
 
 /** Tham chiếu tối thiểu tới người tạo / người sửa (MinApplicationUserDTO của BE — chỉ Id + tên hiển thị + ảnh). */
 export interface MinUserRef { id: number; displayName: string; avatar?: string | null; }
@@ -47,7 +47,7 @@ export class WarehouseCommand {
 }
 
 /**
- * Một dòng kết quả CountReferences: số bản ghi của MỘT bảng (`Service` · `TransactionItem` · `StockMovement` · `StockCount` · `StockTransfer`) đang trỏ tới kho — `count` mọi trạng thái (cộng các bảng ra N của «Không thể xoá vì đã có N bản ghi
+ * Một dòng kết quả CountReferences: số bản ghi của MỘT bảng (`Service` · `TransactionItem` · `StockMovement` · `StockCount` · `StockTransfer` · `StockReceipt`) đang trỏ tới kho — `count` mọi trạng thái (cộng các bảng ra N của «Không thể xoá vì đã có N bản ghi
  * khác sử dụng»). Chỉ dòng `Service` mang `activeCount` (số dịch vụ ĐANG Sử dụng dùng kho làm kho xuất — > 0 ⇒ Ngừng sử dụng bị máy chủ chặn USED_BY_ACTIVE_SERVICE, R-02-16-11b) và `activeCodes` (≤ 10 mã dịch vụ đó, theo Mã tăng dần);
  * bảng khác `activeCount` 0 và `activeCodes` rỗng. BE chỉ trả bảng có `count` > 0; danh sách rỗng = không bị cản (decisions.md #17).
  */

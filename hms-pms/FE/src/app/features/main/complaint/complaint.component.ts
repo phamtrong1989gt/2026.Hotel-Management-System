@@ -44,21 +44,21 @@ export class ComplaintComponent extends BaseMainModuleComponent<ComplaintItemDTO
     colStt(),
     col('id', { label: 'complaint.colCode', width: '64px', codeLength: 7, sticky: true, cell: cellText('strong') }),
     col('roomCode', { label: 'complaint.colRoom', width: '80px', codeLength: 6, sticky: true, sortable: false, cell: cellText(), headerTooltip: 'complaint.colRoomTip' }),
+    // WIDTH-OK: không có ô lọc ở cột (lọc bằng chip — UI-13-04-3), giữ đúng bề rộng pill để «Đã mở» nằm trong khung 1366
+    col('status', { width: '140px', cell: cellPill(COMPLAINT_STATUS_PILL) }),
     // WIDTH-OK: giữ cụm cột tới «Đã mở» vừa khung 1366
     col('severity', { width: '116px', cell: cellPill(COMPLAINT_SEVERITY_PILL), find: { type: 'select', items: () => this.severityOptions, isNumber: true, param: 'severity' } }),
     col('description', {
-      label: 'complaint.colContent', width: '208px', sortable: false, cell: cellText(),
+      label: 'complaint.colContent', width: '174px', sortable: false, cell: cellText(),
       find: { ...findText({ placeholder: 'complaint.keywordShort', maxLength: COMPLAINT_KEYWORD_MAX }), param: 'keyword' },
     }),
     col('assignedUserId', { width: '148px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.assigneeOptions, isNumber: false, param: 'assignedUserId' } }),
-    // WIDTH-OK: không có ô lọc ở cột (lọc bằng chip — UI-13-04-3), giữ đúng bề rộng pill để «Đã mở» nằm trong khung 1366
-    col('status', { width: '140px', cell: cellPill(COMPLAINT_STATUS_PILL) }),
     col('openAge', { label: 'complaint.colAge', width: '72px', sortable: false, cell: cellText(), headerTooltip: 'complaint.colAgeTip' }),
-    col('complaintCategoryId', { width: '120px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.categoryOptions, isNumber: true, param: 'complaintCategoryId' } }),
-    col('bookingReference', { width: '140px', sortable: false, codeLength: 13, cell: cellText() }),
+    col('complaintCategoryId', { hidden: true, width: '120px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.categoryOptions, isNumber: true, param: 'complaintCategoryId' } }),
+    col('bookingReference', { hidden: true, width: '140px', sortable: false, codeLength: 13, cell: cellText() }),
     col('createdDate', { width: '136px', cell: cellDate(), find: findDateRange({ compact: true }) }),
-    col('compensationAmount', { width: '130px', sortable: false, align: 'right', cell: cellText(), find: { type: 'select', items: () => this.compensationOptions, isNumber: true, param: 'compensation' } }),
-    col('createdUser', { width: '144px', sortable: false, cell: cellText() }),
+    col('compensationAmount', { hidden: true, width: '130px', sortable: false, align: 'right', cell: cellText(), find: { type: 'select', items: () => this.compensationOptions, isNumber: true, param: 'compensation' } }),
+    col('createdUser', { hidden: true, width: '144px', sortable: false, cell: cellText() }),
     col('currentRoomCode', { width: '120px', sortable: false, codeLength: 6, hidden: true, cell: cellText() }),
     colAction(),
   ];

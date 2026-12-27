@@ -175,7 +175,7 @@ test('quyền: mỗi controller đúng Index (· Detail) = STOCK_ROLE_ACTIONS; M
 
 test('M1: cột theo spec; Key ở tiêu đề cột Sản phẩm; Tình trạng chọn nhiều đồng bộ chip; chip đếm qua CountInventory; tên cột sắp đổi về chữ BE', () => {
   const keys = [...m1.matchAll(/\bcol\('([A-Za-z]+)'/g)].map((x) => x[1]);
-  assert.deepEqual(keys, ['productName', 'warehouseName', 'unitName', 'stock', 'minimumInventory', 'maximumInventory', 'level']);
+  assert.deepEqual(keys, ['productName', 'warehouseName', 'level', 'unitName', 'stock', 'minimumInventory', 'maximumInventory']);
   assert.match(m1, /col\('productName', \{[^}]*find: \{ \.\.\.findText\(\), param: 'key' \}/);
   assert.match(m1, /col\('level', \{[^}]*find: \{ \.\.\.findNumber\(\), param: 'level' \}/);
   assert.match(m1, /initStatusChips\(\{ param: 'level', multi: true \}, \(\) => this\.levelOptions, \(p\) => this\.service\.countInventory\(p\)\)/);

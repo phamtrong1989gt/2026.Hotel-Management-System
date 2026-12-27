@@ -67,12 +67,13 @@ export function occupancyColumns(viewMode: number, t: RevenueReportColumnText): 
 }
 
 /** M3 ADR: hiện mặc định 8 cột; `withParts` = thêm ba cột thành phần Tiền phòng theo ngày · Phụ phí đến sớm · Phụ phí về muộn (ẩn mặc định — có ở Xuất / In). */
-export function adrColumns(withParts: boolean, t: RevenueReportColumnText): SimpleTableColumn<RevenueReportAdrRowDTO>[] {
+export function adrColumns(withParts: boolean, t: RevenueReportColumnText, withNonLodging = false): SimpleTableColumn<RevenueReportAdrRowDTO>[] {
   return [
     { key: 'stt', type: 'stt' },
     { key: 'label', label: `${P}.period` },
     ...(withParts ? [money<RevenueReportAdrRowDTO>('roomDay', 'roomDay'), money<RevenueReportAdrRowDTO>('earlyIn', 'earlyIn'), money<RevenueReportAdrRowDTO>('lateOut', 'lateOut')] : []),
     money('roomRevenue', 'roomRevenue'),
+    ...(withNonLodging ? [money<RevenueReportAdrRowDTO>('nonLodgingRevenue', 'nonLodgingRevenue')] : []),
     count('soldNights', 'soldNights'),
     money('adr', 'adr'),
     money('hourRevenue', 'hourRevenue'),
@@ -82,11 +83,12 @@ export function adrColumns(withParts: boolean, t: RevenueReportColumnText): Simp
 }
 
 /** M4 RevPAR: 8 cột hiện mặc định (Phòng-đêm bán ẩn — `withSold` bật); cột Số liệu ở cuối. */
-export function revparColumns(withSold: boolean, t: RevenueReportColumnText): SimpleTableColumn<RevenueReportRevparRowDTO>[] {
+export function revparColumns(withSold: boolean, t: RevenueReportColumnText, withNonLodging = false): SimpleTableColumn<RevenueReportRevparRowDTO>[] {
   return [
     { key: 'stt', type: 'stt' },
     { key: 'label', label: `${P}.period` },
     money('roomRevenue', 'roomRevenue'),
+    ...(withNonLodging ? [money<RevenueReportRevparRowDTO>('nonLodgingRevenue', 'nonLodgingRevenue')] : []),
     count('availableNights', 'availableNights'),
     money('revpar', 'revpar'),
     ...(withSold ? [count<RevenueReportRevparRowDTO>('soldNights', 'soldNights')] : []),

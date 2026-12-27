@@ -14,7 +14,8 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { readFileSync } from './_component-source.mjs';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 import { CONTEXT, ok, openReservationCreate } from './_rsv-create-harness.mjs';
 

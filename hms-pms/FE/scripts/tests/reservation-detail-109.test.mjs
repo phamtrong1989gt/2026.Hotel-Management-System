@@ -136,7 +136,7 @@ test('Mục 11 + 9: Theo dõi — tên người từ displayName; thiếu tên �
 
 test('W1 + nit: bỏ đo lưới đặt lại CẢ typePx lẫn fillerPx (host mới ghi lại --rv-type-w); bindGrid ngắt observer cũ trước khi tạo mới', () => {
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
-  const unbind = ts.slice(ts.indexOf('private unbindGrid(): void {'), ts.indexOf('\n  }\n', ts.indexOf('private unbindGrid(): void {')));
+  const unbind = ts.slice(ts.indexOf('\n  unbindGrid(): void {'), ts.indexOf('\n  }\n', ts.indexOf('\n  unbindGrid(): void {')));
   assert.match(unbind, /this\.fillerPx = 0;/);
   assert.match(unbind, /this\.typePx = GRID_LEFT_COLS\[3\]\.width;/, 'W1: cột Loại phòng không kẹt 116 px khi bảng dựng lại (Xoá lọc / Thử lại)');
   assert.match(ts, /private typePx: number = GRID_LEFT_COLS\[3\]\.width;/, 'cùng giá trị mặc định với khai báo');
@@ -162,7 +162,7 @@ test('Mục 6: lý do nạp ở từng lối gọi — mở hộp / đổi trang
   // #110 C4: bỏ tham số `withCounts` (mã chết — mọi lối gọi truyền false; số đếm của CẢ đơn nạp ở reload)
   assert.match(ts, /private loadRooms\(turn: unknown, page: number, cause: GridLoadCause\): void \{/, 'chữ ký không còn withCounts');
   assert.ok(!/withCounts/.test(ts), 'không còn nhánh / tham số withCounts');
-  assert.match(ts, /private afterPriceWrite\(\): void \{[\s\S]*?this\.loadRooms\(turn, this\.roomsPage, 'write'\);/, 'sau lệnh giá');
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /private afterPriceWrite\(\): void \{[\s\S]*?this\.loadRooms\(turn, this\.roomsPage, 'write'\);/, 'sau lệnh giá');
   assert.match(ts, /page === this\.roomsPage\) return;\s*this\.loadRooms\(this\.roleContext\.currentDepartment, page, 'page'\);/, 'đổi trang');
   assert.match(ts, /this\.roomsPageSize = n;\s*this\.loadRooms\(this\.roleContext\.currentDepartment, 1, 'page'\);/, 'đổi cỡ trang');
   assert.equal((ts.match(/this\.loadRooms\(this\.roleContext\.currentDepartment, 1, 'filter'\);/g) ?? []).length, 4, 'chip · lọc trong cột · Tìm tên khách (#114b) · Xoá lọc');

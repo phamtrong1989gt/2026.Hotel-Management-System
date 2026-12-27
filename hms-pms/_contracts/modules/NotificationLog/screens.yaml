@@ -27,12 +27,12 @@ screens:
     uses: [SearchPaged, Count, Catalog, GetById]
     columns:
       - { field: createdDate, cell: datetime, find: daterange, width: 150 }
-      - { field: triggerName, cell: text, find: select, key: notificationTriggerCodes, filterParam: triggerCode, width: 210 }
+      - { field: triggerName, cell: text, find: select, key: notificationTriggerCodes, filterParam: triggerCode, width: 190 }
       - { field: channel, cell: category, key: notificationChannels, find: select, width: 100 }
       - { field: status, cell: category, key: notificationLogStatuses, find: select, width: 110 }
-      - { field: reasonName, cell: text, find: select, key: notificationReasonCodes, filterParam: reasonCode, width: 210 }
+      - { field: reasonName, cell: text, find: select, key: notificationReasonCodes, filterParam: reasonCode, width: 210, hidden: true }
       - { field: recipientAddress, cell: text, find: text, filterParam: searchText, width: 220 }
-      - { field: bookingReference, cell: text, width: 150 }
+      - { field: bookingReference, cell: text, width: 150, hidden: true }
       - { field: attemptNo, cell: text, width: 80 }
     filters: [createdDate, triggerCode, channel, status, reasonCode, searchText]
     filterGaps:
@@ -66,7 +66,7 @@ screens:
     columns:
       - { field: createdDate, cell: datetime, find: daterange, width: 150 }
       - { field: triggerName, cell: text, find: select, key: notificationTriggerCodes, filterParam: triggerCode, width: 230 }
-      - { field: renderedSubject, cell: text, width: 360 }
+      - { field: renderedSubject, cell: text, width: 340 }
       - { field: isHighAlert, cell: text }   # nhãn «Cao» (i18n); lọc = MỘT chip bật/tắt «Chỉ cảnh báo cao» ngoài lưới (R-14-06-20)
     filters: [createdDate, triggerCode]
     filterGaps:

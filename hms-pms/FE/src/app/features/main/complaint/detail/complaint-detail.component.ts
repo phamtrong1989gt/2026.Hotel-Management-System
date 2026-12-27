@@ -13,6 +13,7 @@ import { cellDate, cellDateTime, cellPill } from '@ui/base/base-main-module.comp
 import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { formatMoneyVi } from '@core/utils/money.util';
+import { canOpenReservation, openReservation, PmsLinkHost } from '../../../shared/pms-links';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { COMPLAINT_STATUS, ComplaintDetailDTO, ComplaintLinkKind, ComplaintRoomDTO, ComplaintSaveResultDTO, ComplaintTransactionDTO } from '../complaint.model';
 import { ComplaintService } from '../complaint.service';
@@ -180,7 +181,8 @@ export class ComplaintDetailComponent extends BaseDialogModuleComponent<Complain
     ];
     const rooms = d.rooms.map((r) => `${r.roomCode ?? t('complaint.noRoom')} · ${t('complaint.roomStatus.' + roomStatusKey(r.status))}`).join(', ');
     this.reservationInfo = [
-      { label: t('complaint.bookingReference'), value: dash(d.bookingReference) },
+      // A-238 (K4-5): có quyền xem đơn ⇒ mã bấm mở được đơn; không thì chữ thường
+      { label: t('complaint.bookingReference'), value: dash(d.bookingReference), ...(d.bookingReference && canOpenReservation(this.links) ? { click: () => this.openOrder(d.reservationId) } : {}) },
       { label: t('complaint.reservationStatus'), value: d.reservationStatus === null ? '—' : t('complaint.roomStatus.' + roomStatusKey(d.reservationStatus)) },
       { label: t('complaint.ordererFullName'), value: dash(d.ordererFullName) },
       { label: t('complaint.bookingName'), value: dash(d.bookingName) },
@@ -195,6 +197,14 @@ export class ComplaintDetailComponent extends BaseDialogModuleComponent<Complain
     ];
     this.compensationInfo = d.compensation ? this.transactionInfo(d.compensation, true, d.rooms) : [];
     this.refundInfo = d.refund ? this.transactionInfo(d.refund, false, d.rooms) : [];
+  }
+
+  /** Nơi mở lối tắt sang hộp đơn. */
+  private get links(): PmsLinkHost { return { dialog: this.dialog, roleContext: this.roleContext, hasRole: (k) => this.hasRole(k) }; }
+
+  /** Mở đơn của khiếu nại; đóng ⇒ đọc lại chi tiết (trạng thái đơn / phòng có thể đã đổi), giữ nội dung cũ. */
+  private openOrder(reservationId: number): void {
+    openReservation(this.links, reservationId, () => { if (!this.destroyed) this.reload(); });
   }
 
   /** Một giao dịch đã gắn: Dịch vụ · Số tiền (giá trị tuyệt đối, «Đã huỷ») · Folio và trang · Phòng liên quan · Ngày hệ thống · Người ghi · Lý do / Ghi chú. */

@@ -66,17 +66,17 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
       }),
       find: findText(),
     }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     // Loại dịch vụ: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng, mẫu «Đơn vị tính»): `serviceTypeFilterOptions` = mọi loại của khách sạn (kể cả đã ngừng), nhãn chỉ tên, gửi `serviceTypeId`.
     // Danh sách đầy cỡ trần 50 của máy chủ (có thể bị cắt) ⇒ `applyServiceTypeFilter` đổi về select-api (gõ để tìm) để không giấu loại nào.
-    col('serviceTypeName', { width: '180px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.serviceTypeFilterOptions, param: 'serviceTypeId' } }),
+    col('serviceTypeName', { width: '156px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.serviceTypeFilterOptions, param: 'serviceTypeId' } }),
     // Đơn vị tính theo khách sạn (A-97): ô lưới hiện `unitName` máy chủ trả (`field`), ô lọc chọn NHIỀU từ `unitFilterOptions` (`#findTpl`, khoá `unitId_find`) — không đọc categoryData; BE nhận tham số `UnitIds` ⇒ khai `param`.
-    col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: SERVICE_UNIT_FILTER_PARAM } }),
+    col('unitId', { field: 'unitName', hidden: true, width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: SERVICE_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
     // Thuế / Phí hiện số theo ĐỊNH DẠNG VIỆT NAM «10,5» (fe-review §3): ô chữ không có bộ định dạng nên đọc trường phẳng `taxRateText` / `serviceChargeText` do `afterLoadData` gắn; khoá cột KHÁC khoá BE ⇒
     // `handleSortData` đổi về `taxRate` / `serviceCharge` khi sắp (SERVICE_SORT_KEY).
-    col('taxRateText', { width: '100px', cell: cellText() }),
-    col('serviceChargeText', { width: '120px', cell: cellText() }),
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('taxRateText', { hidden: true, width: '100px', cell: cellText() }),
+    col('serviceChargeText', { hidden: true, width: '120px', cell: cellText() }),
     // Bốn cột cờ dưới: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145).
     col('isNET', { hidden: true, sortable: false, cell: cellBool() }),
     // Cách ghi bill: spec khai `cellCategory('billTypes')` nhưng BE KHÔNG có `[CategoryEnum]` cho EBillType ⇒ không có categoryData.billTypes ⇒ chữ phẳng `billTypeText` do `afterLoadData` dựng từ i18n (không sắp được theo cột này).

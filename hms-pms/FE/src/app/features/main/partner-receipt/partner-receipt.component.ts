@@ -34,12 +34,12 @@ export class PartnerReceiptComponent extends BaseMainModuleComponent<PartnerDebt
     col('code', { codeLength: 19, sticky: true,cell: cellText('strong'), find: findText() }),
     col('name', { cell: cellName(), find: findText() }),   // không khai width: cột này nhận phần dư, cột hành động giữ đúng cỡ
     { ...colStatus(), isSortable: false, visible: false },   // ẩn mặc định; nhãn trạng thái + ô lọc Có / Không do lõi vẽ (L10)
-    col('debt', { width: '150px', align: 'right', cell: cellText() }),
+    col('debt', { width: '140px', align: 'right', cell: cellText() }),
     col('unallocated', { width: '170px', align: 'right', cell: cellText(), hidden: true }),
     col('age0To30', { width: '110px', sortable: false, align: 'right', cell: cellText() }),
     col('age31To60', { width: '110px', sortable: false, align: 'right', cell: cellText() }),
     col('age61To90', { width: '110px', sortable: false, align: 'right', cell: cellText() }),
-    col('ageOver90', { width: '124px', sortable: false, align: 'right', cell: cellText() }),
+    col('ageOver90', { width: '110px', sortable: false, align: 'right', cell: cellText() }),
     colAction(),
   ];
 

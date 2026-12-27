@@ -30,12 +30,12 @@ screens:
     filterRow: true
     uses: [SearchPaged, Count, SearchHotels, GetDefaultStatus, Export, ImportTemplate, Import, CountReferencesBatch, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
-      - { field: partnerGroupName, cell: text, width: 170 }
+      - { field: partnerGroupName, cell: text, width: 120 }
       - { field: code, cell: name, sticky: true, find: text, width: 160 }
       - { field: name, cell: text, find: text }
-      - { field: phone, cell: text, find: text, width: 130 }
-      - { field: email, cell: text, find: text, width: 190 }
       - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # ĐỔI 2026-12-24 (dev chốt review UX D13): pill chữ thay icon ✓ / ✗; UL27 (A-140 C8): độ rộng do lõi tính — bỏ 150px đặt tay (2026-12-03)
+      - { field: phone, cell: text, find: text, width: 130 }
+      - { field: email, cell: text, find: text, width: 155 }
       - { field: address, cell: text, find: text, hidden: true }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }

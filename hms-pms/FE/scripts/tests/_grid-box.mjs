@@ -81,7 +81,7 @@ export function gridFixture() {
 /** `buildGridColumns` THẬT chạy trên lưới mẫu (mặc định: xem mọi đêm, chưa Sửa giá, dính phải 4); trả về hộp đã dựng cột (`gridColumns`, `refreshed`). */
 export const TYPE_FIND = { type: 'select', marker: 'typeFind' };
 export function columnsBox(mods, over = {}) {
-  const x = detailBox(mods, ['private buildGridColumns('], {
+  const x = detailBox(mods, ['buildGridColumns('], {
     grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 4, nightWidth: 110, typeFind: TYPE_FIND, refreshed: 0, refreshGrid() { x.refreshed++; }, ...over,
   });
   x.buildGridColumns();

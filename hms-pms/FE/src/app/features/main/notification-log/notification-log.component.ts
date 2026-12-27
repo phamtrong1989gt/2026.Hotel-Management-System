@@ -48,12 +48,12 @@ export class NotificationLogComponent extends BaseMainModuleComponent<Notificati
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('createdDate', { width: '210px', cell: cellDateTime(), find: { type: 'daterange', param: 'fromDate' } }),
-    col('triggerName', { width: '210px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.triggerOptions, param: 'triggerCode' } }),
+    col('triggerName', { width: '190px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.triggerOptions, param: 'triggerCode' } }),
     col('channel', { sortable: false, cell: cellPill(CHANNEL_PILL), find: { type: 'select', items: () => this.channelOptions, param: 'channel', isNumber: true } }),
     col('status', { cell: cellPill(LOG_STATUS_PILL) }),
-    col('reasonName', { width: '210px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.reasonOptions, param: 'reasonCode' } }),
+    col('reasonName', { hidden: true, width: '210px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.reasonOptions, param: 'reasonCode' } }),
     col('recipientAddress', { width: '230px', sortable: false, cell: cellText(), find: { type: 'text', param: 'searchText' } }),
-    col('bookingReference', { width: '150px', sortable: false, codeLength: 13, cell: cellText() }),
+    col('bookingReference', { hidden: true, width: '150px', sortable: false, codeLength: 13, cell: cellText() }),
     col('attemptNo', { sortable: false, hidden: true, cell: cellNumber() }),
     colAction(),
   ];

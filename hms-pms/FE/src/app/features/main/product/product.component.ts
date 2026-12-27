@@ -49,13 +49,13 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     // Cột Mã (kinds/list.md L8): Mã nhập tay chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế ⇒ KHÔNG khai CODE-LEN thấp: dùng mặc định «chưa biết độ dài» 190px (cùng Zone / Service).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { width: '240px', cell: cellText('strong'), find: findText() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» (dev 2026-12-24)
     // Tên các dịch vụ liên kết (BE trả chuỗi nối); sản phẩm không còn liên kết ⇒ pill cảnh báo «Chưa gắn dịch vụ» do #cellTpl vẽ từ `hasNoService` (R-02-11-21). Chữ dài cắt «…», đủ chữ ở title.
-    col('serviceNames', { width: '220px', sortable: false, cell: cellText() }),
+    col('serviceNames', { hidden: true, width: '220px', sortable: false, cell: cellText() }),
     // Đơn vị tính theo khách sạn (A-97): ô lưới hiện `unitName` máy chủ trả (`field`), ô lọc chọn NHIỀU từ `unitFilterOptions` (`#findTpl`, khoá `unitId_find`) — không đọc categoryData; BE nhận tham số `unitIds` ⇒ khai `param`.
     col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: PRODUCT_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
-    col('useWarehouse', { cell: cellBool() }),   // cột cờ: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145)
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» (dev 2026-12-24)
+    col('useWarehouse', { hidden: true, cell: cellBool() }),   // cột cờ: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145)
     col('importPrice', { width: '130px', hidden: true, cell: { type: 'price' } }),
     // Ngưỡng tồn: #cellTpl định dạng kiểu Việt Nam (≤ 2 chữ số thập phân), khoá cột GIỮ khoá BE để sắp đúng.
     col('minimumInventory', { width: '120px', hidden: true, cell: cellText() }),

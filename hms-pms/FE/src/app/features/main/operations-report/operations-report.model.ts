@@ -226,6 +226,8 @@ export interface OperationsReportDailyFlashDTO {
   sold: number;
   occupancyPercent?: number | null;
   roomRevenue?: number | null;
+  /** Tiền phòng loại phòng Không lưu trú (A-238) — đứng ngoài Doanh thu phòng, ADR, RevPAR. */
+  nonLodgingRevenue: number;
   adr?: number | null;
   revpar?: number | null;
   roomDayNotConfigured: boolean;

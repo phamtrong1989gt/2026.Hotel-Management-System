@@ -11,6 +11,7 @@ import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_PAYMENT_KIND, FOLIO_TEXT_MAX, FolioPaymentKind, FolioServiceOptionDTO } from '../folio.model';
@@ -35,7 +36,7 @@ export interface FolioPaymentData extends FolioWriteData {
 @Component({
   selector: 'app-folio-payment-form',
   templateUrl: './folio-payment-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GErrorStateComponent, GSkeletonComponent, FolioWriteTargetComponent, FolioBalanceStripComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

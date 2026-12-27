@@ -627,7 +627,8 @@ test('d/e Hộp Khách: kế thừa lớp nền (revealFieldErrors / askConfirm 
   assert.match(source, /ngOnDestroy\(\): void \{\s*for \(const s of this\.subscriptions\) s\.unsubscribe\(\);\s*this\.hitKey\$\.complete\(\);\s*\}/);
   const base = raw('reservation.write-base.ts');
   assert.match(base, /export async function revealInvalidFields\(/);
-  assert.match(base, /protected async askConfirm\(data: ConfirmationDialogData\): Promise<boolean> \{\s*if \(this\.asking\) return false;/);
+  assert.match(base, /class ReservationWriteBase extends WriteDialogBase</);
+  assert.match(raw('..', '..', 'shared', 'write-dialog.base.ts'), /protected askConfirm\(data: ConfirmationDialogData, size: string = this\.confirmSize\): Promise<boolean> \{\s*return this\.askOnce\([\s\S]*?protected async askOnce\([^)]*\)[^{]*\{\s*if \(this\.asking\) return false;/);
   assert.match(raw('guest', 'reservation-guest-form.component.html'), /<ct-select-for-api data-field="customerId"[^>]*\[dataSource\]="guestSearchUrl"/, 'h: ô Khách cũ vẫn dùng ct-select-for-api thẳng (G-5)');
   assert.match(raw('guest', 'reservation-guest-form.component.html'), /G-1 \/ G-5: ô TÌM của lõi dùng THẲNG \(tiền lệ ô Đối tác của Tạo đơn\)/, 'h: lý do ghi sẵn trong mẫu');
 });

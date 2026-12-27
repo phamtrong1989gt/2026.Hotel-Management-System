@@ -39,7 +39,7 @@
             <p class="g-m-0 g-cluster">
               <span class="g-text--muted">{{ 'partner-receipt.debtView.appliedTo' | translate }}:</span>
               @for (a of d.allocations; track a.transactionId) {
-                <span class="g-mr-3"><strong>{{ a.bookingReference || '—' }}</strong> {{ money(a.amount) }}</span>
+                <span class="g-mr-3"><strong><app-reservation-code [reservationId]="a.reservationId" [code]="a.bookingReference" (changed)="orderChanged.emit()" /></strong> {{ money(a.amount) }}</span>
               } @empty {
                 <span class="g-text--muted">{{ 'partner-receipt.detail.noAllocation' | translate }}</span>
               }

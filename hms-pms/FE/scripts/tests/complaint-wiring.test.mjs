@@ -184,10 +184,11 @@ test('Danh sách (dev chốt 2026-12-11): thứ tự cột; Trạng thái không
   const ts = code(raw(DIR, 'complaint.component.ts'));
   const html = code(raw(DIR, 'complaint.component.html'));
   const keys = [...ts.matchAll(/^\s*col\('(\w+)'/gm)].map((m) => m[1]);
-  assert.deepEqual(keys, ['id', 'roomCode', 'severity', 'description', 'assignedUserId', 'status', 'openAge', 'complaintCategoryId', 'bookingReference', 'createdDate', 'compensationAmount',
+  assert.deepEqual(keys, ['id', 'roomCode', 'status', 'severity', 'description', 'assignedUserId', 'openAge', 'complaintCategoryId', 'bookingReference', 'createdDate', 'compensationAmount',
     'createdUser', 'currentRoomCode']);
   assert.match(ts, /col\('status', \{ width: '\d+px', cell: cellPill\(COMPLAINT_STATUS_PILL\) \}\)/, 'cột Trạng thái không có ô lọc (lọc bằng chip)');
-  assert.equal((ts.match(/hidden: true/g) ?? []).length, 1, 'chỉ «Phòng hiện tại» ẩn');
+  // A-238: cột phụ ẩn mặc định, người dùng bật ở «Cấu hình cột»
+  assert.deepEqual([...ts.matchAll(/^\s*col\('(\w+)', \{[^\n]*hidden: true/gm)].map((m) => m[1]).sort(), ['bookingReference', 'compensationAmount', 'complaintCategoryId', 'createdUser', 'currentRoomCode']);
   assert.match(ts, /col\('currentRoomCode', \{[^}]*hidden: true/);
   assert.doesNotMatch(html + ts, /g-stat-tile|loadSummary|applyTile|g-status-chips|clearFilterN/);
   assert.match(html, /<g-table-template \[host\]="this"/, 'chip + «Bộ lọc» do hàng công cụ của lõi vẽ');
@@ -236,6 +237,8 @@ test('Hộp Ghi / Sửa: MỘT ô «Phòng / đơn» tìm ở máy chủ (mở s
   assert.match(edit, /beforeFocusInvalid\(\): void \{ this\.cdr\.detectChanges\(\); \}/);
   assert.doesNotMatch(edit, /revealErrors/, 'không tự viết luồng nhảy tới ô lỗi');
   assert.doesNotMatch(edit, /onContextChanged/, 'không ghi đè luật đóng hộp của khung ghi chung');
-  const base = code(raw(DIR, 'complaint.write-base.ts'));
+  assert.match(code(raw(DIR, 'complaint.write-base.ts')), /class ComplaintWriteBase extends WriteDialogBase</);
+  assert.doesNotMatch(code(raw(DIR, 'complaint.write-base.ts')), /onContextChanged/, 'khung khiếu nại không ghi đè luật đóng hộp của khung chung');
+  const base = code(raw((process.env.WRITE_DIALOG_BASE || join(APP, 'features', 'shared', 'write-dialog.base.ts'))));
   assert.match(base, /change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\)/);
 });

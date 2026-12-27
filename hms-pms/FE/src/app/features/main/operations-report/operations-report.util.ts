@@ -10,6 +10,7 @@ import {
   OperationsReportArrivalGroupRowDTO, OperationsReportCityLedgerRowDTO, OperationsReportContextDTO, OperationsReportDepositRowDTO, OperationsReportFilter, OperationsReportKind,
   OperationsReportOptionDTO, OperationsReportOutputCommand, OperationsReportStockRowDTO, OperationsReportUserDTO,
 } from './operations-report.model';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Báo cáo FE: một `EOperationsReportKind` của BE hoặc Dashboard (không có Xuất / In — R-15-10-23). */
 export type OperationsReportKey = OperationsReportKind | 'dashboard';
@@ -449,14 +450,6 @@ export function sttOffset(pageIndex: number | undefined, pageSize: number | unde
   const i = Math.max(1, Math.trunc(Number(pageIndex) || 1));
   const s = Math.max(0, Math.trunc(Number(pageSize) || 0));
   return (i - 1) * s;
-}
-
-/**
- * Hàm làm gì: lượt bất đồng bộ có phải DỪNG không (lessons #25): màn đã huỷ, khách sạn (bộ phận) đổi, hoặc đã có lượt Xem / đổi ngữ cảnh mới hơn.
- * Tham số: `destroyed`; `turnBefore` / `turnNow` — bộ phận lúc gửi / bây giờ; `genBefore` / `genNow` — số lượt lúc gửi / bây giờ. Trả về: true = bỏ kết quả. Tác dụng phụ: không.
- */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, genBefore: number, genNow: number): boolean {
-  return destroyed || turnBefore !== turnNow || genBefore !== genNow;
 }
 
 /** Hàm làm gì: FAIL-CLOSED quyền (RD-75) — vai trò khai controller mà thiếu hành động ⇒ gán khoá không ai có. Trả về: chính `roleKey`. */

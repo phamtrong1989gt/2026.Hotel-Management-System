@@ -42,18 +42,18 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
     colStt(),
     col('code', { codeLength: 40, sticky: true, cell: cellName(), find: findText() }),   // mã mặc định dài tới 39 ký tự — không «…»
     col('name', { cell: cellText('strong'), find: findText() }),
+    col('isActive', {
+      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13; UI-14-01-3) — nhãn dịch qua base.pill.*
+      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
+    }),
     // Loại: tên + mã nhỏ đứng sau (UI-14-01-7). Dữ liệu ô = triggerName (suy từ danh mục) nên ô lọc PHẢI khai `param` (lessons #23).
-    col('triggerCode', {
+    col('triggerCode', { hidden: true,
       field: 'triggerName', width: '380px',
       cell: cellText(undefined, { suffixText: { field: 'triggerCodeText', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
     col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
-    col('subject', { cell: cellText(), find: findText() }),
-    col('isActive', {
-      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13; UI-14-01-3) — nhãn dịch qua base.pill.*
-      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
-    }),
+    col('subject', { hidden: true, cell: cellText(), find: findText() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),   // D13: Ngày tạo / Ngày sửa ẩn mặc định
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // UI-14-01-4: ≤ 8 cột hiện mặc định
     colAction(),

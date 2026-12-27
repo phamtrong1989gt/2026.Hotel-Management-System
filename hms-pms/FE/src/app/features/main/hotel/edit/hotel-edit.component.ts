@@ -76,7 +76,6 @@ const HOTEL_UNIT_FIELDS: Readonly<Record<string, string>> = {
   minutesBlock: 'hotel.unit.minute',
   maxRoomsPerReservation: 'hotel.unit.room',
   guestImportFileRetentionHours: 'hotel.unit.hour',
-  overbookingLimit: 'hotel.unit.room',
   cleaningBufferMinutes: 'hotel.unit.minute',
   dataScanMaxDays: 'hotel.unit.day',
 };
@@ -151,7 +150,7 @@ export class HotelEditComponent
     [HOTEL_SECTION_IDS[2]]: ['companyName', 'companyReportTitle1', 'companyReportTitle2', 'logoImage'],
     [HOTEL_SECTION_IDS[3]]: ['settingCheckInTime', 'settingCheckOutTime', 'minutesBlock', 'initialBusinessDate'],
     [HOTEL_SECTION_IDS[4]]: [
-      'maxRoomsPerReservation', 'batchChunkSize', 'gateCheckTimeoutSeconds', 'guestImportFileRetentionHours', 'overbookingLimit', 'cleaningBufferMinutes', 'resetHousekeepingOnDayClose',
+      'maxRoomsPerReservation', 'batchChunkSize', 'gateCheckTimeoutSeconds', 'guestImportFileRetentionHours', 'cleaningBufferMinutes', 'resetHousekeepingOnDayClose',
       'compensationRequiresComplaint', 'reopenDayWithinHours', 'gateRunTimeoutSeconds', 'dataScanMaxDays', 'checkInUndoWithinMinutes', 'bookingTerms',
     ],
     [HOTEL_SECTION_IDS[6]]: ['defaultServiceCharge', 'defaultTaxRate'],
@@ -239,7 +238,7 @@ export class HotelEditComponent
       batchChunkSize: [HOTEL_DEFAULTS.batchChunkSize, intRange(10, 100)],
       gateCheckTimeoutSeconds: [HOTEL_DEFAULTS.gateCheckTimeoutSeconds, intRange(5, 120)],
       guestImportFileRetentionHours: [HOTEL_DEFAULTS.guestImportFileRetentionHours, intRange(1, 72)],
-      overbookingLimit: [null, intRange(0, 9999)],                                                                 // trống = KHÔNG giới hạn (R-02-01-15)
+      overbookingLimit: [null],   // A-238 / K6-13: tham số không còn tác dụng ⇒ ẩn ô; giữ control để Lưu gửi nguyên giá trị đang lưu
       cleaningBufferMinutes: [HOTEL_DEFAULTS.cleaningBufferMinutes, intRange(0, 240)],
       resetHousekeepingOnDayClose: [HOTEL_DEFAULTS.resetHousekeepingOnDayClose],                                // R-02-01-16 · mặc định BẬT
       compensationRequiresComplaint: [HOTEL_DEFAULTS.compensationRequiresComplaint],                            // R-02-01-17
@@ -500,7 +499,7 @@ export class HotelEditComponent
   }
 
   /**
-   * Số tham số vận hành đang KHÁC mặc định (dòng tóm tắt thẻ «Tham số vận hành»): ô số có mặc định (R-02-01-13) — trống = dùng mặc định nên không tính; «Giới hạn đặt vượt tồn» mặc định trống; «Mở lại ngày» mặc định 0
+   * Số tham số vận hành đang KHÁC mặc định (dòng tóm tắt thẻ «Tham số vận hành»): ô số có mặc định (R-02-01-13) — trống = dùng mặc định nên không tính; «Mở lại ngày» mặc định 0
    * (trống = không giới hạn ≠ 0 nên tính); hai công tắc theo mặc định Bật / Tắt (R-02-01-16, 17); «Điều khoản» mặc định trống. Tham số: `raw` giá trị thô của form.
    */
   private paramsDifferingFromDefault(raw: Record<string, unknown>): number {
@@ -512,7 +511,6 @@ export class HotelEditComponent
     ];
     let n = 0;
     for (const [name, def] of numbers) { const v = numOrNull(raw[name]); if (v !== null && v !== def) n++; }
-    if (numOrNull(raw['overbookingLimit']) !== null) n++;
     if (numOrNull(raw['reopenDayWithinHours']) !== d.reopenDayWithinHours) n++;
     const flag = (name: string, def: boolean): boolean => (typeof raw[name] === 'boolean' ? (raw[name] as boolean) : def);
     if (flag('resetHousekeepingOnDayClose', d.resetHousekeepingOnDayClose) !== d.resetHousekeepingOnDayClose) n++;

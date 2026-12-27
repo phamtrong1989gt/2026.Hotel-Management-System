@@ -272,3 +272,19 @@ test('đối chiếu (F-15-11): kết quả ⇒ trang của bảng bill; dải l
   assert.equal(u.filterError(kind, { ...f, toDate: '2026-11-15' }, '2026-11-14'), 'DATE_AFTER_SYSTEM');
   assert.equal(u.filterError(kind, f, '2026-11-14'), null);
 });
+
+test('Doanh thu không lưu trú (A-238): bằng 0 ở mọi dòng và dòng Tổng ⇒ ẩn cột; một dòng hoặc dòng Tổng khác 0 ⇒ hiện, ngay sau Doanh thu phòng', async () => {
+  assert.equal(u.hasNonLodgingRevenue(null), false);
+  assert.equal(u.hasNonLodgingRevenue({ rows: [{ nonLodgingRevenue: 0 }], total: { nonLodgingRevenue: 0 } }), false);
+  assert.equal(u.hasNonLodgingRevenue({ rows: [{ nonLodgingRevenue: 0 }, { nonLodgingRevenue: 5 }], total: { nonLodgingRevenue: 0 } }), true, 'một dòng');
+  assert.equal(u.hasNonLodgingRevenue({ rows: [], total: { nonLodgingRevenue: -5 } }), true, 'dòng Tổng');
+  const cols = await loadTs(join(DIR, 'parts', 'revenue-report-columns.ts'), {
+    stubs: { '@ui/table/g-cell/cell.model': 'export const cellDate = () => null; export const cellDateTime = () => null; export const cellPill = () => null;' },
+  });
+  cleanups.push(cols.cleanup);
+  for (const fn of ['adrColumns', 'revparColumns']) {
+    const keys = (show) => cols.mod[fn](false, { provisional: '' }, show).map((c) => c.key);
+    assert.equal(keys(false).includes('nonLodgingRevenue'), false, `${fn}: ẩn`);
+    assert.equal(keys(true)[keys(true).indexOf('roomRevenue') + 1], 'nonLodgingRevenue', `${fn}: hiện`);
+  }
+});

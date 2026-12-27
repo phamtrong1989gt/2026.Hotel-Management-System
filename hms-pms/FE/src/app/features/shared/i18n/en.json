@@ -1,0 +1,9 @@
+{
+  "pmsLink": {
+    "openOrder": "Open reservation",
+    "openShift": "Open the shift screen",
+    "complaint": "Log complaint",
+    "invoice": "Add invoice",
+    "nightAuditReport": "View the Night Audit report of {{date}}"
+  }
+}

@@ -50,9 +50,9 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),                            // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('guestNumber', { width: '110px', cell: cellText(), find: findNumber() }),            // R-02-04-7 · khớp đúng giá trị (model.yaml search.filters GuestNumber)
     col('order', { width: '90px', cell: cellText() }),                                      // R-02-04-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

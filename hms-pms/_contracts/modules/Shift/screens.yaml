@@ -123,11 +123,11 @@ screens:
       - { field: shiftId, cell: text, width: 160, sticky: true, hidden: true }
       - { field: createdUser, cell: user, object: createdUserObject, key: shiftUser, find: select, filterParam: userId, width: 180, sticky: true }
       - { field: createdDate, cell: createdDate, find: dateRange, width: 210 }
+      - { field: status, cell: category, key: shiftCloseRequestStatus, find: select, filterParam: status, width: 170 }   # pill, hoặc nút «Từ chối» · «Duyệt» ngay trong ô (ẩn theo dòng và theo quyền)
       - { field: expectedCash, cell: text, width: 104 }
       - { field: countedCash, cell: text, width: 104 }
       - { field: difference, cell: text, width: 100 }
       - { field: differenceReason, cell: text, width: 180 }   # sàn 180; nhận phần bề ngang dư của hộp
-      - { field: status, cell: category, key: shiftCloseRequestStatus, find: select, filterParam: status, width: 170 }   # pill, hoặc nút «Từ chối» · «Duyệt» ngay trong ô (ẩn theo dòng và theo quyền)
       - { field: openedAt, cell: date, width: 142, hidden: true }
       - { field: openingCash, cell: text, width: 130, hidden: true }
       - { field: thresholdAtRequest, cell: text, width: 130, hidden: true }

@@ -85,7 +85,8 @@ test('i18n Phiếu nhập kho / Chuyển kho: có khoá mới, vi và en cùng b
 });
 
 test('Kiểm kê: hộp Lập phiếu / Duyệt / Từ chối / Đặt ngưỡng khoá THEO TRẠNG THÁI, ô sai thì hiện lỗi + nhảy tới ô', () => {
-  const base = raw('stock-count', 'stock-count.write-base.ts');
+  assert.match(raw('stock-count', 'stock-count.write-base.ts'), /class StockCountWriteBase extends WriteDialogBase</);
+  const base = raw('..', 'shared', 'write-dialog.base.ts');
   assert.match(base, /import \{ focusFirstInvalid \} from '@ui\/dialogs\/dialog-save-flow\/focus-first-invalid';/);
   assert.match(base, /protected async revealErrors\(\): Promise<void> \{\s*this\.form\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.hostElement\.nativeElement\);/);
   for (const [dir, name] of [['create', 'stock-count-create'], ['resolve', 'stock-count-resolve'], ['threshold', 'stock-count-threshold']]) {

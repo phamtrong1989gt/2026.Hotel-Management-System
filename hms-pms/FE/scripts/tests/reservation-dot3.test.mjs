@@ -386,7 +386,7 @@ test('Badge «Ngày HT»: mỗi hộp lấy đúng ngày hệ thống và vẽ r
 test('Mở Nhập khách từ hộp đơn: gửi người đặt (và cờ ẩn danh) cho dải đầu hộp', () => {
   const open = (reservation) => {
     let sent;
-    const x = box('detail', ['private batchData(', 'openImport('], { ReservationImportGuestsFormComponent: class {} },
+    const x = box('detail', ['batchData(', 'openImport('], { ReservationImportGuestsFormComponent: class {} },
       { writeData: () => ({}), data: { id: 4 }, reservation, systemDate: 'SYS', importAllowed: true, counts: { booked: 2, checkin: 1 }, openWrite: (_c, data) => { sent = data; } });
     x.openImport();
     return sent;

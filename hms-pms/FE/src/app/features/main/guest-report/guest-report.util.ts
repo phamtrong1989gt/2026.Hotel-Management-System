@@ -7,6 +7,7 @@ import {
   GUEST_REPORT_KEYWORD_MAX, GUEST_REPORT_KIND, GUEST_REPORT_MAX_DAYS, GUEST_REPORT_MAX_SHIFT, GUEST_REPORT_MAX_USERS, GUEST_REPORT_ORDER_BATCH, PAYMENT_KINDS,
   GuestReportContextDTO, GuestReportFilter, GuestReportKind, GuestReportOptionDTO, GuestReportOrderRowDTO, GuestReportOutputCommand, GuestReportUserDTO,
 } from './guest-report.model';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Lỗi bộ lọc (mã chung C15 + riêng — cùng thứ tự kiểm của máy chủ). */
 export type GuestReportFilterError = 'DATE_REQUIRED' | 'DATE_ORDER' | 'DATE_AFTER_SYSTEM' | 'RANGE_TOO_LONG' | 'KIND_REQUIRED' | 'SHIFT_INVALID' | 'KEYWORD_TOO_LONG' | 'TOO_MANY_USERS';
@@ -281,11 +282,6 @@ export function sttOffset(pageIndex: number | undefined, pageSize: number | unde
   const i = Math.max(1, Math.trunc(Number(pageIndex) || 1));
   const s = Math.max(0, Math.trunc(Number(pageSize) || 0));
   return (i - 1) * s;
-}
-
-/** Hàm làm gì: lượt bất đồng bộ có phải DỪNG không (lessons #25): màn đã huỷ, khách sạn đổi, hoặc đã có lượt mới hơn. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, genBefore: number, genNow: number): boolean {
-  return destroyed || turnBefore !== turnNow || genBefore !== genNow;
 }
 
 /** Hàm làm gì: FAIL-CLOSED quyền (RD-75) — vai trò khai controller mà thiếu hành động ⇒ khoá không ai có. Trả về: chính `roleKey`. */

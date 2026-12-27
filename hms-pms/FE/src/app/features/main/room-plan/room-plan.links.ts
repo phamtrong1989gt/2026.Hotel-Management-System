@@ -1,40 +1,23 @@
 // room-plan.links.ts — MỞ hộp từ Sơ đồ phòng, gác theo quyền của module đích (hộp của module khác: KHÔNG viết lại, KHÔNG sửa tệp của họ — DEV CHỐT 2):
-//   · hộp đơn của MOD-06 (`ReservationDetailComponent` — chi tiết + sửa đơn + Folio, F-05-01 M2 / F-05-02 M5 / F-05-04 «Lưu và mở đơn»);
+//   · hộp đơn của MOD-06 = lối tắt DÙNG CHUNG `shared/pms-links.ts` (A-238) — tệp này chỉ xuất lại, không giữ bản thứ hai;
 //   · form tạo đơn theo hạng phòng của MOD-06 (`ReservationCreateFormComponent` — nút «Thêm mới» của Lịch, F-05-01 M4);
 //   · hộp danh sách khoá của MỘT phòng của RoomBlock (`RoomBlockComponent` — Khoá phòng / Gia hạn / Mở khoá, #12; nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp Chi tiết phòng — dev 2026-12-24 chốt D6b);
 //   · hộp cập nhật buồng phòng của hộp Chi tiết phòng (F-05-03 M1) = hộp CỦA SƠ ĐỒ (`room-plan.hk-open.ts`, dev duyệt 2026-12-09 UI-05-03-12), gác quyền Housekeeping của #30; màn Buồng phòng giữ hộp riêng.
 // Quyền của module đích đọc từ danh mục quyền theo vai trò (`roleKeyOf`); hành động chưa seed ⇒ khoá giả (fail-closed, nút ẩn).
 
-import { MatDialog } from '@angular/material/dialog';
-import { roleKeyOf } from '@ui/base/object-history';
 import type { RoleContextService } from '@core/services/role-context.service';
-import { RESERVATION_ROLE_ACTIONS } from '../reservation/reservation.model';
-import { ReservationDetailComponent } from '../reservation/detail/reservation-detail.component';
 import { ReservationCreateFormComponent } from '../reservation/create/reservation-create-form.component';
 import { RoomBlockComponent } from '../room-block/room-block.component';
 import { ROOM_BLOCK_ROLE_ACTIONS, roomRefOf } from '../room-block/room-block.util';
 import { canEditHousekeeping, type HkRowResult } from './parts/room-plan-hk.util';
 import { openRoomPlanHkDialog, type RoomPlanHkPorts } from './room-plan.hk-open';
 import type { RoomPlanRoomDetailDTO } from './room-plan.model';
+import { PmsLinkHost, canOpenReservation, foreignRoleKey, openReservation, reservationRoleKey } from '../../shared/pms-links';
 
-/** Nơi mở hộp: MatDialog + ngữ cảnh vai trò + hàm kiểm quyền của màn gọi (`hasRole` của lớp nền — CÙNG nguồn với directive [roles-is]). */
-export interface RoomPlanLinkHost {
-  dialog: MatDialog;
-  roleContext: RoleContextService;
-  hasRole: (roleValue?: string | number) => boolean;
-}
+export { canOpenReservation, foreignRoleKey, openReservation, reservationRoleKey };
 
-/** Bảng khoá quyền của một controller khác (thiếu ⇒ `__no-role-<Controller>-<Action>__`, không khớp quyền nào). */
-export function foreignRoleKey(roleContext: RoleContextService, controller: string, actions: readonly string[]): Record<string, string> {
-  const keys: Record<string, string> = {};
-  for (const action of actions) keys[action] = roleKeyOf(roleContext, controller, action) ?? `__no-role-${controller}-${action}__`;
-  return keys;
-}
-
-/** Khoá quyền của controller Reservation (MOD-06). */
-export function reservationRoleKey(roleContext: RoleContextService): Record<string, string> {
-  return foreignRoleKey(roleContext, 'Reservation', RESERVATION_ROLE_ACTIONS);
-}
+/** Nơi mở hộp của Sơ đồ phòng = nơi mở lối tắt dùng chung. */
+export type RoomPlanLinkHost = PmsLinkHost;
 
 /** Khoá quyền của controller Housekeeping (#30): Index · Update. */
 export function housekeepingRoleKey(roleContext: RoleContextService): Record<string, string> {
@@ -57,25 +40,9 @@ export function canOpenRoomBlock(host: RoomPlanLinkHost, locked: boolean | null)
   return host.hasRole(keys['Index']) && host.hasRole(locked ? keys['Close'] : keys['Create']);
 }
 
-/** Người dùng mở được hộp đơn của MOD-06 (Reservation/Detail). */
-export function canOpenReservation(host: RoomPlanLinkHost): boolean {
-  return host.hasRole(reservationRoleKey(host.roleContext)['Detail']);
-}
-
 /** Người dùng mở được hộp buồng phòng từ hộp Chi tiết phòng (Housekeeping/Index; thiếu Update ⇒ hộp chỉ xem). */
 export function canOpenHousekeeping(host: RoomPlanLinkHost): boolean {
   return host.hasRole(housekeepingRoleKey(host.roleContext)['Index']);
-}
-
-/** Mở hộp đơn của MOD-06 (dialog-fullscreen — CÙNG cỡ với màn Đặt phòng; hộp tự nạp đơn mới nhất). `onChanged` ⇒ màn nạp lại khi hộp báo đổi / đóng. */
-export function openReservation(host: RoomPlanLinkHost, reservationId: number, onChanged: () => void): boolean {
-  const roleKey = reservationRoleKey(host.roleContext);
-  if (!reservationId || !host.hasRole(roleKey['Detail'])) return false;
-  host.dialog.open(ReservationDetailComponent, {
-    data: { id: reservationId, modulePrefix: 'reservation', moduleName: 'Reservation', roleKey, onChanged },
-    autoFocus: false, panelClass: ['dialog-fullscreen'],   // W4 (Reservation #109): hub v2 cần chiều cao đầy hộp — trước: dialog-xl (khác màn Đặt phòng)
-  }).afterClosed().subscribe(() => onChanged());
-  return true;
 }
 
 /** Mở form tạo đơn theo hạng phòng của MOD-06 (nút «Thêm mới» — F-05-01 M4); tạo xong và chọn «cập nhật» ⇒ mở hộp đơn vừa tạo. */

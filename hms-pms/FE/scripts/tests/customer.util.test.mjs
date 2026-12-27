@@ -120,8 +120,8 @@ test('Điện thoại (R-03-03-11/12): ba cách viết cùng một số chữ s�
 });
 
 test('Bề rộng hai cột nhận phần dư (Họ tên, Email): màn rộng chia đôi phần dư, màn hẹp giữ bề rộng gốc', () => {
-  assert.equal(u.wideColumnWidth(185, 1920), '335px');
-  assert.equal(u.wideColumnWidth(200, 1920), '350px');
+  assert.equal(u.wideColumnWidth(185, 1920), '460px');
+  assert.equal(u.wideColumnWidth(200, 1920), '475px');
   assert.equal(u.wideColumnWidth(185, 1366), '185px');
   assert.equal(u.wideColumnWidth(200, 800), '200px');
 });

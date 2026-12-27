@@ -1,6 +1,7 @@
 // e-invoice-log.util.ts — hàm THUẦN của tra cứu hoá đơn (F-09-06): đóng hộp khi khách sạn THẬT SỰ đổi (A-145), tham số «Hoá đơn cần xem lại» (R-09-06-10), nhãn payload (R-09-06-24), quyền fail-closed (RD-75).
 
 import { NIGHT_CHECK, SUMMARY_ONLY_ACTIONS, EInvoiceNightCheckValue } from './e-invoice-log.model';
+export { mustStopByDepartment as mustStop } from '../../shared/write-command.util';
 
 /** Khoá tham số URL / BE của bộ lọc «Hoá đơn cần xem lại». */
 export const NIGHT_PARAM_KEYS = ['nightCheckFilter', 'nightCheckDate', 'signedFrom', 'signedTo'] as const;
@@ -10,11 +11,6 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   const keys = roleKey as Record<string, string | number>;
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
-}
-
-/** Dừng sau một `await` (lessons #25): màn / hộp đã đóng hoặc khách sạn đã đổi. */
-export function mustStop(destroyed: boolean, departmentBefore: number | null | undefined, departmentNow: number | null | undefined): boolean {
-  return destroyed || (departmentBefore ?? 0) !== (departmentNow ?? 0);
 }
 
 /** Đổi ngữ cảnh khi hộp đang mở: CHỈ phản ứng khi khách sạn THẬT SỰ đổi (A-145 / A-146) — làm mới tài khoản cùng khách sạn không đóng hộp. */

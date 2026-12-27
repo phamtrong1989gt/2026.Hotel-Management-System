@@ -82,7 +82,7 @@ test('M1 — hàng chip: MỘT dòng initStatusChips bản SELECT chọn ĐƠN (
 
 test('M1 — cột theo screens.yaml: STT → Loại → Lý do → Ngày bắt đầu → Ngày cuối dự kiến → Ngày đóng → Trạng thái → Người tạo → Ngày tạo (ẨN) → thao tác; ô lọc Loại chọn MỘT; ô lọc Trạng thái gửi tham số `state`', () => {
   const at = (needle) => list.indexOf(needle);
-  const order = ['colStt()', "col('type'", "col('reason'", "col('startDate'", "col('plannedEndDate'", "col('actualEndDate'", "col('stateKind'", "col('createdUser'", "col('createdDate'", 'colAction()'].map(at);
+  const order = ['colStt()', "col('type'", "col('stateKind'", "col('reason'", "col('startDate'", "col('plannedEndDate'", "col('actualEndDate'", "col('createdUser'", "col('createdDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   assert.match(list, /col\('type', \{[\s\S]*?find: findSelect\('roomBlockTypes', \{ multi: false \}\)/);

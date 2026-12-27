@@ -33,6 +33,9 @@ export interface ReservationAllRoomsData extends ReservationBatchData {
   canFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => boolean;
   /** Gỡ vướng: cửa sổ đóng, hộp đơn chọn phòng-đơn rồi mở đúng thao tác. */
   onFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => void;
+  /** Đơn đã trả phòng hết và người dùng lập được hoá đơn (hộp đơn trả lời theo đơn vừa nạp lại). */
+  invoiceShown?: () => boolean;
+  onInvoice?: () => void;
 }
 
 const FIX_ICON: Record<AllRoomsFix, string> = { guest: 'person_add', doc: 'badge', assign: 'meeting_room', reassign: 'meeting_room', folio: 'receipt_long', date: 'edit_calendar', hold: 'edit_note' };

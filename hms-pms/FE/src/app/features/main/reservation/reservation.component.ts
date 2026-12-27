@@ -66,13 +66,13 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
       find: { type: 'select', items: () => this.todayOptions, isNumber: true, param: 'todayKind' } }),
     col('roomCodes', { label: 'reservation.list.colRooms', width: '200px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'reservation.list.roomCode', maxLength: 100 }), param: 'roomCode' } }),
     col('guestCount', { label: 'reservation.list.colGuests', width: '80px', sortable: false, align: 'center', cell: cellText() }),
-    col('ordererPhone', { width: '124px', sortable: false, cell: cellText(), find: findText() }),
-    col('partnerName', { width: '168px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
+    col('ordererPhone', { hidden: true, width: '124px', sortable: false, cell: cellText(), find: findText() }),
+    col('partnerName', { hidden: true, width: '168px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
     // dev 2026-12-24 (S7): «Nhóm đối tác» ít nhóm ⇒ NẠP SẴN danh sách (mở ô thấy ngay, nhãn chỉ tên — mẫu cột Nguồn đặt phòng). «Đối tác» nhiều ⇒ GIỮ ô tìm qua API (lõi chưa có `loadInitial` cho findSelectApi — backlog `framework`).
-    col('partnerGroupName', { width: '152px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.partnerGroupOptions, isNumber: true, multi: true, param: 'partnerGroupId' } }),
+    col('partnerGroupName', { hidden: true, width: '152px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.partnerGroupOptions, isNumber: true, multi: true, param: 'partnerGroupId' } }),
     col('serviceAmount', { label: 'reservation.list.colService', width: '120px', sortable: false, align: 'right', cell: cellText() }),
     col('paidAmount', { label: 'reservation.list.colPaid', width: '120px', sortable: false, align: 'right', cell: cellText() }),
-    col('createdDate', { label: 'reservation.list.colCreated', width: '112px', cell: cellCreatedDate() }),
+    col('createdDate', { hidden: true, label: 'reservation.list.colCreated', width: '112px', cell: cellCreatedDate() }),
     // ── Cột ẩn mặc định ──
     col('bookingStatusName', { width: '130px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.bookingStatusOptions, isNumber: true, param: 'bookingStatusId' } }),
     col('rentalType', { width: '110px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.rentalOptions, isNumber: true, param: 'rentalType' } }),

@@ -82,7 +82,9 @@ test('D4b: readDrill đọc `date`; applyDrill đặt Từ ngày = Đến ngày 
     assert.equal(next.toDate, '2026-12-20', `toDate ${kind}`);
     assert.deepEqual(next.roomTypeIds, [3], 'ô khác giữ nguyên');
   }
-  assert.equal(u.applyDrill(K().NightAudit, f(), drill, '2026-12-24'), null);
+  // A-238: lối «Xem báo cáo Night Audit» sau khi Đóng ngày mang đúng ngày vừa đóng.
+  assert.equal(u.applyDrill(K().NightAudit, f(), drill, '2026-12-24').date, '2026-12-20');
+  assert.equal(u.applyDrill(K().NightAudit, f(), drill, '2026-12-19'), null);
   assert.equal(u.applyDrill(K().RevenueBySource, f(), drill, '2026-12-24'), null);
   assert.equal(u.applyDrill(K().Adr, f(), null, '2026-12-24'), null, 'không tham số ⇒ không tự Xem');
   assert.equal(u.applyDrill(K().Adr, f(), drill, '2026-12-19'), null, 'ngày sau D ⇒ bỏ (máy chủ từ chối)');

@@ -61,6 +61,8 @@ import { FolioCheckoutConditionComponent } from '../checkout-condition/folio-che
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
+import { PmsLinkHost, canCreateInvoice, openInvoiceCreate } from '../../../shared/pms-links';
+import { RESERVATION_STATUS } from '../../reservation/reservation.model';
 
 export interface FolioMainData {
   reservationId: number;
@@ -467,10 +469,31 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     const rk = this.data.roleKey;
     const clear = clearInfoAction(this.card, this.hasRole(rk.ClearPageInfo), this.overview?.billsWithInfoCount);
     return [
+      // A-238 (K4-5): Folio của đơn đã trả phòng ⇒ lập hoá đơn ngay tại đây, lọc sẵn đơn này
+      { icon: 'request_quote', label: this.translate.instant('pmsLink.invoice'), out: true, show: this.invoiceShown, click: () => this.createInvoice() },
       { icon: 'refresh', label: '', tooltip: this.translate.instant('folio.refresh'), out: true, click: () => this.refresh(true), readSafe: true, loading: this.loadState === 'loading' },
       { icon: 'settings', label: this.translate.instant('folio.menu.setting'), out: false, click: () => this.openSetting(), readSafe: true, role: rk.Index },
       { icon: 'person_off', label: this.translate.instant('folio.menu.clearInfo'), out: false, click: () => this.clearPageInfo(), disabled: !clear.enabled, tooltip: this.why(clear), color: 'danger', role: rk.ClearPageInfo },
     ];
+  }
+
+  /** Nơi mở lối tắt sang module khác. */
+  private get links(): PmsLinkHost { return { dialog: this.dialog, roleContext: this.roleContext, hasRole: (k) => this.hasRole(k) }; }
+
+  /** Đơn đã trả phòng: không còn phòng-đơn Đã đặt / Đang ở và có phòng đã trả. */
+  get reservationEnded(): boolean {
+    const rooms = this.knownCards.filter((c) => c.folioKey !== 0);
+    return rooms.some((c) => c.roomStatus === RESERVATION_STATUS.Checkout)
+      && !rooms.some((c) => c.roomStatus === RESERVATION_STATUS.Booked || c.roomStatus === RESERVATION_STATUS.Checkin);
+  }
+
+  /** «Thêm hoá đơn»: đơn đã trả + quyền lập hoá đơn + đã biết mã đơn. */
+  get invoiceShown(): boolean { return this.reservationEnded && !!this.overview?.bookingReference && canCreateInvoice(this.links); }
+
+  /** Lập hoá đơn cho đơn của Folio; ghi xong ⇒ nạp lại (giữ nội dung cũ). */
+  createInvoice(): void {
+    if (!this.invoiceShown) return;
+    openInvoiceCreate(this.links, this.injector, this.overview!.bookingReference, () => { if (!this.destroyed) this.refresh(true); });
   }
 
   /**

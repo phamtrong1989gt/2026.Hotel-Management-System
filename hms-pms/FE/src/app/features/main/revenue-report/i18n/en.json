@@ -103,6 +103,7 @@
       "earlyIn": "Early check-in fee",
       "lateOut": "Late check-out fee",
       "roomRevenue": "Room revenue",
+      "nonLodgingRevenue": "Non-lodging revenue",
       "adr": "ADR",
       "hourRevenue": "Hourly rental revenue",
       "discount": "Whole-booking discount",

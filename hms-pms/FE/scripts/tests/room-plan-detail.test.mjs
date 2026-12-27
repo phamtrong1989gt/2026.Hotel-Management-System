@@ -49,7 +49,7 @@ test('RPD-02 một đơn: một thẻ đủ bốn trường + khách; «Mở đ�
   assert.deepEqual([w.requests.length, w.changed], [2, 1]);
 });
 
-test('RPD-03 phòng vừa trả vừa đến: hai thẻ theo thứ tự máy chủ, mỗi thẻ «Mở đơn» của ĐÚNG đơn mình; «Đến hôm nay» ở đầu hộp; đơn chưa có khách', () => {
+test('RPD-03 phòng vừa trả vừa đến: hai thẻ theo thứ tự máy chủ, mỗi thẻ «Mở đơn» của ĐÚNG đơn mình; «Đến hôm nay» ở đầu hộp; đơn chưa có khách', async () => {
   const dto = occupied({ displayStatus: 1, arrivalToday: true, reservations: [line(), line({ reservationRoomId: 12, reservationId: 92, bookingReference: 'BK-2', status: 1, rentalType: 1, guestNames: [] })] });
   const { w, view } = openDetail(dto);
   const v = view();
@@ -58,6 +58,7 @@ test('RPD-03 phòng vừa trả vừa đến: hai thẻ theo thứ tự máy ch�
   assert.ok(v.cards[1].text.includes('BK-2') && v.cards[1].text.includes('room-plan.rrStatus.booked') && v.cards[1].text.includes('room-plan.rental.hour'));
   assert.ok(v.cards[1].text.includes('room-plan.detail.noGuest'));
   v.cards[1].open();
+  await new Promise((r) => setImmediate(r));   // hộp trước mở xong thì lối tắt mới nhận lần bấm tiếp
   v.cards[0].open();
   assert.deepEqual(w.dialogs.map((d) => d.data.id), [92, 91]);
 });

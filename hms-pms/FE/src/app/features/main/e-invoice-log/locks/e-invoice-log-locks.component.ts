@@ -40,12 +40,12 @@ export class EInvoiceLogLocksComponent extends EInvoiceLogListBase<EInvoiceLockR
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('bookingReference', { width: '140px', sortable: false, codeLength: 12, cell: cellText() }),
-    col('folioName', { width: '150px', sortable: false, cell: cellText() }),
-    col('page', { width: '70px', sortable: false, cell: cellText() }),
+    col('folioName', { width: '130px', sortable: false, cell: cellText() }),
+    col('page', { hidden: true, width: '70px', sortable: false, cell: cellText() }),
     col('invoiceDisplayNumber', { width: '150px', sortable: false, codeLength: 12, cell: cellText() }),
     col('invoiceStatus', { sortable: false, cell: cellPill(EINVOICE_STATUS_PILL) }),
-    col('lockedAt', { width: '150px', sortable: false, cell: cellDateTime() }),
-    col('lockText', { width: '260px', sortable: false, cell: cellText() }),
+    col('lockedAt', { width: '140px', sortable: false, cell: cellDateTime() }),
+    col('lockText', { width: '220px', sortable: false, cell: cellText() }),
     colAction(),
   ];
 

@@ -3,7 +3,7 @@
 //   Vì sao: thiếu một khoá ở MỘT ngôn ngữ ⇒ ngôn ngữ đó hiện khoá thô; hộp xác nhận lõi (`createCountConfirm` / `createGuardedBulkConfirm`) đòi NĂM hậu tố khoá `title · summary · line · ok · cancel` (+ `blockedNote` khi dùng
 //   `blockedBy`) — thiếu `title` / `summary` / `line` ⇒ hộp hiện nguyên tên khoá. Màn còn đọc khoá nhãn bảng tham chiếu (`refTable.*`), câu chặn «kho xuất của dịch vụ» (`note.*`) và nhãn ô (UI-11: mỗi ô `controlOptions.x` có `{prefix}.x`, công tắc thêm `x-label`).
 //   Kiểm: (1) vi · en CÙNG bộ khoá lá và CÙNG bộ tham số `{{…}}` ở từng khoá; (2) hai hộp xác nhận đủ khoá theo `countConfirmI18nKeys` của lõi (nạp bản thuần của lõi, không chép danh sách); (3) hai khoá câu chặn mà `usedByActiveServiceKey`
-//   có thể trả ra đều tồn tại và nhận đúng tham số; (4) đủ nhãn năm bảng tham chiếu (WAREHOUSE_REFERENCE_TABLES) + nhãn ô + nhãn nút hàng loạt.
+//   có thể trả ra đều tồn tại và nhận đúng tham số; (4) đủ nhãn sáu bảng tham chiếu (WAREHOUSE_REFERENCE_TABLES) + nhãn ô + nhãn nút hàng loạt.
 //   Giới hạn nói thẳng: chỉ kiểm tệp i18n — KHÔNG kiểm chữ hiện đúng ở giao diện (soi tay, chưa kiểm trình duyệt).
 //   Chạy: `npm run check:unit` (thuộc chuỗi `npm run check`) hoặc `node --test scripts/tests/warehouse-i18n.test.mjs`.
 // =============================================================================
@@ -111,7 +111,7 @@ test('i18n: hai khoá câu chặn «kho xuất của dịch vụ» mà usedByAct
   assert.ok(get(vi, 'note.usedByActiveService').startsWith('Kho đang là kho xuất của dịch vụ'), 'cùng chữ với câu của máy chủ (UsedByActiveServiceMessage)');
 });
 
-test('i18n: đủ nhãn năm bảng tham chiếu, nhãn ô (UI-11: code · name · isActive + isActive-label), nhãn nút hàng loạt, tiêu đề hộp, pill Kho mặc định, trợ giúp', () => {
+test('i18n: đủ nhãn sáu bảng tham chiếu, nhãn ô (UI-11: code · name · isActive + isActive-label), nhãn nút hàng loạt, tiêu đề hộp, pill Kho mặc định, trợ giúp', () => {
   for (const [name, lang] of [['vi', vi], ['en', en]]) {
     for (const table of model.WAREHOUSE_REFERENCE_TABLES) assert.ok(get(lang, `refTable.${table}`), `thiếu ${name}: refTable.${table}`);
     for (const key of ['code', 'name', 'isActive', 'isActive-label', 'createdDate', 'updatedDate', 'title', 'title-l', 'modal-create', 'modal-edit', 'mainPill', 'bulkActivate', 'bulkDeactivate', 'bulkDelete', 'bulkDeleteTitle', 'bulkDeleteMessage',
@@ -119,6 +119,6 @@ test('i18n: đủ nhãn năm bảng tham chiếu, nhãn ô (UI-11: code · name 
       assert.ok(get(lang, key), `thiếu ${name}: ${key}`);
     }
   }
-  assert.equal(model.WAREHOUSE_REFERENCE_TABLES.length, 5, 'DC-12: năm bảng tham chiếu');
+  assert.equal(model.WAREHOUSE_REFERENCE_TABLES.length, 6, 'DC-12: sáu bảng tham chiếu');
   assert.equal(model.WAREHOUSE_PAGE_SIZE, 50, 'R-02-16-19: cỡ trang mặc định 50');
 });

@@ -79,13 +79,13 @@ test('D2: hộp «Đóng ngày» mở hộp xác nhận với onDone(closed): đ
   const opened = [];
   const make = () => {
     const calls = [];
-    return { calls, lockReason: null, roleKey: { CloseDay: 'h' }, hasRole: () => true, modulePrefix: 'night-audit', moduleName: 'NightAudit', runPreview() { calls.push('preview'); }, close() { calls.push('close'); }, dialog: { open: (_c, cfg) => opened.push(cfg) } };
+    return { calls, preview: { businessDate: '2026-12-26' }, leaveClosed(day) { calls.push(`leave:${day}`); }, lockReason: null, roleKey: { CloseDay: 'h' }, hasRole: () => true, modulePrefix: 'night-audit', moduleName: 'NightAudit', runPreview() { calls.push('preview'); }, close() { calls.push('close'); }, dialog: { open: (_c, cfg) => opened.push(cfg) } };
   };
   const open = method(board, 'openConfirm\\(\\): void');
   const done = make();
   open.call(done);
   opened.at(-1).data.onDone(true);
-  assert.deepEqual(done.calls, ['close'], 'Đóng ngày xong ⇒ chỉ đóng hộp, không tự xem trước ngày kế');
+  assert.deepEqual(done.calls, ['leave:2026-12-26'], 'Đóng ngày xong ⇒ chỉ đóng hộp (mang ngày vừa đóng — A-238), không tự xem trước ngày kế');
   const notDone = make();
   open.call(notDone);
   opened.at(-1).data.onDone(false);
@@ -104,7 +104,8 @@ test('D2: hộp xác nhận báo onDone(true) CHỈ khi thành công (OK / ERR-D
   refresh.call({ data: { onDone: (closed) => calls.push(`done:${closed}`) }, dialogRef: { close: (v) => calls.push(`close:${v}`) } });
   assert.deepEqual(calls, ['done:false', 'close:false'], '«Đóng» của hộp bị chặn ⇒ màn xem trước lại, không rời hộp «Đóng ngày»');
   assert.match(closeConfirm, /onDone\?: \(closed: boolean\) => void;/);
-  assert.match(board, /onDone: \(closed: boolean\) => \(afterCloseConfirm\(closed\) === 'leave' \? this\.close\(\) : this\.runPreview\(\)\)/);
+  assert.match(board, /onDone: \(closed: boolean\) => \(afterCloseConfirm\(closed\) === 'leave' \? this\.leaveClosed\(day\) : this\.runPreview\(\)\)/);
+  assert.match(board, /const day = this\.preview\?\.businessDate;/, 'ngày vừa đóng = ngày đang xem trước (A-238)');
 });
 
 // ── S5a ─────────────────────────────────────────────────────────────────────
@@ -310,7 +311,7 @@ test('S2: số đếm trong câu báo viết kiểu Việt qua bộ định dạ
 
 test('S9: cột Ghi chú của «Nhật ký đóng ngày» cắt «…» (g-cell tự gắn chú giải khi rê chuột), không bọc dòng làm hàng cao lên', () => {
   const log = read('log', 'night-audit-log.component.ts');
-  assert.match(log, /col\('note', \{ width: '200px', sortable: false, cell: cellText\(\) \}\)/);
+  assert.match(log, /col\('note', \{ width: '160px', sortable: false, cell: cellText\(\) \}\)/);
   assert.doesNotMatch(log, /wrap: true/);
 });
 

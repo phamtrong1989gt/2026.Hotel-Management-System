@@ -37,9 +37,9 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
     colStt(),
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('note', { width: '190px', cell: cellText(undefined, { wrap: true }), sortable: false }),
     col('isHighlighted', { cell: cellBoolIcon('check_circle', '', 'success', undefined, this.translate.instant('guest-class.isHighlightedTip')) }),   // [AI-PROPOSED] spec không khai tham số boolIcon: chỉ hiện dấu ✓ khi nổi bật (PRD §12 «dấu ✓»), tắt thì để trống
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

@@ -1,12 +1,10 @@
 // reservation.write-base.ts — khung CHUNG của các hộp GHI đợt 2 (A-113: sửa đơn, phòng-đơn, nhạy cảm, đổi phòng, Check-out, Huỷ / NoShow): gửi MỘT lệnh theo ý định (RequestIntent — lessons #22),
 // phân loại kết cục (ERR-DUP chỉ là thành công khi dupAccepted; ERR-STATE / ERR-DAY ⇒ nút Tải lại), dừng NGAY sau await khi hộp đóng / khách sạn đổi / hộp «bỏ thay đổi» mở (lessons #25),
 // hộp xác nhận ngắn của lõi (ConfirmationDialogComponent), mở Folio chồng lên (UI-06-07-4, UI-06-08-5). KHÔNG @Component / lifecycle hook ở lớp nền (huỷ qua DestroyRef); mỗi hộp con khai template riêng.
-import { ChangeDetectorRef, DestroyRef, ElementRef, Injector } from '@angular/core';
+import { ChangeDetectorRef, DestroyRef, Injector } from '@angular/core';
 import type { AbstractControl } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
-import { Observable, firstValueFrom } from 'rxjs';
-import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { Observable } from 'rxjs';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import { roleKeyOf } from '@ui/base/object-history';
@@ -22,8 +20,9 @@ import { OutcomeKind, dupAccepted, fingerprintOf, mustStop, outcomeKind } from '
 import { newReservationIntent, sendWithIntent } from './reservation.intent';
 import { dialogContextReaction } from './reservation.ui.util';
 import { askDiscardInput } from './reservation.discard';
+import { WriteDialogBase } from '../../shared/write-dialog.base';
 
-export interface ReservationTopNote { tone: 'warn' | 'error'; text: string }
+export interface ReservationTopNote { tone: 'warn' | 'error'; text: string; code?: string | null }
 
 /**
  * Bấm nút chính khi form còn lỗi Ô — bộ của LÕI (kinds/form-dialog.md «Validate = CHỈ lõi»), MỘT bản cho mọi hộp ghi của Đặt phòng (hộp nền `revealFieldErrors`, Tạo đơn, Check-in, Sơ đồ phòng Tạo đơn):
@@ -50,7 +49,7 @@ export interface ReservationWriteData {
 /** Kết cục một lần gửi: `done` = thành công (OK, hoặc ERR-DUP đúng lần đang làm). */
 export interface ReservationWriteResult<T> { done: boolean; kind: OutcomeKind | 'lost' | 'stopped'; saved: T | null }
 
-export abstract class ReservationWriteBase extends BaseDialogModuleComponent<ReservationDTO, unknown, ReservationService> {
+export abstract class ReservationWriteBase extends WriteDialogBase<ReservationDTO, ReservationService> {
   override moduleName = 'Reservation';
   override modulePrefix = 'reservation';
 
@@ -58,8 +57,6 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
   topNote: ReservationTopNote | null = null;
   /** ERR-STATE / ERR-DAY ⇒ hiện nút Tải lại (UI-06-04-9). */
   reloadable = false;
-  protected destroyed = false;
-  private asking = false;
   /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi (chốt 1 A-146). */
   protected readonly openedDepartment = this.roleContext.currentDepartment;
   /** Khách sạn đã đổi sau khi mở hộp ⇒ GIỮ hộp + giá trị đã nhập, khoá mọi nút ghi, không nạp lại (dữ liệu thuộc khách sạn cũ); người dùng đóng rồi mở lại. */
@@ -68,14 +65,11 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
   protected lastOutcome: CommandOutcome | null = null;
   /** Chống nháy (dev 2026-12-03): khung xương chỉ hiện khi nạp > 250 ms, đã hiện thì giữ ≥ 300 ms; trong lúc chờ vẽ khung xương VÔ HÌNH (giữ chỗ). Xem features/shared/stable-load.util.ts. */
   readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
-  /** Phần tử gốc của hộp — `focusFirstInvalid` của lõi tìm ô lỗi ĐẦU theo DOM trong phần tử này. */
-  private readonly hostRef: ElementRef<HTMLElement>;
 
   /** Gắn dịch vụ Đặt phòng và đánh dấu hộp đã huỷ khi đóng (lượt nạp / lệnh đang bay không ghi đè — lessons #25). */
   protected constructor(injector: Injector, dialogRef: MatDialogRef<any>) {
     super(injector, ReservationService, dialogRef);
-    this.hostRef = injector.get(ElementRef);
-    injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.loadGate.dispose(); });
+    injector.get(DestroyRef).onDestroy(() => this.loadGate.dispose());
   }
 
   /** Hộp có phần người dùng ĐÃ nhập chưa lưu (form chạm tay) — hộp có thêm nơi nhập ngoài `form` ghi đè. Dev 2026-12-24 (S10). */
@@ -91,7 +85,7 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
 
   /** Bấm nút chính khi form còn lỗi Ô ⇒ bộ của LÕI qua `revealInvalidFields` (hiện mọi lỗi trên ô + con trỏ tới ô lỗi ĐẦU theo DOM). Hộp đã đóng ⇒ bỏ qua. */
   protected revealFieldErrors(): Promise<void> {
-    return revealInvalidFields([this.form], this.hostRef.nativeElement, this.cdr, this.destroyed);
+    return revealInvalidFields([this.form], this.hostElement.nativeElement, this.cdr, this.destroyed);
   }
 
   /**
@@ -111,20 +105,17 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
     return newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, scope);
   }
 
-  /** Lượt chụp «khách sạn đang mở» TRƯỚC một await (hộp xác nhận, lệnh ghi) để so sau await (lessons #25). */
-  protected get turn(): unknown { return this.roleContext.currentDepartment; }
-
   /**
    * Sau `await askConfirm(...)` (người dùng có thể đổi khách sạn / rời trang / hộp «bỏ thay đổi» đang mở trong lúc hộp xác nhận mở): dừng, KHÔNG gửi lệnh ghi (lessons #25, review #28 đợt 2).
    * `turn` = giá trị `this.turn` chụp TRƯỚC khi mở hộp xác nhận.
    */
-  protected afterAwaitStopped(turn: unknown): boolean {
-    return this.hotelChanged || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID));
+  protected override afterAwaitStopped(turn: unknown): boolean {
+    return this.hotelChanged || super.afterAwaitStopped(turn);
   }
 
   /** Lượt nạp đọc (không ghi) phải dừng: hộp đã đóng, khách sạn đổi giữa chừng, hoặc khách sạn đã đổi sau khi mở hộp (không nạp dữ liệu khách sạn mới vào hộp cũ). */
-  protected readStopped(turn: unknown): boolean {
-    return this.hotelChanged || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false);
+  protected override readStopped(turn: unknown): boolean {
+    return this.hotelChanged || super.readStopped(turn);
   }
 
   /** Tên ô của form ứng với trường máy chủ (`MutationResult.field`) — hộp có tên ô khác tên trường BE ghi đè (vd CheckOutTime ⇒ stayTo, RoomTypeId ⇒ target). */
@@ -170,18 +161,6 @@ export abstract class ReservationWriteBase extends BaseDialogModuleComponent<Res
     } finally {
       this.busy = false;
       this.cdr.markForCheck();
-    }
-  }
-
-  /** Hộp xác nhận ngắn của lõi (M3 / M6 của F-06-04, M3 của F-06-06, M3 của F-06-08); bấm hai lần không mở hai hộp. */
-  protected async askConfirm(data: ConfirmationDialogData): Promise<boolean> {
-    if (this.asking) return false;
-    this.asking = true;
-    try {
-      const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
-      return !!(await firstValueFrom(ref.afterClosed()));
-    } finally {
-      this.asking = false;
     }
   }
 

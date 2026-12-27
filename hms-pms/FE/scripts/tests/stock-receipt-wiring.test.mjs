@@ -108,7 +108,7 @@ test('quyền: controller = Index · Detail · Create · Cancel = STOCK_RECEIPT_
 
 test('danh sách: cột theo thứ tự spec; `param` của ô lọc ⊂ lệnh tìm của BE (lessons #23); chip đếm qua Count; KHÔNG Khách sạn / Excel / Lịch sử / chọn dòng', () => {
   const keys = [...list.matchAll(/\bcol\('([A-Za-z]+)'/g)].map((x) => x[1]);
-  assert.deepEqual(keys, ['id', 'date', 'warehouseId', 'supplierName', 'productId', 'lineCount', 'createdUser', 'status']);
+  assert.deepEqual(keys, ['id', 'date', 'status', 'warehouseId', 'supplierName', 'productId', 'lineCount', 'createdUser']);
   const cmd = csProps(join(BE, 'Application', 'Command', 'StockReceiptSearchPagedCommand.cs'));
   const params = [...new Set([...list.matchAll(/find: [^\n]*?param: '(\w+)'/g)].map((x) => x[1]))];
   for (const p of params) assert.ok(cmd.includes(p), `param ${p} không có ở lệnh BE`);
@@ -131,7 +131,7 @@ test('danh sách: vừa màn 1366 không cuộn ngang — tổng bề rộng c�
   const columns = [...list.matchAll(/\bcol\('([A-Za-z]+)', \{([^\n]*)/g)].map((x) => [x[1], x[2]]);
   const hiddenAt1366 = (opts) => opts.includes('hidden: true') || /window\.innerWidth < 1700/.test(opts);
   const shown = columns.filter((x) => !hiddenAt1366(x[1]));
-  assert.deepEqual(shown.map((x) => x[0]), ['id', 'date', 'warehouseId', 'supplierName', 'productId', 'status']);
+  assert.deepEqual(shown.map((x) => x[0]), ['id', 'date', 'status', 'warehouseId', 'supplierName', 'productId']);
   const widths = shown.filter((x) => x[0] !== 'status').map((x) => Number(/width: '(\d+)px'/.exec(x[1])?.[1] ?? Number.NaN));
   assert.ok(widths.every((w) => w > 0), 'mọi cột hiện mặc định (trừ Trạng thái) khai bề rộng');
   assert.ok(widths.reduce((a, b) => a + b, 0) + 50 + 150 + 82 <= 1055, `tổng bề rộng ${widths.reduce((a, b) => a + b, 0) + 282}`);

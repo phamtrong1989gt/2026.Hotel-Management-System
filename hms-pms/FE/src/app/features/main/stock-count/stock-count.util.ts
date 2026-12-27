@@ -7,6 +7,8 @@ import {
   PostStockCountPayload, StockCountDTO, StockCountDetailDTO, StockCountDraftLinePayload, StockCountExpectedStockPayload, StockCountLineDTO, StockCountPrefill, StockCountStatePayload,
   StockCountWarehouseDTO,
 } from './stock-count.model';
+import { fingerprintText, stableJson, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Số hữu hạn từ giá trị ô (chuỗi rỗng / null ⇒ null). */
 export function numberOrNull(v: unknown): number | null {
@@ -267,14 +269,16 @@ export function prefillOf(query: Record<string, unknown>): StockCountPrefill | n
 /** Kiểu kết cục của một lần gửi lệnh (đọc từ readCommandOutcome của features/shared). */
 export type StockCountOutcomeKind = 'ok' | 'dup' | 'state' | 'day' | 'busy' | 'field' | 'lines' | 'error';
 
+const OUTCOME_BY_CODE: Readonly<Record<string, StockCountOutcomeKind>> = {
+  [STOCK_COUNT_RESULT.State]: 'state', [STOCK_COUNT_RESULT.Day]: 'day', [STOCK_COUNT_RESULT.Input]: 'day', [STOCK_COUNT_RESULT.Busy]: 'busy',
+};
+/** Có lỗi dòng thì lỗi dòng đứng TRƯỚC lỗi ô. */
+const OUTCOME_RULES: OutcomeRules<StockCountOutcomeKind> = { byCode: OUTCOME_BY_CODE, field: 'field', coded: 'error', uncoded: 'error' };
+const LINE_OUTCOME_RULES: OutcomeRules<StockCountOutcomeKind> = { byCode: OUTCOME_BY_CODE, coded: 'lines', uncoded: 'lines' };
+
 /** Phân loại kết cục theo mã máy chủ. */
 export function outcomeKind(ok: boolean, code: string, field: string, hasLineErrors: boolean): StockCountOutcomeKind {
-  if (ok) return code === STOCK_COUNT_RESULT.Dup ? 'dup' : 'ok';
-  if (code === STOCK_COUNT_RESULT.State) return 'state';
-  if (code === STOCK_COUNT_RESULT.Day || code === STOCK_COUNT_RESULT.Input) return 'day';
-  if (code === STOCK_COUNT_RESULT.Busy) return 'busy';
-  if (hasLineErrors) return 'lines';
-  return field !== '' ? 'field' : 'error';
+  return classifyOutcome(hasLineErrors ? LINE_OUTCOME_RULES : OUTCOME_RULES, ok, code === STOCK_COUNT_RESULT.Dup, code, field);
 }
 
 /** ERR-DUP chỉ coi là «xong đúng lần đang làm» khi chính nơi này đã gửi mã đó, cùng nội dung và bản ghi trả về khớp (lessons #22 — isSameDuplicate). */
@@ -282,19 +286,9 @@ export function dupAccepted(attempt: { ownRepeat: boolean; sameContent: boolean 
   return attempt.ownRepeat && attempt.sameContent && matches;
 }
 
-/** Dừng sau một await (lessons #25): hộp đã đóng, khách sạn đổi, hoặc hộp «bỏ thay đổi» đang mở. */
-export function mustStop(destroyed: boolean, turn: unknown, now: unknown, unsavedOpen: boolean): boolean {
-  return destroyed || turn !== now || unsavedOpen;
-}
-
 /** Dấu nội dung ổn định của một thân lệnh (bỏ requestId) — khoá của lần chờ RequestId. */
 export function fingerprintOf(draft: object): string {
-  const clean = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(clean);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).filter((k) => k !== 'requestId').sort().map((k) => [k, clean((v as Record<string, unknown>)[k])]));
-    return v;
-  };
-  return JSON.stringify(clean(draft));
+  return fingerprintText(stableJson(draft, ['requestId']));
 }
 
 /** Tham số câu tóm tắt sau Ghi phiếu / Duyệt (UI M4: «Đã ghi X dòng · Khớp Y · Tồn đã đổi Z · Bỏ qua W»). */

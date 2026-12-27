@@ -68,7 +68,8 @@ test('Hộp ghi có ô bắt buộc: nút chính [jumpToInvalid] (từ 2026-12-2
 });
 
 test('Khiếu nại: Sửa / Đóng — canSave theo nghiệp vụ, form lỗi ⇒ revealErrors của lõi; hộp Đền bù dùng bản chung', () => {
-  const base = raw('complaint', 'complaint.write-base.ts');
+  assert.match(raw('complaint', 'complaint.write-base.ts'), /class ComplaintWriteBase extends WriteDialogBase</);
+  const base = raw('..', 'shared', 'write-dialog.base.ts');
   assert.match(base, /protected async revealErrors\(\): Promise<void> \{\s*this\.form\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.hostElement\.nativeElement\);/);
   const edit = raw('complaint', 'edit', 'complaint-edit.component.ts');
   const close = raw('complaint', 'close', 'complaint-close-form.component.ts');

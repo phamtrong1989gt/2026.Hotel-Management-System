@@ -22,6 +22,7 @@
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
+          <app-open-shift-button [code]="topNote.code" />
         </div>
       }
       @if (!blockedText) {

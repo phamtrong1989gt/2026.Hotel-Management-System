@@ -7,6 +7,8 @@ import {
   FolioOverviewDTO, FolioServiceOptionDTO, FolioServiceType, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
 } from './folio.model';
 import { formatMoneyVi } from '@core/utils/money.util';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { hash53, mustStop } from '../../shared/write-command.util';
 
 // ───────────────────────────── Chữ và số ─────────────────────────────
 
@@ -144,47 +146,24 @@ export function discountReasonMax(isPercent: boolean): number {
 
 // ───────────────────────────── Dấu nội dung · kết cục lệnh ghi · dừng sau await ─────────────────────────────
 
-/** Băm 53 bit (cyrb53) — đủ phân biệt nội dung lệnh trong một lần chờ; KHÔNG dùng cho bảo mật. */
-export function hash53(text: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
-}
-
 /**
  * Dấu nội dung một lệnh (bỏ requestId VÀ expectedDate — ngày hệ thống đổi lúc bấm lại không làm mã chờ đổi; khoá sắp ổn định).
  * Dấu được GHI vào sessionStorage cùng lần chờ ⇒ lệnh mang dữ liệu khách (thông tin khách của bill) chỉ lưu BĂM (A-109).
  */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  delete copy['expectedDate'];
-  return 'fp:' + hash53(JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null])));
+  return commandFingerprint(payload, ['expectedDate']);
 }
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'day' | 'dupRef' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { [FOLIO_CODES.State]: 'state', [FOLIO_CODES.Busy]: 'busy', [FOLIO_CODES.Day]: 'day', [FOLIO_CODES.DuplicateRef]: 'dupRef' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi lệnh ghi: state / day ⇒ tải lại; dupRef ⇒ hỏi «Vẫn ghi»; field ⇒ lỗi dưới ô; còn lại giữ hộp + giá trị. */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === FOLIO_CODES.Dup ? 'dup' : 'ok';
-  if (code === FOLIO_CODES.State) return 'state';
-  if (code === FOLIO_CODES.Busy) return 'busy';
-  if (code === FOLIO_CODES.Day) return 'day';
-  if (code === FOLIO_CODES.DuplicateRef) return 'dupRef';
-  if (field) return 'field';
-  return code ? 'blocked' : 'other';
-}
-
-/** Dừng sau mỗi await: màn đã huỷ, hộp «bỏ thay đổi» của lõi đang mở, hoặc khách sạn đổi giữa chừng (lessons #25). */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
+  return classifyOutcome(OUTCOME_RULES, ok, code === FOLIO_CODES.Dup, code, field);
 }
 
 /** Tên thuộc tính BE (`Quantity`) ⇒ khoá ô form (`quantity`). */

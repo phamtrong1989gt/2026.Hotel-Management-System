@@ -143,6 +143,8 @@ export interface RevenueReportAdrRowDTO {
   lateOut: number;
   roomRevenue?: number | null;
   soldNights: number;
+  /** Tiền phòng loại phòng Không lưu trú (A-238) — đứng ngoài Doanh thu phòng, ADR, RevPAR. */
+  nonLodgingRevenue: number;
   adr?: number | null;
   hourRevenue: number;
   discount: number;
@@ -155,6 +157,8 @@ export interface RevenueReportRevparRowDTO {
   label: string;
   period?: string | null;
   roomRevenue?: number | null;
+  /** Tiền phòng loại phòng Không lưu trú (A-238) — đứng ngoài Doanh thu phòng, ADR, RevPAR. */
+  nonLodgingRevenue: number;
   availableNights: number;
   revpar?: number | null;
   soldNights: number;
@@ -244,6 +248,8 @@ export interface RevenueReportNightAuditDTO {
   arrivals: number;
   departures: number;
   roomRevenue?: number | null;
+  /** Tiền phòng loại phòng Không lưu trú (A-238) — đứng ngoài Doanh thu phòng, ADR, RevPAR. */
+  nonLodgingRevenue: number;
   adr?: number | null;
   revpar?: number | null;
   roomDayNotConfigured: boolean;

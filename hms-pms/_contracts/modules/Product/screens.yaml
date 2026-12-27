@@ -36,12 +36,12 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: serviceNames, cell: text, width: 220 }
+      - { field: status, cell: status, preset: active, find: bool }   # bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
+      - { field: serviceNames, cell: text, width: 220, hidden: true }
       # Đơn vị tính theo khách sạn (A-97): ô lưới hiện dto.unitName (không tra categoryData); ô lọc chọn NHIỀU (model.yaml search.filters UnitId multiValue ⇒ tham số unitIds) trong toàn bộ đơn vị của khách sạn — nguồn là GET api/main/Product/SearchUnits, ct-select-for-storage dựng tay ở FE (từ vựng chưa có «select nhiều từ API», không khai key categoryData); đổi vai trò thì bỏ giá trị lọc. filterParam unitIds = tên tham số thật của BE; screens-check CHECK 27 so theo tên field nên còn WARN (đã biết).
       - { field: unitId, cell: text, find: select-api, apiUrl: api/main/Product/SearchUnits, filterParam: unitIds, width: 120 }
       - { field: price, cell: text, width: 130 }
-      - { field: useWarehouse, cell: bool }   # bỏ width tay (UL27, kinds/list.md L10 — A-145): lõi tự tính
-      - { field: status, cell: status, preset: active, find: bool }   # bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
+      - { field: useWarehouse, cell: bool, hidden: true }   # bỏ width tay (UL27, kinds/list.md L10 — A-145): lõi tự tính
       - { field: importPrice, cell: text, width: 130, hidden: true }
       - { field: minimumInventory, cell: text, width: 120, hidden: true }
       - { field: maximumInventory, cell: text, width: 120, hidden: true }

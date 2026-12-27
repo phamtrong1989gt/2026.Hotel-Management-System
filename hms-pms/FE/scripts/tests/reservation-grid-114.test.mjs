@@ -171,7 +171,7 @@ test('6 · 7 mẫu (nối dây — thuộc tính thẻ bảng + hàng công cụ
 /** Khung lưới giả: bề ngang quyết số cột dính; `host.style` ghi biến CSS; `zone.run` chạy ngay. */
 function fitBox({ width, sticky = 4, shown = 3, typePx = 0, fillerPx = 0 } = {}) {
   const log = { zone: 0, rebuilt: 0, marks: 0, css: {} };
-  const x = detailBox(mods, ['private fitGrid('], {
+  const x = detailBox(mods, ['fitGrid('], {
     gridHost: { clientHeight: 600, style: { setProperty: (k, v) => { log.css[k] = v; } } },
     gridFrame: { clientWidth: width, offsetHeight: 620, clientHeight: 600, querySelector: () => ({ offsetHeight: 400 + x.fillerPx }) },
     timesWidth: u.GRID_TIMES_WIDTH, gridStickyEnd: sticky, shownCols: Array.from({ length: shown }, (_, i) => ({ key: `n${i}` })), nightWidth: u.GRID_NIGHT_WIDTH, typePx, fillerPx,
@@ -199,7 +199,7 @@ test('6 (hành vi): fitGrid — đổi ngưỡng dính theo bề ngang khung ⇒
   const calm = fitBox({ width: 1000, sticky: 1, shown: 1, typePx: type, fillerPx: 180 });
   calm.x.fitGrid();
   assert.deepEqual(calm.log.css, {}, 'số không đổi ⇒ không ghi biến CSS (không vòng lặp đo)');
-  const empty = detailBox(mods, ['private fitGrid('], { gridHost: null, gridFrame: null });
+  const empty = detailBox(mods, ['fitGrid('], { gridHost: null, gridFrame: null });
   assert.doesNotThrow(() => empty.fitGrid(), 'chưa có khung ⇒ bỏ qua');
 });
 
@@ -211,7 +211,7 @@ test('6 (hành vi): scrollToToday — cuộn theo nhóm dính PHẢI ĐANG áp (
   const cols = Array.from({ length: 12 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, '0')}` }));
   const scroll = (sticky, width) => {
     const frame = { clientWidth: width, scrollLeft: -1 };
-    const x = detailBox(mods, ['private scrollToToday('], { gridFrame: frame, grid: { systemDate: '2026-12-08' }, systemDate: null, shownCols: cols, typePx: 180, gridStickyEnd: sticky, timesWidth: u.GRID_TIMES_WIDTH, scrollPending: true });
+    const x = detailBox(mods, ['scrollToToday('], { gridFrame: frame, grid: { systemDate: '2026-12-08' }, systemDate: null, shownCols: cols, typePx: 180, gridStickyEnd: sticky, timesWidth: u.GRID_TIMES_WIDTH, scrollPending: true });
     x.scrollToToday();
     return { left: frame.scrollLeft, pending: x.scrollPending };
   };
@@ -222,7 +222,7 @@ test('6 (hành vi): scrollToToday — cuộn theo nhóm dính PHẢI ĐANG áp (
   assert.notEqual(expect(1, 980), u.todayScrollLeft(7, 12, 980, u.GRID_ROOM_WIDTH, u.stickyEndWidth(1), u.GRID_TIMES_WIDTH), 'ca 980 px phân biệt khối dính ĐO THẬT (Loại phòng nhận phần dư) với bề rộng tối thiểu');
   assert.deepEqual([scroll(3, 1100).left, scroll(1, 1100).left], [expect(3, 1100), expect(1, 1100)]);
   assert.notEqual(expect(3, 1100), expect(1, 1100), 'hai nhóm dính cho hai vị trí cuộn KHÁC nhau (nếu không, ca này không phân biệt được)');
-  const none = detailBox(mods, ['private scrollToToday('], { gridFrame: null, scrollPending: true });
+  const none = detailBox(mods, ['scrollToToday('], { gridFrame: null, scrollPending: true });
   none.scrollToToday();
   assert.equal(none.scrollPending, false, 'chưa có khung ⇒ chỉ tắt cờ chờ cuộn');
 });

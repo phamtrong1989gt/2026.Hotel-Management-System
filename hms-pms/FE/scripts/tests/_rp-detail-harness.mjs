@@ -29,6 +29,7 @@ input.required = () => input(undefined);
 
 const translateMod = { TranslateService: token('TranslateService') };
 const ReservationDetailComponent = token('ReservationDetailComponent');
+const ComplaintEditComponent = token('ComplaintEditComponent');
 const RoomBlockComponent = token('RoomBlockComponent');   // hộp danh sách khoá của RoomBlock (nút «Khoá phòng…» / «Mở khoá…» ở đầu hộp — dev 2026-12-24)
 const housekeepingMod = { HousekeepingService: token('HousekeepingService') };
 /** Danh mục quyền theo vai trò: «Controller/Action» → khoá quyền. */
@@ -71,6 +72,12 @@ const STUBS = {
   '../room-plan.service': { RoomPlanService: token('RoomPlanService') },
   '../reservation/reservation.model': { RESERVATION_ROLE_ACTIONS: ['Index', 'Detail', 'Create'] },
   '../reservation/detail/reservation-detail.component': { ReservationDetailComponent },
+  // lối tắt dùng chung `features/shared/pms-links` (A-238) nạp THẬT; các import của nó trỏ theo thư mục `shared`
+  '../main/reservation/reservation.model': { RESERVATION_ROLE_ACTIONS: ['Index', 'Detail', 'Create'] },
+  '../main/complaint/complaint.model': { COMPLAINT_ROLE_ACTIONS: ['Create'] },
+  '../main/e-invoice/e-invoice.model': { EINVOICE_ROLE_ACTIONS: ['Index', 'CreateDraft'] },
+  '../main/folio/folio.model': { FOLIO_ROLE_ACTIONS: ['Index'] },
+  '../../reservation/reservation.model': { RESERVATION_STATUS: { NoShow: 0, Booked: 1, Cancel: 2, Checkin: 3, Checkout: 4 } },
   '../reservation/create/reservation-create-form.component': { ReservationCreateFormComponent: token('ReservationCreateFormComponent') },
   '../room-block/room-block.component': { RoomBlockComponent },
   '../../housekeeping/housekeeping.service': housekeepingMod,
@@ -242,6 +249,11 @@ export function openDetail(dto = detail(), setup = () => undefined) {
   world = w;
   di.set(translateMod.TranslateService, w.translate);
   const { RoomPlanRoomDetailComponent } = detailFile('room-plan-room-detail.component');
+  // nạp hộp của module đích đồng bộ (ứng dụng nạp bằng `import()`)
+  const { PMS_LOADERS } = load(join(APP, 'features', 'shared', 'pms-links.ts'));
+  const now = (component) => () => ({ then: (done) => done(component) });
+  PMS_LOADERS.reservation = now(ReservationDetailComponent);
+  PMS_LOADERS.complaint = now(ComplaintEditComponent);
   const data = { id: 201, code: '201', modulePrefix: 'room-plan', moduleName: 'RoomPlan', roleKey: {}, onChanged: () => { w.changed += 1; }, onWritten: (row) => { w.written.push(row); } };
   const comp = new RoomPlanRoomDetailComponent({ close: (r) => w.closed.push(r ?? null) }, data, { get: (key) => (key === housekeepingMod.HousekeepingService ? w.housekeeping : undefined) });
   comp.ngOnInit();
@@ -255,4 +267,4 @@ export const hkDialogClass = () => load(join(DIR, 'parts', 'room-plan-hk-dialog.
 /** Dựng component hộp buồng phòng cho hộp con đã mở. */
 export const mountHk = (w, ref, extra = {}) => mountHkDialog({ translate: w.translate, gSnack: w.gSnack, roleContext: w.roleContext, ...extra }, ref);
 
-export { ReservationDetailComponent, RoomBlockComponent };
+export { ComplaintEditComponent, ReservationDetailComponent, RoomBlockComponent };

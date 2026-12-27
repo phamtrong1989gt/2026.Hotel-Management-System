@@ -92,7 +92,7 @@ test('decisions #5: Xuất Excel + Nhập Excel CHUẨN — exportBtn(exportExce
 
 test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã → Khu vực → Tầng → Loại phòng → Thứ tự → Buồng phòng → Trạng thái → Ngày tạo → Ngày sửa → thao tác; Thứ tự chỉ để sắp (không find, không order: true)', () => {
   const at = (needle) => list.indexOf(needle);
-  const order = ['colSelect()', 'colStt()', "col('code'", "col('zoneName'", "col('floorName'", "col('roomTypeName'", "col('order'", "col('housekeepingStatus'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
+  const order = ['colSelect()', 'colStt()', "col('code'", "col('status'", "col('zoneName'", "col('floorName'", "col('roomTypeName'", "col('order'", "col('housekeepingStatus'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
   const orderCol = /col\('order', \{[^}]*\}\)/.exec(list)?.[0] ?? '';

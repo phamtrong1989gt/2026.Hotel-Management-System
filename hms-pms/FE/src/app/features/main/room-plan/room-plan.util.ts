@@ -6,6 +6,8 @@ import type {
   RoomPlanRoomCheckDTO, RoomPlanRoomDTO, RoomPlanRoomsQuery,
 } from './room-plan.model';
 import { buildCreatePayload, cleaned } from '../reservation/reservation.form.util';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 const DAY_MS = 86_400_000;
 
@@ -423,25 +425,9 @@ export function roomErrorTarget(field: string | null | undefined, sent: readonly
   return m && room ? { roomId: room.roomId, control: m[2] === 'Adults' ? 'guests' : 'manualPrice' } : null;
 }
 
-/** Băm 53 bit (cyrb53) — dấu nội dung lệnh trong lần chờ; KHÔNG dùng cho bảo mật. */
-export function hash53(value: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < value.length; i++) {
-    const ch = value.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}
-
 /** Dấu nội dung lệnh (bỏ `requestId`; lệnh mang họ tên / điện thoại / email người đặt ⇒ chỉ lưu BĂM vào kho phiên — A-109). */
 export function fingerprintOf(command: CreateReservationByRoomCommand): string {
-  const copy: Record<string, unknown> = { ...command };
-  delete copy['requestId'];
-  return 'fp:' + hash53(JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null])));
+  return commandFingerprint(command, [], 36);
 }
 
 export type OutcomeKind = 'ok' | 'dup' | 'busy' | 'room' | 'field' | 'manualForbidden' | 'blocked' | 'other';
@@ -449,22 +435,17 @@ export type OutcomeKind = 'ok' | 'dup' | 'busy' | 'room' | 'field' | 'manualForb
 /** Mã lỗi máy chủ khi lệnh mang giá tay mà người gọi thiếu quyền `Reservation/SetManualPrice` (= `ReservationRules.CodeManualPriceForbidden` — Reservation decisions #106 mục 4). */
 export const MANUAL_PRICE_FORBIDDEN = 'MANUAL_PRICE_FORBIDDEN';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { 'ERR-BUSY': 'busy', 'ERR-ROOM': 'room', ROOM_OUT_OF_SET: 'room', CELL_NOT_BOOKABLE: 'room', [MANUAL_PRICE_FORBIDDEN]: 'manualForbidden' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /**
  * Phân loại phản hồi K02 (lỗi CMD-01 hiện NGUYÊN VĂN, giữ hộp + dữ liệu — R-05-04-23, 25, 30, 32): `room` ⇒ nạp lại Lịch ở nền;
  * `manualForbidden` ⇒ câu i18n dưới công tắc giá thủ công (quyền bị thu giữa chừng — decisions #11).
  */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === 'ERR-DUP' ? 'dup' : 'ok';
-  if (code === 'ERR-BUSY') return 'busy';
-  if (code === 'ERR-ROOM' || code === 'ROOM_OUT_OF_SET' || code === 'CELL_NOT_BOOKABLE') return 'room';
-  if (code === MANUAL_PRICE_FORBIDDEN) return 'manualForbidden';
-  if (field) return 'field';
-  return code ? 'blocked' : 'other';
-}
-
-/** Dừng sau mỗi await: màn / hộp đã huỷ, hộp «bỏ thay đổi» của lõi đang mở, hoặc khách sạn đổi giữa chừng (lessons #25). */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
+  return classifyOutcome(OUTCOME_RULES, ok, code === 'ERR-DUP', code, field);
 }
 
 /** Lượt đọc đã cũ (đã có lượt mới hơn, màn đã huỷ hoặc khách sạn đổi) ⇒ bỏ phản hồi (lessons #25). */
@@ -494,4 +475,3 @@ export function unassignedText(dayCount: number, hourCount: number): string {
   const h = hourCount > 0 ? `${hourCount}g` : '';
   return d && h ? `${d} + ${h}` : d || h;
 }
-

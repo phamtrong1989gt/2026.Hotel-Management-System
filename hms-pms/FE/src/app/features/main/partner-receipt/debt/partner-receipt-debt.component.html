@@ -20,11 +20,11 @@
       }
       <app-partner-receivable-table [rows]="receivables.rows" [total]="receivables.total" [pageIndex]="receivables.pageIndex" [pageSize]="pageSize" [onlyOutstanding]="onlyOutstanding"
                                     [loading]="receivableGate.pending" [skeletonShown]="receivableGate.shown" [error]="receivables.error" [allowExport]="allowExport"
-                                    (exportLines)="exportReceivables()" (onlyOutstandingChange)="setOnlyOutstanding($event)" (page)="onReceivablePage($event)" (retry)="retryReceivables()" />
+                                    (exportLines)="exportReceivables()" (onlyOutstandingChange)="setOnlyOutstanding($event)" (page)="onReceivablePage($event)" (retry)="retryReceivables()" (orderChanged)="refresh()" />
       <app-partner-receipt-table [rows]="receipts.rows" [total]="receipts.total" [pageIndex]="receipts.pageIndex" [pageSize]="pageSize" [details]="details" [detailErrors]="detailErrors" [openedId]="openedId"
                                  [allowDetail]="allowDetail" [allowReverse]="allowReverse" [allowHistory]="allowHistory" [loading]="receiptGate.pending" [skeletonShown]="receiptGate.shown" [error]="receipts.error"
                                  (toggled)="toggle($event)" (page)="onReceiptPage($event)" (reverse)="openReverse($event)" (history)="openReceiptHistory($event)" (retry)="retryReceipts()"
-                                 (retryDetail)="retryDetail($event)" />
+                                 (retryDetail)="retryDetail($event)" (orderChanged)="refresh()" />
     }
   </div>
 </mat-dialog-content>

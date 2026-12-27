@@ -409,8 +409,8 @@ export function paramsForExisting(params: Record<string, unknown>, search: Custo
   return next;
 }
 
-/** Tổng bề rộng các cột hiện sẵn (1328) cộng khung quanh bảng (292): màn rộng hơn mức này thì còn phần dư. */
-export const CUSTOMER_LIST_FIXED_WIDTH = 1620;
+/** Tổng bề rộng các cột hiện sẵn (1078) cộng khung quanh bảng (292): màn rộng hơn mức này thì còn phần dư. */
+export const CUSTOMER_LIST_FIXED_WIDTH = 1370;
 
 /**
  * Bề rộng một cột «nhận phần dư» (Họ tên và Email chia đôi), tính ra px LÚC MỞ màn. Khai đủ bề rộng cho mọi cột thì lõi chia phần dư cho cả cột nút (giãn quá cỡ), nên phần dư được cộng thẳng

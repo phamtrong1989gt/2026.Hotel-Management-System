@@ -49,11 +49,11 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
     // dev chốt N ⇒ khai `codeLength: N` và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     // Enum ⇒ cell category CÙNG khoá với ô lọc (RD-01 / C16); pill xám trung tính (SLS không có khoá màu cho cột category — màu do khung quyết, nợ UI hoãn).
     col('nature', { cell: cellCategory('serviceTypeNatures', { pill: true, icons: SERVICE_TYPE_NATURE_ICONS }), find: findSelect('serviceTypeNatures', { multi: true }) }),
-    col('requireRoom', { label: 'service-type.requireRoomShort', cell: cellBoolText() }),   // tiêu đề «Gắn phòng» (nhãn ô trong hộp là «Yêu cầu gắn phòng»)
+    col('requireRoom', { hidden: true, label: 'service-type.requireRoomShort', cell: cellBoolText() }),   // tiêu đề «Gắn phòng» (nhãn ô trong hộp là «Yêu cầu gắn phòng»)
     col('paymentKind', { cell: cellCategory('serviceTypePaymentKinds', { pill: true, icons: SERVICE_TYPE_PAYMENT_KIND_ICONS }) }),
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     colAction(),
   ];
 

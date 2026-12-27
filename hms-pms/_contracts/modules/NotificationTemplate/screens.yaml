@@ -30,11 +30,11 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select }
-      - { field: channel, cell: category, key: notificationChannels, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
-      - { field: subject, cell: text, find: text }
-      # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
       - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
+      - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select, hidden: true }
+      - { field: channel, cell: category, key: notificationChannels, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
+      - { field: subject, cell: text, find: text, hidden: true }
+      # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150, hidden: true }
     filters: [code, name, triggerCode, channel, subject, isActive]

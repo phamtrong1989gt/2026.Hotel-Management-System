@@ -27,6 +27,9 @@
       }
       <div class="g-stat-tiles" role="group" [attr.aria-label]="'operations-report.flash.adrRevpar' | translate">
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.roomRevenue) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.roomRevenue' | translate }}</div></div>
+        @if (data.nonLodgingRevenue) {
+          <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.nonLodgingRevenue) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.nonLodgingRevenue' | translate }}</div></div>
+        }
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.adr) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.adr' | translate }}</div></div>
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.revpar) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.revpar' | translate }}</div></div>
       </div>

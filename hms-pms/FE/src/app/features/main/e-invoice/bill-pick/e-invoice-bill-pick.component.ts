@@ -78,7 +78,9 @@ export class EInvoiceBillPickComponent extends EInvoiceDialogBase<EInvoiceBillPi
   ngOnInit(): void {
     const system = this.pick.context?.systemDate ? new Date(this.pick.context.systemDate) : new Date();
     const end = Number.isNaN(system.getTime()) ? new Date() : system;
-    this.find.set({ completedDateFrom: toDateOnly(new Date(end.getTime() - 30 * 86_400_000)), completedDateTo: toDateOnly(end) });
+    // Lối tắt «Thêm hoá đơn» từ đơn / Folio (A-238): lọc sẵn mã đặt phòng — khi có mã thì máy chủ không xét khoảng ngày.
+    const reference = this.pick.bookingReference?.trim();
+    this.find.set({ completedDateFrom: toDateOnly(new Date(end.getTime() - 30 * 86_400_000)), completedDateTo: toDateOnly(end), ...(reference ? { bookingReference: reference } : {}) });
     void this.load();
   }
 

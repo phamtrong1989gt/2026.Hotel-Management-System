@@ -39,8 +39,8 @@ screens:
       - { field: identificationCard, cell: text, find: text, filterParam: cardKeyword, width: 145 }
       - { field: phone, cell: text, find: text, filterParam: phoneKeyword, width: 142 }
       - { field: email, cell: text, find: text, filterParam: emailKeyword, width: 200 }
-      - { field: consentEmail, cell: boolPill, find: bool, width: 125 }
-      - { field: consentSms, cell: boolPill, find: bool, width: 125 }
+      - { field: consentEmail, cell: boolPill, find: bool, width: 125, hidden: true }
+      - { field: consentSms, cell: boolPill, find: bool, width: 125, hidden: true }
       - { field: nationalityId, cell: category, key: nationalities, find: select, width: 118 }
       # Hạng khách theo khách sạn (A-97, R-03-03-16): ô hiện dto.guestClassName (không tra categoryData); ô lọc chọn trong TOÀN BỘ hạng của khách sạn đang xem
       #   (GET SearchGuestClasses?hotelId=, ct-select-for-storage — từ vựng chỉ có select-api / select theo categoryData); đổi khách sạn thì bỏ giá trị lọc.

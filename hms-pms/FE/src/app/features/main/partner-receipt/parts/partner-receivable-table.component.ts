@@ -9,11 +9,12 @@ import type { SimpleTableColumn } from '@ui/simple-table/simple-table.state';
 import { formatMoneyVi } from '@core/utils/money.util';
 import type { PartnerReceivableLineDTO } from '../partner-receipt.model';
 import { formatDate } from '../partner-receipt.util';
+import { ReservationCodeComponent } from '../../../shared/reservation-code.component';
 
 @Component({
   selector: 'app-partner-receivable-table',
   standalone: true,
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationCodeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './partner-receivable-table.component.html',
 })
@@ -38,6 +39,8 @@ export class PartnerReceivableTableComponent {
   readonly onlyOutstandingChange = output<boolean>();
   readonly page = output<PageEvent>();
   readonly retry = output<void>();
+  /** Hộp đơn mở từ cột mã vừa đóng ⇒ hộp công nợ nạp lại. */
+  readonly orderChanged = output<void>();
 
   readonly columns: SimpleTableColumn<PartnerReceivableLineDTO>[] = [
     { key: 'stt', type: 'stt' },

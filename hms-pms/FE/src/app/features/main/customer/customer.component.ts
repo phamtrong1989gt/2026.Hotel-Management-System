@@ -70,8 +70,8 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
     col('identificationCard', { width: '145px', sortable: false, cell: cellText(), find: { ...findText(), param: 'cardKeyword' } }),   // loại giấy tờ = icon + chú giải trong ô (`#cellTpl`)
     col('phone', { width: '142px', cell: cellText(), find: { ...findText(), param: 'phoneKeyword' } }),
     col('email', { width: wideColumnWidth(200, window.innerWidth), cell: cellText(undefined, { wrap: true }), find: { ...findText(), param: 'emailKeyword' } }),
-    col('consentEmail', { width: '125px', sortable: false, cell: cellText(), find: findBool() }),
-    col('consentSms', { width: '125px', sortable: false, cell: cellText(), find: findBool() }),
+    col('consentEmail', { hidden: true, width: '125px', sortable: false, cell: cellText(), find: findBool() }),
+    col('consentSms', { hidden: true, width: '125px', sortable: false, cell: cellText(), find: findBool() }),
     col('nationalityId', { width: '118px', cell: cellCategory(CUSTOMER_CATEGORY.nationality), find: findSelect(CUSTOMER_CATEGORY.nationality, { multi: true }) }),
     // Hạng khách theo khách sạn (A-97): ô lưới hiện `guestClassName` (`#cellTpl`), ô lọc chọn từ `guestClassOptions` (`#findTpl`) — không đọc categoryData.
     col('guestClassId', { width: '112px', cell: cellText(), find: findNumber() }),

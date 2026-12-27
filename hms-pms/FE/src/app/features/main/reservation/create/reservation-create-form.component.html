@@ -313,6 +313,7 @@
   @if (topNote) {
     <div class="g-note g-flex-1" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert" data-note="footer">
       <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      <app-open-shift-button [code]="topNote.code" />
     </div>
   }
   <!-- Huỷ (chữ) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->

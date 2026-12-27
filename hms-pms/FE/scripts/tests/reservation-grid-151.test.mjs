@@ -54,7 +54,7 @@ test('refreshGrid: đơn một loại ⇒ không dòng nhóm', () => {
 
 test('buildGridColumns: nhóm ⇒ bỏ cột «Loại phòng», cột «Phòng» rộng bằng hai cột cũ cộng phần dư; một loại ⇒ giữ nguyên', () => {
   const cols = (groupedByType) => {
-    const x = detailBox(u, ['private buildGridColumns('], { grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 3, nightWidth: 110, typeFind: {}, groupedByType, refreshGrid() {} });
+    const x = detailBox(u, ['buildGridColumns('], { grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 3, nightWidth: 110, typeFind: {}, groupedByType, refreshGrid() {} });
     x.buildGridColumns();
     return x.gridColumns;
   };

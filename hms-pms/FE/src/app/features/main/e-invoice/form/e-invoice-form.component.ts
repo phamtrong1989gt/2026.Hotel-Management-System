@@ -37,6 +37,7 @@ import { EInvoiceBillPickComponent } from '../bill-pick/e-invoice-bill-pick.comp
 import { EInvoiceSignConfirmComponent } from '../sign-confirm/e-invoice-sign-confirm.component';
 import { EInvoiceReasonComponent } from '../reason/e-invoice-reason.component';
 import { EInvoiceDetailComponent } from '../detail/e-invoice-detail.component';
+import { ReservationCodeComponent } from '../../../shared/reservation-code.component';
 
 /** Ô nằm trong nhóm «Tuỳ chọn khác» (nhóm tự mở khi lõi nhảy tới ô lỗi trong đó). */
 const MORE_FIELDS = ['hasTaxAuthorityCode', 'linesMerged'];
@@ -45,7 +46,7 @@ const NO_LINES: readonly EInvoiceLineDTO[] = [];
 @Component({
   selector: 'app-e-invoice-form',
   standalone: true,
-  imports: [SharedModule, CtSelectForApiComponent, GErrorStateComponent, GSkeletonComponent, EInvoiceIssuesComponent, EInvoiceLinesTableComponent, EInvoiceLinesEditComponent,
+  imports: [SharedModule, ReservationCodeComponent, CtSelectForApiComponent, GErrorStateComponent, GSkeletonComponent, EInvoiceIssuesComponent, EInvoiceLinesTableComponent, EInvoiceLinesEditComponent,
     EInvoiceTotalsComponent, EInvoiceTaxTableComponent],
   providers: [EInvoiceService],
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -10,6 +10,7 @@ import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';   // SharedModule KHÔNG xuất các khối trạng thái — import riêng
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
+import { roleKeyOf } from '@ui/base/object-history';
 import { systemDayParts } from '../../shared/system-date/system-date.util';
 import { NightAuditCurrentDateDTO, NightAuditPopupData } from './night-audit.model';
 import { NightAuditCloseComponent } from './close/night-audit-close.component';
@@ -115,6 +116,26 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
     ];
   }
 
+  /** Ngày vừa đóng ở lần mở trang này (kèm khách sạn lúc đóng). */
+  private justClosed: { day: string; hotel: unknown } | null = null;
+
+  /** Ngày vừa đóng `yyyy-MM-dd` để mở báo cáo Night Audit: đúng khách sạn đó và có quyền RevenueReport/Index; không thì null (không vẽ nút). */
+  get closedReportDay(): string | null {
+    const closed = this.justClosed;
+    if (!closed || closed.hotel !== this.roleContext.currentDepartment) return null;
+    const key = roleKeyOf(this.roleContext, 'RevenueReport', 'Index');
+    return key && this.hasRole(key) ? closed.day : null;
+  }
+
+  /** «dd/MM/yyyy» của ngày vừa đóng. */
+  get closedReportDayText(): string { return systemDayParts(this.closedReportDay)?.day ?? ''; }
+
+  /** Mở báo cáo Night Audit của ngày vừa đóng (báo cáo tự «Xem» theo `?date=`). */
+  openClosedReport(): void {
+    const date = this.closedReportDay;
+    if (date) void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, 'revenue-report', 'night-audit'], { queryParams: { date } });
+  }
+
   /** Quyền Index: được đọc ngày hệ thống. */
   get canViewDate(): boolean { return this.hasRole(this.roleKey.Index); }
 
@@ -177,6 +198,9 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
     const popup = POPUPS[screen];
     const data: NightAuditPopupData = { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey };
     this.dialog.open<unknown, NightAuditPopupData>(popup.component, { data, autoFocus: false, disableClose: popup.locked, panelClass: screen === 'close' ? [popup.size, 'pms-dialog-tall'] : [popup.size] })
-      .afterClosed().pipe(takeUntilDestroyed(this.pageDestroyRef)).subscribe(() => { if (this.canViewDate) this.reload(); });
+      .afterClosed().pipe(takeUntilDestroyed(this.pageDestroyRef)).subscribe((result) => {
+        if (screen === 'close' && typeof result === 'string') this.justClosed = { day: result.slice(0, 10), hotel: this.roleContext.currentDepartment };
+        if (this.canViewDate) this.reload();
+      });
   }
 }

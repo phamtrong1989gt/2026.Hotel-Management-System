@@ -34,11 +34,11 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: taxCode, cell: text, find: text }
-      - { field: address, cell: text }
-      - { field: phone, cell: text, find: text }
-      - { field: email, cell: text, find: text }
       - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # không width — lõi tự tính (UL27)
+      - { field: taxCode, cell: text, find: text }
+      - { field: address, cell: text, hidden: true }
+      - { field: phone, cell: text, find: text }
+      - { field: email, cell: text, find: text, hidden: true }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [code, name, taxCode, phone, email, status]

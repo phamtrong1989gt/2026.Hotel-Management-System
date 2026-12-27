@@ -42,9 +42,9 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Floor/SearchZones, filterParam: zoneId, width: 180 }   # ô LỌC nạp sẵn danh sách khu vực (review UX 2026-12-24 S7) — hết giới hạn 20 dòng của SearchZones thì FE đổi sang gõ-tìm qua select-api
       - { field: order, cell: text, width: 110 }
-      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [zoneId, code, name, status]

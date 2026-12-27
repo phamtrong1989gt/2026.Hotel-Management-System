@@ -3,6 +3,8 @@
 // điều kiện nút (R-08-11-41, 36), thân lệnh ĐỦ trường (lessons #13), «dấu» nội dung cho RequestIntent (lessons #22), kết cục lệnh ghi, dừng sau await (lessons #25).
 
 import { AllocationInput, CreatePayload, PR_CODES, PR_KIND, PR_MAX_ALLOCATIONS, PR_MONEY_MAX, PR_TEXT_MAX, PartnerDebtSummaryDTO, PartnerReceiptItemDTO, PartnerReceivableLineDTO, ReversePayload } from './partner-receipt.model';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 // ── Ô nhập ──
 
@@ -215,36 +217,26 @@ export function buildReversePayload(receiptId: number | null, reason: unknown, e
 
 /** «Dấu» nội dung (bỏ requestId và cờ xác nhận trùng mã — cùng ý định) — đổi nội dung ở hộp đang mở ⇒ dấu khác (lessons #22). */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  delete copy['confirmDuplicateRef'];
-  return JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null]));
+  return commandFingerprint(payload, ['confirmDuplicateRef']);
 }
 
 // ── Kết cục lệnh ghi ──
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'day' | 'dupRef' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { [PR_CODES.State]: 'state', [PR_CODES.Busy]: 'busy', [PR_CODES.Day]: 'day', [PR_CODES.DupRef]: 'dupRef' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi: giữ hộp + giá trị ở mọi lỗi; `state` ⇒ nạp lại ngữ cảnh, mã mới; `day` ⇒ làm mới ngày; `dupRef` ⇒ hỏi rồi gửi lại cùng mã. */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === PR_CODES.Dup ? 'dup' : 'ok';
-  if (code === PR_CODES.State) return 'state';
-  if (code === PR_CODES.Busy) return 'busy';
-  if (code === PR_CODES.Day) return 'day';
-  if (code === PR_CODES.DupRef) return 'dupRef';
-  if (field) return 'field';
-  if (code) return 'blocked';
-  return 'other';
+  return classifyOutcome(OUTCOME_RULES, ok, code === PR_CODES.Dup, code, field);
 }
 
 /** Tên ô của form tương ứng tên trường máy chủ (`Amount` ⇒ `amount`). */
 export function formFieldOf(serverField: string): string {
   return serverField ? serverField.charAt(0).toLowerCase() + serverField.slice(1) : '';
-}
-
-/** Dừng sau `await` (lessons #25): hộp đã đóng, đổi khách sạn / tài khoản giữa chừng, hoặc hộp «bỏ thay đổi» đang mở. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
 /** Bản đọc về CHỈ được gộp khi còn cùng khách sạn của lượt gọi (lessons #25). */
@@ -258,4 +250,3 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
 }
-

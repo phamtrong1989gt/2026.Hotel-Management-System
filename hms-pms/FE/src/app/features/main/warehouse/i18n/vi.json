@@ -37,7 +37,8 @@
       "TransactionItem": "Giao dịch",
       "StockMovement": "Biến động kho",
       "StockCount": "Kiểm kê",
-      "StockTransfer": "Chuyển kho"
+      "StockTransfer": "Chuyển kho",
+      "StockReceipt": "Phiếu nhập kho"
     },
     "note": {
       "main": "Kho chính là kho mặc định: mã không đổi được, không ngừng sử dụng, không xoá",

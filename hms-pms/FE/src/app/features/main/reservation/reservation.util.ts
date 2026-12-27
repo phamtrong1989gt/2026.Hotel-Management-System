@@ -3,6 +3,8 @@ import { isSameDuplicate, type RequestAttempt } from '../../shared/request-inten
 import {
   AssignRoomPayload, CheckInPayload, RESERVATION_KEYWORD_MAX, RESERVATION_KEYWORD_MIN, RESERVATION_MAX_RANGE_DAYS, RESERVATION_STATUS, RESERVATION_STATUS_KEYS, ReservationRoomDTO,
 } from './reservation.model';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 export const RESERVATION_CODES = { Dup: 'ERR-DUP', State: 'ERR-STATE', Busy: 'ERR-BUSY', Day: 'ERR-DAY', Room: 'ERR-ROOM', Limit: 'ERR-LIMIT' } as const;
 
@@ -66,24 +68,7 @@ export function buildCheckInPayload(
 
 /** Dấu nội dung của một lệnh (bỏ requestId, khoá sắp ổn định) — mã chờ chỉ tái dùng khi dấu trùng (lessons #22). */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  // Dấu được GHI vào sessionStorage cùng lần chờ: lệnh mang họ tên / số giấy tờ / điện thoại / email / địa chỉ / ngày sinh ⇒ KHÔNG lưu nguyên văn, chỉ lưu BĂM (A-109, D90).
-  return 'fp:' + hash53(JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null])));
-}
-
-/** Băm 53 bit (cyrb53) — đủ để phân biệt nội dung lệnh trong một lần chờ; KHÔNG dùng cho bảo mật. */
-export function hash53(text: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+  return commandFingerprint(payload);
 }
 
 /** Kết quả CŨ (ERR-DUP) chỉ được coi là «đúng lần đang làm» khi mã do chính hộp gửi, cùng nội dung, lệnh không mang bí mật mới và bản ghi trả khớp lựa chọn (lessons #22). */
@@ -93,20 +78,14 @@ export function dupAccepted(attempt: RequestAttempt, itemMatches: boolean): bool
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'day' | 'room' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { [RESERVATION_CODES.State]: 'state', [RESERVATION_CODES.Busy]: 'busy', [RESERVATION_CODES.Day]: 'day', [RESERVATION_CODES.Room]: 'room' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi lệnh ghi: giữ hộp + giữ giá trị ở mọi lỗi; state / day ⇒ tải lại; room ⇒ chọn phòng khác. */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === RESERVATION_CODES.Dup ? 'dup' : 'ok';
-  if (code === RESERVATION_CODES.State) return 'state';
-  if (code === RESERVATION_CODES.Busy) return 'busy';
-  if (code === RESERVATION_CODES.Day) return 'day';
-  if (code === RESERVATION_CODES.Room) return 'room';
-  if (field) return 'field';
-  return code ? 'blocked' : 'other';
-}
-
-/** Dừng sau mỗi await: màn đã huỷ, hộp «bỏ thay đổi» của lõi đang mở, hoặc khách sạn đổi giữa chừng (lessons #25). */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
+  return classifyOutcome(OUTCOME_RULES, ok, code === RESERVATION_CODES.Dup, code, field);
 }
 
 /** Số đêm TÍNH RA (thuê ngày = số ngày giữa hai ngày; thuê giờ = 0), không lưu cột Nights (Q-63). */

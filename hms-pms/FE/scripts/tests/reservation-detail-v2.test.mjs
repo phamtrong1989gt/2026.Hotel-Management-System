@@ -143,7 +143,8 @@ test('V2-5 · V2-6 · V2-9 · V2-10: lưới — chip đã lọc trong g-list-to
   assert.match(ts, /roomToolbarPlan\(this\.counts\?\.total \?\? this\.roomsTotal, this\.filtered, this\.priceEditVisible \|\| this\.nightsToggle\.canToggle\)/);
   assert.match(ts, /readonly cellSpanOf: SimpleTableCellSpan<PriceRowView> = \(row, column\) => hourlySpan\(row\.hourly && !row\.filler, column\.key, this\.shownCols\[0\]\?\.key \?\? null, this\.shownCols\.length\);/);
   // V2-10 → #121: 4 dòng — Nhận · Trả (hàm thuần stayTimeLines) · người · Folio phòng; không «Tiền phòng»
-  const stay = ts.slice(ts.indexOf('private buildStayInfo(): CtInfoOption[] {'), ts.indexOf('get editAllowed()'));
+  const from = ts.indexOf('\n  buildStayInfo(): CtInfoOption[] {');
+  const stay = ts.slice(from, ts.indexOf('\n  }\n', from));
   assert.deepEqual([...stay.matchAll(/label: t\('reservation\.panel\.(\w+)'\)/g)].map((m) => m[1]).sort(), ['folioRow', 'people']);
   assert.match(stay, /const times = stayTimeLines\(r, \{ t, stamp: \(value\) => formatDateTime\(value, 'dd\/MM\/yyyy HH:mm'\) \}\);\s*return \[\s*\.\.\.times\.map\(/);
   assert.deepEqual(u.stayTimeLines({}, { t: (k) => k, stamp: (v) => v }).map((x) => x.label), ['reservation.panel.in', 'reservation.panel.out']);

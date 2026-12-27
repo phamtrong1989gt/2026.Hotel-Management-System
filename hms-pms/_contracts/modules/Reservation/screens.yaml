@@ -41,12 +41,12 @@ screens:
       - { field: isArrivalToday, cell: pill, key: ETodayKind, find: select, filterParam: todayKind, sortable: false }   # «Hôm nay» cột riêng, nhãn như Trạng thái (#135): Đến · Đi · Đến, đi hôm nay; không ⇒ «—»
       - { field: roomCodes, cell: text, find: text, filterParam: roomCode, width: 200, sortable: false }   # «Phòng»: «N chưa xếp» (cảnh báo, đứng đầu) · «P101, P102 +N»; đơn Huỷ / Không đến hoặc API cũ «N phòng»
       - { field: guestCount, cell: text, align: center, width: 80, sortable: false }   # «Khách»
-      - { field: ordererPhone, cell: text, find: text, width: 124, sortable: false }
-      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 168 }
-      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 152 }   # S7 (dev 2026-12-24): FE NẠP SẴN danh sách nhóm (nhãn chỉ tên, đã sắp) ở ô lọc cột — không còn ô tìm mở ra rỗng; cột Đối tác giữ ô tìm API (lõi chưa có `loadInitial` cho findSelectApi — backlog `framework`)
+      - { field: ordererPhone, cell: text, find: text, width: 124, sortable: false, hidden: true }
+      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 168, hidden: true }
+      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 152, hidden: true }   # S7 (dev 2026-12-24): FE NẠP SẴN danh sách nhóm (nhãn chỉ tên, đã sắp) ở ô lọc cột — không còn ô tìm mở ra rỗng; cột Đối tác giữ ô tìm API (lõi chưa có `loadInitial` cho findSelectApi — backlog `framework`)
       - { field: serviceAmount, cell: price, align: right, width: 120 }   # «Tiền DV» (ĐỔI 2026-12-24, S3 — một bộ từ vựng tiền; trước «Tổng tiền dịch vụ») — Σ Transaction Nature 0 (decisions #94.6)
       - { field: paidAmount, cell: price, align: right, width: 120 }   # «Tiền thanh toán» (ĐỔI 2026-12-24, S3; trước «Tổng tiền đã thu») — Σ Nature 1, hiện số DƯƠNG (tệp Excel giữ dấu sổ)
-      - { field: createdDate, cell: createdDate, width: 112 }   # «Ngày đặt» dd/MM HH:mm
+      - { field: createdDate, cell: createdDate, width: 112, hidden: true }   # «Ngày đặt» dd/MM HH:mm
       - { field: bookingStatusName, cell: text, width: 130, hidden: true }
       - { field: rentalType, cell: text, width: 110, hidden: true }
       - { field: createdUser, cell: user, object: createdUserObject, width: 140, hidden: true }

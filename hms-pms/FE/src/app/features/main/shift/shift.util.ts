@@ -7,6 +7,8 @@ import {
   ClosePayload, DecidePayload, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SHIFT_CODES, SHIFT_DEFAULT_DAYS_BACK, SHIFT_LINE_KIND, SHIFT_LINE_PAGE_SIZES, SHIFT_MONEY_MAX, SHIFT_STATUS, SHIFT_TEXT_MAX,
   SaveSettingPayload, ShiftCashLinesPageDTO, ShiftCashLinesQuery, ShiftCloseSheetDTO, ShiftCurrentDTO, ShiftDayCutDTO, ShiftLineFind, ShiftLineKind, ShiftSettingDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
+import { fingerprintOf as commandFingerprint, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
+export { mustStop } from '../../shared/write-command.util';
 
 // ── Số tiền và lý do (R-10-01-8, R-10-01-22, R-10-02-6, R-10-04-6, R-10-06-4/5) ──
 
@@ -132,23 +134,21 @@ export function buildForcePayload(shiftId: number | null, countedCash: number | 
 
 /** «Dấu» nội dung của một lần gửi: mọi trường trừ `requestId` (KHÔNG chứa bí mật — lệnh ca không có). Cùng nội dung ⇒ cùng dấu ⇒ dùng lại mã đang chờ (lessons #22). */
 export function fingerprintOf(payload: object): string {
-  const copy = { ...(payload as Record<string, unknown>) };
-  delete copy['requestId'];
-  return JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null]));
+  return commandFingerprint(payload);
 }
 
 // ── Kết cục lệnh ghi (api.yaml: mã từ chối KHÔNG lưu theo RequestId, ERR-STATE lưu) ──
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'field' | 'blocked' | 'other';
 
+const OUTCOME_RULES: OutcomeRules<OutcomeKind> = {
+  byCode: { [SHIFT_CODES.State]: 'state', [SHIFT_CODES.Busy]: 'busy' },
+  field: 'field', coded: 'blocked', uncoded: 'other',
+};
+
 /** Phân loại phản hồi cho giao diện: giữ hộp + giữ giá trị ở mọi trường hợp lỗi; `state` ⇒ tải lại. */
 export function outcomeKind(ok: boolean, code: string, field: string): OutcomeKind {
-  if (ok) return code === SHIFT_CODES.Dup ? 'dup' : 'ok';
-  if (code === SHIFT_CODES.State) return 'state';
-  if (code === SHIFT_CODES.Busy) return 'busy';
-  if (field) return 'field';
-  if (code) return 'blocked';
-  return 'other';
+  return classifyOutcome(OUTCOME_RULES, ok, code === SHIFT_CODES.Dup, code, field);
 }
 
 /** Mã chặn Mở ca ⇒ khoá nút Mở ca ở màn (R-10-01-6 / 11). */
@@ -157,11 +157,6 @@ export function openBlocked(code: string | null | undefined): boolean {
 }
 
 // ── Dừng sau await (lessons #25) ──
-
-/** Trang đã huỷ, khách sạn đã đổi giữa lượt, hoặc hộp «bỏ thay đổi» của lõi đang mở ⇒ KHÔNG gửi / KHÔNG gộp. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
-}
 
 // ── Tham số kiểm soát ca (F-10-06) ──
 

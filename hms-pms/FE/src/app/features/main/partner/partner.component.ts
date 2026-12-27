@@ -50,13 +50,13 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
   override columnConfigs: TableColumnConfig[] = [
     colSelect(),
     colStt(),
-    col('partnerGroupName', { width: '135px', sortable: false, cell: cellText(undefined, { wrap: true }) }),   // KHÔNG ô lọc (R-03-02-31)
+    col('partnerGroupName', { width: '120px', sortable: false, cell: cellText(undefined, { wrap: true }) }),   // KHÔNG ô lọc (R-03-02-31)
     // Một ô hai dòng: Mã (dòng trên, `g-cell` lõi) + Mã số thuế (dòng dưới) — vẽ ở `[content]` của .html. Nhãn cột «Mã / MST» khác nhãn ô «Mã» trong hộp.
     col('code', { label: 'partner.codeTaxColumn', width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong', { suffixText: { field: 'defaultTag', color: 'muted' } }), find: findText() }),
-    col('phone', { width: '120px', cell: cellText(), find: findText() }),
-    col('email', { width: '170px', cell: cellText(), find: findText() }),
     col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
+    col('phone', { width: '120px', cell: cellText(), find: findText() }),
+    col('email', { width: '155px', cell: cellText(), find: findText() }),
     col('address', { hidden: true, cell: cellText(), find: findText() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),

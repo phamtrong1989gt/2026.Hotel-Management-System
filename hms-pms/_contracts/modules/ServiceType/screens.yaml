@@ -42,10 +42,10 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: nature, cell: category, key: serviceTypeNatures, find: select }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: requireRoom, cell: boolText }   # UL27 (A-140 C8): độ rộng do lõi tính
-      - { field: paymentKind, cell: category, key: serviceTypePaymentKinds }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: nature, cell: category, key: serviceTypeNatures, find: select }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: requireRoom, cell: boolText, hidden: true }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: paymentKind, cell: category, key: serviceTypePaymentKinds }   # UL27 (A-140 C8): độ rộng do lõi tính
     filters: [code, name, nature, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]

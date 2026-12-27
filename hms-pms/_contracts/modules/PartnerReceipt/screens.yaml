@@ -31,12 +31,12 @@ screens:
       - { field: code, cell: text, find: text, filterParam: code, width: 140 }
       - { field: name, cell: name, find: text, filterParam: name }
       - { field: status, cell: boolPill, width: 150, hidden: true }
-      - { field: debt, cell: price, width: 150, align: right }
+      - { field: debt, cell: price, width: 140, align: right }
       - { field: unallocated, cell: price, width: 170, align: right, hidden: true }
       - { field: age0To30, cell: price, width: 110, align: right }
       - { field: age31To60, cell: price, width: 110, align: right }
       - { field: age61To90, cell: price, width: 110, align: right }
-      - { field: ageOver90, cell: price, width: 124, align: right }
+      - { field: ageOver90, cell: price, width: 110, align: right }
     filters: [code, name]
     rowActions: [detail]
     bulkActions: []

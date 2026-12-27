@@ -63,13 +63,13 @@ test('Cột theo screens.yaml: thứ tự, cột ẩn, ô lọc; cỡ trang 50; 
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
   for (const k of keys) {
     const line = list.split('\n').find((l) => l.includes(`col('${k}'`));
-    assert.equal(/hidden: true/.test(line), ['identificationType', 'sex', 'birthday', 'careStaffName', 'createdDate', 'updatedDate'].includes(k), `ẩn / hiện: ${k}`);
+    assert.equal(/hidden: true/.test(line), ['consentEmail', 'consentSms', 'identificationType', 'sex', 'birthday', 'careStaffName', 'createdDate', 'updatedDate'].includes(k), `ẩn / hiện: ${k}`);
     assert.equal(/find:/.test(line), ['fullName', 'identificationCard', 'phone', 'email', 'nationalityId', 'guestClassId', 'consentEmail', 'consentSms', 'sex', 'careStaffName'].includes(k), `ô lọc: ${k}`);
   }
   // Màn rộng: phần dư chia cho Họ tên và Email; tổng bề rộng gốc phải khớp hằng dùng để tính (lệch ⇒ cột nút giãn).
   const lineOf = (k) => list.split('\n').find((l) => l.includes(`col('${k}'`));
   for (const [k, base] of [['fullName', 185], ['email', 200]]) assert.match(lineOf(k), new RegExp(`width: wideColumnWidth\\(${base}, window\\.innerWidth\\)`));
-  const shown = keys.slice(0, 8).map((k) => Number(/width: (?:'(\d+)px'|wideColumnWidth\((\d+),)/.exec(lineOf(k)).slice(1).find(Boolean)));
+  const shown = keys.slice(0, 8).filter((k) => !/hidden: true/.test(lineOf(k))).map((k) => Number(/width: (?:'(\d+)px'|wideColumnWidth\((\d+),)/.exec(lineOf(k)).slice(1).find(Boolean)));
   const selectSttAction = 44 + 50 + 82;
   assert.equal(shown.reduce((a, b) => a + b, 0) + selectSttAction + 292, Number(/CUSTOMER_LIST_FIXED_WIDTH = (\d+);/.exec(util)[1]));
   assert.ok(!/col\('hotelName'|CUSTOMER_HOTEL_FILTER_API/.test(list + model), 'một vai trò = một khách sạn: không cột / ô lọc Khách sạn');

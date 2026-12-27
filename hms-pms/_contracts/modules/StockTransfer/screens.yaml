@@ -31,10 +31,10 @@ screens:
       # Ô lọc Sản phẩm NẠP SẴN mọi sản phẩm của khách sạn, gồm cả đã ngừng / thôi theo dõi kho (R-12-07-25) — khác ô chọn của hộp M2.
       - { field: productName, cell: text, find: select, key: stockTransferFilterProduct, filterParam: productId, width: 220 }
       # Kho theo khách sạn (không categoryData): ô lọc chọn NHIỀU, danh sách từ GetFormContext.
-      - { field: fromWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: fromWarehouseId, width: 160 }
-      - { field: toWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: toWarehouseId, width: 160 }
+      - { field: fromWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: fromWarehouseId, width: 150 }
+      - { field: toWarehouseName, cell: text, find: select, key: stockTransferWarehouse, filterParam: toWarehouseId, width: 150 }
       - { field: quantity, cell: text, width: 130, align: right }
-      - { field: createdUser, cell: user, object: createdUserObject, find: select, key: stockTransferCreator, filterParam: createdUser, width: 160 }
+      - { field: createdUser, cell: user, object: createdUserObject, find: select, key: stockTransferCreator, filterParam: createdUser, width: 160, hidden: true }
       - { field: note, cell: text, width: 260, hidden: true }
       - { field: createdDate, cell: createdDate, width: 170, hidden: true }
     filters: [id, date, productId, createdUser, fromWarehouseId, toWarehouseId]

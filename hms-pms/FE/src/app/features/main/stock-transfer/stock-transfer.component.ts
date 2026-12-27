@@ -44,10 +44,10 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
     col('date', { width: '170px', cell: cellDate(), find: findDateRange({ compact: true }) }),
     col('productId', { field: 'productName', width: '220px', sortable: false, cell: cellText('strong'), find: { type: 'select', param: 'productId', items: () => this.productFilterOptions } }),
     // Hai ô kho chọn NHIỀU từ danh sách kho của khách sạn; ô lưới vẽ riêng để thêm «(đã ngừng)».
-    col('fromWarehouseId', { field: 'fromWarehouseName', width: '160px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'fromWarehouseId', items: () => this.warehouseFilterOptions } }),
-    col('toWarehouseId', { field: 'toWarehouseName', width: '160px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'toWarehouseId', items: () => this.warehouseFilterOptions } }),
+    col('fromWarehouseId', { field: 'fromWarehouseName', width: '150px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'fromWarehouseId', items: () => this.warehouseFilterOptions } }),
+    col('toWarehouseId', { field: 'toWarehouseName', width: '150px', sortable: false, cell: cellText(), find: { type: 'select', multi: true, param: 'toWarehouseId', items: () => this.warehouseFilterOptions } }),
     col('quantity', { width: '130px', align: 'right', cell: cellText() }),
-    col('createdUser', { width: '160px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
+    col('createdUser', { hidden: true, width: '160px', sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', param: 'createdUser', items: () => this.creatorFilterOptions } }),
     col('note', { width: '260px', hidden: true, sortable: false, cell: cellText(undefined, { wrap: true }) }),
     col('createdDate', { width: '170px', hidden: true, cell: cellCreatedDate() }),
     colAction(),

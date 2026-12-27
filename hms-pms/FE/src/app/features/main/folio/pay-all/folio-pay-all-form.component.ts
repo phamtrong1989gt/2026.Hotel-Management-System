@@ -8,6 +8,7 @@ import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_MAX_BILLS, FOLIO_PAYMENT_KIND, FolioBillDTO, FolioPostContextDTO, FolioServiceOptionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
@@ -23,7 +24,7 @@ export interface FolioPayAllData extends FolioWriteData {}
 @Component({
   selector: 'app-folio-pay-all-form',
   templateUrl: './folio-pay-all-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GErrorStateComponent, GSkeletonComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

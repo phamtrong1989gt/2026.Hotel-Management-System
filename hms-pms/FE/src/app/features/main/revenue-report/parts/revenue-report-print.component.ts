@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule } from '@ui/shared.module';
 import { REVENUE_REPORT_KIND, RevenueReportKind, RevenueReportPageDTO, RevenueReportPrintDTO } from '../revenue-report.model';
-import { pageNotes } from '../revenue-report.util';
+import { hasNonLodgingRevenue, pageNotes } from '../revenue-report.util';
 import { RevenueReportColumnText, adrColumns, occupancyColumns, revparColumns, serviceRevenueColumns, sourceColumns } from './revenue-report-columns';
 import { RevenueReportNightAuditBlocksComponent } from './revenue-report-night-audit-blocks.component';
 
@@ -55,8 +55,8 @@ export class RevenueReportPrintComponent {
   get columns(): any[] {
     switch (this.kind) {
       case REVENUE_REPORT_KIND.Occupancy: return occupancyColumns(this.viewMode, this.text);
-      case REVENUE_REPORT_KIND.Adr: return adrColumns(true, this.text);
-      case REVENUE_REPORT_KIND.Revpar: return revparColumns(true, this.text);
+      case REVENUE_REPORT_KIND.Adr: return adrColumns(true, this.text, hasNonLodgingRevenue(this.page));
+      case REVENUE_REPORT_KIND.Revpar: return revparColumns(true, this.text, hasNonLodgingRevenue(this.page));
       case REVENUE_REPORT_KIND.ServiceRevenue: return serviceRevenueColumns(this.viewMode, this.groupByDate);
       case REVENUE_REPORT_KIND.RevenueBySource: return sourceColumns(this.viewMode);
       default: return [];

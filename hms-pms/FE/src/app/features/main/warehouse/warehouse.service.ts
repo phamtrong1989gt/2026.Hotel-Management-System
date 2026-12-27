@@ -38,7 +38,7 @@ export class WarehouseService extends BaseCrudService<WarehouseDTO, WarehouseCom
 
   /**
    * Đếm bản ghi đang tham chiếu một kho theo từng bảng (GET /CountReferences/{id}, quyền Index): M3 gọi trước khi hiện hộp xác nhận xoá; M4 / câu chặn kho xuất của dịch vụ gọi khi Lưu mà Trạng thái bật → tắt.
-   * Tham số: `id` kho. Trả về: phong bì có `data` là mảng `{ tableName, count, activeCount, activeCodes }` chỉ gồm bảng có count > 0 (`Service`, `TransactionItem`, `StockMovement`, `StockCount`, `StockTransfer`; rỗng = không còn tham chiếu / Id không còn);
+   * Tham số: `id` kho. Trả về: phong bì có `data` là mảng `{ tableName, count, activeCount, activeCodes }` chỉ gồm bảng có count > 0 (`Service`, `TransactionItem`, `StockMovement`, `StockCount`, `StockTransfer`, `StockReceipt`; rỗng = không còn tham chiếu / Id không còn);
    * dòng `Service` mang số dịch vụ đang Sử dụng + ≤ 10 mã. Id của khách sạn khác ⇒ 403. Chỉ đọc, không nhật ký.
    */
   countReferences(id: number): Observable<ApiResponseData<WarehouseReferenceCountDTO[]>> {

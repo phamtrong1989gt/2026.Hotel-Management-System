@@ -36,11 +36,11 @@ screens:
     uses: [SearchPaged, Count, Export, ImportTemplate, Import, DeactivateShiftDefinition, ReactivateShiftDefinition]
     columns:
       - { field: name, cell: name, sticky: true, find: text }
+      - { field: isActive, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27; đổi chữ 2026-12-24 (dev chốt review UX D13)
       - { field: startTime, cell: text, width: 130 }
       - { field: endTime, cell: text, width: 130 }
       - { field: isOvernight, cell: boolText }   # độ rộng do lõi tính (UL27, A-140 C8)
-      - { field: order, cell: text, width: 110 }
-      - { field: isActive, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # UL27; đổi chữ 2026-12-24 (dev chốt review UX D13)
+      - { field: order, cell: text, width: 110, hidden: true }
       - { field: usedCount, cell: text, width: 190 }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }

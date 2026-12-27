@@ -212,11 +212,11 @@ test('#121c: đang Sửa giá (cột «Nhận / Trả» ẩn, rộng 0) — các
 test('#121c: màn nối đủ — cột chỉ dựng khi không Sửa giá; vào / ra Sửa giá dựng lại cột rồi đo; câu giải thích giờ ẩn theo cột', () => {
   const src = ts();
   assert.match(src, /\.\.\.\(this\.editing \? \[\] : \[\{ key: 'times', label: 'reservation\.grid\.colTimes', width: `\$\{GRID_TIMES_WIDTH\}px` \}\]\),/);
-  assert.match(src, /get timesWidth\(\): number \{ return this\.editing \? 0 : GRID_TIMES_WIDTH; \}/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')).includes('get timesWidth(): number {') ? code(raw(DIR, 'detail', 'reservation-price-edit.ts')) : src, /get timesWidth\(\): number \{ return this\.editing \? 0 : GRID_TIMES_WIDTH; \}/);
   for (const [name, from] of [['startEdit', 'startEdit(): void {'], ['exitEdit', 'private exitEdit(): void {']]) {
-    assert.match(between(src, from, '\n  }'), /this\.applyGridMode\(\);\s*$/, name);
+    assert.match(between(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), from, '\n  }'), /this\.applyGridMode\(\);\s*$/, name);
   }
-  const mode = between(src, 'private applyGridMode(): void {', '\n  }');
+  const mode = between(src, '\n  applyGridMode(): void {', '\n  }');
   assert.match(mode, /const shift = this\.editing \? -GRID_TIMES_WIDTH : GRID_TIMES_WIDTH;\s*this\.buildGridColumns\(\);/);
   assert.match(mode, /this\.fitGrid\(\); frame\.scrollLeft = left > 0 \? Math\.max\(0, left \+ shift\) : 0;/, 'giữ nguyên các đêm đang xem, không nhảy về hôm nay');
   assert.match(html(), /@if \(!editing\) \{ <span class="g-badge">\{\{ 'reservation\.grid\.legend\.planned' \| translate \}\}<\/span> \}/);
@@ -405,9 +405,9 @@ for (const [area, items] of Object.entries(KEEP)) {
 test('«Không được mất» — vào ô giá bằng bàn phím (nút mã phòng + ô nhập trong lưới), xuất Excel theo quyền, mở lịch sử lọc sẵn phòng đang chọn', () => {
   const src = ts();
   assert.match(between(html(), '<ng-template gSimpleCell="room"', '</ng-template>'), /<button type="button" class="rv-code g-text--strong"[\s\S]*?\(click\)="onRoomCell\(row, \$event\)"/, 'nút thật ⇒ Enter / Space chọn được');
-  assert.match(src, /onRoomCell\(row: PriceRowView, event: MouseEvent \| KeyboardEvent\): void \{\s*event\.stopPropagation\(\);\s*if \(!this\.editing\) \{ this\.onRowClick\(row\); return; \}\s*this\.takePick\(pickRow\(/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /onRoomCell\(row: PriceRowView, event: MouseEvent \| KeyboardEvent\): void \{\s*event\.stopPropagation\(\);\s*if \(!this\.editing\) \{ this\.onRowClick\(row\); return; \}\s*this\.takePick\(pickRow\(/);
   assert.match(raw(DIR, 'detail', 'reservation-detail.component.ts'), /\.rv-code:focus-visible \{ outline: 2px solid var\(--g-color-primary\)/);
-  assert.match(src, /this\.inlineInputs = keys\.length > 0 && keys\.length <= PRICE_INLINE_MAX;/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /this\.inlineInputs = keys\.length > 0 && keys\.length <= PRICE_INLINE_MAX;/);
   assert.match(src, /label: t\('reservation\.export\.button'\), show: this\.hasRole\(this\.data\.roleKey\.Export\) && !this\.hotelChanged, disabled: this\.exportDisabled, readSafe: true, click: \(\) => this\.exportRooms\(\)/);
   assert.match(src, /openRoomHistory\(\): void \{\s*if \(!this\.selected\) return;\s*this\.historyRoomId = this\.selected\.id;\s*this\.tabIndex = 3;/);
 });

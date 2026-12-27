@@ -12,6 +12,7 @@ import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { LoadGate, debounceUnlessNow, takeReady } from '../../../shared/stable-load.util';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { ReservationManualPriceData, ReservationManualPriceDialogComponent } from './reservation-manual-price-dialog.component';
@@ -85,7 +86,7 @@ interface StockLoad { turn: unknown; query: CreateStockQuery; stocks: Reservatio
 @Component({
   selector: 'app-reservation-create-form',
   templateUrl: './reservation-create-form.component.html',
-  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent, GEmptyStateComponent, CtSelectForApiComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GSkeletonComponent, GErrorStateComponent, GEmptyStateComponent, CtSelectForApiComponent],
   providers: [ReservationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -106,7 +107,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
   context: ReservationFormContextDTO | null = null;
   /** Mốc giờ máy chủ của ngữ cảnh đang dùng (A-233). */
   private marks: TimeMarks | null = null;
-  topNote: { tone: 'warn' | 'error'; text: string } | null = null;
+  topNote: { tone: 'warn' | 'error'; text: string; code?: string | null } | null = null;
   rows: CreateRoomRowVm[] = [];
   /** Cột của bảng chọn phòng (g-simple-table của lõi) — dựng lại khi kiểu thuê / nguồn khách đổi (tiêu đề cột giá ghi tên nguồn khách). */
   roomColumns: SimpleTableColumn<CreateRoomRowVm>[] = [];
@@ -1146,7 +1147,7 @@ export class ReservationCreateFormComponent extends BaseDialogModuleComponent<Re
       // Lỗi gắn được vào ô (mã trùng OnlineCode R-06-02-28, trường của form, Lines[i].* của dòng — review #5 / #6) ⇒ câu máy chủ TRÊN ô + con trỏ vào ô.
       if (this.applyServerTarget(createServerTarget(sent.outcome.code, sent.outcome.field, this.rentalType, d.lines), sent.outcome.message)) return;
       const hint = missingPriceHint(sent.outcome.code, this.rentalType) && this.canManualPrice ? ` ${this.translate.instant('reservation.create.manualHint')}` : '';
-      this.topNote = { tone: kind === 'busy' || kind === 'state' ? 'warn' : 'error', text: (sent.outcome.message || this.translate.instant('reservation.create.failed')) + hint };
+      this.topNote = { tone: kind === 'busy' || kind === 'state' ? 'warn' : 'error', text: (sent.outcome.message || this.translate.instant('reservation.create.failed')) + hint, code: sent.outcome.code };
     } catch {
       // mất phản hồi: giữ giá trị + mã chờ (bấm lại dùng đúng mã) — báo rõ, không im lặng
       this.topNote = { tone: 'warn', text: this.translate.instant('reservation.lost') };

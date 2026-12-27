@@ -10,13 +10,11 @@
 // «Loại phòng» nhận phần dư (Tổng sát đêm cuối). Nghiệp vụ / API / quyền KHÔNG đổi.
 // #121 (dev CHỐT 2026-12-09, bản mẫu Chi tiết đơn): lưới thêm cột «Nhận / Trả» + ô chọn tất cả ở tiêu đề · bảng phòng = đầu + «Lưu trú» (Nhận / Trả đủ năm) + mỗi khách một thẻ ·
 // tab Thông tin đơn là các thẻ 3 cột (thay bảng 3 dòng / MỘT ct-info 2 cột của #108 / #109) · tab liền khung.
-import { ChangeDetectionStrategy,Component, ElementRef, Inject, Injector, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { AbstractControl, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
-import { Observable, Subscription, firstValueFrom, from, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subscription, from, of, switchMap, throwError } from 'rxjs';
 import type { HttpResponse } from '@angular/common/http';
 import { SharedModule } from '@ui/shared.module';
-import { SelectionModel } from '@angular/cdk/collections';
 import type { PageEvent } from '@angular/material/paginator';
 import type { BulkActionItem } from '@ui/table/g-table-footer/g-table-footer.component';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
@@ -28,69 +26,47 @@ import { GListToolbarComponent } from '@ui/advanced-search/g-list-toolbar.compon
 import type { DialogHeaderAction } from '@ui/dialogs/dialog-header/dialog-header.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
-import { ControlOptions } from '@core/models/app.model';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
-import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import type { ContextChange } from '@core/services/role-context.service';
-import { OBJECT_HISTORY_OPENER, historyRoleKey, openObjectHistory, roleKeyOf } from '@ui/base/object-history';
+import { historyRoleKey, roleKeyOf } from '@ui/base/object-history';
 import { cellPill } from '@ui/base/base-main-module.component';
 import { formatDateTime } from '@core/utils/date.util';
-import {
-  RESERVATION_KEYWORD_MAX, RESERVATION_STATUS, ReservationDetailDTO, ReservationGuestDTO, ReservationRoomCountsDTO, ReservationRoomDTO, ReservationRoomGuestsDTO, ReservationVipGuestDTO,
-} from '../reservation.model';
+import { RESERVATION_STATUS, ReservationDetailDTO, ReservationGuestDTO, ReservationRoomCountsDTO, ReservationRoomDTO, ReservationRoomGuestsDTO, ReservationVipGuestDTO } from '../reservation.model';
 import { ReservationService } from '../reservation.service';
 import { canAssign, canCheckIn, canManageGuests, fingerprintOf, mustStop, outcomeKind, statusKey } from '../reservation.util';
 import { RESERVATION_STATUS_PILL, signedMoneyText, statusIconName, statusToneClass, totalView } from '../reservation.list.util';
-import { orderHasNoGuests, roomStatusCounts } from '../reservation.satellite.util';
+import { roomStatusCounts } from '../reservation.satellite.util';
 import { buildExport, buildToggleNoId, canToggleNoId, exportBlocked, isLastGuest } from '../reservation.form.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
-import { GUEST_OPEN_NEW, ReservationGuestFormComponent, ReservationGuestMode } from '../guest/reservation-guest-form.component';
+import { ReservationGuestMode } from '../guest/reservation-guest-form.component';
 import { TimeMarks, receiveMarks } from '../time-marks.util';
-import { ReservationAssignFormComponent } from '../assign/reservation-assign-form.component';
-import { CHECK_IN_OPEN_GUESTS, ReservationCheckInFormComponent } from '../check-in/reservation-check-in-form.component';
-import { FolioMainComponent } from '../../folio/main/folio-main.component';
-import { FOLIO_ROLE_ACTIONS } from '../../folio/folio.model';
+import { PmsLinkHost, canCreateComplaint, canCreateInvoice } from '../../../shared/pms-links';
 import { ReservationRoomMoveDTO } from '../reservation.edit.model';
 import { canChangeRoom, canChangeRoomType, canCheckOut, canCloseRoom, canEditReservation, canEditRoom } from '../reservation.edit.util';
-import { ReservationEditFormComponent } from '../edit/reservation-edit-form.component';
-import { ReservationRoomFormComponent, ReservationRoomMode } from '../room/reservation-room-form.component';
-import { ReservationSensitiveFormComponent, ReservationSensitiveMode } from '../sensitive/reservation-sensitive-form.component';
-import { ReservationMoveFormComponent } from '../move/reservation-move-form.component';
-import { ReservationCheckOutFormComponent } from '../check-out/reservation-check-out-form.component';
-import { ReservationCancelFormComponent, ReservationCancelMode } from '../cancel/reservation-cancel-form.component';
-import { ReservationUndoFormComponent } from '../undo/reservation-undo-form.component';
+import { ReservationRoomMode } from '../room/reservation-room-form.component';
+import { ReservationSensitiveMode } from '../sensitive/reservation-sensitive-form.component';
+import { ReservationCancelMode } from '../cancel/reservation-cancel-form.component';
 import { canUndo } from '../reservation.undo.util';
 import type { ReservationFormContextDTO } from '../reservation.command.model';
-import { BATCH_OP, BATCH_OP_KEYS, BATCH_SELECTION_OPS, BatchOp } from '../reservation.batch.model';
-import { batchOpAllowed, eligibleIds, pageSelectionState, selectableRoom, togglePageSelection, toggleSelection } from '../reservation.batch.util';
-import { ReservationBatchFormComponent } from '../batch/reservation-batch-form.component';
-import { ReservationAllRoomsFormComponent } from '../batch/reservation-all-rooms-form.component';
+import { BATCH_OP, BATCH_SELECTION_OPS, BatchOp } from '../reservation.batch.model';
+import { batchOpAllowed } from '../reservation.batch.util';
 import type { AllRoomsFix } from '../reservation.all-rooms.util';
-import { ReservationAutoAssignFormComponent } from '../auto-assign/reservation-auto-assign-form.component';
-import { ReservationImportGuestsFormComponent } from '../import-guests/reservation-import-guests-form.component';
-import { ReloadView, dialogContextReaction, ordererPrefillAllowed, pageCount, reloadView, rememberRooms } from '../reservation.ui.util';
-import { ReservationMoneySummaryDTO, ReservationPriceGridDTO, ReservationPriceGridRowDTO, ReservationRoomPricesResultDTO } from '../reservation.detail.model';
-import {
-  DETAIL_PAGE_SIZE, DETAIL_PAGE_SIZES, GRID_LEFT_COLS, GRID_NIGHT_WIDTH, GRID_ROOM_WIDTH, GRID_TODAY_WIDTH, floorLabel, todayScrollLeft, PRICE_INLINE_MAX, PRICE_MAX, PickResult, PriceDraft, ROOM_CHIP_KEYS, RoomActionPlan, RoomChipKey, RoomOp, applyPrice, applyRateChanges,
-  capacityFacts, cellKey, cellOf, CHECK_IN_FIX, checkInBlock, dayKey, dayShort, draftSummary, editableKeys, fitPanelActions, footerWith, lockOf, lockText, parseCellKey,
-  pickCell, pickColumn, pickRow, priceEditAllowed, priceValid, pruneDrafts, ratePreviewPayload, roomActionPlan, roomChipCount, RoomOpBlock, setCellPrice, systemDayText,
-  hourlySpan, legendKeys, moneySubLines, nightsView, roomToolbarPlan, shownNights, statusLineShown, typeColumnWidth, visibleChips,
-  GridLoadCause, autoScrollToday, infoLines, ordererBandSub,
-  BandText, StayBand, createdBandSub, folioColumnTone, partnerBandSub, serviceTotal, stayBand,
-  GRID_END_COLS, roomMoneyColumns,
-  GRID_TIMES_WIDTH, GridTimeCell, gridTimeCell, guestGhosts, infoColumns, stayTimeLines,
-  GridFind, NO_GRID_FIND, gridFindActive, gridFindStep, gridStickyEnd, groupByRoomType, guestSearchStep, roomListFilter, roomTypeFindItems, roomTypeFindSource, stickyEndWidth, tableFindValue,
-  roomOrdinal, unassignedRoomText,
-} from '../reservation.detail.util';
+import { ReloadView, dialogContextReaction, pageCount, reloadView, rememberRooms } from '../reservation.ui.util';
+import { ReservationMoneySummaryDTO, ReservationPriceGridDTO, ReservationPriceGridRowDTO } from '../reservation.detail.model';
+import { DETAIL_PAGE_SIZE, DETAIL_PAGE_SIZES, PriceDraft, ROOM_CHIP_KEYS, RoomActionPlan, RoomChipKey, RoomOp, dayKey, roomChipCount, systemDayText, hourlySpan, moneySubLines, roomToolbarPlan, statusLineShown, visibleChips, GridLoadCause, autoScrollToday, infoLines, ordererBandSub, BandText, StayBand, createdBandSub, partnerBandSub, serviceTotal, stayBand, GRID_END_COLS, GridTimeCell, infoColumns, GridFind, NO_GRID_FIND, gridFindActive, gridFindStep, gridStickyEnd, guestSearchStep, roomListFilter, roomTypeFindItems, roomTypeFindSource, tableFindValue, roomOrdinal, unassignedRoomText } from '../reservation.detail.util';
 import type { SimpleTableFindValue } from '@ui/simple-table/simple-table-find';
-import { findText } from '@ui/table/g-cell-find/find.model';
 import type { FindDef } from '@ui/table/g-cell-find/find.model';
 import { ReservationTransactionsTabComponent } from './reservation-transactions-tab.component';
 import { ReservationHistoryTabComponent } from './reservation-history-tab.component';
-import { ReservationPriceSaveComponent, ReservationPriceSaveResult } from './reservation-price-save.component';
-import { LoadGate, loadAll, openWhenReady } from '../../../shared/stable-load.util';
-import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
+import { LoadGate, loadAll } from '../../../shared/stable-load.util';
+import { nothingPosted } from '../../../shared/balance-tone.util';
+import { ReservationPriceEdit, type PriceEditHost } from './reservation-price-edit';
+import { ReservationBatchSelection, type BatchSelectionHost } from './reservation-batch-selection';
+import { ReservationDetailSatellites, type SatellitesHost } from './reservation-detail-satellites';
+import { ReservationGridView, type GridViewHost } from './reservation-grid-view';
+import { ReservationRoomPanel, type RoomPanelHost } from './reservation-room-panel';
 
 export interface ReservationDetailData {
   id: number;
@@ -129,34 +105,10 @@ export interface PriceRowView {
 /** Ô Trạng thái của tab Thông tin đơn (#109) — CÙNG builder pill với cột Trạng thái danh sách (một đối tượng dùng chung). */
 const INFO_STATUS_CELL = cellPill(RESERVATION_STATUS_PILL);
 
-/** Hàng đệm cuối thân lưới (một đối tượng dùng chung — ô vẽ rỗng, không bấm được). */
-const FILLER_ROW: PriceRowView = {
-  id: -1, filler: true, room: null, cells: {}, label: '', statusText: '', statusTone: '', statusIcon: '', hourly: false, hourlyText: '', selected: false,
-  typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioClass: '',
-  serviceText: '', serviceClass: '', paidText: '', paidClass: '', timeIn: { day: '', hour: '', actual: false, tip: '' }, timeOut: { day: '', hour: '', actual: false, tip: '' },
-  grid: { reservationRoomId: -1, roomTypeId: 0, status: -1, rentalType: 0, checkInTime: '', checkOutTime: '', isDefaultPrice: true, hasManualNights: false, rowLockReason: 'NONE', editable: false, cells: [], rowTotal: 0 },
-};
-
 interface NightCol { key: string; day: string; today: boolean; label: { key: string; params: Record<string, unknown> } }
 
 /** #121: một thẻ của tab Thông tin đơn đã dựng — bảng nhãn / giá trị, hoặc thẻ Ghi chú (`isNote`). */
 interface InfoCardView { title: string; icon: string; isNote: boolean; note: string; options: CtInfoOption[] }
-
-/** Nút theo thao tác phòng (icon + khoá i18n + tông). */
-const ROOM_OP_UI: Record<RoomOp, { icon: string; label: string; danger?: boolean }> = {
-  assign: { icon: 'meeting_room', label: 'reservation.room.assign' },
-  reassign: { icon: 'meeting_room', label: 'reservation.panel.reassign' },
-  checkIn: { icon: 'login', label: 'reservation.panel.checkIn' },
-  checkOut: { icon: 'logout', label: 'reservation.panel.checkOut' },
-  move: { icon: 'swap_horiz', label: 'reservation.act.move' },
-  editRoom: { icon: 'edit_calendar', label: 'reservation.panel.editRoom' },
-  roomType: { icon: 'category', label: 'reservation.act.roomType' },
-  cancel: { icon: 'cancel', label: 'reservation.panel.cancel', danger: true },
-  noShow: { icon: 'person_off', label: 'reservation.panel.noShow', danger: true },
-  undo: { icon: 'undo', label: 'reservation.act.undo' },
-  folio: { icon: 'receipt_long', label: 'reservation.panel.openFolio' },
-  guestNew: { icon: 'person_add', label: 'reservation.panel.guestNew' },
-};
 
 @Component({
   selector: 'app-reservation-detail',
@@ -180,7 +132,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
   /** Hộp vệ tinh đang NẠP TRƯỚC khi mở (`openWhenReady`) — khoá thao tác (nút đó quay [loading], bấm lặp bị bỏ); null = không. */
   opening: string | null = null;
-  private cancelOpening: (() => void) | null = null;
   /** Khách của phòng-đơn đang chọn: khung xương bảng điều khiển có trễ (bấm dòng khác mà API nhanh ⇒ không chớp). */
   readonly guestsGate = new LoadGate(() => this.cdr.markForCheck());
   /** Cổng chống nháy RIÊNG của lượt nạp LẠI khách (khi đã có danh sách — giữ danh sách, mờ nhẹ); `guestsGate` chỉ là khung xương của lượt đầu (Nạp mượt #110). */
@@ -207,10 +158,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   roomsPageSize = DETAIL_PAGE_SIZE;
   /** Cỡ trang của mat-paginator (máy chủ chỉ nhận 20 / 50 / 100 — B1). */
   readonly pageSizeOptions: number[] = [...DETAIL_PAGE_SIZES];
-  /** SelectionModel của ô chọn lô — nối vào g-table-footer (Tổng / «Thao tác lô (n)» / ✕ Bỏ chọn) như trang danh sách; nguồn thật vẫn là `batchSelected` (trần CF-10). */
-  readonly batchSelection = new SelectionModel<number>(true);
-  private batchSyncing = false;
-  private bulkCache: { key: string; items: BulkActionItem[] } | null = null;
   /** Mọi phòng-đơn đã thấy (các trang đã mở) — lô / nút xét phòng-đơn đã chọn ở trang khác. */
   private knownRooms = new Map<number, ReservationRoomDTO>();
   /** Khách «Không có giấy tờ» đang gửi lệnh ⇒ khoá ô tick của khách đó (không gửi hai lần). */
@@ -234,11 +181,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   systemDate: string | null = null;
   /** Mốc giờ máy chủ của lượt đọc đơn gần nhất (A-233) — truyền cho hộp khách. */
   private marks: TimeMarks | null = null;
-  /** Đang đọc lại mốc trước khi mở hộp khách — chặn bấm đúp. */
-  private marksRefreshing = false;
-  /** Đợt 4 (A-137): phòng-đơn chọn cho lô (≤ CF-10 — R-06-11-4), câu báo vượt trần, CF-10 đọc từ GetFormContext (chưa đọc ⇒ 100), phiên bản tab (tăng sau mỗi lần ghi). */
-  batchSelected = new Set<number>();
-  batchLimitHit = false;
   maxRooms = 100;
   logVersion = 0;
   readonly BATCH_OP = BATCH_OP;
@@ -300,27 +242,295 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** #121: còn cột đêm KHÔNG phải hôm nay ⇒ ô giá có tô nền (giá tay / đã ghi) ⇒ chú giải mới vẽ ô màu. */
   get tintedNights(): boolean { return this.shownCols.some((n) => !n.today); }
 
-  // ── Chế độ «Sửa giá» (2.4.5) ──
-  editing = false;
-  drafts = new Map<string, PriceDraft>();
-  picked = new Set<string>();
-  /** Đêm khoá người dùng đã chạm (câu đã dịch) — mục «Đêm không sửa được». */
-  skippedLines: string[] = [];
-  /** Ngày hệ thống lúc bật Sửa giá — `expectedDate` của lệnh (máy chủ từ chối ERR-DAY khi qua ngày). */
-  private editDate: string | null = null;
-  /** Ô nhập TRONG lưới (mỗi ô sửa được một FormControl — validator tiền của lõi có hiệu lực, không [ngModel]); vượt PRICE_INLINE_MAX ⇒ chỉ chọn ô + nhập ở bảng «Sửa giá». */
-  priceForm = new FormGroup<Record<string, FormControl<number | null>>>({});
-  priceOptions: Record<string, ControlOptions> = {};
-  inlineInputs = false;
-  /** Ô nhập trong lưới đang sai (giá không hợp lệ) ⇒ khoá «Lưu giá…», viền đỏ trên đúng ô. */
-  badCells = new Set<string>();
-  /** Ô «Giá mới / đêm» của bảng «Sửa giá». */
-  applyForm = new FormGroup({ price: new FormControl<number | null>(null, [(c: AbstractControl): ValidationErrors | null => (c.value === null || priceValid(c.value) ? null : { priceInvalid: { messageKey: 'reservation.price.invalid' } })]) });
-  applyOptions = new ControlOptions({ form: this.applyForm, key: 'price', min: 0, max: PRICE_MAX, label: 'reservation.price.newPrice' });
-  rateBusy = false;
-  private priceSubs = new Subscription();
   private headerCache: { key: string; actions: DialogHeaderAction[] } | null = null;
-  private planCache: { key: string; plan: RoomActionPlan } | null = null;
+
+  private readonly priceEdit: ReservationPriceEdit = new ReservationPriceEdit(this as unknown as PriceEditHost);
+
+  // ───────────── Phiên «Sửa giá» (reservation-price-edit.ts) — hàm mỏng cùng tên cho template ─────────────
+
+  /** Đọc / ghi `editing` qua lớp tách của màn (giữ tên cũ cho html). */
+  get editing(): ReservationPriceEdit['editing'] { return this.priceEdit.editing; }
+  /** Đọc / ghi `drafts` qua lớp tách của màn (giữ tên cũ cho html). */
+  get drafts(): ReservationPriceEdit['drafts'] { return this.priceEdit.drafts; }
+  /** Đọc / ghi `picked` qua lớp tách của màn (giữ tên cũ cho html). */
+  get picked(): ReservationPriceEdit['picked'] { return this.priceEdit.picked; }
+  /** Đọc / ghi `skippedLines` qua lớp tách của màn (giữ tên cũ cho html). */
+  get skippedLines(): ReservationPriceEdit['skippedLines'] { return this.priceEdit.skippedLines; }
+  /** Đọc / ghi `priceForm` qua lớp tách của màn (giữ tên cũ cho html). */
+  get priceForm(): ReservationPriceEdit['priceForm'] { return this.priceEdit.priceForm; }
+  /** Đọc / ghi `priceOptions` qua lớp tách của màn (giữ tên cũ cho html). */
+  get priceOptions(): ReservationPriceEdit['priceOptions'] { return this.priceEdit.priceOptions; }
+  /** Đọc / ghi `inlineInputs` qua lớp tách của màn (giữ tên cũ cho html). */
+  get inlineInputs(): ReservationPriceEdit['inlineInputs'] { return this.priceEdit.inlineInputs; }
+  /** Đọc / ghi `badCells` qua lớp tách của màn (giữ tên cũ cho html). */
+  get badCells(): ReservationPriceEdit['badCells'] { return this.priceEdit.badCells; }
+  /** Đọc / ghi `applyForm` qua lớp tách của màn (giữ tên cũ cho html). */
+  get applyForm(): ReservationPriceEdit['applyForm'] { return this.priceEdit.applyForm; }
+  /** Đọc / ghi `applyOptions` qua lớp tách của màn (giữ tên cũ cho html). */
+  get applyOptions(): ReservationPriceEdit['applyOptions'] { return this.priceEdit.applyOptions; }
+  /** Đọc / ghi `rateBusy` qua lớp tách của màn (giữ tên cũ cho html). */
+  get rateBusy(): ReservationPriceEdit['rateBusy'] { return this.priceEdit.rateBusy; }
+  /** Đọc / ghi `priceSubs` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get priceSubs(): ReservationPriceEdit['priceSubs'] { return this.priceEdit.priceSubs; }
+  /** Nút tên phòng ở ô Phòng-đơn (điểm vào bàn phím): xem ⇒ chọn dòng; sửa giá ⇒ chọn mọi đêm sửa được của dòng (Ctrl / Shift = cộng dồn). */
+  onRoomCell(row: PriceRowView, event: MouseEvent | KeyboardEvent): void { return this.priceEdit.onRoomCell(row, event); }
+  /** Bấm ô đêm khi sửa giá: chọn MỘT ô (Ctrl / Shift = thêm / bớt); ô khoá không chọn được ⇒ lý do vào «Đêm không sửa được». */
+  onCellClick(row: PriceRowView, day: string, event: MouseEvent): void { return this.priceEdit.onCellClick(row, day, event); }
+  /** «Chọn cả đêm» (lõi chưa cho bấm tiêu đề cột — GAP-5): mọi dòng sửa được của đêm. */
+  pickNight(day: string, event: MouseEvent): void { return this.priceEdit.pickNight(day, event); }
+  /** Bỏ chọn mọi ô. */
+  clearPick(): void { return this.priceEdit.clearPick(); }
+  /** «Giá hiện tại» của các ô đang chọn: một giá hoặc «min – max». */
+  get pickedPriceText(): string { return this.priceEdit.pickedPriceText; }
+  /** Danh sách ngắn các ô đang chọn «P.301 07/12, …» (≤ 8). */
+  get pickedNames(): string { return this.priceEdit.pickedNames; }
+  // ───────────── Chế độ «Sửa giá» (2.4.5 — quyền EditRoomPrice) ─────────────
+
+  /** Có quyền sửa giá theo đêm (M06-F04-EDIT_ROOM_PRICE, sso-121). */
+  get priceEditPermitted(): boolean { return this.priceEdit.priceEditPermitted; }
+  /**
+   * Nút «Sửa giá»: có quyền, đơn không chỉ xem, trang có ít nhất một ô sửa được (đêm thuê ngày chưa khoá).
+   * #118 (dev CHỐT 2026-12-06): CHỈ khi đang xem MỌI đêm (`nightsToggle.all`) — chế độ «hôm nay» không hiện, và `startEdit` (điểm vào duy nhất) tự chặn theo getter này; lưới chỉ có 1 đêm
+   * thì «hôm nay» = «tất cả» ⇒ vẫn sửa được (không ngõ cụt).
+   */
+  get priceEditVisible(): boolean { return this.priceEdit.priceEditVisible; }
+  /** Tóm tắt thanh lưu (n đêm · m phòng · chênh lệch · tổng trang mới). */
+  get summary(): { nights: number; rooms: number; diff: number; newTotal: number } { return this.priceEdit.summary; }
+  /** «Lưu giá…» khoá: khách sạn đổi · chưa có nháp · còn ô nhập sai. */
+  get saveOpenBlocked(): boolean { return this.priceEdit.saveOpenBlocked; }
+  /** Bật Sửa giá: chốt ngày hệ thống, dựng ô nhập trong lưới (≤ PRICE_INLINE_MAX), khoá chọn lô / phân trang / chip. */
+  startEdit(): void { return this.priceEdit.startEdit(); }
+  /** «Áp cho n đêm»: giá tay cho mọi ô đang chọn (ô khoá đã bị loại khi chọn). Giá sai ⇒ lỗi đỏ trên ô «Giá mới». */
+  applyToPicked(): void { return this.priceEdit.applyToPicked(); }
+  /** «Tra lại bảng giá»: xem trước ở máy chủ (price null) cho các ô đang chọn ⇒ nháp = giá bảng giá theo nhóm nguồn khách hiện tại; đêm thiếu giá / bị loại ⇒ liệt kê. */
+  rateToPicked(): Promise<void> { return this.priceEdit.rateToPicked(); }
+  /** «Huỷ thay đổi»: còn nháp ⇒ hỏi «Bỏ n thay đổi giá chưa lưu?» (confirmDiscard của lõi) rồi thoát chế độ. */
+  cancelEdit(): Promise<void> { return this.priceEdit.cancelEdit(); }
+  /** × đầu hộp ([canClose]): còn nháp giá ⇒ hỏi trước khi đóng. */
+  readonly canCloseDialog = () => this.priceEdit.canCloseDialog();
+  /** Nạp lại lưới khi đang sửa (sau ERR-STATE / lưu trùng ở nơi khác): giữ nháp còn hợp lệ, dựng lại ô nhập. */
+  private resyncEdit(): void { return this.priceEdit.resyncEdit(); }
+  /** «Lưu giá…» ⇒ hộp «Lưu giá theo đêm» (dialog-md, xem trước + lý do); lưu xong ⇒ thoát chế độ, nạp lại lưới + dải đầu + Lịch sử. */
+  openSave(): void { return this.priceEdit.openSave(); }
+
+  private readonly batch: ReservationBatchSelection = new ReservationBatchSelection(this as unknown as BatchSelectionHost);
+
+  // ───────────── Chọn lô (reservation-batch-selection.ts) — hàm mỏng cùng tên cho template ─────────────
+
+  /** Đọc / ghi `batchSelection` qua lớp tách của màn (giữ tên cũ cho html). */
+  get batchSelection(): ReservationBatchSelection['batchSelection'] { return this.batch.batchSelection; }
+  /** Đọc / ghi `batchSelected` qua lớp tách của màn (giữ tên cũ cho html). */
+  get batchSelected(): ReservationBatchSelection['batchSelected'] { return this.batch.batchSelected; }
+  /** Đọc / ghi `batchLimitHit` qua lớp tách của màn (giữ tên cũ cho html). */
+  get batchLimitHit(): ReservationBatchSelection['batchLimitHit'] { return this.batch.batchLimitHit; }
+  /** Ô chọn lô hiện ở dòng Booked / Checkin của đơn không chỉ đọc, khi người dùng có ít nhất một loại lô; đang sửa giá ⇒ ẩn. */
+  batchSelectable(room: ReservationRoomDTO | null): boolean { return this.batch.batchSelectable(room); }
+  /** Bật / tắt chọn một phòng-đơn; vượt CF-10 ⇒ không thêm + câu ERR-LIMIT. */
+  toggleBatch(room: ReservationRoomDTO, on: boolean): void { return this.batch.toggleBatch(room, on); }
+  /** Trạng thái ô «chọn tất cả» (ẩn khi trang không có phòng chọn được). */
+  get pageSelection(): { shown: boolean; all: boolean; some: boolean } { return this.batch.pageSelection; }
+  /**
+   * Bấm ô «chọn tất cả»: chọn / bỏ phòng của trang (giữ trang khác; vượt CF-10 ⇒ chọn tới trần + câu ERR-LIMIT). Chạm trần thì «một phần» trước và sau như nhau ⇒ ghi trạng thái ô vừa bấm một lượt
+   * rồi mới ghi lại trạng thái thật, để ô không đứng ở «đã tích» khi chưa chọn đủ.
+   */
+  togglePage(on: boolean): void { return this.batch.togglePage(on); }
+  /** Đọc / ghi `pageClick` qua lớp tách của màn (giữ tên cũ cho html). */
+  get pageClick(): ReservationBatchSelection['pageClick'] { return this.batch.pageClick; }
+  /** #151: phòng-đơn CHỌN ĐƯỢC của một dòng nhóm — cùng điều kiện với ô tick từng dòng. */
+  groupIds(row: PriceRowView): number[] { return this.batch.groupIds(row); }
+  /** Trạng thái ô chọn của dòng nhóm. */
+  groupSelection(ids: number[]): { shown: boolean; all: boolean; some: boolean } { return this.batch.groupSelection(ids); }
+  /** #151: ô chọn ở dòng nhóm — chọn / bỏ mọi phòng chọn được của nhóm (cùng trần CF-10 và cùng cách vẽ lại như ô «chọn tất cả»). */
+  toggleGroup(row: PriceRowView, on: boolean): void { return this.batch.toggleGroup(row, on); }
+  /** Đọc / ghi `groupClick` qua lớp tách của màn (giữ tên cũ cho html). */
+  get groupClick(): ReservationBatchSelection['groupClick'] { return this.batch.groupClick; }
+  /** «Bỏ chọn» (✕ của g-table-footer xoá SelectionModel ⇒ cũng về đây). */
+  clearBatch(): void { return this.batch.clearBatch(); }
+  /** Đồng bộ SelectionModel của footer theo tập chọn lô (không phát vòng lại). */
+  private syncBatchModel(): void { return this.batch.syncBatchModel(); }
+  /** Đọc / ghi `batchModelSub` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get batchModelSub(): ReservationBatchSelection['batchModelSub'] { return this.batch.batchModelSub; }
+  /** Menu «Thao tác lô (n)» của g-table-footer: mỗi loại lô một mục (hiện theo quyền, khoá khi 0 phòng-đơn hợp lệ, nhãn kèm số) — mảng giữ nguyên khi không đổi. */
+  get batchBulkActions(): BulkActionItem[] { return this.batch.batchBulkActions; }
+  /** Nút lô hiện theo quyền (Xem trước + Chạy + lệnh đơn lẻ gốc) và chỉ bật khi có phòng-đơn chọn hợp lệ cho loại. */
+  batchOpVisible(op: BatchOp): boolean { return this.batch.batchOpVisible(op); }
+  /** Số phòng-đơn đã chọn hợp lệ cho loại (nhãn nút + khoá nút khi 0). */
+  batchOpCount(op: BatchOp): number { return this.batch.batchOpCount(op); }
+  /** Khoá i18n tên loại lô. */
+  batchOpKey(op: BatchOp): string { return this.batch.batchOpKey(op); }
+  /** Thêm nhiều phòng / Gợi ý xếp phòng / Nhập danh sách khách theo quyền (fail-closed). */
+  get addRoomsAllowed(): boolean { return this.batch.addRoomsAllowed; }
+  /** Nút Gợi ý xếp phòng: có quyền + đơn có phòng-đơn Booked chưa gán phòng (R-06-12-17). */
+  get autoAssignAllowed(): boolean { return this.batch.autoAssignAllowed; }
+  /** Nút Nhập danh sách khách: có quyền + đơn có phòng-đơn Booked / Checkin (R-06-13-3). */
+  get importAllowed(): boolean { return this.batch.importAllowed; }
+  /** Mục Hàng loạt ở tab Lịch sử mở được kết quả lô khi có quyền BatchLog (R-06-11-39), kể cả đơn chỉ xem; đổi khách sạn ⇒ không. */
+  get batchLogAllowed(): boolean { return this.batch.batchLogAllowed; }
+  /** Dữ liệu chung mở hộp lô. */
+  private batchData(): Record<string, unknown> { return this.batch.batchData(); }
+  /** Mở hộp lô cho loại trên các phòng-đơn đã chọn (đã lọc theo trạng thái đầu vào). */
+  openBatch(op: BatchOp): void { return this.batch.openBatch(op); }
+  /** Thêm nhiều phòng (bảng dòng — không cần chọn phòng-đơn). */
+  openAddRooms(): void { return this.batch.openAddRooms(); }
+  /** Gợi ý xếp phòng (F-06-12). */
+  openAutoAssign(): void { return this.batch.openAutoAssign(); }
+  /** Nhập danh sách khách (F-06-13). */
+  openImport(): void { return this.batch.openImport(); }
+  /** Tab Lịch sử: mở bảng kết quả của một lô (Thử lại / Tiếp tục theo quyền trong hộp). */
+  openBatchResult(entry: { batchId: number; op: number }): void { return this.batch.openBatchResult(entry); }
+
+  private readonly satellites: ReservationDetailSatellites = new ReservationDetailSatellites(this as unknown as SatellitesHost);
+
+  // ───────────── Hộp vệ tinh (reservation-detail-satellites.ts) — hàm mỏng cùng tên cho template ─────────────
+
+  /** Đọc / ghi `cancelOpening` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get cancelOpening(): ReservationDetailSatellites['cancelOpening'] { return this.satellites.cancelOpening; }
+  /** Nơi mở lối tắt sang module khác (`shared/pms-links`). */
+  private get links(): PmsLinkHost { return this.satellites.links; }
+  /** Ghi khiếu nại mang đơn và phòng-đơn đang chọn (phòng chưa từng nhận ⇒ «chung của đơn»). */
+  logComplaint(): void { return this.satellites.logComplaint(); }
+  /** Lập hoá đơn cho đơn đang xem; ghi xong ⇒ nạp lại đơn (giữ nội dung cũ). */
+  createInvoice(): void { return this.satellites.createInvoice(); }
+  /** Mở cửa sổ toàn đơn (đang Sửa giá ⇒ không — `openWrite`). */
+  openAll(op: BatchOp): void { return this.satellites.openAll(op); }
+  /** Quyền + trạng thái cho nút gỡ vướng của cửa sổ toàn đơn — CÙNG điều kiện với thao tác ở bảng phòng / đầu hộp. */
+  canFixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): boolean { return this.satellites.canFixRoom(fix, room); }
+  /** Gỡ vướng: về tab Phòng, chọn đúng phòng-đơn rồi mở thao tác («Xem khách» chỉ chọn phòng — khách ở bảng phòng). */
+  fixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): void { return this.satellites.fixRoom(fix, room); }
+  /** Chạy một thao tác phòng — gọi ĐÚNG hàm mở hộp cũ (giữ quyền / kích cỡ / disableClose). */
+  runRoomOp(op: RoomOp, room: ReservationRoomDTO): void { return this.satellites.runRoomOp(op, room); }
+  /** Mở hộp hoàn tác (K10 / K11 / K12) cho một phòng-đơn. */
+  openUndo(room: ReservationRoomDTO): void { return this.satellites.openUndo(room); }
+  /** Dữ liệu chung mở hộp ghi đợt 2 (nạp lại hộp đơn + danh sách sau khi ghi). */
+  private writeData(): { modulePrefix: string; moduleName: string; roleKey: any; onChanged: () => void } { return this.satellites.writeData(); }
+  /** Mở hộp ghi đợt 2 (không đóng khi bấm nền — hộp có ô nhập), nạp trước lượt đầu khi có `source` (`openReady`). Đang sửa giá ⇒ không mở (thoát chế độ trước). */
+  private openWrite<D extends object>(component: any, data: D, size: 'dialog-md' | 'dialog-lg' | 'dialog-xl' | 'dialog-2xl', key = '', source?: (full: D & { modulePrefix: string; moduleName: string; roleKey: any; onChanged: () => void }) => Observable<unknown>): void { return this.satellites.openWrite(component, data, size, key, source); }
+  /** Sửa thông tin đơn (F-06-04 khối I, II). */
+  openEdit(): void { return this.satellites.openEdit(); }
+  /** Thêm phòng (K03) / cập nhật phòng-đơn (F-06-04 M1 / M2). */
+  openRoom(mode: ReservationRoomMode, room?: ReservationRoomDTO): void { return this.satellites.openRoom(mode, room); }
+  /** Ba hộp nhạy cảm: đổi nhóm nguồn khách / đổi đối tác (đơn) / đổi loại phòng (phòng-đơn Booked). */
+  openSensitive(mode: ReservationSensitiveMode, room?: ReservationRoomDTO): void { return this.satellites.openSensitive(mode, room); }
+  /** Đổi phòng (K06, F-06-06). */
+  openMove(room: ReservationRoomDTO): void { return this.satellites.openMove(room); }
+  /** Check-out (K07, F-06-07). */
+  openCheckOut(room: ReservationRoomDTO): void { return this.satellites.openCheckOut(room); }
+  /** Huỷ (K08) / Khách không đến (K09) MỘT phòng-đơn (F-06-08). */
+  openCancel(mode: ReservationCancelMode, room: ReservationRoomDTO): void { return this.satellites.openCancel(mode, room); }
+  /** Mở hộp Xếp phòng (K04) cho một phòng-đơn Booked. */
+  assign(room: ReservationRoomDTO): void { return this.satellites.assign(room); }
+  /** Mở hộp Check-in (K05): kiểm chặn trước, hộp xác nhận chỉ hiện khi mọi kiểm chặn đạt. */
+  checkIn(room: ReservationRoomDTO): void { return this.satellites.checkIn(room); }
+  /**
+   * Mở hộp khách: chọn có sẵn (M22) · thêm mới (M23) · giờ (M25) · gỡ (M27). G-11 (#110 — UI-06-09-13, đúng R-06-09-14): điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có khách
+   * (`orderHasNoGuests` — số đếm của cả đơn + dòng đã nạp + khách phòng đang chọn), không theo phòng. G-6: hộp Khách cũ đóng với GUEST_OPEN_NEW ⇒ mở hộp Khách mới cho CÙNG phòng-đơn.
+   */
+  guestDialog(mode: ReservationGuestMode, guest?: ReservationGuestDTO): void { return this.satellites.guestDialog(mode, guest); }
+  /** Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem, ở đúng Folio khi có `folioKey` (0 = sổ quỹ chung); quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed). */
+  openFolio(folioKey: number | null = null): void { return this.satellites.openFolio(folioKey); }
+  /** «Nhật ký đầy đủ»: hộp Nhật ký hành động của lõi lọc theo đơn (đủ cột IP / kết quả) — mở CHỒNG, không đóng hộp đơn. */
+  openFullLog(): void { return this.satellites.openFullLog(); }
+
+  private readonly gridViewModel: ReservationGridView = new ReservationGridView(this as unknown as GridViewHost);
+
+  // ───────────── Dựng lưới phòng-đơn × đêm (reservation-grid-view.ts) — hàm mỏng cùng tên ─────────────
+
+  /** Đọc / ghi `gridHost` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get gridHost(): ReservationGridView['gridHost'] { return this.gridViewModel.gridHost; }
+  /** Đọc / ghi `gridHost` qua lớp tách của màn (giữ tên cũ cho html). */
+  private set gridHost(value: ReservationGridView['gridHost']) { this.gridViewModel.gridHost = value; }
+  /** Đọc / ghi `gridFrame` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get gridFrame(): ReservationGridView['gridFrame'] { return this.gridViewModel.gridFrame; }
+  /** Đọc / ghi `scrollPending` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get scrollPending(): ReservationGridView['scrollPending'] { return this.gridViewModel.scrollPending; }
+  /** Đọc / ghi `scrollPending` qua lớp tách của màn (giữ tên cũ cho html). */
+  private set scrollPending(value: ReservationGridView['scrollPending']) { this.gridViewModel.scrollPending = value; }
+  /** Gắn đo kích thước lên host + khung + bảng (đổi cỡ hộp / số dòng / số đêm ⇒ tính lại hàng đệm + cột Loại phòng) rồi cuộn tới hôm nay nếu đang chờ. */
+  private bindGrid(): void { return this.gridViewModel.bindGrid(); }
+  /**
+   * Bỏ đo (đổi lưới / đóng hộp). Số đã ghi lên host CŨ về mặc định (W1 — #109): host MỚI (Tìm ra 0 dòng → Xoá lọc; lỗi tải → Thử lại) chưa có biến CSS ⇒ fitGrid phải ghi lại
+   * `--rv-type-w` (giữ typePx cũ thì «type === typePx» bỏ qua ⇒ cột Loại phòng về 116 px, «Tổng» rời mép phải).
+   */
+  private unbindGrid(): void { return this.gridViewModel.unbindGrid(); }
+  /**
+   * Hàng đệm = chiều cao host − thanh cuộn ngang − (bảng − hàng đệm hiện tại); cột «Loại phòng» = typeColumnWidth(bề ngang khung, số đêm). Đặt qua biến CSS lên host
+   * (--rv-filler-h · --rv-type-w — không qua lượt kiểm thay đổi). Chỉ ghi khi số đổi ⇒ không vòng lặp đo.
+   */
+  private fitGrid(): void { return this.gridViewModel.fitGrid(); }
+  /**
+   * Cuộn ngang để cột HÔM NAY lọt tầm nhìn ngay sau khối dính (todayScrollLeft — khối dính trái = 5 cột thuộc tính với «Loại phòng» đang rộng {@link typePx}; nhóm phải 4 cột tiền — #113).
+   * #118: tính trên CỘT ĐANG VẼ ({@link shownCols}) ⇒ chế độ «hôm nay» (một cột) luôn về đầu lưới; chỉ chế độ «tất cả» mới thật sự cuộn tới hôm nay (DT-14).
+   */
+  private scrollToToday(): void { return this.gridViewModel.scrollToToday(); }
+  // ───────────── Lưới phòng-đơn × đêm (2.4.2) ─────────────
+
+  /**
+   * Cột lưới sinh từ `nights` của trang: 5 cột thuộc tính (khối dính `[stickyStart]=5` của lõi) · mỗi đêm 110 px · nhóm dính PHẢI 4 cột tiền (`[stickyEnd]=4` — #113, dev CHỐT 2026-12-05)
+   * «Tổng» 130 → «Tiền DV» 96 → «Đã TT» 96 → «Số dư Folio» 112 (#111 chuyển từ khối trái sang); tiêu đề ngắn + `headerTooltip` giải nghĩa (lõi).
+   * V2-7 (UI-06-01-18): «Loại phòng» nhận PHẦN DƯ (biến --rv-type-w do màn đo, tối thiểu 116 px) ⇒ nhóm phải sát đêm cuối và vẫn sát mép phải.
+   * V2-8: tiêu đề cột HÔM NAY tô bằng `headerClass` + chú thích `headerTooltip` của lõi (thay gắn lớp lên <th> sau khi vẽ — GAP-5 cũ). #121: nền trung tính, thêm cột «Nhận / Trả» sau «Khách».
+   */
+  private buildGridColumns(): void { return this.gridViewModel.buildGridColumns(); }
+  /** Dựng lại các dòng lưới (mảng MỚI ⇒ bảng OnPush của lõi vẽ lại tông ô / dòng) + hàng tổng theo nháp. Gọi sau mọi đổi dữ liệu / chọn / nháp. */
+  refreshGrid(): void { return this.gridViewModel.refreshGrid(); }
+  /** #118: bề rộng cột đêm theo chế độ — «hôm nay» (một cột, nhãn dài «Hôm nay · T3 01/12») rộng hơn {@link GRID_NIGHT_WIDTH}; dùng cho cột + phần dư của «Loại phòng». */
+  get nightWidth(): number { return this.gridViewModel.nightWidth; }
+  /** #121c: bề rộng cột «Nhận / Trả» đang vẽ — đang Sửa giá thì ẩn cột (0). */
+  get timesWidth(): number { return this.gridViewModel.timesWidth; }
+  /** #118: chế độ lưới theo số đêm — `all` (đang thấy mọi đêm) và `canToggle` (có nút «Xem tất cả lược đồ giá» / «Chỉ xem hôm nay»; lưới ≤ 1 đêm không có). */
+  get nightsToggle(): { all: boolean; canToggle: boolean } { return this.gridViewModel.nightsToggle; }
+  /**
+   * #118: «Xem tất cả lược đồ giá» ⇄ «Chỉ xem hôm nay». Đang Sửa giá ⇒ KHÓA (không thu gọn khi đang sửa dở; nút còn nằm trong hàng công cụ mà dải hướng dẫn đang thay chỗ). Dựng lại cột rồi đo
+   * lại + cuộn: «tất cả» ⇒ tới hôm nay (DT-14), «hôm nay» ⇒ đầu lưới. Chỉ đổi cách NHÌN — không gọi API, không đổi dữ liệu / nháp.
+   */
+  toggleNights(): void { return this.gridViewModel.toggleNights(); }
+  /** Vào / ra Sửa giá đổi bộ cột (cột «Nhận / Trả») ⇒ dựng lại cột (gồm cả dòng), đo lại bề rộng và bù chỗ cuộn ngang để các đêm đang xem đứng yên. */
+  private applyGridMode(): void { return this.gridViewModel.applyGridMode(); }
+
+  private readonly panel: ReservationRoomPanel = new ReservationRoomPanel(this as unknown as RoomPanelHost);
+
+  // ───────────── Bảng điều khiển phòng đang chọn (reservation-room-panel.ts) — hàm mỏng cùng tên cho template ─────────────
+
+  /** Đọc / ghi `planCache` qua lớp tách của màn (giữ tên cũ cho html). */
+  private get planCache(): ReservationRoomPanel['planCache'] { return this.panel.planCache; }
+  /** Đọc / ghi `planCache` qua lớp tách của màn (giữ tên cũ cho html). */
+  private set planCache(value: ReservationRoomPanel['planCache']) { this.panel.planCache = value; }
+  // ───────────── Bảng điều khiển phòng đang chọn (2.4.4) ─────────────
+
+  /** Dòng phụ bảng điều khiển «loại · Tầng 2» — KHÔNG mã phòng-đơn nội bộ (dev chốt vòng 6); tên tầng đã có chữ «Tầng» thì không ghép thêm (floorLabel). */
+  get panelSub(): string { return this.panel.panelSub; }
+  /**
+   * Thao tác của phòng-đơn đang chọn: MỘT nút chính THEO ĐIỀU KIỆN + nút phụ vừa MỘT hàng + menu ⋮ (vòng 7 — giữ mảng khi không đổi).
+   * Check-in bị chặn vì lý do máy khách biết (checkInBlock) ⇒ hiện nhưng khoá, tooltip = lý do (CÙNG câu với dòng cảnh báo); «Khách mới» lên làm chính khi chưa có khách.
+   */
+  get roomPlan(): RoomActionPlan { return this.panel.roomPlan; }
+  /** MỘT câu «chưa có khách» cho cả dòng cảnh báo khu Khách và tooltip nút Check-in khoá (câu máy chủ trước, không có thì câu màn). */
+  noGuestText(room: ReservationRoomDTO): string { return this.panel.noGuestText(room); }
+  /** Cảnh báo sức chứa có số thật «2 khách > sức chứa 1 (Standard đơn)» — sức chứa = `capacity` của GetRoomGuests (BE 2026-12-03); không có số ⇒ câu máy chủ. */
+  get capacityText(): string { return this.panel.capacityText; }
+  /** Thao tác hợp lệ theo trạng thái VÀ có quyền (thiếu quyền ⇒ ẩn) — MỘT chỗ ánh xạ sang hàm *Allowed. */
+  roomOpAllowed(op: RoomOp, room: ReservationRoomDTO): boolean { return this.panel.roomOpAllowed(op, room); }
+  /** Icon của thao tác phòng. */
+  opIcon(op: RoomOp): string { return this.panel.opIcon(op); }
+  /** Nhãn thao tác phòng (Hoàn tác theo loại). */
+  opLabel(op: RoomOp, room: ReservationRoomDTO | null): string { return this.panel.opLabel(op, room); }
+  /** Thao tác nguy hiểm (Huỷ / NoShow) ⇒ chữ đỏ trong menu. */
+  opDanger(op: RoomOp): boolean { return this.panel.opDanger(op); }
+  /** Nút thao tác phòng đang chờ nạp trước khi mở hộp (Xếp lại = cùng hộp Xếp phòng). */
+  opBusy(op: RoomOp): boolean { return this.panel.opBusy(op); }
+  /** #121: chữ sau tiêu đề «Lưu trú» — «n đêm» (thuê giờ «n giờ»). */
+  get staySpanText(): string { return this.panel.staySpanText; }
+  /** Số «Folio phòng» của bảng phải — CÙNG nguồn với {@link buildStayInfo} (lưới giá trước, phòng-đơn sau); nút «Mở Folio» đứng riêng cạnh số. */
+  get panelFolioText(): string { return this.panel.panelFolioText; }
+  /** #121: thẻ khung xương phần Khách — đúng số khách của phòng-đơn đang chọn (không vẽ khách của phòng cũ). */
+  ghostsOf(room: ReservationRoomDTO): number[] { return this.panel.ghostsOf(room); }
+  /**
+   * #121 (thay V2-10): (1)(2) «Nhận» / «Trả» đủ năm, giờ thực in đậm + dòng phụ (stayTimeLines); (3) «4 người lớn · không ăn sáng»;
+   * (4) «Folio phòng» = số dư Folio của phòng-đơn (tông theo balanceTone). Template tự vẽ trục Nhận → Trả + hai dòng + nút «Mở Folio» (theo quyền), số lấy ở {@link panelFolioText};
+   * `value` / `click` của dòng Folio không còn được vẽ (dev CHỐT 2026-12-11).
+   * Bỏ «Tiền phòng» (= cột Tổng cùng dòng của lưới — B-6).
+   */
+  private buildStayInfo(): CtInfoOption[] { return this.panel.buildStayInfo(); }
 
   /** Dựng form rỗng (hộp chỉ xem + hành động) và gắn dịch vụ đơn đặt phòng cho hộp. */
   constructor(
@@ -761,15 +971,18 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** Nút đầu hộp (g-dialog-header [actions], lọc quyền bằng `show` — mỗi nút một quyền riêng): Folio · Thêm phòng · Sửa đơn (primary, cuối cụm) + menu ⋮. Mảng giữ nguyên khi không đổi (không dựng mới mỗi vòng kiểm). */
   get headerActions(): DialogHeaderAction[] {
     const flags = [this.folioAllowed, this.addRoomAllowed, this.editAllowed, this.partnerAllowed, this.addRoomsAllowed, this.autoAssignAllowed, this.importAllowed,
-      this.exportDisabled, this.hasRole(this.data.roleKey.Export), this.hotelChanged, this.editing];
+      this.exportDisabled, this.hasRole(this.data.roleKey.Export), this.hotelChanged, this.editing, this.complaintShown, this.invoiceShown];
     const key = flags.map((f) => (f ? 1 : 0)).join('') + (this.opening ?? '');
     if (this.headerCache?.key === key) return this.headerCache.actions;
     const t = (k: string) => this.translate.instant(k);
     const actions: DialogHeaderAction[] = [
       { icon: 'receipt_long', label: t('reservation.header.folio'), out: true, show: this.folioAllowed, click: () => this.openFolio() },
+      // A-238 (K4-5): đơn đã trả phòng ⇒ lập hoá đơn ngay tại đây, đã lọc sẵn đơn này
+      { icon: 'request_quote', label: t('pmsLink.invoice'), out: true, show: this.invoiceShown, click: () => this.createInvoice() },
       { icon: 'add', label: t('reservation.act.addRoom'), out: true, show: this.addRoomAllowed, disabled: this.editing, loading: this.opening === 'addRoom', click: () => this.openRoom('add') },
       { icon: 'edit_note', label: t('reservation.act.edit'), out: true, primary: true, show: this.editAllowed, disabled: this.editing, loading: this.opening === 'edit', click: () => this.openEdit() },
       // dev 2026-12-04 (decisions #100): bỏ «Đổi nhóm» riêng — «Đổi đối tác» mở hộp GỘP (Nhóm đối tác → Đối tác; đổi nhóm cần thêm ChangePriceGroup)
+      { icon: 'add_comment', out: false, label: t('pmsLink.complaint'), show: this.complaintShown, disabled: this.editing, click: () => this.logComplaint() },
       { icon: 'handshake', out: false, label: t('reservation.header.partner'), show: this.partnerAllowed, disabled: this.editing, click: () => this.openSensitive('partner') },
       { icon: 'library_add', out: false, label: t('reservation.header.addRooms'), show: this.addRoomsAllowed, disabled: this.editing, click: () => this.openAddRooms() },
       { icon: 'auto_awesome', out: false, label: t('reservation.header.autoAssign'), show: this.autoAssignAllowed, disabled: this.editing, click: () => this.openAutoAssign() },
@@ -781,51 +994,18 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return actions;
   }
 
+  /** «Ghi khiếu nại»: đơn đang ở hoặc đã trả phòng + quyền Complaint/Create. */
+  get complaintShown(): boolean {
+    const status = this.reservation?.status;
+    return !this.hotelChanged && (status === RESERVATION_STATUS.Checkin || status === RESERVATION_STATUS.Checkout) && canCreateComplaint(this.links);
+  }
+  /** «Thêm hoá đơn»: đơn đã trả phòng + quyền lập hoá đơn. */
+  get invoiceShown(): boolean { return !this.hotelChanged && this.reservation?.status === RESERVATION_STATUS.Checkout && canCreateInvoice(this.links); }
+
   /** Nút «Check-in toàn đơn»: đủ quyền lô (Xem trước + Chạy + Check-in), đơn không chỉ đọc, còn phòng-đơn Booked (dev CHỐT 2026-12-11). */
   get checkInAllShown(): boolean { return batchOpAllowed(BATCH_OP.CheckIn, this.readOnly, (a) => this.can(a)) && (this.counts?.booked ?? 0) > 0; }
   /** Nút «Check-out toàn đơn»: đủ quyền lô, đơn không chỉ đọc, còn phòng-đơn In-house. */
   get checkOutAllShown(): boolean { return batchOpAllowed(BATCH_OP.CheckOut, this.readOnly, (a) => this.can(a)) && (this.counts?.checkin ?? 0) > 0; }
-
-  /** Mở cửa sổ toàn đơn (đang Sửa giá ⇒ không — `openWrite`). */
-  openAll(op: BatchOp): void {
-    if (op === BATCH_OP.CheckIn ? !this.checkInAllShown : !this.checkOutAllShown) return;
-    this.openWrite(ReservationAllRoomsFormComponent, {
-      ...this.batchData(), op,
-      canFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => this.canFixRoom(fix, room),
-      onFix: (fix: AllRoomsFix, room: ReservationRoomDTO) => this.fixRoom(fix, room),
-    }, 'dialog-xl');
-  }
-
-  /** Quyền + trạng thái cho nút gỡ vướng của cửa sổ toàn đơn — CÙNG điều kiện với thao tác ở bảng phòng / đầu hộp. */
-  canFixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): boolean {
-    switch (fix) {
-      case 'guest': return this.roomOpAllowed('guestNew', room);
-      case 'doc': return true;
-      case 'assign': return this.roomOpAllowed('assign', room);
-      case 'reassign': return this.roomOpAllowed('reassign', room);
-      case 'folio': return this.folioAllowed;
-      case 'date': return this.roomOpAllowed('editRoom', room);
-      case 'hold': return this.editAllowed;
-    }
-  }
-
-  /** Gỡ vướng: về tab Phòng, chọn đúng phòng-đơn rồi mở thao tác («Xem khách» chỉ chọn phòng — khách ở bảng phòng). */
-  fixRoom(fix: AllRoomsFix, room: ReservationRoomDTO): void {
-    if (!this.canFixRoom(fix, room)) return;
-    const live = room;   // cửa sổ vừa đọc mới — không lấy bản đã nhớ lúc mở hộp (có thể đã được xếp / đổi phòng ở máy khác)
-    this.knownRooms.set(live.id, live);
-    this.tabIndex = 0;
-    this.select(live);
-    switch (fix) {
-      case 'guest': this.runRoomOp('guestNew', live); break;
-      case 'assign': this.runRoomOp('assign', live); break;
-      case 'reassign': this.runRoomOp('reassign', live); break;
-      case 'folio': this.openFolio(); break;
-      case 'date': this.runRoomOp('editRoom', live); break;
-      case 'hold': this.openEdit(); break;
-    }
-    this.cdr.markForCheck();
-  }
 
   /** Số mục ĐANG HIỆN của menu ⋮ đầu hộp (0 ⇒ không vẽ nút ⋮). */
   get headerMenuCount(): number { return this.headerActions.filter((a) => a.out === false && a.show !== false).length; }
@@ -889,74 +1069,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.gridHost = host;
     if (host) { this.scrollPending = true; setTimeout(() => this.bindGrid(), 0); }
   }
-  private gridHost: HTMLElement | null = null;
-  /** Khung cuộn hai chiều của bảng lõi (null khi lưới chưa vẽ). */
-  private gridFrame: HTMLElement | null = null;
-  private scrollPending = false;
-  private gridObserver: ResizeObserver | null = null;
-  private fillerPx = 0;
-  private typePx: number = GRID_LEFT_COLS[3].width;
-
-  /** Gắn đo kích thước lên host + khung + bảng (đổi cỡ hộp / số dòng / số đêm ⇒ tính lại hàng đệm + cột Loại phòng) rồi cuộn tới hôm nay nếu đang chờ. */
-  private bindGrid(): void {
-    if (this.destroyed || !this.gridHost) return;
-    this.gridFrame = this.gridHost.querySelector<HTMLElement>('.g-simple-table__scroll');
-    if (this.gridFrame) this.gridFrame.style.scrollbarWidth = 'thin';
-    if (this.gridFrame && typeof ResizeObserver !== 'undefined') {
-      this.gridObserver?.disconnect();   // nit #109: ngắt observer cũ trước khi tạo mới (bindGrid chạy lại cho cùng host ⇒ không đo trùng)
-      this.gridObserver = new ResizeObserver(() => this.fitGrid());
-      this.gridObserver.observe(this.gridHost);
-      this.gridObserver.observe(this.gridFrame);
-      const table = this.gridFrame.querySelector('table');
-      if (table) this.gridObserver.observe(table);
-    }
-    this.fitGrid();
-    if (this.scrollPending) this.scrollToToday();
-  }
-
-  /**
-   * Bỏ đo (đổi lưới / đóng hộp). Số đã ghi lên host CŨ về mặc định (W1 — #109): host MỚI (Tìm ra 0 dòng → Xoá lọc; lỗi tải → Thử lại) chưa có biến CSS ⇒ fitGrid phải ghi lại
-   * `--rv-type-w` (giữ typePx cũ thì «type === typePx» bỏ qua ⇒ cột Loại phòng về 116 px, «Tổng» rời mép phải).
-   */
-  private unbindGrid(): void {
-    this.gridObserver?.disconnect();
-    this.gridObserver = null;
-    this.gridFrame = null;
-    this.fillerPx = 0;
-    this.typePx = GRID_LEFT_COLS[3].width;
-  }
-
-  /**
-   * Hàng đệm = chiều cao host − thanh cuộn ngang − (bảng − hàng đệm hiện tại); cột «Loại phòng» = typeColumnWidth(bề ngang khung, số đêm). Đặt qua biến CSS lên host
-   * (--rv-filler-h · --rv-type-w — không qua lượt kiểm thay đổi). Chỉ ghi khi số đổi ⇒ không vòng lặp đo.
-   */
-  private fitGrid(): void {
-    const host = this.gridHost;
-    const frame = this.gridFrame;
-    const table = frame?.querySelector('table');
-    if (!host || !frame || !table) return;
-    // #114 mục 6: khung HẸP (không còn ≥ 2 đêm trọn khi dính cả 4 cột tiền) ⇒ chỉ «Tổng» dính; đổi ngưỡng ⇒ dựng lại cột (thứ tự nhóm cuối) trong vùng Angular (ResizeObserver chạy ngoài zone)
-    const end = gridStickyEnd(frame.clientWidth, this.timesWidth);
-    if (end !== this.gridStickyEnd) this.zone.run(() => { this.gridStickyEnd = end; this.buildGridColumns(); this.cdr.markForCheck(); });
-    const type = typeColumnWidth(frame.clientWidth, this.shownCols.length, this.nightWidth, end, this.timesWidth);   // #121: khung hẹp dồn phần lẻ cho «Loại phòng» — không cột tiền nào bị che dở
-    if (type !== this.typePx) { this.typePx = type; host.style.setProperty('--rv-type-w', `${type}px`); }
-    const bar = frame.offsetHeight - frame.clientHeight;
-    const filler = Math.max(0, Math.floor(host.clientHeight - bar - (table.offsetHeight - this.fillerPx)));
-    if (filler !== this.fillerPx) { this.fillerPx = filler; host.style.setProperty('--rv-filler-h', `${filler}px`); }
-  }
-
-  /**
-   * Cuộn ngang để cột HÔM NAY lọt tầm nhìn ngay sau khối dính (todayScrollLeft — khối dính trái = 5 cột thuộc tính với «Loại phòng» đang rộng {@link typePx}; nhóm phải 4 cột tiền — #113).
-   * #118: tính trên CỘT ĐANG VẼ ({@link shownCols}) ⇒ chế độ «hôm nay» (một cột) luôn về đầu lưới; chỉ chế độ «tất cả» mới thật sự cuộn tới hôm nay (DT-14).
-   */
-  private scrollToToday(): void {
-    this.scrollPending = false;
-    const frame = this.gridFrame;
-    if (!frame) return;
-    const sys = dayKey(this.grid?.systemDate ?? this.systemDate);
-    const block = GRID_ROOM_WIDTH - GRID_LEFT_COLS[3].width + this.typePx;
-    frame.scrollLeft = todayScrollLeft(this.shownCols.findIndex((n) => n.day === sys), this.shownCols.length, frame.clientWidth, block, stickyEndWidth(this.gridStickyEnd), this.timesWidth);
-  }
 
   /** Chữ pill trạng thái ĐƠN ở dải đầu — CÙNG nhãn ngắn với cột Trạng thái của danh sách (RESERVATION_STATUS_PILL.textKey); trạng thái lạ ⇒ nhãn dài. */
   get statusPillText(): string {
@@ -1005,145 +1117,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return signedMoneyText(serviceTotal(this.moneySummary) ?? 0);   // «0» rồi điền (như hai ô tiền còn lại — U22 / L6)
   }
 
-  // ───────────── Lưới phòng-đơn × đêm (2.4.2) ─────────────
-
-  /**
-   * Cột lưới sinh từ `nights` của trang: 5 cột thuộc tính (khối dính `[stickyStart]=5` của lõi) · mỗi đêm 110 px · nhóm dính PHẢI 4 cột tiền (`[stickyEnd]=4` — #113, dev CHỐT 2026-12-05)
-   * «Tổng» 130 → «Tiền DV» 96 → «Đã TT» 96 → «Số dư Folio» 112 (#111 chuyển từ khối trái sang); tiêu đề ngắn + `headerTooltip` giải nghĩa (lõi).
-   * V2-7 (UI-06-01-18): «Loại phòng» nhận PHẦN DƯ (biến --rv-type-w do màn đo, tối thiểu 116 px) ⇒ nhóm phải sát đêm cuối và vẫn sát mép phải.
-   * V2-8: tiêu đề cột HÔM NAY tô bằng `headerClass` + chú thích `headerTooltip` của lõi (thay gắn lớp lên <th> sau khi vẽ — GAP-5 cũ). #121: nền trung tính, thêm cột «Nhận / Trả» sau «Khách».
-   */
-  private buildGridColumns(): void {
-    const sys = dayKey(this.grid?.systemDate ?? this.systemDate);
-    const days = (this.grid?.nights ?? []).map((n) => dayKey(n)).filter((d): d is string => !!d);
-    const pick = shownNights(days, sys, this.allNights);   // #118: «hôm nay» (mặc định) = MỘT cột đêm của ngày hệ thống · «tất cả» = mọi đêm
-    this.nightNote = pick.outside;
-    this.nightCols = days.map((day) => {
-      const dow = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)).getDay();
-      const head = day === sys ? (this.allNights ? 'reservation.grid.nightToday' : 'reservation.grid.todayHead') : 'reservation.grid.night';   // đêm ngoài kỳ ở chế độ «hôm nay» ghi NGÀY THẬT, không «Hôm nay»
-      return { key: `n:${day}`, day, today: day === sys, label: { key: head, params: { dow: this.translate.instant(`reservation.grid.dow.${dow}`), day: dayShort(day) } } };
-    });
-    this.shownCols = this.nightCols.filter((n) => pick.days.includes(n.day));
-    // Đơn MỘT phòng-đơn: không hàng lọc trong cột (không có gì để lọc — dev CHỐT 2026-12-11); chưa biết tổng ⇒ giữ
-    const single = (this.counts?.total ?? this.roomsTotal) === 1 && !this.gridFindOn;
-    const grouped = !!this.groupedByType;
-    this.gridColumns = [
-      // Vòng 6 (dev): thuộc tính phòng-đơn là CỘT riêng thẳng hàng; V2-8: dính trái thành MỘT khối bằng [stickyStart] của lõi (5 cột — #113 chuyển «Còn thiếu» sang phải) (lõi đo bề rộng lúc chạy)
-      { key: 'sel', label: 'reservation.grid.colSelect', hideLabel: true, width: `${GRID_LEFT_COLS[0].width}px`, align: 'center' },
-      { key: 'room', label: 'reservation.grid.colRoom', width: grouped ? `calc(${GRID_LEFT_COLS[1].width}px + var(--rv-type-w, ${GRID_LEFT_COLS[3].width}px))` : `${GRID_LEFT_COLS[1].width}px`, find: single ? undefined : { ...findText({ placeholder: 'reservation.grid.findRoom', maxLength: RESERVATION_KEYWORD_MAX }), param: 'roomCode' } },   // #114: lọc trong cột
-      { key: 'status', label: 'reservation.grid.colStatus', width: `${GRID_LEFT_COLS[2].width}px` },
-      ...(grouped ? [] : [{ key: 'type', label: 'reservation.grid.colType', width: `var(--rv-type-w, ${GRID_LEFT_COLS[3].width}px)`, ellipsis: true, value: (row) => row.typeName || null, find: single ? undefined : this.typeFind } as SimpleTableColumn<PriceRowView>]),   // V2-7: nhận phần dư · #114 ô chọn · #151: đơn nhiều loại ⇒ bỏ, cột «Phòng» nhận phần dư
-      { key: 'guests', label: 'reservation.grid.colGuests', width: `${GRID_LEFT_COLS[4].width}px`, align: 'end' },   // số «0/2» ⇒ canh phải · #114b: KHÔNG ô lọc (cột hiện số) — tên khách tìm ở hàng công cụ
-      ...(this.editing ? [] : [{ key: 'times', label: 'reservation.grid.colTimes', width: `${GRID_TIMES_WIDTH}px` }]),   // #149: DÍNH cùng khối trái (stickyStart 6) ⇒ vạch mép nằm trước các cột giá · #121c: ẩn khi Sửa giá để nhường chỗ cho các đêm
-      ...this.shownCols.map((n): SimpleTableColumn<PriceRowView> => ({
-        key: n.key, label: n.label, type: 'number', decimals: 0, width: `${this.nightWidth}px`,
-        ...(n.today ? { headerClass: 'g-simple-table__tone--muted', headerTooltip: 'reservation.grid.todayTip' } : {}),
-        value: (row) => row.cells[n.day]?.price ?? null,
-        // #121: cột HÔM NAY nền trung tính ở chế độ xem (dòng đang chọn để trống cho tông primary của dòng hiện qua; đã ghi / giá tay còn icon); đang Sửa giá giữ tông của ô (khoá / nháp / đã chọn).
-        cellTone: (_v, row) => (row.filler ? null : n.today && !this.editing ? (row.selected ? null : 'muted') : row.cells[n.day] ? row.cells[n.day].tone : row.hourly ? null : 'muted'),   // #121c: đêm CÓ ở mà giá bảng ⇒ trắng; xám chỉ cho ngày ngoài lưu trú
-      })),
-      // Nhóm dính PHẢI «Tiền DV → Tiền thanh toán → Còn thiếu» (#145: bỏ cột «Tổng»); ba cột căn phải, chỉ đọc (cả khi Sửa giá), hàng «Tổng theo đêm» không có khoá ⇒ ô trống (lõi)
-      { key: 'service', label: 'reservation.grid.colService', width: `${GRID_END_COLS[0].width}px`, align: 'end', headerTooltip: 'reservation.grid.colServiceTip' },
-      { key: 'paid', label: 'reservation.grid.colPaid', width: `${GRID_END_COLS[1].width}px`, align: 'end', headerTooltip: 'reservation.grid.colPaidTip' },
-      { key: 'folio', label: 'reservation.grid.colDue', width: `${GRID_END_COLS[2].width}px`, align: 'end', headerTooltip: 'reservation.grid.colDueTip' },   // #111 mục 9 — chuyển từ khối trái
-    ];
-    this.refreshGrid();
-  }
-
-  /** Dựng lại các dòng lưới (mảng MỚI ⇒ bảng OnPush của lõi vẽ lại tông ô / dòng) + hàng tổng theo nháp. Gọi sau mọi đổi dữ liệu / chọn / nháp. */
-  refreshGrid(): void {
-    const grid = this.grid;
-    if (!grid) { this.rowViews = []; this.gridRows = []; this.gridFooter = null; this.legend = []; this.stayInfo = this.buildStayInfo(); return; }
-    const sys = dayKey(grid.systemDate ?? this.systemDate);
-    const byId = new Map(this.rooms.map((r) => [r.id, r] as const));
-    this.rowViews = grid.rows.map((row) => this.rowView(row, byId.get(row.reservationRoomId) ?? this.knownRooms.get(row.reservationRoomId) ?? null, sys));
-    const typeIds = this.groupedByType ? this.roomTypeItems.map((x) => x.id) : [];
-    const shown = groupByRoomType(this.rowViews, typeIds, (typeId, members): PriceRowView => {
-      const type = members[0].typeName || '—';
-      return { ...FILLER_ROW, id: -1000 - typeId, group: { type, title: this.translate.instant('reservation.grid.groupTitle', { type, n: members.length }), rooms: members.map((x) => x.room) } };
-    });
-    this.gridRows = shown.length ? [...shown, FILLER_ROW] : [];
-    const foot = footerWith(grid, this.drafts);
-    const footer: Record<string, number | null> = {};
-    for (const n of this.shownCols) footer[n.key] = foot.byDay[n.day] ?? 0;   // #118: hàng «Tổng theo đêm» chỉ còn ô của cột ĐANG VẼ
-    this.gridFooter = grid.rows.length ? footer : null;
-    const shownDays = this.shownCols.map((n) => n.day);
-    this.legend = legendKeys(grid.rows, shownDays, this.allNights ? undefined : shownDays);   // #118: «hôm nay» ⇒ chú giải chỉ nói về cột đang vẽ
-    this.headerCache = null;
-    this.stayInfo = this.buildStayInfo();
-  }
-
-  /** Một dòng lưới đã dựng. */
-  private rowView(row: ReservationPriceGridRowDTO, room: ReservationRoomDTO | null, sys: string | null): PriceRowView {
-    const cells: Record<string, PriceCellView> = {};
-    for (const cell of row.cells) {
-      const day = dayKey(cell.date);
-      if (!day) continue;
-      const key = cellKey(row.reservationRoomId, day);
-      const lock = lockOf(row, cell);
-      const draft = lock === null ? (this.drafts.get(key) ?? null) : null;
-      const picked = this.editing && this.picked.has(key);
-      const editable = lock === null && this.editing;
-      const manual = draft ? draft.manual : cell.isManual;
-      const past = !!sys && day < sys && !cell.isPosted;
-      let tone: SimpleTableCellTone | null = cell.isPosted ? 'success' : manual ? 'primary' : null;
-      let icon: string | null = cell.isPosted ? 'check_circle' : manual ? 'edit' : null;
-      const tipParts: string[] = [this.translate.instant(cell.isPosted ? 'reservation.price.tip.posted' : cell.isManual ? 'reservation.price.tip.manual' : 'reservation.price.tip.rate')];
-      if (this.editing && lock !== null) {
-        tone = 'muted';
-        icon = 'lock';
-        const lt = lockText(lock, day, sys);
-        tipParts.unshift(this.translate.instant(`reservation.price.lock.${lt.code}`, lt.params));
-      } else if (draft) {
-        tone = picked ? 'info' : 'warn';
-        icon = 'edit_note';
-        tipParts.unshift(this.translate.instant(draft.manual ? 'reservation.price.tip.draftManual' : 'reservation.price.tip.draftRate', { old: this.money(cell.price), now: this.money(draft.price) }));
-      } else if (picked) {
-        tone = 'info';
-      }
-      const sr = [picked ? this.translate.instant('reservation.price.sr.picked') : '', draft ? this.translate.instant('reservation.price.sr.draft') : '',
-        this.editing && lock !== null ? this.translate.instant('reservation.price.sr.locked') : '', cell.isPosted ? this.translate.instant('reservation.price.sr.posted') : '',
-        manual && !cell.isPosted ? this.translate.instant('reservation.price.sr.manual') : ''].filter((x) => x).join(', ');
-      cells[day] = {
-        key, day, price: draft ? draft.price : cell.price, savedPrice: cell.price, tone, icon, tip: tipParts.join(' · '), srText: sr,
-        editable, lockCode: lock, draft, picked, past,
-      };
-    }
-    const hourly = row.rentalType === 1;
-    // #113 mục 3: «Tiền DV» / «Tiền thanh toán» — thứ tự nguồn: lưới giá trước, phòng-đơn sau; số 0 / không số mờ; chỉ đọc, bấm số không mở gì (bấm dòng vẫn chọn phòng-đơn như mọi ô)
-    const money = roomMoneyColumns(row, room, { money: (v) => this.money(v) });
-    // #147: cột «Còn thiếu» = DV − đã trả THEO PHÒNG (phòng đính vào dịch vụ và khoản trả); dòng «Folio» của bảng điều khiển phải vẫn là số dư Folio thật
-    const folio = money.balance;
-    const folioTone = folioColumnTone(folio, nothingPosted(row.folioCharges ?? room?.folioCharges, row.folioPaid ?? room?.folioPaid));
-    const hours = Math.max(0, Math.round((Date.parse(row.checkOutTime) - Date.parse(row.checkInTime)) / 3_600_000));
-    return {
-      id: row.reservationRoomId, grid: row, room, cells,
-      label: row.roomCode ? this.roomCodeText(row.roomCode) : this.translate.instant('reservation.room.unassigned'), statusText: this.statusText(row.status), statusTone: this.statusTone(row.status),
-      statusIcon: this.statusIcon(row.status), hourly, hourlyText: hourly ? this.translate.instant('reservation.grid.hourly', { n: hours }) : '', selected: !this.editing && this.selected?.id === row.reservationRoomId,
-      typeName: row.roomTypeName ?? room?.roomTypeName ?? '',
-      folioText: this.money(folio), folioClass: folioTone ? `g-text--${folioTone}` : 'g-text--muted',
-      serviceText: money.service.text, serviceClass: money.service.cls, paidText: money.paid.text, paidClass: money.paid.cls,
-      timeIn: this.timeCell('In', room?.checkInTime ?? row.checkInTime, room?.actualCheckInTime),
-      timeOut: this.timeCell('Out', room?.checkOutTime ?? row.checkOutTime, room?.actualCheckOutTime),
-      ...this.roomTexts(row, room, hourly ? this.translate.instant('reservation.grid.hourly', { n: hours }) : ''),
-    };
-  }
-
-  /** #121: một dòng cột «Nhận / Trả» (giờ thực của SearchRooms; thiếu phòng-đơn thì giờ của dòng lưới). */
-  private timeCell(kind: 'In' | 'Out', planned: string, actual: string | null | undefined): GridTimeCell {
-    return gridTimeCell(kind, planned, actual, { t: (key, params) => this.translate.instant(key, params), stamp: (value, pattern) => formatDateTime(value, pattern) });
-  }
-
-  /** Chữ MỘT dòng của ô Phòng-đơn: loại · khách/sức chứa (· thuê giờ) — KHÔNG mã phòng-đơn nội bộ (dev chốt vòng 4); tooltip = mã phòng · trạng thái · chữ đủ (+ «chưa có khách»). */
-  private roomTexts(row: ReservationPriceGridRowDTO, room: ReservationRoomDTO | null, hourlyText: string): { subText: string; roomTip: string; noGuest: boolean; guestsText: string } {
-    const guests = room ? `${room.guestCount}/${room.adults + room.childrens}` : '';
-    const noGuest = !!room && !room.isNonLodging && room.guestCount === 0;   // hội trường không bắt có khách (R-06-05-32)
-    const subText = [row.roomTypeName ?? room?.roomTypeName ?? '', hourlyText].filter((x) => !!x).join(' · ');
-    const label = row.roomCode ? this.roomCodeText(row.roomCode) : this.translate.instant('reservation.grid.unassigned');
-    const roomTip = [label, this.statusText(row.status), subText, guests, noGuest ? this.translate.instant('reservation.grid.noGuestTip') : ''].filter((x) => !!x).join(' · ');
-    return { subText, roomTip, noGuest, guestsText: guests };
-  }
-
   /** Bấm dòng (chế độ xem) ⇒ chọn phòng-đơn; đang sửa giá thì bấm ô / tên phòng đã xử lý riêng. */
   onRowClick(row: PriceRowView): void {
     if (this.editing || row.filler || this.roomsLoading) return;   // #113 mục 12: lưới cũ đang chờ thay ⇒ không chọn
@@ -1151,464 +1124,8 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     if (room && room.id !== this.selected?.id) this.select(room);
   }
 
-  /** Nút tên phòng ở ô Phòng-đơn (điểm vào bàn phím): xem ⇒ chọn dòng; sửa giá ⇒ chọn mọi đêm sửa được của dòng (Ctrl / Shift = cộng dồn). */
-  onRoomCell(row: PriceRowView, event: MouseEvent | KeyboardEvent): void {
-    event.stopPropagation();
-    if (!this.editing) { this.onRowClick(row); return; }
-    this.takePick(pickRow(this.grid, this.picked, row.id, event.ctrlKey || event.shiftKey || event.metaKey));
-  }
-
-  /** Bấm ô đêm khi sửa giá: chọn MỘT ô (Ctrl / Shift = thêm / bớt); ô khoá không chọn được ⇒ lý do vào «Đêm không sửa được». */
-  onCellClick(row: PriceRowView, day: string, event: MouseEvent): void {
-    if (!this.editing) return;
-    event.stopPropagation();
-    const additive = event.ctrlKey || event.shiftKey || event.metaKey;
-    const key = cellKey(row.id, day);
-    if (!additive && this.picked.size === 1 && this.picked.has(key)) return;   // bấm lại ô đang gõ: giữ
-    this.takePick(pickCell(this.grid, this.picked, key, additive));
-  }
-
-  /** «Chọn cả đêm» (lõi chưa cho bấm tiêu đề cột — GAP-5): mọi dòng sửa được của đêm. */
-  pickNight(day: string, event: MouseEvent): void {
-    if (!this.editing) return;
-    this.takePick(pickColumn(this.grid, this.picked, day, event.ctrlKey || event.shiftKey || event.metaKey));
-  }
-
-  /** Bỏ chọn mọi ô. */
-  clearPick(): void { this.picked = new Set<string>(); this.refreshGrid(); }
-
-  /** Áp kết quả chọn + ghi đêm khoá đã chạm. */
-  private takePick(result: PickResult): void {
-    this.picked = result.picked;
-    for (const s of result.skipped) {
-      const line = this.skipLine(s.key, s.code);
-      if (!this.skippedLines.includes(line)) this.skippedLines = [...this.skippedLines, line];
-    }
-    const prices = [...this.picked].map((k) => this.priceOfKey(k)).filter((p): p is number => p !== null);
-    if (prices.length && new Set(prices).size === 1) this.applyForm.controls.price.setValue(prices[0], { emitEvent: false });
-    this.refreshGrid();
-    this.cdr.markForCheck();
-  }
-
-  /** «P.301 07/12 — Đã ghi tiền phòng …» cho danh sách đêm khoá. */
-  private skipLine(key: string, code: string): string {
-    const [id, day] = key.split('|');
-    const row = this.grid?.rows.find((r) => r.reservationRoomId === Number(id));
-    const label = this.roomRefText(row?.roomCode, id);
-    const lt = lockText(code, day || '', this.systemDate);
-    return `${label}${day ? ' ' + dayShort(day) : ''} — ${this.translate.instant(`reservation.price.lock.${lt.code}`, lt.params)}`;
-  }
-
-  /** Giá đang hiện của ô theo khoá (nháp thắng). */
-  private priceOfKey(key: string): number | null {
-    const p = parseCellKey(key);
-    const row = p ? this.grid?.rows.find((r) => r.reservationRoomId === p.reservationRoomId) : undefined;
-    const cell = row && p ? cellOf(row, p.day) : undefined;
-    return cell ? (this.drafts.get(key)?.price ?? cell.price) : null;
-  }
-
-  /** «Giá hiện tại» của các ô đang chọn: một giá hoặc «min – max». */
-  get pickedPriceText(): string {
-    const prices = [...this.picked].map((k) => this.priceOfKey(k)).filter((p): p is number => p !== null);
-    if (!prices.length) return '—';
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max ? this.money(min) : `${this.money(min)} – ${this.money(max)}`;
-  }
-
-  /** Danh sách ngắn các ô đang chọn «P.301 07/12, …» (≤ 8). */
-  get pickedNames(): string {
-    const names = [...this.picked].sort().slice(0, 8).map((k) => {
-      const p = parseCellKey(k);
-      const row = p ? this.grid?.rows.find((r) => r.reservationRoomId === p.reservationRoomId) : undefined;
-      return p ? `${this.roomRefText(row?.roomCode, p.reservationRoomId)} ${dayShort(p.day)}` : k;
-    });
-    return names.join(', ') + (this.picked.size > 8 ? ', …' : '');
-  }
-
-  // ───────────── Chế độ «Sửa giá» (2.4.5 — quyền EditRoomPrice) ─────────────
-
-  /** Có quyền sửa giá theo đêm (M06-F04-EDIT_ROOM_PRICE, sso-121). */
-  get priceEditPermitted(): boolean { return this.hasRole(this.data.roleKey.EditRoomPrice); }
-
-  /**
-   * Nút «Sửa giá»: có quyền, đơn không chỉ xem, trang có ít nhất một ô sửa được (đêm thuê ngày chưa khoá).
-   * #118 (dev CHỐT 2026-12-06): CHỈ khi đang xem MỌI đêm (`nightsToggle.all`) — chế độ «hôm nay» không hiện, và `startEdit` (điểm vào duy nhất) tự chặn theo getter này; lưới chỉ có 1 đêm
-   * thì «hôm nay» = «tất cả» ⇒ vẫn sửa được (không ngõ cụt).
-   */
-  get priceEditVisible(): boolean { return !this.editing && this.nightsToggle.all && priceEditAllowed({ permitted: this.priceEditPermitted, readOnly: this.readOnly, grid: this.grid }); }
-
-  /** #118: bề rộng cột đêm theo chế độ — «hôm nay» (một cột, nhãn dài «Hôm nay · T3 01/12») rộng hơn {@link GRID_NIGHT_WIDTH}; dùng cho cột + phần dư của «Loại phòng». */
-  get nightWidth(): number { return this.allNights ? GRID_NIGHT_WIDTH : GRID_TODAY_WIDTH; }
-
-  /** #121c: bề rộng cột «Nhận / Trả» đang vẽ — đang Sửa giá thì ẩn cột (0). */
-  get timesWidth(): number { return this.editing ? 0 : GRID_TIMES_WIDTH; }
-
-  /** #118: chế độ lưới theo số đêm — `all` (đang thấy mọi đêm) và `canToggle` (có nút «Xem tất cả lược đồ giá» / «Chỉ xem hôm nay»; lưới ≤ 1 đêm không có). */
-  get nightsToggle(): { all: boolean; canToggle: boolean } { return nightsView(this.nightCols.length, this.allNights); }
-
-  /**
-   * #118: «Xem tất cả lược đồ giá» ⇄ «Chỉ xem hôm nay». Đang Sửa giá ⇒ KHÓA (không thu gọn khi đang sửa dở; nút còn nằm trong hàng công cụ mà dải hướng dẫn đang thay chỗ). Dựng lại cột rồi đo
-   * lại + cuộn: «tất cả» ⇒ tới hôm nay (DT-14), «hôm nay» ⇒ đầu lưới. Chỉ đổi cách NHÌN — không gọi API, không đổi dữ liệu / nháp.
-   */
-  toggleNights(): void {
-    if (this.editing || !this.nightsToggle.canToggle) return;
-    this.allNights = !this.allNights;
-    this.buildGridColumns();
-    this.scrollPending = true;
-    if (this.gridFrame) setTimeout(() => { this.fitGrid(); this.scrollToToday(); }, 0);
-    this.cdr.markForCheck();
-  }
-
-  /** Tóm tắt thanh lưu (n đêm · m phòng · chênh lệch · tổng trang mới). */
-  get summary(): { nights: number; rooms: number; diff: number; newTotal: number } { return draftSummary(this.grid, this.drafts); }
-
-  /** «Lưu giá…» khoá: khách sạn đổi · chưa có nháp · còn ô nhập sai. */
-  get saveOpenBlocked(): boolean { return this.hotelChanged || this.summary.nights === 0 || this.badCells.size > 0; }
-
-  /** Bật Sửa giá: chốt ngày hệ thống, dựng ô nhập trong lưới (≤ PRICE_INLINE_MAX), khoá chọn lô / phân trang / chip. */
-  startEdit(): void {
-    if (!this.priceEditVisible) return;
-    this.editing = true;
-    this.editDate = dayKey(this.grid?.systemDate ?? this.systemDate);
-    this.drafts = new Map();
-    this.picked = new Set();
-    this.skippedLines = [];
-    this.badCells = new Set();
-    this.applyForm.reset({ price: null });
-    this.buildPriceControls();
-    this.syncCloseGuard();
-    this.applyGridMode();
-  }
-
-  /** Vào / ra Sửa giá đổi bộ cột (cột «Nhận / Trả») ⇒ dựng lại cột (gồm cả dòng), đo lại bề rộng và bù chỗ cuộn ngang để các đêm đang xem đứng yên. */
-  private applyGridMode(): void {
-    const frame = this.gridFrame;
-    const left = frame?.scrollLeft ?? 0;
-    const shift = this.editing ? -GRID_TIMES_WIDTH : GRID_TIMES_WIDTH;
-    this.buildGridColumns();
-    if (frame) setTimeout(() => { this.fitGrid(); frame.scrollLeft = left > 0 ? Math.max(0, left + shift) : 0; }, 0);
-    this.cdr.markForCheck();
-  }
-
-  /** Mỗi ô sửa được một FormControl (validator: nguyên đồng 0..PRICE_MAX); gõ ⇒ nháp giá tay; gõ lại đúng giá cũ ⇒ bỏ nháp. */
-  private buildPriceControls(): void {
-    this.priceSubs.unsubscribe();
-    this.priceSubs = new Subscription();
-    const keys = editableKeys(this.grid);
-    this.inlineInputs = keys.length > 0 && keys.length <= PRICE_INLINE_MAX;
-    const controls: Record<string, FormControl<number | null>> = {};
-    if (this.inlineInputs) {
-      for (const key of keys) {
-        const control = new FormControl<number | null>(this.priceOfKey(key), [(c: AbstractControl): ValidationErrors | null => (c.value === null || priceValid(c.value) ? null : { priceInvalid: { messageKey: 'reservation.price.invalid' } })]);
-        controls[key] = control;
-        this.priceSubs.add(control.valueChanges.subscribe(() => this.onInlinePrice(key, control)));
-      }
-    }
-    this.priceForm = new FormGroup(controls);
-    const options: Record<string, ControlOptions> = {};
-    for (const key of Object.keys(controls)) options[key] = new ControlOptions({ form: this.priceForm, key, min: 0, max: PRICE_MAX });
-    this.priceOptions = options;
-  }
-
-  /** Một lần gõ ô giá trong lưới: sai ⇒ đánh dấu ô (viền đỏ, khoá Lưu), GIỮ nháp trước; trống ⇒ bỏ nháp; đúng ⇒ nháp (bằng giá cũ ⇒ bỏ nháp). */
-  private onInlinePrice(key: string, control: AbstractControl): void {
-    const errors = control.errors;
-    const value = control.value;
-    const bad = new Set(this.badCells);
-    if (errors && Object.keys(errors).length > 0) {
-      bad.add(key);
-    } else {
-      bad.delete(key);
-      if (value === null || value === undefined || value === '') { const next = new Map(this.drafts); next.delete(key); this.drafts = next; } else this.drafts = setCellPrice(this.grid, this.drafts, key, value);
-    }
-    this.badCells = bad;
-    this.syncCloseGuard();
-    this.refreshGrid();
-    this.cdr.markForCheck();
-  }
-
-  /** Đặt lại giá trị ô nhập theo nháp (sau Áp / Tra lại / Huỷ) — không phát sự kiện gõ. */
-  private syncInlineValues(): void {
-    for (const [key, control] of Object.entries(this.priceForm.controls)) control.setValue(this.priceOfKey(key), { emitEvent: false });
-  }
-
-  /** «Áp cho n đêm»: giá tay cho mọi ô đang chọn (ô khoá đã bị loại khi chọn). Giá sai ⇒ lỗi đỏ trên ô «Giá mới». */
-  applyToPicked(): void {
-    const control = this.applyForm.controls.price;
-    control.markAsTouched();
-    if (!this.editing || this.picked.size === 0 || control.invalid || !priceValid(control.value)) return;
-    this.drafts = applyPrice(this.grid, this.drafts, this.picked, control.value);
-    for (const k of this.picked) this.badCells.delete(k);
-    this.syncInlineValues();
-    this.syncCloseGuard();
-    this.refreshGrid();
-  }
-
-  /** «Tra lại bảng giá»: xem trước ở máy chủ (price null) cho các ô đang chọn ⇒ nháp = giá bảng giá theo nhóm nguồn khách hiện tại; đêm thiếu giá / bị loại ⇒ liệt kê. */
-  async rateToPicked(): Promise<void> {
-    if (!this.editing || this.picked.size === 0 || this.rateBusy || this.hotelChanged) return;
-    this.rateBusy = true;
-    const turn = this.roleContext.currentDepartment;
-    try {
-      const res = await firstValueFrom(this.service.previewRoomPrices(ratePreviewPayload(this.data.id, this.grid, this.picked)));
-      if (this.hotelChanged || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) || !this.editing) return;
-      const outcome = this.responseAdapter.mutation(res);
-      const dto = this.responseAdapter.payload<ReservationRoomPricesResultDTO>(res);
-      if (outcome.ok && dto) this.drafts = applyRateChanges(this.grid, this.drafts, dto.changes);
-      for (const e of [...(dto?.excluded ?? []), ...(dto?.missingRate ?? [])]) {
-        const day = dayKey(e.date);
-        const line = `${this.roomRefText(e.roomCode, e.reservationRoomId)}${day ? ' ' + dayShort(day) : ''} — ${e.message || e.reason}`;
-        if (!this.skippedLines.includes(line)) this.skippedLines = [...this.skippedLines, line];
-      }
-      if (!outcome.ok) this.gSnack.warn({ title: outcome.message || this.translate.instant('reservation.price.previewFailed'), duration: 6000 });
-      this.syncInlineValues();
-      this.syncCloseGuard();
-      this.refreshGrid();
-    } catch {
-      this.gSnack.warn({ title: this.translate.instant('reservation.price.previewFailed') });
-    } finally {
-      this.rateBusy = false;
-      this.cdr.markForCheck();
-    }
-  }
-
-  /** «Huỷ thay đổi»: còn nháp ⇒ hỏi «Bỏ n thay đổi giá chưa lưu?» (confirmDiscard của lõi) rồi thoát chế độ. */
-  async cancelEdit(): Promise<void> {
-    if (!this.editing) return;
-    if (this.drafts.size > 0 && !(await this.confirmDropDrafts())) return;
-    this.exitEdit();
-  }
-
-  /** Thoát chế độ Sửa giá (bỏ nháp, ô nhập, chọn ô). */
-  private exitEdit(): void {
-    this.editing = false;
-    this.drafts = new Map();
-    this.picked = new Set();
-    this.skippedLines = [];
-    this.badCells = new Set();
-    this.priceSubs.unsubscribe();
-    this.priceSubs = new Subscription();
-    this.priceForm = new FormGroup({});
-    this.priceOptions = {};
-    this.syncCloseGuard();
-    this.applyGridMode();
-  }
-
-  /** Hỏi bỏ nháp (một hộp mỗi lúc — UNSAVED_CHANGES_DIALOG_ID). */
-  private async confirmDropDrafts(): Promise<boolean> {
-    const n = this.drafts.size;
-    return !!(await firstValueFrom(confirmDiscard(this.dialog, this.translate, { message: this.translate.instant('reservation.price.discard', { n }) })));
-  }
-
-  /** × đầu hộp ([canClose]): còn nháp giá ⇒ hỏi trước khi đóng. */
-  readonly canCloseDialog = async (): Promise<boolean> => (this.editing && this.drafts.size > 0 ? this.confirmDropDrafts() : true);
-
-  /** Còn nháp ⇒ Esc / bấm nền KHÔNG đóng hộp (chỉ × — có hỏi). */
-  private syncCloseGuard(): void {
-    if (this.dialogRef) this.dialogRef.disableClose = this.editing && this.drafts.size > 0;
-  }
-
-  /** Nạp lại lưới khi đang sửa (sau ERR-STATE / lưu trùng ở nơi khác): giữ nháp còn hợp lệ, dựng lại ô nhập. */
-  private resyncEdit(): void {
-    this.drafts = pruneDrafts(this.grid, this.drafts);
-    const keys = new Set(editableKeys(this.grid));
-    this.picked = new Set([...this.picked].filter((k) => keys.has(k)));
-    this.buildPriceControls();
-    this.syncCloseGuard();
-  }
-
-  /** «Lưu giá…» ⇒ hộp «Lưu giá theo đêm» (dialog-md, xem trước + lý do); lưu xong ⇒ thoát chế độ, nạp lại lưới + dải đầu + Lịch sử. */
-  openSave(): void {
-    if (!this.editing || this.saveOpenBlocked || !this.grid) return;
-    const ref = this.dialog.open(ReservationPriceSaveComponent, {
-      data: {
-        modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.afterPriceWrite(),
-        reservationId: this.data.id, grid: this.grid, drafts: new Map(this.drafts), expectedDate: this.editDate, skipped: [...this.skippedLines], roomIds: [...this.knownRooms.keys()],
-      },
-      autoFocus: false, panelClass: ['dialog-md'], disableClose: true,
-    });
-    ref.afterClosed().subscribe((result: ReservationPriceSaveResult | undefined) => {
-      if (this.destroyed) return;
-      if (result?.kind === 'saved') {
-        this.exitEdit();
-        this.changed();
-      } else if (result?.kind === 'stale') {
-        this.gSnack.warn({ title: result.message || this.translate.instant('reservation.price.stale'), duration: 6000 });
-        this.afterPriceWrite();
-      }
-      this.cdr.markForCheck();
-    });
-  }
-
-  /** Sau lệnh giá bị từ chối vì dữ liệu cũ / kết quả cũ: nạp lại trang lưới (giữ nháp còn hợp lệ) + tiền + Lịch sử. */
-  private afterPriceWrite(): void {
-    if (this.hotelChanged) return;
-    const turn = this.roleContext.currentDepartment;
-    this.logVersion++;
-    this.loadRooms(turn, this.roomsPage, 'write');
-    this.loadMoney(turn);
-  }
-
-  // ───────────── Bảng điều khiển phòng đang chọn (2.4.4) ─────────────
-
-  /** Dòng phụ bảng điều khiển «loại · Tầng 2» — KHÔNG mã phòng-đơn nội bộ (dev chốt vòng 6); tên tầng đã có chữ «Tầng» thì không ghép thêm (floorLabel). */
-  get panelSub(): string {
-    const r = this.selected;
-    if (!r) return '';
-    const floor = floorLabel(r.floorName, this.translate.instant('reservation.panel.floorPrefix'));
-    return [r.roomTypeName, floor].filter((x) => !!x).join(' · ');
-  }
-
-  /**
-   * Thao tác của phòng-đơn đang chọn: MỘT nút chính THEO ĐIỀU KIỆN + nút phụ vừa MỘT hàng + menu ⋮ (vòng 7 — giữ mảng khi không đổi).
-   * Check-in bị chặn vì lý do máy khách biết (checkInBlock) ⇒ hiện nhưng khoá, tooltip = lý do (CÙNG câu với dòng cảnh báo); «Khách mới» lên làm chính khi chưa có khách.
-   */
-  get roomPlan(): RoomActionPlan {
-    const room = this.selected;
-    if (!room) return { primary: null, secondary: [], menu: [], disabled: {} };
-    const can = (op: RoomOp) => this.roomOpAllowed(op, room);
-    const stop = this.checkInStop(room);
-    const key = [room.id, room.status, room.roomId ?? 0, this.systemDate, this.readOnly, this.editing, stop?.reason ?? '', this.translate.currentLang,
-      ...(['assign', 'reassign', 'checkIn', 'checkOut', 'move', 'editRoom', 'roomType', 'cancel', 'noShow', 'undo', 'folio', 'guestNew'] as RoomOp[]).map(can)].join('|');
-    if (this.planCache?.key === key) return this.planCache.plan;
-    const plan = this.editing ? { primary: null, secondary: [], menu: [], disabled: {} }
-      : fitPanelActions(roomActionPlan(room, can, (op) => (op === 'checkIn' ? stop : null), { folioInHeader: this.folioAllowed }), (op) => this.opLabel(op, room));   // S9: đầu hộp đã có nút Folio ⇒ bỏ «Mở Folio phòng» khỏi bảng điều khiển
-    this.planCache = { key, plan };
-    return plan;
-  }
-
-  /** Lý do chặn Check-in máy khách biết (đơn tạm giữ · ngày nhận ≠ ngày hệ thống · chưa có khách · thiếu giấy tờ) + thao tác gỡ; khách lấy từ danh sách đã nạp, chưa nạp ⇒ số khách của dòng. */
-  private checkInStop(room: ReservationRoomDTO): RoomOpBlock | null {
-    const list = this.guests?.reservationRoomId === room.id ? this.guests : null;
-    const present = list ? list.guests.filter((g) => !g.checkOutTime) : null;
-    const kind = checkInBlock({
-      isHold: !!this.reservation?.isHold, checkInDay: dayKey(room.checkInTime), systemDay: dayKey(this.systemDate),
-      // Loại «Không lưu trú» (R-06-05-32): máy chủ không kiểm khách / giấy tờ ⇒ máy khách cũng không khoá nút Check-in vì hai lý do đó
-      presentGuests: room.isNonLodging ? null : present ? present.length : (room.guestCount ?? null),
-      missingDocs: room.isNonLodging || !present ? null : present.filter((g) => g.documentState === 'Missing').length,
-    });
-    if (!kind) return null;
-    const t = (k: string, p?: object) => this.translate.instant(k, p);
-    const reason = kind === 'noGuest' ? this.noGuestText(room)
-      : kind === 'missingDoc' ? (list?.hint || t('reservation.panel.block.missingDoc'))
-      : kind === 'date' ? t('reservation.panel.block.date', { day: dayShort(dayKey(room.checkInTime) ?? ''), sys: dayShort(dayKey(this.systemDate) ?? '') })
-      : t('reservation.panel.block.hold');
-    return { reason, fix: CHECK_IN_FIX[kind] };
-  }
-
-  /** MỘT câu «chưa có khách» cho cả dòng cảnh báo khu Khách và tooltip nút Check-in khoá (câu máy chủ trước, không có thì câu màn). */
-  noGuestText(room: ReservationRoomDTO): string {
-    // V2-10 (decisions #108): phòng-đơn Đã đặt ⇒ MỘT câu ngắn của màn «Phòng chưa có khách. Thêm ít nhất một khách để Check-in.» (không dùng câu dài của máy chủ); trạng thái khác ⇒ câu máy chủ nếu có
-    if (room.status === RESERVATION_STATUS.Booked) return this.translate.instant('reservation.panel.noGuestBooked');
-    const hint = this.guests?.reservationRoomId === room.id ? this.guests.hint : null;
-    return hint || this.translate.instant('reservation.panel.noGuest');
-  }
-
-  /** Cảnh báo sức chứa có số thật «2 khách > sức chứa 1 (Standard đơn)» — sức chứa = `capacity` của GetRoomGuests (BE 2026-12-03); không có số ⇒ câu máy chủ. */
-  get capacityText(): string {
-    const room = this.selected;
-    const list = this.guests;
-    if (!room || !list?.capacityWarning || list.reservationRoomId !== room.id) return '';
-    const facts = capacityFacts(list.capacity, list.guests.filter((g) => !g.checkOutTime).length, room.adults, room.childrens);
-    return facts ? this.translate.instant('reservation.panel.capacity', { n: facts.guests, cap: facts.capacity, type: room.roomTypeName ? ` (${room.roomTypeName})` : '' }) : list.capacityWarning;
-  }
-
-  /** Thao tác hợp lệ theo trạng thái VÀ có quyền (thiếu quyền ⇒ ẩn) — MỘT chỗ ánh xạ sang hàm *Allowed. */
-  roomOpAllowed(op: RoomOp, room: ReservationRoomDTO): boolean {
-    switch (op) {
-      case 'assign': return !room.roomId && this.assignAllowed(room);
-      case 'reassign': return !!room.roomId && this.assignAllowed(room);
-      case 'checkIn': return !!room.roomId && this.checkInAllowed(room);
-      case 'checkOut': return this.checkOutAllowed(room);
-      case 'move': return this.moveAllowed(room);
-      case 'editRoom': return this.editRoomAllowed(room);
-      case 'roomType': return this.roomTypeAllowed(room);
-      case 'cancel': return this.cancelAllowed(room);
-      case 'noShow': return this.noShowAllowed(room);
-      case 'undo': return this.undoAllowed(room);
-      case 'folio': return this.folioAllowed;
-      case 'guestNew': return this.guestWriteAllowed(room);
-    }
-  }
-
-  /** Chạy một thao tác phòng — gọi ĐÚNG hàm mở hộp cũ (giữ quyền / kích cỡ / disableClose). */
-  runRoomOp(op: RoomOp, room: ReservationRoomDTO): void {
-    switch (op) {
-      case 'assign': case 'reassign': return this.assign(room);
-      case 'checkIn': return this.checkIn(room);
-      case 'checkOut': return this.openCheckOut(room);
-      case 'move': return this.openMove(room);
-      case 'editRoom': return this.openRoom('edit', room);
-      case 'roomType': return this.openSensitive('roomType', room);
-      case 'cancel': return this.openCancel('cancel', room);
-      case 'noShow': return this.openCancel('noShow', room);
-      case 'undo': return this.openUndo(room);
-      case 'folio': return this.openFolio();
-      case 'guestNew': return this.guestDialog('new');
-    }
-  }
-
-  /** Icon của thao tác phòng. */
-  opIcon(op: RoomOp): string { return ROOM_OP_UI[op].icon; }
-  /** Nhãn thao tác phòng (Hoàn tác theo loại). */
-  opLabel(op: RoomOp, room: ReservationRoomDTO | null): string {
-    if (op === 'undo' && room) { const kind = canUndo(room, this.systemDate); if (kind) return this.translate.instant(`reservation.panel.undo.${kind}`); }
-    return this.translate.instant(ROOM_OP_UI[op].label);
-  }
-  /** Thao tác nguy hiểm (Huỷ / NoShow) ⇒ chữ đỏ trong menu. */
-  opDanger(op: RoomOp): boolean { return !!ROOM_OP_UI[op].danger; }
-  /** Nút thao tác phòng đang chờ nạp trước khi mở hộp (Xếp lại = cùng hộp Xếp phòng). */
-  opBusy(op: RoomOp): boolean { return this.opening !== null && (this.opening === op || (op === 'reassign' && this.opening === 'assign')); }
-
   /** Mục «Lưu trú» của bảng điều khiển (`ct-info layout="inline"` — V2-10) — dựng ở refreshGrid (mảng giữ nguyên giữa các vòng kiểm). */
   stayInfo: CtInfoOption[] = [];
-
-  /** #121: chữ sau tiêu đề «Lưu trú» — «n đêm» (thuê giờ «n giờ»). */
-  get staySpanText(): string {
-    const r = this.selected;
-    if (!r) return '';
-    return r.rentalType === 1
-      ? this.translate.instant('reservation.band.hours', { n: Math.max(0, Math.round((Date.parse(r.checkOutTime) - Date.parse(r.checkInTime)) / 3_600_000)) })
-      : this.translate.instant('reservation.band.nights', { n: r.nights });
-  }
-
-  /** Số «Folio phòng» của bảng phải — CÙNG nguồn với {@link buildStayInfo} (lưới giá trước, phòng-đơn sau); nút «Mở Folio» đứng riêng cạnh số. */
-  get panelFolioText(): string {
-    const r = this.selected;
-    return r ? this.money(this.rowViews.find((x) => x.id === r.id)?.grid.folioBalance ?? r.folioBalance ?? null) : '';
-  }
-
-  /** #121: thẻ khung xương phần Khách — đúng số khách của phòng-đơn đang chọn (không vẽ khách của phòng cũ). */
-  ghostsOf(room: ReservationRoomDTO): number[] { return guestGhosts(room.guestCount); }
-
-  /**
-   * #121 (thay V2-10): (1)(2) «Nhận» / «Trả» đủ năm, giờ thực in đậm + dòng phụ (stayTimeLines); (3) «4 người lớn · không ăn sáng»;
-   * (4) «Folio phòng» = số dư Folio của phòng-đơn (tông theo balanceTone). Template tự vẽ trục Nhận → Trả + hai dòng + nút «Mở Folio» (theo quyền), số lấy ở {@link panelFolioText};
-   * `value` / `click` của dòng Folio không còn được vẽ (dev CHỐT 2026-12-11).
-   * Bỏ «Tiền phòng» (= cột Tổng cùng dòng của lưới — B-6).
-   */
-  private buildStayInfo(): CtInfoOption[] {
-    const r = this.selected;
-    if (!r) return [];
-    const t = (k: string, p?: object) => this.translate.instant(k, p);
-    const view = this.rowViews.find((x) => x.id === r.id);
-    const people = [t('reservation.panel.adultsLong', { n: r.adults }), r.childrens ? t('reservation.panel.childrensLong', { n: r.childrens }) : '',
-      t(r.isBreakfast ? 'reservation.panel.breakfast' : 'reservation.panel.noBreakfast')].filter((x) => x).join(' · ');
-    const balance = view?.grid.folioBalance ?? r.folioBalance ?? null;
-    const tone = balanceToneClass(balance, nothingPosted(view?.grid.folioCharges ?? r.folioCharges, view?.grid.folioPaid ?? r.folioPaid));
-    const folio: CtInfoOption = { label: t('reservation.panel.folioRow'), isTranslate: false, value: this.money(balance), valueClass: tone };
-    if (this.folioAllowed) {
-      folio.value = t('reservation.panel.folioOpen', { v: this.money(balance) });
-      folio.click = () => this.openFolio();
-    }
-    const times = stayTimeLines(r, { t, stamp: (value) => formatDateTime(value, 'dd/MM/yyyy HH:mm') });
-    return [
-      ...times.map((x): CtInfoOption => ({ label: x.label, isTranslate: false, value: x.value, hint: x.hint, ...(x.actual ? { valueClass: 'g-text--strong' } : {}) })),
-      { label: t('reservation.panel.people'), isTranslate: false, value: people },
-      folio,
-    ];
-  }
 
   // ───────────── ĐỢT 2 (A-113): nút theo trạng thái + quyền RIÊNG từng thao tác (thiếu quyền ⇒ ẩn — UI-06-04-2) ─────────────
 
@@ -1643,93 +1160,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return !!kind && this.hasRole(this.data.roleKey[kind]);
   }
 
-  /** Mở hộp hoàn tác (K10 / K11 / K12) cho một phòng-đơn. */
-  openUndo(room: ReservationRoomDTO): void {
-    if (this.undoAllowed(room)) this.openWrite(ReservationUndoFormComponent, { room, bookingReference: this.reservation?.bookingReference ?? '' }, 'dialog-md', 'undo', (d) => ReservationUndoFormComponent.source(this.service, d));
-  }
-
-  /** Dữ liệu chung mở hộp ghi đợt 2 (nạp lại hộp đơn + danh sách sau khi ghi). */
-  private writeData(): { modulePrefix: string; moduleName: string; roleKey: any; onChanged: () => void } {
-    return { modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.changed() };
-  }
-
-  /**
-   * Chống nháy (dev 2026-12-03): NẠP TRƯỚC lượt đầu của hộp vệ tinh rồi mới mở (`openWhenReady`) — API về trong 400 ms ⇒ hộp mở ra đã đủ nội dung (không khung xương,
-   * không nở / co, không nhảy vì căn giữa); chậm hơn ⇒ vẫn mở, hộp nhận kết quả đang bay. Trong lúc chờ: nút của thao tác quay [loading], bấm lặp bị bỏ.
-   * `source` vắng ⇒ mở ngay.
-   */
-  private openReady(key: string, source: Observable<unknown> | null, open: (ready: Observable<unknown> | null) => void): void {
-    if (this.opening !== null) return;
-    if (!source) { open(null); return; }
-    this.cancelOpening = openWhenReady(source, (ready) => { this.cancelOpening = null; open(ready); }, {
-      onBusy: (busy) => { this.opening = busy ? key : null; this.cdr.markForCheck(); },
-    });
-  }
-
-  /** Mở hộp ghi đợt 2 (không đóng khi bấm nền — hộp có ô nhập), nạp trước lượt đầu khi có `source` (`openReady`). Đang sửa giá ⇒ không mở (thoát chế độ trước). */
-  private openWrite<D extends object>(component: any, data: D, size: 'dialog-md' | 'dialog-lg' | 'dialog-xl' | 'dialog-2xl', key = '', source?: (full: D & { modulePrefix: string; moduleName: string; roleKey: any; onChanged: () => void }) => Observable<unknown>): void {
-    if (this.editing) return;
-    const full = { ...this.writeData(), ...data };
-    this.openReady(key, source ? source(full) : null, (ready) => {
-      const ref = this.dialog.open(component, { data: { ...full, ready }, autoFocus: false, panelClass: [size], disableClose: true });
-      ref.afterClosed().subscribe(() => this.cdr.markForCheck());
-    });
-  }
-
-  /** Sửa thông tin đơn (F-06-04 khối I, II). */
-  openEdit(): void { if (this.editAllowed) this.openWrite(ReservationEditFormComponent, { id: this.data.id }, 'dialog-xl', 'edit', (d) => ReservationEditFormComponent.source(this.service, d)); }
-
-  /** Thêm phòng (K03) / cập nhật phòng-đơn (F-06-04 M1 / M2). */
-  openRoom(mode: ReservationRoomMode, room?: ReservationRoomDTO): void {
-    if (mode === 'add' ? !this.addRoomAllowed : !room || !this.editRoomAllowed(room)) return;
-    const read = (res: unknown): ReservationFormContextDTO | null => this.responseAdapter.payload<ReservationFormContextDTO>(res as never);
-    this.openWrite(ReservationRoomFormComponent, { mode, reservationId: this.data.id, room }, 'dialog-lg', mode === 'add' ? 'addRoom' : 'editRoom', (d) => ReservationRoomFormComponent.source(this.service, d, read));
-  }
-
-  /** Ba hộp nhạy cảm: đổi nhóm nguồn khách / đổi đối tác (đơn) / đổi loại phòng (phòng-đơn Booked). */
-  openSensitive(mode: ReservationSensitiveMode, room?: ReservationRoomDTO): void {
-    const allowed = mode === 'priceGroup' ? this.priceGroupAllowed : mode === 'partner' ? this.partnerAllowed : !!room && this.roomTypeAllowed(room);
-    const readRoom = (res: unknown): ReservationRoomDTO | null => this.responseAdapter.payload<ReservationRoomDTO>(res as never);
-    if (allowed) this.openWrite(ReservationSensitiveFormComponent, { mode, reservationId: this.data.id, room }, 'dialog-md', mode, (d) => ReservationSensitiveFormComponent.source(this.service, d, readRoom));
-  }
-
-  /** Đổi phòng (K06, F-06-06). */
-  openMove(room: ReservationRoomDTO): void {
-    if (this.moveAllowed(room)) this.openWrite(ReservationMoveFormComponent, { room, bookingReference: this.reservation?.bookingReference ?? '', systemDate: this.systemDate }, 'dialog-lg', 'move', (d) => ReservationMoveFormComponent.source(this.service, d));
-  }
-
-  /** Check-out (K07, F-06-07). */
-  openCheckOut(room: ReservationRoomDTO): void {
-    if (this.checkOutAllowed(room)) this.openWrite(ReservationCheckOutFormComponent, { room }, 'dialog-lg', 'checkOut', (d) => ReservationCheckOutFormComponent.source(this.service, d));   // dev chốt 2026-12-03 #3: lg
-  }
-
-  /** Huỷ (K08) / Khách không đến (K09) MỘT phòng-đơn (F-06-08). */
-  openCancel(mode: ReservationCancelMode, room: ReservationRoomDTO): void {
-    if (mode === 'cancel' ? this.cancelAllowed(room) : this.noShowAllowed(room)) {
-      this.openWrite(ReservationCancelFormComponent, { mode, room, ordererFullName: this.reservation?.ordererFullName, bookingReference: this.reservation?.bookingReference ?? '' }, 'dialog-lg', mode, (d) => ReservationCancelFormComponent.source(this.service, d));
-    }
-  }
-
-  /** Mở hộp Xếp phòng (K04) cho một phòng-đơn Booked. */
-  assign(room: ReservationRoomDTO): void {
-    if (!this.assignAllowed(room) || this.editing) return;
-    const data = { room, bookingReference: this.reservation?.bookingReference ?? '', ordererFullName: this.reservation?.ordererFullName ?? null, systemDate: this.systemDate, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.changed() };   // G1 (dev 2026-12-03)
-    this.openReady('assign', ReservationAssignFormComponent.source(this.service, data), (ready) => {
-      const ref = this.dialog.open(ReservationAssignFormComponent, { data: { ...data, ready }, autoFocus: false, panelClass: ['dialog-md'], disableClose: true });
-      ref.afterClosed().subscribe(() => this.cdr.markForCheck());
-    });
-  }
-
-  /** Mở hộp Check-in (K05): kiểm chặn trước, hộp xác nhận chỉ hiện khi mọi kiểm chặn đạt. */
-  checkIn(room: ReservationRoomDTO): void {
-    if (!this.checkInAllowed(room) || this.editing) return;
-    const data = { room, bookingReference: this.reservation?.bookingReference ?? '', ordererFullName: this.reservation?.ordererFullName ?? null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey, onChanged: () => this.changed() };   // G1 (dev 2026-12-03)
-    this.openReady('checkIn', ReservationCheckInFormComponent.source(this.service, data), (ready) => {
-      const ref = this.dialog.open(ReservationCheckInFormComponent, { data: { ...data, ready }, autoFocus: false, panelClass: ['dialog-md'], disableClose: true });   // dev chốt 2026-12-03 #3: md
-      ref.afterClosed().subscribe((result) => { if (result === CHECK_IN_OPEN_GUESTS) this.select(room); this.cdr.markForCheck(); });   // G8: «Mở khách trong phòng» ⇒ chọn phòng-đơn, khu khách nạp theo dòng chọn
-    });
-  }
-
   /** Ghi / sửa khách chỉ ở phòng-đơn Booked hoặc Checkin, đơn không chỉ đọc, có quyền ManageGuest (R-06-09-4, R-06-09-40). */
   guestWriteAllowed(room: ReservationRoomDTO | null): boolean { return !!room && canManageGuests(room, this.readOnly) && this.hasRole(this.data.roleKey.ManageGuest); }
 
@@ -1740,58 +1170,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   initials(name: string | null | undefined): string {
     const parts = (name ?? '').trim().split(/\s+/).filter((x) => x);
     return parts.length ? `${parts[parts.length - 1][0]}${parts.length > 1 ? parts[0][0] : ''}`.toUpperCase() : '?';
-  }
-
-  /**
-   * Mở hộp khách: chọn có sẵn (M22) · thêm mới (M23) · giờ (M25) · gỡ (M27). G-11 (#110 — UI-06-09-13, đúng R-06-09-14): điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có khách
-   * (`orderHasNoGuests` — số đếm của cả đơn + dòng đã nạp + khách phòng đang chọn), không theo phòng. G-6: hộp Khách cũ đóng với GUEST_OPEN_NEW ⇒ mở hộp Khách mới cho CÙNG phòng-đơn.
-   */
-  guestDialog(mode: ReservationGuestMode, guest?: ReservationGuestDTO): void {
-    const room = this.selected;
-    if (!room || !this.guestWriteAllowed(room) || this.editing || this.marksRefreshing) return;
-    // A-233: người khác vừa Đóng ngày (lưới đã mang ngày HT mới mà mốc của đơn còn ngày cũ) ⇒ nạp lại mốc rồi mới mở hộp.
-    if (this.marksOutdated) { this.refreshMarks(room.id, () => this.openGuestDialog(mode, guest)); return; }
-    this.openGuestDialog(mode, guest);
-  }
-
-  /** Ngày hệ thống hộp đơn đang hiện khác ngày của mốc giờ đã nạp. */
-  private get marksOutdated(): boolean {
-    const day = dayKey(this.grid?.systemDate ?? this.systemDate);
-    return !!day && day !== dayKey(this.marks?.systemDate);
-  }
-
-  /** Đọc lại đơn CHỈ để lấy mốc giờ; đọc hỏng ⇒ bỏ mốc cũ (giao diện không chặn, máy chủ quyết). Đổi phòng-đơn / khách sạn / đóng hộp trong lúc chờ ⇒ thôi. */
-  private refreshMarks(roomId: number, then: () => void): void {
-    this.marksRefreshing = true;
-    const turn = this.roleContext.currentDepartment;
-    const done = (dto: ReservationDetailDTO | null): void => {
-      this.marksRefreshing = false;
-      if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== roomId) return;
-      this.marks = receiveMarks(dto?.timeMarks);
-      then();
-    };
-    this.subscriptions.push(this.service.detail(this.data.id).subscribe({
-      next: (res) => done(this.responseAdapter.mutation(res as never).ok ? this.responseAdapter.payload<ReservationDetailDTO>(res as never) : null),
-      error: () => done(null),
-    }));
-  }
-
-  /** Mở hộp khách theo `mode` cho phòng-đơn đang chọn, truyền mốc giờ máy chủ đã nạp. */
-  private openGuestDialog(mode: ReservationGuestMode, guest?: ReservationGuestDTO): void {
-    const room = this.selected;
-    if (!room || !this.guestWriteAllowed(room) || this.editing) return;
-    const none = orderHasNoGuests(this.counts, this.rooms, this.guests?.guests) && ordererPrefillAllowed(this.reservation);
-    const ref = this.dialog.open(ReservationGuestFormComponent, {
-      data: {
-        mode, room, guest, allGuests: this.guests?.guests ?? [], modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey,
-        systemDate: this.grid?.systemDate ?? this.systemDate,   // badge «Ngày HT» của đầu hộp
-        marks: this.marks,   // giờ vào / rời mặc định + cận «không sau hiện tại» theo mốc MÁY CHỦ (A-233)
-        prefill: mode === 'new' && none ? { fullName: this.reservation?.ordererFullName, phone: this.reservation?.ordererPhone, email: this.reservation?.ordererEmail } : null,
-        onChanged: () => this.changed(),
-      },
-      autoFocus: false, panelClass: [mode === 'new' || mode === 'time' ? 'dialog-lg' : 'dialog-md'], disableClose: true,   // nhóm B dev 2026-12-03 D6: Sửa giờ lg (cặp từ–đến một hàng)
-    });
-    if (mode === 'pick') ref.afterClosed().subscribe((result) => { if (result === GUEST_OPEN_NEW && this.selected?.id === room.id) this.guestDialog('new'); });
   }
 
   /** Tick / bỏ tick «Không có giấy tờ» (M06-F09-TOGGLE_NO_ID): bật cho khách ĐÃ Đủ giấy tờ bị khoá; lệnh một ý định theo dòng khách. */
@@ -1861,24 +1239,8 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return !this.readOnly && !!key && this.hasRole(key);
   }
 
-  /** Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem, ở đúng Folio khi có `folioKey` (0 = sổ quỹ chung); quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed). */
-  openFolio(folioKey: number | null = null): void {
-    if (!this.folioAllowed) return;
-    const roleKey: Record<string, string> = {};
-    for (const action of FOLIO_ROLE_ACTIONS) roleKey[action] = roleKeyOf(this.roleContext, 'Folio', action) ?? `__no-role-${action}__`;
-    this.dialog.open(FolioMainComponent, {
-      data: { reservationId: this.data.id, folioKey, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: () => this.changed() }, autoFocus: false, panelClass: ['dialog-fullscreen'],
-    });
-  }
-
   /** Quyền xem nhật ký hành động của lõi (ActivityLogs/Index) ⇒ nút «Nhật ký đầy đủ». */
   get fullLogAllowed(): boolean { return this.hasRole(historyRoleKey(this.roleContext)); }
-
-  /** «Nhật ký đầy đủ»: hộp Nhật ký hành động của lõi lọc theo đơn (đủ cột IP / kết quả) — mở CHỒNG, không đóng hộp đơn. */
-  openFullLog(): void {
-    if (!this.fullLogAllowed) return;
-    openObjectHistory(this.router, this.roleContext, 'Reservation', this.data.id, this.injector.get(OBJECT_HISTORY_OPENER, null), this.reservation?.bookingReference);
-  }
 
   /** Phòng-đơn đã biết cho ô chọn của tab Lịch sử (mảng giữ nguyên giữa các vòng kiểm — dựng lại khi nạp trang). */
   historyRoomOptions: { id: number; name: string }[] = [];
@@ -1910,141 +1272,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   // ───────────── ĐỢT 4 (A-137): lô F-06-11 · xếp phòng tự động F-06-12 · nhập khách F-06-13 ─────────────
   /** Có quyền theo tên action (khoá chưa seed ⇒ false — fail-closed). */
   private can(action: string): boolean { return this.hasRole(this.data.roleKey?.[action]); }
-
-  /** Ô chọn lô hiện ở dòng Booked / Checkin của đơn không chỉ đọc, khi người dùng có ít nhất một loại lô; đang sửa giá ⇒ ẩn. */
-  batchSelectable(room: ReservationRoomDTO | null): boolean {
-    return !!room && !this.editing && selectableRoom(room, this.readOnly) && this.batchSelectionOps.some((op) => batchOpAllowed(op, this.readOnly, (a) => this.can(a)));
-  }
-
-  /** Bật / tắt chọn một phòng-đơn; vượt CF-10 ⇒ không thêm + câu ERR-LIMIT. */
-  toggleBatch(room: ReservationRoomDTO, on: boolean): void {
-    if (on === this.batchSelected.has(room.id)) return;
-    const next = toggleSelection(this.batchSelected, room.id, this.maxRooms);
-    this.batchSelected = next.selected;
-    this.batchLimitHit = next.error === 'limit';
-    this.syncBatchModel();
-    this.cdr.markForCheck();
-  }
-
-  /** #121: phòng-đơn CHỌN ĐƯỢC của trang đang xem — cùng điều kiện với ô tick từng dòng (đang Sửa giá / chỉ đọc / thiếu quyền ⇒ rỗng). */
-  private get pageSelectableIds(): number[] { return this.rowViews.filter((r) => this.batchSelectable(r.room)).map((r) => r.id); }
-  /** Trạng thái ô «chọn tất cả» (ẩn khi trang không có phòng chọn được). */
-  get pageSelection(): { shown: boolean; all: boolean; some: boolean } { return pageSelectionState(this.pageSelectableIds, this.batchSelected); }
-
-  /**
-   * Bấm ô «chọn tất cả»: chọn / bỏ phòng của trang (giữ trang khác; vượt CF-10 ⇒ chọn tới trần + câu ERR-LIMIT). Chạm trần thì «một phần» trước và sau như nhau ⇒ ghi trạng thái ô vừa bấm một lượt
-   * rồi mới ghi lại trạng thái thật, để ô không đứng ở «đã tích» khi chưa chọn đủ.
-   */
-  togglePage(on: boolean): void {
-    const next = togglePageSelection(this.batchSelected, this.pageSelectableIds, on, this.maxRooms);
-    this.pageClick = { all: on, some: false };
-    this.cdr.detectChanges();
-    this.pageClick = null;
-    this.batchSelected = next.selected;
-    this.batchLimitHit = next.error === 'limit';
-    this.syncBatchModel();
-    this.cdr.markForCheck();
-  }
-  /** Trạng thái Material vừa tự đặt khi bấm (chỉ trong lượt vẽ của {@link togglePage}). */
-  pageClick: { all: boolean; some: boolean } | null = null;
-
-  /** #151: phòng-đơn CHỌN ĐƯỢC của một dòng nhóm — cùng điều kiện với ô tick từng dòng. */
-  groupIds(row: PriceRowView): number[] { return (row.group?.rooms ?? []).filter((r) => this.batchSelectable(r)).map((r) => r!.id); }
-  /** Trạng thái ô chọn của dòng nhóm. */
-  groupSelection(ids: number[]): { shown: boolean; all: boolean; some: boolean } { return pageSelectionState(ids, this.batchSelected); }
-  /** #151: ô chọn ở dòng nhóm — chọn / bỏ mọi phòng chọn được của nhóm (cùng trần CF-10 và cùng cách vẽ lại như ô «chọn tất cả»). */
-  toggleGroup(row: PriceRowView, on: boolean): void {
-    const next = togglePageSelection(this.batchSelected, this.groupIds(row), on, this.maxRooms);
-    this.groupClick = { id: row.id, all: on, some: false };
-    this.cdr.detectChanges();
-    this.groupClick = null;
-    this.batchSelected = next.selected;
-    this.batchLimitHit = next.error === 'limit';
-    this.syncBatchModel();
-    this.cdr.markForCheck();
-  }
-  groupClick: { id: number; all: boolean; some: boolean } | null = null;
-
-  /** «Bỏ chọn» (✕ của g-table-footer xoá SelectionModel ⇒ cũng về đây). */
-  clearBatch(): void { this.batchSelected = new Set<number>(); this.batchLimitHit = false; this.syncBatchModel(); }
-
-  /** Đồng bộ SelectionModel của footer theo tập chọn lô (không phát vòng lại). */
-  private syncBatchModel(): void {
-    this.batchSyncing = true;
-    this.batchSelection.setSelection(...this.batchSelected);
-    this.batchSyncing = false;
-  }
-
-  /** Footer bấm ✕ (selection.clear()) ⇒ bỏ chọn lô thật. */
-  private readonly batchModelSub = this.batchSelection.changed.subscribe(() => {
-    if (!this.batchSyncing && this.batchSelection.isEmpty() && this.batchSelected.size > 0) { this.batchSelected = new Set<number>(); this.batchLimitHit = false; this.cdr.markForCheck(); }
-  });
-
-  /** Menu «Thao tác lô (n)» của g-table-footer: mỗi loại lô một mục (hiện theo quyền, khoá khi 0 phòng-đơn hợp lệ, nhãn kèm số) — mảng giữ nguyên khi không đổi. */
-  get batchBulkActions(): BulkActionItem[] {
-    const state = this.batchSelectionOps.map((op) => `${this.batchOpVisible(op) ? 1 : 0}:${this.batchOpCount(op)}`).join('|');
-    if (this.bulkCache?.key === state) return this.bulkCache.items;
-    const items: BulkActionItem[] = this.batchSelectionOps.map((op) => ({
-      icon: 'checklist', label: `${this.translate.instant(this.batchOpKey(op))} (${this.batchOpCount(op)})`,
-      show: this.batchOpVisible(op), disabled: this.batchOpCount(op) === 0, click: () => this.openBatch(op),
-    }));
-    this.bulkCache = { key: state, items };
-    return items;
-  }
-
-  /** Nút lô hiện theo quyền (Xem trước + Chạy + lệnh đơn lẻ gốc) và chỉ bật khi có phòng-đơn chọn hợp lệ cho loại. */
-  batchOpVisible(op: BatchOp): boolean { return batchOpAllowed(op, this.readOnly, (a) => this.can(a)); }
-  /** Số phòng-đơn đã chọn hợp lệ cho loại (nhãn nút + khoá nút khi 0). */
-  batchOpCount(op: BatchOp): number { return eligibleIds(op, [...this.knownRooms.values()], this.batchSelected).length; }
-  /** Khoá i18n tên loại lô. */
-  batchOpKey(op: BatchOp): string { return `reservation.batch.op.${BATCH_OP_KEYS[op]}`; }
-
-  /** Thêm nhiều phòng / Gợi ý xếp phòng / Nhập danh sách khách theo quyền (fail-closed). */
-  get addRoomsAllowed(): boolean { return batchOpAllowed(BATCH_OP.AddRooms, this.readOnly, (a) => this.can(a)); }
-  /** Nút Gợi ý xếp phòng: có quyền + đơn có phòng-đơn Booked chưa gán phòng (R-06-12-17). */
-  get autoAssignAllowed(): boolean {
-    return batchOpAllowed(BATCH_OP.AutoAssign, this.readOnly, (a) => this.can(a))
-      && (this.rooms.some((r) => r.status === RESERVATION_STATUS.Booked && !r.roomId) || ((this.counts?.booked ?? 0) > 0 && (this.counts?.unassigned ?? 0) > 0));
-  }
-  /** Nút Nhập danh sách khách: có quyền + đơn có phòng-đơn Booked / Checkin (R-06-13-3). */
-  get importAllowed(): boolean {
-    return batchOpAllowed(BATCH_OP.ImportGuests, this.readOnly, (a) => this.can(a))
-      && (this.rooms.some((r) => r.status === RESERVATION_STATUS.Booked || r.status === RESERVATION_STATUS.Checkin) || (this.counts?.booked ?? 0) + (this.counts?.checkin ?? 0) > 0);
-  }
-  /** Mục Hàng loạt ở tab Lịch sử mở được kết quả lô khi có quyền BatchLog (R-06-11-39), kể cả đơn chỉ xem; đổi khách sạn ⇒ không. */
-  get batchLogAllowed(): boolean { return !this.hotelChanged && this.can('BatchLog'); }
-
-  /** Dữ liệu chung mở hộp lô. */
-  private batchData(): Record<string, unknown> {
-    return { ...this.writeData(), reservationId: this.data.id, bookingReference: this.reservation?.bookingReference ?? '', systemDate: this.systemDate,
-      ordererFullName: this.reservation?.ordererFullName ?? null, ordererAnonymized: this.reservation?.ordererAnonymized };   // người đặt: dải đầu hộp Nhập khách (đợt 3 UI)
-  }
-
-  /** Mở hộp lô cho loại trên các phòng-đơn đã chọn (đã lọc theo trạng thái đầu vào). */
-  openBatch(op: BatchOp): void {
-    const known = [...this.knownRooms.values()];
-    const roomIds = eligibleIds(op, known, this.batchSelected);
-    if (!this.batchOpVisible(op) || roomIds.length === 0) return;
-    this.openWrite(ReservationBatchFormComponent, { ...this.batchData(), op, roomIds, rooms: known, rentalType: this.reservation?.rentalType ?? 0 }, 'dialog-xl');
-  }
-
-  /** Thêm nhiều phòng (bảng dòng — không cần chọn phòng-đơn). */
-  openAddRooms(): void {
-    if (this.addRoomsAllowed) this.openWrite(ReservationBatchFormComponent, { ...this.batchData(), op: BATCH_OP.AddRooms, roomIds: [], rooms: [...this.knownRooms.values()], rentalType: this.reservation?.rentalType ?? 0 }, 'dialog-xl');
-  }
-
-  /** Gợi ý xếp phòng (F-06-12). */
-  openAutoAssign(): void { if (this.autoAssignAllowed) this.openWrite(ReservationAutoAssignFormComponent, { ...this.batchData(), rooms: [...this.knownRooms.values()], rentalType: this.reservation?.rentalType ?? 0 }, 'dialog-xl'); }   // dev chốt 2026-12-03 #3: xl; G6 tên loại phòng
-
-  /** Nhập danh sách khách (F-06-13). */
-  openImport(): void { if (this.importAllowed) this.openWrite(ReservationImportGuestsFormComponent, { ...this.batchData(), roomCount: (this.counts?.booked ?? 0) + (this.counts?.checkin ?? 0) }, 'dialog-2xl'); }   // nhóm B dev 2026-12-03 I2 / I3
-
-  /** Tab Lịch sử: mở bảng kết quả của một lô (Thử lại / Tiếp tục theo quyền trong hộp). */
-  openBatchResult(entry: { batchId: number; op: number }): void {
-    if (!this.batchLogAllowed) return;
-    const component = entry.op === BATCH_OP.AutoAssign ? ReservationAutoAssignFormComponent : entry.op === BATCH_OP.ImportGuests ? ReservationImportGuestsFormComponent : ReservationBatchFormComponent;
-    this.openWrite(component, { ...this.batchData(), batchId: entry.batchId, op: entry.op, roomIds: [], rooms: [...this.knownRooms.values()], rentalType: this.reservation?.rentalType ?? 0 }, 'dialog-xl');
-  }
 
   /**
    * Tab «Thông tin đơn» (#121 — dev CHỐT 2026-12-09, thay MỘT ct-info bảng 2 cột của #109): BA cột thẻ; NỘI DUNG và ĐIỀU KIỆN vẫn từ `infoLines` (ẩn danh · khách đoàn · tạm giữ ·

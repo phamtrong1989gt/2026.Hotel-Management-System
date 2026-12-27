@@ -40,6 +40,7 @@ const detailHtml = read('detail', 'room-plan-room-detail.component.html');
 const detailParts = ['rd-body.component.ts', 'rd-body.component.html', 'rd-head-chips.component.ts', 'rd-reservation-card.component.ts', 'rd-reservation-card.component.html']
   .map((f) => read('detail', f)).join('\n');
 const links = read('room-plan.links.ts');
+const shared = read('..', '..', 'shared', 'pms-links.ts');
 const hkOpen = read('room-plan.hk-open.ts');
 const hkResult = read('room-plan.hk-result.ts');
 const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
@@ -306,13 +307,16 @@ test('M3 + mở hộp có sẵn: GetRoomDetail, KHÔNG tự ghi Khoá / Mở kho
   assert.match(bodyScss, /\.g-badge\.rd__tag \{[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/, 'nhãn ghi chú nâng cao dài xuống dòng');
   assert.match(detailParts, /class="g-badge rd__tag"/);
   assert.match(read('detail', 'rd-head-chips.component.scss'), /@include rp\.tones;/, 'pill dùng chung lớp tông của sơ đồ');
-  assert.match(links, /from '\.\.\/reservation\/detail\/reservation-detail\.component'/);
+  // A-238: hộp đơn là lối tắt DÙNG CHUNG (`shared/pms-links.ts`) — Sơ đồ phòng không giữ bản thứ hai.
+  assert.match(links, /from '\.\.\/\.\.\/shared\/pms-links'/);
+  assert.match(shared, /import\('\.\.\/main\/reservation\/detail\/reservation-detail\.component'\)/);
+  assert.doesNotMatch(links, /function openReservation\(|ReservationDetailComponent/);
   assert.match(links, /from '\.\.\/reservation\/create\/reservation-create-form\.component'/);
   assert.doesNotMatch(links + detail, /HousekeepingEditComponent|housekeeping-edit/, 'hộp Chi tiết phòng mở hộp CỦA SƠ ĐỒ (UI-05-03-12); hộp của màn Buồng phòng không dùng ở module này');
   assert.match(links, /openRoomPlanHkDialog\(ports,/);
-  assert.match(links, /if \(!reservationId \|\| !host\.hasRole\(roleKey\['Detail'\]\)\) return false;/, 'hộp đơn gác Reservation/Detail');
+  assert.match(shared, /if \(!reservationId \|\| !host\.hasRole\(roleKey\['Detail'\]\)\) return false;/, 'hộp đơn gác Reservation/Detail');
   assert.match(links, /if \(!room\.id \|\| !host\.hasRole\(roleKey\['Index'\]\)\) return false;/, 'hộp buồng phòng gác Housekeeping/Index');
-  assert.match(links, /roleKeyOf\(roleContext, controller, action\) \?\? `__no-role-\$\{controller\}-\$\{action\}__`/, 'quyền module khác fail-closed');
+  assert.match(shared, /roleKeyOf\(roleContext, controller, action\) \?\? `__no-role-\$\{controller\}-\$\{action\}__`/, 'quyền module khác fail-closed');
 });
 
 test('M3 ct-info trong thẻ nhóm: BA thẻ (đơn · khoá phòng · vị trí) đều layout="inline", KHÔNG bordered / table / stacked / dense — cấm khung lồng khung (ui-design.md 0b #22; kinds/detail-dialog.md)', () => {
@@ -333,10 +337,11 @@ test('M3 ct-info trong thẻ nhóm: BA thẻ (đơn · khoá phòng · vị trí
 });
 
 test('Cỡ hộp mở từ Sơ đồ phòng CÙNG màn Đặt phòng (Reservation #109 W4 / N2): Chi tiết đơn `dialog-fullscreen` (hub v2 cần chiều cao đầy hộp), Tạo đơn `dialog-2xl` (#108)', () => {
-  const open = links.match(/export function openReservation\([\s\S]*?\n\}/)?.[0] ?? '';
+  const open = shared.match(/export function openReservation\([\s\S]*?\n\}/)?.[0] ?? '';
   const create = links.match(/export function openReservationCreate\([\s\S]*?\n\}/)?.[0] ?? '';
   assert.ok(open && create, 'tìm thấy hai hàm mở hộp');
-  assert.match(open, /host\.dialog\.open\(ReservationDetailComponent, \{[\s\S]{0,300}panelClass: \['dialog-fullscreen'\]/, 'W4: hộp Chi tiết đơn toàn màn hình');
+  assert.match(open, /host\.dialog\.open\(component, \{[\s\S]{0,300}panelClass: RESERVATION_DIALOG_SIZE/, 'W4: hộp Chi tiết đơn toàn màn hình');
+  assert.match(shared, /export const RESERVATION_DIALOG_SIZE = \['dialog-fullscreen'\];/);
   assert.ok(!/dialog-xl/.test(open), 'không còn dialog-xl ở hộp Chi tiết đơn');
   assert.match(create, /host\.dialog\.open\(ReservationCreateFormComponent, \{[\s\S]{0,400}panelClass: \['dialog-2xl'\]/, 'hộp Tạo đơn 2xl (trước chỉ canh ở bộ test Reservation)');
   const list = readFileSync(join(DIR, '..', 'reservation', 'reservation.component.ts'), 'utf8');

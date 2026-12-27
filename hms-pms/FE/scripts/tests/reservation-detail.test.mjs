@@ -250,20 +250,20 @@ test('Hộp «Lưu giá theo đêm»: kế thừa ReservationWriteBase, MỘT ý
 test('Hộp đơn: Sửa giá theo quyền EditRoomPrice + không chỉ xem; ô nhập trong lưới là FormControl (không [ngModel]); Lưu khoá khi khách sạn đổi / ô sai; rời khi còn nháp ⇒ hỏi (canClose + disableClose)', () => {
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
-  assert.match(ts, /get priceEditPermitted\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.EditRoomPrice\); \}/);
-  assert.match(ts, /get priceEditVisible\(\): boolean \{ return !this\.editing && this\.nightsToggle\.all && priceEditAllowed\(\{ permitted: this\.priceEditPermitted, readOnly: this\.readOnly, grid: this\.grid \}\); \}/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /get priceEditPermitted\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.EditRoomPrice\); \}/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /get priceEditVisible\(\): boolean \{ return !this\.editing && this\.nightsToggle\.all && priceEditAllowed\(\{ permitted: this\.priceEditPermitted, readOnly: this\.readOnly, grid: this\.grid \}\); \}/);
   assert.match(ts, /get readOnly\(\): boolean \{ return this\.hotelChanged \|\| \(this\.reservation\?\.readOnly \?\? true\); \}/, 'đổi khách sạn ⇒ chỉ xem');
   assert.match(html, /@if \(priceEditVisible\) \{ <g-button [^>]*\(click\)="startEdit\(\)">/);
   assert.match(html, /<ct-money class="input-sm mb-0" \[options\]="priceOptions\[c\.key\]"/);
   assert.ok(!/<ct-money[^>]*ngModel/.test(html), 'không ct-money gắn [ngModel] (validator tiền của lõi mất — lessons #18)');
-  assert.match(ts, /get saveOpenBlocked\(\): boolean \{ return this\.hotelChanged \|\| this\.summary\.nights === 0 \|\| this\.badCells\.size > 0; \}/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /get saveOpenBlocked\(\): boolean \{ return this\.hotelChanged \|\| this\.summary\.nights === 0 \|\| this\.badCells\.size > 0; \}/);
   assert.match(html, /\[disabled\]="saveOpenBlocked" \(click\)="openSave\(\)"/);
   assert.match(html, /<g-dialog-header [^>]*\[canClose\]="canCloseDialog"/, 'UL26: × hỏi qua [canClose]');
-  assert.match(ts, /readonly canCloseDialog = async \(\): Promise<boolean> => \(this\.editing && this\.drafts\.size > 0 \? this\.confirmDropDrafts\(\) : true\);/);
-  assert.match(ts, /this\.dialogRef\.disableClose = this\.editing && this\.drafts\.size > 0;/, 'Esc / bấm nền không đóng khi còn nháp');
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /readonly canCloseDialog = async \(\): Promise<boolean> => \(this\.editing && this\.drafts\.size > 0 \? this\.confirmDropDrafts\(\) : true\);/);
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /this\.dialogRef\.disableClose = this\.editing && this\.drafts\.size > 0;/, 'Esc / bấm nền không đóng khi còn nháp');
   assert.match(ts, /goRooms\(page: number\): void \{\s*if \(this\.hotelChanged \|\| this\.editing/, 'phân trang khoá khi đang sửa giá (nháp chỉ trong trang)');
-  assert.match(ts, /if \(result\?\.kind === 'saved'\) \{\s*this\.exitEdit\(\);\s*this\.changed\(\);/, 'lưu xong ⇒ thoát chế độ + nạp lại lưới / dải đầu / Lịch sử');
-  assert.match(ts, /this\.service\.previewRoomPrices\(ratePreviewPayload\(this\.data\.id, this\.grid, this\.picked\)\)/, '«Tra lại bảng giá» lấy giá của máy chủ');
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /if \(result\?\.kind === 'saved'\) \{\s*this\.exitEdit\(\);\s*this\.changed\(\);/, 'lưu xong ⇒ thoát chế độ + nạp lại lưới / dải đầu / Lịch sử');
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /this\.service\.previewRoomPrices\(ratePreviewPayload\(this\.data\.id, this\.grid, this\.picked\)\)/, '«Tra lại bảng giá» lấy giá của máy chủ');
 });
 
 test('Đổi khách sạn khi hộp mở (A-146): tab Giao dịch / Lịch sử CHỈ XEM (frozen — không nạp lại); bảng điều khiển ẩn MỌI nút ghi kể cả Hoàn tác; nút ghi đầu hộp ẩn', () => {
@@ -343,7 +343,7 @@ test('Vòng 2 (dev xem màn thật «vỡ nhiều»): A đầu hộp chỉ nút 
   assert.match(ts, /this\.shownRoomChips = visibleChips\(this\.roomChips, this\.isRoomChipActive\);/, 'chip đang vẽ dựng khi đổi số / đổi chip (không lọc trong getter)');
   assert.match(ts, /if \(this\.headerCache\?\.key === key\) return this\.headerCache\.actions;/, 'headerActions giữ mảng khi không đổi');
   assert.match(ts, /if \(this\.planCache\?\.key === key\) return this\.planCache\.plan;/, 'roomPlan giữ đối tượng khi không đổi');
-  assert.ok(!/get (stayInfo|historyRooms|footerLabel)\(\)/.test(ts + code(raw(DIR, 'detail', 'reservation-price-save.component.ts')) + code(raw(DIR, 'detail', 'reservation-transactions-tab.component.ts'))),
+  assert.ok(!/get (stayInfo|historyRooms|footerLabel)\(\)(?![^\n]*return this\.host\.)/.test(ts + code(raw(DIR, 'detail', 'reservation-price-save.component.ts')) + code(raw(DIR, 'detail', 'reservation-transactions-tab.component.ts'))),
     'không getter trả mảng / đối tượng mới cho [input] của control lõi');
   for (const f of ['reservation-detail.component.html', 'reservation-transactions-tab.component.html', 'reservation-history-tab.component.html', 'reservation-price-save.component.html']) {
     const h = code(raw(DIR, 'detail', f));

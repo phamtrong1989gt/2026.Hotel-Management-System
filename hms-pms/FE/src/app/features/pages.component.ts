@@ -39,6 +39,7 @@ import { useWorkplaceBoardForRoleSwitch } from './shared/workplace/workplace-swi
 import { HotelSystemDateService } from './shared/system-date/hotel-system-date.service';
 import { currentUnitName } from './shared/current-unit.util';
 import { systemLag } from './shared/system-date/system-date.util';
+import { SIDENAV_PHONE_MAX_WIDTH, sidenavOpenedFor } from './shared/sidenav-width.util';
 import { MyShiftStatusService } from './shared/my-shift/my-shift-status.service';
 
 @Component({
@@ -113,6 +114,8 @@ export class PagesComponent implements OnInit, OnDestroy {
   public toggleSearchBar: boolean = false;
   private defaultMenu: string; //declared for return default menu when window resized
   public showSidenav: boolean = false;
+  /** A-238: người dùng tự mở / đóng thanh bên (màn rộng hơn điện thoại) ⇒ đổi cỡ cửa sổ vẫn theo ý họ. */
+  private userSidenav: boolean | null = null;
   public currentHotel: any = null;
   currentDate: Date = new Date();
   logoutLoading = false;
@@ -186,11 +189,11 @@ export class PagesComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth <= SIDENAV_PHONE_MAX_WIDTH) {
       this.settings.menu = 'vertical';
-      this.settings.sidenavIsOpened = false;
       this.settings.sidenavIsPinned = false;
     }
+    this.settings.sidenavIsOpened = sidenavOpenedFor(window.innerWidth, this.userSidenav);
     this.defaultMenu = this.settings.menu;
 
     // Khởi tạo context định tuyến trước điểm await đầu tiên. Angular có thể tạo
@@ -286,7 +289,12 @@ export class PagesComponent implements OnInit, OnDestroy {
   }
 
   public toggleSidenav() {
-    this.sidenav.toggle();
+    const open = !this.sidenav.opened;
+    if (window.innerWidth > SIDENAV_PHONE_MAX_WIDTH) {
+      this.userSidenav = open;
+      this.settings.sidenavIsOpened = open;
+    }
+    this.sidenav.toggle(open);
   }
 
   public onPageScroll(event: any) {
@@ -328,13 +336,13 @@ export class PagesComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   public onWindowResize(): void {
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth <= SIDENAV_PHONE_MAX_WIDTH) {
       this.settings.sidenavIsOpened = false;
       this.settings.sidenavIsPinned = false;
       this.settings.menu = 'vertical';
     } else {
       this.defaultMenu == 'horizontal' ? (this.settings.menu = 'horizontal') : (this.settings.menu = 'vertical');
-      this.settings.sidenavIsOpened = true;
+      this.settings.sidenavIsOpened = sidenavOpenedFor(window.innerWidth, this.userSidenav);
       this.settings.sidenavIsPinned = true;
     }
   }

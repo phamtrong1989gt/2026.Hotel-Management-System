@@ -8,6 +8,7 @@ import {
   type EditNotificationSettingPayload, type NotificationSettingFormValues, type NotificationSettingSaveResultDTO, type NotificationSettingValuesDTO,
   type NotificationSettingWarningDTO,
 } from './notification-setting.model';
+import { fingerprintText } from '../../shared/write-command.util';
 
 /** Tám ô số, theo thứ tự trên màn. */
 export const NOTIFICATION_SETTING_NUMBER_KEYS = [
@@ -59,9 +60,9 @@ function canonical(key: NotificationSettingKey, v: unknown): string {
   return n === null ? `?${String(v)}` : String(n);
 }
 
-/** Dấu nội dung của chín giá trị đã chuẩn hoá. */
+/** Dấu nội dung của chín giá trị đã chuẩn hoá — chỉ lưu BĂM (A-109). */
 export function fingerprintOf(v: NotificationSettingFormValues): string {
-  return NOTIFICATION_SETTING_KEYS.map((k) => canonical(k, v[k])).join('|');
+  return fingerprintText(NOTIFICATION_SETTING_KEYS.map((k) => canonical(k, v[k])).join('|'));
 }
 
 /** Form có KHÁC bản đã lưu không (so theo giá trị — đổi rồi đổi lại là chưa đổi). Chưa có bản so ⇒ false. */

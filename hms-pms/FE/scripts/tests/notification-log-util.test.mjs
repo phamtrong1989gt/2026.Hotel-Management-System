@@ -7,7 +7,7 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { APP, loadTs } from './_ts-loader.mjs';
@@ -43,9 +43,14 @@ test('ĐỘT BIẾN: bỏ bước bỏ dấu phân cách ⇒ «0912 345 678» l�
   assert.equal(src.split(STRIP).length - 1, 1, 'đoạn cần đột biến phải xuất hiện đúng 1 lần');
   const tmp = mkdtempSync(join(tmpdir(), 'ntf-util-'));
   cleanups.push(() => rmSync(tmp, { recursive: true, force: true }));
-  copyFileSync(join(DIR, 'notification-log.model.ts'), join(tmp, 'notification-log.model.ts'));
-  writeFileSync(join(tmp, 'notification-log.util.ts'), src.replace(STRIP, '.test(s)'));
-  const b = await loadTs(join(tmp, 'notification-log.util.ts'));
+  // Bản sao giữ đúng độ sâu thư mục: tệp util nhập hàm chung bằng đường tương đối `../../shared/`.
+  const copy = join(tmp, 'main', 'notification-log');
+  mkdirSync(copy, { recursive: true });
+  mkdirSync(join(tmp, 'shared'), { recursive: true });
+  copyFileSync(join(DIR, '..', '..', 'shared', 'write-command.util.ts'), join(tmp, 'shared', 'write-command.util.ts'));
+  copyFileSync(join(DIR, 'notification-log.model.ts'), join(copy, 'notification-log.model.ts'));
+  writeFileSync(join(copy, 'notification-log.util.ts'), src.replace(STRIP, '.test(s)'));
+  const b = await loadTs(join(copy, 'notification-log.util.ts'));
   cleanups.push(b.cleanup);
   assert.equal(b.mod.reasonError('0912 345 678'), null, 'bản đột biến không bắt được số có dấu cách');
   assert.equal(u.reasonError('0912 345 678'), 'personal', 'bản thật bắt được');

@@ -47,13 +47,13 @@ export class ShiftCloseRequestComponent extends BaseMainModuleComponent<ShiftDTO
     col('shiftId', { label: 'shift.request.shiftId', width: '160px', sticky: true, sortable: false, hidden: true, cell: cellText('strong'), find: findNumber({ placeholder: 'shift.find.id' }) }),
     col('createdUser', { label: 'shift.request.createdUser', width: '180px', sticky: true, sortable: false, cell: cellUser('createdUserObject'), find: { type: 'select', items: () => this.userOptions, param: 'userId' } }),
     col('createdDate', { label: 'shift.request.createdDate', width: '210px', cell: cellDateTime(), find: { ...findDateRange(), param: 'createdDate' } }),
+    // WIDTH-OK: ô chứa hai nút chữ «Từ chối» · «Duyệt» (hoặc pill trạng thái)
+    col('status', { label: 'shift.request.status', width: '170px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.statusOptions, param: 'status' } }),
     col('expectedCash', { label: 'shift.request.expectedCash', width: '104px', sortable: false, align: 'right', cell: cellText() }),
     col('countedCash', { label: 'shift.request.countedCash', width: '104px', sortable: false, align: 'right', cell: cellText() }),
     col('difference', { label: 'shift.request.difference', width: '100px', sortable: false, align: 'right', cell: cellText() }),
     // Cột chữ không ghim nhận phần bề ngang dư của hộp (cột nút không bị giãn).
     col('differenceReason', { label: 'shift.request.differenceReason', width: lookupFlexWidth(180, OTHER_COLUMNS_PX, window.innerWidth), sortable: false, cell: cellText() }),
-    // WIDTH-OK: ô chứa hai nút chữ «Từ chối» · «Duyệt» (hoặc pill trạng thái)
-    col('status', { label: 'shift.request.status', width: '170px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.statusOptions, param: 'status' } }),
     col('openedAt', { label: 'shift.request.openedAt', width: '142px', sortable: false, hidden: true, cell: cellDateTime() }),
     col('openingCash', { label: 'shift.request.openingCash', width: '130px', sortable: false, hidden: true, align: 'right', cell: cellText() }),
     col('thresholdAtRequest', { label: 'shift.request.thresholdAtRequest', width: '130px', sortable: false, hidden: true, align: 'right', cell: cellText() }),

@@ -11,7 +11,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { ApiResponseData } from '@core/models/app.model';
 import { REVENUE_REPORT_KIND, RevenueReportAdrRowDTO, RevenueReportFilter, RevenueReportPageDTO } from '../revenue-report.model';
 import { RevenueReportService } from '../revenue-report.service';
-import { buildQuery, provisionalTitleKey } from '../revenue-report.util';
+import { buildQuery, hasNonLodgingRevenue, provisionalTitleKey } from '../revenue-report.util';
 import { RevenueReportPageBase } from '../parts/revenue-report-page.base';
 import { adrColumns } from '../parts/revenue-report-columns';
 import { RevenueReportTabsComponent } from '../parts/revenue-report-tabs.component';
@@ -34,7 +34,7 @@ export class RevenueReportAdrComponent extends RevenueReportPageBase<RevenueRepo
   /** Hiện ba cột thành phần của Doanh thu phòng. */
   showParts = false;
 
-  private columnsCache: { parts: boolean; cols: SimpleTableColumn<RevenueReportAdrRowDTO>[] } | null = null;
+  private columnsCache: { parts: boolean; nonLodging: boolean; cols: SimpleTableColumn<RevenueReportAdrRowDTO>[] } | null = null;
 
   constructor(injector: Injector) {
     super(injector);
@@ -53,7 +53,10 @@ export class RevenueReportAdrComponent extends RevenueReportPageBase<RevenueRepo
 
   /** Cột hiện (giữ cùng mảng giữa các lượt vẽ). */
   get columns(): SimpleTableColumn<RevenueReportAdrRowDTO>[] {
-    if (this.columnsCache?.parts !== this.showParts) this.columnsCache = { parts: this.showParts, cols: adrColumns(this.showParts, this.columnText()) };
+    const nonLodging = hasNonLodgingRevenue(this.result);
+    if (this.columnsCache?.parts !== this.showParts || this.columnsCache.nonLodging !== nonLodging) {
+      this.columnsCache = { parts: this.showParts, nonLodging, cols: adrColumns(this.showParts, this.columnText(), nonLodging) };
+    }
     return this.columnsCache.cols;
   }
 

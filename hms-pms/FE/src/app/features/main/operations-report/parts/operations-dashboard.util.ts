@@ -215,7 +215,7 @@ export function buildAttention(i: AttentionInput): AttentionResult {
       const total = over.reduce((s, r) => s + r.overbooked, 0);
       add({
         key: 'tomorrow', level: 'error', icon: 'report_problem', textKey: `${A}.overbooked`, params: { n: f.num(total) },
-        detailKey: `${A}.overbookedDetail`, detailParams: { types: over.map((r) => `${r.roomTypeName} (+${f.num(r.overbooked)})`).join(' · ') }, goto: roomPlan,
+        detailKey: `${A}.overbookedDetail`, detailParams: { types: over.map((r) => `${r.roomTypeName} (+${f.num(r.overbooked)})`).join(' · ') }, goto: i.can.roomPlan ? 'overbooked' : null,
       });
     } else clear.push('tomorrow');
   }
@@ -223,14 +223,14 @@ export function buildAttention(i: AttentionInput): AttentionResult {
   // 2. Đơn đến hôm nay chưa xếp phòng (F-15-06 R-15-06-18 «Chưa xếp») — CAM
   if (a && a.unassignedArrivals !== undefined) {
     if (a.unassignedArrivals === null) failed('unassigned', 'meeting_room');
-    else if (a.unassignedArrivals > 0) add({ key: 'unassigned', level: 'warn', icon: 'meeting_room', textKey: `${A}.unassigned`, params: { n: f.num(a.unassignedArrivals) }, detailKey: `${A}.unassignedDetail`, goto: roomPlan });
+    else if (a.unassignedArrivals > 0) add({ key: 'unassigned', level: 'warn', icon: 'meeting_room', textKey: `${A}.unassigned`, params: { n: f.num(a.unassignedArrivals) }, detailKey: `${A}.unassignedDetail`, goto: i.can.reservation ? 'arrivalUnassigned' : roomPlan });
     else clear.push('unassigned');
   }
 
   // 3. Quá hạn trả phòng (khách ở quá ngày trả — phần mà «Sắp trả» của Sơ đồ phòng đang gộp lẫn) — ĐỎ (quá hạn trong ngày)
   if (a && a.overdueStays !== undefined) {
     if (a.overdueStays === null) failed('overdueStay', 'running_with_errors');
-    else if (a.overdueStays > 0) add({ key: 'overdueStay', level: 'error', icon: 'running_with_errors', textKey: `${A}.overdueStay`, params: { n: f.num(a.overdueStays) }, detailKey: `${A}.overdueStayDetail`, goto: roomPlan });
+    else if (a.overdueStays > 0) add({ key: 'overdueStay', level: 'error', icon: 'running_with_errors', textKey: `${A}.overdueStay`, params: { n: f.num(a.overdueStays) }, detailKey: `${A}.overdueStayDetail`, goto: i.can.roomPlan ? 'overdueStay' : null });
     else clear.push('overdueStay');
   }
 
@@ -400,14 +400,25 @@ export const ATTENTION_ROUTES: Readonly<Record<AttentionGoto, readonly string[]>
   complaint: ['complaint'],
   complaintHigh: ['complaint'],   // «Khiếu nại mức cao» mở danh sách ĐÃ lọc mức Cao (ATTENTION_QUERIES)
   stock: ['operations-report', 'stock'],
+  overbooked: ['room-plan'],
+  overdueStay: ['room-plan'],
+  arrivalUnassigned: ['reservation'],
 };
 
 /** Mức «Cao» của khiếu nại trong URL (`severity` của danh sách Khiếu nại = COMPLAINT_SEVERITY.High). */
 const COMPLAINT_SEVERITY_HIGH = '2';
 
-/** Tham số URL của nút «Đi tới» (D4b): chỉ «Khiếu nại mức cao» mang bộ lọc sang; các đích khác tự mở theo mặc định của chúng. */
+/**
+ * Tham số URL của nút «Đi tới» (D4b, A-238 / K4-16): đích nào nhận bộ lọc trên địa chỉ trang thì mang đúng bộ lọc của dòng việc. Số của lối tắt khớp `RESERVATION_SHORTCUTS`
+ * (3 Đang ở · 4 Tạm giữ quá hạn · 6 Chưa xếp hôm nay); Sơ đồ phòng nhận `view` và `statuses` (1 = Sắp trả, gồm khách quá ngày trả). Đích còn lại mở mặc định.
+ */
 export const ATTENTION_QUERIES: Readonly<Partial<Record<AttentionGoto, Readonly<Record<string, string>>>>> = {
   complaintHigh: { severity: COMPLAINT_SEVERITY_HIGH },
+  hold: { shortcut: '4' },
+  arrivalUnassigned: { shortcut: '6' },
+  roomCharge: { shortcut: '3' },
+  overbooked: { view: 'calendar' },
+  overdueStay: { view: 'calendar', statuses: '1' },
 };
 
 /**
@@ -431,7 +442,7 @@ export function millionDecimals(v: number): number {
 
 /** Quyền mở màn đích của từng việc «Cần chú ý». */
 const ATTENTION_PERMISSIONS: Readonly<Record<AttentionGoto, keyof DashPermissions>> = {
-  roomPlan: 'roomPlan', declaration: 'declaration', roomCharge: 'folio', nightAudit: 'nightAudit', shift: 'shift', hold: 'reservation', complaint: 'complaint', complaintHigh: 'complaint', stock: 'stock',
+  roomPlan: 'roomPlan', declaration: 'declaration', roomCharge: 'folio', nightAudit: 'nightAudit', shift: 'shift', hold: 'reservation', complaint: 'complaint', complaintHigh: 'complaint', stock: 'stock', overbooked: 'roomPlan', overdueStay: 'roomPlan', arrivalUnassigned: 'reservation',
 };
 
 /** Đoạn route của báo cáo doanh thu #46 ứng với từng ô chỉ số. */

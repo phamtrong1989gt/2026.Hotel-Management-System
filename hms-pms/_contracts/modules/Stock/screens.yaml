@@ -38,13 +38,13 @@ screens:
       - { field: CreatedUser, reason: "Tồn không lọc theo người ghi" }
     uses: [SearchInventory, CountInventory, GetFormContext]
     columns:
-      - { field: productName, cell: name, sticky: true, find: text, filterParam: key, width: 275 }   # MỘT dòng: tên đậm + mã nhạt cạnh nhau (decisions #36)
-      - { field: warehouseName, cell: text, find: select, key: stockWarehouseChoices, filterParam: warehouseId, width: 168 }
+      - { field: productName, cell: name, sticky: true, find: text, filterParam: key, width: 260 }   # MỘT dòng: tên đậm + mã nhạt cạnh nhau (decisions #36)
+      - { field: warehouseName, cell: text, find: select, key: stockWarehouseChoices, filterParam: warehouseId, width: 150 }
+      - { field: level, cell: category, key: stockLevels, find: select, filterParam: level, width: 135 }
       - { field: unitName, cell: text, width: 100 }
       - { field: stock, cell: text, align: right, find: date, filterParam: asOfDate, width: 140 }
       - { field: minimumInventory, cell: text, align: right, width: 76 }
       - { field: maximumInventory, cell: text, align: right, width: 76 }
-      - { field: level, cell: category, key: stockLevels, find: select, filterParam: level, width: 135 }
     filters: [key, level, asOfDate, warehouseId, byWarehouse]
     rowActions: [custom]
     bulkActions: []
@@ -183,12 +183,12 @@ screens:
       - { field: CreatedUser, reason: "Như trên" }
     uses: [SearchPaged, GetFormContext]
     columns:
-      - { field: checkCode, cell: text, find: select, key: stockIntegrityChecks, filterParam: checkCode, width: 220 }
-      - { field: level, cell: category, key: stockIssueLevels, width: 170 }
-      - { field: message, cell: text, width: 360 }
+      - { field: checkCode, cell: text, find: select, key: stockIntegrityChecks, filterParam: checkCode, width: 190 }
+      - { field: level, cell: category, key: stockIssueLevels, width: 150 }
+      - { field: message, cell: text, width: 260 }
       - { field: date, cell: date, width: 130 }
       - { field: productName, cell: text, width: 200 }
-      - { field: userId, cell: user, object: userObject, width: 170 }
+      - { field: userId, cell: user, object: userObject, width: 170, hidden: true }
       - { field: objectId, cell: text, width: 130, hidden: true }
       - { field: actedAt, cell: dateTime, width: 170, hidden: true }
     filters: [checkCode, date]

@@ -389,6 +389,8 @@ export interface EInvoiceFormResult { reload: boolean; next?: { id: number; rela
 /** Hộp chọn bill: `addTo` = đang thêm bill vào hoá đơn (số nháp hiện ở tiêu đề); `exclude` = khoá bill đã có. */
 export interface EInvoiceBillPickData {
   context: EInvoiceContextDTO | null;
+  /** Mã đặt phòng lọc sẵn khi mở từ đơn / Folio. */
+  bookingReference?: string | null;
   addTo?: { id: number | null; displayNumber: string } | null;
   exclude?: string[];
 }

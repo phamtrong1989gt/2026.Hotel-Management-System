@@ -53,12 +53,12 @@ export class FloorComponent extends BaseMainModuleComponent<FloorDTO, FloorServi
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),                            // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     // Khu vực: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng): `zoneFilterOptions` = mọi khu vực của khách sạn (kể cả đã ngừng), nhãn chỉ tên, gửi `zoneId`.
     // Danh sách đầy cỡ trần của máy chủ (20) có thể đã bị cắt ⇒ `applyZoneFilter` đổi về select-api (gõ để tìm) để không giấu khu vực nào.
     // Không sắp được theo cột này: khoá sắp gửi lên là `zoneName` mà BE chỉ cho sắp theo `ZoneId` (model.yaml search.sortableFields) — bấm sắp sẽ lặng lẽ rơi về thứ tự mặc định ⇒ tắt nút sắp, KHÔNG để nút giả.
     col('zoneName', { width: '160px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.zoneFilterOptions, param: 'zoneId' } }),
     col('order', { width: '90px', cell: cellText() }),                                      // R-02-03-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('createdDate', { width: '120px', hidden: true, cell: cellCreatedDate() }),   // D13: ẩn mặc định, bật ở «Cấu hình cột»
     col('updatedDate', { width: '120px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

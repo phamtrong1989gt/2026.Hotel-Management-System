@@ -23,6 +23,9 @@
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.sold) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.sold' | translate }}</div></div>
         <div class="g-stat-tile g-stat-tile--primary"><div class="g-stat-tile__value">{{ num(data.occupancyPercent, 1) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.occupancyPercent' | translate }}</div></div>
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.roomRevenue) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.roomRevenue' | translate }}</div></div>
+        @if (data.nonLodgingRevenue) {
+          <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.nonLodgingRevenue) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.nonLodgingRevenue' | translate }}</div></div>
+        }
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.adr) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.adr' | translate }}</div></div>
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(data.revpar) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.revpar' | translate }}</div></div>
         <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.arrivals) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.arrivals' | translate }}</div></div>

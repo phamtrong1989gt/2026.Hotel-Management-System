@@ -27,7 +27,7 @@ screens:
       - { field: displayNumber, cell: text, find: text, filterParam: invoiceNumber, width: 130 }
       - { field: status, cell: category, key: eInvoiceStatuses, find: select, filterParam: status, width: 130 }
       - { field: invoiceDate, cell: date, find: daterange, width: 120 }
-      - { field: legalInvoiceDate, cell: date, width: 120 }
+      - { field: legalInvoiceDate, cell: date, width: 120, hidden: true }
       - { field: buyerName, cell: name, find: text, filterParam: buyer, width: 220 }
       - { field: orderCount, cell: text, width: 80 }
       - { field: billCount, cell: text, width: 80 }
@@ -131,12 +131,12 @@ screens:
     uses: [SearchLocks, GetById]
     columns:
       - { field: bookingReference, cell: text, width: 140 }
-      - { field: folioName, cell: text, width: 140 }
-      - { field: page, cell: text, width: 70 }
+      - { field: folioName, cell: text, width: 130 }
+      - { field: page, cell: text, width: 70, hidden: true }
       - { field: invoiceDisplayNumber, cell: text, width: 140 }
       - { field: invoiceStatus, cell: category, key: eInvoiceStatuses, width: 130 }
-      - { field: lockedAt, cell: date, width: 150 }
-      - { field: lockText, cell: text, width: 260 }
+      - { field: lockedAt, cell: date, width: 140 }
+      - { field: lockText, cell: text, width: 220 }
     filters: [bookingReference, transactionId]
     rowActions: [viewInvoice]
     bulkActions: []

@@ -149,7 +149,8 @@ test('Đợt 2 (lessons #25): sau MỖI await hộp xác nhận, kiểm afterAwa
     }
   }
   const base = code(raw(DIR, 'reservation.write-base.ts'));
-  assert.ok(/afterAwaitStopped\(turn: unknown\): boolean \{\s*return this\.hotelChanged \|\| mustStop\(this\.destroyed, turn, this\.roleContext\.currentDepartment, !!this\.dialog\.getDialogById\(UNSAVED_CHANGES_DIALOG_ID\)\);/.test(base), 'afterAwaitStopped = mustStop(destroyed, khách sạn, UNSAVED)');
+  assert.ok(/afterAwaitStopped\(turn: unknown\): boolean \{\s*return this\.hotelChanged \|\| super\.afterAwaitStopped\(turn\);/.test(base), 'afterAwaitStopped = khách sạn đã đổi HOẶC luật chung');
+  assert.match(code(raw((process.env.WRITE_DIALOG_BASE || join(APP, 'features', 'shared', 'write-dialog.base.ts')))), /protected afterAwaitStopped\(turn: unknown\): boolean \{\s*return mustStop\(this\.destroyed, turn, this\.roleContext\.currentDepartment, !!this\.dialog\.getDialogById\(UNSAVED_CHANGES_DIALOG_ID\)\);/, 'luật chung = mustStop(destroyed, khách sạn, UNSAVED)');
   const cancel = code(raw(DIR, 'cancel', 'reservation-cancel-form.component.ts'));
   assert.ok(/blockingBills\(p\.bills, p\.reservationRoomId\)\.length > 0\) return 'bills'/.test(cancel), 'nút Huỷ khoá theo bill của CHÍNH phòng-đơn');
   assert.ok(!/this\.bills\.length > 0\) return 'bills'/.test(cancel), 'không khoá theo mọi bill (kể cả sổ quỹ chung)');
@@ -213,12 +214,14 @@ test('Chốt 1 (A-146): hộp đang mở KHÔNG đóng khi đổi ngữ cảnh �
   }
   const base = code(raw(DIR, 'reservation.write-base.ts'));
   assert.match(base, /protected async write<T>\([\s\S]*?Promise<ReservationWriteResult<T>> \{\s*if \(this\.hotelChanged\) \{[^}]*\};\s*return \{ done: false, kind: 'stopped', saved: null \};/, 'write() không gửi khi khách sạn đã đổi');
-  assert.match(base, /protected readStopped\(turn: unknown\): boolean \{\s*return this\.hotelChanged \|\| mustStop\(/, 'không nạp dữ liệu khách sạn mới vào hộp cũ');
+  assert.match(base, /protected override readStopped\(turn: unknown\): boolean \{\s*return this\.hotelChanged \|\| super\.readStopped\(turn\);/, 'không nạp dữ liệu khách sạn mới vào hộp cũ');
+  const shared = code(raw((process.env.WRITE_DIALOG_BASE || join(APP, 'features', 'shared', 'write-dialog.base.ts'))));
+  assert.match(shared, /protected readStopped\(turn: unknown\): boolean \{\s*return mustStop\(this\.destroyed, turn, this\.roleContext\.currentDepartment, false\);/);
   const cancel = code(raw(DIR, 'cancel', 'reservation-cancel-form.component.ts'));
   assert.ok(!/onContextChanged/.test(cancel), 'hộp Huỷ kế thừa khung (không tự đóng)');
   assert.match(cancel, /async tryClose\(\): Promise<void> \{\s*if \(cancelCloseAction\(this\.feePosted\) === 'remind' && this\.feePosted\) \{\s*const leave = await this\.askConfirm\(/, 'đã ghi phí ⇒ M3 trước khi đóng');
   assert.match(code(raw(DIR, 'cancel', 'reservation-cancel-form.component.html')), /\[close\]="tryClose\.bind\(this\)"/, 'nút X của hộp Huỷ cũng qua M3');
-  assert.ok(!/askConfirm[\s\S]{0,200}hotelChanged/.test(base.slice(base.indexOf('protected async askConfirm'), base.indexOf('protected async askConfirm') + 400)), 'askConfirm KHÔNG chặn theo hotelChanged (M3 vẫn hiện được)');
+  assert.ok(shared.includes('protected askConfirm(') && !/hotelChanged/.test(shared) && !/askConfirm|askOnce/.test(base.match(/protected (?:override )?\w*[Aa]sk\w*\(/)?.[0] ?? ''), 'askConfirm KHÔNG chặn theo hotelChanged (M3 vẫn hiện được): dùng nguyên bản chung, không ghi đè');
   const grid = code(raw(DIR, 'reservation.component.ts'));
   assert.match(grid, /const action = gridContextAction\(change, this\.loadedDepartment, this\.roleContext\.currentDepartment\);\s*if \(action === 'ignore'\) return;/, 'lưới theo khuôn booking-status');
   assert.match(grid, /this\.listData = \[\];\s*this\.selection\.clear\(\);\s*if \(this\.paginator\) this\.paginator\.length = 0;\s*this\.filterError = null;\s*this\.bookingStatusOptions = \[\];/,

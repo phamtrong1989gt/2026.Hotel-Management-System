@@ -42,12 +42,12 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('name', { sticky: true, cell: cellName(), find: findText() }),
+    col('isActive', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay «Đang dùng / Ngừng dùng» của UI-10-09-1)
     // Hai cột giờ THUẦN «HH:mm» (chuỗi, KHÔNG phải ngày ISO): máy canh UI-07 đoán theo TÊN cột (…Time) nên khai khoá cột `startTimeText` / `endTimeText` + `field` = trường thật (GAP, decisions #21); không sắp được ở cột này (thứ tự mặc định đã theo giờ bắt đầu).
     col('startTimeText', { field: 'startTime', label: 'shift-definition.startTime', width: '130px', sortable: false, cell: cellText() }),
     col('endTimeText', { field: 'endTime', label: 'shift-definition.endTime', width: '130px', sortable: false, cell: cellText() }),
     col('isOvernight', { sortable: false, cell: cellBoolText() }),   // độ rộng do lõi tính (UL27)
-    col('order', { width: '110px', cell: cellText() }),
-    col('isActive', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay «Đang dùng / Ngừng dùng» của UI-10-09-1)
+    col('order', { hidden: true, width: '110px', cell: cellText() }),
     col('usedCount', { width: '190px', sortable: false, cell: cellText() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),

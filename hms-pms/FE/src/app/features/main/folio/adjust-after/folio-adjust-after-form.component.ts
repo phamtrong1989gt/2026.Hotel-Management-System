@@ -9,6 +9,7 @@ import { Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
@@ -50,7 +51,7 @@ export function loadAdjustAfterStart(service: FolioService, reservationId: numbe
 @Component({
   selector: 'app-folio-adjust-after-form',
   templateUrl: './folio-adjust-after-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GErrorStateComponent, GSkeletonComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -275,7 +276,7 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
         return null;
       }
       this.preview = null;   // bản xem trước cũ không còn đáng tin sau một lần bị từ chối
-      this.topNote = { tone: sent.outcome.code === 'ERR-STATE' || sent.outcome.code === 'ERR-DAY' || sent.outcome.code === 'ERR-BUSY' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('folio.saveFailed') };
+      this.topNote = { tone: sent.outcome.code === 'ERR-STATE' || sent.outcome.code === 'ERR-DAY' || sent.outcome.code === 'ERR-BUSY' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('folio.saveFailed'), code: sent.outcome.code };
       return null;
     } catch {
       return null;   // lỗi mạng: giữ mã chờ để bấm lại

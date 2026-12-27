@@ -30,9 +30,9 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # ĐỔI 2026-12-24 (dev chốt review UX D13): pill chữ «Sử dụng» / «Ngừng sử dụng» thay icon ✓ / ✗
       - { field: note, cell: text }
       - { field: isHighlighted, cell: boolIcon, width: 110 }
-      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool }   # ĐỔI 2026-12-24 (dev chốt review UX D13): pill chữ «Sử dụng» / «Ngừng sử dụng» thay icon ✓ / ✗
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [code, name, status]

@@ -25,11 +25,11 @@ screens:
     uses: [SearchPaged, Count, GetContext, SearchZones, SearchFloors, SearchRoomTypes]
     columns:
       - { field: code, cell: name, sticky: true, find: text, codeLength: 10 }
-      - { field: zoneName, cell: text, find: select, key: zoneOptions, filterParam: zoneId, width: 120 }
-      - { field: floorName, cell: text, find: select, key: floorOptions, filterParam: floorId, width: 110 }
-      - { field: roomTypeName, cell: text, find: select, key: roomTypeOptions, filterParam: roomTypeId, width: 130 }
       - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, find: select, width: 140 }
-      - { field: housekeepingNote, cell: text, find: text, width: 150 }
+      - { field: zoneName, cell: text, find: select, key: zoneOptions, filterParam: zoneId, width: 110 }
+      - { field: floorName, cell: text, find: select, key: floorOptions, filterParam: floorId, width: 100 }
+      - { field: roomTypeName, cell: text, find: select, key: roomTypeOptions, filterParam: roomTypeId, width: 120 }
+      - { field: housekeepingNote, cell: text, find: text, width: 140 }
       - { field: housekeepingUpdatedAt, cell: dateTime, find: dateRange, width: 150 }
     filters: [code, zoneId, floorId, roomTypeId, housekeepingStatus, housekeepingNote, housekeepingUpdatedAt]
     rowActions: [custom]

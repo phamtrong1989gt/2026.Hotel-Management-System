@@ -12,6 +12,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { cellDateTime } from '@ui/base/base-main-module.component';
 import { EInvoiceBillDTO, EInvoiceDetailDTO, EInvoiceRelationDTO } from '../e-invoice.model';
 import { EInvoiceService } from '../e-invoice.service';
+import { ReservationCodeComponent } from '../../../shared/reservation-code.component';
 import { mustStop, trackByBill, trackById, trackByLineNo, trackByTax } from '../e-invoice.util';
 import { LINE_COLUMNS, TAX_COLUMNS } from '../e-invoice.draft-form.base';
 
@@ -33,7 +34,7 @@ const BILL_COLUMNS: readonly SimpleTableColumn<EInvoiceBillDTO>[] = [
 @Component({
   selector: 'app-e-invoice-detail',
   templateUrl: './e-invoice-detail.component.html',
-  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent],
+  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent, ReservationCodeComponent],
   providers: [EInvoiceService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

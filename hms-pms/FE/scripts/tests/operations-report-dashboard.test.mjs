@@ -187,7 +187,7 @@ test('«Cần chú ý» khi CHƯA có bộ đếm GetOverview: sạch ⇒ KHÔNG
   // Có việc ⇒ đúng hàng, đúng đích.
   const busy = attention({ overdueTotal: 5, overdueVietnam: 4, overdueForeign: 1, roomRevenueMissing: true, tomorrowRows: [{ roomTypeId: 1, roomTypeName: 'DLX', totalRooms: 5, heldRooms: 7, freeRooms: 0, overbooked: 2 }] },
     { can: { declaration: true, roomPlan: true, folio: false } });
-  assert.deepEqual(busy.items.map((i) => [i.key, i.goto]), [['tomorrow', 'roomPlan'], ['roomCharge', null], ['declaration', 'declaration']]);
+  assert.deepEqual(busy.items.map((i) => [i.key, i.goto]), [['tomorrow', 'overbooked'], ['roomCharge', null], ['declaration', 'declaration']]);
   assert.deepEqual(util.ATTENTION_ROUTES.declaration, ['declaration', 'overdue']);
   // Câu sạch và dòng lỗi có đủ chữ vi / en.
   for (const l of ['vi', 'en']) {
@@ -222,7 +222,7 @@ test('«Cần chú ý» từ bộ đếm: đúng hàng, đúng đích; đóng ng
   const can = { roomPlan: true, nightAudit: true, shift: true, reservation: true, complaint: true, stock: true, declaration: true, folio: true };
   const busy = attention({}, { can, attention: quiet({ unassignedArrivals: 2, overdueStays: 1, urgentCleanRooms: 3, nightAuditLagDays: 3, openShifts: 2, overdueHolds: 4, openComplaints: 5, highComplaints: 1, stockNegative: 1, stockBelowMinimum: 2 }) });
   assert.deepEqual(busy.items.map((i) => [i.key, i.goto]), [
-    ['unassigned', 'roomPlan'], ['overdueStay', 'roomPlan'], ['urgentClean', 'roomPlan'], ['nightAudit', 'nightAudit'], ['hold', 'hold'], ['stock', 'stock'], ['complaint', 'complaintHigh'], ['shift', null],
+    ['unassigned', 'arrivalUnassigned'], ['overdueStay', 'overdueStay'], ['urgentClean', 'roomPlan'], ['nightAudit', 'nightAudit'], ['hold', 'hold'], ['stock', 'stock'], ['complaint', 'complaintHigh'], ['shift', null],
   ]);
   assert.equal(busy.items.find((i) => i.key === 'shift').infoOnly, true);
   assert.equal(busy.items.find((i) => i.key === 'nightAudit').detailKey, 'operations-report.dashboard.attention.nightAuditLateOpen');
@@ -645,14 +645,19 @@ test('liên kết: mỗi ô mở đúng màn, báo cáo nhận Ngày xem; «Cầ
   assert.equal(url(l.arrival), '/manage/quan-ly/operations-report/arrival-departure?date=2026-12-16');
   assert.deepEqual(Object.keys(l.attention).sort(), Object.keys(util.ATTENTION_ROUTES).sort());
   assert.equal(url(l.attention.complaintHigh), '/manage/quan-ly/complaint?severity=2');
-  assert.equal(url(l.attention.hold), '/manage/quan-ly/reservation?');
+  // A-238 / K4-16: mỗi đích mang đúng bộ lọc của dòng việc
+  assert.equal(url(l.attention.hold), '/manage/quan-ly/reservation?shortcut=4');
+  assert.equal(url(l.attention.arrivalUnassigned), '/manage/quan-ly/reservation?shortcut=6');
+  assert.equal(url(l.attention.roomCharge), '/manage/quan-ly/folio?shortcut=3');
+  assert.equal(url(l.attention.overbooked), '/manage/quan-ly/room-plan?view=calendar');
+  assert.equal(url(l.attention.overdueStay), '/manage/quan-ly/room-plan?view=calendar&statuses=1');
   assert.equal(l.reports.length, 5);
   assert.ok(l.reports.every((r) => url(r.link).startsWith('/manage/quan-ly/operations-report/')), 'menu không có chính Dashboard');
   const none = util.buildDashLinks('le-tan', '2026-12-16', NONE);
   assert.deepEqual([none.kpi, none.attention], [{}, {}]);
   // Từng quyền chỉ mở đúng việc của nó.
   const only = (k) => Object.keys(util.buildDashLinks('x', null, { ...NONE, [k]: true }).attention).sort();
-  assert.deepEqual([only('roomPlan'), only('reservation'), only('folio'), only('complaint'), only('stock')], [['roomPlan'], ['hold'], ['roomCharge'], ['complaint', 'complaintHigh'], ['stock']]);
+  assert.deepEqual([only('roomPlan'), only('reservation'), only('folio'), only('complaint'), only('stock')], [['overbooked', 'overdueStay', 'roomPlan'], ['arrivalUnassigned', 'hold'], ['roomCharge'], ['complaint', 'complaintHigh'], ['stock']]);
 });
 
 test('một trang, không dải tab: năm báo cáo mở từ nút «Báo cáo chi tiết» và quay về bằng liên kết «Dashboard»', () => {
@@ -773,4 +778,19 @@ test('xem màn thật 2026-12-26: hai khối đứng liền nhau có khoảng c�
   const guests = src('parts/operations-report-columns.ts').match(/\{ key: 'guests',[^}]*\}[^}]*\}/g) ?? [];
   assert.equal(guests.length, 2, 'Sổ khách đang ở và Khách đến / đi');
   for (const col of guests) assert.match(col, /width: GUESTS_WIDTH, ellipsis: true/, 'cắt chữ mà thiếu bề rộng thì cột chỉ rộng bằng tiêu đề');
+});
+
+test('A-238: số lối tắt trong «Đi tới» khớp danh mục thật của Đặt phòng / Folio; Sơ đồ phòng hiểu `statuses=1` là «Sắp trả»', () => {
+  const read = (...p) => readFileSync(join(APP, 'features', 'main', ...p), 'utf8');
+  const idOf = (key) => Number(new RegExp(`\\{ id: (\\d+), key: '${key}' \\}`).exec(read('reservation', 'reservation.list.util.ts'))?.[1]);
+  assert.equal(util.ATTENTION_QUERIES.hold.shortcut, String(idOf('overdueHold')));
+  assert.equal(util.ATTENTION_QUERIES.arrivalUnassigned.shortcut, String(idOf('unassigned')));
+  assert.equal(util.ATTENTION_QUERIES.roomCharge.shortcut, String(idOf('inHouse')));
+  assert.match(read('folio', 'folio.util.ts'), /PICKER_SHORTCUT_IDS: readonly number\[\] = \[3,/);
+  assert.match(read('room-plan', 'room-plan.model.ts'), /ROOM_PLAN_DISPLAY = \{ OutOfOrder: 0, DueOut: 1,/);
+});
+
+test('A-238: đơn chưa xếp phòng — vai trò không mở được Đặt phòng thì vẫn «Đi tới» Sơ đồ phòng', () => {
+  const only = attention({}, { can: { roomPlan: true }, attention: quiet({ unassignedArrivals: 2 }) });
+  assert.deepEqual(only.items.map((i) => [i.key, i.goto]), [['unassigned', 'roomPlan']]);
 });

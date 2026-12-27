@@ -7,6 +7,7 @@ import {
   DeclarationExportBatchDTO, DeclarationExportCommand, DeclarationExportFilter, DeclarationGuestListCommand, DeclarationItemDTO, DeclarationProcessAction, DeclarationProcessCommand,
   DeclarationProcessResultDTO, DeclarationRowResultDTO, DECLARATION_EXCLUSION_REASON_CODES,
 } from './declaration.model';
+export { mustStop } from '../../shared/write-command.util';
 
 // ───────────────────────────── Quyền / vòng đời ─────────────────────────────
 
@@ -15,11 +16,6 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   const keys = roleKey as Record<string, string | number>;
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
-}
-
-/** Dừng sau một `await` (lessons #25): hộp đã đóng, khách sạn / vai trò đã đổi, hoặc hộp «bỏ thay đổi» đang mở. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
 // ───────────────────────────── Ngày ─────────────────────────────

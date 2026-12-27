@@ -41,12 +41,12 @@ export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelServi
     // dùng mặc định «chưa biết độ dài» = 190px (cùng GuestClass / PaymentMethod); dev chốt N ⇒ khai `codeLength: N` và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('taxCode', { cell: cellText(), find: findText() }),
-    col('address', { cell: cellText() }),                           // Địa chỉ KHÔNG tìm (UI-02-01-2)
-    col('phone', { cell: cellText(), find: findText() }),
-    col('email', { cell: cellText(), find: findText() }),
     // Pill có viền — nhãn «Sử dụng / Ngừng sử dụng» qua i18n của lõi (`cellBoolPillPreset('inUse')`, `base.pill.*`; Platform 2.33.0 — khoá thiếu ⇒ chữ Việt); tắt = xám (không phải lỗi). KHÔNG khai `width` — lõi tự tính (UL27, kinds/list.md L10).
     col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
+    col('taxCode', { cell: cellText(), find: findText() }),
+    col('address', { hidden: true, cell: cellText() }),                           // Địa chỉ KHÔNG tìm (UI-02-01-2)
+    col('phone', { cell: cellText(), find: findText() }),
+    col('email', { hidden: true, cell: cellText(), find: findText() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

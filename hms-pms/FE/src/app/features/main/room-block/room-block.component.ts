@@ -46,10 +46,6 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('type', { width: '140px', cell: cellCategory('roomBlockTypes', { pill: true, icons: { '0': 'build', '1': 'event_busy' } }), find: findSelect('roomBlockTypes', { multi: false }) }),
-    col('reason', { width: '220px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
-    col('startDate', { width: '120px', cell: cellDate() }),
-    col('plannedEndDate', { width: '130px', cell: cellDate() }),
-    col('actualEndDate', { width: '120px', cell: cellDate() }),
     col('stateKind', {
       width: '150px',
       sortable: false,
@@ -62,7 +58,11 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
       }),
       find: { ...findSelect('roomBlockStates', { multi: false }), param: 'state' },
     }),
-    col('createdUser', { width: '130px', sortable: false, cell: cellUser('createdUserObject') }),
+    col('reason', { width: '220px', sortable: false, cell: cellText(undefined, { wrap: true }) }),
+    col('startDate', { width: '120px', cell: cellDate() }),
+    col('plannedEndDate', { width: '130px', cell: cellDate() }),
+    col('actualEndDate', { width: '120px', cell: cellDate() }),
+    col('createdUser', { hidden: true, width: '130px', sortable: false, cell: cellUser('createdUserObject') }),
     col('createdDate', { width: '140px', hidden: true, cell: cellCreatedDate() }),   // Ngày tạo ẨN mặc định (SRS M1)
     colAction(),
   ];

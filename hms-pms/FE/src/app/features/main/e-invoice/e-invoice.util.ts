@@ -5,17 +5,13 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import {
   BUYER_ID_TYPE, BUYER_KIND, BUYER_SOURCE, EINVOICE_STATUS, EInvoiceBillDTO, EInvoiceBillInput, EInvoiceBuyer, EInvoiceContextDTO, EInvoiceIssueDTO, EInvoiceLineDTO, EInvoiceLineInput, EInvoiceListItemDTO,
   REASON_MAX, REASON_MIN, RELATION_TYPE, EInvoiceTaxSummaryDTO } from './e-invoice.model';
+export { mustStop } from '../../shared/write-command.util';
 
 /** FAIL-CLOSED quyền (RD-75): màn đã khai controller mà thiếu khoá hành động ⇒ gán khoá không ai có. */
 export function failClosedRoleKeys<T extends Record<string, string | number>>(roleKey: T, declared: boolean, actions: readonly string[]): T {
   const keys = roleKey as Record<string, string | number>;
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
-}
-
-/** Dừng sau một `await` (lessons #25): hộp / màn đã đóng hoặc khách sạn / vai trò đã đổi. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown): boolean {
-  return destroyed || turnBefore !== turnNow;
 }
 
 /** Băm djb2 (hex) — chỉ để so «cùng nội dung», không đảo ngược; chuỗi rỗng ⇒ ''. */

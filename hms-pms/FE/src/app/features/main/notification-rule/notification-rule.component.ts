@@ -48,6 +48,10 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
       cell: cellText(undefined, { suffixText: { field: 'triggerSuffix', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
+    col('isActive', {
+      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13) — nhãn dịch qua base.pill.*
+      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
+    }),
     col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     // Mẫu: «Mã — Tên» + nhãn cam «ngừng hoạt động» khi mẫu tắt (R-14-02-6). Ô lọc chữ gửi `templateText` (máy chủ tìm theo Mã / Tên mẫu) — lessons #23.
     col('templateId', {
@@ -55,13 +59,9 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
       cell: cellText(undefined, { suffixText: { field: 'templateSuffix', color: 'warn' } }),
       find: { ...findText(), param: 'templateText' },
     }),
-    col('leadOffset', { field: 'leadText', width: '120px', cell: cellText() }),
+    col('leadOffset', { hidden: true, field: 'leadText', width: '120px', cell: cellText() }),
     // Giờ gửi HH:mm do máy chủ trả sẵn dạng chữ; hiện bằng ô chữ của cột phụ `sendAtText` (gate UI-07 chưa nhận `cellTime`) — sắp vẫn theo cột thật (handleSortData).
-    col('sendAtTime', { field: 'sendAtText', width: '110px', cell: cellText() }),
-    col('isActive', {
-      cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13) — nhãn dịch qua base.pill.*
-      find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
-    }),
+    col('sendAtTime', { hidden: true, field: 'sendAtText', width: '110px', cell: cellText() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),   // D13: Ngày tạo / Ngày sửa ẩn mặc định
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // ≤ 8 cột hiện mặc định
     colAction(),

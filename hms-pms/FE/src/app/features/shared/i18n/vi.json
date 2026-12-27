@@ -1,0 +1,9 @@
+{
+  "pmsLink": {
+    "openOrder": "Mở đơn đặt phòng",
+    "openShift": "Mở ca làm việc",
+    "complaint": "Ghi khiếu nại",
+    "invoice": "Thêm hoá đơn",
+    "nightAuditReport": "Xem báo cáo Night Audit ngày {{date}}"
+  }
+}

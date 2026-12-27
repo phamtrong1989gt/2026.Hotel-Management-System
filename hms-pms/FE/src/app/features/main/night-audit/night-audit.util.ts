@@ -8,6 +8,7 @@ import type {
   CloseDayCommand, NightAuditActionCountDTO, NightAuditClosePreviewDTO, NightAuditCurrentDateDTO, NightAuditIssueDTO, NightAuditReopenPreviewDTO, NightAuditSummaryLineDTO, ReopenDayCommand,
 } from './night-audit.model';
 import type { CommandOutcome } from '../../shared/request-intent.util';
+import { fingerprintText, stableJson, classifyOutcome, type OutcomeRules } from '../../shared/write-command.util';
 
 /** Ngưỡng trễ (ngày) bắt đầu hiện ghi chú cảnh báo — trễ 0 hoặc 1 ngày là bình thường (UI-11-01-2). */
 export const NIGHT_AUDIT_LAG_WARN_DAYS = 2;
@@ -237,28 +238,23 @@ export function buildReopenCommand(p: NightAuditReopenPreviewDTO | null | undefi
 
 /** Dấu nội dung của một lệnh (khoá theo thứ tự cố định) để `RequestIntent` nhận ra lần gửi lại CÙNG nội dung. Không chứa bí mật. */
 export function fingerprintOf(payload: unknown): string {
-  const sort = (v: unknown): unknown => (Array.isArray(v) ? v.map(sort) : v !== null && typeof v === 'object'
-    ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, sort((v as Record<string, unknown>)[k])])) : v);
-  return JSON.stringify(sort(payload));
+  return fingerprintText(stableJson(payload));
 }
 
 /** Kết cục một lần gửi lệnh Đóng / Mở lại ngày, dùng để chọn hành vi của hộp (M3). */
 export type NightAuditOutcomeKind = 'ok' | 'dup' | 'day' | 'state' | 'busy' | 'blocked' | 'failed' | 'rejected';
+
+const OUTCOME_RULES: OutcomeRules<NightAuditOutcomeKind> = {
+  byCode: { 'ERR-DAY': 'day', 'ERR-STATE': 'state', 'ERR-BUSY': 'busy', GATE_BLOCKED: 'blocked', WRITE_FAILED: 'failed' },
+  coded: 'rejected', uncoded: 'rejected',
+};
 
 /**
  * Chọn hành vi theo kết cục (F-11-02 M3, F-11-03 M3): OK · ERR-DUP · ERR-DAY · ERR-STATE · ERR-BUSY · GATE_BLOCKED · WRITE_FAILED; mọi từ chối khác (ERR-INPUT, NOTE_TOO_LONG, CHECK_REASON_INVALID, REASON_REQUIRED,
  * EXPECTED_LOG_INVALID, REQUEST_ID_INVALID, NO_SYSTEM_DATE, lỗi không mã) ⇒ 'rejected' (giữ hộp, hiện câu máy chủ).
  */
 export function outcomeKind(o: Pick<CommandOutcome, 'ok' | 'code' | 'duplicate'>): NightAuditOutcomeKind {
-  if (o.ok) return o.duplicate ? 'dup' : 'ok';
-  switch (o.code) {
-    case 'ERR-DAY': return 'day';
-    case 'ERR-STATE': return 'state';
-    case 'ERR-BUSY': return 'busy';
-    case 'GATE_BLOCKED': return 'blocked';
-    case 'WRITE_FAILED': return 'failed';
-    default: return 'rejected';
-  }
+  return classifyOutcome(OUTCOME_RULES, o.ok, o.duplicate, o.code);
 }
 
 /** Lượt xem trước đã quá 60 phút kể từ lần đọc cuối (bản lưu tạm có thể đã mất) ⇒ chạy lượt mới thay vì đọc trang Vướng. Chưa đọc lần nào ⇒ true. */

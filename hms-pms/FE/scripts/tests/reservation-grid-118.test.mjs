@@ -120,10 +120,10 @@ test('8: MẶC ĐỊNH «hôm nay» và KHÔNG nhớ — allNights khởi tạo 
 
 test('9: «Sửa giá» CHỈ khi xem mọi đêm — priceEditVisible đòi nightsToggle.all; startEdit tự chặn; đúng MỘT điểm vào startEdit trong cả feature', () => {
   const t = ts();
-  assert.match(t, /get priceEditVisible\(\): boolean \{ return !this\.editing && this\.nightsToggle\.all && priceEditAllowed\(/);
-  assert.match(body(t, 'startEdit(): void {', '\n  }'), /if \(!this\.priceEditVisible\) return;/, 'điểm vào gọi trực tiếp (phím tắt, menu…) cũng bị chặn, không ném lỗi');
+  assert.match(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), /get priceEditVisible\(\): boolean \{ return !this\.editing && this\.nightsToggle\.all && priceEditAllowed\(/);
+  assert.match(body(code(raw(DIR, 'detail', 'reservation-price-edit.ts')), 'startEdit(): void {', '\n  }'), /if \(!this\.priceEditVisible\) return;/, 'điểm vào gọi trực tiếp (phím tắt, menu…) cũng bị chặn, không ném lỗi');
   assert.match(t, /get nightsToggle\(\): \{ all: boolean; canToggle: boolean \} \{ return nightsView\(this\.nightCols\.length, this\.allNights\); \}/);
-  const callers = featureFiles().map((f) => [f, code(readFileSync(f, 'utf8'))]).filter(([, c]) => /\bstartEdit\s*\(/.test(c.replace(/\bstartEdit\(\): void \{/g, '')));
+  const callers = featureFiles().map((f) => [f, code(readFileSync(f, 'utf8'))]).filter(([, c]) => /\bstartEdit\s*\(/.test(c.replace(/\bstartEdit\(\): void \{/g, '').replace(/return this\.priceEdit\.startEdit\(\);/g, '')));
   assert.deepEqual(callers.map(([f]) => f.replace(/\\/g, '/').split('/').slice(-1)[0]), ['reservation-detail.component.html'], 'chỉ nút «Sửa giá» của hàng công cụ gọi startEdit');
   const h = html();
   assert.match(h, /@if \(priceEditVisible\) \{ <g-button [^>]*\(click\)="startEdit\(\)">/, 'nút Sửa giá vẫn chỉ hiện theo priceEditVisible');

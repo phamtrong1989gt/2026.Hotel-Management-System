@@ -10,7 +10,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { ApiResponseData } from '@core/models/app.model';
 import { REVENUE_REPORT_KIND, RevenueReportFilter, RevenueReportPageDTO, RevenueReportRevparRowDTO } from '../revenue-report.model';
 import { RevenueReportService } from '../revenue-report.service';
-import { buildQuery, provisionalTitleKey } from '../revenue-report.util';
+import { buildQuery, hasNonLodgingRevenue, provisionalTitleKey } from '../revenue-report.util';
 import { RevenueReportPageBase } from '../parts/revenue-report-page.base';
 import { revparColumns } from '../parts/revenue-report-columns';
 import { RevenueReportTabsComponent } from '../parts/revenue-report-tabs.component';
@@ -33,7 +33,7 @@ export class RevenueReportRevparComponent extends RevenueReportPageBase<RevenueR
   /** Hiện cột Phòng-đêm bán (tham chiếu). */
   showSold = false;
 
-  private columnsCache: { sold: boolean; cols: SimpleTableColumn<RevenueReportRevparRowDTO>[] } | null = null;
+  private columnsCache: { sold: boolean; nonLodging: boolean; cols: SimpleTableColumn<RevenueReportRevparRowDTO>[] } | null = null;
 
   constructor(injector: Injector) {
     super(injector);
@@ -52,7 +52,10 @@ export class RevenueReportRevparComponent extends RevenueReportPageBase<RevenueR
 
   /** Cột hiện (giữ cùng mảng giữa các lượt vẽ). */
   get columns(): SimpleTableColumn<RevenueReportRevparRowDTO>[] {
-    if (this.columnsCache?.sold !== this.showSold) this.columnsCache = { sold: this.showSold, cols: revparColumns(this.showSold, this.columnText()) };
+    const nonLodging = hasNonLodgingRevenue(this.result);
+    if (this.columnsCache?.sold !== this.showSold || this.columnsCache.nonLodging !== nonLodging) {
+      this.columnsCache = { sold: this.showSold, nonLodging, cols: revparColumns(this.showSold, this.columnText(), nonLodging) };
+    }
     return this.columnsCache.cols;
   }
 

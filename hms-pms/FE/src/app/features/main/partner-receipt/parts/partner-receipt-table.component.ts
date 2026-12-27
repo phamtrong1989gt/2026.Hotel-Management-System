@@ -10,11 +10,12 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { PR_KIND } from '../partner-receipt.model';
 import type { PartnerReceiptDetailDTO, PartnerReceiptItemDTO } from '../partner-receipt.model';
 import { canReverse, formatDate, formatDateTime, originalOfReversal, receiptName, statusKey } from '../partner-receipt.util';
+import { ReservationCodeComponent } from '../../../shared/reservation-code.component';
 
 @Component({
   selector: 'app-partner-receipt-table',
   standalone: true,
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationCodeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './partner-receipt-table.component.html',
 })
@@ -48,6 +49,8 @@ export class PartnerReceiptTableComponent {
   readonly page = output<PageEvent>();
   readonly retry = output<void>();
   readonly retryDetail = output<PartnerReceiptItemDTO>();
+  /** Hộp đơn mở từ mã đặt phòng vừa đóng ⇒ hộp công nợ nạp lại. */
+  readonly orderChanged = output<void>();
 
   private readonly allColumns: SimpleTableColumn<PartnerReceiptItemDTO>[] = [
     { key: 'toggle', label: 'partner-receipt.debtView.detailColumn', hideLabel: true, width: '3rem' },

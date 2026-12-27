@@ -61,15 +61,15 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
     colStt(),
     // Cột Mã (kinds/list.md L8 / UL19): Mã NHẬP TAY chỉ có giới hạn kỹ thuật ≤ 50, dev CHƯA chốt độ dài thực tế N ⇒ KHÔNG khai CODE-LEN thấp: dùng mặc định «chưa biết độ dài» = 190px (cùng Zone / Floor / Service). Ghim (sticky) theo spec.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     // Khu vực / Tầng / Loại phòng: ô lọc CHỌN MỘT NẠP SẴN khi mở màn (dev 2026-12-24 chốt review UX S7 — không còn select-api mở ra rỗng): danh sách `zoneFilterOptions` / `floorFilterOptions` / `roomTypeFilterOptions` do `loadFilterLookups` nạp
     // (mọi khu vực / tầng / loại phòng, kể cả đã Ngừng sử dụng), nhãn chỉ tên (tầng trùng tên ⇒ «Khu · Tầng»), gửi `zoneId` / `floorId` / `roomTypeId`. Tầng KHÔNG cần chọn Khu vực trước. Nạp lỗi / danh sách đầy cỡ trần 20 của máy chủ (có thể bị cắt)
     // ⇒ đổi về select-api như cũ (gõ để tìm; Tầng cần Khu vực — xem `syncFloorFilter`) để không giấu mục nào.
-    col('zoneName', { width: '160px', sortable: false, cell: cellText(), find: this.zoneFindSelect() }),
-    col('floorName', { width: '140px', sortable: false, cell: cellText(), find: this.floorFindSelect() }),
-    col('roomTypeName', { width: '160px', sortable: false, cell: cellText(), find: this.roomTypeFindSelect() }),
-    col('order', { width: '100px', cell: cellText() }),                                                          // R-02-05-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
+    col('zoneName', { width: '130px', sortable: false, cell: cellText(), find: this.zoneFindSelect() }),
+    col('floorName', { width: '120px', sortable: false, cell: cellText(), find: this.floorFindSelect() }),
+    col('roomTypeName', { width: '150px', sortable: false, cell: cellText(), find: this.roomTypeFindSelect() }),
+    col('order', { hidden: true, width: '100px', cell: cellText() }),                                                          // R-02-05-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
     col('housekeepingStatus', { width: '140px', sortable: false, cell: cellCategory('housekeepingStatuses', { pill: true, icons: ROOM_HOUSEKEEPING_ICONS }) }),   // R-02-05-7 · MOD-05 ghi; chỉ hiện
-    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),   // pill «Sử dụng / Ngừng sử dụng» của lõi (dev 2026-12-24 chốt review UX D13 — thay cột icon ✓ / ✗ của DEVIATION cũ); độ rộng do lõi tính (UL27)
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // D13: ẩn mặc định ⇒ 7 cột dữ liệu hiện (≤ 8)
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

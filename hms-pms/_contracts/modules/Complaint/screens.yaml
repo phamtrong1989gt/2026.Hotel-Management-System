@@ -28,16 +28,16 @@ screens:
     columns:
       - { field: id, cell: text, width: 64 }
       - { field: roomCode, cell: text, width: 80 }
-      - { field: severity, cell: category, key: complaintSeverity, find: select, filterParam: severity, width: 116 }
-      - { field: description, cell: text, find: text, filterParam: keyword, width: 208 }
-      - { field: assignedUserId, cell: text, find: select-api, apiUrl: api/main/Complaint/SearchAssignees, filterParam: assignedUserId, width: 148 }
       - { field: status, cell: category, key: complaintStatus, width: 140 }
+      - { field: severity, cell: category, key: complaintSeverity, find: select, filterParam: severity, width: 116 }
+      - { field: description, cell: text, find: text, filterParam: keyword, width: 174 }
+      - { field: assignedUserId, cell: text, find: select-api, apiUrl: api/main/Complaint/SearchAssignees, filterParam: assignedUserId, width: 148 }
       - { field: openAge, cell: text, width: 72 }
-      - { field: complaintCategoryId, cell: category, key: complaintCategories, find: select, filterParam: complaintCategoryId, width: 120 }
-      - { field: bookingReference, cell: text, width: 140 }
+      - { field: complaintCategoryId, cell: category, key: complaintCategories, find: select, filterParam: complaintCategoryId, width: 120, hidden: true }
+      - { field: bookingReference, cell: text, width: 140, hidden: true }
       - { field: createdDate, cell: date, find: dateRange, width: 136 }
-      - { field: compensationAmount, cell: price, find: select, key: complaintCompensationFilter, filterParam: compensation, width: 130 }
-      - { field: createdUser, cell: text, width: 144 }
+      - { field: compensationAmount, cell: price, find: select, key: complaintCompensationFilter, filterParam: compensation, width: 130, hidden: true }
+      - { field: createdUser, cell: text, width: 144, hidden: true }
       - { field: currentRoomCode, cell: text, width: 120, hidden: true }
     filters: [createdDate, keyword, complaintCategoryId, severity, status, assignedUserId, compensation]
     rowActions: [detail]

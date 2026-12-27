@@ -4,8 +4,7 @@
 import { DestroyRef, Injector } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
-import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import type { SimpleTableRowTone } from '@ui/simple-table';
 import type { RequestIntent } from '../../shared/request-intent.util';
@@ -15,10 +14,9 @@ import { blockedNote, fieldKey, fingerprintOf, folioMoney, folioSegments, mustSt
 import { debtBills, isBlockedRow } from './folio.dot2.util';
 import type { FolioBillChoice } from './write-frame/folio-auto-bill.component';
 import { IntentSend, dupIsSame, newFolioIntent, sendWithIntent } from './folio.intent';
-import type { ContextChange } from '@core/services/role-context.service';
-import { sameHotel } from '../../shared/catalog-edit-stamp.util';
+import { WriteDialogBase } from '../../shared/write-dialog.base';
 
-export interface FolioTopNote { tone: 'warn' | 'error'; text: string }
+export interface FolioTopNote { tone: 'warn' | 'error'; text: string; code?: string | null }
 
 /** Dữ liệu chung mở một hộp ghi từ M1 (`folioKey` 0 = sổ quỹ chung; `onChanged` = M1 nạp lại). */
 export interface FolioWriteData {
@@ -36,7 +34,7 @@ export interface FolioWriteData {
   typeId?: number;
 }
 
-export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, unknown, FolioService> {
+export abstract class FolioWriteBase extends WriteDialogBase<unknown, FolioService> {
   override moduleName = 'Folio';
   override modulePrefix = 'folio';
 
@@ -68,7 +66,6 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
   protected intent: RequestIntent;
   /** Hộp phải có số dư MỚI mới làm tiếp được: nạp lại hỏng ⇒ hiện lỗi + «Thử lại» thay vì để số cũ. */
   protected readonly retryWhenStale: boolean = false;
-  protected destroyed = false;
   /** Ô có trong form nhưng KHÔNG vẽ trên màn: lỗi máy chủ của các ô này hiện ở đầu thân (không đặt lên ô không ai thấy). */
   protected readonly offScreenFields: readonly string[] = [];
   private contextSubscription?: Subscription;
@@ -78,7 +75,6 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
     super(injector, FolioService, dialogRef);
     this.intent = newFolioIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, intentScope);
     injector.get(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
       this.contextSubscription?.unsubscribe();
     });
   }
@@ -91,14 +87,6 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
 
   /** Ngày hệ thống của ngữ cảnh = `ExpectedDate` của lệnh ghi tiền (R-08-02-19). */
   protected get expectedDate(): string | null { return this.context?.systemDate ?? null; }
-
-  /** Khách sạn lúc mở hộp. */
-  private readonly openedHotel = this.roleContext.currentDepartment;
-
-  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
-  protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
-  }
 
   /** Nạp ngữ cảnh của hộp (ngày hệ thống, dịch vụ, phòng-đơn, số dư từng bill, điều kiện mở). `after` chạy khi nạp xong, trước khi vẽ. */
   protected loadContext(kind: FolioContextKind, paymentKind: number | null, after?: (ctx: FolioPostContextDTO) => void): void {
@@ -195,28 +183,13 @@ export abstract class FolioWriteBase extends BaseDialogModuleComponent<unknown, 
       // Câu báo vướng: mọi khối CÙNG loại có câu riêng ⇒ câu của FE kèm TÊN các dòng; khối LẪN loại hoặc loại mang số tiền (công nợ âm) ⇒ mỗi dòng giữ câu máy chủ của chính nó,
       // «Giao dịch 48210» đổi thành tên dòng (không Id trên chữ chính — dev 2026-12-24, S1c; review độc lập R3a / R3b).
       const text = blockedNote(sent.outcome.code, sent.outcome.message ?? '', this.blockedIds, (id) => this.txLabelOf(id), (key, params) => this.translate.instant(key, params)) || this.translate.instant('folio.saveFailed');
-      this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' ? 'warn' : 'error', text };
+      this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' ? 'warn' : 'error', text, code: sent.outcome.code };
       return null;
     } catch {
       return null;   // lỗi mạng / HTTP: interceptor đã báo; giữ giá trị + mã chờ để bấm lại
     } finally {
       this.saving = false;
       this.cdr.markForCheck();
-    }
-  }
-
-  /** Đang hỏi xác nhận: bật TRƯỚC khi mở hộp hỏi nên bấm đúp / Enter lặp không mở hai hộp xác nhận và không gửi hai lệnh (nút footer cũng tự khoá bằng isProcess, đây là lớp chắn thứ hai). */
-  protected asking = false;
-
-  /** Hộp xác nhận «Bạn có muốn tạo không?» (R-08-02-*): `true` khi người dùng bấm xác nhận; đóng ⇒ `false` (không ghi); đang hỏi dở thì không mở hộp thứ hai. */
-  protected async askConfirm(data: ConfirmationDialogData): Promise<boolean> {
-    if (this.asking) return false;
-    this.asking = true;
-    try {
-      const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
-      return !!(await firstValueFrom(ref.afterClosed()));
-    } finally {
-      this.asking = false;
     }
   }
 

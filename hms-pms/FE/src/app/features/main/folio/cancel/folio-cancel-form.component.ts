@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, Inject, Injector, OnInit } from '@a
 import { AbstractControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
+import { OpenShiftButtonComponent } from '../../../shared/open-shift-button.component';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_MAX_SELECTED, FOLIO_TEXT_MAX, FolioTransactionDTO } from '../folio.model';
@@ -22,7 +23,7 @@ export interface FolioCancelData extends FolioWriteData {
 @Component({
   selector: 'app-folio-cancel-form',
   templateUrl: './folio-cancel-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, OpenShiftButtonComponent, GErrorStateComponent, GSkeletonComponent],
   // Công tắc trong dòng bảng gọn: bỏ vùng chạm 48px, nếu không dòng thấp làm thân hộp cuộn thừa.
   styleUrl: './folio-cancel-form.component.scss',
   providers: [FolioService],

@@ -176,6 +176,7 @@
           </div>
           @if (!readOnly && locked) { <p class="g-text--sm g-text--muted g-m-0">{{ 'e-invoice.detail.lockedNote' | translate }}</p> }
           <g-simple-table [columns]="billColumns" [rows]="bills" [trackBy]="trackBill" caption="e-invoice.detail.sourceBills" emptyText="e-invoice.noBills" dense fixed>
+            <ng-template gSimpleCell="bookingReference" [gSimpleCellRows]="bills" let-row><app-reservation-code [reservationId]="row.reservationId" [code]="row.bookingReference" /></ng-template>
             <ng-template gSimpleCell="remove" [gSimpleCellRows]="bills" let-row>
               <g-button type="text" color="neutral" size="sm" icon="remove_circle_outline" iconOnly [ariaLabel]="'e-invoice.removeBill' | translate" [matTooltip]="'e-invoice.removeBill' | translate"
                         [disabled]="readOnly || locked" (click)="removeBill(row)" />

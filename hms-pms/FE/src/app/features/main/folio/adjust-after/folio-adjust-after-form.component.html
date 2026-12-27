@@ -13,6 +13,7 @@
         <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+          <app-open-shift-button [code]="topNote.code" />
         </div>
       }
       <p class="g-text--muted g-m-0">{{ 'folio.adjustAfter.band' | translate: { ref: data.bookingReference, balance: money(head?.orderBalance ?? 0), date: (systemDate ?? '') | date: 'dd/MM/yyyy' } }}</p>

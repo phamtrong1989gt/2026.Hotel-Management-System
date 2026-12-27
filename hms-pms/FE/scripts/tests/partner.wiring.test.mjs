@@ -41,7 +41,7 @@ const camel = (s) => s[0].toLowerCase() + s.slice(1);
 const csProps = (text) => [...text.matchAll(/public\s+(?!class\b)[\w?<>]+\s+(\w+)\s*(?:\{|\r?\n\s*\{)/g)].map((m) => camel(m[1])).sort();
 
 test('Cột theo screens.yaml: ô chọn → STT → Nhóm → Mã/MST → Tên → Điện thoại → Email → Trạng thái; Địa chỉ, Ngày tạo, Ngày sửa ẩn; cỡ trang 50', () => {
-  const order = ['colSelect()', 'colStt()', "col('partnerGroupName'", "col('code'", "col('name'", "col('phone'", "col('email'", "col('status'", "col('address'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map((x) => list.indexOf(x));
+  const order = ['colSelect()', 'colStt()', "col('partnerGroupName'", "col('code'", "col('name'", "col('status'", "col('phone'", "col('email'", "col('address'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map((x) => list.indexOf(x));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
   for (const hidden of ['address', 'createdDate', 'updatedDate']) assert.match(list, new RegExp(`col\\('${hidden}', \\{[^}]*hidden: true`));
   assert.doesNotMatch(/col\('partnerGroupName'[^\n]*/.exec(list)[0], /find:/, 'cột Nhóm KHÔNG có ô lọc (R-03-02-31)');

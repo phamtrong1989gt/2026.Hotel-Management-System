@@ -3,6 +3,7 @@
 
 import { formatDmy, toDateOnlyString, dateOnlyToDate } from '../room-block/room-block.util';
 import { STOCK_CURRENT_STATE_CHECKS, STOCK_INTEGRITY_CHECKS, StockFormContextDTO, StockWarehouseOptionDTO } from './stock.model';
+export { mustStop } from '../../shared/write-command.util';
 
 export { formatDmy, toDateOnlyString, dateOnlyToDate };
 
@@ -228,11 +229,6 @@ export function resolveStockFixLink(link: string | null | undefined, productName
     if (name !== '') queryParams['key'] = name;
   }
   return { path: route.split('/'), queryParams };
-}
-
-/** Dừng sau một `await` (lessons #25): hộp đã đóng, khách sạn / vai trò đã đổi, hoặc hộp «bỏ thay đổi» đang mở. */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, unsavedDialogOpen: boolean): boolean {
-  return destroyed || unsavedDialogOpen || turnBefore !== turnNow;
 }
 
 // ───────────────────────────── Quyền ─────────────────────────────

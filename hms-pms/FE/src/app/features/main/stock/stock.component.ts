@@ -60,16 +60,16 @@ export class StockComponent extends BaseMainModuleComponent<StockInventoryDTO, S
     // Ô tìm ở tiêu đề cột Sản phẩm khớp Mã hoặc Tên (UI-12-01-4) — `param` BẮT BUỘC = khoá BE đọc (`Key`) (lessons #23).
     // Ô Sản phẩm vẽ MỘT dòng «tên + mã» (#cellTpl) ⇒ rộng hơn bản hai dòng cũ (190px) để mã khỏi bị cắt.
     // WIDTH-OK: bề rộng theo chuỗi «Tên (minibar)  MÃ_SẢN_PHẨM» dài nhất đang có.
-    col('productName', { width: '275px', sticky: true, cell: cellName(), find: { ...findText(), param: 'key' } }),
+    col('productName', { width: '260px', sticky: true, cell: cellName(), find: { ...findText(), param: 'key' } }),
     // Ô chọn kho và ô Ngày tra là #findTpl: giá trị ô không trùng một tham số (xem applyWarehouseChoice · setAsOfDate).
-    col('warehouseName', { width: '168px', sortable: false, cell: cellText(), find: { type: 'select', param: 'warehouseId', placeholder: 'stock.warehouseSum', items: () => this.warehouseChoices } }),
+    col('warehouseName', { width: '150px', sortable: false, cell: cellText(), find: { type: 'select', param: 'warehouseId', placeholder: 'stock.warehouseSum', items: () => this.warehouseChoices } }),
+    // Ô lọc Tình trạng = chọn NHIỀU từ danh mục tĩnh (#findTpl); đồng bộ với hàng chip qua cùng khoá `level`.
+    // WIDTH-OK: giữ bề rộng đang dùng cho ô lọc chọn nhiều tự vẽ (#findTpl) và nhãn «Đã tắt theo dõi».
+    col('level', { width: '135px', sortable: false, cell: cellPill(STOCK_LEVEL_PILL), find: { ...findNumber(), param: 'level' } }),
     col('unitName', { width: '100px', sortable: false, cell: cellText() }),
     col('stock', { width: '130px', align: 'right', cell: cellText(), find: { ...findDate(), param: 'asOfDate' } }),
     col('minimumInventory', { width: '76px', align: 'right', sortable: false, cell: cellText() }),
     col('maximumInventory', { width: '76px', align: 'right', sortable: false, cell: cellText() }),
-    // Ô lọc Tình trạng = chọn NHIỀU từ danh mục tĩnh (#findTpl); đồng bộ với hàng chip qua cùng khoá `level`.
-    // WIDTH-OK: giữ bề rộng đang dùng cho ô lọc chọn nhiều tự vẽ (#findTpl) và nhãn «Đã tắt theo dõi».
-    col('level', { width: '135px', sortable: false, cell: cellPill(STOCK_LEVEL_PILL), find: { ...findNumber(), param: 'level' } }),
     colAction(),
   ];
 

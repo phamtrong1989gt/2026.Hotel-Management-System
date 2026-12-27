@@ -8,6 +8,7 @@ import {
   DECLARATION_SETTING_DEFAULT_FORMAT_ID, DECLARATION_SETTING_REQUEST_ID_MAX,
   type DeclarationSettingFormValues, type DeclarationSettingFormatOptionDTO, type DeclarationSettingValuesDTO, type EditDeclarationSettingPayload,
 } from './declaration-setting.model';
+import { fingerprintText } from '../../shared/write-command.util';
 
 /** Bảy khoá của form, theo thứ tự ô trên màn. */
 export const DECLARATION_SETTING_KEYS = [
@@ -114,9 +115,9 @@ export interface PendingStorage {
   removeItem(key: string): void;
 }
 
-/** Dấu nội dung của lần Lưu: bảy giá trị đã chuẩn hoá (không gồm `requestId`). */
+/** Dấu nội dung của lần Lưu: bảy giá trị đã chuẩn hoá (không gồm `requestId`) — chỉ lưu BĂM (A-109). */
 export function fingerprintOf(v: DeclarationSettingFormValues): string {
-  return DECLARATION_SETTING_KEYS.map((k) => canonical(k, v[k])).join('|');
+  return fingerprintText(DECLARATION_SETTING_KEYS.map((k) => canonical(k, v[k])).join('|'));
 }
 
 /**

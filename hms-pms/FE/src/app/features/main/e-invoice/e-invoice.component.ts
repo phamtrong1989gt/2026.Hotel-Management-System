@@ -60,7 +60,7 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
     // Tiền đứng ngay sau người mua: ở 1366 vẫn thấy không phải cuộn ngang.
     col('totalAmount', { width: '120px', sortable: false, align: 'right', cell: { type: 'price' } }),   // tổng tiền, không phải số dư ⇒ không tô màu (A-237)
     col('bookingReferences', { label: 'e-invoice.bookingReference', width: '150px', sortable: false, cell: cellText(), find: { ...findText({ maxLength: 50, placeholder: 'e-invoice.pick.findRef' }), param: 'bookingReference' } }),
-    col('legalInvoiceDate', { label: 'e-invoice.unified.legalDate', width: '120px', sortable: false, cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'legalInvoiceDate' } }),
+    col('legalInvoiceDate', { hidden: true, label: 'e-invoice.unified.legalDate', width: '120px', sortable: false, cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'legalInvoiceDate' } }),
     col('lookupCode', { width: '130px', hidden: true, sortable: false, codeLength: 12, cell: cellText() }),
     col('relationText', { width: '200px', hidden: true, sortable: false, cell: cellText() }),
     col('billCount', { width: '90px', hidden: true, sortable: false, cell: cellText() }),

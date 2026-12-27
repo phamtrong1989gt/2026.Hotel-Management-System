@@ -147,6 +147,7 @@
       "adjustmentNet": "Adjustment: net",
       "deduction": "Deduction",
       "roomRevenue": "Room revenue",
+      "nonLodgingRevenue": "Non-lodging revenue",
       "percent": "Share of room revenue (%)",
       "createdBy": "Created by",
       "resolvedUserName": "Approved by",

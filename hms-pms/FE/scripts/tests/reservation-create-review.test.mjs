@@ -214,7 +214,7 @@ test('Dev chốt 2026-12-04 — giá tay / sửa giá: quyền đúng chỗ; kho
   // quyền: ✎ Tạo đơn / Thêm phòng theo SetManualPrice; «Sửa giá» hộp chi tiết theo EditRoomPrice
   assert.match(src('create', 'reservation-create-form.component.ts'), /get canManualPrice\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\?\.SetManualPrice\); \}/);
   assert.match(src('room', 'reservation-room-form.component.ts'), /get canManualPrice\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\?\.SetManualPrice\); \}/);
-  assert.match(src('detail', 'reservation-detail.component.ts'), /get priceEditPermitted\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.EditRoomPrice\); \}/);
+  assert.match(src('detail', 'reservation-price-edit.ts'), /get priceEditPermitted\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.EditRoomPrice\); \}/);
   // câu khoá ô đêm (tooltip lưới + danh sách đêm bị loại ở hộp lưu giá dùng cùng khoá reservation.price.lock.*)
   for (const lang of ['vi', 'en']) {
     const j = JSON.parse(src('i18n', lang + '.json')).reservation;

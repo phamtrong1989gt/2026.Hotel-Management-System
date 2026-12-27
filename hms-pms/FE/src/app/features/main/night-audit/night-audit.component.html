@@ -29,6 +29,9 @@
             }
           }
         }
+        @if (closedReportDay) {
+          <g-button type="outlined" [fullWidth]="true" icon="summarize" buttonType="button" (click)="openClosedReport()">{{ 'pmsLink.nightAuditReport' | translate: { date: closedReportDayText } }}</g-button>
+        }
         @if (canCloseDay) {
           <g-button size="lg" [fullWidth]="true" color="primary" icon="event_available" buttonType="button" (click)="go('close')">{{ closeLabel }}</g-button>
         }

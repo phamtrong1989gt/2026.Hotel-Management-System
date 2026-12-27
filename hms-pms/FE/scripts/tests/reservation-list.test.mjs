@@ -170,11 +170,11 @@ const columns = () => [...ts().matchAll(/col\('(\w+)', \{([\s\S]*?)\}\),\n/g)].m
 test('Bộ cột MỘT DÒNG (decisions #134, thay bộ gọn #119): đủ cột hiện đúng thứ tự, ghim trái Mã · Người đặt, ghim phải Số dư Folio, cột ẩn đứng trước cột ghim phải', () => {
   const all = columns();
   const shown = all.filter(([, o]) => !/hidden: true/.test(o)).map(([k]) => k);
-  assert.deepEqual(shown, ['bookingReference', 'ordererFullName', 'isVisitors', 'status', 'arrival', 'isArrivalToday', 'roomCodes', 'guestCount', 'ordererPhone', 'partnerName', 'partnerGroupName', 'serviceAmount', 'paidAmount', 'createdDate', 'totalAmount']);
+  assert.deepEqual(shown, ['bookingReference', 'ordererFullName', 'isVisitors', 'status', 'arrival', 'isArrivalToday', 'roomCodes', 'guestCount', 'serviceAmount', 'paidAmount', 'totalAmount']);
   assert.deepEqual(all.filter(([, o]) => /sticky: true/.test(o)).map(([k]) => k), ['bookingReference', 'ordererFullName'], 'ghim trái (STT do colStt ghim sẵn)');
   assert.deepEqual(all.filter(([, o]) => /stickyEnd: true/.test(o)).map(([k]) => k), ['totalAmount']);
   assert.equal(all.at(-1)[0], 'totalAmount', 'bật cột ẩn không chen vào giữa Số dư Folio và nút tác vụ');
-  assert.deepEqual(all.filter(([, o]) => /hidden: true/.test(o)).map(([k]) => k), ['bookingStatusName', 'rentalType', 'createdUser', 'note', 'updatedDate']);
+  assert.deepEqual(all.filter(([, o]) => /hidden: true/.test(o)).map(([k]) => k), ['ordererPhone', 'partnerName', 'partnerGroupName', 'createdDate', 'bookingStatusName', 'rentalType', 'createdUser', 'note', 'updatedDate']);
   assert.match(colOf('roomCodes'), /find: \{ \.\.\.findText\(\{ placeholder: 'reservation\.list\.roomCode', maxLength: 100 \}\), param: 'roomCode' \}/, 'cột Phòng có ô tìm, gửi cùng tham số roomCode của ngăn «Bộ lọc»');
   assert.match(colOf('createdDate'), /label: 'reservation\.list\.colCreated', width: '112px', cell: cellCreatedDate\(\)/);
   assert.match(colOf('isArrivalToday'), /find: \{ type: 'select', items: \(\) => this\.todayOptions, isNumber: true, param: 'todayKind' \}/);

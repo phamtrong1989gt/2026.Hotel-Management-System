@@ -31,7 +31,7 @@ screens:
       - { field: buyerName, cell: name, find: text, filterParam: keyword, width: 220 }
       - { field: totalAmount, cell: money, width: 140 }
       - { field: bookingReferences, cell: text, find: text, filterParam: bookingReference, width: 160 }
-      - { field: legalInvoiceDate, cell: date, find: daterange, width: 120 }
+      - { field: legalInvoiceDate, cell: date, find: daterange, width: 120, hidden: true }
       - { field: lookupCode, cell: text, width: 130 }
       - { field: relationText, cell: text, width: 180 }
       - { field: billCount, cell: text, width: 80 }

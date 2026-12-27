@@ -27,6 +27,8 @@ export interface ComplaintEditData extends Omit<ComplaintWriteData, 'complaint'>
   complaint: ComplaintDetailDTO | null;
   /** Ghi xong (K51): danh sách mở chi tiết khiếu nại vừa ghi. */
   onCreated?: (id: number) => void;
+  /** Thêm mở từ màn khác (lối tắt, A-238): đơn và phòng-đơn chọn sẵn. */
+  preset?: { reservationId: number; reservationRoomId?: number | null };
   dto?: { id: number };
 }
 
@@ -192,7 +194,17 @@ export class ComplaintEditComponent extends ComplaintWriteBase implements OnInit
       .filter((c) => c.status || c.id === current)
       .map((c) => ({ id: c.id, name: c.status ? c.name : `${c.name} (${this.translate.instant('complaint.categoryInactive')})` }));
     this.loadState = 'ready';
+    this.applyPreset();
     this.cdr.markForCheck();
+  }
+
+  /** Lối tắt từ màn khác: chọn sẵn đơn + phòng như người dùng vừa chọn (form không tính là đã sửa). Sửa bản ghi ⇒ bỏ qua. */
+  private applyPreset(): void {
+    const preset = this.data.preset;
+    if (this.isEdit || !preset || idOrNull(this.form.get('reservationId')!.value) !== null) return;
+    const room = preset.reservationRoomId ?? null;
+    this.form.patchValue({ reservationId: preset.reservationId, reservationRoomId: room ?? GENERAL_ROOM }, { emitEvent: false });
+    this.onReservationChanged(preset.reservationId, room);
   }
 
   /** Chọn đơn ⇒ GetReservation: dải tóm tắt + phòng-đơn; Phòng liên quan về «chung» trừ khi đang giữ phòng-đơn của bản Sửa. */

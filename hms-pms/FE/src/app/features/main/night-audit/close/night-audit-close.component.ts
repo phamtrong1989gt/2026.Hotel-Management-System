@@ -82,6 +82,9 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Đóng hộp (nút × và Esc). */
   close(): void { this.dialogRef.close(); }
 
+  /** Đóng hộp SAU KHI đã đóng ngày: trả ngày vừa đóng để trang «Ngày hệ thống» mở lối sang báo cáo (A-238). */
+  leaveClosed(closedDay: string | null | undefined): void { this.dialogRef.close(closedDay ?? undefined); }
+
   /** FAIL-CLOSED quyền (RD-75) cho Index · Detail · CloseDay · ReopenDay. */
   override initGetRoleKey() {
     super.initGetRoleKey();
@@ -235,8 +238,9 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Mở M2 «Hộp xác nhận đóng ngày» (`dialog-xl`, Esc / nền không đóng); hộp tự chạy lại xem trước. Đóng ngày xong ⇒ đóng cả hộp này về trang «Ngày hệ thống» (D2, dev 2026-12-24); ERR-DAY / bị chặn ⇒ màn xem trước lại. */
   openConfirm(): void {
     if (this.lockReason !== null || !this.hasRole(this.roleKey.CloseDay)) return;
+    const day = this.preview?.businessDate;
     this.dialog.open(NightAuditCloseConfirmComponent, {
-      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onDone: (closed: boolean) => (afterCloseConfirm(closed) === 'leave' ? this.close() : this.runPreview()) },
+      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onDone: (closed: boolean) => (afterCloseConfirm(closed) === 'leave' ? this.leaveClosed(day) : this.runPreview()) },
       autoFocus: false, disableClose: true, panelClass: ['dialog-xl'],
     });
   }

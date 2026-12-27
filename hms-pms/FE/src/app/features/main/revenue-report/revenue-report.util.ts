@@ -9,6 +9,7 @@ import {
   RevenueReportOutputCommand, RevenueReportPageDTO, RevenueReportPageKind, RevenueReportReconciliationDTO, RevenueReportReconciliationPage,
   RevenueReportReconciliationRowDTO, RevenueReportServiceRowDTO,
 } from './revenue-report.model';
+export { mustStop } from '../../shared/write-command.util';
 
 /** Lỗi bộ lọc (mã chung C15 — cùng thứ tự kiểm của máy chủ). */
 export type RevenueReportFilterError = 'DATE_REQUIRED' | 'DATE_ORDER' | 'DATE_AFTER_SYSTEM' | 'RANGE_TOO_LONG';
@@ -99,8 +100,9 @@ export function readDrill(get: (key: string) => string | null): RevenueDrill | n
  */
 export function applyDrill(kind: RevenueReportPageKind, filter: RevenueReportFilter, drill: RevenueDrill | null, systemDate: string | null): RevenueReportFilter | null {
   const K = REVENUE_REPORT_KIND;
-  if (!drill || (kind !== K.Occupancy && kind !== K.Adr && kind !== K.Revpar && kind !== K.ServiceRevenue)) return null;
+  if (!drill || (kind !== K.Occupancy && kind !== K.Adr && kind !== K.Revpar && kind !== K.ServiceRevenue && kind !== K.NightAudit)) return null;
   if (systemDate && drill.date > systemDate) return null;
+  if (kind === K.NightAudit) return { ...filter, date: drill.date };   // A-238: lối tắt từ «Đóng ngày» — báo cáo của đúng ngày vừa đóng
   return { ...filter, fromDate: drill.date, toDate: drill.date };
 }
 
@@ -344,14 +346,6 @@ export function sttOffset(pageIndex: number | undefined, pageSize: number | unde
   return (i - 1) * s;
 }
 
-/**
- * Hàm làm gì: lượt bất đồng bộ có phải DỪNG không (lessons #25): màn đã huỷ, khách sạn (bộ phận) đổi, hoặc đã có lượt Xem / đổi ngữ cảnh mới hơn.
- * Tham số: `destroyed`; `turnBefore` / `turnNow` — bộ phận lúc gửi / bây giờ; `genBefore` / `genNow` — số lượt lúc gửi / bây giờ. Trả về: true = bỏ kết quả. Tác dụng phụ: không.
- */
-export function mustStop(destroyed: boolean, turnBefore: unknown, turnNow: unknown, genBefore: number, genNow: number): boolean {
-  return destroyed || turnBefore !== turnNow || genBefore !== genNow;
-}
-
 /** Hàm làm gì: FAIL-CLOSED quyền (RD-75) — vai trò khai controller mà thiếu hành động ⇒ gán khoá không ai có. Trả về: chính `roleKey`. */
 export function failClosedRoleKeys<T extends Record<string, string | number>>(roleKey: T, declared: boolean, actions: readonly string[]): T {
   const keys = roleKey as Record<string, string | number>;
@@ -383,4 +377,9 @@ export function closedDayChoices(days: readonly RevenueReportClosedDayDTO[] | nu
     if (id) out.push({ id, name: d.reopened && reopenedLabel ? `${formatDmy(id)} (${reopenedLabel})` : formatDmy(id) });
   }
   return out;
+}
+
+/** Cột «Doanh thu không lưu trú» chỉ hiện khi kết quả có tiền của loại phòng Không lưu trú (A-238); bằng 0 ở mọi dòng và dòng Tổng ⇒ ẩn. */
+export function hasNonLodgingRevenue(page: { rows?: readonly unknown[] | null; total?: unknown } | null | undefined): boolean {
+  return [...(page?.rows ?? []), page?.total].some((row) => !!(row as { nonLodgingRevenue?: number | null } | null | undefined)?.nonLodgingRevenue);
 }
