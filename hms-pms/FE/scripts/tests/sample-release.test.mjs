@@ -4,7 +4,7 @@
 // (trước 2026-12-27 app.routes.ts nạp thẳng khung `sample-shell`) thì cổng vẫn xanh mà mã mẫu vẫn vào bản phát hành.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -75,4 +75,10 @@ test('bảng route rỗng xuất đúng các tên của sample.routes.ts (lệch
   assert.ok(full.length > 0);
   assert.deepEqual(off.map((t) => t.name).sort(), full.map((t) => t.name).sort());
   for (const t of off) assert.ok(t.empty, `${t.name} phải là mảng rỗng`);
+});
+
+test('thư mục mẫu không có tệp dịch riêng (i18n-build gộp mọi features/**/i18n/*.json vào tệp dịch chung, kể cả bản phát hành)', () => {
+  const entries = readdirSync(SAMPLE, { recursive: true }).map((e) => String(e).replace(/\\/g, '/'));
+  assert.ok(entries.length > 50, `chỉ thấy ${entries.length} mục ⇒ phép dò hỏng, không kết luận được`);
+  assert.deepEqual(entries.filter((e) => /(^|\/)i18n\/[^/]+\.json$/.test(e)), []);
 });
