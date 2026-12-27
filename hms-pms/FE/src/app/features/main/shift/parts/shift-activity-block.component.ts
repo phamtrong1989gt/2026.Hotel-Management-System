@@ -6,7 +6,7 @@ import { DatePipe } from '@angular/common';
 import { SharedModule } from '@ui/shared.module';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import { formatMoneyVi } from '@core/utils/money.util';
-import type { ShiftCashMovementDTO } from '../../shift-cash-movement/shift-cash-movement.model';
+import type { ShiftCashMovementItemDTO } from '../../shift-cash-movement/shift-cash-movement.model';
 import { canVoid as canVoidRow } from '../../shift-cash-movement/shift-cash-movement.util';
 import { systemAt } from '../shift.util';
 
@@ -19,7 +19,7 @@ import { systemAt } from '../shift.util';
   styleUrl: './shift-activity-block.component.scss',
 })
 export class ShiftActivityBlockComponent {
-  readonly movements = input<ShiftCashMovementDTO[]>([]);
+  readonly movements = input<ShiftCashMovementItemDTO[]>([]);
   readonly readOnly = input(false);
   /** Quyền ShiftCashMovement/Add. */
   readonly canAdd = input(true);
@@ -36,15 +36,15 @@ export class ShiftActivityBlockComponent {
 
   readonly drop = output<void>();
   readonly payout = output<void>();
-  readonly voidMovement = output<ShiftCashMovementDTO>();
-  readonly viewMovement = output<ShiftCashMovementDTO>();
+  readonly voidMovement = output<ShiftCashMovementItemDTO>();
+  readonly viewMovement = output<ShiftCashMovementItemDTO>();
   readonly retry = output<void>();
 
   /** Ngày hệ thống + giờ trong ngày của giờ ghi (decisions #43). */
   readonly at = systemAt;
 
   readonly count = computed(() => Math.max(this.total(), this.movements().length));
-  readonly columns: SimpleTableColumn<ShiftCashMovementDTO>[] = [
+  readonly columns: SimpleTableColumn<ShiftCashMovementItemDTO>[] = [
     { key: 'time', label: 'shift.movement.createdDate', width: '104px' },   // giờ trên, dd/MM/yyyy dưới
     { key: 'reason', label: 'shift.movement.content' },
     { key: 'amount', label: 'shift.movement.amount', align: 'end', width: '104px' },
@@ -52,19 +52,19 @@ export class ShiftActivityBlockComponent {
   ];
 
   /** Dòng này huỷ được: có quyền, ca đang mở, khoản chưa huỷ và không bị từ chối (cùng luật với máy chủ). */
-  voidable(row: ShiftCashMovementDTO): boolean { return !this.readOnly() && this.canVoid() && canVoidRow(row); }
+  voidable(row: ShiftCashMovementItemDTO): boolean { return !this.readOnly() && this.canVoid() && canVoidRow(row); }
 
   /** Khoản không còn trừ vào tiền trong két (đã huỷ hoặc bị từ chối) ⇒ gạch số tiền. */
-  struck(row: ShiftCashMovementDTO): boolean { return row.isVoided || row.approvalStatus === 2; }
+  struck(row: ShiftCashMovementItemDTO): boolean { return row.isVoided || row.approvalStatus === 2; }
 
   /** Bấm «Huỷ» trên dòng: không để lượt bấm nổi lên thành «xem chi tiết». */
-  askVoid(event: Event, row: ShiftCashMovementDTO): void {
+  askVoid(event: Event, row: ShiftCashMovementItemDTO): void {
     event.stopPropagation();
     this.voidMovement.emit(row);
   }
 
   /** Bấm một dòng (hoặc nút mũi tên trong dòng). */
-  openRow(row: ShiftCashMovementDTO): void {
+  openRow(row: ShiftCashMovementItemDTO): void {
     if (this.canView()) this.viewMovement.emit(row);
   }
 

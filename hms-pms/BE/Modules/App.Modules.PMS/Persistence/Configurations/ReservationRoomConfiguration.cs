@@ -23,11 +23,12 @@ public sealed class ReservationRoomConfiguration : IEntityTypeConfiguration<Rese
         builder.Property(x => x.StdCheckInTime).HasColumnType("time(0)");
         builder.Property(x => x.StdCheckOutTime).HasColumnType("time(0)");
 
-        builder.HasIndex(x => x.RoomId).IsUnique().HasFilter("[Status] = 3 AND [RoomId] IS NOT NULL").HasDatabaseName("UX_ReservationRoom_RoomId_Checkin");
+        // Hai chỉ mục cùng cột RoomId ⇒ khai theo TÊN (không tên thì EF gộp làm một).
+        builder.HasIndex(x => x.RoomId, "UX_ReservationRoom_RoomId_Checkin").IsUnique().HasFilter("[Status] = 3 AND [RoomId] IS NOT NULL");
         builder.HasIndex(x => x.ReservationId).HasDatabaseName("IX_ReservationRoom_ReservationId");
         builder.HasIndex(x => new { x.ReservationId, x.HotelId, x.CheckInTime }).HasDatabaseName("IX_ReservationRoom_ReservationId_HotelId_CheckInTime");   // sắp danh sách đơn theo ngày đến (Min giờ nhận)
         builder.HasIndex(x => x.RoomTypeId).HasDatabaseName("IX_ReservationRoom_RoomTypeId");   // đếm tham chiếu loại phòng (module #10, DC-12)
-        builder.HasIndex(x => x.RoomId).HasDatabaseName("IX_ReservationRoom_RoomId");
+        builder.HasIndex(x => x.RoomId, "IX_ReservationRoom_RoomId");
         builder.HasIndex(x => new { x.HotelId, x.RoomId, x.Status, x.CheckInTime, x.CheckOutTime }).HasDatabaseName("IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime");
     }
 }

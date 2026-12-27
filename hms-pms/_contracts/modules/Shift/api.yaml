@@ -244,7 +244,7 @@ dtoVariants:
   ShiftDayCutDTO:
     fields: [Id, BusinessDate, CutAt, CutByName]   # R-10-05-21: chỉ mốc Close còn hiệu lực trong khoảng ca (Reopen có NightAuditLogId lớn hơn liền sau — kể cả sau khi ca đóng — làm mốc biến mất); trống ⇒ FE hiện «Không rõ»
   ShiftCashMovementDTO:
-    fields: [Id, Type, CreatedDate, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByName, DecisionNote, WrittenAfterFirstCount, VoidedAfterFirstCount]
+    fields: [Id, Type, CreatedDate, BusinessDate, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByName, DecisionNote, WrittenAfterFirstCount, VoidedAfterFirstCount]   # BusinessDate = ngày hệ thống lúc ghi khoản (ShiftCashMovement.BusinessDate, cùng nguồn với «Ca của tôi»; decisions #45), trống với khoản cũ
   ShiftOpeningEditDTO:
     fields: [Id, CreatedDate, BusinessDate, EditedByName, OldOpeningCash, NewOpeningCash, EditReason, WrittenAfterFirstCount]   # BusinessDate = ngày hệ thống lúc sửa (decisions #45), chỉ để hiển thị
   ShiftReversalDTO:

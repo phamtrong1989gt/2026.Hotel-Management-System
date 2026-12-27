@@ -14,6 +14,9 @@ public class ShiftCashMovementDTO
     /// <summary>Giờ ghi.</summary>
     public DateTime CreatedDate { get; set; }
 
+    /// <summary>Ngày hệ thống lúc ghi khoản (cột <c>ShiftCashMovement.BusinessDate</c>, cùng nguồn với «Ca của tôi»; hiển thị «ngày hệ thống + giờ»); trống với khoản cũ.</summary>
+    public DateTime? BusinessDate { get; set; }
+
     /// <summary>Số tiền.</summary>
     public decimal Amount { get; set; }
 

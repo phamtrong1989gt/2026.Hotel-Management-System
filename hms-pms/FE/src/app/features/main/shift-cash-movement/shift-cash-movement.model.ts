@@ -58,7 +58,7 @@ export interface ShiftCashMovementContextDTO {
 }
 
 /** Một khoản (ShiftCashMovementItemDTO). */
-export interface ShiftCashMovementDTO {
+export interface ShiftCashMovementItemDTO {
   id: number;
   shiftId: number;
   type: number;

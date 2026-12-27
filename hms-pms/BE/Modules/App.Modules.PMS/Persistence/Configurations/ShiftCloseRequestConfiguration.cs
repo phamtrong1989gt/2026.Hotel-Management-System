@@ -17,8 +17,9 @@ public sealed class ShiftCloseRequestConfiguration : IEntityTypeConfiguration<Sh
         builder.Property(x => x.BusinessDate).HasColumnType("date");
         builder.Property(x => x.DecidedBusinessDate).HasColumnType("date");
 
-        builder.HasIndex(x => x.ShiftId).IsUnique().HasFilter("[Status] = 0").HasDatabaseName("UX_ShiftCloseRequest_ShiftId_Pending");
-        builder.HasIndex(x => x.ShiftId).HasDatabaseName("IX_ShiftCloseRequest_ShiftId");
+        // Hai chỉ mục cùng cột ShiftId ⇒ khai theo TÊN (không tên thì EF gộp làm một).
+        builder.HasIndex(x => x.ShiftId, "UX_ShiftCloseRequest_ShiftId_Pending").IsUnique().HasFilter("[Status] = 0");
+        builder.HasIndex(x => x.ShiftId, "IX_ShiftCloseRequest_ShiftId");
         builder.HasIndex(x => new { x.HotelId, x.Status }).HasDatabaseName("IX_ShiftCloseRequest_HotelId_Status");
     }
 }

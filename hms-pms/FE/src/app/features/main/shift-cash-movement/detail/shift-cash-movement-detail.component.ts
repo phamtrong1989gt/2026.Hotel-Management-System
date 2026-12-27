@@ -9,7 +9,7 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { formatMoneyVi } from '@core/utils/money.util';
-import { SCM_APPROVAL, SCM_TYPE, ShiftCashMovementDTO } from '../shift-cash-movement.model';
+import { SCM_APPROVAL, SCM_TYPE, ShiftCashMovementItemDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { approvalKey, typeKey } from '../shift-cash-movement.util';
 import { systemAt } from '../../shift/shift.util';
@@ -24,13 +24,13 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<ShiftCashMovementDTO, never, ShiftCashMovementService> implements OnInit, OnDestroy {
+export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<ShiftCashMovementItemDTO, never, ShiftCashMovementService> implements OnInit, OnDestroy {
   override moduleName = 'ShiftCashMovement';
   override modulePrefix = 'shift-cash-movement';
 
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   errorMessage = '';
-  movement: ShiftCashMovementDTO | null = null;
+  movement: ShiftCashMovementItemDTO | null = null;
   movementInfo: CtInfoOption[] = [];
   statusInfo: CtInfoOption[] = [];
   decisionInfo: CtInfoOption[] = [];
@@ -41,7 +41,7 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
   /** Giữ dòng khoản được chọn và dựng form rỗng (hộp chỉ đọc). */
   constructor(
     dialogRef: MatDialogRef<ShiftCashMovementDetailComponent>,
-    @Inject(MAT_DIALOG_DATA) public override data: { dto: ShiftCashMovementDTO; modulePrefix: string; roleKey: any; moduleName?: string },
+    @Inject(MAT_DIALOG_DATA) public override data: { dto: ShiftCashMovementItemDTO; modulePrefix: string; roleKey: any; moduleName?: string },
     injector: Injector,
   ) {
     super(injector, ShiftCashMovementService, dialogRef);
@@ -80,7 +80,7 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
     this.loadSubscription = this.service.movement(this.data.dto.id).subscribe({
       next: (res) => {
         const outcome = this.responseAdapter.mutation(res);
-        const dto = outcome.ok ? this.responseAdapter.payload<ShiftCashMovementDTO>(res) : null;
+        const dto = outcome.ok ? this.responseAdapter.payload<ShiftCashMovementItemDTO>(res) : null;
         if (!dto) {
           this.loadState = 'missing';
           this.errorMessage = outcome.message ?? '';
@@ -95,7 +95,7 @@ export class ShiftCashMovementDetailComponent extends BaseDialogModuleComponent<
   }
 
   /** Dựng bốn nhóm ct-info từ bản ghi vừa đọc (ô rỗng «—»). */
-  private show(dto: ShiftCashMovementDTO): void {
+  private show(dto: ShiftCashMovementItemDTO): void {
     this.movement = dto;
     const row = (key: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption =>
       ({ label: this.translate.instant(`shift-cash-movement.columns.${key}`), isTranslate: false, value: value === '' || value === undefined ? null : value, ...extra });

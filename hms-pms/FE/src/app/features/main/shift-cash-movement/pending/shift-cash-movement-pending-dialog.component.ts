@@ -13,7 +13,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { formatMoneyVi } from '@core/utils/money.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { systemAt } from '../../shift/shift.util';
-import { ShiftCashMovementDTO } from '../shift-cash-movement.model';
+import { ShiftCashMovementItemDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { canDecide } from '../shift-cash-movement.util';
 import { ShiftCashMovementNoteDialogComponent, CashNoteKind } from '../note/shift-cash-movement-note-dialog.component';
@@ -40,15 +40,15 @@ export interface CashPendingData {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class ShiftCashMovementPendingDialogComponent extends BaseDialogModuleComponent<ShiftCashMovementDTO, never, ShiftCashMovementService> implements OnInit, OnDestroy {
+export class ShiftCashMovementPendingDialogComponent extends BaseDialogModuleComponent<ShiftCashMovementItemDTO, never, ShiftCashMovementService> implements OnInit, OnDestroy {
   override moduleName = 'ShiftCashMovement';
   override modulePrefix = 'shift-cash-movement';
 
   state: 'loading' | 'ready' | 'failed' = 'loading';
-  rows: ShiftCashMovementDTO[] = [];
+  rows: ShiftCashMovementItemDTO[] = [];
   total = 0;
 
-  readonly columns: SimpleTableColumn<ShiftCashMovementDTO>[] = [
+  readonly columns: SimpleTableColumn<ShiftCashMovementItemDTO>[] = [
     { key: 'createdUser', label: 'shift-cash-movement.columns.createdUser', width: '150px' },
     { key: 'time', label: 'shift-cash-movement.columns.createdDate', width: '140px' },
     { key: 'amount', label: 'shift-cash-movement.columns.amount', align: 'end', width: '110px' },
@@ -97,7 +97,7 @@ export class ShiftCashMovementPendingDialogComponent extends BaseDialogModuleCom
         if (!this.responseAdapter.mutation(res).ok) {
           this.state = 'failed';
         } else {
-          const paged = this.responseAdapter.paged<ShiftCashMovementDTO>(res);
+          const paged = this.responseAdapter.paged<ShiftCashMovementItemDTO>(res);
           this.rows = paged.rows;
           this.total = paged.total;
           this.state = 'ready';
@@ -112,16 +112,16 @@ export class ShiftCashMovementPendingDialogComponent extends BaseDialogModuleCom
   money(value: number): string { return formatMoneyVi(value, { maxDecimals: 0 }); }
 
   /** Dòng này người xem được Xác nhận: khoản của người khác và có quyền. */
-  canConfirm(row: ShiftCashMovementDTO): boolean { return canDecide(row) && this.hasRole(this.data.roleKey['Confirm']); }
+  canConfirm(row: ShiftCashMovementItemDTO): boolean { return canDecide(row) && this.hasRole(this.data.roleKey['Confirm']); }
 
   /** Dòng này người xem được Từ chối: khoản của người khác và có quyền. */
-  canReject(row: ShiftCashMovementDTO): boolean { return canDecide(row) && this.hasRole(this.data.roleKey['Reject']); }
+  canReject(row: ShiftCashMovementItemDTO): boolean { return canDecide(row) && this.hasRole(this.data.roleKey['Reject']); }
 
   /** Quyền xem một khoản. */
   get canView(): boolean { return this.hasRole(this.data.roleKey['Detail']); }
 
   /** Mở hộp xem khoản (M5). */
-  openDetail(row: ShiftCashMovementDTO): void {
+  openDetail(row: ShiftCashMovementItemDTO): void {
     if (!this.canView) return;
     this.dialog.open(ShiftCashMovementDetailComponent, {
       data: { dto: row, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.data.roleKey }, autoFocus: false, panelClass: ['dialog-xl'],
@@ -129,7 +129,7 @@ export class ShiftCashMovementPendingDialogComponent extends BaseDialogModuleCom
   }
 
   /** Mở hộp Xác nhận / Từ chối (M4); xong thì đọc lại danh sách và báo trang. */
-  decide(row: ShiftCashMovementDTO, kind: CashNoteKind): void {
+  decide(row: ShiftCashMovementItemDTO, kind: CashNoteKind): void {
     if (kind === 'confirm' ? !this.canConfirm(row) : !this.canReject(row)) return;
     this.dialog.open(ShiftCashMovementNoteDialogComponent, {
       data: {

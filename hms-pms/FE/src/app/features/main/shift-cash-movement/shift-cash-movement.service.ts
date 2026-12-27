@@ -6,10 +6,10 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
-import { AddPayload, DecidePayload, ShiftCashMovementContextDTO, ShiftCashMovementDTO, ShiftCashMovementSaveResultDTO, VoidPayload } from './shift-cash-movement.model';
+import { AddPayload, DecidePayload, ShiftCashMovementContextDTO, ShiftCashMovementItemDTO, ShiftCashMovementSaveResultDTO, VoidPayload } from './shift-cash-movement.model';
 
 @Injectable()
-export class ShiftCashMovementService extends BaseCrudService<ShiftCashMovementDTO, AddPayload> {
+export class ShiftCashMovementService extends BaseCrudService<ShiftCashMovementItemDTO, AddPayload> {
   constructor(http: HttpClient, appClientSettings: AppClientSettings, appCommon: AppCommonService) {
     super(http, appCommon, appClientSettings.settings.serverAPI + '/api/main/ShiftCashMovement');
   }
@@ -21,13 +21,13 @@ export class ShiftCashMovementService extends BaseCrudService<ShiftCashMovementD
   }
 
   /** Bảng «Chi chờ xác nhận» (M1 tab 2). */
-  searchPending(params: Record<string, unknown>): Observable<ApiResponseData<ShiftCashMovementDTO[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashMovementDTO[]>>(this.url + '/SearchPending', this.appCommon.getHeaders(params)));
+  searchPending(params: Record<string, unknown>): Observable<ApiResponseData<ShiftCashMovementItemDTO[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashMovementItemDTO[]>>(this.url + '/SearchPending', this.appCommon.getHeaders(params)));
   }
 
   /** Một khoản (M5). */
-  movement(id: number): Observable<ApiResponseData<ShiftCashMovementDTO>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashMovementDTO>>(`${this.url}/GetById/${id}`));
+  movement(id: number): Observable<ApiResponseData<ShiftCashMovementItemDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ShiftCashMovementItemDTO>>(`${this.url}/GetById/${id}`));
   }
 
   // ── Ghi (mọi lệnh mang requestId) ──

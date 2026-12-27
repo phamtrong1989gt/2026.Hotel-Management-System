@@ -10,7 +10,7 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import { formatMoneyVi } from '@core/utils/money.util';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { SCM_TEXT_MAX, ShiftCashMovementDTO } from '../shift-cash-movement.model';
+import { SCM_TEXT_MAX, ShiftCashMovementItemDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { buildDecidePayload, buildVoidPayload, cleanText, fingerprintOf, formatDateTime, mustStop, outcomeKind, trimmedMaxLength, typeKey } from '../shift-cash-movement.util';
 import { dupIsSame, newCashIntent, sendWithIntent } from '../shift-cash-movement.intent';
@@ -19,7 +19,7 @@ import { systemAt } from '../../shift/shift.util';
 export type CashNoteKind = 'void' | 'confirm' | 'reject';
 
 export interface CashNoteData {
-  dto: ShiftCashMovementDTO;
+  dto: ShiftCashMovementItemDTO;
   modulePrefix: string;
   roleKey: any;
   moduleName?: string;
@@ -36,7 +36,7 @@ export interface CashNoteData {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleComponent<ShiftCashMovementDTO, unknown, ShiftCashMovementService> implements OnInit, OnDestroy {
+export class ShiftCashMovementNoteDialogComponent extends BaseDialogModuleComponent<ShiftCashMovementItemDTO, unknown, ShiftCashMovementService> implements OnInit, OnDestroy {
   override moduleName = 'ShiftCashMovement';
   override modulePrefix = 'shift-cash-movement';
 

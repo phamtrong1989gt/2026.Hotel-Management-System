@@ -15,7 +15,7 @@ import type { RequestIntent } from '../../../shared/request-intent.util';
 import { loadAll } from '../../../shared/stable-load.util';
 import type { ShiftCloseSheetDTO } from '../../shift/shift.model';
 import { ShiftService } from '../../shift/shift.service';
-import { SCM_RECIPIENT_MAX, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementDTO, ShiftCashMovementSaveResultDTO } from '../shift-cash-movement.model';
+import { SCM_RECIPIENT_MAX, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementItemDTO, ShiftCashMovementSaveResultDTO } from '../shift-cash-movement.model';
 import { ShiftCashMovementService } from '../shift-cash-movement.service';
 import { DrawerHint, addState, buildAddPayload, cleanText, drawerHint, fingerprintOf, formFieldOf, isValidAmount, mustStop, outcomeKind, sameHotelTurn, surplusOverOpening, trimmedMaxLength } from '../shift-cash-movement.util';
 import { dupIsSame, newCashIntent, sendWithIntent } from '../shift-cash-movement.intent';
@@ -46,7 +46,7 @@ export interface CashAddData {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class ShiftCashMovementAddFormComponent extends BaseDialogModuleComponent<ShiftCashMovementDTO, unknown, ShiftCashMovementService> implements OnInit, OnDestroy {
+export class ShiftCashMovementAddFormComponent extends BaseDialogModuleComponent<ShiftCashMovementItemDTO, unknown, ShiftCashMovementService> implements OnInit, OnDestroy {
   override moduleName = 'ShiftCashMovement';
   override modulePrefix = 'shift-cash-movement';
 

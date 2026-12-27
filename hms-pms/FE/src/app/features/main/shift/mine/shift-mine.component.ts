@@ -20,7 +20,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
-import { SCM_TYPE, ShiftCashMovementDTO } from '../../shift-cash-movement/shift-cash-movement.model';
+import { SCM_TYPE, ShiftCashMovementItemDTO } from '../../shift-cash-movement/shift-cash-movement.model';
 import { ShiftCashMovementService } from '../../shift-cash-movement/shift-cash-movement.service';
 import { canVoid, cashRoleKeys } from '../../shift-cash-movement/shift-cash-movement.util';
 import { ShiftCashMovementAddFormComponent } from '../../shift-cash-movement/add/shift-cash-movement-add-form.component';
@@ -93,7 +93,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   sheetFailed = false;
   /** Ca vừa đóng thành công (chủ ca thấy đủ số vì ca Closed — R-10-02-41). */
   closed: ShiftSaveResultDTO | null = null;
-  movements: ShiftCashMovementDTO[] = [];
+  movements: ShiftCashMovementItemDTO[] = [];
   movementTotal = 0;
   movementsFailed = false;
   openNoteOpen = false;
@@ -240,7 +240,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
         if (!this.responseAdapter.mutation(res).ok) {
           this.movementsFailed = true;
         } else {
-          const paged = this.responseAdapter.paged<ShiftCashMovementDTO>(res);
+          const paged = this.responseAdapter.paged<ShiftCashMovementItemDTO>(res);
           this.movements = paged.rows;
           this.movementTotal = paged.total;
         }
@@ -470,7 +470,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   }
 
   /** Mở hộp xem một khoản (chỉ đọc). */
-  viewMovement(row: ShiftCashMovementDTO): void {
+  viewMovement(row: ShiftCashMovementItemDTO): void {
     if (!this.hasRole(this.cashRole['Detail'])) return;
     this.dialog.open(ShiftCashMovementDetailComponent, {
       data: { dto: row, modulePrefix: 'shift-cash-movement', moduleName: 'ShiftCashMovement', roleKey: this.cashRole }, autoFocus: false, panelClass: ['dialog-xl'],
@@ -478,7 +478,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   }
 
   /** Mở hộp Huỷ khoản của module Nộp quỹ / chi. */
-  voidMovement(row: ShiftCashMovementDTO): void {
+  voidMovement(row: ShiftCashMovementItemDTO): void {
     if (!this.hasRole(this.cashRole['Void']) || !canVoid(row)) return;
     this.dialog.open(ShiftCashMovementNoteDialogComponent, {
       data: { dto: row, modulePrefix: 'shift-cash-movement', moduleName: 'ShiftCashMovement', roleKey: this.cashRole, kind: 'void', onChanged: () => this.afterMovement() },

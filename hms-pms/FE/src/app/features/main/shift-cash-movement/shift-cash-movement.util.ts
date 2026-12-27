@@ -3,7 +3,7 @@
 // kết cục lệnh ghi, dừng sau await (lessons #25), khoá quyền, gợi ý tiền trong két của hộp ghi, nhãn trạng thái. Không hàm nào cộng tổng nộp / chi.
 
 import {
-  AddPayload, DecidePayload, SCM_APPROVAL, SCM_CODES, SCM_MONEY_MAX, SCM_RECIPIENT_MAX, SCM_ROLE_ACTIONS, SCM_SHIFT_STATUS, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementDTO, VoidPayload,
+  AddPayload, DecidePayload, SCM_APPROVAL, SCM_CODES, SCM_MONEY_MAX, SCM_RECIPIENT_MAX, SCM_ROLE_ACTIONS, SCM_SHIFT_STATUS, SCM_TEXT_MAX, SCM_TYPE, ShiftCashMovementContextDTO, ShiftCashMovementItemDTO, VoidPayload,
 } from './shift-cash-movement.model';
 
 // ── Ô nhập (R-10-08-4…6, 12, 16) ──
@@ -59,12 +59,12 @@ export function addState(context: ShiftCashMovementContextDTO | null): AddState 
 }
 
 /** Nút Huỷ khoản trên dòng (R-10-08-12 / 14): khoản chưa huỷ, không Bị từ chối, của ca Open (bảng 1 chỉ có ca của chính người dùng). */
-export function canVoid(row: Pick<ShiftCashMovementDTO, 'isVoided' | 'approvalStatus' | 'shiftStatus'>): boolean {
+export function canVoid(row: Pick<ShiftCashMovementItemDTO, 'isVoided' | 'approvalStatus' | 'shiftStatus'>): boolean {
   return !row.isVoided && row.approvalStatus !== SCM_APPROVAL.Rejected && row.shiftStatus === SCM_SHIFT_STATUS.Open;
 }
 
 /** Nút Xác nhận / Từ chối trên dòng (R-10-08-15 / 16): khoản Chi Chờ xác nhận chưa huỷ và KHÔNG do chính người xem chi. */
-export function canDecide(row: Pick<ShiftCashMovementDTO, 'isMine' | 'isVoided' | 'approvalStatus' | 'type'>): boolean {
+export function canDecide(row: Pick<ShiftCashMovementItemDTO, 'isMine' | 'isVoided' | 'approvalStatus' | 'type'>): boolean {
   return !row.isMine && !row.isVoided && row.type === SCM_TYPE.ChiTienMat && row.approvalStatus === SCM_APPROVAL.Pending;
 }
 

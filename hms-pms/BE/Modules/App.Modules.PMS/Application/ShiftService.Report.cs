@@ -154,7 +154,7 @@ public partial class ShiftService
 
     private static ShiftCashMovementDTO ToMovementDto(ShiftCashMovement x, Shift shift, Dictionary<int, string> names) => new()
     {
-        Id = x.Id, Type = x.Type, CreatedDate = x.CreatedDate, Amount = x.Amount, Reason = x.Reason, Recipient = x.Recipient, IsVoided = x.IsVoided, VoidReason = x.VoidReason,
+        Id = x.Id, Type = x.Type, CreatedDate = x.CreatedDate, BusinessDate = x.BusinessDate, Amount = x.Amount, Reason = x.Reason, Recipient = x.Recipient, IsVoided = x.IsVoided, VoidReason = x.VoidReason,
         ApprovalStatus = x.ApprovalStatus, DecidedByName = x.DecidedByUserId is null ? null : NameOf(names, x.DecidedByUserId), DecisionNote = x.DecisionNote,
         WrittenAfterFirstCount = shift.FirstCountedAt is { } at && x.CreatedDate > at,
         VoidedAfterFirstCount = x.IsVoided && shift.FirstCountedAt is { } at2 && x.UpdatedDate is { } voided && voided > at2,
