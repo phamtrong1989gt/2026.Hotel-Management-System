@@ -1,4 +1,4 @@
-import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom, inject } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BrandingService, brandingInitializerFactory } from '@core/services/branding.service';
 import { provideNativeDateAdapter, MAT_DATE_LOCALE, DateAdapter as MatDateAdapter } from '@angular/material/core';
@@ -13,8 +13,6 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { CustomOverlayContainer } from '@theme/utils/custom-overlay-container';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
-import { CalendarModule, DateAdapter } from 'angular-calendar';
-import { adapterFactory } from 'angular-calendar/date-adapters/date-fns'; 
 import { provideTranslateLoader, provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { PlatformTranslateLoader } from '@core/i18n/platform-translate-loader';
@@ -122,10 +120,6 @@ export const appConfig: ApplicationConfig = {
     ),
     // Mọi hộp thoại giữ ẩn tới khi nạp xong, tối đa 400 ms (dev 2026-12-10 «loading mượt hơn»). Bỏ dòng = hộp hiện ngay như cũ.
     provideSmoothDialogs(),
-    importProvidersFrom(CalendarModule.forRoot({
-      provide: DateAdapter,
-      useFactory: adapterFactory
-    })),
     { provide: OverlayContainer, useClass: CustomOverlayContainer },
     // Platform đọc API base qua token (KHÔNG reach src/environments) — app cấp từ environment của mình.
     provideApiBase({
