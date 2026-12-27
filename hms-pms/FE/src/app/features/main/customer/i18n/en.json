@@ -55,6 +55,7 @@
     },
     "chipsLabel": "Filter by guest class",
     "chipAria": "{{label}}, {{count}} guests",
+    "noProfileAccess": "You do not have permission to view the guest profile",
     "rowConsent": "Notification consent",
     "rowCreatePartner": "Create partner from this guest",
     "sectionPersonal": "Personal information",

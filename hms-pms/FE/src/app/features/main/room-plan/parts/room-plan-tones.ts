@@ -5,27 +5,14 @@
 
 import type { RoomPlanBarDTO } from '../room-plan.model';
 
-/** Tên tông của bản mẫu (mỗi tên một lớp `.rp-tone--{tên}` ở `_room-plan-tones.scss`). */
-export type RpTone = 'red' | 'orange' | 'green' | 'blue' | 'amber' | 'grey' | 'teal' | 'indigo' | 'purple' | 'rose' | 'cyan';
+import type { RpTone } from '../../../shared/room-tones';
 
-/**
- * Sắc của CHÍN trạng thái hiển thị (ERoomPlanDisplay 0..8) — chín sắc phân biệt được:
- * Hỏng đỏ · Sắp trả cam · Đang ở xanh lá (cùng sắc thanh khách đang ở của Lịch) · Đã đặt xanh dương (cùng sắc thanh đã đặt) · Bẩn vàng · Đang dọn xám ·
- * Trống sạch xanh ngọc · Đã kiểm chàm · Không làm phiền tím.
- */
-export const DISPLAY_TONES: Readonly<Record<number, RpTone>> = { 0: 'red', 1: 'orange', 2: 'green', 3: 'blue', 4: 'amber', 5: 'grey', 6: 'teal', 7: 'indigo', 8: 'purple' };
+// Bảng màu chín trạng thái nằm ở `features/shared/room-tones.ts` (A-237 mục 7 — Buồng phòng, Phòng, Dashboard dùng cùng bảng); xuất lại để các khối của Sơ đồ phòng và bản mẫu nhập như cũ.
+export { DISPLAY_TONES, displayPalette } from '../../../shared/room-tones';
+export type { RpTone } from '../../../shared/room-tones';
 
 /** Sắc xoay vòng cho thanh đơn chế độ «Theo đoàn» — tránh đỏ (đỏ = khoá phòng) và xám (xám = đã trả). */
 export const GROUP_TONES: readonly RpTone[] = ['teal', 'purple', 'amber', 'rose', 'cyan', 'indigo', 'orange', 'green'];
-
-/**
- * Hàm làm gì: sắc của một trạng thái hiển thị (lạ ⇒ xám).
- * @param display trạng thái hiển thị 0..8.
- * @returns tên tông. Tác dụng phụ: không.
- */
-export function displayPalette(display: number): RpTone {
-  return DISPLAY_TONES[display] ?? 'grey';
-}
 
 /**
  * Hàm làm gì: sắc CỐ ĐỊNH của một mã màu đoàn (`colorVisitors`) — cùng mã ⇒ cùng sắc ở mọi phòng / mọi lần vẽ (băm chuỗi, xoay vòng {@link GROUP_TONES}).

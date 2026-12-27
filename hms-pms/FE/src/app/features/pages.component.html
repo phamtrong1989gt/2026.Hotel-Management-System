@@ -48,16 +48,29 @@
                   <span class="toolbar-hotel__name">{{ hotel }}</span>
                 </span>
               }
-              @if (systemDate.value(); as day) {   <!-- «Ngày HT» của khách sạn (dev 2026-12-11) — mọi màn, thay nhãn riêng ở từng danh sách -->
-                <span class="toolbar-date" [matTooltip]="'system-date.tip' | translate">
-                  <mat-icon class="toolbar-date__icon">event</mat-icon>
-                  {{ 'system-date.label' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}
+              @if (systemDate.value(); as day) {   <!-- «Ngày HT» của khách sạn (dev 2026-12-11) — mọi màn; trễ 1 ngày cam, từ 2 ngày đỏ (số ngày máy chủ tính — A-237 mục 5) -->
+                @let lag = systemLag(day.lagDays);
+                <span class="toolbar-date toolbar-day" [class.toolbar-date--warn]="lag?.tone === 'warn'" [class.toolbar-date--error]="lag?.tone === 'error'"
+                  [matTooltip]="(lag ? 'system-date.lagTip' : 'system-date.tip') | translate: { n: lag?.days }">
+                  <mat-icon class="toolbar-date__icon" aria-hidden="true">event</mat-icon>
+                  <span class="tb-wide">{{ 'system-date.label' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}</span>
+                  <span class="tb-narrow">{{ 'system-date.short' | translate: { day: ('system-date.dow.' + day.dow | translate) + ' ' + day.day } }}</span>
+                  @if (lag) { <span>· {{ 'system-date.lag' | translate: { n: lag.days } }}</span> }
                 </span>
+              }
+              @if (myShift.value(); as shift) {   <!-- ca của tôi (A-237 mục 5): chưa mở / quá giờ tông cam; bấm mở màn Ca làm việc. Dưới 1400px chỉ còn biểu tượng + chú giải -->
+                @let shiftText = (shift.open ? 'my-shift.open' : 'my-shift.none') | translate: { time: shift.date ? shift.time + ' ' + shift.date : shift.time };
+                @let shiftTip = shiftText + (shift.overdue ? ' · ' + ('my-shift.overdue' | translate) : '') + ' · ' + ('my-shift.goTip' | translate);
+                <a class="toolbar-date toolbar-shift" [class.toolbar-date--warn]="!shift.open || shift.overdue" [routerLink]="shiftLink" [matTooltip]="shiftTip" [attr.aria-label]="shiftTip">
+                  <mat-icon class="toolbar-date__icon" aria-hidden="true">{{ !shift.open ? 'money_off' : shift.overdue ? 'running_with_errors' : 'point_of_sale' }}</mat-icon>
+                  <span class="tb-mid">{{ shiftText }}</span>
+                </a>
               }
               @if (currentDate) {
                 <span class="toolbar-date">
                   <mat-icon class="toolbar-date__icon">schedule</mat-icon>
-                  {{ currentDate | date: 'dd/MM/yyyy HH:mm' }}
+                  <span [class.tb-wide]="!!systemDate.value()">{{ currentDate | date: 'dd/MM/yyyy' }}</span>
+                  {{ currentDate | date: 'HH:mm' }}
                 </span>
               }
             </div>

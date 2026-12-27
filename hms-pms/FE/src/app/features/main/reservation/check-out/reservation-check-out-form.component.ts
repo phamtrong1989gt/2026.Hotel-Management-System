@@ -37,6 +37,7 @@ import { FolioService } from '../../folio/folio.service';
 import type { FolioBatchResultDTO, FolioRoomChargePreviewDTO } from '../../folio/folio.model';
 import { SurchargeBlockComponent, SurchargeView } from '../surcharge/surcharge-block.component';
 import { SurchargeLine, SurchargeQuote, readSurcharge, surchargeParams, surchargePayload, surchargePostState } from '../surcharge/surcharge.util';
+import { billsTone } from '../../../shared/balance-tone.util';
 
 /** Đợi người dùng gõ xong giờ trả rồi mới hỏi lại số tiền phụ phí. */
 const FEE_DEBOUNCE_MS = 350;
@@ -359,7 +360,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
       bandCell(t('reservation.checkOut.checkedInAt'), stamp(room.actualCheckInTime ?? p?.checkInTime)),
       bandCell(t('reservation.checkOut.departure'), stamp(p?.checkOutTime ?? room.checkOutTime), { sub: p?.checkOutTimeStandard ? t('reservation.checkOut.standard', { at: p.checkOutTimeStandard }) : undefined }),
       bandCell(t('reservation.checkOut.remaining'), money ? signedMoneyText(this.total) : null,
-        { sub: money ? t('reservation.checkOut.billCount', { n: this.bills.length }) : undefined, tone: money ? (this.bills.length > 0 ? 'error' : 'success') : undefined, flex: 0.8 }),
+        { sub: money ? t('reservation.checkOut.billCount', { n: this.bills.length }) : undefined, tone: money ? billsTone(this.total, this.bills.length > 0) : undefined, flex: 0.8 }),
     ];
   }
 

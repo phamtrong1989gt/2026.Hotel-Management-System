@@ -16,6 +16,7 @@ import { IntentSend } from '../folio.intent';
 import { folioMoney, methodLabel, mustStop, numOrNull } from '../folio.util';
 import { PAY_ALL_PAGE_SIZE, PayAllPlan, PayAllRow, buildPayAllPayload, payAllPlan } from '../folio.dot2.util';
 import type { SimpleTableColumn } from '@ui/simple-table';
+import { balanceToneClass } from '../../../shared/balance-tone.util';
 
 export interface FolioPayAllData extends FolioWriteData {}
 
@@ -28,6 +29,8 @@ export interface FolioPayAllData extends FolioWriteData {}
   standalone: true,
 })
 export class FolioPayAllFormComponent extends FolioWriteBase implements OnInit {
+  /** Màu số dư dùng chung của mọi màn (A-237). */
+  readonly toneClass = balanceToneClass;
   paymentOptions: { id: number; name: string }[] = [];
   refundOptions: { id: number; name: string }[] = [];
   /** Nạp danh sách dịch vụ hoàn tiền (vòng 4 R4-5): lỗi ⇒ câu báo + «Tải lại» như bảng bill (không im lặng để ô Refund trống). */

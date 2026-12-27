@@ -106,7 +106,7 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   readonly moneyText = moneyText;
   readonly balanceView = balanceView;
   /** Cột «Số dư Folio» của danh sách: số âm viết «Dư x» (decisions #130). */
-  readonly listTotalView = (value: number | null | undefined) => listTotalView(value, (key, params) => this.translate.instant(key, params));
+  readonly listTotalView = (value: number | null | undefined, untouched = false) => listTotalView(value, (key, params) => this.translate.instant(key, params), untouched);
   /** Cột «Phòng»: «N chưa xếp» · mã phòng (decisions #130, #134). */
   readonly roomsLineOf = (row: ReservationDTO) => roomsLine(row, (key, params) => this.translate.instant(key, params));
   readonly signedMoneyText = signedMoneyText;

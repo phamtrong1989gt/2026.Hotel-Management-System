@@ -60,6 +60,7 @@ import { FolioReceiptDialogComponent } from '../receipt/folio-receipt-dialog.com
 import { FolioCheckoutConditionComponent } from '../checkout-condition/folio-checkout-condition.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
 
 export interface FolioMainData {
   reservationId: number;
@@ -258,10 +259,15 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   money(value: number | null | undefined): string { return folioMoney(value); }
 
   /** Lớp màu chữ theo dấu số dư. */
-  tone(balance: number): string { return `g-text--${balanceTone(balance)}`; }
+  tone(balance: number): string { return balanceToneClass(balance); }
+
+  /** Màu số dư trên thẻ Folio: đơn chưa phát sinh gì ⇒ số dư 0 chữ mờ (DTO thẻ không có số đã phát sinh của riêng Folio). */
+  cardTone(balance: number): string { return balanceToneClass(balance, this.bandUntouched); }
 
   /** Tên tông số dư (lớp của ô Dư nợ trên dải). */
   toneName(balance: number): string { return balanceTone(balance); }
+  /** Đơn CHƯA phát sinh phí / thu / số dư ⇒ ô Số dư ở dải đầu chữ mờ (A-237, như danh sách Folio). */
+  get bandUntouched(): boolean { return !!this.overview && nothingPosted(this.chargeTotal, this.overview.totalPaid, this.overview.totalBalance); }
 
   /** Số dư viết bằng chữ, không dấu âm: «Còn nợ …» · «Thừa …» · «Đã cân». */
   words(balance: number): string { return balanceWords(balance, (key) => this.translate.instant(key)); }

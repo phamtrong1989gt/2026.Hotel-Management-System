@@ -70,6 +70,21 @@
     }
 }
 
+/* Tình trạng cần chú ý (ngày hệ thống trễ · chưa mở ca / ca quá giờ): nền tông đặc, chữ + icon trắng như mọi ô trên thanh */
+.toolbar-date--warn { background: color-mix(in srgb, var(--g-color-warn) 75%, var(--g-color-neutral-900)); }
+.toolbar-date--error { background: var(--g-color-error); }
+a.toolbar-shift { text-decoration: none; cursor: pointer; }
+a.toolbar-shift:focus-visible { outline: 2px solid var(--g-color-neutral-0); outline-offset: 1px; }
+
+/* Thanh trên không được tràn ở 1366 / 1440: hẹp thì rút chữ còn biểu tượng + chú giải (số ngày trễ vẫn hiện chữ) */
+.tb-narrow { display: none; }
+@media (max-width: 1699.98px) {
+    .tb-wide { display: none; }
+    .tb-narrow { display: inline; }
+    .toolbar-hotel__name { max-width: 10rem; }
+}
+@media (max-width: 1399.98px) { .tb-mid { display: none; } }   /* ô ca: «Chưa mở ca» phải đọc được ở 1440 */
+
 /* Popup chọn màu base — mat-menu render ở cdk overlay (global) nên cần ::ng-deep */
 ::ng-deep .theme-menu {
     .mat-mdc-menu-content { padding: 0 !important; }

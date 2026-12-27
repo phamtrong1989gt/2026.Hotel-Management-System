@@ -1,7 +1,10 @@
 {
   "system-date": {
     "label": "Ngày HT: {{day}}",
+    "short": "HT {{day}}",
     "tip": "Ngày hệ thống của khách sạn — phòng và tiền ghi theo ngày này",
+    "lag": "trễ {{n}} ngày",
+    "lagTip": "Ngày hệ thống đang trễ {{n}} ngày so với ngày thực tế — cần Đóng ngày",
     "dow": {
       "0": "CN",
       "1": "T2",

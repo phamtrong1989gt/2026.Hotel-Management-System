@@ -7,6 +7,17 @@
     <g-empty-state icon="bed" title="housekeeping.empty" description="housekeeping.emptyHint" />
   }
 </ng-template>
+<!-- #cellTpl: cột «Buồng phòng» tô đúng bảng màu của Sơ đồ phòng (K4-6); cột khác giữ mặc định của lõi. -->
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('housekeepingStatus') {
+      <pms-hk-status [status]="element.housekeepingStatus" [label]="element.housekeepingStatus | lookupFormat: categoryData : 'housekeepingStatuses'" [icon]="hkIcons[element.housekeepingStatus]" />
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'cleaning_services'" />
@@ -14,7 +25,7 @@
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="housekeeping.chipsLabel" ariaKey="housekeeping.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="housekeeping.loadError.title" errorDescription="housekeeping.loadError.hint" (rowDblClick)="openRoom($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="housekeeping.loadError.title" errorDescription="housekeeping.loadError.hint" (rowDblClick)="openRoom($event)"></g-table-template>
       <g-table-footer [host]="this">
         @if (hasRole(roleKey.Update)) {
           <g-button footer-extra size="sm" shape="pill" raised color="primary" icon="rule" (click)="openBatchForSelected()">{{ 'housekeeping.action.batchSelected' | translate: { n: selection.selected.length } }}</g-button>

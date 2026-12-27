@@ -384,10 +384,16 @@ export async function saveWithDuplicateGate<R, T>(deps: {
 /** Ô lọc điền khi bấm «Dùng hồ sơ này» (UI-03-03-6): cột nào, giá trị gì. */
 export interface CustomerExistingSearch { name: 'nameKeyword' | 'phoneKeyword' | 'cardKeyword'; value: string; }
 
-/** Trùng điện thoại ⇒ lọc cột Điện thoại; trùng giấy tờ ⇒ cột Số giấy tờ; thiếu cả hai ⇒ cột Họ tên. */
+/** Số giấy tờ máy chủ đã che (chỉ còn 4 ký tự cuối, A-237 mục 3) — không dùng để tìm lại hay so sánh. */
+export function isMaskedCard(card: string | null): boolean {
+  return card !== null && card.includes('•');
+}
+
+/** Trùng điện thoại ⇒ lọc cột Điện thoại; trùng giấy tờ ⇒ cột Số giấy tờ (số đầy đủ); số đã che hoặc thiếu ⇒ cột Điện thoại rồi Họ tên. */
 export function existingSearchOf(row: Pick<CustomerDuplicate, 'matchType' | 'phone' | 'identificationCard' | 'fullName'>): CustomerExistingSearch {
   const phone = textOrNull(row.phone);
-  const card = textOrNull(row.identificationCard);
+  const raw = textOrNull(row.identificationCard);
+  const card = isMaskedCard(raw) ? null : raw;
   if (row.matchType === CUSTOMER_DUPLICATE_TYPE.phone && phone) return { name: 'phoneKeyword', value: phone };
   if (card) return { name: 'cardKeyword', value: card };
   if (phone) return { name: 'phoneKeyword', value: phone };

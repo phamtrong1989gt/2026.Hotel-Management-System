@@ -10,7 +10,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import {
   TableColumnConfig, col, colSelect, colStt, colAction, pageBtn, rowBtn, bulkBtn, exportBtn, exportSelectedBulk,
-  cellText, cellName, cellDate, cellMoney, cellPill, findText, findDateRange,
+  cellText, cellName, cellDate, cellPill, findText, findDateRange,
 } from '@ui/base/base-main-module.component';
 import { StatusOption } from '@ui/status-chips';
 import { roleKeyOf } from '@ui/base/object-history';
@@ -58,7 +58,7 @@ export class EInvoiceComponent extends EInvoiceListBase<EInvoiceListItemDTO> imp
     // Màn hẹp: cột tên giữ 180px (bảng cuộn ngang trong khung); màn rộng: không khai width để nhận phần dư.
     col('buyerName', { ...(window.innerWidth >= 1700 ? {} : { width: '180px' }), sortable: false, cell: cellName(), find: { ...findText({ maxLength: 200 }), param: 'keyword' } }),
     // Tiền đứng ngay sau người mua: ở 1366 vẫn thấy không phải cuộn ngang.
-    col('totalAmount', { width: '120px', sortable: false, align: 'right', cell: cellMoney() }),
+    col('totalAmount', { width: '120px', sortable: false, align: 'right', cell: { type: 'price' } }),   // tổng tiền, không phải số dư ⇒ không tô màu (A-237)
     col('bookingReferences', { label: 'e-invoice.bookingReference', width: '150px', sortable: false, cell: cellText(), find: { ...findText({ maxLength: 50, placeholder: 'e-invoice.pick.findRef' }), param: 'bookingReference' } }),
     col('legalInvoiceDate', { label: 'e-invoice.unified.legalDate', width: '120px', sortable: false, cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'legalInvoiceDate' } }),
     col('lookupCode', { width: '130px', hidden: true, sortable: false, codeLength: 12, cell: cellText() }),

@@ -71,7 +71,7 @@
         <section class="g-fg">
           <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'folio.adjustAfter.billsGroup' | translate }}</span></h3>
           <g-simple-table [columns]="billColumns" [rows]="preview.bills" caption="folio.adjustAfter.billsGroup" dense>
-            <ng-template gSimpleCell="balanceAfter" let-b><span [class.g-text--error]="b.balanceAfter !== 0">{{ money(b.balanceAfter) }}</span></ng-template>
+            <ng-template gSimpleCell="balanceAfter" let-b><span [ngClass]="toneClass(b.balanceAfter)">{{ money(b.balanceAfter) }}</span></ng-template>
           </g-simple-table>
           @for (b of balances; track $index) {
             <div class="g-cluster">

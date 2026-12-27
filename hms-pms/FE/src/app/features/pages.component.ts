@@ -1,6 +1,6 @@
 import { appLocalStorage } from '@core/storage/ns-storage';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Settings, SettingsService } from '@core/services/settings.service';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -38,12 +38,15 @@ import { PmsSoftwareMenuComponent } from './shared/workplace/software-menu.compo
 import { useWorkplaceBoardForRoleSwitch } from './shared/workplace/workplace-switch.util';
 import { HotelSystemDateService } from './shared/system-date/hotel-system-date.service';
 import { currentUnitName } from './shared/current-unit.util';
+import { systemLag } from './shared/system-date/system-date.util';
+import { MyShiftStatusService } from './shared/my-shift/my-shift-status.service';
 
 @Component({
   selector: 'app-pages',
   imports: [
     CommonModule,
     RouterOutlet,
+    RouterLink,
     MatSidenavModule,
     MatToolbarModule,
     MatIconModule,
@@ -61,7 +64,7 @@ import { currentUnitName } from './shared/current-unit.util';
     UserMenuComponent,
     PmsSoftwareMenuComponent,
   ],
-  providers: [MenuService, HotelSystemDateService],
+  providers: [MenuService, HotelSystemDateService, MyShiftStatusService],
   templateUrl: './pages.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pages.component.scss',
@@ -73,6 +76,12 @@ export class PagesComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   /** «Ngày HT» trên thanh trên cùng (dev 2026-12-11). */
   readonly systemDate = inject(HotelSystemDateService);
+  /** Số ngày trễ ⇒ tông + số ngày của ô «Ngày HT» (A-237 mục 5). */
+  readonly systemLag = systemLag;
+  /** Ca của tôi trên thanh trên cùng; vai trò không có quyền xem ca ⇒ không vẽ. */
+  readonly myShift = inject(MyShiftStatusService);
+  /** Đường dẫn màn Ca làm việc của vai trò đang chọn. */
+  get shiftLink(): string { return `/manage/${this.roleContext.currentRoleCodePath}/shift`; }
   /** 7.2: giao diện theo phân hệ (màu cấu hình ở SSO) — khoá / cho đổi nút bảng màu. */
   readonly subsystemSkin = inject(SubsystemSkinService);
   /** 7.2: logo, tên logo và chữ thanh trên theo phân hệ (cấu hình ở SSO); rỗng = mặc định. */

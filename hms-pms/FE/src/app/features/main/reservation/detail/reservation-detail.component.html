@@ -119,7 +119,7 @@
         }
         @if (subs.paid) { <span class="rv-band__sub" [attr.title]="subs.paid">{{ subs.paid }}</span> }
       </div>
-      <div class="rv-band__cell rv-band__bal" [class.rv-band__bal--warn]="balanceClass === 'g-text--warn'" [class.rv-band__bal--success]="balanceClass === 'g-text--success'" data-band="balance" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
+      <div class="rv-band__cell rv-band__bal" [class.rv-band__bal--error]="balanceClass === 'g-text--error'" [class.rv-band__bal--warn]="balanceClass === 'g-text--warn'" [class.rv-band__bal--success]="balanceClass === 'g-text--success'" data-band="balance" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
         <span class="rv-band__label">{{ 'reservation.band.balance.label' | translate }}<mat-icon class="g-icon-baseline pms-icon-inline" #rvBalTip="matTooltip" [matTooltip]="'reservation.band.balanceTip' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button"
           [attr.aria-label]="'reservation.band.balanceTip' | translate" (click)="rvBalTip.toggle()" (keydown.enter)="rvBalTip.toggle()">info</mat-icon></span>
         @if (moneyFailed) {

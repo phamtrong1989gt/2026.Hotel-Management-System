@@ -13,6 +13,7 @@ import { FolioCheckoutConditionDTO, FolioGateIssueDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { folioDate, folioMoney, mustStop } from '../folio.util';
 import { billHint, conditionNoIssueKey, conditionPill, conditionReferenceKey, conditionTitleKey, issueLevel } from '../folio.dot2.util';
+import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
 
 @Component({
   selector: 'app-folio-checkout-condition',
@@ -23,6 +24,9 @@ import { billHint, conditionNoIssueKey, conditionPill, conditionReferenceKey, co
   standalone: true,
 })
 export class FolioCheckoutConditionComponent implements OnChanges {
+  /** Màu số dư dùng chung của mọi màn (A-237). */
+  readonly toneClass = balanceToneClass;
+  readonly nothingPosted = nothingPosted;
   @Input({ required: true }) reservationId!: number;
   @Input({ required: true }) folioKey!: number;
   /** Nhãn Folio hiện ở dòng tóm tắt (mã Folio). */

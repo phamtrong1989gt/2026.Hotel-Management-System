@@ -5,6 +5,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import type { CellColor } from '@ui/table/g-cell/cell.model';
 import { RESERVATION_KEYWORD_MAX, RESERVATION_KEYWORD_MIN, RESERVATION_STATUS, RESERVATION_STATUS_KEYS, type ReservationDTO } from './reservation.model';
 import { listQuery } from './reservation.ui.util';
+import { balanceToneClass } from '../../shared/balance-tone.util';
 
 // ───────────────────────────── Trạng thái: pill + ô chọn ở cột ─────────────────────────────
 
@@ -182,14 +183,15 @@ export function moneyText(value: number | null | undefined): string {
 export interface BalanceView { text: string; cls: string; tipKey: string | null }
 
 /**
- * Số dư Folio (dev chốt 2026-12-03 — DÙNG CHUNG cho cột Số dư của danh sách và ô Số dư Folio ở dải đầu hộp chi tiết): &gt; 0 (khách còn nợ) tông warn + «Khách còn nợ»; &lt; 0 (khách đang dư — đã cọc / trả trước)
- * tông success, dấu trừ chuẩn «−» (U+2212) + «Khách đang dư (đã cọc / trả trước)»; = 0 tông muted, không tooltip; không có số ⇒ «—». Tác dụng phụ: không.
+ * Số dư Folio (dev chốt 2026-12-03 — DÙNG CHUNG cho cột Số dư của danh sách và ô Số dư Folio ở dải đầu hộp chi tiết): &gt; 0 «Khách còn nợ»; &lt; 0 (khách đang dư — đã cọc / trả trước) dấu trừ chuẩn «−» (U+2212)
+ * + «Khách đang dư (đã cọc / trả trước)»; không có số ⇒ «—». Màu theo quy ước số dư chung (A-237): nợ đỏ · thừa cam · cân xanh lá; `untouched` (chưa phát sinh gì) ⇒ mờ. Tác dụng phụ: không.
  */
-export function balanceView(value: number | null | undefined, owingTipKey = 'reservation.list.balanceOwing'): BalanceView {
+export function balanceView(value: number | null | undefined, owingTipKey = 'reservation.list.balanceOwing', untouched = false): BalanceView {
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: '—', cls: '', tipKey: null };
-  if (value > 0) return { text: moneyText(value), cls: 'g-text--warn', tipKey: owingTipKey };
-  if (value < 0) return { text: `−${moneyText(-value)}`, cls: 'g-text--success', tipKey: 'reservation.list.balanceCredit' };
-  return { text: moneyText(0), cls: 'g-text--muted', tipKey: null };
+  const cls = balanceToneClass(value, untouched);
+  if (value > 0) return { text: moneyText(value), cls, tipKey: owingTipKey };
+  if (value < 0) return { text: `−${moneyText(-value)}`, cls, tipKey: 'reservation.list.balanceCredit' };
+  return { text: moneyText(0), cls, tipKey: null };
 }
 
 /** Chữ tiền CÓ DẤU (dấu trừ chuẩn «−» U+2212) — cột «Tổng tiền đã thu» giữ dấu sổ Transaction (thu âm, hoàn dương; decisions #94.6). */
@@ -203,17 +205,17 @@ export function collectedText(value: number | null | undefined): string {
 }
 
 /** Cột «Tổng» của khối tiền (decisions #94.6 — số MÁY CHỦ tính: Tổng tiền dịch vụ + Tổng tiền đã thu = số dư Folio): CÙNG màu / dấu trừ với {@link balanceView}, tooltip dương «Khách còn phải trả»; dải đầu hộp chi tiết dùng CÙNG hàm. */
-export function totalView(value: number | null | undefined): BalanceView {
-  return balanceView(value, 'reservation.list.remainingOwe');
+export function totalView(value: number | null | undefined, untouched = false): BalanceView {
+  return balanceView(value, 'reservation.list.remainingOwe', untouched);
 }
 
 /**
  * Cột «Số dư Folio» CHỈ của DANH SÁCH đơn (dev chốt 2026-12-10 — decisions #130): như {@link totalView} nhưng số ÂM (khách trả dư) viết «Dư 950.000» (khoá `reservation.list.creditText`) thay cho «−950.000»;
- * giữ tông success + tooltip «Khách đang dư». Số dương (còn thu) và 0 giữ nguyên. KHÔNG đổi {@link totalView} / {@link balanceView} — dải đầu hộp chi tiết và màn khác vẫn dùng dấu «−».
+ * giữ tông số dư âm + tooltip «Khách đang dư». Số dương (còn thu) và 0 giữ nguyên. KHÔNG đổi {@link totalView} / {@link balanceView} — dải đầu hộp chi tiết và màn khác vẫn dùng dấu «−».
  * Tham số: `value` số dư; `t` hàm dịch. Tác dụng phụ: không.
  */
-export function listTotalView(value: number | null | undefined, t: TranslateFn): BalanceView {
-  const view = totalView(value);
+export function listTotalView(value: number | null | undefined, t: TranslateFn, untouched = false): BalanceView {
+  const view = totalView(value, untouched);
   if (typeof value === 'number' && Number.isFinite(value) && value < 0) return { ...view, text: t('reservation.list.creditText', { v: moneyText(-value) }) };
   return view;
 }

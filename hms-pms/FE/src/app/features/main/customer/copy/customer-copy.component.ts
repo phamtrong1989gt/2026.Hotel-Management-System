@@ -32,7 +32,7 @@ export interface CustomerCopyDialogData {
   rows: CustomerDTO[];
 }
 
-/** Cột khối A (UI-03-08 M2): STT · Họ tên · Số giấy tờ nguyên văn · Quốc tịch. */
+/** Cột khối A (UI-03-08 M2): STT · Họ tên · Số giấy tờ (đã che, A-237) · Quốc tịch. */
 const SELECTED_COLUMNS: readonly SimpleTableColumn<CustomerDTO>[] = [
   { key: 'stt', type: 'stt', label: 'customer.batch.colStt', width: '4rem' },
   { key: 'fullName', label: 'customer.fullName' },

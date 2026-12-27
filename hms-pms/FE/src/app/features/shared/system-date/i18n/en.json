@@ -1,7 +1,10 @@
 {
   "system-date": {
     "label": "System date: {{day}}",
+    "short": "Sys {{day}}",
     "tip": "Hotel system date — rooms and money are posted on this date",
+    "lag": "{{n}} day(s) behind",
+    "lagTip": "The system date is {{n}} day(s) behind the actual date — run Night Audit",
     "dow": {
       "0": "Sun",
       "1": "Mon",

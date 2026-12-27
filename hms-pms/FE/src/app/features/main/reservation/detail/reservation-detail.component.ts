@@ -73,7 +73,7 @@ import { ReloadView, dialogContextReaction, ordererPrefillAllowed, pageCount, re
 import { ReservationMoneySummaryDTO, ReservationPriceGridDTO, ReservationPriceGridRowDTO, ReservationRoomPricesResultDTO } from '../reservation.detail.model';
 import {
   DETAIL_PAGE_SIZE, DETAIL_PAGE_SIZES, GRID_LEFT_COLS, GRID_NIGHT_WIDTH, GRID_ROOM_WIDTH, GRID_TODAY_WIDTH, floorLabel, todayScrollLeft, PRICE_INLINE_MAX, PRICE_MAX, PickResult, PriceDraft, ROOM_CHIP_KEYS, RoomActionPlan, RoomChipKey, RoomOp, applyPrice, applyRateChanges,
-  balanceTone, capacityFacts, cellKey, cellOf, CHECK_IN_FIX, checkInBlock, dayKey, dayShort, draftSummary, editableKeys, fitPanelActions, footerWith, lockOf, lockText, parseCellKey,
+  capacityFacts, cellKey, cellOf, CHECK_IN_FIX, checkInBlock, dayKey, dayShort, draftSummary, editableKeys, fitPanelActions, footerWith, lockOf, lockText, parseCellKey,
   pickCell, pickColumn, pickRow, priceEditAllowed, priceValid, pruneDrafts, ratePreviewPayload, roomActionPlan, roomChipCount, RoomOpBlock, setCellPrice, systemDayText,
   hourlySpan, legendKeys, moneySubLines, nightsView, roomToolbarPlan, shownNights, statusLineShown, typeColumnWidth, visibleChips,
   GridLoadCause, autoScrollToday, infoLines, ordererBandSub,
@@ -90,6 +90,7 @@ import { ReservationTransactionsTabComponent } from './reservation-transactions-
 import { ReservationHistoryTabComponent } from './reservation-history-tab.component';
 import { ReservationPriceSaveComponent, ReservationPriceSaveResult } from './reservation-price-save.component';
 import { LoadGate, loadAll, openWhenReady } from '../../../shared/stable-load.util';
+import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
 
 export interface ReservationDetailData {
   id: number;
@@ -972,8 +973,11 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return statusLineShown(parts) ? parts.map((x) => this.translate.instant(`reservation.band.statusCount.${x.key}`, { n: x.n })).join(' · ') : '';
   }
 
-  /** Số dư Folio ở dải đầu — CÙNG hàm với cột «Tổng» của danh sách (= số dư Folio theo Transaction, decisions #94.6): &gt; 0 warn «Khách còn nợ» · &lt; 0 success «−» «Khách đang dư» · 0 muted. */
-  get balanceShown() { return totalView(this.moneyFailed ? null : this.moneySummary?.balance ?? 0); }
+  /** Số dư Folio ở dải đầu — CÙNG hàm với cột «Tổng» của danh sách (= số dư Folio theo Transaction, decisions #94.6); màu theo quy ước số dư chung (A-237), chưa phát sinh / chưa tải ⇒ mờ. */
+  get balanceShown() {
+    const m = this.moneySummary;
+    return totalView(this.moneyFailed ? null : m?.balance ?? 0, nothingPosted(m?.balance, m?.paidNet));
+  }
   /** Lớp tông của Số dư Folio (theo {@link balanceShown}). */
   get balanceClass(): string { return this.balanceShown.cls; }
 
@@ -1110,7 +1114,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const money = roomMoneyColumns(row, room, { money: (v) => this.money(v) });
     // #147: cột «Còn thiếu» = DV − đã trả THEO PHÒNG (phòng đính vào dịch vụ và khoản trả); dòng «Folio» của bảng điều khiển phải vẫn là số dư Folio thật
     const folio = money.balance;
-    const folioTone = folioColumnTone(folio);
+    const folioTone = folioColumnTone(folio, nothingPosted(row.folioCharges ?? room?.folioCharges, row.folioPaid ?? room?.folioPaid));
     const hours = Math.max(0, Math.round((Date.parse(row.checkOutTime) - Date.parse(row.checkInTime)) / 3_600_000));
     return {
       id: row.reservationRoomId, grid: row, room, cells,
@@ -1592,7 +1596,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     const people = [t('reservation.panel.adultsLong', { n: r.adults }), r.childrens ? t('reservation.panel.childrensLong', { n: r.childrens }) : '',
       t(r.isBreakfast ? 'reservation.panel.breakfast' : 'reservation.panel.noBreakfast')].filter((x) => x).join(' · ');
     const balance = view?.grid.folioBalance ?? r.folioBalance ?? null;
-    const tone = ({ success: 'g-text--success', error: 'g-text--error', warn: 'g-text--warn' } as Record<string, string>)[balanceTone(balance) ?? ''] ?? '';
+    const tone = balanceToneClass(balance, nothingPosted(view?.grid.folioCharges ?? r.folioCharges, view?.grid.folioPaid ?? r.folioPaid));
     const folio: CtInfoOption = { label: t('reservation.panel.folioRow'), isTranslate: false, value: this.money(balance), valueClass: tone };
     if (this.folioAllowed) {
       folio.value = t('reservation.panel.folioOpen', { v: this.money(balance) });

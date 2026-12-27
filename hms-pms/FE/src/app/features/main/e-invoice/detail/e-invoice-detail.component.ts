@@ -9,7 +9,7 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
-import { cellDateTime, cellMoney } from '@ui/base/base-main-module.component';
+import { cellDateTime } from '@ui/base/base-main-module.component';
 import { EInvoiceBillDTO, EInvoiceDetailDTO, EInvoiceRelationDTO } from '../e-invoice.model';
 import { EInvoiceService } from '../e-invoice.service';
 import { mustStop, trackByBill, trackById, trackByLineNo, trackByTax } from '../e-invoice.util';
@@ -103,9 +103,9 @@ export class EInvoiceDetailComponent extends BaseDialogModuleComponent<{ id: num
   /** Khung thông tin (nhãn — giá trị). */
   private buildInfo(d: EInvoiceDetailDTO): CtInfoOption[] {
     const row = (label: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value, ...extra });
-    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ `cellMoney()` (dev 2026-12-24, S2); giá trị trống giữ «—».
+    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ ô `price` của lõi (không tô đỏ — A-237) (dev 2026-12-24, S2); giá trị trống giữ «—».
     const dated = (label: string, value: string | null | undefined): CtInfoOption => row(label, value, value ? { type: 'date' } : {});
-    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: cellMoney() });
+    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: { type: 'price' } });
     return [
       row('e-invoice.status', this.t(`e-invoice.statuses.${d.status}`)),
       row('e-invoice.invoiceType', this.t(`e-invoice.invoiceTypes.${d.invoiceType}`)),

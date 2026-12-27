@@ -75,7 +75,7 @@
                 <span [class.g-text--success]="row.tx.nature === 1">{{ money(row.tx.total) }}</span>
               }
             } @else if (row.totals) {
-              <span class="g-text--strong" [class.g-text--warn]="row.totals.balance !== 0">{{ balanceText(row.totals.balance) }}</span>
+              <span class="g-text--strong" [ngClass]="balanceToneClass(row.totals.balance, !row.totals.service && !row.totals.paid)">{{ balanceText(row.totals.balance) }}</span>
             }
           </ng-template>
           <ng-template gSimpleCell="user" let-row>@if (row.tx) { {{ userName(row.tx) }} }</ng-template>

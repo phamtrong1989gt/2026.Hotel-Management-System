@@ -208,8 +208,8 @@ for (const dir of SCOPE) {
     // Lý do: các regex đòi ranh giới [\s>] NGAY SAU tên thẻ. Nếu quét theo dòng thì thẻ
     // viết nhiều dòng (`<mat-form-field\n  appearance="outline">`) có tên thẻ nằm CUỐI
     // dòng ⇒ không có gì để khớp ⇒ LỌT. Đã kiểm bằng fixture: 5/9 luật (CTRL-01/03/04/
-    // 05/06) im lặng hoàn toàn. Nguy hiểm vì prettier (printWidth 120) tự xuống dòng
-    // thẻ dài — chạy `npm run format` là gate mất tác dụng mà không ai biết.
+    // 05/06) im lặng hoàn toàn. Nguy hiểm vì trình soạn thảo / công cụ định dạng tự xuống dòng
+    // thẻ dài — định dạng lại tệp là gate mất tác dụng mà không ai biết.
     // Quét cả chuỗi thì `\s` khớp cả newline; số dòng tính từ offset (như CTRL-09).
     for (const rule of RULES) {
       // Ngoại lệ CỦA LUẬT (khác ALLOW): luật tự khai mẫu tệp mà nó không áp dụng (vd CTRL-11 ↔ tệp có

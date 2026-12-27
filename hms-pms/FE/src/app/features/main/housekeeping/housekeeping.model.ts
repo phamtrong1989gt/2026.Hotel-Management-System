@@ -36,15 +36,6 @@ export const HK_STATUS_ICONS: Record<number, string> = {
   [HK_DND]: 'do_not_disturb_on',
 };
 
-/** Màu pill theo trạng thái (token màu của khung) [AI-PROPOSED]. */
-export const HK_STATUS_COLORS: Record<number, string> = {
-  [HK_DIRTY]: 'warn',
-  [HK_CLEANING]: 'info',
-  [HK_CLEAN]: 'success',
-  [HK_INSPECTED]: 'primary',
-  [HK_DND]: 'muted',
-};
-
 /** Kết quả một dòng lô (EBatchItemResult). */
 export const BATCH_NOT_PROCESSED = 0;
 export const BATCH_PROCESSED = 1;

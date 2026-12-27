@@ -7,6 +7,7 @@ import {
   EditRoomPricesItem, EditRoomPricesPayload, PRICE_LOCK, ReservationHistoryItemDTO, ReservationMoneySummaryDTO, ReservationPriceGridCellDTO,
   ReservationPriceGridDTO, ReservationPriceGridRowDTO, ReservationRoomPriceChangeDTO,
 } from './reservation.detail.model';
+import { balanceTone } from '../../shared/balance-tone.util';
 
 /** Giá nguyên đồng 0..9.999.999.999.999 (DC-11). */
 export const PRICE_MAX = 9_999_999_999_999;
@@ -486,12 +487,8 @@ export function roomChipCount(key: RoomChipKey, counts: { total: number; booked:
 
 // ───────────── Dải đầu đơn / tab Thanh toán / tab Lịch sử ─────────────
 
-/** Màu Số dư Folio theo R-08-01-6: 0 xanh · dương đỏ (khách còn nợ) · âm cam (khách dư). */
-export function balanceTone(balance: number | null | undefined): 'success' | 'error' | 'warn' | null {
-  if (typeof balance !== 'number' || !Number.isFinite(balance)) return null;
-  if (balance === 0) return 'success';
-  return balance > 0 ? 'error' : 'warn';
-}
+/** Màu Số dư Folio theo R-08-01-6 — hàm dùng chung của mọi màn (A-237). */
+export { balanceTone };
 
 /**
  * Câu dưới Số dư Folio (vòng 7, dev): số dư 0 mà CHƯA ghi gì vào Folio (tiền phòng dự kiến > 0, đã ghi 0) ⇒ 'notPosted' «Chưa ghi Folio» — không để hiểu nhầm là đã trả đủ;
@@ -968,12 +965,12 @@ export function serviceTotal(m: Pick<ReservationMoneySummaryDTO, 'balance' | 'pa
 }
 
 /**
- * Tông chữ cột «Còn thiếu» của lưới Phòng & giá (#111 mục 9): phân loại theo {@link balanceTone} (CÙNG hàm bảng điều khiển phải), bảng màu dev chốt cho cột —
- * còn phải thu (&gt; 0) ⇒ 'warn' · khách dư (&lt; 0) ⇒ 'info' · 0 ⇒ 'muted' (chữ mờ); không có số ⇒ null (ô «—»). Tác dụng phụ: không.
+ * Tông chữ cột «Còn thiếu» của lưới Phòng & giá: CÙNG quy ước số dư của mọi màn (A-237, thay bảng màu riêng của #111 mục 9) — còn thiếu 'error' · thừa 'warn' · đã cân 'success';
+ * phòng CHƯA phát sinh phí / thu (`untouched`) ⇒ 'muted'; không có số ⇒ null (ô «—»). Tác dụng phụ: không.
  */
-export function folioColumnTone(balance: number | null | undefined): 'warn' | 'info' | 'muted' | null {
+export function folioColumnTone(balance: number | null | undefined, untouched = false): 'error' | 'warn' | 'success' | 'muted' | null {
   const tone = balanceTone(balance);
-  return tone === 'error' ? 'warn' : tone === 'warn' ? 'info' : tone === 'success' ? 'muted' : null;
+  return tone === 'success' && untouched ? 'muted' : tone;
 }
 
 /** Nguồn tiền của MỘT dòng lưới (#113): dòng lưới giá B1 hoặc dòng SearchRooms cùng trang — cùng trường VW-06 của máy chủ. */

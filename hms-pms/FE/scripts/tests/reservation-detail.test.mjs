@@ -642,7 +642,7 @@ test('Vòng 7 — 4 · 5 · 6 · 7: dải đầu chia theo nội dung, không l�
   assert.equal(u.balanceNoteKey({ balance: 500, roomPlanned: 1, roomPosted: 0 }), 'error');
   assert.equal(u.balanceNoteKey(null), null);
   // dev chốt 2026-12-03: màu / tooltip / dấu trừ của Số dư Folio ở dải đầu = CÙNG hàm balanceView với cột Số dư của danh sách (0 ⇒ muted — «Chưa ghi Folio» không tô xanh)
-  assert.match(ts, /get balanceShown\(\) \{ return totalView\(this\.moneyFailed \? null : this\.moneySummary\?\.balance \?\? 0\); \}/, 'dải đầu dùng CÙNG hàm với cột «Tổng» của danh sách (decisions #94.6)');
+  assert.match(ts, /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*return totalView\(this\.moneyFailed \? null : m\?\.balance \?\? 0, nothingPosted\(m\?\.balance, m\?\.paidNet\)\);/, 'dải đầu dùng CÙNG hàm với cột «Tổng» của danh sách (decisions #94.6)');
   assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.html')), /\[ngClass\]="balanceClass" \[matTooltip\]="balanceShown\.tipKey \? \(balanceShown\.tipKey \| translate\) : ''">\{\{ balanceShown\.text \}\}/);
   for (const lang of ['vi', 'en']) {
     const b = JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).reservation.band.balance;

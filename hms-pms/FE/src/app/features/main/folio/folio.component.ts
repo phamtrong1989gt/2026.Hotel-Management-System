@@ -13,11 +13,12 @@ import { findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/fi
 import type { ContextChange } from '@core/services/role-context.service';
 import { FOLIO_ROLE_ACTIONS, FolioReservationRow } from './folio.model';
 import { FolioPickerService } from './folio.service';
-import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, balanceTone, briefRooms, checkKeyword, folioDate, folioMoney, noRoomLabelKey, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
+import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, briefRooms, checkKeyword, folioDate, folioMoney, noRoomLabelKey, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
 import { RESERVATION_STATUS_PILL, collectedText, roomsGuestsParams, signedMoneyText, statusOptions } from '../reservation/reservation.list.util';
 import { FolioMainComponent } from './main/folio-main.component';
 import { FolioRoomChargeData, FolioRoomChargeDialogComponent } from './room-charge/folio-room-charge-dialog.component';
 import { FolioSettingFormComponent } from './setting/folio-setting-form.component';
+import { balanceToneClass } from '../../shared/balance-tone.util';
 
 @Component({
   selector: 'app-folio',
@@ -144,7 +145,7 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
   balanceWord(row: FolioReservationRow): string { return `folio.list.chip.${balanceState(row.folioBalance ?? 0)}`; }
 
   /** Tông màu của số «Dư nợ»; bằng 0 / chưa có ⇒ chữ xám. */
-  balanceClass(row: FolioReservationRow): string { return row.folioBalance ? `g-text--${balanceTone(row.folioBalance)}` : 'g-text--muted'; }
+  balanceClass(row: FolioReservationRow): string { return balanceToneClass(row.folioBalance ?? 0, this.untouched(row)); }
 
   /** Số của ô «Dư nợ»: không dấu âm (nghĩa nằm ở chữ đứng trước). */
   balanceText(row: FolioReservationRow): string { return folioMoney(Math.abs(row.folioBalance ?? 0)); }

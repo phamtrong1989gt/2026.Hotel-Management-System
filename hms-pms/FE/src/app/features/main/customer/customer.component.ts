@@ -332,7 +332,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
     return row.isAnonymized === true || (row.mergedIntoId !== null && row.mergedIntoId !== undefined);
   }
 
-  /** Số giấy tờ nguyên văn của cột Số giấy tờ (R-03-03-20); hồ sơ ẩn danh / đã gộp không còn số. */
+  /** Số giấy tờ (máy chủ đã che, A-237) của cột Số giấy tờ (R-03-03-20); hồ sơ ẩn danh / đã gộp không còn số. */
   cardOf(row: CustomerDTO): string {
     return this.isRetired(row) ? '' : (textOrNull(row.identificationCard) ?? '');
   }
@@ -372,18 +372,18 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   // Nút dòng: Sửa (bấm đúp cũng mở) · menu ⋮: Đồng ý nhận thông báo, Tạo đối tác từ khách này, Lịch sử. Dòng / màn bị khoá: ẩn nút ghi (nút dòng của lõi không có trạng thái khoá).
   get rowActions() {
     return [
-      { ...editRow((el: CustomerDTO) => this.openEditDialogLocal(el), this.roleKey.Edit), show: (el: CustomerDTO) => !this.rowLocked(el) },
+      { ...editRow((el: CustomerDTO) => this.openEditDialogLocal(el), this.roleKey.Edit), show: (el: CustomerDTO) => !this.rowLocked(el) && this.canOpenProfile },
       rowBtn('notifications', (el: CustomerDTO) => this.openConsent(el), {
         label: this.translate.instant('customer.rowConsent'), role: this.roleKey.Index, show: (el: CustomerDTO) => !this.rowLocked(el),
       }),
       rowBtn('handshake', (el: CustomerDTO) => this.openCreatePartner(el), {
-        label: this.translate.instant('customer.rowCreatePartner'), role: this.partnerEditRole, show: (el: CustomerDTO) => !this.rowLocked(el) && this.hasRole(this.partnerIndexRole),
+        label: this.translate.instant('customer.rowCreatePartner'), role: this.partnerEditRole, show: (el: CustomerDTO) => !this.rowLocked(el) && this.canOpenProfile && this.hasRole(this.partnerIndexRole),
       }),
       rowBtn('call_merge', (el: CustomerDTO) => this.openMerge(el), {
-        label: this.translate.instant('customer.rowMerge'), role: this.roleKey.Merge, show: (el: CustomerDTO) => !this.rowLocked(el),
+        label: this.translate.instant('customer.rowMerge'), role: this.roleKey.Merge, show: (el: CustomerDTO) => !this.rowLocked(el) && this.canOpenProfile,
       }),
       rowBtn('person_off', (el: CustomerDTO) => this.openAnonymize(el), {
-        label: this.translate.instant('customer.rowAnonymize'), role: this.roleKey.Anonymize, color: 'danger', show: (el: CustomerDTO) => !this.rowLocked(el),
+        label: this.translate.instant('customer.rowAnonymize'), role: this.roleKey.Anonymize, color: 'danger', show: (el: CustomerDTO) => !this.rowLocked(el) && this.canOpenProfile,
       }),
       this.historyRowAction,
     ];
@@ -393,6 +393,9 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   get bulkActions() {
     return [{ ...exportSelectedBulk(() => this.exportChecked(), this.roleKey.Export), disabled: this.readOnly }];
   }
+
+  /** Được mở hồ sơ đầy đủ (GetById — số giấy tờ không che; A-237 mục 3): Sửa · xem · Gộp · Ẩn danh · Tạo đối tác đều đọc hồ sơ nên đòi quyền Customer/Detail. */
+  get canOpenProfile(): boolean { return this.hasRole(this.roleKey.Detail); }
 
   /** Khoá quyền thêm đối tác (Partner/Edit — R-03-03-55); không tra được ⇒ khoá giả (fail-closed). */
   get partnerEditRole(): string | number {
@@ -418,6 +421,10 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   openEditDialogLocal(data: CustomerDTO | null) {
     if (!data && (this.readOnly || !this.hasRole(this.roleKey.Create))) return;
     if (data && !this.hasRole(this.roleKey.Index)) return;
+    if (data && !this.canOpenProfile) {
+      this.gSnack.warn({ title: this.translate.instant('customer.noProfileAccess') });
+      return;
+    }
     super.openEditDialog(CustomerEditComponent, data, 'dialog-lg', (result) => this.afterEditClosed(result), {
       viewedHotelId: this.viewedHotelId,
       currentHotelId: this.currentHotelId,
@@ -446,7 +453,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
 
   /** Mở hộp «Tạo đối tác từ khách này» (M5, `dialog-lg`) của một khách. */
   openCreatePartner(row: CustomerDTO) {
-    if (this.rowLocked(row) || !this.hasRole(this.partnerEditRole) || !this.hasRole(this.partnerIndexRole)) return;
+    if (this.rowLocked(row) || !this.canOpenProfile || !this.hasRole(this.partnerEditRole) || !this.hasRole(this.partnerIndexRole)) return;
     super.openEditDialog(CustomerPartnerComponent, row, 'dialog-lg', undefined, { viewedHotelId: this.viewedHotelId, partnerEditRole: this.partnerEditRole });
   }
 
@@ -465,7 +472,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
 
   /** Mở hộp «Ẩn danh hoá khách» (M7, dialog-lg) — chỉ dòng ghi được của khách sạn của vai trò, quyền Anonymize. */
   openAnonymize(row: CustomerDTO) {
-    if (this.rowLocked(row) || !this.hasRole(this.roleKey.Anonymize)) return;
+    if (this.rowLocked(row) || !this.canOpenProfile || !this.hasRole(this.roleKey.Anonymize)) return;
     super.openEditDialog(CustomerAnonymizeComponent, row, 'dialog-lg', (result) => this.afterOpsClosed(result), { currentHotelId: this.currentHotelId });
   }
 
@@ -477,7 +484,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
 
   /** Mở hộp «Gộp khách» (M9, dialog-xl) — hồ sơ A = dòng; quyền Merge (ô tìm hồ sơ còn lại cần thêm Index — màn đã có). */
   openMerge(row: CustomerDTO) {
-    if (this.rowLocked(row) || !this.hasRole(this.roleKey.Merge)) return;
+    if (this.rowLocked(row) || !this.canOpenProfile || !this.hasRole(this.roleKey.Merge)) return;
     super.openEditDialog(CustomerMergeComponent, row, 'dialog-xl', (result) => this.afterOpsClosed(result), { currentHotelId: this.currentHotelId });
   }
 

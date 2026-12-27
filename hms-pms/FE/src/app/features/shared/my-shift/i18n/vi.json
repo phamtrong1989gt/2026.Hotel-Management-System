@@ -1,0 +1,8 @@
+{
+  "my-shift": {
+    "open": "Ca: mở từ {{time}}",
+    "none": "Chưa mở ca",
+    "overdue": "Ca đã quá giờ",
+    "goTip": "Bấm để mở màn Ca làm việc"
+  }
+}

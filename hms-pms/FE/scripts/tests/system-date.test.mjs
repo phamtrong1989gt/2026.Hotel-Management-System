@@ -49,10 +49,12 @@ test('mỗi nguồn là GET sẵn có gác quyền Index, trả đúng trường
 
 test('khung trang: vẽ cạnh đồng hồ, có chú thích; request nền (lỗi không toast, không gia hạn phiên)', () => {
   const html = read(APP, 'features', 'pages.component.html');
-  assert.match(html, /@if \(systemDate\.value\(\); as day\) \{[\s\S]{0,220}<span class="toolbar-date" \[matTooltip\]="'system-date\.tip' \| translate">/);
+  assert.match(html, /@if \(systemDate\.value\(\); as day\) \{[\s\S]{0,300}@let lag = systemLag\(day\.lagDays\);\s*<span class="toolbar-date toolbar-day" \[class\.toolbar-date--warn\]="lag\?\.tone === 'warn'" \[class\.toolbar-date--error\]="lag\?\.tone === 'error'"/);
+  assert.match(html, /\[matTooltip\]="\(lag \? 'system-date\.lagTip' : 'system-date\.tip'\) \| translate: \{ n: lag\?\.days \}"/);
+  assert.match(html, /@if \(lag\) \{ <span>· \{\{ 'system-date\.lag' \| translate: \{ n: lag\.days \} \}\}<\/span> \}/, 'số ngày trễ hiện bằng chữ, cả màn hẹp');
   assert.match(html, /'system-date\.label' \| translate: \{ day: \('system-date\.dow\.' \+ day\.dow \| translate\) \+ ' ' \+ day\.day \}/);
-  assert.match(read(APP, 'features', 'pages.component.ts'), /providers: \[MenuService, HotelSystemDateService\]/);
-  const service = read(DIR, 'hotel-system-date.service.ts');
+  assert.match(read(APP, 'features', 'pages.component.ts'), /providers: \[MenuService, HotelSystemDateService, MyShiftStatusService\]/);
+  const service = read(DIR, 'hotel-background-value.ts');
   assert.match(service, /set\(BACKGROUND_REQUEST, true\)\.set\(DROP_WHILE_LOCKED, true\)\.set\(NOT_USER_ACTIVITY, true\)/);
   assert.match(service, /return !!key && CheckRolesDirective\.allowed\(key, this\.roleContext\.allowActions\);/);
   for (const lang of ['vi', 'en']) {

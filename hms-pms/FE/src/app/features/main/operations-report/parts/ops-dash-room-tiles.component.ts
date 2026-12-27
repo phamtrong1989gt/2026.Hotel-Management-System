@@ -9,8 +9,13 @@ import type { DashPhase, OverviewRoomMixDTO } from './operations-dashboard.model
 import { OpsDashCardComponent } from './ops-dash-card.component';
 import { injectDashFmt } from './ops-dash-fmt';
 import type { DashLink } from './ops-dash-compact.model';
+import { displayPalette } from '../../../shared/room-tones';
 
 const P = 'operations-report.dashboard.mix';
+
+/** Trạng thái hiển thị của Sơ đồ phòng ứng với từng ô — chấm màu lấy CÙNG bảng (K4-6, A-237 mục 7). */
+const MIX_DISPLAY = { outOfOrder: 0, dueOut: 1, occupied: 2, reserved: 3, dirty: 4, cleaning: 5 } as const;
+const dot = (display: number): string => `rp-tone--${displayPalette(display)}`;
 
 interface RoomCell { id: string; label: string; value: string; tip: string; dot: string; }
 
@@ -34,7 +39,7 @@ interface RoomCell { id: string; label: string; value: string; tip: string; dot:
             <li class="opsc-mix__cell" [matTooltip]="c.tip">
               <span class="g-stat-value g-stat-value--sm">{{ c.value }}</span>
               <span class="opsc-mix__name g-text--sm">
-                @if (c.dot) { <span class="opsc-dot" [ngClass]="'opsc-dot--' + c.dot" aria-hidden="true"></span> }
+                @if (c.dot) { <span class="opsc-dot" [ngClass]="c.dot" aria-hidden="true"></span> }
                 <span class="g-text--truncate">{{ c.label }}</span>
               </span>
             </li>
@@ -64,11 +69,13 @@ export class OpsDashRoomTilesComponent {
     if (!m) return [];
     const f = this.fmt();
     const t = (key: string): string => this.translate.instant(key);
-    const status = (id: 'occupied' | 'dueOut' | 'reserved' | 'vacant' | 'outOfOrder'): RoomCell =>
-      ({ id, label: t(`${P}.${id}`), value: f.num(m[id]), tip: t(`${P}.tip.${id}`), dot: id });
-    const housekeeping = (id: 'dirty' | 'cleaning'): RoomCell => ({ id, label: t(`${P}.${id}`), value: f.num(m[id]), tip: t(`${P}.housekeeping`), dot: '' });
+    const status = (id: 'occupied' | 'dueOut' | 'reserved' | 'outOfOrder'): RoomCell =>
+      ({ id, label: t(`${P}.${id}`), value: f.num(m[id]), tip: t(`${P}.tip.${id}`), dot: dot(MIX_DISPLAY[id]) });
+    const housekeeping = (id: 'dirty' | 'cleaning'): RoomCell => ({ id, label: t(`${P}.${id}`), value: f.num(m[id]), tip: t(`${P}.housekeeping`), dot: dot(MIX_DISPLAY[id]) });
+    // «Trống» gồm cả phòng bẩn / đang dọn ⇒ chấm trung tính, không mượn màu «Trống sạch».
+    const vacant: RoomCell = { id: 'vacant', label: t(`${P}.vacant`), value: f.num(m.vacant), tip: t(`${P}.tip.vacant`), dot: 'opsc-dot--neutral' };
     return [
-      status('occupied'), status('dueOut'), status('reserved'), status('vacant'),
+      status('occupied'), status('dueOut'), status('reserved'), vacant,
       { id: 'total', label: t('operations-report.dashboard.compact.mixTotal'), value: f.num(m.total), tip: t(`${P}.note`), dot: '' },
       status('outOfOrder'), housekeeping('dirty'), housekeeping('cleaning'),
     ];

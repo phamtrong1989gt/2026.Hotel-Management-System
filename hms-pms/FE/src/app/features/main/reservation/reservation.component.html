@@ -85,7 +85,7 @@
     }
     @case ('totalAmount') {
       <!-- Số dư Folio; khách trả dư (số âm) viết «Dư x» (#130) -->
-      @let total = listTotalView(element.totalAmount);
+      @let total = listTotalView(element.totalAmount, !element.serviceAmount && !element.paidAmount);
       <span class="g-num g-text--strong" [ngClass]="total.cls" [matTooltip]="total.tipKey ? (total.tipKey | translate) : ''">{{ total.text }}</span>
     }
     @case ('rentalType') { <span>{{ rentalText(element) }}</span> }

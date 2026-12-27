@@ -284,12 +284,12 @@ test('S10b — chi tiết hoá đơn ở Tra cứu: bốn nhóm xếp dọc (ti�
   assert.equal(json(LOG, 'vi')['e-invoice-log'].detailTabs, undefined, 'khoá tab đã bỏ');
 });
 
-test('S2 / S1d — ngày có type date, tiền cellMoney, tiêu đề hộp không hiện Id (cả hai hộp chi tiết)', () => {
+test('S2 / S1d — ngày có type date, tiền ô `price` (không tô đỏ — A-237), tiêu đề hộp không hiện Id (cả hai hộp chi tiết)', () => {
   const logTs = read(LOG, 'detail', 'e-invoice-log-detail.component.ts');
   const eiTs = read(EI, 'detail', 'e-invoice-detail.component.ts');
   for (const [name, ts] of [['tra cứu', logTs], ['hoá đơn', eiTs]]) {
     assert.match(ts, /\{ type: 'date' \}/, `${name}: ngày kiểu date`);
-    assert.match(ts, /\{ cell: cellMoney\(\) \}/, `${name}: tiền cellMoney`);
+    assert.match(ts, /\{ cell: \{ type: 'price' \} \}/, `${name}: tiền ô price`);
     assert.match(ts, /dated\('e-invoice\.legalInvoiceDate'/);
     assert.match(ts, /money\('e-invoice\.totalAmount'/);
     assert.doesNotMatch(ts, /\?\?\s*this\.data\.dto\.id/, `${name}: tiêu đề không rơi về Id`);

@@ -1,6 +1,6 @@
 <!-- customer.component.html — M1 «Danh sách khách» (screens.yaml CustomerList). Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template vẽ từ columnConfigs) — không ô tìm nhanh riêng (luật L4).
      Hai ng-template bespoke, mọi cột khác giữ ĐÚNG mặc định của lõi:
-       • #cellTpl — `[content]` (ô lưới, khoá cột KHÔNG hậu tố): `fullName` tên hiển thị (hồ sơ ẩn danh / gộp chữ mờ); `identificationCard` icon loại giấy tờ (chú giải = tên loại) + số nguyên văn; `consentEmail` / `consentSms` (cột ẩn) mỗi cột một pill; `guestClassId` hiện `guestClassName` (A-97).
+       • #cellTpl — `[content]` (ô lưới, khoá cột KHÔNG hậu tố): `fullName` tên hiển thị (hồ sơ ẩn danh / gộp chữ mờ); `identificationCard` icon loại giấy tờ (chú giải = tên loại) + số đã che (máy chủ che, A-237); `consentEmail` / `consentSms` (cột ẩn) mỗi cột một pill; `guestClassId` hiện `guestClassName` (A-97).
        • #findTpl — `[headerFind]` (hàng lọc của lõi dùng khoá `<cột>_find`): bốn ô chữ (Họ tên · Số giấy tờ · Điện thoại · Email) MỖI CỘT MỘT Ô, chờ 500 ms, `autocomplete="off"` (chuỗi tìm là dữ liệu cá nhân, trình duyệt không được nhớ); `guestClassId_find` = ô chọn hạng khách của khách sạn đang chọn; còn lại = g-cell-find mặc định.
      Dải chỉ đọc (R-03-03-5, đang xem khách sạn nguồn — có nút «Về khách sạn của tôi») → chip hạng khách → lưới. Rỗng tách đôi: chưa có khách «Chưa có khách» + «Thêm khách» / lọc ra rỗng + «Xóa bộ lọc»; lỗi tải: g-error-state «Thử lại» của lõi. -->
 <ng-template #emptyTpl>

@@ -55,6 +55,7 @@
     },
     "chipsLabel": "Lọc theo hạng khách",
     "chipAria": "{{label}}, {{count}} khách",
+    "noProfileAccess": "Bạn chưa có quyền xem hồ sơ khách",
     "rowConsent": "Đồng ý nhận thông báo",
     "rowCreatePartner": "Tạo đối tác từ khách này",
     "sectionPersonal": "Thông tin cá nhân",

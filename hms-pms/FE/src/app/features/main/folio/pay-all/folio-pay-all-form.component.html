@@ -58,7 +58,7 @@
           <!-- Vòng 2 R2-6: g-simple-table của lõi (thay bảng tự dựng lệch cột): Số dư / Số tiền canh phải, Trang canh giữa; hàng tổng = Tổng thu / Tổng hoàn -->
           <g-simple-table [columns]="billColumns" [rows]="plan.rows" caption="folio.payAll.listGroup" dense [framed]="false" [footer]="billFooter" footerLabel="folio.payAll.footer" footerLabelColumn="kind">
             <ng-template gSimpleCell="balance" [gSimpleCellRows]="plan.rows" let-row>
-              <span [class.g-text--error]="row.balance > 0" [class.g-text--warn]="row.balance < 0">{{ money(row.balance) }}</span>
+              <span [ngClass]="toneClass(row.balance)">{{ money(row.balance) }}</span>
             </ng-template>
           </g-simple-table>
           @if (plan.hidden > 0) {

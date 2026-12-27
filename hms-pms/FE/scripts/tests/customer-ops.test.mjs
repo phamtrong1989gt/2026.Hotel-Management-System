@@ -313,8 +313,8 @@ test('Điểm vào M1: quyền fail-closed Anonymize / Merge / Copy; ẩn / kho�
   const rows = bodyOf(list, 'get rowActions\\(\\)');
   assert.match(rows, /rowBtn\('call_merge'[\s\S]*?role: this\.roleKey\.Merge, show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
   assert.match(rows, /rowBtn\('person_off'[\s\S]*?role: this\.roleKey\.Anonymize, color: 'danger', show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
-  assert.match(bodyOf(list, 'openAnonymize\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.hasRole\(this\.roleKey\.Anonymize\)\) return;/);
-  assert.match(bodyOf(list, 'openMerge\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.hasRole\(this\.roleKey\.Merge\)\) return;/);
+  assert.match(bodyOf(list, 'openAnonymize\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.canOpenProfile \|\| !this\.hasRole\(this\.roleKey\.Anonymize\)\) return;/);
+  assert.match(bodyOf(list, 'openMerge\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.canOpenProfile \|\| !this\.hasRole\(this\.roleKey\.Merge\)\) return;/);
   assert.match(bodyOf(list, 'openAnonymizeBatch\\(\\)'), /if \(this\.readOnly \|\| !this\.hasRole\(this\.roleKey\.Anonymize\)\) return;/);
   assert.match(bodyOf(list, 'private get copyIds\\(\\)'), /copySelection\(this\.selection\.selected, this\.loadedHotelId \?\? null\)/);
   assert.match(bodyOf(list, 'get canCopy\\(\\)'), /copyAllowed\(this\.lockReason, this\.copyIds\.length, canCopyFromHotel\(this\.hotelOptions, this\.loadedHotelId \?\? null\)\)/);

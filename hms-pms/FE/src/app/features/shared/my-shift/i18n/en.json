@@ -1,0 +1,8 @@
+{
+  "my-shift": {
+    "open": "Shift: open since {{time}}",
+    "none": "No open shift",
+    "overdue": "Shift is overdue",
+    "goTip": "Click to open the Shift screen"
+  }
+}

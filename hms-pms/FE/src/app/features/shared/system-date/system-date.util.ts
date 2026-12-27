@@ -32,3 +32,21 @@ export function systemDayParts(value: unknown): SystemDayParts | null {
   const [, year, month, day] = match;
   return { dow: new Date(Date.UTC(+year, +month - 1, +day)).getUTCDay(), day: `${day}/${month}/${year}` };
 }
+
+/** Ngày hệ thống kèm số ngày trễ do MÁY CHỦ tính (`lagDays`; thiếu trường ⇒ null — không tự so đồng hồ máy trạm). */
+export interface SystemDayStatus extends SystemDayParts {
+  lagDays: number | null;
+}
+
+/** `data` của một nguồn → ngày + số ngày trễ; không có ngày ⇒ null. */
+export function systemDayStatus(data: Record<string, unknown> | null | undefined, field: SystemDateSource['field']): SystemDayStatus | null {
+  const parts = systemDayParts(data?.[field]);
+  const lag = data?.['lagDays'];
+  return parts ? { ...parts, lagDays: typeof lag === 'number' && Number.isFinite(lag) ? lag : null } : null;
+}
+
+/** Trễ 1 ngày ⇒ cam `warn`; từ 2 ngày ⇒ đỏ `error`; không trễ / không biết ⇒ null (A-237 mục 5). */
+export function systemLag(lagDays: number | null | undefined): { tone: 'warn' | 'error'; days: number } | null {
+  if (typeof lagDays !== 'number' || !(lagDays >= 1)) return null;
+  return { tone: lagDays >= 2 ? 'error' : 'warn', days: lagDays };
+}

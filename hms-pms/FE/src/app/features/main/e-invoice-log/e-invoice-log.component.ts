@@ -11,7 +11,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
 import { StatusOption } from '@ui/status-chips';
 import {
-  TableColumnConfig, col, colStt, colAction, rowBtn, cellText, cellName, cellDate, cellMoney, cellPill, findText, findDateRange,
+  TableColumnConfig, col, colStt, colAction, rowBtn, cellText, cellName, cellDate, cellPill, findText, findDateRange,
 } from '@ui/base/base-main-module.component';
 import { EINVOICE_STATUS } from '../e-invoice/e-invoice.model';
 import { EINVOICE_ENV_PILL, EINVOICE_STATUS_PILL } from '../e-invoice/parts/e-invoice-pills';
@@ -51,7 +51,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
   /** Mở chi tiết ngay sau khi vào màn (đường dẫn `?id=`). */
   private pendingOpen: { id: number; support: boolean } | null = null;
 
-  // Cột theo screens.yaml EInvoiceLogInvoiceList (8 cột hiện kể cả STT — UI-09-06-3; tiền ⇒ cellMoney, số tự căn phải).
+  // Cột theo screens.yaml EInvoiceLogInvoiceList (8 cột hiện kể cả STT — UI-09-06-3; tiền ⇒ ô `price` của lõi, số tự căn phải).
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     col('displayNumber', { width: '130px', sortable: false, codeLength: 12, cell: cellText(), find: { ...findText(), param: 'invoiceNumber' } }),
@@ -59,7 +59,7 @@ export class EInvoiceLogComponent extends EInvoiceLogListBase<EInvoiceLogListIte
     col('invoiceDate', { width: '120px', cell: cellDate(), find: { ...findDateRange(), param: 'invoiceDate' } }),
     col('legalInvoiceDate', { width: '120px', cell: cellDate() }),
     col('buyerName', { width: '220px', sortable: false, cell: cellName(), find: { ...findText(), param: 'buyer' } }),
-    col('totalAmount', { width: '140px', cell: cellMoney() }),
+    col('totalAmount', { width: '140px', cell: { type: 'price' } }),   // tổng tiền, không phải số dư ⇒ không tô màu (A-237)
     col('providerEnvironment', {
       sortable: false, cell: cellPill(EINVOICE_ENV_PILL),
       find: { type: 'select', param: 'providerEnvironment', isNumber: true, items: () => this.environmentItems },

@@ -20,6 +20,7 @@ import { fingerprintOf, folioMoney, folioRate, mustStop, txLabel } from '../foli
 import { trackRowUid } from '../folio.row-uid.util';
 import { dupIsSame, sendWithIntent } from '../folio.intent';
 import { adjustCanConfirm, adjustLinesFromRows, adjustSignature, buildAdjustPayload, suggestBalances } from '../folio.dot3.util';
+import { balanceToneClass } from '../../../shared/balance-tone.util';
 
 export interface FolioAdjustAfterData extends FolioWriteData {
   /** Giao dịch đã chọn ở M1 (gốc điều chỉnh / đảo dấu). */
@@ -55,6 +56,8 @@ export function loadAdjustAfterStart(service: FolioService, reservationId: numbe
   standalone: true,
 })
 export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnInit {
+  /** Màu số dư dùng chung của mọi màn (A-237). */
+  readonly toneClass = balanceToneClass;
   head: FolioAdjustResultDTO | null = null;
   preview: FolioAdjustResultDTO | null = null;
   lines: FolioAdjustLinePayload[] = [];

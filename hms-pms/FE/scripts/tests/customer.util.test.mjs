@@ -223,6 +223,9 @@ test('«Dùng hồ sơ này»: tìm theo điện thoại khi trùng điện tho�
   assert.deepEqual(u.existingSearchOf({ ...row, matchType: 0 }), { name: 'cardKeyword', value: 'AB1' });
   assert.deepEqual(u.existingSearchOf({ ...row, matchType: 1 }), { name: 'cardKeyword', value: 'AB1' });
   assert.deepEqual(u.existingSearchOf({ ...row, matchType: 0, identificationCard: null }), { name: 'phoneKeyword', value: '0000' });
+  // A-237 mục 3: số đã che không dùng để tìm lại — rơi sang điện thoại rồi họ tên
+  assert.deepEqual(u.existingSearchOf({ ...row, matchType: 1, identificationCard: '••••••••1234' }), { name: 'phoneKeyword', value: '0000' });
+  assert.deepEqual(u.existingSearchOf({ matchType: 0, phone: null, identificationCard: '••••••••', fullName: 'Khách Thử' }), { name: 'nameKeyword', value: 'Khách Thử' });
   assert.deepEqual(u.existingSearchOf({ matchType: 0, phone: null, identificationCard: null, fullName: 'Khách Thử' }), { name: 'nameKeyword', value: 'Khách Thử' });
   assert.deepEqual(u.paramsForExisting({ pageIndex: 4, pageSize: 30, sortby: 'phone', hotelId: 9, nationalityId: [1], consentSms: 'true', nameKeyword: 'cũ' }, { name: 'cardKeyword', value: 'AB1' }, 50), { pageIndex: 1, pageSize: 30, cardKeyword: 'AB1', sortby: 'phone' });
   assert.equal(u.paramsForExisting({}, { name: 'phoneKeyword', value: 'x' }, 50).pageSize, 50);

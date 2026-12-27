@@ -242,12 +242,12 @@ test('Nút đầu trang / dòng: đúng quyền, khoá khi chỉ đọc; đườ
   const rows = bodyOf(list, 'get rowActions\\(\\)');
   assert.match(rows, /editRow\([^\n]*this\.roleKey\.Edit\), show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
   assert.match(rows, /rowBtn\('notifications'[\s\S]*?role: this\.roleKey\.Index, show: \(el: CustomerDTO\) => !this\.rowLocked\(el\)/);
-  assert.match(rows, /rowBtn\('handshake'[\s\S]*?role: this\.partnerEditRole, show: \(el: CustomerDTO\) => !this\.rowLocked\(el\) && this\.hasRole\(this\.partnerIndexRole\)/);
+  assert.match(rows, /rowBtn\('handshake'[\s\S]*?role: this\.partnerEditRole, show: \(el: CustomerDTO\) => !this\.rowLocked\(el\) && this\.canOpenProfile && this\.hasRole\(this\.partnerIndexRole\)/);
   assert.match(rows, /this\.historyRowAction/);
   assert.match(bodyOf(list, 'rowLocked\\(row: CustomerDTO\\)'), /return this\.readOnly \|\| isRowLocked\(row\);/);
   for (const sig of ['exportList\\(\\)', 'openImport\\(\\)', 'exportChecked\\(\\)']) assert.match(bodyOf(list, sig), /if \(this\.readOnly\) return;/, sig);
   assert.match(bodyOf(list, 'openConsent\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\)\) return;/);
-  assert.match(bodyOf(list, 'openCreatePartner\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.hasRole\(this\.partnerEditRole\) \|\| !this\.hasRole\(this\.partnerIndexRole\)\) return;/);
+  assert.match(bodyOf(list, 'openCreatePartner\\(row: CustomerDTO\\)'), /if \(this\.rowLocked\(row\) \|\| !this\.canOpenProfile \|\| !this\.hasRole\(this\.partnerEditRole\) \|\| !this\.hasRole\(this\.partnerIndexRole\)\) return;/);
   const open = bodyOf(list, 'openEditDialogLocal\\(data: CustomerDTO \\| null\\)');
   assert.match(open, /if \(!data && \(this\.readOnly \|\| !this\.hasRole\(this\.roleKey\.Create\)\)\) return;/);
   assert.match(open, /screenLocked: data \? this\.rowLocked\(data\) : false/);
@@ -467,4 +467,31 @@ test('Tạo đối tác: cảnh báo mềm MST / Địa chỉ dùng ĐÚNG hàm 
   const words = JSON.parse(readFileSync(join(APP, 'features', 'main', 'partner', 'i18n', 'vi.json'), 'utf8')).partner.warn;
   for (const key of ['manualInvoice', 'taxCodeShape']) assert.ok(words[key], 'thiếu khoá partner.warn.' + key);
   assert.doesNotMatch(bodyOf(partner, 'override saveApi = \\(\\): any =>'), /softWarnings/, 'cảnh báo mềm không chặn Lưu');
+});
+
+test('A-237 mục 3: mọi đường đọc hồ sơ đầy đủ đòi quyền Customer/Detail (fail-closed)', () => {
+  assert.match(bodyOf(list, 'get canOpenProfile\\(\\)'), /return this\.hasRole\(this\.roleKey\.Detail\);/);
+  const rows = bodyOf(list, 'get rowActions\\(\\)');
+  for (const [name, head] of [['Sửa', 'editRow('], ['Gộp', "rowBtn('call_merge'"], ['Ẩn danh', "rowBtn('person_off'"], ['Tạo đối tác', "rowBtn('handshake'"]]) {
+    const chunk = rows.slice(rows.indexOf(head));
+    assert.match(chunk.slice(0, chunk.indexOf('this.canOpenProfile') + 1), /show: \(el: CustomerDTO\) => !this\.rowLocked\(el\) && t$/, name);
+  }
+  assert.match(bodyOf(list, 'openEditDialogLocal\\(data: CustomerDTO \\| null\\)'), /if \(data && !this\.canOpenProfile\) \{/);
+  for (const sig of ['openMerge', 'openAnonymize', 'openCreatePartner']) assert.match(bodyOf(list, sig + '\\(row: CustomerDTO\\)'), /!this\.canOpenProfile/, sig);
+});
+
+test('nháy đúp dòng khi thiếu Customer/Detail: báo một câu, không mở hộp, không im lặng', () => {
+  const run = new Function('data', 'CustomerEditComponent', bodyOf(list, 'openEditDialogLocal\\(data: CustomerDTO \\| null\\)').replaceAll('super.', 'this.base.').replace(/^[^{]*\{/, '').replace(/\}\s*$/, ''));
+  const make = (detail) => {
+    const seen = { warned: [], opened: 0 };
+    const screen = {
+      canOpenProfile: detail, readOnly: false, roleKey: { Index: 'i', Create: 'c' }, hasRole: () => true, rowLocked: () => false,
+      translate: { instant: (k) => k }, gSnack: { warn: (x) => seen.warned.push(x.title) }, base: { openEditDialog: () => { seen.opened++; } },
+    };
+    run.call(screen, { id: 1 }, null);
+    return seen;
+  };
+  assert.deepEqual(make(false), { warned: ['customer.noProfileAccess'], opened: 0 });
+  assert.deepEqual(make(true), { warned: [], opened: 1 });
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`))).customer.noProfileAccess, lang);
 });

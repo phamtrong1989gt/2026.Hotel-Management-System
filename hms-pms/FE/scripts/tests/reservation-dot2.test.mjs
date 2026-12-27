@@ -211,6 +211,17 @@ const labels = (cells) => cells.map((c) => c.label);
 const L = (key) => `reservation.${key}`;
 let real;
 
+let billsToneFn;
+/** `billsTone` THẬT của tệp dùng chung (A-237). */
+async function loadBillsTone() {
+  if (!billsToneFn) {
+    const loaded = await loadTs(join(DIR, '..', '..', 'shared', 'balance-tone.util.ts'));
+    cleanups.push(loaded.cleanup);
+    billsToneFn = loaded.mod.billsTone;
+  }
+  return billsToneFn;
+}
+
 /** Hàm thật của module + formatter giả (nhìn ra được giá trị nào đã truyền vào ô nào). */
 async function deps() {
   if (!real) {
@@ -224,7 +235,7 @@ async function deps() {
   return {
     ...pick('billTotal', 'depositTotal', 'undoDeadline', 'noShowBlocked', 'blockingBills', 'dayOf', 'cancelHoldBlocked', 'undoKindOf', 'undoBlockKey', 'systemDayText', 'RESERVATION_STATUS'),
     bandCell: b.bandCell, roomBandCell: b.roomBandCell, stayBandCell: b.stayBandCell, stayShortText: b.stayShortText,
-    BAND_FORMAT: f, signedMoneyText: (v) => `M(${v})`, formatMoneyVi: (v) => `T(${v})`, formatDateTime: () => 'HM',
+    BAND_FORMAT: f, billsTone: (await loadBillsTone()), signedMoneyText: (v) => `M(${v})`, formatMoneyVi: (v) => `T(${v})`, formatDateTime: () => 'HM',
   };
 }
 

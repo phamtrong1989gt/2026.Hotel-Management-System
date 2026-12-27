@@ -205,10 +205,8 @@ export function listDue(nowMs: number, lastListMs: number, listMs: number): bool
   return nowMs - lastListMs >= listMs;
 }
 
-/** Tông số dư: > 0 đỏ (khách còn nợ), < 0 cam (khách thừa), = 0 xanh (R-08-01-12). */
-export function balanceTone(balance: number): 'error' | 'warn' | 'success' {
-  return balance > 0 ? 'error' : balance < 0 ? 'warn' : 'success';
-}
+/** Tông số dư (R-08-01-12) — hàm dùng chung của mọi màn (A-237). */
+export { balanceTone } from '../../shared/balance-tone.util';
 
 /** Dải ngày hệ thống trễ chỉ hiện khi trễ từ 2 ngày (R-08-01-16). */
 export function delayVisible(days: number | null | undefined): boolean {

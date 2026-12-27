@@ -20,11 +20,12 @@ import {
 import { HousekeepingService } from './housekeeping.service';
 import { HousekeepingEditComponent } from './edit/housekeeping-edit.component';
 import { HousekeepingBatchComponent } from './batch/housekeeping-batch.component';
+import { HkStatusChipComponent } from '../../shared/hk-status-chip.component';
 
 @Component({
   selector: 'app-housekeeping',
   templateUrl: './housekeeping.component.html',
-  imports: [SharedModule, GEmptyStateComponent],
+  imports: [SharedModule, GEmptyStateComponent, HkStatusChipComponent],
   providers: [HousekeepingService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -33,6 +34,9 @@ export class HousekeepingComponent extends BaseMainModuleComponent<HousekeepingR
   override moduleName = 'Housekeeping';                  // = id adm.RoleController (script sso-105) — quyền + «Lịch sử»
   override tableColumnSettingKey = this.moduleName;
   override modulePrefix = 'housekeeping';
+
+  /** Biểu tượng trạng thái buồng cho ô `#cellTpl`. */
+  readonly hkIcons = HK_STATUS_ICONS;
 
   /** Màn đã rời (bỏ kết quả về muộn — lessons #25). */
   private destroyed = false;

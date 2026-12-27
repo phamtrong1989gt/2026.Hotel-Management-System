@@ -20,6 +20,7 @@
 .rv-band__value.g-cluster { display: flex; }
 .rv-band__sub { display: block; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-band__bal { padding-inline: var(--g-space-3); border-radius: var(--g-radius-lg); background: var(--g-color-surface-container-low); }
+.rv-band__bal--error { background: var(--g-color-error-bg); }
 .rv-band__bal--warn { background: var(--g-color-warn-bg); }
 .rv-band__bal--success { background: var(--g-color-success-bg); }
 .rv-band__bal .rv-band__value { font-size: var(--g-text-xl); }

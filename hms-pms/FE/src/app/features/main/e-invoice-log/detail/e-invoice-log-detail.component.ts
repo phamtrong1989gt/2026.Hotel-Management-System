@@ -1,6 +1,6 @@
 // detail/e-invoice-log-detail.component.ts — M2 «Hộp chi tiết hoá đơn» (screens.yaml EInvoiceLogInvoiceDetail; detail-dialog dialog-fullscreen, CHỈ ĐỌC, KHÔNG footer — R-09-06-13…20, 43). Quyền Detail.
 // HOÃN UI/UX (DEV CHỐT 6): khung lõi có sẵn (g-dialog-header + ct-info + g-simple-table), KHÔNG CSS riêng; nợ ở ui-debt.md. Bốn NHÓM xếp dọc (dev 2026-12-24 bỏ tab như chi tiết ở e-invoice): Thông tin chung · Dòng hàng và thuế · Bill và đơn ·
-// Lịch sử và quan hệ — mỗi nhóm một tiêu đề + bảng. Ngày ⇒ `type: 'date'`, tiền ⇒ `cellMoney()`. Tiêu đề hộp KHÔNG hiện Id: lúc nạp «Hoá đơn …». Menu ⋮ «Nhật ký nhà cung cấp của hoá đơn này» ⇒ đóng hộp, trả `{ logsOf: id }` để tab M3 mở đã lọc. Số giấy tờ người mua hiện NGUYÊN văn (D90). KHÔNG nút Xem hoá đơn (M6 hoãn).
+// Lịch sử và quan hệ — mỗi nhóm một tiêu đề + bảng. Ngày ⇒ `type: 'date'`, tiền ⇒ ô `price` của lõi (không tô đỏ — A-237). Tiêu đề hộp KHÔNG hiện Id: lúc nạp «Hoá đơn …». Menu ⋮ «Nhật ký nhà cung cấp của hoá đơn này» ⇒ đóng hộp, trả `{ logsOf: id }` để tab M3 mở đã lọc. Số giấy tờ người mua hiện NGUYÊN văn (D90). KHÔNG nút Xem hoá đơn (M6 hoãn).
 // Đổi khách sạn THẬT SỰ khi hộp mở ⇒ đóng (A-145 / A-146).
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
@@ -13,7 +13,7 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import type { SimpleTableColumn } from '@ui/simple-table';
 import type { HeaderAction } from '@ui/table/g-header/g-header.component';
-import { cellDateTime, cellMoney, cellNumber } from '@ui/base/base-main-module.component';
+import { cellDateTime, cellNumber } from '@ui/base/base-main-module.component';
 import { LINE_COLUMNS, TAX_COLUMNS } from '../../e-invoice/e-invoice.draft-form.base';
 import { trackByBill, trackById, trackByKey, trackByLineNo, trackByTax } from '../../e-invoice/e-invoice.util';
 import { EInvoiceBillDTO, EInvoiceRelationDTO } from '../../e-invoice/e-invoice.model';
@@ -26,8 +26,8 @@ const SOURCE_COLUMNS: readonly SimpleTableColumn<EInvoiceLineSourceDTO>[] = [
   { key: 'lineNo', label: 'e-invoice.lineNo', width: '5rem' },
   { key: 'transactionId', label: 'e-invoice-log.transactionId', width: '9rem' },
   { key: 'quantity', label: 'e-invoice.quantity', width: '7rem', cell: cellNumber({ decimals: 3 }) },
-  { key: 'amountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '10rem', cell: cellMoney() },
-  { key: 'taxAmount', label: 'e-invoice.taxAmount', width: '9rem', cell: cellMoney() },
+  { key: 'amountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '10rem', cell: { type: 'price' } },
+  { key: 'taxAmount', label: 'e-invoice.taxAmount', width: '9rem', cell: { type: 'price' } },
 ];
 
 const BILL_COLUMNS: readonly SimpleTableColumn<EInvoiceBillDTO>[] = [
@@ -180,9 +180,9 @@ export class EInvoiceLogDetailComponent extends BaseDialogModuleComponent<EInvoi
   private buildGeneral(d: EInvoiceLogDetailDTO): CtInfoOption[] {
     const i = d.invoice;
     const row = (label: string, value: unknown, extra: Partial<CtInfoOption> = {}): CtInfoOption => ({ label, isTranslate: true, value: value == null || value === '' ? '—' : value, ...extra });
-    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ `cellMoney()`; giá trị trống giữ «—» (không đi qua ô định dạng).
+    // Ngày ⇒ kiểu `date` (dd/MM/yyyy), tiền ⇒ ô `price` của lõi (không tô đỏ — A-237); giá trị trống giữ «—» (không đi qua ô định dạng).
     const dated = (label: string, value: string | null | undefined): CtInfoOption => row(label, value, value ? { type: 'date' } : {});
-    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: cellMoney() });
+    const money = (label: string, value: number | null | undefined): CtInfoOption => row(label, value, value == null ? {} : { cell: { type: 'price' } });
     return [
       row('e-invoice.status', this.t(`e-invoice.statuses.${i.status}`)),
       row('e-invoice.invoiceType', this.t(`e-invoice.invoiceTypes.${i.invoiceType}`)),

@@ -18,7 +18,7 @@ import { DIR, box, ts } from './_box-harness.mjs';
 
 /** Nạp hàm thuần của module (đường dẫn theo RESERVATION_FE_DIR ⇒ chạy được trên BẢN SAO đã đột biến). */
 export async function gridMods(cleanups) {
-  const names = ['reservation.detail.util.ts', 'reservation.ui.util.ts', 'reservation.util.ts', 'reservation.model.ts', 'reservation.batch.util.ts'];
+  const names = ['reservation.detail.util.ts', 'reservation.ui.util.ts', 'reservation.util.ts', 'reservation.model.ts', 'reservation.batch.util.ts', '../../shared/balance-tone.util.ts'];
   const loaded = await Promise.all(names.map((n) => loadTs(join(DIR, n))));
   loaded.forEach((x) => cleanups.push(x.cleanup));
   return Object.assign({}, ...loaded.map((x) => x.mod));

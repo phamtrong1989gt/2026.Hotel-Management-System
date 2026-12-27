@@ -1,0 +1,4 @@
+// Lớp tông trạng thái buồng dùng chung với «Sơ đồ phòng» (A-237 mục 7).
+@use './room-tones' as rp;
+
+@include rp.tones;

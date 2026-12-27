@@ -83,20 +83,21 @@ test('Lối tắt: 6 mã khớp EReservationShortcut của BE (đợt #130 thêm
   assert.equal(u.rowPrimary({ isArrivalToday: false, folioBalance: 100 }, { checkIn: true, folio: false }), 'view', 'thiếu quyền Folio ⇒ Xem');
 });
 
-test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền phòng đã ghi) · Tổng tiền đã thu GIỮ DẤU «−» (tooltip cọc · công nợ) · Tổng (đậm, > 0 warn / < 0 success / 0 muted) — số MÁY CHỦ; dải đầu hộp chi tiết cùng hàm', () => {
+test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền phòng đã ghi) · Tổng tiền đã thu GIỮ DẤU «−» (tooltip cọc · công nợ) · Tổng (đậm, > 0 error / < 0 warn / 0 success / chưa phát sinh mờ) — số MÁY CHỦ; dải đầu hộp chi tiết cùng hàm', () => {
   assert.equal(u.signedMoneyText(-1_000_000), '−1.000.000');
   assert.equal(u.signedMoneyText(250_000), '250.000');
   assert.equal(u.signedMoneyText(null), '—');
-  assert.deepEqual(u.totalView(350_000), { text: '350.000', cls: 'g-text--warn', tipKey: 'reservation.list.remainingOwe' });
-  assert.deepEqual(u.totalView(-1_000_000), { text: '−1.000.000', cls: 'g-text--success', tipKey: 'reservation.list.balanceCredit' });
-  assert.deepEqual(u.totalView(0), { text: '0', cls: 'g-text--muted', tipKey: null });
+  assert.deepEqual(u.totalView(350_000), { text: '350.000', cls: 'g-text--error', tipKey: 'reservation.list.remainingOwe' });
+  assert.deepEqual(u.totalView(-1_000_000), { text: '−1.000.000', cls: 'g-text--warn', tipKey: 'reservation.list.balanceCredit' });
+  assert.deepEqual(u.totalView(0), { text: '0', cls: 'g-text--success', tipKey: null });
+  assert.deepEqual(u.totalView(0, true), { text: '0', cls: 'g-text--muted', tipKey: null });
   const h = html();
   assert.match(h, /@case \('serviceAmount'\) \{[\s\S]*?'reservation\.list\.serviceTip' \| translate: \{ room: signedMoneyText\(element\.roomPostedAmount\) \}[\s\S]*?\{\{ signedMoneyText\(element\.serviceAmount\) \}\}/);
   assert.match(h, /@case \('paidAmount'\) \{[\s\S]*?'reservation\.list\.paidTip' \| translate: \{ deposit: collectedText\(element\.depositAmount \?\? 0\), receivable: collectedText\(element\.receivableAmount \?\? 0\) \}[\s\S]*?\{\{ collectedText\(element\.paidAmount\) \}\}/, 'Đã thu hiện số dương (#134)');
-  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount\);\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
+  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount, !element\.serviceAmount && !element\.paidAmount\);\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
   assert.doesNotMatch(h, /element\.(serviceAmount|paidAmount|totalAmount) *[+-]/, 'FE không tự cộng trừ tiền');
   assert.doesNotMatch(h, /roomAmount|remainingAmount/, 'tiền phòng dự kiến / Còn lại đã bỏ');
-  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{ return totalView\(this\.moneyFailed \? null : this\.moneySummary\?\.balance \?\? 0\); \}/, 'dải đầu hộp chi tiết = cột Tổng');
+  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*return totalView\(this\.moneyFailed \? null : m\?\.balance \?\? 0, nothingPosted\(/, 'dải đầu hộp chi tiết = cột Tổng');
   // Dev 2026-12-24 (S3): MỘT tên — «Tiền DV» · «Tiền thanh toán» (thay «Tổng tiền dịch vụ» / «Tổng tiền đã thu» có U+00A0 ngắt dòng của 2026-12-04).
   for (const [k, v] of [['colService', 'Tiền DV'], ['colPaid', 'Tiền thanh toán'], ['colTotal', 'Tổng']]) assert.equal(tVi(`reservation.list.${k}`), v);
 });

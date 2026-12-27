@@ -10,7 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SelectableOptionsMemo } from '@core/utils/selectable-options-memo.util';
 import type { SimpleTableColumn } from '@ui/simple-table';
-import { cellMoney, cellNumber } from '@ui/base/base-main-module.component';
+import { cellNumber } from '@ui/base/base-main-module.component';
 import {
   BUYER_ID_TYPE, BUYER_KIND, BUYER_SOURCE, EInvoiceBillInput, EInvoiceBuyer, EInvoiceBuyerOptionDTO, EInvoiceDraftPreviewDTO, EInvoiceIssueDTO, EInvoiceLineDTO, EInvoiceTaxSummaryDTO,
 } from './e-invoice.model';
@@ -20,24 +20,24 @@ import { BuyerFieldError, blocking, mustStop, normalizeBuyer, organizationIdenti
 /** Một mục ô chọn. */
 export interface EInvoiceChoice { id: number; name: string; }
 
-/** Cột bảng dòng (chỉ xem — readonly-table). Số lượng là số thập phân không phải tiền ⇒ cellNumber; tiền ⇒ cellMoney. Dùng ở M7 (xác nhận ký) và hộp chuỗi quan hệ. */
+/** Cột bảng dòng (chỉ xem — readonly-table). Số lượng là số thập phân không phải tiền ⇒ cellNumber; tiền ⇒ ô `price` (không tô màu). Dùng ở M7 (xác nhận ký) và hộp chuỗi quan hệ. */
 export const LINE_COLUMNS: readonly SimpleTableColumn<EInvoiceLineDTO>[] = [
   { key: 'lineNo', label: 'e-invoice.lineNo', width: '4rem' },
   { key: 'description', label: 'e-invoice.description' },
   { key: 'itemCode', label: 'e-invoice.itemCode', width: '8rem' },
   { key: 'unit', label: 'e-invoice.unit', width: '6rem' },
   { key: 'quantity', label: 'e-invoice.quantity', width: '6rem', cell: cellNumber({ decimals: 3 }) },
-  { key: 'unitPrice', label: 'e-invoice.unitPrice', width: '8rem', cell: cellMoney() },
-  { key: 'amountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '9rem', cell: cellMoney() },
+  { key: 'unitPrice', label: 'e-invoice.unitPrice', width: '8rem', cell: { type: 'price' } },
+  { key: 'amountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '9rem', cell: { type: 'price' } },
   { key: 'taxRateType', label: 'e-invoice.taxRateType', width: '9rem' },
-  { key: 'taxAmount', label: 'e-invoice.taxAmount', width: '8rem', cell: cellMoney() },
+  { key: 'taxAmount', label: 'e-invoice.taxAmount', width: '8rem', cell: { type: 'price' } },
 ];
 
 /** Cột bảng tổng hợp thuế. */
 export const TAX_COLUMNS: readonly SimpleTableColumn<EInvoiceTaxSummaryDTO>[] = [
   { key: 'taxRateType', label: 'e-invoice.taxRateType' },
-  { key: 'totalAmountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '10rem', cell: cellMoney() },
-  { key: 'totalTaxAmount', label: 'e-invoice.taxAmount', width: '10rem', cell: cellMoney() },
+  { key: 'totalAmountBeforeTax', label: 'e-invoice.amountBeforeTax', width: '10rem', cell: { type: 'price' } },
+  { key: 'totalTaxAmount', label: 'e-invoice.taxAmount', width: '10rem', cell: { type: 'price' } },
 ];
 
 /** Ô người mua được bật theo kiểu (ô khoá không bị kiểm). */

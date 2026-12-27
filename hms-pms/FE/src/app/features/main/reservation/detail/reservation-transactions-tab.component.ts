@@ -20,6 +20,7 @@ import { TX_ALL, TX_CANCELLED_PAGE, TX_NATURE, TxFilter, TxViewRow, txChipCounts
 import { userText } from '../reservation.detail.util';
 import { mustStop, statusKey } from '../reservation.util';
 import { ReservationService } from '../reservation.service';
+import { balanceToneClass } from '../../../shared/balance-tone.util';
 
 /** Bộ lọc khi mở tab: mọi Folio, mọi phòng, mọi loại, ẩn dòng đã huỷ. */
 const NO_FILTER: TxFilter = { folio: TX_ALL, room: TX_ALL, nature: null, showCancelled: false };
@@ -249,6 +250,9 @@ export class ReservationTransactionsTabComponent implements OnChanges, OnDestroy
 
   /** Số lượng (giữ phần lẻ khi có). */
   quantity(value: number): string { return formatMoneyVi(value, { maxDecimals: 3 }); }
+
+  /** Lớp màu số dư dùng chung (A-237). */
+  readonly balanceToneClass = balanceToneClass;
 
   /** Số dư thành chữ như màn Folio: «Còn thiếu» · «Thừa» · «Đã cân». */
   balanceText(value: number): string {

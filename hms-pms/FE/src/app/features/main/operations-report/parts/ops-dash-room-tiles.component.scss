@@ -1,4 +1,8 @@
-// ops-dash-room-tiles.component.scss — bảng số «Tình trạng phòng»: lưới bốn cột là lớp lõi `.g-grid-4`; ở đây chỉ xếp số trên nhãn và chấm màu trạng thái (cùng màu với khối đang có). Token lõi.
+// ops-dash-room-tiles.component.scss — bảng số «Tình trạng phòng»: lưới bốn cột là lớp lõi `.g-grid-4`; ở đây chỉ xếp số trên nhãn và chấm màu trạng thái (bảng màu chung với Sơ đồ phòng — A-237). Token lõi.
+@use '../../../shared/room-tones' as rp;
+
+@include rp.tones;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -49,12 +53,10 @@
   inline-size: var(--g-space-2);
   block-size: var(--g-space-2);
   border-radius: var(--g-radius-pill);
+  background: var(--rp-c);
 }
-.opsc-dot--occupied { background: var(--g-color-primary); }
-.opsc-dot--dueOut { background: var(--g-color-info); }
-.opsc-dot--reserved { background: var(--g-color-secondary); }
-.opsc-dot--vacant { background: var(--g-color-success); }
-.opsc-dot--outOfOrder { background: var(--g-color-error); }
+
+.opsc-dot--neutral { --rp-c: var(--g-color-outline); }
 
 // Thẻ lấp hết chiều cao của khối (hai thẻ hàng cuối cao bằng nhau).
 ops-dash-card { flex: 1 1 auto; }

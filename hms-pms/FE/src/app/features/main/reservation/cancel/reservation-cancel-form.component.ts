@@ -32,6 +32,7 @@ import { BandCell, bandCell, roomBandCell, stayBandCell } from '../reservation.b
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
 import { signedMoneyText } from '../reservation.list.util';
+import { billsTone } from '../../../shared/balance-tone.util';
 
 export type ReservationCancelMode = 'cancel' | 'noShow';
 
@@ -208,7 +209,7 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
       stayBandCell(r, BAND_FORMAT, t, 1.25),
       bandCell(t('reservation.cancelRoom.deposit'), money ? this.money(this.deposit) : null, { flex: 0.75 }),
       bandCell(t('reservation.room.folio'), money ? signedMoneyText(billTotal(blockingBills(money.bills, money.reservationRoomId))) : null,
-        { tone: money ? (this.billsBlocking ? 'error' : 'success') : undefined, flex: 0.75 }),
+        { tone: money ? billsTone(billTotal(blockingBills(money.bills, money.reservationRoomId)), this.billsBlocking) : undefined, flex: 0.75 }),
     ];
   }
 

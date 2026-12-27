@@ -88,12 +88,14 @@ test('Ô 6: «Tổng tiền dịch vụ» = balance + paidNet (cùng ServiceAmou
   assert.equal(u.serviceTotal(undefined), null);
 });
 
-test('Mục 9: tông cột «Số dư Folio» — phân loại theo balanceTone (cùng bảng điều khiển): > 0 warn · < 0 info · 0 muted · không số ⇒ null', () => {
-  assert.equal(u.folioColumnTone(6_550_000), 'warn', 'còn phải thu');
-  assert.equal(u.folioColumnTone(-2_000_000), 'info', 'khách dư');
-  assert.equal(u.folioColumnTone(0), 'muted');
+test('Mục 9: tông cột «Số dư Folio» — CÙNG quy ước số dư (A-237): > 0 error · < 0 warn · 0 success · chưa phát sinh muted · không số ⇒ null', () => {
+  assert.equal(u.folioColumnTone(6_550_000), 'error', 'còn phải thu');
+  assert.equal(u.folioColumnTone(-2_000_000), 'warn', 'khách dư');
+  assert.equal(u.folioColumnTone(0), 'success');
+  assert.equal(u.folioColumnTone(0, true), 'muted', 'chưa phát sinh');
+  assert.equal(u.folioColumnTone(5, true), 'error');
   for (const v of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) assert.equal(u.folioColumnTone(v), null, String(v));
-  for (const v of [1, -1, 0]) assert.equal(u.folioColumnTone(v), { error: 'warn', warn: 'info', success: 'muted' }[u.balanceTone(v)], 'cùng phân loại balanceTone');
+  for (const v of [1, -1, 0]) assert.equal(u.folioColumnTone(v), u.balanceTone(v), 'cùng phân loại balanceTone');
 });
 
 test('Mục 9 → #113: «Số dư Folio» RỜI khối trái sang nhóm dính PHẢI (Tiền DV → Tiền thanh toán → Số dư Folio 112 px, #145); khối trái 5 cột; Loại phòng vẫn nhận phần dư; nhiều đêm ⇒ tối thiểu', () => {
@@ -177,7 +179,7 @@ test('Mục 9 → #113 lưới: cột «folio» CUỐI nhóm dính phải (sau t
   assert.ok(!/\(click\)|editing|ct-money|matTooltip/.test(tpl), 'chỉ đọc: không bấm, không ô nhập khi Sửa giá');
   assert.ok(!html.includes('gSimpleCell="total"'), '#145: bỏ mẫu ô «Tổng»');
   assert.ok(html.indexOf('gSimpleCell="service"') < html.indexOf('gSimpleCell="paid"') && html.indexOf('gSimpleCell="paid"') < html.indexOf('gSimpleCell="folio"'), '#113: mẫu ô theo thứ tự nhóm dính phải');
-  assert.match(ts, /const folio = money\.balance;\s*const folioTone = folioColumnTone\(folio\);/, '#147: cột = DV − đã trả theo phòng, không phải số dư Folio');
+  assert.match(ts, /const folio = money\.balance;\s*const folioTone = folioColumnTone\(folio, nothingPosted\(/, '#147: cột = DV − đã trả theo phòng, không phải số dư Folio');
   assert.match(ts, /const balance = view\?\.grid\.folioBalance \?\? r\.folioBalance \?\? null;/, 'bảng điều khiển: cùng thứ tự nguồn (lưới trước, phòng-đơn sau)');
   assert.match(ts, /folioText: this\.money\(folio\), folioClass: folioTone \? `g-text--\$\{folioTone\}` : 'g-text--muted',/);
   assert.match(ts, /const footer: Record<string, number \| null> = \{\};\s*for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng «Tổng theo đêm» không có khoá folio ⇒ ô trống (lõi)');

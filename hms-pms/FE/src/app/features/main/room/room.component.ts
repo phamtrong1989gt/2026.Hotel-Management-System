@@ -38,11 +38,12 @@ import { RoomBlockBatchComponent } from '../room-block/batch/room-block-batch.co
 import { RoomBlockService } from '../room-block/room-block.service';
 import { roomBlockRoleKeys, roomRefOf, type BlockFormValues } from '../room-block/room-block.util';
 import type { RoomBlockRoleKeys } from '../room-block/room-block.model';
+import { HkStatusChipComponent } from '../../shared/hk-status-chip.component';
 
 @Component({
   selector: 'app-room',
   templateUrl: './room.component.html',
-  imports: [SharedModule, GEmptyStateComponent],   // `g-status-chips` ĐÃ nằm trong SharedModule
+  imports: [SharedModule, GEmptyStateComponent, HkStatusChipComponent],   // `g-status-chips` ĐÃ nằm trong SharedModule
   providers: [RoomService, RoomBlockService],       // RoomBlockService: gọi BatchCreate của hộp khoá hàng loạt (#12)
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -92,6 +93,9 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
   noActiveZone: boolean | null = null;
 
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Biểu tượng trạng thái buồng cho ô `#cellTpl`. */
+  readonly hkIcons = ROOM_HOUSEKEEPING_ICONS;
 
   /** Dịch vụ của module RoomBlock (#12): chỉ dùng cho BatchCreate của «Khoá phòng» hàng loạt (provider ở `providers` của màn). */
   private readonly roomBlockService = inject(RoomBlockService);
