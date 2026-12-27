@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-25 (FIX) · `fp` = `ce5572210154f76c`
+- Lần kiểm cuối: 2026-12-27 (VIBE) · `fp` = `2f6db907c593244d`
 - Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách), đã rà soát độc lập HAI lần, đã sửa các điểm của lần hai (phần sửa đợt cuối chưa rà lại độc lập). CHƯA đóng: chưa chạy tay luồng xuất file trên màn thật.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

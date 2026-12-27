@@ -23,7 +23,7 @@ screens:
   # ─── M1: Danh sách khách ───────────────────────────────────────────────────
   # Một vai trò = một khách sạn (dev 2026-12-11): KHÔNG cột / ô lọc Khách sạn. Khách sạn khác chỉ xem qua menu ⋮ «Sao chép khách từ khách sạn khác» (quyền Copy; ẩn khi không có khách sạn nguồn)
   #   → hộp M13 → danh sách khách của khách sạn đó CHỈ ĐỌC: dải «Đang xem khách sạn <tên> (chỉ đọc)» + nút «Về khách sạn của tôi», khoá Thêm mới · Sửa · Xuất · Nhập · đồng ý · tạo đối tác (R-03-03-5).
-  # Cột Họ tên hai dòng: listName + identificationCard nguyên văn (R-03-03-20/35); ô lọc cột gửi `fullName` (tìm nhanh, chờ ~500 ms).
+  # Cột Họ tên hai dòng: listName + identificationCard máy chủ đã CHE, chỉ còn 4 ký tự cuối (A-237, thay «nguyên văn» của R-03-03-20/35); số đầy đủ chỉ lấy từ GetById (quyền Customer/Detail); ô lọc cột gửi `fullName` (tìm nhanh, chờ ~500 ms).
   # Cột «Đồng ý thông báo»: hai pill Email / SMS (UI-03-03-3 — FE dựng ô); ô lọc consentEmail / consentSms.
   # Chọn dòng + «Xuất đã chọn»; KHÔNG xoá hàng loạt, KHÔNG chip trạng thái (R-03-03-41/64). Xoá một khách = nút Xoá ở M2 (UI-03-03-9).
   # Hộp Sửa khách (M2): nút chuông «Đồng ý nhận thông báo» ở đầu hộp giữ chỗ — đang nạp hồ sơ thì hiện nhưng KHOÁ, hồ sơ khoá / nạp lỗi thì ẩn (dev 2026-12-24 R12-B).
@@ -57,6 +57,7 @@ screens:
       - { field: HotelId, reason: "Không là ô lọc (dev 2026-12-11) — chỉ gửi khi xem khách sạn nguồn của «Sao chép khách từ khách sạn khác» (hộp M13)" }
       - { field: ExcludeReadOnly, reason: "Không là ô lọc của M1 — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (M9) gửi excludeReadOnly=true (R-03-07-2/4)" }
       - { field: Keyword, reason: "Tìm gộp — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (M9)" }
+    # A-237: Sửa (cả nháy đúp dòng) · Gộp · Ẩn danh hoá · «Tạo đối tác từ khách này» đọc GetById nên chỉ hiện khi có thêm quyền Customer/Detail (đóng khi thiếu, RD-75).
     rowActions: [edit]
     bulkActions: [export]
     # Hàng chip «Tất cả» + từng hạng khách đang Sử dụng (dev 2026-12-11), đếm qua Count, cùng tham số guestClassId với ô lọc cột. KHÔNG khai khối statusChips: C38 chỉ nhận cột
@@ -167,7 +168,7 @@ extraScreens:
     stub: true
 
   # ─── ĐỢT 2 (A-121) ───
-  # M7 Hộp ẩn danh hoá (dialog-lg, F-03-05 M2): đối tượng (họ tên + số giấy tờ nguyên văn) · ô Lý do (1–500) · «Kiểm tra điều kiện» (CheckAnonymize) · «Tiếp tục» ⇒ xác nhận «Ẩn danh hoá không hoàn tác»
+  # M7 Hộp ẩn danh hoá (dialog-lg, F-03-05 M2): đối tượng (họ tên + số giấy tờ đầy đủ, đọc từ GetById) · ô Lý do (1–500) · «Kiểm tra điều kiện» (CheckAnonymize) · «Tiếp tục» ⇒ xác nhận «Ẩn danh hoá không hoàn tác»
   #    + cảnh báo + dòng «Mô tả của các khiếu nại chưa đóng… sẽ bị ẩn danh» khi có KHIEU_NAI_CHUA_DONG (R-03-05-9) + hai cờ cắt riêng · RequestId giữ khi bấm lại (lessons #22).
   - name: CustomerAnonymizeForm
     type: form-dialog

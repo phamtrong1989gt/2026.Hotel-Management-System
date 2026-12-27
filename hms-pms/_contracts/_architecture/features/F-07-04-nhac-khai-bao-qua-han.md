@@ -107,7 +107,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 - Lễ tân thấy hồ sơ chưa khai báo và phòng-đơn thiếu hồ sơ của khách sạn đang mở (A-10, D13); không thấy khách sạn khác. Giai đoạn 1 luồng phẳng, mọi người dùng vào được mọi khách sạn (D12).
 - Chức năng không có key nên không có quyền ở tệp luồng §3; quyền xem [AI đề xuất] `Declaration/Overdue` (tên chốt ở GĐ 6). Mã truy vết SRS (không dùng làm tên quyền): `M07-F04-VIEW`. Không nhạy cảm, không ghi nhật ký cho việc xem.
 - NA-05, NA-31 do chủ cổng MOD-11 gọi khi đóng ngày; kết quả hiện cho người đóng ngày ở F-11-02, không qua quyền của chức năng này.
-- Số giấy tờ nguyên văn chỉ hiện cho người đã vào được màn; không có hành động hay lý do riêng để xem số (BR-M07-004).
+- Lưới nhắc chỉ hiện số giấy tờ đã che (8 dấu «•» + 4 ký tự cuối, máy chủ che — A-237).
 
 ## Tác động bảng
 | Bảng | Thao tác | Cột |
@@ -145,7 +145,7 @@ Chức năng không INSERT, UPDATE hay DELETE bảng nào và không ghi `adm.Lo
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 3 MOD-07); điểm khung chưa kiểm: UI-07-04-1 (hai lưới một màn), UI-07-04-2 (dải thẻ đếm bấm được), UI-07-04-5 (chip một lựa chọn mặc định).
 - **OQ-M07-002** (PC-3): hạn khai báo (23:00 cùng ngày hoặc 08:00 hôm sau cho khách Việt Nam, 12 giờ cho khách nước ngoài) và hạn của phần khai báo lại (tính từ thời điểm đổi hoặc khai báo lại) có đúng theo Luật Cư trú 2020 và Luật Xuất nhập cảnh 2014 không; đang dùng mặc định CF-04 của hợp đồng, chờ pháp chế xác nhận.
 - **OQ-M07-007** (PC-1, PC-2): khách tick Không có giấy tờ mà không có ngày sinh hoặc từ ngưỡng tuổi trở lên giữ Chưa đủ nhưng không tính quá hạn sau Check-out (R-07-04-11); ngưỡng tuổi và giấy tờ thay thế chờ pháp chế.
-- **OQ-M07-033** (liên quan Q-05, A-81): số giấy tờ nguyên văn (D90) hiện ở lưới nhắc nhưng không có trong thông điệp, chi tiết của hai kiểm đóng ngày hay nhật ký; pháp chế có yêu cầu thời hạn hoặc cách xoá khác thì đổi.
+- **OQ-M07-033** (liên quan Q-05, A-81): số giấy tờ (đã che, A-237) hiện ở lưới nhắc nhưng không có trong thông điệp, chi tiết của hai kiểm đóng ngày hay nhật ký; pháp chế có yêu cầu thời hạn hoặc cách xoá khác thì đổi.
 - Nhắc chỉ hiển thị trong ứng dụng (OQ-M07-011 đã đóng theo người điều phối): nếu sau này cần gửi nhắc quá hạn qua MOD-14 thì thêm MOD-07 làm bên phát sự kiện mới và MOD-14 đăng ký nhận; chưa làm ở giai đoạn 1.
 - Tên quyền `Declaration/Overdue` và tên mã lỗi `HOTEL_MISMATCH`, `RANGE_INVALID` là [AI đề xuất], chốt ở GĐ 6; mã vướng `KHAI_BAO_QUA_HAN`, `KHAI_BAO_THIEU_HO_SO`, `KIEM_TRA_LOI`, `QUA_THOI_GIAN` theo hợp đồng.
 - Số giây `GateCheckTimeoutSeconds` (CF-12), `GateRunTimeoutSeconds` (CF-31) đọc qua khung nhìn khách sạn (VW-07) của MOD-02; chưa có outbox / inbox của lõi (A-55) nhưng chức năng này không phát hay nhận sự kiện nên không bị chặn.

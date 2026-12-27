@@ -14,7 +14,7 @@ root:
     permission: Index
     query: DeclarationSearchCommand
     response: "List<DeclarationItemDTO>"
-    note: "Hồ sơ của khách sạn đang mở, trừ IsObsolete (trừ khi ShowObsolete) và ErasureRequestedAt (R-07-01-36, 39). Khoảng ngày đến theo ngày đồng hồ của ArrivedAt; GuestKind 0/1/2; Keyword chứa ở FullName hoặc mã đặt phòng (≤ 100). Mặc định ArrivedAt giảm dần rồi Id (R-07-01-40, decisions #24); sắp được theo ArrivedAt / FullName / Status. OverdueOnly = true ⇒ chỉ tập quá hạn (R-07-04-3, không được miễn, hạn < giờ hiện tại, tính tại CSDL), mặc định Deadline tăng dần. ExportableOnly = true ⇒ đúng tập Xuất tất cả (chỉ Sẵn sàng — decisions #23). Dòng trả cờ CanExport / CanConfirm / CanReportError / CanRetry / CanRedeclare tính ở máy chủ cùng luật với lệnh; hồ sơ được miễn quá hạn trả MinutesOverdue trống. 50 / tối đa 100. Dòng có Deadline / IsOverdue / BirthdayHint tính khi đọc (R-07-01-41, 42; F-07-04). Hồ sơ đã dọn ⇒ FullName «ĐÃ ẨN DANH», số trống."
+    note: "Hồ sơ của khách sạn đang mở, trừ IsObsolete (trừ khi ShowObsolete) và ErasureRequestedAt (R-07-01-36, 39). A-237: `identificationCard` trả ĐÃ CHE ở SearchPaged / SearchExportable / SearchProcessing / SearchOverdue (8 «•» + 4 ký tự cuối). Khoảng ngày đến theo ngày đồng hồ của ArrivedAt; GuestKind 0/1/2; Keyword chứa ở FullName hoặc mã đặt phòng (≤ 100). Mặc định ArrivedAt giảm dần rồi Id (R-07-01-40, decisions #24); sắp được theo ArrivedAt / FullName / Status. OverdueOnly = true ⇒ chỉ tập quá hạn (R-07-04-3, không được miễn, hạn < giờ hiện tại, tính tại CSDL), mặc định Deadline tăng dần. ExportableOnly = true ⇒ đúng tập Xuất tất cả (chỉ Sẵn sàng — decisions #23). Dòng trả cờ CanExport / CanConfirm / CanReportError / CanRetry / CanRedeclare tính ở máy chủ cùng luật với lệnh; hồ sơ được miễn quá hạn trả MinutesOverdue trống. 50 / tối đa 100. Dòng có Deadline / IsOverdue / BirthdayHint tính khi đọc (R-07-01-41, 42; F-07-04). Hồ sơ đã dọn ⇒ FullName «ĐÃ ẨN DANH», số trống."
 
   - action: Count
     method: GET
@@ -44,7 +44,7 @@ root:
     permission: Detail
     params: [id: int]
     response: "DeclarationDetailDTO"
-    note: "Mọi cột trừ Id / HotelId + số phòng + mã đặt phòng + lô xuất gần nhất (một đối tượng) (R-07-01-43). Lịch sử: action con SearchHistory (R88). Không còn / có ErasureRequestedAt / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+    note: "Mọi cột trừ Id / HotelId + số phòng + mã đặt phòng + lô xuất gần nhất (một đối tượng) (R-07-01-43). Lịch sử: action con SearchHistory (R88). Không còn / có ErasureRequestedAt / khách sạn khác ⇒ «Dữ liệu không tồn tại». Số giấy tờ ĐỦ; ghi nhật ký «ViewDeclaration» (chỉ mã hồ sơ) — A-237."
 
   - action: Refresh
     method: POST
@@ -157,7 +157,7 @@ root:
     permission: Index
     query: DeclarationGuestListCommand
     response: "List<DeclarationGuestListRowDTO>"
-    note: "MỘT dòng mỗi (phòng-đơn Checkin / Checkout giao khoảng [ngày nhận, ngày trả), khách) — R-07-07-5…22; khoảng ≤ 31 ngày; thứ tự số phòng tự nhiên → họ tên → mã khách (R-07-07-9); STT liên tục. PageIndex ≤ 1 ⇒ máy chủ ghi MỘT dòng nhật ký TRƯỚC khi trả dữ liệu (R-07-07-32, 34; A-130 mục 3 — cờ LogView không dùng). Không lưu / đệm (R-07-07-3). A-186 (R-07-01-52): không gồm khách của phòng-đơn loại «Không lưu trú» (Xuất / In cùng tập). R-07-07-36 (2026-12-25): khách đã gỡ khỏi phòng-đơn trước khi phòng nhận phòng KHÔNG có dòng (màn, Excel, bản in dùng chung một nguồn dòng)."
+    note: "MỘT dòng mỗi (phòng-đơn Checkin / Checkout giao khoảng [ngày nhận, ngày trả), khách) — R-07-07-5…22; khoảng ≤ 31 ngày; thứ tự số phòng tự nhiên → họ tên → mã khách (R-07-07-9); STT liên tục. A-237: số trong `identificationText` đã che (ExportGuestList / PrintGuestList giữ đủ). PageIndex ≤ 1 ⇒ máy chủ ghi MỘT dòng nhật ký TRƯỚC khi trả dữ liệu (R-07-07-32, 34; A-130 mục 3 — cờ LogView không dùng). Không lưu / đệm (R-07-07-3). A-186 (R-07-01-52): không gồm khách của phòng-đơn loại «Không lưu trú» (Xuất / In cùng tập). R-07-07-36 (2026-12-25): khách đã gỡ khỏi phòng-đơn trước khi phòng nhận phòng KHÔNG có dòng (màn, Excel, bản in dùng chung một nguồn dòng)."
 
   - action: ExportGuestList
     method: POST

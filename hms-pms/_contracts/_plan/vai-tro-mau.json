@@ -1,0 +1,71 @@
+{
+  "_doc": "NGUỒN của bảng sáu vai trò mẫu (A-237 mục 1). Dev duyệt 27/12/2026; chưa có script cấp quyền. Giá trị: \"*\" = mọi hành động, \"-A,B\" = mọi hành động trừ A, B, \"A,B\" = chỉ A, B. Bản đọc: vai-tro-mau.md.",
+  "roles": {
+    "LE_TAN": {
+      "name": "Lễ tân",
+      "job": "Đặt phòng, nhận và trả phòng, thu tiền của khách, mở và đóng ca của mình, khai báo lưu trú, ghi khiếu nại, đóng ngày ca đêm.",
+      "grant": {
+        "Reservation": "-EditRoomPrice", "RoomPlan": "*", "Housekeeping": "*", "RoomBlock": "Index",
+        "Customer": "-Anonymize,Merge,Export", "Partner": "Index,Edit",
+        "Folio": "Index,Detail,SavePageInfo,ClearPageInfo,PostService,PostPayment,PostPaymentAllBills,PostRoomCharge,MoveTransaction,ReceiptView,ReceiptPrint,CheckoutCondition",
+        "Shift": "Index,Detail,Open,Close,WithdrawClose", "ShiftCashMovement": "Index,Detail,Add,Void",
+        "Declaration": "*", "Complaint": "-Compensate", "NightAudit": "Index,Detail,CloseDay", "NotificationLog": "Index,Detail,Resend",
+        "TicketPriceForDay": "Index", "TicketPriceForHour": "Index", "TicketPriceEarlyLate": "Index"
+      }
+    },
+    "THU_NGAN": {
+      "name": "Thu ngân",
+      "job": "Ghi dịch vụ, tính tiền phòng, thu và hoàn tiền, huỷ giao dịch ghi sai, mở và đóng ca của mình. Chỉ xem đơn đặt phòng.",
+      "grant": {
+        "Reservation": "Index,Detail", "RoomPlan": "Index", "Customer": "Index,Detail",
+        "Folio": "-Edit,Adjust,PostDiscount,PostCompensation,PostPaymentOnBehalf",
+        "Shift": "Index,Detail,Open,Close,WithdrawClose", "ShiftCashMovement": "Index,Detail,Add,Void",
+        "EInvoice": "Index,Detail", "PartnerReceipt": "Index,Detail", "NightAudit": "Index"
+      }
+    },
+    "KE_TOAN": {
+      "name": "Kế toán",
+      "job": "Lập, ký, phát hành và huỷ hoá đơn điện tử; thu công nợ đối tác; điều chỉnh sổ sau trả phòng hoặc sau đóng ngày; xem mọi báo cáo.",
+      "grant": {
+        "EInvoice": "*", "EInvoiceLog": "-ViewPayload", "EInvoiceProvider": "Index", "PartnerReceipt": "*",
+        "Partner": "Index,Edit,Export", "PartnerGroup": "Index",
+        "Folio": "Index,Detail,SavePageInfo,Adjust,ReceiptView,ReceiptPrint,CheckoutCondition",
+        "Reservation": "Index,Detail,Export", "Customer": "Index,Detail", "Shift": "Index,Detail", "ShiftCashMovement": "Index,Detail", "NightAudit": "Index,Detail",
+        "RevenueReport": "*", "OperationsReport": "*", "GuestReport": "*", "ReportCenter": "*",
+        "Stock": "*", "StockMovement": "*", "StockReceipt": "Index,Detail", "StockReconciliation": "*", "StockCount": "Index,Detail", "StockTransfer": "Index,Detail"
+      }
+    },
+    "QUAN_LY": {
+      "name": "Quản lý",
+      "job": "Mọi việc của lễ tân, thu ngân và kho, cộng phần duyệt và các việc nhạy cảm: duyệt ca, giảm giá, sửa giá đêm, mở lại ngày, khoá phòng, sửa bảng giá. Xem mọi báo cáo.",
+      "grant": {
+        "Reservation": "*", "RoomPlan": "*", "Housekeeping": "*", "RoomBlock": "*", "Customer": "-Anonymize,Merge", "Partner": "*", "PartnerGroup": "Index,Edit,Export",
+        "Folio": "-Edit", "Shift": "-Edit", "ShiftCashMovement": "*", "Declaration": "*", "Complaint": "*", "NightAudit": "*", "NotificationLog": "*",
+        "EInvoice": "Index,Detail,Export", "EInvoiceLog": "Index,Detail", "PartnerReceipt": "Index,Detail,Export",
+        "RevenueReport": "*", "OperationsReport": "*", "GuestReport": "*", "ReportCenter": "*",
+        "Stock": "*", "StockMovement": "*", "StockReceipt": "*", "StockReconciliation": "*", "StockIntegrity": "*", "StockCount": "*", "StockTransfer": "*", "StockSetting": "*",
+        "TicketPriceForDay": "Index,Edit", "TicketPriceForHour": "Index,Edit", "TicketPriceEarlyLate": "Index,Edit",
+        "Hotel": "Index,Detail", "Room": "Index", "RoomType": "Index", "Service": "Index", "Product": "Index,Edit,EditPricing,Export", "Warehouse": "Index,Edit", "MeasureUnit": "Index,Edit", "ShiftDefinition": "Index"
+      }
+    },
+    "BUONG_PHONG": {
+      "name": "Buồng phòng",
+      "job": "Xem phòng nào cần dọn và đổi trạng thái buồng. Không thấy tiền; ở Sơ đồ phòng vẫn thấy tên khách và số điện thoại người đặt.",
+      "grant": { "Housekeeping": "*", "RoomPlan": "Index" }
+    },
+    "KHO": {
+      "name": "Kho",
+      "job": "Nhập kho, chuyển kho, kiểm kê, khai sản phẩm. Không tự duyệt phiếu kiểm kê của mình.",
+      "grant": {
+        "Stock": "*", "StockMovement": "*", "StockReceipt": "*", "StockReconciliation": "*", "StockIntegrity": "*", "StockTransfer": "*", "StockCount": "-Approve,Reject",
+        "Product": "Index,Edit,Export", "Warehouse": "Index,Edit", "MeasureUnit": "Index,Edit"
+      }
+    }
+  },
+  "sensitive": [
+    "Folio/CancelTransaction", "Folio/PostDiscount", "Folio/PostCompensation", "Folio/PostPaymentOnBehalf", "Folio/Adjust", "Reservation/EditRoomPrice", "Reservation/UndoCheckOut",
+    "Complaint/Compensate", "Shift/Approve", "Shift/ForceClose", "ShiftCashMovement/Confirm", "NightAudit/CloseDay", "NightAudit/ReopenDay", "NightAudit/SetDate",
+    "EInvoice/Issue", "EInvoice/CancelIssued", "PartnerReceipt/Create", "PartnerReceipt/Reverse", "TicketPriceForDay/Edit", "RoomBlock/Create",
+    "StockReceipt/Cancel", "StockCount/Approve", "Customer/Detail", "Customer/Export", "Customer/Anonymize", "Customer/Merge", "RevenueReport/Index", "OperationsReport/Index"
+  ]
+}

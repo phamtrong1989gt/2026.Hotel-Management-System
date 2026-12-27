@@ -31,6 +31,7 @@ screens:
       - { field: missingLabels, cell: text, width: 190 }
       - { field: minutesOverdue, cell: text, width: 165 }
       - { field: arrivedAt, cell: dateTime, find: dateRange, width: 130 }
+      # A-237: số giấy tờ trên bảng máy chủ đã CHE (4 ký tự cuối); hộp chi tiết đọc GetById nên đầy đủ.
       - { field: identificationCard, cell: text, width: 150 }
       - { field: deadline, cell: dateTime, width: 140, hidden: true }
       - { field: guestKind, cell: category, key: declarationGuestKind, find: select, filterParam: guestKind, width: 120, hidden: true }
@@ -214,6 +215,7 @@ extraScreens:
       - { field: birthday, cell: date, width: 110 }
       - { field: address, cell: text, width: 260 }
       - { field: nationalityName, cell: text, width: 130 }
+      # A-237: identificationText trên màn đã CHE; bản in PDF / Excel máy chủ dựng giữ số đầy đủ.
       - { field: identificationText, cell: text, width: 260 }
       - { field: arrivalDate, cell: date, width: 110 }
       - { field: departureDate, cell: date, width: 150 }

@@ -68,7 +68,7 @@ Route `api/main/Customer`. Chi tiết chữ ký: `api.yaml`.
 Danh sách phân trang 50 / tối đa 100, `Id` giảm dần (R-03-03-43). Ô tìm nhanh (tham số `fullName`) khớp họ tên, email, điện thoại chuẩn hoá, số giấy tờ (R-03-03-40/12). Lọc: Khách sạn, Nhân viên chăm sóc, Hạng khách, Quốc tịch (nhiều), Giới tính, Đồng ý email, Đồng ý SMS (R-03-03-41). `hotelId` khác ⇒ đọc chéo CHỈ ĐỌC, khách sạn phải đang Sử dụng (R-03-03-4); quá 1 000 khách khớp bộ lọc ⇒ lỗi «hãy lọc hẹp hơn» (Field `HotelId`, trần như PartnerGroup — Dev chốt theo đề xuất reviewer 2026-12-03, A-142) [AI-PROPOSED: số 1 000]. Khách ẩn danh / đã gộp hiện «ĐÃ ẨN DANH» / «ĐÃ GỘP VÀO <tên>» (R-03-03-35). `nationalityId` nhận «1,2» và lặp khoá (binder dấu phẩy của lõi — A-131(1), có test bind qua controller).
 
 ### 5.2 GetById
-Nạp mới nhất (kèm `hotelId` khi đang xem khách sạn khác ⇒ chỉ đọc); không còn ⇒ «Dữ liệu không tồn tại»; `hotelId` trống mà bản ghi khách sạn khác ⇒ 403.
+Nạp mới nhất (kèm `hotelId` khi đang xem khách sạn khác ⇒ chỉ đọc); không còn ⇒ «Dữ liệu không tồn tại»; `hotelId` trống mà bản ghi khách sạn khác ⇒ 403. Quyền Detail, số giấy tờ đủ, ghi nhật ký xem (R-03-03-20, A-237); các bảng nhiều dòng trả số đã che.
 
 ### 5.3 SearchHotels · 5.4 SearchCareStaff · 5.4b SearchGuestClasses
 Ô lọc Khách sạn (≤ 10, đang Sử dụng + khách sạn của vai trò). Ô chọn Nhân viên chăm sóc: ≤ 10 người dùng chưa khoá, chỉ `Id` + tên hiển thị [AI-PROPOSED]. Hạng khách (`GET SearchGuestClasses?hotelId=`, quyền Index): TOÀN BỘ hạng của khách sạn của vai trò hoặc của khách sạn đang xem (đọc chéo chỉ đọc, khách sạn phải đang Sử dụng), kể cả hạng Ngừng sử dụng kèm `Status`, sắp theo Tên tăng dần bảng so sánh tiếng Việt; không cache danh mục dùng chung (R-03-03-16, R-01-02-18, A-97) [AI-PROPOSED].
@@ -129,7 +129,8 @@ Cảnh báo MỀM (mẫu số giấy tờ theo loại, số chữ số điện t
 
 | Endpoint | Quyền |
 |---|---|
-| SearchPaged, GetById, SearchHotels, SearchCareStaff, SearchGuestClasses, FindDuplicates, CountReferences, GetConsents | Customer/Index |
+| GetById | Customer/Detail (A-237) |
+| SearchPaged, SearchHotels, SearchCareStaff, SearchGuestClasses, FindDuplicates, CountReferences, GetConsents | Customer/Index |
 | CreateCustomer | Customer/Create (K68) |
 | Edit, SaveConsents, ImportTemplate, Import | Customer/Edit |
 | Delete | Customer/Delete (K70) |
