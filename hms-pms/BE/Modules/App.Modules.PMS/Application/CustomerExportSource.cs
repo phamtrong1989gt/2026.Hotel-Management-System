@@ -31,6 +31,7 @@ public class CustomerExportSource : ICustomerExportSource
     private readonly IHotelContext _hotelContext;
     private readonly ILogService _logService;
     private readonly IMapper _mapper;
+    private readonly ICustomerCardAccess _cardAccess;
     private int _exported;
 
     /// <summary>Hàm làm gì: khởi tạo nguồn xuất. Trả về: không. Tác dụng phụ: không.</summary>
@@ -42,6 +43,7 @@ public class CustomerExportSource : ICustomerExportSource
     /// <param name="hotelContext">Ngữ cảnh khách sạn.</param>
     /// <param name="logService">Nhật ký thao tác.</param>
     /// <param name="mapper">Bộ ánh xạ.</param>
+    /// <param name="cardAccess">Quyền lọc theo một phần số giấy tờ.</param>
     public CustomerExportSource(
         ILogger<CustomerExportSource> logger,
         ICustomerRepository repository,
@@ -50,8 +52,10 @@ public class CustomerExportSource : ICustomerExportSource
         INationalityRepository nationalities,
         IHotelContext hotelContext,
         ILogService logService,
-        IMapper mapper)
+        IMapper mapper,
+        ICustomerCardAccess cardAccess)
     {
+        _cardAccess = cardAccess;
         _logger = logger;
         _repository = repository;
         _consents = consents;
@@ -77,7 +81,7 @@ public class CustomerExportSource : ICustomerExportSource
         {
             // [Guard] Gọi thẳng với khách sạn khác (không qua PrepareAsync) vẫn bị chặn.
             await EnsureOwnHotelAsync(command.HotelId, ct);
-            var predicate = CustomerQueries.And(await CustomerListFilter.BuildAsync(command, _consents, crossHotelId: null, ct), x => !x.IsAnonymized);
+            var predicate = CustomerQueries.And(await CustomerListFilter.BuildAsync(command, _consents, crossHotelId: null, _cardAccess.CanSearchPartialNumber(), ct), x => !x.IsAnonymized);
             var size = ListStandard.ClampPageSize(command.PageSize, MaxExportPage, MaxExportPage);
             var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableFields);
             var page = await _repository.SearchPagedAsync(command.PageIndex, size, predicate, q => q.OrderByDynamic(sortBy, ListStandard.IsAscending(command.SortType)), cancellationToken: ct);

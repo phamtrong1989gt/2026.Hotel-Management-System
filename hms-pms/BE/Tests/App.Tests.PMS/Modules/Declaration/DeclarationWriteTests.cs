@@ -418,7 +418,7 @@ public sealed class DeclarationWriteTests : IDisposable
 
         result.Data!.Should().HaveCount(2);
         result.Data!.Select(x => x.Sequence).Should().Equal(1, 2);
-        result.Data!.Should().Contain(x => x.IdentificationText == "Căn cước công dân: 012345678901");
+        result.Data!.Should().Contain(x => x.IdentificationText == "Căn cước công dân: ••••••••8901");
         _rig.LogLines().Should().ContainSingle(x => x.StartsWith("ViewGuestList"));
         _rig.LogLines().Should().NotContain(x => x.Contains("012345678901") || x.Contains("Nguyễn"));
     }

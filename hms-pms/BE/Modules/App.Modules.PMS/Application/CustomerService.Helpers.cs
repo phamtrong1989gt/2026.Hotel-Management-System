@@ -19,16 +19,8 @@ public partial class CustomerService
     /// <param name="requested">Khách sạn client chọn.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>(Id khách sạn xem, có đọc chéo không, câu lỗi hoặc null).</returns>
-    private async Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
-    {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        if (requested is not { } id || id <= 0 || id == current)
-            return (current, false, null);
-
-        var hotel = await _hotelRepository.GetByIdAsync(id, cancellationToken: ct);
-        // [Guard] Khách sạn không tồn tại / Ngừng sử dụng không được xem.
-        return hotel == null || !hotel.Status ? (id, true, MSG_HOTEL_INVALID) : (id, true, null);
-    }
+    private Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
+        => _hotelContext.ResolveViewHotelAsync(_hotelRepository, requested, MSG_HOTEL_INVALID, ct);
 
     /// <summary>
     /// Hàm làm gì: đối chiếu <c>HotelId</c> của LỆNH GHI với khách sạn của vai trò (HOTEL_MISMATCH / READ_ONLY_HOTEL). Trả về: khách sạn của vai trò.
@@ -37,16 +29,20 @@ public partial class CustomerService
     /// <param name="requested">Khách sạn lệnh mang (null = khách sạn của vai trò).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách sạn của vai trò.</returns>
-    private async Task<int> EnsureWriteHotelAsync(int? requested, CancellationToken ct)
+    private Task<int> EnsureWriteHotelAsync(int? requested, CancellationToken ct)
+        => _hotelContext.EnsureWriteHotelAsync(requested, hotelId => $"Lệnh mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (A-88).", ct);
+
+    /// <summary>Nhật ký «xem hồ sơ» (R-03-03-20, A-237): người + thời điểm do lõi ghi, dòng chỉ mang mã khách; ghi lỗi thì lệnh xem vẫn chạy.</summary>
+    private async Task LogViewAsync(int id)
     {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        if (requested is { } hotelId && hotelId != current)
+        try
         {
-            var denied = new HotelAccessDeniedException($"Lệnh mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (A-88).");
-            _hotelContext.RecordViolation(denied);
-            throw denied;
+            await _logService.AddLogAsync("Customer", id, $"ViewCustomer: xem hồ sơ khách #{id}");
         }
-        return current;
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Không ghi được nhật ký xem hồ sơ khách {CustomerId}", id);
+        }
     }
 
     /// <summary>Hàm làm gì: dựng DTO đầy đủ của một hồ sơ (người tạo / sửa + tên tra cứu).</summary>

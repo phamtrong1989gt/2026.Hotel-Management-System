@@ -97,7 +97,7 @@ public class CustomerCopyService : ICustomerCopyService
                 {
                     SourceCustomerId = row.Id,
                     FullName = row.FullName,
-                    IdentificationCard = row.IdentificationCard,
+                    IdentificationCard = IdentityNumberMask.Apply(row.IdentificationCard),
                     NationalityName = names.GetValueOrDefault(row.NationalityId) ?? string.Empty,
                     Outcome = outcome,
                     OutcomeName = outcome.ToDisplayName(),
@@ -162,7 +162,7 @@ public class CustomerCopyService : ICustomerCopyService
             {
                 _logger.LogInformation("CommandRequest {RequestId} của lệnh sao chép đã được lưu bởi lần gửi song song", requestId);
             }
-            await RebuildAsync(result);   // họ tên / số giấy tờ nguyên văn của nguồn cho bảng kết quả (R-03-08-11) — không nằm trong ResultJson
+            await RebuildAsync(result);   // họ tên + số giấy tờ ĐÃ CHE của nguồn cho bảng kết quả (R-03-08-11, R-03-03-20) — không nằm trong ResultJson
             return APIResponseWith<CustomerCopyResultDTO>.StatusOk(result);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerCopyResultDTO>(ex); }
@@ -276,7 +276,7 @@ public class CustomerCopyService : ICustomerCopyService
         {
             Id = x.Row.Id,
             FullName = x.Row.FullName,
-            IdentificationCard = x.Row.IdentificationCard,
+            IdentificationCard = IdentityNumberMask.Apply(x.Row.IdentificationCard),
             NationalityId = x.Row.NationalityId,
             NationalityName = names.GetValueOrDefault(x.Row.NationalityId) ?? string.Empty,
             Phone = x.Row.Phone,
@@ -353,7 +353,7 @@ public class CustomerCopyService : ICustomerCopyService
         {
             var source = sources.FirstOrDefault(x => x.Id == row.SourceCustomerId);
             row.FullName = source?.FullName ?? string.Empty;
-            row.IdentificationCard = source?.IdentificationCard;
+            row.IdentificationCard = IdentityNumberMask.Apply(source?.IdentificationCard);
         }
         Count(result);
     }

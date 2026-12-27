@@ -58,6 +58,8 @@ public class CustomerInputValidator
             if (value is { } text && text.Length > max)
                 return (CustomerRules.LengthMessage(max), field);
 
+        if (input.IdentificationCard?.Contains(IdentityNumberMask.HiddenChar) == true)
+            return (CustomerRules.IdCardMaskedMessage, nameof(CustomerInputCommand.IdentificationCard));
         if (!Enum.IsDefined(sex))
             return (CustomerRules.ValueInvalidMessage, nameof(CustomerInputCommand.Sex));
         if (input.IdentificationType is { } type && !Enum.IsDefined(type))

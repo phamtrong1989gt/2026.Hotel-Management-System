@@ -94,7 +94,7 @@ public partial class RoomBlockService
         try
         {
             var (date, error) = await RequireSystemDateAsync<RoomBlockSystemDateDTO>(ct);
-            return error ?? APIResponseWith<RoomBlockSystemDateDTO>.StatusOk(new RoomBlockSystemDateDTO { Date = date });
+            return error ?? APIResponseWith<RoomBlockSystemDateDTO>.StatusOk(new RoomBlockSystemDateDTO { Date = date, LagDays = NightAuditDateRules.LagDays(NightAuditDateRules.ClockDate(), date) });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomBlockSystemDateDTO>(ex); }
     }

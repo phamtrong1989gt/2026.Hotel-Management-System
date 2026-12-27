@@ -47,6 +47,8 @@ public partial class CustomerService : ICustomerService
     /// <summary>Câu báo khi khách sạn cần xem không tồn tại hoặc đã Ngừng sử dụng.</summary>
     private const string MSG_HOTEL_INVALID = "Khách sạn không hợp lệ";
 
+    private readonly ICustomerCardAccess _cardAccess;
+
     /// <summary>Cột cho phép sắp xếp (model.yaml search.sortableFields).</summary>
     private static readonly string[] _sortableFields = ["Id", "FullName", "Sex", "Phone", "Email", "Birthday", "NationalityId", "GuestClassId", "CreatedDate", "UpdatedDate"];
 
@@ -113,8 +115,10 @@ public partial class CustomerService : ICustomerService
         IMapper mapper,
         ITransactionExecutor transaction,
         IUserMappingService userMapping,
-        IEventPublisher events)
+        IEventPublisher events,
+        ICustomerCardAccess cardAccess)
     {
+        _cardAccess = cardAccess;
         _logger = logger;
         _repository = repository;
         _consents = consents;

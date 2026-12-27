@@ -91,7 +91,7 @@ public sealed class CustomerIsolationTests : IDisposable
         var cross = await _rig.Request(CustomerServiceRig.Dept1).Service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, HotelId = 2, ConsentEmail = true });
         cross.Status.Should().BeTrue(cross.Message);
         cross.Data!.Should().ContainSingle();
-        cross.Data![0].Should().Match<App.Modules.PMS.Application.DTO.CustomerDTO>(x => x.Id == foreign && x.IsReadOnly && x.ConsentEmail && x.ConsentSms && x.HotelName == "Khach san 2" && x.IdentificationCard == "AB123456");
+        cross.Data![0].Should().Match<App.Modules.PMS.Application.DTO.CustomerDTO>(x => x.Id == foreign && x.IsReadOnly && x.ConsentEmail && x.ConsentSms && x.HotelName == "Khach san 2" && x.IdentificationCard == "••••••••3456");
         var read = await _rig.Request(CustomerServiceRig.Dept1).Service.GetById(foreign, 2);
         read.Data!.IsReadOnly.Should().BeTrue();
 

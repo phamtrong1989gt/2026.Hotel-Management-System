@@ -168,4 +168,12 @@ public sealed class RoomBlockReadTests : IDisposable
         (await Page(10, "Id; DROP TABLE RoomBlock", "asc")).First().StartDate.Should().Be(origin.AddDays(104), "cột lạ bị từ chối");
         _rig.BlockCount(room).Should().Be(105);
     }
+
+    [Fact]
+    public async Task NgayHeThong_TraSoNgayTre_DongHoTruNgayHeThong()
+    {
+        var data = (await _rig.Request(RoomBlockRig.Dept1).Service.GetSystemDate()).Data!;
+
+        data.LagDays.Should().Be((PTCore.Common.AppClock.Now.Date - Today).Days).And.NotBe(0);
+    }
 }

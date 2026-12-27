@@ -37,7 +37,7 @@ public class DeclarationController : BaseController<StayDeclaration, IDeclaratio
     [HttpGet("SearchPaged")]
     public async Task<APIResponse<List<DeclarationItemDTO>>> SearchPaged([FromQuery] DeclarationSearchCommand model, CancellationToken ct)
     {
-        Response.Headers.CacheControl = NoStore;   // phản hồi có số giấy tờ nguyên văn — không đệm ở trình duyệt / proxy
+        Response.Headers.CacheControl = NoStore;   // dữ liệu cá nhân (số giấy tờ đã che, R-03-03-20) — không đệm ở trình duyệt / proxy
         return await Service.SearchPagedAsync(model, ct);
     }
 
@@ -106,7 +106,7 @@ public class DeclarationController : BaseController<StayDeclaration, IDeclaratio
     [HttpGet("SearchExportable")]
     public async Task<APIResponse<List<DeclarationItemDTO>>> SearchExportable([FromQuery] DeclarationSearchCommand model, CancellationToken ct)
     {
-        Response.Headers.CacheControl = NoStore;   // phản hồi có số giấy tờ nguyên văn — không đệm ở trình duyệt / proxy
+        Response.Headers.CacheControl = NoStore;   // dữ liệu cá nhân (số giấy tờ đã che, R-03-03-20) — không đệm ở trình duyệt / proxy
         return await Service.SearchExportableAsync(model, ct);
     }
 
@@ -151,7 +151,7 @@ public class DeclarationController : BaseController<StayDeclaration, IDeclaratio
     [HttpGet("SearchProcessing")]
     public async Task<APIResponse<List<DeclarationItemDTO>>> SearchProcessing([FromQuery] DeclarationSearchCommand model, CancellationToken ct)
     {
-        Response.Headers.CacheControl = NoStore;   // phản hồi có số giấy tờ nguyên văn — không đệm ở trình duyệt / proxy
+        Response.Headers.CacheControl = NoStore;   // dữ liệu cá nhân (số giấy tờ đã che, R-03-03-20) — không đệm ở trình duyệt / proxy
         return await Service.SearchProcessingAsync(model, ct);
     }
 
@@ -201,7 +201,7 @@ public class DeclarationController : BaseController<StayDeclaration, IDeclaratio
     [HttpGet("SearchOverdue")]
     public async Task<APIResponse<List<DeclarationItemDTO>>> SearchOverdue([FromQuery] DeclarationOverdueSearchCommand model, CancellationToken ct)
     {
-        Response.Headers.CacheControl = NoStore;   // phản hồi có số giấy tờ nguyên văn — không đệm ở trình duyệt / proxy
+        Response.Headers.CacheControl = NoStore;   // dữ liệu cá nhân (số giấy tờ đã che, R-03-03-20) — không đệm ở trình duyệt / proxy
         return await Service.SearchOverdueAsync(model, ct);
     }
 

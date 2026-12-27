@@ -22,6 +22,9 @@ public static partial class CustomerRules
     /// <summary>Có số giấy tờ mà thiếu loại (R-03-03-22).</summary>
     public const string IdTypeRequiredMessage = "Hãy chọn loại giấy tờ";
 
+    /// <summary>Chuỗi đã che chép từ bảng không được ghi đè số thật (A-237).</summary>
+    public const string IdCardMaskedMessage = "Số giấy tờ đang bị che, hãy nhập đủ số";
+
     /// <summary>Có loại mà không có số (R-03-03-22).</summary>
     public const string IdTypeWithoutNumberMessage = "Không có số giấy tờ thì không chọn loại giấy tờ";
 

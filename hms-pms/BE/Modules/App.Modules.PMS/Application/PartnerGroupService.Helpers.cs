@@ -24,16 +24,8 @@ public partial class PartnerGroupService
     /// <param name="requested">Khách sạn client chọn ở ô lọc.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách sạn sẽ đọc.</returns>
-    private async Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
-    {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        if (requested is not { } id || id <= 0 || id == current)
-            return (current, false, null);
-
-        var hotel = await _hotelRepository.GetByIdAsync(id, cancellationToken: ct);
-        // [Guard] Khách sạn không tồn tại / đã Ngừng sử dụng không được xem (danh sách chọn chỉ có khách sạn Sử dụng — R-03-01-2).
-        return hotel == null || !hotel.Status ? (id, true, MSG_HOTEL_INVALID) : (id, true, null);
-    }
+    private Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
+        => _hotelContext.ResolveViewHotelAsync(_hotelRepository, requested, MSG_HOTEL_INVALID, ct);
 
     /// <summary>
     /// Hàm làm gì: đối chiếu <c>HotelId</c> của LỆNH GHI (lựa chọn của giao diện — A-88) với khách sạn của vai trò. Tham số: <paramref name="requested"/> — khách sạn lệnh mang (null = khách sạn của vai trò); <paramref name="ct"/> — token huỷ.
@@ -41,16 +33,8 @@ public partial class PartnerGroupService
     /// </summary>
     /// <param name="requested">Khách sạn lệnh mang.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    private async Task EnsureWriteHotelAsync(int? requested, CancellationToken ct)
-    {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        if (requested is { } hotelId && hotelId != current)
-        {
-            var denied = new HotelAccessDeniedException($"Lệnh ghi mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (hotelId chỉ là lựa chọn — A-88).");
-            _hotelContext.RecordViolation(denied);
-            throw denied;
-        }
-    }
+    private Task EnsureWriteHotelAsync(int? requested, CancellationToken ct)
+        => _hotelContext.EnsureWriteHotelAsync(requested, hotelId => $"Lệnh ghi mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (hotelId chỉ là lựa chọn — A-88).", ct);
 
     /// <summary>
     /// Hàm làm gì: kiểm bắt buộc + độ dài của Mã, Tên ở MÁY CHỦ — rỗng / quá dài ⇒ lỗi dưới đúng ô (R-03-01-3/4). Che đường gọi trực tiếp dịch vụ (đường API đã bị chặn bởi DataAnnotations của lệnh).

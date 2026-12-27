@@ -311,6 +311,7 @@ public partial class ReservationService
                 {
                     ReservationRoomId = room.Id, RoomId = targetRoomId, Date = night, Price = price, IsEffective = true, IsNET = found.IsNET, Status = room.Status, CreatedDate = now0, CreatedUser = _currentUser.UserId,
                     IsManual = false,   // đêm mới luôn theo bảng giá (decisions #97)
+                    RatePlanId = room.RatePlanId,   // đêm gia hạn theo gói của phòng-đơn (A-237)
                 });
             }
 

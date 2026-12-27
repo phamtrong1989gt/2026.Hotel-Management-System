@@ -225,4 +225,12 @@ public sealed class ReservationDepositTests : IDisposable
         context.DepositServices.Select(x => x.Id).Should().NotContain(stopped);
         context.DefaultDepositServiceId.Should().BeNull("dịch vụ gán DEPOSIT không còn hợp lệ ⇒ không chọn sẵn");
     }
+
+    [Fact]
+    public async Task NguCanh_TraSoNgayTre_DongHoTruNgayHeThong()
+    {
+        var context = (await _rig.Request().Service.GetFormContext()).Data!;
+
+        context.LagDays.Should().Be((PTCore.Common.AppClock.Now.Date - context.SystemDate!.Value.Date).Days).And.NotBe(0);
+    }
 }

@@ -23,7 +23,7 @@ public sealed class CustomerQuickSearchAccentTests
     {
         using var db = SqlServerOffline();
 
-        var sql = db.Set<CustomerEntity>().IgnoreQueryFilters().Where(CustomerQueries.QuickSearch("Nguyen")).ToQueryString();
+        var sql = db.Set<CustomerEntity>().IgnoreQueryFilters().Where(CustomerQueries.QuickSearch("Nguyen", true)).ToQueryString();
 
         sql.Should().MatchRegex(@"\[FullName\] COLLATE " + AccentInsensitiveFilter.Collation, "họ tên so bằng bảng so sánh KHÔNG phân biệt hoa thường và dấu ⇒ «Nguyen» khớp «Nguyễn» (B-7)");
         sql.Should().Contain("N'%Nguyen%'", "từ khoá gửi nguyên văn (giữ hoa thường, đã cắt khoảng trắng) — cột mới là chỗ bỏ dấu");
@@ -35,9 +35,9 @@ public sealed class CustomerQuickSearchAccentTests
     {
         using var db = SqlServerOffline();
 
-        var sql = db.Set<CustomerEntity>().IgnoreQueryFilters().Where(CustomerQueries.QuickSearch("ab")).ToQueryString();
+        var sql = db.Set<CustomerEntity>().IgnoreQueryFilters().Where(CustomerQueries.QuickSearch("ab", true)).ToQueryString();
         sql.Should().Contain("COLLATE " + AccentInsensitiveFilter.Collation);
 
-        FluentActions.Invoking(() => CustomerQueries.QuickSearch("   ")).Should().NotThrow("từ khoá toàn khoảng trắng ⇒ bộ lọc lõi trả null, không ghép");
+        FluentActions.Invoking(() => CustomerQueries.QuickSearch("   ", true)).Should().NotThrow("từ khoá toàn khoảng trắng ⇒ bộ lọc lõi trả null, không ghép");
     }
 }

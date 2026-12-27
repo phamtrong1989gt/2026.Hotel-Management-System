@@ -35,7 +35,7 @@ public sealed class CustomerStampAndIsolationTests : IDisposable
     };
 
     private List<string> Snapshot() => _rig.Rows("SELECT Id, FullName, IdentificationCard, NationalityId, UpdatedDate, IdDocRevision FROM \"Customer\" ORDER BY Id")
-        .Concat(_rig.Rows("SELECT CustomerId, Channel FROM \"CustomerChannelConsent\" ORDER BY CustomerId, Channel")).Concat(_rig.ActivityLog()).ToList();
+        .Concat(_rig.Rows("SELECT CustomerId, Channel FROM \"CustomerChannelConsent\" ORDER BY CustomerId, Channel")).Concat(_rig.ActivityLog().Where(x => !x.Contains("|ViewCustomer:"))).ToList();   // nhật ký XEM không phải dữ liệu ghi của lệnh
 
     /// <summary>Mốc bắt buộc ([Required] + chốt thứ hai ở dịch vụ); hồ sơ chưa sửa lần nào nhận mốc CreatedDate; lệch ⇒ ERR-STATE gắn Field để hộp nạp lại.</summary>
     [Fact]

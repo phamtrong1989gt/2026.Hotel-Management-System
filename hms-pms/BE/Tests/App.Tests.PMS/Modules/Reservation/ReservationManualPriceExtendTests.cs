@@ -233,4 +233,16 @@ public sealed class ReservationManualPriceExtendTests : IDisposable
     }
 
     public void Dispose() => _rig.Dispose();
+
+    [Fact]
+    public async Task GiaHan_DemMoi_ChepCotGoiGiaCuaPhongDon()
+    {
+        var room = await CreateAsync(0, nightly: [500_000, 600_000]);
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET RatePlanId = 5 WHERE Id = {room}");
+
+        var result = await Request().Service.EditRoom(EditRoom(room, D(0).AddHours(14), D(4).AddHours(12)), false);
+
+        result.Status.Should().BeTrue(result.Message);
+        _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE ReservationRoomId = {room} AND RatePlanId = 5").Should().Be(2, "hai đêm gia hạn; đêm cũ không bị ghi lại");
+    }
 }

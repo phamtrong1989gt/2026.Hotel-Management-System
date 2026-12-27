@@ -42,6 +42,7 @@ public sealed class CustomerRegistrationTests : IDisposable
         services.AddSingleton<IMapper>(PTCoreMapping.CreateMapper(new PmsMappingProfile()));
         services.AddSingleton(request.Response);
         services.AddSingleton(new Mock<ICurrentUserService>().Object);
+        services.AddSingleton(new Mock<PTCore.AspNetCore.IAuthorizedUserResolver>().Object);
         services.AddSingleton<IUserMappingService>(new NoOpUserMappingService());
         services.AddSingleton(new Mock<IUserRepository>().Object);
         services.AddSingleton(new Mock<IUserRoleDepartmentRepository>().Object);

@@ -49,6 +49,8 @@ public static class PmsModule
     /// <returns>Chính <paramref name="services"/> để nối lệnh.</returns>
     public static IServiceCollection AddPmsModule(this IServiceCollection services)
     {
+        services.AddScoped<PTCore.Application.IWorkItemProvider, PmsWorkItemProvider>();   // A-237 · K4-2: dải «Việc cần làm» ở trang đầu
+        services.AddHostedService<SchemaScriptStartupCheck>();   // A-237 · K5-5: CSDL thiếu script ⇒ Production không khởi động. Đăng ký ĐẦU để chạy trước các việc nền khác.
         services.AddScoped<IDepartmentUsageChecker, PmsDepartmentUsage>();
         services.AddScoped<IPmsReportPrinter, PmsReportPrinter>();   // in PDF qua Report Service; bộ gọi đăng ký ở host (AddReportingModule)
         services.AddScoped<IPmsReportLogo, PmsReportLogo>();   // logo khách sạn đang chọn (Hotel.LogoImage) cho đầu trang báo cáo in — chỉ PmsReportHeaderProvider gọi (F-02-01 R-02-01-9, A-226)
@@ -304,6 +306,7 @@ public static class PmsModule
         services.AddRoleService<ICustomerCommands, CustomerCommands>(RepositoryRole.Operational);      // CMD-04 / CMD-09 cho module khác (không endpoint)
         services.AddRoleService<ICustomerDirectory, CustomerDirectory>(RepositoryRole.Operational);    // VW-09 / VW-18 (CHỈ ĐỌC)
         services.AddRoleService<ICustomerExportSource, CustomerExportSource>(RepositoryRole.Operational);
+        services.AddScoped<ICustomerCardAccess, CustomerCardAccess>();                                   // A-237: tìm theo một phần số giấy tờ đòi Customer/Detail
         AddCustomerPartnerGateway(services);
         services.AddRoleService<ICustomerService, CustomerService>(RepositoryRole.Operational);
         services.AddKeyedScoped<IImportService, CustomerImportService>("Customer");   // Nhập Excel (R-03-03-63): khoá = tên controller

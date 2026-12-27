@@ -12,4 +12,13 @@ public interface IOperationsReportOverviewService
     /// Trả về: phản hồi; một nguồn lỗi ⇒ «Lỗi tính báo cáo…», không số nào. Tác dụng phụ: chỉ đọc; ghi log máy chủ khi lỗi.
     /// </summary>
     Task<APIResponse<OperationsReportOverviewDTO>> GetOverview(OperationsReportDayQuery query, OperationsReportOverviewRights rights, CancellationToken ct = default);
+
+    /// <summary>Khối Khách đến / đi của một ngày — cùng vị từ với báo cáo (R-15-10-34). Dùng chung cho Dashboard và «Việc cần làm» (A-237).</summary>
+    Task<OperationsReportArrivalSummaryDTO> GetMovementAsync(DateTime day, bool departures, CancellationToken ct = default);
+
+    /// <summary>Số ĐƠN đến trong ngày hệ thống còn phòng chưa xếp (R-15-10-35).</summary>
+    Task<int> CountUnassignedArrivalsAsync(DateTime systemDate, CancellationToken ct = default);
+
+    /// <summary>Số phòng-đơn đang ở có ngày trả trước ngày hệ thống (R-15-10-36).</summary>
+    Task<int> CountOverdueStaysAsync(DateTime systemDate, CancellationToken ct = default);
 }

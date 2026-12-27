@@ -224,13 +224,13 @@ public partial class ReservationService
         var rows = await LoadCustomersAsync(hotelId, ids, ct);
         return ids.Where(rows.ContainsKey).Select(id => rows[id]).Select(x => new ReservationGuestCandidateDTO
         {
-            Id = x.Id, FullName = Cell<string>(x, "FullName"), IdentificationCard = Cell<string>(x, "IdentificationCard"), IdentificationType = Cell<EIdentificationType?>(x, "IdentificationType"),
+            Id = x.Id, FullName = Cell<string>(x, "FullName"), IdentificationCard = IdentityNumberMask.Apply(Cell<string>(x, "IdentificationCard")), IdentificationType = Cell<EIdentificationType?>(x, "IdentificationType"),
             NationalityId = Cell<int?>(x, "NationalityId"), Phone = Cell<string>(x, "Phone"), Email = Cell<string>(x, "Email"), Birthday = Cell<DateTime?>(x, "Birthday"),
         }).ToList();
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-06-09-5 (dev 2026-12-03 GAP-1b): VW-09 như SearchCustomers (khoá ≥ 2 ký tự, ≤ 20 khách chưa ẩn danh / gộp) nhưng thêm số giấy tờ ĐẦY ĐỦ + loại + quốc tịch — chỉ quyền ManageGuest (D90).</remarks>
+    /// <remarks>[Rule] R-06-09-5 (dev 2026-12-03 GAP-1b): VW-09 như SearchCustomers (khoá ≥ 2 ký tự, ≤ 20 khách chưa ẩn danh / gộp) nhưng thêm số giấy tờ (ĐÃ CHE — R-03-03-20, A-237) + loại + quốc tịch — chỉ quyền ManageGuest.</remarks>
     public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomers(ReservationLookupCommand command, CancellationToken ct = default)
     {
         try
@@ -248,7 +248,7 @@ public partial class ReservationService
             var rows = (response.Data ?? []).Take(MaxLookupItems).Select(x =>
             {
                 var name = Cell<string>(x, "FullName") ?? string.Empty;
-                var card = Cell<string>(x, "IdentificationCard");
+                var card = IdentityNumberMask.Apply(Cell<string>(x, "IdentificationCard"));   // ô chọn chỉ để nhận diện; gán khách theo CustomerId (A-237)
                 var phone = Cell<string>(x, "Phone");
                 return new ReservationGuestCustomerOptionDTO
                 {

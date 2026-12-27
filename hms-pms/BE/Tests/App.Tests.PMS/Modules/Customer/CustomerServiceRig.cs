@@ -78,6 +78,9 @@ public sealed class CustomerServiceRig : IDisposable
         Execute($"INSERT INTO \"GuestClass\" (Id, HotelId, Code, Name, IsHighlighted, Status, CreatedDate, CreatedUser) VALUES ({Vip}, 1, 'VIP', 'Khach VIP', 1, 1, '2026-01-01 00:00:00', 0), ({RetiredClass}, 1, 'CU', 'Hang cu', 0, 0, '2026-01-01 00:00:00', 0), ({VipOfHotel2}, 2, 'VIP', 'Khach VIP', 1, 1, '2026-01-01 00:00:00', 0), ({OnlyHotel2}, 2, 'KS2', 'Dai su KS2', 0, 1, '2026-01-01 00:00:00', 0)");
     }
 
+    /// <summary>Vai trò của giàn có quyền Customer/Detail không (A-237 — lọc số giấy tờ kiểu «chứa»).</summary>
+    public bool CanViewDetail { get; set; } = true;
+
     public SqliteConnection Connection { get; }
 
     public List<Nationality> Nationalities { get; } =
@@ -118,6 +121,11 @@ public sealed class CustomerServiceRig : IDisposable
         db.Ambient = hotel;
 
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
+        var permissions = new FakeAuthorizedUserResolver();
+        permissions.Actions.Add("Customer/Index");
+        if (CanViewDetail)
+            permissions.Actions.Add("Customer/Detail");
+        var cardAccess = new CustomerCardAccess(user, permissions);
         var logService = logOverride ?? new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var transaction = new CustomerTransactionProbe(new TransactionExecutor(db), this, db);
@@ -149,10 +157,10 @@ public sealed class CustomerServiceRig : IDisposable
         var gateway = new CustomerPartnerGateway(logService, PartnerWith);
         var service = new CustomerService(
             logs, customers, consents, hotels, guestClasses, nationalities, users, validator, references, commands, gateway, hotel,
-            logService, response, user, mapper, transaction, new NoOpUserMappingService(), events);
+            logService, response, user, mapper, transaction, new NoOpUserMappingService(), events, cardAccess);
         var import = new CustomerImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, customers, validator, nationalities, guestClasses, NullLogger<CustomerImportService>.Instance);
-        var export = new CustomerExportSource(new ListLogger<CustomerExportSource>(), customers, consents, guestClasses, nationalities, hotel, logService, mapper);
-        var directory = new CustomerDirectory(new ListLogger<CustomerDirectory>(), customers, consents, hotel);
+        var export = new CustomerExportSource(new ListLogger<CustomerExportSource>(), customers, consents, guestClasses, nationalities, hotel, logService, mapper, cardAccess);
+        var directory = new CustomerDirectory(new ListLogger<CustomerDirectory>(), customers, consents, hotel, cardAccess);
         return new CustomerRequest(hotel, db, service, commands, directory, export, import, customers, consents, response, logService, logs, commandLogs, events, PartnerWith(logService));
     }
 

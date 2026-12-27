@@ -4,6 +4,9 @@ namespace App.Modules.PMS.Application.DTO;
 public class ReservationFormContextDTO
 {
     public DateTime? SystemDate { get; set; }
+
+    /// <summary>Ngày đồng hồ trừ ngày hệ thống (dương = trễ) — A-237; cùng phép tính với màn Đóng ngày.</summary>
+    public int? LagDays { get; set; }
     public string? CheckInTimeStandard { get; set; }
     public string? CheckOutTimeStandard { get; set; }
     public int MaxRoomsPerReservation { get; set; }

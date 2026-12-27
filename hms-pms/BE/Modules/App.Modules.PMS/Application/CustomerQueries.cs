@@ -20,14 +20,15 @@ public static class CustomerQueries
 
     /// <summary>
     /// Hàm làm gì: điều kiện tìm gộp — HOẶC của bốn điều kiện cột (<see cref="ByName"/> · <see cref="ByEmail"/> · <see cref="ByIdentificationCard"/> · <see cref="ByPhone"/>).
-    /// Tham số: <paramref name="keyword"/> — chuỗi nhập (khác trống). Trả về: biểu thức. Tác dụng phụ: không.
+    /// Tham số: <paramref name="keyword"/> — chuỗi nhập (khác trống); <paramref name="partialNumber"/> — số giấy tờ có được khớp «chứa» không. Trả về: biểu thức. Tác dụng phụ: không.
     /// </summary>
     /// <param name="keyword">Chuỗi nhập.</param>
+    /// <param name="partialNumber">Quyền Customer/Detail.</param>
     /// <returns>Điều kiện.</returns>
-    public static Expression<Func<Customer, bool>> QuickSearch(string keyword)
+    public static Expression<Func<Customer, bool>> QuickSearch(string keyword, bool partialNumber)
     {
         var predicate = Or(ByName(keyword), ByEmail(keyword));
-        if (ByIdentificationCard(keyword) is { } card)
+        if (ByIdentificationCard(keyword, partialNumber) is { } card)
             predicate = Or(predicate, card);
         if (ByPhone(keyword) is { } phone)
             predicate = Or(predicate, phone);
@@ -55,15 +56,21 @@ public static class CustomerQueries
         return x => x.Email != null && x.Email.ToLower().Contains(text);
     }
 
-    /// <summary>Hàm làm gì: số giấy tờ khớp chuỗi nhập đã chuẩn hoá (từ 4 ký tự khớp chứa, dưới 4 khớp đủ).</summary>
+    /// <summary>
+    /// Hàm làm gì: số giấy tờ khớp chuỗi nhập đã chuẩn hoá. <paramref name="partialNumber"/> (quyền Customer/Detail): từ 4 ký tự khớp chứa, dưới 4 khớp đủ.
+    /// Không có quyền: chỉ khớp ĐỦ số hoặc ĐÚNG 4 ký tự cuối (phần bảng đang hiện) — không dò được số bằng cách gõ thêm từng ký tự (A-237).
+    /// </summary>
     /// <param name="keyword">Chuỗi nhập.</param>
+    /// <param name="partialNumber">Được khớp «chứa».</param>
     /// <returns>Điều kiện, hoặc null khi chuỗi nhập không còn gì sau chuẩn hoá.</returns>
-    public static Expression<Func<Customer, bool>>? ByIdentificationCard(string keyword)
+    public static Expression<Func<Customer, bool>>? ByIdentificationCard(string keyword, bool partialNumber)
     {
         if (CustomerRules.NormalizeIdentificationCard(keyword) is not { } card)
             return null;
-        if (card.Length >= 4)
+        if (partialNumber && card.Length >= 4)
             return x => x.IdentificationCard != null && x.IdentificationCard.Contains(card);
+        if (!partialNumber && card.Length == 4)
+            return x => x.IdentificationCard != null && x.IdentificationCard.EndsWith(card);
         return x => x.IdentificationCard == card;
     }
 

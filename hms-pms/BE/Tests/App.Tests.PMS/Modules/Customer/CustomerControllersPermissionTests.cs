@@ -17,7 +17,7 @@ public sealed class CustomerControllersPermissionTests
     {
         ["SearchPaged"] = "Index",
         ["Count"] = "Index",
-        ["GetById"] = "Index",
+        ["GetById"] = "Detail",
         ["SearchHotels"] = "Index",
         ["SearchCareStaff"] = "Index",
         ["SearchGuestClasses"] = "Index",

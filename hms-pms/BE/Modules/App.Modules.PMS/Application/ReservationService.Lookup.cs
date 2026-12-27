@@ -29,6 +29,7 @@ public partial class ReservationService
             var dto = new ReservationFormContextDTO
             {
                 TimeMarks = ReservationActualTimeRules.Marks(AppClock.Now, system.Date),   // [giờ-thật] đầu vào của ReservationActualTimeRules (A-233): hộp Đặt phòng / Sửa đơn / lô
+                LagDays = NightAuditDateRules.LagDays(NightAuditDateRules.ClockDate(), system.Date),
                 SystemDate = system.Date, CheckInTimeStandard = hotel?.SettingCheckInTime, CheckOutTimeStandard = hotel?.SettingCheckOutTime,
                 MaxRoomsPerReservation = hotel?.MaxRoomsPerReservation ?? 100, OverbookingLimit = hotel?.OverbookingLimit, MinutesBlock = hotel?.MinutesBlock ?? 10,
                 HasRoomDayBinding = await _bindings.AnyAsync(x => x.BindingCode == HotelServiceBindingCodes.RoomDay, ct),

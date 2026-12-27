@@ -25,5 +25,7 @@ public sealed class TicketPriceForDayConfiguration : IEntityTypeConfiguration<Ti
 
         // Cập nhật / xoá CÓ ĐIỀU KIỆN theo giá đã nạp (R-04-01-25, module Giá theo ngày #21): câu UPDATE / DELETE kèm WHERE Price = giá lúc nạp, chạm 0 dòng ⇒ DbUpdateConcurrencyException. Không đổi lược đồ CSDL.
         builder.Property(x => x.Price).IsConcurrencyToken();
+
+        builder.Property(x => x.RatePlanId);   // NULL = gói giá mặc định; chưa dùng (A-237)
     }
 }

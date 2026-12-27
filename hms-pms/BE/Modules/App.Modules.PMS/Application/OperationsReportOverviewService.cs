@@ -60,10 +60,10 @@ public sealed class OperationsReportOverviewService : IOperationsReportOverviewS
             var dto = new OperationsReportOverviewDTO { DataAt = AppClock.Now, SystemDate = systemDate, Date = day };
             var attention = dto.Attention;
 
-            dto.Movement.DueIn = await SummaryAsync(day, departures: false, token);
-            dto.Movement.DueOut = await SummaryAsync(day, departures: true, token);
+            dto.Movement.DueIn = await GetMovementAsync(day, departures: false, token);
+            dto.Movement.DueOut = await GetMovementAsync(day, departures: true, token);
             attention.UnassignedArrivals = await CountUnassignedArrivalsAsync(systemDate, token);
-            attention.OverdueStays = await _reservationRooms.CountAsync(x => x.Status == EReservationRoomStatus.Checkin && x.CheckOutTime < systemDate, token);
+            attention.OverdueStays = await CountOverdueStaysAsync(systemDate, token);
 
             if (rights.RoomPlan)
             {
@@ -103,7 +103,7 @@ public sealed class OperationsReportOverviewService : IOperationsReportOverviewS
         }, ct, query);
 
     /// <summary>Hàm làm gì: khối tổng hợp Khách đến (hoặc đi) của một ngày — cùng vị từ và hàm đếm với báo cáo Khách đến và đi (R-15-10-34). Tác dụng phụ: một lần đọc.</summary>
-    private async Task<OperationsReportArrivalSummaryDTO> SummaryAsync(DateTime day, bool departures, CancellationToken ct)
+    public async Task<OperationsReportArrivalSummaryDTO> GetMovementAsync(DateTime day, bool departures, CancellationToken ct = default)
     {
         var stays = await _reservationRooms.SearchAsync(predicate: OperationsReportService.StayPredicate(day, departures),
             select: x => new OperationsReportStayRow { Id = x.Id, Status = x.Status }, cancellationToken: ct);
@@ -114,12 +114,16 @@ public sealed class OperationsReportOverviewService : IOperationsReportOverviewS
     /// Hàm làm gì: số ĐƠN có phòng-đơn Booked chưa xếp phòng, nhận trong ngày D — đúng lối tắt «Chưa xếp hôm nay» của Đặt phòng (decisions Reservation #130), dùng lại bộ đếm của nó
     /// (R-15-10-35). Tác dụng phụ: hai lần đọc.
     /// </summary>
-    private async Task<int> CountUnassignedArrivalsAsync(DateTime systemDate, CancellationToken ct)
+    public async Task<int> CountUnassignedArrivalsAsync(DateTime systemDate, CancellationToken ct = default)
     {
         var filter = new ReservationSearchFilter { SystemDate = systemDate, Now = AppClock.Now };
         var (_, counts) = await _reservations.CountShortcutsAsync(filter, ct);
         return counts.GetValueOrDefault((int)EReservationShortcut.Unassigned);
     }
+
+    /// <inheritdoc />
+    public Task<int> CountOverdueStaysAsync(DateTime systemDate, CancellationToken ct = default)
+        => _reservationRooms.CountAsync(x => x.Status == EReservationRoomStatus.Checkin && x.CheckOutTime < systemDate, ct);
 
     /// <summary>Số liệu của một nguồn; nguồn trả không thành công ⇒ cả lệnh lỗi (R-15-10-42).</summary>
     private static TData Required<TData>(APIResponse<TData> response, string source, CancellationToken token)

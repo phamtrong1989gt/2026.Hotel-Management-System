@@ -42,13 +42,14 @@ public sealed class PmsModuleFullWiringTests
     /// <summary>Dịch vụ lõi host đăng ký SINGLETON mà module xin (bản giả singleton).</summary>
     private static readonly Type[] HostSingletons =
     [
+        typeof(IDbContextFactory<HotelLookupDbContext>),   // ProjectComposition.AddProjectPersistence (singleton)
+        typeof(Microsoft.Extensions.Hosting.IHostEnvironment),   // host .NET đăng ký sẵn (singleton)
         typeof(PTCore.Common.IClock),   // PTCore.Host/Composition/SettingsServiceExtensions → AddSingleton<IClock, Clock>
     ];
 
     /// <summary>Phụ thuộc do LÕI / HOST đăng ký ngoài module (bản giả, scoped — chặt nhất với kiểm vòng đời).</summary>
     private static readonly Type[] HostProvided =
     [
-        typeof(IDbContextFactory<HotelLookupDbContext>),   // ProjectComposition.AddProjectPersistence
         typeof(PTCore.AspNetCore.IAuthorizedUserResolver),
         typeof(PTCore.Modules.Identity.Persistence.IUserRepository),
         typeof(PTCore.Modules.Reporting.Application.IReportViewer),

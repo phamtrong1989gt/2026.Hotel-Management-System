@@ -214,6 +214,7 @@ public partial class ReservationService
             {
                 ReservationRoomId = room.Id, RoomId = room.RoomId, Date = x.Date, Price = x.Price, IsEffective = true, IsNET = x.IsNET, Status = EReservationRoomStatus.Checkin, CreatedDate = now, CreatedUser = _currentUser.UserId,
                 IsManual = false,   // đêm bù luôn theo bảng giá (decisions #97)
+                RatePlanId = room.RatePlanId,   // đêm bù theo gói của phòng-đơn (A-237)
             })], ct);
         if (effective.Count > 0 || missing.Rows.Count > 0)
             await _prices.SaveChangesAsync(ct);

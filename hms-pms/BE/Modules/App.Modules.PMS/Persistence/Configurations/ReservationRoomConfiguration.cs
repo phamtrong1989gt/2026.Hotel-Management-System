@@ -19,6 +19,7 @@ public sealed class ReservationRoomConfiguration : IEntityTypeConfiguration<Rese
     public void Configure(EntityTypeBuilder<ReservationRoom> builder)
     {
         builder.ToTable("ReservationRoom", "dbo");
+        builder.Property(x => x.RatePlanId);   // NULL = gói giá mặc định; chưa dùng (A-237)
 
         builder.Property(x => x.StdCheckInTime).HasColumnType("time(0)");
         builder.Property(x => x.StdCheckOutTime).HasColumnType("time(0)");

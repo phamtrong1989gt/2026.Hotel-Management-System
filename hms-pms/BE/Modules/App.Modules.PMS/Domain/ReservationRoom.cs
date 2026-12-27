@@ -104,4 +104,7 @@ public class ReservationRoom : IAggregateRoot, IHotelScoped
 
     /// <summary>Người sửa gần nhất.</summary>
     public int? UpdatedUser { get; set; }
+
+    /// <summary>Gói giá — cột chờ: NULL = gói giá mặc định; chưa dùng (A-237).</summary>
+    public int? RatePlanId { get; set; }
 }

@@ -386,7 +386,7 @@ public partial class EInvoiceService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-09-01-23 (VW-18, hành động thường, không lý do). [Side-effect] Chỉ đọc; số giấy tờ không vào nhật ký / log ứng dụng.</remarks>
+    /// <remarks>[Rule] R-09-01-23 (VW-18, hành động thường, không lý do). [Side-effect] MỘT dòng nhật ký xem hồ sơ khi trả số (A-237); số giấy tờ không vào nhật ký / log ứng dụng.</remarks>
     public async Task<APIResponse<EInvoiceIdCardDTO>> LoadIdCard(EInvoiceIdCardQuery query, CancellationToken ct = default)
     {
         try
@@ -403,6 +403,7 @@ public partial class EInvoiceService
             }
             if (card.Length > 20)
                 return APIResponseWith<EInvoiceIdCardDTO>.WithMessage(false, EInvoiceRules.MsgCustomerIdTooLong);
+            await LogCustomerViewAsync(customer.Id);
             dto.IdCard = card;
             dto.IdType = customer.IdentificationType switch
             {
@@ -422,6 +423,19 @@ public partial class EInvoiceService
         }
         catch (Domain.HotelScope.HotelAccessDeniedException) { return APIResponseWith<EInvoiceIdCardDTO>.WithMessage(false, EInvoiceRules.MsgBuyerHotelMismatch); }
         catch (Exception ex) { return _logger.LogErrorAndReturn<EInvoiceIdCardDTO>(ex); }
+    }
+
+    /// <summary>Cùng loại nhật ký «xem hồ sơ» như Customer/GetById (R-03-03-20, A-237); ghi lỗi thì vẫn trả số.</summary>
+    private async Task LogCustomerViewAsync(int id)
+    {
+        try
+        {
+            await _logService.AddLogAsync("Customer", id, $"ViewCustomer: xem số giấy tờ khách #{id} khi lập hoá đơn");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Không ghi được nhật ký xem số giấy tờ khách {CustomerId}", id);
+        }
     }
 
     /// <inheritdoc />

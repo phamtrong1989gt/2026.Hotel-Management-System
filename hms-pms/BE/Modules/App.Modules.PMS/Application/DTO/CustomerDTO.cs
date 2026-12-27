@@ -32,7 +32,7 @@ public class CustomerDTO
     /// <summary>Tên quốc tịch (kể cả quốc tịch đã ngừng dùng — R-03-03-8).</summary>
     public string NationalityName { get; set; } = string.Empty;
 
-    /// <summary>Số giấy tờ đã chuẩn hoá.</summary>
+    /// <summary>Số giấy tờ đã chuẩn hoá. Bảng nhiều dòng (SearchPaged) trả dạng đã che (8 chấm + 4 ký tự cuối); <c>GetById</c> (quyền Detail, có nhật ký xem) trả đủ (R-03-03-20, A-237).</summary>
     public string? IdentificationCard { get; set; }
 
     /// <summary>Loại giấy tờ.</summary>

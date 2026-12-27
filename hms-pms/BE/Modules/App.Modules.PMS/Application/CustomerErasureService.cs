@@ -403,17 +403,8 @@ public partial class CustomerErasureService : ICustomerErasureService
     }
 
     /// <summary>Hàm làm gì: đối chiếu HotelId của lệnh GHI với khách sạn của vai trò (khác ⇒ ghi vi phạm rồi ném 403 — A-88).</summary>
-    private async Task<int> EnsureWriteHotelAsync(int? requested, CancellationToken ct)
-    {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        if (requested is { } hotelId && hotelId != current)
-        {
-            var denied = new HotelAccessDeniedException($"Lệnh mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (A-88).");
-            _hotelContext.RecordViolation(denied);
-            throw denied;
-        }
-        return current;
-    }
+    private Task<int> EnsureWriteHotelAsync(int? requested, CancellationToken ct)
+        => _hotelContext.EnsureWriteHotelAsync(requested, hotelId => $"Lệnh mang khách sạn #{hotelId} khác khách sạn của vai trò — chỉ ghi ở khách sạn của vai trò (A-88).", ct);
 
     private CommandRequestGuard Guard() => new(_commandRequests, _transaction, _logger);
 

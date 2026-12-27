@@ -50,7 +50,7 @@ public partial class CustomerErasureService
                 {
                     Id = x.Id,
                     FullName = x.FullName,
-                    IdentificationCard = x.IdentificationCard,
+                    IdentificationCard = IdentityNumberMask.Apply(x.IdentificationCard),
                     Phone = x.Phone,
                     Email = x.Email,
                     CreatedDate = x.CreatedDate,

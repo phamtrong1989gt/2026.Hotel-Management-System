@@ -18,6 +18,7 @@ public sealed class ReservationRoomPriceConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<ReservationRoomPrice> builder)
     {
         builder.ToTable("ReservationRoomPrice", "dbo");
+        builder.Property(x => x.RatePlanId);   // NULL = gói giá mặc định; chưa dùng (A-237)
 
         builder.Property(x => x.Price).HasPrecision(15, 2);
         // DF_ReservationRoomPrice_IsManual DEFAULT (0) của DDL: mặc định BẰNG CLR default false nên EF bỏ cột khi false vẫn ra 0 (khác cột bit DEFAULT 1 — xem HotelConfiguration).

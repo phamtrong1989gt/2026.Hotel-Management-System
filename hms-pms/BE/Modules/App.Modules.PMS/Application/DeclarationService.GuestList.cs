@@ -26,7 +26,7 @@ public partial class DeclarationService
     {
         try
         {
-            var (rows, error) = await GuestRowsAsync(command, ct);
+            var (rows, error) = await GuestRowsAsync(command, maskNumbers: true, ct);
             if (rows is null) return APIResponseWith<List<DeclarationGuestListRowDTO>>.WithMessage(false, error!);
             // A-130 mục 3 (thay decisions #16): MÁY CHỦ quyết — ghi MỘT dòng khi đọc trang đầu (bấm Xem / đổi bộ lọc); đổi sang trang sau không ghi thêm (R-07-07-32). Cờ LogView giữ để tương thích, KHÔNG dùng.
             if (command.PageIndex <= 1 && !await TryLogGuestListAsync("ViewGuestList (M07-F07-VIEW)", command, rows.Count, ct))
@@ -88,7 +88,7 @@ public partial class DeclarationService
     /// <returns>Dòng hoặc lỗi.</returns>
     private async Task<(List<DeclarationGuestListRowDTO>? Rows, string? Error)> GuestRowsForOutputAsync(DeclarationGuestListCommand command, CancellationToken ct)
     {
-        var (rows, error) = await GuestRowsAsync(command, ct);
+        var (rows, error) = await GuestRowsAsync(command, maskNumbers: false, ct);   // file xuất / bản in (quyền Export) giữ đủ số
         if (rows is null) return (null, error);
         if (rows.Count == 0) return (null, DeclarationRules.MsgGuestListEmpty);
         if (rows.Count > DeclarationRules.GuestListMaxRows) return (null, DeclarationRules.MsgGuestListTooMany);
@@ -108,7 +108,7 @@ public partial class DeclarationService
     /// <param name="command">Lệnh.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Dòng hoặc lỗi.</returns>
-    private async Task<(List<DeclarationGuestListRowDTO>? Rows, string? Error)> GuestRowsAsync(DeclarationGuestListCommand command, CancellationToken ct)
+    private async Task<(List<DeclarationGuestListRowDTO>? Rows, string? Error)> GuestRowsAsync(DeclarationGuestListCommand command, bool maskNumbers, CancellationToken ct)
     {
         var (from, to) = GuestRange(command);
         var rangeError = DeclarationRules.CheckRange(from, to, DeclarationRules.MsgGuestRangeTooLarge);
@@ -191,7 +191,7 @@ public partial class DeclarationService
                 Birthday = customer is { IsAnonymized: false, Birthday: { } born } ? DateOnly.FromDateTime(born) : null,
                 Address = customer is { IsAnonymized: false } ? customer.Address : null,
                 NationalityName = nationality?.Name,
-                IdentificationText = IdentificationTextOf(customer, guest.NoIdDocument),                       // R-07-07-22
+                IdentificationText = IdentificationTextOf(customer, guest.NoIdDocument, maskNumbers),                       // R-07-07-22
                 ArrivalDate = DateOnly.FromDateTime(stay.ActualCheckInTime ?? stay.CheckInTime),               // R-07-07-17
                 DepartureDate = departure is { } d ? DateOnly.FromDateTime(d) : null,                          // R-07-07-18
                 DepartureIsPlanned = guest.CheckOutTime is null && stay.Status == EReservationRoomStatus.Checkin,
@@ -260,11 +260,14 @@ public partial class DeclarationService
     /// <param name="customer">Khách.</param>
     /// <param name="noIdDocument">Cờ không giấy tờ.</param>
     /// <returns>Chữ hiển thị.</returns>
-    private static string IdentificationTextOf(Customer? customer, bool noIdDocument)
+    private static string IdentificationTextOf(Customer? customer, bool noIdDocument, bool mask)
     {
         if (customer is null || customer.IsAnonymized) return string.Empty;
         if (!string.IsNullOrWhiteSpace(customer.IdentificationCard))
-            return customer.IdentificationType is { } type ? $"{type.ToDisplayName()}: {customer.IdentificationCard}" : customer.IdentificationCard;
+        {
+            var number = mask ? IdentityNumberMask.Apply(customer.IdentificationCard) : customer.IdentificationCard;
+            return customer.IdentificationType is { } type ? $"{type.ToDisplayName()}: {number}" : number!;
+        }
         return noIdDocument ? "Không có giấy tờ" : string.Empty;
     }
 

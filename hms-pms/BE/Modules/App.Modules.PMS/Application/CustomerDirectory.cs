@@ -66,14 +66,17 @@ public class CustomerDirectory : ICustomerDirectory
     private readonly ICustomerRepository _repository;
     private readonly ICustomerChannelConsentRepository _consents;
     private readonly IHotelContext _hotelContext;
+    private readonly ICustomerCardAccess _cardAccess;
 
     /// <summary>Hàm làm gì: khởi tạo hợp đồng đọc. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="logger">Log kỹ thuật.</param>
     /// <param name="repository">Repository khách (có phạm vi).</param>
     /// <param name="consents">Repository đồng ý (có phạm vi).</param>
     /// <param name="hotelContext">Ngữ cảnh khách sạn.</param>
-    public CustomerDirectory(ILogger<CustomerDirectory> logger, ICustomerRepository repository, ICustomerChannelConsentRepository consents, IHotelContext hotelContext)
+    /// <param name="cardAccess">Quyền tìm theo một phần số giấy tờ.</param>
+    public CustomerDirectory(ILogger<CustomerDirectory> logger, ICustomerRepository repository, ICustomerChannelConsentRepository consents, IHotelContext hotelContext, ICustomerCardAccess cardAccess)
     {
+        _cardAccess = cardAccess;
         _logger = logger;
         _repository = repository;
         _consents = consents;
@@ -104,7 +107,7 @@ public class CustomerDirectory : ICustomerDirectory
 
             System.Linq.Expressions.Expression<Func<Customer, bool>> predicate = x => !x.IsAnonymized && x.MergedIntoId == null;
             if (!string.IsNullOrWhiteSpace(term))
-                predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(term));
+                predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(term, _cardAccess.CanSearchPartialNumber()));
             var rows = await _repository.SearchTopAsync(MaxSearchRows, predicate, q => q.OrderByDescending(x => x.Id), cancellationToken: ct);
             return APIResponseWith<List<CustomerDirectoryRowDTO>>.StatusOk(await ProjectAsync(rows, query.Columns, ct));
         }

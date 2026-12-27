@@ -32,7 +32,7 @@ public partial class CustomerService
                 return APIResponseWith<List<CustomerDTO>>.WithMessage(false, view.Error, nameof(CustomerSearchPagedCommand.HotelId));
             int? crossHotelId = view.IsCrossHotel ? view.HotelId : null;
 
-            var predicate = await CustomerListFilter.BuildAsync(command, _consents, crossHotelId, ct);
+            var predicate = await CustomerListFilter.BuildAsync(command, _consents, crossHotelId, _cardAccess.CanSearchPartialNumber(), ct);
             var size = ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize);
             var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableFields);
             var ascending = ListStandard.IsAscending(command.SortType);
@@ -56,6 +56,8 @@ public partial class CustomerService
             var result = await _response.WithSearchPaged<Customer, CustomerDTO>(data);
             await _userMapping.MapUserObjectsAsync<CustomerDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu Min (R30)
             await HydrateAsync(result.Data, crossHotelId, ct);
+            foreach (var row in result.Data ?? [])
+                row.IdentificationCard = IdentityNumberMask.Apply(row.IdentificationCard);   // R-03-03-20: bảng nhiều dòng chỉ 4 ký tự cuối
             return result;
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerDTO>>(ex); }
@@ -78,7 +80,7 @@ public partial class CustomerService
             Dictionary<int, int> counts;
             if (view.IsCrossHotel)
             {
-                var predicate = await CustomerListFilter.BuildAsync(command, _consents, view.HotelId, ct);
+                var predicate = await CustomerListFilter.BuildAsync(command, _consents, view.HotelId, _cardAccess.CanSearchPartialNumber(), ct);
                 var rows = await _repository.GetAllFromHotelAsync(view.HotelId, predicate, ct);   // CHỈ ĐỌC
                 if (rows.Count > MaxCrossHotelRows)
                     return APIResponseWith<List<CustomerGuestClassCountDTO>>.WithMessage(false, CrossHotelTooManyMessage, nameof(CustomerSearchPagedCommand.HotelId));
@@ -86,7 +88,7 @@ public partial class CustomerService
             }
             else
             {
-                counts = await _repository.CountByGuestClassAsync(await CustomerListFilter.BuildAsync(command, _consents, null, ct), ct);
+                counts = await _repository.CountByGuestClassAsync(await CustomerListFilter.BuildAsync(command, _consents, null, _cardAccess.CanSearchPartialNumber(), ct), ct);
             }
 
             var classes = view.IsCrossHotel
@@ -120,7 +122,9 @@ public partial class CustomerService
             if (entity == null)
                 return Invalid(ResponseMessages.NotFound, null);
 
-            return APIResponseWith<CustomerDTO>.StatusOk(await ToDtoAsync(entity, crossHotelId, ct));
+            var dto = await ToDtoAsync(entity, crossHotelId, ct);
+            await LogViewAsync(entity.Id);
+            return APIResponseWith<CustomerDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerDTO>(ex); }
     }
@@ -242,7 +246,8 @@ public partial class CustomerService
                     {
                         Id = x.Id,
                         FullName = x.FullName,
-                        IdentificationCard = x.IdentificationCard,
+                        // Khớp THEO SỐ = người dùng vừa gõ đúng số đó ⇒ giữ đủ (giao diện dùng số này tìm hồ sơ); khớp vì lý do khác ⇒ che.
+                        IdentificationCard = type == ECustomerDuplicateType.Phone ? IdentityNumberMask.Apply(x.IdentificationCard) : x.IdentificationCard,
                         NationalityId = x.NationalityId,
                         NationalityName = names.GetValueOrDefault(x.NationalityId) ?? string.Empty,
                         Phone = x.Phone,

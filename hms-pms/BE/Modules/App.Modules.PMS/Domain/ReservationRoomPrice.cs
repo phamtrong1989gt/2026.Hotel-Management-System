@@ -49,4 +49,7 @@ public class ReservationRoomPrice : IAggregateRoot, IHotelScoped
 
     /// <summary>Người tạo (AUD4, A-59) — 0 = Hệ thống.</summary>
     public int CreatedUser { get; set; }
+
+    /// <summary>Gói giá — cột chờ: NULL = gói giá mặc định; chưa dùng (A-237).</summary>
+    public int? RatePlanId { get; set; }
 }

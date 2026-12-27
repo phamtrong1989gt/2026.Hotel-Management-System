@@ -49,7 +49,7 @@ public partial class CustomerController : BaseController<Customer, ICustomerServ
         => await Service.Count(model, ct);
 
     /// <summary>Một hồ sơ (kèm khách sạn đang xem khi chỉ đọc).</summary>
-    [AuthorizePermission("Index")]
+    [AuthorizePermission("Detail")]
     [HttpGet("GetById/{id}")]
     public async Task<APIResponse<CustomerDTO>> GetById(int id, [FromQuery] int? hotelId, CancellationToken ct)
         => await Service.GetById(id, hotelId, ct);

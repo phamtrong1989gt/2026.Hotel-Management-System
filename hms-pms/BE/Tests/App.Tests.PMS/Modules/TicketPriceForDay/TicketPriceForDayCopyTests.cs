@@ -280,4 +280,17 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     }
 
     private static decimal D(string text) => decimal.Parse(text, CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task SaoChep_ODichTaoMoi_ChepCotGoiGia()
+    {
+        _rig.SeedPrice(_source, _room, S0, 100m);
+        _rig.Rows("UPDATE TicketPriceForDay SET RatePlanId = 7");
+        var preview = await _rig.Request().Service.PreviewCopyAsync(Fill(new CopyDayPricePreviewCommand(), days: 1));
+
+        var response = await _rig.Request().Service.ApplyCopyAsync(Fill(new ApplyCopyDayPriceCommand { PreviewDigest = preview.Data!.PreviewDigest }, days: 1));
+
+        response.Status.Should().BeTrue(response.Message);
+        _rig.Rows($"SELECT IFNULL(RatePlanId, '-') FROM TicketPriceForDay WHERE PartnerGroupId = {_target}").Should().Equal("7");
+    }
 }

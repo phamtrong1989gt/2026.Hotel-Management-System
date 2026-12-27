@@ -10,6 +10,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Bảng kê script SQL (A-237 · K5-5): nhúng ĐÚNG tệp của kho để chốt khởi động đọc — không chép tay danh sách. -->
+    <EmbeddedResource Include="..\..\..\scripts\sql\install-order.json" Link="install-order.json" LogicalName="App.Modules.PMS.install-order.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Mapster" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>

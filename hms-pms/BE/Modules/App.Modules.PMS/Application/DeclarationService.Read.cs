@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -8,7 +9,7 @@ using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Application;
 
-/// <summary>Truy vấn chỉ đọc của <see cref="DeclarationService"/>: lưới M1 / M4 / M7 / M12, chip, thẻ đếm, chi tiết, lịch sử, ba thẻ dữ liệu cá nhân (F-07-01, 02, 03, 04, 06). KHÔNG ghi nhật ký (thao tác xem).</summary>
+/// <summary>Truy vấn chỉ đọc của <see cref="DeclarationService"/>: lưới M1 / M4 / M7 / M12, chip, thẻ đếm, chi tiết, lịch sử, ba thẻ dữ liệu cá nhân (F-07-01, 02, 03, 04, 06). Chỉ xem CHI TIẾT ghi nhật ký (A-237); số giấy tờ ở lưới đã che (R-03-03-20).</summary>
 public partial class DeclarationService
 {
     /// <summary>Trạng thái của tập nhắc quá hạn (R-07-04-3).</summary>
@@ -34,7 +35,7 @@ public partial class DeclarationService
             var now = await ActualNowAsync(ct);   // R-07-04-16 (ĐỔI 2026-12-23): hạn so với GIỜ NGHIỆP VỤ của ngày hệ thống (ĐỔI 2026-12-23)
             var (rows, total) = await _declarations.SearchByDeadlineAsync(overdue, await DeadlineQueryAsync(now, ct), 0, pageIndex, pageSize, ct);
             var items = await ToItemsAsync(rows.Select(x => x.Row).ToList(), nationalities, await SettingsAsync(ct), now, ct);
-            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
+            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(MaskNumbers(items), total, pageSize, pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
     }
@@ -133,6 +134,7 @@ public partial class DeclarationService
             dto.CreatedUserName = names.GetValueOrDefault(row.CreatedUser);
             dto.UpdatedUserName = row.UpdatedUser is { } updater ? names.GetValueOrDefault(updater) : null;
             if (dto.LastExport is not null) dto.LastExport.CreatedUserName = names.GetValueOrDefault(dto.LastExport.CreatedUser);
+            await LogViewAsync(row.Id);
             return APIResponseWith<DeclarationDetailDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationDetailDTO>(ex); }
@@ -222,7 +224,7 @@ public partial class DeclarationService
             var (rows, total) = await _declarations.SearchByDeadlineAsync(filter, DeclarationRules.DeadlineQuery(await SettingsAsync(ct), nationalities.Values, now),
                 command.DeadlineState ?? 0, pageIndex, pageSize, ct);
             var items = await ToItemsAsync(rows.Select(x => x.Row).ToList(), nationalities, await SettingsAsync(ct), now, ct);
-            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
+            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(MaskNumbers(items), total, pageSize, pageIndex);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
     }
@@ -286,6 +288,27 @@ public partial class DeclarationService
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationPersonalDataItemDTO>>(ex); }
     }
 
+    /// <summary>Che số giấy tờ của dòng lưới (R-03-03-20, A-237) — chỉ bản trả về màn; file xuất / in đọc đường riêng nên giữ đủ.</summary>
+    private static List<DeclarationItemDTO> MaskNumbers(List<DeclarationItemDTO> items)
+    {
+        foreach (var item in items)
+            item.IdentificationCard = IdentityNumberMask.Apply(item.IdentificationCard);
+        return items;
+    }
+
+    /// <summary>Nhật ký «xem hồ sơ» (A-237): chỉ mã hồ sơ; ghi lỗi thì lệnh xem vẫn chạy.</summary>
+    private async Task LogViewAsync(int id)
+    {
+        try
+        {
+            await _logService.AddLogAsync("Declaration", id, $"ViewDeclaration: xem hồ sơ khai báo #{id}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Không ghi được nhật ký xem hồ sơ khai báo {DeclarationId}", id);
+        }
+    }
+
     /// <summary>Hàm làm gì: điều kiện của lưới xuất (R-07-02-3). Tham số: điều kiện của người dùng. Trả về: điều kiện thêm tập nền. Tác dụng phụ: không.</summary>
     /// <param name="filter">Điều kiện người dùng.</param>
     /// <returns>Điều kiện lưới xuất.</returns>
@@ -341,7 +364,7 @@ public partial class DeclarationService
         var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
         var (rows, total) = await _declarations.SearchFilteredAsync(filter, pageIndex, pageSize, ct);
         var items = await ToItemsAsync(rows, nationalities, await SettingsAsync(ct), await ActualNowAsync(ct), ct);   // R-07-04-16
-        return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
+        return APIResponse<List<DeclarationItemDTO>>.CreatePaged(MaskNumbers(items), total, pageSize, pageIndex);
     }
 
     /// <summary>Tập nhắc quá hạn (R-07-04-3): chưa khai báo, còn hiệu lực, chưa dọn, không Cần huỷ khai báo (R-07-01-32).</summary>

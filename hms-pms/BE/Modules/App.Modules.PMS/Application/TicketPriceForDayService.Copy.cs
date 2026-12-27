@@ -102,6 +102,7 @@ public partial class TicketPriceForDayService
                     else
                     {
                         var created = NewCell(sheet.TargetGroup.Id, item.RoomTypeId, item.TargetDate, item.NewPrice!.Value);
+                        created.RatePlanId = sheet.Sources[(item.RoomTypeId, item.SourceDate)].RatePlanId;
                         added.Add(created);
                         changes.Add(new DayPriceChange(created, null, null, created.Price, true));
                     }
@@ -224,7 +225,7 @@ public partial class TicketPriceForDayService
             source, target);
         var digest = DayPriceCopyPlanner.Digest(sourceGroup.Id, targetGroup.Id, cells);
 
-        return (new DayPriceCopySheet(cells, digest, target, roomTypes, sourceGroup, targetGroup, targetFrom, targetTo), null);
+        return (new DayPriceCopySheet(cells, digest, source, target, roomTypes, sourceGroup, targetGroup, targetFrom, targetTo), null);
     }
 
     /// <summary>Hàm làm gì: một ô của bảng thành dòng trả giao diện, kèm mã / tên loại phòng.</summary>

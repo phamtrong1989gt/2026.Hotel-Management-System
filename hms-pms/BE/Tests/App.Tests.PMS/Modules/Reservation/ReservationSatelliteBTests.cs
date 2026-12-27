@@ -128,7 +128,7 @@ public sealed class ReservationSatelliteBTests : IDisposable
         });
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
-        result.Data.Candidates.Select(x => (x.Id, x.FullName, x.IdentificationCard)).Should().Equal((901, "Nguyễn Văn A", "079123456701"), (902, "Nguyễn Văn A", "079123456702"));
+        result.Data.Candidates.Select(x => (x.Id, x.FullName, x.IdentificationCard)).Should().Equal((901, "Nguyễn Văn A", "••••••••6701"), (902, "Nguyễn Văn A", "••••••••6702"));
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public sealed class ReservationSatelliteBTests : IDisposable
 
         (await r.Service.SearchGuestCustomers(new ReservationLookupCommand { Key = "T" })).Data.Should().BeEmpty("A-109: chưa gõ đủ 2 ký tự ⇒ không liệt kê");
         var row = (await r.Service.SearchGuestCustomers(new ReservationLookupCommand { Key = "Trần" })).Data.Should().ContainSingle().Subject;
-        row.IdentificationCard.Should().Be("079123456789");
-        row.Label.Should().Be("Trần Thị B · 079123456789");
+        row.IdentificationCard.Should().Be("••••••••6789");
+        row.Label.Should().Be("Trần Thị B · ••••••••6789");
     }
 
     // ═════════════ dev chốt 2026-12-04 (decisions #100): hộp «Đổi đối tác» GỘP đổi nhóm — Nhóm đối tác → Đối tác thuộc nhóm ═════════════
