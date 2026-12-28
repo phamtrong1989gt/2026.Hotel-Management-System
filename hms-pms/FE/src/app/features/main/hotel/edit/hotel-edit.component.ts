@@ -161,8 +161,8 @@ export class HotelEditComponent
       logo: [null, [Validators.maxLength(200)]],
       logoImage: [null],
       // ── Giờ chuẩn và ngày hệ thống ──
-      settingCheckInTime: [null, [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],   // R-02-01-10 · HH:mm · KHÔNG mặc định
-      settingCheckOutTime: [null, [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],
+      settingCheckInTime: ['', [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],   // R-02-01-10 · HH:mm · KHÔNG mặc định; '' chứ không null: ct-time trống phát '' ⇒ null thì form sạch thành «đã sửa» sau «Lưu và thêm mới»
+      settingCheckOutTime: ['', [Validators.required, notBlank, patternWithMessage(HOTEL_TIME_PATTERN, 'hotel.timeFormat')]],
       minutesBlock: [HOTEL_DEFAULTS.minutesBlock, [Validators.required, ...intRange(0, 60)]],                     // R-02-01-12 · 0–60
       initialBusinessDate: [todayInVietnam(), [Validators.required]],                                           // R-02-01-27, 28 · CHỈ khi Thêm (Sửa: khoá, ẩn)
       // ── Tham số vận hành (R-02-01-13…22) ──

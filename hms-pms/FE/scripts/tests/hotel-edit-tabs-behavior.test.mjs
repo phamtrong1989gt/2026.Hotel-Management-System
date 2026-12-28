@@ -13,6 +13,7 @@ import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.HOTEL_EDIT_DIR || join(APP, 'features', 'main', 'hotel');
 const raw = (...p) => readFileSync(join(DIR, ...p), 'utf8').replace(/\r\n/g, '\n');
+const PLATFORM = join(ROOT, JSON.parse(readFileSync(join(ROOT, 'fe-app.json'), 'utf8')).kit, 'platform');
 const { firstValueFrom, map, of } = createRequire(join(ROOT, 'package.json'))('rxjs');
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
@@ -29,9 +30,8 @@ before(async () => {
 });
 after(() => cleanups.forEach((c) => c()));
 
-/** Lớp chạy được gồm đúng các thành viên nêu tên của `HotelEditComponent`. */
-function harness(names, deps) {
-  const source = raw('edit', 'hotel-edit.component.ts');
+/** Lớp chạy được gồm đúng các thành viên nêu tên của `HotelEditComponent` (hoặc của lớp trong `source`). */
+function harness(names, deps, source = raw('edit', 'hotel-edit.component.ts')) {
   const parts = names.map((name) => {
     const found = new RegExp(`^  (?:private |protected |override |async )*${name}\\([^\\n]*\\{\\n[\\s\\S]*?^  \\}$`, 'm').exec(source)?.[0];
     assert.ok(found, `không trích được ${name}`);
@@ -110,6 +110,29 @@ test('bỏ logo rồi chọn nhầm ảnh ⇒ vẫn trống; thêm khách sạn 
   box.afterResetForNext();
   logo.setValue(GIF);
   assert.equal(logo.value, null);
+});
+
+test('«Lưu và thêm mới» xong, chưa gõ gì ⇒ hai ô giờ không bị tính là đã sửa (không hỏi «Bỏ thay đổi chưa lưu?» khi Đóng)', () => {
+  // Chạy `onPick` thật của ct-time: ô giờ vừa bị xoá trống thì Material báo lại «không có giờ» và ct-time so với giá trị form vừa ghi.
+  const CtTime = harness(['onPick'], {}, readFileSync(join(PLATFORM, 'ui', 'forms', 'ct-time', 'ct-time.component.ts'), 'utf8').replace(/\r\n/g, '\n'));
+  const source = raw('edit', 'hotel-edit.component.ts');
+  for (const name of ['settingCheckInTime', 'settingCheckOutTime']) {
+    const literal = new RegExp(`^ +${name}: \\[(null|'[^']*'),`, 'm').exec(source)?.[1];
+    assert.ok(literal, `không thấy giá trị ban đầu của ${name}`);
+    const control = new FormControl(literal === 'null' ? null : literal.slice(1, -1));
+    const form = new FormGroup({ [name]: control });
+    const opened = form.getRawValue();
+    const field = Object.assign(new CtTime(), {
+      ngModel: control.value, setBad() {}, inputText: () => '', change: { emit() {} },
+      emitModelChange(v) { this.ngModel = v; control.markAsDirty(); control.setValue(v, { emitModelToViewChange: false }); },
+    });
+    control.registerOnChange((v) => { field.ngModel = v; });
+    field.onPick(new Date(2026, 11, 28, 14, 0));
+    assert.deepEqual([control.value, form.dirty], ['14:00', true], `${name}: người dùng chọn giờ`);
+    form.reset(opened);
+    field.onPick(null);
+    assert.deepEqual([form.dirty, !control.value], [false, true], name);
+  }
 });
 
 test('nhóm đang chọn KHÔNG tự đặt visibility: visible — lõi ẩn thân hộp bằng visibility lúc chờ dữ liệu, đặt vậy thì lộ ô trống', () => {
