@@ -216,17 +216,16 @@ export interface FolioShortcutCountDTO {
 export interface FolioReceiptFolioDTO { folioKey: number; label: string; roomStatus?: number | null; pages: number[] }
 export interface FolioReceiptInfoDTO { receiverName?: string | null; receiverAddress?: string | null; receiverTaxCode?: string | null; receiverPhone?: string | null; receiverEmail?: string | null; note?: string | null }
 export interface FolioReceiptItemDTO { productName: string; quantity: number; price: number; total: number }
-export interface FolioReceiptLineDTO {
-  id: number; dateSystem: string; serviceName: string; quantity: number; price: number; totalDiscount: number; totalService: number; totalTax: number; total: number; items: FolioReceiptItemDTO[];
-}
-export interface FolioReceiptGroupDTO { serviceTypeName: string; lines: FolioReceiptLineDTO[]; total: number }
-export interface FolioReceiptSectionDTO {
-  page: number; info?: FolioReceiptInfoDTO | null; groups: FolioReceiptGroupDTO[]; serviceTotal: number; paidTotal: number; receivableTotal: number; balance: number;
-}
+export interface FolioReceiptLineDTO { id: number; dateSystem: string; serviceName: string; quantity: number; price: number; totalDiscount: number; total: number; items: FolioReceiptItemDTO[] }
+/** Dòng thanh toán: đúng MỘT trong hai số có giá trị, đều không âm. `isVoid` = dòng «Huỷ …», không có tiền trao tay. */
+export interface FolioReceiptPaymentDTO { id: number; dateSystem: string; name: string; amount?: number | null; refundAmount?: number | null; isVoid: boolean }
+/** Dòng phần tổng: `key` = mã ở `FolioReceiptTotalKeys` (BE), nhãn `folio.receipt.total.<key>`; số không âm. */
+export interface FolioReceiptTotalDTO { key: string; amount: number; strong: boolean }
+export interface FolioReceiptSectionDTO { page: number; info?: FolioReceiptInfoDTO | null; lines: FolioReceiptLineDTO[]; payments: FolioReceiptPaymentDTO[]; totals: FolioReceiptTotalDTO[] }
 export interface FolioReceiptBodyDTO {
-  title: string; disclaimer: string; hotelName: string; bookingReference: string; ordererFullName: string; folioKey: number; folioLabel: string; roomCode?: string | null;
-  checkInTime?: string | null; checkOutTime?: string | null; page?: number | null; printedAt: string; isEmpty: boolean; emptyMessage?: string | null; sections: FolioReceiptSectionDTO[];
-  serviceTotal: number; paidTotal: number; receivableTotal: number; balance: number;
+  title: string; disclaimer: string; hotelName: string; bookingReference: string; customerName: string; ordererFullName: string; folioKey: number; roomCode?: string | null;
+  checkInTime?: string | null; checkOutTime?: string | null; page?: number | null; isPartial: boolean; printedAt: string; isEmpty: boolean; emptyMessage?: string | null;
+  sections: FolioReceiptSectionDTO[]; totals: FolioReceiptTotalDTO[]; serviceFeeAmount: number; taxAmount: number;
 }
 export interface FolioReceiptDTO { folios: FolioReceiptFolioDTO[]; body?: FolioReceiptBodyDTO | null }
 export interface FolioPrintResultDTO { logged: boolean }

@@ -18,7 +18,7 @@ public partial class FolioService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] F-08-07 (R-08-07-1…17, M20): CHỈ ĐỌC. Danh sách Folio của đơn (MAIN luôn có; nhãn «FOLIO [mã] - [mã phòng hoặc MAIN]») kèm các trang CÓ giao dịch hiệu lực (KHÔNG trang 100). Khi có <c>FolioKey</c>: phiếu của Folio và trang (trống = «Tất cả trang», mỗi trang một phần kèm thông tin khách RIÊNG của trang),
-    /// thân phiếu nhóm theo loại dịch vụ, số cuối theo D89 (<see cref="FolioRules.ReceiptTotals"/>). Mọi trạng thái Folio, kể cả đã đóng sổ, đều in được. Trang không có giao dịch hiệu lực / 100 ⇒ từ chối; Folio chưa có giao dịch ⇒ «Folio này chưa có giao dịch». Phiếu KHÔNG phải hoá đơn.
+    /// nội dung đưa cho khách do <see cref="FolioReceiptBuilder"/> dựng: hai bảng dịch vụ / thanh toán, mọi con số không âm (R-08-07-8, 9). Mọi trạng thái Folio, kể cả đã đóng sổ, đều in được. Trang không có giao dịch hiệu lực / 100 ⇒ từ chối; Folio chưa có giao dịch ⇒ «Folio này chưa có giao dịch». Phiếu KHÔNG phải hoá đơn.
     /// Đơn / Folio của khách sạn khác ⇒ «Dữ liệu không tồn tại». [Side-effect] Chỉ đọc; không nhật ký (chỉ lần IN mới ghi — <see cref="ReceiptPrint"/>).
     /// </remarks>
     public async Task<APIResponse<FolioReceiptDTO>> ReceiptView(FolioReceiptQuery query, CancellationToken ct = default)
@@ -69,10 +69,10 @@ public partial class FolioService
         var body = new FolioReceiptBodyDTO
         {
             Title = FolioRules.MsgReceiptTitle, Disclaimer = FolioRules.MsgReceiptNotInvoice, HotelName = hotel?.Name ?? string.Empty, BookingReference = ctx.Reservation.BookingReference,
-            OrdererFullName = ctx.Reservation.OrdererFullName, FolioKey = folio.FolioKey, FolioLabel = folio.Label,
+            OrdererFullName = ctx.Reservation.OrdererFullName, CustomerName = ctx.Reservation.OrdererFullName, FolioKey = folio.FolioKey,
             RoomCode = room?.RoomId is { } roomId && codes.TryGetValue(roomId, out var code) ? code : null,
             CheckInTime = room is null ? null : room.ActualCheckInTime ?? room.CheckInTime, CheckOutTime = room is null ? null : room.ActualCheckOutTime ?? room.CheckOutTime,
-            Page = page, PrintedAt = AppClock.Now,
+            Page = page, IsPartial = page is not null && folio.Pages.Count > 1, PrintedAt = AppClock.Now,
         };
 
         var pages = page is { } only ? [only] : folio.Pages;
@@ -85,15 +85,15 @@ public partial class FolioService
 
         var rows = await _transactions.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && x.FolioReservationRoomId == folioRoomId && pages.Contains(x.Page) && x.Page != FolioRules.CancelledPage, ct);
         var infos = await _pageInfos.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && x.FolioReservationRoomId == folioRoomId, ct);
-        var types = await ServiceTypeNamesAsync(rows.Select(x => x.ServiceId).Distinct().ToList(), ct);
         var rowIds = rows.Where(x => x.BillType == (byte)EBillType.BillItems).Select(x => x.Id).ToList();
         var items = rowIds.Count == 0 ? [] : await _items.GetAllAsync(x => rowIds.Contains(x.TransactionId), ct);
 
+        var sums = FolioReceiptSums.Zero;
         foreach (var number in pages)
         {
-            var pageRows = rows.Where(x => x.Page == number).OrderBy(x => x.DateSystem).ThenBy(x => x.Id).ToList();
             var info = infos.FirstOrDefault(x => x.Page == number);
-            var totals = FolioRules.ReceiptTotals(pageRows.Select(x => (x.Nature, x.PaymentKind, x.Total)));
+            var content = FolioReceiptBuilder.Build(rows.Where(x => x.Page == number).ToList(), items);
+            sums += content.Sums;
             body.Sections.Add(new FolioReceiptSectionDTO
             {
                 Page = number,
@@ -101,24 +101,14 @@ public partial class FolioService
                 {
                     ReceiverName = info.ReceiverName, ReceiverAddress = info.ReceiverAddress, ReceiverTaxCode = info.ReceiverTaxCode, ReceiverPhone = info.ReceiverPhone, ReceiverEmail = info.ReceiverEmail, Note = info.Note,
                 },
-                Groups = pageRows.GroupBy(x => types.GetValueOrDefault(x.ServiceId, (0, string.Empty)).Item2).OrderBy(g => g.Key).Select(g => new FolioReceiptGroupDTO
-                {
-                    ServiceTypeName = g.Key, Total = g.Sum(x => x.Total),
-                    Lines = g.Select(x => new FolioReceiptLineDTO
-                    {
-                        Id = x.Id, DateSystem = x.DateSystem, ServiceName = x.ServiceName, Quantity = x.Quantity, Price = x.Price, TotalDiscount = x.TotalDiscount, TotalService = x.TotalService, TotalTax = x.TotalTax, Total = x.Total,
-                        Items = items.Where(i => i.TransactionId == x.Id).OrderBy(i => i.Id).Select(i => new FolioReceiptItemDTO { ProductName = i.ProductName, Quantity = i.Quantity, Price = i.Price, Total = i.Total }).ToList(),
-                    }).ToList(),
-                }).ToList(),
-                ServiceTotal = totals.Service, PaidTotal = totals.Paid, ReceivableTotal = totals.Receivable, Balance = totals.Balance,
+                Lines = content.Lines, Payments = content.Payments, Totals = FolioReceiptBuilder.Totals(content.Sums),
             });
         }
 
-        var all = FolioRules.ReceiptTotals(rows.Select(x => (x.Nature, x.PaymentKind, x.Total)));
-        body.ServiceTotal = all.Service;
-        body.PaidTotal = all.Paid;
-        body.ReceivableTotal = all.Receivable;
-        body.Balance = all.Balance;
+        if (body.Sections is [{ Info.ReceiverName: { } receiver }] && !string.IsNullOrWhiteSpace(receiver))
+            body.CustomerName = receiver.Trim();
+        body.Totals = FolioReceiptBuilder.Totals(sums);
+        (body.ServiceFeeAmount, body.TaxAmount) = (sums.Fee, sums.Tax);
         return body;
     }
 

@@ -1,5 +1,6 @@
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
 
 namespace App.Tests.PMS.Modules.Folio;
 
@@ -14,6 +15,10 @@ public sealed class FolioReceiptTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _rig.Dispose();
 
+    /// <summary>Số còn lại CÓ DẤU của phiếu (âm = khách sạn còn phải hoàn khách) để so với sổ.</summary>
+    private static decimal Balance(List<FolioReceiptTotalDTO> totals)
+        => totals[^1].Key == FolioReceiptTotalKeys.RemainingBack ? -totals[^1].Amount : totals[^1].Amount;
+
     private void SeedExample(int? folio = -1, int page = 1)
     {
         var room = folio == -1 ? _rig.Room : folio;
@@ -22,16 +27,6 @@ public sealed class FolioReceiptTests : IDisposable
         _rig.SeedTransaction(_rig.Reservation, room, _rig.CardService, -200_000m, page: page, nature: 1, paymentKind: 1);
         _rig.SeedTransaction(_rig.Reservation, room, _rig.CardService, 50_000m, page: page, nature: 1, paymentKind: 2);
         _rig.SeedTransaction(_rig.Reservation, room, _rig.CardService, -205_000m, page: page, nature: 1, paymentKind: 3);
-    }
-
-    [Fact]
-    public void SoCuoiPhieu_DungViDuDacTa_DaThanhToanTruHoanTien_CongNoDongRieng_ConLaiKhopTong()
-    {
-        var totals = FolioRules.ReceiptTotals([(0, null, 1_155_000m), (1, (byte?)0, -600_000m), (1, (byte?)1, -200_000m), (1, (byte?)2, 50_000m), (1, (byte?)3, -205_000m)]);
-
-        totals.Should().Be((1_155_000m, 750_000m, 205_000m, 200_000m));
-        (totals.Service - totals.Paid - totals.Receivable).Should().Be(totals.Balance, "Còn lại = dịch vụ − đã thanh toán − công nợ");
-        FolioRules.ReceiptTotals([(1, (byte?)0, -100_000m), (1, (byte?)2, 100_000m)]).Paid.Should().Be(0m, "hoàn hết số đã thanh toán");
     }
 
     [Fact]
@@ -46,15 +41,15 @@ public sealed class FolioReceiptTests : IDisposable
 
         response.Status.Should().BeTrue(response.Message + request.Errors);
         var body = response.Data.Body!;
-        (body.ServiceTotal, body.PaidTotal, body.ReceivableTotal, body.Balance).Should().Be((1_155_000m, 750_000m, 205_000m, 200_000m));
-        body.Title.Should().Be("PHIẾU THANH TOÁN FOLIO");
+        body.Totals.Select(x => (x.Key, x.Amount)).Should().Equal((FolioReceiptTotalKeys.Service, 1_155_000m), (FolioReceiptTotalKeys.Payable, 1_155_000m), (FolioReceiptTotalKeys.Paid, 800_000m),
+            (FolioReceiptTotalKeys.Refunded, 50_000m), (FolioReceiptTotalKeys.Receivable, 205_000m), (FolioReceiptTotalKeys.Remaining, 200_000m));
+        body.Title.Should().Be("PHIẾU THANH TOÁN", "phiếu đưa cho khách không mang chữ Folio");
         body.Disclaimer.Should().Be("Phiếu này không có giá trị hoá đơn");
         body.Sections.Should().ContainSingle();
-        var lines = body.Sections[0].Groups.SelectMany(x => x.Lines).ToList();
-        lines.Should().HaveCount(5, "5 giao dịch hiệu lực; cặp giao dịch huỷ (trang 100) không in");
-        lines.Where(x => x.Total < 0).Should().HaveCount(3, "thành tiền GIỮ dấu của Total");
-        body.Sections[0].Groups.Select(x => x.ServiceTypeName).Should().Equal(["Dịch vụ", "Thanh toán"], "nhóm theo loại dịch vụ");
-        body.Sections[0].Balance.Should().Be(200_000m);
+        body.Sections[0].Lines.Select(x => x.Total).Should().Equal([1_155_000m], "cặp giao dịch huỷ (trang 100) không in");
+        body.Sections[0].Payments.Select(x => (x.Amount, x.RefundAmount)).Should().Equal([(600_000m, null), (200_000m, null), (null, 50_000m), (205_000m, null)], "khoản thu và khoản hoàn ở hai cột, không số nào âm");
+        Balance(body.Sections[0].Totals).Should().Be(200_000m);
+        body.IsPartial.Should().BeFalse("in tất cả trang");
         response.Data.Folios.Select(x => x.FolioKey).Should().Equal([0, _rig.Room], "MAIN luôn có, đứng đầu");
         response.Data.Folios.Single(x => x.FolioKey == _rig.Room).Pages.Should().Equal([1], "trang 100 không có trong danh sách trang");
     }
@@ -76,9 +71,52 @@ public sealed class FolioReceiptTests : IDisposable
         all.Sections[0].Info.Should().NotBeNull();
         all.Sections[0].Info!.ReceiverName.Should().Be("Công ty Alpha");
         all.Sections[1].Info.Should().BeNull("bill chưa nhập thông tin khách thì KHÔNG in phần này");
-        all.Balance.Should().Be(210_000m, "tổng cộng các trang");
-        onlyTwo.Sections.Should().ContainSingle().Which.Balance.Should().Be(10_000m);
-        onlyTwo.Balance.Should().Be(10_000m);
+        Balance(all.Totals).Should().Be(210_000m, "tổng cộng các trang");
+        all.Sections.Select(x => Balance(x.Totals)).Should().Equal([200_000m, 10_000m], "mỗi trang có số còn lại riêng");
+        all.Totals.Single(x => x.Key == FolioReceiptTotalKeys.Service).Amount.Should().Be(1_165_000m);
+        onlyTwo.Sections.Should().ContainSingle().Which.Lines.Should().ContainSingle();
+        Balance(onlyTwo.Totals).Should().Be(10_000m);
+        (all.CustomerName, onlyTwo.CustomerName).Should().Be((all.OrdererFullName, onlyTwo.OrdererFullName), "nhiều trang hoặc bill chưa nhập tên người nhận ⇒ khách hàng là người đặt");
+        (all.IsPartial, onlyTwo.IsPartial).Should().Be((false, true), "chọn một trang của Folio nhiều trang ⇒ phiếu ghi rõ «Trang»");
+    }
+
+    [Fact]
+    public async Task Phieu_InMotTrangCoTenNguoiNhan_KhachHangLaNguoiNhan_FolioMotTrangThiKhongGhiTrang()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        SeedExample();
+        (await request.Service.SavePageInfo(new SaveFolioPageInfoCommand { ReservationId = _rig.Reservation, FolioReservationRoomId = _rig.Room, Page = 1, ReceiverName = "  Công ty Alpha ", RequestId = "pi" })).Status.Should().BeTrue();
+
+        var body = (await request.Service.ReceiptView(new FolioReceiptQuery { ReservationId = _rig.Reservation, FolioKey = _rig.Room, Page = 1 })).Data.Body!;
+
+        body.CustomerName.Should().Be("Công ty Alpha");
+        body.OrdererFullName.Should().NotBe(body.CustomerName).And.NotBeEmpty("người đặt vẫn còn để in thêm một dòng");
+        body.IsPartial.Should().BeFalse("Folio chỉ có một trang");
+    }
+
+    [Fact]
+    public async Task Phieu_PhiVaThue_KhongLanNhau()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        var id = _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 115_500m);
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET TotalFirstTax = 100000, TotalService = 5000, TotalTax = 10500 WHERE Id = {id}");
+
+        var body = (await request.Service.ReceiptView(new FolioReceiptQuery { ReservationId = _rig.Reservation, FolioKey = _rig.Room })).Data.Body!;
+
+        (body.ServiceFeeAmount, body.TaxAmount).Should().Be((5_000m, 10_500m));
+    }
+
+    [Fact]
+    public async Task Phieu_DieuChinhCungTrang_GopVaoDongGoc()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        var root = _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 100_000m);
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, -30_000m, referentId: root, referentType: 2);
+
+        var body = (await request.Service.ReceiptView(new FolioReceiptQuery { ReservationId = _rig.Reservation, FolioKey = _rig.Room })).Data.Body!;
+
+        body.Sections[0].Lines.Should().ContainSingle().Which.Total.Should().Be(70_000m);
+        Balance(body.Totals).Should().Be(70_000m);
     }
 
     [Fact]
@@ -98,13 +136,13 @@ public sealed class FolioReceiptTests : IDisposable
 
         empty.Data.Body!.IsEmpty.Should().BeTrue("Folio chỉ còn cặp huỷ ⇒ chưa có giao dịch hiệu lực");
         empty.Data.Body.EmptyMessage.Should().Be("Folio này chưa có giao dịch");
-        empty.Data.Body.Balance.Should().Be(0m);
+        empty.Data.Body.Sections.Should().BeEmpty();
         main.Data.Body!.IsEmpty.Should().BeTrue("MAIN luôn chọn được");
         badPage.Status.Should().BeFalse();
         badPage.Message.Should().Be("Trang không có giao dịch hiệu lực");
         cancelPage.Status.Should().BeFalse("trang 100 KHÔNG in");
         closed.Status.Should().BeTrue("Folio đã đóng sổ (phòng của đơn Checkout) VẪN in được (R-08-07-5)");
-        closed.Data.Body!.Balance.Should().Be(5_000m);
+        Balance(closed.Data.Body!.Totals).Should().Be(5_000m);
     }
 
     [Fact]

@@ -209,7 +209,7 @@ test('DTO của FE ⇔ DTO của BE (tên thuộc tính)', () => {
     ['FolioSettingDTO', 'FolioSettingDTO'], ['FolioSettingSaveResultDTO', 'FolioSettingSaveResultDTO'],
     // đợt 2
     ['FolioReceiptDTO', 'FolioReceiptDTO'], ['FolioReceiptFolioDTO', 'FolioReceiptFolioDTO'], ['FolioReceiptBodyDTO', 'FolioReceiptBodyDTO'], ['FolioReceiptSectionDTO', 'FolioReceiptSectionDTO'],
-    ['FolioReceiptGroupDTO', 'FolioReceiptGroupDTO'], ['FolioReceiptLineDTO', 'FolioReceiptLineDTO'], ['FolioReceiptItemDTO', 'FolioReceiptItemDTO'], ['FolioReceiptInfoDTO', 'FolioReceiptInfoDTO'],
+    ['FolioReceiptPaymentDTO', 'FolioReceiptPaymentDTO'], ['FolioReceiptTotalDTO', 'FolioReceiptTotalDTO'], ['FolioReceiptLineDTO', 'FolioReceiptLineDTO'], ['FolioReceiptItemDTO', 'FolioReceiptItemDTO'], ['FolioReceiptInfoDTO', 'FolioReceiptInfoDTO'],
     ['FolioPrintResultDTO', 'FolioPrintResultDTO'], ['FolioGateIssueDTO', 'FolioGateIssueDTO'], ['FolioCheckoutConditionDTO', 'FolioCheckoutConditionDTO'],
   ];
   for (const [ts, cs] of pairs) assert.deepEqual(sortUniq(tsFields(model, ts)), sortUniq(dto(cs)), `${ts} ⇔ ${cs}`);

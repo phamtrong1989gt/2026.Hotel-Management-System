@@ -3,7 +3,7 @@
 // KHÔNG Angular, KHÔNG gọi API. Vẫn KHÔNG tính thuế phí ở FE: công thức là MỘT hàm ở máy chủ (FolioMath.Compute — DEV CHỐT 5). Dùng lại hàm của `folio.util.ts`, không viết lại.
 import {
   FOLIO_CANCELLED_PAGE, FOLIO_CHECKOUT_STATUSES, FOLIO_MAX_BILLS, FOLIO_MAX_SELECTED, FOLIO_REFERENT_ADJUST, FolioBillDTO, FolioCardDTO, FolioCheckoutConditionDTO,
-  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptFolioDTO, FolioReceiptInfoDTO, FolioReceiptLineDTO, FolioReceiptParams, FolioTransactionDTO, MoveTransactionPayload,
+  FolioMoveMode, FolioReceiptBodyDTO, FolioReceiptFolioDTO, FolioReceiptParams, FolioTransactionDTO, MoveTransactionPayload,
   PostPaymentAllBillsPayload, PostPaymentOnBehalfPayload, ReceiptPrintPayload,
 } from './folio.model';
 import { ActionState, cleanText, folioTargetName, numOrNull, roomIdOf, selectionAction, writeAction, payForPayload } from './folio.util';
@@ -138,16 +138,16 @@ export function receiptInitialChoice(
 
 /**
  * Tên Folio ở hộp «In phiếu» (review độc lập 2026-12-24, R4): FE tự dựng như mọi chỗ khác của Folio — «P.103 · Folio 10» / «Sổ quỹ chung» — KHÔNG hiện nhãn máy chủ «FOLIO 10 - 103» / «FOLIO MAIN - MAIN».
- * Thẻ Folio không có trong `cards` (màn Folio chưa nạp xong danh sách phòng) ⇒ dùng `roomCode` của thân phiếu nếu có, không thì chỉ «Folio {mã}» (không đoán số phòng).
- * @param cards các thẻ Folio màn Folio đã biết. @param roomCode số phòng của thân phiếu (máy chủ trả cho Folio đang xem).
+ * Thẻ Folio không có trong `cards` (màn Folio chưa nạp xong danh sách phòng) ⇒ chỉ «Folio {mã}» (không đoán số phòng). Phiếu đưa cho khách không mang tên này (chỉ «Phòng»).
+ * @param cards các thẻ Folio màn Folio đã biết.
  */
 export function receiptFolioName(
-  folioKey: number, cards: readonly Pick<FolioCardDTO, 'folioKey' | 'code' | 'roomCode'>[], translate: (key: string, params?: object) => string, roomCode?: string | null,
+  folioKey: number, cards: readonly Pick<FolioCardDTO, 'folioKey' | 'code' | 'roomCode'>[], translate: (key: string, params?: object) => string,
 ): string {
   const card = cards.find((c) => c.folioKey === folioKey);
   if (card) return folioTargetName(card, translate);
   if (folioKey === 0) return translate('folio.card.main');
-  return roomCode ? folioTargetName({ folioKey, code: String(folioKey), roomCode }, translate) : translate('folio.main.folio', { code: String(folioKey) });
+  return translate('folio.main.folio', { code: String(folioKey) });
 }
 
 /**
@@ -181,13 +181,6 @@ export function receiptPrintAction(body: Pick<FolioReceiptBodyDTO, 'isEmpty'> | 
 /** Thân lệnh ghi nhận lần in: «Tất cả trang» ⇒ page null. */
 export function buildReceiptPrintPayload(reservationId: number, folioKey: number, page: unknown): ReceiptPrintPayload {
   return { reservationId, folioKey, page: receiptPageParam(page) };
-}
-
-/** Các dòng «Thông tin khách» có chữ của một trang phiếu (khối chỉ hiện khi có ít nhất một dòng). */
-export function receiptInfoLines(info: FolioReceiptInfoDTO | null | undefined): { key: string; value: string }[] {
-  if (!info) return [];
-  const keys = ['receiverName', 'receiverAddress', 'receiverTaxCode', 'receiverPhone', 'receiverEmail', 'note'] as const;
-  return keys.map((key) => ({ key, value: cleanText(info[key]) ?? '' })).filter((x) => x.value !== '');
 }
 
 // ───────────────────────────── Điều kiện trả phòng (M24) ─────────────────────────────
@@ -317,18 +310,4 @@ export function buildPayAllPayload(raw: Record<string, unknown>, reservationId: 
 /** Liên kết «Thanh toán chung các bill còn số dư» ở hộp THANH TOÁN: chỉ hiện khi đơn có từ hai bill còn số dư (UI-08-03-6). */
 export function payAllLinkVisible(bills: readonly FolioBillDTO[]): boolean {
   return payAllPlan(bills).rows.length >= 2;
-}
-
-/** Một hàng của bảng phiếu: dòng dịch vụ, hoặc dòng sản phẩm con (`sub`) của dịch vụ ngay trên. */
-export interface ReceiptRow {
-  sub: boolean; dateSystem: string | null; name: string; quantity: number; price: number;
-  totalDiscount: number | null; totalService: number | null; totalTax: number | null; total: number;
-}
-
-/** Trải các dòng của một nhóm phiếu thành hàng bảng: mỗi dịch vụ rồi tới các sản phẩm của nó. */
-export function receiptRows(lines: readonly FolioReceiptLineDTO[]): ReceiptRow[] {
-  return lines.flatMap((line) => [
-    { sub: false, dateSystem: line.dateSystem, name: line.serviceName, quantity: line.quantity, price: line.price, totalDiscount: line.totalDiscount, totalService: line.totalService, totalTax: line.totalTax, total: line.total },
-    ...(line.items ?? []).map((item) => ({ sub: true, dateSystem: null, name: `— ${item.productName}`, quantity: item.quantity, price: item.price, totalDiscount: null, totalService: null, totalTax: null, total: item.total })),
-  ]);
 }

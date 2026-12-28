@@ -1,6 +1,6 @@
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Một dòng giao dịch hiệu lực ở thân phiếu (R-08-07-8): ngày hệ thống, dịch vụ, số lượng, giá, chiết khấu, phí, thuế, thành tiền (giữ dấu của <c>Total</c>) kèm dòng sản phẩm của giao dịch bán sản phẩm.</summary>
+/// <summary>Một dòng ở bảng «Dịch vụ đã sử dụng» của Phiếu thanh toán (R-08-07-8): dòng doanh thu tiền dương, đã gộp các dòng điều chỉnh cùng trang; mọi số không âm.</summary>
 public class FolioReceiptLineDTO
 {
     /// <summary>Mã giao dịch.</summary>
@@ -12,22 +12,16 @@ public class FolioReceiptLineDTO
     /// <summary>Tên dịch vụ (snapshot).</summary>
     public string ServiceName { get; set; } = string.Empty;
 
-    /// <summary>Số lượng.</summary>
+    /// <summary>Số lượng (đã trừ phần điều chỉnh trọn số lượng).</summary>
     public decimal Quantity { get; set; }
 
-    /// <summary>Giá.</summary>
+    /// <summary>Đơn giá.</summary>
     public decimal Price { get; set; }
 
-    /// <summary>Tổng chiết khấu.</summary>
+    /// <summary>Chiết khấu của dòng, gồm cả phần tiền được điều chỉnh giảm; 0 = không có.</summary>
     public decimal TotalDiscount { get; set; }
 
-    /// <summary>Tổng phí dịch vụ.</summary>
-    public decimal TotalService { get; set; }
-
-    /// <summary>Tổng thuế.</summary>
-    public decimal TotalTax { get; set; }
-
-    /// <summary>Thành tiền (giữ dấu: thanh toán, đặt cọc âm; hoàn tiền dương).</summary>
+    /// <summary>Thành tiền sau chiết khấu, đã gồm phí phục vụ và thuế.</summary>
     public decimal Total { get; set; }
 
     /// <summary>Dòng sản phẩm thụt vào dưới dòng cha (giao dịch bán theo sản phẩm). // R88-OK: dòng sản phẩm của MỘT giao dịch (vài dòng), tính để in.</summary>

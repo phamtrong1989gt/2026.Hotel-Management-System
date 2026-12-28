@@ -1,5 +1,5 @@
 // receipt/folio-receipt-dialog.component.ts — M20 «Hộp Phiếu thanh toán Folio» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-07 R-08-07-1…, endpoint `ReceiptView` + `ReceiptPdf`). Chọn Folio rồi Trang («Tất cả trang» mặc định; đổi Folio ⇒ về «Tất cả trang»),
-// khung xem trước dựng từ thân phiếu máy chủ trả (KHÔNG tính tiền ở FE). «In phiếu» = in thẳng tệp PDF (`ReceiptPdf`, D-CORE-205): máy chủ ghi nhận lần in (một dòng nhật ký) RỒI MỚI dựng tệp;
+// khung xem trước dựng từ thân phiếu máy chủ trả (KHÔNG tính tiền ở FE) và KHỚP bản in: hai bảng «Dịch vụ đã sử dụng» · «Thanh toán», không số nào âm (`folio.receipt.util.ts`, dev 2026-12-28). «In phiếu» = in thẳng tệp PDF (`ReceiptPdf`, D-CORE-205): máy chủ ghi nhận lần in (một dòng nhật ký) RỒI MỚI dựng tệp;
 // không ghi nhận được ⇒ KHÔNG có tệp, báo lỗi ở đầu thân (R-08-07-14). Phiếu KHÔNG phải hoá đơn (dòng «không có giá trị hoá đơn» do máy chủ trả). UI/UX HOÃN (ui-debt.md UI-08-07-1): khung xem trước trên hộp; logo, mẫu riêng của phiếu chờ OQ-M08-015.
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,10 +10,11 @@ import type { SimpleTableColumn, SimpleTableRowTone } from '@ui/simple-table';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { DialogHeaderAction } from '@ui/dialogs/dialog-header/dialog-header.component';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
-import { FolioCardDTO, FolioReceiptBodyDTO, FolioReceiptDTO, FolioReceiptFolioDTO, FolioReceiptGroupDTO, FolioReceiptSectionDTO } from '../folio.model';
+import { FolioCardDTO, FolioReceiptBodyDTO, FolioReceiptDTO, FolioReceiptFolioDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { folioDate, folioMoney, folioNumber, mustStop, numOrNull } from '../folio.util';
-import { ReceiptRow, receiptRows, RECEIPT_ALL_PAGES, buildReceiptParams, buildReceiptPrintPayload, receiptFolioCode, receiptFolioName, receiptFolioOptions, receiptInfoLines, receiptInitialChoice, receiptPrintAction } from '../folio.dot2.util';
+import { mustStop, numOrNull } from '../folio.util';
+import { RECEIPT_ALL_PAGES, buildReceiptParams, buildReceiptPrintPayload, receiptFolioCode, receiptFolioOptions, receiptInitialChoice, receiptPrintAction } from '../folio.dot2.util';
+import { ReceiptPreview, ReceiptRow, receiptPreview } from '../folio.receipt.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { ReportPdfFile, printReportPdf } from '../../../shared/report-pdf.util';
@@ -43,29 +44,13 @@ export interface FolioReceiptData {
 })
 export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<FolioReceiptDTO, never, FolioService> implements OnInit {
   override moduleName = 'Folio';
-  readonly lineColumns: SimpleTableColumn<ReceiptRow>[] = [
-    { key: 'dateSystem', label: 'folio.col.dateSystem', width: '7rem', format: (v) => folioDate(v as string) },
-    { key: 'name', label: 'folio.col.service' },
-    { key: 'quantity', label: 'folio.col.quantity', type: 'number', format: (v) => folioNumber(v as number) },
-    { key: 'price', label: 'folio.col.price', type: 'number', format: (v) => folioMoney(v as number) },
-    { key: 'totalDiscount', label: 'folio.col.totalDiscount', type: 'number', format: (v) => folioMoney(v as number) },
-    { key: 'totalService', label: 'folio.col.totalService', type: 'number', format: (v) => folioMoney(v as number) },
-    { key: 'totalTax', label: 'folio.col.totalTax', type: 'number', format: (v) => folioMoney(v as number) },
-    { key: 'total', label: 'folio.col.total', type: 'number', format: (v) => folioMoney(v as number), footerClass: 'g-text--strong' },
-  ];
-  /** Dòng sản phẩm con tô nền nhạt để tách khỏi dòng dịch vụ. */
-  readonly subTone: SimpleTableRowTone<ReceiptRow> = (row) => (row.sub ? 'muted' : null);
-  private readonly groupTables = new WeakMap<FolioReceiptGroupDTO, { rows: ReceiptRow[]; footer: { total: number } }>();
-
-  /** Hàng + dòng tổng của một nhóm dịch vụ; giữ một bản cho mỗi nhóm để bảng không vẽ lại mỗi lượt. */
-  groupTable(group: FolioReceiptGroupDTO): { rows: ReceiptRow[]; footer: { total: number } } {
-    let table = this.groupTables.get(group);
-    if (!table) {
-      table = { rows: receiptRows(group.lines), footer: { total: group.total } };
-      this.groupTables.set(group, table);
-    }
-    return table;
-  }
+  /** Cột «Ngày» và cột số dùng chung bề rộng ở hai bảng để số tiền thẳng cột; ô trống như bản in (vẽ bằng `gSimpleCell`, bảng lõi mặc định vẽ «—»). */
+  private readonly dateColumn: SimpleTableColumn<ReceiptRow> = { key: 'date', label: 'folio.receipt.col.date', width: '7rem' };
+  serviceColumns: SimpleTableColumn<ReceiptRow>[] = [];
+  paymentColumns: SimpleTableColumn<ReceiptRow>[] = [];
+  /** Tên trang và số cuối của trang nổi hơn dòng giao dịch; sản phẩm con nền nhạt để tách khỏi dòng dịch vụ. */
+  readonly rowTone: SimpleTableRowTone<ReceiptRow> = (row) => (row.kind === 'head' ? 'info' : row.kind === 'item' ? 'muted' : null);
+  readonly trackRow = (_: number, row: ReceiptRow) => row.id;
   override modulePrefix = 'folio';
 
   /** Trạng thái nạp danh sách Folio (lỗi ⇒ «Thử lại»). */
@@ -76,6 +61,8 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
   folioOptions: { id: number; name: string }[] = [];
   pageOptions: { id: number; name: string }[] = [];
   body: FolioReceiptBodyDTO | null = null;
+  /** Nội dung khung xem trước của `body` (chữ đã dịch ⇒ dựng lại khi đổi ngôn ngữ). */
+  preview: ReceiptPreview | null = null;
   printing = false;
   /** Thông báo lỗi ghi nhận in / chặn hộp in (đầu thân). */
   printNote: string | null = null;
@@ -104,6 +91,7 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
     this.initFormWithDto();
     this.form.get('folioKey')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onFolioChanged());
     this.form.get('page')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadBody());
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.buildTexts());
     this.loadFolios();
   }
 
@@ -126,17 +114,6 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
 
   /** Một phần (trang bill) hay tất cả: «Thông tin khách» chỉ mở được khi chọn MỘT trang (UI-08-07-7). */
   get singlePage(): boolean { return this.page !== RECEIPT_ALL_PAGES; }
-
-  /** Tên Folio của thân phiếu đang xem: do FE dựng («P.103 · Folio 10» / «Sổ quỹ chung»), KHÔNG dùng nhãn «FOLIO 10 - 103» của máy chủ (review 2026-12-24, R4). */
-  get folioNameText(): string {
-    return this.body ? receiptFolioName(this.body.folioKey, this.data.cards ?? [], (key, params) => this.translate.instant(key, params), this.body.roomCode) : '';
-  }
-
-  /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn; trống thì hiện dấu gạch. */
-  money(value: number | null | undefined): string { return folioMoney(value); }
-
-  /** Các dòng thông tin khách có chữ của một trang phiếu. */
-  infoLines(section: FolioReceiptSectionDTO) { return receiptInfoLines(section.info); }
 
   /** Trạng thái nút «In phiếu» (quyền, đã chọn Folio, có giao dịch, không đang bận). */
   get printState() {
@@ -165,7 +142,7 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
           this.listState = 'error';
         } else {
           this.folios = dto.folios ?? [];
-          this.folioOptions = receiptFolioOptions(this.folios, this.data.cards ?? [], (key, params) => this.translate.instant(key, params));
+          this.buildTexts();
           this.listState = 'ready';
           this.preselect();
         }
@@ -173,6 +150,25 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
       },
       error: () => { this.listState = 'error'; this.cdr.markForCheck(); },
     }));
+  }
+
+  /** Dựng mọi chữ đã dịch của hộp: tên Folio, tên trang, khung xem trước (gọi lại khi đổi ngôn ngữ). */
+  private buildTexts(): void {
+    this.folioOptions = receiptFolioOptions(this.folios, this.data.cards ?? [], (key, params) => this.translate.instant(key, params));
+    this.buildPageOptions();
+    this.buildPreview();
+    this.cdr.markForCheck();
+  }
+
+  /** Dựng khung xem trước từ thân phiếu đang có; cột «Chiết khấu» và «Hoàn lại khách» chỉ hiện khi có số (R-08-07-8). */
+  private buildPreview(): void {
+    this.preview = this.body && !this.body.isEmpty ? receiptPreview(this.body, (key, params) => this.translate.instant(key, params)) : null;
+    const money = (key: keyof ReceiptRow & string, label: string): SimpleTableColumn<ReceiptRow> => ({ key, label: `folio.receipt.col.${label}`, align: 'end', width: '9rem' });
+    this.serviceColumns = [
+      this.dateColumn, { key: 'name', label: 'folio.receipt.col.service' }, { key: 'quantity', label: 'folio.receipt.col.quantity', align: 'end', width: '4.5rem' }, money('price', 'price'),
+      ...(this.preview?.showDiscount ? [money('discount', 'discount')] : []), money('total', 'total'),
+    ];
+    this.paymentColumns = [this.dateColumn, { key: 'name', label: 'folio.receipt.col.method' }, money('total', 'amount'), ...(this.preview?.refundColumn ? [money('refund', this.preview.refundColumn)] : [])];
   }
 
   /** Dựng danh sách trang của Folio đang chọn («Tất cả trang» đứng đầu). */
@@ -226,6 +222,7 @@ export class FolioReceiptDialogComponent extends BaseDialogModuleComponent<Folio
           this.printNote = outcome.ok ? null : outcome.message || null;
         } else {
           this.body = dto.body;
+          this.buildPreview();
           this.bodyState = 'ready';
         }
         this.cdr.markForCheck();

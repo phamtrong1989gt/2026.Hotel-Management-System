@@ -209,13 +209,6 @@ test('Lệnh in phiếu: «Tất cả trang» gửi page = null, một trang g�
   assert.deepEqual(d.buildReceiptPrintPayload(9, 0, 2), { reservationId: 9, folioKey: 0, page: 2 });
 });
 
-test('Thông tin khách trên phiếu: chỉ dòng CÓ chữ, đúng thứ tự sáu ô; không có dòng nào ⇒ khối ẩn', () => {
-  assert.deepEqual(d.receiptInfoLines(null), []);
-  assert.deepEqual(d.receiptInfoLines({ receiverName: '  ', receiverAddress: null }), []);
-  assert.deepEqual(d.receiptInfoLines({ receiverName: 'A', receiverTaxCode: '0301', note: 'n' }).map((l) => l.key), ['receiverName', 'receiverTaxCode', 'note']);
-  assert.equal(d.receiptInfoLines({ receiverName: '  Công ty ABC ' })[0].value, 'Công ty ABC');
-});
-
 // ── (4) điều kiện trả phòng ────────────────────────────────────────────────
 test('Khối «Điều kiện trả phòng»: chỉ Folio phòng-đơn Booked (1) / Checkin (3), không MAIN, có quyền', () => {
   for (const [status, shown] of [[0, false], [1, true], [2, false], [3, true], [4, false]]) assert.equal(d.conditionVisible({ folioKey: 101, roomStatus: status }, true), shown, `trạng thái ${status}`);

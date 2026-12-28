@@ -58,9 +58,9 @@ public sealed class FrontDeskPdfTests
         _slot.Should().Be(PmsReportPrintSlots.ReceiptSlot, "nút in phiếu đi qua vị trí in để khách sạn có bản riêng thì in bản đó");
         controller.Response.Headers.CacheControl.ToString().Should().Be("no-store");
         ReportPdfFields.AssertWellFormed(_built!);
-        _built!.Title.Should().Be("PHIẾU THANH TOÁN FOLIO");
+        _built!.Title.Should().Be("PHIẾU THANH TOÁN");
         _built.Subtitle.Should().Be("Phiếu này không có giá trị hoá đơn");
-        _built.Totals.Select(x => x.Label).Should().Equal(["Tổng tiền dịch vụ", "Đã thanh toán", "Công nợ đối tác", "Còn lại"]);
+        _built.Totals.Select(x => x.Label).Should().Equal(["Tiền dịch vụ", "Phải thanh toán", "Còn phải trả"]);
         _built.Totals[^1].Value.Should().Be("1.155.000");
         _built.Tables[0].Rows.Where(x => !x.Bold).Select(x => x.Cells.Last()).Should().Contain("1.155.000");
     }

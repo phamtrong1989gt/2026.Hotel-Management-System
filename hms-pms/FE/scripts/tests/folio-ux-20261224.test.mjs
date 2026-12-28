@@ -270,14 +270,14 @@ test('S2: thuế suất / phí phục vụ qua bộ định dạng có sẵn («
 });
 
 // ── S3 — một con số một tên ───────────────────────────────────────────────
-test('S3: dải đầu Folio · danh sách chọn đơn · phiếu thanh toán dùng «Tiền DV» · «Tiền thanh toán» · «Còn nợ»; «CK» → «Giảm giá»', () => {
+test('S3: dải đầu Folio · danh sách chọn đơn dùng «Tiền DV» · «Tiền thanh toán» · «Còn nợ»; «CK» → «Giảm giá»', () => {
   const v = vi();
   assert.deepEqual([v.band.service, v.band.paid, v.band.balance], ['Tiền DV', 'Tiền thanh toán', 'Còn nợ']);
   assert.deepEqual([v.orderList.col.due, v.orderList.col.service, v.orderList.col.paid], ['Còn nợ', 'Tiền DV', 'Tiền thanh toán']);
-  assert.deepEqual([v.receipt.serviceTotal, v.receipt.paidTotal, v.receipt.balance], ['Tiền DV', 'Tiền thanh toán', 'Còn nợ']);
   assert.equal(v.col.totalDiscount, 'Giảm giá');
   for (const [k, text] of flat(v)) {
     if (k.startsWith('adjustPreview.')) continue;   // bản mẫu của pt-ui, không thuộc màn thật
+    if (k.startsWith('receipt.total.')) continue;   // chữ trên phiếu ĐƯA CHO KHÁCH (dev 2026-12-28), không phải màn của lễ tân
     assert.equal(/^(Đã thanh toán|Đã thu|Còn phải thu|Dư nợ của đơn|Tổng tiền dịch vụ|Tiền dịch vụ|CK)$/.test(text), false, `từ vựng cũ ở ${k}: ${text}`);
   }
 });

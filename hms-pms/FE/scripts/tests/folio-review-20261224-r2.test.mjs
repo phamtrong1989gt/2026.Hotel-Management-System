@@ -152,10 +152,8 @@ test('R4: tên Folio do FE dựng — «P.103 · Folio 10», «Chưa gán phòng
   assert.equal(d2.receiptFolioName(0, [], tr), 'Sổ quỹ chung', 'sổ quỹ chung luôn gọi được dù chưa biết thẻ nào');
 });
 
-test('R4: thẻ chưa biết ⇒ lấy số phòng của thân phiếu nếu có, không thì chỉ «Folio {mã}» (không đoán phòng)', () => {
-  assert.equal(d2.receiptFolioName(10, [], tr, '103'), 'P.103 · Folio 10');
+test('R4: thẻ chưa biết ⇒ chỉ «Folio {mã}» (không đoán phòng)', () => {
   assert.equal(d2.receiptFolioName(10, [], tr), 'Folio 10');
-  assert.equal(d2.receiptFolioName(10, [], tr, null), 'Folio 10');
 });
 
 test('R4: ô Folio của hộp lấy tên FE, BỎ QUA nhãn «FOLIO 10 - 103» / «FOLIO MAIN - MAIN» máy chủ gửi kèm', () => {
@@ -179,8 +177,6 @@ test('R4 (nối dây): hộp phiếu KHÔNG đọc nhãn máy chủ (`label` c�
   const html = src('receipt', 'folio-receipt-dialog.component.html');
   assert.equal(/\bf\.label\b|\bfolio\.label\b|body\.folioLabel|\.folioLabel\b/.test(ts + html), false, 'hộp In phiếu còn đọc nhãn BE');
   assert.match(ts, /this\.folioOptions = receiptFolioOptions\(this\.folios, this\.data\.cards \?\? \[\], \(key, params\) => this\.translate\.instant\(key, params\)\);/);
-  assert.match(ts, /get folioNameText\(\): string \{\s*return this\.body \? receiptFolioName\(this\.body\.folioKey, this\.data\.cards \?\? \[\], \(key, params\) => this\.translate\.instant\(key, params\), this\.body\.roomCode\) : '';/);
-  assert.match(html, /<span>\{\{ folioNameText \}\}<\/span>/);
   const main = src('main', 'folio-main.component.ts');
   assert.match(main, /cards: this\.receiptCards\(\),/);
   assert.match(main, /private receiptCards\(\): FolioCardDTO\[\] \{\s*return \[\.\.\.this\.knownCards, \.\.\.\(this\.overview\?\.folios \?\? \[\]\)\];/);

@@ -142,7 +142,7 @@ root:
     permission: ReceiptView
     query: "FolioReceiptQuery"
     response: FolioReceiptDTO
-    note: "M20; F-08-07 (R-08-07-1…17). CHỈ ĐỌC: danh sách Folio (MAIN luôn có) kèm trang CÓ giao dịch hiệu lực; có FolioKey ⇒ phiếu xem trước (mỗi trang một phần kèm thông tin khách riêng; số cuối theo D89 — FolioRules.ReceiptTotals). Folio đóng sổ vẫn in được. KHÔNG phải hoá đơn, KHÔNG in số giấy tờ."
+    note: "M20; F-08-07 (R-08-07-1…17). CHỈ ĐỌC: danh sách Folio (MAIN luôn có) kèm trang CÓ giao dịch hiệu lực; có FolioKey ⇒ thân phiếu xem trước, bản in ReceiptPdf dùng CHUNG thân này. Thân do FolioReceiptBuilder dựng (dev 2026-12-28, decisions #102): KHÔNG số nào âm; mỗi trang có Lines (dịch vụ) và Payments (Amount hoặc RefundAmount), dòng điều chỉnh gộp vào dòng gốc cùng trang; Totals = các dòng tổng theo mã FolioReceiptTotalKeys, đúng thứ tự in, bỏ dòng bằng 0 trừ «Còn phải trả», khớp FolioRules.MoneyOf (D89). Folio đóng sổ vẫn in được. KHÔNG phải hoá đơn, KHÔNG in số giấy tờ."
   - action: ReceiptPrint
     method: POST
     route: ReceiptPrint
@@ -156,7 +156,7 @@ root:
     permission: ReceiptPrint                 # ĐÒI THÊM ReceiptView (RequireAlsoPermission): tệp trả về nội dung phiếu
     body: LogFolioReceiptPrintCommand
     response: ExportFileDto
-    note: "D-CORE-205 (dev chốt 2026-12-20): dựng PDF ở Report Service bằng mẫu chung chung-tu, trả ExportFileDto trong phản hồi JSON (qua lớp mã hoá của lõi), Cache-Control no-store. Chạy đúng đường ReceiptView (phiếu trống ⇒ từ chối, không tệp) rồi ReceiptPrint (MỘT dòng nhật ký TRƯỚC khi dựng; ghi lỗi ⇒ không tệp). Đầu trang bản in (A-226, 2026-12-24): đầu trang của khách sạn ĐANG CHỌN do PmsReportPrinter áp (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, MST, điện thoại, email, tên công ty, logo), không lấy từ dữ liệu bản in; đi qua vị trí in folio-phieu-thanh-toan nên nhận «Đầu trang dùng chung» khi khách sạn đã phát hành."
+    note: "D-CORE-205 (dev chốt 2026-12-20): dựng PDF ở Report Service bằng mẫu chung chung-tu, trả ExportFileDto trong phản hồi JSON (qua lớp mã hoá của lõi), Cache-Control no-store. Chạy đúng đường ReceiptView (phiếu trống ⇒ từ chối, không tệp) rồi ReceiptPrint (MỘT dòng nhật ký TRƯỚC khi dựng; ghi lỗi ⇒ không tệp). Đầu trang bản in (A-226, 2026-12-24): đầu trang của khách sạn ĐANG CHỌN do PmsReportPrinter áp (tên hoặc tiêu đề công ty 1 / 2, địa chỉ, MST, điện thoại, email, tên công ty, logo), không lấy từ dữ liệu bản in; đi qua vị trí in folio-phieu-thanh-toan nên nhận «Đầu trang dùng chung» khi khách sạn đã phát hành. Mẫu in RIÊNG của khách sạn ghi cứng nhãn theo phiếu mẫu: phiếu có dòng tổng / nhãn khác phiếu mẫu (PmsReportPrintSlots.FitsOwnLayout) thì in bằng mẫu gốc để số không nằm dưới nhãn sai; mã mẫu đổi thành phieu-thanh-toan-khach nên mẫu riêng thiết kế trên phiếu cũ không được áp (decisions #102)."
   - action: CheckoutCondition
     method: GET
     route: CheckoutCondition
@@ -370,15 +370,17 @@ dtoVariants:
   FolioReceiptFolioDTO:
     fields: [FolioKey, Label, RoomStatus, Pages]
   FolioReceiptBodyDTO:
-    fields: [Title, Disclaimer, HotelName, BookingReference, OrdererFullName, FolioKey, FolioLabel, RoomCode, CheckInTime, CheckOutTime, Page, PrintedAt, IsEmpty, EmptyMessage, Sections, ServiceTotal, PaidTotal, ReceivableTotal, Balance]
+    fields: [Title, Disclaimer, HotelName, BookingReference, CustomerName, OrdererFullName, FolioKey, RoomCode, CheckInTime, CheckOutTime, Page, IsPartial, PrintedAt, IsEmpty, EmptyMessage, Sections, Totals, ServiceFeeAmount, TaxAmount]
   FolioReceiptSectionDTO:
-    fields: [Page, Info, Groups, ServiceTotal, PaidTotal, ReceivableTotal, Balance]
+    fields: [Page, Info, Lines, Payments, Totals]
   FolioReceiptInfoDTO:
     fields: [ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note]
-  FolioReceiptGroupDTO:
-    fields: [ServiceTypeName, Lines, Total]
   FolioReceiptLineDTO:
-    fields: [Id, DateSystem, ServiceName, Quantity, Price, TotalDiscount, TotalService, TotalTax, Total, Items]
+    fields: [Id, DateSystem, ServiceName, Quantity, Price, TotalDiscount, Total, Items]
+  FolioReceiptPaymentDTO:
+    fields: [Id, DateSystem, Name, Amount, RefundAmount, IsVoid]
+  FolioReceiptTotalDTO:
+    fields: [Key, Amount, Strong]
   FolioReceiptItemDTO:
     fields: [ProductName, Quantity, Price, Total]
   FolioPrintResultDTO:

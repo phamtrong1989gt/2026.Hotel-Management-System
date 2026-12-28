@@ -316,9 +316,10 @@ screens:
 
   # ─── M20: Hộp Phiếu thanh toán Folio (detail-dialog xl) — chọn Folio (tìm theo số Folio / mã phòng) rồi Trang («Tất cả trang» mặc định); xem trước; IN PHIẾU = tải tệp PDF (ReceiptPdf: máy chủ ghi nhận lần in rồi dựng); phiếu KHÔNG phải hoá đơn; nút «In phiếu» chỉ hiện khi có CẢ Folio/Index lẫn Folio/ReceiptView (ReceiptView kèm FolioPageInfo — xem decisions #35); Folio + Trang đang xem chọn sẵn khi mở (decisions #87c); TÊN Folio ở ô chọn / đầu phiếu / tiêu đề «Thông tin khách» do FE dựng («P.103 · Folio 10» / «Sổ quỹ chung»), KHÔNG hiện nhãn «FOLIO … - …» của máy chủ (decisions #91, R4) ───
   # [dev 2026-12-24, D1c] Mở từ màn Folio ⇒ chọn sẵn Folio + Trang đang xem (trang không có trong phiếu hoặc trang HUỶ ⇒ «Tất cả trang»; người dùng đổi tay thì không bị đè), nạp xem trước ngay khi mở.
+  # [dev 2026-12-28, decisions #102] Khung xem trước KHỚP bản in đưa cho khách: không số nào âm; đầu phiếu Khách hàng · Mã đặt phòng · Phòng · In lúc · Nhận phòng · Trả phòng; bảng «Dịch vụ đã sử dụng» và bảng «Thanh toán» theo ngày (không nhóm loại dịch vụ); cột «Chiết khấu» / «Hoàn lại khách» chỉ khi có số («Hoàn / huỷ» khi có khoản bị huỷ); hai ô ký cuối phiếu; phần tổng theo mã dòng (totals), nhãn folio.receipt.total.<mã>; một câu nói phí phục vụ và thuế đã nằm trong thành tiền.
   - name: FolioReceiptDialog
     type: detail-dialog
-    ui: { goal: "Xem trước và in Phiếu thanh toán của một Folio (không giá trị hoá đơn).", emphasis: [balance, paidTotal] }
+    ui: { goal: "Xem trước và in Phiếu thanh toán của một Folio (không giá trị hoá đơn).", emphasis: [totals] }
     dialog: { size: xl, variant: primary }
     dto: FolioReceiptBodyDTO
     uses: [ReceiptView, ReceiptPdf]
@@ -326,14 +327,19 @@ screens:
       - kind: detail
         nodes:
           - { field: title }
+          - { field: disclaimer }
           - { field: hotelName }
+          - { field: customerName }
           - { field: bookingReference }
+          - { field: roomCode }
+          - { field: printedAt }
+          - { field: checkInTime }
+          - { field: checkOutTime }
           - { field: ordererFullName }
-          - { field: folioLabel }
-          - { field: serviceTotal }
-          - { field: paidTotal }
-          - { field: receivableTotal }
-          - { field: balance }
+          - { field: sections }
+          - { field: totals }
+          - { field: serviceFeeAmount }
+          - { field: taxAmount }
 
   # ─── M24: Khối «Điều kiện trả phòng» trên thẻ Folio (detail-dialog md, CHỈ ĐỌC) — số dư từng bill, Balance đơn, đủ tiền phòng, danh sách vướng (GATE-03 / GATE-04 xem trước); nút tải lại; «Còn [M] bill chưa hiện» khi MoreBillCount > 0; chỉ cho Folio phòng-đơn Booked / Checkin ───
   - name: FolioCheckoutConditionBlock

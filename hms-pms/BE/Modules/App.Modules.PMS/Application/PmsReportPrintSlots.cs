@@ -19,8 +19,8 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public static partial class PmsReportPrintSlots
 {
-    /// <summary>Mã mẫu «Phiếu thanh toán Folio».</summary>
-    public const string ReceiptTemplate = "phieu-thanh-toan";
+    /// <summary>Mã mẫu «Phiếu thanh toán Folio». Đổi từ <c>phieu-thanh-toan</c> khi phiếu đổi hẳn bảng và dòng tổng (2026-12-28): bản riêng thiết kế trên phiếu cũ gắn số theo vị trí nên không được dùng cho phiếu mới.</summary>
+    public const string ReceiptTemplate = "phieu-thanh-toan-khach";
 
     /// <summary>Mã vị trí in của nút «Phiếu thanh toán» ở hộp Folio (<c>FolioController.ReceiptPdf</c>).</summary>
     public const string ReceiptSlot = "folio-phieu-thanh-toan";
@@ -127,59 +127,43 @@ public static partial class PmsReportPrintSlots
     }
 
     /// <summary>
-    /// Thân phiếu MẪU (dữ liệu bịa, không phải của khách): cùng hình với phiếu thật — chạy cùng hàm dựng <see cref="PmsReportDocuments.Receipt"/> nên nhãn thông tin, cột bảng và dòng cộng đúng như khi in.
-    /// Không kèm thông tin người nhận (dòng chỉ có khi người in nhập) để số dòng thông tin của mẫu nằm trong trần của mẫu chung.
+    /// Chứng từ có in được bằng bố cục riêng của khách sạn ở vị trí này không (<see cref="PmsReportLayoutFit"/>). Chỉ phiếu thanh toán cần hỏi lúc in: dòng tổng và dòng thông tin của nó thay đổi theo từng phiếu.
+    /// Báo cáo ở trung tâm «Báo cáo» đã tự kiểm trước khi chọn vị trí in (<c>ResolvePrintSlot</c>) nên luôn trả <c>true</c>.
     /// </summary>
-    /// <returns>Thân phiếu mẫu một trang, hai nhóm dịch vụ.</returns>
-    public static FolioReceiptBodyDTO SampleReceipt() => new()
+    /// <param name="slotCode">Mã vị trí in.</param>
+    /// <param name="document">Chứng từ thật.</param>
+    /// <returns><c>false</c> ⇒ phải in bằng mẫu gốc.</returns>
+    public static bool FitsOwnLayout(string slotCode, ReportDocument document)
+        => slotCode != ReceiptSlot || PmsReportLayoutFit.Fits(PmsReportDocuments.Receipt(SampleReceipt()), document);
+
+    /// <summary>
+    /// Thân phiếu MẪU (dữ liệu bịa, không phải của khách): cùng hình với phiếu thật — chạy cùng hàm dựng <see cref="PmsReportDocuments.Receipt"/> nên nhãn thông tin, cột bảng và dòng tổng đúng như khi in.
+    /// Hình là phiếu HAY GẶP nhất (có cột chiết khấu; không giảm giá toàn đơn, không hoàn tiền, không công nợ): bố cục riêng ghi cứng nhãn theo mẫu nên phiếu có dòng khác mẫu thì in bằng mẫu gốc (<see cref="FitsOwnLayout"/>).
+    /// </summary>
+    /// <returns>Thân phiếu mẫu một trang.</returns>
+    public static FolioReceiptBodyDTO SampleReceipt()
     {
-        Title = "PHIẾU THANH TOÁN FOLIO",
-        Disclaimer = "Phiếu này không có giá trị hoá đơn",
-        HotelName = "Khách sạn mẫu",
-        BookingReference = "DP-000001",
-        OrdererFullName = "Nguyễn Văn Mẫu",
-        FolioKey = 1,
-        FolioLabel = "FOLIO 1",
-        RoomCode = "101",
-        CheckInTime = new DateTime(2026, 1, 10, 14, 0, 0, DateTimeKind.Unspecified),
-        CheckOutTime = new DateTime(2026, 1, 12, 12, 0, 0, DateTimeKind.Unspecified),
-        PrintedAt = new DateTime(2026, 1, 12, 11, 30, 0, DateTimeKind.Unspecified),
-        Sections =
-        [
-            new FolioReceiptSectionDTO
-            {
-                Page = 1,
-                Groups =
-                [
-                    new FolioReceiptGroupDTO
-                    {
-                        ServiceTypeName = "Tiền phòng",
-                        Lines = [new FolioReceiptLineDTO { Id = 1, DateSystem = new DateTime(2026, 1, 10), ServiceName = "Phòng 101", Quantity = 1, Price = 1_000_000m, TotalDiscount = 0, TotalService = 50_000m, TotalTax = 105_000m, Total = 1_155_000m }],
-                        Total = 1_155_000m,
-                    },
-                    new FolioReceiptGroupDTO
-                    {
-                        ServiceTypeName = "Đồ uống",
-                        Lines =
-                        [
-                            new FolioReceiptLineDTO
-                            {
-                                Id = 2, DateSystem = new DateTime(2026, 1, 11), ServiceName = "Minibar", Quantity = 1, Price = 90_000m, TotalDiscount = 0, TotalService = 0, TotalTax = 9_000m, Total = 99_000m,
-                                Items = [new FolioReceiptItemDTO { ProductName = "Nước suối", Quantity = 2, Price = 15_000m, Total = 30_000m }],
-                            },
-                        ],
-                        Total = 99_000m,
-                    },
-                ],
-                ServiceTotal = 1_254_000m,
-                PaidTotal = 1_254_000m,
-                ReceivableTotal = 0,
-                Balance = 0,
-            },
-        ],
-        ServiceTotal = 1_254_000m,
-        PaidTotal = 1_254_000m,
-        ReceivableTotal = 0,
-        Balance = 0,
-    };
+        var day = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Unspecified);
+        Transaction Row(int id, int offset, string name, decimal price, decimal total, byte nature = 0, byte? kind = null, decimal discount = 0, decimal fee = 0, decimal tax = 0, bool products = false) => new()
+        {
+            Id = id, DateSystem = day.AddDays(offset), ServiceName = name, Nature = nature, PaymentKind = kind, Quantity = 1, Price = price, TotalDiscount = discount, TotalService = fee, TotalTax = tax, Total = total,
+            BillType = (byte)(products ? EBillType.BillItems : EBillType.Default),
+        };
+        var content = FolioReceiptBuilder.Build(
+            [
+                Row(1, 0, "Tiền phòng theo ngày", 1_155_000m, 1_155_000m, fee: 50_000m, tax: 105_000m),
+                Row(2, 1, "Minibar", 30_000m, 30_000m, tax: 2_222m, products: true),
+                Row(3, 1, "Giặt ủi", 100_000m, 90_000m, discount: 10_000m, tax: 6_667m),
+                Row(4, 0, "Đặt cọc chuyển khoản", 500_000m, -500_000m, nature: 1, kind: 1),
+                Row(5, 2, "Thanh toán tiền mặt", 775_000m, -775_000m, nature: 1, kind: 0),
+            ],
+            [new TransactionItem { Id = 1, TransactionId = 2, ProductId = 1, ProductName = "Nước suối", Quantity = 2, Price = 15_000m, Total = 30_000m }]);
+        return new FolioReceiptBodyDTO
+        {
+            Title = FolioRules.MsgReceiptTitle, Disclaimer = FolioRules.MsgReceiptNotInvoice, HotelName = "Khách sạn mẫu", BookingReference = "DP-000001", CustomerName = "Nguyễn Văn Mẫu", OrdererFullName = "Nguyễn Văn Mẫu",
+            FolioKey = 1, RoomCode = "101", CheckInTime = day.AddHours(14), CheckOutTime = day.AddDays(2).AddHours(12), PrintedAt = day.AddDays(2).AddHours(11.5),
+            Sections = [new FolioReceiptSectionDTO { Page = 1, Lines = content.Lines, Payments = content.Payments, Totals = FolioReceiptBuilder.Totals(content.Sums) }],
+            Totals = FolioReceiptBuilder.Totals(content.Sums), ServiceFeeAmount = content.Sums.Fee, TaxAmount = content.Sums.Tax,
+        };
+    }
 }

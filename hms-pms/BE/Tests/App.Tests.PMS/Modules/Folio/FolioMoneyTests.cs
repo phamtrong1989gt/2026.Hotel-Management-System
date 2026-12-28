@@ -143,16 +143,6 @@ public sealed class FolioMoneyTests
     }
 
     [Fact]
-    public void ReceiptTotals_DuaTrenCungHam_BanInTachCongNo()
-    {
-        var (service, paid, receivable, balance) = FolioRules.ReceiptTotals([(0, null, 1_155_000m), (1, (byte?)0, -600_000m), (1, (byte?)1, -200_000m), (1, (byte?)2, 50_000m), (1, (byte?)3, -300_000m)]);
-        var money = Money(Service(1_155_000m), Row(Pay, -600_000m), Row(Deposit, -200_000m), Row(Refund, 50_000m), Row(Receivable, -300_000m));
-
-        (service, paid, receivable, balance).Should().Be((money.Service, money.CashNet, money.Receivable, money.Balance));
-        (paid, receivable).Should().Be((750_000m, 300_000m), "bản in: Đã thanh toán KHÔNG gồm công nợ, công nợ tách riêng");
-    }
-
-    [Fact]
     public void OrderMoney_CongTheoBill_BoTrang100()
     {
         FolioBillTotal bill(int? folio, int page, params (byte Nature, byte? PaymentKind, decimal Total)[] rows) => new(folio, page, FolioRules.MoneyOf(rows), rows.Length);

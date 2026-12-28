@@ -44,7 +44,15 @@ public class PmsReportPrinter(IReportRenderer renderer, IReportViewer viewer, IC
             // Cùng đường với bản không vị trí, chỉ khác bước dựng: đi qua dịch vụ in của lõi để khách sạn có bản riêng ĐANG DÙNG thì in bằng bản đó (bản riêng lỗi ⇒ lõi tự in lại mẫu gốc).
             var document = await header.ApplyAsync(build(), ct);
             var printed = await printService.RenderAsync(slotCode, null, document, ReportFormat.Pdf, ct);
-            return APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = $"{fileName}_{DateTime.Now:yyyyMMddHHmmss}.{printed.Result.Extension}", Content = printed.Result.Content });
+            var file = printed.Result;
+            if (printed.LayoutVersion is { } version && !PmsReportPrintSlots.FitsOwnLayout(slotCode, document))
+            {
+                // Bố cục riêng ghi CỨNG nhãn theo dữ liệu mẫu: chứng từ có dòng khác mẫu thì số nằm dưới nhãn sai ⇒ bỏ bản vừa dựng, in lại bằng mẫu gốc.
+                logger.LogInformation("Bản riêng v{Version} của {SlotCode} không khớp chứng từ này, in bằng mẫu gốc.", version, slotCode);
+                file = await renderer.RenderAsync(ReportDocument.TemplateCode, document, ReportFormat.Pdf, ct);
+            }
+
+            return APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = $"{fileName}_{DateTime.Now:yyyyMMddHHmmss}.{file.Extension}", Content = file.Content });
         }, fileName, "Không dựng được tệp PDF.");
 
     public Task<APIResponse<ReportViewSession>> ViewAsync(string slotCode, Func<ReportDocument> build, string fileName, bool officeDownload = false, CancellationToken ct = default) =>

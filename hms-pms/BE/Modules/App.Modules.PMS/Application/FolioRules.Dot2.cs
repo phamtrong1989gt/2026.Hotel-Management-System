@@ -56,7 +56,7 @@ public static partial class FolioRules
     public const string MsgReceiptNoFolio = "Hãy chọn Folio";
     public const string MsgReceiptEmpty = "Folio này chưa có giao dịch";
     public const string MsgReceiptPageInvalid = "Trang không có giao dịch hiệu lực";
-    public const string MsgReceiptTitle = "PHIẾU THANH TOÁN FOLIO";
+    public const string MsgReceiptTitle = "PHIẾU THANH TOÁN";
     public const string MsgReceiptNotInvoice = "Phiếu này không có giá trị hoá đơn";
     public const string MsgPrintLogFailed = "Không ghi nhận được lần in, hãy thử lại";
 
@@ -180,20 +180,5 @@ public static partial class FolioRules
         }
 
         return missing;
-    }
-
-    /// <summary>
-    /// Các số cuối Phiếu thanh toán (R-08-07-9, D89), tính trên giao dịch HIỆU LỰC của phạm vi in, số CÓ DẤU (dương = đã thu / đã ghi nợ ròng): «Tổng tiền dịch vụ» = tổng
-    /// <c>Total</c> Revenue; «Tổng đã thanh toán» = −tổng <c>Total</c> Payment, Deposit và Refund (KHÔNG gồm công nợ); «Công nợ đối tác» = −tổng <c>Total</c> Receivable
-    /// (dòng riêng); «Còn lại» = tổng <c>Total</c> = dịch vụ − đã thanh toán − công nợ.
-    /// </summary>
-    /// <param name="rows">(<c>Nature</c>, <c>PaymentKind</c>, <c>Total</c>) của giao dịch hiệu lực.</param>
-    /// <returns>Dịch vụ, đã thanh toán, công nợ, còn lại.</returns>
-    public static (decimal Service, decimal Paid, decimal Receivable, decimal Balance) ReceiptTotals(IEnumerable<(byte Nature, byte? PaymentKind, decimal Total)> rows)
-    {
-        // MỘT định nghĩa tiền (A-232, <see cref="MoneyOf"/>): «Tổng đã thanh toán» = tiền thật đã thu ròng (KHÔNG công nợ), công nợ tách riêng — bản in vẫn tách như trước.
-        // Sổ ghi khoản thu / công nợ bằng số ÂM ⇒ <see cref="MoneyOf"/> đã đổi dấu (KHÔNG lấy trị tuyệt đối: đảo khoản thu của ngày trước làm phần ròng đổi chiều, phiếu phải in số âm).
-        var money = MoneyOf(rows);
-        return (money.Service, money.CashNet, money.Receivable, money.Balance);
     }
 }

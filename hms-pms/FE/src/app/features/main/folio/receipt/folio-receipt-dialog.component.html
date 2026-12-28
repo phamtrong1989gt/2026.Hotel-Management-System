@@ -1,5 +1,5 @@
 <!-- receipt/folio-receipt-dialog.component.html — M20 «Hộp Phiếu thanh toán Folio» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-07). UI/UX HOÃN (ui-debt.md UI-08-07-1): g-card + g-simple-table + ct-field có sẵn, KHÔNG SCSS riêng.
-     Đầu hộp: «Thông tin khách» + «In phiếu». Thân: lỗi ghi nhận in (đầu thân) → hàng chọn (Folio · Trang) → khung xem trước (tiêu đề, «không có giá trị hoá đơn», đầu phiếu, từng trang bill, tổng cộng). Footer chỉ «Đóng». -->
+     Đầu hộp: «Thông tin khách» + «In phiếu». Thân: lỗi ghi nhận in (đầu thân) → hàng chọn (Folio · Trang) → khung xem trước KHỚP bản in (tên khách sạn, tiêu đề, «không có giá trị hoá đơn», đầu phiếu, bảng dịch vụ, bảng thanh toán, phần tổng — không số nào âm). Footer chỉ «Đóng». -->
 <g-dialog-header [data]="data" [title]="titleText" icon="print" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" />
 <mat-dialog-content>
   <div class="body-modal g-w-100">
@@ -24,59 +24,50 @@
         @case ('error') { <g-error-state title="folio.receipt.bodyError" (retry)="loadBody()" /> }
         @default {
           @if (body) {
-            <article class="g-card" [attr.aria-label]="'folio.receipt.preview' | translate">
-              <h2 class="g-h5 g-m-0">{{ body.title }}</h2>
-              <p class="g-text--muted g-m-0">{{ body.disclaimer }}</p>
-              <p class="g-m-0 g-cluster">
-                <span>{{ 'folio.receipt.hotel' | translate }}: <span class="g-text--strong">{{ body.hotelName }}</span></span>
-                <span>{{ 'folio.receipt.booking' | translate }}: <span class="g-text--strong">{{ body.bookingReference }}</span></span>
-                <span>{{ 'folio.receipt.orderer' | translate }}: <span class="g-text--strong">{{ body.ordererFullName }}</span></span>
-              </p>
-              <p class="g-m-0 g-cluster">
-                <span>{{ folioNameText }}</span>
-                <span>{{ 'folio.receipt.checkIn' | translate }}: {{ (body.checkInTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
-                <span>{{ 'folio.receipt.checkOut' | translate }}: {{ (body.checkOutTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
-                <span>{{ 'folio.receipt.page' | translate }}: {{ body.page ?? ('folio.receipt.allPages' | translate) }}</span>
-                <span>{{ 'folio.receipt.printedAt' | translate }}: {{ body.printedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-              </p>
+            <article class="g-card g-stack g-stack--lg" [attr.aria-label]="'folio.receipt.preview' | translate">
+              <header class="g-text--center">
+                <p class="g-m-0 g-text--strong">{{ body.hotelName }}</p>
+                <h2 class="g-h5 g-m-0">{{ body.title }}</h2>
+                <p class="g-text--muted g-m-0">{{ body.disclaimer }}</p>
+              </header>
               @if (body.isEmpty) {
                 <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ body.emptyMessage || ('folio.receipt.empty' | translate) }}</span></div>
               }
-              @for (section of body.sections; track section.page) {
-                <section class="g-fg">
-                  <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'folio.receipt.pageN' | translate: { page: section.page } }}</span></h3>
-                  @if (infoLines(section).length > 0) {
-                    <div class="g-note g-note--info" role="status">
-                      <mat-icon>person</mat-icon>
-                      <span class="g-note__body">
-                        @for (line of infoLines(section); track line.key) { <span class="g-cluster"><span class="g-text--muted">{{ ('folio.' + line.key) | translate }}:</span> {{ line.value }}</span> }
-                      </span>
-                    </div>
-                  }
-                  @for (group of section.groups; track group.serviceTypeName) {
-                    <p class="g-text--strong g-m-0">{{ group.serviceTypeName }}</p>
-                    <g-simple-table [columns]="lineColumns" [rows]="groupTable(group).rows" [ariaLabel]="group.serviceTypeName" dense [rowTone]="subTone"
-                                    [footer]="groupTable(group).footer" footerLabel="folio.receipt.groupTotal" footerLabelColumn="name">
-                      <ng-template gSimpleCell="total" let-line><span [class.g-text--error]="line.total < 0">{{ money(line.total) }}</span></ng-template>
-                    </g-simple-table>
-                  }
-                  @if (body.sections.length > 1) {
-                    <p class="g-m-0 g-cluster">
-                      <span>{{ 'folio.receipt.serviceTotal' | translate }}: {{ money(section.serviceTotal) }}</span>
-                      <span>{{ 'folio.receipt.paidTotal' | translate }}: {{ money(section.paidTotal) }}</span>
-                      <span>{{ 'folio.receipt.receivableTotal' | translate }}: {{ money(section.receivableTotal) }}</span>
-                      <span class="g-text--strong">{{ 'folio.receipt.balance' | translate }}: {{ money(section.balance) }}</span>
-                    </p>
-                  }
+              @if (preview; as p) {
+                <ct-info [options]="p.info" [columns]="2" dense />
+                <section class="g-stack g-stack--sm">
+                  <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">room_service</mat-icon><span>{{ 'folio.receipt.services' | translate }}</span></h3>
+                  <g-simple-table [columns]="serviceColumns" [rows]="p.services" [trackBy]="trackRow" [rowTone]="rowTone" ariaLabel="folio.receipt.services" dense>
+                    @for (col of serviceColumns; track col.key) {
+                      <ng-template [gSimpleCell]="col.key" let-row><span [class.g-text--strong]="row.kind === 'head' || row.kind === 'total'">{{ row[col.key] }}</span></ng-template>
+                    }
+                  </g-simple-table>
                 </section>
+                <section class="g-stack g-stack--sm">
+                  <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'folio.receipt.payments' | translate }}</span></h3>
+                  <g-simple-table [columns]="paymentColumns" [rows]="p.payments" [trackBy]="trackRow" [rowTone]="rowTone" ariaLabel="folio.receipt.payments" dense>
+                    @for (col of paymentColumns; track col.key) {
+                      <ng-template [gSimpleCell]="col.key" let-row><span [class.g-text--strong]="row.kind === 'head' || row.kind === 'total'">{{ row[col.key] }}</span></ng-template>
+                    }
+                  </g-simple-table>
+                </section>
+                <div class="g-grid-2">
+                  <p class="g-m-0 g-text--muted">{{ p.taxNote }}</p>
+                  <dl class="g-m-0 g-stack g-stack--sm" [attr.aria-label]="'folio.receipt.totalsGroup' | translate">
+                    @for (line of p.totals; track line.key) {
+                      <div class="g-flex g-justify-between g-gap-3" [class.g-text--strong]="line.strong">
+                        <dt>{{ line.label }}</dt>
+                        <dd class="g-m-0 g-num g-text--right">{{ line.amount }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </div>
+                <div class="g-grid-2 g-text--center">
+                  @for (key of ['signGuest', 'signCashier']; track key) {
+                    <p class="g-m-0"><span class="g-text--strong">{{ 'folio.receipt.' + key | translate }}</span><br><span class="g-text--muted">{{ 'folio.receipt.signHint' | translate }}</span></p>
+                  }
+                </div>
               }
-              <section class="g-fg">
-                <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">summarize</mat-icon><span>{{ 'folio.receipt.totalsGroup' | translate }}</span></h3>
-                <p class="g-m-0">{{ 'folio.receipt.serviceTotal' | translate }}: <span class="g-text--strong">{{ money(body.serviceTotal) }}</span></p>
-                <p class="g-m-0">{{ 'folio.receipt.paidTotal' | translate }}: <span class="g-text--strong">{{ money(body.paidTotal) }}</span></p>
-                <p class="g-m-0">{{ 'folio.receipt.receivableTotal' | translate }}: <span class="g-text--strong">{{ money(body.receivableTotal) }}</span></p>
-                <p class="g-m-0">{{ 'folio.receipt.balance' | translate }}: <span class="g-text--strong">{{ money(body.balance) }}</span></p>
-              </section>
             </article>
           }
         }

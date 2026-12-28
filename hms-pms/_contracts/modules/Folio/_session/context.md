@@ -35,5 +35,6 @@ Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio 
 
 ## Việc còn mở
 
+- 2026-12-28: phiếu thanh toán đưa cho khách (F-08-07, #102): dấu của sổ chỉ được đổi thành số dương + nhãn ở `FolioReceiptBuilder` (hàm thuần, có test bất biến ngẫu nhiên); `PmsReportDocuments.Receipt.cs` và `folio.receipt.util.ts` chỉ trình bày, không tính lại. Mã mẫu in `phieu-thanh-toan-khach`.
 - 2026-12-25: chân bảng giao dịch «Tiền DV (n dòng)» và hai cột phần trăm của Màn Folio do hàm thuần `txServiceFooter` / `txRate` (folio.util.ts) quyết — đổi luật cộng / luật để trống thì sửa ở đó, có test riêng (#93).
 - Xem backlog.md (đợt 2–3, EV-05 / EV-06 / EV-26, trừ kho #38, hoá đơn #34, phân bổ phiếu thu #32) và decisions.md (mặc định chờ xác nhận).

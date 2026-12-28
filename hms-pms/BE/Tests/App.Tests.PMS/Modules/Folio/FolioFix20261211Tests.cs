@@ -314,20 +314,6 @@ public sealed class FolioFix20261211Tests : IDisposable
         third.Status.Should().BeTrue(third.Message + request.Errors);
     }
 
-    // ─────────── Lỗi 11 — dấu «Đã thanh toán» / «Công nợ» của phiếu ───────────
-
-    [Fact]
-    public void Loi11_DaoKhoanThuChuyenCongNo_DaThanhToanCoDau_CacSoCongKhop()
-    {
-        var reversedPayment = FolioRules.ReceiptTotals([(0, null, 5_500_000m), (1, (byte?)0, 500_000m), (1, (byte?)2, 5_000_000m)]);
-        var reversedDebt = FolioRules.ReceiptTotals([(0, null, 1_000_000m), (1, (byte?)3, 2_000_000m)]);
-
-        reversedPayment.Paid.Should().Be(-5_500_000m, "đảo khoản thu: đã thanh toán ròng âm, không in −4,500,000");
-        (reversedPayment.Service - reversedPayment.Paid - reversedPayment.Receivable).Should().Be(reversedPayment.Balance);
-        reversedDebt.Receivable.Should().Be(-2_000_000m);
-        (reversedDebt.Service - reversedDebt.Paid - reversedDebt.Receivable).Should().Be(reversedDebt.Balance);
-    }
-
     // ─────────── Lỗi 12 — hai request y hệt gửi cùng lúc ───────────
 
     /// <summary>Kho <c>CommandRequest</c> «thấy muộn»: lần tra ĐẦU trả rỗng (lần gửi kia chưa commit), các lần sau trả thật.</summary>

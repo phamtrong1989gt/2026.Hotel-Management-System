@@ -25,11 +25,11 @@ public sealed class PmsReportPrintSlotsTests
     private readonly Mock<IPmsReportHeader> _header = new();
     private readonly Mock<ICurrentUserService> _user = new();
     private readonly Mock<IExcelExportService> _excel = new();
-    private readonly ReportDocument _attached = new(new ReportDocumentHeader("Khách sạn Sen", "1 Lê Lợi"), "PHIẾU");
+    private ReportDocument _attached = new(new ReportDocumentHeader("Khách sạn Sen", "1 Lê Lợi"), "PHIẾU");
 
     private PmsReportPrinter Printer()
     {
-        _header.Setup(x => x.ApplyAsync(It.IsAny<ReportDocument>(), It.IsAny<CancellationToken>())).ReturnsAsync(_attached);
+        _header.Setup(x => x.ApplyAsync(It.IsAny<ReportDocument>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => _attached);
         _user.SetupGet(x => x.UserId).Returns(42);
         return new PmsReportPrinter(_renderer.Object, _viewer.Object, _user.Object, _excel.Object, _header.Object, _print.Object, NullLogger<PmsReportPrinter>.Instance);
     }
@@ -70,9 +70,14 @@ public sealed class PmsReportPrintSlotsTests
         var document = PmsReportDocuments.Receipt(PmsReportPrintSlots.SampleReceipt());
 
         ReportPdfFields.AssertWellFormed(document);
-        document.Info.Select(x => x.Label).Should().Equal(["Khách sạn", "Đặt phòng", "Người đặt", "Folio", "Nhận", "Trả", "Trang", "In lúc"]);
-        document.Tables.Should().ContainSingle().Which.Columns.Select(x => x.Title).Should().Equal(["Ngày", "Dịch vụ", "SL", "Giá", "CK", "Phí", "Thuế", "Tổng"]);
-        document.Totals.Select(x => x.Label).Should().Equal(["Tổng tiền dịch vụ", "Đã thanh toán", "Công nợ đối tác", "Còn lại"]);
+        document.Info.Select(x => x.Label).Should().Equal(["Khách hàng", "Mã đặt phòng", "Phòng", "In lúc", "Nhận phòng", "Trả phòng"]);
+        document.Tables.Select(x => x.Title).Should().Equal(["Dịch vụ đã sử dụng", "Thanh toán"]);
+        document.Tables[0].Columns.Select(x => x.Title).Should().Equal(["Ngày", "Dịch vụ", "SL", "Đơn giá", "Chiết khấu", "Thành tiền"]);
+        document.Tables[1].Columns.Select(x => x.Title).Should().Equal(["Ngày", "Hình thức thanh toán", "Số tiền"]);
+        document.Totals.Select(x => x.Label).Should().Equal(["Tiền dịch vụ", "Phải thanh toán", "Khách đã trả", "Còn phải trả"]);
+        document.Notes.Should().ContainSingle();
+        document.Signatures.Should().Equal(["Khách hàng", "Thu ngân"]);
+        PmsReportPrintSlots.FitsOwnLayout(PmsReportPrintSlots.ReceiptSlot, document).Should().BeTrue("phiếu thường khớp chính mẫu của nó");
     }
 
     [Fact]
@@ -200,6 +205,8 @@ public sealed class PmsReportPrintSlotsTests
     [Fact]
     public async Task In_theo_vi_tri_ap_dau_trang_truoc_roi_giao_cho_dich_vu_in_cua_loi_khong_chon_mau()
     {
+        // Phiếu khớp mẫu ⇒ dùng bản riêng của khách sạn (v3), không in lại.
+        _attached = PmsReportDocuments.Receipt(PmsReportPrintSlots.SampleReceipt());
         var file = new ReportFile([37, 80, 68, 70], "application/pdf", "pdf");
         _print.Setup(x => x.RenderAsync(PmsReportPrintSlots.ReceiptSlot, null, It.Is<object>(data => ReferenceEquals(data, _attached)), ReportFormat.Pdf, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReportPrintOutcome<ReportFile>(file, PmsReportPrintSlots.ReceiptTemplate, 3, null));
@@ -211,6 +218,28 @@ public sealed class PmsReportPrintSlotsTests
         result.Data.FileName.Should().StartWith("PhieuThanhToan_").And.EndWith(".pdf");
         _print.VerifyAll();
         _renderer.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(null, false)]
+    public async Task Phieu_khac_hinh_mau_ma_khach_san_dung_ban_rieng_thi_in_lai_bang_mau_goc(int? layoutVersion, bool reprint)
+    {
+        // Phiếu có dòng «Giảm giá»: bố cục riêng ghi cứng nhãn theo mẫu nên số «Giảm giá» sẽ nằm dưới nhãn «Phải thanh toán».
+        var body = PmsReportPrintSlots.SampleReceipt();
+        body.Totals.Insert(1, new FolioReceiptTotalDTO { Key = FolioReceiptTotalKeys.Discount, Amount = 50_000m });
+        _attached = PmsReportDocuments.Receipt(body);
+        var own = new ReportFile([1], "application/pdf", "pdf");
+        var original = new ReportFile([2], "application/pdf", "pdf");
+        _print.Setup(x => x.RenderAsync(PmsReportPrintSlots.ReceiptSlot, null, It.IsAny<object>(), ReportFormat.Pdf, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReportPrintOutcome<ReportFile>(own, PmsReportPrintSlots.ReceiptTemplate, layoutVersion, null));
+        _renderer.Setup(x => x.RenderAsync(ReportDocument.TemplateCode, It.Is<object>(data => ReferenceEquals(data, _attached)), ReportFormat.Pdf, It.IsAny<CancellationToken>())).ReturnsAsync(original);
+
+        var result = await Printer().RenderAsync(PmsReportPrintSlots.ReceiptSlot, Build, "PhieuThanhToan");
+
+        result.Status.Should().BeTrue(result.Message);
+        result.Data!.Content.Should().Equal(reprint ? original.Content : own.Content);
+        _renderer.Verify(x => x.RenderAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<ReportFormat>(), It.IsAny<CancellationToken>()), Times.Exactly(reprint ? 1 : 0));
     }
 
     [Fact]
