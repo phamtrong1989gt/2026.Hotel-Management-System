@@ -59,7 +59,7 @@ Quản lý danh mục nhóm nguồn khách (kênh bán) của MỘT khách sạn
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-03-01-1 | Mọi thao tác ghi chỉ xử lý khách sạn đang mở: máy chủ đối chiếu `HotelId` của lệnh với `HotelId` của bản ghi và từ chối khi sai (kể cả gọi thẳng API); `HotelId` bất biến sau khi tạo. | BR-M03-001, BR-M03-136, A-10 |
-| R-03-01-2 | Ô Khách sạn ở bộ lọc cho xem nhóm của khách sạn khác, mỗi lần MỘT khách sạn, danh sách chọn chỉ có khách sạn Sử dụng (VW-07); khi khác khách sạn đang mở thì màn chỉ đọc: khoá Thêm mới, Sửa, Xoá, Lưu và hiện "Đang xem khách sạn <tên> (chỉ đọc)". Đổi ô này không đổi `HotelId` của bản ghi nào và không đổi khách sạn ghi; máy chủ vẫn từ chối lệnh ghi mang `HotelId` khác khách sạn đang mở. Giai đoạn 1 danh sách chọn gồm mọi khách sạn Sử dụng (A-10, D12). | BR-M03-138, D76, OQ-M03-036 (đã đóng), A-10 |
+| R-03-01-2 | Ô Khách sạn ở bộ lọc cho xem nhóm của khách sạn khác, mỗi lần MỘT khách sạn, danh sách chọn chỉ có khách sạn Sử dụng (VW-07); khi khác khách sạn đang mở thì màn chỉ đọc: khoá Thêm mới, Sửa, Xoá, Lưu và hiện "Đang xem khách sạn <tên> (chỉ đọc)". Đổi ô này không đổi `HotelId` của bản ghi nào và không đổi khách sạn ghi; máy chủ vẫn từ chối lệnh ghi mang `HotelId` khác khách sạn đang mở. **ĐỔI 2026-12-28 theo dev (A-243):** máy chủ chỉ cho xem khách sạn đang Sử dụng mà người dùng CÓ VAI TRÒ (danh sách chọn cũng vậy); khách sạn khác thì từ chối «Khách sạn không hợp lệ», cùng một câu với khách sạn không tồn tại hay đã Ngừng. | BR-M03-138, D76, OQ-M03-036 (đã đóng), A-10, A-243 |
 | R-03-01-3 | `Code` bắt buộc, tối đa 50 ký tự; máy chủ bỏ khoảng trắng đầu và cuối rồi mới kiểm và lưu (CHECK ở DB là lưới an toàn: không rỗng, đã bỏ khoảng trắng đầu cuối). SRS không đặt tập ký tự cho `Code` của MOD-03. | BR-M03-004, A-60, [AI đề xuất] (bỏ khoảng trắng ở máy chủ) |
 | R-03-01-4 | `Name` bắt buộc, tối đa 200 ký tự; bỏ khoảng trắng đầu và cuối trước khi kiểm và lưu. | BR-M03-006, A-60, [AI đề xuất] (bỏ khoảng trắng ở máy chủ) |
 | R-03-01-5 | `Code` duy nhất vĩnh viễn trong MỘT khách sạn (cùng `HotelId`), kể cả nhóm đã Ngừng sử dụng; so không phân biệt hoa thường sau khi bỏ khoảng trắng đầu và cuối ("ota " trùng "OTA"); ràng buộc duy nhất thường, KHÔNG lọc theo `Status`. | BR-M03-005, INV-10, A-60 |
@@ -98,7 +98,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Ngừng sử dụng nhóm đang chứa đối tác mặc định | DEFAULT_PARTNER_IN_GROUP | "Nhóm đang chứa đối tác mặc định «<tên>» nên không ngừng sử dụng được; hãy chuyển đối tác này sang nhóm khác trước" dưới ô `Status` [dev 2026-12-09, AI đề xuất câu chữ] |
 
 ## Phạm vi dữ liệu & quyền
-- Quản trị viên thấy và sửa mọi nhóm của khách sạn đang mở; xem được nhóm của khách sạn khác ở chế độ chỉ đọc (R-03-01-2). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (A-10, D12).
+- Quản trị viên thấy và sửa mọi nhóm của khách sạn đang mở; xem được nhóm của khách sạn khác mà mình có vai trò, ở chế độ chỉ đọc (R-03-01-2, A-243).
 - Quyền theo `Controller/Action` ở SSO (A-09). Mã truy vết SRS (không dùng làm tên quyền): M03-F01-VIEW, -ADD, -EDIT, -DELETE. SRS ghi tác nhân là Quản trị viên.
 
 ## Tác động bảng

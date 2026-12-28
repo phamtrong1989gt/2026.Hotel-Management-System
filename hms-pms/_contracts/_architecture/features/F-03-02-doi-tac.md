@@ -64,7 +64,7 @@ Quản lý đối tác của MỘT khách sạn: bên đặt hoặc bên chịu 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-03-02-1 | Mọi thao tác ghi chỉ xử lý khách sạn đang mở: máy chủ đối chiếu `HotelId` của lệnh với `HotelId` của bản ghi và từ chối khi sai (kể cả gọi thẳng API); `HotelId` bất biến sau khi tạo. | BR-M03-001, BR-M03-136, A-10 |
-| R-03-02-2 | Ô Khách sạn ở bộ lọc cho xem đối tác của khách sạn khác, mỗi lần MỘT khách sạn Sử dụng (VW-07); khác khách sạn đang mở thì màn chỉ đọc: khoá Thêm mới, Sửa, Xoá, tra cứu mã số thuế, Lưu, Vẫn tạo mới, Vẫn lưu và hiện "Đang xem khách sạn <tên> (chỉ đọc)". Máy chủ vẫn từ chối lệnh ghi mang `HotelId` khác khách sạn đang mở. | BR-M03-138, D76, OQ-M03-036 (đã đóng) |
+| R-03-02-2 | Ô Khách sạn ở bộ lọc cho xem đối tác của khách sạn khác, mỗi lần MỘT khách sạn Sử dụng (VW-07); khác khách sạn đang mở thì màn chỉ đọc: khoá Thêm mới, Sửa, Xoá, tra cứu mã số thuế, Lưu, Vẫn tạo mới, Vẫn lưu và hiện "Đang xem khách sạn <tên> (chỉ đọc)". Máy chủ vẫn từ chối lệnh ghi mang `HotelId` khác khách sạn đang mở. **ĐỔI 2026-12-28 theo dev (A-243):** máy chủ chỉ cho xem khách sạn đang Sử dụng mà người dùng CÓ VAI TRÒ (danh sách chọn cũng vậy); khách sạn khác thì từ chối «Khách sạn không hợp lệ», cùng một câu với khách sạn không tồn tại hay đã Ngừng. | BR-M03-138, D76, OQ-M03-036 (đã đóng), A-243 |
 | R-03-02-3 | `PartnerGroupId` bắt buộc và là ô chọn đầu tiên khi thêm; mỗi đối tác thuộc đúng một nhóm, không có đối tác rời. Danh sách chọn chỉ có nhóm đang Sử dụng của khách sạn đang mở; máy chủ từ chối `PartnerGroupId` của khách sạn khác hoặc nhóm không tồn tại và không ghi (INV-37). Khi sửa mà ĐỔI nhóm thì nhóm mới cũng PHẢI đang Sử dụng, kể cả đối tác mặc định (dev 2026-12-09; nhóm đang chứa đối tác mặc định không ngừng được — R-03-01-23). | BR-M03-017, BR-M03-136, INV-37 |
 | R-03-02-4 | `Code` bắt buộc, tối đa 50 ký tự; máy chủ bỏ khoảng trắng đầu và cuối rồi mới kiểm và lưu (CHECK ở DB: không rỗng, đã bỏ khoảng trắng đầu cuối). | BR-M03-018, A-60, [AI đề xuất] (bỏ khoảng trắng ở máy chủ) |
 | R-03-02-5 | `Code` duy nhất vĩnh viễn trong MỘT khách sạn, chặn cứng, kể cả đối tác đã Ngừng sử dụng; so không phân biệt hoa thường sau khi bỏ khoảng trắng đầu và cuối; trùng thì từ chối với "Mã đã tồn tại" dưới trường `Code`, không ghi; khi sửa loại trừ chính đối tác đang sửa và `Code` không bị khoá. Ràng buộc duy nhất thường, KHÔNG lọc theo `Status`. | BR-M03-019, INV-10, A-60 |
@@ -121,7 +121,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
-- Quản trị viên (theo tệp luồng; SRS còn ghi Lễ tân và Kế toán, luồng phẳng D12 nên chưa tách) thấy và sửa mọi đối tác của khách sạn đang mở; xem được đối tác của khách sạn khác ở chế độ chỉ đọc (R-03-02-2). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (A-10, D12).
+- Quản trị viên (theo tệp luồng; SRS còn ghi Lễ tân và Kế toán, luồng phẳng D12 nên chưa tách) thấy và sửa mọi đối tác của khách sạn đang mở; xem được đối tác của khách sạn khác mà mình có vai trò, ở chế độ chỉ đọc (R-03-02-2, A-243).
 - Quyền theo `Controller/Action` ở SSO (A-09). Mã truy vết SRS (không dùng làm tên quyền): M03-F02-VIEW, -ADD, -EDIT, -DELETE, -LOOKUP_TAX.
 - Module khác (MOD-04, MOD-05, MOD-06, MOD-08, MOD-09, MOD-15, MOD-16) chỉ đọc đối tác qua VW-09 kèm `HotelId`, thấy đúng nhóm cột (a); hồ sơ của khách sạn khác không có trong kết quả.
 

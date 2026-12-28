@@ -168,7 +168,7 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
   equal('tiền trước thuế + thuế = tổng', draft.totalAmountBeforeTax + draft.totalTaxAmount, draft.totalAmount);
 
   scenario('6. Số giấy tờ của khách');
-  const guests = await get('danh sách khách', 'Customer/SearchPaged?PageIndex=1&PageSize=50');
+  const guests = await post('danh sách khách', 'Customer/SearchPaged', { pageIndex: 1, pageSize: 50 });
   const guest = (guests.items ?? guests).find((g) => g.fullName === 'Khách E101');
   equal('danh sách chỉ hiện 4 số cuối', guest?.identificationCard, '••••••••0101');
   equal('hồ sơ mở bằng quyền Xem hồ sơ hiện đủ số', (await get('mở hồ sơ khách', `Customer/GetById/${guest?.id}`)).identificationCard, '001090000101');
