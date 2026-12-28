@@ -25,7 +25,7 @@
 
 ## Việc kế tiếp
 
-- (2026-12-28) «Đối chiếu doanh thu và hoá đơn» đã có bản DevExpress ở màn «Báo cáo» (decisions #29, A-244, R-15-11-35); đã xem PDF thật do Report Service dựng; CHƯA mở trên màn thật vì `RevenueReport/Reconciliation` mới cấp cho Kế toán và Quản lý (sso-143), Quản trị viên chưa có nên không thấy báo cáo. Chờ dev quyết có cấp cho Quản trị viên không. Script `scripts/sql/2026-12-28_report-center-seed-bo-sung.sql` đã chạy ở HMS.OPER dev; máy chủ khác phải chạy.
+- (2026-12-28) «Đối chiếu doanh thu và hoá đơn» đã có bản DevExpress ở màn «Báo cáo» (decisions #29, A-244, R-15-11-35); đã xem PDF thật do Report Service dựng; đã mở trên màn thật 28/12 (KS01, 01/12 đến 26/12: ghi sổ 12.415.000, hoá đơn 2.645.000, chênh 9.770.000, 4 bill; khớp màn cũ và SELECT). Quản trị viên được cấp quyền xem và xuất bằng `sso-147` (dev duyệt 28/12, đã chạy HMS.SSO dev). Script `scripts/sql/2026-12-28_report-center-seed-bo-sung.sql` đã chạy ở HMS.OPER dev; máy chủ khác phải chạy.
 - (2026-12-27) Báo cáo mở từ Dashboard bằng địa chỉ / F5 không còn về trống (`shared/report-drill.util.ts`, OperationsReport decisions #41). Đã commit 27/12 cùng đợt Dashboard một trang.
 - (2026-12-24) Đợt review UX: khoá Xuất / In khi ô lọc đã đổi; nhận `?date=` từ Dashboard vận hành; «Ca {{n}}», «Doanh thu ghi sổ», thuế «8%», «đ» ở Night Audit. Cần ghi history sau review độc lập.
 - (2026-12-21) Logo khách sạn đã lên mọi bản in (Hotel · A-216): khi nghiệm thu bản in, kiểm góc trái đầu trang có logo và không lệch bảng.
