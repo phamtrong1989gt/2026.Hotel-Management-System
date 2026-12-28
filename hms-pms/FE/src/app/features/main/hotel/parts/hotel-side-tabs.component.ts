@@ -1,6 +1,12 @@
 // parts/hotel-side-tabs.component.ts — TAB DỌC kiểu Folio dùng ở hai chỗ của module Khách sạn: cột chọn khách sạn (trang hồ sơ) và cột nhóm ô (hộp Thêm / Sửa). KHỐI HIỂN THỊ THUẦN.
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
+
+/** Bề rộng mà tab xếp thành hàng ngang — PHẢI khớp `@media` ở hotel-side-tabs.component.scss. */
+const NARROW_QUERY = '(max-width: 960px)';
 
 /** Một tab. Chữ đã dịch sẵn (nơi chứa dựng lại khi đổi ngôn ngữ). */
 export interface HotelSideTab {
@@ -31,6 +37,9 @@ export class HotelSideTabsComponent {
   /** Tên nhóm tab cho trình đọc màn hình (đã dịch). */
   readonly label = input('');
   readonly pick = output<string>();
+
+  /** Màn hẹp: tab đang nằm ngang ⇒ báo đúng hướng cho trình đọc màn hình. */
+  readonly narrow = toSignal(inject(BreakpointObserver).observe(NARROW_QUERY).pipe(map((s) => s.matches)), { initialValue: false });
 
   /** Phím mũi tên / Home / End chuyển con trỏ giữa các tab; Enter / Space mới mở. */
   onKeys(event: KeyboardEvent): void {

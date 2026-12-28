@@ -9,12 +9,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+import { APP, ROOT, extractExportedFunctions, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.HOTEL_EDIT_DIR || join(APP, 'features', 'main', 'hotel');
 const raw = (...p) => readFileSync(join(DIR, ...p), 'utf8').replace(/\r\n/g, '\n');
 const PLATFORM = join(ROOT, JSON.parse(readFileSync(join(ROOT, 'fe-app.json'), 'utf8')).kit, 'platform');
-const { firstValueFrom, map, of } = createRequire(join(ROOT, 'package.json'))('rxjs');
+const { Subject, catchError, firstValueFrom, map, of, throwError } = createRequire(join(ROOT, 'package.json'))('rxjs');
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 
@@ -85,7 +85,7 @@ function logoBox(saved) {
   const picker = { error: '' };
   const form = new FormGroup({ logoImage: new FormControl(null) });
   const box = Object.assign(new Harness(), {
-    cdr, form, acceptedLogo: null, data: { dto: { logoImage: saved } }, channelForm: new FormGroup({}), formTabs: () => ({ logoPicker: () => picker }), refreshTitle() {}, syncChannelLock() {},
+    cdr, form, acceptedLogo: null, data: { dto: { logoImage: saved } }, channelForm: new FormGroup({}), formTabs: () => ({ logoPicker: () => picker }), refreshTitle() {}, syncChannelLock() {}, loadDepartments() {},
     setFormFromDto() { form.patchValue({ logoImage: this.data.dto.logoImage }, { emitEvent: false }); },
   });
   box.rejectUnsupportedLogo();
@@ -133,6 +133,81 @@ test('«Lưu và thêm mới» xong, chưa gõ gì ⇒ hai ô giờ không bị 
     field.onPick(null);
     assert.deepEqual([form.dirty, !control.value], [false, true], name);
   }
+});
+
+test('Lưu khi còn ô sai ở nhóm khác ⇒ mở nhóm chứa ô đó và vẽ ngay, trước khi lõi đưa con trỏ tới; ô lạ ⇒ đứng yên', () => {
+  // Hàm tìm phần của lõi lấy nguyên văn.
+  const js = ts.transpileModule(extractExportedFunctions(join(PLATFORM, 'ui', 'form-sections', 'form-sections.logic.ts'), ['sectionIdOfElement']), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  const sectionIdOfElement = new Function(`${js.replace(/^export /gm, '')}\nreturn sectionIdOfElement;`)();
+  const Harness = harness(['beforeFocusInvalid'], { sectionIdOfElement, HOTEL_GROUPS: groups.HOTEL_GROUPS, groupOfField: groups.groupOfField });
+  const jump = (info) => { const drawn = []; const box = Object.assign(new Harness(), { group: 'general', cdr: { detectChanges() { drawn.push(box.group); } } }); box.beforeFocusInvalid(info); return [box.group, drawn]; };
+  const node = (section, parentElement = null) => ({ id: '', parentElement, getAttribute: (name) => (name === 'data-g-section' ? section : null) });
+  assert.deepEqual(jump({ element: node(null, node('dayClose')), path: 'code' }), ['dayClose', ['dayClose']], 'theo phần tử trước');
+  assert.deepEqual(jump({ element: null, path: 'companyName' }), ['company', ['company']], 'không có phần tử thì theo tên ô');
+  assert.deepEqual(jump({ element: node('phan-la'), path: 'khongCo.x' }), ['general', []]);
+});
+
+/** Hộp Thêm có ô «Đơn vị / Mã» và ô Tên; mỗi lượt tra đơn vị là một luồng do test phát. */
+function departmentBox({ isCreate = true, name = null } = {}) {
+  const Harness = harness(['loadDepartments', 'onDepartmentPicked', 'fillNameFromDepartment', 'get selectedCode', 'afterResetForNext'], { map, catchError, of, trimmed: util.trimmed });
+  const asked = [];
+  const box = Object.assign(new Harness(), {
+    cdr, isCreate, recordId: 7, form: new FormGroup({ code: new FormControl(null), name: new FormControl(name) }), responseAdapter: { payload: (r) => r?.data ?? null },
+    service: { searchDepartments: (key, hotelId) => { const reply = new Subject(); asked.push({ key, hotelId, reply }); return reply; } },
+  });
+  const answer = (at, ...codes) => asked[at].reply.next({ data: codes.map((code) => ({ code, name: `Đơn vị ${code}` })) });
+  return { box, asked, answer, name: () => box.form.get('name').value };
+}
+
+test('chọn đơn vị A rồi đổi nhanh sang B: câu trả lời của A về sau không điền nhầm Tên', () => {
+  const { box, answer, name } = departmentBox();
+  box.onDepartmentPicked('KS01');
+  box.onDepartmentPicked('KS02');
+  answer(1, 'KS02');
+  assert.equal(name(), 'Đơn vị KS02');
+  answer(0, 'KS01');
+  assert.deepEqual([box.selectedCode, name()], ['KS02', 'Đơn vị KS02']);
+
+  const late = departmentBox();
+  late.box.onDepartmentPicked('KS01');
+  late.box.onDepartmentPicked('KS02');
+  late.answer(0, 'KS01');
+  assert.equal(late.name(), null, 'A về trước B cũng không điền');
+  late.box.onDepartmentPicked(null);
+  late.answer(1, 'KS02');
+  assert.equal(late.name(), null, 'đã bỏ chọn thì thôi');
+});
+
+test('chọn một đơn vị ⇒ điền sẵn Tên; Tên đã có của khách sạn đang Sửa thì giữ', () => {
+  const add = departmentBox();
+  add.box.onDepartmentPicked(' KS01 ');
+  add.answer(0, 'ks01');
+  assert.equal(add.name(), 'Đơn vị ks01', 'so mã không phân biệt hoa thường');
+  const editing = departmentBox({ isCreate: false, name: 'Tên cũ' });
+  editing.box.onDepartmentPicked('KS02');
+  editing.answer(0, 'KS02');
+  assert.deepEqual([editing.name(), editing.asked[0].hotelId], ['Tên cũ', 7]);
+});
+
+test('«Lưu và thêm mới» ⇒ về nhóm đầu và hỏi lại danh sách đơn vị (đơn vị vừa dùng không còn trong ô chọn); tra lỗi ⇒ danh sách trống', () => {
+  const { box, asked, answer } = departmentBox();
+  let shown;
+  const open = () => { box.departmentInitial$.subscribe((list) => { shown = list.map((x) => x.code); }); };   // như ô chọn của lõi: danh sách ban đầu đổi thì nghe luồng mới
+  box.loadDepartments();
+  const before = box.departmentInitial$;
+  open();
+  answer(0, 'KS01', 'KS02');
+  assert.deepEqual(shown, ['KS01', 'KS02']);
+  box.group = 'hours';
+  box.afterResetForNext();
+  assert.notEqual(box.departmentInitial$, before, 'phải là luồng mới thì ô chọn mới nghe lại');
+  open();
+  answer(1, 'KS02');
+  assert.deepEqual([shown, box.group, asked.map((a) => [a.key, a.hotelId])], [['KS02'], 'general', [['', null], ['', null]]]);
+  box.service.searchDepartments = () => throwError(() => new Error('mất mạng'));
+  box.loadDepartments();
+  open();
+  assert.deepEqual(shown, []);
 });
 
 test('khách sạn đang ngừng sử dụng ⇒ câu nhắc ở đầu hộp, còn tới khi LƯU bật lại (gạt công tắc chưa đủ); hộp Thêm không có', () => {

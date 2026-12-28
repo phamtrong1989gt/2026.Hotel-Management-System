@@ -83,10 +83,17 @@ export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelServi
   /** Mỗi lượt gọi lấy tối đa số dòng máy chủ cho phép; nhiều khách sạn hơn thì `searchPageApi` gọi tiếp. */
   protected override get defaultPageSize(): number { return HOTEL_PAGE_SIZE; }
 
-  /** Nạp MỌI khách sạn, lần lượt từng trang dữ liệu tới khi đủ tổng số (cột chọn không có phân trang nên không được thiếu). Trả về: phong bì của trang cuối; các dòng đã gom nằm ở `collected`. */
+  /**
+   * Nạp MỌI khách sạn, lần lượt từng trang dữ liệu tới khi đủ tổng số (cột chọn không có phân trang nên không được thiếu). Trả về: phong bì của trang cuối; các dòng đã gom nằm ở `collected`.
+   * Máy chủ báo lỗi trong phong bì (HTTP 200, `status` = false) ở BẤT KỲ trang nào ⇒ ném lỗi để lớp nền hiện «Thử lại»: phong bì đó không có dòng nào, để nguyên thì trang báo nhầm «Chưa có khách sạn».
+   */
   override searchPageApi(): Observable<any> {
     this.collected = [];
-    const page = (pageIndex: number) => this.service.searchPaged({ ...this.params, pageIndex }).pipe(tap((res) => this.collected.push(...this.responseAdapter.paged<HotelDTO>(res).rows)));
+    const page = (pageIndex: number) => this.service.searchPaged({ ...this.params, pageIndex }).pipe(tap((res) => {
+      const verdict = this.responseAdapter.mutation(res);
+      if (!verdict.ok) throw new Error(verdict.message || 'Hotel/SearchPaged');
+      this.collected.push(...this.responseAdapter.paged<HotelDTO>(res).rows);
+    }));
     return page(1).pipe(
       expand((res, index) => {
         const { rows, total } = this.responseAdapter.paged<HotelDTO>(res);

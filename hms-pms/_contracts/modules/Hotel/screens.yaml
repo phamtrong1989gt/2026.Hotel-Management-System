@@ -38,7 +38,6 @@ screens:
         uses: [SearchPaged, GetById]   # GetById: bấm chọn ⇒ nạp bản chi tiết (logo)
         actions: [Export]
         paging: true
-        selectable: true
         columns:
           - { field: name }
           - { field: code }

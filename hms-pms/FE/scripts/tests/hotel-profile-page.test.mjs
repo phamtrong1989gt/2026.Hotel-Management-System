@@ -123,6 +123,27 @@ test('tổng báo thừa (có người vừa đổi dữ liệu) ⇒ dừng ở 
   assert.equal(component.listData.length, 1);
 });
 
+test('máy chủ báo lỗi trong phong bì (HTTP 200) ⇒ báo lỗi nạp có «Thử lại», KHÔNG báo nhầm «Chưa có khách sạn»; thử lại được thì hiện hồ sơ', () => {
+  const { component } = open();
+  const good = component.service.searchPaged;
+  component.service.searchPaged = () => of({ status: false, message: 'Hệ thống đang bận', data: null });
+  component.ngOnInit();
+  assert.deepEqual([component.loadError, component.loaded, component.hotel], [true, false, null]);
+  const html = markup('hotel.component.html');
+  assert.ok(html.indexOf('@if (loadError)') >= 0 && html.indexOf('@if (loadError)') < html.indexOf('g-empty-state'), 'trạng thái lỗi xét trước trạng thái trống');
+  component.service.searchPaged = good;
+  component.searchPage();
+  assert.deepEqual([component.loadError, component.loaded, component.hotel.id], [false, true, 1]);
+});
+
+test('trang dữ liệu thứ hai bị lỗi ⇒ báo lỗi nạp, không hiện cột chọn thiếu khách sạn', () => {
+  const { component } = open({ list: [hotel(1), hotel(2), hotel(3)], pageSize: 2 });
+  const good = component.service.searchPaged;
+  component.service.searchPaged = (p) => (p.pageIndex === 2 ? of({ status: false, message: 'x', data: null }) : good(p));
+  component.ngOnInit();
+  assert.deepEqual([component.loadError, component.loaded, component.listData.length], [true, false, 0]);
+});
+
 test('bản chi tiết đang về: đã thấy đủ thông tin, ô logo để trống; về rồi mới có logo; chọn lại thì hiện ngay logo đã nhớ', () => {
   const waiting = new Subject();
   let first = true;
@@ -271,11 +292,6 @@ test('bảy nhóm phủ ĐÚNG các ô của form, mỗi ô một nhóm; ô ẩn
   for (const name of hidden.slice(1)) assert.ok(!tabs.includes(`'${name}'`), `${name} không được có ô nhập`);
 });
 
-test('Lưu khi còn ô sai: nhảy sang nhóm chứa ô đó; «Lưu và thêm mới» về nhóm đầu', () => {
-  const edit = raw('edit', 'hotel-edit.component.ts');
-  const jump = /beforeFocusInvalid\(info: InvalidFieldInfo\): void \{[\s\S]*?\n  \}/.exec(edit)?.[0] ?? '';
-  assert.match(jump, /sectionIdOfElement\(info\.element, HOTEL_GROUPS\.map\(\(g\) => g\.id\)\) \?\? groupOfField\(/);
-  assert.ok(jump.indexOf('this.group = ') > 0 && jump.indexOf('this.group = ') < jump.indexOf('detectChanges()'), 'đổi nhóm rồi vẽ ngay để ô nhận được con trỏ');
-  assert.match(/afterResetForNext\(\): void \{[\s\S]*?\n  \}/.exec(edit)?.[0] ?? '', /this\.group = 'general';/);
+test('tra nhóm theo tên ô', () => {
   for (const [name, id] of [['taxCode', 'general'], ['companyName', 'company'], ['gateRunTimeoutSeconds', 'dayClose'], ['khong-co', null]]) assert.equal(groups.groupOfField(name), id);
 });

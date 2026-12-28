@@ -223,12 +223,8 @@ export class HotelEditComponent
     this.channelOptions = this.appCommon.getAllControlOptions(this.channelForm, this.modulePrefix);
     this.channelForm.get('channelSyncEnabled')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((next) => { void this.onChannelToggle(next === true); });
 
-    const hotelId = this.isCreate ? null : this.recordId;
-    this.departmentApiUrl = this.service.departmentSearchUrl(hotelId);
-    this.departmentInitial$ = this.service.searchDepartments('', hotelId).pipe(
-      map((rs) => this.responseAdapter.payload<HotelDepartmentOptionDTO[] | null>(rs) ?? []),
-      catchError(() => of([] as HotelDepartmentOptionDTO[])),
-    );
+    this.departmentApiUrl = this.service.departmentSearchUrl(this.isCreate ? null : this.recordId);
+    this.loadDepartments();
     this.applyUnits();
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.applyUnits(); this.refreshTitle(); this.cdr.markForCheck(); });
     this.refreshTitle();   // có ngay lúc mở (M3: từ bản trang đang hiện, thay bằng bản GetById khi nạp xong)
@@ -368,9 +364,17 @@ export class HotelEditComponent
 
   // ── Ô «ĐƠN VỊ / MÃ» (select-api) ──────────────────────────────────────────────────────────────────────────────────────────
 
+  /** Đặt danh sách đơn vị ban đầu của ô (trước khi gõ tìm). Mỗi lần gọi tạo luồng MỚI nên ô chọn hỏi lại máy chủ; lỗi tra cứu ⇒ danh sách trống, vẫn gõ tìm được. */
+  private loadDepartments(): void {
+    this.departmentInitial$ = this.service.searchDepartments('', this.isCreate ? null : this.recordId).pipe(
+      map((rs) => this.responseAdapter.payload<HotelDepartmentOptionDTO[] | null>(rs) ?? []),
+      catchError(() => of([] as HotelDepartmentOptionDTO[])),
+    );
+  }
+
   /**
    * Người dùng chọn / xoá một đơn vị ở ô «Đơn vị / Mã»: ghi mã vào ô `code` (rỗng ⇒ null) rồi, khi có mã, tra tên đơn vị để ĐIỀN SẴN ô Tên (sửa được). Điền sẵn CHỈ khi ô Tên trống, hoặc đang Thêm mà người dùng
-   * chưa tự gõ Tên — KHÔNG đè Tên đã có của khách sạn khi Sửa [AI-PROPOSED]. Tác dụng phụ: gọi SearchDepartments (lỗi tra cứu bỏ qua — chỉ mất tiện ích điền sẵn). Tham số: `value` mã đơn vị đã chọn.
+   * chưa tự gõ Tên — KHÔNG đè Tên đã có của khách sạn khi Sửa [AI-PROPOSED]. Tác dụng phụ: gọi SearchDepartments (lỗi tra cứu bỏ qua — chỉ mất tiện ích điền sẵn); câu trả lời về khi ô đã chọn đơn vị KHÁC thì bỏ. Tham số: `value` mã đơn vị đã chọn.
    */
   onDepartmentPicked(value: unknown): void {
     const code = typeof value === 'string' ? value.trim() : '';
@@ -383,6 +387,7 @@ export class HotelEditComponent
     if (!code) return;
     this.service.searchDepartments(code, this.isCreate ? null : this.recordId).subscribe({
       next: (rs) => {
+        if (this.selectedCode !== code) return;
         const list = this.responseAdapter.payload<HotelDepartmentOptionDTO[] | null>(rs) ?? [];
         const hit = list.find((x) => (x.code ?? '').toLowerCase() === code.toLowerCase());
         this.fillNameFromDepartment(hit?.name);
@@ -556,12 +561,13 @@ export class HotelEditComponent
   }
 
   /**
-   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở ⇒ về nhóm đầu và bỏ câu chặn cũ dưới công tắc Trạng thái (ngoài form nên `form.reset` không dọn). Các ô khác (Đơn vị / Mã, Tên, giờ, tham số) đã về đúng giá trị lúc mở.
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở ⇒ về nhóm đầu và bỏ câu chặn cũ dưới công tắc Trạng thái (ngoài form nên `form.reset` không dọn), hỏi lại danh sách đơn vị vì đơn vị vừa dùng không còn chọn được. Các ô khác (Đơn vị / Mã, Tên, giờ, tham số) đã về đúng giá trị lúc mở.
    */
   afterResetForNext(): void {
     this.statusBlockedMsg = '';
     this.acceptedLogo = null;
     this.group = 'general';
+    this.loadDepartments();
     this.cdr.markForCheck();
   }
 
@@ -609,7 +615,7 @@ export class HotelEditComponent
     return Array.isArray(rs?.data) ? { ...rs, data: [...rs.data].sort((a, b) => (b?.count ?? 0) - (a?.count ?? 0)) } : rs;
   }
 
-  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `hotel.refTable.<tableName>` (đủ 75 bảng DC-12, chữ AI soạn — UI-02-01-24, dev duyệt); bảng mới chưa có khoá thì hiện nguyên tên bảng BE trả. Tham số: `tableName`. */
+  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `hotel.refTable.<tableName>` (đủ mọi bảng DC-12, chữ AI soạn — UI-02-01-24, dev duyệt); bảng mới chưa có khoá thì hiện nguyên tên bảng BE trả. Tham số: `tableName`. */
   private referenceTableLabel(tableName: string): string {
     const key = `hotel.refTable.${tableName}`;
     const label = this.translate.instant(key);

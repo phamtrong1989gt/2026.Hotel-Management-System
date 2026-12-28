@@ -32,7 +32,7 @@ root:
     response: List<HotelDTO>
     note: "LogoImage (ảnh logo nhúng, R-02-01-9) KHÔNG điền ở danh sách: phản hồi và Xuất Excel không mang ảnh (cột không được đọc, DTO để trống) — 50-100 dòng × tới 100.000 ký tự là quá nặng. Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sắp Code tăng dần (R-02-01-51). Hiện MỌI khách sạn kể cả Ngừng sử dụng (R-02-01-39). Hotel KHÔNG có HotelId ⇒ controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48, D12). Tìm ở tiêu đề cột Mã / Tên / Mã số thuế / Điện thoại / Email; Địa chỉ không tìm."
 
-  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  # Count — số khách sạn theo trạng thái (Tất cả · Sử dụng · Ngừng sử dụng). GIỮ HỢP ĐỒNG: trang hồ sơ không còn hàng chip nên giao diện không gọi (decisions #34). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
     method: GET
     route: Count
@@ -87,7 +87,7 @@ root:
       thiếu ⇒ "Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại", lệch (so theo tick, `CatalogEditStamp.Matches`) ⇒ ERR-STATE "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại" (Field = ExpectedUpdatedDate), KHÔNG ghi — chống đè
       DefaultServiceCharge / DefaultTaxRate và bật lại khách sạn vừa Ngừng sử dụng. Ghi `UpdatedDate = CatalogEditStamp.Next(...)` (luôn tăng); `UpdatedDate` là concurrency token ⇒ ghi chen giữa lúc nạp và lúc lưu ⇒ cùng ERR-STATE.
       `ResetHousekeepingOnDayClose` (CF-27) là `bool?` + [Required] ở lệnh Sửa (lessons #13; decisions #20): thiếu ⇒ từ chối, không lặng lẽ bật.
-      Ngừng sử dụng: phép đếm DC-12 (75 bảng, kết nối riêng) chạy NGOÀI giao dịch ghi, giao dịch ghi ở mức cô lập MẶC ĐỊNH (KHÔNG Serializable — decisions #17); nạn nhân deadlock 1205 (giao dịch ghi hoặc phép đếm) ⇒ ResponseMessages.ConcurrentWrite «thử lại», không ghi.
+      Ngừng sử dụng: phép đếm DC-12 (77 bảng, kết nối riêng) chạy NGOÀI giao dịch ghi, giao dịch ghi ở mức cô lập MẶC ĐỊNH (KHÔNG Serializable — decisions #17); nạn nhân deadlock 1205 (giao dịch ghi hoặc phép đếm) ⇒ ResponseMessages.ConcurrentWrite «thử lại», không ghi.
 
   # ─── CÔNG TẮC KẾT NỐI KÊNH BÁN (M02-F01-SETTING_EDIT) ──────────────────────
   - action: ChannelSync
@@ -117,7 +117,7 @@ root:
     note: |
       **Use case:** FE gọi khi Lưu ở hộp khách sạn với Status bật → tắt (M3 → M5), TRƯỚC khi gọi Edit; tổng > 0 ⇒ mở M5 nêu số theo từng bảng, = 0 ⇒ gọi thẳng Edit. Edit vẫn TỰ đếm lại ở máy chủ (R-02-01-37, 53).
       **Why exist:** DC-12 phải gọi được TRƯỚC thao tác ghi để cảnh báo.
-      **Behavior:** trả [{ bảng, số lượng }] CHỈ cho bảng có số đếm > 0; đếm theo `HotelId = {id}` trên MỌI bảng mang cột HotelId ở sql-table/ (trừ chính Hotel): 75 bảng (đếm 2026-12-03; danh sách chuẩn = `HotelReferenceTables.cs`, gate HotelReferenceTablesTests) (R-02-01-37; PRD §10 liệt kê cách lấy danh sách — QP-5 chưa chốt nơi giữ).
+      **Behavior:** trả [{ bảng, số lượng }] CHỈ cho bảng có số đếm > 0; đếm theo `HotelId = {id}` trên MỌI bảng mang cột HotelId ở sql-table/ (trừ chính Hotel): 77 bảng (đếm 2026-12-28; danh sách chuẩn = `HotelReferenceTables.cs`, gate HotelReferenceTablesTests) (R-02-01-37; PRD §10 liệt kê cách lấy danh sách — QP-5 chưa chốt nơi giữ).
       Quy tắc cha–con (còn bản ghi con đang Sử dụng thì không ngừng được) KHÔNG áp cho khách sạn. MẪU / quy tắc chung của MOD-14 (HotelId trống) không tính cho khách sạn nào.
       **Performance:** 70 phép đếm trên cột HotelId — gom theo lô, mỗi lần mở M5 một lần; đếm bằng truy vấn, KHÔNG cần model của module khác (prep-prompt). Cần đường đọc đếm ngoài bộ lọc phạm vi của H1 — GAP G4.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu của bảng. Khách sạn không còn ⇒ "Dữ liệu không tồn tại".

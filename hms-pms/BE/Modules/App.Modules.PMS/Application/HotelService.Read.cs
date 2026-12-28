@@ -82,7 +82,7 @@ public partial class HotelService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>CHỈ bảng có số đếm &gt; 0; rỗng = ngừng thẳng được. «Dữ liệu không tồn tại» khi không còn khách sạn.</returns>
     /// <remarks>
-    /// [Rule] Đếm theo <c>HotelId = id</c> trên MỌI bảng ở <see cref="HotelReferenceTables"/> (75 bảng, trừ Hotel) qua bộ đếm KẾT NỐI RIÊNG — ngoài bộ lọc phạm vi (G4). Quy tắc cha–con KHÔNG áp cho khách sạn. Lỗi hạ tầng / thiếu bảng ⇒ báo lỗi RÕ, KHÔNG trả danh sách một phần (fail-closed).
+    /// [Rule] Đếm theo <c>HotelId = id</c> trên MỌI bảng ở <see cref="HotelReferenceTables"/> (trừ Hotel) qua bộ đếm KẾT NỐI RIÊNG — ngoài bộ lọc phạm vi (G4). Quy tắc cha–con KHÔNG áp cho khách sạn. Lỗi hạ tầng / thiếu bảng ⇒ báo lỗi RÕ, KHÔNG trả danh sách một phần (fail-closed).
     /// [Side-effect] Chỉ đọc, không nhật ký.
     /// </remarks>
     public async Task<APIResponse<List<HotelReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)

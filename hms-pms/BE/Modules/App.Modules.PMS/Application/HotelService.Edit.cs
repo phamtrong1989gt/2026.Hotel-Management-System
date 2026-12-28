@@ -141,7 +141,7 @@ public partial class HotelService
             existing.UpdatedUser = _currentUser.UserId;
 
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
-            // Phép đếm DC-12 (75 bảng, kết nối riêng) LUÔN chạy NGOÀI giao dịch này — dev chốt 2026-12-03 (decisions #17, A-142): khoá khoảng 75 bảng quá đắt; khe «tham chiếu mới giữa lúc đếm và lúc ghi» chấp nhận như PRD.
+            // Phép đếm DC-12 (mọi bảng ở HotelReferenceTables, kết nối riêng) LUÔN chạy NGOÀI giao dịch này — dev chốt 2026-12-03 (decisions #17, A-142): khoá khoảng trên mọi bảng đó quá đắt; khe «tham chiếu mới giữa lúc đếm và lúc ghi» chấp nhận như PRD.
             // Hai ô mức mặc định ĐỔI sang một mức (A-145, dev chốt — ảnh hưởng TIỀN): đọc lại mức «còn, đang Sử dụng, đúng loại» TRONG giao dịch SERIALIZABLE ngay trước khi ghi ⇒ khoá khoảng các dòng TaxAndServiceCharge vừa đọc tới khi commit;
             // phía Tax (Sửa / Xoá / lô Xoá / lô Ngừng) cũng đọc Hotel trong giao dịch SERIALIZABLE ⇒ hai lượt chen nhau thì một bên chờ hoặc là nạn nhân bế tắc 1205 (⇒ ConcurrentWrite), không bao giờ «mặc định trỏ mức đã xoá / ngừng».
             // Không đổi mức ⇒ mức cô lập mặc định như cũ (không đọc gì trong giao dịch).
