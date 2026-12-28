@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `708c3bff88d76dae`
+- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `b79ce95655c31a94`
 - Đã sinh (gen-module #25, 2026-11-23) · sửa A-140 (2026-12-02: mốc giữ hộp mở, ERR-DUP, Nhập đòi Edit + Create) · sửa A-145 (2026-12-03, CHƯA ghi history — điều phối ghi): FE đổi khách sạn (lưới `hotelTurn`, hộp Nhập `guardImportCall`, hộp Thêm / Sửa `hotelChanged`), BE deadlock 1205 ⇒ `ConcurrentWrite`, mốc qua `CatalogEditStamp`, PRD §5 / §7 + decisions #9 / #25.
 - Test: BE `Modules/ShiftDefinition/` (+ `ShiftDefinitionDeadlockAndStampTests`), FE node `shift-definition-wiring` · `shift-definition.util` · `shift-definition-context` (đột biến 6/6 đỏ).
 - Drift OPEN: 0

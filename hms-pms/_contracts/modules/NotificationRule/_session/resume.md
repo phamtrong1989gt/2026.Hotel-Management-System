@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `efd956c200b04e9c`
+- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `a03bfd7e12ac18f4`
 - Hiện trạng (2026-12-03, A-145 Lô 6): spec 5 tệp · BE + test BE 63 ca (`Modules/NotificationRule`) · FE 7 tệp + i18n + node test · 2 script SQL
 - A-145: `UpdatedDate` là concurrency token; lô `Next(…, ctx.Now)` + MapFailure dịch ghi chen ⇒ ERR-STATE; Sửa / Xoá chạm 0 hàng ⇒ ERR-STATE (còn) / NotFound (mất); hộp có dải stale + «Nạp lại» như hộp Mẫu (decisions #20)
 - Drift OPEN: 0

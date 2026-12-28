@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `b7b4b9b9a799e1ad`
+- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `326a64568aa92919`
 - Đã sinh: spec 6 tệp · BE lượt 1 (controller + dịch vụ + NA-30 + VW-12 + GATE-07/09 phía hoá đơn + sso-119) · FE lượt 2 (3 tab + 3 hộp) · test: gate kiến trúc
 - Drift OPEN: 1
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
