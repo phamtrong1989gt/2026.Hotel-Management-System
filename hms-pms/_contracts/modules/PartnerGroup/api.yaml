@@ -82,7 +82,7 @@ root:
     note: "Đếm lại Partner / Reservation / TicketPriceForDay / ForHour / EALCheckIn .PartnerGroupId (mọi trạng thái, DC-12) trong giao dịch xoá SERIALIZABLE; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-03-01-13/14). Không cascade, không xoá mềm. DELETE chạm 0 dòng (UpdatedDate là concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại». Bế tắc 1205 ⇒ ResponseMessages.ConcurrentWrite (A-145)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
-  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xoá (G3). KHÔNG dùng cho Ngừng sử dụng (R-03-01-12).
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xoá (G3). Ngừng sử dụng cũng dùng, chỉ xét OpenCount (R-03-01-24).
   # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
   - action: CountReferences
     method: GET
@@ -91,7 +91,7 @@ root:
     params: [id: int]
     response: "List<PartnerGroupReferenceCountDTO>"
     note: |
-      **Use case:** FE gọi khi bấm Xoá (G2→G3) để chặn «Không thể xoá vì đã có N bản ghi khác sử dụng» trước khi hỏi xác nhận.
+      **Use case:** FE gọi khi bấm Xoá (G2→G3) để chặn «Không thể xoá vì đã có N bản ghi khác sử dụng» trước khi hỏi xác nhận; và khi Lưu với Status bật→tắt (chỉ xét OpenCount — R-03-01-24).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi; máy chủ Delete vẫn tự đếm lại.
       **Performance:** 5 COUNT theo PartnerGroupId (IX_Partner_PartnerGroupId, IX_Reservation_PartnerGroupId, IX_TicketPrice*_PartnerGroupId).
       **Lỗi (hàm THEO ID — A-84 §3):** đếm chỉ chạy SAU khi nhóm được nạp qua repository có phạm vi (ExistsAsync): Id của khách sạn KHÁC ⇒ 403, không đếm; Id không còn ⇒ danh sách rỗng.
@@ -105,7 +105,7 @@ root:
     body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds
     response: "List<PartnerGroupBatchReferenceCountDTO>"
     note: |
-      **Use case:** FE gọi khi bấm `Xoá hàng loạt`, TRƯỚC hộp xoá của lõi: danh sách trả về KHÔNG rỗng ⇒ hộp cảnh báo nêu tổng + số từng dòng (các dòng đó sẽ bị chặn IN_USE ở bảng kết quả); rỗng ⇒ đi thẳng hộp xoá của lõi.
+      **Use case:** FE gọi khi bấm `Xoá hàng loạt`, TRƯỚC hộp xoá của lõi: danh sách trả về KHÔNG rỗng ⇒ hộp cảnh báo nêu tổng + số từng dòng (các dòng đó sẽ bị chặn IN_USE ở bảng kết quả); rỗng ⇒ đi thẳng hộp xoá của lõi. «Đặt Ngừng sử dụng» hàng loạt cũng gọi, chỉ xét OpenCount (R-03-01-24).
       **Lỗi (hàm THEO ID):** SelectedIds có BẤT KỲ Id của khách sạn KHÁC ⇒ 403 cả lô (GetByIdsAsync có phạm vi); Id không còn ⇒ bỏ qua. Rỗng / quá 100 ⇒ từ chối như hàm lô khác.
       **Performance:** MỘT truy vấn gom GROUP BY mỗi bảng cho cả lô.
 
@@ -181,7 +181,7 @@ dtoVariants:
     fields: [Id, Code, Name, DisplayName, IsCurrent]
   PartnerGroupReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một nhóm (Partner, Reservation, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn; chỉ bảng có tổng > 0) — cho hộp xoá G3"
-    fields: [TableName, Count]
+    fields: [TableName, Count, OpenCount]   # OpenCount = phần của Count thuộc đơn đang mở (Booked / In-house) — chỉ bảng Reservation; dòng đã Ngừng trong lô = 0 (A-241)
   PartnerGroupBatchReferenceCountDTO:
     purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng có tổng > 0) — cho hộp đếm-trước của xoá hàng loạt"
-    fields: [Id, Code, Name, Count]
+    fields: [Id, Code, Name, Count, OpenCount]   # OpenCount: như trên (A-241)

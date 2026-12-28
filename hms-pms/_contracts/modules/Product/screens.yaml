@@ -116,7 +116,7 @@ relations: []
 
 # ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
 # ProductDeleteConfirm (confirm, sm): bấm Xoá trong M2 ⇒ CountReferences TRƯỚC; tổng > 0 ⇒ báo chặn IN_USE, KHÔNG hiện hộp; = 0 ⇒ xác nhận ⇒ Delete.
-# ProductDeactivateConfirm (confirm, md, warn): Lưu M2 với Status bật→tắt và có tham chiếu ⇒ hộp nêu số theo bảng ⇒ Edit (R-02-11-20).
+# ProductDeactivateConfirm (confirm, md, warn): Lưu M2 với Status bật→tắt và có tham chiếu ⇒ hộp nêu số theo bảng ⇒ Edit (R-02-11-20). Dòng nào còn giao dịch của đơn đang mở / phiếu kiểm kê chưa xong thì ghi thêm «, trong đó M thuộc đơn hoặc phiếu chưa xong» (M đếm theo DÒNG, cùng đơn vị với N) (R-02-11-20, A-241).
 # ProductDeactivateBulkConfirm (confirm, md, warn): «Đặt Ngừng sử dụng» ⇒ CountReferencesBatch; danh sách không rỗng ⇒ MỘT hộp chung ⇒ BatchDeactivate; rỗng ⇒ gọi thẳng.
 # ProductPricingConfirm (confirm, md): sau Lưu ở M3: giá cũ → mới từng trường + câu «Giá và việc theo dõi tồn kho mới chỉ áp dụng…» ⇒ EditPricing; nút Xác nhận / Huỷ (R-02-11-17).
 # ProductOpeningStockNotice (confirm, sm): sau EditPricing có NeedsOpeningStock ⇒ một nút «Đã hiểu» (UI-02-11-4, R-02-11-18).

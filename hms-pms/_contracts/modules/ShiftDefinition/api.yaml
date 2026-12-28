@@ -70,7 +70,7 @@ root:
     permission: Deactivate                   # quyền RIÊNG ShiftDefinition/Deactivate
     body: SetShiftDefinitionActiveCommand
     response: "ShiftDefinitionSaveResultDTO"
-    note: "KHÔNG hộp xác nhận (UI-10-09-3). RequestId → ca (403 / NOT_FOUND) → ExpectedUpdatedDate → ca ĐÃ Ngừng dùng ⇒ ERR-STATE (LƯU, «Ca này đã ngừng dùng.») → IsActive = false + UpdatedDate/User + nhật ký «Trạng thái: Đang dùng → Ngừng dùng» + CommandRequest(OK). Không đổi ShiftDefinitionId của ca làm việc (R-10-09-11 / 14)."
+    note: "Làm ngay (UI-10-09-3), trừ khi còn ca làm việc chưa đóng. RequestId → ca (403 / NOT_FOUND) → ExpectedUpdatedDate → ca ĐÃ Ngừng dùng ⇒ ERR-STATE (LƯU, «Ca này đã ngừng dùng.») → còn ca làm việc chưa đóng mà ConfirmUsed ≠ true ⇒ USED_CONFIRM_REQUIRED + OpenShiftCount (KHÔNG lưu — R-10-09-24) → IsActive = false + UpdatedDate/User + nhật ký «Trạng thái: Đang dùng → Ngừng dùng» + CommandRequest(OK). Không đổi ShiftDefinitionId của ca làm việc (R-10-09-11 / 14)."
 
   - action: ReactivateShiftDefinition
     method: POST
@@ -116,7 +116,7 @@ commands:
     fields: [Id, Name, StartTime, EndTime, Order, ExpectedUpdatedDate, ConfirmUsed, RequestId]
     reason: "Id · Order · ExpectedUpdatedDate là kiểu `?` + [Required] (không âm thầm 0 / mặc định — lessons #13); ConfirmUsed `bool` KHÔNG mặc định true — thiếu ⇒ false (R-10-09-13); RequestId bắt buộc ≤ 64; KHÔNG IsActive / HotelId."
   SetShiftDefinitionActiveCommand:
-    fields: [Id, ExpectedUpdatedDate, RequestId]
+    fields: [Id, ExpectedUpdatedDate, RequestId, ConfirmUsed]   # ConfirmUsed: chỉ Ngừng dùng đọc (R-10-09-24); thiếu = chưa xác nhận
     reason: "Dùng chung cho Deactivate / Reactivate (chỉ đổi IsActive — hướng do ENDPOINT quyết định, không do client gửi: tránh cờ bool bị bỏ trường thì lặng lẽ đảo — lessons #13)."
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -130,7 +130,7 @@ dtoVariants:
     fields: [Id, Name, StartTime, EndTime, IsActive, Order, IsOvernight, UsedCount, CreatedDate, CreatedUser, CreatedUserObject, UpdatedDate, UpdatedUser, UpdatedUserObject]
   ShiftDefinitionSaveResultDTO:
     purpose: "Kết quả lệnh ghi: Item (ca sau khi ghi) · IsDuplicate (true khi trả lại kết quả cũ của cùng RequestId) · ResultCode («OK» | «ERR-DUP» | «ERR-STATE») — cùng khuôn RoomBlockSaveResultDTO (#12)"
-    fields: [Item, IsDuplicate, ResultCode]
+    fields: [Item, IsDuplicate, ResultCode, OpenShiftCount]   # OpenShiftCount: số ca làm việc chưa đóng khi Ngừng dùng đòi xác nhận (R-10-09-24)
   ShiftDefinitionNextOrderDTO:
     purpose: "Thứ tự điền sẵn của hộp THÊM (R-10-09-9)"
     fields: [Order]

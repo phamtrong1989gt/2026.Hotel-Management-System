@@ -186,10 +186,10 @@ commandVariants:
 dtoVariants:
   ProductReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một sản phẩm (TransactionItem · StockMovement · StockCountLine · StockTransfer)"
-    fields: [TableName, Count]
+    fields: [TableName, Count, OpenCount]   # OpenCount = phần của Count thuộc đơn đang mở (TransactionItem) hoặc phiếu kiểm kê Nháp / Chờ duyệt (StockCountLine); hai bảng kho còn lại = 0 (A-241)
   ProductBatchReferenceCountDTO:
     purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số > 0) — cho hộp ngừng sử dụng hàng loạt"
-    fields: [Id, Code, Name, Count]
+    fields: [Id, Code, Name, Count, OpenCount]   # OpenCount: như trên (A-241)
   ProductServiceOptionDTO:
     purpose: "Một dịch vụ ở ô chọn / danh sách liên kết: Id · Code · Name · DisplayName · BillType · Status"
     fields: [Id, Code, Name, DisplayName, BillType, Status]

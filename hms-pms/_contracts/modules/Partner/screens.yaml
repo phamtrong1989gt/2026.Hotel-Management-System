@@ -82,6 +82,8 @@ relations: []
 
 # ─── extraScreens — hộp bespoke (STUB, FE dựng theo fe-patterns) ─────────────
 # M3 Xác nhận xoá (dialog-sm): CountReferences TRƯỚC (createCountConfirm.deleteGate); tổng > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng» + gợi ý tắt Trạng thái, KHÔNG mở hộp; = 0 ⇒ «Xoá đối tác [Tên]?» câu hậu quả «Đối tác chưa có đơn nào tham chiếu; xoá xong mã dùng lại được».
+# M5 Ngừng sử dụng khi còn đơn đang mở (confirm, dialog-md; R-03-02-38, A-241): Lưu ở M2 với Status bật→tắt ⇒ CountReferences, chỉ xét OpenCount; > 0 ⇒ «Ngừng sử dụng đối tác [Tên]?» + «• Đơn đặt phòng đang mở: N», nút «Ngừng sử dụng» / «Huỷ»; = 0 ⇒ lưu thẳng; đếm lỗi ⇒ KHÔNG ghi. Hỏi TRƯỚC bước cảnh báo trùng M4.
+#    Hàng loạt «Đặt Ngừng sử dụng»: MỘT hộp luôn mở (câu xác nhận thường), còn đơn đang mở thì thêm tổng + số của từng đối tác ⇒ BatchDeactivate.
 # M4 Cảnh báo trùng (dialog-lg, tự dựng): FindDuplicates → bảng Mã · Tên · MST · Điện thoại · Ngày tạo (cột trùng in đậm); Thêm: «Dùng đối tác này» (đóng cả M2, không ghi) / «Vẫn tạo mới»; Sửa: «Quay lại» / «Vẫn lưu»; Esc và nền không đóng.
 extraScreens:
   - name: PartnerDeleteConfirm
@@ -90,6 +92,20 @@ extraScreens:
     trigger: row
     command: PartnerCommand
     endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: PartnerDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: PartnerCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: PartnerDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: PartnerCommand
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
     stub: true
   - name: PartnerDuplicateConfirm
     type: confirm

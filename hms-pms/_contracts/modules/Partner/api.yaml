@@ -87,7 +87,7 @@ root:
     params: [id: int]
     response: "List<PartnerReferenceCountDTO>"
     note: |
-      **Use case:** FE gọi khi bấm Xoá trước hộp M3 (R-03-02-20/21).
+      **Use case:** FE gọi khi bấm Xoá trước hộp M3 (R-03-02-20/21) và khi Lưu với Status bật→tắt (chỉ xét OpenCount — R-03-02-38).
       **Why exist:** đếm DC-12 trước khi ghi; Delete vẫn tự đếm lại. Ba bảng: Reservation, PartnerReceipt và EInvoice (hoá đơn điện tử có người mua chọn từ danh mục đối tác: BuyerSourceType = 1 + BuyerSourceId; MỌI trạng thái hoá đơn, cùng khách sạn — R-03-02-20, dev 2026-12-09).
       **Performance:** 3 GROUP BY (Reservation, PartnerReceipt, EInvoice) theo PartnerId / BuyerSourceId.
       **Security:** Id khách sạn khác ⇒ 403; Id không còn ⇒ rỗng.
@@ -99,7 +99,7 @@ root:
     body: BatchActionRequest
     response: "List<PartnerBatchReferenceCountDTO>"
     note: |
-      **Use case:** hộp đếm-trước của «Xoá hàng loạt» (createGuardedBulkConfirm).
+      **Use case:** hộp đếm-trước của «Xoá hàng loạt» và «Đặt Ngừng sử dụng» hàng loạt (chỉ xét OpenCount — R-03-02-38), createGuardedBulkConfirm.
       **Why exist:** nêu số dòng còn tham chiếu trước khi xoá.
       **Performance:** một truy vấn dòng + một GROUP BY mỗi bảng.
       **Security:** có Id khách sạn khác ⇒ 403 cả lô; rỗng / > 100 ⇒ từ chối.
@@ -200,7 +200,7 @@ dtoVariants:
     fields: [Id, Code, Name, TaxCode, Phone, CreatedDate, MatchName, MatchTaxCode, MatchPhone]
   PartnerReferenceCountDTO:
     purpose: "Số tham chiếu theo bảng của một đối tác"
-    fields: [TableName, Count]
+    fields: [TableName, Count, OpenCount]   # OpenCount = phần của Count thuộc đơn đang mở (Booked / In-house) — chỉ bảng Reservation; dòng đã Ngừng trong lô = 0 (A-241)
   PartnerBatchReferenceCountDTO:
     purpose: "Số tham chiếu theo từng dòng đã chọn (chỉ dòng > 0)"
-    fields: [Id, Code, Name, Count]
+    fields: [Id, Code, Name, Count, OpenCount]   # OpenCount: như trên (A-241)

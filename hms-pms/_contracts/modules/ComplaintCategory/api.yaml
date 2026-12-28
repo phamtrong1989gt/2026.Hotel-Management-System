@@ -172,7 +172,7 @@ commands:
 dtoVariants:
   ComplaintCategoryReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một loại khiếu nại (hiện chỉ Complaint) — cho M3 / M4"
-    fields: [TableName, Count]
+    fields: [TableName, Count, OpenCount]   # OpenCount = phần của Count là khiếu nại chưa xong (Mới / Đang xử lý) (A-241)
   ComplaintCategoryBatchReferenceCountDTO:
     purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) — cho M6 ngừng sử dụng hàng loạt"
-    fields: [Id, Code, Name, Count]
+    fields: [Id, Code, Name, Count, OpenCount]   # OpenCount: như trên (A-241)

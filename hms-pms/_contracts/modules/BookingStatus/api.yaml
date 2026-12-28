@@ -177,7 +177,7 @@ commands:
 dtoVariants:
   BookingStatusReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một nguồn đặt phòng (hiện chỉ Reservation) — cho M3 / M4"
-    fields: [TableName, Count]
+    fields: [TableName, Count, OpenCount]   # OpenCount = phần của Count thuộc đơn đang mở (Booked / In-house) (A-241)
   BookingStatusBatchReferenceCountDTO:
     purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) — cho M6 ngừng sử dụng hàng loạt"
-    fields: [Id, Code, Name, Count]
+    fields: [Id, Code, Name, Count, OpenCount]   # OpenCount: như trên (A-241)

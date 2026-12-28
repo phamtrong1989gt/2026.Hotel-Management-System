@@ -25,7 +25,7 @@ screens:
   # KHÔNG ô chọn dòng / hàng loạt (prep-prompt mục 5; mỗi lệnh ghi cần ExpectedUpdatedDate riêng) ⇒ bulkActions: [] (DEVIATION D1). KHÔNG nút Xoá (R-10-09-3).
   # Tìm ở TIÊU ĐỀ CỘT Tên (chữ) và Trạng thái (chọn, đồng bộ chip) — KHÔNG ô tìm nhanh riêng (UI-10-09-8). Sắp mặc định Order, StartTime, Id tăng dần (BE; R-10-09-21). Phân trang 50, tối đa 100.
   # Nút trang: Thêm ca (từ form-dialog) · Xuất Excel (Export) · Nhập Excel (ImportTemplate + Import → hộp lõi S3) · Làm mới · Lịch sử (nút lõi, không khai).
-  # Nút dòng: Sửa (bấm đúp cũng mở) · Ngừng sử dụng (dòng Sử dụng) · Sử dụng lại (dòng Ngừng sử dụng) — chữ đổi 2026-12-24 theo từ chung «Sử dụng / Ngừng sử dụng»; làm NGAY, không hộp xác nhận (UI-10-09-3); lệnh mang RequestId + ExpectedUpdatedDate của dòng.
+  # Nút dòng: Sửa (bấm đúp cũng mở) · Ngừng sử dụng (dòng Sử dụng) · Sử dụng lại (dòng Ngừng sử dụng) — chữ đổi 2026-12-24 theo từ chung «Sử dụng / Ngừng sử dụng»; làm NGAY, không hộp xác nhận (UI-10-09-3), RIÊNG Ngừng sử dụng khi còn ca làm việc chưa đóng ⇒ hộp M4; lệnh mang RequestId + ExpectedUpdatedDate của dòng.
   # Hàng chip: MỘT cột chính = Trạng thái (IsActive bool, chọn đơn): Tất cả · Sử dụng · Ngừng sử dụng (đổi chữ 2026-12-24).
   # Rỗng chưa có dữ liệu: "Khách sạn chưa có ca nào. Bấm Thêm ca để tạo ca đầu tiên." + nút «Thêm ca» (nội dung FE).
   # Cột Qua nửa đêm / Số ca đã chọn: tính ra, KHÔNG có ô lọc (UI-10-09-8). Cột Giờ: chuỗi HH:mm từ DTO.
@@ -78,6 +78,7 @@ relations: []
 # M3 Xác nhận đổi nhãn ca đã dùng (confirm, dialog-md, Lưu / Hủy): Lưu ở S2 khi Sửa ĐỔI Tên / Giờ bắt đầu / Giờ kết thúc và ca có UsedCount > 0 (UsedCount lấy từ GetById lúc mở hộp) ⇒
 #    tiêu đề «Lưu thay đổi của ca [Tên]?», nội dung «Ca này đã được chọn ở [n] ca làm việc. Đổi tên hoặc giờ sẽ đổi nhãn hiển thị của các ca đó. Bạn có chắc muốn lưu?»; Lưu ⇒ Edit với ConfirmUsed = true;
 #    Hủy ⇒ không ghi, giữ S2 (R-10-09-13). Chỉ đổi Thứ tự ⇒ KHÔNG hiện hộp. Máy chủ vẫn đòi ConfirmUsed (USED_CONFIRM_REQUIRED) khi gọi thẳng API.
+# M4 Ngừng sử dụng ca còn ca làm việc chưa đóng (confirm, dialog-md; R-10-09-24, A-241): máy chủ trả USED_CONFIRM_REQUIRED + OpenShiftCount ⇒ «Ngừng sử dụng ca [Tên]?» nêu số ca làm việc chưa đóng; «Ngừng sử dụng» ⇒ gửi lại CÙNG RequestId kèm confirmUsed; «Huỷ» ⇒ không ghi.
 # `trigger`: khung có row | page | bulk. M3 mở từ hộp Sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / GuestClass).
 extraScreens:
   - name: ShiftDefinitionUsedConfirm
@@ -86,6 +87,13 @@ extraScreens:
     trigger: row
     command: ShiftDefinitionCommand
     endpoint: { get: GetById, save: Edit }
+    stub: true
+  - name: ShiftDefinitionDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: SetShiftDefinitionActiveCommand
+    endpoint: { save: DeactivateShiftDefinition }
     stub: true
 
 supportActions: []

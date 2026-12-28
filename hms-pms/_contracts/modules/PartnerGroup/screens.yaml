@@ -77,6 +77,8 @@ relations: []
 # ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
 # G3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong G2 ⇒ gọi CountReferences TRƯỚC (createCountConfirm.deleteGate); tổng > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
 #    = 0 ⇒ hộp xác nhận "Xoá nhóm đối tác [Tên]?" (nêu "Nhóm chưa có đối tác, đơn hay bảng giá nào tham chiếu; xoá xong mã và tên dùng lại được"), đồng ý ⇒ Delete (R-03-01-13/14).
+# G5 Ngừng sử dụng khi còn đơn đang mở (confirm, dialog-md; R-03-01-24, A-241): Lưu ở G2 với Status bật→tắt ⇒ CountReferences, chỉ xét OpenCount; > 0 ⇒ «Ngừng sử dụng nhóm đối tác [Tên]?» + «• Đơn đặt phòng đang mở: N», nút «Ngừng sử dụng» / «Huỷ»; = 0 ⇒ lưu thẳng; đếm lỗi ⇒ KHÔNG ghi.
+#    Hàng loạt «Đặt Ngừng sử dụng»: MỘT hộp luôn mở (câu xác nhận thường), còn đơn đang mở thì thêm tổng + số của từng nhóm ⇒ BatchDeactivate.
 # G4 Nhập Excel + hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây.
 # `trigger`: khung có row | page | bulk. G3 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / GuestClass).
 extraScreens:
@@ -86,6 +88,20 @@ extraScreens:
     trigger: row
     command: PartnerGroupCommand
     endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: PartnerGroupDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: PartnerGroupCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: PartnerGroupDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: PartnerGroupCommand
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
     stub: true
 
 supportActions: []

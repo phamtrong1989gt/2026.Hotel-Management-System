@@ -73,7 +73,7 @@ root:
           - { field: UpdatedUser, value: currentUser }
         idempotentSkip: "entity => entity.Status == true"
       - name: Deactivate            # → BatchDeactivate
-        description: "Đặt Ngừng sử dụng hàng loạt (Status = false) — KHÔNG chặn, KHÔNG cảnh báo đếm tham chiếu (R-03-01-12); chỉ cần xác nhận thường ở giao diện"
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false) — KHÔNG chặn (R-03-01-12); giao diện xác nhận, còn đơn đang mở thì nêu số (R-03-01-24)"
         atomic: false
         irreversible: false
         permission: Edit
