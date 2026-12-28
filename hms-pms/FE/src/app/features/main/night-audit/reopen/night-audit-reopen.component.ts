@@ -25,6 +25,7 @@ import { NightAuditReopenConfirmComponent } from './night-audit-reopen-confirm.c
 @Component({
   selector: 'app-night-audit-reopen',
   templateUrl: './night-audit-reopen.component.html',
+  styleUrl: '../parts/night-audit-recheck-bar.scss',
   imports: [SharedModule, NightAuditCountPipe, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -97,6 +98,7 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
     if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
     this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
+    this.data.day = null;
     this.issues = [];
     if (this.hasRole(this.roleKey.ReopenDay)) this.runPreview();
   }
@@ -104,7 +106,8 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
   /** Tiêu đề «Mở lại ngày · [khách sạn]». */
   get pageTitle(): string {
     const title = this.translate.instant('night-audit.reopen.title');
-    return this.preview?.hotelName ? `${title} · ${this.preview.hotelName}` : title;
+    const hotel = (this.preview ?? this.data.day)?.hotelName;
+    return hotel ? `${title} · ${hotel}` : title;
   }
 
   /** Lý do khoá nút «Mở lại ngày» (khoá dịch) — null = mở. */
@@ -122,7 +125,7 @@ export class NightAuditReopenComponent extends BaseMainModuleComponent<NightAudi
     const p = this.preview;
     const limit = this.deadline.text;
     return [
-      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
+      { label: 'night-audit.businessDate', value: dayText((p ?? this.data.day)?.businessDate) || '—' },
       { label: 'night-audit.reopen.reopenDate', value: dayText(p?.reopenDate) || '—' },
       { label: 'night-audit.reopen.deadline', value: limit ? this.translate.instant(limit.key, limit.params) : '—' },
     ];

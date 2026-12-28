@@ -1,7 +1,8 @@
-<!-- parts/night-audit-close-work.component.html — hai nhóm, mỗi nhóm MỘT bảng (dev 2026-12-13: không chia tab): «Vướng» (hàng chip mức + lọc Module → bảng) rồi «Kết quả kiểm» (bảng). Thân hộp cuộn chung. -->
+<!-- parts/night-audit-close-work.component.html — hai nhóm, mỗi nhóm MỘT bảng (dev 2026-12-13: không chia tab): «Vướng» (hàng chip mức + lọc Module → bảng) rồi «Kết quả kiểm» (bảng). Thân hộp cuộn chung.
+     Đang chạy lần đầu: cả hai nhóm đã đứng đúng chỗ với khung xương; thân nhóm «Vướng» cao tối thiểu bằng khung xương nên ít dòng thì nhóm dưới không bị kéo lên. -->
 <section class="g-card g-fg pms-card-raised" [attr.aria-busy]="refreshing() || loading()">
   <div class="ncw__head">
-    <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>report</mat-icon></span><span>{{ 'night-audit.issue.title' | translate }} ({{ preview()?.totalIssueCount ?? 0 }})</span></h3>
+    <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>report</mat-icon></span><span>{{ 'night-audit.issue.title' | translate }} ({{ preview()?.totalIssueCount ?? '–' }})</span></h3>
     @if (showFilter()) {
       <g-status-chips class="status-chips--flush ncw__chips" [chips]="levelChips()" [isActive]="isLevelActive" groupLabelKey="night-audit.issue.level" (chipSelect)="pickLevel($event)" />
       <div class="ncw__filter" role="group" [attr.aria-label]="'night-audit.filter.label' | translate">
@@ -12,17 +13,21 @@
       </div>
     }
   </div>
-  @if (refreshing()) { <mat-progress-bar mode="indeterminate" /> }
+  <div class="ncw__body">
+    @if (refreshing()) { <mat-progress-bar class="ncw__progress" mode="indeterminate" /> }
+    @if (loading()) {
+      <div role="status" [attr.aria-label]="'night-audit.closeDay.running' | translate"><g-skeleton [rows]="6" height="1.75rem" /></div>
+    } @else {
+      <app-night-audit-issue-list [items]="items()" [total]="total()" [pageIndex]="pageIndex()" [pageSize]="pageSize()" [busy]="busy()" [filtered]="filtered()"
+        (pageChange)="pageChange.emit($event)" (openFix)="openFix.emit($event)" (clearFilters)="clearFilters.emit()" />
+    }
+  </div>
+</section>
+<section class="g-card g-fg pms-card-raised" [attr.aria-busy]="loading()">
+  <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>fact_check</mat-icon></span><span>{{ 'night-audit.check.title' | translate }} ({{ preview()?.checkCount ?? '–' }})</span></h3>
   @if (loading()) {
-    <div role="status" [attr.aria-label]="'night-audit.closeDay.running' | translate"><g-skeleton [rows]="6" height="28px" /></div>
+    <g-skeleton [rows]="8" height="1.75rem" />
   } @else {
-    <app-night-audit-issue-list [items]="items()" [total]="total()" [pageIndex]="pageIndex()" [pageSize]="pageSize()" [busy]="busy()" [filtered]="filtered()"
-      (pageChange)="pageChange.emit($event)" (openFix)="openFix.emit($event)" (clearFilters)="clearFilters.emit()" />
+    <app-night-audit-check-table [rows]="preview()?.checks ?? []" />
   }
 </section>
-@if (!loading()) {
-  <section class="g-card g-fg pms-card-raised">
-    <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>fact_check</mat-icon></span><span>{{ 'night-audit.check.title' | translate }} ({{ preview()?.checkCount ?? 0 }})</span></h3>
-    <app-night-audit-check-table [rows]="preview()?.checks ?? []" />
-  </section>
-}

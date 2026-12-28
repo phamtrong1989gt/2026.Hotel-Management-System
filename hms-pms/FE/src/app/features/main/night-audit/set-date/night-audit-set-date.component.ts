@@ -27,6 +27,7 @@ import { isoDay, setDateLockReason, setDateRangeText } from './night-audit-set-d
 @Component({
   selector: 'app-night-audit-set-date',
   templateUrl: './night-audit-set-date.component.html',
+  styleUrl: '../parts/night-audit-recheck-bar.scss',
   imports: [SharedModule, NightAuditCountPipe, NightAuditBandComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditCheckTableComponent, NightAuditIssueTableComponent],
   providers: [NightAuditService],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -113,6 +114,7 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
     this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
+    this.data.day = null;
     this.picked = null;
     this.pickForm.reset({ newDate: null }, { emitEvent: false });
     this.issues = [];
@@ -122,7 +124,8 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
   /** Tiêu đề «Sửa ngày hệ thống · [khách sạn]». */
   get pageTitle(): string {
     const title = this.translate.instant('night-audit.setDate.title');
-    return this.preview?.hotelName ? `${title} · ${this.preview.hotelName}` : title;
+    const hotel = (this.preview ?? this.data.day)?.hotelName;
+    return hotel ? `${title} · ${hotel}` : title;
   }
 
   /** Lý do khoá nút «Sửa ngày hệ thống» (khoá dịch) — null = mở. */
@@ -135,13 +138,13 @@ export class NightAuditSetDateComponent extends BaseMainModuleComponent<NightAud
     return setDateRangeText(this.preview);
   }
 
-  /** Ba ngày đầu hộp: đang dùng · đồng hồ · đóng gần nhất. */
+  /** Ba ngày đầu hộp: đang dùng · đồng hồ · đóng gần nhất. Chưa có lượt xem trước ⇒ hai ngày đầu lấy từ trang mở hộp. */
   get facts(): NightAuditFact[] {
-    const p = this.preview;
+    const known = this.preview ?? this.data.day;
     return [
-      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
-      { label: 'night-audit.clockDate', value: dayText(p?.clockDate) || '—' },
-      { label: 'night-audit.setDate.lastClosed', value: dayText(p?.lastClosedDate) || '—' },
+      { label: 'night-audit.businessDate', value: dayText(known?.businessDate) || '—' },
+      { label: 'night-audit.clockDate', value: dayText(known?.clockDate) || '—' },
+      { label: 'night-audit.setDate.lastClosed', value: dayText(this.preview?.lastClosedDate) || '—' },
     ];
   }
 

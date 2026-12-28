@@ -88,14 +88,16 @@ test('ca của tôi: vai trò không có quyền Index của Shift thì KHÔNG g
   const allow = { shift: false, open: true };
   const document = new EventTarget();
   document.visibilityState = 'visible';
-  const role = { changed$: changed, allowActions: [], currentDepartment: 7, accountInfo: { departments: [{ id: 7, name: 'KS Một' }] }, list: () => [] };
+  const kept = {};
+  const area = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const role = { changed$: changed, scope$: new rx.Subject(), allowActions: [], currentDepartment: 7, currentRoleCodePath: 'QT-7', accountInfo: { id: 3, departments: [{ id: 7, name: 'KS Một' }] }, list: () => [] };
   const http = { get: (url) => new rx.Observable((observer) => { requests.push({ url, observer }); }) };
   const di = new Map([
     ['HttpClient', http], ['AppClientSettings', { settings: { serverAPI: '' } }], ['RoleContextService', role],
     ['RESPONSE_ADAPTER', { mutation: () => ({ ok: true }), payload: (r) => r }], ['DestroyRef', { onDestroy: () => {} }], ['Router', { events }], ['MatDialog', { afterOpened: new rx.Subject() }],
   ]);
   const previous = globalThis.document;
-  Object.assign(globalThis, { document, __ms: { rx, di, NavigationEnd, done, allow } });
+  Object.assign(globalThis, { document, __ms: { rx, di, NavigationEnd, done, allow, area } });
   const token = (...names) => names.map((n) => `export const ${n} = '${n}';`).join('');
   const { mod, cleanup } = await loadTs(join(SHARED, 'my-shift', 'my-shift-status.service.ts'), {
     stubs: {
@@ -110,6 +112,7 @@ test('ca của tôi: vai trò không có quyền Index của Shift thì KHÔNG g
       '@core/base/response-adapter': token('RESPONSE_ADAPTER'),
       '@core/services/settings.service': token('AppClientSettings'),
       '@core/services/role-context.service': token('RoleContextService'),
+      '@core/storage/ns-storage': 'export const appSessionStorage = (globalThis as any).__ms.area;',
       '@core/services/app.check-role': 'export const CheckRolesDirective = { allowed: (k: string) => k.endsWith(".Open") ? (globalThis as any).__ms.allow.open : (globalThis as any).__ms.allow.shift };',
       '@ui/base/object-history': 'export const roleKeyOf = (_: any, m: string, a: string) => m + "." + a;',
     },
@@ -135,6 +138,8 @@ test('ca của tôi: vai trò không có quyền Index của Shift thì KHÔNG g
     changed.next({});
     requests[3].observer.next({ hasShift: true, openedAt: '2026-12-27T08:00:00', openMinutes: 1 });
     assert.equal(service.value().open, true, 'đang có ca mở thì vẫn vẽ');
+    assert.equal(new mod.MyShiftStatusService().value()?.open, true, 'F5: vẽ ngay ca đọc lần trước khi API chưa về (dev 2026-12-28)');
+    requests.pop();
 
     role.currentDepartment = 99;
     changed.next({});

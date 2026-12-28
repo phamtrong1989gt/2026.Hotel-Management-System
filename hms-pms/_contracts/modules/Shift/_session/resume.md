@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại — ĐÃ ĐÓNG đợt UI/UX (2026-12-13)
 
-- Đã commit trên nhánh `feat/arch-init-pms` (chưa push). Drift OPEN: 0. Lần kiểm cuối `fp` = `2f0a09963045df5a`.
+- Đã commit trên nhánh `feat/arch-init-pms` (chưa push). Drift OPEN: 0. Lần kiểm cuối `fp` = `ed34ae1d3790c353`.
 - Màn: «Ca làm việc» = trang «Ca của tôi» hai cột + hộp «Tra cứu ca» + hộp «Yêu cầu đóng ca» (lọc cột, chip trạng thái); hộp «Đóng ca», hộp «Chi tiết» tiền mặt trong ca.
 - Luật chính: sổ ca bám NGÀY HỆ THỐNG (#43…#46) · còn ca chưa đóng thì Đóng ngày CHẶN (#47 / A-178) · CF-44 «một két chung» mặc định BẬT khi chưa lưu tham số (#49 / A-180).
 - SQL dev đã chạy trên HMS.OPER: `2026-12-12_ca-ngay-he-thong.sql` và `…-dot-2.sql`. Môi trường khác phải chạy hai script này trước khi dùng bản mới.

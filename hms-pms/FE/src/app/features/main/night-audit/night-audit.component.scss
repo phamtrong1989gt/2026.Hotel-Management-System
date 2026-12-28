@@ -1,8 +1,12 @@
-// night-audit.component.scss — token lõi, không màu cứng. Thẻ ngày giữ cao tối thiểu (nạp xong không đẩy nút); thẻ lối vào là nút thật nên trả lại chữ trái + phông của trang.
+// night-audit.component.scss — token lõi, không màu cứng. Thẻ ngày cao tối thiểu đủ cho cả câu cảnh báo và nút báo cáo; khối ngày neo đỉnh, chân thẻ neo đáy ⇒ câu cảnh báo hiện / mất không đẩy ngày hay nút. Thẻ lối vào là nút thật nên trả lại chữ trái + phông của trang.
 :host { display: block; }
-.nah__day { align-items: center; justify-content: center; text-align: center; min-height: 20rem; }
-.nah__day g-button { align-self: stretch; }
-.nah__day .nah__note { align-self: stretch; text-align: left; }
+.nah__day { text-align: center; min-height: 21rem; }
+.nah__date { display: flex; flex-direction: column; align-items: center; gap: var(--g-space-3); padding-top: var(--g-space-8); }
+.nah__foot { display: flex; flex-direction: column; gap: var(--g-space-3); margin-top: auto; }
+.nah__note { text-align: left; }
+// Khung xương đúng chỗ ba phần của khối ngày: khách sạn · ngày lớn + thứ · ngày thật.
+.nah__sk { width: 16rem; max-width: 100%; }
+.nah__sk--big { width: 12rem; }
 .nah__center { justify-content: center; }
 .nah__big { font-size: var(--g-text-5xl); font-weight: 600; line-height: 1.1; }
 .nah__row { flex-direction: row; align-items: center; text-align: left; font-family: inherit; font-size: var(--g-text-base); color: inherit; }

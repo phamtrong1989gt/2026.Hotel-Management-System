@@ -1,12 +1,18 @@
-<!-- night-audit.component.html — F-11-01 M1, bố cục hai cột: ① ngày hệ thống cỡ lớn + nút «Đóng ngày» · ② lối vào các màn theo quyền. Thẻ ngày giữ cao tối thiểu nên nạp xong không đẩy nút. -->
+<!-- night-audit.component.html — F-11-01 M1, bố cục hai cột: ① ngày hệ thống cỡ lớn + nút «Đóng ngày» · ② lối vào các màn theo quyền.
+     Không nhảy khi API về (dev 2026-12-28): khối ngày neo ở ĐỈNH thẻ, câu cảnh báo + nút neo ở ĐÁY thẻ, nút giữ sẵn chỗ của ngày; mở lại trang thì vẽ ngay ngày vừa xem. -->
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'today'" />
     <div class="g-grid-2">
       <section class="g-card nah__day" [attr.aria-busy]="isReloading">
         @if (canViewDate) {
+          <div class="nah__date">
           @switch (loadState) {
-            @case ('loading') { <g-skeleton class="g-w-100" [rows]="4" height="28px" /> }
+            @case ('loading') {
+              <g-skeleton class="nah__sk" [rows]="1" height="1.25rem" />
+              <g-skeleton class="nah__sk nah__sk--big" [rows]="1" height="3.75rem" />
+              <g-skeleton class="nah__sk" [rows]="1" height="1.25rem" />
+            }
             @case ('error') { <g-error-state title="night-audit.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="reload()" /> }
             @case ('empty') { <g-empty-state icon="event_busy" title="night-audit.noDate" /> }
             @default {
@@ -23,18 +29,21 @@
                   <span class="g-badge" [class.g-badge--warn]="current?.lagDays !== 0" [class.g-badge--success]="current?.lagDays === 0">{{ lag.key | translate: lag.params }}</span>
                 }
               </div>
-              @if (lagWarning; as w) {
-                <div class="g-note g-note--warn nah__note"><mat-icon aria-hidden="true">warning</mat-icon><div class="g-note__body">{{ w.key | translate: w.params }}</div></div>
-              }
             }
           }
+          </div>
         }
-        @if (closedReportDay) {
-          <g-button type="outlined" [fullWidth]="true" icon="summarize" buttonType="button" (click)="openClosedReport()">{{ 'pmsLink.nightAuditReport' | translate: { date: closedReportDayText } }}</g-button>
-        }
-        @if (canCloseDay) {
-          <g-button size="lg" [fullWidth]="true" color="primary" icon="event_available" buttonType="button" (click)="go('close')">{{ closeLabel }}</g-button>
-        }
+        <div class="nah__foot">
+          @if (lagWarning; as w) {
+            <div class="g-note g-note--warn nah__note"><mat-icon aria-hidden="true">warning</mat-icon><div class="g-note__body">{{ w.key | translate: w.params }}</div></div>
+          }
+          @if (closedReportDay) {
+            <g-button type="outlined" [fullWidth]="true" icon="summarize" buttonType="button" (click)="openClosedReport()">{{ 'pmsLink.nightAuditReport' | translate: { date: closedReportDayText } }}</g-button>
+          }
+          @if (canCloseDay) {
+            <g-button size="lg" [fullWidth]="true" color="primary" icon="event_available" buttonType="button" (click)="go('close')">{{ closeLabel }}@if (loadState === 'loading') {<span class="is-invisible" aria-hidden="true">&nbsp;00/00/0000</span>}</g-button>
+          }
+        </div>
       </section>
 
       <div class="g-stack g-stack--sm">

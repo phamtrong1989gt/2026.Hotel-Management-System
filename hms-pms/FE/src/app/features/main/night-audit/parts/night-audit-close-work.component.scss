@@ -6,6 +6,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--g-space-2) var(--g-space-4);
+  min-height: 2rem; // không có vướng thì ẩn ô lọc: hàng đầu vẫn cao bằng ô lọc cỡ sm
 }
 .ncw__chips { flex: 1 1 auto; min-width: 0; }
 .ncw__filter {
@@ -15,4 +16,8 @@
   flex-wrap: wrap;
   gap: var(--g-space-2);
 }
+// 6 dòng khung xương 1.75rem + 5 khe: kiểm xong (hoặc lọc) còn ít dòng thì nhóm «Kết quả kiểm» vẫn đứng yên.
+.ncw__body { position: relative; min-height: calc(6 * 1.75rem + 5 * var(--g-space-3)); }
+// Vạch tiến trình nằm trong khe giữa hàng đầu và bảng, không chiếm chỗ: «Kiểm tra lại» không đẩy bảng xuống.
+.ncw__progress { position: absolute; inset: calc(-1 * var(--g-space-2)) 0 auto; }
 .ncw__w-module { width: var(--ncw-w-module); }

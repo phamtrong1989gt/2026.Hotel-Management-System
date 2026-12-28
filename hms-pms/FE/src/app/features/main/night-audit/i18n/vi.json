@@ -105,6 +105,7 @@
       "ok": "Xác nhận đóng ngày",
       "done": "Đã đóng ngày.",
       "dupOther": "Lệnh này đã được ghi trước đó với nội dung khác. Kiểm lại ngày hệ thống và nhật ký đóng ngày.",
+      "dayChanged": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}. Xem lại kết quả kiểm của ngày mới rồi đóng ngày.",
       "sendFailed": "Chưa gửi được lệnh. Kiểm tra kết nối rồi bấm lại (lệnh dùng lại đúng mã cũ, không ghi hai lần)."
     },
     "reopen": {

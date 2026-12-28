@@ -105,6 +105,7 @@
       "ok": "Confirm closing the day",
       "done": "The day has been closed.",
       "dupOther": "This command was already recorded earlier with different content. Check the business date and the night audit log.",
+      "dayChanged": "The business date has changed from {{from}} to {{to}}. Review the checks for the new date, then close the day.",
       "sendFailed": "The command could not be sent. Check the connection and click again (the same command code is reused, nothing is recorded twice)."
     },
     "reopen": {

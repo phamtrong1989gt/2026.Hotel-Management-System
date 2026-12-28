@@ -3,15 +3,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SsoLinkedAppsMenuComponent } from '@modules/sso-client/linked-apps/linked-apps-menu.component';
+import { SsoLinkedAppsService } from '@modules/sso-client/linked-apps/linked-apps.service';
+import { RememberedLinkedAppsService } from './remembered-linked-apps.service';
 
 /**
  * «Phần mềm ▾» ở thanh trên — dữ liệu, luật mở và điều kiện hiện đều của lõi (kế thừa), chỉ vẽ lại để tên phần mềm dài XUỐNG DÒNG.
  * TẠM ở app: mục của lõi thiếu lớp `g-menu-item--auto` nên bị ép cao 32px và cắt chữ; lõi thêm lớp đó thì xoá tệp này,
- * dùng lại `<app-sso-linked-apps-menu />`.
+ * dùng lại `<app-sso-linked-apps-menu />` (chuyển `providers` dưới đây sang khung trang: nút hiện ngay theo danh sách đọc lần trước, không đẩy thanh trên).
  */
 @Component({
   selector: 'app-pms-software-menu',
   imports: [MatIconModule, MatMenuModule, TranslatePipe],
+  providers: [{ provide: SsoLinkedAppsService, useClass: RememberedLinkedAppsService }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (hasOther()) {

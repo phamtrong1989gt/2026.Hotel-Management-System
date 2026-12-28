@@ -61,9 +61,10 @@ test('trang CHỈ đọc ngày khi có quyền Index, và kiểm SAU khi lớp n
     init.call({
       __super() { calls.push('super'); },
       get canViewDate() { calls.push('canViewDate'); return allowed; },
+      restore() { calls.push('restore'); },
       reload() { calls.push('reload'); },
     });
-    assert.deepEqual(calls, allowed ? ['super', 'canViewDate', 'reload'] : ['super', 'canViewDate']);
+    assert.deepEqual(calls, allowed ? ['super', 'canViewDate', 'restore', 'reload'] : ['super', 'canViewDate']);
   }
   assert.match(page, /get canViewDate\(\): boolean \{ return this\.hasRole\(this\.roleKey\.Index\); \}/);
 });
@@ -78,7 +79,7 @@ test('lối vào theo quyền: đúng bốn màn con đúng quyền; «Đóng ng
   assert.deepEqual([...page.matchAll(/\{ screen: '([a-z-]+)', role: '(\w+)'/g)].map((m) => `${m[1]}:${m[2]}`), ['log:Index', 'reopen:ReopenDay', 'set-date:SetDate', 'scan:ScanIndex']);
   assert.match(page, /get links\(\): NightAuditLink\[\] \{ return LINKS\.filter\(\(link\) => this\.hasRole\(this\.roleKey\[link\.role\]\)\); \}/);
   assert.match(page, /get canCloseDay\(\): boolean \{ return this\.hasRole\(this\.roleKey\.CloseDay\) && this\.loadState !== 'empty'; \}/);
-  assert.match(pageHtml, /@if \(canCloseDay\) \{\s*<g-button[^>]*\(click\)="go\('close'\)">\{\{ closeLabel \}\}<\/g-button>/);
+  assert.match(pageHtml, /@if \(canCloseDay\) \{\s*<g-button[^>]*\(click\)="go\('close'\)">\{\{ closeLabel \}\}/);
   assert.match(pageHtml, /@for \(link of links; track link\.screen\)[\s\S]*?\(click\)="go\(link\.screen\)"/);
 });
 
@@ -90,8 +91,8 @@ test('service đọc GET /api/main/NightAudit/CurrentDate qua pipe đọc; lện
 });
 
 test('M1 trên trang: đủ bốn trạng thái, nối đúng hàm thuần, «Tải lại» ở đầu trang, đã có ngày thì không quay về trạng thái nạp', () => {
-  // `loadState` gán đúng BA lần — đang nạp lần đầu · kết quả của hàm trạng thái · lỗi HTTP.
-  assert.deepEqual([...page.matchAll(/this\.loadState = ([^;]+);/g)].map((m) => m[1]), ["'loading'", 'nightAuditViewState(result.ok, dto)', "'error'"]);
+  // `loadState` gán đúng BỐN lần — bản chụp còn dùng được · đang nạp lần đầu · kết quả của hàm trạng thái · lỗi HTTP.
+  assert.deepEqual([...page.matchAll(/this\.loadState = ([^;]+);/g)].map((m) => m[1]), ["'ready'", "'loading'", 'nightAuditViewState(result.ok, dto)', "'error'"]);
   assert.match(page, /if \(!this\.current\) this\.loadState = 'loading';/);
   assert.match(page, /nightAuditHotelLabel\(this\.current\?\.hotelCode, this\.current\?\.hotelName\)/);
   assert.match(page, /nightAuditLagText\(this\.current\?\.lagDays\)/);

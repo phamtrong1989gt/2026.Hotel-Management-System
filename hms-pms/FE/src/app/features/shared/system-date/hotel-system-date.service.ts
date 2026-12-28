@@ -6,6 +6,9 @@ import { pickSystemDateSource, systemDayStatus, type SystemDayStatus } from './s
 
 @Injectable()
 export class HotelSystemDateService extends HotelBackgroundValue<SystemDayStatus> {
+  /** Khoá lưu ngày đọc lần trước. */
+  constructor() { super('snapshot.system-date'); }
+
   /** Nguồn đầu tiên vai trò được xem; ngày + số ngày trễ máy chủ trả. */
   protected override source(): BackgroundSource<SystemDayStatus> | null {
     const source = pickSystemDateSource((module) => this.canView(module));

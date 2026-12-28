@@ -72,15 +72,20 @@ test('bộ nạp: đọc lại khi đổi ĐƯỜNG DẪN và sau MỖI hộp đ
   const destroy = [];
   const done = new rx.Subject();
   const requests = [];
+  const kept = {};
+  const area = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const scope = new rx.Subject();
+  let allowed = true;
+  const context = { changed$: changed, scope$: scope, allowActions: [], accountInfo: { id: 7 }, currentDepartment: 1, currentRoleCodePath: 'QT-1' };
   const document = new EventTarget();
   document.visibilityState = 'visible';
   const http = { get: (url) => new rx.Observable((observer) => { const r = { url, observer, cancelled: false }; requests.push(r); return () => { r.cancelled = true; }; }) };
   const di = new Map([
-    ['HttpClient', http], ['AppClientSettings', { settings: { serverAPI: '' } }], ['RoleContextService', { changed$: changed, allowActions: [] }],
+    ['HttpClient', http], ['AppClientSettings', { settings: { serverAPI: '' } }], ['RoleContextService', context],
     ['RESPONSE_ADAPTER', { mutation: () => ({ ok: true }), payload: (r) => r }], ['DestroyRef', { onDestroy: (f) => destroy.push(f) }], ['Router', { events }], ['MatDialog', { afterOpened: opened }],
   ]);
   const previous = globalThis.document;
-  Object.assign(globalThis, { document, __sd: { rx, di, NavigationEnd, done } });
+  Object.assign(globalThis, { document, __sd: { rx, di, NavigationEnd, done, area, can: () => allowed } });
   const token = (...names) => names.map((n) => `export const ${n} = '${n}';`).join('');
   const { mod, cleanup } = await loadTs(join(DIR, 'hotel-system-date.service.ts'), {
     stubs: {
@@ -95,7 +100,8 @@ test('bộ nạp: đọc lại khi đổi ĐƯỜNG DẪN và sau MỖI hộp đ
       '@core/base/response-adapter': token('RESPONSE_ADAPTER'),
       '@core/services/settings.service': token('AppClientSettings'),
       '@core/services/role-context.service': token('RoleContextService'),
-      '@core/services/app.check-role': 'export const CheckRolesDirective = { allowed: () => true };',
+      '@core/storage/ns-storage': 'export const appSessionStorage = (globalThis as any).__sd.area;',
+      '@core/services/app.check-role': 'export const CheckRolesDirective = { allowed: () => (globalThis as any).__sd.can() };',
       '@ui/base/object-history': 'export const roleKeyOf = () => "k";',
     },
   });
@@ -119,6 +125,29 @@ test('bộ nạp: đọc lại khi đổi ĐƯỜNG DẪN và sau MỖI hộp đ
     document.visibilityState = 'hidden';
     changed.next({});
     assert.equal(requests.length, 4, 'tab ẩn không gọi');
+
+    // F5 = dựng lại dịch vụ: có ngày NGAY khi API chưa về, rồi mới cập nhật; khách sạn khác / lượt lỗi thì không vẽ bản cũ.
+    document.visibilityState = 'visible';
+    const again = new mod.HotelSystemDateService();
+    assert.equal(requests.length, 5, 'vẫn đọc lại');
+    assert.equal(again.value()?.day, '13/12/2026', 'vẽ ngay ngày đọc lần trước');
+    requests[4].observer.next({ businessDate: '2026-12-14' });
+    assert.equal(again.value().day, '14/12/2026');
+    allowed = false;
+    const booting = new mod.HotelSystemDateService();
+    assert.deepEqual([booting.value(), requests.length], [null, 5], 'chưa có quyền ⇒ không vẽ, không gọi');
+    scope.next();
+    assert.equal(booting.value(), null, 'nạp quyền xong mà không được xem ⇒ vẫn không vẽ');
+    allowed = true;
+    scope.next();
+    assert.deepEqual([booting.value()?.day, requests.length], ['14/12/2026', 5], 'quyền vừa nạp xong ⇒ vẽ ngay bản đã lưu, không thêm lượt gọi');
+    context.currentDepartment = 2;
+    assert.equal(new mod.HotelSystemDateService().value(), null, 'khách sạn khác: không thấy ngày của khách sạn này');
+    context.currentDepartment = 1;
+    const failing = new mod.HotelSystemDateService();
+    requests.at(-1).observer.error(new Error('x'));
+    assert.equal(failing.value(), null);
+    assert.equal(new mod.HotelSystemDateService().value(), null, 'lượt lỗi ⇒ bỏ bản đã lưu');
     destroy.forEach((f) => f());
   } finally { done.next(); cleanup(); globalThis.document = previous; delete globalThis.__sd; }
 });

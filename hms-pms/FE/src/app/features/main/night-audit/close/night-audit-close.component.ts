@@ -109,6 +109,7 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     if (change.kind !== 'account' || sameHotel(this.openedHotel as number, this.roleContext.currentDepartment)) return;
     this.openedHotel = this.roleContext.currentDepartment;
     this.preview = null;
+    this.data.day = null;
     this.issues = [];
     this.moduleFilter = '';
     this.levelFilter = '';
@@ -119,16 +120,17 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
   /** Tiêu đề «Đóng ngày · [khách sạn]». */
   get pageTitle(): string {
     const title = this.translate.instant('night-audit.closeDay.title');
-    return this.preview?.hotelName ? `${title} · ${this.preview.hotelName}` : title;
+    const hotel = (this.preview ?? this.data.day)?.hotelName;
+    return hotel ? `${title} · ${hotel}` : title;
   }
 
-  /** Dải ô đầu hộp: Ngày hệ thống D · Ngày đồng hồ C · Ngày sau khi đóng D + 1. */
+  /** Dải ô đầu hộp: Ngày hệ thống D · Ngày đồng hồ C · Ngày sau khi đóng D + 1. Chưa có lượt xem trước ⇒ D và C lấy từ trang mở hộp. */
   get facts(): NightAuditFact[] {
-    const p = this.preview;
+    const known = this.preview ?? this.data.day;
     return [
-      { label: 'night-audit.businessDate', value: dayText(p?.businessDate) || '—' },
-      { label: 'night-audit.clockDate', value: dayText(p?.clockDate) || '—' },
-      { label: 'night-audit.closeDay.nextDate', value: dayText(p?.nextDate) || '—' },
+      { label: 'night-audit.businessDate', value: dayText(known?.businessDate) || '—' },
+      { label: 'night-audit.clockDate', value: dayText(known?.clockDate) || '—' },
+      { label: 'night-audit.closeDay.nextDate', value: dayText(this.preview?.nextDate) || '—' },
     ];
   }
 
@@ -240,7 +242,7 @@ export class NightAuditCloseComponent extends BaseMainModuleComponent<NightAudit
     if (this.lockReason !== null || !this.hasRole(this.roleKey.CloseDay)) return;
     const day = this.preview?.businessDate;
     this.dialog.open(NightAuditCloseConfirmComponent, {
-      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onDone: (closed: boolean) => (afterCloseConfirm(closed) === 'leave' ? this.leaveClosed(day) : this.runPreview()) },
+      data: { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, seed: this.preview, onDone: (closed: boolean) => (afterCloseConfirm(closed) === 'leave' ? this.leaveClosed(day) : this.runPreview()) },
       autoFocus: false, disableClose: true, panelClass: ['dialog-xl'],
     });
   }

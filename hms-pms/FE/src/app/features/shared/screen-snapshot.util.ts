@@ -13,6 +13,18 @@ export interface SnapshotArea {
   setItem(key: string, value: string): void;
 }
 
+/** Phần của `RoleContextService` xác định chủ của bản chụp. */
+export interface SnapshotContext {
+  accountInfo?: { id?: unknown } | null;
+  currentDepartment?: unknown;
+  currentRoleCodePath?: unknown;
+}
+
+/** Chủ của bản chụp: tài khoản + khách sạn + vai trò đang chọn. */
+export function snapshotOwner(context: SnapshotContext): string {
+  return `${context.accountInfo?.id}|${context.currentDepartment}|${context.currentRoleCodePath}`;
+}
+
 interface Snapshot<T> { owner: string; at: number; data: T; }
 
 export class ScreenSnapshot<T> {

@@ -143,7 +143,7 @@ test('màn Đóng ngày: chỉ chạy xem trước khi có quyền CloseDay; nú
   assert.ok(!actions.some((a) => a.label === 'night-audit.closeDay.title'), 'đầu trang không còn nút Đóng ngày');
   assert.match(closeHtml, /<app-night-audit-close-summary[^>]*\[locked\]="lockReason !== null" \(closeDay\)="openConfirm\(\)"/);
   const summary = readFileSync(join(DIR, 'parts', 'night-audit-close-summary.component.html'), 'utf8');
-  assert.match(summary, /@if \(closable\(\)\) \{\s*<section class="g-card g-status-band nas__hero"[\s\S]*?<g-button class="nas__close" size="lg"[^>]*\[disabled\]="locked\(\)" \(click\)="closeDay\.emit\(\)"/);
+  assert.match(summary, /@if \(closable\(\)\) \{\s*<section class="g-card g-status-band nas__band nas__hero"[\s\S]*?<g-button class="nas__close" size="lg"[^>]*\[disabled\]="locked\(\)" \(click\)="closeDay\.emit\(\)"/);
   const summaryTs = readFileSync(join(DIR, 'parts', 'night-audit-close-summary.component.ts'), 'utf8');
   assert.match(summaryTs, /closable = computed\(\(\) => !!this\.band\(\) && this\.band\(\)!\.tone !== 'error'\)/, 'còn Chặn thì không có nút');
   const opened = [];
@@ -394,12 +394,12 @@ test('bảng Vướng của màn Đóng ngày: gom dòng LIỀN NHAU thành nhó
 });
 
 test('hộp xác nhận: nút chính khoá theo canConfirm; bị chặn chỉ còn «Đóng»; nhóm có icon (UL24); không tô đỏ nút Đóng ngày (UI-11-02-5)', () => {
-  assert.match(confirmHtml, /\[disabled\]="!canConfirm" \[loading\]="saving" \(click\)="confirm\(\)"/);
-  assert.match(confirmHtml, /@if \(blocked \|\| state === 'error'\) \{\s*<g-button[^>]*\(click\)="closeAndRefresh\(\)"/);
+  assert.match(confirmHtml, /\[disabled\]="!canConfirm" \[loading\]="saving \|\| checking" \(click\)="confirm\(\)"/);
+  assert.match(confirmHtml, /@if \(blocked \|\| state === 'error'\) \{\s*<g-button[^>]*\(click\)="requestCancel\(\)"/);
   assert.equal((confirmHtml.match(/<h3 class="g-h6 g-m-0"><mat-icon>/g) ?? []).length, 3);
   assert.doesNotMatch(confirmHtml, /color="danger"/);
   // S5a (dev 2026-12-24, nợ UD-10): nút chính chỉ khoá khi nạp / bị chặn / đang gửi — KHÔNG theo form.valid
-  assert.match(confirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.saving;\s*\}/);
+  assert.match(confirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.checking && !this\.saving;\s*\}/);
   assert.match(reopenConfirmHtml, /color="primary"[^>]*\[disabled\]="!canConfirm"/);
   assert.match(confirm, /newNightAuditIntent\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'close'\)/);
   assert.match(reopenConfirm, /newNightAuditIntent\(this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'reopen'\)/);

@@ -402,4 +402,6 @@ export interface NightAuditPopupData {
   modulePrefix: string;
   moduleName: string;
   roleKey: any;
+  /** Ngày trang đang hiện: hộp vẽ ngay tên khách sạn + ngày ở đầu hộp trong lúc chờ lượt đọc của chính nó. */
+  day?: NightAuditCurrentDateDTO | null;
 }

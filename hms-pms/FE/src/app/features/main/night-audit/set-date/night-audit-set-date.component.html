@@ -1,24 +1,25 @@
 <!-- set-date/night-audit-set-date.component.html — F-11-05 M1 «Sửa ngày hệ thống» (HỘP dialog-xl): hàng thông tin D · C · L → ô Ngày mới N (luôn nhập được) kèm khoảng chọn được → câu điều kiện của N (g-note)
      → dải trạng thái (đỏ còn vướng / xanh đủ điều kiện) → bảng điều kiện → bảng Vướng (chỉ khi có). Không hàng lọc (FIND-NA: cùng khuôn bảng Vướng của Mở lại ngày). Chân hộp: Đóng · Sửa ngày hệ thống. -->
 <g-dialog-header [data]="data" [title]="pageTitle" icon="edit_calendar" [actions]="pageActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)">
-  @if (hasRole(roleKey.SetDate) && state === 'ready' && preview?.hasBusinessDate) {
+  @if (hasRole(roleKey.SetDate) && state !== 'error' && preview?.hasBusinessDate !== false) {
     <app-night-audit-band summary-band [cells]="facts" />
   }
 </g-dialog-header>
 <mat-dialog-content>
-  <div class="body-modal brd-body g-w-100">
+  <div class="body-modal brd-body g-w-100 na-body">
     <div class="g-stack g-stack--lg">
     @if (!hasRole(roleKey.SetDate)) {
       <g-empty-state icon="lock" title="night-audit.noRole" />
     } @else {
       @switch (state) {
         @case ('loading') {
+          <!-- Đúng chỗ thẻ «Chọn ngày mới» + câu nhắc (câu chờ cùng cỡ chữ): có kết quả thì hộp không đổi chiều cao. -->
+          <g-skeleton [rows]="1" height="9.375rem" />
           <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.setDate.running' | translate }}</p>
-          <g-skeleton [rows]="6" height="28px" />
         }
         @case ('error') { <g-error-state title="night-audit.setDate.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="runPreview()" /> }
         @default {
-          @if (refreshing) { <mat-progress-bar mode="indeterminate" /> }
+          @if (refreshing) { <mat-progress-bar class="na-body__progress" mode="indeterminate" /> }
           @if (preview && !preview.hasBusinessDate) {
             <div class="g-note g-note--warn" role="status"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'night-audit.noDate' | translate }}</span></div>
           } @else if (preview) {

@@ -11,6 +11,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';   // SharedModule KHÔNG xuất các khối trạng thái — import riêng
 import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
 import { roleKeyOf } from '@ui/base/object-history';
+import { snapshotOwner } from '../../shared/screen-snapshot.util';
 import { systemDayParts } from '../../shared/system-date/system-date.util';
 import { NightAuditCurrentDateDTO, NightAuditPopupData } from './night-audit.model';
 import { NightAuditCloseComponent } from './close/night-audit-close.component';
@@ -19,6 +20,7 @@ import { NightAuditReopenComponent } from './reopen/night-audit-reopen.component
 import { NightAuditScanComponent } from './scan/night-audit-scan.component';
 import { NightAuditSetDateComponent } from './set-date/night-audit-set-date.component';
 import { NightAuditService } from './night-audit.service';
+import { NightAuditDateSnapshot } from './night-audit.snapshot';
 import {
   NightAuditText, NightAuditViewState, failClosedRoleKeys, nightAuditHotelLabel, nightAuditLagText, nightAuditLagWarning, nightAuditViewState,
 } from './night-audit.util';
@@ -83,10 +85,12 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
   isReloading = false;
 
   private loadSubscription?: Subscription;
+  private readonly savedDate: NightAuditDateSnapshot;
 
   /** Dựng trang: gắn service vào lớp nền (quyền, hộp thoại). */
   constructor(injector: Injector) {
     super(injector, NightAuditService);
+    this.savedDate = injector.get(NightAuditDateSnapshot);
   }
 
   /**
@@ -98,10 +102,25 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
     failClosedRoleKeys(this.roleKey, declared);
   }
 
-  /** Khởi tạo của lớp nền (quyền, cấu hình) rồi — CHỈ khi có quyền Index — đọc ngày hệ thống. */
+  /** Khởi tạo của lớp nền (quyền, cấu hình) rồi — CHỈ khi có quyền Index — vẽ ngày vừa xem (nếu còn) và đọc lại ngày hệ thống. */
   override ngOnInit() {
     super.ngOnInit();
-    if (this.canViewDate) this.reload();
+    if (!this.canViewDate) return;
+    this.restore();
+    this.reload();
+  }
+
+  /** Vẽ NGAY ngày đã đọc lần trước của đúng người + khách sạn + vai trò (≤ 15 phút); không còn bản nào ⇒ giữ khung xương. */
+  private restore() {
+    const saved = this.savedDate.read(this.owner);
+    if (!saved) return;
+    this.current = saved;
+    this.loadState = 'ready';
+  }
+
+  /** Chủ của bản chụp: tài khoản + khách sạn + vai trò. */
+  private get owner(): string {
+    return snapshotOwner(this.roleContext);
   }
 
   /** Huỷ lượt đọc còn đang bay khi rời trang. */
@@ -160,10 +179,11 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
   /** Câu cảnh báo khi lệch ngày; không lệch ⇒ null. */
   get lagWarning(): NightAuditText | null { return nightAuditLagWarning(this.current?.lagDays); }
 
-  /** Chữ nút: kèm ngày khi đã đọc được. */
+  /** Chữ nút: kèm ngày khi đã đọc được; đang nạp thì là phần chữ đứng trước ngày (template giữ sẵn chỗ của ngày). */
   get closeLabel(): string {
     const day = this.businessDay?.day;
-    return day ? this.translate.instant('night-audit.closeDay.closeDate', { date: day }) : this.translate.instant('night-audit.closeDay.title');
+    if (!day && this.loadState !== 'loading') return this.translate.instant('night-audit.closeDay.title');
+    return this.translate.instant('night-audit.closeDay.closeDate', { date: day ?? '' }).trim();
   }
 
   /**
@@ -174,12 +194,14 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
     this.loadSubscription?.unsubscribe();
     if (!this.current) this.loadState = 'loading';
     this.isReloading = true;
+    const owner = this.owner;
     this.loadSubscription = this.service.currentDate().subscribe({
       next: (res) => {
         const result = this.responseAdapter.mutation(res);
         const dto = this.responseAdapter.payload<NightAuditCurrentDateDTO>(res) ?? null;
         this.loadState = nightAuditViewState(result.ok, dto);
         this.current = this.loadState === 'ready' ? dto : null;
+        this.savedDate.save(owner, this.current);
         this.errorMessage = this.loadState === 'error' ? result.message ?? '' : '';
         this.isReloading = false;
         this.cdr.markForCheck();
@@ -187,6 +209,7 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
       error: () => {
         this.loadState = 'error';
         this.current = null;
+        this.savedDate.save(owner, null);
         this.isReloading = false;
         this.cdr.markForCheck();
       },
@@ -196,7 +219,7 @@ export class NightAuditComponent extends BaseMainModuleComponent<NightAuditCurre
   /** Mở hộp của chức năng ngay trên trang; đóng hộp thì đọc lại ngày (hộp này hoặc người khác có thể đã đổi). */
   go(screen: NightAuditScreen) {
     const popup = POPUPS[screen];
-    const data: NightAuditPopupData = { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey };
+    const data: NightAuditPopupData = { dto: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, day: this.current };
     this.dialog.open<unknown, NightAuditPopupData>(popup.component, { data, autoFocus: false, disableClose: popup.locked, panelClass: screen === 'close' ? [popup.size, 'pms-dialog-tall'] : [popup.size] })
       .afterClosed().pipe(takeUntilDestroyed(this.pageDestroyRef)).subscribe((result) => {
         if (screen === 'close' && typeof result === 'string') this.justClosed = { day: result.slice(0, 10), hotel: this.roleContext.currentDepartment };

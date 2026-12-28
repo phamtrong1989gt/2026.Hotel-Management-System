@@ -164,6 +164,7 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
     this.runSub?.unsubscribe();
     this.readSub?.unsubscribe();
     this.running = false;
+    this.data.day = null;
     this.result = null;
     this.issues = [];
     if (this.hasRole(this.roleKey.ScanIndex)) this.loadInfo();
@@ -172,7 +173,8 @@ export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditS
   /** Tiêu đề «Rà soát dữ liệu · [khách sạn]». */
   get pageTitle(): string {
     const title = this.translate.instant('night-audit.scan.title');
-    return this.info?.hotelName ? `${title} · ${this.info.hotelName}` : title;
+    const hotel = (this.info ?? this.data.day)?.hotelName;
+    return hotel ? `${title} · ${hotel}` : title;
   }
 
   /** Luật khoảng ngày của MỘT ô (giống máy chủ — R-11-06-29): validator của ô, xem {@link dateForm}. Chưa có ô cha / chưa đọc đầu màn ⇒ không kiểm. */

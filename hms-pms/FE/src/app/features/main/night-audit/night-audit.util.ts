@@ -214,6 +214,14 @@ export function reasonSlots(codes: readonly string[] | null | undefined, issues:
   return out;
 }
 
+/**
+ * Lượt xem trước của màn «Đóng ngày» dùng để vẽ NGAY hộp xác nhận trong lúc hộp chạy lại kiểm: chỉ khi đóng được và có ĐỦ mọi dòng vướng.
+ * Màn đang lọc hoặc vướng dài hơn một trang ⇒ thiếu dòng ⇒ null (hộp chờ lượt của chính nó).
+ */
+export function confirmSeed(p: NightAuditClosePreviewDTO | null | undefined): NightAuditClosePreviewDTO | null {
+  return p && closeLockReason(p, false) === null && (p.issues?.length ?? 0) >= p.totalIssueCount ? p : null;
+}
+
 /** Bảng «Cảnh báo sẽ được ghi lại» của hộp xác nhận: vướng mức Cảnh báo cao, Cần lý do, Cảnh báo (KHÔNG Chặn), nặng trước rồi module, mã kiểm. */
 export function warningRows(issues: readonly NightAuditIssueDTO[] | null | undefined): NightAuditIssueDTO[] {
   const rank = (l: string) => { const i = (NIGHT_AUDIT_LEVELS as readonly string[]).indexOf(l); return i < 0 ? 99 : i; };

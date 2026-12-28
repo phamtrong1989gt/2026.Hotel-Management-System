@@ -110,8 +110,8 @@ test('D2: hộp xác nhận báo onDone(true) CHỈ khi thành công (OK / ERR-D
 
 // ── S5a ─────────────────────────────────────────────────────────────────────
 
-test('S5a: ba hộp xác nhận — nút chính khoá chỉ khi đang nạp / bị chặn / đang gửi, KHÔNG theo form.valid; mở khoá còn lại cho lõi tô đỏ + nhảy tới ô', () => {
-  assert.match(closeConfirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.saving;\s*\}/);
+test('S5a: ba hộp xác nhận — nút chính khoá chỉ khi đang nạp / đang chạy lại kiểm / bị chặn / đang gửi, KHÔNG theo form.valid; mở khoá còn lại cho lõi tô đỏ + nhảy tới ô', () => {
+  assert.match(closeConfirm, /get canConfirm\(\): boolean \{\s*return this\.state === 'ready' && !!this\.preview && !this\.blocked && !this\.checking && !this\.saving;\s*\}/);
   assert.match(reopenConfirm, /get canConfirm\(\): boolean \{\s*return !this\.saving;\s*\}/);
   assert.match(setConfirm, /get canConfirm\(\): boolean \{\s*return !this\.saving;\s*\}/);
   for (const text of [closeConfirm, reopenConfirm, setConfirm]) {
@@ -149,12 +149,13 @@ test('S10: ba hộp xác nhận — × / «Huỷ» sau khi đã gõ ⇒ hỏi «
     assert.equal(await confirmClose.call(self({ saving: true })), false, `${name}: đang gửi ⇒ giữ hộp`);
     assert.equal(asked.n, 0, `${name}: đang gửi ⇒ không mở hộp hỏi`);
   }
-  // hộp Đóng ngày bị chặn / lỗi tải: không có gì đang gõ để mất ⇒ đóng thẳng dù form dirty
+  // hộp Đóng ngày bị chặn: chữ đã gõ không gửi được nữa ⇒ đóng thẳng dù form dirty; lỗi tải: «Thử lại» còn giữ chữ ⇒ vẫn hỏi (dev 2026-12-28)
   const confirmClose = arrow(closeConfirm, 'confirmClose', true);
   asked.n = 0; asked.answer = false;
   assert.equal(await confirmClose.call({ saving: false, form: { dirty: true }, blocked: true, state: 'ready', dialog: {}, translate: {} }), true);
-  assert.equal(await confirmClose.call({ saving: false, form: { dirty: true }, blocked: false, state: 'error', dialog: {}, translate: {} }), true);
-  assert.equal(asked.n, 0);
+  assert.equal(await confirmClose.call({ saving: false, form: { dirty: true }, blocked: false, state: 'error', dialog: {}, translate: {} }), false);
+  assert.equal(asked.n, 1);
+  assert.equal(await confirmClose.call({ saving: false, form: { dirty: false }, blocked: false, state: 'error', dialog: {}, translate: {} }), true);
 });
 
 test('S10: «Huỷ» hỏi rồi mới đóng; đầu hộp có [canClose] (UL26) và vẫn [close]="cancel"', async () => {

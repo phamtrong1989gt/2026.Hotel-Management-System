@@ -8,7 +8,7 @@
       <g-empty-state icon="lock" title="night-audit.noRole" />
     } @else {
       @switch (state) {
-        @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+        @case ('loading') { <g-skeleton [rows]="1" height="13.125rem" /> }
         @case ('error') { <g-error-state title="night-audit.scan.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="loadInfo()" /> }
         @default {
           @if (info && !info.hasBusinessDate) {

@@ -1,0 +1,4 @@
+// parts/night-audit-recheck-bar.scss — vạch tiến trình khi «Kiểm tra lại» của hai hộp Mở lại ngày / Sửa ngày hệ thống:
+// nằm trong lề trên thân hộp, không chiếm chỗ ⇒ kiểm lại không đẩy nội dung xuống (dev 2026-12-28).
+.na-body { position: relative; }
+.na-body__progress { position: absolute; inset: calc(-1 * var(--g-space-3)) 0 auto; }
