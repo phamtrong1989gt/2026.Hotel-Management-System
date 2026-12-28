@@ -147,7 +147,7 @@
     "emptyFiltered": "No rows match the filter",
     "clearFilter": "Clear filter",
     "loadError": "Could not load data",
-    "loadErrorHint": "Check the connection and try again",
+    "loadErrorHint": "Try again in a few minutes.",
     "needsRecheckLabel": "Needs recheck",
     "lateLabel": "Late",
     "chipsLabel": "Status",

@@ -55,7 +55,7 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách ca",
-      "hint": "Kiểm tra kết nối rồi thử lại."
+      "hint": "Thử lại sau ít phút."
     },
     "find": {
       "id": "Lọc theo mã"
@@ -248,7 +248,7 @@
       "title": "Báo cáo bàn giao ca của {{user}}, mở {{at}}",
       "titlePlain": "Báo cáo bàn giao ca",
       "loadError": "Không tải được báo cáo",
-      "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
+      "loadErrorHint": "Thử lại sau ít phút.",
       "missing": "Dữ liệu không tồn tại",
       "draft": "Bản tạm, ca chưa đóng",
       "hidden": "ẩn tới khi đóng ca",
@@ -368,7 +368,7 @@
     "closedDone": "Đã đóng ca",
     "lines": {
       "loadError": "Không tải được chi tiết",
-      "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
+      "loadErrorHint": "Thử lại sau ít phút.",
       "view": "Xem",
       "open": "Xem chi tiết {{label}}",
       "hint": "Bấm để xem chi tiết",

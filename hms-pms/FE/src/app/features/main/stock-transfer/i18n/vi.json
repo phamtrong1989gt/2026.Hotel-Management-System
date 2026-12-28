@@ -58,7 +58,7 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phiếu chuyển kho",
-      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "movementType": "Loại",
     "movementWarehouse": "Kho",
@@ -71,7 +71,7 @@
       "movements": "Hai dòng sổ kho của phiếu",
       "missing": "Dữ liệu không tồn tại",
       "loadError": "Không tải được phiếu chuyển kho",
-      "loadErrorHint": "Kiểm tra kết nối rồi thử lại."
+      "loadErrorHint": "Thử lại sau ít phút."
     },
     "err": {
       "productRequired": "Vui lòng chọn sản phẩm.",

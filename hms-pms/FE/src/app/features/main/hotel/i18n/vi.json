@@ -61,7 +61,7 @@
     "timeFormat": "Giờ phải có dạng HH:mm từ 00:00 đến 23:59",
     "logoImageType": "Logo chỉ nhận ảnh PNG hoặc JPG",
     "loadError": "Không nạp được khách sạn",
-    "loadErrorHint": "Kiểm tra kết nối mạng rồi thử lại.",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "note": {
       "code": "Chỉ liệt kê đơn vị có mã, đang sử dụng và chưa gắn khách sạn, trừ đơn vị cấp công ty (HO); gõ từ 2 ký tự để tìm.",
       "hotelOff": "Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn. Bật lại công tắc Sử dụng ở nhóm Thông tin chung rồi bấm Lưu để dùng lại.",

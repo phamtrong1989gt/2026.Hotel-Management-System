@@ -72,7 +72,7 @@
     "emptyFiltered": "No log rows match the filter",
     "clearFilter": "Clear filter",
     "loadError": "Could not load data",
-    "loadErrorHint": "Check the connection and try again",
+    "loadErrorHint": "Try again in a few minutes.",
     "chipsLabel": "Filter by status",
     "chipAria": "Status {{name}}: {{count}} rows",
     "err": {

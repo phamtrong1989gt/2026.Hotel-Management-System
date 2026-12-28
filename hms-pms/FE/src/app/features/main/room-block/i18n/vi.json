@@ -85,7 +85,7 @@
     "chipAria": "{{label}}, {{count}} khoá",
     "loadError": {
       "title": "Không tải được danh sách khoá",
-      "hint": "Hãy thử lại; nếu vẫn lỗi, kiểm tra vai trò đang chọn có thuộc một khách sạn."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     }
   }
 }

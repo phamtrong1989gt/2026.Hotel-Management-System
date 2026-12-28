@@ -14,7 +14,7 @@
     "hourInvalid": "Số giờ phải là số nguyên từ 0 đến 24",
     "loadError": {
       "title": "Không tải được phụ phí",
-      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "confirm": {
       "cancel": "Huỷ",

@@ -62,7 +62,7 @@
     "close": "Đóng",
     "idle": "Chọn khoảng ngày, loại phòng, nhóm đối tác rồi bấm Tìm kiếm",
     "loadError": "Không tải được lưới giá",
-    "loadErrorHint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại.",
+    "loadErrorHint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa.",
     "noPriceWarning": "Nhóm đối tác này chưa có giá trong khoảng ngày đã chọn; đặt phòng cho nhóm này ở ngày chưa có giá sẽ bị chặn nếu không nhập giá thủ công",
     "gridLabel": "Lưới giá theo loại phòng và ngày",
     "newPriceCol": "Giá mới",

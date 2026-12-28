@@ -27,7 +27,7 @@
     "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load the partner list",
-      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
     },
     "readOnlyHint": {
       "checkingRole": "Checking the hotel of your role — please wait.",

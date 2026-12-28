@@ -2,6 +2,7 @@
 // list-load-error.test.mjs — máy chủ lỗi thì danh sách phải báo lỗi, không hiện như chưa có dữ liệu (features/shared/list-load-error.interceptor.ts).
 //   · chạy THẬT interceptor với HttpRequest / HttpResponse của Angular;
 //   · quét MỌI màn ghi đè `searchPageApi()`: lượt nạp phải nằm trong danh sách đường dẫn, hoặc màn tự báo lỗi (SELF_HANDLED kèm bằng chứng trong mã);
+//   · câu phụ dưới dòng lỗi đúng với mọi nguyên nhân: không nhắc thông báo nào khác, không đổ cho mạng;
 //   · hộp «Danh sách khách giao công an»: lượt lỗi bỏ số dòng cũ và giữ yêu cầu ghi nhật ký xem.
 //   Đột biến: LIST_LOAD_ERROR_FILE trỏ tới bản sao của interceptor.
 // =============================================================================
@@ -98,6 +99,23 @@ test('service tự viết searchPaged() cũng gọi đường dẫn đã nhận'
   const own = files.filter((f) => f.endsWith('.service.ts') && /override searchPaged\(/.test(text(join(MAIN, f))));
   assert.ok(own.length >= 2, `chỉ thấy ${own.length} service — đường quét hỏng`);
   for (const f of own) for (const url of endpointsOf(f.split('/')[0], 'searchPaged')) assert.ok(u.isListLoadUrl(url), `${f}: ${url}`);
+});
+
+test('câu phụ dưới dòng lỗi: không dựa vào một thông báo khác, không đổ cho kết nối (máy chủ lỗi thì cả hai đều sai)', () => {
+  const sources = readdirSync(MAIN, { recursive: true }).map(String).filter((f) => /\.(html|ts)$/.test(f));
+  const keys = new Set(sources.flatMap((f) => {
+    const src = text(join(MAIN, f));
+    const values = [...src.matchAll(/errorDescription\]?="([^"]+)"/g), ...[...src.matchAll(/<g-error-state([^>]*)>/g)].flatMap((m) => [...m[1].matchAll(/\[?description\]?="([^"]+)"/g)])].map((m) => m[1]);
+    return values.flatMap((v) => v.match(/[a-z][\w-]*(?:\.[\w-]+)+/g) ?? []);
+  }));
+  let seen = 0;
+  for (const [lang, wrong] of [['vi', /thông báo cho biết|kiểm tra kết nối/i], ['en', /if the message says|check (the|your) (network )?connection/i]]) {
+    for (const f of readdirSync(MAIN, { recursive: true }).map(String).filter((x) => x.endsWith(join('i18n', `${lang}.json`)))) {
+      const walk = (o, path) => { for (const [k, v] of Object.entries(o)) { const key = path ? `${path}.${k}` : k; if (v && typeof v === 'object') walk(v, key); else if (keys.has(key)) { seen++; assert.doesNotMatch(String(v), wrong, `${lang} ${key}`); } } };
+      walk(JSON.parse(text(join(MAIN, f))), '');
+    }
+  }
+  assert.ok(seen >= 80, `chỉ soát ${seen} câu — đường quét hỏng`);
 });
 
 test('hộp giao công an: lượt lỗi bỏ số dòng cũ (khoá Xuất / In) và giữ yêu cầu ghi nhật ký cho lần thử lại', async () => {

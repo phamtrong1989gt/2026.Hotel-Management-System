@@ -48,7 +48,7 @@
     "emptyFiltered": "No invoice matches the filter",
     "clearFilter": "Clear filter",
     "loadError": "Could not load data",
-    "loadErrorHint": "Check the connection and press Retry",
+    "loadErrorHint": "Try again in a few minutes.",
     "notFound": "Data does not exist",
     "bookingReferenceHint": "Enter a booking reference (matches from the start)",
     "chipsLabel": "Status",

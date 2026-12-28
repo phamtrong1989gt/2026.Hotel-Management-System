@@ -55,7 +55,7 @@
     "emptyClear": "Clear filters",
     "loadError": {
       "title": "Could not load the shift list",
-      "hint": "Check your connection and try again."
+      "hint": "Try again in a few minutes."
     },
     "find": {
       "id": "Filter by ID"
@@ -248,7 +248,7 @@
       "title": "Handover report of {{user}}, shift opened {{at}}",
       "titlePlain": "Shift handover report",
       "loadError": "Could not load the report",
-      "loadErrorHint": "Check your connection and try again.",
+      "loadErrorHint": "Try again in a few minutes.",
       "missing": "Data does not exist",
       "draft": "Draft, the shift is not closed",
       "hidden": "hidden until the shift is closed",
@@ -368,7 +368,7 @@
     "closedDone": "Shift closed",
     "lines": {
       "loadError": "Could not load the details",
-      "loadErrorHint": "Check your connection and try again.",
+      "loadErrorHint": "Try again in a few minutes.",
       "view": "View",
       "open": "View details of {{label}}",
       "hint": "Click to see the details",

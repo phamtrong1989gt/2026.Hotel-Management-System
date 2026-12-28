@@ -17,7 +17,7 @@
     "save": "Save",
     "loadError": {
       "title": "Could not load the hourly prices",
-      "hint": "If the message says the current role has no hotel, choose a role that belongs to a hotel and try again."
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
     },
     "warning": {
       "title": "Hour charging rule saved. Please note:",

@@ -62,7 +62,7 @@
     "close": "Close",
     "idle": "Pick a date range, room types and a partner group, then Search",
     "loadError": "Could not load the rate grid",
-    "loadErrorHint": "If your role has no hotel, switch to a hotel role and retry.",
+    "loadErrorHint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel.",
     "noPriceWarning": "This partner group has no rates in the selected dates; bookings on those dates are blocked unless a rate is entered manually",
     "gridLabel": "Rate grid by room type and date",
     "newPriceCol": "New price",

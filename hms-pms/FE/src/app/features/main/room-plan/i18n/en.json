@@ -6,7 +6,7 @@
     "helpBody": "Room calendar: see vacant, occupied, reserved, due-out and out-of-order rooms day by day; click a first free cell then a last one (hold Ctrl or turn on «Select several rooms» to add rooms for the same dates) then «Create booking» to book a walk-in guest quickly. Room board: see every room at the system date by floor; click a room for its details. The count tiles are both figures and filters.",
     "noRole": "You are not allowed to view the room plan",
     "loadError": "Could not load the room plan",
-    "loadErrorHint": "Check the connection then click Retry",
+    "loadErrorHint": "Try again in a few minutes.",
     "groupError": "Could not load the rooms of this group",
     "noSystemDate": "The hotel has no system date yet",
     "systemDateTitle": "System date {{date}}",

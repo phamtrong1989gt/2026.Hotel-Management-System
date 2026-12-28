@@ -28,7 +28,7 @@
     "emptyClear": "Clear filters",
     "loadError": {
       "title": "Could not load the template list",
-      "hint": "If the message says the current role is not linked to a hotel, choose a role that belongs to a hotel and retry."
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
     },
     "bulkActivate": "Activate",
     "bulkDeactivate": "Deactivate",

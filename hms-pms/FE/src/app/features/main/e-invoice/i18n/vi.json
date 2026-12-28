@@ -147,7 +147,7 @@
     "emptyFiltered": "Không có dòng khớp bộ lọc",
     "clearFilter": "Xoá bộ lọc",
     "loadError": "Không tải được dữ liệu",
-    "loadErrorHint": "Kiểm tra kết nối rồi thử lại",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "needsRecheckLabel": "Cần kiểm lại",
     "lateLabel": "Lập chậm",
     "chipsLabel": "Trạng thái",

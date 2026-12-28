@@ -85,7 +85,7 @@
     "openList": "Mở danh sách khách",
     "chipAria": "Lọc theo trạng thái {{label}}",
     "loadError": "Không tải được danh sách",
-    "loadErrorHint": "Kiểm tra kết nối rồi bấm Thử lại.",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "lostResponse": "Chưa nhận được phản hồi của máy chủ. Bấm lại để gửi đúng yêu cầu này (không bị ghi hai lần).",
     "overdueStrip": "Quá hạn",
     "counts": {

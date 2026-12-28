@@ -6,7 +6,7 @@
     "helpBody": "Lịch phòng: xem phòng trống, đang ở, đã đặt, sắp trả, hỏng theo từng ngày; bấm ô trống đầu rồi ô cuối (giữ Ctrl hoặc bật «Chọn nhiều phòng» để thêm phòng cùng khoảng ngày) rồi «Tạo đơn» để tạo nhanh đơn cho khách vãng lai. Bảng phòng: xem tình trạng mọi phòng tại ngày hệ thống theo tầng, bấm một phòng để xem chi tiết. Các ô đếm vừa là số liệu vừa là bộ lọc.",
     "noRole": "Bạn không có quyền xem sơ đồ phòng",
     "loadError": "Không tải được sơ đồ phòng",
-    "loadErrorHint": "Kiểm tra kết nối rồi bấm Thử lại",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "groupError": "Không tải được phòng của nhóm này",
     "noSystemDate": "Khách sạn chưa có ngày hệ thống",
     "systemDateTitle": "Ngày hệ thống {{date}}",

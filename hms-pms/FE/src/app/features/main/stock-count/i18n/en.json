@@ -39,7 +39,7 @@
     "empty": "No stock counts yet",
     "emptyFiltered": "No stock counts match the filter.",
     "emptyClear": "Clear filter",
-    "loadError": { "title": "Could not load stock counts", "hint": "If the current role has no hotel, choose a role of a hotel and try again." },
+    "loadError": { "title": "Could not load stock counts", "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel." },
     "create": {
       "button": "New count",
       "title": "New stock count",
@@ -74,7 +74,7 @@
       "discard": "Discard",
       "linesFailed": "Could not load the count lines",
       "loadError": "Could not load the stock count",
-      "loadErrorHint": "Check the connection and try again.",
+      "loadErrorHint": "Try again in a few minutes.",
       "missing": "Data does not exist",
       "history": "History",
       "searchLine": "Search this sheet",

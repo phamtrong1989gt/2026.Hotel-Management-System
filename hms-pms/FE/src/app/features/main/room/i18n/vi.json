@@ -49,7 +49,7 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phòng",
-      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "hint": {
       "noZone": "Khách sạn chưa có khu vực loại Hotel đang sử dụng; hãy tạo khu vực trước khi tạo phòng.",

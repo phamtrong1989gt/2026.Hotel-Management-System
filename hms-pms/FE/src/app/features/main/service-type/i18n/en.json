@@ -26,7 +26,7 @@
     "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load the service type list",
-      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
     },
     "deleteBlocked": "Cannot delete: {{n}} other records are using it. Stop using it instead of deleting.",
     "deactivateBlocked": "Cannot stop using this type because {{n}} services are still in use; stop using those services first",

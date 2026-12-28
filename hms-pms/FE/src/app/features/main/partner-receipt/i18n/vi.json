@@ -64,7 +64,7 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được dữ liệu",
-      "hint": "Kiểm tra kết nối rồi bấm Thử lại"
+      "hint": "Thử lại sau ít phút."
     },
     "lock": {
       "default": "Đối tác mặc định Khách lẻ không thu công nợ",

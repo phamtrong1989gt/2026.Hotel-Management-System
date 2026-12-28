@@ -85,7 +85,7 @@
     "openList": "Open guest list",
     "chipAria": "Filter by status {{label}}",
     "loadError": "Could not load the list",
-    "loadErrorHint": "Check the connection and press Retry.",
+    "loadErrorHint": "Try again in a few minutes.",
     "lostResponse": "No response from the server yet. Press again to resend this same request (it will not be recorded twice).",
     "overdueStrip": "Overdue",
     "counts": {

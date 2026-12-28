@@ -84,12 +84,12 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách phiếu nhập",
-      "hint": "Kiểm tra kết nối rồi thử lại. Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "detail": {
       "missing": "Dữ liệu không tồn tại",
       "loadError": "Không tải được phiếu nhập",
-      "loadErrorHint": "Kiểm tra kết nối rồi thử lại."
+      "loadErrorHint": "Thử lại sau ít phút."
     },
     "err": {
       "pickRequired": "Vui lòng chọn sản phẩm trước khi nhập số lượng.",

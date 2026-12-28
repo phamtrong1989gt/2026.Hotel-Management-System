@@ -19,7 +19,7 @@
     "emptyClear": "Xoá bộ lọc",
     "loadError": {
       "title": "Không tải được danh sách mức thuế phí",
-      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "defaultPill": "Mặc định của khách sạn",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá mức thuế phí của khách sạn cũ).",

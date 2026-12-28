@@ -20,7 +20,7 @@
     "emptyHint": "Bảng cấu hình luôn có bảy mục; hãy tải lại màn hình.",
     "loadError": {
       "title": "Không tải được bảng gán dịch vụ cấu hình",
-      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
     },
     "rowAssign": "Gán dịch vụ",
     "rowChange": "Đổi dịch vụ",

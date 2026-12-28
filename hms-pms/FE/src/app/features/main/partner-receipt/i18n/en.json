@@ -64,7 +64,7 @@
     "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load data",
-      "hint": "Check the connection and press Retry"
+      "hint": "Try again in a few minutes."
     },
     "lock": {
       "default": "The default walk-in partner has no debt to collect",

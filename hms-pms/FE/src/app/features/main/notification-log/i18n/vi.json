@@ -72,7 +72,7 @@
     "emptyFiltered": "Không có dòng nhật ký khớp bộ lọc",
     "clearFilter": "Xoá bộ lọc",
     "loadError": "Không tải được dữ liệu",
-    "loadErrorHint": "Kiểm tra kết nối rồi thử lại",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "Trạng thái {{name}}: {{count}} dòng",
     "err": {

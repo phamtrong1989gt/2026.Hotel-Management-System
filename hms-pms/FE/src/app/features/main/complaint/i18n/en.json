@@ -55,7 +55,7 @@
     "emptyFiltered": "No complaint matches the filters",
     "clearFilter": "Clear filters",
     "loadError": "Could not load the complaint list",
-    "loadErrorHint": "Check the connection and press Retry.",
+    "loadErrorHint": "Try again in a few minutes.",
     "noCompensation": "No money compensation yet",
     "noRefund": "No refund transaction linked",
     "notAssignedHint": "No owner yet, assign one first",

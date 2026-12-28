@@ -48,7 +48,7 @@
     "emptyFiltered": "Không có hoá đơn nào khớp bộ lọc",
     "clearFilter": "Xoá bộ lọc",
     "loadError": "Không tải được dữ liệu",
-    "loadErrorHint": "Kiểm tra kết nối rồi bấm Thử lại",
+    "loadErrorHint": "Thử lại sau ít phút.",
     "notFound": "Dữ liệu không tồn tại",
     "bookingReferenceHint": "Nhập mã đặt phòng (khớp từ đầu mã)",
     "chipsLabel": "Trạng thái",

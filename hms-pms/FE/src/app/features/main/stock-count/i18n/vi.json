@@ -39,7 +39,7 @@
     "empty": "Chưa có phiếu kiểm kê",
     "emptyFiltered": "Không có phiếu kiểm kê nào khớp bộ lọc.",
     "emptyClear": "Xoá bộ lọc",
-    "loadError": { "title": "Không tải được danh sách phiếu kiểm kê", "hint": "Nếu vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại." },
+    "loadError": { "title": "Không tải được danh sách phiếu kiểm kê", "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa." },
     "create": {
       "button": "Lập phiếu",
       "title": "Lập phiếu kiểm kê",
@@ -74,7 +74,7 @@
       "discard": "Bỏ thay đổi",
       "linesFailed": "Không tải được dòng của phiếu",
       "loadError": "Không tải được phiếu kiểm kê",
-      "loadErrorHint": "Kiểm tra kết nối rồi thử lại.",
+      "loadErrorHint": "Thử lại sau ít phút.",
       "missing": "Dữ liệu không tồn tại",
       "history": "Lịch sử",
       "searchLine": "Tìm trong phiếu",
