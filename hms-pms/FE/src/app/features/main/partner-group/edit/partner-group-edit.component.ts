@@ -14,7 +14,7 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -25,6 +25,7 @@ import { PartnerGroupCommand, PartnerGroupDTO } from '../partner-group.model';
 import { PartnerGroupService } from '../partner-group.service';
 import { buildWritePayload, type PartnerGroupWritePayload } from '../partner-group.util';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import { onlyOpenUsage } from '../../../shared/open-usage.util';
 
 @Component({
   selector: 'app-partner-group-edit',
@@ -108,7 +109,7 @@ export class PartnerGroupEditComponent
 
   /**
    * Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ Create / Edit với payload ĐỦ trường. Tham số `isEdit` do `g-dialog-footer` cấp (true khi hộp đang Sửa bản ghi đã có). Trả về Promise phong bì để footer toast + đóng
-   * (lỗi trùng Mã / Tên mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp). KHÔNG đếm tham chiếu, KHÔNG hộp xác nhận kể cả khi tắt công tắc Trạng thái (R-03-01-12). Tác dụng phụ: gọi Create / Edit.
+   * (lỗi trùng Mã / Tên mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp). Tắt công tắc Trạng thái mà nhóm còn đơn đang mở ⇒ hỏi trước (R-03-01-24, A-241). Tác dụng phụ: gọi Create / Edit.
    */
   override saveApi = (isEdit: boolean): any => {
     if (this.hotelChanged) return this.hotelChangedResult();
@@ -122,6 +123,19 @@ export class PartnerGroupEditComponent
    * Máy chủ báo ERR-STATE (người khác đã sửa / bật-tắt hàng loạt) ⇒ nạp lại bản mới nhất (footer toast câu của máy chủ). Trả về: phong bì cho footer. Tác dụng phụ: PUT Edit; có thể GET GetById.
    */
   private async submitEdit(payload: PartnerGroupWritePayload): Promise<any> {
+    if (this.data?.dto?.status === true && payload.status === false) {
+      const id = this.recordId;
+      // R-03-01-24 (A-241): còn đơn đặt phòng ĐANG MỞ của nhóm ⇒ nêu số đơn, hỏi trước khi Ngừng sử dụng; không còn ⇒ lưu thẳng.
+      const gate = await this.refConfirm.inDialog({
+        countApi: () => this.service.countReferences(id).pipe(map(onlyOpenUsage)),
+        i18nPrefix: 'partner-group.confirm.deactivate',
+        titleParams: { name: this.data?.dto?.name ?? payload.name },
+        lineParams: (row) => ({ n: row.count }),
+      });
+      if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed)
+      if (gate.outcome === 'cancelled') return null;
+      if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi ⇒ không gửi (lessons #25)
+    }
     const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto)));
     if (this.hotelChanged) return res;   // khách sạn đổi trong lúc chờ Edit ⇒ KHÔNG nạp lại (GetById sẽ đọc khách sạn mới — lessons #25)
     if (isStaleReply(this.responseAdapter.mutation(res))) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, PartnerGroupCommand);

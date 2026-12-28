@@ -143,6 +143,8 @@ export interface EditProductPricingPayload {
 export interface ProductReferenceCountDTO {
   tableName: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }
 
 /** Số tham chiếu theo TỪNG DÒNG đã chọn (`ProductBatchReferenceCountDTO`; chỉ dòng đang Sử dụng có số > 0). */
@@ -151,4 +153,6 @@ export interface ProductBatchReferenceCountDTO {
   code: string;
   name: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }

@@ -49,6 +49,8 @@ export class ComplaintCategoryCommand {
 export interface ComplaintCategoryReferenceCountDTO {
   tableName: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }
 
 /** Một dòng kết quả CountReferencesBatch (M6): số khiếu nại đang trỏ tới MỘT loại khiếu nại đang Sử dụng. BE chỉ trả dòng có `count` > 0 (api.yaml dtoVariants ComplaintCategoryBatchReferenceCountDTO: Id, Code, Name, Count). */
@@ -57,4 +59,6 @@ export interface ComplaintCategoryBatchReferenceCountDTO {
   code: string;
   name: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }

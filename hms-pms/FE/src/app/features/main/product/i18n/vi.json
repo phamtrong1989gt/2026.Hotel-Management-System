@@ -94,14 +94,14 @@
       "deactivate": {
         "title": "Ngừng sử dụng sản phẩm '{{name}}'?",
         "summary": "Sản phẩm đang được dùng ở các mục bên dưới. Ngừng sử dụng thì sản phẩm ẩn khỏi danh sách chọn khi bán mới, dữ liệu cũ giữ nguyên.\nSố lượng theo từng mục:",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Từ chối"
       },
       "deactivateBulk": {
         "title": "Ngừng sử dụng các sản phẩm đã chọn?",
         "summary": "Các sản phẩm đã chọn đang được dùng ở giao dịch, biến động kho, kiểm kê hoặc chuyển kho (số lượng theo từng sản phẩm):",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Từ chối"
       },
@@ -116,7 +116,8 @@
         "title": "Nhắc nhập tồn đầu kỳ",
         "message": "Hãy nhập tồn đầu kỳ cho sản phẩm này ở màn «Phiếu nhập kho» (chọn kho nhập).",
         "ok": "Đã hiểu"
-      }
+      },
+      "openNote": ", trong đó {{n}} thuộc đơn hoặc phiếu chưa xong"
     },
     "helpTitle": "Màn này dùng để làm gì?",
     "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các sản phẩm bán kèm của khách sạn đang làm việc (ví dụ bia, nước ngọt trong Minibar). Mỗi sản phẩm gắn ít nhất một dịch vụ ghi bill theo sản phẩm.\nTìm theo mã, tên, đơn vị hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Giá nhập, ngưỡng tồn, ngày tạo, ngày sửa bật ở «cấu hình cột».\nGiá bán, giá nhập và việc theo dõi tồn kho không sửa trong hộp Sửa: dùng nút «Đổi giá, giá nhập và theo dõi tồn kho» ở dòng (quyền riêng) — mỗi lần đổi đều hỏi xác nhận và ghi nhật ký.\nSản phẩm đã có giao dịch bán hoặc biến động kho thì không xoá được và không đổi đơn vị; chỉ ngừng sử dụng (có xác nhận)."

@@ -26,6 +26,7 @@
     "stateChanged": "Ca đã được người khác đổi, vui lòng tải lại rồi làm lại.",
     "saveFailed": "Không lưu được ca",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / nhập ca vào khách sạn cũ hay khách sạn mới).",
+    "hotelChangedKept": "Khách sạn đang làm việc đã đổi. Chưa ngừng sử dụng ca nào.",
     "chipOn": "Sử dụng",
     "chipOff": "Ngừng sử dụng",
     "chipsLabel": "Lọc theo trạng thái",
@@ -57,6 +58,12 @@
     "helpTitle": "Màn này dùng để làm gì?",
     "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xoá: dùng «Ngừng sử dụng» và «Sử dụng lại» ở dòng của ca. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận.",
     "duplicateCheck": "Yêu cầu trước đã được máy chủ xử lý với dữ liệu khác bản đang nhập — hãy kiểm lại trước khi lưu tiếp.",
-    "duplicateCreated": "Yêu cầu trước đã TẠO ca «{{name}}» ({{start}} – {{end}}); nội dung đang nhập khác ca đó. Đóng hộp và kiểm lại danh sách — bấm Lưu nữa sẽ tạo thêm một ca mới."
+    "duplicateCreated": "Yêu cầu trước đã TẠO ca «{{name}}» ({{start}} – {{end}}); nội dung đang nhập khác ca đó. Đóng hộp và kiểm lại danh sách — bấm Lưu nữa sẽ tạo thêm một ca mới.",
+    "confirmDeactivate": {
+      "title": "Ngừng sử dụng ca {{name}}?",
+      "message": "Đang có {{n}} ca làm việc chưa đóng dùng ca này. Các ca đó giữ nguyên, nhưng khi mở ca mới sẽ không chọn được ca này.",
+      "ok": "Ngừng sử dụng",
+      "cancel": "Huỷ"
+    }
   }
 }

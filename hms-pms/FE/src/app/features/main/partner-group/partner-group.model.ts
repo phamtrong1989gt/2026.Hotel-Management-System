@@ -56,6 +56,8 @@ export interface PartnerGroupHotelOption {
 export interface PartnerGroupReferenceCountDTO {
   tableName: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }
 
 /** Một dòng CountReferencesBatch: tổng tham chiếu của MỘT dòng đã chọn (mọi trạng thái); BE chỉ trả dòng có `count` > 0. */
@@ -64,4 +66,6 @@ export interface PartnerGroupBatchReferenceCountDTO {
   code: string;
   name: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }

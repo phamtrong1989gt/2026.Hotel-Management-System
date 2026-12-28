@@ -80,10 +80,10 @@ export class ReservationHistoryTabComponent implements OnChanges, OnDestroy {
   /** Máy chủ bỏ LOG / PRICE vì vai trò thiếu quyền Nhật ký hành động (#90) ⇒ dòng giải thích V2-18. */
   hiddenByRole = false;
   readonly trackItem = (_: number, item: ReservationHistoryItemDTO): string => item.key;
-  /** Cột bảng (V2-16): Thời điểm (không xuống dòng) · Phòng («—» khi mục cấp đơn) · Việc (co giãn) · Người làm · nút kết quả lô (không khai bề rộng — L10). */
+  /** Cột bảng (V2-16): Thời điểm (không xuống dòng) · Phòng («—» khi mục cấp đơn; đủ rộng cho «Chưa xếp · Deluxe · 2» — A-241) · Việc (co giãn) · Người làm · nút kết quả lô (không khai bề rộng — L10). */
   readonly columns: SimpleTableColumn<ReservationHistoryItemDTO>[] = [
     { key: 'at', label: 'reservation.history.col.at', width: '160px', cell: cellDateTime() },
-    { key: 'roomLabel', label: 'reservation.history.col.room', width: '96px', value: (r) => r.roomLabel || '—' },
+    { key: 'roomLabel', label: 'reservation.history.col.room', width: '168px', value: (r) => r.roomLabel || '—' },
     { key: 'what', label: 'reservation.history.col.what' },
     { key: 'user', label: 'reservation.history.col.user', width: '168px', value: (r) => userText(r.createdUserObject) ?? '—' },   // dev 2026-12-24 (S1): thiếu tên ⇒ «—», KHÔNG «Người dùng #id» cứng
     { key: 'act', label: 'reservation.history.col.act', hideLabel: true, align: 'end' },

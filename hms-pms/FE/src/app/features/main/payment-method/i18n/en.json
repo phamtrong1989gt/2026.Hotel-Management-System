@@ -36,17 +36,18 @@
       "deactivate": {
         "title": "Stop using this payment method?",
         "summary": "This record is used by {{n}} other records",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Decline"
       },
       "deactivateBulk": {
         "title": "Stop using the selected payment methods?",
         "summary": "The selected methods are used by {{n}} other records in total:",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Decline"
-      }
+      },
+      "openNote": ", including {{n}} open"
     },
     "helpTitle": "What is this screen for?",
     "helpBody": "View, search, add, edit and import from Excel the payment methods of the current hotel (for example Cash, Bank transfer, Card). Each hotel has its own list, used by that hotel's reservations; it is only a reference label and does not change any transaction.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a payment method that reservations use to Not in use must be confirmed before saving.\nA payment method can only be deleted when no reservation uses it; if some still do, switch it to Not in use instead."

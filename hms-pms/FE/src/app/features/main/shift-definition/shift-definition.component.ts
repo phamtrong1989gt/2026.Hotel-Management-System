@@ -25,6 +25,7 @@ import { ShiftDefinitionService } from './shift-definition.service';
 import { buildActivePayload, canDeactivate, canImport, canReactivate, guardImportCall, intentRequestId, pruneToggleIntents, readSaveOutcome, toggleIntentKey } from './shift-definition.util';
 import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 import { ShiftDefinitionEditComponent } from './edit/shift-definition-edit.component';
+import { ConfirmationDialogComponent, type ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 
 @Component({
   selector: 'app-shift-definition',
@@ -170,7 +171,7 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
   }
 
   /**
-   * Ngừng dùng / Dùng lại MỘT ca NGAY, không hộp xác nhận (UI-10-09-3). Tham số: `row` — dòng đang thấy (mốc `updatedDate` nguyên chuỗi); `activate` — true = Dùng lại.
+   * Ngừng dùng / Dùng lại MỘT ca NGAY; CHỈ khi Ngừng dùng mà máy chủ báo còn ca làm việc chưa đóng đang chọn ca này thì hỏi rồi gửi lại CÙNG RequestId kèm `confirmUsed` (R-10-09-24, A-241). Tham số: `row` — dòng đang thấy (mốc `updatedDate` nguyên chuỗi); `activate` — true = Dùng lại.
    * Tác dụng phụ: POST DeactivateShiftDefinition / ReactivateShiftDefinition với RequestId theo ý định; toast; LUÔN nạp lại danh sách (ERR-STATE ⇒ thấy trạng thái thật). Lỗi mạng / HTTP: interceptor chung báo, RequestId được GIỮ để bấm lại không ghi trùng.
    */
   async toggleActive(row: ShiftDefinitionDTO, activate: boolean): Promise<void> {
@@ -179,8 +180,16 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
     const key = toggleIntentKey(row, activate);   // gắn mốc updatedDate của dòng: dòng đã đổi ⇒ ý định MỚI (lessons #22)
     const turn = this.hotelTurn;
     try {
-      const payload = buildActivePayload(row, intentRequestId(this.intents, key));
-      const res = await firstValueFrom(activate ? this.service.reactivateShiftDefinition(payload) : this.service.deactivateShiftDefinition(payload));
+      const send = (confirmUsed: boolean) => {
+        const payload = buildActivePayload(row, intentRequestId(this.intents, key), confirmUsed);
+        return firstValueFrom(activate ? this.service.reactivateShiftDefinition(payload) : this.service.deactivateShiftDefinition(payload));
+      };
+      let res = await send(false);
+      if (turn === this.hotelTurn && readSaveOutcome(res).needsConfirm) {
+        if (!(await this.askDeactivateOpen(row, readSaveOutcome(res).openShiftCount))) return;   // Huỷ ⇒ không ghi, giữ nguyên lưới
+        if (turn !== this.hotelTurn) { this.gSnack.warn({ title: this.translate.instant('shift-definition.hotelChangedKept') }); return; }   // người dùng vừa bấm đồng ý ⇒ phải báo là không ghi
+        res = await send(true);
+      }
       if (turn !== this.hotelTurn) return;   // khách sạn đổi trong lúc chờ: lưới đã xoá + tải khách sạn mới, ý định cũ đã bỏ ⇒ không báo theo ca của khách sạn cũ, không nạp lại lần hai
       const outcome = readSaveOutcome(res);
       if (outcome.renewRequestId) this.intents.delete(key);
@@ -192,5 +201,17 @@ export class ShiftDefinitionComponent extends BaseMainModuleComponent<ShiftDefin
       this.busyIds.delete(row.id);
     }
     this.searchPage();
+  }
+
+  /** Hộp «Ngừng sử dụng ca [Tên]?» nêu số ca làm việc chưa đóng đang chọn ca này (R-10-09-24). Trả về: true khi bấm Ngừng sử dụng. */
+  private async askDeactivateOpen(row: ShiftDefinitionDTO, n: number): Promise<boolean> {
+    const data: ConfirmationDialogData = {
+      title: this.translate.instant('shift-definition.confirmDeactivate.title', { name: row.name }),
+      message: this.translate.instant('shift-definition.confirmDeactivate.message', { n }),
+      variant: 'warn',
+      okLabel: this.translate.instant('shift-definition.confirmDeactivate.ok'),
+      cancelLabel: this.translate.instant('shift-definition.confirmDeactivate.cancel'),
+    };
+    return (await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-md', 'dialog-confirmation'] }).afterClosed(), { defaultValue: false })) === true;
   }
 }

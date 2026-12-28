@@ -182,11 +182,12 @@ export function buildEditPayload(raw: ShiftFormValues, dto: Pick<ShiftDefinition
 }
 
 /** Payload Ngừng dùng / Dùng lại: id + mốc `updatedDate` của DÒNG lúc người dùng thấy + requestId của ý định (R-10-09-15 / 16). */
-export function buildActivePayload(row: Pick<ShiftDefinitionDTO, 'id' | 'updatedDate'> | null | undefined, requestId: string): SetShiftDefinitionActivePayload {
+export function buildActivePayload(row: Pick<ShiftDefinitionDTO, 'id' | 'updatedDate'> | null | undefined, requestId: string, confirmUsed = false): SetShiftDefinitionActivePayload {
   return {
     id: positiveIntOrNull(row?.id),
     expectedUpdatedDate: rawStamp(row?.updatedDate),
     requestId: trimmedText(requestId).slice(0, SHIFT_DEFINITION_REQUEST_ID_MAX),
+    confirmUsed,
   };
 }
 
@@ -207,6 +208,8 @@ export interface SaveOutcome {
   needsConfirm: boolean;
   /** `usedCount` mới nhất khi `needsConfirm` (cho hộp xác nhận); 0 nếu không có. */
   usedCount: number;
+  /** Số ca làm việc CHƯA ĐÓNG đang chọn ca này khi lệnh Ngừng dùng đòi xác nhận (R-10-09-24); 0 nếu không có. */
+  openShiftCount: number;
   /** Phải sinh RequestId MỚI: sau Thành công hoặc ERR-STATE. Lỗi khác GIỮ mã (gửi lại sau khi sửa vẫn chạy, không ghi trùng). */
   renewRequestId: boolean;
   /** Ca sau khi ghi (`data.item`, có `id` nguyên dương) khi thành công — mang `updatedDate` MỚI; null khi lỗi / phong bì lạ. */
@@ -219,7 +222,7 @@ export interface SaveOutcome {
  */
 export function readSaveOutcome(res: unknown): SaveOutcome {
   const env = (res !== null && typeof res === 'object' ? res : {}) as { status?: unknown; message?: unknown; field?: unknown; data?: unknown };
-  const data = (env.data !== null && typeof env.data === 'object' ? env.data : {}) as { resultCode?: unknown; isDuplicate?: unknown; item?: unknown };
+  const data = (env.data !== null && typeof env.data === 'object' ? env.data : {}) as { resultCode?: unknown; isDuplicate?: unknown; item?: unknown; openShiftCount?: unknown };
   const item = (data.item !== null && typeof data.item === 'object' ? data.item : {}) as { usedCount?: unknown };
   const ok = env.status === true;
   const code = typeof data.resultCode === 'string' ? data.resultCode : '';
@@ -232,6 +235,7 @@ export function readSaveOutcome(res: unknown): SaveOutcome {
     errState,
     needsConfirm: !ok && code === SHIFT_DEFINITION_RESULT_CODE.UsedConfirmRequired,
     usedCount: usedCountOf(item.usedCount),
+    openShiftCount: usedCountOf(data.openShiftCount),
     renewRequestId: ok || errState,
     item: ok && positiveIntOrNull((item as { id?: unknown }).id) !== null ? (item as ShiftDefinitionDTO) : null,
   };

@@ -49,6 +49,8 @@ export class PaymentCommand {
 export interface PaymentReferenceCountDTO {
   tableName: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }
 
 /** Một dòng kết quả CountReferencesBatch (M6): số đơn đặt phòng đang trỏ tới MỘT hình thức thanh toán đang Sử dụng. BE chỉ trả dòng có `count` > 0 (api.yaml CountReferencesBatch, hình dạng [AI-PROPOSED]). */
@@ -57,4 +59,6 @@ export interface PaymentBatchReferenceCountDTO {
   code: string;
   name: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }

@@ -22,6 +22,7 @@ import { StatusOption } from '@ui/status-chips';
 import { BOOKING_STATUS_PAGE_SIZE, BookingStatusDTO } from './booking-status.model';
 import { BookingStatusService } from './booking-status.service';
 import { BookingStatusEditComponent } from './edit/booking-status-edit.component';
+import { openNote } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-booking-status',
@@ -200,7 +201,8 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
     await this.deactivate.run({
       ids,
       countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
-      i18nPrefix: 'booking-status.confirm.deactivateBulk',   // title · summary({ n }) · line({ code, name, n } — mặc định của helper) · ok · cancel
+      i18nPrefix: 'booking-status.confirm.deactivateBulk',
+      lineParams: (row) => ({ code: row.code, name: row.name, n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'booking-status.confirm.openNote', row) }),
       proceed: (track) => {
         if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
         this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-04-22)

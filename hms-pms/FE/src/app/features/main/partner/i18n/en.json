@@ -27,7 +27,7 @@
     "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load the partner list",
-      "hint": "If the message says the current role has no hotel, switch to a role that belongs to a hotel and try again."
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
     },
     "readOnlyHint": {
       "checkingRole": "Checking the hotel of your role — please wait.",
@@ -49,10 +49,10 @@
     "defaultStatusLocked": "The default partner cannot be deactivated",
     "save": "Save",
     "deleteBlocked": "Cannot delete because {{n}} other records use it. Turn the Status switch off to stop using it instead.",
-    "bulkActivate": "Set in use",
-    "bulkDeactivate": "Set not in use",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
     "bulkDeactivateConfirm": "Set {{n}} selected partners to not in use? The default partner cannot be deactivated and will be reported in the result table.",
-    "bulkDelete": "Delete selected",
+    "bulkDelete": "Delete in bulk",
     "bulkDeleteTitle": "Delete the selected partners",
     "bulkDeleteMessage": "Delete the selected partners? The default partner and partners still referenced by other records are kept and reported per row. This cannot be undone.",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
@@ -73,6 +73,20 @@
         "summary": "The selected partners are referenced by {{n}} other records in total; these partners will be blocked:",
         "line": "• {{code}} – {{name}}: {{n}}",
         "ok": "Continue",
+        "cancel": "Decline"
+      },
+      "deactivate": {
+        "title": "Set partner {{name}} to Not in use?",
+        "summary": "This partner still has unfinished bookings. They stay as they are, but new bookings cannot select this partner.",
+        "line": "• Open bookings: {{n}}",
+        "ok": "Set to Not in use",
+        "cancel": "Cancel"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected partners to Not in use?",
+        "summary": "{{n}} open bookings remain:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Set to Not in use",
         "cancel": "Cancel"
       }
     },

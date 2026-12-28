@@ -27,6 +27,7 @@ import {
   BookingStatusCommand, BookingStatusDTO,
 } from '../booking-status.model';
 import { BookingStatusService } from '../booking-status.service';
+import { openNote } from '../../../shared/open-usage.util';
 
 @Component({
   selector: 'app-booking-status-edit',
@@ -149,7 +150,7 @@ export class BookingStatusEditComponent
       const gate = await this.refConfirm.inDialog({
         countApi: () => this.service.countReferences(id),
         i18nPrefix: 'booking-status.confirm.deactivate',
-        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count }),
+        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'booking-status.confirm.openNote', row) }),
       });
       if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
       if (gate.outcome === 'cancelled') return null;                          // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-04-8)

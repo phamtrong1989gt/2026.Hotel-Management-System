@@ -12,7 +12,7 @@
 // 403 `HOTEL_ACCESS_DENIED` là nhánh INLINE của lõi (fe-patterns §B26 / `INLINE_FORBIDDEN_CODES`) — màn không phải xử lý riêng.
 
 import { Component, Injector, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
-import { Observable, Subscription, tap } from 'rxjs';
+import { map, Observable, Subscription, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
@@ -30,6 +30,7 @@ import {
   ReadOnlyReason, bulkLineParams, listFailureMessage, currentHotelIdOf, needsGridReload, readOnlyHintKey, readOnlyReasonOf,
 } from './partner-group.util';
 import { PartnerGroupEditComponent } from './edit/partner-group-edit.component';
+import { onlyOpenUsage } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-partner-group',
@@ -240,17 +241,25 @@ export class PartnerGroupComponent extends BaseMainModuleComponent<PartnerGroupD
   }
 
   /**
-   * Đặt Ngừng sử dụng hàng loạt (R-03-01-12; prep-prompt mục 2 — KHÁC Zone / Floor): KHÔNG đếm tham chiếu, KHÔNG hộp cảnh báo đếm — chỉ XÁC NHẬN THƯỜNG (`bulkAction` của lớp nền: hộp «Đặt Ngừng sử dụng N nhóm đã chọn?» rồi `runBulk`).
+   * Đặt Ngừng sử dụng hàng loạt (R-03-01-12, R-03-01-24 / A-241): MỘT hộp xác nhận luôn mở — câu xác nhận thường, và khi còn đơn ĐANG MỞ thì thêm tổng số + số của từng nhóm (hộp «Đặt Ngừng sử dụng N nhóm đã chọn?» rồi `runBulk`).
    * Tác dụng phụ: POST /BatchDeactivate (quyền Edit). Không có dòng chọn hoặc đang chỉ đọc ⇒ không làm gì.
    */
-  bulkDeactivate() {
-    if (!this.selectedIds().length || this.readOnly) return;
-    this.bulkAction(
-      this.translate.instant('partner-group.bulkDeactivate'),
-      (n) => this.translate.instant('partner-group.bulkDeactivateConfirm', { n }),
-      (rows) => this.service.batchDeactivate(rows),
-    );
+  async bulkDeactivate() {
+    const ids = this.selectedIds();
+    if (!ids.length || this.readOnly) return;
+    const label = this.translate.instant('partner-group.bulkDeactivate');
+    const opened = this.writeStamp();
+    await this.deactivateGuard.run({
+      ids,
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(map(onlyOpenUsage)),
+      i18nPrefix: 'partner-group.confirm.deactivateBulk',
+      extraLines: [this.translate.instant('partner-group.bulkDeactivateConfirm', { n: ids.length })],
+      proceed: (track) => { if (!this.refuseWrite(opened)) this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))); },   // đổi khách sạn / sang chỉ đọc trong lúc hỏi ⇒ không ghi
+    });
   }
+
+  /** «Đếm trước rồi xác nhận» của Ngừng sử dụng hàng loạt (lõi `createGuardedBulkConfirm`, §B24). */
+  private readonly deactivateGuard = createGuardedBulkConfirm();
 
   /**
    * «Đếm trước rồi xác nhận» của XOÁ HÀNG LOẠT đã gói sẵn cờ bận (lõi `createGuardedBulkConfirm`, recipe fe-patterns §B24): chặn bấm lần hai khi CountReferencesBatch / hộp đếm-trước chưa xong.

@@ -13,7 +13,7 @@
 
 import { Component, Injector, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subscription, takeWhile } from 'rxjs';
+import { EMPTY, map, Observable, Subscription, takeWhile } from 'rxjs';
 import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng
@@ -32,6 +32,7 @@ import {
   DefaultStatusState, ReadOnlyReason, bulkLineParams, currentHotelIdOf, defaultStatusOf, isDefaultWarningVisible, needsGridReload, readOnlyHintKey, readOnlyReasonOf, withDefaultTag,
 } from './partner.util';
 import { PartnerEditComponent } from './edit/partner-edit.component';
+import { onlyOpenUsage } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-partner',
@@ -286,15 +287,25 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
     this.runBulk(this.translate.instant('partner.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
-  /** Đặt Ngừng sử dụng hàng loạt: xác nhận thường (`bulkAction`) rồi BatchDeactivate; không đếm tham chiếu (thao tác đơn không đòi). */
-  bulkDeactivate() {
-    if (!this.selectedIds().length || this.readOnly) return;
+  /** «Đếm trước rồi xác nhận» của Ngừng sử dụng hàng loạt (lõi `createGuardedBulkConfirm`, §B24). */
+  private readonly deactivateGuard = createGuardedBulkConfirm();
+
+  /**
+   * Đặt Ngừng sử dụng hàng loạt (R-03-02-38, A-241): MỘT hộp xác nhận luôn mở — câu xác nhận thường, và khi còn đơn ĐANG MỞ thì thêm tổng số + số của từng đối tác. Đồng ý ⇒ BatchDeactivate.
+   * Từ chối / không đếm được / đổi khách sạn giữa chừng ⇒ không ghi. Tác dụng phụ: POST /CountReferencesBatch (Index), POST /BatchDeactivate (Edit).
+   */
+  async bulkDeactivate() {
+    const ids = this.selectedIds();
+    if (!ids.length || this.readOnly) return;
+    const label = this.translate.instant('partner.bulkDeactivate');
     const turn = this.hotelTurn;
-    this.bulkAction(
-      this.translate.instant('partner.bulkDeactivate'),
-      (n) => this.translate.instant('partner.bulkDeactivateConfirm', { n }),
-      (rows) => this.sameTurn(turn, () => this.service.batchDeactivate(rows)),
-    );
+    await this.deactivateGuard.run({
+      ids,
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn), map(onlyOpenUsage)),
+      i18nPrefix: 'partner.confirm.deactivateBulk',
+      extraLines: [this.translate.instant('partner.bulkDeactivateConfirm', { n: ids.length })],
+      proceed: (track) => { this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows)))); },   // đổi khách sạn lúc hộp đang mở ⇒ sameTurn báo và không ghi
+    });
   }
 
   /** «Đếm trước rồi xác nhận» của XOÁ HÀNG LOẠT (lõi `createGuardedBulkConfirm`, §B24); helper lọc dòng đếm 0 ⇒ hộp không hiện khi không dòng nào còn tham chiếu. */

@@ -23,6 +23,7 @@ import { StatusOption } from '@ui/status-chips';
 import { COMPLAINT_CATEGORY_PAGE_SIZE, ComplaintCategoryDTO } from './complaint-category.model';
 import { ComplaintCategoryService } from './complaint-category.service';
 import { ComplaintCategoryEditComponent } from './edit/complaint-category-edit.component';
+import { openNote } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-complaint-category',
@@ -210,6 +211,7 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
         ids,
         countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
         i18nPrefix: 'complaint-category.confirm.deactivateBulk',
+        lineParams: (row) => ({ code: row.code, name: row.name, n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'complaint-category.confirm.openNote', row) }),
       });
       if (outcome !== 'proceed' || turn !== this.hotelTurn) return;   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-06-20); đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
       this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => trackBusy(this.busy, this.service.batchDeactivate(rows))));

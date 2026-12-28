@@ -74,6 +74,20 @@
         "line": "• {{code}} – {{name}}: {{n}}",
         "ok": "Tiếp tục",
         "cancel": "Từ chối"
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng đối tác {{name}}?",
+        "summary": "Đối tác còn đơn chưa xong. Các đơn này giữ nguyên, nhưng đơn mới sẽ không chọn được đối tác này.",
+        "line": "• Đơn đặt phòng đang mở: {{n}}",
+        "ok": "Ngừng sử dụng",
+        "cancel": "Huỷ"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các đối tác đã chọn?",
+        "summary": "Còn {{n}} đơn đặt phòng đang mở:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Ngừng sử dụng",
+        "cancel": "Huỷ"
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",

@@ -164,7 +164,7 @@ test('Nút dòng KHÔNG xoá; menu hàng loạt: Xuất · Đặt Sử dụng ·
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'mục phá huỷ đặt cuối');
   const deactivate = bodyOf(list, 'async bulkDeactivate\\(\\)', '  ');
   assert.match(list, /private readonly deactivate = createGuardedBulkConfirm\(\);/);
-  assert.match(deactivate, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(takeWhile\(\(\) => turn === this\.hotelTurn\)\),\s*i18nPrefix: 'product\.confirm\.deactivateBulk',\s*proceed: \(track\) => \{\s*if \(turn !== this\.hotelTurn\) return;\s*this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\)/);
+  assert.match(deactivate, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(takeWhile\(\(\) => turn === this\.hotelTurn\)\),\s*i18nPrefix: 'product\.confirm\.deactivateBulk',\s*lineParams: \(row\) => \(\{ code: row\.code, name: row\.name, n: row\.count, open: openNote\([^\n]+'product\.confirm\.openNote', row\) \}\),\s*proceed: \(track\) => \{\s*if \(turn !== this\.hotelTurn\) return;\s*this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\)/);
   assert.equal([...deactivate.matchAll(/batchDeactivate/g)].length, 1, 'chỉ ghi qua proceed của helper');
   const pageActions = bodyOf(list, 'get pageActions\\(\\)', '  ');
   for (const s of ['addBtn(', 'exportBtn(', 'importBtn(', 'historyPageAction']) assert.ok(pageActions.includes(s), s);

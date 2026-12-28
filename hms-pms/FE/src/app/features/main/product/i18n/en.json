@@ -94,14 +94,14 @@
       "deactivate": {
         "title": "Deactivate product '{{name}}'?",
         "summary": "This product is used by the items below. Once inactive it is hidden from new sales; existing data is kept.\nCount per item:",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Decline"
       },
       "deactivateBulk": {
         "title": "Deactivate the selected products?",
         "summary": "The selected products are used by transactions, stock movements, stock counts or transfers (count per product):",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Decline"
       },
@@ -116,7 +116,8 @@
         "title": "Enter the opening stock",
         "message": "Enter the opening stock of this product on the “Stock receipt” screen (choose the receiving warehouse).",
         "ok": "Got it"
-      }
+      },
+      "openNote": ", including {{n}} in open bookings or stock counts"
     },
     "helpTitle": "What is this screen for?",
     "helpBody": "View, search, add, edit and import from Excel the goods sold by the current hotel (for example beer or soft drinks in the minibar). Each product is linked to at least one service billed by product.\nSearch by code, name, unit or status in the column headers; double-click a row to edit. Purchase price, stock limits and dates can be shown in the column settings.\nThe selling price, purchase price and stock tracking are not edited in the edit dialog: use the row button (separate permission); every change asks for confirmation and is logged.\nProducts with sales or stock movements cannot be deleted and their unit cannot change; they can only be deactivated (with confirmation)."

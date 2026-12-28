@@ -11,7 +11,7 @@
     "isOta": "OTA group",
     "isOta-label": "OTA group",
     "status": "Status",
-    "status-label": "Active",
+    "status-label": "In use",
     "createdDate": "Created date",
     "updatedDate": "Updated date",
     "chipsLabel": "Filter by status",
@@ -23,14 +23,14 @@
     "emptyClear": "Clear filter",
     "loadError": {
       "title": "Could not load the partner group list",
-      "hint": "If the message says the current role is not linked to a hotel, choose a role that belongs to a hotel and try again."
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
     },
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "deleteBlocked": "Cannot delete: {{n}} other records are using it. Stop using it instead of deleting.",
-    "bulkActivate": "Set Active",
-    "bulkDeactivate": "Set Inactive",
-    "bulkDeactivateConfirm": "Set the {{n}} selected partner groups to Inactive? Inactive groups no longer appear in pickers when creating new records.",
-    "bulkDelete": "Bulk delete",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDeactivateConfirm": "Set the {{n}} selected partner groups to Not in use? Groups not in use no longer appear in pickers when creating new records.",
+    "bulkDelete": "Delete in bulk",
     "bulkDeleteTitle": "Delete the selected partner groups",
     "bulkDeleteMessage": "Delete the selected partner groups? Groups still used by partners, reservations or price tables are kept and reported in the per-row result table. This cannot be undone.",
     "note": {
@@ -46,6 +46,20 @@
         "line": "• {{code}} – {{name}}: {{n}}",
         "ok": "Continue",
         "cancel": "Decline"
+      },
+      "deactivate": {
+        "title": "Set partner group {{name}} to Not in use?",
+        "summary": "This group still has unfinished bookings. They stay as they are, but the group no longer appears in pickers when creating new records.",
+        "line": "• Open bookings: {{n}}",
+        "ok": "Set to Not in use",
+        "cancel": "Cancel"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected partner groups to Not in use?",
+        "summary": "{{n}} open bookings remain:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Set to Not in use",
+        "cancel": "Cancel"
       }
     },
     "helpTitle": "What is this screen for?",

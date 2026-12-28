@@ -105,6 +105,8 @@ export interface PartnerDuplicate {
 export interface PartnerReferenceCountDTO {
   tableName: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }
 
 /** Số tham chiếu của TỪNG dòng đã chọn (BE PartnerBatchReferenceCountDTO — hộp đếm trước của «Xoá hàng loạt»). */
@@ -113,4 +115,6 @@ export interface PartnerBatchReferenceCountDTO {
   code: string;
   name: string;
   count: number;
+  /** Phần của `count` thuộc việc đang mở (A-241). */
+  openCount: number;
 }

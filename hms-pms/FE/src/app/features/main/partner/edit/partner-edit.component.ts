@@ -14,7 +14,7 @@ import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
-import { Observable, firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, map, Observable, of } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { isValidEmail } from '@core/utils/contact-rules.util';
 import { serverErrorText } from '@core/utils/server-field-error.util';
@@ -32,6 +32,7 @@ import {
 import { PartnerDuplicateComponent } from '../duplicate/partner-duplicate.component';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import type { ContextChange } from '@core/services/role-context.service';
+import { onlyOpenUsage } from '../../../shared/open-usage.util';
 
 @Component({
   selector: 'app-partner-edit',
@@ -232,6 +233,18 @@ export class PartnerEditComponent
    */
   private async savePartner(isEdit: boolean): Promise<unknown> {
     const payload = buildWritePayload(this.form.getRawValue(), null, isEdit);
+    if (isEdit && this.data?.dto?.status === true && payload.status === false) {
+      const id = this.recordId;
+      // R-03-02-38 (A-241): còn đơn đặt phòng ĐANG MỞ ⇒ nêu số đơn, hỏi trước khi Ngừng sử dụng; không còn ⇒ lưu thẳng.
+      const gate = await this.refConfirm.inDialog({
+        countApi: () => this.service.countReferences(id).pipe(map(onlyOpenUsage)),
+        i18nPrefix: 'partner.confirm.deactivate',
+        titleParams: { name: this.data?.dto?.name ?? payload.name },
+        lineParams: (row) => ({ n: row.count }),
+      });
+      if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed)
+      if (gate.outcome === 'cancelled') return null;
+    }
     const outcome = await saveWithDuplicateGate<unknown>({
       send: async (confirmWarnings) => {
         if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M4 ⇒ không gửi (lessons #25)

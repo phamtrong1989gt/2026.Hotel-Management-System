@@ -36,17 +36,18 @@
       "deactivate": {
         "title": "Ngừng sử dụng hình thức thanh toán?",
         "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Từ chối"
       },
       "deactivateBulk": {
         "title": "Ngừng sử dụng các hình thức thanh toán đã chọn?",
         "summary": "Các hình thức đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Từ chối"
-      }
+      },
+      "openNote": ", trong đó {{n}} đơn đang mở"
     },
     "helpTitle": "Màn này dùng để làm gì?",
     "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các hình thức thanh toán của khách sạn đang mở (ví dụ Tiền mặt, Chuyển khoản, Thẻ). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó; chỉ là nhãn tham khảo, không làm đổi giao dịch.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nNgừng sử dụng một hình thức đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xoá được hình thức chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển hình thức sang Ngừng sử dụng."

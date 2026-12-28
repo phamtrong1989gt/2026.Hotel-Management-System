@@ -82,6 +82,8 @@ export interface SetShiftDefinitionActivePayload {
   id: number | null;
   expectedUpdatedDate: string | null;
   requestId: string;
+  /** Đã xác nhận Ngừng dùng dù còn ca làm việc chưa đóng (R-10-09-24). */
+  confirmUsed: boolean;
 }
 
 /** Lệnh của form (screens.yaml `command: ShiftDefinitionCommand`) — lớp lệnh gốc cho `initFormWithDto`. */

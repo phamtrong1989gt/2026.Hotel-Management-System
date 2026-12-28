@@ -59,6 +59,7 @@ async function loadEdit(dir, file, service, extraRelative = []) {
     [`../${dir}.model`]: readFileSync(join(MAIN, dir, `${dir}.model.ts`), 'utf8'),
     [`../${dir}.service`]: `export class ${service} {}`,
     '../../../shared/catalog-edit-stamp.util': readFileSync(join(SHARED, 'catalog-edit-stamp.util.ts'), 'utf8'),
+    '../../../shared/open-usage.util': readFileSync(join(SHARED, 'open-usage.util.ts'), 'utf8'),
   };
   for (const rel of extraRelative) stubs[`../${rel}`] = readFileSync(join(MAIN, dir, `${rel}.ts`), 'utf8');
   return loadTs(copy, { stubs });

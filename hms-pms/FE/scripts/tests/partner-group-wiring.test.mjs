@@ -73,7 +73,7 @@ test('Chế độ chỉ đọc KHOÁ mọi nút ghi: Thêm mới + Nhập Excel 
 
   assert.match(bodyOf(list, 'openEditDialogLocal\\(data: PartnerGroupDTO \\| null\\) \\{', '  '), /if \(this\.readOnly\) return;/);
   assert.match(bodyOf(list, 'bulkActivate\\(\\) \\{', '  '), /this\.readOnly/);
-  assert.match(bodyOf(list, 'bulkDeactivate\\(\\) \\{', '  '), /this\.readOnly/);
+  assert.match(bodyOf(list, 'async bulkDeactivate\\(\\) \\{', '  '), /this\.readOnly/);
   assert.match(bodyOf(list, 'async bulkDeleteChecked\\(\\) \\{', '  '), /this\.readOnly/);
 });
 
@@ -82,14 +82,18 @@ test('Nút «Thêm nhóm đối tác» của màn rỗng không hiện khi đang
   assert.match(list, /this\.translate\.instant\(readOnlyHintKey\(this\.readOnlyReason\)\)/, 'tooltip nói ĐÚNG lý do khoá');
 });
 
-test('Ngừng sử dụng KHÔNG đếm tham chiếu (R-03-01-12): bulkDeactivate chỉ xác nhận thường qua bulkAction; hộp Sửa lưu thẳng, không countReferences ở saveApi; service không có hàm đếm cho ngừng sử dụng', () => {
-  const deactivate = bodyOf(list, 'bulkDeactivate\\(\\) \\{', '  ');
-  assert.match(deactivate, /this\.bulkAction\(/);
-  assert.match(deactivate, /this\.service\.batchDeactivate\(rows\)/);
-  assert.ok(!/countReferences|createGuardedBulkConfirm|deactivateBulk/.test(deactivate), 'Ngừng sử dụng hàng loạt không được đếm / cảnh báo');
-  const saveApi = bodyOf(edit, 'override saveApi = ', '  ');
-  assert.ok(saveApi.length > 0);
-  assert.ok(!/countReferences|refConfirm|inDialog/.test(saveApi), 'Lưu (kể cả tắt công tắc Trạng thái) không đếm / không hộp cảnh báo');
+test('Ngừng sử dụng hỏi khi còn đơn ĐANG MỞ (R-03-01-24, A-241): hàng loạt đếm phần đang mở, luôn kèm câu xác nhận thường, chỉ ghi trong proceed; hộp Sửa chỉ hỏi khi TẮT công tắc của nhóm đang dùng, không đếm được / huỷ / đổi khách sạn ⇒ không ghi', () => {
+  const deactivate = bodyOf(list, 'async bulkDeactivate\\(\\) \\{', '  ');
+  assert.match(deactivate, /const opened = this\.writeStamp\(\);\s*await this\.deactivateGuard\.run\(\{/);
+  assert.match(deactivate, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(map\(onlyOpenUsage\)\),\s*i18nPrefix: 'partner-group\.confirm\.deactivateBulk',\s*extraLines: \[this\.translate\.instant\('partner-group\.bulkDeactivateConfirm', \{ n: ids\.length \}\)\]/);
+  assert.match(deactivate, /proceed: \(track\) => \{ if \(!this\.refuseWrite\(opened\)\) this\.runBulk\(label, ids, \(rows\) => track\(this\.service\.batchDeactivate\(rows\)\)\); \}/);
+  assert.equal([...deactivate.matchAll(/batchDeactivate/g)].length, 1, 'chỉ ghi qua proceed');
+  const saveApi = bodyOf(edit, 'private async submitEdit\\(', '  ');
+  const ask = saveApi.indexOf('if (this.data?.dto?.status === true && payload.status === false) {');
+  assert.ok(ask > 0, 'chỉ hỏi khi nhóm ĐANG dùng chuyển sang Ngừng');
+  assert.match(saveApi.slice(ask), /countApi: \(\) => this\.service\.countReferences\(id\)\.pipe\(map\(onlyOpenUsage\)\),\s*i18nPrefix: 'partner-group\.confirm\.deactivate'/);
+  assert.match(saveApi.slice(ask), /if \(gate\.outcome === 'failed'\) return this\.errorResult\(gate\.message\);\s*if \(gate\.outcome === 'cancelled'\) return null;\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/);
+  assert.ok(saveApi.indexOf('this.service.edit(') > ask, 'hỏi TRƯỚC khi gửi Edit');
   assert.ok(!/activeCount|CHILD_ACTIVE|childActive/.test(edit + editHtml + list), 'không còn nhánh CHILD_ACTIVE của Zone / Floor');
 });
 

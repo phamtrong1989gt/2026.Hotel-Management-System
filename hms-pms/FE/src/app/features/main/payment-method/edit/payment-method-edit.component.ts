@@ -28,6 +28,7 @@ import {
   PaymentCommand, PaymentDTO,
 } from '../payment-method.model';
 import { PaymentMethodService } from '../payment-method.service';
+import { openNote } from '../../../shared/open-usage.util';
 
 @Component({
   selector: 'app-payment-method-edit',
@@ -134,7 +135,7 @@ export class PaymentMethodEditComponent
       const gate = await this.refConfirm.inDialog({
         countApi: () => this.service.countReferences(id),
         i18nPrefix: 'payment-method.confirm.deactivate',
-        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count }),
+        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'payment-method.confirm.openNote', row) }),
       });
       if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
       if (gate.outcome === 'cancelled') return null;                          // Từ chối M4 ⇒ không ghi, giữ hộp, footer không toast / không đóng (R-01-07-8)

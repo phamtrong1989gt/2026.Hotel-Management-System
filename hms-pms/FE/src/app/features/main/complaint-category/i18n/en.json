@@ -10,7 +10,7 @@
     "status": "Status",
     "status-label": "In use",
     "chipOn": "In use",
-    "chipOff": "Out of use",
+    "chipOff": "Not in use",
     "createdDate": "Created date",
     "updatedDate": "Updated date",
     "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
@@ -24,7 +24,7 @@
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "bulkActivate": "Set In use",
-    "bulkDeactivate": "Set Out of use",
+    "bulkDeactivate": "Set Not in use",
     "bulkDelete": "Delete in bulk",
     "bulkDeleteTitle": "Delete the selected complaint categories",
     "bulkDeleteMessage": "Delete the selected complaint categories? Categories used by complaints are kept and reported as errors in the per-row result table. This action cannot be undone.",
@@ -38,17 +38,18 @@
       "deactivate": {
         "title": "Stop using this complaint category?",
         "summary": "This record is used by {{n}} other records",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Cancel"
       },
       "deactivateBulk": {
         "title": "Stop using the selected complaint categories?",
         "summary": "The selected categories are used by {{n}} other records in total:",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Confirm",
         "cancel": "Cancel"
-      }
+      },
+      "openNote": ", including {{n}} unresolved"
     },
     "helpTitle": "What is this screen for?",
     "helpBody": "View, search, add, edit and import from Excel the complaint categories of the current hotel. Each hotel has its own list, used when staff record that hotel's complaints; until the hotel has at least one category In use, no complaint can be recorded.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a category that complaints use to Not in use must be confirmed before saving.\nA category can only be deleted when no complaint uses it; if some still do, switch it to Not in use instead."

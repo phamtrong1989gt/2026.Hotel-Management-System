@@ -76,16 +76,17 @@ test('S1 nút: trang Thêm ca = quyền Create, Xuất = Export, Nhập = Create
   assert.doesNotMatch(listHtml, /selection|bulk/i);
 });
 
-test('S1 Ngừng dùng / Dùng lại: làm NGAY (không hộp xác nhận), RequestId THEO Ý ĐỊNH, mốc của DÒNG, đổi sinh MỚI chỉ qua renewRequestId, LUÔN tải lại; chặn bấm đúp', () => {
+test('S1 Ngừng dùng / Dùng lại: làm NGAY, chỉ hỏi khi máy chủ đòi xác nhận (R-10-09-24), RequestId THEO Ý ĐỊNH, mốc của DÒNG, đổi sinh MỚI chỉ qua renewRequestId, LUÔN tải lại; chặn bấm đúp', () => {
   const body = bodyOf(list, 'async toggleActive\\(', '  ');
   assert.match(body, /if \(this\.busyIds\.has\(row\.id\)\) return;/);
   assert.match(body, /const key = toggleIntentKey\(row, activate\);/, 'khoá ý định gắn updatedDate của dòng (lessons #22)');
   assert.match(list, /override afterLoadData\(\): void \{\s*pruneToggleIntents\(this\.intents, this\.listData\);/, 'dòng đổi mốc sau khi tải lại ⇒ bỏ ý định cũ');
-  assert.match(body, /buildActivePayload\(row, intentRequestId\(this\.intents, key\)\)/);
+  assert.match(body, /buildActivePayload\(row, intentRequestId\(this\.intents, key\), confirmUsed\)/);
   assert.match(body, /activate \? this\.service\.reactivateShiftDefinition\(payload\) : this\.service\.deactivateShiftDefinition\(payload\)/);
   assert.match(body, /if \(outcome\.renewRequestId\) this\.intents\.delete\(key\);/);
   assert.match(body, /this\.searchPage\(\);/);
-  assert.doesNotMatch(body, /openConfirmDialog|confirmAndCall|ConfirmationDialogComponent|confirmWithNote/, 'UI-10-09-3: không hộp xác nhận');
+  assert.match(body, /let res = await send\(false\);\s*if \(turn === this\.hotelTurn && readSaveOutcome\(res\)\.needsConfirm\) \{/, 'UI-10-09-3: lần đầu gửi thẳng, chỉ hỏi khi máy chủ đòi');
+  assert.doesNotMatch(body, /openConfirmDialog|confirmAndCall|confirmWithNote/);
 });
 
 test('S1 HTML: hàng chip của lõi; rỗng tách đôi; KHÔNG ô tìm nhanh riêng; khoá i18n riêng', () => {

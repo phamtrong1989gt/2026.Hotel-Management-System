@@ -22,6 +22,7 @@ import { StatusOption } from '@ui/status-chips';
 import { PAYMENT_METHOD_PAGE_SIZE, PaymentDTO } from './payment-method.model';
 import { PaymentMethodService } from './payment-method.service';
 import { PaymentMethodEditComponent } from './edit/payment-method-edit.component';
+import { openNote } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-payment-method',
@@ -198,7 +199,8 @@ export class PaymentMethodComponent extends BaseMainModuleComponent<PaymentDTO, 
     await this.deactivate.run({
       ids,
       countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
-      i18nPrefix: 'payment-method.confirm.deactivateBulk',   // title · summary({ n }) · line({ code, name, n } — mặc định của helper) · ok · cancel
+      i18nPrefix: 'payment-method.confirm.deactivateBulk',
+      lineParams: (row) => ({ code: row.code, name: row.name, n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'payment-method.confirm.openNote', row) }),
       proceed: (track) => {
         if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
         this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-07-23)

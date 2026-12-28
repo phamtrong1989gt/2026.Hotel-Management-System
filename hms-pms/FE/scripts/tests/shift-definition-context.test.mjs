@@ -48,11 +48,12 @@ const list = await loadTs(listFile, {
     '@ui/states': 'export class GEmptyStateComponent {}',
     '@ui/status-chips': 'export const StatusOption = null;',
     '@ui/dialogs/import-dialog/import-dialog.component': 'export class GImportDialogComponent {}',
+    '@ui/dialogs/confirmation/confirmation.component': 'export class ConfirmationDialogComponent {}',
     '@ui/base/base-main-module.component': `${passthrough.map((n) => `export const ${n} = (..._a: any[]) => ({});`).join('\n')}
       export class BaseMainModuleComponent {
         constructor(_i: any, _s: any) {
           const w = (globalThis as any).__shiftDefinitionContextWorld; const s = this as any;
-          s.roleContext = w.roleContext; s.service = w.service; s.translate = { instant: (k: string) => k };
+          s.roleContext = w.roleContext; s.service = w.service; s.translate = { instant: (k: string, p?: any) => (p && k.includes('confirmDeactivate') ? k + "|" + JSON.stringify(p) : k) };
           s.gSnack = { success: (x: any) => w.calls.push(['success', x.title]), warn: (x: any) => w.calls.push(['warn', x.title]) };
           s.dialog = { open: (_c: any, cfg: any) => { w.dialogData = cfg.data; return { afterClosed: () => w.dialogClosed }; } };
           s.listData = [{ id: 1 }, { id: 2 }]; s.paginator = { length: 2 }; s.params = { pageIndex: 3, name: 'Ca' };
@@ -157,6 +158,61 @@ test('Ngừng dùng — phản hồi về SAU khi đổi khách sạn: không b�
   reply.complete();
   await running;
   assert.deepEqual(world.calls, []);
+});
+
+const NEED = { status: false, field: 'ConfirmUsed', message: 'm', data: { resultCode: 'USED_CONFIRM_REQUIRED', openShiftCount: 2 } };
+const ROW = { id: 1, name: 'Ca A', isActive: true, updatedDate: '2026-01-01T00:00:00' };
+
+/** Màn có máy chủ GIẢ đòi xác nhận khi thiếu `confirmUsed`; ghi lại mọi payload đã gửi. */
+function pageNeedConfirm(answer) {
+  const c = page();
+  const sent = [];
+  world.service.deactivateShiftDefinition = (p) => { sent.push(p); return rx.of(p.confirmUsed ? { status: true, data: { resultCode: 'OK' } } : NEED); };
+  world.dialogData = null;
+  world.dialogClosed = answer;
+  return { c, sent };
+}
+
+test('Ngừng dùng ca còn ca làm việc chưa đóng (R-10-09-24): hộp hỏi nêu tên + số ca; Đồng ý ⇒ gửi lại CÙNG RequestId kèm confirmUsed; Huỷ ⇒ không gửi lại, không báo, không nạp lại', async () => {
+  const yes = pageNeedConfirm(rx.of(true));
+  await yes.c.toggleActive(ROW, false);
+  assert.deepEqual(yes.sent.map((p) => p.confirmUsed), [false, true]);
+  assert.equal(yes.sent[0].requestId, yes.sent[1].requestId);
+  assert.ok(yes.sent[0].requestId);
+  assert.equal(world.dialogData.message, 'shift-definition.confirmDeactivate.message|{"n":2}');
+  assert.equal(world.dialogData.title, 'shift-definition.confirmDeactivate.title|{"name":"Ca A"}');
+  assert.deepEqual(kinds(['success', 'warn', 'searchPage']), ['success', 'searchPage']);
+
+  for (const answer of [rx.of(false), rx.of(undefined), rx.EMPTY]) {
+    const no = pageNeedConfirm(answer);
+    await no.c.toggleActive(ROW, false);
+    assert.equal(no.sent.length, 1);
+    assert.deepEqual(kinds(['success', 'warn', 'searchPage']), []);
+    assert.equal(no.c.busyIds.has(1), false, 'huỷ xong phải bấm lại được');
+  }
+});
+
+test('Ngừng dùng — khách sạn đổi trong lúc hộp hỏi đang mở: Đồng ý cũng KHÔNG gửi lại', async () => {
+  const answer = new rx.Subject();
+  const { c, sent } = pageNeedConfirm(answer);
+  const running = c.toggleActive(ROW, false);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(world.dialogData, 'hộp đã mở');
+  world.roleContext.currentDepartment = 12;
+  c.onContextChanged({ kind: 'account' });
+  answer.next(true);
+  answer.complete();
+  world.calls = [];
+  await running;
+  assert.equal(sent.length, 1);
+  assert.deepEqual(world.calls, [['warn', 'shift-definition.hotelChangedKept']], 'báo rõ là không ghi');
+});
+
+test('Dùng lại: gửi thẳng một lần, không mở hộp hỏi', async () => {
+  const { c } = pageNeedConfirm(rx.of(true));
+  await c.toggleActive({ ...ROW, isActive: false }, true);
+  assert.equal(world.dialogData, null);
+  assert.deepEqual(kinds(['reactivate', 'deactivate']), ['reactivate']);
 });
 
 // ── HỘP ──────────────────────────────────────────────────────────────────────

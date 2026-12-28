@@ -109,7 +109,8 @@ test('payload Thêm: tên cắt, giờ HH:mm, Thứ tự số (trống ⇒ null 
 
 test('payload Ngừng dùng / Dùng lại: CHỈ id + mốc của DÒNG + requestId — KHÔNG cờ bool (hướng do endpoint quyết định)', () => {
   const p = util.buildActivePayload(dto, 'REQ-3');
-  assert.deepEqual(p, { id: 7, expectedUpdatedDate: '2026-11-23T08:05:03.1234567+07:00', requestId: 'REQ-3' });
+  assert.deepEqual(p, { id: 7, expectedUpdatedDate: '2026-11-23T08:05:03.1234567+07:00', requestId: 'REQ-3', confirmUsed: false }, 'chưa hỏi thì cờ là false');
+  assert.equal(util.buildActivePayload(dto, 'REQ-3', true).confirmUsed, true);
   assert.equal(util.buildActivePayload(null, 'R').id, null);
 });
 
@@ -139,6 +140,8 @@ test('phong bì: thành công (kể cả ERR-DUP) ⇒ ok + sinh RequestId MỚI,
   assert.deepEqual([name.ok, name.errState, name.renewRequestId, name.field], [false, false, false, 'Name'], 'lỗi theo ô: GIỮ RequestId (không lưu ở máy chủ)');
   const confirm = util.readSaveOutcome({ status: false, message: 'Ca đã được dùng, hãy xác nhận lại.', field: 'ConfirmUsed', data: { resultCode: 'USED_CONFIRM_REQUIRED', item: { usedCount: 4 } } });
   assert.deepEqual([confirm.needsConfirm, confirm.usedCount, confirm.renewRequestId, confirm.errState], [true, 4, false, false]);
+  const open = util.readSaveOutcome({ status: false, field: 'ConfirmUsed', data: { resultCode: 'USED_CONFIRM_REQUIRED', openShiftCount: 3 } });
+  assert.deepEqual([open.needsConfirm, open.openShiftCount, open.renewRequestId], [true, 3, false], 'Ngừng dùng còn ca chưa đóng: đọc số ca, GIỮ RequestId');
   for (const odd of [undefined, null, 'x', 42, {}, { status: 'true' }]) {
     const r = util.readSaveOutcome(odd);
     assert.deepEqual([r.ok, r.errState, r.needsConfirm, r.renewRequestId], [false, false, false, false], 'phong bì lạ ⇒ lỗi, không đổi RequestId');

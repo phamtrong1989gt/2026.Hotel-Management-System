@@ -27,6 +27,7 @@ import {
   ComplaintCategoryCommand, ComplaintCategoryDTO,
 } from '../complaint-category.model';
 import { ComplaintCategoryService } from '../complaint-category.service';
+import { openNote } from '../../../shared/open-usage.util';
 
 @Component({
   selector: 'app-complaint-category-edit',
@@ -132,7 +133,7 @@ export class ComplaintCategoryEditComponent
       const gate = await this.refConfirm.inDialog({
         countApi: () => this.service.countReferences(this.recordId),
         i18nPrefix: 'complaint-category.confirm.deactivate',
-        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count }),
+        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'complaint-category.confirm.openNote', row) }),
       });
       if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
       if (gate.outcome === 'cancelled') return null;                          // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-06-8)

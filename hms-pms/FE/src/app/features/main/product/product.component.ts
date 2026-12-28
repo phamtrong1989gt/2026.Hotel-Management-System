@@ -27,6 +27,7 @@ import { ProductService } from './product.service';
 import { formatInventory } from './product-payload.util';
 import { ProductEditComponent } from './edit/product-edit.component';
 import { ProductPricingComponent } from './pricing/product-pricing.component';
+import { openNote } from '../../shared/open-usage.util';
 
 @Component({
   selector: 'app-product',
@@ -263,6 +264,7 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
       ids,
       countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'product.confirm.deactivateBulk',
+      lineParams: (row) => ({ code: row.code, name: row.name, n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'product.confirm.openNote', row) }),
       proceed: (track) => {
         if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp xác nhận mở ⇒ không ghi, không đụng lưới mới
         this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));

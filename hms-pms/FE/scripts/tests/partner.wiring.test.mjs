@@ -76,7 +76,7 @@ test('CHẾ ĐỘ CHỈ ĐỌC khoá Thêm · XUẤT · Nhập · Sửa · mọi
     const line = bulk.split('\n').find((l) => l.includes(item)) ?? '';
     assert.match(line, /disabled \}/, `${item} phải mang disabled`);
   }
-  for (const sig of ['openEditDialogLocal\\(data: PartnerDTO \\| null\\)', 'exportList\\(\\)', 'openImport\\(\\)', 'exportChecked\\(\\)', 'bulkActivate\\(\\)', 'bulkDeactivate\\(\\)', 'async bulkDeleteChecked\\(\\)']) {
+  for (const sig of ['openEditDialogLocal\\(data: PartnerDTO \\| null\\)', 'exportList\\(\\)', 'openImport\\(\\)', 'exportChecked\\(\\)', 'bulkActivate\\(\\)', 'async bulkDeactivate\\(\\)', 'async bulkDeleteChecked\\(\\)']) {
     assert.match(bodyOf(list, `  ${sig} \\{`, '  '), /this\.readOnly/, sig);
   }
   assert.ok(!/this\.(exportExcel|openImportDialog|exportSelected)\(\), this\.roleKey/.test(list), 'nút không được gọi thẳng hàm lõi bỏ qua chốt chỉ đọc');
@@ -156,7 +156,7 @@ test('A-140 / A-141 đổi khách sạn: lô ghi đi qua sameTurn (báo partner.
   assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('partner\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/);
   assert.match(list, /super\.confirmBulk\(label, dialogData, \(ids, note\) => this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)\)/);
   assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchActivate\(rows\)\)/);
-  assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchDeactivate\(rows\)\)/);
+  assert.match(list, /proceed: \(track\) => \{ this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\);/);
   assert.match(list, /col\('status', \{ cell: cellBoolPillPreset\('inUse', 'success', 'muted'\), find: findBool\(\) \}\)/, 'cột Trạng thái dùng độ rộng chuẩn, chữ «Sử dụng / Ngừng sử dụng» (D13 2026-12-24: pill của lõi, cùng bộ chữ với Hotel / các danh mục khác)');
   assert.ok(!/col\('name', \{[^}]*(width|wrap):/.test(list), 'cột Tên không width / wrap (S9 2026-12-24)');
   assert.match(edit, /if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/);
@@ -219,10 +219,20 @@ test('i18n: vi / en cùng bộ khoá; mọi khoá `partner.*` mã dùng đều c
   const used = new Set(files.flatMap((t) => [...t.matchAll(/['"](partner\.[\w.-]+)['"]/g)].map((m) => m[1])));
   assert.ok(used.size > 25, `quét được quá ít khoá: ${used.size}`);
   for (const key of used) {
-    if (key === 'partner.confirm.deleteBulk') continue;   // tiền tố của hộp đếm-trước
+    if (['partner.confirm.deleteBulk', 'partner.confirm.deactivate', 'partner.confirm.deactivateBulk'].includes(key)) continue;   // tiền tố của hộp đếm-trước (đủ hậu tố: catalog-open-usage.test.mjs)
     assert.ok(has.has(key), `thiếu khoá ${key}`);
   }
   const required = ['hotelName', 'partnerGroupName', 'partnerGroupId', 'code', 'name', 'taxCode', 'phone', 'email', 'address', 'status', 'createdDate', 'updatedDate', 'title', 'title-l', 'modal-create', 'modal-edit',
     'bulkDeleteTitle', 'bulkDeleteMessage', 'helpTitle', 'helpBody', 'confirm.deleteBulk.title', 'confirm.deleteBulk.summary', 'confirm.deleteBulk.line', 'confirm.deleteBulk.ok', 'confirm.deleteBulk.cancel'];
   for (const k of required) assert.ok(has.has(`partner.${k}`), `thiếu partner.${k}`);
+});
+
+test('Ngừng sử dụng hỏi khi còn đơn ĐANG MỞ (R-03-02-38, A-241): hàng loạt đếm phần đang mở, luôn kèm câu xác nhận thường; hộp Sửa chỉ hỏi khi TẮT công tắc của đối tác đang dùng, không đếm được / huỷ ⇒ không ghi', () => {
+  const deactivate = bodyOf(list, '  async bulkDeactivate\\(\\) \\{', '  ');
+  assert.match(deactivate, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(takeWhile\(\(\) => turn === this\.hotelTurn\), map\(onlyOpenUsage\)\),\s*i18nPrefix: 'partner\.confirm\.deactivateBulk',\s*extraLines: \[this\.translate\.instant\('partner\.bulkDeactivateConfirm', \{ n: ids\.length \}\)\]/);
+  assert.equal([...deactivate.matchAll(/batchDeactivate/g)].length, 1, 'chỉ ghi qua proceed');
+  const ask = edit.indexOf('if (isEdit && this.data?.dto?.status === true && payload.status === false) {');
+  assert.ok(ask > 0, 'chỉ hỏi khi đối tác ĐANG dùng chuyển sang Ngừng');
+  assert.match(edit.slice(ask), /countApi: \(\) => this\.service\.countReferences\(id\)\.pipe\(map\(onlyOpenUsage\)\),\s*i18nPrefix: 'partner\.confirm\.deactivate'[\s\S]{0,260}?if \(gate\.outcome === 'failed'\) return this\.errorResult\(gate\.message\);\s*if \(gate\.outcome === 'cancelled'\) return null;/);
+  assert.ok(edit.indexOf('saveWithDuplicateGate<unknown>({') > ask, 'hỏi TRƯỚC khi đi vào bước lưu');
 });

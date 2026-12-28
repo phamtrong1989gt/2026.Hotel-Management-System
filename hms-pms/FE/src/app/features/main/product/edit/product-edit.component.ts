@@ -37,6 +37,7 @@ import { ProductService } from '../product.service';
 import {
   buildCreatePayload, buildEditPayload, inventoryValidator, isDeactivating, isUnitRejection, maxNotBelowMinValidator, numOrNull, priceValidator, serviceIdsOf, trimmed,
 } from '../product-payload.util';
+import { openNote } from '../../../shared/open-usage.util';
 
 /** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6). */
 interface BoolOption { id: boolean; name: string; }
@@ -350,7 +351,7 @@ export class ProductEditComponent
         countApi: () => this.service.countReferences(this.recordId),
         i18nPrefix: 'product.confirm.deactivate',
         titleParams: { name: this.data?.dto?.name ?? payload.name },
-        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count }),
+        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count, open: openNote((k, p) => this.translate.instant(k, p), 'product.confirm.openNote', row) }),
       });
       if (gate.outcome === 'failed') return this.errorResult(gate.message);
       if (gate.outcome === 'cancelled') return null;

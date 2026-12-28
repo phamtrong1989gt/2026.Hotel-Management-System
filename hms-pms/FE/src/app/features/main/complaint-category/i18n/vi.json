@@ -38,17 +38,18 @@
       "deactivate": {
         "title": "Ngừng sử dụng loại khiếu nại?",
         "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
-        "line": "• {{table}}: {{n}}",
+        "line": "• {{table}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Huỷ"
       },
       "deactivateBulk": {
         "title": "Ngừng sử dụng các loại khiếu nại đã chọn?",
         "summary": "Các loại đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
-        "line": "• {{code}} – {{name}}: {{n}}",
+        "line": "• {{code}} – {{name}}: {{n}}{{open}}",
         "ok": "Xác nhận",
         "cancel": "Huỷ"
-      }
+      },
+      "openNote": ", trong đó {{n}} chưa xử lý xong"
     },
     "helpTitle": "Màn này dùng để làm gì?",
     "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại khiếu nại của khách sạn đang mở. Mỗi khách sạn có danh mục riêng, dùng khi nhân viên ghi khiếu nại của khách sạn đó; khách sạn chưa có loại nào đang Sử dụng thì chưa ghi được khiếu nại.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nNgừng sử dụng một loại đang có khiếu nại dùng cần xác nhận trước khi lưu.\nChỉ xoá được loại chưa có khiếu nại nào dùng; nếu còn, hãy chuyển loại sang Ngừng sử dụng."
