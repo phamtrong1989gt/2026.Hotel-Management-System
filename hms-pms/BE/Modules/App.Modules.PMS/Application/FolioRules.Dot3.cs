@@ -72,7 +72,7 @@ public static partial class FolioRules
     /// <summary>Lô của cùng mã chống lặp đang chạy ở yêu cầu khác.</summary>
     public const string CodeBatchRunning = "BATCH_RUNNING";
 
-    /// <summary>Danh sách dòng của lệnh gửi lại / thử lại khác lô đã tạo.</summary>
+    /// <summary>Danh sách dòng, hoặc loại tiền phòng, của lệnh gửi lại / thử lại khác lô đã tạo.</summary>
     public const string CodeItemsMismatch = "ITEMS_MISMATCH";
 
     /// <summary>Lô không ở trạng thái thử lại / tiếp tục được.</summary>
@@ -121,7 +121,14 @@ public static partial class FolioRules
     public static string MsgAdjustLimit(int max) => $"Mỗi lần điều chỉnh tối đa {Num(max)} dòng";
 
     /// <summary>Câu «Khách sạn chưa cấu hình dịch vụ [loại]» của biến thể (R-08-06-4).</summary>
-    public static string MsgRoomChargeNotConfigured(string bindingCode) => "Khách sạn chưa cấu hình dịch vụ " + bindingCode switch
+    public static string MsgRoomChargeNotConfigured(string bindingCode) => "Khách sạn chưa cấu hình dịch vụ " + RoomChargeName(bindingCode);
+
+    /// <summary>Câu từ chối khi gửi lại cùng mã nhưng đổi loại tiền phòng: loại đang gửi CHƯA ghi (decisions #105).</summary>
+    public static string MsgBatchOtherBinding(string createdBinding)
+        => $"Lần gửi trước là {RoomChargeName(createdBinding)}, khác loại đang chọn nên lần này chưa ghi gì. Hãy đóng hộp, xem lại sổ giao dịch rồi mở lại để ghi";
+
+    /// <summary>Tên loại tiền phòng dùng giữa câu báo.</summary>
+    private static string RoomChargeName(string bindingCode) => bindingCode switch
     {
         BindingRoomHour => "tiền phòng theo giờ",
         BindingEarlyIn => "phụ phí đến sớm",

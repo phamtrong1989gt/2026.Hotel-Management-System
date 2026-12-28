@@ -55,7 +55,7 @@ public class BatchOperation : IAggregateRoot, IHotelScoped
 
     /// <summary>
     /// Tham số chung của lô (cột <c>nvarchar(max) NULL</c> THÊM bằng migration 2026-12-01 — A-137 mục 3): giờ rời chung, ngày trả mới, lý do, chính sách trùng, khoá tệp tạm…
-    /// để Thử lại / Tiếp tục không bắt nhập lại. KHÔNG chứa họ tên, số giấy tờ, ngày sinh (R-06-13-19). Trống ở lô của module khác.
+    /// để Thử lại / Tiếp tục không bắt nhập lại. KHÔNG chứa họ tên, số giấy tờ, ngày sinh (R-06-13-19). Lô Folio lưu loại tiền phòng và các mã lượt đã chạy (<c>FolioBatchParams</c>); trống ở lô của module khác.
     /// </summary>
     public string? ParamsJson { get; set; }
 }

@@ -35,6 +35,9 @@ public sealed class CommandRequestGuard
     /// <summary>Tên ô báo lỗi của <c>RequestId</c>.</summary>
     public const string FieldRequestId = "RequestId";
 
+    /// <summary>Số mã tối đa một câu truy vấn của <see cref="ReadOkAsync{TResult}"/> (dưới trần tham số của SQL Server).</summary>
+    public const int ReadChunk = 500;
+
     private const string MsgRequestIdRequired = "Mã yêu cầu không được để trống";
 
     private const string MsgRequestIdTooLong = "Mã yêu cầu tối đa 64 ký tự";
@@ -106,6 +109,28 @@ public sealed class CommandRequestGuard
         if (rebuild is not null)
             await rebuild(result);
         return APIResponseWith<TResult>.StatusOk(result);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: đọc kết quả <c>OK</c> đã lưu của NHIỀU mã một lần (bảng phát lại của lô tìm khoản mỗi dòng đã ghi). Tham số: <paramref name="requestIds"/> — các mã; <paramref name="ct"/> — token huỷ.
+    /// Trả về: mã → kết quả, chỉ gồm mã đã <c>OK</c> (so mã không phân biệt hoa thường như CSDL). Tác dụng phụ: chỉ đọc, mỗi <see cref="ReadChunk"/> mã một câu.
+    /// </summary>
+    /// <typeparam name="TResult">DTO kết quả của lệnh.</typeparam>
+    /// <param name="requestIds">Các mã ý định thao tác.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mã → kết quả đã lưu.</returns>
+    public async Task<Dictionary<string, TResult>> ReadOkAsync<TResult>(IReadOnlyCollection<string> requestIds, CancellationToken ct) where TResult : class, new()
+    {
+        var results = new Dictionary<string, TResult>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in requestIds.Chunk(ReadChunk))
+        {
+            var ids = part.ToList();
+            var rows = await _repository.SearchAsync(predicate: x => ids.Contains(x.RequestId) && x.ResultCode == CommandRequest.ResultOk, select: x => new { x.RequestId, x.ResultJson }, cancellationToken: ct);
+            foreach (var row in rows)
+                results[row.RequestId] = Parse<TResult>(row.ResultJson);
+        }
+
+        return results;
     }
 
     /// <summary>

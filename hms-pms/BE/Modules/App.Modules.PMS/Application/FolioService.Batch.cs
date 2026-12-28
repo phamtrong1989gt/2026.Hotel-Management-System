@@ -21,8 +21,14 @@ public partial class FolioService
     /// <summary>Một dòng của lô đã kiểm hình dạng: đích (phòng-đơn), vị trí trong bảng nhập và hàm chạy MỘT lệnh ghi với khoá con cho trước.</summary>
     private sealed record FolioBatchPlan(int TargetId, int InputIndex, int? ReservationId, int? FolioReservationRoomId, int? Page, decimal? Total, Func<string, Task<APIResponse<FolioPostResultDTO>>> Run);
 
-    /// <summary>Kết quả hiện ở lượt chạy này của một dòng (thông điệp / mã giao dịch / số tiền mới — không lưu ở bảng lô).</summary>
-    private sealed record FolioBatchOutcome(string? Message, int? TransactionId, decimal? Total);
+    /// <summary>Kết quả hiện ở lượt chạy này của một dòng (thông điệp / mã giao dịch / số tiền mới — không lưu ở bảng lô). <paramref name="Replayed"/> = khoá con đã ghi từ trước, lượt này chỉ nhận lại kết quả cũ.</summary>
+    private sealed record FolioBatchOutcome(string? Message, int? TransactionId, decimal? Total, bool Replayed);
+
+    /// <summary>Khoản ĐÃ GHI của một dòng, đọc từ chính giao dịch trong sổ.</summary>
+    private sealed record FolioRecordedRow(int TransactionId, int? FolioReservationRoomId, int Page, decimal Total);
+
+    /// <summary>Khoá con (DC-08) của một dòng ở một lượt chạy: «mã lượt#k.n».</summary>
+    private static string ChildKey(string runId, int batchNo, int itemNo) => $"{runId}#{batchNo}.{itemNo}";
 
     /// <summary>Phản hồi từ chối CẢ lô: mã + câu báo + ô lỗi (nếu có). Không tạo lô, không chạy dòng nào.</summary>
     private static APIResponse<FolioBatchResultDTO> BatchReject(string code, string message, string? field = null)
@@ -53,10 +59,10 @@ public partial class FolioService
     }
 
     /// <summary>
-    /// Hàm làm gì: tạo / dùng lại lô của mã gốc rồi chạy các dòng cần chạy. Tham số: loại thao tác; mã lượt (lệnh); mã gốc khi Thử lại / Tiếp tục; ngày hệ thống mong đợi; các dòng đã sắp (thứ tự chạy); token (chỉ dùng TRƯỚC khi chạy).
+    /// Hàm làm gì: tạo / dùng lại lô của mã gốc rồi chạy các dòng cần chạy. Tham số: loại thao tác; mã gán của loại tiền phòng (null = lô dịch vụ); mã lượt (lệnh); mã gốc khi Thử lại / Tiếp tục; ngày hệ thống mong đợi; các dòng đã sắp (thứ tự chạy); token (chỉ dùng TRƯỚC khi chạy).
     /// Trả về: bảng kết quả. Tác dụng phụ: INSERT / UPDATE <c>BatchOperation</c>, <c>BatchOperationItem</c>; mỗi dòng một giao dịch ghi Folio.
     /// </summary>
-    private async Task<APIResponse<FolioBatchResultDTO>> RunBatchAsync(string operationType, string requestId, string? retryOf, DateTime expectedDate, IReadOnlyList<FolioBatchPlan> plans, CancellationToken ct)
+    private async Task<APIResponse<FolioBatchResultDTO>> RunBatchAsync(string operationType, string? bindingCode, string requestId, string? retryOf, DateTime expectedDate, IReadOnlyList<FolioBatchPlan> plans, CancellationToken ct)
     {
         if (_batches is null || _batchItems is null)
             return BatchReject(FolioRules.CodeNotConfigured, FolioRules.MsgBatchNotWired);
@@ -75,7 +81,7 @@ public partial class FolioService
                 return BatchReject(FolioRules.CodeBatchStateInvalid, "Không tìm thấy lô cần thử lại hoặc tiếp tục");
             try
             {
-                batches = await CreateBatchesAsync(operationType, root, expectedDate, chunks, ct);
+                batches = await CreateBatchesAsync(operationType, bindingCode, root, expectedDate, chunks, ct);
             }
             catch (DbUpdateException ex) when (ex.IsUniqueViolation())
             {
@@ -88,24 +94,32 @@ public partial class FolioService
         else
         {
             batches = existing;
-            items = await _batchItems.GetByBatchIdsAsync(batches.Select(x => x.Id).ToList(), tracking: true, ct);
+            var batchIds = batches.Select(x => x.Id).ToList();
+            // Cùng mã mà KHÁC loại tiền phòng: loại đang gửi chưa hề ghi, không được trả «đã ghi» của loại cũ (decisions #105).
+            if (FolioBatchParams.Read(batches[0].ParamsJson).BindingCode is { } created && !string.Equals(created, bindingCode, StringComparison.OrdinalIgnoreCase))
+                return BatchReject(FolioRules.CodeItemsMismatch, FolioRules.MsgBatchOtherBinding(created));
+            items = await _batchItems.GetByBatchIdsAsync(batchIds, tracking: false, ct);
             if (!SameTargets(batches, items, chunks))
                 return BatchReject(FolioRules.CodeItemsMismatch, "Danh sách dòng khác lô đã tạo — hãy gửi đúng các dòng của lô (hoặc mở lô mới)");
             var idle = batches.All(x => x.Status != EBatchStatus.Running);
             if (idle && !retry && items.All(x => x.Result != EBatchItemResult.NotProcessed || x.ResultCode == FolioRules.CodeErrDay))
-                return APIResponseWith<FolioBatchResultDTO>.StatusOk(BuildBatchResult(root, batches, items, chunks, [], CommandRequestGuard.CodeDuplicate, duplicate: true));
+                return await ReplayBatchAsync(root, requestId, batches, items, chunks, ct);
             // Thử lại / Tiếp tục mà không còn dòng Lỗi / Chưa xử lý: thường là bấm lại sau khi MẤT phản hồi của lần thử lại đã xong ⇒ trả bảng kết quả (ERR-DUP), không báo lỗi (review minor 5).
             if (idle && retry && !items.Any(x => x.Result == EBatchItemResult.Error || x.Result == EBatchItemResult.NotProcessed))
-                return APIResponseWith<FolioBatchResultDTO>.StatusOk(BuildBatchResult(root, batches, items, chunks, [], CommandRequestGuard.CodeDuplicate, duplicate: true));
+                return await ReplayBatchAsync(root, requestId, batches, items, chunks, ct);
             // NHẬN lô NGUYÊN TỬ (review major 2): khoá X dòng lô + đọc lại trạng thái dưới khoá («không Đang chạy hoặc Đang chạy đã quá hạn»); thua ⇒ một lần gửi khác vừa nhận ⇒ BATCH_RUNNING, không chạy dòng nào
             // (hai lệnh Thử lại song song không ghi tiền hai lần; đọc trạng thái rồi mới ghi như cũ thì cả hai cùng thấy «đã khép»).
-            if (!await ClaimBatchesAsync(root, batches, timeout, ct))
+            if (!await ClaimBatchesAsync(root, requestId, batches, timeout, ct))
                 return BatchReject(FolioRules.CodeBatchRunning, "Lô này đang chạy ở một lần gửi khác, hãy chờ rồi tải lại kết quả");
+            // Đọc lại dòng SAU khi nhận lô: lần gửi khác có thể vừa ghi xong giữa lúc đọc ở trên và lúc nhận, chạy theo bản cũ thì ghi lại dòng đã ghi (khoá con của lần Thử lại là mã mới nên không chặn được).
+            items = await _batchItems.GetByBatchIdsAsync(batchIds, tracking: true, CancellationToken.None);
+            await AdoptWrittenRowsAsync(root, requestId, batches, items);
         }
 
         var outcomes = await RunPlannedAsync(batches, items, chunks, requestId, retry, expectedDate);
         var dayStopped = batches.Any(x => x.Status == EBatchStatus.StoppedByDayError);
-        var result = BuildBatchResult(root, batches, items, chunks, outcomes, dayStopped ? FolioRules.CodeErrDay : CommandRequestGuard.CodeOk, duplicate: false);
+        var recorded = await LoadRecordedRowsAsync(root, requestId, batches, items, outcomes, CancellationToken.None);
+        var result = BuildBatchResult(root, batches, items, chunks, outcomes, recorded, dayStopped ? FolioRules.CodeErrDay : CommandRequestGuard.CodeOk, duplicate: false);
         var response = APIResponseWith<FolioBatchResultDTO>.StatusOk(result);
         if (dayStopped)
             response.Message = outcomes.Values.FirstOrDefault(x => x.Message is not null && x.Message.StartsWith("Ngày hệ thống", StringComparison.Ordinal))?.Message ?? FolioRules.MsgStateFallback;
@@ -116,9 +130,10 @@ public partial class FolioService
     /// Tạo mọi lô con («mã gốc#k», Đang chạy) kèm dòng «Chưa xử lý» trong MỘT giao dịch, trước khi chạy dòng nào. Trả về các lô theo thứ tự nhóm.
     /// Trùng mã lô (hai lần gửi song song) ⇒ <c>DbUpdateException</c>, nơi gọi đổi thành <c>BATCH_RUNNING</c>.
     /// </summary>
-    private async Task<List<BatchOperation>> CreateBatchesAsync(string operationType, string root, DateTime expectedDate, List<FolioBatchPlan[]> chunks, CancellationToken ct)
+    private async Task<List<BatchOperation>> CreateBatchesAsync(string operationType, string? bindingCode, string root, DateTime expectedDate, List<FolioBatchPlan[]> chunks, CancellationToken ct)
     {
         var created = new List<BatchOperation>();
+        var parameters = new FolioBatchParams { BindingCode = bindingCode }.WithRuns(root).Write();
         var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
         await _transaction.ExecuteInTransactionAsync(async () =>
         {
@@ -127,7 +142,7 @@ public partial class FolioService
                 var batch = new BatchOperation
                 {
                     HotelId = hotelId, OperationType = operationType, Status = EBatchStatus.Running, RequestId = $"{root}#{k + 1}", ExpectedDate = expectedDate.Date,
-                    CreatedDate = AppClock.Now, CreatedUser = _currentUser.UserId,
+                    CreatedDate = AppClock.Now, CreatedUser = _currentUser.UserId, ParamsJson = parameters,
                 };
                 await _batches!.AddAsync(batch, ct);
                 await _batches.SaveChangesAsync(ct);   // cần Id lô cho dòng
@@ -161,10 +176,11 @@ public partial class FolioService
     private sealed class BatchClaimLostException : Exception;
 
     /// <summary>
-    /// NHẬN mọi lô con trong giao dịch NGẮN: khoá ĐỘC QUYỀN các dòng lô → đọc LẠI trạng thái dưới khoá → có lô «Đang chạy» còn nhịp ⇒ thua (hoàn lại, false); không thì đặt «Đang chạy» + nhịp rồi commit.
+    /// NHẬN mọi lô con trong giao dịch NGẮN: khoá ĐỘC QUYỀN các dòng lô → đọc LẠI trạng thái dưới khoá → có lô «Đang chạy» còn nhịp ⇒ thua (hoàn lại, false); không thì đặt «Đang chạy» + nhịp, ghi thêm mã lượt
+    /// <paramref name="runId"/> vào tham số của lô (TRƯỚC khi chạy dòng nào, trên bản đọc dưới khoá để không đè mã lượt của lần gửi khác) rồi commit.
     /// Lõi cấm UpdateWhereAsync trên repository có phạm vi khách sạn nên dùng khoá hàng (review major 2 cho phép một trong hai cách).
     /// </summary>
-    private async Task<bool> ClaimBatchesAsync(string root, List<BatchOperation> batches, TimeSpan timeout, CancellationToken ct)
+    private async Task<bool> ClaimBatchesAsync(string root, string runId, List<BatchOperation> batches, TimeSpan timeout, CancellationToken ct)
     {
         var ids = batches.Select(x => x.Id).ToList();
         var now = AppClock.Now;
@@ -180,6 +196,7 @@ public partial class FolioService
                 foreach (var batch in batches)
                 {
                     batch.Status = EBatchStatus.Running;
+                    batch.ParamsJson = FolioBatchParams.Read(fresh.First(x => x.Id == batch.Id).ParamsJson).WithRuns(root, runId).Write();
                     Beat(batch);
                 }
 
@@ -194,9 +211,10 @@ public partial class FolioService
     }
 
     /// <summary>
-    /// Vị trí (theo thứ tự lô → dòng, khớp thứ tự kế hoạch) của các dòng SẼ chạy lại khi Thử lại / Tiếp tục: Lỗi hoặc Chưa xử lý. null ⇒ không có lô của mã gốc.
+    /// Vị trí (theo thứ tự lô → dòng, khớp thứ tự kế hoạch) của các dòng SẼ chạy ở lần gửi này: Thử lại / Tiếp tục (<paramref name="retry"/>) là dòng Lỗi hoặc Chưa xử lý; gửi lại cùng mã chỉ là dòng Chưa xử lý
+    /// không vì sai ngày. null ⇒ không có lô của mã gốc.
     /// </summary>
-    private async Task<List<int>?> PendingPositionsAsync(string operationType, string root, CancellationToken ct)
+    private async Task<List<int>?> PendingPositionsAsync(string operationType, string root, bool retry, CancellationToken ct)
     {
         if (_batches is null || _batchItems is null)
             return null;
@@ -205,7 +223,9 @@ public partial class FolioService
             return null;
         var order = batches.Select((b, i) => (b.Id, i)).ToDictionary(x => x.Id, x => x.i);
         var items = (await _batchItems.GetByBatchIdsAsync(batches.Select(x => x.Id).ToList(), tracking: false, ct)).OrderBy(x => order[x.BatchId]).ThenBy(x => x.ItemNo).ToList();
-        return items.Select((x, i) => (x, i)).Where(t => t.x.Result is EBatchItemResult.Error or EBatchItemResult.NotProcessed).Select(t => t.i).ToList();
+        return items.Select((x, i) => (x, i))
+            .Where(t => retry ? t.x.Result is EBatchItemResult.Error or EBatchItemResult.NotProcessed : t.x.Result == EBatchItemResult.NotProcessed && t.x.ResultCode != FolioRules.CodeErrDay)
+            .Select(t => t.i).ToList();
     }
 
     /// <summary>
@@ -244,7 +264,7 @@ public partial class FolioService
                     APIResponse<FolioPostResultDTO> response;
                     try
                     {
-                        response = await plan.Run($"{runId}#{k + 1}.{item.ItemNo}");
+                        response = await plan.Run(ChildKey(runId, k + 1, item.ItemNo));
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
@@ -257,7 +277,7 @@ public partial class FolioService
                         dayStopped = true;
                     SetItem(item, result, code);
                     outcomes[(batch.Id, item.ItemNo)] = new FolioBatchOutcome(response.Message is { Length: > 0 } m ? m : null, response.Status ? response.Data?.TransactionIds.FirstOrDefault() : null,
-                        response.Data?.RecomputedTotal ?? (response.Status ? plan.Total : null));
+                        response.Data?.RecomputedTotal ?? (response.Status ? plan.Total : null), response is { Status: true, Data.IsDuplicate: true });
                     Beat(batch);
                     await _batchItems!.SaveChangesAsync(none);
                 }
@@ -321,11 +341,90 @@ public partial class FolioService
         };
     }
 
+    /// <summary>Phát lại bảng của lô đã xong (ERR-DUP): không chạy dòng nào, khoản đã ghi đọc từ sổ. Chỉ đọc.</summary>
+    private async Task<APIResponse<FolioBatchResultDTO>> ReplayBatchAsync(string root, string runId, List<BatchOperation> batches, List<BatchOperationItem> items, List<FolioBatchPlan[]> chunks, CancellationToken ct)
+    {
+        var recorded = await LoadRecordedRowsAsync(root, runId, batches, items, [], ct);
+        return APIResponseWith<FolioBatchResultDTO>.StatusOk(BuildBatchResult(root, batches, items, chunks, [], recorded, CommandRequestGuard.CodeDuplicate, duplicate: true));
+    }
+
     /// <summary>
-    /// Bảng kết quả của mọi lô con. Phòng, kết quả và mã lấy từ dòng ĐÃ LƯU; câu báo, mã giao dịch và số tiền lấy từ lượt chạy này (<paramref name="outcomes"/>).
-    /// Đơn, Folio, trang (mọi dòng) và số tiền của dòng không chạy ở lượt này lấy từ lệnh gửi lên, vì bảng lô không lưu các giá trị đó. Chỉ đọc.
+    /// Dòng còn Lỗi / Chưa xử lý mà khoá con của một lượt trước ĐÃ ghi tiền (máy chủ dừng, hoặc mất trả lời của CSDL, giữa lúc ghi tiền và lúc lưu kết quả dòng) ⇒ đặt «Đã xử lý», không chạy lại:
+    /// lần Thử lại mang mã lượt mới nên khoá con mới không chặn được ghi lần hai. Gọi SAU khi nhận lô. Tác dụng phụ: lưu các dòng nhận lại.
     /// </summary>
-    private static FolioBatchResultDTO BuildBatchResult(string root, List<BatchOperation> batches, List<BatchOperationItem> items, List<FolioBatchPlan[]> chunks, Dictionary<(int BatchId, int ItemNo), FolioBatchOutcome> outcomes, string code, bool duplicate)
+    private async Task AdoptWrittenRowsAsync(string root, string runId, List<BatchOperation> batches, List<BatchOperationItem> items)
+    {
+        var open = batches.SelectMany((b, k) => items.Where(x => x.BatchId == b.Id && x.Result is EBatchItemResult.Error or EBatchItemResult.NotProcessed).Select(x => (k + 1, x))).ToList();
+        var written = await FindWrittenAsync(root, runId, batches, open, CancellationToken.None);
+        if (written.Count == 0)
+            return;
+        foreach (var (_, item) in open.Where(x => written.ContainsKey((x.x.BatchId, x.x.ItemNo))))
+            SetItem(item, EBatchItemResult.Processed, CommandRequestGuard.CodeOk);
+        await _batchItems!.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>Giao dịch mà các dòng <paramref name="rows"/> đã ghi, tìm theo kết quả đã lưu của khoá con ở lần lượt từng mã lượt của lô. Dòng chưa ghi thì vắng mặt. Chỉ đọc; không có dòng nào thì không tốn truy vấn.</summary>
+    private async Task<Dictionary<(int BatchId, int ItemNo), int>> FindWrittenAsync(string root, string runId, List<BatchOperation> batches, List<(int BatchNo, BatchOperationItem Item)> rows, CancellationToken ct)
+    {
+        var found = new Dictionary<(int BatchId, int ItemNo), int>();
+        var waiting = rows.ToList();
+        foreach (var run in FolioBatchParams.Read(batches[0].ParamsJson).WithRuns(root, runId).RunIds)
+        {
+            if (waiting.Count == 0)
+                break;
+            var keys = waiting.ToDictionary(x => ChildKey(run, x.BatchNo, x.Item.ItemNo), x => (x.Item.BatchId, x.Item.ItemNo), StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, stored) in await _guard.ReadOkAsync<FolioPostResultDTO>(keys.Keys, ct))
+            {
+                if (stored.TransactionIds.Count > 0)
+                    found[keys[key]] = stored.TransactionIds[0];
+            }
+
+            waiting.RemoveAll(x => found.ContainsKey((x.Item.BatchId, x.Item.ItemNo)));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Khoản ĐÃ GHI của các dòng «Đã xử lý» mà lượt này KHÔNG tự ghi (xong ở lượt trước, hoặc khoá con trả lại kết quả cũ): mã giao dịch lấy qua <see cref="FindWrittenAsync"/>,
+    /// rồi Folio, trang, số tiền đọc từ chính giao dịch. KHÔNG lấy từ lệnh gửi lên: người dùng có thể đã đổi trang hay số tiền trước khi gửi lại (decisions #105).
+    /// Dòng không tìm thấy, hoặc giao dịch sau đó đã huỷ, thì vắng mặt. Lượt ghi mới hoàn toàn không tốn truy vấn. Chỉ đọc.
+    /// </summary>
+    private async Task<Dictionary<(int BatchId, int ItemNo), FolioRecordedRow>> LoadRecordedRowsAsync(string root, string runId, List<BatchOperation> batches, List<BatchOperationItem> items,
+        Dictionary<(int BatchId, int ItemNo), FolioBatchOutcome> outcomes, CancellationToken ct)
+    {
+        var replayed = new Dictionary<(int BatchId, int ItemNo), int>();
+        var waiting = new List<(int BatchNo, BatchOperationItem Item)>();
+        for (var k = 0; k < batches.Count; k++)
+        {
+            foreach (var item in items.Where(x => x.BatchId == batches[k].Id && x.Result == EBatchItemResult.Processed))
+            {
+                if (!outcomes.TryGetValue((item.BatchId, item.ItemNo), out var outcome))
+                    waiting.Add((k + 1, item));
+                else if (outcome is { Replayed: true, TransactionId: { } written })
+                    replayed[(item.BatchId, item.ItemNo)] = written;
+            }
+        }
+
+        var transactionIds = replayed.Concat(await FindWrittenAsync(root, runId, batches, waiting, ct)).ToDictionary(x => x.Key, x => x.Value);
+        var rows = new Dictionary<int, FolioRecordedRow>();
+        foreach (var part in transactionIds.Values.Distinct().Chunk(CommandRequestGuard.ReadChunk))
+        {
+            var ids = part.ToList();
+            var found = await _transactions.SearchAsync(predicate: x => ids.Contains(x.Id) && x.Page != FolioRules.CancelledPage, select: x => new { x.Id, x.FolioReservationRoomId, x.Page, x.Total }, cancellationToken: ct);
+            foreach (var x in found)
+                rows[x.Id] = new FolioRecordedRow(x.Id, x.FolioReservationRoomId, x.Page, x.Total);
+        }
+
+        return transactionIds.Where(x => rows.ContainsKey(x.Value)).ToDictionary(x => x.Key, x => rows[x.Value]);
+    }
+
+    /// <summary>
+    /// Bảng kết quả của mọi lô con. Phòng, kết quả và mã lấy từ dòng ĐÃ LƯU; câu báo lấy từ lượt chạy này (<paramref name="outcomes"/>).
+    /// Folio, trang, số tiền: dòng đã ghi mà lượt này không tự ghi lấy từ sổ (<paramref name="recorded"/>; không tìm thấy hoặc đã huỷ thì để trống, không đoán theo lệnh gửi lên); dòng còn lại lấy từ lượt chạy và lệnh gửi lên. Chỉ đọc.
+    /// </summary>
+    private static FolioBatchResultDTO BuildBatchResult(string root, List<BatchOperation> batches, List<BatchOperationItem> items, List<FolioBatchPlan[]> chunks, Dictionary<(int BatchId, int ItemNo), FolioBatchOutcome> outcomes,
+        Dictionary<(int BatchId, int ItemNo), FolioRecordedRow> recorded, string code, bool duplicate)
     {
         var rows = new List<FolioBatchRowDTO>();
         for (var k = 0; k < batches.Count; k++)
@@ -334,17 +433,18 @@ public partial class FolioService
             {
                 var plan = k < chunks.Count && item.ItemNo - 1 < chunks[k].Length ? chunks[k][item.ItemNo - 1] : null;
                 outcomes.TryGetValue((item.BatchId, item.ItemNo), out var outcome);
+                recorded.TryGetValue((item.BatchId, item.ItemNo), out var written);
+                var fromLedger = item.Result == EBatchItemResult.Processed && outcome is null or { Replayed: true };
                 rows.Add(new FolioBatchRowDTO
                 {
                     BatchNo = k + 1, ItemNo = item.ItemNo, InputIndex = plan?.InputIndex ?? 0, ReservationRoomId = (int)item.TargetId, ReservationId = plan?.ReservationId,
-                    FolioReservationRoomId = plan?.FolioReservationRoomId, Page = plan?.Page, Result = (byte)item.Result, ResultCode = item.ResultCode,
-                    Message = outcome?.Message, TransactionId = outcome?.TransactionId, Total = outcome?.Total ?? plan?.Total,
+                    FolioReservationRoomId = fromLedger ? written?.FolioReservationRoomId : plan?.FolioReservationRoomId, Page = fromLedger ? written?.Page : plan?.Page, Result = (byte)item.Result, ResultCode = item.ResultCode,
+                    Message = outcome?.Message, TransactionId = outcome?.TransactionId ?? written?.TransactionId, Total = fromLedger ? written?.Total : outcome?.Total ?? plan?.Total,
                 });
             }
         }
 
-        // Tổng tiền đã ghi của CẢ lô = cột Thành tiền của mọi dòng Đã xử lý (khớp CountProcessed). Dòng chạy ở lượt này lấy số của lượt; dòng đã xong ở lượt trước và bản phát lại ERR-DUP lấy số
-        // của dòng lệnh — dòng Đã xử lý luôn ghi đúng số mong đợi, lệch thì thành «Cần xác nhận lại». Không lọc theo mã giao dịch: bản phát lại không có mã (decisions #41) nên từng ra 0.
+        // Tổng tiền đã ghi của CẢ lô = cột Thành tiền của mọi dòng Đã xử lý (khớp CountProcessed): dòng ghi ở lượt này lấy số của lượt (đã khớp số mong đợi, lệch thì thành «Cần xác nhận lại»), dòng ghi từ trước lấy số trong sổ.
         var total = rows.Where(x => x.Result == (byte)EBatchItemResult.Processed).Sum(x => x.Total ?? 0);
         var status = batches.Any(x => x.Status == EBatchStatus.StoppedByDayError) ? EBatchStatus.StoppedByDayError
             : batches.Any(x => x.Status == EBatchStatus.Running) ? EBatchStatus.Running

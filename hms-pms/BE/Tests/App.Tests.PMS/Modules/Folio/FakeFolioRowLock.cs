@@ -62,10 +62,14 @@ public sealed class FakeFolioRowLock : IFolioRowLock
     /// <summary>Các lần khoá dòng lô (bước «nhận lô» — review đợt 3 · major 2), ghi riêng như <see cref="RoomLocks"/>.</summary>
     public List<string> BatchLocks { get; } = [];
 
+    /// <summary>Móc chạy KHI dịch vụ xin khoá dòng lô (giả lần gửi khác vừa chạy xong lô ngay trước khi khoá được cấp).</summary>
+    public Action? OnBatchesLock { get; set; }
+
     /// <inheritdoc />
     public Task LockBatchesAsync(IReadOnlyCollection<int> batchIds, TimeSpan timeout, CancellationToken ct = default)
     {
         BatchLocks.Add($"batches:{string.Join(',', batchIds.Order())}:X:tx={_inTransaction()}");
+        OnBatchesLock?.Invoke();
         return Task.CompletedTask;
     }
 

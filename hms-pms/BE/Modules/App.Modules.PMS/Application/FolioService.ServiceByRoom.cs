@@ -59,24 +59,19 @@ public partial class FolioService
 
             // Đích của dòng = phòng-đơn (đã xác định khi kiểm, hoặc phòng-đơn chọn thẳng) — thứ tự R-08-02-32: mã phòng-đơn tăng dần, cùng phòng-đơn theo thứ tự bảng nhập.
             var targets = checks.ToDictionary(x => x.Index, x => x.Room?.Id ?? lines[x.Index].ReservationRoomId);
+            // Lô của mã này đã có (gửi lại sau khi mất phản hồi, Thử lại, Tiếp tục) ⇒ CHỈ dòng sẽ chạy mới phải hợp lệ; dòng đã ghi / bỏ qua giữ nguyên dù phòng nay đã Check-out hay ô đã bị sửa (blocker review #31 đợt 3; decisions #105).
+            var pending = await PendingPositionsAsync(FolioRules.OperationServiceByRoom, retryOf ?? requestId, retryOf is not null, ct);
+            if (pending is null && retryOf is not null)
+                return BatchReject(FolioRules.CodeBatchStateInvalid, "Không tìm thấy lô cần thử lại hoặc tiếp tục");
             if (targets.Values.Any(x => x is null))
             {
-                if (retryOf is not null)
+                if (pending is not null)
                     return BatchReject(FolioRules.CodeItemsMismatch, "Có dòng chỉ ghi số phòng mà phòng không còn khách đang ở — không xác định lại được dòng của lô; hãy chọn theo phòng đã đặt");
                 return RowsBlocked(checks);
             }
 
             var ordered = checks.OrderBy(x => targets[x.Index]).ThenBy(x => x.Index).ToList();
-            // Thử lại / Tiếp tục (blocker review #31 đợt 3): CHỈ dòng sẽ chạy lại (Lỗi / Chưa xử lý) phải hợp lệ; dòng đã ghi / bỏ qua giữ nguyên dù phòng nay đã Check-out.
-            HashSet<int>? rerun = null;
-            if (retryOf is not null)
-            {
-                var pending = await PendingPositionsAsync(FolioRules.OperationServiceByRoom, retryOf, ct);
-                if (pending is null)
-                    return BatchReject(FolioRules.CodeBatchStateInvalid, "Không tìm thấy lô cần thử lại hoặc tiếp tục");
-                rerun = pending.Where(x => x < ordered.Count).Select(x => ordered[x].Index).ToHashSet();
-            }
-
+            var rerun = pending?.Where(x => x < ordered.Count).Select(x => ordered[x].Index).ToHashSet();
             if (checks.Any(x => x.Code is not null && (rerun is null || rerun.Contains(x.Index))))
                 return RowsBlocked(checks, rerun);
 
@@ -98,7 +93,7 @@ public partial class FolioService
                     });
                 })
                 .ToList();
-            return await RunBatchAsync(FolioRules.OperationServiceByRoom, requestId, retryOf, expected.Date, plans, ct);
+            return await RunBatchAsync(FolioRules.OperationServiceByRoom, null, requestId, retryOf, expected.Date, plans, ct);
         }
         catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)
         {
@@ -107,7 +102,7 @@ public partial class FolioService
         catch (Exception ex) { return _logger.LogErrorAndReturn<FolioBatchResultDTO>(ex); }
     }
 
-    /// <summary>Còn dòng Chặn ⇒ từ chối CẢ lệnh kèm bảng (decisions #44); khi Thử lại chỉ tính dòng sẽ chạy lại.</summary>
+    /// <summary>Còn dòng Chặn ⇒ từ chối CẢ lệnh kèm bảng (decisions #44); khi lô đã có thì chỉ tính dòng sẽ chạy.</summary>
     private static APIResponse<FolioBatchResultDTO> RowsBlocked(List<ServiceByRoomCheck> checks, IReadOnlySet<int>? rerun = null)
     {
         var table = PreviewResult(rerun is null ? checks : checks.Where(x => rerun.Contains(x.Index)).ToList());

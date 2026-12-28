@@ -18,10 +18,10 @@ public class FolioBatchRowDTO
     /// <summary>Đơn.</summary>
     public int? ReservationId { get; set; }
 
-    /// <summary>Folio đích (null = MAIN).</summary>
+    /// <summary>Folio đích (null = MAIN); dòng đã ghi ở lần gửi trước thì đọc từ giao dịch trong sổ, không theo lệnh gửi lại.</summary>
     public int? FolioReservationRoomId { get; set; }
 
-    /// <summary>Trang đích.</summary>
+    /// <summary>Trang đích; dòng đã ghi ở lần gửi trước thì đọc từ giao dịch trong sổ (trống khi không tìm lại được giao dịch).</summary>
     public int? Page { get; set; }
 
     /// <summary>0 Chưa xử lý · 1 Đã xử lý · 2 Bỏ qua · 3 Lỗi (xem trước M7: 1 = Hợp lệ, 3 = Chặn).</summary>
@@ -33,9 +33,9 @@ public class FolioBatchRowDTO
     /// <summary>Thông điệp (chỉ có ở lượt chạy hiện tại; bản phát lại chỉ còn mã).</summary>
     public string? Message { get; set; }
 
-    /// <summary>Giao dịch đã ghi.</summary>
+    /// <summary>Giao dịch đã ghi, kể cả ở bản phát lại (trống khi không tìm lại được).</summary>
     public int? TransactionId { get; set; }
 
-    /// <summary>Thành tiền (xem trước: tạm tính; «Cần xác nhận lại»: số tiền MỚI).</summary>
+    /// <summary>Thành tiền (xem trước: tạm tính; «Cần xác nhận lại»: số tiền MỚI; dòng đã ghi ở lần gửi trước: số trong sổ).</summary>
     public decimal? Total { get; set; }
 }

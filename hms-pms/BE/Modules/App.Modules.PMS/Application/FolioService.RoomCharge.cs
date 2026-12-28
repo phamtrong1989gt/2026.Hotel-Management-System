@@ -203,7 +203,7 @@ public partial class FolioService
                             CancellationToken.None, onUniqueViolation: () => Reject<FolioPostResultDTO>(FolioRules.RowDuplicate, FolioRules.MsgRoomChargeDuplicate)));
                 })
                 .ToList();
-            return await RunBatchAsync(FolioRules.OperationRoomCharge, requestId, retryOf, expected.Date, plans, ct);
+            return await RunBatchAsync(FolioRules.OperationRoomCharge, code, requestId, retryOf, expected.Date, plans, ct);
         }
         catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)
         {
