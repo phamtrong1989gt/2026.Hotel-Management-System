@@ -15,7 +15,7 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <span class="g-mr-auto g-cluster g-text--sm" role="status">
+  <span class="g-flex-1 g-cluster g-text--sm" role="status">
     @if (summary().n) {
       <span>{{ 'e-invoice.pick.summary' | translate: { n: summary().n, orders: summary().orders, total: summary().total } }}</span>
       <g-button type="text" size="sm" icon="deselect" (click)="clear()">{{ 'e-invoice.pick.clear' | translate }}</g-button>
