@@ -20,6 +20,10 @@
     "emptyFiltered": "No unit of measure matches the filter.",
     "emptyAdd": "Add unit of measure",
     "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the unit of measure list",
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
+    },
     "deleteBlocked": "Cannot delete: {{n}} services or products use this unit of measure. Set it to Out of use instead.",
     "deleteBlockedBy": "Cannot delete: {{list}} use this unit of measure. Set it to Out of use instead.",
     "refTable": {

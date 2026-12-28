@@ -21,6 +21,10 @@
     "emptyFiltered": "Không có loại khiếu nại nào khớp bộ lọc.",
     "emptyAdd": "Thêm loại khiếu nại",
     "emptyClear": "Xoá bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách loại khiếu nại",
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
+    },
     "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "bulkActivate": "Đặt Sử dụng",

@@ -20,6 +20,10 @@
     "emptyFiltered": "Không có đơn vị tính nào khớp bộ lọc.",
     "emptyAdd": "Thêm đơn vị tính",
     "emptyClear": "Xoá bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách đơn vị tính",
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
+    },
     "deleteBlocked": "Không thể xoá vì đã có {{n}} dịch vụ hoặc sản phẩm dùng đơn vị tính này. Hãy ngừng sử dụng thay vì xoá.",
     "deleteBlockedBy": "Không thể xoá vì đang có {{list}} dùng đơn vị tính này. Hãy ngừng sử dụng thay vì xoá.",
     "refTable": {

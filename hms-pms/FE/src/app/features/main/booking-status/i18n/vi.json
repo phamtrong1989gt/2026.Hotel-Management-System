@@ -20,6 +20,10 @@
     "emptyFiltered": "Không có nguồn đặt phòng nào khớp bộ lọc.",
     "emptyAdd": "Thêm nguồn đặt phòng",
     "emptyClear": "Xoá bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách nguồn đặt phòng",
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
+    },
     "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",

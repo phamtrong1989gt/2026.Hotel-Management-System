@@ -16,7 +16,7 @@
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="guest-class.chipsLabel" ariaKey="guest-class.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="guest-class.loadError.title" errorDescription="guest-class.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

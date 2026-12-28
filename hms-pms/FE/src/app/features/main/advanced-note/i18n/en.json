@@ -22,6 +22,10 @@
     "emptyFiltered": "No advanced note matches the filter.",
     "emptyAdd": "Add advanced note",
     "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the advanced note list",
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
+    },
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "bulkActivate": "Set In use",

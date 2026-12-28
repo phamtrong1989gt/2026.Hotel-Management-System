@@ -17,7 +17,7 @@
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="payment-method.chipsLabel" ariaKey="payment-method.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="payment-method.loadError.title" errorDescription="payment-method.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

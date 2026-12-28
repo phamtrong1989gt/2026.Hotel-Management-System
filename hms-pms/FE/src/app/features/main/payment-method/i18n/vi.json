@@ -18,6 +18,10 @@
     "emptyFiltered": "Không có hình thức thanh toán nào khớp bộ lọc.",
     "emptyAdd": "Thêm hình thức thanh toán",
     "emptyClear": "Xoá bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách hình thức thanh toán",
+      "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."
+    },
     "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy ngừng sử dụng thay vì xoá.",
     "deleteBlockedBy": "Không thể xoá vì đang được dùng ở: {{tables}}. Hãy ngừng sử dụng thay vì xoá.",
     "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",

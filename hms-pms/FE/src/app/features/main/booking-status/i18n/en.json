@@ -20,6 +20,10 @@
     "emptyFiltered": "No booking source matches the filter.",
     "emptyAdd": "Add booking source",
     "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the booking source list",
+      "hint": "Try again in a few minutes. If it still fails, check that the selected role is assigned to a hotel."
+    },
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "bulkActivate": "Set In use",
     "bulkDeactivate": "Set Not in use",

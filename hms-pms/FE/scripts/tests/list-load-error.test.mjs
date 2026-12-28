@@ -3,6 +3,7 @@
 //   · chạy THẬT interceptor với HttpRequest / HttpResponse của Angular;
 //   · quét MỌI màn ghi đè `searchPageApi()`: lượt nạp phải nằm trong danh sách đường dẫn, hoặc màn tự báo lỗi (SELF_HANDLED kèm bằng chứng trong mã);
 //   · câu phụ dưới dòng lỗi đúng với mọi nguyên nhân: không nhắc thông báo nào khác, không đổ cho mạng;
+//   · mọi bảng danh sách có câu lỗi riêng, đủ tiếng Việt và tiếng Anh (thiếu thì lõi hiện «Đã xảy ra lỗi»);
 //   · hộp «Danh sách khách giao công an»: lượt lỗi bỏ số dòng cũ và giữ yêu cầu ghi nhật ký xem.
 //   Đột biến: LIST_LOAD_ERROR_FILE trỏ tới bản sao của interceptor.
 // =============================================================================
@@ -116,6 +117,22 @@ test('câu phụ dưới dòng lỗi: không dựa vào một thông báo khác,
     }
   }
   assert.ok(seen >= 80, `chỉ soát ${seen} câu — đường quét hỏng`);
+});
+
+test('mọi bảng danh sách có câu lỗi riêng, khoá có đủ ở hai ngôn ngữ (thiếu thì chỉ hiện «Đã xảy ra lỗi»)', () => {
+  const dict = {};
+  for (const lang of ['vi', 'en']) for (const f of readdirSync(MAIN, { recursive: true }).map(String).filter((x) => x.endsWith(join('i18n', `${lang}.json`)))) Object.assign(dict[lang] ??= {}, JSON.parse(text(join(MAIN, f))));
+  const read = (lang, key) => key.split('.').reduce((o, k) => o?.[k], dict[lang]);
+  let tables = 0;
+  for (const f of readdirSync(MAIN, { recursive: true }).map(String).filter((x) => /\.(html|ts)$/.test(x))) {
+    for (const [tag] of text(join(MAIN, f)).matchAll(/<g-table-template\b[^>]*>/g)) {
+      tables++;
+      const title = /\serrorTitle="([^"]+)"/.exec(tag)?.[1]; const hint = /\serrorDescription="([^"]+)"/.exec(tag)?.[1];
+      assert.ok(title, `${f}: bảng chưa có errorTitle`);
+      for (const key of [title, hint].filter(Boolean)) for (const lang of ['vi', 'en']) assert.ok(typeof read(lang, key) === 'string' && read(lang, key).trim(), `${f}: ${key} chưa có câu ${lang}`);
+    }
+  }
+  assert.ok(tables >= 35, `chỉ thấy ${tables} bảng — đường quét hỏng`);
 });
 
 test('hộp giao công an: lượt lỗi bỏ số dòng cũ (khoá Xuất / In) và giữ yêu cầu ghi nhật ký cho lần thử lại', async () => {
