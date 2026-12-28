@@ -527,7 +527,7 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   {
-    path: 'operations-report/arrival-departure',   // M4 «Khách đến và đi» (+ hộp M5) — cùng controller OperationsReport; năm báo cáo mở từ ô liên quan hoặc nút «Báo cáo chi tiết» của Dashboard (2026-12-26, bỏ thanh chọn báo cáo)
+    path: 'operations-report/arrival-departure',   // M4 «Khách đến và đi» (+ hộp M5) — cùng controller OperationsReport; xem báo cáo ở màn «Báo cáo», năm trang này chỉ còn đường dẫn (2026-12-28, OperationsReport #48, #49)
     loadComponent: () => import('./operations-report/arrival/operations-report-arrival.component').then(c => c.OperationsReportArrivalComponent),
     data: { breadcrumb: '' }
   },

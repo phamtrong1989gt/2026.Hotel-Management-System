@@ -103,14 +103,7 @@ test('S8 nối dây: Xuất / In khoá theo outputBlockKey (có `changed`), dòn
 });
 
 // ── D4a ────────────────────────────────────────────────────────────────────
-test('D4a: Dashboard là báo cáo ĐẦU ở route gốc `operations-report`; Sổ công nợ ở `operations-report/ledger`; đường cũ chuyển hướng về gốc', () => {
-  const tabs = src('operations-report-entries.ts');
-  const entries = [...tabs.matchAll(/page: OPERATIONS_REPORT_PAGE\.(\w+), key: '[^']+', icon: '[^']+', path: \[([^\]]+)\]/g)]
-    .map((x) => [x[1], x[2].match(/'([\w-]+)'/g).map((s) => s.slice(1, -1)).join('/')]);
-  assert.deepEqual(entries, [
-    ['Dashboard', 'operations-report'], ['Ledger', 'operations-report/ledger'], ['Arrival', 'operations-report/arrival-departure'],
-    ['Flash', 'operations-report/daily-flash'], ['Stock', 'operations-report/stock'], ['Control', 'operations-report/internal-control'],
-  ]);
+test('D4a: Dashboard ở route gốc `operations-report`; Sổ công nợ ở `operations-report/ledger`; đường cũ chuyển hướng về gốc', () => {
   const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
   const load = (p) => new RegExp(`path: '${p}',\\s*loadComponent: \\(\\) => import\\('\\./([^']+)'\\)\\.then\\(c => c\\.(\\w+)\\)`).exec(routes);
   assert.deepEqual(load('operations-report')?.slice(1), ['operations-report/dashboard/operations-report-dashboard.component', 'OperationsReportDashboardComponent']);

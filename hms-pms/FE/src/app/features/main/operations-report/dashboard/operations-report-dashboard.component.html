@@ -1,5 +1,5 @@
 <!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard quản lý khách sạn» (ui-design.md mục 11 «một trang cho lãnh đạo»; dev chốt 2026-12-26: KHÔNG dải tab, biểu đồ và phòng trống sắp tới nằm ngay trên trang).
-     Khung: fix-page--fill > box-sh > MỘT cột g-stack--md: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền và ô vận hành →
+     Khung: fix-page--fill > box-sh > MỘT cột g-stack--md: hàng lọc (+ nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền và ô vận hành →
      sáu thẻ, ba cột: [7 ngày | 14 đêm tới | Cần chú ý] · [dịch vụ doanh thu cao | phòng trống đêm mai | Tình trạng phòng]. Tiêu đề trang ẨN (luật lõi ux-global §4b U21).
      Thiếu quyền Doanh thu: không ô tiền, không «Dịch vụ doanh thu cao»; không mở được Sơ đồ phòng: không «Tình trạng phòng» — «Cần chú ý» cao hai hàng, không chừa lỗ.
      Hai lệnh chính và từng ô tiền độc lập: khối nào lỗi thì chỉ khối đó báo lỗi + «Thử lại» (R-15-10-20, 42, 44). -->
@@ -9,14 +9,6 @@
     <div class="g-stack g-stack--md g-fill g-scroll opsc__stack">
       <ops-dash-filter [date]="asDate(filter.date)" [maxDate]="maxDate" [disabled]="noSystemDate" [busy]="refreshing" [blocked]="!!viewBlockKey"
         [blockTitle]="viewTitleKey ? (viewTitleKey | translate: { day: dmy(systemDate) }) : null" (dateChange)="changeDay($event)" (cleared)="clearDay()" (refresh)="view()" (reset)="resetDay()">
-        @if (hasRole(roleKey['Index'])) {
-          <g-button size="sm" type="outlined" color="neutral" icon="summarize" [matMenuTriggerFor]="reportMenu">{{ 'operations-report.dashboard.compact.reports' | translate }}</g-button>
-        }
-        <mat-menu #reportMenu="matMenu" class="g-action-menu">
-          @for (r of links.reports; track r.id) {
-            <a mat-menu-item [routerLink]="r.link.commands"><mat-icon>{{ r.icon }}</mat-icon><span>{{ r.key | translate }}</span></a>
-          }
-        </mat-menu>
         @if (contextState !== 'failed' && !noSystemDate) {
           <ops-dash-status-band [dashboard]="dashboardData" [phase]="blockPhase" [showMoney]="showMoney" [hasData]="hasData"
             [lagDays]="overviewData?.attention?.nightAuditLagDays ?? null" (retry)="retry()" />

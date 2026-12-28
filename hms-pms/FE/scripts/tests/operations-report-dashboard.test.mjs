@@ -668,8 +668,6 @@ test('liên kết: mỗi ô mở đúng màn, báo cáo nhận Ngày xem; «Cầ
   assert.equal(url(l.attention.roomCharge), '/manage/quan-ly/folio?shortcut=3');
   assert.equal(url(l.attention.overbooked), '/manage/quan-ly/room-plan?view=calendar');
   assert.equal(url(l.attention.overdueStay), '/manage/quan-ly/room-plan?view=calendar&statuses=1');
-  assert.equal(l.reports.length, 5);
-  assert.ok(l.reports.every((r) => url(r.link).startsWith('/manage/quan-ly/operations-report/')), 'menu không có chính Dashboard');
   const none = util.buildDashLinks('le-tan', '2026-12-16', NONE);
   assert.deepEqual([none.kpi, none.attention], [{}, {}]);
   // Từng quyền chỉ mở đúng việc của nó.
@@ -677,11 +675,11 @@ test('liên kết: mỗi ô mở đúng màn, báo cáo nhận Ngày xem; «Cầ
   assert.deepEqual([only('roomPlan'), only('reservation'), only('folio'), only('complaint'), only('stock')], [['overbooked', 'overdueStay', 'roomPlan'], ['arrivalUnassigned', 'hold'], ['roomCharge'], ['complaint', 'complaintHigh'], ['stock']]);
 });
 
-test('một trang, không dải tab: năm báo cáo mở từ nút «Báo cáo chi tiết» và quay về bằng liên kết «Dashboard»', () => {
+test('một trang, không dải tab, không nút / menu chọn báo cáo (dev 2026-12-28); năm trang báo cáo quay về bằng liên kết «Dashboard»', () => {
   assert.equal(existsSync(join(DIR, 'parts', 'operations-report-tabs.component.ts')), false);
   for (const file of files()) assert.doesNotMatch(code(readFileSync(file, 'utf8')), /app-operations-report-tabs|ops-dash-(kpi-row|movement|room-mix|attention>|tomorrow>)/, file);
   const html = src('dashboard/operations-report-dashboard.component.html');
-  assert.match(html, /@for \(r of links\.reports; track r\.id\) \{\s*<a mat-menu-item \[routerLink\]="r\.link\.commands">/);
+  assert.doesNotMatch(code(html), /mat-menu|matMenu|routerLink|compact\.reports/, 'xem báo cáo ở màn «Báo cáo», Dashboard không có menu báo cáo riêng');
   for (const f of ['ledger', 'arrival', 'daily-flash', 'stock', 'internal-control']) {
     assert.match(src(`${f}/operations-report-${f}.component.html`), /<app-operations-report-back \/>\s*<g-header /, f);
   }

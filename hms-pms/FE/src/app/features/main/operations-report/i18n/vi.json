@@ -5,12 +5,7 @@
     "helpTitle": "Báo cáo vận hành",
     "helpBody": "Xem số liệu vận hành của khách sạn đang chọn: sổ công nợ đang mở, khách đến và đi, báo cáo nhanh cuối ngày, tồn kho, Dashboard và kiểm soát nội bộ. Báo cáo chỉ chạy khi bấm Xem (Dashboard tự nạp); Xuất Excel và In dùng đúng bộ lọc của lần Xem gần nhất.",
     "tabs": {
-      "ledger": "Sổ công nợ đang mở",
-      "arrival": "Khách đến và đi",
-      "flash": "Báo cáo nhanh cuối ngày",
-      "stock": "Tồn kho",
-      "dashboard": "Dashboard",
-      "control": "Kiểm soát nội bộ"
+      "dashboard": "Dashboard"
     },
     "view": "Xem",
     "reset": "Đặt lại bộ lọc",
@@ -458,7 +453,6 @@
         "shiftBlocksHint": "Còn ca đang mở nên chưa đóng được ngày.",
         "todo": "{{n}} việc",
         "mixTotal": "Khả dụng",
-        "reports": "Báo cáo chi tiết",
         "payments": "Thực thu trong ngày",
         "paymentsCash": "Tiền mặt {{value}} đ",
         "paymentsHint": "Khách thanh toán và đặt cọc trong Ngày xem, đã trừ hoàn tiền. Không gồm phần ghi công nợ.",

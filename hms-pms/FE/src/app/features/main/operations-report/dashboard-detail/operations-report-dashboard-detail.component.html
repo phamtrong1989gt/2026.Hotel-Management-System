@@ -1,5 +1,5 @@
 <!-- dashboard-detail/operations-report-dashboard-detail.component.html — M11 hộp chi tiết của ô số trên Dashboard (dialog-lg / dialog-xl chỉ xem; ux/kinds/detail-dialog): số lớn + dòng cách tính → bảng g-simple-table → phân trang khi dài.
-     Chân hộp: «Mở báo cáo đầy đủ» (liên kết thật, bên trái) · «Đóng». Đọc lỗi thì chỉ còn câu lỗi + «Thử lại». -->
+     Chân hộp: «Đóng»; riêng «Đền bù và điều chỉnh» có thêm «Mở báo cáo đầy đủ» bên trái (chưa có ở màn «Báo cáo»). Đọc lỗi thì chỉ còn câu lỗi + «Thử lại». -->
 <g-dialog-header [data]="data" [title]="titleText" [icon]="view.icon" [close]="close.bind(this)" />
 <mat-dialog-content>
   <div class="body-modal g-w-100">
@@ -25,9 +25,11 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <a class="g-link-bare g-text--sm g-text--primary" [routerLink]="data.dto.link.commands" [queryParams]="data.dto.link.query ?? null" (click)="close()">
-    <mat-icon class="g-icon-baseline" aria-hidden="true">open_in_new</mat-icon> {{ 'operations-report.dashboard.detail.openReport' | translate }}
-  </a>
-  <span class="g-flex-1"></span>
+  @if (data.dto.link; as link) {
+    <a class="g-link-bare g-text--sm g-text--primary" [routerLink]="link.commands" [queryParams]="link.query ?? null" (click)="close()">
+      <mat-icon class="g-icon-baseline" aria-hidden="true">open_in_new</mat-icon> {{ 'operations-report.dashboard.detail.openReport' | translate }}
+    </a>
+    <span class="g-flex-1"></span>
+  }
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'operations-report.close' | translate }}</g-button>
 </mat-dialog-actions>

@@ -28,8 +28,8 @@ export interface DashDetailPeriod { day: string; systemDate: string; monthFrom?:
 /** Trạng thái Dashboard lúc bấm ô: ngày của số ô chỉ số đang vẽ, Ngày xem đang áp (các ô còn lại), ngày hệ thống, ngày đầu của kỳ lũy kế, hai cờ tiền phòng, vai trò có được xem tiền không. */
 export interface DashDetailState { drawnDay: string | null; liveDay: string | null; systemDate: string | null; monthFrom?: string | null; uncharged: boolean; notConfigured: boolean; showMoney: boolean; }
 
-/** Dữ liệu mở hộp: ô, kỳ, tham số đọc báo cáo gốc, liên kết báo cáo đầy đủ, có hiện cột tiền không. */
-export interface DashDetailRequest { id: DashDetailId; period: DashDetailPeriod; query: Row; link: DashLink; showMoney: boolean; }
+/** Dữ liệu mở hộp: ô, kỳ, tham số đọc báo cáo gốc, liên kết «Mở báo cáo đầy đủ» (null = không có), có hiện cột tiền không. */
+export interface DashDetailRequest { id: DashDetailId; period: DashDetailPeriod; query: Row; link: DashLink | null; showMoney: boolean; }
 
 const D = 'operations-report.dashboard';
 const MONEY = `${D}.unit.money`;
@@ -120,7 +120,8 @@ export function detailQuery(id: DashDetailId, p: DashDetailPeriod): Row {
 }
 
 /**
- * Hàm làm gì: dựng dữ liệu mở hộp cho ô vừa bấm. Kỳ = ngày của số ĐANG VẼ trên ô: ô chỉ số theo số đã vẽ, các ô còn lại theo Ngày xem đang áp. «Mở báo cáo đầy đủ» của ADR / RevPAR mang đúng khoảng ngày của bảng.
+ * Hàm làm gì: dựng dữ liệu mở hộp cho ô vừa bấm. Kỳ = ngày của số ĐANG VẼ trên ô: ô chỉ số theo số đã vẽ, các ô còn lại theo Ngày xem đang áp. «Mở báo cáo đầy đủ» chỉ còn ở Đền bù và điều chỉnh:
+ * các báo cáo khác xem ở màn «Báo cáo» (decisions #49), liên kết theo quyền ở đây chỉ để biết vai trò có mở được báo cáo gốc không.
  * Tham số: `id` — ô; `links` — liên kết theo quyền; `s` — trạng thái Dashboard. Trả về: dữ liệu mở hộp, hoặc null (không mở được báo cáo gốc / chưa có ngày). Tác dụng phụ: không.
  */
 export function buildDetail(id: DashDetailId, links: DashLinks, s: DashDetailState): DashDetailRequest | null {
@@ -129,9 +130,7 @@ export function buildDetail(id: DashDetailId, links: DashLinks, s: DashDetailSta
   const day = kpi ? s.drawnDay : s.liveDay;
   if (!link || !day) return null;
   const period: DashDetailPeriod = { day, systemDate: s.systemDate ?? day, monthFrom: s.monthFrom, uncharged: s.uncharged, notConfigured: s.notConfigured };
-  const query = detailQuery(id, period);
-  const range = id === 'adr' || id === 'revpar' ? { from: String(query['fromDate']).slice(0, 10), date: String(query['toDate']).slice(0, 10) } : null;
-  return { id, period, query, link: range ? { ...link, query: range } : link, showMoney: s.showMoney };
+  return { id, period, query: detailQuery(id, period), link: id === 'control' ? link : null, showMoney: s.showMoney };
 }
 
 /** Hàm làm gì: ngày đang bán phòng mà CHƯA ghi tiền phòng ⇒ ADR / RevPAR là «—», không phải 0 (R-15-10-11). Tác dụng phụ: không. */

@@ -20,17 +20,6 @@ export const OPERATIONS_REPORT_KIND = {
 } as const;
 export type OperationsReportKind = (typeof OPERATIONS_REPORT_KIND)[keyof typeof OPERATIONS_REPORT_KIND];
 
-/** Sáu trang báo cáo vận hành, Dashboard là màn gốc (screens.yaml: OperationsLedger · OperationsArrivalDeparture · OperationsDailyFlash · OperationsStock · OperationsDashboard · OperationsInternalControl). */
-export const OPERATIONS_REPORT_PAGE = {
-  Ledger: 'ledger',
-  Arrival: 'arrival',
-  Flash: 'flash',
-  Stock: 'stock',
-  Dashboard: 'dashboard',
-  Control: 'control',
-} as const;
-export type OperationsReportPage = (typeof OPERATIONS_REPORT_PAGE)[keyof typeof OPERATIONS_REPORT_PAGE];
-
 /** `EOperationsDataState` của BE (R-15-07-7, R-15-10-14; decisions #12). */
 export const OPERATIONS_DATA_STATE = { Closed: 0, Provisional: 1, NoSnapshot: 2 } as const;
 

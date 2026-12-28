@@ -5,12 +5,7 @@
     "helpTitle": "Operations reports",
     "helpBody": "Operational figures of the selected hotel: open ledgers, arrivals and departures, daily flash, stock, dashboard and internal control. Reports run only when you click View (the dashboard loads by itself); Export and Print use the filter of the latest view.",
     "tabs": {
-      "ledger": "Open ledgers",
-      "arrival": "Arrivals & departures",
-      "flash": "Daily flash",
-      "stock": "Stock",
-      "dashboard": "Dashboard",
-      "control": "Internal control"
+      "dashboard": "Dashboard"
     },
     "view": "View",
     "reset": "Reset filters",
@@ -458,7 +453,6 @@
         "shiftBlocksHint": "Shifts are still open, so the day cannot be closed.",
         "todo": "{{n}} items",
         "mixTotal": "Available",
-        "reports": "Detailed reports",
         "payments": "Received today",
         "paymentsCash": "Cash {{value}} đ",
         "paymentsHint": "Guest payments and deposits on the selected day, less refunds. Amounts charged to partner accounts are not included.",

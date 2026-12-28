@@ -569,7 +569,7 @@ KHÔNG đưa ra (việc của kế toán / lễ tân / kho, xem ở báo cáo ch
 ### 11.2 Sơ đồ khối
 
 ```
-│ Ngày xem [..] [Làm mới] [↺] [Báo cáo chi tiết ▾]              Tạm tính · Số liệu lúc … │  KHÔNG còn dải tab
+│ Ngày xem [..] [Làm mới] [↺]                                   Tạm tính · Số liệu lúc … │  KHÔNG còn dải tab
 │ CÔNG SUẤT ›          │ ADR ›               │ REVPAR ›            │ TỔNG DOANH THU ›    │
 │ Thực thu │ Khách còn nợ │ Công nợ ĐT │ Đền bù │ Khách đến │ Khách đi │ Đóng ngày │ Ca  │  ≥ 1600px một hàng; hẹp hơn: hai hàng bốn ô
 │ Công suất và doanh thu 7 ngày │ Phòng đã đặt 14 đêm tới  │ Cần chú ý                   │  ba cột = tiền đã có | sắp tới | hiện tại
@@ -578,13 +578,13 @@ KHÔNG đưa ra (việc của kế toán / lễ tân / kho, xem ở báo cáo ch
 
 - **Vừa một màn** từ khung 1920×945 (màn 1920×1080) trở lên; hàng thẻ cao theo màn (`100dvh`), danh sách / bảng dài cuộn TRONG thẻ. Màn cao hơn: hàng biểu đồ nhận phần dư (hàng dưới dừng ở 19rem). Màn 1366×633: bốn ô chỉ số + tám ô + đầu hàng biểu đồ, hai hàng thẻ cuộn xuống.
 - **Thiếu quyền Doanh thu (D3):** không có ô tiền, không có «Dịch vụ doanh thu cao»; «Cần chú ý» cao hai hàng, không chừa lỗ. **Không mở được Sơ đồ phòng:** không có «Tình trạng phòng», cũng lấp như vậy.
-- **Năm báo cáo cũ:** còn nguyên màn và route; vào bằng cách bấm ô liên quan hoặc nút «Báo cáo chi tiết» (menu năm mục, trong đó «Báo cáo nhanh cuối ngày» chỉ vào được từ menu này).
+- **Năm báo cáo cũ:** còn nguyên màn và route nhưng Dashboard không dẫn sang nữa, trừ Kiểm soát nội bộ (dev 2026-12-28, decisions #48, #49): Sổ công nợ, Khách đến và đi, Báo cáo nhanh cuối ngày, Tồn kho xem ở màn «Báo cáo».
 
 ### 11.3 Điểm cần dev quyết (đã áp mặc định trên bản mẫu)
 
 | Mã | Mặc định | Phương án khác (hệ quả) |
 |---|---|---|
-| UI-M9-24 | Giữ năm báo cáo cũ sau nút «Báo cáo chi tiết» | Bỏ hẳn nút: gọn hơn nhưng Báo cáo nhanh cuối ngày (bản in) và Tồn kho mất lối vào khi không có cảnh báo |
+| UI-M9-24 | ~~Giữ năm báo cáo cũ sau nút «Báo cáo chi tiết»~~ ĐÃ CHỐT 2026-12-28: bỏ hẳn nút, dùng một loại báo cáo là màn «Báo cáo» | Báo cáo nhanh cuối ngày và Tồn kho đã có ở màn «Báo cáo» nên không mất lối xem |
 | UI-M9-25 | Phần nợ quá 90 ngày > 0 thì ô «Công nợ đối tác» có vạch cam | Không tô màu, hoặc đặt ngưỡng tiền |
 | UI-M9-26 | Ô tiền ẩn khi vai trò thiếu quyền Doanh thu | Chỉ theo quyền của báo cáo gốc (hôm nay ai mở được tab Sổ công nợ đều thấy số nợ) |
 
@@ -640,8 +640,8 @@ Từng lệnh đọc khi «Làm mới», trung vị (lớn nhất): GetDashboard
 
 ### 11.7 Hộp chi tiết của ô số (2026-12-27, dòng #13 mục 0b)
 
-- **Khuôn:** tên ô · ngày của số → số lớn + một dòng cách tính → một bảng `g-simple-table dense` → chân hộp «Mở báo cáo đầy đủ» (trái) · «Đóng» (phải). Hộp `detail-dialog` chỉ xem; bấm ngoài hoặc Esc đều đóng.
+- **Khuôn:** tên ô · ngày của số → số lớn + một dòng cách tính → một bảng `g-simple-table dense` → chân hộp «Đóng»; riêng Đền bù và điều chỉnh có thêm «Mở báo cáo đầy đủ» bên trái (ĐỔI 2026-12-28, decisions #49). Hộp `detail-dialog` chỉ xem; bấm ngoài hoặc Esc đều đóng.
 - **Ô mở hộp:** Công suất · ADR · RevPAR · Tổng doanh thu · Thực thu trong ngày · Khách đang ở còn nợ · Công nợ đối tác · Đền bù và điều chỉnh · Khách đến · Khách đi · dòng tồn kho của «Cần chú ý». **Ô chuyển màn:** Đóng ngày · Ca làm việc · Tình trạng phòng · các dòng «Cần chú ý» còn lại.
 - **Cỡ:** bốn ô chỉ số `dialog-lg`; các ô còn lại `dialog-xl` (từ 5 cột trở lên, tên dài).
-- **Tháng khách sạn bắt đầu hoạt động (R-15-10-48, 2026-12-28):** ba ô tỷ lệ ghi «Lũy kế từ 22/12» thay «Lũy kế tháng»; bảng ADR / RevPAR và báo cáo đầy đủ bắt đầu đúng ngày đó, dòng cách tính nói bảng ghi từ ngày nào.
+- **Tháng khách sạn bắt đầu hoạt động (R-15-10-48, 2026-12-28):** ba ô tỷ lệ ghi «Lũy kế từ 22/12» thay «Lũy kế tháng»; bảng ADR / RevPAR bắt đầu đúng ngày đó, dòng cách tính nói bảng ghi từ ngày nào.
 - **Bảng dài:** cuộn trong khung của bảng (`stickyHeader`, `stickyFooter`), hộp không cuộn; chỉ phân trang khi quá 50 dòng.

@@ -106,17 +106,13 @@ test('route: `operations-report` = RouterLink sso-112; 6 route ↔ 6 báo cáo �
   const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
   const sql = readFileSync(join(REPO, 'scripts', 'sql', '2026-12-01_sso-112_operations-report.sql'), 'utf8');
   assert.match(sql, /N'operations-report', 0, 1\)/, 'RouterLink = operations-report');
-  const tabs = src('operations-report-entries.ts');
-  const tabPaths = [...tabs.matchAll(/path: \[([^\]]+)\]/g)].map((x) => x[1].match(/'([\w-]+)'/g).map((s) => s.slice(1, -1)).join('/'));
-  assert.equal(tabPaths.length, 6);
-  for (const p of tabPaths) {
+  for (const p of ['operations-report', 'operations-report/ledger', 'operations-report/arrival-departure', 'operations-report/daily-flash', 'operations-report/stock', 'operations-report/internal-control']) {
     const m = new RegExp(`path: '${p}',[\\s\\S]*?import\\('\\./([^']+)'\\)\\.then\\(c => c\\.(\\w+)\\)`).exec(routes);
     assert.ok(m, `route ${p}`);
     const file = join(APP, 'features', 'main', `${m[1]}.ts`);
     assert.ok(existsSync(file), `tệp ${m[1]}`);
     assert.match(readFileSync(file, 'utf8'), new RegExp(`export class ${m[2]}\\b`));
   }
-  assert.equal(tabPaths[0], 'operations-report');
 });
 
 test('DTO FE = DTO BE (đủ trường); enum FE = BE; khoá GET ⊂ Query BE (lessons #23); thân Xuất = OutputCommand; danh sách BE gắn binder dấu phẩy', () => {

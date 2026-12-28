@@ -1,6 +1,6 @@
 // dashboard/operations-report-dashboard.component.ts — M9 «Dashboard quản lý khách sạn» (screens.yaml OperationsDashboard, chỉ đọc; F-15-10; ui-design.md mục 11 «một trang cho lãnh đạo»). Route `operations-report` (màn gốc của module — D4a 2026-12-24; đường cũ `operations-report/dashboard` chuyển hướng về đây).
 // TỰ NẠP khi mở màn (R-15-10-6 — ngoại lệ C13), sau khi đổi khách sạn, khi đổi Ngày xem và khi «Đặt lại bộ lọc» (huỷ lượt đang bay); nút «Làm mới» thay cho «Xem»; KHÔNG Xuất / In / nhật ký (R-15-10-23). Hàng lọc một dòng: Ngày xem (mặc định D, ≤ D).
-// Đọc từ trên xuống: hàng lọc (+ «Báo cáo chi tiết», nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền · ô vận hành → sáu thẻ ba cột. KHÔNG dải tab (dev 2026-12-26, decisions #39): năm báo cáo còn lại mở từ hộp chi tiết của ô liên quan hoặc nút «Báo cáo chi tiết».
+// Đọc từ trên xuống: hàng lọc (+ nhãn trạng thái số liệu) → bốn ô chỉ số → ô tiền · ô vận hành → sáu thẻ ba cột. KHÔNG dải tab (dev 2026-12-26, decisions #39): báo cáo xem ở màn «Báo cáo» (decisions #48, #49), riêng Kiểm soát nội bộ mở từ hộp Đền bù và điều chỉnh.
 // Ô TIỀN (R-15-10-44): số tổng của các báo cáo đang có, đọc SAU khi hai lệnh chính đã về, mỗi ô một trạng thái riêng (`OpsDashMoneyLoader`).
 // HAI lệnh đọc độc lập chạy song song (R-15-10-43): `GetDashboard` (số liệu) và `GetOverview` (Khách đến và đi · Tình trạng phòng · bộ đếm «Cần chú ý»). Mỗi lệnh một pha nạp / lỗi riêng: lệnh nào lỗi thì
 // CHỈ khối của lệnh đó báo lỗi + «Thử lại» gọi lại đúng lệnh đó (R-15-10-20, 42); không nạp được ngữ cảnh mới lỗi cả trang.
@@ -8,7 +8,6 @@
 // rồi thay bằng phản hồi; lần đầu chưa có bản lưu thì khung xương trễ (`LoadGate`, stable-load.util) để API nhanh không nháy.
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent } from '@ui/states';
@@ -52,7 +51,7 @@ const NO_PERMISSIONS: DashPermissions = { revenue: false, declaration: false, ni
   templateUrl: './operations-report-dashboard.component.html',
   styleUrl: './operations-report-dashboard.component.scss',
   imports: [
-    SharedModule, RouterLink, GEmptyStateComponent, GErrorStateComponent, OpsDashFilterComponent, OpsDashStatusBandComponent, OpsDashKpiTilesComponent, OpsDashMoneyTilesComponent, OpsDashTodayTilesComponent,
+    SharedModule, GEmptyStateComponent, GErrorStateComponent, OpsDashFilterComponent, OpsDashStatusBandComponent, OpsDashKpiTilesComponent, OpsDashMoneyTilesComponent, OpsDashTodayTilesComponent,
     OpsDashTrendComponent, OpsDashForwardComponent, OpsDashAttentionListComponent, OpsDashTopServicesComponent, OpsDashTomorrowListComponent, OpsDashRoomTilesComponent,
   ],
   providers: [OperationsReportService, GuestReportService, OpsDashMoneyLoader],

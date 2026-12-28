@@ -1,5 +1,5 @@
 // dashboard-detail/operations-report-dashboard-detail.component.ts — M11 hộp chi tiết của một ô số trên Dashboard (screens.yaml OperationsDashboardDetail, detail-dialog, CHỈ XEM; F-15-10 M2, R-15-10-47).
-// MỘT khuôn cho mọi ô: tên ô · ngày → số lớn + dòng cách tính → bảng của báo cáo gốc → «Mở báo cáo đầy đủ» · «Đóng». Cột, kỳ đọc, hàng tổng của từng ô: `parts/ops-dash-detail.util.ts`.
+// MỘT khuôn cho mọi ô: tên ô · ngày → số lớn + dòng cách tính → bảng của báo cáo gốc → «Đóng» («Mở báo cáo đầy đủ» chỉ ở Đền bù và điều chỉnh). Cột, kỳ đọc, hàng tổng của từng ô: `parts/ops-dash-detail.util.ts`.
 // Đọc đúng lệnh GET đang có của báo cáo gốc (quyền Index của báo cáo đó — ô không có quyền thì Dashboard không cho bấm); không ghi, không xuất, không in.
 
 import { ChangeDetectionStrategy, Component, Inject, Injector } from '@angular/core';

@@ -1,6 +1,5 @@
 // parts/operations-dashboard.util.ts — LUẬT TRÌNH BÀY của Dashboard (thuần, không Angular): dựng ô chỉ số, hàng «cần chú ý» từ GetDashboard (và từ bộ đếm GetOverview khi đã về), các dòng tình trạng phòng (GetOverview).
 // Không đổi nghiệp vụ: công thức Công suất / ADR / RevPAR do máy chủ tính (F-15-10 R-15-10-7…9); ở đây chỉ chọn chữ, mức màu, thứ tự hiển thị và QUY TẮC SO NGÀY TRƯỚC (D2) / ẨN KHỐI TIỀN (D3).
-import { OPERATIONS_REPORT_ENTRIES } from '../operations-report-entries';
 import type { DashLink, MoneyTileId } from './ops-dash-compact.model';
 import type { DashFmt } from './ops-dash-fmt';
 import type {
@@ -453,7 +452,7 @@ const ATTENTION_PERMISSIONS: Readonly<Record<AttentionGoto, keyof DashPermission
 /** Đoạn route của báo cáo doanh thu #46 ứng với từng ô chỉ số. */
 const REVENUE_SEGMENTS: Readonly<Record<DashDetailTarget, readonly string[]>> = { occupancy: [], adr: ['adr'], revpar: ['revpar'], revenue: ['service-revenue'] };
 
-/** Mọi liên kết của Dashboard (ô chỉ số · ô tiền · ô vận hành · «Cần chú ý» · Sơ đồ phòng · nút «Báo cáo chi tiết»). */
+/** Mọi liên kết của Dashboard (ô chỉ số · ô tiền · ô vận hành · «Cần chú ý» · Sơ đồ phòng). */
 export interface DashLinks {
   kpi: Partial<Record<KpiId, DashLink>>;
   money: Partial<Record<MoneyTileId, DashLink>>;
@@ -461,7 +460,6 @@ export interface DashLinks {
   arrival: DashLink;
   /** Cùng báo cáo, mở sẵn thẻ «Khách đi». */
   departure: DashLink;
-  reports: { id: string; key: string; icon: string; link: DashLink }[];
 }
 
 /**
@@ -486,6 +484,5 @@ export function buildDashLinks(role: string, day: string | null, can: DashPermis
     },
     arrival: to(['operations-report', 'arrival-departure'], live),
     departure: to(['operations-report', 'arrival-departure'], live && { ...live, tab: '1' }),
-    reports: OPERATIONS_REPORT_ENTRIES.slice(1).map((e) => ({ id: e.page, key: e.key, icon: e.icon, link: to(e.path) })),
   };
 }

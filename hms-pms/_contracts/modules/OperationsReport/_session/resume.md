@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `127eded93aab6415`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `008e032b4b87d3d8`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 11 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-28) Dashboard không còn dẫn sang các trang báo cáo cũ (decisions #48, #49): bỏ nút «Báo cáo chi tiết» và liên kết «Mở báo cáo đầy đủ», trừ Đền bù và điều chỉnh → Kiểm soát nội bộ. CHƯA quyết: có xoá các trang cũ (operations-report/*, revenue-report/*, guest-report/*) không; muốn xoá thì Kiểm soát nội bộ và Đối chiếu doanh thu và hoá đơn phải có bản ở màn «Báo cáo» trước.
 - (2026-12-28) Lũy kế Công suất, ADR, RevPAR của tháng khách sạn bắt đầu hoạt động tính từ ngày đó (decisions #47, A-240, R-15-10-48): ngày bắt đầu = dòng Close sớm nhất, chưa Close thì ngày hệ thống; API trả `monthFrom`, nhãn «Lũy kế từ dd/MM», hộp ADR / RevPAR đi cùng kỳ; Tổng doanh thu vẫn từ ngày 1. Đã soát độc lập và sửa. Commit 28/12/2026 trên nền 37282f7a. Trước khi commit màn mới xem bằng phản hồi vá trên trình duyệt thử. Giới hạn đã ghi ở R-15-10-48: khách sạn đóng ngày chạy thử trước khi đón khách thì kỳ tính từ ngày chạy thử.
 - (2026-12-27) Bấm số trên Dashboard mở hộp chi tiết chỉ xem (decisions #46, A-239, R-15-10-47): 11 ô / dòng, một khuôn `dashboard-detail/`, cột và kỳ đọc ở `parts/ops-dash-detail.util.ts`; Đóng ngày, Ca, Tình trạng phòng vẫn chuyển màn. Cùng đợt: bảng đêm mai và trục tiền (decisions #44). BE không đổi. «Mở báo cáo đầy đủ» mở đúng khoảng ngày / thẻ của bảng (`?from=`, `?tab=1`). Đã sửa theo fe-review và xem màn thật ngày 24/12, ngày hệ thống, cỡ 1920 và 1366. Commit 28/12/2026 trên nền 0a72e840.
 - (2026-12-26) Dashboard một trang cho lãnh đạo ĐÃ ÁP vào màn thật (decisions #39, #40; R-15-10-44…46): bỏ dải tab, bốn ô tiền, biểu đồ và phòng trống ngay trên trang, chỉ để xem; BE không đổi. Review độc lập đã sửa hết. Đã chụp màn thật và đo tốc độ 26–27/12 (dev cho phép), sửa các chỗ thấy trên màn: `../ui-design.md` mục 11.6, decisions #41. Đã commit 27/12. Còn chờ: đo bốn ô tiền trên dữ liệu thật (dữ liệu dev quá nhỏ — backlog); hai góp ý cho lõi (menu trái tính quyền mỗi lượt vẽ, ô chọn cao hơn ô ngày) chờ dev quyết có mở việc ở lõi không.

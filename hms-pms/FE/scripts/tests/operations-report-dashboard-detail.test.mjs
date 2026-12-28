@@ -76,7 +76,7 @@ test('ngày chưa ghi tiền phòng: ADR / RevPAR đọc tới ngày liền trư
   }
 });
 
-test('tháng khách sạn bắt đầu hoạt động (R-15-10-48): bảng, hàng Tổng và báo cáo đầy đủ của ADR / RevPAR đi từ ngày đó như số lũy kế trên ô', () => {
+test('tháng khách sạn bắt đầu hoạt động (R-15-10-48): bảng và hàng Tổng của ADR / RevPAR đi từ ngày đó như số lũy kế trên ô', () => {
   const opened = { ...closed, monthFrom: '2026-12-22' };
   const all = links.buildDashLinks('quan-ly', '2026-12-24', may(), '2026-12-24');
   for (const id of ['adr', 'revpar']) {
@@ -86,7 +86,7 @@ test('tháng khách sạn bắt đầu hoạt động (R-15-10-48): bảng, hàn
     assert.deepEqual(range(d.detailQuery(id, { ...closed, monthFrom: '2026-12-25' })), ['2026-12-24', '2026-12-24'], `${id}: Ngày xem trước ngày bắt đầu`);
     for (const monthFrom of ['2026-12-01', '2026-11-20', null, undefined]) assert.deepEqual(range(d.detailQuery(id, { ...closed, monthFrom })), ['2026-12-01', '2026-12-24'], `${id}: ${monthFrom}`);
     const x = d.buildDetail(id, all, state({ monthFrom: '2026-12-22' }));
-    assert.deepEqual([range(x.query), x.link.query], [['2026-12-22', '2026-12-24'], { from: '2026-12-22', date: '2026-12-24' }], id);
+    assert.deepEqual(range(x.query), ['2026-12-22', '2026-12-24'], id);
     const row = night('2026-12-24');
     assert.equal(d.detailFigure(id, { rows: [row], total: row }, opened, fmt).params.from, '22/12', 'dòng cách tính nói bảng bắt đầu từ ngày nào');
     assert.ok(lang('vi').dashboard.detail[id].includes('{{from}}') && lang('en').dashboard.detail[id].includes('{{from}}'), id);
@@ -122,18 +122,13 @@ test('dữ liệu mở hộp: ô chỉ số theo ngày của số ĐANG VẼ, c�
   assert.deepEqual(x.query, d.detailQuery('adr', x.period), 'tham số đọc đi cùng kỳ');
 });
 
-test('«Mở báo cáo đầy đủ»: mỗi ô đúng một báo cáo, không ô nào trỏ nhầm', () => {
+test('«Mở báo cáo đầy đủ» chỉ còn ở «Đền bù và điều chỉnh» (dev 2026-12-28: báo cáo dùng một loại là màn «Báo cáo»); ô khác vẫn cần quyền của báo cáo gốc', () => {
   const all = links.buildDashLinks('quan-ly', '2026-12-24', may(), '2026-12-24');
-  const url = (id) => { const l = d.buildDetail(id, all, state()).link; return [l.commands.slice(2).join('/'), new URLSearchParams(l.query ?? {}).toString()].filter(Boolean).join('?'); };
-  assert.deepEqual(Object.fromEntries(IDS.map((id) => [id, url(id)])), {
-    occupancy: 'revenue-report?date=2026-12-24', adr: 'revenue-report/adr?from=2026-12-01&date=2026-12-24', revpar: 'revenue-report/revpar?from=2026-12-01&date=2026-12-24', revenue: 'revenue-report/service-revenue?date=2026-12-24',
-    payments: 'guest-report/payments?date=2026-12-24', guestLedger: 'operations-report/ledger?book=guest&date=2026-12-24', cityLedger: 'operations-report/ledger?book=city&date=2026-12-24', control: 'operations-report/internal-control?date=2026-12-24',
-    arrivals: 'operations-report/arrival-departure?date=2026-12-24', departures: 'operations-report/arrival-departure?date=2026-12-24&tab=1', stock: 'operations-report/stock',
-  });
-  assert.deepEqual(d.buildDetail('adr', all, state({ drawnDay: '2026-12-26', uncharged: true })).link.query, { from: '2026-12-01', date: '2026-12-25' }, 'ngày chưa ghi tiền phòng: báo cáo mở đúng khoảng ngày của bảng');
+  assert.deepEqual(IDS.filter((id) => d.buildDetail(id, all, state()).link), ['control']);
+  assert.deepEqual(d.buildDetail('control', all, state()).link, { commands: ['/manage', 'quan-ly', 'operations-report', 'internal-control'], query: { date: '2026-12-24' } });
 });
 
-test('báo cáo đích áp đúng: «Khách đi» mở thẻ Khách đi với trạng thái mặc định của thẻ; ADR / RevPAR từ ngày đầu của bảng', () => {
+test('báo cáo cũ mở bằng địa chỉ có tham số vẫn áp đúng: «Khách đi» mở thẻ Khách đi với trạng thái mặc định của thẻ; ADR / RevPAR từ ngày đầu của bảng', () => {
   const get = (q) => (k) => q[k] ?? null;
   const drill = ops.readDrill(get({ date: '2026-12-24', tab: '1' }));
   const kinds = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => ops.applyDrill(k, ops.emptyFilter(), drill)).filter((x) => x?.tab === 1);
@@ -298,7 +293,7 @@ test('không có quyền mở báo cáo gốc ⇒ không có liên kết ⇒ ô 
   assert.equal(d.buildDetail('payments', all, state({ liveDay: null })), null, 'chưa có ngày');
 });
 
-test('hộp chỉ xem: không lệnh ghi, không xuất / in, không ô nhập; mỗi ô gọi đúng MỘT lệnh đọc; chân hộp chỉ «Mở báo cáo đầy đủ» và «Đóng»', () => {
+test('hộp chỉ xem: không lệnh ghi, không xuất / in, không ô nhập; mỗi ô gọi đúng MỘT lệnh đọc; chân hộp chỉ «Đóng» và liên kết có điều kiện', () => {
   const ts = src('dashboard-detail/operations-report-dashboard-detail.component.ts');
   const html = src('dashboard-detail/operations-report-dashboard-detail.component.html');
   assert.doesNotMatch(ts + html, /exportReport|printReport|printPdf|\.(create|edit|update[A-Z]\w*)\(|http\.(post|put|patch|delete)|<(input|textarea|select|ct-[a-z-]+|mat-select|mat-checkbox|mat-slide-toggle)\b/);
@@ -307,7 +302,7 @@ test('hộp chỉ xem: không lệnh ghi, không xuất / in, không ô nhập; 
   assert.match(ts, /case 'arrivals':\s*case 'departures':/);
   const foot = /<mat-dialog-actions[\s\S]*<\/mat-dialog-actions>/.exec(html)[0];
   assert.equal((foot.match(/<(a|g-button|button)\b/g) ?? []).length, 2);
-  assert.match(foot, /<a class="[^>]*\[routerLink\]="data\.dto\.link\.commands" \[queryParams\]="data\.dto\.link\.query \?\? null" \(click\)="close\(\)"[\s\S]*<\/a>\s*<span class="g-flex-1"><\/span>\s*<g-button/, 'liên kết ở bên trái; bấm thì đóng hộp (hộp không tự đóng khi chuyển màn)');
+  assert.match(foot, /^<mat-dialog-actions align="end">\s*@if \(data\.dto\.link; as link\) \{\s*<a class="[^>]*\[routerLink\]="link\.commands" \[queryParams\]="link\.query \?\? null" \(click\)="close\(\)"[\s\S]*<\/a>\s*<span class="g-flex-1"><\/span>\s*\}\s*<g-button/, 'liên kết ở bên trái; bấm thì đóng hộp (hộp không tự đóng khi chuyển màn)');
 });
 
 test('bảng dài cuộn trong khung của nó: tiêu đề cột và hàng Tổng luôn thấy; phân trang chỉ khi quá một trang và không đẩy bảng khi đang nạp; bảng nhiều cột dùng hộp rộng', () => {
