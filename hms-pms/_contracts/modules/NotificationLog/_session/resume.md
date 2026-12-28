@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `5bae72456a09216b`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `8517ae049855fdc3`
 - Đã sinh: spec 6 tệp · BE 73 tệp mới + 4 sửa · test gate 39 ca · SQL 2 (gen #45 lượt 1, 2026-12-03)
 - Drift OPEN: 2
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-28 (A-243): Quản trị viên đã có đủ bảy quyền của màn (decisions #30, `sso-145`); máy khác chạy script này sau `sso-120`.
 - (2026-12-24) Sau review độc lập (R8): hộp chi tiết báo `onChanged` ngay khi gửi lại xong ⇒ lưới nạp lại cả khi đóng bằng Esc / bấm ra ngoài (trước đó trả `undefined` nên lưới đứng yên). Test hành vi + đột biến: `notification-log-reload-1224.test.mjs`. Chưa ghi history (điều phối ghi sau review).
 - (2026-12-24) Đợt review UX: hộp chi tiết bỏ «#id», dòng liên kết ghi «Thời điểm · Kênh», nhóm «Chi tiết kỹ thuật» đóng sẵn; hộp chỉ xem đóng bằng Esc.
 - Chạy script nới CHECK lý do + sso-120; cấu hình tài khoản job; FE lượt 2 (pt-dev #2).

@@ -154,6 +154,8 @@
     {"file":"2026-12-27_sso-142_customer-detail-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp Customer/Detail cho Quản trị viên; vai trò khác cấp ở màn Vai trò"},
     {"file":"2026-12-27_sso-143_vai-tro-mau.sql","db":"sso","use":"sso-grant","note":"A-237: tạo sáu vai trò mẫu (Lễ tân, Thu ngân, Kế toán, Quản lý, Buồng phòng, Kho) kèm quyền; vai trò đã có thì giữ nguyên"},
     {"file":"2026-12-28_sso-144_nhat-ky-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp xem Nhật ký hành động (ActivityLogs/Index) cho Quản trị viên; chạy sau sso-097"},
+    {"file":"2026-12-28_sso-145_notification-log-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp bảy quyền của màn Nhật ký gửi thông báo cho Quản trị viên; chạy sau sso-120"},
+    {"file":"2026-12-28_sso-146_folio-don-quyen-replace-transaction.sql","db":"sso","use":"sso-register","note":"Dọn quyền Folio/ReplaceTransaction (Huỷ và ghi lại — đã bỏ), không còn API nào dùng; chạy sau sso-099"},
     {"file":"2026-12-28_sso-147_revenue-report-reconciliation-quan-tri.sql","db":"sso","use":"sso-grant","note":"Cấp xem và xuất Đối chiếu doanh thu và hoá đơn cho Quản trị viên; chạy sau sso-132"}
   ]
 }
