@@ -156,6 +156,7 @@
     {"file":"2026-12-28_sso-144_nhat-ky-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp xem Nhật ký hành động (ActivityLogs/Index) cho Quản trị viên; chạy sau sso-097"},
     {"file":"2026-12-28_sso-145_notification-log-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp bảy quyền của màn Nhật ký gửi thông báo cho Quản trị viên; chạy sau sso-120"},
     {"file":"2026-12-28_sso-146_folio-don-quyen-replace-transaction.sql","db":"sso","use":"sso-register","note":"Dọn quyền Folio/ReplaceTransaction (Huỷ và ghi lại — đã bỏ), không còn API nào dùng; chạy sau sso-099"},
-    {"file":"2026-12-28_sso-147_revenue-report-reconciliation-quan-tri.sql","db":"sso","use":"sso-grant","note":"Cấp xem và xuất Đối chiếu doanh thu và hoá đơn cho Quản trị viên; chạy sau sso-132"}
+    {"file":"2026-12-28_sso-147_revenue-report-reconciliation-quan-tri.sql","db":"sso","use":"sso-grant","note":"Cấp xem và xuất Đối chiếu doanh thu và hoá đơn cho Quản trị viên; chạy sau sso-132"},
+    {"file":"2026-12-28_sso-148_bao-cao-vao-thang-tach-quan-ly.sql","db":"sso","use":"sso-register","note":"A-246: menu «Báo cáo» vào thẳng, «Quản lý báo cáo» sang vùng Thiết lập; chạy sau sso-136"}
   ]
 }
