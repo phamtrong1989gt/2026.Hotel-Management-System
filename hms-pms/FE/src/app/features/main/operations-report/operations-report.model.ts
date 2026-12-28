@@ -386,6 +386,8 @@ export interface OperationsReportPrintDTO {
   arrivalDeparture?: OperationsReportArrivalPageDTO | null;
   dailyFlash?: OperationsReportDailyFlashDTO | null;
   stock?: OperationsReportPageDTO<OperationsReportStockRowDTO> | null;
+  /** Chỉ dùng cho bản in ở màn «Báo cáo» (R-15-12-39); màn Kiểm soát nội bộ không có nút In. */
+  internalControl?: OperationsReportInternalControlDTO | null;
 }
 
 /** Lệnh Xuất / In (OperationsReportOutputCommand — LUÔN gửi đủ 15 trường, lessons #13). */
