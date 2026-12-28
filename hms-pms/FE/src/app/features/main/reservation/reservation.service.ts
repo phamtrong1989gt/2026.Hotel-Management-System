@@ -16,7 +16,7 @@ import {
   ReservationPriceQuoteDTO, ReservationSaveResultDTO, ToggleNoIdPayload, UpdateGuestTimePayload, ReservationChangePreviewDTO, ReservationGuestCustomerOption,
 } from './reservation.command.model';
 import {
-  AddReservationRoomPayload, CancelRoomPayload, ChangePartnerPayload, ChangePriceGroupPayload, ChangeRoomPayload, ChangeRoomTypePayload, ChargeCancelFeePayload, CheckOutPayload, ConfirmHoldPayload,
+  AddReservationRoomPayload, CancelRoomPayload, ChangePartnerPayload, ChangeRoomPayload, ChangeRoomTypePayload, ChargeCancelFeePayload, CheckOutPayload, ConfirmHoldPayload,
   EditReservationRoomPayload, ReservationCancelPrecheckDTO, ReservationCheckOutPrecheckDTO, ReservationFeeResultDTO, ReservationRoomMoveDTO, UpdateReservationPayload,
 } from './reservation.edit.model';
 import { ReservationUndoPrecheckDTO, UndoRoomPayload } from './reservation.undo.model';
@@ -166,11 +166,6 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<ReservationRoomSaveResultDTO>>(this.url + '/EditRoom', payload));
   }
 
-  /** Đổi nhóm nguồn khách của đơn. */
-  changePriceGroup(payload: ChangePriceGroupPayload): Observable<ApiResponseData<ReservationSaveResultDTO>> {
-    return this.applyMutationPipe(this.http.post<ApiResponseData<ReservationSaveResultDTO>>(this.url + '/ChangePriceGroup', payload));
-  }
-
   /** Đổi đối tác của đơn. */
   changePartner(payload: ChangePartnerPayload): Observable<ApiResponseData<ReservationSaveResultDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<ReservationSaveResultDTO>>(this.url + '/ChangePartner', payload));
@@ -304,7 +299,7 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
   get partnerSearchUrl(): string { return `${this.url}/SearchPartners`; }
   /** URL TUYỆT ĐỐI ô tìm nhóm đối tác (xem {@link partnerSearchUrl}). */
   get partnerGroupSearchUrl(): string { return `${this.url}/SearchPartnerGroups`; }
-  /** URL TUYỆT ĐỐI ô tìm «Khách cũ» (SearchGuestCustomers — quyền ManageGuest, R-06-09-5; xem {@link partnerSearchUrl}). */
+  /** URL TUYỆT ĐỐI ô tìm «Khách cũ» (SearchGuestCustomers — máy chủ CHỈ nhận POST nên ô dùng phải đặt `searchMethod="post"`, A-243; quyền ManageGuest, R-06-09-5; xem {@link partnerSearchUrl}). */
   get guestSearchUrl(): string { return `${this.url}/SearchGuestCustomers`; }
 
   /** Gợi ý «Khách có hồ sơ (n)» của hộp Khách mới (#110 A4 — G-10): cùng dữ liệu ô Khách cũ (≤ 20, nhãn «Họ tên · số giấy tờ · SĐT»). Từ khoá thường là SỐ GIẤY TỜ đang gõ ⇒ gửi trong thân POST, không lên URL (decisions #133). */
@@ -323,9 +318,9 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationPartnerOption[]>>(this.url + '/SearchPartners', this.appCommon.getHeaders(partnerSearchParams(key, activeOnly, partnerGroupId))));
   }
 
-  /** Khách có hồ sơ theo từ khoá (họ tên / điện thoại; ≤ 20, `[{ id, fullName, phone, email }]` — VW-09, A-109) — gợi ý dưới ô người đặt của form tạo đơn. */
+  /** Khách có hồ sơ theo từ khoá (họ tên / điện thoại; ≤ 20, `[{ id, fullName, phone, email }]` — VW-09, A-109) — gợi ý dưới ô người đặt của form tạo đơn. POST: từ khoá có thể là số giấy tờ, không để trên địa chỉ (A-243). */
   searchCustomers(key: string): Observable<ApiResponseData<CreateCustomerOption[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<CreateCustomerOption[]>>(this.url + '/SearchCustomers', this.appCommon.getHeaders({ key })));
+    return this.applyDefaultPipe(this.http.post<ApiResponseData<CreateCustomerOption[]>>(this.url + '/SearchCustomers', { key }));
   }
 
   /** Xuất danh sách phòng-đơn của một đơn: thành công trả tệp (blob), từ chối trả JSON (đọc lý do từ blob). */

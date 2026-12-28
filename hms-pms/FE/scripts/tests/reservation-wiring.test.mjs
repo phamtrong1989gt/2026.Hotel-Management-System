@@ -24,7 +24,7 @@ const files = () => walk(DIR).filter((f) => /\.(ts|html)$/.test(f));
 const service = () => raw(DIR, 'reservation.service.ts');
 const controller = () => raw(BE, 'Controllers', 'ReservationController.cs');
 /** Lệnh ghi ĐỢT 2 (A-113) — mỗi lệnh qua applyMutationPipe. */
-const DOT2_POSTS = ['Edit', 'ConfirmHold', 'AddRoom', 'EditRoom', 'ChangePriceGroup', 'ChangePartner', 'ChangeRoomType', 'ChangeRoom', 'CheckOut', 'Cancel', 'NoShow', 'ChargeCancelFee'];
+const DOT2_POSTS = ['Edit', 'ConfirmHold', 'AddRoom', 'EditRoom', 'ChangePartner', 'ChangeRoomType', 'ChangeRoom', 'CheckOut', 'Cancel', 'NoShow', 'ChargeCancelFee'];
 /** Hộp ghi đợt 2 (đều kế thừa ReservationWriteBase). */
 const DOT2_DIALOGS = ['edit/reservation-edit-form.component.ts', 'room/reservation-room-form.component.ts', 'sensitive/reservation-sensitive-form.component.ts', 'move/reservation-move-form.component.ts', 'check-out/reservation-check-out-form.component.ts', 'cancel/reservation-cancel-form.component.ts'];
 const ifaceFields = (text, iface) => [...text.match(new RegExp(`interface ${iface} \\{([^}]*)\\}`))[1].matchAll(/(\w+)\??:/g)].map((m) => m[1]).sort();
@@ -80,7 +80,7 @@ test('Đợt 2: thân lệnh FE PHỦ ĐÚNG thuộc tính Command BE (lessons #
   const model = raw(DIR, 'reservation.edit.model.ts');
   const pairs = [
     ['UpdateReservationPayload', 'UpdateReservationCommand'], ['ConfirmHoldPayload', 'ConfirmHoldCommand'], ['AddReservationRoomPayload', 'AddReservationRoomCommand'],
-    ['EditReservationRoomPayload', 'EditReservationRoomCommand'], ['ChangePriceGroupPayload', 'ChangeReservationPriceGroupCommand'], ['ChangePartnerPayload', 'ChangeReservationPartnerCommand'],
+    ['EditReservationRoomPayload', 'EditReservationRoomCommand'], ['ChangePartnerPayload', 'ChangeReservationPartnerCommand'],
     ['ChangeRoomTypePayload', 'ChangeReservationRoomTypeCommand'], ['ChangeRoomPayload', 'ChangeRoomCommand'], ['CheckOutPayload', 'CheckOutCommand'],
     ['CancelRoomPayload', 'CancelReservationRoomCommand'], ['ChargeCancelFeePayload', 'ChargeCancelFeeCommand'],
   ];
@@ -107,15 +107,16 @@ test('Đợt 2: hộp ghi kế thừa ReservationWriteBase (gửi qua this.write
   };
   for (const [f, actions] of Object.entries(need)) {
     const ts = code(raw(DIR, f));
-    for (const a of actions) assert.ok(ts.includes(`roleKey.${a}`) || ts.includes(`'${a}'`), `${f} kiểm quyền ${a}`);
+    for (const a of actions) assert.ok(ts.includes(`roleKey.${a}`) || ts.includes(`roleKey?.${a}`) || ts.includes(`'${a}'`), `${f} kiểm quyền ${a}`);
   }
   const detail = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
-  for (const a of ['Edit', 'AddRoom', 'ChangePriceGroup', 'ChangePartner', 'EditRoom', 'ChangeRoomType', 'ChangeRoom', 'CheckOut', 'Cancel', 'NoShow']) {
+  for (const a of ['Edit', 'AddRoom', 'ChangePartner', 'EditRoom', 'ChangeRoomType', 'ChangeRoom', 'CheckOut', 'Cancel', 'NoShow']) {
     assert.ok(detail.includes(`hasRole(this.data.roleKey.${a})`), `hộp đơn: nút ${a} theo quyền ${a}`);
   }
   // Thiết kế lại 2026-12-03: nút cấp đơn ở đầu hộp ([actions]), thao tác phòng qua MỘT bộ điều phối runRoomOp (nút chính / phụ / menu ⋮ của bảng điều khiển).
-  // dev 2026-12-04 (decisions #100): «Đổi nhóm» GỘP vào «Đổi đối tác» — không còn lối vào openSensitive('priceGroup')
-  assert.ok(!detail.includes("this.openSensitive('priceGroup')"), 'không còn lối vào «Đổi nhóm» riêng');
+  // dev 2026-12-04 (decisions #100): «Đổi nhóm» GỘP vào «Đổi đối tác»; dev 2026-12-28 (A-243): bỏ hẳn đường API ChangePriceGroup, quyền cùng tên vẫn mở khoá ô Nhóm trong hộp «Đổi đối tác»
+  assert.ok(!/\/ChangePriceGroup/.test(service()) && !/ActionResult> ChangePriceGroup\(/.test(controller()), 'không còn đường ChangePriceGroup riêng ở service lẫn controller');
+  assert.match(controller(), /"ChangePriceGroup"/, 'ChangePartner vẫn kiểm quyền ChangePriceGroup khi đổi nhóm');
   for (const call of ["this.openEdit()", "this.openRoom('add')", "this.openSensitive('partner')", 'this.openFolio()', 'this.openAddRooms()', 'this.openAutoAssign()', 'this.openImport()', 'this.exportRooms()']) {
     assert.ok(detail.slice(detail.indexOf('get headerActions()'), detail.indexOf('get readOnlyBadge()')).includes(call), `đầu hộp có lối vào ${call}`);
   }

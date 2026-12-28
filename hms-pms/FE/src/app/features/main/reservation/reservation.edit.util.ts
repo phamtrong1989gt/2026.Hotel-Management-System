@@ -2,7 +2,7 @@
 // rút ngày trả cần ShortenStay, Check-out (giờ rời thực chỉ gửi khi sửa, rời sớm / 0 đêm), Huỷ / NoShow (lý do bắt buộc, đơn tạm giữ của người khác), bill còn số dư. Test: reservation-edit-util.test.mjs.
 import { RESERVATION_STATUS, ReservationDetailDTO, ReservationRoomDTO } from './reservation.model';
 import {
-  AddReservationRoomPayload, CancelRoomPayload, ChangePartnerPayload, ChangePriceGroupPayload, ChangeRoomPayload, ChangeRoomTypePayload, ChargeCancelFeePayload, CheckOutPayload,
+  AddReservationRoomPayload, CancelRoomPayload, ChangePartnerPayload, ChangeRoomPayload, ChangeRoomTypePayload, ChargeCancelFeePayload, CheckOutPayload,
   ConfirmHoldPayload, EditReservationRoomPayload, RESERVATION_FEE_MAX, RESERVATION_GUEST_MAX, RESERVATION_PRICE_MODE, RESERVATION_REASON_MAX, ReservationBillDTO,
   ReservationCancelPrecheckDTO, ReservationCheckOutPrecheckDTO, UpdateReservationPayload,
 } from './reservation.edit.model';
@@ -245,11 +245,6 @@ export function buildEditRoom(
     roomId: room.roomId ?? null, adults: intOrNull(v['adults']), childrens: intOrNull(v['childrens']), babies: intOrNull(v['babies']), isBreakfast: v['isBreakfast'] === true,
     note: clean(v['note']), shortenStayReason: isShortening(room, checkOut) ? clean(v['shortenStayReason']) : null, requestId,
   };
-}
-
-/** Đổi nhóm nguồn khách. */
-export function buildPriceGroup(dto: Pick<ReservationDetailDTO, 'id' | 'status' | 'updatedDate'>, partnerGroupId: unknown, reason: unknown, systemDay: string | null, requestId: string): ChangePriceGroupPayload {
-  return { reservationId: dto.id, partnerGroupId: intOrNull(partnerGroupId), reason: clean(reason), expectedStatus: dto.status, expectedUpdatedDate: dto.updatedDate ?? null, expectedDate: systemDay, requestId };
 }
 
 /** Đổi đối tác — GỘP đổi nhóm (dev 2026-12-04, decisions #100): gửi kèm nhóm đã chọn ở ô 1 (máy chủ chặn đối tác ngoài nhóm — PARTNER_NOT_IN_GROUP). */

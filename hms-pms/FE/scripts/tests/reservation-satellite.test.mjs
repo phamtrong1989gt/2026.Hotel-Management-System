@@ -134,7 +134,6 @@ test('Nối dây mức cao: S1 không hỏi hai lần + S3 câu mới · xem tr�
   assert.ok(!/priceQuote\(/.test(sensitive) && !/priceGrid\(/.test(sensitive), 'KHÔNG tự ước tính giá ở FE');
   const vi = JSON.parse(raw('i18n', 'vi.json')).reservation;
   assert.ok(!/Bạn có thực sự muốn lưu/.test(JSON.stringify(vi.sensitive.consequence)), 'S3: bỏ đuôi «Bạn có thực sự muốn lưu?»');
-  assert.match(vi.sensitive.consequence.priceGroup, /đêm nhập giá tay/, 'S3: câu theo #86 (giá tay theo từng đêm)');
   assert.ok(!/nhóm nguồn khách|nhóm giá/i.test(JSON.stringify([vi.header, vi.act, vi.sensitive])), 'Q1: một tên «Nhóm đối tác»');
 
   const editTs = code(raw('edit', 'reservation-edit-form.component.ts'));
@@ -179,7 +178,7 @@ test('Dev chốt 2026-12-04 (decisions #100 A): hộp «Đổi đối tác» G�
   assert.match(ts, /requiredWithMessage\('reservation\.sensitive\.err\.target'\)/,'bắt buộc giữ câu «Chọn giá trị mới»');
   const detailTs = code(raw('detail', 'reservation-detail.component.ts'));
   const detailHtml = code(raw('detail', 'reservation-detail.component.html'));
-  assert.ok(!/openSensitive\('priceGroup'\)/.test(detailTs + detailHtml), 'menu ⋮ / thẻ Thông tin đơn không còn «Đổi nhóm» riêng');
+  assert.ok(!/priceGroup/.test(detailTs + detailHtml + ts + html), 'A-243: không còn thao tác «Đổi nhóm» riêng ở hộp đơn lẫn hộp nhạy cảm');
   // v2 V2-14 (decisions #108): bỏ nút «Đổi đối tác» trong tab Thông tin đơn — MỘT lối vào ở menu ⋮ đầu hộp
   assert.match(detailTs, /\{ icon: 'handshake', out: false, label: t\('reservation\.header\.partner'\), show: this\.partnerAllowed, disabled: this\.editing, click: \(\) => this\.openSensitive\('partner'\) \}/);
   assert.ok(!/openSensitive\('partner'\)/.test(detailHtml), 'tab Thông tin đơn không lặp nút');

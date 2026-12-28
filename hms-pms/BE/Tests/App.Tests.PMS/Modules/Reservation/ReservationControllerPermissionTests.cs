@@ -45,7 +45,6 @@ public sealed class ReservationControllerPermissionTests
         ["ConfirmHold"] = "Edit",                // R-06-04-24: kế thừa quyền Edit
         ["AddRoom"] = "AddRoom",
         ["EditRoom"] = "EditRoom",
-        ["ChangePriceGroup"] = "ChangePriceGroup",
         ["ChangePartner"] = "ChangePartner",
         ["ChangeRoomType"] = "ChangeRoomType",
         ["GetMoveRooms"] = "Detail",
@@ -81,10 +80,8 @@ public sealed class ReservationControllerPermissionTests
         ["GetMoneySummary"] = "Detail",
         ["GetTransactions"] = "Detail",
         ["GetHistory"] = "Detail",
-        // Hộp vệ tinh nhóm B (dev chốt 2026-12-03): xem trước thao tác nhạy cảm đọc bằng Detail; ô chọn khách có số giấy tờ đầy đủ chỉ quyền ManageGuest (D90)
+        // Hộp vệ tinh nhóm B (dev chốt 2026-12-03): xem trước thao tác nhạy cảm đọc bằng Detail; ô chọn khách (số giấy tờ đã che) chỉ quyền ManageGuest (D90)
         ["PreviewChange"] = "Detail",
         ["SearchGuestCustomers"] = "ManageGuest",
-        // decisions #133: cùng tra cứu, từ khoá trong thân POST (số giấy tờ không lên URL) — phải cùng quyền với đường GET
-        ["SearchGuestCustomersByBody"] = "ManageGuest",
     });
 }

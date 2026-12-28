@@ -4,7 +4,7 @@
 # Lượt FE (lượt 2) đọc tệp này + ui-debt.md; spec khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống ⇒ dựng bằng g-form-sections + bảng con (ghi nợ UI-06-01-1).
 module: Reservation
 
-screenCount: 24
+screenCount: 23
 
 uxBrief: "Lễ tân xem danh sách đơn của khách sạn đang mở, mở hộp đơn xem phòng-đơn / giá / khách, tạo đơn mới theo loại phòng, xếp phòng, Check-in và quản lý khách trong phòng."
 
@@ -259,7 +259,7 @@ screens:
     uses: [SearchGuestCustomers, AddGuest]
     # dev 2026-12-03 nhóm B (decisions #93): dải ngữ cảnh phòng-đơn; mục chọn «Họ tên · số giấy tờ · SĐT» (SearchGuestCustomers — quyền ManageGuest, R-06-09-5).
     # ĐỔI 2026-12-05 theo dev (#110 — ui-design-guest.md G-1/G-5/G-6/G-7/G-12, UI-06-09-11/14): tiêu đề «Thêm khách cũ — phòng ‹mã›»; ô = ct-select-for-api của lõi dùng THẲNG, `apiUrl` dưới đây là
-    # đường LOGIC — FE truyền URL TUYỆT ĐỐI từ service (`guestSearchUrl` = serverAPI + api/main/Reservation/SearchGuestCustomers; ct-select-for-api KHÔNG tự nối serverAPI); ô đóng «Chọn khách»,
+    # đường LOGIC — FE truyền URL TUYỆT ĐỐI từ service (`guestSearchUrl` = serverAPI + api/main/Reservation/SearchGuestCustomers, `searchMethod="post"` — A-243; ct-select-for-api KHÔNG tự nối serverAPI); ô đóng «Chọn khách»,
     # ô tìm «Gõ họ tên, SĐT, email hoặc số giấy tờ»; dải ngữ cảnh có «Giờ vào» (bỏ ⓘ pickTime); chân hộp «Đóng» · «Khách mới» (đóng hộp với GUEST_OPEN_NEW ⇒ hộp đơn mở Khách mới cho CÙNG
     # phòng) · «Thêm vào phòng»; câu lỗi dưới ô (g-errors-inline), lỗi máy chủ có field ⇒ đúng ô, không field ⇒ g-note CUỐI thân.
     # ĐỔI 2026-12-05 theo dev (#114 mục 1–3 — ui-design-guest.md mục 14; luật máy LÕI fe-layout-lint UL31 / UL32 trong `npm run check`): validate CHỈ bộ của lõi — mở hộp KHÔNG đặt con trỏ vào ô nào, KHÔNG ô đỏ;
@@ -276,13 +276,13 @@ screens:
     dialog: { size: lg, variant: primary }
     dto: ReservationGuestDTO
     command: AddNewGuestCommand
-    uses: [AddNewGuest, AddGuest, SearchGuestCustomersByBody]
+    uses: [AddNewGuest, AddGuest, SearchGuestCustomers]
     # dev 2026-12-03 nhóm B (decisions #93): ba nhóm; Số giấy tờ TRƯỚC Loại (D5 — Loại khoá + xoá khi Số trống); Hạng khách + Ghi chú (Q8); Quốc tịch mặc định Việt Nam (Q9); MỘT công tắc đồng ý Email + SMS (Q5);
     # trùng hồ sơ (Existing / Duplicate) = BƯỚC riêng cùng hộp với tóm tắt ứng viên (candidates[] — GAP-1): «Quay lại sửa» · [Duplicate] «Vẫn tạo hồ sơ mới» · «Dùng hồ sơ này».
     # ĐỔI 2026-12-05 theo dev (#110 — ui-design-guest.md G-2/G-3/G-4/G-8…G-13, UI-06-09-11…13): tiêu đề «Thêm khách mới — phòng ‹mã›»; HAI nhóm (thay ba nhóm #93) — ① «Khách»: ô bắt buộc +
     # giấy tờ cần cho Check-in theo thứ tự đọc CCCD / hộ chiếu; ② «Thông tin thêm»: Địa chỉ · Hạng khách · Ghi chú · công tắc đồng ý. Số giấy tờ = ct-field kind=idNumber; Loại giấy tờ TỰ ĐIỀN khi
     # còn trống (Việt Nam + 12 số ⇒ CCCD, + 9 số ⇒ CMND, quốc tịch khác ⇒ Hộ chiếu; người dùng đã chọn ⇒ không đè) [UI-06-09-12]; nút chữ «Khách có hồ sơ (n)» đầu nhóm ① (chỗ luôn giữ,
-    # g-popover ≤ 3 hồ sơ từ SearchGuestCustomersByBody (POST, decisions #133 — số giấy tờ không lên URL) — khoá: số giấy tờ ≥ 4 · SĐT ≥ 4 số · họ tên ≥ 2 ký tự) ⇒ chọn = sang BƯỚC hồ sơ trùng (outcome 'Hit'); điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có
+    # g-popover ≤ 3 hồ sơ từ SearchGuestCustomers (POST — số giấy tờ không lên URL, A-243) — khoá: số giấy tờ ≥ 4 · SĐT ≥ 4 số · họ tên ≥ 2 ký tự) ⇒ chọn = sang BƯỚC hồ sơ trùng (outcome 'Hit'); điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có
     # khách (R-06-09-14, UI-06-09-13) + dải báo «Điền sẵn từ người đặt»; câu lỗi dưới ô, lỗi máy chủ như PickForm.
     # ĐỔI 2026-12-05 theo dev (#112 — ui-design-guest.md mục 13): Giới tính = Ô CHỌN bắt buộc (danh mục `sexs` của lõi, có nhãn + *, lỗi dưới ô như mọi ô select) cạnh Họ tên
     # (thay nhóm nút ẩn nhãn + dòng g-field__note--warn của G-3; phiếu lõi L-1 không còn cần cho hộp này). Máy chủ trả «Created» không có dòng khách ⇒ hộp KHÔNG đóng, báo chưa ghi.
@@ -361,7 +361,7 @@ screens:
       - kind: form
         title: "Người đặt"
         nodes:
-          - { field: ordererCustomerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers }   # hồ sơ đang gắn / gợi ý đứng ở ĐẦU thẻ (không còn ô riêng); gợi ý theo Họ tên / SĐT
+          - { field: ordererCustomerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers }   # gửi POST (A-243); hồ sơ đang gắn / gợi ý đứng ở ĐẦU thẻ (không còn ô riêng); gợi ý theo Họ tên / SĐT
           - [ { field: ordererFullName, control: text }, { field: ordererPhone, control: text }, { field: ordererEmail, control: text } ]
           - { field: paymentId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }
 
@@ -418,21 +418,7 @@ screens:
           - { field: note, control: textarea, rows: 2 }
           # shortenStayReason: popup «Rút ngày trả phòng ‹mã›?» lúc Lưu (Q4)
 
-  # ─── F-06-04 M4: Ba hộp nhạy cảm (lý do bắt buộc + hộp xác nhận câu cố định): đổi nhóm nguồn khách · đổi đối tác · đổi loại phòng ───
-  - name: ReservationChangePriceGroupForm
-    type: form-dialog
-    ui: { goal: "Đổi Nhóm đối tác của đơn, tính lại giá từ ngày hệ thống.", emphasis: [partnerGroupId] }
-    mode: edit
-    dialog: { size: md, variant: primary }
-    dto: ReservationDetailDTO
-    command: ChangeReservationPriceGroupCommand
-    uses: [GetById, SearchPartnerGroups, PreviewChange, ChangePriceGroup]
-    # dev chốt 2026-12-03 nhóm B: một tên «Nhóm đối tác» (Q1); MỘT hộp = hộp xác nhận (Q3 — bỏ lớp thứ hai); khối «Ảnh hưởng khi lưu» từ PreviewChange; đối tác ngoài nhóm mới ⇒ VẪN cho đổi, cảnh báo (Q2).
-    # A-146 chốt 7: chỉ nhóm nguồn khách đang Sử dụng (activeOnly=true) khi CHỌN MỚI; nhóm hiện tại đã Ngừng vẫn hiện ở «Hiện tại».
-    nodes:
-      - kind: form
-        nodes: [ { field: partnerGroupId, control: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups }, { field: reason, control: textarea, rows: 2 } ]
-
+  # ─── F-06-04 M4: Hai hộp nhạy cảm (lý do bắt buộc): đổi đối tác (gồm đổi nhóm — decisions #100) · đổi loại phòng ───
   - name: ReservationChangePartnerForm
     type: form-dialog
     ui: { goal: "Đổi đối tác của đơn khi chưa Check-out và chưa từng ghi công nợ.", emphasis: [partnerId] }
@@ -441,7 +427,7 @@ screens:
     dto: ReservationDetailDTO
     command: ChangeReservationPartnerCommand
     uses: [GetById, SearchPartnerGroups, SearchPartners, PreviewChange, ChangePartner]
-    # ĐỔI 2026-12-04 theo dev (decisions #100): hộp GỘP «Đổi đối tác» — ô 1 Nhóm đối tác (GỬI, partnerGroupId; đổi nhóm cần thêm ChangePriceGroup, thiếu ⇒ ô khoá) → ô 2 Đối tác lọc theo nhóm (PARTNER_NOT_IN_GROUP); hộp ReservationChangePriceGroupForm không còn lối vào (endpoint giữ).
+    # ĐỔI 2026-12-04 theo dev (decisions #100): hộp GỘP «Đổi đối tác» — ô 1 Nhóm đối tác (GỬI, partnerGroupId; đổi nhóm cần thêm ChangePriceGroup, thiếu ⇒ ô khoá) → ô 2 Đối tác lọc theo nhóm (PARTNER_NOT_IN_GROUP). Hộp và API đổi nhóm riêng bỏ hẳn (A-243).
     # dev chốt 2026-12-03 nhóm B: Nhóm đối tác (chỉ LỌC) → Đối tác lọc theo nhóm (như Tạo đơn #84); chặn Checkout / từng ghi công nợ hiện ngay khi mở (PreviewChange — GAP-4); bỏ hộp xác nhận thứ hai (Q3).
     nodes:
       - kind: form

@@ -114,9 +114,6 @@ public interface IReservationService : IService<Reservation>
     /// <summary>Cập nhật phòng-đơn (đổi ngày, số khách, ghi chú; rút ngắn cần <paramref name="canShortenStay"/> — quyền ShortenStay do controller kiểm).</summary>
     Task<APIResponse<ReservationRoomSaveResultDTO>> EditRoom(EditReservationRoomCommand model, bool canShortenStay, CancellationToken ct = default);
 
-    /// <summary>Đổi nhóm nguồn khách của đơn (nhạy cảm).</summary>
-    Task<APIResponse<ReservationSaveResultDTO>> ChangePriceGroup(ChangeReservationPriceGroupCommand model, CancellationToken ct = default);
-
     /// <summary>Đổi đối tác của đơn (nhạy cảm) — GỘP đổi nhóm (dev 2026-12-04): đối tác phải thuộc nhóm đã chọn; nhóm của đơn đổi cần <paramref name="canChangePriceGroup"/> (quyền ChangePriceGroup).</summary>
     Task<APIResponse<ReservationSaveResultDTO>> ChangePartner(ChangeReservationPartnerCommand model, bool canChangePriceGroup, CancellationToken ct = default);
 

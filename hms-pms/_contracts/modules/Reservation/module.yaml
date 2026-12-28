@@ -7,7 +7,7 @@
 ##
 ## Atomic API scopes (mỗi lệnh ghi = MỘT giao dịch, mức ReadCommitted + khoá hàng của lõi RowLockExtensions):
 ##   CreateReservation → TX-01 · AssignRoom → TX-02 · CheckIn → TX-03 · AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument → TX-10
-##   ĐỢT 2 (A-113): Edit / ConfirmHold / AddRoom / EditRoom / ChangePriceGroup / ChangePartner / ChangeRoomType → TX-01 · ChangeRoom → TX-02 · CheckOut → TX-04 · Cancel / NoShow → TX-06 · ChargeCancelFee → TX-05 CỦA FOLIO (IFolioCancelFeePoster)
+##   ĐỢT 2 (A-113): Edit / ConfirmHold / AddRoom / EditRoom / ChangePartner / ChangeRoomType → TX-01 · ChangeRoom → TX-02 · CheckOut → TX-04 · Cancel / NoShow → TX-06 · ChargeCancelFee → TX-05 CỦA FOLIO (IFolioCancelFeePoster)
 ##   ĐỢT 3 (A-127): UndoCheckIn → TX-03 · UndoCheckOut → TX-04 biến thể hoàn tác · UndoCancel → TX-06 biến thể hoàn tác
 ## ════════════════════════════════════════════════════════════════════════
 
@@ -65,7 +65,7 @@ notes:
     EV-01 ReservationCreatedEvent, EV-02 ReservationRoomAssignedEvent (cũng khi tạo theo phòng — chưa có đường đó ở đợt 1), EV-03 ReservationRoomCheckedInEvent, EV-19 ReservationGuestChangedEvent qua IEventPublisher trong giao dịch, trước commit; outbox lõi chờ A-55.
   noPayments: "Không thanh toán lúc tạo đơn, không hoá đơn, không kênh bán (A-103, A-104). ĐẶT CỌC lúc tạo đơn CÓ từ 2026-12-03 (dev chốt, thay decisions #2): Folio ghi qua IFolioDepositPoster trong TX-01 (R-06-02-36…39). ĐỢT 2: Reservation KHÔNG đọc / ghi Transaction — đọc qua IFolioBalanceView (VW-06 / VW-22), kiểm qua IFolioCheckoutGate (GATE-03 / GATE-04), phí huỷ ghi qua IFolioCancelFeePoster (A-113 mục 2, 4)."
   dot2: |
-    Quyền mới (sso-101, chỉ đăng ký): Edit · AddRoom · EditRoom · ChangePriceGroup · ChangePartner · ChangeRoomType · ChangeRoom · CheckOut · Cancel · NoShow · ChargeCancelFee + ba mã kiểm bằng PermissionFilter.Holds: ShortenStay · EditActualCheckOut · CancelHoldAny (decisions #33).
+    Quyền mới (sso-101, chỉ đăng ký): Edit · AddRoom · EditRoom · ChangePriceGroup (từ A-243 không còn action riêng, ChangePartner kiểm khi nhóm của đơn đổi) · ChangePartner · ChangeRoomType · ChangeRoom · CheckOut · Cancel · NoShow · ChargeCancelFee + ba mã kiểm bằng PermissionFilter.Holds: ShortenStay · EditActualCheckOut · CancelHoldAny (decisions #33).
     Thứ tự khoá chung: TimeSystem (S) → applock tồn theo khách sạn (chỉ khi đọc Tồn: AddRoom / EditRoom đổi ngày / ChangeRoomType / ChangeRoom — A-109) → Room (Id tăng dần) → Reservation (X) → ReservationRoom (X). Kiểm Expected* DƯỚI khoá; mọi từ chối xảy ra TRƯỚC lần ghi đầu tiên (không ghi một phần).
     ExpectedUpdatedDate (R-06-04-7): so tới giây với UpdatedDate (trống = chưa sửa lần nào); KHÔNG thêm cột phiên bản.
     Sự kiện mới: EV-04 ReservationRoomMovedEvent, EV-08 ReservationRoomCheckedOutEvent, EV-09 ReservationRoomCancelledEvent, EV-20 ReservationChangedEvent; EV-01 phát lại khi ConfirmHold. Phần ĐỒNG BỘ của EV-04 / EV-08 (MOD-05 đặt Dirty) chưa có bên nhận ⇒ gap.

@@ -28,7 +28,7 @@
             <!-- G-1 / G-5: ô TÌM của lõi dùng THẲNG (tiền lệ ô Đối tác của Tạo đơn) — URL TUYỆT ĐỐI của service; ô đóng «Chọn khách», ô tìm nói đúng tìm theo gì; lỗi bắt buộc dưới ô -->
             <section class="g-card g-fg pms-card-raised">
               <div class="g-form-row g-form-row--1">
-                <ct-select-for-api data-field="customerId" [dataSource]="guestSearchUrl" valueField="id" nameField="label" label="reservation.guest.form.customerId" [required]="true"
+                <ct-select-for-api data-field="customerId" [dataSource]="guestSearchUrl" searchMethod="post" valueField="id" nameField="label" label="reservation.guest.form.customerId" [required]="true"
                                    placeholder="reservation.guest.choose" placeholderLabel="reservation.guest.hint.searchPanel"
                                    [selectedValue]="form.get('customerId')?.value" [errorText]="customerError" (valueChange)="onCustomerPicked($event)" />
               </div>

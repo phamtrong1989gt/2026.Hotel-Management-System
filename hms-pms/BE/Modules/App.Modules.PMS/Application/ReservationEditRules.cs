@@ -19,7 +19,6 @@ public static class ReservationEditRules
     public const string CodeNotAllowed = "NOT_ALLOWED";
     public const string CodeNightHasCharge = "NIGHT_HAS_CHARGE";
     public const string CodeCheckoutBelowCutoff = "CHECKOUT_BELOW_CUTOFF";
-    public const string CodePriceGroupLocked = "PRICE_GROUP_LOCKED";
     public const string CodePartnerLocked = "PARTNER_LOCKED";
     public const string CodePartnerHasReceivable = "PARTNER_HAS_RECEIVABLE";
     public const string CodeHotelMismatch = "HOTEL_MISMATCH";
@@ -40,7 +39,6 @@ public static class ReservationEditRules
 
     public const string KindDates = "DOI_NGAY";
     public const string KindAddRoom = "THEM_PHONG";
-    public const string KindPriceGroup = "DOI_NHOM_NGUON_KHACH";
     public const string KindPartner = "DOI_DOI_TAC";
     public const string KindRoomType = "DOI_LOAI_PHONG";
 
@@ -48,7 +46,6 @@ public static class ReservationEditRules
     public const string MsgReasonTooLong = "Lý do tối đa 500 ký tự";
     public const string MsgNoteTooLong = "Ghi chú tối đa 1000 ký tự";
     public const string MsgGuestCount = "Số khách từ 0 đến 100";
-    public const string MsgPriceGroupLocked = "Đơn đã có phòng Checked out, không đổi được nhóm đối tác";
     public const string MsgPartnerLocked = "Đơn đã có phòng Checked out, không đổi được đối tác";
     public const string MsgPartnerHasReceivable = "Đơn đã từng ghi công nợ đối tác nên không đổi được đối tác.";
 

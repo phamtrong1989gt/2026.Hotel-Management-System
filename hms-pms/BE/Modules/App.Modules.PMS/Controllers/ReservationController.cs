@@ -12,7 +12,7 @@ namespace App.Modules.PMS.Controllers;
 
 /// <summary>
 /// Đơn đặt phòng (MOD-06, module #28, ĐỢT 1) — route <c>api/main/Reservation</c>. Quyền theo <c>Controller/Action</c> (A-09): Index · Detail · Export · Create (K01) · AssignRoom (K04) · CheckIn (K05) · ManageGuest (F-06-09).
-/// ĐỢT 2 (A-113): Edit · AddRoom (K03) · EditRoom · ChangePriceGroup · ChangePartner · ChangeRoomType · ChangeRoom (K06) · CheckOut (K07) · Cancel (K08) · NoShow (K09) · ChargeCancelFee; mã gắn tham số ShortenStay · EditActualCheckOut · CancelHoldAny kiểm bằng <c>PermissionFilter.Holds</c>.
+/// ĐỢT 2 (A-113): Edit · AddRoom (K03) · EditRoom · ChangePartner · ChangeRoomType · ChangeRoom (K06) · CheckOut (K07) · Cancel (K08) · NoShow (K09) · ChargeCancelFee; mã gắn tham số ShortenStay · EditActualCheckOut · CancelHoldAny kiểm bằng <c>PermissionFilter.Holds</c>.
 /// ĐỢT 4 (A-137): BatchPreview · BatchRun (kèm BatchResume kế thừa) · BatchRetry · BatchLog · SuggestRooms · ImportGuestsPreview · ImportGuestsApply — mỗi dòng lô còn kiểm quyền của lệnh đơn lẻ gốc.
 /// Action tên ≠ quyền khai TƯỜNG MINH ở <c>[AuthorizePermission]</c> (R67). KHÔNG có Delete. <c>HotelId</c> KHÔNG do client gửi (suy từ vai trò).
 /// </summary>
@@ -126,8 +126,8 @@ public class ReservationController : BaseController<Reservation, IReservationSer
         => await Service.SearchPartnerGroups(model, ct);
 
     [AuthorizePermission("Index")]
-    [HttpGet("SearchCustomers")]
-    public async Task<APIResponse<List<ReservationCustomerOptionDTO>>> SearchCustomers([FromQuery] ReservationLookupCommand model, CancellationToken ct)
+    [HttpPost("SearchCustomers")]   // POST: từ khoá có thể là số giấy tờ / điện thoại, không để trên địa chỉ (A-243)
+    public async Task<APIResponse<List<ReservationCustomerOptionDTO>>> SearchCustomers([FromBody] ReservationLookupCommand model, CancellationToken ct)
         => await Service.SearchCustomers(model, ct);
 
     [AuthorizePermission("Index")]
@@ -217,11 +217,6 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     [HttpPost("EditRoom")]
     public async Task<APIResponse<ReservationRoomSaveResultDTO>> EditRoom([FromBody] EditReservationRoomCommand value, [FromServices] IAuthorizedUserResolver users, CancellationToken ct)
         => await Service.EditRoom(value, PermissionFilter.Holds(HttpContext, users, "Reservation", "ShortenStay"), ct);
-
-    [AuthorizePermission("ChangePriceGroup")]
-    [HttpPost("ChangePriceGroup")]
-    public async Task<APIResponse<ReservationSaveResultDTO>> ChangePriceGroup([FromBody] ChangeReservationPriceGroupCommand value, CancellationToken ct)
-        => await Service.ChangePriceGroup(value, ct);
 
     [AuthorizePermission("ChangePartner")]
     [HttpPost("ChangePartner")]
@@ -440,22 +435,13 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     public async Task<APIResponse<ReservationChangePreviewDTO>> PreviewChange([FromQuery] ReservationChangePreviewQuery model, CancellationToken ct)
         => await Service.PreviewChange(model, ct);
 
-    /// <summary>Ô «Chọn khách có sẵn» trong phòng (R-06-09-5, GAP-1b): kèm số giấy tờ đầy đủ — quyền ManageGuest (D90). Trả về: tối đa 20 khách. Tác dụng phụ: chỉ đọc.</summary>
-    /// <param name="model">Từ khoá.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Danh sách khách.</returns>
-    [AuthorizePermission("ManageGuest")]
-    [HttpGet("SearchGuestCustomers")]
-    public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomers([FromQuery] ReservationLookupCommand model, CancellationToken ct)
-        => await Service.SearchGuestCustomers(model, ct);
-
-    /// <summary>Như <see cref="SearchGuestCustomers"/> nhưng từ khoá đi trong THÂN yêu cầu: số giấy tờ không nằm trên URL (log IIS / proxy ghi cả chuỗi truy vấn). Gợi ý hồ sơ của hộp «Khách mới» dùng đường này. Tác dụng phụ: chỉ đọc.</summary>
+    /// <summary>Ô «Chọn khách có sẵn» và gợi ý hồ sơ của hộp «Khách mới» (R-06-09-5, GAP-1b) — quyền ManageGuest (D90); số giấy tờ trả về đã che (A-237). POST: từ khoá có thể là số giấy tờ nên đi trong THÂN yêu cầu, không nằm trên địa chỉ (A-243). Trả về: tối đa 20 khách. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="model">Từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Danh sách khách.</returns>
     [AuthorizePermission("ManageGuest")]
     [HttpPost("SearchGuestCustomers")]
-    public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomersByBody([FromBody] ReservationLookupCommand model, CancellationToken ct)
+    public async Task<APIResponse<List<ReservationGuestCustomerOptionDTO>>> SearchGuestCustomers([FromBody] ReservationLookupCommand model, CancellationToken ct)
         => await Service.SearchGuestCustomers(model, ct);
 
     private ReservationBatchPermissions BatchPermissions(IAuthorizedUserResolver users)

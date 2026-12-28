@@ -71,7 +71,7 @@ public partial class ReservationService
         var group = (await _partnerGroups.FirstOrDefaultAsync(x => x.Id == groupId, cancellationToken: ct))!;
         if (!group.Status)   // đơn MỚI = chọn mới ⇒ nhóm đã Ngừng bị chặn (A-146 mục 7)
             return StopAt<ReservationSaveResultDTO>(nameof(model.PartnerGroupId), ReservationRules.MsgPartnerGroupInactive);
-        if (groupId != partner.PartnerGroupId)   // nhóm chọn trước, đối tác phải THUỘC nhóm (dev chốt 2026-12-03, thay R-06-02-5); đổi nhóm áp giá về sau đi đường ChangePriceGroup
+        if (groupId != partner.PartnerGroupId)   // nhóm chọn trước, đối tác phải THUỘC nhóm (dev chốt 2026-12-03, thay R-06-02-5); đổi nhóm về sau đi cùng ChangePartner
         {
             var mismatch = APIResponseWith<ReservationSaveResultDTO>.WithMessage(false, ReservationRules.MsgPartnerNotInGroup, nameof(model.PartnerId));
             mismatch.Data = new ReservationSaveResultDTO { ResultCode = ReservationRules.CodePartnerNotInGroup };

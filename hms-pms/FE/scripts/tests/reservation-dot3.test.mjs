@@ -225,18 +225,16 @@ test('Đổi nhạy cảm: hậu quả → một thẻ: ô đích → cách tín
   assert.doesNotMatch(impact, /impact\.estimate/, 'câu ước tính không còn là một dòng ảnh hưởng');
 });
 
-test('Dải đổi nhạy cảm: đổi loại phòng ⇒ Phòng (mã đơn) · Lưu trú; đối tác / nhóm ⇒ Đối tác hiện tại (nhóm) · Lưu trú (mã đơn)', () => {
+test('Dải đổi nhạy cảm: đổi loại phòng ⇒ Phòng (mã đơn) · Lưu trú; đối tác ⇒ Đối tác hiện tại (nhóm) · Lưu trú (mã đơn)', () => {
   const reservation = { bookingReference: 'BK-1', partnerName: 'Công ty A', partnerGroupName: 'Công ty', arrival: 'A', departure: 'Z' };
   const run = (mode) => box('sensitive', ['private buildBand('], deps(), { mode, reservation, room: ROOM, data: { room: ROOM } }).buildBand();
   const type = run('roomType');
   assert.deepEqual(labels(type), [L('dlg.fact.room'), L('dlg.fact.stay')]);
   assert.equal(type[0].sub, 'BK-1');
   assert.match(type[0].value, /103.*Deluxe/);
-  for (const mode of ['partner', 'priceGroup']) {
-    const cells = run(mode);
-    assert.deepEqual(labels(cells), [L('sensitive.currentPartner'), L('ctx.stay')], mode);
-    assert.deepEqual([cells[0].value, cells[0].sub, cells[1].value, cells[1].sub], ['Công ty A', 'Công ty', 'D(A) → D(Z)', 'BK-1'], mode);
-  }
+  const cells = run('partner');
+  assert.deepEqual(labels(cells), [L('sensitive.currentPartner'), L('ctx.stay')]);
+  assert.deepEqual([cells[0].value, cells[0].sub, cells[1].value, cells[1].sub], ['Công ty A', 'Công ty', 'D(A) → D(Z)', 'BK-1']);
 });
 
 // ───────────────────────── Nhập khách ─────────────────────────
@@ -370,7 +368,7 @@ test('Đổi nhạy cảm: ⓘ «ước tính» hiện đúng khi đã có số 
   assert.equal(estimated('roomType', null, 3), false);
   assert.equal(estimated('roomType', { blockCode: 'X' }, 3), false);
   assert.equal(estimated('partner', { partnerOutsideGroup: true }, 3), false);
-  assert.equal(estimated('priceGroup', { partnerOutsideGroup: true }, 3), true);
+  assert.equal(estimated('partner', { partnerOutsideGroup: false }, 3), true);
   assert.match(html('sensitive'), /@if \(estimated\) \{ <mat-icon [^>]*data-slot="estimate"/);
 });
 

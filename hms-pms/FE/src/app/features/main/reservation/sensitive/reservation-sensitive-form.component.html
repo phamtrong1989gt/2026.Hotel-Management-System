@@ -39,7 +39,7 @@
           } @else {
             <div class="g-form-row g-form-row--1">
               <ct-field data-field="target" type="select" [options]="controlOptions.target" [dataSource]="options" valueField="id" nameField="name" [isNumber]="true" disabledField="current"
-                        [labelTooltip]="(mode === 'priceGroup' ? 'reservation.create.hint.partnerGroup' : 'reservation.sensitive.hint.roomType') | translate" />
+                        [labelTooltip]="'reservation.sensitive.hint.roomType' | translate" />
             </div>
           }
           @if (mode === 'roomType') {

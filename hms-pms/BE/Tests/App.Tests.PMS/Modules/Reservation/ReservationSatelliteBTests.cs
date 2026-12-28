@@ -33,20 +33,21 @@ public sealed class ReservationSatelliteBTests : IDisposable
     }
 
     [Fact]
-    public async Task XemTruoc_DoiNhom_TinhLaiDemBangGia_GiuDemGiaTay_CanhBaoDoiTacNgoaiNhom_KhongGhi_KhopLenhGhi()
+    public async Task XemTruoc_DoiDoiTacSangNhomKhac_TinhLaiDemBangGia_GiuDemGiaTay_KhongGhi_KhopLenhGhi()
     {
         var (reservation, room, group) = SeedRegroup();
+        var partner = SeedPartner("DN1", group);
         var r = _rig.Request();
         r.DayPrices.Price = 650_000;
 
-        var preview = await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "PriceGroup", ReservationId = reservation, PartnerGroupId = group });
+        var preview = await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "Partner", ReservationId = reservation, PartnerId = partner, PartnerGroupId = group });
 
         preview.Status.Should().BeTrue(r.Errors + preview.Message);
         var p = preview.Data;
         p.BlockCode.Should().BeNull();
         p.SystemDate.Should().Be(Today);
         p.NewPartnerGroupName.Should().Be("Doanh nghiệp");
-        p.PartnerOutsideGroup.Should().BeTrue("đối tác của đơn thuộc nhóm cũ (Q2 dev 2026-12-03: vẫn cho đổi, hộp cảnh báo)");
+        p.PartnerOutsideGroup.Should().BeFalse("đối tác mới thuộc đúng nhóm đã chọn");
         p.AffectedRooms.Should().Be(1);
         p.RecalculatedNights.Should().Be(2);
         p.Changed.Select(x => (x.Date, x.OldPrice, x.NewPrice)).Should().Equal((D, 400_000m, (decimal?)650_000m), (D.AddDays(2), 400_000m, (decimal?)650_000m));
@@ -55,10 +56,7 @@ public sealed class ReservationSatelliteBTests : IDisposable
         p.NewTotal.Should().Be(1_650_000);
         PriceOf(room, D).Should().Be(400_000, "xem trước KHÔNG ghi");
 
-        var written = await r.Service.ChangePriceGroup(new ChangeReservationPriceGroupCommand
-        {
-            ReservationId = reservation, PartnerGroupId = group, Reason = "đổi hợp đồng", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "pg-1",
-        });
+        var written = await r.Service.ChangePartner(Partner(reservation, partner, group, "pg-1"), true);
         written.Status.Should().BeTrue(r.Errors + written.Message);
         foreach (var night in p.Changed)
             PriceOf(room, night.Date).Should().Be(night.NewPrice!.Value, "xem trước và lệnh ghi dùng CÙNG hàm lập kế hoạch");
@@ -66,13 +64,14 @@ public sealed class ReservationSatelliteBTests : IDisposable
     }
 
     [Fact]
-    public async Task XemTruoc_DoiNhom_ThieuGia_LietKeDem_KhongChan()
+    public async Task XemTruoc_DoiDoiTacSangNhomKhac_ThieuGia_LietKeDem_KhongChan()
     {
         var (reservation, _, group) = SeedRegroup();
+        var partner = SeedPartner("DN1", group);
         var r = _rig.Request();
         r.DayPrices.Missing.Add(D.AddDays(2));
 
-        var p = (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "PriceGroup", ReservationId = reservation, PartnerGroupId = group })).Data;
+        var p = (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "Partner", ReservationId = reservation, PartnerId = partner, PartnerGroupId = group })).Data;
 
         p.MissingDates.Should().Equal(D.AddDays(2));
         p.MissingMessage.Should().Contain("Chưa có giá");
@@ -99,7 +98,8 @@ public sealed class ReservationSatelliteBTests : IDisposable
         var r = _rig.Request();
 
         (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "x", ReservationId = reservation })).Status.Should().BeFalse();
-        (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "PriceGroup", ReservationId = theirs })).Status.Should().BeFalse();
+        (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "PriceGroup", ReservationId = reservation })).Status.Should().BeFalse("đổi nhóm riêng đã bỏ (A-243)");
+        (await r.Service.PreviewChange(new ReservationChangePreviewQuery { Mode = "Partner", ReservationId = theirs })).Status.Should().BeFalse();
     }
 
     [Fact]

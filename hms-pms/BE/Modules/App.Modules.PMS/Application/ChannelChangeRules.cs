@@ -19,11 +19,11 @@ public static class ChannelChangeRules
     private const int SourceEventIdMaxLength = 50;
 
     /// <summary>
-    /// Loại sửa đơn (EV-20) có làm đổi số phòng trống không: đổi nhóm nguồn khách / đổi đối tác thì KHÔNG; mọi loại khác (kể cả loại thêm sau) coi là CÓ —
+    /// Loại sửa đơn (EV-20) có làm đổi số phòng trống không: đổi đối tác (gồm đổi nhóm nguồn khách) thì KHÔNG; mọi loại khác (kể cả loại thêm sau) coi là CÓ —
     /// ghi thừa chỉ tốn một lượt so của job, ghi thiếu thì kênh lệch.
     /// </summary>
     public static bool AffectsStock(string changeKind)
-        => changeKind is not (ReservationEditRules.KindPriceGroup or ReservationEditRules.KindPartner);
+        => changeKind is not ReservationEditRules.KindPartner;
 
     /// <summary>Đêm của một lượt ở thuê ngày: [ngày nhận, ngày trả); nhận và trả cùng ngày ⇒ đêm nhận (khớp <see cref="ReservationStockMath.Nightly"/>). Trả về đêm đầu và đêm cuối (tính cả).</summary>
     public static (DateOnly From, DateOnly To) Nights(DateTime checkIn, DateTime checkOut)

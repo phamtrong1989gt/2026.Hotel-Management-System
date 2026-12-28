@@ -582,7 +582,6 @@
     },
     "act": {
       "edit": "Sửa đơn",
-      "priceGroup": "Đổi nhóm đối tác",
       "partner": "Đổi đối tác",
       "addRoom": "Thêm phòng",
       "editRoom": "Cập nhật",
@@ -726,11 +725,7 @@
       }
     },
     "sensitive": {
-      "title": {
-        "priceGroup": "Đổi nhóm đối tác — đơn {{ref}}"
-      },
       "target": {
-        "priceGroup": "Nhóm đối tác mới",
         "partner": "Đối tác mới",
         "roomType": "Loại phòng mới"
       },
@@ -742,18 +737,15 @@
       "current": "Hiện tại: {{value}}",
       "reassignHint": "Phòng đã xếp không đúng loại mới sẽ được bỏ xếp để xếp lại",
       "consequence": {
-        "priceGroup": "Giá các đêm từ ngày hệ thống được tính lại theo bảng giá nhóm mới. Đêm đã ghi tiền phòng, đêm nhập giá tay và đêm đã qua giữ nguyên. Giao dịch đã ghi theo giá cũ không tự động cập nhật.",
         "partner": "Đối tác phải thuộc Nhóm đối tác đã chọn. Nếu nhóm đổi, giá các đêm từ ngày hệ thống được tính lại theo bảng giá nhóm mới (đêm đã ghi tiền phòng, đêm nhập giá tay và đêm đã qua giữ nguyên); chỉ đổi đối tác cùng nhóm thì giá giữ nguyên. Giao dịch đã ghi không tự động cập nhật.",
         "roomTypeKeep": "Chỉ đổi loại phòng; giá các đêm giữ nguyên như đã bán.",
         "roomTypeRecalc": "Đổi loại phòng và tính lại giá các đêm từ ngày hệ thống theo loại mới (đêm đã ghi tiền phòng, đêm giá tay giữ nguyên). Thiếu giá thì không đổi được."
       },
       "ok": {
-        "priceGroup": "Đổi nhóm",
         "partner": "Đổi đối tác",
         "roomType": "Đổi loại phòng"
       },
       "done": {
-        "priceGroup": "Đã đổi nhóm đối tác",
         "partner": "Đã đổi đối tác",
         "roomType": "Đã đổi loại phòng"
       },
@@ -771,13 +763,11 @@
       },
       "impact": {
         "pick": {
-          "priceGroup": "Chọn nhóm đối tác mới để xem ảnh hưởng",
           "partner": "Chọn Nhóm đối tác rồi Đối tác mới để xem ảnh hưởng",
           "roomType": "Chọn loại phòng mới để xem ảnh hưởng"
         },
         "groupChange": "Nhóm đối tác: {{from}} → {{to}}",
         "groupSame": "Nhóm đối tác giữ nguyên ({{name}})",
-        "partnerOutside": "Đối tác {{name}} không thuộc nhóm mới",
         "unassign": "Phòng {{room}} thuộc loại {{type}} nên sẽ bị bỏ xếp — cần xếp lại sau khi đổi",
         "keepTotal": "Giá giữ nguyên: tổng {{total}}",
         "recalc": "Tính lại {{n}} đêm của {{rooms}} phòng · {{from}} → {{to}}",
@@ -1259,7 +1249,6 @@
     "hotelChangedBadge": "Khách sạn đã đổi — chỉ xem",
     "header": {
       "folio": "Folio",
-      "priceGroup": "Đổi nhóm đối tác…",
       "partner": "Đổi đối tác…",
       "addRooms": "Thêm nhiều phòng…",
       "autoAssign": "Xếp phòng tự động…",

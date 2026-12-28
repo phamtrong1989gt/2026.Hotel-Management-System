@@ -102,6 +102,11 @@ test('A1 (B-1 / B-1b): KHÔNG còn URL `api/…` TƯƠNG ĐỐI cấp cho ô tì
   const guestHtml = code(raw(DIR, 'guest', 'reservation-guest-form.component.html'));
   assert.match(guestHtml, /<ct-select-for-api data-field="customerId" \[dataSource\]="guestSearchUrl"/);
   assert.match(code(raw(DIR, 'guest', 'reservation-guest-form.component.ts')), /get guestSearchUrl\(\): string \{ return this\.service\.guestSearchUrl; \}/);
+  // A-243: từ khoá hai ô tìm khách có thể là số giấy tờ ⇒ chỉ đi trong thân POST; máy chủ không còn đường GET
+  assert.match(guestHtml, /\[dataSource\]="guestSearchUrl"[^>]*searchMethod="post"/, 'ô «Khách cũ» tìm bằng POST');
+  assert.match(svc, /this\.http\.post<[^(]*\(this\.url \+ '\/SearchCustomers', \{ key \}\)/, 'gợi ý khách ở form tạo đơn gửi thân lệnh');
+  const controller = raw(APP, '..', '..', '..', 'BE', 'Modules', 'App.Modules.PMS', 'Controllers', 'ReservationController.cs');
+  for (const action of ['SearchCustomers', 'SearchGuestCustomers']) assert.ok(controller.includes('[HttpPost("' + action + '")]') && !controller.includes('[HttpGet("' + action + '")]'), action + ' chỉ nhận POST');
   assert.match(code(raw(DIR, 'create', 'reservation-create-form.component.ts')), /get groupApiUrl\(\): string \{ return this\.service\.partnerGroupSearchUrl; \}/);
   assert.match(code(raw(RP, 'create', 'room-plan-create.component.html')), /\[dataSource\]="partnerApiUrl"/);
 });

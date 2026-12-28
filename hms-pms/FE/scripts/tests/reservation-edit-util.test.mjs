@@ -115,8 +115,7 @@ test('Cập nhật phòng-đơn: rút ngày trả chỉ ở Checkin, lý do ch�
   assert.equal(u.buildEditRoom(room, v, '2026-12-01T14:00', '2026-12-06T12:00', '2026-12-02', 'r').shortenStayReason, null);
 });
 
-test('Nhạy cảm: nhóm / đối tác / loại phòng đủ trường; priceMode luôn 0 / 1', () => {
-  assert.deepEqual(u.buildPriceGroup(dto, '4', ' lý do ', '2026-12-01', 'r'), { reservationId: 7, partnerGroupId: 4, reason: 'lý do', expectedStatus: BOOKED, expectedUpdatedDate: dto.updatedDate, expectedDate: '2026-12-01', requestId: 'r' });
+test('Nhạy cảm: đối tác (kèm nhóm) / loại phòng đủ trường; priceMode luôn 0 / 1', () => {
   // dev 2026-12-04 (decisions #100): hộp Đổi đối tác GỘP — gửi kèm nhóm đã chọn ở ô 1 (trống ⇒ null)
   assert.deepEqual(u.buildPartner(dto, 5, 3, 'x', '2026-12-01', 'r'), { reservationId: 7, partnerId: 5, partnerGroupId: 3, reason: 'x', expectedStatus: BOOKED, expectedUpdatedDate: dto.updatedDate, expectedDate: '2026-12-01', requestId: 'r' });
   assert.equal(u.buildPartner(dto, 5, null, 'x', '2026-12-01', 'r').partnerGroupId, null);

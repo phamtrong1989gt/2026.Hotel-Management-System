@@ -173,13 +173,14 @@ public sealed class ReservationA146Tests : IDisposable
         r.Journal.Should().ContainInOrder("date:65:tx=True", $"catalog:P:G:Pay{_rig.Payment}:BS:RT:tx=True", $"reservation:{reservation}");
 
         var group = SeedGroup("DN", true);
+        var partner = SeedPartner("DN1", group, true);
         var g = _rig.Request();
-        (await g.Service.ChangePriceGroup(new ChangeReservationPriceGroupCommand
+        (await g.Service.ChangePartner(new ChangeReservationPartnerCommand
         {
-            ReservationId = reservation, PartnerGroupId = group, Reason = "đổi", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "pg-1",
+            ReservationId = reservation, PartnerId = partner, PartnerGroupId = group, Reason = "đổi", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "pg-1",
             ExpectedUpdatedDate = (await _rig.Request().Service.GetById(reservation)).Data.UpdatedDate,
-        })).Status.Should().BeTrue(g.Errors);
-        g.Journal.Should().ContainInOrder("date:65:tx=True", $"catalog:P:G{group}:Pay:BS:RT:tx=True", $"reservation:{reservation}");
+        }, true)).Status.Should().BeTrue(g.Errors);
+        g.Journal.Should().ContainInOrder("date:65:tx=True", $"catalog:P{partner}:G:Pay:BS:RT:tx=True", $"catalog:P:G{group}:Pay:BS:RT:tx=True", $"reservation:{reservation}");
 
         var otherType = _rig.Base.SeedRoomType(1, "LP9", "Loại 9");
         _rig.Base.SeedRoom(1, _rig.Zone, _rig.Floor, otherType, "901");   // (decisions #95) loại mới phải còn Tồn THẬT
@@ -225,10 +226,11 @@ public sealed class ReservationA146Tests : IDisposable
         created.Message.Should().Be(ReservationRules.MsgPartnerGroupInactive);
 
         var (reservation, _) = _rig.SeedBooking("BK-2026-00001");
-        var regroup = await _rig.Request().Service.ChangePriceGroup(new ChangeReservationPriceGroupCommand
+        var stoppedPartner = SeedPartner("NG1", stopped, true);
+        var regroup = await _rig.Request().Service.ChangePartner(new ChangeReservationPartnerCommand
         {
-            ReservationId = reservation, PartnerGroupId = stopped, Reason = "đổi", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "gn-2",
-        });
+            ReservationId = reservation, PartnerId = stoppedPartner, PartnerGroupId = stopped, Reason = "đổi", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "gn-2",
+        }, true);
         regroup.Status.Should().BeFalse();
         regroup.Message.Should().Be(ReservationRules.MsgPartnerGroupInactive);
 

@@ -364,13 +364,14 @@ public sealed class ReservationDetailRedesignTests : IDisposable
             _rig.SeedPrice(room, D.AddDays(i), 400_000);
         MarkManual(room, D.AddDays(1), 350_000);
         var group = _rig.Base.SeedRaw("PartnerGroup", ("HotelId", 1), ("Code", "DN"), ("Name", "Doanh nghiệp"), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
+        var partner = _rig.Base.SeedRaw("Partner", ("HotelId", 1), ("PartnerGroupId", group), ("Code", "DN1"), ("Name", "Doanh nghiệp 1"), ("IsDefault", 0), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
         var r = _rig.Request();
         r.DayPrices.Price = 650_000;
 
-        var result = await r.Service.ChangePriceGroup(new ChangeReservationPriceGroupCommand
+        var result = await r.Service.ChangePartner(new ChangeReservationPartnerCommand
         {
-            ReservationId = reservation, PartnerGroupId = group, Reason = "đổi hợp đồng", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "pg-1",
-        });
+            ReservationId = reservation, PartnerId = partner, PartnerGroupId = group, Reason = "đổi hợp đồng", ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = "pg-1",
+        }, true);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
         PriceOf(room, D).Should().Be(650_000);

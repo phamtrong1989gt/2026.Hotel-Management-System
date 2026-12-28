@@ -1,9 +1,9 @@
-// sensitive/reservation-sensitive-form.component.ts — F-06-04 M3 / M4: ba thao tác NHẠY CẢM, mỗi thao tác MỘT quyền riêng (decisions #33): đổi Nhóm đối tác (`priceGroup`), đổi đối tác (`partner`)
+// sensitive/reservation-sensitive-form.component.ts — F-06-04 M3 / M4: hai thao tác NHẠY CẢM, mỗi thao tác MỘT quyền riêng (decisions #33): đổi đối tác (`partner`, gồm đổi nhóm)
 // của đơn, đổi loại phòng của phòng-đơn Booked (`roomType`). Dev chốt 2026-12-03 (nhóm B, ui-review-ve-tinh-B.md mục 3; decisions #93): MỘT hộp đồng thời là hộp xác nhận (Q3 — BỎ lớp xác nhận thứ hai),
 // khuôn confirm.md «tự dựng»: hậu quả (câu mới sau #86 — S3) → khung đối tượng → ô đích → khối «Ảnh hưởng khi lưu» P3 (xem trước của MÁY CHỦ PreviewChange — CÙNG hàm tính với lệnh ghi, KHÔNG
 // ước tính ở FE: đêm tính lại / giữ, giá cũ → mới, thiếu giá, đối tác ngoài nhóm — Q2, bỏ xếp) → Lý do* (khối P2). Điều kiện chặn (Checkout / từng ghi công nợ) hiện NGAY khi mở hộp (S5-3, GAP-4).
 // ĐỔI 2026-12-04 theo dev (decisions #100): «Đổi đối tác» GỘP đổi nhóm — ô 1 Nhóm đối tác (GỬI đi; đổi nhóm cần THÊM quyền ChangePriceGroup, thiếu ⇒ ô khoá + chú thích) → ô 2 Đối tác lọc theo nhóm,
-// bắt buộc THUỘC nhóm (PARTNER_NOT_IN_GROUP như Tạo đơn #84); nhóm đổi ⇒ tính lại giá, chỉ đổi đối tác cùng nhóm ⇒ giữ giá. Menu không còn «Đổi nhóm» riêng (mode `priceGroup` giữ tương thích, không lối vào).
+// bắt buộc THUỘC nhóm (PARTNER_NOT_IN_GROUP như Tạo đơn #84); nhóm đổi ⇒ tính lại giá, chỉ đổi đối tác cùng nhóm ⇒ giữ giá. Không còn «Đổi nhóm» riêng (A-243: bỏ cả đường API).
 // Trước đó: Đổi đối tác MÔ PHỎNG Tạo đơn (#84): Nhóm đối tác (chỉ để LỌC) → Đối tác lọc theo nhóm. Một tên «Nhóm đối tác» (Q1). Nạp đơn / phòng-đơn MỚI + ngày hệ thống (ExpectedDate) trước (lessons #27).
 // ĐỢT 3 UI (decisions #124 — bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»; thay «khung đối tượng» ở trên): dải ô ở đầu hộp + badge «Ngày HT»; tiêu đề chỉ còn động từ (đổi đối tác / loại phòng);
 // ô đích → Ảnh hưởng → Lý do trong MỘT thẻ; câu «ước tính» thành ⓘ cạnh tiêu đề khối.
@@ -23,7 +23,7 @@ import type { RequestIntent } from '../../../shared/request-intent.util';
 import { ReservationDetailDTO, ReservationRoomDTO } from '../reservation.model';
 import { ReservationAvailabilityDTO, ReservationChangePreviewDTO, ReservationFormContextDTO } from '../reservation.command.model';
 import { RESERVATION_PRICE_MODE, RESERVATION_REASON_MAX } from '../reservation.edit.model';
-import { buildPartner, buildPriceGroup, buildRoomType, dayOf, intOrNull } from '../reservation.edit.util';
+import { buildPartner, buildRoomType, dayOf, intOrNull } from '../reservation.edit.util';
 import { partnerQueryOf, sensitiveServerField } from '../reservation.create.util';
 import { keptGroups, shortDays } from '../reservation.satellite.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
@@ -36,7 +36,7 @@ import {
 } from '../reservation.ui.util';
 import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 
-export type ReservationSensitiveMode = 'priceGroup' | 'partner' | 'roomType';
+export type ReservationSensitiveMode = 'partner' | 'roomType';
 
 export interface ReservationSensitiveData extends ReservationWriteData {
   mode: ReservationSensitiveMode;
@@ -48,7 +48,7 @@ export interface ReservationSensitiveData extends ReservationWriteData {
 export interface SensitiveImpactLine { icon: string; tone: 'info' | 'warn' | 'error'; text: string }
 
 /** Thao tác ↔ `Mode` của PreviewChange. */
-const PREVIEW_MODE: Record<ReservationSensitiveMode, string> = { priceGroup: 'PriceGroup', partner: 'Partner', roomType: 'RoomType' };
+const PREVIEW_MODE: Record<ReservationSensitiveMode, string> = { partner: 'Partner', roomType: 'RoomType' };
 
 @Component({
   selector: 'app-reservation-sensitive-form',
@@ -73,7 +73,7 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   context: ReservationFormContextDTO | null = null;
   /** Dải ngữ cảnh ở đầu hộp: đứng sẵn từ lúc mở (chưa có bản đọc ⇒ «—»; đổi loại phòng lấy tạm dòng phòng hộp đơn đưa xuống). */
   band: BandCell[] = [];
-  /** Nguồn ô đích (nhóm đối tác / loại phòng); mục hiện tại bị khoá (`current`). */
+  /** Nguồn ô đích (loại phòng); mục hiện tại bị khoá (`current`). */
   options: (ReservationChoice & { current?: boolean })[] = [];
   /** Nhóm đối tác đang Sử dụng — ô 1 của «Đổi đối tác» gộp (GỬI đi — dev 2026-12-04; nhóm hiện tại đã Ngừng vẫn có mục để ô không trống). */
   groupOptions: ReservationChoice[] = [];
@@ -190,11 +190,9 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   /** Thao tác nhạy cảm của hộp. */
   get mode(): ReservationSensitiveMode { return this.data.mode; }
 
-  /** Tiêu đề: động từ, KHÔNG «?» (hộp nhập — S7); đối tượng và mã đơn ở dải. Chế độ `priceGroup` (không còn lối vào) giữ tiêu đề kèm mã đơn. */
+  /** Tiêu đề: động từ, KHÔNG «?» (hộp nhập — S7); đối tượng và mã đơn ở dải. */
   get titleText(): string {
-    return this.mode === 'priceGroup'
-      ? this.translate.instant('reservation.sensitive.title.priceGroup', { ref: this.reservation?.bookingReference ?? '' })
-      : this.translate.instant(`reservation.sensitive.titleShort.${this.mode}`);
+    return this.translate.instant(`reservation.sensitive.titleShort.${this.mode}`);
   }
 
   /** Chữ badge «Ngày HT» của đầu hộp (ngày hệ thống của ngữ cảnh form — cùng ngày làm ExpectedDate). */
@@ -203,7 +201,7 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   }
 
   /**
-   * Ô của dải đầu hộp (đối tượng — S7): đổi loại phòng ⇒ Phòng (mã đơn) · Lưu trú của PHÒNG; đổi đối tác / nhóm ⇒ Đối tác hiện tại (nhóm hiện tại) · Lưu trú của ĐƠN (mã đơn).
+   * Ô của dải đầu hộp (đối tượng — S7): đổi loại phòng ⇒ Phòng (mã đơn) · Lưu trú của PHÒNG; đổi đối tác ⇒ Đối tác hiện tại (nhóm hiện tại) · Lưu trú của ĐƠN (mã đơn).
    */
   private buildBand(): BandCell[] {
     const t = (key: string, p?: Record<string, unknown>): string => this.translate.instant(key, p);
@@ -228,7 +226,7 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
 
   /** Quyền riêng của thao tác (R67 / R73). */
   private get permitted(): boolean {
-    const action = this.mode === 'priceGroup' ? 'ChangePriceGroup' : this.mode === 'partner' ? 'ChangePartner' : 'ChangeRoomType';
+    const action = this.mode === 'partner' ? 'ChangePartner' : 'ChangeRoomType';
     return this.hasRole(this.data.roleKey[action]);
   }
 
@@ -239,7 +237,6 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
 
   /** Giá trị hiện tại (chặn chọn trùng). */
   get currentId(): number | null {
-    if (this.mode === 'priceGroup') return this.reservation?.partnerGroupId ?? null;
     if (this.mode === 'partner') return this.reservation?.partnerId ?? null;
     return this.room?.roomTypeId ?? null;
   }
@@ -268,7 +265,6 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
         : { icon: 'check_circle', tone: 'info', text: t('reservation.sensitive.impact.groupSame', { name: p.newPartnerGroupName }) });
     }
     if (this.mode === 'partner' && p.partnerOutsideGroup) return [{ icon: 'error', tone: 'error', text: t('reservation.sensitive.err.notInGroup') }];
-    if (this.mode === 'priceGroup' && p.partnerOutsideGroup) lines.push({ icon: 'warning', tone: 'warn', text: t('reservation.sensitive.impact.partnerOutside', { name: p.partnerName ?? '' }) });
     if (this.mode === 'roomType') {
       // stockError ⇒ lỗi trên ô Loại phòng mới (stockIssue); stockWarning luôn null từ 2026-12-04 (decisions #95 — không còn «Vượt n phòng»).
       if (p.unassignRoomCode) lines.push({ icon: 'meeting_room', tone: 'warn', text: t('reservation.sensitive.impact.unassign', { room: p.unassignRoomCode, type: this.room?.roomTypeName ?? '' }) });
@@ -301,7 +297,7 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   }
 
   /**
-   * Lượt nạp đầu: đơn + ngữ cảnh + (đổi loại phòng) phòng-đơn theo Id + (đổi nhóm / đổi đối tác) nhóm đối tác đang Sử dụng — SONG SONG; đổi loại phòng nối Tồn theo khung
+   * Lượt nạp đầu: đơn + ngữ cảnh + (đổi loại phòng) phòng-đơn theo Id + (đổi đối tác) nhóm đối tác đang Sử dụng — SONG SONG; đổi loại phòng nối Tồn theo khung
    * ngày của phòng-đơn VỪA đọc trong CÙNG lượt ⇒ hộp vẽ một lần.
    */
   static source(service: ReservationService, data: ReservationSensitiveData, readRoom: (res: unknown) => ReservationRoomDTO | null): Observable<[unknown, unknown, unknown, unknown]> {
@@ -412,7 +408,6 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
       this.options = this.stocks.map((s) => ({ id: s.roomTypeId, name: s.roomTypeName ?? String(s.roomTypeId), current: s.roomTypeId === this.room?.roomTypeId }));
     } else {
       this.groupOptions = partnerGroupChoices(rows as ReservationPartnerGroupOption[]);
-      this.options = this.groupOptions.map((g) => ({ ...g, current: g.id === this.reservation?.partnerGroupId }));
       if (this.mode === 'partner') {
         // Nhóm hiện tại đã Ngừng ⇒ thêm mục «(Ngừng)» để ô không trống (A-146); thiếu quyền đổi nhóm ⇒ ô khoá ở nhóm hiện tại (dev 2026-12-04) — khoá ở `applyLocks`.
         const current = this.reservation?.partnerGroupId ?? null;
@@ -445,7 +440,6 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
     const target = intOrNull(this.form.get('target')?.value);
     const params: Record<string, unknown> = { mode: PREVIEW_MODE[this.mode], reservationId: this.reservation.id };
     if (target && target !== this.currentId) {
-      if (this.mode === 'priceGroup') params['partnerGroupId'] = target;
       if (this.mode === 'partner') { params['partnerId'] = target; params['partnerGroupId'] = intOrNull(this.form.getRawValue().partnerGroupId); }
       if (this.mode === 'roomType') params['roomTypeId'] = target;
     }
@@ -482,9 +476,6 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
       const room = this.room!;
       const draft = buildRoomType(room, v.target, v.priceMode, v.reason, systemDay, '');
       result = await this.write<{ reservationRoomId?: number; warnings?: string[] }>(this.intent, draft, (requestId) => this.service.changeRoomType({ ...draft, requestId }), (saved) => saved?.reservationRoomId === room.id, 'reservation.sensitive.failed');
-    } else if (this.mode === 'priceGroup') {
-      const draft = buildPriceGroup(reservation, v.target, v.reason, systemDay, '');
-      result = await this.write<{ reservationId?: number; warnings?: string[] }>(this.intent, draft, (requestId) => this.service.changePriceGroup({ ...draft, requestId }), (saved) => saved?.reservationId === reservation.id, 'reservation.sensitive.failed');
     } else {
       const draft = buildPartner(reservation, v.target, v.partnerGroupId, v.reason, systemDay, '');
       result = await this.write<{ reservationId?: number; warnings?: string[] }>(this.intent, draft, (requestId) => this.service.changePartner({ ...draft, requestId }), (saved) => saved?.reservationId === reservation.id, 'reservation.sensitive.failed');

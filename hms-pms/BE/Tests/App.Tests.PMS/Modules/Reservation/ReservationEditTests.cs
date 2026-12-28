@@ -300,28 +300,29 @@ public sealed class ReservationEditTests : IDisposable
         _rig.SeedTransaction(reservation, room, room, 400_000, "ROOM_DAY", ReservationRig.Today.AddDays(-1));
         _rig.SeedTransaction(reservation, room, room, 400_000, "ROOM_DAY", ReservationRig.Today);
         var group = _rig.Base.SeedRaw("PartnerGroup", ("HotelId", 1), ("Code", "DN"), ("Name", "Doanh nghiệp"), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
+        var partner = _rig.Base.SeedRaw("Partner", ("HotelId", 1), ("PartnerGroupId", group), ("Code", "DN1"), ("Name", "Doanh nghiệp 1"), ("IsDefault", 0), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
         var r = _rig.Request();
         r.DayPrices.Price = 650_000;
-        var result = await r.Service.ChangePriceGroup(new ChangeReservationPriceGroupCommand
+        var result = await r.Service.ChangePartner(new ChangeReservationPartnerCommand
         {
-            ReservationId = reservation, PartnerGroupId = group, Reason = "đổi hợp đồng", ExpectedStatus = EReservationRoomStatus.Checkin, ExpectedDate = Today, RequestId = "pg-1",
-        });
+            ReservationId = reservation, PartnerId = partner, PartnerGroupId = group, Reason = "đổi hợp đồng", ExpectedStatus = EReservationRoomStatus.Checkin, ExpectedDate = Today, RequestId = "pg-1",
+        }, true);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE ReservationRoomId = {room} AND CAST(Price AS REAL) = 650000").Should().Be(1, "chỉ đêm 22/11: đêm 20/11 trước ngày hệ thống, đêm 21/11 đã có tiền phòng (R-06-04-16)");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"Reservation\" WHERE Id = {reservation} AND PartnerGroupId = {group}").Should().Be(1);
-        r.Events.Published.Should().ContainSingle(x => x.Event is ReservationChangedEvent).Which.Event.As<ReservationChangedEvent>().Kind.Should().Be("DOI_NHOM_NGUON_KHACH");
+        r.Events.Published.Should().ContainSingle(x => x.Event is ReservationChangedEvent).Which.Event.As<ReservationChangedEvent>().Kind.Should().Be("DOI_DOI_TAC");
     }
 
     [Fact]
-    public async Task DoiNhom_ThieuLyDo_DaCoPhongCheckout_Chan()
+    public async Task DoiDoiTac_ThieuLyDo_DaCoPhongCheckout_Chan()
     {
         var (reservation, room) = _rig.SeedBooking("BK-2026-00001");
-        ChangeReservationPriceGroupCommand Cmd(string? reason, string id) => new() { ReservationId = reservation, PartnerGroupId = _rig.Group, Reason = reason, ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = id };
-        (await _rig.Request().Service.ChangePriceGroup(Cmd("   ", "pg-1"))).Data.ResultCode.Should().Be("REASON_REQUIRED");
+        ChangeReservationPartnerCommand Cmd(string? reason, string id) => new() { ReservationId = reservation, PartnerId = _rig.Partner, PartnerGroupId = _rig.Group, Reason = reason, ExpectedStatus = EReservationRoomStatus.Booked, ExpectedDate = Today, RequestId = id };
+        (await _rig.Request().Service.ChangePartner(Cmd("   ", "pg-1"), true)).Data.ResultCode.Should().Be("REASON_REQUIRED");
 
         _rig.SeedRoom(reservation, status: 4);
-        (await _rig.Request().Service.ChangePriceGroup(Cmd("x", "pg-2"))).Data.ResultCode.Should().Be("PRICE_GROUP_LOCKED");
+        (await _rig.Request().Service.ChangePartner(Cmd("x", "pg-2"), true)).Data.ResultCode.Should().Be("PARTNER_LOCKED");
     }
 
     [Fact]

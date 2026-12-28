@@ -1133,8 +1133,6 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   get editAllowed(): boolean { return canEditReservation(this.readOnly) && this.hasRole(this.data.roleKey.Edit); }
   /** Thêm phòng (AddRoom). */
   get addRoomAllowed(): boolean { return canEditReservation(this.readOnly) && this.hasRole(this.data.roleKey.AddRoom); }
-  /** Đổi nhóm nguồn khách (ChangePriceGroup). */
-  get priceGroupAllowed(): boolean { return canEditReservation(this.readOnly) && this.hasRole(this.data.roleKey.ChangePriceGroup); }
   /** Đổi đối tác (ChangePartner). */
   get partnerAllowed(): boolean { return canEditReservation(this.readOnly) && this.hasRole(this.data.roleKey.ChangePartner); }
   /** Cập nhật phòng-đơn Booked / Checkin (EditRoom). */

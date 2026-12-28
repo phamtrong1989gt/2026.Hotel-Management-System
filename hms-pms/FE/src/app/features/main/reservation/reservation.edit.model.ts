@@ -75,11 +75,6 @@ export interface EditReservationRoomPayload {
   roomId: number | null; adults: number | null; childrens: number | null; babies: number | null; isBreakfast: boolean; note: string | null; shortenStayReason: string | null; requestId: string;
 }
 
-/** Lệnh Đổi nhóm nguồn khách (ChangePriceGroup — R-06-04-16). */
-export interface ChangePriceGroupPayload {
-  reservationId: number; partnerGroupId: number | null; reason: string | null; expectedStatus: number | null; expectedUpdatedDate: string | null; expectedDate: string | null; requestId: string;
-}
-
 /** Lệnh Đổi đối tác (ChangePartner — R-06-04-18). */
 export interface ChangePartnerPayload {
   /** partnerGroupId (dev 2026-12-04, hộp Đổi đối tác gộp — decisions #100): nhóm chọn ở ô 1; đối tác phải thuộc nhóm (PARTNER_NOT_IN_GROUP); trống = nhóm của đối tác. */

@@ -582,7 +582,6 @@
     },
     "act": {
       "edit": "Edit reservation",
-      "priceGroup": "Change partner group",
       "partner": "Change partner",
       "addRoom": "Add room",
       "editRoom": "Update",
@@ -726,11 +725,7 @@
       }
     },
     "sensitive": {
-      "title": {
-        "priceGroup": "Change partner group — booking {{ref}}"
-      },
       "target": {
-        "priceGroup": "New partner group",
         "partner": "New partner",
         "roomType": "New room type"
       },
@@ -742,18 +737,15 @@
       "current": "Current: {{value}}",
       "reassignHint": "An assigned room that does not match the new type will be unassigned",
       "consequence": {
-        "priceGroup": "Nights from the system date are repriced with the new group rate table. Posted nights, manual-price nights and past nights are kept. Posted transactions are not updated automatically.",
         "partner": "The partner must belong to the chosen partner group. If the group changes, nights from the system date are repriced with the new group rate table (posted, manual-price and past nights are kept); changing the partner within the same group keeps prices. Posted transactions are not updated automatically.",
         "roomTypeKeep": "Change the room type; night prices stay as sold.",
         "roomTypeRecalc": "Change the room type and reprice nights from the system date with the new type (posted and manual-price nights kept). Missing prices block the change."
       },
       "ok": {
-        "priceGroup": "Change group",
         "partner": "Change partner",
         "roomType": "Change room type"
       },
       "done": {
-        "priceGroup": "Partner group changed",
         "partner": "Partner changed",
         "roomType": "Room type changed"
       },
@@ -771,13 +763,11 @@
       },
       "impact": {
         "pick": {
-          "priceGroup": "Pick a new partner group to see the effect",
           "partner": "Pick a partner group, then a new partner, to see the effect",
           "roomType": "Pick a new room type to see the effect"
         },
         "groupChange": "Partner group: {{from}} → {{to}}",
         "groupSame": "Partner group unchanged ({{name}})",
-        "partnerOutside": "Partner {{name}} is not in the new group",
         "unassign": "Room {{room}} is of type {{type}} and will be unassigned — reassign after the change",
         "keepTotal": "Prices kept: total {{total}}",
         "recalc": "Reprice {{n}} nights of {{rooms}} rooms · {{from}} → {{to}}",
@@ -1259,7 +1249,6 @@
     "hotelChangedBadge": "Hotel changed — read-only",
     "header": {
       "folio": "Folio",
-      "priceGroup": "Change partner group…",
       "partner": "Change partner…",
       "addRooms": "Add several rooms…",
       "autoAssign": "Auto-assign rooms…",

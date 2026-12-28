@@ -64,7 +64,6 @@ export interface SatellitesHost {
   noShowAllowed: ReservationDetailComponent['noShowAllowed'];
   opening: ReservationDetailComponent['opening'];
   partnerAllowed: ReservationDetailComponent['partnerAllowed'];
-  priceGroupAllowed: ReservationDetailComponent['priceGroupAllowed'];
   reservation: ReservationDetailComponent['reservation'];
   responseAdapter: ReservationDetailComponent['responseAdapter'];
   roleContext: ReservationDetailComponent['roleContext'];
@@ -156,8 +155,6 @@ export class ReservationDetailSatellites {
   private set opening(value: SatellitesHost['opening']) { this.host.opening = value; }
   /** Đọc / ghi `partnerAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get partnerAllowed(): SatellitesHost['partnerAllowed'] { return this.host.partnerAllowed; }
-  /** Đọc / ghi `priceGroupAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get priceGroupAllowed(): SatellitesHost['priceGroupAllowed'] { return this.host.priceGroupAllowed; }
   /** Đọc / ghi `reservation` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get reservation(): SatellitesHost['reservation'] { return this.host.reservation; }
   /** Đọc / ghi `responseAdapter` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -313,9 +310,9 @@ export class ReservationDetailSatellites {
     this.openWrite(ReservationRoomFormComponent, { mode, reservationId: this.data.id, room }, 'dialog-lg', mode === 'add' ? 'addRoom' : 'editRoom', (d) => ReservationRoomFormComponent.source(this.service, d, read));
   }
 
-  /** Ba hộp nhạy cảm: đổi nhóm nguồn khách / đổi đối tác (đơn) / đổi loại phòng (phòng-đơn Booked). */
+  /** Hai hộp nhạy cảm: đổi đối tác (đơn, gồm đổi nhóm) / đổi loại phòng (phòng-đơn Booked). */
   openSensitive(mode: ReservationSensitiveMode, room?: ReservationRoomDTO): void {
-    const allowed = mode === 'priceGroup' ? this.priceGroupAllowed : mode === 'partner' ? this.partnerAllowed : !!room && this.roomTypeAllowed(room);
+    const allowed = mode === 'partner' ? this.partnerAllowed : !!room && this.roomTypeAllowed(room);
     const readRoom = (res: unknown): ReservationRoomDTO | null => this.responseAdapter.payload<ReservationRoomDTO>(res as never);
     if (allowed) this.openWrite(ReservationSensitiveFormComponent, { mode, reservationId: this.data.id, room }, 'dialog-md', mode, (d) => ReservationSensitiveFormComponent.source(this.service, d, readRoom));
   }

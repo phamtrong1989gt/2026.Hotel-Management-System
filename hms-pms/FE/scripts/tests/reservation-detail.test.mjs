@@ -279,7 +279,7 @@ test('Đổi khách sạn khi hộp mở (A-146): tab Giao dịch / Lịch sử 
   assert.match(html, /@if \(hotelChanged\) \{\s*<div class="g-note" role="status"><mat-icon>lock<\/mat-icon><span class="g-note__body">\{\{ 'reservation\.panel\.readOnlyHotel' \| translate \}\}<\/span><\/div>\s*\} @else \{\s*@let plan = roomPlan;/, 'đổi khách sạn ⇒ không vẽ thanh thao tác phòng');
   assert.match(ts, /undoAllowed\(room: ReservationRoomDTO\): boolean \{\s*if \(this\.hotelChanged\) return false;/);
   assert.match(ts, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(dialogContextReaction\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\) !== 'lock'\) return;\s*this\.hotelChanged = true;/);
-  for (const getter of ['editAllowed', 'addRoomAllowed', 'priceGroupAllowed', 'partnerAllowed']) assert.match(ts, new RegExp(`get ${getter}\\(\\): boolean \\{ return canEditReservation\\(this\\.readOnly\\)`), `${getter} theo readOnly (gồm hotelChanged)`);
+  for (const getter of ['editAllowed', 'addRoomAllowed', 'partnerAllowed']) assert.match(ts, new RegExp(`get ${getter}\\(\\): boolean \\{ return canEditReservation\\(this\\.readOnly\\)`), `${getter} theo readOnly (gồm hotelChanged)`);
   assert.match(html, /@if \(hotelChanged\) \{ <span class="g-text--error" role="alert">\{\{ 'reservation\.price\.hotelChanged' \| translate \}\}<\/span> \}/, 'đang sửa giá: giữ nháp, câu «không lưu được»');
 });
 

@@ -627,7 +627,7 @@ export function roomServerField(field: string, hourly: boolean): string {
   return field;
 }
 
-/** Trường máy chủ của ChangeRoomType / ChangePartner / ChangePriceGroup ⇒ ô «mới» DUY NHẤT của hộp nhạy cảm (`target`). */
+/** Trường máy chủ của ChangeRoomType / ChangePartner ⇒ ô «mới» DUY NHẤT của hộp nhạy cảm (`target`). */
 export function sensitiveServerField(field: string): string {
   return field === 'RoomTypeId' || field === 'PartnerId' || field === 'PartnerGroupId' ? 'target' : field;
 }

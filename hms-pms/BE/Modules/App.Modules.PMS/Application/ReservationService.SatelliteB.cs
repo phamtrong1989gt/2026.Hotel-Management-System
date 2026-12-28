@@ -17,7 +17,6 @@ namespace App.Modules.PMS.Application;
 public partial class ReservationService
 {
     /// <summary>Thao tác của xem trước.</summary>
-    internal const string PreviewPriceGroup = "PriceGroup";
     internal const string PreviewPartner = "Partner";
     internal const string PreviewRoomType = "RoomType";
 
@@ -26,7 +25,7 @@ public partial class ReservationService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] R-06-04-16 / -18 / -20 (xem trước, dev 2026-12-03): KHÔNG khoá, KHÔNG ghi; CÙNG hàm lập kế hoạch giá với lệnh ghi (<see cref="PlanRepriceAsync"/>). Điều kiện chặn đọc lúc mở hộp:
-    /// đơn có phòng-đơn Checkout (<c>PRICE_GROUP_LOCKED</c> / <c>PARTNER_LOCKED</c>), đơn từng ghi công nợ (<c>PARTNER_HAS_RECEIVABLE</c>, VW-06), phòng-đơn không còn Booked (đổi loại phòng).
+    /// đơn có phòng-đơn Checkout (<c>PARTNER_LOCKED</c>), đơn từng ghi công nợ (<c>PARTNER_HAS_RECEIVABLE</c>, VW-06), phòng-đơn không còn Booked (đổi loại phòng).
     /// Đơn / phòng-đơn khác khách sạn ⇒ «không tồn tại» (repository có phạm vi).
     /// </remarks>
     public async Task<APIResponse<ReservationChangePreviewDTO>> PreviewChange(ReservationChangePreviewQuery query, CancellationToken ct = default)
@@ -34,7 +33,7 @@ public partial class ReservationService
         try
         {
             var mode = query.Mode?.Trim();
-            if (mode is not (PreviewPriceGroup or PreviewPartner or PreviewRoomType))
+            if (mode is not (PreviewPartner or PreviewRoomType))
                 return APIResponseWith<ReservationChangePreviewDTO>.WithMessage(false, "Thao tác xem trước không hợp lệ", nameof(query.Mode));
             var reservation = await _reservations.FirstOrDefaultAsync(x => x.Id == query.ReservationId, cancellationToken: ct);
             if (reservation is null)
@@ -58,7 +57,7 @@ public partial class ReservationService
             if (mode == PreviewRoomType)
                 await PreviewRoomTypeAsync(result, reservation, hotel, query, systemDate, ct);
             else
-                await PreviewRegroupAsync(result, reservation, hotel, query, mode == PreviewPartner, systemDate, ct);
+                await PreviewPartnerAsync(result, reservation, hotel, query, systemDate, ct);
             return APIResponseWith<ReservationChangePreviewDTO>.StatusOk(result);
         }
         catch (HotelAccessDeniedException)
@@ -68,56 +67,40 @@ public partial class ReservationService
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationChangePreviewDTO>(ex); }
     }
 
-    /// <summary>Xem trước đổi nhóm đối tác / đổi đối tác: chặn như lệnh ghi (RunRegroupAsync), nhóm sẽ áp, kế hoạch giá từng phòng-đơn Booked / Checkin.</summary>
-    private async Task PreviewRegroupAsync(ReservationChangePreviewDTO result, Reservation reservation, Hotel hotel, ReservationChangePreviewQuery query, bool isPartner, DateTime systemDate, CancellationToken ct)
+    /// <summary>Xem trước đổi đối tác: chặn như lệnh ghi (RunChangePartnerAsync), nhóm sẽ áp, kế hoạch giá từng phòng-đơn Booked / Checkin.</summary>
+    private async Task PreviewPartnerAsync(ReservationChangePreviewDTO result, Reservation reservation, Hotel hotel, ReservationChangePreviewQuery query, DateTime systemDate, CancellationToken ct)
     {
         var rooms = await _reservationRooms.GetAllAsync(x => x.ReservationId == reservation.Id, ct);
         if (rooms.Any(x => x.Status == EReservationRoomStatus.Checkout))
         {
-            result.BlockCode = isPartner ? ReservationEditRules.CodePartnerLocked : ReservationEditRules.CodePriceGroupLocked;
-            result.BlockMessage = isPartner ? ReservationEditRules.MsgPartnerLocked : ReservationEditRules.MsgPriceGroupLocked;
+            result.BlockCode = ReservationEditRules.CodePartnerLocked;
+            result.BlockMessage = ReservationEditRules.MsgPartnerLocked;
             return;
         }
 
-        if (isPartner)
+        result.EverHadReceivable = (await _folioBalance.GetOrderBalanceAsync(reservation.Id, null, ct))?.EverHadReceivable == true;
+        if (result.EverHadReceivable)
         {
-            result.EverHadReceivable = (await _folioBalance.GetOrderBalanceAsync(reservation.Id, null, ct))?.EverHadReceivable == true;
-            if (result.EverHadReceivable)
-            {
-                result.BlockCode = ReservationEditRules.CodePartnerHasReceivable;
-                result.BlockMessage = ReservationEditRules.MsgPartnerHasReceivable;
-                return;
-            }
+            result.BlockCode = ReservationEditRules.CodePartnerHasReceivable;
+            result.BlockMessage = ReservationEditRules.MsgPartnerHasReceivable;
+            return;
         }
 
-        int? groupId;
-        if (isPartner)
+        if (query.PartnerId is not > 0)
+            return;
+        var partner = await _partners.FirstOrDefaultAsync(x => x.Id == query.PartnerId.Value, cancellationToken: ct);
+        if (partner is null)
+            return;
+        result.PartnerName = partner.Name;
+        var groupId = partner.PartnerGroupId;
+        // dev 2026-12-04 (hộp gộp): đối tác phải thuộc nhóm đã chọn ở ô 1 — không thuộc ⇒ cờ lỗi (lệnh ghi trả PARTNER_NOT_IN_GROUP), không lập kế hoạch giá.
+        if (query.PartnerGroupId is > 0 && query.PartnerGroupId != groupId)
         {
-            if (query.PartnerId is not > 0)
-                return;
-            var partner = await _partners.FirstOrDefaultAsync(x => x.Id == query.PartnerId.Value, cancellationToken: ct);
-            if (partner is null)
-                return;
-            result.PartnerName = partner.Name;
-            groupId = partner.PartnerGroupId;
-            // dev 2026-12-04 (hộp gộp): đối tác phải thuộc nhóm đã chọn ở ô 1 — không thuộc ⇒ cờ lỗi (lệnh ghi trả PARTNER_NOT_IN_GROUP), không lập kế hoạch giá.
-            if (query.PartnerGroupId is > 0 && query.PartnerGroupId != groupId)
-            {
-                result.PartnerOutsideGroup = true;
-                return;
-            }
-        }
-        else
-        {
-            if (query.PartnerGroupId is not > 0)
-                return;
-            groupId = query.PartnerGroupId;
-            var current = await _partners.FirstOrDefaultAsync(x => x.Id == reservation.PartnerId, cancellationToken: ct);
-            result.PartnerName = current?.Name;
-            result.PartnerOutsideGroup = current is not null && current.PartnerGroupId != groupId;   // Q2 dev 2026-12-03: VẪN cho đổi, hộp cảnh báo
+            result.PartnerOutsideGroup = true;
+            return;
         }
 
-        var group = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == groupId!.Value, cancellationToken: ct);
+        var group = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == groupId, cancellationToken: ct);
         if (group is null)
             return;
         result.NewPartnerGroupId = group.Id;
