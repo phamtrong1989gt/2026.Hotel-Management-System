@@ -7,16 +7,17 @@
       <ct-date class="input-sm mb-0" label="operations-report.flash.businessDay" [maxDate]="maxDate!" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
     </app-operations-report-toolbar>
 
-    @if (!viewed) {
-      <g-empty-state icon="query_stats" title="operations-report.notViewed" />
-    } @else if (failed) {
-      <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
-    } @else if (reportLoading && !report) {
-      <g-skeleton [rows]="8" />
-    } @else if (report) {
-      @if (reportLoading) { <mat-progress-bar mode="indeterminate" /> }
-      <app-operations-report-flash-blocks [data]="report" />
-    }
+    <div [pmsHoldHeight]="reportLoading">
+      @if (!viewed) {
+        <g-empty-state icon="query_stats" title="operations-report.notViewed" />
+      } @else if (failed) {
+        <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
+      } @else if (reportLoading && !report) {
+        <g-skeleton [rows]="8" />
+      } @else if (report) {
+        <app-operations-report-flash-blocks [data]="report" />
+      }
+    </div>
 
     @if (printData) {
       <app-operations-report-print [data]="printData" [kind]="reportKey" (closed)="closePrint()" />

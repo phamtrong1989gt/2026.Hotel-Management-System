@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `303a4380455c1000`
+- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `cc8e3051e123ff7c`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 12 endpoint · screens 7 màn) · BE 56 tệp mới (interface + service 10 partial, Rules / Math / Exception, 3 kiểu chiếu, 1 enum Domain, 11 lệnh, 26 DTO, controller) + 1 khối DI PmsModule · 7 export.json · sso-114 · test 8 tệp (70 ca) · FE 25 tệp `features/main/guest-report/` + 6 route + 2 test node (18 ca; nợ UI: `../ui-debt.md`)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

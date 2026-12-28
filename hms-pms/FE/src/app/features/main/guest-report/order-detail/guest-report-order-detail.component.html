@@ -15,7 +15,7 @@
     } @else if (state === 'loading' && !detail) {
       <g-skeleton [rows]="6" />
     } @else {
-      @if (state === 'loading') { <mat-progress-bar mode="indeterminate" /> }
+      @if (state === 'loading') { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
       <g-simple-table dense [columns]="columns" [rows]="detail?.rows ?? []" [trackBy]="trackRow" [sttOffset]="sttStart" caption="guest-report.orders.detailCaption" emptyText="guest-report.empty" />
     }
     <mat-paginator class="paginator-table" [length]="detail?.totalRows ?? 0" [pageIndex]="pageIndex - 1" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" (page)="onPage($event)" showFirstLastButtons></mat-paginator>

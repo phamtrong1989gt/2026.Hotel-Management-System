@@ -8,6 +8,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import {
   OPERATIONS_REPORT_KIND, OperationsReportContextDTO, OperationsReportFilter, OperationsReportKind, OperationsReportStockRowDTO,
 } from '../operations-report.model';
@@ -23,7 +24,7 @@ import { OperationsReportStockMovementsComponent } from '../stock-movements/oper
 @Component({
   selector: 'app-operations-report-stock',
   templateUrl: './operations-report-stock.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

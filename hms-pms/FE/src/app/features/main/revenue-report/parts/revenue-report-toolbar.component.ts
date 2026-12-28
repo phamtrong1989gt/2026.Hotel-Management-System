@@ -32,10 +32,8 @@ import type { RevenueReportPageBase } from './revenue-report-page.base';
     <p class="g-text--xs g-text--muted g-m-0">
       {{ 'revenue-report.systemDateLine' | translate: { day: host.systemDate ? host.dmy(host.systemDate) : '—' } }}
       @if (host.dataAt; as at) { · {{ 'revenue-report.dataAtLine' | translate: { at: (at | date: 'dd/MM/yyyy HH:mm') } }} }
+      @if (host.filterChanged) { · <span class="g-text--warn" role="status">{{ 'revenue-report.block.changed' | translate }}</span> }
     </p>
-    @if (host.filterChanged) {
-      <p class="g-text--xs g-text--warn g-m-0" role="status">{{ 'revenue-report.block.changed' | translate }}</p>
-    }
     @if (host.contextState === 'ready' && !host.systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'revenue-report.noSystemDate' | translate }}</span></p>
     }

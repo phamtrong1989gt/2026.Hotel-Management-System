@@ -10,6 +10,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import {
   OPERATIONS_REPORT_KIND, OPERATIONS_REPORT_PAGE_SIZE, OperationsReportFilter, OperationsReportInternalControlDTO, OperationsReportInternalControlRowDTO,
   OperationsReportKind,
@@ -24,7 +25,7 @@ import { OperationsReportToolbarComponent } from '../parts/operations-report-too
 @Component({
   selector: 'app-operations-report-internal-control',
   templateUrl: './operations-report-internal-control.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, OperationsReportBackComponent, OperationsReportToolbarComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

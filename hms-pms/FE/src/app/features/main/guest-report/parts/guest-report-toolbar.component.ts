@@ -30,13 +30,9 @@ import type { GuestReportPageBase } from './guest-report-page.base';
     <p class="g-text--xs g-text--muted g-m-0">
       {{ 'guest-report.systemDateLine' | translate: { day: host.systemDate ? host.dmy(host.systemDate) : '—' } }}
       @if (host.dataAt; as at) { · {{ 'guest-report.dataAtLine' | translate: { at: (at | date: 'dd/MM/yyyy HH:mm') } }} }
+      @if (host.filterChanged) { · <span class="g-text--warn" role="status">{{ 'guest-report.block.changed' | translate }}</span> }
+      @if (host.slow) { · <span role="status">{{ 'guest-report.slow' | translate }}</span> }
     </p>
-    @if (host.filterChanged) {
-      <p class="g-text--xs g-text--warn g-m-0" role="status">{{ 'guest-report.block.changed' | translate }}</p>
-    }
-    @if (host.slow) {
-      <p class="g-text--xs g-text--muted g-m-0" role="status">{{ 'guest-report.slow' | translate }}</p>
-    }
     @if (host.contextState === 'ready' && !host.systemDate) {
       <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'guest-report.noSystemDate' | translate }}</span></p>
     }

@@ -235,6 +235,9 @@ export abstract class OperationsReportPageBase<Row extends object> extends BaseM
   /** Đang đọc báo cáo của lần Xem (khoá Xem / Xuất / In). */
   protected get busy(): boolean { return this.isProcess.listDataTable && this.viewed; }
 
+  /** Đã bấm «Xem», số mới chưa về: bảng là khung xương, khối giữ nguyên chiều cao (`pmsHoldHeight`). Lật trang thì không tính (dòng cũ còn đó). */
+  get waiting(): boolean { return this.viewed && this.isProcess.listDataTable && !this.result; }
+
   /** «Số liệu lúc» của lần Xem gần nhất (ISO) hoặc null. */
   get dataAt(): string | null { return this.result?.header?.dataAt ?? null; }
 

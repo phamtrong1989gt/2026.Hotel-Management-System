@@ -10,6 +10,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { roleKeyOf } from '@ui/base/object-history';
 import { CtSelectForApiMultiComponent } from '@ui/forms/ct-select-for-api-multi/ct-select-for-api-multi.component';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { FolioMainComponent } from '../../folio/main/folio-main.component';
 import { FOLIO_ROLE_ACTIONS } from '../../folio/folio.model';
 import { GUEST_REPORT_KIND, GUEST_REPORT_OPTION_PAGE, GuestReportFilter, GuestReportOptionDTO, GuestReportOrderPageDTO, GuestReportOrderRowDTO } from '../guest-report.model';
@@ -26,7 +27,7 @@ import { GuestReportOrderDetailComponent } from '../order-detail/guest-report-or
   selector: 'app-guest-report-orders',
   templateUrl: './guest-report-orders.component.html',
   imports: [
-    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, CtSelectForApiMultiComponent, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent,
+    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, CtSelectForApiMultiComponent, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent,
   ],
   providers: [GuestReportService],
   changeDetection: ChangeDetectionStrategy.Eager,

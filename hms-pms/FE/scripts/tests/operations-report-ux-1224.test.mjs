@@ -93,7 +93,7 @@ test('S8 nối dây: Xuất / In khoá theo outputBlockKey (có `changed`), dòn
   assert.match(base, /outputBlock\(this\.viewed, this\.failed, this\.running \|\| this\.busy, this\.filterChanged\)/);
   assert.doesNotMatch(base, /exporting/, 'bỏ toast «Đang tạo tệp…»');
   const bar = src('parts/operations-report-toolbar.component.ts');
-  assert.match(bar, /@if \(host\.filterChanged\) \{\s*<p class="g-text--xs g-text--warn g-m-0" role="status">\{\{ 'operations-report\.block\.changed' \| translate \}\}<\/p>/);
+  assert.match(bar, /@if \(host\.filterChanged\) \{ · <span class="g-text--warn" role="status">\{\{ 'operations-report\.block\.changed' \| translate \}\}<\/span> \}/);
   assert.equal((bar.match(/\[attr\.title\]="host\.outputBlockKey \? \(host\.outputBlockKey \| translate\) : null"/g) ?? []).length, 2, 'Xuất và In cùng có tooltip lý do');
   for (const l of ['vi', 'en']) {
     assert.ok(lang(l).block.changed, `block.changed ${l}`);

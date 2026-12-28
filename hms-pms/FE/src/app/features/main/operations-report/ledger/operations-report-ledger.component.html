@@ -31,12 +31,12 @@
           @if (viewed && applied) {
             <p class="g-card__subtitle">
               @if (ledgerKind === K.CityLedger) { {{ 'operations-report.ledger.asOfLine' | translate: { day: dmy(applied.asOfDate ?? systemDate) } }} · }
-              {{ 'operations-report.rowsLine' | translate: { n: result?.totalRows ?? 0 } }}
+              {{ 'operations-report.rowsLine' | translate: { n: result?.totalRows ?? '—' } }}
             </p>
           }
         </div>
       </div>
-      <div class="g-card__body g-stack g-stack--sm">
+      <div class="g-card__body g-stack g-stack--sm" [pmsHoldHeight]="waiting">
         @if (ledgerKind === K.Deposit) {
           <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'operations-report.ledger.depositNote' | translate }}</span></p>
         }
@@ -44,10 +44,10 @@
           <g-empty-state icon="query_stats" title="operations-report.notViewed" />
         } @else if (failed) {
           <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
-        } @else if (isProcess.listDataTable && !result) {
+        } @else if (waiting) {
           <g-skeleton [rows]="6" />
         } @else {
-          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          @if (isProcess.listDataTable) { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
           <g-simple-table [columns]="columns" [rows]="listData" [stickyStart]="2" stickyHeader [footer]="footer" [footerLabel]="footerLabel" [footerLabelColumn]="footerLabelColumn" [sttOffset]="sttStart"
             caption="operations-report.ledger.title" emptyText="operations-report.empty">
             <ng-template gSimpleCell="deposit" let-row>

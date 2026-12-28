@@ -14,6 +14,7 @@ import { GTabsComponent, GTabDef } from '@ui/tabs/g-tabs.component';
 import { roleKeyOf } from '@ui/base/object-history';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { FolioMainComponent } from '../../folio/main/folio-main.component';
 import { FOLIO_ROLE_ACTIONS } from '../../folio/folio.model';
 import {
@@ -41,7 +42,7 @@ export const LEDGER_TABS: readonly OperationsReportKind[] = [OPERATIONS_REPORT_K
 @Component({
   selector: 'app-operations-report-ledger',
   templateUrl: './operations-report-ledger.component.html',
-  imports: [SharedModule, CtSelectForApiComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, CtSelectForApiComponent, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

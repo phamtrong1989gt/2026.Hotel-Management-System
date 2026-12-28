@@ -18,22 +18,24 @@
       <div class="g-card__header">
         <div class="g-stack g-stack--xs g-min-w-0">
           <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">balance</mat-icon><span>{{ 'revenue-report.reconciliation.card' | translate }}</span></h3>
-          @if (report; as r) {
+          @if (viewed && !failed && applied) {
             <p class="g-card__subtitle">
-              {{ 'revenue-report.reconciliation.subtitle' | translate: { hotel: context?.hotelName ?? '', from: dmy(applied?.fromDate), to: dmy(applied?.toDate) } }}
-              · {{ 'revenue-report.dataAtLine' | translate: { at: (r.header.dataAt | date: 'dd/MM/yyyy HH:mm') } }}
-              · {{ 'revenue-report.systemDateLine' | translate: { day: dmy(r.header.systemDate) } }}
+              {{ 'revenue-report.reconciliation.subtitle' | translate: { hotel: context?.hotelName ?? '', from: dmy(applied.fromDate), to: dmy(applied.toDate) } }}
+              @if (report; as r) {
+                · {{ 'revenue-report.dataAtLine' | translate: { at: (r.header.dataAt | date: 'dd/MM/yyyy HH:mm') } }}
+                · {{ 'revenue-report.systemDateLine' | translate: { day: dmy(r.header.systemDate) } }}
+              }
             </p>
           }
         </div>
       </div>
-      <div class="g-card__body g-stack g-stack--sm">
+      <div class="g-card__body g-stack g-stack--sm" [pmsHoldHeight]="waiting">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
         } @else if (failed) {
           <g-error-state [title]="failedMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
         } @else if (report) {
-          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          @if (isProcess.listDataTable) { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
           @if (!report.hasInvoices) {
             <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'revenue-report.reconciliation.noInvoices' | translate }}</span></p>
           }
@@ -108,13 +110,13 @@
           <g-button size="sm" type="outlined" color="neutral" icon="open_in_new" (click)="openInvoiceScreen()">{{ 'revenue-report.reconciliation.openInvoice' | translate }}</g-button>
         }
       </div>
-      <div class="g-card__body g-stack g-stack--sm">
+      <div class="g-card__body g-stack g-stack--sm" [pmsHoldHeight]="waiting">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
         } @else if (failed) {
           <g-error-state [title]="failedMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
         } @else if (report) {
-          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          @if (isProcess.listDataTable) { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
           <g-simple-table [columns]="billColumns" [rows]="listData" [footer]="billFooter" footerLabelColumn="bookingReference"
             [footerLabel]="{ key: 'revenue-report.reconciliation.billFooter', params: { n: report.billCount } }" [sttOffset]="sttStart"
             caption="revenue-report.reconciliation.billCaption" emptyText="revenue-report.empty" />

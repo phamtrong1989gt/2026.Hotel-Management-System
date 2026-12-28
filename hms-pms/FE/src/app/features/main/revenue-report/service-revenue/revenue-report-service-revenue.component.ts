@@ -9,6 +9,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { REVENUE_REPORT_KIND, RevenueReportContextDTO, RevenueReportFilter, RevenueReportMismatchDTO, RevenueReportPageDTO, RevenueReportServiceRowDTO } from '../revenue-report.model';
 import { RevenueReportService } from '../revenue-report.service';
 import { buildQuery, canOpenServiceDetail, mismatchUser, serviceDetailQuery, toChoices } from '../revenue-report.util';
@@ -22,7 +23,7 @@ import { RevenueReportServiceRevenueDetailComponent } from '../service-revenue-d
 @Component({
   selector: 'app-revenue-report-service-revenue',
   templateUrl: './revenue-report-service-revenue.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent],
   providers: [RevenueReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

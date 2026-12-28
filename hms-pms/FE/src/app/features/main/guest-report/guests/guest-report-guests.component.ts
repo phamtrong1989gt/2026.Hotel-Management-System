@@ -8,6 +8,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { GUEST_REPORT_KIND, GuestReportFilter, GuestReportGuestPageDTO, GuestReportGuestRowDTO } from '../guest-report.model';
 import { GuestReportService } from '../guest-report.service';
 import { buildQuery } from '../guest-report.util';
@@ -20,7 +21,7 @@ import { GuestReportPrintComponent } from '../parts/guest-report-print.component
 @Component({
   selector: 'app-guest-report-guests',
   templateUrl: './guest-report-guests.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
   providers: [GuestReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -60,12 +61,11 @@ export class GuestReportGuestsComponent extends GuestReportPageBase<GuestReportG
   }
 
   /** Năm ô của khối tổng hợp (R-15-14-21). */
-  get summaryTiles(): { key: string; value: number }[] {
+  get summaryTiles(): { key: string; value: number | null }[] {
     const s = this.report?.summary;
-    if (!s) return [];
     return [
-      { key: 'guest-report.guests.domestic', value: s.domestic }, { key: 'guest-report.guests.foreign', value: s.foreign }, { key: 'guest-report.guests.anonymized', value: s.anonymized },
-      { key: 'guest-report.guests.totalGuests', value: s.totalGuests }, { key: 'guest-report.guests.staysWithoutGuest', value: s.staysWithoutGuest },
+      { key: 'guest-report.guests.domestic', value: s?.domestic ?? null }, { key: 'guest-report.guests.foreign', value: s?.foreign ?? null }, { key: 'guest-report.guests.anonymized', value: s?.anonymized ?? null },
+      { key: 'guest-report.guests.totalGuests', value: s?.totalGuests ?? null }, { key: 'guest-report.guests.staysWithoutGuest', value: s?.staysWithoutGuest ?? null },
     ];
   }
 }

@@ -9,6 +9,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import {
   REVENUE_REPORT_KIND, REVENUE_REPORT_OPTION_PAGE, REVENUE_REPORT_PARTNER_MAX_PAGES,
   RevenueReportContextDTO, RevenueReportFilter, RevenueReportOptionDTO, RevenueReportPageDTO, RevenueReportSourceRowDTO,
@@ -24,7 +25,7 @@ import { RevenueReportPrintComponent } from '../parts/revenue-report-print.compo
 @Component({
   selector: 'app-revenue-report-source',
   templateUrl: './revenue-report-source.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent],
   providers: [RevenueReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

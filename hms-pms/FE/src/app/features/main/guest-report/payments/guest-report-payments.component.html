@@ -17,18 +17,26 @@
       <ct-checkbox [ngModel]="filter.includeCancelled" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('includeCancelled', !!$event)" [label]="'guest-report.includeCancelled' | translate" />
     </app-guest-report-toolbar>
 
-    @if (viewed && !failed && report) {
+    @if (viewed && !failed) {
       <section class="g-card g-card--titled g-mb-3">
         <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">account_balance</mat-icon><span>{{ 'guest-report.payments.methods' | translate }}</span></h3></div>
-        <div class="g-card__body g-stack g-stack--sm">
-          <g-simple-table [columns]="methodCols" [rows]="report.methods" [footer]="report.methodTotal" footerLabelColumn="serviceName" caption="guest-report.payments.methods" emptyText="guest-report.empty" />
-          <p class="g-text--xs g-text--muted g-m-0">{{ 'guest-report.payments.signNote' | translate }}</p>
+        <div class="g-card__body g-stack g-stack--sm" [pmsHoldHeight]="!report">
+          @if (report; as r) {
+            <g-simple-table [columns]="methodCols" [rows]="r.methods" [footer]="r.methodTotal" footerLabelColumn="serviceName" caption="guest-report.payments.methods" emptyText="guest-report.empty" />
+            <p class="g-text--xs g-text--muted g-m-0">{{ 'guest-report.payments.signNote' | translate }}</p>
+          } @else {
+            <g-skeleton [rows]="4" />
+          }
         </div>
       </section>
       <section class="g-card g-card--titled g-mb-3">
         <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">point_of_sale</mat-icon><span>{{ 'guest-report.payments.shifts' | translate }}</span></h3></div>
-        <div class="g-card__body g-stack">
-          <g-simple-table [columns]="shiftCols" [rows]="report.shifts" [footer]="report.shiftTotal" footerLabelColumn="label" caption="guest-report.payments.shifts" emptyText="guest-report.empty" />
+        <div class="g-card__body g-stack" [pmsHoldHeight]="!report">
+          @if (report; as r) {
+            <g-simple-table [columns]="shiftCols" [rows]="r.shifts" [footer]="r.shiftTotal" footerLabelColumn="label" caption="guest-report.payments.shifts" emptyText="guest-report.empty" />
+          } @else {
+            <g-skeleton [rows]="4" />
+          }
         </div>
       </section>
     }
@@ -38,19 +46,19 @@
         <div class="g-stack g-stack--xs g-min-w-0">
           <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'guest-report.payments.transactions' | translate }}</span></h3>
           @if (viewed && applied) {
-            <p class="g-card__subtitle">{{ 'guest-report.rangeLine' | translate: { from: dmy(applied.fromDate), to: dmy(applied.toDate), n: result?.totalRows ?? 0 } }}</p>
+            <p class="g-card__subtitle">{{ 'guest-report.rangeLine' | translate: { from: dmy(applied.fromDate), to: dmy(applied.toDate), n: result?.totalRows ?? '—' } }}</p>
           }
         </div>
       </div>
-      <div class="g-card__body g-stack g-stack--sm">
+      <div class="g-card__body g-stack g-stack--sm" [pmsHoldHeight]="waiting">
         @if (!viewed) {
           <g-empty-state icon="query_stats" title="guest-report.notViewed" />
         } @else if (failed) {
           <g-error-state [title]="failedMessage || ('guest-report.loadFailed' | translate)" [retryLabel]="'guest-report.retry' | translate" (retry)="retry()" />
-        } @else if (isProcess.listDataTable && !result) {
+        } @else if (waiting) {
           <g-skeleton [rows]="6" />
         } @else {
-          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          @if (isProcess.listDataTable) { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
           <g-simple-table [columns]="columns" [rows]="listData" [sttOffset]="sttStart" caption="guest-report.payments.transactions" emptyText="guest-report.empty" />
           @for (n of notes; track $index) {
             <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ n }}</span></p>

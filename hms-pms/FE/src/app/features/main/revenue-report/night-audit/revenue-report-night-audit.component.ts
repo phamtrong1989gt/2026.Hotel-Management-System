@@ -8,6 +8,7 @@ import { EMPTY, Observable, Subscription, filter as rxFilter, map } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import {
   REVENUE_REPORT_KIND, REVENUE_REPORT_OPTION_PAGE, RevenueReportClosedDayDTO, RevenueReportContextDTO, RevenueReportFilter, RevenueReportNightAuditDTO, RevenueReportPageDTO,
   RevenueReportTransactionRowDTO,
@@ -25,7 +26,7 @@ import { RevenueReportNightAuditBlocksComponent } from '../parts/revenue-report-
   selector: 'app-revenue-report-night-audit',
   templateUrl: './revenue-report-night-audit.component.html',
   imports: [
-    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent,
+    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, RevenueReportTabsComponent, RevenueReportToolbarComponent, RevenueReportPrintComponent,
     RevenueReportNightAuditBlocksComponent,
   ],
   providers: [RevenueReportService],
@@ -74,6 +75,9 @@ export class RevenueReportNightAuditComponent extends RevenueReportPageBase<Reve
 
   /** «Số liệu lúc» của báo cáo. */
   override get dataAt(): string | null { return this.report?.header?.dataAt ?? null; }
+
+  /** Bảng giao dịch chưa có dòng nào của lần Xem: đang đọc báo cáo, hoặc đang đọc trang đầu của bảng (lật trang thì dòng cũ còn đó). */
+  get transactionsWaiting(): boolean { return this.reportLoading || (this.isProcess.listDataTable && this.listData.length === 0); }
 
   /** Đổi khách sạn: bỏ báo cáo + ô ngày cũ. */
   protected override resetOnContext(): void {
@@ -124,6 +128,7 @@ export class RevenueReportNightAuditComponent extends RevenueReportPageBase<Reve
     this.report = null;
     this.reportLoading = true;
     this.transactionMessage = '';
+    this.loadError = false;   // lỗi lật trang của lần Xem trước không hiện trong lúc chờ lần này
     this.listData = [];
     this.reportSub = this.service.nightAudit(buildQuery(this.kind, applied, 1, this.defaultPageSize)).subscribe({
       next: (res) => {

@@ -176,6 +176,14 @@
 .pms-card-dot--neutral { background: var(--g-color-neutral-200); color: var(--g-color-on-surface-muted); }
 // Chân bảng không kẻ vạch trên: bảng đã có khung riêng, thêm vạch thành hai đường sát nhau (dev 2026-12-11).
 .pms-footer-plain .g-table-footer { border-top: 0; }
+// Vạch «đang nạp lại» đặt trong cột có khe (.g-stack): nằm trong lề trên của cột, KHÔNG chiếm chỗ ⇒ đổi trang không đẩy bảng xuống rồi kéo lên (dev 2026-12-28, các màn báo cáo).
+.g-stack:has(> .pms-progress-over) { position: relative; }
+.mat-mdc-progress-bar.pms-progress-over { position: absolute; inset: calc(-1 * var(--g-space-2)) 0 auto; }
+// Khối đang GIỮ chiều cao trong lúc chờ lượt đọc mới (chỉ thị pmsHoldHeight): khung xương cao hơn khối thì bị cắt, phân trang nằm yên ở đáy khối, ẩn dòng «1 – 20 / 20» vì đó là số của lần xem trước (dev 2026-12-28, nút «Xem» của các màn báo cáo).
+.pms-hold-height,
+.pms-hold-height > g-skeleton { overflow: hidden; }
+.pms-hold-height > .paginator-table { margin-top: auto; }
+.pms-hold-height > .paginator-table .mat-mdc-paginator-range-label { visibility: hidden; }
 // Hộp «Check-in / Check-out toàn đơn» (đơn đông phòng): thân hộp KHÔNG cuộn — chip, ô nhập, nút đứng yên; CHỈ bảng (hoặc bảng kết quả) cuộn. Dòng của bảng là chữ nhiều hàng.
 // Khung viền mặc định của g-simple-table là content-box 100% + viền 1px ⇒ rộng hơn chỗ chứa 2px: trong vùng cuộn thành thanh cuộn ngang và mất mép phải (dev 2026-12-11). Lõi ghi «chưa chữa» ⇒ TẠM ở app.
 g-simple-table > .g-table-wrap { box-sizing: border-box; }

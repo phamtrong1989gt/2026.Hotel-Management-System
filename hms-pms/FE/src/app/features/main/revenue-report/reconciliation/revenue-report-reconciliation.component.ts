@@ -12,6 +12,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { roleKeyOf } from '@ui/base/object-history';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import {
   REVENUE_REPORT_RECONCILIATION, RevenueReportFilter, RevenueReportPageDTO, RevenueReportReconciliationDTO, RevenueReportReconciliationPage,
   RevenueReportReconciliationRowDTO, RevenueReportUnbilledRowDTO,
@@ -30,7 +31,7 @@ interface ReconciliationCell { key: Exclude<keyof RevenueReportReconciliationRow
   selector: 'app-revenue-report-reconciliation',
   templateUrl: './revenue-report-reconciliation.component.html',
   styleUrl: './revenue-report-reconciliation.component.scss',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, RevenueReportTabsComponent, RevenueReportToolbarComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, RevenueReportTabsComponent, RevenueReportToolbarComponent],
   providers: [RevenueReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

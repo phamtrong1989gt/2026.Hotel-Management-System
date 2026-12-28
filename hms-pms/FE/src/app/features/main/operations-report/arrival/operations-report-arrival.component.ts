@@ -11,6 +11,7 @@ import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '
 import { GTabsComponent, GTabDef } from '@ui/tabs/g-tabs.component';
 import { roleKeyOf } from '@ui/base/object-history';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { ReservationDetailComponent } from '../../reservation/detail/reservation-detail.component';
 import { RESERVATION_ROLE_ACTIONS } from '../../reservation/reservation.model';
 import {
@@ -32,7 +33,7 @@ type ArrivalRow = OperationsReportArrivalRowDTO | OperationsReportArrivalGroupRo
 @Component({
   selector: 'app-operations-report-arrival',
   templateUrl: './operations-report-arrival.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, GTabsComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent],
   providers: [OperationsReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

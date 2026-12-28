@@ -116,7 +116,7 @@ test('quyền: controller = REVENUE_REPORT_ROLE_ACTIONS = script sso-110 + sso-1
   assert.match(ts.occupancy, /canOpen\(row[^)]*\): boolean \{\s*return this\.hasRole\(this\.roleKey\['Detail'\]\)/);
   assert.match(ts.service, /canOpen\(row[^)]*\): boolean \{\s*return this\.hasRole\(this\.roleKey\['Detail'\]\)/);
   assert.match(ts.night, /this\.report && this\.hasRole\(this\.roleKey\['Detail'\]\)\) this\.search\(\)/);
-  assert.match(html.night, /\[hidden\]="!report \|\| !hasRole\(roleKey\['Detail'\]\)"/);
+  assert.match(html.night, /\[class\.is-hidden\]="!viewed \|\| failed \|\| !hasRole\(roleKey\['Detail'\]\)"/);
   // Xuất ⇔ Export, In ⇔ Print (nút + hàm)
   assert.match(toolbar, /@if \(host\.hasRole\(host\.roleKey\[host\.exportAction\]\)\) \{[\s\S]*?host\.exportReport\(\)/);
   assert.match(toolbar, /@if \(host\.printable && host\.hasRole\(host\.roleKey\['Print'\]\)\) \{[\s\S]*?host\.print\(\)/);

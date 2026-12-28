@@ -11,6 +11,7 @@ import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { ReportDrill } from '../../../shared/report-drill.util';
 import {
   GUEST_REPORT_KIND, PAYMENT_KINDS, GuestReportContextDTO, GuestReportFilter, GuestReportPaymentMethodRowDTO, GuestReportPaymentPageDTO, GuestReportPaymentRowDTO, GuestReportShiftRowDTO,
@@ -26,7 +27,7 @@ import { GuestReportPrintComponent } from '../parts/guest-report-print.component
 @Component({
   selector: 'app-guest-report-payments',
   templateUrl: './guest-report-payments.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
   providers: [GuestReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

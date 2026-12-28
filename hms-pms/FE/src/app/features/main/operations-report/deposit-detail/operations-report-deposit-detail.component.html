@@ -7,7 +7,7 @@
     } @else if (state === 'loading' && rows.length === 0) {
       <g-skeleton [rows]="4" />
     } @else {
-      @if (state === 'loading') { <mat-progress-bar mode="indeterminate" /> }
+      @if (state === 'loading') { <mat-progress-bar class="pms-progress-over" mode="indeterminate" /> }
       <g-simple-table dense [columns]="columns" [rows]="rows" [trackBy]="trackRow" [footer]="footer" footerLabelColumn="folioName" caption="operations-report.ledger.depositCaption" emptyText="operations-report.empty" />
     }
   </div>

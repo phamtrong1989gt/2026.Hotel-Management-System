@@ -9,6 +9,7 @@ import type { SimpleTableColumn } from '@ui/simple-table';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { GUEST_REPORT_KIND, GuestReportContextDTO, GuestReportFilter, GuestReportServiceUsagePageDTO, GuestReportServiceUsageRowDTO } from '../guest-report.model';
 import { GuestReportService } from '../guest-report.service';
 import { buildQuery, keepIds, toChoices, toIds } from '../guest-report.util';
@@ -21,7 +22,7 @@ import { GuestReportPrintComponent } from '../parts/guest-report-print.component
 @Component({
   selector: 'app-guest-report-service-usage',
   templateUrl: './guest-report-service-usage.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, GuestReportTabsComponent, GuestReportToolbarComponent, GuestReportPrintComponent],
   providers: [GuestReportService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,

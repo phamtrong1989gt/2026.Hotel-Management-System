@@ -31,10 +31,8 @@ import type { OperationsReportPageBase } from './operations-report-page.base';
     <p class="g-text--xs g-text--muted g-m-0">
       {{ 'operations-report.systemDateLine' | translate: { day: host.systemDate ? host.dmy(host.systemDate) : '—' } }}
       @if (host.dataAt; as at) { · {{ 'operations-report.dataAtLine' | translate: { at: (at | date: 'dd/MM/yyyy HH:mm') } }} }
+      @if (host.filterChanged) { · <span class="g-text--warn" role="status">{{ 'operations-report.block.changed' | translate }}</span> }
     </p>
-    @if (host.filterChanged) {
-      <p class="g-text--xs g-text--warn g-m-0" role="status">{{ 'operations-report.block.changed' | translate }}</p>
-    }
     @if (host.asOfNote) {
       <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'operations-report.ledger.asOfAfterSystem' | translate: { day: host.dmy(host.systemDate) } }}</span></p>
     }

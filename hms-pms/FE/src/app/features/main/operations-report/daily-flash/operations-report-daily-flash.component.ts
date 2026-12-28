@@ -7,6 +7,7 @@ import { EMPTY, Observable, Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { ApiResponseData } from '@core/models/app.model';
+import { HoldHeightDirective } from '../../../shared/hold-height.directive';
 import { OPERATIONS_REPORT_KIND, OperationsReportDailyFlashDTO, OperationsReportFilter, OperationsReportKind } from '../operations-report.model';
 import { OperationsReportService } from '../operations-report.service';
 import { buildQuery, mustStop } from '../operations-report.util';
@@ -20,7 +21,7 @@ import { OperationsReportFlashBlocksComponent } from '../parts/operations-report
   selector: 'app-operations-report-daily-flash',
   templateUrl: './operations-report-daily-flash.component.html',
   imports: [
-    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent,
+    SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, HoldHeightDirective, OperationsReportBackComponent, OperationsReportToolbarComponent, OperationsReportPrintComponent,
     OperationsReportFlashBlocksComponent,
   ],
   providers: [OperationsReportService],

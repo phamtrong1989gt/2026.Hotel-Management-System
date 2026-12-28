@@ -75,7 +75,7 @@ export const cellText = cell; export const cellDateTime = cell; export const cel
 function stubs() {
   return {
     '@angular/core': `export const Component = () => (t: any) => t; export const Directive = () => (t: any) => t; export const ChangeDetectionStrategy = { Eager: 0 };
-      export class Injector {} export class DestroyRef {} export const Injectable = () => (t: any) => t;`,
+      export class Injector {} export class DestroyRef {} export const Injectable = () => (t: any) => t; export class ElementRef {} export const Input = () => () => undefined; export const inject = () => ({});`,
     '@angular/router': 'export class ActivatedRoute {}',
     rxjs: reexportRx(),
     '@ui/base/base-main-module.component': FAKE_BASE,
