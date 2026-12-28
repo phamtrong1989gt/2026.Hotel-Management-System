@@ -4,6 +4,7 @@ using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using FluentAssertions;
 using OfficeOpenXml;
+using PTCore.Modules.Reporting.Application;
 
 namespace App.Tests.PMS.Modules.RevenueReport;
 
@@ -204,6 +205,107 @@ public sealed class RevenueReportReconciliationTests : IDisposable
         response.Status.Should().BeFalse();
         response.Message.Should().Be("Không ghi được nhật ký thao tác, vui lòng thử lại.");
         response.Data.Should().BeNull();
+    }
+
+    private static RevenueReportReconciliationExportCommand PrintPeriod() => new() { FromDate = RevenueReportRig.From, ToDate = RevenueReportRig.Today };
+
+    [Fact]
+    public async Task BanIn_DuMoiBill_GhiMotDongNhatKyIn_CungSoVoiMan()
+    {
+        for (var i = 1; i <= 25; i++)
+            Revenue(Order($"ZZ-{i:00}", 4, (4, RevenueReportRig.From.AddDays(3))), 1_000m);
+        var screen = await ReportAsync(Period(pageSize: 20));
+        var before = _rig.Logs();
+
+        var request = _rig.Request();
+        var response = await request.Service.PrintReconciliation(PrintPeriod());
+
+        response.Status.Should().BeTrue(response.Message);
+        ((string)request.Log.Invocations.Single().Arguments[2]!).Should().Contain("M15-F11-PRINT").And.EndWith($"; {screen.BillCount} dòng");
+        response.Data!.Bills.Should().HaveCount(screen.BillCount, "bản in lấy mọi bill, không phải một trang");
+        response.Data.Total.Should().BeEquivalentTo(screen.Total);
+        _rig.Logs().Should().Be(before + 1);
+    }
+
+    [Fact]
+    public async Task BanIn_DungHaiNghinBill_Qua_ThemMotBill_TuChoi_KhongGhiNhatKy()
+    {
+        var order = Order("BK-M", 4, (4, RevenueReportRig.From.AddDays(1)));
+        var existing = (await ReportAsync()).BillCount;
+        for (var page = 101; page <= 2_100 - existing; page++)
+            Revenue(order, 1_000m, page: page);
+        (await _rig.Request().Service.PrintReconciliation(PrintPeriod())).Data!.Bills.Should().HaveCount(2_000, "đúng trần vẫn xem được");
+
+        Revenue(order, 1_000m, page: 3_000);
+        var before = _rig.Logs();
+
+        var response = await _rig.Request().Service.PrintReconciliation(PrintPeriod());
+
+        response.Status.Should().BeFalse();
+        response.Message.Should().Be("Kết quả vượt 2.000 dòng, hãy thu hẹp bộ lọc");
+        response.Data.Should().BeNull();
+        _rig.Logs().Should().Be(before);
+    }
+
+    [Fact]
+    public async Task BanIn_KhongGhiDuocNhatKy_KhongCoSo()
+    {
+        var response = await _rig.Request(failLog: true).Service.PrintReconciliation(PrintPeriod());
+
+        response.Status.Should().BeFalse();
+        response.Message.Should().Be("Không ghi được nhật ký thao tác, vui lòng thử lại.");
+        response.Data.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChungTu_CoHoaDon_HaiBang_DuCotHoaDonVaChenhLech_SoKhopManHinh()
+    {
+        var order = Order("BK-T", 4, (4, RevenueReportRig.From.AddDays(2)));
+        Revenue(order, 1_100_000m, page: 3, taxRate: 10m, tax: 100_000m);
+        TaxLine(Invoice(EInvoiceStatus.Issued, RevenueReportRig.From.AddDays(2)), ETaxRateType.Percent10, 800_000m, 80_000m);
+        var report = (await _rig.Request().Service.PrintReconciliation(PrintPeriod())).Data!;
+
+        var document = PmsReportDocuments.Reconciliation(report);
+
+        document.Title.Should().Be("ĐỐI CHIẾU DOANH THU VÀ HOÁ ĐƠN");
+        document.Tables.Select(x => x.Title).Should().Equal("Đối chiếu theo nhóm thuế suất", "Bill chưa có hoá đơn");
+        var (groups, bills) = (document.Tables[0], document.Tables[1]);
+        groups.Rows.Select(x => x.Cells[0]).Should().Equal("0%", "5%", "8%", "10%", "Khác", "Tổng");
+        groups.Columns.Select(x => x.Title).Should().Equal("Nhóm thuế suất", "Ghi sổ: trước thuế", "Ghi sổ: thuế", "Ghi sổ: tổng cộng", "Hoá đơn: trước thuế", "Hoá đơn: thuế", "Hoá đơn: tổng cộng",
+            "Chênh lệch: trước thuế", "Chênh lệch: thuế", "Chênh lệch: tổng cộng");
+        groups.Rows[3].Cells.Should().Equal("10%", "1.000.000", "100.000", "1.100.000", "800.000", "80.000", "880.000", "200.000", "20.000", "220.000");
+        groups.Rows[^1].Bold.Should().BeTrue();
+        bills.Columns.Select(x => x.Title).Should().Equal("STT", "Mã đặt phòng", "Đối tác", "Ngày hoàn tất đơn", "Folio", "Trang", "Số giao dịch hiệu lực", "Tổng Revenue");
+        var (row, source) = (bills.Rows.Single(x => x.Cells.Contains("BK-T")), report.Bills.Single(x => x.BookingReference == "BK-T"));
+        source.PartnerName.Should().NotBeNullOrEmpty();
+        source.FolioName.Should().NotBeNullOrEmpty();
+        row.Cells.Skip(1).Should().Equal("BK-T", source.PartnerName, "20/11/2026", source.FolioName, "3", "1", "1.100.000");
+        bills.Rows[0].Cells[0].Should().Be("1", "số thứ tự bắt đầu từ 1");
+        bills.Rows[^1].Cells.Should().Contain($"Tổng: {report.BillCount} bill").And.NotContain((report.BillCount + 1).ToString(), "dòng tổng không mang số thứ tự");
+        report.BillRevenueTotal.Should().BeGreaterThan(1_100_000m, "còn bill khác ngoài BK-T");
+        bills.Rows[^1].Cells[^1].Should().Be(ReportValueText.Of(report.BillRevenueTotal));
+        document.Notes.Should().ContainSingle("đã có hoá đơn nên chỉ còn ghi chú lệch dữ liệu gốc").Which.Should().Be("Tổng cộng khác trước thuế cộng thuế ở 1 nhóm: 0% lệch 1 đồng.");
+    }
+
+    [Fact]
+    public async Task ChungTu_ChuaCoHoaDon_BoCotHoaDonVaChenhLech_CoGhiChu_KhongInSoKhong()
+    {
+        var document = PmsReportDocuments.Reconciliation((await _rig.Request().Service.PrintReconciliation(PrintPeriod())).Data!);
+
+        document.Tables[0].Columns.Select(x => x.Title).Should().Equal("Nhóm thuế suất", "Ghi sổ: trước thuế", "Ghi sổ: thuế", "Ghi sổ: tổng cộng");
+        document.Notes[0].Should().Be("Chưa có hoá đơn đã phát hành trong kỳ.");
+    }
+
+    [Fact]
+    public async Task ChungTu_KyTrong_VanDungDuoc_TongBangKhong()
+    {
+        var empty = new DateTime(2026, 1, 1);
+        var report = (await _rig.Request().Service.PrintReconciliation(new RevenueReportReconciliationExportCommand { FromDate = empty, ToDate = empty })).Data!;
+
+        var document = PmsReportDocuments.Reconciliation(report);
+
+        document.Tables[1].Rows.Should().ContainSingle().Which.Cells.Should().Equal("Tổng: 0 bill", "0");
+        document.Tables.Should().OnlyContain(table => table.Rows.All(row => row.Cells.Count == table.Columns.Count));
     }
 
     private void IssuedInvoices(int count)

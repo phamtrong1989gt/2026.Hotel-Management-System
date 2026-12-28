@@ -18,6 +18,12 @@ public sealed class PmsReportLayoutsTests
 
     private static string[] Titles(string folder) => [.. PmsReportSampleData.Fields(folder).Select(x => x.Title)];
 
+    // Hai bảng dưới đây không có export.json (tệp Excel của màn chỉ có trang tính đầu / tự dựng hai trang tính) nên cột viết thẳng.
+    private static readonly string[] InternalStock = ["Người lập phiếu", "Người duyệt", "Tuần từ", "Số dòng giảm tồn", "Giá trị giảm tồn", "Số dòng tăng tồn", "Giá trị tăng tồn"];
+    private static readonly string[] ReconciliationColumns =
+        ["Nhóm thuế suất", "Ghi sổ: trước thuế", "Ghi sổ: thuế", "Ghi sổ: tổng cộng", "Hoá đơn: trước thuế", "Hoá đơn: thuế", "Hoá đơn: tổng cộng", "Chênh lệch: trước thuế", "Chênh lệch: thuế", "Chênh lệch: tổng cộng"];
+    private static readonly string[] Unbilled = ["STT", "Mã đặt phòng", "Đối tác", "Ngày hoàn tất đơn", "Folio", "Trang", "Số giao dịch hiệu lực", "Tổng Revenue"];
+
     /// <summary>Hình → cột từng bảng (theo <c>export.json</c>) và SỐ GHI CHÚ tối đa báo cáo thật có thể ghi (bố cục riêng chỉ chừa đúng chừng đó dòng).</summary>
     private static Dictionary<string, (string[][] Tables, int Notes)> Expected() => new()
     {
@@ -27,6 +33,7 @@ public sealed class PmsReportLayoutsTests
         ["doanh-thu-revpar"] = ([Titles("RevenueReport/Revpar")], 4),
         ["doanh-thu-theo-nhom-dich-vu"] = ([Titles("RevenueReport/ServiceRevenue")], 4),
         ["doanh-thu-theo-nguon-khach"] = ([Titles("RevenueReport/RevenueBySource")], 4),
+        ["doi-chieu-doanh-thu-hoa-don"] = ([ReconciliationColumns, Unbilled], 2),
         ["guest-ledger"] = ([Titles("OperationsReport/GuestLedger")], 0),
         ["city-ledger"] = ([Titles("OperationsReport/CityLedger")], 1),
         ["tien-coc-nhan-truoc"] = ([Titles("OperationsReport/Deposit")], 1),
@@ -34,6 +41,7 @@ public sealed class PmsReportLayoutsTests
         ["khach-den-va-di-gom-theo-don"] = ([Titles("OperationsReport/ArrivalDepartureGroup")], 0),
         ["nhanh-cuoi-ngay"] = ([Pairs], 0),
         ["ton-kho"] = ([Titles("OperationsReport/Stock")], 1),
+        ["kiem-soat-noi-bo"] = ([Titles("OperationsReport/InternalControl"), InternalStock], 2),
         ["khach-theo-quoc-tich"] = ([Titles("GuestReport/GuestsByNationality"), Pairs], 1),
         ["khach-theo-hang-khach"] = ([Titles("GuestReport/GuestsByClass"), Pairs], 1),
         ["ty-le-huy-va-noshow"] = ([Titles("GuestReport/CancelNoShow")], 3),
@@ -57,11 +65,11 @@ public sealed class PmsReportLayoutsTests
     // ---------------------------------------------------------------- Khai báo
 
     [Fact]
-    public void Co_dung_muoi_chin_hinh_va_bai_kiem_biet_het_moi_hinh()
+    public void Co_dung_hai_muoi_mot_hinh_va_bai_kiem_biet_het_moi_hinh()
     {
         PmsReportPrintSlots.ReportLayouts.Select(x => x.TemplateCode).Should().BeEquivalentTo(Expected().Keys,
             "khai thêm / bớt một hình mà không khai kỳ vọng ở bài kiểm này thì không hình nào được kiểm đủ cột và đủ ghi chú");
-        PmsReportPrintSlots.ReportLayouts.Should().HaveCount(19);
+        PmsReportPrintSlots.ReportLayouts.Should().HaveCount(21);
     }
 
     [Fact]

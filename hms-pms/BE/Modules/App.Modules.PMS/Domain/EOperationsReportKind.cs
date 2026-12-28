@@ -21,6 +21,6 @@ public enum EOperationsReportKind : byte
     /// <summary>F-15-09 Tồn kho (M7).</summary>
     Stock = 5,
 
-    /// <summary>F-15-12 Kiểm soát nội bộ (M10) — chỉ Xuất, không In (R-15-12-34).</summary>
+    /// <summary>F-15-12 Kiểm soát nội bộ (M10). Màn chỉ có Xuất; bản in xem ở màn «Báo cáo» (R-15-12-39).</summary>
     InternalControl = 6,
 }

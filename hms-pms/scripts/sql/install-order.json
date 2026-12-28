@@ -26,6 +26,7 @@
     "scripts/sql/2026-12-21_report-reader.sql",
     "scripts/sql/2026-12-21_report-views.sql",
     "scripts/sql/2026-12-20_report-center-seed.sql",
+    "scripts/sql/2026-12-28_report-center-seed-bo-sung.sql",
     "scripts/sql/2026-12-22_report-parameter-library-pms.sql",
     "scripts/sql/kiem-thieu-script.sql"
   ],
@@ -147,6 +148,7 @@
     {"file":"2026-12-27_service-thue-suat-0-100.sql","db":"app","use":"schema","note":"A-87: thuế suất dịch vụ 0..100 (CSDL dựng trước 22/11 còn ràng buộc cũ)"},
     {"file":"2026-12-27_goi-gia-cot-cho.sql","db":"app","use":"schema","note":"A-237: cột chờ RatePlanId; chạy TRƯỚC khi đưa bản API có A-237 lên"},
     {"file":"2026-12-27_reservation-room-chi-muc-kiem-ton.sql","db":"app","use":"schema","note":"A-238: chỉ mục cho phép kiểm phòng trống; chạy ngoài giờ cao điểm, trước hay sau bản API đều được"},
+    {"file":"2026-12-28_report-center-seed-bo-sung.sql","db":"app","use":"install","note":"Thêm hai báo cáo «Đối chiếu doanh thu và hoá đơn», «Kiểm soát nội bộ»; chạy sau 2026-12-20_report-center-seed.sql"},
     {"file":"2026-12-28_transaction-chi-muc-so-du-bill.sql","db":"app","use":"schema","note":"A-238: chỉ mục đọc số dư bill đủ cột, chống khoá chéo khi nhiều quầy cùng ghi tiền; chạy ngoài giờ cao điểm, trước hay sau bản API đều được"},
     {"file":"2026-12-27_sso-141_customer-detail.sql","db":"sso","use":"sso-register","note":"A-237: quyền xem hồ sơ khách (đủ số giấy tờ); chạy TRƯỚC khi đưa bản PMS có A-237 lên"},
     {"file":"2026-12-27_sso-142_customer-detail-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp Customer/Detail cho Quản trị viên; vai trò khác cấp ở màn Vai trò"},

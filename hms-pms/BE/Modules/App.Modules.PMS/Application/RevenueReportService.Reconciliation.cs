@@ -36,6 +36,17 @@ public partial class RevenueReportService
             return APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = name, Content = RevenueReconciliationWorkbook.Build(report) });
         }, ct);
 
+    /// <inheritdoc />
+    public Task<APIResponse<RevenueReportReconciliationDTO>> PrintReconciliation(RevenueReportReconciliationExportCommand command, CancellationToken ct = default)
+        => RunAsync("PrintReconciliation " + PeriodText(command.FromDate, command.ToDate), async token =>
+        {
+            var report = await BuildReconciliationAsync(command.FromDate, command.ToDate, 1, 0, token);
+            if (report.BillCount > RevenueReportRules.PrintLimit)
+                throw new RevenueReportException(RevenueReportRules.CodePrintLimit, RevenueReportRules.MsgLimit(RevenueReportRules.PrintLimit));
+            await RequireOutputLogAsync("In", $"{RevenueReportRules.ReconciliationTrace}-PRINT", RevenueReportRules.ReconciliationName, report.Header.FilterCodes, report.BillCount, token);
+            return APIResponseWith<RevenueReportReconciliationDTO>.StatusOk(report);
+        }, ct);
+
     /// <summary>Hàm làm gì: chuỗi kỳ cho đầu báo cáo, nhật ký và log máy chủ (chỉ ngày). Tác dụng phụ: không.</summary>
     private static string PeriodText(DateTime? from, DateTime? to)
         => $"Từ {(from is { } f ? RevenueReportRules.Day(f) : "?")} đến {(to is { } t ? RevenueReportRules.Day(t) : "?")}";

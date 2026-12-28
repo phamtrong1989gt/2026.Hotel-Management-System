@@ -69,10 +69,11 @@ Rồi chạy **đúng thứ tự** sau. «PMS» là thư mục `hms-pms`, «lõi
 | 12 | `scripts/sql/2026-12-21_report-reader.sql` | PMS |
 | 13 | `scripts/sql/2026-12-21_report-views.sql` | PMS |
 | 14 | `scripts/sql/2026-12-20_report-center-seed.sql` | PMS |
-| 15 | `scripts/sql/2026-12-22_report-parameter-library-pms.sql` | PMS |
-| 16 | `scripts/sql/kiem-thieu-script.sql` với `@GhiSoCaiMoi = 1`, chạy MỘT lần | PMS |
+| 15 | `scripts/sql/2026-12-28_report-center-seed-bo-sung.sql` | PMS |
+| 16 | `scripts/sql/2026-12-22_report-parameter-library-pms.sql` | PMS |
+| 17 | `scripts/sql/kiem-thieu-script.sql` với `@GhiSoCaiMoi = 1`, chạy MỘT lần | PMS |
 
-Bước 3 đến 5 dễ bị bỏ sót: thiếu chúng thì không script nào báo lỗi, nhưng CSDL thiếu 7 bảng của lõi. Bước 16 ghi vào sổ các script đã gộp sẵn trong bước 1, để lần nâng bản sau biết còn thiếu gì. Đạt khi in «ĐỦ».
+Bước 3 đến 5 dễ bị bỏ sót: thiếu chúng thì không script nào báo lỗi, nhưng CSDL thiếu 7 bảng của lõi. Bước 17 ghi vào sổ các script đã gộp sẵn trong bước 1, để lần nâng bản sau biết còn thiếu gì. Đạt khi in «ĐỦ».
 
 **Không** chạy cả thư mục `scripts/sql` theo thứ tự tên. Thư mục đó có script chỉ dành cho máy dev (nạp giá bịa cho mọi khách sạn) và script đã hết hiệu lực. Mỗi tệp dùng khi nào được ghi ở `hms-pms/scripts/sql/install-order.json`.
 

@@ -17,6 +17,7 @@ public static partial class PmsReportPrintSlots
     private static readonly PmsReportLayout RevparLayout = Layout("doanh-thu-revpar", "Doanh thu trên phòng khả dụng (RevPAR)", SampleRevpar);
     private static readonly PmsReportLayout ServiceRevenueLayout = Layout("doanh-thu-theo-nhom-dich-vu", "Doanh thu theo nhóm dịch vụ", SampleServiceRevenue);
     private static readonly PmsReportLayout RevenueBySourceLayout = Layout("doanh-thu-theo-nguon-khach", "Doanh thu theo nguồn khách", SampleRevenueBySource);
+    private static readonly PmsReportLayout ReconciliationLayout = Layout("doi-chieu-doanh-thu-hoa-don", RevenueReportRules.ReconciliationName, SampleReconciliation);
 
     private static readonly PmsReportLayouts AdrViews = PmsReportLayouts.One(AdrLayout);
     private static readonly PmsReportLayouts OccupancyViews = new([OccupancyByDayLayout, OccupancyByTypeLayout], values => values.Number("viewMode") == 1 ? OccupancyByTypeLayout : OccupancyByDayLayout);
@@ -24,8 +25,11 @@ public static partial class PmsReportPrintSlots
     private static readonly PmsReportLayouts ServiceRevenueViews = PmsReportLayouts.One(ServiceRevenueLayout);
     private static readonly PmsReportLayouts RevenueBySourceViews = PmsReportLayouts.One(RevenueBySourceLayout);
 
+    /// <summary>Hình sửa được của «Đối chiếu doanh thu và hoá đơn» (F-15-11 — không nằm trong <see cref="ERevenueReportKind"/> vì có quyền riêng).</summary>
+    internal static PmsReportLayouts ReconciliationViews { get; } = PmsReportLayouts.One(ReconciliationLayout);
+
     /// <summary>Mọi hình sửa được của nhóm báo cáo doanh thu.</summary>
-    internal static IReadOnlyList<PmsReportLayout> RevenueLayouts => [AdrLayout, OccupancyByDayLayout, OccupancyByTypeLayout, RevparLayout, ServiceRevenueLayout, RevenueBySourceLayout];
+    internal static IReadOnlyList<PmsReportLayout> RevenueLayouts => [AdrLayout, OccupancyByDayLayout, OccupancyByTypeLayout, RevparLayout, ServiceRevenueLayout, RevenueBySourceLayout, ReconciliationLayout];
 
     /// <summary>Các hình sửa được của một báo cáo doanh thu; <c>null</c> = báo cáo luôn xem bằng mẫu gốc (Night Audit).</summary>
     /// <param name="kind">Báo cáo.</param>
@@ -61,13 +65,29 @@ public static partial class PmsReportPrintSlots
     internal static ReportDocument SampleRevenueBySource()
         => SampleRevenue(ERevenueReportKind.RevenueBySource, 0, (print, header) => print.RevenueBySource = RevenueSamplePage<RevenueReportSourceRowDTO>(header));
 
+    /// <summary>Đối chiếu doanh thu và hoá đơn MẪU: đủ cột hoá đơn và đủ HAI ghi chú có thể có (báo cáo thật không có cả cột hoá đơn lẫn ghi chú «chưa có hoá đơn» cùng lúc).</summary>
+    /// <returns>Chứng từ mẫu.</returns>
+    internal static ReportDocument SampleReconciliation()
+    {
+        var rows = PmsReportSampleData.Rows<RevenueReportReconciliationRowDTO>(RevenueReportRules.ReconciliationGroups.Count);
+        for (var i = 0; i < rows.Count; i++) (rows[i].Label, rows[i].Mismatch) = (RevenueReportRules.ReconciliationGroups[i], i == 0 ? 1m : 0m);
+        var bills = PmsReportSampleData.Rows<RevenueReportUnbilledRowDTO>();
+        return PmsReportDocuments.Reconciliation(new RevenueReportReconciliationDTO
+        {
+            Header = SampleRevenueHeader(RevenueReportRules.ReconciliationName), Rows = rows, Total = PmsReportSampleData.Total<RevenueReportReconciliationRowDTO>(), HasInvoices = false,
+            Bills = bills, BillCount = bills.Count, BillRevenueTotal = bills.Sum(x => x.RevenueTotal),
+        });
+    }
+
+    private static RevenueReportHeaderDTO SampleRevenueHeader(string reportName) => new()
+    {
+        HotelName = "Khách sạn mẫu", Address = "1 Đường Mẫu, Quận 1", ReportName = reportName, FilterText = PmsReportSampleData.Period,
+        DataAt = PmsReportSampleData.DataAt, SystemDate = PmsReportSampleData.SystemDate, UserId = 1, UserObject = new MinApplicationUserDTO { DisplayName = PmsReportSampleData.UserName },
+    };
+
     private static ReportDocument SampleRevenue(ERevenueReportKind kind, int viewMode, Action<RevenueReportPrintDTO, RevenueReportHeaderDTO> attach)
     {
-        var header = new RevenueReportHeaderDTO
-        {
-            HotelName = "Khách sạn mẫu", Address = "1 Đường Mẫu, Quận 1", ReportName = RevenueReportRules.ReportName(kind), FilterText = PmsReportSampleData.Period,
-            DataAt = PmsReportSampleData.DataAt, SystemDate = PmsReportSampleData.SystemDate, UserId = 1, UserObject = new MinApplicationUserDTO { DisplayName = PmsReportSampleData.UserName },
-        };
+        var header = SampleRevenueHeader(RevenueReportRules.ReportName(kind));
         var print = new RevenueReportPrintDTO { Header = header };
         attach(print, header);
         return PmsReportDocuments.Revenue(print, new RevenueReportOutputCommand { Report = kind, ViewMode = viewMode }, PmsReportSampleData.Fields);

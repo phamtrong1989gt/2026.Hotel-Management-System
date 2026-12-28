@@ -1,11 +1,12 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
 
 namespace App.Tests.PMS.Modules.OperationsReport;
 
 /// <summary>
-/// Xuất / In (LF-M15-02; R-15-05-44…47, R-15-12-34…37): nhật ký lõi ghi TRƯỚC tệp, không ghi được ⇒ không tệp; vượt trần In ⇒ không bản in, không nhật ký; nhật ký KHÔNG chép nội dung ô Tìm kiếm;
-/// Kiểm soát nội bộ không có In; Xuất Khách đến và đi theo chế độ đang chọn.
+/// Xuất / In (LF-M15-02; R-15-05-44…47, R-15-12-34…37, 39): nhật ký lõi ghi TRƯỚC tệp, không ghi được ⇒ không tệp; vượt trần In ⇒ không bản in, không nhật ký; nhật ký KHÔNG chép nội dung ô Tìm kiếm;
+/// Kiểm soát nội bộ: bản in cho màn «Báo cáo» có đủ hai phần; Xuất Khách đến và đi theo chế độ đang chọn.
 /// </summary>
 public sealed class OperationsReportOutputTests : IDisposable
 {
@@ -54,7 +55,7 @@ public sealed class OperationsReportOutputTests : IDisposable
     }
 
     [Fact]
-    public async Task In_TraDauBaoCao_VaMoiDong_KiemSoatNoiBoKhongCoIn()
+    public async Task In_TraDauBaoCao_VaMoiDong()
     {
         var request = _rig.Request();
         var print = await request.Service.Print(new OperationsReportOutputCommand { Report = EOperationsReportKind.DailyFlash, Date = OperationsReportRig.Yesterday });
@@ -63,9 +64,40 @@ public sealed class OperationsReportOutputTests : IDisposable
         print.Data.Header.CompanyReportTitle1.Should().Be("Công ty 1");
         print.Data.DailyFlash!.TotalRevenue.Should().Be(1_440_000m);
         request.Journal.Should().Equal("log");
+    }
 
-        var control = await request.Service.Print(new OperationsReportOutputCommand { Report = EOperationsReportKind.InternalControl, FromDate = new DateTime(2026, 10, 1), ToDate = new DateTime(2026, 10, 31) });
-        control.Message.Should().Be("Tham số không hợp lệ", "F-15-12 chỉ có Xuất (R-15-12-34)");
+    [Fact]
+    public async Task In_KiemSoatNoiBo_DuHaiPhan_GhiMotDongNhatKyTruoc()
+    {
+        var request = _rig.Request();
+        var query = new OperationsReportInternalControlQuery { FromDate = new DateTime(2026, 10, 1), ToDate = OperationsReportRig.Today, ViewMode = 2, PageSize = 100, StockPageSize = 100 };
+        var screen = (await request.Service.GetInternalControl(query)).Data!;
+        var before = _rig.Logs();
+
+        var print = await request.Service.Print(new OperationsReportOutputCommand { Report = EOperationsReportKind.InternalControl, FromDate = query.FromDate, ToDate = query.ToDate, ViewMode = 2 });
+
+        print.Status.Should().BeTrue(print.Message);
+        print.Data.Header.ReportName.Should().Be("Báo cáo kiểm soát nội bộ");
+        screen.Rows.Should().NotBeEmpty();
+        screen.StockRows.Should().NotBeEmpty();
+        print.Data.InternalControl!.Rows.Should().BeEquivalentTo(screen.Rows, options => options.WithStrictOrdering(), "bản in cùng số với màn");
+        print.Data.InternalControl.StockRows.Should().BeEquivalentTo(screen.StockRows, options => options.WithStrictOrdering());
+        request.Journal.Should().Equal("log");
+        _rig.Logs().Should().Be(before + 1);
+        ((string)request.Log.Invocations.Single().Arguments[2]!).Should().Contain("M15-F12-PRINT").And.EndWith($"; {screen.Rows.Count + screen.StockRows.Count} dòng", "đếm cả hai phần như trần");
+    }
+
+    [Fact]
+    public async Task In_KiemSoatNoiBo_KyKhongHopLe_HoacNhatKyLoi_KhongCoBanIn()
+    {
+        var command = new OperationsReportOutputCommand { Report = EOperationsReportKind.InternalControl, FromDate = OperationsReportRig.Today, ToDate = OperationsReportRig.Today.AddDays(1) };
+        (await _rig.Request().Service.Print(command)).Status.Should().BeFalse("Đến ngày sau ngày hệ thống");
+
+        command.ToDate = OperationsReportRig.Today;
+        var failed = await _rig.Request(failLog: true).Service.Print(command);
+
+        failed.Message.Should().Be(OperationsReportRules.MsgLogFailed);
+        failed.Data.Should().BeNull();
     }
 
     [Fact]

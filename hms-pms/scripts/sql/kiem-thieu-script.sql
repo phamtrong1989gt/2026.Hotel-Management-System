@@ -45,6 +45,7 @@ INSERT INTO @Can (Script, Loai) VALUES
     (N'2026-12-27_goi-gia-cot-cho.sql', 'schema'),
     (N'2026-12-27_reservation-room-chi-muc-kiem-ton.sql', 'schema'),
     (N'2026-12-27_service-thue-suat-0-100.sql', 'schema'),
+    (N'2026-12-28_report-center-seed-bo-sung.sql', 'install'),
     (N'2026-12-28_transaction-chi-muc-so-du-bill.sql', 'schema');
 
 IF @GhiSoCaiMoi = 1

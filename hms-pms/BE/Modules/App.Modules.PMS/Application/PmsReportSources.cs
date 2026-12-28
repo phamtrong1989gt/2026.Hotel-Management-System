@@ -16,7 +16,8 @@ public static partial class PmsReportSources
         services.AddScoped<PmsReportContexts>();
         foreach (var kind in Enum.GetValues<ERevenueReportKind>())
             services.AddScoped<IReportDataSource>(provider => Revenue(provider, kind));
-        foreach (var kind in Enum.GetValues<EOperationsReportKind>().Where(x => x != EOperationsReportKind.InternalControl))   // không có In (R-15-12-34)
+        services.AddScoped<IReportDataSource>(Reconciliation);
+        foreach (var kind in Enum.GetValues<EOperationsReportKind>())
             services.AddScoped<IReportDataSource>(provider => Operations(provider, kind));
         foreach (var kind in Enum.GetValues<EGuestReportKind>())
             services.AddScoped<IReportDataSource>(provider => Guest(provider, kind));

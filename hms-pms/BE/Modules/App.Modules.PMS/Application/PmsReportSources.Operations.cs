@@ -8,7 +8,7 @@ namespace App.Modules.PMS.Application;
 
 public static partial class PmsReportSources
 {
-    /// <summary>Báo cáo vận hành (F-15-05, 06, 07, 09).</summary>
+    /// <summary>Báo cáo vận hành (F-15-05, 06, 07, 09, 12).</summary>
     public static PmsReportSource Operations(IServiceProvider provider, EOperationsReportKind kind)
     {
         var service = provider.GetRequiredService<IOperationsReportService>();
@@ -23,6 +23,7 @@ public static partial class PmsReportSources
             EOperationsReportKind.ArrivalDeparture => ("pms.operations.arrival", "Khách đến và đi"),
             EOperationsReportKind.DailyFlash => ("pms.operations.daily-flash", "Báo cáo nhanh cuối ngày"),
             EOperationsReportKind.Stock => ("pms.operations.stock", "Tồn kho"),
+            EOperationsReportKind.InternalControl => ("pms.operations.internal-control", "Kiểm soát nội bộ"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -67,6 +68,11 @@ public static partial class PmsReportSources
             Keyword(),
             Flag("onlyWarning", "Chỉ sản phẩm có cảnh báo"),
         ],
+        EOperationsReportKind.InternalControl =>
+        [
+            Range(context.InternalControlFrom, context.SystemDate),
+            Choice("viewMode", "Xem theo", "Theo người", "Theo tháng", "Theo người và tháng"),
+        ],
         _ => [],
     };
 
@@ -88,6 +94,7 @@ public static partial class PmsReportSources
             ToDate = to,
             WarehouseIds = values.Ids("warehouseIds"),
             OnlyWarning = values.Flag("onlyWarning"),
+            ViewMode = values.Number("viewMode"),
         };
     }
 }

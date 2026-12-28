@@ -6,7 +6,7 @@ using PTCore.Modules.Reporting.Application;
 
 namespace App.Modules.PMS.Application;
 
-/// <summary>Hình sửa được của báo cáo vận hành. Khách đến và đi có hai hình (theo phòng-đơn / gom theo đơn); «Kiểm soát nội bộ» không có bản In.</summary>
+/// <summary>Hình sửa được của báo cáo vận hành. Khách đến và đi có hai hình (theo phòng-đơn / gom theo đơn).</summary>
 public static partial class PmsReportPrintSlots
 {
     private static readonly PmsReportLayout GuestLedgerLayout = Layout("guest-ledger", "Guest Ledger", SampleGuestLedger);
@@ -16,6 +16,7 @@ public static partial class PmsReportPrintSlots
     private static readonly PmsReportLayout ArrivalByReservationLayout = Layout("khach-den-va-di-gom-theo-don", "Khách đến và đi — gom theo đơn", () => SampleArrival(groupByReservation: true));
     private static readonly PmsReportLayout DailyFlashLayout = Layout("nhanh-cuoi-ngay", "Báo cáo nhanh cuối ngày", SampleDailyFlash);
     private static readonly PmsReportLayout StockLayout = Layout("ton-kho", "Tồn kho", SampleStock);
+    private static readonly PmsReportLayout InternalControlLayout = Layout("kiem-soat-noi-bo", "Kiểm soát nội bộ", SampleInternalControl);
 
     private static readonly PmsReportLayouts GuestLedgerViews = PmsReportLayouts.One(GuestLedgerLayout);
     private static readonly PmsReportLayouts CityLedgerViews = PmsReportLayouts.One(CityLedgerLayout);
@@ -23,9 +24,10 @@ public static partial class PmsReportPrintSlots
     private static readonly PmsReportLayouts ArrivalViews = new([ArrivalByRoomLayout, ArrivalByReservationLayout], values => values.Flag("groupByReservation") ? ArrivalByReservationLayout : ArrivalByRoomLayout);
     private static readonly PmsReportLayouts DailyFlashViews = PmsReportLayouts.One(DailyFlashLayout);
     private static readonly PmsReportLayouts StockViews = PmsReportLayouts.One(StockLayout);
+    private static readonly PmsReportLayouts InternalControlViews = PmsReportLayouts.One(InternalControlLayout);
 
     /// <summary>Mọi hình sửa được của nhóm báo cáo vận hành.</summary>
-    internal static IReadOnlyList<PmsReportLayout> OperationsLayouts => [GuestLedgerLayout, CityLedgerLayout, DepositLayout, ArrivalByRoomLayout, ArrivalByReservationLayout, DailyFlashLayout, StockLayout];
+    internal static IReadOnlyList<PmsReportLayout> OperationsLayouts => [GuestLedgerLayout, CityLedgerLayout, DepositLayout, ArrivalByRoomLayout, ArrivalByReservationLayout, DailyFlashLayout, StockLayout, InternalControlLayout];
 
     /// <summary>Các hình sửa được của một báo cáo vận hành; <c>null</c> = báo cáo luôn xem bằng mẫu gốc.</summary>
     /// <param name="kind">Báo cáo.</param>
@@ -38,6 +40,7 @@ public static partial class PmsReportPrintSlots
         EOperationsReportKind.ArrivalDeparture => ArrivalViews,
         EOperationsReportKind.DailyFlash => DailyFlashViews,
         EOperationsReportKind.Stock => StockViews,
+        EOperationsReportKind.InternalControl => InternalControlViews,
         _ => null,
     };
 
@@ -64,6 +67,19 @@ public static partial class PmsReportPrintSlots
     internal static ReportDocument SampleStock()
         => SampleOperations(EOperationsReportKind.Stock, PmsReportSampleData.Period, false,
             (print, header) => print.Stock = OperationsSamplePage<OperationsReportStockRowDTO>(header, [OperationsReportRules.MsgThresholdNote], withTotal: false));
+
+    /// <summary>Kiểm soát nội bộ MẪU: hai bảng, cùng bộ cột ở cả ba cách xem.</summary>
+    /// <returns>Chứng từ mẫu.</returns>
+    internal static ReportDocument SampleInternalControl()
+        => SampleOperations(EOperationsReportKind.InternalControl, $"{PmsReportSampleData.Period}; Xem theo: Theo người", false, (print, header) => print.InternalControl = new OperationsReportInternalControlDTO
+        {
+            Header = header,
+            Rows = PmsReportSampleData.Rows<OperationsReportInternalControlRowDTO>(),
+            Total = PmsReportSampleData.Total<OperationsReportInternalControlRowDTO>(),
+            StockRows = PmsReportSampleData.Rows<OperationsReportInternalStockRowDTO>(),
+            StockTotal = PmsReportSampleData.Total<OperationsReportInternalStockRowDTO>(),
+            Notes = [OperationsReportRules.MsgInternalControlNote],
+        });
 
     /// <summary>Khách đến và đi MẪU: <paramref name="groupByReservation"/> false = mỗi dòng một phòng-đơn, true = mỗi dòng một đơn đặt (bộ cột khác nhau).</summary>
     /// <param name="groupByReservation">Gom theo đơn.</param>

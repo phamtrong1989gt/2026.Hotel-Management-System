@@ -8,7 +8,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// F-15-12 Báo cáo kiểm soát nội bộ của <see cref="OperationsReportService"/> (R-15-12-6…30): phần Đền bù và điều chỉnh (VW-05 có ReadMark, hai tập rời nhau, Giảm trừ, Tỷ lệ trên Doanh thu phòng) và phần
-/// Điều chỉnh kiểm kê (VW-13 Adjustment nối dòng phiếu kiểm kê, nhóm Người lập / Người duyệt / Tuần thứ Hai). Hai phần phân trang RIÊNG. Chỉ đọc; chỉ Xuất, không In (R-15-12-34).
+/// Điều chỉnh kiểm kê (VW-13 Adjustment nối dòng phiếu kiểm kê, nhóm Người lập / Người duyệt / Tuần thứ Hai). Hai phần phân trang RIÊNG. Chỉ đọc; màn chỉ có Xuất, bản in xem ở màn «Báo cáo» (R-15-12-34).
 /// </summary>
 public partial class OperationsReportService
 {

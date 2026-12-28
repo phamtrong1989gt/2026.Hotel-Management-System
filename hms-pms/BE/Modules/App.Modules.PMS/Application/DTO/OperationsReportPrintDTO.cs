@@ -23,4 +23,7 @@ public class OperationsReportPrintDTO
 
     /// <summary>Tồn kho.</summary>
     public OperationsReportPageDTO<OperationsReportStockRowDTO>? Stock { get; set; }
+
+    /// <summary>Kiểm soát nội bộ (hai phần, đủ dòng).</summary>
+    public OperationsReportInternalControlDTO? InternalControl { get; set; }
 }

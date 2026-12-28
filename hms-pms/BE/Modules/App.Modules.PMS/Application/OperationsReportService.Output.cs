@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// Xuất / In của <see cref="OperationsReportService"/> (LF-M15-02; R-15-05-44…47): chạy LẠI đúng bộ lọc của lần Xem, lấy mọi dòng, kiểm trần (Xuất 50.000 · In 2.000 — OQ-M15-021) TRƯỚC,
 /// ghi MỘT dòng <c>adm.Log</c> của PMS TRƯỚC khi dựng tệp / trả bản in (không ghi được ⇒ LOG_FAILED, không tệp), rồi <c>IExportService.ExportRowsAsync</c> (cấu hình <c>Export/OperationsReport/&lt;Báo cáo&gt;/export.json</c>).
-/// Vượt trần ⇒ không tệp, không nhật ký. Nhật ký chỉ có bộ lọc bằng ngày + MÃ, «Tìm kiếm: có nhập» và số dòng (R-15-05-47). Dashboard: không Xuất / In; Kiểm soát nội bộ: không In.
+/// Vượt trần ⇒ không tệp, không nhật ký. Nhật ký chỉ có bộ lọc bằng ngày + MÃ, «Tìm kiếm: có nhập» và số dòng (R-15-05-47). Dashboard: không Xuất / In; Kiểm soát nội bộ: màn không có nút In, bản in xem ở màn «Báo cáo».
 /// </summary>
 public partial class OperationsReportService
 {
@@ -60,7 +60,11 @@ public partial class OperationsReportService
                     print.Stock = await BuildStockAsync(command.FromDate, command.ToDate, command.WarehouseIds, command.Keyword, command.OnlyWarning, 1, 0, token);
                     (print.Header, count) = (print.Stock.Header, print.Stock.TotalRows);
                     break;
-                default:   // Kiểm soát nội bộ không có In (R-15-12-34); Dashboard không có In (R-15-10-23)
+                case EOperationsReportKind.InternalControl:   // xem ở màn «Báo cáo» (R-15-12-39): trần tính trên cả hai phần như Xuất
+                    print.InternalControl = await BuildInternalControlAsync(command.FromDate, command.ToDate, command.ViewMode, 1, 0, 1, 0, token);
+                    (print.Header, count) = (print.InternalControl.Header, print.InternalControl.TotalRows + print.InternalControl.StockTotalRows);
+                    break;
+                default:   // Dashboard không có In (R-15-10-23)
                     throw new OperationsReportException(OperationsReportRules.CodeParamInvalid, OperationsReportRules.MsgParamInvalid, nameof(command.Report));
             }
 

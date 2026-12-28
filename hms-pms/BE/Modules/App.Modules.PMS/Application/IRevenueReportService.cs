@@ -59,4 +59,7 @@ public interface IRevenueReportService : IService<Transaction>
 
     /// <summary>F-15-11 Xuất Excel hai trang tính; ghi một dòng adm.Log TRƯỚC (quyền ReconciliationExport).</summary>
     Task<APIResponse<ExportFileDto>> ExportReconciliation(RevenueReportReconciliationExportCommand command, CancellationToken ct = default);
+
+    /// <summary>F-15-11 bản in xem ở màn «Báo cáo»: đủ mọi bill, trần 2.000, ghi một dòng adm.Log TRƯỚC (quyền Reconciliation, do nguồn báo cáo khai).</summary>
+    Task<APIResponse<RevenueReportReconciliationDTO>> PrintReconciliation(RevenueReportReconciliationExportCommand command, CancellationToken ct = default);
 }

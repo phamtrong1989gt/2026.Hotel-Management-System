@@ -32,5 +32,9 @@ public static partial class PmsReportDocuments
         [.. rows.Select(row => new ReportTableRow([row.Label, row.Value]))],
         title);
 
+    /// <summary>Nới một cột số ngắn mà tiêu đề dài: bộ dựng bảng của lõi chia bề rộng theo số liệu nên tiêu đề như «Tỷ lệ (%)» bị ngắt giữa dấu ngoặc.</summary>
+    private static ReportTable Widen(ReportTable table, string column, float weight)
+        => table with { Columns = [.. table.Columns.Select(x => x.Title == column ? x with { Weight = Math.Max(x.Weight, weight) } : x)] };
+
     private static InvalidOperationException NoData() => new("Bản in không có dữ liệu.");
 }

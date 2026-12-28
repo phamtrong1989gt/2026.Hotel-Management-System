@@ -6,8 +6,10 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Một báo cáo có sẵn của PMS đưa vào module «Báo cáo» (D-CORE-206): khai ô lọc và dựng chứng từ. Dữ liệu lấy qua ĐÚNG đường In của màn nghiệp vụ nên
-/// phạm vi khách sạn, trần dòng và nhật ký giữ nguyên; quyền bắt buộc là quyền In của màn đó, tải Excel / Word cần thêm quyền Xuất.
+/// phạm vi khách sạn, trần dòng và nhật ký giữ nguyên; quyền bắt buộc là quyền In của màn đó (màn không có quyền In thì quyền riêng của báo cáo, xem <paramref name="viewAction"/>), tải Excel / Word cần thêm quyền Xuất.
 /// </summary>
+/// <param name="viewAction">Hành động gác xem báo cáo; đổi khi màn nguồn có quyền riêng.</param>
+/// <param name="exportAction">Hành động gác tải Excel / Word.</param>
 /// <param name="layouts">Các hình khách sạn được sửa mẫu của báo cáo này; <c>null</c> = báo cáo luôn xem bằng mẫu gốc.</param>
 public sealed class PmsReportSource(
     string code,
@@ -17,7 +19,9 @@ public sealed class PmsReportSource(
     Func<CancellationToken, Task<IReadOnlyList<ReportParameter>>> parameters,
     Func<PmsReportValues, CancellationToken, Task<APIResponse<ReportDocument>>> build,
     Func<string, CancellationToken, Task<IReadOnlyList<ReportOption>>>? options = null,
-    PmsReportLayouts? layouts = null) : IReportDataSource
+    PmsReportLayouts? layouts = null,
+    string viewAction = "Print",
+    string exportAction = "Export") : IReportDataSource
 {
     /// <summary>Các hình khách sạn được sửa mẫu của báo cáo này; <c>null</c> = chưa mở (luôn xem bằng mẫu gốc).</summary>
     public PmsReportLayouts? Layouts => layouts;
@@ -51,10 +55,10 @@ public sealed class PmsReportSource(
     public string Name => name;
 
     /// <inheritdoc />
-    public ReportPermission RequiredPermission => new(screen, "Print");
+    public ReportPermission RequiredPermission => new(screen, viewAction);
 
     /// <inheritdoc />
-    public ReportPermission? ExportPermission => new(screen, "Export");
+    public ReportPermission? ExportPermission => new(screen, exportAction);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ReportParameter>> GetParametersAsync(CancellationToken ct = default) => parameters(ct);

@@ -36,6 +36,25 @@ public static partial class PmsReportSources
             layouts: PmsReportPrintSlots.LayoutsOf(kind));   // sửa mẫu (A-220…): mọi báo cáo trừ Night Audit (7–9 khối vượt 4 bảng của bố cục riêng) — null = luôn xem bằng mẫu gốc
     }
 
+    /// <summary>Đối chiếu doanh thu và hoá đơn (F-15-11): màn nguồn có HAI quyền riêng vì mang số liệu hoá đơn — không mở bằng quyền In chung của Báo cáo doanh thu.</summary>
+    public static PmsReportSource Reconciliation(IServiceProvider provider)
+    {
+        var service = provider.GetRequiredService<IRevenueReportService>();
+        var contexts = provider.GetRequiredService<PmsReportContexts>();
+        return new PmsReportSource("pms.revenue.reconciliation", RevenueReportRules.ReconciliationName, "RevenueReport", provider.GetRequiredService<IPmsReportHeader>(),
+            async ct =>
+            {
+                var context = await contexts.RevenueAsync(ct);
+                return [Range(context.MonthStart, context.SystemDate)];
+            },
+            (values, ct) =>
+            {
+                var (from, to) = values.Range("range");
+                return DocumentAsync(service.PrintReconciliation(new RevenueReportReconciliationExportCommand { FromDate = from, ToDate = to }, ct), PmsReportDocuments.Reconciliation);
+            },
+            layouts: PmsReportPrintSlots.ReconciliationViews, viewAction: "Reconciliation", exportAction: "ReconciliationExport");
+    }
+
     private static IReadOnlyList<ReportParameter> RevenueParameters(ERevenueReportKind kind, RevenueReportContextDTO context)
     {
         var month = Range(context.MonthStart, context.SystemDate);

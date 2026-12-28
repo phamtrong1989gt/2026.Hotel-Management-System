@@ -45,7 +45,7 @@ public static partial class PmsReportPrintSlots
     public static IServiceCollection AddPmsReportPrintSlots(this IServiceCollection services)
     {
         // BẬT «Đầu trang dùng chung» của lõi (A-226, dev duyệt 2026-12-24): hai mẫu đặc biệt (A4 dọc · A4 ngang, KHÔNG có vị trí in — đúng thiết kế lõi) để khách sạn thiết kế MỘT đầu trang rồi ghép vào mọi mẫu `chung-tu`
-        // cho sửa của PMS (phiếu Folio + 19 hình báo cáo). Chưa phát hành đầu trang chung ⇒ bản in KHÔNG đổi. Bật thì mã băm của mẫu nhận đầu trang chung đổi (ReportTemplateShape.SharedHeaderLayoutRevision = 3):
+        // cho sửa của PMS (phiếu Folio + các hình ở ReportLayouts). Chưa phát hành đầu trang chung ⇒ bản in KHÔNG đổi. Bật thì mã băm của mẫu nhận đầu trang chung đổi (ReportTemplateShape.SharedHeaderLayoutRevision = 3):
         // bản riêng đang dùng vẫn in nhưng hiện «Mẫu gốc đã đổi» — chọn «Bắt đầu lại từ mẫu gốc». Dữ liệu đầu trang (tên · địa chỉ · MST · điện thoại · email · tên công ty · logo) do IPmsReportHeader điền, một nguồn.
         services.AddReportSharedHeader();
         services

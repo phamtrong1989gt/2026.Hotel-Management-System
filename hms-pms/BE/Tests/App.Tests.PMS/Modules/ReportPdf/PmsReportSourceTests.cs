@@ -48,8 +48,10 @@ public sealed class PmsReportSourceTests : IDisposable
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            var file = Path.Combine(dir.FullName, "scripts", "sql", "2026-12-20_report-center-seed.sql");
-            if (File.Exists(file)) return File.ReadAllText(file);
+            // Báo cáo thêm sau lần nạp đầu nằm ở script nạp bổ sung (CSDL đã chạy script đầu không phải chạy lại): đọc MỌI script nạp.
+            var folder = Path.Combine(dir.FullName, "scripts", "sql");
+            var files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*_report-center-seed*.sql") : [];
+            if (files.Length > 0) return string.Join('\n', files.Select(File.ReadAllText));
         }
 
         throw new FileNotFoundException("Không thấy script nạp báo cáo.");
@@ -63,7 +65,7 @@ public sealed class PmsReportSourceTests : IDisposable
         var sources = provider.GetServices<IReportDataSource>().Select(x => x.Code).ToList();
         var seeded = Regex.Matches(SeedScript(), @"N'(pms\.[a-z.\-]+)'").Select(x => x.Groups[1].Value).ToList();
 
-        sources.Should().OnlyHaveUniqueItems().And.HaveCount(18).And.BeEquivalentTo(seeded);
+        sources.Should().OnlyHaveUniqueItems().And.HaveCount(20).And.BeEquivalentTo(seeded);
     }
 
     /// <summary>Báo cáo KHÔNG mở sửa mẫu và lý do (khai ở <c>PmsReportPrintSlots</c>): thêm vào đây thì phải có lý do viết ra.</summary>
@@ -78,7 +80,7 @@ public sealed class PmsReportSourceTests : IDisposable
 
         sources.Where(x => x.Layouts is null).Select(x => x.Code).Should().BeEquivalentTo(NotEditable,
             "Night Audit có 7–9 khối vượt 4 bảng của bố cục riêng; Thanh toán của khách đổi số bảng (1–3) theo dữ liệu — hai báo cáo này luôn xem bằng mẫu gốc");
-        sources.Where(x => x.Layouts is not null).Should().HaveCount(16);
+        sources.Where(x => x.Layouts is not null).Should().HaveCount(18);
     }
 
     [Fact]
@@ -107,6 +109,8 @@ public sealed class PmsReportSourceTests : IDisposable
     [InlineData("pms.revenue.occupancy", "bao-cao-cong-suat-phong-theo-ngay")]   // hai cách xem: «theo ngày» là hình ĐẦU
     [InlineData("pms.guest.nationality", "bao-cao-khach-theo-quoc-tich")]         // hai cách xem: «theo quốc tịch» là hình đầu
     [InlineData("pms.operations.arrival", "bao-cao-khach-den-va-di")]             // hai cách xem: «theo phòng» là hình đầu
+    [InlineData("pms.operations.internal-control", "bao-cao-kiem-soat-noi-bo")]
+    [InlineData("pms.revenue.reconciliation", "bao-cao-doi-chieu-doanh-thu-hoa-don")]
     [InlineData("pms.revenue.night-audit", null)]                                 // không mở sửa mẫu
     [InlineData("pms.guest.payments", null)]
     public void Man_thiet_lap_mo_duoc_hinh_dau_cua_bao_cao_tu_dong_dau_khong_mo_sua_mau_thi_khong_co(string code, string? expected)
@@ -219,6 +223,7 @@ public sealed class PmsReportSourceTests : IDisposable
         { "pms.revenue.revpar", "viewMode=1", "bao-cao-doanh-thu-revpar" },
         { "pms.revenue.service", "viewMode=1;groupByDate=true", "bao-cao-doanh-thu-theo-nhom-dich-vu" },
         { "pms.revenue.source", "viewMode=1", "bao-cao-doanh-thu-theo-nguon-khach" },
+        { "pms.revenue.reconciliation", "", "bao-cao-doi-chieu-doanh-thu-hoa-don" },
         { "pms.operations.guest-ledger", "", "bao-cao-guest-ledger" },
         { "pms.operations.city-ledger", "", "bao-cao-city-ledger" },
         { "pms.operations.deposit", "", "bao-cao-tien-coc-nhan-truoc" },
@@ -227,6 +232,8 @@ public sealed class PmsReportSourceTests : IDisposable
         { "pms.operations.arrival", "groupByReservation=true", "bao-cao-khach-den-va-di-gom-theo-don" },
         { "pms.operations.daily-flash", "", "bao-cao-nhanh-cuoi-ngay" },
         { "pms.operations.stock", "", "bao-cao-ton-kho" },
+        { "pms.operations.internal-control", "", "bao-cao-kiem-soat-noi-bo" },
+        { "pms.operations.internal-control", "viewMode=2", "bao-cao-kiem-soat-noi-bo" },
         { "pms.guest.nationality", "", "bao-cao-khach-theo-quoc-tich" },
         { "pms.guest.nationality", "viewMode=1", "bao-cao-khach-theo-hang-khach" },
         { "pms.guest.cancel", "viewMode=1", "bao-cao-ty-le-huy-va-noshow" },
@@ -286,6 +293,65 @@ public sealed class PmsReportSourceTests : IDisposable
         result.Status.Should().BeTrue(result.Message);
         result.Data!.Tables.Should().NotBeEmpty();
         source.RequiredPermission.Should().Be(new ReportPermission("RevenueReport", "Print"));
+    }
+
+    [Fact]
+    public async Task Doi_chieu_hoa_don_chay_voi_mac_dinh_dau_thang_toi_ngay_he_thong_ghi_mot_dong_nhat_ky_In()
+    {
+        using var provider = Provider();
+        var source = Source(provider, "pms.revenue.reconciliation");
+        var parameters = await source.GetParametersAsync();
+        parameters.Should().ContainSingle().Which.Default.Should().Be("2026-11-01,2026-11-21", "cùng mặc định với màn: đầu tháng tới ngày hệ thống");
+        ReportValueRules.Normalize(parameters, parameters.ToDictionary(p => p.Name, p => p.Default, StringComparer.Ordinal), requireAll: true, out var values).Should().BeNull("mặc định phải chạy được ngay");
+        var before = _rig.Logs();
+
+        var result = await source.BuildAsync(values);
+
+        result.Status.Should().BeTrue(result.Message);
+        result.Data!.Title.Should().Be("ĐỐI CHIẾU DOANH THU VÀ HOÁ ĐƠN");
+        result.Data.Header.Name.Should().Be("Khách sạn Sen", "đầu trang của khách sạn đang chọn");
+        _rig.Logs().Should().Be(before + 1);
+    }
+
+    /// <summary>Mã nguồn → (quyền xem, quyền tải Excel / Word). Chỉ «Đối chiếu doanh thu và hoá đơn» có quyền riêng: mang số liệu hoá đơn nên quyền In chung của Báo cáo doanh thu KHÔNG mở được.</summary>
+    [Fact]
+    public void Quyen_xem_va_tai_dung_quyen_dang_gac_man_nguon()
+    {
+        using var provider = Provider();
+
+        foreach (var source in provider.GetServices<IReportDataSource>())
+        {
+            var screen = source.Code.Split('.')[1] switch { "revenue" => "RevenueReport", "operations" => "OperationsReport", _ => "GuestReport" };
+            var (view, export) = source.Code == "pms.revenue.reconciliation" ? ("Reconciliation", "ReconciliationExport") : ("Print", "Export");
+            source.RequiredPermission.Should().Be(new ReportPermission(screen, view), source.Code);
+            source.ExportPermission.Should().Be(new ReportPermission(screen, export), source.Code);
+        }
+    }
+
+    [Fact]
+    public async Task Kiem_soat_noi_bo_mac_dinh_ba_thang_va_o_loc_thanh_dung_lenh_In()
+    {
+        OperationsReportOutputCommand? command = null;
+        _operations.Setup(x => x.Print(It.IsAny<OperationsReportOutputCommand>(), It.IsAny<CancellationToken>()))
+            .Callback<OperationsReportOutputCommand, CancellationToken>((sent, _) => command = sent)
+            .ReturnsAsync(APIResponseWith<OperationsReportPrintDTO>.WithMessage(false, "dừng"));
+        using var provider = Provider();
+        _operations.Setup(x => x.GetContext(It.IsAny<CancellationToken>())).ReturnsAsync(APIResponseWith<OperationsReportContextDTO>.StatusOk(new OperationsReportContextDTO
+        {
+            SystemDate = new DateTime(2026, 11, 21), InternalControlFrom = new DateTime(2026, 9, 1), MonthStart = new DateTime(2026, 11, 1),
+        }));
+        var source = Source(provider, "pms.operations.internal-control");
+
+        var parameters = await source.GetParametersAsync();
+        await source.BuildAsync(new Dictionary<string, string> { ["range"] = "2026-09-01,2026-11-21", ["viewMode"] = "2" });
+
+        parameters.Select(x => x.Name).Should().Equal("range", "viewMode");
+        parameters[0].Default.Should().Be("2026-09-01,2026-11-21", "ba tháng gần nhất như màn, không phải từ đầu tháng");
+        parameters[1].Options!.Select(x => x.Label).Should().Equal("Theo người", "Theo tháng", "Theo người và tháng");
+        command.Should().BeEquivalentTo(new
+        {
+            Report = (EOperationsReportKind?)EOperationsReportKind.InternalControl, FromDate = new DateTime(2026, 9, 1), ToDate = new DateTime(2026, 11, 21), ViewMode = 2,
+        }, options => options.ExcludingMissingMembers());
     }
 
     [Theory]
