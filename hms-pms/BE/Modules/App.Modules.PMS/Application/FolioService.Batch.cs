@@ -24,6 +24,7 @@ public partial class FolioService
     /// <summary>Kết quả hiện ở lượt chạy này của một dòng (thông điệp / mã giao dịch / số tiền mới — không lưu ở bảng lô).</summary>
     private sealed record FolioBatchOutcome(string? Message, int? TransactionId, decimal? Total);
 
+    /// <summary>Phản hồi từ chối CẢ lô: mã + câu báo + ô lỗi (nếu có). Không tạo lô, không chạy dòng nào.</summary>
     private static APIResponse<FolioBatchResultDTO> BatchReject(string code, string message, string? field = null)
     {
         var response = APIResponseWith<FolioBatchResultDTO>.WithMessage(false, message, field);
@@ -111,6 +112,10 @@ public partial class FolioService
         return response;
     }
 
+    /// <summary>
+    /// Tạo mọi lô con («mã gốc#k», Đang chạy) kèm dòng «Chưa xử lý» trong MỘT giao dịch, trước khi chạy dòng nào. Trả về các lô theo thứ tự nhóm.
+    /// Trùng mã lô (hai lần gửi song song) ⇒ <c>DbUpdateException</c>, nơi gọi đổi thành <c>BATCH_RUNNING</c>.
+    /// </summary>
     private async Task<List<BatchOperation>> CreateBatchesAsync(string operationType, string root, DateTime expectedDate, List<FolioBatchPlan[]> chunks, CancellationToken ct)
     {
         var created = new List<BatchOperation>();
@@ -275,6 +280,7 @@ public partial class FolioService
         return outcomes;
     }
 
+    /// <summary>Ghi nhịp sống của lô (giờ thật + người chạy) để <see cref="ClaimBatchesAsync"/> phân biệt lô còn chạy với lô bị bỏ dở. Chưa lưu.</summary>
     private void Beat(BatchOperation batch)
     {
         batch.UpdatedDate = AppClock.Now;
@@ -282,6 +288,7 @@ public partial class FolioService
         _batches!.Update(batch);
     }
 
+    /// <summary>Đặt kết quả và mã (cắt còn 50 ký tự theo cột) cho một dòng của lô. Chưa lưu.</summary>
     private void SetItem(BatchOperationItem item, EBatchItemResult result, string? code)
     {
         item.Result = result;
@@ -289,6 +296,7 @@ public partial class FolioService
         _batchItems!.Update(item);
     }
 
+    /// <summary>Khép trạng thái lô theo kết quả các dòng của CHÍNH nó: còn dòng chưa xử lý vì sai ngày ⇒ Dừng do ERR-DAY; còn dòng Lỗi / Chưa xử lý ⇒ Hoàn tất có lỗi; còn lại ⇒ Hoàn tất. Chưa lưu.</summary>
     private void Close(BatchOperation batch, List<BatchOperationItem> own, bool dayStopped)
     {
         batch.Status = dayStopped && own.Any(x => x.Result == EBatchItemResult.NotProcessed)
@@ -313,6 +321,10 @@ public partial class FolioService
         };
     }
 
+    /// <summary>
+    /// Bảng kết quả của mọi lô con. Phòng, kết quả và mã lấy từ dòng ĐÃ LƯU; câu báo, mã giao dịch và số tiền lấy từ lượt chạy này (<paramref name="outcomes"/>).
+    /// Đơn, Folio, trang (mọi dòng) và số tiền của dòng không chạy ở lượt này lấy từ lệnh gửi lên, vì bảng lô không lưu các giá trị đó. Chỉ đọc.
+    /// </summary>
     private static FolioBatchResultDTO BuildBatchResult(string root, List<BatchOperation> batches, List<BatchOperationItem> items, List<FolioBatchPlan[]> chunks, Dictionary<(int BatchId, int ItemNo), FolioBatchOutcome> outcomes, string code, bool duplicate)
     {
         var rows = new List<FolioBatchRowDTO>();

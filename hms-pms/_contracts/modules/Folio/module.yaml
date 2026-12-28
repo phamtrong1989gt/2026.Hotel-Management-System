@@ -8,12 +8,12 @@
 ## (đọc) Reservation · ReservationRoom · Room · Service · ServiceType · HotelServiceBinding · Product · ProductsService · Warehouse · Partner · Shift · TimeSystem · Hotel
 ## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
 ##
-## Atomic API scopes (TX-05 ghi · TX-07 huỷ; khoá chia sẻ TimeSystem → Reservation → Shift → giao dịch gốc; ReadCommitted):
-##   PostService       → [tra RequestId] → kiểm đầu vào → TX-05 { khoá TimeSystem S → so ExpectedDate → khoá Reservation S → RequireSameHotel → kiểm dịch vụ / Folio / trang / phòng → MỘT hàm tính thuế phí → INSERT Transaction (+ TransactionItem) → nhật ký PostService → CommandRequest }
+## Atomic API scopes (TX-05 ghi · TX-07 huỷ; thứ tự khoá TimeSystem S → Reservation X (mọi lệnh ghi tiền — decisions #100) → Shift S → giao dịch gốc X; ReadCommitted):
+##   PostService       → [tra RequestId] → kiểm đầu vào → TX-05 { khoá TimeSystem S → so ExpectedDate → khoá Reservation X → RequireSameHotel → kiểm dịch vụ / Folio / trang / phòng → MỘT hàm tính thuế phí → INSERT Transaction (+ TransactionItem) → nhật ký PostService → CommandRequest }
 ##   PostCompensation  → TX-05 { … khoá Reservation X (đổi số dư đang kiểm trần) → CF-29 → trần theo bill → INSERT }
-##   PostDiscount      → TX-05 { … khoá Reservation X khi kiểu phần trăm → cơ sở → INSERT }
-##   PostPayment       → TX-05 { … khoá Reservation X khi Refund / Receivable → khoá Shift S của người ghi (tiền mặt) → trần theo bill → INSERT (ShiftId = ca MỞ của người ghi) }
-##   CancelTransaction → TX-07 { … khoá Reservation (X khi có Refund / COMPENSATION) → khoá Shift S của người huỷ → khoá giao dịch gốc X → GATE-07 từng giao dịch → INSERT giao dịch ĐẢO DẤU (+ dòng đối trừ) → UPDATE đúng ba cột của gốc → nhật ký → CommandRequest }
+##   PostDiscount      → TX-05 { … khoá Reservation X → cơ sở → INSERT }
+##   PostPayment       → TX-05 { … khoá Reservation X → khoá Shift S của người ghi (tiền mặt) → trần theo bill → INSERT (ShiftId = ca MỞ của người ghi) }
+##   CancelTransaction → TX-07 { … khoá Reservation X → khoá Shift S của người huỷ → khoá giao dịch gốc X → GATE-07 từng giao dịch → INSERT giao dịch ĐẢO DẤU (+ dòng đối trừ) → UPDATE đúng ba cột của gốc → nhật ký → CommandRequest }
 ##   SavePageInfo      → [tra RequestId] → kiểm sáu ô → TX-26 { khoá Reservation S → Folio chưa đóng sổ → so ExpectedUpdatedDate → INSERT / UPDATE / DELETE FolioPageInfo → nhật ký «đã đổi» → CommandRequest } — KHÔNG khoá TimeSystem
 ##   ClearPageInfo     → TX-27 { khoá Reservation X → đơn còn dòng → DELETE mọi dòng của đơn → nhật ký }
 ##   SaveSetting       → [tra RequestId] → kiểm ba giá trị → { so ExpectedUpdatedDate → trần MaxPage → INSERT / UPDATE FolioSetting → nhật ký } — KHÔNG khoá TimeSystem (R-08-10-15)
@@ -74,7 +74,7 @@ notes:
   ledger: |
     SỔ CÁI CHỈ GHI THÊM (R-08-01-3, R-08-04-3, A-60): không sửa, không xoá Transaction / TransactionItem. Huỷ = ghi giao dịch ĐẢO DẤU (Page 100, ReferentType CreateCancel) + dòng sản phẩm đối trừ và đổi ĐÚNG ba cột của gốc (Page → 100, ReferentId, ReferentType Cancel; gốc là giao dịch thay thế chỉ đổi Page). Chỉ FolioPageInfo được sửa / xoá (ngoài sổ cái).
   locks: |
-    IFolioRowLock (TransactionRepository.Locks.cs, cùng thể hiện — dùng RowLockExtensions.LockRowsAsync của lõi): (1) LockSystemDateAsync = TimeSystem CHIA SẺ + đọc ngày; (2) LockReservationAsync (chia sẻ; ĐỘC QUYỀN khi Refund / Receivable / đền bù / giảm giá phần trăm — hai lệnh cùng bill chạy tuần tự); (3) LockShiftSharedAsync = ca của người ghi (Đóng ca lấy độc quyền nên chờ giao dịch tiền đang chạy, R-10-02-32); (4) LockTransactionsAsync = giao dịch gốc theo Id TĂNG DẦN; (5) LockPageInfoAsync / LockSettingAsync = dòng FolioPageInfo / FolioSetting ĐỘC QUYỀN trong giao dịch trước khi đọc – so ExpectedUpdatedDate – ghi (người sau chờ người trước rồi nhận ERR-STATE, không đè).
+    IFolioRowLock (TransactionRepository.Locks.cs, cùng thể hiện — dùng RowLockExtensions.LockRowsAsync của lõi): (1) LockSystemDateAsync = TimeSystem CHIA SẺ + đọc ngày; (2) LockReservationAsync (ĐỘC QUYỀN cho mọi lệnh ghi tiền — hai lệnh cùng đơn chạy tuần tự, decisions #100; chia sẻ chỉ khi lưu thông tin in trên bill); (3) LockShiftSharedAsync = ca của người ghi (Đóng ca lấy độc quyền nên chờ giao dịch tiền đang chạy, R-10-02-32); (4) LockTransactionsAsync = giao dịch gốc theo Id TĂNG DẦN; (5) LockPageInfoAsync / LockSettingAsync = dòng FolioPageInfo / FolioSetting ĐỘC QUYỀN trong giao dịch trước khi đọc – so ExpectedUpdatedDate – ghi (người sau chờ người trước rồi nhận ERR-STATE, không đè).
     SET LOCK_TIMEOUT = CF-31 + 5 giây ⇒ FolioLockTimeoutException ⇒ ERR-BUSY (không lưu RequestId). Lệnh thông tin khách và cấu hình KHÔNG khoá TimeSystem (R-08-01-26, R-08-10-15).
   dateAndInput: |
     Mọi lệnh GHI TIỀN mang ExpectedDate BẮT BUỘC (R-08-02-19): thiếu ⇒ ERR-INPUT; lệch ngày hệ thống DƯỚI khoá ⇒ ERR-DAY; cả hai KHÔNG lưu theo RequestId. DateSystem của giao dịch = ngày hệ thống lúc commit (VW-01 / TimeSystem), KHÔNG dùng ngày đồng hồ.
@@ -99,7 +99,7 @@ notes:
 ## ═══ ĐỢT 3 (A-136) — bổ sung vào cây ở trên ═══
 ##   (mọi lệnh ghi) khung chung thêm bước 3b: sau khoá Reservation ⇒ khoá CHIA SẺ mọi ReservationRoom của đơn (IFolioRowLock.LockReservationRoomsSharedAsync) RỒI mới đọc trạng thái / INSERT — drift #28 đợt 3 (A-134)
 ##   RoomChargePreview  → chỉ đọc { dịch vụ gán → phòng-đơn Checkin phù hợp biến thể → báo giá (ReservationRoomPrice · IHourPriceLookup · IEarlyLatePriceLookup — VW-08) → mã dòng → trang 50 / tập chọn }
-##   PostRoomCharge     → lô TINH_TIEN_PHONG (CF-10) → MỖI dòng TX-05 { TimeSystem S → Reservation S → ReservationRoom S → báo giá lại → TRUNG / CAN_XAC_NHAN_LAI → INSERT Transaction (ROOM_*, PostMode 0) → nhật ký → CommandRequest «RequestId#k.n» }
+##   PostRoomCharge     → lô TINH_TIEN_PHONG (CF-10) → MỖI dòng TX-05 { TimeSystem S → Reservation X → ReservationRoom S → báo giá lại → TRUNG / CAN_XAC_NHAN_LAI → INSERT Transaction (ROOM_*, PostMode 0) → nhật ký → CommandRequest «RequestId#k.n» }
 ##   PostServiceByRoom  → xem trước chỉ đọc | lô GHI_DICH_VU_THEO_SO_PHONG → MỖI dòng = PostService (K13) với khoá con, phòng-đơn PHẢI còn Checkin dưới khoá
 ##   Adjust             → xem trước chỉ đọc | TX-05 { TimeSystem S → Reservation X → ReservationRoom S → Shift S (tiền mặt) → giao dịch gốc X → kế hoạch → bill trống trước / về 0 sau → Product (K59) → INSERT (PostMode 1, MAIN, ngày hiện tại) → nhật ký AdjustTransaction → CommandRequest }
 ## Entity: KHÔNG tạo mới (dùng lại bảng nền tảng BatchOperation / BatchOperationItem của #30; KHÔNG thêm cột — số tiền / mã giao dịch của dòng lô chỉ có ở phản hồi của lượt chạy, bản phát lại chỉ còn mã).

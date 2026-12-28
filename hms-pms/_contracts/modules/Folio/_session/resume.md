@@ -18,14 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `236751197c09c5eb`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `56721f8dc5340b3f`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- 2026-12-28 (dev «đồng ý, làm theo hướng này luôn đi», decisions #104): «Tiền phòng ▾» ở Màn Folio thành MỘT nút, mở hộp «Tiền phòng» liệt kê sẵn khoản còn thiếu của mọi phòng đang ở trong đơn; hộp cũ chỉ còn cho toàn khách sạn. Chỉ FE. Đã đi qua mọi trạng thái trên màn thật bằng phản hồi giả; CHƯA ghi thật (KS01 dev không có phòng đang ở): khi có đơn đang ở thì bấm thử một lần. Dòng history của lượt này CHƯA ghi: công cụ đòi kết quả /review phía máy chủ, lượt này chỉ sửa FE và chỉ có soát độc lập FE.
+- 2026-12-28 (dev «đồng ý, làm theo hướng này luôn đi», decisions #104): «Tiền phòng ▾» ở Màn Folio thành MỘT nút, mở hộp «Tiền phòng» liệt kê sẵn khoản còn thiếu của mọi phòng đang ở trong đơn; hộp cũ chỉ còn cho toàn khách sạn. Chỉ FE. Đã đi qua mọi trạng thái trên màn thật bằng phản hồi giả; CHƯA ghi thật (KS01 dev không có phòng đang ở): khi có đơn đang ở thì bấm thử một lần. Đã chạy /review máy chủ phần tiền phòng 2026-12-28: hai mục chú thích đã sửa, còn bốn cảnh báo chưa làm (cuối [backlog.md](backlog.md)); đáng làm trước là gửi lại cùng mã sau khi đổi trang thì câu trả lời báo sai trang và số tiền.
 - 2026-12-28 (A-243): quyền mồ côi `Folio/ReplaceTransaction` đã xoá ở SSO dev bằng `sso-146` (decisions #103); máy khác chạy script này sau `sso-099`.
 - 2026-12-28 (dev «có đồng ý», decisions #102, A-242): Phiếu thanh toán đưa cho khách không còn số âm; máy chủ dựng một thân phiếu (`FolioReceiptBuilder` → `FolioReceiptBodyDTO`), bản in PDF và khung xem trước hộp «In phiếu» dùng chung. Sửa nội dung phiếu thì sửa ở `FolioReceiptBuilder.cs` / `FolioReceiptTotalKeys.cs` (nhãn tiếng Việt) + `folio.receipt.*` ở i18n (test `folio-receipt.test.mjs` so hai bên). Hộp «In phiếu» của FE này cần API dựng từ cùng commit trở đi (thân phiếu cũ không đọc được). Dev cho commit 2026-12-28. Chờ dev: ba mục «Phiếu thanh toán đưa cho khách» ở [backlog.md](backlog.md).
 

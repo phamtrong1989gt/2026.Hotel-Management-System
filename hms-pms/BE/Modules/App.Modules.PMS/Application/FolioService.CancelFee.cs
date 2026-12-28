@@ -17,7 +17,7 @@ public partial class FolioService : IFolioCancelFeePoster
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] R-06-08-10…14, R-06-08-28: tra <c>RequestId</c> → kiểm hình dạng (ExpectedDate, số tiền nguyên 1…9.999.999.999.999 — R-06-08-13) → TX-05 { khoá <c>TimeSystem</c> chia sẻ → so <c>ExpectedDate</c> → khoá đơn chia sẻ →
+    /// [Rule] R-06-08-10…14, R-06-08-28: tra <c>RequestId</c> → kiểm hình dạng (ExpectedDate, số tiền nguyên 1…9.999.999.999.999 — R-06-08-13) → TX-05 { khoá <c>TimeSystem</c> chia sẻ → so <c>ExpectedDate</c> → khoá đơn ĐỘC QUYỀN (A-238) →
     /// phòng-đơn thuộc đơn và đang Booked (khác ⇒ <c>ERR-STATE</c>) → đơn KHÔNG tạm giữ (<c>HOLD_NO_FEE</c>) → khách sạn đã gán <c>CANCEL_FEE</c> cho dịch vụ đang Sử dụng (<c>FEE_BINDING_MISSING</c>) → bill đích hợp lệ (CF-08, không trang 100)
     /// → giao dịch Revenue số lượng 1, giá = phí (dịch vụ IsNET ⇒ Total = phí), ghi chú «Phí huỷ phòng [BookingReference]», <c>UseReservationRoomId</c> = phòng-đơn bị huỷ → nhật ký <c>ChargeCancelFee</c> → <c>CommandRequest</c> OK }.
     /// [Side-effect] INSERT <c>Transaction</c>, <c>adm.Log</c>, <c>CommandRequest</c>; KHÔNG đổi phòng-đơn (huỷ là lệnh riêng của MOD-06).

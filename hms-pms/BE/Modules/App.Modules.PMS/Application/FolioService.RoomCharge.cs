@@ -139,7 +139,7 @@ public partial class FolioService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] R-08-06-17…28: kiểm hình dạng (mã lô ≤ 48 không «#», ExpectedDate, biến thể, trang 1..CF-08 ≠ 100, ghi chú ≤ 500, dòng không trùng phòng-đơn — bài học #29, ≤ 1000 dòng; phạm vi đơn ≤ CF-10 ⇒ ERR-LIMIT) → mọi phòng-đơn cùng khách sạn (khác ⇒ 403 TRƯỚC khi tạo lô)
-    /// → sắp theo mã phòng-đơn tăng dần → khung lô <see cref="RunBatchAsync"/>; mỗi dòng TX-05 riêng: khoá TimeSystem(S) → Reservation(S) → ReservationRoom của đơn(S) → báo giá LẠI dưới khoá → trùng / lệch / Folio / trang → INSERT → nhật ký <c>PostRoomCharge</c> → CommandRequest OK của khoá con.
+    /// → sắp theo mã phòng-đơn tăng dần → khung lô <see cref="RunBatchAsync"/>; mỗi dòng TX-05 riêng: khoá TimeSystem(S) → Reservation(X — mọi lệnh ghi tiền, A-238) → ReservationRoom của đơn(S) → báo giá LẠI dưới khoá → trùng / lệch / Folio / trang → INSERT → nhật ký <c>PostRoomCharge</c> → CommandRequest OK của khoá con.
     /// [Side-effect] BatchOperation / BatchOperationItem; mỗi dòng: Transaction, adm.Log, CommandRequest.
     /// </remarks>
     public async Task<APIResponse<FolioBatchResultDTO>> PostRoomCharge(PostFolioRoomChargeCommand model, CancellationToken ct = default)
@@ -281,6 +281,7 @@ public partial class FolioService
         return service is { Status: true } ? (service, null) : (null, FolioRules.MsgRoomChargeNotConfigured(code));
     }
 
+    /// <summary>Dòng khách sạn đang mở (giờ vào / giờ ra chuẩn và <c>MinutesBlock</c> cho báo giá); null khi không còn dòng.</summary>
     private async Task<Hotel?> CurrentHotelRowAsync(CancellationToken ct)
     {
         var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
@@ -293,6 +294,10 @@ public partial class FolioService
             ? "Giờ ra tính tiền phải sau giờ vào và không vượt giờ hiện tại"
             : null;
 
+    /// <summary>
+    /// Nạp MỘT lượt dữ kiện báo giá của các phòng-đơn <paramref name="ids"/>: giá đêm đang hiệu lực của <paramref name="date"/> (chỉ biến thể tiền phòng ngày; nhiều dòng ⇒ dòng mới nhất)
+    /// và các lần đã tính tiền phòng cùng mã còn hiệu lực (trang ≠ 100) để nhận ra dòng TRÙNG. Chỉ đọc.
+    /// </summary>
     private async Task<RoomChargeFacts> LoadRoomChargeFactsAsync(string code, IReadOnlyCollection<int> ids, DateTime date, CancellationToken ct)
     {
         var next = date.Date.AddDays(1);
@@ -396,6 +401,7 @@ public partial class FolioService
         return new RoomChargeQuote(rowCode, message, price, isNet, basis, notice, hours, minutes, chargedTo, amounts);
     }
 
+    /// <summary>Một dòng của bảng xem trước từ phòng-đơn và báo giá; chỉ chọn được khi không có mã dòng và đã tính ra tiền. Folio nhận là MAIN khi đơn bật «tự chuyển về MAIN», còn lại là Folio của phòng.</summary>
     private static FolioRoomChargeRowDTO ToRow(ReservationRoom rr, Reservation reservation, Room? room, RoomChargeQuote quote) => new()
     {
         ReservationRoomId = rr.Id, ReservationId = rr.ReservationId, BookingReference = reservation.BookingReference, RoomCode = room?.Code, FloorId = room?.FloorId, RentalType = (byte)rr.RentalType,

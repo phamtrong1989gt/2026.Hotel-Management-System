@@ -15,7 +15,7 @@ public partial class FolioService
 {
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] K13 (R-08-02-1…25): tra <c>RequestId</c> → kiểm đầu vào → TX-05 { khoá <c>TimeSystem</c> chia sẻ → so <c>ExpectedDate</c> → khoá <c>Reservation</c> chia sẻ → khoá ngoại cùng khách sạn → kiểm dịch vụ (Revenue, Sử dụng, không mã gán đặc biệt, không giảm giá) → Folio / trang / phòng →
+    /// [Rule] K13 (R-08-02-1…25): tra <c>RequestId</c> → kiểm đầu vào → TX-05 { khoá <c>TimeSystem</c> chia sẻ → so <c>ExpectedDate</c> → khoá <c>Reservation</c> ĐỘC QUYỀN (A-238) → khoá ngoại cùng khách sạn → kiểm dịch vụ (Revenue, Sử dụng, không mã gán đặc biệt, không giảm giá) → Folio / trang / phòng →
     /// số lượng ≤ CF-43 → giá / chiết khấu → MỘT hàm tính thuế phí → ghi <c>Transaction</c> (+ <c>TransactionItem</c>) → nhật ký <c>PostService</c> → <c>CommandRequest</c> OK }. Revenue KHÔNG gắn ca, KHÔNG <c>PaymentRef</c>.
     /// [Side-effect] INSERT <c>Transaction</c>, <c>TransactionItem</c>, <c>adm.Log</c>, <c>CommandRequest</c>. KHÔNG phát EV-05, KHÔNG trừ kho (A-110 mục 3, 4).
     /// </remarks>

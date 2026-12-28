@@ -15,7 +15,7 @@ public partial class FolioService
 {
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi có Refund / <c>COMPENSATION</c> trong lệnh hoặc đơn đang có đền bù hiệu lực — R-08-04-45) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
+    /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> ĐỘC QUYỀN (mọi lệnh ghi tiền — A-238) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
     /// → GATE-07 cho TỪNG giao dịch (một giao dịch vướng ⇒ từ chối CẢ lệnh) → ghi giao dịch ĐẢO DẤU (<c>Page</c> 100, <c>ReferentType</c> CreateCancel, <c>ShiftId</c> = ca MỞ của người huỷ cho giao dịch tiền mặt) + dòng sản phẩm đối trừ → đổi ĐÚNG ba cột của gốc (<c>Page</c> 100, <c>ReferentId</c>, <c>ReferentType</c> Cancel;
     /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Phân bổ phiếu thu công nợ (R-08-11-39, #32) và công nợ đối tác sau huỷ không âm (R-08-11-54, R-08-04-46, Folio #86) kiểm dưới khoá giao dịch gốc, trước kiểm hoá đơn. Bỏ qua (đợt 1): EV-06.
     /// </remarks>
