@@ -32,6 +32,9 @@ public class OperationsReportDashboardDTO
     /// <summary>Tỷ lệ lấp đầy của X.</summary>
     public decimal? OccupancyPercent { get; set; }
 
+    /// <summary>Ngày đầu của kỳ Lũy kế Công suất / ADR / RevPAR (R-15-10-48): ngày 1 của tháng, hoặc ngày khách sạn bắt đầu hoạt động khi muộn hơn; sau <see cref="Date"/> ⇒ chưa có lũy kế.</summary>
+    public DateTime MonthFrom { get; set; }
+
     /// <summary>Lũy kế tháng.</summary>
     public decimal? MonthOccupancyPercent { get; set; }
 

@@ -76,6 +76,25 @@ test('ngày chưa ghi tiền phòng: ADR / RevPAR đọc tới ngày liền trư
   }
 });
 
+test('tháng khách sạn bắt đầu hoạt động (R-15-10-48): bảng, hàng Tổng và báo cáo đầy đủ của ADR / RevPAR đi từ ngày đó như số lũy kế trên ô', () => {
+  const opened = { ...closed, monthFrom: '2026-12-22' };
+  const all = links.buildDashLinks('quan-ly', '2026-12-24', may(), '2026-12-24');
+  for (const id of ['adr', 'revpar']) {
+    assert.deepEqual(range(d.detailQuery(id, opened)), ['2026-12-22', '2026-12-24'], id);
+    assert.deepEqual(range(d.detailQuery(id, { ...today, monthFrom: '2026-12-22' })), ['2026-12-22', '2026-12-25'], `${id}: chưa ghi tiền phòng`);
+    assert.deepEqual(range(d.detailQuery(id, { ...today, monthFrom: '2026-12-26' })), ['2026-12-26', '2026-12-26'], `${id}: chính ngày đầu tiên, không đảo Từ / Đến`);
+    assert.deepEqual(range(d.detailQuery(id, { ...closed, monthFrom: '2026-12-25' })), ['2026-12-24', '2026-12-24'], `${id}: Ngày xem trước ngày bắt đầu`);
+    for (const monthFrom of ['2026-12-01', '2026-11-20', null, undefined]) assert.deepEqual(range(d.detailQuery(id, { ...closed, monthFrom })), ['2026-12-01', '2026-12-24'], `${id}: ${monthFrom}`);
+    const x = d.buildDetail(id, all, state({ monthFrom: '2026-12-22' }));
+    assert.deepEqual([range(x.query), x.link.query], [['2026-12-22', '2026-12-24'], { from: '2026-12-22', date: '2026-12-24' }], id);
+    const row = night('2026-12-24');
+    assert.equal(d.detailFigure(id, { rows: [row], total: row }, opened, fmt).params.from, '22/12', 'dòng cách tính nói bảng bắt đầu từ ngày nào');
+    assert.ok(lang('vi').dashboard.detail[id].includes('{{from}}') && lang('en').dashboard.detail[id].includes('{{from}}'), id);
+  }
+  for (const id of ['occupancy', 'revenue']) assert.deepEqual(range(d.detailQuery(id, opened)), ['2026-12-24', '2026-12-24'], `${id}: vẫn đúng một ngày`);
+  assert.match(src('dashboard/operations-report-dashboard.component.ts'), /buildDetail\(id, this\.links, \{[\s\S]*?monthFrom: d\?\.monthFrom \?\? null,/);
+});
+
 test('ô tiền: cùng tham số với lượt đọc của ô nên hai số không lệch; sổ khách đang ở chỉ lấy bill còn nợ', () => {
   assert.deepEqual(d.detailQuery('payments', closed), money.paymentsQuery('2026-12-24'));
   assert.deepEqual(d.detailQuery('cityLedger', closed), money.cityLedgerQuery('2026-12-24'));
@@ -163,8 +182,8 @@ test('ADR / RevPAR: ngày mới nhất lên đầu; số lớn là của NGÀY X
   const page = { rows: [night('2026-12-23', { roomRevenue: 2800000, adr: 1400000, revpar: 140000 }), night('2026-12-24')], total: { roomRevenue: 5500000, soldNights: 4, availableNights: 40, adr: 1375000, revpar: 137500 }, totalRows: 2 };
   const before = structuredClone(page);
   assert.deepEqual(d.detailRows('adr', page).map((r) => r.label), ['2026-12-24', '2026-12-23']);
-  assert.deepEqual(d.detailFigure('adr', page, closed, fmt), { value: '1350000', unitKey: 'operations-report.dashboard.unit.money', noteKey: 'operations-report.dashboard.detail.adr', params: { revenue: '2700000', rooms: '2' } });
-  assert.deepEqual(d.detailFigure('revpar', page, closed, fmt).params, { revenue: '2700000', rooms: '20' });
+  assert.deepEqual(d.detailFigure('adr', page, closed, fmt), { value: '1350000', unitKey: 'operations-report.dashboard.unit.money', noteKey: 'operations-report.dashboard.detail.adr', params: { revenue: '2700000', rooms: '2', from: '01/12' } });
+  assert.deepEqual(d.detailFigure('revpar', page, closed, fmt).params, { revenue: '2700000', rooms: '20', from: '01/12' });
   assert.equal(d.detailFigure('revpar', page, closed, fmt).value, '135000');
   assert.equal(d.detailTotal('adr', page).adr, 1375000);
   assert.deepEqual(page, before);

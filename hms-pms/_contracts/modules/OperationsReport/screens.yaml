@@ -181,7 +181,7 @@ screens:
         dto: OperationsReportDashboardDTO
         uses: [GetDashboard]
         nodes:
-          - [ { field: occupancyPercent }, { field: sold }, { field: available }, { field: excludedRooms }, { field: monthOccupancyPercent } ]
+          - [ { field: occupancyPercent }, { field: sold }, { field: available }, { field: excludedRooms }, { field: monthOccupancyPercent }, { field: monthFrom } ]
           - [ { field: adr }, { field: monthAdr }, { field: revpar }, { field: monthRevpar }, { field: monthUntilPrevious } ]
           - [ { field: revenue }, { field: previous }, { field: tomorrowFree } ]
       # Ô tiền (R-15-10-44): hàng TỔNG của báo cáo gốc, nạp SAU hai lệnh chính, mỗi ô một trạng thái; không vẽ khi thiếu quyền Doanh thu. Bấm ô ⇒ hộp chi tiết, từ hộp «Mở báo cáo đầy đủ»

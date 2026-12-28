@@ -629,6 +629,23 @@ test('lũy kế của Ngày xem = ngày hệ thống ghi «tạm tính»; ngày 
   for (const l of ['vi', 'en']) for (const k of ['monthLineProvisional', 'monthUntilPreviousLineProvisional']) assert.ok(lang(l)[k].includes('{{value}}'), `${l} ${k}`);
 });
 
+test('tháng khách sạn bắt đầu hoạt động (R-15-10-48): ba ô tỷ lệ ghi «Lũy kế từ <ngày>», Tổng doanh thu vẫn «Lũy kế tháng»; các tháng khác không đổi chữ', () => {
+  const month = (over) => cells({ dto: over }).map((c) => c.lines.filter((l) => /\.month/.test(l.key)).map((l) => [l.key.split('.').pop(), l.params.from ?? '', l.params.to ?? '', l.params.value]));
+  const old = { date: '2026-12-15T00:00:00', monthFrom: '2026-12-10T00:00:00' };
+  assert.deepEqual(month(old).map((r) => r[0].slice(0, 2)), [['monthFromLine', '10/12'], ['monthFromLine', '10/12'], ['monthFromLine', '10/12'], ['monthLine', '']]);
+  assert.deepEqual(month(old).map((r) => r[0][3]).slice(0, 2), ['50.0%', '800000 đ'], 'số vẫn là số máy chủ trả');
+  assert.deepEqual(month({ monthFrom: '2026-12-10T00:00:00', monthUntilPrevious: true }).map((r) => r[0].slice(0, 3)),
+    [['monthFromLineProvisional', '10/12', '15/12'], ['monthRangeLineProvisional', '10/12', '15/12'], ['monthRangeLineProvisional', '10/12', '15/12'], ['monthLineProvisional', '', '']]);
+  // Từ ngày 1, hoặc máy chủ / bản lưu chưa có trường ⇒ chữ cũ.
+  for (const monthFrom of ['2026-12-01T00:00:00', undefined, null]) assert.deepEqual(month({ date: '2026-12-15T00:00:00', monthFrom }).map((r) => r[0][0]), ['monthLine', 'monthLine', 'monthLine', 'monthLine'], String(monthFrom));
+  // Ngày xem trước ngày bắt đầu: máy chủ không trả lũy kế ⇒ không có dòng lũy kế ở ba ô.
+  assert.deepEqual(month({ date: '2026-12-05T00:00:00', monthFrom: '2026-12-10T00:00:00', monthOccupancyPercent: null, monthAdr: null, monthRevpar: null }).map((r) => r.length), [0, 0, 0, 1]);
+  for (const l of ['vi', 'en']) for (const [k, need] of Object.entries({ monthFromLine: ['from'], monthFromLineProvisional: ['from'], monthRangeLine: ['from', 'to'], monthRangeLineProvisional: ['from', 'to'] })) {
+    for (const p of [...need, 'value']) assert.ok(lang(l)[k].includes(`{{${p}}}`), `${l} ${k} ${p}`);
+    assert.match(lang(l)[k], /: \{\{value\}\}$/, 'ngày và số không dính nhau');
+  }
+});
+
 const NONE = Object.fromEntries(Object.keys(EVERY).map((k) => [k, false]));
 const url = (link) => link && [link.commands.join('/'), link.query ? new URLSearchParams(link.query).toString() : ''].join('?');
 

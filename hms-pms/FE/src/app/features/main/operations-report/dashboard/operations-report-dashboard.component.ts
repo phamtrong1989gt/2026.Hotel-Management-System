@@ -360,7 +360,7 @@ export class OperationsReportDashboardComponent extends OperationsReportPageBase
     if (id === 'tomorrow') return;
     const d = this.dashboardData;
     const detail = buildDetail(id, this.links, {
-      drawnDay: this.drillDay, liveDay: this.applied?.date ?? this.systemDate, systemDate: this.systemDate, uncharged: !!d?.roomRevenueMissing, notConfigured: !!d?.roomDayNotConfigured, showMoney: !!d?.revenueAllowed,
+      drawnDay: this.drillDay, liveDay: this.applied?.date ?? this.systemDate, systemDate: this.systemDate, monthFrom: d?.monthFrom ?? null, uncharged: !!d?.roomRevenueMissing, notConfigured: !!d?.roomDayNotConfigured, showMoney: !!d?.revenueAllowed,
     });
     if (detail) this.openEditDialogAny(OperationsReportDashboardDetailComponent, detail, DASH_DETAILS[id].size, () => undefined, undefined, { disableClose: false });
   }

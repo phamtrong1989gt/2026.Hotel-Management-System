@@ -82,8 +82,13 @@ export function buildKpis(i: KpiInput, f: DashFmt): KpiCell[] {
   const withUnit = (v: number | null | undefined): string => (typeof v === 'number' ? `${f.num(v)} ${i.moneyUnit}` : '—');
   // R-15-10-14: lũy kế của Ngày xem = ngày hệ thống hiện «Tạm tính».
   const provisional = !!d && d.date === d.systemDate;
-  const monthLine = (value: string, untilPrevious: boolean): KpiLine =>
-    ({ key: `${P}.${untilPrevious ? 'monthUntilPreviousLine' : 'monthLine'}${provisional ? 'Provisional' : ''}`, params: { value } });
+  const monthLine = (value: string, untilPrevious: boolean, from: string | null = null): KpiLine => {
+    const suffix = provisional ? 'Provisional' : '';
+    if (!d || !from) return { key: `${P}.${untilPrevious ? 'monthUntilPreviousLine' : 'monthLine'}${suffix}`, params: { value } };
+    return { key: `${P}.${untilPrevious ? 'monthRangeLine' : 'monthFromLine'}${suffix}`, params: { value, from: f.dm(from), to: f.dm(addDays(d.date, -1)) } };
+  };
+  // R-15-10-48: tháng khách sạn bắt đầu hoạt động thì kỳ của ba số tỷ lệ không từ ngày 1 ⇒ nhãn ghi rõ từ ngày nào. Tổng doanh thu là tổng tiền của cả tháng nên giữ «Lũy kế tháng».
+  const opened = d?.monthFrom && d.monthFrom > `${d.date.slice(0, 8)}01` ? d.monthFrom : null;
 
   // D2: mũi tên «so ngày trước» CHỈ khi Ngày xem VÀ ngày liền trước đều «Đã chốt». Ngày xem chưa chốt (Tạm tính / Chưa có số chốt / mở lại) ⇒ không mũi tên, thay bằng dòng
   // «Hôm qua (đã chốt): <số>» nếu ngày liền trước đã chốt; ngày liền trước chưa chốt ⇒ chỉ bỏ mũi tên.
@@ -116,7 +121,7 @@ export function buildKpis(i: KpiInput, f: DashFmt): KpiCell[] {
         // Mẫu số không được «tự co» mà không chú thích: ngày đang chạy ghi số phòng khoá / ngừng bán; ngày đã chốt lấy mẫu số theo số chốt (R-15-10-14).
         ...(excluded != null && excluded > 0 ? [{ key: `${P}.kpi.excluded`, params: { n: f.num(excluded) }, small: true }] : []),
         ...(excluded == null && d.dataState === 0 ? [{ key: `${P}.kpi.snapshotBase`, small: true }] : []),
-        ...(d.monthOccupancyPercent != null ? [monthLine(`${f.num(d.monthOccupancyPercent, 1)}%`, false)] : []),
+        ...(d.monthOccupancyPercent != null ? [monthLine(`${f.num(d.monthOccupancyPercent, 1)}%`, false, opened)] : []),
       ],
       delta: arrows ? delta(pct, prev?.occupancyPercent, 'points', f, prevDay) : null,
       prevRef: prevRef(typeof prev?.occupancyPercent === 'number' ? `${f.num(prev.occupancyPercent, 1)}%` : '—'),
@@ -138,7 +143,7 @@ export function buildKpis(i: KpiInput, f: DashFmt): KpiCell[] {
       ...base,
       value: money(value),
       unit: typeof value === 'number' ? 'money' : '',
-      lines: month != null ? [monthLine(withUnit(month), d.monthUntilPrevious)] : [],
+      lines: month != null ? [monthLine(withUnit(month), d.monthUntilPrevious, opened)] : [],
       delta: arrows ? delta(value, before, 'percent', f, prevDay) : null,
       prevRef: prevRef(withUnit(before)),
     };

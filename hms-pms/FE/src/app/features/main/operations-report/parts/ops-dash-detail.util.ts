@@ -22,11 +22,11 @@ export interface DashDetailPage { rows?: Row[]; total?: Row | null; totalRows?: 
 /** Số lớn đầu hộp: chữ đã định dạng + khoá i18n của đơn vị và của dòng cách tính. */
 export interface DashDetailFigure { value: string; unitKey: string; noteKey: string; params: Record<string, string>; }
 
-/** Kỳ của hộp: ngày của số trên ô, ngày hệ thống, và cờ của Dashboard cho ngày đó: chưa ghi tiền phòng (R-15-10-11) · khách sạn chưa cấu hình dịch vụ tiền phòng. */
-export interface DashDetailPeriod { day: string; systemDate: string; uncharged: boolean; notConfigured: boolean; }
+/** Kỳ của hộp: ngày của số trên ô, ngày hệ thống, ngày đầu của kỳ lũy kế (R-15-10-48; vắng = ngày 1 của tháng), và cờ của Dashboard cho ngày đó: chưa ghi tiền phòng (R-15-10-11) · khách sạn chưa cấu hình dịch vụ tiền phòng. */
+export interface DashDetailPeriod { day: string; systemDate: string; monthFrom?: string | null; uncharged: boolean; notConfigured: boolean; }
 
-/** Trạng thái Dashboard lúc bấm ô: ngày của số ô chỉ số đang vẽ, Ngày xem đang áp (các ô còn lại), ngày hệ thống, hai cờ tiền phòng, vai trò có được xem tiền không. */
-export interface DashDetailState { drawnDay: string | null; liveDay: string | null; systemDate: string | null; uncharged: boolean; notConfigured: boolean; showMoney: boolean; }
+/** Trạng thái Dashboard lúc bấm ô: ngày của số ô chỉ số đang vẽ, Ngày xem đang áp (các ô còn lại), ngày hệ thống, ngày đầu của kỳ lũy kế, hai cờ tiền phòng, vai trò có được xem tiền không. */
+export interface DashDetailState { drawnDay: string | null; liveDay: string | null; systemDate: string | null; monthFrom?: string | null; uncharged: boolean; notConfigured: boolean; showMoney: boolean; }
 
 /** Dữ liệu mở hộp: ô, kỳ, tham số đọc báo cáo gốc, liên kết báo cáo đầy đủ, có hiện cột tiền không. */
 export interface DashDetailRequest { id: DashDetailId; period: DashDetailPeriod; query: Row; link: DashLink; showMoney: boolean; }
@@ -86,12 +86,22 @@ function revenueQuery(kind: RevenueReportKind, fromDate: string, toDate: string,
 }
 
 /**
- * Hàm làm gì: tham số GET của báo cáo gốc cho đúng kỳ của ô (hộp tự thay trang / cỡ trang). ADR, RevPAR: từ ngày 1 của tháng tới Ngày xem; Ngày xem chưa ghi tiền phòng thì tới ngày liền trước,
- * để hàng tổng bằng số lũy kế tháng trên ô (R-15-10-11) — riêng ngày 1 không có ngày liền trước trong tháng nên vẫn đọc ngày đó.
+ * Hàm làm gì: ngày đầu của bảng ADR / RevPAR = ngày đầu của kỳ lũy kế trên ô (R-15-10-48): ngày 1 của tháng, hoặc ngày khách sạn bắt đầu hoạt động khi muộn hơn; Ngày xem trước ngày đó ⇒ chính Ngày xem (không đảo Từ / Đến).
+ * Tham số: `p` — kỳ. Trả về: `yyyy-MM-dd`. Tác dụng phụ: không.
+ */
+function tableFrom(p: DashDetailPeriod): string {
+  const first = `${p.day.slice(0, 8)}01`;
+  const from = p.monthFrom && p.monthFrom > first ? p.monthFrom : first;
+  return from > p.day ? p.day : from;
+}
+
+/**
+ * Hàm làm gì: tham số GET của báo cáo gốc cho đúng kỳ của ô (hộp tự thay trang / cỡ trang). ADR, RevPAR: từ ngày đầu của kỳ lũy kế tới Ngày xem; Ngày xem chưa ghi tiền phòng thì tới ngày liền trước,
+ * để hàng tổng bằng số lũy kế trên ô (R-15-10-11) — riêng ngày đầu của kỳ không có ngày liền trước trong kỳ nên vẫn đọc ngày đó.
  * Tham số: `id` — ô; `p` — kỳ. Trả về: bản đồ tham số. Tác dụng phụ: không.
  */
 export function detailQuery(id: DashDetailId, p: DashDetailPeriod): Row {
-  const month = `${p.day.slice(0, 8)}01`;
+  const month = tableFrom(p);
   const until = p.uncharged && p.day > month ? addDays(p.day, -1) : p.day;
   const arrival = (tab: number): Row => buildQuery(OPERATIONS_REPORT_KIND.ArrivalDeparture, { ...emptyFilter(), date: p.day, tab, statuses: defaultStatuses(tab) }, 1, OPERATIONS_REPORT_PAGE_SIZE);
   switch (id) {
@@ -118,7 +128,7 @@ export function buildDetail(id: DashDetailId, links: DashLinks, s: DashDetailSta
   const link = kpi ? links.kpi[id] : id === 'arrivals' ? links.arrival : id === 'departures' ? links.departure : id === 'stock' ? links.attention.stock : links.money[id];
   const day = kpi ? s.drawnDay : s.liveDay;
   if (!link || !day) return null;
-  const period: DashDetailPeriod = { day, systemDate: s.systemDate ?? day, uncharged: s.uncharged, notConfigured: s.notConfigured };
+  const period: DashDetailPeriod = { day, systemDate: s.systemDate ?? day, monthFrom: s.monthFrom, uncharged: s.uncharged, notConfigured: s.notConfigured };
   const query = detailQuery(id, period);
   const range = id === 'adr' || id === 'revpar' ? { from: String(query['fromDate']).slice(0, 10), date: String(query['toDate']).slice(0, 10) } : null;
   return { id, period, query, link: range ? { ...link, query: range } : link, showMoney: s.showMoney };
@@ -169,7 +179,7 @@ export function detailFigure(id: DashDetailId, page: DashDetailPage, p: DashDeta
       // Không có số thì nói lý do: chưa ghi tiền phòng · khách sạn chưa cấu hình tiền phòng · mẫu số bằng 0 (không bán phòng nào / không có phòng khả dụng).
       const reason = p.notConfigured ? 'noRoomRevenue' : p.uncharged ? 'uncharged' : row['roomRevenue'] == null ? 'noRoomRevenue' : row[id] == null ? `${id}None` : '';
       if (reason) return { value: '—', unitKey: '', noteKey: note(reason), params: { day: f.dmy(p.day) } };
-      return { value: num(row, id), unitKey: MONEY, noteKey: note(id), params: { revenue: num(row, 'roomRevenue'), rooms: num(row, rooms) } };
+      return { value: num(row, id), unitKey: MONEY, noteKey: note(id), params: { revenue: num(row, 'roomRevenue'), rooms: num(row, rooms), from: f.dm(tableFrom(p)) } };
     }
     case 'revenue': return { value: sum('total'), unitKey: MONEY, noteKey: note('revenue'), params: {} };
     case 'payments': return { value: f.num((page as unknown as GuestReportPaymentPageDTO).methodTotal?.netReceived ?? 0), unitKey: MONEY, noteKey: `${D}.compact.paymentsHint`, params: {} };

@@ -285,7 +285,7 @@ export interface OperationsReportStockMovementRowDTO {
 /** Dòng phòng trống đêm mai theo loại phòng (R-15-10-12). */
 export interface OperationsReportTomorrowRowDTO { roomTypeId: number; roomTypeName: string; totalRooms: number; heldRooms: number; freeRooms: number; overbooked: number; }
 
-/** Tổng doanh thu (Tiền DV) của Ngày xem và lũy kế từ ngày 1 — chỉ khi vai trò có quyền Doanh thu (R-15-10-25, 29). */
+/** Tổng doanh thu (Tiền DV) của Ngày xem và lũy kế từ ngày 1 của tháng — chỉ khi vai trò có quyền Doanh thu (R-15-10-25, 29). */
 export interface OperationsReportDashboardRevenueDTO { day: number; monthToDate: number; }
 
 /** Số của ngày liền trước — chỉ để so sánh (R-15-10-24). Trường null bị lõi bỏ khỏi phản hồi; tiền không quyền ⇒ không gửi. */
@@ -314,6 +314,8 @@ export interface OperationsReportDashboardDTO {
   available: number;
   sold: number;
   occupancyPercent?: number | null;
+  /** Ngày đầu của kỳ lũy kế Công suất / ADR / RevPAR (R-15-10-48): ngày 1, hoặc ngày khách sạn bắt đầu hoạt động khi muộn hơn. Vắng (bản lưu cũ) ⇒ ngày 1. */
+  monthFrom?: string | null;
   monthOccupancyPercent?: number | null;
   adr?: number | null;
   monthAdr?: number | null;

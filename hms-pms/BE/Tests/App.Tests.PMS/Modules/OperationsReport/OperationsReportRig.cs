@@ -41,6 +41,8 @@ public sealed class OperationsReportRig : IDisposable
     public const int Dept2 = RoomServiceRig.Dept2;
     public static readonly DateTime Today = new(2026, 11, 21);
     public static readonly DateTime Yesterday = Today.AddDays(-1);
+    /// <summary>Ngày đóng đầu tiên của khách sạn 1.</summary>
+    public static readonly DateTime FirstClose = new(2026, 10, 1);
     private const string Stamp = "2026-01-01 00:00:00";
 
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
@@ -113,7 +115,8 @@ public sealed class OperationsReportRig : IDisposable
         SeedGuest(1, S5, CustomerDung, At(18, 14));
         SeedGuest(1, S8, CustomerEm, At(21, 9));
 
-        // Nhật ký đóng ngày (VW-14)
+        // Nhật ký đóng ngày (VW-14); dòng đầu: khách sạn đã hoạt động từ tháng trước nên lũy kế tháng 11 tính từ ngày 1 (R-15-10-48)
+        SeedLog(1, FirstClose, 0);
         SeedLog(1, Yesterday.AddDays(-1), 0);
         var close20 = SeedLog(1, Yesterday, 0);
         Base.SeedRaw("NightAuditAvailability", ("NightAuditLogId", close20), ("RoomTypeId", TypeA), ("AvailableRooms", 3));
@@ -357,7 +360,7 @@ public sealed class OperationsReportRig : IDisposable
         => Base.SeedRaw("ReservationRoomCustomer", ("HotelId", hotelId), ("ReservationRoomId", stayId), ("CustomerId", customerId), ("CheckInTime", Text(checkIn)), ("NoIdDocument", 0),
             ("CreatedDate", Stamp), ("CreatedUser", 0));
 
-    private int SeedLog(int hotelId, DateTime day, int action)
+    internal int SeedLog(int hotelId, DateTime day, int action)
         => Base.SeedRaw("NightAuditLog", ("HotelId", hotelId), ("Date", Text(day)), ("Action", action), ("UserId", 3), ("CreatedDate", Text(day.AddDays(1).AddHours(1))));
 
     internal int SeedTx(int hotelId, int reservationId, int serviceId, decimal total, DateTime day, string? binding, int? folio = null, int page = 1, int? referentType = null, int? referentId = null,

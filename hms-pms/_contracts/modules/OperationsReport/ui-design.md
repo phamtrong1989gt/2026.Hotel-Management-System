@@ -643,4 +643,5 @@ Từng lệnh đọc khi «Làm mới», trung vị (lớn nhất): GetDashboard
 - **Khuôn:** tên ô · ngày của số → số lớn + một dòng cách tính → một bảng `g-simple-table dense` → chân hộp «Mở báo cáo đầy đủ» (trái) · «Đóng» (phải). Hộp `detail-dialog` chỉ xem; bấm ngoài hoặc Esc đều đóng.
 - **Ô mở hộp:** Công suất · ADR · RevPAR · Tổng doanh thu · Thực thu trong ngày · Khách đang ở còn nợ · Công nợ đối tác · Đền bù và điều chỉnh · Khách đến · Khách đi · dòng tồn kho của «Cần chú ý». **Ô chuyển màn:** Đóng ngày · Ca làm việc · Tình trạng phòng · các dòng «Cần chú ý» còn lại.
 - **Cỡ:** bốn ô chỉ số `dialog-lg`; các ô còn lại `dialog-xl` (từ 5 cột trở lên, tên dài).
+- **Tháng khách sạn bắt đầu hoạt động (R-15-10-48, 2026-12-28):** ba ô tỷ lệ ghi «Lũy kế từ 22/12» thay «Lũy kế tháng»; bảng ADR / RevPAR và báo cáo đầy đủ bắt đầu đúng ngày đó, dòng cách tính nói bảng ghi từ ngày nào.
 - **Bảng dài:** cuộn trong khung của bảng (`stickyHeader`, `stickyFooter`), hộp không cuộn; chỉ phân trang khi quá 50 dòng.

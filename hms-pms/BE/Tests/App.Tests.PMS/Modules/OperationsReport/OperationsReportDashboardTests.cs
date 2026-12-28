@@ -105,6 +105,88 @@ public sealed class OperationsReportDashboardTests : IDisposable
         d.Trend.Select(x => x.Revenue).Should().Equal(0m, 0m, 0m, 0m, 0m, 300_000m, 700_000m);
     }
 
+    /// <summary>R-15-10-48: ba số tỷ lệ chia trên kỳ từ ngày đóng đầu tiên; tổng tiền của tháng không bỏ đồng nào.</summary>
+    [Fact]
+    public async Task KhachSanMoGiuaThang_LuyKeTuNgayDongDauTien()
+    {
+        var full = await Get(Yesterday);
+        full.MonthFrom.Should().Be(new DateTime(2026, 11, 1), "đã hoạt động từ tháng trước ⇒ từ ngày 1");
+        ForgetFirstClose();
+        _rig.SeedLog(2, new DateTime(2026, 10, 5), (int)ENightAuditAction.Close);
+        _rig.Base.SeedRaw("NightAuditLog", ("HotelId", 1), ("Date", OperationsReportRig.Text(new DateTime(2026, 11, 3))), ("Action", (int)ENightAuditAction.SetDate), ("UserId", 3),
+            ("Note", "lùi ngày"), ("PreviousDate", OperationsReportRig.Text(new DateTime(2026, 11, 2))), ("CreatedDate", OperationsReportRig.Text(new DateTime(2026, 11, 3))));
+
+        var d = await Get(Yesterday);
+
+        d.MonthFrom.Should().Be(new DateTime(2026, 11, 19), "Close sớm nhất của chính khách sạn; Close của khách sạn khác và dòng Sửa ngày không tính");
+        (d.MonthOccupancyPercent, d.MonthAdr, d.MonthRevpar).Should().Be(((decimal?)71.4m, (decimal?)300_000m, (decimal?)214_286m), "đêm 19 và 20: 5 phòng bán ÷ 7 khả dụng; 1.500.000 ÷ 5; 1.500.000 ÷ 7");
+        d.Revenue!.MonthToDate.Should().Be(2_040_000m, "tổng tiền vẫn của cả tháng");
+        (d.OccupancyPercent, d.Adr, d.Revpar).Should().Be((full.OccupancyPercent, full.Adr, full.Revpar), "số của ngày không đổi");
+        d.Trend.Should().BeEquivalentTo(full.Trend, options => options.WithStrictOrdering());
+        d.Previous.Should().BeEquivalentTo(full.Previous);
+    }
+
+    [Fact]
+    public async Task KhachSanMoGiuaThang_NgaySomNhatTheoNgay_KhongTheoThuTuGhi_VaKhongTheoQuyenTien()
+    {
+        ForgetFirstClose();
+        _rig.SeedLog(1, new DateTime(2026, 11, 18), (int)ENightAuditAction.Close);
+
+        var d = await Get(Yesterday, revenue: false);
+
+        (d.MonthFrom, d.MonthOccupancyPercent).Should().Be((new DateTime(2026, 11, 18), (decimal?)60.0m), "đêm 18–20: 6 ÷ 10");
+    }
+
+    [Fact]
+    public async Task ChuaDongNgayNao_LuyKeTuNgayHeThong_NgayXemTruocDoKhongCoLuyKe()
+    {
+        _rig.Base.Execute("DELETE FROM \"NightAuditAvailability\"");
+        _rig.Base.Execute("DELETE FROM \"NightAuditLog\"");
+
+        var today = await Get(null);
+        var before = await Get(Yesterday);
+
+        (today.MonthFrom, today.MonthOccupancyPercent, today.OccupancyPercent).Should().Be((Today, (decimal?)66.7m, (decimal?)66.7m), "ngày đầu tiên: lũy kế là chính ngày đó");
+        (today.RoomRevenueMissing, today.MonthAdr, today.MonthRevpar).Should().Be((true, (decimal?)null, (decimal?)null), "ngày đầu của kỳ chưa ghi tiền phòng ⇒ chưa có lũy kế, không mượn ngày trước kỳ");
+        (before.MonthFrom, before.MonthOccupancyPercent, before.MonthAdr, before.MonthRevpar).Should().Be((Today, (decimal?)null, (decimal?)null, (decimal?)null));
+        (before.Sold, before.OccupancyPercent).Should().Be((3, (decimal?)100.0m), "số của ngày vẫn có");
+    }
+
+    [Fact]
+    public async Task NgayDongDauTienBiMoLai_VanLaNgayBatDau()
+    {
+        ForgetFirstClose();
+        _rig.SeedLog(1, new DateTime(2026, 11, 18), (int)ENightAuditAction.Close);
+        _rig.SeedLog(1, new DateTime(2026, 11, 18), (int)ENightAuditAction.Reopen);
+
+        (await Get(Yesterday)).MonthFrom.Should().Be(new DateTime(2026, 11, 18), "mở lại để sửa số không làm khách sạn mở cửa muộn đi");
+    }
+
+    [Fact]
+    public async Task NgayXemTruocNgayDongDauTien_KhongCoLuyKe_CaCungThangLanThangTruoc()
+    {
+        ForgetFirstClose();
+
+        foreach (var day in new[] { new DateTime(2026, 11, 18), new DateTime(2026, 10, 20) })
+        {
+            var d = await Get(day);
+
+            (d.MonthFrom, d.MonthOccupancyPercent, d.MonthAdr, d.MonthRevpar).Should().Be((new DateTime(2026, 11, 19), (decimal?)null, (decimal?)null, (decimal?)null));
+            d.Available.Should().Be(3, "số của ngày vẫn tính như cũ");
+        }
+    }
+
+    [Fact]
+    public async Task ThangSauThangMoCua_LuyKeTuNgay1()
+    {
+        ForgetFirstClose();
+        _rig.SeedLog(1, new DateTime(2026, 10, 31), (int)ENightAuditAction.Close);
+
+        (await Get(Yesterday)).MonthFrom.Should().Be(new DateTime(2026, 11, 1));
+        (await Get(new DateTime(2026, 11, 1))).MonthFrom.Should().Be(new DateTime(2026, 11, 1));
+        (await Get(new DateTime(2026, 10, 31))).MonthFrom.Should().Be(new DateTime(2026, 10, 31), "xem lại tháng mở cửa thì vẫn từ ngày mở cửa");
+    }
+
     [Fact]
     public async Task KhongPhongKhaDung_KhongTinhDuoc_KhongChiaCho0()
     {
@@ -270,6 +352,10 @@ public sealed class OperationsReportDashboardTests : IDisposable
         result.Status.Should().BeTrue(result.Message);
         return result.Data;
     }
+
+    /// <summary>Bỏ dòng đóng của tháng trước ⇒ khách sạn 1 đóng ngày lần đầu 19/11.</summary>
+    private void ForgetFirstClose()
+        => _rig.Base.Execute($"DELETE FROM \"NightAuditLog\" WHERE HotelId = 1 AND Date = '{OperationsReportRig.Text(OperationsReportRig.FirstClose)}'");
 
     private void Block(int roomId)
         => _rig.Base.SeedRaw("RoomBlock", ("HotelId", 1), ("RoomId", roomId), ("Type", 0), ("Reason", "sửa"), ("StartDate", "2026-11-01 00:00:00"), ("PlannedEndDate", "2026-12-31 00:00:00"),

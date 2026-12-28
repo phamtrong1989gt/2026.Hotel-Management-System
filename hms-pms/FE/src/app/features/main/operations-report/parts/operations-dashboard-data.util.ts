@@ -28,6 +28,7 @@ export function normalizeDashboard(dto: OperationsReportDashboardDTO | null | un
     revenueAllowed: allowed,
     date: day(dto.date),
     systemDate: day(dto.systemDate),
+    monthFrom: dto.monthFrom ? day(dto.monthFrom) : null,
     tomorrow: day(dto.tomorrow),
     tomorrowRows: dto.tomorrowRows ?? [],
     previous: previous ? { ...previous, date: day(previous.date) } : previous,

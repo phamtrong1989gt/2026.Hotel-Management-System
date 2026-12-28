@@ -132,6 +132,21 @@ public partial class OperationsReportService
     }
 
     /// <summary>
+    /// Hàm làm gì: ngày đầu của kỳ Lũy kế tháng cho Công suất / ADR / RevPAR (R-15-10-48) = ngày muộn hơn giữa ngày 1 của tháng và ngày khách sạn bắt đầu hoạt động (ngày của dòng Close sớm nhất; chưa đóng ngày nào ⇒ D).
+    /// Những đêm trước ngày đó khách sạn chưa bán phòng mà vẫn có phòng khả dụng theo cấu hình ⇒ không được vào mẫu số. Tác dụng phụ: một lần đọc một dòng.
+    /// </summary>
+    /// <param name="monthStart">Ngày 1 của tháng chứa X.</param>
+    /// <param name="systemDate">D.</param>
+    /// <param name="ct">Token huỷ.</param>
+    /// <returns>Ngày đầu của kỳ (có thể sau X khi X trước ngày bắt đầu hoạt động).</returns>
+    private async Task<DateTime> MonthFromAsync(DateTime monthStart, DateTime systemDate, CancellationToken ct)
+    {
+        var first = await _nightLogs.SearchTopAsync(1, predicate: x => x.Action == ENightAuditAction.Close, orderBy: q => q.OrderBy(x => x.Date), select: x => new NightAuditLog { Date = x.Date }, cancellationToken: ct);
+        var opening = first.Count == 0 ? systemDate.Date : first[0].Date.Date;
+        return opening > monthStart ? opening : monthStart;
+    }
+
+    /// <summary>
     /// Hàm làm gì: số chốt khả dụng theo dòng Close (VW-14): Id dòng Close → (loại phòng → AvailableRooms); CHỈ đọc theo mã dòng Close đã lọc khách sạn (bảng không có HotelId). Tác dụng phụ: một lần đọc.
     /// </summary>
     /// <param name="states">Trạng thái đóng ngày.</param>

@@ -37,7 +37,8 @@ public partial class OperationsReportService
             var previousDay = day.AddDays(-1);
             var monthStart = new DateTime(day.Year, day.Month, 1);
             var trendStart = day.AddDays(1 - OperationsReportRules.DashboardTrendDays);
-            // R-15-10-18: khoảng đọc phủ cả lũy kế tháng, 7 ngày và ngày liền trước (ngày 1 của tháng ⇒ cuối tháng trước); lũy kế tháng vẫn chỉ từ đầu tháng.
+            var monthFrom = await MonthFromAsync(monthStart, systemDate, token);
+            // R-15-10-18: khoảng đọc phủ cả lũy kế tháng, 7 ngày và ngày liền trước (ngày 1 của tháng ⇒ cuối tháng trước); lũy kế Công suất / ADR / RevPAR chỉ từ monthFrom, lũy kế doanh thu từ đầu tháng.
             var from = monthStart < trendStart ? monthStart : trendStart;
             var nights = OperationsReportMath.Days(from, day);
             var states = await DayStatesAsync(from, day, token);
@@ -58,8 +59,8 @@ public partial class OperationsReportService
             var snapshotIds = SnapshotIds(snapshots);
             var (state, note) = OperationsReportMath.DataState(day, systemDate, states, snapshotIds);
 
-            var dto = new OperationsReportDashboardDTO { DataAt = dataAt, SystemDate = systemDate, Date = day, DataState = state, StateNote = note, Tomorrow = tomorrow, RevenueAllowed = revenueAllowed };
-            FillDashboardMetrics(dto, nights.Where(x => x >= monthStart).ToList(), available, sold, roomRevenue, NotConfigured(day), revenueAllowed);
+            var dto = new OperationsReportDashboardDTO { DataAt = dataAt, SystemDate = systemDate, Date = day, DataState = state, StateNote = note, Tomorrow = tomorrow, RevenueAllowed = revenueAllowed, MonthFrom = monthFrom };
+            FillDashboardMetrics(dto, nights.Where(x => x >= monthFrom).ToList(), available, sold, roomRevenue, NotConfigured(day), revenueAllowed);
             if (SnapshotOf(day, systemDate, states, snapshots) is null)
             {
                 var nonLodgingTypes = await NonLodgingRooms.TypeIdsAsync(_roomTypes, token);
@@ -103,7 +104,7 @@ public partial class OperationsReportService
     /// <paramref name="money"/> false (thiếu quyền Doanh thu — R-15-10-29) ⇒ chỉ Công suất, không số tiền và không cờ suy từ tiền. Tác dụng phụ: không.
     /// </summary>
     /// <param name="dto">Dashboard (đã có Date / DataState).</param>
-    /// <param name="nights">Đêm từ đầu tháng tới X (ngày liền trước: chỉ đêm đó).</param>
+    /// <param name="nights">Đêm của kỳ lũy kế tới X (R-15-10-48; X trước ngày bắt đầu hoạt động ⇒ rỗng, lũy kế null; ngày liền trước: chỉ đêm đó).</param>
     /// <param name="available">Phòng khả dụng theo đêm.</param>
     /// <param name="sold">Phòng bán theo đêm.</param>
     /// <param name="roomRevenue">Doanh thu phòng theo ngày.</param>
