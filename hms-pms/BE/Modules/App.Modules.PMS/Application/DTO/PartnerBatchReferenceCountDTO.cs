@@ -14,4 +14,7 @@ public class PartnerBatchReferenceCountDTO
 
     /// <summary>Tổng số bản ghi đang tham chiếu.</summary>
     public int Count { get; set; }
+
+    /// <summary>Phần của <see cref="Count"/> thuộc việc ĐANG MỞ: đơn đặt phòng đang mở (Booked / In-house); 0 khi không có (A-241, cảnh báo khi Ngừng sử dụng).</summary>
+    public int OpenCount { get; set; }
 }

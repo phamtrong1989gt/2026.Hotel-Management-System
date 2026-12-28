@@ -73,4 +73,16 @@ public partial class ShiftRepository : HotelScopedRepository<Shift, IShiftReposi
             .ToListAsync(ct);
         return rows.ToDictionary(x => x.Status, x => x.Count);
     }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountOpenByShiftDefinitionAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => x.Status != EShiftStatus.Closed && x.ShiftDefinitionId != null && ids.Contains(x.ShiftDefinitionId.Value))
+            .CountByKeyAsync(x => x.ShiftDefinitionId!.Value, ct);
+    }
 }

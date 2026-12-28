@@ -51,7 +51,7 @@ public partial class ReservationDetailService
             if (query.ReservationRoomId is { } onlyRoom && rooms.All(x => x.Id != onlyRoom))
                 return APIResponseWith<ReservationHistoryPageDTO>.WithMessage(false, ReservationPriceGridRules.MsgRoomNotInReservation, nameof(query.ReservationRoomId));
             var codes = await RoomCodesAsync(rooms, ct);
-            var labels = rooms.ToDictionary(x => x.Id, x => x.RoomId is { } physical && codes.TryGetValue(physical, out var code) ? $"P.{code}" : $"#{x.Id}");
+            var labels = await HistoryRoomLabelsAsync(rooms, codes, ct);
 
             var merged = new List<(ReservationHistoryItemDTO Item, int Rank, int Id)>();
             merged.AddRange(await LogItemsAsync(reservation.Id, kinds, query.ReservationRoomId, cursor, take, labels, ct));
@@ -77,6 +77,21 @@ public partial class ReservationDetailService
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationHistoryPageDTO>(ex); }
     }
 
+    /// <summary>
+    /// Hàm làm gì: nhãn cột «Phòng» của tab Lịch sử — đã xếp ⇒ «P.301»; chưa xếp ⇒ «Chưa xếp · Deluxe · 2» (tên loại + số thứ tự trong đơn theo Id tăng dần — cùng mẫu với <c>unassignedRoomText</c> / <c>roomOrdinal</c> của giao diện), KHÔNG hiện Id (A-241).
+    /// Tham số: <paramref name="rooms"/> — mọi phòng-đơn của đơn; <paramref name="codes"/> — mã phòng theo Id phòng; <paramref name="ct"/> — token huỷ. Trả về: nhãn theo Id phòng-đơn.
+    /// Tác dụng phụ: một lần đọc tên loại phòng, CHỈ khi có phòng chưa xếp.
+    /// </summary>
+    private async Task<Dictionary<int, string>> HistoryRoomLabelsAsync(IReadOnlyCollection<ReservationRoom> rooms, IReadOnlyDictionary<int, string> codes, CancellationToken ct)
+    {
+        string? CodeOf(ReservationRoom x) => x.RoomId is { } physical ? codes.GetValueOrDefault(physical) : null;
+        var typeIds = rooms.Where(x => CodeOf(x) is null).Select(x => x.RoomTypeId).Distinct().ToList();
+        var types = typeIds.Count == 0 || _roomTypeNames is null ? [] : (await _roomTypeNames.GetAllAsync(x => typeIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
+        return rooms.OrderBy(x => x.Id)
+            .Select((x, index) => (x.Id, Label: CodeOf(x) is { } code ? $"P.{code}" : $"Chưa xếp · {types.GetValueOrDefault(x.RoomTypeId) ?? "—"} · {index + 1}"))
+            .ToDictionary(x => x.Id, x => x.Label);
+    }
+
     /// <summary>Mục LOG / PRICE từ adm.Log của đơn — MỘT truy vấn (lọc tiền tố, phòng-đơn, con trỏ ở SQL), tối đa take + 1 dòng.</summary>
     private async Task<List<(ReservationHistoryItemDTO, int, int)>> LogItemsAsync(int reservationId, IReadOnlySet<string> kinds, int? roomId, (DateTime At, int Rank, int Id)? cursor, int take,
         IReadOnlyDictionary<int, string> labels, CancellationToken ct)
@@ -98,7 +113,7 @@ public partial class ReservationDetailService
             return (new ReservationHistoryItemDTO
             {
                 Key = "LOG-" + log.Id.ToString(CultureInfo.InvariantCulture), At = log.CreatedDate, Kind = isPrice ? ReservationHistoryRules.KindPrice : ReservationHistoryRules.KindLog,
-                Action = action, Title = ReservationHistoryRules.TitleOf(action), ReservationRoomId = rrId, RoomLabel = rrId is { } id ? labels.GetValueOrDefault(id, $"#{id}") : null,
+                Action = action, Title = ReservationHistoryRules.TitleOf(action), ReservationRoomId = rrId, RoomLabel = rrId is { } id ? labels.GetValueOrDefault(id) : null,
                 Detail = detail, Changes = changes, Reason = reason, CreatedUser = log.SystemUserId,
             }, ReservationHistoryRules.RankLog, log.Id);
         }).ToList();
@@ -121,7 +136,7 @@ public partial class ReservationDetailService
             .Select(x => (new ReservationHistoryItemDTO
             {
                 Key = "MONEY-" + x.Id.ToString(CultureInfo.InvariantCulture), At = x.At, Kind = ReservationHistoryRules.KindMoney, Action = x.Action, Title = x.Title,
-                ReservationRoomId = x.ReservationRoomId, RoomLabel = x.ReservationRoomId is { } id ? labels.GetValueOrDefault(id, $"#{id}") : null,
+                ReservationRoomId = x.ReservationRoomId, RoomLabel = x.ReservationRoomId is { } id ? labels.GetValueOrDefault(id) : null,
                 Detail = x.Detail, Reason = x.Reason, CreatedUser = x.UserId,
             }, ReservationHistoryRules.RankLog, x.Id))
             .ToList();
@@ -143,7 +158,7 @@ public partial class ReservationDetailService
             .Select(x => (new ReservationHistoryItemDTO
             {
                 Key = "MOVE-" + x.Id.ToString(CultureInfo.InvariantCulture), At = x.MovedDate, Kind = ReservationHistoryRules.KindMove, Action = "ChangeRoom", Title = ReservationHistoryRules.TitleOf("ChangeRoom"),
-                ReservationRoomId = x.ReservationRoomId, RoomLabel = labels.GetValueOrDefault(x.ReservationRoomId, $"#{x.ReservationRoomId}"),
+                ReservationRoomId = x.ReservationRoomId, RoomLabel = labels.GetValueOrDefault(x.ReservationRoomId),
                 Detail = $"P.{codes.GetValueOrDefault(x.FromRoomId)} → P.{codes.GetValueOrDefault(x.ToRoomId)}",
                 Changes = [new ReservationHistoryChangeDTO { Field = "RoomId", Label = ReservationHistoryRules.LabelOf("RoomId"), OldValue = codes.GetValueOrDefault(x.FromRoomId), NewValue = codes.GetValueOrDefault(x.ToRoomId) }],
                 Reason = string.IsNullOrWhiteSpace(x.Reason) ? null : x.Reason, CreatedUser = x.CreatedUser,

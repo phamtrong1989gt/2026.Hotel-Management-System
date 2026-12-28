@@ -176,7 +176,10 @@ public partial class PaymentService : IPaymentService
             if (payment == null)
                 return APIResponseWith<List<PaymentReferenceCountDTO>>.StatusOk([]);
 
-            return APIResponseWith<List<PaymentReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(payment, ct));
+            var items = await CountReferenceItemsAsync(payment, ct);
+            if (items.Count > 0)   // chỉ một bảng tham chiếu; phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241)
+                items[0].OpenCount = (await _reservationRepository.CountOpenByPaymentAsync([payment.Id], ct)).GetValueOrDefault(payment.Id);
+            return APIResponseWith<List<PaymentReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<PaymentReferenceCountDTO>>(ex); }
     }
@@ -203,11 +206,12 @@ public partial class PaymentService : IPaymentService
             var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
             var active = found.Where(x => x.Status).ToList();
             var counts = await CountReservationsAsync(active, ct);
+            var open = await _reservationRepository.CountOpenByPaymentAsync(counts.Keys.ToList(), ct);   // phần ĐANG MỞ (A-241)
 
             var items = active
                 .Where(x => counts.TryGetValue(x.Id, out var n) && n > 0)
                 .OrderBy(x => x.Id)
-                .Select(x => new PaymentBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts[x.Id] })
+                .Select(x => new PaymentBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts[x.Id], OpenCount = open.GetValueOrDefault(x.Id) })
                 .ToList();
             return APIResponseWith<List<PaymentBatchReferenceCountDTO>>.StatusOk(items);
         }

@@ -235,7 +235,11 @@ public partial class PartnerService
             if (!await _repository.ExistsAsync(id, ct))
                 return APIResponseWith<List<PartnerReferenceCountDTO>>.StatusOk([]);
 
-            return APIResponseWith<List<PartnerReferenceCountDTO>>.StatusOk((await CountReferencesAsync([id], ct)).Items(id));
+            var items = (await CountReferencesAsync([id], ct)).Items(id);
+            var orders = items.Find(x => x.TableName == PartnerReferenceCounts.TableReservation);
+            if (orders != null)   // phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241)
+                orders.OpenCount = (await _reservationRepository.CountOpenByPartnerAsync([id], ct)).GetValueOrDefault(id);
+            return APIResponseWith<List<PartnerReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<PartnerReferenceCountDTO>>(ex); }
     }
@@ -258,9 +262,10 @@ public partial class PartnerService
 
             var partners = await _repository.GetByIdsAsync(ids, ct);
             var counts = await CountReferencesAsync(partners.Select(x => x.Id).ToList(), ct);
+            var open = await _reservationRepository.CountOpenByPartnerAsync(partners.Where(x => x.Status).Select(x => x.Id).ToList(), ct);   // A-241: dòng đã Ngừng ⇒ 0 (không còn gì để cảnh báo)
 
             var items = partners
-                .Select(x => new PartnerBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts.Total(x.Id) })
+                .Select(x => new PartnerBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts.Total(x.Id), OpenCount = open.GetValueOrDefault(x.Id) })
                 .Where(x => x.Count > 0)
                 .OrderBy(x => x.Id)
                 .ToList();

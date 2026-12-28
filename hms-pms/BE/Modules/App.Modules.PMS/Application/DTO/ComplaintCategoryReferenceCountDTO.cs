@@ -11,4 +11,7 @@ public class ComplaintCategoryReferenceCountDTO
 
     /// <summary>Số bản ghi của bảng đó đang trỏ tới loại khiếu nại.</summary>
     public int Count { get; set; }
+
+    /// <summary>Phần của <see cref="Count"/> thuộc việc ĐANG MỞ: khiếu nại chưa xử lý xong; 0 khi không có (A-241, cảnh báo khi Ngừng sử dụng).</summary>
+    public int OpenCount { get; set; }
 }

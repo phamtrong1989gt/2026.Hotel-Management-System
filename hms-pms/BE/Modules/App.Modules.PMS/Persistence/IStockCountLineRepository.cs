@@ -27,4 +27,10 @@ public interface IStockCountLineRepository : IEntityBaseRepository<StockCountLin
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số liệu theo phiếu.</returns>
     Task<List<StockCountLineStat>> StatsByCountAsync(IReadOnlyCollection<int> stockCountIds, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByProductAsync"/> nhưng CHỈ đếm dòng của phiếu kiểm kê chưa ghi (Nháp / Chờ duyệt) (A-241, cảnh báo khi Ngừng sử dụng). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số bản ghi theo từng Id có bản ghi.</returns>
+    Task<Dictionary<int, int>> CountOpenByProductAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }

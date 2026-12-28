@@ -9,6 +9,9 @@ public class ShiftDefinitionSaveResultDTO : ICommandRequestResult
     /// <summary>Mã kết quả của lệnh Sửa bị từ chối vì thiếu <c>ConfirmUsed</c> khi đổi Tên / Giờ của ca đã được chọn (R-10-09-13) — <c>Status = false</c>, <c>Item</c> mang <c>UsedCount</c> mới nhất; KHÔNG lưu theo <c>RequestId</c>.</summary>
     public const string CodeUsedConfirmRequired = "USED_CONFIRM_REQUIRED";
 
+    /// <summary>Số ca làm việc CHƯA ĐÓNG đang chọn ca này — chỉ điền khi lệnh Ngừng dùng bị từ chối vì thiếu <c>ConfirmUsed</c> (R-10-09-24, A-241); các trường hợp khác 0.</summary>
+    public int OpenShiftCount { get; set; }
+
     /// <summary>Ca sau khi ghi (trống khi lỗi).</summary>
     public ShiftDefinitionDTO? Item { get; set; }
 

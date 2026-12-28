@@ -67,4 +67,16 @@ public partial class ComplaintRepository : HotelScopedRepository<Complaint, ICom
     /// <remarks>[Rule] DISTINCT trên chỉ mục <c>IX_Complaint_ComplaintCategoryId</c>, truy vấn đã lọc khách sạn.</remarks>
     public async Task<List<int>> DistinctCategoryIdsAsync(CancellationToken ct = default)
         => await (await ScopedQueryAsync(ct)).AsNoTracking().Select(x => x.ComplaintCategoryId).Distinct().ToListAsync(ct);
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountOpenByComplaintCategoryAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => (x.Status == EComplaintStatus.Open || x.Status == EComplaintStatus.InProgress) && ids.Contains(x.ComplaintCategoryId))
+            .CountByKeyAsync(x => x.ComplaintCategoryId, ct);
+    }
 }

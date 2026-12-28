@@ -29,4 +29,10 @@ public interface ITransactionItemRepository : IEntityBaseRepository<TransactionI
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id sản phẩm có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByProductAsync(IReadOnlyCollection<int> productIds, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByProductAsync"/> nhưng CHỈ đếm dòng bán nằm ở đơn đang mở (Booked / In-house) (A-241, cảnh báo khi Ngừng sử dụng). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số bản ghi theo từng Id có bản ghi.</returns>
+    Task<Dictionary<int, int>> CountOpenByProductAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }

@@ -94,9 +94,11 @@ public sealed class ShiftDefinitionCommandBindingTests
     }
 
     [Fact]
-    public void NgungDungDungLai_LenhKhongMangCoBool_ThieuIdHoacMocHoacRequestId_BiTuChoi()
+    public void NgungDungDungLai_LenhChiMangCoXacNhan_ThieuIdHoacMocHoacRequestId_BiTuChoi()
     {
-        typeof(SetShiftDefinitionActiveCommand).GetProperties().Select(p => p.PropertyType).Should().NotContain(typeof(bool), "hướng đổi do ENDPOINT quyết định — cờ bool bị bỏ trường sẽ lặng lẽ đảo trạng thái (lessons #13)");
+        typeof(SetShiftDefinitionActiveCommand).GetProperties().Where(p => p.PropertyType == typeof(bool)).Select(p => p.Name).Should().Equal([nameof(SetShiftDefinitionActiveCommand.ConfirmUsed)],
+            "hướng đổi do ENDPOINT quyết định — cờ bool bị bỏ trường sẽ lặng lẽ đảo trạng thái (lessons #13); riêng ConfirmUsed bị bỏ trường chỉ làm máy chủ HỎI LẠI (R-10-09-24)");
+        JsonConvert.DeserializeObject<SetShiftDefinitionActiveCommand>("{}", MvcJson)!.ConfirmUsed.Should().BeFalse("thiếu cờ = chưa xác nhận");
 
         var empty = JsonConvert.DeserializeObject<SetShiftDefinitionActiveCommand>("{}", MvcJson)!;
 

@@ -17,4 +17,7 @@ public class PaymentBatchReferenceCountDTO
 
     /// <summary>Số đơn đặt phòng đang trỏ tới hình thức này (&gt; 0).</summary>
     public int Count { get; set; }
+
+    /// <summary>Phần của <see cref="Count"/> thuộc việc ĐANG MỞ: đơn đặt phòng đang mở (Booked / In-house); 0 khi không có (A-241, cảnh báo khi Ngừng sử dụng).</summary>
+    public int OpenCount { get; set; }
 }

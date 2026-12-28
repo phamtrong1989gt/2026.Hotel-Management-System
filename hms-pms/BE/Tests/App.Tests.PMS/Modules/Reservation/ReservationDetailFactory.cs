@@ -25,6 +25,6 @@ public static class ReservationDetailFactory
             new ListLogger<ReservationDetailService>(), reservations, new ReservationRoomRepository(db, cache, hotel), new ReservationRoomPriceRepository(db, cache, hotel),
             new RoomRepository(db, cache, hotel), new RoomMoveHistoryRepository(db, cache, hotel), new BatchOperationRepository(db, cache, hotel), new BatchOperationItemRepository(db, cache),
             reservations, new ReservationLogRepository(db, cache), r.BalanceView, new FolioTransactionView(new TransactionRepository(db, cache, hotel)),
-            new TimeSystemView(new TimeSystemRepository(db, cache, hotel), hotel), new NoOpUserMappingService());
+            new TimeSystemView(new TimeSystemRepository(db, cache, hotel), hotel), new NoOpUserMappingService(), new RoomTypeRepository(db, cache, hotel));
     }
 }

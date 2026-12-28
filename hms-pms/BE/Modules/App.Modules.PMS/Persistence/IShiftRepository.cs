@@ -45,4 +45,10 @@ public interface IShiftRepository : IEntityBaseRepository<Shift>, IRoutedReposit
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số ca theo trạng thái.</returns>
     Task<Dictionary<EShiftStatus, int>> CountByStatusAsync(Expression<Func<Shift, bool>> predicate, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByShiftDefinitionAsync"/> nhưng CHỈ đếm ca làm việc chưa đóng (Đang mở / Chờ duyệt đóng) (A-241, cảnh báo khi Ngừng sử dụng). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số bản ghi theo từng Id có bản ghi.</returns>
+    Task<Dictionary<int, int>> CountOpenByShiftDefinitionAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }

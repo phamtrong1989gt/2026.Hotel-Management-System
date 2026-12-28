@@ -176,7 +176,10 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             if (category == null)
                 return APIResponseWith<List<ComplaintCategoryReferenceCountDTO>>.StatusOk([]);
 
-            return APIResponseWith<List<ComplaintCategoryReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(category, ct));
+            var items = await CountReferenceItemsAsync(category, ct);
+            if (items.Count > 0)   // chỉ một bảng tham chiếu; phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241)
+                items[0].OpenCount = (await _complaintRepository.CountOpenByComplaintCategoryAsync([category.Id], ct)).GetValueOrDefault(category.Id);
+            return APIResponseWith<List<ComplaintCategoryReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ComplaintCategoryReferenceCountDTO>>(ex); }
     }
@@ -203,11 +206,12 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
             var active = found.Where(x => x.Status).ToList();
             var counts = await CountComplaintsAsync(active, ct);
+            var open = await _complaintRepository.CountOpenByComplaintCategoryAsync(counts.Keys.ToList(), ct);   // phần ĐANG MỞ (A-241)
 
             var items = active
                 .Where(x => counts.TryGetValue(x.Id, out var n) && n > 0)
                 .OrderBy(x => x.Id)
-                .Select(x => new ComplaintCategoryBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts[x.Id] })
+                .Select(x => new ComplaintCategoryBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts[x.Id], OpenCount = open.GetValueOrDefault(x.Id) })
                 .ToList();
             return APIResponseWith<List<ComplaintCategoryBatchReferenceCountDTO>>.StatusOk(items);
         }

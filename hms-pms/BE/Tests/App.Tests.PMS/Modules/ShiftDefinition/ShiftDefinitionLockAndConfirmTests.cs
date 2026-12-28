@@ -114,7 +114,7 @@ public sealed class ShiftDefinitionLockAndConfirmTests : IDisposable
     public async Task NgungDung_DoiIsActive_NhatKyMotDong_UpdatedDoi_KhongDoiCaLamViec()
     {
         var id = _rig.SeedDefinition(1, "Ca Sang");
-        var shift = _rig.SeedShift(1, id);
+        var shift = _rig.SeedShift(1, id, status: 1);   // ca làm việc ĐÃ ĐÓNG ⇒ ngừng ngay, không hỏi
 
         var request = _rig.Request(ShiftDefinitionRig.Dept1);
         var response = await request.Service.DeactivateShiftDefinition(Set(id, "REQ-OFF"));
@@ -126,6 +126,41 @@ public sealed class ShiftDefinitionLockAndConfirmTests : IDisposable
         response.Data.Item.UpdatedDate.Should().BeAfter(Seeded);
         _rig.Base.Rows($"SELECT UpdatedUser FROM \"ShiftDefinition\" WHERE Id = {id}").Should().Equal([$"{ShiftDefinitionRig.ActorId}"]);
         _rig.Base.Rows($"SELECT ShiftDefinitionId FROM \"Shift\" WHERE Id = {shift}").Should().Equal([$"{id}"], "ca làm việc đã chọn ca này giữ nguyên ShiftDefinitionId (R-10-09-11 / 14)");
+    }
+
+    [Theory]
+    [InlineData(0)]   // Đang mở
+    [InlineData(2)]   // Chờ duyệt đóng
+    public async Task NgungDung_ConCaChuaDong_PhaiXacNhan_KhongLuuTheoRequestId_GuiLaiCungMaChayDuoc(int openStatus)
+    {
+        var id = _rig.SeedDefinition(1, "Ca Sang");
+        _rig.SeedShift(1, id, openStatus);
+        _rig.SeedShift(1, id, openStatus);
+        _rig.SeedShift(1, id, status: 1);
+
+        var blocked = await _rig.Request(ShiftDefinitionRig.Dept1).Service.DeactivateShiftDefinition(Set(id, "REQ-OFF"));
+
+        (blocked.Status, blocked.Field, blocked.Message).Should().Be((false, "ConfirmUsed", "Ca này đang được 2 ca làm việc chưa đóng dùng, hãy xác nhận lại."));
+        (blocked.Data!.ResultCode, blocked.Data.OpenShiftCount, blocked.Data.Item!.UsedCount).Should().Be(("USED_CONFIRM_REQUIRED", 2, 3));
+        _rig.Row(id).Should().Be("Ca Sang|06:00:00|14:00:00|1|1|1", "chưa xác nhận thì không ghi");
+        _rig.LogLines(id).Should().BeEmpty();
+        _rig.RequestCount().Should().Be(0, "từ chối vì thiếu xác nhận không được gắn vào mã yêu cầu — nếu gắn, lần gửi lại sẽ nhận câu cũ");
+
+        var command = Set(id, "REQ-OFF");
+        command.ConfirmUsed = true;
+        var done = await _rig.Request(ShiftDefinitionRig.Dept1).Service.DeactivateShiftDefinition(command);
+
+        (done.Status, done.Data!.Item!.IsActive, done.Data.OpenShiftCount).Should().Be((true, false, 0));
+        _rig.LogLines(id).Should().Equal(["Trạng thái: Đang dùng → Ngừng dùng"]);
+    }
+
+    [Fact]
+    public async Task DungLai_ConCaChuaDong_KhongHoi()
+    {
+        var id = _rig.SeedDefinition(1, "Ca Sang", active: false);
+        _rig.SeedShift(1, id);
+
+        (await _rig.Request(ShiftDefinitionRig.Dept1).Service.ReactivateShiftDefinition(Set(id, "REQ-ON"))).Status.Should().BeTrue();
     }
 
     [Fact]

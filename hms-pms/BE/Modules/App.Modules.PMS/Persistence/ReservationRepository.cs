@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -78,5 +79,37 @@ public partial class ReservationRepository : HotelScopedRepository<Reservation, 
         if (ids.Count == 0) return [];
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerId)).CountByKeyAsync(x => x.PartnerId, ct);
+    }
+
+    /// <inheritdoc />
+    public Task<Dictionary<int, int>> CountOpenByPaymentAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+        => CountOpenAsync(ids, x => x.PaymentId != null && ids.Contains(x.PaymentId.Value), x => x.PaymentId!.Value, ct);
+
+    /// <inheritdoc />
+    public Task<Dictionary<int, int>> CountOpenByBookingStatusAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+        => CountOpenAsync(ids, x => x.BookingStatusId != null && ids.Contains(x.BookingStatusId.Value), x => x.BookingStatusId!.Value, ct);
+
+    /// <inheritdoc />
+    public Task<Dictionary<int, int>> CountOpenByPartnerAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+        => CountOpenAsync(ids, x => ids.Contains(x.PartnerId), x => x.PartnerId, ct);
+
+    /// <inheritdoc />
+    public Task<Dictionary<int, int>> CountOpenByPartnerGroupAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+        => CountOpenAsync(ids, x => ids.Contains(x.PartnerGroupId), x => x.PartnerGroupId, ct);
+
+    /// <summary>
+    /// Hàm làm gì: đếm đơn ĐANG MỞ (Booked / In-house — <c>Reservation.Status</c> máy chủ suy từ mọi phòng của đơn) theo một cột danh mục, MỘT câu GROUP BY trong khách sạn của request.
+    /// Tham số: <paramref name="ids"/> — Id danh mục; <paramref name="match"/> — điều kiện cột; <paramref name="key"/> — cột gom; <paramref name="ct"/> — token huỷ. Tác dụng phụ: một lần đọc CSDL.
+    /// </summary>
+    private async Task<Dictionary<int, int>> CountOpenAsync(IReadOnlyCollection<int> ids, Expression<Func<Reservation, bool>> match, Expression<Func<Reservation, int>> key, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin)
+            .Where(match)
+            .CountByKeyAsync(key, ct);
     }
 }

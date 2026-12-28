@@ -136,4 +136,20 @@ public sealed class ReservationMoneyHistoryTests : IDisposable
         noLog.Items.Select(x => x.Title).Should().Equal(["Thu tiền", "Ghi dịch vụ"], "mục Tiền chỉ cần quyền xem đơn, không cần quyền Nhật ký hành động");
         noLog.AllowedKinds.Should().Equal("MONEY", "MOVE");
     }
+
+    [Fact]
+    public async Task GetHistory_PhongChuaXep_GhiTenLoaiVaSoThuTu_KhongHienId()
+    {
+        var (reservation, assigned) = _rig.SeedBooking("BK-2026-00001", roomId: _rig.Room101, checkIn: D.AddHours(14), days: 2);
+        var unassigned = _rig.SeedRoom(reservation, checkIn: D.AddHours(14), days: 2);
+        var type = _rig.Base.Rows($"SELECT Name FROM \"RoomType\" WHERE Id = {_rig.Type}").Single();
+        SeedMoneyLog("Transaction", _rig.SeedTransaction(reservation, assigned, assigned, 500_000), "PostService", D.AddHours(8));
+        SeedMoneyLog("Transaction", _rig.SeedTransaction(reservation, unassigned, unassigned, 300_000), "PostService", D.AddHours(9));
+        SeedMoneyLog("Reservation", reservation, $"NoShow: phòng chưa xếp [#{unassigned}] của đơn BK-2026-00001: Trạng thái: Booked → No-show", D.AddHours(10));
+        SeedMoneyLog("Reservation", reservation, "NoShow: phòng 999 [#987654] của đơn BK-2026-00001: Trạng thái: Booked → No-show", D.AddHours(11));   // phòng không còn trong đơn
+
+        var items = (await ReservationDetailFactory.Detail(_rig.Request()).GetHistory(new ReservationHistoryQuery { ReservationId = reservation }, true, true)).Data.Items;
+
+        items.Select(x => x.RoomLabel).Should().Equal(null, $"Chưa xếp · {type} · 2", $"Chưa xếp · {type} · 2", "P.101");
+    }
 }

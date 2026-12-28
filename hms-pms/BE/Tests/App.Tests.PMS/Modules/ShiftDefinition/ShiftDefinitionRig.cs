@@ -101,7 +101,7 @@ public sealed class ShiftDefinitionRig : IDisposable
     /// <returns>Id ca làm việc.</returns>
     private int _shiftUser = 1000;
 
-    public int SeedShift(int hotelId, int? definitionId) => Base.SeedRaw("Shift", ("HotelId", hotelId), ("UserId", ++_shiftUser), ("ShiftDefinitionId", definitionId));   // mỗi ca một chủ ca riêng: chỉ mục duy nhất lọc UX_Shift_HotelId_UserId_Open (#26) chỉ cho một ca chưa đóng mỗi người
+    public int SeedShift(int hotelId, int? definitionId, int status = 0) => Base.SeedRaw("Shift", ("HotelId", hotelId), ("UserId", ++_shiftUser), ("ShiftDefinitionId", definitionId), ("Status", status));   // mỗi ca một chủ ca riêng: chỉ mục duy nhất lọc UX_Shift_HotelId_UserId_Open (#26) chỉ cho một ca chưa đóng mỗi người
 
     /// <summary>Hàm làm gì: các cột của ca đã lưu dạng chữ «Name|StartTime|EndTime|IsActive|Order|HotelId». Tham số: Id ca. Trả về: dòng chữ.</summary>
     /// <param name="id">Id ca.</param>

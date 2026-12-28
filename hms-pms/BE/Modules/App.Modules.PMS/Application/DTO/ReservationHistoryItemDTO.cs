@@ -23,7 +23,7 @@ public class ReservationHistoryItemDTO
     /// <summary>Phòng-đơn liên quan (nếu có).</summary>
     public int? ReservationRoomId { get; set; }
 
-    /// <summary>Nhãn phòng-đơn: «P.301» hoặc «#1021» khi chưa xếp phòng.</summary>
+    /// <summary>Nhãn phòng-đơn: «P.301»; chưa xếp phòng ⇒ «Chưa xếp · Deluxe · 2» (tên loại phòng, số thứ tự trong đơn); phòng không còn trong đơn ⇒ null.</summary>
     public string? RoomLabel { get; set; }
 
     /// <summary>Nội dung (đã bỏ tiền tố hành động / phòng-đơn và phần lý do).</summary>

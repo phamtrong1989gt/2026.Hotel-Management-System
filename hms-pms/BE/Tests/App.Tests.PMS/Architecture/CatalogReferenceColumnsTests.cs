@@ -1,21 +1,5 @@
 using System.Text.RegularExpressions;
 using App.Modules.PMS.Application;
-using App.Modules.PMS.Domain.HotelScope;
-using App.Tests.PMS.HotelScope;
-using App.Tests.PMS.Modules.Hotel;
-using MapsterMapper;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using App.Api.PMS.Persistence;
-using App.Modules.PMS.Persistence;
-using PTCore.Application.Mapping;
-using PTCore.Modules.Identity.Application;
-using PTCore.Modules.Platform.Application;
-using PTCore.Persistence.Base;
-using PTCore.Tests.TestHelpers;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using PTCore.Persistence.Sources;
 
 namespace App.Tests.PMS.Architecture;
 
@@ -172,35 +156,13 @@ public sealed class CatalogReferenceColumnsTests
 
     private static async Task<(bool Status, string Message)> DeleteAsync(string catalog, (string Table, string Column)? reference)
     {
-        HttpContextStub.EnsureInit();
-        using var connection = new SqliteConnection("DataSource=:memory:");
-        connection.Open();
-        await using var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(connection).Options);
-        await db.Database.EnsureCreatedAsync();
-
-        var seeder = new CatalogRowSeeder(db, connection);
-        var row = new Dictionary<string, object> { ["Id"] = 100 };
-        if (catalog == "NotificationTemplate") row["TriggerCode"] = "EV-01";   // đọc hàng này đòi mã loại thông báo hợp lệ
-        seeder.Insert(catalog, row);
-        if (reference is { } pair) SeedReference(seeder, catalog, pair.Table, pair.Column);
-
-        var services = PmsModuleFullWiringTests.Compose(connection);
-        services.AddSingleton<PTCore.Application.ICurrentUserService>(new FakeCurrentUserService(11) { UserId = 7 });
-        services.AddScoped<PTCore.AspNetCore.IAuthorizedUserResolver>(_ => new FakeAuthorizedUserResolver());
-        services.Replace(ServiceDescriptor.Scoped<IHotelResolver>(_ => new FakeHotelResolver(new Dictionary<int, int> { [11] = 1 })));
-        services.AddScoped<PTCore.Application.IResponseService>(sp => new ResponseService(sp.GetRequiredService<IMapper>(), new NoOpUserMappingService()));
-        services.AddKeyedScoped<PTCore.Persistence.Base.ITransactionExecutor>(RepositoryRole.Operational, (sp, _) => new TransactionExecutor(sp.GetRequiredService<OperationalContext>()));
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var hotel = scope.ServiceProvider.GetRequiredService<IHotelContext>();
-        await hotel.PrefetchAsync();
-        ((ProbeOperationalContext)scope.ServiceProvider.GetRequiredService<OperationalContext>()).Ambient = hotel;
-
-        var type = Catalogs[catalog].Service;
-        var service = scope.ServiceProvider.GetRequiredService(type);
-        var task = (Task)service.GetType().GetMethod("Delete", [typeof(int), typeof(CancellationToken)])!.Invoke(service, [100, CancellationToken.None])!;
-        await task;
-        var response = task.GetType().GetProperty("Result")!.GetValue(task)!;
+        var response = await CatalogServiceProbe.CallAsync(Catalogs[catalog].Service, "Delete", [typeof(int), typeof(CancellationToken)], [100, CancellationToken.None], seeder =>
+        {
+            var row = new Dictionary<string, object> { ["Id"] = 100 };
+            if (catalog == "NotificationTemplate") row["TriggerCode"] = "EV-01";   // đọc hàng này đòi mã loại thông báo hợp lệ
+            seeder.Insert(catalog, row);
+            if (reference is { } pair) SeedReference(seeder, catalog, pair.Table, pair.Column);
+        });
         return ((bool)response.GetType().GetProperty("Status")!.GetValue(response)!, (string)response.GetType().GetProperty("Message")!.GetValue(response)!);
     }
 

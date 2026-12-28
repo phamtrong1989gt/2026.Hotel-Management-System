@@ -36,6 +36,9 @@ public partial class ShiftDefinitionService : IShiftDefinitionService, IExportRo
 
     private const string MSG_USED_CONFIRM = "Ca đã được dùng, hãy xác nhận lại.";
 
+    /// <summary>Hàm làm gì: dựng câu từ chối Ngừng dùng khi còn ca làm việc chưa đóng đang chọn ca này (R-10-09-24, A-241). Tham số: <paramref name="count"/> — số ca. Trả về: câu báo.</summary>
+    private static string OpenShiftsMessage(int count) => $"Ca này đang được {count} ca làm việc chưa đóng dùng, hãy xác nhận lại.";
+
     private const string MSG_ID_REQUIRED = "Id ca không hợp lệ";
 
     private const string MSG_EXPECTED_REQUIRED = "Thiếu mốc thời gian của ca — hãy tải lại rồi làm lại.";

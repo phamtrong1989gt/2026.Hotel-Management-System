@@ -78,7 +78,13 @@ public partial class ProductService
             if (!await _repository.ExistsAsync(id, ct))
                 return APIResponseWith<List<ProductReferenceCountDTO>>.StatusOk([]);
             var counts = await CountAllReferencesAsync([id], ct);
-            return APIResponseWith<List<ProductReferenceCountDTO>>.StatusOk(counts.ToItems(id));
+            var items = counts.ToItems(id);
+            // Phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241): dòng bán ở đơn đang mở + dòng của phiếu kiểm kê chưa ghi; sổ kho và phiếu chuyển kho ghi là xong nên không có «đang mở».
+            if (items.Find(x => x.TableName == ProductReferenceCounts.TableTransactionItem) is { } sold)
+                sold.OpenCount = (await _transactionItemRepository.CountOpenByProductAsync([id], ct)).GetValueOrDefault(id);
+            if (items.Find(x => x.TableName == ProductReferenceCounts.TableStockCountLine) is { } counted)
+                counted.OpenCount = (await _stockCountLineRepository.CountOpenByProductAsync([id], ct)).GetValueOrDefault(id);
+            return APIResponseWith<List<ProductReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ProductReferenceCountDTO>>(ex); }
     }
@@ -100,9 +106,12 @@ public partial class ProductService
             if (active.Count == 0)
                 return APIResponseWith<List<ProductBatchReferenceCountDTO>>.StatusOk([]);
 
-            var counts = await CountAllReferencesAsync(active.Select(x => x.Id).ToList(), ct);
+            var activeIds = active.Select(x => x.Id).ToList();
+            var counts = await CountAllReferencesAsync(activeIds, ct);
+            var openSold = await _transactionItemRepository.CountOpenByProductAsync(activeIds, ct);   // A-241: phần ĐANG MỞ
+            var openCounted = await _stockCountLineRepository.CountOpenByProductAsync(activeIds, ct);
             var items = active
-                .Select(x => new ProductBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts.Total(x.Id) })
+                .Select(x => new ProductBatchReferenceCountDTO { Id = x.Id, Code = x.Code, Name = x.Name, Count = counts.Total(x.Id), OpenCount = openSold.GetValueOrDefault(x.Id) + openCounted.GetValueOrDefault(x.Id) })
                 .Where(x => x.Count > 0)
                 .OrderBy(x => x.Id)
                 .ToList();

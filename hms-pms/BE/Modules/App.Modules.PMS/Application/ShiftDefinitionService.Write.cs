@@ -216,8 +216,17 @@ public partial class ShiftDefinitionService
                     requestId, activate ? ReasonAlreadyActive : ReasonAlreadyInactive, activate ? MSG_ALREADY_ACTIVE : MSG_ALREADY_INACTIVE, ct, RebuildUsersAsync);
 
             var before = existing.IsActive;
-            var result = await _transaction.ExecuteInTransactionAsync(async () =>
+            return await _transaction.ExecuteInTransactionAsync(async () =>
             {
+                // [Guard] Ngừng dùng ca đang có ca làm việc CHƯA ĐÓNG mà chưa xác nhận ⇒ TỪ CHỐI kèm số ca (KHÔNG lưu theo RequestId — gửi lại cùng mã kèm ConfirmUsed; R-10-09-24, A-241).
+                var openShifts = activate ? 0 : (await _shiftRepository.CountOpenByShiftDefinitionAsync([existing.Id], ct)).GetValueOrDefault(existing.Id);
+                if (openShifts > 0 && !model.ConfirmUsed)
+                {
+                    var blocked = APIResponseWith<ShiftDefinitionSaveResultDTO>.WithMessage(false, OpenShiftsMessage(openShifts), nameof(SetShiftDefinitionActiveCommand.ConfirmUsed));
+                    blocked.Data = new ShiftDefinitionSaveResultDTO { Item = await ToDtoAsync(existing, await CountUsedAsync(existing.Id, ct), ct), OpenShiftCount = openShifts, ResultCode = ShiftDefinitionSaveResultDTO.CodeUsedConfirmRequired };
+                    return blocked;
+                }
+
                 existing.IsActive = activate;
                 existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ — helper chung (A-145, thay hàm tự viết)
                 existing.UpdatedUser = _currentUser.UserId;
@@ -228,10 +237,8 @@ public partial class ShiftDefinitionService
 
                 var saved = new ShiftDefinitionSaveResultDTO { Item = await ToDtoAsync(existing, await CountUsedAsync(existing.Id, ct), ct), ResultCode = CommandRequestGuard.CodeOk };
                 await _guard.StoreOkAsync(requestId, SerializeForStore(saved), ct);
-                return saved;
+                return APIResponseWith<ShiftDefinitionSaveResultDTO>.StatusOk(saved);
             }, cancellationToken: ct);
-
-            return APIResponseWith<ShiftDefinitionSaveResultDTO>.StatusOk(result);
         }
         catch (DbUpdateConcurrencyException)
         {

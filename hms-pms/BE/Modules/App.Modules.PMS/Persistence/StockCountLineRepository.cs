@@ -50,4 +50,17 @@ public class StockCountLineRepository : HotelScopedRepository<StockCountLine, IS
             .Select(g => new StockCountLineStat(g.Key, g.Count(), g.Count(x => x.CountedQuantity != null && x.CountedQuantity != x.ExpectedStock)))
             .ToListAsync(ct);
     }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountOpenByProductAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        var openCounts = _context.Set<StockCount>().Where(c => c.Status == EStockCountStatus.Draft || c.Status == EStockCountStatus.PendingApproval).Select(c => c.Id);   // hotel-scope-ok: bộ lọc truy vấn chung của DbContext + nối qua dòng của khách sạn đang mở
+        return await query.AsNoTracking()
+            .Where(x => ids.Contains(x.ProductId) && openCounts.Contains(x.StockCountId))
+            .CountByKeyAsync(x => x.ProductId, ct);
+    }
 }

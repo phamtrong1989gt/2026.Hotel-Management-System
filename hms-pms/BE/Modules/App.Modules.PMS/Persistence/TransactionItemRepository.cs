@@ -49,4 +49,18 @@ public class TransactionItemRepository : HotelScopedRepository<TransactionItem, 
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.ProductId)).CountByKeyAsync(x => x.ProductId, ct);
     }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountOpenByProductAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        var openOrders = _context.Set<Reservation>().Where(r => r.Status == EReservationRoomStatus.Booked || r.Status == EReservationRoomStatus.Checkin).Select(r => r.Id);   // hotel-scope-ok: bộ lọc truy vấn chung của DbContext + nối qua giao dịch của khách sạn đang mở
+        var openTransactions = _context.Set<Transaction>().Where(t => openOrders.Contains(t.ReservationId)).Select(t => t.Id);   // hotel-scope-ok: như trên
+        return await query.AsNoTracking()
+            .Where(x => ids.Contains(x.ProductId) && openTransactions.Contains(x.TransactionId))
+            .CountByKeyAsync(x => x.ProductId, ct);
+    }
 }

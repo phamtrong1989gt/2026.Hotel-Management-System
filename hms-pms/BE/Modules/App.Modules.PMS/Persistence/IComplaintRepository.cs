@@ -47,4 +47,10 @@ public interface IComplaintRepository : IEntityBaseRepository<Complaint>, IRoute
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Mã loại khiếu nại đang được tham chiếu.</returns>
     Task<List<int>> DistinctCategoryIdsAsync(CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByComplaintCategoryAsync"/> nhưng CHỈ đếm khiếu nại chưa xử lý xong (Mới ghi nhận / Đang xử lý) (A-241, cảnh báo khi Ngừng sử dụng). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số bản ghi theo từng Id có bản ghi.</returns>
+    Task<Dictionary<int, int>> CountOpenByComplaintCategoryAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }

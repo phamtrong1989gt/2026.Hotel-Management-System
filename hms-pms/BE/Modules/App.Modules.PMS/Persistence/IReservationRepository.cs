@@ -88,4 +88,28 @@ public interface IReservationRepository : IEntityBaseRepository<Reservation>, IR
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số đơn tạm giữ quá hạn.</returns>
     Task<int> CountOverdueHoldAsync(DateTime now, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByPaymentAsync"/> nhưng CHỈ đếm đơn đang mở (Booked / In-house) — cảnh báo khi Ngừng sử dụng (A-241). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm (<c>Reservation.PaymentId</c>).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đơn đang mở theo từng Id có đơn.</returns>
+    Task<Dictionary<int, int>> CountOpenByPaymentAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByBookingStatusAsync"/> nhưng CHỈ đếm đơn đang mở (Booked / In-house) — cảnh báo khi Ngừng sử dụng (A-241). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm (<c>Reservation.BookingStatusId</c>).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đơn đang mở theo từng Id có đơn.</returns>
+    Task<Dictionary<int, int>> CountOpenByBookingStatusAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByPartnerAsync"/> nhưng CHỈ đếm đơn đang mở (Booked / In-house) — cảnh báo khi Ngừng sử dụng (A-241). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm (<c>Reservation.PartnerId</c>).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đơn đang mở theo từng Id có đơn.</returns>
+    Task<Dictionary<int, int>> CountOpenByPartnerAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: như <see cref="CountByPartnerGroupAsync"/> nhưng CHỈ đếm đơn đang mở (Booked / In-house) — cảnh báo khi Ngừng sử dụng (A-241). Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném.</summary>
+    /// <param name="ids">Các Id cần đếm (<c>Reservation.PartnerGroupId</c>).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đơn đang mở theo từng Id có đơn.</returns>
+    Task<Dictionary<int, int>> CountOpenByPartnerGroupAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }
