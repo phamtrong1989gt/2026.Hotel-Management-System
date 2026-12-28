@@ -37,6 +37,7 @@ import { DeploymentModeService } from '@modules/sso-client/deployment-mode.servi
 import { provideSystemConfigMode } from '@modules/platform/platform.config';
 import { provideAuditLog, provideObjectHistoryDialog } from '@modules/audit-log/audit-log.config';
 import { environment } from '../environments/environment';
+import { listLoadErrorInterceptor } from './features/shared/list-load-error.interceptor';
 import { pendingRequestInterceptor, provideSmoothDialogs } from './features/shared/smooth-dialog.providers';
 
 export function HttpLoaderFactory(http: HttpClient) {
@@ -116,7 +117,8 @@ export const appConfig: ApplicationConfig = {
       // 11.150: syncInterceptor đọc X-*-Version. review 2026-10-06 (lượt 2 n-C): uploadProgressInterceptor PHẢI đứng cuối (sát backend) —
       // nghe tiến độ tải lên ngoài zone rồi đưa sự kiện về zone trước khi tới các interceptor khác.
       // pendingRequestInterceptor đứng ĐẦU: đếm lượt gọi đang bay cho «hộp nạp xong mới hiện» (features/shared/smooth-dialog).
-      withInterceptors([pendingRequestInterceptor, jwtInterceptor, cryptoInterceptor, errorInterceptor, syncInterceptor, uploadProgressInterceptor])
+      // listLoadErrorInterceptor NGAY SAU: máy chủ lỗi (HTTP 200 + mã lỗi hệ thống) thì danh sách báo lỗi kèm «Thử lại», không hiện «Chưa có …» (features/shared/list-load-error).
+      withInterceptors([pendingRequestInterceptor, listLoadErrorInterceptor, jwtInterceptor, cryptoInterceptor, errorInterceptor, syncInterceptor, uploadProgressInterceptor])
     ),
     // Mọi hộp thoại giữ ẩn tới khi nạp xong, tối đa 400 ms (dev 2026-12-10 «loading mượt hơn»). Bỏ dòng = hộp hiện ngay như cũ.
     provideSmoothDialogs(),

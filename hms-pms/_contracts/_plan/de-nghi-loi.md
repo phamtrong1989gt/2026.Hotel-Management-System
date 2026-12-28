@@ -145,8 +145,8 @@ Các mục này không còn chờ lõi. Chúng nằm ở sổ của module chủ
 - **Sổ nguồn:** TicketPriceEarlyLate, TicketPriceForHour, NightAudit, GuestClass, Housekeeping, OperationsReport, RoomType, Warehouse, Customer (2), Folio, EInvoice, StockTransfer.
 
 ### Nhóm 15 — Bảng và danh sách · nên có
-- **Lõi thiếu:** chân bảng nhiều dòng và vẫn hiện khi bảng rỗng; cột ẩn cho `g-simple-table`; ô hai dòng; nút trên dòng có trạng thái khoá; cột chữ không khai độ rộng bị ép gần 0; vạch hở 1px giữa hai cột ghim phải; hai thanh cuộn chồng nhau trong hộp; «Bộ lọc nâng cao» cho danh sách trong hộp; lớp «hàng lọc xuất sổ» dùng chung; vào trang bằng đường dẫn có tham số thì «trang sau» về trang 1 (suy từ mã, chưa chạy thử).
-- **PMS đang tự bù:** `features/main/report-filter/report-filter.scss` cho ba báo cáo; độ rộng cột riêng; ô vẽ tay bằng `[content]`.
+- **Lõi thiếu:** `searchPage()` coi phong bì lỗi hệ thống (HTTP 200, `status: false`, `errorCode` 2) là danh sách rỗng nên màn ghi «Chưa có …» khi máy chủ lỗi; chân bảng nhiều dòng và vẫn hiện khi bảng rỗng; cột ẩn cho `g-simple-table`; ô hai dòng; nút trên dòng có trạng thái khoá; cột chữ không khai độ rộng bị ép gần 0; vạch hở 1px giữa hai cột ghim phải; hai thanh cuộn chồng nhau trong hộp; «Bộ lọc nâng cao» cho danh sách trong hộp; lớp «hàng lọc xuất sổ» dùng chung; vào trang bằng đường dẫn có tham số thì «trang sau» về trang 1 (suy từ mã, chưa chạy thử).
+- **PMS đang tự bù:** `features/shared/list-load-error.interceptor.ts` đổi lỗi hệ thống của lượt nạp danh sách thành lỗi (A-245); `features/main/report-filter/report-filter.scss` cho ba báo cáo; độ rộng cột riêng; ô vẽ tay bằng `[content]`.
 - **Sổ nguồn:** Folio, RevenueReport (2), OperationsReport, GuestReport (2), Reservation, Partner (3), NotificationTemplate, EInvoice, Customer, Shift, Declaration.
 
 ## Phụ lục — chữ gốc của từng mục
@@ -291,6 +291,7 @@ Chép nguyên văn từ sổ nợ của module trước khi thay bằng dòng tr
 
 ### Nhóm 15
 
+- **Chung (A-245):** (2026-12-28, thử trên 36 màn và 5 hộp) `BaseMainModuleComponent.searchPage()` chỉ đặt `loadError` ở nhánh lỗi HTTP; `GlobalExceptionHandler` và `LogErrorAndReturn` trả lỗi hệ thống bằng HTTP 200 + `ResponseCode.ServerError` (2) ⇒ lưới rỗng, không báo gì, kể cả khi đang có dữ liệu mà bấm tải lại. Đề nghị: phong bì `ServerError` thì đặt `loadError` (hiện «Thử lại»); từ chối bộ lọc giữ `showSearchRejection` như cũ · LÕI · FE. Lõi có rồi thì PMS bỏ `list-load-error.interceptor.ts`.
 - **Customer:** (2026-12-11) Phiếu lõi (chờ dev gật mới tạo): cho dựng «Bộ lọc nâng cao» ở danh sách `isChangeUrl = false` — hiện màn Khách hàng phải bật tạm hai cờ lúc khởi tạo (customer.component.ts `initSettings`).
 - **Declaration:** LÕI: vào trang bằng liên kết có tham số thì thiếu pageSize, bấm «trang sau» về trang 1 (`base-main-module.component.ts:824, 946` — suy từ mã, chưa chạy).
 - **EInvoice:** (2026-12-10) M10: hai thanh cuộn chồng nhau (khung hộp 691, nội dung tràn 853). Do `caption.g-sr-only` của `g-simple-table` (absolute) neo ra khung hộp; thử `position: relative` cho `mat-dialog-content` ⇒ hết. Chờ dev duyệt sửa; đề xuất kèm phiếu lõi · FE

@@ -168,7 +168,7 @@ test('begin(): báo xong hai lần chỉ phát một lần', () => {
 
 test('đã nối: interceptor đứng đầu, provideSmoothDialogs, kiểu ẩn ở styles.scss', () => {
   const config = readFileSync(join(APP, 'app.config.ts'), 'utf8');
-  assert.match(config, /withInterceptors\(\[pendingRequestInterceptor, jwtInterceptor/);
+  assert.match(config, /withInterceptors\(\[pendingRequestInterceptor, /);
   assert.match(config, /^\s*provideSmoothDialogs\(\),/m);
   const styles = readFileSync(join(ROOT, 'src', 'styles.scss'), 'utf8');
   assert.match(styles, /\.mat-mdc-dialog-panel\.pms-dialog-settling \{ opacity: 0;/);

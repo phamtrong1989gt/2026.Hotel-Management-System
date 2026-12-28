@@ -121,10 +121,14 @@ export class DeclarationPoliceBoxComponent extends BaseMainModuleComponent<Decla
     const logView = this.logViewNext;
     this.logViewNext = false;
     const cmd = buildGuestListCommand(a.range, a.nationalityKind, a.declarationState, a.roomCode, logView, Number(p['pageIndex'] ?? 1), Number(p['pageSize'] ?? DECLARATION_PAGE_SIZE));
-    return this.service.searchGuestList(cmd).pipe(tap((res) => {
-      const outcome = this.responseAdapter.mutation(res);
-      this.errorNote = outcome.ok ? '' : messageText(outcome.message) || this.translate.instant('declaration.guest.loadFailed');
-      this.total = outcome.ok ? this.responseAdapter.paged<DeclarationGuestListRowDTO>(res).total : 0;
+    return this.service.searchGuestList(cmd).pipe(tap({
+      next: (res) => {
+        const outcome = this.responseAdapter.mutation(res);
+        this.errorNote = outcome.ok ? '' : messageText(outcome.message) || this.translate.instant('declaration.guest.loadFailed');
+        this.total = outcome.ok ? this.responseAdapter.paged<DeclarationGuestListRowDTO>(res).total : 0;
+      },
+      // Lưới tự hiện lỗi kèm «Thử lại»: bỏ số dòng cũ (khoá Xuất / In) và giữ yêu cầu ghi nhật ký xem cho lần thử lại.
+      error: () => { this.errorNote = ''; this.total = 0; this.logViewNext = logView; },
     }));
   }
 
