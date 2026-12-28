@@ -50,7 +50,7 @@ Các script sso khác chỉ thêm hoặc gỡ quyền, không đổi cây.
 | 8 | Hoá đơn điện tử | `receipt_long` | (1) Cấu hình hoá đơn điện tử `einvoice-provider`<br/>(2) Ánh xạ mức thuế `einvoice-tax-rate-map` | Nguồn tra cứu mã số thuế `EInvoiceTaxLookup` — khối trong màn «Cấu hình hoá đơn điện tử» |
 
 ## Vùng «Hệ thống» (thứ tự 90, cuối menu) — A-105, sso-097
-Dành cho quản trị hệ thống, KHÔNG phải quản trị khách sạn. Cấp bằng vai trò `HMS_SYSTEM` (đủ) và `HMS_LOG` (chỉ xem nhật ký); vai trò `QUAN_TRI` không có các mục này.
+Dành cho quản trị hệ thống, KHÔNG phải quản trị khách sạn. Cấp bằng vai trò `HMS_SYSTEM` (đủ) và `HMS_LOG` (chỉ xem nhật ký); vai trò `QUAN_TRI` chỉ có mục «Nhật ký hành động», xem trong đơn vị của mình (dev 2026-12-28, `sso-144`), không có các mục khác.
 
 | Nhóm | Mục |
 |---|---|
