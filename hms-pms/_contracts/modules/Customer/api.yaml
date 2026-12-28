@@ -6,7 +6,7 @@
 ## URL: /api/main/Customer/{action}
 ## ═══════════════════════════════════════════════════════════════════════════
 
-## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 26 action (vượt trần 25 của R35 một action — Count cho hàng chip, decisions #66): 17 của đợt 1 + 9 của đợt 2 (A-121: F-03-05 ẩn danh hoá · F-03-07 gộp · F-03-08 sao chép).
+## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 28 action (vượt trần 25 của R35: Count cho hàng chip — decisions #66; AdvancedSearchPaged + AdvancedCount cho bộ lọc nâng cao — decisions #79): 19 của đợt 1 + 9 của đợt 2 (A-121: F-03-05 ẩn danh hoá · F-03-07 gộp · F-03-08 sao chép).
 ## CMD-04 / CMD-09 / VW-09 / VW-18 là hợp đồng DI (ICustomerCommands, ICustomerDirectory), KHÔNG phải endpoint. GATE-11 (ICustomerGate + ICustomerGateCheck do module khác đăng ký) cũng là hợp đồng DI.
 ## Đợt 2 — quyền theo tệp luồng §3 (A-09, A-121 mục 5): Customer/Anonymize (K71, cả theo lô — kế thừa), Customer/Merge (K72), Customer/Copy (K69). Script sso-109, KHÔNG cấp quyền.
 
@@ -14,20 +14,36 @@ baseRoute: api/main/Customer
 
 root:
   - action: SearchPaged
-    method: GET
+    method: POST
     route: SearchPaged
+    permission: Index
+    body: "CustomerSearchPagedCommand"
+    response: List<CustomerDTO>
+    note: "POST dù chỉ đọc: bộ lọc mang họ tên / điện thoại / số giấy tờ, để trên địa chỉ thì lọt vào nhật ký máy chủ web (A-243). Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC, chỉ khách sạn người dùng CÓ VAI TRÒ và đang Sử dụng (R-03-03-4, A-243), không thì «Khách sạn không hợp lệ»; trần 1000 khách khớp bộ lọc — quá ⇒ status false «… hãy lọc hẹp hơn» Field = HotelId (A-142). 50 / 100 dòng, Id giảm dần; ô lọc cột: `nameKeyword` · `phoneKeyword` · `emailKeyword` · `cardKeyword` (khớp đã chuẩn hoá, ghép VÀ); `keyword` = tìm gộp (R-03-03-40, hộp Gộp khách); `filter` / `filterMeta` = bộ lọc nâng cao của lõi; không lọc trạng thái. `nationalityId` = danh sách «1,2» hoặc mảng số trong thân lệnh (A-131(1), A-243). A-237: lọc theo số giấy tờ (cardKeyword, keyword, identificationCard) chỉ khớp ĐỦ số hoặc ĐÚNG 4 ký tự cuối khi vai trò không có Customer/Detail (cả Count và Export). `identificationCard` trả ĐÃ CHE (8 «•» + 4 ký tự cuối) — cũng ở bảng sao chép (PreviewCopy / Copy, gồm khách trùng) và ứng viên ẩn danh hoá."
+
+  - action: Count
+    method: POST
+    route: Count
+    permission: Index
+    body: "CustomerCountCommand"
+    response: "List<CustomerGuestClassCountDTO>"
+    note: "Hàng chip hạng khách: dòng đầu `status` null = «Tất cả», sau đó mỗi hạng đang Sử dụng một dòng (`status` = id hạng). Cùng bộ lọc và phạm vi khách sạn với SearchPaged, BỎ `guestClassId`; đọc chéo cùng trần 1000."
+
+  - action: AdvancedSearchPaged
+    method: GET
+    route: AdvancedSearchPaged
     permission: Index
     query: "CustomerSearchPagedCommand"
     response: List<CustomerDTO>
-    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4), trần 1000 khách khớp bộ lọc — quá ⇒ status false «… hãy lọc hẹp hơn» Field = HotelId (A-142). 50 / 100 dòng, Id giảm dần; ô lọc cột: `nameKeyword` · `phoneKeyword` · `emailKeyword` · `cardKeyword` (khớp đã chuẩn hoá, ghép VÀ); `keyword` = tìm gộp (R-03-03-40, hộp Gộp khách); `filter` / `filterMeta` = bộ lọc nâng cao của lõi; không lọc trạng thái. `nationalityId` = danh sách «1,2» hoặc lặp khoá (CommaSeparatedIntListBinder — A-131(1)). A-237: lọc theo số giấy tờ (cardKeyword, keyword, identificationCard) chỉ khớp ĐỦ số hoặc ĐÚNG 4 ký tự cuối khi vai trò không có Customer/Detail (cả Count và Export). `identificationCard` trả ĐÃ CHE (8 «•» + 4 ký tự cuối) — cũng ở bảng sao chép (PreviewCopy / Copy, gồm khách trùng) và ứng viên ẩn danh hoá."
+    note: "CHỈ dùng khi có «Bộ lọc nâng cao» (`filter`): lõi trả 400 cho `filter` đi bằng POST (SearchFilterActionFilter). Cùng dịch vụ và phạm vi khách sạn với SearchPaged. `cardKeyword` / `keyword` có giá trị ⇒ status false «Bộ lọc nâng cao không dùng chung với ô Số giấy tờ…»; giao diện tự chặn trước, không gửi. Họ tên / điện thoại / email (điều kiện nâng cao và ô cột gõ kèm) vẫn nằm trên địa chỉ ở đường này. Số giấy tờ KHÔNG phải trường của bộ lọc nâng cao (A-243). Lõi mở bộ lọc cho lệnh POST chỉ đọc thì gỡ hai action này."
 
-  - action: Count
+  - action: AdvancedCount
     method: GET
-    route: Count
+    route: AdvancedCount
     permission: Index
     query: "CustomerCountCommand"
     response: "List<CustomerGuestClassCountDTO>"
-    note: "Hàng chip hạng khách: dòng đầu `status` null = «Tất cả», sau đó mỗi hạng đang Sử dụng một dòng (`status` = id hạng). Cùng bộ lọc và phạm vi khách sạn với SearchPaged, BỎ `guestClassId`; đọc chéo cùng trần 1000."
+    note: "Như Count, dùng khi có «Bộ lọc nâng cao»; cùng luật từ chối với AdvancedSearchPaged."
 
   - action: GetById
     method: GET
@@ -35,7 +51,7 @@ root:
     permission: Detail
     params: [id: int, "hotelId: int? (query)"]
     response: "CustomerDTO"
-    note: "Không còn ⇒ «Dữ liệu không tồn tại»; `hotelId` trống mà bản ghi khách sạn khác ⇒ 403; `hotelId` khác ⇒ đọc chéo, `isReadOnly` true. Trả `identificationCard` ĐỦ và ghi một dòng nhật ký «ViewCustomer» (chỉ mã khách; ghi lỗi không làm hỏng lệnh xem) — R-03-03-20, A-237."
+    note: "Không còn ⇒ «Dữ liệu không tồn tại»; `hotelId` trống mà bản ghi khách sạn khác ⇒ 403; `hotelId` khác ⇒ đọc chéo (chỉ khách sạn người dùng CÓ VAI TRÒ — A-243), `isReadOnly` true. Trả `identificationCard` ĐỦ và ghi một dòng nhật ký «ViewCustomer» (chỉ mã khách; ghi lỗi không làm hỏng lệnh xem) — R-03-03-20, A-237."
 
   - action: SearchHotels
     method: GET
@@ -45,7 +61,7 @@ root:
     response: "List<CustomerHotelOptionDTO>"
     note: |
       **Use case:** ô lọc Khách sạn của danh sách (R-03-03-4).
-      **Why exist:** chỉ khách sạn đang Sử dụng + khách sạn của vai trò.
+      **Why exist:** khách sạn của vai trò + các khách sạn đang Sử dụng khác mà người dùng có vai trò (A-243).
       **Performance:** tối đa 10.
       **Security:** chỉ Mã / Tên khách sạn. A-129 mục 3: thêm cờ `canCopyFrom` (khách sạn NGUỒN được phép của «Sao chép» — người dùng có vai trò ở đơn vị của khách sạn, đang Sử dụng, khác khách sạn của vai trò).
 
@@ -71,8 +87,8 @@ root:
       **Use case:** ô chọn «Hạng khách» ở hộp khách và ô lọc cột Hạng khách (R-03-03-16/41); hạng khách là danh mục THEO KHÁCH SẠN (A-97).
       **Why exist:** danh mục không còn ở categoryData (A-84 mục 4); lễ tân không cần quyền GuestClass/Index [AI-PROPOSED].
       **Performance:** MỌI hạng của một khách sạn (danh mục nhỏ), không phân trang; sắp theo Tên tăng dần bảng so sánh tiếng Việt (R-01-02-18).
-      **Edge cases:** trống / khách sạn của vai trò = đọc thường; khách sạn khác đang Sử dụng = đọc chéo CHỈ ĐỌC; khách sạn không hợp lệ ⇒ «Khách sạn không hợp lệ»; trả cả hạng Ngừng sử dụng kèm status (bên dùng tự ẩn khỏi ô chọn mới).
-      **Security:** chỉ Id, Mã, Tên, cờ Nổi bật, Trạng thái; đọc chéo không kiểm quyền ở khách sạn nguồn (nợ H1 A-84 vòng ba mục 6a, giai đoạn 1).
+      **Edge cases:** trống / khách sạn của vai trò = đọc thường; khách sạn khác đang Sử dụng mà người dùng có vai trò = đọc chéo CHỈ ĐỌC; khách sạn không hợp lệ hoặc không có vai trò ⇒ «Khách sạn không hợp lệ»; trả cả hạng Ngừng sử dụng kèm status (bên dùng tự ẩn khỏi ô chọn mới).
+      **Security:** chỉ Id, Mã, Tên, cờ Nổi bật, Trạng thái; đọc chéo chỉ khách sạn người dùng CÓ VAI TRÒ (A-243, đóng nợ H1 A-84 vòng ba mục 6a).
 
   - action: FindDuplicates
     method: POST

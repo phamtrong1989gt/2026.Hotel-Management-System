@@ -28,7 +28,7 @@ public sealed class CustomerIdentityMaskTests
         var id = await rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Mot", Card));
         var service = rig.Request(CustomerServiceRig.Dept1).Service;
 
-        var list = await service.SearchPagedAsync(new CustomerSearchPagedCommand { IdentificationCard = Card });
+        var list = await service.SearchPagedAsync(new CustomerSearchPagedCommand { CardKeyword = Card });
         list.Data!.Should().ContainSingle().Which.IdentificationCard.Should().Be(Masked);
         rig.ActivityLog().Should().NotContain(x => x.Contains("ViewCustomer"), "đọc bảng không phải xem hồ sơ");
 
@@ -55,7 +55,7 @@ public sealed class CustomerIdentityMaskTests
         await rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Khach Mot", Card));
         CustomerSearchPagedCommand[] commands =
         [
-            new() { CardKeyword = typed }, new() { Keyword = typed }, new() { IdentificationCard = typed },
+            new() { CardKeyword = typed }, new() { Keyword = typed },
         ];
 
         foreach (var command in commands)
@@ -63,10 +63,9 @@ public sealed class CustomerIdentityMaskTests
             var request = rig.Request(CustomerServiceRig.Dept1);
             var list = await request.Service.SearchPagedAsync(command);
             list.Data!.Should().HaveCount(expected, "danh sách «{0}»", typed);
-            var count = await request.Service.Count(new CustomerCountCommand { CardKeyword = command.CardKeyword, Keyword = command.Keyword, IdentificationCard = command.IdentificationCard });
+            var count = await request.Service.Count(new CustomerCountCommand { CardKeyword = command.CardKeyword, Keyword = command.Keyword });
             count.Data!.First().Count.Should().Be(expected, "chip đếm khớp danh sách");
             (await request.Export.SearchPagedAsync(command)).Data!.Should().HaveCount(expected, "xuất theo bộ lọc khớp danh sách");
-            command.IdentificationCard.Should().Be(command.IdentificationCard is null ? null : typed, "lệnh giữ nguyên sau khi lọc");
         }
 
         var rows = await rig.Request(CustomerServiceRig.Dept1).Directory.SearchAsync(

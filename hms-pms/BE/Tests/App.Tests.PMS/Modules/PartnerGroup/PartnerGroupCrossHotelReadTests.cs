@@ -112,6 +112,22 @@ public sealed class PartnerGroupCrossHotelReadTests : IDisposable
         }
     }
 
+    /// <summary>A-243: người dùng KHÔNG có vai trò ở khách sạn 2 ⇒ không đọc được nhóm của nó, không thấy nó ở ô chọn; câu báo GIỐNG khách sạn không tồn tại (không lộ khách sạn nào có thật).</summary>
+    [Fact]
+    public async Task KhongCoVaiTroOKhachSanKhac_KhongDocDuoc_KhongThayTrongDanhSachChon()
+    {
+        await SeedAsync();
+        _rig.RoleDepartments.Remove(PartnerGroupServiceRig.Dept2);
+
+        var request = _rig.Request(PartnerGroupServiceRig.Dept1);
+        var page = await request.Service.SearchPagedAsync(new PartnerGroupSearchPagedCommand { HotelId = 2 });
+        (page.Status, page.Field, page.Message, page.Data?.Count ?? 0).Should().Be((false, "HotelId", "Khách sạn không hợp lệ", 0));
+        var chips = await request.Service.Count(new PartnerGroupCountCommand { HotelId = 2 });
+        (chips.Status, chips.Field).Should().Be((false, "HotelId"));
+        (await request.Service.SearchHotels(null)).Data!.Select(x => x.Id).Should().Equal(1);
+        (await request.Service.SearchPagedAsync(new PartnerGroupSearchPagedCommand { HotelId = 1 })).Data.Should().ContainSingle(x => x.Code == "A1", "khách sạn của chính vai trò vẫn đọc như thường");
+    }
+
     /// <summary>Ô lọc Khách sạn (<c>SearchHotels</c>): chỉ khách sạn Sử dụng, khách sạn của vai trò xếp đầu và <c>IsCurrent</c>; lọc theo từ khoá Mã / Tên không phân biệt hoa thường; khách sạn Ngừng sử dụng không có; vai trò khách sạn 2 thấy khách sạn 2 là «hiện tại».</summary>
     [Fact]
     public async Task SearchHotels_ChiKhachSanSuDung_KhachSanCuaVaiTroDauVaIsCurrent()

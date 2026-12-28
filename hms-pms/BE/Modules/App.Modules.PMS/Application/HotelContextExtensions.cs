@@ -1,5 +1,5 @@
+using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain.HotelScope;
-using App.Modules.PMS.Persistence;
 
 namespace App.Modules.PMS.Application;
 
@@ -29,19 +29,18 @@ public static class HotelContextExtensions
     }
 
     /// <summary>
-    /// Hàm làm gì: khách sạn cần ĐỌC — của vai trò (trống / ≤ 0 / trùng) hay khách sạn KHÁC (đọc chéo CHỈ ĐỌC; phải tồn tại và đang Sử dụng).
-    /// Trả về: (Id khách sạn xem, có đọc chéo không, <paramref name="invalidMessage"/> khi khách sạn khác không được xem, ngược lại null). Tác dụng phụ: một truy vấn khách sạn khi đọc chéo.
+    /// Hàm làm gì: khách sạn cần ĐỌC — của vai trò (trống / ≤ 0 / trùng) hay khách sạn KHÁC (đọc chéo CHỈ ĐỌC; phải tồn tại, đang Sử dụng và người dùng có vai trò ở đó — A-243).
+    /// Trả về: (Id khách sạn xem, có đọc chéo không, <paramref name="invalidMessage"/> khi khách sạn khác không được xem, ngược lại null). Tác dụng phụ: khi đọc chéo đọc vai trò + khách sạn qua <paramref name="access"/>.
     /// </summary>
     public static async Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(
-        this IHotelContext hotelContext, IHotelRepository hotels, int? requested, string invalidMessage, CancellationToken ct = default)
+        this IHotelContext hotelContext, ICrossHotelAccess access, int? requested, string invalidMessage, CancellationToken ct = default)
     {
         var current = await hotelContext.RequireHotelIdAsync(ct);
         if (requested is not { } id || id <= 0 || id == current)
             return (current, false, null);
 
-        var hotel = await hotels.GetByIdAsync(id, cancellationToken: ct);
-        // [Guard] Khách sạn không tồn tại / Ngừng sử dụng không được xem.
-        return hotel == null || !hotel.Status ? (id, true, invalidMessage) : (id, true, null);
+        // [Guard] Khách sạn không tồn tại / Ngừng sử dụng / người dùng không có vai trò ở đó ⇒ CÙNG một câu (không lộ khách sạn nào có thật).
+        return (await access.ReadableHotelIdsAsync(ct)).Contains(id) ? (id, true, null) : (id, true, invalidMessage);
     }
 
     /// <summary>

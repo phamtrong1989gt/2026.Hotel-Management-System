@@ -187,6 +187,23 @@ public sealed class PartnerStampAndIsolationTests : IDisposable
         narrow.Data.Should().NotBeEmpty();
     }
 
+    /// <summary>A-243: người dùng KHÔNG có vai trò ở khách sạn 2 ⇒ không đọc được đối tác / trạng thái mặc định của nó và không thấy nó ở ô chọn.</summary>
+    [Fact]
+    public async Task DocCheo_KhongCoVaiTroOKhachSanKia_BiTuChoi_CaBaDuongDoc()
+    {
+        _rig.Execute("INSERT INTO \"Partner\" (HotelId, PartnerGroupId, Code, Name, IsDefault, Status, CreatedDate, CreatedUser) VALUES (2, 20, 'X1', 'Doi tac 2', 1, 1, '2026-01-01 00:00:00', 0)");
+        (await _rig.Request(PartnerServiceRig.Dept1).Service.SearchPagedAsync(new PartnerSearchPagedCommand { HotelId = 2 })).Data.Should().ContainSingle("đối chứng: có vai trò thì đọc được");
+
+        _rig.RoleDepartments.Remove(PartnerServiceRig.Dept2);
+        var request = _rig.Request(PartnerServiceRig.Dept1);
+        var page = await request.Service.SearchPagedAsync(new PartnerSearchPagedCommand { HotelId = 2 });
+        (page.Status, page.Field, page.Data?.Count ?? 0).Should().Be((false, nameof(PartnerSearchPagedCommand.HotelId), 0));
+        (await request.Service.Count(new PartnerCountCommand { HotelId = 2 })).Status.Should().BeFalse();
+        (await request.Service.GetDefaultStatus(2)).Status.Should().BeFalse();
+        (await request.Service.SearchHotels(null)).Data!.Select(x => x.Id).Should().Equal(1);
+        page.Message.Should().Be((await request.Service.SearchPagedAsync(new PartnerSearchPagedCommand { HotelId = 99 })).Message, "không lộ khách sạn nào có thật");
+    }
+
     private static string ReservationSql(int partnerId, string reference)
         => "INSERT INTO \"Reservation\" (HotelId, BookingReference, Status, PartnerId, PartnerGroupId, OrdererFullName, IsVisitors, RentalType, AutoMoveToMain, IsHold, IsBreakfast, CreatedDate, CreatedUser) " +
            $"VALUES (1, '{reference}', 1, {partnerId}, 10, 'Khach', 0, 0, 0, 0, 0, '2026-01-01 00:00:00', 0)";

@@ -5,7 +5,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
@@ -15,6 +15,12 @@ import {
   CustomerCommand, CustomerConsentSheet, CustomerCreatedPartner, CustomerDTO, CustomerDuplicate, CustomerGuestClassOption, CustomerHotelOption, CustomerPartnerDuplicate, CustomerPartnerGroupOption, CustomerReferenceCountDTO,
 } from './customer.model';
 import type { CustomerDuplicateQuery, CustomerPartnerPayload } from './customer.util';
+
+/** Ô có thể mang số giấy tờ: không được đi cùng bộ lọc nâng cao, vì bộ lọc đó nằm trên địa chỉ (A-243). */
+const carriesCard = (sent: Record<string, unknown>): boolean => !!sent['cardKeyword'] || !!sent['keyword'];
+
+/** Phản hồi «từ chối bộ lọc» dựng tại chỗ — KHÔNG gọi máy chủ; màn hiện câu ở vùng rỗng của lưới (`showSearchRejection`). */
+const ADVANCED_WITH_CARD: Partial<ApiResponseData<unknown>> = { status: false, message: 'customer.advancedWithCard' };
 
 @Injectable()
 export class CustomerService extends BaseCrudService<CustomerDTO, CustomerCommand> {
@@ -51,9 +57,23 @@ export class CustomerService extends BaseCrudService<CustomerDTO, CustomerComman
     return this.applyDefaultPipe(this.http.get<ApiResponseData<CustomerHotelOption[]>>(`${this.url}/SearchHotels`, this.appCommon.getHeaders({ key })));
   }
 
-  /** Số khách theo hạng cho hàng chip (GET /Count, quyền Index): cùng tham số lọc với SearchPaged, máy chủ bỏ qua hạng đang chọn. */
+  /**
+   * Danh sách khách (quyền Index — A-243): bộ lọc mang họ tên / điện thoại / số giấy tờ nên đi trong THÂN lệnh (POST /SearchPaged), không nằm trên địa chỉ.
+   * Riêng khi có «Bộ lọc nâng cao» (`filter`) phải dùng GET /AdvancedSearchPaged vì lõi chỉ nhận bộ lọc đó ở lệnh GET. Chỉ đọc ⇒ pipe mặc định.
+   */
+  override searchPaged(params: any): Observable<ApiResponseData<CustomerDTO[]>> {
+    const sent = this.appCommon.cleanOject(params);
+    if (!sent.filter) return this.applyDefaultPipe(this.http.post<ApiResponseData<CustomerDTO[]>>(`${this.url}/SearchPaged`, sent));
+    if (carriesCard(sent)) return of(ADVANCED_WITH_CARD as ApiResponseData<CustomerDTO[]>);
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<CustomerDTO[]>>(`${this.url}/AdvancedSearchPaged`, this.appCommon.getHeaders(sent)));
+  }
+
+  /** Số khách theo hạng cho hàng chip (POST /Count, có bộ lọc nâng cao ⇒ GET /AdvancedCount; quyền Index): cùng tham số lọc với SearchPaged, máy chủ bỏ qua hạng đang chọn. */
   count(params: Record<string, unknown> = {}): Observable<ApiResponseData<StatusCountRow[]>> {
-    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(`${this.url}/Count`, this.appCommon.getHeaders(params)));
+    const sent = this.appCommon.cleanOject(params);
+    if (!sent.filter) return this.applyDefaultPipe(this.http.post<ApiResponseData<StatusCountRow[]>>(`${this.url}/Count`, sent));
+    if (carriesCard(sent)) return of(ADVANCED_WITH_CARD as ApiResponseData<StatusCountRow[]>);
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<StatusCountRow[]>>(`${this.url}/AdvancedCount`, this.appCommon.getHeaders(sent)));
   }
 
   /** Hạng khách của ô chọn / ô lọc (GET /SearchGuestClasses?hotelId=, quyền Index; danh mục theo khách sạn — A-97). `hotelId` null = khách sạn của vai trò; khác ⇒ đọc chéo chỉ đọc (R-03-03-16). */

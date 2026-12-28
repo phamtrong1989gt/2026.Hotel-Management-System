@@ -100,6 +100,24 @@ public sealed class CustomerIsolationTests : IDisposable
         unmapped.Hotel.Violation.Should().BeOfType<HotelContextRequiredException>();
     }
 
+    /// <summary>A-243: người dùng KHÔNG có vai trò ở khách sạn 2 ⇒ không đọc được hồ sơ khách, số đếm, hạng khách của nó và không thấy nó ở danh sách chọn.</summary>
+    [Fact]
+    public async Task DocCheo_KhongCoVaiTroOKhachSanKia_BiTuChoi_MoiDuongDoc()
+    {
+        var foreign = await _rig.CreateAsync(CustomerServiceRig.Dept2, CustomerServiceRig.NewCustomer("Khach Hai", "AB123456"));
+        _rig.RoleDepartments.Remove(CustomerServiceRig.Dept2);
+        var service = _rig.Request(CustomerServiceRig.Dept1).Service;
+
+        var page = await service.SearchPagedAsync(new CustomerSearchPagedCommand { PageIndex = 1, HotelId = 2 });
+        (page.Status, page.Field, page.Data?.Count ?? 0).Should().Be((false, nameof(CustomerSearchPagedCommand.HotelId), 0));
+        (await service.Count(new CustomerCountCommand { HotelId = 2 })).Status.Should().BeFalse();
+        var read = await service.GetById(foreign, 2);
+        read.Status.Should().BeFalse();
+        read.Data.Should().BeNull();
+        (await service.SearchGuestClasses(2)).Status.Should().BeFalse();
+        (await service.SearchHotels(null)).Data!.Select(x => x.Id).Should().Equal(1);
+    }
+
     private List<string> Snapshot()
         => _rig.Rows("SELECT Id, HotelId, FullName, Sex, IdentificationCard, Phone, UpdatedDate FROM \"Customer\" ORDER BY Id")
             .Concat(_rig.Rows("SELECT HotelId, CustomerId, Channel, IsAllowed, ConsentSource FROM \"CustomerChannelConsent\" ORDER BY CustomerId, Channel"))

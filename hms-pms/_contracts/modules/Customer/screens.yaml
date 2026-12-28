@@ -32,9 +32,9 @@ screens:
     type: list
     ui: { goal: "Tìm, lọc, nhập / xuất khách của khách sạn đang làm việc; lấy khách từ khách sạn khác (xem chỉ đọc rồi sao chép).", emphasis: [fullName] }
     filterRow: true
-    uses: [SearchPaged, Count, SearchHotels, SearchCareStaff, SearchGuestClasses, Export, ImportTemplate, Import]
+    uses: [SearchPaged, Count, AdvancedSearchPaged, AdvancedCount, SearchHotels, SearchCareStaff, SearchGuestClasses, Export, ImportTemplate, Import]
     columns:
-      # Mỗi cột một ô lọc (dev 2026-12-10); ô chữ ghi tham số «…Keyword» (khớp đã chuẩn hoá). Bảy tên cột trùng thực thể trên lệnh tìm chỉ dành cho «Bộ lọc nâng cao».
+      # Mỗi cột một ô lọc (dev 2026-12-10); ô chữ ghi tham số «…Keyword» (khớp đã chuẩn hoá). Các tên cột trùng thực thể trên lệnh tìm chỉ dành cho «Bộ lọc nâng cao»; Số giấy tờ KHÔNG có trong bộ lọc nâng cao, và ô lọc Số giấy tờ không dùng chung với nó (A-243).
       - { field: fullName, cell: name, sticky: true, find: text, filterParam: nameKeyword, width: 185 }
       - { field: identificationCard, cell: text, find: text, filterParam: cardKeyword, width: 145 }
       - { field: phone, cell: text, find: text, filterParam: phoneKeyword, width: 142 }
@@ -212,7 +212,7 @@ extraScreens:
       - kind: form
         title: "Gộp khách"
         nodes:
-          - { field: mergedCustomerId, control: select-api, apiUrl: api/main/Customer/SearchPaged }
+          - { field: mergedCustomerId, control: select-api, apiUrl: api/main/Customer/SearchPaged }   # gửi POST (A-243), từ khoá ở thân lệnh
           - { field: keepCustomerId, control: radio }
           - { field: reason, control: textarea }
     stub: true

@@ -26,7 +26,7 @@ root:
     permission: Index
     query: "PartnerGroupSearchPagedCommand"
     response: List<PartnerGroupDTO>
-    note: "Mặc định khách sạn của vai trò (R-03-01-1). `HotelId` khác ⇒ ĐỌC CHÉO tường minh CHỈ-ĐỌC (ICrossHotelReadRepository.GetAllFromHotelAsync; chỉ khách sạn Sử dụng — R-03-01-2; module.yaml notes.crossHotelRead). Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-03-01-20). Tìm ở tiêu đề cột Khách sạn / Mã / Tên / Nhóm OTA / Trạng thái."
+    note: "Mặc định khách sạn của vai trò (R-03-01-1). `HotelId` khác ⇒ ĐỌC CHÉO tường minh CHỈ-ĐỌC (ICrossHotelReadRepository.GetAllFromHotelAsync; chỉ khách sạn người dùng CÓ VAI TRÒ và đang Sử dụng — R-03-01-2, A-243, không thì «Khách sạn không hợp lệ»; module.yaml notes.crossHotelRead). Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-03-01-20). Tìm ở tiêu đề cột Khách sạn / Mã / Tên / Nhóm OTA / Trạng thái."
 
   # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
@@ -45,14 +45,14 @@ root:
     response: "PartnerGroupDTO"
     note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; bản ghi khách sạn khác ⇒ 403, không trả dữ liệu (R-03-01-1, HOTEL_MISMATCH). KHÔNG dùng để đọc chéo."
 
-  # Danh sách khách sạn cho ô lọc Khách sạn (VW-07): mọi khách sạn Sử dụng + khách sạn của vai trò (IsCurrent). Quyền Index.
+  # Danh sách khách sạn cho ô lọc Khách sạn (VW-07): khách sạn của vai trò (IsCurrent) + các khách sạn Sử dụng khác mà người dùng có vai trò (A-243). Quyền Index.
   - action: SearchHotels
     method: GET
     route: SearchHotels
     permission: Index
     query: "key: string?"
     response: "List<PartnerGroupHotelOptionDTO>"
-    note: "Tối đa 10 mục khớp `key` (Mã / Tên, không phân biệt hoa thường; trống = 10 đầu theo Mã). Chỉ Status = true (VW-07), trừ khách sạn của vai trò luôn có mặt (IsCurrent). Dạng {id, displayName} cho ô lọc select-api của khung."
+    note: "Tối đa 10 mục khớp `key` (Mã / Tên, không phân biệt hoa thường; trống = 10 đầu theo Mã). Chỉ Status = true (VW-07) và người dùng có vai trò ở đó (A-243), trừ khách sạn của vai trò luôn có mặt (IsCurrent). Dạng {id, displayName} cho ô lọc select-api của khung."
 
   - action: Create
     method: POST

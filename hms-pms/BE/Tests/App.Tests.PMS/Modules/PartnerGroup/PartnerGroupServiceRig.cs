@@ -82,6 +82,9 @@ public sealed class PartnerGroupServiceRig : IDisposable
     /// <summary>Bộ kiểm vai trò giả (mặc định giữ mọi vai trò).</summary>
     public FakeAuthorizedUserResolver Users { get; }
 
+    /// <summary>Đơn vị mà người dùng có vai trò (A-243: chỉ xem được khách sạn của các đơn vị này). Mặc định cả ba, kể cả khách sạn đã Ngừng (33).</summary>
+    public List<int> RoleDepartments { get; } = [Dept1, Dept2, 33];
+
     /// <summary>
     /// Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/> — context mới + ngữ cảnh khách sạn đã phân giải + dịch vụ nhóm đối tác + bộ nhập Excel, đều trên repository THẬT.
     /// Tham số: <paramref name="departmentId"/> — <see cref="Dept1"/> / <see cref="Dept2"/> / đơn vị chưa ánh xạ. Trả về: request giả. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose); gọi resolver giả một lần.
@@ -110,7 +113,7 @@ public sealed class PartnerGroupServiceRig : IDisposable
         var service = new PartnerGroupService(
             serviceLog, groups, new PartnerRepository(db, _cache, hotel), new ReservationRepository(db, _cache, hotel),
             new TicketPriceForDayRepository(db, _cache, hotel), new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceEALCheckInRepository(db, _cache, hotel),
-            new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
+            new HotelRepository(db, _cache), hotel, RoleBasedCrossHotelAccess.Create(hotel, user, new HotelRepository(db, _cache), RoleDepartments), logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerGroupImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, groups, NullLogger<PartnerGroupImportService>.Instance);
         return new PartnerGroupRequest(db, hotel, service, import, serviceLog, groups, response, logService) { Transactions = transaction };
     }

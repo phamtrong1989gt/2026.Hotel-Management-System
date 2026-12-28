@@ -17,7 +17,8 @@ public class CustomerSearchPagedCommand : BaseSearchPagedCommand
     public int? HotelId { get; set; }
 
     // Mỗi cột một ô lọc (dev 2026-12-10): bốn tham số «…Keyword» lọc ĐÚNG cột của mình (khớp đã chuẩn hoá) và ghép VÀ với nhau; tìm gộp là <see cref="Keyword"/>.
-    // Bốn thuộc tính trùng tên cột phía dưới chỉ để «Bộ lọc nâng cao» của lõi nhận ra trường (so đúng chữ đang lưu) — ô lọc cột không dùng.
+    // Các thuộc tính trùng tên cột phía dưới chỉ để «Bộ lọc nâng cao» của lõi nhận ra trường (so đúng chữ đang lưu) — ô lọc cột không dùng.
+    // KHÔNG khai IdentificationCard: bộ lọc nâng cao đi trên địa chỉ (lõi chỉ nhận ở GET) và khớp được từng đoạn số ⇒ số giấy tờ chỉ tìm bằng <see cref="CardKeyword"/> (A-237, A-243).
 
     /// <summary>Ô lọc cột Khách: chỉ khớp họ tên (không phân biệt hoa thường và dấu).</summary>
     [SearchIgnore]
@@ -37,9 +38,6 @@ public class CustomerSearchPagedCommand : BaseSearchPagedCommand
 
     /// <summary>Họ tên — trường của bộ lọc nâng cao.</summary>
     public string? FullName { get; set; }
-
-    /// <summary>Số giấy tờ — trường của bộ lọc nâng cao.</summary>
-    public string? IdentificationCard { get; set; }
 
     /// <summary>Điện thoại — trường của bộ lọc nâng cao.</summary>
     public string? Phone { get; set; }

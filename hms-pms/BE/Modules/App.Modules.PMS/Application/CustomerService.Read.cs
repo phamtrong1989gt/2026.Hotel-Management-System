@@ -140,9 +140,10 @@ public partial class CustomerService
             var current = await _hotelContext.RequireHotelIdAsync(ct);
             var keyword = (key ?? string.Empty).Trim().ToLower();
 
+            var readable = (await _crossHotel.ReadableHotelIdsAsync(ct)).ToList();   // A-243: chỉ khách sạn người dùng được xem
             var hotels = await _hotelRepository.SearchTopAsync(
                 MaxOptions,
-                x => (x.Status || x.Id == current) && (keyword == "" || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword)),
+                x => (x.Id == current || readable.Contains(x.Id)) && (keyword == "" || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword)),
                 q => q.OrderBy(x => x.Id == current ? 0 : 1).ThenBy(x => x.Code),
                 cancellationToken: ct);
 

@@ -111,6 +111,9 @@ public sealed class CustomerServiceRig : IDisposable
         return CatalogEditStamp.Of(dto.UpdatedDate, dto.CreatedDate);
     }
 
+    /// <summary>Đơn vị mà người dùng có vai trò (A-243: chỉ xem được khách sạn của các đơn vị này). Mặc định cả hai khách sạn.</summary>
+    public List<int> RoleDepartments { get; } = [Dept1, Dept2];
+
     public CustomerRequest Request(int departmentId, ILogService? logOverride = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -152,11 +155,12 @@ public sealed class CustomerServiceRig : IDisposable
             (IDbContext)db, user, logService, new Mock<IMemoryCacheService>().Object,
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
+        var crossHotel = RoleBasedCrossHotelAccess.Create(hotel, user, hotels, RoleDepartments);
         PartnerService PartnerWith(ILogService partnerLog) => new(
-            new ListLogger<PartnerService>(), partners, groups, reservations, receipts, new EInvoiceRepository(db, _cache, hotel), hotels, hotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
+            new ListLogger<PartnerService>(), partners, groups, reservations, receipts, new EInvoiceRepository(db, _cache, hotel), hotels, hotel, crossHotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var gateway = new CustomerPartnerGateway(logService, PartnerWith);
         var service = new CustomerService(
-            logs, customers, consents, hotels, guestClasses, nationalities, users, validator, references, commands, gateway, hotel,
+            logs, customers, consents, hotels, guestClasses, nationalities, users, validator, references, commands, gateway, hotel, crossHotel,
             logService, response, user, mapper, transaction, new NoOpUserMappingService(), events, cardAccess);
         var import = new CustomerImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, customers, validator, nationalities, guestClasses, NullLogger<CustomerImportService>.Instance);
         var export = new CustomerExportSource(new ListLogger<CustomerExportSource>(), customers, consents, guestClasses, nationalities, hotel, logService, mapper, cardAccess);

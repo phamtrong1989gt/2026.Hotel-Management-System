@@ -11,7 +11,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 import { APP, ROOT } from './_ts-loader.mjs';
+
+const ts = createRequire(join(ROOT, 'package.json'))('typescript');
 
 const DIR = process.env.CUSTOMER_WIRING_DIR || join(APP, 'features', 'main', 'customer');
 const ROUTES_FILE = process.env.CUSTOMER_WIRING_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
@@ -391,7 +394,7 @@ test('HỢP ĐỒNG: mỗi lời gọi của service có đúng route + động 
   const routes = (file) => [...be('Controllers', file).matchAll(/\[Http(Get|Post|Put|Delete)\("(\w+)/g)].map((m) => `${m[1].toLowerCase()} ${m[2].toLowerCase()}`);
   const own = routes('CustomerController.cs');
   const calls = [...service.matchAll(/this\.http\.(get|post|put|delete)<[^\n]*?>\(`\$\{this\.url\}\/(\w+)/g)].map((m) => `${m[1]} ${m[2].toLowerCase()}`);
-  assert.equal(calls.length, 9, calls.join('; '));
+  assert.equal(calls.length, 12, calls.join('; '));
   for (const call of calls) assert.ok(own.includes(call), `Customer thiếu ${call}`);
   const partnerCalls = [...service.matchAll(/this\.http\.(get|post)<[^\n]*?>\(`\$\{this\.partnerUrl\}\/(\w+)/g)].map((m) => `${m[1]} ${m[2].toLowerCase()}`);
   assert.deepEqual(partnerCalls.sort(), ['get searchgroups', 'post findduplicates']);
@@ -400,6 +403,51 @@ test('HỢP ĐỒNG: mỗi lời gọi của service có đúng route + động 
   assert.match(service, /'\/api\/main\/Customer'/);
   for (const route of ['api/main/Customer/SearchCareStaff']) assert.ok(model.includes(`'${route}'`), route);
   assert.ok(own.includes('post createcustomer'));
+});
+
+test('Họ tên / điện thoại / số giấy tờ đang tìm KHÔNG nằm trên địa chỉ: danh sách + hàng chip gửi trong thân POST (A-243)', () => {
+  const controller = be('Controllers', 'CustomerController.cs');
+  for (const action of ['SearchPaged', 'Count']) {
+    assert.ok(controller.includes('[HttpPost("' + action + '")]') && !controller.includes('[HttpGet("' + action + '")]'), action + ': máy chủ chỉ nhận POST');
+    assert.ok(controller.includes('[HttpGet("Advanced' + action + '")]'), action + ': đường riêng của bộ lọc nâng cao');
+  }
+});
+
+test('CHẠY THẬT dịch vụ khách: không bộ lọc nâng cao ⇒ POST; có ⇒ GET đường riêng; có kèm ô mang số giấy tờ ⇒ KHÔNG gọi máy chủ, trả câu từ chối (A-243)', () => {
+  const calls = [];
+  const http = {
+    post: (url, body) => { calls.push(['post', url, body, null]); return 'OK'; },
+    get: (url, options) => { calls.push(['get', url, null, options.params]); return 'OK'; },
+  };
+  const appCommon = {
+    cleanOject: (o) => { for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined) delete o[k]; return o; },
+    getHeaders: (params) => ({ params }),
+  };
+  const helpers = service.slice(service.indexOf('const carriesCard'), service.indexOf('@Injectable'));
+  const source = helpers + '\nclass S {\n' + bodyOf(service, 'override searchPaged\\(params').replace('override ', '') + '\n' + bodyOf(service, 'count\\(params') + '\n}';
+  const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  const S = new Function('of', js + '; return S;')((value) => ({ refused: value }));
+  const s = Object.assign(new S(), { http, appCommon, url: 'U', applyDefaultPipe: (x) => x });
+  const FILTER = '{"op":"and","items":[]}';
+  for (const [method, action] of [['searchPaged', 'SearchPaged'], ['count', 'Count']]) {
+    calls.length = 0;
+    assert.equal(s[method]({ cardKeyword: '079', nameKeyword: 'an', filter: null }), 'OK');
+    assert.equal(s[method]({ phoneKeyword: '09', filter: '' }), 'OK');
+    assert.deepEqual(calls.map((c) => [c[0], c[1], c[3]]), [['post', 'U/' + action, null], ['post', 'U/' + action, null]], method + ': tham số ở thân lệnh');
+    assert.deepEqual(calls[0][2], { cardKeyword: '079', nameKeyword: 'an' });
+    calls.length = 0;
+    assert.equal(s[method]({ filter: FILTER, pageIndex: 1, cardKeyword: '' }), 'OK');
+    assert.deepEqual(calls.map((c) => [c[0], c[1]]), [['get', 'U/Advanced' + action]], method + ': lõi chỉ nhận bộ lọc nâng cao ở GET');
+    assert.equal(calls[0][3].filter, FILTER);
+    calls.length = 0;
+    for (const extra of [{ cardKeyword: '079123456789' }, { keyword: '079123456789' }]) {
+      const { refused } = s[method]({ filter: FILTER, ...extra });
+      assert.deepEqual(refused, { status: false, message: 'customer.advancedWithCard' });
+    }
+    assert.equal(calls.length, 0, method + ': số giấy tờ không được lên địa chỉ');
+  }
+  for (const lang of ['vi', 'en']) assert.ok(i18n(lang).customer.advancedWithCard, lang);
+  assert.match(list, /protected override showSearchRejection = true;/, 'câu từ chối phải hiện ở vùng rỗng của lưới');
 });
 
 test('HỢP ĐỒNG: khoá payload ↔ lệnh C#; tham số lọc ↔ CustomerSearchPagedCommand; DTO ↔ CustomerDTO', () => {

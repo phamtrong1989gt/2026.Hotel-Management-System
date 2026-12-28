@@ -11,6 +11,18 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public static class CustomerListFilter
 {
+    /// <summary>Câu báo khi ô có thể mang số giấy tờ đi cùng bộ lọc nâng cao.</summary>
+    public const string AdvancedWithCardMessage = "Bộ lọc nâng cao không dùng chung với ô Số giấy tờ. Xoá ô Số giấy tờ hoặc bỏ bộ lọc nâng cao.";
+
+    /// <summary>
+    /// Hàm làm gì: chốt của hai đường đọc bằng GET dành cho bộ lọc nâng cao (A-243) — ô có thể mang số giấy tờ thì từ chối, để không ai dùng đường này mà đưa số giấy tờ lên địa chỉ.
+    /// Tham số: <paramref name="command"/> — lệnh tìm. Trả về: câu lỗi, hoặc null khi được chạy. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="command">Lệnh tìm.</param>
+    /// <returns>Câu lỗi hoặc null.</returns>
+    public static string? AdvancedQueryError(CustomerSearchPagedCommand command)
+        => string.IsNullOrWhiteSpace(command.CardKeyword) && string.IsNullOrWhiteSpace(command.Keyword) ? null : AdvancedWithCardMessage;
+
     /// <summary>
     /// Hàm làm gì: ghép bộ lọc cột (họ tên, điện thoại, email, số giấy tờ, nhân viên chăm sóc, hạng khách, quốc tịch, giới tính), ô tìm gộp và hai bộ lọc đồng ý (kênh chưa có dòng = không đồng ý — R-03-04-4).
     /// Tham số: <paramref name="command"/> — lệnh tìm; <paramref name="consents"/> — repository đồng ý; <paramref name="crossHotelId"/> — khách sạn đang đọc chéo, null = khách sạn của vai trò; <paramref name="ct"/> — token huỷ; <paramref name="partialNumber"/> — quyền Customer/Detail (lọc số giấy tờ kiểu «chứa»).
@@ -24,14 +36,7 @@ public static class CustomerListFilter
     /// <returns>Điều kiện.</returns>
     public static async Task<Expression<Func<Customer, bool>>> BuildAsync(CustomerSearchPagedCommand command, ICustomerChannelConsentRepository consents, int? crossHotelId, bool partialNumber, CancellationToken ct)
     {
-        // Ô «Số giấy tờ» của bộ lọc nâng cao do lõi dựng kiểu «chứa»: không có quyền Detail thì giấu khỏi lõi rồi tự ghép (trả lại ngay — lệnh còn dùng tiếp).
-        var advancedCard = command.IdentificationCard;
-        if (!partialNumber)
-            command.IdentificationCard = null;
         var predicate = SearchBuilder.BuildPredicate<Customer, CustomerSearchPagedCommand>(command);
-        command.IdentificationCard = advancedCard;
-        if (!partialNumber && !string.IsNullOrWhiteSpace(advancedCard))
-            predicate = CustomerQueries.And(predicate, CustomerQueries.ByIdentificationCard(advancedCard, partialNumber: false) ?? (x => false));
         // Mỗi ô lọc cột một điều kiện (ghép VÀ). Chuỗi không còn gì sau chuẩn hoá (vd chữ cái ở ô Điện thoại) ⇒ không khách nào khớp — KHÔNG được coi là «không lọc».
         if (!string.IsNullOrWhiteSpace(command.NameKeyword))
             predicate = CustomerQueries.And(predicate, CustomerQueries.ByName(command.NameKeyword));

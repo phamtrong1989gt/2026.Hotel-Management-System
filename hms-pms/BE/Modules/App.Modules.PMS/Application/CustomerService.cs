@@ -3,6 +3,7 @@ using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
+using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
@@ -67,6 +68,7 @@ public partial class CustomerService : ICustomerService
     private readonly ICustomerCommands _commands;
     private readonly ICustomerPartnerGateway _partners;
     private readonly IHotelContext _hotelContext;
+    private readonly ICrossHotelAccess _crossHotel;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -89,6 +91,7 @@ public partial class CustomerService : ICustomerService
     /// <param name="commands">Lệnh CMD-09 (ô tick đồng ý khi thêm).</param>
     /// <param name="partners">Cửa gọi module Đối tác.</param>
     /// <param name="hotelContext">Ngữ cảnh khách sạn.</param>
+    /// <param name="crossHotel">Tập khách sạn khác người dùng được xem (A-243).</param>
     /// <param name="logService">Nhật ký thao tác.</param>
     /// <param name="response">Bộ ánh xạ phản hồi phân trang.</param>
     /// <param name="currentUser">Người dùng đang đăng nhập.</param>
@@ -109,6 +112,7 @@ public partial class CustomerService : ICustomerService
         ICustomerCommands commands,
         ICustomerPartnerGateway partners,
         IHotelContext hotelContext,
+        ICrossHotelAccess crossHotel,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -131,6 +135,7 @@ public partial class CustomerService : ICustomerService
         _commands = commands;
         _partners = partners;
         _hotelContext = hotelContext;
+        _crossHotel = crossHotel;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;

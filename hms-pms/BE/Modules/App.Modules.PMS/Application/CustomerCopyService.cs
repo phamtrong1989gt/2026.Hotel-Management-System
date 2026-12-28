@@ -1,6 +1,7 @@
 using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
@@ -33,7 +34,7 @@ public class CustomerCopyService : ICustomerCopyService
     private readonly ILogService _logService;
     private readonly ICurrentUserService _currentUser;
     private readonly ITransactionExecutor _transaction;
-    private readonly IUserRoleDepartmentRepository _userRoles;
+    private readonly ICrossHotelAccess _crossHotel;
 
     /// <summary>Hàm làm gì: khởi tạo dịch vụ. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="logger">Log kỹ thuật (không giá trị cá nhân).</param>
@@ -47,7 +48,7 @@ public class CustomerCopyService : ICustomerCopyService
     /// <param name="logService">Nhật ký thao tác.</param>
     /// <param name="currentUser">Người dùng đang đăng nhập.</param>
     /// <param name="transaction">Bộ chạy giao dịch.</param>
-    /// <param name="userRoles">Vai trò theo đơn vị của người dùng (lõi) — tập khách sạn nguồn được phép (A-129 mục 3).</param>
+    /// <param name="crossHotel">Tập khách sạn khác người dùng được xem = tập khách sạn nguồn được phép (A-129 mục 3, A-243).</param>
     public CustomerCopyService(
         ILogger<CustomerCopyService> logger,
         ICustomerRepository repository,
@@ -60,7 +61,7 @@ public class CustomerCopyService : ICustomerCopyService
         ILogService logService,
         ICurrentUserService currentUser,
         ITransactionExecutor transaction,
-        IUserRoleDepartmentRepository userRoles)
+        ICrossHotelAccess crossHotel)
     {
         _logger = logger;
         _repository = repository;
@@ -73,7 +74,7 @@ public class CustomerCopyService : ICustomerCopyService
         _logService = logService;
         _currentUser = currentUser;
         _transaction = transaction;
-        _userRoles = userRoles;
+        _crossHotel = crossHotel;
     }
 
     /// <inheritdoc />
@@ -322,15 +323,7 @@ public class CustomerCopyService : ICustomerCopyService
     }
 
     /// <inheritdoc />
-    public async Task<HashSet<int>> CopySourceHotelIdsAsync(CancellationToken ct = default)
-    {
-        var current = await _hotelContext.RequireHotelIdAsync(ct);
-        var userId = _currentUser.UserId;
-        var departments = (await _userRoles.GetAllAsync(x => x.UserId == userId, ct)).Select(x => x.DepartmentId).Distinct().ToList();
-        if (departments.Count == 0)
-            return [];
-        return (await _hotels.GetAllAsync(x => x.Status && departments.Contains(x.DepartmentMappingId) && x.Id != current, ct)).Select(x => x.Id).ToHashSet();
-    }
+    public Task<HashSet<int>> CopySourceHotelIdsAsync(CancellationToken ct = default) => _crossHotel.ReadableHotelIdsAsync(ct);
 
     /// <summary>Hàm làm gì: ánh xạ hạng khách nguồn → hạng cùng <c>Code</c> ở đích (không phân biệt hoa thường, kể cả hạng Ngừng sử dụng; không thấy ⇒ null — R-03-08-18, A-97).</summary>
     private async Task<Dictionary<int, int?>> GuestClassMapAsync(int sourceHotelId, CancellationToken ct)

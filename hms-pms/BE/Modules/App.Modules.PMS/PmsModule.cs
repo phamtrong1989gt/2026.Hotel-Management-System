@@ -284,6 +284,8 @@ public static class PmsModule
         // Entity THEO KHÁCH SẠN ⇒ repository kế thừa HotelScopedRepository (mặc định đóng ghi hẹp khách sạn mới); KHÔNG AddOperationalCategoryCache (README H1; gate HotelScopeArchitectureTests).
         services.AddRoutedRepository<IPartnerRepository, PartnerRepository>(RepositoryRole.Operational);
 
+        services.AddScoped<ICrossHotelAccess, CrossHotelAccess>();   // A-243: khách sạn khác được xem = nơi người dùng có vai trò (Đối tác, Nhóm đối tác, Khách hàng, Sao chép khách)
+
         // ── MOD-03 · F-03-02 Đối tác (Partner; module #19) ── dịch vụ (nhận IBatchActionExecutor / ITransactionExecutor ⇒ AddRoleService) + Xuất / Nhập Excel + hàng loạt; ô lọc Khách sạn đọc chéo CHỈ-ĐỌC qua ICrossHotelReadRepository<Partner>.
         // IPartnerDirectory = hợp đồng VW-09 phần đối tác cho module khác (CHỈ ĐỌC, R-03-02-25/26). Repository đối tác đã đăng ký ở dòng trên; nhóm / đơn / phiếu thu / khách sạn dùng lại đăng ký sẵn (luật B2). KHÔNG cache danh mục (A-84).
         services.AddRoleService<IPartnerService, PartnerService>(RepositoryRole.Operational);

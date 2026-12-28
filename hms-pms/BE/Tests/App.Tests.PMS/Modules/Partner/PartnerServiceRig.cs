@@ -62,6 +62,9 @@ public sealed class PartnerServiceRig : IDisposable
     /// <summary>Chạy MỘT lần ngay đầu giao dịch kế tiếp (trước thân giao dịch) — mô phỏng người khác ghi chen / bế tắc.</summary>
     public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
 
+    /// <summary>Đơn vị mà người dùng có vai trò (A-243: chỉ xem được khách sạn của các đơn vị này). Mặc định cả hai khách sạn.</summary>
+    public List<int> RoleDepartments { get; } = [Dept1, Dept2];
+
     public PartnerRequest Request(int departmentId)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -85,7 +88,7 @@ public sealed class PartnerServiceRig : IDisposable
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new PartnerService(
             serviceLog, partners, groups, new ReservationRepository(db, _cache, hotel), new PartnerReceiptRepository(db, _cache, hotel), new EInvoiceRepository(db, _cache, hotel),
-            new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
+            new HotelRepository(db, _cache), hotel, RoleBasedCrossHotelAccess.Create(hotel, user, new HotelRepository(db, _cache), RoleDepartments), logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, partners, groups, NullLogger<PartnerImportService>.Instance);
         var directory = new PartnerDirectory(NullLogger<PartnerDirectory>.Instance, partners, groups, hotel, mapper);
         return new PartnerRequest(hotel, service, import, serviceLog, partners, response, directory, db);

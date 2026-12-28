@@ -41,6 +41,7 @@
     "emptyFiltered": "Không có khách nào khớp bộ lọc.",
     "emptyAdd": "Thêm khách",
     "emptyClear": "Xoá bộ lọc",
+    "advancedWithCard": "Bộ lọc nâng cao không dùng chung với ô Số giấy tờ. Xoá ô Số giấy tờ hoặc bỏ bộ lọc nâng cao.",
     "loadError": {
       "title": "Không tải được danh sách khách hàng",
       "hint": "Thử lại sau ít phút. Nếu vẫn không được, kiểm tra vai trò đang chọn đã gắn khách sạn chưa."

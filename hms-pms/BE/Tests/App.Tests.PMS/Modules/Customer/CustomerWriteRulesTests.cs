@@ -148,8 +148,8 @@ public sealed class CustomerWriteRulesTests : IDisposable
         result.Status.Should().BeTrue(result.Message + request.Errors);
         result.Data!.Select(x => x.FullName).Should().Equal("Nguoi Hai");
         SearchFilterBuilder.FieldsOf<App.Modules.PMS.Domain.Customer, CustomerSearchPagedCommand>().Select(x => x.Name).Should().Contain(
-            ["fullName", "identificationCard", "phone", "email", "address", "note", "birthday", "createdDate", "updatedDate", "nationalityId", "sex", "careStaffId"])
-            .And.NotContain(["identificationType", "isAnonymized", "hotelId", "mergedIntoId"]);
+            ["fullName", "phone", "email", "address", "note", "birthday", "createdDate", "updatedDate", "nationalityId", "sex", "careStaffId"])
+            .And.NotContain(["identificationCard", "identificationType", "isAnonymized", "hotelId", "mergedIntoId"]);
     }
 
     [Fact]

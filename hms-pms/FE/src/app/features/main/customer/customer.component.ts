@@ -58,6 +58,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   override modulePrefix = 'customer';                  // kebab = khoá i18n gốc = tên thư mục
   override isChangeUrl = false;                        // ô tìm mang dữ liệu cá nhân ⇒ KHÔNG đưa tham số lên URL
   override isPathToParrams = false;                    // … và không nhận tham số từ URL (tên thuộc tính theo lớp nền)
+  protected override showSearchRejection = true;       // bộ lọc bị từ chối (kèm ô Số giấy tờ, khách sạn nguồn quá 1000 khách) ⇒ câu ở vùng rỗng của lưới
   /** Trường của «Bộ lọc nâng cao» không có cột trên lưới. */
   override advancedFieldLabels = { address: 'customer.address', note: 'customer.note' };
 

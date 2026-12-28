@@ -20,7 +20,7 @@ public partial class CustomerService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>(Id khách sạn xem, có đọc chéo không, câu lỗi hoặc null).</returns>
     private Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
-        => _hotelContext.ResolveViewHotelAsync(_hotelRepository, requested, MSG_HOTEL_INVALID, ct);
+        => _hotelContext.ResolveViewHotelAsync(_crossHotel, requested, MSG_HOTEL_INVALID, ct);
 
     /// <summary>
     /// Hàm làm gì: đối chiếu <c>HotelId</c> của LỆNH GHI với khách sạn của vai trò (HOTEL_MISMATCH / READ_ONLY_HOTEL). Trả về: khách sạn của vai trò.

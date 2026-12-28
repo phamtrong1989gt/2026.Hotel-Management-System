@@ -1,6 +1,7 @@
 using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
@@ -66,6 +67,7 @@ public partial class PartnerGroupService : IPartnerGroupService
     private readonly ITicketPriceEALCheckInRepository _ticketPriceEALCheckInRepository;
     private readonly IHotelRepository _hotelRepository;
     private readonly IHotelContext _hotelContext;
+    private readonly ICrossHotelAccess _crossHotel;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -87,6 +89,7 @@ public partial class PartnerGroupService : IPartnerGroupService
     /// <param name="ticketPriceEALCheckInRepository">Repository phụ phí đến sớm / về muộn — chỉ đọc để đếm.</param>
     /// <param name="hotelRepository">Repository khách sạn — dựng ô lọc Khách sạn và kiểm khách sạn cần xem.</param>
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request (khách sạn của vai trò).</param>
+    /// <param name="crossHotel">Tập khách sạn khác người dùng được xem (A-243).</param>
     /// <param name="logService">Nhật ký thao tác (adm.Log).</param>
     /// <param name="response">Bộ dựng phản hồi / ánh xạ phân trang của lõi.</param>
     /// <param name="currentUser">Người dùng đang đăng nhập.</param>
@@ -104,6 +107,7 @@ public partial class PartnerGroupService : IPartnerGroupService
         ITicketPriceEALCheckInRepository ticketPriceEALCheckInRepository,
         IHotelRepository hotelRepository,
         IHotelContext hotelContext,
+        ICrossHotelAccess crossHotel,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -121,6 +125,7 @@ public partial class PartnerGroupService : IPartnerGroupService
         _ticketPriceEALCheckInRepository = ticketPriceEALCheckInRepository;
         _hotelRepository = hotelRepository;
         _hotelContext = hotelContext;
+        _crossHotel = crossHotel;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;

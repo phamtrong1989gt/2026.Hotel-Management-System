@@ -13,7 +13,7 @@
 ##   CreatePartner  → kiểm Customer rồi IPartnerService.Create + 1 dòng nhật ký khách (MỘT giao dịch)
 ##   SaveConsents   → INSERT / UPDATE CustomerChannelConsent (đọc lại Customer trong giao dịch)
 ##   Import         → INSERT từng dòng qua CreateCustomer (trùng = lỗi dòng)
-##   SearchPaged / GetById → đọc khách sạn của vai trò; ĐỌC CHÉO CHỈ-ĐỌC khi hotelId khác
+##   SearchPaged / GetById → đọc khách sạn của vai trò; ĐỌC CHÉO CHỈ-ĐỌC khi hotelId khác VÀ người dùng có vai trò ở khách sạn đó (A-243)
 ##   ── ĐỢT 2 (A-121) ──
 ##   Anonymize (K71)     → Serializable: đọc lại + GATE-11 lại → UPDATE Customer (7 cột che, IsAnonymized) + DELETE CustomerChannelConsent + 2 dòng nhật ký + EV-24 + CommandRequest OK (MỘT giao dịch)
 ##   AnonymizeBatch      → INSERT BatchOperation / BatchOperationItem (theo CF-10) → MỖI dòng một giao dịch như Anonymize → lô: nhật ký + EV-26
@@ -116,7 +116,7 @@ notes:
     H1 (A-83 / A-84): Customer và CustomerChannelConsent cài IHotelScoped, repository kế thừa HotelScopedRepository; HotelId từ vai trò; `hotelId` của lệnh chỉ đối chiếu ⇒ khác = 403 (R-03-03-3). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403.
     Dịch vụ KHÔNG tiêm IPmsDbContext / UpdateWhereAsync / ExecuteUpdate.
   crossHotelRead: |
-    R-03-03-4/5: ICustomerRepository và ICustomerChannelConsentRepository khai thêm ICrossHotelReadRepository<T>; CHỈ SearchPaged / GetById dùng GetAllFromHotelAsync (khách sạn phải đang Sử dụng), sắp + cắt trang trong bộ nhớ. Mọi ghi / xuất / đồng ý chỉ ở khách sạn của vai trò.
+    R-03-03-4/5: ICustomerRepository và ICustomerChannelConsentRepository khai thêm ICrossHotelReadRepository<T>; CHỈ SearchPaged / Count / GetById dùng GetAllFromHotelAsync (khách sạn phải đang Sử dụng và người dùng CÓ VAI TRÒ ở đó — ICrossHotelAccess, A-243), sắp + cắt trang trong bộ nhớ. Mọi ghi / xuất / đồng ý chỉ ở khách sạn của vai trò.
     Hạng khách (A-97, R-03-03-16): IGuestClassRepository cũng khai ICrossHotelReadRepository<T> — SearchPaged / GetById (tên hạng) và SearchGuestClasses đọc chéo CHỈ ĐỌC; lưu: ExistsInSameHotelAsync cho GuestClassId ở mọi đường ghi.
   personalData: |
     R-03-03-61: bảy cột FullName, IdentificationCard, Birthday, Phone, Email, Address, Note ⇒ nhật ký chỉ «Tên trường: đã đổi»; thêm / xoá một dòng không giá trị. Câu lỗi, log kỹ thuật, CommandRequest.ResultJson, nhật ký xuất KHÔNG chứa giá trị cá nhân.

@@ -25,7 +25,7 @@ public partial class PartnerGroupService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách sạn sẽ đọc.</returns>
     private Task<(int HotelId, bool IsCrossHotel, string? Error)> ResolveViewHotelAsync(int? requested, CancellationToken ct)
-        => _hotelContext.ResolveViewHotelAsync(_hotelRepository, requested, MSG_HOTEL_INVALID, ct);
+        => _hotelContext.ResolveViewHotelAsync(_crossHotel, requested, MSG_HOTEL_INVALID, ct);
 
     /// <summary>
     /// Hàm làm gì: đối chiếu <c>HotelId</c> của LỆNH GHI (lựa chọn của giao diện — A-88) với khách sạn của vai trò. Tham số: <paramref name="requested"/> — khách sạn lệnh mang (null = khách sạn của vai trò); <paramref name="ct"/> — token huỷ.

@@ -36,17 +36,33 @@ public partial class CustomerController : BaseController<Customer, ICustomerServ
     // ── READ
     // ──────────────────────────────────────────
 
-    /// <summary>Danh sách khách phân trang (khách sạn khác ⇒ chỉ đọc).</summary>
+    /// <summary>Danh sách khách phân trang (khách sạn khác ⇒ chỉ đọc). POST: ô lọc mang họ tên / điện thoại / số giấy tờ, không để chúng nằm trên địa chỉ (nhật ký máy chủ web ghi cả chuỗi truy vấn — A-243). Có bộ lọc nâng cao ⇒ AdvancedSearchPaged.</summary>
     [AuthorizePermission("Index")]
-    [HttpGet("SearchPaged")]
-    public async Task<APIResponse<List<CustomerDTO>>> SearchPaged([FromQuery] CustomerSearchPagedCommand model, CancellationToken ct)
+    [HttpPost("SearchPaged")]
+    public async Task<APIResponse<List<CustomerDTO>>> SearchPaged([FromBody] CustomerSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
 
-    /// <summary>Số khách theo hạng khách cho hàng chip (cùng bộ lọc với SearchPaged).</summary>
+    /// <summary>Số khách theo hạng khách cho hàng chip (cùng bộ lọc với SearchPaged nên cũng POST).</summary>
     [AuthorizePermission("Index")]
-    [HttpGet("Count")]
-    public async Task<APIResponse<List<CustomerGuestClassCountDTO>>> Count([FromQuery] CustomerCountCommand model, CancellationToken ct)
+    [HttpPost("Count")]
+    public async Task<APIResponse<List<CustomerGuestClassCountDTO>>> Count([FromBody] CustomerCountCommand model, CancellationToken ct)
         => await Service.Count(model, ct);
+
+    /// <summary>Danh sách khách khi đang dùng «Bộ lọc nâng cao»: lõi chỉ nhận bộ lọc đó ở lệnh GET. Không nhận ô có thể mang số giấy tờ (A-243).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("AdvancedSearchPaged")]
+    public async Task<APIResponse<List<CustomerDTO>>> AdvancedSearchPaged([FromQuery] CustomerSearchPagedCommand model, CancellationToken ct)
+        => CustomerListFilter.AdvancedQueryError(model) is { } error
+            ? APIResponseWith<List<CustomerDTO>>.WithMessage(false, error, nameof(CustomerSearchPagedCommand.CardKeyword))
+            : await Service.SearchPagedAsync(model, ct);
+
+    /// <summary>Số khách theo hạng khi đang dùng «Bộ lọc nâng cao» (cùng luật với AdvancedSearchPaged).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("AdvancedCount")]
+    public async Task<APIResponse<List<CustomerGuestClassCountDTO>>> AdvancedCount([FromQuery] CustomerCountCommand model, CancellationToken ct)
+        => CustomerListFilter.AdvancedQueryError(model) is { } error
+            ? APIResponseWith<List<CustomerGuestClassCountDTO>>.WithMessage(false, error, nameof(CustomerSearchPagedCommand.CardKeyword))
+            : await Service.Count(model, ct);
 
     /// <summary>Một hồ sơ (kèm khách sạn đang xem khi chỉ đọc).</summary>
     [AuthorizePermission("Detail")]

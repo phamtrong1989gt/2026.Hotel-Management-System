@@ -65,16 +65,12 @@ public sealed class CustomerErasureHarness
         var gate = new CustomerGate(checks, hotel, hotels, NullLogger<CustomerGate>.Instance);
         var logs = new ListLogger<CustomerErasureService>();
         var locks = new FakeCustomerRowLock(id => request.Repository.AnyAsync(x => x.Id == id));   // cùng DbContext / giao dịch; khách sạn khác ⇒ không thấy như bản thật
-        var roles = new Mock<IUserRoleDepartmentRepository>();
-        roles.Setup(x => x.GetAllAsync(It.IsAny<Expression<Func<UserRoleDepartment, bool>>>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
-            .ReturnsAsync((Expression<Func<UserRoleDepartment, bool>> p, CancellationToken _, bool _) => roleDepartments.Select(d => new UserRoleDepartment { UserId = CustomerServiceRig.ActorId, RoleId = 1, DepartmentId = d }).Where(p.Compile()).ToList());
-
         var erasure = new CustomerErasureService(
             logs, request.Repository, request.Consents, new CommandRequestRepository(db, cache, hotel), new BatchOperationRepository(db, cache, hotel), new BatchOperationItemRepository(db, cache),
             hotels, hotel, gate, request.Log, user, transaction, events, locks);
         var copy = new CustomerCopyService(
             new ListLogger<CustomerCopyService>(), request.Repository, request.Consents, new CommandRequestRepository(db, cache, hotel), hotels, new GuestClassRepository(db, cache, hotel),
-            Nationalities(rig), hotel, request.Log, user, transaction, roles.Object);
+            Nationalities(rig), hotel, request.Log, user, transaction, RoleBasedCrossHotelAccess.Create(hotel, user, hotels, roleDepartments));
         return new CustomerErasureHarness(request, erasure, copy, events, logs, locks);
     }
 

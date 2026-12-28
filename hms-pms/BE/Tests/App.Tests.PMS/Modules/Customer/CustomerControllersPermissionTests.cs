@@ -17,6 +17,8 @@ public sealed class CustomerControllersPermissionTests
     {
         ["SearchPaged"] = "Index",
         ["Count"] = "Index",
+        ["AdvancedSearchPaged"] = "Index",   // hai đường GET dành cho bộ lọc nâng cao (A-243)
+        ["AdvancedCount"] = "Index",
         ["GetById"] = "Detail",
         ["SearchHotels"] = "Index",
         ["SearchCareStaff"] = "Index",

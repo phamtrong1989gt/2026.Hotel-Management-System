@@ -26,6 +26,8 @@
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+
+- 2026-12-28 (A-243): danh sách và chip gửi bộ lọc bằng POST (decisions #77), riêng khi có «Bộ lọc nâng cao» thì đi hai đường GET `AdvancedSearchPaged` / `AdvancedCount` (#79); chỉ xem được khách sạn người dùng có vai trò (#78). API và giao diện phải lên cùng lúc, lệch bản thì danh sách báo lỗi 405.
 - **2026-12-24 (dev «sửa theo mặc định» sau review độc lập, decisions #70; CHƯA commit, CHƯA ghi history — điều phối ghi):** R9 hộp Gộp — ô «Hồ sơ giữ lại» bắt buộc, «Tiếp tục» tô đỏ + nhảy tới ô (lõi), bỏ toast · R10 hộp Sao chép — cột «Chi tiết» mỗi mã một câu, mã ở tooltip · R12-B nút chuông hộp Sửa giữ chỗ, khoá khi nạp · F-03-05 M2 khớp mã. Test `customer-review-fix-20261224.test.mjs` 16 ca đạt, đột biến 14/14 đỏ.
 - **2026-12-24 (dev chốt review UX, decisions #69; CHƯA commit, CHƯA ghi history — điều phối ghi):** bảng vướng chỉ Mức + Thông điệp, bỏ #id, trackBy 11 bảng, hộp trùng → `g-simple-table`, hộp Sửa không nháy (`patchDtoOnce`), D9 họ tên ở kết quả lô, số «1.000». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi. Chưa làm (cần BE / lõi): lọc «Nhân viên chăm sóc» nạp sẵn — xem backlog.
 
