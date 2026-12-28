@@ -46,12 +46,12 @@ export interface PriceEditHost {
 export class ReservationPriceEdit {
   constructor(private readonly host: PriceEditHost) {}
 
-  /** Đọc / ghi `applyGridMode` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get applyGridMode(): PriceEditHost['applyGridMode'] { return this.host.applyGridMode; }
+  /** Gọi hàm `applyGridMode` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private applyGridMode(...args: Parameters<PriceEditHost['applyGridMode']>): ReturnType<PriceEditHost['applyGridMode']> { return this.host.applyGridMode(...args); }
   /** Đọc / ghi `cdr` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get cdr(): PriceEditHost['cdr'] { return this.host.cdr; }
-  /** Đọc / ghi `changed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get changed(): PriceEditHost['changed'] { return this.host.changed; }
+  /** Gọi hàm `changed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private changed(...args: Parameters<PriceEditHost['changed']>): ReturnType<PriceEditHost['changed']> { return this.host.changed(...args); }
   /** Đọc / ghi `data` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get data(): PriceEditHost['data'] { return this.host.data; }
   /** Đọc / ghi `destroyed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -64,16 +64,16 @@ export class ReservationPriceEdit {
   private get gSnack(): PriceEditHost['gSnack'] { return this.host.gSnack; }
   /** Đọc / ghi `grid` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get grid(): PriceEditHost['grid'] { return this.host.grid; }
-  /** Đọc / ghi `hasRole` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get hasRole(): PriceEditHost['hasRole'] { return this.host.hasRole; }
+  /** Gọi hàm `hasRole` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private hasRole(...args: Parameters<PriceEditHost['hasRole']>): ReturnType<PriceEditHost['hasRole']> { return this.host.hasRole(...args); }
   /** Đọc / ghi `hotelChanged` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get hotelChanged(): PriceEditHost['hotelChanged'] { return this.host.hotelChanged; }
   /** Đọc / ghi `knownRooms` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get knownRooms(): PriceEditHost['knownRooms'] { return this.host.knownRooms; }
-  /** Đọc / ghi `loadMoney` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get loadMoney(): PriceEditHost['loadMoney'] { return this.host.loadMoney; }
-  /** Đọc / ghi `loadRooms` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get loadRooms(): PriceEditHost['loadRooms'] { return this.host.loadRooms; }
+  /** Gọi hàm `loadMoney` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private loadMoney(...args: Parameters<PriceEditHost['loadMoney']>): ReturnType<PriceEditHost['loadMoney']> { return this.host.loadMoney(...args); }
+  /** Gọi hàm `loadRooms` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private loadRooms(...args: Parameters<PriceEditHost['loadRooms']>): ReturnType<PriceEditHost['loadRooms']> { return this.host.loadRooms(...args); }
   /** Đọc / ghi `logVersion` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get logVersion(): PriceEditHost['logVersion'] { return this.host.logVersion; }
   /** Đọc / ghi `logVersion` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -82,22 +82,22 @@ export class ReservationPriceEdit {
   private get moduleName(): PriceEditHost['moduleName'] { return this.host.moduleName; }
   /** Đọc / ghi `modulePrefix` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get modulePrefix(): PriceEditHost['modulePrefix'] { return this.host.modulePrefix; }
-  /** Đọc / ghi `money` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get money(): PriceEditHost['money'] { return this.host.money; }
+  /** Gọi hàm `money` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private money(...args: Parameters<PriceEditHost['money']>): ReturnType<PriceEditHost['money']> { return this.host.money(...args); }
   /** Đọc / ghi `nightsToggle` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get nightsToggle(): PriceEditHost['nightsToggle'] { return this.host.nightsToggle; }
-  /** Đọc / ghi `onRowClick` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get onRowClick(): PriceEditHost['onRowClick'] { return this.host.onRowClick; }
+  /** Gọi hàm `onRowClick` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private onRowClick(...args: Parameters<PriceEditHost['onRowClick']>): ReturnType<PriceEditHost['onRowClick']> { return this.host.onRowClick(...args); }
   /** Đọc / ghi `readOnly` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get readOnly(): PriceEditHost['readOnly'] { return this.host.readOnly; }
-  /** Đọc / ghi `refreshGrid` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get refreshGrid(): PriceEditHost['refreshGrid'] { return this.host.refreshGrid; }
+  /** Gọi hàm `refreshGrid` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private refreshGrid(...args: Parameters<PriceEditHost['refreshGrid']>): ReturnType<PriceEditHost['refreshGrid']> { return this.host.refreshGrid(...args); }
   /** Đọc / ghi `responseAdapter` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get responseAdapter(): PriceEditHost['responseAdapter'] { return this.host.responseAdapter; }
   /** Đọc / ghi `roleContext` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get roleContext(): PriceEditHost['roleContext'] { return this.host.roleContext; }
-  /** Đọc / ghi `roomRefText` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get roomRefText(): PriceEditHost['roomRefText'] { return this.host.roomRefText; }
+  /** Gọi hàm `roomRefText` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private roomRefText(...args: Parameters<PriceEditHost['roomRefText']>): ReturnType<PriceEditHost['roomRefText']> { return this.host.roomRefText(...args); }
   /** Đọc / ghi `roomsPage` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get roomsPage(): PriceEditHost['roomsPage'] { return this.host.roomsPage; }
   /** Đọc / ghi `service` trên màn chi tiết đơn — lớp tách không giữ bản sao. */

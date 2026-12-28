@@ -86,24 +86,24 @@ export class ReservationDetailSatellites {
 
   /** Đọc / ghi `addRoomAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get addRoomAllowed(): SatellitesHost['addRoomAllowed'] { return this.host.addRoomAllowed; }
-  /** Đọc / ghi `assignAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get assignAllowed(): SatellitesHost['assignAllowed'] { return this.host.assignAllowed; }
-  /** Đọc / ghi `batchData` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get batchData(): SatellitesHost['batchData'] { return this.host.batchData; }
-  /** Đọc / ghi `cancelAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get cancelAllowed(): SatellitesHost['cancelAllowed'] { return this.host.cancelAllowed; }
+  /** Gọi hàm `assignAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private assignAllowed(...args: Parameters<SatellitesHost['assignAllowed']>): ReturnType<SatellitesHost['assignAllowed']> { return this.host.assignAllowed(...args); }
+  /** Gọi hàm `batchData` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private batchData(...args: Parameters<SatellitesHost['batchData']>): ReturnType<SatellitesHost['batchData']> { return this.host.batchData(...args); }
+  /** Gọi hàm `cancelAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private cancelAllowed(...args: Parameters<SatellitesHost['cancelAllowed']>): ReturnType<SatellitesHost['cancelAllowed']> { return this.host.cancelAllowed(...args); }
   /** Đọc / ghi `cdr` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get cdr(): SatellitesHost['cdr'] { return this.host.cdr; }
-  /** Đọc / ghi `changed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get changed(): SatellitesHost['changed'] { return this.host.changed; }
+  /** Gọi hàm `changed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private changed(...args: Parameters<SatellitesHost['changed']>): ReturnType<SatellitesHost['changed']> { return this.host.changed(...args); }
   /** Đọc / ghi `checkInAllShown` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get checkInAllShown(): SatellitesHost['checkInAllShown'] { return this.host.checkInAllShown; }
-  /** Đọc / ghi `checkInAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get checkInAllowed(): SatellitesHost['checkInAllowed'] { return this.host.checkInAllowed; }
+  /** Gọi hàm `checkInAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private checkInAllowed(...args: Parameters<SatellitesHost['checkInAllowed']>): ReturnType<SatellitesHost['checkInAllowed']> { return this.host.checkInAllowed(...args); }
   /** Đọc / ghi `checkOutAllShown` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get checkOutAllShown(): SatellitesHost['checkOutAllShown'] { return this.host.checkOutAllShown; }
-  /** Đọc / ghi `checkOutAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get checkOutAllowed(): SatellitesHost['checkOutAllowed'] { return this.host.checkOutAllowed; }
+  /** Gọi hàm `checkOutAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private checkOutAllowed(...args: Parameters<SatellitesHost['checkOutAllowed']>): ReturnType<SatellitesHost['checkOutAllowed']> { return this.host.checkOutAllowed(...args); }
   /** Đọc / ghi `complaintShown` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get complaintShown(): SatellitesHost['complaintShown'] { return this.host.complaintShown; }
   /** Đọc / ghi `counts` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -116,8 +116,8 @@ export class ReservationDetailSatellites {
   private get dialog(): SatellitesHost['dialog'] { return this.host.dialog; }
   /** Đọc / ghi `editAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get editAllowed(): SatellitesHost['editAllowed'] { return this.host.editAllowed; }
-  /** Đọc / ghi `editRoomAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get editRoomAllowed(): SatellitesHost['editRoomAllowed'] { return this.host.editRoomAllowed; }
+  /** Gọi hàm `editRoomAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private editRoomAllowed(...args: Parameters<SatellitesHost['editRoomAllowed']>): ReturnType<SatellitesHost['editRoomAllowed']> { return this.host.editRoomAllowed(...args); }
   /** Đọc / ghi `editing` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get editing(): SatellitesHost['editing'] { return this.host.editing; }
   /** Đọc / ghi `folioAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -126,12 +126,12 @@ export class ReservationDetailSatellites {
   private get fullLogAllowed(): SatellitesHost['fullLogAllowed'] { return this.host.fullLogAllowed; }
   /** Đọc / ghi `grid` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get grid(): SatellitesHost['grid'] { return this.host.grid; }
-  /** Đọc / ghi `guestWriteAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get guestWriteAllowed(): SatellitesHost['guestWriteAllowed'] { return this.host.guestWriteAllowed; }
+  /** Gọi hàm `guestWriteAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private guestWriteAllowed(...args: Parameters<SatellitesHost['guestWriteAllowed']>): ReturnType<SatellitesHost['guestWriteAllowed']> { return this.host.guestWriteAllowed(...args); }
   /** Đọc / ghi `guests` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get guests(): SatellitesHost['guests'] { return this.host.guests; }
-  /** Đọc / ghi `hasRole` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get hasRole(): SatellitesHost['hasRole'] { return this.host.hasRole; }
+  /** Gọi hàm `hasRole` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private hasRole(...args: Parameters<SatellitesHost['hasRole']>): ReturnType<SatellitesHost['hasRole']> { return this.host.hasRole(...args); }
   /** Đọc / ghi `injector` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get injector(): SatellitesHost['injector'] { return this.host.injector; }
   /** Đọc / ghi `invoiceShown` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -146,10 +146,10 @@ export class ReservationDetailSatellites {
   private get moduleName(): SatellitesHost['moduleName'] { return this.host.moduleName; }
   /** Đọc / ghi `modulePrefix` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get modulePrefix(): SatellitesHost['modulePrefix'] { return this.host.modulePrefix; }
-  /** Đọc / ghi `moveAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get moveAllowed(): SatellitesHost['moveAllowed'] { return this.host.moveAllowed; }
-  /** Đọc / ghi `noShowAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get noShowAllowed(): SatellitesHost['noShowAllowed'] { return this.host.noShowAllowed; }
+  /** Gọi hàm `moveAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private moveAllowed(...args: Parameters<SatellitesHost['moveAllowed']>): ReturnType<SatellitesHost['moveAllowed']> { return this.host.moveAllowed(...args); }
+  /** Gọi hàm `noShowAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private noShowAllowed(...args: Parameters<SatellitesHost['noShowAllowed']>): ReturnType<SatellitesHost['noShowAllowed']> { return this.host.noShowAllowed(...args); }
   /** Đọc / ghi `opening` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get opening(): SatellitesHost['opening'] { return this.host.opening; }
   /** Đọc / ghi `opening` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -164,16 +164,16 @@ export class ReservationDetailSatellites {
   private get responseAdapter(): SatellitesHost['responseAdapter'] { return this.host.responseAdapter; }
   /** Đọc / ghi `roleContext` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get roleContext(): SatellitesHost['roleContext'] { return this.host.roleContext; }
-  /** Đọc / ghi `roomOpAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get roomOpAllowed(): SatellitesHost['roomOpAllowed'] { return this.host.roomOpAllowed; }
-  /** Đọc / ghi `roomTypeAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get roomTypeAllowed(): SatellitesHost['roomTypeAllowed'] { return this.host.roomTypeAllowed; }
+  /** Gọi hàm `roomOpAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private roomOpAllowed(...args: Parameters<SatellitesHost['roomOpAllowed']>): ReturnType<SatellitesHost['roomOpAllowed']> { return this.host.roomOpAllowed(...args); }
+  /** Gọi hàm `roomTypeAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private roomTypeAllowed(...args: Parameters<SatellitesHost['roomTypeAllowed']>): ReturnType<SatellitesHost['roomTypeAllowed']> { return this.host.roomTypeAllowed(...args); }
   /** Đọc / ghi `rooms` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get rooms(): SatellitesHost['rooms'] { return this.host.rooms; }
   /** Đọc / ghi `router` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get router(): SatellitesHost['router'] { return this.host.router; }
-  /** Đọc / ghi `select` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get select(): SatellitesHost['select'] { return this.host.select; }
+  /** Gọi hàm `select` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private select(...args: Parameters<SatellitesHost['select']>): ReturnType<SatellitesHost['select']> { return this.host.select(...args); }
   /** Đọc / ghi `selected` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get selected(): SatellitesHost['selected'] { return this.host.selected; }
   /** Đọc / ghi `service` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -186,8 +186,8 @@ export class ReservationDetailSatellites {
   private get tabIndex(): SatellitesHost['tabIndex'] { return this.host.tabIndex; }
   /** Đọc / ghi `tabIndex` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private set tabIndex(value: SatellitesHost['tabIndex']) { this.host.tabIndex = value; }
-  /** Đọc / ghi `undoAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get undoAllowed(): SatellitesHost['undoAllowed'] { return this.host.undoAllowed; }
+  /** Gọi hàm `undoAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private undoAllowed(...args: Parameters<SatellitesHost['undoAllowed']>): ReturnType<SatellitesHost['undoAllowed']> { return this.host.undoAllowed(...args); }
   cancelOpening: (() => void) | null = null;
 
   /** Đang đọc lại mốc trước khi mở hộp khách — chặn bấm đúp. */

@@ -8,11 +8,14 @@ import { fileURLToPath } from 'node:url';
 /** Tệp tách của hộp chi tiết đơn, theo thứ tự ghép. */
 const SPLIT = { 'reservation-detail.component.ts': ['reservation-price-edit.ts', 'reservation-batch-selection.ts', 'reservation-detail-satellites.ts', 'reservation-grid-view.ts', 'reservation-room-panel.ts'] };
 
+/** Hàm chuyển tiếp `private x(...args) { return this.host.x(...args); }` của tệp tách: thân thật ở component ⇒ bỏ khi ghép, để tìm hàm theo tên ra đúng thân. */
+const FORWARD = /^  private \w+\(\.\.\.args: .*\{ return this\.host\.\w+\(\.\.\.args\); \}\r?$/gm;
+
 export function readFileSync(file, encoding) {
   let text = readRaw(file, encoding);
   const path = file instanceof URL ? fileURLToPath(file) : String(file);
   if (typeof text !== 'string' || !path.endsWith('.component.ts')) return text;
   const parts = (SPLIT[basename(path)] ?? []).map((name) => join(dirname(path), name)).filter((x) => existsSync(x));
-  if (parts.length) text = [...parts.map((x) => readRaw(x, encoding)), text].join('\n');
+  if (parts.length) text = [...parts.map((x) => readRaw(x, encoding).replace(FORWARD, '')), text].join('\n');
   return text.replace(/styleUrl: '\.\/([\w.-]+\.scss)',/, (_, name) => `styles: [\`${readRaw(join(dirname(path), name), 'utf8')}\`],`);
 }

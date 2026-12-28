@@ -65,8 +65,8 @@ export class ReservationGridView {
   private get allNights(): GridViewHost['allNights'] { return this.host.allNights; }
   /** Đọc / ghi `allNights` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private set allNights(value: GridViewHost['allNights']) { this.host.allNights = value; }
-  /** Đọc / ghi `buildStayInfo` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get buildStayInfo(): GridViewHost['buildStayInfo'] { return this.host.buildStayInfo; }
+  /** Gọi hàm `buildStayInfo` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private buildStayInfo(...args: Parameters<GridViewHost['buildStayInfo']>): ReturnType<GridViewHost['buildStayInfo']> { return this.host.buildStayInfo(...args); }
   /** Đọc / ghi `cdr` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get cdr(): GridViewHost['cdr'] { return this.host.cdr; }
   /** Đọc / ghi `counts` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -109,8 +109,8 @@ export class ReservationGridView {
   private get legend(): GridViewHost['legend'] { return this.host.legend; }
   /** Đọc / ghi `legend` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private set legend(value: GridViewHost['legend']) { this.host.legend = value; }
-  /** Đọc / ghi `money` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get money(): GridViewHost['money'] { return this.host.money; }
+  /** Gọi hàm `money` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private money(...args: Parameters<GridViewHost['money']>): ReturnType<GridViewHost['money']> { return this.host.money(...args); }
   /** Đọc / ghi `nightCols` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get nightCols(): GridViewHost['nightCols'] { return this.host.nightCols; }
   /** Đọc / ghi `nightCols` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -121,8 +121,8 @@ export class ReservationGridView {
   private set nightNote(value: GridViewHost['nightNote']) { this.host.nightNote = value; }
   /** Đọc / ghi `picked` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get picked(): GridViewHost['picked'] { return this.host.picked; }
-  /** Đọc / ghi `roomCodeText` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get roomCodeText(): GridViewHost['roomCodeText'] { return this.host.roomCodeText; }
+  /** Gọi hàm `roomCodeText` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private roomCodeText(...args: Parameters<GridViewHost['roomCodeText']>): ReturnType<GridViewHost['roomCodeText']> { return this.host.roomCodeText(...args); }
   /** Đọc / ghi `roomTypeItems` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get roomTypeItems(): GridViewHost['roomTypeItems'] { return this.host.roomTypeItems; }
   /** Đọc / ghi `rooms` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -139,12 +139,12 @@ export class ReservationGridView {
   private get shownCols(): GridViewHost['shownCols'] { return this.host.shownCols; }
   /** Đọc / ghi `shownCols` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private set shownCols(value: GridViewHost['shownCols']) { this.host.shownCols = value; }
-  /** Đọc / ghi `statusIcon` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get statusIcon(): GridViewHost['statusIcon'] { return this.host.statusIcon; }
-  /** Đọc / ghi `statusText` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get statusText(): GridViewHost['statusText'] { return this.host.statusText; }
-  /** Đọc / ghi `statusTone` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get statusTone(): GridViewHost['statusTone'] { return this.host.statusTone; }
+  /** Gọi hàm `statusIcon` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private statusIcon(...args: Parameters<GridViewHost['statusIcon']>): ReturnType<GridViewHost['statusIcon']> { return this.host.statusIcon(...args); }
+  /** Gọi hàm `statusText` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private statusText(...args: Parameters<GridViewHost['statusText']>): ReturnType<GridViewHost['statusText']> { return this.host.statusText(...args); }
+  /** Gọi hàm `statusTone` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private statusTone(...args: Parameters<GridViewHost['statusTone']>): ReturnType<GridViewHost['statusTone']> { return this.host.statusTone(...args); }
   /** Đọc / ghi `stayInfo` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get stayInfo(): GridViewHost['stayInfo'] { return this.host.stayInfo; }
   /** Đọc / ghi `stayInfo` trên màn chi tiết đơn — lớp tách không giữ bản sao. */

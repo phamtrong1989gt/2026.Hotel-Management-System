@@ -53,40 +53,40 @@ export interface RoomPanelHost {
 export class ReservationRoomPanel {
   constructor(private readonly host: RoomPanelHost) {}
 
-  /** Đọc / ghi `assignAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get assignAllowed(): RoomPanelHost['assignAllowed'] { return this.host.assignAllowed; }
-  /** Đọc / ghi `cancelAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get cancelAllowed(): RoomPanelHost['cancelAllowed'] { return this.host.cancelAllowed; }
-  /** Đọc / ghi `checkInAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get checkInAllowed(): RoomPanelHost['checkInAllowed'] { return this.host.checkInAllowed; }
-  /** Đọc / ghi `checkOutAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get checkOutAllowed(): RoomPanelHost['checkOutAllowed'] { return this.host.checkOutAllowed; }
-  /** Đọc / ghi `editRoomAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get editRoomAllowed(): RoomPanelHost['editRoomAllowed'] { return this.host.editRoomAllowed; }
+  /** Gọi hàm `assignAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private assignAllowed(...args: Parameters<RoomPanelHost['assignAllowed']>): ReturnType<RoomPanelHost['assignAllowed']> { return this.host.assignAllowed(...args); }
+  /** Gọi hàm `cancelAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private cancelAllowed(...args: Parameters<RoomPanelHost['cancelAllowed']>): ReturnType<RoomPanelHost['cancelAllowed']> { return this.host.cancelAllowed(...args); }
+  /** Gọi hàm `checkInAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private checkInAllowed(...args: Parameters<RoomPanelHost['checkInAllowed']>): ReturnType<RoomPanelHost['checkInAllowed']> { return this.host.checkInAllowed(...args); }
+  /** Gọi hàm `checkOutAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private checkOutAllowed(...args: Parameters<RoomPanelHost['checkOutAllowed']>): ReturnType<RoomPanelHost['checkOutAllowed']> { return this.host.checkOutAllowed(...args); }
+  /** Gọi hàm `editRoomAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private editRoomAllowed(...args: Parameters<RoomPanelHost['editRoomAllowed']>): ReturnType<RoomPanelHost['editRoomAllowed']> { return this.host.editRoomAllowed(...args); }
   /** Đọc / ghi `editing` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get editing(): RoomPanelHost['editing'] { return this.host.editing; }
   /** Đọc / ghi `folioAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get folioAllowed(): RoomPanelHost['folioAllowed'] { return this.host.folioAllowed; }
-  /** Đọc / ghi `guestWriteAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get guestWriteAllowed(): RoomPanelHost['guestWriteAllowed'] { return this.host.guestWriteAllowed; }
+  /** Gọi hàm `guestWriteAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private guestWriteAllowed(...args: Parameters<RoomPanelHost['guestWriteAllowed']>): ReturnType<RoomPanelHost['guestWriteAllowed']> { return this.host.guestWriteAllowed(...args); }
   /** Đọc / ghi `guests` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get guests(): RoomPanelHost['guests'] { return this.host.guests; }
-  /** Đọc / ghi `money` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get money(): RoomPanelHost['money'] { return this.host.money; }
-  /** Đọc / ghi `moveAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get moveAllowed(): RoomPanelHost['moveAllowed'] { return this.host.moveAllowed; }
-  /** Đọc / ghi `noShowAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get noShowAllowed(): RoomPanelHost['noShowAllowed'] { return this.host.noShowAllowed; }
-  /** Đọc / ghi `openFolio` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get openFolio(): RoomPanelHost['openFolio'] { return this.host.openFolio; }
+  /** Gọi hàm `money` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private money(...args: Parameters<RoomPanelHost['money']>): ReturnType<RoomPanelHost['money']> { return this.host.money(...args); }
+  /** Gọi hàm `moveAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private moveAllowed(...args: Parameters<RoomPanelHost['moveAllowed']>): ReturnType<RoomPanelHost['moveAllowed']> { return this.host.moveAllowed(...args); }
+  /** Gọi hàm `noShowAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private noShowAllowed(...args: Parameters<RoomPanelHost['noShowAllowed']>): ReturnType<RoomPanelHost['noShowAllowed']> { return this.host.noShowAllowed(...args); }
+  /** Gọi hàm `openFolio` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private openFolio(...args: Parameters<RoomPanelHost['openFolio']>): ReturnType<RoomPanelHost['openFolio']> { return this.host.openFolio(...args); }
   /** Đọc / ghi `opening` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get opening(): RoomPanelHost['opening'] { return this.host.opening; }
   /** Đọc / ghi `readOnly` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get readOnly(): RoomPanelHost['readOnly'] { return this.host.readOnly; }
   /** Đọc / ghi `reservation` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get reservation(): RoomPanelHost['reservation'] { return this.host.reservation; }
-  /** Đọc / ghi `roomTypeAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get roomTypeAllowed(): RoomPanelHost['roomTypeAllowed'] { return this.host.roomTypeAllowed; }
+  /** Gọi hàm `roomTypeAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private roomTypeAllowed(...args: Parameters<RoomPanelHost['roomTypeAllowed']>): ReturnType<RoomPanelHost['roomTypeAllowed']> { return this.host.roomTypeAllowed(...args); }
   /** Đọc / ghi `rowViews` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get rowViews(): RoomPanelHost['rowViews'] { return this.host.rowViews; }
   /** Đọc / ghi `selected` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -95,8 +95,8 @@ export class ReservationRoomPanel {
   private get systemDate(): RoomPanelHost['systemDate'] { return this.host.systemDate; }
   /** Đọc / ghi `translate` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get translate(): RoomPanelHost['translate'] { return this.host.translate; }
-  /** Đọc / ghi `undoAllowed` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get undoAllowed(): RoomPanelHost['undoAllowed'] { return this.host.undoAllowed; }
+  /** Gọi hàm `undoAllowed` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private undoAllowed(...args: Parameters<RoomPanelHost['undoAllowed']>): ReturnType<RoomPanelHost['undoAllowed']> { return this.host.undoAllowed(...args); }
   planCache: { key: string; plan: RoomActionPlan } | null = null;
 
   // ───────────── Bảng điều khiển phòng đang chọn (2.4.4) ─────────────

@@ -36,8 +36,8 @@ export class ReservationBatchSelection {
 
   /** Đọc / ghi `batchSelectionOps` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get batchSelectionOps(): BatchSelectionHost['batchSelectionOps'] { return this.host.batchSelectionOps; }
-  /** Đọc / ghi `can` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get can(): BatchSelectionHost['can'] { return this.host.can; }
+  /** Gọi hàm `can` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private can(...args: Parameters<BatchSelectionHost['can']>): ReturnType<BatchSelectionHost['can']> { return this.host.can(...args); }
   /** Đọc / ghi `cdr` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get cdr(): BatchSelectionHost['cdr'] { return this.host.cdr; }
   /** Đọc / ghi `counts` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -52,8 +52,8 @@ export class ReservationBatchSelection {
   private get knownRooms(): BatchSelectionHost['knownRooms'] { return this.host.knownRooms; }
   /** Đọc / ghi `maxRooms` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get maxRooms(): BatchSelectionHost['maxRooms'] { return this.host.maxRooms; }
-  /** Đọc / ghi `openWrite` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get openWrite(): BatchSelectionHost['openWrite'] { return this.host.openWrite; }
+  /** Gọi hàm `openWrite` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private openWrite(...args: Parameters<BatchSelectionHost['openWrite']>): ReturnType<BatchSelectionHost['openWrite']> { return this.host.openWrite(...args); }
   /** Đọc / ghi `readOnly` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get readOnly(): BatchSelectionHost['readOnly'] { return this.host.readOnly; }
   /** Đọc / ghi `reservation` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
@@ -66,8 +66,8 @@ export class ReservationBatchSelection {
   private get systemDate(): BatchSelectionHost['systemDate'] { return this.host.systemDate; }
   /** Đọc / ghi `translate` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
   private get translate(): BatchSelectionHost['translate'] { return this.host.translate; }
-  /** Đọc / ghi `writeData` trên màn chi tiết đơn — lớp tách không giữ bản sao. */
-  private get writeData(): BatchSelectionHost['writeData'] { return this.host.writeData; }
+  /** Gọi hàm `writeData` CỦA màn chi tiết đơn (gọi thẳng trên `host`, không lấy hàm ra rồi gọi — mất `this`). */
+  private writeData(...args: Parameters<BatchSelectionHost['writeData']>): ReturnType<BatchSelectionHost['writeData']> { return this.host.writeData(...args); }
   /** SelectionModel của ô chọn lô — nối vào g-table-footer (Tổng / «Thao tác lô (n)» / ✕ Bỏ chọn) như trang danh sách; nguồn thật vẫn là `batchSelected` (trần CF-10). */
   readonly batchSelection = new SelectionModel<number>(true);
 
